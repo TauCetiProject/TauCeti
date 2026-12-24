@@ -100,6 +100,8 @@ the elementary matrices against the diagonal torus.
   `-1` in positions `i` and `j`, which in size two is `-1`.
 * `TauCeti.transvectionWeylElement_eq_diagGL_mul_permutationGL`: it is the permutation matrix of
   the transposition of `i` and `j` with its `j`-th row negated.
+* `TauCeti.coe_transvectionWeylElement_mul_mul_inv_apply`: conjugation by it relabels the
+  entries of a matrix by the transposition of `i` and `j` and negates its `j`-th row and column.
 * `TauCeti.permutationGL_swap_mul_swap_same_eq_transvectionWeylElement_mul`: the permutation
   matrix of the three-cycle `(i j) (i k)` is `nᵢⱼ nₖᵢ`.
 * `TauCeti.transvectionWeylElement_inv`: the representative for the opposite root is the inverse.
@@ -174,6 +176,16 @@ theorem transvectionUnit_mulVec (hij : i ≠ j) (c : A) (v : n → A) :
   rw [coe_transvectionUnit_eq_one_add_single, add_mulVec, one_mulVec, single_mulVec]
   ext k
   rcases eq_or_ne k i with rfl | hk <;> simp [*]
+
+/-- A transvection acts on row vectors by the elementary column operation adding the `i`-th
+coordinate times `c` to the `j`-th one. -/
+theorem vecMul_transvectionUnit (hij : i ≠ j) (c : A) (v : n → A) :
+    v ᵥ* (transvectionUnit hij c : Matrix n n A) = Function.update v j (v j + v i * c) := by
+  rw [coe_transvectionUnit_eq_one_add_single, vecMul_add, vecMul_one]
+  ext k
+  rcases eq_or_ne k j with rfl | hk
+  · simp [vecMul, dotProduct, single_apply]
+  · simp [vecMul, dotProduct, hk, hk.symm]
 
 /-- The transvection of parameter zero is the identity. -/
 @[simp]
@@ -397,6 +409,23 @@ theorem transvectionWeylElement_eq_diagGL_mul_permutationGL (hij : i ≠ j) :
     simp_all [Matrix.one_apply, Equiv.Perm.permMatrix, PEquiv.toMatrix_apply,
       Equiv.swap_apply_def, eq_comm]
 
+/-- **Conjugation by the signed Weyl word**: `nᵢⱼ g nᵢⱼ⁻¹` relabels both indices of `g` by the
+transposition of `i` and `j`, and negates its `j`-th row and its `j`-th column. -/
+theorem coe_transvectionWeylElement_mul_mul_inv_apply (hij : i ≠ j) (g : GL n A) (a b : n) :
+    ((transvectionWeylElement hij * g * (transvectionWeylElement hij)⁻¹ : GL n A) :
+        Matrix n n A) a b =
+      (if a = j then -1 else 1) * (g : Matrix n n A) (Equiv.swap i j a) (Equiv.swap i j b) *
+        (if b = j then -1 else 1) := by
+  have h : transvectionWeylElement (A := A) hij * g * (transvectionWeylElement hij)⁻¹ =
+      GeneralLinearGroup.diagonal (Pi.mulSingle j (-1)) *
+        ((permutationGL (Equiv.swap i j))⁻¹ * g * permutationGL (Equiv.swap i j)) *
+          (GeneralLinearGroup.diagonal (Pi.mulSingle j (-1)))⁻¹ := by
+    rw [transvectionWeylElement_eq_diagGL_mul_permutationGL, _root_.mul_inv_rev,
+      permutationGL_swap_inv]
+    group
+  rw [h, diagGL_mul_mul_inv_apply, coe_permutationGL_inv_mul_mul_permutationGL_apply]
+  by_cases ha : a = j <;> by_cases hb : b = j <;> simp [ha, hb]
+
 /-- The permutation matrix of the three-cycle `(i j) (i k)` is the product of the two signed Weyl
 words `nᵢⱼ nₖᵢ`: their signs cancel. -/
 theorem permutationGL_swap_mul_swap_same_eq_transvectionWeylElement_mul (hij : i ≠ j)
@@ -505,32 +534,6 @@ private theorem transpose_coe_transvectionWeylElement_symm (hij : i ≠ j) :
     by_cases hbi : b = i <;> by_cases hbj : b = j <;>
       simp_all [Matrix.one_apply, eq_comm]
 
-private theorem coe_mul_transvectionWeylElement_symm_apply (hij : i ≠ j) (M : Matrix n n A)
-    (a b : n) :
-    (M * ((transvectionWeylElement (A := A) hij.symm : GL n A) : Matrix n n A)) a b =
-      if b = i then M a j else if b = j then -M a i else M a b := by
-  -- Read the entry off the transposed product, where the Weyl factor becomes the left one and
-  -- `coe_transvectionWeylElement_mul_apply` applies.
-  rw [← Matrix.transpose_apply
-        (M * ((transvectionWeylElement (A := A) hij.symm : GL n A) : Matrix n n A)) b a,
-    Matrix.transpose_mul, transpose_coe_transvectionWeylElement_symm (A := A) hij,
-    coe_transvectionWeylElement_mul_apply (A := A) hij]
-  simp only [Matrix.transpose_apply]
-
-private theorem coe_transvectionWeylElement_conj_apply (hij : i ≠ j) (M : Matrix n n A)
-    (a b : n) :
-    (((transvectionWeylElement (A := A) hij : GL n A) : Matrix n n A) * M *
-        ((transvectionWeylElement hij.symm : GL n A) : Matrix n n A)) a b =
-      if a = i then
-        if b = i then M j j else if b = j then -M j i else M j b
-      else if a = j then
-        if b = i then -M i j else if b = j then M i i else -M i b
-      else if b = i then M a j else if b = j then -M a i else M a b := by
-  rw [coe_mul_transvectionWeylElement_symm_apply (A := A) hij]
-  simp only [coe_transvectionWeylElement_mul_apply (A := A)]
-  by_cases hai : a = i <;> by_cases haj : a = j <;>
-    by_cases hbi : b = i <;> by_cases hbj : b = j <;> simp_all
-
 /-- The inverse of the Weyl representative for `εᵢ-εⱼ` is the representative for the
 opposite root `εⱼ-εᵢ`. -/
 @[simp]
@@ -551,13 +554,13 @@ theorem transvectionWeylElement_mul_transvectionUnit_mul_inv_self (hij : i ≠ j
     transvectionWeylElement hij * transvectionUnit hij c *
         transvectionWeylElement hij.symm =
       transvectionUnit hij.symm (-c) := by
-  apply Units.ext
+  rw [← transvectionWeylElement_inv hij]
   ext a b
-  simp only [Units.val_mul, coe_transvectionUnit]
-  rw [coe_transvectionWeylElement_conj_apply]
+  rw [coe_transvectionWeylElement_mul_mul_inv_apply, coe_transvectionUnit, coe_transvectionUnit]
   by_cases hai : a = i <;> by_cases haj : a = j <;>
     by_cases hbi : b = i <;> by_cases hbj : b = j <;>
-      simp_all [Matrix.transvection, Matrix.single_apply, Matrix.one_apply, eq_comm]
+      simp_all [Matrix.transvection, Matrix.single_apply, Matrix.one_apply, eq_comm,
+        Equiv.swap_apply_def]
 
 /-- Conjugation by the Weyl representative for `εᵢ-εⱼ` sends the opposite root subgroup
 back to its root subgroup and negates the parameter. -/
@@ -711,10 +714,10 @@ exchanges its `i`-th and `j`-th diagonal entries. -/
 theorem transvectionWeylElement_mul_diagGL_mul_inv (hij : i ≠ j) (t : Fin N → Aˣ) :
     transvectionWeylElement hij * GeneralLinearGroup.diagonal t * transvectionWeylElement hij.symm =
       GeneralLinearGroup.diagonal (t ∘ Equiv.swap i j) := by
-  apply Units.ext
+  rw [← transvectionWeylElement_inv hij]
   ext a b
-  simp only [Units.val_mul, GeneralLinearGroup.coe_diagonal_apply]
-  rw [coe_transvectionWeylElement_conj_apply]
+  rw [coe_transvectionWeylElement_mul_mul_inv_apply, GeneralLinearGroup.coe_diagonal_apply,
+    GeneralLinearGroup.coe_diagonal_apply]
   by_cases hai : a = i <;> by_cases haj : a = j <;>
     by_cases hbi : b = i <;> by_cases hbj : b = j <;>
       subst_vars <;> simp_all [Matrix.diagonal_apply, Equiv.swap_apply_def, eq_comm]

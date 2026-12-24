@@ -59,6 +59,10 @@ torsion, such as `V` itself, has `Fitt₀ = 0` and degree `⊤`.
 * `AddValuation.fittingDegree_eq_add_of_exact`: over a valuation ring, for `v` nonnegative on `V`,
   `deg B = deg A + deg C` for a short exact sequence `0 → A → B → C → 0` of finitely presented
   modules.
+* `AddValuation.fittingDegree_le_add_of_exact`: over a valuation ring, for `v` nonnegative on `V`,
+  `deg B ≤ deg A + deg C` for an exact sequence `A → B → C → 0`, with no injectivity on the left.
+* `AddValuation.fittingDegree_le_of_surjective`: over a Bézout ring, for `v` nonnegative on `V`,
+  a quotient has degree at most that of the module.
 * `AddValuation.fittingDegree_eq_zero_iff`: for `v` nonnegative on `V` and vanishing only at
   units, a finite module `M` has `deg M = 0` exactly when `M = 0`.
 * `AddValuation.fittingDegree_ne_top_iff`: over a Bézout domain, for `v` infinite only at `0`, a
@@ -132,6 +136,36 @@ theorem fittingDegree_eq_of_fittingIdeal_eq_span (hv : ∀ x, 0 ≤ v x) {x : V}
 theorem fittingDegree_congr (e : M ≃ₗ[V] N) : v.fittingDegree M = v.fittingDegree N := by
   rw [fittingDegree, fittingDegree, fittingIdeal_congr e 0]
 
+/-- **The degree decreases as the zeroth Fitting ideal grows.** For `v` nonnegative on `V`, if
+`Fitt₀ M ≤ Fitt₀ N` and `Fitt₀ N` is principal, then `deg N ≤ deg M`. -/
+theorem fittingDegree_le_of_fittingIdeal_le (hv : ∀ x, 0 ≤ v x)
+    [(fittingIdeal V N 0).IsPrincipal] (h : fittingIdeal V M 0 ≤ fittingIdeal V N 0) :
+    v.fittingDegree N ≤ v.fittingDegree M := by
+  by_cases hM : (fittingIdeal V M 0).IsPrincipal
+  · rw [v.fittingDegree_eq_generator, v.fittingDegree_eq_generator]
+    exact map_le_map_of_dvd hv ((Submodule.IsPrincipal.mem_iff_generator_dvd _).1
+      (h (Submodule.IsPrincipal.generator_mem _)))
+  · rw [v.fittingDegree_eq_top_of_not_isPrincipal hM]
+    exact le_top
+
+/-- For `v` nonnegative on `V`, if `Fitt₀ M · Fitt₀ N ≤ Fitt₀ P` and `Fitt₀ P` is principal, then
+`deg P ≤ deg M + deg N`. -/
+theorem fittingDegree_le_add_of_fittingIdeal_mul_le (hv : ∀ x, 0 ≤ v x) {P : Type*}
+    [AddCommGroup P] [Module V P] [Module.Finite V P] [(fittingIdeal V P 0).IsPrincipal]
+    (h : fittingIdeal V M 0 * fittingIdeal V N 0 ≤ fittingIdeal V P 0) :
+    v.fittingDegree P ≤ v.fittingDegree M + v.fittingDegree N := by
+  by_cases hM : (fittingIdeal V M 0).IsPrincipal
+  · by_cases hN : (fittingIdeal V N 0).IsPrincipal
+    · rw [v.fittingDegree_eq_generator, v.fittingDegree_eq_generator,
+        v.fittingDegree_eq_generator, ← v.map_mul]
+      exact map_le_map_of_dvd hv ((Submodule.IsPrincipal.mem_iff_generator_dvd _).1
+        (h (Ideal.mul_mem_mul (Submodule.IsPrincipal.generator_mem _)
+          (Submodule.IsPrincipal.generator_mem _))))
+    · rw [v.fittingDegree_eq_top_of_not_isPrincipal hN, add_top]
+      exact le_top
+  · rw [v.fittingDegree_eq_top_of_not_isPrincipal hM, top_add]
+    exact le_top
+
 /-- The degree of a cyclic module `V ⧸ (x)` is `v x`. -/
 theorem fittingDegree_quotient_span_singleton (hv : ∀ x, 0 ≤ v x) (x : V) :
     v.fittingDegree (V ⧸ Ideal.span {x}) = v x :=
@@ -192,6 +226,14 @@ theorem exists_fittingIdeal_eq_span_and_fittingDegree_eq [Module.FinitePresentat
   have := isPrincipal_fittingIdeal (V := V) (M := M) 0
   exact ⟨_, (fittingIdeal V M 0).span_singleton_generator.symm, v.fittingDegree_eq_generator⟩
 
+/-- **The degree of a quotient is at most the degree of the module.** Over a Bézout ring, such as
+a valuation ring, for `v` nonnegative on `V`, a surjection `M → N` onto a finitely presented module
+gives `deg N ≤ deg M`. -/
+theorem fittingDegree_le_of_surjective (hv : ∀ x, 0 ≤ v x) [Module.FinitePresentation V N]
+    {q : M →ₗ[V] N} (hq : Function.Surjective q) : v.fittingDegree N ≤ v.fittingDegree M := by
+  have := isPrincipal_fittingIdeal (V := V) (M := N) 0
+  exact v.fittingDegree_le_of_fittingIdeal_le hv (fittingIdeal_le_of_surjective hq 0)
+
 /-- **Fargues's degree is invariant under extension of scalars.** Let `W` be a `V`-algebra with an
 additive valuation `w` which is nonnegative on `W` and extends `v`. Then a finitely presented
 `V`-module `M` and its base change `W ⊗[V] M` have the same degree. This applies to an extension
@@ -247,6 +289,22 @@ theorem fittingDegree_eq_add_of_exact (hv : ∀ x, 0 ≤ v x) [Module.FinitePres
   refine v.fittingDegree_eq_of_fittingIdeal_eq_span hv ?_
   rw [fittingIdeal_eq_mul_of_exact_of_finitePresentation hi hq hiq, ha, hc,
     Ideal.span_singleton_mul_span_singleton]
+
+/-- **Fargues's degree is subadditive along right exact sequences.** Over a valuation ring with an
+additive valuation `v` nonnegative on it, `deg B ≤ deg A + deg C` for an exact sequence
+`A → B → C → 0` of finite modules with `B` and `C` finitely presented. When `A → B` is injective
+this is an equality (`AddValuation.fittingDegree_eq_add_of_exact`). In general it is not: for the
+zero map `A → B` and `q` the identity of `B = C`, it reads `deg C ≤ deg A + deg C`. -/
+theorem fittingDegree_le_add_of_exact (hv : ∀ x, 0 ≤ v x) [Module.Finite V A]
+    [Module.FinitePresentation V B] [Module.FinitePresentation V C] (hq : Function.Surjective q)
+    (hiq : Function.Exact i q) :
+    v.fittingDegree B ≤ v.fittingDegree A + v.fittingDegree C := by
+  have := isPrincipal_fittingIdeal (V := V) (M := B) 0
+  refine v.fittingDegree_le_add_of_fittingIdeal_mul_le hv ?_
+  -- `B` is an extension of `C` by the image of `A`, a quotient of `A`.
+  have hex : Function.Exact (range i).subtype q := fun b ↦ (hiq b).trans (by simp)
+  rw [fittingIdeal_eq_mul_of_exact_of_finitePresentation (Submodule.injective_subtype _) hq hex]
+  exact Ideal.mul_mono_left (fittingIdeal_le_of_surjective i.surjective_rangeRestrict 0)
 
 end ValuationRing
 

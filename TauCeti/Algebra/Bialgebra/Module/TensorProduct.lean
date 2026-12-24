@@ -8,6 +8,8 @@ module
 public import Mathlib.RingTheory.Bialgebra.Basic
 public import Mathlib.RingTheory.TensorProduct.Finite
 public import TauCeti.Algebra.TensorProduct.Module
+import TauCeti.Algebra.Group.Action.List
+import TauCeti.Algebra.Group.Action.Pow
 
 /-!
 # Coproduct actions on tensor products of modules
@@ -21,6 +23,9 @@ with the native tensor action.
 
 `tensorEquiv` identifies the underlying `R`-module with the native tensor product; `tmul`
 constructs pure tensors. `tensorMap` tensors native `H`-linear intertwiners.
+If `n` is in the `R`-span of a set `t`, then `m ⊗ n` is in the `H`-span of the tensors `m ⊗ n'` with
+`n' ∈ t` (`tmul_mem_span_image_left`), and likewise in the first factor
+(`tmul_mem_span_image_right`).
 
 The coproduct action restricts `tensorPairAction` along `Bialgebra.comulAlgHom`.
 
@@ -31,6 +36,8 @@ coherence `assoc_pentagon`) and the unit equivalences `lid` and `rid` are the na
 tensor-product equivalences, which are `H`-linear by coassociativity and the two counit laws.
 Together with the trivial module these are the data of the monoidal structure on modules over a
 bialgebra; see C. Kassel, *Quantum Groups*, Chapter III.
+
+The effect of `assoc` on sets of pure tensors is `assoc_image_image2_tmul`.
 -/
 
 public section
@@ -160,6 +167,24 @@ theorem smul_tmul' (r : R) (m : M) (n : N) :
     tmul R H m (r • n) = r • tmul R H m n :=
   (tensorEquiv R H M N).injective (by simp)
 
+variable {R H} in
+/-- If `n` is in the `R`-span of `t`, then `m ⊗ n` is an `H`-combination of the tensors
+`m ⊗ n'` with `n' ∈ t`. -/
+theorem tmul_mem_span_image_left (m : M) {t : Set N} {n : N} (hn : n ∈ Submodule.span R t) :
+    tmul R H m n ∈ Submodule.span H (tmul R H m '' t) := by
+  have := Submodule.apply_mem_span_image_of_mem_span
+    ((tensorEquiv R H M N).symm.toLinearMap ∘ₗ TensorProduct.mk R M N m) hn
+  simpa [Function.comp_def] using Submodule.span_le_restrictScalars R H _ this
+
+variable {R H} in
+/-- If `m` is in the `R`-span of `s`, then `m ⊗ n` is an `H`-combination of the tensors
+`m' ⊗ n` with `m' ∈ s`. -/
+theorem tmul_mem_span_image_right (n : N) {s : Set M} {m : M} (hm : m ∈ Submodule.span R s) :
+    tmul R H m n ∈ Submodule.span H ((tmul R H · n) '' s) := by
+  have := Submodule.apply_mem_span_image_of_mem_span
+    ((tensorEquiv R H M N).symm.toLinearMap ∘ₗ (TensorProduct.mk R M N).flip n) hm
+  simpa [Function.comp_def] using Submodule.span_le_restrictScalars R H _ this
+
 section Induction
 
 variable {R H}
@@ -201,6 +226,64 @@ theorem tensorEquiv_smul_of_comul_eq_tmul {a : H} (ha : Coalgebra.comul (R := R)
   induction tensorEquiv R H M N x using TensorProduct.inductionOn with
   | tmul m n => simp
   | add y z hy hz => simp only [map_add, hy, hz]
+
+/-- If `h` acts locally nilpotently on the pure tensors, then it acts locally nilpotently on the
+coproduct tensor product. -/
+theorem exists_pow_smul_eq_zero_of_tmul {h : H}
+    (hmn : ∀ (m : M) (n : N), ∃ r : ℕ, h ^ r • tmul R H m n = 0) (x : Tensor R H M N) :
+    ∃ r : ℕ, h ^ r • x = 0 := by
+  induction x using Tensor.inductionOn with
+  | htmul m n => exact hmn m n
+  | hadd x y hx hy =>
+    obtain ⟨r, hr⟩ := hx
+    obtain ⟨s, hs⟩ := hy
+    exact ⟨r + s, by rw [smul_add, pow_smul_eq_zero_of_le (by omega) hr,
+      pow_smul_eq_zero_of_le (by omega) hs, add_zero]⟩
+
+/-- Suppose that `Δ(g i) = g i ⊗ b i + a i ⊗ g i` for `i ∈ S`, and that for `i, j ∈ S` the element
+`g i` commutes with `a j` and with `b j` up to a scalar. If all words of length `r` in the `g i`,
+`i ∈ S`, kill `m`, and all those of length `s` kill `n`, then all those of length at least
+`r + s - 1` kill `m ⊗ n`. -/
+theorem list_prod_map_smul_tmul_eq_zero {ι : Type*} {g a b : ι → H} {S : Set ι}
+    (hg : ∀ i ∈ S, Coalgebra.comul (R := R) (g i) = g i ⊗ₜ[R] b i + a i ⊗ₜ[R] g i)
+    (ha : ∀ i ∈ S, ∀ j ∈ S, ∃ c : R, g i * a j = c • (a j * g i))
+    (hb : ∀ i ∈ S, ∀ j ∈ S, ∃ c : R, g i * b j = c • (b j * g i)) {r s : ℕ} {m : M} {n : N}
+    (hm : ∀ w : List ι, (∀ i ∈ w, i ∈ S) → w.length = r → (w.map g).prod • m = 0)
+    (hn : ∀ w : List ι, (∀ i ∈ w, i ∈ S) → w.length = s → (w.map g).prod • n = 0)
+    (w : List ι) (hS : ∀ i ∈ w, i ∈ S) (hw : r + s ≤ w.length + 1) :
+    (w.map g).prod • tmul R H m n = 0 := by
+  have hm0 (h : r = 0) : m = 0 := by simpa using hm [] (by simp) h.symm
+  have hn0 (h : s = 0) : n = 0 := by simpa using hn [] (by simp) h.symm
+  induction w using List.reverseRecOn generalizing r s m n with
+  | nil =>
+    obtain h | h : r = 0 ∨ s = 0 := by simp at hw; omega
+    · simp [hm0 h]
+    · simp [hn0 h]
+  | append_singleton w i ih =>
+    have hi : i ∈ S := hS i (by simp)
+    have hSw : ∀ j ∈ w, j ∈ S := fun j hj ↦ hS j (by simp [hj])
+    have hi' : g i • tmul R H m n = tmul R H (g i • m) (b i • n) + tmul R H (a i • m) (g i • n) :=
+      (tensorEquiv R H M N).injective (by simp [tensorAction_apply, hg i hi])
+    simp only [List.length_append, List.length_singleton] at hw
+    have h1 : (w.map g).prod • tmul R H (g i • m) (b i • n) = 0 := by
+      rcases r with _ | r
+      · simp [hm0 rfl]
+      · have hm' := list_prod_map_smul_smul_eq_zero hi hm
+        have hn' (v : List ι) (hv : ∀ j ∈ v, j ∈ S) (hvs : v.length = s) :=
+          list_prod_map_smul_smul_eq_zero_of_mul_eq_smul R (fun j hj ↦ hb j (hv j hj) i hi)
+            (hn v hv hvs)
+        exact ih hm' hn' hSw (by omega) (fun h ↦ by simpa using hm' [] (by simp) h.symm)
+          fun h ↦ by simp [hn0 h]
+    have h2 : (w.map g).prod • tmul R H (a i • m) (g i • n) = 0 := by
+      rcases s with _ | s
+      · simp [hn0 rfl]
+      · have hn' := list_prod_map_smul_smul_eq_zero hi hn
+        have hm' (v : List ι) (hv : ∀ j ∈ v, j ∈ S) (hvr : v.length = r) :=
+          list_prod_map_smul_smul_eq_zero_of_mul_eq_smul R (fun j hj ↦ ha j (hv j hj) i hi)
+            (hm v hv hvr)
+        exact ih hm' hn' hSw (by omega) (fun h ↦ by simp [hm0 h])
+          fun h ↦ by simpa using hn' [] (by simp) h.symm
+    simp [mul_smul, hi', smul_add, h1, h2]
 
 end Induction
 
@@ -264,7 +347,7 @@ theorem tensorMap_sum_right {ι : Type*} (s : Finset ι) (f : M →ₗ[H] M') (g
   Tensor.ext fun _ _ => by simp [tmul_sum]
 
 /-- Tensor products of intertwiners preserve composition. -/
-@[simp] theorem tensorMap_comp (f : M →ₗ[H] M') (f' : M' →ₗ[H] M'')
+theorem tensorMap_comp (f : M →ₗ[H] M') (f' : M' →ₗ[H] M'')
     (g : N →ₗ[H] N') (g' : N' →ₗ[H] N'') :
     tensorMap R H (f'.comp f) (g'.comp g) =
       (tensorMap R H f' g').comp (tensorMap R H f g) :=
@@ -284,6 +367,13 @@ noncomputable def tensorCongr (f : M ≃ₗ[H] M') (g : N ≃ₗ[H] N') :
 /-- Inverting a tensor isomorphism tensors the inverse isomorphisms. -/
 @[simp] theorem tensorCongr_symm (f : M ≃ₗ[H] M') (g : N ≃ₗ[H] N') :
     (tensorCongr R H f g).symm = tensorCongr R H f.symm g.symm := by rfl
+
+/-- Composing tensor maps acts by composing the two component intertwiners. -/
+@[simp] theorem tensorMap_tensorMap_apply (f : M →ₗ[H] M') (f' : M' →ₗ[H] M'')
+    (g : N →ₗ[H] N') (g' : N' →ₗ[H] N'') (x : Tensor R H M N) :
+    tensorMap R H f' g' (tensorMap R H f g x) =
+      tensorMap R H (f'.comp f) (g'.comp g) x := by
+  exact congrArg (fun t => t x) (tensorMap_comp R H f f' g g').symm
 
 /-- Tensor products of module isomorphisms preserve composition. -/
 theorem tensorCongr_trans (f : M ≃ₗ[H] M') (f' : M' ≃ₗ[H] M'')
@@ -444,6 +534,14 @@ variable {M N P}
 @[simp] theorem assoc_symm_tmul (m : M) (n : N) (p : P) :
     (assoc R H M N P).symm (tmul R H m (tmul R H n p)) = tmul R H (tmul R H m n) p := by
   rw [LinearEquiv.symm_apply_eq, assoc_tmul]
+
+/-- The associativity equivalence sends the vectors `(x ⊗ y) ⊗ z` with `x ∈ s`, `y ∈ t` and `z ∈ u`
+to the vectors `x ⊗ (y ⊗ z)`. -/
+theorem assoc_image_image2_tmul (s : Set M) (t : Set N) (u : Set P) :
+    assoc R H M N P '' Set.image2 (tmul R H) (Set.image2 (tmul R H) s t) u =
+      Set.image2 (tmul R H) s (Set.image2 (tmul R H) t u) := by
+  rw [Set.image_image2]
+  exact Set.image2_assoc fun x y z => assoc_tmul R H x y z
 
 section Naturality
 

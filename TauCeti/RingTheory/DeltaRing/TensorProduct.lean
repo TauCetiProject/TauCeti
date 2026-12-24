@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.RingHom.FaithfullyFlat
 public import Mathlib.RingTheory.TensorProduct.Maps
 public import TauCeti.RingTheory.DeltaRing.WittSection
 
@@ -36,6 +37,9 @@ tensor is `δ(a ⊗ b) = a ^ p ⊗ δ b + δ a ⊗ b ^ p + p (δ a ⊗ δ b)`
   `TauCeti.DeltaRing.isDeltaMap_includeRight_tensorProduct`: the inclusions are `δ`-maps.
 * `TauCeti.DeltaRing.frobenius_tmul_tensorProduct`: `φ (a ⊗ b) = φ a ⊗ φ b`.
 * `TauCeti.DeltaRing.isDeltaMap_productMap`: the universal property of the pushout.
+* `TauCeti.DeltaRing.existsUnique_isDeltaMap_tensorProduct`: descent of compatible ring maps
+  without a chosen algebra structure on the target.
+* `TauCeti.DeltaRing.IsDeltaMap.exists_faithfullyFlat_pushout`: faithfully flat base change.
 * `TauCeti.DeltaRing.eq_tensorProduct`: uniqueness of the `δ`-structure on `A ⊗[R] B`.
 
 ## References
@@ -215,5 +219,60 @@ theorem isDeltaMap_productMap {D : Type*} [CommRing D] [Algebra R D] [DeltaRing 
   | add x y hx hy =>
     simp only [AlgHom.coe_toRingHom] at hx hy ⊢
     simp [delta_add, map_addCorrection, hx, hy]
+
+/-- Compatible `δ`-maps to a common target extend uniquely to the tensor product.
+The target need not carry a chosen `R`-algebra structure. -/
+theorem existsUnique_isDeltaMap_tensorProduct {D : Type*} [CommRing D] [DeltaRing p D]
+    {f : A →+* D} {g : B →+* D} (hf : IsDeltaMap p f) (hg : IsDeltaMap p g)
+    (h : f.comp (algebraMap R A) = g.comp (algebraMap R B)) :
+    letI := tensorProduct p hA hB
+    ∃! k : A ⊗[R] B →+* D, IsDeltaMap p k ∧
+      k.comp Algebra.TensorProduct.includeLeftRingHom = f ∧
+      k.comp Algebra.TensorProduct.includeRight.toRingHom = g := by
+  let := tensorProduct p hA hB
+  let := (f.comp (algebraMap R A)).toAlgebra
+  let F : A →ₐ[R] D := { toRingHom := f, commutes' r := by simp [RingHom.algebraMap_toAlgebra] }
+  let G : B →ₐ[R] D :=
+    { toRingHom := g
+      commutes' r := by simp [RingHom.algebraMap_toAlgebra, h] }
+  let k := (Algebra.TensorProduct.productMap F G).toRingHom
+  have hl : k.comp Algebra.TensorProduct.includeLeftRingHom = f :=
+    RingHom.ext fun a ↦ Algebra.TensorProduct.productMap_left_apply F G a
+  have hr : k.comp Algebra.TensorProduct.includeRight.toRingHom = g :=
+    RingHom.ext fun b ↦ Algebra.TensorProduct.productMap_right_apply F G b
+  refine ⟨k, ⟨isDeltaMap_productMap hA hB (f := F) (g := G) hf hg, hl, hr⟩, ?_⟩
+  rintro l ⟨_, hlf, hlg⟩
+  exact Algebra.TensorProduct.ringHom_ext (hlf.trans hl.symm) (hlg.trans hr.symm)
+
+universe u v w
+
+/-- A faithfully flat δ-map admits a faithfully flat pushout along any δ-map.
+The input ring maps need not be the canonical algebra maps. -/
+theorem IsDeltaMap.exists_faithfullyFlat_pushout
+    {S : Type u} {T : Type v} [CommRing S] [CommRing T] [DeltaRing p S] [DeltaRing p T]
+    {f : R →+* S} {g : R →+* T} (hf : IsDeltaMap p f) (hg : IsDeltaMap p g)
+    (hflat : g.FaithfullyFlat) :
+    ∃ (C : Type (max u v)) (_ : CommRing C) (_ : DeltaRing p C) (i : S →+* C) (j : T →+* C),
+      i.FaithfullyFlat ∧ IsDeltaMap p i ∧ IsDeltaMap p j ∧ i.comp f = j.comp g ∧
+      ∀ {D : Type w} [CommRing D] [DeltaRing p D] {a : S →+* D} {b : T →+* D},
+        IsDeltaMap p a → IsDeltaMap p b → a.comp f = b.comp g →
+          ∃! k : C →+* D, IsDeltaMap p k ∧ k.comp i = a ∧ k.comp j = b := by
+  let := f.toAlgebra
+  let := g.toAlgebra
+  have hs : IsDeltaMap p (algebraMap R S) := by rwa [RingHom.algebraMap_toAlgebra]
+  have ht : IsDeltaMap p (algebraMap R T) := by rwa [RingHom.algebraMap_toAlgebra]
+  let := tensorProduct p hs ht
+  refine ⟨S ⊗[R] T, inferInstance, inferInstance, Algebra.TensorProduct.includeLeftRingHom,
+    Algebra.TensorProduct.includeRight.toRingHom, ?_, isDeltaMap_includeLeft_tensorProduct hs ht,
+    isDeltaMap_includeRight_tensorProduct hs ht, ?_, ?_⟩
+  · have : Module.FaithfullyFlat R T := hflat
+    have hi : algebraMap S (S ⊗[R] T) = Algebra.TensorProduct.includeLeftRingHom := by
+      simp [Algebra.TensorProduct.algebraMap_def]
+    rw [← hi, RingHom.faithfullyFlat_algebraMap_iff]
+    infer_instance
+  · simpa only [RingHom.algebraMap_toAlgebra] using
+      Algebra.TensorProduct.includeLeftRingHom_comp_algebraMap (R := R) (A := S) (B := T)
+  · intro D _ _ a b ha hb h
+    exact existsUnique_isDeltaMap_tensorProduct hs ht ha hb h
 
 end TauCeti.DeltaRing

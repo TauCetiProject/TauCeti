@@ -9,7 +9,7 @@ public import TauCeti.Dynamics.Ergodic.InvariantProbabilities
 public import Mathlib.Topology.ContinuousMap.Compact
 public import Mathlib.Topology.UniformSpace.UniformConvergence
 import TauCeti.Dynamics.BirkhoffSum.Integrable
-import TauCeti.Dynamics.Ergodic.EmpiricalMeasure
+import TauCeti.Dynamics.Ergodic.EmpiricalMeasure.Basic
 
 /-!
 # Unique ergodicity and uniform convergence of Birkhoff averages

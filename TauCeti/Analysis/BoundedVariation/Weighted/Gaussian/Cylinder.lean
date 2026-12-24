@@ -12,6 +12,9 @@ import TauCeti.Probability.Distributions.Gaussian.OrthogonalSplitting
 import TauCeti.Topology.Algebra.Module.Trace
 import Mathlib.MeasureTheory.Integral.Prod
 public import TauCeti.Analysis.BoundedVariation.Weighted.Gaussian.Basic
+public import Mathlib.Analysis.InnerProductSpace.Adjoint
+import TauCeti.Analysis.BoundedVariation.Weighted.Isometry
+import TauCeti.Analysis.InnerProductSpace.LinearIsometry
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.Analysis.InnerProductSpace.Trace.Projection
 import Mathlib.Analysis.Calculus.FDeriv.Basic
@@ -24,7 +27,10 @@ import Mathlib.Analysis.Calculus.FDeriv.Add
 Taking the inverse image of a Lebesgue-measurable set under orthogonal projection preserves
 Gaussian perimeter. The ambient Gaussian splits along the subspace and its orthogonal complement.
 Integrating the transverse divergence on each slice gives the upper bound, and compactly
-supported cutoffs on the complement give the reverse bound.
+supported cutoffs on the complement give the reverse bound
+(`Submodule.gaussianPerimeter_preimage_orthogonalProjectionOnto`). The same holds for the preimage
+under the adjoint of a linear isometric embedding, the cylinder over the embedded set
+(`LinearIsometry.gaussianPerimeter_preimage_adjoint`).
 
 This identity is used for cylindrical Gaussian clusters in Emanuel Milman and Joe Neeman,
 *The Gaussian double-bubble and multi-bubble conjectures*, Annals of Mathematics **195** (2022),
@@ -368,3 +374,29 @@ theorem gaussianPerimeter_preimage_orthogonalProjectionOnto
     (le_gaussianPerimeter_preimage_orthogonalProjectionOnto K hT)
 
 end Submodule
+
+namespace LinearIsometry
+
+open MeasureTheory TauCeti
+
+variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F] [InnerProductSpace ℝ F]
+  [FiniteDimensional ℝ F] [MeasurableSpace F] [BorelSpace F]
+
+/-- **The Gaussian perimeter of a cylinder over an isometrically embedded set.** For a linear
+isometric embedding `ι : F → E` and a Lebesgue-measurable `S ⊆ F`, the preimage of `S` under the
+adjoint of `ι` is the cylinder `ι(S) ⊕ (range ι)ᗮ`, and its Gaussian perimeter in `E` equals that
+of `S` in `F`. -/
+theorem gaussianPerimeter_preimage_adjoint (ι : F →ₗᵢ[ℝ] E) {S : Set F}
+    (hS : NullMeasurableSet S volume) :
+    gaussianPerimeter (LinearMap.adjoint ι.toLinearMap ⁻¹' S) = gaussianPerimeter S := by
+  set K := LinearMap.range ι.toLinearMap
+  set e : F ≃ₗᵢ[ℝ] K := ι.equivRange
+  have hpre : LinearMap.adjoint ι.toLinearMap ⁻¹' S = K.orthogonalProjectionOnto ⁻¹' (e '' S) := by
+    rw [ι.coe_adjoint_toLinearMap, Set.preimage_comp, e.image_eq_preimage_symm]
+  have hS' : NullMeasurableSet (e '' S) volume := by
+    rw [e.image_eq_preimage_symm]
+    exact hS.preimage e.symm.measurePreserving.quasiMeasurePreserving
+  rw [hpre, K.gaussianPerimeter_preimage_orthogonalProjectionOnto hS', e.gaussianPerimeter_image]
+
+end LinearIsometry

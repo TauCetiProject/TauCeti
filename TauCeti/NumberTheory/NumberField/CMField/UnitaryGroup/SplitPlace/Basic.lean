@@ -52,6 +52,9 @@ Hecke eigenforms on unitary groups are read at split places.
 * `TauCeti.finiteAdelicUnitaryGroup.proj_ofSplitPlace_self`,
   `TauCeti.finiteAdelicUnitaryGroup.proj_conjPlace_ofSplitPlace`,
   `TauCeti.finiteAdelicUnitaryGroup.proj_ofSplitPlace_of_ne`: the components of `ι_w(g)`.
+* `TauCeti.finiteAdelicUnitaryGroup.ofSplitPlace_apply_self`: the entries of `ι_w(g)` at `w`.
+* `TauCeti.finiteAdelicUnitaryGroup.cutGL_indicatorOne_ofSplitPlace`: the matrix that is `ι_w(g)` at
+  `w` and `1` elsewhere is the element `y` above.
 * `TauCeti.finiteAdelicUnitaryGroup.ofSplitPlace_injective`,
   `TauCeti.finiteAdelicUnitaryGroup.continuous_ofSplitPlace`: `ι_w` is injective and continuous.
 * `TauCeti.finiteAdelicUnitaryGroup.range_ofSplitPlace_eq_supportedOn`: the image of `ι_w` is
@@ -187,6 +190,32 @@ theorem proj_ofSplitPlace_self (g : GL ι (w.adicCompletion E)) :
     proj E ι w (ofSplitPlace E ι w hw g) = g := by
   rw [proj_eq_map, coe_ofSplitPlace, map_mul, map_inv, map_proj_ofAdicCompletionGL_self,
     map_proj_star_ofAdicCompletionGL_of_ne hw.symm, inv_one, mul_one]
+
+/-- The entries of `ι_w(g)` at the place `w` are those of `g`. -/
+theorem ofSplitPlace_apply_self (g : GL ι (w.adicCompletion E)) (i j : ι) :
+    ((ofSplitPlace E ι w hw g : GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E]) i j w =
+      (g : Matrix ι ι (w.adicCompletion E)) i j := by
+  have h := proj_ofSplitPlace_self hw g
+  rw [proj_eq_map] at h
+  rw [apply_eq_map_proj_apply, h]
+
+/-- The cut of `ι_w(g)` along the place `w` has component `g` at `w` and `1` elsewhere. -/
+theorem cutGL_indicatorOne_ofSplitPlace (g : GL ι (w.adicCompletion E)) :
+    (isIdempotentElem_indicatorOne (K := E) {w}).cutGL
+        (ofSplitPlace E ι w hw g : GL ι 𝔸ᶠ[E]) =
+      ofAdicCompletionGL E w g := by
+  refine Units.ext <| Matrix.ext fun i j ↦ FiniteAdeleRing.ext E fun v ↦ ?_
+  rw [IsIdempotentElem.val_cutGL, apply_eq_map_proj_apply (ofAdicCompletionGL E w g)]
+  simp only [Matrix.add_apply, Matrix.smul_apply, smul_eq_mul, FiniteAdeleRing.add_apply,
+    FiniteAdeleRing.mul_apply, FiniteAdeleRing.sub_apply, FiniteAdeleRing.one_apply]
+  rcases eq_or_ne v w with rfl | hv
+  · have h := proj_ofSplitPlace_self hw g
+    rw [proj_eq_map] at h
+    rw [apply_eq_map_proj_apply, h, map_proj_ofAdicCompletionGL_self,
+      indicatorOne_apply_of_mem (Set.mem_singleton _)]
+    simp
+  · rw [map_proj_ofAdicCompletionGL_of_ne hv, indicatorOne_apply_of_notMem (by simpa using hv)]
+    simp [Matrix.one_apply, apply_ite (fun a : 𝔸ᶠ[E] ↦ a v)]
 
 /-- The component of `ι_w(g)` at `conj w` is `(σ(g)⁻¹)ᵀ`, for the isomorphism
 `σ : E_w ≃ E_{conj w}` extending the conjugation of `E`. -/
@@ -371,7 +400,7 @@ theorem proj_conjPlace_dualOfSplitPlace (h : GL ι (w.adicCompletion E)) :
   rw [dualOfSplitPlace_apply, proj_conjPlace_ofSplitPlace]
   -- `σ` commutes with `θ` (`GeneralLinearGroup.map` is `Units.map` of the entrywise map), and
   -- `θ` is an involution
-  exact (GeneralLinearGroup.map_inverseTranspose _ _).symm.trans
+  exact (Matrix.GeneralLinearGroup.map_inverseTranspose _ _).symm.trans
     (congrArg _ (GeneralLinearGroup.inverseTranspose_inverseTranspose h))
 
 /-- The component of `j_w(h)` at a place other than `w` and `conj w` is `1`. -/

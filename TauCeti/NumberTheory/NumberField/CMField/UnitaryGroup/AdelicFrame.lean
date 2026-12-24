@@ -6,15 +6,17 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.PosDef
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Prod
 public import TauCeti.LinearAlgebra.SesquilinearForm.Dual.Submodule
 public import TauCeti.NumberTheory.NumberField.CMField.Basic
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdeleMatrix
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Basic
 import TauCeti.Data.Matrix.DotProduct
+import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 import TauCeti.LinearAlgebra.Matrix.Diagonal
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
-import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 import TauCeti.NumberTheory.NumberField.Global.Adeles.Denominator
 
 /-!
@@ -69,11 +71,14 @@ from `x_w`, the equation at `conj w` being equivalent to that at `w`.
   the embedding `γ ↦ x⁻¹ γ x` and the groups `Γ_V` and `Γ_{V,f}`, and
   `TauCeti.FramedHermitianSpace.infiniteRationalEmbedding`, `finiteRationalEmbedding`: the
   components `γ ↦ x_∞⁻¹ γ x_∞` and `γ ↦ x_f⁻¹ γ x_f` of the embedding.
+* `TauCeti.FramedHermitianSpace.adelicFrame`: the frame as one matrix in `GL_n(𝔸)`.
 * `TauCeti.FramedHermitianSpace.gramForm`, `TauCeti.FramedHermitianSpace.gramDual`: the
   Hermitian pairing `h_J` on `E^n` and the integral dual of an `𝓞_E`-submodule for it.
 * `TauCeti.FramedHermitianSpace.lattice`: the lattice `Λ_V`.
 * `TauCeti.FramedHermitianSpace.frameCoords`: the frame coordinates `u ↦ x u` of `𝔸^ι`, an
   additive homeomorphism `E_∞^ι × 𝔸_f^ι ≃ₜ+ 𝔸[E]^ι`.
+* `TauCeti.FramedHermitianSpace.rationalCoords`: the rational coordinates `g ↦ x g x⁻¹` of
+  `G(s)` in `M_n(E_∞) × M_n(𝔸_f)`, a monoid homomorphism.
 * The right action `V · g` of `G(s)`, as a `MulAction` of `G(s)ᵐᵒᵖ`.
 * `TauCeti.FramedHermitianSpace.standard E ι`: the standard space `I_n`.
 
@@ -83,6 +88,14 @@ from `x_w`, the equation at `conj w` being equivalent to that at `w`.
   `x_f⁻¹ γ x_f`, and `TauCeti.FramedHermitianSpace.finiteRationalPoints_eq_map`: it is the image of
   `Γ_V` in `G_f`, and `TauCeti.FramedHermitianSpace.rationalPointsEquivFinite`: the bijection
   `Γ_V ≃ Γ_{V,f}`, `γ ↦ γ_f`.
+* `TauCeti.FramedHermitianSpace.proj_finiteRationalEmbedding`: the component at a finite place `w`
+  of `x_f⁻¹ γ x_f` is `x_w⁻¹ γ x_w`.
+* `TauCeti.FramedHermitianSpace.inv_frame_snd_mul_map_mul_frame_snd_mem_iff`: for two
+  spaces, `x_f⁻¹ z x'_f` lies in `G_f` exactly when `z* J z = J'`;
+  `TauCeti.FramedHermitianSpace.inv_frame_fst_mul_map_mul_frame_fst_mem_iff`: the same for
+  `x_∞⁻¹ z x'_∞` and `G_∞(s)`, for two spaces of signs `s`.
+* `TauCeti.FramedHermitianSpace.exists_rationalEmbedding_eq_conj`: for two spaces of the same signs,
+  a rational isometry becomes conjugation by an element of `G(s)`.
 * `TauCeti.FramedHermitianSpace.isHermitian_gram`, `TauCeti.FramedHermitianSpace.isUnit_gram`: the
   matrix `J` of a space is hermitian and invertible, and so are the matrices `J x_∞` and `J x_f`
   (`TauCeti.FramedHermitianSpace.isUnit_gram_map_mul_frame_fst`,
@@ -98,10 +111,24 @@ from `x_w`, the equation at `conj w` being equivalent to that at `w`.
   `TauCeti.FramedHermitianSpace.algebraMap_star_dotProduct_gram_mulVec_of_star_mul`,
   `TauCeti.FramedHermitianSpace.algebraMap_star_dotProduct_gram_mulVec`,
   `TauCeti.FramedHermitianSpace.algebraMap_finiteAdele_star_dotProduct_gram_mulVec`: the Gram
-  pairing in general, infinite, and finite inverse-frame coordinates.
+  pairing in general, infinite, and finite inverse-frame coordinates, and for matrices
+  `TauCeti.FramedHermitianSpace.conjTranspose_inv_mul_mul_of_star_mul`: `(P⁻¹ u)* D (P⁻¹ v) =
+  u* J v` whenever `P* J P = D`.
+* `TauCeti.FramedHermitianSpace.gram_eq_of_frame_snd_eq`,
+  `TauCeti.FramedHermitianSpace.signs_eq_of_frame_eq`: the finite frame determines `J`, and the
+  frame determines the signs.
+* `TauCeti.FramedHermitianSpace.gramForm_eq_sum`: the Gram pairing as a double sum.
+* `TauCeti.FramedHermitianSpace.gramForm_eq_zero_of_forall_apply_eq_zero`,
+  `TauCeti.FramedHermitianSpace.forall_gramForm_eq_zero_iff_of_support`: orthogonality for the Gram
+  pairing read off the supports of the vectors.
 * `TauCeti.FramedHermitianSpace.rationalEmbedding_injective`: `γ ↦ x⁻¹ γ x` is injective.
 * `TauCeti.FramedHermitianSpace.rationalPoints_smul`: `Γ_{V·g} = g⁻¹ Γ_V g`, and
   `TauCeti.FramedHermitianSpace.finiteRationalPoints_smul`: `Γ_{V·g, f} = g_f⁻¹ Γ_{V,f} g_f`.
+* `TauCeti.FramedHermitianSpace.exists_nsmul_mulVec_mem_lattice_smul`: for a compact set `Ω` of
+  `G_f` there is `N ≠ 0` such that a rational point `γ` with `(x⁻¹ γ x)_f ∈ Ω` maps the lattice of
+  `V · x` into `N⁻¹` times itself.
+* `TauCeti.FramedHermitianSpace.rationalCoords_rationalEmbedding`: the rational coordinates of
+  `x⁻¹ γ x` are the images of `γ`.
 * `TauCeti.FramedHermitianSpace.mem_finiteRationalPoints_standard_iff`: `Γ_{I_n,f}` consists of
   the elements of `G_f` with entries in `E` (adapted from grh-lean `New.mem_stdRatPoints_iff`).
 * `TauCeti.FramedHermitianSpace.mem_lattice_standard_iff`: the lattice of `I_n` is `𝓞_E^n`.
@@ -124,6 +151,14 @@ the Gram matrix follow `New.Space.isUnit_J` and `New.Space.isHermitian_J`, in th
 `src/Lib/Adelic/Unitary/Defs.lean`, `src/Lib/Adelic/Unitary/ComponentsAndBlockSums.lean` and
 `src/Lib/Adelic/Unitary/GramMatrix.lean` of grh-lean (https://github.com/lsernau/grh-lean,
 Apache 2.0, Copyright 2026 Anthropic, PBC); the formalization here is independent of that code.
+
+The lemma `TauCeti.FramedHermitianSpace.inv_frame_snd_mul_map_mul_frame_snd_mem_iff` is adapted
+from `New.Space.mem_U_one_iff_gram_eq` in `src/Lib/Adelic/TraceFormula/OrbitalUnfolding.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0;
+descended from https://github.com/lsernau/grh-lean). The lemma
+`TauCeti.FramedHermitianSpace.exists_rationalEmbedding_eq_conj` is adapted from
+`New.Space.exists_x_eq_and_ratEmbed_conj_eq` in `src/Lib/Adelic/Landherr.lean` of the same
+repository.
 -/
 
 public section
@@ -164,28 +199,17 @@ namespace FramedHermitianSpace
 
 variable {E} {s : ι → ℤˣ} (V : FramedHermitianSpace E s)
 
-/-- **The Gram matrix of a space with an adelic frame is hermitian**: by the finite frame equation
-`x* J x = 1_n`, its image over the finite adeles is self-adjoint. -/
-theorem isHermitian_gram : V.gram.IsHermitian := by
-  have h : IsSelfAdjoint
-      (star (V.frame.2 : Matrix ι ι 𝔸ᶠ[E]) * V.gram.map (algebraMap E 𝔸ᶠ[E]) * V.frame.2) := by
-    rw [V.star_mul_gram_mul_snd]
-    exact .one _
-  exact (isHermitian_map_iff (fun x ↦ algebraMap_star_comm x)
-    (FiniteAdeleRing.algebraMap_injective E (RingOfIntegers.not_isField E))).1
-    (V.frame.2.isUnit.isSelfAdjoint_conjugate_iff'.1 h)
+/-- **The Gram matrix of a space with an adelic frame is hermitian**: by the archimedean frame
+equation `x* J x = diag(s)`, its image over the infinite adeles is self-adjoint. -/
+theorem isHermitian_gram : V.gram.IsHermitian :=
+  isHermitian_of_star_mul_map_mul_eq_diagonal (algebraMap E (InfiniteAdeleRing E))
+    (fun x ↦ algebraMap_star_comm x) s V.star_mul_gram_mul_fst
 
-/-- **The Gram matrix of a space with an adelic frame is invertible**: the frame pulls its image
-over the finite adeles back to `1_n`. -/
-theorem isUnit_gram : IsUnit V.gram := by
-  have h : IsUnit
-      (star (V.frame.2 : Matrix ι ι 𝔸ᶠ[E]) * V.gram.map (algebraMap E 𝔸ᶠ[E]) * V.frame.2) := by
-    rw [V.star_mul_gram_mul_snd]
-    exact isUnit_one
-  -- `𝔸_f` is nontrivial, so `algebraMap E 𝔸_f` is a local homomorphism.
-  have := (FiniteAdeleRing.algebraMap_injective E (RingOfIntegers.not_isField E)).nontrivial
-  exact (Matrix.isUnit_map_iff (algebraMap E 𝔸ᶠ[E]) V.gram).1
-    (IsUnit.mul_iff.1 (IsUnit.mul_iff.1 h).1).2
+/-- **The Gram matrix of a space with an adelic frame is invertible**: the archimedean frame pulls
+its image over the infinite adeles back to the invertible `diag(s)`. -/
+theorem isUnit_gram : IsUnit V.gram :=
+  isUnit_of_star_mul_map_mul_eq_diagonal (algebraMap E (InfiniteAdeleRing E)) s
+    V.star_mul_gram_mul_fst
 
 /-- The matrix `J x_∞` is invertible. -/
 theorem isUnit_gram_map_mul_frame_fst :
@@ -209,6 +233,28 @@ theorem star_inv_frame_snd :
     star (↑V.frame.2⁻¹ : Matrix ι ι 𝔸ᶠ[E]) =
       V.gram.map (algebraMap E _) * (↑V.frame.2 : Matrix ι ι 𝔸ᶠ[E]) :=
   (Matrix.mul_one _).symm.trans (Units.star_inv_mul_eq_of_star_mul_mul_eq V.star_mul_gram_mul_snd)
+
+/-- **The finite frame determines the Gram matrix**: spaces with the same finite frame, of any
+signs, have the same Gram matrix, since `x_f* J x_f = 1`. -/
+theorem gram_eq_of_frame_snd_eq {s' : ι → ℤˣ} {V : FramedHermitianSpace E s}
+    {V' : FramedHermitianSpace E s'} (h : V.frame.2 = V'.frame.2) : V.gram = V'.gram := by
+  have hJ := V.star_inv_frame_snd
+  rw [h, V'.star_inv_frame_snd] at hJ
+  exact Matrix.map_injective
+    (FiniteAdeleRing.algebraMap_injective E (RingOfIntegers.not_isField E))
+    (V'.frame.2.isUnit.mul_right_cancel hJ).symm
+
+/-- **The frame determines the signs**: spaces with the same frame have the same signs, since the
+finite frame determines the Gram matrix `J` and `x_∞* J x_∞ = diag(s)`. -/
+theorem signs_eq_of_frame_eq {s' : ι → ℤˣ} {V : FramedHermitianSpace E s}
+    {V' : FramedHermitianSpace E s'} (h : V.frame = V'.frame) : s = s' := by
+  have hd := V.star_mul_gram_mul_fst
+  rw [h, gram_eq_of_frame_snd_eq (congrArg Prod.snd h), V'.star_mul_gram_mul_fst] at hd
+  funext i
+  have hi : algebraMap E (InfiniteAdeleRing E) ((s' i : ℤ) : E) =
+      algebraMap E (InfiniteAdeleRing E) ((s i : ℤ) : E) := by
+    simpa only [map_intCast] using congrFun (diagonal_injective hd) i
+  exact (Units.ext (Int.cast_injective ((algebraMap E (InfiniteAdeleRing E)).injective hi))).symm
 
 /-- At the infinite places, `x⁻¹ J⁻¹ (x*)⁻¹ = diag(s)`: the inverse of the frame equation
 `x* J x = diag(s)`. -/
@@ -238,6 +284,29 @@ theorem star_mul_gram_mul_finiteFrame (g : finiteAdelicUnitaryGroup E ι) :
   star_mul_mul_mul_eq_of_mem_unitaryGroupOf V.star_mul_gram_mul_snd
     (unitaryGroupOf_one.ge g.property)
 
+/-! ### The frame as one adelic matrix -/
+
+/-- The frame of a space with an adelic frame, as one matrix in `GL_n(𝔸)`. -/
+def adelicFrame : GL ι 𝔸[E] :=
+  (prodEquivGL ι (InfiniteAdeleRing E) 𝔸ᶠ[E]).symm V.frame
+
+/-- The adelic frame is the element of `GL_n(𝔸)` whose components are those of the frame. -/
+theorem adelicFrame_def :
+    V.adelicFrame = (prodEquivGL ι (InfiniteAdeleRing E) 𝔸ᶠ[E]).symm V.frame :=
+  (rfl)
+
+/-- The archimedean component of the adelic frame is `x_∞`. -/
+@[simp]
+theorem map_fst_adelicFrame :
+    GeneralLinearGroup.map (RingHom.fst (InfiniteAdeleRing E) 𝔸ᶠ[E]) V.adelicFrame = V.frame.1 :=
+  unitsMap_fst_prodEquivGL_symm V.frame
+
+/-- The finite component of the adelic frame is `x_f`. -/
+@[simp]
+theorem map_snd_adelicFrame :
+    GeneralLinearGroup.map (RingHom.snd (InfiniteAdeleRing E) 𝔸ᶠ[E]) V.adelicFrame = V.frame.2 :=
+  unitsMap_snd_prodEquivGL_symm V.frame
+
 /-! ### The Gram pairing -/
 
 /-- The Hermitian pairing `h_J(u, v) = (conj u)ᵀ J v` of the rational Gram matrix,
@@ -260,6 +329,27 @@ normal form and the `simpNF` linter rejects the attribute. -/
 theorem star_gramForm (x y : ι → E) : star (V.gramForm x y) = V.gramForm y x := by
   simpa only [gramForm_apply] using V.isHermitian_gram.star_dotProduct_mulVec_comm x y
 
+/-- The rational Gram pairing is reflexive: orthogonality is symmetric. -/
+theorem isRefl_gramForm : V.gramForm.IsRefl := fun x y h ↦ by
+  rw [← V.star_gramForm x y, h, star_zero]
+
+/-- The Gram pairing as a double sum over the entries of `J`. -/
+theorem gramForm_eq_sum (x y : ι → E) :
+    V.gramForm x y = ∑ r, ∑ r', star (x r) * (V.gram r r' * y r') := by
+  simp only [gramForm_apply, dotProduct, mulVec, Finset.mul_sum, Pi.star_apply]
+
+/-- If for every nonzero entry `J r r'` the coordinate `r` of `x` or the coordinate `r'` of `y`
+vanishes, then `x` and `y` are orthogonal. -/
+theorem gramForm_eq_zero_of_forall_apply_eq_zero {x y : ι → E}
+    (h : ∀ r r', V.gram r r' ≠ 0 → x r = 0 ∨ y r' = 0) : V.gramForm x y = 0 := by
+  rw [gramForm_eq_sum]
+  refine Finset.sum_eq_zero fun r _ ↦ Finset.sum_eq_zero fun r' _ ↦ ?_
+  by_cases h0 : V.gram r r' = 0
+  · rw [h0, zero_mul, mul_zero]
+  · rcases h r r' h0 with hx | hy
+    · rw [hx, star_zero, zero_mul]
+    · rw [hy, mul_zero, mul_zero]
+
 /-- The rational Gram pairing is nondegenerate. -/
 theorem nondegenerate_gramForm : V.gramForm.Nondegenerate := by
   have hd : V.gram.Nondegenerate :=
@@ -268,6 +358,33 @@ theorem nondegenerate_gramForm : V.gramForm.Nondegenerate := by
   · have h : star x = 0 := hd.eq_zero_of_ortho fun z ↦ by simpa only [gramForm_apply] using hx z
     simpa using h
   · simpa only [gramForm_apply, star_star] using hy (star z)
+
+/-- **Orthogonality to the vectors supported on a set of coordinates.** Suppose `J` pairs the
+coordinates in `P` only with those in `Q`, and those outside `P` only with those outside `Q`. Then a
+vector is orthogonal to all vectors supported on `Q` exactly when it vanishes on `P`. -/
+theorem forall_gramForm_eq_zero_iff_of_support {P Q : Set ι}
+    (hPQ : ∀ r r', V.gram r r' ≠ 0 → (r ∈ P ↔ r' ∈ Q)) {γ : ι → E} :
+    (∀ z : ι → E, (∀ r ∉ Q, z r = 0) → V.gramForm γ z = 0) ↔ ∀ r ∈ P, γ r = 0 := by
+  classical
+  constructor
+  · intro h
+    -- The part of `γ` on `P` is orthogonal to every vector, so it vanishes.
+    have h0 : P.indicator γ = 0 := V.nondegenerate_gramForm.1 _ fun z ↦ by
+      -- Its pairing with `z` is the pairing of `γ` with the part of `z` on `Q`.
+      refine Eq.trans ?_ (h (Q.indicator z) (by simp +contextual))
+      rw [gramForm_eq_sum, gramForm_eq_sum]
+      refine Finset.sum_congr rfl fun r _ ↦ Finset.sum_congr rfl fun r' _ ↦ ?_
+      by_cases h0 : V.gram r r' = 0
+      · simp [h0]
+      · by_cases hr : r ∈ P
+        · simp [hr, (hPQ r r' h0).1 hr]
+        · simp [hr, mt (hPQ r r' h0).2 hr]
+    intro r hr
+    simpa [hr] using congrFun h0 r
+  · refine fun h z hz ↦ V.gramForm_eq_zero_of_forall_apply_eq_zero fun r r' h0 ↦ ?_
+    by_cases hr : r ∈ P
+    · exact .inl (h r hr)
+    · exact .inr (hz r' (mt (hPQ r r' h0).2 hr))
 
 /-- Over any star `E`-algebra `R` in which an invertible matrix `P` transforms `V.gram` to `D`
 (`star P * V.gram.map (algebraMap E R) * P = D`), the Gram pairing in `R` becomes the `D`-pairing
@@ -304,6 +421,23 @@ theorem algebraMap_finiteAdele_star_dotProduct_gram_mulVec (x y : ι → E) :
   simpa only [one_mulVec] using
     V.algebraMap_star_dotProduct_gram_mulVec_of_star_mul V.star_mul_gram_mul_snd x y
 
+/-- Over any star `E`-algebra `R` in which an invertible matrix `P` transforms `V.gram` to `D`
+(`star P * V.gram.map (algebraMap E R) * P = D`), `P` reads the form `J` as `D`:
+`(P⁻¹ u)* D (P⁻¹ v) = u* J v` for matrices `u`, `v` over `E`. -/
+theorem conjTranspose_inv_mul_mul_of_star_mul {R : Type*} [CommRing R] [StarRing R] [Algebra E R]
+    [StarModule E R] {P : GL ι R} {D : Matrix ι ι R}
+    (hPD : star (P : Matrix ι ι R) * V.gram.map (algebraMap E R) * (P : Matrix ι ι R) = D)
+    {m : Type*} (u v : Matrix ι m E) :
+    ((P : Matrix ι ι R)⁻¹ * u.map (algebraMap E R))ᴴ * D *
+        ((P : Matrix ι ι R)⁻¹ * v.map (algebraMap E R)) =
+      (uᴴ * V.gram * v).map (algebraMap E R) := by
+  have hdet : IsUnit (P : Matrix ι ι R).det := isUnits_det_units P
+  rw [← hPD, star_eq_conjTranspose, conjTranspose_mul, conjTranspose_nonsing_inv]
+  simp only [Matrix.mul_assoc]
+  rw [nonsing_inv_mul_cancel_left _ _ (det_conjTranspose (P : Matrix ι ι R) ▸ hdet.star),
+    mul_nonsing_inv_cancel_left _ _ hdet]
+  simp only [Matrix.map_mul, conjTranspose_map _ fun x ↦ algebraMap_star_comm x]
+
 /-- The Hermitian dual over the ring of integers of an `𝓞 E`-submodule `L` of `E^n`, with respect
 to the Gram pairing: the vectors whose pairings with all of `L` are integral. -/
 def gramDual (L : Submodule (𝓞 E) (ι → E)) : Submodule (𝓞 E) (ι → E) :=
@@ -330,6 +464,19 @@ theorem map_star_mul_gram_mul_fst (w : InfinitePlace E) :
   simpa only [Matrix.map_mul, Matrix.map_map, ← RingHom.coe_comp,
     infiniteAdeleToComplex_comp_algebraMap, Matrix.map_star_infiniteAdeleToComplex,
     diagonal_map (map_zero _), map_intCast] using h
+
+/-- Read in `ℂ` through the embedding `Φ_w` of a CM type `Φ` above an infinite place `w`, the
+archimedean frame equation is `x_w* J_w x_w = diag(s)`, for the image `J_w` of `J` under `Φ_w`. -/
+theorem map_star_mul_gram_mul_fst_cmType (Φ : CMType E) (w : InfinitePlace E) :
+    star ((V.frame.1 : Matrix ι ι (InfiniteAdeleRing E)).map (Φ.infiniteAdeleToComplex w)) *
+        V.gram.map (Φ.embedding w) *
+        (V.frame.1 : Matrix ι ι (InfiniteAdeleRing E)).map (Φ.infiniteAdeleToComplex w) =
+      diagonal fun i ↦ ((s i : ℤ) : ℂ) := by
+  have h := congrArg (Matrix.map · (Φ.infiniteAdeleToComplex w)) V.star_mul_gram_mul_fst
+  simpa only [Matrix.map_mul, Matrix.map_map, Function.comp_def,
+    Φ.infiniteAdeleToComplex_algebraMap, star_eq_conjTranspose,
+    conjTranspose_map _ (Φ.infiniteAdeleToComplex_star w), diagonal_map (map_zero _),
+    map_intCast] using h
 
 /-- **The Gram matrix of a definite frame is positive definite at every complex embedding**: at
 the infinite place `w` of `φ`, the frame conjugates the image of `J` to `1_n`, and the conjugate
@@ -434,6 +581,24 @@ theorem coe_finiteRationalEmbedding (γ : unitaryGroupOf V.gram) :
       V.frame.2⁻¹ * GeneralLinearGroup.map (algebraMap E 𝔸ᶠ[E]) γ * V.frame.2 := by
   rw [← finitePart_rationalEmbedding, adelicUnitaryGroup.coe_finitePart, coe_rationalEmbedding]
 
+/-- The component at a finite place `w` of a rational point `γ`, embedded in `G_f`, is the conjugate
+`x_w⁻¹ γ x_w` of `γ`, read over `E_w`, by the component `x_w` of the frame. -/
+theorem proj_finiteRationalEmbedding (w : HeightOneSpectrum (𝓞 E)) (γ : unitaryGroupOf V.gram) :
+    finiteAdelicUnitaryGroup.proj E ι w (V.finiteRationalEmbedding γ) =
+      (GeneralLinearGroup.map (FiniteAdeleRing.proj E w : 𝔸ᶠ[E] →+* w.adicCompletion E)
+          V.frame.2)⁻¹ *
+        GeneralLinearGroup.map (algebraMap E (w.adicCompletion E)) (γ : GL ι E) *
+        GeneralLinearGroup.map (FiniteAdeleRing.proj E w : 𝔸ᶠ[E] →+* w.adicCompletion E)
+          V.frame.2 := by
+  let f : 𝔸ᶠ[E] →+* w.adicCompletion E := FiniteAdeleRing.proj E w
+  have hcomp : f.comp (algebraMap E 𝔸ᶠ[E]) = algebraMap E (w.adicCompletion E) :=
+    RingHom.ext (FiniteAdeleRing.proj E w).commutes
+  have he := finiteAdelicUnitaryGroup.proj_eq_map w (V.finiteRationalEmbedding γ)
+  rw [coe_finiteRationalEmbedding] at he
+  rw [he, ← map_inv]
+  simp only [map_mul, ← GeneralLinearGroup.map_comp_apply, ← GeneralLinearGroup.map_comp]
+  rw [hcomp]
+
 /-- The finite component of the rational embedding is already injective. -/
 theorem finiteRationalEmbedding_injective : Function.Injective V.finiteRationalEmbedding := by
   intro γ δ h
@@ -457,6 +622,12 @@ def rationalPoints : Subgroup (adelicUnitaryGroup E s) :=
 `MonoidHom.mem_range`, this describes membership in `Γ_V`. -/
 theorem rationalPoints_def : V.rationalPoints = V.rationalEmbedding.range :=
   (rfl)
+
+/-- The rational embedding takes values in the rational points. -/
+@[simp]
+theorem rationalEmbedding_mem_rationalPoints (γ : unitaryGroupOf V.gram) :
+    V.rationalEmbedding γ ∈ V.rationalPoints :=
+  ⟨γ, rfl⟩
 
 /-- The **finite rational points** `Γ_{V,f}` of a space with an adelic frame: the image in the
 finite adelic unitary group `G_f` of `U(J)(E⁺)` under the finite rational embedding
@@ -502,6 +673,68 @@ theorem mem_finiteRationalPoints_iff {g : finiteAdelicUnitaryGroup E ι} :
   simp only [finiteRationalPoints_def, MonoidHom.mem_range, Subtype.ext_iff,
     coe_finiteRationalEmbedding]
 
+/-- **Rational isometries in terms of frames, over any extension.** Let `R` be an `E`-algebra with
+involution and `E → R` injective, and let `P` and `P'` be invertible matrices over `R` that pull the
+forms of `V = (J, x)` and `V' = (J', x')` back to the same `D`: `P* J P = D` and `P'* J' P' = D`. A
+rational matrix `z` satisfies `z* J z = J'` exactly when `P⁻¹ z P'` is an isometry of `D`. -/
+theorem inv_mul_map_mul_mem_unitaryGroupOf_iff {s' : ι → ℤˣ} (V' : FramedHermitianSpace E s')
+    {R : Type*} [CommRing R] [StarRing R] [Algebra E R] [StarModule E R]
+    (h_inj : Function.Injective (algebraMap E R)) {P P' : GL ι R} {D : Matrix ι ι R}
+    (hP : star (P : Matrix ι ι R) * V.gram.map (algebraMap E R) * P = D)
+    (hP' : star (P' : Matrix ι ι R) * V'.gram.map (algebraMap E R) * P' = D) {z : GL ι E} :
+    P⁻¹ * GeneralLinearGroup.map (algebraMap E R) z * P' ∈ unitaryGroupOf D ↔
+      star (z : Matrix ι ι E) * V.gram * z = V'.gram := by
+  -- With `u = P⁻¹ z P'`, `u* D u = P'* (z* J z) P'`.
+  have h_star : star ((P⁻¹ * GeneralLinearGroup.map (algebraMap E R) z * P' : GL ι R) :
+        Matrix ι ι R) * D * (P⁻¹ * GeneralLinearGroup.map (algebraMap E R) z * P' : GL ι R) =
+      star (P' : Matrix ι ι R) *
+        (star (z : Matrix ι ι E) * V.gram * z).map (algebraMap E R) * P' := by
+    have h := V.conjTranspose_inv_mul_mul_of_star_mul hP (z : Matrix ι ι E) z
+    rw [← star_eq_conjTranspose, ← Matrix.coe_units_inv] at h
+    rw [star_eq_conjTranspose (z : Matrix ι ι E), ← h]
+    simp only [Units.val_mul, GeneralLinearGroup.val_map_apply, star_mul, mul_assoc]
+  rw [mem_unitaryGroupOf_iff, h_star]
+  refine ⟨fun h ↦ Matrix.map_injective h_inj ?_, fun h ↦ h ▸ hP'⟩
+  exact P'.isUnit.star.mul_left_cancel (P'.isUnit.mul_right_cancel (h.trans hP'.symm))
+
+/-- **Rational isometries in terms of infinite frames.** Let `x_∞` and `x'_∞` be the infinite frames
+of `V = (J, x)` and `W = (J', x')`, two spaces of the same signs `s`. A rational matrix `z`
+satisfies `z* J z = J'` exactly when `x_∞⁻¹ z x'_∞` lies in `G_∞(s)`. -/
+theorem inv_frame_fst_mul_map_mul_frame_fst_mem_iff (W : FramedHermitianSpace E s) {z : GL ι E} :
+    V.frame.1⁻¹ * GeneralLinearGroup.map (algebraMap E (InfiniteAdeleRing E)) z * W.frame.1 ∈
+        infiniteAdelicUnitaryGroup E s ↔
+      star (z : Matrix ι ι E) * V.gram * z = W.gram :=
+  V.inv_mul_map_mul_mem_unitaryGroupOf_iff W (algebraMap E (InfiniteAdeleRing E)).injective
+    V.star_mul_gram_mul_fst W.star_mul_gram_mul_fst
+
+/-- **Rational isometries in terms of finite frames.** Let `x_f` and `x'_f` be the finite frames of
+`V = (J, x)` and `V' = (J', x')`. A rational matrix `z` satisfies `z* J z = J'` exactly when
+`x_f⁻¹ z x'_f` lies in the finite adelic unitary group `G_f`. -/
+theorem inv_frame_snd_mul_map_mul_frame_snd_mem_iff {s' : ι → ℤˣ}
+    (V' : FramedHermitianSpace E s') {z : GL ι E} :
+    V.frame.2⁻¹ * GeneralLinearGroup.map (algebraMap E 𝔸ᶠ[E]) z * V'.frame.2 ∈
+        finiteAdelicUnitaryGroup E ι ↔
+      star (z : Matrix ι ι E) * V.gram * z = V'.gram := by
+  rw [finiteAdelicUnitaryGroup, ← unitaryGroupOf_one]
+  exact V.inv_mul_map_mul_mem_unitaryGroupOf_iff V'
+    (FiniteAdeleRing.algebraMap_injective E (RingOfIntegers.not_isField E))
+    V.star_mul_gram_mul_snd V'.star_mul_gram_mul_snd
+
+/-- **Rational isometries become conjugations.** Let `V = (J, x)` and `W = (J', x')` have the same
+signs, and let `z* J z = J'` for some `z ∈ GL_n(E)`. There is `g ∈ G(s)` such that the rational
+embeddings of `γ ∈ U(J)` and `δ ∈ U(J')` with `γ = z δ z⁻¹` are conjugate by `g`. -/
+theorem exists_rationalEmbedding_eq_conj (W : FramedHermitianSpace E s) {z : GL ι E}
+    (hz : star (z : Matrix ι ι E) * V.gram * z = W.gram) :
+    ∃ g : adelicUnitaryGroup E s, ∀ (γ : unitaryGroupOf V.gram) (δ : unitaryGroupOf W.gram),
+      z * δ * z⁻¹ = (γ : GL ι E) →
+        V.rationalEmbedding γ = g * W.rationalEmbedding δ * g⁻¹ := by
+  refine ⟨⟨(_, _), (V.inv_frame_fst_mul_map_mul_frame_fst_mem_iff W).2 hz,
+    (V.inv_frame_snd_mul_map_mul_frame_snd_mem_iff W).2 hz⟩, fun γ δ h ↦ Subtype.ext ?_⟩
+  rw [Subgroup.coe_mul, Subgroup.coe_mul, Subgroup.coe_inv, coe_rationalEmbedding,
+    coe_rationalEmbedding, ← h]
+  simp only [map_mul, map_inv, Prod.mk_mul_mk, Prod.inv_mk, Prod.mk.injEq]
+  constructor <;> group
+
 /-- The projection at any single finite place is faithful on the rational points of a framed
 Hermitian space. -/
 theorem injOn_proj_finiteRationalPoints (V : FramedHermitianSpace E s)
@@ -511,22 +744,7 @@ theorem injOn_proj_finiteRationalPoints (V : FramedHermitianSpace E s)
   rw [V.finiteRationalPoints_def] at ha hb
   obtain ⟨γ, rfl⟩ := ha
   obtain ⟨δ, rfl⟩ := hb
-  let f : 𝔸ᶠ[E] →+* w.adicCompletion E := FiniteAdeleRing.proj E w
-  have hcomp : f.comp (algebraMap E 𝔸ᶠ[E]) = algebraMap E (w.adicCompletion E) :=
-    RingHom.ext fun x ↦ by
-      simp only [RingHom.comp_apply, f, RingHom.coe_coe, FiniteAdeleRing.proj_apply]
-      exact FiniteAdeleRing.algebraMap_apply (𝓞 E) E x w
-  have hproj (α : unitaryGroupOf V.gram) : finiteAdelicUnitaryGroup.proj E ι w
-      (V.finiteRationalEmbedding α) =
-      GeneralLinearGroup.map f V.frame.2⁻¹ *
-        GeneralLinearGroup.map (algebraMap E (w.adicCompletion E)) (α : GL ι E) *
-        GeneralLinearGroup.map f V.frame.2 := by
-    have he := finiteAdelicUnitaryGroup.proj_eq_map w (V.finiteRationalEmbedding α)
-    rw [coe_finiteRationalEmbedding] at he
-    rw [he]
-    simp only [map_mul, ← GeneralLinearGroup.map_comp_apply, ← GeneralLinearGroup.map_comp]
-    rw [hcomp]
-  rw [hproj, hproj] at hab
+  rw [V.proj_finiteRationalEmbedding, V.proj_finiteRationalEmbedding] at hab
   have hγδ : (γ : GL ι E) = δ :=
     GeneralLinearGroup.map_injective (algebraMap E (w.adicCompletion E)).injective
       (mul_left_cancel (mul_right_cancel hab))
@@ -600,6 +818,52 @@ theorem frameCoords_symm_apply (w : ι → 𝔸[E]) :
     funext i
     simp [mulVec_mulVec]
 
+/-! ### Rational coordinates -/
+
+/-- The **rational coordinates** `g ↦ x g x⁻¹` of `G(s)`, at the infinite and at the finite
+places: the conjugation by the frame, read in the matrix rings, a monoid homomorphism. -/
+def rationalCoords :
+    adelicUnitaryGroup E s →* Matrix ι ι (InfiniteAdeleRing E) × Matrix ι ι 𝔸ᶠ[E] :=
+  ((Units.coeHom _).prodMap (Units.coeHom _)).comp
+    ((MulAut.conj V.frame).toMonoidHom.comp (adelicUnitaryGroup E s).subtype)
+
+/-- The rational coordinates of `g` at the infinite places are `x_∞ g_∞ x_∞⁻¹`. -/
+theorem rationalCoords_fst (g : adelicUnitaryGroup E s) :
+    (V.rationalCoords g).1 = (V.frame.1 : Matrix ι ι _) *
+      ((g : GL ι (InfiniteAdeleRing E) × GL ι 𝔸ᶠ[E]).1 : Matrix ι ι _) *
+        (V.frame.1 : Matrix ι ι _)⁻¹ := by
+  simp [rationalCoords, MulAut.conj_apply, coe_units_inv]
+
+/-- The rational coordinates of `g` at the finite places are `x_f g_f x_f⁻¹`. -/
+theorem rationalCoords_snd (g : adelicUnitaryGroup E s) :
+    (V.rationalCoords g).2 = (V.frame.2 : Matrix ι ι _) *
+      ((g : GL ι (InfiniteAdeleRing E) × GL ι 𝔸ᶠ[E]).2 : Matrix ι ι _) *
+        (V.frame.2 : Matrix ι ι _)⁻¹ := by
+  simp [rationalCoords, MulAut.conj_apply, coe_units_inv]
+
+/-- At the infinite places, the rational coordinates of `g⁻¹` are the inverse matrix of those of
+`g`. -/
+@[simp]
+theorem rationalCoords_inv_fst (g : adelicUnitaryGroup E s) :
+    (V.rationalCoords g⁻¹).1 = (V.rationalCoords g).1⁻¹ := by
+  simp [rationalCoords_fst, Matrix.mul_inv_rev, Matrix.mul_assoc]
+
+/-- At the finite places, the rational coordinates of `g⁻¹` are the inverse matrix of those of
+`g`. -/
+@[simp]
+theorem rationalCoords_inv_snd (g : adelicUnitaryGroup E s) :
+    (V.rationalCoords g⁻¹).2 = (V.rationalCoords g).2⁻¹ := by
+  simp [rationalCoords_snd, Matrix.mul_inv_rev, Matrix.mul_assoc]
+
+/-- The rational coordinates of a rational point `x⁻¹ γ x` are the images of `γ` over the infinite
+and the finite adeles. -/
+@[simp] theorem rationalCoords_rationalEmbedding (γ : unitaryGroupOf V.gram) :
+    V.rationalCoords (V.rationalEmbedding γ) =
+      (γ.val.val.map (algebraMap E (InfiniteAdeleRing E)),
+        γ.val.val.map (algebraMap E 𝔸ᶠ[E])) := by
+  refine Prod.ext ?_ ?_ <;>
+  simp [rationalCoords_fst, rationalCoords_snd, ← coe_units_inv, Matrix.mul_assoc]
+
 /-! ### The moved space -/
 
 /-- The right action of the adelic unitary group `G(s)` on the spaces with an adelic frame of
@@ -650,6 +914,13 @@ theorem rationalEmbedding_smul (g : (adelicUnitaryGroup E s)ᵐᵒᵖ) (γ : uni
     Subgroup.coe_inv, Prod.fst_mul, Prod.snd_mul, Prod.fst_inv, Prod.snd_inv, _root_.mul_inv_rev,
     mul_assoc]
 
+/-- The rational embedding of the space `V · x` moved by `x ∈ G(s)` is that of `V` conjugated by
+`x`: it sends `γ` to `x⁻¹ (V.rationalEmbedding γ) x`. -/
+theorem rationalEmbedding_op_smul (x : adelicUnitaryGroup E s) (γ : unitaryGroupOf V.gram) :
+    (MulOpposite.op x • V).rationalEmbedding γ = x⁻¹ * V.rationalEmbedding γ * x := by
+  simpa only [MulOpposite.unop_op, MulAut.conj_apply, inv_inv] using
+    V.rationalEmbedding_smul (MulOpposite.op x) γ
+
 /-- **Rational points of a moved space**: `Γ_{V·g} = g⁻¹ Γ_V g`. -/
 theorem rationalPoints_smul (g : (adelicUnitaryGroup E s)ᵐᵒᵖ) :
     (g • V).rationalPoints = V.rationalPoints.map (MulAut.conj g.unop⁻¹).toMonoidHom := by
@@ -680,6 +951,28 @@ theorem frame_smul_rationalEmbedding_snd (γ : unitaryGroupOf V.gram) :
       GeneralLinearGroup.map (algebraMap E 𝔸ᶠ[E]) (γ : GL ι E) * V.frame.2 := by
   simp only [frame_smul, MulOpposite.unop_op, coe_rationalEmbedding, Prod.snd_mul, ← mul_assoc,
     mul_inv_cancel, one_mul]
+
+/-- The adelic frame of the moved space `V · g` is `x g`. -/
+theorem adelicFrame_smul (g : (adelicUnitaryGroup E s)ᵐᵒᵖ) :
+    (g • V).adelicFrame = V.adelicFrame * adelicUnitaryGroup.toAdeleGL E s g.unop := by
+  rw [adelicFrame_def, frame_smul, map_mul, adelicFrame_def, adelicUnitaryGroup.toAdeleGL_apply]
+
+/-- The adelic frame conjugates the rational embedding to the diagonal embedding:
+`x (x⁻¹ γ x) = γ x`. -/
+theorem adelicFrame_mul_toAdeleGL_rationalEmbedding (γ : unitaryGroupOf V.gram) :
+    V.adelicFrame * adelicUnitaryGroup.toAdeleGL E s (V.rationalEmbedding γ) =
+      GeneralLinearGroup.map (algebraMap E 𝔸[E]) (γ : GL ι E) * V.adelicFrame := by
+  -- the diagonal image of `γ` has components the images of `γ`
+  have h : GeneralLinearGroup.map (algebraMap E 𝔸[E]) (γ : GL ι E) =
+      (prodEquivGL ι (InfiniteAdeleRing E) 𝔸ᶠ[E]).symm
+        (GeneralLinearGroup.map (algebraMap E (InfiniteAdeleRing E)) (γ : GL ι E),
+          GeneralLinearGroup.map (algebraMap E 𝔸ᶠ[E]) (γ : GL ι E)) := by
+    ext i j : 2
+    exact Prod.ext (by simp) (by simp)
+  rw [h, adelicFrame_def, adelicUnitaryGroup.toAdeleGL_apply, ← map_mul, ← map_mul,
+    coe_rationalEmbedding]
+  congr 1
+  ext1 <;> simp [mul_assoc]
 
 /-- A rational point `γ` carries the lattice of `V` onto that of `V·(x⁻¹ γ x)`. -/
 @[simp]
@@ -733,6 +1026,24 @@ theorem exists_nsmul_mem_lattice_of_mem_lattice_smul {S : Set (adelicUnitaryGrou
   refine sum_mem fun j _ ↦ ?_
   rw [← mul_assoc]
   exact mul_mem (hN i j) (hy j)
+
+/-- **A common denominator for rational points with finite part in a compact set.** For a compact
+set `Ω` of `G_f` there is a positive integer `N` such that, for every space `V`, every
+`x ∈ G(s)` and every rational point `γ` with `(x⁻¹ γ x)_f ∈ Ω`, the vector `N (γ y)` lies in the
+lattice of the moved space `V · x` whenever `y` does. -/
+theorem exists_nsmul_mulVec_mem_lattice_smul {Ω : Set (finiteAdelicUnitaryGroup E ι)}
+    (hΩ : IsCompact Ω) : ∃ N : ℕ, N ≠ 0 ∧ ∀ (V : FramedHermitianSpace E s)
+      (x : adelicUnitaryGroup E s) (γ : unitaryGroupOf V.gram) (y : ι → E),
+      adelicUnitaryGroup.finitePart E s (x⁻¹ * V.rationalEmbedding γ * x) ∈ Ω →
+      y ∈ (MulOpposite.op x • V).lattice →
+      N • (((γ : GL ι E) : Matrix ι ι E) *ᵥ y) ∈ (MulOpposite.op x • V).lattice := by
+  obtain ⟨N, hN0, hN⟩ := exists_nsmul_mem_lattice_of_mem_lattice_smul
+    (hΩ.image (adelicUnitaryGroup.continuous_ofFinite s))
+  refine ⟨N, hN0, fun V x γ y hγ hy ↦ hN _ ⟨_, hγ, rfl⟩ _ _ ?_⟩
+  -- the lattice of `(V · x) · (x⁻¹ γ x)` only depends on the finite component of `x⁻¹ γ x`
+  simpa only [rationalEmbedding_op_smul, mem_lattice_iff, frame_smul, MulOpposite.unop_op,
+    Prod.snd_mul, adelicUnitaryGroup.coe_ofFinite, adelicUnitaryGroup.coe_finitePart] using
+    ((MulOpposite.op x • V).mulVec_mem_lattice_smul_rationalEmbedding_iff γ).2 hy
 
 
 /-- Moving a space by an element of `G(s)` whose finite component lies in

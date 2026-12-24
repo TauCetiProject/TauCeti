@@ -25,6 +25,10 @@ one basis in itself through the other. Here the rows of the normal vectors can h
 arbitrary signs. Their contributions to the free coordinates vanish because the faces agree.
 `Module.Basis.exists_equiv_of_dualFace_eq` extends any matching of the normal indices to
 a matching of the bases with positive diagonal entries on the free coordinates.
+
+If each facet lies in a facet of an opposite neighbour, distinct facets of a chamber
+lead to distinct neighbours (`TauCeti.injective_of_dualFacet_subset`). In a finite family
+each chamber therefore has finitely many facets (`TauCeti.finite_of_dualFacet_subset`).
 -/
 
 public section
@@ -68,6 +72,46 @@ def dualFacet (i : ι) : Set (M →ₗ[R] R) :=
   rw [← dualFace_singleton, dualFace_reindex, Set.image_singleton, dualFace_singleton]
 
 end Facet
+
+/-- If `v` has nonnegative coordinates, every point of the smallest face through `x`
+is nonnegative on `v` and vanishes on it whenever `x` does. -/
+theorem apply_of_mem_dualFace_of_repr_nonneg [PartialOrder R] [IsOrderedAddMonoid R]
+    [PosMulStrictMono R] (a : Basis ι R M)
+    {x y : Dual R M} {v : M} (hx : ∀ i, 0 ≤ x (a i))
+    (hy : y ∈ a.dualFace {i | x (a i) = 0}) (hv : ∀ i, 0 ≤ a.repr v i) :
+    0 ≤ x v ∧ 0 ≤ y v ∧ (x v = 0 → y v = 0) := by
+  rw [mem_dualFace_iff] at hy
+  have he (z : Dual R M) : z v = ∑ i ∈ (a.repr v).support, a.repr v i * z (a i) := by
+    simpa only [Finsupp.linearCombination_apply, Finsupp.sum, map_sum, map_smul, smul_eq_mul]
+      using congrArg z (a.linearCombination_repr v).symm
+  have hn (i) (_ : i ∈ (a.repr v).support) := mul_nonneg (hv i) (hx i)
+  rw [he x, he y]
+  refine ⟨Finset.sum_nonneg hn, Finset.sum_nonneg fun i _ ↦ mul_nonneg (hv i) (hy.2 i), ?_⟩
+  intro h
+  refine Finset.sum_eq_zero fun i hi ↦ ?_
+  have hz := (Finset.sum_eq_zero_iff_of_nonneg hn).mp h i hi
+  have hxi : x (a i) = 0 := by
+    by_contra hne
+    exact (mul_pos ((hv i).lt_of_ne (Finsupp.mem_support_iff.mp hi).symm)
+      ((hx i).lt_of_ne (Ne.symm hne))).ne' hz
+  rw [hy.1 i hxi, mul_zero]
+
+/-- On a vector whose coordinates have one sign, nonnegativity and vanishing at `x`
+pass to every point of the smallest face through `x` in this chamber. -/
+theorem apply_of_mem_dualFace_of_repr_sign {R M : Type*} [Ring R] [PartialOrder R]
+    [IsOrderedAddMonoid R] [PosMulStrictMono R] [AddCommGroup M] [Module R M]
+    (a : Basis ι R M)
+    {x y : Dual R M} {v : M} (hx : ∀ i, 0 ≤ x (a i))
+    (hy : y ∈ a.dualFace {i | x (a i) = 0})
+    (hv : (∀ i, 0 ≤ a.repr v i) ∨ ∀ i, a.repr v i ≤ 0) :
+    (0 ≤ x v → 0 ≤ y v) ∧ (x v = 0 → y v = 0) := by
+  rcases hv with hv | hv
+  · obtain ⟨-, hn, hz⟩ := a.apply_of_mem_dualFace_of_repr_nonneg hx hy hv
+    exact ⟨fun _ ↦ hn, hz⟩
+  obtain ⟨hn, -, hz⟩ := a.apply_of_mem_dualFace_of_repr_nonneg hx hy
+    (v := -v) (by simpa using hv)
+  simp only [map_neg, neg_eq_zero, neg_nonneg] at hn hz
+  exact ⟨fun h ↦ (hz (hn.antisymm h)).ge, hz⟩
 
 /-- If `f` identifies the basis `d` with a subfamily of `b`, restriction takes the
 corresponding closed facet onto the facet of `d`. The extension in the reverse direction
@@ -262,3 +306,35 @@ theorem exists_equiv_of_dualFacet_eq (h : b.dualFacet i = c.dualFacet j) :
   simp [hmi, hmk, hz k m hmi hmk]
 
 end Module.Basis
+
+namespace TauCeti
+
+open Module
+
+variable {P K M : Type*} {ι : P → Type*} [Semiring K] [Preorder K] [ZeroLEOneClass K]
+  [AddCommMonoid M] [Module K M] (b : ∀ p, Basis (ι p) K M) (cross : ∀ p, ι p → P)
+  (hadj : ∀ p i, ∃ j, (b p).dualFacet i ⊆ (b (cross p i)).dualFacet j ∧
+    (b p).repr (b (cross p i) j) i < 0)
+
+include hadj
+
+/-- If each facet lies in a facet of the chosen neighbour and the corresponding
+normal points to the opposite side, distinct facets lead to distinct neighbours. -/
+theorem injective_of_dualFacet_subset (p : P) : Function.Injective (cross p) := by
+  intro i k h
+  by_contra hne
+  obtain ⟨j, _, hj⟩ := hadj p i
+  have hk := hadj p k
+  rw [← h] at hk
+  obtain ⟨l, hl, _⟩ := hk
+  -- The coordinate detecting the negative entry across i is nonnegative
+  -- on every normal of the neighbour across k.
+  have hmem := hl ((b p).coord_mem_dualFacet hne)
+  exact hj.not_ge (((b (cross p i)).mem_dualFacet_iff.mp hmem).2 j)
+
+/-- If each facet lies in a facet of an opposite neighbour in a finite family
+of chambers, every chamber has finitely many facets. -/
+theorem finite_of_dualFacet_subset [Finite P] (p : P) : Finite (ι p) :=
+  Finite.of_injective _ (injective_of_dualFacet_subset b cross hadj p)
+
+end TauCeti

@@ -7,10 +7,13 @@ module
 
 public import Mathlib.Data.Matrix.Basis
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
+public import Mathlib.LinearAlgebra.Matrix.Hermitian
 public import Mathlib.LinearAlgebra.Matrix.IsDiag
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 import Mathlib.Algebra.Ring.Int.Units
 import TauCeti.Algebra.BigOperators.Finset.Pairs
+import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
+import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 
 /-!
 # Diagonal matrices: products with matrix units, and commutation
@@ -19,14 +22,20 @@ This file records generic identities about diagonal matrices. Multiplying a rect
 unit on one or both sides by diagonal matrices of the corresponding row and column sizes rescales
 its one nonzero entry. And a matrix commuting with a diagonal matrix has no entry away from the
 diagonal wherever that diagonal matrix separates two coordinates, so a matrix commuting with a
-diagonal matrix of pairwise distinct entries is itself diagonal.
+diagonal matrix of pairwise distinct entries is itself diagonal. More generally, a possibly
+rectangular matrix `g` with `g * diagonal t = diagonal t' * g` has `g i j = 0` wherever
+`t' i ≠ t j`; and when `g` is square with nonzero determinant, some permutation `e` has
+`t' (e j) = t j` for every `j`. Combined with `Matrix.mul_eq_mul_iff_of_inv_mul_mul_eq`, this says
+that if `E⁻¹ B E = diagonal t` and `E'⁻¹ B' E' = diagonal t'`, the matrices `P` with `P B = B' P`
+are those for which `E'⁻¹ P E` has this vanishing pattern.
 
-Neither statement needs a unit or an associative multiplication in the entries: the first holds
-over a `NonUnitalNonAssocSemiring`, and the second adds commutativity and cancellation by nonzero
-elements, which is what forces the off-diagonal entries to vanish. Its converse, that a matrix
-vanishing wherever the diagonal matrix separates two coordinates commutes with it, needs only
-commutativity. Over any ring in which two is a non-zero-divisor, the matrices commuting with
-`diag(1, -1, …, -1)` are described explicitly as well.
+The products with matrix units and the vanishing test need no unit or associative multiplication
+in the entries: the former hold over a `NonUnitalNonAssocSemiring`, and the vanishing test adds
+commutativity and cancellation by nonzero elements, which is what forces the off-diagonal entries
+to vanish. Its converse, that a matrix vanishing wherever the diagonal matrices separate two
+coordinates semiconjugates them, needs only commutativity. The permutation matching needs a
+commutative ring, for the determinant. Over any ring in which two is a non-zero-divisor, the
+matrices commuting with `diag(1, -1, …, -1)` are described explicitly as well.
 
 For linear maps between based modules, the coordinate matrix is diagonal exactly when each source
 basis vector maps to the corresponding scalar multiple of the target basis vector.
@@ -37,6 +46,8 @@ basis vector maps to the corresponding scalar multiple of the target basis vecto
   whose diagonal contains it.
 * `Matrix.vecMul_diagonal_vec2`: a row vector times `diag(a, b)` scales its two coordinates by
   `a` and `b`.
+* `Matrix.map_diagonal_mulSingle`: mapping `diag(1, …, a, …, 1)` entrywise by a function preserving
+  `0` and `1` produces `diag(1, …, f a, …, 1)`.
 * `TauCeti.diagonal_mul_single_mul_diagonal`: multiplying `Eᵢⱼ(c)` on the left and right by
   diagonal matrices rescales its entry by the corresponding diagonal coefficients.
 * `TauCeti.diagonal_mul_single`, `TauCeti.single_mul_diagonal`: multiplying `Eᵢⱼ(c)` on one side
@@ -48,6 +59,10 @@ basis vector maps to the corresponding scalar multiple of the target basis vecto
   `s : n → ℤˣ` is a unit over any ring.
 * `TauCeti.diagonal_intCast_units_mul_self`: the diagonal sign matrix
   `J = diagonal (fun i ↦ (ε i : R))` satisfies `J * J = 1`.
+* `TauCeti.isUnit_of_star_mul_map_mul_eq_diagonal`,
+  `TauCeti.isHermitian_of_star_mul_map_mul_eq_diagonal`: a matrix `J` over a field with
+  `X* J X = diag(s)` over a nontrivial commutative ring is invertible, and hermitian when the map
+  commutes with `star`.
 * `TauCeti.diagonal_vec2_one_mul_mul_diagonal_vec2_one_inv`: conjugating a `2 × 2` matrix by
   `diag(1, c⁻¹)` multiplies its upper right entry by `c⁻¹` and its lower left entry by `c`.
 * `Matrix.range_mulVecLin_mul_diagonal_mul`: for `V` invertible, the image of `U * diagonal d * V`
@@ -56,6 +71,12 @@ basis vector maps to the corresponding scalar multiple of the target basis vecto
   `v i` is nonzero.
 * `Matrix.isUnit_det_diagonal_iff`: the determinant of `diagonal v` is a unit exactly when every
   `v i` is a unit.
+* `TauCeti.apply_eq_zero_of_mul_diagonal_eq_diagonal_mul`,
+  `TauCeti.mul_diagonal_eq_diagonal_mul_of_apply_eq_zero`,
+  `TauCeti.mul_diagonal_eq_diagonal_mul_iff`: a possibly rectangular `g` satisfies
+  `g * diagonal t = diagonal t' * g` exactly when `g i j = 0` wherever `t' i ≠ t j`.
+* `TauCeti.exists_perm_apply_eq_of_mul_diagonal_eq_diagonal_mul`: a square `g` with nonzero
+  determinant and `g * diagonal t = diagonal t' * g` matches `t` with `t'` by a permutation.
 * `TauCeti.apply_eq_zero_of_commute_diagonal`: a matrix commuting with a diagonal matrix has
   vanishing `(i, j)` entry wherever that diagonal matrix separates `i` from `j`.
 * `TauCeti.commute_diagonal_of_apply_eq_zero`: conversely, a matrix vanishing wherever a diagonal
@@ -86,6 +107,45 @@ theorem vecMul_diagonal_vec2 {α : Type*} [NonUnitalNonAssocSemiring α] (v : Fi
     (a b : α) : v ᵥ* diagonal ![a, b] = ![v 0 * a, v 1 * b] := by
   ext i
   fin_cases i <;> simp [vecMul_diagonal]
+
+section
+
+variable {m K : Type*} [Fintype m] [DecidableEq m] [DivisionSemiring K]
+
+/-- Diagonal powers of nonzero entries cancel against the opposite powers. -/
+theorem diagonal_zpow_mul_diagonal_zpow_neg (f : m → K) (μ : m → ℤ) (h : ∀ i, f i ≠ 0) :
+    diagonal (fun i ↦ f i ^ μ i) * diagonal (fun i ↦ f i ^ (-μ i)) = 1 := by
+  rw [Matrix.diagonal_mul_diagonal, ← Matrix.diagonal_one]
+  congr 1
+  funext i
+  simpa only [neg_neg] using _root_.zpow_neg_mul_zpow_self (-μ i) (h i)
+
+/-- The same cancellation with the negative powers on the left. -/
+theorem diagonal_zpow_neg_mul_diagonal_zpow (f : m → K) (μ : m → ℤ) (h : ∀ i, f i ≠ 0) :
+    diagonal (fun i ↦ f i ^ (-μ i)) * diagonal (fun i ↦ f i ^ μ i) = 1 := by
+  rw [Matrix.diagonal_mul_diagonal, ← Matrix.diagonal_one]
+  congr 1
+  funext i
+  exact _root_.zpow_neg_mul_zpow_self _ (h i)
+
+/-- Solve an intertwining identity by right multiplication by the inverse diagonal. -/
+theorem eq_diagonal_zpow_mul_mul_diagonal_zpow_neg {μ : m → ℤ}
+    {f : m → K} (hf : ∀ i, f i ≠ 0) {H F : Matrix m m K}
+    (h : diagonal (fun i ↦ f i ^ μ i) * H = F * diagonal (fun i ↦ f i ^ μ i)) :
+    F = diagonal (fun i ↦ f i ^ μ i) * H * diagonal (fun i ↦ f i ^ (-μ i)) := by
+  rw [h, Matrix.mul_assoc, diagonal_zpow_mul_diagonal_zpow_neg _ _ hf, Matrix.mul_one]
+
+end
+
+/-- Mapping a matrix `diag(1, …, a, …, 1)` entrywise by a function preserving `0` and `1` produces
+`diag(1, …, f a, …, 1)`. -/
+theorem map_diagonal_mulSingle {ι α β : Type*} [DecidableEq ι] [Zero α] [One α] [Zero β] [One β]
+    {f : α → β} (hf₀ : f 0 = 0) (hf₁ : f 1 = 1) (i : ι) (a : α) :
+    (diagonal (Pi.mulSingle i a)).map f = diagonal (Pi.mulSingle i (f a)) := by
+  rw [diagonal_map hf₀]
+  congr 1
+  ext j
+  exact Pi.apply_mulSingle (fun _ ↦ f) (fun _ ↦ hf₁) i a j
 
 end Matrix
 
@@ -149,6 +209,29 @@ theorem diagonal_intCast_units_mul_self {R : Type*} [NonAssocRing R] (ε : n →
   ext i
   rw [← Int.cast_mul, Int.isUnit_mul_self (ε i).isUnit, Int.cast_one]
 
+/-- **A matrix pulled back to a sign matrix is invertible.** If `X* J X = diag(s)` over `R` for a
+square matrix `J` over a field `K`, a ring homomorphism `f : K → R` to a nontrivial commutative
+ring and a sign vector `s`, then `J` is invertible. -/
+theorem isUnit_of_star_mul_map_mul_eq_diagonal {K R : Type*} [Field K] [CommRing R] [StarRing R]
+    [Nontrivial R] (f : K →+* R) {J : Matrix m m K} {X : Matrix m m R} (s : m → ℤˣ)
+    (h : star X * J.map f * X = diagonal fun i ↦ ((s i : ℤ) : R)) : IsUnit J := by
+  have hu := isUnit_diagonal_intCast_units (R := R) s
+  rw [← h, isUnit_iff_isUnit_det, det_mul, det_mul] at hu
+  exact (Matrix.isUnit_map_iff f J).1
+    ((isUnit_iff_isUnit_det _).2 (IsUnit.mul_iff.1 (IsUnit.mul_iff.1 hu).1).2)
+
+/-- **A matrix pulled back to a sign matrix is hermitian.** If `X* J X = diag(s)` over `R` for a
+square matrix `J` over a star field `K`, a ring homomorphism `f : K → R` to a nontrivial
+commutative star ring that commutes with `star`, and a sign vector `s`, then `J` is hermitian. -/
+theorem isHermitian_of_star_mul_map_mul_eq_diagonal {K R : Type*} [Field K] [StarRing K]
+    [CommRing R] [StarRing R] [Nontrivial R] (f : K →+* R) (hf : ∀ k, f (star k) = star (f k))
+    {J : Matrix m m K} {X : Matrix m m R} (s : m → ℤˣ)
+    (h : star X * J.map f * X = diagonal fun i ↦ ((s i : ℤ) : R)) : J.IsHermitian := by
+  have hX : IsUnit X := isUnit_of_mul_isUnit_right (h ▸ isUnit_diagonal_intCast_units s)
+  refine (isHermitian_map_iff hf f.injective).1 (hX.isSelfAdjoint_conjugate_iff'.1 ?_)
+  rw [h]
+  exact isHermitian_diagonal_of_self_adjoint _ (funext fun _ ↦ star_intCast _)
+
 /-- Conjugating a `2 × 2` matrix by `diag(1, c⁻¹)` multiplies its upper right entry by `c⁻¹` and
 its lower left entry by `c`. -/
 theorem diagonal_vec2_one_mul_mul_diagonal_vec2_one_inv {K : Type*} [Semifield K] {c : K}
@@ -159,30 +242,50 @@ theorem diagonal_vec2_one_mul_mul_diagonal_vec2_one_inv {K : Type*} [Semifield K
 
 section Commute
 
-variable {ι : Type*} [Fintype ι] [DecidableEq ι]
+variable {ι κ : Type*} [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ]
 variable {k : Type*} [NonUnitalNonAssocCommSemiring k]
+
+/-- A matrix `g` whose `(i, j)` entry vanishes whenever `t' i ≠ t j` satisfies
+`g * diagonal t = diagonal t' * g`. The matrix `g` may be rectangular. -/
+theorem mul_diagonal_eq_diagonal_mul_of_apply_eq_zero {t : ι → k} {t' : κ → k}
+    {g : Matrix κ ι k} (hg : ∀ i j, t' i ≠ t j → g i j = 0) :
+    g * diagonal t = diagonal t' * g := by
+  ext i j
+  rw [Matrix.mul_diagonal, Matrix.diagonal_mul]
+  by_cases hij : t' i = t j
+  · rw [hij, mul_comm]
+  · rw [hg i j hij, mul_zero, zero_mul]
 
 /-- A matrix whose `(i, j)` entry vanishes whenever the diagonal matrix `diagonal t` separates the
 coordinates `i` and `j` commutes with `diagonal t`. -/
 theorem commute_diagonal_of_apply_eq_zero {t : ι → k} {g : Matrix ι ι k}
-    (hg : ∀ i j, t i ≠ t j → g i j = 0) : Commute (Matrix.diagonal t) g := by
-  rw [commute_iff_eq]
-  ext i j
-  rw [Matrix.diagonal_mul, Matrix.mul_diagonal]
-  by_cases hij : t i = t j
-  · rw [hij, mul_comm]
-  · rw [hg i j hij, mul_zero, zero_mul]
+    (hg : ∀ i j, t i ≠ t j → g i j = 0) : Commute (Matrix.diagonal t) g :=
+  (mul_diagonal_eq_diagonal_mul_of_apply_eq_zero hg).symm
 
 variable [IsLeftCancelMulZero k]
+
+/-- If `g * diagonal t = diagonal t' * g`, then the `(i, j)` entry of `g` vanishes whenever
+`t' i ≠ t j`. The matrix `g` may be rectangular. -/
+theorem apply_eq_zero_of_mul_diagonal_eq_diagonal_mul {t : ι → k} {t' : κ → k}
+    {g : Matrix κ ι k} (hg : g * diagonal t = diagonal t' * g) {i : κ} {j : ι}
+    (hij : t' i ≠ t j) : g i j = 0 := by
+  have hentry := congr_fun₂ hg i j
+  rw [Matrix.mul_diagonal, Matrix.diagonal_mul, mul_comm (t' i)] at hentry
+  -- `hentry : g i j * t j = g i j * t' i`; cancelling a nonzero `g i j` would give `t j = t' i`.
+  exact of_not_not fun h ↦ hij (mul_left_cancel₀ h hentry).symm
+
+/-- A matrix `g` satisfies `g * diagonal t = diagonal t' * g` exactly when its `(i, j)` entry
+vanishes wherever `t' i ≠ t j`. The matrix `g` may be rectangular. -/
+theorem mul_diagonal_eq_diagonal_mul_iff {t : ι → k} {t' : κ → k} {g : Matrix κ ι k} :
+    g * diagonal t = diagonal t' * g ↔ ∀ i j, t' i ≠ t j → g i j = 0 :=
+  ⟨fun hg _ _ ↦ apply_eq_zero_of_mul_diagonal_eq_diagonal_mul hg,
+    mul_diagonal_eq_diagonal_mul_of_apply_eq_zero⟩
 
 /-- A matrix commuting with a diagonal matrix has vanishing `(i, j)` entry whenever the diagonal
 matrix separates the coordinates `i` and `j`. -/
 theorem apply_eq_zero_of_commute_diagonal {t : ι → k} {g : Matrix ι ι k}
-    (hg : Commute (Matrix.diagonal t) g) {i j : ι} (hij : t i ≠ t j) : g i j = 0 := by
-  have hentry := congr_fun₂ hg.eq i j
-  rw [Matrix.diagonal_mul, Matrix.mul_diagonal, mul_comm] at hentry
-  -- `hentry : g i j * t i = g i j * t j`; cancelling a nonzero `g i j` would give `t i = t j`.
-  exact of_not_not fun h ↦ hij (mul_left_cancel₀ h hentry)
+    (hg : Commute (Matrix.diagonal t) g) {i j : ι} (hij : t i ≠ t j) : g i j = 0 :=
+  apply_eq_zero_of_mul_diagonal_eq_diagonal_mul hg.eq.symm hij
 
 /-- **A matrix commuting with a diagonal matrix of pairwise distinct entries is diagonal.** -/
 theorem isDiag_of_commute_diagonal {t : ι → k} (ht : Function.Injective t)
@@ -193,7 +296,16 @@ theorem isDiag_of_commute_diagonal {t : ι → k} (ht : Function.Injective t)
 that diagonal matrix separates the coordinates `i` and `j`. -/
 theorem commute_diagonal_iff {t : ι → k} {g : Matrix ι ι k} :
     Commute (Matrix.diagonal t) g ↔ ∀ i j, t i ≠ t j → g i j = 0 :=
-  ⟨fun hg _ _ ↦ apply_eq_zero_of_commute_diagonal hg, commute_diagonal_of_apply_eq_zero⟩
+  (commute_iff_eq _ _).trans (eq_comm.trans mul_diagonal_eq_diagonal_mul_iff)
+
+/-- **Matching diagonal entries.** If a square matrix `g` with nonzero determinant satisfies
+`g * diagonal t = diagonal t' * g`, then `t` and `t'` agree up to a permutation: some permutation
+`e` has `t' (e j) = t j` for every `j`. -/
+theorem exists_perm_apply_eq_of_mul_diagonal_eq_diagonal_mul {R : Type*} [CommRing R]
+    [IsLeftCancelMulZero R] {t t' : ι → R} {g : Matrix ι ι R} (hdet : g.det ≠ 0)
+    (hg : g * diagonal t = diagonal t' * g) : ∃ e : Equiv.Perm ι, ∀ j, t' (e j) = t j := by
+  obtain ⟨e, he⟩ := Matrix.exists_perm_forall_ne_zero_of_det_ne_zero hdet
+  exact ⟨e, fun j ↦ of_not_not fun h ↦ he j (apply_eq_zero_of_mul_diagonal_eq_diagonal_mul hg h)⟩
 
 end Commute
 

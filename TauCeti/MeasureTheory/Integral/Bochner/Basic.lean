@@ -31,6 +31,13 @@ for set and probability integrals.
 * `MeasureTheory.integral_comp_comm_of_addMonoidHomClass` is the same statement for a bundled
   continuous additive homomorphism of any class.
 
+## Sign conditions
+
+* `MeasureTheory.integral_eq_zero_iff_of_nonpos_ae`: an integrable real function that is
+  nonpositive almost everywhere has zero integral iff it vanishes almost everywhere.
+* `MeasureTheory.ae_eq_zero_of_integral_eq_zero_of_ae_nonneg_or_nonpos`: an integrable real
+  function of constant sign almost everywhere with zero integral vanishes almost everywhere.
+
 ## Completeness
 
 * `MeasureTheory.completeSpace_of_integral_ne_zero`: a nonzero Bochner integral forces the target
@@ -110,6 +117,8 @@ for set and probability integrals.
   function with that of its pointwise minimum or maximum with another integrable function.
 * `integral_mono_of_integral_nonneg` gives `∫ g ≤ ∫ h` for `g ≤ h` almost everywhere,
   with `h` integrable and `∫ h ≥ 0`, without assuming `g` integrable.
+* `MeasureTheory.Integrable.integral_le_integral_max_sub_add` gives `∫ f ≤ ∫ (f - h)⁺ + ∫ h` for
+  `h` integrable with `∫ h ≥ 0`, without assuming `f` integrable.
 * `ofReal_setIntegral_norm_sq_eq` reads the set integral of `‖f‖²` in `ℝ≥0∞` as the lower
   integral of `‖f‖ₑ ^ 2`.
 * `ofReal_integral_norm_mul_eq_lintegral_eNorm_mul` reads the integral of `‖f‖ g` in `ℝ≥0∞`, for
@@ -210,6 +219,11 @@ Adapted from the AINTLIB `LeanModularForms` project,
 `HeckeRIngs/GL2/AdjointTheory/SummandAdjoint.lean`, `setIntegral_biUnion_finset_ae`, where it is
 stated for the same purpose. The name here follows the Mathlib lemma it weakens rather than that
 source's.
+
+## Equality in the triangle inequality
+
+* `MeasureTheory.abs_integral_eq_integral_abs_iff`: for an integrable real function,
+  `|∫ f| = ∫ |f|` exactly when `f` has constant sign almost everywhere.
 -/
 
 public section
@@ -970,6 +984,17 @@ theorem integral_mono_of_integral_nonneg {α : Type*} [MeasurableSpace α]
   · exact integral_mono_ae hg hh hgh
   · rwa [integral_undef hg]
 
+/-- `∫ f ≤ ∫ (f - h)⁺ + ∫ h` when `h` is integrable and `∫ h ≥ 0`, also when `f` is not integrable,
+since then `∫ f = 0`. -/
+theorem _root_.MeasureTheory.Integrable.integral_le_integral_max_sub_add {α : Type*}
+    [MeasurableSpace α] {μ : Measure α} {f h : α → ℝ} (hh : Integrable h μ) (h0 : 0 ≤ ∫ x, h x ∂μ) :
+    ∫ x, f x ∂μ ≤ ∫ x, max (f x - h x) 0 ∂μ + ∫ x, h x ∂μ := by
+  by_cases hf : Integrable f μ
+  · exact (integral_mono hf ((hf.sub hh).pos_part.add hh) fun x ↦
+      sub_le_iff_le_add.1 (le_max_left _ _)).trans_eq (integral_add (hf.sub hh).pos_part hh)
+  · rw [integral_undef hf]
+    exact add_nonneg (integral_nonneg fun _ ↦ le_max_right _ _) h0
+
 /-- A probability density `ρ`, almost everywhere nonnegative with `∫ ρ = 1`, has total extended
 mass one: `∫⁻ ofReal (ρ t) dμ = 1`. -/
 theorem lintegral_ofReal_eq_one {α : Type*} [MeasurableSpace α] {μ : Measure α}
@@ -1298,3 +1323,43 @@ theorem MeasureTheory.MemLp.sub_integral {Ω E : Type*} [MeasurableSpace Ω] {μ
     [IsFiniteMeasure μ] [NormedAddCommGroup E] [NormedSpace ℝ E] {p : ℝ≥0∞} {X : Ω → E}
     (hX : MemLp X p μ) : MemLp (fun ω ↦ X ω - ∫ ω', X ω' ∂μ) p μ :=
   hX.sub (memLp_const _)
+
+/-- For an integrable real function, `|∫ f| = ∫ |f|` exactly when `f` has constant sign almost
+everywhere. -/
+theorem MeasureTheory.abs_integral_eq_integral_abs_iff {α : Type*} [MeasurableSpace α]
+    {μ : Measure α} {f : α → ℝ} (hf : Integrable f μ) :
+    |∫ a, f a ∂μ| = ∫ a, |f a| ∂μ ↔ 0 ≤ᵐ[μ] f ∨ f ≤ᵐ[μ] 0 := by
+  -- If `∫ g = ∫ |g|`, then `|g| - g ≥ 0` has integral zero.
+  have key {g : α → ℝ} (hg : Integrable g μ) (h : ∫ a, g a ∂μ = ∫ a, |g a| ∂μ) : 0 ≤ᵐ[μ] g := by
+    have hz := (integral_eq_iff_of_ae_le hg hg.abs (.of_forall fun a ↦ le_abs_self (g a))).1 h
+    exact hz.mono fun a ha ↦ (abs_nonneg (g a)).trans_eq ha.symm
+  refine ⟨fun h ↦ ?_, ?_⟩
+  · rcases abs_choice (∫ a, f a ∂μ) with h' | h'
+    · exact .inl (key hf (h'.symm.trans h))
+    · refine .inr ((key hf.neg ?_).mono fun a ha ↦ by simpa using ha)
+      simpa [integral_neg] using h'.symm.trans h
+  · rintro (h | h)
+    · rw [abs_of_nonneg (integral_nonneg_of_ae h)]
+      exact integral_congr_ae (h.mono fun a ha ↦ (abs_of_nonneg ha).symm)
+    · rw [abs_of_nonpos (integral_nonpos_of_ae h), ← integral_neg]
+      exact integral_congr_ae (h.mono fun a ha ↦ (abs_of_nonpos ha).symm)
+
+/-- An integrable real function that is nonpositive almost everywhere has zero integral iff it
+vanishes almost everywhere. This is the counterpart of
+`MeasureTheory.integral_eq_zero_iff_of_nonneg_ae`. -/
+theorem MeasureTheory.integral_eq_zero_iff_of_nonpos_ae {α : Type*} [MeasurableSpace α]
+    {μ : Measure α} {f : α → ℝ} (hf : f ≤ᵐ[μ] 0) (hfi : Integrable f μ) :
+    ∫ a, f a ∂μ = 0 ↔ f =ᵐ[μ] 0 := by
+  have h := integral_eq_zero_iff_of_nonneg_ae (hf.mono fun _ hx ↦ neg_nonneg.2 hx) hfi.neg
+  rw [integral_neg, neg_eq_zero] at h
+  rw [h]
+  constructor <;> intro h' <;> filter_upwards [h'] with a ha <;> simpa using ha
+
+/-- An integrable real function with zero integral and constant sign almost everywhere vanishes
+almost everywhere. -/
+theorem MeasureTheory.ae_eq_zero_of_integral_eq_zero_of_ae_nonneg_or_nonpos {α : Type*}
+    [MeasurableSpace α] {μ : Measure α} {f : α → ℝ} (hf : Integrable f μ)
+    (h0 : ∫ a, f a ∂μ = 0) (hs : (∀ᵐ a ∂μ, 0 ≤ f a) ∨ ∀ᵐ a ∂μ, f a ≤ 0) : f =ᵐ[μ] 0 := by
+  rcases hs with hs | hs
+  · exact (integral_eq_zero_iff_of_nonneg_ae hs hf).1 h0
+  · exact (integral_eq_zero_iff_of_nonpos_ae hs hf).1 h0

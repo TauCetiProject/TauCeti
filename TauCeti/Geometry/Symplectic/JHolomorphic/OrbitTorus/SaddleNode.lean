@@ -69,7 +69,7 @@ their return maps `P` and `Q` are close to `P*`. If `-1` is not an eigenvalue of
 `det (1 + P)` and `det (1 + Q)` have the sign of `det (1 + P*)`
 (`TauCeti.exists_mem_nhds_fixedPoints_inter_eq_pair_of_det_one_add_ne_zero`). This holds for
 area-preserving maps, for which `det (1 + P*) = 4`
-(`TauCeti.eventually_det_one_add_pos_of_det_one_sub_eq_zero`). So the count is unchanged when the
+(`Matrix.eventually_det_one_add_pos_of_det_one_sub_eq_zero`). So the count is unchanged when the
 tori of `p` and `q` are added
 (`TauCeti.exists_mem_nhds_eventually_configurationCount_insert_insert_of_fold`, and through points
 `TauCeti.exists_mem_nhds_eventually_pointConfigurationCount_insert_insert_of_fold`).
@@ -82,8 +82,6 @@ operators of the orbit tori is a separate comparison.
 
 * `TauCeti.orbitTorusTwistSign_eq_update_zero_neg`: the signs of an orbit torus whose untwisted
   sign is opposite to that of another, with the same twisted signs.
-* `TauCeti.eventually_det_one_add_pos_of_det_one_sub_eq_zero`: `det (1 + Q) > 0` for `Q` close to
-  `P`, when `det P = 1` and `P` has eigenvalue `1`.
 * `TauCeti.configurationCount_insert_insert_of_det_one_sub_mul_neg`: invariance of the count
   under the addition of two orbit tori whose return maps have opposite signs of `det (1 - ·)` and
   the same sign of `det (1 + ·)`.
@@ -129,24 +127,6 @@ theorem orbitTorusTwistSign_eq_update_zero_neg [DecidableEq (ℤ × ℤ →+ ZMo
     Function.update_eq_self, orbitTorusTwistSign_zero]
 
 end Signs
-
-/-- **`det (1 + Q) > 0` near a determinant-one matrix with eigenvalue `1`.** If `P` has determinant
-one and eigenvalue `1`, so that `det (1 - P) = 0`, then `trace P = 2` and `det (1 + P) = 4`, and
-`det (1 + Q) > 0` for every `Q` close to `P`. This gives the same sign of `det (1 + ·)` at the two
-fixed points born at a fold of area-preserving maps, whose return maps are close to such a `P`
-(`TauCeti.exists_mem_nhds_fixedPoints_inter_eq_pair_of_det_one_add_ne_zero`);
-`ContinuousMap.Homotopy.IsSaddleNode.sign_det_one_add_eq` derives that sign condition instead from
-the index of the second iterates, when they also undergo a saddle-node bifurcation. -/
-theorem eventually_det_one_add_pos_of_det_one_sub_eq_zero
-    {P : Matrix (Fin 2) (Fin 2) ℝ} (hdet : P.det = 1) (hP : (1 - P).det = 0) :
-    ∀ᶠ Q in 𝓝 P, 0 < (1 + Q).det := by
-  have htr : P.trace = 2 := by
-    rw [det_one_sub_eq_two_sub_trace_of_det_eq_one hdet] at hP
-    linarith
-  have hpos : 0 < (1 + P).det := by
-    rw [det_one_add_eq_two_add_trace_of_det_eq_one hdet, htr]
-    norm_num
-  exact (continuous_const.add continuous_id).matrix_det.continuousAt.eventually (lt_mem_nhds hpos)
 
 variable {ι G Pt : Type*} [AddCommGroup G] {r : ι → ι → Prop} {cls : ι → G}
   {pts : ι → Finset Pt} {w : ι → ℕ → ℤ} {s : Set ι} {A : G} {ω : G →+ ℝ}
@@ -308,7 +288,7 @@ plane, jointly `C²` at `(τ₀, x)`, whose fixed points fold at `(τ₀, x)`: `
 `φ τ₀`, the kernel of `D(φ τ₀)_x - 1` is the line through `v`, `ψ` vanishes on the range of
 `D(φ τ₀)_x - 1`, and `b = ψ (D²(φ τ₀)_x (v, v)) · ψ (∂_τ φ (τ₀, x)) ≠ 0`. Suppose that `-1` is not
 an eigenvalue of `D(φ τ₀)_x`, as holds for area-preserving maps, where `det (1 + D(φ τ₀)_x) = 4`
-(`TauCeti.eventually_det_one_add_pos_of_det_one_sub_eq_zero`). Then `x` has a neighbourhood `U`,
+(`Matrix.eventually_det_one_add_pos_of_det_one_sub_eq_zero`). Then `x` has a neighbourhood `U`,
 inside any prescribed neighbourhood `V` of `x`, such that for `τ` near `τ₀` with
 `b (τ - τ₀) < 0`, `φ τ` has exactly two fixed points `p` and `q` in `U`, and the following holds.
 Let `c` and `d` be tori outside `s`, weighted by the labels that the return maps `D(φ τ)_p` and

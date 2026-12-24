@@ -12,6 +12,7 @@ public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import Mathlib.Topology.MetricSpace.IsometricSMul
 public import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 public import TauCeti.Geometry.Sphere.LinearIsometry
+import Mathlib.Analysis.Matrix.Hermitian
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 
 /-!
@@ -60,12 +61,17 @@ diagonal matrix `diag(w)` the quadratic form `x ↦ ⟪x, diag(w) x⟫` is `x �
 * `Matrix.inner_toEuclideanLin_toEuclideanLinearIsometry` — the form `y ↦ ⟪A y, y⟫` along that
   isometry is the same form of the compression `Sᴴ * A * S`;
 * `Matrix.inner_toEuclideanLin_eq_sum` — for a real matrix, `⟪r, X d⟫ = ∑ⱼ (Xᵀ r)ⱼ dⱼ`;
+* `Matrix.inner_toEuclideanLin_eq_sum_prod` — for a real matrix,
+  `⟪v, A u⟫ = ∑_{(i, j)} vᵢ uⱼ Aᵢⱼ`;
 * `Matrix.inner_toEuclideanLin_piLpExtendByZero` — the form `y ↦ ⟪A y, y⟫` (the conjugate of the
   quadratic form `⟪y, A y⟫`) at a vector extended by zero is the same form of the principal
   submatrix at the original vector;
 * `TauCeti.inner_self_toEuclideanLin_diagonal_apply` — the quadratic form `⟪x, diag(w) x⟫` of
   `diag(w)` is `∑ᵢ |xᵢ|² wᵢ`; for real weights the real part of `⟪diag(w) x, x⟫` is the same sum
   (`Matrix.re_inner_toEuclideanLin_diagonal_apply_self`);
+* `Matrix.mul_norm_sq_le_inner_toEuclideanCLM_diagonal`,
+  `Matrix.inner_toEuclideanCLM_diagonal_le_mul_norm_sq` — a real diagonal operator whose entries
+  lie in `[μ, K]` has quadratic form between `μ ‖v‖²` and `K ‖v‖²`;
 * `Matrix.inner_toEuclideanLin_smul_one_inv` — the quadratic form of `(c I)⁻¹` is `‖x‖² / c`;
 * `Matrix.inner_toEuclideanLin_toLp_eq_dotProduct_mulVec` — for a real matrix `A`, the form
   `⟪A x, x⟫` on Euclidean space is the coordinate dot product `xᵀAx`;
@@ -87,6 +93,7 @@ diagonal matrix `diag(w)` the quadratic form `x ↦ ⟪x, diag(w) x⟫` is `x �
 * `Matrix.adjoint_toEuclideanCLM`, `Matrix.det_toEuclideanCLM`, `Matrix.trace_toEuclideanCLM`:
   the adjoint, the determinant and the trace of the induced continuous linear map are those of
   the conjugate transpose and of the matrix;
+* `Matrix.isSymmetric_toEuclideanCLM_diagonal` — a real diagonal operator is symmetric;
 * `Matrix.adjoint_toContinuousLinearMap_toEuclideanLin` — the same adjoint for a rectangular `A`,
   and `Matrix.smul_one_add_adjoint_comp_eq_toEuclideanCLM` — `α • 1 + A† A` as a matrix map;
 * `Matrix.inner_toEuclideanCLM_mul_mul_conjTranspose` — the sesquilinear form of `A * B * Aᴴ`
@@ -221,6 +228,13 @@ end applyEuclideanCLM
 variable {𝕜 : Type*} [RCLike 𝕜] {ι κ : Type*} [Fintype ι] [DecidableEq ι] [Fintype κ]
   [DecidableEq κ]
 
+omit [Fintype κ] [DecidableEq κ] in
+/-- The coordinates of a rectangular matrix operator on a scalar coordinate vector. -/
+@[simp] theorem toEuclideanLin_apply_single_apply (A : Matrix κ ι 𝕜) (i : ι) (k : κ) (a : 𝕜) :
+    toEuclideanLin A (EuclideanSpace.single i a) k = A k i * a := by
+  simp [toEuclideanLin, toLpLin_apply]
+  ring
+
 /-- Pulling the quadratic form of `B` back along the linear map of `A` gives the quadratic form
 of the congruent matrix `Aᴴ * B * A`. -/
 theorem inner_toEuclideanLin_toEuclideanLin (A : Matrix κ ι 𝕜) (B : Matrix κ κ 𝕜)
@@ -264,6 +278,16 @@ theorem inner_toEuclideanLin_eq_sum (X : Matrix κ ι ℝ) (r : EuclideanSpace �
     ← toEuclideanLin_conjTranspose_eq_adjoint]
   simp [PiLp.inner_apply, mul_comm]
 
+omit [DecidableEq κ] in
+/-- The bilinear form `(u, v) ↦ ⟪v, A u⟫` of a real matrix pairs its entries with the products
+`vᵢ uⱼ`, as one sum over the index pairs. Compare `Matrix.inner_toEuclideanLin_eq_sum`, which
+sums over columns only. -/
+theorem inner_toEuclideanLin_eq_sum_prod (A : Matrix κ ι ℝ) (u : EuclideanSpace ℝ ι)
+    (v : EuclideanSpace ℝ κ) :
+    ⟪v, A.toEuclideanLin u⟫_ℝ = ∑ q : κ × ι, v q.1 * u q.2 * A q.1 q.2 := by
+  simp [PiLp.inner_apply, Matrix.mulVec, dotProduct, Fintype.sum_prod_type, Finset.mul_sum,
+    mul_comm, mul_assoc]
+
 /-- The form `y ↦ ⟪A y, y⟫`, the conjugate of the quadratic form `⟪y, A y⟫`, at a vector extended
 by zero along `f` is the same form of the principal submatrix `A.submatrix f f` at the original
 vector. -/
@@ -305,6 +329,30 @@ theorem re_inner_toEuclideanLin_diagonal_apply_self (w : ι → ℝ) (x : Euclid
   rw [inner_re_symm]
   simp only [TauCeti.inner_self_toEuclideanLin_diagonal_apply, ← RCLike.ofReal_pow,
     ← RCLike.ofReal_mul, ← RCLike.ofReal_sum, RCLike.ofReal_re]
+
+/-- The real quadratic form `⟪diag(d) v, v⟫` of a real diagonal operator is `∑ᵢ dᵢ vᵢ²`. -/
+private theorem real_inner_toEuclideanCLM_diagonal_apply_self (d : ι → ℝ)
+    (v : EuclideanSpace ℝ ι) :
+    ⟪toEuclideanCLM (𝕜 := ℝ) (diagonal d) v, v⟫_ℝ = ∑ i, d i * v i ^ 2 := by
+  rw [← ContinuousLinearMap.coe_coe, coe_toEuclideanCLM_eq_toEuclideanLin]
+  simpa [mul_comm] using re_inner_toEuclideanLin_diagonal_apply_self (𝕜 := ℝ) d v
+
+/-- A real diagonal operator whose entries are at least `μ` has quadratic form at least
+`μ ‖v‖²`. -/
+theorem mul_norm_sq_le_inner_toEuclideanCLM_diagonal {d : ι → ℝ} {μ : ℝ} (h : ∀ i, μ ≤ d i)
+    (v : EuclideanSpace ℝ ι) :
+    μ * ‖v‖ ^ 2 ≤ ⟪toEuclideanCLM (𝕜 := ℝ) (diagonal d) v, v⟫_ℝ := by
+  rw [real_inner_toEuclideanCLM_diagonal_apply_self, EuclideanSpace.real_norm_sq_eq,
+    Finset.mul_sum]
+  gcongr with i; exact h i
+
+/-- A real diagonal operator whose entries are at most `K` has quadratic form at most `K ‖v‖²`. -/
+theorem inner_toEuclideanCLM_diagonal_le_mul_norm_sq {d : ι → ℝ} {K : ℝ} (h : ∀ i, d i ≤ K)
+    (v : EuclideanSpace ℝ ι) :
+    ⟪toEuclideanCLM (𝕜 := ℝ) (diagonal d) v, v⟫_ℝ ≤ K * ‖v‖ ^ 2 := by
+  rw [real_inner_toEuclideanCLM_diagonal_apply_self, EuclideanSpace.real_norm_sq_eq,
+    Finset.mul_sum]
+  gcongr with i; exact h i
 
 /-- The real quadratic form `⟪A x, x⟫` of a real square matrix `A` on Euclidean space, read on
 coordinates, is the dot product `xᵀAx`. -/
@@ -353,6 +401,16 @@ theorem injective_toEuclideanLin_iff (A : Matrix κ ι 𝕜) :
   refine ⟨fun h x y hxy ↦ ?_, fun h x y hxy ↦ ?_⟩
   · simpa using congrArg WithLp.ofLp (@h (WithLp.toLp 2 x) (WithLp.toLp 2 y) (by simp [hxy]))
   · exact WithLp.ofLp_injective 2 (h (by simpa using congrArg WithLp.ofLp hxy))
+
+omit [Fintype κ] [DecidableEq κ] in
+/-- The linear map of a matrix between `ℓᵖ` and `ℓ^q` coordinate spaces is surjective exactly when
+its matrix-vector multiplication map is surjective. -/
+theorem surjective_toLpLin_iff {R : Type*} [CommRing R] (p q : ENNReal) (A : Matrix κ ι R) :
+    Function.Surjective (toLpLin p q A) ↔ Function.Surjective A.mulVec := by
+  have h : ⇑(toLpLin p q A) =
+      (WithLp.equiv q (κ → R)).symm ∘ A.mulVec ∘ WithLp.equiv p (ι → R) :=
+    funext fun v ↦ by simp [toLpLin_apply]
+  rw [h, Equiv.comp_surjective, Equiv.surjective_comp]
 
 omit [Fintype κ] [DecidableEq κ] in
 /-- The rank of a matrix is the dimension of the range of the linear map it induces on Euclidean
@@ -428,6 +486,14 @@ theorem coe_toEuclideanLinearIsometry {S : Matrix κ ι 𝕜} (hS : Sᴴ * S = 1
   LinearMap.coe_isometryOfInner _ _
 
 omit [DecidableEq κ] in
+/-- The linear map underlying the linear isometry of a matrix with orthonormal columns is its
+Euclidean linear map. -/
+@[simp]
+theorem toEuclideanLinearIsometry_toLinearMap {S : Matrix κ ι 𝕜} (hS : Sᴴ * S = 1) :
+    (toEuclideanLinearIsometry hS).toLinearMap = S.toEuclideanLin :=
+  LinearMap.isometryOfInner_toLinearMap _ _
+
+omit [DecidableEq κ] in
 /-- A matrix `S` with orthonormal columns, `Sᴴ * S = 1`, preserves the Euclidean norm:
 `‖S v‖ = ‖v‖`. -/
 theorem norm_toLp_mulVec_of_conjTranspose_mul_self {S : Matrix κ ι 𝕜} (hS : Sᴴ * S = 1)
@@ -496,7 +562,7 @@ theorem toEuclideanLin_single_basisFun (i : κ) (j k : ι) (c : 𝕜) :
   · subst hk
     simp [EuclideanSpace.basisFun_apply, EuclideanSpace.single, PiLp.ofLp_single,
       single_apply, Pi.single_apply, eq_comm]
-  · simp [EuclideanSpace.basisFun_apply, EuclideanSpace.single, PiLp.ofLp_single, Ne.symm hk]
+  · simp [EuclideanSpace.basisFun_apply, EuclideanSpace.single, Ne.symm hk]
 
 /-- The continuous linear map of a square matrix unit `Matrix.single i j c` sends the standard
 orthonormal basis vector `e_k` to `c • e_i` when `k = j` and `0` otherwise. -/
@@ -885,6 +951,12 @@ theorem det_toEuclideanCLM (A : Matrix ι ι 𝕜) : (toEuclideanCLM (𝕜 := �
 theorem det_toEuclideanCLM_diagonal (d : ι → 𝕜) :
     (toEuclideanCLM (𝕜 := 𝕜) (diagonal d)).det = ∏ i, d i := by
   rw [det_toEuclideanCLM, det_diagonal]
+
+/-- A real diagonal operator on Euclidean space is symmetric. -/
+theorem isSymmetric_toEuclideanCLM_diagonal (d : ι → ℝ) :
+    (toEuclideanCLM (𝕜 := ℝ) (diagonal d) :
+      EuclideanSpace ℝ ι →ₗ[ℝ] EuclideanSpace ℝ ι).IsSymmetric :=
+  isSymmetric_toEuclideanLin_iff.2 (isHermitian_diagonal d)
 
 /-- The trace of the continuous linear map of a square matrix is the trace of the matrix. -/
 @[simp]

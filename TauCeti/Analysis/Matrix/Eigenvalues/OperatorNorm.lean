@@ -96,6 +96,17 @@ theorem PosSemidef.l2_opNorm_eq_eigenvalues₀_zero [Nonempty n] {B : Matrix n n
   · simpa only [he, Real.norm_of_nonneg hnonneg] using
       norm_le_pi_norm hB.isHermitian.eigenvalues (e ⟨0, Fintype.card_pos⟩)
 
+/-- The Euclidean operator norm of a positive-semidefinite matrix is its largest eigenvalue. On an
+empty index type both sides are `0`. -/
+theorem PosSemidef.l2_opNorm_eq_iSup_eigenvalues {B : Matrix n n 𝕜} (hB : B.PosSemidef) :
+    ‖B‖ = ⨆ i, hB.isHermitian.eigenvalues i := by
+  rw [hB.isHermitian.l2_opNorm_eq_norm_eigenvalues]
+  refine le_antisymm ((pi_norm_le_iff_of_nonneg (Real.iSup_nonneg hB.eigenvalues_nonneg)).2
+    fun i ↦ ?_) (Real.iSup_le (fun i ↦ ?_) (norm_nonneg _))
+  · rw [Real.norm_of_nonneg (hB.eigenvalues_nonneg i)]
+    exact le_ciSup (Finite.bddAbove_range _) i
+  · exact (Real.le_norm_self _).trans (norm_le_pi_norm hB.isHermitian.eigenvalues i)
+
 /-- Every power of the Euclidean operator norm of a positive-semidefinite matrix, that is of its
 largest eigenvalue, is at most the real trace of the same power of the matrix. The carrier must be
 nonempty when `k = 0`: for the empty matrix and `k = 0` the left side is `1` and the trace is `0`.

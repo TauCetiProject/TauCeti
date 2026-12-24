@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.ModularForms.Derivative.SerreIterate
+public import TauCeti.NumberTheory.ModularForms.Derivative.Serre.Iterate
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
+
+import TauCeti.Algebra.BigOperators.ZPow
 
 /-!
 # The modular Wronskian
@@ -79,13 +81,8 @@ theorem det_serreIter_slash {F : ι → ℍ → ℂ} (hF : ∀ i, MDiff (F i)) {
     simp only [of_apply, Matrix.mul_apply, hM]
     rw [← h]
     field_simp
-  have hprod : ∀ s : Finset ι,
-      ∏ t ∈ s, denom γ τ ^ (k + 2 * c t) = denom γ τ ^ ∑ t ∈ s, (k + 2 * c t) := by
-    intro s
-    induction s using Finset.cons_induction with
-    | empty => simp
-    | cons a s ha ih => rw [Finset.prod_cons, Finset.sum_cons, ih, ← zpow_add₀ hd]
-  rw [ModularForm.SL_slash_apply, hcol, det_mul_row, det_mul, hprod, _root_.zpow_neg]
+  rw [ModularForm.SL_slash_apply, hcol, det_mul_row, det_mul,
+    Finset.prod_zpow_eq_zpow_sum_of_isUnit _ hd.isUnit _, _root_.zpow_neg]
   field_simp
 
 /-- The modular Wronskian of `F : Fin s → ℍ → ℂ` in weight `k`: the determinant of the matrix

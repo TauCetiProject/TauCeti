@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.Finsupp.Multiset
+public import TauCeti.Data.Finsupp.Multiset
 public import TauCeti.Combinatorics.Enumerative.Partition.Basic
 
 /-!
@@ -57,6 +57,13 @@ theorem parts_sigmaPartitionEquivFinsupp_symm (s : ℕ →₀ ℕ) :
     (sigmaPartitionEquivFinsupp.symm s).2.parts = (Finsupp.toMultiset s).map (· + 1) := by
   simp [sigmaPartitionEquivFinsupp, Multiset.filter_eq_self.mpr]
 
+/-- The size of the partition with multiplicity vector `d` is ∑ r, (r + 1) * d r. -/
+@[simp]
+theorem fst_sigmaPartitionEquivFinsupp_symm (d : ℕ →₀ ℕ) :
+    (sigmaPartitionEquivFinsupp.symm d).1 = Finsupp.weight (· + 1) d := by
+  rw [← (sigmaPartitionEquivFinsupp.symm d).2.parts_sum,
+    parts_sigmaPartitionEquivFinsupp_symm, Finsupp.sum_map_toMultiset, Finsupp.weight_apply]
+
 /-- The multiplicity vector of a partition `μ` takes at `r` the number of parts of `μ` equal to
 `r + 1`. -/
 @[simp]
@@ -74,8 +81,7 @@ theorem prod_sigmaPartitionEquivFinsupp {M : Type*} [CommMonoid M] (g : ℕ → 
     (sigmaPartitionEquivFinsupp μ).prod (fun r k => g (r + 1) ^ k) = (μ.2.parts.map g).prod := by
   obtain ⟨s, rfl⟩ := sigmaPartitionEquivFinsupp.symm.surjective μ
   rw [Equiv.apply_symm_apply, parts_sigmaPartitionEquivFinsupp_symm, Multiset.map_map,
-    Finsupp.toMultiset_map, Finsupp.prod_toMultiset]
-  exact (Finsupp.prod_mapDomain_index (h := fun a k => a ^ k) (fun _ => pow_zero _)
-    fun _ _ _ => pow_add _ _ _).symm
+    Finsupp.prod_map_toMultiset]
+  simp only [Function.comp_apply]
 
 end TauCeti

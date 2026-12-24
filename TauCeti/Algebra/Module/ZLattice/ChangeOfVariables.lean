@@ -59,8 +59,8 @@ theorem covolume_comap_restrictScalars (L : Submodule ℤ E) [DiscreteTopology L
     covolume (ZLattice.comap ℝ L (A.restrictScalars ℝ).toLinearMap) μ =
       (Complex.normSq (LinearMap.det (A.toLinearMap : E →ₗ[ℂ] E)))⁻¹ * covolume L μ := by
   rw [covolume_comap_continuousLinearEquiv L (A.restrictScalars ℝ) μ,
-    ← LinearMap.det_restrictScalars_eq_normSq]
-  simp [abs_of_nonneg (LinearMap.det_restrictScalars_nonneg _)]
+    ← LinearMap.abs_det_restrictScalars_eq_normSq]
+  simp
 
 end ComplexLinear
 

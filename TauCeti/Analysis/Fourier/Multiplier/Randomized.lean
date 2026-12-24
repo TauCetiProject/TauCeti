@@ -220,10 +220,8 @@ private theorem randomized_packet_limit_bound (h : FourierMultiplierBound p m C)
     apply (memLp_iff_eLpNorm_of_ne_zero hp).2
     rw [eLpNorm_smul_const]
     exact ENNReal.mul_lt_top ((𝓕⁻ φ : 𝓢(V, ℂ)).eLpNorm_lt_top p volume) (by finiteness)
-  obtain ⟨⟨B, hB⟩, hmeas⟩ := isFourierSymbol_iff.mp h.isFourierSymbol
   have hlocal (i : ι) : LocallyIntegrable (fun ξ ↦ m ξ (x i)) volume :=
-    (memLp_top_of_bound (hmeas (x i)) (B * ‖x i‖) (hB.mono fun ξ hξ ↦
-      (m ξ).le_of_opNorm_le hξ (x i))).locallyIntegrable le_top
+    (h.isFourierSymbol.memLp_top_apply (x i)).locallyIntegrable le_top
   have hc (ε : ℝ) (i : ι) : Continuous (𝓕⁻ fun ξ ↦ m (a i + ε • ξ) (φ ξ • x i)) := by
     by_cases hi : Integrable (fun ξ ↦ m (a i + ε • ξ) (φ ξ • x i))
     · exact hi.continuous_fourierInv
@@ -362,23 +360,17 @@ theorem FourierMultiplierBound.radBound {p : ℝ}
   choose a ha using hT
   obtain ⟨B, hB⟩ := (isFourierSymbol_iff.mp h.isFourierSymbol).1
   have hloc : LocallyIntegrable m volume := (memLp_top_of_bound hm B hB).locallyIntegrable le_top
-  -- Test with product Haar probability on the circle, then transport the estimate to the
-  -- torus phases `ω ↦ (ω j).toCircle` defining `steinhausMoment`: both have the same law.
+  -- Test with product Haar probability on the circle, whose phase sums have the Steinhaus
+  -- moments of their coefficients.
   let ν := Measure.haarMeasure (⊤ : TopologicalSpace.PositiveCompacts Circle)
   have : IsProbabilityMeasure ν := ⟨by
     simpa [ν] using Measure.haarMeasure_self (K₀ := (⊤ : TopologicalSpace.PositiveCompacts Circle))⟩
   have hb := h.eLpNorm_sum_symbol_le_of_tendsto_average_norm_sub (ν := ν) hloc a T ha x
-  have hq : Measurable fun (ω : Fin n → AddCircle (1 : ℝ)) j ↦ (ω j).toCircle :=
-    Measurable.of_eval fun j ↦ AddCircle.continuous_toCircle.measurable.comp (measurable_pi_apply j)
-  have hT : Continuous fun z : Fin n → Circle ↦ ∑ j, (z j : ℂ) • T j (x j) := by fun_prop
-  have hx : Continuous fun z : Fin n → Circle ↦ ∑ j, (z j : ℂ) • x j := by fun_prop
-  rw [← independentPhases_addCircle.map_eq_pi ν,
-    eLpNorm_map_measure hT.aestronglyMeasurable hq.aemeasurable,
-    eLpNorm_map_measure hx.aestronglyMeasurable hq.aemeasurable] at hb
-  simp only [Function.comp_def, ← AddCircle.fourier_one] at hb
-  rw [steinhausMoment_def, steinhausMoment_def, ← ENNReal.coe_toReal C, ← ENNReal.toReal_mul]
-  exact ENNReal.toReal_mono
-    (ENNReal.mul_ne_top ENNReal.coe_ne_top (eLpNorm_steinhausSum_ne_top x)) hb
+  rw [(independentPhases_pi ν).eLpNorm_sum_smul_eq_ofReal_steinhausMoment (Equiv.refl _),
+    (independentPhases_pi ν).eLpNorm_sum_smul_eq_ofReal_steinhausMoment (Equiv.refl _),
+    ← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_mul C.coe_nonneg,
+    ENNReal.ofReal_le_ofReal_iff (mul_nonneg C.coe_nonneg (steinhausMoment_nonneg _))] at hb
+  exact hb
 
 omit [CompleteSpace X] [CompleteSpace Y] in
 /-- For `0 < p`, every Rademacher `p`-bound of the operator-norm Lebesgue values of a locally

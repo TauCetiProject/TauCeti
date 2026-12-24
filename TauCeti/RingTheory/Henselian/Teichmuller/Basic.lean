@@ -134,7 +134,7 @@ theorem teichmuller_pow_card_sub_one (x : (ResidueField R)ˣ) :
     ← coe_rootsOfUnityMulEquivUnitsResidueField, MulEquiv.apply_symm_apply]
 
 /-- The Teichmüller lift is a section of reduction, read in the unit group of the residue field. -/
-@[simp] theorem unitsMap_residue_teichmuller (x : (ResidueField R)ˣ) :
+@[simp high] theorem unitsMap_residue_teichmuller (x : (ResidueField R)ˣ) :
     Units.map (residue R : R →* ResidueField R) (teichmuller R x) = x :=
   Units.ext (residue_teichmuller R x)
 

@@ -9,11 +9,10 @@ public import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 public import Mathlib.Probability.Process.Indistinguishable
 public import TauCeti.Probability.BrownianMotion.Filtered
 public import TauCeti.Probability.BrownianMotion.Integral.Integrable
+public import TauCeti.Probability.Process.SimpleProcess.Grid
 public import TauCeti.Probability.Process.TimeMeasure
-public import TauCeti.Probability.StochasticIntegral.Elementary
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
-import TauCeti.MeasureTheory.Integral.Lebesgue.Norm
 import TauCeti.MeasureTheory.Measure.AbsolutelyContinuous
 import TauCeti.Probability.BrownianMotion.Integral.Energy.Bound
 import TauCeti.Probability.Finance.SimpleStrategy.Refinement
@@ -31,8 +30,10 @@ repeated dates), with heights known at the left endpoints of their intervals, ap
 probability to `I t`. Square energy is a lower Lebesgue integral, so an infinite energy is never
 read as the default value zero of a divergent Bochner integral. The heights need not be bounded;
 bounded approximants are a special case, and under `[IsFiniteMeasure P]` clipping yields
-bounded `TauCeti.ElementaryIntegrand` witnesses (`IsItoIntegral.exists_elementaryIntegrand_approx`
-and `isItoIntegral_iff_exists_elementaryIntegrand_approx`).
+real simple processes `TauCeti.SimpleProcess` as witnesses
+(`IsItoIntegral.exists_simpleProcess_approx` and `isItoIntegral_iff_exists_simpleProcess_approx`).
+Conversely, for every measure, approximation by real simple processes gives an Itô integral
+(`isItoIntegral_of_exists_simpleProcess_approx`).
 
 Against a pre-Brownian motion relative to the filtration, the elementary integrals of any simple
 holdings on nondecreasing deterministic grids (allowing repeated dates) with left-measurable heights
@@ -57,14 +58,14 @@ time (`TauCeti.Probability.IsItoIntegral.aestronglyMeasurable`).
 
 The elementary integral of a simple holding on a nondecreasing grid with left-measurable heights
 is its Itô integral against every process with almost surely continuous paths
-(`TauCeti.Probability.isItoIntegral_simpleGains`, and bundled as
-`TauCeti.ElementaryIntegrand.isItoIntegral`). This file also establishes linearity,
-bounded initial and post-`u` multipliers, `(dt × P)`-a.e. integrand congruence for an `SFinite`
-measure `P` (`TauCeti.Probability.IsItoIntegral.congr_integrand`), and gains convergence in measure
-for arbitrary approximating sequences against a filtered pre-Brownian motion. Against a filtered
-pre-Brownian integrator with almost surely continuous paths, existence of the integral is proved in
-`TauCeti.Probability.BrownianMotion.Integral.Ito.Isometry` for square-integrable integrands and in
-`TauCeti.Probability.BrownianMotion.Integral.Ito.Local` for localized integrands.
+(`TauCeti.Probability.isItoIntegral_simpleGains`), and so is the elementary integral `V ● W` of a
+real simple process `V` (`TauCeti.SimpleProcess.isItoIntegral`). This file also establishes
+linearity, bounded initial and post-`u` multipliers, `(dt × P)`-a.e. integrand congruence for an
+`SFinite` measure `P` (`TauCeti.Probability.IsItoIntegral.congr_integrand`), and gains convergence
+in measure for arbitrary approximating sequences against a filtered pre-Brownian motion. Against a
+filtered pre-Brownian integrator with almost surely continuous paths, existence of the integral is
+proved in `TauCeti.Probability.BrownianMotion.Integral.Ito.Isometry` for square-integrable
+integrands and in `TauCeti.Probability.BrownianMotion.Integral.Ito.Local` for localized integrands.
 
 The predicate transfers to an absolutely continuous finite measure with the same driver
 and approximants; this does not assert that the driver is still Brownian.
@@ -81,7 +82,7 @@ noncomputable section
 
 open MeasureTheory Filter Set ProbabilityTheory
 open Finset hiding Iic mem_Iic
-open scoped ENNReal NNReal Topology
+open scoped ENNReal NNReal Topology TauCeti.SimpleProcess
 
 namespace TauCeti.Probability
 
@@ -132,25 +133,13 @@ private theorem tendsto_measure_le_lintegral_sub (hH : IsStronglyPredictable ℱ
     (ε : ℝ≥0∞) (hε : 0 < ε) :
     Tendsto (fun k ↦ P {ω | ε ≤ ∫⁻ s, ‖K k s ω - L k s ω‖ₑ ^ 2 ∂timeMeasure t})
       atTop (𝓝 0) := by
-  set η := ε / 4
-  have hη : 0 < η := ENNReal.div_pos hε.ne' (by norm_num)
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
-    (by simpa only [add_zero] using (hKH η hη).add (hLH η hη)) (fun _ ↦ bot_le) fun k ↦ ?_
-  refine (measure_mono fun ω hω ↦ ?_).trans (measure_union_le _ _)
-  simp only [mem_ofPred_eq, mem_union] at hω ⊢
-  by_contra hcon
-  simp only [not_or, not_le] at hcon
-  have hmeas : Measurable fun s ↦ ‖K k s ω - H s ω‖ₑ ^ 2 :=
-    ((((hK k).sub hH).mono ℱ.predictable_le_prod).measurable.eNorm.pow_const 2).comp
-      (measurable_id.prodMk measurable_const)
-  have hlt := ENNReal.add_lt_add hcon.1 hcon.2
-  refine (hω.trans (lintegral_enorm_sub_sq_le_two_mul hmeas.aemeasurable)).not_gt ?_
-  calc
-    _ < 2 * (η + η) := by
-      rw [two_mul, two_mul]
-      exact ENNReal.add_lt_add hlt hlt
-    _ = 4 * (ε / 4) := by ring
-    _ ≤ ε := ENNReal.mul_div_le
+  have hm : ∀ᶠ k in atTop, ∀ ω, AEMeasurable (fun s ↦ ‖K k s ω - H s ω‖ₑ ^ 2) (timeMeasure t) :=
+    .of_forall fun k ω ↦ (IsStronglyPredictable.measurable_enorm_sq_path
+      (H := fun s ω ↦ K k s ω - H s ω) ((hK k).sub hH)).aemeasurable
+  simpa only [sub_add_sub_cancel] using
+    tendsto_measure_lintegral_enorm_add_sq (f := fun k s ω ↦ K k s ω - H s ω)
+      (g := fun k s ω ↦ H s ω - L k s ω) hm hKH
+      (fun η hη ↦ by simpa only [eNorm_sub_rev] using hLH η hη) hε
 
 /-- **Convergence to the Itô integral.** Against a pre-Brownian motion relative to the
 filtration, if simple holdings with heights known at the left endpoints of their intervals
@@ -256,13 +245,37 @@ theorem isItoIntegral_simpleGains {τ : ℕ → ℝ≥0} {n : ℕ} {a : ℕ → 
   exists_approx t := ⟨fun _ ↦ n, fun _ ↦ τ, fun _ ↦ a, fun _ ↦ hτ, fun _ ↦ ha,
     fun ε hε ↦ by simp [hε.ne'], fun ε hε ↦ by simp [hε.ne']⟩
 
-/-- The elementary integral of a bundled `ElementaryIntegrand` is its Itô integral against every
-process with almost surely continuous paths. -/
-theorem _root_.TauCeti.ElementaryIntegrand.isItoIntegral (K : ElementaryIntegrand ℱ)
-    (hW : ∀ᵐ ω ∂P, Continuous fun t ↦ W t ω) :
-    IsItoIntegral ℱ P W K.toProcess (K.integral W) := by
-  rw [K.toProcess_eq_simpleHolding, K.integral_eq_simpleGains]
-  exact isItoIntegral_simpleGains hW (K.monotone_dates.monotoneOn _) K.measurable_positions
+/-- **Simple-process criterion for Itô integrals.** If `H` is strongly predictable, `I` has almost
+surely continuous paths, and at every horizon `t` a sequence of real simple processes approximates
+`H` in square energy in probability while its elementary integrals at `t` converge in probability
+to `I t`, then `I` is an Itô integral of `H` against `W`. The measure `P` is arbitrary; for finite
+`P` the converse holds (`isItoIntegral_iff_exists_simpleProcess_approx`). -/
+theorem isItoIntegral_of_exists_simpleProcess_approx (hH : IsStronglyPredictable ℱ H)
+    (hIcont : ∀ᵐ ω ∂P, Continuous fun t ↦ I t ω)
+    (hV : ∀ t : ℝ≥0, ∃ V : ℕ → SimpleProcess ℝ ℱ,
+      (∀ ε : ℝ≥0∞, 0 < ε → Tendsto (fun k ↦ P {ω | ε ≤
+        ∫⁻ s, ‖V k s ω - H s ω‖ₑ ^ 2 ∂timeMeasure t}) atTop (𝓝 0)) ∧
+      TendstoInMeasure P (fun k ↦ (V k ● W) t) atTop (I t)) :
+    IsItoIntegral ℱ P W H I where
+  isStronglyPredictable := hH
+  ae_continuous := hIcont
+  exists_approx t := by
+    obtain ⟨V, hE, hG⟩ := hV t
+    choose n τ a hτ ha hb _ hVa hVW using fun k ↦ (V k).exists_ofGridSeq_apply_eq_and_integral_eq
+    refine ⟨n, τ, a, fun k ↦ (hτ k).monotoneOn, ha, fun ε hε ↦ (hE ε hε).congr fun k ↦ ?_,
+      by simpa only [hVW, SimpleProcess.integral_ofGridSeq] using hG⟩
+    congr! 4 with ω
+    refine lintegral_congr_ae ?_
+    filter_upwards [ae_mem_Ioc_timeMeasure t] with s hs
+    rw [hVa k s hs.1.ne', SimpleProcess.coe_ofGridSeq]
+
+/-- The elementary integral of a real simple process is its Itô integral against every process
+with almost surely continuous paths. -/
+theorem _root_.TauCeti.SimpleProcess.isItoIntegral (V : SimpleProcess ℝ ℱ)
+    (hW : ∀ᵐ ω ∂P, Continuous fun t ↦ W t ω) : IsItoIntegral ℱ P W V (V ● W) :=
+  isItoIntegral_of_exists_simpleProcess_approx V.isStronglyPredictable
+    (hW.mono fun _ hω ↦ V.continuous_integral hω) fun _ ↦
+      ⟨fun _ ↦ V, fun ε hε ↦ by simp [hε.ne'], fun ε hε ↦ by simp [hε.ne']⟩
 
 /-- Clip finitely many left-measurable heights at levels with small tail mass so the clipped
 heights are uniformly bounded and agree with the original heights outside bad events of
@@ -316,31 +329,31 @@ private theorem exists_clipped_heights [IsFiniteMeasure P]
       not_le.mp fun hle ↦ hω (mem_iUnion.mpr ⟨⟨j, hj⟩, hle⟩)
     simp only [a', hj, ↓reduceDIte, hlt.le, ↓reduceIte]
 
-/-- Under a finite measure `P`, every Itô integral can be approximated at each horizon `t` by
-bounded `ElementaryIntegrand`s, obtained by clipping the heights of an approximating simple strategy
-on events whose complements have vanishing measure. -/
-theorem IsItoIntegral.exists_elementaryIntegrand_approx [IsFiniteMeasure P]
+/-- Under a finite measure `P`, every Itô integral can be approximated at each horizon `t` by real
+simple processes, whose heights are bounded: they are obtained by clipping the heights of an
+approximating simple strategy, which changes them only on events of vanishing measure. -/
+theorem IsItoIntegral.exists_simpleProcess_approx [IsFiniteMeasure P]
     (hI : IsItoIntegral ℱ P W H I) (t : ℝ≥0) :
-    ∃ K : ℕ → ElementaryIntegrand ℱ,
+    ∃ V : ℕ → SimpleProcess ℝ ℱ,
       (∀ ε : ℝ≥0∞, 0 < ε → Tendsto (fun k ↦ P {ω | ε ≤
-        ∫⁻ s, ‖(K k).toProcess s ω - H s ω‖ₑ ^ 2 ∂timeMeasure t}) atTop (𝓝 0)) ∧
-      TendstoInMeasure P (fun k ↦ (K k).integral W t) atTop (I t) := by
+        ∫⁻ s, ‖V k s ω - H s ω‖ₑ ^ 2 ∂timeMeasure t}) atTop (𝓝 0)) ∧
+      TendstoInMeasure P (fun k ↦ (V k ● W) t) atTop (I t) := by
   obtain ⟨n, τ, a, hτ, ha, hE, hG⟩ := hI.exists_approx t
   -- Clip the heights at levels whose exceedance events `B k` have vanishing measure.
   obtain ⟨a', B, ha', hb', hB, ha_eq⟩ := exists_clipped_heights (P := P) ha
-  let K (k : ℕ) : ElementaryIntegrand ℱ :=
-    ElementaryIntegrand.ofTotal (n k) (τ k) (a' k) (hτ k) (ha' k) (hb' k)
-  -- Outside `B k`, `K k` has the same holding and integral as the original strategy.
+  let V (k : ℕ) : SimpleProcess ℝ ℱ :=
+    SimpleProcess.ofGridSeq (τ k) (n k) (a' k) (hτ k) (ha' k) (hb' k)
+  -- Outside `B k`, `V k` has the same process and integral as the original strategy.
   have hhold_eq {k : ℕ} {ω : Ω} (hω : ω ∉ B k) (s : ℝ≥0) :
-      (K k).toProcess s ω = Finance.simpleHolding (τ k) (n k) (a k) s ω := by
-    rw [ElementaryIntegrand.toProcess_ofTotal]
+      V k s ω = Finance.simpleHolding (τ k) (n k) (a k) s ω := by
+    rw [SimpleProcess.coe_ofGridSeq]
     exact Finance.simpleHolding_congr (fun _ _ ↦ rfl) (fun j hj ↦ ha_eq k ω hω j hj) s
   have hgain_eq {k : ℕ} {ω : Ω} (hω : ω ∉ B k) :
-      (K k).integral W t ω = Finance.simpleGains (τ k) (n k) (a k) W t ω := by
-    rw [ElementaryIntegrand.integral_ofTotal]
+      (V k ● W) t ω = Finance.simpleGains (τ k) (n k) (a k) W t ω := by
+    rw [SimpleProcess.integral_ofGridSeq]
     exact Finance.simpleGains_congr (fun _ _ ↦ rfl) (fun j hj ↦ ha_eq k ω hω j hj) W t
   -- Transfer energy and gains convergence via `tendsto_measure_ge_of_eventually_le`.
-  refine ⟨K, fun ε hε ↦ MeasureTheory.tendsto_measure_ge_of_eventually_le
+  refine ⟨V, fun ε hε ↦ MeasureTheory.tendsto_measure_ge_of_eventually_le
       (.of_forall fun _ ↦ le_rfl) hB (hE ε hε) (.of_forall fun k ω hω ↦ ?_),
     fun ε hε ↦ MeasureTheory.tendsto_measure_ge_of_eventually_le
       (.of_forall fun _ ↦ le_rfl) hB (hG ε hε) (.of_forall fun k ω hω ↦ ?_)⟩
@@ -349,23 +362,17 @@ theorem IsItoIntegral.exists_elementaryIntegrand_approx [IsFiniteMeasure P]
 
 /-- Under a finite measure `P`, `I` is an Itô integral of `H` against `W` if and only if `H` is
 strongly predictable, `I` has almost surely continuous paths, and at every horizon `t` a sequence of
-bounded `ElementaryIntegrand`s approximates `H` in square energy in probability while its elementary
+real simple processes approximates `H` in square energy in probability while its elementary
 integrals at `t` converge in probability to `I t`. -/
-theorem isItoIntegral_iff_exists_elementaryIntegrand_approx [IsFiniteMeasure P] :
+theorem isItoIntegral_iff_exists_simpleProcess_approx [IsFiniteMeasure P] :
     IsItoIntegral ℱ P W H I ↔
       IsStronglyPredictable ℱ H ∧ (∀ᵐ ω ∂P, Continuous fun t ↦ I t ω) ∧
-        ∀ t : ℝ≥0, ∃ K : ℕ → ElementaryIntegrand ℱ,
+        ∀ t : ℝ≥0, ∃ V : ℕ → SimpleProcess ℝ ℱ,
           (∀ ε : ℝ≥0∞, 0 < ε → Tendsto (fun k ↦ P {ω | ε ≤
-            ∫⁻ s, ‖(K k).toProcess s ω - H s ω‖ₑ ^ 2 ∂timeMeasure t}) atTop (𝓝 0)) ∧
-          TendstoInMeasure P (fun k ↦ (K k).integral W t) atTop (I t) := by
-  refine ⟨fun hI ↦ ⟨hI.isStronglyPredictable, hI.ae_continuous,
-      fun t ↦ hI.exists_elementaryIntegrand_approx t⟩,
-    fun ⟨hH, hIcont, hK⟩ ↦ ⟨hH, hIcont, fun t ↦ ?_⟩⟩
-  obtain ⟨K, hE, hG⟩ := hK t
-  exact ⟨fun k ↦ (K k).n, fun k ↦ (K k).dates, fun k ↦ (K k).positions,
-    fun k ↦ (K k).monotone_dates.monotoneOn _, fun k ↦ (K k).measurable_positions,
-    by simpa only [ElementaryIntegrand.toProcess_eq_simpleHolding] using hE,
-    by simpa only [ElementaryIntegrand.integral_eq_simpleGains] using hG⟩
+            ∫⁻ s, ‖V k s ω - H s ω‖ₑ ^ 2 ∂timeMeasure t}) atTop (𝓝 0)) ∧
+          TendstoInMeasure P (fun k ↦ (V k ● W) t) atTop (I t) :=
+  ⟨fun hI ↦ ⟨hI.isStronglyPredictable, hI.ae_continuous, hI.exists_simpleProcess_approx⟩,
+    fun ⟨hH, hIcont, hV⟩ ↦ isItoIntegral_of_exists_simpleProcess_approx hH hIcont hV⟩
 
 namespace IsItoIntegral
 

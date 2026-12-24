@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Order.BigOperators.Group.Finset
+public import Mathlib.Algebra.Ring.Parity
 public import Mathlib.Data.Fintype.Pi
 import TauCeti.Algebra.Order.Group.Lattice
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Order.Group.Int.Sum
+import Mathlib.Algebra.Order.Ring.Canonical
 import Mathlib.Data.Nat.Cast.Order.Basic
 import TauCeti.Algebra.Order.BigOperators.Group.Multiset
 
@@ -36,6 +38,7 @@ disjoint block sums.
 * `Finset.sum_inf_le_sum_inf_of_nonneg` and `Finset.abs_sum_le_sum_abs_lattice`: subadditivity
   for taking the infimum on the positive cone and for absolute value.
 * `Finset.abs_sum_le_card_nsmul`: `|∑ i ∈ s, f i| ≤ #s • B` when `|f i| ≤ B` for every `i ∈ s`.
+* `Finset.abs_sub_le_sum_abs`: two terms of a finite family differ by at most `∑ k ∈ s, |f k|`.
 * `Finset.card_nsmul_le_sum_sum_of_exists_le`: the total of a finite family of nonnegative
   weights bounds the cardinality of a subset times the threshold reached at each of its points.
 * `Finset.le_sum_mul_of_pos`: a term `k a` of positive weight `N a` is at most the weighted sum
@@ -50,6 +53,7 @@ disjoint block sums.
   indicator of a single index.
 * `Finset.prod_pow_self_le_sum_pow_sum`: `∏ i ∈ s, a i ^ a i ≤ (∑ i ∈ s, a i) ^ (∑ i ∈ s, a i)`
   for natural numbers `a`.
+* `Finset.card_filter_odd_le_sum`: at most `∑ i ∈ s, d i` of the natural numbers `d i` are odd.
 * `TauCeti.sum_filter_nonneg_of_sum_eq_zero`: every prefix sum of a zero-sum signed family whose
   nonnegative terms precede its negative terms is nonnegative.
 * `TauCeti.sum_filter_le_sum_filter_of_nonneg_of_nonpos`: any filtered sum of a signed family is
@@ -70,6 +74,16 @@ variable {ι R : Type*} [AddCommGroup R] [Lattice R] [IsOrderedAddMonoid R]
 theorem abs_sum_le_card_nsmul {s : Finset ι} {f : ι → R} {B : R} (h : ∀ i ∈ s, |f i| ≤ B) :
     |∑ i ∈ s, f i| ≤ #s • B :=
   Multiset.abs_sum_map_le_card_nsmul s.val f h
+
+/-- Two terms of a finite family differ by at most the sum of the absolute values of its terms. -/
+theorem abs_sub_le_sum_abs {s : Finset ι} (f : ι → R) {i j : ι} (hi : i ∈ s) (hj : j ∈ s) :
+    |f i - f j| ≤ ∑ k ∈ s, |f k| := by
+  have h_nonneg (k : ι) (_ : k ∈ s) : 0 ≤ |f k| := abs_nonneg (f k)
+  rcases eq_or_ne i j with rfl | hij
+  · simpa using sum_nonneg h_nonneg
+  · calc |f i - f j| ≤ |f i| + |f j| := by
+          simpa [sub_eq_add_neg] using abs_add_le (f i) (-f j)
+      _ ≤ ∑ k ∈ s, |f k| := add_le_sum h_nonneg hi hj hij
 
 end AbsSum
 
@@ -192,6 +206,12 @@ theorem prod_pow_self_le_sum_pow_sum {ι : Type*} (s : Finset ι) (a : ι → �
     ∏ i ∈ s, a i ^ a i ≤ (∑ i ∈ s, a i) ^ ∑ i ∈ s, a i := by
   rw [← prod_pow_eq_pow_sum]
   exact prod_le_prod fun i hi ↦ Nat.pow_le_pow_left (single_le_sum (fun _ _ ↦ Nat.zero_le _) hi) _
+
+/-- At most `∑ i ∈ s, d i` of the natural numbers `d i` are odd. -/
+theorem card_filter_odd_le_sum {ι : Type*} (s : Finset ι) (d : ι → ℕ) :
+    #{i ∈ s | Odd (d i)} ≤ ∑ i ∈ s, d i := by
+  rw [card_filter]
+  exact sum_le_sum fun i _ ↦ by split_ifs with h; exacts [h.pos, Nat.zero_le _]
 
 end Finset
 

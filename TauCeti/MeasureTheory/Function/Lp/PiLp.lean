@@ -10,11 +10,14 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.MeasureTheory.SpecificCodomains.WithLp
 public import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 import Mathlib.Analysis.Normed.Lp.LpEquiv
+import TauCeti.Analysis.Normed.Lp.PiLp.ExponentComparison
+import TauCeti.MeasureTheory.Function.Lp.Iterated
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.Lp.Restriction
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.Pi
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.MeasureTheory.Function.LpSeminorm.Count
+import TauCeti.MeasureTheory.Measure.Prod
 
 /-!
 # Linear isometric equivalence between `Lp` of a finite `PiLp` and `PiLp` of `Lp`
@@ -31,6 +34,10 @@ on its coordinates (`MeasureTheory.Lp.norm_le_sqrt_card_mul_of_ae_norm_apply_le`
 `PiLp`-valued function whose coordinates are essentially bounded is in `L∞`
 (`MeasureTheory.memLp_top_of_exists_ae_norm_apply_le`).
 
+The scalar synthesis transfer
+`MeasureTheory.eLpNorm_sum_smul_piLp_one_le_of_scalar_bound` extends a scalar `Lᵖ`
+estimate to finite scalar `ℓ¹`, with a dimension-dependent factor.
+
 Coordinatewise a.e. strong measurability suffices for a finite `PiLp`-valued function
 (`MeasureTheory.AEStronglyMeasurable.of_eval_piLp`), without second countability.
 
@@ -38,6 +45,26 @@ At the level of extended seminorms, `MeasureTheory.eLpNorm_count_eLpNorm_eval_pi
 the finite `ℓᵖ` sum and the `Lᵖ` seminorm, including infinite values. Its weighted version
 `MeasureTheory.eLpNorm_count_eLpNorm_mul_norm_eval_piLp` applies a scalar weight to the coordinate
 norms before taking the seminorms.
+The counting-measure seminorm of a finite family is its `PiLp` norm
+(`MeasureTheory.eLpNorm_count_eq_enorm_toLp`); for a sigma-indexed family, the `ℓᵖ` norm of
+its row norms is its `ℓᵖ` norm over all entries
+(`MeasureTheory.eLpNorm_count_enorm_toLp_sigma`). The counting-measure seminorm does not
+increase as the exponent increases, including `∞`
+(`MeasureTheory.eLpNorm_count_le_of_exponent_le`). The canonical linear isometry
+`PiLp.toLpCount` realizes a finite `PiLp` as counting-measure `Lp`, without completeness.
+Weighting a finite family by independent identically distributed scalar coefficients multiplies
+the `Lᵖ` seminorm of its `ℓᵖ` norm by the scalar `p`-th moment
+(`MeasureTheory.eLpNorm_toLp_smul_pi`). For `q ≤ s`, the `Lᵠ` seminorm of the weighted maximum
+`maxᵢ ‖zᵢ wᵢ‖` of such coefficients is at most the scalar `s`-th moment times the `ℓˢ` norm of the
+weights (`MeasureTheory.eLpNorm_toLp_top_mul_pi_le`).
+
+For a countable type `ι` with counting measure, every slice `x ↦ f (x, i)` of a function in
+`Lᵖ(μ ⊗ count)` is in `Lᵖ(μ)` (`MeasureTheory.MemLp.comp_prodMk_right_count`); for finite `ι`
+with measurable singletons and s-finite `μ`, a family `(gᵢ)` in `Lᵖ(μ)` assembles into
+`(x, i) ↦ gᵢ x` in `Lᵖ(μ ⊗ count)` (`MeasureTheory.Lp.memLp_prod_count_uncurry`). Under the
+same hypotheses the slices identify `Lᵖ(μ ⊗ count)` linear-isometrically with
+`PiLp p (fun _ : ι ↦ Lᵖ(μ))` (`MeasureTheory.Lp.prodCountEquiv`); for `p = 2` this is the
+unitary `L²(Ω × ι) ≅ L²(Ω)^ι`.
 
 In the other direction, `TauCeti.norm_toLp_smul_setIntegral_le` bounds the `ℓᵖ` norm of the
 rescaled set integrals `(c i ∫_{A i} f)ᵢ` over pairwise disjoint cells `A i` by `‖f‖_p`, when
@@ -222,6 +249,52 @@ end MeasureTheory.Lp
 
 namespace MeasureTheory
 
+/-- The counting-measure seminorm of a finite family is its finite-product norm.
+The identity includes the essential-supremum endpoint and empty index types. -/
+theorem eLpNorm_count_eq_enorm_toLp {ι E : Type*} [Fintype ι] [MeasurableSpace ι]
+    [MeasurableSingletonClass ι] [SeminormedAddCommGroup E] {p : ℝ≥0∞} [Fact (1 ≤ p)]
+    (f : ι → E) : eLpNorm f p Measure.count = ‖WithLp.toLp p f‖ₑ := by
+  let x := Equiv.lpPiLp.symm (WithLp.toLp p (fun i ↦ ‖f i‖))
+  have hx : (x : ι → ℝ) = fun i ↦ ‖f i‖ := coe_equiv_lpPiLp_symm _
+  calc
+    _ = eLpNorm (⇑x) p Measure.count :=
+      eLpNorm_congr_eNorm_ae .of_discrete .of_discrete (.of_forall fun i ↦ by simp [hx])
+    _ = ‖x‖ₑ := lp.eLpNorm_count x
+    _ = _ := by
+      rw [← ofReal_norm, ← equiv_lpPiLp_norm x]
+      simp only [x, Equiv.apply_symm_apply, PiLp.norm_norm, ofReal_norm]
+
+/-- The `ℓᵖ` norm of the row norms of a finite sigma-indexed family is its `ℓᵖ` norm over all
+entries. The identity includes the essential-supremum endpoint and empty rows. -/
+theorem eLpNorm_count_enorm_toLp_sigma {ι E : Type*} {κ : ι → Type*} [Fintype ι]
+    [∀ i, Fintype (κ i)] [MeasurableSpace ι] [MeasurableSingletonClass ι]
+    [SeminormedAddCommGroup E] {p : ℝ≥0∞} [Fact (1 ≤ p)] (x : Sigma κ → E) :
+    eLpNorm (fun i ↦ ‖WithLp.toLp p (fun j ↦ x ⟨i, j⟩)‖ₑ) p Measure.count =
+      ‖WithLp.toLp p x‖ₑ := by
+  calc
+    _ = ‖WithLp.toLp p (fun i ↦ ‖WithLp.toLp p (fun j ↦ x ⟨i, j⟩)‖)‖ₑ := by
+      rw [← eLpNorm_count_eq_enorm_toLp]
+      simpa only [eNorm_norm] using
+        eLpNorm_eNorm (fun i ↦ ‖WithLp.toLp p (fun j ↦ x ⟨i, j⟩)‖) .of_discrete
+    _ = ‖WithLp.toLp p (fun i ↦ WithLp.toLp p (fun j ↦ x ⟨i, j⟩))‖ₑ := by
+      simpa only [← ofReal_norm, WithLp.ofLp_toLp] using congrArg ENNReal.ofReal
+        (PiLp.norm_norm (WithLp.toLp p (fun i ↦ WithLp.toLp p (fun j ↦ x ⟨i, j⟩))))
+    _ = _ := by
+      simpa only [LinearIsometryEquiv.piLpCurry_apply, WithLp.ofLp_toLp, Sigma.curry.eq_unfold]
+        using (LinearIsometryEquiv.piLpCurry ℤ p (fun _ _ ↦ E)).eNorm_map (WithLp.toLp p x)
+
+/-- On a finite index type, the counting-measure seminorm does not increase when the
+exponent increases. The comparison includes the essential-supremum endpoint. -/
+theorem eLpNorm_count_le_of_exponent_le {ι E : Type*} [Finite ι] [MeasurableSpace ι]
+    [MeasurableSingletonClass ι] [NormedAddCommGroup E] {p q : ℝ≥0∞} [Fact (1 ≤ p)]
+    (hpq : p ≤ q) (f : ι → E) : eLpNorm f q Measure.count ≤ eLpNorm f p Measure.count := by
+  have := Fintype.ofFinite ι
+  have : Fact (1 ≤ q) := ⟨(Fact.out : 1 ≤ p).trans hpq⟩
+  rw [eLpNorm_count_eq_enorm_toLp, eLpNorm_count_eq_enorm_toLp, ← ofReal_norm, ← ofReal_norm]
+  refine ENNReal.ofReal_le_ofReal ?_
+  simpa only [WithLp.ofLp_toLp] using PiLp.norm_toLp_ofLp_le_of_le
+    (WithLp.toLp p f) (zero_lt_one.trans_le Fact.out).ne' hpq
+
 /-- The `ℓᵖ` norm of the coordinate `Lᵖ` seminorms of a function into a finite `ℓᵖ` sum
 is its `Lᵖ` seminorm. This includes infinite seminorms and `p = ∞`. -/
 theorem eLpNorm_count_eLpNorm_eval_piLp {α ι : Type*} {E : ι → Type*} [MeasurableSpace α]
@@ -289,6 +362,55 @@ theorem memLp_top_of_exists_ae_norm_apply_le {α ι : Type*} [MeasurableSpace α
   memLp_piLp_iff.2 fun i ↦ (hbound i).elim fun C hC ↦
     memLp_top_of_bound ((PiLp.continuous_apply p E i).comp_aestronglyMeasurable hf) C hC
 
+/-- Weighting a fixed finite family by independent identically distributed scalar coefficients
+multiplies the `Lᵖ` seminorm of its `ℓᵖ` norm by the scalar `p`-th moment. This includes infinite
+moments and `p = ∞`. The coordinates may lie in different spaces, and the only measurability
+assumption on the scalar law is that the identity is almost everywhere strongly measurable. -/
+theorem eLpNorm_toLp_smul_pi {𝕜 ι : Type*} {E : ι → Type*} [NormedField 𝕜] [MeasurableSpace 𝕜]
+    [Fintype ι] [∀ i, NormedAddCommGroup (E i)] [∀ i, NormedSpace 𝕜 (E i)] {ν : Measure 𝕜}
+    [IsProbabilityMeasure ν] (hν : AEStronglyMeasurable id ν) {p : ℝ≥0∞} [Fact (1 ≤ p)]
+    (x : ∀ i, E i) :
+    eLpNorm (fun z : ι → 𝕜 ↦ WithLp.toLp p fun i ↦ z i • x i) p (Measure.pi fun _ ↦ ν) =
+      eLpNorm id p ν * ‖WithLp.toLp p x‖ₑ := by
+  let : MeasurableSpace ι := ⊤
+  have : MeasurableSingletonClass ι := ⟨fun _ ↦ trivial⟩
+  have hcoord (i : ι) : eLpNorm (fun z : ι → 𝕜 ↦ z i • x i) p (Measure.pi fun _ ↦ ν) =
+      eLpNorm id p ν * ‖x i‖ₑ := by
+    have he := measurePreserving_eval (fun _ : ι ↦ ν) i
+    have hi : AEStronglyMeasurable (fun z : ι → 𝕜 ↦ z i) (Measure.pi fun _ ↦ ν) :=
+      hν.comp_measurePreserving he
+    rw [hi.eLpNorm_smul_const, ← eLpNorm_comp_measurePreserving hν he]
+    rfl
+  have hx : eLpNorm (fun i ↦ ‖x i‖ₑ) p Measure.count = ‖WithLp.toLp p x‖ₑ := by
+    rw [← ofReal_norm, ← PiLp.norm_norm, ofReal_norm, ← eLpNorm_count_eq_enorm_toLp]
+    simpa only [eNorm_norm] using eLpNorm_eNorm (fun i ↦ ‖x i‖) .of_discrete
+  rw [← eLpNorm_count_eLpNorm_eval_piLp, ← hx]
+  simp only [hcoord]
+  exact eLpNorm_const_mul_ennreal_of_pos (zero_lt_one.trans_le Fact.out)
+
+/-- For independent identically distributed scalar coefficients `zᵢ`, fixed weights `wᵢ` and
+`q ≤ s` with `1 ≤ s`, the weighted maximum `maxᵢ ‖zᵢ wᵢ‖` has `Lᵠ` seminorm at most the scalar
+`s`-th moment times the `ℓˢ` norm of the weights. The maximum is bounded by the `ℓˢ` norm, whose
+`Lˢ` seminorm is computed by `MeasureTheory.eLpNorm_toLp_smul_pi`. -/
+theorem eLpNorm_toLp_top_mul_pi_le {𝕜 ι : Type*} [NormedField 𝕜] [MeasurableSpace 𝕜] [Fintype ι]
+    {ν : Measure 𝕜} [IsProbabilityMeasure ν] (hν : AEStronglyMeasurable id ν) {q s : ℝ≥0∞}
+    [Fact (1 ≤ s)] (hqs : q ≤ s) (w : ι → 𝕜) :
+    eLpNorm (fun z : ι → 𝕜 ↦ WithLp.toLp ∞ (z * w)) q (Measure.pi fun _ ↦ ν) ≤
+      eLpNorm id s ν * ‖WithLp.toLp s w‖ₑ := by
+  let : MeasurableSpace ι := ⊤
+  have : MeasurableSingletonClass ι := ⟨fun _ ↦ trivial⟩
+  have hmeas : AEStronglyMeasurable (fun z : ι → 𝕜 ↦ WithLp.toLp ∞ (z * w))
+      (Measure.pi fun _ ↦ ν) := .of_eval_piLp fun i ↦
+    (hν.comp_measurePreserving (measurePreserving_eval (fun _ : ι ↦ ν) i)).mul_const (w i)
+  have hpt (z : ι → 𝕜) : ‖WithLp.toLp ∞ (z * w)‖ ≤ ‖WithLp.toLp s fun i ↦ z i • w i‖ := by
+    simpa only [WithLp.ofLp_toLp, smul_eq_mul, ← Pi.mul_def] using
+      PiLp.norm_toLp_ofLp_le_of_le (WithLp.toLp s fun i ↦ z i • w i)
+        (zero_lt_one.trans_le Fact.out).ne' le_top
+  calc
+    _ ≤ eLpNorm (fun z : ι → 𝕜 ↦ WithLp.toLp s fun i ↦ z i • w i) s (Measure.pi fun _ ↦ ν) :=
+      (eLpNorm_mono hmeas hpt).trans (eLpNorm_le_eLpNorm_of_exponent_le hqs)
+    _ = eLpNorm id s ν * ‖WithLp.toLp s w‖ₑ := eLpNorm_toLp_smul_pi hν w
+
 end MeasureTheory
 
 namespace TauCeti
@@ -337,3 +459,191 @@ theorem norm_toLp_smul_setIntegral_le [NormedSpace ℝ F] {𝕜 : Type*} [Normed
   simpa using hreal
 
 end TauCeti
+
+namespace MeasureTheory
+
+/-- A scalar synthesis bound into `Lᵖ` extends to finite scalar `ℓ¹` with a factor
+`(card κ) ^ (1 - 1 / p)`. The measure and coefficient functions are arbitrary. -/
+theorem eLpNorm_sum_smul_piLp_one_le_of_scalar_bound
+    {Ω ι κ 𝕜 : Type*} [MeasurableSpace Ω] [Fintype ι] [Fintype κ]
+    [NormedField 𝕜] {μ : Measure Ω} {p : ℝ≥0∞} [Fact (1 ≤ p)]
+    (r : ι → Ω → 𝕜) (hr : ∀ i, AEStronglyMeasurable (r i) μ)
+    (h : ∀ a : ι → 𝕜, eLpNorm (fun ω ↦ ∑ i, r i ω * a i) p μ ≤
+      ‖WithLp.toLp p a‖ₑ) (x : ι → PiLp 1 (fun _ : κ ↦ 𝕜)) :
+    eLpNorm (fun ω ↦ ∑ i, r i ω • x i) p μ ≤
+      ENNReal.ofReal ((Fintype.card κ : ℝ) ^ (1 - 1 / p.toReal)) *
+        ‖WithLp.toLp p x‖ₑ := by
+  classical
+  let : MeasurableSpace ι := ⊤
+  let : MeasurableSingletonClass ι := ⟨fun _ ↦ trivial⟩
+  let : MeasurableSpace κ := ⊤
+  let : MeasurableSingletonClass κ := ⟨fun _ ↦ trivial⟩
+  let y (ω : Ω) : PiLp p (fun _ : κ ↦ 𝕜) :=
+    WithLp.toLp p (fun j ↦ ∑ i, r i ω * x i j)
+  have hnorm (ω : Ω) : ‖∑ i, r i ω • x i‖ ≤
+      (Fintype.card κ : ℝ) ^ (1 - 1 / p.toReal) * ‖y ω‖ := by
+    simpa [y, PiLp.norm_eq_of_L1, PiLp.smul_apply, smul_eq_mul] using
+      (y ω).norm_toLp_ofLp_le_card_rpow_mul_norm one_ne_zero (Fact.out : 1 ≤ p)
+        (fun j ↦ norm_nonneg _)
+  refine (eLpNorm_le_mul_eLpNorm_of_ae_le_mul
+    (Finset.aestronglyMeasurable_fun_sum _ (fun i _ ↦ (hr i).smul_const _))
+    (.of_forall hnorm) _).trans ?_
+  gcongr
+  rw [← eLpNorm_count_eLpNorm_eval_piLp y]
+  let z (j : κ) := Equiv.lpPiLp.symm (WithLp.toLp p (fun i ↦ x i j))
+  calc
+    _ ≤ eLpNorm (fun j ↦ eLpNorm (z j) p Measure.count) p Measure.count := by
+      refine eLpNorm_mono_eNorm .of_discrete fun j ↦ ?_
+      simp only [eNorm_eq_self, lp.eLpNorm_count, ← ofReal_norm, ← equiv_lpPiLp_norm]
+      simpa only [z, Equiv.apply_symm_apply, y, ofReal_norm] using h (fun i ↦ x i j)
+    _ = eLpNorm (fun i ↦ WithLp.toLp p (fun j ↦ x i j)) p Measure.count := by
+      simp only [z, coe_equiv_lpPiLp_symm]
+      exact eLpNorm_count_eLpNorm_eval_piLp
+        (fun i ↦ WithLp.toLp p (fun j ↦ x i j))
+    _ ≤ eLpNorm x p Measure.count := eLpNorm_mono_ae .of_discrete (.of_forall fun i ↦
+      (PiLp.norm_toLp_ofLp_le_of_le (x i) one_ne_zero (Fact.out : 1 ≤ p)))
+    _ = _ := by
+      let a := Equiv.lpPiLp.symm (WithLp.toLp p x)
+      have ha := lp.eLpNorm_count a
+      rw [← ofReal_norm, ← equiv_lpPiLp_norm a, Equiv.apply_symm_apply, ofReal_norm] at ha
+      simpa only [a, coe_equiv_lpPiLp_symm] using ha
+
+end MeasureTheory
+
+/-! ### Products with a countable counting measure -/
+
+namespace MeasureTheory
+
+variable {α ι : Type*} [MeasurableSpace α] [MeasurableSpace ι] {μ : Measure α}
+
+/-- Every slice `x ↦ f (x, i)` of a function that is almost everywhere strongly measurable for
+`μ ⊗ count` is almost everywhere strongly measurable for `μ`. -/
+theorem AEStronglyMeasurable.comp_prodMk_right_count [Countable ι] {β : Type*}
+    [TopologicalSpace β] {f : α × ι → β}
+    (hf : AEStronglyMeasurable f (μ.prod (Measure.count : Measure ι))) (i : ι) :
+    AEStronglyMeasurable (fun x ↦ f (x, i)) μ :=
+  hf.comp_quasiMeasurePreserving (quasiMeasurePreserving_prodMk_right_count μ i)
+
+/-- Every slice `x ↦ f (x, i)` of a function in `Lᵖ(μ ⊗ count)` is in `Lᵖ(μ)`. -/
+theorem MemLp.comp_prodMk_right_count [Countable ι] {E : Type*} [NormedAddCommGroup E]
+    {p : ℝ≥0∞} {f : α × ι → E} (hf : MemLp f p (μ.prod (Measure.count : Measure ι))) (i : ι) :
+    MemLp (fun x ↦ f (x, i)) p μ :=
+  (hf.mono_measure (Measure.map_prodMk_right_le_prod_count μ i)).comp_of_map
+    measurable_prodMk_right.aemeasurable
+
+end MeasureTheory
+
+/-! ### `Lᵖ` of a product with a finite counting measure -/
+
+namespace MeasureTheory.Lp
+
+variable {𝕜 E : Type*} [NormedRing 𝕜] [NormedAddCommGroup E] [Module 𝕜 E] [IsBoundedSMul 𝕜 E]
+  {α : Type*} [MeasurableSpace α] {μ : Measure α} [SFinite μ] {ι : Type*} [MeasurableSpace ι]
+  [MeasurableSingletonClass ι] [Fintype ι] {p : ℝ≥0∞} [Fact (1 ≤ p)]
+
+omit [Fintype ι] [Fact (1 ≤ p)] in
+/-- A finite family `(gᵢ)` in `Lᵖ(μ)` assembles into the function `(x, i) ↦ gᵢ x` in
+`Lᵖ(μ ⊗ count)`; conversely, the slices of a function in `Lᵖ(μ ⊗ count)` are in `Lᵖ(μ)`
+(`MeasureTheory.MemLp.comp_prodMk_right_count`). -/
+theorem memLp_prod_count_uncurry [Finite ι] (g : ι → Lp E p μ) :
+    MemLp (fun z : α × ι ↦ g z.2 z.1) p (μ.prod (Measure.count : Measure ι)) := by
+  have hmeas : AEStronglyMeasurable (fun z : α × ι ↦ g z.2 z.1)
+      (μ.prod (Measure.count : Measure ι)) := by
+    rw [Measure.prod_count_eq_sum_map, aestronglyMeasurable_sum_measure_iff]
+    exact fun i ↦ (measurableEmbedding_prod_mk_right i).aestronglyMeasurable_map_iff.2
+      (Lp.aestronglyMeasurable (g i))
+  rcases eq_or_ne p 0 with rfl | hp
+  · refine memLp_zero_iff.2 ⟨hmeas, ?_⟩
+    have := Fintype.ofFinite ι
+    rw [Measure.prod_count_eq_sum_map, Measure.sum_apply_of_countable, tsum_fintype]
+    refine ENNReal.sum_lt_top.2 fun i _ ↦ ?_
+    rw [(measurableEmbedding_prod_mk_right i).map_apply]
+    exact (memLp_zero_iff.1 (Lp.memLp (g i))).2
+  rw [memLp_iff_eLpNorm_of_ne_zero hp, TauCeti.eLpNorm_prod_eq_eLpNorm_eLpNorm_left hmeas]
+  exact (eLpNorm_count_lt_top hp).2 fun i ↦ by simpa using (Lp.memLp (g i)).eLpNorm_lt_top
+
+variable (𝕜 E μ ι) in
+/-- **`Lᵖ` of a product with a finite counting measure.** For s-finite `μ`, the slices
+`f ↦ (x ↦ f (x, i))ᵢ` identify `Lᵖ(μ ⊗ count)` linear-isometrically with the `ℓᵖ` sum
+`PiLp p (fun _ : ι ↦ Lᵖ(μ))` (`MeasureTheory.Lp.coeFn_prodCountEquiv_apply`,
+`MeasureTheory.Lp.coeFn_prodCountEquiv_symm`). For `p = 2` it is the unitary
+`L²(Ω × ι) ≅ L²(Ω)^ι`. -/
+def prodCountEquiv :
+    Lp E p (μ.prod (Measure.count : Measure ι)) ≃ₗᵢ[𝕜] PiLp p (fun _ : ι ↦ Lp E p μ) :=
+  LinearIsometryEquiv.symm
+  { toFun g := (memLp_prod_count_uncurry fun i ↦ g i).toLp _
+    invFun f := WithLp.toLp p fun i ↦ ((Lp.memLp f).comp_prodMk_right_count i).toLp
+    map_add' g₁ g₂ := by
+      rw [← MemLp.toLp_add]
+      refine MemLp.toLp_congr _ _ (ae_prod_count_iff.2 fun i ↦ ?_)
+      filter_upwards [Lp.coeFn_add (g₁ i) (g₂ i)] with x hx
+      simpa using hx
+    map_smul' c g := by
+      rw [RingHom.id_apply, ← MemLp.toLp_const_smul]
+      refine MemLp.toLp_congr _ _ (ae_prod_count_iff.2 fun i ↦ ?_)
+      filter_upwards [Lp.coeFn_smul c (g i)] with x hx
+      simpa using hx
+    left_inv g := by
+      ext i : 1
+      have hg := memLp_prod_count_uncurry fun i ↦ g i
+      refine Lp.ext ?_
+      filter_upwards [((Lp.memLp (hg.toLp _)).comp_prodMk_right_count i).coeFn_toLp,
+        (quasiMeasurePreserving_prodMk_right_count μ i).ae_eq_comp hg.coeFn_toLp] with x h₁ h₂
+      rw [PiLp.toLp_apply, h₁]
+      exact h₂
+    right_inv f := by
+      refine Lp.ext ((memLp_prod_count_uncurry _).coeFn_toLp.trans
+        (ae_prod_count_iff.2 fun i ↦ ?_))
+      filter_upwards [((Lp.memLp f).comp_prodMk_right_count i).coeFn_toLp] with x hx
+      simpa using hx
+    norm_map' g := by
+      rw [← ENNReal.ofReal_eq_ofReal_iff (norm_nonneg _) (norm_nonneg _), ofReal_norm, ofReal_norm]
+      refine (Lp.eNorm_toLp (memLp_prod_count_uncurry fun i ↦ g i)).trans ?_
+      rw [TauCeti.eLpNorm_prod_eq_eLpNorm_eLpNorm_left
+        (memLp_prod_count_uncurry fun i ↦ g i).aestronglyMeasurable]
+      simp_rw [← Lp.eNorm_def]
+      rw [eLpNorm_eNorm _ .of_discrete, eLpNorm_count_eq_enorm_toLp, WithLp.toLp_ofLp] }
+
+/-- The `i`-th coordinate of `prodCountEquiv` is the slice `x ↦ f (x, i)`. -/
+theorem coeFn_prodCountEquiv_apply (f : Lp E p (μ.prod (Measure.count : Measure ι)))
+    (i : ι) : prodCountEquiv 𝕜 E μ ι f i =ᵐ[μ] fun x ↦ f (x, i) :=
+  ((Lp.memLp f).comp_prodMk_right_count i).coeFn_toLp
+
+/-- The inverse of `prodCountEquiv` assembles a family `(gᵢ)` into `(x, i) ↦ gᵢ x`. -/
+theorem coeFn_prodCountEquiv_symm (g : PiLp p (fun _ : ι ↦ Lp E p μ)) :
+    (prodCountEquiv 𝕜 E μ ι).symm g =ᵐ[μ.prod (Measure.count : Measure ι)]
+      fun z ↦ g z.2 z.1 :=
+  (memLp_prod_count_uncurry fun i ↦ g i).coeFn_toLp
+
+end MeasureTheory.Lp
+
+namespace PiLp
+
+open MeasureTheory
+
+variable {ι : Type*} [Fintype ι] [MeasurableSpace ι] [MeasurableSingletonClass ι]
+  (p : ℝ≥0∞) [Fact (1 ≤ p)] (𝕜 : Type*) [NormedRing 𝕜] (E : Type*)
+  [NormedAddCommGroup E] [Module 𝕜 E] [IsBoundedSMul 𝕜 E]
+
+/-- The canonical linear isometry from finite `ℓᵖ` to counting-measure `Lᵖ`, for `1 ≤ p ≤ ∞`.
+The fibre need not be complete. -/
+def toLpCount : PiLp p (fun _ : ι ↦ E) →ₗᵢ[𝕜] Lp E p (Measure.count : Measure ι) where
+  toFun x := MemLp.of_discrete.toLp x.ofLp
+  map_add' x y := by
+    simpa only [WithLp.ofLp_add] using
+      (MemLp.toLp_add (MemLp.of_discrete (f := x.ofLp)) (MemLp.of_discrete (f := y.ofLp)))
+  map_smul' c x := by
+    simpa only [WithLp.ofLp_smul, RingHom.id_apply] using
+      (MemLp.toLp_const_smul c (MemLp.of_discrete (f := x.ofLp)))
+  norm_map' x := by
+    dsimp only [LinearMap.coe_mk, AddHom.coe_mk]
+    rw [Lp.norm_toLp, eLpNorm_count_eq_enorm_toLp, WithLp.toLp_ofLp, toReal_eNorm]
+
+/-- The counting-measure realization of a finite `ℓᵖ` tuple evaluates to its coordinates. -/
+@[simp]
+theorem toLpCount_apply (x : PiLp p (fun _ : ι ↦ E)) (i : ι) :
+    toLpCount p 𝕜 E x i = x i := by
+  simp only [toLpCount, LinearIsometry.coe_mk, LinearMap.coe_mk, AddHom.coe_mk,
+    MemLp.toLp_count_apply]
+
+end PiLp
