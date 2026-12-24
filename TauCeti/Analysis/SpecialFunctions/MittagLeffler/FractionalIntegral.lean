@@ -20,7 +20,7 @@ closed half-line. This is the integral equation for homogeneous fractional relax
 
 We use `IntervalIntegrable.hasSum_integral_pow_mul` with the continuous function `t ↦ t^α`.
 Both endpoint singularities belong to the weight `t^(β-1) (x-t)^(μ-1)`, whose moments are
-given by `Complex.betaIntegral_scaled`.
+given by the complex power rule `TauCeti.fractionalIntegral_cpow`.
 
 ## References
 
@@ -46,23 +46,24 @@ private theorem integral_mittagLefflerTerm {α μ : ℝ} (hα : 0 ≤ α) (hμ :
   have hw : 0 < (α * k + β : ℂ).re := by
     simp only [add_re, mul_re, ofReal_re, natCast_re, ofReal_im, natCast_im, mul_zero, sub_zero]
     positivity
-  have hμ' : 0 < (μ : ℂ).re := hμ
   have hmoment :
-      ∫ t in (0 : ℝ)..x, ((t ^ α : ℝ) : ℂ) ^ k *
-          ((t : ℂ) ^ (β - 1) * ((x : ℂ) - t) ^ ((μ : ℂ) - 1)) =
-        (x : ℂ) ^ (α * k + β + μ - 1) * betaIntegral (α * k + β) μ := by
-    rw [← betaIntegral_scaled _ _ hx]
+      (Real.Gamma μ)⁻¹ • (∫ t in (0 : ℝ)..x, ((t ^ α : ℝ) : ℂ) ^ k *
+          ((t : ℂ) ^ (β - 1) * ((x : ℂ) - t) ^ ((μ : ℂ) - 1))) =
+        fractionalIntegral μ (fun t : ℝ ↦ (t : ℂ) ^ (α * k + β - 1)) x := by
+    rw [fractionalIntegral_def]
+    congr 1
     refine intervalIntegral.integral_congr_Ioo_of_le hx.le fun t ht ↦ ?_
     rw [ofReal_cpow ht.1.le, ← cpow_mul_nat, ← mul_assoc,
       ← cpow_add _ _ (ofReal_ne_zero.2 ht.1.ne'), ← add_sub_assoc]
+    rw [real_smul, ofReal_cpow (sub_nonneg.2 ht.2.le), ofReal_sub, ofReal_sub, ofReal_one,
+      mul_comm]
   have hpow : (x : ℂ) ^ (α * k + β + μ - 1) =
       ((x ^ α : ℝ) : ℂ) ^ k * (x : ℂ) ^ (β + μ - 1) := by
     rw [add_assoc, add_sub_assoc, cpow_add _ _ (ofReal_ne_zero.2 hx.ne'), cpow_mul_nat,
       ofReal_cpow hx.le]
   have hΓ := Gamma_ne_zero_of_re_pos hw
-  have hΓμ := Gamma_ne_zero_of_re_pos hμ'
-  rw [hmoment, hpow, betaIntegral_eq_Gamma_mul_div _ _ hw hμ']
-  rw [real_smul, ofReal_inv, ← Gamma_ofReal, add_assoc (α * k : ℂ) β, mul_pow]
+  rw [← mul_smul_comm, hmoment, fractionalIntegral_cpow hμ hw hx, hpow,
+    add_assoc (α * k : ℂ) β, mul_pow]
   field_simp
 
 /-- Riemann–Liouville integration of order `μ` shifts the second parameter of the weighted
