@@ -26,8 +26,8 @@ hypothesis, but for `S` nonzero, there are such `r` and `s` with `φ s ≠ 0`
 (`RingHom.exists_map_ne_zero_mul_eq_of_isOpenImmersion`).
 
 If `R` is a domain and `S` is nonzero, then `φ` is injective
-(`RingHom.injective_of_isOpenImmersion`) and `S` is a domain
-(`RingHom.isDomain_of_isOpenImmersion`) with the same field of fractions as `R`
+(`RingHom.injective_of_isOpenImmersion`) and `S`, which is a domain by
+`AlgebraicGeometry.isIntegral_of_isOpenImmersion`, has the same field of fractions as `R`
 (`RingHom.isFractionRing_of_isOpenImmersion`).
 
 If `R` is normal, for instance an integrally closed domain, then an element of `S` that is integral
@@ -99,15 +99,6 @@ theorem injective_of_isOpenImmersion [IsDomain R] [Nontrivial S] : Function.Inje
   have : Module.Flat R S := φ.flat_of_isOpenImmersion
   have := φ.isEpi_of_isOpenImmersion
   exact FaithfulSMul.algebraMap_injective R S
-
-include φ in
-/-- The coordinate ring of a nonempty affine open subscheme of the spectrum of a domain is a
-domain. -/
-theorem isDomain_of_isOpenImmersion [IsDomain R] [Nontrivial S] : IsDomain S := by
-  let := φ.toAlgebra
-  have : Module.Flat R S := φ.flat_of_isOpenImmersion
-  have := φ.isEpi_of_isOpenImmersion
-  exact Algebra.IsEpi.isDomain_of_flat R
 
 /-- A nonempty affine open subscheme `Spec S` of the spectrum of a domain `R` has the same field of
 fractions as `R`: a field of fractions `K` of `S`, with the `R`-algebra structure given by `φ`, is a

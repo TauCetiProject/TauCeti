@@ -8,8 +8,9 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.BigCell
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.BigCell.OpenImmersion
 import TauCeti.AlgebraicGeometry.AffineScheme.OpenImmersion
-import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Irreducible
+import TauCeti.AlgebraicGeometry.IrreducibleOfConnectedDomainStalk
 import TauCeti.RingTheory.RegularLocalRing.Normal
+import TauCeti.RingTheory.Smooth.Regular
 
 /-!
 # Functions on the dynamic big cell are fractions of functions on the group
@@ -25,8 +26,8 @@ factors and for the order `P_G(-λ) × U_G(λ) → G`.
   `G`. The proof takes no root in the base field, and the exponent may be divisible by its
   characteristic.
 * If `G` is connected, then the functions on the cell form a domain. So do the functions on `G`, by
-  `TauCeti.isDomain_of_smooth`, and the two domains have the same field of fractions, by
-  `RingHom.isFractionRing_of_isOpenImmersion`.
+  `TauCeti.IsRegularRing.isDomain_of_connectedSpace`, and the two domains have the same field of
+  fractions, by `RingHom.isFractionRing_of_isOpenImmersion`.
 
 For example, a character of the Levi subgroup `Z_G(λ)` defines a function on the cell, which in
 general does not extend to `G`. By the second statement it extends as soon as a positive power of it
@@ -34,9 +35,9 @@ does.
 
 ## Main results
 
-* `BialgHom.exists_bigCellCoordinateMap_mul_eq` and
-  `BialgHom.exists_parabolicBigCellCoordinateMap_mul_eq`: functions on the cell are fractions
-  whose denominator is not a zero divisor on the cell.
+* `BialgHom.exists_bigCellCoordinateMap_mem_nonZeroDivisors_mul_eq` and
+  `BialgHom.exists_parabolicBigCellCoordinateMap_mem_nonZeroDivisors_mul_eq`: functions on the cell
+  are fractions whose denominator is not a zero divisor on the cell.
 * `BialgHom.mem_range_bigCellCoordinateMap_of_pow_mem_range` and
   `BialgHom.mem_range_parabolicBigCellCoordinateMap_of_pow_mem_range`: a function on the cell with a
   positive power that extends to `G` extends to `G`.
@@ -73,7 +74,7 @@ private theorem isNoetherianRing_quotient_tensorProduct [Algebra.FiniteType k H]
 /-- Every function on the dynamic big cell `U_G(λ) × P_G(-λ)` of a smooth affine group `G` over a
 field is a quotient of restrictions of functions on `G`, with a denominator that is not a zero
 divisor on the cell. -/
-theorem exists_bigCellCoordinateMap_mul_eq
+theorem exists_bigCellCoordinateMap_mem_nonZeroDivisors_mul_eq
     (a : (H ⧸ l.unipotentDefiningHopfIdeal.toIdeal) ⊗[k]
       (H ⧸ (parabolicDefiningHopfIdeal l.oppositeCocharacter).toIdeal)) :
     ∃ r s : H, l.bigCellCoordinateMap s ∈ nonZeroDivisors _ ∧
@@ -87,7 +88,7 @@ theorem exists_bigCellCoordinateMap_mul_eq
 /-- Every function on the dynamic big cell `P_G(-λ) × U_G(λ)` of a smooth affine group `G` over a
 field is a quotient of restrictions of functions on `G`, with a denominator that is not a zero
 divisor on the cell. -/
-theorem exists_parabolicBigCellCoordinateMap_mul_eq
+theorem exists_parabolicBigCellCoordinateMap_mem_nonZeroDivisors_mul_eq
     (a : (H ⧸ (parabolicDefiningHopfIdeal l.oppositeCocharacter).toIdeal) ⊗[k]
       (H ⧸ l.unipotentDefiningHopfIdeal.toIdeal)) :
     ∃ r s : H, l.parabolicBigCellCoordinateMap s ∈ nonZeroDivisors _ ∧
@@ -134,8 +135,11 @@ theorem isDomain_bigCell :
   have := l.isOpenImmersion_specMap_bigCellCoordinateMap
   have : Nontrivial ((H ⧸ l.unipotentDefiningHopfIdeal.toIdeal) ⊗[k]
       (H ⧸ (parabolicDefiningHopfIdeal l.oppositeCocharacter).toIdeal)) := Bialgebra.nontrivial k
-  have : IsDomain H := isDomain_of_smooth k
-  exact l.bigCellCoordinateMap.toRingHom.isDomain_of_isOpenImmersion
+  have : IsRegularRing H := IsRegularRing.of_smooth (R := k)
+  have : IsDomain H := IsRegularRing.isDomain_of_connectedSpace H
+  exact (AlgebraicGeometry.affine_isIntegral_iff (.of _)).mp
+    (AlgebraicGeometry.isIntegral_of_isOpenImmersion
+      (AlgebraicGeometry.Spec.map (CommRingCat.ofHom l.bigCellCoordinateMap.toRingHom)))
 
 /-- The functions on the dynamic big cell `P_G(-λ) × U_G(λ)` of a smooth connected affine group over
 a field form a domain. -/

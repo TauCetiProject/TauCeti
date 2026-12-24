@@ -168,8 +168,7 @@ theorem mem_range_algebraMap_of_isIntegral
   let f (P : Ideal R) [P.IsMaximal] : S →ₗ[R] Localization.AtPrime P ⊗[R] S :=
     TensorProduct.mk R (Localization.AtPrime P) S 1
   have (P : Ideal R) [P.IsMaximal] : IsLocalizedModule P.primeCompl (f P) :=
-    (isLocalizedModule_iff_isBaseChange P.primeCompl (Localization.AtPrime P) _).mpr
-      (TensorProduct.isBaseChange R S (Localization.AtPrime P))
+    IsLocalization.tensorProduct_isLocalizedModule P.primeCompl (Localization.AtPrime P)
   refine Submodule.mem_of_localization_maximal _ f a 1 fun P hP ↦ ?_
   rcases subsingleton_or_nontrivial (Localization.AtPrime P ⊗[R] S) with h | h
   · exact Subsingleton.elim 0 (f P a) ▸ Submodule.zero_mem _
