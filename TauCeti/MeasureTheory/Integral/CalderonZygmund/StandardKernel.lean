@@ -36,17 +36,18 @@ pointwise estimate implies Hörmander's condition with `B = C A 2ⁿ / (2^δ - 1
 measure space whose balls satisfy the growth bound `μ (closedBall y r) ≤ A rⁿ`
 (`TauCeti.setLIntegral_enorm_sub_le_of_norm_sub_le_mul_rpow`,
 `TauCeti.IsStandardKernel.setLIntegral_enorm_sub_le`,
-`TauCeti.IsStandardKernel.setLIntegral_enorm_sub_left_le`), and that the weight `dist x y' ^ α`,
-`α < δ`, may be inserted in it, at the cost of the factor `dist y y' ^ α`
-(`TauCeti.setLIntegral_enorm_sub_mul_dist_rpow_le_of_norm_sub_le_mul_rpow`). The exponent `n` need
-not be an integer. On `ℝⁿ = ι → ℝ` with Lebesgue measure, where closed balls are cubes of volume
-`(2r)ⁿ`, this gives `B = 4ⁿ C / (2^δ - 1)`
-(`TauCeti.setLIntegral_enorm_sub_le_of_norm_sub_le_mul_rpow_pi`),
+`TauCeti.IsStandardKernel.setLIntegral_enorm_sub_left_le`). The exponent `n` need not be an
+integer. On `ℝⁿ = ι → ℝ` with Lebesgue measure, where closed balls are cubes of volume `(2r)ⁿ`,
+this gives `B = 4ⁿ C / (2^δ - 1)` (`TauCeti.setLIntegral_enorm_sub_le_of_norm_sub_le_mul_rpow_pi`),
 and so the Calderón–Zygmund theorem for operators with a standard kernel: they are of weak type
 `(1, 1)` as soon as they are bounded on `L²`
 (`ContinuousLinearMap.mul_volume_lt_enorm_le_of_norm_sub_le_mul_rpow`). The same bound is the
 hypothesis of the strong type `(p, p)` theorem for `1 < p < 2`
 (`ContinuousLinearMap.eLpNorm_le_of_hormander`).
+
+The weight `dist x y' ^ α`, `α < δ`, may be inserted in the integral of Hörmander's condition, at
+the cost of the factor `dist y y' ^ α` in the bound
+(`TauCeti.setLIntegral_enorm_sub_mul_dist_rpow_le_of_norm_sub_le_mul_rpow`).
 
 The proof integrates the pointwise estimate against the tail bound
 `∫_{dist x y' > R} dist x y' ^ (-s) dx ≤ A 2ⁿ R ^ (n - s) / (1 - 2 ^ (n - s))` for `s > n`
@@ -75,9 +76,9 @@ estimate** `‖K x y‖ ≤ C₀ dist x y ^ (-n)` it then holds with the factor 
   gives the two-variable smoothness estimate for the difference kernel `(x, y) ↦ k (x - y)`.
 * `TauCeti.setLIntegral_enorm_sub_le_of_norm_sub_le_mul_rpow`: the standard smoothness estimate
   implies Hörmander's condition.
-* `TauCeti.setLIntegral_enorm_sub_mul_dist_rpow_le_of_norm_sub_le_mul_rpow`: the same with the
-  weight `dist x y' ^ α`, `α < δ`.
 * `TauCeti.setLIntegral_enorm_sub_le_of_norm_sub_le_mul_rpow_pi`: the same on `ℝⁿ`.
+* `TauCeti.setLIntegral_enorm_sub_mul_dist_rpow_le_of_norm_sub_le_mul_rpow`: Hörmander's
+  condition with the weight `dist x y' ^ α`, `α < δ`.
 * `TauCeti.norm_sub_le_mul_rpow_of_norm_le_mul_rpow`: the size estimate lowers the factor in the
   smoothness estimate to `2`.
 * `ContinuousLinearMap.mul_volume_lt_enorm_le_of_norm_sub_le_mul_rpow`: an operator bounded on
