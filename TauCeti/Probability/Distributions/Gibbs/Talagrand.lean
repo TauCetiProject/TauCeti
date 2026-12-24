@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.MeasureTheory.OptimalTransport.GraphPlan.Basic
 public import TauCeti.Probability.Distributions.Gibbs.Entropy
 
 import TauCeti.Algebra.Order.Field.Basic
@@ -67,7 +68,10 @@ theorem StrongConvexOn.klDiv_map_smul_add_smul_gradient_gibbsMeasure_le
     (by rw [h₀]; exact EReal.coe_ne_bot _)
     (by rw [hT.map_eq, h₁]; exact EReal.coe_ne_bot _) ht
   rw [hT.map_eq, h₀, h₁] at hb
-  obtain ⟨hρ, hu⟩ := hV.integrable_and_integral_map_smul_add_smul_le hμ hν hi hj hT ht
+  have hp := hV.integrable_and_integral_map_smul_add_smul_le hμ hν hi hj
+    (isCoupling_graphPlan hT) ht
+  rw [map_graphPlan hT.aemeasurable (by fun_prop)] at hp
+  obtain ⟨hρ, hu⟩ := hp
   rw [hZ.klDiv_gibbsMeasure_eq_boltzmannEntropy_add hρ]
   refine (add_le_add_left hb _).trans ?_
   simp only [← EReal.coe_mul, ← EReal.coe_add, EReal.coe_le_coe_iff]
