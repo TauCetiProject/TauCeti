@@ -22,6 +22,8 @@ This file collects elementary lemmas about suprema and infima of sets of real nu
 * `Real.exists_lt_and_forall_mul_le`: stopping-radius selection via supremum — if `c < f r` for
   some `r ∈ (0, a]` while `f ≤ c` on `(a, b]`, then for any `k > 1` some `r ∈ (0, a]` with
   `c < f r` satisfies `f r' ≤ c` for all `r' ∈ [k * r, b]`.
+* `Real.le_of_forall_le_half_or_le`: halving. If every value of a function bounded above is at
+  most half of each nonnegative upper bound or at most `c ≥ 0`, the function is at most `c`.
 -/
 
 public section
@@ -104,5 +106,25 @@ theorem exists_lt_and_forall_mul_le {γ : Type*} [LinearOrder γ] {f : ℝ → �
     exact (not_lt.2 h1)
       (hmax r' ⟨(mul_pos (zero_lt_one.trans hk) hrS.1).trans_le h1, h3, not_le.1 hcon⟩)
   · exact hlarge r' h3 h2
+
+/-- **Halving.** Let `f` be bounded above and `c ≥ 0`. If for every upper bound `M ≥ 0` of `f`
+each value is at most `M / 2` or at most `c`, then `f ≤ c`. -/
+theorem le_of_forall_le_half_or_le {X : Sort*} {f : X → ℝ} {c B : ℝ} (hB : ∀ x, f x ≤ B)
+    (hc : 0 ≤ c) (h : ∀ M ≥ (0 : ℝ), (∀ x, f x ≤ M) → ∀ x, f x ≤ M / 2 ∨ f x ≤ c) (x : X) :
+    f x ≤ c := by
+  -- The supremum `S` satisfies `S ≤ max (|S| / 2) c`, which forces `S ≤ c`.
+  set S := sSup (range f)
+  have h_le_sup (y : X) : f y ≤ S := le_csSup ⟨B, forall_mem_range.2 hB⟩ (mem_range_self y)
+  have h_sup : S ≤ max (|S| / 2) c :=
+    Real.sSup_le (forall_mem_range.2 fun y ↦ le_max_iff.2 <| h |S| (abs_nonneg _)
+      (fun z ↦ (h_le_sup z).trans (le_abs_self _)) y) (le_max_of_le_right hc)
+  have h_sup_le : S ≤ c := by
+    rcases le_max_iff.1 h_sup with h' | h'
+    · rcases le_or_gt S 0 with h₀ | h₀
+      · linarith
+      · rw [abs_of_pos h₀] at h'
+        linarith
+    · exact h'
+  exact (h_le_sup x).trans h_sup_le
 
 end Real
