@@ -142,13 +142,13 @@ theorem integrable_shiftCorrelation {k : ℝ → E} (hk : Integrable k) :
   rw [shiftCorrelation_eq_convolution]
   exact integrable_haarStep.comp_neg.integrable_convolution (ContinuousLinearMap.lsmul ℝ ℝ) hk
 
-/-- The Haar correlation of a measurable real generator is measurable. -/
+/-- The Haar correlation of a strongly measurable generator is strongly measurable. -/
 @[fun_prop]
-theorem measurable_shiftCorrelation {k : ℝ → ℝ} (hk : Measurable k) :
-    Measurable (shiftCorrelation k) := by
+theorem stronglyMeasurable_shiftCorrelation {k : ℝ → E} (hk : StronglyMeasurable k) :
+    StronglyMeasurable (shiftCorrelation k) := by
   rw [funext (shiftCorrelation_def k)]
-  exact ((measurable_haarStep.comp measurable_snd).smul (hk.comp
-    (measurable_fst.add measurable_snd))).stronglyMeasurable.integral_prod_right'.measurable
+  exact ((measurable_haarStep.comp measurable_snd).stronglyMeasurable.smul
+    (hk.comp_measurable (measurable_fst.add measurable_snd))).integral_prod_right'
 
 /-- Haar correlation preserves a uniform pointwise norm bound. -/
 theorem norm_shiftCorrelation_le {k : ℝ → E} {M : ℝ} (hM : ∀ t, ‖k t‖ ≤ M) (t : ℝ) :

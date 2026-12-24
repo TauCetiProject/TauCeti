@@ -78,7 +78,8 @@ theorem intervalIntegrable_inv_smul_integral_sum_randomHaarShiftGeneration
       volume 1 2 :=
     TauCeti.intervalIntegral.intervalIntegrable_zpow_smul_comp_mul (by norm_num)
       (intervalIntegrable_inv_smul_convolution
-        (measurable_shiftCorrelation hk) (norm_shiftCorrelation_le hM)
+        (stronglyMeasurable_shiftCorrelation hk.stronglyMeasurable).measurable
+        (norm_shiftCorrelation_le hM)
         (support_shiftCorrelation_subset hks) (by positivity) (by positivity) hf x)
   apply (IntervalIntegrable.sum (Finset.Ico m n) (fun j _ ↦ hi j)).congr_uIoo
   intro r hr
@@ -104,7 +105,8 @@ theorem integral_inv_smul_integral_sum_randomHaarShiftGeneration
     ((fun y ↦ t⁻¹ * shiftCorrelation k (t⁻¹ * y)) ⋆[lsmul ℝ ℝ] f) x
   have hi (j : ℤ) : IntervalIntegrable g volume ((2 : ℝ) ^ j) ((2 : ℝ) ^ (j + 1)) :=
     intervalIntegrable_inv_smul_convolution
-      (measurable_shiftCorrelation hk) (norm_shiftCorrelation_le hM)
+      (stronglyMeasurable_shiftCorrelation hk.stronglyMeasurable).measurable
+      (norm_shiftCorrelation_le hM)
       (support_shiftCorrelation_subset hks) (by positivity) (by positivity) hf x
   rw [← TauCeti.intervalIntegral.integral_sum_zpow_smul_comp_mul
     (by norm_num : (0 : ℝ) < 2) g hmn (fun j _ ↦ hi j)]

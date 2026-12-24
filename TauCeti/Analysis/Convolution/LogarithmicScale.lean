@@ -25,7 +25,7 @@ open scoped Convolution
 namespace TauCeti
 
 /-- The kernel `φ(y/r)/r²` is jointly measurable in scale and space for measurable `φ`. -/
-theorem measurable_scale_kernel {φ : ℝ → ℝ} (hφ : Measurable φ) :
+theorem measurable_dilate {φ : ℝ → ℝ} (hφ : Measurable φ) :
     Measurable (fun z : ℝ × ℝ ↦ φ (z.2 / z.1) / z.1 ^ 2) :=
   (hφ.comp (measurable_snd.div measurable_fst)).div (measurable_fst.pow_const 2)
 
@@ -36,7 +36,7 @@ variable {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
 /-- A bounded measurable kernel supported in `[-1, 1]`, dilated with the logarithmic scale
 weight, is jointly integrable against a locally integrable input on a compact positive scale
 interval and the whole spatial line. -/
-theorem integrable_scale_pair {φ : ℝ → ℝ} {M a b : ℝ}
+theorem integrable_dilate_smul {φ : ℝ → ℝ} {M a b : ℝ}
     (hφ : Measurable φ) (hM : ∀ t, ‖φ t‖ ≤ M) (hs : Function.support φ ⊆ Icc (-1) 1)
     (ha : 0 < a) {f : ℝ → X} (hf : LocallyIntegrable f) (x : ℝ) :
     Integrable (fun z : ℝ × ℝ ↦
@@ -49,7 +49,7 @@ theorem integrable_scale_pair {φ : ℝ → ℝ} {M a b : ℝ}
   have hg : Integrable g := hgn.integrable_indicator measurableSet_Icc
   have hdom := (integrable_const (M / a ^ 2)
     (μ := volume.restrict (Ioc a b))).mul_prod hg
-  apply hdom.mono' ((measurable_scale_kernel hφ).aestronglyMeasurable.smul
+  apply hdom.mono' ((measurable_dilate hφ).aestronglyMeasurable.smul
     (hf.comp_sub_left x).aestronglyMeasurable.comp_snd)
   filter_upwards [Measure.quasiMeasurePreserving_fst.ae
     (ae_restrict_mem measurableSet_Ioc)] with z hz
@@ -78,7 +78,7 @@ theorem intervalIntegrable_inv_smul_convolution {φ : ℝ → ℝ} {M a b : ℝ}
     (ha : 0 < a) (hb : 0 < b) {f : ℝ → X} (hf : LocallyIntegrable f) (x : ℝ) :
     IntervalIntegrable (fun r : ℝ ↦ r⁻¹ •
       ((fun y ↦ r⁻¹ * φ (r⁻¹ * y)) ⋆[lsmul ℝ ℝ] f) x) volume a b := by
-  have hi := (integrable_scale_pair (a := min a b) (b := max a b)
+  have hi := (integrable_dilate_smul (a := min a b) (b := max a b)
     hφ hM hs (lt_min ha hb) hf x).integral_prod_left
   rw [intervalIntegrable_iff, uIoc]
   apply hi.congr

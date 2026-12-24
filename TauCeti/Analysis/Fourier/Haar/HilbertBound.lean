@@ -62,7 +62,7 @@ theorem integral_inv_smul_convolution_petermichlCorrelation {a b : ℝ}
     simp only [div_eq_mul_inv, mul_comm y]
     ring
   simp_rw [heq]
-  rw [integral_integral_swap (integrable_scale_pair continuous_petermichlCorrelation.measurable
+  rw [integral_integral_swap (integrable_dilate_smul continuous_petermichlCorrelation.measurable
     norm_petermichlCorrelation_le support_petermichlCorrelation_subset ha hf x)]
   simp_rw [integral_smul_const, intervalIntegral.integral_of_le hab]
 
@@ -74,7 +74,7 @@ theorem convolutionExistsAt_integral_dilate_petermichlCorrelation {a b : ℝ}
     ConvolutionExistsAt (fun y ↦ ∫ r in a..b, petermichlCorrelation (y / r) / r ^ 2)
       f x (lsmul ℝ ℝ) volume := by
   have hi :=
-    (integrable_scale_pair (b := b) continuous_petermichlCorrelation.measurable
+    (integrable_dilate_smul (b := b) continuous_petermichlCorrelation.measurable
       norm_petermichlCorrelation_le support_petermichlCorrelation_subset ha
       (fun y ↦ (hf y).norm) x).integral_prod_right
   have hn : ConvolutionExistsAt
@@ -85,7 +85,7 @@ theorem convolutionExistsAt_integral_dilate_petermichlCorrelation {a b : ℝ}
       abs_of_nonneg (norm_nonneg _), smul_eq_mul, integral_mul_const, abs_mul] using hi.norm
   apply hn.of_norm (lsmul ℝ ℝ) _ hf.aestronglyMeasurable
   simpa only [intervalIntegral.integral_of_le hab] using
-    ((measurable_scale_kernel
+    ((measurable_dilate
       continuous_petermichlCorrelation.measurable).stronglyMeasurable.integral_prod_left'
       (μ := volume.restrict (Ioc a b))).aestronglyMeasurable
 
