@@ -139,14 +139,12 @@ its fibres. -/
 theorem fiberCLM_whitneyInl_coprod_fiberCLM_whitneyInr (A D : FiniteRankAtlas 𝕜 X) (x : X) :
     ((whitneyInl A D).fiberCLM x).coprod ((whitneyInr A D).fiberCLM x) =
       ((whitneySumFiberEquiv A D x).symm : A.Fiber x × D.Fiber x →L[𝕜] _) := by
-  refine ContinuousLinearMap.ext fun v ↦ ?_
-  have h := map_add (splitCoords (𝕜 := 𝕜) (M := 𝕜) (A.rank x) (D.rank x)).symm (v.1, 0) (0, v.2)
-  rw [Prod.fst_add_snd] at h
-  rw [ContinuousLinearMap.coprod_apply, Hom.fiberCLM_apply, Hom.fiberCLM_apply,
-    fiberMap_whitneyInl, fiberMap_whitneyInr]
-  -- The fibres of a bundle atlas are coordinate spaces by definition, so `h` is the claim after
-  -- evaluating the composites with `LinearMap.inl` and `LinearMap.inr`.
-  exact h.symm.trans (whitneySumFiberEquiv_symm_apply A D x v).symm
+  refine ContinuousLinearMap.coe_injective ?_
+  rw [ContinuousLinearMap.coe_coprod, Hom.coe_fiberCLM, Hom.coe_fiberCLM, fiberMap_whitneyInl,
+    fiberMap_whitneyInr]
+  -- The fibres of a bundle atlas are coordinate spaces, and `whitneySumFiberEquiv` is
+  -- `splitCoords`, by definition.
+  exact LinearMap.coprod_comp_inl_inr _
 
 /-! ### Recognizing Whitney sums in charts -/
 

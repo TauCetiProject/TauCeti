@@ -44,6 +44,8 @@ finitely generated modules over an arbitrary ring is finitely generated
 
 ## Main results
 
+* `CategoryTheory.Functor.map_π_map_ι_apply`: the biproduct identity `ιₖ ≫ πⱼ = δₖⱼ` on elements of
+  the values of a functor to modules.
 * `CategoryTheory.Functor.sum_map_ι_map_π_apply`: for an additive functor `F` to modules, an
   element of `F.obj (⨁ f)` is the sum of the images of its components.
 * `CategoryTheory.Functor.bijective_map_biproduct_π`: for an additive functor `F` to modules, the
@@ -86,6 +88,33 @@ namespace CategoryTheory.Functor
 
 open CategoryTheory.Limits
 
+variable {C : Type*} [Category* C] {R : Type*} [Ring R] (F : C ⥤ ModuleCat R)
+
+/-- For a functor to modules, a morphism out of a biproduct, applied after the `j`-th inclusion on
+values, acts as its `j`-th component. -/
+@[simp]
+theorem map_biproductDesc_map_ι_apply [HasZeroMorphisms C] {ι : Type*} {f : ι → C}
+    [HasBiproduct f] {Y : C} (g : ∀ j, f j ⟶ Y) (j : ι) (v : F.obj (f j)) :
+    (F.map (biproduct.desc g)).hom ((F.map (biproduct.ι f j)).hom v) = (F.map (g j)).hom v := by
+  rw [← ModuleCat.comp_apply, ← F.map_comp, biproduct.ι_desc]
+
+/-- The identity `ιₖ ≫ πⱼ = δₖⱼ` of a biproduct, on elements of the values of a functor to modules
+that preserves zero morphisms. -/
+theorem map_π_map_ι_apply [HasZeroMorphisms C] [F.PreservesZeroMorphisms] {ι : Type*}
+    [DecidableEq ι] (f : ι → C) [HasBiproduct f] (j k : ι) (x : F.obj (f k)) :
+    (F.map (biproduct.π f j)).hom ((F.map (biproduct.ι f k)).hom x) =
+      Pi.single (M := fun i ↦ F.obj (f i)) k x j := by
+  rw [← ModuleCat.comp_apply, ← F.map_comp]
+  rcases eq_or_ne k j with rfl | h
+  · simp
+  · simp [biproduct.ι_π_ne f h, Pi.single_eq_of_ne h.symm]
+
+end CategoryTheory.Functor
+
+namespace CategoryTheory.Functor
+
+open CategoryTheory.Limits
+
 variable {C : Type*} [Category* C] [Preadditive C] {R : Type*} [Ring R] (F : C ⥤ ModuleCat R)
   [F.Additive]
 
@@ -104,14 +133,11 @@ theorem sum_map_ι_map_π_apply {ι : Type*} [Fintype ι] (f : ι → C) [HasBip
 with the product of the values on the summands. -/
 theorem bijective_map_biproduct_π {ι : Type*} [Finite ι] (f : ι → C) [HasBiproduct f] :
     Function.Bijective fun (v : F.obj (⨁ f)) j ↦ (F.map (biproduct.π f j)).hom v := by
+  classical
   have := Fintype.ofFinite ι
   refine Function.bijective_iff_has_inverse.2 ⟨fun w ↦ ∑ j, (F.map (biproduct.ι f j)).hom (w j),
     F.sum_map_ι_map_π_apply f, fun w ↦ funext fun k ↦ ?_⟩
-  have h (j) : (F.map (biproduct.π f k)).hom ((F.map (biproduct.ι f j)).hom (w j)) =
-      (F.map (biproduct.ι f j ≫ biproduct.π f k)).hom (w j) := by simp
-  simp only [_root_.map_sum, h]
-  rw [Finset.sum_eq_single k (fun j _ hj ↦ by simp [biproduct.ι_π_ne f hj]) (by simp)]
-  simp
+  simp [map_π_map_ι_apply]
 
 /-- For an additive functor to modules, an element of the value on a finite biproduct is determined
 by its images under the projections. -/
@@ -129,22 +155,6 @@ instance finite_obj_biproduct {ι : Type*} [Finite ι] (f : ι → C) [HasBiprod
     (∑ j, (F.map (biproduct.ι f j)).hom ∘ₗ LinearMap.proj (R := R) j) fun v ↦ ?_
   refine ⟨fun j ↦ (F.map (biproduct.π f j)).hom v, ?_⟩
   simpa using F.sum_map_ι_map_π_apply f v
-
-end CategoryTheory.Functor
-
-namespace CategoryTheory.Functor
-
-open CategoryTheory.Limits
-
-variable {C : Type*} [Category* C] {R : Type*} [Ring R] (F : C ⥤ ModuleCat R)
-
-/-- For a functor to modules, a morphism out of a biproduct, applied after the `j`-th inclusion on
-values, acts as its `j`-th component. -/
-@[simp]
-theorem map_biproductDesc_map_ι_apply [HasZeroMorphisms C] {ι : Type*} {f : ι → C}
-    [HasBiproduct f] {Y : C} (g : ∀ j, f j ⟶ Y) (j : ι) (v : F.obj (f j)) :
-    (F.map (biproduct.desc g)).hom ((F.map (biproduct.ι f j)).hom v) = (F.map (g j)).hom v := by
-  rw [← ModuleCat.comp_apply, ← F.map_comp, biproduct.ι_desc]
 
 end CategoryTheory.Functor
 
