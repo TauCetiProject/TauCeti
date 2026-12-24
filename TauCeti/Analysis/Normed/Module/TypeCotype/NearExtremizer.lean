@@ -8,6 +8,8 @@ module
 public import TauCeti.Analysis.Normed.Module.TypeCotype.Basic
 public import TauCeti.Probability.RandomSums.CoefficientLaw
 import Mathlib.Algebra.Order.Chebyshev
+import TauCeti.Algebra.BigOperators.Finset.SquaredDeviation
+import TauCeti.MeasureTheory.Constructions.Pi
 import Mathlib.Probability.Moments.Variance
 import TauCeti.Algebra.BigOperators.Field
 import TauCeti.Analysis.Normed.Module.Basic
@@ -35,8 +37,8 @@ the random sum is within `(π / K) ∑ ‖xᵢ‖` of `∑ θᵢ xᵢ`.
 * `TauCeti.TypeCotype.norm_sum_smul_le_one_add_mul_lawNorm_one`: if the mean square is at most
   `1 + t²` times the square of the mean `H₁`, then every sum with unit coefficients has norm at
   most `(1 + K ^ N t) H₁ + (π / K) ∑ ‖xᵢ‖`.
-* `TauCeti.TypeCotype.sub_mul_sum_norm_le_norm_sum_smul` and
-  `TauCeti.TypeCotype.two_mul_sub_mul_norm_le_norm_sum_smul`: deterministic passage from bounds
+* `TauCeti.sub_mul_sum_norm_le_norm_sum_smul` and
+  `TauCeti.two_mul_sub_mul_norm_le_norm_sum_smul`: deterministic passage from bounds
   on unit-coefficient sums and on the lengths to the lower `ℓ¹` bound and to the lower `ℓ∞`
   bound by reflecting a coordinate of maximal modulus.
 * `TauCeti.TypeCotype.exists_mul_sum_norm_le_norm_sum_smul_of_lt_typeAt`: with `0 < ε ≤ 1`,
@@ -65,75 +67,6 @@ namespace TauCeti.TypeCotype
 
 variable {𝕜 E ι : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E] [Fintype ι]
 
-/-- If every sum with unit coefficients has norm at least `∑ ‖xᵢ‖ - d` and every vector has
-length at least `c`, then `(c - d) ∑ ‖aᵢ‖ ≤ ‖∑ aᵢ xᵢ‖` for all coefficients. -/
-theorem sub_mul_sum_norm_le_norm_sum_smul {x : ι → E} {c d : ℝ} (hc : ∀ i, c ≤ ‖x i‖)
-    (hd : ∀ θ : ι → 𝕜, (∀ i, ‖θ i‖ = 1) → ∑ i, ‖x i‖ - d ≤ ‖∑ i, θ i • x i‖)
-    (a : ι → 𝕜) : (c - d) * ∑ i, ‖a i‖ ≤ ‖∑ i, a i • x i‖ := by
-  let : NormedSpace ℝ E := NormedSpace.restrictScalars ℝ 𝕜 E
-  let : IsScalarTower ℝ 𝕜 E := IsScalarTower.restrictScalars ℝ 𝕜 E
-  choose θ hθ hθa using fun i ↦ RCLike.exists_norm_mul_eq_self (a i)
-  have hs := TauCeti.sum_abs_mul_norm_sub_le_norm_sum_smul (fun i ↦ θ i • x i)
-    (δ := d) (fun ε ↦ by
-      simpa only [norm_smul, hθ, one_mul, ← smul_comm (ε _), ← smul_assoc] using
-        hd (fun i ↦ ε i • θ i) (fun i ↦ by simp [hθ])) (fun i ↦ ‖a i‖)
-  simp only [abs_norm, norm_smul, hθ, one_mul] at hs
-  have hlow : c * ∑ i, ‖a i‖ ≤ ∑ i, ‖a i‖ * ‖x i‖ := by
-    rw [Finset.mul_sum]
-    exact Finset.sum_le_sum fun i _ ↦ by nlinarith [hc i, norm_nonneg (a i)]
-  have heq : ∑ i, ‖a i‖ • θ i • x i = ∑ i, a i • x i := by
-    congr 1
-    funext i
-    rw [RCLike.real_smul_eq_coe_smul (K := 𝕜), ← mul_smul, mul_comm _ (θ i), hθa i]
-  rw [heq] at hs
-  linarith
-
-/-- If `‖∑ aᵢ xᵢ‖ ≤ U ‖a‖` for all coefficients, where `‖a‖` is the supremum norm, and every
-vector has length at least `ℓ`, then `(2 ℓ - U) ‖a‖ ≤ ‖∑ aᵢ xᵢ‖`. -/
-theorem two_mul_sub_mul_norm_le_norm_sum_smul {x : ι → E} {ℓ U : ℝ} (hℓ : ∀ i, ℓ ≤ ‖x i‖)
-    (hU : ∀ a : ι → 𝕜, ‖∑ i, a i • x i‖ ≤ U * ‖a‖) (a : ι → 𝕜) :
-    (2 * ℓ - U) * ‖a‖ ≤ ‖∑ i, a i • x i‖ := by
-  classical
-  rcases isEmpty_or_nonempty ι with hι | hι
-  · simp [Subsingleton.elim a 0]
-  -- Reflect a coordinate `k` of maximal modulus.
-  obtain ⟨k, hak⟩ := (IsGreatest.pi_norm a).1
-  change ‖a k‖ = ‖a‖ at hak
-  set a' : ι → 𝕜 := fun i ↦ if i = k then -a k else a i
-  have hpt (i : ι) : ‖a' i‖ = ‖a i‖ := by by_cases hi : i = k <;> simp [a', hi]
-  have ha' : ‖a'‖ = ‖a‖ := le_antisymm
-    ((pi_norm_le_iff_of_nonneg (norm_nonneg _)).2 fun i ↦ (hpt i).trans_le (norm_le_pi_norm a i))
-    ((pi_norm_le_iff_of_nonneg (norm_nonneg _)).2 fun i ↦
-      (hpt i).symm.trans_le (norm_le_pi_norm a' i))
-  have hdiff : ∑ i, a i • x i - ∑ i, a' i • x i = (2 * a k) • x k := by
-    rw [← Finset.sum_sub_distrib]
-    simp_rw [← sub_smul]
-    rw [Finset.sum_eq_single k (fun i _ hi ↦ by simp [a', hi]) (by simp)]
-    simp only [a', ite_eq_left]
-    ring_nf
-  have h1 : 2 * ‖a‖ * ‖x k‖ ≤ ‖∑ i, a i • x i‖ + U * ‖a‖ := by
-    have := norm_sub_le (∑ i, a i • x i) (∑ i, a' i • x i)
-    rw [hdiff, norm_smul, norm_mul, hak, RCLike.norm_ofNat] at this
-    have h2 := hU a'
-    rw [ha'] at h2
-    linarith
-  nlinarith [mul_le_mul_of_nonneg_left (hℓ k) (norm_nonneg a)]
-
-omit [Fintype ι] in
-/-- Moving each coefficient by at most `r` moves a finite sum by at most `r ∑ ‖xᵢ‖`. -/
-private theorem norm_sum_smul_le_add {s : Finset ι} {u θ : ι → 𝕜} {r : ℝ}
-    (h : ∀ i, ‖u i - θ i‖ ≤ r) (x : ι → E) :
-    ‖∑ i ∈ s, u i • x i‖ ≤ ‖∑ i ∈ s, θ i • x i‖ + r * ∑ i ∈ s, ‖x i‖ := by
-  calc ‖∑ i ∈ s, u i • x i‖ = ‖∑ i ∈ s, θ i • x i + ∑ i ∈ s, (u i - θ i) • x i‖ := by
-        simp [sub_smul, Finset.sum_sub_distrib]
-    _ ≤ ‖∑ i ∈ s, θ i • x i‖ + ∑ i ∈ s, ‖(u i - θ i) • x i‖ :=
-        (norm_add_le _ _).trans (add_le_add le_rfl (norm_sum_le _ _))
-    _ ≤ ‖∑ i ∈ s, θ i • x i‖ + r * ∑ i ∈ s, ‖x i‖ := by
-        rw [Finset.mul_sum]
-        gcongr with i
-        rw [norm_smul]
-        exact mul_le_mul_of_nonneg_right (h i) (norm_nonneg _)
-
 variable [MeasurableSpace 𝕜] [BorelSpace 𝕜] {ν : Measure 𝕜}
 
 /-- The real form of `MeasureTheory.Measure.IsUnitLaw.inv_natCast_pow_le_measure_pi_closedBall`. -/
@@ -145,6 +78,29 @@ private theorem inv_pow_le_measureReal_box [IsProbabilityMeasure ν] (hν : IsUn
     (hν.inv_natCast_pow_le_measure_pi_closedBall hθ hK)
   rw [ENNReal.toReal_pow, ENNReal.toReal_inv, ENNReal.toReal_natCast] at h
   rwa [← inv_pow, measureReal_def]
+
+/-- An integrable nonnegative function bounded below on a unit-law box controls that bound
+by its integral times the reciprocal of the box probability estimate. -/
+private theorem le_pow_mul_integral_of_le_on_box [IsProbabilityMeasure ν] (hν : IsUnitLaw ν)
+    {θ : ι → 𝕜} (hθ : ∀ i, ‖θ i‖ = 1) {K : ℕ} (hK : K ≠ 0) {c : ℝ} (hc : 0 ≤ c)
+    {f : (ι → 𝕜) → ℝ} (hf : Integrable f (Measure.pi fun _ : ι ↦ ν))
+    (hf0 : ∀ᵐ u ∂Measure.pi (fun _ : ι ↦ ν), 0 ≤ f u)
+    (h : ∀ u, (∀ i, ‖u i - θ i‖ ≤ π / K) → c ≤ f u) :
+    c ≤ (K : ℝ) ^ Fintype.card ι * ∫ u, f u ∂Measure.pi (fun _ : ι ↦ ν) := by
+  set μ := Measure.pi fun _ : ι ↦ ν
+  set B := Set.univ.pi fun i ↦ Metric.closedBall (θ i) (π / K)
+  have hB : MeasurableSet B :=
+    MeasurableSet.univ_pi fun i ↦ Metric.isClosed_closedBall.measurableSet
+  have hlocal : c * μ.real B ≤ ∫ u in B, f u ∂μ :=
+    setIntegral_ge_of_const_le_real hB (measure_ne_top μ B)
+      (fun u hu ↦ h u fun i ↦ by simpa [dist_eq_norm] using hu i (Set.mem_univ i))
+      hf.integrableOn
+  have hle : c * ((K : ℝ) ^ Fintype.card ι)⁻¹ ≤ ∫ u, f u ∂μ :=
+    (mul_le_mul_of_nonneg_left (inv_pow_le_measureReal_box hν hθ hK) hc).trans
+      (hlocal.trans (setIntegral_le_integral hf hf0))
+  have hKpos : (0 : ℝ) < (K : ℝ) ^ Fintype.card ι := pow_pos (Nat.cast_pos.2
+    (Nat.pos_of_ne_zero hK)) _
+  rwa [← div_eq_mul_inv, div_le_iff₀ hKpos, mul_comm] at hle
 
 omit [RCLike 𝕜] [MeasurableSpace 𝕜] [BorelSpace 𝕜] in
 /-- Taking square roots in `A² - (T + r A)² ≤ η A²` gives `(1 - η - r) A ≤ T`. -/
@@ -163,7 +119,7 @@ private theorem one_sub_sub_mul_le_of_sq_sub_le {A T r η : ℝ} (hA : 0 ≤ A) 
 `(1 - δ) (∑ ‖xᵢ‖)²`, then every sum with deterministic unit coefficients has norm at least
 `(1 - K ^ N δ - π / K) ∑ ‖xᵢ‖`, where `N` is the number of vectors and `K ≥ 1` is arbitrary. -/
 theorem one_sub_mul_sum_norm_le_norm_sum_smul [IsProbabilityMeasure ν] (hν : IsUnitLaw ν)
-    {x : ι → E} {θ : ι → 𝕜} (hθ : ∀ i, ‖θ i‖ = 1) {K : ℕ} (hK : K ≠ 0) {δ : ℝ} (hδ : 0 ≤ δ)
+    {x : ι → E} {θ : ι → 𝕜} (hθ : ∀ i, ‖θ i‖ = 1) {K : ℕ} (hK : K ≠ 0) {δ : ℝ}
     (hH : (1 - δ) * (∑ i, ‖x i‖) ^ 2 ≤ (lawNorm ν 2 x).toReal ^ 2) :
     (1 - (K : ℝ) ^ Fintype.card ι * δ - π / K) * ∑ i, ‖x i‖ ≤ ‖∑ i, θ i • x i‖ := by
   classical
@@ -171,51 +127,45 @@ theorem one_sub_mul_sum_norm_le_norm_sum_smul [IsProbabilityMeasure ν] (hν : I
   set T := ‖∑ i, θ i • x i‖
   set r : ℝ := π / K
   set μ := Measure.pi fun _ : ι ↦ ν
-  set B : Set (ι → 𝕜) := Set.univ.pi fun i ↦ Metric.closedBall (θ i) r
   have hA : 0 ≤ A := Finset.sum_nonneg fun i _ ↦ norm_nonneg _
   have hr : 0 ≤ r := by positivity
   have hT : 0 ≤ T := norm_nonneg _
-  have hB : MeasurableSet B :=
-    MeasurableSet.univ_pi fun i ↦ Metric.isClosed_closedBall.measurableSet
-  -- Pointwise, the random sum is at most `A`, and at most `T + r A` on the box `B`.
-  have hunit : ∀ᵐ u ∂μ, ∀ i, ‖u i‖ = 1 := ae_all_iff.2 fun i ↦
-    (measurePreserving_eval (fun _ : ι ↦ ν) i).quasiMeasurePreserving.ae hν.ae_norm_eq_one
+  have hunit : ∀ᵐ u ∂μ, ∀ i, ‖u i‖ = 1 :=
+    Measure.ae_pi_of_ae fun _ ↦ hν.ae_norm_eq_one
   have hi : Integrable (fun u ↦ A ^ 2 - ‖∑ i, u i • x i‖ ^ 2) μ :=
     (integrable_const _).sub ((hν.memLp_id 2).sum_smul_pi x).norm.integrable_sq
   have hnonneg : ∀ᵐ u ∂μ, 0 ≤ A ^ 2 - ‖∑ i, u i • x i‖ ^ 2 := by
     filter_upwards [hunit] with u hu
     exact sub_nonneg.2 (pow_le_pow_left₀ (norm_nonneg _) ((norm_sum_le _ _).trans
       (Finset.sum_le_sum fun i _ ↦ by rw [norm_smul, hu i, one_mul])) 2)
-  -- Integrating the deficit on the box gives `(A² - (T + r A)²) μ(B) ≤ A² - H²`.
-  have hint : (lawNorm ν 2 x).toReal ^ 2 ≤ A ^ 2 - (A ^ 2 - (T + r * A) ^ 2) * μ.real B := by
-    have hpt (u : ι → 𝕜) (hu : u ∈ B) :
-        A ^ 2 - (T + r * A) ^ 2 ≤ A ^ 2 - ‖∑ i, u i • x i‖ ^ 2 := by
-      apply sub_le_sub_left
-      exact pow_le_pow_left₀ (norm_nonneg _) (norm_sum_smul_le_add (s := Finset.univ)
-        (u := u) (θ := θ) (fun i ↦ by simpa [dist_eq_norm] using hu i (Set.mem_univ i)) x) 2
-    have hlocal := setIntegral_ge_of_const_le_real hB (measure_ne_top μ B) hpt hi.integrableOn
-    have hle := hlocal.trans (setIntegral_le_integral hi hnonneg)
+  have hint : (∫ u, A ^ 2 - ‖∑ i, u i • x i‖ ^ 2 ∂μ) =
+      A ^ 2 - (lawNorm ν 2 x).toReal ^ 2 := by
     rw [integral_sub (integrable_const _) ((hν.memLp_id 2).sum_smul_pi x).norm.integrable_sq,
-      integral_const, probReal_univ, one_smul] at hle
-    rw [lawNorm_def, ← integral_norm_sq_eq_toReal_eLpNorm_sq
-      ((hν.memLp_id 2).sum_smul_pi x).aestronglyMeasurable]
-    linarith
-  have hμB := inv_pow_le_measureReal_box hν hθ hK
-  have hKpos : (0 : ℝ) < (K : ℝ) ^ Fintype.card ι := by
-    have : (0 : ℝ) < K := Nat.cast_pos.2 (Nat.pos_of_ne_zero hK)
-    positivity
-  have hη : 0 ≤ (K : ℝ) ^ Fintype.card ι * δ := mul_nonneg hKpos.le hδ
+      integral_const, probReal_univ, one_smul, lawNorm_def,
+      ← integral_norm_sq_eq_toReal_eLpNorm_sq ((hν.memLp_id 2).sum_smul_pi x).aestronglyMeasurable]
+  by_cases hA0 : A = 0
+  · simpa only [hA0, mul_zero] using hT
+  have hδ : 0 ≤ δ := by
+    have := integral_nonneg_of_ae hnonneg
+    rw [hint] at this
+    by_contra hn
+    have := mul_neg_of_neg_of_pos (lt_of_not_ge hn) (sq_pos_of_ne_zero hA0)
+    nlinarith [hH]
+  have hη : 0 ≤ (K : ℝ) ^ Fintype.card ι * δ := by positivity
   have hdef : A ^ 2 - (T + r * A) ^ 2 ≤ (K : ℝ) ^ Fintype.card ι * δ * A ^ 2 := by
     rcases le_or_gt (A ^ 2 - (T + r * A) ^ 2) 0 with hcase | hcase
     · nlinarith [mul_nonneg hη (sq_nonneg A)]
-    · have h1 : (A ^ 2 - (T + r * A) ^ 2) * ((K : ℝ) ^ Fintype.card ι)⁻¹ ≤ δ * A ^ 2 := by
-        nlinarith [mul_le_mul_of_nonneg_left hμB hcase.le]
-      rw [← div_eq_mul_inv, div_le_iff₀ hKpos] at h1
-      linarith
+    · have hlocal := le_pow_mul_integral_of_le_on_box hν hθ hK hcase.le hi hnonneg
+        (fun u hu ↦ sub_le_sub_left (pow_le_pow_left₀ (norm_nonneg _)
+          (norm_sum_smul_le_add_of_norm_sub_le (s := Finset.univ)
+            (fun i _ ↦ hu i) x) 2) _)
+      rw [hint] at hlocal
+      have hK0 : (0 : ℝ) ≤ (K : ℝ) ^ Fintype.card ι := by positivity
+      nlinarith [mul_le_mul_of_nonneg_left hH hK0]
   exact one_sub_sub_mul_le_of_sq_sub_le hA hT hr hη hdef
 
 /-- The variance of the norm of a random sum with independent coefficients of a unit law is
-`H₂² - H₁²`, where `Hₛ` is its `s`-th moment. -/
+`H₂² - H₁²`, where `Hₛ = (lawNorm ν s x).toReal` is the `Lˢ` norm of the random sum. -/
 private theorem integral_norm_sum_smul_sub_sq [IsProbabilityMeasure ν] (hν : IsUnitLaw ν)
     (x : ι → E) :
     ∫ u, (‖∑ i, u i • x i‖ - (lawNorm ν 1 x).toReal) ^ 2 ∂Measure.pi (fun _ : ι ↦ ν) =
@@ -227,7 +177,7 @@ private theorem integral_norm_sum_smul_sub_sq [IsProbabilityMeasure ν] (hν : I
   rw [hH₁, ← ProbabilityTheory.variance_eq_integral hmem.norm.aemeasurable,
     ProbabilityTheory.variance_eq_sub hmem.norm]
   rw [lawNorm_def, ← integral_norm_sq_eq_toReal_eLpNorm_sq hmem.aestronglyMeasurable]
-  rfl
+  simp only [Pi.pow_apply]
 
 /-- If the random sum with independent coefficients of a unit law has mean square at most
 `1 + t²` times the square of its mean, then every sum with deterministic unit coefficients has
@@ -242,13 +192,10 @@ theorem norm_sum_smul_le_one_add_mul_lawNorm_one [IsProbabilityMeasure ν] (hν 
   set A := ∑ i, ‖x i‖
   set r : ℝ := π / K
   set μ := Measure.pi fun _ : ι ↦ ν
-  set B : Set (ι → 𝕜) := Set.univ.pi fun i ↦ Metric.closedBall (θ i) r
   have hmem := (hν.memLp_id 2).sum_smul_pi x
   have hvar := integral_norm_sum_smul_sub_sq hν x
   set H₁ := (lawNorm ν 1 x).toReal
   set D := ‖∑ i, θ i • x i‖ - r * A - H₁
-  have hB : MeasurableSet B :=
-    MeasurableSet.univ_pi fun i ↦ Metric.isClosed_closedBall.measurableSet
   have hsq : Integrable (fun u ↦ (‖∑ i, u i • x i‖ - H₁) ^ 2) μ := by
     exact (hmem.norm.sub (memLp_const H₁)).integrable_sq
   have hH₁0 : 0 ≤ H₁ := ENNReal.toReal_nonneg
@@ -256,21 +203,19 @@ theorem norm_sum_smul_le_one_add_mul_lawNorm_one [IsProbabilityMeasure ν] (hν 
     one_le_pow₀ (Nat.one_le_cast.2 (Nat.pos_of_ne_zero hK))
   rcases le_or_gt D 0 with hD | hD
   · nlinarith [mul_nonneg (mul_nonneg (zero_le_one.trans hKpos) ht) hH₁0]
-  -- On the box `B` the norm exceeds its mean by at least `D`, so `D² μ(B) ≤ t² H₁²`.
-  have hpt (u) (huB : u ∈ B) : D ^ 2 ≤ (‖∑ i, u i • x i‖ - H₁) ^ 2 := by
-    have := norm_sum_smul_le_add (s := Finset.univ) (u := θ) (θ := u) (fun i ↦ by
-      simpa [dist_eq_norm, norm_sub_rev] using huB i (Set.mem_univ i)) x
+  -- On the box the norm exceeds its mean by at least `D`.
+  have hpt (u : ι → 𝕜) (hu : ∀ i, ‖u i - θ i‖ ≤ π / K) :
+      D ^ 2 ≤ (‖∑ i, u i • x i‖ - H₁) ^ 2 := by
+    have := norm_sum_smul_le_add_of_norm_sub_le (s := Finset.univ) (u := θ) (θ := u)
+      (fun i _ ↦ by simpa only [norm_sub_rev] using hu i) x
     exact pow_le_pow_left₀ hD.le (by linarith) 2
-  have h1 : D ^ 2 * μ.real B ≤ t ^ 2 * H₁ ^ 2 := by
-    calc D ^ 2 * μ.real B ≤ ∫ u in B, (‖∑ i, u i • x i‖ - H₁) ^ 2 ∂μ :=
-          setIntegral_ge_of_const_le_real hB (measure_ne_top μ B) hpt hsq.integrableOn
-      _ ≤ ∫ u, (‖∑ i, u i • x i‖ - H₁) ^ 2 ∂μ :=
-          setIntegral_le_integral hsq (Filter.Eventually.of_forall fun _ ↦ sq_nonneg _)
-      _ ≤ t ^ 2 * H₁ ^ 2 := by rw [hvar]; linarith
+  have h1 := le_pow_mul_integral_of_le_on_box hν hθ hK (sq_nonneg D) hsq
+    (Filter.Eventually.of_forall fun _ ↦ sq_nonneg _) hpt
+  rw [hvar] at h1
   -- Hence `D ≤ K ^ N t H₁`.
   have h2 : D ^ 2 ≤ ((K : ℝ) ^ Fintype.card ι * t * H₁) ^ 2 := by
-    have h3 := mul_le_mul_of_nonneg_left (inv_pow_le_measureReal_box hν hθ hK) (sq_nonneg D)
-    rw [← div_eq_mul_inv, div_le_iff₀ (by linarith)] at h3
+    have h3 := mul_le_mul_of_nonneg_left hH
+      (zero_le_one.trans hKpos)
     have h4 : t ^ 2 * H₁ ^ 2 * (K : ℝ) ^ Fintype.card ι ≤
         t ^ 2 * H₁ ^ 2 * ((K : ℝ) ^ Fintype.card ι) ^ 2 := by
       refine mul_le_mul_of_nonneg_left ?_ (by positivity)
@@ -278,20 +223,6 @@ theorem norm_sum_smul_le_one_add_mul_lawNorm_one [IsProbabilityMeasure ν] (hν 
     nlinarith
   have h5 := (pow_le_pow_iff_left₀ hD.le (by positivity) two_ne_zero).1 h2
   linarith
-
-omit [RCLike 𝕜] [MeasurableSpace 𝕜] [BorelSpace 𝕜] in
-/-- The squared deviation of one real number from the mean of a finite family is at most the
-total squared deviation `∑ yⱼ ^ 2 - (∑ yⱼ) ^ 2 / N`. -/
-private theorem sq_sub_mean_le (y : ι → ℝ) (i : ι) :
-    (y i - (∑ j, y j) / Fintype.card ι) ^ 2 ≤
-      ∑ j, y j ^ 2 - (∑ j, y j) ^ 2 / Fintype.card ι := by
-  have hsum := Finset.sum_sq_div_sub_sq_sum_div Finset.univ
-    (a := y) (b := fun _ ↦ (1 : ℝ)) (by simp)
-  simp only [div_one, Finset.sum_const, Finset.card_univ, nsmul_eq_mul, mul_one] at hsum
-  rw [hsum]
-  exact Finset.single_le_sum
-    (f := fun j ↦ (y j - (∑ k, y k) / Fintype.card ι) ^ 2)
-    (fun j _ ↦ sq_nonneg _) (Finset.mem_univ i)
 
 omit [RCLike 𝕜] [MeasurableSpace 𝕜] [BorelSpace 𝕜] in
 /-- If the Cauchy–Schwarz bound `(∑ yⱼ)² ≤ N ∑ yⱼ²` for nonnegative `yⱼ` is attained up to the
@@ -302,7 +233,8 @@ private theorem abs_sub_mean_le_of_mul_sum_sq_le {y : ι → ℝ} {δ ε : ℝ} 
     (h : (1 - δ) * Fintype.card ι * ∑ j, y j ^ 2 ≤ (∑ j, y j) ^ 2) (i : ι) :
     |y i - (∑ j, y j) / Fintype.card ι| ≤ ε / 19 * ((∑ j, y j) / Fintype.card ι) := by
   have hN : (0 : ℝ) < Fintype.card ι := Nat.cast_pos.2 (Fintype.card_pos_iff.2 ⟨i⟩)
-  have h1 := sq_sub_mean_le y i
+  have h1 := Finset.sq_sub_mean_le Finset.univ y (Finset.mem_univ i)
+  simp only [Finset.card_univ] at h1
   have hL0 : 0 ≤ ∑ j, y j ^ 2 := Finset.sum_nonneg fun j _ ↦ sq_nonneg (y j)
   have hs0 : 0 ≤ (∑ j, y j) / Fintype.card ι := div_nonneg (Finset.sum_nonneg fun j _ ↦ hy j) hN.le
   generalize hs : (∑ j, y j) / (Fintype.card ι : ℝ) = s at h1 hs0 ⊢
@@ -456,7 +388,7 @@ theorem exists_mul_sum_norm_le_norm_sum_smul_of_lt_typeAt [IsProbabilityMeasure 
   obtain ⟨hb0, hb1⟩ := ell_one_scale hε hε1 hspos hηA
   refine ⟨x, s - ε / 19 * s - η * A, hb0, fun a ↦ ⟨?_, ?_⟩⟩
   · refine sub_mul_sum_norm_le_norm_sum_smul (fun i ↦ (hlen i).1) (fun θ hθ ↦ ?_) a
-    have := one_sub_mul_sum_norm_le_norm_sum_smul hν hθ hK0 (le_max_right δ 0) hH
+    have := one_sub_mul_sum_norm_le_norm_sum_smul hν hθ hK0 hH
     simp only [Fintype.card_fin] at this
     linarith
   · refine (TauCeti.norm_sum_smul_le_sum_norm_mul
