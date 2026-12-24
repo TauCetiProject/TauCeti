@@ -39,11 +39,14 @@ the CM structure of the number field of a Weil polynomial.
 
 ## Provenance
 
-Adapted from `New.adjoinRoot_embedding_root_mul_star`,
-`New.isCMField_adjoinRoot_of_forall_root_mul_star_eq`, and `New.adjoinRoot_root_mul_star` in
+Adapted from `New.isCMField_adjoinRoot_of_forall_root_mul_star_eq` and
+`New.adjoinRoot_root_mul_star` in
 `src/Lib/General/NumberTheory/CMFields.lean` of `grh-lean` (https://github.com/lsernau/grh-lean,
 Apache 2.0, Copyright 2026 Anthropic, PBC), generalized from `AdjoinRoot P` and rational `ν : ℚ`
 to arbitrary simple extensions `L = E(α)` of algebraic CM extensions of `ℚ` and `a : E`.
+The adaptation of `New.adjoinRoot_embedding_root_mul_star` is
+`TauCeti.star_apply_mul_apply_of_aeval_eq_zero`, in the file
+`ComplexConjugation/MaximalRealSubfield.lean`.
 -/
 
 public section

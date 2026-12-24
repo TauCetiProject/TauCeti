@@ -43,6 +43,8 @@ semimartingales extend.
 
 * `TauCeti.SimpleProcess E 𝓕`: simple processes with values in `E`.
 * `TauCeti.SimpleProcess.toFun`: the process of a simple process (a coercion).
+* `TauCeti.SimpleProcess.piecewise`: the pasting of two simple processes along an event known
+  before their intervals start.
 * `TauCeti.SimpleProcess.integral B V X`: the elementary integral `V ●[B] X`.
 * `TauCeti.SimpleProcess.integralEval V X`: the elementary integral `V ●L X` of an
   operator-valued simple process, paired with `X` by evaluation.
@@ -69,7 +71,8 @@ semimartingales extend.
   elementary integral of a process with càdlàg (resp. continuous) paths has càdlàg
   (resp. continuous) paths.
 * `TauCeti.SimpleProcess.memLp_integral_apply`: if `X s` is in `L^p` for every `s ≤ t`, so is
-  `(V ●[B] X) t`; `TauCeti.SimpleProcess.integrable_integral_apply` is the case `p = 1`.
+  `(V ●[B] X) t`; `TauCeti.SimpleProcess.integrable_integral_apply` is the case `p = 1`, and
+  `TauCeti.SimpleProcess.memLp_integral_apply_sub` is the version for increments.
 * `TauCeti.SimpleProcess.isStronglyPredictable`: simple processes are strongly predictable.
 * `TauCeti.SimpleProcess.integral_ofNat_apply`: on `ℕ`, the elementary integral is the discrete
   martingale transform `∑_{k < min n t} B (W (k + 1)) (X (k + 1) - X k)`.
@@ -288,6 +291,16 @@ theorem apply_of_ne_bot (V : SimpleProcess E 𝓕) {t : ι} (ht : t ≠ ⊥) (ω
     V t ω = ∑ p ∈ V.value.support, (Set.Ioc p.1 p.2).indicator (fun _ ↦ V.value p ω) t := by
   rw [coe_apply, Set.indicator_of_notMem ht, zero_add]
 
+/-- Away from `⊥`, the value of a simple process at `ω` only depends on the heights at `ω`. -/
+theorem apply_congr_of_ne_bot {𝓖 : Filtration ι mΩ} {V : SimpleProcess E 𝓕}
+    {W : SimpleProcess E 𝓖} {t : ι} {ω : Ω} (ht : t ≠ ⊥)
+    (h : ∀ p, V.value p ω = W.value p ω) : V t ω = W t ω := by
+  classical
+  rw [apply_of_ne_bot _ ht, apply_of_ne_bot _ ht]
+  refine Finset.sum_congr_of_eq_on_inter (fun p _ hp ↦ ?_) (fun p _ hp ↦ ?_) fun p _ _ ↦ by rw [h p]
+  · simp [h p, Finsupp.notMem_support_iff.1 hp]
+  · simp [← h p, Finsupp.notMem_support_iff.1 hp]
+
 @[simp]
 theorem coe_zero : ⇑(0 : SimpleProcess E 𝓕) = 0 := by
   ext t ω
@@ -333,6 +346,64 @@ theorem exists_norm_coe_le (V : SimpleProcess E 𝓕) : ∃ C, ∀ t ω, ‖V t 
     rw [← nsmul_eq_mul]
     exact Finset.sum_le_card_nsmul _ _ _ fun p _ ↦
       (norm_indicator_le_norm_self _ _).trans (h p ω)
+
+/-! ### Pasting along an event -/
+
+section Piecewise
+
+variable {s : ι} {S : Set Ω} [∀ ω, Decidable (ω ∈ S)]
+
+/-- **Pasting** of two simple processes `V` and `W` whose intervals start at or after `s`, along an
+event `S` known at time `s`: the heights are those of `V` on `S` and those of `W` outside of `S`.
+The value at `⊥` is `0`, since `S` need not be known at time `⊥`. -/
+def piecewise (hS : MeasurableSet[𝓕 s] S) (V W : SimpleProcess E 𝓕)
+    (hV : ∀ p ∈ V.value.support, s ≤ p.1) (hW : ∀ p ∈ W.value.support, s ≤ p.1) :
+    SimpleProcess E 𝓕 where
+  valueBot := 0
+  value := Finsupp.zipWith (fun f g ↦ S.piecewise f g) (S.piecewise_same (0 : Ω → E))
+    V.value W.value
+  le_of_mem_support_value p hp := by
+    classical
+    exact (Finset.mem_union.1 (Finsupp.support_zipWith hp)).elim
+      (V.le_of_mem_support_value p) (W.le_of_mem_support_value p)
+  stronglyMeasurable_valueBot := stronglyMeasurable_zero
+  stronglyMeasurable_value' p hp := by
+    classical
+    exact (V.stronglyMeasurable_value p).piecewise
+      (𝓕.mono ((Finset.mem_union.1 (Finsupp.support_zipWith hp)).elim (hV p) (hW p)) _ hS)
+      (W.stronglyMeasurable_value p)
+  bounded_valueBot := ⟨0, by simp⟩
+  bounded_value := by
+    obtain ⟨C, hC⟩ := V.exists_norm_value_le
+    obtain ⟨D, hD⟩ := W.exists_norm_value_le
+    refine ⟨max C D, fun p _ ω ↦ ?_⟩
+    by_cases hω : ω ∈ S
+    · simpa [hω] using Or.inl (hC p ω)
+    · simpa [hω] using Or.inr (hD p ω)
+
+variable (hS : MeasurableSet[𝓕 s] S) {V W : SimpleProcess E 𝓕}
+  (hV : ∀ p ∈ V.value.support, s ≤ p.1) (hW : ∀ p ∈ W.value.support, s ≤ p.1)
+
+@[simp] theorem valueBot_piecewise : (piecewise hS V W hV hW).valueBot = 0 := (rfl)
+
+@[simp] theorem value_piecewise (p : ι × ι) :
+    (piecewise hS V W hV hW).value p = S.piecewise (V.value p) (W.value p) := (rfl)
+
+/-- The intervals of the pasting of `V` and `W` are intervals of `V` or of `W`. -/
+theorem support_value_piecewise_subset [DecidableEq ι] :
+    (piecewise hS V W hV hW).value.support ⊆ V.value.support ∪ W.value.support :=
+  Finsupp.support_zipWith
+
+/-- Away from `⊥`, the process of the pasting of `V` and `W` is that of `V` on the event and that of
+`W` outside of it. -/
+theorem piecewise_apply_of_ne_bot {t : ι} (ht : t ≠ ⊥) :
+    piecewise hS V W hV hW t = S.piecewise (V t) (W t) := by
+  ext ω
+  by_cases hω : ω ∈ S
+  · simpa [hω] using apply_congr_of_ne_bot ht fun p ↦ by simp [hω]
+  · simpa [hω] using apply_congr_of_ne_bot ht fun p ↦ by simp [hω]
+
+end Piecewise
 
 end SimpleProcess
 
@@ -630,6 +701,21 @@ theorem memLp_integral_apply (V : SimpleProcess E 𝓕) {X : ι → Ω → F} {t
   have hY := (hX _ (min_le_right q.2 t)).sub (hX _ (min_le_right q.1 t))
   have hv := ((V.stronglyMeasurable_value q).mono (𝓕.le _)).aestronglyMeasurable (μ := P)
   exact B.memLp_of_bilin p (memLp_top_of_bound hv C (Eventually.of_forall (hC q))) hY
+
+/-- If the increments `X u - X s` are in `L^p` for every `u` in `[s, t]`, so is the increment
+`(V ●[B] X) t - (V ●[B] X) s`. The values of `X` need not be in `L^p`. -/
+theorem memLp_integral_apply_sub (V : SimpleProcess E 𝓕) {X : ι → Ω → F} {s t : ι} {p : ℝ≥0∞}
+    {P : Measure Ω} (hst : s ≤ t) (hX : ∀ u, s ≤ u → u ≤ t → MemLp (X u - X s) p P) :
+    MemLp ((V ●[B] X) t - (V ●[B] X) s) p P := by
+  -- The integrator `Y`, frozen before `s` and centered at `X s`, gives the same increment.
+  let Y (u : ι) : Ω → F := X (max s u) - X s
+  have hY (u : ι) (hu : u ≤ t) : MemLp (Y u) p P := hX _ (le_max_left _ _) (max_le hst hu)
+  have h : (V ●[B] X) t - (V ●[B] X) s = (V ●[B] Y) t - (V ●[B] Y) s := by
+    ext ω
+    simp only [Pi.sub_apply, V.integral_apply_sub_integral_apply_eq_sum _ hst, Y,
+      max_eq_right (le_max_left s _), sub_sub_sub_cancel_right]
+  rw [h]
+  exact (V.memLp_integral_apply hY).sub (V.memLp_integral_apply fun u hu ↦ hY u (hu.trans hst))
 
 /-- If `X s` is integrable for every `s ≤ t`, so is `(V ●[B] X) t`. -/
 theorem integrable_integral_apply (V : SimpleProcess E 𝓕) {X : ι → Ω → F} {t : ι}

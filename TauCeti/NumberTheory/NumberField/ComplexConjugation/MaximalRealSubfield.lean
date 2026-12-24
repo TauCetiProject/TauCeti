@@ -98,6 +98,13 @@ with `m > 2` is not real. Conversely, for every root of unity `x` the element
 ## References
 
 * H. M. Stark, *On the “gap” in a theorem of Heegner*, J. Number Theory 1 (1969), 16–27.
+
+## Provenance
+
+`TauCeti.star_apply_mul_apply_of_aeval_eq_zero` is adapted from
+`New.adjoinRoot_embedding_root_mul_star` in `src/Lib/General/NumberTheory/CMFields.lean` of
+`grh-lean` (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC),
+generalized to arbitrary field extensions and `a : E`.
 -/
 
 public section

@@ -22,11 +22,12 @@ the pullback `β = F'^* ω` of the product form along the diffeomorphism `F'` of
 from the two rulings by holomorphic spheres in Gromov's recognition of the standard symplectic
 `ℝ⁴` and `S² × S²`, after its relative adjustment near the two cap spheres.
 
-**The mixed-wedge path.** By the four-dimensional mixed-wedge lemma
-(`ContinuousAlternatingMap.nondegenerate_of_mem_segment`), every form `ω + s (β - ω)` with
+**The mixed-wedge path.** By the mixed-wedge lemma on a product of vector spaces
+(`ContinuousAlternatingMap.nondegenerate_prod_of_mem_segment`), every form `ω + s (β - ω)` with
 `s ∈ [0, 1]` is nondegenerate (`TauCeti.SmoothTwoForm.isNondegenerate_prod_add_smul_sub`), and it
 is symplectic when `σ`, `τ` and `β` are closed
-(`TauCeti.SmoothTwoForm.isSymplectic_prod_add_smul_sub`).
+(`TauCeti.SmoothTwoForm.isSymplectic_prod_add_smul_sub`). These two statements, and Moser's argument
+below, hold for manifolds `M` and `N` of any dimension.
 
 **Moser's argument relative to the caps.** Suppose moreover that `M` and `N` are compact, that
 `β - ω = dα` is exact, and that `β = ω` on an open set `U` without first de Rham cohomology. Then
@@ -90,13 +91,12 @@ variable {E H M F H' N : Type*}
   {J : ModelWithCorners ℝ F H'} [TopologicalSpace N] [ChartedSpace H' N] [IsManifold J ∞ N]
   {σ : SmoothTwoForm I M} {τ : SmoothTwoForm J N} {β : SmoothTwoForm (I.prod J) (M × N)}
 
-/-- **The mixed-wedge path on a product of surfaces is nondegenerate.** Let `σ` and `τ` be
-nondegenerate two-forms on surfaces `M` and `N`, and `β` a two-form on `M × N` which is positive on
-both coordinate planes, with positive square on the quadruples `((v, 0), (v', 0), (0, w), (0, w'))`
-of the product orientation. Then every form `ω + s (β - ω)` with `s ∈ [0, 1]` on the segment from
-the product form `ω = pr₁^*σ + pr₂^*τ` to `β` is nondegenerate. -/
-theorem isNondegenerate_prod_add_smul_sub (hE : finrank ℝ E = 2) (hF : finrank ℝ F = 2)
-    (hσ : σ.IsNondegenerate) (hτ : τ.IsNondegenerate)
+/-- **The mixed-wedge path on a product is nondegenerate.** Let `σ` and `τ` be nondegenerate
+two-forms on `M` and `N`, and `β` a two-form on `M × N` with `β((v, 0), (v', 0)) > 0` whenever
+`σ(v, v') > 0`, with `β((0, w), (0, w')) > 0` whenever `τ(w, w') > 0`, and with positive square on
+`((v, 0), (v', 0), (0, w), (0, w'))` whenever both hold. Then every form `ω + s (β - ω)` with
+`s ∈ [0, 1]` on the segment from the product form `ω = pr₁^*σ + pr₂^*τ` to `β` is nondegenerate. -/
+theorem isNondegenerate_prod_add_smul_sub (hσ : σ.IsNondegenerate) (hτ : τ.IsNondegenerate)
     (hβ₁ : ∀ (p : M × N) (v v' : TangentSpace I p.1), 0 < σ.eval₂ p.1 v v' →
       0 < β.eval₂ p (v, 0) (v', 0))
     (hβ₂ : ∀ (p : M × N) (w w' : TangentSpace J p.2), 0 < τ.eval₂ p.2 w w' →
@@ -107,19 +107,8 @@ theorem isNondegenerate_prod_add_smul_sub (hE : finrank ℝ E = 2) (hF : finrank
         (![(v, 0), (v', 0), (0, w), (0, w')] : Fin 4 → TangentSpace (I.prod J) p))
     {s : ℝ} (hs : s ∈ Icc (0 : ℝ) 1) :
     (σ.prod τ + s • (β - σ.prod τ)).IsNondegenerate := by
-  have : FiniteDimensional ℝ E := Module.finite_of_finrank_eq_succ hE
-  have : FiniteDimensional ℝ F := Module.finite_of_finrank_eq_succ hF
-  have : Nontrivial E := nontrivial_of_finrank_eq_succ hE
-  have : Nontrivial F := nontrivial_of_finrank_eq_succ hF
-  rw [isNondegenerate_iff_separatingLeft]
+  rw [isNondegenerate_iff_separatingLeft] at hσ hτ ⊢
   intro p u hu
-  obtain ⟨v, v', hv⟩ := hσ.exists_pos_eval₂ p.1
-  obtain ⟨w, w', hw⟩ := hτ.exists_pos_eval₂ p.2
-  -- `TangentSpace (I.prod J) p` is the model space `E × F` by definition
-  have : FiniteDimensional ℝ (TangentSpace (I.prod J) p) :=
-    inferInstanceAs (FiniteDimensional ℝ (E × F))
-  have h4 : finrank ℝ (TangentSpace (I.prod J) p) = 4 :=
-    (finrank_prod (R := ℝ) (M := E) (M' := F)).trans (by rw [hE, hF])
   -- The value of the path at `p` lies on the segment between the values of `ω` and `β`.
   have hseg : (σ.prod τ + s • (β - σ.prod τ)).val p ∈ segment ℝ ((σ.prod τ).val p) (β.val p) := by
     refine ⟨1 - s, s, by linarith [hs.2], hs.1, by ring, ?_⟩
@@ -130,20 +119,26 @@ theorem isNondegenerate_prod_add_smul_sub (hE : finrank ℝ E = 2) (hF : finrank
   have e (φ : SmoothTwoForm (I.prod J) (M × N)) (a b : TangentSpace (I.prod J) p) :
       φ.eval₂ p a b = φ.val p ![a, b] :=
     SmoothBundleForm.eval₂_apply φ p a b
-  -- The product form pairs the two coordinate planes trivially and is positive on each.
-  exact ContinuousAlternatingMap.nondegenerate_of_mem_segment h4 (prod_apply_inl_inr σ τ p v w)
-    (prod_apply_inl_inr σ τ p v w') (prod_apply_inl_inr σ τ p v' w)
-    (prod_apply_inl_inr σ τ p v' w') (hv.trans_eq (prod_apply_inl_inl σ τ p v v').symm)
-    (hw.trans_eq (prod_apply_inr_inr σ τ p w w').symm) ((hβ₁ p v v' hv).trans_eq (e ..))
-    ((hβ₂ p w w' hw).trans_eq (e ..)) (hβ p v v' w w' hv hw) hseg u fun z ↦ (e ..).symm.trans (hu z)
+  -- The product form pairs the two factors trivially and restricts to `σ` and `τ` on them.
+  -- `TangentSpace (I.prod J) p` is the model space `E × F` by definition.
+  have h₁ := prod_apply_inl_inl σ τ p
+  have h₂ := prod_apply_inr_inr σ τ p
+  exact ContinuousAlternatingMap.nondegenerate_prod_of_mem_segment (V := E) (W := F)
+    (prod_apply_inl_inr σ τ p)
+    (fun v hv ↦ hσ p.1 v fun v' ↦ (h₁ v v').symm.trans (hv v'))
+    (fun w hw ↦ hτ p.2 w fun w' ↦ (h₂ w w').symm.trans (hw w'))
+    (fun v v' h ↦ (hβ₁ p v v' (h.trans_eq (h₁ v v'))).trans_eq (e ..))
+    (fun w w' h ↦ (hβ₂ p w w' (h.trans_eq (h₂ w w'))).trans_eq (e ..))
+    (fun v v' w w' hv hw ↦ hβ p v v' w w' (hv.trans_eq (h₁ v v')) (hw.trans_eq (h₂ w w')))
+    hseg u fun z ↦ (e ..).symm.trans (hu z)
 
-/-- **The mixed-wedge path on a product of surfaces is symplectic.** Let `σ` and `τ` be
-symplectic forms on surfaces `M` and `N`, and `β` a closed two-form on `M × N` which is positive on
-both coordinate planes, with positive square on the quadruples `((v, 0), (v', 0), (0, w), (0, w'))`
-of the product orientation. Then every form `ω + s (β - ω)` with `s ∈ [0, 1]` on the segment from
-the product form `ω = pr₁^*σ + pr₂^*τ` to `β` is symplectic. -/
-theorem isSymplectic_prod_add_smul_sub (hE : finrank ℝ E = 2) (hF : finrank ℝ F = 2)
-    (hσ : σ.IsSymplectic) (hτ : τ.IsSymplectic) (hβc : β.IsClosed)
+/-- **The mixed-wedge path on a product is symplectic.** Let `σ` and `τ` be symplectic forms on
+`M` and `N`, and `β` a closed two-form on `M × N` with `β((v, 0), (v', 0)) > 0` whenever
+`σ(v, v') > 0`, with `β((0, w), (0, w')) > 0` whenever `τ(w, w') > 0`, and with positive square on
+`((v, 0), (v', 0), (0, w), (0, w'))` whenever both hold. Then every form `ω + s (β - ω)` with
+`s ∈ [0, 1]` on the segment from the product form `ω = pr₁^*σ + pr₂^*τ` to `β` is symplectic. -/
+theorem isSymplectic_prod_add_smul_sub (hσ : σ.IsSymplectic) (hτ : τ.IsSymplectic)
+    (hβc : β.IsClosed)
     (hβ₁ : ∀ (p : M × N) (v v' : TangentSpace I p.1), 0 < σ.eval₂ p.1 v v' →
       0 < β.eval₂ p (v, 0) (v', 0))
     (hβ₂ : ∀ (p : M × N) (w w' : TangentSpace J p.2), 0 < τ.eval₂ p.2 w w' →
@@ -155,22 +150,23 @@ theorem isSymplectic_prod_add_smul_sub (hE : finrank ℝ E = 2) (hF : finrank �
     {s : ℝ} (hs : s ∈ Icc (0 : ℝ) 1) :
     (σ.prod τ + s • (β - σ.prod τ)).IsSymplectic := by
   have hω := isClosed_prod hσ.isClosed hτ.isClosed
-  exact ⟨hω.add ((hβc.sub hω).smul s), isNondegenerate_prod_add_smul_sub hE hF
-    hσ.isNondegenerate hτ.isNondegenerate hβ₁ hβ₂ hβ hs⟩
+  exact ⟨hω.add ((hβc.sub hω).smul s), isNondegenerate_prod_add_smul_sub hσ.isNondegenerate
+    hτ.isNondegenerate hβ₁ hβ₂ hβ hs⟩
 
 variable [I.Boundaryless] [J.Boundaryless] [T2Space M] [T2Space N] [CompactSpace M]
   [CompactSpace N]
 
 /-- **Moser's theorem along the mixed-wedge path, relative to a set.** Let `σ` and `τ` be
-symplectic forms on compact boundaryless surfaces `M` and `N`, and `β` a two-form on `M × N` which
-is positive on both coordinate planes, with positive square on the quadruples
-`((v, 0), (v', 0), (0, w), (0, w'))` of the product orientation, and which differs from the product
-form `ω = pr₁^*σ + pr₂^*τ` by an exact form, `β - ω = dα`. Suppose that `β = ω` on an open set `U`
-without first de Rham cohomology, and let `K ⊆ U` be closed. Then there is a diffeomorphism `φ` of
-`M × N` which fixes every point near `K` and pulls `β` back to `ω`. -/
-theorem exists_diffeomorph_eventually_fix_mpullback_eq_prod (hE : finrank ℝ E = 2)
-    (hF : finrank ℝ F = 2) (hσ : σ.IsSymplectic) (hτ : τ.IsSymplectic)
-    {α : SmoothForm (I.prod J) (M × N) ℝ 1} (hα : (β - σ.prod τ).val = mextDeriv α.val)
+symplectic forms on compact boundaryless manifolds `M` and `N`, and `β` a two-form on `M × N` with
+`β((v, 0), (v', 0)) > 0` whenever `σ(v, v') > 0`, with `β((0, w), (0, w')) > 0` whenever
+`τ(w, w') > 0`, and with positive square on `((v, 0), (v', 0), (0, w), (0, w'))` whenever both hold.
+Suppose that `β` differs from the product form `ω = pr₁^*σ + pr₂^*τ` by an exact form,
+`β - ω = dα`, that `β = ω` on an open set `U` without first de Rham cohomology, and that `K ⊆ U` is
+closed. Then there is a diffeomorphism `φ` of `M × N` which fixes every point near `K` and pulls `β`
+back to `ω`. -/
+theorem exists_diffeomorph_eventually_fix_mpullback_eq_prod (hσ : σ.IsSymplectic)
+    (hτ : τ.IsSymplectic) {α : SmoothForm (I.prod J) (M × N) ℝ 1}
+    (hα : (β - σ.prod τ).val = mextDeriv α.val)
     (hβ₁ : ∀ (p : M × N) (v v' : TangentSpace I p.1), 0 < σ.eval₂ p.1 v v' →
       0 < β.eval₂ p (v, 0) (v', 0))
     (hβ₂ : ∀ (p : M × N) (w w' : TangentSpace J p.2), 0 < τ.eval₂ p.2 w w' →
@@ -184,12 +180,15 @@ theorem exists_diffeomorph_eventually_fix_mpullback_eq_prod (hE : finrank ℝ E 
     (hKU : K ⊆ U) :
     ∃ φ : (M × N) ≃ₘ⟮I.prod J, I.prod J⟯ (M × N),
       (∀ᶠ p in 𝓝ˢ K, φ p = p) ∧ SmoothForm.mpullback φ φ.contMDiff β = σ.prod τ := by
-  have : FiniteDimensional ℝ E := Module.finite_of_finrank_eq_succ hE
-  have : FiniteDimensional ℝ F := Module.finite_of_finrank_eq_succ hF
+  cases isEmpty_or_nonempty (M × N)
+  · exact ⟨.refl _ _ _, .of_forall isEmptyElim, SmoothBundleForm.ext isEmptyElim⟩
+  obtain ⟨_, _⟩ := nonempty_prod.1 ‹Nonempty (M × N)›
+  have : FiniteDimensional ℝ E := .of_locallyCompact_manifold (M := M) I
+  have : FiniteDimensional ℝ F := .of_locallyCompact_manifold (M := N) J
   have hβc : β.IsClosed :=
     (isClosed_prod hσ.isClosed hτ.isClosed).of_mextDeriv_eq_sub (β := α) hα.symm
   exact exists_diffeomorph_eventually_fix_mpullback_eq (σ.prod τ) β hα
-    (fun s hs ↦ isSymplectic_prod_add_smul_sub hE hF hσ hτ hβc hβ₁ hβ₂ hβ hs) hU hβU hK hKU
+    (fun s hs ↦ isSymplectic_prod_add_smul_sub hσ hτ hβc hβ₁ hβ₂ hβ hs) hU hβU hK hKU
 
 /-- **The symplectomorphism agreeing with a diffeomorphism near the caps.** Let `σ` and `τ` be
 symplectic forms on simply connected compact boundaryless surfaces `M` and `N`, with product form
@@ -226,8 +225,8 @@ theorem exists_mpullback_eq_prod_eventually_eq_of_caps [SimplyConnectedSpace M]
       (hv : 0 < σ.eval₂ p.1 v v') (hw : 0 < τ.eval₂ p.2 w w') :=
     wedgePow_two_apply_mpullback_prod_pos hE hF hσ.isNondegenerate hτ.isNondegenerate F'
       (p₀ := (x, Classical.arbitrary N)) (hF'D _ (.inl hx)) p hv hw
-  obtain ⟨φ, hfix, hφ⟩ := exists_diffeomorph_eventually_fix_mpullback_eq_prod hE hF hσ hτ hα hβ₁
-    hβ₂ hβ (subsingleton_deRhamCohomology_one_prod_univ_sup_univ_prod hD hD')
+  obtain ⟨φ, hfix, hφ⟩ := exists_diffeomorph_eventually_fix_mpullback_eq_prod hσ hτ hα hβ₁ hβ₂
+    hβ (subsingleton_deRhamCohomology_one_prod_univ_sup_univ_prod hD hD')
     (fun p hp ↦ hF'D p (by simpa using hp))
     ((hC.prod isClosed_univ).union (isClosed_univ.prod hC'))
     (union_subset_union (prod_mono hCD le_rfl) (prod_mono le_rfl hCD'))

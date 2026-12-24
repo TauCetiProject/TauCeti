@@ -106,18 +106,14 @@ theorem exists_tendsto_toWeakSpace_of_tendsto_norm_sub {C : Set E} (hC : C.Nonem
     linarith [norm_le_norm_sub_add (x n) c]
   obtain ⟨z, φ, hφ, hz⟩ := tendsto_subseq_toWeakSpace_of_isBounded hsurj hbdd
   have hzC : z ∈ C := hclu φ z hφ hz
-  refine ⟨z, hzC, tendsto_of_subseq_tendsto fun ns hns ↦ ?_⟩
-  -- Every subsequence has a further subsequence converging weakly, and its limit is `z`.
-  obtain ⟨χ, -, hχ⟩ := strictMono_subseq_of_tendsto_atTop hns
-  obtain ⟨z', ψ, hψ, hz'⟩ := tendsto_subseq_toWeakSpace_of_isBounded hsurj
-    (hbdd.subset (range_comp_subset_range (ns ∘ χ) x))
-  have hz'C : z' ∈ C := hclu (ns ∘ χ ∘ ψ) z' (hχ.comp hψ) hz'
-  obtain ⟨a₁, ha₁⟩ := hnorm z' hz'C
+  -- Every weak sequential cluster point lies in `C`, so it is `z`.
+  refine ⟨z, hzC, tendsto_toWeakSpace_of_isBounded_of_forall_subseq hsurj hbdd
+    fun ψ z' hψ hz' ↦ ?_⟩
+  obtain ⟨a₁, ha₁⟩ := hnorm z' (hclu ψ z' hψ hz')
   obtain ⟨a₂, ha₂⟩ := hnorm z hzC
-  have heq : z' = z := eq_of_tendsto_toWeakSpace_of_tendsto_norm_sub (𝕜 := 𝕜)
-    (l₁ := map (ns ∘ χ ∘ ψ) atTop) (l₂ := map φ atTop) (hχ.comp hψ).tendsto_atTop
-    hφ.tendsto_atTop (tendsto_map'_iff.2 hz') (tendsto_map'_iff.2 hz) ha₁ ha₂
-  exact ⟨χ ∘ ψ, heq ▸ hz'⟩
+  exact eq_of_tendsto_toWeakSpace_of_tendsto_norm_sub (𝕜 := 𝕜) (l₁ := map ψ atTop)
+    (l₂ := map φ atTop) hψ.tendsto_atTop hφ.tendsto_atTop (tendsto_map'_iff.2 hz')
+    (tendsto_map'_iff.2 hz) ha₁ ha₂
 
 /-- **Fejér monotone sequences converge weakly.** Let `x` be a sequence in a Hilbert space that is
 Fejér monotone with respect to a nonempty set `C`, that is `‖x (n + 1) - c‖ ≤ ‖x n - c‖` for all
