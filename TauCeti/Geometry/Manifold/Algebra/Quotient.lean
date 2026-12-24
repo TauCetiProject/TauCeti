@@ -175,7 +175,7 @@ Each of the following results also has an additive counterpart in the `AddSubgro
 * `Submodule.orbitRelQuotientDiffeomorph`: a semilinear equivalence carrying `L` onto `L'` which is
   `C^n` in both directions induces a `C^n` diffeomorphism of quotients, which is additive.
 * `Submodule.orbitRelQuotientDiffeomorphQuotient`: the orbit space of translation by `L` is `C^n`
-  diffeomorphic to the coset space `E ⧸ L.toAddSubgroup`.
+  diffeomorphic to the coset space `E ⧸ L.toAddSubgroup`, by an additive equivalence.
 * `Submodule.orbitRelQuotientProdDiffeomorph`: the quotient of `E × E'` by `L.prod L'` is `C^n`
   diffeomorphic to the product of the quotients by `L` and by `L'`, by an additive equivalence.
 * `Submodule.isImmersion_orbitRelQuotientMap_subtype`: for a subspace `V` with a closed
@@ -525,6 +525,23 @@ def Submodule.orbitRelQuotientDiffeomorphQuotient (n : ℕ∞ω) :
       (L.toAddSubgroup.contMDiff_quotient_iff (I := 𝓘(𝕜, E)) (n := n) le_rfl _).2 <|
       (TauCeti.isLocalDiffeomorph_addQuotientMk (G := L) (I := 𝓘(𝕜, E)) (n := n)).contMDiff.congr
         L.orbitRelQuotientAddEquiv_symm_mk }
+
+/-- As a map, the diffeomorphism `Submodule.orbitRelQuotientDiffeomorphQuotient` is the additive
+equivalence `Submodule.orbitRelQuotientAddEquiv`, whose target `E ⧸ L` is by definition the coset
+space `E ⧸ L.toAddSubgroup`. This is not a `simp` lemma: `simp` evaluates the diffeomorphism on
+orbits, as a coset of `L.toAddSubgroup`, by `Submodule.orbitRelQuotientDiffeomorphQuotient_mk`. -/
+theorem Submodule.coe_orbitRelQuotientDiffeomorphQuotient (n : ℕ∞ω) :
+    haveI : DiscreteTopology L.toAddSubgroup := ‹DiscreteTopology L›
+    ⇑(L.orbitRelQuotientDiffeomorphQuotient (𝕜 := 𝕜) n) = L.orbitRelQuotientAddEquiv :=
+  (rfl)
+
+/-- As a map, the inverse of `Submodule.orbitRelQuotientDiffeomorphQuotient` is the inverse of the
+additive equivalence `Submodule.orbitRelQuotientAddEquiv`. As for
+`Submodule.coe_orbitRelQuotientDiffeomorphQuotient`, this is not a `simp` lemma. -/
+theorem Submodule.coe_orbitRelQuotientDiffeomorphQuotient_symm (n : ℕ∞ω) :
+    haveI : DiscreteTopology L.toAddSubgroup := ‹DiscreteTopology L›
+    ⇑(L.orbitRelQuotientDiffeomorphQuotient (𝕜 := 𝕜) n).symm = L.orbitRelQuotientAddEquiv.symm :=
+  (rfl)
 
 @[simp]
 theorem Submodule.orbitRelQuotientDiffeomorphQuotient_mk (n : ℕ∞ω) (x : E) :

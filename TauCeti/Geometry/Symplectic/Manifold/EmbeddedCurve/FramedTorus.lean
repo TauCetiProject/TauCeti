@@ -37,7 +37,8 @@ square-zero torus has both, and that no other curve does.
   `genus_eq_one_and_intersectionForm_self_eq_zero_iff_exists_contMDiff_forall_ne_zero`). In
   terms of classes, a subset `S` is the image of a framed torus exactly when it is an embedded
   pseudoholomorphic image with `[S] · [S] = 0` and `⟨c₁(TX, J), [S]⟩ = 0`
-  (`TauCeti.isEmbeddedPseudoholomorphicImage_and_self_eq_zero_and_firstChernClass_eq_zero_iff`).
+  (`TauCeti.IsEmbeddedPseudoholomorphicImage.`
+  `and_intersectionForm_self_eq_zero_and_singularKronecker_firstChernClass_eq_zero_iff`).
   These are the images that may carry a multiplicity above one in the count.
 
 ## References
@@ -198,12 +199,14 @@ theorem genus_eq_one_and_intersectionForm_self_eq_zero_iff_exists_contMDiff_fora
 
 end EmbeddedPseudoholomorphicCurve
 
+namespace IsEmbeddedPseudoholomorphicImage
+
 /-- **The images of framed lattice tori, by their classes.** A subset `S` of a closed almost complex
 four-manifold is an embedded pseudoholomorphic image with `[S] · [S] = 0`, for some orientation of
 `X`, and `⟨c₁(TX, J), [S]⟩ = 0` exactly when it is the image of a smooth pseudoholomorphic embedding
 of a complex torus `ℂ ⧸ Λ` whose normal line, with the complex structure induced by `J`, has a
 smooth nowhere vanishing section. -/
-theorem isEmbeddedPseudoholomorphicImage_and_self_eq_zero_and_firstChernClass_eq_zero_iff
+theorem and_intersectionForm_self_eq_zero_and_singularKronecker_firstChernClass_eq_zero_iff
     [CompactSpace X] (G' : Type) [NormedAddCommGroup G'] [NormedSpace ℂ G'] [FiniteDimensional ℂ G']
     [Fact (finrank ℝ E = 2 * finrank ℂ G')] (o : HomologicalOrientation X E 4)
     (hE : finrank ℝ E = 4) (S : Set X) :
@@ -239,5 +242,7 @@ theorem isEmbeddedPseudoholomorphicImage_and_self_eq_zero_and_firstChernClass_eq
     rw [hD]
     exact ⟨D.isEmbeddedPseudoholomorphicImage, h0,
       (D.singularKronecker_firstChernClass_homologyClass_eq_zero_iff_genus_eq_one G' o hE h0).2 hg⟩
+
+end IsEmbeddedPseudoholomorphicImage
 
 end TauCeti
