@@ -13,6 +13,7 @@ import Mathlib.Analysis.Normed.Module.Connected
 import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.Analysis.Complex.ParametricIntegralHolomorphy
+import TauCeti.Analysis.RCLike.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 
 /-!
@@ -53,13 +54,16 @@ function on `0 < re c`.
 * `TauCeti.analyticOnNhd_complexHurwitzZeta`: it is jointly analytic in `(s, c)` on `s ≠ 1`,
   `0 < re c`; `TauCeti.complexHurwitzZeta_eq_of_analyticOnNhd` says that for fixed `c` it is the
   only function analytic on `s ≠ 1` that extends the series.
-* `TauCeti.complexHurwitzZeta_add_one`, `TauCeti.complexHurwitzZeta_ofReal`: the shift relation
-  `ζ_H(s, c + 1) = ζ_H(s, c) - c ^ (-s)`, and agreement with Mathlib's `hurwitzZeta` for real
-  `0 < c ≤ 1` off `s = 1`.
+* `TauCeti.complexHurwitzZeta_add_natCast`, `TauCeti.complexHurwitzZeta_add_one`,
+  `TauCeti.complexHurwitzZeta_ofReal`: the shift relations
+  `ζ_H(s, c + k) = ζ_H(s, c) - ∑_{j < k} (j + c) ^ (-s)` and `ζ_H(s, c + 1) = ζ_H(s, c) - c ^ (-s)`,
+  and agreement with Mathlib's `hurwitzZeta` for real `0 < c ≤ 1` off `s = 1`.
 * `TauCeti.analyticOnNhd_complexHurwitzZeta_sub_inv_Gamma_div`: removing `Γ(s)⁻¹ / (s - 1)`
-  leaves a function jointly analytic on `0 < re c`, so the only singularity is a simple pole at
-  `s = 1`, and `TauCeti.tendsto_sub_one_mul_complexHurwitzZeta` gives its residue `1`.
-* `TauCeti.complexHurwitzZeta_neg_natCast`, `TauCeti.complexHurwitzZeta_zero`: the values
+  leaves a function jointly analytic on `0 < re c` (for fixed `c`, an entire function of `s`:
+  `TauCeti.analyticOnNhd_complexHurwitzZeta_sub_inv_Gamma_div_left`), so the only singularity is a
+  simple pole at `s = 1`, and `TauCeti.tendsto_sub_one_mul_complexHurwitzZeta` gives its
+  residue `1`.
+* `TauCeti.complexHurwitzZeta_neg_natCast`, `TauCeti.complexHurwitzZeta_zero_left`: the values
   `ζ_H(-m, c) = -B_{m + 1}(c) / (m + 1)` and `ζ_H(0, c) = 1 / 2 - c`.
 * `TauCeti.complexHurwitzContinuation_exists`: the joint continuation and its regularization
   `(s - 1) ζ_H(s, c)` at the pole, packaged as a single statement.
@@ -103,11 +107,6 @@ private theorem norm_ofReal_lt_two_pi {t : ℝ} (ht : t ∈ Ioc (0 : ℝ) 1) :
     ‖(t : ℂ)‖ < 2 * Real.pi := by
   rw [norm_real, Real.norm_of_nonneg ht.1.le]
   linarith [ht.2, Real.two_le_pi]
-
-private theorem abs_re_sub_re_le_of_dist_le {z w : ℂ} {ρ : ℝ} (h : dist z w ≤ ρ) :
-    |z.re - w.re| ≤ ρ := by
-  rw [dist_eq_norm] at h
-  simpa using (abs_re_le_norm (z - w)).trans h
 
 private theorem continuousOn_headIntegrand (N : ℕ) (p : ℂ × ℂ) :
     ContinuousOn (headIntegrand N p) (Ioc 0 1) := by
@@ -177,8 +176,10 @@ private theorem analyticOnNhd_headIntegral (N : ℕ) :
     refine ⟨closedBall p₀ ρ, closedBall_mem_nhds p₀ (by linarith), g, hg, ?_⟩
     filter_upwards [ae_restrict_mem measurableSet_Ioc] with t ht p hp
     rw [mem_closedBall, Prod.dist_eq, max_le_iff] at hp
-    exact hle p (by linarith [(abs_le.1 (abs_re_sub_re_le_of_dist_le hp.1)).1])
-      (mem_closedBall.2 hp.2) t ht
+    have hs : |p.1.re - p₀.1.re| ≤ ρ := by
+      simpa only [RCLike.re_to_complex] using
+        RCLike.abs_re_sub_le_of_mem_closedBall (mem_closedBall.2 hp.1)
+    exact hle p (by linarith [(abs_le.1 hs).1]) (mem_closedBall.2 hp.2) t ht
   · filter_upwards [ae_restrict_mem measurableSet_Ioc] with t ht
     exact (differentiable_headIntegrand N ht).differentiableOn
 
@@ -210,14 +211,19 @@ private theorem exists_norm_gammaIntegrand_le {p₀ : ℂ × ℂ} (hp₀ : 0 < p
   refine ⟨min 1 b, by positivity, fun t ↦ (1 - Real.exp (-1))⁻¹ * (t ^ a * Real.exp (-(b * t))),
     hg.const_mul _, fun p hp t ht ↦ ?_⟩
   rw [mem_closedBall, Prod.dist_eq, max_le_iff] at hp
-  have hs := abs_le.1 ((abs_re_sub_re_le_of_dist_le hp.1).trans (min_le_left _ _))
-  have hc := abs_le.1 ((abs_re_sub_re_le_of_dist_le hp.2).trans (min_le_right _ _))
+  have hs : |p.1.re - p₀.1.re| ≤ min 1 b := by
+    simpa only [RCLike.re_to_complex] using
+      RCLike.abs_re_sub_le_of_mem_closedBall (mem_closedBall.2 hp.1)
+  have hc : |p.2.re - p₀.2.re| ≤ min 1 b := by
+    simpa only [RCLike.re_to_complex] using
+      RCLike.abs_re_sub_le_of_mem_closedBall (mem_closedBall.2 hp.2)
+  replace hs := abs_le.1 (hs.trans (min_le_left _ _))
+  replace hc := abs_le.1 (hc.trans (min_le_right _ _))
   have ht1 : 1 < t := ht
   have ht0 : 0 < t := lt_trans one_pos ht1
   have hcb : b ≤ p.2.re := by linarith [hc.1, hb']
   have hden : (1 : ℂ) - exp (-(t : ℂ)) = ((1 - Real.exp (-t) : ℝ) : ℂ) := by
-    push_cast [ofReal_exp]
-    rfl
+    rw [ofReal_sub, ofReal_one, ofReal_exp, ofReal_neg]
   have hden_le : 1 - Real.exp (-1) ≤ 1 - Real.exp (-t) := by
     linarith [Real.exp_le_exp.2 (by linarith : -t ≤ -1)]
   rw [gammaIntegrand, norm_mul, norm_div, hden, norm_real,
@@ -427,6 +433,14 @@ theorem analyticOnNhd_complexHurwitzZeta_left {c : ℂ} (hc : 0 < c.re) :
   AnalyticAt.comp (f := fun s : ℂ ↦ (s, c)) (x := s)
     (analyticOnNhd_complexHurwitzZeta (s, c) ⟨hs, hc⟩) (analyticAt_id.prod analyticAt_const)
 
+/-- For `0 < re c`, removing the polar part `Γ(s)⁻¹ / (s - 1)` from the continued Hurwitz zeta
+function leaves an entire function of `s`. -/
+theorem analyticOnNhd_complexHurwitzZeta_sub_inv_Gamma_div_left {c : ℂ} (hc : 0 < c.re) :
+    AnalyticOnNhd ℂ (fun s ↦ complexHurwitzZeta s c - (Gamma s)⁻¹ / (s - 1)) univ := fun s _ ↦
+  AnalyticAt.comp (f := fun s : ℂ ↦ (s, c)) (x := s)
+    (analyticOnNhd_complexHurwitzZeta_sub_inv_Gamma_div (s, c) hc)
+    (analyticAt_id.prod analyticAt_const)
+
 /-- **Uniqueness of the continuation.** For `0 < re c`, every function of `s` that is analytic on
 `s ≠ 1` and agrees with the Hurwitz series on `1 < re s` agrees with `TauCeti.complexHurwitzZeta`
 on `s ≠ 1`. -/
@@ -440,30 +454,38 @@ theorem complexHurwitzZeta_eq_of_analyticOnNhd {c : ℂ} (hc : 0 < c.re) {g : �
     (by norm_num : (2 : ℂ) ∈ ({1}ᶜ : Set ℂ)) (mem_of_superset hV fun s hs ↦ ?_) hs
   exact (complexHurwitzZeta_eq_complexHurwitzSeries hs hc).trans (hgs s hs)
 
+/-- The shift relation `ζ_H(s, c + k) = ζ_H(s, c) - ∑_{j < k} exp (-s log (j + c))` of the
+continued Hurwitz zeta function, for `0 < re c`. Both sides have the same polar part
+`Γ(s)⁻¹ / (s - 1)`, so the relation holds also at `s = 1`, for the values the definition assigns
+there. -/
+theorem complexHurwitzZeta_add_natCast (s : ℂ) {c : ℂ} (hc : 0 < c.re) (k : ℕ) :
+    complexHurwitzZeta s (c + k) =
+      complexHurwitzZeta s c - ∑ j ∈ Finset.range k, exp (-s * log (j + c)) := by
+  have hck : 0 < (c + k).re := by
+    simp only [add_re, natCast_re]
+    linarith [(Nat.cast_nonneg k : (0 : ℝ) ≤ k)]
+  -- Compare the parts without the pole, which are entire in `s`.
+  have hsum : AnalyticOnNhd ℂ (fun s : ℂ ↦ ∑ j ∈ Finset.range k, exp (-s * log (j + c))) univ :=
+    fun _ _ ↦ Finset.analyticAt_fun_sum _ fun _ _ ↦ (analyticAt_id.neg.mul analyticAt_const).cexp
+  have hV : {s : ℂ | 1 < s.re} ∈ 𝓝 (2 : ℂ) :=
+    (isOpen_lt continuous_const continuous_re).mem_nhds (by norm_num)
+  have h := AnalyticOnNhd.eqOn_of_preconnected_of_eventuallyEq
+    (analyticOnNhd_complexHurwitzZeta_sub_inv_Gamma_div_left hck)
+    ((analyticOnNhd_complexHurwitzZeta_sub_inv_Gamma_div_left hc).sub hsum) isPreconnected_univ
+    (mem_univ 2) (mem_of_superset hV fun w (hw : 1 < w.re) ↦ ?_) (mem_univ s)
+  · simp only [Pi.sub_apply] at h
+    linear_combination h
+  · simp only [Pi.sub_apply, mem_ofPred_eq]
+    rw [complexHurwitzZeta_eq_complexHurwitzSeries hw hck,
+      complexHurwitzZeta_eq_complexHurwitzSeries hw hc, complexHurwitzSeries_add_natCast c hw]
+    ring
+
 /-- The shift relation `ζ_H(s, c + 1) = ζ_H(s, c) - exp (-s log c)` of the continued Hurwitz zeta
 function, for `0 < re c`. Both sides have the same polar part `Γ(s)⁻¹ / (s - 1)`, so the relation
 holds also at `s = 1`, for the values the definition assigns there. -/
 theorem complexHurwitzZeta_add_one (s : ℂ) {c : ℂ} (hc : 0 < c.re) :
     complexHurwitzZeta s (c + 1) = complexHurwitzZeta s c - exp (-s * log c) := by
-  have hc1 : 0 < (c + 1).re := by simp only [add_re, one_re]; linarith
-  -- Compare the parts without the pole, which are entire in `s`.
-  have hG {c' : ℂ} (hc' : 0 < c'.re) : AnalyticOnNhd ℂ
-      (fun s ↦ complexHurwitzZeta s c' - (Gamma s)⁻¹ / (s - 1)) univ := fun s _ ↦
-    AnalyticAt.comp (f := fun s : ℂ ↦ (s, c')) (x := s)
-      (analyticOnNhd_complexHurwitzZeta_sub_inv_Gamma_div (s, c') hc')
-      (analyticAt_id.prod analyticAt_const)
-  have hexp : AnalyticOnNhd ℂ (fun s : ℂ ↦ exp (-s * log c)) univ := fun _ _ ↦
-    (analyticAt_id.neg.mul analyticAt_const).cexp
-  have hV : {s : ℂ | 1 < s.re} ∈ 𝓝 (2 : ℂ) :=
-    (isOpen_lt continuous_const continuous_re).mem_nhds (by norm_num)
-  have h := (hG hc1).eqOn_of_preconnected_of_eventuallyEq ((hG hc).sub hexp) isPreconnected_univ
-    (mem_univ 2) (mem_of_superset hV fun w (hw : 1 < w.re) ↦ ?_) (mem_univ s)
-  · simp only [Pi.sub_apply] at h
-    linear_combination h
-  · simp only [Pi.sub_apply, mem_ofPred_eq]
-    rw [complexHurwitzZeta_eq_complexHurwitzSeries hw hc1,
-      complexHurwitzZeta_eq_complexHurwitzSeries hw hc, complexHurwitzSeries_add_one c hw]
-    ring
+  simpa using complexHurwitzZeta_add_natCast s hc 1
 
 /-- For real `0 < a ≤ 1` and `s ≠ 1`, the continued Hurwitz zeta function is Mathlib's
 `HurwitzZeta.hurwitzZeta a s`, read at the representative `a` of its class in `ℝ / ℤ`. -/
@@ -478,9 +500,7 @@ theorem complexHurwitzZeta_ofReal {a : ℝ} (ha : 0 < a) (ha' : a ≤ 1) {s : �
 theorem tendsto_sub_one_mul_complexHurwitzZeta {c : ℂ} (hc : 0 < c.re) :
     Tendsto (fun s ↦ (s - 1) * complexHurwitzZeta s c) (𝓝[≠] 1) (𝓝 1) := by
   have hG : ContinuousAt (fun s ↦ complexHurwitzZeta s c - (Gamma s)⁻¹ / (s - 1)) 1 :=
-    (AnalyticAt.comp (f := fun s : ℂ ↦ (s, c)) (x := 1)
-      (analyticOnNhd_complexHurwitzZeta_sub_inv_Gamma_div (1, c) hc)
-      (analyticAt_id.prod analyticAt_const)).continuousAt
+    (analyticOnNhd_complexHurwitzZeta_sub_inv_Gamma_div_left hc 1 (mem_univ 1)).continuousAt
   have hlim : Tendsto (fun s ↦ (s - 1) * (complexHurwitzZeta s c - (Gamma s)⁻¹ / (s - 1)) +
       (Gamma s)⁻¹) (𝓝 1) (𝓝 1) := by
     simpa using ((tendsto_id.sub (tendsto_const_nhds (x := (1 : ℂ)))).mul hG.tendsto).add
@@ -526,7 +546,7 @@ theorem complexHurwitzZeta_neg_natCast (m : ℕ) (c : ℂ) :
   · simp
 
 /-- The value `ζ_H(0, c) = 1 / 2 - c` of the continued Hurwitz zeta function. -/
-theorem complexHurwitzZeta_zero (c : ℂ) : complexHurwitzZeta 0 c = 1 / 2 - c := by
+theorem complexHurwitzZeta_zero_left (c : ℂ) : complexHurwitzZeta 0 c = 1 / 2 - c := by
   have h := complexHurwitzZeta_neg_natCast 0 c
   simp only [Nat.cast_zero, neg_zero, zero_add, Polynomial.bernoulli_one, map_sub, aeval_X,
     map_inv₀, aeval_C, map_ofNat, div_one] at h
