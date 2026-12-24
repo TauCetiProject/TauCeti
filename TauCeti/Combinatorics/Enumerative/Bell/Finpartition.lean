@@ -75,8 +75,9 @@ theorem card_filter_map_card_parts_eq_bell (s : Finset α) {m : Multiset ℕ} (h
     obtain rfl : s = ∅ := card_eq_zero.1 (by simpa using hs.symm)
     -- The empty set has exactly one partition, with no blocks.
     have hP (P : Finpartition (∅ : Finset α)) : P.parts = ∅ := parts_eq_empty_iff.2 rfl
-    rw [Multiset.bell_zero, filter_true_of_mem fun P _ => by simp [hP], card_univ]
-    exact Fintype.card_unique (α := Finpartition (⊥ : Finset α))
+    rw [Multiset.bell_zero, filter_true_of_mem fun P _ => by simp [hP], card_univ,
+      ← bot_eq_empty]
+    exact Fintype.card_unique
   | cons a m ih =>
     have ha : a ≠ 0 := fun h => hm (h ▸ Multiset.mem_cons_self _ _)
     have hm' : 0 ∉ m := fun h => hm (Multiset.mem_cons_of_mem h)
@@ -93,8 +94,7 @@ theorem card_filter_map_card_parts_eq_bell (s : Finset α) {m : Multiset ℕ} (h
       have key : ∀ B ∈ P.parts, #B = a →
           ((P.parts.erase B).val.map card = m ↔ P.parts.val.map card = a ::ₘ m) := by
         intro B hB hBa
-        rw [← Multiset.cons_erase hB, Multiset.map_cons, hBa, Multiset.cons_inj_right,
-          erase_val]
+        rw [← Multiset.cons_erase hB, Multiset.map_cons, hBa, Multiset.cons_inj_right, erase_val]
       split_ifs with h
       · rw [← h, Multiset.count_map, ← filter_val, ← card_def, card_filter]
         exact sum_congr rfl fun B hB => if_congr
@@ -110,10 +110,15 @@ theorem card_filter_map_card_parts_eq_bell (s : Finset α) {m : Multiset ℕ} (h
           ← ih (s \ B) hm' (by rw [card_sdiff_of_subset hBs]; omega), card_filter]
         simp only [hBa, true_and]
       · simp [hBa]
-    rw [sum_congr rfl fun P _ => hP P, ← sum_filter, sum_const, smul_eq_mul, sum_filter,
-      sum_congr rfl hB, ← sum_filter, ← powersetCard_eq_filter, sum_const, card_powersetCard,
-      smul_eq_mul, ← hs, add_comm a, ← Multiset.bell_cons_mul_count m ha] at hcount
-    exact Nat.eq_of_mul_eq_mul_right
-      (Multiset.count_pos.2 (Multiset.mem_cons_self _ _)) hcount
+    refine Nat.eq_of_mul_eq_mul_right (Multiset.count_pos.2 (Multiset.mem_cons_self a m)) ?_
+    calc #{P : Finpartition s | P.parts.val.map card = a ::ₘ m} * (a ::ₘ m).count a
+        = ∑ P : Finpartition s, ∑ B ∈ P.parts,
+            if #B = a ∧ (P.parts.erase B).val.map card = m then 1 else 0 := by
+          rw [sum_congr rfl fun P _ => hP P, ← sum_filter, sum_const, smul_eq_mul]
+      _ = ∑ _B ∈ s.powersetCard a, m.bell := by
+          rw [hcount, sum_filter, sum_congr rfl hB, ← sum_filter, powersetCard_eq_filter]
+      _ = (#s).choose a * m.bell := by rw [sum_const, card_powersetCard, smul_eq_mul]
+      _ = (a ::ₘ m).bell * (a ::ₘ m).count a := by
+          rw [Multiset.bell_cons_mul_count m ha, ← hs, add_comm]
 
 end Finpartition

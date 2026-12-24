@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Combinatorics.Enumerative.Partition.Basic
 public import Mathlib.SetTheory.Cardinal.Finite
-public import TauCeti.Combinatorics.Enumerative.Bell.Finpartition
 public import TauCeti.Order.Partition.Perm
 public import TauCeti.Order.Partition.Setoid
 
@@ -24,14 +24,9 @@ Pullback by a permutation moves the blocks by the inverse permutation
 exactly when one is such a pullback of the other (`Setoid.sizes_eq_iff`). Thus a
 permutation-invariant weight on labelled partitions depends only on their block sizes.
 
-The block sizes are positive and add up to the number of labels, so they form a partition
-`Setoid.sizesPartition` of `Nat.card α` in the sense of `Nat.Partition`. Every partition of
-`Nat.card α` arises this way (`Setoid.sizesPartition_surjective`): a multiset `m` of positive
-integers with sum `Nat.card α` is the size multiset of exactly `Multiset.bell m` setoids on `α`
-(`Setoid.card_sizes`). By `Setoid.sizes_eq_iff` this is the size of each orbit of the relabelling
-action: under a permutation-invariant law on the partitions of `α`, the probability that the
-block sizes are `m` is `Multiset.bell m` times the probability of any one partition with these
-block sizes.
+The block sizes are positive (`Setoid.zero_notMem_sizes`) and add up to the number of labels
+(`Setoid.sum_sizes`), so they form a partition `Setoid.sizesPartition` of `Nat.card α` in the
+sense of `Nat.Partition`.
 -/
 
 public section
@@ -144,33 +139,5 @@ noncomputable def sizesPartition [Finite α] (p : Setoid α) : (Nat.card α).Par
 @[simp]
 theorem sizesPartition_parts [Finite α] (p : Setoid α) : p.sizesPartition.parts = p.sizes := by
   rw [sizesPartition]
-
-/-- **Partitions with given block sizes.** If `m` is a multiset of positive integers with sum
-`Nat.card α`, then exactly `Multiset.bell m` setoids on `α` have the block sizes `m`. -/
-theorem card_sizes [Finite α] {m : Multiset ℕ} (hm : 0 ∉ m) (hs : m.sum = Nat.card α) :
-    Nat.card {p : Setoid α // p.sizes = m} = m.bell := by
-  classical
-  let _ := Fintype.ofFinite α
-  rw [← Finpartition.card_filter_map_card_parts_eq_bell (Finset.univ : Finset α) hm
-    (by rw [hs, Finset.card_univ, Nat.card_eq_fintype_card]), ← Fintype.card_subtype,
-    ← Nat.card_eq_fintype_card]
-  exact Nat.card_congr (Finpartition.equivSetoid.symm.subtypeEquiv fun p => by
-    rw [sizes_def, Finpartition.equivSetoid_symm_apply])
-
-/-- A multiset is the size multiset of a partition of `α` exactly when its entries are positive
-and add up to `Nat.card α`. -/
-theorem exists_sizes_eq_iff [Finite α] {m : Multiset ℕ} :
-    (∃ p : Setoid α, p.sizes = m) ↔ 0 ∉ m ∧ m.sum = Nat.card α := by
-  refine ⟨fun ⟨p, hp⟩ => hp ▸ ⟨p.zero_notMem_sizes, p.sum_sizes⟩, fun ⟨hm, hs⟩ => ?_⟩
-  obtain ⟨⟨p, hp⟩⟩ := (Nat.card_pos_iff.1 ((card_sizes hm hs).symm ▸ m.bell_pos)).1
-  exact ⟨p, hp⟩
-
-/-- Every partition of `Nat.card α` is the multiset of block sizes of a partition of `α`. -/
-theorem sizesPartition_surjective [Finite α] :
-    Function.Surjective (sizesPartition : Setoid α → (Nat.card α).Partition) := by
-  intro q
-  obtain ⟨p, hp⟩ := exists_sizes_eq_iff.2
-    ⟨fun h => (q.parts_pos h).ne rfl, q.parts_sum⟩
-  exact ⟨p, Nat.Partition.ext hp⟩
 
 end Setoid
