@@ -8,8 +8,6 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Hom
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Pair.VanishingDescents
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting.AdelicIwasawa
-import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting.Hom.Basic
-import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Adapted.Basic
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.Pair.Laws
 
 /-!
@@ -31,22 +29,20 @@ against the zero term of the theta kernel of `f` on `Hom(V, T)`, twisted by `a �
 is zero for every `g ∈ G(s)`. By the Iwasawa decomposition `g κ = n(c, z) m(m, g₀)` with `κ`
 in the standard compact subgroup; the unipotent element acts trivially on the zero term, the Levi
 element by a scalar times `ω_{a,b}(g₀, h)`, and the zero term of the vacuum `ω(κ⁻¹, 1) f` is a
-vacuum above `A` on `Hom(V₀, T)`, so the integral is a multiple of a descent of `Y` to `V₀`.
+vacuum above `A` on `Hom(V₀, T)` (`TauCeti.IsotropicSplitting.projOn_zeroTerm_homSource`), so the
+integral is a multiple of a descent of `Y` to `V₀`.
 
 This is the first step of the vanishing of descents from `V₀` to `V₀` plus hyperbolic planes:
 the zero term contributes nothing to the descent of `Y` to `V`.
 
 ## Main results
 
-* `TauCeti.IsotropicSplitting.projOn_zeroTerm_homSource`: the zero term of a vacuum above `A` is a
-  vacuum above `A`.
 * `TauCeti.WeilData.DescentsVanish.integral_zeroTerm_homSource_mul_eq_zero`: vanishing descents to
   `V₀` kill the zero term of the theta kernel of `Hom(V, T)`.
 
 ## Attribution
 
-Ported from `New.SiegelWeil.projOn_homSlice_zero` and
-`New.SiegelWeil.DescentsVanish.integral_homSlice_eq_zero` in
+Ported from `New.SiegelWeil.DescentsVanish.integral_homSlice_eq_zero` in
 `src/New/OneLift/FalseLifts/HyperbolicPlaneStep.lean` of the community Riemann Hypothesis
 repository (https://github.com/leanprover-community/riemann-hypothesis, commit `bc0e48a9c6`,
 Apache 2.0, Copyright 2026 Anthropic, PBC; it descends from https://github.com/lsernau/grh-lean).
@@ -62,39 +58,6 @@ open Matrix MeasureTheory NumberField TauCeti.GlobalNumberFields.HeckeCharacter
 open scoped NumberField.AdeleRing
 
 namespace TauCeti
-
-namespace IsotropicSplitting
-
-open ReproducingModel WeilData FramedHermitianSpace
-
-variable {E : Type} [Field E] [NumberField E] [IsCMField E] {n n₀ n' p : Type*} [Fintype n]
-  [DecidableEq n] [Fintype n₀] [DecidableEq n₀] [Fintype n'] [DecidableEq n'] [Fintype p]
-  [DecidableEq p] {s : n → ℤˣ} {s₀ : n₀ → ℤˣ} {s' : n' → ℤˣ} {V : FramedHermitianSpace E s}
-  {V₀ : FramedHermitianSpace E s₀} (D : IsotropicSplitting V.gram V₀.gram p)
-  (T : FramedHermitianSpace E s')
-  {Φ : CMType E} (W : WeilData Φ)
-  (μ : Measure (((n' × p → InfiniteAdeleRing E) × (n' × p → 𝔸ᶠ[E])) ⧸
-    (FramedHermitianSpace.standard E (n' × p)).rationalVectors.range)) [μ.IsAddRightInvariant]
-  {θ : W.spaceOfData (pairSigns s' s) →L[ℂ] ℂ} {θ₀ : W.spaceOfData (pairSigns s' s₀) →L[ℂ] ℂ}
-  (hθ : IsLatticeInvariant (V.hom T).rationalVectors θ)
-  {ν₀ : Measure (((n' × n₀ → InfiniteAdeleRing E) × (n' × n₀ → 𝔸ᶠ[E])) ⧸
-    (V₀.hom T).rationalVectors.range)}
-  [IsFiniteMeasure ν₀] [ν₀.IsAddRightInvariant] {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ₄ 4)
-  (h₇ : IsPrimitiveRoot ζ₇ 7) (hθ₀ : IsThetaFunctional (V₀.hom T).rationalVectors ν₀ θ₀)
-
-include hθ h₄ h₇ hθ₀ in
-/-- **The zero term of a vacuum is a vacuum**: if `D` is base-adapted and `f ∈ 𝒮(Hom(V, T))` is a
-vacuum above `A`, then so is its zero term along the induced splitting of `Hom(V, T)`. -/
-theorem projOn_zeroTerm_homSource (hD : IsBaseAdapted V V₀ D)
-    {A : Set (HeightOneSpectrum (𝓞 E))} {f : W.spaceOfData (pairSigns s' s)}
-    (hf : W.projOn (pairSigns s' s) A f = f) :
-    W.projOn (pairSigns s' s₀) A ((D.homSource T).zeroTerm W μ θ θ₀ f) =
-      (D.homSource T).zeroTerm W μ θ θ₀ f := by
-  have h := (D.isAdapted_homSource T hD).apply_dataWeilRep_projOn_eq_ite W h₄ h₇
-    ((D.homSource T).isMixedLaw_slice W μ hθ hθ₀) A 0 f
-  simpa [hf, Prod.mk_zero_zero, slice_zero] using h.symm
-
-end IsotropicSplitting
 
 namespace WeilData
 
@@ -169,7 +132,7 @@ theorem DescentsVanish.integral_zeroTerm_homSource_mul_eq_zero (hD : IsBaseAdapt
     simpa only [ThetaKernel.lift_def, ThetaKernel.swap_omega_apply, ThetaKernel.swap_theta,
       pairThetaKernel_omega, pairThetaKernel_theta, Pi.zero_apply] using
       congrFun ((W.descentsVanish_iff _).1 hY _
-        (D.projOn_zeroTerm_homSource T W μ hθ h₄ h₇ hθ₀ hD hf')) g₀
+        (D.projOn_zeroTerm_homSource T W μ hD hθ₀ hf')) g₀
   simp only [h_term, map_smul, smul_eq_mul, mul_assoc, integral_const_mul, h_descent, mul_zero]
 
 end WeilData

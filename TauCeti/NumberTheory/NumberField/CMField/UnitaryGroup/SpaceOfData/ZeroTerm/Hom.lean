@@ -15,6 +15,7 @@ import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.Determi
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.Pair.Basic
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.Restriction
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting.Determinant
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Adapted.Basic
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Adapted.Slice
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Integrable
 import TauCeti.NumberTheory.NumberField.Global.Adeles.Haar.Prod
@@ -46,6 +47,8 @@ The splitting also induces a splitting of `Hom(T, V)` over `Hom(T, V₀)`
   slice of the induced splitting at `t^{-*} X`, where `t = (x_T⁻¹)* ⊗ 1` is the point to which the
   induced splitting of a base-adapted `D` is adapted.
 * `TauCeti.IsotropicSplitting.homSlice_zero`: the matrix slice at `0` is the zero term.
+* `TauCeti.IsotropicSplitting.projOn_zeroTerm_homSource`: for a base-adapted splitting, the zero
+  term of `Hom(V, T)` of a vacuum above a set of places is a vacuum above it.
 * `TauCeti.IsotropicSplitting.hasSum_apply_homSlice`: the theta expansion
   `θ(f) = ∑_{ξ ∈ M_{n′×p}(E)} θ₀(f[x_T⁻¹ ξ])`.
 * `TauCeti.IsotropicSplitting.zeroTerm_homSource_swap`: the zero term of `Hom(V, T)` for the
@@ -88,7 +91,9 @@ zero term invariance step of `New.Space.Splitting.homSlice_radicalElement` and t
 `src/Lib/Weil/DualPair/MixedModel.lean`, and from `New.Exchange.homSlice_eq_adapted_slice` in
 `src/Lib/Weil/MixedModel/AdaptedSplitting.lean`, and the step on the matrix slices of
 `New.Exchange.lineTerm_pairWeil_radicalElement` in `src/Lib/SiegelWeil/Tower/ConstantTerm.lean`
-(`TauCeti.IsotropicSplitting.homSlice_pairWeilRep_one_left`), of the community Riemann Hypothesis
+(`TauCeti.IsotropicSplitting.homSlice_pairWeilRep_one_left`), and from
+`New.SiegelWeil.projOn_homSlice_zero` in `src/New/OneLift/FalseLifts/HyperbolicPlaneStep.lean`
+(`TauCeti.IsotropicSplitting.projOn_zeroTerm_homSource`), of the community Riemann Hypothesis
 repository (https://github.com/leanprover-community/riemann-hypothesis, commit `bc0e48a9c6`,
 Apache 2.0; it descends from https://github.com/lsernau/grh-lean). The source fixes `θ` to be the
 theta functional; here `θ` is any lattice invariant form, and the measures are those of
@@ -179,6 +184,19 @@ theorem homSlice_inv_frame_mul_map (ξ : Matrix n' p E) :
   simp only [← Matrix.mul_assoc, Units.mul_inv, Matrix.one_mul, adelicUncurry_map]
 
 variable {θ θ₀}
+
+/-- **The zero term of a vacuum is a vacuum**: if `D` is base-adapted and `f` is a vacuum above a
+set `A` of finite places, then so is its zero term along the induced splitting of `Hom(V, T)`, for
+`θ₀` a theta functional of `Hom(V₀, T)`. -/
+theorem projOn_zeroTerm_homSource (hD : IsBaseAdapted V V₀ D)
+    {ν₀ : Measure (((n' × n₀ → InfiniteAdeleRing E) × (n' × n₀ → 𝔸ᶠ[E])) ⧸
+      (V₀.hom T).rationalVectors.range)} [IsFiniteMeasure ν₀] [ν₀.IsAddRightInvariant]
+    (hθ₀ : IsThetaFunctional (V₀.hom T).rationalVectors ν₀ θ₀)
+    {A : Set (IsDedekindDomain.HeightOneSpectrum (𝓞 E))} {f : W.spaceOfData (pairSigns s' s)}
+    (hf : W.projOn (pairSigns s' s) A f = f) :
+    W.projOn (pairSigns s' s₀) A ((D.homSource T).zeroTerm W μ θ θ₀ f) =
+      (D.homSource T).zeroTerm W μ θ θ₀ f :=
+  (D.isAdapted_homSource T hD).projOn_zeroTerm W hθ₀ hf
 
 section Expansion
 
