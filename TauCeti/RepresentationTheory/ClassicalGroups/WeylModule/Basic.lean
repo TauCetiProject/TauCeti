@@ -437,6 +437,17 @@ theorem weylRepOfShape_apply_coe (μ : YoungDiagram) (g : GL (Fin n) k)
         ⨂[k]^μ.card (Fin n → k)) = tensorPowerRep k n μ.card g x :=
   (rfl)
 
+/-- The Weyl module of a shape with no boxes carries the trivial action. -/
+theorem weylRepOfShape_apply_of_card_eq_zero {μ : YoungDiagram} (hμ : μ.card = 0)
+    (g : GL (Fin n) k) (x : (weylModuleOfShape k n μ).toSubmodule) :
+    weylRepOfShape k n μ g x = x := by
+  refine Subtype.ext ?_
+  rw [weylRepOfShape_apply_coe]
+  have key : ∀ (d : ℕ), d = 0 → ∀ y : ⨂[k]^d (Fin n → k), tensorPowerRep k n d g y = y := by
+    rintro d rfl y
+    rw [Representation.tensorPower_zero_apply, LinearMap.id_apply]
+  exact key _ hμ _
+
 /-- **The projection onto the Weyl module of a shape**: the Young symmetrizer of the
 row-superstandard tableau acting on the tensor power, corestricted to its image.  It intertwines
 the action of `GL n k`, and is onto (`TauCeti.weylRepOfShapeProjection_surjective`). -/

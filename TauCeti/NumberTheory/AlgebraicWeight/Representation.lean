@@ -70,6 +70,21 @@ theorem coefficientRep_apply_tprod (a : EmbeddingWeight ι n) (g : ι → GL (Fi
       PiTensorProduct.tprod ℂ fun i ↦ rationalWeylRep ℂ n (a i) (g i) (v i) := by
   simp [coefficientRep_eq]
 
+/-- In rank one the coefficient representation of an embedding weight `a` is the character
+`g ↦ ∏_i det (g i) ^ (a i)₀`. -/
+theorem coefficientRep_fin_one_apply [Fintype ι] (a : EmbeddingWeight ι 1)
+    (g : ι → GL (Fin 1) ℂ) (x : a.CoefficientSpace) :
+    a.coefficientRep g x =
+      (∏ i, (↑(GeneralLinearGroup.det (g i) ^ (a i).val 0) : ℂ)) • x := by
+  have h : a.coefficientRep g =
+      (∏ i, (↑(GeneralLinearGroup.det (g i) ^ (a i).val 0) : ℂ)) • LinearMap.id := by
+    refine PiTensorProduct.ext (MultilinearMap.ext fun v ↦ ?_)
+    rw [LinearMap.compMultilinearMap_apply, LinearMap.compMultilinearMap_apply,
+      coefficientRep_apply_tprod, LinearMap.smul_apply, LinearMap.id_apply]
+    simp only [rationalWeylRep_fin_one_apply]
+    exact (PiTensorProduct.tprod ℂ).map_smul_univ _ _
+  rw [h, LinearMap.smul_apply, LinearMap.id_apply]
+
 -- The general tensor product lemmas ask for a dependent family of additive group instances.
 -- Typeclass search finds each factor's instance pointwise, so assemble the family here.
 private noncomputable local instance (a : EmbeddingWeight ι n) :

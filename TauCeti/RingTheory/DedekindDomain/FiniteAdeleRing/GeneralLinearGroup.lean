@@ -52,6 +52,8 @@ trivial at complementary sets of places
 * `IsDedekindDomain.FiniteAdeleRing.det_ofAdicCompletionMatrix`,
   `IsDedekindDomain.FiniteAdeleRing.det_ofAdicCompletionGL`: the determinant of the matrix placed at
   `v` is the determinant placed at `v`.
+* `IsDedekindDomain.FiniteAdeleRing.ofAdicCompletionGL_scalar`: a scalar matrix placed at `v` is
+  the scalar matrix of the finite idele placed at `v`.
 * `IsDedekindDomain.FiniteAdeleRing.range_ofAdicCompletionGL`: its range is the set of elements
   of `GL_n(𝔸ᶠ)` whose components away from `v` are `1`.
 * `IsDedekindDomain.FiniteAdeleRing.ofAdicCompletionGL_injective`,
@@ -261,6 +263,21 @@ theorem det_ofAdicCompletionGL (v : HeightOneSpectrum R) (g : GL ι (v.adicCompl
     GeneralLinearGroup.det (ofAdicCompletionGL K v g) =
       unitsOfAdicCompletion K v (GeneralLinearGroup.det g) :=
   Units.ext <| by simp
+
+/-- The scalar matrix `u` placed at `v` is the scalar matrix of the finite idele `u` placed at
+`v`. -/
+@[simp]
+theorem ofAdicCompletionGL_scalar (v : HeightOneSpectrum R) (u : (v.adicCompletion K)ˣ) :
+    ofAdicCompletionGL K v (GeneralLinearGroup.scalar ι u) =
+      GeneralLinearGroup.scalar ι (unitsOfAdicCompletion K v u) := by
+  refine Units.ext (matrix_ext fun w ↦ ?_)
+  rw [coe_ofAdicCompletionGL, GeneralLinearGroup.coe_scalar, GeneralLinearGroup.coe_scalar,
+    scalar_apply, scalar_apply, diagonal_map (map_zero _)]
+  obtain rfl | hw := eq_or_ne w v
+  · rw [map_proj_ofAdicCompletionMatrix_self]
+    simp
+  · rw [map_proj_ofAdicCompletionMatrix_of_ne hw, ← diagonal_one]
+    simp [ofAdicCompletion_apply_of_ne K hw]
 
 /-- The projection to the component at `v` is a left inverse of `ofAdicCompletionGL K v`. -/
 theorem leftInverse_map_proj_ofAdicCompletionGL (v : HeightOneSpectrum R) :

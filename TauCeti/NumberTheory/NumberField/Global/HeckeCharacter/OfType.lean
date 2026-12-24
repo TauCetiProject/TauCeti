@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.NumberField.InfinitePlace.Basic
+public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.InfinityType
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.Radial
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Restriction
+public import TauCeti.NumberTheory.NumberField.Global.InfinityType.Basic
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.IdealCharacter
 import TauCeti.Analysis.SpecialFunctions.Complex.ArchimedeanCharacter
 import TauCeti.NumberTheory.NumberField.Global.Ideles.PrincipalPower
@@ -43,7 +45,8 @@ its ideal character converges for `Re s > 1`.
   `finiteComponent_toHeckeCharacter_apply`, `finiteComponent_toHeckeCharacter`), shift
   (`shift_toHeckeCharacter`), radial triviality
   (`toHeckeCharacter_apply_ideleClassNormSection`), complex infinity type
-  (`complexComponent_toHeckeCharacter`, `complexAngularFrequency_toHeckeCharacter`), power
+  (`complexComponent_toHeckeCharacter`, `complexAngularFrequency_toHeckeCharacter`), algebraic
+  infinity type on a totally complex field (`infinityType_toHeckeCharacter`), power
   compatibility (`toHeckeCharacter_pow`), and nontriviality (`pow_ne_one_of_isComplex`,
   `ne_one_of_isComplex`, `exists_toHeckeCharacter_normOne_ne_one`).
 
@@ -301,6 +304,25 @@ theorem complexAngularFrequency_toHeckeCharacter {ψ : (FiniteAdeleRing (𝓞 K)
   have h := (hψ.toHeckeCharacter.complexComponent_eq w).symm.trans
     (hψ.complexComponent_toHeckeCharacter w)
   exact (complexUnitsCharacter_inj.mp h).2
+
+/-- On a totally complex field, the Hecke character of a finite-idele character of angular type `n`
+has the algebraic infinity type `a` when `a` has weight `0` at every place and angular frequency
+`n`. -/
+theorem infinityType_toHeckeCharacter {ψ : (FiniteAdeleRing (𝓞 K) K)ˣ →* ℂˣ}
+    {n : InfinitePlace K → ℤ} (hψ : ψ.IsHeckeOfType n)
+    (a : AlgebraicInfinityType K) (hK : ∀ w : InfinitePlace K, w.IsComplex)
+    (ha : ∀ w : InfinitePlace K, a w.embedding + a (ComplexEmbedding.conjugate w.embedding) = 0)
+    (hn : ∀ w : InfinitePlace K, a w.embedding - a (ComplexEmbedding.conjugate w.embedding) = n w) :
+    hψ.toHeckeCharacter.infinityType = AlgebraicInfinityType.toContinuous a := by
+  rw [HeckeCharacter.infinityType_eq_iff]
+  refine ⟨fun w ↦ absurd (hK w.val) (InfinitePlace.not_isComplex_iff_isReal.2 w.property),
+    fun w ↦ ?_⟩
+  rw [hψ.complexComponent_toHeckeCharacter]
+  congr 1
+  · simp only [AlgebraicInfinityType.toContinuous_complexExponent]
+    exact_mod_cast (ha w.val).symm
+  · simp only [AlgebraicInfinityType.toContinuous_complexAngularFrequency]
+    exact (hn w.val).symm
 
 /-- `toHeckeCharacter` commutes with natural-number powers. -/
 @[simp]

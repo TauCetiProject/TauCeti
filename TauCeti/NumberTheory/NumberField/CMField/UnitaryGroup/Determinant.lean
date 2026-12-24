@@ -27,14 +27,15 @@ More generally, for a sign vector `s`, the determinant of `g ∈ G(s)` has infin
 `det g_∞` and finite component `det g_f`, both of norm one, so it is a point of `U` that depends
 continuously on `g`.
 
-In rank one, `G_f = U(1)(𝔸_f)` is commutative, and the finite part `u ↦ u_f` of a norm-one idele,
-as a `1 × 1` matrix, is a continuous homomorphism `U → G_f` that is a left inverse of the
-determinant.
+The finite part of a norm-one idele, as a scalar matrix `u ↦ u_f · 1`, is a continuous homomorphism
+`U → G_f`. In rank one, `G_f = U(1)(𝔸_f)` is commutative and this homomorphism is a left inverse of
+the determinant.
 
 ## Main definitions
 
 * `TauCeti.finiteAdelicUnitaryGroup.detNormOne`: the determinant `G_f → U`, `g ↦ (1, det g)`.
-* `TauCeti.finiteAdelicUnitaryGroup.ofNormOne`: the finite part `U → U(1)(𝔸_f)`, `u ↦ u_f`.
+* `TauCeti.finiteAdelicUnitaryGroup.ofNormOne`: the scalar homomorphism `U → G_f`, `u ↦ u_f · 1`,
+  for any finite index type; in rank one it lands in `U(1)(𝔸_f)`.
 * `TauCeti.finiteAdelicUnitaryGroup.detNormOneIdele`: `detNormOne` with values in `normOneIdeles`.
 * `TauCeti.adelicUnitaryGroup.det`: the determinant `G(s) → U`, `g ↦ (det g_∞, det g_f)`.
 

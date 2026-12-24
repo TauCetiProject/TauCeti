@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitHecke.P
 import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unique
 import TauCeti.NumberTheory.HeckeRing.GLn.HeckePolynomial.GaussianBinomial
+import TauCeti.RepresentationTheory.WeightSpace
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
 import TauCeti.RingTheory.DiscreteValuationRing.FractionRing
 
@@ -191,11 +192,9 @@ theorem exists_hasSplitHeckePolynomialAt_of_character
   have hu : IsUnit (⟨ξ, (HeightOneSpectrum.mem_adicCompletionIntegers _ _ _).2 hξ.le⟩ :
       w.adicCompletionIntegers E) :=
     HeightOneSpectrum.adicCompletionIntegers.isUnit_iff_valued_eq_one.2 hξ
-  have h := hK (ofSplitPlace E (Fin 1) w hw (GeneralLinearGroup.scalar (Fin 1) ξ)) <|
+  exact character_eq_one_of_apply_eq_self hm (hχ _) <| hK _ <|
     (ofSplitPlace_mem_sphericalSubgroup_iff hw).2 ⟨GeneralLinearGroup.scalar (Fin 1) hu.unit,
       (GeneralLinearGroup.map_scalar _ _).trans (congrArg _ (Units.ext rfl))⟩
-  rw [hχ] at h
-  exact Units.ext (smul_left_injective B hm (h.trans (one_smul B m).symm))
 
 end RankOne
 
