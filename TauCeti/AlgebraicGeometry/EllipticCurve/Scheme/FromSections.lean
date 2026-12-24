@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveMap.Basic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Points
+import TauCeti.AlgebraicGeometry.Cover.Open
 import TauCeti.AlgebraicGeometry.Scheme.Opens
 import TauCeti.Topology.Sets.OpenCover
 
@@ -150,14 +151,8 @@ variable (hcover : ⨆ i, L.obj.nonvanishingLocus (s i) = ⊤)
 to the projective cubic. -/
 def projModelMapOfSections : X ⟶ W.projModel :=
   (X.openCoverOfIsOpenCover _ (IsOpenCover.mk hcover)).glueMorphisms
-    (W.localProjModelMap L s c h) (by
-      intro i j
-      -- The cover's overlap maps are the two pullback projections, as in `projectiveMap`.
-      change pullback.fst (L.obj.nonvanishingLocus (s i)).ι _ ≫ _ =
-        pullback.snd _ (L.obj.nonvanishingLocus (s j)).ι ≫ _
-      rw [← cancel_epi (isPullback_opens_inf _ _).isoPullback.hom,
-        IsPullback.isoPullback_hom_fst_assoc, IsPullback.isoPullback_hom_snd_assoc]
-      exact W.localProjModelMap_compat L s c h i j)
+    (W.localProjModelMap L s c h)
+    (Scheme.openCoverOfIsOpenCover_fst_comp_eq_snd_comp _ _ (W.localProjModelMap_compat L s c h))
 
 /-- On a nonvanishing chart the morphism evaluates at the three section ratios. -/
 @[reassoc (attr := simp)]

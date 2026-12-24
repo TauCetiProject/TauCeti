@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Polynomial.Basic
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Naturality
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ChartEquality
 import Mathlib.AlgebraicGeometry.Gluing
+import TauCeti.AlgebraicGeometry.Cover.Open
 import TauCeti.AlgebraicGeometry.Scheme.Opens
 import TauCeti.CategoryTheory.Thin
 import TauCeti.RingTheory.MvPolynomial.HomogeneousLocalization
@@ -302,16 +303,8 @@ variable (hcover : ⨆ i, L.obj.nonvanishingLocus (s i) = ⊤)
 /-- A family of sections generating a line bundle defines a morphism to projective space. -/
 def projectiveMap : X ⟶ Proj (MvPolynomial.homogeneousSubmodule I R) :=
   (X.openCoverOfIsOpenCover _ (IsOpenCover.mk hcover)).glueMorphisms
-    (L.localProjectiveMap s c) (by
-      -- The cover's overlap maps are the two pullback projections.
-      change ∀ i j : I, Limits.pullback.fst (L.obj.nonvanishingLocus (s i)).ι
-          (L.obj.nonvanishingLocus (s j)).ι ≫ L.localProjectiveMap s c i =
-        Limits.pullback.snd (L.obj.nonvanishingLocus (s i)).ι
-          (L.obj.nonvanishingLocus (s j)).ι ≫ L.localProjectiveMap s c j
-      intro i j
-      rw [← cancel_epi (isPullback_opens_inf _ _).isoPullback.hom,
-        IsPullback.isoPullback_hom_fst_assoc, IsPullback.isoPullback_hom_snd_assoc]
-      exact L.localProjectiveMap_compat s c i j)
+    (L.localProjectiveMap s c)
+    (Scheme.openCoverOfIsOpenCover_fst_comp_eq_snd_comp _ _ (L.localProjectiveMap_compat s c))
 
 /-- The morphism to projective space restricts to the map defined by ratios in each chart. -/
 @[reassoc (attr := simp)]

@@ -159,17 +159,13 @@ theorem mem_basicOpen_of_weierstrassPoleRelation {Z : Scheme.{u}} (L : Invertibl
     hpz ((isUnit_germ_iff_mem_nonvanishingLocus j z he ha hp).mp hu)
   have hdU : IsUnit (ρ d) := ((isUnit_germ_iff_mem_nonvanishingLocus j y
     (hepow 3 (by decide)) hd hp).mpr hpy).map (IsLocalRing.residue _)
-  have hn : ρ (φ (c 5)) ≠ 0 := by
-    intro h0
-    have h' := congrArg ρ hsc
-    apply hdU.ne_zero
-    -- Every term of the relation but `c₅ x³` contains `ρ a = 0`, and `ρ c₅ = 0` kills that one.
-    simpa only [Fin.sum_univ_six, weierstrassWeightedMonomials_zero,
-      weierstrassWeightedMonomials_one, weierstrassWeightedMonomials_two,
-      weierstrassWeightedMonomials_three, weierstrassWeightedMonomials_four,
-      weierstrassWeightedMonomials_five, map_add, map_mul, map_pow, ha0, h0, ne_eq,
-      OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, mul_zero, zero_mul, add_zero,
-      pow_eq_zero_iff] using h'
+  -- In the residue field `z` vanishes, so the relation reads `y² = c₅ x³` there.
+  have hrel : ρ d ^ 2 = ρ (φ (c 5)) * ρ b ^ 3 := by
+    rw [← map_pow, hsc, map_sum]
+    simp only [map_mul, map_weierstrassWeightedMonomials, ha0]
+    exact sum_mul_weierstrassWeightedMonomials_zero_left _ _ fun i ↦ ρ (φ (c i))
+  have hn : ρ (φ (c 5)) ≠ 0 := fun h0 ↦
+    (hdU.pow 2).ne_zero (by rw [hrel, h0, zero_mul])
   have hu : IsUnit (γ (φ (c 5))) := IsLocalRing.notMem_maximalIdeal.mp
     ((IsLocalRing.residue_eq_zero_iff _).not.mp hn)
   have hp' : p ∈ Z.basicOpen (φ (c 5)) := (Z.mem_basicOpen _ p hp).mpr hu

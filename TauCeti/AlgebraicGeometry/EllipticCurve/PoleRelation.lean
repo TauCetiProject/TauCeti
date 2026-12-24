@@ -104,6 +104,11 @@ theorem weierstrassWeightedMonomials_one_left :
   ext i
   fin_cases i <;> simp
 
+/-- For `z = 0` only the monomial `x³` contributes to a combination of the weight-six monomials. -/
+theorem sum_mul_weierstrassWeightedMonomials_zero_left (c : Fin 6 → A) :
+    ∑ i, c i * weierstrassWeightedMonomials 0 x y i = c 5 * x ^ 3 := by
+  simp [Fin.sum_univ_six]
+
 /-- Ring homomorphisms commute with the weight-six monomials. -/
 @[simp]
 theorem map_weierstrassWeightedMonomials (f : A →+* B) (i : Fin 6) :
