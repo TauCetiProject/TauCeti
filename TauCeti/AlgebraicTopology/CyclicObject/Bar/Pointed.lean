@@ -201,13 +201,14 @@ private lemma reducedCyclicBarMapApp_mk (φ : P →*₀ Q) {a : CyclicCategory}
 to every entry of a tuple. -/
 def reducedCyclicBarMap (φ : P →*₀ Q) : reducedCyclicBar P ⟶ reducedCyclicBar Q :=
   ConnesCyclicObject.homMk (fun a ↦ reducedCyclicBarMapApp φ a.unop) fun _ _ f ↦
-    hom_ext fun x ↦ calc
-      _ = (reducedCyclicBarMapApp φ _).toFun (mk (barMap f x)) :=
-        congrArg _ (map_toCyclic_map_mk f x)
-      _ = mk (barMap f (φ ∘ x)) := (reducedCyclicBarMapApp_mk φ _).trans
-        (congrArg mk (ParacyclicCategory.comp_barMap φ f x))
-      _ = _ := (map_toCyclic_map_mk f _).symm.trans
-        (congrArg _ (reducedCyclicBarMapApp_mk φ x).symm)
+    hom_ext fun x ↦ by
+      rw [Pointed.Hom.comp_toFun', Pointed.Hom.comp_toFun', Function.comp_apply, Function.comp_apply]
+      -- The next lemmas cannot be used to rewrite, as the lengths of `a` and `toCyclic.obj a` agree
+      -- only up to unfolding.
+      exact (congrArg _ (map_toCyclic_map_mk f x)).trans <|
+        (reducedCyclicBarMapApp_mk φ _).trans <|
+          (congrArg mk (ParacyclicCategory.comp_barMap φ f x)).trans <|
+            (map_toCyclic_map_mk f _).symm.trans (congrArg _ (reducedCyclicBarMapApp_mk φ x).symm)
 
 @[simp]
 lemma reducedCyclicBarMap_app_mk (φ : P →*₀ Q) {a : CyclicCategory} (x : Fin (a.len + 1) → P) :
@@ -273,11 +274,13 @@ def cyclicBarWithZeroIso :
   ConnesCyclicObject.isoMk
     (fun a ↦ Pointed.Iso.mk (Equiv.ofBijective _ (cyclicBarWithZeroApp_bijective M a.unop)) rfl)
     fun a b f ↦ Pointed.Hom.ext (funext fun y ↦ by
+      rw [Pointed.Hom.comp_toFun', Pointed.Hom.comp_toFun', Function.comp_apply, Function.comp_apply]
       rcases y with _ | x
       · -- Both `typeToPointed.map g` and `cyclicBarWithZeroApp` send `none` to the basepoint by
         -- definition.
         exact (((reducedCyclicBar (WithZero M)).map (toCyclic.map f).op).map_point).symm
-      · -- `typeToPointed.map g` sends `some x` to `some (g x)` by definition.
+      · -- `typeToPointed.map g` sends `some x` to `some (g x)`, and `Pointed.Iso.mk` has the
+        -- underlying map `cyclicBarWithZeroApp`, by definition.
         have h (x : Fin (b.len + 1) → M) :
             (fun i ↦ ((barMap f x i : M) : WithZero M)) = barMap f fun i ↦ (x i : WithZero M) :=
           ParacyclicCategory.comp_barMap WithZero.coeMonoidHom f x

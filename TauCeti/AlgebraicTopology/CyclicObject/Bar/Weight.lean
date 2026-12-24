@@ -103,6 +103,8 @@ lemma weight_map (w : PointedMonoidWeight P W) ⦃a b : CyclicCategoryᵒᵖ⦄ 
       simpa using fun hj ↦ hy (h.trans (mk_eq_point_iff.2 hj))
     have hx : ∀ i, x i ≠ 0 := fun i hi ↦
       (ParacyclicCategory.exists_barMap_eq_zero f ⟨i, hi⟩).elim hf
+    -- `h` and `weight_mk` cannot be used to rewrite, as `mk x` for `x` indexed by `Fin (b.len + 1)`
+    -- is a simplex over `toCyclic.obj b` only up to unfolding.
     exact (congrArg _ h).trans ((weight_mk w hf).trans
       ((w.sum_barMap f x hf).trans (weight_mk w hx).symm))
 

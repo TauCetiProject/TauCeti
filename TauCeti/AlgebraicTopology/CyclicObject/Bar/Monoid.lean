@@ -66,9 +66,14 @@ def cyclicBar : ConnesCyclicObject (Type u) :=
   .ofParacyclic
     { obj a := Fin (a.unop.len + 1) → M
       map f := TypeCat.ofHom (barMap f.unop)
-      map_id _ := ConcreteCategory.hom_ext _ _ fun x ↦ barMap_id x
-      map_comp f g := ConcreteCategory.hom_ext _ _ fun x ↦ barMap_comp g.unop f.unop x }
-    fun _ _ _ _ h ↦ ConcreteCategory.hom_ext _ _ fun x ↦ barMap_eq_of_homRel h x
+      map_id _ := ConcreteCategory.hom_ext _ _ fun x ↦ by
+        rw [TypeCat.ofHom_apply, types_id_apply, unop_id, barMap_id]
+      map_comp f g := ConcreteCategory.hom_ext _ _ fun x ↦ by
+        rw [types_comp_apply, TypeCat.ofHom_apply, TypeCat.ofHom_apply, TypeCat.ofHom_apply, unop_comp,
+          barMap_comp] }
+    fun _ _ _ _ h ↦ ConcreteCategory.hom_ext _ _ fun x ↦ by
+      rw [TypeCat.ofHom_apply, TypeCat.ofHom_apply]
+      exact barMap_eq_of_homRel h x
 
 namespace cyclicBar
 
@@ -116,7 +121,12 @@ variable {M} {N O : Type u} [Monoid N] [Monoid O]
 of a tuple. -/
 def cyclicBarMap (φ : M →* N) : cyclicBar M ⟶ cyclicBar N :=
   ConnesCyclicObject.homMk (fun a ↦ TypeCat.ofHom fun x : Fin (a.unop.len + 1) → M ↦ φ ∘ x)
-    fun _ _ f ↦ ConcreteCategory.hom_ext _ _ fun x ↦ comp_barMap φ f x
+    fun _ _ f ↦ ConcreteCategory.hom_ext _ _ fun x ↦ by
+      rw [types_comp_apply, types_comp_apply]
+      -- It remains to evaluate `TypeCat.ofHom` and the structure maps, which is by definition. The
+      -- lemmas `TypeCat.ofHom_apply` and `cyclicBar.map_toCyclic_map` cannot be used to rewrite, as
+      -- the lengths of `a` and `toCyclic.obj a` agree only up to unfolding.
+      exact comp_barMap φ f x
 
 @[simp]
 lemma cyclicBarMap_app_apply (φ : M →* N) (a : CyclicCategoryᵒᵖ) (x : Fin (a.unop.len + 1) → M) :
@@ -126,11 +136,13 @@ lemma cyclicBarMap_app_apply (φ : M →* N) (a : CyclicCategoryᵒᵖ) (x : Fin
 
 @[simp]
 lemma cyclicBarMap_id : cyclicBarMap (.id M) = 𝟙 (cyclicBar M) :=
+  -- In every degree, both sides are the identity function of tuples by definition.
   (rfl)
 
 @[simp, reassoc]
 lemma cyclicBarMap_comp (φ : M →* N) (ψ : N →* O) :
     cyclicBarMap (ψ.comp φ) = cyclicBarMap φ ≫ cyclicBarMap ψ :=
+  -- In every degree, both sides are the function `x ↦ ψ ∘ φ ∘ x` of tuples by definition.
   (rfl)
 
 variable (M) in
@@ -139,6 +151,6 @@ noncomputable def cyclicBarIsoOfSubsingleton [Subsingleton M] :
     cyclicBar M ≅ (Functor.const _).obj PUnit :=
   ConnesCyclicObject.isoMk
     (fun a ↦ (Equiv.punitOfNonemptyOfSubsingleton (α := Fin (a.unop.len + 1) → M)).toIso)
-    fun _ _ _ ↦ ConcreteCategory.hom_ext _ _ fun _ ↦ rfl
+    fun _ _ _ ↦ ConcreteCategory.hom_ext _ _ fun _ ↦ Subsingleton.elim (α := PUnit) _ _
 
 end TauCeti

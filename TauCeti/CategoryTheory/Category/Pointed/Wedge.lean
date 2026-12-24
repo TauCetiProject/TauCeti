@@ -65,10 +65,14 @@ lemma wedgeSummand_map_toFun_val (l : L) {c d : C} (f : c ⟶ d) (a : (wedgeSumm
   rfl
 
 /-- The inclusion of the summand with label `l`. -/
--- The body is exposed because `simps` proves its lemmas by `rfl`.
-@[expose, simps]
 def wedgeSummandι (l : L) : wedgeSummand ℓ hℓ l ⟶ X where
   app c := ⟨Subtype.val, rfl⟩
+
+/-- The inclusion of a summand sends an element to the underlying element of `X`. -/
+@[simp]
+lemma wedgeSummandι_app_toFun (l : L) (c : C) (a : (wedgeSummand ℓ hℓ l).obj c) :
+    ((wedgeSummandι ℓ hℓ l).app c).toFun a = a.val :=
+  (rfl)
 
 /-- An element of `X` lies in the summand of label `l` exactly when it is the basepoint or has label
 `l`. -/
@@ -110,15 +114,22 @@ def isColimitWedgeSummand : IsColimit (Cofan.mk X (wedgeSummandι ℓ hℓ)) :=
       { app c :=
           { toFun a := ((s.inj (ℓ c a)).app c).toFun ⟨a, .inr rfl⟩
             map_point := ((s.inj _).app c).map_point }
-        naturality c d f := Hom.ext (funext fun a ↦
-          (cofan_inj_app_eq s _ _
-            (((wedgeSummand ℓ hℓ (ℓ c a)).map f).toFun ⟨a, .inr rfl⟩).property).trans
-            (congrFun (congrArg Hom.toFun ((s.inj (ℓ c a)).naturality f)) ⟨a, .inr rfl⟩)) })
+        naturality c d f := Hom.ext (funext fun a ↦ by
+          have h (l : L) (b : (wedgeSummand ℓ hℓ l).obj c) :=
+            congrFun (congrArg Hom.toFun ((s.inj l).naturality f)) b
+          simp only [Hom.comp_toFun', Function.comp_apply, Cofan.mk_pt] at h ⊢
+          exact (cofan_inj_app_eq s _ _ _).trans (h (ℓ c a) ⟨a, .inr rfl⟩)) })
     (fun s l ↦ by
-      ext c a
+      refine NatTrans.ext (funext fun c ↦ Hom.ext (funext fun a ↦ ?_))
+      simp only [cofan_mk_inj, NatTrans.comp_app, Hom.comp_toFun', Function.comp_apply,
+        wedgeSummandι_app_toFun]
       exact cofan_inj_app_eq s _ _ a.property)
     fun s m hm ↦ by
-      ext c a
-      exact congrFun (congrArg Hom.toFun (NatTrans.congr_app (hm (ℓ c a)) c)) ⟨a, .inr rfl⟩
+      refine NatTrans.ext (funext fun c ↦ Hom.ext (funext fun a ↦ ?_))
+      have h (l : L) (b : (wedgeSummand ℓ hℓ l).obj c) :=
+        congrFun (congrArg Hom.toFun (NatTrans.congr_app (hm l) c)) b
+      simp only [cofan_mk_inj, NatTrans.comp_app, Hom.comp_toFun', Function.comp_apply,
+        wedgeSummandι_app_toFun] at h
+      exact h (ℓ c a) ⟨a, .inr rfl⟩
 
 end Pointed
