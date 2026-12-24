@@ -29,7 +29,8 @@ which contributes a constant to the energy. An update preserves the configuratio
 (`Matrix.asyncUpdate_eq_bitFlip_of_mul_localField_neg`).
 Thus for symmetric weights with nonnegative self-coupling at the updated unit, every update
 that changes the configuration strictly lowers the energy
-(`Matrix.IsSymm.hopfieldEnergy_asyncUpdate_lt`).
+(`Matrix.IsSymm.hopfieldEnergy_asyncUpdate_lt`), and no update raises it
+(`Matrix.IsSymm.hopfieldEnergy_asyncUpdate_le`).
 
 ## References
 
@@ -149,5 +150,14 @@ theorem IsSymm.hopfieldEnergy_asyncUpdate_lt (hW : W.IsSymm) (θ : ι → ℝ)
   rw [W.asyncUpdate_eq_bitFlip_of_mul_localField_neg θ i x h, ← sub_neg,
     hW.hopfieldEnergy_bitFlip_sub θ, sub_neg, mul_assoc]
   exact mul_lt_mul_of_pos_left (h.trans_le hdiag) zero_lt_two
+
+/-- For symmetric weights with nonnegative self-coupling at `i`, updating `i` never raises
+the energy. -/
+theorem IsSymm.hopfieldEnergy_asyncUpdate_le (hW : W.IsSymm) (θ : ι → ℝ)
+    (i : ι) (hdiag : 0 ≤ W i i) (x : ι → Bool) :
+    W.hopfieldEnergy θ (W.asyncUpdate θ i x) ≤ W.hopfieldEnergy θ x := by
+  by_cases hx : W.asyncUpdate θ i x = x
+  · rw [hx]
+  · exact (hW.hopfieldEnergy_asyncUpdate_lt θ i hdiag x hx).le
 
 end Matrix
