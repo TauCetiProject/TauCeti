@@ -46,6 +46,8 @@ to the Chevalley commutator formula for the root subgroups `x_α(u) = Σₙ uⁿ
 * `TauCeti.DynkinType.structureConstant_eq_natCast_or_eq_neg_natCast`: `N_{α,β} = ±(r + 1)`.
 * `TauCeti.DynkinType.natAbs_structureConstant`: the same statement as `|N_{α,β}| = r + 1`.
 * `TauCeti.DynkinType.chainBotCoeff_add_one_dvd_structureConstant`: `r + 1` divides `N_{α,β}`.
+* `TauCeti.DynkinType.structureConstant_eq_one_or_neg_one_of_root_eq_add`: `N_{α,β} = ±1` for
+  roots whose sum is a root, when the Cartan pairings are symmetric.
 * `TauCeti.DynkinType.structureConstant_eq_two_or_neg_two_of_pairingIn_eq_zero`:
   `N_{α,β} = ±2` for orthogonal roots whose sum is a root.
 * `structureConstant_eq_two_or_neg_two_of_root_eq_add_of_root_eq_add_of_chainBotCoeff_eq_zero`:
@@ -277,6 +279,19 @@ its reflection `reflectionPerm α α` in itself. It holds because the Chevalley 
     rintro ⟨δ, hδ⟩
     refine h ⟨(t.simplyConnectedRootDatum ht).reflectionPerm δ δ, ?_⟩
     rw [hneg, hδ, hneg, hneg, neg_add, neg_neg, neg_neg]
+
+/-- With symmetric Cartan pairings, the structure constant of two roots whose sum is a root is
+one up to sign. -/
+theorem structureConstant_eq_one_or_neg_one_of_root_eq_add {α β γ : Fin t.numRoots}
+    (hpc : ∀ δ ε, (t.simplyConnectedRootDatum ht).pairing δ ε =
+      (t.simplyConnectedRootDatum ht).pairing ε δ)
+    (hγ : (t.simplyConnectedRootDatum ht).root γ =
+      (t.simplyConnectedRootDatum ht).root α + (t.simplyConnectedRootDatum ht).root β) :
+    t.structureConstant ht α β = 1 ∨ t.structureConstant ht α β = -1 := by
+  -- The root string through `β` in the direction of `α` starts at `β`.
+  have hbot := RootPairing.chainBotCoeff_eq_zero_iff.mpr
+    (.inr (RootPairing.root_sub_notMem_of_root_eq_add hpc hγ))
+  simpa [hbot] using structureConstant_eq_natCast_or_eq_neg_natCast ⟨γ, hγ⟩
 
 /-- The structure constant of orthogonal roots whose sum is a root is two up to sign. -/
 theorem structureConstant_eq_two_or_neg_two_of_pairingIn_eq_zero {α β : Fin t.numRoots}

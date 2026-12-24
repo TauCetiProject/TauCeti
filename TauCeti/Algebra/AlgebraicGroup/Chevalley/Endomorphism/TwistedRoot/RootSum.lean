@@ -27,7 +27,8 @@ twisted norm of the commutator:
 `⁅N_n(x_α(u)), N_n(x_β(v))⁆ = N_n(x_γ(N_{α,β} u v))`.
 
 When `F` maps the root subgroup `X_γ` to itself by `F (x_γ(u)) = x_γ(φ(u))`, the twisted norm on
-`X_γ` is `N_n(x_γ(u)) = x_γ(u + φ(u) + ⋯ + φ^(n - 1)(u))`, the root element of the trace of `u`.
+`X_γ` is `N_n(x_γ(u)) = x_γ(u + φ(u) + ⋯ + φ^(n - 1)(u))`, the root element of the trace of `u`
+(`TauCeti.DynkinType.ChevalleyDatum.twistedNorm_rootSubgroupPoints_eq_sum_range_iterate`).
 So for a root `γ` fixed by `ρ` the commutator of two twisted root elements is the root element
 `x_γ(Tr(N_{α,β} u v))`. This is how the elements of a root subgroup of a fixed root that are fixed
 by a graph–Frobenius endomorphism arise as commutators of fixed points over every finite field,
@@ -37,11 +38,8 @@ the fields with two and three elements included: the trace of a finite field is 
 
 * `commutatorElement_twistedNorm_rootSubgroupPoints_of_root_eq_add`: the commutator of the
   twisted norms of `x_α(u)` and `x_β(v)` is the twisted norm of `x_γ(N_{α,β} u v)`.
-* `twistedNorm_rootSubgroupPoints_eq_sum_range_iterate`: on a root subgroup with
-  `F (x_γ(u)) = x_γ(φ(u))`, the twisted norm of `x_γ(u)` is the root element of
-  `u + φ(u) + ⋯ + φ^(n - 1)(u)`.
 
-Both are in the namespace `TauCeti.DynkinType.ChevalleyDatum`.
+It is in the namespace `TauCeti.DynkinType.ChevalleyDatum`.
 
 ## References
 
@@ -93,39 +91,10 @@ theorem commutatorElement_twistedNorm_rootSubgroupPoints_of_root_eq_add
   rw [← hc]
   refine F.commutatorElement_twistedNorm (fun i hi j hj hij => ?_) (fun i hi j hj => ?_)
     fun i hi j hj => ?_
-  · obtain ⟨a, ha⟩ := D.iterate_rootSubgroupPoints_mem_range hF i α (ofAdd u)
-    obtain ⟨b, hb⟩ := D.iterate_rootSubgroupPoints_mem_range hF j β (ofAdd v)
-    rw [← ha, ← hb]
-    exact hαβ i hi j hj hij a b
-  · obtain ⟨c, hc'⟩ := D.iterate_rootSubgroupPoints_mem_range hF i γ
-      (ofAdd ((t.structureConstant ht α β : A) * (u * v)))
-    obtain ⟨a, ha⟩ := D.iterate_rootSubgroupPoints_mem_range hF j α (ofAdd u)
-    rw [hc, ← hc', ← ha]
-    exact hγα i hi j hj c a
-  · obtain ⟨c, hc'⟩ := D.iterate_rootSubgroupPoints_mem_range hF i γ
-      (ofAdd ((t.structureConstant ht α β : A) * (u * v)))
-    obtain ⟨b, hb⟩ := D.iterate_rootSubgroupPoints_mem_range hF j β (ofAdd v)
-    rw [hc, ← hc', ← hb]
-    exact hγβ i hi j hj c b
-
-/-- **The twisted norm on a root subgroup mapped to itself.** If `F (x_γ(u)) = x_γ(φ(u))` for all
-`u`, then the twisted norm `x_γ(u) * F (x_γ(u)) * ⋯ * F^(n - 1) (x_γ(u))` is the root element
-`x_γ(u + φ(u) + ⋯ + φ^(n - 1)(u))`. -/
-theorem twistedNorm_rootSubgroupPoints_eq_sum_range_iterate {φ : A → A}
-    (hF : ∀ u : A, F (D.rootSubgroupPoints γ A (ofAdd u)) =
-      D.rootSubgroupPoints γ A (ofAdd (φ u)))
-    (n : ℕ) (u : A) :
-    F.twistedNorm n (D.rootSubgroupPoints γ A (ofAdd u)) =
-      D.rootSubgroupPoints γ A (ofAdd (∑ i ∈ Finset.range n, φ^[i] u)) := by
-  have hiter (i : ℕ) : (⇑F)^[i] (D.rootSubgroupPoints γ A (ofAdd u)) =
-      D.rootSubgroupPoints γ A (ofAdd (φ^[i] u)) := by
-    induction i with
-    | zero => simp only [iterate_zero, id_eq]
-    | succ i ih => rw [iterate_succ_apply', ih, hF, iterate_succ_apply']
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [MonoidHom.twistedNorm_succ', ih, hiter]
-    rw [Finset.sum_range_succ, ofAdd_add, map_mul]
+  · exact D.commute_iterate_rootSubgroupPoints_of_commute hF (hαβ i hi j hj hij) _ _
+  · rw [hc]
+    exact D.commute_iterate_rootSubgroupPoints_of_commute hF (hγα i hi j hj) _ _
+  · rw [hc]
+    exact D.commute_iterate_rootSubgroupPoints_of_commute hF (hγβ i hi j hj) _ _
 
 end TauCeti.DynkinType.ChevalleyDatum

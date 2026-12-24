@@ -75,6 +75,10 @@ two roots exchanged by `ρ` is fixed by `ρ`
   `TauCeti.DynkinType.sq_eq_one_of_sameCycle_of_root_add_root_mem_range_root`: a diagram
   symmetry with two non-orthogonal roots in one orbit is the chain reversal of type `A₂ₙ`, an
   involution.
+* `TauCeti.DynkinType.root_iterate_diagramRootPerm_eq_add`,
+  `TauCeti.DynkinType.minimalPeriod_diagramRootPerm_eq_of_root_eq_add`: the iterates of the root
+  permutation preserve root sums, so the summands of a root sum `γ = α + β` fixed by the root
+  permutation have orbits of the same length.
 
 ## References
 
@@ -287,5 +291,39 @@ theorem sq_eq_one_of_sameCycle_of_root_add_root_mem_range_root (hσ : σ ∈ t.d
     ((root_add_root_mem_range_root_iff_of_sameCycle ht hσ h hne).mp hmem)
   refine Equiv.Perm.ext fun i => ?_
   rw [pow_two, Equiv.Perm.mul_apply, hrev, hrev, Fin.rev_rev, Equiv.Perm.one_apply]
+
+/-- **The iterates of the root permutation of a diagram symmetry preserve root sums.** If
+`γ = α + β` is a sum of roots, then `ρ^i γ = ρ^i α + ρ^i β` for every `i`. -/
+theorem root_iterate_diagramRootPerm_eq_add (hσ : σ ∈ t.diagramSymmetry) {α β γ : Fin t.numRoots}
+    (hγ : (t.simplyConnectedRootDatum ht).root γ =
+      (t.simplyConnectedRootDatum ht).root α + (t.simplyConnectedRootDatum ht).root β) (i : ℕ) :
+    (t.simplyConnectedRootDatum ht).root ((⇑(diagramRootPerm ht hσ))^[i] γ) =
+      (t.simplyConnectedRootDatum ht).root ((⇑(diagramRootPerm ht hσ))^[i] α) +
+        (t.simplyConnectedRootDatum ht).root ((⇑(diagramRootPerm ht hσ))^[i] β) := by
+  induction i with
+  | zero => exact hγ
+  | succ i ih =>
+    simp only [Function.iterate_succ_apply']
+    exact root_diagramRootPerm_eq_add ht hσ ih
+
+/-- **The summands of a fixed root sum have orbits of the same length.** If a sum of roots
+`γ = α + β` is fixed by the root permutation `ρ` of a diagram symmetry, then the `ρ`-orbits of
+`α` and `β` have the same length. -/
+theorem minimalPeriod_diagramRootPerm_eq_of_root_eq_add (hσ : σ ∈ t.diagramSymmetry)
+    {α β γ : Fin t.numRoots}
+    (hγ : (t.simplyConnectedRootDatum ht).root γ =
+      (t.simplyConnectedRootDatum ht).root α + (t.simplyConnectedRootDatum ht).root β)
+    (hfix : diagramRootPerm ht hσ γ = γ) :
+    Function.minimalPeriod (diagramRootPerm ht hσ) β =
+      Function.minimalPeriod (diagramRootPerm ht hσ) α := by
+  refine Function.minimalPeriod_eq_minimalPeriod_iff.mpr fun n => ?_
+  -- As `ρ^n` fixes `γ`, it fixes `α` if and only if it fixes `β = γ - α`.
+  have h := root_iterate_diagramRootPerm_eq_add ht hσ hγ n
+  rw [Function.iterate_fixed hfix, hγ] at h
+  refine ⟨fun hn => ?_, fun hn => ?_⟩
+  · rw [hn.eq] at h
+    exact (t.simplyConnectedRootDatum ht).root.injective (add_right_cancel h).symm
+  · rw [hn.eq] at h
+    exact (t.simplyConnectedRootDatum ht).root.injective (add_left_cancel h).symm
 
 end TauCeti.DynkinType

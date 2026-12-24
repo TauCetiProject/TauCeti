@@ -34,11 +34,13 @@ extension of the prime field.
 * `TauCeti.card_frobeniusFixedSubfield`: over a separably closed field and for `n ≠ 0` it has
   exactly `p ^ n` elements.
 * `TauCeti.eq_frobeniusFixedSubfield_of_natCard`: it is the unique subfield with that many elements.
-* `TauCeti.exists_mem_frobeniusFixedSubfield_sum_range_pow_eq`: over a separably closed field the
-  trace `s ↦ s + s ^ q + ⋯ + s ^ q ^ (k - 1)` maps the subfield with `q ^ k` elements onto the
-  subfield with `q` elements.
 * `TauCeti.nonempty_frobeniusFixedSubfield_ringEquiv_galoisField`: it is therefore a copy of
   `GaloisField p n`.
+* `TauCeti.exists_mem_frobeniusFixedSubfield_sum_range_pow_eq`: let `q = p ^ n`. In any field of
+  exponential characteristic `p` whose subfield fixed by the `q ^ k`-power Frobenius has `q ^ k`
+  elements, the trace `s ↦ s + s ^ q + ⋯ + s ^ q ^ (k - 1)` maps that subfield onto the subfield
+  fixed by the `q`-power Frobenius. Over a separably closed field of characteristic `p` the
+  hypothesis holds for `n ≠ 0` and `k ≠ 0`.
 * `TauCeti.exists_mem_frobeniusFixedSubfield`: an algebraic closure of the prime field is the union
   of these subfields.
 * `TauCeti.fixedField_zpowers_frobeniusAlgEquivOfAlgebraic`: over a finite field `k`,
@@ -134,18 +136,16 @@ theorem card_frobeniusFixedSubfield (hn : n ≠ 0) :
     rw [← Subfield.mem_toSubring, toSubring_frobeniusFixedSubfield])]
   exact natCard_frobeniusFixedSubring_of_splits K p hn hsplit
 
-/-- **The trace of a finite field is surjective, inside a separably closed field.** Let `K` be
-a separably closed field of characteristic `p` and `q = p ^ n` with `n ≠ 0`. Every element `c` of
-the subfield with `q` elements is the trace `s + s ^ q + ⋯ + s ^ q ^ (k - 1)` of an element `s` of
-the subfield with `q ^ k` elements, for every `k ≠ 0`.
-
-Such an `s` is a root of the polynomial `X + X ^ q + ⋯ + X ^ q ^ (k - 1) - c`, which is separable
-because its derivative is `1`. -/
-theorem exists_mem_frobeniusFixedSubfield_sum_range_pow_eq (hn : n ≠ 0) {k : ℕ} (hk : k ≠ 0)
-    {c : K} (hc : c ∈ frobeniusFixedSubfield K p n) :
+/-- Over a separably closed field of characteristic `p`, for `n ≠ 0` and `k ≠ 0`, every element
+fixed by the `p ^ n`-power Frobenius is the trace `s + s ^ q + ⋯ + s ^ q ^ (k - 1)`, `q = p ^ n`,
+of an element `s` fixed by the `p ^ (n * k)`-power Frobenius. -/
+private theorem exists_mem_frobeniusFixedSubfield_sum_range_pow_eq_of_isSepClosed (hn : n ≠ 0)
+    {k : ℕ} (hk : k ≠ 0) {c : K} (hc : c ∈ frobeniusFixedSubfield K p n) :
     ∃ s ∈ frobeniusFixedSubfield K p (n * k),
       ∑ i ∈ Finset.range k, s ^ p ^ (n * i) = c := by
   obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hk
+  -- The polynomial `X + X ^ q + ⋯ + X ^ q ^ k - c` has derivative `1`, so it is separable and
+  -- has a root `s` in the separably closed field `K`.
   have hzero (i : ℕ) : derivative (X ^ p ^ (n * (i + 1)) : K[X]) = 0 := by
     rw [derivative_X_pow, (CharP.cast_eq_zero_iff K p _).mpr
       (dvd_pow_self p (Nat.mul_ne_zero hn i.succ_ne_zero)), C_0, zero_mul]
@@ -180,6 +180,50 @@ theorem nonempty_frobeniusFixedSubfield_ringEquiv_galoisField (hn : n ≠ 0) :
     card_frobeniusFixedSubfield K p n hn, GaloisField.card p n hn]
 
 end IsSepClosed
+
+/-! ## The trace onto a finite subfield -/
+
+section Trace
+
+variable (K : Type*) [Field K] (p n : ℕ) [ExpChar K p]
+
+/-- **The trace of a finite field is surjective.** Let `K` be a field of exponential
+characteristic `p` and `q = p ^ n`, and suppose that the subfield of `K` fixed by the
+`q ^ k`-power Frobenius has `q ^ k` elements. Then every element `c` of the subfield fixed by the
+`q`-power Frobenius is the trace `s + s ^ q + ⋯ + s ^ q ^ (k - 1)` of an element `s` of the
+subfield with `q ^ k` elements. By `TauCeti.card_frobeniusFixedSubfield` the hypothesis holds for
+every separably closed field of prime characteristic `p` when `n ≠ 0` and `k ≠ 0`. -/
+theorem exists_mem_frobeniusFixedSubfield_sum_range_pow_eq {k : ℕ}
+    (hK : Nat.card (frobeniusFixedSubfield K p (n * k)) = p ^ (n * k)) {c : K}
+    (hc : c ∈ frobeniusFixedSubfield K p n) :
+    ∃ s ∈ frobeniusFixedSubfield K p (n * k),
+      ∑ i ∈ Finset.range k, s ^ p ^ (n * i) = c := by
+  -- A field has more than one element, so `p` is a prime and `n * k ≠ 0`.
+  have hlt : 1 < p ^ (n * k) := by
+    have : Finite (frobeniusFixedSubfield K p (n * k)) :=
+      Nat.finite_of_card_ne_zero (hK ▸ (pow_pos (expChar_pos K p) _).ne')
+    exact hK ▸ Finite.one_lt_card
+  have hnk : n * k ≠ 0 := fun h => by simp [h] at hlt
+  have hp : p ≠ 1 := fun h => by simp [h] at hlt
+  have hprime : Fact p.Prime := ⟨(expChar_is_prime_or_one K p).resolve_right hp⟩
+  have : CharP K p := (expChar_prime_iff K hprime.out).mp inferInstance
+  -- Solve the trace equation in an algebraic closure `Ω` of `K`.
+  let Ω := AlgebraicClosure K
+  have : CharP Ω p := charP_of_injective_algebraMap (algebraMap K Ω).injective p
+  obtain ⟨s, hs, hsum⟩ := exists_mem_frobeniusFixedSubfield_sum_range_pow_eq_of_isSepClosed Ω p n
+    (mul_ne_zero_iff.mp hnk).1 (mul_ne_zero_iff.mp hnk).2 (c := algebraMap K Ω c)
+    (mem_frobeniusFixedSubfield.mpr (by rw [← map_pow, mem_frobeniusFixedSubfield.mp hc]))
+  -- The image of the subfield of `K` with `q ^ k` elements is the one of `Ω`, so `s` lies in `K`.
+  have himg : (frobeniusFixedSubfield K p (n * k)).map (algebraMap K Ω) =
+      frobeniusFixedSubfield Ω p (n * k) :=
+    eq_frobeniusFixedSubfield_of_natCard Ω p (n * k) (by
+      rw [← hK, ← SetLike.coe_sort_coe, Subfield.coe_map,
+        Nat.card_image_of_injective (algebraMap K Ω).injective, SetLike.coe_sort_coe])
+  rw [← himg] at hs
+  obtain ⟨s, hs, rfl⟩ := hs
+  exact ⟨s, hs, (algebraMap K Ω).injective (by simpa only [map_sum, map_pow] using hsum)⟩
+
+end Trace
 
 /-! ## The fixed field of a power of the arithmetic Frobenius -/
 
