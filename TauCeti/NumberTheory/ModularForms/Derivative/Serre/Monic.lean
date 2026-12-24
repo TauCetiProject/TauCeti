@@ -30,7 +30,7 @@ half-plane.
 
 public noncomputable section
 
-open UpperHalfPlane Derivative Derivation
+open UpperHalfPlane Derivative Derivation TauCeti.UpperHalfPlane
 open scoped Manifold
 
 namespace TauCeti

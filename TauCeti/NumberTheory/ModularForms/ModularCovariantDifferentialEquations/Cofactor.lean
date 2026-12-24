@@ -33,36 +33,16 @@ open scoped MatrixGroups Manifold ModularForm
 
 namespace TauCeti.ModularCovariantDifferentialEquations
 
-/-- Component rows followed by the test-function row, with all covariant columns. -/
-public def cofactorMatrix {s : ℕ} (k : ℤ) (F : Fin s → ℍ → ℂ)
-    (y : ℍ → ℂ) (τ : ℍ) : Matrix (Fin (s + 1)) (Fin (s + 1)) ℂ :=
-  Matrix.of fun i j => Fin.lastCases (serreIter k j.val y τ)
-    (fun r : Fin s => serreIter k j.val (F r) τ) i
-
-/-- The last-row determinant differential operator. -/
+/-- The modular Wronskian of the component family with the test function appended. -/
 public def cofactorOperator {s : ℕ} (k : ℤ) (F : Fin s → ℍ → ℂ)
     (y : ℍ → ℂ) : ℍ → ℂ :=
-  fun τ => Matrix.det (cofactorMatrix k F y τ)
+  modularWronskian k (Fin.snoc F y)
 
 /-- The last-row cofactor of a column, independent of the test function. -/
 public def cofactorCoeff {s : ℕ} (k : ℤ) (F : Fin s → ℍ → ℂ)
     (j : Fin (s + 1)) : ℍ → ℂ :=
   fun τ => (-1 : ℂ) ^ (s + j.val) *
     Matrix.det (Matrix.of fun i t : Fin s => serreIter k (Fin.succAbove j t).val (F i) τ)
-
-@[simp] theorem cofactorMatrix_last {s : ℕ} (k : ℤ) (F : Fin s → ℍ → ℂ)
-    (y : ℍ → ℂ) (τ : ℍ) (j : Fin (s + 1)) :
-    cofactorMatrix k F y τ (Fin.last s) j = serreIter k j.val y τ := by
-  simp [cofactorMatrix]
-
-@[simp] theorem cofactorMatrix_castSucc {s : ℕ} (k : ℤ) (F : Fin s → ℍ → ℂ)
-    (y : ℍ → ℂ) (τ : ℍ) (r : Fin s) (j : Fin (s + 1)) :
-    cofactorMatrix k F y τ r.castSucc j = serreIter k j.val (F r) τ := by
-  simp [cofactorMatrix]
-
-theorem cofactorOperator_apply {s : ℕ} (k : ℤ) (F : Fin s → ℍ → ℂ)
-    (y : ℍ → ℂ) (τ : ℍ) :
-    cofactorOperator k F y τ = Matrix.det (cofactorMatrix k F y τ) := (rfl)
 
 theorem cofactorCoeff_apply {s : ℕ} (k : ℤ) (F : Fin s → ℍ → ℂ)
     (j : Fin (s + 1)) (τ : ℍ) :
@@ -75,16 +55,18 @@ theorem cofactorOperator_eq_sum {s : ℕ} (k : ℤ) (F : Fin s → ℍ → ℂ)
     cofactorOperator k F y =
       fun τ => ∑ j : Fin (s + 1), cofactorCoeff k F j τ * serreIter k j.val y τ := by
   funext τ
-  rw [cofactorOperator, Matrix.det_succ_row _ (Fin.last s)]
+  rw [cofactorOperator, modularWronskian_apply, Matrix.det_succ_row _ (Fin.last s)]
   apply Finset.sum_congr rfl
   intro j _
   have hminor :
-      (cofactorMatrix k F y τ).submatrix (Fin.last s).succAbove j.succAbove =
+      (Matrix.of fun (i t : Fin (s + 1)) ↦
+        serreIter k t.val ((Fin.snoc F y : Fin (s + 1) → ℍ → ℂ) i) τ).submatrix
+          (Fin.last s).succAbove j.succAbove =
         Matrix.of fun i t : Fin s => serreIter k (j.succAbove t).val (F i) τ := by
     ext i t
-    simp [cofactorMatrix]
+    simp
   rw [hminor]
-  simp only [cofactorMatrix, Matrix.of_apply, Fin.val_last, Fin.lastCases_last, cofactorCoeff]
+  simp only [Matrix.of_apply, Fin.val_last, Fin.snoc_last, cofactorCoeff]
   ring
 
 /-- The last cofactor is exactly the modular Wronskian. -/
@@ -100,11 +82,11 @@ theorem cofactorOperator_eq_sum {s : ℕ} (k : ℤ) (F : Fin s → ℍ → ℂ)
 @[simp] theorem cofactorOperator_component {s : ℕ} (k : ℤ) (F : Fin s → ℍ → ℂ)
     (i : Fin s) : cofactorOperator k F (F i) = 0 := by
   funext τ
-  unfold cofactorOperator
+  rw [cofactorOperator, modularWronskian_apply]
   apply Matrix.det_zero_of_row_eq (i := Fin.last s) (j := i.castSucc)
     (Fin.castSucc_ne_last i).symm
   funext j
-  simp [cofactorMatrix]
+  simp
 private lemma sum_succAbove_column_weights (s : ℕ) (k : ℤ) (l : Fin (s + 1)) :
     (∑ t : Fin s, (k + 2 * ((Fin.succAbove l t).val : ℤ))) =
       (s : ℤ) * (k + (s : ℤ) + 1) - 2 * (l.val : ℤ) := by

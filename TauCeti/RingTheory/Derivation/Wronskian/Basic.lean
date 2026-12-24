@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.BigOperators.Field
 public import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
 public import TauCeti.RingTheory.Derivation.Basic
+import Mathlib.LinearAlgebra.Matrix.Block
 
 /-!
 # Wronskians and linear independence
@@ -52,6 +53,35 @@ def wronskian (D : Derivation k F F) {n : ℕ} (f : Fin n → F) : F :=
 theorem wronskian_def (D : Derivation k F F) {n : ℕ} (f : Fin n → F) :
     D.wronskian f = Matrix.det (Matrix.of fun i j : Fin n ↦ (D : F → F)^[i.val] (f j)) :=
   (rfl)
+
+/-- A triangular change from plain derivation iterates to operators `E i` multiplies the
+Wronskian by the product of its diagonal coefficients. -/
+theorem det_eq_prod_mul_wronskian_of_triangular_expansion (D : Derivation k F F)
+    {n : ℕ} (f : Fin n → F) (E : ℕ → F → F) (c : ℕ → ℕ → F)
+    (hc : ∀ i j, i < j → c i j = 0)
+    (hE : ∀ i z, E i z = ∑ j ∈ Finset.range (i + 1), c i j * (D : F → F)^[j] z) :
+    Matrix.det (Matrix.of fun i j : Fin n ↦ E i.val (f j)) =
+      (∏ i : Fin n, c i.val i.val) * D.wronskian f := by
+  let C : Matrix (Fin n) (Fin n) F := Matrix.of fun i j ↦ c i.val j.val
+  have htri : C.IsLowerTriangular := by
+    intro i j hij
+    exact hc i.val j.val hij
+  have hmatrix :
+      (Matrix.of fun i j : Fin n ↦ E i.val (f j)) =
+        C * Matrix.of fun i j : Fin n ↦ (D : F → F)^[i.val] (f j) := by
+    ext i j
+    rw [Matrix.mul_apply]
+    simp only [Matrix.of_apply, C]
+    rw [hE, Fin.sum_univ_eq_sum_range
+      (fun q ↦ c i.val q * (D : F → F)^[q] (f j)) n]
+    apply Finset.sum_subset (Finset.range_mono (by omega))
+    intro q _ hq
+    have hiq : i.val < q := by
+      simp only [Finset.mem_range] at hq
+      omega
+    simp [hc i.val q hiq]
+  rw [hmatrix, Matrix.det_mul, Matrix.det_of_isLowerTriangular C htri, wronskian_def]
+  rfl
 
 @[simp]
 theorem wronskian_empty (D : Derivation k F F) (f : Fin 0 → F) : D.wronskian f = 1 := by

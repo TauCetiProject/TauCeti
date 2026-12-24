@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Polynomial.Coeff
 public import Mathlib.Analysis.Complex.UpperHalfPlane.Manifold
 public import Mathlib.Geometry.Manifold.Algebra.SMul
 public import Mathlib.Geometry.Manifold.MFDeriv.FDeriv
+public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 
 import Mathlib.Analysis.Complex.LocallyUniformLimit
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
@@ -46,6 +47,10 @@ roots `aᵢ` are holomorphic.
   `UpperHalfPlane.tangentSpaceCastModel_mfderiv_apply` — near `τ`, a function read in the chart of
   `ℍ` at `τ` is its extension by `ofComplex`, and its differential in tangent coordinates is the
   Fréchet derivative of `extChartAt J (f τ) ∘ f ∘ ofComplex`.
+* `TauCeti.UpperHalfPlane.mdiffFunctions` — the complex subalgebra of holomorphic functions on
+  `ℍ`.
+* `TauCeti.UpperHalfPlane.mdifferentiable_det` — a square determinant of holomorphic matrix
+  entries is holomorphic.
 * `TauCeti.UpperHalfPlane.contMDiff_im` and `TauCeti.UpperHalfPlane.contMDiff_log_im` — `Im` and
   `log ∘ Im` are real-analytic on `ℍ`.
 * `TauCeti.UpperHalfPlane.mdifferentiableAt_iff_differentiableAt_comp_ofComplex` and
@@ -89,6 +94,33 @@ open Filter Topology UpperHalfPlane
 open scoped ContDiff Manifold MatrixGroups
 
 namespace TauCeti.UpperHalfPlane
+
+/-- The complex subalgebra of holomorphic (`MDiff`) functions on the upper half-plane. -/
+public def mdiffFunctions : Subalgebra ℂ (ℍ → ℂ) where
+  carrier := {f | MDiff f}
+  zero_mem' := mdifferentiable_const
+  one_mem' := mdifferentiable_const
+  add_mem' := fun hf hg => hf.add hg
+  mul_mem' := fun hf hg => hf.mul hg
+  algebraMap_mem' c := by
+    -- The Pi algebra map coerces to the constant function; this also unfolds set membership.
+    change MDiff (fun _ : ℍ => c)
+    exact mdifferentiable_const
+
+/-- Membership in `mdiffFunctions` is holomorphy (`MDiff`). -/
+@[simp] theorem mem_mdiffFunctions {f : ℍ → ℂ} : f ∈ mdiffFunctions ↔ MDiff f := Iff.rfl
+
+/-- A square determinant of holomorphic functions on the upper half-plane is holomorphic. -/
+theorem mdifferentiable_det {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {M : ι → ι → ℍ → ℂ} (hM : ∀ i j, MDiff (M i j)) :
+    MDiff (fun τ ↦ (Matrix.of fun i j ↦ M i j τ).det) := by
+  rw [show (fun τ ↦ (Matrix.of fun i j ↦ M i j τ).det) =
+      ∑ σ : Equiv.Perm ι, (fun _ ↦ ((Equiv.Perm.sign σ : ℤ) : ℂ)) *
+        ∏ j : ι, M (σ j) j by
+    funext τ
+    simp [Matrix.det_apply, Finset.sum_apply, Finset.prod_apply, Units.smul_def]]
+  exact MDifferentiable.sum fun σ _ ↦ mdifferentiable_const.mul
+    (MDifferentiable.prod fun j _ ↦ hM (σ j) j)
 
 /-- The representative of `f` in the chart of `ℍ` at `τ` agrees with `f ∘ ofComplex` near `τ`. -/
 theorem comp_chartAt_symm_eventuallyEq {α : Type*} (f : ℍ → α) (τ : ℍ) :

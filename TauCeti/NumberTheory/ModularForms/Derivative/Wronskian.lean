@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Complex.UpperHalfPlane.Manifold
 public import TauCeti.NumberTheory.ModularForms.Derivative.Serre.Iterate
 public import TauCeti.NumberTheory.ModularForms.SlashAction.Determinant
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
@@ -39,7 +40,8 @@ whose columns are all iterates up to order `s` with one omitted.
 * `TauCeti.det_serreIter_slash`: the slash law of `det (∂_k^[c t] f_i)` with weight
   `∑ₜ (k + 2 c t)` and multiplier `det A`.
 * `TauCeti.mdifferentiable_det_serreIter`: determinants with arbitrary Serre-iterate columns are
-  holomorphic when the underlying family is holomorphic.
+  holomorphic when the underlying family is holomorphic, by the generic determinant theorem
+  `TauCeti.UpperHalfPlane.mdifferentiable_det`.
 * `TauCeti.modularWronskian_sum_smul`: a constant change of the family by `P` multiplies the
   modular Wronskian by `det P`.
 * `TauCeti.mdifferentiable_modularWronskian`: the modular Wronskian is holomorphic.
@@ -95,14 +97,8 @@ theorem det_serreIter_slash {F : ι → ℍ → ℂ} (hF : ∀ i, MDiff (F i)) {
 holomorphic. -/
 theorem mdifferentiable_det_serreIter {F : ι → ℍ → ℂ} (hF : ∀ i, MDiff (F i))
     (k : ℤ) (c : ι → ℕ) :
-    MDiff (fun τ ↦ (of fun i t ↦ serreIter k (c t) (F i) τ).det) := by
-  rw [show (fun τ ↦ (of fun i t ↦ serreIter k (c t) (F i) τ).det) =
-      ∑ σ : Equiv.Perm ι, (fun _ ↦ ((Equiv.Perm.sign σ : ℤ) : ℂ)) *
-        ∏ t : ι, serreIter k (c t) (F (σ t)) by
-    funext τ
-    simp [Matrix.det_apply, Finset.sum_apply, Finset.prod_apply, Units.smul_def]]
-  exact MDifferentiable.sum fun σ _ ↦ mdifferentiable_const.mul
-    (MDifferentiable.prod fun t _ ↦ mdifferentiable_serreIter (hF _) k (c t))
+    MDiff (fun τ ↦ (of fun i t ↦ serreIter k (c t) (F i) τ).det) :=
+  UpperHalfPlane.mdifferentiable_det fun i t ↦ mdifferentiable_serreIter (hF i) k (c t)
 
 /-- The modular Wronskian of `F : Fin s → ℍ → ℂ` in weight `k`: the determinant of the matrix
 whose entry in row `i` and column `j` is the iterated Serre derivative `∂_k^[j] (F i)`. -/
