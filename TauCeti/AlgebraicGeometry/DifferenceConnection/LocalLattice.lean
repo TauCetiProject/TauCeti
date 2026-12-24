@@ -18,8 +18,9 @@ every point `x : X`, and in dimension at most one it suffices to check codimensi
 local lattice conditions on `E.connectionIso` also translate directly to conditions on the
 semilinear operator `Φ = A⁻¹ ∘ σ_X` of `E.toFrobeniusModule`.
 
-On a Noetherian space, Frobenius sends the lattice at `σ.hom x` onto the lattice at `x`
-except at finitely many codimension-one points, called singular points.
+On a Noetherian space, for all but finitely many codimension-one points `x`, Frobenius sends
+the lattice at `σ.hom x` onto the lattice at `x`. The exceptional codimension-one points are
+called singular points.
 -/
 
 public section
