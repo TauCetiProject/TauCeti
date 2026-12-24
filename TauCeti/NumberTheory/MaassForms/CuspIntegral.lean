@@ -83,6 +83,8 @@ of `UpperHalfPlane.ofComplex`, a fixed point of `ℍ` independent of `x` and `y`
 def pt (x y : ℝ) : ℍ :=
   ofComplex (x + y * Complex.I)
 
+theorem pt_def (x y : ℝ) : pt x y = ofComplex (x + y * Complex.I) := (rfl)
+
 /-- For `y > 0`, the point `pt x y` is `x + iy`. -/
 theorem coe_pt (x : ℝ) (hy : 0 < y) : (pt x y : ℂ) = x + y * Complex.I := by
   rw [pt, ofComplex_apply_of_im_pos (by simpa using hy)]

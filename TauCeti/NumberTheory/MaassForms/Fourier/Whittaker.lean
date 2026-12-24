@@ -12,8 +12,6 @@ import TauCeti.Analysis.Convex.HermiteHadamard
 import TauCeti.Analysis.SpecialFunctions.Bessel.K.SolutionSpace
 import TauCeti.Analysis.SpecialFunctions.Bessel.LargeArgument.K
 import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
-import TauCeti.MeasureTheory.Integral.Bochner.Holder
-import TauCeti.MeasureTheory.Integral.IntervalIntegral.Periodic
 import TauCeti.Topology.LimUnder
 
 /-!
@@ -39,9 +37,8 @@ cusp. For a cusp form there is no constant term.
 
 ## Why the modes decay
 
-Since the translates of the cusp strip `{0 ≤ x < w, y > w}` by `Γ₀(N)` are pairwise disjoint, the
-integral of `|f|² dx dy / y²` over it is at most the integral over a fundamental domain, which is
-finite. By the Cauchy–Schwarz inequality over a period, `∫_w^∞ |g_ν(y)|² y⁻² dy < ∞`. Let `ν ≠ 0` be
+Since `f` is square-integrable, `∫_w^∞ |g_ν(y)|² y⁻² dy < ∞`
+(`TauCeti.MaassForms.IsSquareIntegrable.integrableOn_norm_sq_fourierModeAt_div_sq`). Let `ν ≠ 0` be
 an allowed frequency. For large `y` the coefficient `(2πν/w)² - λ/y²` is nonnegative, so `|g_ν|²` is
 convex there, and a convex function integrable against `y⁻²` is `O(y²)`. Hence `g_ν(y) = O(y)`,
 which excludes the exponentially growing solutions of the equation.
@@ -50,9 +47,10 @@ which excludes the exponentially growing solutions of the equation.
 
 The coefficient `a(ν)` is defined without reference to Bessel functions, as the limit of
 `√(|ν|/w) e^{2π|ν|y/w} g_ν(y)` as `y → ∞`. At an allowed frequency the limit exists, since
-`K_μ(u) ~ √(π/(2u)) e^{-u}`, and it is additive in `f`. At `∞`, where the allowed frequencies are
-the integers, the reflection `z ↦ -conj z` exchanges the coefficients of index `n` and `-n`, and the
-coefficients of `z ↦ f (d z)` are `√d a(n / d)` for `d ∣ n`, and `0` otherwise.
+`K_μ(u) ~ √(π/(2u)) e^{-u}`. The coefficients are additive in `f`, also for forms of different
+eigenvalues. At `∞`, where the allowed frequencies are the integers, the reflection `z ↦ -conj z`
+exchanges the coefficients of index `n` and `-n`, and the coefficients of `z ↦ f (d z)` are
+`√d a(n / d)` for `d ∣ n`, and `0` otherwise.
 
 ## Main definitions
 
@@ -61,8 +59,6 @@ coefficients of `z ↦ f (d z)` are `√d a(n / d)` for `d ∣ n`, and `0` other
 
 ## Main results
 
-* `TauCeti.MaassForms.IsMaassForm.integrableOn_norm_sq_fourierModeAt_div_sq`: every mode of a Maass
-  form is square-integrable at infinity against `dy / y²`.
 * `TauCeti.MaassForms.IsMaassForm.fourierModeAt_eq`: the modes at the nonzero allowed frequencies,
   with `TauCeti.MaassForms.fourierCoefficientAt_eq_of_eventually_eq` for the uniqueness of the
   coefficient.
@@ -94,67 +90,13 @@ coefficients of `z ↦ f (d z)` are `√d a(n / d)` for `d ∣ n`, and `0` other
 
 public noncomputable section
 
-open Complex UpperHalfPlane CongruenceSubgroup MeasureTheory Set Filter Topology Asymptotics
+open Complex UpperHalfPlane CongruenceSubgroup Set Filter Topology Asymptotics
 open TauCeti.UpperHalfPlane
 open scoped MatrixGroups Real InnerProductSpace
 
 namespace TauCeti.MaassForms
 
 variable {N : ℕ} {χ : DirichletCharacter ℂ N} {σ : SL(2, ℤ)} {f g : ℍ → ℂ} {lam ν y : ℝ}
-
-/-! ### Square-integrability in the cusp -/
-
-/-- The square of a mode is at most the mean of `|f|²` over a period, by the Cauchy–Schwarz
-inequality. -/
-private theorem enorm_fourierModeAt_sq_le [NeZero N] (σ : SL(2, ℤ)) (f : ℍ → ℂ) (ν y : ℝ) :
-    ‖fourierModeAt N σ f ν y‖ₑ ^ 2 ≤ ENNReal.ofReal (cuspWidthGamma0 N σ : ℝ)⁻¹ *
-      ∫⁻ x in Ico (0 : ℝ) (cuspWidthGamma0 N σ), ‖f (σ • pt x y)‖ₑ ^ 2 := by
-  set w : ℝ := (cuspWidthGamma0 N σ : ℝ) with hw
-  have hw0 : 0 < w := Nat.cast_pos.mpr (cuspWidthGamma0_pos N σ)
-  have hcs := MeasureTheory.eNorm_integral_sq_le_of_ae_compl_eq_zero (S := univ)
-    (μ := volume.restrict (Ioc 0 w))
-    (g := fun x : ℝ ↦ cexp (-(2 * π * I * ν * x / w)) * f (σ • pt x y)) (by simp)
-  have hexp (x : ℝ) : ‖cexp (-(2 * π * I * ν * x / w)) * f (σ • pt x y)‖ₑ =
-      ‖f (σ • pt x y)‖ₑ := by
-    have : -(2 * π * I * ν * x / w) = ((-(2 * π * ν * x / w) : ℝ) : ℂ) * I := by
-      push_cast
-      ring
-    rw [eNorm_mul, ← ofReal_norm, this, norm_exp_ofReal_mul_I, ENNReal.ofReal_one, one_mul]
-  simp only [hexp, Measure.restrict_univ, Measure.restrict_apply_univ, Real.volume_Ioc,
-    sub_zero] at hcs
-  rw [fourierModeAt_def, ← ofReal_natCast, ← hw, intervalIntegral.integral_of_le hw0.le,
-    eNorm_mul, mul_pow, restrict_Ico_eq_restrict_Ioc]
-  refine (mul_le_mul_right hcs _).trans_eq ?_
-  rw [← mul_assoc]
-  congr 1
-  rw [← ofReal_inv, ← ofReal_norm, norm_real, Real.norm_of_nonneg (by positivity),
-    ← ENNReal.ofReal_pow (by positivity), ← ENNReal.ofReal_mul (by positivity)]
-  congr 1
-  field_simp
-
-/-- **The modes of a Maass form are square-integrable at infinity**: for every frequency `ν`,
-`∫_w^∞ |g_ν(y)|² y⁻² dy < ∞`, where `w` is the width of the cusp. -/
-theorem IsMaassForm.integrableOn_norm_sq_fourierModeAt_div_sq [NeZero N]
-    (hf : IsMaassForm N χ lam f) (σ : SL(2, ℤ)) (ν : ℝ) :
-    IntegrableOn (fun y ↦ ‖fourierModeAt N σ f ν y‖ ^ 2 / y ^ 2)
-      (Ioi (cuspWidthGamma0 N σ : ℝ)) := by
-  set w : ℝ := (cuspWidthGamma0 N σ : ℝ)
-  have hw0 : 0 < w := Nat.cast_pos.mpr (cuspWidthGamma0_pos N σ)
-  have hcont : ContinuousOn (fun y ↦ ‖fourierModeAt N σ f ν y‖ ^ 2 / y ^ 2) (Ioi w) :=
-    (((contDiffOn_fourierModeAt (fun z ↦ hf.isSmooth.contDiffAt 0 z) σ ν).continuousOn.mono
-      (Ioi_subset_Ioi hw0.le)).norm.pow 2).div (by fun_prop)
-      fun y hy ↦ pow_ne_zero 2 (hw0.trans hy).ne'
-  refine ⟨hcont.aestronglyMeasurable measurableSet_Ioi, ?_⟩
-  have h := hf.isSquareIntegrable.lintegral_smul_pt_lt_top hf.isAutomorphic
-    hf.continuous.aestronglyMeasurable σ
-  rw [hasFiniteIntegral_iff_eNorm]
-  refine lt_of_le_of_lt ?_ (ENNReal.mul_lt_top (ENNReal.ofReal_lt_top (r := w⁻¹)) h)
-  rw [← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
-  refine lintegral_mono fun y ↦ ?_
-  rw [div_eq_inv_mul, eNorm_mul, eNorm_pow, eNorm_norm, ← ofReal_norm,
-    Real.norm_of_nonneg (by positivity), mul_left_comm]
-  gcongr
-  exact enorm_fourierModeAt_sq_le σ f ν y
 
 /-! ### The modes are Whittaker functions -/
 
@@ -180,8 +122,8 @@ theorem IsMaassForm.isBigO_fourierModeAt [NeZero N] (hf : IsMaassForm N χ lam f
   have hY : 0 < Y := hw0.trans_le (le_max_right _ _)
   have hsub : Ioi Y ⊆ Ioi 0 := Ioi_subset_Ioi hY.le
   have hconv : ConvexOn ℝ (Ici Y) fun y ↦ ‖G y‖ ^ 2 := by
-    refine convexOn_norm_sq_of_hasDerivWithinAt2_nonneg (f' := deriv G) (f'' := deriv (deriv G))
-      (convex_Ici Y) (hG.continuousOn.mono fun y hy ↦ hY.trans_le hy) ?_ ?_ ?_ <;>
+    refine (convex_Ici Y).convexOn_norm_sq_of_hasDerivWithinAt2_nonneg (f' := deriv G)
+      (f'' := deriv (deriv G)) (hG.continuousOn.mono fun y hy ↦ hY.trans_le hy) ?_ ?_ ?_ <;>
       rw [interior_Ici] <;> intro y hy
     · exact ((hG.differentiableOn two_ne_zero).differentiableAt
         (Ioi_mem_nhds (hsub hy))).hasDerivAt.hasDerivWithinAt
@@ -195,9 +137,10 @@ theorem IsMaassForm.isBigO_fourierModeAt [NeZero N] (hf : IsMaassForm N χ lam f
       rw [hsm, real_inner_smul_right, real_inner_self_eq_norm_sq]
       have := hY₀ y ((le_max_left _ _).trans (mem_Ioi.mp hy).le)
       positivity
+  have hint := hf.isSquareIntegrable.integrableOn_norm_sq_fourierModeAt_div_sq hf.isAutomorphic
+    hf.continuous.aestronglyMeasurable σ ν
   have h := hconv.isBigO_sq_of_integrableOn_div_sq
-    ((hf.integrableOn_norm_sq_fourierModeAt_div_sq σ ν).mono_set
-      (Ioi_subset_Ioi (le_max_right _ _)))
+    (hint.mono_set (Ioi_subset_Ioi (le_max_right _ _)))
   exact ((h.congr_left fun y ↦ (norm_pow (G y) 2).symm).of_norm_left).of_pow two_ne_zero
 
 /-- At a frequency `ν ≠ 0` with `e(ν) = cuspMultiplier χ σ`, the mode of a Maass form is a multiple
@@ -257,33 +200,6 @@ theorem fourierCoefficientAt_zero_left (σ : SL(2, ℤ)) (ν : ℝ) :
   rw [fourierCoefficientAt_def]
   simpa using (tendsto_const_nhds (x := (0 : ℂ)) (f := atTop (α := ℝ))).limUnder_eq
 
-/-- The function `2 √y K_μ(2πty)` has coefficient `1`, by the leading asymptotic of `K_μ`. -/
-private theorem tendsto_mul_sqrt_mul_positiveAxisBesselK (μ : ℂ) {t : ℝ} (ht : 0 < t) :
-    Tendsto (fun y : ℝ ↦ ((√t * Real.exp (2 * π * t * y) : ℝ) : ℂ) *
-      (2 * √y * positiveAxisBesselK μ (2 * π * t * y))) atTop (𝓝 1) := by
-  have hc : 0 < 2 * π * t := by positivity
-  have hne : ∀ᶠ x : ℝ in atTop, ((√(π / (2 * x)) * Real.exp (-x) : ℝ) : ℂ) ≠ 0 := by
-    filter_upwards [eventually_gt_atTop 0] with x hx
-    exact ofReal_ne_zero.mpr (by positivity)
-  have h := ((isEquivalent_iff_tendsto_one hne).mp (isEquivalent_positiveAxisBesselK μ)).comp
-    (tendsto_id.const_mul_atTop hc)
-  refine h.congr' ?_
-  filter_upwards [eventually_gt_atTop 0] with y hy
-  have hs : √(π / (2 * (2 * π * t * y))) * (2 * √t * √y) = 1 := by
-    rw [show π / (2 * (2 * π * t * y)) = (2 * √t * √y)⁻¹ ^ 2 by
-      rw [inv_pow, mul_pow, mul_pow, Real.sq_sqrt ht.le, Real.sq_sqrt hy.le]
-      field_simp, Real.sqrt_sq (by positivity), inv_mul_cancel₀ (by positivity)]
-  have he : Real.exp (-(2 * π * t * y)) * Real.exp (2 * π * t * y) = 1 := by
-    rw [← Real.exp_add, neg_add_cancel, Real.exp_zero]
-  have hs0 : √(π / (2 * (2 * π * t * y))) ≠ 0 := left_ne_zero_of_mul_eq_one hs
-  simp only [Function.comp_apply, Pi.div_apply, id]
-  rw [div_eq_iff (ofReal_ne_zero.mpr (mul_ne_zero hs0 (Real.exp_pos _).ne'))]
-  have hC : ((√(π / (2 * (2 * π * t * y))) * (2 * √t * √y) *
-    (Real.exp (-(2 * π * t * y)) * Real.exp (2 * π * t * y)) : ℝ) : ℂ) = 1 := by
-    rw [hs, he]; simp
-  push_cast at hC ⊢
-  linear_combination -(positiveAxisBesselK μ (2 * π * t * y)) * hC
-
 /-- If the mode of frequency `ν ≠ 0` is `2 a √y K_μ(2π|ν|y/w)` for large `y`, the limit defining the
 coefficient is `a`. -/
 private theorem tendsto_fourierCoefficientAt_of_eq [NeZero N] {μ a : ℂ} (hν0 : ν ≠ 0)
@@ -293,12 +209,18 @@ private theorem tendsto_fourierCoefficientAt_of_eq [NeZero N] {μ a : ℂ} (hν0
       Real.exp (2 * π * |ν| / cuspWidthGamma0 N σ * y) : ℝ) : ℂ) * fourierModeAt N σ f ν y)
       atTop (𝓝 a) := by
   have hw0 : (0 : ℝ) < cuspWidthGamma0 N σ := Nat.cast_pos.mpr (cuspWidthGamma0_pos N σ)
-  have ht := (tendsto_mul_sqrt_mul_positiveAxisBesselK μ
-    (t := |ν| / cuspWidthGamma0 N σ) (by positivity)).const_mul a
+  have ht := (tendsto_sqrt_mul_exp_mul_positiveAxisBesselK μ
+    (c := 2 * π * |ν| / cuspWidthGamma0 N σ) (by positivity)).const_mul a
   rw [mul_one] at ht
   refine ht.congr' ?_
   filter_upwards [h] with y hy
-  rw [hy, mul_div_assoc]
+  have hs : √(2 * (2 * π * |ν| / cuspWidthGamma0 N σ) * y / π) =
+      2 * √(|ν| / cuspWidthGamma0 N σ) * √y := by
+    rw [show 2 * (2 * π * |ν| / cuspWidthGamma0 N σ) * y / π =
+      2 ^ 2 * (|ν| / cuspWidthGamma0 N σ) * y by field_simp,
+      Real.sqrt_mul (by positivity), Real.sqrt_mul (by positivity), Real.sqrt_sq zero_le_two]
+  rw [hy, hs]
+  push_cast
   ring
 
 /-- **Uniqueness of the coefficient**: if the mode of frequency `ν ≠ 0` is `2 a √y K_μ(2π|ν|y/w)`
@@ -333,15 +255,18 @@ theorem IsMaassForm.tendsto_fourierCoefficientAt [NeZero N] (hf : IsMaassForm N 
   · exact tendsto_fourierCoefficientAt_of_eq hν0
       ((eventually_gt_atTop 0).mono fun y hy ↦ hf.fourierModeAt_eq hν hν0 hy)
 
-/-- The Fourier coefficients at a frequency `ν` with `e(ν) = cuspMultiplier χ σ` are additive on
-Maass forms with the same nebentypus and eigenvalue. -/
-theorem IsMaassForm.fourierCoefficientAt_add [NeZero N] (hf : IsMaassForm N χ lam f)
-    (hg : IsMaassForm N χ lam g) (hν : cexp (2 * π * I * ν) = cuspMultiplier χ σ) :
+/-- **The Fourier coefficients are additive on Maass forms**, whose eigenvalues and nebentypen may
+differ, at a frequency `ν` that is allowed for both: `e(ν) = cuspMultiplier χ σ` and
+`e(ν) = cuspMultiplier χ' σ`. -/
+theorem IsMaassForm.fourierCoefficientAt_add [NeZero N] {χ' : DirichletCharacter ℂ N} {lam' : ℝ}
+    (hf : IsMaassForm N χ lam f) (hg : IsMaassForm N χ' lam' g)
+    (hν : cexp (2 * π * I * ν) = cuspMultiplier χ σ)
+    (hν' : cexp (2 * π * I * ν) = cuspMultiplier χ' σ) :
     fourierCoefficientAt N σ (f + g) ν =
       fourierCoefficientAt N σ f ν + fourierCoefficientAt N σ g ν := by
-  refine tendsto_nhds_unique ((hf.add hg).tendsto_fourierCoefficientAt hν)
-    (((hf.tendsto_fourierCoefficientAt hν).add (hg.tendsto_fourierCoefficientAt hν)).congr
-      fun y ↦ ?_)
+  refine (fourierCoefficientAt_def N σ (f + g) ν).trans (Tendsto.limUnder_eq
+    (((hf.tendsto_fourierCoefficientAt hν).add (hg.tendsto_fourierCoefficientAt hν')).congr
+      fun y ↦ ?_))
   rw [fourierModeAt_add hf.continuous hg.continuous, mul_add]
 
 /-- The Fourier coefficients of a scalar multiple of a Maass form, at a frequency `ν` with
@@ -491,12 +416,17 @@ theorem fourierCoefficient_eq_of_eventually_eq [NeZero N] {n : ℤ} {μ a : ℂ}
   rw [← fourierCoefficientAt_one (N := N)]
   exact fourierCoefficientAt_eq_of_eventually_eq (Int.cast_ne_zero.mpr hn) (by simpa using h)
 
-/-- The coefficients at `∞` are additive on Maass forms with the same nebentypus and eigenvalue. -/
-theorem IsMaassForm.fourierCoefficient_add [NeZero N] (hf : IsMaassForm N χ lam f)
-    (hg : IsMaassForm N χ lam g) (n : ℤ) :
+/-- **The coefficients at `∞` are additive on Maass forms**, whose levels, nebentypen and
+eigenvalues may differ. -/
+theorem IsMaassForm.fourierCoefficient_add [NeZero N] {M : ℕ} [NeZero M]
+    {χ' : DirichletCharacter ℂ M} {lam' : ℝ} (hf : IsMaassForm N χ lam f)
+    (hg : IsMaassForm M χ' lam' g) (n : ℤ) :
     fourierCoefficient (f + g) n = fourierCoefficient f n + fourierCoefficient g n := by
-  simpa using hf.fourierCoefficientAt_add hg
-    (cexp_two_pi_mul_I_mul_intCast_eq_cuspMultiplier (isRegularCusp_one_right χ) n)
+  refine (fourierCoefficient_eq_limUnder (f + g) n).trans (Tendsto.limUnder_eq
+    (((hf.tendsto_fourierCoefficient n).add (hg.tendsto_fourierCoefficient n)).congr fun y ↦ ?_))
+  have h := fourierModeAt_add (N := 1) (σ := 1) (ν := n) (y := y) hf.continuous hg.continuous
+  simp only [fourierModeAt_one, ofReal_intCast] at h
+  rw [h, mul_add]
 
 /-- The coefficients at `∞` of a scalar multiple of a Maass form. -/
 theorem IsMaassForm.fourierCoefficient_const_smul [NeZero N] (hf : IsMaassForm N χ lam f) (c : ℂ)
@@ -528,94 +458,10 @@ theorem IsMaassCuspForm.hasSum_fourierCoefficient [NeZero N] (hf : IsMaassCuspFo
 `a(-n)`. -/
 theorem IsAutomorphic.fourierCoefficient_reflection (hf : IsAutomorphic N χ f) (n : ℤ) :
     fourierCoefficient (MaassForms.reflection f) n = fourierCoefficient f (-n) := by
-  rw [fourierCoefficient_eq_limUnder, fourierCoefficient_eq_limUnder]
+  simp only [fourierCoefficient, fourierCoefficientAt_def]
   refine Filter.limUnder_congr ?_
   filter_upwards [eventually_gt_atTop 0] with y hy
-  have hJ (x : ℝ) : J • pt x y = pt (-x) y := by
-    ext1
-    rw [coe_J_smul, coe_pt x hy, coe_pt (-x) hy]
-    simp [add_comm]
-  set k : ℝ → ℂ := fun x ↦ cexp (2 * π * I * n * x) * f (pt x y)
-  have hk : Function.Periodic k 1 := by
-    refine Function.Periodic.mul (fun x ↦ ?_) (hf.periodic_pt y)
-    rw [show 2 * π * I * n * ((x + 1 : ℝ) : ℂ) = 2 * π * I * (n * x + n) by push_cast; ring,
-      exp_two_pi_mul_I_mul_add_intCast, ← mul_assoc]
-  rw [Int.cast_neg, abs_neg]
-  congr 1
-  calc ∫ x in (0 : ℝ)..1, cexp (-(2 * π * I * n * x)) * MaassForms.reflection f (pt x y)
-      = ∫ x in (0 : ℝ)..1, k (-x) := by
-        refine intervalIntegral.integral_congr fun x _ ↦ ?_
-        simp [k, hJ]
-    _ = ∫ x in (0 : ℝ)..1, k x := hk.intervalIntegral_comp_neg
-    _ = _ := intervalIntegral.integral_congr fun x _ ↦ by simp [k]
-
-/-- The mode integral of a dilate `z ↦ f (d z)` at height `y`, after the substitution `x ↦ d x` and
-the subdivision of `[0, d]` into `d` periods. -/
-private theorem IsAutomorphic.integral_comp_scaleGL_smul_eq_geom_sum (hf : IsAutomorphic N χ f)
-    (d : ℕ) [NeZero d] (n : ℤ) (hy : 0 < y) :
-    ∫ x in (0 : ℝ)..1, cexp (-(2 * π * I * n * x)) * f (scaleGL d • pt x y) =
-      (d : ℂ)⁻¹ * ((∑ j ∈ Finset.range d, cexp (-(2 * π * I * n / d)) ^ j) *
-        ∫ x in (0 : ℝ)..1, cexp (-(2 * π * I * n * x / d)) * f (pt x (d * y))) := by
-  have hd : (d : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne d)
-  have hdC : (d : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne d)
-  have hdy : 0 < d * y := mul_pos (Nat.cast_pos.mpr (NeZero.pos d)) hy
-  set k : ℝ → ℂ := fun x ↦ cexp (-(2 * π * I * n * x / d)) * f (pt x (d * y))
-  have hper (x : ℝ) : f (pt (x + 1) (d * y)) = f (pt x (d * y)) := hf.periodic_pt (d * y) x
-  have hk (x : ℝ) : k (x + 1) = cexp (-(2 * π * I * n / d)) • k x := by
-    simp only [k, hper x, smul_eq_mul, ← mul_assoc, ← Complex.exp_add]
-    congr 2
-    push_cast
-    ring
-  have hpt (x : ℝ) : scaleGL d • pt x y = pt (d * x) (d * y) := by
-    ext1
-    rw [coe_scaleGL_smul, coe_pt x hy, coe_pt _ hdy]
-    push_cast
-    ring
-  have h := intervalIntegral.integral_add_nsmul_eq_geom_sum_smul hk 0 d
-  rw [zero_add, zero_add, nsmul_one, smul_eq_mul] at h
-  have h2 := intervalIntegral.integral_comp_mul_left (a := 0) (b := 1) k hd
-  rw [mul_zero, mul_one, real_smul, ofReal_inv, ofReal_natCast] at h2
-  rw [← h, ← h2]
-  refine intervalIntegral.integral_congr fun x _ ↦ ?_
-  simp only [k, hpt]
-  congr 2
-  push_cast
-  field_simp
-
-/-- The mode of a dilate `z ↦ f (d z)` of frequency `n` at height `y` is the mode of `f` of
-frequency `n / d` at height `d y`, and vanishes when `d ∤ n`. -/
-private theorem IsAutomorphic.integral_comp_scaleGL_smul (hf : IsAutomorphic N χ f) (d : ℕ)
-    [NeZero d] (n : ℤ) (hy : 0 < y) :
-    ∫ x in (0 : ℝ)..1, cexp (-(2 * π * I * n * x)) * f (scaleGL d • pt x y) =
-      if (d : ℤ) ∣ n then
-        ∫ x in (0 : ℝ)..1, cexp (-(2 * π * I * (n / d : ℤ) * x)) * f (pt x (d * y)) else 0 := by
-  have hdC : (d : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne d)
-  rw [hf.integral_comp_scaleGL_smul_eq_geom_sum d n hy,
-    show -(2 * π * I * n / d) = 2 * π * I * (-(n / d) : ℂ) by ring]
-  split_ifs with hdn
-  · obtain ⟨m, rfl⟩ := hdn
-    have hz : cexp (2 * π * I * (-(((d * m : ℤ) : ℂ) / d))) = 1 :=
-      exp_two_pi_mul_I_mul_eq_one_iff.mpr ⟨-m, by push_cast; field_simp⟩
-    rw [hz, Int.mul_ediv_cancel_left _ (Int.natCast_ne_zero.mpr (NeZero.ne d))]
-    simp only [one_pow, Finset.sum_const, Finset.card_range, nsmul_eq_mul, mul_one]
-    rw [inv_mul_cancel_left₀ hdC]
-    refine intervalIntegral.integral_congr fun x _ ↦ ?_
-    congr 2
-    push_cast
-    field_simp
-  · have hz : cexp (2 * π * I * (-((n : ℂ) / d))) ≠ 1 := by
-      rw [Ne, exp_two_pi_mul_I_mul_eq_one_iff]
-      rintro ⟨m, hm⟩
-      refine hdn ⟨-m, ?_⟩
-      have : (n : ℂ) = d * -m := by
-        rw [← hm]
-        field_simp
-      exact_mod_cast this
-    have hpow : cexp (2 * π * I * (-((n : ℂ) / d))) ^ d = 1 := by
-      rw [exp_two_pi_mul_I_mul_pow, mul_assoc]
-      exact exp_two_pi_mul_I_mul_eq_one_iff.mpr ⟨-n, by push_cast; field_simp⟩
-    rw [geom_sum_eq hz, hpow]
-    simp
+  rw [hf.fourierModeAt_one_reflection n hy, Int.cast_neg, abs_neg]
 
 /-- **The Fourier coefficients of a dilate**: for a Maass form `f` with coefficients `a(n)`, the
 `n`-th coefficient of `z ↦ f (d z)` is `√d a(n / d)` if `d ∣ n`, and `0` otherwise. -/
@@ -624,13 +470,16 @@ theorem IsMaassForm.fourierCoefficient_comp_scaleGL_smul [NeZero N] (hf : IsMaas
     fourierCoefficient (fun z ↦ f (scaleGL d • z)) n =
       if (d : ℤ) ∣ n then √d * fourierCoefficient f (n / d) else 0 := by
   have hd : (0 : ℝ) < d := Nat.cast_pos.mpr (NeZero.pos d)
+  have hmode (y : ℝ) (hy : 0 < y) :=
+    hf.isAutomorphic.fourierModeAt_one_comp_scaleGL_smul (M := 1) d n hy
+  simp only [fourierModeAt_one, ofReal_intCast] at hmode
   rw [fourierCoefficient_eq_limUnder]
   refine Tendsto.limUnder_eq ?_
   split_ifs with hdn
   · refine (((hf.tendsto_fourierCoefficient (n / d)).comp
       (tendsto_id.const_mul_atTop hd)).const_mul (√d : ℂ)).congr' ?_
     filter_upwards [eventually_gt_atTop 0] with y hy
-    rw [hf.isAutomorphic.integral_comp_scaleGL_smul d n hy, ite_eq_left hdn]
+    rw [hmode y hy, ite_eq_left hdn]
     obtain ⟨m, rfl⟩ := hdn
     rw [Int.mul_ediv_cancel_left _ (Int.natCast_ne_zero.mpr (NeZero.ne d))]
     simp only [Function.comp_apply, id]
@@ -639,6 +488,6 @@ theorem IsMaassForm.fourierCoefficient_comp_scaleGL_smul [NeZero N] (hf : IsMaas
       show 2 * π * |(m : ℝ)| * (d * y) = 2 * π * (d * |(m : ℝ)|) * y by ring]
   · refine tendsto_const_nhds.congr' ?_
     filter_upwards [eventually_gt_atTop 0] with y hy
-    rw [hf.isAutomorphic.integral_comp_scaleGL_smul d n hy, ite_eq_right hdn, mul_zero]
+    rw [hmode y hy, ite_eq_right hdn, mul_zero]
 
 end TauCeti.MaassForms

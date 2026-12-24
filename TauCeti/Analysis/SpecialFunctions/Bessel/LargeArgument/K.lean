@@ -38,6 +38,8 @@ follow from `K_{-ν} = K_ν`.
 * `Complex.isBigO_besselK_sub_sum`: the expansion.
 * `Complex.isEquivalent_positiveAxisBesselK`: on the positive axis,
   `K_ν(x) ~ (π/(2x))^{1/2} e^{-x}` as `x → ∞`.
+* `Complex.tendsto_sqrt_mul_exp_mul_positiveAxisBesselK`: the same as a limit, at every scale
+  `c > 0`: `(2cy/π)^{1/2} e^{cy} K_ν(cy) → 1` as `y → ∞`.
 
 ## References
 
@@ -148,5 +150,18 @@ theorem isEquivalent_positiveAxisBesselK (ν : ℂ) :
     push_cast
     rfl
   simp [besselK_ofReal_eq_positiveAxisBesselK ν hx, -one_div, hsqrt]
+
+/-- **The normalized limit of `K_ν` on the positive axis**: for every complex order `ν` and every
+scale `c > 0`, `(2cy/π)^{1/2} e^{cy} K_ν(cy) → 1` as `y → ∞`. -/
+theorem tendsto_sqrt_mul_exp_mul_positiveAxisBesselK (ν : ℂ) {c : ℝ} (hc : 0 < c) :
+    Tendsto (fun y : ℝ ↦ ((√(2 * c * y / π) * Real.exp (c * y) : ℝ) : ℂ) *
+      positiveAxisBesselK ν (c * y)) atTop (𝓝 1) := by
+  have hne : ∀ᶠ x : ℝ in atTop, ((√(π / (2 * x)) * Real.exp (-x) : ℝ) : ℂ) ≠ 0 := by
+    filter_upwards [eventually_gt_atTop 0] with x hx
+    exact ofReal_ne_zero.mpr (by positivity)
+  refine (((isEquivalent_iff_tendsto_one hne).mp (isEquivalent_positiveAxisBesselK ν)).comp
+    (tendsto_id.const_mul_atTop hc)).congr fun y ↦ ?_
+  rw [Function.comp_apply, Pi.div_apply, id, div_eq_inv_mul, ← ofReal_inv, mul_inv,
+    ← Real.sqrt_inv, inv_div, Real.exp_neg, inv_inv, mul_assoc]
 
 end Complex

@@ -15,6 +15,7 @@ public import TauCeti.NumberTheory.ModularForms.Petersson.Basic
 import TauCeti.Analysis.Complex.Fuchsian.Cusp.Finite
 import TauCeti.Analysis.Complex.UpperHalfPlane.Measure
 import TauCeti.MeasureTheory.Group.FundamentalDomain
+import TauCeti.MeasureTheory.Group.FundamentalDomain.Invariant
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Fuchsian
 
 /-!
@@ -70,7 +71,8 @@ every element of `PSL(2, ℝ)` normalizing `PΓ₀(N)`, such as the image of the
   automorphic function is in `L²` of every fundamental domain, so the Petersson integrand of two
   of them is integrable.
 * `TauCeti.MaassForms.IsSquareIntegrable.lintegral_smul_pt_lt_top`: a square-integrable
-  automorphic function is square-integrable in the coordinate of every cusp.
+  automorphic function is square-integrable over the strip `{0 ≤ x < w, y > w}` in the coordinate
+  of every cusp, where `w` is the width of the cusp.
 * `TauCeti.MaassForms.IsAutomorphic.petersson_eq_setIntegral`: the Petersson product of two
   automorphic functions with the same nebentypus may be computed on any fundamental domain.
 * `TauCeti.MaassForms.petersson_const_const`: the Petersson product of constants `c` and `d` is
@@ -224,17 +226,17 @@ theorem IsSquareIntegrable.of_dvd [NeZero N] {M : ℕ} {χ' : DirichletCharacter
     funext fun z ↦ by simp only [Function.comp_apply, hfa.norm_apply_smul g.property]
   rwa [hinv]
 
-/-- **A square-integrable automorphic function is square-integrable in every cusp**: over the strip
-`{0 ≤ x < w, y > w}` in the coordinate `x + iy` of the cusp `σ ∞` of width `w`, the integral of
-`|f|² dx dy / y²` is finite, when `f` is almost everywhere strongly measurable. -/
+/-- **A square-integrable automorphic function is square-integrable near every cusp**: over the
+strip `{0 ≤ x < w, y > w}` in the coordinate `x + iy` of the cusp `σ ∞` of width `w`, the integral
+of `|f|² dx dy / y²` is finite. -/
 theorem IsSquareIntegrable.lintegral_smul_pt_lt_top [NeZero N] (hf : IsSquareIntegrable N f)
-    (hfa : IsAutomorphic N χ f) (hfm : AEStronglyMeasurable f) (σ : SL(2, ℤ)) :
+    (hfa : IsAutomorphic N χ f) (σ : SL(2, ℤ)) :
     ∫⁻ y in Ioi (cuspWidthGamma0 N σ : ℝ), ENNReal.ofReal (y ^ 2)⁻¹ *
       ∫⁻ x in Ico (0 : ℝ) (cuspWidthGamma0 N σ), ‖f (σ • pt x y)‖ₑ ^ 2 < ∞ := by
   obtain ⟨F, hF, hint⟩ := isSquareIntegrable_iff.mp hf
   set w : ℝ := (cuspWidthGamma0 N σ : ℝ)
-  have hinv (g : gamma0PSL N) (z : ℍ) : ‖f (g • z)‖ₑ ^ 2 = ‖f z‖ₑ ^ 2 := by
-    rw [Subgroup.smul_def, ← ofReal_norm, hfa.norm_apply_smul g.property, ofReal_norm]
+  have hinv (g : gamma0PSL N) (z : ℍ) : ‖f (g • z)‖ = ‖f z‖ := by
+    rw [Subgroup.smul_def, hfa.norm_apply_smul g.property]
   obtain ⟨D, hDσ, hDw⟩ : ∃ D : (gamma0PSL N).CuspDatum,
       D.scaling = (sl2zToPSL2R σ)⁻¹ ∧ D.width = w := by
     rw [gamma0PSL_def]
@@ -242,7 +244,8 @@ theorem IsSquareIntegrable.lintegral_smul_pt_lt_top [NeZero N] (hf : IsSquareInt
   have hle := hF.setLIntegral_le_of_pairwise_aedisjoint
     (Subgroup.CuspDatum.measurableSet_horodiscStrip D w).nullMeasurableSet
     ((Subgroup.CuspDatum.pairwise_disjoint_smul_horodiscStrip D hDw.le).mono
-      fun _ _ h ↦ h.aedisjoint) (f := fun z ↦ ‖f z‖ₑ ^ 2) hinv
+      fun _ _ h ↦ h.aedisjoint) (f := fun z ↦ ‖f z‖ₑ ^ 2)
+    fun g z ↦ by rw [← ofReal_norm, hinv, ofReal_norm]
   have hfin : ∫⁻ z in F, ‖f z‖ₑ ^ 2 < ∞ := by
     simpa [HasFiniteIntegral, eNorm_pow] using hint.2
   -- in the coordinate `σ⁻¹ z` the horodisc strip is the vertical strip over one period
@@ -252,19 +255,15 @@ theorem IsSquareIntegrable.lintegral_smul_pt_lt_top [NeZero N] (hf : IsSquareInt
       ← (measurePreserving_smul (sl2zToPSL2R σ) volume).setLIntegral_comp_emb
         (measurableEmbedding_const_smul _)]
     simp only [sl2zToPSL2R_smul]
+  -- `|f|²` is invariant and measurable on a fundamental domain, hence measurable
+  have hsq : AEStronglyMeasurable fun z ↦ ‖f z‖ ^ 2 :=
+    hF.aestronglyMeasurable_of_restrict (fun g z ↦ by rw [hinv]) hint.aestronglyMeasurable
   have hm : AEMeasurable fun z : ℍ ↦ ‖f (σ • z)‖ₑ ^ 2 := by
-    simp only [← sl2zToPSL2R_smul]
-    exact (hfm.comp_measurePreserving
-      (measurePreserving_smul (sl2zToPSL2R σ) volume)).eNorm.pow_const 2
+    simpa only [Function.comp_def, eNorm_pow, eNorm_norm] using
+      (hsq.comp_measurePreserving (measurePreserving_smul σ volume)).eNorm
   have h := hstrip ▸ hle.trans_lt hfin
   rw [setLIntegral_setOf_re_mem_and_lt_im measurableSet_Ico (Nat.cast_nonneg _) hm] at h
-  refine (setLIntegral_congr_fun measurableSet_Ioi fun y hy ↦ ?_).trans_lt h
-  have hy0 : 0 < y := (Nat.cast_nonneg _).trans_lt hy
-  refine congrArg _ (lintegral_congr fun x ↦ ?_)
-  have hpt : pt x y = ofComplex (x + y * I) := by
-    ext1
-    rw [coe_pt x hy0, ofComplex_apply_of_im_pos (by simpa using hy0)]
-  rw [hpt]
+  simpa only [pt_def] using h
 
 /-! ### The Petersson inner product -/
 
