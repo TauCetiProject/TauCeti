@@ -22,7 +22,8 @@ For an inducing map `f : α → β` between Borel spaces, the Borel σ-algebra o
 pullback of the Borel σ-algebra of `β` along `f`. Hence a map `g` into `α` is measurable exactly
 when `f ∘ g` is. Unlike `MeasurableEmbedding.measurable_comp_iff`, this needs no measurability
 of the range of `f`: a topological embedding with non-measurable range still detects
-measurability of maps into its domain.
+measurability of maps into its domain. If only the open sets of `β` are measurable, a measurable
+inducing map `f` makes the open sets of `α` measurable.
 
 The units of a topological group with zero with continuous inversion embed into it, so the
 measurable structure that Mathlib puts on them, pulled back along `Units.val`, is their Borel
@@ -52,6 +53,7 @@ second-countable space, under a continuous action of a σ-compact space `G`, is 
 * `ContinuousOn.measurableSet_setOf_mem_and_comp_mem`
 * `IsOpen.measurableSet_setOf_smul`
 * `Topology.IsInducing.comap_borel`
+* `Topology.IsInducing.opensMeasurableSpace`
 * `Topology.IsInducing.measurable_comp_iff`
 * `Units.borelSpace₀`
 * `Units.measurableEmbedding_val₀`
@@ -123,6 +125,13 @@ of its codomain. -/
 theorem Topology.IsInducing.comap_borel {α β : Type*} [TopologicalSpace α] [TopologicalSpace β]
     {f : α → β} (hf : IsInducing f) : (borel β).comap f = borel α := by
   rw [← borel_comap, hf.eq_induced]
+
+/-- If the open sets of `β` are measurable and `f : α → β` is a measurable inducing map, then the
+open sets of `α` are measurable: they are the preimages under `f` of the open sets of `β`. -/
+theorem Topology.IsInducing.opensMeasurableSpace {α β : Type*} [TopologicalSpace α]
+    [MeasurableSpace α] [TopologicalSpace β] [MeasurableSpace β] [OpensMeasurableSpace β]
+    {f : α → β} (hf : IsInducing f) (hfm : Measurable f) : OpensMeasurableSpace α :=
+  ⟨hf.comap_borel ▸ (MeasurableSpace.comap_mono OpensMeasurableSpace.borel_le).trans hfm.comap_le⟩
 
 /-- For an inducing map `f` between Borel spaces, a map `g` into the domain of `f` is measurable
 exactly when `f ∘ g` is. -/
