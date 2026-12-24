@@ -196,6 +196,20 @@ theorem rank_diagonalTruncation_range_le (d : ℓ^∞(ℕ, 𝕜)) (n : ℕ) :
     (diagonalTruncation (p := p) d (Finset.range n)).rank ≤ n := by
   simpa using rank_diagonalTruncation_le (p := p) d (Finset.range n)
 
+/-- The norm error of truncation to `t` is at most that of truncation to `s` if every coordinate
+retained by `s` but discarded by `t` vanishes. -/
+theorem norm_diagonalTruncation_one_sub_le (x : ℓ^p(ι, 𝕜)) {s t : Finset ι}
+    (h : ∀ i ∈ s, i ∉ t → x i = 0) :
+    ‖diagonalTruncation (1 : ℓ^∞(ι, 𝕜)) t x - x‖ ≤
+      ‖diagonalTruncation (1 : ℓ^∞(ι, 𝕜)) s x - x‖ := by
+  apply lp.norm_mono ((zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne')
+  intro i
+  by_cases hi : i ∈ t
+  · simp [hi]
+  · by_cases hj : i ∈ s
+    · simp [hi, hj, h i hj hi]
+    · simp [hi, hj]
+
 /-- For finite exponent `1 ≤ p < ∞`, the finite coordinate truncations of any bounded diagonal
 operator converge to it pointwise along the filter of finite sets. -/
 theorem tendsto_diagonalTruncation_apply (hp : p ≠ ∞) (d : ℓ^∞(ι, 𝕜)) (x : ℓ^p(ι, 𝕜)) :
