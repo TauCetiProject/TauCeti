@@ -180,13 +180,13 @@ theorem riemannLiouvilleIntegralRight_zero_left (b : ℝ) (f : ℝ → E) (x : �
 
 /-- The left-sided integral of the zero function is `0`. -/
 @[simp]
-theorem riemannLiouvilleIntegral_zero_right (α : ℂ) (a x : ℝ) :
+theorem riemannLiouvilleIntegral_zero (α : ℂ) (a x : ℝ) :
     riemannLiouvilleIntegral α a (0 : ℝ → E) x = 0 := by
   simp [riemannLiouvilleIntegral_def]
 
 /-- The right-sided integral of the zero function is `0`. -/
 @[simp]
-theorem riemannLiouvilleIntegralRight_zero_right (α : ℂ) (b x : ℝ) :
+theorem riemannLiouvilleIntegralRight_zero (α : ℂ) (b x : ℝ) :
     riemannLiouvilleIntegralRight α b (0 : ℝ → E) x = 0 := by
   simp [riemannLiouvilleIntegralRight_def]
 
