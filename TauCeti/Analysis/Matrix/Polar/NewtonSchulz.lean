@@ -9,7 +9,6 @@ public import TauCeti.Analysis.InnerProductSpace.Polar.NewtonSchulz
 public import TauCeti.Analysis.Matrix.Polar.Rectangular
 public import TauCeti.LinearAlgebra.Matrix.NewtonSchulz
 import TauCeti.Analysis.Matrix.EuclideanLin
-import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.EckartYoung
 
 /-!
 # Odd polynomial iterations of Newton–Schulz type on matrices
@@ -57,9 +56,9 @@ factor is a question about the scalar orbits of the singular values, which
   the iterates.
 * `Matrix.polarFactor_oddStep_iterate`: the iterates keep the polar factor when `p^[i]` is
   positive at the nonzero singular values.
-* `Matrix.polarFactor_newtonSchulz_iterate`, `Matrix.newtonSchulz_iterate_mulVec_injective`:
-  below operator norm `√3`, the Newton–Schulz iterates keep the polar factor and full column rank.
-* `Matrix.opNorm_newtonSchulz_iterate_le_one`: at operator norm at most `√3`, every Newton–Schulz
+* `Matrix.polarFactor_newtonSchulz_iterate`, `Matrix.newtonSchulz_iterate_mulVec_injective_iff`:
+  below operator norm `√3`, the Newton–Schulz iterates keep the polar factor and the column rank.
+* `Matrix.opNorm_newtonSchulz_iterate_le_one`: at operator norm at most `2`, every Newton–Schulz
   iterate after at least one step has operator norm at most `1`.
 
 ## References
@@ -195,37 +194,32 @@ iterate of `A` has the same polar factor as `A`. -/
 theorem polarFactor_newtonSchulz_iterate {A : Matrix m n ℝ}
     (hA : ‖(toEuclideanLin A).toContinuousLinearMap‖ < √3) (k : ℕ) :
     (newtonSchulz^[k] A).polarFactor = A.polarFactor := by
-  rw [LinearMap.norm_toContinuousLinearMap_eq_singularValues_zero] at hA
-  rw [← oddStep_cubicCoeffs]
-  refine polarFactor_oddStep_iterate _ k _ fun j hj ↦ TauCeti.cubic_iterate_pos ⟨?_, ?_⟩ k
-  · exact ((toEuclideanLin A).singularValues_nonneg j).lt_of_ne' hj
-  · exact ((toEuclideanLin A).singularValues_antitone (Nat.zero_le j)).trans_lt hA
+  rw [← TauCeti.UnitarilyInvariantSeminorm.opNorm_apply] at hA
+  apply toEuclideanLin.injective
+  rw [toEuclideanLin_polarFactor, toEuclideanLin_polarFactor, ← oddStep_cubicCoeffs,
+    toEuclideanLin_oddStep_iterate]
+  exact (toEuclideanLin A).polarFactor_oddStep_cubicCoeffs_iterate
+    (fun i ↦ ((toEuclideanLin A).singularValues_le_opNorm i).trans_lt hA) k
 
-/-- If the operator norm of a real matrix `A` is less than `√3` and `A` has full column rank,
-then every Newton–Schulz iterate of `A` has full column rank. -/
-theorem newtonSchulz_iterate_mulVec_injective {A : Matrix m n ℝ}
-    (hA : ‖(toEuclideanLin A).toContinuousLinearMap‖ < √3) (hinj : Function.Injective A.mulVec)
-    (k : ℕ) : Function.Injective (newtonSchulz^[k] A).mulVec := by
-  rw [← injective_toEuclideanLin_iff, ← LinearMap.ker_eq_bot, ← LinearMap.ker_polarFactor,
-    ← toEuclideanLin_polarFactor, polarFactor_newtonSchulz_iterate hA k,
-    toEuclideanLin_polarFactor, LinearMap.ker_polarFactor, LinearMap.ker_eq_bot,
-    injective_toEuclideanLin_iff]
-  exact hinj
+/-- If the operator norm of a real matrix `A` is less than `√3`, then every Newton–Schulz
+iterate of `A` has full column rank exactly when `A` has. -/
+theorem newtonSchulz_iterate_mulVec_injective_iff {A : Matrix m n ℝ}
+    (hA : ‖(toEuclideanLin A).toContinuousLinearMap‖ < √3) (k : ℕ) :
+    Function.Injective (newtonSchulz^[k] A).mulVec ↔ Function.Injective A.mulVec := by
+  rw [← TauCeti.UnitarilyInvariantSeminorm.opNorm_apply] at hA
+  rw [← injective_toEuclideanLin_iff, ← injective_toEuclideanLin_iff, ← LinearMap.ker_eq_bot,
+    ← LinearMap.ker_eq_bot, ← oddStep_cubicCoeffs, toEuclideanLin_oddStep_iterate,
+    (toEuclideanLin A).ker_oddStep_cubicCoeffs_iterate
+      (fun i ↦ ((toEuclideanLin A).singularValues_le_opNorm i).trans_lt hA) k]
 
-/-- If the operator norm of a real matrix `A` is at most `√3`, then every Newton–Schulz iterate
+/-- If the operator norm of a real matrix `A` is at most `2`, then every Newton–Schulz iterate
 of `A` after at least one step has operator norm at most `1`. -/
 theorem opNorm_newtonSchulz_iterate_le_one {A : Matrix m n ℝ}
-    (hA : ‖(toEuclideanLin A).toContinuousLinearMap‖ ≤ √3) {k : ℕ} (hk : k ≠ 0) :
+    (hA : ‖(toEuclideanLin A).toContinuousLinearMap‖ ≤ 2) {k : ℕ} (hk : k ≠ 0) :
     ‖(toEuclideanLin (newtonSchulz^[k] A)).toContinuousLinearMap‖ ≤ 1 := by
-  rw [LinearMap.norm_toContinuousLinearMap_eq_singularValues_zero] at hA
-  rw [← oddStep_cubicCoeffs, toEuclideanLin_oddStep_iterate,
-    ← TauCeti.UnitarilyInvariantSeminorm.opNorm_apply, TauCeti.opNorm_oddStep_iterate]
-  refine Real.iSup_le (fun i ↦ ?_) zero_le_one
-  have hi : (toEuclideanLin A).singularValues i ∈ Set.Icc 0 √3 :=
-    ⟨(toEuclideanLin A).singularValues_nonneg i,
-      ((toEuclideanLin A).singularValues_antitone (Nat.zero_le i)).trans hA⟩
-  have h := TauCeti.cubic_iterate_mem_Icc hi hk
-  have h0 := (TauCeti.mapsTo_oddScalar_cubicCoeffs_Icc_sqrt_three hi).1
-  exact abs_le.2 ⟨by linarith [h.1], h.2⟩
+  rw [← TauCeti.UnitarilyInvariantSeminorm.opNorm_apply] at hA ⊢
+  rw [← oddStep_cubicCoeffs, toEuclideanLin_oddStep_iterate]
+  exact (toEuclideanLin A).opNorm_oddStep_cubicCoeffs_iterate_le_one
+    (fun i ↦ ((toEuclideanLin A).singularValues_le_opNorm i).trans hA) hk
 
 end Matrix

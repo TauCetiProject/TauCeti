@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Matrix.Polar.Rectangular
+import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.OpNorm
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Analysis.Matrix.Eigenvalues.Gram
-import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.EckartYoung
 import TauCeti.Analysis.Real.Sqrt
 import TauCeti.LinearAlgebra.Matrix.Gram.Stiefel
 
@@ -86,11 +86,11 @@ theorem singularValues_toEuclideanLin_add_le_of_tangent
     (toEuclideanLin (X + Z)).singularValues i ≤
       √(1 + ‖(toEuclideanLin Z).toContinuousLinearMap‖ ^ 2) := by
   by_cases hi : i < Fintype.card n
-  · rw [X.singularValues_toEuclideanLin_add_of_tangent hX hZ hi,
-      LinearMap.norm_toContinuousLinearMap_eq_singularValues_zero]
+  · rw [X.singularValues_toEuclideanLin_add_of_tangent hX hZ hi]
     gcongr
     · exact (toEuclideanLin Z).singularValues_nonneg i
-    · exact (toEuclideanLin Z).singularValues_antitone (Nat.zero_le i)
+    · rw [← TauCeti.UnitarilyInvariantSeminorm.opNorm_apply]
+      exact (toEuclideanLin Z).singularValues_le_opNorm i
   · rw [LinearMap.singularValues_of_finrank_le _ (by simpa using hi)]
     positivity
 

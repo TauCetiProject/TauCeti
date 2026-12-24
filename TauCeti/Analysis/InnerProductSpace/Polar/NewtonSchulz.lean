@@ -89,6 +89,11 @@ polar factor in operator norm and captures at least `17/25` of the nuclear semin
   `LinearMap.tendsto_oddStep_quinticCoeffs_iterate`: convergence of the cubic and quintic
   Newton–Schulz iterations from any start whose singular values are below `√3`, respectively at
   most `1`.
+* `LinearMap.polarFactor_oddStep_cubicCoeffs_iterate`,
+  `LinearMap.ker_oddStep_cubicCoeffs_iterate`: below `√3`, the cubic Newton–Schulz iterates keep
+  the polar factor and the kernel.
+* `LinearMap.opNorm_oddStep_cubicCoeffs_iterate_le_one`: if every singular value is at most `2`,
+  every cubic Newton–Schulz iterate after at least one step has operator norm at most `1`.
 * `TauCeti.tendsto_oddStep_iterate_frobenius_inv_smul`,
   `LinearMap.tendsto_oddStep_cubicCoeffs_iterate_frobenius_inv_smul`,
   `LinearMap.tendsto_oddStep_quinticCoeffs_iterate_frobenius_inv_smul`: convergence of odd
@@ -350,6 +355,31 @@ theorem _root_.LinearMap.tendsto_oddStep_cubicCoeffs_iterate (X : E →ₗ[𝕜]
       (𝓝 (toContinuousLinearMap X.polarFactor)) :=
   tendsto_oddStep_iterate _ _ fun i hi ↦ tendsto_cubic_iterate
     ⟨(X.singularValues_pos_iff_ne_zero i).2 hi, h i⟩
+
+/-- If every singular value of `X` is below `√3`, every cubic Newton–Schulz iterate
+`(oddStep cubicCoeffs)^[k] X` has the same polar factor as `X`. -/
+theorem _root_.LinearMap.polarFactor_oddStep_cubicCoeffs_iterate (X : E →ₗ[𝕜] F)
+    (h : ∀ i, X.singularValues i < √3) (k : ℕ) :
+    ((oddStep cubicCoeffs)^[k] X).polarFactor = X.polarFactor :=
+  polarFactor_oddStep_iterate _ k X fun i hi ↦
+    cubic_iterate_pos ⟨(X.singularValues_pos_iff_ne_zero i).2 hi, h i⟩ k
+
+/-- If every singular value of `X` is below `√3`, every cubic Newton–Schulz iterate
+`(oddStep cubicCoeffs)^[k] X` has the same kernel as `X`. -/
+theorem _root_.LinearMap.ker_oddStep_cubicCoeffs_iterate (X : E →ₗ[𝕜] F)
+    (h : ∀ i, X.singularValues i < √3) (k : ℕ) :
+    ker ((oddStep cubicCoeffs)^[k] X) = ker X := by
+  rw [← ker_polarFactor, X.polarFactor_oddStep_cubicCoeffs_iterate h k, ker_polarFactor]
+
+/-- If every singular value of `X` is at most `2`, every cubic Newton–Schulz iterate
+`(oddStep cubicCoeffs)^[k] X` with `k ≥ 1` has operator norm at most `1`. -/
+theorem _root_.LinearMap.opNorm_oddStep_cubicCoeffs_iterate_le_one (X : E →ₗ[𝕜] F)
+    (h : ∀ i, X.singularValues i ≤ 2) {k : ℕ} (hk : k ≠ 0) :
+    UnitarilyInvariantSeminorm.opNorm 𝕜 E F ((oddStep cubicCoeffs)^[k] X) ≤ 1 := by
+  rw [opNorm_oddStep_iterate]
+  refine Real.iSup_le (fun i ↦ abs_cubic_iterate_le_one ?_ hk) zero_le_one
+  rw [abs_of_nonneg (X.singularValues_nonneg i)]
+  exact h i
 
 open Filter Topology in
 /-- **Convergence of the quintic Newton–Schulz iteration.** If every singular value of `X` is at

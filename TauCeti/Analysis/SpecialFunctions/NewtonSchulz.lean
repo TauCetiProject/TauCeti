@@ -34,7 +34,8 @@ stays in an explicit band around it.
   quadratic: the errors satisfy `0 ≤ eₖ₊₁ ≤ (3/2) eₖ²` for `s ∈ [0, 1]`, and they tend to `0`
   for `s ∈ (0, 1]`; the orbit from `0` stays at `0`. The endpoint `√3` is mapped to `0`, which
   is fixed. For `t ∈ [1, √3]` the error after at least one step is at most
-  `((2 + √3) / 8) (t² - 1)²`.
+  `((2 + √3) / 8) (t² - 1)²`. The map sends `[-2, 2]` into `[-1, 1]`, so every orbit from
+  `[-2, 2]` stays in `[-1, 1]` after at least one step.
 * The **quintic** Newton–Schulz map `q(t) = (15t - 10t³ + 3t⁵)/8`, with coefficients
   `quinticCoeffs`. Here `1 - q(t) = (1 - t)³ (3t² + 9t + 8) / 8` and
   `q'(t) = 15 (1 - t²)² / 8`, so `q` is tangent to `1` to second order at `1`. Every orbit
@@ -67,6 +68,8 @@ convergence, the failure of Muon's quintic to converge to `1` and a five-step bo
   `TauCeti.tendsto_cubic_iterate_of_mem_Ioc` is the case `s ∈ (0, 1]`.
 * `TauCeti.one_sub_cubic_iterate_succ_le`: the quadratic error bound `0 ≤ eₖ₊₁ ≤ (3/2) eₖ²` of
   the cubic for `s ∈ [0, 1]`.
+* `TauCeti.abs_cubic_iterate_le_one`: after at least one step, the cubic orbit of `t` with
+  `|t| ≤ 2` stays in `[-1, 1]`.
 * `TauCeti.abs_cubic_iterate_sub_one_le`: after at least one step, the cubic orbit of
   `t ∈ [1, √3]` is within `((2 + √3) / 8) (t² - 1)²` of `1`.
 * `TauCeti.tendsto_quintic_iterate`: the quintic orbit of every `s ∈ (0, 1]` converges to `1`.
@@ -281,6 +284,24 @@ theorem cubic_iterate_mem_Icc {t : ℝ} (ht : t ∈ Icc 0 √3) {k : ℕ} (hk : 
   rw [Function.iterate_succ_apply]
   exact ⟨monotone_cubic_iterate hs (Nat.zero_le j),
     (mapsTo_oddScalar_cubicCoeffs_Icc.iterate j hs).2⟩
+
+/-- The cubic Newton–Schulz map sends `[-2, 2]` into `[-1, 1]`. -/
+theorem mapsTo_oddScalar_cubicCoeffs_Icc_two :
+    MapsTo (oddScalar cubicCoeffs) (Icc (-2) 2) (Icc (-1) 1) := fun t ht ↦ by
+  rw [oddScalar_cubicCoeffs]
+  constructor
+  · nlinarith [mul_nonneg (sq_nonneg (t + 1)) (by linarith [ht.2] : (0 : ℝ) ≤ 2 - t)]
+  · nlinarith [mul_nonneg (sq_nonneg (t - 1)) (by linarith [ht.1] : (0 : ℝ) ≤ 2 + t)]
+
+/-- After at least one step, the cubic orbit of a point `t` with `|t| ≤ 2` stays in `[-1, 1]`. -/
+theorem abs_cubic_iterate_le_one {t : ℝ} (ht : |t| ≤ 2) {k : ℕ} (hk : k ≠ 0) :
+    |(oddScalar cubicCoeffs)^[k] t| ≤ 1 := by
+  obtain ⟨j, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hk
+  have h := (mapsTo_oddScalar_cubicCoeffs_Icc_two.mono_left
+    (Icc_subset_Icc (by norm_num) (by norm_num))).iterate j
+    (mapsTo_oddScalar_cubicCoeffs_Icc_two (abs_le.1 ht))
+  rw [Function.iterate_succ_apply]
+  exact abs_le.2 h
 
 /-- For `t ≥ 1` the defect of the cubic Newton–Schulz map from `1` is at most
 `((2 + √3) / 8) (t² - 1)²`. At `t = √(1 + s²)` this is `((2 + √3) / 8) s⁴`. -/

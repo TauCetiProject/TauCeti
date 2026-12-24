@@ -29,7 +29,8 @@ scalar map `g(t) = (3t - t³)/2`, which sends `[1, √3]` into `[0, 1]`. Hence:
 * the Gram matrix of `Ψ^[k] (X + Z)` is the function `t ↦ (g^[k](√t))²` of `1 + Zᵀ Z`;
 * if `‖Z‖_op < √2`, every iterate has the polar factor `R` and full column rank, and the bound is
   sharp: if `‖Z‖_op = √2`, then `Ψ (X + Z)` loses rank, because `g(√3) = 0`;
-* if `‖Z‖_op ≤ √2`, every iterate after at least one step has operator norm at most `1`;
+* if `‖Z‖_op ≤ √3`, every iterate after at least one step has operator norm at most `1`, because
+  the singular values of `X + Z` are then at most `2` and `g` sends `[-2, 2]` into `[-1, 1]`;
 * the errors are `‖Ψ^[k] (X + Z) - R‖_F² = ∑ᵢ (g^[k](tᵢ) - 1)²` and
   `‖Ψ^[k] (X + Z) - R‖_op = maxᵢ |g^[k](tᵢ) - 1|`, for every `k` and without any bound on `Z`;
 * if `‖Z‖_op ≤ √2` and `k ≥ 1`, then `|g^[k](tᵢ) - 1| ≤ ((2 + √3)/8) sᵢ⁴`, which gives
@@ -58,15 +59,17 @@ namespace Matrix
 
 variable {m n : Type*} [Fintype m] [Fintype n] [DecidableEq n] (X : Matrix m n ℝ) {Z : Matrix m n ℝ}
 
-/-- The operator norm of a Stiefel tangent step is at most `√3` when `‖Z‖_op ≤ √2`. -/
-private theorem opNorm_toEuclideanLin_add_le_sqrt_three_of_tangent
+/-- The operator norm of a Stiefel tangent step is at most `2` when `‖Z‖_op ≤ √3`. -/
+private theorem opNorm_toEuclideanLin_add_le_two_of_tangent
     (hX : Xᵀ * X = 1) (hZ : Xᵀ * Z + Zᵀ * X = 0)
-    (hZ2 : ‖(toEuclideanLin Z).toContinuousLinearMap‖ ≤ √2) :
-    ‖(toEuclideanLin (X + Z)).toContinuousLinearMap‖ ≤ √3 := by
+    (hZ3 : ‖(toEuclideanLin Z).toContinuousLinearMap‖ ≤ √3) :
+    ‖(toEuclideanLin (X + Z)).toContinuousLinearMap‖ ≤ 2 := by
   rw [LinearMap.norm_toContinuousLinearMap_eq_singularValues_zero]
-  refine (X.singularValues_toEuclideanLin_add_le_of_tangent hX hZ 0).trans (Real.sqrt_le_sqrt ?_)
-  have h2 := pow_le_pow_left₀ (norm_nonneg _) hZ2 2
-  rw [Real.sq_sqrt zero_le_two] at h2
+  refine (X.singularValues_toEuclideanLin_add_le_of_tangent hX hZ 0).trans
+    ((Real.sqrt_le_left zero_le_two).2 ?_)
+  have h3 := pow_le_pow_left₀ (norm_nonneg _) hZ3 2
+  rw [Real.sq_sqrt zero_le_three] at h3
+  norm_num
   linarith
 
 /-- The operator norm of a Stiefel tangent step is less than `√3` when `‖Z‖_op < √2`. -/
@@ -88,10 +91,11 @@ private theorem singularValues_toEuclideanLin_add_mem_Icc_of_tangent
     (hZ2 : ‖(toEuclideanLin Z).toContinuousLinearMap‖ ≤ √2) {i : ℕ}
     (hi : i < Fintype.card n) :
     (toEuclideanLin (X + Z)).singularValues i ∈ Set.Icc 1 √3 := by
-  have h := X.opNorm_toEuclideanLin_add_le_sqrt_three_of_tangent hX hZ hZ2
-  rw [LinearMap.norm_toContinuousLinearMap_eq_singularValues_zero] at h
-  exact ⟨X.one_le_singularValues_toEuclideanLin_add_of_tangent hX hZ hi,
-    ((toEuclideanLin (X + Z)).singularValues_antitone (Nat.zero_le i)).trans h⟩
+  refine ⟨X.one_le_singularValues_toEuclideanLin_add_of_tangent hX hZ hi,
+    (X.singularValues_toEuclideanLin_add_le_of_tangent hX hZ i).trans (Real.sqrt_le_sqrt ?_)⟩
+  have h2 := pow_le_pow_left₀ (norm_nonneg _) hZ2 2
+  rw [Real.sq_sqrt zero_le_two] at h2
+  linarith
 
 /-- The Gram matrix of the `k`-th Newton–Schulz iterate of a Stiefel tangent step is the function
 `t ↦ (g^[k](√t))²` of `1 + Zᵀ Z`, for the cubic map `g(t) = (3t - t³)/2`. -/
@@ -119,9 +123,9 @@ theorem newtonSchulz_iterate_add_mulVec_injective_of_tangent
     (hX : Xᵀ * X = 1) (hZ : Xᵀ * Z + Zᵀ * X = 0)
     (hZ2 : ‖(toEuclideanLin Z).toContinuousLinearMap‖ < √2) (k : ℕ) :
     Function.Injective (newtonSchulz^[k] (X + Z)).mulVec :=
-  newtonSchulz_iterate_mulVec_injective
-    (X.opNorm_toEuclideanLin_add_lt_sqrt_three_of_tangent hX hZ hZ2)
-    (X.add_mulVec_injective_of_tangent hX hZ) k
+  (newtonSchulz_iterate_mulVec_injective_iff
+    (X.opNorm_toEuclideanLin_add_lt_sqrt_three_of_tangent hX hZ hZ2) k).2
+    (X.add_mulVec_injective_of_tangent hX hZ)
 
 /-- The bound `‖Z‖_op < √2` of `Matrix.polarFactor_newtonSchulz_iterate_add_of_tangent` and
 `Matrix.newtonSchulz_iterate_add_mulVec_injective_of_tangent` is sharp: if `‖Z‖_op = √2`, then
@@ -151,14 +155,14 @@ theorem not_newtonSchulz_add_mulVec_injective_of_tangent_of_opNorm_eq_sqrt_two
       ← mulVec_mulVec, h3, mulVec_zero, smul_zero]
   exact fun hinj ↦ hv.2 (by simpa using hinj (hΨ.trans (mulVec_zero _).symm))
 
-/-- If `X` has orthonormal columns, `Z` is tangent at `X` and `‖Z‖_op ≤ √2`, then every
+/-- If `X` has orthonormal columns, `Z` is tangent at `X` and `‖Z‖_op ≤ √3`, then every
 Newton–Schulz iterate of `X + Z` after at least one step has operator norm at most `1`. -/
 theorem opNorm_newtonSchulz_iterate_add_le_one_of_tangent
     (hX : Xᵀ * X = 1) (hZ : Xᵀ * Z + Zᵀ * X = 0)
-    (hZ2 : ‖(toEuclideanLin Z).toContinuousLinearMap‖ ≤ √2) {k : ℕ} (hk : k ≠ 0) :
+    (hZ3 : ‖(toEuclideanLin Z).toContinuousLinearMap‖ ≤ √3) {k : ℕ} (hk : k ≠ 0) :
     ‖(toEuclideanLin (newtonSchulz^[k] (X + Z))).toContinuousLinearMap‖ ≤ 1 :=
   opNorm_newtonSchulz_iterate_le_one
-    (X.opNorm_toEuclideanLin_add_le_sqrt_three_of_tangent hX hZ hZ2) hk
+    (X.opNorm_toEuclideanLin_add_le_two_of_tangent hX hZ hZ3) hk
 
 /-- **Frobenius error of the Newton–Schulz iterates at a Stiefel tangent step.** The squared
 Frobenius distance of the `k`-th iterate from the polar retraction is
@@ -217,28 +221,28 @@ theorem frobenius_norm_newtonSchulz_iterate_add_sub_polarFactor_le_of_tangent
     ‖newtonSchulz^[k] (X + Z) - (X + Z).polarFactor‖ ≤
       (2 + √3) / 8 * ‖(toEuclideanLin Z).toContinuousLinearMap‖ ^ 2 * ‖Z‖ ^ 2 := by
   set s := (toEuclideanLin Z).singularValues
-  have hs0 : ‖(toEuclideanLin Z).toContinuousLinearMap‖ = s 0 :=
-    LinearMap.norm_toContinuousLinearMap_eq_singularValues_zero _
+  set σ := ‖(toEuclideanLin Z).toContinuousLinearMap‖
   refine (sq_le_sq₀ (norm_nonneg _) (by positivity)).mp ?_
   rw [X.frobenius_norm_newtonSchulz_iterate_add_sub_polarFactor_sq_of_tangent hX hZ,
-    Z.frobenius_norm_sq_eq_sum_sq_singularValues_of_min_le (min_le_right _ _), hs0]
+    Z.frobenius_norm_sq_eq_sum_sq_singularValues_of_min_le (min_le_right _ _)]
   calc ∑ i ∈ Finset.range (Fintype.card n),
           ((oddScalar cubicCoeffs)^[k] √(1 + s i ^ 2) - 1) ^ 2
-      ≤ ∑ i ∈ Finset.range (Fintype.card n), ((2 + √3) / 8) ^ 2 * s 0 ^ 4 * (s i ^ 2) ^ 2 := by
+      ≤ ∑ i ∈ Finset.range (Fintype.card n), ((2 + √3) / 8) ^ 2 * σ ^ 4 * (s i ^ 2) ^ 2 := by
         refine Finset.sum_le_sum fun i hi ↦ ?_
         have hi' := Finset.mem_range.mp hi
         have h := X.abs_cubic_iterate_singularValues_add_sub_one_le_of_tangent hX hZ hZ2 hk hi'
-        have hsi : s i ^ 4 ≤ s 0 ^ 4 :=
+        have hsi : s i ^ 4 ≤ σ ^ 4 :=
           pow_le_pow_left₀ ((toEuclideanLin Z).singularValues_nonneg i)
-            ((toEuclideanLin Z).singularValues_antitone (Nat.zero_le i)) 4
+            (((toEuclideanLin Z).singularValues_le_opNorm i).trans_eq
+              (UnitarilyInvariantSeminorm.opNorm_apply _)) 4
         rw [← sq_abs]
         calc |(oddScalar cubicCoeffs)^[k] √(1 + s i ^ 2) - 1| ^ 2
             ≤ ((2 + √3) / 8 * s i ^ 4) ^ 2 := pow_le_pow_left₀ (abs_nonneg _) h 2
           _ = ((2 + √3) / 8) ^ 2 * s i ^ 4 * (s i ^ 2) ^ 2 := by ring
-          _ ≤ ((2 + √3) / 8) ^ 2 * s 0 ^ 4 * (s i ^ 2) ^ 2 := by gcongr
-    _ = ((2 + √3) / 8) ^ 2 * s 0 ^ 4 * ∑ i ∈ Finset.range (Fintype.card n), (s i ^ 2) ^ 2 := by
+          _ ≤ ((2 + √3) / 8) ^ 2 * σ ^ 4 * (s i ^ 2) ^ 2 := by gcongr
+    _ = ((2 + √3) / 8) ^ 2 * σ ^ 4 * ∑ i ∈ Finset.range (Fintype.card n), (s i ^ 2) ^ 2 := by
         rw [Finset.mul_sum]
-    _ ≤ ((2 + √3) / 8) ^ 2 * s 0 ^ 4 * (∑ i ∈ Finset.range (Fintype.card n), s i ^ 2) ^ 2 := by
+    _ ≤ ((2 + √3) / 8) ^ 2 * σ ^ 4 * (∑ i ∈ Finset.range (Fintype.card n), s i ^ 2) ^ 2 := by
         gcongr
         exact Finset.sum_sq_le_sq_sum_of_nonneg fun _ _ ↦ by positivity
     _ = _ := by ring
@@ -251,12 +255,12 @@ theorem opNorm_newtonSchulz_iterate_add_sub_polarFactor_le_of_tangent
     (hZ2 : ‖(toEuclideanLin Z).toContinuousLinearMap‖ ≤ √2) {k : ℕ} (hk : k ≠ 0) :
     ‖(toEuclideanLin (newtonSchulz^[k] (X + Z) - (X + Z).polarFactor)).toContinuousLinearMap‖ ≤
       (2 + √3) / 8 * ‖(toEuclideanLin Z).toContinuousLinearMap‖ ^ 4 := by
-  rw [X.opNorm_newtonSchulz_iterate_add_sub_polarFactor_of_tangent hX hZ,
-    LinearMap.norm_toContinuousLinearMap_eq_singularValues_zero]
+  rw [X.opNorm_newtonSchulz_iterate_add_sub_polarFactor_of_tangent hX hZ]
   refine Real.iSup_le (fun i ↦ ?_) (by positivity)
   refine (X.abs_cubic_iterate_singularValues_add_sub_one_le_of_tangent hX hZ hZ2 hk i.isLt).trans ?_
   gcongr
   · exact (toEuclideanLin Z).singularValues_nonneg _
-  · exact (toEuclideanLin Z).singularValues_antitone (Nat.zero_le _)
+  · exact ((toEuclideanLin Z).singularValues_le_opNorm _).trans_eq
+      (UnitarilyInvariantSeminorm.opNorm_apply _)
 
 end Matrix
