@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.SpecialFunctions.Log.Basic
+public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
 import Mathlib.MeasureTheory.Function.SpecialFunctions.Basic
@@ -13,10 +13,11 @@ import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
 import Mathlib.Topology.Instances.RealVectorSpace
 
 /-!
-# Measurable logarithms on `(0, 1]`
+# Measurable logarithms on `(0, 1]` and `(0, ∞)`
 
 A measurable function `f` on `(0, 1]` with `f (x * y) = f x + f y` for all `x, y ∈ (0, 1]` is a
-multiple of the natural logarithm there.
+multiple of the natural logarithm there, and likewise on `(0, ∞)`. A measurable multiplicative
+function on `(0, ∞)` that does not vanish at `1` is a real power.
 
 * `TauCeti.exists_addMonoidHom_eq_of_map_add_Ici`: a function `g : ℝ → M` to an additive
   commutative group that is additive on `[0, ∞)` agrees there with an additive map `ℝ →+ M`.
@@ -25,6 +26,10 @@ multiple of the natural logarithm there.
 * `TauCeti.exists_eq_log_smul_of_map_mul_Ioc`: a function `f : ℝ → E` that is measurable on
   `(0, 1]` and satisfies `f (x * y) = f x + f y` there is `x ↦ Real.log x • c` on `(0, 1]`.
 * `TauCeti.exists_eq_mul_log_of_map_mul_Ioc`: the real-valued form, `f x = c * Real.log x`.
+* `TauCeti.exists_eq_log_smul_of_map_mul_Ioi`: a function `f : ℝ → E` that is measurable on
+  `(0, ∞)` and satisfies `f (x * y) = f x + f y` there is `x ↦ Real.log x • c` on `(0, ∞)`.
+* `TauCeti.exists_eq_rpow_of_map_mul_Ioi`: a function `f : ℝ → ℝ` that is measurable on `(0, ∞)`
+  and satisfies `f (x * y) = f x * f y` there, with `f 1 ≠ 0`, is `x ↦ x ^ r` on `(0, ∞)`.
 
 The first statement extends `g` to an additive map `G` on `ℝ` with
 `G x = g (max x 0) - g (max (-x) 0)`. The second statement shows that this map is measurable,
@@ -146,5 +151,45 @@ example {f : ℝ → ℝ} (hf : Measurable ((Ioc (0 : ℝ) 1).domRestrict f))
     (hmul : ∀ x ∈ Ioc (0 : ℝ) 1, ∀ y ∈ Ioc (0 : ℝ) 1, f (x * y) = f x + f y) : f 1 = 0 := by
   obtain ⟨c, hc⟩ := exists_eq_mul_log_of_map_mul_Ioc hf hmul
   rw [hc 1 ⟨one_pos, le_rfl⟩, Real.log_one, mul_zero]
+
+/-- Let `f : ℝ → E` take values in a real normed space with a measurable space structure that
+contains the open sets. If the restriction of `f` to `(0, ∞)` is measurable and
+`f (x * y) = f x + f y` for all `x, y > 0`, then there is `c : E` with `f x = Real.log x • c` for
+all `x > 0`. -/
+theorem exists_eq_log_smul_of_map_mul_Ioi {f : ℝ → E}
+    (hf : Measurable ((Ioi (0 : ℝ)).domRestrict f))
+    (hmul : ∀ x ∈ Ioi (0 : ℝ), ∀ y ∈ Ioi (0 : ℝ), f (x * y) = f x + f y) :
+    ∃ c : E, ∀ x ∈ Ioi (0 : ℝ), f x = Real.log x • c := by
+  obtain ⟨c, hc⟩ := exists_eq_log_smul_of_map_mul_Ioc
+    (hf.comp (measurable_inclusion Ioc_subset_Ioi_self))
+    fun x hx y hy ↦ hmul x hx.1 y hy.1
+  refine ⟨c, fun x hx ↦ ?_⟩
+  rcases le_total x 1 with h | h
+  · exact hc x ⟨hx, h⟩
+  · -- `f x + f x⁻¹ = f 1 = 0`, and `x⁻¹` lies in `(0, 1]`.
+    have h1 := hmul x hx x⁻¹ (inv_pos.2 hx)
+    rw [mul_inv_cancel₀ (ne_of_gt hx), hc 1 ⟨one_pos, le_rfl⟩,
+      hc x⁻¹ ⟨inv_pos.2 hx, inv_le_one_of_one_le₀ h⟩, Real.log_one, zero_smul, Real.log_inv,
+      neg_smul] at h1
+    exact add_neg_eq_zero.1 h1.symm
+
+/-- If the restriction of `f : ℝ → ℝ` to `(0, ∞)` is measurable, `f (x * y) = f x * f y` for all
+`x, y > 0`, and `f 1 ≠ 0`, then `f` is a real power on `(0, ∞)`. The condition `f 1 ≠ 0` excludes
+only the zero function. -/
+theorem exists_eq_rpow_of_map_mul_Ioi {f : ℝ → ℝ}
+    (hf : Measurable ((Ioi (0 : ℝ)).domRestrict f))
+    (hmul : ∀ x ∈ Ioi (0 : ℝ), ∀ y ∈ Ioi (0 : ℝ), f (x * y) = f x * f y) (h1 : f 1 ≠ 0) :
+    ∃ r : ℝ, ∀ x ∈ Ioi (0 : ℝ), f x = x ^ r := by
+  have hne : ∀ x ∈ Ioi (0 : ℝ), f x ≠ 0 := fun x hx h0 ↦ h1 <| by
+    rw [← mul_inv_cancel₀ (ne_of_gt hx), hmul x hx x⁻¹ (inv_pos.2 hx), h0, zero_mul]
+  have hpos : ∀ x ∈ Ioi (0 : ℝ), 0 < f x := fun x hx ↦ by
+    have hs : √x ∈ Ioi (0 : ℝ) := Real.sqrt_pos.2 hx
+    rw [← Real.mul_self_sqrt (le_of_lt hx), hmul _ hs _ hs]
+    exact mul_self_pos.2 (hne _ hs)
+  obtain ⟨r, hr⟩ := exists_eq_log_smul_of_map_mul_Ioi (f := fun x ↦ Real.log (f x))
+    (Real.measurable_log.comp hf)
+    fun x hx y hy ↦ by rw [hmul x hx y hy, Real.log_mul (hne x hx) (hne y hy)]
+  refine ⟨r, fun x hx ↦ ?_⟩
+  rw [Real.rpow_def_of_pos hx, ← smul_eq_mul, ← hr x hx, Real.exp_log (hpos x hx)]
 
 end TauCeti
