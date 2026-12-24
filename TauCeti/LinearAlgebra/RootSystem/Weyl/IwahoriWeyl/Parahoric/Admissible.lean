@@ -146,35 +146,6 @@ theorem parahoricAdmissibleSet_eq_of_mem_orbit {μ ν : N}
 
 variable {b J}
 
-/-! ### The double cosets of the translations -/
-
-/-- The translation by the image of `x` under the linear part of an element of `W_J` has the same
-double coset as the translation by `x`. -/
-theorem parahoricDoubleCosetMk_cocharacterTranslation_linear_apply {f : P.extendedAffineWeylGroup}
-    (hf : f ∈ b.parahoricWeylGroup J) (x : N) :
-    b.parahoricDoubleCosetMk J J (P.cocharacterTranslation (.ofAdd (f.val.linear x))) =
-      b.parahoricDoubleCosetMk J J (P.cocharacterTranslation (.ofAdd x)) := by
-  rw [← mul_cocharacterTranslation_mul_inv, parahoricDoubleCosetMk_mul_right (inv_mem hf),
-    parahoricDoubleCosetMk_mul_left hf]
-
-/-- **The double cosets of translations.** If `W_J` contains no translation except the identity,
-then the translations by `x` and `y` have the same double coset exactly when `y` is the image of `x`
-under the linear part of an element of `W_J`. -/
-theorem parahoricDoubleCosetMk_cocharacterTranslation_eq_iff
-    (hJ : ∀ x : N, P.cocharacterTranslation (.ofAdd x) ∈ b.parahoricWeylGroup J → x = 0) {x y : N} :
-    b.parahoricDoubleCosetMk J J (P.cocharacterTranslation (.ofAdd x)) =
-        b.parahoricDoubleCosetMk J J (P.cocharacterTranslation (.ofAdd y)) ↔
-      ∃ f ∈ b.parahoricWeylGroup J, f.val.linear x = y := by
-  refine ⟨fun h ↦ ?_, fun ⟨f, hf, h⟩ ↦
-    h ▸ (parahoricDoubleCosetMk_cocharacterTranslation_linear_apply hf x).symm⟩
-  obtain ⟨f, hf, g, hg, h⟩ := parahoricDoubleCosetMk_eq_iff.mp h
-  -- `t_y = f t_x g = t_{f x} (f g)`, so `f g ∈ W_J` is the translation by `y - f x`.
-  have hfg : P.cocharacterTranslation (.ofAdd (y - f.val.linear x)) = f * g := by
-    rw [sub_eq_neg_add, ofAdd_add, ofAdd_neg, map_mul, map_inv, h,
-      ← mul_cocharacterTranslation_mul_inv]
-    group
-  exact ⟨f, hf, (sub_eq_zero.mp (hJ _ (hfg ▸ mul_mem hf hg))).symm⟩
-
 /-! ### The maximal elements -/
 
 /-- Every maximal element of the admissible set at level `J` is the double coset of the translation
@@ -212,17 +183,6 @@ an element of `W_J`. This holds in particular if `J` is special, by
 variable (hJ : SurjOn (fun f : P.extendedAffineWeylGroup ↦ f.val.linear) (b.parahoricWeylGroup J)
   (Subgroup.closure (range P.coreflection)))
 include hJ
-
-/-- At special level, the translations by the Weyl conjugates of `μ` have the same double coset as
-the translation by `μ`. -/
-theorem parahoricDoubleCosetMk_cocharacterTranslation_eq_of_mem_orbit {μ ν : N}
-    (hν : ν ∈ MulAction.orbit (Subgroup.closure (range P.coreflection)) μ) :
-    b.parahoricDoubleCosetMk J J (P.cocharacterTranslation (.ofAdd ν)) =
-      b.parahoricDoubleCosetMk J J (P.cocharacterTranslation (.ofAdd μ)) := by
-  obtain ⟨w, rfl⟩ := MulAction.mem_orbit_iff.mp hν
-  obtain ⟨f, hf, hw⟩ := hJ w.property
-  rw [Subgroup.smul_def, LinearEquiv.smul_def, ← hw]
-  exact parahoricDoubleCosetMk_cocharacterTranslation_linear_apply hf μ
 
 /-- **The greatest element of the admissible set at special level** is the double coset of the
 translation by `μ`. -/

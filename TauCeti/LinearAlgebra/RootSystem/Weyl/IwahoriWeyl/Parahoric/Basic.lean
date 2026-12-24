@@ -55,6 +55,9 @@ ones, for which `W_J` is the stabilizer of the origin, the finite Weyl group its
 * `RootPairing.Base.mem_parahoricWeylGroup_finiteNodes_iff` and
   `RootPairing.Base.isSpecialParahoric_finiteNodes`: the parahoric Weyl group of the finite nodes is
   the stabilizer of the origin, and **the set of the finite nodes is special**.
+* `RootPairing.Base.parahoricDoubleCosetMk_cocharacterTranslation_eq_iff` and
+  `RootPairing.Base.parahoricDoubleCosetMk_cocharacterTranslation_eq_of_mem_orbit`: when two
+  translations have the same double coset.
 
 ## References
 
@@ -422,5 +425,48 @@ theorem parahoricDoubleCosetMk_finiteNodes_eq (x : P.extendedAffineWeylGroup) :
   have h := P.cocharacterTranslation_sub_mul_eq_of_linear_eq hgx.symm
   rw [mem_parahoricWeylGroup_finiteNodes_iff.mp hg, sub_zero] at h
   exact (congrArg _ h).symm.trans (parahoricDoubleCosetMk_mul_right hg _)
+
+/-! ### The double cosets of the translations -/
+
+/-- The translation by the image of `x` under the linear part of an element of `W_J` has the same
+double coset as the translation by `x`. -/
+theorem parahoricDoubleCosetMk_cocharacterTranslation_linear_apply {f : P.extendedAffineWeylGroup}
+    (hf : f ∈ b.parahoricWeylGroup J) (x : N) :
+    b.parahoricDoubleCosetMk J J (P.cocharacterTranslation (.ofAdd (f.val.linear x))) =
+      b.parahoricDoubleCosetMk J J (P.cocharacterTranslation (.ofAdd x)) := by
+  rw [← mul_cocharacterTranslation_mul_inv, parahoricDoubleCosetMk_mul_right (inv_mem hf),
+    parahoricDoubleCosetMk_mul_left hf]
+
+/-- **The double cosets of translations.** If `W_J` contains no translation except the identity,
+then the translations by `x` and `y` have the same double coset exactly when `y` is the image of `x`
+under the linear part of an element of `W_J`. -/
+theorem parahoricDoubleCosetMk_cocharacterTranslation_eq_iff
+    (hJ : ∀ x : N, P.cocharacterTranslation (.ofAdd x) ∈ b.parahoricWeylGroup J → x = 0) {x y : N} :
+    b.parahoricDoubleCosetMk J J (P.cocharacterTranslation (.ofAdd x)) =
+        b.parahoricDoubleCosetMk J J (P.cocharacterTranslation (.ofAdd y)) ↔
+      ∃ f ∈ b.parahoricWeylGroup J, f.val.linear x = y := by
+  refine ⟨fun h ↦ ?_, fun ⟨f, hf, h⟩ ↦
+    h ▸ (parahoricDoubleCosetMk_cocharacterTranslation_linear_apply hf x).symm⟩
+  obtain ⟨f, hf, g, hg, h⟩ := parahoricDoubleCosetMk_eq_iff.mp h
+  -- `t_y = f t_x g = t_{f x} (f g)`, so `f g ∈ W_J` is the translation by `y - f x`.
+  have hfg : P.cocharacterTranslation (.ofAdd (y - f.val.linear x)) = f * g := by
+    rw [sub_eq_neg_add, ofAdd_add, ofAdd_neg, map_mul, map_inv, h,
+      ← mul_cocharacterTranslation_mul_inv]
+    group
+  exact ⟨f, hf, (sub_eq_zero.mp (hJ _ (hfg ▸ mul_mem hf hg))).symm⟩
+
+/-- If every element of the finite Weyl group is the linear part of an element of `W_J`, in
+particular if `J` is special, then the translations by the Weyl conjugates of `μ` have the same
+double coset as the translation by `μ`. -/
+theorem parahoricDoubleCosetMk_cocharacterTranslation_eq_of_mem_orbit
+    (hJ : SurjOn (fun f : P.extendedAffineWeylGroup ↦ f.val.linear) (b.parahoricWeylGroup J)
+      (Subgroup.closure (range P.coreflection))) {μ ν : N}
+    (hν : ν ∈ MulAction.orbit (Subgroup.closure (range P.coreflection)) μ) :
+    b.parahoricDoubleCosetMk J J (P.cocharacterTranslation (.ofAdd ν)) =
+      b.parahoricDoubleCosetMk J J (P.cocharacterTranslation (.ofAdd μ)) := by
+  obtain ⟨w, rfl⟩ := MulAction.mem_orbit_iff.mp hν
+  obtain ⟨f, hf, hw⟩ := hJ w.property
+  rw [Subgroup.smul_def, LinearEquiv.smul_def, ← hw]
+  exact parahoricDoubleCosetMk_cocharacterTranslation_linear_apply hf μ
 
 end RootPairing.Base
