@@ -292,7 +292,7 @@ of the reduced space at `c₀` as an orbifold. -/
 theorem gaussManinTransport_basicClass (hσ : σ.IsClosed)
     (hσinv : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
       (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ)
-    [T2Space P₀] {α : SmoothForm I' P₀ ℝ 1}
+    {α : SmoothForm I' P₀ ℝ 1}
     (hαinv : ∀ g : G, SmoothForm.mpullback (fun p : P₀ ↦ g • p)
       (ContMDiffSMul.contMDiff_const_smul (I := I) g) α = α)
     (hα : ∀ p ξ, α.val p ![fundamentalVectorField I' ξ p] = (-(c₁ - c₀)) ξ) :
@@ -301,7 +301,8 @@ theorem gaussManinTransport_basicClass (hσ : σ.IsClosed)
           mem_singleton_iff.1 (hi₁μ.subset (mem_range_self p))) =
       h.basicClass hσ hσinv hi₀.contMDiff hi₀G
           (fun p ↦ mem_singleton_iff.1 (hi₀μ.subset (mem_range_self p))) +
-        basicCohomology.transgression α hαinv hα := by
+        haveI := hi₀.isEmbedding.t2Space; basicCohomology.transgression α hαinv hα := by
+  have := hi₀.isEmbedding.t2Space
   obtain ⟨e, Φ, he, hΦ, hΦμ, hΦG, hΦ₀, hΦ₁⟩ :=
     h.exists_equivariant_diffeomorph_and_homotopy hμG b hμp hreg hi₀ hi₁ hi₀G hi₁G hi₀μ hi₁μ
   rw [h.gaussManinTransport_eq hμG b hμp hreg hi₀ hi₁ hi₀G hi₁G hi₀μ hi₁μ e he hΦ hΦμ hΦG hΦ₀ hΦ₁,
@@ -319,7 +320,7 @@ the curvature of `A`. -/
 theorem gaussManinTransport_basicClass_of_connection (hσ : σ.IsClosed)
     (hσinv : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
       (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ)
-    [T2Space P₀] (hc : ∀ g : G, Lie.coadjointRepresentation ℝ I G g (c₁ - c₀) = c₁ - c₀)
+    (hc : ∀ g : G, Lie.coadjointRepresentation ℝ I G g (c₁ - c₀) = c₁ - c₀)
     {A : SmoothForm I' P₀ E 1}
     (hAinv : ∀ g : G, SmoothForm.mpullback (fun p : P₀ ↦ g • p)
         (ContMDiffSMul.contMDiff_const_smul (I := I) g) A =
@@ -330,11 +331,14 @@ theorem gaussManinTransport_basicClass_of_connection (hσ : σ.IsClosed)
           mem_singleton_iff.1 (hi₁μ.subset (mem_range_self p))) =
       h.basicClass hσ hσinv hi₀.contMDiff hi₀G
           (fun p ↦ mem_singleton_iff.1 (hi₀μ.subset (mem_range_self p))) +
-        basicCohomology.mk I G _ (mapCoeff_mextDerivₗ_mem_basicForms_of_connection hc hAinv hA)
+        basicCohomology.mk I G _
+          (haveI := hi₀.isEmbedding.t2Space
+           mapCoeff_mextDerivₗ_mem_basicForms_of_connection hc hAinv hA)
           (by
             rw [SmoothForm.mextDerivₗ_mapCoeff]
             exact (congrArg _ (LinearMap.congr_fun (mextDerivₗ_comp_mextDerivₗ I' 1) A)).trans
               (map_zero _)) := by
+  have := hi₀.isEmbedding.t2Space
   -- The pairing `α = ⟨c₁ - c₀, A⟩` is invariant, and `dα = ⟨c₁ - c₀, dA⟩`.
   have hαinv (g : G) :=
     Lie.mpullback_mapCoeff_eq_self_of_coadjointRepresentation_eq (hAinv g) (hc g)
