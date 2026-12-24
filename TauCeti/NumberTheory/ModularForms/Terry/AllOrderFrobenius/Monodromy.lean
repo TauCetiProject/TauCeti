@@ -240,8 +240,8 @@ theorem hasNormalizedPrincipalCutoff_frobeniusCuspSolution
     (fun j ↦ (hU j).r_le) a
   refine ⟨normalizedFrobeniusCoeff_zero s u a, r, hf.r_pos, fun τ hτ ↦ ?_⟩
   refine ⟨?_, ?_⟩
-  simpa only [frobeniusHolomorphicFactor_apply] using hf.hasSum_ofScalars hτ
-  rw [frobeniusCuspSolution, frobeniusHolomorphicFactor_apply]
+  · simpa only [frobeniusHolomorphicFactor_apply] using hf.hasSum_ofScalars hτ
+  · rw [frobeniusCuspSolution, frobeniusHolomorphicFactor_apply]
 
 /-- The upper-half-plane expression is the restriction of the logarithmic-cover expression,
 including on vertical lines whose cusp coordinate lies on the principal `cpow` cut. -/
