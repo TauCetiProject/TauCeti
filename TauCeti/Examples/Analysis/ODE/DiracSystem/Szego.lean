@@ -15,8 +15,9 @@ import TauCeti.Analysis.ODE.DiracSystem.WeylFunction.SpectralMeasure.Constant
   inequality `∫ log w dΠ ≥ -2π log 2` reads `0 ≥ -2π log 2`
   (`integral_log_rnDeriv_diracSpectralMeasure_zero_potential`).
 * **Square-integrability is needed.** For a real constant potential `q = c ≠ 0` the Weyl
-  function is `m(z) = z / (c + √(c² - z²))` (`TauCeti.diracWeylFunction_ofReal_const`), which is
-  real on `(-|c|, |c|)`. Hence `w = 0` almost everywhere on `(-|c|, |c|)`
+  function is `m(z) = z / (c + √(c² - z²))` (`TauCeti.diracWeylFunction_ofReal_const`), which
+  extends continuously, with real values, to `(-|c|, |c|) \ {0}`. Hence `w = 0` almost everywhere
+  on `(-|c|, |c|)`
   (`TauCeti.ae_rnDeriv_diracSpectralMeasure_ofReal_const_eq_zero`), and `w` is not positive almost
   everywhere (`not_ae_pos_rnDeriv_diracSpectralMeasure_ofReal_const`).
 -/
