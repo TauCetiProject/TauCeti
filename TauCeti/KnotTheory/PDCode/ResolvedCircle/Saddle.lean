@@ -22,10 +22,13 @@ a resolution saddle on indexed circle tensors.
 More generally, if only one circle of `t` passes through each crossing at which `s` and `t`
 differ, the circle of a half-edge in `s` determines its circle in `t`
 (`TauCeti.PDCode.coarseningResolvedCircleMap`). This compares states two crossings apart around a
-face of the cube of resolutions.
+face of the cube of resolutions. For disjoint incident circle sets, a compatible pair of
+intermediate circles lifts to a common source circle.
 
 ## References
 
+* D. Bar-Natan, *Khovanov’s homology for tangles and cobordisms*, Geom. Topol. 9 (2005),
+  §2.6 and Proposition 3.4, for the geometric saddle-square context.
 * M. Khovanov, *A categorification of the Jones polynomial*, Duke Math. J. 101 (2000), §2.
 -/
 
@@ -203,6 +206,50 @@ theorem card_resolvedCircle_of_saddle (hc : s c ≠ t c)
   · have hts : ∀ j, j ≠ c → t j = s j := fun j hj ↦ (hst j hj).symm
     exact D.card_resolvedCircle_source_eq_target_add_one hts
       (D.card_circlesAt_eq_one_of_card_circlesAt_eq_two hts hc.symm ht) ht
+
+/-- In a square with disjoint incident circle sets at the source, two intermediate circles
+have the same final image if and only if they are the images of a common source circle.
+Reversing a saddle map as a relation, this compares the merge-then-split and
+split-then-merge routes between the intermediate states. -/
+theorem saddleResolvedCircleMap_eq_iff_exists_of_disjoint {v u : Fin n → Bool} {d : Fin n}
+    (hsv : ∀ j, j ≠ d → s j = v j) (hv : #(D.circlesAt v d) = 1)
+    (htu : ∀ j, j ≠ d → t j = u j) (hu₁ : #(D.circlesAt u d) = 1)
+    (hvu : ∀ j, j ≠ c → v j = u j) (hu₂ : #(D.circlesAt u c) = 1)
+    (hd : Disjoint (D.circlesAt s c) (D.circlesAt s d))
+    (X : D.ResolvedCircle t) (Y : D.ResolvedCircle v) :
+    D.saddleResolvedCircleMap htu hu₁ X = D.saddleResolvedCircleMap hvu hu₂ Y ↔
+      ∃ Z, D.saddleResolvedCircleMap hst ht Z = X ∧ D.saddleResolvedCircleMap hsv hv Z = Y := by
+  have hcomm : D.saddleResolvedCircleMap htu hu₁ ∘ D.saddleResolvedCircleMap hst ht =
+      D.saddleResolvedCircleMap hvu hu₂ ∘ D.saddleResolvedCircleMap hsv hv :=
+    D.resolvedCircle_funext (by simp) (by simp) (by simp) (by simp)
+  constructor
+  · obtain ⟨A, rfl⟩ := D.saddleResolvedCircleMap_surjective hst ht X
+    obtain ⟨B, rfl⟩ := D.saddleResolvedCircleMap_surjective hsv hv Y
+    intro h
+    have hBcomm := congrFun hcomm B
+    simp only [Function.comp_apply] at hBcomm
+    rw [← hBcomm] at h
+    rcases (D.saddleResolvedCircleMap_eq_iff htu hu₁ _ _).mp h with hAB | ⟨hA, hB⟩
+    · exact ⟨B, hAB.symm, rfl⟩
+    have pull {Z : D.ResolvedCircle s} {i : Fin 4}
+        (hi : D.saddleResolvedCircleMap hst ht Z = .inl ⟦D.crossing d i⟧) :
+        Z = .inl ⟦D.crossing d i⟧ := by
+      have hm : D.saddleResolvedCircleMap hst ht Z =
+          D.saddleResolvedCircleMap hst ht (.inl ⟦D.crossing d i⟧) := by simpa using hi
+      rcases (D.saddleResolvedCircleMap_eq_iff hst ht _ _).mp hm with hZ | ⟨_, e | e⟩
+      · exact hZ
+      all_goals
+        exact (Finset.disjoint_left.mp hd
+          (Sum.inl.inj e ▸ D.mk_crossing_mem_circlesAt s c _)
+          (D.mk_crossing_mem_circlesAt s d i)).elim
+    have image {Z : D.ResolvedCircle s}
+        (hZ : D.saddleResolvedCircleMap hst ht Z = .inl ⟦D.crossing d 0⟧ ∨
+          D.saddleResolvedCircleMap hst ht Z = .inl ⟦D.crossing d 2⟧) :
+        D.saddleResolvedCircleMap hsv hv Z = .inl ⟦D.crossing d 0⟧ :=
+      (D.saddleResolvedCircleMap_eq_crossing_iff hsv hv Z).mpr (hZ.imp pull pull)
+    exact ⟨A, rfl, (image hA).trans (image hB).symm⟩
+  · rintro ⟨Z, rfl, rfl⟩
+    exact congrFun hcomm Z
 
 section Coarsening
 
