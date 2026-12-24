@@ -231,8 +231,7 @@ theorem exists_mul_eq_iff_exists_map_mul_eq {m : Type*} {f : B →+* C}
   obtain ⟨u, hu⟩ := mem_detLocus_iff.mp hA
   rw [← Matrix.map_mul] at hG
   -- `X` is `A * G + π ^ h • C`, and `A` divides `π ^ N`.
-  obtain ⟨C, rfl⟩ := map_mk_eq_map_mk_iff.mp <| ext fun i j ↦ Ideal.Quotient.eq.mpr <|
-    hker <| (RingHom.sub_mem_ker_iff f).mpr (congr_fun₂ hG.symm i j)
+  obtain ⟨C, rfl⟩ := exists_eq_add_smul_of_map_eq hker hG.symm
   refine ⟨G + (↑u⁻¹ : B) • A.adjugate * (π ^ (h - N) • C), ?_⟩
   rw [Matrix.mul_add, ← Matrix.mul_assoc, mul_smul_adjugate_eq hu, smul_mul, Matrix.one_mul,
     smul_smul, ← pow_add, Nat.add_sub_cancel' hNh]
@@ -280,8 +279,7 @@ theorem range_mulVecLin_eq_of_map_eq {f : B →+* C} (hker : RingHom.ker f ≤ s
     (hπ : π ∈ Ring.jacobson B) (hNh : N < h) (hA : A ∈ detLocus n π N)
     (hAA' : A'.map f = A.map f) :
     LinearMap.range A'.mulVecLin = LinearMap.range A.mulVecLin := by
-  obtain ⟨C, rfl⟩ := map_mk_eq_map_mk_iff.mp <| ext fun i j ↦ Ideal.Quotient.eq.mpr <|
-    hker <| (RingHom.sub_mem_ker_iff f).mpr (congr_fun₂ hAA' i j)
+  obtain ⟨C, rfl⟩ := exists_eq_add_smul_of_map_eq hker hAA'
   exact range_mulVecLin_add_pow_smul hπ hNh hA C
 
 end Matrix

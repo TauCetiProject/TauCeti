@@ -20,7 +20,7 @@ columns of `!![p + [x], -[y]; [z], p - [x]]` (`TauCeti.AffineGrassmannian.quadra
 the vertex goes to `p W(A)²` (`TauCeti.AffineGrassmannian.mem_quadraticConeLattice_zero`).
 
 The image is an open condition on the lattices spanned by the columns of a matrix `X`: it is the
-non-vanishing locus of the ideal `TauCeti.AffineGrassmannian.quadraticConeIdeal X`
+non-vanishing locus of the ideal `TauCeti.AffineGrassmannian.teichmullerMinorsIdeal X`
 (`TauCeti.AffineGrassmannian.exists_ideal_map_mem_range_quadraticConeChart_iff`). Over a perfect
 field `k`, a lattice `Λ` in `Gr_{≤(2,0)}(k)` is either the vertex `p W(k)²`, or the quotient
 `W(k)² ⧸ Λ` is isomorphic to `W(k) ⧸ (p ^ 2)`, that is, `Λ` has exact type `(2,0)`
@@ -40,7 +40,7 @@ projective are not treated here.
   `p W(R)²`.
 * `TauCeti.AffineGrassmannian.exists_quadraticConeLattice_eq_iff`: the lattice spanned by the
   columns of a matrix `X` with determinant `p ^ 2` times a unit comes from a cone point exactly when
-  `quadraticConeIdeal X` is the unit ideal.
+  `teichmullerMinorsIdeal X` is the unit ideal.
 * `TauCeti.AffineGrassmannian.quadraticConeChart p`: the natural map from the quadratic cone to
   lattices, injective by `TauCeti.AffineGrassmannian.quadraticConeChart_app_injective` and with
   values in `Gr_{≤(2,0)}` by
@@ -142,13 +142,13 @@ variable [CharP R p] [PerfectRing R p]
 
 /-- **The lattices of the quadratic cone chart.** Let `X` be a matrix over `W(R)` whose determinant
 is `p ^ 2` times a unit. The lattice spanned by the columns of `X` comes from a point of the
-quadratic cone exactly when `quadraticConeIdeal X` is the unit ideal. -/
+quadratic cone exactly when `teichmullerMinorsIdeal X` is the unit ideal. -/
 theorem exists_quadraticConeLattice_eq_iff {X : Matrix (Fin 2) (Fin 2) (𝕎 R)}
     (hX : X ∈ detLocus (Fin 2) (p : 𝕎 R) 2) {g : GL (Fin 2) (Localization.Away (p : 𝕎 R))}
     (hg : X.map (algebraMap (𝕎 R) (Localization.Away (p : 𝕎 R))) = g) :
     (∃ v : quadraticCone R, quadraticConeLattice p v =
-      g • standard (𝕎 R) (Localization.Away (p : 𝕎 R)) (Fin 2)) ↔ quadraticConeIdeal X = ⊤ := by
-  rw [← exists_quadraticConeMatrix_mul_eq_iff_quadraticConeIdeal hX, Subtype.exists]
+      g • standard (𝕎 R) (Localization.Away (p : 𝕎 R)) (Fin 2)) ↔ teichmullerMinorsIdeal X = ⊤ := by
+  rw [← exists_quadraticConeMatrix_mul_eq_iff_minorsIdeal_eq_top hX, Subtype.exists]
   refine exists_congr fun v ↦ (exists_congr fun hv ↦ ?_).trans exists_prop
   obtain ⟨g', hg', h⟩ := exists_quadraticConeLattice_eq_smul (p := p) ⟨v, hv⟩
   rw [h]
@@ -240,7 +240,7 @@ theorem quadraticConeLattice_mem_schubertWittLatticeSubfunctor
       (schubertWittLatticeSubfunctor p 2 ![2, 0]).obj A := by
   have h : ![2, 0] = Pi.single (0 : Fin 2) 2 := by
     ext i
-    fin_cases i <;> rfl
+    fin_cases i <;> simp
   rw [h]
   exact mem_schubertWittLatticeSubfunctor_of_hasDeterminant
     (hasDeterminant_quadraticConeLattice v) 0
@@ -270,13 +270,13 @@ theorem exists_ideal_map_mem_range_quadraticConeChart_iff
   · exact ⟨⊤, fun {B} f ↦ have := f.hom.hom.codomain_trivial; h₀ f ⊤⟩
   obtain ⟨g, rfl⟩ := (exists_GL_smul_standard_eq_iff (Submonoid.powers (p : 𝕎 A.obj)) Λ).mpr ‹_›
   obtain ⟨X, hX, hdX⟩ := hasDeterminant_GL_smul_standard_iff.mp hΛ
-  refine ⟨quadraticConeIdeal X, fun {B} f ↦ ?_⟩
+  refine ⟨teichmullerMinorsIdeal X, fun {B} f ↦ ?_⟩
   have := (isPerfectFpAlgebra_iff.mp B.property).1
   rcases B.property.subsingleton_or_charP with _ | _
   · exact h₀ f _
   have hXB := map_mem_detLocus (WittVector.map f.hom.hom) (mem_detLocus_iff_associated.mpr hdX)
   rw [map_natCast] at hXB
-  rw [← quadraticConeIdeal_map, ← exists_quadraticConeLattice_eq_iff hXB
+  rw [← teichmullerMinorsIdeal_map, ← exists_quadraticConeLattice_eq_iff hXB
     (g := GeneralLinearGroup.map (Localization.awayNatCastMap p (WittVector.map f.hom.hom)) g)
       (by ext i j; simp [← hX]), perfectWittLatticeFunctor_map_apply,
     awayNatCastBaseChange_GL_smul, awayNatCastBaseChange_standard]
