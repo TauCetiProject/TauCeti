@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.Dual.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.BaseChange
 public import TauCeti.Algebra.HopfAlgebra.FiniteDual.BaseChange.Algebra
 import Mathlib.RingTheory.TensorProduct.Quotient
+import TauCeti.LinearAlgebra.TensorProduct.Directed
 
 /-!
 # Base change of jets and distributions
@@ -45,7 +46,7 @@ are finite free, determines the algebra of distributions of each of its scalar e
   `distributionsBaseChange` on the distributions of order at most `n`.
 * `TauCeti.Bialgebra.distributionAlgebraBaseChangeEquiv`: the equivalence for finite projective
   jets; `TauCeti.Bialgebra.distributionAlgebraBaseChange_bijective_of_fg` for a finitely
-  generated augmentation ideal.
+  generated augmentation ideal and projective jets (automatic over a field).
 * `BialgHom.distributionAlgebraMap_comp_distributionAlgebraBaseChange`: naturality in the monoid
   scheme.
 
@@ -272,14 +273,17 @@ extension of the distributions of some finite order. -/
 theorem exists_baseChange_inclusion_distributions_eq (z : S ⊗[R] distributionAlgebra R A) :
     ∃ (n : ℕ) (w : S ⊗[R] distributions R A n),
       (Submodule.inclusion (distributions_le_distributionAlgebra R A n)).baseChange S w = z := by
-  classical
-  obtain ⟨F, rfl⟩ := TensorProduct.exists_finset z
-  obtain ⟨n, hn⟩ := exists_forall_mem_distributions (F.image Prod.snd)
-  refine ⟨n, ∑ p ∈ F.attach,
-    p.val.fst ⊗ₜ[R] ⟨p.val.snd, hn _ (Finset.mem_image_of_mem _ p.property)⟩, ?_⟩
-  rw [map_sum, ← Finset.sum_attach F]
-  -- The inclusion sends the distribution `p.val.snd`, bundled with its order bound, to itself.
-  exact Finset.sum_congr rfl fun p _ ↦ LinearMap.baseChange_tmul _ _ _
+  obtain ⟨n, w, rfl⟩ := TensorProduct.exists_mem_range_lTensor_subtype_of_directed
+    (fun n ↦ (distributions R A n).submoduleOf (Subalgebra.toSubmodule (distributionAlgebra R A)))
+    (Monotone.directed_le fun _ _ h ↦ Submodule.comap_mono (distributions_mono R A h))
+    (eq_top_iff.2 fun μ _ ↦
+      (mem_distributionAlgebra_iff.1 μ.property).elim fun n hn ↦ Submodule.mem_iSup_of_mem n hn) z
+  refine ⟨n, (Submodule.submoduleOfEquivOfLe
+    (distributions_le_distributionAlgebra R A n)).toLinearMap.baseChange S w, ?_⟩
+  rw [← LinearMap.comp_apply, ← LinearMap.baseChange_comp, LinearMap.baseChange_eq_lTensor]
+  -- The inclusion of `distributions R A n`, composed with `submoduleOfEquivOfLe`, is the
+  -- inclusion of the submodule of `distributionAlgebra R A` that it defines.
+  rfl
 
 /-! ### Finite projective jets -/
 

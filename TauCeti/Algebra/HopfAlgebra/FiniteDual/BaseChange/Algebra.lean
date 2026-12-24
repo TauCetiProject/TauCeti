@@ -175,7 +175,10 @@ noncomputable def baseChangeAlgEquiv (k : Type u) (K : Type v) (H : Type w)
       rw [baseChangeLinearEquiv_apply]
       exact baseChangeLinearMap_one)
 
-private theorem baseChangeAlgEquiv_apply (z : K ⊗[k] ConvolutionDual k H) :
+/-- The equivalence for a finite projective coalgebra acts by scalar extension of
+functionals. -/
+@[simp]
+theorem baseChangeAlgEquiv_apply (z : K ⊗[k] ConvolutionDual k H) :
     baseChangeAlgEquiv k K H z = baseChangeAlgHom k K H z := by
   rw [baseChangeAlgEquiv, Algebra.TensorProduct.algEquivOfLinearEquivTensorProduct_apply,
     baseChangeLinearEquiv_apply, baseChangeAlgHom,
@@ -183,12 +186,13 @@ private theorem baseChangeAlgEquiv_apply (z : K ⊗[k] ConvolutionDual k H) :
 
 /-- The morphism of algebras underlying `baseChangeAlgEquiv` is scalar extension of
 functionals. -/
+@[simp]
 theorem baseChangeAlgEquiv_toAlgHom :
     (baseChangeAlgEquiv k K H).toAlgHom = baseChangeAlgHom k K H :=
   AlgHom.ext baseChangeAlgEquiv_apply
 
 /-- On pure tensors the dual comparison is the scalar-extended evaluation pairing. -/
-@[simp, grind =]
+@[grind =]
 theorem baseChangeAlgEquiv_tmul_apply_tmul
     (a b : K) (φ : ConvolutionDual k H) (x : H) :
     (baseChangeAlgEquiv k K H (a ⊗ₜ[k] φ)).ofConv
