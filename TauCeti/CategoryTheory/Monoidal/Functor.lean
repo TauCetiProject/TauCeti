@@ -23,7 +23,9 @@ unit are invertible. Invertibility in either argument propagates across any coli
 by the two functors in the corresponding tensor comparison. This reduces tensor compatibility
 for objects built from coproducts and cokernels to the unit case. The unit comparison of an
 oplax monoidal functor carries the image of a left unitor `λ_ X` to the left unitor of the target
-(`CategoryTheory.Functor.OplaxMonoidal.δ_comp_η_tensorHom_comp_leftUnitor_hom`).
+(`CategoryTheory.Functor.OplaxMonoidal.δ_comp_η_tensorHom_comp_leftUnitor_hom`), and the image of
+its inverse to the inverse left unitor of the target
+(`CategoryTheory.Functor.OplaxMonoidal.map_leftUnitor_inv_comp_δ_comp_η_tensorHom`).
 
 A lax monoidal structure transports along a natural isomorphism of functors
 (`CategoryTheory.Functor.LaxMonoidal.transport`), in the same way as Mathlib's
@@ -187,6 +189,15 @@ theorem isIso_δ_of_isColimit_right {J : Type*} [Category* J] (K : J ⥤ C)
 theorem δ_comp_η_tensorHom_comp_leftUnitor_hom {X : C} {Y : D} (g : F.obj X ⟶ Y) :
     δ F (𝟙_ C) X ≫ (η F ⊗ₘ g) ≫ (λ_ Y).hom = F.map (λ_ X).hom ≫ g := by
   rw [δ_comp_η_tensorHom_assoc, leftUnitor_naturality, Iso.inv_hom_id_assoc]
+
+/-- The unit comparison of an oplax monoidal functor carries the image of the inverse left unitor
+`(λ_ X).inv` to the inverse left unitor of the target: for any `g : F.obj X ⟶ Y`, the composite
+`F.obj X ⟶ F.obj (𝟙_ C ⊗ X) ⟶ 𝟙_ D ⊗ Y` through `η F ⊗ₘ g` is `g ≫ (λ_ Y).inv`. -/
+@[reassoc]
+theorem map_leftUnitor_inv_comp_δ_comp_η_tensorHom {X : C} {Y : D} (g : F.obj X ⟶ Y) :
+    F.map (λ_ X).inv ≫ δ F (𝟙_ C) X ≫ (η F ⊗ₘ g) = g ≫ (λ_ Y).inv := by
+  rw [leftUnitor_inv_naturality, left_unitality, tensorHom_def]
+  simp only [Category.assoc]
 
 end OplaxMonoidal
 

@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.Basic
-import TauCeti.CategoryTheory.Monoidal.Functor.Unitality
 
 /-!
 # Pullback of modules and the isomorphism `𝒪 ≅ 𝒪 ⊗ 𝒪`
