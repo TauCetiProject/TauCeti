@@ -50,14 +50,13 @@ theorem quotSMulTop_map_mulVecLin_eq_id_iff (A : Matrix n n R) (r : R) :
     exact hi.symm
   · intro h
     choose B hB using h
-    refine Submodule.linearMap_qext _ (LinearMap.ext fun v ↦ ?_)
-    rw [LinearMap.comp_apply, Submodule.mkQ_apply, QuotSMulTop.map_apply_mk, mulVecLin_apply,
-      LinearMap.comp_apply, LinearMap.id_apply, Submodule.mkQ_apply, Submodule.Quotient.eq, hsub]
     have hA : A - 1 = r • of B := by
       ext i j
-      rw [hB i j, Matrix.smul_apply, of_apply, smul_eq_mul]
-    rw [hA, smul_mulVec]
-    exact Submodule.smul_mem_pointwise_smul _ _ _ trivial
+      simp [hB i j]
+    refine Submodule.linearMap_qext _ (LinearMap.ext fun v ↦ ?_)
+    have hv := Submodule.smul_mem_pointwise_smul (of B *ᵥ v) r (⊤ : Submodule R (n → R)) trivial
+    rw [← smul_mulVec, ← hA, ← hsub] at hv
+    simpa [Submodule.Quotient.eq] using hv
 
 /-- **An integral matrix acts trivially on `ℤⁿ ⧸ Nℤⁿ` exactly when it reduces to `1` modulo
 `N`.** -/
@@ -66,10 +65,7 @@ theorem quotSMulTop_map_mulVecLin_eq_id_iff_map_eq_one (A : Matrix n n ℤ) (N :
       A.map (Int.castRingHom (ZMod N)) = 1 := by
   rw [quotSMulTop_map_mulVecLin_eq_id_iff, ← Matrix.ext_iff]
   refine forall₂_congr fun i j ↦ ?_
-  rcases eq_or_ne i j with rfl | hij
-  · rw [Matrix.sub_apply, one_apply_eq, one_apply_eq, map_apply, eq_intCast, ← sub_eq_zero,
-      ← Int.cast_one (R := ZMod N), ← Int.cast_sub, ZMod.intCast_zmod_eq_zero_iff_dvd]
-  · rw [Matrix.sub_apply, one_apply_ne hij, one_apply_ne hij, sub_zero, map_apply, eq_intCast,
-      ZMod.intCast_zmod_eq_zero_iff_dvd]
+  rw [← ZMod.intCast_zmod_eq_zero_iff_dvd, ← sub_eq_zero (b := (1 : Matrix n n (ZMod N)) i j)]
+  rcases eq_or_ne i j with rfl | hij <;> simp [*]
 
 end Matrix

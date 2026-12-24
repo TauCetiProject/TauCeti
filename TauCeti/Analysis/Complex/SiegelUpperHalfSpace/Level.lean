@@ -9,10 +9,11 @@ public import TauCeti.Algebra.Module.Torsion.Snake
 public import TauCeti.Analysis.Complex.SiegelUpperHalfSpace.Family
 public import TauCeti.Analysis.Complex.SiegelUpperHalfSpace.Stabilizer
 import TauCeti.Algebra.Module.Rat
+import TauCeti.Algebra.Module.ZLattice.Family.Stabilizer
 import TauCeti.LinearAlgebra.Matrix.QuotSMulTop
 
 /-!
-# Torsion and level structures on the Siegel family
+# Torsion of the fibres of the Siegel family and stabilizers
 
 For `Ω` in the Siegel upper half space `H_g`, the fibre of the Siegel family over `Ω` is the
 complex torus `X_Ω = ℂ^g/Λ_Ω` with period lattice `Λ_Ω = Π_Ω(ℤ^{2g})`, where
@@ -25,8 +26,9 @@ which elements of `Sp_{2g}(ℤ)` preserve this identification.
 `X_Ω[N] ≃ ℤ^{2g} ⧸ N ℤ^{2g}` (`TauCeti.SiegelFamily.torsionEquiv`). It is the connecting map of
 the exact sequence `0 → ℤ^{2g} → ℂ^g → X_Ω → 0` given by `Π_Ω`, which is an isomorphism because
 multiplication by `N` is bijective on `ℂ^g`. Through it, the canonical basis of
-`(ℤ/N)^{2g}` is a full level-`N` structure on `X_Ω`, and these structures vary with `Ω` through
-the fixed lattice `ℤ^{2g}`.
+`(ℤ/N)^{2g}` gives a basis of `X_Ω[N]` (a trivialization of `X_Ω[N]` by the lattice modulo `N`,
+not yet shown to be compatible with the Weil pairing), and these bases vary with `Ω` through the
+fixed lattice `ℤ^{2g}`.
 
 *Equivariance.* An element `M = [[A, B], [C, D]]` of `Sp_{2g}(ℤ)` maps the fibre over `Ω` to the
 fibre over `M · Ω` by `[z] ↦ [(C Ω + D)⁻ᵀ z]` (`TauCeti.SiegelFamily.fiberMap`), which is how it
@@ -35,13 +37,13 @@ lattice action `ρ(M) = M⁻ᵀ` modulo `N`
 (`TauCeti.SiegelFamily.torsionEquiv_torsionByMap_fiberMap`), because the periods are equivariant,
 `Π_{M · Ω}(M⁻ᵀ v) = (C Ω + D)⁻ᵀ Π_Ω(v)` (`TauCeti.siegelPeriod_smul`).
 
-*Level structures and stabilizers.* An element `M` fixing `Ω` is an automorphism of the polarized
+*Torsion and stabilizers.* An element `M` fixing `Ω` is an automorphism of the polarized
 torus `X_Ω`. It fixes every `N`-torsion point of `X_Ω` exactly when `M ≡ 1 mod N`
 (`TauCeti.SiegelFamily.forall_smul_fiberHomeomorph_eq_iff`), that is, when it preserves the
-level-`N` structure above. For `N ≥ 3` such an `M` is the identity
-(`TauCeti.SiegelFamily.eq_one_of_smul_eq_self_of_forall_smul_fiberHomeomorph_eq`): a level-`N`
-structure with `N ≥ 3` removes all automorphisms coming from `Sp_{2g}(ℤ)`, by Minkowski's lemma
-(`TauCeti.SiegelUpperHalfSpace.eq_one_of_smul_eq_self_of_map_eq_one`). The bound is sharp: for
+basis of `X_Ω[N]` above. For `N ≥ 3` such an `M` is the identity
+(`TauCeti.SiegelFamily.eq_one_of_smul_eq_self_of_forall_smul_fiberHomeomorph_eq`): an element of
+`Sp_{2g}(ℤ)` fixing `Ω` and every `N`-torsion point of `X_Ω`, with `N ≥ 3`, is the identity, by
+Minkowski's lemma (`TauCeti.SiegelUpperHalfSpace.eq_one_of_smul_eq_self_of_map_eq_one`). The bound is sharp: for
 `g ≥ 1`, the element `-1` fixes every point of `H_g` and every `2`-torsion point of every fibre
 (`TauCeti.SiegelFamily.exists_ne_one_forall_smul_eq_self_and_two_torsion`).
 
@@ -158,41 +160,45 @@ theorem coe_torsionEquiv_symm_mk (Ω : SiegelUpperHalfSpace g) (l : Fin g ⊕ Fi
     rw [← Int.cast_smul_eq_zsmul ℂ, Int.cast_natCast,
       smul_inv_smul₀ (Nat.cast_ne_zero.2 (NeZero.ne N))]
 
-/-- **Equivariance of the level structures**: on `N`-torsion, the fibre map of `M` from `X_Ω` to
-`X_{M · Ω}` is the lattice action `ρ(M) = M⁻ᵀ` modulo `N`. -/
-theorem torsionEquiv_torsionByMap_fiberMap (M : symplecticGroup (Fin g) ℤ)
-    (Ω : SiegelUpperHalfSpace g) (x : torsionBy ℤ (fiber Ω) (N : ℤ)) :
-    torsionEquiv N (M • Ω) (torsionByMap (N : ℤ) (fiberMap M Ω).toIntLinearMap x) =
+/-- On `N`-torsion, any additive map `X_Ω → X_{Ω'}` induced by `z ↦ (C Ω + D)⁻ᵀ z`, where
+`Ω' = M · Ω`, is the lattice action `ρ(M) = M⁻ᵀ` modulo `N`. This covers both the fibre map of `M`
+and, over a fixed point of `M`, its automorphism of the fibre. -/
+private theorem torsionEquiv_torsionByMap_of_mk {M : symplecticGroup (Fin g) ℤ}
+    {Ω Ω' : SiegelUpperHalfSpace g} (h : M • Ω = Ω') (φ : fiber Ω →+ fiber Ω')
+    (hφ : ∀ z, φ (Quotient.mk _ z) = Quotient.mk _ (siegelFiberCocycle M Ω z))
+    (x : torsionBy ℤ (fiber Ω) (N : ℤ)) :
+    torsionEquiv N Ω' (torsionByMap (N : ℤ) φ.toIntLinearMap x) =
       QuotSMulTop.map (N : ℤ) (siegelLatticeRepresentation M) (torsionEquiv N Ω x) := by
+  subst h
+  obtain rfl : φ = fiberMap M Ω :=
+    AddMonoidHom.ext fun x ↦ Quotient.inductionOn x fun z ↦ (hφ z).trans (fiberMap_mk M Ω z).symm
   simp only [torsionEquiv, LinearMap.orbitRelQuotientTorsionByδEquiv_apply, fiberMap]
   exact (siegelPeriod Ω).orbitRelQuotientTorsionByδ_torsionByMap (injective_siegelPeriod Ω) _
     (injective_siegelPeriod (M • Ω)) (φ := (siegelFiberCocycle M Ω).toIntLinearMap)
     (ψ := siegelLatticeRepresentation M) (range_siegelPeriod_le_comap M Ω)
     (fun l ↦ by rw [AddMonoidHom.coe_toIntLinearMap]; exact (siegelPeriod_smul M Ω l).symm) x
 
-/-! ### Level structures and stabilizers -/
+/-- **Equivariance of the torsion identification**: on `N`-torsion, the fibre map of `M` from `X_Ω` to
+`X_{M · Ω}` is the lattice action `ρ(M) = M⁻ᵀ` modulo `N`. -/
+theorem torsionEquiv_torsionByMap_fiberMap (M : symplecticGroup (Fin g) ℤ)
+    (Ω : SiegelUpperHalfSpace g) (x : torsionBy ℤ (fiber Ω) (N : ℤ)) :
+    torsionEquiv N (M • Ω) (torsionByMap (N : ℤ) (fiberMap M Ω).toIntLinearMap x) =
+      QuotSMulTop.map (N : ℤ) (siegelLatticeRepresentation M) (torsionEquiv N Ω x) :=
+  torsionEquiv_torsionByMap_of_mk N rfl _ (fiberMap_mk M Ω) x
 
-/-- Over a fixed point `Ω` of `M`, the fibre map of `M` carries the period lattice at `Ω` into
-itself. -/
-private theorem range_siegelPeriod_le_comap_of_smul_eq {M : symplecticGroup (Fin g) ℤ}
-    {Ω : SiegelUpperHalfSpace g} (hM : M • Ω = Ω) :
-    LinearMap.range (siegelPeriod Ω) ≤
-      (LinearMap.range (siegelPeriod Ω)).comap (siegelFiberCocycle M Ω).toIntLinearMap := by
-  simpa only [hM] using range_siegelPeriod_le_comap M Ω
+/-! ### Torsion and stabilizers -/
 
 /-- Over a fixed point `Ω` of `M`, the point `x` of the fibre is fixed by `M` exactly when it is
-fixed by the automorphism `[z] ↦ [(C Ω + D)⁻ᵀ z]` of `X_Ω`. -/
+fixed by the automorphism `[z] ↦ [(C Ω + D)⁻ᵀ z]` of `X_Ω` (`TauCeti.torusFamilyFiberLinearPart`). -/
 private theorem smul_fiberHomeomorph_eq_iff {M : symplecticGroup (Fin g) ℤ}
     {Ω : SiegelUpperHalfSpace g} (hM : M • Ω = Ω) (x : fiber Ω) :
     M • (fiberHomeomorph Ω x : SiegelFamily g) = fiberHomeomorph Ω x ↔
-      (LinearMap.range (siegelPeriod Ω)).orbitRelQuotientMap _
-        (siegelFiberCocycle M Ω).toIntLinearMap (range_siegelPeriod_le_comap_of_smul_eq hM) x =
-        x := by
+      torusFamilyFiberLinearPart siegelFiberCocycle siegelFiberCocycle_one siegelFiberCocycle_mul
+        siegelPeriod siegelLatticeRepresentation siegelPeriod_smul hM x = x := by
   induction x using Quotient.inductionOn with
   | h z =>
-    rw [orbitRelQuotientMap_mk, AddMonoidHom.coe_toIntLinearMap,
-      ← (fiberHomeomorph Ω).injective.eq_iff, ← Subtype.coe_inj, fiberHomeomorph_mk,
-      fiberHomeomorph_mk, smul_mk, hM]
+    rw [torusFamilyFiberLinearPart_mk, ← (fiberHomeomorph Ω).injective.eq_iff, ← Subtype.coe_inj,
+      fiberHomeomorph_mk, fiberHomeomorph_mk, smul_mk, hM]
 
 /-- **An automorphism of a fibre fixes its `N`-torsion exactly when it is congruent to `1`
 modulo `N`.** An element `M` of `Sp_{2g}(ℤ)` fixing `Ω` acts on the polarized torus `X_Ω`; it fixes
@@ -203,19 +209,10 @@ theorem forall_smul_fiberHomeomorph_eq_iff {M : symplecticGroup (Fin g) ℤ}
         M • (fiberHomeomorph Ω x : SiegelFamily g) = fiberHomeomorph Ω x) ↔
       (M : Matrix (Fin g ⊕ Fin g) (Fin g ⊕ Fin g) ℤ).map (Int.castRingHom (ZMod N)) = 1 := by
   -- Through `torsionEquiv`, the condition is that `ρ(M) = M⁻ᵀ` is the identity modulo `N`.
-  set A := (LinearMap.range (siegelPeriod Ω)).orbitRelQuotientMap _
-    (siegelFiberCocycle M Ω).toIntLinearMap (range_siegelPeriod_le_comap_of_smul_eq hM)
-  have hnat (x : torsionBy ℤ (fiber Ω) (N : ℤ)) :
-      torsionEquiv N Ω (torsionByMap (N : ℤ) A.toIntLinearMap x) =
-        QuotSMulTop.map (N : ℤ) (siegelLatticeRepresentation M) (torsionEquiv N Ω x) := by
-    simp only [torsionEquiv, LinearMap.orbitRelQuotientTorsionByδEquiv_apply]
-    refine (siegelPeriod Ω).orbitRelQuotientTorsionByδ_torsionByMap (injective_siegelPeriod Ω) _
-      (injective_siegelPeriod Ω) (φ := (siegelFiberCocycle M Ω).toIntLinearMap)
-      (ψ := siegelLatticeRepresentation M) (range_siegelPeriod_le_comap_of_smul_eq hM)
-      (fun l ↦ ?_) x
-    have h := siegelPeriod_smul M Ω l
-    rw [hM] at h
-    rw [AddMonoidHom.coe_toIntLinearMap, h]
+  have hnat := torsionEquiv_torsionByMap_of_mk N hM
+    (torusFamilyFiberLinearPart siegelFiberCocycle siegelFiberCocycle_one siegelFiberCocycle_mul
+      siegelPeriod siegelLatticeRepresentation siegelPeriod_smul hM).toAddMonoidHom
+    (torusFamilyFiberLinearPart_mk _ _ _ _ _ _ hM)
   have hρ : siegelLatticeRepresentation M = (siegelLatticeMap (M : Matrix _ _ ℤ)).mulVecLin :=
     LinearMap.ext fun v ↦ by simp
   have hdet : IsUnit (M : Matrix (Fin g ⊕ Fin g) (Fin g ⊕ Fin g) ℤ).det := by
@@ -232,7 +229,7 @@ theorem forall_smul_fiberHomeomorph_eq_iff {M : symplecticGroup (Fin g) ℤ}
     exact (coe_torsionByMap_apply _ _ _).symm.trans (congrArg Subtype.val h')
 
 variable {N} in
-/-- **A level-`N` structure with `N ≥ 3` has no nontrivial automorphisms**: an element of
+/-- **Fixing the `N`-torsion with `N ≥ 3` leaves no nontrivial automorphisms**: an element of
 `Sp_{2g}(ℤ)` that fixes `Ω` and every `N`-torsion point of the fibre `X_Ω`, for `N ≥ 3`, is the
 identity. -/
 theorem eq_one_of_smul_eq_self_of_forall_smul_fiberHomeomorph_eq (hN : 3 ≤ N)

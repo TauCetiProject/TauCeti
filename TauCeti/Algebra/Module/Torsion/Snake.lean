@@ -351,14 +351,11 @@ theorem orbitRelQuotientTorsionByδ_torsionByMap {Λ' E' : Type*} [AddCommGroup 
     (x : torsionBy ℤ (AddAction.orbitRel.Quotient (range f) E) r) :
     f'.orbitRelQuotientTorsionByδ hf' r
         (torsionByMap r ((range f).orbitRelQuotientMap (range f') φ hle).toIntLinearMap x) =
-      QuotSMulTop.map r ψ (f.orbitRelQuotientTorsionByδ hf r x) := by
-  obtain ⟨x, hx⟩ := x
-  obtain ⟨β, rfl⟩ := Quotient.mk_surjective x
-  obtain ⟨l, hl⟩ := (f.mk_mem_torsionBy_orbitRelQuotient_iff r).1 hx
-  rw [f.orbitRelQuotientTorsionByδ_eq hf r ⟨_, hx⟩ rfl hl, QuotSMulTop.map_apply_mk]
-  refine f'.orbitRelQuotientTorsionByδ_eq hf' r _ (β := φ β) ?_ ?_
-  · simp
-  · rw [← h, hl, map_zsmul]
+      QuotSMulTop.map r ψ (f.orbitRelQuotientTorsionByδ hf r x) :=
+  LinearMap.congr_fun (torsionByδ_comp_torsionByMap (r := r) (exact_orbitRelQuotientMkHom_range f)
+    hf (range f).orbitRelQuotientMkHom_surjective (exact_orbitRelQuotientMkHom_range f') hf'
+    (range f').orbitRelQuotientMkHom_surjective (α := ψ) (β := φ) (LinearMap.ext h)
+    (LinearMap.ext fun e ↦ by simp)) x
 
 include hf in
 /-- **Independence of the lift.** If `β₁` and `β₂` represent the same point of the orbit space
