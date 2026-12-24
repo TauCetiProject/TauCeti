@@ -16,6 +16,10 @@ The identity and composition retain these structures; `ModuleFunctor.forget` is 
 faithful functor to `M ⥤ N`, and `ModuleFunctor.precompose` acts by an actual module
 functor on objects and by left whiskering on equivariant transformations.
 
+A module functor whose underlying functor is an equivalence has an inverse module functor
+`ModuleFunctor.inv`, with unit and counit isomorphisms of module functors
+`ModuleFunctor.unitIso` and `ModuleFunctor.counitIso`.
+
 Module endofunctors of `M` form a monoidal category `ModuleFunctor.monoidalCategory` whose
 tensor product is composition, `F ⊗ G = F ∘ G`; `ModuleFunctor.homMk` and `ModuleFunctor.isoMk`
 build its morphisms and isomorphisms from left-linear natural transformations.
@@ -26,7 +30,8 @@ and their actions on categories of module functors.
 ## References
 
 * [P. Etingof, S. Gelaki, D. Nikshych, V. Ostrik, *Tensor categories*][egno15],
-  §§7.11–7.12, module functors and dual categories.
+  §7.2, Definition 7.2.1, module functors and module equivalences; §§7.11–7.12, module
+  functors and dual categories.
 
 Author: jcguu95@gmail.com; aided by Muse Spark and Codex.
 -/
@@ -384,11 +389,14 @@ theorem inv_μₗ (c : C) (y : N) :
   letI : F.toFunctor.asEquivalence.functor.LeftLinear C := F.leftLinear
   F.toFunctor.asEquivalence.inverseLeftLinear_μₗ c y
 
-/-- The oplax lineators of the inverse of a module equivalence are the inverses of its lax
-lineators. -/
+/-- The oplax lineator of the inverse of a module equivalence is obtained from the lax lineator
+of `F`, preceded by the inverse counit and followed by the inverse unit. -/
 theorem inv_δₗ (c : C) (y : N) :
     Functor.OplaxLeftLinear.δₗ F.inv.toFunctor c y =
-      CategoryTheory.inv (Functor.LaxLeftLinear.μₗ F.inv.toFunctor c y) :=
+      F.toFunctor.inv.map
+          (c ⊴ₗ F.toFunctor.asEquivalence.counitInv.app y ≫
+            Functor.LaxLeftLinear.μₗ F.toFunctor c (F.toFunctor.inv.obj y)) ≫
+        F.toFunctor.asEquivalence.unitInv.app (c ⊙ₗ F.toFunctor.inv.obj y) :=
   letI : F.toFunctor.asEquivalence.functor.LeftLinear C := F.leftLinear
   F.toFunctor.asEquivalence.inverseLeftLinear_δₗ c y
 
@@ -398,7 +406,7 @@ instance : F.inv.toFunctor.IsEquivalence :=
 
 /-- The unit of a module equivalence, as an isomorphism of module functors
 `id ≅ comp F F.inv`. -/
-@[expose] def unitIso : id ≅ comp F F.inv :=
+def unitIso : id ≅ comp F F.inv :=
   letI : F.toFunctor.asEquivalence.functor.LeftLinear C := F.leftLinear
   letI := F.toFunctor.asEquivalence.inverseLeftLinear C
   isoMk F.toFunctor.asEquivalence.unitIso
@@ -406,7 +414,7 @@ instance : F.inv.toFunctor.IsEquivalence :=
 
 /-- The counit of a module equivalence, as an isomorphism of module functors
 `comp F.inv F ≅ id`. -/
-@[expose] def counitIso : comp F.inv F ≅ id :=
+def counitIso : comp F.inv F ≅ id :=
   letI : F.toFunctor.asEquivalence.functor.LeftLinear C := F.leftLinear
   letI := F.toFunctor.asEquivalence.inverseLeftLinear C
   isoMk F.toFunctor.asEquivalence.counitIso
