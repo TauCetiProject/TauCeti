@@ -19,9 +19,9 @@ ring, at a point `x` with `‖x‖ ≤ 1` where one weighted coefficient norm `�
 strictly larger than all the others, the value is bounded below: `‖g_d‖ ‖x‖ ^ D ≤ ‖g(x)‖` for
 `d ≤ D` (`Polynomial.norm_coeff_mul_pow_le_norm_eval`). This is the norm form of
 `IsNonarchimedean.apply_eval_eq_coeff_mul_pow`. Over an ultrametric seminormed ring with
-multiplicative norm, the same bound holds for every term when `‖x‖ ^ e = q` with `0 < q ≠ 1`,
-`deg g < e` and the nonzero coefficient norms lie in `q ^ ℤ`, since then the terms have pairwise
-distinct norms (`Polynomial.norm_coeff_mul_pow_le_norm_eval_of_natDegree_lt`).
+multiplicative norm, `‖g_i‖ ‖x‖ ^ i ≤ ‖g(x)‖` for every `i` when `‖x‖ ^ e = q` with `0 < q ≠ 1`,
+`deg g < e` and the nonzero coefficients have norms in `q ^ ℤ`, since then the nonzero terms have
+pairwise distinct norms (`Polynomial.norm_coeff_mul_pow_le_norm_eval_of_natDegree_lt`).
 
 The radii `0 < r < 1` at which the maximum of the weighted coefficient norms is attained at
 least twice are few, independently of the degree of `g`: if `0 < ‖g_d‖` and the coefficient
@@ -40,8 +40,8 @@ Newton polygons, with `‖x‖ = b ^ (-v(x))` for some `b > 1`, the radii with a
 
 * `Polynomial.norm_coeff_mul_pow_le_norm_eval`: a strictly dominant term bounds the value below.
 * `Polynomial.norm_coeff_mul_pow_le_norm_eval_of_natDegree_lt`: at a point with `‖x‖ ^ e = q`,
-  every term of a polynomial of degree `< e` with coefficient norms in `q ^ ℤ` is bounded by the
-  value.
+  every term of a polynomial of degree `< e` whose nonzero coefficients have norms in `q ^ ℤ` is
+  bounded by the value.
 * `Polynomial.norm_coeff_le_of_forall_norm_coeff_mul_pow_le`: a maximal weighted coefficient
   norm has the largest coefficient norm among the lower indices.
 * `Polynomial.index_le_of_forall_norm_coeff_mul_pow_le`: maximal indices do not decrease with the
