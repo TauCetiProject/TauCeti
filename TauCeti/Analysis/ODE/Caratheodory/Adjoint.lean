@@ -9,7 +9,6 @@ public import Mathlib.Analysis.Normed.Operator.Bilinear
 public import Mathlib.MeasureTheory.Function.AbsolutelyContinuous
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import TauCeti.Analysis.ODE.Caratheodory
-import TauCeti.Analysis.ODE.NonlinearCaratheodory.Basic
 import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Comp
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 
@@ -43,6 +42,9 @@ product rule along the two equations gives the duality identity: if `ξ' = A(r) 
 * `TauCeti.absolutelyContinuousOnInterval_of_forall_mem_Icc_eq_add_integral_comp_add` and
   `TauCeti.ae_hasDerivAt_of_forall_mem_Icc_eq_add_integral_comp_add`: a solution is absolutely
   continuous on `[a, c]`, with derivative `-(p r ∘L A r) - b r` at almost every `r ∈ (a, c)`.
+* `TauCeti.forall_mem_Icc_eq_add_integral_comp_add_of_absolutelyContinuousOnInterval`: conversely,
+  an absolutely continuous curve with `p c = p₁` and this derivative almost everywhere is a
+  solution.
 * `TauCeti.apply_eq_apply_add_integral_of_forall_mem_Icc_eq_add_integral_comp_add`: the duality
   identity.
 
@@ -63,34 +65,27 @@ variable {E G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddComm
   [NormedSpace ℝ G] {A : ℝ → E →L[ℝ] E} {b : ℝ → E →L[ℝ] G} {a c : ℝ} {p₁ : E →L[ℝ] G}
   {p : ℝ → E →L[ℝ] G}
 
-/-- The vector field `(r, q) ↦ -(q ∘L A r) - b r` of the adjoint equation satisfies the hypotheses
-of the nonlinear Carathéodory theorem
-`TauCeti.exists_continuousOn_forall_mem_Icc_eq_picard_of_lipschitzWith`, with the Lipschitz
-constant `‖A r‖₊`. -/
-private theorem integrableOn_and_lipschitzWith_adjoint (hA : IntegrableOn A (Icc a c))
-    (hb : IntegrableOn b (Icc a c)) :
-    (∀ q : E →L[ℝ] G, IntegrableOn (fun r ↦ -(q ∘L A r) - b r) (Icc a c)) ∧
-      IntegrableOn (fun r ↦ ((‖A r‖₊ : NNReal) : ℝ)) (Icc a c) ∧
-      ∀ᵐ r ∂volume.restrict (Icc a c),
-        LipschitzWith ‖A r‖₊ fun q : E →L[ℝ] G ↦ -(q ∘L A r) - b r := by
-  refine ⟨fun q ↦ ((ContinuousLinearMap.compL ℝ E E G q).integrable_comp hA).neg.sub hb,
-    by simp only [coe_nnNorm]; exact hA.norm, ae_of_all _ fun r ↦ ?_⟩
-  refine LipschitzWith.of_dist_le_mul fun q q' ↦ ?_
-  have h : -(q ∘L A r) - b r - (-(q' ∘L A r) - b r) = (q' - q) ∘L A r := by
-    rw [ContinuousLinearMap.sub_comp]
-    abel
-  rw [dist_eq_norm, dist_eq_norm, h, coe_nnNorm, norm_sub_rev q q', mul_comm]
-  exact ContinuousLinearMap.opNorm_comp_le _ _
-
-/-- The adjoint equation, started at the terminal time `c`, is the integral equation of the vector
-field `(r, q) ↦ -(q ∘L A r) - b r`. -/
+/-- The adjoint equation, started at the terminal time `c`, is the linear integral equation in
+`E →L[ℝ] G` with coefficient `q ↦ -(q ∘L A r)` and forcing term `-b r`. -/
 private theorem eq_add_integral_comp_add_iff_eq_picard (s : ℝ) :
     p s = p₁ + ∫ r in s..c, (p r ∘L A r + b r) ↔
-      p s = ODE.picard (fun r q ↦ -(q ∘L A r) - b r) c p₁ p s := by
-  have h : (fun r ↦ -(p r ∘L A r) - b r) = fun r ↦ -(p r ∘L A r + b r) := by
+      p s = ODE.picard (fun r q ↦ (-(ContinuousLinearMap.compL ℝ E E G).flip (A r)) q + -b r) c
+        p₁ p s := by
+  have h : (fun r ↦ (-(ContinuousLinearMap.compL ℝ E E G).flip (A r)) (p r) + -b r) =
+      fun r ↦ -(p r ∘L A r + b r) := by
     ext1 r
-    rw [neg_add', sub_eq_add_neg]
+    simp only [neg_apply, ContinuousLinearMap.flip_apply,
+      ContinuousLinearMap.compL_apply, neg_add]
   rw [ODE.picard_apply, h, intervalIntegral.integral_neg, ← intervalIntegral.integral_symm]
+
+/-- The coefficient `r ↦ -L (A r)` of a linear equation in a normed space `X`, obtained from an
+integrable `A` through a continuous linear map `L`, is integrable. For the adjoint equation,
+`X = E →L[ℝ] G` and `L` sends `A r` to `q ↦ q ∘L A r`; it is stated for a general `X` because
+instance search fails to find `ContinuousENorm ((E →L[ℝ] G) →L[ℝ] E →L[ℝ] G)` directly. -/
+private theorem integrableOn_neg_clm_comp {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
+    (L : (E →L[ℝ] E) →L[ℝ] X →L[ℝ] X) (hA : IntegrableOn A (Icc a c)) :
+    IntegrableOn (fun r ↦ -L (A r)) (Icc a c) :=
+  (L.integrable_comp hA).neg
 
 /-- **Existence for the adjoint equation.** Let `A : ℝ → E →L[ℝ] E` and `b : ℝ → E →L[ℝ] G` be
 integrable on `[a, c]`, with `G` complete. For every terminal value `p₁` there is a curve `p` of
@@ -101,9 +96,8 @@ theorem exists_continuousOn_forall_mem_Icc_eq_add_integral_comp_add [CompleteSpa
     ∃ p : ℝ → E →L[ℝ] G, ContinuousOn p (Icc a c) ∧
       ∀ s ∈ Icc a c, p s = p₁ + ∫ r in s..c, (p r ∘L A r + b r) := by
   rcases le_or_gt a c with hac | hac
-  · obtain ⟨hF, hL, hLip⟩ := integrableOn_and_lipschitzWith_adjoint hA hb
-    obtain ⟨p, hpc, hp⟩ :=
-      exists_continuousOn_forall_mem_Icc_eq_picard_of_lipschitzWith hF hL hLip ⟨hac, le_rfl⟩ p₁
+  · obtain ⟨p, hpc, hp⟩ := exists_continuousOn_forall_mem_Icc_eq_picard ⟨hac, le_rfl⟩
+      (integrableOn_neg_clm_comp (ContinuousLinearMap.compL ℝ E E G).flip hA) hb.neg p₁
     exact ⟨p, hpc, fun s hs ↦ (eq_add_integral_comp_add_iff_eq_picard s).2 (hp s hs)⟩
   · exact ⟨0, by simp [Icc_eq_empty_of_lt hac], by simp [Icc_eq_empty_of_lt hac]⟩
 
@@ -117,8 +111,8 @@ theorem eqOn_of_forall_mem_Icc_eq_add_integral_comp_add (hA : IntegrableOn A (Ic
     (hp' : ∀ s ∈ Icc a c, p' s = p₁ + ∫ r in s..c, (p' r ∘L A r + b r)) :
     EqOn p p' (Icc a c) := by
   rcases le_or_gt a c with hac | hac
-  · obtain ⟨hF, hL, hLip⟩ := integrableOn_and_lipschitzWith_adjoint hA hb
-    exact eqOn_of_forall_mem_Icc_eq_picard_of_lipschitzWith hF hL hLip ⟨hac, le_rfl⟩ hpc hpc'
+  · exact eqOn_of_forall_mem_Icc_eq_picard ⟨hac, le_rfl⟩
+      (integrableOn_neg_clm_comp (ContinuousLinearMap.compL ℝ E E G).flip hA) hb.neg hpc hpc'
       (fun s hs ↦ (eq_add_integral_comp_add_iff_eq_picard s).1 (hp s hs))
       (fun s hs ↦ (eq_add_integral_comp_add_iff_eq_picard s).1 (hp' s hs))
   · simp [Icc_eq_empty_of_lt hac]
@@ -130,9 +124,9 @@ theorem absolutelyContinuousOnInterval_of_forall_mem_Icc_eq_add_integral_comp_ad
     (hpc : ContinuousOn p (Icc a c))
     (hp : ∀ s ∈ Icc a c, p s = p₁ + ∫ r in s..c, (p r ∘L A r + b r)) :
     AbsolutelyContinuousOnInterval p a c :=
-  have ⟨hF, hL, hLip⟩ := integrableOn_and_lipschitzWith_adjoint hA hb
-  absolutelyContinuousOnInterval_of_forall_mem_Icc_eq_picard_of_lipschitzWith hF hL hLip
-    ⟨hac, le_rfl⟩ hpc (fun s hs ↦ (eq_add_integral_comp_add_iff_eq_picard s).1 (hp s hs))
+  absolutelyContinuousOnInterval_of_forall_mem_Icc_eq_picard ⟨hac, le_rfl⟩
+    (integrableOn_neg_clm_comp (ContinuousLinearMap.compL ℝ E E G).flip hA) hb.neg hpc
+    (fun s hs ↦ (eq_add_integral_comp_add_iff_eq_picard s).1 (hp s hs))
 
 /-- A solution of the adjoint equation `p s = p₁ + ∫ r in s..c, (p r ∘L A r + b r)` on `[a, c]`,
 with `A` and `b` integrable on `[a, c]`, has derivative `-(p r ∘L A r) - b r` at almost every
@@ -143,10 +137,27 @@ theorem ae_hasDerivAt_of_forall_mem_Icc_eq_add_integral_comp_add [CompleteSpace 
     (hp : ∀ s ∈ Icc a c, p s = p₁ + ∫ r in s..c, (p r ∘L A r + b r)) :
     ∀ᵐ r, r ∈ Ioo a c → HasDerivAt p (-(p r ∘L A r) - b r) r := by
   rcases le_or_gt a c with hac | hac
-  · obtain ⟨hF, hL, hLip⟩ := integrableOn_and_lipschitzWith_adjoint hA hb
-    exact ae_hasDerivAt_of_forall_mem_Icc_eq_picard_of_lipschitzWith hF hL hLip ⟨hac, le_rfl⟩ hpc
-      (fun s hs ↦ (eq_add_integral_comp_add_iff_eq_picard s).1 (hp s hs))
+  · simpa only [neg_apply, ContinuousLinearMap.flip_apply,
+      ContinuousLinearMap.compL_apply, Pi.neg_apply, ← sub_eq_add_neg] using
+      ae_hasDerivAt_of_forall_mem_Icc_eq_picard ⟨hac, le_rfl⟩
+        (integrableOn_neg_clm_comp (ContinuousLinearMap.compL ℝ E E G).flip hA) hb.neg hpc
+        (fun s hs ↦ (eq_add_integral_comp_add_iff_eq_picard s).1 (hp s hs))
   · exact ae_of_all _ fun r hr ↦ absurd (hr.1.trans hr.2) hac.not_gt
+
+/-- **Absolutely continuous solutions of the adjoint equation.** Let `A : ℝ → E →L[ℝ] E` and
+`b : ℝ → E →L[ℝ] G` be integrable on `[a, c]` with `a ≤ c`, and `G` complete. A curve `p` of
+operators, absolutely continuous on `[a, c]`, with `p c = p₁` and derivative `-(p r ∘L A r) - b r`
+at almost every `r ∈ (a, c)` solves `p s = p₁ + ∫ r in s..c, (p r ∘L A r + b r)` on `[a, c]`. -/
+theorem forall_mem_Icc_eq_add_integral_comp_add_of_absolutelyContinuousOnInterval
+    [CompleteSpace G] (hac : a ≤ c) (hA : IntegrableOn A (Icc a c))
+    (hb : IntegrableOn b (Icc a c)) (hp : AbsolutelyContinuousOnInterval p a c) (hpc₁ : p c = p₁)
+    (hd : ∀ᵐ r, r ∈ Ioo a c → HasDerivAt p (-(p r ∘L A r) - b r) r) :
+    ∀ s ∈ Icc a c, p s = p₁ + ∫ r in s..c, (p r ∘L A r + b r) := fun s hs ↦
+  (eq_add_integral_comp_add_iff_eq_picard s).2 <|
+    forall_mem_Icc_eq_picard_of_absolutelyContinuousOnInterval ⟨hac, le_rfl⟩
+      (integrableOn_neg_clm_comp (ContinuousLinearMap.compL ℝ E E G).flip hA) hb.neg hp hpc₁ (by
+        simpa only [neg_apply, ContinuousLinearMap.flip_apply,
+          ContinuousLinearMap.compL_apply, Pi.neg_apply, ← sub_eq_add_neg] using hd) s hs
 
 /-- **The duality identity for the adjoint equation.** Let `A : ℝ → E →L[ℝ] E` and
 `b : ℝ → E →L[ℝ] G` be integrable on `[a, c]` with `a ≤ c`, in Banach spaces `E` and `G`. If `p`

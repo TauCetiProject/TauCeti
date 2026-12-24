@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.Deriv.Basic
+public import Mathlib.MeasureTheory.Function.AbsolutelyContinuous
 public import TauCeti.Analysis.OptimalControl.Basic
 import TauCeti.Analysis.ODE.Caratheodory.Adjoint
 import TauCeti.MeasureTheory.Integral.CompactControl
@@ -44,15 +45,19 @@ identity turns the first-order change of the cost under a needle variation into
 
 * `TauCeti.ControlProblem.IsAdmissiblePair.exists_isCostate`: a costate exists.
 * `TauCeti.ControlProblem.IsCostate.eqOn`: two costates agree on `[t, T]`.
-* `TauCeti.ControlProblem.IsCostate.ae_hasDerivAt`: a costate has derivative
-  `-p r ∘ ∂ₓf(y r, α r) - ∂ₓL(y r, α r)` at almost every time.
+* `TauCeti.ControlProblem.IsCostate.absolutelyContinuousOnInterval` and
+  `TauCeti.ControlProblem.IsCostate.ae_hasDerivAt`: a costate is absolutely continuous on `[t, T]`
+  and has derivative `-p r ∘ ∂ₓf(y r, α r) - ∂ₓL(y r, α r)` at almost every time.
+* `TauCeti.ControlProblem.IsCostate.of_absolutelyContinuousOnInterval`: conversely, an absolutely
+  continuous curve with `p T = Dg(y T)` and this derivative almost everywhere is a costate.
 * `TauCeti.ControlProblem.IsCostate.apply_eq_add_integral`: the duality identity with the
   variational equation.
 
 ## References
 
 * L. C. Evans, *An Introduction to Mathematical Optimal Control Theory*, Version 0.2, lecture
-  notes, University of California, Berkeley, §4.2 (the costate equation (ADJ)) and Appendix,
+  notes, University of California, Berkeley, §4.3 (the costate equation (ADJ), Theorem 4.3) and
+  Appendix,
   Lemma A.3 and §A.4.
 * D. Liberzon, *Calculus of Variations and Optimal Control Theory: A Concise Introduction*,
   Princeton University Press, 2012, §4.2.
@@ -112,6 +117,11 @@ end IsAdmissiblePair
 
 namespace IsCostate
 
+/-- A costate from the initial time `t` is a costate from every later initial time `s`. -/
+theorem restrict (hp : P.IsCostate t α y p) {s : ℝ} (hts : t ≤ s) : P.IsCostate s α y p where
+  continuousOn := hp.continuousOn.mono (Icc_subset_Icc_left hts)
+  eq_integral r hr := hp.eq_integral r (Icc_subset_Icc_left hts hr)
+
 /-- A costate takes the value `Dg(y T)` at the terminal time. -/
 theorem apply_terminal (hp : P.IsCostate t α y p) (ht : t ≤ P.T) :
     p P.T = fderiv ℝ P.g (y P.T) := by
@@ -129,6 +139,18 @@ theorem eqOn (hU : IsCompact P.U)
     (h.integrableOn_fderiv_L hU hLx) hp.continuousOn hp'.continuousOn hp.eq_integral
     hp'.eq_integral
 
+/-- A costate along an admissible pair is absolutely continuous on `[t, T]`, if `t ≤ T`, `U` is
+compact and the state derivatives `(x, u) ↦ ∂ₓf(x, u)` and `(x, u) ↦ ∂ₓL(x, u)` are continuous on
+`ℝⁿ × U`. -/
+theorem absolutelyContinuousOnInterval (hU : IsCompact P.U)
+    (hfx : ContinuousOn (uncurry fun z u ↦ fderiv ℝ (fun z ↦ P.f z u) z) (univ ×ˢ P.U))
+    (hLx : ContinuousOn (uncurry fun z u ↦ fderiv ℝ (fun z ↦ P.L z u) z) (univ ×ˢ P.U))
+    (h : P.IsAdmissiblePair t x α y) (hp : P.IsCostate t α y p) (ht : t ≤ P.T) :
+    AbsolutelyContinuousOnInterval p t P.T :=
+  absolutelyContinuousOnInterval_of_forall_mem_Icc_eq_add_integral_comp_add ht
+    (h.integrableOn_fderiv_f hU hfx) (h.integrableOn_fderiv_L hU hLx) hp.continuousOn
+    hp.eq_integral
+
 /-- A costate along an admissible pair satisfies the adjoint equation
 `p' = -p ∘ ∂ₓf(y, α) - ∂ₓL(y, α)` at almost every time `r ∈ (t, T)`, if `U` is compact and the
 state derivatives `(x, u) ↦ ∂ₓf(x, u)` and `(x, u) ↦ ∂ₓL(x, u)` are continuous on `ℝⁿ × U`. -/
@@ -140,6 +162,23 @@ theorem ae_hasDerivAt (hU : IsCompact P.U)
       fderiv ℝ (fun z ↦ P.L z (α r)) (y r)) r :=
   ae_hasDerivAt_of_forall_mem_Icc_eq_add_integral_comp_add (h.integrableOn_fderiv_f hU hfx)
     (h.integrableOn_fderiv_L hU hLx) hp.continuousOn hp.eq_integral
+
+/-- **Costates from the differential form of the adjoint equation.** Let `t ≤ T`, `U` be compact
+and the state derivatives `(x, u) ↦ ∂ₓf(x, u)` and `(x, u) ↦ ∂ₓL(x, u)` be continuous on
+`ℝⁿ × U`. Along an admissible pair from `(t, x)`, a curve of covectors `p`, absolutely continuous
+on `[t, T]`, with `p T = Dg(y T)` and `p' = -p ∘ ∂ₓf(y, α) - ∂ₓL(y, α)` at almost every time
+`r ∈ (t, T)` is a costate. -/
+theorem of_absolutelyContinuousOnInterval (hU : IsCompact P.U)
+    (hfx : ContinuousOn (uncurry fun z u ↦ fderiv ℝ (fun z ↦ P.f z u) z) (univ ×ˢ P.U))
+    (hLx : ContinuousOn (uncurry fun z u ↦ fderiv ℝ (fun z ↦ P.L z u) z) (univ ×ˢ P.U))
+    (h : P.IsAdmissiblePair t x α y) (ht : t ≤ P.T) (hp : AbsolutelyContinuousOnInterval p t P.T)
+    (hpT : p P.T = fderiv ℝ P.g (y P.T))
+    (hd : ∀ᵐ r, r ∈ Ioo t P.T → HasDerivAt p (-(p r ∘L fderiv ℝ (fun z ↦ P.f z (α r)) (y r)) -
+      fderiv ℝ (fun z ↦ P.L z (α r)) (y r)) r) :
+    P.IsCostate t α y p where
+  continuousOn := by simpa [uIcc_of_le ht] using hp.continuousOn
+  eq_integral := forall_mem_Icc_eq_add_integral_comp_add_of_absolutelyContinuousOnInterval ht
+    (h.integrableOn_fderiv_f hU hfx) (h.integrableOn_fderiv_L hU hLx) hp hpT hd
 
 /-- **The duality identity.** Let `U` be compact and the state derivatives `(x, u) ↦ ∂ₓf(x, u)`
 and `(x, u) ↦ ∂ₓL(x, u)` continuous on `ℝⁿ × U`, and let `p` be a costate along an admissible
@@ -156,10 +195,10 @@ theorem apply_eq_add_integral (hU : IsCompact P.U)
     p s ξ₀ = fderiv ℝ P.g (y P.T) (ξ P.T) +
       ∫ r in s..P.T, fderiv ℝ (fun z ↦ P.L z (α r)) (y r) (ξ r) := by
   have hsub : Icc s P.T ⊆ Icc t P.T := Icc_subset_Icc_left hs.1
+  have hps := hp.restrict hs.1
   exact apply_eq_apply_add_integral_of_forall_mem_Icc_eq_add_integral_comp_add hs.2
     ((h.integrableOn_fderiv_f hU hfx).mono_set hsub)
-    ((h.integrableOn_fderiv_L hU hLx).mono_set hsub)
-    (hp.continuousOn.mono hsub) (fun τ hτ ↦ hp.eq_integral τ (hsub hτ)) hξc hξ
+    ((h.integrableOn_fderiv_L hU hLx).mono_set hsub) hps.continuousOn hps.eq_integral hξc hξ
 
 end IsCostate
 
