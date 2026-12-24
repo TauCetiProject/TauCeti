@@ -9,7 +9,7 @@ public import Mathlib.LinearAlgebra.Dual.Basis
 public import Mathlib.LinearAlgebra.PerfectPairing.Basic
 public import Mathlib.RepresentationTheory.Intertwining
 import Mathlib.GroupTheory.GroupAction.SubMulAction
-import Mathlib.LinearAlgebra.Finsupp.VectorSpace
+import TauCeti.LinearAlgebra.Finsupp.VectorSpace
 import TauCeti.RepresentationTheory.Intertwining
 
 /-!
@@ -133,7 +133,7 @@ theorem IsPermutation.directSum {ι : Type*} {V : ι → Type*} [∀ i, AddCommM
   refine .of_basis (DFinsupp.basis b) fun g ⟨i, x⟩ ↦ ?_
   obtain ⟨y, hy⟩ := hb i g x
   have hc (z : κ i) : DFinsupp.basis b ⟨i, z⟩ = DirectSum.lof R ι V i (b i z) :=
-    (by simp [DFinsupp.basis] : _ = DFinsupp.single i (b i z)).trans (DirectSum.single_eq_lof R i _)
+    (DFinsupp.basis_apply b ⟨i, z⟩).trans (DirectSum.single_eq_lof R i _)
   exact ⟨⟨i, y⟩, by rw [hc, hc, hy, directSum_apply, DirectSum.lmap_lof]⟩
 
 /-- A free module on which every element acts as the identity is a permutation representation. -/
