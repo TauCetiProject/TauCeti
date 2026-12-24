@@ -22,8 +22,9 @@ In particular, the endpoint `n - 2 * k` has probability `n.choose k / 2 ^ n`, an
 probability at time `2 * n` is `n.centralBinom / 4 ^ n`.
 Almost surely the position at time `n` is `n - 2 * j` for some `j ≤ n`. A path event determined
 by finitely many steps has the same probability for every simple random walk.
-The position at time `m` is `2 * k - m` with the probability that a binomial variable of parameters
-`m` and `1 / 2` is `k` (`IsSimpleRandomWalk.measureReal_partialSum_eq_binomial`).
+The number of up-steps among the first `n` has the binomial law `Bin(n, 1/2)`: the position at time
+`n` is `2 * j - n` with the probability that a binomial variable of parameters `n` and `1 / 2` is
+`j`, for every integer `j` (`IsSimpleRandomWalk.measure_partialSum_eq_two_mul_sub`).
 
 The counting input is `TauCeti.card_filter_sum_units_eq_card_sub_two_mul_eq_choose`.
 The probabilistic formulas are those of R. Durrett, *Probability: Theory and Examples*,
@@ -32,7 +33,7 @@ fifth edition, §4.9, equation (4.9.1).
 
 public section
 
-open MeasureTheory ProbabilityTheory
+open MeasureTheory ProbabilityTheory unitInterval
 open scoped ENNReal BigOperators
 
 namespace TauCeti.Probability
@@ -151,17 +152,54 @@ theorem IsSimpleRandomWalk.measure_partialSum_eq_neg (h : IsSimpleRandomWalk P �
   rw [h.measure_partialSum_eq n x, ← h.neg.measure_partialSum_eq]
   simp only [partialSum_neg, Pi.neg_apply, neg_eq_iff_eq_neg]
 
+/-- The position at time `n` is `2 j - n` with probability `P(Bin(n, 1/2) = j)`: the number of
+up-steps among the first `n` steps has the binomial law. This holds for every integer `j`, both
+sides vanishing when `j < 0` or `j > n`. -/
+theorem IsSimpleRandomWalk.measure_partialSum_eq_two_mul_sub
+    (h : IsSimpleRandomWalk P ξ) (n : ℕ) (j : ℤ) :
+    P {ω | partialSum ξ n ω = 2 * j - n} = Bin(ℤ, n, half) {j} := by
+  rcases lt_or_ge j 0 with hj | hj
+  · -- A negative number of up-steps: both sides vanish.
+    have hpre : (Nat.cast : ℕ → ℤ) ⁻¹' {j} = ∅ := by
+      ext m
+      simp only [Set.mem_preimage, Set.mem_singleton_iff, Set.mem_empty_iff_false, iff_false]
+      omega
+    rw [Measure.map_apply (by fun_prop) (measurableSet_singleton _), hpre, measure_empty,
+      h.measure_partialSum_eq, ite_eq_right]
+    rintro ⟨habs, -⟩
+    have := neg_le_abs (2 * j - n)
+    omega
+  · lift j to ℕ using hj
+    rw [map_cast_binomial_singleton, coe_half, h.measure_partialSum_eq]
+    rcases le_or_gt j n with hjn | hjn
+    · have hx : |2 * (j : ℤ) - n| ≤ n ∧ Even ((n : ℤ) + (2 * j - n)) :=
+        ⟨abs_le.2 ⟨by omega, by omega⟩, ⟨j, by ring⟩⟩
+      have hj' : (((n : ℤ) + (2 * j - n)) / 2).toNat = j := by omega
+      have hreal : (n.choose j : ℝ) * (1 / 2) ^ j * (1 - 1 / 2) ^ (n - j) =
+          n.choose j / 2 ^ n := by
+        rw [sub_half, mul_assoc, pow_mul_pow_sub _ hjn, one_div_pow, mul_one_div]
+      rw [ite_eq_left hx, hj', hreal, ENNReal.ofReal_div_of_pos (by positivity)]
+      simp
+    · rw [Nat.choose_eq_zero_of_lt hjn, ite_eq_right]
+      · simp
+      · rintro ⟨habs, -⟩
+        have := le_abs_self (2 * (j : ℤ) - n)
+        omega
+
+/-- The real-valued form of `IsSimpleRandomWalk.measure_partialSum_eq_two_mul_sub`: the position
+at time `n` is `2 j - n` with probability `P(Bin(n, 1/2) = j)`, for every integer `j`. -/
+theorem IsSimpleRandomWalk.measureReal_partialSum_eq_two_mul_sub
+    (h : IsSimpleRandomWalk P ξ) (n : ℕ) (j : ℤ) :
+    P.real {ω | partialSum ξ n ω = 2 * j - n} = Bin(ℤ, n, half).real {j} :=
+  congrArg ENNReal.toReal (h.measure_partialSum_eq_two_mul_sub n j)
+
 /-- The walk is at `2 * k - m` at time `m` when it has made `k` up-steps, and the number of up-steps
 is binomial of parameters `m` and `1 / 2`. For `k > m` both sides are `0`. -/
 theorem IsSimpleRandomWalk.measureReal_partialSum_eq_binomial (h : IsSimpleRandomWalk P ξ)
     (m k : ℕ) :
     P.real {ω | partialSum ξ m ω = 2 * (k : ℤ) - m} = Bin(m, unitInterval.half).real {k} := by
-  rw [show 2 * (k : ℤ) - m = -(m - 2 * k) by ring, measureReal_def, h.measure_partialSum_eq_neg,
-    h.measure_partialSum_eq_sub_two_mul, binomial_real_singleton, unitInterval.coe_half]
-  rcases le_or_gt k m with hk | hk
-  · rw [show (1 - 1 / 2 : ℝ) = 1 / 2 by norm_num, mul_assoc, ← pow_add, Nat.add_sub_cancel' hk]
-    simp [div_eq_mul_inv]
-  · simp [Nat.choose_eq_zero_of_lt hk]
+  rw [h.measureReal_partialSum_eq_two_mul_sub, map_cast_binomial_real_singleton,
+    binomial_real_singleton]
 
 /-- At even times, the return probability is the central binomial coefficient divided by `4^n`. -/
 theorem IsSimpleRandomWalk.measure_partialSum_two_mul_eq_zero_eq_centralBinom_div
