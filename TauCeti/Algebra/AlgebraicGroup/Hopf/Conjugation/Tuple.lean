@@ -71,7 +71,7 @@ theorem tupleEval_singleAlgHom (x : ι → WithConv (C →ₐ[O] S)) (i : ι) (c
 /-- Each algebra map out of the tensor power is the evaluation at the tuple of its restrictions to
 the factors. -/
 @[simp]
-theorem tupleEval_toConv_comp_singleAlgHom (p : (⨂[O] _ : ι, C) →ₐ[O] S) :
+theorem _root_.AlgHom.tupleEval_toConv_comp_singleAlgHom (p : (⨂[O] _ : ι, C) →ₐ[O] S) :
     tupleEval (fun i ↦ toConv (p.comp (singleAlgHom (R := O) (A := fun _ : ι ↦ C) i))) = p := by
   simp only [tupleEval_def, productMap_comp_singleAlgHom']
 

@@ -19,26 +19,29 @@ import TauCeti.RingTheory.PiTensorProduct.FiniteType
 /-!
 # Characters of the invariant functions on tuples of invertible matrices
 
-Let `k` be a field of any characteristic and let `ι` be a finite type. The group `GL_n` acts on
-`GL_n ^ ι` by simultaneous conjugation. This file proves that the characters of the algebra of
-invariant functions come from tuples of matrices. If `k` is algebraically closed, then the tuple can
-be chosen such that the representation of the free group on `ι` that it defines is semisimple. The
-free group and the subgroup that the tuple generates have the same stable subspaces, so this says
-that the representation of this subgroup on `k ^ n` is semisimple.
+Let `k` be an infinite field of any characteristic and let `ι` be a finite type. The group `GL_n`
+acts on `GL_n ^ ι` by simultaneous conjugation. This file proves that each character of the algebra
+of invariant functions with values in an algebraically closed field `K` over `k` is the evaluation
+at a tuple of matrices over `K`. Such a tuple exists because the affine quotient by `GL_n` is
+surjective on points with values in `K`.
 
-First, a character has a tuple above it, because the affine quotient by `GL_n` is surjective on
-points. Then the limit of the tuple along a cocharacter is semisimple, and the invariant functions
-have the same values at the tuple and at its limit.
+Now let `k` be algebraically closed and let the characters have values in `k`. Then the tuple can be
+chosen such that the representation of the free group on `ι` that it defines is semisimple. The free
+group and the subgroup that the tuple generates have the same stable subspaces, so this says that
+the representation of this subgroup on `k ^ n` is semisimple. The semisimple tuple is the limit of a
+first tuple along a cocharacter, and the invariant functions have the same values at the tuple and
+at its limit.
 
-For `n = 2` and one matrix, a character of the invariant functions is a pair of a trace `t` and an
-invertible determinant `d`. The semisimple matrix is the diagonal matrix of the two roots of
-`X ^ 2 - t * X + d`, also when the roots are equal.
+For example, let `k` be algebraically closed, `n = 2`, and let `ι` have one element. A character of
+the invariant functions with values in `k` is a pair of a trace `t` and an invertible determinant
+`d`. The semisimple matrix is the diagonal matrix of the two roots of `X ^ 2 - t * X + d` in `k`,
+also when the roots are equal.
 
 ## Main results
 
-* `TauCeti.GeneralLinear.exists_tupleEval_eq`: over an infinite field, each character with values in
+* `AlgHom.exists_tupleEval_eq`: over an infinite field, each character with values in
   an algebraically closed field is the evaluation at a tuple.
-* `TauCeti.GeneralLinear.exists_isSemisimpleRepresentation_tupleEval_eq`: over an algebraically
+* `AlgHom.exists_isSemisimpleRepresentation_tupleEval_eq`: over an algebraically
   closed field, each character is the evaluation at a semisimple tuple.
 
 ## References
@@ -62,7 +65,8 @@ variable {k ι : Type*} [Field k] {n : ℕ} [Fintype ι] [DecidableEq ι]
 `K` be an algebraically closed field over `k`. Each `k`-algebra homomorphism to `K` from the
 functions on `GL_n ^ ι` that are invariant under simultaneous conjugation is the evaluation at a
 tuple in `GL_n(K)`. -/
-theorem exists_tupleEval_eq [Infinite k] {K : Type*} [Field K] [IsAlgClosed K] [Algebra k K]
+theorem _root_.AlgHom.exists_tupleEval_eq [Infinite k] {K : Type*} [Field K]
+    [IsAlgClosed K] [Algebra k K]
     (χ : tupleInvariants k (coordinateHopfAlgebra k n) ι →ₐ[k] K) :
     ∃ g : ι → GL (Fin n) K,
       ∀ f, tupleEval (fun i ↦ (pointsMulEquiv n).symm (g i)) f.val = χ f := by
@@ -76,14 +80,14 @@ theorem exists_tupleEval_eq [Infinite k] {K : Type*} [Field K] [IsAlgClosed K] [
   refine ⟨fun i ↦ pointsMulEquiv n (toConv (ψ.comp
     (PiTensorProduct.singleAlgHom (R := k) (A := fun _ : ι ↦ coordinateHopfAlgebra k n) i))),
     fun f ↦ ?_⟩
-  simp only [MulEquiv.symm_apply_apply, tupleEval_toConv_comp_singleAlgHom]
+  simp only [MulEquiv.symm_apply_apply, AlgHom.tupleEval_toConv_comp_singleAlgHom]
   rw [AlgHom.comp_apply, Subalgebra.val_apply]
 
 /-- **Characters of the invariant functions come from semisimple tuples.** Let `k` be an
 algebraically closed field of any characteristic. Each character of the algebra of functions on
 `GL_n ^ ι` that are invariant under simultaneous conjugation is the evaluation at a tuple in
 `GL_n(k)` whose representation of the free group on `ι` is semisimple. -/
-theorem exists_isSemisimpleRepresentation_tupleEval_eq [IsAlgClosed k]
+theorem _root_.AlgHom.exists_isSemisimpleRepresentation_tupleEval_eq [IsAlgClosed k]
     (χ : tupleInvariants k (coordinateHopfAlgebra k n) ι →ₐ[k] k) :
     ∃ g : ι → GL (Fin n) k,
       (Representation.ofGL (FreeGroup.lift g)).IsSemisimpleRepresentation ∧
@@ -91,7 +95,7 @@ theorem exists_isSemisimpleRepresentation_tupleEval_eq [IsAlgClosed k]
   have : Infinite k := IsAlgClosed.instInfinite
   have : Infinite kˣ :=
     unitsEquivNeZero.infinite_iff.mpr (Set.finite_singleton (0 : k)).infinite_compl.to_subtype
-  obtain ⟨g, hg⟩ := exists_tupleEval_eq χ
+  obtain ⟨g, hg⟩ := χ.exists_tupleEval_eq
   obtain ⟨l, hl, σ, hσ, hs⟩ := (FreeGroup.lift g).exists_isSemisimpleRepresentation_limit
   refine ⟨σ ∘ FreeGroup.of, ?_, fun f ↦ ?_⟩
   · have h : FreeGroup.lift (σ ∘ FreeGroup.of) = σ := FreeGroup.ext_hom _ _ fun i ↦ by simp

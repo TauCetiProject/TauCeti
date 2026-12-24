@@ -8,12 +8,10 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.FunctorOfPoints
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.NaturalAction
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.StableIdeal
-import Mathlib.RingTheory.MvPolynomial.Tower
-import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Coordinate.Polynomial
+import TauCeti.Algebra.Algebra.Equiv
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.LinearlyReductive.Basic
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.PointSeparation
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.GeometricReductivity
-import TauCeti.LinearAlgebra.TensorProduct.Separation
 import TauCeti.RingTheory.FiniteType.FaithfullyFlatPoints
 
 /-!
@@ -34,7 +32,7 @@ Reynolds operator. No finite generation of the coinvariants is necessary.
 
 * `TauCeti.GeneralLinear.mem_coinvariants_iff_forall_rationalPointAct`: the coinvariants are the
   elements that the group `GL_n(k)` fixes.
-* `TauCeti.GeneralLinear.comap_map_coinvariants_le_radical`: the contraction of the extension of an
+* `Ideal.comap_map_coinvariants_le_radical`: the contraction of the extension of an
   ideal of the coinvariants is contained in the radical of the ideal.
 * `TauCeti.GeneralLinear.comap_surjective_coinvariants`: the quotient map is surjective.
 * `TauCeti.GeneralLinear.surjective_comp_val_coinvariants`: the quotient map is surjective on
@@ -48,80 +46,28 @@ Reynolds operator. No finite generation of the coinvariants is necessary.
 
 public section
 
-open WithConv Matrix MvPolynomial TauCeti.ComoduleAlgebra
-open scoped TensorProduct
+open WithConv Matrix TauCeti.ComoduleAlgebra
 
 namespace TauCeti.GeneralLinear
 
 universe u w
 
 variable {k : Type u} [Field k] {n : ℕ} {A : Type w} [CommRing A] [Algebra k A]
-
-/-- The value of a tensor at the points of `GL_n(k)` is a polynomial in the matrix entries, up to a
-power of the determinant. -/
-private theorem exists_eval_eq_det_pow_mul_lift (z : A ⊗[k] coordinateHopfAlgebra k n) :
-    ∃ (d : ℕ) (P : MvPolynomial (Fin n × Fin n) A), ∀ g : GL (Fin n) k,
-      eval (fun i ↦ algebraMap k A (g.val i.1 i.2)) P = algebraMap k A (g.val.det ^ d) *
-        Algebra.TensorProduct.lift (AlgHom.id k A)
-          ((Algebra.ofId k A).comp (generalLinearToPoint n g).ofConv) (fun _ _ ↦ .all _ _) z := by
-  have hdet (g : GL (Fin n) k) (d : ℕ) : eval (fun i ↦ algebraMap k A (g.val i.1 i.2))
-      ((mvPolynomialX (Fin n) (Fin n) A).det ^ d) = algebraMap k A (g.val.det ^ d) := by
-    have h : (of fun i j ↦ algebraMap k A (g.val i j)) = g.val.map (algebraMap k A) := by
-      ext i j
-      rw [of_apply, Matrix.map_apply]
-    rw [map_pow, eval_det_mvPolynomialX, h, map_pow, RingHom.map_det, RingHom.mapMatrix_apply]
-  induction z with
-  | tmul a h =>
-    obtain ⟨d, (P : MvPolynomial (Fin n × Fin n) k), hP⟩ :=
-      exists_mul_det_genericMatrix_pow_eq k n h
-    refine ⟨d, C a * MvPolynomial.map (algebraMap k A) P, fun g ↦ ?_⟩
-    have hg := congr((generalLinearToPoint (R := k) n g).ofConv $hP)
-    rw [map_mul, map_pow, generalLinearToPoint_det, generalLinearToPoint_coordinateRingMap] at hg
-    have hmap : eval (fun i ↦ algebraMap k A (g.val i.1 i.2))
-        (MvPolynomial.map (algebraMap k A) P) =
-          algebraMap k A (aeval (fun ij : Fin n × Fin n ↦ g.val ij.1 ij.2) P) := by
-      rw [eval_map, ← aeval_def]
-      exact aeval_algebraMap_apply A _ P
-    rw [map_mul, eval_C, hmap, ← hg, Algebra.TensorProduct.lift_tmul, AlgHom.id_apply,
-      AlgHom.comp_apply, Algebra.ofId_apply, map_mul]
-    ring
-  | add x y hx hy =>
-    obtain ⟨d, P, hP⟩ := hx
-    obtain ⟨e, Q, hQ⟩ := hy
-    refine ⟨d + e, (mvPolynomialX (Fin n) (Fin n) A).det ^ e * P
-      + (mvPolynomialX (Fin n) (Fin n) A).det ^ d * Q,
-      fun g ↦ ?_⟩
-    rw [map_add, map_mul, map_mul, hdet, hdet, hP, hQ, map_add, pow_add, map_mul]
-    ring
-
-variable [ComoduleAlgebra k (coordinateHopfAlgebra k n) A]
+  [ComoduleAlgebra k (coordinateHopfAlgebra k n) A]
 
 /-- Over an infinite field, an element of a comodule algebra over the coordinate ring of `GL_n` is a
 coinvariant if and only if each matrix in `GL_n(k)` fixes it. -/
 theorem mem_coinvariants_iff_forall_rationalPointAct [Infinite k] {a : A} :
     a ∈ coinvariants k (coordinateHopfAlgebra k n) A ↔ ∀ g : GL (Fin n) k,
-      rationalPointAct k (coordinateHopfAlgebra k n) A (generalLinearToPoint n g) a = a := by
-  refine ⟨fun h g ↦ rationalPointAct_apply_of_mem_coinvariants h _, fun h ↦ ?_⟩
-  rw [mem_coinvariants, ← sub_eq_zero, ← (TensorProduct.comm k A _).map_eq_zero_iff]
-  refine tensor_eq_zero_of_forall_rTensor_eq_zero
-    (fun g : GL (Fin n) k ↦ (generalLinearToPoint (R := k) n g).ofConv.toLinearMap)
-    (fun x hx ↦ eq_of_forall_generalLinearToPoint_apply_eq fun g ↦ (hx g).trans (map_zero _).symm)
-    _ fun g ↦ (TensorProduct.lid k A).injective ?_
-  have hz (z : A ⊗[k] coordinateHopfAlgebra k n) :
-      TensorProduct.lid k A ((generalLinearToPoint (R := k) n g).ofConv.toLinearMap.rTensor A
-        (TensorProduct.comm k A _ z)) = Algebra.TensorProduct.lift (AlgHom.id k A)
-          ((Algebra.ofId k A).comp (generalLinearToPoint n g).ofConv) (fun _ _ ↦ .all _ _) z := by
-    induction z with
-    | add x y hx hy => simp only [map_add, hx, hy]
-    | tmul a x => simp [Algebra.smul_def, mul_comm]
-  rw [hz, map_sub, ← rationalPointAct_apply, h g]
-  simp
+      rationalPointAct k (coordinateHopfAlgebra k n) A (generalLinearToPoint n g) a = a :=
+  ComoduleAlgebra.mem_coinvariants_iff_forall_rationalPointAct fun _ hx ↦
+    eq_of_forall_generalLinearToPoint_apply_eq fun g ↦ (hx g).trans (map_zero _).symm
 
 /-- **Extended ideals and invariants of `GL_n`.** Let `k` be an infinite field of any characteristic
 and let `I` be an ideal of the coinvariants of a commutative comodule algebra `A` over the
 coordinate ring of `GL_n`. If a coinvariant lies in the ideal of `A` that `I` generates, then a
 power of it lies in `I`. -/
-theorem comap_map_coinvariants_le_radical [Infinite k]
+theorem _root_.Ideal.comap_map_coinvariants_le_radical [Infinite k]
     (I : Ideal (coinvariants k (coordinateHopfAlgebra k n) A)) :
     (I.map (algebraMap (coinvariants k (coordinateHopfAlgebra k n) A) A)).comap
       (algebraMap (coinvariants k (coordinateHopfAlgebra k n) A) A) ≤ I.radical := by
@@ -131,17 +77,11 @@ theorem comap_map_coinvariants_le_radical [Infinite k]
     let ρ : GL (Fin n) k →* (A →ₐ[k] A) :=
       (rationalPointAct k (coordinateHopfAlgebra k n) A).comp (pointsMulEquiv n).symm.toMonoidHom
     let : MulSemiringAction (GL (Fin n) k) A :=
-      { smul g a := ρ g a
-        one_smul a := by exact DFunLike.congr_fun (map_one ρ) a
-        mul_smul g h a := by exact DFunLike.congr_fun (map_mul ρ g h) a
-        smul_zero g := map_zero (ρ g)
-        smul_add g := map_add (ρ g)
-        smul_one g := map_one (ρ g)
-        smul_mul g := map_mul (ρ g) }
+      .compHom A ((AlgEquiv.algHomUnitsEquiv k A).toMonoidHom.comp ρ.toHomUnits)
     have hsmul (g : GL (Fin n) k) (a : A) : g • a =
         rationalPointAct k (coordinateHopfAlgebra k n) A (generalLinearToPoint n g) a := by
-      -- The action is defined by `ρ`.
-      change ρ g a = _
+      -- The action is the restriction along `ρ` of the action of the automorphisms.
+      refine (AlgEquiv.algHomUnitsEquiv_comp_toHomUnits_apply ρ g a).trans ?_
       rw [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, pointsMulEquiv_symm_apply]
     have : SMulCommClass (GL (Fin n) k) k A := ⟨fun g c a ↦ by simp only [hsmul, map_smul]⟩
     have hS : coinvariants k (coordinateHopfAlgebra k n) A =
@@ -166,7 +106,7 @@ theorem comap_surjective_coinvariants [Infinite k] :
     Function.Surjective (PrimeSpectrum.comap
       (algebraMap (coinvariants k (coordinateHopfAlgebra k n) A) A)) := fun P ↦
   (PrimeSpectrum.mem_range_comap_iff _).2 <| le_antisymm
-    ((comap_map_coinvariants_le_radical _).trans P.isPrime.radical.le) Ideal.le_comap_map
+    ((Ideal.comap_map_coinvariants_le_radical _).trans P.isPrime.radical.le) Ideal.le_comap_map
 
 /-- **The affine quotient by `GL_n` is surjective on algebraically closed points**, over an infinite
 field `k` of any characteristic. If `A` is finitely generated, then each point of the coinvariants

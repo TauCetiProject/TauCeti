@@ -73,6 +73,31 @@ private theorem eval_productMap_extend (f : ⨂[k] _ : ι, H) (u : kˣ) :
   rw [← Polynomial.coe_aeval_eq_eval, ← AlgHom.comp_apply, PiTensorProduct.comp_productMap]
   simp only [← h, ofConv_toConv]
 
+/-- A function on `G ^ ι` that is invariant under simultaneous conjugation has the same value at `x`
+and at the limit of `x` along `λ`. The base `k` is an arbitrary commutative ring, because the
+invariance holds at the generic point of `λ`. -/
+theorem tupleEval_limit {H : Type*} [CommRing H] [HopfAlgebra k H] [DecidableEq ι]
+    {l : H →ₐc[k] LaurentPolynomial k} {x : ι → WithConv (H →ₐ[k] k)}
+    (hx : ∀ i, x i ∈ parabolic k l) {f : ⨂[k] _ : ι, H}
+    (hf : f ∈ HopfAlgebra.tupleInvariants k H ι) :
+    HopfAlgebra.tupleEval (fun i ↦ limit k l ⟨x i, hx i⟩) f = HopfAlgebra.tupleEval x f := by
+  -- The value along the extension of the conjugates to the affine line is constant.
+  have h : HopfAlgebra.tupleEval (fun i ↦ extend k l ⟨x i, hx i⟩) f =
+      algebraMap k (Polynomial k) (HopfAlgebra.tupleEval x f) := by
+    have hinj : Function.Injective
+        (Polynomial.toLaurentAlg.restrictScalars k : Polynomial k →ₐ[k] LaurentPolynomial k) :=
+      Polynomial.toLaurent_injective
+    have he (i : ι) : AlgHom.mapValue (Polynomial.toLaurentAlg.restrictScalars k)
+        (extend k l ⟨x i, hx i⟩) =
+          genericPoint k l * constPoint k (x i) * (genericPoint k l)⁻¹ := by
+      rw [AlgHom.mapValue_apply, ← ofPolyPoint_apply, ofPolyPoint_extend, conjugate_apply]
+    apply hinj
+    simp only [HopfAlgebra.map_tupleEval, he, HopfAlgebra.tupleEval_conj hf, AlgHom.commutes]
+    simp only [constPoint_apply, ← AlgHom.mapValue_apply, ← HopfAlgebra.map_tupleEval,
+      IsScalarTower.toAlgHom_apply]
+  simp only [limit_apply, evalZeroPoint_def, ← HopfAlgebra.map_tupleEval, h, AlgHom.commutes,
+    Algebra.algebraMap_self, RingHom.id_apply]
+
 variable [IsDomain k] [Infinite kˣ]
 
 /-- **The limit lies in the closure of the conjugates along `λ`.** A regular function on `G ^ ι`
@@ -118,16 +143,6 @@ theorem exists_limit_eq_conj {K : Subgroup (WithConv (H →ₐ[k] k))}
     ∃ g ∈ K, ∀ i, limit k l ⟨x i, hx i⟩ = g * x i * g⁻¹ :=
   (hS _).mp fun f hf ↦ productMap_limit_eq_zero hx f fun u ↦
     (hS _).mpr ⟨pointsHom k l u, hK u, fun _ ↦ rfl⟩ f hf
-
-/-- A function on `G ^ ι` that is invariant under simultaneous conjugation has the same value at `x`
-and at the limit of `x` along `λ`. -/
-theorem tupleEval_limit {H : Type*} [CommRing H] [HopfAlgebra k H] [DecidableEq ι]
-    {l : H →ₐc[k] LaurentPolynomial k} {x : ι → WithConv (H →ₐ[k] k)}
-    (hx : ∀ i, x i ∈ parabolic k l) {f : ⨂[k] _ : ι, H}
-    (hf : f ∈ HopfAlgebra.tupleInvariants k H ι) :
-    HopfAlgebra.tupleEval (fun i ↦ limit k l ⟨x i, hx i⟩) f = HopfAlgebra.tupleEval x f := by
-  simpa only [HopfAlgebra.tupleEval_def] using productMap_limit_eq hx f fun u ↦ by
-    simpa only [HopfAlgebra.tupleEval_def] using HopfAlgebra.tupleEval_conj hf (pointsHom k l u) x
 
 end Cocharacter
 

@@ -52,7 +52,7 @@ variable (O C ι) in
 def tupleConjugationAction : NaturalAction O C (⨂[O] _ : ι, C) where
   act p g := tupleEval fun i ↦
     g⁻¹ * toConv (p.comp (singleAlgHom (R := O) (A := fun _ : ι ↦ C) i)) * g
-  act_one p := by simp [tupleEval_toConv_comp_singleAlgHom]
+  act_one p := by simp [AlgHom.tupleEval_toConv_comp_singleAlgHom]
   act_mul p g h := by simp [mul_assoc]
   comp_act φ p g := by
     have h (i : ι) :
@@ -82,7 +82,7 @@ theorem coinvariants_tupleConjugationAction :
     rwa [NaturalAction.pointAct_toComoduleAlgebra, tupleConjugationAction_act_tupleEval,
       inv_inv] at this
   · have := h S g⁻¹ fun i ↦ toConv (p.comp (singleAlgHom (R := O) (A := fun _ : ι ↦ C) i))
-    rwa [inv_inv, ← tupleConjugationAction_act_tupleEval, tupleEval_toConv_comp_singleAlgHom,
-      ← NaturalAction.pointAct_toComoduleAlgebra] at this
+    rwa [inv_inv, ← tupleConjugationAction_act_tupleEval,
+      AlgHom.tupleEval_toConv_comp_singleAlgHom, ← NaturalAction.pointAct_toComoduleAlgebra] at this
 
 end TauCeti.HopfAlgebra

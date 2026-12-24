@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.FunctorOfPoints
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Basic
+import TauCeti.LinearAlgebra.TensorProduct.Separation
 import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!
@@ -40,6 +41,9 @@ the action of `G` by change of gauge.
 * `TauCeti.ComoduleAlgebra.mem_coinvariants_iff_forall_pointAct`: the coinvariants are the
   functions which are invariant on points with values in every commutative `R`-algebra in
   `Type (max v w)`.
+* `TauCeti.ComoduleAlgebra.mem_coinvariants_iff_forall_rationalPointAct`: if a family of rational
+  points separates the functions on `Spec H`, then the coinvariants are the elements that these
+  points fix.
 
 ## References
 
@@ -144,17 +148,16 @@ noncomputable def rationalPointAct : WithConv (H →ₐ[R] R) →* (A →ₐ[R] 
   map_mul' g h := by
     refine Eq.trans ?_ (AlgHom.ext fun a ↦ (AlgHom.mul_apply _ _ a).symm : AlgHom.comp _ _ = _)
     rw [map_mul, AlgHom.pointAct_mul, AlgHom.comp_pointAct, AlgHom.comp_id,
-      AlgHom.mapValue_apply _ (AlgHom.mapValue _ h), AlgHom.mapValue_apply _ h, ofConv_toConv,
-      ← AlgHom.comp_assoc, Algebra.comp_ofId]
+      AlgHom.mapValue_mapValue_ofId]
 
 /-- The action of a rational point is its action on the universal point of `Spec A`. -/
-theorem rationalPointAct_def (g : WithConv (H →ₐ[R] R)) :
+theorem _root_.WithConv.rationalPointAct_def (g : WithConv (H →ₐ[R] R)) :
     rationalPointAct R H A g =
       (AlgHom.id R A).pointAct (AlgHom.mapValue (Algebra.ofId R A) g) :=
   (rfl)
 
 /-- The value of the action: apply the point to the second factor of the coaction. -/
-theorem rationalPointAct_apply (g : WithConv (H →ₐ[R] R)) (a : A) :
+theorem _root_.WithConv.rationalPointAct_apply (g : WithConv (H →ₐ[R] R)) (a : A) :
     rationalPointAct R H A g a =
       Algebra.TensorProduct.lift (AlgHom.id R A) ((Algebra.ofId R A).comp g.ofConv)
         (fun _ _ ↦ .all _ _) (coact (R := R) (C := H) a) := by
@@ -163,12 +166,11 @@ theorem rationalPointAct_apply (g : WithConv (H →ₐ[R] R)) (a : A) :
 /-- The value of a translated function at a point `p` is the value of the function at the translate
 of `p`. -/
 @[simp]
-theorem comp_rationalPointAct {S : Type*} [CommSemiring S] [Algebra R S] (p : A →ₐ[R] S)
-    (g : WithConv (H →ₐ[R] R)) :
+theorem _root_.AlgHom.comp_rationalPointAct {S : Type*} [CommSemiring S] [Algebra R S]
+    (p : A →ₐ[R] S) (g : WithConv (H →ₐ[R] R)) :
     p.comp (rationalPointAct R H A g) = p.pointAct (AlgHom.mapValue (Algebra.ofId R S) g) := by
   rw [rationalPointAct_def, AlgHom.comp_pointAct, AlgHom.comp_id,
-    AlgHom.mapValue_apply _ (AlgHom.mapValue _ g), AlgHom.mapValue_apply _ g, ofConv_toConv,
-    ← AlgHom.comp_assoc, Algebra.comp_ofId, ← AlgHom.mapValue_apply]
+    AlgHom.mapValue_mapValue_ofId]
 
 /-- The rational points fix the coinvariants. -/
 @[simp]
@@ -177,6 +179,27 @@ theorem rationalPointAct_apply_of_mem_coinvariants {a : A} (ha : a ∈ coinvaria
   pointAct_apply_of_mem_coinvariants ha _ _
 
 end RationalPoint
+
+/-- **Coinvariants and a dense set of rational points.** Let `p` be a family of rational points of
+`Spec H` that separates the elements of `H`. Then an element of a commutative comodule algebra is a
+coinvariant if and only if each point of the family fixes it. -/
+theorem mem_coinvariants_iff_forall_rationalPointAct {R H A ι : Type*} [CommRing R] [Ring H]
+    [Bialgebra R H] [CommRing A] [Algebra R A] [ComoduleAlgebra R H A] [Module.Projective R A]
+    {p : ι → WithConv (H →ₐ[R] R)} (hp : ∀ x, (∀ i, (p i).ofConv x = 0) → x = 0) {a : A} :
+    a ∈ coinvariants R H A ↔ ∀ i, rationalPointAct R H A (p i) a = a := by
+  refine ⟨fun h i ↦ rationalPointAct_apply_of_mem_coinvariants h _, fun h ↦ ?_⟩
+  rw [mem_coinvariants, ← sub_eq_zero, ← (TensorProduct.comm R A _).map_eq_zero_iff]
+  refine tensor_eq_zero_of_forall_rTensor_eq_zero (fun i ↦ (p i).ofConv.toLinearMap) hp _
+    fun i ↦ (TensorProduct.lid R A).injective ?_
+  have hz (z : A ⊗[R] H) :
+      TensorProduct.lid R A ((p i).ofConv.toLinearMap.rTensor A (TensorProduct.comm R A _ z)) =
+        Algebra.TensorProduct.lift (AlgHom.id R A) ((Algebra.ofId R A).comp (p i).ofConv)
+          (fun _ _ ↦ .all _ _) z := by
+    induction z with
+    | add x y hx hy => simp only [map_add, hx, hy]
+    | tmul a x => simp [Algebra.smul_def, mul_comm]
+  rw [hz, map_sub, ← rationalPointAct_apply, h i]
+  simp
 
 variable (R : Type*) (H : Type v) (A : Type w) [CommSemiring R] [CommSemiring H] [Bialgebra R H]
   [CommSemiring A] [Algebra R A]
