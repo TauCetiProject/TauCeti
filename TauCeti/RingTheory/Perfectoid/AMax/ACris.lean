@@ -409,6 +409,16 @@ theorem frobeniusToACris_of (y : AMaxPre p e) :
   rw [frobeniusToACris, RingHom.comp_apply, frobeniusToACrisPrincipal_of]
   exact ACris.presentation_symm_of p he _
 
+/-- The values on the maximal pre-ring determine the crystalline Frobenius factorization. -/
+theorem frobeniusToACris_unique (g : AMax p e →+* ACris p R)
+    (hg : ∀ y : AMaxPre p e, g (algebraMap (AMaxPre p e) (AMax p e) y) =
+      algebraMap (periodPDEnvelopeOfIdeal p (RingHom.ker (fontaineTheta R p))) (ACris p R)
+        ((periodPDEnvelopeOfIdeal.presentation p he).symm (frobeniusToACrisPre p e y))) :
+    g = frobeniusToACris p he := by
+  apply AdicCompletion.ringHom_ext (J := span {(p : ACris p R)}) (Submodule.fg_span_singleton _)
+    (AMax.map_span_natCast_le_comap p e g) (AMax.map_span_natCast_le_comap p e _)
+  exact RingHom.ext fun y ↦ (hg y).trans (frobeniusToACris_of p he y).symm
+
 /-- When `xi p e` generates `ker θ`, localizing `frobeniusToACris` at p gives the map from
 `BMaxPlus p e` to `BCrisPlus p R` factoring `BMaxPlus.frobenius`. -/
 noncomputable def frobeniusToBCrisPlus : BMaxPlus p e →+* BCrisPlus p R :=
@@ -420,6 +430,14 @@ theorem frobeniusToBCrisPlus_algebraMap (x : AMax p e) :
     frobeniusToBCrisPlus p he (algebraMap (AMax p e) (BMaxPlus p e) x) =
       algebraMap (ACris p R) (BCrisPlus p R) (frobeniusToACris p he x) :=
   Localization.awayNatCastMap_algebraMap p _ x
+
+/-- The rational crystalline Frobenius factorization sends `1 / p` to `1 / p`. -/
+@[simp]
+theorem frobeniusToBCrisPlus_invSelf :
+    frobeniusToBCrisPlus p he
+        (IsLocalization.Away.invSelf (S := BMaxPlus p e) (p : AMax p e)) =
+      IsLocalization.Away.invSelf (p : ACris p R) :=
+  Localization.awayNatCastMap_invSelf p (frobeniusToACris p he)
 
 @[simp]
 theorem presentation_frobeniusToACris (x : AMax p e) :

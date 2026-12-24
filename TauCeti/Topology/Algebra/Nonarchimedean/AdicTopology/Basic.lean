@@ -321,6 +321,13 @@ theorem continuous_iff_exists_pos_pow_map_le {S : Type*} [CommRing S] [Topologic
     refine fun n _ ↦ ⟨k * n, trivial, fun x hx ↦ Ideal.pow_right_mono hk n ?_⟩
     rw [← Ideal.map_pow, ← pow_mul]; exact Ideal.mem_map_of_mem f hx
 
+/-- A ring homomorphism between rings with the same natural number defining their adic
+topologies is continuous. -/
+theorem continuous_of_span_natCast {S : Type*} [CommRing S] [TopologicalSpace S] {n : ℕ}
+    (hR : IsAdic (Ideal.span {(n : R)})) (hS : IsAdic (Ideal.span {(n : S)}))
+    (f : R →+* S) : Continuous f :=
+  (hR.continuous_iff_exists_pos_pow_map_le hS).mpr ⟨1, Nat.one_pos, by simp⟩
+
 /-- When the source topology has a finitely generated ideal of definition, a ring homomorphism
 is continuous exactly when it sends every element of any ideal of definition to a
 topologically nilpotent element. Neither ring needs to be complete. -/

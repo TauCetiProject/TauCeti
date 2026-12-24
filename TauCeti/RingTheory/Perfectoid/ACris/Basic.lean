@@ -89,10 +89,11 @@ instance withIdeal : WithIdeal (ACris p R) := ⟨span {(p : ACris p R)}⟩
 /-- The canonical crystalline ring has the p-adic topology. -/
 theorem isAdic : IsAdic (span {(p : ACris p R)}) := rfl
 
-/-- Ring maps between integral crystalline rings preserve powers of p. -/
-theorem continuous_ringHom (f : ACris p R →+* ACris p S) : Continuous f := by
-  apply ((isAdic (R := R) p).continuous_iff_exists_pos_pow_map_le (isAdic (R := S) p)).mpr
-  exact ⟨1, Nat.one_pos, by simp⟩
+instance completeSpace : CompleteSpace (ACris p R) :=
+  ((isAdic (R := R) p).isAdicComplete_iff.mp inferInstance).1
+
+instance t2Space : T2Space (ACris p R) :=
+  ((isAdic (R := R) p).isAdicComplete_iff.mp inferInstance).2
 
 /-- A generator of Fontaine's kernel gives the principal presentation of `ACris`. -/
 def presentation (hξ : (fontaineKernel R) = span {ξ}) :
@@ -102,6 +103,20 @@ def presentation (hξ : (fontaineKernel R) = span {ξ}) :
 theorem presentation_def (hξ : (fontaineKernel R) = span {ξ}) :
     presentation p hξ = periodPDEnvelopeOfIdeal.Completion.presentation p hξ :=
   (rfl)
+
+/-- The principal presentation is continuous for the p-adic topologies. -/
+@[fun_prop]
+theorem continuous_presentation (hξ : (fontaineKernel R) = span {ξ}) :
+    Continuous (presentation p hξ) :=
+  (isAdic (R := R) p).continuous_of_span_natCast (periodPDEnvelopeCompletion.isAdic p (W R) ξ)
+    (presentation p hξ).toRingHom
+
+/-- The inverse principal presentation is continuous for the p-adic topologies. -/
+@[fun_prop]
+theorem continuous_presentation_symm (hξ : (fontaineKernel R) = span {ξ}) :
+    Continuous (presentation p hξ).symm :=
+  (periodPDEnvelopeCompletion.isAdic p (W R) ξ).continuous_of_span_natCast (isAdic (R := R) p)
+    (presentation p hξ).symm.toRingHom
 
 @[simp]
 theorem presentation_of (hξ : (fontaineKernel R) = span {ξ}) (x : Env R) :
@@ -148,7 +163,7 @@ theorem map_def (f : R →+* S) :
 
 /-- The induced crystalline map is continuous for the p-adic topologies. -/
 theorem continuous_map (f : R →+* S) : Continuous (map p f) :=
-  continuous_ringHom p _
+  (isAdic (R := R) p).continuous_of_span_natCast (isAdic (R := S) p) _
 
 @[simp]
 theorem map_of (f : R →+* S) (x : Env R) :
@@ -193,7 +208,7 @@ theorem wittFrobenius_def :
 
 /-- Witt Frobenius is continuous for the p-adic topology. -/
 theorem continuous_wittFrobenius : Continuous (wittFrobenius (R := R) p) :=
-  continuous_ringHom p _
+  (isAdic (R := R) p).continuous_of_span_natCast (isAdic (R := R) p) _
 
 @[simp]
 theorem wittFrobenius_of (x : Env R) :
