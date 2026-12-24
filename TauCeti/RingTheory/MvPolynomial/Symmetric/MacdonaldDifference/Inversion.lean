@@ -207,10 +207,6 @@ theorem difference_map_eq_of_map_eq_inv {S : Type*} [CommRing S] [IsDomain S] (�
         ((t' : S) ^ (N * (N - 1) / 2) * (q' : S) ^ d * φ e) *
         algebraMap (MvPolynomial (Fin N) S) _ (map φ f) := by
   refine (difference_inv_inv_eq_iff hr (hf.map φ)).1 ?_
-  have h' : algebraMap _ (FractionRing (MvPolynomial (Fin N) R)) (C e * f) =
-      difference q t r f := by
-    rw [h, map_mul, ← algebraMap_eq, ← IsScalarTower.algebraMap_apply]
-  rw [← hq, ← ht, ← algebraMap_map_eq_difference_map φ h', map_mul, map_C, map_mul,
-    ← algebraMap_eq, ← IsScalarTower.algebraMap_apply]
+  rw [← hq, ← ht, difference_map_eq_mul_of_difference_eq_mul φ h]
 
 end TauCeti.Macdonald
