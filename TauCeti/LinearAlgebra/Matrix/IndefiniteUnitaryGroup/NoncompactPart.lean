@@ -36,9 +36,12 @@ When `ε : n → ℤˣ` and `A` preserves the diagonal sign form `J = diagonal (
 * `Matrix.compactPart_add`, `Matrix.compactPart_smul`,
   `Matrix.compactPart_compactPart`, `Matrix.compactPart_noncompactPart` and their
   `noncompactPart` counterparts: additivity, idempotence and complementarity.
-* `Matrix.compactPart_eq_self_iff`, `Matrix.compactPart_diagonal`: the matrices that are their own
-  compact part are those with no entries between indices of different signs, among them the
-  diagonal matrices.
+* `Matrix.compactPart_eq_self_iff`, `Matrix.noncompactPart_eq_zero_iff`,
+  `Matrix.compactPart_comp`, `Matrix.noncompactPart_comp`,
+  `Matrix.compactPart_diagonal`, `Matrix.noncompactPart_diagonal`: the matrices that are their own
+  compact part (equivalently, have zero noncompact part) are those with no entries between indices
+  of different signs, among them the diagonal matrices; both parts are invariant under injective
+  relabelling of signs.
 * `Matrix.commute_diagonal_compactPart`, `Matrix.commute_diagonal_iff_compactPart_eq`: for labels
   in a ring without zero divisors, the matrices commuting with `diagonal d` are those that are their
   own compact part for `d`.
@@ -202,16 +205,34 @@ theorem compactPart_eq_self_iff [Zero R] {ε : n → α} {A : Matrix n n R} :
     compactPart ε A = A ↔ ∀ i j, ε i ≠ ε j → A i j = 0 :=
   ⟨fun h i j hij ↦ by rw [← h]; simp [hij], blockDiagonalPart_eq_self⟩
 
+/-- A matrix has zero noncompact part exactly when its entries between indices of different signs
+vanish. -/
+theorem noncompactPart_eq_zero_iff [Zero R] {ε : n → α} {A : Matrix n n R} :
+    noncompactPart ε A = 0 ↔ ∀ i j, ε i ≠ ε j → A i j = 0 :=
+  ⟨fun h i j hij ↦ by simpa [hij] using congrFun (congrFun h i) j, fun h ↦ by
+    ext i j; by_cases hij : ε i = ε j <;> simp [hij, h]⟩
+
 /-- Relabelling the signs by an injective map does not change the compact part. -/
 theorem compactPart_comp {β : Type*} [DecidableEq β] [Zero R] {f : α → β}
     (hf : Function.Injective f) (ε : n → α) (A : Matrix n n R) :
     compactPart (f ∘ ε) A = compactPart ε A := by
   ext i j; simp [hf.eq_iff]
 
+/-- Relabelling the signs by an injective map does not change the noncompact part. -/
+theorem noncompactPart_comp {β : Type*} [DecidableEq β] [Zero R] {f : α → β}
+    (hf : Function.Injective f) (ε : n → α) (A : Matrix n n R) :
+    noncompactPart (f ∘ ε) A = noncompactPart ε A := by
+  ext i j; simp [hf.eq_iff]
+
 /-- A diagonal matrix is its own compact part. -/
 @[simp] theorem compactPart_diagonal [DecidableEq n] [Zero R] (ε : n → α) (d : n → R) :
     compactPart ε (diagonal d) = diagonal d :=
   compactPart_eq_self_iff.2 fun _ _ h ↦ diagonal_apply_ne d fun hij ↦ h (hij ▸ rfl)
+
+/-- The noncompact part of a diagonal matrix is `0`. -/
+@[simp] theorem noncompactPart_diagonal [DecidableEq n] [Zero R] (ε : n → α) (d : n → R) :
+    noncompactPart ε (diagonal d) = 0 :=
+  noncompactPart_eq_zero_iff.2 fun _ _ h ↦ diagonal_apply_ne d fun hij ↦ h (hij ▸ rfl)
 
 /-- The compact part of `A` for labels `d` in the ring of entries commutes with `diagonal d`. -/
 theorem commute_diagonal_compactPart [Fintype n] [DecidableEq n]

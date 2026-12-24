@@ -89,8 +89,7 @@ theorem lowestKType_def {α : Type*} [DecidableEq α] (s : n → α) (l : n → 
 theorem lowestKType_of_forall_eq {α : Type*} [DecidableEq α] {s : n → α} (hs : ∀ a b, s a = s b)
     (l : n → ℤ) (a : n) :
     lowestKType s l a = paramAddRho l a - twoRhoOn l (fun _ _ ↦ True) a := by
-  have h (b : n) : (s a = s b) = True := eq_true (hs a b)
-  simp only [lowestKType_def, twoRhoOn_def, h]
+  rw [lowestKType_def, twoRhoOn_congr_rel (r' := fun _ _ ↦ True) l fun b ↦ iff_true_intro (hs a b)]
 
 /-- When `l : n → ℤ` is injective and `Even (l a + Fintype.card n - 1)`, the division by `2` in
 `paramAddRho l a` is exact: `2 * paramAddRho l a = l a + twoRhoOn l (fun _ _ ↦ True) a`. -/
@@ -129,7 +128,8 @@ theorem lowestKType_congr_sign {α β : Type*} [DecidableEq α] [DecidableEq β]
 theorem neg_lowestKType_one (l : n → ℤ) :
     -lowestKType (1 : n → ℤˣ) l = -paramAddRho l + twoRhoOn l fun _ _ ↦ True := by
   ext a
-  simp [lowestKType_def, sub_eq_neg_add, add_comm]
+  rw [Pi.neg_apply, Pi.add_apply, Pi.neg_apply,
+    lowestKType_of_forall_eq (s := (1 : n → ℤˣ)) (fun _ _ ↦ rfl) l a, neg_sub, sub_eq_neg_add]
 
 /-- Exact doubled identity for `lowestKType s l` on any `HasGap` parameter `(s, l)`. -/
 theorem DiscreteSeries.HasGap.two_mul_lowestKType {gap : ℕ} {s : n → ℤˣ} {l : n → ℤ}
