@@ -46,8 +46,10 @@ decouple into one system for each piece, which says that `l i` lies on the unsta
 these manifolds are transverse, which is the Morse–Smale condition. By the implicit function
 theorem, the solutions with `f (l i) = f (m i)` are parametrised by `τ` and
 `ind (x 0) - ind (x (n + 1)) - 1 - n` further coordinates
-(`TauCeti.MorseBoxChain.exists_coordinates_isGlued`). All breaks are treated at once, and no
-estimate on the passage near a critical point is needed.
+(`TauCeti.MorseBoxChain.exists_coordinates_isGlued`). All breaks are treated at once. Estimates on
+the passage near a critical point enter only to show that the unbroken trajectories near a broken
+one solve the equations with positive parameters
+(`TauCeti.MorseBoxChain.eventually_exists_isGlued`).
 
 The gluing parameters `τ = e ^ (-t)` in Morse charts where `X` is linear, with `τ = 0` at a break
 and equations that stay smooth across `τ = 0`, are those of Wehrheim. Where Wehrheim glues the

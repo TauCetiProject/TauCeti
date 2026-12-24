@@ -35,7 +35,7 @@ This file assembles the facts about these spaces into the hypotheses of the exis
 representing chain systems of fundamental classes
 (`TauCeti.TwistingChainSystem.exists_isRepresenting_of_subsingleton_units`, and with integral
 coefficients `TauCeti.TwistingChainSystem.exists_isRepresenting_of_boundaryOrientation`): in every
-index difference given the charts and the collar of the boundary, and with no further hypothesis in
+index difference given the charts of the boundary, and with no further hypothesis in
 index differences at most two. Writing `ind` for the
 Morse index:
 
@@ -528,8 +528,8 @@ theorem exists_isRepresenting_of_subsingleton_units [Fintype (criticalPoints �
 `ind y < ind x`, then with coefficients in a commutative ring `k` whose only unit is `1`, such as
 `ZMod 2`, exactly one class of `H_{ind x - ind y - 1}(L(x, y), ∂L(x, y); k)` generates the local
 homology `H(L(x, y), L(x, y) ∖ {r}; k)` at every unbroken trajectory `r`, because the boundary is
-collared (`isCollared_morseBrokenTrajectorySpaceBoundary`). When no trajectory from `x` to `y`
-breaks, this is the mod `2` fundamental class of the closed manifold `L(x, y)`. -/
+collared (`isCollared_morseBrokenTrajectorySpaceBoundary`). When `k = ZMod 2` and no trajectory
+from `x` to `y` breaks, this is the mod `2` fundamental class of the closed manifold `L(x, y)`. -/
 theorem existsUnique_isFundamentalClassRel (k : Type) [CommRing k] [Subsingleton kˣ]
     {x y : criticalPoints 𝓘(ℝ, E) f}
     (hyx : manifoldMorseIndex 𝓘(ℝ, E) f y < manifoldMorseIndex 𝓘(ℝ, E) f x) :
