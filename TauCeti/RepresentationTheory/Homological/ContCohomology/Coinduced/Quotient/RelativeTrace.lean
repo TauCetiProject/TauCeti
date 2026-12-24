@@ -64,11 +64,12 @@ generally for any `U` and `V` with `U ∩ V` of finite index in `U`, and an equi
 by the relative trace and `φ`. -/
 noncomputable def relativeTrace [(V.subgroupOf U).FiniteIndex] (φ : M →+[G] N) :
     CoindQuotient G V M →+[G] CoindQuotient G U N :=
-  liftHom ((mkHom.comp
+  liftHom (((coindShortExact G U N).projDistribMulActionHom.comp
       (DiscreteCoind.relativeTrace U V N (Subgroup.subgroupOf_smul_eq U V N))).comp
       (DiscreteCoind.mapHom (φ : M →+ N) fun u => map_smul φ (u : G))) fun m => by
     rw [DistribMulActionHom.comp_apply, DistribMulActionHom.comp_apply,
-      DiscreteCoind.mapHom_unit, DiscreteCoind.relativeTrace_unit, mkHom_apply, map_nsmul, mk_unit,
+      DiscreteCoind.mapHom_unit, DiscreteCoind.relativeTrace_unit,
+      DiscreteShortExact.projDistribMulActionHom_apply, coindShortExact_proj, map_nsmul, mk_unit,
       smul_zero]
 
 /-- The relative trace on the class of a coinduced function: apply `φ` to the values, then the
@@ -79,7 +80,7 @@ theorem relativeTrace_mk [(V.subgroupOf U).FiniteIndex] (φ : M →+[G] N)
       (DiscreteCoind.relativeTrace U V N (Subgroup.subgroupOf_smul_eq U V N)
         (DiscreteCoind.mapHom (φ : M →+ N) (fun u => map_smul φ (u : G)) f)) := by
   rw [relativeTrace, liftHom_mk, DistribMulActionHom.comp_apply, DistribMulActionHom.comp_apply,
-    mkHom_apply]
+    DiscreteShortExact.projDistribMulActionHom_apply, coindShortExact_proj]
 
 /-- The relative trace sends the class of the coinduced function supported on `V * g` with value `m`
 at `g` to the class of the one supported on `U * g` with value `φ m` at `g`. -/

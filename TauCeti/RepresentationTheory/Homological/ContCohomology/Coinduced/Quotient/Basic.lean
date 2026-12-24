@@ -177,33 +177,6 @@ instance : DistribMulAction G (CoindQuotient G U M) where
 @[simp]
 theorem mk_smul (g : G) (f : DiscreteCoind G U M) : mk G U M (g • f) = g • mk G U M f := (rfl)
 
-/-- The projection `Coind_U^G M → Coind_U^G M ⧸ M`, as an equivariant homomorphism. -/
-def mkHom : DiscreteCoind G U M →+[G] CoindQuotient G U M :=
-  { mk G U M with map_smul' := mk_smul }
-
-@[simp]
-theorem mkHom_apply (f : DiscreteCoind G U M) : mkHom f = mk G U M f := (rfl)
-
-/-- **The universal property of `Coind_U^G M ⧸ M`** for equivariant homomorphisms: a homomorphism
-of `G`-modules out of `Coind_U^G M` that vanishes on the image of `M` descends to the quotient. -/
-def liftHom {N : Type*} [AddCommMonoid N] [DistribMulAction G N] (f : DiscreteCoind G U M →+[G] N)
-    (hf : ∀ m : M, f (DiscreteCoind.unit G U M m) = 0) : CoindQuotient G U M →+[G] N :=
-  { lift (f : DiscreteCoind G U M →+ N) hf with
-    map_smul' := fun g q => induction_on q (_root_.map_smul f g) }
-
-@[simp]
-theorem liftHom_mk {N : Type*} [AddCommMonoid N] [DistribMulAction G N]
-    (f : DiscreteCoind G U M →+[G] N) (hf : ∀ m : M, f (DiscreteCoind.unit G U M m) = 0)
-    (a : DiscreteCoind G U M) : liftHom f hf (mk G U M a) = f a := (rfl)
-
-/-- Equivariant homomorphisms out of `Coind_U^G M ⧸ M` agree when their composites with the
-projection from `Coind_U^G M` do. -/
-@[ext]
-theorem hom_ext {N : Type*} [AddCommMonoid N] [DistribMulAction G N]
-    {f f' : CoindQuotient G U M →+[G] N} (h : f.comp mkHom = f'.comp mkHom) : f = f' :=
-  DistribMulActionHom.ext fun q => induction_on q fun a => by
-    simpa only [DistribMulActionHom.comp_apply, mkHom_apply] using DFunLike.congr_fun h a
-
 /-- **A normal subgroup acting trivially on `M` acts trivially on `Coind_U^G M ⧸ M`**, as it does on
 `Coind_U^G M` (`TauCeti.DiscreteCoind.smul_eq_self_of_forall_smul_eq_self`). -/
 theorem smul_eq_self_of_forall_smul_eq_self [U.Normal] (htriv : ∀ (u : U) (m : M), u • m = m)
@@ -236,6 +209,35 @@ Coind_U^G M ⧸ M`. -/
 @[simp]
 theorem coindShortExact_proj :
     (coindShortExact G U M).proj = CoindQuotient.mk G U M := (rfl)
+
+namespace CoindQuotient
+
+variable {G U M}
+
+/-- **The universal property of `Coind_U^G M ⧸ M`** for equivariant homomorphisms: a homomorphism
+of `G`-modules out of `Coind_U^G M` that vanishes on the image of `M` descends to the quotient. -/
+def liftHom {N : Type*} [AddCommMonoid N] [DistribMulAction G N] (f : DiscreteCoind G U M →+[G] N)
+    (hf : ∀ m : M, f (DiscreteCoind.unit G U M m) = 0) : CoindQuotient G U M →+[G] N :=
+  { lift (f : DiscreteCoind G U M →+ N) hf with
+    map_smul' := fun g q => induction_on q (_root_.map_smul f g) }
+
+@[simp]
+theorem liftHom_mk {N : Type*} [AddCommMonoid N] [DistribMulAction G N]
+    (f : DiscreteCoind G U M →+[G] N) (hf : ∀ m : M, f (DiscreteCoind.unit G U M m) = 0)
+    (a : DiscreteCoind G U M) : liftHom f hf (mk G U M a) = f a := (rfl)
+
+/-- Equivariant homomorphisms out of `Coind_U^G M ⧸ M` agree when their composites with the
+projection from `Coind_U^G M` do. -/
+@[ext]
+theorem hom_ext {N : Type*} [AddCommMonoid N] [DistribMulAction G N]
+    {f f' : CoindQuotient G U M →+[G] N}
+    (h : f.comp (coindShortExact G U M).projDistribMulActionHom =
+      f'.comp (coindShortExact G U M).projDistribMulActionHom) : f = f' :=
+  DistribMulActionHom.ext fun q => induction_on q fun a => by
+    simpa only [DistribMulActionHom.comp_apply, DiscreteShortExact.projDistribMulActionHom_apply,
+      coindShortExact_proj] using DFunLike.congr_fun h a
+
+end CoindQuotient
 
 /-- **Homomorphisms out of `M` extend along the unit of coinduction**: precomposition with the
 inclusion of `coindShortExact` is surjective on internal homs into any `N`, since `φ : M →+ N`

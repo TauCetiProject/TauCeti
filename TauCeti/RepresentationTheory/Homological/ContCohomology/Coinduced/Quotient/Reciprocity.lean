@@ -73,20 +73,23 @@ private theorem traceComp_unit_eq_norm (φ : H0 U (InternalHom G M N)) (m : M) :
 `m ↦ single 1 m`. -/
 private noncomputable def restrict (hU : IsOpen (U : Set G))
     (ψ : H0 G (InternalHom G (CoindQuotient G U M) N)) : M →+[U] N :=
-  (DiscreteCoind.homEquiv hU).symm ((InternalHom.fixedPointsEquiv ψ).comp mkHom)
+  (DiscreteCoind.homEquiv hU).symm
+    ((InternalHom.fixedPointsEquiv ψ).comp (coindShortExact G U M).projDistribMulActionHom)
 
 private theorem restrict_apply (hU : IsOpen (U : Set G))
     (ψ : H0 G (InternalHom G (CoindQuotient G U M) N)) (m : M) :
     restrict hU ψ m =
       ψ.val.toAddMonoidHom (mk G U M (DiscreteCoind.single G U M hU 1 m)) := by
-  rw [restrict, DiscreteCoind.homEquiv_symm_apply, DistribMulActionHom.comp_apply, mkHom_apply,
+  rw [restrict, DiscreteCoind.homEquiv_symm_apply, DistribMulActionHom.comp_apply,
+    DiscreteShortExact.projDistribMulActionHom_apply, coindShortExact_proj,
     InternalHom.fixedPointsEquiv_apply]
 
 private theorem traceComp_restrict (hU : IsOpen (U : Set G))
     (ψ : H0 G (InternalHom G (CoindQuotient G U M) N)) (f : DiscreteCoind G U M) :
     DiscreteCoind.traceComp (restrict hU ψ) f = ψ.val.toAddMonoidHom (mk G U M f) := by
   rw [← DiscreteCoind.homEquiv_apply hU, restrict, Equiv.apply_symm_apply,
-    DistribMulActionHom.comp_apply, mkHom_apply, InternalHom.fixedPointsEquiv_apply]
+    DistribMulActionHom.comp_apply, DiscreteShortExact.projDistribMulActionHom_apply,
+    coindShortExact_proj, InternalHom.fixedPointsEquiv_apply]
 
 /-- The homomorphism out of `Coind_U^G M ⧸ M` attached to a `U`-equivariant `φ : M → N` of norm
 zero. -/

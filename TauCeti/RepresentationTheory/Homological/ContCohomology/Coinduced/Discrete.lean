@@ -363,19 +363,6 @@ theorem mapHom_eq_map [SeparatelyContinuousMul G] (φ : A →+ B)
     mapHom φ hφ a = map φ.toIntLinearMap hφ a := (rfl)
 
 @[simp]
-theorem mapHom_id [SeparatelyContinuousMul G] (a : DiscreteCoind G U A) :
-    mapHom (AddMonoidHom.id A) (fun _ _ => rfl) a = a := ext fun g => by
-  rw [mapHom_apply, AddMonoidHom.id_apply]
-
-@[simp]
-theorem mapHom_mapHom [SeparatelyContinuousMul G] (φ : A →+ B)
-    (hφ : ∀ (u : U) (a : A), φ (u • a) = u • φ a) (ψ : B →+ C)
-    (hψ : ∀ (u : U) (b : B), ψ (u • b) = u • ψ b) (a : DiscreteCoind G U A) :
-    mapHom ψ hψ (mapHom φ hφ a) =
-      mapHom (ψ.comp φ) (fun u a => by simp only [AddMonoidHom.comp_apply, hφ, hψ]) a :=
-  ext fun g => by simp only [mapHom_apply, AddMonoidHom.comp_apply]
-
-@[simp]
 theorem map_id :
     map (G := G) (U := U) (LinearMap.id (R := R) (M := A)) (fun _ _ => rfl) =
       LinearMap.id := by
