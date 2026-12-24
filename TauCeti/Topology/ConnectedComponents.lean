@@ -571,15 +571,6 @@ theorem nonempty_frontier_connectedComponentIn_compl [PreconnectedSpace X] {A : 
   obtain ⟨a, ha⟩ := hA
   exact connectedComponentIn_subset Aᶜ x (heq.symm ▸ mem_univ a) ha
 
-/-- In a locally connected space, a complementary component of a nonempty set in a preconnected
-space has a closure point in the frontier of the set. -/
-theorem exists_mem_closure_connectedComponentIn_compl_inter_frontier [LocallyConnectedSpace X]
-    [PreconnectedSpace X] {A : Set X} (hA : A.Nonempty) {x : X} (hx : x ∈ Aᶜ) :
-    ∃ a : X, a ∈ closure (connectedComponentIn Aᶜ x) ∧ a ∈ frontier A := by
-  obtain ⟨a, ha⟩ := nonempty_frontier_connectedComponentIn_compl hA hx
-  exact ⟨a, frontier_subset_closure ha,
-    frontier_connectedComponentIn_compl_subset_frontier (A := A) x ha⟩
-
 /-- A component of a larger set contained in a smaller set is a component of the smaller set. -/
 theorem connectedComponentIn_eq_of_mem_of_subset {S T : Set X} {x y : X}
     (hST : S ⊆ T) (hx : x ∈ connectedComponentIn T y) (hC : connectedComponentIn T y ⊆ S) :

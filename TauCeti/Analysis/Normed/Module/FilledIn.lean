@@ -62,7 +62,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [ProperSpace E]
 compact set. -/
 protected theorem IsCompact.fillIn {K Ω : Set E} (hK : IsCompact K) (hΩ : IsOpen Ω) :
     IsCompact (TauCeti.fillIn Ω K) :=
-  isCompact_of_isClosed_isBounded (hK.isClosed.fillIn hΩ)
+  isCompact_of_isClosed_isBounded (hK.isClosed.fillIn (hΩ.sdiff hK.isClosed))
     ((isBounded_filledHull.mpr hK.isBounded).subset
       (fillIn_subset_filledHull (hΩ.sdiff hK.isClosed)))
 
