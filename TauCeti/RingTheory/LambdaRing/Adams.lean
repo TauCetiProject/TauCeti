@@ -68,8 +68,9 @@ satisfies `ψᵖ x ≡ xᵖ` modulo `p`. Multiplicativity and `ψⁿ ∘ ψᵐ =
   `TauCeti.PreLambdaStructure.adams_three`: the first three Adams operations.
 * `TauCeti.PreLambdaStructure.adams_mem_graded`: if `λᵏ x` has degree `k • i` for every `k ≥ 1` in a
   multiplicative family of additive subgroups, then `ψⁿ x` has degree `n • i`.
-* `TauCeti.PreLambdaStructure.map_lambda_sub_pow_mul_mem`: a congruence `ψ (ψⁿ x) ≡ cⁿ ψⁿ x` modulo
-  the next step of a filtration by ideals with torsion-free quotients implies the same for `λⁿ x`.
+* `TauCeti.PreLambdaStructure.map_lambda_sub_pow_mul_mem`: for a decreasing multiplicative
+  filtration `F` by ideals with torsion-free quotients and `λⁿ x ∈ F n`, the congruences
+  `ψ (ψⁿ x) ≡ cⁿ ψⁿ x` modulo `F (n + 1)` imply the same for `λⁿ x`.
 * `TauCeti.PreLambdaStructure.adams_eq_aeval_lambdaAdamsPoly`: `ψⁿ x = Nₙ(λ¹ x, λ² x, …)`.
 * `TauCeti.PreLambdaStructure.natCast_dvd_adams_sub_pow`: `ψᵖ x ≡ xᵖ` modulo a prime `p`.
 * `TauCeti.PreLambdaHom.map_adams`: morphisms of pre-λ structures commute with Adams operations.

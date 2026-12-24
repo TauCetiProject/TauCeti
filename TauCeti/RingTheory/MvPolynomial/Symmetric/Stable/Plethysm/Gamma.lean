@@ -38,7 +38,7 @@ The plethysm of the γ-structure is the one adapted to the γ-filtration `Fⁿ` 
 * `TauCeti.SymmetricFunction.plethysm_gammaEquiv`: `(gammaEquiv f)[x]` is the plethysm of `f` with
   `x` in the γ-structure.
 * `TauCeti.SymmetricFunction.gammaEquiv_of_stableEsymm_eq_gamma_lambda`: `gammaEquiv` sends `eₙ` to
-  `γⁿ e₁`.
+  `γⁿ e₁`, if `1` is a line element of the coefficients.
 * `TauCeti.SymmetricFunction.plethysm_gamma_mem_gammaFiltration`: the plethysm in the γ-structure of
   a symmetric function without components of degree less than `n` with an element of `I` lies in
   `Fⁿ`.

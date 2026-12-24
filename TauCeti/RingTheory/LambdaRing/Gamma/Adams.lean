@@ -19,9 +19,10 @@ import TauCeti.RingTheory.PowerSeries.Order
 # The Adams operations on the γ-graded quotients
 
 Let `Λ` be a special λ-ring structure on `R` and `I` an ideal of `R` such that `ψᵏ r ≡ r` modulo
-`F¹` for every `r`, where `Fⁿ` is the γ-filtration of `I`. The main example is the kernel of an
-augmentation `ε : R → H` onto a binomial λ-ring, such as the rank on `K₀`. Then `ψᵏ` preserves the
-γ-filtration and acts on the `n`th graded quotient `Fⁿ / Fⁿ⁺¹` as multiplication by `kⁿ`:
+`F¹` for every `r`, where `Fⁿ` is the γ-filtration of `I`. The main example, for `k ≥ 1`, is the
+kernel of an augmentation `ε : R → H` onto a binomial λ-ring, such as the rank on `K₀`. Then `ψᵏ`
+preserves the γ-filtration and acts on the `n`th graded quotient `Fⁿ / Fⁿ⁺¹` as multiplication by
+`kⁿ`:
 
 ```text
 ψᵏ x ≡ kⁿ x  (mod Fⁿ⁺¹)        for x ∈ Fⁿ.
@@ -35,7 +36,7 @@ Consequently `∏_{m ≤ i < n} (ψᵏ - kⁱ)` maps `Fᵐ` into `Fⁿ`. When `F
 the distinct roots `kᵐ, …, kⁿ⁻¹` (for `k ≥ 2`) that annihilates `ψᵏ` on `Fᵐ`, which is what splits
 `Fᵐ ⊗ ℚ` into the eigenspaces of `ψᵏ`, the *Adams weights*.
 
-The congruence reduces to `ψᵏ (γⁱ x) ≡ kⁱ γⁱ x` modulo `Fⁱ⁺¹` for `x ∈ I`. Write
+The congruence reduces to `ψᵏ (γⁱ x) ≡ kⁱ γⁱ x` modulo `Fⁱ⁺¹` for `x ∈ I` and `k ≥ 1`. Write
 `sₘ` for the `m`th Adams operation of the γ-structure. If `x` is a sum of elements `uⱼ - 1` with
 `uⱼ` line elements, then `sₘ x = ∑ (uⱼ - 1)ᵐ`, and `ψᵏ` replaces `uⱼ - 1` by
 `uⱼᵏ - 1 = (1 + (uⱼ - 1))ᵏ - 1`. Hence `ψᵏ (sₘ x)` is the combination of the `sₙ x` whose
@@ -51,19 +52,19 @@ functions, whose homogeneous components are torsion-free
 * `TauCeti.PreLambdaStructure.IsSpecial.adams_gamma_adams`: `ψᵏ (sₘ x) = ∑ₙ cₙ sₙ x`, where `cₙ` are
   the coefficients of `((1 + T)ᵏ - 1)ᵐ`.
 * `TauCeti.PreLambdaStructure.IsSpecial.adams_gamma_adams_sub_pow_mul_mem`: its leading term,
-  `ψᵏ (sₘ x) ≡ kᵐ sₘ x`.
+  `ψᵏ (sₘ x) ≡ kᵐ sₘ x` modulo `F (m + 1)`, if `sₙ x ∈ F n` for every `n` and `F` is decreasing.
 * `TauCeti.PreLambdaStructure.IsSpecial.adams_gamma_lambda_sub_pow_mul_mem_gammaFiltration`:
-  `ψᵏ (γⁱ x) ≡ kⁱ γⁱ x` modulo `Fⁱ⁺¹` for `x ∈ I`.
+  `ψᵏ (γⁱ x) ≡ kⁱ γⁱ x` modulo `Fⁱ⁺¹` for `x ∈ I` and `k ≥ 1`.
 * `TauCeti.SymmetricFunction.gammaEquiv_symm_adams_gamma_lambda_sub_pow_mul_apply_eq_zero`: its
-  universal form, `ψᵏ (γⁱ e₁) - kⁱ γⁱ e₁` is a polynomial in the `γʲ e₁` whose monomials have weight
-  at least `i + 1`.
+  universal form, for `k ≥ 1` the element `ψᵏ (γⁱ e₁) - kⁱ γⁱ e₁` is a polynomial in the `γʲ e₁`
+  whose monomials have weight at least `i + 1`.
 * `TauCeti.PreLambdaStructure.IsSpecial.adams_sub_pow_mul_mem_gammaFiltration`:
   `ψᵏ x ≡ kⁿ x` modulo `Fⁿ⁺¹` for `x ∈ Fⁿ`.
 * `TauCeti.PreLambdaStructure.IsSpecial.adams_mem_gammaFiltration`: `ψᵏ` preserves `Fⁿ`.
 * `TauCeti.PreLambdaStructure.IsSpecial.aeval_adams_prod_mem_gammaFiltration`:
   `∏_{m ≤ i < n} (ψᵏ - kⁱ)` maps `Fᵐ` into `Fⁿ`.
 * `TauCeti.PreLambdaHom.adams_sub_pow_mul_mem_gammaFiltration`: the congruence for the kernel of an
-  augmentation onto a binomial λ-ring.
+  augmentation onto a λ-ring on which `ψᵏ` is the identity, such as a binomial one for `k ≥ 1`.
 
 ## References
 
@@ -205,8 +206,9 @@ theorem IsSpecial.adams_gamma_adams_sub_pow_mul_mem (hΛ : Λ.IsSpecial) {F : �
 
 /-! ### The γ-filtration -/
 
-/-- **The universal remainder of `ψᵏ γⁱ`**: in the ring of symmetric functions, the polynomial in
-the `γʲ e₁` that expresses `ψᵏ (γⁱ e₁) - kⁱ γⁱ e₁` has only monomials of weight at least `i + 1`.
+/-- **The universal remainder of `ψᵏ γⁱ`**: in the ring of symmetric functions, for `k ≥ 1`, the
+polynomial in the `γʲ e₁` that expresses `ψᵏ (γⁱ e₁) - kⁱ γⁱ e₁` has only monomials of weight at
+least `i + 1`.
 Here `TauCeti.SymmetricFunction.gammaEquiv` sends `eⱼ` to `γʲ e₁`
 (`TauCeti.SymmetricFunction.gammaEquiv_of_stableEsymm_eq_gamma_lambda`), so the polynomial is the
 preimage under it, with `eⱼ` for `γʲ e₁`, and the weight is the degree. -/
@@ -298,8 +300,9 @@ theorem IsSpecial.adams_mem_gammaFiltration (hΛ : Λ.IsSpecial) {I : Ideal R} {
     (hΛ.adams_list_prod_sub_mem hk l fun p hp => (hl p hp).2)
 
 /-- **The Adams operations on the γ-graded quotients.** Let `Λ` be a special λ-ring structure on `R`
-and `I` an ideal such that `ψᵏ r ≡ r` modulo `F¹` for every `r`, for instance the kernel of an
-augmentation onto a binomial λ-ring. Then `ψᵏ x ≡ kⁿ x` modulo `Fⁿ⁺¹` for `x ∈ Fⁿ`. -/
+and `I` an ideal such that `ψᵏ r ≡ r` modulo `F¹` for every `r`, for instance `k ≥ 1`
+and the kernel of an augmentation onto a binomial λ-ring. Then `ψᵏ x ≡ kⁿ x` modulo `Fⁿ⁺¹` for
+`x ∈ Fⁿ`. -/
 theorem IsSpecial.adams_sub_pow_mul_mem_gammaFiltration (hΛ : Λ.IsSpecial) {I : Ideal R} {k : ℕ}
     (hI : ∀ r, Λ.adams k r - r ∈ Λ.gammaFiltration I 1) {n : ℕ} {x : R}
     (hx : x ∈ Λ.gammaFiltration I n) :
