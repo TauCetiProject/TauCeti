@@ -145,9 +145,7 @@ theorem det_unitaryAt_scalarRationalDivConj (Φ : CMType E) (τ : InfinitePlace 
       ((FramedHermitianSpace.standard E (Fin 1)).infiniteRationalEmbedding
         (scalarRationalDivConj (Fin 1) x)) : GL (Fin 1) ℂ) : ℂ) =
       Φ.embedding τ ((x : E) / star (x : E)) := by
-    rw [GeneralLinearGroup.val_det_apply, CMType.coe_unitaryAt, ← RingHom.mapMatrix_apply,
-      ← RingHom.map_det, ← GeneralLinearGroup.val_det_apply,
-      FramedHermitianSpace.coe_infiniteRationalEmbedding_standard,
+    rw [Φ.val_det_unitaryAt, FramedHermitianSpace.coe_infiniteRationalEmbedding_standard,
       coe_scalarRationalDivConj, GeneralLinearGroup.val_det_map,
       GeneralLinearGroup.det_scalar_of_unique, Φ.infiniteAdeleToComplex_algebraMap,
       Units.val_div_eq_div_val, Units.coe_star]

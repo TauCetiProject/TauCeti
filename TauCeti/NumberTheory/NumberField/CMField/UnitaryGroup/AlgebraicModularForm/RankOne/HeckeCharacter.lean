@@ -148,7 +148,7 @@ system `P` and spherical at `w`, and an algebraic Hecke character `θ` of type
 `normOneInfinityType (Φ.weightToDefault e)`, that is `σ ↦ ± e σ` with `+` on `Φ`, unramified at
 `w`, such that the Hecke polynomial of `φ` at `w` and the
 polynomials `P` at most Frobenius data are `X - θ(ϖ)` for uniformizers `ϖ`. -/
-theorem exists_isSplitHeckeEigenform_heckeCharacter (e : InfinitePlace E → ℤ)
+theorem exists_isSplitHeckeEigenform_heckeCharacter (Φ : CMType E) (e : InfinitePlace E → ℤ)
     {w : HeightOneSpectrum (𝓞 E)} (hw : w.conjPlace ≠ w) :
     ∃ (φ : ((FramedHermitianSpace.standard E (Fin 1)).algebraicModularForms
       (Φ.columnWeightRep 1 0 e)).toSubmodule) (P : HeightOneSpectrum (𝓞 E) → ℂ[X])
