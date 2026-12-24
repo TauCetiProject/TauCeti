@@ -44,9 +44,9 @@ theorem isWeakHomotopyEquivalence_incl {B : Type u} {K : Type v}
 /-- `MappingPathSpace.proj` is a weak homotopy equivalence. -/
 theorem isWeakHomotopyEquivalence_proj {B : Type u} {K : Type v}
     [TopologicalSpace B] [TopologicalSpace K] (f : C(B, K)) :
-    (proj f).IsWeakHomotopyEquivalence :=
-  (isWeakHomotopyEquivalence_incl f).of_precomp <| by
-    rw [proj_comp_incl]
-    exact .id
+    (proj f).IsWeakHomotopyEquivalence := by
+  convert (homotopyEquiv f).symm.isWeakHomotopyEquivalence using 1
+  ext p : 1
+  exact (homotopyEquiv_symm_apply f p).symm
 
 end TauCeti.MappingPathSpace

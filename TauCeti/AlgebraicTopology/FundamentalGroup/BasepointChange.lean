@@ -660,6 +660,7 @@ lemma basepointChangeSubgroup.normal (γ : Path x₀ x₁)
 
 /-- **The kernel of an induced map moves along paths**: the kernel of the map induced by `f` at
 `x₁` is the transport of its kernel at `x₀` along any path from `x₀` to `x₁`. -/
+@[simp]
 lemma basepointChangeSubgroup_ker_map {Y : Type*} [TopologicalSpace Y] (f : C(X, Y))
     (γ : Path x₀ x₁) : basepointChangeSubgroup γ (map f x₀).ker = (map f x₁).ker := by
   ext a

@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.FundamentalGroup.BasepointChange
 public import TauCeti.AlgebraicTopology.Singular.Acyclic.FundamentalGroup
 import TauCeti.AlgebraicTopology.FundamentalGroup.Basic
+import TauCeti.AlgebraicTopology.FundamentalGroup.WeakHomotopyEquivalence
 
 /-!
 # Recognising plus constructions
@@ -39,7 +40,7 @@ fundamental group exactly when its source is an acyclic space.
   subgroup `P` is perfect and normal.
 * `ContinuousMap.Homotopic.isPlusConstruction_iff`: homotopy invariance.
 * `ContinuousMap.isPlusConstruction_basepointChangeSubgroup_iff`: change of base point.
-* `ContinuousMap.IsAcyclicMap.isPlusConstruction_comp_iff`,
+* `ContinuousMap.IsAcyclicMap.isPlusConstruction_precomp_iff`,
   `ContinuousMap.IsWeakHomotopyEquivalence.isPlusConstruction_comp_iff`: composition with an
   acyclic map on the right and with a weak homotopy equivalence on the left.
 * `ContinuousMap.isPlusConstruction_bot_iff`, `ContinuousMap.isPlusConstruction_top_iff`: the
@@ -139,7 +140,7 @@ theorem isPlusConstruction_basepointChangeSubgroup_iff {x' : X} (γ : Path x x')
 /-- **Composition with an acyclic map.** If `f` is acyclic, then `g ∘ f` is a plus construction
 relative to the preimage of a subgroup `Q` of `π₁(Y, f x)` exactly when `g` is one relative to
 `Q`. -/
-theorem IsAcyclicMap.isPlusConstruction_comp_iff (hf : f.IsAcyclicMap)
+theorem IsAcyclicMap.isPlusConstruction_precomp_iff (hf : f.IsAcyclicMap)
     {Q : Subgroup (FundamentalGroup Y (f x))} :
     (g.comp f).IsPlusConstruction x (Q.comap (FundamentalGroup.map f x)) ↔
       g.IsPlusConstruction (f x) Q := by
@@ -154,7 +155,7 @@ theorem IsWeakHomotopyEquivalence.isPlusConstruction_comp_iff
     (g.comp f).IsPlusConstruction x P ↔ f.IsPlusConstruction x P := by
   rw [isPlusConstruction_iff, isPlusConstruction_iff, hg.isAcyclicMap_comp_iff,
     FundamentalGroup.map_comp, MonoidHom.ker_comp_of_injective _ _
-      (hg.isAcyclicMap.isWeakHomotopyEquivalence_iff.1 hg (f x))]
+      (hg.bijective_fundamentalGroupMap (f x)).injective]
 
 /-! ### The trivial subgroup and the whole fundamental group -/
 
@@ -162,8 +163,7 @@ theorem IsWeakHomotopyEquivalence.isPlusConstruction_comp_iff
 base point. -/
 theorem IsWeakHomotopyEquivalence.isPlusConstruction_bot (hf : f.IsWeakHomotopyEquivalence)
     (x : X) : f.IsPlusConstruction x ⊥ :=
-  ⟨hf.isAcyclicMap, (MonoidHom.ker_eq_bot_iff _).2
-    (hf.isAcyclicMap.isWeakHomotopyEquivalence_iff.1 hf x)⟩
+  ⟨hf.isAcyclicMap, (MonoidHom.ker_eq_bot_iff _).2 (hf.bijective_fundamentalGroupMap x).injective⟩
 
 /-- The identity is a plus construction relative to the trivial subgroup. -/
 theorem isPlusConstruction_id (x : X) : (ContinuousMap.id X).IsPlusConstruction x ⊥ :=

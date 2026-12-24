@@ -18,11 +18,9 @@ is trivial (`TauCeti.TopCat.surjective_fundamentalGroupMap_of_mem_serreFibration
 simple connectedness descends along a surjective Serre fibration with path-connected fibre
 (`TauCeti.TopCat.simplyConnectedSpace_base_of_mem_serreFibrations`).
 
-The exact homotopy sequence `π₂(B) → π₁(F) → π₁(E) → π₁(B)` is restated for fundamental groups:
-the image of `π₁(F)` in `π₁(E)` is the kernel of the projection
-(`TauCeti.TopCat.range_fundamentalGroupMap_fiberι`), and the kernel of `π₁(F) → π₁(E)` is
-commutative, being the image of `π₂(B)`
-(`TauCeti.TopCat.isMulCommutative_ker_fundamentalGroupMap_fiberι`).
+Exactness at `π₁(E)` is restated for fundamental groups: the image of `π₁(F)` in `π₁(E)` is the
+kernel of the projection (`TauCeti.TopCat.range_fundamentalGroupMap_fiberι`, and
+`TauCeti.TopCat.range_mapOfEq_fiberι` with base points named freely).
 
 The corresponding results for locally trivial maps between arbitrary spaces are in
 `TauCeti.Topology.Homotopy.SerreFibration.TotalSpace`.
@@ -70,8 +68,10 @@ section Exact
 
 variable {b : B}
 
-/-- Exactness at `π₁(E)`, with the base points of `E` and `B` named freely. -/
-private theorem range_mapOfEq_fiberι (hp : serreFibrations p)
+/-- **Exactness at `π₁(E)`**, with the base points of `E` and `B` named freely: for a Serre
+fibration `p : E → B`, the image of the fundamental group of a fibre in `π₁(E, x)` is the kernel of
+the map `π₁(E, x) → π₁(B, b)` induced by `p`. -/
+theorem range_mapOfEq_fiberι (hp : serreFibrations p)
     (e : p.fiber b) {x : E} (hx : p.fiberι b e = x) (hb : p x = b) :
     (FundamentalGroup.mapOfEq (p.fiberι b).hom hx).range =
       (FundamentalGroup.mapOfEq p.hom hb).ker := by
@@ -93,27 +93,6 @@ theorem range_fundamentalGroupMap_fiberι (hp : serreFibrations p) (e : p.fiber 
     (congrArg p (TopCat.Hom.fiberι_apply p b e)).trans (Set.mem_singleton_iff.1 e.property)
   rw [← FundamentalGroup.mapOfEq_rfl, range_mapOfEq_fiberι hp e rfl hb,
     FundamentalGroup.ker_mapOfEq]
-
-/-- **The fundamental group of a fibre is commutative up to that of the total space.** For a Serre
-fibration `p : E → B`, the loops of a fibre that become null-homotopic in `E` form a commutative
-subgroup of the fundamental group of the fibre, since they are the boundaries of the classes of
-the commutative group `π₂(B, b)`. -/
-theorem isMulCommutative_ker_fundamentalGroupMap_fiberι (hp : serreFibrations p)
-    (e : p.fiber b) : IsMulCommutative (FundamentalGroup.map (p.fiberι b).hom e).ker := by
-  -- The kernel is the image of the commutative group `π₂(B, b)`.
-  have key (c) (hc : c ∈ (FundamentalGroup.map (p.fiberι b).hom e).ker) :
-      ∃ d, HomotopyGroup.pi1MulEquivFundamentalGroup
-        (fibrationBoundaryHom hp e (N := Fin 1) d) = c := by
-    obtain ⟨c, rfl⟩ := HomotopyGroup.pi1MulEquivFundamentalGroup.surjective c
-    rw [← FundamentalGroup.ker_mapOfEq _ (TopCat.Hom.fiberι_apply p b e), MonoidHom.mem_ker,
-      ← HomotopyGroup.pi1MulEquivFundamentalGroup_map, MulEquiv.map_eq_one_iff,
-      _root_.HomotopyGroup.one_def, ← mem_range_fibrationBoundary_iff hp,
-      ← coe_fibrationBoundaryHom] at hc
-    exact hc.imp fun d hd ↦ congrArg _ hd
-  refine ⟨⟨fun ⟨x, hx⟩ ⟨y, hy⟩ ↦ Subtype.ext ?_⟩⟩
-  obtain ⟨x, rfl⟩ := key x hx
-  obtain ⟨y, rfl⟩ := key y hy
-  simp only [Subgroup.coe_mul, ← map_mul, mul_comm x y]
 
 end Exact
 

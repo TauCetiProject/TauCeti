@@ -40,6 +40,9 @@ composing on either side with a weak homotopy equivalence neither creates nor de
   equivalence exactly when it is `n`-connected for every `n`.
 * `ContinuousMap.IsNConnected.of_homotopic`, `ContinuousMap.IsNConnected.comp`: invariance under
   homotopy and closure under composition.
+* `ContinuousMap.IsNConnected.joined_iff`,
+  `ContinuousMap.IsNConnected.surjective_fundamentalGroupMap`: a `1`-connected map is injective on
+  path components and surjective on fundamental groups.
 * `ContinuousMap.IsNConnected.pathConnectedSpace_iff`: a `1`-connected map relates path-connected
   spaces only to path-connected spaces.
 * `ContinuousMap.IsNConnected.simplyConnectedSpace_iff`: a `2`-connected map relates simply
@@ -129,6 +132,18 @@ theorem comp (hg : g.IsNConnected n) (hf : f.IsNConnected n) : (g.comp f).IsNCon
   surjective k hk x :=
     HomotopyGroup.map_comp_map g rfl f rfl ▸
       (hg.surjective k hk (f x)).comp (hf.surjective k hk x)
+
+/-- An `n`-connected map with `1 ≤ n` is injective on path components: two points of the source are
+joined by a path exactly when their images are. -/
+theorem joined_iff (hf : f.IsNConnected n) (hn : 1 ≤ n) {a b : X} :
+    Joined (f a) (f b) ↔ Joined a b :=
+  f.joined_iff_of_injective_homotopyGroupMap (hf.injective 0 hn a)
+
+/-- An `n`-connected map with `1 ≤ n` is surjective on fundamental groups, at every base point. -/
+theorem surjective_fundamentalGroupMap (hf : f.IsNConnected n) (hn : 1 ≤ n) (x : X) :
+    Function.Surjective (FundamentalGroup.map f x) := by
+  rw [← FundamentalGroup.mapOfEq_rfl, ← HomotopyGroup.surjective_map_iff_surjective_mapOfEq]
+  exact hf.surjective 1 hn x
 
 /-- **Path-connectedness is invariant under `1`-connected maps.** If `f : X → Y` is `n`-connected
 with `1 ≤ n`, then `X` is path-connected exactly when `Y` is: `f` is bijective on path

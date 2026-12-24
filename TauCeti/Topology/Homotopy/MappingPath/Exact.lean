@@ -17,6 +17,10 @@ public import TauCeti.Topology.Homotopy.SerreFibration.Connected
 public import TauCeti.Topology.Homotopy.SerreFibration.Exact
 public import TauCeti.Topology.Homotopy.SerreFibration.FundamentalGroup
 import TauCeti.AlgebraicTopology.FundamentalGroup.Basic
+import TauCeti.AlgebraicTopology.FundamentalGroup.HomotopyEquiv
+import TauCeti.AlgebraicTopology.FundamentalGroup.Product
+import TauCeti.AlgebraicTopology.FundamentalGroup.WeakHomotopyEquivalence
+import TauCeti.Topology.Homotopy.MappingPath.Transport
 
 /-!
 # The exact homotopy sequence of a map
@@ -64,9 +68,9 @@ elements, which may be empty.
   trivial kernel on `π_n` when `f` is surjective on `π_{n+1}`.
 * `TauCeti.MappingPathFiber.range_fundamentalGroupMap_proj`: exactness at `π₁(X)`, as an equality
   of subgroups, at every point of every homotopy fibre.
-* `TauCeti.MappingPathFiber.isMulCommutative_ker_fundamentalGroupMap_proj`,
+* `TauCeti.MappingPathFiber.ker_fundamentalGroupMap_proj_le_center`,
   `TauCeti.MappingPathFiber.isMulCommutative_fundamentalGroup_of_injective`: the kernel of
-  `π₁(Fib f) → π₁(X)` is commutative, so `π₁(Fib f)` is when `f` is injective on `π₁`.
+  `π₁(Fib f) → π₁(X)` is central, so `π₁(Fib f)` is commutative when `f` is injective on `π₁`.
 * `ContinuousMap.isNConnected_iff_forall_mappingPathFiber`,
   `ContinuousMap.isWeakHomotopyEquivalence_iff_forall_mappingPathFiber`: a map is `n`-connected,
   or a weak homotopy equivalence, exactly when its homotopy fibres are nonempty and
@@ -225,43 +229,35 @@ end TopCat.Hom
 
 namespace TauCeti.MappingPathFiber
 
-/-- The group theory behind the two statements below. Let `p` be homotopic to `f ∘ q`, let `q` and
-`h` be bijective on `π₁`, and suppose that `F' → E → Y`, given by `i` and `p`, is exact at `π₁(E)`
-and that the kernel of `i` on `π₁` is commutative. Then the same holds for `F → X → Y`, given by
-`q ∘ i ∘ h` and `f`. -/
-private theorem range_ker_of_comp {E F F' X Y : Type*} [TopologicalSpace E] [TopologicalSpace F]
+/-- The group theory behind the exactness below. Let `p` be homotopic to `f ∘ q`, let `q` and `h` be
+surjective on `π₁`, and suppose that `F' → E → Y`, given by `i` and `p`, is exact at `π₁(E)`. Then
+`F → X → Y`, given by `q ∘ i ∘ h` and `f`, is exact at `π₁(X)`. -/
+private theorem range_eq_ker_of_comp {E F F' X Y : Type*} [TopologicalSpace E] [TopologicalSpace F]
     [TopologicalSpace F'] [TopologicalSpace X] [TopologicalSpace Y] {p : C(E, Y)} {q : C(E, X)}
     {f : C(X, Y)} {i : C(F', E)} {h : C(F, F')} (hf : (f.comp q).Homotopic p) (e : F)
-    (hh : Function.Bijective (FundamentalGroup.map h e))
-    (hq : Function.Bijective (FundamentalGroup.map q (i (h e))))
-    (hi : (FundamentalGroup.map i (h e)).range = (FundamentalGroup.map p (i (h e))).ker)
-    (hc : IsMulCommutative (FundamentalGroup.map i (h e)).ker) :
+    (hh : Function.Surjective (FundamentalGroup.map h e))
+    (hq : Function.Surjective (FundamentalGroup.map q (i (h e))))
+    (hi : (FundamentalGroup.map i (h e)).range = (FundamentalGroup.map p (i (h e))).ker) :
     (FundamentalGroup.map (q.comp (i.comp h)) e).range =
-        (FundamentalGroup.map f (q.comp (i.comp h) e)).ker ∧
-      IsMulCommutative (FundamentalGroup.map (q.comp (i.comp h)) e).ker := by
+      (FundamentalGroup.map f (q.comp (i.comp h) e)).ker := by
   have hr : FundamentalGroup.map (q.comp (i.comp h)) e =
       (FundamentalGroup.map q (i (h e))).comp
         ((FundamentalGroup.map i (h e)).comp (FundamentalGroup.map h e)) := by
     simp only [FundamentalGroup.map_comp, ContinuousMap.comp_apply]
-  rw [hr]
-  constructor
-  · have hker := hf.ker_fundamentalGroupMap (i (h e))
-    rw [FundamentalGroup.map_comp, ← MonoidHom.comap_ker] at hker
-    rw [MonoidHom.range_comp, MonoidHom.range_comp, MonoidHom.range_eq_top.2 hh.2,
-      ← MonoidHom.range_eq_map, hi, ← hker]
-    exact Subgroup.map_comap_eq_self_of_surjective hq.2 _
-  · rw [← MonoidHom.comap_ker, (MonoidHom.ker_eq_bot_iff _).2 hq.1, MonoidHom.comap_bot,
-      ← MonoidHom.comap_ker]
-    exact Subgroup.comap_injective_isMulCommutative _ hh.1
+  have hker := hf.ker_fundamentalGroupMap (i (h e))
+  rw [FundamentalGroup.map_comp, ← MonoidHom.comap_ker] at hker
+  rw [hr, MonoidHom.range_comp, MonoidHom.range_comp, MonoidHom.range_eq_top.2 hh,
+    ← MonoidHom.range_eq_map, hi, ← hker]
+  exact Subgroup.map_comap_eq_self_of_surjective hq _
 
 variable {X Y : Type u} [TopologicalSpace X] [TopologicalSpace Y] (f : C(X, Y)) {y : Y}
   (e : MappingPathFiber f y)
 
-/-- Exactness at `π₁(X)` and commutativity of the kernel of `π₁(Fib f) → π₁(X)`, deduced from the
-endpoint fibration of the mapping-path replacement of `f`. -/
-private theorem range_ker_fundamentalGroupMap_proj :
-    (FundamentalGroup.map (proj f y) e).range = (FundamentalGroup.map f (proj f y e)).ker ∧
-      IsMulCommutative (FundamentalGroup.map (proj f y) e).ker := by
+/-- **Exactness at `π₁` of the source.** At every point `e` of the homotopy fibre of `f` over `y`,
+the image of the fundamental group of the homotopy fibre in the fundamental group of the source
+is the kernel of the homomorphism induced by `f`. -/
+theorem range_fundamentalGroupMap_proj :
+    (FundamentalGroup.map (proj f y) e).range = (FundamentalGroup.map f (proj f y e)).ker := by
   -- The homotopy fibre is the fibre of the endpoint fibration `p : MappingPathSpace f → Y`, and the
   -- source projection `q : MappingPathSpace f → X` is a homotopy equivalence with `f ∘ q ≃ p`.
   let p : _root_.TopCat.of (MappingPathSpace f) ⟶ .of Y :=
@@ -275,39 +271,76 @@ private theorem range_ker_fundamentalGroupMap_proj :
       rw [MappingPathSpace.proj_apply, proj_apply]
       exact congrArg Prod.fst (endpointHomeomorph_val f y z)
   rw [← hr]
-  refine range_ker_of_comp (p := p.hom) (MappingPathSpace.comp_proj_homotopic_endpoint f) e ?_ ?_
+  exact range_eq_ker_of_comp (p := p.hom) (MappingPathSpace.comp_proj_homotopic_endpoint f) e
+    (h.isWeakHomotopyEquivalence.bijective_fundamentalGroupMap e).surjective
+    ((MappingPathSpace.isWeakHomotopyEquivalence_proj f).bijective_fundamentalGroupMap _).surjective
     (TopCat.range_fundamentalGroupMap_fiberι hp (h e))
-    (TopCat.isMulCommutative_ker_fundamentalGroupMap_fiberι hp (h e))
-  · simpa only [FundamentalGroup.mapOfEq_rfl] using
-      h.isWeakHomotopyEquivalence.mapOfEq_bijective (x := e) rfl
-  · simpa only [FundamentalGroup.mapOfEq_rfl] using
-      (MappingPathSpace.isWeakHomotopyEquivalence_proj f).mapOfEq_bijective rfl
 
-/-- **Exactness at `π₁` of the source.** At every point `e` of the homotopy fibre of `f` over `y`,
-the image of the fundamental group of the homotopy fibre in the fundamental group of the source
-is the kernel of the homomorphism induced by `f`. -/
-theorem range_fundamentalGroupMap_proj :
-    (FundamentalGroup.map (proj f y) e).range = (FundamentalGroup.map f (proj f y e)).ker :=
-  (range_ker_fundamentalGroupMap_proj f e).1
+/-- Let `e'` be the point of the homotopy fibre obtained from `e` by concatenating the constant
+loop at `y`. Every loop at `e'` that becomes null-homotopic in the source of `f` is homotopic to one
+obtained by concatenating a loop of loops at `y` to the path of `e`. -/
+private theorem ker_le_range_mapOfEq_transPath {e' : MappingPathFiber f y}
+    (he' : (transPath f y y).comp (.prodMk (.const _ e) (.id _)) (.refl y) = e') :
+    (FundamentalGroup.map (proj f y) e').ker ≤ (FundamentalGroup.mapOfEq
+      ((transPath f y y).comp (.prodMk (.const _ e) (.id (Path y y)))) he').range := by
+  -- The fibre of the projection over the source point of `e` is the loop space of `Y` at `y`.
+  let p : _root_.TopCat.of (MappingPathFiber f y) ⟶ .of X := _root_.TopCat.ofHom (proj f y)
+  have hp : TopCat.serreFibrations p := (isHurewiczFibration_proj.{0} f y).mem_serreFibrations
+  let E := (projFiberHomotopyEquivLoopSpace f y e.val.1 (toPath f y e)).symm
+  let i : C(Path y y, p.fiber e.val.1) := E.toFun
+  have hi : (p.fiberι e.val.1).hom.comp i =
+      (transPath f y y).comp (.prodMk (.const _ e) (.id (Path y y))) := by
+    refine ContinuousMap.ext fun ω ↦ (TopCat.Hom.fiberι_apply p _ (i ω)).trans <|
+      Subtype.ext <| (congrArg (·.val.val)
+        (projFiberHomotopyEquivLoopSpace_symm_apply f y e.val.1 (toPath f y e) ω)).trans ?_
+    rw [projFiberHomeomorphPath_symm_val_val]
+    exact Prod.ext (transPath_val_fst f y e ω).symm (transPath_val_snd f y e ω).symm
+  have hi' : p.fiberι e.val.1 (i (.refl y)) = e' := (DFunLike.congr_fun hi _).trans he'
+  have hpe : proj f y e' = e.val.1 := by
+    rw [proj_apply, ← he']
+    exact transPath_val_fst f y e (.refl y)
+  intro c hc
+  rw [← FundamentalGroup.ker_mapOfEq (proj f y) hpe] at hc
+  obtain ⟨d, rfl⟩ := (TopCat.range_mapOfEq_fiberι hp _ hi' hpe).ge hc
+  obtain ⟨d, rfl⟩ := (E.fundamentalGroup_map_bijective (Path.refl y)).surjective d
+  rw [← FundamentalGroup.mapOfEq_rfl]
+  exact ⟨d, (FundamentalGroup.mapOfEq_mapOfEq_eq_mapOfEq hi rfl hi' he' d).symm⟩
 
-/-- The loops of a homotopy fibre of `f` that become null-homotopic in the source of `f` form a
-commutative subgroup of the fundamental group of the homotopy fibre: they come from `π₂` of the
-target. -/
-theorem isMulCommutative_ker_fundamentalGroupMap_proj :
-    IsMulCommutative (FundamentalGroup.map (proj f y) e).ker :=
-  (range_ker_fundamentalGroupMap_proj f e).2
+/-- **The kernel of `π₁(Fib f) → π₁(X)` is central.** The loops of a homotopy fibre of `f` that
+become null-homotopic in the source of `f` commute with all loops of the homotopy fibre: they come
+from loops of loops in the target, which act on the homotopy fibre by concatenation. -/
+theorem ker_fundamentalGroupMap_proj_le_center :
+    (FundamentalGroup.map (proj f y) e).ker ≤
+      Subgroup.center (FundamentalGroup (MappingPathFiber f y) e) := by
+  intro c hc
+  -- Concatenating the constant loop is a homotopy equivalence `T` over the source of `f`.
+  let T : C(MappingPathFiber f y, MappingPathFiber f y) := transport f (.refl y)
+  have hT' : T.IsWeakHomotopyEquivalence :=
+    .of_homotopic .id ⟨(transport_refl_homotopicWith f y).symm.some.toHomotopy⟩
+  have hT : Function.Injective (FundamentalGroup.map T e) :=
+    (hT'.bijective_fundamentalGroupMap e).injective
+  have hTc : FundamentalGroup.map T e c ∈ (FundamentalGroup.map (proj f y) (T e)).ker := by
+    have h : proj f y (T e) = proj f y e := DFunLike.congr_fun (proj_comp_transport f _) e
+    rw [← FundamentalGroup.ker_mapOfEq _ h, MonoidHom.mem_ker, ← FundamentalGroup.mapOfEq_rfl,
+      FundamentalGroup.mapOfEq_mapOfEq_eq_mapOfEq (proj_comp_transport f _) rfl h rfl,
+      FundamentalGroup.mapOfEq_rfl]
+    exact hc
+  obtain ⟨d, hd⟩ := ker_le_range_mapOfEq_transPath f e (transport_apply f _ e).symm hTc
+  refine Subgroup.mem_center_iff.2 fun a ↦ hT ?_
+  rw [map_mul, map_mul, ← hd, ← FundamentalGroup.mapOfEq_rfl]
+  exact FundamentalGroup.commute_mapOfEq_of_prod (transPath f y y)
+    (fun q ↦ (transport_apply f _ q).symm) (fun _ ↦ rfl) rfl _ a d
 
 /-- If `f` is injective on fundamental groups, its homotopy fibres have commutative fundamental
 groups. -/
 theorem isMulCommutative_fundamentalGroup_of_injective
     (hf : Function.Injective (FundamentalGroup.map f (proj f y e))) :
     IsMulCommutative (FundamentalGroup (MappingPathFiber f y) e) := by
-  have := isMulCommutative_ker_fundamentalGroupMap_proj f e
   have hk : (FundamentalGroup.map (proj f y) e).ker = ⊤ := by
     rw [MonoidHom.ker_eq_top_iff, ← MonoidHom.range_eq_bot_iff, range_fundamentalGroupMap_proj]
     exact (MonoidHom.ker_eq_bot_iff _).2 hf
-  rw [hk] at this
-  exact Subgroup.topEquiv.surjective.isMulCommutative
+  exact Subgroup.center_eq_top_iff.1 <|
+    top_le_iff.1 (hk.ge.trans (ker_fundamentalGroupMap_proj_le_center f e))
 
 end TauCeti.MappingPathFiber
 

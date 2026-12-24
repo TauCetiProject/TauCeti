@@ -9,6 +9,7 @@ public import Mathlib.GroupTheory.IsPerfect
 public import TauCeti.AlgebraicTopology.Homotopy.Whitehead
 public import TauCeti.AlgebraicTopology.Singular.Acyclic.Map
 import TauCeti.AlgebraicTopology.FundamentalGroup.Basic
+import TauCeti.AlgebraicTopology.FundamentalGroup.WeakHomotopyEquivalence
 import TauCeti.AlgebraicTopology.Homotopy.Hurewicz.Comparison
 import TauCeti.AlgebraicTopology.Homotopy.Hurewicz.One.ULift
 import TauCeti.Topology.Homotopy.MappingPath.Exact
@@ -113,7 +114,7 @@ theorem isNConnected_one (hf : f.IsAcyclicMap) : f.IsNConnected 1 := by
 /-- An acyclic map is injective on path components: two points of the source are joined by a path
 exactly when their images are. -/
 theorem joined_iff (hf : f.IsAcyclicMap) {a b : X} : Joined (f a) (f b) ↔ Joined a b :=
-  f.joined_iff_of_injective_homotopyGroupMap (hf.isNConnected_one.injective 0 one_pos a)
+  hf.isNConnected_one.joined_iff le_rfl
 
 /-- The source of an acyclic map is path-connected exactly when its target is. -/
 theorem pathConnectedSpace_iff (hf : f.IsAcyclicMap) :
@@ -122,9 +123,8 @@ theorem pathConnectedSpace_iff (hf : f.IsAcyclicMap) :
 
 /-- **Acyclic maps are surjective on fundamental groups**, at every base point. -/
 theorem surjective_fundamentalGroupMap (hf : f.IsAcyclicMap) (x : X) :
-    Function.Surjective (FundamentalGroup.map f x) := by
-  rw [← FundamentalGroup.mapOfEq_rfl, ← HomotopyGroup.surjective_map_iff_surjective_mapOfEq]
-  exact hf.isNConnected_one.surjective 1 le_rfl x
+    Function.Surjective (FundamentalGroup.map f x) :=
+  hf.isNConnected_one.surjective_fundamentalGroupMap le_rfl x
 
 /-- **The kernel of an acyclic map on fundamental groups is perfect**, at every base point: it is
 the image of the fundamental group of the homotopy fibre, which is perfect. -/
@@ -148,10 +148,8 @@ theorem isPerfect_ker_fundamentalGroupMap (hf : f.IsAcyclicMap) (x : X) :
 groups.** -/
 theorem isWeakHomotopyEquivalence_iff (hf : f.IsAcyclicMap) :
     f.IsWeakHomotopyEquivalence ↔ ∀ x, Function.Injective (FundamentalGroup.map f x) := by
-  refine ⟨fun h x ↦ ?_, fun h ↦
+  refine ⟨fun h x ↦ (h.bijective_fundamentalGroupMap x).injective, fun h ↦
     (isWeakHomotopyEquivalence_iff_forall_mappingPathFiber f).2 fun y ↦ ?_⟩
-  · rw [← FundamentalGroup.mapOfEq_rfl]
-    exact (h.mapOfEq_bijective rfl).injective
   -- The fundamental group of the homotopy fibre is perfect and commutative, hence trivial.
   have := hf.isAcyclicSpace y
   refine ⟨inferInstance, fun e ↦ ?_⟩
