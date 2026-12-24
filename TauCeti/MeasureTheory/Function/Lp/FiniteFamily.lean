@@ -34,38 +34,39 @@ open scoped ENNReal
 
 namespace TauCeti
 
-variable {α ι κ E F : Type*} [MeasurableSpace α] {μ : Measure α}
+variable {α ι : Type*} [MeasurableSpace α] {μ : Measure α}
   [Finite ι] [MeasurableSpace ι] [MeasurableSingletonClass ι] {ρ : Measure ι}
-  [Finite κ] [MeasurableSpace κ] [MeasurableSingletonClass κ] {σ : Measure κ}
-  [NormedAddCommGroup E] [NormedAddCommGroup F] {p : ℝ≥0∞} [Fact (1 ≤ p)]
+  {p : ℝ≥0∞}
 
-omit [Fact (1 ≤ p)] in
-/-- The finite weighted section norm of representatives of Lᵖ classes is a.e. measurable,
-even when the measure of the Bochner variable is not σ-finite. -/
-theorem aemeasurable_eLpNorm_finite (f : ι → Lp E p μ) (hp0 : p ≠ 0) (hp : p ≠ ∞) :
+/-- The finite weighted section norm of a.e. strongly measurable functions is a.e. measurable,
+even when `μ` is not σ-finite. -/
+theorem aemeasurable_eLpNorm_finite {ε : Type*} [TopologicalSpace ε] [ContinuousENorm ε]
+    (f : ι → α → ε) (hf : ∀ i, AEStronglyMeasurable (f i) μ) (hp0 : p ≠ 0) (hp : p ≠ ∞) :
     AEMeasurable (fun t ↦ eLpNorm (fun i ↦ f i t) p ρ) μ := by
   let := Fintype.ofFinite ι
   simp_rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hp
-    (AEStronglyMeasurable.of_discrete), lintegral_fintype]
+    AEStronglyMeasurable.of_discrete, lintegral_fintype]
   exact (Finset.aemeasurable_fun_sum _ fun i _ ↦
-    ((Lp.aestronglyMeasurable (f i)).eNorm.pow_const _).mul_const _).pow_const _
+    ((hf i).eNorm.pow_const _).mul_const _).pow_const _
 
-/-- Finite weighted Lᵖ norms commute with the Bochner Lᵖ norm, in powered integral form.
-Neither measure is required to be σ-finite. -/
-theorem lintegral_eLpNorm_finite_rpow (f : ι → Lp E p μ) (hp : p ≠ ∞) :
-    ∫⁻ t, eLpNorm (fun i ↦ f i t) p ρ ^ p.toReal ∂μ = eLpNorm f p ρ ^ p.toReal := by
+/-- Finite weighted `Lᵖ` section seminorms commute with the outer `Lᵖ` seminorm in powered
+integral form. Neither measure is required to be σ-finite. -/
+theorem lintegral_eLpNorm_finite_rpow {ε : Type*} [TopologicalSpace ε] [ContinuousENorm ε]
+    (f : ι → α → ε) (hf : ∀ i, AEStronglyMeasurable (f i) μ) (hp0 : p ≠ 0) (hp : p ≠ ∞) :
+    ∫⁻ t, eLpNorm (fun i ↦ f i t) p ρ ^ p.toReal ∂μ =
+      ∫⁻ i, eLpNorm (f i) p μ ^ p.toReal ∂ρ := by
   let := Fintype.ofFinite ι
-  have hp0 : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
   simp_rw [← lintegral_rpow_enorm_eq_eLpNorm_rpow hp0 hp
-    (AEStronglyMeasurable.of_discrete), lintegral_fintype]
-  rw [lintegral_finsetSum']
-  · apply Finset.sum_congr rfl
-    intro i _
-    rw [lintegral_mul_const'' _ ((Lp.aestronglyMeasurable (f i)).eNorm.pow_const _),
-      lintegral_rpow_enorm_eq_eLpNorm_rpow hp0 hp (Lp.aestronglyMeasurable (f i)),
-      Lp.eNorm_def]
-  · intro i _
-    exact ((Lp.aestronglyMeasurable (f i)).eNorm.pow_const _).mul_const _
+    AEStronglyMeasurable.of_discrete, lintegral_fintype]
+  rw [lintegral_finsetSum' _ (fun i _ ↦ ((hf i).eNorm.pow_const _).mul_const _)]
+  apply Finset.sum_congr rfl
+  intro i _
+  rw [lintegral_mul_const'' _ ((hf i).eNorm.pow_const _),
+    lintegral_rpow_enorm_eq_eLpNorm_rpow hp0 hp (hf i)]
+
+variable {κ E F : Type*}
+  [Finite κ] [MeasurableSpace κ] [MeasurableSingletonClass κ] {σ : Measure κ}
+  [NormedAddCommGroup E] [NormedAddCommGroup F] [Fact (1 ≤ p)]
 
 /-- An a.e. comparison between finite section norms gives the same comparison for the
 Lᵖ-valued families, with no change in the constant. The two finite index sets and their
@@ -77,9 +78,15 @@ theorem eLpNorm_le_mul_of_ae_section_le (f : ι → Lp E p μ) (g : κ → Lp F 
   have hp0 : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
   rw [← ENNReal.rpow_le_rpow_iff (ENNReal.toReal_pos hp0 hp), ENNReal.mul_rpow_of_nonneg _ _
     (ENNReal.toReal_nonneg)]
-  rw [← lintegral_eLpNorm_finite_rpow f hp,
-    ← lintegral_eLpNorm_finite_rpow g hp,
-    ← lintegral_const_mul'' _ ((aemeasurable_eLpNorm_finite g hp0 hp).pow_const _)]
+  have hf := lintegral_eLpNorm_finite_rpow (fun i t ↦ f i t)
+    (fun i ↦ Lp.aestronglyMeasurable (f i)) hp0 hp (ρ := ρ)
+  have hg := lintegral_eLpNorm_finite_rpow (fun i t ↦ g i t)
+    (fun i ↦ Lp.aestronglyMeasurable (g i)) hp0 hp (ρ := σ)
+  simp only [← Lp.eNorm_def,
+    lintegral_rpow_enorm_eq_eLpNorm_rpow hp0 hp AEStronglyMeasurable.of_discrete] at hf hg
+  rw [← hf, ← hg,
+    ← lintegral_const_mul'' _ ((aemeasurable_eLpNorm_finite (fun i t ↦ g i t)
+      (fun i ↦ Lp.aestronglyMeasurable (g i)) hp0 hp).pow_const _)]
   exact lintegral_mono_ae (h.mono fun t ht ↦ by
     simpa only [ENNReal.mul_rpow_of_nonneg _ _ ENNReal.toReal_nonneg] using
       ENNReal.rpow_le_rpow ht ENNReal.toReal_nonneg)

@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Data.Option.NAry
 public import Mathlib.Logic.Equiv.Option
-public import TauCeti.RepresentationTheory.Crystal.Kashiwara.Tensor
+public import TauCeti.RepresentationTheory.Crystal.Kashiwara.Tensor.Basic
 
 /-!
 # Morphisms of Kashiwara crystals

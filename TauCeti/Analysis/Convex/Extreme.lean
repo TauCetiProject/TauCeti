@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Convex.Combination
 public import Mathlib.Analysis.Convex.Extreme
 public import TauCeti.Analysis.Convex.Intrinsic
+import TauCeti.Geometry.Convex.Cone.FiniteDuality
 import TauCeti.LinearAlgebra.AffineSpace.Independent
 
 /-!
@@ -39,7 +40,9 @@ topological, field, linear-order, or finite-dimensional assumptions.
 Over a linearly ordered field, an extreme subset `B` of `A` absorbs every point with strictly
 positive weight in a nonnegative convex combination that lands in `B`, as long as the convex hull
 of the combined points lies in `A` (`IsExtreme.mem_of_centerMass_mem`); its finite-set form with
-strictly positive weights is `IsExtreme.subset_of_centerMass_mem`.
+strictly positive weights is `IsExtreme.subset_of_centerMass_mem`. The convex hull of a nonempty
+finite set has an extreme point (`Set.Finite.extremePoints_convexHull_nonempty`), with no topology
+or finite dimension.
 
 Over a linearly ordered field with the order topology, an extreme subset meeting the intrinsic
 interior of its ambient set is the whole set (`IsExtreme.eq_of_mem_intrinsicInterior`); hence
@@ -294,6 +297,24 @@ theorem IsExtreme.subset_of_centerMass_mem (hAB : IsExtreme 𝕜 A B) {s : Finse
     (hB : s.centerMass w id ∈ B) : (s : Set E) ⊆ B := fun i hi ↦
   hAB.mem_of_centerMass_mem (t := s) (z := id) (fun j hj ↦ (hw j hj).le)
     (by simpa only [Set.image_id] using hsA) hB (mem_coe.1 hi) (hw i (mem_coe.1 hi))
+
+/-- **The convex hull of a nonempty finite set has an extreme point**, over any linearly ordered
+field and without a topology. -/
+theorem Set.Finite.extremePoints_convexHull_nonempty {s : Set E} (hs : s.Finite)
+    (hne : s.Nonempty) : ((convexHull 𝕜 s).extremePoints 𝕜).Nonempty := by
+  induction s, hs using Set.Finite.induction_on with
+  | empty => exact absurd hne not_nonempty_empty
+  | @insert a s _ hs ih =>
+    by_cases ha : a ∈ convexHull 𝕜 s
+    · rw [(convexHull_mono (subset_insert a s)).antisymm'
+        (convexHull_min (insert_subset ha (subset_convexHull 𝕜 s)) (convex_convexHull 𝕜 s))]
+      exact ih (convexHull_nonempty_iff.mp ⟨a, ha⟩)
+    · -- A linear functional separating `a` from `s` has a strict maximum at `a`.
+      rw [hs.mem_convexHull_iff_forall_exists_apply_le] at ha
+      push Not at ha
+      obtain ⟨f, hf⟩ := ha
+      exact ⟨a, TauCeti.mem_extremePoints_convexHull_of_strict_max (mem_insert a s) f
+        fun q hq hqa ↦ hf q (hq.resolve_left hqa)⟩
 
 end LinearOrderedField
 

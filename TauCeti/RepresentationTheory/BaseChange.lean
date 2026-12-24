@@ -108,6 +108,8 @@ to torsion modules and do not require the coefficient algebra to be flat.
   fixed vector.
 * `Representation.character_baseChange`: the character of a base-changed representation is the
   image of the character.
+* `Representation.character_baseChange_eq_algebraMap_trace`: the same for a finite free module over
+  a commutative ring.
 * `FDRep.character_baseChange`: the same for the scalar extension of an object of `FDRep`.
 * `TauCeti.ClassFunction.ofFDRep_baseChange`: the same as class functions, the coefficients changed
   along `algebraMap K L`.
@@ -124,6 +126,8 @@ to torsion modules and do not require the coefficient algebra to be flat.
 * `Representation.Equiv.baseChange`: base change transports an equivalence of representations.
 * `Representation.baseChangeSelfEquiv`: extension of scalars to the coefficient ring itself is
   equivalent to the original representation.
+* `Representation.baseChangeTrivialEquiv`: the base change to `A` of the trivial representation on
+  `R` is the trivial representation on `A`.
 * `Representation.baseChangeTowerEquiv`: extension of scalars along a tower `R → A → B` in two
   stages is equivalent to extension to `B` at once.
 * `Representation.nonempty_equiv_of_forall_nonempty_equiv_baseChange`: over a finite product of
@@ -224,6 +228,25 @@ theorem baseChangeSelfEquiv_tmul (ρ : Representation R G V) (r : R) (v : V) :
 theorem baseChangeSelfEquiv_symm_apply (ρ : Representation R G V) (v : V) :
     ρ.baseChangeSelfEquiv.symm v = 1 ⊗ₜ v :=
   _root_.TensorProduct.lid_symm_apply v
+
+variable (G R A) in
+/-- **The base change of the trivial representation on `R` is the trivial representation on `A`**:
+`A ⊗[R] R ≃ A`, `a ⊗ r ↦ r • a` (Mathlib's `TensorProduct.AlgebraTensorModule.rid`), is an
+equivalence of representations. -/
+def baseChangeTrivialEquiv : (baseChange A (trivial R G R)).Equiv (trivial A G A) :=
+  .mk (TensorProduct.AlgebraTensorModule.rid R A A) fun g ↦ by ext; simp
+
+/-- The identification `A ⊗[R] R ≃ A` is the scalar multiplication on pure tensors. -/
+@[simp]
+theorem baseChangeTrivialEquiv_tmul (a : A) (r : R) :
+    baseChangeTrivialEquiv G R A (a ⊗ₜ r) = r • a :=
+  TensorProduct.AlgebraTensorModule.rid_tmul A r a
+
+/-- The inverse of the identification `A ⊗[R] R ≃ A` sends `a` to `a ⊗ 1`. -/
+@[simp]
+theorem baseChangeTrivialEquiv_symm_apply (a : A) :
+    (baseChangeTrivialEquiv G R A).symm a = a ⊗ₜ 1 :=
+  TensorProduct.AlgebraTensorModule.rid_symm_apply R A a
 
 end BaseChange
 
@@ -588,6 +611,15 @@ variable {V : Type*} [AddCommGroup V] [Module K V]
 
 namespace Representation
 
+/-- The character of the base change of a representation on a finite free module over a commutative
+ring is the image of the trace. Over a field see `Representation.character_baseChange`, which needs
+no finiteness. -/
+theorem character_baseChange_eq_algebraMap_trace {R A M G : Type*} [CommRing R] [CommRing A]
+    [Algebra R A] [AddCommGroup M] [Module R M] [Module.Free R M] [Module.Finite R M] [Monoid G]
+    (ρ : Representation R G M) (g : G) :
+    (baseChange A ρ).character g = algebraMap R A (LinearMap.trace R M (ρ g)) := by
+  rw [character, baseChange_apply, LinearMap.trace_baseChange]
+
 /-- **The character is unchanged by base change**, read through the structure map: the character of
 `L ⊗[K] V` at `g` is the image in `L` of the character of `V` at `g`, because the trace of a
 base-changed endomorphism is the image of its trace. -/
@@ -596,7 +628,7 @@ theorem character_baseChange {G : Type*} [Monoid G]
     (ρ : Representation K G V) (g : G) :
     (baseChange L ρ).character g = algebraMap K L (ρ.character g) := by
   by_cases hV : FiniteDimensional K V
-  · simp [character, baseChange_apply, LinearMap.trace_baseChange]
+  · exact character_baseChange_eq_algebraMap_trace ρ g
   · -- Both traces are `0`: `L ⊗[K] V` is finite-dimensional over `L` only if `V` is over `K`.
     have hL : ¬ FiniteDimensional L (L ⊗[K] V) := fun h => hV (by
       have h' := Module.rank_lt_aleph0_iff.2 h

@@ -517,34 +517,36 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
   [FiniteDimensional ℂ G'] [Fact (finrank ℝ E = 2 * finrank ℂ G')]
 
 /-- **Independence of the tame almost complex structure, on tori.** If `J` and `K` are both tamed
-by `σ`, the tangent bundles `(TM, J)` and `(TM, K)` have the same clutching number on every map
-`u` of the torus, read as a map of the square agreeing on opposite edges, for any complex model
-fibres `G` and `G'` and any smoothness levels `n` and `m` at which `J` and `K` are regarded. -/
+by `σ`, the tangent bundles `(TM, J)` and `(TM, K)` have the same torus clutching number on every
+map `u` of the square, for any complex model fibres `G` and `G'` and any smoothness levels `n` and
+`m` at which `J` and `K` are regarded. -/
 theorem Tames.torusClutchingNumber_eq (hJ : σ.Tames J) (hK : σ.Tames K) (n m : ℕ∞)
-    (u : C(Fin 2 → unitInterval, M)) (hR : ∀ t, u ![1, t] = u ![0, t])
-    (hT : ∀ s, u ![s, 1] = u ![s, 0]) :
+    (u : C(Fin 2 → unitInterval, M)) :
     torusClutchingNumber G' (K.toContMDiff m).toContinuousComplexStructure.Fiber u =
       torusClutchingNumber G (J.toContMDiff n).toContinuousComplexStructure.Fiber u :=
   Bundle.ContinuousComplexStructure.torusClutchingNumber_fiber_eq
-    (fun _ _ ↦ hJ.eq_zero_of_apply_apply_eq hK n m) G G' u hR hT
+    (fun _ _ ↦ hJ.eq_zero_of_apply_apply_eq hK n m) G G' u
 
 /-- **An anti-symplectic diffeomorphism homotopic to the identity kills the first Chern number on
 tori.** If a diffeomorphism `h` of `M` pulls `σ` back to `-σ` and is homotopic to the identity,
 then for every almost complex structure `J` tamed by `σ`, the clutching number of `(TM, J)`
-vanishes on every map `u` of the torus. The maps `u` and `h ∘ u` have the same clutching number,
-since the homotopy moves one into the other through maps of the torus, and opposite clutching
-numbers, since the differential of `h` is conjugate linear from `(TM, -h^* J)` to `(TM, J)` and
-`-h^* J` is tamed by `σ`. -/
+vanishes on every map `u` of the square. If `u` agrees on opposite edges, then `u` and `h ∘ u` have
+the same clutching number, since the homotopy moves one into the other through maps of the torus,
+and opposite clutching numbers, since the differential of `h` is conjugate linear from
+`(TM, -h^* J)` to `(TM, J)` and `-h^* J` is tamed by `σ`. -/
 theorem Tames.torusClutchingNumber_eq_zero_of_mpullback_eq_neg (hJ : σ.Tames J) (n : ℕ∞)
     (h : M ≃ₘ⟮I, I⟯ M) (hh : SmoothForm.mpullback h h.contMDiff σ = -σ)
-    (H : (ContinuousMap.id M).Homotopy ⟨h, h.continuous⟩) (u : C(Fin 2 → unitInterval, M))
-    (hR : ∀ t, u ![1, t] = u ![0, t]) (hT : ∀ s, u ![s, 1] = u ![s, 0]) :
+    (H : (ContinuousMap.id M).Homotopy ⟨h, h.continuous⟩) (u : C(Fin 2 → unitInterval, M)) :
     torusClutchingNumber G (J.toContMDiff n).toContinuousComplexStructure.Fiber u = 0 := by
+  by_cases hu : (∀ t, u ![1, t] = u ![0, t]) ∧ ∀ s, u ![s, 1] = u ![s, 0]
+  swap
+  · exact torusClutchingNumber_eq_zero_of_not_periodic hu
+  obtain ⟨hR, hT⟩ := hu
   have hK : σ.Tames (-J.pullback h) := (hh ▸ hJ.pullback h).neg
   -- The differential of `h` reverses the clutching number, from `-h^* J` to `J`.
   have hneg := torusClutchingNumber_map_of_conjugateLinear (F := G) (F' := G) ⟨h, h.continuous⟩
     (IsNondegenerate.mfderivConjFiberEquiv h J)
-    (IsNondegenerate.continuous_mfderivFiberRealEquiv G G _ h J) u hR hT
+    (IsNondegenerate.continuous_mfderivFiberRealEquiv G G _ h J) u fun _ ↦ ⟨hR, hT⟩
   -- The homotopy from the identity to `h`, along `u`, is a homotopy through maps of the torus.
   let Hu : C(unitInterval × (Fin 2 → unitInterval), M) :=
     ⟨fun q ↦ H (q.1, u q.2), H.continuous.comp (continuous_fst.prodMk (u.continuous.comp
@@ -555,8 +557,8 @@ theorem Tames.torusClutchingNumber_eq_zero_of_mpullback_eq_neg (hJ : σ.Tames J)
   have h0 : Hu.curry 0 = u := ContinuousMap.ext fun y ↦ H.apply_zero (u y)
   have h1 : Hu.curry 1 = (⟨h, h.continuous⟩ : C(M, M)).comp u :=
     ContinuousMap.ext fun y ↦ H.apply_one (u y)
-  rw [h0, h1, hneg, Tames.torusClutchingNumber_eq G G hJ hK ⊤ ⊤ u hR hT] at hhom
-  rw [Tames.torusClutchingNumber_eq G G hJ hJ ⊤ n u hR hT]
+  rw [h0, h1, hneg, Tames.torusClutchingNumber_eq G G hJ hK ⊤ ⊤ u] at hhom
+  rw [Tames.torusClutchingNumber_eq G G hJ hJ ⊤ n u]
   omega
 
 end TauCeti.SmoothTwoForm
@@ -593,11 +595,8 @@ theorem torusChernNumber_eq_torusClutchingNumber (h : σ.IsNondegenerate) (hJ : 
     h.torusChernNumber u =
       torusClutchingNumber G (J.toContMDiff n).toContinuousComplexStructure.Fiber u := by
   have : Fact _ := ⟨h.two_mul_finrank_euclideanSpace (u 0)⟩
-  by_cases hu : (∀ t, u ![1, t] = u ![0, t]) ∧ ∀ s, u ![s, 1] = u ![s, 0]
-  · exact Tames.torusClutchingNumber_eq G (EuclideanSpace ℂ (Fin (finrank ℝ E / 2))) hJ
-      (exists_compatible h).choose_spec.tames n ⊤ u hu.1 hu.2
-  · rw [torusChernNumber, torusClutchingNumber_eq_zero_of_not_periodic hu,
-      torusClutchingNumber_eq_zero_of_not_periodic hu]
+  exact Tames.torusClutchingNumber_eq G (EuclideanSpace ℂ (Fin (finrank ℝ E / 2))) hJ
+    (exists_compatible h).choose_spec.tames n ⊤ u
 
 /-- The first Chern number of a map of the square that does not agree on opposite edges, and so is
 not a map of the torus, is `0`. -/

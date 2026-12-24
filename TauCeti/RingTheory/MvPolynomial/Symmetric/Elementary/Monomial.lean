@@ -100,9 +100,7 @@ theorem coeff_esymmPart_eq_zeroOneMatrixCount (μ : n.Partition) {e : σ →₀ 
     (he : e.degree = n) :
     (esymmPart σ R μ).coeff e = μ.zeroOneMatrixCount (weightPartition e he) := by
   -- `e_μ` is symmetric, so its coefficient at `x^e` is the one at the sorted monomial.
-  obtain ⟨hs, -⟩ := mem_symmetricHomogeneousSubmodule.mp
-    (esymmPart_mem_symmetricHomogeneousSubmodule (σ := σ) (R := R) μ)
-  rw [coeff_eq_coeff_partWeight hs he,
+  rw [coeff_eq_coeff_partWeight (esymmPart_isSymmetric R μ) he,
     coeff_partWeight_esymmPart R μ _ (card_parts_weightPartition_le e he)]
 
 variable (σ) in
