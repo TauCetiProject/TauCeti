@@ -7,17 +7,19 @@ module
 
 public import Mathlib.NumberTheory.Padics.RingHoms
 public import TauCeti.Algebra.AddCircle
+public import TauCeti.Algebra.GroupAction.TypeTags
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Cyclotomic.Character
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Over
 public import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.Basic
 import TauCeti.Algebra.BigOperators.GroupWithZero.Units
 import TauCeti.Data.ZMod.Pow
+import TauCeti.FieldTheory.IsAlgClosed.Units
 import TauCeti.NumberTheory.Cyclotomic.Kolyvagin.Derivative.Sum
 import TauCeti.NumberTheory.Cyclotomic.PlaceFrobenius
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.AboveLevel
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.CyclotomicInertia
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.Tame.Generator
-import TauCeti.NumberTheory.Padics.HeightOneSpectrum
+import TauCeti.NumberTheory.Padics.HeightOneSpectrum.Norm
 import TauCeti.RingTheory.RootsOfUnity.ZMod
 import TauCeti.RingTheory.Valuation.Basic
 import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.InertiaSubgroup
@@ -29,7 +31,6 @@ Let `Ω` be the algebraic closure of `ℚ` and `ζ ∈ Ωˣ` a primitive `m`-th 
 sets up the arithmetic of `m`-th roots of unity in `Ωˣ` used to build Kolyvagin's cocycles, with the
 group of units written additively.
 
-* `TauCeti.GaloisRep.Kolyvagin.unitsAct g`: the action of `g ∈ Gal(Ω/ℚ)` on `Additive Ωˣ`.
 * `TauCeti.GaloisRep.Kolyvagin.rootHom`: `t ↦ ζᵗ` from `ℤ/m` to `Additive Ωˣ`.
 * `TauCeti.GaloisRep.Kolyvagin.commutatorLog γ y g`: the exponent `t` with
   `γ y / (g γ g⁻¹) y = ζᵗ`.
@@ -46,7 +47,7 @@ group of units written additively.
   acts on `ℚ/ℤ`, through the cyclotomic character, by any prescribed unit on the `q`-torsion.
 * `TauCeti.GaloisRep.Kolyvagin.sum_sub_mem_principal`: the congruence between Frobenius and inertia
   at a place above `q` behind Kolyvagin's relation.
-* `TauCeti.GaloisRep.Kolyvagin.exists_mem_inertiaGroup_unitsAct_sub_eq`: at a place above `p`, some
+* `TauCeti.GaloisRep.Kolyvagin.exists_mem_inertiaGroup_smul_sub_eq`: at a place above `p`, some
   element of inertia moves an `m`-th root of `p` by `ζ`.
 
 ## Provenance
@@ -56,8 +57,7 @@ https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6
 Copyright 2026 Anthropic, PBC), which descends from grh-lean (https://github.com/lsernau/grh-lean,
 commit `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC). There
 the units of `Ω` are a type of their own with a Galois representation, and places are bundled
-structures; here the action is `Units.map` written additively and places are valuation subrings of
-`Ω`.
+structures; here the action is `Additive.distribMulAction` and places are valuation subrings of `Ω`.
 -/
 
 public section
@@ -75,37 +75,22 @@ local notation "Ω" => AlgebraicClosure ℚ
 noncomputable abbrev cycMod (M : ℕ) [NeZero M] : Gal(Ω/ℚ) →* (ZMod M)ˣ :=
   localModularCyclotomicCharacter ℚ M
 
-/-- `g` acting on the additive group of units of `Ω`. -/
-@[expose] noncomputable def unitsAct (g : Gal(Ω/ℚ)) : Additive Ωˣ →+ Additive Ωˣ :=
-  (Units.map (g : Ω →* Ω)).toAdditive
-
-theorem coe_toMul_unitsAct (g : Gal(Ω/ℚ)) (u : Additive Ωˣ) :
-    ((unitsAct g u).toMul : Ω) = g (u.toMul : Ω) :=
-  rfl
-
-theorem unitsAct_mul (g h : Gal(Ω/ℚ)) (u : Additive Ωˣ) :
-    unitsAct (g * h) u = unitsAct g (unitsAct h u) :=
-  rfl
-
-theorem unitsAct_one (u : Additive Ωˣ) : unitsAct 1 u = u :=
-  rfl
-
 /-- On the `M`-torsion of `Ωˣ`, `g` acts as the power `χ_M(g)`. -/
-theorem unitsAct_eq_nsmul {M : ℕ} [NeZero M] (g : Gal(Ω/ℚ)) {u : Additive Ωˣ}
+theorem smul_eq_val_cycMod_nsmul {M : ℕ} [NeZero M] (g : Gal(Ω/ℚ)) {u : Additive Ωˣ}
     (hu : M • u = 0) :
-    unitsAct g u = (cycMod M g : ZMod M).val • u := by
+    g • u = (cycMod M g : ZMod M).val • u := by
   have hmem : u.toMul ∈ rootsOfUnity M Ω := by
     rw [mem_rootsOfUnity, ← toMul_nsmul, hu, toMul_zero]
   apply Additive.toMul.injective
   apply Units.ext
-  rw [coe_toMul_unitsAct, toMul_nsmul, Units.val_pow_eq_pow_val]
+  rw [toMul_nsmul, Units.val_pow_eq_pow_val]
   exact localModularCyclotomicCharacter_spec ℚ M g hmem
 
 /-- Roots of unity of order `m` moved alike by `γ` and by its conjugate `g γ g⁻¹`. -/
-theorem unitsAct_conj {m : ℕ} [NeZero m] (γ g : Gal(Ω/ℚ)) {u : Additive Ωˣ}
-    (hu : m • u = 0) : unitsAct γ u = unitsAct (g * γ * g⁻¹) u := by
-  rw [unitsAct_eq_nsmul γ hu, unitsAct_eq_nsmul (g * γ * g⁻¹) hu, map_mul, map_mul, map_inv,
-    mul_comm (cycMod m g), mul_assoc, mul_inv_cancel, mul_one]
+theorem smul_eq_conj_smul {m : ℕ} [NeZero m] (γ g : Gal(Ω/ℚ)) {u : Additive Ωˣ}
+    (hu : m • u = 0) : γ • u = (g * γ * g⁻¹) • u := by
+  rw [smul_eq_val_cycMod_nsmul γ hu, smul_eq_val_cycMod_nsmul (g * γ * g⁻¹) hu, map_mul, map_mul,
+    map_inv, mul_comm (cycMod m g), mul_assoc, mul_inv_cancel, mul_one]
 
 variable {m : ℕ} [NeZero m] {ζ : Ωˣ} (hζ : IsPrimitiveRoot ζ m)
 
@@ -133,16 +118,16 @@ theorem nsmul_rootHom (t : ZMod m) : m • rootHom hζ t = 0 := by
 /-- The exponent `t` with `γ y / (g γ g⁻¹) y = ζᵗ`, when this quotient is an `m`-th root of unity
 (and an unspecified value otherwise). -/
 noncomputable def commutatorLog (γ : Gal(Ω/ℚ)) (y : Additive Ωˣ) (g : Gal(Ω/ℚ)) : ZMod m :=
-  Function.invFun (rootHom hζ) (unitsAct γ y - unitsAct (g * γ * g⁻¹) y)
+  Function.invFun (rootHom hζ) (γ • y - (g * γ * g⁻¹) • y)
 
 theorem rootHom_commutatorLog {γ g : Gal(Ω/ℚ)} {y : Additive Ωˣ}
-    (h : m • (unitsAct γ y - unitsAct (g * γ * g⁻¹) y) = 0) :
-    rootHom hζ (commutatorLog hζ γ y g) = unitsAct γ y - unitsAct (g * γ * g⁻¹) y :=
+    (h : m • (γ • y - (g * γ * g⁻¹) • y) = 0) :
+    rootHom hζ (commutatorLog hζ γ y g) = γ • y - (g * γ * g⁻¹) • y :=
   Function.invFun_eq (exists_rootHom_eq hζ h)
 
 theorem commutatorLog_self (γ : Gal(Ω/ℚ)) (y : Additive Ωˣ) :
     commutatorLog hζ γ y γ = 0 := by
-  have h : unitsAct γ y - unitsAct (γ * γ * γ⁻¹) y = 0 := by
+  have h : γ • y - (γ * γ * γ⁻¹) • y = 0 := by
     rw [mul_inv_cancel_right, sub_self]
   rw [commutatorLog, h, ← map_zero (rootHom hζ)]
   exact Function.leftInverse_invFun (rootHom_injective hζ) 0
@@ -153,38 +138,36 @@ theorem isLocallyConstant_commutatorLog (γ : Gal(Ω/ℚ)) (y : Additive Ωˣ) :
   have h_val : IsLocallyConstant fun g : Gal(Ω/ℚ) ↦ (g * γ * g⁻¹) (y.toMul : Ω) :=
     (Algebra.IsIntegral.isIntegral (R := ℚ) (y.toMul : Ω)).isLocallyConstant_apply.comp_continuous
       (by fun_prop)
-  have h_orbit : IsLocallyConstant fun g : Gal(Ω/ℚ) ↦ unitsAct (g * γ * g⁻¹) y :=
+  have h_orbit : IsLocallyConstant fun g : Gal(Ω/ℚ) ↦ (g * γ * g⁻¹) • y :=
     .desc _ (fun z : Additive Ωˣ ↦ (z.toMul : Ω)) h_val fun _ _ h ↦
       Additive.toMul.injective (Units.ext h)
-  exact h_orbit.comp fun z ↦ Function.invFun (rootHom hζ) (unitsAct γ y - z)
+  exact h_orbit.comp fun z ↦ Function.invFun (rootHom hζ) (γ • y - z)
 
 /-- **The cocycle rule** for the exponents. Let `g` act on the `m`-th roots of unity by `a`, and let
 `g y / y'` be an `m`-th root of unity. If `ζᵗ = γ y / (g' γ g'⁻¹) y`,
 `ζˢ = γ y' / (g g' γ (g g')⁻¹) y'` and `ζ^{s'} = γ y' / (g γ g⁻¹) y'`, then `a t = s - s'`. -/
 theorem nsmul_exponent_eq_sub {γ g g' : Gal(Ω/ℚ)} {y y' : Additive Ωˣ}
     {a : ℕ} {t s s' : ZMod m} (hg : (cycMod m g : ZMod m) = a)
-    (hgy : m • (unitsAct g y - y') = 0)
-    (ht : rootHom hζ t = unitsAct γ y - unitsAct (g' * γ * g'⁻¹) y)
-    (hs : rootHom hζ s = unitsAct γ y' - unitsAct (g * g' * γ * (g * g')⁻¹) y')
-    (hs' : rootHom hζ s' = unitsAct γ y' - unitsAct (g * γ * g⁻¹) y') :
+    (hgy : m • (g • y - y') = 0)
+    (ht : rootHom hζ t = γ • y - (g' * γ * g'⁻¹) • y)
+    (hs : rootHom hζ s = γ • y' - (g * g' * γ * (g * g')⁻¹) • y')
+    (hs' : rootHom hζ s' = γ • y' - (g * γ * g⁻¹) • y') :
     a • t = s - s' := by
   apply rootHom_injective hζ
-  have g_pow : unitsAct g (rootHom hζ t) = a • rootHom hζ t := by
-    rw [unitsAct_eq_nsmul g (nsmul_rootHom hζ t), hg, val_natCast_nsmul (nsmul_rootHom hζ t)]
-  set w := unitsAct g y - y' with hw
-  have hy' : y' = unitsAct g y - w := by rw [hw]; abel
-  have c1 := unitsAct_conj γ g hgy
-  have c2 := unitsAct_conj γ (g * g') hgy
-  have h1 : unitsAct (g * γ * g⁻¹) (unitsAct g y) = unitsAct g (unitsAct γ y) := by
-    rw [← unitsAct_mul, ← unitsAct_mul, inv_mul_cancel_right]
-  have h2 : unitsAct (g * g' * γ * (g * g')⁻¹) (unitsAct g y) =
-      unitsAct g (unitsAct (g' * γ * g'⁻¹) y) := by
-    rw [← unitsAct_mul, ← unitsAct_mul]
+  have g_pow : g • rootHom hζ t = a • rootHom hζ t := by
+    rw [smul_eq_val_cycMod_nsmul g (nsmul_rootHom hζ t), hg, val_natCast_nsmul (nsmul_rootHom hζ t)]
+  set w := g • y - y' with hw
+  have hy' : y' = g • y - w := by rw [hw]; abel
+  have c1 := smul_eq_conj_smul γ g hgy
+  have c2 := smul_eq_conj_smul γ (g * g') hgy
+  have h1 : (g * γ * g⁻¹) • g • y = g • γ • y := by
+    rw [← mul_smul, ← mul_smul, inv_mul_cancel_right]
+  have h2 : (g * g' * γ * (g * g')⁻¹) • g • y = g • (g' * γ * g'⁻¹) • y := by
+    rw [← mul_smul, ← mul_smul]
     congr 1
     group
-  rw [map_nsmul, ← g_pow, map_sub (rootHom hζ), ht, hs, hs', map_sub (unitsAct g), ← h1, ← h2,
-    hy']
-  simp only [map_sub]
+  rw [map_nsmul, ← g_pow, map_sub (rootHom hζ), ht, hs, hs', smul_sub g, ← h1, ← h2, hy']
+  simp only [smul_sub]
   rw [← c1, ← c2]
   abel
 
@@ -200,15 +183,16 @@ theorem mem_principal {A : ValuationSubring Ω} {x : Additive Ωˣ} :
 `g u / uᵃ` is a principal unit at `A`. -/
 theorem sub_nsmul_mem_principal_of_isFrob {A : ValuationSubring Ω} {a k : ℕ} (hk : k ≠ 0)
     {g : Gal(Ω/ℚ)} (hg : A.IsFrob Gal(Ω/ℚ) a g) {u : Additive Ωˣ}
-    (hu : A.valuation ((k • u).toMul : Ω) = 1) : unitsAct g u - a • u ∈ principal A := by
+    (hu : A.valuation ((k • u).toMul : Ω) = 1) : g • u - a • u ∈ principal A := by
   have h_unit : A.valuation (u.toMul : Ω) = 1 := by
     rw [toMul_nsmul, Units.val_pow_eq_pow_val, map_pow] at hu
     exact (pow_eq_one_iff_of_nonneg zero_le hk).mp hu
   have h_cong := ValuationSubring.IsFrob.valuation_smul_sub_pow_lt_one _ A hg (u.toMul : Ω)
     h_unit.le
   have hne : ((u.toMul : Ω) ^ a) ≠ 0 := pow_ne_zero _ (Units.ne_zero _)
-  rw [mem_principal, toMul_sub, toMul_nsmul, Units.val_div_eq_div_val, coe_toMul_unitsAct,
-    Units.val_pow_eq_pow_val, div_sub_one hne, map_div₀, map_pow, h_unit, one_pow, div_one]
+  rw [mem_principal, toMul_sub, toMul_nsmul, Units.val_div_eq_div_val, Additive.toMul_smul,
+    AlgEquiv.smul_units_def, Units.coe_map, MonoidHom.coe_ofClass, Units.val_pow_eq_pow_val,
+    div_sub_one hne, map_div₀, map_pow, h_unit, one_pow, div_one]
   simpa [AlgEquiv.smul_def] using h_cong
 
 /-- **Inertia and the roots of unity.** Let `g` lie in the inertia group of `A` and fix the
@@ -217,18 +201,18 @@ unity. -/
 theorem cycMod_mul_eq_one_of_mem_inertiaGroup {A : ValuationSubring Ω} {g : Gal(Ω/ℚ)}
     (hg : g ∈ A.inertiaGroup Gal(Ω/ℚ)) {m a : ℕ} [NeZero m] [NeZero a]
     (ha : A.valuation (a : Ω) = 1) (hgm : cycMod m g = 1) : cycMod (m * a) g = 1 := by
-  have hfix {u : Additive Ωˣ} (hu : (m * a) • u = 0) : unitsAct g u = u := by
-    have hau : m • (a • u) = 0 := by rw [smul_smul, hu]
-    have h_fix : unitsAct g (a • u) = a • u := by
-      rw [unitsAct_eq_nsmul g hau, hgm, Units.val_one, ← Nat.cast_one,
+  have hfix {u : Additive Ωˣ} (hu : (m * a) • u = 0) : g • u = u := by
+    have hau : m • a • u = 0 := by rw [smul_smul, hu]
+    have h_fix : g • a • u = a • u := by
+      rw [smul_eq_val_cycMod_nsmul g hau, hgm, Units.val_one, ← Nat.cast_one,
         val_natCast_nsmul hau, one_nsmul]
     have hu1 : A.valuation (u.toMul : Ω) = 1 :=
       A.valuation.map_eq_one_of_pow_eq_one (NeZero.ne (m * a))
         (by rw [← Units.val_pow_eq_pow_val, ← toMul_nsmul, hu, toMul_zero, Units.val_one])
     exact Additive.toMul.injective <| Units.ext <|
       ValuationSubring.smul_eq_of_mem_inertiaGroup_of_smul_pow_eq _ A hg ha hu1 <| by
-        simpa only [AlgEquiv.smul_def, coe_toMul_unitsAct, toMul_nsmul,
-          Units.val_pow_eq_pow_val] using
+        simpa only [AlgEquiv.smul_def, Additive.toMul_smul, AlgEquiv.smul_units_def, Units.coe_map,
+          MonoidHom.coe_ofClass, toMul_nsmul, Units.val_pow_eq_pow_val] using
             congrArg (fun u : Additive Ωˣ ↦ (u.toMul : Ω)) h_fix
   apply Units.ext
   rw [Units.val_one]
@@ -237,7 +221,8 @@ theorem cycMod_mul_eq_one_of_mem_inertiaGroup {A : ValuationSubring Ω} {g : Gal
   have hu : (m * a) • Additive.ofMul ζ = 0 := by
     rw [← ofMul_pow, (mem_rootsOfUnity _ _).mp hζ, ofMul_one]
   have h := congrArg (fun u : Additive Ωˣ ↦ (u.toMul : Ω)) (hfix hu)
-  simp only [coe_toMul_unitsAct, toMul_ofMul] at h
+  simp only [Additive.toMul_smul, AlgEquiv.smul_units_def, Units.coe_map, MonoidHom.coe_ofClass,
+    toMul_ofMul] at h
   have hζ' : (ζ : Ω) ^ (m * a) = 1 := by
     rw [← Units.val_pow_eq_pow_val, (mem_rootsOfUnity _ _).mp hζ, Units.val_one]
   rw [ZMod.val_one_eq_one_mod, ← pow_eq_pow_mod _ hζ', pow_one]
@@ -316,10 +301,11 @@ theorem eq_of_rootHom_sub_mem_principal {A : ValuationSubring Ω}
 open scoped Pointwise in
 /-- `x` is a principal unit at `δ • A` exactly when `δ⁻¹ x` is one at `A`. -/
 theorem mem_principal_smul_iff {A : ValuationSubring Ω} {δ : Gal(Ω/ℚ)}
-    {x : Additive Ωˣ} : x ∈ principal (δ • A) ↔ unitsAct δ⁻¹ x ∈ principal A := by
-  have e : ((x.toMul : Ωˣ) : Ω) - 1 = δ • ((((unitsAct δ⁻¹ x).toMul : Ωˣ) : Ω) - 1) := by
-    rw [AlgEquiv.smul_def, map_sub, map_one, coe_toMul_unitsAct, ← AlgEquiv.mul_apply,
-      mul_inv_cancel, AlgEquiv.one_apply]
+    {x : Additive Ωˣ} : x ∈ principal (δ • A) ↔ δ⁻¹ • x ∈ principal A := by
+  have e : ((x.toMul : Ωˣ) : Ω) - 1 = δ • ((((δ⁻¹ • x).toMul : Ωˣ) : Ω) - 1) := by
+    rw [AlgEquiv.smul_def, map_sub, map_one, Additive.toMul_smul, AlgEquiv.smul_units_def,
+      Units.coe_map, MonoidHom.coe_ofClass, ← AlgEquiv.mul_apply, mul_inv_cancel,
+      AlgEquiv.one_apply]
   rw [mem_principal, mem_principal, ← A.mem_nonunits_iff, ← (δ • A).mem_nonunits_iff, e,
     ValuationSubring.smul_mem_nonunits_pointwise_smul_iff]
 
@@ -336,15 +322,14 @@ theorem telescoping_mem_principal (hτ : A.IsFrob Gal(Ω/ℚ) 1 τ)
     (hφ : A.IsFrob Gal(Ω/ℚ) q φ) (h_unit : ∀ b, A.valuation ((m • Y b).toMul : Ω) = 1)
     (h_cong : ∀ b, m • (Y b - Y 0) ∈ principal A)
     (hlg : ∀ u : (ZMod q)ˣ, (m : ℤ) ∣ lg (v * u) - lg u - 1) :
-    ∑ b, Y b - unitsAct φ (Y 0) + ∑ u : (ZMod q)ˣ, lg u • (unitsAct τ (Y (v * u)) - Y u) ∈
-      principal A := by
+    ∑ b, Y b - φ • Y 0 + ∑ u : (ZMod q)ˣ, lg u • (τ • Y (v * u) - Y u) ∈ principal A := by
   choose k hk using hlg
-  have inertia (b : ZMod q) : unitsAct τ (Y b) - 1 • Y b ∈ principal A :=
+  have inertia (b : ZMod q) : τ • Y b - 1 • Y b ∈ principal A :=
     sub_nsmul_mem_principal_of_isFrob (NeZero.ne m) hτ (h_unit b)
-  have frobenius : unitsAct φ (Y 0) - q • Y 0 ∈ principal A :=
+  have frobenius : φ • Y 0 - q • Y 0 ∈ principal A :=
     sub_nsmul_mem_principal_of_isFrob (NeZero.ne m) hφ (h_unit 0)
-  have h_mem : ∑ u : (ZMod q)ˣ, (lg u • (unitsAct τ (Y (v * u)) - 1 • Y (v * u)) -
-      k u • m • (Y (v * u) - Y 0)) - (unitsAct φ (Y 0) - q • Y 0) ∈ principal A :=
+  have h_mem : ∑ u : (ZMod q)ˣ, (lg u • (τ • Y (v * u) - 1 • Y (v * u)) -
+      k u • m • (Y (v * u) - Y 0)) - (φ • Y 0 - q • Y 0) ∈ principal A :=
     sub_mem (sum_mem fun u _ ↦ sub_mem (zsmul_mem (inertia (v * u)) (lg u))
       (zsmul_mem (h_cong (v * u)) (k u))) frobenius
   convert h_mem using 1
@@ -370,20 +355,19 @@ theorem telescoping_mem_principal (hτ : A.IsFrob Gal(Ω/ℚ) 1 τ)
 variable (τ φ Y v lg) in
 /-- The telescoping product `∏_b Y b / (δφδ⁻¹)(Y 0) · ∏_u ((δτδ⁻¹) Y(v u) / Y u) ^ lg u`. -/
 private noncomputable def telescopingQuotient (δ : Gal(Ω/ℚ)) : Additive Ωˣ :=
-  ∑ b, Y b - unitsAct (δ * φ * δ⁻¹) (Y 0) +
-    ∑ u : (ZMod q)ˣ, lg u • (unitsAct (δ * τ * δ⁻¹) (Y (v * u)) - Y u)
+  ∑ b, Y b - (δ * φ * δ⁻¹) • Y 0 + ∑ u : (ZMod q)ˣ, lg u • ((δ * τ * δ⁻¹) • Y (v * u) - Y u)
 
 open scoped Pointwise in
 /-- For every `δ`, `δ⁻¹ (W δ)` is a principal unit at `A`, for the telescoping product `W δ` of
 `τ` and `φ` conjugated by `δ`. -/
-private theorem unitsAct_inv_telescopingQuotient_mem (hq : A.valuation (q : Ω) < 1)
+private theorem inv_smul_telescopingQuotient_mem (hq : A.valuation (q : Ω) < 1)
     (hτ : A.IsFrob Gal(Ω/ℚ) 1 τ) (hφ : A.IsFrob Gal(Ω/ℚ) q φ)
     (h_unit : ∀ A' : ValuationSubring Ω, A'.valuation (q : Ω) < 1 →
       ∀ b, A'.valuation ((m • Y b).toMul : Ω) = 1)
     (h_cong : ∀ A' : ValuationSubring Ω, A'.valuation (q : Ω) < 1 →
       ∀ b, m • (Y b - Y 0) ∈ principal A')
     (hlg : ∀ u : (ZMod q)ˣ, (m : ℤ) ∣ lg (v * u) - lg u - 1) (δ : Gal(Ω/ℚ)) :
-    unitsAct δ⁻¹ (telescopingQuotient τ φ Y v lg δ) ∈ principal A := by
+    δ⁻¹ • telescopingQuotient τ φ Y v lg δ ∈ principal A := by
   have hqδ : (δ • A).valuation (q : Ω) < 1 :=
     isAboveLevel_iff.mp ((isAboveLevel_smul_iff δ).mpr (isAboveLevel_iff.mpr hq))
   exact mem_principal_smul_iff.mp (telescoping_mem_principal
@@ -394,21 +378,20 @@ private theorem unitsAct_inv_telescopingQuotient_mem (hq : A.valuation (q : Ω) 
 does not change how `γ` acts on them, which gives
 `∏_u (γ Y u / τγτ⁻¹ Y u) ^ lg u / (γ y / φγφ⁻¹ y) = γ (W 1) / γ (W γ⁻¹)`. -/
 private theorem sum_sub_eq_sub_telescopingQuotient (γ : Gal(Ω/ℚ)) {y : Additive Ωˣ}
-    (hφY : m • (unitsAct φ (Y 0) - y) = 0)
-    (hτY : ∀ u : ZMod q, m • (unitsAct τ (Y (v * u)) - Y u) = 0) :
-    ∑ u : (ZMod q)ˣ, lg u • (unitsAct γ (Y u) - unitsAct (τ * γ * τ⁻¹) (Y u)) -
-        (unitsAct γ y - unitsAct (φ * γ * φ⁻¹) y) =
-      unitsAct γ (telescopingQuotient τ φ Y v lg 1) -
-        unitsAct γ (telescopingQuotient τ φ Y v lg γ⁻¹) := by
-  have h_conj_τ (u : (ZMod q)ˣ) : unitsAct γ (unitsAct τ (Y (v * u)) - Y u) =
-      unitsAct (τ * γ * τ⁻¹) (unitsAct τ (Y (v * u)) - Y u) :=
-    unitsAct_conj γ τ (hτY u)
-  have h_conj_φ := unitsAct_conj γ φ hφY
-  simp only [map_sub, ← unitsAct_mul] at h_conj_τ h_conj_φ
-  simp only [telescopingQuotient, map_add, map_sub, map_sum, map_zsmul, ← unitsAct_mul, one_mul,
-    inv_one, mul_one, inv_inv]
-  have e1 : ∀ u : (ZMod q)ˣ, lg u • (unitsAct γ (Y u) - unitsAct (τ * γ * τ⁻¹) (Y u)) =
-      lg u • (unitsAct (γ * τ) (Y (v * u)) - unitsAct (τ * γ * τ⁻¹ * τ) (Y (v * u))) := by
+    (hφY : m • (φ • Y 0 - y) = 0)
+    (hτY : ∀ u : ZMod q, m • (τ • Y (v * u) - Y u) = 0) :
+    ∑ u : (ZMod q)ˣ, lg u • (γ • Y u - (τ * γ * τ⁻¹) • Y u) -
+        (γ • y - (φ * γ * φ⁻¹) • y) =
+      γ • telescopingQuotient τ φ Y v lg 1 - γ • telescopingQuotient τ φ Y v lg γ⁻¹ := by
+  have h_conj_τ (u : (ZMod q)ˣ) : γ • (τ • Y (v * u) - Y u) =
+      (τ * γ * τ⁻¹) • (τ • Y (v * u) - Y u) :=
+    smul_eq_conj_smul γ τ (hτY u)
+  have h_conj_φ := smul_eq_conj_smul γ φ hφY
+  simp only [smul_sub, ← mul_smul] at h_conj_τ h_conj_φ
+  simp only [telescopingQuotient, smul_add, smul_sub, Finset.smul_sum, smul_comm γ (lg _),
+    ← mul_smul, one_mul, inv_one, mul_one, inv_inv]
+  have e1 : ∀ u : (ZMod q)ˣ, lg u • (γ • Y u - (τ * γ * τ⁻¹) • Y u) =
+      lg u • ((γ * τ) • Y (v * u) - (τ * γ * τ⁻¹ * τ) • Y (v * u)) := by
     intro u
     congr 1
     have := h_conj_τ u
@@ -417,8 +400,7 @@ private theorem sum_sub_eq_sub_telescopingQuotient (γ : Gal(Ω/ℚ)) {y : Addit
   simp only [inv_mul_cancel_right] at e1 h_conj_φ
   rw [Finset.sum_congr rfl fun u _ ↦ e1 u]
   simp only [← mul_assoc, mul_inv_cancel, one_mul]
-  have hφ' : unitsAct (φ * γ) (Y 0) =
-      unitsAct (γ * φ) (Y 0) - unitsAct γ y + unitsAct (φ * γ * φ⁻¹) y := by
+  have hφ' : (φ * γ) • Y 0 = (γ * φ) • Y 0 - γ • y + (φ * γ * φ⁻¹) • y := by
     rw [h_conj_φ]; abel
   rw [hφ']
   simp only [zsmul_sub, Finset.sum_sub_distrib]
@@ -436,29 +418,29 @@ theorem sum_sub_mem_principal (γ : Gal(Ω/ℚ)) (hq : A.valuation (q : Ω) < 1)
     (h_cong : ∀ A' : ValuationSubring Ω, A'.valuation (q : Ω) < 1 →
       ∀ b, m • (Y b - Y 0) ∈ principal A')
     (hlg : ∀ u : (ZMod q)ˣ, (m : ℤ) ∣ lg (v * u) - lg u - 1) {y : Additive Ωˣ}
-    (hφY : m • (unitsAct φ (Y 0) - y) = 0)
-    (hτY : ∀ u : ZMod q, m • (unitsAct τ (Y (v * u)) - Y u) = 0)
+    (hφY : m • (φ • Y 0 - y) = 0)
+    (hτY : ∀ u : ZMod q, m • (τ • Y (v * u) - Y u) = 0)
     (h_dist : IsOfFinAddOrder (m • (∑ b, Y b - y))) :
-    ∑ u : (ZMod q)ˣ, lg u • (unitsAct γ (Y u) - unitsAct (τ * γ * τ⁻¹) (Y u)) -
-        (unitsAct γ y - unitsAct (φ * γ * φ⁻¹) y) ∈ principal A := by
+    ∑ u : (ZMod q)ˣ, lg u • (γ • Y u - (τ * γ * τ⁻¹) • Y u) -
+        (γ • y - (φ * γ * φ⁻¹) • y) ∈ principal A := by
   have W_mem (δ : Gal(Ω/ℚ)) :=
-    unitsAct_inv_telescopingQuotient_mem hq hτ hφ h_unit h_cong hlg δ
+    inv_smul_telescopingQuotient_mem hq hτ hφ h_unit h_cong hlg δ
   obtain ⟨k, k_pos, hk⟩ := h_dist.exists_nsmul_eq_zero
   have : NeZero k := NeZero.of_pos k_pos
-  have h_diff : k • m • (∑ b, Y b - y) - k • m • (unitsAct φ (Y 0) - y) = 0 := by
+  have h_diff : k • m • (∑ b, Y b - y) - k • m • (φ • Y 0 - y) = 0 := by
     rw [hk, hφY, smul_zero, sub_zero]
   have root : (k * m) • telescopingQuotient τ φ Y v lg 1 = 0 := by
     have hz (u : (ZMod q)ˣ) :
-        (k * m) • (lg u • (unitsAct τ (Y (v * u)) - Y u)) = 0 := by
+        (k * m) • (lg u • (τ • Y (v * u) - Y u)) = 0 := by
       rw [← natCast_zsmul, smul_smul, mul_comm, ← smul_smul, natCast_zsmul, mul_comm k m,
         mul_nsmul, hτY, nsmul_zero, zsmul_zero]
     rw [← nsmul_sub, ← nsmul_sub, sub_sub_sub_cancel_right] at h_diff
     rw [telescopingQuotient, one_mul, inv_one, mul_one, one_mul, mul_one, nsmul_add,
       ← Finset.sum_nsmul, Finset.sum_eq_zero fun u _ ↦ hz u,
       add_zero, mul_comm k m, mul_nsmul, ← h_diff]
-  have γ_mem : unitsAct γ (telescopingQuotient τ φ Y v lg 1) ∈ principal A := by
-    rw [unitsAct_eq_nsmul γ root]
-    exact AddSubgroup.nsmul_mem _ (by simpa [unitsAct_one] using W_mem 1) _
+  have γ_mem : γ • telescopingQuotient τ φ Y v lg 1 ∈ principal A := by
+    rw [smul_eq_val_cycMod_nsmul γ root]
+    exact AddSubgroup.nsmul_mem _ (by simpa using W_mem 1) _
   rw [sum_sub_eq_sub_telescopingQuotient γ hφY hτY]
   exact sub_mem γ_mem (W_mem γ⁻¹)
 
@@ -466,10 +448,10 @@ end Telescoping
 
 /-- **A tame generator at a place above `p`.** Let `B` lie above the prime `p`, with `m` a unit at
 `B`. Some `m`-th root `r` of `p` and some `τ` in the inertia group of `B` have `τ r = ζ r`. -/
-theorem exists_mem_inertiaGroup_unitsAct_sub_eq {B : ValuationSubring Ω}
+theorem exists_mem_inertiaGroup_smul_sub_eq {B : ValuationSubring Ω}
     {p : ℕ} (hp : p.Prime) (hpB : B.valuation (p : Ω) < 1) (hm : B.valuation (m : Ω) = 1) :
     ∃ r : Additive Ωˣ, ((m • r).toMul : Ω) = p ∧ ∃ τ ∈ B.inertiaGroup Gal(Ω/ℚ),
-      unitsAct τ r - r = rootHom hζ 1 := by
+      τ • r - r = rootHom hζ 1 := by
   obtain ⟨v, hv⟩ := B.exists_liesOver (K := ℚ)
     ⟨p, Nat.cast_ne_zero.mpr hp.ne_zero, by rwa [map_natCast]⟩
   have hpv : (p : 𝓞 ℚ) ∈ v.asIdeal := by
@@ -478,35 +460,26 @@ theorem exists_mem_inertiaGroup_unitsAct_sub_eq {B : ValuationSubring Ω}
   -- `p` is the rational prime of `v`, so it is a uniformiser at `v`
   have hp_unif : v.valuation ℚ (p : ℚ) = WithZero.exp (-1) := by
     have hvp : natGenerator v = p := by
-      refine (Nat.prime_dvd_prime_iff_eq (prime_natGenerator v) hp).mp ?_
-      rw [asIdeal_eq_span_natGenerator, Ideal.mem_span_singleton] at hpv
-      simpa [← map_dvd_iff (Rat.IsIntegralClosure.intEquiv (𝓞 ℚ)), Int.natCast_dvd_natCast]
-        using hpv
+      simpa only [absNorm_asIdeal] using absNorm_asIdeal_eq_of_natCast_mem hp hpv
     rw [← hvp]
     exact valuation_natGenerator v
-  have hmv : (m : 𝓞 ℚ) ∉ v.asIdeal := by
-    rw [← (B.liesOver_iff.mp hv m), ValuationSubring.mem_nonunits_iff, map_natCast, hm]
-    exact lt_irrefl 1
-  obtain ⟨y, hy⟩ := IsAlgClosed.exists_pow_nat_eq (algebraMap ℚ Ω p) (NeZero.pos m)
-  have hy0 : y ≠ 0 := by
-    rintro rfl
-    rw [zero_pow (NeZero.ne m), map_natCast] at hy
-    exact Nat.cast_ne_zero.mpr hp.ne_zero hy.symm
+  have hmv : (m : 𝓞 ℚ) ∉ v.asIdeal := (hv.valuation_natCast_eq_one_iff m).mp hm
+  obtain ⟨r, hr⟩ := IsRootableBy.surjective_pow Ωˣ ℕ (NeZero.ne m)
+    (Units.mk0 (p : Ω) (Nat.cast_ne_zero.mpr hp.ne_zero))
+  have hrp : (r : Ω) ^ m = p := congrArg Units.val hr
   obtain ⟨τ, hτ, hτy⟩ := hv.exists_mem_inertiaSubgroup_apply_eq_mul hmv
-    hp_unif hy (ζ := (ζ : Ω))
+    hp_unif (hrp.trans (map_natCast _ p).symm) (ζ := (ζ : Ω))
     (by rw [← Units.val_pow_eq_pow_val, hζ.pow_eq_one, Units.val_one])
   rw [← ValuationSubring.inertiaGroup_algEquiv_eq_map_inertiaSubgroup] at hτ
-  refine ⟨Additive.ofMul (Units.mk0 y hy0), ?_, τ, hτ, ?_⟩
-  · rw [toMul_nsmul, toMul_ofMul, Units.val_pow_eq_pow_val, Units.val_mk0, hy, map_natCast]
+  refine ⟨Additive.ofMul r, hrp, τ, hτ, ?_⟩
   have h1 : rootHom hζ 1 = Additive.ofMul ζ := by
     have := hζ.coe_zmodEquivRootsOfUnity_apply_natCast 1
     rw [Nat.cast_one, pow_one] at this
     simp [rootHom, this]
   rw [h1]
   refine Additive.toMul.injective (Units.ext ?_)
-  rw [toMul_sub, Units.val_div_eq_div_val, coe_toMul_unitsAct, toMul_ofMul, toMul_ofMul,
-    Units.val_mk0]
-  change τ y / y = (ζ : Ω)
-  rw [hτy, mul_div_cancel_right₀ _ hy0]
+  rw [toMul_sub, Units.val_div_eq_div_val]
+  change τ r / r = (ζ : Ω)
+  rw [hτy, mul_div_cancel_right₀ _ r.ne_zero]
 
 end TauCeti.GaloisRep.Kolyvagin
