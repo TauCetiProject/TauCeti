@@ -30,7 +30,7 @@ namespace Set
 `A`, then `d ≤ j • δ` on `A ^ j`. -/
 @[to_additive /-- Subadditivity along pointwise multiples: if `d 0 = 0`, `d (x + z) ≤ d x + d z`,
 and `d ≤ δ` on `A`, then `d ≤ j • δ` on `j • A`. -/]
-theorem le_nsmul_of_mem_pow {G α : Type*} [Monoid G] [AddCommMonoid α] [PartialOrder α]
+theorem le_nsmul_of_mem_pow {G α : Type*} [Monoid G] [AddCommMonoid α] [Preorder α]
     [IsOrderedAddMonoid α] {d : G → α} (hd1 : d 1 = 0)
     (hdmul : ∀ x z, d (x * z) ≤ d x + d z) {A : Set G} {δ : α}
     (hA : ∀ x ∈ A, d x ≤ δ) (j : ℕ) {x : G} (hx : x ∈ A ^ j) :
@@ -51,8 +51,8 @@ functional on functions `G → E` with `ν 0 = 0` (for example any left-translat
 subadditive functional on functions `G → E` with `ν 0 = 0`. If every `x ∈ A` satisfies
 `ν (fun y ↦ h (-x + y) - h y) ≤ δ`, then every `x ∈ j • A` satisfies
 `ν (fun y ↦ h (-x + y) - h y) ≤ j • δ`. -/]
-theorem comp_inv_mul_sub_le_of_mem_pow {G E α : Type*} [Group G] [AddCommGroup E]
-    [AddCommMonoid α] [PartialOrder α] [IsOrderedAddMonoid α] {ν : (G → E) → α} (hν0 : ν 0 = 0)
+theorem comp_inv_mul_sub_le_of_mem_pow {G E α : Type*} [Group G] [AddGroup E]
+    [AddCommMonoid α] [Preorder α] [IsOrderedAddMonoid α] {ν : (G → E) → α} (hν0 : ν 0 = 0)
     (hνadd : ∀ f g, ν (f + g) ≤ ν f + ν g)
     (hνtrans : ∀ (f : G → E) (g : G), ν (fun y ↦ f (g * y)) = ν f)
     {h : G → E} {A : Set G} {δ : α}

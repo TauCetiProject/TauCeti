@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Function.LpSeminorm.Indicator
 import Mathlib.Analysis.MeanInequalities
 import Mathlib.MeasureTheory.Function.LpSpace.Complete
 import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
+import TauCeti.MeasureTheory.Function.LpSeminorm.SMul
 import TauCeti.MeasureTheory.Measure.WithDensity.Trim
 
 /-!
@@ -315,7 +316,7 @@ theorem TauCeti.memLp_indicator_const_iff {α E : Type*} [MeasurableSpace α] [N
 
 /-- Pointwise bound on a normalised indicator: `‖(μ.real W)⁻¹ • W.indicator 1 x‖ ≤ (μ.real W)⁻¹`. -/
 theorem MeasureTheory.norm_measureReal_inv_smul_indicator_one_le {α 𝕜 : Type*} [MeasurableSpace α]
-    [NormedAddCommGroup 𝕜] [NormedSpace ℝ 𝕜] [One 𝕜] [NormOneClass 𝕜]
+    [SeminormedAddCommGroup 𝕜] [NormedSpace ℝ 𝕜] [One 𝕜] [NormOneClass 𝕜]
     {μ : Measure α} (W : Set α) (x : α) :
     ‖(μ.real W)⁻¹ • W.indicator (1 : α → 𝕜) x‖ ≤ (μ.real W)⁻¹ := by
   have hnn : 0 ≤ (μ.real W)⁻¹ := inv_nonneg.2 ENNReal.toReal_nonneg
@@ -328,14 +329,12 @@ null-measurable set `W` of positive measure is `(μ W)⁻¹ * μ W ^ (1 / q.toRe
 `q ≠ 0` (including `q = ∞`, where the second factor is `1`, and `μ W = ∞`, where both sides are
 `0`). -/
 theorem MeasureTheory.eLpNorm_measureReal_inv_smul_indicator_one {α 𝕜 : Type*} [MeasurableSpace α]
-    [NormedAddCommGroup 𝕜] [NormedSpace ℝ 𝕜] [One 𝕜] [NormOneClass 𝕜]
+    [SeminormedAddCommGroup 𝕜] [NormedSpace ℝ 𝕜] [One 𝕜] [NormOneClass 𝕜]
     {μ : Measure α} {W : Set α} (hW : NullMeasurableSet W μ) (hW₀ : μ W ≠ 0)
     {q : ℝ≥0∞} (hq : q ≠ 0) :
     eLpNorm ((μ.real W)⁻¹ • W.indicator (1 : α → 𝕜)) q μ = (μ W)⁻¹ * μ W ^ (1 / q.toReal) := by
   by_cases hW₁ : μ W = ∞
   · simp [measureReal_def, hW₁]
-  rw [eLpNorm_const_smul, Pi.one_def, eLpNorm_indicator_const' hW hW₀ hq]
-  have hcoeff : ‖(μ.real W)⁻¹‖ₑ = (μ W)⁻¹ := by
-    rw [measureReal_def, ← ofReal_norm, Real.norm_of_nonneg (inv_nonneg.2 ENNReal.toReal_nonneg),
-      ENNReal.ofReal_inv_of_pos (ENNReal.toReal_pos hW₀ hW₁), ENNReal.ofReal_toReal hW₁]
-  simp only [eNorm_one, one_mul, hcoeff]
+  rw [measureReal_def, eLpNorm_inv_smul_of_pos (ENNReal.toReal_pos hW₀ hW₁),
+    ENNReal.ofReal_toReal hW₁, ENNReal.div_eq_inv_mul, Pi.one_def,
+    eLpNorm_indicator_const' hW hW₀ hq, eNorm_one, one_mul]

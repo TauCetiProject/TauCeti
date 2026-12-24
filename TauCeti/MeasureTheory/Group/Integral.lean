@@ -33,9 +33,6 @@ also invariant under negation, the centre of a ball is its barycentre.
 For a right-invariant `s`-finite measure `μ`, integrating `z ↦ f (x * g z)` or `z ↦ f (x / g z)`
 against an `s`-finite measure `ν` (or over a set `s`) and then `x` against `μ` factors out
 `ν univ` (or `ν s`) times `∫⁻ x, f x ∂μ` by Tonelli's theorem and right-translation invariance.
-Similarly, for a left-invariant `s`-finite measure `μ`, integrating `z ↦ f (g z * x)` against an
-`s`-finite measure `ν` and then `x` against `μ` factors out `ν univ` times `∫⁻ x, f x ∂μ`
-(`TauCeti.lintegral_lintegral_mul_left`).
 
 For a group `G` acting jointly measurably on `X` and preserving an `s`-finite measure `μ`, and a
 finite measure `ν` on `G`, the translates `(x, g) ↦ F (g • x)` of an integrable `F` are integrable
@@ -75,11 +72,10 @@ need to be measurable.
 * `TauCeti.setIntegral_ball_sub_eq_zero`, `TauCeti.setAverage_ball_id`: for a measure invariant
   under translation and negation, the centre of a ball is its barycentre.
 * `TauCeti.lintegral_lintegral_mul_right`, `TauCeti.lintegral_lintegral_add_right`,
-  `TauCeti.lintegral_lintegral_mul_left`, `TauCeti.lintegral_lintegral_add_left`,
   `TauCeti.lintegral_lintegral_div_right`, `TauCeti.lintegral_lintegral_sub_right`,
   `TauCeti.lintegral_setLIntegral_mul_right`, `TauCeti.lintegral_setLIntegral_add_right`,
   `TauCeti.lintegral_setLIntegral_div_right`, `TauCeti.lintegral_setLIntegral_sub_right`:
-  factoring out the parameter measure when integrating translated lower Lebesgue integrals.
+  factoring out the parameter measure when integrating right-translated lower Lebesgue integrals.
 * `TauCeti.integrable_smul_prod`, `TauCeti.integral_integral_smul_eq` and their additive versions
   `TauCeti.integrable_vadd_prod`, `TauCeti.integral_integral_vadd_eq`: Fubini's theorem for the
   translates of an integrable function under a measure-preserving action.
@@ -245,30 +241,6 @@ theorem lintegral_setLIntegral_div_right [MeasurableInv G] (hf : AEMeasurable f 
   rw [lintegral_lintegral_div_right hf hg, Measure.restrict_apply_univ]
 
 end LIntegral
-
-section LIntegralLeft
-
-variable {G : Type*} [Group G] [MeasurableSpace G] [MeasurableMul₂ G]
-  {μ : Measure G} [SFinite μ] [μ.IsMulLeftInvariant] {f : G → ℝ≥0∞}
-
-/-- Integrating `z ↦ f (g z * x)` against an `s`-finite measure `ν` and then `x` against a
-left-invariant `s`-finite measure `μ` equals `ν univ * ∫⁻ x, f x ∂μ`. -/
-@[to_additive
-/-- Integrating `z ↦ f (g z + x)` against an `s`-finite measure `ν` and then `x` against a
-left-invariant `s`-finite measure `μ` equals `ν univ * ∫⁻ x, f x ∂μ`. -/]
-theorem lintegral_lintegral_mul_left (hf : AEMeasurable f μ) {α : Type*} [MeasurableSpace α]
-    {ν : Measure α} [SFinite ν] {g : α → G} (hg : AEMeasurable g ν) :
-    ∫⁻ x, ∫⁻ z, f (g z * x) ∂ν ∂μ = ν univ * ∫⁻ x, f x ∂μ := by
-  have hqmp : QuasiMeasurePreserving (fun q : G × α ↦ g q.2 * q.1) (μ.prod ν) μ :=
-    .prod_of_left (hg.comp_snd.mul measurable_fst.aemeasurable)
-      (.of_forall fun z ↦ (measurePreserving_mul_left μ (g z)).quasiMeasurePreserving)
-  have hm : AEMeasurable (Function.uncurry fun x z ↦ f (g z * x)) (μ.prod ν) :=
-    hf.comp_quasiMeasurePreserving hqmp
-  rw [lintegral_lintegral_swap hm]
-  simp_rw [lintegral_mul_left_eq_self f]
-  rw [lintegral_const, mul_comm]
-
-end LIntegralLeft
 
 section ActionFubini
 

@@ -79,7 +79,7 @@ every point, then every `x ∈ A ^ j` translates `h` by at most `j * δ` at ever
 /-- Iterated pointwise almost periods (additive): if every `x ∈ A` satisfies
 `‖h (-x + y) - h y‖ ≤ δ` for all `y`, then every `x ∈ j • A` satisfies
 `‖h (-x + y) - h y‖ ≤ j * δ` for all `y`. -/]
-theorem norm_comp_inv_mul_sub_le_of_mem_pow {G E : Type*} [Group G] [SeminormedAddCommGroup E]
+theorem norm_comp_inv_mul_sub_le_of_mem_pow {G E : Type*} [Group G] [SeminormedAddGroup E]
     {h : G → E} {A : Set G} {δ : ℝ} (hA : ∀ x ∈ A, ∀ y, ‖h (x⁻¹ * y) - h y‖ ≤ δ) (j : ℕ)
     {x : G} (hx : x ∈ A ^ j) (y : G) :
     ‖h (x⁻¹ * y) - h y‖ ≤ j * δ := by

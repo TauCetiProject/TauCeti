@@ -211,16 +211,12 @@ theorem mconvolution_map_op_apply [MeasurableMul G] [MeasurableInv G] [μ.IsMulL
       (f ⋆ₘ[μ] g) y := by
   have he : MeasurableEmbedding (MulOpposite.op : G → Gᵐᵒᵖ) := measurableEmbedding_mul_op
   rw [mconvolution_def, mconvolution_def, he.integral_map]
-  simp only [Function.comp_apply]
-  have he_inv : MeasurableEmbedding (fun a : G ↦ a⁻¹ * y) := by
-    simpa [Function.comp_def] using
-      (measurableEmbedding_mulRight y).comp (MeasurableEquiv.inv G).measurableEmbedding
-  rw [← (Measure.measurePreserving_inv_mul_right μ y).integral_comp he_inv]
+  symm
+  rw [← integral_div_left_eq_self (fun z ↦ f z * g (z⁻¹ * y)) μ y]
   refine integral_congr_ae (.of_forall fun u ↦ ?_)
-  dsimp only
-  have harg : MulOpposite.unop ((MulOpposite.op (u⁻¹ * y))⁻¹ * MulOpposite.op y) = u := by
-    rw [← MulOpposite.op_inv, ← MulOpposite.op_mul, MulOpposite.unop_op]; group
-  rw [harg, MulOpposite.unop_op, mul_comm]
+  simp only [Function.comp_apply, div_eq_mul_inv, mul_inv_rev, inv_inv, ← MulOpposite.op_inv,
+    ← MulOpposite.op_mul, MulOpposite.unop_op]
+  rw [mul_assoc, inv_mul_cancel, mul_one, mul_comm]
 
 variable [SFinite μ] [SFinite ν]
 

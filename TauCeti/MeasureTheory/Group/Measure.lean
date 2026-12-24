@@ -161,7 +161,7 @@ compact.
   for a left-invariant measure and a nonempty set `S`, `μ A ≤ μ (S * A)` (additively
   `μ A ≤ μ (S + A)`).
 * `Measure.one_le_of_measure_mul_le`, `Measure.one_le_of_measure_add_le`: for a left-invariant
-  measure, `μ (S * A) ≤ K * μ A` with `0 < μ A < ∞` and `0 < μ S` forces `1 ≤ K`.
+  measure, `μ (S * A) ≤ K * μ A` with `0 < μ A < ∞` and `S.Nonempty` forces `1 ≤ K`.
 -/
 
 public section
@@ -627,16 +627,16 @@ theorem measure_le_measure_mul_of_nonempty {μ : Measure G} [μ.IsMulLeftInvaria
   obtain ⟨s₀, hs₀⟩ := hS
   simpa only [measure_smul] using measure_mono (μ := μ) (Set.smul_set_subset_mul hs₀)
 
-/-- If `μ A` is positive and finite, `μ S` is positive, and `μ (S * A) ≤ K * μ A` for a
+/-- If `μ A` is positive and finite, `S` is nonempty, and `μ (S * A) ≤ K * μ A` for a
 left-invariant measure `μ`, then `1 ≤ K`. -/
-@[to_additive /-- If `μ A` is positive and finite, `μ S` is positive, and `μ (S + A) ≤ K * μ A`
+@[to_additive /-- If `μ A` is positive and finite, `S` is nonempty, and `μ (S + A) ≤ K * μ A`
 for a left-addition-invariant measure `μ`, then `1 ≤ K`. -/]
 theorem one_le_of_measure_mul_le {μ : Measure G} [μ.IsMulLeftInvariant] {A S : Set G}
-    (hA₀ : μ A ≠ 0) (hA₁ : μ A ≠ ∞) (hS₀ : μ S ≠ 0) {K : ℝ}
+    (hA₀ : μ A ≠ 0) (hA₁ : μ A ≠ ∞) (hS : S.Nonempty) {K : ℝ}
     (hSA : μ (S * A) ≤ ENNReal.ofReal K * μ A) : 1 ≤ K := by
   have hle : 1 * μ A ≤ ENNReal.ofReal K * μ A := by
     rw [one_mul]
-    exact (measure_le_measure_mul_of_nonempty (nonempty_of_measure_ne_zero hS₀)).trans hSA
+    exact (measure_le_measure_mul_of_nonempty hS).trans hSA
   exact ENNReal.one_le_ofReal.mp ((ENNReal.mul_le_mul_iff_left hA₀ hA₁).1 hle)
 
 end LeftInvariant

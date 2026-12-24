@@ -7,15 +7,12 @@ module
 
 public import Mathlib.Probability.ConditionalProbability
 public import TauCeti.MeasureTheory.Group.Convolution.Basic
-import TauCeti.Algebra.Group.Pointwise.Set.Pow
 import TauCeti.MeasureTheory.Function.Lp.AverageProduct
-import TauCeti.MeasureTheory.Function.LpSeminorm.Translation
-import TauCeti.MeasureTheory.Group.Measure
 import TauCeti.MeasureTheory.Integral.Average
 import TauCeti.Probability.ConditionalProbability
 
 /-!
-# Normalised indicator convolutions, iterated almost periods, and averaging
+# Normalised indicator convolutions and averaging
 
 Let `G` be a group carrying a measure `μ`, and let `μ_A = (μ.real A)⁻¹ • A.indicator 1` be the
 normalised indicator of a measurable set `A` with `0 < μ A < ∞`. Convolving `μ_A` with `f` averages
@@ -29,11 +26,6 @@ This file provides:
   a.e.-representative form
   `MeasureTheory.measureReal_inv_smul_indicator_one_mconvolution_apply_of_ae_eq` (needing only
   left invariance and `s`-finiteness of `μ`, no inversion invariance).
-* **Iterated `Lᵖ` almost periods.** For a left-invariant measure `μ` and `1 ≤ p`, extending
-  `δ`-almost periods from a set `A` to `j • δ`-almost periods on `A ^ j` (or `j • A`) in `Lᵖ`
-  (`MeasureTheory.eLpNorm_comp_inv_mul_sub_le_of_mem_pow`,
-  `MeasureTheory.eLpNorm_comp_neg_add_sub_le_of_mem_nsmul`), specializing the measure-free lemmas in
-  `TauCeti.Algebra.Group.Pointwise.Set.Pow`.
 * **Averaging identity and bounds.** For a measurable set `X` with `0 < μ X < ∞`, if the translated
   slice `x ↦ h (x⁻¹ * y)` is integrable on `X`, then `(μ_X ⋆ₘ[μ] h) y - h y` equals the average of
   `h (x⁻¹ * y) - h y` over `x ∈ X`
@@ -81,7 +73,7 @@ theorem measureReal_inv_smul_indicator_one_mconvolution_apply_of_ae_eq [Group G]
   have hqmp : QuasiMeasurePreserving (fun y : G ↦ y⁻¹ * x) μ μ := by
     simpa only [Function.comp_def, mul_inv_rev, inv_inv] using
       (quasiMeasurePreserving_inv μ).comp (measurePreserving_mul_left μ x⁻¹).quasiMeasurePreserving
-  exact integral_congr_ae (ae_smul_measure (ae_restrict_of_ae (hqmp.ae hff₀)) _)
+  exact integral_congr_ae (cond_absolutelyContinuous.ae_le (hqmp.ae hff₀))
 
 /-- **Averaging identity.** For a measurable set `X` with `0 < μ X < ∞` and `h` such that the
 translated slice `x ↦ h (x⁻¹ * y)` is integrable on `X`, the difference `(μ_X ⋆ₘ[μ] h) y - h y`
@@ -110,21 +102,6 @@ theorem norm_measureReal_inv_smul_indicator_one_mconvolution_sub_le [Mul G] [Inv
 section Iteration
 
 variable [Group G]
-
-/-- Iterated `Lᵖ` almost periods: for a left-invariant measure `μ`, if `1 ≤ p` and every `x ∈ A`
-satisfies `‖fun y ↦ h (x⁻¹ * y) - h y‖_p ≤ δ`, then every `x ∈ A ^ j` satisfies
-`‖fun y ↦ h (x⁻¹ * y) - h y‖_p ≤ j • δ`. -/
-@[to_additive
-/-- Iterated `Lᵖ` almost periods (additive): for a left-addition-invariant measure `μ`, if `1 ≤ p`
-and every `x ∈ A` satisfies `‖fun y ↦ h (-x + y) - h y‖_p ≤ δ`, then every `x ∈ j • A` satisfies
-`‖fun y ↦ h (-x + y) - h y‖_p ≤ j • δ`. -/]
-theorem eLpNorm_comp_inv_mul_sub_le_of_mem_pow [MeasurableMul G] [SeminormedAddCommGroup E]
-    {μ : Measure G} [μ.IsMulLeftInvariant] {p : ℝ≥0∞} (hp : 1 ≤ p) {h : G → E}
-    {A : Set G} {δ : ℝ≥0∞} (hA : ∀ x ∈ A, eLpNorm (fun y ↦ h (x⁻¹ * y) - h y) p μ ≤ δ)
-    (j : ℕ) {x : G} (hx : x ∈ A ^ j) :
-    eLpNorm (fun y ↦ h (x⁻¹ * y) - h y) p μ ≤ j • δ :=
-  Set.comp_inv_mul_sub_le_of_mem_pow (ν := fun f : G → E ↦ eLpNorm f p μ)
-    (by simp) (fun _ _ ↦ eLpNorm_add_le hp) (fun f g ↦ eLpNorm_mul_left_eq_self f p g) hA j hx
 
 /-- `Lᵖ` bound from averaging over almost periods: for `1 ≤ p`, `h ∈ Lᵖ(μ)`, and a measurable set
 `X` with `0 < μ X < ∞`, if `‖L_x h - h‖_p ≤ δ` for every `x ∈ X`, then `‖μ_X ⋆ₘ[μ] h - h‖_p ≤ δ`.
