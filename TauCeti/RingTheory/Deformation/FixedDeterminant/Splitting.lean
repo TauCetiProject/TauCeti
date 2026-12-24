@@ -119,12 +119,14 @@ private theorem bijective_twist_fixedDetStrictClass :
   let F := fixedDetLifts ρbar χ A
   let e := (Equiv.sigmaEquivProd C F).trans
     ((Equiv.prodComm _ _).trans (fixedDetLiftTwistEquiv hn hχ hred))
+  have e_mk (μ : C) (ρ : F) :
+      e ⟨μ, ρ⟩ = Lift.twist μ.val μ.property.1 (μ.charTwist_eq_self ρbar) ρ.val := by
+    unfold e
+    rw [Equiv.trans_apply, Equiv.sigmaEquivProd_apply, Equiv.trans_apply, Equiv.prodComm_apply,
+      Prod.swap_prod_mk, fixedDetLiftTwistEquiv_apply]
   have he : ∀ (a : A.strictKernel n) x, e (a • x) = a • e x := by
     rintro a ⟨μ, ρ⟩
-    -- The sigma action fixes the character and acts on the underlying lift.
-    change fixedDetLiftTwistEquiv hn hχ hred (a • ρ, μ) =
-      a • fixedDetLiftTwistEquiv hn hχ hred (ρ, μ)
-    rw [fixedDetLiftTwistEquiv_apply, fixedDetLiftTwistEquiv_apply]
+    rw [Sigma.smul_mk, e_mk, e_mk]
     exact Lift.twist_smul μ.val μ.property.1 (μ.charTwist_eq_self ρbar) a ρ.val
   let d := fixedDetStrictClassEquiv ρbar χ A
   let q := MulAction.orbitRelQuotientSigmaEquiv (G := A.strictKernel n) (Y := fun _ : C ↦ ↥F)
@@ -137,15 +139,15 @@ private theorem bijective_twist_fixedDetStrictClass :
   funext ⟨c, μ⟩
   obtain ⟨u, rfl⟩ := d.surjective c
   obtain ⟨ρ, rfl⟩ := Quotient.mk''_surjective u
-  -- The product swap and constant-family sigma equivalence pair the character with the orbit.
-  change StrictClass.twist _ _ _ (d (Quotient.mk'' ρ)).val =
-    orbits (q.symm ⟨μ, d.symm (d (Quotient.mk'' ρ))⟩)
+  simp only [E, Equiv.trans_apply, Equiv.prodComm_apply, Prod.swap_prod_mk,
+    Equiv.prodCongr_apply, Prod.map_apply, Equiv.refl_apply, Equiv.sigmaEquivProd_symm_apply]
+  -- Matching the final composition and orbit map requires unfolding StrictClass to its quotient.
+  erw [Equiv.trans_apply]
   unfold orbits d
-  rw [Equiv.symm_apply_apply, MulAction.orbitRelQuotientSigmaEquiv_symm_mk,
-    MulAction.orbitRelQuotientCongr_mk (MulEquiv.refl _) e he ⟨μ, ρ⟩,
-    coe_fixedDetStrictClassEquiv_mk,
-    StrictClass.twist_mk, StrictClass.mk_eq_quotient_mk]
-  exact congrArg Quotient.mk'' (fixedDetLiftTwistEquiv_apply hn hχ hred (ρ, μ)).symm
+  rw [Equiv.symm_apply_apply, MulAction.orbitRelQuotientSigmaEquiv_symm_mk]
+  erw [MulAction.orbitRelQuotientCongr_mk (MulEquiv.refl _) e he ⟨μ, ρ⟩]
+  rw [coe_fixedDetStrictClassEquiv_mk,
+    StrictClass.twist_mk, StrictClass.mk_eq_quotient_mk, e_mk]
 
 /-- The determinant splitting on strict classes. No scalar centralizer condition is needed. -/
 noncomputable def fixedDetStrictClassTwistEquiv
