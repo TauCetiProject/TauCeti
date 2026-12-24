@@ -17,6 +17,13 @@ unipotent group, the centralizer and the unipotent group identifies the jets at 
 Push-forward of exterior products of distributions multiplies their images in the distribution
 algebra of the group, in that order. The resulting triangular factorization is a linear
 isomorphism. It gives coordinates for distributions even when the group is disconnected.
+
+## References
+
+* J. C. Jantzen, *Representations of Algebraic Groups*, 2nd ed. (2003), Part II, §1.12,
+  for the classical triangular factorization of distributions for split reductive groups.
+* B. Conrad, O. Gabber, G. Prasad, *Pseudo-reductive Groups*, 2nd ed. (2015),
+  Proposition 2.1.8(3), for the dynamic big-cell open immersion.
 -/
 
 public section

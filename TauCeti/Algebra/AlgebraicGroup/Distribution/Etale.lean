@@ -15,6 +15,11 @@ A formally étale map of coordinate algebras preserving the identity points indu
 isomorphism on identity jets. Dualizing gives push-forward isomorphisms at every finite
 order and on the union of all orders. This applies to pointed morphisms of schemes, such
 as multiplication from a big cell. The maps on distributions are linear.
+
+## References
+
+* J. C. Jantzen, *Representations of Algebraic Groups*, 2nd ed. (2003), Part I, §7,
+  for distributions supported at a point and their description by finite-order jets.
 -/
 
 public section
