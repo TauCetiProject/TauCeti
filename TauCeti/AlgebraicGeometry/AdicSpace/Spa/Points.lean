@@ -15,8 +15,8 @@ of a point of `Spa(A, A⁺)`, namely the point of its trivial valuation, `trivia
 (Wedhorn, Remark 4.6) — it is continuous because the only value sets to check are `∅` and `𝔭`,
 and sub-unit on every subring because the trivial valuation never exceeds `1`.
 
-For complete linearly topologized rings every maximal ideal is open, by
-`Ideal.isOpen_of_isMaximal_of_isOpen_isTopologicallyNilpotent`
+For complete Hausdorff linearly topologized rings whose topologically nilpotent locus is open,
+every maximal ideal is open, by `Ideal.isOpen_of_isMaximal_of_isOpen_isTopologicallyNilpotent`
 (`TauCeti.Topology.Algebra.Nonarchimedean.MaximalIdeals`). A nonzero Tate ring, complete or not, has
 no open maximal ideal (`TauCeti.Huber.IsTateRing.not_isOpen_of_isMaximal`). For Huber pairs the
 results on maximal ideals, namely Proposition 7.51, Proposition 7.52(2) and Corollary 7.53, are in
