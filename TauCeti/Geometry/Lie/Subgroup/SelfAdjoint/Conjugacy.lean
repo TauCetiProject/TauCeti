@@ -36,7 +36,10 @@ taking `Z = X - Xᵀ` gives `μ Y' * μ H ≥ 0`. So if `Y` and `H` are both reg
 subspace of `Y` onto that of `H` and the chamber of `Y` onto that of `H`: no separate argument with
 the Weyl group is needed.
 
-`G` need not be connected, and no result here assumes that it has finitely many components.
+`G` need not be connected. Only `G = N_K(𝔞) * G⁰` needs a condition on its components: that `G`
+contains `exp (t x)` for every real `t` whenever it contains `exp x` with `x` symmetric. For closed
+transpose-stable `G` this amounts to having finitely many components.
+
 Regularity is needed: in `GL₂(ℝ)` every `k` maximizes `tr (k * Y * k⁻¹ * 1) = tr Y`. So is
 maximality: the line through a trace-zero symmetric matrix is abelian, but misses the identity.
 
@@ -153,7 +156,7 @@ theorem exists_mem_commute_smul (hG : IsClosed (G : Set (GL m ℝ))) {Y H : Matr
   have hYk : ConjAct.toConjAct k • Y = (k : Matrix m m ℝ) * Y * (k⁻¹ : GL m ℝ) :=
     ConjAct.units_smul_def _ _
   set Y' := ConjAct.toConjAct k • Y
-  have hY'G : Y' ∈ G.linearLieAlgebra := 
+  have hY'G : Y' ∈ G.linearLieAlgebra :=
     (toConjAct_smul_mem_linearLieAlgebra_iff (le_normalizer hkK.1)).2 hY
   have hY's : Y'.IsSymm :=
     (TauCeti.isSymm_toConjAct_smul_iff_of_mem_unitarySubgroup hkK.2).2 hYs
@@ -288,7 +291,7 @@ theorem exists_smul_eq_and_forall_restrictedRoots_apply_pos_iff
   have hS := add_transpose_ne_zero_of_mem_restrictedRootSpace h𝔞'.isSymm hμ0 hX hX0
   have hbr (A : 𝔞') : (X - Xᵀ) * (A : Matrix m m ℝ) - A * (X - Xᵀ) = -(μ A • (X + Xᵀ)) := by
     rw [← commutator_sub_transpose_eq_smul_add_transpose h𝔞'.isSymm hX A, neg_sub]
-  have hXT := transpose_mem_restrictedRootSpace_neg hstar h𝔞'.isSymm hX
+  have hXT := (transpose_mem_restrictedRootSpace_neg_iff hstar h𝔞'.isSymm).2 hX
   have hZ : X - Xᵀ ∈ G.linearLieAlgebra := by
     simpa [sub_eq_add_neg] using add_mem_linearLieAlgebra (mem_restrictedRootSpace.1 hX).1
       (neg_mem_linearLieAlgebra (mem_restrictedRootSpace.1 hXT).1)
@@ -322,8 +325,9 @@ theorem exists_orthogonalNormalizer_mul_eq_of_mem_inf (h𝔞 : G.IsMaximalAbelia
   have h2 := Submodule.smul_mem_pointwise_smul _ (ConjAct.toConjAct k) _ h1
   rwa [ConjAct.toConjAct_inv, smul_inv_smul] at h2
 
-/-- **`G = N_K(𝔞) * G⁰`**: the normalizer of `𝔞` in the orthogonal part meets every connected
-component of a self-adjoint linear group. -/
+/-- **`G = N_K(𝔞) * G⁰`**: let `G` be a closed transpose-stable subgroup of `GL m ℝ` that contains
+`exp (t x)` for every real `t` whenever it contains `exp x` with `x` symmetric. Then the normalizer
+of `𝔞` in the orthogonal part meets every connected component of `G`. -/
 theorem exists_orthogonalNormalizer_mul_eq (h𝔞 : G.IsMaximalAbelianSymmetric 𝔞)
     (hG : IsClosed (G : Set (GL m ℝ))) (hstar : ∀ g ∈ G, star g ∈ G)
     (hexp : ∀ x : Matrix m m ℝ, IsSelfAdjoint x → TauCeti.expUnit x ∈ G →

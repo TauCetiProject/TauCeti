@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.Set.Card
 public import TauCeti.Geometry.Lie.Subgroup.SelfAdjoint.MinimalParabolic
 public import TauCeti.Geometry.Lie.Subgroup.SelfAdjoint.RestrictedRoot
+import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.Matrix
 import TauCeti.Geometry.Lie.Exponential.OneParameter
 
 /-!
