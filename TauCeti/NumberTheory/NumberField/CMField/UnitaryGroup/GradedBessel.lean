@@ -43,6 +43,10 @@ Bessel group** `R(𝔸) ⊆ G(s)`: the `g` whose rational coordinates `x g x⁻�
   `TauCeti.FramedHermitianSpace.mem_besselRationalPoints_iff`: `x⁻¹ γ x ∈ R(𝔸)` exactly when
   `γ`, read in `Y`, lies in the Bessel group over `E`; so `R(E)` is the image of that group.
 * `TauCeti.FramedHermitianSpace.discreteTopology_besselRationalPoints`: `R(E)` is discrete.
+* `TauCeti.FramedHermitianSpace.besselGroup_eq_top`: when the string is empty (`m = 0`), `R(𝔸)` is
+  the whole unitary group.
+* `TauCeti.FramedHermitianSpace.besselGroup_congr`: `R(𝔸)` depends on the grading only through its
+  identification `indexEquiv`, so in particular it is independent of the constant `c`.
 
 ## Attribution
 
@@ -209,6 +213,27 @@ Gram matrix over the infinite and over the finite adeles. -/
       V.finiteGradedCoords Y g ∈ gradedBesselGroup X m _ :=
   -- `besselGroup` is by definition the intersection of the two preimages.
   Iff.rfl
+
+/-- **When the string is empty the adelic Bessel group is the whole unitary group.** With `m = 0`
+the graded Bessel group at every place is everything (`TauCeti.gradedBesselGroup_eq_top`), so its
+preimage is too. -/
+theorem besselGroup_eq_top (hm : m = 0) : V.besselGroup Y = ⊤ := by
+  refine (Subgroup.eq_top_iff' _).mpr fun g ↦ ?_
+  rw [mem_besselGroup_iff, gradedBesselGroup_eq_top hm, gradedBesselGroup_eq_top hm]
+  exact ⟨Subgroup.mem_top _, Subgroup.mem_top _⟩
+
+/-- **The adelic Bessel group depends on the grading only through its identification
+`indexEquiv`.** Two gradings of the same Gram matrix with the same `indexEquiv` — in particular
+two gradings differing only in the constant `c` — have the same Bessel group, because the graded
+coordinates and the graded Bessel group of the matrix do not see `c`. -/
+theorem besselGroup_congr {c' : E} (Y' : V.gram.Grading X m N c')
+    (h : Y.indexEquiv = Y'.indexEquiv) : V.besselGroup Y = V.besselGroup Y' := by
+  refine Subgroup.ext fun g ↦ ?_
+  have e₁ : V.infiniteGradedCoords Y g = V.infiniteGradedCoords Y' g :=
+    unitaryGroupOf.ext (by ext i j; simp only [coe_infiniteGradedCoords, h])
+  have e₂ : V.finiteGradedCoords Y g = V.finiteGradedCoords Y' g :=
+    unitaryGroupOf.ext (by ext i j; simp only [coe_finiteGradedCoords, h])
+  rw [mem_besselGroup_iff, mem_besselGroup_iff, e₁, e₂]
 
 /-- The rational points of `R(𝔸)` are rational points of `G(s)`. -/
 theorem besselRationalPoints_le_rationalPoints : V.besselRationalPoints Y ≤ V.rationalPoints :=
