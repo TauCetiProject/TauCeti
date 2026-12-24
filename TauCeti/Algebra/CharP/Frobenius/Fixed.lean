@@ -12,6 +12,7 @@ public import Mathlib.Algebra.Polynomial.Splits
 public import Mathlib.Algebra.Ring.Subring.Basic
 public import Mathlib.Dynamics.PeriodicPts.Defs
 public import Mathlib.FieldTheory.Perfect
+public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 public import Mathlib.SetTheory.Cardinal.Order
 import Mathlib.FieldTheory.Finite.Basic
 import Mathlib.FieldTheory.Finite.GaloisField
@@ -70,6 +71,8 @@ valuation ring of `ℂ_p`, the fixed subring has exactly `q` elements.
   subring into the fixed subring.
 * `TauCeti.mem_frobeniusFixedSubring_iff_mem_roots`: in a domain of characteristic `p` and for
   `n ≠ 0`, the fixed elements are the roots of `X ^ p ^ n - X`.
+* `IsPrimitiveRoot.dvd_prime_pow_sub_one`: the order `d ≠ 0` of a primitive root of unity in the
+  fixed subring divides `p ^ n - 1`.
 * `TauCeti.perfectRing_frobeniusFixedSubring`: in characteristic `p` and for `n ≠ 0`, the fixed
   subring is a perfect ring.
 * `TauCeti.finite_frobeniusFixedSubring` and `TauCeti.isField_frobeniusFixedSubring`: in a domain
@@ -192,6 +195,16 @@ theorem map_le_frobeniusFixedSubring (φ : A →+* B) :
     (frobeniusFixedSubring A p n).map φ ≤ frobeniusFixedSubring B p n := by
   rintro _ ⟨a, ha, rfl⟩
   exact map_mem_frobeniusFixedSubring φ ha
+
+/-- The order `d ≠ 0` of a primitive root of unity in the subring fixed by the `p ^ n`-power
+Frobenius divides `p ^ n - 1`, since the root `a` is a unit with `a ^ p ^ n = a`. -/
+theorem _root_.IsPrimitiveRoot.dvd_prime_pow_sub_one {d : ℕ} {a : frobeniusFixedSubring A p n}
+    (ha : IsPrimitiveRoot a d) (hd : d ≠ 0) : d ∣ p ^ n - 1 := by
+  refine ha.dvd_of_pow_eq_one _ ((ha.isUnit hd).mul_left_cancel ?_)
+  rw [← pow_succ', Nat.sub_add_cancel (Nat.one_le_pow n p (expChar_pos A p)), mul_one]
+  exact Subtype.ext (by
+    rw [SubmonoidClass.coe_pow]
+    exact mem_frobeniusFixedSubring.mp a.property)
 
 end Ring
 

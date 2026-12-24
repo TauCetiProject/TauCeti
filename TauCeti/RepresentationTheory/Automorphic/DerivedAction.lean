@@ -124,6 +124,16 @@ theorem inclusion_representationOnLevel (J : OpenSubgroup D)
     (p.comap q.subtype) (fun a g hg ↦ representation_mem_level (f := g) hg a) u
     ⟨Subalgebra.inclusion (level_le J) f, f.property⟩
 
+/-- The enveloping action on a fixed level agrees with the ambient action on functions. -/
+@[simp]
+theorem coe_representationOnLevel (J : OpenSubgroup D)
+    (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G))
+    (f : level I G J.toSubgroup) :
+    (representationOnLevel I G J u f : G × D → ℂ) =
+      (representation ℂ _ (adelicSmoothFunctions I G D) u
+        (Subalgebra.inclusion (level_le J) f) : G × D → ℂ) :=
+  congrArg Subtype.val (inclusion_representationOnLevel J u f)
+
 /-- The action of the enveloping algebra commutes with finite translation. -/
 theorem finiteRightTranslate_representation [ContinuousConstSMul (ConjAct D) D] (t : D)
     (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G))
@@ -232,12 +242,12 @@ private theorem derivedAction_one_tmul_mem_leftInvariant {Γ : Subgroup (G × D)
     {f : adelicSmoothFunctions I G D} (hf : f ∈ leftInvariant I Γ)
     (X : GroupLieAlgebra I G) :
     derivedAction I G D (1 ⊗ₜ[ℝ] X) f ∈ leftInvariant I Γ := by
-  rw [mem_leftInvariant_iff, isLeftInvariant_iff]
+  rw [mem_leftInvariant_iff]
   rintro γ hγ ⟨x, t⟩
   have h : ⇑(slice I G (γ.2 * t) f) ∘ (γ.1 * ·) = ⇑(slice I G t f) := by
     funext z
     simp only [Function.comp_apply, slice_apply]
-    exact isLeftInvariant_iff.mp (mem_leftInvariant_iff.mp hf) γ hγ (z, t)
+    exact (mem_leftInvariant_iff.mp hf) γ hγ (z, t)
   rw [Prod.mul_def, derivedAction_one_tmul_apply, derivedAction_one_tmul_apply, ← h,
     mvfderiv_comp_apply x ((slice I G (γ.2 * t) f).contMDiff.mdifferentiableAt (by simp))
       (mdifferentiableAt_mul_left (a := γ.1) (b := x)),

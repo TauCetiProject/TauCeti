@@ -68,4 +68,63 @@ theorem splitForm_two : splitForm R 2 = QuadraticMap.proj 0 1 := by
   have h0 : (Fin.rev 0 : Fin 2) = 1 := by decide
   simp [h0]
 
+/-! ### Values on coordinate vectors -/
+
+section Single
+
+variable {R : Type*} [CommRing R] {l : ℕ}
+
+/-- The polar form of `q_l` pairs `x` with `b e_j` to `x_{j'} b`, and to `2 x_j b` for the middle
+index `j = j'`. -/
+theorem polar_splitForm_single (x : Fin l → R) (j : Fin l) (b : R) :
+    QuadraticMap.polar (splitForm R l) x (Pi.single j b) =
+      if j = j.rev then 2 * x j * b else x j.rev * b := by
+  have h (y : Fin l → R) (i : Fin l) :
+      ((if 2 * (i : ℕ) < l then (x + y) i * (x + y) i.rev else 0) -
+          (if 2 * (i : ℕ) < l then x i * x i.rev else 0) -
+          if 2 * (i : ℕ) < l then y i * y i.rev else 0) =
+        (if 2 * (i : ℕ) < l then x i.rev * y i else 0) +
+          if 2 * (i : ℕ) < l then x i * y i.rev else 0 := by
+    simp only [Pi.add_apply]
+    split_ifs <;> ring
+  have hsum :
+      ∑ i : Fin l, (if 2 * (i : ℕ) < l then x i.rev * (Pi.single j b : Fin l → R) i else 0) =
+        if 2 * (j : ℕ) < l then x j.rev * b else 0 := by
+    rw [Finset.sum_eq_single j
+      (fun i _ hi ↦ by rw [Pi.single_eq_of_ne hi, mul_zero, ite_self]) (by simp), Pi.single_eq_same]
+  have hsum' :
+      ∑ i : Fin l, (if 2 * (i : ℕ) < l then x i * (Pi.single j b : Fin l → R) i.rev else 0) =
+        if 2 * (j.rev : ℕ) < l then x j.rev * b else 0 := by
+    rw [Finset.sum_eq_single j.rev (fun i _ hi ↦ by
+        rw [Pi.single_eq_of_ne fun h ↦ hi (by rw [← h, Fin.rev_rev]), mul_zero, ite_self])
+      (by simp), Fin.rev_rev, Pi.single_eq_same]
+  rw [QuadraticMap.polar, splitForm_apply, splitForm_apply, splitForm_apply,
+    ← Finset.sum_sub_distrib, ← Finset.sum_sub_distrib, Finset.sum_congr rfl fun i _ ↦ h _ i,
+    Finset.sum_add_distrib, hsum, hsum']
+  have hj := j.isLt
+  have hrev : (j.rev : ℕ) = l - (j + 1) := Fin.val_rev j
+  by_cases hm : j = j.rev
+  · rw [ite_eq_left hm, ite_eq_left (by omega), ite_eq_left (by omega), ← hm]
+    ring
+  · have hm' : (j : ℕ) ≠ j.rev := fun h ↦ hm (Fin.ext h)
+    rw [ite_eq_right hm]
+    rcases lt_or_gt_of_ne hm' with h | h
+    · rw [ite_eq_left (by omega), ite_eq_right (by omega), add_zero]
+    · rw [ite_eq_right (by omega), ite_eq_left (by omega), zero_add]
+
+/-- The value of `q_l` at `b e_j` is `b²` for the middle index `j = j'`, and `0` otherwise. -/
+theorem splitForm_single (j : Fin l) (b : R) :
+    splitForm R l (Pi.single j b) = if j = j.rev then b * b else 0 := by
+  rw [splitForm_apply, Finset.sum_eq_single j]
+  · by_cases hj : j = j.rev
+    · have h := congrArg Fin.val hj
+      rw [Fin.val_rev] at h
+      rw [ite_eq_left (by omega), ite_eq_left hj, ← hj, Pi.single_eq_same]
+    · simp [hj, Ne.symm hj]
+  · intro i _ hij
+    simp [hij]
+  · simp
+
+end Single
+
 end TauCeti.QuadraticForm

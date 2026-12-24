@@ -74,11 +74,6 @@ has invariant `1/2` exactly when it is nontrivial; the trivial class has invaria
 theorem invMap_brauerGroupEquivBr_eq_half_iff {x : BrauerGroup K} (hx : x ∈ twoTorsion K) :
     invMap K (brauerGroupEquivBr K (Additive.ofMul x)) = ((1 / 2 : ℚ) : AddCircle (1 : ℚ)) ↔
       x ≠ 1 := by
-  have half : ((1 / 2 : ℚ) : AddCircle (1 : ℚ)) ≠ 0 := by
-    intro h
-    have := AddCircle.addOrderOf_period_div_of_ne_zero (1 : ℚ) (n := 2) two_pos
-    rw [Nat.cast_ofNat, h, addOrderOf_zero] at this
-    exact absurd this (by norm_num)
   have hzero : invMap K (brauerGroupEquivBr K (Additive.ofMul x)) = 0 ↔ x = 1 := by
     rw [AddEquiv.map_eq_zero_iff, AddEquiv.map_eq_zero_iff, ofMul_eq_zero]
   have h2 : (2 : ℤ) • invMap K (brauerGroupEquivBr K (Additive.ofMul x)) = 0 := by
@@ -86,8 +81,8 @@ theorem invMap_brauerGroupEquivBr_eq_half_iff {x : BrauerGroup K} (hx : x ∈ tw
     exact (mem_twoTorsion_iff_two_nsmul_invMap K x).1 hx
   rcases AddCircle.eq_zero_or_eq_coe_period_div_two (1 : ℚ) two_ne_zero h2 with h | h
   · rw [ne_eq, ← hzero, h]
-    exact iff_of_false half.symm (not_not.2 rfl)
+    exact iff_of_false AddCircle.coe_one_div_two_ne_zero.symm (not_not.2 rfl)
   · rw [ne_eq, ← hzero, h]
-    exact iff_of_true rfl half
+    exact iff_of_true rfl AddCircle.coe_one_div_two_ne_zero
 
 end TauCeti.BrauerGroup

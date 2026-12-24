@@ -220,9 +220,7 @@ theorem energy_dilate {c : ℝ} (hc : c ≠ 0)
   by_cases hF : ∃ F, S.HasCurvatureOn Ω A F μ
   swap
   · rw [energy_eq_top hF, ENNReal.mul_top (by simpa using zpow_pos (abs_pos.2 hc) _)]
-    refine energy_eq_top fun ⟨F, h⟩ => hF ⟨fun x => c⁻¹ ^ 2 • F (c⁻¹ • x), ?_⟩
-    have h' := h.dilate (c := c⁻¹) (Ω' := Ω) fun x hx => by simpa [hΩ, smul_smul, hc] using hx
-    simpa only [smul_smul, inv_mul_cancel₀ hc, mul_inv_cancel₀ hc, one_smul] using h'
+    exact energy_eq_top (mt (exists_hasCurvatureOn_dilate_iff hc hΩ).1 hF)
   obtain ⟨F, h⟩ := hF
   rw [h.energy_eq, (h.dilate fun x hx => by rwa [hΩ] at hx).energy_eq]
   have h1 (x : E) : ENNReal.ofReal (2⁻¹ * (c ^ 2 • F (c • x)).bilinearHilbertSchmidtEnergy) =

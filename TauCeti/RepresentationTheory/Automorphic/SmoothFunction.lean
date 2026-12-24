@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Algebra.ComplexSmoothFunctions
-public import TauCeti.GroupTheory.TranslationInvariant
 public import TauCeti.RepresentationTheory.Smooth.Basic
+public import TauCeti.Topology.Algebra.Group.LocallyConstant
 import Mathlib.Algebra.Algebra.Subalgebra.Directed
 import Mathlib.RepresentationTheory.Coinduced
 import TauCeti.RepresentationTheory.FunLeft
@@ -424,16 +424,17 @@ variable [Group G]
 
 variable (I) in
 /-- The submodule of functions invariant under left multiplication by `Γ`.
-For the rational diagonal this gives functions on the automorphic quotient. -/
+For the rational diagonal this gives functions on the automorphic quotient.
+On arbitrary functions this condition is membership in `Representation.coindV`
+for the trivial representation, with right translation given by `Representation.coind`. -/
 def leftInvariant (Γ : Subgroup (G × D)) : Submodule ℂ (adelicSmoothFunctions I G D) :=
   (Representation.coindV Γ.subtype (Representation.trivial ℂ Γ ℂ)).comap
     (adelicSmoothFunctions I G D).val.toLinearMap
 
 /-- Membership in the left-invariant submodule is the pointwise condition on `Γ`. -/
 theorem mem_leftInvariant_iff {Γ : Subgroup (G × D)} {f : adelicSmoothFunctions I G D} :
-    f ∈ leftInvariant I Γ ↔ IsLeftInvariant Γ f.val := by
+    f ∈ leftInvariant I Γ ↔ ∀ γ ∈ Γ, ∀ x, f.val (γ * x) = f.val x := by
   rw [leftInvariant, Submodule.mem_comap, Representation.mem_coindV]
-  rw [isLeftInvariant_iff]
   simp only [Representation.trivial_apply, Subgroup.subtype_apply, AlgHom.toLinearMap_apply,
     Subalgebra.coe_val]
   exact ⟨fun h γ hγ ↦ h ⟨γ, hγ⟩, fun h γ ↦ h γ γ.property⟩
@@ -441,7 +442,7 @@ theorem mem_leftInvariant_iff {Γ : Subgroup (G × D)} {f : adelicSmoothFunction
 @[simp]
 theorem algebraMap_mem_leftInvariant (Γ : Subgroup (G × D)) (c : ℂ) :
     algebraMap ℂ (adelicSmoothFunctions I G D) c ∈ leftInvariant I Γ :=
-  mem_leftInvariant_iff.mpr <| isLeftInvariant_iff.mpr fun _ _ _ ↦ rfl
+  mem_leftInvariant_iff.mpr fun _ _ _ ↦ rfl
 
 variable [ContMDiffMul I ∞ G] [ContinuousConstSMul (ConjAct D) D]
 
@@ -449,8 +450,10 @@ variable [ContMDiffMul I ∞ G] [ContinuousConstSMul (ConjAct D) D]
 theorem rightTranslate_mem_leftInvariant {Γ : Subgroup (G × D)}
     {f : adelicSmoothFunctions I G D} (hf : f ∈ leftInvariant I Γ) (y : G × D) :
     rightTranslate I G D y f ∈ leftInvariant I Γ := by
-  rw [mem_leftInvariant_iff, funext (rightTranslate_apply y f)]
-  exact (mem_leftInvariant_iff.mp hf).comp_mul_right y
+  rw [leftInvariant, Submodule.mem_comap] at hf ⊢
+  simp only [AlgHom.toLinearMap_apply, Subalgebra.coe_val] at hf ⊢
+  rw [funext (rightTranslate_apply y f)]
+  exact (Representation.coind Γ.subtype (Representation.trivial ℂ Γ ℂ) y ⟨_, hf⟩).property
 
 variable (I) in
 /-- The action by right translation on the left-invariant submodule. -/

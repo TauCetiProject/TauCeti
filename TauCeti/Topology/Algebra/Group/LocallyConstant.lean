@@ -5,6 +5,7 @@ Authors: Claude
 -/
 module
 
+public import Mathlib.Algebra.Group.Subgroup.Pointwise
 public import Mathlib.GroupTheory.OrderOfElement
 public import Mathlib.Topology.Algebra.ClopenNhdofOne
 public import Mathlib.Topology.CompactOpen
@@ -235,6 +236,33 @@ theorem rightTranslationStabilizer_le_comp {B : Type*} (f : G → A) (a : A → 
     rightTranslationStabilizer f ≤ rightTranslationStabilizer (a ∘ f) :=
   fun _ hu ↦ mem_rightTranslationStabilizer.2 fun g ↦ by
     simp only [Function.comp_apply, mem_rightTranslationStabilizer.1 hu g]
+
+section
+
+open scoped Pointwise
+
+variable {J : Subgroup G} {f g : G → A}
+
+@[to_additive (dont_translate := G)]
+theorem le_rightTranslationStabilizer_mul [Mul A]
+    (hf : J ≤ rightTranslationStabilizer f) (hg : J ≤ rightTranslationStabilizer g) :
+    J ≤ rightTranslationStabilizer (f * g) :=
+  fun _ hu ↦ mem_rightTranslationStabilizer.mpr fun x ↦
+    congrArg₂ (· * ·) (mem_rightTranslationStabilizer.mp (hf hu) x)
+      (mem_rightTranslationStabilizer.mp (hg hu) x)
+
+/-- Right translation by `y` carries right level `J` to `y J y⁻¹`. -/
+theorem smul_le_rightTranslationStabilizer_comp_mul_right
+    (hf : J ≤ rightTranslationStabilizer f) (y : G) :
+    MulAut.conj y • J ≤ rightTranslationStabilizer (fun x ↦ f (x * y)) := by
+  intro u hu
+  rw [Subgroup.mem_pointwise_smul_iff_inv_smul_mem, ← map_inv, MulAut.smul_def,
+    MulAut.conj_apply, inv_inv] at hu
+  refine mem_rightTranslationStabilizer.mpr fun x ↦ ?_
+  simpa only [mul_assoc, mul_inv_cancel_left] using
+    mem_rightTranslationStabilizer.mp (hf hu) (x * y)
+
+end
 
 /-- A function whose right-translation stabilizer is open is locally constant: it is constant on
 the open neighbourhood `x U` of each point `x`, where `U` is the stabilizer. -/
