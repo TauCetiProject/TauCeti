@@ -14,6 +14,7 @@ public import Mathlib.Probability.Moments.IntegrableExpMul
 public import TauCeti.Probability.GeneratingFunction
 
 import TauCeti.Probability.Distributions.NegativeBinomial.Transforms
+import TauCeti.Topology.UnitInterval.Half
 
 /-!
 # Elementary theory of the geometric distribution
@@ -32,6 +33,8 @@ specializations of the negative-binomial ones.
 
 ## Main results
 
+* `geometricMeasure_singleton_eq_ofReal_mul_pow` writes the singleton masses as a geometric
+  sequence in `ℝ≥0∞`.
 * `integral_id_map_cast_geometricMeasure` and `variance_id_map_cast_geometricMeasure` compute the
   mean and variance of the real cast of a geometric law.
 * `integrableExpSet_id_map_cast_geometricMeasure` and `mgf_id_map_cast_geometricMeasure` give its
@@ -42,6 +45,7 @@ specializations of the negative-binomial ones.
 * `geometricMeasure_real_Iic`, `geometricMeasure_real_Iio` and `geometricMeasure_memoryless` give
   the cumulative masses up to and strictly below a count, and the division-free memoryless
   identity, on the native carrier.
+* `geometricMeasure_half_singleton` gives the masses `2^(-k-1)` of the law with parameter `½`.
 
 ## References
 
@@ -164,6 +168,14 @@ theorem lintegral_cast_geometricMeasure (p : unitInterval) :
       (.of_forall fun n ↦ Nat.cast_nonneg n)]
   simp
 
+/-- At a nonzero parameter, the singleton masses form a geometric sequence in `ℝ≥0∞`, of first term
+`p` and ratio `1 - p`. -/
+theorem geometricMeasure_singleton_eq_ofReal_mul_pow (hp : p ≠ 0) (k : ℕ) :
+    geometricMeasure p {k} = ENNReal.ofReal p * ENNReal.ofReal (1 - (p : ℝ)) ^ k := by
+  have hq : 0 ≤ 1 - (p : ℝ) := sub_nonneg.2 p.property.2
+  rw [geometricMeasure_singleton hp, ENNReal.ofReal_mul (pow_nonneg hq k), ENNReal.ofReal_pow hq,
+    mul_comm]
+
 /-- At a nonzero parameter, each successive singleton mass is the preceding mass
 multiplied by the failure probability. -/
 theorem geometricMeasure_singleton_succ (hp : p ≠ 0) (n : ℕ) :
@@ -171,6 +183,16 @@ theorem geometricMeasure_singleton_succ (hp : p ≠ 0) (n : ℕ) :
   simp only [geometricMeasure_singleton hp, ← ENNReal.ofReal_mul (sub_nonneg.mpr p.property.2)]
   congr 1
   ring
+
+/-- The geometric law with parameter `½` has mass `2^(-k-1)` at `k`. -/
+theorem geometricMeasure_half_singleton (k : ℕ) :
+    geometricMeasure unitInterval.half {k} = 2⁻¹ ^ (k + 1) := by
+  rw [geometricMeasure_singleton unitInterval.half_ne_zero]
+  have : (1 - (unitInterval.half : ℝ)) ^ k * (unitInterval.half : ℝ) = (2⁻¹ : ℝ) ^ (k + 1) := by
+    simp only [unitInterval.coe_half, pow_succ]
+    norm_num
+  rw [this, ENNReal.ofReal_pow (by norm_num), ENNReal.ofReal_inv_of_pos (by norm_num),
+    ENNReal.ofReal_ofNat]
 
 /-- The expected excess above a natural threshold for a geometric number of failures is the
 mean multiplied by the probability of reaching that threshold. -/

@@ -32,6 +32,9 @@ The spans of two complementary subfamilies of a linearly independent family `v` 
 the span of `v`. This also holds for the spans over a semiring `A` that acts on the module through
 the semiring `R` of scalars, and `A → R` need not be injective.
 
+In a vanishing combination `∑ᵢ fᵢ • v (cls i)` of a linearly independent family, indexed by an
+arbitrary finite set through a map `cls`, the coefficients over each fibre of `cls` sum to zero.
+
 ## Main results
 
 * `TauCeti.linearIndepOn_image_iff`: linear independence on `f '' s` versus of `v ∘ f` on `s`.
@@ -46,6 +49,8 @@ the semiring `R` of scalars, and `A → R` need not be injective.
   subfamilies of a family that is linearly independent over `R` meet in `0`.
 * `LinearIndependent.isCompl_submoduleOf_span_image`: the `A`-spans of two complementary subfamilies
   are complementary in the `A`-span of the family.
+* `LinearIndependent.sum_filter_eq_zero_of_sum_smul_comp_eq_zero`: in a vanishing combination
+  `∑ᵢ fᵢ • v (cls i)`, the coefficients over each fibre of `cls` sum to zero.
 -/
 
 public section
@@ -157,3 +162,15 @@ theorem isCompl_submoduleOf_span_image (hv : LinearIndependent R v) {s t : Set �
 end LinearIndependent
 
 end ComplementaryImage
+
+/-- **Fibrewise vanishing of coefficients.** If `v` is linearly independent and a combination
+`∑ i ∈ t, f i • v (cls i)`, indexed by an arbitrary finite set through a map `cls`, vanishes, then
+the coefficients over each fibre of `cls` sum to zero: `∑_{cls i = r} f i = 0` for every `r`. -/
+theorem LinearIndependent.sum_filter_eq_zero_of_sum_smul_comp_eq_zero {σ κ R M : Type*}
+    [Semiring R] [AddCommMonoid M] [Module R M] [DecidableEq σ] {v : σ → M}
+    (hv : LinearIndependent R v) {t : Finset κ} {f : κ → R} {cls : κ → σ}
+    (hsum : ∑ i ∈ t, f i • v (cls i) = 0) (r : σ) :
+    ∑ i ∈ t with cls i = r, f i = 0 := by
+  have h : ∑ i ∈ t, Finsupp.single (cls i) (f i) = 0 :=
+    hv (by simpa [map_sum, Finsupp.linearCombination_single] using hsum)
+  simpa [Finsupp.single_apply, Finset.sum_filter, eq_comm] using DFunLike.congr_fun h r

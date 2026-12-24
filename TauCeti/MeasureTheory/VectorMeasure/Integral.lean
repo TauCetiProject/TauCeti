@@ -34,6 +34,8 @@ indefinite integral, including all its observation times, with one error estimat
   `|μ| ≤ C ν`, the set function `s ↦ B (·) (μ s)` is dominated by `C ‖B‖ ν`.
 * `MeasureTheory.VectorMeasure.transpose_lsmul_apply`: the set function `s ↦ (c ↦ c • μ s)`
   underlying integration of scalar functions.
+* `MeasureTheory.VectorMeasure.integral_simpleFunc_eq_sum_of_subset`: the integral of an integrable
+  simple function as a finite sum.
 * `MeasureTheory.VectorMeasure.tendstoUniformly_setIntegral_of_L1`: uniform convergence of
   set integrals under L¹ convergence for the variation measure.
 -/
@@ -110,6 +112,17 @@ theorem integral_smul_vectorMeasure_of_smul_right [NormedField 𝕜] [NormedAlge
       rwa [VectorMeasure.Integrable, variation_smul, ENNReal.smul_def,
         integrable_smul_measure (by simpa using hc) ENNReal.coe_ne_top]
     rw [integral_undef hf, integral_undef hf', smul_zero]
+
+/-- The integral of an integrable simple function against a vector measure, as a sum over any finite
+set containing its nonzero values. -/
+theorem integral_simpleFunc_eq_sum_of_subset [CompleteSpace G] {μ : VectorMeasure X F}
+    {B : E →L[ℝ] F →L[ℝ] G} [DecidablePred fun y : E => y ≠ 0] {f : SimpleFunc X E}
+    (hf : μ.Integrable f) {t : Finset E} (ht : {y ∈ f.range | y ≠ 0} ⊆ t) :
+    ∫ᵛ x, f x ∂[B; μ] = ∑ y ∈ t, B y (μ (f ⁻¹' {y})) := by
+  have hT := dominatedFinMeasAdditive_cbmApplyMeasure μ B
+  rw [integral_eq_setToFun, setToFun_simpleFunc_eq_setToSimpleFunc _ f hf,
+    SimpleFunc.setToSimpleFunc_eq_sum_of_subset _ hT.1.map_empty_eq_zero ht]
+  simp only [transpose_eq_cbmApplyMeasure, cbmApplyMeasure_apply]
 
 /-- If `|μ| ≤ C ν`, the set function `s ↦ B (·) (μ s)` is dominated by `C ‖B‖ ν`. -/
 theorem dominatedFinMeasAdditive_transpose_of_variation_le (μ : VectorMeasure X F)

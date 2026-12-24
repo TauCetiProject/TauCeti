@@ -38,11 +38,16 @@ eigenvalues of arithmetic and geometric Frobenius.
 
 * `Representation.Equiv.charpoly_apply_eq`, `Representation.Equiv.det_apply_eq`: invariance of
   the characteristic polynomial and of the determinant under isomorphism.
+* `Representation.Equiv.charpoly_asAlgebraHom_eq`: invariance under isomorphism of the
+  characteristic polynomial of an element of the monoid algebra.
 * `Representation.isUnit_det_apply`: a group element acts with a unit determinant.
 * `Representation.det_apply_eq_one`: over a ring whose only unit is `1`, such as `𝔽₂`, a group
   element acts with determinant `1`.
 * `Representation.detChar`: the determinant character `g ↦ det ρ(g)` of a representation of a
   group, valued in the units of the coefficient ring, with `Representation.detChar_trivial`.
+* `Representation.Equiv.detChar_eq`, `Representation.detChar_prod`,
+  `Representation.detChar_dual`: the determinant character is invariant under isomorphism,
+  multiplicative on products, and inverted by passing to the contragredient representation.
 * `Representation.charpoly_apply_mul_comm` and `Representation.charpoly_apply_conj`: cyclic and
   conjugation invariance.
 * `Representation.charpoly_prod_apply`: multiplicativity on products.
@@ -120,6 +125,11 @@ theorem detChar_comp {H : Type*} [Group H] (ρ : Representation R G V) (f : H �
   ext h
   simp only [coe_detChar_apply, MonoidHom.comp_apply]
 
+/-- Isomorphic representations have the same determinant character. -/
+theorem Equiv.detChar_eq {W : Type*} [AddCommGroup W] [Module R W] {ρ : Representation R G V}
+    {σ : Representation R G W} (φ : ρ.Equiv σ) : ρ.detChar = σ.detChar :=
+  MonoidHom.ext fun g => Units.ext (φ.det_apply_eq g)
+
 end DetChar
 
 variable {R G V W : Type*} [CommRing R] [AddCommGroup V] [Module R V] [Module.Free R V]
@@ -132,6 +142,13 @@ variable [Monoid G] {ρ : Representation R G V} {σ : Representation R G W}
 /-- Isomorphic representations have the same characteristic polynomials. -/
 theorem Equiv.charpoly_apply_eq (φ : ρ.Equiv σ) (g : G) : (ρ g).charpoly = (σ g).charpoly := by
   rw [← φ.conj_apply_self g, LinearEquiv.charpoly_conj]
+
+/-- Isomorphic representations have the same characteristic polynomials on the monoid algebra:
+every `x ∈ R[G]` acts on both with the same characteristic polynomial. -/
+theorem Equiv.charpoly_asAlgebraHom_eq (φ : ρ.Equiv σ) (x : MonoidAlgebra R G) :
+    (ρ.asAlgebraHom x).charpoly = (σ.asAlgebraHom x).charpoly := by
+  rw [← φ.conjAlgEquiv_asAlgebraHom, LinearEquiv.conjAlgEquiv_apply, ← LinearMap.comp_assoc,
+    ← LinearEquiv.conj_apply, LinearEquiv.charpoly_conj]
 
 variable (ρ) in
 /-- Cyclic invariance of the characteristic polynomial:
@@ -234,6 +251,19 @@ inverses of those of `g` in the original representation, counted with multiplici
 theorem aroots_charpoly_dual_apply {S : Type*} [Field S] [Algebra R S] (g : G) :
     (ρ.dual g).charpoly.aroots S = ((ρ g).charpoly.aroots S).map (·⁻¹) := by
   rw [charpoly_dual_apply, aroots_charpoly_apply_inv]
+
+/-- The determinant character of a direct sum is the product of the determinant characters. -/
+@[simp]
+theorem detChar_prod (σ : Representation R G W) : (ρ.prod σ).detChar = ρ.detChar * σ.detChar :=
+  MonoidHom.ext fun g => Units.ext (LinearMap.det_prodMap (ρ g) (σ g))
+
+/-- The determinant character of the contragredient representation is the inverse of the
+determinant character. -/
+@[simp]
+theorem detChar_dual : ρ.dual.detChar = ρ.detChar⁻¹ :=
+  MonoidHom.ext fun g => Units.ext <| by
+    rw [coe_detChar_apply, dual_apply, ← LinearMap.dualMap_def, LinearMap.det_dualMap,
+      inv_apply, ← map_inv, coe_detChar_apply]
 
 end Group
 
