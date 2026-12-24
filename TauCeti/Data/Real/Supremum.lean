@@ -15,7 +15,9 @@ This file collects elementary lemmas about suprema of sets of real numbers:
 
 * `Real.abs_sSup_image_sub_sSup_image_le` and `Real.abs_sSup_image_sub_sSup_image_le_of_abs_le`:
   a uniform pointwise bound on the difference of two functions bounds the difference of their
-  suprema even when the domain is empty or the functions are unbounded above.
+  suprema even when the domain is empty or the functions are unbounded above;
+  `Real.abs_iSup_sub_iSup_le_of_abs_le` is the same bound for indexed suprema, and
+  `Real.abs_iSup_le_of_abs_le` bounds an indexed supremum of a uniformly bounded family.
 * `Real.exists_lt_and_forall_mul_le`: stopping-radius selection via supremum — if `c < f r` for
   some `r ∈ (0, a]` while `f ≤ c` on `(a, b]`, then for any `k > 1` some `r ∈ (0, a]` with
   `c < f r` satisfies `f r' ≤ c` for all `r' ∈ [k * r, b]`.
@@ -56,6 +58,19 @@ theorem abs_sSup_image_sub_sSup_image_le_of_abs_le {W : Type*} {U : Set W} {F G 
     exact sub_le_iff_le_add'.1 (abs_sub_le_iff.1 (h u hu)).1
   · intro u hu
     exact sub_le_iff_le_add'.1 (abs_sub_le_iff.1 (h u hu)).2
+
+/-- If `0 ≤ c` and `|u i - v i| ≤ c` for every `i`, the suprema of `u` and `v` differ by at most
+`c`, even when the index type is empty or the families are unbounded above. -/
+theorem abs_iSup_sub_iSup_le_of_abs_le {ι : Sort*} {u v : ι → ℝ} {c : ℝ} (hc : 0 ≤ c)
+    (h : ∀ i, |u i - v i| ≤ c) : |(⨆ i, u i) - ⨆ i, v i| ≤ c := by
+  have h' := abs_sSup_image_sub_sSup_image_le_of_abs_le (U := univ)
+    (F := fun i : PLift ι ↦ u i.down) (G := fun i ↦ v i.down) hc fun i _ ↦ h i.down
+  simpa only [image_univ, sSup_range, iSup_plift_down] using h'
+
+/-- If `0 ≤ c` and `|u i| ≤ c` for every `i`, then `|⨆ i, u i| ≤ c`. -/
+theorem abs_iSup_le_of_abs_le {ι : Sort*} {u : ι → ℝ} {c : ℝ} (hc : 0 ≤ c)
+    (h : ∀ i, |u i| ≤ c) : |⨆ i, u i| ≤ c := by
+  simpa using abs_iSup_sub_iSup_le_of_abs_le (v := fun _ ↦ (0 : ℝ)) hc (by simpa using h)
 
 /-- **Stopping-radius selection via supremum.** Suppose `1 < k`, `c < f r` for some `0 < r ≤ a`,
 and `f r ≤ c` for every `a < r ≤ b`. Then some `0 < r ≤ a` with `c < f r` satisfies `f r' ≤ c`
