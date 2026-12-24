@@ -12,6 +12,7 @@ public import TauCeti.NumberTheory.NumberField.LocalGlobal.Completion
 public import TauCeti.NumberTheory.RamificationInertia.SeparableDegree
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.LocalDegree
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.Transport
+public import TauCeti.RingTheory.DedekindDomain.HeightOneSpectrumAction
 import TauCeti.FieldTheory.Kummer.Degree
 import TauCeti.GroupTheory.SpecificGroups.Cyclic.Basic
 import TauCeti.NumberTheory.NumberField.FinitePlace.Transport
@@ -46,6 +47,8 @@ available in the `AdicCompletionExtension` scope.
 
 ## Main definitions
 
+* `IsDedekindDomain.HeightOneSpectrum.adicCompletionGaloisEquiv`: the ring isomorphism
+  `L_{σ⁻¹ • w} ≃+* L_w` extending `σ`, for any place `w` of `L` (no place of `K` is fixed).
 * `IsDedekindDomain.HeightOneSpectrum.completionCongr`: the isomorphism `L_w ≃ₐ[K_v] L_{w'}`
   induced by `σ` when `w' = σ • w`.
 * `IsDedekindDomain.HeightOneSpectrum.decompositionHom`: the action of the decomposition group
@@ -163,6 +166,13 @@ theorem mem_stabilizer_asIdeal_iff_forall_valuation_eq {σ : L ≃ₐ[K] L}
       ∀ x, w.valuation L (σ x) = w.valuation L x := by
   rw [← stabilizer_eq_stabilizer_asIdeal, MulAction.mem_stabilizer_iff, eq_comm,
     eq_smul_iff_forall_valuation_eq]
+
+variable (K) in
+/-- The isomorphism `L_{σ⁻¹ • w} ≃+* L_w` of completions extending an automorphism `σ` of `L/K`. -/
+abbrev adicCompletionGaloisEquiv (σ : L ≃ₐ[K] L) (w : HeightOneSpectrum (𝒪 L)) :
+    (σ⁻¹ • w).adicCompletion L ≃+* w.adicCompletion L :=
+  adicCompletionCongr (σ⁻¹ • w) w σ.toRingEquiv
+    (valuation_apply_eq_of_asIdeal_eq_smul σ (by rw [asIdeal_smul, smul_inv_smul]))
 
 /-- An automorphism `σ` of `L/K` carries the normalised absolute value at `w` to the normalised
 absolute value at `w'` when `w' = σ • w`. -/
