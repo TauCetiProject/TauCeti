@@ -5,8 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import TauCeti.RingTheory.Derivation.Leibniz
-
 public import Mathlib.Algebra.Lie.Derivation.Basic
 public import Mathlib.Algebra.Lie.NonUnitalNonAssocAlgebra
 public import Mathlib.Algebra.Lie.Submodule
@@ -59,8 +57,6 @@ instances of it.
 * `TauCeti.derivationLieAlgebraCommutatorRingEquivLieDerivation`: for a Lie algebra `L`, the
   derivations of the underlying non-associative algebra `CommutatorRing L` are Mathlib's
   `LieDerivation R L L`.
-* `TauCeti.pow_mem_derivationLieAlgebra_of_prime`: the `p`-th power of a derivation of a
-  non-unital non-associative algebra annihilated by a prime `p` is again a derivation.
 
 ## Implementation notes
 
@@ -480,23 +476,5 @@ theorem derivationLieAlgebraCommutatorRingEquivLieDerivation_symm_apply
   (rfl)
 
 end Lie
-
-section IteratedLeibniz
-
-variable {R A : Type*} [CommRing R] [NonUnitalNonAssocRing A] [Module R A]
-  [SMulCommClass R A A] [IsScalarTower R A A]
-
-/-- The `p`-th power of an `R`-derivation of a non-unital non-associative `R`-algebra `A`
-annihilated by a prime `p` is again an `R`-derivation. -/
-theorem pow_mem_derivationLieAlgebra_of_prime {D : Module.End R A}
-    (hD : D ∈ derivationLieAlgebra R A) {p : ℕ} (hp : p.Prime)
-    (hchar : ∀ a : A, p • a = 0) :
-    D ^ p ∈ derivationLieAlgebra R A :=
-by
-  have : Fact p.Prime := ⟨hp⟩
-  exact mem_derivationLieAlgebra.mpr
-    (Module.End.pow_leibniz_of_nsmul_eq_zero (mem_derivationLieAlgebra.mp hD) hchar)
-
-end IteratedLeibniz
 
 end TauCeti
