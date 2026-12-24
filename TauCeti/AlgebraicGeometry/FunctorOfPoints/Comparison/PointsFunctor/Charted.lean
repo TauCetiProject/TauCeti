@@ -34,6 +34,8 @@ of some relative dimension over `k` is charted over `k`, for any ring `k`; that 
 
 * `TauCeti.CommAlgCat.algPointsFunctor R k`: the functor of points on commutative `k`-algebras of
   schemes over `Spec R`.
+* `RingHom.pointsAlong f`: the same functor along a ring homomorphism `f : R →+* k`, as a functor on
+  `k`-algebras; morphisms act on its points by composition (`RingHom.pointsAlong_map_app_apply`).
 * `TauCeti.FunctorOfPoints.IsCharted Y k`: the scheme `Y` over `Spec R` is charted over the
   `R`-algebra `k`.
 
@@ -142,6 +144,53 @@ theorem algPointsFunctorSelfIso_inv_app_app_apply (Y : Over (Spec (CommRingCat.o
   (rfl)
 
 end CommAlgCat
+
+/-! ### Points along a ring homomorphism -/
+
+section PointsAlong
+
+variable {R k : Type u} [CommRing R] [CommRing k] (f : R →+* k)
+
+/-- The **points along a ring homomorphism** `f : R → k`: a scheme `Y` over `R` is sent to the
+functor of its points with values in commutative `k`-algebras, which are `R`-algebras through `f`.
+It is `TauCeti.CommAlgCat.algPointsFunctor` for the algebra structure of `f`, as a functor on
+`k`-algebras rather than on their double opposites.
+
+The body is exposed so that the points along `f` can be computed as morphisms into `Y`, as for
+`TauCeti.CommAlgCat.algPointsFunctor`. -/
+@[expose] noncomputable def _root_.RingHom.pointsAlong :
+    Over (Spec (CommRingCat.of R)) ⥤ (_root_.CommAlgCat.{u} k ⥤ Type u) :=
+  letI := f.toAlgebra
+  CommAlgCat.algPointsFunctor R k ⋙ (Functor.whiskeringLeft _ _ _).obj (opOp (_root_.CommAlgCat k))
+
+/-- The `A`-valued points along `f` of `Y` are the morphisms `Spec A ⟶ Y` over `Spec R`, for `A`
+regarded as an `R`-algebra through `f`. -/
+@[simp]
+theorem _root_.RingHom.pointsAlong_obj_obj (Y : Over (Spec (CommRingCat.of R)))
+    (A : _root_.CommAlgCat.{u} k) :
+    (f.pointsAlong.obj Y).obj A =
+      ((algSpec (CommRingCat.of R)).obj (op (_root_.CommAlgCat.restrictScalarsObj f A)) ⟶ Y) :=
+  (rfl)
+
+/-- Changing the value algebra along `φ` restricts a point along the corresponding morphism of
+affine schemes. -/
+@[simp]
+theorem _root_.RingHom.pointsAlong_obj_map_apply (Y : Over (Spec (CommRingCat.of R)))
+    {A B : _root_.CommAlgCat.{u} k} (φ : A ⟶ B) (x : (f.pointsAlong.obj Y).obj A) :
+    (f.pointsAlong.obj Y).map φ x =
+      (algSpec (CommRingCat.of R)).map ((_root_.CommAlgCat.restrictScalars f).map φ).op ≫ x :=
+  (rfl)
+
+/-- A morphism of schemes over `R` acts on points along `f` by composition. -/
+@[simp]
+theorem _root_.RingHom.pointsAlong_map_app_apply {Y Z : Over (Spec (CommRingCat.of R))} (g : Y ⟶ Z)
+    (A : _root_.CommAlgCat.{u} k) (x : (f.pointsAlong.obj Y).obj A) :
+    (f.pointsAlong.map g).app A x =
+      (x : (algSpec (CommRingCat.of R)).obj (op (_root_.CommAlgCat.restrictScalarsObj f A)) ⟶ Y) ≫
+        g :=
+  (rfl)
+
+end PointsAlong
 
 namespace FunctorOfPoints
 
