@@ -54,7 +54,8 @@ is a theta kernel of `(V, U₂)`.
 * `TauCeti.WeilData.thetaOnRealData_boxProd_eq_mul`: the product formula for maps into a direct
   sum, and `TauCeti.WeilData.thetaOnRealData_boxProd_eq_mul_pairTheta` its case `x₂ = 0`.
 * `TauCeti.WeilData.thetaOnRealData_twist`: twisting the two characters multiplies it by the
-  character of the pair, and `TauCeti.WeilData.thetaOnRealData_mul_left` the case of the first one.
+  character of the pair, and `TauCeti.WeilData.thetaOnRealData_twist_left` the case of the first
+  one.
 
 ## Attribution
 
@@ -263,7 +264,7 @@ theorem thetaOnRealData_twist (θ : W.spaceOfData (pairSigns t s) →L[ℂ] ℂ)
 
 /-- **Twisting the first character.** Multiplying the first character by `χ` multiplies the theta
 functional on real data at `(g, h)` by `χ(det h)`. -/
-theorem thetaOnRealData_mul_left (θ : W.spaceOfData (pairSigns t s) →L[ℂ] ℂ)
+theorem thetaOnRealData_twist_left (θ : W.spaceOfData (pairSigns t s) →L[ℂ] ℂ)
     (a χ β : normOneAutomorphicCharacters E) (F : W.spaceOfData (pairSigns t s))
     (x : Matrix b n (InfiniteAdeleRing E) × Matrix b n 𝔸ᶠ[E]) (g : adelicUnitaryGroup E s)
     (h : adelicUnitaryGroup E t)

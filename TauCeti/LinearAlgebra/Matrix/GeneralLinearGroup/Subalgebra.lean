@@ -13,6 +13,7 @@ public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Idempotent
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.Algebra.Algebra.Subalgebra.Matrix
+import TauCeti.LinearAlgebra.Matrix.SubalgebraEntries
 
 /-!
 # Invertible matrices over subalgebras
@@ -160,13 +161,9 @@ subalgebra `S`, the vector `g v` has its entries in `S` exactly when `v` does, a
 theorem forall_mulVec_mem_iff {S : Subalgebra R A} {g : Matrix.GeneralLinearGroup ι A}
     (hg : g ∈ (Matrix.GeneralLinearGroup.map (n := ι) (S.val : ↥S →+* A)).range) {v : ι → A} :
     (∀ i, ((g : Matrix ι ι A) *ᵥ v) i ∈ S) ↔ ∀ i, v i ∈ S := by
-  -- A matrix with entries in `S` carries vectors over `S` to vectors over `S`.
-  have key {M : Matrix ι ι A} (hM : ∀ i j, M i j ∈ S) {w : ι → A} (hw : ∀ i, w i ∈ S) (i : ι) :
-      (M *ᵥ w) i ∈ S :=
-    Subalgebra.sum_mem _ fun j _ ↦ Subalgebra.mul_mem _ (hM i j) (hw j)
   obtain ⟨hg, hg'⟩ := (MonoidHom.mem_range.trans (mem_range_map_val_iff S g)).1 hg
-  refine ⟨fun h i ↦ ?_, fun h ↦ key hg h⟩
-  have h' := key hg' h i
+  refine ⟨fun h i ↦ ?_, fun h ↦ Matrix.mulVec_apply_mem hg h⟩
+  have h' := Matrix.mulVec_apply_mem hg' h i
   rwa [Matrix.mulVec_mulVec, ← Units.val_mul, inv_mul_cancel, Units.val_one,
     Matrix.one_mulVec] at h'
 
@@ -176,13 +173,9 @@ when `M` does, as the entries of `g` and of `g⁻¹` lie in `S`. -/
 theorem forall_mul_mem_iff {S : Subalgebra R A} {g : Matrix.GeneralLinearGroup ι A}
     (hg : g ∈ (Matrix.GeneralLinearGroup.map (n := ι) (S.val : ↥S →+* A)).range) {m : Type*}
     {M : Matrix m ι A} : (∀ i j, (M * (g : Matrix ι ι A)) i j ∈ S) ↔ ∀ i j, M i j ∈ S := by
-  -- A matrix with entries in `S` carries matrices over `S` to matrices over `S`.
-  have key {N : Matrix ι ι A} (hN : ∀ i j, N i j ∈ S) {P : Matrix m ι A} (hP : ∀ i j, P i j ∈ S)
-      (i : m) (j : ι) : (P * N) i j ∈ S :=
-    Subalgebra.sum_mem _ fun l _ ↦ Subalgebra.mul_mem _ (hP i l) (hN l j)
   obtain ⟨hg, hg'⟩ := (MonoidHom.mem_range.trans (mem_range_map_val_iff S g)).1 hg
-  refine ⟨fun h i j ↦ ?_, fun h ↦ key hg h⟩
-  have h' := key hg' h i j
+  refine ⟨fun h i j ↦ ?_, fun h ↦ Matrix.mul_apply_mem h hg⟩
+  have h' := Matrix.mul_apply_mem h hg' i j
   rwa [Matrix.mul_assoc, ← Units.val_mul, mul_inv_cancel, Units.val_one, Matrix.mul_one] at h'
 
 /-- **Entrywise membership in the image of a subgroup** `H` of the general linear group over a
