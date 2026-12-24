@@ -80,7 +80,7 @@ double series `∑ (n choose k) aₙ x^(n-k) sᵏ` with that of `∑ aₙ (x + s
   `b` tends to zero when some nonnegative `d` satisfies `d (n + 1) + a n * b n ≤ d n` and `∑ a n`
   diverges.
 * `Summable.prod_mul_of_hasSum_one`, `HasSum.tsum_mul_of_hasSum_one`: mixing nonnegative
-  families `ν i` summing to one with nonnegative summable weights `a i` gives a summable family
+  families `ν i` summing to one with summable weights `a i` gives a summable family
   on the product, and the mixture `∑' i, a i * ν i m` sums to `∑' i, a i`.
 * `TauCeti.exists_pos_forall_summable_mul`: positive weights `c i` making `∑' i, c i * F i x`
   summable everywhere, for countably many continuous real functions `F i` on a `σ`-compact space.
@@ -99,9 +99,9 @@ double series `∑ (n choose k) aₙ x^(n-k) sᵏ` with that of `∑ aₙ (x + s
   when both are.
 * `TauCeti.summable_and_tendsto_of_tendsto_add_sum`: if `x n, z i ≥ 0` and
   `x n + ∑_{i<n} z i` converges, then `z` is summable and `x` converges.
-* `TauCeti.summable_mul_pow_of_le`: weighted powers with nonnegative real weights stay summable
+* `TauCeti.summable_mul_pow_of_le`: weighted powers with real weights stay summable
   when the nonnegative radius decreases.
-* `TauCeti.summable_sigma_fin_iff`: repeating each nonnegative term `m i` times is summable
+* `TauCeti.summable_sigma_fin_iff`: repeating each term `m i` times is summable
   exactly when `∑ i, m i * a i` is.
 * `TauCeti.eventually_mul_le_one_of_summable_sq`: a square-summable family eventually satisfies
   `b i * C ≤ 1`.
@@ -295,24 +295,26 @@ theorem Antitone.tendsto_zero_of_add_mul_le {a b d : ℕ → ℝ} (hb : Antitone
     _ = d 0 - d n := Finset.sum_range_sub' d n
     _ ≤ d 0 := sub_le_self _ (hd n)
 
-/-- Mixing nonnegative families `ν i`, each summing to one, with nonnegative summable weights
+/-- Mixing nonnegative families `ν i`, each summing to one, with summable real weights
 `a i` gives a summable family `a i * ν i m` on the product. -/
 theorem Summable.prod_mul_of_hasSum_one {ι κ : Type*} {a : ι → ℝ} (ha : Summable a)
-    (ha0 : ∀ i, 0 ≤ a i) {ν : ι → κ → ℝ} (hν0 : ∀ i m, 0 ≤ ν i m)
-    (hν : ∀ i, HasSum (ν i) 1) : Summable fun p : ι × κ ↦ a p.1 * ν p.1 p.2 :=
-  (summable_prod_of_nonneg fun p ↦ mul_nonneg (ha0 _) (hν0 _ _)).2
-    ⟨fun i ↦ (hν i).summable.mul_left (a i), by
-      simpa only [tsum_mul_left, fun i ↦ (hν i).tsum_eq, mul_one] using ha⟩
+    {ν : ι → κ → ℝ} (hν0 : ∀ i m, 0 ≤ ν i m) (hν : ∀ i, HasSum (ν i) 1) :
+    Summable fun p : ι × κ ↦ a p.1 * ν p.1 p.2 := by
+  refine Summable.of_abs ?_
+  simp only [abs_mul, abs_of_nonneg (hν0 _ _)]
+  exact (summable_prod_of_nonneg fun p ↦ mul_nonneg (abs_nonneg _) (hν0 _ _)).2
+    ⟨fun i ↦ (hν i).summable.mul_left |a i|, by
+      simpa only [tsum_mul_left, fun i ↦ (hν i).tsum_eq, mul_one] using ha.abs⟩
 
-/-- Mixing nonnegative families `ν i`, each summing to one, with nonnegative weights `a i`
+/-- Mixing nonnegative families `ν i`, each summing to one, with real weights `a i`
 summing to `A` gives a family `∑' i, a i * ν i m` summing to `A`. -/
 theorem HasSum.tsum_mul_of_hasSum_one {ι κ : Type*} {a : ι → ℝ} {A : ℝ} (ha : HasSum a A)
-    (ha0 : ∀ i, 0 ≤ a i) {ν : ι → κ → ℝ} (hν0 : ∀ i m, 0 ≤ ν i m)
-    (hν : ∀ i, HasSum (ν i) 1) : HasSum (fun m ↦ ∑' i, a i * ν i m) A := by
-  have hh := ha.summable.prod_mul_of_hasSum_one ha0 hν0 hν
+    {ν : ι → κ → ℝ} (hν0 : ∀ i m, 0 ≤ ν i m) (hν : ∀ i, HasSum (ν i) 1) :
+    HasSum (fun m ↦ ∑' i, a i * ν i m) A := by
+  have hh := ha.summable.prod_mul_of_hasSum_one hν0 hν
   have hsw : Summable fun p : κ × ι ↦ a p.2 * ν p.2 p.1 := hh.prod_symm
-  -- Nonnegative Fubini: sum over `m` first, then exchange the order of summation.
-  refine ((summable_prod_of_nonneg fun p ↦ mul_nonneg (ha0 _) (hν0 _ _)).1 hsw).2.hasSum_iff.2 ?_
+  -- Sum over `m` first, then exchange the order of summation.
+  refine hsw.prod.hasSum_iff.2 ?_
   rw [Summable.tsum_comm' hh (fun i ↦ hh.prod_factor i) fun m ↦ hsw.prod_factor m, ← ha.tsum_eq]
   exact tsum_congr fun i ↦ by simp only [tsum_mul_left, (hν i).tsum_eq, mul_one]
 
@@ -441,21 +443,23 @@ theorem summable_and_tendsto_of_tendsto_add_sum {x z : ℕ → ℝ} {L : ℝ}
     (le_add_of_nonneg_left (hx n)).trans (hC ⟨n, rfl⟩)
   exact ⟨hzs, _, by simpa using h.sub hzs.hasSum.tendsto_sum_nat⟩
 
-/-- Weighted powers with nonnegative weights that are summable at radius `s` are summable
+/-- Weighted powers with real weights that are summable at radius `s` are summable
 at every nonnegative radius `r ≤ s`, for any family of natural-number exponents. -/
 theorem summable_mul_pow_of_le {ι : Type*} {w : ι → ℝ} {degree : ι → ℕ}
-    {r s : ℝ≥0} (hw : ∀ i, 0 ≤ w i) (hrs : r ≤ s)
-    (h : Summable fun i ↦ w i * (s : ℝ) ^ degree i) :
+    {r s : ℝ≥0} (hrs : r ≤ s) (h : Summable fun i ↦ w i * (s : ℝ) ^ degree i) :
     Summable fun i ↦ w i * (r : ℝ) ^ degree i :=
-  h.of_nonneg_of_le (fun i ↦ mul_nonneg (hw i) (pow_nonneg r.coe_nonneg _)) fun i ↦
-    mul_le_mul_of_nonneg_left (pow_le_pow_left₀ r.coe_nonneg (NNReal.coe_le_coe.2 hrs) _) (hw i)
+  .of_abs <| h.abs.of_nonneg_of_le (fun _ ↦ abs_nonneg _) fun i ↦ by
+    rw [abs_mul, abs_mul, abs_pow, abs_pow, NNReal.abs_eq, NNReal.abs_eq]
+    gcongr
 
-/-- Repeating each nonnegative real term a finite natural number of times preserves
+/-- Repeating each real term a finite natural number of times preserves
 summability exactly when the multiplicity-weighted family is summable. -/
-theorem summable_sigma_fin_iff {ι : Type*} {a : ι → ℝ} (ha : ∀ i, 0 ≤ a i) (m : ι → ℕ) :
+theorem summable_sigma_fin_iff {ι : Type*} {a : ι → ℝ} (m : ι → ℕ) :
     Summable (fun p : Σ i, Fin (m i) ↦ a p.1) ↔
       Summable (fun i ↦ (m i : ℝ) * a i) := by
-  rw [summable_sigma_of_nonneg (fun p ↦ ha p.1)]
+  rw [← summable_abs_iff, ← summable_abs_iff (f := fun i ↦ (m i : ℝ) * a i)]
+  simp only [abs_mul, Nat.abs_cast]
+  rw [summable_sigma_of_nonneg fun p ↦ abs_nonneg _]
   constructor
   · rintro ⟨_, h⟩
     simpa using h
