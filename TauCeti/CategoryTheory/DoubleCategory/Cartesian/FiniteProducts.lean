@@ -261,11 +261,13 @@ private theorem preservesFiniteProducts_endpoint (F : LooseArrow D ⥤ D)
   have := preservesLimitsOfShape_pempty_of_preservesTerminal F
   exact .of_preserves_binary_and_terminal _
 
-/-- Source preserves finite products when loose products lie over tight products. -/
+/-- Source preserves finite products when all binary loose products exist and there is a
+local terminal over the terminal object of the tight category. -/
 theorem preservesFiniteProducts_src : PreservesFiniteProducts (PseudoDoubleCategory.src D) :=
   preservesFiniteProducts_endpoint hP hT _ (fun P => P.preservesLimit_src) terminalIsTerminal
 
-/-- Target preserves finite products when loose products lie over tight products. -/
+/-- Target preserves finite products when all binary loose products exist and there is a
+local terminal over the terminal object of the tight category. -/
 theorem preservesFiniteProducts_tgt : PreservesFiniteProducts (PseudoDoubleCategory.tgt D) :=
   preservesFiniteProducts_endpoint hP hT _ (fun P => P.preservesLimit_tgt) terminalIsTerminal
 
@@ -293,8 +295,9 @@ private theorem nonempty_of_fan {p : Loose (X.src ⨯ Y.src) (X.tgt ⨯ Y.tgt)}
   subst f g h k
   exact ⟨ofIsLimit α β H⟩
 
-/-- If the endpoint functors preserve a binary product, lift their comparison isomorphisms
-to obtain a loose product over the specified tight products. -/
+/-- When the source–target functor is an isofibration, a binary product of loose arrows
+preserved by both endpoint functors yields a loose product over the chosen tight products
+`X.src ⨯ Y.src` and `X.tgt ⨯ Y.tgt`. -/
 theorem nonempty_of_preservesLimit [HasBinaryProduct X Y]
     [PreservesLimit (pair X Y) (src D)] [PreservesLimit (pair X Y) (tgt D)] :
     Nonempty (LooseProduct X.loose Y.loose) := by
