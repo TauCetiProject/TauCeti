@@ -446,19 +446,18 @@ theorem exists_basis_mk_eq_of_section (b : Basis ι (R ⧸ J) (M ⧸ J • (⊤ 
       (Module.isTorsionBySet_quotient_ideal_smul M J).semilinearMap.comp (Submodule.mkQ _)
     -- `semilinearMap` acts as the identity, so `q` is the quotient map by definition.
     have hq (x) : q x = Submodule.Quotient.mk x := rfl
-    have hqs : q.comp s = LinearMap.id := e₀.ext fun k ↦ by
-      rw [LinearMap.comp_apply, hs, hq, he₀, LinearMap.id_apply]
-    rw [← hq, ← LinearMap.comp_apply, hqs, LinearMap.id_apply]
+    have hqs : q.comp s = LinearMap.id := e₀.ext fun k ↦ by simp [hq, hs, ← he₀]
+    simpa [hq] using LinearMap.congr_fun hqs z
   -- `M` is the extension of scalars of `M ⧸ J M` along `σ`, with `1 ⊗ z` corresponding to `s z`.
   let E : TauCeti.BalancedExtension σ (M ⧸ J • (⊤ : Submodule R M)) ≃ₗ[R] M :=
     (TauCeti.BalancedExtension.basis σ e₀).equiv e (.refl _)
-  have hE : E.toLinearMap ∘ₛₗ TauCeti.BalancedExtension.includeRight σ _ = s := e₀.ext fun k ↦ by
-    rw [LinearMap.comp_apply, TauCeti.BalancedExtension.includeRight_apply,
-      ← TauCeti.BalancedExtension.basis_apply, LinearEquiv.coe_toLinearMap, equiv_apply,
-      Equiv.refl_apply, hs]
-  refine ⟨(TauCeti.BalancedExtension.basis σ b).map E, fun i ↦ ?_⟩
-  simpa [hmk] using congrArg (Submodule.Quotient.mk (p := J • (⊤ : Submodule R M)))
-    (LinearMap.congr_fun hE (b i))
+  have hE₀ (k) : E (.tmul σ 1 (e₀ k)) = e k := by
+    simpa using (TauCeti.BalancedExtension.basis σ e₀).equiv_apply k e (.refl _)
+  have hE (z) : E (.tmul σ 1 z) = s z := by
+    have h : E.toLinearMap ∘ₛₗ TauCeti.BalancedExtension.includeRight σ _ = s :=
+      e₀.ext fun k ↦ by simp [hE₀, hs]
+    simpa using LinearMap.congr_fun h z
+  exact ⟨(TauCeti.BalancedExtension.basis σ b).map E, fun i ↦ by simp [hE, hmk]⟩
 
 end LiftOfSection
 
