@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Order.BigOperators.Group.Finset
+public import Mathlib.Order.Atoms
 public import Mathlib.Order.Grade
 public import Mathlib.Order.RelSeries
 public import Mathlib.Order.Fin.Tuple
@@ -15,6 +16,7 @@ public import TauCeti.Order.Pi
 import Mathlib.Data.Finset.Max
 import Mathlib.Logic.Embedding.Set
 import Mathlib.Algebra.BigOperators.Fin
+import Mathlib.Order.Preorder.Finite
 
 /-!
 # Natural-number gradings
@@ -37,6 +39,11 @@ maxima as an upper bound for this rank.
 * `Function.Injective.exists_embedding_grade_add_one_of_covBy`: an injective map sending each
   element to a cover restricts to an embedding into the next grade.
 
+* `GradeOrder.isStronglyCoatomic`: in an `ℕ`-graded order, if `a < b` then some element `≥ a` is
+  covered by `b`.
+* `TauCeti.exists_le_grade_eq`, `TauCeti.exists_isChain_image_grade_eq`: if minimal elements have
+  grade `0`, every `k ≤ grade ℕ x` is the grade of an element below `x`, and every finite set of
+  such `k` is the set of grades of a chain below `x`.
 * `Finset.exists_mem_grade_eq_of_covBy`: along a saturated finite set in an `ℕ`-graded order, the
   grade takes every value between the grades of two comparable elements.
 * `Pi.gradeOrder`, `Pi.gradeMinOrder`: the coordinate-sum grading of a finite product.
@@ -55,6 +62,52 @@ public section
 theorem CovBy.grade_eq_add_one {α : Type*} [Preorder α] [GradeOrder ℕ α]
     {a b : α} (h : a ⋖ b) : grade ℕ b = grade ℕ a + 1 :=
   (Nat.covBy_iff_add_one_eq.mp (h.grade ℕ)).symm
+
+/-- An `ℕ`-graded order is strongly coatomic: if `a < b`, then some element `≥ a` is covered
+by `b`. -/
+instance GradeOrder.isStronglyCoatomic {α : Type*} [Preorder α] [GradeOrder ℕ α] :
+    IsStronglyCoatomic α where
+  exists_covBy_le_of_gt b a hab := by
+    -- An element of `[a, b)` of the greatest possible grade is covered by `b`.
+    have hfin : (grade ℕ '' Set.Ico a b).Finite :=
+      (Set.finite_Iio (grade ℕ b)).subset <| by
+        rintro _ ⟨x, hx, rfl⟩
+        exact Set.mem_Iio.2 (grade_strictMono hx.2)
+    obtain ⟨x, hx, hmax⟩ := hfin.exists_maximalFor' (grade ℕ) _ ⟨a, le_rfl, hab⟩
+    exact ⟨x, ⟨hx.2, fun y hxy hyb => (grade_strictMono hxy).not_ge
+      (hmax ⟨hx.1.trans hxy.le, hyb⟩ (grade_strictMono hxy).le)⟩, hx.1⟩
+
+/-- In an `ℕ`-graded order whose minimal elements have grade `0`, every natural number up to the
+grade of `x` is the grade of an element below `x`. -/
+theorem TauCeti.exists_le_grade_eq {α : Type*} [Preorder α] [GradeMinOrder ℕ α] {x : α} {k : ℕ}
+    (hk : k ≤ grade ℕ x) : ∃ y ≤ x, grade ℕ y = k := by
+  induction x using WellFoundedLT.induction with
+  | ind x ih =>
+    obtain rfl | hlt := hk.eq_or_lt
+    · exact ⟨x, le_rfl, rfl⟩
+    have hx : ¬IsMin x := fun h => by simp [isMin_iff_eq_bot.1 (h.grade ℕ)] at hlt
+    obtain ⟨w, hw⟩ := not_isMin_iff.1 hx
+    obtain ⟨z, -, hz⟩ := exists_le_covBy_of_lt hw
+    have := hz.grade_eq_add_one
+    obtain ⟨y, hy, hyk⟩ := ih z hz.lt (by omega)
+    exact ⟨y, hy.trans hz.le, hyk⟩
+
+/-- In an `ℕ`-graded order whose minimal elements have grade `0`, every finite set of natural
+numbers up to the grade of `x` is the set of grades of a chain of elements below `x`. -/
+theorem TauCeti.exists_isChain_image_grade_eq {α : Type*} [Preorder α] [GradeMinOrder ℕ α]
+    {x : α} {S : Finset ℕ} (hS : ∀ k ∈ S, k ≤ grade ℕ x) :
+    ∃ C : Finset α, IsChain (· ≤ ·) (C : Set α) ∧ (∀ y ∈ C, y ≤ x) ∧ C.image (grade ℕ) = S := by
+  classical
+  induction S using Finset.induction_on_max generalizing x with
+  | empty => exact ⟨∅, by simp⟩
+  | insert m S hm ih =>
+    -- Take `y ≤ x` of the largest grade `m`, and a chain below `y` with the remaining grades.
+    obtain ⟨y, hyx, rfl⟩ := exists_le_grade_eq (hS m (Finset.mem_insert_self m S))
+    obtain ⟨C, hC, hCy, rfl⟩ := ih fun k hk => (hm k hk).le
+    refine ⟨insert y C, ?_, ?_, Finset.image_insert _ _ _⟩
+    · rw [Finset.coe_insert]
+      exact hC.insert fun z hz _ => .inr (hCy z hz)
+    · exact Finset.forall_mem_insert _ _ _ |>.2 ⟨hyx, fun z hz => (hCy z hz).trans hyx⟩
 
 /-- The grade at the end of a saturated chain is the initial grade plus its length. -/
 theorem TauCeti.grade_eq_add_of_forall_covBy {α : Type*} [Preorder α] [GradeOrder ℕ α]
