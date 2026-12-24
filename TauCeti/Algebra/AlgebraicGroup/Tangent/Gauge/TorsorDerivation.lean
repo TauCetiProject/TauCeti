@@ -68,8 +68,9 @@ theorem torsorDerivation_one_tmul (h : H) :
       Bialgebra.leftInvariantDerivation (tangentBaseChangeLieEquiv A) (1 ⊗ₜ h) := by
   simp [torsorDerivation]
 
-/-- On the coordinates of the group, a section `G` of the trivial torsor followed by the derivation
-`torsorDerivation D A` is the convolution product `G ⋆ A`. -/
+/-- On the coordinates of the group, the derivation `torsorDerivation D A` followed by a section `G`
+of the trivial torsor is the convolution product `g ⋆ A`, for the point `g ∈ G(B)` given by the
+section. -/
 theorem apply_torsorDerivation_one_tmul (G : B ⊗[R] H →ₐ[B] B) (h : H) :
     G (D.torsorDerivation A (1 ⊗ₜ h)) =
       (toConv ((G.restrictScalars R).comp Algebra.TensorProduct.includeRight).toLinearMap *
@@ -109,8 +110,8 @@ theorem pointGauge_eq_zero_iff_forall_torsorDerivation (G : B ⊗[R] H →ₐ[B]
   | tmul b h =>
     have hb (b : B) : G (b ⊗ₜ 1) = b := by
       simpa [Algebra.TensorProduct.algebraMap_apply] using G.commutes b
-    rw [← mul_one b, ← one_mul h, ← Algebra.TensorProduct.tmul_mul_tmul, map_mul, leibniz, leibniz,
-      map_add, torsorDerivation_tmul_one, smul_eq_mul, smul_eq_mul, smul_eq_mul, smul_eq_mul,
-      map_mul, map_mul, hG, hb, hb]
+    have hbh : b ⊗ₜ[R] h = (b ⊗ₜ 1) * (1 ⊗ₜ h) := by simp
+    rw [hbh, map_mul, hb, leibniz, leibniz]
+    simp only [torsorDerivation_tmul_one, smul_eq_mul, map_add, map_mul, hG, hb]
 
 end Derivation

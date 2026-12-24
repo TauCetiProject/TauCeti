@@ -141,15 +141,14 @@ theorem existsUnique_algHom_derivative_eq_and_constantCoeff_eq {S R C : Type*} [
   let G₀ : C →+* R⟦X⟧ := (PowerSeries.map ε).comp T.formalTaylor
   have hG₀ (c : C) : G₀ c = PowerSeries.map ε (T.formalTaylor c) := by
     simp only [G₀, RingHom.comp_apply, RingHom.coe_coe]
-  let G₁ : C →ₐ[R⟦X⟧] R⟦X⟧ :=
-    { G₀ with
-      commutes' b := by
-        -- Taylor's formula for `b`, since `T` lifts `d/dX`.
-        change G₀ (algebraMap R⟦X⟧ C b) = b
-        rw [hG₀, ← map_formalTaylor PowerSeries.derivative T (algebraMap R⟦X⟧ C) hT,
-          ← RingHom.comp_apply, ← PowerSeries.map_comp, hε,
-          PowerSeries.map_constantCoeff_formalTaylor_derivative] }
-  have hG₁ (c : C) : G₁ c = PowerSeries.map ε (T.formalTaylor c) := hG₀ c
+  -- Taylor's formula for `b`, since `T` lifts `d/dX`.
+  have hG₀b (b : R⟦X⟧) : G₀ (algebraMap R⟦X⟧ C b) = algebraMap R⟦X⟧ R⟦X⟧ b := by
+    rw [hG₀, ← map_formalTaylor PowerSeries.derivative T (algebraMap R⟦X⟧ C) hT,
+      ← RingHom.comp_apply, ← PowerSeries.map_comp, hε,
+      PowerSeries.map_constantCoeff_formalTaylor_derivative, Algebra.algebraMap_self_apply]
+  let G₁ : C →ₐ[R⟦X⟧] R⟦X⟧ := { G₀ with commutes' := hG₀b }
+  have hG₁ (c : C) : G₁ c = PowerSeries.map ε (T.formalTaylor c) := by
+    simp only [G₁, AlgHom.coe_mk, hG₀]
   refine ⟨G₁, ⟨fun c ↦ ?_, fun c ↦ ?_⟩, fun G hG ↦ AlgHom.ext fun c ↦ ?_⟩
   · rw [hG₁, hG₁, PowerSeries.derivative_map, derivative_formalTaylor]
   · rw [hG₁, PowerSeries.constantCoeff_map, constantCoeff_formalTaylor]
