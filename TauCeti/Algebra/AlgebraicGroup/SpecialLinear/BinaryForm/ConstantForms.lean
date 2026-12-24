@@ -7,7 +7,8 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.BinaryForm.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Monoidal
-import TauCeti.Algebra.Coalgebra.Comodule.CodRestrictOfInjective
+import TauCeti.Algebra.Coalgebra.Comodule.Finite.Iso
+import TauCeti.Algebra.Coalgebra.Subcomodule.Induced
 
 /-!
 # The trivial representation of `SL₂` and the constant forms
@@ -53,17 +54,15 @@ private noncomputable def constantForm :
     letI := Comodule.trivial (R := R) (C := coordinateHopfAlgebra R 2) (M := R)
     Comodule.Hom R (coordinateHopfAlgebra R 2) R (binaryForms R 0) :=
   letI := Comodule.trivial (R := R) (C := coordinateHopfAlgebra R 2) (M := R)
-  (constantPolynomial R).codRestrictOfInjective (Subcomodule.subtype _)
-    (Subcomodule.subtype_injective _) fun c ↦ LinearMap.mem_range.mpr
-      ⟨⟨MvPolynomial.C c, mem_binaryForms.mpr (MvPolynomial.isHomogeneous_C _ c)⟩,
-        (Subcomodule.subtype_apply _ _).trans (constantPolynomial_apply R c).symm⟩
+  (constantPolynomial R).codRestrict (binaryForms R 0) fun c ↦ by
+    rw [constantPolynomial_apply]
+    exact mem_binaryForms.mpr (MvPolynomial.isHomogeneous_C _ c)
 
 private theorem coe_constantForm (c : R) :
     letI := Comodule.trivial (R := R) (C := coordinateHopfAlgebra R 2) (M := R)
-    (constantForm R c : MvPolynomial (Fin 2) R) = MvPolynomial.C c := by
-  let _ := Comodule.trivial (R := R) (C := coordinateHopfAlgebra R 2) (M := R)
-  rw [← Subcomodule.subtype_apply, constantForm, Comodule.Hom.codRestrictOfInjective_comp_apply,
-    constantPolynomial_apply]
+    (constantForm R c : MvPolynomial (Fin 2) R) = MvPolynomial.C c :=
+  letI := Comodule.trivial (R := R) (C := coordinateHopfAlgebra R 2) (M := R)
+  (Comodule.Hom.codRestrict_apply _ _ _ c).trans (constantPolynomial_apply R c)
 
 private theorem constantForm_bijective :
     letI := Comodule.trivial (R := R) (C := coordinateHopfAlgebra R 2) (M := R)
@@ -81,19 +80,20 @@ private theorem constantForm_bijective :
 noncomputable def unitIsoConstantForms :
     𝟙_ (FGComoduleCat.{u, u, u} R (coordinateHopfAlgebra R 2)) ≅
       FGComoduleCat.of (binaryForms R 0) :=
+  -- The unit object is by definition `R` with the trivial coaction.
   letI := Comodule.trivial (R := R) (C := coordinateHopfAlgebra R 2) (M := R)
-  FGComoduleCat.isoOfLinearEquiv
+  FGComoduleCat.isoOfBijective
     (M := 𝟙_ (FGComoduleCat.{u, u, u} R (coordinateHopfAlgebra R 2)))
-    (N := FGComoduleCat.of (binaryForms R 0))
-    (LinearEquiv.ofBijective (constantForm R).toLinearMap (constantForm_bijective R))
-    (constantForm R).map_coact
+    (N := FGComoduleCat.of (binaryForms R 0)) (constantForm R) (constantForm_bijective R)
 
 variable {R}
 
+/-- The isomorphism sends a scalar `c` to the constant form `C c`. -/
 @[simp]
 theorem coe_unitIsoConstantForms_hom_apply (c : R) :
     (((unitIsoConstantForms R).hom c : binaryForms R 0) : MvPolynomial (Fin 2) R) =
-      MvPolynomial.C c :=
-  coe_constantForm R c
+      MvPolynomial.C c := by
+  rw [unitIsoConstantForms, FGComoduleCat.isoOfBijective_hom]
+  exact coe_constantForm R c
 
 end TauCeti.SpecialLinear

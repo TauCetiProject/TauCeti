@@ -99,6 +99,7 @@ private theorem classHom_bijective : Function.Bijective (classHom k) := by
       rw [LinearEquiv.coe_toLinearMap, Module.Basis.equiv_apply, Equiv.refl_apply,
         IsSplitSimpleFamily.splitK0Basis_apply, Chebyshev.chebyshevSBasis_apply]
       exact classHom_S k n
+  -- The function of `(classHom k).toLinearMap` is by definition that of `classHom k`.
   have h' : ⇑(classHom k) = e := congrArg DFunLike.coe h
   exact h' ▸ e.bijective
 
@@ -115,10 +116,5 @@ theorem representationRingEquiv_of_binaryForms (n : ℕ) :
     representationRingEquiv k (SplitK0.of (FGComoduleCat.of (binaryForms k n))) =
       Chebyshev.S ℤ n :=
   (RingEquiv.symm_apply_eq _).mpr (classHom_S k n).symm
-
-/-- The class of the linear forms is `X`. -/
-theorem representationRingEquiv_of_binaryForms_one :
-    representationRingEquiv k (SplitK0.of (FGComoduleCat.of (binaryForms k 1))) = X := by
-  rw [representationRingEquiv_of_binaryForms, Nat.cast_one, Chebyshev.S_one]
 
 end TauCeti.SpecialLinear

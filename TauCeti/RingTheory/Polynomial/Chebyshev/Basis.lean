@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Polynomial.Chebyshev
+import Mathlib.Algebra.Polynomial.Degree.IsMonicOfDegree
 import Mathlib.LinearAlgebra.TensorProduct.Basis
 import Mathlib.RingTheory.PolynomialAlgebra
 
@@ -59,32 +60,26 @@ section SecondKind
 
 variable (R : Type*) [CommRing R]
 
-private theorem monic_S_and_natDegree_S [Nontrivial R] (n : ℕ) :
-    (S R n).Monic ∧ (S R n).natDegree = n := by
+private theorem isMonicOfDegree_S [Nontrivial R] (n : ℕ) : IsMonicOfDegree (S R n) n := by
   induction n using Nat.twoStepInduction with
   | zero => simp
-  | one => simp
+  | one => simpa using isMonicOfDegree_X R
   | more n h0 h1 =>
     push_cast at h1 ⊢
-    have hd : (X * S R (n + 1)).natDegree = n + 2 := by
-      rw [monic_X.natDegree_mul h1.1, natDegree_X, h1.2]
-      omega
-    have hlt : (S R n).natDegree < (X * S R (n + 1)).natDegree := by
-      rw [hd, h0.2]
-      omega
     rw [S_add_two]
-    exact ⟨(monic_X.mul h1.1).sub_of_left (degree_lt_degree hlt),
-      (natDegree_sub_eq_left_of_natDegree_lt hlt).trans hd⟩
+    have h : IsMonicOfDegree (X * S R (n + 1)) (n + 2) := by
+      simpa only [add_comm 1, add_assoc, one_add_one_eq_two] using (isMonicOfDegree_X R).mul h1
+    exact h.sub (by rw [h0.natDegree_eq]; omega)
 
 /-- The polynomial `S R n` is monic for every natural number `n`. -/
 theorem monic_S_natCast (n : ℕ) : (S R n).Monic := by
   nontriviality R
-  exact (monic_S_and_natDegree_S R n).1
+  exact (isMonicOfDegree_S R n).monic
 
 /-- The polynomial `S R n` has degree `n` for every natural number `n`. -/
 @[simp]
 theorem natDegree_S_natCast [Nontrivial R] (n : ℕ) : (S R n).natDegree = n :=
-  (monic_S_and_natDegree_S R n).2
+  (isMonicOfDegree_S R n).natDegree_eq
 
 /-- The rescaled Chebyshev polynomials of the second kind with integer coefficients, as a
 polynomial sequence. -/

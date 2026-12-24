@@ -50,29 +50,22 @@ finite direct sum of binary forms. -/
 theorem isSplitSimpleFamily_binaryForms :
     IsSplitSimpleFamily k fun d : ℕ ↦
       (FGComoduleCat.of (binaryForms k d) :
-        FGComoduleCat.{u, u, u} k (coordinateHopfAlgebra k 2)) where
-  bijective_algebraMap d := by
-    have := simple_binaryForms_of_charZero k d
-    have := Subcomodule.isSimpleOrder_of_isAtom (isAtom_binaryForms_of_charZero (k := k) (d := d))
-    refine ⟨(algebraMap k _).injective, fun f ↦ ?_⟩
+        FGComoduleCat.{u, u, u} k (coordinateHopfAlgebra k 2)) := by
+  let S (d : ℕ) : FGComoduleCat.{u, u, u} k (coordinateHopfAlgebra k 2) :=
+    FGComoduleCat.of (binaryForms k d)
+  have (d : ℕ) : Simple (S d) := simple_binaryForms_of_charZero k d
+  let e : ℕ ≃ SimpleClasses (FGComoduleCat.{u, u, u} k (coordinateHopfAlgebra k 2)) :=
+    SimpleClasses.equivOfFamily S (fun X _ ↦ (existsUnique_nonempty_iso_binaryForms X).exists)
+      fun d _ h ↦ (existsUnique_nonempty_iso_binaryForms (S d)).unique ⟨Iso.refl _⟩ h
+  refine .of_isFiniteSemisimpleCategory e (fun d ↦ ?_) fun d ↦ ?_
+  · rw [SimpleClasses.equivOfFamily_apply]
+    exact ⟨(SimpleClasses.classOfReprIso (S d)).symm⟩
+  · have := Subcomodule.isSimpleOrder_of_isAtom (isAtom_binaryForms_of_charZero (k := k) (d := d))
+    refine Algebra.finrank_eq_one_iff_bijective_algebraMap.mpr
+      ⟨(algebraMap k _).injective, fun f ↦ ?_⟩
     obtain ⟨c, hc⟩ := exists_eq_smul_id_of_isSimpleOrder (k := k) (L := binaryForms k d) f.asHom.hom
     refine ⟨c, End.ext ?_⟩
     rw [End.algebraMap_asHom]
     exact ObjectProperty.hom_ext _ hc.symm
-  homOrthogonal d e hde := by
-    have := simple_binaryForms_of_charZero k d
-    have := simple_binaryForms_of_charZero k e
-    have h (f : (FGComoduleCat.of (binaryForms k d) :
-        FGComoduleCat.{u, u, u} k (coordinateHopfAlgebra k 2)) ⟶
-          FGComoduleCat.of (binaryForms k e)) : f = 0 := by
-      by_contra hf
-      have := isIso_of_hom_simple hf
-      exact hde ((existsUnique_nonempty_iso_binaryForms
-        (FGComoduleCat.of (binaryForms k d))).unique ⟨Iso.refl _⟩ ⟨asIso f⟩)
-    exact ⟨fun f g ↦ (h f).trans (h g).symm⟩
-  exists_iso_biproduct X := by
-    obtain ⟨κ, _, f, hf, _, ⟨i⟩⟩ := IsFiniteSemisimpleCategory.exists_biproduct_simples X
-    choose d hd using fun l ↦ (existsUnique_nonempty_iso_binaryForms (f l)).exists
-    exact ⟨κ, inferInstance, d, ⟨i ≪≫ biproduct.mapIso fun l ↦ (hd l).some⟩⟩
 
 end TauCeti.SpecialLinear
