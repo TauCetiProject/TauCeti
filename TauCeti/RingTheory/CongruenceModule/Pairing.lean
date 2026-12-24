@@ -89,7 +89,7 @@ theorem mem_annihilator_ker_iff_of_pairing (hinj : Function.Injective B) (t : A)
     simp [mem_annihilator, mem_torsionBySet_iff, mul_comm]
   rw [he, φ.mem_torsionBySet_ker_iff]
   refine forall_congr' fun a => ?_
-  rw [← hinj.eq_iff, LinearMap.ext_iff, smul_eq_mul, mul_comm]
+  rw [← hinj.eq_iff, LinearMap.ext_iff, smul_eq_mul, mul_comm a t]
   simp [hB]
 
 omit [IsScalarTower O A M] in
@@ -99,7 +99,7 @@ include hB hE hc in
 theorem toPerfPair_symm_smul_eq (x : M) : B.toPerfPair.symm c • x = c x • E := by
   apply (LinearMap.IsPerfPair.bijective_right B).injective
   ext a
-  rw [LinearMap.flip_apply, LinearMap.flip_apply, ← hB, mul_comm, hB]
+  rw [LinearMap.flip_apply, LinearMap.flip_apply, ← hB, mul_comm a (B.toPerfPair.symm c), hB]
   simp [hc, hE, mul_comm]
 
 variable (hs : Function.Surjective c)
@@ -125,6 +125,16 @@ theorem congruenceIdeal_eq_span_of_isPerfPair : φ.congruenceIdeal = Ideal.span 
       (LinearMap.IsPerfPair.bijective_left B).injective (B.toPerfPair.symm c)).mpr
         (by simpa using hc)
     exact fun b hb => by rw [mul_comm]; exact mem_annihilator.mp h b hb
+
+include hB hE hc hs in
+/-- Under a balanced perfect pairing with `E` representing `φ`, a surjective `φ`-equivariant
+functional `c` maps `M[ker φ]` onto the congruence ideal, even if `c E` is a zerodivisor. -/
+theorem map_torsionByKer_eq_congruenceIdeal_of_isPerfPair :
+    ((torsionBySet A M (RingHom.ker (φ : A →+* O))).restrictScalars O).map c =
+      φ.congruenceIdeal := by
+  simp only [φ.torsionByKer_eq_span_of_pairing B hB hE
+    (LinearMap.IsPerfPair.bijective_right B).injective, map_span, Set.image_singleton,
+    Ideal.submodule_span_eq, φ.congruenceIdeal_eq_span_of_isPerfPair B hB hE c hc hs]
 
 variable (hreg : c E ∈ O⁰)
 
@@ -180,10 +190,11 @@ theorem mk_mem_torsion_iff_of_isPerfPair (x : M) :
     rw [Submonoid.smul_def, ← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero]
     exact hm
 
-/-- The functional `c` identifies the torsion-free augmentation quotient with `O`. -/
-noncomputable def quotientKerSMulTorsionEquivOfIsPerfPair
-    (hB : ∀ a b x, B (a * b) x = B a (b • x)) (hE : ∀ a, B a E = φ a)
-    (hc : ∀ a x, c (a • x) = φ a * c x) (hs : Function.Surjective c) (hreg : c E ∈ O⁰) :
+include hB hE hc hs hreg in
+/-- Let `E` represent `φ` under a balanced perfect pairing. If `c` is surjective and
+`φ`-equivariant and `c E` is a nonzerodivisor, `c` identifies the torsion-free augmentation
+quotient with `O`. -/
+noncomputable def quotientKerSMulTorsionEquivOfIsPerfPair :
     ((M ⧸ (RingHom.ker (φ : A →+* O) • ⊤ : Submodule A M)) ⧸
       torsion O (M ⧸ (RingHom.ker (φ : A →+* O) • ⊤ : Submodule A M))) ≃ₗ[O] O :=
   LinearMap.equivOfSurjectiveOfKerEq ((torsion O _).mkQ ∘ₗ
@@ -196,33 +207,33 @@ include hB hE hc hs hreg in
 /-- On representatives the torsion-free quotient comparison evaluates `c`. -/
 @[simp]
 theorem quotientKerSMulTorsionEquivOfIsPerfPair_mk (x : M) :
-    φ.quotientKerSMulTorsionEquivOfIsPerfPair B c hB hE hc hs hreg
+    φ.quotientKerSMulTorsionEquivOfIsPerfPair B hB hE c hc hs hreg
       (Submodule.Quotient.mk (Submodule.Quotient.mk x)) = c x := by
-  rw [quotientKerSMulTorsionEquivOfIsPerfPair]
-  exact LinearMap.equivOfSurjectiveOfKerEq_apply _ _ _ _ _ x
+  rw [quotientKerSMulTorsionEquivOfIsPerfPair, ← mkQ_apply, ← mkQ_apply _ x]
+  rw [← LinearMap.restrictScalars_apply O _ x, ← LinearMap.comp_apply,
+    LinearMap.equivOfSurjectiveOfKerEq_apply]
 
-/-- A perfect pairing identifies the module's congruence quotient with the quotient by the
-congruence ideal, without requiring the module to be free over the augmented algebra. -/
-noncomputable def congruenceModuleEquivOfIsPerfPair
-    (hB : ∀ a b x, B (a * b) x = B a (b • x)) (hE : ∀ a, B a E = φ a)
-    (hc : ∀ a x, c (a • x) = φ a * c x) (hs : Function.Surjective c) (hreg : c E ∈ O⁰) :
+include hB hE hc hs hreg in
+/-- Let `E` represent `φ` under a balanced perfect pairing. A surjective `φ`-equivariant
+functional `c` with `c E` a nonzerodivisor induces `Ψ_φ(M) ≃ O ⧸ η_φ`, without requiring
+`M` to be free over `A`. -/
+noncomputable def congruenceModuleEquivOfIsPerfPair :
     φ.congruenceModule M ≃ₗ[O] O ⧸ φ.congruenceIdeal :=
-  Submodule.Quotient.equiv _ _ (φ.quotientKerSMulTorsionEquivOfIsPerfPair B c hB hE hc hs hreg) (by
-    rw [φ.congruenceIdeal_eq_span_of_isPerfPair B hB hE c hc hs, ← LinearMap.range_comp]
-    have he : ((φ.quotientKerSMulTorsionEquivOfIsPerfPair B c hB hE hc hs hreg).toLinearMap ∘ₗ
+  Submodule.Quotient.equiv _ _ (φ.quotientKerSMulTorsionEquivOfIsPerfPair B hB hE c hc hs hreg) (by
+    have he : ((φ.quotientKerSMulTorsionEquivOfIsPerfPair B hB hE c hc hs hreg).toLinearMap ∘ₗ
         φ.congruenceMap M) = c ∘ₗ
         (torsionBySet A M (RingHom.ker (φ : A →+* O))).subtype.restrictScalars O := by
       ext x
       simp
-    rw [he, LinearMap.range_comp, LinearMap.range_restrictScalars, range_subtype,
-      φ.torsionByKer_eq_span_of_pairing B hB hE (LinearMap.IsPerfPair.bijective_right B).injective,
-      map_span, Set.image_singleton, Ideal.submodule_span_eq])
+    rw [← LinearMap.range_comp, he]
+    simp only [LinearMap.range_comp, LinearMap.range_restrictScalars, range_subtype,
+      φ.map_torsionByKer_eq_congruenceIdeal_of_isPerfPair B hB hE c hc hs])
 
 include hB hE hc hs hreg in
 /-- The congruence class of `x` maps to the class of `c x` modulo the congruence ideal. -/
 @[simp]
 theorem congruenceModuleEquivOfIsPerfPair_congruenceModuleMk (x : M) :
-    φ.congruenceModuleEquivOfIsPerfPair B c hB hE hc hs hreg (φ.congruenceModuleMk M x) =
+    φ.congruenceModuleEquivOfIsPerfPair B hB hE c hc hs hreg (φ.congruenceModuleMk M x) =
       Submodule.Quotient.mk (c x) := by
   simp [congruenceModuleEquivOfIsPerfPair, congruenceModuleMk_apply]
 
