@@ -143,13 +143,13 @@ theorem changeGeneratorHom_map {T U : C} {N P : ModuleCat.{v} (End T)ᵐᵒᵖ}
 /-- On an arrow out of `U`, the comparison acts by postcomposition. -/
 @[simp]
 theorem changeGeneratorHom_comparison_app (X : C) (f : U ⟶ X) :
-    changeGeneratorHom ((changeGeneratorComparison T U).app X f) = (H T).map f := (rfl)
+    dsimp% changeGeneratorHom ((changeGeneratorComparison T U).app X f) = (H T).map f := (rfl)
 
 /-- Evaluation of the unit on a pair of arrows through the intermediate object. -/
 @[simp]
 theorem changeGeneratorUnit_app_apply (N : ModuleCat.{v} (End T)ᵐᵒᵖ) (x : N)
     (b : U ⟶ T) (a : T ⟶ U) :
-    changeGeneratorHom (changeGeneratorHom ((changeGeneratorUnit T U).app N x) b) a =
+    dsimp% changeGeneratorHom (changeGeneratorHom ((changeGeneratorUnit T U).app N x) b) a =
       MulOpposite.op (End.of (a ≫ b)) • x := (rfl)
 
 /-- Applying the two comparisons successively recovers the round trip. -/
