@@ -37,8 +37,6 @@ every finite family `U` of members.
 
 * `CategoryTheory.Subfunctor.isPushout_free`: the free abelian group functor sends the
   intersection-union square of `U, V : Subfunctor Y` to a pushout square.
-* `CategoryTheory.Subfunctor.isPushout_free_whiskerLeft`: the same after restriction along a
-  functor `J : D ⥤ C`.
 * `CategoryTheory.Subfunctor.mayerVietorisShortComplex`: the Mayer–Vietoris short complex
   `ℤ[U ⊓ V] ⟶ ℤ[U] ⊞ ℤ[V] ⟶ ℤ[U ⊔ V]` with maps `x ↦ (x, -x)` and `(a, b) ↦ a + b`.
 * `CategoryTheory.Subfunctor.shortExact_mayerVietorisShortComplex`: the Mayer–Vietoris short
@@ -83,23 +81,6 @@ theorem Subfunctor.isPushout_free (U V : Subfunctor Y) :
     have hsq : Lattice.BicartSq ((U ⊓ V).obj c) (U.obj c) (V.obj c) ((U ⊔ V).obj c) :=
       ⟨Subfunctor.max_obj U V c, Subfunctor.min_obj U V c⟩
     exact (Types.isPushout_of_bicartSq hsq).map AddCommGrpCat.free
-
-/-- The free abelian group functor sends the intersection-union square of two subfunctors
-`U, V : Subfunctor Y`, restricted along a functor `J : D ⥤ C`, to a pushout square in
-`D ⥤ AddCommGrpCat.{w}`: `CategoryTheory.Subfunctor.isPushout_free` evaluated at each `J.obj d`. -/
-theorem Subfunctor.isPushout_free_whiskerLeft {D : Type*} [Category* D] (J : D ⥤ C)
-    (U V : Subfunctor Y) :
-    IsPushout
-      (Functor.whiskerRight (J.whiskerLeft (Subfunctor.homOfLe (inf_le_left : U ⊓ V ≤ U)))
-        AddCommGrpCat.free)
-      (Functor.whiskerRight (J.whiskerLeft (Subfunctor.homOfLe (inf_le_right : U ⊓ V ≤ V)))
-        AddCommGrpCat.free)
-      (Functor.whiskerRight (J.whiskerLeft (Subfunctor.homOfLe (le_sup_left : U ≤ U ⊔ V)))
-        AddCommGrpCat.free)
-      (Functor.whiskerRight (J.whiskerLeft (Subfunctor.homOfLe (le_sup_right : V ≤ U ⊔ V)))
-        AddCommGrpCat.free) :=
-  IsPushout.of_forall_isPushout_app fun d ↦
-    (U.isPushout_free V).map ((evaluation _ _).obj (J.obj d))
 
 /-- The Mayer–Vietoris short complex `ℤ[U ⊓ V] ⟶ ℤ[U] ⊞ ℤ[V] ⟶ ℤ[U ⊔ V]` for two subfunctors
 `U, V` of `Y`, with maps `x ↦ (x, -x)` and `(a, b) ↦ a + b`. -/

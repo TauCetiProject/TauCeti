@@ -52,7 +52,8 @@ every map `Hom(B', -) ⟶ Hom(B, -)` is a `Λ`-equivalence.
 * `TauCeti.TestRingCat.cohomology Λ Y n`: the cohomology `Hⁿ_Λ(Y)` of a functor on rings, and
   `TauCeti.TestRingCat.cohomologyMap Λ u n` the pull-back along `u : X ⟶ Y`.
 * `TauCeti.TestRingCat.cohomologyFunctorOfAntitone Λ hV n`: the direct system `a ↦ Hⁿ_Λ(V a)` of
-  an antitone family of subfunctors.
+  an antitone family of subfunctors, and `TauCeti.TestRingCat.cohomologyMapFromPreimage Λ hV u n`
+  the pull-back `Hⁿ_Λ(V a) ⟶ Hⁿ_Λ(u⁻¹(V a))` along `u : X ⟶ Y`, natural in `a`.
 * `TauCeti.TestRingCat.IsCohomologyEquiv Λ u`: `u` is a `Λ`-equivalence.
 * `TauCeti.TestRingCat.HasDenseImage Λ u`: `u` has dense image for `Λ`.
 
@@ -234,6 +235,30 @@ noncomputable def cohomologyFunctorOfAntitone {α : Type*} [Preorder α] {V : α
   map_comp f g := by
     rw [← Subfunctor.homOfLe_comp_homOfLe (hV g.le) (hV f.le), cohomologyMap_comp,
       AddCommGrpCat.ofHom_comp]
+
+/-- Pull-back along `u : X ⟶ Y` over the members of an antitone family of subfunctors `V a ⊆ Y`, as
+a natural transformation `Hⁿ_Λ(V a) ⟶ Hⁿ_Λ(u⁻¹(V a))` of direct systems. -/
+@[expose, simps]
+noncomputable def cohomologyMapFromPreimage {α : Type*} [Preorder α] {V : α → Subfunctor Y}
+    (hV : Antitone V) (u : X ⟶ Y) (n : ℕ) :
+    cohomologyFunctorOfAntitone.{t} Λ hV n ⟶
+      cohomologyFunctorOfAntitone.{t} Λ
+        (show Antitone fun a ↦ (V a).preimage u from
+          fun _ b h ↦ (V b).preimage_mono (hV h) u) n where
+  app a := AddCommGrpCat.ofHom (cohomologyMap Λ ((V a).fromPreimage u) n)
+  naturality a b f := by
+    -- the maps `u⁻¹(V a) ⟶ V a` commute with the inclusions
+    have hsq : (V b).fromPreimage u ≫ Subfunctor.homOfLe (hV f.le) =
+        Subfunctor.homOfLe ((V b).preimage_mono (hV f.le) u) ≫ (V a).fromPreimage u := by
+      rw [← cancel_mono (V a).ι, Category.assoc, Category.assoc, Subfunctor.homOfLe_ι,
+        Subfunctor.fromPreimage_ι, Subfunctor.fromPreimage_ι, ← Category.assoc,
+        Subfunctor.homOfLe_ι]
+    rw [cohomologyFunctorOfAntitone_map, cohomologyFunctorOfAntitone_map]
+    -- the objects of both direct systems are `AddCommGrpCat.of` of the cohomology groups by
+    -- definition, so `AddCommGrpCat.ofHom_comp` applies up to unfolding them
+    refine (AddCommGrpCat.ofHom_comp _ _).symm.trans
+      ((congrArg AddCommGrpCat.ofHom ?_).trans (AddCommGrpCat.ofHom_comp _ _))
+    rw [← cohomologyMap_comp, ← cohomologyMap_comp, hsq]
 
 /-- A map `u : X ⟶ Y` of functors on rings is a *`Λ`-equivalence* if the pull-back
 `u* : Hⁿ_Λ(Y) ⟶ Hⁿ_Λ(X)` is bijective in every degree `n`. -/

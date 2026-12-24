@@ -38,8 +38,8 @@ Injectivity or surjectivity of every `π.app b` with `b > a` alone does not suff
 * `CategoryTheory.NatTrans.app_surjective_of_isChain`: the surjective half.
 * `CategoryTheory.Functor.exists_map_eq_map_of_isColimit_mapCocone` and
   `CategoryTheory.Functor.exists_map_eq_of_isColimit_mapCocone`: if the underlying-set functor
-  `G ⋙ forget C` turns a cocone `s` over a chain `c` into a colimit, then `G` satisfies the
-  hypotheses on chains of both halves, with `t = s.pt`.
+  `G ⋙ forget C` turns a cocone `s` over a set `c` (directed, such as a chain, in the first lemma)
+  into a colimit, then `G` satisfies the conditions on `c` in both halves, with `t = s.pt`.
 
 ## Provenance
 
@@ -144,14 +144,14 @@ variable {α : Type*} [Preorder α] {C : Type*} [Category* C] {FC : C → C → 
   (hG : IsColimit ((G ⋙ forget C).mapCocone s))
 include hG
 
-/-- If the underlying-set functor `G ⋙ forget C` turns a cocone `s` over a chain `c` into a
-colimit, two elements of a stage with the same image at `s.pt` have the same image at a later
-stage of `c`. -/
-lemma Functor.exists_map_eq_map_of_isColimit_mapCocone (hc : IsChain (· ≤ ·) c) {z : α}
+/-- If the underlying-set functor `G ⋙ forget C` turns a cocone `s` over a directed set `c`,
+such as a chain, into a colimit, two elements of a stage with the same image at `s.pt` have the same
+image at a later stage of `c`. -/
+lemma Functor.exists_map_eq_map_of_isColimit_mapCocone (hc : DirectedOn (· ≤ ·) c) {z : α}
     (hz : z ∈ c) (x y : ToType (G.obj z))
     (h : G.map (homOfLE (s.ι.app ⟨z, hz⟩).le) x = G.map (homOfLE (s.ι.app ⟨z, hz⟩).le) y) :
     ∃ b ∈ c, ∃ hzb : z ≤ b, G.map (homOfLE hzb) x = G.map (homOfLE hzb) y := by
-  have : IsDirectedOrder c := hc.directedOn.isDirectedOrder
+  have : IsDirectedOrder c := hc.isDirectedOrder
   obtain ⟨⟨b, hb⟩, f, hf⟩ :=
     (Types.FilteredColimit.isColimit_eq_iff' hG (i := ⟨z, hz⟩) x y).1 h
   exact ⟨b, hb, f.le, hf⟩

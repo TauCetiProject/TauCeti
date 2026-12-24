@@ -96,31 +96,10 @@ private theorem bijective_cohomologyMap_fromPreimage_or_exists_isIdempotentElem
       (fun _ y ↦ hU.subsingleton_of_mem_top y.property) n
     have := subsingleton_cohomology_of_subsingleton.{t} Λ (Y := ((U ⊤).preimage v).toFunctor)
       (fun _ z ↦ hU.subsingleton_of_mem_top z.property) n
-    exact ⟨fun _ _ _ ↦ Subsingleton.elim _ _, fun _ ↦ ⟨0, Subsingleton.elim _ _⟩⟩
+    exact Function.bijective_of_subsingleton' _
   · refine (isCohomologyEquiv_iff Λ _).1 (h_conn a ha fun e he ↦ ?_) n
     by_contra h_not
     exact h_no_split ⟨e, he, not_or.1 h_not⟩
-
-/-- Pull-back along `u : Z ⟶ Y` over the members of a zero-locus family, as a natural
-transformation `Hⁿ_Λ(U a) ⟶ Hⁿ_Λ(u⁻¹(U a))` of direct systems over the ideals. -/
-private noncomputable def cohomologyMapFromPreimage (hU : IsZeroLocusFamily.{max (u + 1) w} U)
-    (u : Z ⟶ Y) (n : ℕ) :
-    cohomologyFunctorOfAntitone.{t} Λ hU.antitone n ⟶
-      cohomologyFunctorOfAntitone.{t} Λ (hU.preimage u).antitone n where
-  app a := AddCommGrpCat.ofHom (cohomologyMap Λ ((U a).fromPreimage u) n)
-  naturality a b f := by
-    -- the maps `u⁻¹(U a) ⟶ U a` commute with the inclusions
-    have hsq : (U b).fromPreimage u ≫ Subfunctor.homOfLe (hU.antitone f.le) =
-        Subfunctor.homOfLe ((hU.preimage u).antitone f.le) ≫ (U a).fromPreimage u := by
-      rw [← cancel_mono (U a).ι, Category.assoc, Category.assoc, Subfunctor.homOfLe_ι,
-        Subfunctor.fromPreimage_ι, Subfunctor.fromPreimage_ι, ← Category.assoc,
-        Subfunctor.homOfLe_ι]
-    rw [cohomologyFunctorOfAntitone_map, cohomologyFunctorOfAntitone_map]
-    -- the objects of both direct systems are `AddCommGrpCat.of` of the cohomology groups by
-    -- definition, so `AddCommGrpCat.ofHom_comp` applies up to unfolding them
-    refine (AddCommGrpCat.ofHom_comp _ _).symm.trans
-      ((congrArg AddCommGrpCat.ofHom ?_).trans (AddCommGrpCat.ofHom_comp _ _))
-    rw [← cohomologyMap_comp, ← cohomologyMap_comp, hsq]
 
 /-- **The local-to-global principle.** Let `U` be a zero-locus family in `Y`, indexed by the ideals
 of `R`, such that the zero loci of `(e)` and `(1 - e)` together have dense image for every
@@ -150,13 +129,14 @@ theorem isCohomologyEquiv_of_forall_fromPreimage (hU : IsZeroLocusFamily.{max (u
   refine (isCohomologyEquiv_iff Λ _).2 fun n ↦ ?_
   let G := cohomologyFunctorOfAntitone.{t} Λ hU.antitone n
   let K := cohomologyFunctorOfAntitone.{t} Λ (hU.preimage u).antitone n
-  let π : G ⟶ K := cohomologyMapFromPreimage Λ hU u n
+  let π : G ⟶ K := cohomologyMapFromPreimage Λ hU.antitone u n
   -- Zorn's lemma over the ideals: pull-back over `U a` is bijective as soon as it is over the
   -- zero locus of every larger ideal; if an idempotent `e` splits `a`, Mayer–Vietoris reduces
   -- `U a` to the zero loci of the two larger ideals `a ⊔ (e)` and `a ⊔ (1 - e)`
   constructor
   · refine π.app_injective_of_isChain (fun c hch hne ↦ ⟨_, _,
-      fun z hz x y h ↦ G.exists_map_eq_map_of_isColimit_mapCocone (hY c hch hne n) hch hz x y h⟩)
+      fun z hz x y h ↦
+        G.exists_map_eq_map_of_isColimit_mapCocone (hY c hch hne n) hch.directedOn hz x y h⟩)
       (fun a x y hxy h_later ↦ ?_) ⊥
     obtain h_bij | ⟨e, he, hea, hea'⟩ :=
       bijective_cohomologyMap_fromPreimage_or_exists_isIdempotentElem Λ hU u h_conn a n
@@ -166,7 +146,8 @@ theorem isCohomologyEquiv_of_forall_fromPreimage (hU : IsZeroLocusFamily.{max (u
           (h_later _ (Submodule.lt_sup_iff_notMem.2 hea')))
   · refine π.app_surjective_of_isChain (fun c hch hne ↦ ⟨_, _,
       G.exists_map_eq_of_isColimit_mapCocone (hY c hch hne n),
-      fun b hb y y' h ↦ K.exists_map_eq_map_of_isColimit_mapCocone (hZ c hch hne n) hch hb y y' h⟩)
+      fun b hb y y' h ↦
+        K.exists_map_eq_map_of_isColimit_mapCocone (hZ c hch hne n) hch.directedOn hb y y' h⟩)
       (fun a y h_later ↦ ?_) ⊥
     obtain h_bij | ⟨e, he, hea, hea'⟩ :=
       bijective_cohomologyMap_fromPreimage_or_exists_isIdempotentElem Λ hU u h_conn a n

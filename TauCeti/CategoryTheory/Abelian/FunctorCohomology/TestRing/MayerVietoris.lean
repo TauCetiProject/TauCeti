@@ -17,7 +17,7 @@ For subfunctors `U, V ≤ W` of a functor `Y` on rings such that `U ⊔ V` is de
 rings and `U ⊓ V` has points on test rings only over the zero ring, restriction
 `Hⁿ_Λ(W) ⟶ Hⁿ_Λ(U) × Hⁿ_Λ(V)` is bijective. The proof uses the Mayer–Vietoris sequence
 `0 ⟶ ℤ[U ⊓ V] ⟶ ℤ[U] ⊞ ℤ[V] ⟶ ℤ[U ⊔ V] ⟶ 0` restricted to test rings (from
-`CategoryTheory.Subfunctor.isPushout_free_whiskerLeft`), in which `ℤ[U ⊓ V]` has no cohomology,
+`CategoryTheory.Subfunctor.isPushout_free`), in which `ℤ[U ⊓ V]` has no cohomology,
 the Mayer–Vietoris steps for `Ext` (`ShortComplex.ShortExact.eq_of_mayerVietoris_shortExact` and
 `ShortComplex.ShortExact.exists_gluing_of_mayerVietoris_shortExact`), and the density of `U ⊔ V`
 in `W`.
@@ -56,11 +56,22 @@ theorem bijective_cohomologyMap_prod {U V W : Subfunctor Y} (hUW : U ≤ W) (hVW
     Function.Bijective fun x : cohomology.{t} Λ W.toFunctor n ↦
       (cohomologyMap Λ (Subfunctor.homOfLe hUW) n x,
         cohomologyMap Λ (Subfunctor.homOfLe hVW) n x) := by
-  have hsq := Subfunctor.isPushout_free_whiskerLeft CommRingCat.isTestRing.ι U V
+  -- the free Mayer–Vietoris square of `U` and `V`, restricted to test rings
+  have hsq : IsPushout
+      (Functor.whiskerRight (CommRingCat.isTestRing.ι.whiskerLeft
+        (Subfunctor.homOfLe (inf_le_left : U ⊓ V ≤ U))) AddCommGrpCat.free)
+      (Functor.whiskerRight (CommRingCat.isTestRing.ι.whiskerLeft
+        (Subfunctor.homOfLe (inf_le_right : U ⊓ V ≤ V))) AddCommGrpCat.free)
+      (Functor.whiskerRight (CommRingCat.isTestRing.ι.whiskerLeft
+        (Subfunctor.homOfLe (le_sup_left : U ≤ U ⊔ V))) AddCommGrpCat.free)
+      (Functor.whiskerRight (CommRingCat.isTestRing.ι.whiskerLeft
+        (Subfunctor.homOfLe (le_sup_right : V ≤ U ⊔ V))) AddCommGrpCat.free) :=
+    (U.isPushout_free V).map
+      ((Functor.whiskeringLeft _ _ AddCommGrpCat).obj CommRingCat.isTestRing.ι)
   have : Mono (CommRingCat.isTestRing.ι.whiskerLeft
       (Subfunctor.homOfLe (inf_le_left : U ⊓ V ≤ U))) :=
     (NatTrans.mono_iff_mono_app _).2 fun A ↦
-      (mono_iff_injective _).2 fun _ _ h ↦ Subtype.ext congr($(h).val)
+      inferInstanceAs (Mono ((Subfunctor.homOfLe (inf_le_left : U ⊓ V ≤ U)).app A.obj))
   have : Mono hsq.shortComplex.f := by
     dsimp only [CommSq.shortComplex_f]
     infer_instance
@@ -84,7 +95,7 @@ theorem bijective_cohomologyMap_prod {U V W : Subfunctor Y} (hUW : U ≤ W) (hVW
       (by simpa only [cohomologyMap_apply] using hz₂)⟩
   -- restriction from `W` to the dense `U ⊔ V` is bijective
   have hA := (isCohomologyEquiv_iff Λ _).1 (isCohomologyEquiv_of_hasDenseImage Λ
-    (Subfunctor.homOfLe (sup_le hUW hVW)) (fun _ _ _ h ↦ Subtype.ext congr($(h).val)) h_dense) n
+    (Subfunctor.homOfLe (sup_le hUW hVW)) (fun _ ↦ injective_of_mono _) h_dense) n
   convert hsup.comp hA using 1
   funext x
   simp only [Function.comp_apply, ← AddMonoidHom.comp_apply, ← cohomologyMap_comp,
