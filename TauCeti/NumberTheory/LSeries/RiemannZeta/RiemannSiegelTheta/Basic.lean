@@ -29,6 +29,8 @@ This file proves:
   `ϑ(T) = Im log Γ(1/4 + iT/2) - (T/2) log π`, with the branch `TauCeti.logGamma` of `log Γ` on
   the slit plane that is real on the positive axis;
 * the derivative `ϑ'(T) = (Re ψ(1/4 + iT/2) - log π) / 2` and the oddness `ϑ(-T) = -ϑ(T)`;
+* `TauCeti.Gammaℝ_eq_exp_logGamma_sub`: `Γℝ(s) = exp (log Γ(s/2) - (s/2) log π)` on the slit
+  plane;
 * `TauCeti.Gammaℝ_half_add_mul_I_eq_norm_mul_exp_riemannSiegelTheta`:
   `Γℝ(1/2 + it) = |Γℝ(1/2 + it)| e^{iϑ(t)}`, and its converse
   `TauCeti.eq_riemannSiegelTheta_of_continuous_normalized_phase`: every continuous real phase
@@ -144,24 +146,27 @@ theorem riemannSiegelTheta_neg (T : ℝ) : riemannSiegelTheta (-T) = -riemannSie
     logGamma_conj (Complex.mem_slitPlane_iff.mpr (Or.inl (by simp))), conj_im]
   ring
 
+/-- On the slit plane, `Γℝ(s) = exp (log Γ(s/2) - (s/2) log π)`, with the branch
+`TauCeti.logGamma` of `log Γ`. -/
+theorem Gammaℝ_eq_exp_logGamma_sub {s : ℂ} (hs : s ∈ slitPlane) :
+    Gammaℝ s = exp (logGamma (s / 2) - s / 2 * Real.log π) := by
+  have hhalf : s / 2 ∈ slitPlane := by simpa [mem_slitPlane_iff] using hs
+  have hπ : (π : ℂ) ≠ 0 := ofReal_ne_zero.mpr Real.pi_ne_zero
+  symm
+  rw [exp_sub, exp_logGamma hhalf, Gammaℝ_def, cpow_def_of_ne_zero hπ,
+    ← ofReal_log Real.pi_pos.le, div_eq_mul_inv, ← exp_neg]
+  ring_nf
+
 /-- **`ϑ(t)` is an argument of `Γℝ(1/2 + it)`:**
 `Γℝ(1/2 + it) = |Γℝ(1/2 + it)| e^{iϑ(t)}`. -/
 theorem Gammaℝ_half_add_mul_I_eq_norm_mul_exp_riemannSiegelTheta (t : ℝ) :
     Gammaℝ (1 / 2 + t * I) = ‖Gammaℝ (1 / 2 + t * I)‖ * exp (riemannSiegelTheta t * I) := by
   set z : ℂ := 1 / 4 + (t : ℂ) / 2 * I
   have hz : (1 / 2 + t * I) / 2 = z := by simp only [z]; ring
-  have hπ : (π : ℂ) ≠ 0 := ofReal_ne_zero.mpr Real.pi_ne_zero
-  -- `Γℝ(1/2 + it) = π^(-z) Γ(z) = exp w` with `w = log Γ(z) - z log π`.
+  -- `Γℝ(1/2 + it) = exp w` with `w = log Γ(z) - z log π`.
   set w : ℂ := logGamma z - z * (Real.log π : ℂ) with hw_def
-  have hp_pow : ((π : ℂ) ^ (-z)) = exp (-z * (Real.log π : ℂ)) := by
-    rw [cpow_def_of_ne_zero hπ, ← ofReal_log Real.pi_pos.le]
-    congr 1
-    ring
   have hG : Gammaℝ (1 / 2 + t * I) = exp w := by
-    rw [Gammaℝ_def, neg_div, hz, hp_pow,
-      ← exp_logGamma (Complex.mem_slitPlane_iff.mpr (Or.inl (by simp [z]))), ← exp_add, hw_def]
-    congr 1
-    ring
+    rw [Gammaℝ_eq_exp_logGamma_sub (Complex.mem_slitPlane_iff.mpr (Or.inl (by simp))), hz, hw_def]
   have hw : w.im = riemannSiegelTheta t := by
     rw [riemannSiegelTheta_eq_im_logGamma_sub]
     simp [w, z]

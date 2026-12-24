@@ -35,6 +35,8 @@ from `Complex.arg_eq_pi_div_two_sub_arctan_of_im_pos` and `Real.arctan_le_self`)
   cubic error, using `TauCeti.norm_stirlingSeriesRemainder_two_lt_of_re_nonneg`.
 * `TauCeti.riemannSiegelTheta_div_pi_add_one_sub_sub_eq`: the exact conversion to the normalized
   error centered at `7 / 8`.
+* `TauCeti.abs_riemannSiegelTheta_div_pi_add_one_sub_sub_le`: the bound `1 / (π * T)` for that
+  normalized error.
 * `TauCeti.riemannSiegelTheta_div_pi_add_one_sub_bounds`: the strict bracket around `7 / 8` for the
   difference between `ϑ(T)/π + 1` and `(T/(2π)) log(T/(2πe))` at `T ≥ exp 1`.
 
@@ -227,6 +229,17 @@ theorem riemannSiegelTheta_div_pi_add_one_sub_sub_eq (T : ℝ) :
     riemannSiegelTheta T / π + 1 - T / (2 * π) * Real.log (T / (2 * π * Real.exp 1)) - 7 / 8 =
       (riemannSiegelTheta T - (T / 2 * Real.log (T / (2 * π * Real.exp 1)) - π / 8)) / π := by
   field [Real.pi_ne_zero]
+
+/-- For `T > 0`, the difference between `ϑ(T)/π + 1` and `(T/(2π)) log(T/(2πe))` is within
+`1 / (π * T)` of `7 / 8`. -/
+theorem abs_riemannSiegelTheta_div_pi_add_one_sub_sub_le {T : ℝ} (hT : 0 < T) :
+    |riemannSiegelTheta T / π + 1 - T / (2 * π) * Real.log (T / (2 * π * Real.exp 1)) - 7 / 8| ≤
+      1 / (π * T) := by
+  rw [riemannSiegelTheta_div_pi_add_one_sub_sub_eq, abs_div, abs_of_pos Real.pi_pos]
+  calc
+    _ ≤ 1 / T / π :=
+      div_le_div_of_nonneg_right (abs_riemannSiegelTheta_sub_le hT) Real.pi_pos.le
+    _ = _ := by rw [div_div, mul_comm T π]
 
 /-- For `T ≥ exp 1`, the difference between `ϑ(T)/π + 1` and `(T/(2π)) log(T/(2πe))` in the
 Riemann–von Mangoldt formula is strictly between `7 / 8` and `7 / 8 + 1 / (40 * T)`. -/
