@@ -66,9 +66,8 @@ theorem entriesAndInv_pointsMulEquiv_mapDomain (φ : coordinateHopfAlgebra R n �
       fun s ↦ x.ofConv (entryFamily φ s) := by
   ext (p | p)
   · simp [genericMatrix_apply]
-  · rw [Matrix.GeneralLinearGroup.entriesAndInv_inr, coe_inv_pointsMulEquiv_apply, entryFamily_inr,
-      genericMatrix_apply, BialgHom.mapDomain_apply, ofConv_toConv, AlgHom.comp_apply,
-      BialgHom.coe_toAlgHom]
+  · rw [Matrix.GeneralLinearGroup.entriesAndInv_inr, coe_inv_pointsMulEquiv_apply]
+    simp [genericMatrix_apply]
 
 /-- The matrix coefficients of a closed immersion into `GL_n`, together with those of the inverse
 matrix, generate the coordinate ring. -/

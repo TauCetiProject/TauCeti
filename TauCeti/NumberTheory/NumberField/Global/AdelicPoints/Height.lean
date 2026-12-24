@@ -174,11 +174,9 @@ theorem not_bddAbove_range_height (hφ : Surjective φ) [NoncompactSpace (Infini
     ¬ BddAbove (Set.range (height φ)) := by
   rw [bddAbove_range_height_iff hφ]
   intro _
-  have hsurj : Surjective (infiniteProjection (𝓞 K) K H) := fun y ↦
-    ⟨(prodContinuousMulEquiv (𝓞 K) K H).symm (y, 1), by
-      simpa only [prodContinuousMulEquiv_apply] using
-        congrArg Prod.fst ((prodContinuousMulEquiv (𝓞 K) K H).apply_symm_apply (y, 1))⟩
-  exact not_compactSpace_iff.2 ‹_› (hsurj.compactSpace continuous_infiniteProjection)
+  exact not_compactSpace_iff.2 ‹_› <|
+    (isOpenQuotientMap_infiniteProjection (R := 𝓞 K)).surjective.compactSpace
+      continuous_infiniteProjection
 
 /-- **Finitely many rational points of bounded height.** For a closed immersion `r`, only finitely
 many `γ ∈ G(K)` satisfy `‖γ‖_r ≤ t`. -/

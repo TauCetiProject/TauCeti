@@ -45,14 +45,21 @@ namespace Matrix.GeneralLinearGroup
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
+/-- The diagonal entries of `g * g⁻¹` are `1`. -/
+private theorem sum_mul_inv_apply_self {R : Type*} [Semiring R] (g : GL ι R) (i : ι) :
+    ∑ k, (g : Matrix ι ι R) i k * (↑g⁻¹ : Matrix ι ι R) k i = 1 := by
+  rw [← Matrix.mul_apply, ← Units.val_mul, mul_inv_cancel, Units.val_one, one_apply_eq]
+
 section SeminormedRing
 
 variable {F : Type*} [SeminormedRing F]
 
+@[simp]
 theorem supLocalHeight_entriesAndInv_inv (g : GL ι F) :
     supLocalHeight g⁻¹.entriesAndInv = supLocalHeight g.entriesAndInv := by
   rw [entriesAndInv_inv, supLocalHeight_comp_equiv]
 
+@[simp]
 theorem euclideanLocalHeight_entriesAndInv_inv (g : GL ι F) :
     euclideanLocalHeight g⁻¹.entriesAndInv = euclideanLocalHeight g.entriesAndInv := by
   rw [entriesAndInv_inv, euclideanLocalHeight_comp_equiv]
@@ -104,9 +111,7 @@ the size of the matrices, because `g * g⁻¹` has trace `card ι`. -/
 theorem two_mul_card_le_sum_norm_sq_entriesAndInv (g : GL ι F) :
     2 * (Fintype.card ι : ℝ) ≤ ∑ s, ‖g.entriesAndInv s‖ ^ 2 := by
   have hdiag (i : ι) : (1 : ℝ) ≤ ∑ k, ‖(g : Matrix ι ι F) i k‖ * ‖(↑g⁻¹ : Matrix ι ι F) k i‖ := by
-    have h1 : (∑ k, (g : Matrix ι ι F) i k * (↑g⁻¹ : Matrix ι ι F) k i) = 1 := by
-      rw [← Matrix.mul_apply, ← Units.val_mul, mul_inv_cancel, Units.val_one, one_apply_eq]
-    rw [← norm_one (α := F), ← h1]
+    rw [← norm_one (α := F), ← sum_mul_inv_apply_self g i]
     exact norm_sum_le_of_le _ fun k _ ↦ norm_mul_le _ _
   have hsum : (Fintype.card ι : ℝ) ≤
       ∑ p : ι × ι, ‖(g : Matrix ι ι F) p.1 p.2‖ * ‖(↑g⁻¹ : Matrix ι ι F) p.2 p.1‖ := by
@@ -141,8 +146,6 @@ theorem supLocalHeight_entriesAndInv [IsUltrametricDist F] (g : GL ι F) :
     supLocalHeight g.entriesAndInv = ‖g.entriesAndInv‖ := by
   refine supLocalHeight_eq_norm ?_
   obtain ⟨i⟩ := ‹Nonempty ι›
-  have h1 : (∑ k, (g : Matrix ι ι F) i k * (↑g⁻¹ : Matrix ι ι F) k i) = 1 := by
-    rw [← Matrix.mul_apply, ← Units.val_mul, mul_inv_cancel, Units.val_one, one_apply_eq]
   have h2 : ‖∑ k, (g : Matrix ι ι F) i k * (↑g⁻¹ : Matrix ι ι F) k i‖ ≤ ‖g.entriesAndInv‖ ^ 2 := by
     refine IsUltrametricDist.norm_sum_le_of_forall_le_of_nonneg (by positivity) fun k _ ↦ ?_
     rw [sq]
@@ -151,7 +154,7 @@ theorem supLocalHeight_entriesAndInv [IsUltrametricDist F] (g : GL ι F) :
     rw [entriesAndInv_inl] at hl
     rw [entriesAndInv_inr] at hr
     exact (norm_mul_le _ _).trans <| mul_le_mul hl hr (norm_nonneg _) (norm_nonneg _)
-  rw [h1, norm_one] at h2
+  rw [sum_mul_inv_apply_self, norm_one] at h2
   exact (one_le_sq_iff₀ (norm_nonneg _)).1 h2
 
 /-- In positive rank, the Euclidean local height is the square root of the sum of the squares of

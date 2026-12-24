@@ -11,11 +11,16 @@ public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Height
 /-!
 # Examples of heights on adelic points
 
+The first and last examples concern the height on the adelic points of a group with a
+representation. The other two compute the dual-augmented height of an explicit adelic matrix
+(`Matrix.GeneralLinearGroup.dualAugmentedHeight`).
+
 * The height of the identity of `GL₂(𝔸_ℚ)` for the standard representation is `√4 = 2`; its square
   satisfies the same inequalities as the height, but has the value `4` there.
-* For `GL₁`, the height of an idele `u` has the factors `√(‖u‖ ^ 2 + ‖u⁻¹‖ ^ 2) ^ [K_w : ℝ]` at the
-  infinite places and `max ‖u‖ ‖u⁻¹‖` at the finite places.
-* For the additive group embedded in `GL₂` by `t ↦ [[1, t], [0, 1]]`, the factors are
+* The dual-augmented height of the `1 × 1` matrix with entry an idele `u` has the factors
+  `√(‖u‖ ^ 2 + ‖u⁻¹‖ ^ 2) ^ [K_w : ℝ]` at the infinite places and `max ‖u‖ ‖u⁻¹‖` at the finite
+  places.
+* The dual-augmented height of the matrix `[[1, t], [0, 1]]`, for an adele `t`, has the factors
   `√(4 + 2 ‖t‖ ^ 2) ^ [K_w : ℝ]` at the infinite places and `max 1 ‖t‖` at the finite places.
 * The trivial representation of rank zero has height `1`, although the empty Hilbert–Schmidt norm is
   `0`.
@@ -45,7 +50,7 @@ theorem sqrt_sum_entriesAndInv_fin_zero {F : Type*} [NormedField F] (g : GL (Fin
 
 variable {K : Type*} [Field K] [NumberField K]
 
-/-- The height on `GL₁(𝔸_K)`, the group of ideles. -/
+/-- The dual-augmented height of the `1 × 1` adelic matrix with entry the idele `u`. -/
 theorem dualAugmentedHeight_scalar_fin_one (u : 𝔸[K]ˣ) :
     (GeneralLinearGroup.scalar (Fin 1) u).dualAugmentedHeight =
       (∏ w : InfinitePlace K,
@@ -71,8 +76,7 @@ theorem dualAugmentedHeight_scalar_fin_one (u : 𝔸[K]ˣ) :
     · simpa only [hinr] using norm_le_pi_norm
         (fun s ↦ ((GeneralLinearGroup.scalar (Fin 1) u).entriesAndInv s).2 v) (.inr (0, 0))
 
-/-- The height on the adelic points of the additive group, embedded in `GL₂` by
-`t ↦ [[1, t], [0, 1]]`. -/
+/-- The dual-augmented height of the adelic matrix `[[1, t], [0, 1]]`. -/
 theorem dualAugmentedHeight_upperRightHom (t : 𝔸[K]) :
     (GeneralLinearGroup.upperRightHom t).dualAugmentedHeight =
       (∏ w : InfinitePlace K, √(4 + 2 * ‖t.1 w‖ ^ 2) ^ w.mult) *

@@ -9,7 +9,8 @@ public import Mathlib.Algebra.MvPolynomial.Degrees
 public import Mathlib.Analysis.Normed.Ring.Basic
 public import Mathlib.Analysis.Normed.Group.Ultra
 public import Mathlib.Analysis.Real.Sqrt
-import TauCeti.Analysis.Normed.Ring.Basic
+import TauCeti.Analysis.MvPolynomial.L1Norm
+import TauCeti.Analysis.Normed.Ring.Finsupp
 
 /-!
 # Local heights of a tuple
@@ -194,21 +195,6 @@ theorem coeffFamily_apply (p : κ → MvPolynomial ι R) (s : Σ j, (p j).suppor
 
 variable [Fintype ι] [Fintype κ] {F : Type*} [SeminormedCommRing F] [Algebra R F]
 
-omit [Algebra R F] in
-/-- A term `a * x ^ s` of degree at most `N`, with the coordinates of `x` of norm at most `B` and
-`B ≥ 1`, has norm at most `‖a‖ * B ^ N`. The norm of `1` is not used. -/
-private theorem norm_mul_prod_pow_le {x : ι → F} {B : ℝ} (hB : 1 ≤ B) (hx : ∀ i, ‖x i‖ ≤ B)
-    {p : MvPolynomial ι R} {N : ℕ} (hp : p.totalDegree ≤ N) {s : ι →₀ ℕ} (hs : s ∈ p.support)
-    (a : F) : ‖a * ∏ i, x i ^ s i‖ ≤ ‖a‖ * B ^ N := by
-  refine (Finset.univ.norm_mul_prod_pow_le x s a).trans
-    (mul_le_mul_of_nonneg_left ?_ (norm_nonneg _))
-  calc ∏ i, ‖x i‖ ^ s i ≤ ∏ i, B ^ s i :=
-        Finset.prod_le_prod₀ (fun _ _ ↦ by positivity)
-          fun i _ ↦ pow_le_pow_left₀ (norm_nonneg _) (hx i) _
-    _ = B ^ s.sum fun _ e ↦ e := by
-        rw [Finset.prod_pow_eq_pow_sum, Finsupp.sum_fintype _ _ fun _ ↦ rfl]
-    _ ≤ B ^ N := pow_le_pow_right₀ hB ((le_totalDegree hs).trans hp)
-
 /-- **Polynomial bound for the sup local height.** Over an ultrametric ring, if the polynomials
 `p j` have total degree at most `N`, the sup local height of the tuple `(p j (x))_j` is at most the
 sup local height of the family of coefficients times the `N`-th power of that of `x`. -/
@@ -219,9 +205,10 @@ theorem supLocalHeight_aeval_le [IsUltrametricDist F] {p : κ → MvPolynomial �
   have hx := one_le_supLocalHeight x
   have hc := one_le_supLocalHeight (algebraMap R F ∘ coeffFamily p)
   refine (supLocalHeight_le_iff (one_le_mul_of_one_le_of_one_le hc (one_le_pow₀ hx))).2 fun j ↦ ?_
-  rw [aeval_def, eval₂_eq']
+  rw [aeval_def, eval₂_eq]
   refine IsUltrametricDist.norm_sum_le_of_forall_le_of_nonneg (by positivity) fun s hs ↦ ?_
-  refine (norm_mul_prod_pow_le hx (norm_apply_le_supLocalHeight x) (hp j) hs _).trans ?_
+  refine (Finsupp.norm_mul_prod_pow_le_mul_pow hx (norm_apply_le_supLocalHeight x)
+    ((le_totalDegree hs).trans (hp j)) _).trans ?_
   exact mul_le_mul_of_nonneg_right
     (norm_apply_le_supLocalHeight (algebraMap R F ∘ coeffFamily p) ⟨j, s, hs⟩) (by positivity)
 
@@ -238,9 +225,17 @@ theorem euclideanLocalHeight_aeval_le {p : κ → MvPolynomial ι R} {N : ℕ}
   have hj (j : κ) : ‖aeval x (p j)‖ ≤
       (∑ s : (p j).support, ‖algebraMap R F (coeffFamily p ⟨j, s⟩)‖) *
         euclideanLocalHeight x ^ N := by
-    rw [aeval_def, eval₂_eq', Finset.sum_mul, ← Finset.sum_coe_sort]
-    exact norm_sum_le_of_le _ fun s _ ↦
-      norm_mul_prod_pow_le hx (norm_apply_le_euclideanLocalHeight x) (hp j) s.property _
+    have hl : ((p j).map (algebraMap R F)).l1Norm =
+        ∑ s : (p j).support, ‖algebraMap R F (coeffFamily p ⟨j, s⟩)‖ := by
+      rw [l1Norm_eq_sum_of_support_subset _ (support_map_subset _ _), ← Finset.sum_coe_sort]
+      simp only [coeff_map, coeffFamily_apply]
+    have hsup : max 1 ‖x‖ ≤ euclideanLocalHeight x :=
+      (supLocalHeight_le_iff hx).2 (norm_apply_le_euclideanLocalHeight x)
+    rw [aeval_def, eval₂_eq_eval_map, ← hl]
+    refine (norm_eval_le_l1Norm_mul_max_one_pow _ x).trans
+      (mul_le_mul_of_nonneg_left ?_ (l1Norm_nonneg _))
+    exact (pow_le_pow_left₀ (by positivity) hsup _).trans
+      (pow_le_pow_right₀ hx ((Finset.sup_mono (support_map_subset _ _)).trans (hp j)))
   refine (euclideanLocalHeight_le_iff (one_le_mul_of_one_le_of_one_le
     (le_add_of_nonneg_right hc) (one_le_pow₀ hx))).2 ?_
   calc ∑ j, ‖aeval x (p j)‖ ^ 2 ≤ (∑ j, ‖aeval x (p j)‖) ^ 2 :=
