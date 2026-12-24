@@ -435,9 +435,7 @@ theorem lTensor_comp_conjugationCoeff_zero_coact_of_mem_weightSpace
   have hδ (h : H) : π.toCoalgHom.toLinearMap.liftOfSurjective hπ ⟨_, hker⟩ (π h) =
       f (conjugationCoeff (π.cocharacter ψ) 0 h) :=
     LinearMap.equivOfSurjective_apply hπ hker
-  rw [← hδ a, ha, ← LinearMap.lTensor_tmul, ← mem_weightSpace.mp hv, ← LinearMap.lTensor_def,
-    ← LinearMap.lTensor_comp_apply]
-  exact congrArg (fun φ : H →ₗ[R] D ↦ φ.lTensor V (Comodule.coact v))
-    (LinearMap.ext fun h ↦ (hδ h).symm)
+  rw [← hδ a, ha]
+  exact lTensor_coact_eq_tmul_of_comp_eq (LinearMap.ext hδ) hv
 
 end BialgHom
