@@ -10,7 +10,9 @@ public import Mathlib.MeasureTheory.Integral.Average
 import Mathlib.Analysis.SpecialFunctions.JapaneseBracket
 import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Measure.Haar.Unique
+import TauCeti.Analysis.Distribution.SchwartzSpace.Decay
 import TauCeti.MeasureTheory.Integral.MaximalFunction.ApproximateIdentity
+import TauCeti.MeasureTheory.Integral.Radial.Shift
 
 /-!
 # Schwartz kernels at Lebesgue points
@@ -48,25 +50,16 @@ against any additive Haar measure. -/
 theorem exists_antitoneOn_lintegral_ne_top_eNorm_le (μ : Measure E) [μ.IsAddHaarMeasure]
     (ψ : 𝓢(E, F)) :
     ∃ ρ : ℝ → ℝ≥0∞, AntitoneOn ρ (Ici 0) ∧ ∫⁻ y, ρ ‖y‖ ∂μ ≠ ∞ ∧ ∀ y, ‖ψ y‖ₑ ≤ ρ ‖y‖ := by
-  set n := finrank ℝ E
-  set K := 2 ^ (n + 1) * (Finset.Iic (n + 1, 0)).sup
-    (fun m : ℕ × ℕ ↦ SchwartzMap.seminorm ℝ m.1 m.2) ψ
-  refine ⟨fun r ↦ ENNReal.ofReal (K * (1 + r) ^ (-((n : ℝ) + 1))), ?_, ?_, fun y ↦ ?_⟩
-  · intro a ha b _ hab
-    have hK : 0 ≤ K := mul_nonneg (by positivity) (apply_nonneg _ _)
-    have ha' : (0 : ℝ) ≤ a := ha
-    exact ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_left
-      (Real.rpow_le_rpow_of_nonpos (by linarith) (by linarith) (by linarith)) hK)
-  · have hi := ((integrable_one_add_norm (E := E) (μ := μ) (r := (n : ℝ) + 1)
-      (by simp [n])).const_mul K)
-    exact hi.lintegral_lt_top.ne
-  · have hb := one_add_le_sup_seminorm_apply (𝕜 := ℝ) (m := (n + 1, 0)) le_rfl le_rfl ψ y
-    rw [norm_iteratedFDeriv_zero] at hb
-    rw [← ofReal_norm]
-    refine ENNReal.ofReal_le_ofReal ?_
-    rw [Real.rpow_neg (by positivity), ← div_eq_mul_inv, le_div_iff₀ (by positivity)]
-    norm_cast
-    linarith
+  refine ⟨fun r ↦ ENNReal.ofReal (2 ^ (finrank ℝ E + 1) *
+      (SchwartzMap.seminorm ℝ 0 0 ψ + SchwartzMap.seminorm ℝ (finrank ℝ E + 1) 0 ψ)) *
+        ENNReal.ofReal ((1 + r) ^ (-((finrank ℝ E + 1 : ℕ) : ℝ))),
+    fun a ha b hb hab ↦ mul_le_mul_right
+      (TauCeti.antitoneOn_ofReal_one_add_rpow_neg (Nat.cast_nonneg _) ha hb hab) _,
+    ?_, ψ.eNorm_le_ofReal_mul_ofReal_one_add_norm_rpow_neg (finrank ℝ E + 1)⟩
+  rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+  exact ENNReal.mul_ne_top ENNReal.ofReal_ne_top
+    (finite_integral_one_add_norm (E := E) (μ := μ) (r := ((finrank ℝ E + 1 : ℕ) : ℝ))
+      (by push_cast; linarith)).ne
 
 /-- **Schwartz kernels at Lebesgue points.** If `f ∈ Lᵖ`, `1 ≤ p ≤ ∞`, and the mean oscillation
 `⨍_{B(x, r)} ‖f - v‖` tends to zero as `r → 0⁺`, then for every Schwartz function `ψ`
