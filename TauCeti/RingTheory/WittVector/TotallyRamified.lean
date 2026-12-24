@@ -28,10 +28,11 @@ unramified subextension. Completeness of `O` is not needed.
 
 ## Main results
 
-* `TauCeti.WittVector.perfectRing_of_surjective`: the field `κ` is perfect.
-* `TauCeti.WittVector.moduleFinite_of_surjective`, `TauCeti.WittVector.moduleFree_of_surjective`,
-  `TauCeti.WittVector.finrank_eq_ramificationIdx_of_surjective`: `O` is finite free over `W(κ)`, of
-  rank the ramification index.
+* `TauCeti.WittVector.perfectRing_of_surjective_algebraMap_residueField`: the field `κ` is perfect.
+* `TauCeti.WittVector.moduleFinite_of_surjective_algebraMap_residueField`,
+  `TauCeti.WittVector.moduleFree_of_surjective_algebraMap_residueField`,
+  `TauCeti.WittVector.finrank_eq_ramificationIdx_of_surjective_algebraMap_residueField`: `O` is
+  finite free over `W(κ)`, of rank the ramification index.
 * `TauCeti.WittVector.moduleFinite_of_residue_algebraMap`,
   `TauCeti.WittVector.moduleFree_of_residue_algebraMap`: a discrete valuation ring of characteristic
   zero with finite residue field `𝔽_q` is finite free over `W(𝔽_q)`.
@@ -59,7 +60,8 @@ include hp hres
 
 /-- If `W(κ)` surjects onto the residue field of an integrally closed local domain with `p ≠ 0`, for
 instance a valuation ring, then the field `κ` is perfect. -/
-theorem perfectRing_of_surjective [IsIntegrallyClosed O] : PerfectRing κ p := by
+theorem perfectRing_of_surjective_algebraMap_residueField [IsIntegrallyClosed O] :
+    PerfectRing κ p := by
   refine PerfectRing.ofSurjective κ p fun a ↦ ?_
   -- In `W(κ)` one has `V[a] ^ p = p ^ p * [a]`, so the image of `[a]` in `O` is a `p`-th power.
   have hV : WittVector.verschiebung (WittVector.teichmuller p a) ^ p =
@@ -100,7 +102,7 @@ include hp hres
 private theorem exists_powerBasis :
     ∃ b : PowerBasis (WittVector p κ) O,
       b.dim = (maximalIdeal O).ramificationIdx (WittVector p κ) := by
-  have := perfectRing_of_surjective hp hres
+  have := perfectRing_of_surjective_algebraMap_residueField hp hres
   have : IsLocalHom (algebraMap (WittVector p κ) O) := by
     have : IsLocalHom ((residue O).comp (algebraMap (WittVector p κ) O)) := .of_surjective _ hres
     exact isLocalHom_of_comp _ (residue O)
@@ -112,17 +114,17 @@ private theorem exists_powerBasis :
 
 /-- A discrete valuation ring `O` with `p ≠ 0`, onto whose residue field `W(κ)` surjects, is a
 finite `W(κ)`-module. -/
-theorem moduleFinite_of_surjective : Module.Finite (WittVector p κ) O :=
+theorem moduleFinite_of_surjective_algebraMap_residueField : Module.Finite (WittVector p κ) O :=
   (exists_powerBasis hp hres).choose.finite
 
 /-- A discrete valuation ring `O` with `p ≠ 0`, onto whose residue field `W(κ)` surjects, is a free
 `W(κ)`-module. -/
-theorem moduleFree_of_surjective : Module.Free (WittVector p κ) O :=
+theorem moduleFree_of_surjective_algebraMap_residueField : Module.Free (WittVector p κ) O :=
   .of_basis (exists_powerBasis hp hres).choose.basis
 
 /-- The rank over `W(κ)` of a discrete valuation ring `O` with `p ≠ 0`, onto whose residue field
 `W(κ)` surjects, is its ramification index. -/
-theorem finrank_eq_ramificationIdx_of_surjective :
+theorem finrank_eq_ramificationIdx_of_surjective_algebraMap_residueField :
     Module.finrank (WittVector p κ) O = (maximalIdeal O).ramificationIdx (WittVector p κ) := by
   obtain ⟨b, hb⟩ := exists_powerBasis hp hres
   rw [b.finrank, hb]
@@ -150,14 +152,16 @@ include hO
 module over `W(𝔽_q)`, for the algebra structure lifting the identity of `𝔽_q`. -/
 theorem moduleFinite_of_residue_algebraMap : Module.Finite (WittVector p (ResidueField O)) O :=
   have := (algebraMap (WittVector p (ResidueField O)) O).charP_of_wittVector
-  moduleFinite_of_surjective (Nat.cast_ne_zero.2 (Fact.out : p.Prime).ne_zero)
+  moduleFinite_of_surjective_algebraMap_residueField
+    (Nat.cast_ne_zero.2 (Fact.out : p.Prime).ne_zero)
     (surjective_algebraMap_residueField hO)
 
 /-- A discrete valuation ring `O` of characteristic zero with finite residue field `𝔽_q` is a free
 module over `W(𝔽_q)`, for the algebra structure lifting the identity of `𝔽_q`. -/
 theorem moduleFree_of_residue_algebraMap : Module.Free (WittVector p (ResidueField O)) O :=
   have := (algebraMap (WittVector p (ResidueField O)) O).charP_of_wittVector
-  moduleFree_of_surjective (Nat.cast_ne_zero.2 (Fact.out : p.Prime).ne_zero)
+  moduleFree_of_surjective_algebraMap_residueField
+    (Nat.cast_ne_zero.2 (Fact.out : p.Prime).ne_zero)
     (surjective_algebraMap_residueField hO)
 
 end ResidueField
