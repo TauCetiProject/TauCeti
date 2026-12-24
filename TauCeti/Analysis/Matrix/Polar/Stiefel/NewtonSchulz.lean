@@ -31,10 +31,10 @@ values of `Z`. Since `Ψ` is the odd polynomial step with the cubic coefficients
 If `‖Z‖_op ≤ √3`, then `‖X + Z‖_op ≤ 2` and for `k ≥ 1` the iterate `Ψ^[k] (X + Z)` has operator
 norm at most `1`. If moreover `‖Z‖_op ≤ √2`, every `tᵢ` lies in `[1, √3]`, which `g` maps into
 `[0, 1]`. Then for `k ≥ 1` the errors `eₖ(tᵢ) = 1 - g^[k](tᵢ)` of `Ψ^[k] (X + Z)` against `R` are
-at most `e₁(tᵢ) ≤ ((2 + √3)/8) sᵢ⁴`. This gives
+at most `e₁(tᵢ) ≤ (3/8) sᵢ⁴`. This gives
 
-`‖Ψ^[k] (X + Z) - R‖_op ≤ ((2 + √3)/8) ‖Z‖_op⁴` and
-`‖Ψ^[k] (X + Z) - R‖_F ≤ ((2 + √3)/8) ‖Z‖_op² ‖Z‖_F²`.
+`‖Ψ^[k] (X + Z) - R‖_op ≤ (3/8) ‖Z‖_op⁴` and
+`‖Ψ^[k] (X + Z) - R‖_F ≤ (3/8) ‖Z‖_op² ‖Z‖_F²`.
 
 So one Newton–Schulz step replaces the polar retraction with an error of fourth order in the
 step. If `‖Z‖_op < √2`, every `tᵢ` lies in `[1, √3)`, where the cubic iteration converges to
@@ -81,11 +81,11 @@ private lemma sqrt_one_add_sq_singularValues_mem_Icc
   nlinarith [(toEuclideanLin Z).singularValues_nonneg i]
 
 /-- For `k ≥ 1` and `‖Z‖_op ≤ √2`, the error `1 - g^[k](√(1 + sᵢ²))` of the cubic iteration
-is nonnegative and at most `((2 + √3)/8) ‖Z‖_op² sᵢ²`. -/
+is nonnegative and at most `(3/8) ‖Z‖_op² sᵢ²`. -/
 private lemma one_sub_cubic_iterate_sqrt_one_add_sq_singularValues_mem_Icc
     (hZop : ‖(toEuclideanLin Z).toContinuousLinearMap‖ ≤ √2) {k : ℕ} (hk : k ≠ 0) (i : ℕ) :
     1 - (oddScalar cubicCoeffs)^[k] √(1 + (toEuclideanLin Z).singularValues i ^ 2) ∈
-      Icc 0 ((2 + √3) / 8 * ‖(toEuclideanLin Z).toContinuousLinearMap‖ ^ 2 *
+      Icc 0 (3 / 8 * ‖(toEuclideanLin Z).toContinuousLinearMap‖ ^ 2 *
         (toEuclideanLin Z).singularValues i ^ 2) := by
   have ht := sqrt_one_add_sq_singularValues_mem_Icc hZop i
   have ht' : √(1 + (toEuclideanLin Z).singularValues i ^ 2) ∈ Icc 0 √3 :=
@@ -187,13 +187,13 @@ theorem opNorm_newtonSchulz_iterate_add_sub_polarFactor_of_tangent
 
 /-- **The quartic operator-norm bound for Newton–Schulz in place of the polar retraction.**
 If `X` has orthonormal columns, `Z` is tangent at `X` and `‖Z‖_op ≤ √2`, then for `k ≥ 1` the
-iterate `Ψ^[k] (X + Z)` lies within `((2 + √3)/8) ‖Z‖_op⁴` of the polar factor of `X + Z` in
+iterate `Ψ^[k] (X + Z)` lies within `(3/8) ‖Z‖_op⁴` of the polar factor of `X + Z` in
 Euclidean operator norm. -/
 theorem opNorm_newtonSchulz_iterate_add_sub_polarFactor_le_of_tangent
     (hX : Xᵀ * X = 1) (hZ : Xᵀ * Z + Zᵀ * X = 0)
     (hZop : ‖(toEuclideanLin Z).toContinuousLinearMap‖ ≤ √2) {k : ℕ} (hk : k ≠ 0) :
     ‖(toEuclideanLin (newtonSchulz^[k] (X + Z) - (X + Z).polarFactor)).toContinuousLinearMap‖ ≤
-      (2 + √3) / 8 * ‖(toEuclideanLin Z).toContinuousLinearMap‖ ^ 4 := by
+      3 / 8 * ‖(toEuclideanLin Z).toContinuousLinearMap‖ ^ 4 := by
   rw [X.opNorm_newtonSchulz_iterate_add_sub_polarFactor_of_tangent hX hZ]
   refine Real.iSup_le (fun i ↦ ?_) (by positivity)
   have h := one_sub_cubic_iterate_sqrt_one_add_sq_singularValues_mem_Icc hZop hk i
@@ -209,13 +209,13 @@ theorem opNorm_newtonSchulz_iterate_add_sub_polarFactor_le_of_tangent
 
 /-- **The quartic Frobenius bound for Newton–Schulz in place of the polar retraction.** If `X`
 has orthonormal columns, `Z` is tangent at `X` and `‖Z‖_op ≤ √2`, then for `k ≥ 1` the iterate
-`Ψ^[k] (X + Z)` lies within `((2 + √3)/8) ‖Z‖_op² ‖Z‖_F²` of the polar factor of `X + Z` in
+`Ψ^[k] (X + Z)` lies within `(3/8) ‖Z‖_op² ‖Z‖_F²` of the polar factor of `X + Z` in
 Frobenius norm. -/
 theorem frobenius_norm_newtonSchulz_iterate_add_sub_polarFactor_le_of_tangent
     (hX : Xᵀ * X = 1) (hZ : Xᵀ * Z + Zᵀ * X = 0)
     (hZop : ‖(toEuclideanLin Z).toContinuousLinearMap‖ ≤ √2) {k : ℕ} (hk : k ≠ 0) :
     ‖newtonSchulz^[k] (X + Z) - (X + Z).polarFactor‖ ≤
-      (2 + √3) / 8 * ‖(toEuclideanLin Z).toContinuousLinearMap‖ ^ 2 * ‖Z‖ ^ 2 := by
+      3 / 8 * ‖(toEuclideanLin Z).toContinuousLinearMap‖ ^ 2 * ‖Z‖ ^ 2 := by
   refine (sq_le_sq₀ (norm_nonneg _) (by positivity)).mp ?_
   rw [X.frobenius_norm_newtonSchulz_iterate_add_sub_polarFactor_sq_of_tangent hX hZ,
     Z.frobenius_norm_sq_eq_sum_sq_singularValues_of_min_le (min_le_right _ _),

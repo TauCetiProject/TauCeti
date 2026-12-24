@@ -72,7 +72,7 @@ convergence, the failure of Muon's quintic to converge to `1` and a five-step bo
   lies in `[-1, 1]`.
 * `TauCeti.cubic_iterate_pos`: the cubic orbit of every `s ∈ (0, √3)` stays positive.
 * `TauCeti.one_sub_oddScalar_cubicCoeffs_le_mul_sq_sq_sub_one`: the first-step error bound
-  `1 - g(t) ≤ ((2 + √3)/8) (t² - 1)²` for `t ≥ 1`.
+  `1 - g(t) ≤ (3/8) (t² - 1)²` for `t ≥ 1`.
 * `TauCeti.tendsto_quintic_iterate`: the quintic orbit of every `s ∈ (0, 1]` converges to `1`.
 * `TauCeti.one_sub_oddScalar_quinticCoeffs_le`: the bound `1 - q(t) ≤ (5/2) (1 - t)³`.
 * `TauCeti.not_tendsto_muon_iterate`: no orbit of Muon's quintic converges to `1`.
@@ -294,13 +294,13 @@ theorem one_sub_cubic_iterate_le_one_sub_oddScalar {s : ℝ} (hs : s ∈ Icc 0 �
   exact sub_le_sub_left (monotone_cubic_iterate
     (mapsTo_oddScalar_cubicCoeffs_Icc_zero_sqrt_three hs) (Nat.zero_le j)) 1
 
-/-- For `t ≥ 1` the defect of the cubic Newton–Schulz map from `1` is at most
-`(2 + √3)/8` times `(t² - 1)²`. At `t = √(1 + s²)` this is a quartic bound in `s`. -/
+/-- For `t ≥ 1` the defect of the cubic Newton–Schulz map from `1` is at most `3/8` times
+`(t² - 1)²`. At `t = √(1 + s²)` this is a quartic bound in `s`. The constant `3/8` is
+optimal: it is the limit of `(1 - g(t)) / (t² - 1)²` as `t → 1`. -/
 theorem one_sub_oddScalar_cubicCoeffs_le_mul_sq_sq_sub_one {t : ℝ} (ht : 1 ≤ t) :
-    1 - oddScalar cubicCoeffs t ≤ (2 + √3) / 8 * (t ^ 2 - 1) ^ 2 := by
-  have h3 : 1 ≤ √3 := Real.one_le_sqrt.2 (by norm_num)
-  have h : (2 + t) / 2 ≤ (2 + √3) / 8 * (t + 1) ^ 2 := by
-    nlinarith [mul_nonneg (sub_nonneg.2 h3) (sq_nonneg (t + 1)), sq_nonneg (t - 1)]
+    1 - oddScalar cubicCoeffs t ≤ 3 / 8 * (t ^ 2 - 1) ^ 2 := by
+  have h : (2 + t) / 2 ≤ 3 / 8 * (t + 1) ^ 2 := by
+    nlinarith [mul_nonneg (sub_nonneg.2 ht) (by linarith : (0 : ℝ) ≤ 3 * t + 5)]
   rw [one_sub_oddScalar_cubicCoeffs]
   linear_combination (1 - t) ^ 2 * h
 
