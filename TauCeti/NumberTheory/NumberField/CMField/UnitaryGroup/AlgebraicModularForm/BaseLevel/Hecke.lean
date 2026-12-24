@@ -31,14 +31,16 @@ action, consists of such operators.
 
 The forms of principal level are kept by the split Hecke operators away from the type and the
 `w j`. The split isotypic spaces of coinduced functions that meet them nontrivially are their
-**eigensystems**; distinct eigensystems meet the forms in independent subspaces (`isotypicPart`).
+**eigensystems**; over a domain acting torsion-freely, distinct eigensystems meet the forms in
+independent subspaces (`isotypicPart`).
 On a definite space with finite-dimensional coefficients over a field and finitely many `w j`, the
 forms of principal level make up a finite-dimensional space with finitely many eigensystems. When
 the coefficients `ρ` are over `ℂ` and preserve a positive definite form, it is spanned by forms
 spherical off these places, so it is the direct sum of the subspaces `isotypicPart` of its
 eigensystems.
 
-For coefficients over a field `k` and a surjective `j : k → F` into a field, a function `t` from the
+When the forms of principal level are the direct sum of the subspaces `isotypicPart`, for
+coefficients over a field `k` and a surjective `j : k → F` into a field, a function `t` from the
 eigensystems to `F` acts on the forms of each eigensystem `N` by the scalar `j⁻¹ (t N)`. For `F`
 ultrametric and an `𝒪`-lattice `Λ` of coinduced functions, `𝒪 = {z | ‖j z‖ ≤ 1}`, the **Hecke
 algebra** consists of the `t` whose action keeps the forms in `Λ`. It is closed when `Λ` is cut
@@ -417,7 +419,8 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {n : ℕ} {s : Fin 
 
 variable (w) in
 open scoped Classical in
-/-- The **action of the functions on the eigensystems** with values in `F`, for a surjective
+/-- The **action of the functions on the eigensystems** with values in `F`, when the forms of
+principal level are the direct sum `h` of the subspaces `isotypicPart`, for a surjective
 `j : k → F`: a function `t` acts on the forms of the eigensystem `N` as multiplication by
 `j⁻¹ (t N)`. -/
 noncomputable def eigenAction (h : DirectSum.IsInternal (D.isotypicPart w))
