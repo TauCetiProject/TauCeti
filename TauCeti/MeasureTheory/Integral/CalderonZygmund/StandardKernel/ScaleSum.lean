@@ -82,21 +82,17 @@ theorem exists_isStandardKernel_tsum_of_dyadic {n δ t : ℝ} (hn : 0 < n) (hδ 
   · have hd : 0 < dist x y := (by positivity : 0 ≤ 2 * dist y y').trans_lt hy
     have hd' : 0 < dist x y' := by
       linarith [dist_triangle_right x y y', dist_nonneg (x := y) (y := y')]
-    have hdiff {f : ℤ → G} (hf : ∀ j, ‖f j‖ ≤ A * dist y y' ^ δ * ((2 : ℝ) ^ j) ^ (n + δ) *
-        (1 + 2 ^ j * dist x y) ^ (-t)) :
-        ‖∑' j, f j‖ ≤ A * dist y y' ^ δ * (C₂ * dist x y ^ (-(n + δ))) := by
-      have h := tsum_of_norm_bounded (f := f)
-        ((h₂ _ hd).1.mul_left (A * dist y y' ^ δ)).hasSum fun j ↦ (hf j).trans_eq (mul_assoc _ _ _)
+    have hdiff {f g : ℤ → G} (hf : Summable f) (hg : Summable g)
+        (h : ∀ j, ‖f j - g j‖ ≤ A * dist y y' ^ δ * ((2 : ℝ) ^ j) ^ (n + δ) *
+          (1 + 2 ^ j * dist x y) ^ (-t)) :
+        ‖∑' j, f j - ∑' j, g j‖ ≤ A * dist y y' ^ δ * (C₂ * dist x y ^ (-(n + δ))) := by
+      have h := (hf.hasSum.sub hg.hasSum).norm_le_of_bounded
+        ((h₂ _ hd).1.mul_left (A * dist y y' ^ δ)).hasSum fun j ↦ (h j).trans_eq (mul_assoc _ _ _)
       rw [tsum_mul_left] at h
       exact h.trans (mul_le_mul_of_nonneg_left (h₂ _ hd).2 (by positivity))
-    have e₁ := hdiff (f := fun j ↦ k j x y - k j x y') fun j ↦ hsnd j x y y' hy
-    have e₂ := hdiff (f := fun j ↦ k j y x - k j y' x) fun j ↦ hfst j x y y' hy
-    have hnorm {f g : ℤ → G} (hf : Summable f) (hg : Summable g) :
-        ‖∑' j, (f j - g j)‖ = ‖(∑' j, f j) - ∑' j, g j‖ :=
-      (tendsto_nhds_unique_inseparable (hf.sub hg).hasSum
-        (hf.hasSum.sub hg.hasSum)).norm_eq_norm
-    rw [hnorm (hsum hd) (hsum hd')] at e₁
-    rw [hnorm (hsum (dist_comm x y ▸ hd)) (hsum (dist_comm x y' ▸ hd'))] at e₂
+    have e₁ := hdiff (hsum hd) (hsum hd') fun j ↦ hsnd j x y y' hy
+    have e₂ := hdiff (hsum (dist_comm x y ▸ hd)) (hsum (dist_comm x y' ▸ hd'))
+      fun j ↦ hfst j x y y' hy
     calc _ ≤ _ := add_le_add e₁ e₂
       _ = 2 * C₂ * A * dist y y' ^ δ / dist x y ^ (n + δ) := by
         rw [Real.rpow_neg hd.le]; ring
