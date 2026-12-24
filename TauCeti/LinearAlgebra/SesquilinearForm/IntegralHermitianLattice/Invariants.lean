@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.OrderOfVanishing.Basic
 public import TauCeti.Algebra.Module.DiscreteValuationRing.ElementaryDivisors
 public import TauCeti.LinearAlgebra.SesquilinearForm.IntegralHermitianLattice.Dual
+import TauCeti.Algebra.Module.Lattice.LengthIndex
+import TauCeti.LinearAlgebra.Basis.RangeSpan
 import TauCeti.RingTheory.DiscreteValuationRing.Basic
 
 /-!
@@ -52,6 +55,8 @@ and local densities of Kudla–Rapoport theory.
   `isVertex_map` (same namespace): the invariants are preserved by isometries.
 * `TauCeti.IntegralHermitianLattice.card_fundamentalInvariants`: there are exactly `n` of them.
 * `TauCeti.IntegralHermitianLattice.length_discriminantModule`: `length (L^∨ / L) = val(L)`.
+* `TauCeti.IntegralHermitianLattice.valuation_eq_log_ordFrac_det`: `val(L)` is the valuation of
+  the Gram determinant `det (H (bᵢ) (bⱼ))` of any basis `b` of `L`.
 * `TauCeti.IntegralHermitianLattice.natCard_discriminantModule`: `#(L^∨ / L) = Q ^ val(L)`.
 * `TauCeti.IntegralHermitianLattice.type_eq_spanFinrank`: `t(L)` is the minimal number of
   generators of `L^∨ / L`.
@@ -305,6 +310,57 @@ theorem length_discriminantModule (hH : H.SeparatingLeft) :
     length R L.DiscriminantModule = L.valuation := by
   rw [valuation_eq_sum_elementaryDivisors,
     length_eq_sum_elementaryDivisors (L.isFiniteLength_discriminantModule hH)]
+
+/-- **The valuation is the valuation of the Gram determinant.** For a nondegenerate form and an
+`R`-basis `b` of `L`, `val(L) = v(det (H (bᵢ) (bⱼ)))`, where `v = log ∘ Ring.ordFrac R` is the
+normalized valuation of `K`, with `v(π) = 1` for a uniformizer `π`. -/
+theorem valuation_eq_log_ordFrac_det (hH : H.SeparatingLeft) {ι : Type*} [Fintype ι]
+    [DecidableEq ι] (b : Basis ι R L.carrier) :
+    (L.valuation : ℤ) =
+      WithZero.log (Ring.ordFrac R (Matrix.of fun i j ↦ H (b i) (b j)).det) := by
+  set b' := b.extendOfIsFullLattice K
+  have : FiniteDimensional K V := Module.Finite.of_basis b'
+  have := L.isFullLattice_dual hH
+  -- `g = b'.equivFun.symm ∘ ψ` with `ψ y = (H (bᵢ) y)ᵢ`. Its matrix in `b'` is the Gram matrix of
+  -- `b`, and it maps `L^∨` onto `L`.
+  let ψ : V →ₗ[K] ι → K := LinearMap.pi fun i ↦ H (b i)
+  let g : V →ₗ[K] V := b'.equivFun.symm.toLinearMap ∘ₗ ψ
+  have hgψ (y : V) (i : ι) : b'.repr (g y) i = H (b i) y := by
+    simp only [g, ψ, ← Basis.equivFun_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+      LinearEquiv.apply_symm_apply, LinearMap.pi_apply]
+  have hg : LinearMap.toMatrix b' b' g = Matrix.of fun i j ↦ H (b i) (b j) := by
+    ext i j
+    rw [LinearMap.toMatrix_apply, hgψ, Basis.extendOfIsFullLattice_apply, Matrix.of_apply]
+  have hinj : Function.Injective g := by
+    rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
+    intro y hy
+    have hy' : H.flip y = 0 := b'.ext fun i ↦ by
+      rw [LinearMap.flip_apply, LinearMap.zero_apply, Basis.extendOfIsFullLattice_apply, ← hgψ,
+        hy, map_zero, FunLike.coe_zero, Pi.zero_apply]
+    refine hH y fun x ↦ ?_
+    rw [← L.isSymm.eq x y, ← LinearMap.flip_apply (f := H), hy', LinearMap.zero_apply, map_zero]
+  have hdet : LinearMap.det g ≠ 0 := by
+    rwa [Ne, LinearMap.det_eq_zero_iff_ker_ne_bot, not_not, LinearMap.ker_eq_bot]
+  have hmap : L.dual.map (g.restrictScalars R) = L.carrier := by
+    have hcomap : L.dual = L.carrier.comap (g.restrictScalars R) := by
+      ext y
+      have hmemL (v : V) : v ∈ L.carrier ↔ ∀ i, b'.repr v i ∈ Set.range (algebraMap R K) := by
+        rw [← b'.mem_span_range_iff_forall_repr_mem, b.span_range_extendOfIsFullLattice]
+      rw [mem_dual_iff_forall_basis b, Submodule.mem_comap, LinearMap.restrictScalars_apply,
+        hmemL]
+      simp only [hgψ]
+      refine forall_congr' fun i ↦ ⟨fun h ↦ ⟨⟨_, h⟩, rfl⟩, ?_⟩
+      rintro ⟨a, ha⟩
+      rw [← ha, Algebra.algebraMap_ofSubsemiring_apply]
+      exact a.property
+    rw [hcomap, Submodule.map_comap_eq_of_surjective]
+    exact LinearMap.injective_iff_surjective.1 hinj
+  have h := Submodule.lengthIndex_map_right_self_eq_log_ordFrac_det K L.dual hdet
+  rw [hmap, Submodule.lengthIndex_of_le L.carrier_le_dual, ← LinearMap.det_toMatrix b', hg] at h
+  rw [← h, ← ENat.toNat_natCast L.valuation, ← length_discriminantModule hH]
+  -- Definitional: `L.DiscriminantModule` is `L^∨ ⧸ L.submoduleOf L^∨`, and `submoduleOf` is
+  -- `comap` along the inclusion of `L^∨`.
+  rfl
 
 /-- **The order of the discriminant module.** If the residue field `R ⧸ 𝔪` has `Q` elements, then
 `L^∨ / L` has `Q ^ val(L)` elements. Over the ring of integers of an unramified quadratic extension
