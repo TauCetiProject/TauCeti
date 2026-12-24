@@ -37,35 +37,33 @@ namespace TauCeti
 
 variable {X : Type*} {T : X → X} {A B : Set X} {x y : X}
 
-open Classical in
-/-- The first of the points `T x, T² x, …` in `A`, or `none` if none of them is in `A`. The point
-`x` itself does not count as a visit. -/
+/-- The first of the points `T x, T² x, …` in `A`, or `none` if none of them is in `A`. Time `0` is
+excluded, even when `x ∈ A`, but a return to `x ∈ A` at a positive time counts as a visit. -/
 noncomputable def nextVisit (T : X → X) (A : Set X) (x : X) : Option X :=
-  if positiveReturnTime T A x = ⊤ then none else some (inducedMap T A x)
+  ENat.recTopCoe none (fun n ↦ some (T^[n] x)) (positiveReturnTime T A x)
 
-open Classical in
-/-- The next visit in terms of the return time: `none` when this time is infinite, and the first
-return otherwise. -/
+/-- The next visit in terms of the return time: `none` when this time is infinite, and `T^[n] x`
+when it is `n`. -/
 theorem nextVisit_def (T : X → X) (A : Set X) (x : X) :
-    nextVisit T A x = if positiveReturnTime T A x = ⊤ then none else some (inducedMap T A x) :=
-  (rfl)
+    nextVisit T A x =
+      ENat.recTopCoe none (fun n ↦ some (T^[n] x)) (positiveReturnTime T A x) := (rfl)
 
 /-- There is no next visit exactly when the orbit never comes to `A` after time `0`. -/
 theorem nextVisit_eq_none_iff : nextVisit T A x = none ↔ ∀ n, 0 < n → T^[n] x ∉ A := by
-  simp [nextVisit, positiveReturnTime_eq_top_iff]
+  rw [← positiveReturnTime_eq_top_iff]
+  cases h : positiveReturnTime T A x <;> simp [nextVisit, h]
 
 /-- When the return time is finite, the next visit is the first return. -/
 theorem nextVisit_eq_some_inducedMap (h : positiveReturnTime T A x ≠ ⊤) :
     nextVisit T A x = some (inducedMap T A x) := by
-  simp [nextVisit, h]
+  obtain ⟨n, hn⟩ := ENat.ne_top_iff_exists.1 h
+  simp [nextVisit, ← hn, inducedMap_eq_iterate_of_positiveReturnTime_eq hn.symm]
 
 /-- The next visit is `y` exactly when `y` is the point of the orbit at the return time, and this
 time is finite. -/
 theorem nextVisit_eq_some_iff_positiveReturnTime :
     nextVisit T A x = some y ↔ ∃ n : ℕ, positiveReturnTime T A x = n ∧ T^[n] x = y := by
-  cases h : positiveReturnTime T A x with
-  | top => simp [nextVisit, h]
-  | coe n => simp [nextVisit, h, inducedMap_eq_iterate_of_positiveReturnTime_eq h]
+  cases h : positiveReturnTime T A x <;> simp [nextVisit, h]
 
 /-- The next visit is `y` exactly when `y ∈ A` is visited at some time `n > 0` and `A` is not
 visited at the times `1, …, n - 1`. -/

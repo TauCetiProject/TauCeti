@@ -31,14 +31,17 @@ by at most `1`. Then labels cannot jump over a value on their way down, so
   than `ℓ d` (`TauCeti.CombinatorialMap.IsUnitDrop.closureSucc_eq_nextVisit_lt`);
 * for `j ≥ 1`, the `j`-th successor of an active corner `d` is the first active corner after `d`
   with label `ℓ d - j` (`TauCeti.CombinatorialMap.IsUnitDrop.iterate_closureSucc`);
-* on finitely many darts, the chain of the successors of an active corner `d` goes down to the
-  minimal label `m` of the active corners of its face: the `j`-th successor exists exactly when
+* when the face of an active corner `d` is finite, the chain of the successors of `d` goes down to
+  the minimal label `m` of the active corners of this face: the `j`-th successor exists exactly when
   `j ≤ ℓ d - m` (`TauCeti.CombinatorialMap.IsUnitDrop.iterate_closureSucc_eq_none_iff`), and the
-  active corners without successor are those of label `m`
+  active corners of the face without successor are those of label `m`
   (`TauCeti.CombinatorialMap.IsUnitDrop.closureSucc_eq_none_iff_forall_le`);
 * the arcs from the corners to their successors do not cross: an active corner met on the way from
   an active corner `d` to its successor has its own successor on the rest of this way
   (`TauCeti.CombinatorialMap.IsUnitDrop.closureSuccTime_iterate_add_le`).
+
+That the face of `d` is finite is the hypothesis `d ∈ Function.periodicPts M.facePerm`. On finitely
+many darts it always holds, by `Function.Injective.mem_periodicPts`.
 
 ## Main definitions
 
@@ -166,43 +169,40 @@ theorem closureSucc_ne_some_self : M.closureSucc ℓ A d ≠ some d := fun h ↦
   have := label_eq_of_closureSucc_eq_some h
   omega
 
-section Finite
-
-variable [Finite D]
-
-/-- On finitely many darts, a corner `d` has no successor exactly when no active corner of its face
-has label `ℓ d - 1`. -/
-theorem closureSucc_eq_none_iff_forall_faceOf : M.closureSucc ℓ A d = none ↔
-    ∀ d' ∈ A, M.faceOf d' = M.faceOf d → ℓ d' ≠ ℓ d - 1 := by
+/-- A corner `d` whose face is finite has no successor exactly when no active corner of its face has
+label `ℓ d - 1`. -/
+theorem closureSucc_eq_none_iff_forall_faceOf (hdφ : d ∈ periodicPts M.facePerm) :
+    M.closureSucc ℓ A d = none ↔ ∀ d' ∈ A, M.faceOf d' = M.faceOf d → ℓ d' ≠ ℓ d - 1 := by
   rw [closureSucc_eq_none_iff]
   constructor
   · intro h d' hd' hf hℓ
-    obtain ⟨n, hn, rfl⟩ := M.faceOf_eq_faceOf_iff_exists_iterate.1 hf
+    obtain ⟨n, hn, rfl⟩ := (M.faceOf_eq_faceOf_iff_exists_iterate hdφ).1 hf
     exact h n hn ⟨hd', hℓ⟩
   · rintro h n - ⟨hA, hℓ⟩
     exact h _ hA (M.faceOf_iterate_facePerm n d) hℓ
 
-/-- On finitely many darts, the face of an active corner contains an active corner whose label is
-minimal among the active corners of the face, and which has no successor. -/
-theorem exists_closureSucc_eq_none (hd : d ∈ A) :
+/-- If the labels of the active corners of the face of an active corner are bounded below, for
+instance because these corners are finitely many, then one of these corners has minimal label among
+them, and it has no successor. The face can be infinite. -/
+theorem exists_closureSucc_eq_none (hd : d ∈ A)
+    (hℓ : BddBelow (ℓ '' {x | x ∈ A ∧ M.faceOf x = M.faceOf d})) :
     ∃ d₀ ∈ A, M.faceOf d₀ = M.faceOf d ∧ (∀ x ∈ A, M.faceOf x = M.faceOf d → ℓ d₀ ≤ ℓ x) ∧
       M.closureSucc ℓ A d₀ = none := by
-  obtain ⟨d₀, ⟨h₀, hf⟩, hmin⟩ := Set.exists_min_image {x | x ∈ A ∧ M.faceOf x = M.faceOf d} ℓ
-    (Set.toFinite _) ⟨d, hd, rfl⟩
-  refine ⟨d₀, h₀, hf, fun x hx hxf ↦ hmin x ⟨hx, hxf⟩,
-    closureSucc_eq_none_iff_forall_faceOf.2 fun x hx hxf hℓ ↦ ?_⟩
-  have := hmin x ⟨hx, hxf.trans hf⟩
+  obtain ⟨-, ⟨d₀, ⟨h₀, hf⟩, rfl⟩, hmin⟩ := hℓ.exists_isLeast_of_nonempty ⟨ℓ d, d, ⟨hd, rfl⟩, rfl⟩
+  refine ⟨d₀, h₀, hf, fun x hx hxf ↦ hmin ⟨x, ⟨hx, hxf⟩, rfl⟩,
+    Option.eq_none_iff_forall_ne_some.2 fun x hx ↦ ?_⟩
+  have hle := hmin ⟨x, ⟨mem_of_closureSucc_eq_some hx,
+    (faceOf_eq_of_closureSucc_eq_some hx).trans hf⟩, rfl⟩
+  have := label_eq_of_closureSucc_eq_some hx
   omega
 
-/-- On finitely many darts, the successor of a corner, when there is one, is met before the face
+/-- The successor of a corner whose face is finite, when there is one, is met before the face
 permutation comes back to the corner. -/
-theorem closureSuccTime_lt_faceDegree {n : ℕ} (h : M.closureSuccTime ℓ A d = n) :
-    n < M.faceDegree d := by
+theorem closureSuccTime_lt_faceDegree {n : ℕ} (hdφ : d ∈ periodicPts M.facePerm)
+    (h : M.closureSuccTime ℓ A d = n) : n < M.faceDegree d := by
   rw [faceDegree_def]
-  exact positiveReturnTime_lt_minimalPeriod (M.facePerm.injective.mem_periodicPts d)
-    (fun hd ↦ by have := hd.2; omega) (closureSuccTime_def M ℓ A d ▸ h)
-
-end Finite
+  exact positiveReturnTime_lt_minimalPeriod hdφ (fun hd ↦ by have := hd.2; omega)
+    (closureSuccTime_def M ℓ A d ▸ h)
 
 /-! ### The unit-drop condition -/
 
@@ -344,14 +344,11 @@ theorem closureSuccTime_iterate_add_le (h : M.IsUnitDrop ℓ A) {i : ℕ} (hd : 
           exact positiveReturnTime_le_of_mem hk ⟨hkA, hkℓ⟩
       _ ≤ n := by exact_mod_cast (by omega : k + i ≤ n)
 
-section Finite
-
-variable [Finite D]
-
-/-- **The length of the chain of successors.** On finitely many darts and under the unit-drop
-condition, an active corner `d` has no `j`-th successor exactly when every active corner of its face
-has a label greater than `ℓ d - j`. The `0`-th successor is `d` itself. -/
-theorem iterate_closureSucc_eq_none_iff (h : M.IsUnitDrop ℓ A) (hd : d ∈ A) (j : ℕ) :
+/-- **The length of the chain of successors.** Under the unit-drop condition, an active corner `d`
+whose face is finite has no `j`-th successor exactly when every active corner of its face has a
+label greater than `ℓ d - j`. The `0`-th successor is `d` itself. -/
+theorem iterate_closureSucc_eq_none_iff (h : M.IsUnitDrop ℓ A) (hd : d ∈ A)
+    (hdφ : d ∈ periodicPts M.facePerm) (j : ℕ) :
     (flip bind (M.closureSucc ℓ A))^[j] (some d) = none ↔
       ∀ d' ∈ A, M.faceOf d' = M.faceOf d → ℓ d - j < ℓ d' := by
   cases j with
@@ -361,18 +358,17 @@ theorem iterate_closureSucc_eq_none_iff (h : M.IsUnitDrop ℓ A) (hd : d ∈ A) 
     push_cast
     refine ⟨fun hnone d' hd' hf ↦ ?_, fun hlt n _ hn ↦ ?_⟩
     · by_contra! hle
-      obtain ⟨n, -, rfl⟩ := M.faceOf_eq_faceOf_iff_exists_iterate.1 hf
+      obtain ⟨n, -, rfl⟩ := (M.faceOf_eq_faceOf_iff_exists_iterate hdφ).1 hf
       obtain ⟨k, hk, -, hkA, hkm⟩ := h.exists_pos_iterate_label_eq hd hd' hle (by omega)
       exact hnone k hk ⟨hkA, hkm⟩
     · exact (hlt _ hn.1 (M.faceOf_iterate_facePerm n d)).ne' hn.2
 
-/-- On finitely many darts and under the unit-drop condition, the active corners without successor
-are those of minimal label among the active corners of their face. -/
-theorem closureSucc_eq_none_iff_forall_le (h : M.IsUnitDrop ℓ A) (hd : d ∈ A) :
+/-- Under the unit-drop condition, an active corner whose face is finite has no successor exactly
+when its label is minimal among the active corners of its face. -/
+theorem closureSucc_eq_none_iff_forall_le (h : M.IsUnitDrop ℓ A) (hd : d ∈ A)
+    (hdφ : d ∈ periodicPts M.facePerm) :
     M.closureSucc ℓ A d = none ↔ ∀ d' ∈ A, M.faceOf d' = M.faceOf d → ℓ d ≤ ℓ d' := by
-  simpa [flip, Int.sub_one_lt_iff] using h.iterate_closureSucc_eq_none_iff hd 1
-
-end Finite
+  simpa [flip, Int.sub_one_lt_iff] using h.iterate_closureSucc_eq_none_iff hd hdφ 1
 
 end IsUnitDrop
 
