@@ -48,6 +48,8 @@ This compares determinants of Serre iterates with determinants of ordinary deriv
   `γ ∈ SL(2, ℤ)`.
 * `TauCeti.serreIter_slash_eq_sum`: if `F i ∣[k] γ = ∑ₗ A i l • F l`, then
   `∂_k^[j] (F i) ∣[k + 2j] γ = ∑ₗ A i l • ∂_k^[j] (F l)`.
+* `TauCeti.serreIterCoeff_succ_self`: the subleading coefficient of order `n + 1` is
+  `-((n + 1) * (k + n) / 12) * E₂`.
 * `TauCeti.serreIter_eq_sum`: `∂_k^[j] f = ∑_{t ≤ j} c_{j,t} D^[t] f` for holomorphic `f`, with
   `c_{j,j} = 1` (`TauCeti.serreIterCoeff_self`) and `c_{j,t} = 0` for `t > j`
   (`TauCeti.serreIterCoeff_eq_zero_of_lt`).
@@ -284,6 +286,24 @@ theorem serreIterCoeff_one_zero (k : ℤ) :
   have h : Derivative.normalizedDerivOfComplex (1 : ℍ → ℂ) = 0 :=
     Derivative.normalizedDerivOfComplex_const 1
   simp [serreIterCoeff_succ_zero, h]
+
+/-- The subleading coefficient of the changing-weight Serre iterate of order `n + 1`.
+The weight shifts sum to `(n + 1) * (k + n)`, so this coefficient is
+`-((n + 1) * (k + n) / 12) * E₂`. -/
+theorem serreIterCoeff_succ_self (k : ℤ) (n : ℕ) :
+    serreIterCoeff k (n + 1) n = fun τ ↦
+      -(((n + 1 : ℕ) : ℂ) * ((k : ℂ) + (n : ℂ)) * 12⁻¹ * EisensteinSeries.E2 τ) := by
+  induction n with
+  | zero => simpa using serreIterCoeff_one_zero k
+  | succ n ih =>
+    rw [serreIterCoeff_succ_succ, serreIterCoeff_self, ih]
+    have h : Derivative.normalizedDerivOfComplex (1 : ℍ → ℂ) = 0 :=
+      Derivative.normalizedDerivOfComplex_const 1
+    ext τ
+    simp only [Pi.add_apply, Derivative.serreDerivative_apply,
+      h, Pi.zero_apply, Pi.one_apply]
+    push_cast
+    ring
 
 /-- The coefficients of the iterated Serre derivative are holomorphic. -/
 theorem mdifferentiable_serreIterCoeff (k : ℤ) (j t : ℕ) : MDiff (serreIterCoeff k j t) := by
