@@ -132,7 +132,11 @@ finite set `T` has cardinality `(if P then 1 else 0) + ∑ a ∈ hT.toFinset, (S
 (`Set.ncard_nil_union_biUnion_cons`).
 
 The preimage of a finite set `S` with finite fibres is counted fibrewise as
-`∑ y ∈ hS.toFinset, (f ⁻¹' {y}).ncard` (`Set.ncard_preimage_eq_sum_ncard_preimage_singleton`).
+`∑ y ∈ hS.toFinset, (f ⁻¹' {y}).ncard` (`Set.ncard_preimage_eq_sum_ncard_preimage_singleton`), and
+so are the points of a set `s` over `S`
+(`Set.ncard_inter_preimage_eq_sum_ncard_inter_preimage_singleton`). When
+the points of a set `s` over each point of a set `t` number `k`, those over `t` number
+`k * #t` (`Set.ncard_inter_preimage_eq_mul_ncard`).
 
 The `Set.encard` of a union of pairwise disjoint sets indexed by a finset is the sum of their
 `Set.encard`s (`Finset.set_encard_biUnion`), the equality case of Mathlib's
@@ -730,15 +734,50 @@ theorem encard_eq_of_pairwiseDisjoint_subsingleton_cover {ι α : Type*} {s : Se
     (fun x hx ↦ (hsub x hx).injOn _) hU (fun x hx ↦ let ⟨t, ht⟩ := hne x hx; ⟨t, ht, rfl⟩)
     fun t ht _ ↦ hcov t ht
 
+/-- The number of points of `s` over a finite set `S`, with finitely many over each point of `S`,
+is the sum over `S` of the numbers of points of `s` over each point. -/
+theorem ncard_inter_preimage_eq_sum_ncard_inter_preimage_singleton {α β : Type*} (f : α → β)
+    (s : Set α) {S : Set β} (hS : S.Finite) (hf : ∀ y ∈ S, (s ∩ f ⁻¹' {y}).Finite) :
+    (s ∩ f ⁻¹' S).ncard = ∑ y ∈ hS.toFinset, (s ∩ f ⁻¹' {y}).ncard := by
+  have hpair : S.PairwiseDisjoint fun y ↦ s ∩ f ⁻¹' {y} := fun y _ z _ hyz ↦
+    (Disjoint.preimage f (disjoint_singleton.2 hyz)).mono inter_subset_right inter_subset_right
+  rw [← Set.biUnion_preimage_singleton f S, inter_iUnion₂, hS.ncard_biUnion hf hpair,
+    finsum_mem_eq_finite_toFinset_sum _ hS]
+
 /-- The cardinality of the preimage of a finite set `S` with finite fibres is the sum of the
 cardinalities of the fibres over `S`. -/
 theorem ncard_preimage_eq_sum_ncard_preimage_singleton {α β : Type*} (f : α → β)
     {S : Set β} (hS : S.Finite) (hf : ∀ y ∈ S, (f ⁻¹' {y}).Finite) :
     (f ⁻¹' S).ncard = ∑ y ∈ hS.toFinset, (f ⁻¹' {y}).ncard := by
-  have hpair : S.PairwiseDisjoint fun y => f ⁻¹' {y} := fun y _ z _ hyz =>
-    Disjoint.preimage f (disjoint_singleton.2 hyz)
-  rw [← Set.biUnion_preimage_singleton f S, hS.ncard_biUnion hf hpair,
-    finsum_mem_eq_finite_toFinset_sum _ hS]
+  simpa only [univ_inter] using
+    ncard_inter_preimage_eq_sum_ncard_inter_preimage_singleton f univ hS (by simpa using hf)
+
+/-- If the points of `s` over each point of a set `t` number `k`, then the points of `s` over `t`
+number `k * #t`. Both sides are zero when `t` is infinite. -/
+theorem ncard_inter_preimage_eq_mul_ncard {α β : Type*} (f : α → β) (s : Set α) {t : Set β}
+    {k : ℕ} (h : ∀ y ∈ t, (s ∩ f ⁻¹' {y}).ncard = k) :
+    (s ∩ f ⁻¹' t).ncard = k * t.ncard := by
+  rcases eq_or_ne k 0 with rfl | hk
+  · -- A point of `s` over `t` would lie in a finite nonempty fibre, of `ncard` zero.
+    rw [zero_mul]
+    by_contra hne
+    obtain ⟨x, hxs, hxt⟩ := nonempty_of_ncard_ne_zero hne
+    have hfin := (finite_of_ncard_ne_zero hne).subset
+      (inter_subset_inter_right s (preimage_mono (singleton_subset_iff.mpr hxt)))
+    exact ((ncard_pos hfin).mpr ⟨x, hxs, rfl⟩).ne' (h _ hxt)
+  have hne (y : β) (hy : y ∈ t) : (s ∩ f ⁻¹' {y}).ncard ≠ 0 := (h y hy).trans_ne hk
+  by_cases ht : t.Finite
+  swap
+  · -- Every point of `t` has a point of `s` over it, so there are infinitely many of these.
+    rw [Infinite.ncard ht, mul_zero]
+    refine Infinite.ncard fun hfin ↦ ht ((hfin.image f).subset fun y hy ↦ ?_)
+    obtain ⟨x, hxs, hxy⟩ := nonempty_of_ncard_ne_zero (hne y hy)
+    rw [mem_preimage, mem_singleton_iff] at hxy
+    exact ⟨x, ⟨hxs, mem_preimage.mpr (hxy ▸ hy)⟩, hxy⟩
+  · rw [ncard_inter_preimage_eq_sum_ncard_inter_preimage_singleton f s ht
+        fun y hy ↦ finite_of_ncard_ne_zero (hne y hy),
+      Finset.sum_congr rfl fun y hy ↦ h y ((Finite.mem_toFinset ht).mp hy), Finset.sum_const,
+      smul_eq_mul, ncard_eq_toFinset_card t ht, mul_comm]
 
 end Set
 
