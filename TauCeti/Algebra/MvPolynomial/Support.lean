@@ -17,9 +17,14 @@ support contained in `s.image a`, so its support has cardinality at most `#s`. S
 degree-one monomials `C (w j) * X (g j) = monomial (Finsupp.single (g j) 1) (w j)` yields the
 corresponding support inclusion and cardinality bound for finite linear combinations of variables.
 
+For a polynomial `P` in finitely many variables, let `dᵢ = P.degreeOf i`. The binomial weights
+`∏ᵢ (dᵢ choose νᵢ)` sum to at most `2^(∑ᵢ dᵢ)` over the support of `P`. This is the counting
+step in comparing the length of a complex polynomial with its Mahler measure.
+
 ## Main results
 
-* `MvPolynomial.sum_support_prod_choose_le` bounds the sum of binomial weights over the support.
+* `MvPolynomial.sum_support_prod_choose_le` gives
+  `∑ ν ∈ P.support, ∏ i, (P.degreeOf i).choose (ν i) ≤ 2 ^ ∑ i, P.degreeOf i`.
 * `MvPolynomial.support_sum_monomial_subset`:
   `(∑ j ∈ s, monomial (a j) (w j)).support ⊆ s.image a`.
 * `MvPolynomial.card_support_sum_monomial_le`:

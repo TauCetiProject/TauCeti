@@ -81,6 +81,7 @@ private theorem integral_log_norm_eval_toCircle_comp {φ : UnitAddTorus τ → U
 /-- **Renaming variables**: an injective renaming of the variables does not change the logarithmic
 Mahler measure. In particular, adjoining variables that do not occur in `P` does not change
 `m(P)`. -/
+@[simp]
 theorem logMahlerMeasure_rename {f : σ → τ} (hf : Function.Injective f) (P : MvPolynomial σ ℂ) :
     logMahlerMeasure (rename f P) = logMahlerMeasure P := by
   have hφ : MeasurePreserving (fun (u : UnitAddTorus τ) i ↦ u (f i)) :=
