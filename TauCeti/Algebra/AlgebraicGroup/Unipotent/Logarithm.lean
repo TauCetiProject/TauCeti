@@ -523,8 +523,8 @@ theorem coe_expLieSubalgebraEquiv (y : J.lieSubalgebra (B := B)) :
   rw [expLieSubalgebraEquiv, Equiv.coe_fn_mk, Subtype.coe_mk,
     CommHopfAlgCat.coe_quotientPointsHom, CommHopfAlgCat.hom_mkQuotient]
 
-/-- The inverse of the exponential bijection sends a point `g` of `N(B)` to its logarithm: factor `g`
-through the coordinate ring of `N`, take the logarithm in `N`, and include it in `Lie(G)(B)`. -/
+/-- The inverse of the exponential bijection sends a point `g` of `N(B)` to its logarithm: factor
+`g` through the coordinate ring of `N`, take the logarithm in `N`, and include it in `Lie(G)(B)`. -/
 theorem coe_expLieSubalgebraEquiv_symm
     (g : CommHopfAlgCat.quotientPointsSubgroup (.of k H) J (CommAlgCat.of k B)) :
     ((expLieSubalgebraEquiv hJ B).symm g : Derivation k H (Bialgebra.CounitAlgebra k H B)) =

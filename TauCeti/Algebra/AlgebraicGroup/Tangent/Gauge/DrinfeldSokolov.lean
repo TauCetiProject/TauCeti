@@ -132,8 +132,8 @@ theorem normalFormPoint_eq_expLieSubalgebraEquiv (t : IsSl2Triple h e f)
   congr!
   exact Subsingleton.elim _ _
 
-/-- **Recovery of the gauge element.** The logarithm of the normalizing point is the gauge element of
-the normal form. -/
+/-- **Recovery of the gauge element.** The logarithm of the normalizing point is the gauge element
+of the normal form. -/
 @[simp]
 theorem coe_expLieSubalgebraEquiv_symm_normalFormPoint (t : IsSl2Triple h e f)
     (hJ : unipotentCommHopfAlgProperty k (CommHopfAlgCat.of k (H ⧸ J.toIdeal)))
