@@ -11,6 +11,7 @@ public import TauCeti.Dynamics.Flow.Transitive
 import TauCeti.Dynamics.Flow.LocalProduct.Expansive
 import TauCeti.Dynamics.Flow.LocalProduct.Shadowing
 import TauCeti.Order.Filter.AtTopBot.IntSequence
+import TauCeti.Topology.MetricSpace.Pseudo.Defs
 
 /-!
 # Closing for flows with hyperbolic local product structure
@@ -48,9 +49,9 @@ open Flow
 
 variable {X : Type*} [MetricSpace X] {g : Flow ℝ X}
 
-/-- Two passages of the orbit of `z`, from the times `s j` and `s (j + 1)` on, both follow the
-orbit segment `(y, T)` up to `β`; so they stay close to each other up to the time `T + β`, at the
-cost of the displacement `η` of the flow over times up to `β`. -/
+/-- Two passages of the orbit of `z`, from the times `a` and `b` on, both follow the orbit segment
+`(y, T)` up to `β`; so they stay close to each other up to the time `T + β`, at the cost of the
+displacement `η` of the flow over times up to `β`. -/
 private theorem dist_apply_apply_le {β η T a b : ℝ} {y z : X}
     (hη : ∀ u : ℝ, |u| ≤ β → ∀ p, dist (g u p) p ≤ η) (hT : 0 ≤ T)
     (ha : ∀ t ∈ Icc 0 T, dist (g (a + t) z) (g t y) ≤ β)
@@ -69,9 +70,8 @@ private theorem dist_apply_apply_le {β η T a b : ℝ} {y z : X}
       congr 1
       ring
     rw [hback a, hback b]
-    linarith [dist_triangle4 (g (ρ - T) (g (a + T) z)) (g (a + T) z) (g (b + T) z)
-      (g (ρ - T) (g (b + T) z)), hη _ hsmall (g (a + T) z), hη _ hsmall (g (b + T) z),
-      dist_comm (g (b + T) z) (g (ρ - T) (g (b + T) z)), ha T ⟨hT, le_rfl⟩, hb T ⟨hT, le_rfl⟩,
+    linarith [dist_le_dist_add_add (hη _ hsmall (g (a + T) z)) (hη _ hsmall (g (b + T) z)),
+      ha T ⟨hT, le_rfl⟩, hb T ⟨hT, le_rfl⟩,
       dist_triangle_right (g (a + T) z) (g (b + T) z) (g T y)]
 
 /-- If the orbit of `z` follows the orbit segment `(y, T)` from each of the times `s j` on, where
