@@ -62,6 +62,9 @@ lies in `K₂(R ⧸ I)` with boundary the given class.
   `K₂(S)`.
 * `TauCeti.AlgebraicK2.mulExact_boundary_toAlgebraicK1`: exactness of
   `K₂(S) → K₁(R, ker f) → K₁(R)` at `K₁(R, ker f)`.
+* `TauCeti.AlgebraicK2.map_surjective_iff_toAlgebraicK1_injective`,
+  `TauCeti.AlgebraicK2.map_mk'_surjective_iff_toAlgebraicK1_injective`: `K₂(R) → K₂(R ⧸ I)` is
+  surjective exactly when `K₁(R, I) → K₁(R)` is injective.
 * `TauCeti.AlgebraicK2.quotientBoundary_mk`, `TauCeti.AlgebraicK2.mulExact_map_quotientBoundary`,
   `TauCeti.AlgebraicK2.mulExact_quotientBoundary_toAlgebraicK1`: the same statements for the
   quotient form `K₂(R ⧸ I) → K₁(R, I)`, which continue
@@ -245,6 +248,15 @@ theorem toAlgebraicK1_boundary (x : AlgebraicK2 S) :
     idealAlgebraicK1.toAlgebraicK1 (ker f) (boundary hf x) = 1 :=
   ((mulExact_boundary_toAlgebraicK1 hf) (boundary hf x)).2 ⟨x, rfl⟩
 
+include hf in
+/-- For a surjective ring homomorphism `f : R →+* S`, the map `K₂(R) → K₂(S)` is surjective exactly
+when `K₁(R, ker f) → K₁(R)` is injective. In particular `K₁(R, ker f) → K₁(R)` is injective when
+`K₂(S)` is trivial. -/
+theorem map_surjective_iff_toAlgebraicK1_injective :
+    Function.Surjective (map f) ↔
+      Function.Injective (idealAlgebraicK1.toAlgebraicK1 (ker f)) :=
+  (mulExact_map_boundary hf).surjective_iff_injective (mulExact_boundary_toAlgebraicK1 hf)
+
 /-! ### The quotient form `K₂(R ⧸ I) → K₁(R, I)` -/
 
 section Quotient
@@ -308,6 +320,14 @@ theorem quotientBoundary_map (x : AlgebraicK2 R) : quotientBoundary I (map I.rin
 theorem toAlgebraicK1_quotientBoundary (x : AlgebraicK2 I.ringCon.Quotient) :
     idealAlgebraicK1.toAlgebraicK1 I (quotientBoundary I x) = 1 :=
   ((mulExact_quotientBoundary_toAlgebraicK1 I) (quotientBoundary I x)).2 ⟨x, rfl⟩
+
+/-- The map `K₂(R) → K₂(R ⧸ I)` is surjective exactly when `K₁(R, I) → K₁(R)` is injective. In
+particular `K₁(R, I) → K₁(R)` is injective when `K₂(R ⧸ I)` is trivial. -/
+theorem map_mk'_surjective_iff_toAlgebraicK1_injective :
+    Function.Surjective (map I.ringCon.mk') ↔
+      Function.Injective (idealAlgebraicK1.toAlgebraicK1 I) :=
+  (mulExact_map_quotientBoundary I).surjective_iff_injective
+    (mulExact_quotientBoundary_toAlgebraicK1 I)
 
 end Quotient
 
