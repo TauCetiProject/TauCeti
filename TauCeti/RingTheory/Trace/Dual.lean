@@ -28,6 +28,8 @@ the smaller one.
 
 * `Algebra.isPerfPair_mul_compr₂_trace`: the trace multiplication pairing is perfect, so
   `(Algebra.trace K L).dualTransferEquiv` identifies the two module duals.
+* `Module.Basis.sum_trace_mul_traceDual_smul`: the expansion of an element in a basis, through the
+  trace-dual basis.
 * `Module.Dual.apply_eq_zero_iff_forall_trace_eq_zero`: an `L`-linear form vanishes at `v`
   exactly when the traces of its values on the `L`-line through `v` all vanish.
 
@@ -49,6 +51,14 @@ instance isPerfPair_mul_compr₂_trace {K L : Type*} [Field K] [Field L] [Algebr
   (isFrobeniusFunctional_trace_iff.mpr (traceForm_nondegenerate K L)).isPerfPair
 
 end Algebra
+
+/-- Expansion of an element of a finite separable field extension in a basis, with coefficients the
+traces of its products with the trace-dual basis. -/
+theorem Module.Basis.sum_trace_mul_traceDual_smul {K L ι : Type*} [Field K] [Field L] [Algebra K L]
+    [FiniteDimensional K L] [Algebra.IsSeparable K L] [Fintype ι] [DecidableEq ι]
+    (b : Module.Basis ι K L) (a : L) :
+    ∑ i, Algebra.trace K L (a * b.traceDual i) • b i = a := by
+  simp only [← Algebra.traceForm_apply, ← traceDual_repr_apply, traceDual_traceDual, b.sum_repr]
 
 namespace Module.Dual
 

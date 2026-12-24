@@ -31,6 +31,7 @@ extension whose degree is divisible by the characteristic.
   to `t`.
 * `ModuleCat.restrictExtendScalarsAdj_counit_app_tmul`: the counit sends `s ⊗ m` to `t s • m`.
 * `ModuleCat.restrictExtendScalarsAdj_homEquiv_apply_eq_sum`: the formula with dual families.
+* `ModuleCat.restrictExtendScalarsAdj_unit_app_apply_eq_sum`: the unit `n ↦ ∑ i, x i ⊗ y i • n`.
 * `ModuleCat.eq_of_forall_restrictExtendScalarsAdj_counit_app_smul_eq`: elements of `S ⊗[R] M` are
   separated by the contractions of their `S`-multiples.
 
@@ -186,5 +187,18 @@ theorem restrictExtendScalarsAdj_homEquiv_apply_eq_sum {N : ModuleCat.{max v u�
   refine (congrArg (extendScalarsAlgebraMapIso M).inv h).trans ?_
   rw [map_sum]
   exact Finset.sum_congr rfl fun i _ ↦ extendScalarsAlgebraMapIso_inv_tmul M _ _
+
+/-- The unit of the adjunction along `t` sends `n` to `∑ i, x i ⊗ y i • n`, for finite families `x`
+and `y` as in `restrictExtendScalarsAdj_homEquiv_apply_eq_sum`. -/
+theorem restrictExtendScalarsAdj_unit_app_apply_eq_sum (N : ModuleCat.{max v u₂} S)
+    {ι : Type*} [Fintype ι] (x y : ι → S) (hxy : ∀ s, ∑ i, t (s * x i) • y i = s) (n : N) :
+    -- `y i • n`, as an element of the restriction of scalars of `N`
+    let z (i : ι) : (restrictScalars (algebraMap R S)).obj N := (y i • n : N)
+    (restrictExtendScalarsAdj t).unit.app N n = ∑ i, x i ⊗ₜ[R, algebraMap R S] z i := by
+  intro z
+  rw [← Adjunction.homEquiv_id]
+  refine (restrictExtendScalarsAdj_homEquiv_apply_eq_sum t (𝟙 _) x y hxy n).trans ?_
+  exact Finset.sum_congr rfl fun i _ ↦
+    congrArg (x i ⊗ₜ[R, algebraMap R S] ·) (ModuleCat.id_apply _ (z i))
 
 end ModuleCat

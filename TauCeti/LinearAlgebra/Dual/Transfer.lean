@@ -25,16 +25,18 @@ More generally, let `E` be an `A`-module and let `t : E →ₗ[R] F` have biject
 `M →ₗ[A] E` with `M →ₗ[R] F` (`LinearMap.homTransferEquiv`). The dual comparison is the case
 `E = A` and `F = R`.
 
+The inverse of the dual comparison sends `f` to the unique functional `g` satisfying
+`t (a * g m) = f (a • m)`. This is the explicit restriction–coinduction adjunction
+composed with the perfect multiplication pairing. The comparison is natural in the
+module and transports extension of functionals and reflexivity.
+
 If `A` is finite projective over `R` and `t : E →ₗ[R] R` has bijective pairing, then so does the
 contraction `E ⊗[R] F → F`, `e ⊗ x ↦ t e • x`, for every `R`-module `F`
 (`LinearMap.bijective_smulPairing_lift_lsmul_comp`). For `E = A` this identifies the `A`-linear
 maps from `M` to the scalar extension `A ⊗[R] F` with the `R`-linear maps from `M` to `F`: along a
-perfect trace, scalar extension is right adjoint to restriction of scalars.
-
-The inverse sends `f` to the unique functional `g` satisfying
-`t (a * g m) = f (a • m)`. This is the explicit restriction–coinduction adjunction
-composed with the perfect multiplication pairing. The comparison is natural in the
-module and transports extension of functionals and reflexivity.
+perfect trace, scalar extension is right adjoint to restriction of scalars. Its inverse sends `g` to
+`m ↦ ∑ i, x i ⊗ g (y i • m)`, for finite families with `∑ i, t (a * x i) • y i = a`
+(`LinearMap.homTransferEquiv_lift_lsmul_comp_symm_apply`).
 
 ## References
 

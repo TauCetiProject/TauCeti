@@ -193,8 +193,7 @@ example {K L : Type u} [Field K] [Field L] [Algebra K L] [FiniteDimensional K L]
   rw [extendRestrictScalarsAdj_unit_app_comp_restrictExtendScalarsTraceAdj_counit_app]
   refine hom_ext (ModuleCat.hom_ext (LinearMap.ext fun m ↦ ?_))
   rw [nsmul_hom_f, zero_hom_f, ModuleCat.hom_nsmul, LinearMap.smul_apply,
-    ← Nat.cast_smul_eq_nsmul K, (CharP.cast_eq_zero_iff K p _).mpr hp, zero_smul]
-  -- The zero morphism acts as zero by definition.
-  rfl
+    ← Nat.cast_smul_eq_nsmul K, (CharP.cast_eq_zero_iff K p _).mpr hp, zero_smul,
+    ModuleCat.hom_zero, LinearMap.zero_apply]
 
 end TraceZero
