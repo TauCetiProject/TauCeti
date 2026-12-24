@@ -8,7 +8,7 @@ module
 public import TauCeti.NumberTheory.HeckeRing.Commensurated
 public import TauCeti.NumberTheory.HeckeRing.GLn.FractionRing
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
-import TauCeti.NumberTheory.HeckeRing.GLn.ValuationSubring
+import TauCeti.NumberTheory.HeckeRing.GLn.Topology
 import TauCeti.Topology.Algebra.Group.DoubleCoset
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.ValuationSubring
 

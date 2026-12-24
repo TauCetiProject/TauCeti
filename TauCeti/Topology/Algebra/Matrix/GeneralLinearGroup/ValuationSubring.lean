@@ -28,7 +28,7 @@ is compact.
 
 * `ValuationSubring.isOpen_range_generalLinearGroup_map`,
   `ValuationSubring.isCompact_range_generalLinearGroup_map`: `GL_n(O)` is open in `GL_n(K)` for an
-  open valuation subring `O` of a topological field `K`, and compact when `O` is also compact.
+  open valuation subring `O` of a topological field `K`, and compact for a compact one.
 * `Valued.isOpenEmbedding_generalLinearGroup_map_valuationSubring`: `GL_n(𝒪) → GL_n(K)` is an
   open embedding.
 * `Valued.isOpen_range_generalLinearGroup_map_valuationSubring`: `GL_n(𝒪)` is open in `GL_n(K)`.
@@ -65,15 +65,13 @@ theorem isOpen_range_generalLinearGroup_map (hO : IsOpen (O : Set K)) :
     IsOpen (Set.range (GeneralLinearGroup.map (n := ι) O.subtype)) :=
   (IsOpenEmbedding.generalLinearGroup_map hO.isOpenEmbedding_subtypeVal).isOpen_range
 
-/-- For a compact open valuation subring `O` of a topological field `K`, `GL_n(O)` is compact in
+/-- For a compact valuation subring `O` of a topological field `K`, `GL_n(O)` is compact in
 `GL_n(K)`. -/
-theorem isCompact_range_generalLinearGroup_map [IsTopologicalRing K] [T2Space K] [CompactSpace O]
-    (hO : IsOpen (O : Set K)) :
+theorem isCompact_range_generalLinearGroup_map [IsTopologicalRing K] [T2Space K] [CompactSpace O] :
     IsCompact (Set.range (GeneralLinearGroup.map (n := ι) O.subtype)) :=
   have : IsTopologicalRing O := Subring.instIsTopologicalRing O.toSubring
   have : CompactSpace (Matrix ι ι O) := Pi.compactSpace
-  isCompact_range
-    (IsOpenEmbedding.generalLinearGroup_map hO.isOpenEmbedding_subtypeVal).continuous
+  isCompact_range (Continuous.generalLinearGroup_map (f := O.subtype) continuous_subtypeVal)
 
 end ValuationSubring
 
@@ -101,7 +99,6 @@ theorem isCompact_range_generalLinearGroup_map_valuationSubring
     IsCompact (Set.range (GeneralLinearGroup.map (n := ι)
       (Valued.v (R := K)).valuationSubring.subtype)) :=
   (Valued.v (R := K)).valuationSubring.isCompact_range_generalLinearGroup_map ι
-    (isOpen_valuationSubring K)
 
 end Valued
 

@@ -12,6 +12,7 @@ public import TauCeti.NumberTheory.HeckeRing.GLn.ValuationSubring
 public import TauCeti.RepresentationTheory.Smooth.Basic
 public import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder
 import TauCeti.NumberTheory.HeckeRing.Commensurated
+import TauCeti.NumberTheory.HeckeRing.GLn.Topology
 import TauCeti.NumberTheory.LocalField.Topology
 import TauCeti.RepresentationTheory.Smooth.Hecke.Spherical.Basic
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
@@ -28,7 +29,7 @@ most one as soon as they are finite-dimensional
 representation, and for every irreducible smooth representation when `k` is uncountable.
 
 The subgroup `GL_n(𝒪)` is compact open of invertible pro-order in `k`
-(`HeckeRing.GLn.isOpen_integralGL_integer`, `HeckeRing.GLn.hasUnitProOrder_integralGL_integer`), so
+(`HeckeRing.GLn.isOpen_integralGL_integer`, `TauCeti.hasUnitProOrder_of_algebra`), so
 the other statements of `TauCeti.RepresentationTheory.Smooth.Hecke.Spherical.Basic`, on the vectors
 spanning the invariants and on their Hecke character, apply to it directly.
 
@@ -74,7 +75,6 @@ infinite-dimensional case `Module.finrank` is `0` and the bound says nothing. -/
 theorem finrank_invariants_integralGL_le_one (hO : IsOpen (O : Set F))
     (hU : HasUnitProOrder k (integralGL O F n)) :
     Module.finrank k (invariants (ρ.comp (integralGL O F n).subtype)) ≤ 1 :=
-  have := O.compactSpace_integralGL n hO
   have := O.isHeckeTriple_integralGL n hO
   HeckeAlgebraLevel.finrank_invariants_le_one (O.isOpen_integralGL n hO) hU
 
@@ -85,7 +85,6 @@ representation, with no finiteness assumed. -/
 theorem rank_invariants_integralGL_le_one_of_uncountable [SecondCountableTopology F] [Uncountable k]
     (hO : IsOpen (O : Set F)) (hU : HasUnitProOrder k (integralGL O F n)) :
     Module.rank k (invariants (ρ.comp (integralGL O F n).subtype)) ≤ 1 :=
-  have := O.compactSpace_integralGL n hO
   have := O.isHeckeTriple_integralGL n hO
   have : SecondCountableTopology (Matrix n n F) :=
     inferInstanceAs (SecondCountableTopology (n → n → F))
@@ -109,7 +108,7 @@ admissible (`Representation.IsAdmissible`); if they were infinite-dimensional, `
 would be `0` and the bound would say nothing. -/
 theorem finrank_spherical_le_one [IsSmooth ρ] :
     Module.finrank k (invariants (ρ.comp (integralGL 𝒪[F] F n).subtype)) ≤ 1 := by
-  have hU := hasUnitProOrder_integralGL_integer F n k
+  have hU : HasUnitProOrder k (integralGL 𝒪[F] F n) := hasUnitProOrder_of_algebra ℚ
   rw [(valuation F).integralGL_integer_eq] at hU ⊢
   exact finrank_invariants_integralGL_le_one (valuation F).isOpen_valuationSubring hU
 
@@ -119,7 +118,7 @@ such as `ℂ`. The `GL_n(𝒪[F])`-invariants of every irreducible smooth repres
 over `k` have dimension at most one, so in particular they are finite-dimensional. -/
 theorem rank_spherical_le_one_of_uncountable [Uncountable k] [IsSmooth ρ] :
     Module.rank k (invariants (ρ.comp (integralGL 𝒪[F] F n).subtype)) ≤ 1 := by
-  have hU := hasUnitProOrder_integralGL_integer F n k
+  have hU : HasUnitProOrder k (integralGL 𝒪[F] F n) := hasUnitProOrder_of_algebra ℚ
   rw [(valuation F).integralGL_integer_eq] at hU ⊢
   exact rank_invariants_integralGL_le_one_of_uncountable (valuation F).isOpen_valuationSubring hU
 

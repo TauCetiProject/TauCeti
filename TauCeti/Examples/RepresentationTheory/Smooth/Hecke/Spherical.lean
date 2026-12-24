@@ -51,7 +51,7 @@ variable {k V : Type*} [Field k] [IsAlgClosed k] [CharZero k] [AddCommGroup V] [
 example {v : V} (hv : v ∈ invariants (ρ.comp (integralGL 𝒪[F] F (Fin n)).subtype)) (hv0 : v ≠ 0) :
     invariants (ρ.comp (integralGL 𝒪[F] F (Fin n)).subtype) = Submodule.span k {v} :=
   HeckeAlgebraLevel.invariants_eq_span_singleton (isOpen_integralGL_integer F (Fin n))
-    (hasUnitProOrder_integralGL_integer F (Fin n) k) hv hv0
+    (hasUnitProOrder_of_algebra ℚ) hv hv0
 
 -- The Hecke algebra acts on nonzero invariants through a unique character.
 example [Nontrivial (invariants (ρ.comp (integralGL 𝒪[F] F (Fin n)).subtype))] :
@@ -59,7 +59,7 @@ example [Nontrivial (invariants (ρ.comp (integralGL 𝒪[F] F (Fin n)).subtype)
       ∀ (h : (HeckeAlgebraLevel (GL (Fin n) F) (integralGL 𝒪[F] F (Fin n)) k)ᵐᵒᵖ)
         (v : invariants (ρ.comp (integralGL 𝒪[F] F (Fin n)).subtype)), h • v = χ h • v :=
   HeckeAlgebraLevel.existsUnique_algHom_smul_invariants (isOpen_integralGL_integer F (Fin n))
-    (hasUnitProOrder_integralGL_integer F (Fin n) k)
+    (hasUnitProOrder_of_algebra ℚ)
 
 end Line
 
