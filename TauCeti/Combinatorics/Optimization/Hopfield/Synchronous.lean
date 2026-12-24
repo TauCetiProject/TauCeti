@@ -7,8 +7,8 @@ module
 
 public import Mathlib.Dynamics.PeriodicPts.Defs
 public import TauCeti.Combinatorics.Optimization.Hopfield.Energy
-import Mathlib.Data.Set.Finite.Lemmas
-import Mathlib.Tactic.LinearCombination
+import Mathlib.Algebra.Order.Field.Pi
+import Mathlib.Order.OrderIsoNat
 
 /-!
 # Synchronous dynamics of a binary Hopfield network
@@ -80,6 +80,7 @@ theorem syncUpdate_apply (x : ι → Bool) (i : ι) :
 
 /-- After a synchronous update the spin of each unit is the sign of its field, or its old spin
 when the field vanishes. -/
+@[simp]
 theorem spin_syncUpdate (x : ι → Bool) (i : ι) :
     spin (W.syncUpdate θ x) i =
       if 0 < W.localField θ x i then 1 else if W.localField θ x i < 0 then -1 else spin x i := by
@@ -108,14 +109,10 @@ variable (W : Matrix ι ι ℝ) (θ : ι → ℝ)
 private theorem exists_pos_lt_abs_localField :
     ∃ ε : ℝ, 0 < ε ∧ ∀ (y : ι → Bool) (i : ι),
       W.localField θ y i ≠ 0 → ε < |W.localField θ y i| := by
-  rcases {p : (ι → Bool) × ι | W.localField θ p.1 p.2 ≠ 0}.eq_empty_or_nonempty with hs | hs
-  · refine ⟨1, one_pos, fun y i h ↦ ?_⟩
-    have : (y, i) ∈ {p : (ι → Bool) × ι | W.localField θ p.1 p.2 ≠ 0} := h
-    simp [hs] at this
-  · obtain ⟨p, hp, hmin⟩ := Set.exists_min_image _ (fun p : (ι → Bool) × ι ↦
-      |W.localField θ p.1 p.2|) (Set.toFinite _) hs
-    have hp' : 0 < |W.localField θ p.1 p.2| := abs_pos.2 hp
-    exact ⟨_, half_pos hp', fun y i h ↦ (half_lt_self hp').trans_le (hmin (y, i) h)⟩
+  obtain ⟨ε, hε, h⟩ := Pi.exists_forall_pos_add_lt
+    (ι := {p : (ι → Bool) × ι // W.localField θ p.1 p.2 ≠ 0}) (x := fun _ ↦ 0)
+    (y := fun p ↦ |W.localField θ p.val.1 p.val.2|) fun p ↦ abs_pos.2 p.property
+  exact ⟨ε, hε, fun y i hi ↦ by simpa using h ⟨(y, i), hi⟩⟩
 
 /-- The pair energy of Goles and Olivos, for the weights `W + ε I`. -/
 private def pairEnergy (ε : ℝ) (x y : ι → Bool) : ℝ :=
@@ -193,10 +190,13 @@ theorem IsSymm.syncUpdate_eventually_period_two (hW : W.IsSymm) (θ : ι → ℝ
   have hfin : (Set.range P).Finite :=
     (Set.finite_range fun p : (ι → Bool) × (ι → Bool) ↦ pairEnergy W θ ε p.1 p.2).subset
       (by rintro _ ⟨t, rfl⟩; exact ⟨(_, _), rfl⟩)
-  obtain ⟨_, ⟨T, rfl⟩, hT⟩ := Set.exists_min_image _ id hfin (Set.range_nonempty P)
-  refine ⟨T, fun t ht ↦ by_contra fun hne ↦ ?_⟩
   have hanti : Antitone P := antitone_nat_of_succ_le fun n ↦ (hstep n).1
-  exact ((hstep t).2 hne).not_ge ((hanti ht).trans (hT _ ⟨t + 1, rfl⟩))
+  have := hfin.to_subtype
+  obtain ⟨T, hT⟩ := WellFoundedLT.antitone_chain_condition
+    (f := Set.rangeFactorization P) fun _ _ h ↦ hanti h
+  refine ⟨T, fun t ht ↦ by_contra fun hne ↦ ((hstep t).2 hne).ne ?_⟩
+  exact (congrArg Subtype.val (hT (t + 1) (by omega))).symm.trans
+    (congrArg Subtype.val (hT t ht))
 
 /-- For symmetric weights, every orbit of the synchronous update reaches a point of period
 dividing `2`. -/
