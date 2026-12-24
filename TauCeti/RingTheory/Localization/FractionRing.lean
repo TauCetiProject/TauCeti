@@ -14,7 +14,8 @@ public import Mathlib.RingTheory.Localization.LocalizationLocalization
 Let `S` be the localization of `R` at a submonoid `M`, and let `T` receive compatible algebra maps
 from `R` and `S` (`IsScalarTower R S T`). This file compares total rings of fractions of `R` and
 of `S`, one direction per theorem, and records a criterion for when a field is the fraction field
-of a commutative ring via injectivity and field generation.
+of a commutative ring via injectivity and field generation. It also shows that a ring homomorphism
+from a commutative ring to a field extends to the fraction field exactly when it is injective.
 
 ## Main results
 
@@ -40,6 +41,9 @@ of a commutative ring via injectivity and field generation.
   surjectively on the quotient `K/R` of its fraction field, by division on representatives.
 * `TauCeti.IsFractionRing.map_eq_algebraMap`: for a tower `A ⊆ B`, `K ⊆ L` of rings and fraction
   rings, the map of fraction rings induced by `A → B` is `algebraMap K L`.
+* `IsFractionRing.exists_comp_algebraMap_eq_iff_injective`: a ring homomorphism from `A` to a field
+  extends to the fraction field of `A` exactly when it is injective. The extension is Mathlib's
+  `IsFractionRing.lift`, and it is unique by `IsFractionRing.ringHom_ext`.
 
 The file also records how a ring isomorphism acts on fraction rings of quotients:
 
@@ -129,6 +133,20 @@ theorem map_eq_algebraMap {A B K L : Type*} [CommRing A] [CommRing B] [IsDomain 
     simp [← IsScalarTower.algebraMap_apply]
 
 end TauCeti.IsFractionRing
+
+namespace IsFractionRing
+
+/-- A ring homomorphism from a commutative ring `A` to a field extends to the fraction field `F` of
+`A` if and only if it is injective. -/
+theorem exists_comp_algebraMap_eq_iff_injective {A F K : Type*} [CommRing A] [Field F] [Algebra A F]
+    [IsFractionRing A F] [Field K] (φ : A →+* K) :
+    (∃ g : F →+* K, g.comp (algebraMap A F) = φ) ↔ Function.Injective φ := by
+  constructor
+  · rintro ⟨g, rfl⟩
+    exact g.injective.comp (IsFractionRing.injective A F)
+  · exact fun h => ⟨lift h, IsLocalization.lift_comp _⟩
+
+end IsFractionRing
 
 namespace Submonoid
 
