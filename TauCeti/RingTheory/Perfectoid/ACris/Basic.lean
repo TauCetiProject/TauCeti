@@ -162,6 +162,7 @@ theorem map_def (f : R →+* S) :
   (rfl)
 
 /-- The induced crystalline map is continuous for the p-adic topologies. -/
+@[fun_prop]
 theorem continuous_map (f : R →+* S) : Continuous (map p f) :=
   (isAdic (R := R) p).continuous_of_span_natCast (isAdic (R := S) p) _
 
@@ -207,6 +208,7 @@ theorem wittFrobenius_def :
   (rfl)
 
 /-- Witt Frobenius is continuous for the p-adic topology. -/
+@[fun_prop]
 theorem continuous_wittFrobenius : Continuous (wittFrobenius (R := R) p) :=
   (isAdic (R := R) p).continuous_of_span_natCast (isAdic (R := R) p) _
 
@@ -593,6 +595,38 @@ theorem ACris.presentation_map (hξ : (fontaineKernel R) = span {ξ})
     presentation p hη (map p f x) = Principal.map p hξ hη f (presentation p hξ x) :=
   periodPDEnvelopeOfIdeal.Completion.presentation_map p (Wmap f)
     (ker_fontaineTheta_le_comap p f) hξ hη x
+
+namespace ACris
+
+/-- Fontaine's map on the canonical crystalline ring, computed in a principal presentation. -/
+def theta (hξ : (fontaineKernel R) = span {ξ}) (hp : IsRegular (p : R)) : ACris p R →+* R :=
+  (Principal.theta p hξ hp).comp (presentation p hξ).toRingHom
+
+@[simp]
+theorem theta_presentation (hξ : (fontaineKernel R) = span {ξ}) (hp : IsRegular (p : R))
+    (x : ACris p R) : Principal.theta p hξ hp (presentation p hξ x) = theta p hξ hp x :=
+  (rfl)
+
+@[simp]
+theorem theta_algebraMap (hξ : (fontaineKernel R) = span {ξ}) (hp : IsRegular (p : R))
+    (x : W R) : theta p hξ hp (algebraMap (W R) (ACris p R) x) = (θ R) x := by
+  rw [← theta_presentation, AlgEquiv.commutes, Principal.theta_algebraMap]
+
+/-- The crystalline augmentation commutes with maps of untilts. -/
+theorem theta_map (hξ : (fontaineKernel R) = span {ξ}) (hη : (fontaineKernel S) = span {η})
+    (hp : IsRegular (p : R)) (hq : IsRegular (p : S)) (f : R →+* S) (x : ACris p R) :
+    theta p hη hq (map p f x) = f (theta p hξ hp x) := by
+  rw [← theta_presentation, presentation_map p hξ hη, Principal.theta_map, theta_presentation]
+
+/-- The crystalline augmentation is independent of the generator of Fontaine's kernel. -/
+theorem theta_eq {ξ' : W R} (hξ : (fontaineKernel R) = span {ξ})
+    (hξ' : (fontaineKernel R) = span {ξ'}) (hp : IsRegular (p : R)) :
+    theta p hξ hp = theta p hξ' hp := by
+  apply RingHom.ext
+  intro x
+  simpa only [map_id, RingHom.id_apply] using theta_map p hξ' hξ hp hp (RingHom.id R) x
+
+end ACris
 
 @[simp]
 theorem BCrisPlus.presentation_algebraMap_padic (hξ : (fontaineKernel R) = span {ξ}) (a : ℚ_[p]) :
