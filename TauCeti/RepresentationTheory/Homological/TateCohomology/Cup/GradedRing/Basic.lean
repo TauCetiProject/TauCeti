@@ -79,6 +79,8 @@ variable (k G R) in
 /-- **The Tate groups `Ĥʳ(G, R)`, `r : ℤ`, of a `k`-algebra `R` with trivial action form a graded
 ring**, with product `TauCeti.TateCohomology.cupMul` and unit the class of `1` in degree zero. -/
 instance trivialGRing : DirectSum.GRing fun r : ℤ ↦ tateCohomology (Rep.trivial k G R) r :=
+  -- The bundled product below evaluates to `cupMul`, and `⟨r, x⟩` is `GradedMonoid.mk r x`, by
+  -- definition, so the laws are those of `cupMul`, moved between degrees by `mk_cupMul`.
   TauCeti.DirectSum.gRingOfMul
     (fun p q ↦ LinearMap.toAddMonoidHom'.comp (cupMul R p q (p + q) rfl).toAddMonoidHom)
     (trivialOne R)
@@ -201,10 +203,13 @@ finite groups**, paired with the identity of `R`. -/
 def mapTateRing (e : G ≃* H) : TateRing k G R →ₐ[k] TateRing k H R where
   __ := DirectSum.map fun r ↦ (TateCohomology.map e
     (Rep.isIntertwiningMap_trivial (R := k) R (e : G →* H)).toRes r).hom.toAddMonoidHom
+  -- In each law the underlying function is `DirectSum.map` of the maps of Tate groups by definition.
   map_one' := by
     rw [DirectSum.one_def, DirectSum.one_def, trivialGRing_one, trivialGRing_one]
     exact (DirectSum.map_of _ _ _).trans (congrArg _ (map_trivialOne e))
-  map_mul' := TauCeti.DirectSum.map_mul_of_forall_gMul _ fun x y ↦ map_cupMul e rfl x y
+  map_mul' := TauCeti.DirectSum.map_mul_of_forall_gMul _ fun x y ↦ by
+    rw [trivialGRing_mul, trivialGRing_mul]
+    exact map_cupMul e rfl x y
   commutes' c := by
     rw [TateRing.algebraMap_apply, TateRing.algebraMap_apply]
     refine (DirectSum.map_of _ _ _).trans (congrArg _ ?_)
@@ -216,6 +221,7 @@ theorem mapTateRing_of (e : G ≃* H) (r : ℤ) (x : tateCohomology (Rep.trivial
     mapTateRing k R e (TateRing.of r x) =
       TateRing.of r (TateCohomology.map e
         (Rep.isIntertwiningMap_trivial (R := k) R (e : G →* H)).toRes r x) :=
+  -- `mapTateRing` is by definition `DirectSum.map` of these maps.
   DirectSum.map_of _ _ _
 
 /-- `mapTateRing` acts componentwise. -/
@@ -223,6 +229,7 @@ theorem mapTateRing_of (e : G ≃* H) (r : ℤ) (x : tateCohomology (Rep.trivial
 theorem mapTateRing_apply (e : G ≃* H) (x : TateRing k G R) (r : ℤ) :
     mapTateRing k R e x r = TateCohomology.map e
       (Rep.isIntertwiningMap_trivial (R := k) R (e : G →* H)).toRes r (x r) :=
+  -- As for `mapTateRing_of`.
   DirectSum.map_apply _ _ _
 
 /-- The identity of `G` induces the identity of the Tate cohomology ring. -/

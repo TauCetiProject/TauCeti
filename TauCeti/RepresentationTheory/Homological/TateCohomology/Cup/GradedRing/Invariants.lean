@@ -142,7 +142,7 @@ theorem mem_fixedPoints_tateRing_iff_mem_range (x : TateRing ℤ G (ZMod p)) :
         (AddMonoidAlgebra.mapDomainAlgHom (ZMod p) (ZMod p)
           (AddMonoidHom.mulRight ((p : ℤ) - 1))).dualNumberMap.range := by
   have : IsCyclic G := ⟨g, hg⟩
-  rw [mem_fixedPoints_tateRing_iff_of_nsmul_eq_zero 
+  rw [mem_fixedPoints_tateRing_iff_of_nsmul_eq_zero
       (TateRing.nsmul_eq_zero (CharP.cast_eq_zero _ p) x),
     AlgHom.mem_range_dualNumberMap, LaurentPolynomial.mem_range_mapDomainAlgHom_mulRight_iff,
     LaurentPolynomial.mem_range_mapDomainAlgHom_mulRight_iff]

@@ -112,6 +112,7 @@ theorem smul_eq_zero_of_forall_smul_eq_zero {c : k} {A : Rep k G} (hA : ∀ a : 
     simpa [Rep.smul_hom] using hA a
   have hF : c • 𝟙 ((tateCohomologyFunctor n).obj A) = 0 := by
     rw [← CategoryTheory.Functor.map_id, ← Functor.map_smul, h, Functor.map_zero]
-  exact congrArg (fun f ↦ f.hom x) hF
+  simpa only [ModuleCat.hom_smul, ModuleCat.hom_id, ModuleCat.hom_zero, LinearMap.smul_apply,
+    LinearMap.id_apply, LinearMap.zero_apply] using congrArg (fun f ↦ f.hom x) hF
 
 end TauCeti.TateCohomology

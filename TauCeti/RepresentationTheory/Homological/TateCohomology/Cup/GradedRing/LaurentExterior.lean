@@ -209,30 +209,34 @@ def zmodTateRingEquiv (hodd : Odd n) : TateRing ℤ G (ZMod n) ≃+* (ZMod n)[T;
 
 variable (hodd : Odd n)
 
+private theorem zmodTateRingEquiv_apply (x : TateRing ℤ G (ZMod n)) :
+    zmodTateRingEquiv hg hn hodd x = zmodTateRingHom hg hn hodd x :=
+  RingEquiv.ofBijective_apply _ _ _
+
 /-- The coefficient of `t ^ m` is the coordinate of the component of degree `-2m`. -/
 @[simp]
 theorem coeff_fst_zmodTateRingEquiv (x : TateRing ℤ G (ZMod n)) (m : ℤ) :
-    (zmodTateRingEquiv hg hn hodd x).fst.coeff m = zmodCoeff hg hn (-2 * m) (x (-2 * m)) :=
-  (coeff_zmodTateRingHom hg hn hodd x m).1
+    (zmodTateRingEquiv hg hn hodd x).fst.coeff m = zmodCoeff hg hn (-2 * m) (x (-2 * m)) := by
+  rw [zmodTateRingEquiv_apply, (coeff_zmodTateRingHom hg hn hodd x m).1]
 
 /-- The coefficient of `t ^ m e` is the coordinate of the component of degree `-2m - 1`. -/
 @[simp]
 theorem coeff_snd_zmodTateRingEquiv (x : TateRing ℤ G (ZMod n)) (m : ℤ) :
     (zmodTateRingEquiv hg hn hodd x).snd.coeff m =
-      zmodCoeff hg hn (-2 * m - 1) (x (-2 * m - 1)) :=
-  (coeff_zmodTateRingHom hg hn hodd x m).2
+      zmodCoeff hg hn (-2 * m - 1) (x (-2 * m - 1)) := by
+  rw [zmodTateRingEquiv_apply, (coeff_zmodTateRingHom hg hn hodd x m).2]
 
 /-- A class of degree `-2m` with coordinate `a` corresponds to `a t ^ m`. -/
 theorem zmodTateRingEquiv_of_even {r m : ℤ} (h : r = -2 * m)
     (x : tateCohomology (Rep.trivial ℤ G (ZMod n)) r) :
-    zmodTateRingEquiv hg hn hodd (TateRing.of r x) = inl (C (zmodCoeff hg hn r x) * T m) :=
-  (zmodTateRingHom_of hg hn hodd r x).trans (zmodTateRingComponent_even hg hn h x)
+    zmodTateRingEquiv hg hn hodd (TateRing.of r x) = inl (C (zmodCoeff hg hn r x) * T m) := by
+  rw [zmodTateRingEquiv_apply, zmodTateRingHom_of, zmodTateRingComponent_even hg hn h]
 
 /-- A class of degree `-2m - 1` with coordinate `a` corresponds to `a t ^ m e`. -/
 theorem zmodTateRingEquiv_of_odd {r m : ℤ} (h : r = -2 * m - 1)
     (x : tateCohomology (Rep.trivial ℤ G (ZMod n)) r) :
-    zmodTateRingEquiv hg hn hodd (TateRing.of r x) = inr (C (zmodCoeff hg hn r x) * T m) :=
-  (zmodTateRingHom_of hg hn hodd r x).trans (zmodTateRingComponent_odd hg hn h x)
+    zmodTateRingEquiv hg hn hodd (TateRing.of r x) = inr (C (zmodCoeff hg hn r x) * T m) := by
+  rw [zmodTateRingEquiv_apply, zmodTateRingHom_of, zmodTateRingComponent_odd hg hn h]
 
 /-- The inverse `t ∈ Ĥ⁻²` of the periodicity class corresponds to the Laurent variable. -/
 @[simp]

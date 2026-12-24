@@ -51,12 +51,15 @@ variable {G : Type} [Group G] [Fintype G] (hG : Nat.card G = 2)
 /-- The coordinates give an isomorphism to `⨁ r : ℤ, 𝔽₂`, the Laurent polynomial ring in `s⁻¹`. -/
 private def modTwoTateRingEquivDirectSum : TateRing ℤ G (ZMod 2) ≃+* ⨁ _ : ℤ, ZMod 2 where
   __ := DirectSum.congrAddEquiv fun r ↦ (modTwoCoeff hG r).toAddEquiv
-  map_mul' := TauCeti.DirectSum.map_mul_of_forall_gMul _ fun x y ↦ modTwoCoeff_cupMul hG rfl x y
+  map_mul' := TauCeti.DirectSum.map_mul_of_forall_gMul _ fun x y ↦ by
+    rw [trivialGRing_mul]
+    exact modTwoCoeff_cupMul hG rfl x y
 
 private theorem modTwoTateRingEquivDirectSum_of (r : ℤ)
     (x : tateCohomology (Rep.trivial ℤ G (ZMod 2)) r) :
     modTwoTateRingEquivDirectSum hG (TateRing.of r x) =
       DirectSum.of (fun _ : ℤ ↦ ZMod 2) r (modTwoCoeff hG r x) :=
+  -- `DirectSum.congrAddEquiv` is by definition `DirectSum.map` of the coordinates.
   DirectSum.map_of _ _ _
 
 /-- **The mod-two Tate cohomology ring of a group of order two is `𝔽₂[s, s⁻¹]`**: the Laurent
