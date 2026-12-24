@@ -51,16 +51,6 @@ its `p`-free factor.
 * `TauCeti.pFreePart_conj`, `TauCeti.pPart_conj`: conjugation transports both factors.
 * `TauCeti.map_pFreePart`, `TauCeti.map_pPart`: group homomorphisms transport both factors of an
   element of finite order.
-* `TauCeti.exists_normal_pow_mem_not_dvd_natCard`: a central element `z` of finite order has a
-  power `z ^ ℓ ^ j` lying in a normal subgroup of order prime to `ℓ`.
-
-## Provenance
-
-`TauCeti.exists_normal_pow_mem_not_dvd_natCard` is adapted from
-`New.DiscreteModule.exists_normal_pow_mem_not_dvd_card` in `src/Lib/General/Algebra/CartanMap.lean`
-of https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0),
-which descends from https://github.com/lsernau/grh-lean (Apache 2.0, Copyright 2026 Anthropic,
-PBC). There the group is a finite quotient of a profinite group.
 
 ## References
 
@@ -324,19 +314,5 @@ theorem map_pFreePart {H : Type*} [Group H] (f : G →* H) (hx : IsOfFinOrder x)
     ← mul_inv_eq_iff_eq_mul.2 (pFreePart_mul_pPart p (f x)).symm]
 
 end Order
-
-/-- A central element `z` of finite order has a power `z ^ ℓ ^ j` lying in a normal subgroup
-whose order is prime to the prime `ℓ`. -/
-theorem exists_normal_pow_mem_not_dvd_natCard {Q : Type*} [Group Q] {ℓ : ℕ} (hℓ : ℓ.Prime)
-    {z : Q} (hfin : IsOfFinOrder z) (hz : ∀ g : Q, Commute z g) :
-    ∃ (S : Subgroup Q) (j : ℕ), S.Normal ∧ z ^ ℓ ^ j ∈ S ∧ ¬ℓ ∣ Nat.card S := by
-  -- `z` has order `ℓ ^ j * n` with `n` prime to `ℓ`; its power `z ^ ℓ ^ j` has order `n`
-  obtain ⟨j, n, hn, h_order⟩ : ∃ j n : ℕ, ¬ℓ ∣ n ∧ orderOf z = ℓ ^ j * n :=
-    Nat.exists_eq_pow_mul_and_not_dvd hfin.orderOf_pos.ne' ℓ hℓ.one_lt.ne'
-  refine ⟨Subgroup.zpowers (z ^ ℓ ^ j), j, Subgroup.normal_of_le_center (Subgroup.zpowers_le.2
-    (pow_mem (Subgroup.mem_center_iff.2 fun g ↦ (hz g).symm.eq) _)), Subgroup.mem_zpowers _, ?_⟩
-  rwa [Nat.card_zpowers, orderOf_pow_of_dvd (pow_ne_zero j hℓ.ne_zero)
-    (by rw [h_order]; exact Nat.dvd_mul_right _ _), h_order,
-    Nat.mul_div_cancel_left _ (pow_pos hℓ.pos j)]
 
 end TauCeti
