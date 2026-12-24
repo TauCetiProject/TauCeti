@@ -16,6 +16,7 @@ public import TauCeti.CategoryTheory.ObjectProperty.Extensions
 public import TauCeti.CategoryTheory.ObjectProperty.Kernels
 import TauCeti.Algebra.Homology.HomotopyCategory.ShortExact
 import TauCeti.Algebra.Homology.ShortComplex.Splitting
+import TauCeti.CategoryTheory.ObjectProperty.ContainsZero
 
 /-!
 # Complexes with terms, or with homology, in a class of objects
@@ -108,25 +109,23 @@ variable {P}
 @[simp]
 theorem termsIn_single_iff [HasZeroObject C] [DecidableEq ι] [P.ContainsZero]
     [P.IsClosedUnderIsomorphisms] {n : ι} {X : C} : termsIn P c ((single C c n).obj X) ↔ P X := by
-  refine ⟨fun h ↦ P.prop_of_iso (singleObjXSelf c n X) (h n), fun h i ↦ ?_⟩
-  by_cases hi : i = n
-  · subst hi
-    exact P.prop_of_iso (singleObjXSelf c i X).symm h
-  · exact P.prop_of_isZero (isZero_single_obj_X c n X i hi)
+  let e := singleObjXSelf c n X
+  exact ⟨fun h ↦ P.prop_of_iso e (h n), fun h ↦ P.prop_of_mem_or_isZero (s := {n})
+    (fun i hi ↦ isZero_single_obj_X c n X i (by simpa using hi))
+    (by simpa using P.prop_of_iso e.symm h)⟩
 
 /-- A two-term complex `X₀ ⟶ X₁` has terms in `P` exactly when `X₀` and `X₁` satisfy `P`. -/
 theorem termsIn_double_iff [HasZeroObject C] [P.ContainsZero] [P.IsClosedUnderIsomorphisms]
     {X₀ X₁ : C} (g : X₀ ⟶ X₁) {i₀ i₁ : ι} (hi₀₁ : c.Rel i₀ i₁) (h : i₀ ≠ i₁) :
     termsIn P c (double g hi₀₁) ↔ P X₀ ∧ P X₁ := by
-  refine ⟨fun hg ↦ ⟨P.prop_of_iso (doubleXIso₀ g hi₀₁) (hg i₀),
-    P.prop_of_iso (doubleXIso₁ g hi₀₁ h) (hg i₁)⟩, fun ⟨h₀, h₁⟩ k ↦ ?_⟩
-  by_cases hk₀ : k = i₀
-  · subst hk₀
-    exact P.prop_of_iso (doubleXIso₀ g hi₀₁).symm h₀
-  by_cases hk₁ : k = i₁
-  · subst hk₁
-    exact P.prop_of_iso (doubleXIso₁ g hi₀₁ h).symm h₁
-  exact P.prop_of_isZero (isZero_double_X g hi₀₁ k hk₀ hk₁)
+  classical
+  let e₀ := doubleXIso₀ g hi₀₁
+  let e₁ := doubleXIso₁ g hi₀₁ h
+  refine ⟨fun hg ↦ ⟨P.prop_of_iso e₀ (hg i₀), P.prop_of_iso e₁ (hg i₁)⟩, fun ⟨h₀, h₁⟩ ↦
+    P.prop_of_mem_or_isZero (s := {i₀, i₁}) (fun k hk ↦ ?_)
+      (by simpa using ⟨P.prop_of_iso e₀.symm h₀, P.prop_of_iso e₁.symm h₁⟩)⟩
+  obtain ⟨hk₀, hk₁⟩ : k ≠ i₀ ∧ k ≠ i₁ := by simpa using hk
+  exact isZero_double_X g hi₀₁ k hk₀ hk₁
 
 end Terms
 
@@ -232,11 +231,10 @@ satisfies `P`. -/
 theorem homologyIn_single_iff [HasZeroObject C] [DecidableEq ι] [P.ContainsZero]
     [P.IsClosedUnderIsomorphisms] {n : ι} {X : C} :
     homologyIn P c ((single C c n).obj X) ↔ P X := by
-  refine ⟨fun h ↦ P.prop_of_iso ((homologyFunctorSingleIso C c n).app X) (h n), fun h i ↦ ?_⟩
-  by_cases hi : i = n
-  · subst hi
-    exact P.prop_of_iso ((homologyFunctorSingleIso C c i).app X).symm h
-  · exact P.prop_of_isZero (isZero_single_obj_homology c n X i hi)
+  let e := (homologyFunctorSingleIso C c n).app X
+  exact ⟨fun h ↦ P.prop_of_iso e (h n), fun h ↦ P.prop_of_mem_or_isZero (s := {n})
+    (fun i hi ↦ isZero_single_obj_homology c n X i (by simpa using hi))
+    (by simpa using P.prop_of_iso e.symm h)⟩
 
 /-- A two-term complex `X₀ ⟶ X₁` has homology in `P` exactly when its kernel and its cokernel
 satisfy `P`. -/
@@ -244,16 +242,14 @@ theorem homologyIn_double_iff [HasZeroObject C] [P.ContainsZero] [P.IsClosedUnde
     {X₀ X₁ : C} (g : X₀ ⟶ X₁) [HasKernel g] [HasCokernel g] {i₀ i₁ : ι} (hi₀₁ : c.Rel i₀ i₁)
     (h : i₀ ≠ i₁) :
     homologyIn P c (double g hi₀₁) ↔ P (kernel g) ∧ P (cokernel g) := by
+  classical
   let e₀ := doubleHomologyIso₀ (hi₀₁ := hi₀₁) h (kernelIsKernel g)
   let e₁ := doubleHomologyIso₁ (hi₀₁ := hi₀₁) h (cokernelIsCokernel g)
-  refine ⟨fun hg ↦ ⟨P.prop_of_iso e₀ (hg i₀), P.prop_of_iso e₁ (hg i₁)⟩, fun ⟨h₀, h₁⟩ k ↦ ?_⟩
-  by_cases hk₀ : k = i₀
-  · subst hk₀
-    exact P.prop_of_iso e₀.symm h₀
-  by_cases hk₁ : k = i₁
-  · subst hk₁
-    exact P.prop_of_iso e₁.symm h₁
-  exact P.prop_of_isZero (isZero_double_homology g hi₀₁ k hk₀ hk₁)
+  refine ⟨fun hg ↦ ⟨P.prop_of_iso e₀ (hg i₀), P.prop_of_iso e₁ (hg i₁)⟩, fun ⟨h₀, h₁⟩ ↦
+    P.prop_of_mem_or_isZero (s := {i₀, i₁}) (fun k hk ↦ ?_)
+      (by simpa using ⟨P.prop_of_iso e₀.symm h₀, P.prop_of_iso e₁.symm h₁⟩)⟩
+  obtain ⟨hk₀, hk₁⟩ : k ≠ i₀ ∧ k ≠ i₁ := by simpa using hk
+  exact isZero_double_homology g hi₀₁ k hk₀ hk₁
 
 end Homology
 
