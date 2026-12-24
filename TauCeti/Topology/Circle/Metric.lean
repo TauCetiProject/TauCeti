@@ -51,7 +51,7 @@ circle.
   `|θ| ≤ π`, the distance from `1` to `r e^{iθ}` is at least `(1 - r + |θ|) / (1 + π)`.
 * `TauCeti.preimage_circleMap_ball_inter_Icc` — for `0 ≤ ρ` and `r ≤ 2ρ`, the angles within half
   a turn of `φ` that `circleMap c ρ` sends into the ball of radius `r` about its point at `φ` form
-  the open interval of half-width `2 arcsin (r / (2ρ))` about `φ`.
+  the open interval of half-width `2 arcsin (r / (2ρ))` about `φ`, which is empty for `r ≤ 0`.
 * `TauCeti.exists_mem_Ioo_circleMap_eq_and_abs_sub_lt_of_mem_ball_circleMap_image_Ioo` — the
   inverse comparison on an arc that does not wrap: a point of the arc close enough to a fixed
   point of it is the image of a
@@ -399,7 +399,8 @@ theorem ordConnected_inter_setOf_dist_circleMap_lt (ζ : ℂ) (ρ : ℝ) {s : Se
 
 /-- **The angles of a short arc.** For `0 ≤ ρ` and `r ≤ 2ρ`, the angles `θ` within half a turn
 of `φ` whose point of `circleMap c ρ` lies within distance `r` of the point at `φ` form the open
-interval `(φ - 2 arcsin (r / (2ρ)), φ + 2 arcsin (r / (2ρ)))`. By the chord formula
+interval `(φ - 2 arcsin (r / (2ρ)), φ + 2 arcsin (r / (2ρ)))`, which is empty for `r ≤ 0`. By the
+chord formula
 `TauCeti.dist_circleMap_eq_two_mul_sin_abs`, the condition reads `sin (|θ - φ| / 2) < r / (2ρ)`. -/
 theorem preimage_circleMap_ball_inter_Icc (c : ℂ) {ρ r : ℝ} (hρ : 0 ≤ ρ)
     (hr2 : r ≤ 2 * ρ) (φ : ℝ) :

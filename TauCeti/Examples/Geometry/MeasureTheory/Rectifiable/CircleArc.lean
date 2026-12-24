@@ -12,12 +12,13 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.InverseDeriv
 /-!
 # The arcs of a circle near one of its points
 
-For the circle `S = sphere c ρ` of radius `ρ > 0` in `ℂ = ℝ²` and a point `x = circleMap c ρ φ` on
-it, the arc of `S` within distance `r` of `x` is the image of the angles `θ` with
+For the circle `S = sphere c ρ` of radius `ρ > 0` in `ℂ = ℝ²`, a point `x = circleMap c ρ φ` on
+it and `r ≤ 2ρ`, the arc of `S` within distance `r` of `x` is the image of the angles `θ` with
 `|θ - φ| < 2 arcsin (r / (2ρ))`, since the chord from `x` to `circleMap c ρ θ` has length
-`2ρ |sin ((θ - φ) / 2)|` (`TauCeti.preimage_circleMap_ball_inter_Icc`). Its
-length is therefore `H¹(S ∩ B(x, r)) = 4ρ arcsin (r / (2ρ))`
-(`Complex.euclideanHausdorffMeasure_sphere_inter_ball`), and
+`2ρ |sin ((θ - φ) / 2)|` (`TauCeti.preimage_circleMap_ball_inter_Icc`); for `r ≤ 0` there are no
+such points. Its length is `H¹(S ∩ B(x, r)) = 4ρ arcsin (r / (2ρ))` for `r ≥ 0`
+(`Complex.euclideanHausdorffMeasure_sphere_inter_ball`, which also covers `r > 2ρ`, where the ball
+contains the whole circle), and
 `4ρ arcsin (r / (2ρ)) / (2r) → 1` as `r → 0⁺`
 (`TauCeti.Examples.CircleArc.tendsto_arcLength_div`): `H¹⌞S` has one-dimensional density `1` at
 every point of `S` (`TauCeti.Examples.CircleArc.hasDensity_one_sphere`), the normalisation being

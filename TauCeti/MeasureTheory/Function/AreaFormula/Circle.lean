@@ -44,8 +44,8 @@ case of the measure `n ω_n r ^ (n - 1)` of spheres.
 * `TauCeti.euclideanHausdorffMeasure_sphere_inter_eq_volume_preimage_circleMap`: the length of a
   measurable part of the circle `sphere c |R|` is `|R|` times the measure of its parameters on a
   full turn.
-* `Complex.euclideanHausdorffMeasure_sphere_inter_ball`: the arc of the circle `sphere c ρ` within
-  distance `r` of a point on it has length `4ρ arcsin (r / (2ρ))`.
+* `Complex.euclideanHausdorffMeasure_sphere_inter_ball`: for `r ≥ 0`, the arc of the circle
+  `sphere c ρ` within distance `r` of a point on it has length `4ρ arcsin (r / (2ρ))`.
 -/
 
 public section
@@ -193,9 +193,10 @@ theorem euclideanHausdorffMeasure_sphere_inter_eq_volume_preimage_circleMap (c :
     Measure.restrict_apply (hT.preimage (continuous_circleMap c R).measurable), smul_eq_mul,
     inter_comm]
 
-/-- **The length of an arc.** The arc of the circle `sphere c ρ` within distance `r` of a point `x`
-on it has length `4ρ arcsin (r / (2ρ))`. For `r > 2ρ` this is the length `2πρ` of the whole circle,
-since `Real.arcsin` is `π / 2` above `1`; for `r ≤ 0` and for `ρ = 0` both sides vanish. -/
+/-- **The length of an arc.** For `r ≥ 0`, the arc of the circle `sphere c ρ` within distance `r`
+of a point `x` on it has length `4ρ arcsin (r / (2ρ))`. For `0 < ρ` and `2ρ < r` this is the length
+`2πρ` of the whole circle, since `Real.arcsin` is `π / 2` above `1`. For `r ≤ 0` and for `ρ = 0`
+both sides of the equality vanish, the right-hand side through `ENNReal.ofReal`. -/
 theorem _root_.Complex.euclideanHausdorffMeasure_sphere_inter_ball (c : ℂ) {ρ : ℝ} (r : ℝ) {x : ℂ}
     (hx : x ∈ sphere c ρ) :
     μHE[1] (sphere c ρ ∩ ball x r) = ENNReal.ofReal (4 * ρ * arcsin (r / (2 * ρ))) := by
