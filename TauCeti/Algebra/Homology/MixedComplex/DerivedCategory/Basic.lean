@@ -131,7 +131,7 @@ noncomputable instance : Localization.Lifting (Q C) (quasiIso C)
   Localization.liftingLift _ _ (Q C)
 
 /-- On mixed complexes, `homologyFunctorOf Φ n` is the homology in degree `n` of `Φ`. -/
-noncomputable def homologyFunctorOfFactors :
+noncomputable abbrev homologyFunctorOfFactors :
     Q C ⋙ homologyFunctorOf Φ n ≅ Φ.functor ⋙ HomologicalComplex.homologyFunctor C _ n :=
   Localization.Lifting.iso (Q C) (quasiIso C) _ _
 
@@ -211,7 +211,7 @@ variable [(HomologicalComplex.quasiIso C (ComplexShape.down ℤ)).HasLocalizatio
 
 /-- On mixed complexes, the functor on the derived category of mixed complexes induced by `Φ` is
 `Φ`. -/
-noncomputable def localizedFunctorFactors :
+noncomputable abbrev localizedFunctorFactors :
     Q C ⋙ Φ.localizedFunctor (Q C) HomologicalComplexUpToQuasiIso.Q ≅
       Φ.functor ⋙ HomologicalComplexUpToQuasiIso.Q :=
   Localization.Lifting.iso (Q C) (quasiIso C) _ _
@@ -324,7 +324,7 @@ noncomputable abbrev trivialFunctor :
   (ofComplexLocalizerMorphism C).localizedFunctor HomologicalComplexUpToQuasiIso.Q (Q C)
 
 /-- On chain complexes, `trivialFunctor` is given by the mixed complexes with `B = 0`. -/
-noncomputable def trivialFunctorFactors :
+noncomputable abbrev trivialFunctorFactors :
     HomologicalComplexUpToQuasiIso.Q ⋙ trivialFunctor C ≅ ofComplex C ⋙ Q C :=
   Localization.Lifting.iso HomologicalComplexUpToQuasiIso.Q
     (HomologicalComplex.quasiIso C (ComplexShape.down ℤ))
