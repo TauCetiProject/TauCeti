@@ -89,8 +89,9 @@ theorem dense_setOf_ne_closedPoint_of_flat [IsLocalRing R] (hR : maximalIdeal R 
 
 variable [IsDiscreteValuationRing R]
 
-/-- The affine case: for an `R`-algebra `A` with special fibre reduced, `A / ϖ A` is reduced. -/
-private theorem isReduced_quotient_of_isReduced_specialFiber {A : CommRingCat.{u}}
+/-- For an algebra over a discrete valuation ring with reduced special fibre, the quotient
+by the image of any uniformizer is reduced. -/
+theorem _root_.CommRingCat.Hom.isReduced_quotient_of_isReduced_specialFiber {A : CommRingCat.{u}}
     (φ : CommRingCat.of R ⟶ A) {ϖ : R} (hϖ : Irreducible ϖ)
     [IsReduced (specialFiber R (Spec.map φ)).left] :
     _root_.IsReduced (A ⧸ Ideal.span {φ ϖ}) := by
@@ -116,7 +117,7 @@ private theorem flat_of_isAffine {A : CommRingCat.{u}} [IsNoetherianRing A]
     (h : Dense {x : Spec A | g x ≠ closedPoint R}) : Flat g := by
   obtain ⟨φ, rfl⟩ := Spec.map_surjective g
   obtain ⟨ϖ, hϖ⟩ := IsDiscreteValuationRing.exists_irreducible R
-  have := isReduced_quotient_of_isReduced_specialFiber φ hϖ
+  have := φ.isReduced_quotient_of_isReduced_specialFiber hϖ
   have hD : Dense (PrimeSpectrum.basicOpen (φ ϖ) : Set (PrimeSpectrum A)) :=
     Dense.mono (s₁ := {x : Spec A | Spec.map φ x ≠ closedPoint R})
       (fun p hp ↦ (PrimeSpectrum.mem_basicOpen _ _).2
