@@ -671,7 +671,7 @@ private theorem eq_zero_of_forall_cartanDifferential_eq_zero
 
 /-- **The Cartan bound** `l_H` of the test weights, for `H = ∑ᵢ cᵢ ⊗ αᵢ^∨`: the least gap
 `⟨ωᵢ, μ⟩ - ⟨χ, lam⟩` of a weight `χ` in the Weyl orbit of a test weight `ωᵢ` with `dχ(H) ≠ 0`. For
-`H = 0` there is no such weight, and the definition has no meaning. -/
+`H = 0` there is no such weight, and the value is `0` by convention. -/
 noncomputable def cartanTangentBound (ω : b.support → X) (μ lam : Y) (c : b.support → A) : ℤ :=
   sInf (L.testGaps ω μ lam {χ | b.cartanDifferential c χ ≠ 0})
 
@@ -711,6 +711,17 @@ theorem isLeast_cartanTangentBound (hω : L.IsMinusculeTestFamily ω) (μ lam : 
     IsLeast (L.testGaps ω μ lam {χ | b.cartanDifferential c χ ≠ 0})
       (L.cartanTangentBound ω μ lam c) :=
   isLeast_sInf_testGaps (hω.testGaps_cartanDifferential_ne_zero_nonempty μ lam hc)
+
+/-- The Cartan bound is nonnegative. -/
+theorem cartanTangentBound_nonneg (hω : L.IsMinusculeTestFamily ω)
+    (hlam : lam ∈ dominantChamber P.flip b.flip) (hle : P.flip.rootLE b.flip lam μ)
+    (c : b.support → A) : 0 ≤ L.cartanTangentBound ω μ lam c := by
+  obtain rfl | hc := eq_or_ne c 0
+  · -- For `H = 0` there are no gaps, and the infimum of the empty set is `0`.
+    have h : L.testGaps ω μ lam ∅ = ∅ := Set.eq_empty_of_forall_notMem (by simp)
+    simp [cartanTangentBound, h]
+  · exact nonneg_of_mem_testGaps (fun _ ↦ hω.mem_dominantChamber) hlam hle
+      (hω.isLeast_cartanTangentBound μ lam hc).1
 
 /-- **Every weight that detects `H` has gap at least the root bound of some `-αᵢ` with `cᵢ ≠ 0`.**
 This is the elementary half of
