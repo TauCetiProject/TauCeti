@@ -105,8 +105,7 @@ theorem sum_setIntegral_norm_le (hX : StronglyAdapted 𝓕 X) (hint : ∀ t ≤ 
     (𝓕 := 𝓕) (F := F) (G := ℝ) hDT (v := fun d ↦ (A d).indicator (-u d))
     (fun d hd ↦ (hu d).neg.indicator (hA d hd)) zero_le_one
     (fun d _ ω ↦ (norm_indicator_le_norm_self _ _).trans (by simpa using (hu1 d ω).1))
-    (fun ω d hd d' hd' hne h ↦ indicator_of_notMem
-      (fun h' ↦ (hdisj hd' hd hne).le_bot ⟨h', mem_of_indicator_ne_zero h⟩) _)
+    (hdisj.mono fun _ ↦ support_indicator_subset)
   have hint' (d : ι) (hd : d ∈ D) : Integrable (fun ω ↦ c * ‖X d ω‖ - ‖X T ω‖) P :=
     ((hint d (hDT d hd)).norm.const_mul c).sub (hint T le_rfl).norm
   have hle : ∑ d ∈ D, ∫ ω in A d, (c * ‖X d ω‖ - ‖X T ω‖) ∂P ≤ C := by
@@ -182,11 +181,8 @@ theorem integrable_and_integral_norm_stoppedValue_le_of_countable_range
       _ ≤ ENNReal.ofReal (∫ ω, ‖X T ω‖ ∂P + C) := by
           rw [← ENNReal.ofReal_sum_of_nonneg fun d _ ↦ integral_nonneg fun _ ↦ norm_nonneg _]
           refine ENNReal.ofReal_le_ofReal ((hX.sum_setIntegral_norm_le hint hC hsT
-            (fun d _ ↦ hmeas d) (hdisj _)).trans ?_)
-          gcongr
-          · exact ae_of_all _ fun _ ↦ norm_nonneg _
-          · exact (hint T le_rfl).norm
-          · exact Measure.restrict_le_self
+            (fun d _ ↦ hmeas d) (hdisj _)).trans (add_le_add_left ?_ C))
+          exact setIntegral_le_integral (hint T le_rfl).norm (ae_of_all _ fun _ ↦ norm_nonneg _)
   refine ⟨⟨hsm, hle.trans_lt ENNReal.ofReal_lt_top⟩, ?_⟩
   rw [integral_norm_eq_lintegral_eNorm hsm]
   exact ENNReal.toReal_le_of_le_ofReal
