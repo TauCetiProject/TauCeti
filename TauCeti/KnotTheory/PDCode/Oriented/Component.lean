@@ -210,6 +210,13 @@ theorem component_cases (D : OrientedPDCode n) (c : D.Component) :
     exact Or.inl ⟨h, rfl⟩
   · exact Or.inr ⟨i, rfl⟩
 
+/-- A component is represented by a half-edge or by a crossing-free label. -/
+theorem component_cases_halfEdge (D : OrientedPDCode n) (c : D.Component) :
+    (∃ x, .inl (D.crossingComponentOfHalfEdge x) = c) ∨ (∃ i, .inr i = c) := by
+  rcases D.component_cases c with ⟨h, rfl⟩ | hi
+  · exact Or.inl ⟨h.val, D.inl_crossingComponentOfHalfEdge h⟩
+  · exact Or.inr hi
+
 /-- Transport components by an equivalence of outgoing traversals and a chosen bijection of
 crossing-free labels. The latter is data, not just equality of component counts. -/
 def componentEquiv (D : OrientedPDCode n) (E : OrientedPDCode m)
@@ -295,7 +302,8 @@ theorem componentEquiv_trans (D : OrientedPDCode n) (E : OrientedPDCode m)
       D.componentEquiv F (e.trans f) (by ext h; simp [hf, he]) (i.trans j) := by
   simp only [componentEquiv, Equiv.sumCongr_trans, sameCycleQuotientCongr_trans]
 
-/-- Native relabelling transports components and keeps the crossing-free labels fixed. -/
+/-- Native relabelling conjugates the outgoing traversal and keeps the crossing-free labels
+fixed. -/
 def relabelComponentEquiv (D : OrientedPDCode n)
     (half : Fin (4 * n) ≃ Fin (4 * m)) (cross : Fin n ≃ Fin m) :
     D.Component ≃ (D.relabel half cross).Component :=
@@ -363,19 +371,25 @@ arc, an outgoing half-edge of the reversal. -/
     (x : Fin (4 * n)) :
     D.reverseComponentEquiv (.inl (D.crossingComponentOfHalfEdge x)) =
       .inl (D.reverse.crossingComponentOfHalfEdge x) := by
-  cases hx : D.orientation x
-  · rw [D.crossingComponentOfHalfEdge_of_incoming x hx,
-      D.reverse.crossingComponentOfHalfEdge_of_outgoing x (by simp [hx])]
+  apply D.apply_crossingComponentOfHalfEdge (fun c ↦ D.reverseComponentEquiv (.inl c))
+    (fun y ↦ .inl (D.reverse.crossingComponentOfHalfEdge y))
+  · intro y
+    rw [← show D.reverse.edgePair.val y = D.edgePair.val y by rw [reverse_toPDCode],
+      D.reverse.crossingComponentOfHalfEdge_edgePair]
+  · rintro ⟨y, hy⟩
+    rw [D.reverse.crossingComponentOfHalfEdge_of_incoming y (by simp [hy])]
     simp only [reverseComponentEquiv, Equiv.sumCongr_apply, Sum.map_inl, Quotient.congr_mk]
     congr 2
     apply Subtype.ext
     simp
-  · rw [D.crossingComponentOfHalfEdge_of_outgoing x hx,
-      D.reverse.crossingComponentOfHalfEdge_of_incoming x (by simp [hx])]
-    simp only [reverseComponentEquiv, Equiv.sumCongr_apply, Sum.map_inl, Quotient.congr_mk]
-    congr 2
-    apply Subtype.ext
-    simp
+
+/-- Inverse reversal transports an outgoing representative using the inverse outgoing map. -/
+@[simp] theorem reverseComponentEquiv_symm_componentOfOutgoing (D : OrientedPDCode n)
+    (h : {h : Fin (4 * n) // D.reverse.orientation h = true}) :
+    D.reverseComponentEquiv.symm (D.reverse.componentOfOutgoing h) =
+      D.componentOfOutgoing (D.reverseOutgoingEquiv.symm h) := by
+  apply D.reverseComponentEquiv.injective
+  simp
 
 /-- Reversal keeps every crossing-free component label. -/
 @[simp] theorem reverseComponentEquiv_inr (D : OrientedPDCode n)
@@ -400,19 +414,35 @@ the move, compare their component bijections through it. -/
 def componentEquivOfEq {D E : OrientedPDCode n} (h : D = E) : D.Component ≃ E.Component :=
   Equiv.cast (congrArg Component h)
 
+/-- Transport along reflexivity fixes every component. -/
+@[simp] theorem componentEquivOfEq_rfl (D : OrientedPDCode n) :
+    componentEquivOfEq (rfl : D = D) = Equiv.refl _ := (rfl)
+
+/-- Inverting a transport reverses the equality of codes. -/
+@[simp] theorem componentEquivOfEq_symm {D E : OrientedPDCode n} (h : D = E) :
+    (componentEquivOfEq h).symm = componentEquivOfEq h.symm := by
+  subst h
+  rfl
+
+/-- Two consecutive transports compose along the transitive equality. -/
+theorem componentEquivOfEq_trans {D E F : OrientedPDCode n} (h : D = E) (k : E = F) :
+    (componentEquivOfEq h).trans (componentEquivOfEq k) = componentEquivOfEq (h.trans k) := by
+  subst h k
+  rfl
+
+/-- Transport along an equality of codes keeps the same outgoing representative. -/
+@[simp] theorem componentEquivOfEq_componentOfOutgoing {D E : OrientedPDCode n} (h : D = E)
+    (x : {x : Fin (4 * n) // D.orientation x = true}) :
+    componentEquivOfEq h (D.componentOfOutgoing x) =
+      E.componentOfOutgoing ⟨x.val, h ▸ x.property⟩ := by
+  subst h
+  rfl
+
 /-- Transport along an equality of codes keeps every half-edge on its component. -/
 @[simp] theorem componentEquivOfEq_inl_crossingComponentOfHalfEdge {D E : OrientedPDCode n}
     (h : D = E) (x : Fin (4 * n)) :
     componentEquivOfEq h (.inl (D.crossingComponentOfHalfEdge x)) =
       .inl (E.crossingComponentOfHalfEdge x) := by
-  subst h
-  rfl
-
-/-- Transport back along an equality of codes keeps every half-edge on its component. -/
-@[simp] theorem componentEquivOfEq_symm_inl_crossingComponentOfHalfEdge {D E : OrientedPDCode n}
-    (h : D = E) (x : Fin (4 * n)) :
-    (componentEquivOfEq h).symm (.inl (E.crossingComponentOfHalfEdge x)) =
-      .inl (D.crossingComponentOfHalfEdge x) := by
   subst h
   rfl
 
@@ -423,7 +453,14 @@ def componentEquivOfEq {D E : OrientedPDCode n} (h : D = E) : D.Component ≃ E.
   subst h
   rfl
 
-/-- **Relabelling respects component orientations.** Relabelling and then reversing every
+/-- Reversing twice transports the component along the double-reversal equality. -/
+@[simp] theorem reverseComponentEquiv_reverseComponentEquiv (D : OrientedPDCode n)
+    (c : D.Component) :
+    D.reverse.reverseComponentEquiv (D.reverseComponentEquiv c) =
+      componentEquivOfEq D.reverse_reverse.symm c := by
+  rcases D.component_cases_halfEdge c with ⟨x, rfl⟩ | ⟨i, rfl⟩ <;> simp
+
+/-- **Relabelling commutes with orientation reversal on components.** Relabelling and then reversing every
 component sends each component where reversing first and then relabelling does, the two codes
 being equal by `OrientedPDCode.reverse_relabel`. -/
 theorem reverseComponentEquiv_relabelComponentEquiv (D : OrientedPDCode n)
@@ -431,11 +468,7 @@ theorem reverseComponentEquiv_relabelComponentEquiv (D : OrientedPDCode n)
     (D.relabel half cross).reverseComponentEquiv (D.relabelComponentEquiv half cross c) =
       componentEquivOfEq (D.reverse_relabel half cross).symm
         (D.reverse.relabelComponentEquiv half cross (D.reverseComponentEquiv c)) := by
-  rcases c with c | i
-  · obtain ⟨⟨x, hx⟩, rfl⟩ := Quotient.mk_surjective c
-    rw [← D.crossingComponentOfHalfEdge_of_outgoing x hx]
-    simp
-  · simp
+  rcases D.component_cases_halfEdge c with ⟨x, rfl⟩ | ⟨i, rfl⟩ <;> simp
 
 /-- A labelling of the crossing-free circles by orientations with the prescribed multiset.
 Repeated orientations still occupy distinct labels. -/
@@ -450,6 +483,22 @@ instance (D : OrientedPDCode n) : Nonempty D.CrossinglessLabeling := by
   obtain ⟨o, ho⟩ := D.crossinglessComponents.exists_map_univ_eq
     (X := Fin D.crossinglessComponentCount) (by simp)
   exact ⟨⟨o, ho⟩⟩
+
+/-- Transport a crossing-free labelling between codes with the same orientation multiset.
+The numerical label of each circle is kept. -/
+def cast {D : OrientedPDCode n} {E : OrientedPDCode m} (o : D.CrossinglessLabeling)
+    (h : E.crossinglessComponents = D.crossinglessComponents) : E.CrossinglessLabeling :=
+  ⟨o.val ∘ (finCongr (E.card_crossinglessComponents.symm.trans
+    ((congrArg Multiset.card h).trans D.card_crossinglessComponents))), by
+    rw [← Multiset.map_map, Multiset.map_univ_val_equiv, o.property, h]⟩
+
+/-- A crossing-free circle keeps its orientation at the corresponding numerical label. -/
+@[simp] theorem cast_apply {D : OrientedPDCode n} {E : OrientedPDCode m}
+    (o : D.CrossinglessLabeling) (h : E.crossinglessComponents = D.crossinglessComponents)
+    (i : Fin D.crossinglessComponentCount) :
+    (o.cast h).val (Fin.cast (D.card_crossinglessComponents.symm.trans
+      ((congrArg Multiset.card h.symm).trans E.card_crossinglessComponents)) i) = o.val i := by
+  simp [cast]
 
 /-- Reindex the crossing-free labels, keeping their orientation multiset unchanged. -/
 def reindex {D : OrientedPDCode n} (o : D.CrossinglessLabeling)

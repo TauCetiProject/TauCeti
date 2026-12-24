@@ -570,7 +570,7 @@ theorem adjoinTwoCircleClaspComponentEquiv_symm_inl_new {n : ℕ} (D : OrientedP
           ((if i = 0 then ![0, 1, 0, 1] else ![1, 0, 1, 0]) s))) := by
   rw [← disjointUnionHalfEdgeEquiv_inr_crossingSlot]
   simp only [adjoinTwoCircleClaspComponentEquiv, Equiv.symm_trans_apply,
-    componentEquivOfEq_symm_inl_crossingComponentOfHalfEdge, Equiv.symm_symm,
+    componentEquivOfEq_symm, componentEquivOfEq_inl_crossingComponentOfHalfEdge, Equiv.symm_symm,
     disjointUnionComponentEquiv_inl_halfEdge_inr, Equiv.sumCongr_symm, Equiv.sumCongr_apply,
     Sum.map_inr, twoCircleClaspComponentEquiv_symm_inl_halfEdge, Equiv.sumAssoc_apply_inr,
     finCongr_symm]

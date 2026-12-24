@@ -129,17 +129,13 @@ theorem reidemeisterThreeComponentEquiv_componentOfOutgoing_of_notMem
   rw [reidemeisterThreeOutgoingEquiv_apply]
   exact PDCode.reidemeisterThreePerm_crossing_of_notMem D.toPDCode c hi k
 
-/-- **The third Reidemeister move respects component orientations.** Rewiring the triangle and
+/-- **The third Reidemeister move commutes with orientation reversal on components.** Rewiring the triangle and
 then reversing every component sends each component where reversing first and then rewiring
 does, the two codes being equal by `OrientedPDCode.reverse_reidemeisterThree`. -/
 theorem reverseComponentEquiv_reidemeisterThreeComponentEquiv (x : D.Component) :
     (D.reidemeisterThree c).reverseComponentEquiv (D.reidemeisterThreeComponentEquiv c x) =
       componentEquivOfEq (D.reverse_reidemeisterThree c).symm
         (D.reverse.reidemeisterThreeComponentEquiv c (D.reverseComponentEquiv x)) := by
-  rcases x with x | i
-  · obtain ⟨⟨h, hh⟩, rfl⟩ := Quotient.mk_surjective x
-    rw [← D.crossingComponentOfHalfEdge_of_outgoing h hh]
-    simp
-  · simp
+  rcases D.component_cases_halfEdge x with ⟨x, rfl⟩ | ⟨i, rfl⟩ <;> simp
 
 end TauCeti.OrientedPDCode

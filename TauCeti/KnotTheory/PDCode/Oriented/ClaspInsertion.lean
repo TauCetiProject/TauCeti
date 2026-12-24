@@ -421,7 +421,24 @@ theorem insertClaspComponentEquiv_symm_inr
       .inr (Fin.cast (by simp) i) := by
   simp [insertClaspComponentEquiv]
 
-/-- **The second Reidemeister move on two arcs respects component orientations.** Inserting a
+/-- The directed successor on old half-edges crosses the clasp in three steps on either
+cut arc and in one step elsewhere. On outgoing half-edges it follows the original orientation. -/
+theorem componentPerm_iterate_insertClasp (x : Fin (4 * n)) :
+    ((D.insertClasp p q b hqp hqe).toPDCode.componentPerm ^[
+        if x = p ∨ x = D.edgePair.val p ∨ x = q ∨ x = D.edgePair.val q then 3 else 1])
+        (halfEdgeSuccEquiv (n + 1) (.inl (halfEdgeSuccEquiv n (.inl x)))) =
+      halfEdgeSuccEquiv (n + 1) (.inl (halfEdgeSuccEquiv n (.inl (D.toPDCode.componentPerm x)))) := by
+  rcases eq_or_ne x p with rfl | hp
+  · simp [Function.iterate_succ_apply', oppositeCrossingSlot_apply]
+  rcases eq_or_ne x (D.edgePair.val p) with rfl | hep
+  · simp [Function.iterate_succ_apply', oppositeCrossingSlot_apply]
+  rcases eq_or_ne x q with rfl | hq
+  · simp [Function.iterate_succ_apply', oppositeCrossingSlot_apply]
+  rcases eq_or_ne x (D.edgePair.val q) with rfl | heq
+  · simp [Function.iterate_succ_apply', oppositeCrossingSlot_apply]
+  · simp [hp, hep, hq, heq, PDCode.insertClasp_edgePair_inl_inl_of_ne]
+
+/-- **Clasp insertion commutes with orientation reversal on components.** Inserting a
 clasp and then reversing every component sends each component where reversing first and then
 inserting the same clasp does, the two codes being equal by
 `OrientedPDCode.reverse_insertClasp`. -/
@@ -431,11 +448,7 @@ theorem reverseComponentEquiv_insertClaspComponentEquiv (c : D.Component) :
       componentEquivOfEq (D.reverse_insertClasp p q b hqp hqe).symm
         (D.reverse.insertClaspComponentEquiv p q b hqp (by rwa [reverse_toPDCode])
           (D.reverseComponentEquiv c)) := by
-  rcases c with c | i
-  · obtain ⟨⟨x, hx⟩, rfl⟩ := Quotient.mk_surjective c
-    rw [← D.crossingComponentOfHalfEdge_of_outgoing x hx]
-    simp
-  · simp
+  rcases D.component_cases_halfEdge c with ⟨x, rfl⟩ | ⟨i, rfl⟩ <;> simp
 
 end
 

@@ -15,9 +15,11 @@ public import TauCeti.KnotTheory.PDCode.Oriented.Reidemeister.One.Basic
 inserting a kink into an arc. Every old half-edge stays on its original component,
 all four slots of the kink belong to the component of the cut arc, and each
 crossing-free circle keeps its label. Both orientations of the cut arc and both
-over-strand choices are included. Planarity is not needed for this correspondence.
+over-strand choices are included. The directed successor follows the kink in three steps
+and stays unchanged elsewhere. `CrossinglessLabeling.cast` keeps the orientation at each
+unchanged label. The correspondence holds for arbitrary native codes.
 
-The correspondence respects component orientations: reversing every component after inserting
+The component bijection commutes with orientation reversal: reversing after inserting
 the kink transports components exactly as inserting the same kink after reversing does
 (`OrientedPDCode.reverseComponentEquiv_reidemeisterOneComponentEquiv`), the two resulting codes
 being equal by `OrientedPDCode.reverse_reidemeisterOne`.
@@ -140,17 +142,29 @@ including incoming half-edges. -/
     (i : Fin (D.reidemeisterOne h b).crossinglessComponentCount) :
     (D.reidemeisterOneComponentEquiv h b).symm (.inr i) = .inr (finCongr (by simp) i) := (rfl)
 
-/-- **The first Reidemeister move respects component orientations.** Inserting a kink and then
+/-- On old half-edges the directed successor takes three steps across the inserted kink and one
+step elsewhere. In particular, on outgoing half-edges this follows the original orientation. -/
+theorem componentPerm_iterate_reidemeisterOne (x : Fin (4 * n)) :
+    ((D.reidemeisterOne h b).toPDCode.componentPerm ^[
+        if x = h ∨ x = D.edgePair.val h then 3 else 1])
+        (halfEdgeSuccEquiv n (.inl x)) =
+      halfEdgeSuccEquiv n (.inl (D.toPDCode.componentPerm x)) := by
+  have hturn := crossingTurn_eq_permCongr_sumCongr (D.toPDCode.reidemeisterOne_halfEdge h b)
+  rcases eq_or_ne x h with rfl | hx
+  · simp [Function.iterate_succ_apply', hturn, Equiv.permCongr_apply,
+      oppositeCrossingSlot_apply]
+  rcases eq_or_ne x (D.edgePair.val h) with rfl | hx'
+  · simp [Function.iterate_succ_apply', hturn, Equiv.permCongr_apply,
+      oppositeCrossingSlot_apply]
+  · simp [hx, hx', PDCode.reidemeisterOne_edgePair_inl_of_ne, hturn, Equiv.permCongr_apply]
+
+/-- **Kink insertion commutes with orientation reversal on components.** Inserting a kink and then
 reversing every component sends each component where reversing first and then inserting the same
 kink does, the two codes being equal by `OrientedPDCode.reverse_reidemeisterOne`. -/
 theorem reverseComponentEquiv_reidemeisterOneComponentEquiv (c : D.Component) :
     (D.reidemeisterOne h b).reverseComponentEquiv (D.reidemeisterOneComponentEquiv h b c) =
       componentEquivOfEq (D.reverse_reidemeisterOne h b).symm
         (D.reverse.reidemeisterOneComponentEquiv h b (D.reverseComponentEquiv c)) := by
-  rcases c with c | i
-  · obtain ⟨⟨x, hx⟩, rfl⟩ := Quotient.mk_surjective c
-    rw [← D.crossingComponentOfHalfEdge_of_outgoing x hx]
-    simp
-  · simp
+  rcases D.component_cases_halfEdge c with ⟨x, rfl⟩ | ⟨i, rfl⟩ <;> simp
 
 end TauCeti.OrientedPDCode

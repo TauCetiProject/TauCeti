@@ -95,6 +95,8 @@ Following `EllipticCurveGeom.mulBy`, the group law on points of `E` is written m
   exact order `N`.
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.isOfExactOrder_one_iff`: the only point of exact
   order one is the zero section.
+* `TauCeti.AlgebraicGeometry.EllipticCurveGeom.isEmpty_of_isOfExactOrder_zero`: a point of exact
+  order zero exists only over the empty scheme.
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.multiplesDivisor_pointsPullback`: the divisor
   `[P] + ⋯ + [NP]` commutes with base change.
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.IsOfExactOrder.pointsPullback`: points of exact
@@ -211,6 +213,20 @@ theorem isOfExactOrder_iff {P : 𝟙_ (Over S) ⟶ Over.mk E.structureMap} {N : 
 theorem multiplesDivisor_zero (P : 𝟙_ (Over S) ⟶ Over.mk E.structureMap) :
     E.multiplesDivisor P 0 = ⊤ := by
   simp [multiplesDivisor]
+
+/-- **No point has exact order zero over a nonempty base**: the divisor of the first zero multiples
+is empty, and the unit of a group structure on it would be a section of it over `S`. -/
+theorem isEmpty_of_isOfExactOrder_zero {P : 𝟙_ (Over S) ⟶ Over.mk E.structureMap}
+    (h : E.IsOfExactOrder P 0) : IsEmpty S := by
+  obtain ⟨_, -⟩ := isOfExactOrder_def.mp h
+  have : IsEmpty (E.multiplesDivisor P 0).subscheme := by
+    rw [multiplesDivisor_zero]
+    infer_instance
+  -- the unit of the group structure on the divisor is a section of it over the base of the unit
+  -- object of `Over S`, which is `S`
+  have h := Function.isEmpty (β := (E.multiplesDivisor P 0).subscheme)
+    (η[Over.mk ((E.multiplesDivisor P 0).subschemeι ≫ E.structureMap)]).left
+  rwa [Over.tensorUnit_left] at h
 
 /-- `[P] + ⋯ + [(N + 1)P]` is `[P] + ⋯ + [NP]` plus `[(N + 1)P]`. -/
 theorem multiplesDivisor_succ (P : 𝟙_ (Over S) ⟶ Over.mk E.structureMap) (N : ℕ) :

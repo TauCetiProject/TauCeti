@@ -39,13 +39,14 @@ lie over identities in `D`.
   `TauCeti.PseudoDoubleCategory.associatorNatIso`: composable pairs and triples of loose arrows,
   the loose composition functor, and the unitor and associator natural isomorphisms whose
   components lie over identities in `D`.
-* `TauCeti.LooseArrow.isHomLift_src_iff`, `TauCeti.LooseArrow.isHomLift_tgt_iff`, and
-  `TauCeti.LooseArrow.isHomLift_srcTgt_iff`: `Functor.IsHomLift` characterizations for `src`,
-  `tgt`, and `srcTgt`.
+* `TauCeti.LooseArrow.isHomLift_src_iff`, `TauCeti.LooseArrow.isHomLift_tgt_iff`,
+  `TauCeti.LooseArrow.isHomLift_srcTgt_iff`, and `TauCeti.LooseArrow.isHomLift_srcTgt_iff_heq`:
+  `Functor.IsHomLift` characterizations for `src`, `tgt`, and `srcTgt`.
 * `TauCeti.LooseArrow.homLiftEquivCell`: the bijection between `srcTgt`-lifts of `(f, g)` and
   cells framed by `(f, g)`.
 * `TauCeti.LooseArrow.fiberEquivLooseHom`: the equivalence between
-  `Functor.Fiber (srcTgt D) (a, b)` and `LooseHom a b`.
+  `Functor.Fiber (srcTgt D) (a, b)` and `LooseHom a b`, whose functors `fiberToLooseHom` and
+  `looseHomToFiber` carry `Functor.IsEquivalence` instances.
 
 ## References
 
@@ -1225,6 +1226,17 @@ theorem isHomLift_srcTgt_iff {X Y : LooseArrow.{u, v, w, x} D} (f : X.src ⟶ Y.
   (Functor.isHomLift_iff_map_eq (p := PseudoDoubleCategory.srcTgt D) (a := X) (b := Y)
     (f := CategoryTheory.Prod.mkHom f g)).trans Prod.hom_ext_iff
 
+/-- A morphism in `LooseArrow D` lifts `(f, g)` along `srcTgt D`, for tight arrows `f` and `g`
+between objects equal to its endpoints, iff its left and right tight frames are heterogeneously
+equal to `f` and `g`. -/
+theorem isHomLift_srcTgt_iff_heq {X Y : LooseArrow.{u, v, w, x} D} {a b c d : D} (f : a ⟶ c)
+    (g : b ⟶ d) (φ : X ⟶ Y) (ha : X.src = a) (hb : X.tgt = b) (hc : Y.src = c)
+    (hd : Y.tgt = d) :
+    (PseudoDoubleCategory.srcTgt D).IsHomLift (CategoryTheory.Prod.mkHom f g) φ ↔
+      φ.left ≍ f ∧ φ.right ≍ g := by
+  subst ha hb hc hd
+  rw [isHomLift_srcTgt_iff, heq_iff_eq, heq_iff_eq]
+
 /-- Extract the underlying cell with target frames `(f, g)` from a morphism in `LooseArrow D`
 lifting `(f, g)` along `srcTgt D`. -/
 def cellOfIsHomLift {X Y : LooseArrow.{u, v, w, x} D} {f : X.src ⟶ Y.src} {g : X.tgt ⟶ Y.tgt}
@@ -1443,6 +1455,16 @@ theorem fiberEquivLooseHom_functor (a b : D) :
 @[simp]
 theorem fiberEquivLooseHom_inverse (a b : D) :
     (fiberEquivLooseHom a b).inverse = looseHomToFiber a b := (rfl)
+
+/-- `fiberToLooseHom a b` is an equivalence of categories. -/
+instance isEquivalence_fiberToLooseHom (a b : D) :
+    (fiberToLooseHom.{u, v, w, x} a b).IsEquivalence :=
+  inferInstanceAs (fiberEquivLooseHom a b).functor.IsEquivalence
+
+/-- `looseHomToFiber a b` is an equivalence of categories. -/
+instance isEquivalence_looseHomToFiber (a b : D) :
+    (looseHomToFiber.{u, v, w, x} a b).IsEquivalence :=
+  inferInstanceAs (fiberEquivLooseHom a b).inverse.IsEquivalence
 
 end Fiber
 
