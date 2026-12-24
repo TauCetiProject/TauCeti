@@ -35,8 +35,8 @@ product vanishes. This is how modules killed by an idempotent ideal `m` are seen
 For an ideal `I` of `R` and an `R`-algebra `S`, scalar extension sends `I`-power torsion to
 `IS`-power torsion, where `IS` is the extended ideal `I.map (algebraMap R S)`: if `J` kills `m`,
 then `JS` kills `1 ⊗ m`. The same holds for every module exhibited as a base change by
-`IsBaseChange` (`IsBaseChange.primaryComponent_map_eq_top`). Conversely, for finitely generated `I`, flat scalar extension of a module
-without `I`-power torsion has no `IS`-power torsion.
+`IsBaseChange` (`IsBaseChange.primaryComponent_map_eq_top`). Conversely, for finitely generated `I`,
+flat scalar extension of a module without `I`-power torsion has no `IS`-power torsion.
 
 Extending the scalars of an abelian group `G` to a `ℚ`-vector space `A`, for instance a division
 ring of characteristic zero, kills its elements of finite additive order

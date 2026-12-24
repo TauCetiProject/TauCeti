@@ -25,8 +25,9 @@ in `M`. This file deduces:
 
 * if `A` is noetherian and `M` is finite, an element of the stalk is zero as soon as its images in
   the stalks of `i^* (M ⧸ Iⁿ M)~` are zero for all `n`, by Krull's intersection theorem;
-* if `M` is `I`-power torsion, that is, every element of `M` is killed by a power of `I`, then `(M~)_𝔭 → (i^* M~)_𝔭` is bijective, because
-  `A_𝔭 → 𝒪_{Spf A, 𝔭}` is bijective modulo every power of `I`.
+* if `M` is `I`-power torsion, that is, every element of `M` is killed by a power of `I`, then
+  `(M~)_𝔭 → (i^* M~)_𝔭` is bijective, because `A_𝔭 → 𝒪_{Spf A, 𝔭}` is bijective modulo every
+  power of `I`.
 
 ## Main definitions and results
 

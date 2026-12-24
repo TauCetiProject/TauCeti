@@ -144,8 +144,9 @@ theorem stalkFunctor_map_germ {F G : SheafOfModules.{u} (TauCeti.SheafOfModules.
     (PresheafOfModules.stalkMapCommRing_germ (S := R.obj) x φ.val U hx s)
 
 /-! By definition, `SheafOfModules.res` is Mathlib's restriction map `PresheafOfModules.restrictₛₗ`
-and `SheafOfModules.openSectionsFunctor` is given by the components of a morphism. So the next lemmas
-are Mathlib's functoriality and naturality of the restriction maps of a presheaf of modules. -/
+and `SheafOfModules.openSectionsFunctor` is given by the components of a morphism. So the next
+lemmas are Mathlib's functoriality and naturality of the restriction maps of a presheaf of
+modules. -/
 
 /-- Restricting to the same open is the identity. -/
 @[simp]
