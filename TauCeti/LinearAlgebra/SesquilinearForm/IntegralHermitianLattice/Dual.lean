@@ -119,16 +119,11 @@ theorem mem_dual_iff_right (L : IntegralHermitianLattice R H) {x : V} :
 theorem mem_dual_iff_forall_mem_span {L : IntegralHermitianLattice R H} {s : Set V}
     (hs : Submodule.span R s = L.carrier) {y : V} :
     y ∈ L.dual ↔ ∀ x ∈ s, H x y ∈ R := by
-  rw [mem_dual_iff_right]
-  refine ⟨fun h x hx ↦ h x (hs ▸ Submodule.subset_span hx), fun h z hz ↦ ?_⟩
-  rw [← hs] at hz
-  induction hz using Submodule.span_induction with
-  | mem x hx => exact h x hx
-  | zero => simp
-  | add x z _ _ hx hz => simpa using add_mem hx hz
-  | smul r x _ hx =>
-    rw [Subring.smul_def, map_smulₛₗ, LinearMap.smul_apply, smul_eq_mul]
-    exact mul_mem (L.star_mem r.property) hx
+  -- `H x y ∈ R` says that `x` lies in the dual of the line `R y`, an `R`-submodule.
+  have key (x : V) : H x y ∈ R ↔ x ∈ H.dualSubmodule L.starRingEnd_algebraMap_mem_one (R ∙ y) := by
+    rw [LinearMap.mem_dualSubmodule_span_singleton, Subring.mem_one_submodule_iff]
+  simp_rw [mem_dual_iff_right, key, ← hs]
+  exact Submodule.span_le
 
 /-- An integral lattice lies in its dual. -/
 theorem carrier_le_dual (L : IntegralHermitianLattice R H) : L.carrier ≤ L.dual :=

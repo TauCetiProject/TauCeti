@@ -21,10 +21,11 @@ checks that the lattice invariants read off in the linear-first convention are t
 
 * `L` is integral for `h.flip` exactly when `h(L, L) ⊆ R` and `h(y, x) = conj h(x, y)`
   (`TauCeti.IntegralHermitianLattice.ofLinearFirst`), and the norms `h(x, x) = h.flip x x` agree;
-* the dual `L^∨ = {x | h(x, L) ⊆ R}` of the linear-first convention is the dual of `L`
-  (`TauCeti.IntegralHermitianLattice.mem_dual_iff_linearFirst`); testing `h(L, x) ⊆ R` instead is
-  `TauCeti.IntegralHermitianLattice.mem_dual_iff` for `h.flip`. So both conventions have the same
-  discriminant module `L^∨ / L`, hence the same fundamental invariants, valuation and type;
+* the dual `L^∨ = {x | h(x, L) ⊆ R}` of the linear-first convention is the dual of `L`: since
+  `h.flip y x = h x y` by definition, this is `TauCeti.IntegralHermitianLattice.mem_dual_iff_right`
+  for `h.flip`, and testing `h(L, x) ⊆ R` instead is
+  `TauCeti.IntegralHermitianLattice.mem_dual_iff`. So both conventions have the same discriminant
+  module `L^∨ / L`, hence the same fundamental invariants, valuation and type;
 * the valuation is the valuation of the linear-first Gram determinant `det (h(bᵢ, bⱼ))` of any basis
   `b` of `L` (`TauCeti.IntegralHermitianLattice.valuation_eq_log_ordFrac_det_linearFirst`): this
   Gram matrix is the transpose of the conjugate-first one (`LinearMap.toMatrix₂_flip`), which has
@@ -67,12 +68,6 @@ theorem carrier_ofLinearFirst (M : Submodule R V) [M.IsFullLattice K]
     (hR : ∀ ⦃a : K⦄, a ∈ R → star a ∈ R) (hh : ∀ x y, h y x = star (h x y))
     (hM : ∀ x ∈ M, ∀ y ∈ M, h x y ∈ R) : (ofLinearFirst M hR hh hM).carrier = M :=
   (rfl)
-
-/-- **The dual in the linear-first convention.** A vector `x` lies in the dual of `L` exactly when
-`h(x, y) ∈ R` for every `y ∈ L`, with `x` in the linear argument of `h`. -/
-theorem mem_dual_iff_linearFirst (L : IntegralHermitianLattice R h.flip) {x : V} :
-    x ∈ L.dual ↔ ∀ y ∈ L.carrier, h x y ∈ R := by
-  simp only [mem_dual_iff_right, LinearMap.flip_apply]
 
 end CommRing
 
