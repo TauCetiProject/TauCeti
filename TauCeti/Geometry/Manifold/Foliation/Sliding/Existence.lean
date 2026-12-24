@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Foliation.EndpointMap
-import Mathlib.Analysis.SpecialFunctions.SmoothTransition
 import Mathlib.Topology.MetricSpace.Pseudo.Lemmas
 import TauCeti.Analysis.SpecialFunctions.ConcaveTruncation
+import TauCeti.Analysis.SpecialFunctions.SmoothTransition.Step
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.CoordinateMap
 
 /-!
@@ -64,24 +64,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [NormedAddCommGroup Q] [NormedSpace ℝ Q] {m : ℕ∞ω}
   {N₀ : Type*} [TopologicalSpace N₀] {ι₀ : N₀ → M} {z₀ : N₀} {γ : ℝ → M}
 
-/-! ### Smooth cutoffs of the time parameter -/
-
-/-- A smooth function of the time, `0` up to `u` and `1` from `v` on. -/
-private def cutoff (u v t : ℝ) : ℝ :=
-  Real.smoothTransition ((t - u) / (v - u))
-
-private theorem contDiff_cutoff (u v : ℝ) : ContDiff ℝ 1 (cutoff u v) :=
-  Real.smoothTransition.contDiff.comp (by fun_prop)
-
-private theorem cutoff_of_le {u v t : ℝ} (huv : u < v) (ht : t ≤ u) : cutoff u v t = 0 :=
-  Real.smoothTransition.zero_of_nonpos (div_nonpos_of_nonpos_of_nonneg (by linarith) (by linarith))
-
-private theorem cutoff_of_ge {u v t : ℝ} (huv : u < v) (ht : v ≤ t) : cutoff u v t = 1 :=
-  Real.smoothTransition.one_of_one_le ((one_le_div (by linarith)).2 (by linarith))
-
-private theorem cutoff_mem_Icc (u v t : ℝ) : cutoff u v t ∈ Icc (0 : ℝ) 1 :=
-  ⟨Real.smoothTransition.nonneg _, Real.smoothTransition.le_one _⟩
-
 /-! ### Blending a family into a chart -/
 
 /-- The flat coordinates, at the time `t`, of the path in the plaque of `c a` of the chart `φ`
@@ -89,8 +71,8 @@ whose horizontal coordinate moves, between the times `(2a + b) / 3` and `(a + 2b
 of `c` (stopped outside `[a, b]`) to `x`. -/
 private def blendCoord (φ : PartialDiffeomorph I 𝓘(ℝ, P × Q) M (P × Q) m) (a b : ℝ) (x : ℝ → P)
     (c : ℝ → M) (t : ℝ) : P × Q :=
-  ((1 - cutoff ((2 * a + b) / 3) ((a + 2 * b) / 3) t) • (φ (c (max a (min t b)))).1 +
-    cutoff ((2 * a + b) / 3) ((a + 2 * b) / 3) t • x t, (φ (c a)).2)
+  ((1 - smoothStep ((2 * a + b) / 3) ((a + 2 * b) / 3) t) • (φ (c (max a (min t b)))).1 +
+    smoothStep ((2 * a + b) / 3) ((a + 2 * b) / 3) t • x t, (φ (c a)).2)
 
 /-- The path `c` up to the time `a`, then in the chart `φ` the path in the plaque of `c a` whose
 horizontal coordinate moves, between the times `(2a + b) / 3` and `(a + 2b) / 3`, from that of `c`
@@ -112,7 +94,7 @@ private theorem blendPath_of_lt {t : ℝ} (ht : a < t) :
 
 private theorem blendPath_of_lt_of_le (hab : a < b) {t : ℝ} (ht : a < t)
     (ht' : (a + 2 * b) / 3 ≤ t) : blendPath φ a b x c t = φ.symm (x t, (φ (c a)).2) := by
-  rw [blendPath_of_lt ht, blendCoord, cutoff_of_ge (by linarith) ht']
+  rw [blendPath_of_lt ht, blendCoord, smoothStep_of_ge (by linarith) ht']
   simp
 
 /-- The point of the blended path, in flat coordinates, lies in the target of the chart. -/
@@ -126,7 +108,7 @@ private theorem blendPath_mem_target (hφ : F.IsFoliationChart φ) (hab : a ≤ 
   have hca := φ.map_source (hc ⟨le_rfl, hab⟩)
   rw [blendCoord, htarget]
   rw [htarget] at hy hxt hca
-  have hβ := cutoff_mem_Icc ((2 * a + b) / 3) ((a + 2 * b) / 3) t
+  have hβ := smoothStep_mem_Icc ((2 * a + b) / 3) ((a + 2 * b) / 3) t
   exact ⟨hA hy.1 hxt.1 (sub_nonneg.2 hβ.2) hβ.1 (sub_add_cancel 1 _), hca.2⟩
 
 /-- Before the cutoff starts, the blended path is the original path. -/
@@ -139,7 +121,7 @@ private theorem blendPath_eq_of_le (hφ : F.IsFoliationChart φ) (hm : m ≠ 0) 
   have hab' : Icc a t ⊆ Icc a b := Icc_subset_Icc le_rfl htb
   have hw := hφ.snd_eq_of_isLeafwisePath hm hc (Icc_subset_Icc ha (htb.trans hb))
     (hcs.mono_left hab') h.le
-  rw [blendPath_of_lt h, blendCoord, cutoff_of_le (by linarith) ht,
+  rw [blendPath_of_lt h, blendCoord, smoothStep_of_le (by linarith) ht,
     max_eq_right (le_min h.le (h.le.trans htb)), min_eq_left htb, hw]
   simpa using φ.left_inv (hcs ⟨h.le, htb⟩)
 
@@ -166,15 +148,15 @@ private theorem isLeafwisePath_blendPath (hφ : F.IsFoliationChart φ) (hm : 1 �
         (by rw [min_eq_left h₂.le, max_eq_right hat.le, Function.comp_apply])
       filter_upwards [Ioo_mem_nhds hat h₂] with u hu
       rw [min_eq_left hu.2.le, max_eq_right hu.1.le, Function.comp_apply]
-    have hβ := (contDiff_cutoff ((2 * a + b) / 3) ((a + 2 * b) / 3)).contDiffWithinAt (s := Icc 0 1)
-      (x := t)
+    have hβ := (contDiff_smoothStep (n := 1) ((2 * a + b) / 3)
+      ((a + 2 * b) / 3)).contDiffWithinAt (s := Icc 0 1) (x := t)
     refine (hφ.isLeafwiseAt_symm_comp_mk hm (((contDiffWithinAt_const.sub hβ).smul hy).add
       (hβ.smul (hx t ⟨hat, ht.2⟩))) ht hmem).congr (nhdsWithin_le_nhds ?_) ht
     filter_upwards [Ioi_mem_nhds hat] with u hu
     exact blendPath_of_lt hu
   · -- After the cutoff ends, the horizontal coordinate is `x`.
-    rw [blendCoord, show cutoff ((2 * a + b) / 3) ((a + 2 * b) / 3) t = 1 from
-      cutoff_of_ge (by linarith) (by linarith)] at hmem
+    rw [blendCoord, show smoothStep ((2 * a + b) / 3) ((a + 2 * b) / 3) t = 1 from
+      smoothStep_of_ge (by linarith) (by linarith)] at hmem
     simp only [sub_self, zero_smul, one_smul, zero_add] at hmem
     refine (hφ.isLeafwiseAt_symm_comp_mk hm (hx t ⟨hat, ht.2⟩) ht hmem).congr
       (nhdsWithin_le_nhds ?_) ht
@@ -194,7 +176,7 @@ private theorem blendPath_eq_symm (hab : a < b) (hcs : MapsTo c (Icc a b) φ.sou
   rcases le_or_gt t b with htb | htb
   · rw [max_eq_right (le_min hat.le (hat.le.trans htb)), min_eq_left htb,
       ← hxeq t ⟨hat.le, htb⟩, ← add_smul, sub_add_cancel, one_smul]
-  · rw [cutoff_of_ge (by linarith) (by linarith), sub_self, zero_smul, one_smul, zero_add]
+  · rw [smoothStep_of_ge (by linarith) (by linarith), sub_self, zero_smul, one_smul, zero_add]
 
 end blendPath
 
@@ -238,7 +220,7 @@ private theorem continuousOn_blendPath {φ : PartialDiffeomorph I 𝓘(ℝ, P ×
       continuousWithinAt_fst.prodMk (hf.comp continuous_snd).continuousWithinAt
     ContinuousAt.comp_continuousWithinAt (x := (z, t)) (φ.continuousAt (hsrc z hz (hfm t)))
       ((hΓ (z, f t) ⟨hz, hIab (hfm t)⟩).comp_of_eq hf' hmaps rfl)
-  have hβ := ((contDiff_cutoff ((2 * a + b) / 3) ((a + 2 * b) / 3)).continuous.comp
+  have hβ := ((contDiff_smoothStep (n := 1) ((2 * a + b) / 3) ((a + 2 * b) / 3)).continuous.comp
     continuous_snd).continuousWithinAt (s := V ×ˢ Icc 0 1) (x := (z, t))
   have hxq : ContinuousWithinAt (fun q : N₀ × ℝ ↦ x q.2) (V ×ˢ Icc 0 1) (z, t) :=
     (hx t ⟨hat, ht.2⟩).comp continuousWithinAt_snd mapsTo_snd_prod
