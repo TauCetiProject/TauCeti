@@ -38,7 +38,8 @@ point is pullback along the point of the pullback along the inversion
 (`LineBundleClass.pullback_inv_point`). If an endomorphism `g` is adjoint to `f` for the
 pairing, then so are their powers (`LineBundleClass.pairing_comp_pow_eq_of_adjoint`). The classes
 satisfying the parallelogram law form a subgroup (`LineBundleClass.ParallelogramLaw.one`,
-`LineBundleClass.ParallelogramLaw.mul`, `LineBundleClass.ParallelogramLaw.inv`).
+`LineBundleClass.ParallelogramLaw.mul`, `LineBundleClass.ParallelogramLaw.inv`), and the
+parallelogram law is stable under base change (`LineBundleClass.ParallelogramLaw.baseChange`).
 
 ## References
 
@@ -286,6 +287,25 @@ lemma mul {c d : LineBundleClass G.left} (hc : ParallelogramLaw c) (hd : Paralle
 lemma inv {c : LineBundleClass G.left} (hc : ParallelogramLaw c) : ParallelogramLaw c⁻¹ :=
   fun T x y ↦ by
     simp only [pullback_inv, ← mul_inv, inv_pow, hc T x y]
+
+open scoped CategoryTheory.Obj in
+/-- **Base change of the parallelogram law.** If `c` satisfies the parallelogram law on `G`, its
+pull-back along the first projection satisfies it on the base change of `G` along any
+`s : S' ⟶ S`. -/
+lemma baseChange {c : LineBundleClass G.left} (hc : ParallelogramLaw c)
+    {S' : AlgebraicGeometry.Scheme.{u}} (s : S' ⟶ S) :
+    ParallelogramLaw (G := (Over.pullback s).obj G) (pullback (Limits.pullback.fst G.hom s) c) :=
+  (parallelogramLaw_iff _).2 fun T x y ↦ by
+    let e := (Over.mapPullbackAdj s).homEquiv T G
+    have hd : e.symm (x / y) = e.symm x / e.symm y := by
+      rw [div_eq_mul_inv, div_eq_mul_inv, Over.mapPullbackAdj_homEquiv_symm_mul,
+        Over.mapPullbackAdj_homEquiv_symm_inv]
+    -- the law at the transposed points `e.symm x` and `e.symm y`, read back on the base change
+    have := (parallelogramLaw_iff c).1 hc _ (e.symm x) (e.symm y)
+    rw [← Over.mapPullbackAdj_homEquiv_symm_mul, ← hd,
+      ← Over.mapPullbackAdj_homEquiv_symm_one s (T := T)] at this
+    simp only [e, ← pullback_left_pullback_fst] at this
+    exact this
 
 end ParallelogramLaw
 

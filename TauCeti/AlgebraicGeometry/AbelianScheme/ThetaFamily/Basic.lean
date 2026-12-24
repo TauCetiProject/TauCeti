@@ -244,7 +244,8 @@ variable {X : D.ThetaFamily S τ}
 /-- The class of the line bundle of an object has the class laws of `D`. -/
 theorem hasClassLaws (x : X.Object T) :
     D.HasClassLaws x.datum.action (LineBundleClass.mk x.datum.lineBundle) := by
-  have h := X.isThetaFamily.hasClassLaws.baseChange x
+  have h := X.isThetaFamily.hasClassLaws.baseChange x (ρ' := x.datum.action) fun a ↦
+    AbelianScheme.endBaseChange_apply_asHom_hom_hom_hom _ _ _
   rw [LineBundleClass.pullback_mk] at h
   exact h
 

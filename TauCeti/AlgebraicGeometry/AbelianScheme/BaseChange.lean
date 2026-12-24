@@ -93,16 +93,6 @@ lemma endBaseChange_apply_asHom_hom_hom_hom (A : AbelianScheme S) [IsCommMonObj 
   exact congrArg (fun h ↦ h.hom.hom.hom)
     (Functor.mapEndRingHom_apply_asHom (Over.pullback f).mapCommGrp _ e)
 
-/-- The base change of an endomorphism `e`, applied to a point `p` of the base change, transposes
-to `e` applied to the transposed point. -/
-lemma homEquiv_symm_comp_endBaseChange (A : AbelianScheme S) [IsCommMonObj A.toOver] (f : T ⟶ S)
-    {U : Over T} (p : U ⟶ (A.baseChange f).toOver) (e : End (CommGrp.mk A.toOver)) :
-    ((Over.mapPullbackAdj f).homEquiv U A.toOver).symm
-        (p ≫ (A.endBaseChange f e).asHom.hom.hom.hom : U ⟶ (A.baseChange f).toOver) =
-      ((Over.mapPullbackAdj f).homEquiv U A.toOver).symm p ≫ e.asHom.hom.hom.hom := by
-  rw [endBaseChange_apply_asHom_hom_hom_hom]
-  exact Adjunction.homEquiv_naturality_right_symm _ _ _
-
 /-- **Regular functions on the base change of an abelian scheme over a field are constant along
 the fibres.** For an abelian scheme `A` over a field `K` and a scheme `T` over `K`, a regular
 function on `A ×_K T` takes equal values at any two points with the same image in `T`. -/

@@ -15,7 +15,6 @@ import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.SelfAdjoint
 import TauCeti.NumberTheory.NumberField.CMField.Basic
 import TauCeti.NumberTheory.NumberField.CMField.Extension
 import TauCeti.NumberTheory.NumberField.CMField.SelfAdjointIdele.Basic
-import TauCeti.NumberTheory.NumberField.Global.Adeles.GaloisDescent
 import TauCeti.NumberTheory.NumberField.Global.Adeles.Norm.Galois
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.CM
 
