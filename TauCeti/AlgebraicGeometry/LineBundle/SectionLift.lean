@@ -345,11 +345,13 @@ theorem eq_of_apply_eq [TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible X'
     {ι : Type*} {s : ι → Γ(M, ⊤)} (hs : ⨆ i, M'.nonvanishingLocus (Φ (s i)) = ⊤)
     (h : ∀ i, Ψ (s i) = Φ (s i)) : Ψ = Φ := by
   obtain ⟨u, hu⟩ := hΦ.exists_units_eq_smul hΨ
-  have hu1 : (u : Γ(X', ⊤)) = 1 := sub_eq_zero.mp <|
-    TauCeti.AlgebraicGeometry.eq_zero_of_forall_smul_eq_zero_of_le_iSup_nonvanishingLocus hs.ge
-      fun i ↦ by rw [sub_smul, one_smul, ← hu, h, sub_self]
+  have h1 : M'.globalSectionsSmul u = 𝟙 M' :=
+    TauCeti.AlgebraicGeometry.hom_ext_of_iSup_nonvanishingLocus_eq_top hs _ _ fun i ↦ by
+      rw [Scheme.Modules.globalSectionsSmul_app_top_apply, ← hu, h]
+      simp
   funext t
-  rw [hu, hu1, one_smul]
+  rw [hu, ← Scheme.Modules.globalSectionsSmul_app_top_apply, h1]
+  simp
 
 section Proportional
 
