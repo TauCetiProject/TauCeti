@@ -123,14 +123,15 @@ instance subsingleton_modP_zero : Subsingleton (ModP (TruncatedWittVector p 0 R)
 
 /-- Truncation commutes with the Verschiebung modulo `p`. -/
 @[simp]
-theorem map_truncate_verschiebungModP (x : ModP (WittVector p R) p) :
+theorem map_wittVector_truncate_verschiebungModP (x : ModP (WittVector p R) p) :
     ModP.map p (WittVector.truncate (n + 1)) (WittVector.verschiebungModP x) =
       verschiebungModP n (ModP.map p (WittVector.truncate n) x) := by
   obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective x
   simp
 
 /-- Restriction commutes with the Verschiebung modulo `p`. -/
-theorem map_restrict_verschiebungModP {m : ℕ} (h : n ≤ m)
+@[simp]
+theorem map_truncate_verschiebungModP {m : ℕ} (h : n ≤ m)
     (x : ModP (TruncatedWittVector p m R) p) :
     ModP.map p (truncate (Nat.succ_le_succ h)) (verschiebungModP m x) =
       verschiebungModP n (ModP.map p (truncate h) x) := by
@@ -138,11 +139,26 @@ theorem map_restrict_verschiebungModP {m : ℕ} (h : n ≤ m)
   simp
 
 /-- The Verschiebung modulo `p` is natural in the ring `R`. -/
+@[simp]
 theorem map_map_verschiebungModP (f : R →+* S) (x : ModP (TruncatedWittVector p n R) p) :
     ModP.map p (map (n + 1) f) (verschiebungModP n x) =
       verschiebungModP n (ModP.map p (map n f) x) := by
   obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective x
   simp
+
+/-- The iterated Verschiebung modulo `p` at finite length is induced by the iterate on
+`W(R) / p`. -/
+theorem mapAddMonoidHom_iterateVerschiebung_map_wittVector_truncate (n s : ℕ)
+    (a : ModP (WittVector p R) p) :
+    ModP.mapAddMonoidHom p (iterateVerschiebung n s) (ModP.map p (WittVector.truncate n) a) =
+      ModP.map p (WittVector.truncate (n + s)) (WittVector.verschiebungModP^[s] a) := by
+  have h (x : WittVector p R) : WittVector.verschiebungModP^[s] (Ideal.Quotient.mk _ x) =
+      Ideal.Quotient.mk _ (WittVector.verschiebung^[s] x) :=
+    (Function.Semiconj.iterate_right (f := Ideal.Quotient.mk _)
+      (fun x ↦ (WittVector.verschiebungModP_mk x).symm) s x).symm
+  obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective a
+  rw [h, ModP.map_mk, ModP.mapAddMonoidHom_mk, iterateVerschiebung_wittVector_truncate,
+    ModP.map_mk]
 
 /-- Modulo `p`, the Frobenius `W_(n+1)(R) → W_n(R)` is the `p`-th power of the truncation. -/
 theorem map_frobenius_modP (x : ModP (TruncatedWittVector p (n + 1) R) p) :

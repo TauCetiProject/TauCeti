@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.WittVector.AdicLift
 public import TauCeti.RingTheory.WittVector.ModP.Basic
+public import TauCeti.RingTheory.WittVector.ResidueAlgebra
 public import TauCeti.RingTheory.WittVector.Truncated.Teichmuller
 
 import TauCeti.RingTheory.WittVector.Teichmuller.Congruence
@@ -24,14 +24,14 @@ homomorphism with the inverse of the Frobenius of `k` gives ring homomorphisms
 `x ^ (1 / p)`. They make `W_n(R) / p` a `k`-algebra, lift the structure map `k → R / p` through the
 zeroth coordinate, and satisfy `R ρ_(n+1) = ρ_n` and `F ρ_(n+1)(x) = ρ_n(x ^ p)`. For a ring
 homomorphism `W(k) → R`, such as the coefficient map of a complete discrete valuation ring with
-residue field `k`, this is the residue coefficient map of Hesselholt and Madsen.
+residue field `k`, the `k`-algebra structure on `R / p` is `WittVector.residueAlgebra`, and this is
+the residue coefficient map of Hesselholt and Madsen.
 
 ## Main definitions
 
 * `WittVector.teichmullerPowModP`: the ring homomorphism `R / p → W(R) / p`, `a ↦ [a] ^ p`.
 * `TruncatedWittVector.residueCoeffHom`: the residue coefficient map `ρ_n : k → W_n(R) / p`.
 * `TruncatedWittVector.residueCoeffAlgebra`: the resulting `k`-algebra structure on `W_n(R) / p`.
-* `WittVector.residueAlgebra`: the `k`-algebra structure on `R / p` for a `W(k)`-algebra `R`.
 
 ## Main results
 
@@ -97,35 +97,11 @@ theorem teichmullerPowModP_mk (a : R) :
   exact Ideal.Quotient.lift_mk ..
 
 /-- `a ↦ [a] ^ p` is natural in the ring `R`. -/
+@[simp]
 theorem map_teichmullerPowModP (f : R →+* S) (x : ModP R p) :
     ModP.map p (map f) (teichmullerPowModP p R x) = teichmullerPowModP p S (ModP.map p f x) := by
   obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective x
   simp
-
-section ResidueAlgebra
-
-variable (R) (k : Type*) [CommRing k] [CharP k p] [PerfectRing k p]
-
-/-- For a perfect ring `k` of characteristic `p` and a `W(k)`-algebra `R`, the reduction `R / p` is
-an algebra over `k = W(k) / p`. This is a definition and not an instance, because `R / p` may
-already carry a `k`-algebra structure. -/
-@[implicit_reducible]
-def residueAlgebra [Algebra (WittVector p k) R] : Algebra k (ModP R p) :=
-  (TauCeti.WittVector.residueHom (Ideal.mem_span_singleton_self (p : R))
-    (algebraMap (WittVector p k) R)).toAlgebra
-
-variable {k}
-
-/-- The structure map of `WittVector.residueAlgebra` sends the zeroth coordinate of `z : W(k)` to
-the class of the image of `z` in `R`. -/
-theorem algebraMap_residueAlgebra_coeff_zero [Algebra (WittVector p k) R] (z : WittVector p k) :
-    letI := residueAlgebra (p := p) R k
-    algebraMap k (ModP R p) (z.coeff 0) =
-      Ideal.Quotient.mk _ (algebraMap (WittVector p k) R z) :=
-  RingHom.congr_fun (TauCeti.WittVector.residueHom_comp_constantCoeff
-    (Ideal.mem_span_singleton_self (p : R)) (algebraMap (WittVector p k) R)) z
-
-end ResidueAlgebra
 
 end WittVector
 
@@ -196,7 +172,8 @@ theorem residueCoeffHom_mul_verschiebungModP (n : ℕ) (x : k)
 variable (p R k) in
 /-- The `k`-algebra structure on `W_n(R) / p` given by the residue coefficient map `ρ_n`. It is a
 definition and not an instance, because the structure map is not the obvious one: it sends `x` to
-`[a] ^ p` for a lift `a` of `x ^ (1 / p)`, not to the class of a Teichmüller representative. -/
+`[a ^ p] = [a] ^ p` for a lift `a` of `x ^ (1 / p)`. For an arbitrary lift `b` of `x`, the class of
+`[b]` depends on the choice of `b`. -/
 @[implicit_reducible]
 def residueCoeffAlgebra (n : ℕ) : Algebra k (ModP (TruncatedWittVector p n R) p) :=
   (residueCoeffHom p R k n).toAlgebra

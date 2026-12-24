@@ -171,20 +171,22 @@ theorem modifiedVerschiebung_eq_mul {v : R} {U : ModP (TruncatedWittVector p (n 
 
 /-- Truncation commutes with the modified Verschiebung. -/
 @[simp]
-theorem map_truncate_modifiedVerschiebung (v : R) (a : ModP (WittVector p R) p) :
+theorem map_wittVector_truncate_modifiedVerschiebung (v : R) (a : ModP (WittVector p R) p) :
     ModP.map p (WittVector.truncate (n + 1)) (WittVector.modifiedVerschiebung v a) =
       modifiedVerschiebung v n (ModP.map p (WittVector.truncate n) a) := by
   simp [WittVector.modifiedVerschiebung_apply, modifiedVerschiebung_apply]
 
 /-- Restriction commutes with the modified Verschiebung. -/
-theorem map_restrict_modifiedVerschiebung (v : R) {m : ℕ} (h : n ≤ m)
+@[simp]
+theorem map_truncate_modifiedVerschiebung (v : R) {m : ℕ} (h : n ≤ m)
     (a : ModP (TruncatedWittVector p m R) p) :
     ModP.map p (truncate (Nat.succ_le_succ h)) (modifiedVerschiebung v m a) =
       modifiedVerschiebung v n (ModP.map p (truncate h) a) := by
-  rw [modifiedVerschiebung_apply, map_mul, map_restrict_verschiebungModP, ModP.map_mk,
+  rw [modifiedVerschiebung_apply, map_mul, map_truncate_verschiebungModP, ModP.map_mk,
     truncate_teichmuller, modifiedVerschiebung_apply]
 
 /-- The modified Verschiebung is natural in the ring `R`. -/
+@[simp]
 theorem map_map_modifiedVerschiebung (f : R →+* S) (v : R)
     (a : ModP (TruncatedWittVector p n R) p) :
     ModP.map p (map (n + 1) f) (modifiedVerschiebung v n a) =
@@ -249,7 +251,7 @@ theorem iterateModifiedVerschiebung_succ (v : R) (n s : ℕ) :
 
 /-- The iterated modified Verschiebung at finite length is induced by the iterate on
 `W(R) / p`. -/
-theorem iterateModifiedVerschiebung_map_truncate (v : R) (n s : ℕ)
+theorem iterateModifiedVerschiebung_map_wittVector_truncate (v : R) (n s : ℕ)
     (a : ModP (WittVector p R) p) :
     iterateModifiedVerschiebung v n s (ModP.map p (WittVector.truncate n) a) =
       ModP.map p (WittVector.truncate (n + s)) ((WittVector.modifiedVerschiebung v)^[s] a) := by
@@ -258,21 +260,7 @@ theorem iterateModifiedVerschiebung_map_truncate (v : R) (n s : ℕ)
   | succ s ih =>
     rw [iterateModifiedVerschiebung_succ, AddMonoidHom.comp_apply, ih,
       Function.iterate_succ_apply']
-    exact (map_truncate_modifiedVerschiebung v _).symm
-
-/-- The iterated Verschiebung modulo `p` at finite length is induced by the iterate on
-`W(R) / p`. -/
-theorem mapAddMonoidHom_iterateVerschiebung_map_truncate (n s : ℕ)
-    (a : ModP (WittVector p R) p) :
-    ModP.mapAddMonoidHom p (iterateVerschiebung n s) (ModP.map p (WittVector.truncate n) a) =
-      ModP.map p (WittVector.truncate (n + s)) (WittVector.verschiebungModP^[s] a) := by
-  have h (x : WittVector p R) : WittVector.verschiebungModP^[s] (Ideal.Quotient.mk _ x) =
-      Ideal.Quotient.mk _ (WittVector.verschiebung^[s] x) :=
-    (Function.Semiconj.iterate_right (f := Ideal.Quotient.mk _)
-      (fun x ↦ (WittVector.verschiebungModP_mk x).symm) s x).symm
-  obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective a
-  rw [h, ModP.map_mk, ModP.mapAddMonoidHom_mk, iterateVerschiebung_wittVector_truncate,
-    ModP.map_mk]
+    exact (map_wittVector_truncate_modifiedVerschiebung v _).symm
 
 /-- **The iterates of the modified Verschiebung at finite length**, for `s + 1` steps starting
 from `W_n(R) / p`: `T^(s+1)(a) = [v] V^(s+1)([v] ^ (p + p ^ 2 + ⋯ + p ^ s) a)`. As `F` is the
@@ -286,21 +274,21 @@ theorem iterateModifiedVerschiebung_succ_eq (v : R) (n s : ℕ)
           (Ideal.Quotient.mk _ (teichmuller p n v) ^ (∑ j ∈ Finset.range s, p ^ (j + 1)) *
             a) := by
   obtain ⟨a, rfl⟩ := ModP.map_surjective p (WittVector.truncate_surjective p n R) a
-  rw [iterateModifiedVerschiebung_map_truncate, Function.iterate_succ_apply',
+  rw [iterateModifiedVerschiebung_map_wittVector_truncate, Function.iterate_succ_apply',
     WittVector.iterate_modifiedVerschiebung_eq, WittVector.modifiedVerschiebung_apply,
     ← Function.iterate_succ_apply' (f := WittVector.verschiebungModP), map_mul,
-    ← mapAddMonoidHom_iterateVerschiebung_map_truncate, map_mul, map_pow, ModP.map_mk,
+    ← mapAddMonoidHom_iterateVerschiebung_map_wittVector_truncate, map_mul, map_pow, ModP.map_mk,
     ModP.map_mk, wittVector_truncate_teichmuller, wittVector_truncate_teichmuller]
 
 /-- The `s`-fold iterate of the modified Verschiebung vanishes in `W_n(R) / p` for `n ≤ s`. -/
-theorem map_truncate_iterate_modifiedVerschiebung_eq_zero (v : R) {n s : ℕ} (h : n ≤ s)
+theorem map_wittVector_truncate_iterate_modifiedVerschiebung_eq_zero (v : R) {n s : ℕ} (h : n ≤ s)
     (a : ModP (WittVector p R) p) :
     ModP.map p (WittVector.truncate n) ((WittVector.modifiedVerschiebung v)^[s] a) = 0 := by
   induction n generalizing s with
   | zero => exact Subsingleton.elim _ _
   | succ n ih =>
     obtain ⟨s, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (Nat.ne_zero_of_lt h)
-    rw [Function.iterate_succ_apply', map_truncate_modifiedVerschiebung,
+    rw [Function.iterate_succ_apply', map_wittVector_truncate_modifiedVerschiebung,
       ih (Nat.le_of_succ_le_succ h), map_zero]
 
 end TruncatedWittVector
