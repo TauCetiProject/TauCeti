@@ -19,7 +19,8 @@ ring finite free of rank `n` over `k`.
 
 This file transports the standard group-algebra basis across
 `SpecialLinear.centerCoordinateIsoGroupAlgebra` to the represented center of `SLₙ`. It follows
-that the center coordinate ring is finite free and faithfully flat of rank `n`. In particular,
+that the center coordinate ring is finite free and faithfully flat of rank `n`. For `n = 0` the
+group `SL₀` is trivial, so its center is still finite and flat, but of rank `1`. In particular,
 the structure morphism from that center to the trivial group is a central isogeny. This is the
 finite-kernel input for the standard central isogeny from `SLₙ` to its adjoint form.
 
@@ -31,7 +32,7 @@ finite flat but nonreduced, exactly as the group-scheme statement requires.
 * `TauCeti.SpecialLinear.moduleFinite_centerCoordinate`: the represented center of `SLₙ` is
   finite over the ground field.
 * `TauCeti.SpecialLinear.moduleFaithfullyFlat_centerCoordinate`: it is faithfully flat.
-* `TauCeti.SpecialLinear.finrank_centerCoordinate`: its rank is `n`.
+* `TauCeti.SpecialLinear.finrank_centerCoordinate`: its rank is `n`, for positive `n`.
 * `TauCeti.SpecialLinear.centerDefiningIdeal_ne_augmentation`: for `1 < n`, the scheme-theoretic
   center `Z(SLₙ) = μₙ` is nontrivial over every field.
 * `TauCeti.SpecialLinear.isCentralIsogeny_centerStructureMorphism`: the center's structure
@@ -45,7 +46,7 @@ finite flat but nonreduced, exactly as the group-scheme statement requires.
 
 public section
 
-open CategoryTheory
+open CategoryTheory WithConv
 
 namespace TauCeti
 
@@ -67,20 +68,34 @@ private noncomputable def centerCoordinateLinearEquiv (hn : 0 < n) :
     (ConcreteCategory.bijective_of_isIso (centerCoordinateIsoGroupAlgebra n hn).hom)
 
 /-- The represented center coordinate algebra of `SLₙ` is a free module over the ground field. -/
-theorem moduleFree_centerCoordinate (hn : 0 < n) :
+theorem moduleFree_centerCoordinate :
     Module.Free k
       (CommHopfAlgCat.quotient (coordinateHopfAlgebra k n)
-        (CommHopfAlgCat.centerDefiningIdeal (coordinateHopfAlgebra k n))) := by
-  let _ : Module.Free k (MonoidAlgebra k (Multiplicative (ZMod n))) := by
-    infer_instance
-  exact Module.Free.of_equiv (centerCoordinateLinearEquiv n hn).symm
+        (CommHopfAlgCat.centerDefiningIdeal (coordinateHopfAlgebra k n))) :=
+  inferInstance
+
+/-- The coordinate algebra of the trivial group `SL₀` is the ground field, so it is finite. -/
+private theorem moduleFinite_coordinateHopfAlgebra_zero :
+    Module.Finite k (coordinateHopfAlgebra k 0) := by
+  -- The trivial group has one point over its own coordinate algebra, so the identity is the
+  -- composite of the counit and the unit.
+  have : Subsingleton (WithConv (coordinateHopfAlgebra k 0 →ₐ[k] coordinateHopfAlgebra k 0)) :=
+    (pointsMulEquiv (R := k) 0).injective.subsingleton
+  have h := congrArg ofConv (Subsingleton.elim
+    (toConv ((Algebra.ofId k (coordinateHopfAlgebra k 0)).comp
+      (Bialgebra.counitAlgHom k (coordinateHopfAlgebra k 0))))
+    (toConv (AlgHom.id k (coordinateHopfAlgebra k 0))))
+  exact .of_surjective (Algebra.linearMap k _) fun x ↦ ⟨_, DFunLike.congr_fun h x⟩
 
 /-- The represented center coordinate algebra of `SLₙ` is finite as a module over the ground
 field. -/
-theorem moduleFinite_centerCoordinate (hn : 0 < n) :
+theorem moduleFinite_centerCoordinate :
     Module.Finite k
       (CommHopfAlgCat.quotient (coordinateHopfAlgebra k n)
         (CommHopfAlgCat.centerDefiningIdeal (coordinateHopfAlgebra k n))) := by
+  obtain rfl | hn := n.eq_zero_or_pos
+  · have := moduleFinite_coordinateHopfAlgebra_zero (k := k)
+    infer_instance
   let _ : NeZero n := ⟨Nat.ne_of_gt hn⟩
   let _ : Module.Finite k (MonoidAlgebra k (Multiplicative (ZMod n))) := by
     infer_instance
@@ -88,23 +103,23 @@ theorem moduleFinite_centerCoordinate (hn : 0 < n) :
 
 /-- The represented center coordinate algebra of `SLₙ` is a finite-type algebra over the ground
 field. -/
-theorem finiteType_centerCoordinate (hn : 0 < n) :
+theorem finiteType_centerCoordinate :
     Algebra.FiniteType k
       (CommHopfAlgCat.quotient (coordinateHopfAlgebra k n)
-        (CommHopfAlgCat.centerDefiningIdeal (coordinateHopfAlgebra k n))) := by
-  exact (moduleFinite_centerCoordinate n hn).finiteType
+        (CommHopfAlgCat.centerDefiningIdeal (coordinateHopfAlgebra k n))) :=
+  (moduleFinite_centerCoordinate n).finiteType
 
 /-- The represented center coordinate algebra of `SLₙ` is faithfully flat over the ground
 field. -/
-theorem moduleFaithfullyFlat_centerCoordinate (hn : 0 < n) :
+theorem moduleFaithfullyFlat_centerCoordinate :
     Module.FaithfullyFlat k
       (CommHopfAlgCat.quotient (coordinateHopfAlgebra k n)
         (CommHopfAlgCat.centerDefiningIdeal (coordinateHopfAlgebra k n))) := by
-  let _ : NeZero n := ⟨Nat.ne_of_gt hn⟩
-  let _ : Module.FaithfullyFlat k (MonoidAlgebra k (Multiplicative (ZMod n))) := by
-    infer_instance
-  exact Module.FaithfullyFlat.of_linearEquiv k
-    (MonoidAlgebra k (Multiplicative (ZMod n))) (centerCoordinateLinearEquiv n hn)
+  have := (Bialgebra.counitAlgHom k
+      (CommHopfAlgCat.quotient (coordinateHopfAlgebra k n)
+        (CommHopfAlgCat.centerDefiningIdeal (coordinateHopfAlgebra k n)))
+      ).toRingHom.domain_nontrivial
+  infer_instance
 
 /-- The represented center coordinate algebra of `SLₙ` has rank `n` over the ground field. -/
 theorem finrank_centerCoordinate (hn : 0 < n) :
@@ -127,8 +142,9 @@ theorem centerDefiningIdeal_ne_augmentation {n : ℕ} (hn : 1 < n) :
   omega
 
 /-- The structure morphism from the represented center of `SLₙ` to the trivial group is a
-central isogeny. The kernel is the center itself, identified with the finite flat group `μₙ`. -/
-theorem isCentralIsogeny_centerStructureMorphism (hn : 0 < n) :
+central isogeny. The kernel is the center itself, which for `n ≠ 0` is identified with the finite
+flat group `μₙ`. -/
+theorem isCentralIsogeny_centerStructureMorphism :
     CommHopfAlgCat.IsCentralIsogeny
       (CommHopfAlgCat.ofHom
         (Bialgebra.unitBialgHom k
@@ -137,11 +153,11 @@ theorem isCentralIsogeny_centerStructureMorphism (hn : 0 < n) :
   let _ : Module.Finite k
       (CommHopfAlgCat.quotient (coordinateHopfAlgebra k n)
         (CommHopfAlgCat.centerDefiningIdeal (coordinateHopfAlgebra k n))) :=
-    moduleFinite_centerCoordinate n hn
+    moduleFinite_centerCoordinate n
   let _ : Module.FaithfullyFlat k
       (CommHopfAlgCat.quotient (coordinateHopfAlgebra k n)
         (CommHopfAlgCat.centerDefiningIdeal (coordinateHopfAlgebra k n))) :=
-    moduleFaithfullyFlat_centerCoordinate n hn
+    moduleFaithfullyFlat_centerCoordinate n
   let _ : Coalgebra.IsCocomm k
       (CommHopfAlgCat.quotient (coordinateHopfAlgebra k n)
         (CommHopfAlgCat.centerDefiningIdeal (coordinateHopfAlgebra k n))) :=
