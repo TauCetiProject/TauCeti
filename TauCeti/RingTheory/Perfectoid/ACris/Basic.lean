@@ -155,10 +155,11 @@ theorem isDPMorphism_presentation_symm (hξ : (fontaineKernel R) = span {ξ}) :
 
 /-- The crystalline map induced by a ring homomorphism on the untilts. -/
 def map (f : R →+* S) : ACris p R →+* ACris p S :=
-  periodPDEnvelopeOfIdeal.Completion.map p (Wmap f) (ker_fontaineTheta_le_comap p f)
+  periodPDEnvelopeOfIdeal.Completion.map p (Wmap f) (ker_fontaineTheta_le_comap (p := p) f)
 
 theorem map_def (f : R →+* S) :
-    map p f = periodPDEnvelopeOfIdeal.Completion.map p (Wmap f) (ker_fontaineTheta_le_comap p f) :=
+    map p f = periodPDEnvelopeOfIdeal.Completion.map p (Wmap f)
+      (ker_fontaineTheta_le_comap (p := p) f) :=
   (rfl)
 
 /-- The induced crystalline map is continuous for the p-adic topologies. -/
@@ -170,14 +171,14 @@ theorem continuous_map (f : R →+* S) : Continuous (map p f) :=
 theorem map_of (f : R →+* S) (x : Env R) :
     map p f (algebraMap (Env R) (ACris p R) x) =
       algebraMap (Env S) (ACris p S)
-        ((Wmap f).mapPeriodPDEnvelopeOfIdeal (ker_fontaineTheta_le_comap p f) x) :=
+        ((Wmap f).mapPeriodPDEnvelopeOfIdeal (ker_fontaineTheta_le_comap (p := p) f) x) :=
   periodPDEnvelopeOfIdeal.Completion.map_of p _ _ x
 
 /-- Maps of untilts induce maps preserving the completed divided powers. -/
 theorem isDPMorphism_map (f : R →+* S) :
     DividedPowers.IsDPMorphism (dividedPowers p (fontaineKernel R))
       (dividedPowers p (fontaineKernel S)) (map p f) :=
-  periodPDEnvelopeOfIdeal.Completion.isDPMorphism_map p _ (ker_fontaineTheta_le_comap p f)
+  periodPDEnvelopeOfIdeal.Completion.isDPMorphism_map p _ (ker_fontaineTheta_le_comap (p := p) f)
 
 @[simp]
 theorem map_algebraMap (f : R →+* S) (x : W R) :
@@ -195,7 +196,7 @@ theorem map_comp (g : S →+* T) (f : R →+* S) :
   unfold map
   simp only [PreTilt.map_comp, _root_.WittVector.map_comp]
   exact periodPDEnvelopeOfIdeal.Completion.map_comp p (Wmap f) (Wmap g)
-    (ker_fontaineTheta_le_comap p f) (ker_fontaineTheta_le_comap p g)
+    (ker_fontaineTheta_le_comap (p := p) f) (ker_fontaineTheta_le_comap (p := p) g)
 
 /-- The extension of Witt Frobenius to the completed envelope of the Fontaine kernel. -/
 def wittFrobenius : ACris p R →+* ACris p R :=
@@ -594,7 +595,7 @@ theorem ACris.presentation_map (hξ : (fontaineKernel R) = span {ξ})
     (hη : (fontaineKernel S) = span {η}) (f : R →+* S) (x : ACris p R) :
     presentation p hη (map p f x) = Principal.map p hξ hη f (presentation p hξ x) :=
   periodPDEnvelopeOfIdeal.Completion.presentation_map p (Wmap f)
-    (ker_fontaineTheta_le_comap p f) hξ hη x
+    (ker_fontaineTheta_le_comap (p := p) f) hξ hη x
 
 namespace ACris
 
