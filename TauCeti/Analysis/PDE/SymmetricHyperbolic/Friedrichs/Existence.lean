@@ -198,7 +198,7 @@ private theorem exists_isClassicalSolution_of_bounds (hn : n ≠ 0) {S : LinearS
 /-- **Existence for `A⁰ = 1` with finite regularity.** For a system with `n ≥ 1`, `A⁰ = 1`,
 symmetric `Aʲ`, coefficients of class `C^(n+3)` with bounded derivatives of order at most `n + 3`,
 and compactly supported data `u₀` and `F` of class `C^(n+3)`, there is a classical solution of
-`L u = F` on `[0, T]`, `T > 0`, with `u(0) = u₀` which vanishes outside a ball. -/
+`L u = F` on `[0, T]` with `u(0) = u₀` which vanishes outside a ball. -/
 theorem exists_isClassicalSolution_of_A0_eq_one_of_contDiff [NeZero n] {S : LinearSystem n N}
     (hA0 : ∀ t x, S.A0 t x = 1) (hsymm : ∀ j t x, (S.A j t x).IsSymm)
     (hAs : ∀ j, ContDiff ℝ (n + 3 : ℕ) fun p : ℝ × EuclideanSpace ℝ (Fin n) =>
@@ -212,10 +212,14 @@ theorem exists_isClassicalSolution_of_A0_eq_one_of_contDiff [NeZero n] {S : Line
         Matrix.of.symm (S.B q.1 q.2)) p‖ ≤ C)
     {u₀ : EuclideanSpace ℝ (Fin n) → Fin N → ℝ} (hu₀ : ContDiff ℝ (n + 3 : ℕ) u₀)
     (hu₀c : HasCompactSupport u₀) {F : ℝ → EuclideanSpace ℝ (Fin n) → Fin N → ℝ}
-    (hF : ContDiff ℝ (n + 3 : ℕ) (uncurry F)) (hFc : HasCompactSupport (uncurry F)) {T : ℝ}
-    (hT : 0 < T) :
+    (hF : ContDiff ℝ (n + 3 : ℕ) (uncurry F)) (hFc : HasCompactSupport (uncurry F)) (T : ℝ) :
     ∃ u : ℝ → EuclideanSpace ℝ (Fin n) → Fin N → ℝ, S.IsClassicalSolution F T u ∧ u 0 = u₀ ∧
       ∃ R, ∀ t ∈ Icc 0 T, ∀ x, R < ‖x‖ → u t x = 0 := by
+  -- For `T < 0` the slab is empty and the constant `u₀` is a solution.
+  rcases lt_or_ge T 0 with hT | hT
+  · exact ⟨fun _ ↦ u₀, (S.isClassicalSolution_iff F T _).2 ⟨by simp [Icc_eq_empty_of_lt hT],
+      fun t ht ↦ (lt_asymm (ht.1.trans ht.2) hT).elim⟩, rfl, 0,
+      fun t ht ↦ ((ht.1.trans ht.2).not_gt hT).elim⟩
   -- One constant `K` bounds all derivatives of order at most `n + 3` of the coefficients.
   obtain ⟨K, hK⟩ : ∃ K, ∀ m ≤ n + 3, ∀ p : ℝ × EuclideanSpace ℝ (Fin n),
       (∀ j, ‖iteratedFDeriv ℝ m (fun q : ℝ × EuclideanSpace ℝ (Fin n) =>
@@ -239,17 +243,17 @@ theorem exists_isClassicalSolution_of_A0_eq_one_of_contDiff [NeZero n] {S : Line
   exact exists_isClassicalSolution_of_bounds (NeZero.ne n) hA0 hsymm hAs hBs
     (μ := (n * N * K + 1)⁻¹) (by positivity)
     (fun j t x ξ ↦ cfl_of_abs_le (fun p q ↦ by
-      simpa using ((hAs j).norm_iteratedFDeriv_matrix_apply_prodMk_le 0 (by simp) t x p q).trans
-        ((hK 0 (Nat.zero_le _) (t, x)).1 j)) ξ)
-    (fun j t p q k hk x ↦ ((hAs j).norm_iteratedFDeriv_matrix_apply_prodMk_le k
-      (by exact_mod_cast hk) t x p q).trans ((hK k hk (t, x)).1 j))
-    (fun t p q k hk x ↦ (hBs.norm_iteratedFDeriv_matrix_apply_prodMk_le k
-      (by exact_mod_cast hk) t x p q).trans (hK k hk (t, x)).2)
+      simpa using ((hAs j).contDiffAt.norm_iteratedFDeriv_matrix_apply_prodMk_le 0 (by simp)
+        p q).trans ((hK 0 (Nat.zero_le _) (t, x)).1 j)) ξ)
+    (fun j t p q k hk x ↦ ((hAs j).contDiffAt.norm_iteratedFDeriv_matrix_apply_prodMk_le k
+      (by exact_mod_cast hk) p q).trans ((hK k hk (t, x)).1 j))
+    (fun t p q k hk x ↦ (hBs.contDiffAt.norm_iteratedFDeriv_matrix_apply_prodMk_le k
+      (by exact_mod_cast hk) p q).trans (hK k hk (t, x)).2)
     hu₀ hu₀C hF (fun t k hk x ↦ (hF.contDiffAt.norm_iteratedFDeriv_prod_right_le k
       (by exact_mod_cast hk)).trans (hFC k hk (t, x))) (le_max_of_le_left hR₀.le)
     (fun x hx i ↦ ((habs x i).trans (hu₀R x (subset_tsupport _ hx))).trans (le_max_left _ _))
     (fun t x hx i ↦ (((habs x i).trans (norm_snd_le ((t, x) : ℝ × _))).trans
-      (hFR (t, x) (subset_tsupport _ hx))).trans (le_max_right _ _)) hT.le
+      (hFR (t, x) (subset_tsupport _ hx))).trans (le_max_right _ _)) hT
 
 /-- **Existence for `A⁰ = 1`.** For a system with `n ≥ 1`, `A⁰ = 1`, symmetric `Aʲ`,
 coefficients `C_b^∞` (smooth with bounded derivatives of every order) and smooth compactly
@@ -267,11 +271,11 @@ theorem exists_isClassicalSolution_of_A0_eq_one [NeZero n] {S : LinearSystem n N
         Matrix.of.symm (S.B q.1 q.2)) p‖ ≤ C)
     {u₀ : EuclideanSpace ℝ (Fin n) → Fin N → ℝ} (hu₀ : ContDiff ℝ ∞ u₀)
     (hu₀c : HasCompactSupport u₀) {F : ℝ → EuclideanSpace ℝ (Fin n) → Fin N → ℝ}
-    (hF : ContDiff ℝ ∞ (uncurry F)) (hFc : HasCompactSupport (uncurry F)) {T : ℝ} (hT : 0 < T) :
+    (hF : ContDiff ℝ ∞ (uncurry F)) (hFc : HasCompactSupport (uncurry F)) {T : ℝ} (_hT : 0 < T) :
     ∃ u : ℝ → EuclideanSpace ℝ (Fin n) → Fin N → ℝ, S.IsClassicalSolution F T u ∧ u 0 = u₀ ∧
       ∃ R, ∀ t ∈ Icc 0 T, ∀ x, R < ‖x‖ → u t x = 0 :=
   exists_isClassicalSolution_of_A0_eq_one_of_contDiff hA0 hsymm
     (fun j ↦ (hAs j).of_le (by simp)) (hBs.of_le (by simp)) (fun m _ ↦ hbd m)
-    (hu₀.of_le (by simp)) hu₀c (hF.of_le (by simp)) hFc hT
+    (hu₀.of_le (by simp)) hu₀c (hF.of_le (by simp)) hFc T
 
 end TauCeti.SymmetricHyperbolic

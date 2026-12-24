@@ -53,7 +53,7 @@ derivatives entrywise is again smooth with bounded derivatives entrywise
 
 The entries of the slices `y ↦ P (t, y)` of a `C^n` matrix-valued map on a product are `C^n`
 (`ContDiff.matrix_apply_prodMk`), with iterated derivatives bounded by the joint ones
-(`ContDiff.norm_iteratedFDeriv_matrix_apply_prodMk_le`); this is how bounds on the derivatives of
+(`ContDiffAt.norm_iteratedFDeriv_matrix_apply_prodMk_le`); this is how bounds on the derivatives of
 the coefficients of an evolution equation pass to its time slices.
 -/
 
@@ -232,18 +232,19 @@ theorem ContDiff.matrix_apply_prodMk (hP : ContDiff 𝕜 n fun p ↦ Matrix.of.s
   have h := (contDiff_pi.1 (contDiff_pi.1 hP i) j).comp (contDiff_const (c := t).prodMk contDiff_id)
   simpa only [Function.comp_def, Matrix.of_symm_apply, id] using h
 
-/-- The iterated derivatives of order `k ≤ n` of an entry of a slice `y ↦ P (t, y)` of a `C^n`
-matrix-valued map `P` are bounded by the joint iterated derivatives of `P`. -/
-theorem ContDiff.norm_iteratedFDeriv_matrix_apply_prodMk_le
-    (hP : ContDiff 𝕜 n fun p ↦ Matrix.of.symm (P p)) (k : ℕ) (hk : k ≤ n) (t : E) (y : F) (i : l)
+/-- The iterated derivatives of order `k ≤ n` at `y` of an entry of a slice `y ↦ P (t, y)` of a
+matrix-valued map `P` that is `C^n` at `(t, y)` are bounded by the joint iterated derivatives of
+`P` there. -/
+theorem ContDiffAt.norm_iteratedFDeriv_matrix_apply_prodMk_le {t : E} {y : F}
+    (hP : ContDiffAt 𝕜 n (fun p ↦ Matrix.of.symm (P p)) (t, y)) (k : ℕ) (hk : k ≤ n) (i : l)
     (j : m) : ‖iteratedFDeriv 𝕜 k (fun y ↦ P (t, y) i j) y‖ ≤
       ‖iteratedFDeriv 𝕜 k (fun p ↦ Matrix.of.symm (P p)) (t, y)‖ := by
   set L : (l → m → 𝕜) →L[𝕜] 𝕜 := (ContinuousLinearMap.proj (R := 𝕜) (φ := fun _ : m ↦ 𝕜) j).comp
     (ContinuousLinearMap.proj (φ := fun _ : l ↦ m → 𝕜) i)
   have hL : ‖L‖ ≤ 1 := L.opNorm_le_bound zero_le_one fun v ↦ by
     simpa [L] using (norm_le_pi_norm (v i) j).trans (norm_le_pi_norm v i)
-  have hs : ContDiff 𝕜 n fun y ↦ Matrix.of.symm (P (t, y)) :=
-    hP.comp (contDiff_const.prodMk contDiff_id)
+  have hs : ContDiffAt 𝕜 n (fun y ↦ Matrix.of.symm (P (t, y))) y :=
+    hP.comp y (contDiffAt_const.prodMk contDiffAt_id)
   have he : (fun y ↦ P (t, y) i j) = L ∘ fun y ↦ Matrix.of.symm (P (t, y)) := by
     funext y
     simp only [L, Function.comp_apply, ContinuousLinearMap.comp_apply,
@@ -251,10 +252,10 @@ theorem ContDiff.norm_iteratedFDeriv_matrix_apply_prodMk_le
   calc ‖iteratedFDeriv 𝕜 k (fun y ↦ P (t, y) i j) y‖
       = ‖iteratedFDeriv 𝕜 k (L ∘ fun y ↦ Matrix.of.symm (P (t, y))) y‖ := by rw [he]
     _ ≤ ‖L‖ * ‖iteratedFDeriv 𝕜 k (fun y ↦ Matrix.of.symm (P (t, y))) y‖ :=
-      L.norm_iteratedFDeriv_comp_left hs.contDiffAt hk
+      L.norm_iteratedFDeriv_comp_left hs hk
     _ ≤ 1 * ‖iteratedFDeriv 𝕜 k (fun p ↦ Matrix.of.symm (P p)) (t, y)‖ := by
       gcongr
-      exact hP.contDiffAt.norm_iteratedFDeriv_prod_right_le k hk
+      exact hP.norm_iteratedFDeriv_prod_right_le k hk
     _ = _ := one_mul _
 
 end Slice
