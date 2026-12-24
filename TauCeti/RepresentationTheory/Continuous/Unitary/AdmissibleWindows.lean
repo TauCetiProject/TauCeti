@@ -26,7 +26,8 @@ the Duflo–Moore operator, without assuming unimodularity of `G`.
   nonzero signal `a`, then `π.coeffPMap μ u` has full domain, so `u` is admissible. The proof uses
   the closed graph space projection `LinearPMap.graphFst` (and its intertwining packaging
   `LinearPMap.graphFstIntertwiningMap` for `LinearPMap.graphSpaceRepresentation`) together with
-  Schur's lemma (`ContRepresentation.IsTopologicallyIrreducible.exists_eq_smul_one`).
+  Schur's lemma for intertwining maps
+  (`ContRepresentation.IsTopologicallyIrreducible.surjective_of_ne_zero`).
 * **Density from a single nonzero matrix coefficient**
   (`ContRepresentation.IsTopologicallyIrreducible.dense_squareIntegrableVectors_of_memLp`):
   combining the one-coefficient criterion with right-translation rescaling by the modular character
@@ -81,38 +82,15 @@ theorem mem_squareIntegrableVectors_of_memLp [MeasurableMul G] [μ.IsMulLeftInva
     (isClosed_coeffPMap (π := π) (μ := μ) u).completeSpace_graphSpace
   have heq := hu.isEquivariant_coeffPMap (μ := μ) u
   have hGu := LinearPMap.isUnitary_graphSpaceRepresentation heq hu μ.isUnitary_leftRegular
-  let P := LinearPMap.graphFstIntertwiningMap heq
-  let S : H →L[ℂ] H := P.toContinuousLinearMap ∘L (P.adjoint hGu hu).toContinuousLinearMap
-  have hcomm (g : G) : π g * S = S * π g :=
-    ((P.comp (P.adjoint hGu hu)).isIntertwining' g).symm
-  obtain ⟨c, hc⟩ := hirr.exists_eq_smul_one hu hcomm
-  have hS (x : H) : P.toContinuousLinearMap (P.toContinuousLinearMap.adjoint x) = c • x := by
-    simpa only [S, ContIntertwiningMap.toContinuousLinearMap_adjoint,
-      ContinuousLinearMap.comp_apply, smul_apply, one_apply_eq_self] using
-      DFunLike.congr_fun hc x
-  have hc0 : c ≠ 0 := by
-    rintro rfl
-    have hcomp0 :
-        P.toContinuousLinearMap.adjoint.adjoint ∘L P.toContinuousLinearMap.adjoint = 0 := by
-      ext x
-      simpa [ContinuousLinearMap.adjoint_adjoint] using hS x
-    have hPadj0 : P.toContinuousLinearMap.adjoint = 0 :=
-      ContinuousLinearMap.adjoint_comp_self_eq_zero_iff.1 hcomp0
-    have hP0 : P.toContinuousLinearMap = 0 :=
-      ContinuousLinearMap.adjoint.map_eq_zero_iff.1 hPadj0
-    have ha0' : a = 0 := by
-      simpa [P, LinearPMap.toContinuousLinearMap_graphFstIntertwiningMap,
-        LinearPMap.graphFst_toGraphSpace] using
-        DFunLike.congr_fun hP0
-          ((π.coeffPMap μ u).toGraphSpace ⟨a, mem_coeffPMap_domain_iff.2 hsq⟩)
-    exact ha₀ ha0'
+  have hP : LinearPMap.graphFstIntertwiningMap heq ≠ 0 := fun h ↦ ha₀ <| by
+    simpa using DFunLike.congr_fun h
+      ((π.coeffPMap μ u).toGraphSpace ⟨a, mem_coeffPMap_domain_iff.2 hsq⟩)
   refine mem_squareIntegrableVectors_iff_coeffPMap_domain_eq_top.2 ?_
   rw [← LinearPMap.range_graphFst]
-  refine LinearMap.range_eq_top.2 fun x ↦ ⟨c⁻¹ • P.toContinuousLinearMap.adjoint x, ?_⟩
-  have hx : P.toContinuousLinearMap (c⁻¹ • P.toContinuousLinearMap.adjoint x) = x := by
-    rw [map_smul, hS, inv_smul_smul₀ hc0]
-  simpa only [P, LinearPMap.toContinuousLinearMap_graphFstIntertwiningMap,
-    ContinuousLinearMap.coe_coe] using hx
+  refine LinearMap.range_eq_top.2 fun x ↦ ?_
+  obtain ⟨z, hz⟩ := hirr.surjective_of_ne_zero hGu hu hP x
+  exact ⟨z, by rw [ContinuousLinearMap.coe_coe, LinearPMap.graphFst_apply, ← hz,
+    LinearPMap.graphFstIntertwiningMap_apply]⟩
 
 /-- If a topologically irreducible unitary representation on a complex Hilbert space has a single
 nonzero matrix coefficient `⟪π(·) u, a⟫` in `L²(μ)` with `u ≠ 0` and `a ≠ 0`, for a left-invariant

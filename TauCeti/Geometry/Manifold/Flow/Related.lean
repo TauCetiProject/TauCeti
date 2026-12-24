@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Flow.Complete
+import TauCeti.Geometry.Manifold.IntegralCurve.Interval
 
 /-!
 # Naturality of maximal flows under related maps
@@ -16,16 +17,28 @@ interval through `f x`. If `Y` has unique integral curves, the maximal flows int
 on the source flow domain. Surjectivity of `f` therefore lets completeness descend from
 `X` to `Y`, without requiring an inverse or a submersion hypothesis.
 
-Unlike the diffeomorphism case, the flow identity is only asserted on the source domain:
-a related map can collapse an escaping trajectory to a stationary point, so the target
-flow may exist longer. Outside the source domain its junk value need not intertwine.
+The target solution can exist longer than the source solution. If existence at `(t, f x)`
+implies existence at `(t, x)`, then `f` intertwines the time-`t` maps at `x` even when neither
+solution exists at that time. In that case both maps take their initial values. The comparison
+requires `Y` to be `C¹` only at points in the image of `f` on a Hausdorff target, which may have
+boundary (`MDifferentiable.apply_flowOf_of_mem_imp`).
 
-A **proper** map rules this out when both fields are `C¹`. Over a compact time interval the
-integral curve of `X` through `x` stays in the preimage of a compact arc of the integral curve
-of `Y` through `f x`. That preimage is compact, so by the escape lemma the two maximal intervals
+Suppose `f` is **proper**, both fields are `C¹`, both manifolds are Hausdorff and boundaryless,
+and the source model space is complete. Over a compact time interval in the target domain, the
+source curve stays in the preimage of a compact target arc for as long as it exists. That
+preimage is compact, so by the escape lemma the two maximal intervals
 coincide (`MDifferentiable.maximalIntegralCurveInterval_eq_of_isProperMap`). Hence the flow
 domain of `X` is the preimage of that of `Y`, the flows intertwine at every time, and
 completeness lifts from `Y` to `X` (`MDifferentiable.isCompleteVectorField_of_isProperMap`).
+
+Naturality is also local. A map that is differentiable at the points of a trajectory segment of
+a `C¹` field `X` and relates `X` to a `C¹` field `Y` there carries this segment to the trajectory
+segment of `Y` of the same length, which is therefore defined
+(`TauCeti.mem_flowDomain_and_apply_flowOf`). This rests on the fact that an integral curve of a
+`C¹` field on a closed time segment is a trajectory of its maximal flow
+(`IsMIntegralCurveOn.mem_flowDomain_and_flowOf_eq`): by uniqueness the trajectory follows the
+curve while it is defined, so it stays in a compact set and cannot escape before the end. This
+is how a time map of one flow that preserves a second field commutes with the flow of that field.
 
 The proofs use `IsMIntegralCurveOn.map_of_mfderiv_eq` and the witness and uniqueness
 characterizations of `maximalIntegralCurve`.
@@ -76,7 +89,29 @@ theorem isCompleteVectorField_of_surjective (hf : MDifferentiable I I' f)
   rw [← hX.maximalIntegralCurveInterval_eq_univ x]
   exact hf.maximalIntegralCurveInterval_subset hXY x
 
-variable [T2Space M'] [IsManifold I' 1 M'] [BoundarylessManifold I' M']
+variable [T2Space M'] [IsManifold I' 1 M']
+
+/-- A differentiable map relating `X` to `Y` intertwines the time-`t` maps at `x` whenever
+existence at `(t, f x)` implies existence at `(t, x)`. This includes times outside both domains.
+Only `Y` needs regularity, and only at points in the image of `f`. -/
+theorem apply_flowOf_of_mem_imp (hf : MDifferentiable I I' f)
+    (hY : ∀ z, CMDiffAt 1 (fun y ↦ (⟨y, Y y⟩ : TangentBundle I' M')) (f z))
+    (hXY : ∀ x, mfderiv I I' f x (X x) = Y (f x)) {t : ℝ} {x : M}
+    (h : (t, f x) ∈ flowDomain Y → (t, x) ∈ flowDomain X) :
+    f (flowOf X t x) = flowOf Y t (f x) := by
+  by_cases ht : (t, x) ∈ flowDomain X
+  · rw [mem_flowDomain] at ht
+    obtain ⟨γ, a, b, hγ, hγ₀, h₀, htγ, heq⟩ :=
+      exists_isMIntegralCurveOn_maximalIntegralCurve_eq ht
+    obtain ⟨δ, c, d, hδ, hδ₀, h₀', htδ, heq'⟩ := exists_isMIntegralCurveOn_maximalIntegralCurve_eq
+      (hf.maximalIntegralCurveInterval_subset hXY x ht)
+    -- Compare the two solution witnesses on the segment, in either time direction.
+    have hfγ := hγ.map_of_mfderiv_eq (fun s _ ↦ hf (γ s)) (fun s _ ↦ hXY (γ s))
+    rw [flowOf_apply, flowOf_apply, heq, heq']
+    exact (hfγ.mono (ordConnected_Ioo.uIcc_subset h₀ htγ)).eqOn_of_isPreconnected
+      (hδ.mono (ordConnected_Ioo.uIcc_subset h₀' htδ)) isPreconnected_uIcc left_mem_uIcc
+      (fun s _ ↦ hY (γ s)) (by rw [comp_apply, hγ₀, hδ₀]) right_mem_uIcc
+  · rw [flowOf_of_notMem ht, flowOf_of_notMem (mt h ht)]
 
 /-- A differentiable map relating `X` to a `C¹` field `Y` intertwines their maximal flows
 at every time in the source flow domain. No smoothness of `X` is required. -/
@@ -84,14 +119,10 @@ theorem apply_flowOf (hf : MDifferentiable I I' f)
     (hY : CMDiff 1 (fun y ↦ (⟨y, Y y⟩ : TangentBundle I' M')))
     (hXY : ∀ x, mfderiv I I' f x (X x) = Y (f x)) {t : ℝ} {x : M}
     (ht : (t, x) ∈ flowDomain X) :
-    f (flowOf X t x) = flowOf Y t (f x) := by
-  rw [TauCeti.flowOf_apply, TauCeti.flowOf_apply]
-  obtain ⟨γ, a, b, hγ, hγ0, h0, hta, heq⟩ :=
-    exists_isMIntegralCurveOn_maximalIntegralCurve_eq (mem_flowDomain.mp ht)
-  have hfγ := hγ.map_of_mfderiv_eq (fun s _ ↦ hf (γ s)) (fun s _ ↦ hXY (γ s))
-  rw [heq]
-  exact ((hfγ.eqOn_maximalIntegralCurve hY h0 (by rw [comp_apply, hγ0])) hta).symm
+    f (flowOf X t x) = flowOf Y t (f x) :=
+  hf.apply_flowOf_of_mem_imp (fun _ ↦ hY.contMDiffAt) hXY (fun _ ↦ ht)
 
+variable [BoundarylessManifold I' M']
 variable [CompleteSpace E] [T2Space M] [IsManifold I 1 M] [BoundarylessManifold I M]
 
 /-- **Related integral curves over a proper map live equally long.** If a proper differentiable
@@ -141,12 +172,9 @@ theorem apply_flowOf_of_isProperMap (hf : MDifferentiable I I' f) (hfp : IsPrope
     (hX : CMDiff 1 (fun x ↦ (⟨x, X x⟩ : TangentBundle I M)))
     (hY : CMDiff 1 (fun y ↦ (⟨y, Y y⟩ : TangentBundle I' M')))
     (hXY : ∀ x, mfderiv I I' f x (X x) = Y (f x)) (t : ℝ) (x : M) :
-    f (flowOf X t x) = flowOf Y t (f x) := by
-  by_cases ht : (t, x) ∈ flowDomain X
-  · exact hf.apply_flowOf hY hXY ht
-  · have ht' : (t, f x) ∉ flowDomain Y := by
-      rwa [hf.flowDomain_eq_preimage_of_isProperMap hfp hX hY hXY] at ht
-    rw [flowOf_of_notMem ht, flowOf_of_notMem ht']
+    f (flowOf X t x) = flowOf Y t (f x) :=
+  hf.apply_flowOf_of_mem_imp (fun _ ↦ hY.contMDiffAt) hXY fun ht ↦ by
+    rwa [hf.flowDomain_eq_preimage_of_isProperMap hfp hX hY hXY]
 
 /-- Completeness lifts through a proper differentiable map relating a `C¹` field `X` to a
 complete `C¹` field `Y`. -/
@@ -161,3 +189,35 @@ theorem isCompleteVectorField_of_isProperMap (hf : MDifferentiable I I' f) (hfp 
     hYc.maximalIntegralCurveInterval_eq_univ]
 
 end MDifferentiable
+
+namespace TauCeti
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
+  [T2Space M] [IsManifold I 1 M] [BoundarylessManifold I M]
+  {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [CompleteSpace E']
+  {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'}
+  {M' : Type*} [TopologicalSpace M'] [ChartedSpace H' M']
+  [T2Space M'] [IsManifold I' 1 M'] [BoundarylessManifold I' M']
+  {f : M → M'} {X : (x : M) → TangentSpace I x} {Y : (y : M') → TangentSpace I' y}
+
+/-- **Local naturality of maximal flows.** Let `X` and `Y` be `C¹` fields, with `Y` on a manifold
+modelled on a complete space, and let `φ` and `ψ` be their maximal flows. If `φₜ x` is defined and
+`f` is differentiable at every point `φ_τ x` with `τ ∈ [[0, t]]` and relates `X` to `Y` there, then
+`ψₜ (f x)` is defined and `f (φₜ x) = ψₜ (f x)`. -/
+theorem mem_flowDomain_and_apply_flowOf
+    (hX : CMDiff 1 (fun x ↦ (⟨x, X x⟩ : TangentBundle I M)))
+    (hY : CMDiff 1 (fun y ↦ (⟨y, Y y⟩ : TangentBundle I' M'))) {t : ℝ} {x : M}
+    (ht : (t, x) ∈ flowDomain X)
+    (hf : ∀ τ ∈ uIcc 0 t, MDifferentiableAt I I' f (flowOf X τ x))
+    (hXY : ∀ τ ∈ uIcc 0 t,
+      mfderiv I I' f (flowOf X τ x) (X (flowOf X τ x)) = Y (f (flowOf X τ x))) :
+    (t, f x) ∈ flowDomain Y ∧ f (flowOf X t x) = flowOf Y t (f x) := by
+  -- The image under `f` of the trajectory segment is an integral curve of `Y` on `[[0, t]]`.
+  have h := (((isMIntegralCurveOn_flowOf hX x).mono (uIcc_subset_setOf_mem_flowDomain ht)
+      ).map_of_mfderiv_eq hf hXY).mem_flowDomain_and_flowOf_eq hY
+    (by rw [comp_apply, flowOf_zero])
+  exact ⟨h.1, h.2.symm⟩
+
+end TauCeti

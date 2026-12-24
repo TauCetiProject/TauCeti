@@ -31,7 +31,7 @@ theorem poissonBinomialMeasure_real_Ici_mono {ι : Type*} [Fintype ι]
     (poissonBinomialMeasure p).real (Ici k) ≤ (poissonBinomialMeasure q).real (Ici k) := by
   let μ := Measure.pi fun _ : ι ↦ uniformMeasure 0 1
   have hmass (r : unitInterval) : (uniformMeasure 0 1).real (Iio (r : ℝ)) = r := by
-    rw [measureReal_def, uniformMeasure_Iio zero_lt_one r.property.2]
+    rw [measureReal_def, uniformMeasure_Iio zero_le_one r.property.2]
     simp [ENNReal.toReal_ofReal r.property.1]
   have hlaw (r : ι → unitInterval) :
       HasLaw (fun x : ι → ℝ ↦ (Finset.univ.filter fun i ↦ x i < r i).card)

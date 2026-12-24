@@ -7,6 +7,7 @@ module
 
 import Mathlib.CategoryTheory.ConcreteCategory.EpiMono
 import Mathlib.LinearAlgebra.TensorProduct.RightExactness
+import TauCeti.Algebra.Bialgebra.TensorProduct
 import TauCeti.RingTheory.Flat.Descent
 public import Mathlib.RingTheory.Flat.Basic
 public import Mathlib.RingTheory.RingHom.FaithfullyFlat
@@ -181,16 +182,8 @@ noncomputable abbrev baseChangeFunctor :
     exact AlgHom.congr_fun hAlg x
   map_comp φ ψ := by
     apply _root_.CommHopfAlgCat.hom_ext
-    apply _root_.BialgHom.ext
-    intro x
-    have hAlg :
-        ((baseChangeMap (K := K) (φ ≫ ψ)).hom).toAlgHom =
-          (((baseChangeMap (K := K) φ ≫ baseChangeMap (K := K) ψ) :
-            baseChange (K := K) _ ⟶ baseChange (K := K) _).hom).toAlgHom := by
-      apply Algebra.TensorProduct.ext'
-      intro s h
-      simp
-    exact AlgHom.congr_fun hAlg x
+    simp only [hom_baseChangeMap, CommHopfAlgCat.hom_comp,
+      TauCeti.Bialgebra.TensorProduct.map_id_comp]
 
 /-- The object part of `baseChangeFunctor` is the bundled base-change object. -/
 @[simp]

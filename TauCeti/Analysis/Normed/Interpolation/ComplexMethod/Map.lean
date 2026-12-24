@@ -43,6 +43,8 @@ spaces `[X₀, X₁]_θ` (`TauCeti.CompatibleCouple.ComplexMethodSpace`), define
   and commutes with the inclusions of the intersections (`ComplexMethodSpace.map_ofInter`). Thus
   the complex method is an exact interpolation functor of exponent `θ`. Endpoint contractions
   induce a contraction (`ComplexMethodSpace.norm_map_le_of_norm_le`).
+  Compatible endpoint maps also preserve bounded-boundary strip functions
+  (`IsBoundedStripFunction.map`).
 * Log-convexity and endpoint norms on the intersection:
   `‖x‖_θ ≤ ‖x‖_{X₀}^{1 - θ} ‖x‖_{X₁}^θ` (`ComplexMethodSpace.norm_ofInter_le_rpow_mul_rpow`),
   and on `X₀ ∩ X₁` the interpolation norm at `θ = 0` or `1` equals `‖x‖_{X₀}` or `‖x‖_{X₁}`
@@ -91,6 +93,24 @@ section AnalyticFamily
 variable {Y₀ Y₁ W : Type*} [NormedAddCommGroup Y₀] [NormedSpace ℂ Y₀] [NormedAddCommGroup Y₁]
   [NormedSpace ℂ Y₁] [AddCommGroup W] [Module ℂ W] [TopologicalSpace W] [ContinuousAdd W]
   [T1Space W] {D : CompatibleCouple ℂ Y₀ Y₁ W}
+
+/-- Compatible continuous linear endpoint maps send bounded-boundary strip functions to
+bounded-boundary strip functions, with boundary traces obtained by postcomposition. -/
+theorem IsBoundedStripFunction.map {F : ℂ → C.SumSpace} {g : (ℝ →ᵇ X₀) × (ℝ →ᵇ X₁)}
+    (hF : C.IsBoundedStripFunction F g) (T₀ : X₀ →L[ℂ] Y₀) (T₁ : X₁ →L[ℂ] Y₁)
+    (h : ∀ x : C.inter, D.fstToSum (T₀ (C.interFst x)) = D.sndToSum (T₁ (C.interSnd x))) :
+    D.IsBoundedStripFunction
+      (fun z => C.sumLift (D.fstToSum.comp T₀) (D.sndToSum.comp T₁) h (F z))
+      (T₀.compLeftContinuousBounded ℝ g.1, T₁.compLeftContinuousBounded ℝ g.2) :=
+  ⟨(C.sumLift _ _ h).differentiable.comp_diffContOnCl hF.diffContOnCl,
+    by simpa only [image_image] using
+      (C.sumLift _ _ h).lipschitzWith.isBounded_image hF.isBounded,
+    fun t => by
+      rw [hF.apply_mul_I, ContinuousLinearMap.compLeftContinuousBounded_apply]
+      exact C.sumLift_fstToSum _ _ h _,
+    fun t => by
+      rw [hF.apply_one_add_mul_I, ContinuousLinearMap.compLeftContinuousBounded_apply]
+      exact C.sumLift_sndToSum _ _ h _⟩
 
 /-- `T` is a *bounded analytic family* of operators from the couple `(X₀, X₁)` to the couple
 `(Y₀, Y₁)`, with boundary operators `T₀ t : X₀ → Y₀` and `T₁ t : X₁ → Y₁`. The operators
