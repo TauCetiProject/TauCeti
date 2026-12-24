@@ -139,22 +139,25 @@ theorem existsUnique_algHom_derivative_eq_and_constantCoeff_eq {S R C : Type*} [
       ∀ c, PowerSeries.constantCoeff (G c) = ε c := by
   let : Algebra ℚ C := ((algebraMap R⟦X⟧ C).comp (algebraMap ℚ R⟦X⟧)).toAlgebra
   let G₀ : C →+* R⟦X⟧ := (PowerSeries.map ε).comp T.formalTaylor
-  have hG₀ (b : R⟦X⟧) : G₀ (algebraMap R⟦X⟧ C b) = b := by
+  have hG₀ (c : C) : G₀ c = PowerSeries.map ε (T.formalTaylor c) := by
     simp only [G₀, RingHom.comp_apply, RingHom.coe_coe]
-    rw [← map_formalTaylor PowerSeries.derivative T (algebraMap R⟦X⟧ C) hT, ← RingHom.comp_apply,
-      ← PowerSeries.map_comp, hε, PowerSeries.map_constantCoeff_formalTaylor_derivative]
-  refine ⟨{ G₀ with commutes' := hG₀ }, ⟨fun c ↦ ?_, fun c ↦ ?_⟩, fun G hG ↦ AlgHom.ext fun c ↦ ?_⟩
-  · exact (PowerSeries.derivative_map _ _).trans
-      (congrArg (PowerSeries.map ε) (T.derivative_formalTaylor c))
-  · exact (PowerSeries.constantCoeff_map _ _).trans
-      (congrArg ε (T.constantCoeff_formalTaylor c))
+  let G₁ : C →ₐ[R⟦X⟧] R⟦X⟧ :=
+    { G₀ with
+      commutes' b := by
+        -- Taylor's formula for `b`, since `T` lifts `d/dX`.
+        change G₀ (algebraMap R⟦X⟧ C b) = b
+        rw [hG₀, ← map_formalTaylor PowerSeries.derivative T (algebraMap R⟦X⟧ C) hT,
+          ← RingHom.comp_apply, ← PowerSeries.map_comp, hε,
+          PowerSeries.map_constantCoeff_formalTaylor_derivative] }
+  have hG₁ (c : C) : G₁ c = PowerSeries.map ε (T.formalTaylor c) := hG₀ c
+  refine ⟨G₁, ⟨fun c ↦ ?_, fun c ↦ ?_⟩, fun G hG ↦ AlgHom.ext fun c ↦ ?_⟩
+  · rw [hG₁, hG₁, PowerSeries.derivative_map, derivative_formalTaylor]
+  · rw [hG₁, PowerSeries.constantCoeff_map, constantCoeff_formalTaylor]
   · -- Taylor's formula for `G c`, with the derivatives moved across `G`.
     have hGε : PowerSeries.constantCoeff.comp (G : C →+* R⟦X⟧) = ε := RingHom.ext hG.2
-    calc G c = PowerSeries.map PowerSeries.constantCoeff
-          (PowerSeries.map (G : C →+* R⟦X⟧) (T.formalTaylor c)) := by
-          rw [map_formalTaylor T PowerSeries.derivative (G : C →+* R⟦X⟧) hG.1, RingHom.coe_coe,
-            PowerSeries.map_constantCoeff_formalTaylor_derivative]
-      _ = G₀ c := by rw [← RingHom.comp_apply, ← PowerSeries.map_comp, hGε]; rfl
+    rw [hG₁, ← hGε, PowerSeries.map_comp, RingHom.comp_apply,
+      map_formalTaylor T PowerSeries.derivative (G : C →+* R⟦X⟧) hG.1, RingHom.coe_coe,
+      PowerSeries.map_constantCoeff_formalTaylor_derivative]
 
 section Point
 

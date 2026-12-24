@@ -9,8 +9,7 @@ public import Mathlib.CategoryTheory.SingleObj
 public import TauCeti.Algebra.AlgebraicGroup.LoopGroup.GaugeGroupoid
 public import TauCeti.Algebra.AlgebraicGroup.LoopGroup.Jet
 import Mathlib.RingTheory.Flat.TorsionFree
-import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.BaseChange
-import TauCeti.RingTheory.Derivation.BaseChange
+import TauCeti.Algebra.AlgebraicGroup.Tangent.Gauge.TorsorDerivation
 import TauCeti.RingTheory.Derivation.FormalFlow
 import TauCeti.RingTheory.PowerSeries.Derivative
 
@@ -29,7 +28,7 @@ equivalent to the trivial one, by a gauge transformation with any prescribed val
 `t = 0`. For `GL_n` one solves `g' = g A` recursively, coefficient by coefficient. For a general
 affine group there are no matrices, and the solution is written down instead: `A`
 gives a derivation `T` of the coordinate ring `R⟦t⟧ ⊗ H` of the trivial torsor, namely `d/dt` plus
-the left-invariant field of `A`, and the horizontal section through the point `ε` of the fibre at
+the left-invariant field of `A` (`Derivation.torsorDerivation`), and the horizontal section through the point `ε` of the fibre at
 `t = 0` is its formal flow `c ↦ ∑ ε (Tⁿ c) tⁿ / n!`
 (`Derivation.existsUnique_algHom_derivative_eq_and_constantCoeff_eq`).
 
@@ -98,49 +97,6 @@ variable {k : Type u} [CommRing k] {H : Type v} [CommRing H] [_root_.HopfAlgebra
 
 section Horizontal
 
-/-- The connection `d + A` as a derivation of the coordinate ring `B ⊗[k] H` of the trivial torsor
-over `Spec B`: the derivation `D` of `B` plus the left-invariant field of `A`. -/
-private noncomputable def torsorDerivation {B : Type*} [CommRing B] [Algebra k B]
-    (D : Derivation k B B) (A : Derivation k H (Bialgebra.CounitAlgebra k H B)) :
-    Derivation k (B ⊗[k] H) (B ⊗[k] H) :=
-  ((D.baseChange H).restrictScalars k).conjAlgEquiv (Algebra.TensorProduct.comm k H B) +
-    (Bialgebra.leftInvariantDerivation (tangentBaseChangeLieEquiv A)).restrictScalars k
-
-/-- The derivation `torsorDerivation D A` lifts `D`. -/
-private theorem torsorDerivation_tmul_one {B : Type*} [CommRing B] [Algebra k B]
-    (D : Derivation k B B) (A : Derivation k H (Bialgebra.CounitAlgebra k H B)) (b : B) :
-    torsorDerivation D A (b ⊗ₜ 1) = D b ⊗ₜ 1 := by
-  have h : (b ⊗ₜ[k] (1 : H)) = algebraMap B (B ⊗[k] H) b := by
-    simp [Algebra.TensorProduct.algebraMap_apply]
-  simp only [torsorDerivation, add_apply, Derivation.conjAlgEquiv_apply,
-    Derivation.restrictScalars_apply]
-  rw [h, Derivation.map_algebraMap, ← h]
-  simp
-
-/-- On the coordinates of the group, a section `G` of the trivial torsor followed by the derivation
-`torsorDerivation D A` is the convolution product `G ⋆ A`. -/
-private theorem apply_torsorDerivation_one_tmul {B : Type*} [CommRing B] [Algebra k B]
-    (D : Derivation k B B) (A : Derivation k H (Bialgebra.CounitAlgebra k H B))
-    (G : B ⊗[k] H →ₐ[B] B) (h : H) :
-    G (torsorDerivation D A (1 ⊗ₜ h)) =
-      (toConv ((G.restrictScalars k).comp Algebra.TensorProduct.includeRight).toLinearMap *
-        toConv ((Bialgebra.CounitAlgebra.algEquivSelf k H B).toLinearMap ∘ₗ
-          (A : H →ₗ[k] Bialgebra.CounitAlgebra k H B))).ofConv h := by
-  simp only [torsorDerivation, add_apply, Derivation.conjAlgEquiv_apply,
-    Derivation.restrictScalars_apply, Algebra.TensorProduct.comm_symm_tmul,
-    Derivation.baseChange_tmul, Derivation.map_one_eq_zero, tmul_zero, map_zero, zero_add,
-    Bialgebra.leftInvariantDerivation_apply, TensorProduct.comul_tmul, CommSemiring.comul_apply,
-    LinearMap.convMul_apply]
-  induction Coalgebra.comul (R := k) h using TensorProduct.inductionOn with
-  | add x y hx hy => simp only [TensorProduct.tmul_add, map_add, hx, hy]
-  | tmul x y =>
-    simp only [TensorProduct.AlgebraTensorModule.tensorTensorTensorComm_tmul,
-      LinearMap.tensorComponent_tmul, LinearMap.comp_apply, Derivation.coeFn_coe,
-      AlgEquiv.toLinearMap_apply, tangentBaseChangeLieEquiv_tmul, AlgEquiv.apply_symm_apply,
-      one_mul, map_smul, smul_eq_mul, TensorProduct.map_tmul, LinearMap.mul'_apply,
-      AlgHom.toLinearMap_apply, AlgHom.comp_apply, AlgHom.restrictScalars_apply,
-      Algebra.TensorProduct.includeRight_apply, mul_comm]
-
 /-- **Formal horizontal trivialisation.** Over a `ℚ`-algebra `R`, every connection `d + A dt` on the
 trivial `G`-torsor over the formal disc is carried to the trivial connection by a gauge
 transformation `g ∈ G(R⟦t⟧)`, whose value `g(0) ∈ G(R)` can be prescribed. -/
@@ -156,21 +112,14 @@ theorem exists_pointGauge_eq_zero_and_positiveLoopEvalZero_eq [Algebra ℚ R]
     ext b
     simp [ε, Algebra.TensorProduct.algebraMap_apply]
   obtain ⟨G, ⟨hGD, hGε⟩, -⟩ :=
-    Derivation.existsUnique_algHom_derivative_eq_and_constantCoeff_eq (torsorDerivation D A)
-      (torsorDerivation_tmul_one D A) (ε : R⟦X⟧ ⊗[k] H →+* R) hε
-  refine ⟨toConv ((G.restrictScalars k).comp Algebra.TensorProduct.includeRight), ?_, ?_⟩
-  · -- `gauge g A = 0` says `g' = g ⋆ A`, that is, horizontality of the section `G` on `1 ⊗ H`.
-    rw [Derivation.pointGauge_eq_iff]
-    refine ofConv_injective (LinearMap.ext fun h ↦ ?_)
-    rw [Derivation.coe_zero_linearMap, LinearMap.comp_zero, toConv_zero, zero_mul, sub_zero,
-      ← apply_torsorDerivation_one_tmul, ← hGD]
-    simp only [D, LinearMap.comp_apply, Derivation.coeFn_coe, Derivation.restrictScalars_apply,
-      AlgHom.toLinearMap_apply, AlgHom.comp_apply, AlgHom.restrictScalars_apply,
-      Algebra.TensorProduct.includeRight_apply]
-  · refine ofConv_injective (AlgHom.ext fun h ↦ ?_)
-    rw [ofConv_positiveLoopEvalZero_apply, ofConv_toConv, AlgHom.comp_apply,
-      AlgHom.restrictScalars_apply, hGε]
-    simp [ε]
+    Derivation.existsUnique_algHom_derivative_eq_and_constantCoeff_eq (D.torsorDerivation A)
+      (D.torsorDerivation_tmul_one A) (ε : R⟦X⟧ ⊗[k] H →+* R) hε
+  refine ⟨toConv ((G.restrictScalars k).comp Algebra.TensorProduct.includeRight),
+    (D.pointGauge_eq_zero_iff_forall_torsorDerivation A G).2 hGD,
+    ofConv_injective (AlgHom.ext fun h ↦ ?_)⟩
+  rw [ofConv_positiveLoopEvalZero_apply, ofConv_toConv, AlgHom.comp_apply,
+    AlgHom.restrictScalars_apply, hGε]
+  simp [ε]
 
 end Horizontal
 
@@ -214,7 +163,8 @@ private theorem eq_of_positiveLoopEvalZero_eq_of_rat [Algebra ℚ R]
   have hc₁ : c = 1 := by
     rw [← positiveLoopEvalZero_constantPositiveLoop c, hc]
     simp [h]
-  rw [hc₁, map_one, eq_comm, mul_inv_eq_one, mul_eq_left, inv_mul_eq_one] at hc
+  -- So the conjugate `u (g'⁻¹ g) u⁻¹` is `1`, and hence `g'⁻¹ g` is.
+  rw [hc₁, map_one, eq_comm, conj_eq_one_iff, inv_mul_eq_one] at hc
   exact hc.symm
 
 /-- **A gauge transformation between connections on the disc is determined by its value at
@@ -260,8 +210,7 @@ end Fiber
 
 section Punctured
 
-/-- The case of a `ℚ`-algebra in `existsUnique_mapValue_eq_and_pointGauge_eq`, without the statement
-about the connections: the loop `g` is positive. -/
+/-- The case of a `ℚ`-algebra in `exists_mapValue_eq_of_pointGauge_mapValue_eq`. -/
 private theorem exists_mapValue_eq_of_pointGauge_mapValue_eq_of_rat [Algebra ℚ R]
     {A A' : Derivation k H (Bialgebra.CounitAlgebra k H R⟦X⟧)} {g : WithConv (H →ₐ[k] R⸨X⸩)}
     (hg : (relativeLaurentSeriesDerivation k R).pointGauge g
@@ -291,6 +240,34 @@ private theorem exists_mapValue_eq_of_pointGauge_mapValue_eq_of_rat [Algebra ℚ
   rw [map_mul, map_mul, hcι, hc, map_inv]
   group
 
+/-- The existence part of `existsUnique_mapValue_eq_and_pointGauge_eq`: the loop `g` is positive. -/
+private theorem exists_mapValue_eq_of_pointGauge_mapValue_eq [HasUniqueDiv R]
+    {A A' : Derivation k H (Bialgebra.CounitAlgebra k H R⟦X⟧)} {g : WithConv (H →ₐ[k] R⸨X⸩)}
+    (hg : (relativeLaurentSeriesDerivation k R).pointGauge g
+        (Derivation.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k) A) =
+      Derivation.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k) A') :
+    ∃ p : WithConv (H →ₐ[k] R⟦X⟧), AlgHom.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k) p = g := by
+  -- Extend after embedding `R` in the `ℚ`-algebra `R ⊗[ℤ] ℚ`; positivity of a loop descends.
+  let : Algebra ℚ (R ⊗[ℤ] ℚ) := Algebra.TensorProduct.rightAlgebra
+  let φ : R →ₐ[k] R ⊗[ℤ] ℚ := Algebra.TensorProduct.includeLeft
+  have hφ : Function.Injective φ :=
+    Algebra.TensorProduct.includeLeft_injective (algebraMap ℤ ℚ).injective_int
+  have hφι (B : Derivation k H (Bialgebra.CounitAlgebra k H R⟦X⟧)) :
+      Derivation.mapValue (HahnSeries.mapAlgHom φ)
+          (Derivation.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k) B) =
+        Derivation.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k)
+          (Derivation.mapValue (PowerSeries.mapAlgHom φ) B) := by
+    rw [Derivation.mapValue_mapValue, HahnSeries.mapAlgHom_comp_ofPowerSeriesAlg,
+      Derivation.mapValue_mapValue]
+  have hS := congrArg (Derivation.mapValue (HahnSeries.mapAlgHom φ)) hg
+  rw [Derivation.mapValue_pointGauge _ _ _ (relativeLaurentSeriesDerivation_mapAlgHom φ), hφι,
+    hφι] at hS
+  obtain ⟨q, hq⟩ := exists_mapValue_eq_of_pointGauge_mapValue_eq_of_rat hS
+  obtain ⟨p, hp⟩ := (map_mem_range_positiveLoopToLoop_app_iff (f := CommAlgCat.ofHom φ) hφ).1
+    ⟨q, (positiveLoopToLoop_app_apply k H (.of k (R ⊗[ℤ] ℚ)) q).trans
+      (hq.trans (loopGroup_map_apply k H (CommAlgCat.ofHom φ) g).symm)⟩
+  exact ⟨p, (positiveLoopToLoop_app_apply k H (.of k R) p).symm.trans hp⟩
+
 /-- **Isomorphisms of regular connections extend across the puncture.** Let `R` have no additive
 torsion, and let `g ∈ G(R⸨t⸩)` be a gauge transformation over the punctured disc carrying the
 restriction of `d + A dt` to that of `d + A' dt`, where `A` and `A'` are connections on the disc.
@@ -303,28 +280,7 @@ theorem existsUnique_mapValue_eq_and_pointGauge_eq [HasUniqueDiv R]
     ∃! p : WithConv (H →ₐ[k] R⟦X⟧),
       AlgHom.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k) p = g ∧
         (d⁄dX.restrictScalars k : Derivation k R⟦X⟧ R⟦X⟧).pointGauge p A = A' := by
-  obtain ⟨p, rfl⟩ : ∃ p : WithConv (H →ₐ[k] R⟦X⟧),
-      AlgHom.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k) p = g := by
-    -- Extend after embedding `R` in the `ℚ`-algebra `R ⊗[ℤ] ℚ`; positivity of a loop descends.
-    let : Algebra ℚ (R ⊗[ℤ] ℚ) := Algebra.TensorProduct.rightAlgebra
-    let φ : R →ₐ[k] R ⊗[ℤ] ℚ := Algebra.TensorProduct.includeLeft
-    have hφ : Function.Injective φ :=
-      Algebra.TensorProduct.includeLeft_injective (algebraMap ℤ ℚ).injective_int
-    have hφι (B : Derivation k H (Bialgebra.CounitAlgebra k H R⟦X⟧)) :
-        Derivation.mapValue (HahnSeries.mapAlgHom φ)
-            (Derivation.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k) B) =
-          Derivation.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k)
-            (Derivation.mapValue (PowerSeries.mapAlgHom φ) B) := by
-      rw [Derivation.mapValue_mapValue, HahnSeries.mapAlgHom_comp_ofPowerSeriesAlg,
-        Derivation.mapValue_mapValue]
-    have hS := congrArg (Derivation.mapValue (HahnSeries.mapAlgHom φ)) hg
-    rw [Derivation.mapValue_pointGauge _ _ _ (relativeLaurentSeriesDerivation_mapAlgHom φ), hφι,
-      hφι] at hS
-    obtain ⟨q, hq⟩ := exists_mapValue_eq_of_pointGauge_mapValue_eq_of_rat hS
-    obtain ⟨p, hp⟩ := (map_mem_range_positiveLoopToLoop_app_iff (f := CommAlgCat.ofHom φ) hφ).1
-      ⟨q, (positiveLoopToLoop_app_apply k H (.of k (R ⊗[ℤ] ℚ)) q).trans
-        (hq.trans (loopGroup_map_apply k H (CommAlgCat.ofHom φ) g).symm)⟩
-    exact ⟨p, (positiveLoopToLoop_app_apply k H (.of k R) p).symm.trans hp⟩
+  obtain ⟨p, rfl⟩ := exists_mapValue_eq_of_pointGauge_mapValue_eq hg
   refine ⟨p, ⟨rfl, ?_⟩, fun q hq ↦
     AlgHom.mapValue_injective HahnSeries.ofPowerSeries_injective hq.1⟩
   refine Derivation.eq_of_forall_mapValue_eq
@@ -358,6 +314,15 @@ theorem regularToPuncturedGaugeGroupoid_obj_objEquiv
       Derivation.GaugeGroupoid.objEquiv _
         (Derivation.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k) A) :=
   Derivation.GaugeGroupoid.map_obj_objEquiv _ _ _ A
+
+/-- The restriction functor restricts the tangent vector of a connection `a` on the disc. -/
+@[simp]
+theorem objEquiv_symm_regularToPuncturedGaugeGroupoid_obj
+    (a : (d⁄dX.restrictScalars k : Derivation k R⟦X⟧ R⟦X⟧).GaugeGroupoid H) :
+    (Derivation.GaugeGroupoid.objEquiv _).symm ((regularToPuncturedGaugeGroupoid k H R).obj a) =
+      Derivation.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k)
+        ((Derivation.GaugeGroupoid.objEquiv _).symm a) :=
+  Derivation.GaugeGroupoid.objEquiv_symm_map_obj _ _ _ a
 
 /-- The restriction functor sends a gauge transformation over the disc to the loop it defines. -/
 @[simp]
