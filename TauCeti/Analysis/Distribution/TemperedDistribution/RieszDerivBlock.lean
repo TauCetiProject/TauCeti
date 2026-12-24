@@ -160,7 +160,8 @@ theorem rieszDerivBlock_neg_rieszDerivBlock (s : ℝ) (i j : ℤ) (u : 𝓢'(E, 
 theorem rieszDerivBlock_fourierMultiplierCLM_comm (g : E → ℂ) (s : ℝ) (j : ℤ) (u : 𝓢'(E, F)) :
     rieszDerivBlock F φ s j (fourierMultiplierCLM F g u) =
       fourierMultiplierCLM F g (rieszDerivBlock F φ s j u) := by
-  rw [rieszDerivBlock_eq_fourierMultiplierCLM_littlewoodPaleyPiece, fourierMultiplierCLM_comm]
+  rw [rieszDerivBlock_eq_fourierMultiplierCLM_littlewoodPaleyPiece,
+    fourierMultiplierCLM_fourierMultiplierCLM_comm]
 
 /-- The Riesz derivatives of blocks commute with the blocks: `|D|^s Pᵢ (Pⱼ u) = Pⱼ (|D|^s Pᵢ u)`. -/
 theorem rieszDerivBlock_homogeneousLittlewoodPaleyBlock_comm (s : ℝ) (i j : ℤ) (u : 𝓢'(E, F)) :

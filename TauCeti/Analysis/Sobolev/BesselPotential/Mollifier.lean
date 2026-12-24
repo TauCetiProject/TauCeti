@@ -266,7 +266,7 @@ theorem besselPotentialCLM_mollifierCLM (θ : 𝓢(E, ℂ)) (ε : ℝ) (z : ℂ)
   · simp only [mollifierCLM_zero, zero_apply, map_zero]
   refine ext ?_
   rw [toDistr_besselPotentialCLM, toDistr_mollifierCLM θ hε, toDistr_mollifierCLM θ hε,
-    toDistr_besselPotentialCLM, fourierMultiplierCLM_comm]
+    toDistr_besselPotentialCLM, fourierMultiplierCLM_fourierMultiplierCLM_comm]
 
 /-- **Self-adjointness.** For real-valued `θ` the mollifier is self-adjoint on every `Hˢ`, in
 particular on `L² = H⁰`. -/

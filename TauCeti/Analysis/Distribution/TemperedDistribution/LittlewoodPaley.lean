@@ -783,7 +783,8 @@ theorem exists_littlewoodPaleyBlock_sub_sum_range_eq :
 theorem littlewoodPaleyBlock_fourierMultiplierCLM_comm (g : E → ℂ) (j : ℕ) (u : 𝓢'(E, F)) :
     littlewoodPaleyBlock F φ j (fourierMultiplierCLM F g u) =
       fourierMultiplierCLM F g (littlewoodPaleyBlock F φ j u) := by
-  rw [littlewoodPaleyBlock_apply, littlewoodPaleyBlock_apply, fourierMultiplierCLM_comm]
+  rw [littlewoodPaleyBlock_apply, littlewoodPaleyBlock_apply,
+    fourierMultiplierCLM_fourierMultiplierCLM_comm]
 
 /-- **The Littlewood–Paley blocks commute with translations**: `Δⱼ (T (· + a)) = (Δⱼ T) (· + a)`. -/
 theorem littlewoodPaleyBlock_compCLM_addRight (j : ℕ) (a : E)

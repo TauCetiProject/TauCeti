@@ -409,7 +409,8 @@ theorem homogeneousLittlewoodPaleyBlock_fourierMultiplierCLM_comm (g : E → ℂ
     (u : 𝓢'(E, F)) :
     homogeneousLittlewoodPaleyBlock F φ j (fourierMultiplierCLM F g u) =
       fourierMultiplierCLM F g (homogeneousLittlewoodPaleyBlock F φ j u) := by
-  rw [homogeneousLittlewoodPaleyBlock_eq_fourierMultiplierCLM, fourierMultiplierCLM_comm]
+  rw [homogeneousLittlewoodPaleyBlock_eq_fourierMultiplierCLM,
+    fourierMultiplierCLM_fourierMultiplierCLM_comm]
 
 /-- **The homogeneous blocks commute.** For two bump functions `φ` and `φ'`, `Pⱼ P'ₖ u = P'ₖ Pⱼ u`,
 where `P` and `P'` are the homogeneous blocks built from `φ` and `φ'`. -/

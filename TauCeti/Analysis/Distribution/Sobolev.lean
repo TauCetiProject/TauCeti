@@ -226,7 +226,7 @@ theorem besselPotential_injective (s : ℝ) : Function.Injective (besselPotentia
 theorem besselPotential_fourierMultiplierCLM (g : E → ℂ) (s : ℝ) (f : 𝓢'(E, F)) :
     besselPotential E F s (fourierMultiplierCLM F g f) =
       fourierMultiplierCLM F g (besselPotential E F s f) :=
-  fourierMultiplierCLM_comm _ g f
+  fourierMultiplierCLM_fourierMultiplierCLM_comm _ g f
 
 /-- Directional derivatives commute with the Bessel potentials: `∂_m J^s f = J^s ∂_m f`. -/
 theorem lineDerivOp_besselPotential (s : ℝ) (m : E) (f : 𝓢'(E, F)) :

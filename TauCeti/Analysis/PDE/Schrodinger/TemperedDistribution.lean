@@ -116,7 +116,7 @@ theorem schrodingerPropagator_compL_schrodingerPropagator (s t : ℝ) :
 theorem schrodingerPropagator_fourierMultiplierCLM_comm (g : E → ℂ) (t : ℝ) (u : 𝓢'(E, F)) :
     schrodingerPropagator E F t (fourierMultiplierCLM F g u) =
       fourierMultiplierCLM F g (schrodingerPropagator E F t u) :=
-  fourierMultiplierCLM_comm _ g u
+  fourierMultiplierCLM_fourierMultiplierCLM_comm _ g u
 
 /-- `S(t)` commutes with the directional derivatives: `∂_m (S(t) u) = S(t) (∂_m u)`. -/
 theorem lineDerivOp_schrodingerPropagator (m : E) (t : ℝ) (u : 𝓢'(E, F)) :

@@ -48,7 +48,8 @@ over `ℂ`.
   `(2πi)ᵏ ∏ᵢ ⟪ξ, mᵢ⟫`.
 * `TemperedDistribution.hasTemperateGrowth_two_pi_I_pow_mul_prod_inner`: this monomial symbol has
   temperate growth.
-* `TemperedDistribution.fourierMultiplierCLM_comm`: any two Fourier multipliers commute.
+* `TemperedDistribution.fourierMultiplierCLM_fourierMultiplierCLM_comm`: any two Fourier
+  multipliers commute.
 * `TemperedDistribution.lineDerivOp_fourierMultiplierCLM`,
   `TemperedDistribution.iteratedLineDerivOp_fourierMultiplierCLM`: directional derivatives and
   their iterates commute with Fourier multipliers.
@@ -136,7 +137,7 @@ theorem fourierMultiplierCLM_eq_zero_of_not_hasTemperateGrowth {g : E → ℂ}
 
 /-- **Fourier multipliers commute**, `T_{g₁} (T_{g₂} u) = T_{g₂} (T_{g₁} u)`, for arbitrary symbols:
 if one of them does not have temperate growth, its multiplier is `0` and both sides vanish. -/
-theorem fourierMultiplierCLM_comm (g₁ g₂ : E → ℂ) (u : 𝓢'(E, F)) :
+theorem fourierMultiplierCLM_fourierMultiplierCLM_comm (g₁ g₂ : E → ℂ) (u : 𝓢'(E, F)) :
     fourierMultiplierCLM F g₁ (fourierMultiplierCLM F g₂ u) =
       fourierMultiplierCLM F g₂ (fourierMultiplierCLM F g₁ u) := by
   by_cases h₁ : g₁.HasTemperateGrowth
@@ -216,7 +217,7 @@ Fourier multiplier. -/
 theorem lineDerivOp_fourierMultiplierCLM (g : E → ℂ) (m : E) (u : 𝓢'(E, F)) :
     ∂_{m} (fourierMultiplierCLM F g u) = fourierMultiplierCLM F g (∂_{m} u) := by
   rw [lineDeriv_eq_fourierMultiplierCLM, lineDeriv_eq_fourierMultiplierCLM, map_smul,
-    fourierMultiplierCLM_comm]
+    fourierMultiplierCLM_fourierMultiplierCLM_comm]
 
 /-- Iterated directional derivatives commute with Fourier multipliers. -/
 theorem iteratedLineDerivOp_fourierMultiplierCLM (g : E → ℂ) {k : ℕ} (m : Fin k → E)
