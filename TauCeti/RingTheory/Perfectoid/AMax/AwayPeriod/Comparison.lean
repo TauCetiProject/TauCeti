@@ -29,7 +29,8 @@ Let a monoid `G` act on a `p`-adically complete untilt `O` such that the element
 Frobenius, and `ι` and `ψ` are equivariant. Consequently, for a `ℚ_p`-linear action of a monoid
 `Γ` on `V` and the actions on the period rings through a homomorphism `j : Γ →* G`, the comparison
 map `B ⊗ (B ⊗ V)^Γ → B ⊗ V` is surjective for `B = B⁺_cris[1/t]` if and only if it is for
-`B = B_max`. This is the surjectivity half of the maximal-period criterion for crystalline
+`B = B_max`, whatever rings of scalars `E` and `E'` (such as `ℚ_p`) the invariants are taken
+over. This is the surjectivity half of the maximal-period criterion for crystalline
 representations; the injectivity of the crystalline comparison map is a separate statement. No
 finiteness or continuity is assumed of `V`. The hypotheses hold for the Galois group of a field
 `K` between `ℚ_p` and `PadicAlgCl p` acting on `O = 𝓞_ℂ_[p]`, when `ε` is a compatible system of
@@ -192,7 +193,8 @@ variable {Γ : Type*} [Monoid Γ] (j : Γ →* G) {V : Type*} [AddCommGroup V] [
 /-- Surjectivity half of the maximal-period criterion: if `ξ` generates the kernel of Fontaine's
 map and every `g` carries `t` to a unit of `B⁺_cris[1/t]`, then for a `ℚ_p`-linear action of `Γ`
 on `V` and the actions on the period rings through `j`, the comparison map of `B⁺_cris[1/t]` is
-surjective if and only if the comparison map of `B_max` is. -/
+surjective if and only if the comparison map of `B_max` is, for any rings `E` and `E'` of invariant
+scalars acting compatibly on the two period rings. -/
 theorem periodComparison_bCrisAwayPeriod_surjective_iff (ρ : Representation ℚ_[p] Γ V) :
     letI := BCrisAwayPeriod.mulSemiringActionComp hker ht j
     haveI := BCrisAwayPeriod.smulCommClass_mulSemiringActionComp_padic hker ht j
@@ -200,16 +202,21 @@ theorem periodComparison_bCrisAwayPeriod_surjective_iff (ρ : Representation ℚ
       (isUnit_algebraMap_mapMonoidHom_toBMaxPlus hker ht) j
     haveI := BMaxAwayPeriod.smulCommClass_mulSemiringActionComp_padic (smul_xi_mem_span_pair hker)
       (isUnit_algebraMap_mapMonoidHom_toBMaxPlus hker ht) j
-    Function.Surjective (ρ.periodComparison (BCrisAwayPeriod p ε) ℚ_[p]) ↔
-      Function.Surjective (ρ.periodComparison (BMaxAwayPeriod p ε) ℚ_[p]) := by
+    ∀ (E E' : Type*) [CommSemiring E] [Algebra E (BCrisAwayPeriod p ε)]
+      [SMulCommClass ℚ_[p] E (BCrisAwayPeriod p ε)] [SMulCommClass Γ E (BCrisAwayPeriod p ε)]
+      [CommSemiring E'] [Algebra E' (BMaxAwayPeriod p ε)]
+      [SMulCommClass ℚ_[p] E' (BMaxAwayPeriod p ε)] [SMulCommClass Γ E' (BMaxAwayPeriod p ε)],
+      Function.Surjective (ρ.periodComparison (BCrisAwayPeriod p ε) E) ↔
+        Function.Surjective (ρ.periodComparison (BMaxAwayPeriod p ε) E') := by
   let := BCrisAwayPeriod.mulSemiringActionComp hker ht j
   have := BCrisAwayPeriod.smulCommClass_mulSemiringActionComp_padic hker ht j
   let := BMaxAwayPeriod.mulSemiringActionComp (smul_xi_mem_span_pair hker)
     (isUnit_algebraMap_mapMonoidHom_toBMaxPlus hker ht) j
   have := BMaxAwayPeriod.smulCommClass_mulSemiringActionComp_padic (smul_xi_mem_span_pair hker)
     (isUnit_algebraMap_mapMonoidHom_toBMaxPlus hker ht) j
+  intro E E' _ _ _ _ _ _ _ _
   refine Representation.periodComparison_surjective_iff_of_algHom ρ (toBMaxAwayPeriod p ε)
-    (fun γ b ↦ ?_) ℚ_[p] ℚ_[p] (frobeniusToBCrisAwayPeriod p ε) (fun γ y ↦ ?_)
+    (fun γ b ↦ ?_) E E' (frobeniusToBCrisAwayPeriod p ε) (fun γ y ↦ ?_)
   · rw [BMaxAwayPeriod.mulSemiringActionComp_smul_def,
       BCrisAwayPeriod.mulSemiringActionComp_smul_def, toBMaxAwayPeriod_apply,
       toBMaxAwayPeriod_apply, awayMap_toBMaxPlus_mapMonoidHom hker ht]
@@ -233,7 +240,7 @@ variable {p : ℕ} [Fact p.Prime] {K : Type*} [Field K] [Algebra ℚ_[p] K]
 /-- Surjectivity half of the maximal-period criterion for the Galois group: for `ε` a compatible
 system of primitive `p`-power roots of unity, a `ℚ_p`-linear action of `Γ` on `V` and the actions
 on the period rings through `j`, the comparison map of `B⁺_cris[1/t]` is surjective if and only if
-the comparison map of `B_max` is. -/
+the comparison map of `B_max` is, for any rings `E` and `E'` of invariant scalars. -/
 theorem periodComparison_bCrisAwayPeriod_surjective_iff (ρ : Representation ℚ_[p] Γ V) :
     letI := BCrisAwayPeriod.mulSemiringActionComp (ker_fontaineTheta_eq_span_xi hε)
       (isUnit_algebraMap_galoisAction_bCrisPlusPeriod hε) j
@@ -245,8 +252,12 @@ theorem periodComparison_bCrisAwayPeriod_surjective_iff (ρ : Representation ℚ
     haveI := BMaxAwayPeriod.smulCommClass_mulSemiringActionComp_padic
       (smul_xi_mem_span_pair (ker_fontaineTheta_eq_span_xi hε))
       (isUnit_algebraMap_mapMonoidHom_period hε) j
-    Function.Surjective (ρ.periodComparison (BCrisAwayPeriod p ε) ℚ_[p]) ↔
-      Function.Surjective (ρ.periodComparison (BMaxAwayPeriod p ε) ℚ_[p]) :=
+    ∀ (E E' : Type*) [CommSemiring E] [Algebra E (BCrisAwayPeriod p ε)]
+      [SMulCommClass ℚ_[p] E (BCrisAwayPeriod p ε)] [SMulCommClass Γ E (BCrisAwayPeriod p ε)]
+      [CommSemiring E'] [Algebra E' (BMaxAwayPeriod p ε)]
+      [SMulCommClass ℚ_[p] E' (BMaxAwayPeriod p ε)] [SMulCommClass Γ E' (BMaxAwayPeriod p ε)],
+      Function.Surjective (ρ.periodComparison (BCrisAwayPeriod p ε) E) ↔
+        Function.Surjective (ρ.periodComparison (BMaxAwayPeriod p ε) E') :=
   Perfectoid.periodComparison_bCrisAwayPeriod_surjective_iff (ker_fontaineTheta_eq_span_xi hε)
     (isUnit_algebraMap_galoisAction_bCrisPlusPeriod hε) j ρ
 

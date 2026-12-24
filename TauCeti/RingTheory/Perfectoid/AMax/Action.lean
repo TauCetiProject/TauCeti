@@ -43,7 +43,9 @@ definitions and not instances.
   maps `W(S) → A_max → B⁺_max` are equivariant.
 * `TauCeti.Perfectoid.AMax.smulCommClass_padicInt`,
   `TauCeti.Perfectoid.BMaxPlus.smulCommClass_padicInt`: the actions are `ℤ_p`-linear.
-* `TauCeti.Perfectoid.BMaxPlus.mapMonoidHom_algebraMap_padic`: the action on `B⁺_max` fixes `ℚ_p`.
+* `TauCeti.Perfectoid.BMaxPlus.mapMonoidHom_algebraMap_padic`,
+  `TauCeti.Perfectoid.BMaxPlus.smulCommClass_padic`: the action on `B⁺_max` fixes `ℚ_p` and is
+  `ℚ_p`-linear.
 * `TauCeti.Perfectoid.AMax.frobenius_mapMonoidHom`,
   `TauCeti.Perfectoid.BMaxPlus.frobenius_mapMonoidHom`: the actions commute with Frobenius.
 * `TauCeti.Perfectoid.AMax.theta_mapMonoidHom`, `TauCeti.Perfectoid.BMaxPlus.theta_mapMonoidHom`:
@@ -242,6 +244,14 @@ theorem smulCommClass_padicInt [Algebra ℤ_[p] (WittVector p S)] :
   letI := mulSemiringAction hG
   ⟨fun g c x ↦ by
     simp only [Algebra.smul_def, smul_mul', smul_def, mapMonoidHom_algebraMap_padicInt]⟩
+
+/-- The action on `B⁺_max` is `ℚ_p`-linear. -/
+theorem smulCommClass_padic [Algebra ℤ_[p] (WittVector p S)] :
+    letI := mulSemiringAction hG
+    SMulCommClass G ℚ_[p] (BMaxPlus p ε) :=
+  letI := mulSemiringAction hG
+  ⟨fun g c x ↦ by
+    simp only [Algebra.smul_def, smul_mul', smul_def, mapMonoidHom_algebraMap_padic]⟩
 
 end BMaxPlus
 
