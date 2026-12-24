@@ -241,12 +241,8 @@ theorem finrank_range_shuffleHilbertRep_seminormalOrthogonalBlockRep {q : ℝˣ}
   have hE : shuffleHilbertRep k (seminormalOrthogonalBlockRep hn ν) x ∘ₗ E.toLinearMap =
       E.toLinearMap ∘ₗ shuffleRep k (seminormalBlockRep hn ν) x := by
     refine LinearMap.ext fun f => PiLp.ext fun S => ?_
-    have hf : (LinearEquiv.piCongrRight fun _ => D) f =
-        D.toLinearMap.compLeft (ShuffleMask k l) f := by
-      funext S
-      simp only [LinearEquiv.piCongrRight_apply, LinearMap.compLeft_apply,
-        LinearEquiv.coe_toLinearMap, Function.comp_apply]
-    simpa [E, hf] using (congrFun (LinearMap.congr_fun h f) S).symm
+    rw [LinearMap.comp_apply, shuffleHilbertRep_apply]
+    exact (congrFun (LinearMap.congr_fun h f) S).symm
   exact LinearMap.finrank_range_eq_of_comp_eq _ E E.surjective hE
 
 open scoped Classical in

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.ConformalLinearMap
-public import Mathlib.Analysis.InnerProductSpace.PiL2
+public import Mathlib.Analysis.InnerProductSpace.l2Space
 public import Mathlib.Analysis.InnerProductSpace.Symmetric
 public import Mathlib.Analysis.Normed.Module.FiniteDimension
 public import TauCeti.Algebra.TypeAHeckeAlgebra.Seminormal.Decomposition
@@ -221,12 +221,14 @@ theorem orthogonalFamily_range_seminormalCentralIdempotent :
     OrthogonalFamily ℝ
       (fun μ : n.Partition => LinearMap.range (ρ (seminormalCentralIdempotent hn μ)))
       fun μ => (LinearMap.range (ρ (seminormalCentralIdempotent hn μ))).subtypeₗᵢ := by
-  rintro μ ν hμν ⟨_, hx⟩ ⟨_, hy⟩
-  obtain ⟨x, rfl⟩ := LinearMap.mem_range.mp hx
-  obtain ⟨y, rfl⟩ := LinearMap.mem_range.mp hy
-  simp only [Submodule.coe_subtypeₗᵢ, Submodule.coe_subtype]
-  rw [isSymmetric_seminormalCentralIdempotent hρ hn]
-  simp [← mul_apply_eq_comp, ← map_mul, seminormalCentralIdempotent_mul, hμν]
+  apply OrthogonalFamily.of_pairwise
+  intro μ ν hμν
+  dsimp only [Function.onFun]
+  rw [Submodule.isOrtho_iff_le,
+    (isSymmetric_seminormalCentralIdempotent hρ hn ν).orthogonal_range,
+    LinearMap.range_le_ker_iff]
+  exact ((completeOrthogonalIdempotents_seminormalCentralIdempotent hn).map ρ.toRingHom).ortho
+    hμν.symm
 
 /-- **Isometric embedding of a block.** If the central Young idempotent `z_μ` does not act by zero
 in a unitary representation `ρ` of the split Hecke algebra over `ℝ`, then Young's orthogonal form
@@ -306,22 +308,19 @@ theorem exists_linearIsometryEquiv_pi_seminormalOrthogonalBlockRep [FiniteDimens
     exact orthogonalFamily_range_seminormalCentralIdempotent hρ hn
       (fun h => hμν (Subtype.ext h))
       ⟨_, LinearMap.mem_range.mpr ⟨_, hz μ u⟩⟩ ⟨_, LinearMap.mem_range.mpr ⟨_, hz ν v⟩⟩
-  let ψ := LinearMap.lsum ℝ _ ℝ (fun μ => (j μ).toLinearMap) ∘ₗ
-    (WithLp.linearEquiv 2 ℝ _).toLinearMap
+  let := FiniteDimensional.completeSpace ℝ V
+  let ψ := (OrthogonalFamily.linearIsometry horth).comp (lpPiLpₗᵢ _ ℝ).symm.toLinearIsometry
   have hψ (w : PiLp 2 fun μ : {μ // p μ} =>
       EuclideanSpace ℝ (StandardYoungTableau (ofPartition μ.val))) : ψ w = ∑ μ, j μ (w μ) := by
-    simp [ψ]
-  have hψi (w w') : ⟪ψ w, ψ w'⟫_ℝ = ⟪w, w'⟫_ℝ := by
-    rw [hψ, hψ, horth.inner_sum, PiLp.inner_apply]
+    simp [ψ, OrthogonalFamily.linearIsometry_apply, tsum_fintype, coe_lpPiLpₗᵢ_symm]
   have hfin : finrank ℝ (PiLp 2 fun μ : {μ // p μ} =>
       EuclideanSpace ℝ (StandardYoungTableau (ofPartition μ.val))) = finrank ℝ V := by
     obtain ⟨φ₀, -⟩ := exists_linearEquiv_pi_seminormalBlockRep hn ρ p hp
     exact ((WithLp.linearEquiv 2 ℝ _).trans ((LinearEquiv.piCongrRight fun μ : {μ // p μ} =>
       (seminormalOrthonormalEquiv (sq_pos_of_ne_zero q.ne_zero)
         (ofPartition μ.val)).symm).trans φ₀)).finrank_eq
-  refine ⟨(ψ.isometryOfInner hψi).toLinearIsometryEquiv hfin, fun a w => ?_⟩
-  simp only [LinearIsometry.coe_toLinearIsometryEquiv, LinearMap.coe_isometryOfInner, hψ, hja,
-    map_sum]
+  refine ⟨ψ.toLinearIsometryEquiv hfin, fun a w => ?_⟩
+  simp only [LinearIsometry.coe_toLinearIsometryEquiv, hψ, hja, map_sum]
 
 end Unitary
 
