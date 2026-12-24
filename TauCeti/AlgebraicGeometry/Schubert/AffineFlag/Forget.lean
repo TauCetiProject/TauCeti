@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.Schubert.AffineFlag.BaseChange
 public import TauCeti.AlgebraicGeometry.Grassmannian.Proper
 
 import TauCeti.AlgebraicGeometry.IdealSheaf.Affine
+import TauCeti.AlgebraicGeometry.Morphisms.Separated
 import TauCeti.CategoryTheory.Limits.MorphismProperty
 
 /-!
@@ -112,8 +113,7 @@ instance isSeparated_flagGrassmannianProduct_hom :
     inferInstanceAs (IsSeparated (toSpec R M (q i)))
 
 /-- **Repeating factors is a closed immersion.** If `e` is surjective, reindexing the ambient
-product along `e` is a closed immersion: its image is the locus where the factors with the same
-image under `e` agree. -/
+product along `e`, which only repeats factors, is a closed immersion. -/
 theorem isClosedImmersion_flagGrassmannianProductMap_left {e : Fin m → Fin n}
     (he : Function.Surjective e) :
     IsClosedImmersion (flagGrassmannianProductMap R M q e).left := by
@@ -133,10 +133,8 @@ theorem isClosedImmersion_flagGrassmannianProductMap_left {e : Fin m → Fin n}
       rw [Over.w]
       infer_instance
     exact IsSeparated.of_comp _ (flagGrassmannianProduct R M q).hom
-  have : IsClosedImmersion ((flagGrassmannianProductMap R M q e).left ≫ ρ.left) := by
-    rw [← Over.comp_left, hρ]
-    exact inferInstanceAs (IsClosedImmersion (𝟙 _))
-  exact IsClosedImmersion.of_comp _ ρ.left
+  exact Scheme.Hom.isClosedImmersion_of_comp_eq_id _ (f := ρ.left)
+    (by rw [← Over.comp_left, hρ, Over.id_left])
 
 variable {R M q}
 variable {A : Type u} [CommRing A] [Algebra R A]
@@ -165,7 +163,7 @@ theorem comap_flagIncidence_le {e : Fin m → Fin n} (he : Monotone e) :
       (flagIncidence R M (q ∘ e)).comap (g ≫ flagGrassmannianProductMap R M q e).left ≤
         (flagIncidence R M q).comap g.left := by
     rw [comap_flagIncidence, comap_flagIncidence]
-    refine fun U ↦ Ideal.map_mono (Ideal.map_mono ?_)
+    refine Scheme.IdealSheafData.ofIdealTop_mono (Ideal.map_mono ?_)
     simp only [flagGrassmannianProductHomEquiv_comp_flagGrassmannianProductMap]
     refine iSup₂_le fun i j ↦ iSup_le fun hij ↦ ?_
     rcases (he hij.le).lt_or_eq with h | h

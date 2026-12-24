@@ -27,9 +27,10 @@ Let `e : Fin m → Fin n` be a list of members of the family, `σ` a self-map of
 bilinear form on `M` for every `i : Fin m`. The total form on `Fin m → M` is the twisted orthogonal
 sum `∑ i, Ω i (x i) (y (σ i))` (`LinearMap.BilinForm.twistedPi`). The total lattice is isotropic for
 it exactly when `N (e i)` and `N (e (σ i))` are orthogonal for `Ω i`, for every `i`
-(`TauCeti.AlgebraicGeometry.comap_transitionSchemeTotalHom`). So if every triple
-`(e i, e (σ i), Ω i)` is one of the pairing conditions `(u b, v b, ω b)`, the total-lattice morphism
-restricts to a morphism from the pairing scheme to the isotropic Grassmannian of the total form
+(`TauCeti.AlgebraicGeometry.comap_transitionSchemeTotalHom_schemeIsotropicLocus`). So if every
+triple `(e i, e (σ i), Ω i)` is one of the pairing conditions `(u b, v b, ω b)`, the total-lattice
+morphism restricts to a morphism from the pairing scheme to the isotropic Grassmannian of the total
+form
 (`TauCeti.AlgebraicGeometry.pairingSchemeTotalHom`), which is a closed immersion if `e` is
 surjective. If conversely every pairing condition is one of these triples, the pairing scheme is the
 whole inverse image of the isotropic Grassmannian.
@@ -46,8 +47,8 @@ alternating and perfect. It is specialized to the standard symplectic chains in
 
 ## Main results
 
-* `TauCeti.AlgebraicGeometry.comap_transitionSchemeTotalHom`: isotropy of the total lattice is the
-  pairing incidence of the triples `(e i, e (σ i), Ω i)`.
+* `TauCeti.AlgebraicGeometry.comap_transitionSchemeTotalHom_schemeIsotropicLocus`: isotropy of the
+  total lattice is the pairing incidence of the triples `(e i, e (σ i), Ω i)`.
 * `TauCeti.AlgebraicGeometry.isClosedImmersion_pairingSchemeTotalHom`: for surjective `e`, the
   morphism to the isotropic Grassmannian is a closed immersion.
 * `TauCeti.AlgebraicGeometry.isPullback_pairingSchemeTotalHom`: if the pairing conditions are
@@ -83,7 +84,7 @@ variable (R M q s t α e σ Ω) in
 /-- **Isotropy of the total lattice.** The inverse image, along the total-lattice morphism, of the
 isotropic Grassmannian of the total form `∑ i, Ω i (x i) (y (σ i))` is cut out by the pairing
 incidence of the conditions that the members `e i` and `e (σ i)` are orthogonal for `Ω i`. -/
-theorem comap_transitionSchemeTotalHom :
+theorem comap_transitionSchemeTotalHom_schemeIsotropicLocus :
     (schemeIsotropicLocus (∑ i, q (e i)) (LinearMap.BilinForm.twistedPi Ω σ)).comap
         (transitionSchemeTotalHom R M q s t α e) =
       pairingIncidence R M q s t α e (e ∘ σ) Ω := by
@@ -94,14 +95,11 @@ theorem comap_transitionSchemeTotalHom :
       (pairingIncidence R M q s t α e (e ∘ σ) Ω).comap a := by
     induction a using Scheme.affinePointOver_induction (transitionScheme R M q s t α).hom with
     | over A a ha =>
-      let g : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R A))) ⟶
-        transitionScheme R M q s t α := Over.homMk a ha
-      rw [← comap_comp]
-      exact (congrArg _ (comp_transitionSchemeTotalHom e g)).trans <|
-        (comap_toSchemeHom_schemeIsotropicLocus _ _).trans <|
-        (congrArg (fun I : Ideal A ↦ ofIdealTop (I.map (Scheme.ΓSpecIso (.of A)).inv.hom))
-          (isotropicLocus_piBaseChange_twistedPi _ Ω σ)).trans
-        (comap_pairingIncidence g).symm
+      obtain ⟨g, rfl⟩ : ∃ g : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R A))) ⟶
+          transitionScheme R M q s t α, g.left = a := ⟨Over.homMk a ha, Over.homMk_left _ _⟩
+      rw [← comap_comp, comp_transitionSchemeTotalHom, comap_toSchemeHom_schemeIsotropicLocus,
+        isotropicLocus_piBaseChange_twistedPi, comap_pairingIncidence]
+      simp only [Function.comp_apply]
   exact ext_of_comap_openCover (transitionScheme R M q s t α).left.affineCover fun i ↦ key _ _
 
 variable (q s t α) in
@@ -115,7 +113,7 @@ noncomputable def pairingSchemeTotalHom
   IsClosedImmersion.lift (schemeIsotropicLocus _ _).subschemeι
     ((pairingSchemeι R M q s t α u v ω).left ≫ transitionSchemeTotalHom R M q s t α e) (by
       rw [ker_subschemeι, Scheme.Hom.ker_comp, ker_pairingSchemeι, le_map_iff_comap_le,
-        comap_transitionSchemeTotalHom]
+        comap_transitionSchemeTotalHom_schemeIsotropicLocus]
       exact pairingIncidence_le_of_range_subset h)
 
 variable (h : Set.range (fun i ↦ (e i, e (σ i), Ω i)) ⊆ Set.range fun b ↦ (u b, v b, ω b))
@@ -168,10 +166,10 @@ variable (h' : Set.range (fun b ↦ (u b, v b, ω b)) ⊆ Set.range fun i ↦ (e
 include h h' in
 /-- If the pairing conditions are the triples `(e i, e (σ i), Ω i)`, the pairing scheme is cut out
 in the transition scheme by the isotropy of the total lattice. -/
-private theorem comap_transitionSchemeTotalHom_eq_ker :
+private theorem comap_transitionSchemeTotalHom_schemeIsotropicLocus_eq_ker :
     (schemeIsotropicLocus (∑ i, q (e i)) (LinearMap.BilinForm.twistedPi Ω σ)).comap
         (transitionSchemeTotalHom R M q s t α e) = (pairingSchemeι R M q s t α u v ω).left.ker := by
-  rw [comap_transitionSchemeTotalHom, ker_pairingSchemeι]
+  rw [comap_transitionSchemeTotalHom_schemeIsotropicLocus, ker_pairingSchemeι]
   exact le_antisymm (pairingIncidence_le_of_range_subset h) (pairingIncidence_le_of_range_subset h')
 
 include h' in
@@ -183,7 +181,7 @@ theorem isPullback_pairingSchemeTotalHom :
       (transitionSchemeTotalHom R M q s t α e)
       (schemeIsotropicLocus (∑ i, q (e i)) (LinearMap.BilinForm.twistedPi Ω σ)).subschemeι := by
   refine isPullback_of_isClosedImmersion _ _ _ _ (pairingSchemeTotalHom_subschemeι h).symm ?_
-  rw [ker_subschemeι, comap_transitionSchemeTotalHom_eq_ker h h']
+  rw [ker_subschemeι, comap_transitionSchemeTotalHom_schemeIsotropicLocus_eq_ker h h']
 
 include h' in
 /-- **The image of the polarized total-lattice embedding.** If the pairing conditions are the
@@ -199,7 +197,7 @@ theorem ker_pairingSchemeTotalHom_subschemeι (he : Function.Surjective e) :
   have := isClosedImmersion_transitionSchemeTotalHom (R := R) (M := M) (q := q) (s := s) (t := t)
     (α := α) he
   rw [pairingSchemeTotalHom_subschemeι, Scheme.Hom.ker_comp,
-    ← comap_transitionSchemeTotalHom_eq_ker h h', map_comap_of_isClosedImmersion,
-    ker_transitionSchemeTotalHom he]
+    ← comap_transitionSchemeTotalHom_schemeIsotropicLocus_eq_ker h h',
+    map_comap_of_isClosedImmersion, ker_transitionSchemeTotalHom he]
 
 end TauCeti.AlgebraicGeometry

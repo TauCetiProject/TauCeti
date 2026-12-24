@@ -179,18 +179,14 @@ theorem pairingIncidence_le_of_range_subset {κ' : Type*} {u' v' : κ' → Fin n
     pairingIncidence R M q s t α u' v' ω' ≤ pairingIncidence R M q s t α u v ω := by
   refine Scheme.IdealSheafData.le_of_comap_Spec_isLocalRing fun S _ _ φ ↦ ?_
   let _ : Algebra R S := (Spec.preimage (φ ≫ (transitionScheme R M q s t α).hom)).hom.toAlgebra
-  let g : affineOver (R := R) S ⟶ transitionScheme R M q s t α :=
-    Over.homMk φ (Spec.map_preimage _).symm
-  have hle : pairingPointIdeal u' v' ω' g ≤ pairingPointIdeal u v ω g := iSup_le fun c ↦ by
-    obtain ⟨b, hb⟩ := h ⟨c, rfl⟩
-    obtain ⟨hu, hv, hω⟩ : u b = u' c ∧ v b = v' c ∧ ω b = ω' c := by simpa using hb
-    rw [← hu, ← hv, ← hω]
-    exact le_iSup_of_le b le_rfl
-  have key : (pairingIncidence R M q s t α u' v' ω').comap g.left ≤
-      (pairingIncidence R M q s t α u v ω).comap g.left := by
-    rw [comap_pairingIncidence, comap_pairingIncidence]
-    exact fun U ↦ Ideal.map_mono (Ideal.map_mono hle)
-  exact key
+  obtain ⟨g, hg⟩ : ∃ g : affineOver (R := R) S ⟶ transitionScheme R M q s t α, g.left = φ :=
+    ⟨Over.homMk φ (Spec.map_preimage _).symm, Over.homMk_left _ _⟩
+  rw [← hg, comap_pairingIncidence, comap_pairingIncidence]
+  refine Scheme.IdealSheafData.ofIdealTop_mono (Ideal.map_mono (iSup_le fun c ↦ ?_))
+  obtain ⟨b, hb⟩ := h ⟨c, rfl⟩
+  obtain ⟨hu, hv, hω⟩ : u b = u' c ∧ v b = v' c ∧ ω b = ω' c := by simpa using hb
+  rw [← hu, ← hv, ← hω]
+  exact le_iSup_of_le b le_rfl
 
 /-- A morphism into the pairing scheme is determined by its structure map to the base and its
 projections to the Grassmannians. -/

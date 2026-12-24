@@ -19,7 +19,8 @@ factor `i` pairs with the factor `σ i`, instead of with itself as in the orthog
 This is the form carried by the direct sum of a finite family of lattices that is permuted by
 duality. If the family contains with each lattice `Λ i` its dual `Λ (σ i)`, and `B i` is the perfect
 pairing of `Λ i` with `Λ (σ i)`, then the twisted orthogonal sum makes `⨁ i, Λ i` self-dual. It is
-alternating when the `B i` are alternating, `σ` is an involution and `B (σ i) = B i`.
+alternating when `σ` is an involution, `B (σ i) y x = -B i x y` and `B i` is alternating for every
+fixed point `i` of `σ`.
 
 ## Main definitions
 
@@ -27,8 +28,9 @@ alternating when the `B i` are alternating, `σ` is an involution and `B (σ i) 
 
 ## Main results
 
-* `LinearMap.BilinForm.isAlt_twistedPi`: the twisted orthogonal sum of alternating forms along an
-  involution preserving the family is alternating.
+* `LinearMap.BilinForm.isAlt_twistedPi`: the twisted orthogonal sum along an involution is
+  alternating if the forms at `i` and `σ i` are negative transposes of each other and the forms at
+  the fixed points are alternating.
 * `LinearMap.BilinForm.isPerfPair_twistedPi`: the twisted orthogonal sum of perfect pairings along
   a permutation is a perfect pairing.
 * `LinearMap.BilinForm.baseChange_twistedPi_apply`: the base change of a twisted orthogonal sum in
@@ -63,8 +65,8 @@ theorem twistedPi_apply (B : ι → LinearMap.BilinForm R M) (σ : ι → ι) (x
 
 /-- Pairing on the left with a vector supported in the factor `i` reads off the component `σ i`. -/
 theorem twistedPi_apply_single_left [DecidableEq ι] (B : ι → LinearMap.BilinForm R M) (σ : ι → ι)
-    (i : ι) (x : M) (y : ι → M) : twistedPi B σ (Pi.single i x) y = B i x (y (σ i)) :=
-  pi_apply_single_left B i x _
+    (i : ι) (x : M) (y : ι → M) : twistedPi B σ (Pi.single i x) y = B i x (y (σ i)) := by
+  rw [twistedPi, LinearMap.compl₂_apply, pi_apply_single_left, LinearMap.funLeft_apply]
 
 /-- Twisting by the identity gives the orthogonal sum. -/
 @[simp]
@@ -72,18 +74,20 @@ theorem twistedPi_id (B : ι → LinearMap.BilinForm R M) : twistedPi B _root_.i
   ext x y
   simp
 
-/-- **Alternating twisted sums.** The twisted orthogonal sum of alternating forms along an
-involution `σ` with `B (σ i) = B i` is alternating: the terms at `i` and `σ i` cancel if `σ i ≠ i`,
-and the term at a fixed point vanishes. No assumption on `2` is needed. -/
+/-- **Alternating twisted sums.** The twisted orthogonal sum along an involution `σ` is alternating
+if `B (σ i) y x` is the negative of `B i x y` for every `i`, and `B i` is alternating for every
+fixed point `i` of `σ`. No assumption on `2` is needed. If `B (σ i) = B i` for every `i`, the
+hypotheses hold as soon as every `B i` is alternating. -/
 theorem isAlt_twistedPi {B : ι → LinearMap.BilinForm R M} {σ : ι → ι} (hσ : σ.Involutive)
-    (hB : ∀ i, (B i).IsAlt) (hBσ : ∀ i, B (σ i) = B i) : (twistedPi B σ).IsAlt := by
+    (hB : ∀ i x y, B i x y + B (σ i) y x = 0) (hfix : ∀ i, σ i = i → (B i).IsAlt) :
+    (twistedPi B σ).IsAlt := by
   intro x
   rw [twistedPi_apply]
+  -- the terms at `i` and `σ i` cancel if `σ i ≠ i`, and the term at a fixed point vanishes
   refine Finset.sum_involution (fun i _ ↦ σ i) (fun i _ ↦ ?_) (fun i _ hi h ↦ hi ?_)
     (fun _ _ ↦ Finset.mem_univ _) fun i _ ↦ hσ i
-  · rw [hBσ, hσ i]
-    simpa [(hB i).self_eq_zero, add_comm] using (hB i).self_eq_zero (x i + x (σ i))
-  · rw [h, (hB i).self_eq_zero]
+  · rw [hσ i, hB]
+  · rw [h, (hfix i h).self_eq_zero]
 
 /-- **Perfect twisted sums.** The twisted orthogonal sum of perfect pairings along a permutation of
 the index set is a perfect pairing. -/

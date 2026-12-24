@@ -392,25 +392,11 @@ theorem ker_eq_schemeIdealLocus {X : Scheme.{u}} (f : X ⟶ scheme R M k)
     (h : ∀ {A : Type u} [CommRing A] [Algebra R A] (N : G(k, A ⊗[R] M; A)),
       I N = ⊥ ↔ ∃ g : Spec (.of A) ⟶ X, g ≫ f = toSchemeHom N) :
     f.ker = schemeIdealLocus I hI := by
-  -- a morphism from an affine scheme to `G(k, M)` factors through the closed subscheme cut out by
-  -- `I` exactly when it lifts along `f`
-  have hle {B : CommRingCat.{u}} (a : Spec B ⟶ scheme R M k) :
-      schemeIdealLocus I hI ≤ a.ker ↔ ∃ g : Spec B ⟶ X, g ≫ f = a := by
-    induction a using Scheme.affinePointOver_induction (toSpec R M k) with
-    | over A a ha =>
-      obtain ⟨N, rfl⟩ := exists_toSchemeHom_eq a ha
-      rw [schemeIdealLocus_le_ker_toSchemeHom_iff, h]
-  apply le_antisymm
-  · rw [← ker_subschemeι (schemeIdealLocus I hI), le_ker_iff_comap_eq_bot]
-    refine eq_bot_of_le_ker_Spec_isLocalRing fun A _ _ φ ↦ ?_
-    obtain ⟨g, hg⟩ := (hle (φ ≫ (schemeIdealLocus I hI).subschemeι)).1
-      ((ker_subschemeι _).ge.trans (Scheme.Hom.le_ker_comp _ _))
-    rw [← le_map_iff_comap_le, Scheme.IdealSheafData.map_ker, ← hg]
-    exact Scheme.Hom.le_ker_comp _ _
-  · rw [le_ker_iff_comap_eq_bot]
-    refine eq_bot_of_le_ker_Spec_isLocalRing fun A _ _ φ ↦ ?_
-    rw [← le_map_iff_comap_le, Scheme.IdealSheafData.map_ker]
-    exact (hle _).2 ⟨φ, rfl⟩
+  refine ker_eq_of_forall_le_ker_iff_exists_lift fun a ↦ ?_
+  induction a using Scheme.affinePointOver_induction (toSpec R M k) with
+  | over A a ha =>
+    obtain ⟨N, rfl⟩ := exists_toSchemeHom_eq a ha
+    rw [schemeIdealLocus_le_ker_toSchemeHom_iff, h]
 
 /-- **Transport of a closed subscheme cut out by ideals of points along a linear equivalence.**
 For `e : M ≃ₗ[R] M'` and a base-change-compatible ideal `I'` of points of `G(k, M')`, the inverse

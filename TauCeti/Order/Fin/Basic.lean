@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Fin.Basic
 public import Mathlib.Order.Fin.Basic
 public import Mathlib.Order.Fin.Tuple
 public import Mathlib.Order.Interval.Set.Defs
@@ -50,6 +51,7 @@ and records that the embedded indices `Fin.castLE` form an initial segment.
   segments `{i | i < m}`.
 * `Fin.exists_forall_iff_val_lt`: a property of the elements of `Fin n` which passes to smaller
   elements holds exactly below some `k : Fin (n + 1)`.
+* `Fin.neg_lt_neg_of_val_ne_zero`: negation reverses the order of the nonzero elements of `Fin n`.
 -/
 
 public section
@@ -204,6 +206,13 @@ theorem exists_forall_iff_val_lt {n : ℕ} {Q : Fin n → Prop}
   have := j.isLt
   simp only [mem_ofPred_eq]
   omega
+
+/-- Negation in the cyclic group `Fin n` reverses the order of the nonzero elements. -/
+theorem neg_lt_neg_of_val_ne_zero {n : ℕ} {x y : Fin n} (hx : x.val ≠ 0) (hxy : x < y) :
+    -y < -x := by
+  have := y.neZero
+  simp only [Fin.lt_def, Fin.val_neg, Fin.ext_iff, Fin.val_zero] at *
+  split_ifs <;> omega
 
 end Fin
 

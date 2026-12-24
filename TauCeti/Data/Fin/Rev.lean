@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Fin.Basic
 public import Mathlib.Algebra.Ring.Parity
 public import Mathlib.Data.Fin.Rev
 public import Mathlib.Data.Nat.Choose.Basic
@@ -21,7 +22,8 @@ On `Fin (n + 1)` the reversal is `j ↦ n - j`, so a condition on the indices `j
 restated over the natural numbers `m ≤ n` with `m = n - j`: `Fin.forall_imp_sub_iff_forall_le`.
 
 Cast into an additive commutative group with one, the reversal of `i : Fin n` is `n - 1 - i`:
-`Fin.natCast_val_rev`.
+`Fin.natCast_val_rev`. In the cyclic group `Fin n` itself, the reversal of `j` is `-j - 1`:
+`Fin.neg_sub_ofNat_one`.
 
 The transposition of an index `a` and its reverse commutes with the reversal:
 `Fin.rev_swap_rev_apply`.
@@ -69,6 +71,21 @@ theorem natCast_val_rev {R : Type*} [AddCommGroupWithOne R] {n : ℕ} (i : Fin n
     ((i.rev : ℕ) : R) = n - 1 - i := by
   rw [Fin.val_rev, Nat.cast_sub i.isLt]
   push_cast
+  abel
+
+/-- The residues of two natural numbers modulo `n` add up to the residue of their sum. -/
+theorem ofNat_add_ofNat {n : ℕ} [NeZero n] (x y : ℕ) :
+    Fin.ofNat n x + Fin.ofNat n y = Fin.ofNat n (x + y) :=
+  Fin.ext (by simp [Fin.val_add])
+
+/-- In the cyclic group `Fin n`, the reversal of `j` is `-j - 1`. -/
+theorem neg_sub_ofNat_one {n : ℕ} [NeZero n] (j : Fin n) : -j - Fin.ofNat n 1 = j.rev := by
+  have h : Fin.ofNat n j.rev + (Fin.ofNat n j + Fin.ofNat n 1) = 0 := by
+    rw [ofNat_add_ofNat, ofNat_add_ofNat, Fin.val_rev,
+      show n - (j.val + 1) + (j.val + 1) = n by omega]
+    exact Fin.ext (by simp)
+  rw [Fin.ofNat_val_eq_self, Fin.ofNat_val_eq_self] at h
+  rw [eq_neg_of_add_eq_zero_left h]
   abel
 
 /-- An index is at most its reversal exactly when it lies in the first `(n + 1) / 2` indices,

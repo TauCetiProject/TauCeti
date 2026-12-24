@@ -8,6 +8,9 @@ module
 public import TauCeti.AlgebraicGeometry.LocalModel.StandardChain.Symplectic.Basic
 public import TauCeti.AlgebraicGeometry.Schubert.AffineFlag.Total.Pairing
 
+import TauCeti.Data.Fin.Rev
+import TauCeti.Order.Fin.Basic
+
 /-!
 # The Lagrangian total-lattice embedding of a standard symplectic lattice chain
 
@@ -81,7 +84,9 @@ variable (R m) in
 /-- The total form `∑ i, Q (x i) (y (σ i))` of an involution `σ` is alternating. -/
 theorem isAlt_twistedPi_JAntidiag (hσ : σ.Involutive) :
     (LinearMap.BilinForm.twistedPi (fun _ ↦ toBilin' (JAntidiag m R)) σ).IsAlt :=
-  LinearMap.BilinForm.isAlt_twistedPi hσ (fun _ ↦ isAlt_toBilin'_JAntidiag R) fun _ ↦ rfl
+  LinearMap.BilinForm.isAlt_twistedPi hσ
+    (fun _ x y ↦ congr($((isAlt_toBilin'_JAntidiag R).add_flip_eq_zero) x y))
+    fun _ _ ↦ isAlt_toBilin'_JAntidiag R
 
 /-! ### The embedding in the Lagrangian Grassmannian -/
 
@@ -153,7 +158,8 @@ theorem isClosedImmersion_standardSymplecticChainTotalHom (he : Function.Surject
     IsClosedImmersion (standardSymplecticChainTotalHom R π hσ) :=
   isClosedImmersion_pairingSchemeTotalHom _ he
 
-/-- **The image of the Lagrangian total-lattice embedding** in the Grassmannian of the total lattice
+/-- **The image of the Lagrangian total-lattice embedding.** If the chain `a` has no repetitions and
+the list `e` contains every lattice of the chain, the image in the Grassmannian of the total lattice
 is the intersection of the isotropic Grassmannian of the total form and the total transition locus
 of the chain. -/
 theorem ker_standardSymplecticChainTotalHom_subschemeι (ha : Function.Injective a)
@@ -207,40 +213,28 @@ periodic chain, as a list of `2k + 1 + δ` indices modulo `r`. -/
 def standardChainSegment (k δ : ℕ) (i : Fin (2 * k + 1 + δ)) : Fin r :=
   Fin.ofNat r i - Fin.ofNat r (k + δ)
 
-private theorem ofNat_add_ofNat (x y : ℕ) : Fin.ofNat r x + Fin.ofNat r y = Fin.ofNat r (x + y) :=
-  Fin.ext (by simp [Fin.val_add])
+/-- The `i`th term of the symmetric segment, for `i = 0, …, 2k + δ`, is the lattice numbered
+`i - (k + δ)` of the periodic chain, as an index modulo `r`. -/
+theorem standardChainSegment_apply (k δ : ℕ) (i : Fin (2 * k + 1 + δ)) :
+    standardChainSegment r k δ i = Fin.ofNat r i - Fin.ofNat r (k + δ) :=
+  (rfl)
 
 /-- Reversing a symmetric segment is the reflection `j ↦ -j - δ` of the periodic chain. -/
 theorem standardChainSegment_rev (k δ : ℕ) (i : Fin (2 * k + 1 + δ)) :
     standardChainSegment r k δ i.rev = -standardChainSegment r k δ i - Fin.ofNat r δ := by
   have h : Fin.ofNat r i.rev + Fin.ofNat r i = Fin.ofNat r k + Fin.ofNat r δ + Fin.ofNat r k := by
-    simp only [ofNat_add_ofNat, Fin.val_rev]
+    simp only [Fin.ofNat_add_ofNat, Fin.val_rev]
     congr 1
     omega
-  rw [standardChainSegment, standardChainSegment, eq_sub_of_add_eq h, ← ofNat_add_ofNat]
+  rw [standardChainSegment_apply, standardChainSegment_apply, eq_sub_of_add_eq h,
+    ← Fin.ofNat_add_ofNat]
   abel
 
 /-- A symmetric segment with at least `r` terms contains every lattice up to periodicity. -/
 theorem standardChainSegment_surjective {k δ : ℕ} (h : r ≤ 2 * k + 1 + δ) :
     Function.Surjective (standardChainSegment r k δ) := fun j ↦
   ⟨⟨(j + Fin.ofNat r (k + δ)).val, (Fin.is_lt _).trans_le h⟩, by
-    simp [standardChainSegment]⟩
-
-private theorem neg_sub_ofNat_one (j : Fin r) : -j - Fin.ofNat r 1 = j.rev := by
-  have h : Fin.ofNat r j.rev + (Fin.ofNat r j + Fin.ofNat r 1) = 0 := by
-    rw [ofNat_add_ofNat, ofNat_add_ofNat, Fin.val_rev,
-      show r - (j.val + 1) + (j.val + 1) = r by omega]
-    exact Fin.ext (by simp)
-  rw [Fin.ofNat_val_eq_self, Fin.ofNat_val_eq_self] at h
-  rw [eq_neg_of_add_eq_zero_left h]
-  abel
-
-/-- Negation in `Fin h` reverses the order of the nonzero elements. -/
-private theorem neg_lt_neg_of_val_ne_zero {h : ℕ} {x y : Fin h} (hx : x.val ≠ 0) (hxy : x < y) :
-    -y < -x := by
-  have := y.neZero
-  simp only [Fin.lt_def, Fin.val_neg, Fin.ext_iff, Fin.val_zero] at *
-  split_ifs <;> omega
+    simp [standardChainSegment_apply]⟩
 
 variable {h : ℕ} {b : Fin r → Fin h}
 
@@ -261,11 +255,11 @@ private theorem strictMono_neg_apply_neg_sub (hb : StrictMono b) : StrictMono fu
     · have hb0 : b 0 = 0 := Fin.ext (by simpa using h0)
       rw [hj0, neg_zero, hb0, neg_zero, Fin.pos_iff_ne_zero, neg_ne_zero]
       exact fun h ↦ hpos hj' (by simp [h])
-    · exact neg_lt_neg_of_val_ne_zero (hpos hj')
-        (hb (neg_lt_neg_of_val_ne_zero (fun h ↦ hj0 (Fin.ext (by simpa using h))) hj))
-  · simp only [h0, ite_false, neg_sub_ofNat_one]
+    · exact Fin.neg_lt_neg_of_val_ne_zero (hpos hj')
+        (hb (Fin.neg_lt_neg_of_val_ne_zero (fun h ↦ hj0 (Fin.ext (by simpa using h))) hj))
+  · simp only [h0, ite_false, Fin.neg_sub_ofNat_one]
     have := Fin.le_def.1 (hb.monotone (Fin.zero_le j'.rev))
-    exact neg_lt_neg_of_val_ne_zero (by omega) (hb (Fin.rev_lt_rev.2 hj))
+    exact Fin.neg_lt_neg_of_val_ne_zero (by omega) (hb (Fin.rev_lt_rev.2 hj))
 
 /-- **The duality of a self-dual standard chain.** If the lattice indices of a strictly increasing
 chain `b` are stable under `j ↦ -j`, the dual of the `i`th lattice is the `(-i)`th one if `b 0 = 0`,
