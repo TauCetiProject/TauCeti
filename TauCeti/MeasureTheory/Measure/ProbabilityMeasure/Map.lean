@@ -36,10 +36,10 @@ to vary together with the parameter of a jointly continuous map. It combines Mat
 `ProbabilityMeasure.continuous_prod` and `continuous_diracProba` by representing the
 parameter as a Dirac factor.
 
-**The mapping theorem**, `MeasureTheory.ProbabilityMeasure.tendsto_map_of_ae_continuousAt`: along any
-filter, weak convergence `P i → Q` is preserved by a map `h` that is almost everywhere
-measurable for every `P i` and continuous at `Q`-almost every point, with no
-measurability hypothesis at the limit (Billingsley, *Convergence of Probability Measures*, 2nd
+**The mapping theorem**, `MeasureTheory.ProbabilityMeasure.tendsto_map_of_ae_continuousAt`: along
+any filter, weak convergence `P i → Q` is preserved by a map `h` that is almost everywhere
+measurable for every `P i` and continuous at `Q`-almost every point, with no measurability
+hypothesis at the limit (Billingsley, *Convergence of Probability Measures*, 2nd
 ed., Theorem 2.7, for measurable maps between metric spaces). Its measure-level core,
 `MeasureTheory.ProbabilityMeasure.limsup_measure_preimage_le_of_tendsto`, is the closed-set
 portmanteau bound for preimages, which needs no measurability at all: the closure of `h ⁻¹' F`

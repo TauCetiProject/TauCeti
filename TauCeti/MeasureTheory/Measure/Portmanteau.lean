@@ -215,19 +215,17 @@ namespace MeasureTheory.Measure
 
 open scoped BoundedContinuousFunction
 
-section OpenLowerBound
-
-variable {X ι : Type*} [MeasurableSpace X] [TopologicalSpace X] [OpensMeasurableSpace X]
-  {l : Filter ι} {μs : ι → Measure X} {μ : Measure X}
-
 /-- The integral of the largest multiple of `d` strictly below `f` (or `0` if `f ≤ d`), as a sum
-over the superlevel sets of `f` at the positive multiples of `d`. -/
-private theorem lintegral_natCeil_sub_one_mul (ν : Measure X) {f : X → ℝ} (hf : Continuous f)
-    {d : ℝ} (hd : 0 < d) :
+over the superlevel sets of `f` at the positive multiples of `d`. For `d ≤ 0` both sides are `0`. -/
+private theorem lintegral_natCeil_sub_one_mul {X : Type*} [MeasurableSpace X] (ν : Measure X)
+    {f : X → ℝ} (hf : Measurable f) (d : ℝ) :
     ∫⁻ x, ENNReal.ofReal ((⌈f x / d⌉₊ - 1 : ℕ) * d) ∂ν =
       ∑' k : ℕ, ENNReal.ofReal d * ν {x | (k + 1) * d < f x} := by
+  rcases le_or_gt d 0 with hd | hd
+  · simp [ENNReal.ofReal_of_nonpos hd,
+      ENNReal.ofReal_of_nonpos (mul_nonpos_of_nonneg_of_nonpos (Nat.cast_nonneg _) hd)]
   have hmeas (k : ℕ) : MeasurableSet {x | (k + 1) * d < f x} :=
-    (isOpen_lt continuous_const hf).measurableSet
+    measurableSet_lt measurable_const hf
   simp_rw [← lintegral_indicator_const (hmeas _)]
   rw [← lintegral_tsum fun k ↦ (measurable_const.indicator (hmeas k)).aemeasurable]
   refine lintegral_congr fun x ↦ ?_
@@ -238,6 +236,11 @@ private theorem lintegral_natCeil_sub_one_mul (ν : Measure X) {f : X → ℝ} (
     Finset.sum_congr rfl fun k hk ↦ indicator_of_mem (by simpa [hmem] using hk) _,
     Finset.sum_const, Finset.card_range, nsmul_eq_mul, ENNReal.ofReal_mul (by positivity),
     ENNReal.ofReal_natCast]
+
+section OpenLowerBound
+
+variable {X ι : Type*} [MeasurableSpace X] [TopologicalSpace X] [OpensMeasurableSpace X]
+  {l : Filter ι} {μs : ι → Measure X} {μ : Measure X}
 
 /-- **Fatou's lemma for the portmanteau criterion, along any filter.** If `μ G ≤ liminf μs i G` for
 every open set `G`, then the same lower bound holds for the integrals of the positive part of every
@@ -259,7 +262,7 @@ theorem lintegral_le_liminf_lintegral_of_forall_isOpen_le_liminf
             exact_mod_cast Nat.sub_le_iff_le_add.1 le_rfl
           nlinarith
       _ = ∑' k : ℕ, ENNReal.ofReal d * μ {x | (k + 1) * d < f x} :=
-          lintegral_natCeil_sub_one_mul μ hf hd
+          lintegral_natCeil_sub_one_mul μ hf.measurable d
       _ ≤ liminf (fun i ↦ ∑' k : ℕ, ENNReal.ofReal d * μs i {x | (k + 1) * d < f x}) l := by
           rw [tsum_eq_iSup_sum]
           refine iSup_le fun s ↦ ((Finset.sum_le_sum fun k _ ↦ ?_).trans
@@ -269,7 +272,7 @@ theorem lintegral_le_liminf_lintegral_of_forall_isOpen_le_liminf
           gcongr
           exact h_open _ (isOpen_lt continuous_const hf)
       _ ≤ _ := by
-          simp_rw [← lintegral_natCeil_sub_one_mul _ hf hd]
+          simp_rw [← lintegral_natCeil_sub_one_mul _ hf.measurable d]
           refine liminf_le_liminf (.of_forall fun i ↦ lintegral_mono fun x ↦ ?_)
           rcases Nat.eq_zero_or_pos (⌈f x / d⌉₊ - 1) with h0 | h0
           · simp [h0]

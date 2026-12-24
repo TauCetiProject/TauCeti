@@ -14,7 +14,6 @@ import TauCeti.MeasureTheory.Function.TendstoInDistribution
 import TauCeti.Probability.Process.SkorokhodSpace.Continuous
 import TauCeti.Probability.Process.SkorokhodSpace.Evaluation
 import TauCeti.Probability.Process.SkorokhodSpace.Extrema
-import TauCeti.Probability.Process.SkorokhodSpace.Separable
 
 /-!
 # First-passage times of real càdlàg paths
