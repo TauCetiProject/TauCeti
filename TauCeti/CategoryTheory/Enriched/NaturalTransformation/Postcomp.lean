@@ -15,7 +15,7 @@ public import Mathlib.CategoryTheory.Enriched.EnrichedCat
 Right whiskering postcomposes a graded natural transformation by an enriched functor,
 with the same central grading object. This module gives its component formula and
 unit-graded identity, composition, and forgetful compatibility laws. These operations
-make extension along enriched functors act on graded transformations.
+supply postcomposition in categories of enriched functors.
 -/
 
 public section

@@ -12,7 +12,7 @@ public import TauCeti.CategoryTheory.Enriched.NaturalTransformation
 
 `toOrdinary` preserves identity and composition and is injective. These bridges give
 associativity, unit laws, and uniqueness of left and right inverses for unit-graded natural
-transformations. The composition laws support restriction and extension along enriched
+transformations. The composition laws support restriction of right DG modules along enriched
 functors and the category of DG functors.
 -/
 
