@@ -11,7 +11,6 @@ public import TauCeti.Geometry.Manifold.Riemannian.Immersion.Laplacian
 public import TauCeti.Geometry.Manifold.Riemannian.Immersion.SourceIsometry
 import TauCeti.Geometry.Manifold.Riemannian.Isometry.Restriction
 
-
 /-!
 # Minimal immersions
 
@@ -68,6 +67,13 @@ namespace IsMinimalImmersion
 theorem mfderiv_injective (hf : IsMinimalImmersion I cov f) (x : M) :
     Injective (mfderiv I J f x) :=
   ((mfderiv I J f x).toLinearMap.isometryOfInner (hf.inner_mfderiv x)).injective
+
+/-- The source metric of a minimal immersion is `C¹`: it is the pullback of the `C¹` ambient metric
+by a `C²` map. -/
+theorem isContMDiffRiemannianBundle (hf : IsMinimalImmersion I cov f) :
+    IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x) :=
+  ContMDiff.isContMDiffRiemannianBundle_of_inner_mfderiv (n := 1)
+    (by simpa only [one_add_one_eq_two] using hf.contMDiff) hf.inner_mfderiv
 
 /-- Precomposition with a local Riemannian isometry preserves minimality. -/
 theorem comp_source {E' H' M' : Type*}
@@ -158,7 +164,7 @@ theorem isMinimalImmersion_iff_forall_laplaceBeltrami_inner_eq_zero
 
 omit [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)] in
 /-- The vector-space form of the isometric immersion condition. -/
-theorem IsMinimalImmersion.inner_mvfderiv
+theorem IsMinimalImmersion.inner_eq_inner_mvfderiv
     (h : IsMinimalImmersion I (leviCivitaConnection 𝓘(ℝ, F) F) f)
     (x : M) (v w : TangentSpace I x) :
     ⟪v, w⟫_ℝ = ⟪mvfderiv I f x v, mvfderiv I f x w⟫_ℝ :=

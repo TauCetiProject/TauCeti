@@ -42,7 +42,7 @@ Adapted from [Giada Franz’s formalization in ColdingMinicozziTheory][source].
 public noncomputable section
 
 open Bundle CovariantDerivative Filter Module Set
-open scoped ContDiff InnerProductSpace Manifold Topology
+open scoped InnerProductSpace Manifold Topology
 
 namespace TauCeti
 
@@ -91,9 +91,8 @@ theorem _root_.ContinuousOn.image_subset_convexHull_sdiff_of_immersionMeanCurvat
     · exact (contDiff_norm_sq ℝ).contMDiff.contMDiffAt.comp y (hf y hy)
     · exact ((immersionMeanCurvatureVector_eq_zero_iff_laplaceBeltrami_inner_eq_zero
         (hf y hy) (hg' y hy)).mp (hmin y hy) e).ge
-    · rw [(hf y hy).laplaceBeltrami_norm_sq_eq_of_immersionMeanCurvatureVector_eq_zero
-        (hg' y hy) (hmin y hy)]
-      exact mul_pos two_pos (Nat.cast_pos.2 (Nat.pos_of_ne_zero hE))
+    · exact (hf y hy).laplaceBeltrami_norm_sq_pos_of_immersionMeanCurvatureVector_eq_zero hE
+        (hg' y hy) (hmin y hy)
     · rw [← hle]
       exact (hl _ (subset_convexHull ℝ _ (mem_image_of_mem f hy))).le
   exact hs.not_ge (hle x ▸ hbound)
@@ -113,40 +112,6 @@ theorem
   hfc.image_subset_convexHull_sdiff_of_immersionMeanCurvatureVector_eq_zero hK isOpen_interior
     interior_subset (fun _ _ ↦ BoundarylessManifold.isInteriorPoint) hE hf hg hmin
 
-/-- For a positive-dimensional Euclidean minimal immersion, a continuous function on the compact
-closure of an open set of manifold-interior points is bounded above by its frontier values if it
-is `C²` and subharmonic on the open set. -/
-theorem IsMinimalImmersion.le_of_laplaceBeltrami_nonneg_of_forall_mem_frontier_le
-    (h : IsMinimalImmersion I (leviCivitaConnection 𝓘(ℝ, F) F) f) (hE : Module.finrank ℝ E ≠ 0)
-    {U : Set M} (hU : IsOpen U) (hUc : IsCompact (closure U)) (hUint : ∀ x ∈ U, I.IsInteriorPoint x)
-    {w : M → ℝ} (hw : ∀ x ∈ U, ContMDiffAt I 𝓘(ℝ) 2 w x) (hwc : ContinuousOn w (closure U))
-    (hΔ : ∀ x ∈ U, 0 ≤ laplaceBeltrami I w x)
-    {m : ℝ} (hm : ∀ x ∈ frontier U, w x ≤ m) {x : M} (hx : x ∈ closure U) : w x ≤ m := by
-  have hφ : ContMDiff I 𝓘(ℝ) 2 (fun y ↦ ‖f y‖ ^ 2) :=
-    (contDiff_norm_sq ℝ).contMDiff.comp h.contMDiff
-  refine TauCeti.Manifold.le_of_laplaceBeltrami_nonneg_of_forall_mem_frontier_le hU hUc hUint
-    hwc hφ.continuous.continuousOn hw (fun y _ ↦ hφ y) hΔ (fun y _ ↦ ?_) hm hx
-  rw [(h.contMDiff y).laplaceBeltrami_norm_sq_eq_of_immersionMeanCurvatureVector_eq_zero
-    (.of_forall h.inner_mvfderiv) (h.meanCurvatureVector_eq_zero y)]
-  exact mul_pos two_pos (Nat.cast_pos.2 (Nat.pos_of_ne_zero hE))
-
-/-- For a positive-dimensional Euclidean minimal immersion, a continuous function on the compact
-closure of an open set of manifold-interior points is bounded below by its frontier values if it
-is `C²` and superharmonic on the open set. -/
-theorem IsMinimalImmersion.ge_of_laplaceBeltrami_nonpos_of_forall_mem_frontier_ge
-    (h : IsMinimalImmersion I (leviCivitaConnection 𝓘(ℝ, F) F) f) (hE : Module.finrank ℝ E ≠ 0)
-    {U : Set M} (hU : IsOpen U) (hUc : IsCompact (closure U)) (hUint : ∀ x ∈ U, I.IsInteriorPoint x)
-    {w : M → ℝ} (hw : ∀ x ∈ U, ContMDiffAt I 𝓘(ℝ) 2 w x) (hwc : ContinuousOn w (closure U))
-    (hΔ : ∀ x ∈ U, laplaceBeltrami I w x ≤ 0)
-    {m : ℝ} (hm : ∀ x ∈ frontier U, m ≤ w x) {x : M} (hx : x ∈ closure U) : m ≤ w x := by
-  have hφ : ContMDiff I 𝓘(ℝ) 2 (fun y ↦ ‖f y‖ ^ 2) :=
-    (contDiff_norm_sq ℝ).contMDiff.comp h.contMDiff
-  refine TauCeti.Manifold.ge_of_laplaceBeltrami_nonpos_of_forall_mem_frontier_ge hU hUc hUint
-    hwc hφ.continuous.continuousOn hw (fun y _ ↦ hφ y) hΔ (fun y _ ↦ ?_) hm hx
-  rw [(h.contMDiff y).laplaceBeltrami_norm_sq_eq_of_immersionMeanCurvatureVector_eq_zero
-    (.of_forall h.inner_mvfderiv) (h.meanCurvatureVector_eq_zero y)]
-  exact mul_pos two_pos (Nat.cast_pos.2 (Nat.pos_of_ne_zero hE))
-
 end Compact
 
 /-- The image of a compact subset of a positive-dimensional Euclidean minimal immersion in a
@@ -154,12 +119,10 @@ boundaryless manifold lies in the convex hull of the image of its frontier. -/
 theorem IsMinimalImmersion.image_subset_convexHull_frontier [BoundarylessManifold I M]
     (h : IsMinimalImmersion I (leviCivitaConnection 𝓘(ℝ, F) F) f) (hE : finrank ℝ E ≠ 0)
     {K : Set M} (hK : IsCompact K) : f '' K ⊆ convexHull ℝ (f '' frontier K) := by
-  have hf : ContMDiff I 𝓘(ℝ, F) ((1 : ℕ∞ω) + 1) f := by
-    simpa only [one_add_one_eq_two] using h.contMDiff
-  have := hf.isContMDiffRiemannianBundle_of_inner_mfderiv h.inner_mfderiv
+  have := h.isContMDiffRiemannianBundle
   have hfc : ContinuousOn f K := h.contMDiff.continuous.continuousOn
   refine (hfc.image_subset_convexHull_sdiff_interior_of_immersionMeanCurvatureVector_eq_zero hK hE
-      (fun y _ ↦ h.contMDiff y) (fun y _ ↦ h.inner_mvfderiv y)
+      (fun y _ ↦ h.contMDiff y) (fun y _ ↦ h.inner_eq_inner_mvfderiv y)
       fun y _ ↦ h.meanCurvatureVector_eq_zero y).trans ?_
   exact convexHull_mono (image_mono (sdiff_subset_sdiff_left subset_closure))
 
@@ -168,20 +131,19 @@ in the convex hull of the image of the manifold boundary. -/
 theorem IsMinimalImmersion.range_subset_convexHull_boundary [CompactSpace M]
     (h : IsMinimalImmersion I (leviCivitaConnection 𝓘(ℝ, F) F) f) (hE : finrank ℝ E ≠ 0) :
     range f ⊆ convexHull ℝ (f '' I.boundary M) := by
-  have hf : ContMDiff I 𝓘(ℝ, F) ((1 : ℕ∞ω) + 1) f := by
-    simpa only [one_add_one_eq_two] using h.contMDiff
-  have := hf.isContMDiffRiemannianBundle_of_inner_mfderiv h.inner_mfderiv
+  have := h.isContMDiffRiemannianBundle
   have hfc : ContinuousOn f univ := h.contMDiff.continuous.continuousOn
   simpa only [image_univ, ← compl_eq_univ_sdiff, I.compl_interior] using
     hfc.image_subset_convexHull_sdiff_of_immersionMeanCurvatureVector_eq_zero isCompact_univ
       (I.isOpen_interior two_ne_zero) (subset_univ _) (fun _ hy ↦ hy) hE
-      (fun y _ ↦ h.contMDiff y) (fun y _ ↦ h.inner_mvfderiv y)
+      (fun y _ ↦ h.contMDiff y) (fun y _ ↦ h.inner_eq_inner_mvfderiv y)
       (fun y _ ↦ h.meanCurvatureVector_eq_zero y)
 
 /-- A nonempty compact boundaryless manifold of positive dimension admits no minimal immersion
 into a Euclidean space. -/
-theorem not_isMinimalImmersion_model_space [BoundarylessManifold I M] [CompactSpace M] [Nonempty M]
-    (hE : finrank ℝ E ≠ 0) : ¬IsMinimalImmersion I (leviCivitaConnection 𝓘(ℝ, F) F) f := by
+theorem not_isMinimalImmersion_model_space_of_compactSpace [BoundarylessManifold I M]
+    [CompactSpace M] [Nonempty M] (hE : finrank ℝ E ≠ 0) :
+    ¬IsMinimalImmersion I (leviCivitaConnection 𝓘(ℝ, F) F) f := by
   intro h
   have := h.image_subset_convexHull_frontier hE isCompact_univ
   rw [frontier_univ, image_empty, convexHull_empty, subset_empty_iff, image_eq_empty] at this

@@ -10,7 +10,6 @@ public import TauCeti.Geometry.Manifold.Riemannian.Laplacian
 import TauCeti.Geometry.Manifold.IsManifold.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Inner
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
-import TauCeti.Geometry.Manifold.Riemannian.Hessian.ChainRule
 import TauCeti.Geometry.Manifold.VectorField.Regularity
 
 /-!
@@ -58,7 +57,9 @@ The squared-norm formula is adapted from [Giada Franz’s formalization][convex-
 
 The squared-norm Laplacian is `Δ ‖f‖² = 2m (1 + ⟪f, H⟫)`, hence `2m` at minimal points,
 in `ContMDiffAt.laplaceBeltrami_norm_sq_eq_mul_one_add_inner_immersionMeanCurvatureVector` and
-`ContMDiffAt.laplaceBeltrami_norm_sq_eq_of_immersionMeanCurvatureVector_eq_zero`.
+`ContMDiffAt.laplaceBeltrami_norm_sq_eq_of_immersionMeanCurvatureVector_eq_zero`. It is positive
+there when `m > 0`, by
+`ContMDiffAt.laplaceBeltrami_norm_sq_pos_of_immersionMeanCurvatureVector_eq_zero`.
 
 ## References
 
@@ -273,14 +274,9 @@ private theorem laplaceBeltrami_inner_sq {x : M} (hf : ContMDiffAt I 𝓘(ℝ, F
       ⟪e, immersionMeanCurvatureVector (I := I) (leviCivitaConnection 𝓘(ℝ, F) F) f x⟫_ℝ :=
     (laplaceBeltrami_inner_eq_finrank_mul_inner_immersionMeanCurvatureVector hf hg e).trans
       (congrArg _ (real_inner_comm e _))
-  rw [laplaceBeltrami_eq_sum_hessian I _ x b] at hΔ
-  rw [laplaceBeltrami_eq_sum_hessian I _ x b]
-  simp only [hessian_sq hφ, mvfderiv_inner_const_apply (hf.mdifferentiableAt two_ne_zero),
-    Finset.sum_add_distrib, ← Finset.mul_sum, hΔ]
-  congr 1
-  · rw [Finset.mul_sum]
-    exact Finset.sum_congr rfl fun i _ ↦ by ring
-  · ring
+  rw [I.laplaceBeltrami_sq_of_contMDiffAt hφ, hΔ, ← b.sum_sq_inner_left (mgradient I _ x)]
+  simp only [inner_mgradient, mvfderiv_inner_const_apply (hf.mdifferentiableAt two_ne_zero)]
+  ring
 
 /-- **The Laplacian of `|f|²`.** For a `C²` map `f` of an `m`-dimensional Riemannian manifold into
 a Euclidean space whose differential preserves inner products near `x`,
@@ -332,5 +328,16 @@ theorem _root_.ContMDiffAt.laplaceBeltrami_norm_sq_eq_of_immersionMeanCurvatureV
     exact inner_zero_right _
   rw [hf.laplaceBeltrami_norm_sq_eq_mul_one_add_inner_immersionMeanCurvatureVector hg, hinner,
     add_zero, mul_one]
+
+/-- At a minimal point of a positive-dimensional manifold, the squared norm is strictly
+subharmonic. -/
+theorem _root_.ContMDiffAt.laplaceBeltrami_norm_sq_pos_of_immersionMeanCurvatureVector_eq_zero
+    {x : M} (hf : ContMDiffAt I 𝓘(ℝ, F) 2 f x) (hE : finrank ℝ E ≠ 0)
+    (hg : ∀ᶠ y in 𝓝 x, ∀ v w : TangentSpace I y,
+      ⟪v, w⟫_ℝ = ⟪mvfderiv I f y v, mvfderiv I f y w⟫_ℝ)
+    (hmin : immersionMeanCurvatureVector (I := I) (leviCivitaConnection 𝓘(ℝ, F) F) f x = 0) :
+    0 < laplaceBeltrami I (fun y ↦ ‖f y‖ ^ 2) x := by
+  rw [hf.laplaceBeltrami_norm_sq_eq_of_immersionMeanCurvatureVector_eq_zero hg hmin]
+  exact mul_pos two_pos (Nat.cast_pos.2 (Nat.pos_of_ne_zero hE))
 
 end TauCeti
