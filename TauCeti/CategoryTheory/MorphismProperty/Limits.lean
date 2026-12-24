@@ -95,6 +95,10 @@ open Limits
 variable {C : Type*} [Category* C] {P : MorphismProperty C}
   {X Y W W' : C}
 
+/-- The pullback of an isomorphism along every morphism exists. -/
+instance : (isomorphisms C).HasPullbacks :=
+  ⟨fun {_ _ _ f} g (_ : IsIso f) ↦ hasPullback_of_left_iso f g⟩
+
 /-- The pullback map with the base first and the base change in the over category satisfy
 the same properties invariant under arrow isomorphisms. -/
 theorem pullbackMap_iff_overPullbackMap (P : MorphismProperty C) [P.RespectsIso]

@@ -115,8 +115,6 @@ end WideSubcategory
 
 /-- The isomorphisms of a category form a geometric setup. -/
 instance : (isomorphisms C).IsGeometricSetup :=
-  have : (isomorphisms C).HasPullbacks := ⟨fun {_ _ _ f} g (_ : IsIso f) ↦
-    hasPullback_of_left_iso f g⟩
   .of_hasOfPostcompProperty
 
 /-- If `C` has pullbacks, all its morphisms form a geometric setup. -/
