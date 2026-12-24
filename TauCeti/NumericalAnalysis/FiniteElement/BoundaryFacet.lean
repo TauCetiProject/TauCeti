@@ -14,7 +14,6 @@ import TauCeti.LinearAlgebra.AffineSpace.Basis
 import TauCeti.LinearAlgebra.AffineSpace.Simplex.AffineBasis
 import TauCeti.Topology.Algebra.Affine.Segment
 import TauCeti.Topology.Frontier
-import Mathlib.LinearAlgebra.AffineSpace.Simplex.Centroid
 
 /-!
 # Boundary facets of a simplicial mesh
@@ -59,8 +58,7 @@ a cell.
 * [Tau Ceti PR #66631](https://github.com/TauCetiProject/TauCeti/pull/66631), whose
   `SharesFacet.closedInterior_inter_subset_closure` proves that the interior points of the region
   are dense in the intersection of two cells sharing a facet. The density of the interior points in
-  a facet that is not a boundary facet, and the lemma on the relative interior of a facet behind it,
-  follow that argument.
+  a facet that is not a boundary facet follows that argument.
 -/
 
 public section
@@ -175,23 +173,6 @@ private theorem mem_interior_cell_iff {i : Fin M.numCells} {x : EuclideanSpace �
   exact (M.cell i).mem_interior_iff_coord_pos (M.affineSpan_cell_eq_top i)
 
 /-! ### Points of the relative interior of a facet -/
-
-/-- The points of the relative interior of a facet of a cell are dense in the closed facet. -/
-private theorem mem_closure_setOf_coord_pos {i : Fin M.numCells} {j : Fin (d + 1)}
-    {x : EuclideanSpace ℝ (Fin d)} (hx : x ∈ ((M.cell i).faceOpposite j).closedInterior) :
-    x ∈ closure {w | (M.bc i).coord j w = 0 ∧ ∀ l, l ≠ j → 0 < (M.bc i).coord l w} := by
-  obtain ⟨hx0, hxj⟩ := M.mem_facet_iff.mp hx
-  have hc := (M.cell i).coord_affineBasis_faceOppositeCentroid (M.affineSpan_cell_eq_top i) j
-  -- `x` lies in the closure of the open segment to the centroid of the facet, on which all
-  -- barycentric coordinates except the one of the opposite vertex are positive.
-  refine closure_mono ?_ (segment_subset_closure_openSegment
-    (left_mem_segment ℝ x ((M.cell i).faceOppositeCentroid j)))
-  rintro w ⟨a, b, ha, hb, hab, rfl⟩
-  refine ⟨?_, fun l hl => ?_⟩
-  · rw [Convex.combo_affine_apply hab, hxj, hc, ite_eq_left rfl, smul_zero, smul_zero, add_zero]
-  · rw [Convex.combo_affine_apply hab, hc, ite_eq_right hl]
-    have : (0 : ℝ) < d := Nat.cast_pos.mpr (NeZero.pos d)
-    exact add_pos_of_nonneg_of_pos (mul_nonneg ha.le (hx0 l)) (by positivity)
 
 /-- A point of the relative interior of a boundary facet lies in the frontier of the mesh region:
 near it the region is the single cell. -/
@@ -323,7 +304,8 @@ theorem closedInterior_faceOpposite_subset_closure_inter_domainOpens {i : Fin M.
   simp only [isBoundaryFacet_iff, not_forall, not_not] at h
   obtain ⟨i', hi', hF⟩ := h
   intro x hx
-  refine closure_mono ?_ (M.mem_closure_setOf_coord_pos hx)
+  refine closure_mono ?_ ((M.cell i).closedInterior_faceOpposite_subset_closure_setOf_coord_pos
+    (M.affineSpan_cell_eq_top i) j hx)
   rintro w ⟨hwj, hw⟩
   exact ⟨M.mem_facet_iff.mpr ⟨M.mem_cell_iff.mp (M.mem_cell_of_coord hwj hw), hwj⟩,
     M.coe_domainOpens ▸ interior_mono (union_subset (M.closedInterior_subset_domain i)
@@ -363,7 +345,9 @@ theorem IsBoundaryFacet.closedInterior_subset_frontier {M : SimplicialMesh d}
     {i : Fin M.numCells} {j : Fin (d + 1)} (hb : M.IsBoundaryFacet i j) :
     ((M.cell i).faceOpposite j).closedInterior ⊆ frontier M.domain := by
   intro x hx
-  refine closure_minimal ?_ isClosed_frontier (M.mem_closure_setOf_coord_pos hx)
+  refine closure_minimal ?_ isClosed_frontier
+    ((M.cell i).closedInterior_faceOpposite_subset_closure_setOf_coord_pos
+      (M.affineSpan_cell_eq_top i) j hx)
   rintro w ⟨hwj, hw⟩
   exact M.mem_frontier_of_isBoundaryFacet hb hwj hw
 
@@ -429,16 +413,15 @@ private theorem exists_ball_forall_mem (x : EuclideanSpace ℝ (Fin d)) :
         x ∈ (M.cell i).closedInterior) ∧
       ∀ i j, ∀ w ∈ Metric.ball x r, w ∈ ((M.cell i).faceOpposite j).closedInterior →
         x ∈ ((M.cell i).faceOpposite j).closedInterior := by
-  have h {F : Set (EuclideanSpace ℝ (Fin d))} (hF : IsClosed F) :
-      ∀ᶠ w in 𝓝 x, w ∈ F → x ∈ F := by
-    by_cases hx : x ∈ F
-    · exact .of_forall fun _ _ => hx
-    · filter_upwards [hF.isOpen_compl.mem_nhds hx] with w hw hwF using absurd hwF hw
-  obtain ⟨r, hr, hball⟩ := Metric.eventually_nhds_iff_ball.mp
-    ((eventually_all.2 fun i => h (M.cell i).isClosed_closedInterior).and
-      (eventually_all.2 fun i => eventually_all.2 fun j =>
-        h ((M.cell i).faceOpposite j).isClosed_closedInterior))
-  exact ⟨r, hr, fun i w hw => (hball w hw).1 i, fun i j w hw => (hball w hw).2 i j⟩
+  have hcell := (locallyFinite_of_finite fun i => (M.cell i).closedInterior).eventually_subset
+    (fun i => (M.cell i).isClosed_closedInterior) x
+  have hfacet := (locallyFinite_of_finite fun q : Fin M.numCells × Fin (d + 1) =>
+    ((M.cell q.1).faceOpposite q.2).closedInterior).eventually_subset
+    (fun q => ((M.cell q.1).faceOpposite q.2).isClosed_closedInterior) x
+  obtain ⟨r, hr, hball⟩ := Metric.eventually_nhds_iff_ball.mp (hcell.and hfacet)
+  refine ⟨r, hr, fun i w hw hwi => (hball w hw).1 hwi, fun i j w hw hwj => ?_⟩
+  have hsub := (hball w hw).2
+  exact hsub (a := (i, j)) hwj
 
 /-- A point of a closed cell that is neither interior to it nor on a face of codimension two lies
 in the relative interior of one of its facets. -/

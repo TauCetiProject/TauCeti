@@ -81,7 +81,7 @@ theorem IsObstacleSolution.norm_gradient_sub_sq_le {K Kh : Set (W1p0 mu Omega 2)
     (fun z => by rw [hG, hG, hF, hJ]; exact hres z)
     (by rw [hG, hG, hF]; exact hu.inner_value_sub_le hv)
     (by rw [hG, hG, hF]; exact huh.inner_value_sub_le hvh)
-  rw [hG, hG, hJ, hJ] at h
-  exact h.trans (by gcongr; exacts [le_rfl, le_rfl, le_rfl])
+  simp only [hG, hJ, Submodule.coe_sub] at h
+  exact h.trans (by gcongr)
 
 end TauCeti.PDE
