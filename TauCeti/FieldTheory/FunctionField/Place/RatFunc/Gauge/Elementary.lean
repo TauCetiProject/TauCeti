@@ -92,6 +92,10 @@ theorem det_elementaryGaugeTransform :
     div_eq_mul_inv, val_det_apply]
   ring
 
+private theorem ord_polyUnit_X_sub_C_zpow (P : Place K (RatFunc K)) :
+    P.ord (U ^ m : (RatFunc K)ˣ).val = m * P.ord (_root_.RatFunc.X - _root_.RatFunc.C a) := by
+  simp
+
 /-- The Smith type is unchanged at every finite place away from the two affected points. -/
 theorem cartanExponents_elementaryGaugeTransform_of_ne (P : Place K (RatFunc K))
     (ha : P ≠ pt(a)) (hb : P ≠ pt(a / q)) (hi : P ≠ infty K) :
@@ -99,8 +103,7 @@ theorem cartanExponents_elementaryGaugeTransform_of_ne (P : Place K (RatFunc K))
       A.cartanExponents P.integers := by
   rw [elementaryGaugeTransform_eq_diagGL_mul_mul_inv]
   apply P.cartanExponents_diagGL_mulSingle_mul_mul_inv_of_ord_eq_zero
-  · rw [Units.val_zpow_eq_zpow_val, Place.ord_zpow,
-      coe_polyUnit, map_sub, _root_.RatFunc.algebraMap_X, _root_.RatFunc.algebraMap_C,
+  · rw [ord_polyUnit_X_sub_C_zpow,
       ord_X_sub_C_eq_zero_of_ne a ha hi, mul_zero]
   · rw [ord_rescale_polyUnit_X_sub_C_zpow, ord_X_sub_C_eq_zero_of_ne _ hb hi, mul_zero]
 
@@ -122,25 +125,19 @@ theorem cartanExponents_adicOfIrreducible_elementaryGaugeTransform_eq_zero_and_e
         (A * (D (Pi.mulSingle i (U ^ m)))⁻¹)
       simp only [hB, Pi.zero_apply, Finset.sum_const_zero] at hd
       simp only [hA, Pi.zero_apply, Finset.sum_const_zero] at he
-      rw [ord_det_mul_diagGL_mulSingle_inv, ← hd, Units.val_zpow_eq_zpow_val,
-      Place.ord_zpow, coe_polyUnit, map_sub, _root_.RatFunc.algebraMap_X,
-      _root_.RatFunc.algebraMap_C,
+      rw [ord_det_mul_diagGL_mulSingle_inv, ← hd, ord_polyUnit_X_sub_C_zpow,
         ord_adicOfIrreducible_X_sub_C_self] at he
       omega
     rw [← h]
     simp [hm, hB]
   rw [elementaryGaugeTransform_eq_diagGL_mul_mul_inv]
   refine cartanExponents_diagGL_mulSingle_mul_mul_inv_eq_zero_and_eq _ _ _ _ _ _ _ ?_ ?_ ?_ hA hB
-  · rw [Units.val_zpow_eq_zpow_val, Place.ord_zpow,
-      coe_polyUnit, map_sub, _root_.RatFunc.algebraMap_X,
-      _root_.RatFunc.algebraMap_C,
+  · rw [ord_polyUnit_X_sub_C_zpow,
       ord_X_sub_C_eq_zero_of_ne _
       (Ne.symm h) (adicOfIrreducible_ne_infty _), mul_zero]
   · rw [ord_rescale_polyUnit_X_sub_C_zpow, ord_X_sub_C_eq_zero_of_ne _ h
       (adicOfIrreducible_ne_infty _), mul_zero]
-  · rw [ord_rescale_polyUnit_X_sub_C_zpow, Units.val_zpow_eq_zpow_val,
-      Place.ord_zpow, coe_polyUnit, map_sub, _root_.RatFunc.algebraMap_X,
-      _root_.RatFunc.algebraMap_C,
+  · rw [ord_rescale_polyUnit_X_sub_C_zpow, ord_polyUnit_X_sub_C_zpow,
       ord_adicOfIrreducible_X_sub_C_self, ord_adicOfIrreducible_X_sub_C_self]
 
 end TauCeti.RatFunc

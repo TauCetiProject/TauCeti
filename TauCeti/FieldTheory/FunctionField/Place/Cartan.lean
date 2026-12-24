@@ -193,22 +193,16 @@ theorem cartanExponents_diagGL_of_monotone_comp (d : Fin n → Fˣ) (σ : Equiv.
   obtain ⟨ϖ, hϖ, hπ⟩ := P.exists_irreducible_algebraMap_eq_mk0_of_isUniformizer ht
   let π := Units.mk0 t ht.ne_zero
   let a := fun j ↦ P.ord (d (σ j))
-  let u := fun j ↦ d (σ j) / π ^ a j
-  have hu : ∀ j, P.ord (u j) = 0 := by
-    intro j
-    dsimp only [u]
-    rw [Units.val_div_eq_div_val, Units.val_zpow_eq_zpow_val,
-      P.ord_div_zpow (d (σ j)).ne_zero π.ne_zero, Units.val_mk0,
-      P.isUniformizer_iff_ord_eq_one.mp ht, mul_one]
-    exact sub_self _
-  have he : D (d ∘ σ) = D u * D (fun j ↦ π ^ a j) := by
-    rw [← map_mul]
+  choose u hu using fun j ↦ P.exists_eq_zpow_mul_unit ht (d (σ j)).ne_zero
+  have he : D (d ∘ σ) = D (fun j ↦ π ^ a j) *
+      Matrix.GeneralLinearGroup.map (algebraMap P.integers F) (D u) := by
+    rw [map_diagGL, ← map_mul]
     congr 1
     funext j
-    exact (div_mul_cancel (d (σ j)) (π ^ a j)).symm
-  rw [← cartanExponents_diagGL_comp_perm σ, he,
-    cartanExponents_mul_of_cartanExponents_eq_zero_left
-      (P.cartanExponents_diagGL_of_ord_eq_zero u hu)]
+    apply Units.ext
+    rw [Pi.mul_apply, Units.val_mul, Units.val_zpow_eq_zpow_val]
+    exact hu j
+  rw [← cartanExponents_diagGL_comp_perm σ, he, cartanExponents_mul_map_right]
   exact cartanExponents_diagGL_zpow hϖ hπ hs
 
 /-- A single diagonal factor contributes its order as the first exponent for a pole
