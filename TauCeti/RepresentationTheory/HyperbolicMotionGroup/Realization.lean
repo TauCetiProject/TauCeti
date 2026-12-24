@@ -89,6 +89,7 @@ private theorem re_eq_zero_of_ae_eq
   -- The translation by `(-Re R, 0)` has the unbounded multiplier `m` of modulus
   -- `e^{(Re R)² cosh θ}`, and the inverse translation has the square-integrable multiplier `m⁻¹`.
   let g : ISO11 := ⟨(-R.re, 0), 0⟩
+  have hgs : g.s = 0 := rfl
   have hinv : g⁻¹ = ⟨(R.re, 0), 0⟩ := by ext1 <;> simp [g]
   have hmem : MemLp (hyperbolaMultiplier R g⁻¹) 2 volume := by
     refine (memLp_two_iff_integrable_sq_norm
@@ -105,8 +106,8 @@ private theorem re_eq_zero_of_ae_eq
     filter_upwards [hU g (hmem.toLp _), hmem.coeFn_toLp] with θ h h'
     have hcocycle := (isMultiplierCocycle_hyperbolaMultiplier R).apply_mul g g⁻¹ θ
     rw [mul_inv_cancel, hyperbolaMultiplier_one, hyperbolaMulAction_inv_smul] at hcocycle
-    rw [sub_zero] at hcocycle
-    rw [h, hyperbolaAction_apply, sub_zero, h', ← hcocycle]
+    rw [hgs, sub_zero] at hcocycle
+    rw [h, hyperbolaAction_apply, hgs, sub_zero, h', ← hcocycle]
   have := (memLp_const_iff ENNReal.ofNat_ne_top).1 ((Lp.memLp _).ae_eq hone)
   simp at this
 

@@ -160,8 +160,8 @@ private def equivSemidirect : ISO11 ≃ Multiplicative (ℝ × ℝ) ⋊[boostHom
 
 /-- Every motion is a boost followed by a translation. -/
 @[simp]
-theorem mk_zero_mul_zero_mk (a : ℝ × ℝ) (s : ℝ) : (⟨a, 0⟩ * ⟨0, s⟩ : ISO11) = ⟨a, s⟩ :=
-  equivSemidirect.injective (SemidirectProduct.inl_left_mul_inr_right (equivSemidirect ⟨a, s⟩))
+theorem mk_zero_mul_zero_mk (a : ℝ × ℝ) (s : ℝ) : (⟨a, 0⟩ * ⟨0, s⟩ : ISO11) = ⟨a, s⟩ := by
+  ext <;> simp
 
 /-- The projection of a motion to its rapidity, as a homomorphism. -/
 def rapidityHom : ISO11 →* Multiplicative ℝ :=
@@ -177,8 +177,10 @@ instance : TopologicalSpace ISO11 := .induced (fun g ↦ (g.a, g.s)) inferInstan
 /-- The coordinates `(a, s)` identify `ISO(1,1)` with `ℝ² × ℝ` as a topological space. -/
 def coordsHomeomorph : ISO11 ≃ₜ (ℝ × ℝ) × ℝ :=
   Equiv.toHomeomorphOfIsInducing
-    ((equivSemidirect.trans SemidirectProduct.equivProd).trans
-      (Equiv.prodCongr Multiplicative.toAdd Multiplicative.toAdd)) ⟨rfl⟩
+    { toFun g := (g.a, g.s)
+      invFun p := ⟨p.1, p.2⟩
+      left_inv _ := rfl
+      right_inv _ := rfl } ⟨rfl⟩
 
 /-- The coordinates of a motion. -/
 @[simp]
