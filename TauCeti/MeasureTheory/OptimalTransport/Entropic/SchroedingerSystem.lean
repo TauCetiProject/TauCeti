@@ -514,16 +514,11 @@ theorem lintegral_ofReal_exp_neg_logIntegralExp_add_eq [IsFiniteMeasure μ] (hμ
   rw [sinkhornSweep, Pi.neg_apply, sub_neg_eq_add, ← this]
   exact lintegral_congr fun x ↦ by simp only [Function.comp_apply, Prod.swap_prod_mk]; ring_nf
 
-/-- The mass identity behind the normalisation of the Sinkhorn sweep: the density
-`exp (φ(x) + ψ(y) + g(x, y))` with the row potential `φ` of `ψ` has rows of integral `1`, and its
-column over `y` has integral `exp (ψ y - ψ' y)`, where `ψ'` is the sweep of `ψ`. -/
-private theorem lintegral_rows_and_columns [IsFiniteMeasure μ] (hμ : μ ≠ 0) (hν : ν ≠ 0)
-    (hg : Measurable g) (hgab : ∀ z, g z ∈ Icc a b)
-    (hψ : Integrable (fun y ↦ Real.exp (ψ y)) ν) :
-    (∀ x, ∫⁻ y, ENNReal.ofReal (Real.exp ((-logIntegralExp g ν ψ) x + ψ y + g (x, y))) ∂ν = 1) ∧
-      ∀ y, ∫⁻ x, ENNReal.ofReal (Real.exp ((-logIntegralExp g ν ψ) x + ψ y + g (x, y))) ∂μ =
-        ENNReal.ofReal (Real.exp (ψ y - sinkhornSweep g μ ν ψ y)) := by
-  refine ⟨fun x ↦ ?_, lintegral_ofReal_exp_neg_logIntegralExp_add_eq hμ hg hgab ν ψ⟩
+/-- With the row potential `φ = -logIntegralExp g ν ψ`, the density `exp (φ(x) + ψ(y) + g(x, y))`
+has rows of integral `1`. -/
+private theorem lintegral_row_eq_one (hν : ν ≠ 0) (hg : Measurable g)
+    (hgab : ∀ z, g z ∈ Icc a b) (hψ : Integrable (fun y ↦ Real.exp (ψ y)) ν) (x : X) :
+    ∫⁻ y, ENNReal.ofReal (Real.exp ((-logIntegralExp g ν ψ) x + ψ y + g (x, y))) ∂ν = 1 := by
   have := lintegral_ofReal_exp_add_eq hν (integrable_exp_add_of_integrable_exp (h := g) (a := x)
     (by fun_prop) (fun y ↦ (hgab (x, y)).2) hψ) ((-logIntegralExp g ν ψ) x)
   rw [Pi.neg_apply, neg_add_cancel, Real.exp_zero, ENNReal.ofReal_one] at this
@@ -541,7 +536,8 @@ private theorem abs_sinkhornSweep_sub_le [IsFiniteMeasure μ] (hμν : μ univ =
   have hν' := Measure.measure_univ_ne_zero.2 hν
   have hμ : μ ≠ 0 := Measure.measure_univ_ne_zero.1 (hμν ▸ hν')
   have hφ := measurable_logIntegralExp_of_mem_Icc hg hgab ν ψ
-  obtain ⟨hrow, hcol⟩ := lintegral_rows_and_columns hμ hν hg hgab hψ
+  have hrow := lintegral_row_eq_one hν hg hgab hψ
+  have hcol := lintegral_ofReal_exp_neg_logIntegralExp_add_eq hμ hg hgab ν ψ
   have hmass : ∫⁻ y, ENNReal.ofReal (Real.exp (ψ y - sinkhornSweep g μ ν ψ y)) ∂ν = ν univ := by
     simp_rw [← hcol]
     rw [lintegral_lintegral_swap (by fun_prop)]
@@ -783,8 +779,9 @@ theorem isCoupling_withDensity_exp_of_sinkhornSweep_eq_self [IsFiniteMeasure μ]
     simp
   have hμ : μ ≠ 0 := Measure.measure_univ_ne_zero.1 (hμν ▸ Measure.measure_univ_ne_zero.2 hν)
   have hgab (z : X × Y) := abs_le.1 (hgM z)
-  obtain ⟨hrow, hcol⟩ := lintegral_rows_and_columns hμ hν hg hgab
+  have hrow := lintegral_row_eq_one hν hg hgab
     (hfix ▸ integrable_exp_sinkhornSweep (ν := ν) hg hgab μ ν ψ)
+  have hcol := lintegral_ofReal_exp_neg_logIntegralExp_add_eq hμ hg hgab ν ψ
   have hψ : Measurable ψ := hfix ▸ measurable_sinkhornSweep_of_mem_Icc hg hgab μ ν ψ
   have hφ := measurable_logIntegralExp_of_mem_Icc hg hgab ν ψ
   exact isCoupling_withDensity_of_lintegral_eq hμν (by fun_prop) (ae_of_all _ hrow) (κ := 1)
