@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Category.FGModuleCat.Basic
 public import Mathlib.Algebra.Category.ModuleCat.Projective
 public import Mathlib.LinearAlgebra.Basis.VectorSpace
 public import TauCeti.Algebra.Category.HopfModuleCat.Monoidal
+public import TauCeti.Algebra.Category.ModuleCat.Projective.Basic
 public import TauCeti.Algebra.HopfAlgebra.Frobenius
 public import TauCeti.Algebra.HopfAlgebra.Module.Projective
 public import TauCeti.CategoryTheory.Monoidal.Envelope.Quotient.FactorThrough
@@ -49,6 +51,9 @@ asks that `H` be small relative to the universe of `k`, which holds for finite-d
 * `TauCeti.HopfModuleCat.projectiveIdeal`: the tensor ideal of morphisms factoring through a
   projective module, whose members are exactly the morphisms factoring through a projective module
   (`TauCeti.HopfModuleCat.mem_projectiveIdeal_iff`).
+* `TauCeti.HopfModuleCat.tensorFiniteProjective`: for a finite-dimensional Hopf algebra, the
+  bifunctor `(P, M) ↦ P ⊗ M` from finitely generated projective modules and finitely generated
+  modules to finitely generated projective modules.
 
 ## References
 
@@ -133,5 +138,73 @@ instance projective_tensorObj_right_of_finiteDimensional [FiniteDimensional k H]
     (M P : HopfModuleCat k H) [Projective P] : Projective (M ⊗ P) := by
   have := Module.Finite.small k H
   exact projective_tensorObj_right (antipode_bijective k H) M P
+
+section FiniteProjective
+
+variable (k : Type u) [Field k] (H : Type u) [Ring H] [_root_.HopfAlgebra k H]
+  [FiniteDimensional k H]
+
+variable {k H} in
+/-- The tensor product `P ⊗ M` of a finitely generated projective module `P` and a finitely
+generated module `M` over a finite-dimensional Hopf algebra is finitely generated and projective. -/
+theorem finiteProjectiveModules_tensorObj {P M : HopfModuleCat k H}
+    (hP : finiteProjectiveModules H P) (hM : ModuleCat.isFG H M) :
+    finiteProjectiveModules H (P ⊗ M : HopfModuleCat k H) := by
+  have hP' : Module.Finite H P ∧ Module.Projective H P := finiteProjectiveModules_iff.mp hP
+  have := hP'.1
+  have := hP'.2
+  have : Module.Finite H M := (ModuleCat.isFG_iff _).mp hM
+  have : Module.Finite k P := .trans H P
+  have : Module.Finite k M := .trans H M
+  rw [tensorObj_def]
+  exact finiteProjectiveModules_iff.mpr
+    ⟨Module.Finite.of_restrictScalars_finite k H (BialgebraModule.Tensor k H P M),
+      BialgebraModule.projective_tensor_left⟩
+
+/-- The bifunctor `(P, M) ↦ P ⊗ M` for a finitely generated projective module `P` and a finitely
+generated module `M` over a finite-dimensional Hopf algebra, with values in the finitely generated
+projective modules. It is the tensor product of `HopfModuleCat k H`. -/
+noncomputable def tensorFiniteProjective : (finiteProjectiveModules H).FullSubcategory ⥤
+    FGModuleCat.{u} H ⥤ (finiteProjectiveModules H).FullSubcategory :=
+  Functor.curryObj <| (finiteProjectiveModules H).lift
+    ((finiteProjectiveModules H).ι.prod (ModuleCat.isFG H).ι ⋙ tensor (HopfModuleCat k H))
+    fun X ↦ finiteProjectiveModules_tensorObj X.1.property X.2.property
+
+/-- The module underlying a value of `tensorFiniteProjective` is the tensor product in
+`HopfModuleCat k H`. -/
+@[simp]
+theorem tensorFiniteProjective_obj_obj_obj (P : (finiteProjectiveModules H).FullSubcategory)
+    (M : FGModuleCat.{u} H) :
+    (((tensorFiniteProjective k H).obj P).obj M).obj =
+      MonoidalCategoryStruct.tensorObj (C := HopfModuleCat k H) P.obj M.obj := (rfl)
+
+/-- `tensorFiniteProjective` acts on maps in the second variable by left whiskering. -/
+@[simp]
+theorem tensorFiniteProjective_obj_map_hom (P : (finiteProjectiveModules H).FullSubcategory)
+    {M N : FGModuleCat.{u} H} (g : M ⟶ N) :
+    (((tensorFiniteProjective k H).obj P).map g).hom =
+      eqToHom (tensorFiniteProjective_obj_obj_obj k H P M) ≫
+        MonoidalCategoryStruct.whiskerLeft (C := HopfModuleCat k H) P.obj g.hom ≫
+          eqToHom (tensorFiniteProjective_obj_obj_obj k H P N).symm := (rfl)
+
+/-- `tensorFiniteProjective` acts on maps in the first variable by right whiskering. -/
+@[simp]
+theorem tensorFiniteProjective_map_app_hom {P Q : (finiteProjectiveModules H).FullSubcategory}
+    (f : P ⟶ Q) (M : FGModuleCat.{u} H) :
+    (((tensorFiniteProjective k H).map f).app M).hom =
+      eqToHom (tensorFiniteProjective_obj_obj_obj k H P M) ≫
+        MonoidalCategoryStruct.whiskerRight (C := HopfModuleCat k H) f.hom M.obj ≫
+          eqToHom (tensorFiniteProjective_obj_obj_obj k H Q M).symm := (rfl)
+
+instance (P : (finiteProjectiveModules H).FullSubcategory) :
+    ((tensorFiniteProjective k H).obj P).Additive where
+  map_add {_ _ f g} := ObjectProperty.hom_ext _
+    (MonoidalPreadditive.whiskerLeft_add (C := HopfModuleCat k H) f.hom g.hom)
+
+instance (M : FGModuleCat.{u} H) : ((tensorFiniteProjective k H).flip.obj M).Additive where
+  map_add {_ _ f g} := ObjectProperty.hom_ext _
+    (MonoidalPreadditive.add_whiskerRight (C := HopfModuleCat k H) f.hom g.hom)
+
+end FiniteProjective
 
 end TauCeti.HopfModuleCat

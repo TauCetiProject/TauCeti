@@ -658,11 +658,9 @@ theorem trivialEquiv_counitMap (h : H) :
     trivialEquiv R H (counitMap R H h) = Coalgebra.counit (R := R) h :=
   (trivialEquiv R H).apply_symm_apply _
 
-/-- The trivial module is finitely generated over `H`: it is a quotient of the regular module,
-through the counit. -/
+/-- The trivial module is finitely generated over `H`, since it is finite over the base. -/
 instance : Module.Finite H (Trivial R H) :=
-  .of_surjective (counitMap R H) fun x ↦
-    ⟨algebraMap R H (trivialEquiv R H x), (trivialEquiv R H).injective (by simp)⟩
+  Module.Finite.of_restrictScalars_finite R H (Trivial R H)
 
 variable (M : Type*) [AddCommMonoid M] [Module R M] [Module H M] [IsScalarTower R H M]
 
