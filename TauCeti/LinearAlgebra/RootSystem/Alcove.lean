@@ -84,6 +84,9 @@ open dominant chamber of the flipped pairing `P.flip`, which contains `A`.
   the set of points at which every affine simple root is positive.
 * `RootPairing.mem_closedFundamentalAlcove_iff_forall_affineSimpleRoot_nonneg`: the closed
   fundamental alcove is the set of points at which every affine simple root is nonnegative.
+* `RootPairing.Base.exists_affineSimpleRoot_apply_eq_root'_add`: a map which carries roots to roots
+  plus integers, such as an element of the affine Weyl group, carries the affine simple roots to
+  roots plus integers.
 * `RootPairing.Base.sum_affineMarks_mul_affineSimpleRoot`: the null-root relation `∑ₖ mₖ aₖ = 1`,
   where the marks `mₖ` are the coefficients of `θ` and `m₀ = 1`.
 * `RootPairing.Base.root'_sub_eq_affineSimpleRoot_or_eq_neg`: a point of the open facet of a wall of
@@ -398,6 +401,22 @@ its value at `0`. -/
 lemma affineSimpleRoot_eq_root'_add (k : Option b.support) (x : N) :
     b.affineSimpleRoot k x = P.root' (b.affineSimpleRootIndex k) x + b.affineSimpleRoot k 0 := by
   rcases k with _ | i <;> simp [root'_reflectionPerm_self, sub_eq_neg_add]
+
+/-- **Affine simple roots pull back to affine roots.** Let `f` be a self-map of the coweight space
+of a finite root pairing over a commutative ring of characteristic zero, such that every root
+composed with `f` is a root plus an integer. Then every affine simple root composed with `f` is a
+root plus an integer. This applies to the elements of the affine Weyl group and of the extended
+affine Weyl group. -/
+lemma exists_affineSimpleRoot_apply_eq_root'_add {f : N → N}
+    (hf : ∀ j, ∃ (j' : ι) (m : ℤ), ∀ x, P.root' j (f x) = P.root' j' x + m)
+    (k : Option b.support) :
+    ∃ (j : ι) (n : ℤ), ∀ x, b.affineSimpleRoot k (f x) = P.root' j x + n := by
+  obtain ⟨j, m, hm⟩ := hf (b.affineSimpleRootIndex k)
+  obtain ⟨c, hc⟩ : ∃ c : ℤ, b.affineSimpleRoot k 0 = c := by
+    rcases k with _ | i
+    · exact ⟨1, by simp⟩
+    · exact ⟨0, by simp⟩
+  exact ⟨j, m + c, fun x ↦ by rw [b.affineSimpleRoot_eq_root'_add, hm, hc]; push_cast; ring⟩
 
 /-- Distinct nodes have distinct affine simple roots. -/
 lemma affineSimpleRoot_injective : Function.Injective b.affineSimpleRoot := by
