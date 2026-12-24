@@ -220,14 +220,10 @@ noncomputable def toSchemeHopfIdealLocusFamily :
         (schemeUniversalIdeal Γ(X, U.val) Γ(Limits.pullback G.hom U.property.fromSpec, ⊤) k)
         (G.hom.grassmannianPullbackChartHom k U)
         (Scheme.Hom.comap_pullbackFst_grassmannianUniversalIdeal G.hom k U ▸ le_map_comap _ _))
-    (pullback.snd _ _ ≫ G.toSchemeHopfIdealLocus k U) <|
-      (Category.assoc _ _ _).trans <|
-        (_ ≫= (G.hom.isPullback_subschemeMap_schemeUniversalIdeal k U).w).trans <|
-          (Category.assoc _ _ _).symm.trans <|
-            (G.toComapGrassmannianUniversalIdeal_subschemeι_snd k U =≫ _).trans <|
-              (Category.assoc _ _ _).trans <|
-                (_ ≫= (G.toSchemeHopfIdealLocus_subschemeι k U).symm).trans
-                  (Category.assoc _ _ _).symm
+    (pullback.snd _ _ ≫ G.toSchemeHopfIdealLocus k U) <| by
+      simp only [Category.assoc, subschemeMap_subschemeι_assoc,
+        Scheme.Hom.grassmannianPullbackChartHom_fst, toSchemeHopfIdealLocus_subschemeι]
+      exact G.toComapGrassmannianUniversalIdeal_subschemeι_snd_assoc k U (G.chartIso k U).hom
 
 /-- `CategoryTheory.Over.toSchemeHopfIdealLocusFamily` is compatible with the inclusions
 `CategoryTheory.Over.toComapGrassmannianUniversalIdeal` and
