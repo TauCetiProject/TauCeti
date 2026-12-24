@@ -67,26 +67,28 @@ variable {F : Type*} [AddCommGroup F] [Module ℝ F] [TopologicalSpace F] {ι : 
 /-- An alternating form `φ` has *vertical degree less than `p`* along a subspace `V` if it vanishes
 as soon as at least `p` of its arguments lie in `V`. -/
 def VerticalDegreeLT (φ : E [⋀^ι]→L[ℝ] F) (V : Submodule ℝ E) (p : ℕ) : Prop :=
-  ∀ v : ι → E, p ≤ {i | v i ∈ V}.ncard → φ v = 0
+  ∀ v : ι → E, (p : ℕ∞) ≤ {i | v i ∈ V}.encard → φ v = 0
 
 variable {φ : E [⋀^ι]→L[ℝ] F} {V : Submodule ℝ E} {p q : ℕ}
 
 theorem verticalDegreeLT_iff :
-    φ.VerticalDegreeLT V p ↔ ∀ v : ι → E, p ≤ {i | v i ∈ V}.ncard → φ v = 0 :=
+    φ.VerticalDegreeLT V p ↔ ∀ v : ι → E, (p : ℕ∞) ≤ {i | v i ∈ V}.encard → φ v = 0 :=
   Iff.rfl
 
 /-- The bound on the vertical degree may be weakened. -/
 theorem VerticalDegreeLT.mono (h : φ.VerticalDegreeLT V p) (hpq : p ≤ q) :
     φ.VerticalDegreeLT V q :=
-  fun v hv ↦ h v (hpq.trans hv)
+  fun v hv ↦ h v ((Nat.cast_le.2 hpq).trans hv)
 
 /-- The zero form has every vertical degree. -/
+@[simp]
 theorem VerticalDegreeLT.zero : (0 : E [⋀^ι]→L[ℝ] F).VerticalDegreeLT V p :=
   fun _ _ ↦ rfl
 
 /-- A form has vertical degree less than `0` only if it is zero. -/
+@[simp]
 theorem verticalDegreeLT_zero_iff : φ.VerticalDegreeLT V 0 ↔ φ = 0 :=
-  ⟨fun h ↦ ext fun v ↦ h v (Nat.zero_le _), fun h ↦ h ▸ VerticalDegreeLT.zero⟩
+  ⟨fun h ↦ ext fun v ↦ h v (by simp), fun h ↦ h ▸ VerticalDegreeLT.zero⟩
 
 /-- Forms of vertical degree less than `p` are closed under sums. -/
 theorem VerticalDegreeLT.add [ContinuousAdd F] {ψ : E [⋀^ι]→L[ℝ] F}
@@ -106,10 +108,10 @@ theorem VerticalDegreeLT.neg [IsTopologicalAddGroup F] (hφ : φ.VerticalDegreeL
 
 /-- A form has vertical degree less than one exactly when it vanishes as soon as one of its
 arguments lies in `V`, that is, when it is horizontal with respect to `V`. -/
-theorem verticalDegreeLT_one_iff [Finite ι] :
+theorem verticalDegreeLT_one_iff :
     φ.VerticalDegreeLT V 1 ↔ ∀ v : ι → E, ∀ i, v i ∈ V → φ v = 0 :=
   forall_congr' fun v ↦ by
-    rw [Nat.one_le_iff_ne_zero, ne_eq, ncard_eq_zero, ← ne_eq, ne_empty_iff_nonempty]
+    rw [Nat.cast_one, one_le_encard_iff_nonempty]
     exact ⟨fun h i hi ↦ h ⟨i, hi⟩, fun h ⟨i, hi⟩ ↦ h i hi⟩
 
 /-- A two-form is horizontal with respect to `V` exactly when inserting a vector of `V` in its
@@ -135,7 +137,7 @@ theorem verticalDegreeLT_two_iff_fin_two {ω : E [⋀^Fin 2]→L[ℝ] F} :
       fin_cases i <;> assumption
     simp [this]
   · have hu : {i | v i ∈ V} = univ :=
-      eq_of_subset_of_ncard_le (subset_univ _) (by simpa using hv)
+      (toFinite _).eq_of_subset_of_encard_le (subset_univ _) (by simpa using hv)
     have hv : v = ![v 0, v 1] := (FinVec.etaExpand_eq v).symm
     rw [hv]
     exact h _ (hu.symm.subset (mem_univ 0)) _ (hu.symm.subset (mem_univ 1))
@@ -148,7 +150,7 @@ theorem VerticalDegreeLT.eq_zero [FiniteDimensional ℝ E] [Finite ι]
     φ = 0 := by
   obtain ⟨W, hW⟩ := V.exists_isCompl
   let b := ((finBasis ℝ V).prod (finBasis ℝ W)).map (V.prodEquivOfIsCompl W hW)
-  refine toAlternatingMap_injective (b.ext_alternating fun v hv ↦ h _ (hp.trans ?_))
+  refine toAlternatingMap_injective (b.ext_alternating fun v hv ↦ h _ ((Nat.cast_le.2 hp).trans ?_))
   have hcard : Nat.card (Fin (finrank ℝ V) ⊕ Fin (finrank ℝ W)) ≤ Nat.card ι := by
     rwa [← finrank_eq_nat_card_basis b]
   have hbij := (Nat.bijective_iff_injective_and_card v).2
@@ -156,6 +158,7 @@ theorem VerticalDegreeLT.eq_zero [FiniteDimensional ℝ E] [Finite ι]
   have hsub : v ⁻¹' range Sum.inl ⊆ {i | b (v i) ∈ V} := by
     rintro i ⟨j, hj⟩
     simp [← hj, b]
+  rw [← (toFinite _).cast_ncard_eq, Nat.cast_le]
   calc finrank ℝ V = (range (Sum.inl : Fin (finrank ℝ V) → _ ⊕ Fin (finrank ℝ W))).ncard := by
         rw [← image_univ, ncard_image_of_injective _ Sum.inl_injective]
         simp
@@ -180,6 +183,7 @@ theorem VerticalDegreeLT.pairedWedge (μ : F₁ →L[ℝ] F₂ →L[ℝ] F₃)
     (hψ : ψ.VerticalDegreeLT V (b + 1)) :
     (pairedWedge μ hμ φ ψ).VerticalDegreeLT V (a + b + 1) := by
   intro v hv
+  rw [← (toFinite _).cast_ncard_eq, Nat.cast_le] at hv
   rw [pairedWedge_apply, Finset.sum_eq_zero, smul_zero]
   intro s _
   -- The arguments in `V` are shared between the two factors.
@@ -195,8 +199,9 @@ theorem VerticalDegreeLT.pairedWedge (μ : F₁ →L[ℝ] F₂ →L[ℝ] F₃)
     | right j => exact .inr ⟨j, hi, rfl⟩
   rcases (by omega : a + 1 ≤ {i | v (s (Fin.castAdd l i)) ∈ V}.ncard ∨
     b + 1 ≤ {i | v (s (Fin.natAdd k i)) ∈ V}.ncard) with h | h
-  · rw [hφ _ h, _root_.map_zero, _root_.zero_apply, smul_zero]
-  · rw [hψ _ h, _root_.map_zero, smul_zero]
+  · rw [hφ _ (by rwa [← (toFinite _).cast_ncard_eq, Nat.cast_le]), _root_.map_zero,
+      _root_.zero_apply, smul_zero]
+  · rw [hψ _ (by rwa [← (toFinite _).cast_ncard_eq, Nat.cast_le]), _root_.map_zero, smul_zero]
 
 /-- If `φ` has vertical degree at most `a`, then `φ ^ m` has vertical degree at most `m a`. -/
 theorem VerticalDegreeLT.wedgePow {φ : E [⋀^Fin k]→L[ℝ] ℝ} (hφ : φ.VerticalDegreeLT V (a + 1))
@@ -205,8 +210,8 @@ theorem VerticalDegreeLT.wedgePow {φ : E [⋀^Fin k]→L[ℝ] ℝ} (hφ : φ.Ve
   | zero =>
     intro v hv
     have : {i | v i ∈ V} = ∅ := eq_empty_of_forall_notMem fun i ↦ i.elim0
-    rw [this, ncard_empty] at hv
-    omega
+    rw [this, encard_empty] at hv
+    simp at hv
   | succ m ih =>
     rw [wedgePow_succ, add_mul, one_mul]
     exact ih.pairedWedge _ _ hφ

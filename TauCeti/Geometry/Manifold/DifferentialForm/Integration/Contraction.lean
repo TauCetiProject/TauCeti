@@ -111,6 +111,7 @@ theorem integralTopForm_apply_smul_wedgePow_succ_wedge_eq {m q : ℕ}
   let o₂ := o₁.reindex (finCongr h₂)
   have ho : o.reindex (finCongr (h₁.trans (h₂.trans h₃))) = o₂.reindex (finCongr h₃) := by
     simp only [o₁, o₂, Manifold.Orientation.reindex_reindex]
+    -- A composite of the value-preserving equivalences `finCongr _` is `finCongr` of the composite.
     rfl
   have hd (x) (v : Fin (2 * m + q + 1) → TangentSpace I x) :=
     mextDeriv_funSMul_val_apply f (hX x) hθ v

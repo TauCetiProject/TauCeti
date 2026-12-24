@@ -315,6 +315,7 @@ theorem wedgePow_succ_pairedWedge_apply_vecCons (ω : E [⋀^Fin 2]→L[ℝ] ℝ
     | zero =>
       rw [pairedWedge_apply_zero_right, pairedWedge_apply_zero_right,
         curryLeftTopological_apply_apply]
+      -- Both sides evaluate at `vecCons X w` up to value-preserving casts.
       rfl
     | succ q =>
       have hz : curryLeftTopological κ X = 0 := by
@@ -330,10 +331,12 @@ theorem wedgePow_succ_pairedWedge_apply_vecCons (ω : E [⋀^Fin 2]→L[ℝ] ℝ
       · congr 1
         funext i
         exact Fin.cases rfl (fun j ↦ rfl) i
-      · rfl
+      · -- `(w ∘ Fin.cast _) ∘ Fin.cast _` is `w`, since casts preserve values.
+        rfl
   rw [h, pairedWedge_apply_of_left_eq_smul_cast _ _ (Nat.add_comm 1 (2 * m)) ((m : ℝ) + 1)
     (fun w ↦ by rw [curryLeftTopological_apply_apply, wedgePow_succ_apply_vecCons, smul_eq_mul]),
     smul_eq_mul, pairedWedge_mul_assoc]
+  -- Both sides evaluate at `w` up to a composite of value-preserving casts.
   rfl
 
 /-- **Moving a two-form past a wedge power.** Two-forms commute with every form, so

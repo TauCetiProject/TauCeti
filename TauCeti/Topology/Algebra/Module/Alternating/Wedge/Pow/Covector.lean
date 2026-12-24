@@ -68,7 +68,8 @@ theorem apply_mul_wedgePow_succ_pairedWedge_apply [FiniteDimensional ℝ E]
   rw [(a ⋏ ψ).eq_zero_of_finrank_lt (by simp; omega), curryLeftTopological_zero,
     LinearMap.zero_apply, FunLike.coe_zero, Pi.zero_apply, zero_add, hψ] at h
   refine Eq.trans ?_ (h.symm.trans ?_)
-  · rfl
+  · -- `•` on `ℝ` is `*`, and `(w ∘ Fin.cast _) ∘ Fin.cast _` is `w`, since casts preserve values.
+    rfl
   · have := pairedWedge_apply_of_right_eq_smul_cast
       (ContinuousLinearMap.mul ℝ ℝ) (ContinuousLinearMap.mul ℝ ℝ).continuous₂
       (show 1 + (2 * m + q) = 2 * m + 1 + q by omega) ((m : ℝ) + 1)

@@ -191,6 +191,7 @@ theorem exists_totalDegree_le_restrict_eq_map_withDensity
   let e : EuclideanSpace ℝ ι ≃ᵐ V := L.toHomeomorph.toMeasurableEquiv
   have hloc : IsLocallyFiniteMeasure (ν.map e.symm) := by
     have := isFiniteMeasureOnCompacts_map_of_isProperMap ν L.symm.toHomeomorph.isProperMap
+    -- `e.symm` and `L.symm.toHomeomorph` have the same underlying function, `L.symm`.
     exact inferInstanceAs (IsLocallyFiniteMeasure (ν.map L.symm.toHomeomorph))
   obtain ⟨q, hq, hq0, hqν⟩ := exists_mem_polynomialsDegLE_restrict_eq_withDensity (m := m)
     volume (ν := ν.map e.symm) (hΩ.preimage L.continuous)
