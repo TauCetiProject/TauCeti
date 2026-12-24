@@ -161,17 +161,9 @@ theorem familyBound_one_le_of_forall_eq_integral_smul (hν : SymmetricLaw 𝕜 i
     exists_lawNorm_integral_smul_le hν le_rfl A x (fun i ↦ hint (x i)) φ hφm hφ
   simp only [hFφ]
   refine hle.trans ?_
-  let J : X →ₗ[𝕜] Lp Y 1 μ :=
-    { toFun := fun v ↦ (hint v).toL1 (fun t ↦ A t v)
-      map_add' := fun v w ↦ by
-        simpa only [map_add, Pi.add_def] using
-          Integrable.toL1_add _ _ (hint v) (hint w)
-      map_smul' := fun c v ↦ by
-        simpa only [map_smul, Pi.smul_def, RingHom.id_apply] using
-          Integrable.toL1_smul _ (hint v) c }
+  let J := orbitLp A (fun v ↦ memLp_one_iff_integrable.2 (hint v))
   have hJ (v : X) : ‖J v‖ ≤ C.toReal * ‖v‖ := by
-    dsimp only [J, LinearMap.coe_mk, AddHom.coe_mk]
-    rw [Integrable.norm_toL1_eq_lintegral_eNorm]
+    rw [orbitLp_apply, Lp.norm_toLp, eLpNorm_one_eq_lintegral_eNorm (hA v)]
     simpa only [ENNReal.toReal_mul, toReal_eNorm] using
       ENNReal.toReal_mono (ENNReal.mul_ne_top hCtop eNorm_ne_top) (hC v)
   calc ∫⁻ t in s, lawNorm ν 1 (fun i ↦ A t (x i)) ∂μ
@@ -182,7 +174,8 @@ theorem familyBound_one_le_of_forall_eq_integral_smul (hν : SymmetricLaw 𝕜 i
             (fun i ↦ Lp.stronglyMeasurable (J (x i)))).aestronglyMeasurable]
         simp only [eNorm_eq_self]
         apply lintegral_congr_ae
-        filter_upwards [ae_all_iff.2 fun i ↦ (hint (x i)).coeFn_toL1] with t ht
+        filter_upwards [ae_all_iff.2 fun i ↦
+          coeFn_orbitLp A (fun v ↦ memLp_one_iff_integrable.2 (hint v)) (x i)] with t ht
         exact congrArg (lawNorm ν 1) (funext fun i ↦ (ht i).symm)
     _ ≤ C * lawNorm ν 1 x := by
         simpa only [ENNReal.ofReal_toReal hCtop] using J.lawNorm_comp_le hJ x
