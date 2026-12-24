@@ -7,6 +7,7 @@ module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Basic
 public import TauCeti.QuantumGroups.QuantumInteger.CommutatorString
+import TauCeti.QuantumGroups.QuantumInteger.Absorption
 import Mathlib.Tactic.Abel
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Module
@@ -236,7 +237,10 @@ private theorem f_mul_qCommString_mul {R : ℕ} (hF : w * f D q i = f D q i * w)
   have hbin : quantumInteger qi ((R - s : ℕ) : ℤ) * quantumBinomial qi (R - (s + 1)) m =
       quantumBinomial qi (R - s) (m + 1) * quantumInteger qi ((m + 1 : ℕ) : ℤ) := by
     rw [show R - s = R - (s + 1) + 1 by omega]
-    exact_mod_cast quantumInteger_succ_mul_quantumBinomial qi (R - (s + 1)) m
+    have h := quantumInteger_add_add_one_mul_quantumBinomial qi (R - (s + 1)) m 0
+    simp only [quantumInteger_zero, mul_zero, sub_zero, add_zero] at h
+    rw [mul_comm (quantumBinomial _ _ _)]
+    exact_mod_cast h
   -- move `Fᵢ` past the string term, then absorb it, or the factor `Kᵢ⁻¹` which appears
   rw [mul_smul_comm, ← mul_assoc, hmove, add_mul]
   simp only [smul_mul_assoc, mul_assoc, f_mul_quantumDividedPower_f_mul hb hmb, hKF, mul_smul_comm,
