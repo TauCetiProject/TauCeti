@@ -305,6 +305,11 @@ transport along the path. -/
 def transportHomotopyEquiv (ω : Path k k') : MappingPathFiber f k ≃ₕ MappingPathFiber f k' :=
   (transportEquiv f ω).toHomotopyEquiv
 
+/-- The underlying map of `transportHomotopyEquiv f ω` is `transport f ω`. -/
+theorem transportHomotopyEquiv_toFun (ω : Path k k') :
+    (transportHomotopyEquiv f ω).toFun = transport f ω :=
+  ContinuousMap.ext (FiberHomotopyEquiv.toHomotopyEquiv_apply _)
+
 @[simp]
 theorem transportHomotopyEquiv_apply (ω : Path k k') (q : MappingPathFiber f k) :
     transportHomotopyEquiv f ω q = transport f ω q :=

@@ -48,7 +48,9 @@ contractible `B'` is homotopy-cartesian exactly when `E'` is a homotopy fibre of
   base.
 * `ContinuousMap.Homotopy.toMappingPathFiber`: the map from the source corner to the homotopy fibre
   induced by a nullhomotopy of `p'`.
-* `ContinuousMap.Homotopy.isHomotopyCartesian_iff_toMappingPathFiber`: the criterion over a
+* `ContinuousMap.Homotopy.isHomotopyCartesian_iff_toMappingPathFiber`,
+  `TauCeti.isHomotopyCartesian_iff_toMappingPathFiber`,
+  `CategoryTheory.CommSq.isHomotopyCartesian_iff_toMappingPathFiber`: the criterion over a
   contractible corner.
 
 ## References
@@ -70,13 +72,6 @@ namespace TauCeti.HomotopyPullback
 
 variable {A B C : Type*} [TopologicalSpace A] [TopologicalSpace B] [TopologicalSpace C]
   {f : C(A, B)} {g : C(C, B)}
-
-/-- The two projections of `HomotopyPullback f g` recover the two maps of a lift. -/
-@[simp]
-theorem prodMk_fst_snd_comp_lift {X : Type*} [TopologicalSpace X] (α : C(X, A)) (β : C(X, C))
-    (H : (f.comp α).Homotopy (g.comp β)) :
-    ((fst f g).prodMk (snd f g)).comp (lift α β H) = α.prodMk β := by
-  ext <;> simp
 
 /-- **The homotopy pullback over a contractible base is the product.** If `B` is contractible,
 the two projections `HomotopyPullback f g → A × C` form a homotopy equivalence. Its homotopy
@@ -219,6 +214,18 @@ theorem isHomotopyCartesian_iff_prodMk [ContractibleSpace B] (hcomm : p.comp α 
     IsHomotopyCartesian hcomm ↔ (α.prodMk p').IsWeakHomotopyEquivalence := by
   rw [isHomotopyCartesian_iff_homotopy, ContinuousMap.Homotopy.isHomotopyCartesian_iff_prodMk]
 
+/-- **Criterion over a contractible corner, strict squares.** Let `hcomm : p.comp α = h.comp p'`
+be a strictly commuting square whose corner `B'` is contractible, and let `K` be a nullhomotopy of
+`p'` to a point `b'`. The square is homotopy-cartesian if and only if the map
+`E' → MappingPathFiber p (h b')` induced by `K` and the constant homotopy of the square is a weak
+homotopy equivalence. -/
+theorem isHomotopyCartesian_iff_toMappingPathFiber [ContractibleSpace B']
+    (hcomm : p.comp α = h.comp p') {b' : B'} (K : p'.Homotopy (const E' b')) :
+    IsHomotopyCartesian hcomm ↔ (((Homotopy.refl (p.comp α)).cast rfl hcomm).toMappingPathFiber
+      K).IsWeakHomotopyEquivalence :=
+  (isHomotopyCartesian_iff_homotopy hcomm).trans
+    (Homotopy.isHomotopyCartesian_iff_toMappingPathFiber _ K)
+
 end TauCeti
 
 /-! ### Commutative squares in `TopCat` -/
@@ -233,5 +240,17 @@ commutative square `sq : CommSq α p' p h` is homotopy-cartesian if and only if
 theorem isHomotopyCartesian_iff_prodMk [ContractibleSpace B] (sq : CommSq α p' p h) :
     sq.IsHomotopyCartesian ↔ (α.hom.prodMk p'.hom).IsWeakHomotopyEquivalence :=
   (isHomotopyCartesian_iff sq).trans (TauCeti.isHomotopyCartesian_iff_prodMk sq.hom_comp_eq)
+
+/-- **Criterion over a contractible corner, in `TopCat`.** Let `sq : CommSq α p' p h` be a
+commutative square whose corner `B'` is contractible, and let `K` be a nullhomotopy of `p'` to a
+point `b'`. The square is homotopy-cartesian if and only if the map
+`E' → MappingPathFiber p (h b')` induced by `K` and the constant homotopy of the square is a weak
+homotopy equivalence. -/
+theorem isHomotopyCartesian_iff_toMappingPathFiber [ContractibleSpace B'] (sq : CommSq α p' p h)
+    {b' : B'} (K : p'.hom.Homotopy (ContinuousMap.const E' b')) :
+    sq.IsHomotopyCartesian ↔ (((ContinuousMap.Homotopy.refl (p.hom.comp α.hom)).cast rfl
+      sq.hom_comp_eq).toMappingPathFiber K).IsWeakHomotopyEquivalence :=
+  (isHomotopyCartesian_iff sq).trans
+    (TauCeti.isHomotopyCartesian_iff_toMappingPathFiber sq.hom_comp_eq K)
 
 end CategoryTheory.CommSq

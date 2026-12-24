@@ -45,6 +45,8 @@ Serre fibrations.
   fibre suffices.
 * `TauCeti.MappingPathFiber.isWeakHomotopyEquivalence_map`: homotopy fibres are invariant under
   weak homotopy equivalences of the source and the target.
+* `TauCeti.MappingPathFiber.isWeakHomotopyEquivalence_transport`: transport of homotopy fibres along
+  a path is a weak homotopy equivalence.
 * `TauCeti.HomotopyPullback.isWeakHomotopyEquivalence_fst_of_right`,
   `ContinuousMap.Homotopy.isHomotopyCartesian_iff_top_of_bot`: homotopy base change of weak
   homotopy equivalences.
@@ -128,6 +130,12 @@ theorem isWeakHomotopyEquivalence_snd_of_left {f : C(A, B)} (hf : f.IsWeakHomoto
   exact (isWeakHomotopyEquivalence_fst_of_right g hf).comp (isWeakHomotopyEquivalence_swap f g)
 
 end TauCeti.HomotopyPullback
+
+/-- Transport of homotopy fibres along a path in the base is a weak homotopy equivalence. -/
+theorem TauCeti.MappingPathFiber.isWeakHomotopyEquivalence_transport {B : Type u} {K : Type v}
+    [TopologicalSpace B] [TopologicalSpace K] (f : C(B, K)) {k k' : K} (ω : Path k k') :
+    (transport f ω).IsWeakHomotopyEquivalence :=
+  transportHomotopyEquiv_toFun f ω ▸ (transportHomotopyEquiv f ω).isWeakHomotopyEquivalence
 
 /-! ### Homotopy-cartesian squares -/
 
@@ -274,15 +282,8 @@ theorem isWeakHomotopyEquivalence_mappingPathFiberSqMap_iff_of_joined
   have hnat : ((H.mappingPathFiberSqMap b₁).comp (MappingPathFiber.transport p' ω)).Homotopic
       ((MappingPathFiber.transport p (ω.map h.continuous)).comp (H.mappingPathFiberSqMap b₀)) :=
     (H.mappingPathFiberSqMap_comp_transport_homotopicWith ω).map HomotopyWith.toHomotopy
-  -- Transport is the underlying map of the homotopy equivalence `transportHomotopyEquiv`.
-  have htr : (MappingPathFiber.transport p (ω.map h.continuous)).IsWeakHomotopyEquivalence := by
-    convert
-      (MappingPathFiber.transportHomotopyEquiv p (ω.map h.continuous)).isWeakHomotopyEquivalence
-    exact (ContinuousMap.ext (MappingPathFiber.transportHomotopyEquiv_apply p _)).symm
-  have htr' : (MappingPathFiber.transport p' ω).IsWeakHomotopyEquivalence := by
-    convert (MappingPathFiber.transportHomotopyEquiv p' ω).isWeakHomotopyEquivalence
-    exact (ContinuousMap.ext (MappingPathFiber.transportHomotopyEquiv_apply p' ω)).symm
-  rw [← htr.postcomp_iff, ← htr'.precomp_iff]
+  rw [← (MappingPathFiber.isWeakHomotopyEquivalence_transport p (ω.map h.continuous)).postcomp_iff,
+    ← (MappingPathFiber.isWeakHomotopyEquivalence_transport p' ω).precomp_iff]
   exact ⟨fun hf ↦ hf.of_homotopic hnat.symm, fun hf ↦ hf.of_homotopic hnat⟩
 
 /-- **Mapping-path fibre criterion over a path-connected corner.** If `B'` is path-connected, a
