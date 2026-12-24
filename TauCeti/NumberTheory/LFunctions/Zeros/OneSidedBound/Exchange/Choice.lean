@@ -174,6 +174,7 @@ def carrierAutomorphicCharacter (j : ℕ) : normOneAutomorphicCharacters (P.host
       W.υ.normOneRestriction_apply_of_mem_principalSubgroup y hy]
 
 /-- The values of `carrierAutomorphicCharacter j` are those of `carrierChar` at `υ`. -/
+@[simp]
 theorem carrierAutomorphicCharacter_apply (j : ℕ)
     (y : normOneIdeles (maximalRealSubfield (P.hostField (22 * D.e))) (P.hostField (22 * D.e))) :
     (D.carrierAutomorphicCharacter W j).val y =
