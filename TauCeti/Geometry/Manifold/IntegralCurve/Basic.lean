@@ -39,6 +39,8 @@ the field.
   the set.
 * `IsMIntegralCurveOn.union_of_isClosed`: integral curves on two closed sets of times glue to an
   integral curve on their union.
+* `IsMIntegralCurveOn.comp_add_Ioi_sub` translates a solution on an open forward ray by
+  shifting the endpoint of the ray.
 * `IsMIntegralCurveOn.comp_neg`: running an integral curve of `v` on `s` backwards gives an
   integral curve of `-v` on `-s`.
 * `isMIntegralCurve_const_iff`: a constant curve is an integral curve exactly at a zero of the
@@ -146,6 +148,13 @@ theorem of_forall_mem_nhdsWithin {V : (x : M) → TangentSpace I x} {γ : ℝ �
     IsMIntegralCurveOn γ V s := fun t ht ↦ by
   obtain ⟨u, hu, htu, hγ⟩ := h t ht
   exact (hγ t htu).mono_of_mem_nhdsWithin hu
+
+/-- Translating time by `b` moves the endpoint of an open forward ray from `a` to `a - b`. -/
+theorem comp_add_Ioi_sub {v : (x : M) → TangentSpace I x} {γ : ℝ → M} {a : ℝ}
+    (hγ : IsMIntegralCurveOn γ v (Ioi a)) (b : ℝ) :
+    IsMIntegralCurveOn (γ ∘ (· + b)) v (Ioi (a - b)) := by
+  rw [← preimage_add_const_Ioi]
+  exact hγ.comp_add b
 
 /-- **Time reversal on a set of times.** Running an integral curve of `v` on `s` backwards gives
 an integral curve of `-v` on `-s`. -/

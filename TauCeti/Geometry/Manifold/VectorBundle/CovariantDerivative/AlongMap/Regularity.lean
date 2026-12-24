@@ -22,7 +22,10 @@ For a section `V = ∑ cᵢ (eᵢ ∘ g)` of a bundle `B` along a map `g`, writt
 
 (`CovariantDerivative.alongMap_eq_sum_localFrame`). Hence differentiating along a `C^(n + 1)` map
 a section which is `C^(n + 1)`, in the direction of a `C^n` vector field, gives a `C^n` section
-(`CovariantDerivative.contMDiffAt_alongMap_apply_of_contMDiffAt`).
+(`CovariantDerivative.contMDiffAt_alongMap_apply_of_contMDiffAt`). It is enough that the connection
+is `C^n` on some neighbourhood of the image point contained in the base set of the preferred
+trivialization of `B` there
+(`CovariantDerivative.contMDiffAt_alongMap_apply_of_contMDiffCovariantDerivativeOn`).
 
 Fixed trivializations of `B` and of the tangent bundle of the target compute the covariant
 derivative along a map as `dw + Γ(w, dφ)`, with `w` the coordinate reading of the section, `φ` the
@@ -95,9 +98,9 @@ end Frame
 
 section Bundle
 
-variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-  [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M] [T2Space M]
+  [TopologicalSpace M] [ChartedSpace H M]
   {F₀ : Type*} [NormedAddCommGroup F₀] [NormedSpace ℝ F₀] [FiniteDimensional ℝ F₀]
   {B : M → Type*} [TopologicalSpace (TotalSpace F₀ B)]
   [∀ x, AddCommGroup (B x)] [∀ x, Module ℝ (B x)] [∀ x, TopologicalSpace (B x)]
@@ -105,15 +108,19 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
   [FiberBundle F₀ B] [VectorBundle ℝ F₀ B]
   {F G N : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [TopologicalSpace G]
   {J : ModelWithCorners ℝ F G} [TopologicalSpace N] [ChartedSpace G N] [IsManifold J 1 N]
-  (cov : CovariantDerivative I F₀ B) {n : ℕ∞ω} [ENat.LEInfty n]
+  (cov : CovariantDerivative I F₀ B) {n : ℕ∞ω}
   [ContMDiffVectorBundle 1 F₀ B I] [ContMDiffVectorBundle (n + 1) F₀ B I]
-  [ContMDiffCovariantDerivative cov n]
 
-/-- **Regularity of covariant differentiation along a map.** For a `C^n` connection on a
-`C^(n + 1)` bundle `B`, a map `g` and a section `V` of `B` along `g` which are `C^(n + 1)` at `x`,
-and a vector field `X` on the source which is `C^n` at `x`, the section `y ↦ ∇_{X y} V` along `g`
-is `C^n` at `x`. This also holds at boundary and corner points of the source. -/
-theorem contMDiffAt_alongMap_apply_of_contMDiffAt {g : N → M} {V : ∀ y, B (g y)} {x : N}
+/-- **Regularity of covariant differentiation along a map**, for a connection known to be `C^n`
+on a neighbourhood `u` of `g x` contained in the base set of the preferred trivialization at `g x`.
+For a map `g` and a section `V` of `B` along `g` which are `C^(n + 1)` at `x`, and a vector field
+`X` on the source which is `C^n` at `x`, the section `y ↦ ∇_{X y} V` along `g` is `C^n` at `x`. The
+manifolds need not be Hausdorff. For a connection which is `C^n` on a Hausdorff manifold see
+`contMDiffAt_alongMap_apply_of_contMDiffAt`. -/
+theorem contMDiffAt_alongMap_apply_of_contMDiffCovariantDerivativeOn [IsManifold I 1 M]
+    {g : N → M} {V : ∀ y, B (g y)} {x : N} {u : Set M} (hu : u ∈ 𝓝 (g x))
+    (hue : u ⊆ (trivializationAt F₀ B (g x)).baseSet)
+    (hcov : ContMDiffCovariantDerivativeOn F₀ n cov.toFun u)
     (hg : ContMDiffAt J I (n + 1) g x)
     (hV : ContMDiffAt J (I.prod 𝓘(ℝ, F₀)) (n + 1) (fun y ↦ TotalSpace.mk' F₀ (g y) (V y)) x)
     {X : Π y : N, TangentSpace J y} (hX : CMDiffAt n (T% X) x) :
@@ -130,13 +137,10 @@ theorem contMDiffAt_alongMap_apply_of_contMDiffAt {g : N → M} {V : ∀ y, B (g
     (b.coord i).toContinuousLinearMap.contMDiff.contMDiffAt.comp x
       (contMDiffAt_sectionCoord g V hV ha)
   -- The covariant derivative of `eᵢ` along `dg(X)`, a section along `g`.
-  have hcov (i) : ContMDiffAt J (I.prod 𝓘(ℝ, F₀)) n (fun y ↦ TotalSpace.mk' F₀ (g y)
+  have hsec (i) : ContMDiffAt J (I.prod 𝓘(ℝ, F₀)) n (fun y ↦ TotalSpace.mk' F₀ (g y)
       (cov (e.localFrame b i) (g y) (mfderiv J I g y (X y)))) x := by
-    have : ContMDiffCovariantDerivativeOn F₀ n cov.toFun e.baseSet :=
-      cov.contMDiffCovariantDerivativeOn_of_isOpen (n := n) e.open_baseSet
     have hϕ := ((ContMDiffCovariantDerivativeOn.contMDiff (cov := cov.toFun)
-      (e.contMDiffOn_localFrame_baseSet (n + 1) b i)).contMDiffAt
-        (e.open_baseSet.mem_nhds ha)).comp x hgn
+      ((e.contMDiffOn_localFrame_baseSet (n + 1) b i).mono hue)).contMDiffAt hu).comp x hgn
     exact hϕ.clm_bundle_apply ((hg.contMDiffAt_tangentMap (m := n) le_rfl).comp x hX)
   -- Near `x`, the coordinates of `∇_X V` in `e` are those of `∑ (dcᵢ(X) eᵢ + cᵢ ∇_{dg(X)} eᵢ)`.
   have heq : sectionCoord ℝ (F := F₀) g (fun y ↦ cov.alongMap J g V y (X y)) (g x) =ᶠ[𝓝 x]
@@ -159,7 +163,25 @@ theorem contMDiffAt_alongMap_apply_of_contMDiffAt {g : N → M} {V : ∀ y, B (g
   refine contMDiffAt_finsetSum fun i _ ↦ ?_
   exact ((((hc i).contMDiffAt_mvfderiv_apply (p := (X x : TangentBundle J N)) le_rfl).comp x
     hX).smul contMDiffAt_const).add
-      (((hc i).of_le le_self_add).smul (contMDiffAt_sectionCoord g _ (hcov i) ha))
+      (((hc i).of_le le_self_add).smul (contMDiffAt_sectionCoord g _ (hsec i) ha))
+
+/-- **Regularity of covariant differentiation along a map.** For a `C^n` connection on a
+`C^(n + 1)` bundle `B`, a map `g` and a section `V` of `B` along `g` which are `C^(n + 1)` at `x`,
+and a vector field `X` on the source which is `C^n` at `x`, the section `y ↦ ∇_{X y} V` along `g`
+is `C^n` at `x`. This also holds at boundary and corner points of the source. -/
+theorem contMDiffAt_alongMap_apply_of_contMDiffAt [FiniteDimensional ℝ E] [IsManifold I ∞ M]
+    [T2Space M] [ENat.LEInfty n] [ContMDiffCovariantDerivative cov n]
+    {g : N → M} {V : ∀ y, B (g y)} {x : N}
+    (hg : ContMDiffAt J I (n + 1) g x)
+    (hV : ContMDiffAt J (I.prod 𝓘(ℝ, F₀)) (n + 1) (fun y ↦ TotalSpace.mk' F₀ (g y) (V y)) x)
+    {X : Π y : N, TangentSpace J y} (hX : CMDiffAt n (T% X) x) :
+    ContMDiffAt J (I.prod 𝓘(ℝ, F₀)) n
+      (fun y ↦ TotalSpace.mk' F₀ (g y) (cov.alongMap J g V y (X y))) x :=
+  cov.contMDiffAt_alongMap_apply_of_contMDiffCovariantDerivativeOn
+    ((trivializationAt F₀ B (g x)).open_baseSet.mem_nhds (mem_baseSet_trivializationAt F₀ B (g x)))
+    subset_rfl
+    (cov.contMDiffCovariantDerivativeOn_of_isOpen (trivializationAt F₀ B (g x)).open_baseSet)
+    hg hV hX
 
 end Bundle
 

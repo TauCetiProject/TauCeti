@@ -84,6 +84,9 @@ injective.
   (`WithConv.commute_mulTensor_one_mulTensor_one`).
 * `WithConv.mulTensorAlgHom`: the exterior product as an algebra map from the tensor product
   of convolution algebras.
+* `WithConv.ofConv_mul'_map_apply`: multiplying the legs of a tensor of convolution functionals
+  after precomposing them with linear maps evaluates its exterior product on the transformed
+  comultiplication.
 * `NonUnitalAlgHom.toConv_coe_comp_mul'`: a non-unital algebra map composed with
   multiplication is its own exterior square, with the algebra-map form
   `AlgHom.toConv_toLinearMap_comp_mul'`; conversely, `AlgHom.ofConvMul` builds an algebra map
@@ -591,6 +594,28 @@ noncomputable def mulTensorAlgHom :
 theorem mulTensorAlgHom_apply_tmul (f : WithConv (M →ₗ[R] C)) (g : WithConv (N →ₗ[R] C)) :
     mulTensorAlgHom (f ⊗ₜ[R] g) = mulTensor f g := by
   simp [mulTensorAlgHom, Algebra.TensorProduct.algHomOfLinearMapTensorProduct]
+
+/-- Let `f₁` and `f₂` be linear endomorphisms of a subalgebra `D` of the convolution algebra
+`WithConv (M →ₗ[R] C)` given by precomposition with linear endomorphisms `g₁` and `g₂` of `M`.
+Multiplying the legs of a tensor `t` of `D ⊗ D` after applying `f₁ ⊗ f₂` evaluates at `x` as the
+exterior product of `t` at `(g₁ ⊗ g₂) (Δ x)`. -/
+theorem ofConv_mul'_map_apply {D : Subalgebra R (WithConv (M →ₗ[R] C))} {f₁ f₂ : D →ₗ[R] D}
+    {g₁ g₂ : M →ₗ[R] M}
+    (hf₁ : ∀ d : D, ((f₁ d : D) : WithConv (M →ₗ[R] C)).ofConv =
+      (d : WithConv (M →ₗ[R] C)).ofConv ∘ₗ g₁)
+    (hf₂ : ∀ d : D, ((f₂ d : D) : WithConv (M →ₗ[R] C)).ofConv =
+      (d : WithConv (M →ₗ[R] C)).ofConv ∘ₗ g₂)
+    (t : D ⊗[R] D) (x : M) :
+    ((LinearMap.mul' R D (TensorProduct.map f₁ f₂ t) : D) : WithConv (M →ₗ[R] C)).ofConv x =
+      (mulTensorAlgHom (Algebra.TensorProduct.map D.val D.val t)).ofConv
+        (TensorProduct.map g₁ g₂ (Coalgebra.comul (R := R) x)) := by
+  induction t using TensorProduct.inductionOn with
+  | tmul c d =>
+    simp only [TensorProduct.map_tmul, LinearMap.mul'_apply, Subalgebra.coe_mul,
+      LinearMap.convMul_apply, hf₁, hf₂, Algebra.TensorProduct.map_tmul, Subalgebra.coe_val,
+      mulTensorAlgHom_apply_tmul, mulTensor, ofConv_toConv, TensorProduct.map_comp,
+      LinearMap.comp_apply]
+  | add s t hs ht => simp_all
 
 end WithConv
 

@@ -87,6 +87,10 @@ theorem truncation_jetCoord (h : n ≤ n') (a : A) (k : ℕ) :
     truncation h (jetCoord R n a k) = if (k : ℕ∞) ≤ n then jetCoord R n' a k else 0 := by
   simp [truncation]
 
+theorem truncation_jetCoord_of_le (h : n ≤ n') (a : A) {k : ℕ} (hk : (k : ℕ∞) ≤ n) :
+    truncation h (jetCoord R n a k) = jetCoord R n' a k := by
+  rw [truncation_jetCoord, ite_eq_left hk]
+
 /-- **The truncation on points** is the restriction of Hasse–Schmidt derivations. -/
 theorem homEquiv_comp_truncation (h : n ≤ n') (g : HasseSchmidtAlgebra R A n' →ₐ[R] T) :
     homEquiv R A n T (g.comp (truncation h)) = (homEquiv R A n' T g).restrict h := by
@@ -115,6 +119,12 @@ theorem truncation_comp_map {A' : Type*} [CommSemiring A'] [Algebra R A'] (h : n
     (φ : A →ₐ[R] A') : (truncation h).comp (map φ) = (map φ).comp (truncation h) := by
   ext a k
   by_cases hk : (k : ℕ∞) ≤ n <;> simp [hk]
+
+@[simp]
+theorem map_truncation {A' : Type*} [CommSemiring A'] [Algebra R A'] (φ : A →ₐ[R] A')
+    (h : n ≤ n') (x : HasseSchmidtAlgebra R A n) :
+    map φ (truncation h x) = truncation h (map φ x) :=
+  (AlgHom.congr_fun (truncation_comp_map h φ) x).symm
 
 /-! ### Projection -/
 

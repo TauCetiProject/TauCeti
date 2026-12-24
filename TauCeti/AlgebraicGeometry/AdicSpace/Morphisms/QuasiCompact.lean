@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.AdicSpace.Morphisms.Adic
 public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.Adic
 public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.Comap
 public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.OpenImmersion
 public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.MorphismSpectral
+public import TauCeti.Topology.Spectral.LocallyProConstructible
 
 /-!
 # Quasi-compact morphisms of adic spaces
@@ -50,6 +52,8 @@ finite type it defines morphisms of weakly finite type
   morphism into a quasi-compact adic space is quasi-compact.
 * `TauCeti.AdicSpace.QuasiCompact.of_isOpenImmersion`: an open immersion with quasi-compact
   source into a quasi-separated adic space is quasi-compact.
+* `TauCeti.AdicSpace.QuasiCompact.isClosedMap_iff_specializingMap`: a quasi-compact adic morphism
+  is closed exactly when it is specializing.
 * `TauCeti.AdicSpace.quasiCompact_presentationLimitPreAdicSpaceComap`: the morphism of affinoid
   adic spaces induced by a morphism of Huber pairs carrying open ideals to ideals generating open
   ideals is quasi-compact.
@@ -154,6 +158,20 @@ space. -/
 theorem QuasiCompact.of_isOpenImmersion (f : X ⟶ Y) [PreAdicSpace.IsOpenImmersion f.hom]
     [CompactSpace X.obj] [QuasiSeparatedSpace Y.obj] : QuasiCompact f :=
   (quasiCompact_iff_isSpectralMap f).mpr f.hom.isOpenEmbedding.isSpectralMap
+
+/-- **A quasi-compact adic morphism is closed exactly when it is specializing**: the underlying
+map of a quasi-compact adic morphism `f : X ⟶ Y` of adic spaces is a closed map if and only if it
+lifts specializations. This is the adic analogue of the corresponding statement for quasi-compact
+morphisms of schemes (`AlgebraicGeometry.isClosedMap_iff_specializingMap`); the
+underlying map is a quasi-compact locally spectral map between locally spectral spaces, so the
+image of a closed subset is locally pro-constructible and hence closed as soon as it is stable
+under specialization. -/
+theorem QuasiCompact.isClosedMap_iff_specializingMap {f : X ⟶ Y} (hf : QuasiCompact f)
+    (ha : IsAdic f) : IsClosedMap f.hom.base ↔ SpecializingMap f.hom.base :=
+  ha.isLocallySpectralMap.isClosedMap_iff_specializingMap
+    X.property.isLocallyAffinoid.isLocallySpectralSpace
+    Y.property.isLocallyAffinoid.isLocallySpectralSpace
+    ((quasiCompact_iff_isSpectralMap f).mp hf)
 
 /-- **Affinoid morphisms**: for a morphism of Huber pairs `φ : (A, A⁺) → (B, B⁺)` between pairs
 whose adic spectra are adic spaces, the morphism `Spa(B, B⁺) ⟶ Spa(A, A⁺)` induced by `φ` is
