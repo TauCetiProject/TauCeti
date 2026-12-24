@@ -57,9 +57,6 @@ Coherent families over the isomonodromy groupoid therefore descend to the gauge 
 
 ## Main results
 
-* `TauCeti.ProjectiveGeneralLinear.exists_pointGauge_operTangent_eq`: over a field in which `2`
-  is invertible, with a nonzero derivation, every connection is gauge equivalent to an oper in
-  canonical form.
 * `TauCeti.ProjectiveGeneralLinear.isIsomorphic_objEquiv_ofPowerSeries`: opers without a pole are
   isomorphic in the isomonodromy groupoid.
 * `TauCeti.ProjectiveGeneralLinear.nonempty_mulEquiv_aut_ofPowerSeries`: their automorphisms.
@@ -156,18 +153,6 @@ section Field
 
 variable {R : Type u} [CommRing R] {K : Type v} [Field K] [Algebra R K] [Invertible (2 : K)]
   {D : Derivation R K K}
-
-/-- **Every `PGL₂`-connection has an oper structure.** Over a field in which `2` is invertible, with
-a nonzero derivation, every connection on the trivial `PGL₂`-torsor is a gauge transform of a
-connection `D + [[0, q], [1, 0]]`. -/
-theorem exists_pointGauge_operTangent_eq (hD : D ≠ 0) (d : Derivation R (coordinateHopfAlgebra 2 R)
-      (Bialgebra.CounitAlgebra R (coordinateHopfAlgebra 2 R) K)) :
-    ∃ (q : K) (g : WithConv (coordinateHopfAlgebra 2 R →ₐ[R] K)),
-      D.pointGauge g (operTangent R q) = d := by
-  obtain ⟨x, hx⟩ := exists_isOper_pointGauge hD d
-  obtain ⟨q, ⟨g, -, hg⟩, -⟩ := hx.existsUnique_operTangent D
-  rw [← D.pointGauge_mul] at hg
-  exact ⟨q, _, by rw [← hg, D.pointGauge_inv_pointGauge]⟩
 
 /-- **The isomonodromy groupoid of `PGL₂`-opers is equivalent to the gauge groupoid** of all
 connections on the trivial `PGL₂`-torsor, over a field in which `2` is invertible, with a nonzero
