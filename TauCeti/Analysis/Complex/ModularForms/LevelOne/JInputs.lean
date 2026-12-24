@@ -172,17 +172,25 @@ theorem E₄_ρ : E₄ ρ = 0 :=
 theorem E₆_I : E₆ I = 0 :=
   apply_I_eq_zero_of_not_dvd (Γ := 𝒮ℒ) ⟨S, rfl⟩ E₆ (by decide)
 
+/-- `E₄` and `E₆` have no common zero, since `E₄³ - E₆² = 1728 Δ` and `Δ` has none: where `E₄`
+vanishes, `E₆` does not. -/
+theorem E₆_ne_zero_of_E₄_eq_zero {τ : ℍ} (h : E₄ τ = 0) : E₆ τ ≠ 0 := by
+  intro h₆
+  have hΔ := discriminant_eq_E₄_cube_sub_E₆_sq τ
+  simp [h, h₆, discriminant_ne_zero] at hΔ
+
+/-- `E₄` and `E₆` have no common zero, since `E₄³ - E₆² = 1728 Δ` and `Δ` has none: where `E₆`
+vanishes, `E₄` does not. -/
+theorem E₄_ne_zero_of_E₆_eq_zero {τ : ℍ} (h : E₆ τ = 0) : E₄ τ ≠ 0 :=
+  fun h₄ ↦ E₆_ne_zero_of_E₄_eq_zero h₄ h
+
 /-- `E₆` does not vanish at `ρ`. -/
-theorem E₆_ρ_ne_zero : E₆ ρ ≠ 0 := by
-  intro h
-  have hΔ := discriminant_eq_E₄_cube_sub_E₆_sq ρ
-  simp [E₄_ρ, h, discriminant_ne_zero] at hΔ
+theorem E₆_ρ_ne_zero : E₆ ρ ≠ 0 :=
+  E₆_ne_zero_of_E₄_eq_zero E₄_ρ
 
 /-- `E₄` does not vanish at `i`. -/
-theorem E₄_I_ne_zero : E₄ I ≠ 0 := by
-  intro h
-  have hΔ := discriminant_eq_E₄_cube_sub_E₆_sq I
-  simp [E₆_I, h, discriminant_ne_zero] at hΔ
+theorem E₄_I_ne_zero : E₄ I ≠ 0 :=
+  E₄_ne_zero_of_E₆_eq_zero E₆_I
 
 /-- The value `j ρ = 0`. -/
 @[simp]
