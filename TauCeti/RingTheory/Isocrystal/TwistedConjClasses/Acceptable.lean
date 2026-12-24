@@ -136,9 +136,8 @@ theorem mem_acceptableClasses_iff_kottwitzInvariant (hv : ∀ x, v (σ x) = v x)
     c ∈ acceptableClasses σ π μ ↔
       kottwitzInvariant hv c = ∑ i, μ i ∧ WeaklyMajorizes s fun i ↦ (μ i : ℚ) := by
   rw [mem_acceptableClasses_iff_majorizes hv (by simp [hvπ, ← WithZero.exp_zero]) hs,
-    majorizes_iff_weaklyMajorizes, and_comm,
-    hs.sum_eq_kottwitzInvariant hv hvπ]
-  norm_cast
+    majorizes_iff_weaklyMajorizes, hs.sum_eq_kottwitzInvariant hv hvπ]
+  exact ⟨fun ⟨hw, hsum⟩ ↦ ⟨mod_cast hsum, hw⟩, fun ⟨hsum, hw⟩ ↦ ⟨hw, mod_cast hsum⟩⟩
 
 /-! ### The basic acceptable class -/
 
@@ -204,7 +203,8 @@ theorem mem_acceptableClasses_iff_mem_admissibleNewtonVectors (hv : ∀ x, v (σ
   rw [mem_acceptableClasses_iff_majorizes hv (by simp [hvπ, ← WithZero.exp_zero]) hc,
     mem_admissibleNewtonVectors,
     and_iff_right (hc.isNewtonVector hv hvπ hν), dominates_iff_forall_prefixSum_le,
-    majorizes_iff_prefixSum_of_antitone hν fun _ _ h ↦ Int.cast_le.2 (hμ h), and_comm, eq_comm]
+    majorizes_iff_prefixSum_of_antitone hν fun _ _ h ↦ Int.cast_le.2 (hμ h)]
+  exact ⟨fun ⟨hle, hsum⟩ ↦ ⟨hsum.symm, hle⟩, fun ⟨hsum, hle⟩ ↦ ⟨hle, hsum.symm⟩⟩
 
 /-- **The set of acceptable classes is finite.** -/
 theorem finite_acceptableClasses (hv : ∀ x, v (σ x) = v x) (hvπ : v π = WithZero.exp (-1))

@@ -179,7 +179,7 @@ theorem repr_eq_zero_of_iterate_eq_smul [Finite ι] (hv : ∀ x, v (σ x) = v x)
   apply hi
   have hv' := congrArg v h
   have hvσ : v (σ^[r] (e.repr x i)) = v (e.repr x i) := congrFun (iterate_invariant (funext hv) _) _
-  rw [map_mul, map_mul, hvσ, mul_comm] at hv'
+  rw [map_mul, map_mul, hvσ, mul_comm (v c)] at hv'
   exact mul_left_cancel₀ ((map_ne_zero v).2 hxi) hv'.symm
 
 /-- Let `π ≠ 0` and let `σ` preserve a valuation `v` with `v π ≠ 1`. A vector with

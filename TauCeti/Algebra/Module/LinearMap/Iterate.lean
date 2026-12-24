@@ -116,7 +116,9 @@ theorem iterate_mul_apply_eq_twistedNorm_smul {E V : Type*} [CommSemiring E] [Ad
   induction m with
   | zero => simp
   | succ m ih =>
-    rw [Nat.mul_succ, add_comm, Function.iterate_add_apply, ih, TauCeti.iterate_map_smulₛₗ, hv,
-      smul_smul, MonoidHom.twistedNorm_succ, mul_comm, MonoidHom.coe_ofClass, RingHom.coe_pow]
+    have h : φ^[n * (m + 1)] v = φ^[n] (φ^[n * m] v) := by
+      rw [← Function.iterate_add_apply, Nat.mul_succ, add_comm (n * m) n]
+    rw [h, ih, TauCeti.iterate_map_smulₛₗ, hv, smul_smul, MonoidHom.twistedNorm_succ, mul_comm c,
+      MonoidHom.coe_ofClass, RingHom.coe_pow]
 
 end LinearMap
