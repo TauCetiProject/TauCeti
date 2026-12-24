@@ -140,6 +140,14 @@ theorem IsHyperbolicWith.min_min_gromovProduct_sub_le (h : IsHyperbolicWith X δ
   grind [h.min_gromovProduct_sub_le x y z p, h.min_gromovProduct_sub_le x z u p,
     h.nonneg]
 
+/-- In a `δ`-hyperbolic space, if `m` lies between `x` and `y`, then one of the products
+`(x | p)_m` and `(y | p)_m` is at most `δ`. -/
+theorem IsHyperbolicWith.min_gromovProduct_le_of_dist_add_dist_eq (h : IsHyperbolicWith X δ)
+    {x y m : X} (hm : dist x m + dist m y = dist x y) (p : X) :
+    min (gromovProduct m x p) (gromovProduct m y p) ≤ δ := by
+  have := h.min_gromovProduct_sub_le x p y m
+  rwa [gromovProduct_eq_zero_iff.2 hm, sub_nonpos, gromovProduct_comm m p y] at this
+
 /-! ### Change of constant and of space -/
 
 /-- Hyperbolicity with constant `δ` implies hyperbolicity with every larger constant. -/

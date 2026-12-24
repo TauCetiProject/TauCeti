@@ -36,6 +36,10 @@ steps form a path of length `n`.
 
 * `SimpleGraph.Walk.dist_getVert_eq`: distances along a shortest walk equal the distances
   between the vertex indices.
+* `SimpleGraph.Walk.dist_add_dist_eq_of_mem_support`: the vertices of a shortest walk lie between
+  its endpoints.
+* `SimpleGraph.dist_eq_zero_of_not_preconnected_of_dist_triangle`: if the graph distance of a
+  graph that is not preconnected satisfies the triangle inequality, then it vanishes.
 * `SimpleGraph.exists_adj_dist_add_one_eq`, `SimpleGraph.exists_adj_dist_eq`: a vertex at
   positive distance from another has a neighbour one step closer to it.
 * `SimpleGraph.Preconnected.exists_adj_adj_not_adj_ne` finds two distinct nonadjacent neighbours
@@ -107,6 +111,31 @@ theorem Walk.dist_getVert_eq {u v : V} {p : G.Walk u v}
     (((p.drop i).isSubwalk_take (j - i)).trans (p.isSubwalk_drop i))
   simpa only [Walk.take_length, Walk.drop_length, inf_eq_left.mpr (Nat.sub_le_sub_right hj i),
     Walk.drop_getVert, Nat.add_sub_of_le hij, Nat.dist_eq_sub_of_le hij] using hshort.symm
+
+/-- The vertices of a shortest walk from `u` to `v` lie between `u` and `v`. -/
+theorem Walk.dist_add_dist_eq_of_mem_support {u v w : V} {p : G.Walk u v}
+    (hp : p.length = G.dist u v) (hw : w ∈ p.support) :
+    G.dist u w + G.dist w v = G.dist u v := by
+  obtain ⟨n, rfl, hn⟩ := Walk.mem_support_iff_exists_getVert.1 hw
+  have h₀ := Walk.dist_getVert_eq hp (Nat.zero_le _) hn
+  have h₁ := Walk.dist_getVert_eq hp hn le_rfl
+  rw [Walk.getVert_zero, Nat.dist_eq_sub_of_le (Nat.zero_le _)] at h₀
+  rw [Walk.getVert_length, Nat.dist_eq_sub_of_le hn] at h₁
+  omega
+
+/-- If a graph is not preconnected and its graph distance satisfies the triangle inequality, then
+the graph distance vanishes. -/
+theorem dist_eq_zero_of_not_preconnected_of_dist_triangle (hG : ¬G.Preconnected)
+    (htri : ∀ u v w, G.dist u w ≤ G.dist u v + G.dist v w) (x y : V) : G.dist x y = 0 := by
+  obtain ⟨u, v, huv⟩ : ∃ u v, ¬G.Reachable u v := by simpa [Preconnected] using hG
+  -- Vertices in different components are at graph distance `0`.
+  have hu (z : V) : G.dist z u = 0 := by
+    by_cases hz : G.Reachable z u
+    · have := htri z v u
+      rwa [dist_eq_zero_of_not_reachable fun h ↦ huv (hz.symm.trans h),
+        dist_eq_zero_of_not_reachable fun h ↦ huv h.symm, Nat.le_zero] at this
+    · exact dist_eq_zero_of_not_reachable hz
+  simpa [hu, dist_comm (u := u)] using htri x u y
 
 /-- A vertex at positive distance from `x` has a neighbour one step closer to `x`. -/
 theorem exists_adj_dist_add_one_eq {x v : V} (h : G.dist x v ≠ 0) :
