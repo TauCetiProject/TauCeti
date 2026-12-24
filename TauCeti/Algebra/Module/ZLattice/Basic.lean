@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Module.ZLattice.Basic
 import Mathlib.LinearAlgebra.FreeModule.Finite.Quotient
 import Mathlib.RingTheory.TensorProduct.IsBaseChangeHom
 import TauCeti.Algebra.Module.ZLattice.BaseChange
+import TauCeti.Algebra.Module.ZLattice.LiftBaseChange
 import TauCeti.MeasureTheory.Group.FundamentalDomain.Op
 import TauCeti.LinearAlgebra.Basis.RestrictScalars
 
@@ -519,17 +520,11 @@ set. -/
 theorem LinearIndependent.finite_inter_span_int {E ι : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] [Finite ι] {b : ι → E} (hb : LinearIndependent ℝ b) {s : Set E}
     (hs : Bornology.IsBounded s) : (s ∩ Submodule.span ℤ (Set.range b)).Finite := by
-  let V := Submodule.span ℝ (Set.range b)
-  have : FiniteDimensional ℝ V := FiniteDimensional.span_of_finite ℝ (Set.finite_range b)
-  let B : Module.Basis ι ℝ V := Module.Basis.span hb
-  have hmap : (Submodule.span ℤ (Set.range B)).map (V.subtype.restrictScalars ℤ) =
-      Submodule.span ℤ (Set.range b) := by
-    rw [Submodule.map_span, ← Set.range_comp]
-    exact congrArg _ (congrArg _ (funext fun i ↦
-      congrArg Subtype.val (Module.Basis.span_apply hb i)))
-  refine ((ZSpan.setFinite_inter B (s := (↑) ⁻¹' s)
-    (V.subtypeₗᵢ.isometry.antilipschitzWith.isBounded_preimage hs)).image ((↑) : V → E)).subset ?_
+  let : Fintype ι := Fintype.ofFinite ι
+  refine ((hb.finite_setOf_sum_intCast_smul_mem hs).image
+    (fun a : ι → ℤ ↦ ∑ i, (a i : ℝ) • b i)).subset ?_
   rintro x ⟨hxs, hx⟩
-  rw [← hmap] at hx
-  obtain ⟨y, hy, rfl⟩ := hx
-  exact ⟨y, ⟨hxs, hy⟩, rfl⟩
+  obtain ⟨a, rfl⟩ := (Submodule.mem_span_range_iff_exists_fun ℤ).mp hx
+  refine ⟨a, ?_, ?_⟩
+  · simpa only [Set.mem_ofPred_eq, Int.cast_smul_eq_zsmul] using hxs
+  · simp only [Int.cast_smul_eq_zsmul]

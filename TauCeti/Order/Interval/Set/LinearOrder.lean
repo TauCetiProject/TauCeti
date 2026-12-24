@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Logic.Equiv.Set
+public import Mathlib.Order.Cover
 public import Mathlib.Order.Interval.Set.Basic
 import Mathlib.Order.Interval.Set.LinearOrder
 
@@ -27,5 +29,12 @@ theorem Ioc_sdiff_Ioc_of_le {α : Type*} [LinearOrder α] {c a b : α} (hca : c 
   rw [← Ioi_inter_Iic (a := c) (b := a), sdiff_inter,
     sdiff_eq_empty.mpr Ioc_subset_Ioi_self, empty_union, Ioc_sdiff_Iic,
     max_eq_right hca]
+
+/-- The exchange of `j ⋖ k` permutes the indices below `i`, for every `i ≠ k`. -/
+theorem image_comp_swap_Iio {ι α : Type*} [LinearOrder ι] {j k : ι} (c : ι → α)
+    (hjk : j ⋖ k) {i : ι} (hik : i ≠ k) :
+    (c ∘ Equiv.swap j k) '' Set.Iio i = c '' Set.Iio i := by
+  rw [Set.image_comp, (Equiv.swap_bijOn_self ?_).image_eq]
+  exact ⟨fun hji ↦ (hjk.ge_of_gt hji).lt_of_ne hik.symm, hjk.lt.trans⟩
 
 end Set

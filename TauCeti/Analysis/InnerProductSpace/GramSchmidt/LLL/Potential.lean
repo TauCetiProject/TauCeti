@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.GramMatrix
 public import TauCeti.Analysis.InnerProductSpace.GramSchmidt.LLL.Basic
+import TauCeti.Algebra.BigOperators.Fin
 import TauCeti.Analysis.InnerProductSpace.Gram.Integral
 import TauCeti.Analysis.InnerProductSpace.GramSchmidt.GramDet
 import TauCeti.Analysis.InnerProductSpace.GramSchmidt.Swap
@@ -18,8 +19,8 @@ The reduction algorithm of Lenstra, Lenstra and Lovász exchanges two adjacent v
 a family `c` in a real inner product space when the Lovász condition fails at `(j, k)`. With the
 Gram–Schmidt residuals `c*ᵢ` and the coefficients `μᵢⱼ`, the new residual at `j` is
 `c*ₖ + μₖⱼ c*ⱼ`. The potential `∏ᵢ ‖c*ᵢ‖ ^ (2 (n - 1 - i))`, the product of the Gram determinants
-of the proper initial segments of `c`, drops by a factor below `3/4` at such an exchange, and it is
-at least `1` for an independent family with integral Gram matrix.
+of the proper initial segments of `c`, drops by a factor below `3/4` at such an exchange when `c`
+is linearly independent. For such a family with integral Gram matrix it is at least `1`.
 
 ## Main definitions
 
@@ -32,13 +33,14 @@ at least `1` for an independent family with integral Gram matrix.
   and its squared length.
 * `InnerProductSpace.lllPotential_eq_prod_det_gram`: the potential as a product of Gram
   determinants.
-* `InnerProductSpace.lllPotential_nonneg`, `InnerProductSpace.lllPotential_pos` and
+* `InnerProductSpace.lllPotential_nonneg`, `LinearIndependent.lllPotential_pos` and
   `InnerProductSpace.lllPotential_le_prod_norm_pow`: the signs of the potential and its bound
   `∏ᵢ ‖bᵢ‖ ^ (2 (n - 1 - i))`.
 * `InnerProductSpace.lllPotential_comp_swap_mul`: the effect of an exchange on the potential.
-* `InnerProductSpace.lllPotential_comp_swap_lt`: the decrease of the potential at a violated Lovász
-  condition.
-* `InnerProductSpace.one_le_lllPotential`: the lower bound `1` for integral Gram matrices.
+* `LinearIndependent.lllPotential_comp_swap_lt`: the decrease of the potential at a violated Lovász
+  condition for a linearly independent family.
+* `LinearIndependent.one_le_lllPotential`: the lower bound `1` for linearly independent families
+  with integral Gram matrices.
 
 ## References
 
@@ -96,7 +98,8 @@ theorem lllPotential_nonneg (b : Fin n → E) : 0 ≤ lllPotential b := by
   positivity
 
 /-- The potential of a linearly independent family is positive. -/
-theorem lllPotential_pos {b : Fin n → E} (hb : LinearIndependent ℝ b) : 0 < lllPotential b := by
+theorem _root_.LinearIndependent.lllPotential_pos {b : Fin n → E} (hb : LinearIndependent ℝ b) :
+    0 < lllPotential b := by
   rw [lllPotential_def]
   exact prod_pos fun i _ ↦ pow_pos (norm_pos_iff.mpr (gramSchmidt_ne_zero i hb)) _
 
@@ -117,18 +120,17 @@ theorem lllPotential_eq_prod_det_gram (b : Fin n → E) :
       ∏ i ∈ Iio m, ‖gramSchmidt ℝ b i‖ ^ 2 := by
     let e : Fin m ≤i Fin n := ⟨(Fin.castLEOrderEmb m.is_lt.le).ltEmbedding, fun i l hl ↦
       ⟨⟨l, hl.trans i.is_lt⟩, rfl⟩⟩
-    have he : (e : Fin m → Fin n) = Fin.castLE m.is_lt.le := rfl
-    rw [Matrix.det_gram_eq_prod_norm_gramSchmidt_sq, RCLike.ofReal_real_eq_id, id]
-    refine prod_nbij e (fun i _ ↦ mem_Iio.mpr (he ▸ i.is_lt)) e.injective.injOn
-      (fun i hi ↦ ⟨⟨i, Fin.lt_def.mp (mem_Iio.mp hi)⟩, mem_coe.mpr (mem_univ _), rfl⟩) fun i _ ↦ ?_
-    rw [← gramSchmidt_comp_initialSeg e, he]
+    rw [Matrix.det_gram_eq_prod_norm_gramSchmidt_sq, RCLike.ofReal_real_eq_id, id,
+      ← Fin.prod_castLE_eq_prod_Iio m (fun i ↦ ‖gramSchmidt ℝ b i‖ ^ 2)]
+    exact prod_congr rfl fun i _ ↦ congrArg (fun v ↦ ‖v‖ ^ 2) (e.gramSchmidt_comp b i)
   simp_rw [hdet]
   rw [lllPotential_def, prod_comm' (t' := univ) (s' := fun i ↦ Ioi i) (by simp)]
   refine prod_congr rfl fun i _ ↦ ?_
   rw [prod_const, Fin.card_Ioi, pow_mul]
 
-/-- The effect on the potential of exchanging the adjacent vectors `c j` and `c k`: the potential is
-multiplied by the ratio of the squared lengths of the new and the old Gram–Schmidt residual at `j`.
+/-- The effect on the potential of exchanging the adjacent vectors `c j` and `c k`: if the old
+residual at `j` is nonzero, the potential is multiplied by the ratio of the squared lengths of
+the new and old residuals at `j`.
 The identity is stated without division and holds for every family. -/
 theorem lllPotential_comp_swap_mul (c : Fin n → E) {j k : Fin n} (hjk : j.val + 1 = k.val) :
     lllPotential (c ∘ Equiv.swap j k) * ‖gramSchmidt ℝ c j‖ ^ 2 =
@@ -154,7 +156,8 @@ theorem lllPotential_comp_swap_mul (c : Fin n → E) {j k : Fin n} (hjk : j.val 
 
 /-- **Decrease of the potential**: exchanging two adjacent vectors of a linearly independent family
 at which the Lovász condition fails multiplies the potential by a factor below `3/4`. -/
-theorem lllPotential_comp_swap_lt {c : Fin n → E} (hc : LinearIndependent ℝ c) {j k : Fin n}
+theorem _root_.LinearIndependent.lllPotential_comp_swap_lt {c : Fin n → E}
+    (hc : LinearIndependent ℝ c) {j k : Fin n}
     (hjk : j.val + 1 = k.val)
     (hviol : ‖gramSchmidt ℝ c k‖ ^ 2 <
       (3 / 4 - lllCoefficient c k j ^ 2) * ‖gramSchmidt ℝ c j‖ ^ 2) :
@@ -163,10 +166,10 @@ theorem lllPotential_comp_swap_lt {c : Fin n → E} (hc : LinearIndependent ℝ 
     (Fin.covBy_iff.mpr (Nat.covBy_iff_add_one_eq.mpr hjk))
   refine lt_of_mul_lt_mul_right ?_ (sq_nonneg ‖gramSchmidt ℝ c j‖)
   rw [lllPotential_comp_swap_mul c hjk, mul_right_comm, mul_comm (3 / 4 * _)]
-  exact mul_lt_mul_of_pos_left (by linarith) (lllPotential_pos hc)
+  exact mul_lt_mul_of_pos_left (by linarith) hc.lllPotential_pos
 
 /-- The potential of a linearly independent family with integral Gram matrix is at least `1`. -/
-theorem one_le_lllPotential {b : Fin n → E} (hb : LinearIndependent ℝ b)
+theorem _root_.LinearIndependent.one_le_lllPotential {b : Fin n → E} (hb : LinearIndependent ℝ b)
     (hint : ∀ i j, ∃ z : ℤ, inner ℝ (b i) (b j) = z) : 1 ≤ lllPotential b := by
   choose G hG using hint
   rw [lllPotential_eq_prod_det_gram]

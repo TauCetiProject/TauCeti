@@ -10,7 +10,7 @@ public import Mathlib.Analysis.InnerProductSpace.GramSchmidtOrtho
 import TauCeti.Analysis.InnerProductSpace.Gram.ChangeOfFamily
 import TauCeti.Analysis.InnerProductSpace.Gram.Hadamard
 import TauCeti.Analysis.InnerProductSpace.GramSchmidt.Coefficients
-import TauCeti.Analysis.InnerProductSpace.GramSchmidt.Unitriangular
+import TauCeti.Analysis.InnerProductSpace.GramSchmidt.Ortho
 
 /-!
 # The Gram determinant as a product of Gram–Schmidt lengths

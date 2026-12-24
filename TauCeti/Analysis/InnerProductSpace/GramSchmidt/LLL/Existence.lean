@@ -10,6 +10,7 @@ import TauCeti.Algebra.Module.ZLattice.Basic
 import TauCeti.Analysis.InnerProductSpace.GramSchmidt.LLL.Potential
 import TauCeti.Analysis.InnerProductSpace.GramSchmidt.Swap
 import TauCeti.Analysis.InnerProductSpace.GramSchmidt.Unitriangular
+import TauCeti.LinearAlgebra.Span.Basic
 
 /-!
 # Size reduction and the existence of LLL-reduced bases
@@ -26,7 +27,7 @@ argument, so that no integrality of the Gram matrix is needed.
 ## Main results
 
 * `InnerProductSpace.exists_sizeReduced`: size reduction of an ordered family.
-* `InnerProductSpace.exists_isLLLReduced`: existence of LLL-reduced bases.
+* `LinearIndependent.exists_isLLLReduced`: existence of LLL-reduced bases.
 
 ## References
 
@@ -101,17 +102,10 @@ theorem exists_sizeReduced (b : ι → E) :
     gramSchmidt_eq_iff_sub_mem_span_Iio.mpr fun i ↦ by
       rw [← neg_sub]
       exact neg_mem (span_subset_span ℤ ℝ _ (hsub i))
-  refine ⟨b', le_antisymm (span_le.mpr ?_) (span_le.mpr ?_), hgs, fun i j hji ↦ ?_⟩
-  · rintro _ ⟨i, rfl⟩
-    rw [SetLike.mem_coe, ← sub_sub_cancel (b i) (b' i)]
-    exact sub_mem (subset_span ⟨i, rfl⟩) (span_mono (Set.image_subset_range _ _) (hsub i))
-  · rintro _ ⟨i, rfl⟩
-    induction i using WellFoundedLT.induction with
-    | ind i ih =>
-      rw [SetLike.mem_coe, ← sub_add_cancel (b i) (b' i)]
-      refine add_mem (span_le.mpr ?_ (hsub i)) (subset_span ⟨i, rfl⟩)
-      rintro _ ⟨j, hj, rfl⟩
-      exact ih j hj
+  refine ⟨b', ?_, hgs, fun i j hji ↦ ?_⟩
+  · simpa only [Set.image_univ] using
+      TauCeti.Submodule.span_image_eq_span_image_of_isLowerSet (A := ℤ) (x := b) (z := b')
+        (fun i _ ↦ by rw [← neg_sub]; exact neg_mem (hsub i)) isLowerSet_univ
   · rw [lllCoefficient_def, hgs]
     exact hb' i j (mem_Iio.mpr hji)
 
@@ -139,7 +133,7 @@ private theorem norm_le_sum_norm_gramSchmidt {c : Fin n → E}
 
 /-- **Existence of LLL-reduced bases**: the `ℤ`-span of a linearly independent family
 `b : Fin n → E` in a real inner product space is the `ℤ`-span of an LLL-reduced family. -/
-theorem exists_isLLLReduced {b : Fin n → E} (hb : LinearIndependent ℝ b) :
+theorem _root_.LinearIndependent.exists_isLLLReduced {b : Fin n → E} (hb : LinearIndependent ℝ b) :
     ∃ b' : Fin n → E, span ℤ (Set.range b') = span ℤ (Set.range b) ∧ IsLLLReduced b' := by
   -- Among the size-reduced bases with bounded residuals, a finite set, choose one that minimizes
   -- the sequence of the lengths of the residuals lexicographically.

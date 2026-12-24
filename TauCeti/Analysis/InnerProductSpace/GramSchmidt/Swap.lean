@@ -6,7 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.GramSchmidtOrtho
+import TauCeti.Analysis.InnerProductSpace.GramSchmidt.OperatorBounds
 import TauCeti.Analysis.InnerProductSpace.GramSchmidt.Unitriangular
+import TauCeti.Analysis.InnerProductSpace.Projection.Basic
+import TauCeti.Order.Interval.Set.LinearOrder
 
 /-!
 # Gram–Schmidt residuals under the exchange of two adjacent vectors
@@ -45,17 +48,10 @@ namespace InnerProductSpace
 variable {𝕜 E ι : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
 variable [LinearOrder ι] [LocallyFiniteOrderBot ι] {j k : ι}
 
-omit [LocallyFiniteOrderBot ι] in
-/-- The exchange of `j ⋖ k` permutes the indices below `i`, for every `i ≠ k`. -/
-private theorem image_comp_swap_Iio {α : Type*} (c : ι → α) (hjk : j ⋖ k) {i : ι} (hik : i ≠ k) :
-    (c ∘ Equiv.swap j k) '' Set.Iio i = c '' Set.Iio i := by
-  rw [Set.image_comp, (Equiv.swap_bijOn_self ?_).image_eq]
-  exact ⟨fun hji ↦ (hjk.ge_of_gt hji).lt_of_ne hik.symm, hjk.lt.trans⟩
-
 /-- Exchanging two adjacent vectors of a family changes no other Gram–Schmidt residual. -/
 theorem gramSchmidt_comp_swap_of_ne (c : ι → E) (hjk : j ⋖ k) {i : ι} (hij : i ≠ j)
     (hik : i ≠ k) : gramSchmidt 𝕜 (c ∘ Equiv.swap j k) i = gramSchmidt 𝕜 c i :=
-  gramSchmidt_apply_eq_of_span_Iio_eq_of_sub_mem (by rw [image_comp_swap_Iio c hjk hik])
+  gramSchmidt_apply_eq_of_span_Iio_eq_of_sub_mem (by rw [Set.image_comp_swap_Iio c hjk hik])
     (by simp [Equiv.swap_apply_of_ne_of_ne hij hik])
 
 /-- After the exchange of the adjacent vectors `c j` and `c k`, the Gram–Schmidt residual at `j` is
@@ -67,10 +63,10 @@ theorem gramSchmidt_comp_swap_left_eq_add_starProjection (c : ι → E) (hjk : j
     ext l
     simp [hjk.lt_iff_le_left, le_iff_eq_or_lt]
   refine (eq_gramSchmidt_iff.mpr ?_).symm
-  rw [image_comp_swap_Iio c hjk hjk.lt.ne, Function.comp_apply, Equiv.swap_apply_left]
+  rw [Set.image_comp_swap_Iio c hjk hjk.lt.ne, Function.comp_apply, Equiv.swap_apply_left]
   constructor
-  · rw [gramSchmidt_def 𝕜 c k, hIio, Finset.sum_insert (by simp), ← sub_sub, sub_right_comm,
-      sub_sub_sub_cancel_left, add_sub_cancel_left, ← span_gramSchmidt_Iio]
+  · rw [gramSchmidt_def 𝕜 c k, hIio, Finset.sum_insert (by simp),
+      show ∀ a b d : E, a - (a - (b + d) + b) = d from by intros; abel, ← span_gramSchmidt_Iio]
     exact sum_mem fun l hl ↦ span_mono (Set.singleton_subset_iff.mpr
       (Set.mem_image_of_mem _ (Finset.mem_Iio.mp hl))) (starProjection_apply_mem _ _)
   · refine add_mem (orthogonal_le (span_mono (Set.image_mono (Set.Iio_subset_Iio hjk.lt.le)))
@@ -94,21 +90,9 @@ theorem norm_gramSchmidt_comp_swap_right_le (c : ι → E) (hjk : j ≤ k) :
     rintro _ ⟨l, hl, rfl⟩
     exact ⟨l, hl.trans_le hjk,
       congrArg c (Equiv.swap_apply_of_ne_of_ne hl.ne (hl.trans_le hjk).ne)⟩
-  simpa using norm_gramSchmidt_le_norm_sub (𝕜 := 𝕜) (f := c ∘ Equiv.swap j k) (i := k)
-    (span_mono hsub (sub_gramSchmidt_mem_span_Iio c j))
-
-/-- If `x` is orthogonal to `u`, the squared area spanned by `u` and `x + P w`, with `P` the
-projection onto the line of `u`, is `‖u‖ ^ 2 * ‖x‖ ^ 2`. -/
-private theorem norm_sq_mul_norm_add_starProjection_sq {u x : E} (hux : inner 𝕜 u x = 0) (w : E) :
-    ‖u‖ ^ 2 * ‖x + (𝕜 ∙ u).starProjection w‖ ^ 2 -
-      ‖inner 𝕜 u (x + (𝕜 ∙ u).starProjection w)‖ ^ 2 = ‖u‖ ^ 2 * ‖x‖ ^ 2 := by
-  have hxu : inner 𝕜 x u = 0 := inner_eq_zero_symm.mp hux
-  rw [starProjection_singleton]
-  generalize inner 𝕜 u w / ((‖u‖ ^ 2 : ℝ) : 𝕜) = a
-  rw [norm_add_sq (𝕜 := 𝕜), inner_add_right, inner_smul_right, inner_smul_right, hxu, hux,
-    zero_add, norm_smul, norm_mul, inner_self_eq_norm_sq_to_K, norm_pow, RCLike.norm_ofReal,
-    abs_norm, mul_zero, map_zero]
-  ring
+  simpa using (TauCeti.InnerProductSpace.isLeast_norm_gramSchmidt
+    (𝕜 := 𝕜) (c ∘ Equiv.swap j k) k).2
+      ⟨⟨_, span_mono hsub (sub_gramSchmidt_mem_span_Iio c j)⟩, rfl⟩
 
 /-- The exchange of two adjacent vectors of a family preserves the product of the lengths of the
 Gram–Schmidt residuals at the two indices. -/
