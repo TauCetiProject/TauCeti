@@ -19,12 +19,13 @@ public import TauCeti.AlgebraicGeometry.FunctorOfPoints.OpenClosed.ResidueField
 
 Let `i : X ⟶ ℙ^N` be a map from a presheaf `X` on the affine site of a commutative ring `k` to
 projective space, injective on points and with closed image, and let `η` be a point of `X` over a
-`k`-algebra `K` with homogeneous coordinates `g` (`i η = [g]`).
+field `K` with homogeneous coordinates `g` (`i η = [g]`).
 
 ## Main statements
 
 * `exists_app_eq_mk_coneAffineChart`: the universal point of the affine chart `X j = 1` of the
-  cone of `g` (`TauCeti.ConeAffineChart`) comes from a point of `X`, by closedness.
+  cone of `g` (`TauCeti.ConeAffineChart`) comes from a point of `X`, by closedness. This holds for
+  a point over any `k`-algebra `K` when `g j` is a unit.
 * `exists_app_eq_mk_of_liesOnCone`: hence every unimodular tuple `w` over a nontrivial `C` on the
   cone of `g` (`TauCeti.LiesOnCone`) with a unit entry is `i x` for a point `x` of `X`.
 * `exists_isHomogeneous_mem_of_isOpenSubfunctor`: if `η` lies in an open subfunctor `V`, some

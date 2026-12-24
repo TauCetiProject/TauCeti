@@ -62,10 +62,11 @@ theorem linForms_comp {A B : Type*} [CommRing A] [Algebra k A] [CommRing B] [Alg
   simp only [linForms, Function.comp_apply, map_sum, map_smul]
 
 /-- `linForms` commutes with scaling. -/
-theorem linForms_smul {A : Type*} [CommRing A] [Algebra k A] (Λ : Fin (n + 1) → Fin (N + 1) → k)
-    (u : Aˣ) (v : Fin (N + 1) → A) : linForms Λ (u • v) = u • linForms Λ v := by
+theorem linForms_smul {A : Type*} [CommRing A] [Algebra k A] {S : Type*} [DistribSMul S A]
+    [SMulCommClass k S A] (Λ : Fin (n + 1) → Fin (N + 1) → k) (s : S) (v : Fin (N + 1) → A) :
+    linForms Λ (s • v) = s • linForms Λ v := by
   funext l
-  simp only [linForms, Pi.smul_apply, Finset.smul_sum, smul_comm (Λ l _) u]
+  simp only [linForms, Pi.smul_apply, Finset.smul_sum, smul_comm (Λ l _) s]
 
 variable (i : X ⟶ unopUnop _ ⋙ projSpace.{u} k (Fin (N + 1))) (Λ : Fin (n + 1) → Fin (N + 1) → k)
 
@@ -197,7 +198,7 @@ variable (V : Subfunctor X) (Qc : Fin (n + 1) → k)
 
 /-- The *separating locus*: the points all of whose field points lie in the projection locus, and
 lie in `V` when `IsOverPoint Λ Qc` holds for their coordinates (their projection is `[Qc]` if
-`Qc ≠ 0`). -/
+the image of `Qc` in the field is nonzero). -/
 def sepLocus : Subfunctor X where
   obj A := {x | ∀ (K : _root_.CommAlgCat.{u} k) (φ : A.unop.unop ⟶ K), IsField K →
     X.map φ.op.op x ∈ (projLocus i Λ).obj (op (op K)) ∧
@@ -316,24 +317,24 @@ theorem linForms_succ_of_isOverPoint {A : Type*} [CommRing A] [Algebra k A] {q :
   have := isOverPoint_iff.1 h l.succ 0
   simpa [h0] using this
 
-/-- Over a field, a tuple `v` over `(1, q)` with unimodular values of `Λ` has a unit multiple with
-`Λ_0 = 1` and `Λ_{l+1} = q_l`. -/
-theorem exists_units_smul_of_isOverPoint {K : Type*} [Field K] [Algebra k K] {q : Fin n → k}
+/-- A tuple `v` over `(1, q)` with unimodular values of `Λ` has a unit multiple with `Λ_0 = 1` and
+`Λ_{l+1} = q_l`. -/
+theorem exists_units_smul_of_isOverPoint {K : Type*} [CommRing K] [Algebra k K] {q : Fin n → k}
     {v : Fin (N + 1) → K} (hΛv : Ideal.span (Set.range (linForms Λ v)) = ⊤)
     (hov : IsOverPoint Λ (Fin.cons 1 q) v) :
     ∃ u : Kˣ, linForms Λ (u • v) 0 = 1 ∧ ∀ l, linForms Λ (u • v) l.succ = algebraMap k K (q l) := by
   have hL (a : Fin (n + 1)) : linForms Λ v a =
       algebraMap k K ((Fin.cons 1 q : Fin (n + 1) → k) a) * linForms Λ v 0 := by
     simpa using isOverPoint_iff.1 hov a 0
-  have h0 : linForms Λ v 0 ≠ 0 := by
-    intro h0
-    refine bot_ne_top ((Ideal.span_eq_bot.2 ?_).symm.trans hΛv)
+  have h0 : IsUnit (linForms Λ v 0) := by
+    rw [← Ideal.span_singleton_eq_top, eq_top_iff, ← hΛv, Ideal.span_le]
     rintro _ ⟨a, rfl⟩
-    rw [hL a, h0, mul_zero]
-  let u : Kˣ := (Units.mk0 _ h0)⁻¹
+    rw [hL a]
+    exact Ideal.mul_mem_left _ _ (Ideal.mem_span_singleton_self _)
+  let u : Kˣ := h0.unit⁻¹
   have hu0 : linForms Λ (u • v) 0 = 1 := by
     rw [linForms_smul, Pi.smul_apply, Units.smul_def, smul_eq_mul]
-    exact inv_mul_cancel₀ h0
+    exact h0.val_inv_mul
   refine ⟨u, hu0, linForms_succ_of_isOverPoint ?_ hu0⟩
   exact (isOverPoint_units_smul_iff Λ _ u v).2 hov
 
