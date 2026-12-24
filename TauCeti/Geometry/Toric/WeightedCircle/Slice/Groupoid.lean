@@ -417,10 +417,10 @@ omit [NeZero ε] in
 @[simp]
 theorem coe_weightedSliceGroupoidHomEquiv_inv {x y : WeightedSliceGroupoid a b ε} (f : x ⟶ y) :
     (weightedSliceGroupoidHomEquiv y x (inv f) : Circle) =
-      (weightedSliceGroupoidHomEquiv x y f : Circle)⁻¹ :=
-  eq_inv_of_mul_eq_one_left <| by
-    rw [← coe_weightedSliceGroupoidHomEquiv_comp, IsIso.hom_inv_id,
-      coe_weightedSliceGroupoidHomEquiv_id]
+      (weightedSliceGroupoidHomEquiv x y f : Circle)⁻¹ := by
+  rw [coe_weightedSliceGroupoidHomEquiv_apply, coe_weightedSliceGroupoidHomEquiv_apply,
+    ← inducedFunctor_map, Functor.map_inv]
+  exact ActionCategory.inv_hom _
 
 /-! ### Isotropy groups and coarse space -/
 
