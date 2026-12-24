@@ -8,7 +8,9 @@ module
 public import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.Realization
 public import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.MeasuredIsometric
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
+import TauCeti.MeasureTheory.MeasurableSpace.Selection.MetricCoupling
 import TauCeti.MeasureTheory.Measure.LevyProkhorovMetric
+import TauCeti.Topology.MetricSpace.GromovHausdorff.MetricCoupling.Distance
 
 /-!
 # The Gromov–Hausdorff–Prokhorov distance
@@ -35,6 +37,9 @@ Lévy–Prokhorov edistance between the two measures, in the disjoint union `X �
   diameters (`TauCeti.ghpEDist_le_max_ediam`, `TauCeti.ghpEDist_le_max_diam`), so it is finite when
   both spaces are moreover bounded (`TauCeti.ghpEDist_ne_top`), and it vanishes between one-point
   spaces (`TauCeti.ghpEDist_eq_zero_of_subsingleton`).
+* If two nonempty compact metric spaces are at Gromov–Hausdorff distance less than `δ`, and the open
+  sets of the first are measurable, one measurable map between them moves every measure on the first
+  by at most `2 * δ` (`TauCeti.exists_measurable_forall_ghpEDist_map_le`).
 * Measured-isometric metric spaces are at distance `0`
   (`TauCeti.AreMeasuredIsometric.ghpEDist_eq_zero`). Hence, by the triangle inequality, the distance
   between metric spaces only depends on their measured-isometry classes, when the open sets of the
@@ -227,6 +232,22 @@ theorem exists_isometry_of_ghpEDist_lt [CompactSpace X] [OpensMeasurableSpace X]
     hcost.trans_lt hlt⟩
 
 end PseudoMetric
+
+/-- If `X` and `Y` are nonempty compact metric spaces at Gromov–Hausdorff distance less than `δ`,
+and the open sets of `X` are measurable, then one measurable map `X → Y` moves every measure on `X`
+by at most `2 * δ` for the Gromov–Hausdorff–Prokhorov distance. -/
+theorem exists_measurable_forall_ghpEDist_map_le [MetricSpace X] [CompactSpace X] [Nonempty X]
+    [MeasurableSpace X] [OpensMeasurableSpace X] [MetricSpace Y] [CompactSpace Y] [Nonempty Y]
+    [MeasurableSpace Y] {δ : ℝ≥0∞} (h : ENNReal.ofReal (GromovHausdorff.ghDist X Y) < δ) :
+    ∃ T : X → Y, Measurable T ∧ ∀ μ : Measure X, ghpEDist μ (μ.map T) ≤ 2 * δ := by
+  rw [ofReal_ghDist_eq_iInf_hausdorffEDist] at h
+  obtain ⟨f, hf, hlt⟩ := by simpa only [iInf_lt_iff] using h
+  have hC := (isCorrespondence_and_distortion_le_two_mul_of_hausdorffEDist_lt hf hlt).1
+  obtain ⟨T, hT, hTlt⟩ := hf.exists_measurable_forall_lt (isCorrespondence_iff.1 hC).1
+  refine ⟨T, hT, fun μ ↦ (ghpEDist_le_ghpCost hf _ _).trans ?_⟩
+  refine (hf.ghpCost_map_le hT.aemeasurable (.of_forall fun x ↦ (hTlt x).le)).trans ?_
+  rw [two_mul]
+  gcongr
 
 section Invariance
 
