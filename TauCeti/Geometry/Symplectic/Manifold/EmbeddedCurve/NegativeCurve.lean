@@ -26,10 +26,9 @@ class `[C]` would meet it in at most `[C] · [D] = [C] · [C] < 0` points. This 
 consequences for the embedded curves of `X`.
 
 * **Uniqueness.** `C` is the only embedded curve in the classes `k • [C]` with `k ≠ 0`
-  (`TauCeti.EmbeddedPseudoholomorphicCurve.range_eq_of_homologyClass_eq_nsmul`). The sign in the
-  positivity of intersections is that of the normal Chern number, so no orientation of `X` has to be
-  chosen: up to sign, the intersection number with `[C]` is an additive functional on `H₂(X; ℤ)`
-  that is negative on `[C]` and nonnegative on the class of every other embedded curve
+  (`TauCeti.EmbeddedPseudoholomorphicCurve.range_eq_of_homologyClass_eq_nsmul`). For the
+  orientation of `X` by `J`, the intersection number with `[C]` is an additive functional on
+  `H₂(X; ℤ)` that is negative on `[C]` and nonnegative on the class of every other embedded curve
   (`TauCeti.EmbeddedPseudoholomorphicCurve.exists_addMonoidHom_homologyClass_neg`).
 * **Countability.** The images of these curves (`TauCeti.negativeCurveImages`) are determined by
   their classes, so there are countably many of them (`TauCeti.countable_negativeCurveImages`). If a
@@ -79,25 +78,24 @@ variable {C D : EmbeddedPseudoholomorphicCurve J}
 
 /-- **An embedded curve of negative square is separated from the other embedded curves.** Let `C`
 be an embedded pseudoholomorphic curve with negative normal Chern number in a closed almost complex
-four-manifold. Some additive functional on `H₂(X; ℤ)`, the intersection number with `[C]` up to
-sign, is negative on `[C]` and nonnegative on the class of every embedded pseudoholomorphic curve
-with another image. -/
+four-manifold. Some additive functional on `H₂(X; ℤ)`, the intersection number with `[C]` for the
+orientation of `X` by `J`, is negative on `[C]` and nonnegative on the class of every embedded
+pseudoholomorphic curve with another image. -/
 theorem exists_addMonoidHom_homologyClass_neg (hC : C.normalChernNumber hE < 0) :
     ∃ f : secondHomology X →+ ℤ, f C.homologyClass < 0 ∧
       ∀ D : EmbeddedPseudoholomorphicCurve J, range D.toFun ≠ range C.toFun →
         0 ≤ f D.homologyClass := by
   let o : HomologicalOrientation X E 4 := (J.orientation hE).toHomologicalOrientation hE
-  obtain ⟨ε, hε, hD, hself⟩ :=
-    C.exists_forall_ncard_range_inter_range_le_mul_and_intersectionForm_homologyClass_self_eq_mul o
-      hE
+  have hself := C.intersectionForm_homologyClass_self_eq_normalChernNumber hE
   -- The intersection form is bilinear for the `ℤ`-module structure `AddCommGroup.toIntModule`
   -- rather than for the `ModuleCat` one, so `toAddMonoidHom` needs this structure.
   let := AddCommGroup.toIntModule (secondHomology X)
-  refine ⟨(ε • o.intersectionForm hE rfl C.homologyClass).toAddMonoidHom, ?_, fun D h ↦ ?_⟩ <;>
-    simp only [LinearMap.toAddMonoidHom_coe, LinearMap.smul_apply, smul_eq_mul]
-  · rw [hself]
-    rcases hε with rfl | rfl <;> simpa using hC
-  · exact (Nat.cast_nonneg _).trans (hD D h.symm)
+  refine ⟨(o.intersectionForm hE rfl C.homologyClass).toAddMonoidHom, ?_, fun D h ↦ ?_⟩ <;>
+    simp only [LinearMap.toAddMonoidHom_coe]
+  · exact hself ▸ hC
+  · exact (Nat.cast_nonneg _).trans
+      (C.ncard_range_inter_range_le_intersectionForm_homologyClass_of_self_eq o hE hself hC.ne D
+        h.symm)
 
 /-- **An embedded curve of negative square is the only embedded curve in the positive multiples of
 its class.** If an embedded pseudoholomorphic curve `C` in a closed almost complex four-manifold
@@ -168,21 +166,25 @@ theorem exists_addMonoidHom_embeddedCurveClass_neg (hS : S ∈ negativeCurveImag
   rw [embeddedCurveClass_range]
   exact hf D hTC
 
-/-- **An image of negative square is the only embedded image in its class.** -/
+/-- **An image of negative square is the only subset in its class.** A subset which is not an
+embedded pseudoholomorphic image has class `0`, which is not the class of `S`. -/
 theorem eq_of_embeddedCurveClass_eq_of_mem_negativeCurveImages
-    (hS : S ∈ negativeCurveImages J hE) (hT : IsEmbeddedPseudoholomorphicImage J T)
-    (h : embeddedCurveClass J T = embeddedCurveClass J S) : T = S := by
-  obtain ⟨C, rfl, hC⟩ := hS
-  obtain ⟨D, rfl⟩ := isEmbeddedPseudoholomorphicImage_iff.1 hT
-  rw [embeddedCurveClass_range, embeddedCurveClass_range] at h
-  exact EmbeddedPseudoholomorphicCurve.range_eq_of_homologyClass_eq hC h
+    (hS : S ∈ negativeCurveImages J hE) (h : embeddedCurveClass J T = embeddedCurveClass J S) :
+    T = S := by
+  by_cases hT : IsEmbeddedPseudoholomorphicImage J T
+  · obtain ⟨C, rfl, hC⟩ := hS
+    obtain ⟨D, rfl⟩ := isEmbeddedPseudoholomorphicImage_iff.1 hT
+    rw [embeddedCurveClass_range, embeddedCurveClass_range] at h
+    exact EmbeddedPseudoholomorphicCurve.range_eq_of_homologyClass_eq hC h
+  · obtain ⟨f, hf, -⟩ := exists_addMonoidHom_embeddedCurveClass_neg hS
+    rw [← h, embeddedCurveClass_of_not hT, map_zero] at hf
+    exact absurd hf (lt_irrefl 0)
 
 variable (J hE) in
 /-- The images of negative square are determined by their homology classes. -/
 theorem injOn_embeddedCurveClass_negativeCurveImages :
-    InjOn (embeddedCurveClass J) (negativeCurveImages J hE) := fun _ hS _ hT h ↦
-  eq_of_embeddedCurveClass_eq_of_mem_negativeCurveImages hT
-    (isEmbeddedPseudoholomorphicImage_of_mem_negativeCurveImages hS) h
+    InjOn (embeddedCurveClass J) (negativeCurveImages J hE) := fun _ _ _ hT h ↦
+  eq_of_embeddedCurveClass_eq_of_mem_negativeCurveImages hT h
 
 variable (J hE) in
 /-- **A closed almost complex four-manifold has only countably many embedded curves of negative
