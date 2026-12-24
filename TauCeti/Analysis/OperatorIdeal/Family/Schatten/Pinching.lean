@@ -49,7 +49,10 @@ assembled from these blocks.
   (`TauCeti.tendsto_schattenGauge_sum_sub_sum_comp`); the finite weighted pinching bounds each
   block of the series by such a compression. Changing two-sided compressions
   `(∑_{i ∈ s} Pᵢ) A (∑_{j ∈ t} Qⱼ)` is controlled by the left compression errors of `A` and of
-  `A†` (`TauCeti.schattenGauge_sum_comp_comp_sum_sub_le`).
+  `A†` (`TauCeti.schattenGauge_sum_comp_comp_sum_sub_le`), so these two-sided compressions
+  converge in `‖·‖_p` as `s` and `t` increase independently, to an operator of gauge at most
+  `‖A‖_p`
+  (`TauCeti.exists_schattenGauge_le_and_tendsto_schattenGauge_sum_comp_comp_sum_sub`).
 
 These estimates control the diagonal of a spectral Schur multiplier `A ↦ ∑ m(aᵢ - bⱼ) Pᵢ A Qⱼ`:
 transferring a Fourier multiplier uses the phase contraction, and deleting or reweighting the
@@ -377,5 +380,65 @@ theorem exists_schattenGauge_le_and_tendsto_schattenGauge_sum_smul_comp_comp_sub
   · rw [hsumf]
     exact hdiag s
   · simpa only [hsumf] using (SchattenClass.tendsto_iff_tendsto_schattenGauge_sub p).1 hB
+
+section Compression
+
+variable {P : ι → H →L[𝕜] H} {Q : κ → K →L[𝕜] K}
+
+/-- **Two-sided compressions of infinite families.** Let the `Pᵢ` and the `Qⱼ` be pairwise
+orthogonal projections indexed by arbitrary types, and let `‖A‖_p < ∞`. Then the compressions
+`(∑_{i ∈ s} Pᵢ) A (∑_{j ∈ t} Qⱼ)` converge in `‖·‖_p`, as the finite sets `s` and `t` increase
+independently, to an operator `B` with `‖B‖_p ≤ ‖A‖_p`. -/
+theorem exists_schattenGauge_le_and_tendsto_schattenGauge_sum_comp_comp_sum_sub
+    (hP : ∀ i, IsStarProjection (P i)) (hPo : Pairwise ((· ⋆⟂ ·) on P))
+    (hQ : ∀ j, IsStarProjection (Q j)) (hQo : Pairwise ((· ⋆⟂ ·) on Q))
+    {A : K →L[𝕜] H} (hA : schattenGauge p A < ∞) :
+    ∃ B : K →L[𝕜] H, schattenGauge p B ≤ schattenGauge p A ∧
+      Tendsto (fun st : Finset ι × Finset κ ↦
+        schattenGauge p ((∑ i ∈ st.1, P i) ∘L A ∘L (∑ j ∈ st.2, Q j) - B)) atTop (𝓝 0) := by
+  classical
+  -- The compressions do not increase the gauge.
+  have hT (st : Finset ι × Finset κ) :
+      schattenGauge p ((∑ i ∈ st.1, P i) ∘L A ∘L (∑ j ∈ st.2, Q j)) ≤ schattenGauge p A := by
+    rw [finsetSum_comp]
+    simpa only [comp_finsetSum] using schattenGauge_sum_sum_comp_comp_le p (fun i _ ↦ hP i)
+      (hPo.set_pairwise st.1) (fun j _ ↦ hQ j) (hQo.set_pairwise st.2) A
+  -- The compressions, as elements of `S_p`.
+  let y (st : Finset ι × Finset κ) : SchattenClass 𝕜 p K H :=
+    ⟨(∑ i ∈ st.1, P i) ∘L A ∘L (∑ j ∈ st.2, Q j), by
+      rw [OperatorGauge.mem_finiteSubmodule, schattenOperatorGauge_apply]
+      exact (hT st).trans_lt hA⟩
+  -- They form a Cauchy net: changing the compression is controlled by the left compression
+  -- errors of `A` and of `A†`.
+  have hA' : schattenGauge p (A†) < ∞ := by rwa [schattenGauge_adjoint]
+  have hg₁ := tendsto_schattenGauge_sum_sub_sum_comp p hP hPo hA
+  have hg₂ := tendsto_schattenGauge_sum_sub_sum_comp p hQ hQo hA'
+  have hfst : Tendsto (fun n : (Finset ι × Finset κ) × (Finset ι × Finset κ) ↦ (n.1.1, n.2.1))
+      atTop (atTop ×ˢ atTop) := by
+    simp only [← prod_atTop_atTop_eq]
+    exact tendsto_fst.prodMap tendsto_fst
+  have hsnd : Tendsto (fun n : (Finset ι × Finset κ) × (Finset ι × Finset κ) ↦ (n.1.2, n.2.2))
+      atTop (atTop ×ˢ atTop) := by
+    simp only [← prod_atTop_atTop_eq]
+    exact tendsto_snd.prodMap tendsto_snd
+  have hG := (hg₁.comp hfst).add (hg₂.comp hsnd)
+  rw [add_zero] at hG
+  have hy : CauchySeq y := by
+    rw [cauchySeq_iff_tendsto, uniformity_basis_edist.tendsto_right_iff]
+    intro ε hε
+    filter_upwards [(tendsto_order.1 hG).2 ε hε] with n hn
+    rw [Prod.map_fst, Prod.map_snd, eDist_eq_eNorm_sub, SchattenClass.enorm_eq_schattenGauge,
+      OperatorGauge.Carrier.toContinuousLinearMap_sub]
+    exact (schattenGauge_sum_comp_comp_sum_sub_le p (fun i _ ↦ hP i) (hPo.set_pairwise _)
+      (fun j _ ↦ hQ j) (hQo.set_pairwise _) (fun j _ ↦ hQ j) (hQo.set_pairwise _) A).trans_lt hn
+  obtain ⟨B, hB⟩ := cauchySeq_tendsto_of_complete hy
+  -- Stating the limit with the compressions read through `y` before matching it with the
+  -- conclusion avoids an expensive unification when both are elaborated together.
+  have hlim : Tendsto (fun st : Finset ι × Finset κ ↦
+      schattenGauge p ((y st).toContinuousLinearMap - B.toContinuousLinearMap)) atTop (𝓝 0) :=
+    (SchattenClass.tendsto_iff_tendsto_schattenGauge_sub p).1 hB
+  exact ⟨B.toContinuousLinearMap, SchattenClass.schattenGauge_le_of_tendsto p hB hT, hlim⟩
+
+end Compression
 
 end TauCeti
