@@ -43,6 +43,8 @@ defined, and those over floors from `l` on are carried by `G_l`.
   `M = (η_0 ∗ ⋯ ∗ η_{ϱ-1}) ∗ θ_{≥0}`.
 * `TauCeti.PlaceData.partialGroupMeasure_add`: the convolution over `i + j` floors splits after `i`.
 * `TauCeti.PlaceData.inv_partialGroupMeasure_succ`: the recursion for the inverted convolutions.
+* `TauCeti.PlaceData.inv_groupMeasure_eq`: `M⁻¹ = (m⁻¹ ∗ θ_ϱ⁻¹) ∗ μ_H⁻¹`, for `m` the convolution
+  over the floors below `ϱ`.
 * `TauCeti.PlaceData.partialGroupMeasure_of_gt`: above the top floors the convolution is the unit
   mass at `1`.
 * `TauCeti.PlaceData.partialGroupMeasure_ne_zero`, `TauCeti.PlaceData.quotientMeasureFrom_ne_zero`,
@@ -196,6 +198,15 @@ theorem inv_partialGroupMeasure_succ (l i : ℕ) :
         (P.floorHeisenbergMeasureAt ϱ hT (l + i)).inv := by
   rw [partialGroupMeasure_add, partialGroupMeasure_succ, partialGroupMeasure_zero,
     Measure.dirac_one_mconv, Measure.inv_mconv, Measure.inv_mconv, Measure.mconv_assoc]
+
+/-- The measure of the group under inversion: with `m` the convolution of the factors of the floors
+below `ϱ`, `M⁻¹ = (m⁻¹ ∗ θ_ϱ⁻¹) ∗ μ_H⁻¹`. The Heisenberg measures of the two upper floors are the
+unit mass at `1`. -/
+theorem inv_groupMeasure_eq : F.groupMeasure.inv =
+    ((F.partialGroupMeasure 0 ϱ).inv ∗ₘ (F.floorMeasure ϱ).inv) ∗ₘ F.measureH.inv := by
+  rw [groupMeasure_eq_partialGroupMeasure, F.inv_partialGroupMeasure_succ 0 (ϱ + 1),
+    F.inv_partialGroupMeasure_succ 0 ϱ]
+  simp [Measure.inv, Measure.map_dirac' measurable_inv]
 
 omit [ContinuousStar A] in
 /-- Above the top floors the convolution of the factors is the unit mass at `1`. -/

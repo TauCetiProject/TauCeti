@@ -371,6 +371,29 @@ theorem coe_ideleNorm_ofFiniteIdele (y : (FiniteAdeleRing (𝓞 K) K)ˣ) :
     Finset.prod_const_one, one_mul, HeightOneSpectrum.ideleFiniteCoord_ofFiniteIdele,
     FiniteAdeleRing.coe_unitsProj_apply]
 
+/-- With finite component `1`, the idele norm is the product of the normalized absolute values of
+the infinite coordinates. -/
+theorem coe_ideleNorm_ofInfiniteIdele (a : (InfiniteAdeleRing K)ˣ) :
+    ((ideleNorm (IdeleGroup.ofInfiniteIdele (𝓞 K) K a) : ℝ≥0) : ℝ) =
+      ∏ w, completionNormalizedAbsValue w ((a : InfiniteAdeleRing K) w) := by
+  have h (v : HeightOneSpectrum (𝓞 K)) :
+      ‖(v.ideleFiniteCoord (IdeleGroup.ofInfiniteIdele (𝓞 K) K a) : v.adicCompletion K)‖ = 1 := by
+    simp
+  rw [coe_ideleNorm]
+  simp only [h, finprod_one, mul_one]
+  refine Finset.prod_congr rfl fun w _ ↦ ?_
+  simp
+
+/-- For a totally complex field, the idele norm of an idele with infinite part `a` and finite part
+`1` is `∏_w ‖a_w‖²`. -/
+theorem coe_ideleNorm_ofInfiniteIdele_of_isTotallyComplex [IsTotallyComplex K]
+    (a : (InfiniteAdeleRing K)ˣ) :
+    ((ideleNorm (IdeleGroup.ofInfiniteIdele (𝓞 K) K a) : ℝ≥0) : ℝ) =
+      ∏ w, ‖(a : InfiniteAdeleRing K) w‖ ^ 2 := by
+  rw [coe_ideleNorm_ofInfiniteIdele]
+  exact Finset.prod_congr rfl fun w _ ↦
+    w.completionNormalizedAbsValue_of_isComplex (IsTotallyComplex.isComplex w) _
+
 /-- The finite idele norm of an everywhere-integral unit is one. -/
 @[simp]
 theorem ideleNorm_ofFiniteIdele_eq_one_of_mem_integralUnits {y : (FiniteAdeleRing (𝓞 K) K)ˣ}
