@@ -26,15 +26,16 @@ empty-sample check is `TauCeti.svmObjective_of_isEmpty` and `TauCeti.svm_of_isEm
   label `true` (`y = 1`): at `λ = 1/8` the machine is `K(·, x)`, of objective value `1/8`; at
   `λ = 1` it is `K(·, x)/2`, of value `3/4`; at `λ = 0` every `c K(·, x)` with `c ≥ 1` minimizes
   the objective, so the minimizer is not unique.
-* If the kernel vanishes on the diagonal at every sample point, every kernel expansion is `0`, the
-  only maximizer of the dual on any box `[0, C]ⁿ` is its upper corner `(C, …, C)`, and for
-  `λ > 0` the machine is `0`. If moreover `n > 0` and `λ > 0`, the dual value at the upper corner
-  of the box with `C = (2λn)⁻¹` is `(2λ)⁻¹` and the least value of the objective is `1`.
+* If the kernel vanishes on the diagonal at every sample point, every kernel expansion is `0`, a
+  point of a box `[0, C]ⁿ` maximizes the dual there exactly when it is the constant vector
+  `(C, …, C)` (the upper corner of the box, which is nonempty when `C ≥ 0`), and for `λ > 0` the
+  machine is `0`. If moreover `n > 0`, the dual value at the constant vector `(C, …, C)` with
+  `C = (2λn)⁻¹` is `(2λ)⁻¹`, and for `λ > 0` the least value of the objective is `1`.
 * For two copies of one point `x` with `K(x, x) = 1` and label `b`, and `λ = 1/4` (so `C = 1`),
   a box point maximizes the dual exactly when `α₀ + α₁ = 1`, while the machine is the single
   function `y K(·, x)` (by `TauCeti.svm_const`, the machine of the single point): the dual
   maximizers are not unique, only the machine is.
-* With the linear kernel `⟪x, y⟫` on `ℝ²` (`TauCeti.LinearKernelSpace`), the points `(1, 0)` and
+* With the linear kernel `⟪x, y⟫` on `ℝ²` (`TauCeti.LinearKernelSpace ℝ`), the points `(1, 0)` and
   `(0, 1)` labelled `true`, `(-1, 0)` and `(1/2, 1/2)` labelled `false`, and `λ = 1/4` (so
   `C = 1/2`), the only dual maximizer is `(1/2, 1/2, 1/2, 1/2)`, the machine is
   `⟪(3/4, 1/4), ·⟫`, the largest dual value is `27/16` and the least value of the objective is
@@ -163,8 +164,9 @@ theorem kernelExpansion_eq_zero_of_kernel_eq_zero
     simpa [hK i] using (RKHS.kernel_self_one_eq_norm_sq (H := H) (S i).1).symm
   rw [hk, smul_zero]
 
-/-- If the kernel vanishes on the diagonal at every sample point, the only maximizer of the dual on
-the box `[0, C]ⁿ` is its upper corner `(C, …, C)`. -/
+/-- If the kernel vanishes on the diagonal at every sample point, a point of the box `[0, C]ⁿ`
+maximizes the dual there exactly when it is the constant vector `(C, …, C)`, the upper corner of
+the box (which is nonempty when `C ≥ 0`). -/
 theorem isMaxOn_kernelDual_iff_of_kernel_eq_zero
     (hK : ∀ i, RKHS.kernel H (S i).1 (S i).1 1 = 0) {C : ℝ} {α : ι → ℝ}
     (hα : α ∈ Icc 0 fun _ ↦ C) :
@@ -185,7 +187,8 @@ theorem svm_eq_zero_of_kernel_eq_zero (hK : ∀ i, RKHS.kernel H (S i).1 (S i).1
     kernelExpansion_eq_zero_of_kernel_eq_zero hK]
 
 /-- If the kernel vanishes on the diagonal at every sample point of a nonempty sample, the dual
-value at the upper corner of the box `[0, (2λn)⁻¹]ⁿ` is `(2λ)⁻¹`. -/
+value at the constant vector `((2λn)⁻¹, …, (2λn)⁻¹)` is `(2λ)⁻¹`; for `λ ≥ 0` this vector is the
+upper corner of the box `[0, (2λn)⁻¹]ⁿ`. -/
 theorem kernelDual_const_of_kernel_eq_zero [Nonempty ι]
     (hK : ∀ i, RKHS.kernel H (S i).1 (S i).1 1 = 0) (lam : ℝ) :
     kernelDual H S (fun _ ↦ (2 * lam * Fintype.card ι)⁻¹) = (2 * lam)⁻¹ := by
@@ -290,7 +293,7 @@ theorem planeSample_def : planeSample =
 
 /-- The kernel expansion of `(1/2, 1/2, 1/2, 1/2)` on `planeSample` is `⟪(3/4, 1/4), ·⟫`. -/
 theorem kernelExpansion_planeSample_apply (x : EuclideanSpace ℝ (Fin 2)) :
-    kernelExpansion (LinearKernelSpace (EuclideanSpace ℝ (Fin 2))) planeSample
+    kernelExpansion (LinearKernelSpace ℝ (EuclideanSpace ℝ (Fin 2))) planeSample
       (fun _ ↦ 1 / 2) x = inner ℝ !₂[3 / 4, 1 / 4] x := by
   simp only [kernelExpansion_apply, kernel_linearKernelSpace, Fin.sum_univ_four, planeSample,
     PiLp.inner_apply, Fin.sum_univ_two]
@@ -305,12 +308,12 @@ theorem labelSign_mul_inner_planeSample_lt_one (i : Fin 4) :
 /-- With the linear kernel on `planeSample` and `λ = 1/4`, the machine is `⟪(3/4, 1/4), ·⟫`, and
 the least value of the objective is `2λ` times the dual value at `(1/2, 1/2, 1/2, 1/2)`. -/
 private theorem svm_planeSample :
-    svm (LinearKernelSpace (EuclideanSpace ℝ (Fin 2))) (1 / 4) planeSample =
-        kernelExpansion (LinearKernelSpace (EuclideanSpace ℝ (Fin 2))) planeSample
+    svm (LinearKernelSpace ℝ (EuclideanSpace ℝ (Fin 2))) (1 / 4) planeSample =
+        kernelExpansion (LinearKernelSpace ℝ (EuclideanSpace ℝ (Fin 2))) planeSample
           (fun _ ↦ 1 / 2) ∧
-      svmObjective (LinearKernelSpace (EuclideanSpace ℝ (Fin 2))) (1 / 4) planeSample
-          (svm (LinearKernelSpace (EuclideanSpace ℝ (Fin 2))) (1 / 4) planeSample) =
-        2 * (1 / 4) * kernelDual (LinearKernelSpace (EuclideanSpace ℝ (Fin 2))) planeSample
+      svmObjective (LinearKernelSpace ℝ (EuclideanSpace ℝ (Fin 2))) (1 / 4) planeSample
+          (svm (LinearKernelSpace ℝ (EuclideanSpace ℝ (Fin 2))) (1 / 4) planeSample) =
+        2 * (1 / 4) * kernelDual (LinearKernelSpace ℝ (EuclideanSpace ℝ (Fin 2))) planeSample
           (fun _ ↦ 1 / 2) := by
   have hC : (2 * (1 / 4 : ℝ) * Fintype.card (Fin 4))⁻¹ = 1 / 2 := by norm_num
   refine svm_eq_kernelExpansion_of_margin (by norm_num) planeSample
@@ -322,14 +325,14 @@ private theorem svm_planeSample :
 
 /-- With the linear kernel on `planeSample` and `λ = 1/4`, the machine is `⟪(3/4, 1/4), ·⟫`. -/
 theorem svm_planeSample_apply (x : EuclideanSpace ℝ (Fin 2)) :
-    svm (LinearKernelSpace (EuclideanSpace ℝ (Fin 2))) (1 / 4) planeSample x =
+    svm (LinearKernelSpace ℝ (EuclideanSpace ℝ (Fin 2))) (1 / 4) planeSample x =
       inner ℝ !₂[3 / 4, 1 / 4] x := by
   rw [svm_planeSample.1, kernelExpansion_planeSample_apply]
 
 /-- With the linear kernel on `planeSample`, the only maximizer of the dual on the box
 `[0, 1/2]⁴` is `(1/2, 1/2, 1/2, 1/2)`, on the upper face in every coordinate. -/
 theorem isMaxOn_kernelDual_planeSample_iff {α : Fin 4 → ℝ} (hα : α ∈ Icc 0 fun _ ↦ 1 / 2) :
-    IsMaxOn (kernelDual (LinearKernelSpace (EuclideanSpace ℝ (Fin 2))) planeSample)
+    IsMaxOn (kernelDual (LinearKernelSpace ℝ (EuclideanSpace ℝ (Fin 2))) planeSample)
       (Icc 0 fun _ ↦ 1 / 2) α ↔ α = fun _ ↦ 1 / 2 := by
   have hC : (2 * (1 / 4 : ℝ) * Fintype.card (Fin 4))⁻¹ = 1 / 2 := by norm_num
   rw [← hC] at hα ⊢
@@ -340,7 +343,7 @@ theorem isMaxOn_kernelDual_planeSample_iff {α : Fin 4 → ℝ} (hα : α ∈ Ic
 /-- With the linear kernel on `planeSample`, the dual value at `(1/2, 1/2, 1/2, 1/2)` is
 `27/16`. -/
 theorem kernelDual_planeSample :
-    kernelDual (LinearKernelSpace (EuclideanSpace ℝ (Fin 2))) planeSample (fun _ ↦ 1 / 2) =
+    kernelDual (LinearKernelSpace ℝ (EuclideanSpace ℝ (Fin 2))) planeSample (fun _ ↦ 1 / 2) =
       27 / 16 := by
   simp only [kernelDual_def, kernel_linearKernelSpace, Fin.sum_univ_four, planeSample,
     PiLp.inner_apply, Fin.sum_univ_two]
@@ -350,8 +353,8 @@ theorem kernelDual_planeSample :
 /-- With the linear kernel on `planeSample` and `λ = 1/4`, the least value of the objective is
 `27/32 = 2λ · 27/16`. -/
 theorem svmObjective_svm_planeSample :
-    svmObjective (LinearKernelSpace (EuclideanSpace ℝ (Fin 2))) (1 / 4) planeSample
-      (svm (LinearKernelSpace (EuclideanSpace ℝ (Fin 2))) (1 / 4) planeSample) = 27 / 32 := by
+    svmObjective (LinearKernelSpace ℝ (EuclideanSpace ℝ (Fin 2))) (1 / 4) planeSample
+      (svm (LinearKernelSpace ℝ (EuclideanSpace ℝ (Fin 2))) (1 / 4) planeSample) = 27 / 32 := by
   rw [svm_planeSample.2, kernelDual_planeSample]
   norm_num
 

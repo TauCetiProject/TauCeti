@@ -107,12 +107,12 @@ theorem svm_def (lam : ℝ) (S : ι → X × Bool) :
   (rfl)
 
 /-- For the empty sample the objective is `λ ‖h‖²`. -/
-theorem svmObjective_of_isEmpty [IsEmpty ι] (lam : ℝ) (S : ι → X × Bool) (h : H) :
+@[simp] theorem svmObjective_of_isEmpty [IsEmpty ι] (lam : ℝ) (S : ι → X × Bool) (h : H) :
     svmObjective H lam S h = lam * ‖h‖ ^ 2 := by
   simp [svmObjective_def]
 
 /-- For the empty sample and `λ > 0` the machine is `0`. -/
-theorem svm_of_isEmpty [IsEmpty ι] {lam : ℝ} (hlam : 0 < lam) (S : ι → X × Bool) :
+@[simp] theorem svm_of_isEmpty [IsEmpty ι] {lam : ℝ} (hlam : 0 < lam) (S : ι → X × Bool) :
     svm H lam S = 0 := by
   have h0 : IsMinOn (svmObjective H lam S) univ 0 := isMinOn_univ_iff.2 fun h ↦ by
     rw [svmObjective_of_isEmpty, svmObjective_of_isEmpty, norm_zero, zero_pow two_ne_zero,
