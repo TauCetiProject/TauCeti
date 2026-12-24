@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.RingTheory.PowerSeries.Basic
 import Mathlib.Algebra.Order.Antidiag.FinsuppEquiv
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Algebra.BigOperators.Ring.Finset
+import TauCeti.Data.List.Finite
 
 /-!
 # Coefficients of finite products of power series
@@ -71,6 +73,8 @@ commutative ring.
   are a convolution over the antidiagonal.
 * `PowerSeries.coeff_prod_eq_sum_sym`: the `n`-th coefficient of a finite product `∏ i ∈ s, f i`
   expressed as a sum over `s.sym n`.
+* `PowerSeries.coeff_pow_eq_finsum_prod_map`: the `m`-th coefficient of `φ ^ n` as a sum of
+  products of coefficients of `φ` over the words of length `n` with sum `m`.
 * `PowerSeries.coeff_one_prod_sum_one_sub_X_pow_mul_two`: twice the linear coefficient of
   `∏_{i ∈ s} ∑_{j < dᵢ} (1 - X) ^ j` is `-(∏ dᵢ) ∑ (dᵢ - 1)`.
 -/
@@ -80,6 +84,39 @@ public section
 namespace PowerSeries
 
 open Finset
+
+/-- **The coefficients of a power as a sum over words.** The coefficient of `Xᵐ` in `φ ^ n` is the
+sum, over the words `v` of natural numbers of length `n` with sum `m`, of the products
+`∏ i, [X^(vᵢ)] φ`, taken in the order of the letters. The coefficients need not commute. -/
+theorem coeff_pow_eq_finsum_prod_map {R : Type*} [Semiring R] (φ : R⟦X⟧) (n m : ℕ) :
+    coeff m (φ ^ n) =
+      ∑ᶠ v ∈ {v : List ℕ | v.length = n ∧ v.sum = m}, (v.map fun d ↦ coeff d φ).prod := by
+  have hfin (n m : ℕ) : {v : List ℕ | v.length = n ∧ v.sum = m}.Finite :=
+    (TauCeti.finite_setOf_length_eq_and_sum_le n m).subset fun v hv ↦ ⟨hv.1, hv.2.le⟩
+  induction n generalizing m with
+  | zero =>
+    -- only the empty word has length `0`
+    have hset : {v : List ℕ | v.length = 0 ∧ v.sum = m} = {v | v = [] ∧ m = 0} := by
+      ext v
+      simp +contextual [List.length_eq_zero_iff, eq_comm]
+    rw [hset, pow_zero, coeff_one]
+    split_ifs with hm <;> simp [hm]
+  | succ n ih =>
+    -- split a word into its first letter and the rest
+    have hset : {v : List ℕ | v.length = n + 1 ∧ v.sum = m} =
+        ⋃ p ∈ (antidiagonal m : Set (ℕ × ℕ)),
+          List.cons p.1 '' {v | v.length = n ∧ v.sum = p.2} := by
+      ext v
+      cases v <;> simp
+    rw [hset, finsum_mem_biUnion ?_ (finite_toSet _) fun p _ ↦ (hfin n p.2).image _,
+      finsum_mem_coe_finset, pow_succ', coeff_mul]
+    · refine sum_congr rfl fun p _ ↦ ?_
+      rw [finsum_mem_image List.cons_injective.injOn, ih, mul_finsum_mem' _ _ (hfin n p.2)]
+      simp only [List.map_cons, List.prod_cons]
+    · intro p hp q hq hpq
+      refine Set.disjoint_left.2 ?_
+      rintro _ ⟨u, -, rfl⟩ ⟨v, -, h⟩
+      exact hpq (HasAntidiagonal.antidiagonal_congr hp hq |>.2 (List.cons.inj h).1.symm)
 
 variable {R : Type*} [CommSemiring R] {ι : Type*}
 
