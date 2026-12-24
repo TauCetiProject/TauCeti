@@ -44,6 +44,7 @@ this is the dimension of the Iwahori orbit in the affine flag variety indexed by
   additive on the multiples of a translation.
 * `RootPairing.Base.iwahoriWeylBruhatLE_iff_of_length_eq_add_one`: below an element one longer, the
   Bruhat order is multiplication by a single affine reflection.
+* `RootPairing.Base.iwahoriWeylBruhatLE_inv_iff`: inversion preserves the Bruhat order.
 
 ## References
 
@@ -424,6 +425,61 @@ theorem IwahoriWeylBruhatLE.eq_of_length_le {b : P.Base} {f g : P.extendedAffine
   by_contra hne
   refine hl.not_gt (hle.length_lt_of_ne fun h ↦ hne ?_)
   exact (P.componentAlcoveStabilizerMulEquiv b).symm.injective (SemidirectProduct.ext h hr)
+
+/-- The Bruhat order on the Iwahori–Weyl group is well-founded: it strictly increases the length. -/
+theorem iwahoriWeylBruhatPartialOrder_wellFoundedLT :
+    @WellFoundedLT _ b.iwahoriWeylBruhatPartialOrder.toLT := by
+  let := b.iwahoriWeylBruhatPartialOrder
+  have h : StrictMono b.iwahoriWeylLength := fun f g h ↦ by
+    obtain ⟨hle, hne⟩ := (b.iwahoriWeylBruhatPartialOrder_lt_iff f g).mp h
+    exact lt_of_not_ge fun hl ↦ hne (hle.eq_of_length_le hl)
+  exact h.wellFoundedLT
+
+/-- Conjugation by an element of `Ω` preserves the Bruhat order on the affine Weyl group. -/
+@[simp]
+theorem bruhatLE_normalizerMonoidHom_componentAlcoveStabilizer_iff
+    (ω : P.componentAlcoveStabilizer b) {u w : P.affineWeylGroup} :
+    b.componentAffineWeylCoxeterSystem.BruhatLE
+        (P.affineWeylGroup.normalizerMonoidHom
+          (Subgroup.inclusion (componentAlcoveStabilizer_le_normalizer_affineWeylGroup b) ω) u)
+        (P.affineWeylGroup.normalizerMonoidHom
+          (Subgroup.inclusion (componentAlcoveStabilizer_le_normalizer_affineWeylGroup b) ω) w) ↔
+      b.componentAffineWeylCoxeterSystem.BruhatLE u w := by
+  -- One direction for all elements of `Ω` gives the other one by applying it to `ω⁻¹`.
+  have key (τ : P.componentAlcoveStabilizer b) {u w : P.affineWeylGroup}
+      (h : b.componentAffineWeylCoxeterSystem.BruhatLE u w) :
+      b.componentAffineWeylCoxeterSystem.BruhatLE
+        (P.affineWeylGroup.normalizerMonoidHom
+          (Subgroup.inclusion (componentAlcoveStabilizer_le_normalizer_affineWeylGroup b) τ) u)
+        (P.affineWeylGroup.normalizerMonoidHom
+          (Subgroup.inclusion (componentAlcoveStabilizer_le_normalizer_affineWeylGroup b) τ)
+            w) := by
+    rw [CoxeterSystem.bruhatLE_iff_reflTransGen] at h ⊢
+    refine h.lift _ fun x y hxy ↦ ?_
+    obtain ⟨t, ht, rfl, hl⟩ := (CoxeterSystem.bruhatStep_iff _).mp hxy
+    refine (CoxeterSystem.bruhatStep_iff _).mpr ⟨_, b.isReflection_normalizerMonoidHom ht
+      (Subgroup.inclusion (componentAlcoveStabilizer_le_extendedAffineWeylGroup b) τ),
+        map_mul _ _ _, ?_⟩
+    simpa only [length_normalizerMonoidHom_componentAlcoveStabilizer] using hl
+  refine ⟨fun h ↦ ?_, key ω⟩
+  simpa only [map_inv, MulAut.inv_apply_self] using key ω⁻¹ h
+
+/-- **Inversion preserves the Bruhat order.** -/
+theorem IwahoriWeylBruhatLE.inv {b : P.Base} {f g : P.extendedAffineWeylGroup}
+    (h : b.IwahoriWeylBruhatLE f g) : b.IwahoriWeylBruhatLE f⁻¹ g⁻¹ := by
+  obtain ⟨x, rfl⟩ := (P.componentAlcoveStabilizerMulEquiv b).surjective f
+  obtain ⟨y, rfl⟩ := (P.componentAlcoveStabilizerMulEquiv b).surjective g
+  obtain ⟨hr, hl⟩ := (b.iwahoriWeylBruhatLE_mulEquiv_iff x y).mp h
+  rw [← map_inv, ← map_inv, iwahoriWeylBruhatLE_mulEquiv_iff]
+  simp only [SemidirectProduct.inv_left, SemidirectProduct.inv_right, hr, MonoidHom.comp_apply,
+    bruhatLE_normalizerMonoidHom_componentAlcoveStabilizer_iff, true_and]
+  exact hl.inv
+
+/-- Two elements are comparable in the Bruhat order exactly when their inverses are. -/
+@[simp]
+theorem iwahoriWeylBruhatLE_inv_iff {f g : P.extendedAffineWeylGroup} :
+    b.IwahoriWeylBruhatLE f⁻¹ g⁻¹ ↔ b.IwahoriWeylBruhatLE f g :=
+  ⟨fun h ↦ by simpa using h.inv, .inv⟩
 
 /-- Every element of `N ⋊ W` lies above an element of length zero, its factor in `Ω`. -/
 theorem exists_length_eq_zero_and_iwahoriWeylBruhatLE (f : P.extendedAffineWeylGroup) :
