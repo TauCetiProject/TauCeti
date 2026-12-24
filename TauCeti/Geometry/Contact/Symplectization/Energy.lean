@@ -53,7 +53,8 @@ positive parts. The two densities, `(f^*ω)(∂_s, ∂_t)` (`TauCeti.SmoothForm.
   `TauCeti.SmoothForm.endEnergyDensity_comp`).
 * **Additivity.** The ω-energy is additive in the domain measure
   (`TauCeti.SmoothForm.omegaEnergy_add_measure`). The end energy, a supremum, is only subadditive
-  (`TauCeti.SmoothForm.endEnergy_add_measure_le`).
+  (`TauCeti.SmoothForm.endEnergy_add_measure_le`). Both are monotone
+  (`TauCeti.SmoothForm.omegaEnergy_mono_measure`, `TauCeti.SmoothForm.endEnergy_mono_measure`).
 * **Trivial cylinders.** Let `γ` be an integral curve of a vector field `R` with `α(R) = 1` along
   `γ`, such as the characteristic vector field
   (`TauCeti.SmoothForm.apply_characteristicVectorField`), and `c > 0`. The cylinder
@@ -276,6 +277,20 @@ theorem endEnergy_add_measure_le (μ ν : Measure (ℝ × ℝ)) :
     α.endEnergy f du a (μ + ν) ≤ α.endEnergy f du a μ + α.endEnergy f du a ν := by
   simp only [endEnergy_def, lintegral_add_measure]
   exact iSup₂_le fun φ hφ ↦ add_le_add (le_iSup₂_of_le φ hφ le_rfl) (le_iSup₂_of_le φ hφ le_rfl)
+
+/-- The ω-energy is monotone in the domain measure. -/
+@[gcongr]
+theorem omegaEnergy_mono_measure {μ ν : Measure (ℝ × ℝ)} (h : μ ≤ ν) :
+    ω.omegaEnergy f du μ ≤ ω.omegaEnergy f du ν := by
+  simp only [omegaEnergy_def]
+  gcongr
+
+/-- The end energy is monotone in the domain measure. -/
+@[gcongr]
+theorem endEnergy_mono_measure {μ ν : Measure (ℝ × ℝ)} (h : μ ≤ ν) :
+    α.endEnergy f du a μ ≤ α.endEnergy f du a ν := by
+  simp only [endEnergy_def]
+  gcongr
 
 /-- **Translation invariance of the end energy.** Translating the `ℝ`-coordinate `a` of the map by
 a constant `c` does not change its end energy. -/
