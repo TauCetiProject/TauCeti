@@ -59,8 +59,11 @@ theorem exists_relativeNormalForm_top [CompleteSpace E] (hf : ContMDiffOn I J n 
     (hψx : f x ∈ ψ.source) :
     ∃ (κ : PartialDiffeomorph I 𝓘(𝕜, E) M E n) (ρ : PartialDiffeomorph J 𝓘(𝕜, E') N E' n)
       (A : AbstractNormalForm 𝕜 E (⊥ : Submodule 𝕜 E') n) (g : E → (⊤ : Submodule 𝕜 E')),
-      x ∈ κ.source ∧ κ x = 0 ∧ ρ (f x) = 0 ∧ MapsTo f κ.source ρ.source ∧
-      ContDiffOn 𝕜 n g κ.target ∧ EqOn (ρ ∘ f ∘ κ.symm) (fun y ↦ (A y : E') + g y) κ.target := by
+      x ∈ κ.source ∧ κ x = 0 ∧ HasMFDerivAt I 𝓘(𝕜, E) κ x (.id 𝕜 E) ∧ ρ (f x) = 0 ∧
+      IsSliceChart ρ.toOpenPartialHomeomorph (⊤ : Submodule 𝕜 E') univ ∧
+      MapsTo f κ.source ρ.source ∧ A.linear = 0 ∧ A.coimage = ⊥ ∧ A.cokernel = ⊤ ∧
+      κ.target ⊆ A.source ∧ ContDiffOn 𝕜 n g κ.target ∧
+      EqOn (ρ ∘ f ∘ κ.symm) (fun y ↦ (A y : E') + g y) κ.target := by
   -- Every chart is a slice chart of `N` onto `⊤`.
   have hψP : IsSliceChart ψ.toOpenPartialHomeomorph (⊤ : Submodule 𝕜 E') univ := by
     rw [top_coe, isSliceChart_univ_iff]
@@ -78,10 +81,10 @@ theorem exists_relativeNormalForm_top [CompleteSpace E] (hf : ContMDiffOn I J n 
         (mfderiv I 𝓘(𝕜, E') (ψ ∘ f) x : E →L[𝕜] E')).range := by
     rw [hT, toLinearMap_zero, LinearMap.range_zero]
     exact isTopCompl_top_bot
-  obtain ⟨κ, ρ, A, g, hκx, hκ0, -, hρ0, -, hmaps, -, -, -, -, hg, heq⟩ :=
+  obtain ⟨κ, ρ, A, g, hκx, hκ0, hκd, hρ0, hρP, hmaps, hA, hAC, hAQ, hκA, hg, heq⟩ :=
     hf.exists_relativeNormalForm hs hx hn (mem_univ (f x)) hψx isTopCompl_bot_top hψP
       (hT ▸ hasGeneralizedInverse_zero) hC hQ
-  exact ⟨κ, ρ, A, g, hκx, hκ0, hρ0, hmaps, hg, heq⟩
+  exact ⟨κ, ρ, A, g, hκx, hκ0, hκd, hρ0, hρP, hmaps, hA.trans hT, hAC, hAQ, hκA, hg, heq⟩
 
 end Top
 
@@ -168,8 +171,10 @@ theorem exists_relativeNormalForm_graphSquare (hn : 1 ≤ n) :
     ∃ (κ : PartialDiffeomorph 𝓘(ℝ, ℝ) 𝓘(ℝ, ℝ) ℝ ℝ n)
       (ρ : PartialDiffeomorph 𝓘(ℝ, ℝ × ℝ) 𝓘(ℝ, ℝ × ℝ) (ℝ × ℝ) (ℝ × ℝ) n)
       (A : AbstractNormalForm ℝ ℝ vline n) (g : ℝ → line),
-      (0 : ℝ) ∈ κ.source ∧ κ 0 = 0 ∧ ρ (0, 0) = 0 ∧
-      IsSliceChart ρ.toOpenPartialHomeomorph (line : Set (ℝ × ℝ)) line ∧ A.linear = 0 ∧
+      (0 : ℝ) ∈ κ.source ∧ κ 0 = 0 ∧ HasMFDerivAt 𝓘(ℝ, ℝ) 𝓘(ℝ, ℝ) κ 0 (.id ℝ ℝ) ∧
+      ρ (0, 0) = 0 ∧ IsSliceChart ρ.toOpenPartialHomeomorph (line : Set (ℝ × ℝ)) line ∧
+      MapsTo (fun t : ℝ ↦ (t, t ^ 2)) κ.source ρ.source ∧ A.linear = 0 ∧ A.coimage = ⊥ ∧
+      A.cokernel = ⊤ ∧ κ.target ⊆ A.source ∧ ContDiffOn ℝ n g κ.target ∧
       EqOn (ρ ∘ (fun t : ℝ ↦ (t, t ^ 2)) ∘ κ.symm) (fun y ↦ (A y : ℝ × ℝ) + g y) κ.target := by
   have hf : ContMDiffOn 𝓘(ℝ, ℝ) 𝓘(ℝ, ℝ × ℝ) n (fun t : ℝ ↦ (t, t ^ 2)) univ :=
     (contDiff_id.prodMk (contDiff_id.pow 2)).contMDiff.contMDiffOn
@@ -186,11 +191,11 @@ theorem exists_relativeNormalForm_graphSquare (hn : 1 ≤ n) :
   have h0 : (0 : ℝ) ∈ (fun t : ℝ ↦ (t, t ^ 2)) ⁻¹' (line : Set (ℝ × ℝ)) := by
     rw [preimage_graphSquare_line]
     exact mem_singleton 0
-  obtain ⟨κ, ρ, A, g, hκx, hκ0, -, hρ0, hρP, -, hA, -, -, -, -, heq⟩ :=
+  obtain ⟨κ, ρ, A, g, hκx, hκ0, hκd, hρ0, hρP, hmaps, hA, hAC, hAQ, hκA, hg, heq⟩ :=
     hf.exists_relativeNormalForm isOpen_univ (mem_univ 0) hn h0 (idChart_source ▸ mem_univ _)
       isTopCompl_range_inr_range_inl isSliceChart_idChart_line (hT ▸ hasGeneralizedInverse_zero)
       hC hQ
-  refine ⟨κ, ρ, A, g, hκx, hκ0, ?_, hρP, hA.trans hT, heq⟩
+  refine ⟨κ, ρ, A, g, hκx, hκ0, hκd, ?_, hρP, hmaps, hA.trans hT, hAC, hAQ, hκA, hg, heq⟩
   rwa [zero_pow two_ne_zero] at hρ0
 
 end GraphSquare
