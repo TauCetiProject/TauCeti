@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.AffineSpace.FiniteDimensional
 
 import TauCeti.LinearAlgebra.AffineSpace.Independent
+import TauCeti.LinearAlgebra.Dimension.Submodule
 
 /-!
 # Finite-dimensional affine spans and bases
@@ -106,11 +107,8 @@ theorem Set.Nonempty.finrank_vectorSpan_insert_of_notMem_affineSpan {s : Set P} 
   have hq' : q ∈ _root_.affineSpan k s := _root_.subset_affineSpan k s hq
   have hv : p -ᵥ q ∉ vectorSpan k s := by
     rwa [← direction_affineSpan, AffineSubspace.vsub_right_mem_direction_iff_mem hq']
-  have hv₀ : p -ᵥ q ≠ 0 := fun h => hv (h ▸ zero_mem _)
-  have h := Submodule.finrank_sup_add_finrank_inf_eq (k ∙ (p -ᵥ q)) (vectorSpan k s)
-  rw [(Submodule.disjoint_span_singleton_of_notMem hv).symm.eq_bot, finrank_bot, add_zero,
-    finrank_span_singleton hv₀, add_comm 1] at h
-  rw [← h, ← direction_affineSpan k (insert p s), ← affineSpan_insert_affineSpan,
+  rw [← TauCeti.finrank_sup_span_singleton_eq_add_one hv, sup_comm,
+    ← direction_affineSpan k (insert p s), ← affineSpan_insert_affineSpan,
     AffineSubspace.direction_affineSpan_insert hq', direction_affineSpan]
 
 /-- If the affine span of a nonempty set of vectors does not contain `0`, for example because a

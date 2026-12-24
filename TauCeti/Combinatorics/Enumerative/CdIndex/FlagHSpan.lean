@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.AffineSpace.FiniteDimensional
 public import Mathlib.Order.Interval.Finset.Nat
 public import TauCeti.Order.Grade.FlagVector
 import Mathlib.Data.Finset.Grade
+import Mathlib.Data.Fintype.Shrink
 import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra
 import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.Finset
 import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.MobiusChains
@@ -96,7 +97,6 @@ theorem flagH_mem_eulerianFlagHVectors {P : Type*} [PartialOrder P] [DecidableEq
   have : Finite P := .of_locallyFiniteOrder_of_boundedOrder
   -- Transport the grading of `P` to the copy `Shrink P` of `P` in `Type`.
   let e : Shrink.{0} P ≃o P := (orderIsoShrink.{0} P).symm
-  have : Finite (Shrink.{0} P) := .of_equiv P e.symm.toEquiv
   let : Fintype (Shrink.{0} P) := Fintype.ofFinite _
   let : DecidableEq (Shrink.{0} P) := Classical.decEq _
   let : LocallyFiniteOrder (Shrink.{0} P) := e.locallyFiniteOrder
