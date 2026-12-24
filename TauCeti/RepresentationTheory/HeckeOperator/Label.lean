@@ -19,8 +19,12 @@ For a representation `ρ` of `G`, a homomorphism `red : G →* Γ` and a functio
 `v` has label `χ` (`Representation.HasLabel`) if the kernel of `red` fixes `v` and, for some lift
 `ℓ : Γ → G` of `red`, the label sum `∑ᶠ x, χ(x⁻¹) • ρ(ℓ x) v` (`Representation.labelSum`) is
 non-zero. The label sum does not depend on the lift (`Representation.labelSum_congr_lift`), so
-any lift may be used (`Representation.hasLabel_iff`, `Representation.hasLabel_iff_forall`). For a
-subgroup `H ≤ G` and `red : H →* Q`, labels are taken for the restriction `ρ.comp H.subtype`.
+any lift may be used (`Representation.hasLabel_iff`, `Representation.hasLabel_iff_forall`). A
+vector with a label is non-zero (`Representation.HasLabel.ne_zero`), and labels pass along injective
+intertwiners (`Representation.HasLabel.map`), to scalar multiples by non-zero-divisors
+(`Representation.HasLabel.smul`) and along a surjective homomorphism `f : G' →* G`
+(`Representation.hasLabel_comp_iff`). For a subgroup `H ≤ G` and `red : H →* Q`, labels are taken
+for the restriction `ρ.comp H.subtype`.
 
 If `red : H →* Q` is surjective onto a finite group and `χ = χ_τ` is the character of a
 representation `τ` of `Q`, the Hecke operator of the inflation of `q ↦ χ_τ(q⁻¹)` to `G` has
@@ -91,6 +95,51 @@ theorem HasLabel.surjective (h : ρ.HasLabel red χ v) : Surjective red :=
 /-- A vector with a label is fixed by the kernel of `red`. -/
 theorem HasLabel.apply_eq (h : ρ.HasLabel red χ v) {g : G} (hg : red g = 1) : ρ g v = v :=
   h.1 g hg
+
+/-- The defining property of `Representation.HasLabel`. -/
+theorem hasLabel_def : ρ.HasLabel red χ v ↔
+    (∀ g, red g = 1 → ρ g v = v) ∧ ∃ ℓ : Γ → G, (∀ x, red (ℓ x) = x) ∧ ρ.labelSum χ ℓ v ≠ 0 :=
+  Iff.rfl
+
+/-- A vector with a label is non-zero. -/
+theorem HasLabel.ne_zero (h : ρ.HasLabel red χ v) : v ≠ 0 := by
+  rintro rfl
+  obtain ⟨-, ℓ, -, h⟩ := h
+  exact h (by simp [labelSum_def])
+
+/-- Pushing a vector with label `χ` along an injective linear map intertwining `ρ` and `ρ'` gives a
+vector with label `χ`. -/
+theorem HasLabel.map {V' : Type*} [AddCommMonoid V'] [Module k V'] {ρ' : Representation k G V'}
+    (h : ρ.HasLabel red χ v) (L : V →ₗ[k] V') (hL : ∀ g y, L (ρ g y) = ρ' g (L y))
+    (hLinj : Injective L) : ρ'.HasLabel red χ (L v) := by
+  obtain ⟨hv, ℓ, hℓ, h⟩ := h
+  refine ⟨fun g hg ↦ by rw [← hL, hv g hg], ℓ, hℓ, ?_⟩
+  have hfin : (support fun x ↦ χ x⁻¹ • ρ (ℓ x) v).Finite := by
+    by_contra hinf
+    exact h (finsum_of_infinite_support hinf)
+  rw [labelSum_def] at h ⊢
+  have hsum : ∑ᶠ x, χ x⁻¹ • ρ' (ℓ x) (L v) = L (∑ᶠ x, χ x⁻¹ • ρ (ℓ x) v) := by
+    rw [map_finsum L hfin]
+    exact finsum_congr fun x ↦ by rw [map_smul, hL]
+  rw [hsum]
+  exact (map_ne_zero_iff L hLinj).2 h
+
+/-- A scalar multiple `c • v`, with `c` not a zero divisor on `V`, of a vector with label `χ` has
+label `χ`. -/
+theorem HasLabel.smul (h : ρ.HasLabel red χ v) {c : k} (hc : IsSMulRegular V c) :
+    ρ.HasLabel red χ (c • v) :=
+  h.map (c • LinearMap.id) (fun g y ↦ (map_smul (ρ g) c y).symm) fun _ _ h ↦ hc (by simpa using h)
+
+/-- **Change of group.** Along a surjective homomorphism `f : G' →* G`, a vector has label `χ` for
+`ρ ∘ f` along `red ∘ f` exactly when it has label `χ` for `ρ` along `red`. -/
+theorem hasLabel_comp_iff {G' : Type*} [Monoid G'] {f : G' →* G} (hf : Surjective f) :
+    HasLabel (ρ.comp f) (red.comp f) χ v ↔ ρ.HasLabel red χ v := by
+  refine ⟨fun ⟨hv, ℓ, hℓ, h⟩ ↦ ⟨fun g hg ↦ ?_, f ∘ ℓ, hℓ, h⟩,
+    fun ⟨hv, ℓ, hℓ, h⟩ ↦ ⟨fun g hg ↦ hv (f g) hg, surjInv hf ∘ ℓ, fun x ↦ ?_, ?_⟩⟩
+  · obtain ⟨g, rfl⟩ := hf g
+    exact hv g hg
+  · simp only [MonoidHom.coe_comp, comp_apply, surjInv_eq hf, hℓ]
+  · simpa only [labelSum_def, MonoidHom.coe_comp, comp_apply, surjInv_eq hf] using h
 
 end Monoid
 
