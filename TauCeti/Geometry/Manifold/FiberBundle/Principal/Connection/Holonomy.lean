@@ -71,6 +71,9 @@ in the stabilizer of `A` takes at every point `p` a value commuting with every h
 * `TauCeti.PrincipalBundle.IsConnectionForm.holonomy_op_smul`: `hol_(p g) = g⁻¹ hol_p g`.
 * `TauCeti.PrincipalBundle.IsConnectionForm.holonomy_trans`,
   `TauCeti.PrincipalBundle.IsConnectionForm.holonomy_symm`: composition and inversion.
+* `TauCeti.PrincipalBundle.IsConnectionForm.holonomy_curveConcat`,
+  `TauCeti.PrincipalBundle.IsConnectionForm.holonomy_comp_one_sub`: the holonomy of a
+  concatenation of loops and of a reversed loop.
 * `TauCeti.PrincipalBundle.IsHorizontalSectionOn.holonomy_eq_one`: loops over a horizontal local
   section have trivial holonomy.
 * `TauCeti.PrincipalBundle.IsConnectionForm.holonomy_mpullback`,
@@ -268,6 +271,32 @@ theorem holonomy_comp (hA : IsConnectionForm A) (hγ : ContMDiff 𝓘(ℝ, ℝ) 
     (hφ : ContDiff ℝ 2 φ) (hp : proj G P p = γ (φ s)) :
     holonomy A (γ ∘ φ) s t p = holonomy A γ (φ s) (φ t) p := by
   rw [holonomy, holonomy, hA.horizontalLift_comp hγ hφ hp, comp_apply]
+
+/-- **Holonomy of a reversed loop.** Running a `C²` loop over `[0, 1]` backwards inverts its
+holonomy. -/
+theorem holonomy_comp_one_sub (hA : IsConnectionForm A) (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ)
+    (h₀ : γ 0 = proj G P p) (h₁ : γ 1 = proj G P p) :
+    holonomy A (γ ∘ fun t ↦ 1 - t) 0 1 p = (holonomy A γ 0 1 p)⁻¹ := by
+  rw [hA.holonomy_comp hγ (by fun_prop) (by simpa using h₁.symm), sub_zero, sub_self,
+    hA.holonomy_symm hγ h₀.symm (h₁.trans h₀.symm)]
+
+/-- **Holonomy of a concatenation of loops.** Let `γ₁` and `γ₂` be `C²` loops at the base point of
+`p`, the first resting there from time `1` on and the second up to time `0`. The holonomy of their
+concatenation `TauCeti.curveConcat γ₁ γ₂` from time `0` to time `1`, based at `p`, is the product
+`hol_p(γ₂) hol_p(γ₁)`, in the order of Mathlib's convention `p * q = q.trans p` for loops. -/
+theorem holonomy_curveConcat (hA : IsConnectionForm A) {γ₁ γ₂ : ℝ → B}
+    (hγ₁ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ₁) (hγ₂ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ₂)
+    (h₁ : ∀ t, 1 ≤ t → γ₁ t = proj G P p) (h₂ : ∀ t ≤ 0, γ₂ t = proj G P p)
+    (h₁₀ : γ₁ 0 = proj G P p) (h₂₁ : γ₂ 1 = proj G P p) :
+    holonomy A (curveConcat γ₁ γ₂) 0 1 p = holonomy A γ₂ 0 1 p * holonomy A γ₁ 0 1 p := by
+  rw [hA.holonomy_eq_iff (hγ₁.curveConcat hγ₂ h₁ h₂) (by rw [curveConcat_zero, h₁₀])
+      (by rw [curveConcat_one, curveConcat_zero, h₁₀, h₂₁]),
+    hA.horizontalLift_curveConcat hγ₁ hγ₂ h₁ h₂ h₁₀.symm,
+    hA.horizontalLift_eq_op_holonomy_smul hγ₁ h₁₀.symm ((h₁ 1 le_rfl).trans h₁₀.symm),
+    hA.horizontalLift_op_smul hγ₂ (h₂ 0 le_rfl).symm]
+  beta_reduce
+  rw [hA.horizontalLift_eq_op_holonomy_smul hγ₂ (h₂ 0 le_rfl).symm (h₂₁.trans (h₂ 0 le_rfl).symm),
+    smul_smul, ← op_mul]
 
 /-- The holonomy along a constant path is trivial. -/
 theorem holonomy_const (hA : IsConnectionForm A) {b : B} (hp : proj G P p = b) :

@@ -31,7 +31,7 @@ The two groups have the standard properties (Kobayashi–Nomizu I, Ch. II, Propo
 Theorem 4.2):
 
 * the restricted holonomy group is a normal subgroup of the holonomy group
-  (`TauCeti.PrincipalBundle.IsConnectionForm.restrictedHolonomyGroup_le_holonomyGroup`,
+  (`TauCeti.PrincipalBundle.restrictedHolonomyGroup_le_holonomyGroup`,
   `TauCeti.PrincipalBundle.IsConnectionForm.normal_restrictedHolonomyGroup_subgroupOf`);
 * changing the point of the fibre conjugates them, `Hol(x₀ · g) = g⁻¹ Hol(x₀) g`
   (`TauCeti.PrincipalBundle.IsConnectionForm.holonomyGroup_op_smul`,
@@ -43,7 +43,8 @@ Theorem 4.2):
 * the holonomy group is trivial when there is a global horizontal section
   (`TauCeti.PrincipalBundle.IsHorizontalSectionOn.holonomyGroup_eq_bot`), and the restricted
   holonomy group of a flat connection over a base without boundary is trivial
-  (`TauCeti.PrincipalBundle.IsConnectionForm.restrictedHolonomyGroup_eq_bot`).
+  (`IsConnectionForm.restrictedHolonomyGroup_eq_bot_of_gaugeCurvature_eq_zero`, in the namespace
+  `TauCeti.PrincipalBundle`).
 
 Only the subgroups of `G` are constructed here: their immersed Lie subgroup structure is not.
 
@@ -180,33 +181,6 @@ private theorem exists_rest (hA : IsConnectionForm A) {γ : ℝ → B} {s t : �
   · rw [FundamentalGroup.ofCurve_comp hγ.continuous hφ.continuous]
     congr 1 <;> simp
 
-/-- **Holonomy of a concatenation of loops.** Let `γ₁` and `γ₂` be `C²` loops at the base point of
-`p`, the first resting there from time `1` on and the second up to time `0`. The holonomy of their
-concatenation `TauCeti.curveConcat γ₁ γ₂` from time `0` to time `1`, based at `p`, is the product
-`hol_p(γ₂) hol_p(γ₁)`, in the order of Mathlib's convention `p * q = q.trans p` for loops. -/
-theorem holonomy_curveConcat (hA : IsConnectionForm A) {γ₁ γ₂ : ℝ → B}
-    {p : ManifoldTotalSpace G P} (hγ₁ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ₁)
-    (hγ₂ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ₂) (h₁ : ∀ t, 1 ≤ t → γ₁ t = proj G P p)
-    (h₂ : ∀ t ≤ 0, γ₂ t = proj G P p) (h₁₀ : γ₁ 0 = proj G P p) (h₂₁ : γ₂ 1 = proj G P p) :
-    holonomy A (curveConcat γ₁ γ₂) 0 1 p = holonomy A γ₂ 0 1 p * holonomy A γ₁ 0 1 p := by
-  rw [hA.holonomy_eq_iff (hγ₁.curveConcat hγ₂ h₁ h₂) (by rw [curveConcat_zero, h₁₀])
-      (by rw [curveConcat_one, curveConcat_zero, h₁₀, h₂₁]),
-    hA.horizontalLift_curveConcat hγ₁ hγ₂ h₁ h₂ h₁₀.symm,
-    hA.horizontalLift_eq_op_holonomy_smul hγ₁ h₁₀.symm ((h₁ 1 le_rfl).trans h₁₀.symm),
-    hA.horizontalLift_op_smul hγ₂ (h₂ 0 le_rfl).symm]
-  beta_reduce
-  rw [hA.horizontalLift_eq_op_holonomy_smul hγ₂ (h₂ 0 le_rfl).symm (h₂₁.trans (h₂ 0 le_rfl).symm),
-    smul_smul, ← op_mul]
-
-/-- **Holonomy of a reversed loop.** Running a `C²` loop resting outside `[0, 1]` backwards over
-`[0, 1]` inverts its holonomy. -/
-private theorem holonomy_comp_one_sub (hA : IsConnectionForm A) {γ : ℝ → B}
-    {p : ManifoldTotalSpace G P} (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ) (h₀ : γ 0 = proj G P p)
-    (h₁ : γ 1 = proj G P p) :
-    holonomy A (γ ∘ fun t ↦ 1 - t) 0 1 p = (holonomy A γ 0 1 p)⁻¹ := by
-  rw [hA.holonomy_comp hγ (by fun_prop) (by simpa using h₁.symm), sub_zero, sub_self,
-    hA.holonomy_symm hγ h₀.symm (h₁.trans h₀.symm)]
-
 /-- The holonomies along loops at `x₀` are those along loops resting at the base point of `x₀`
 outside `[0, 1]`, from time `0` to time `1`. -/
 private theorem exists_rest_of_mem_holonomySet (hA : IsConnectionForm A) {h : G}
@@ -229,14 +203,6 @@ private theorem exists_rest_of_mem_restrictedHolonomySet (hA : IsConnectionForm 
   obtain ⟨σ, hσ, h₀, h₁, hhol, hσcl⟩ := hA.exists_rest hγ hs ht
   exact ⟨σ, hσ, h₀, h₁, hσcl.trans hcl, hhol x₀ rfl⟩
 
-/-- The concatenation of two curves resting at `b` outside `[0, 1]` rests at `b` outside
-`[0, 1]`. -/
-private theorem curveConcat_rest {X : Type*} {γ₁ γ₂ : ℝ → X} {b : X} (h₁₀ : ∀ τ ≤ 0, γ₁ τ = b)
-    (h₂₁ : ∀ τ, 1 ≤ τ → γ₂ τ = b) :
-    (∀ τ ≤ 0, curveConcat γ₁ γ₂ τ = b) ∧ ∀ τ, 1 ≤ τ → curveConcat γ₁ γ₂ τ = b :=
-  ⟨fun τ hτ ↦ by rw [curveConcat_of_le (by linarith)]; exact h₁₀ _ (by linarith),
-    fun τ hτ ↦ by rw [curveConcat_of_lt (by linarith)]; exact h₂₁ _ (by linarith)⟩
-
 /-! ### The group laws -/
 
 /-- For a connection form, the holonomies along loops at `x₀` form a subgroup of `G`: the holonomy
@@ -250,9 +216,9 @@ theorem coe_holonomyGroup (hA : IsConnectionForm A) (x₀ : ManifoldTotalSpace G
         obtain ⟨γ₂, hγ₂, h₂₀, h₂₁, rfl⟩ := hA.exists_rest_of_mem_holonomySet hb
         rw [← hA.holonomy_curveConcat hγ₂ hγ₁ h₂₁ h₁₀ (h₂₀ 0 le_rfl) (h₁₁ 1 le_rfl)]
         exact mem_holonomySet.2 ⟨_, 0, 1, hγ₂.curveConcat hγ₁ h₂₁ h₁₀,
-          (curveConcat_rest h₂₀ h₁₁).1 0 le_rfl,
-          ((curveConcat_rest h₂₀ h₁₁).2 1 le_rfl).trans
-            ((curveConcat_rest h₂₀ h₁₁).1 0 le_rfl).symm, rfl⟩
+          curveConcat_eq_of_nonpos h₂₀ le_rfl,
+          (curveConcat_eq_of_one_le h₁₁ le_rfl).trans
+            (curveConcat_eq_of_nonpos h₂₀ le_rfl).symm, rfl⟩
       one_mem' := mem_holonomySet.2 ⟨fun _ ↦ proj G P x₀, 0, 0, contMDiff_const, rfl, rfl,
         hA.holonomy_self contMDiff_const rfl⟩
       inv_mem' := fun {a} ha ↦ by
@@ -278,8 +244,8 @@ theorem coe_restrictedHolonomyGroup (hA : IsConnectionForm A) (x₀ : ManifoldTo
         obtain ⟨γ₁, hγ₁, h₁₀, h₁₁, hcl₁, rfl⟩ := hA.exists_rest_of_mem_restrictedHolonomySet ha
         obtain ⟨γ₂, hγ₂, h₂₀, h₂₁, hcl₂, rfl⟩ := hA.exists_rest_of_mem_restrictedHolonomySet hb
         rw [← hA.holonomy_curveConcat hγ₂ hγ₁ h₂₁ h₁₀ (h₂₀ 0 le_rfl) (h₁₁ 1 le_rfl)]
-        refine ⟨_, 0, 1, hγ₂.curveConcat hγ₁ h₂₁ h₁₀, (curveConcat_rest h₂₀ h₁₁).1 0 le_rfl,
-          (curveConcat_rest h₂₀ h₁₁).2 1 le_rfl, ?_, rfl⟩
+        refine ⟨_, 0, 1, hγ₂.curveConcat hγ₁ h₂₁ h₁₀, curveConcat_eq_of_nonpos h₂₀ le_rfl,
+          curveConcat_eq_of_one_le h₁₁ le_rfl, ?_, rfl⟩
         rw [FundamentalGroup.ofCurve_curveConcat hγ₂.continuous hγ₁.continuous h₂₁ h₁₀
           (h₂₀ 0 le_rfl) (h₁₁ 1 le_rfl), hcl₁, hcl₂, mul_one]
       one_mem' := ⟨fun _ ↦ proj G P x₀, 0, 0, contMDiff_const, rfl, rfl,
@@ -309,9 +275,9 @@ theorem mul_mul_inv_mem_restrictedHolonomyGroup (hA : IsConnectionForm A) {h k :
   have hγ' : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ' := hγ.comp (contMDiff_iff_contDiff.2 (by fun_prop))
   have hγ'₀ : ∀ τ ≤ 0, γ' τ = proj G P x₀ := fun τ hτ ↦ hγ₁ _ (by linarith)
   have hγ'₁ : ∀ τ, 1 ≤ τ → γ' τ = proj G P x₀ := fun τ hτ ↦ hγ₀ _ (by linarith)
-  obtain ⟨hε₀, hε₁⟩ := curveConcat_rest hγ'₀ hδ₁
+  have hε₀ : ∀ τ ≤ 0, curveConcat γ' δ τ = proj G P x₀ := fun _ ↦ curveConcat_eq_of_nonpos hγ'₀
+  have hε₁ : ∀ τ, 1 ≤ τ → curveConcat γ' δ τ = proj G P x₀ := fun _ ↦ curveConcat_eq_of_one_le hδ₁
   have hε := hγ'.curveConcat hδ hγ'₁ hδ₀
-  obtain ⟨hℓ₀, hℓ₁⟩ := curveConcat_rest hε₀ hγ₁
   have hcl' : FundamentalGroup.ofCurve hγ'.continuous (hγ'₀ 0 le_rfl) (hγ'₁ 1 le_rfl) =
       (FundamentalGroup.ofCurve hγ.continuous (hγ₀ 0 le_rfl) (hγ₁ 1 le_rfl))⁻¹ := by
     refine (FundamentalGroup.ofCurve_comp hγ.continuous (φ := fun t ↦ 1 - t) (by fun_prop)
@@ -319,7 +285,7 @@ theorem mul_mul_inv_mem_restrictedHolonomyGroup (hA : IsConnectionForm A) {h k :
     rw [← FundamentalGroup.ofCurve_symm]
     congr 1 <;> norm_num
   refine (hA.mem_restrictedHolonomyGroup).2 ⟨_, 0, 1, hε.curveConcat hγ hε₁ hγ₀,
-    hℓ₀ 0 le_rfl, hℓ₁ 1 le_rfl, ?_, ?_⟩
+    curveConcat_eq_of_nonpos hε₀ le_rfl, curveConcat_eq_of_one_le hγ₁ le_rfl, ?_, ?_⟩
   · rw [FundamentalGroup.ofCurve_curveConcat hε.continuous hγ.continuous hε₁ hγ₀ (hε₀ 0 le_rfl)
       (hγ₁ 1 le_rfl), FundamentalGroup.ofCurve_curveConcat hγ'.continuous hδ.continuous hγ'₁ hδ₀
       (hγ'₀ 0 le_rfl) (hδ₁ 1 le_rfl), hcl, hcl', one_mul, mul_inv_cancel]
@@ -399,9 +365,7 @@ private theorem holonomySet_horizontalLift_subset_of_rest (hA : IsConnectionForm
   obtain ⟨δ, hδ, hδ₀, hδ₁, rfl⟩ := hA.exists_rest_of_mem_holonomySet hh
   -- Run along `σ` and then along `δ`: this path ends at the base point of `y`, where it rests.
   have hε := hσ.curveConcat hδ h₁' hδ₀
-  have hε₁ : ∀ τ, 1 ≤ τ → curveConcat σ δ τ = proj G P y := fun τ hτ ↦ by
-    rw [curveConcat_of_lt (by linarith)]
-    exact hδ₁ _ (by linarith)
+  have hε₁ : ∀ τ, 1 ≤ τ → curveConcat σ δ τ = proj G P y := fun _ ↦ curveConcat_eq_of_one_le hδ₁
   have hε₀ : curveConcat σ δ 0 = proj G P x₀ := by rw [curveConcat_zero, h₀ 0 le_rfl]
   -- Transport along it is transport along `σ` followed by the holonomy of `δ` at `y`, and also
   -- transport along `σ` followed by the holonomy at `x₀` of the loop out along it and back along
@@ -464,19 +428,16 @@ variable [FiniteDimensional ℝ EB] [FiniteDimensional ℝ EG] [IB.Boundaryless]
 
 /-- **A flat connection has trivial restricted holonomy**: over a base without boundary, the
 holonomy of a flat connection along a null-homotopic `C²` loop is trivial. -/
-theorem IsConnectionForm.restrictedHolonomyGroup_eq_bot
+theorem IsConnectionForm.restrictedHolonomyGroup_eq_bot_of_gaugeCurvature_eq_zero
     {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1} (hA : IsConnectionForm A)
     (hF : gaugeCurvature β A = 0) (x₀ : ManifoldTotalSpace G P) :
     restrictedHolonomyGroup A x₀ = ⊥ := by
   rw [restrictedHolonomyGroup, Subgroup.closure_eq_bot_iff]
   intro _ hh
-  obtain ⟨σ, hσ, h₀, h₁, hcl, rfl⟩ := hA.exists_rest_of_mem_restrictedHolonomySet hh
-  -- The loop class of `σ` is trivial, so `σ` is homotopic to the constant loop.
-  rw [FundamentalGroup.ofCurve_eq_fromPath, _root_.FundamentalGroup.one_def] at hcl
-  rw [mem_singleton_iff, hA.holonomy_eq_holonomy_of_homotopic hF rfl
-      (Quotient.exact (congrArg CategoryTheory.End.asHom hcl)) (c' := fun _ ↦ proj G P x₀) hσ
-      contMDiff_const (fun τ ↦ by simp [Path.ofLine]) (fun _ ↦ rfl),
-    hA.holonomy_const rfl]
+  obtain ⟨γ, s, t, hγ, hs, ht, hcl, rfl⟩ := hh
+  have hp := WithHorizontalLeafTopology.isQuotientCoveringMap_proj hA hF
+  rw [mem_singleton_iff, ← WithHorizontalLeafTopology.holonomy_ofCurve hA hp rfl hγ hs ht, hcl,
+    map_one]
 
 end Flat
 

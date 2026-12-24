@@ -140,6 +140,16 @@ theorem curveConcat_eq_of_mem_Icc (h₁ : ∀ t, 1 ≤ t → γ₁ t = y) (h₂ 
   · rw [curveConcat_of_le h, h₁ _ (by linarith [ht.1])]
   · rw [curveConcat_of_lt h, h₂ _ (by linarith [ht.2])]
 
+/-- If `γ₁` rests at `y` up to time `0`, so does its concatenation with any curve. -/
+theorem curveConcat_eq_of_nonpos (h₁ : ∀ t ≤ 0, γ₁ t = y) (ht : t ≤ 0) :
+    curveConcat γ₁ γ₂ t = y := by
+  rw [curveConcat_of_le (by linarith), h₁ _ (by linarith)]
+
+/-- If `γ₂` rests at `y` from time `1` on, so does the concatenation of any curve with it. -/
+theorem curveConcat_eq_of_one_le (h₂ : ∀ t, 1 ≤ t → γ₂ t = y) (ht : 1 ≤ t) :
+    curveConcat γ₁ γ₂ t = y := by
+  rw [curveConcat_of_lt (by linarith), h₂ _ (by linarith)]
+
 /-- The concatenation of two continuous curves, the first resting at `y` from time `1` on and the
 second resting at `y` up to time `0`, is continuous. -/
 theorem _root_.Continuous.curveConcat [TopologicalSpace X] (hγ₁ : Continuous γ₁)
@@ -411,9 +421,8 @@ theorem _root_.IsPreconnected.exists_contMDiff_curve [IsManifold I n M] {s : Set
       (by fun_prop : ContDiff ℝ n fun s : ℝ ↦ 1 - s).contMDiff
     exact ⟨⟨γ, hγ, h₀, h₁⟩, γ ∘ fun s ↦ 1 - s, hγ.comp hrev,
       fun t ht ↦ h₁ _ (by linarith), fun t ht ↦ h₀ _ (by linarith)⟩
-  · refine ⟨curveConcat γ₁ γ₂, ContMDiff.curveConcat hγ₁ hγ₂ h₁' h₂, fun t ht ↦ ?_, fun t ht ↦ ?_⟩
-    · rw [curveConcat_of_le (by linarith), h₁ _ (by linarith)]
-    · rw [curveConcat_of_lt (by linarith), h₂' _ (by linarith)]
+  · exact ⟨curveConcat γ₁ γ₂, ContMDiff.curveConcat hγ₁ hγ₂ h₁' h₂,
+      fun _ ↦ curveConcat_eq_of_nonpos h₁, fun _ ↦ curveConcat_eq_of_one_le h₂'⟩
 
 /-- **Smooth path connectivity.** In a preconnected `C^n` manifold, any two points are joined by a
 `C^n` curve `γ : ℝ → M` which is constant on `(-∞, 0]` and on `[1, ∞)`. -/
