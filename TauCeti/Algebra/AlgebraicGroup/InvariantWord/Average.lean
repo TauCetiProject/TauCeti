@@ -9,7 +9,6 @@ public import TauCeti.Algebra.AlgebraicGroup.InvariantWord.Basic
 public import TauCeti.Algebra.AlgebraicGroup.PointsFunctor
 public import TauCeti.Algebra.HopfAlgebra.Cointegral.Basic
 import TauCeti.Algebra.HopfAlgebra.Cointegral.Translation
-import TauCeti.Algebra.TensorProduct.MapLinear
 
 /-!
 # Averages of natural functions under an affine group
@@ -51,9 +50,7 @@ equivariant map.
 public section
 
 open CategoryTheory TensorProduct
-open TauCeti.HopfAlgebra (ofConv_universalPoint_apply pointsFunctor pointsFunctor_map_eq_mapValue
-  pointsFunctor_map_apply_apply pointsFunctor_map_universalPoint universalPoint
-  universalPoint_eq_toConv_includeRight)
+open TauCeti.HopfAlgebra (pointsFunctor pointsFunctor_map_universalPoint universalPoint)
 
 universe u a
 
@@ -93,19 +90,8 @@ private theorem incl_translate : incl H R ≫ translate g = incl H R := by
 private theorem map_translate_universalPoint :
     (pointsFunctor (R := k) (H := H)).map (translate g) (universalPoint H R) =
       (pointsFunctor (R := k) (H := H)).map (incl H R) g * universalPoint H R := by
-  have hg : (pointsFunctor (R := k) (H := H)).map (incl H R) g =
-      WithConv.toConv ((Algebra.TensorProduct.includeLeft : R →ₐ[k] R ⊗[k] H).comp
-        (WithConv.ofConv g)) := by
-    refine (pointsFunctor_map_eq_mapValue (incl H R) g).trans
-      ((AlgHom.mapValue_apply _ _).trans ?_)
-    rw [incl, CommAlgCat.hom_ofHom]
-  have ht : (pointsFunctor (R := k) (H := H)).map (translate g) (universalPoint H R) =
-      WithConv.toConv (WithConv.ofConv g).translatedAlgHom := by
-    refine WithConv.ofConv_injective (AlgHom.ext fun h ↦ ?_)
-    refine (pointsFunctor_map_apply_apply _ _ h).trans ?_
-    rw [ofConv_universalPoint_apply, translate_apply, AlgHom.translationAlgEquiv_one_tmul]
-  rw [ht, hg, universalPoint_eq_toConv_includeRight]
-  exact AlgHom.toConv_translatedAlgHom _
+  rw [translate, incl]
+  exact TauCeti.HopfAlgebra.pointsFunctor_map_translationAlgEquiv_universalPoint g
 
 end Translate
 
@@ -167,9 +153,7 @@ theorem average_mem_naturalInvariants {l : Module.Dual k H} (hl : IsLeftCointegr
       simp [incl, B]
     have hl' (y : R ⊗[k] H) : b.hom (LinearMap.tensorComponent l y) =
         LinearMap.tensorComponent (M := S) l (B.hom y) := by
-      simp only [B, CommAlgCat.hom_ofHom]
-      rw [Algebra.TensorProduct.map_apply_eq_map, LinearMap.tensorComponent_map]
-      simp
+      rw [CommAlgCat.hom_ofHom, LinearMap.tensorComponent_map_algHom_id]
     rw [average_eq, average_eq, hl', hf]
     simp only [hsmul, map_inv, pointsFunctor_map_universalPoint, hm, hB, B]
   · have ht : m (translate g⁻¹) ((universalPoint H R)⁻¹ • m (incl H R) x) =

@@ -21,6 +21,8 @@ points of `G` with values in each algebra.
 
 ## Main results
 
+* `LinearMap.tensorComponent_map_algHom_id`: contraction of the right factor commutes with an
+  algebra map on the left factor.
 * `TauCeti.IsLeftCointegral.tensorComponent_translationAlgEquiv`: the contraction with a left
   cointegral is invariant under left translation.
 
@@ -33,6 +35,16 @@ public section
 
 open scoped TensorProduct
 
+/-- Contracting the right factor with a functional commutes with applying an algebra map to the
+left factor. -/
+theorem LinearMap.tensorComponent_map_algHom_id {R A A' C : Type*} [CommSemiring R] [Semiring A]
+    [Algebra R A] [Semiring A'] [Algebra R A'] [Semiring C] [Algebra R C] (φ : Module.Dual R C)
+    (f : A →ₐ[R] A') (y : A ⊗[R] C) :
+    LinearMap.tensorComponent φ (Algebra.TensorProduct.map f (AlgHom.id R C) y) =
+      f (LinearMap.tensorComponent φ y) := by
+  rw [Algebra.TensorProduct.map_apply_eq_map, LinearMap.tensorComponent_map]
+  simp
+
 namespace TauCeti
 
 variable {k H B : Type*} [CommSemiring k] [CommSemiring H] [HopfAlgebra k H] [CommSemiring B]
@@ -44,13 +56,10 @@ variable {k H B : Type*} [CommSemiring k] [CommSemiring H] [HopfAlgebra k H] [Co
 theorem IsLeftCointegral.tensorComponent_translationAlgEquiv {φ : Module.Dual k H}
     (hφ : IsLeftCointegral φ) (f : H →ₐ[k] B) (z : B ⊗[k] H) :
     LinearMap.tensorComponent φ (f.translationAlgEquiv z) = LinearMap.tensorComponent φ z := by
-  have hf (y : H ⊗[k] H) : LinearMap.tensorComponent φ
-      (Algebra.TensorProduct.map f (AlgHom.id k H) y) = f (LinearMap.tensorComponent φ y) := by
-    rw [Algebra.TensorProduct.map_apply_eq_map, LinearMap.tensorComponent_map]
-    simp
   have h1 (h : H) : LinearMap.tensorComponent φ (f.translationAlgEquiv (1 ⊗ₜ[k] h)) =
       LinearMap.tensorComponent φ ((1 : B) ⊗ₜ[k] h) := by
-    simp only [AlgHom.translationAlgEquiv_one_tmul, AlgHom.translatedAlgHom_apply, hf,
+    simp only [AlgHom.translationAlgEquiv_one_tmul, AlgHom.translatedAlgHom_apply,
+      LinearMap.tensorComponent_map_algHom_id,
       hφ.tensorComponent_comul, map_smul, map_one, LinearMap.tensorComponent_tmul]
   induction z with
   | add z z' hz hz' => simp only [map_add, hz, hz']
