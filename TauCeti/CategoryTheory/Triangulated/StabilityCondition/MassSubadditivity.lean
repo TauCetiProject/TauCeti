@@ -20,14 +20,15 @@ Let `σ` be a pre-stability condition on an essentially small triangulated categ
 `E`. This file proves that it satisfies the triangle inequality: `m_σ(E) ≤ m_σ(X) + m_σ(Y)` for a
 distinguished triangle `X ⟶ E ⟶ Y ⟶ X⟦1⟧` (Ikeda, Proposition 3.3, at parameter `t = 0`). Hence
 `m_σ(E)` is at most the sum of the masses `m_σ(Aᵢ)` of the factors of any filtration of `E` by
-distinguished triangles, such as its Harder–Narasimhan filtration for another slicing.
+distinguished triangles with nonzero factors, such as its Harder–Narasimhan filtration for another
+slicing.
 
 ## Main results
 
 * `TauCeti.PreStabilityCondition.mass_le_add_of_distTriang`: the mass is subadditive on
   distinguished triangles.
 * `TauCeti.PreStabilityCondition.mass_le_sum_mass_factor`: the mass of an object is at most the sum
-  of the masses of the factors of a filtration.
+  of the masses of the factors of a filtration with nonzero factors.
 
 ## Implementation notes
 
@@ -59,25 +60,6 @@ namespace TauCeti
 open CategoryTheory Limits Pretriangulated Triangulated Set MeasureTheory
 
 universe w
-
-namespace AbelianK0
-
-variable {A : Type*} [Category* A] [Abelian A] [EssentiallySmall.{w} A]
-  {G : Type*} [AddCommGroup G] [Preorder G] [IsOrderedAddMonoid G]
-
-/-- An additive map out of abelian `K₀` which is nonnegative on the classes of objects is
-subadditive on exact sequences `X₁ ⟶ X₂ ⟶ X₃`, where `X₁ ⟶ X₂` need not be a monomorphism nor
-`X₂ ⟶ X₃` an epimorphism. -/
-private theorem map_le_add_of_exact (f : AbelianK0.{w} A →+ G) (hf : ∀ X : A, 0 ≤ f (of X))
-    {S : ShortComplex A} (hS : S.Exact) : f (of S.X₂) ≤ f (of S.X₁) + f (of S.X₃) := by
-  have h₁ : f (of S.X₁) = f (of (kernel S.g)) + f (of (kernel S.f)) := by
-    rw [← of_kernel_add_of_kernel_of_exact hS, map_add]
-  have h₂ : f (of S.X₂) - f (of S.X₃) = f (of (kernel S.g)) - f (of (cokernel S.g)) := by
-    simpa using congrArg f (of_sub_of_eq_of_kernel_sub_of_cokernel S.g)
-  rw [← sub_le_iff_le_add, h₂, h₁]
-  exact (sub_le_self _ (hf _)).trans (le_add_of_nonneg_right (hf _))
-
-end AbelianK0
 
 variable {C : Type*} [Category* C] [Preadditive C] [HasZeroObject C] [HasShift C ℤ]
   [∀ n : ℤ, (shiftFunctor C n).Additive] [Pretriangulated C] [IsTriangulated C]
@@ -117,7 +99,7 @@ private lemma heartHeight_of (θ : ℝ) (X : (σ.slicing.tStructure θ).heart.Fu
     σ.heartHeight θ (AbelianK0.of X) =
       (σ.Z (v (TriangulatedK0.of X.obj)) *
         Complex.exp ((-(Real.pi * θ) : ℝ) * Complex.I)).im := by
-  simp [heartHeight, Complex.imAddGroupHom]
+  simp [heartHeight]
 
 /-- The phases of an object of `P((θ, θ + 1])` minus `θ` lie in `(0, 1]`, so its rotated central
 charge has nonnegative imaginary part. -/
@@ -248,9 +230,11 @@ theorem mass_le_add_of_distTriang (T : Triangle C) (hT : T ∈ distTriang C) :
   exact integral_mono (σ.integrable_height _)
     ((σ.integrable_height _).add (σ.integrable_height _)) fun θ ↦ σ.height_le_add θ T hT
 
-/-- The mass of an object is at most the sum of the masses of the factors of a filtration of it. The
-filtration can be one for any family `P`, such as the Harder–Narasimhan filtration for the slicing
-of another pre-stability condition. -/
+/-- The mass of an object is at most the sum of the masses of the factors of a filtration
+`F : HNFiltration P E`, for any family `P`. For example, `F` is the Harder–Narasimhan filtration of
+`E` for the slicing of another pre-stability condition, or, with `P φ = ⊤` for all `φ`, any
+filtration of `E` by distinguished triangles with nonzero factors, whose phases are then only
+labels. -/
 theorem mass_le_sum_mass_factor {P : ℝ → ObjectProperty C} (F : HNFiltration P E) :
     σ.mass E ≤ ∑ i, σ.mass (F.factor i) := by
   suffices h : ∀ i, σ.mass (F.obj i) ≤ Fin.partialSum (fun j ↦ σ.mass (F.factor j)) i by
