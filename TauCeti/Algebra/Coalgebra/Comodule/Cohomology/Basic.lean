@@ -220,13 +220,15 @@ theorem exists_homologyπ_cocyclesMk_eq {n : ℕ} (z : cohomology.{u, v, w} R H 
     ∃ (x : hochschildCochains.{u, v, max v w} R H M n)
       (hx : hochschildDifferential.{u, v, max v w} R H M n x = 0),
       ((hochschildComplex.{u, v, max v w} R H M).homologyπ n).hom (cocyclesMk x hx) = z := by
-  obtain ⟨c, rfl⟩ := (hochschildComplex.{u, v, max v w} R H M).moduleCat_homologyπ_surjective n z
-  have hc : hochschildDifferential.{u, v, max v w} R H M n
-      (((hochschildComplex.{u, v, max v w} R H M).iCycles n).hom c) = 0 := by
-    have h := (hochschildComplex.{u, v, max v w} R H M).moduleCat_d_iCycles_apply n (n + 1) c
-    rwa [hochschildComplex_d] at h
-  exact ⟨_, hc, congrArg _ ((hochschildComplex.{u, v, max v w} R H M).moduleCat_iCycles_injective n
-    (iCycles_cocyclesMk _ hc))⟩
+  obtain ⟨x, hx, rfl⟩ :=
+    (hochschildComplex.{u, v, max v w} R H M).exists_homologyπ_moduleCatCyclesMk_eq (n + 1)
+      (by simp) z
+  have hx' : hochschildDifferential.{u, v, max v w} R H M n x = 0 := by
+    rwa [hochschildComplex_d] at hx
+  exact ⟨x, hx', congrArg _ ((hochschildComplex.{u, v, max v w} R H M).moduleCat_iCycles_injective n
+    ((iCycles_cocyclesMk x hx').trans
+      ((hochschildComplex.{u, v, max v w} R H M).iCycles_moduleCatCyclesMk n x (n + 1) (by simp)
+        hx).symm))⟩
 
 /-- **Two cocycles have the same cohomology class exactly when they differ by a coboundary.** -/
 theorem homologyπ_cocyclesMk_eq_iff {n : ℕ} (x y : hochschildCochains.{u, v, max v w} R H M (n + 1))

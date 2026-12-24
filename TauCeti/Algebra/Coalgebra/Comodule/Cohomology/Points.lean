@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Coalgebra.Comodule.Cohomology.Basic
+public import TauCeti.Algebra.Coalgebra.Comodule.Hochschild.Normalized
 public import TauCeti.Algebra.Coalgebra.Comodule.PointsAction
 public import TauCeti.Algebra.Coalgebra.Convolution
 
@@ -21,9 +22,10 @@ The universal pair and triple detect equality of cochains, without any finitenes
 flatness or reducedness hypothesis. This is the dictionary needed to regard the factor
 set of a regular section of a vector extension as an algebraic two-cocycle.
 
-Every regular two-cochain differs by a coboundary from one that vanishes at the pair of identity
-points (`TauCeti.Comodule.exists_pointTwoCochain_one_one_add_hochschildDifferential_eq_zero`), so
-every class in the second cohomology has such a normalized representative. These are the
+A normalized regular two-cochain vanishes at every pair of points whose second entry is the
+identity (`TauCeti.Comodule.pointTwoCochain_one_right_eq_zero_of_mem_hochschildNormalizedCochains`).
+By the normalization theorem for the Hochschild complex, every class in the second cohomology is
+therefore the class of a two-cocycle that vanishes at the pair of identity points. These are the
 two-cocycles that are factor sets of sections preserving the identity.
 
 ## References
@@ -128,6 +130,25 @@ theorem pointThreeCochain_assoc_symm (g h j : H →ₐ[R] A)
   | add t t' ht ht' => simp_all only [TensorProduct.tmul_add, map_add, add_smul]
 
 end Evaluation
+
+section Identity
+
+variable {R : Type u} [CommSemiring R] {H : Type v} [Semiring H] [Bialgebra R H]
+  (V : Type x) [AddCommMonoid V] [Module R V]
+  {A : Type w} [CommSemiring A] [Algebra R A]
+
+/-- Evaluating a regular two-cochain at a pair of points whose second entry is the identity
+applies the counit to its last factor. -/
+theorem pointTwoCochain_one_right (g : H →ₐ[R] A) (c : (V ⊗[R] H) ⊗[R] H) :
+    pointTwoCochain V g (1 : WithConv (H →ₐ[R] A)).ofConv c =
+      pointCochain V g (cofreeCounit R H (V ⊗[R] H) c) := by
+  induction c using TensorProduct.inductionOn with
+  | tmul b y =>
+    rw [pointTwoCochain_tmul_right, cofreeCounit_tmul, map_smul, AlgHom.convOne_apply,
+      algebraMap_smul]
+  | add c c' hc hc' => simp only [map_add, hc, hc']
+
+end Identity
 
 section Normalization
 
@@ -302,25 +323,14 @@ theorem pointThreeCochain_hochschildDifferential_two (g h j : WithConv (H →ₐ
     simp only [smul_add, smul_sub]
     abel
 
-/-- The coboundary of the constant regular one-cochain with value `v` takes the value `v` at the
-pair of identity points. -/
-theorem pointTwoCochain_one_one_hochschildDifferential_tmul_one (v : V) :
-    pointTwoCochain V (1 : WithConv (H →ₐ[R] A)).ofConv (1 : WithConv (H →ₐ[R] A)).ofConv
-      (hochschildDifferential R H V 1 (v ⊗ₜ[R] (1 : H))) = 1 ⊗ₜ[R] v := by
-  rw [pointTwoCochain_hochschildDifferential_one, mul_one, pointCochain_tmul, map_one,
-    endOfPoint_convOne, LinearMap.id_apply, sub_add_cancel]
-
-/-- **Normalization of a regular two-cochain.** Every regular two-cochain `c` differs by a
-coboundary from one that vanishes at the pair of identity points of the base ring: subtract the
-coboundary of the constant one-cochain with value `c(1, 1)`. -/
-theorem exists_pointTwoCochain_one_one_add_hochschildDifferential_eq_zero
-    (c : (V ⊗[R] H) ⊗[R] H) :
-    ∃ a : V ⊗[R] H, pointTwoCochain V (1 : WithConv (H →ₐ[R] R)).ofConv
-      (1 : WithConv (H →ₐ[R] R)).ofConv (c + hochschildDifferential R H V 1 a) = 0 := by
-  refine ⟨-(TensorProduct.lid R V (pointTwoCochain V (1 : WithConv (H →ₐ[R] R)).ofConv
-    (1 : WithConv (H →ₐ[R] R)).ofConv c) ⊗ₜ[R] (1 : H)), ?_⟩
-  rw [map_neg, map_add, map_neg, pointTwoCochain_one_one_hochschildDifferential_tmul_one,
-    ← TensorProduct.lid_symm_apply, LinearEquiv.symm_apply_apply, add_neg_cancel]
+/-- A normalized regular two-cochain vanishes at every pair of points whose second entry is the
+identity. -/
+theorem pointTwoCochain_one_right_eq_zero_of_mem_hochschildNormalizedCochains
+    {c : (V ⊗[R] H) ⊗[R] H} (hc : c ∈ hochschildNormalizedCochains R H V 2) (g : H →ₐ[R] A) :
+    pointTwoCochain V g (1 : WithConv (H →ₐ[R] A)).ofConv c = 0 := by
+  have h := mem_hochschildNormalizedCochains_succ.mp hc (Fin.last 1)
+  rw [hochschildCodegeneracy_last] at h
+  rw [pointTwoCochain_one_right, h, map_zero]
 
 /-- **Every class in the second cohomology of the Hochschild complex has a normalized
 representative**: it is the class of a regular two-cocycle that vanishes at the pair of identity
@@ -331,10 +341,11 @@ theorem Cohomology.exists_pointTwoCochain_one_one_eq_zero_and_homologyπ_cocycle
       pointTwoCochain V (1 : WithConv (H →ₐ[R] R)).ofConv (1 : WithConv (H →ₐ[R] R)).ofConv c = 0 ∧
         ((hochschildComplex R H V).homologyπ 2).hom (Cohomology.cocyclesMk c hc) = z := by
   obtain ⟨c, hc, rfl⟩ := Cohomology.exists_homologyπ_cocyclesMk_eq z
-  obtain ⟨a, ha⟩ := exists_pointTwoCochain_one_one_add_hochschildDifferential_eq_zero V c
-  have hca : hochschildDifferential R H V 2 (c + hochschildDifferential R H V 1 a) = 0 := by
+  obtain ⟨a, ha⟩ := exists_hochschildDifferential_add_mem_hochschildNormalizedCochains hc
+  have hca : hochschildDifferential R H V 2 (hochschildDifferential R H V 1 a + c) = 0 := by
     rw [map_add, hc, hochschildDifferential_hochschildDifferential, add_zero]
-  exact ⟨_, hca, ha, ((Cohomology.homologyπ_cocyclesMk_eq_iff c _ hc hca).mpr ⟨a, rfl⟩).symm⟩
+  exact ⟨_, hca, pointTwoCochain_one_right_eq_zero_of_mem_hochschildNormalizedCochains V ha _,
+    ((Cohomology.homologyπ_cocyclesMk_eq_iff c _ hc hca).mpr ⟨a, add_comm _ _⟩).symm⟩
 
 end Differential
 
