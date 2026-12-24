@@ -7,8 +7,10 @@ module
 
 public import TauCeti.AlgebraicGeometry.FormalScheme.Spf.CompletedTilde.Basic
 public import TauCeti.AlgebraicGeometry.Modules.Tilde.Stalk
+public import Mathlib.Algebra.Module.Torsion.PrimaryComponent
 
 import Mathlib.RingTheory.AdicCompletion.Noetherian
+import TauCeti.LinearAlgebra.TensorProduct.Torsion
 import TauCeti.RingTheory.FormalGlueing.Torsion
 import TauCeti.RingTheory.Ideal.Quotient.QuotientMap
 import TauCeti.RingTheory.Ideal.TensorProduct
@@ -23,7 +25,7 @@ in `M`. This file deduces:
 
 * if `A` is noetherian and `M` is finite, an element of the stalk is zero as soon as its images in
   the stalks of `i^* (M ⧸ Iⁿ M)~` are zero for all `n`, by Krull's intersection theorem;
-* if a power of `I` annihilates `M`, then `(M~)_𝔭 → (i^* M~)_𝔭` is bijective, because
+* if `M` is `I`-power torsion, that is, every element of `M` is killed by a power of `I`, then `(M~)_𝔭 → (i^* M~)_𝔭` is bijective, because
   `A_𝔭 → 𝒪_{Spf A, 𝔭}` is bijective modulo every power of `I`.
 
 ## Main definitions and results
@@ -32,8 +34,8 @@ in `M`. This file deduces:
   `𝒪_{Spf A, 𝔭} ⊗_A M ≃ (i^* M~)_𝔭`.
 * `TauCeti.FormalScheme.Spf.pullbackTilde.eq_zero_of_forall_stalkFunctor_map_eq_zero`: the
   stalks of `M^Δ` are separated by the reductions modulo `Iⁿ`.
-* `TauCeti.FormalScheme.Spf.pullbackTilde.bijective_toPullbackStalk_of_pow_le_annihilator`: the
-  comparison of the stalks of `M~` and `i^* M~` for a module killed by a power of `I`.
+* `TauCeti.FormalScheme.Spf.pullbackTilde.bijective_toPullbackStalk_of_primaryComponent_eq_top`:
+  the comparison of the stalks of `M~` and `i^* M~` for an `I`-power torsion module.
 
 ## References
 
@@ -199,27 +201,26 @@ instance finite_stalk [Module.Finite A M] : Module.Finite ((ofSpf A).presheaf.st
     ((Modules.stalkFunctor (ofSpf A) p).obj ((pullbackTilde A).obj M)) :=
   .equiv (stalkEquiv p M)
 
-/-- If a power of the ideal of definition annihilates `M`, then the canonical map
+/-- If every element of `M` is killed by a power of the ideal of definition, then the canonical map
 `(M~)_𝔭 → (i^* M~)_𝔭` of stalks at an open prime `𝔭` is bijective. -/
-theorem bijective_toPullbackStalk_of_pow_le_annihilator {n : ℕ}
-    (hM : IsAdicRing.ideal A ^ n ≤ Module.annihilator A M) :
+theorem bijective_toPullbackStalk_of_primaryComponent_eq_top
+    (hM : (IsAdicRing.ideal A).primaryComponent M = ⊤) :
     Function.Bijective (TauCeti.SheafOfModules.toPullbackStalk
       (toRingCatSheafHom (ofSpfToSpec A))
       ((Spec (.of A)).toFormalSchemeModulesEquiv.inverse.obj (tilde (R := .of A) M)) p) := by
   let φ := toRingCatSheafHom (ofSpfToSpec A)
   let O := (Spf A).presheaf.stalk p
   let : Algebra (specStalk p) O := TauCeti.SheafOfModules.stalkAlgebra φ p
-  let J : Ideal (specStalk p) := (IsAdicRing.ideal A).map (algebraMap A (specStalk p)) ^ n
+  let J : Ideal (specStalk p) := (IsAdicRing.ideal A).map (algebraMap A (specStalk p))
   let ψ : specStalk p →+* O := ((ofSpfToSpec A).hom.stalkMap p).hom
   have hψ : ψ = algebraMap (specStalk p) O :=
     congrArg (·.hom) (ringStalkMap_toRingCatSheafHom (ofSpfToSpec A) p).symm
-  have hJ : Function.Bijective (Ideal.quotientMap (J.map ψ) ψ Ideal.le_comap_map) :=
+  have hJ (n : ℕ) : Function.Bijective
+      (Ideal.quotientMap ((J ^ n).map ψ) ψ Ideal.le_comap_map) :=
     quotientMap_stalkMap_ofSpfToSpec_bijective p le_rfl
-  have hP : J ≤ Module.annihilator (specStalk p) (tildeStalk p M) :=
-    (Ideal.map_pow _ _ n).ge.trans
-      ((Ideal.map_mono hM).trans (isBaseChange_toTildeStalk p M).annihilator_map_le)
-  have hb := tensorProduct_mk_bijective_of_isTorsionBySet (Ideal.quotientMap_bijective_congr hψ hJ)
-    ((Module.isTorsionBySet_iff_subset_annihilator _ _).mpr hP)
+  have hb := tensorProduct_mk_bijective_of_forall_quotientMap_pow_bijective
+    (fun n ↦ Ideal.quotientMap_bijective_congr hψ (hJ n))
+    ((isBaseChange_toTildeStalk p M).primaryComponent_map_eq_top hM)
   have h : ⇑(TauCeti.SheafOfModules.toPullbackStalk φ (tildeFormal M) p) =
       TauCeti.SheafOfModules.pullbackStalkEquiv φ (tildeFormal M) p ∘
         TensorProduct.mk (specStalk p) O (tildeStalk p M) 1 :=

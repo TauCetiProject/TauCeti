@@ -34,7 +34,8 @@ product vanishes. This is how modules killed by an idempotent ideal `m` are seen
 
 For an ideal `I` of `R` and an `R`-algebra `S`, scalar extension sends `I`-power torsion to
 `IS`-power torsion, where `IS` is the extended ideal `I.map (algebraMap R S)`: if `J` kills `m`,
-then `JS` kills `1 ⊗ m`. Conversely, for finitely generated `I`, flat scalar extension of a module
+then `JS` kills `1 ⊗ m`. The same holds for every module exhibited as a base change by
+`IsBaseChange` (`IsBaseChange.primaryComponent_map_eq_top`). Conversely, for finitely generated `I`, flat scalar extension of a module
 without `I`-power torsion has no `IS`-power torsion.
 
 Extending the scalars of an abelian group `G` to a `ℚ`-vector space `A`, for instance a division
@@ -196,6 +197,17 @@ theorem primaryComponent_map_tensorProduct_eq_top (hM : I.primaryComponent M = �
   refine eq_top_iff.mpr fun x _ ↦ x.inductionOn (fun s m ↦ ?_) fun _ _ ↦ add_mem
   rw [← mul_one s, ← smul_eq_mul, ← smul_tmul']
   exact smul_mem _ s (one_tmul_mem_primaryComponent_map (hM ▸ mem_top))
+
+/-- If `N` is the base change to `S` of an `I`-power torsion `R`-module `M`, then `N` is `IS`-power
+torsion. -/
+theorem _root_.IsBaseChange.primaryComponent_map_eq_top {S N : Type*} [CommRing S]
+    [Algebra R S] [AddCommMonoid N] [Module R N] [Module S N] [IsScalarTower R S N]
+    {l : M →ₗ[R] N} (hl : IsBaseChange S l) (hM : I.primaryComponent M = ⊤) :
+    (I.map (algebraMap R S)).primaryComponent N = ⊤ := by
+  refine eq_top_iff'.mpr fun y ↦ ?_
+  obtain ⟨t, rfl⟩ := hl.equiv.surjective y
+  exact Ideal.primaryComponent_map_mem _ hl.equiv.toLinearMap
+    ⟨t, primaryComponent_map_tensorProduct_eq_top (S := S) hM ▸ mem_top⟩
 
 /-- Flat base change of a module without `I`-power torsion has no `IS`-power torsion, for
 finitely generated `I`. -/

@@ -243,7 +243,7 @@ theorem ker_stalkMap_map_quotientMk (q : carrier (A ⧸ 𝔞)) :
     exact (germAway_restrict p (f := ⟨a, ha⟩) (g := e) hrad w) ▸ hmem
   · -- an element of `𝔞` is the germ of a section over `D(⊥.elem)`, which maps to zero
     rw [Ideal.mem_comap, RingHom.mem_ker]
-    refine (congrArg _ (RingHom.congr_fun (germAway_comp_algebraMap p ⊥) a).symm).trans <|
+    refine (congrArg _ (((germAway p ⊥).commutes a).trans (algebraMap_stalk p a)).symm).trans <|
       (map_stalkMap_germAway _ hmk q _ (hp.mp (⊥ : BasicNeighbourhood p).notMem) _).trans ?_
     rw [AdicRing.CompletedAway.map_algebraMap, Ideal.Quotient.eq_zero_iff_mem.mpr ha, map_zero,
       map_zero]

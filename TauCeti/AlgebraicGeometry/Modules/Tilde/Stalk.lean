@@ -15,16 +15,16 @@ public import Mathlib.RingTheory.Localization.BaseChange
 For a module `M` over a commutative ring `R` and a prime `x` of `R`, Mathlib shows that the
 canonical map `M → (M~)_x` into the stalk of the associated sheaf on `Spec R` is the localisation
 of `M` at `x`. This file expresses the same fact over the local ring `𝒪_{Spec R, x}`: the stalk
-`(M~)_x` is the base change of `M` along `R → 𝒪_{Spec R, x}`. It follows that the stalk vanishes at
-the primes not containing the annihilator of `M`.
+`(M~)_x` is the base change of `M` along `R → 𝒪_{Spec R, x}`. It also records when the stalk
+vanishes.
 
 ## Main results
 
 * `AlgebraicGeometry.tilde.toStalk_apply`: `M → (M~)_x` sends `m` to the germ of the section `m`.
 * `AlgebraicGeometry.tilde.isBaseChange_toStalk`: `M → (M~)_x` is a base change along
   `R → 𝒪_{Spec R, x}`.
-* `AlgebraicGeometry.tilde.subsingleton_stalk_of_mem_annihilator`: `(M~)_x = 0` if some `a ∉ x`
-  annihilates `M`.
+* `AlgebraicGeometry.tilde.subsingleton_stalk_iff`: `(M~)_x = 0` if and only if every element of `M`
+  is killed by some `a ∉ x`.
 -/
 
 public section
@@ -76,10 +76,10 @@ theorem isBaseChange_toStalk :
   (isLocalizedModule_iff_isBaseChange x.asIdeal.primeCompl _ (tilde.toStalk M x).hom).mp
     inferInstance
 
-/-- The stalk of `M~` at a prime `x` vanishes if some `a ∉ x` annihilates `M`. -/
-theorem subsingleton_stalk_of_mem_annihilator {a : R} (ha : a ∈ Module.annihilator R M)
-    (hx : a ∉ x.asIdeal) : Subsingleton ((tilde M).presheaf.stalk x) :=
-  (IsLocalizedModule.subsingleton_iff x.asIdeal.primeCompl (tilde.toStalk M x).hom).mpr
-    fun m ↦ ⟨a, hx, Module.mem_annihilator.mp ha m⟩
+/-- The stalk of `M~` at a prime `x` vanishes if and only if every element of `M` is killed by some
+`a ∉ x`. -/
+theorem subsingleton_stalk_iff :
+    Subsingleton ((tilde M).presheaf.stalk x) ↔ ∀ m : M, ∃ a ∉ x.asIdeal, a • m = 0 :=
+  IsLocalizedModule.subsingleton_iff x.asIdeal.primeCompl (tilde.toStalk M x).hom
 
 end AlgebraicGeometry.tilde

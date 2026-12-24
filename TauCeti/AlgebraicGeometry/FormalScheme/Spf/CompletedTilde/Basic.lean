@@ -5,11 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.FinitelyPresentedSheaf.Affine
 public import TauCeti.AlgebraicGeometry.FormalScheme.Spf.Modules
 public import TauCeti.AlgebraicGeometry.FormalScheme.Spf.ToSpec
 public import TauCeti.AlgebraicGeometry.Modules.Tilde.Basic
 public import Mathlib.Algebra.Category.FGModuleCat.Abelian
+
+import TauCeti.AlgebraicGeometry.Modules.FinitePresentation.Basic
 
 /-!
 # The sheaf `M^Δ` on a formal spectrum associated with a module
@@ -200,6 +201,8 @@ theorem sectionsFunctor_map_unitApp {M N : ModuleCat.{u} A} (g : M ⟶ N)
 
 /-- The canonical `A`-linear map `M → Γ(Spf A, i^* M~)`. It is an isomorphism for `A`
 noetherian, by `TauCeti.FormalScheme.Spf.pullbackTilde.globalSectionsEquiv`. -/
+-- The preimage of `⊤` under `i` is `⊤` by definition (`Opens.map_top`). So `unitApp M ⊤ _` is a
+-- section over `⊤`, and the restriction map in `unitApp_smul M ⊤` is the identity.
 noncomputable def toGlobalSections :
     M ⟶ (ModuleCat.restrictScalars (topSectionsIso A).inv.hom).obj
       ((Modules.sectionsFunctor (ofSpf A) ⊤).obj ((pullbackTilde A).obj M)) :=
@@ -216,7 +219,8 @@ noncomputable def toGlobalSections :
         (ConcreteCategory.congr_hom ((ofSpf A).presheaf.map_id (op ⊤)) _)).trans
           (ModuleCat.restrictScalars.smul_def' (topSectionsIso A).inv.hom a y).symm }
 
-/-- The canonical map `M → Γ(Spf A, i^* M~)` is `M → Γ(Spec A, M~)` followed by the unit. -/
+/-- The canonical map `M → Γ(Spf A, i^* M~)` is `M → Γ(Spec A, M~)` followed by the unit. The
+preimage of `⊤` under `i` is `⊤` by definition, so both sides are sections over `⊤`. -/
 theorem toGlobalSections_apply (m : M) :
     toGlobalSections M m = unitApp M ⊤ (tilde.toOpen (R := .of A) M ⊤ m) :=
   (rfl)
@@ -227,6 +231,7 @@ theorem sectionsFunctor_map_toGlobalSections {M N : ModuleCat.{u} A} (g : M ⟶ 
     (Modules.sectionsFunctor (ofSpf A) ⊤).map ((pullbackTilde A).map g) (toGlobalSections M m) =
       toGlobalSections N (g m) := by
   rw [toGlobalSections_apply, toGlobalSections_apply]
+  -- the preimage of `⊤` under `i` is `⊤` by definition
   exact (sectionsFunctor_map_unitApp g ⊤ _).trans
     (congrArg (unitApp N ⊤) (AlgebraicGeometry.tilde_map_val_app_toOpen (R := .of A) g ⊤ m))
 

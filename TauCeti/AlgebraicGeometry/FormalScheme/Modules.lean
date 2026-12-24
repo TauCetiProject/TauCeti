@@ -155,7 +155,8 @@ theorem ringStalkMap_toRingCatSheafHom (f : X ⟶ Y) (x : X.carrier) :
     TauCeti.SheafOfModules.ringStalkMap (toRingCatSheafHom f) x = f.hom.stalkMap x := by
   refine TopCat.Presheaf.stalk_hom_ext _ fun U hx ↦ ?_
   ext r
-  rw [CommRingCat.comp_apply, CommRingCat.comp_apply, TauCeti.SheafOfModules.ringStalkMap_germ]
+  rw [CommRingCat.comp_apply, CommRingCat.comp_apply, TauCeti.SheafOfModules.ringStalkMap_germ,
+    toRingCatSheafHom_hom_app]
   exact (LocallyRingedSpace.stalkMap_germ_apply f.hom U x hx r).symm
 
 /-- The pushforward of presheaves of modules along `𝒪_Y → f_* 𝒪_X` has a left adjoint. This is

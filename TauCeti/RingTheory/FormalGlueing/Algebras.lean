@@ -160,9 +160,9 @@ theorem isBaseChange_snd_equalizer_of_formalGlueing (f : M →ₐ[R] P) (g : N �
     (LinearMap.isBaseChange_snd_ker_coprod_of_formalGlueing _ _ hf G hG hloc)
 
 /-- **Finiteness of an algebra glued from finite pieces.** In the situation of
-`AlgHom.isBaseChange_snd_equalizer_of_formalGlueing`, if `N` is finite over `S` and the
-localization of `M` at each element of `G` is finite, then the subalgebra of pairs `(m, n)` with
-`f m = g n` is finite over `R`. -/
+`AlgHom.isBaseChange_snd_equalizer_of_formalGlueing`, suppose moreover that `R/I → S/IS` is
+bijective. If `N` is finite over `S` and the localization of `M` at each element of `G` is finite,
+then the subalgebra of pairs `(m, n)` with `f m = g n` is finite over `R`. -/
 @[stacks 05EU "finiteness of the algebra glued from finite pieces"]
 theorem finite_equalizer_of_formalGlueing (f : M →ₐ[R] P) (g : N →ₐ[S] P)
     (hf : IsBaseChange S f.toLinearMap) (G : Finset R)
@@ -185,9 +185,10 @@ variable {R S M N P : Type*} [CommRing R] [CommRing S] [Algebra R S] [Module.Fla
   [Ring P] [Algebra R P] [Algebra S P] [IsScalarTower R S P]
 
 /-- **Étaleness of an algebra glued from finite étale pieces.** In the situation of
-`AlgHom.isBaseChange_snd_equalizer_of_formalGlueing`, if `N` is finite étale over `S` and the
-localization of `M` at each element of `G` is finite étale, then the subalgebra of pairs `(m, n)`
-with `f m = g n` is étale over `R`; it is finite by `AlgHom.finite_equalizer_of_formalGlueing`. -/
+`AlgHom.isBaseChange_snd_equalizer_of_formalGlueing`, suppose moreover that `R/I → S/IS` is
+bijective. If `N` is finite étale over `S` and the localization of `M` at each element of `G` is
+finite étale, then the subalgebra of pairs `(m, n)` with `f m = g n` is étale over `R`; it is finite
+by `AlgHom.finite_equalizer_of_formalGlueing`. -/
 @[stacks 05EU "étaleness of the algebra glued from finite étale pieces"]
 theorem etale_equalizer_of_formalGlueing (f : M →ₐ[R] P) (g : N →ₐ[S] P)
     (hf : IsBaseChange S f.toLinearMap) (G : Finset R)

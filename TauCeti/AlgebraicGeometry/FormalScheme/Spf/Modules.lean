@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.FormalScheme.Modules
+public import TauCeti.AlgebraicGeometry.FormalScheme.Spf.Stalk
 
 /-!
 # Sections of modules over the basic opens of a formal spectrum
@@ -69,6 +70,17 @@ theorem basicOpenSectionsFunctor_algebraMap_smul (F : (ofSpf A).Modules) (f a : 
         (ofSpf A).presheaf.obj (op (basicOpen f))) • s :=
   basicOpenSectionsFunctor_smul F
     (ConcreteCategory.congr_hom (algebraMap_comp_basicOpenSectionsIso_inv f) a) s
+
+/-- The germ at `𝔭 ∈ D(f)` of `r • s`, for `r ∈ A_{f}` and a section `s` over `D(f)`, is the germ
+`TauCeti.FormalScheme.Spf.germAway` of `r` times the germ of `s`. -/
+@[simp]
+theorem germ_basicOpenSectionsFunctor_smul (F : (ofSpf A).Modules) {f : A} {p : carrier A}
+    (hp : p ∈ basicOpen f) (r : CompletedAway A f) (s : (basicOpenSectionsFunctor A f).obj F) :
+    F.germ hp (r • s) = (show (ofSpf A).presheaf.stalk p from
+      germAway p ⟨f, mem_basicOpen.mp hp⟩ r) • F.germ hp s :=
+  (congrArg (F.germ hp) (basicOpenSectionsFunctor_smul F rfl s)).trans
+    ((map_smulₛₗ (F.germ hp) _ s).trans
+      (congrArg (· • F.germ hp s) (germAway_apply p ⟨f, mem_basicOpen.mp hp⟩ r).symm))
 
 /-- `A` acts on the sections over `D(f)` through `A → A_{f}`. -/
 noncomputable instance moduleBasicOpenSections (F : (ofSpf A).Modules) (f : A) :

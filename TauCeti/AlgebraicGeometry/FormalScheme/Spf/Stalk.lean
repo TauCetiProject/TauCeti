@@ -44,7 +44,8 @@ Cohen–Macaulay condition at a point of a formal spectrum are computed from its
 
 * `TauCeti.FormalScheme.Spf.localizationToStalk p`: the canonical map `A_𝔭 → O_{Spf A, p}`.
 * `TauCeti.FormalScheme.Spf.stalkAlgebra`: the `A`-algebra structure of the stalk `O_{Spf A, p}`.
-* `TauCeti.FormalScheme.Spf.germAway`: the germ map `A_{f} → O_{Spf A, p}` for `p ∈ D(f)`.
+* `TauCeti.FormalScheme.Spf.germAway`: the germ map `A_{f} → O_{Spf A, p}` for `p ∈ D(f)`, a
+  homomorphism of `A`-algebras.
 
 ## Main results
 
@@ -257,12 +258,13 @@ noncomputable instance stalkAlgebra : Algebra A ((Spf A).presheaf.stalk p) :=
 theorem algebraMap_stalk (a : A) : algebraMap A ((Spf A).presheaf.stalk p) a =
     localizationToStalk p (algebraMap A _ a) := (rfl)
 
-/-- The germ at `𝔭` of the section of `Spf A` over `D(f)` given by an element of `A_{f}`, as a ring
-homomorphism. -/
+/-- The germ at `𝔭` of the section of `Spf A` over `D(f)` given by an element of `A_{f}`, as a
+homomorphism of `A`-algebras. -/
 noncomputable def germAway (f : BasicNeighbourhood p) :
-    CompletedAway A f.elem →+* (Spf A).presheaf.stalk p :=
-  ((basicOpenSectionsIso (IsAdicRing.ideal_spec A).2.1 (IsAdicRing.ideal_spec A).1 f.elem).inv ≫
-    (Spf A).presheaf.germ (basicOpen f.elem) p (mem_basicOpen.mpr f.notMem)).hom
+    CompletedAway A f.elem →ₐ[A] (Spf A).presheaf.stalk p where
+  __ := ((basicOpenSectionsIso (IsAdicRing.ideal_spec A).2.1 (IsAdicRing.ideal_spec A).1
+    f.elem).inv ≫ (Spf A).presheaf.germ (basicOpen f.elem) p (mem_basicOpen.mpr f.notMem)).hom
+  commutes' a := (localizationToStalk_algebraMap p f a).symm
 
 /-- The germ map out of `A_{f}` takes the section over `D(f)` given by `x ∈ A_{f}` to its germ. -/
 theorem germAway_apply (f : BasicNeighbourhood p) (x : CompletedAway A f.elem) :
@@ -281,9 +283,10 @@ theorem germAway_eq (f : BasicNeighbourhood p)
 
 /-- On the image of `A`, the germ map out of `A_{f}` is the map `A → A_𝔭 → 𝒪_{Spf A, 𝔭}`. -/
 theorem germAway_comp_algebraMap (f : BasicNeighbourhood p) :
-    (germAway p f).comp (algebraMap A (CompletedAway A f.elem)) =
+    (germAway p f : CompletedAway A f.elem →+* (Spf A).presheaf.stalk p).comp
+        (algebraMap A (CompletedAway A f.elem)) =
       (localizationToStalk p).comp (algebraMap A _) :=
-  RingHom.ext fun a ↦ (localizationToStalk_algebraMap p f a).symm
+  RingHom.ext fun a ↦ ((germAway p f).commutes a).trans (algebraMap_stalk p a)
 
 /-- The germ maps out of the completed localisations are compatible with restriction to smaller
 basic open neighbourhoods. -/

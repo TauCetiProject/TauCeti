@@ -31,9 +31,10 @@ underlying presheaf of abelian groups.
 * `SheafOfModules.exists_germ_eq`: every element of a stalk is a germ.
 * `SheafOfModules.stalkFunctor_map_germ`, `SheafOfModules.openSectionsFunctor_map_res`: they are
   natural in the module.
-* `SheafOfModules.exists_res_eq_zero_of_germ_eq_zero`,
-  `SheafOfModules.eq_zero_of_forall_germ_eq_zero`: a section with zero germ at a point vanishes
-  near the point, and a section all of whose germs are zero is zero.
+* `SheafOfModules.section_ext`: sections with the same germs are equal. In particular a section all
+  of whose germs are zero is zero (`SheafOfModules.eq_zero_of_forall_germ_eq_zero`).
+* `SheafOfModules.exists_res_eq_zero_of_germ_eq_zero`: a section with zero germ at a point vanishes
+  near the point.
 -/
 
 public section
@@ -181,10 +182,17 @@ theorem exists_res_eq_zero_of_germ_eq_zero {hx : x ∈ U} {s : (openSectionsFunc
   exact ⟨W, i.le, hW, (F.res_apply i.le s).trans h⟩
 
 variable {F} in
+/-- Two sections of an `R`-module over `U` are equal if they have the same germ at every point of
+`U`. -/
+theorem section_ext {s t : (openSectionsFunctor R U).obj F}
+    (h : ∀ x, ∀ hx : x ∈ U, F.germ hx s = F.germ hx t) : s = t :=
+  TopCat.Presheaf.section_ext (F := (SheafOfModules.toSheaf _).obj F) U s t fun x hx ↦
+    (F.germ_apply hx s).symm.trans ((h x hx).trans (F.germ_apply hx t))
+
+variable {F} in
 /-- A section of an `R`-module is zero if all its germs are zero. -/
 theorem eq_zero_of_forall_germ_eq_zero (s : (openSectionsFunctor R U).obj F)
     (hs : ∀ x, ∀ hx : x ∈ U, F.germ hx s = 0) : s = 0 :=
-  TopCat.Presheaf.section_ext (F := (SheafOfModules.toSheaf _).obj F) U s 0 fun x hx ↦
-    (F.germ_apply hx s).symm.trans ((hs x hx).trans (map_zero _).symm)
+  section_ext fun x hx ↦ (hs x hx).trans (map_zero _).symm
 
 end SheafOfModules
