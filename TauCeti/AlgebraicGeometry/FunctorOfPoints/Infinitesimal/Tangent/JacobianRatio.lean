@@ -10,8 +10,8 @@ public import TauCeti.AlgebraicGeometry.FunctorOfPoints.OpenClosed.Subfunctor
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Infinitesimal.Tangent.Polynomial
 public import TauCeti.Algebra.Category.CommAlgCat.RestrictScalars
 public import TauCeti.LinearAlgebra.Determinant.JacobianRatio
-import TauCeti.Algebra.TrivSqZeroExt.Basic
-import Mathlib.RingTheory.DualNumber
+import Mathlib.Algebra.TrivSqZeroExt.Ideal
+import TauCeti.RingTheory.Ideal.Radical
 
 /-!
 # Jacobian ratios of tangent polynomials
@@ -104,7 +104,8 @@ variable {T : Type u} [AddCommGroup T] [Module K T]
 
 /-- Let `y` be a point of `X` with values in `K ⊕ T*` (read over `E`) whose base point lies in a
 chart `A`. The tangent vectors of `y` in the directions `x ∈ T` lie in the chart, and their
-coordinates are `L x` for a `K`-linear map `L : T → K^d`. -/
+coordinates are `L x` for a `K`-linear map `L : T → K^d`, which is injective if the tangent vectors
+are pairwise distinct. -/
 lemma EtaleChart.exists_linearMap_tangentCoord (A : EtaleChart X d)
     (y : X.obj (op (op ((_root_.CommAlgCat.restrictScalars
       (algebraMap E K)).obj
@@ -113,7 +114,7 @@ lemma EtaleChart.exists_linearMap_tangentCoord (A : EtaleChart X d)
       (algebraMap E K)).map (sqZeroExtFst _ _)).op.op y ∈
       A.locus.obj (op (op ((_root_.CommAlgCat.restrictScalars
       (algebraMap E K)).obj (.of K K))))) :
-    ∃ L : T →ₗ[K] Fin d → K, ∀ x : T,
+    ∃ L : T →ₗ[K] Fin d → K, (∀ x : T,
       (∃ α : A.R ⟶ (_root_.CommAlgCat.restrictScalars
       (algebraMap E K)).obj (sqZeroExt (.of K K) K), X.map α.op.op A.pt =
         X.map ((_root_.CommAlgCat.restrictScalars
@@ -122,23 +123,37 @@ lemma EtaleChart.exists_linearMap_tangentCoord (A : EtaleChart X d)
       (algebraMap E K)).obj (sqZeroExt (.of K K) K), X.map α.op.op A.pt =
         X.map ((_root_.CommAlgCat.restrictScalars
       (algebraMap E K)).map (sqZeroExtMap (Dual.eval K T x))).op.op y →
-          A.tangentCoord α = L x := by
+          A.tangentCoord α = L x) ∧
+      ((Function.Injective fun x : T ↦ X.map ((_root_.CommAlgCat.restrictScalars
+        (algebraMap E K)).map (sqZeroExtMap (Dual.eval K T x))).op.op y) →
+        Function.Injective L) := by
   -- the kernel of `fst`, with scalars restricted, consists of the elements with `fst = 0`, which
   -- are nilpotent
   obtain ⟨γ, hγ⟩ := A.mem_locus_obj_iff.1 (A.isOpenSubfunctor_locus.mem_of_map_mem
     ((_root_.CommAlgCat.restrictScalars (algebraMap E K)).map (sqZeroExtFst _ _))
     (fun a ↦ ⟨TrivSqZeroExt.inl a, rfl⟩)
-    (fun _ ha ↦ TrivSqZeroExt.kerIdeal_le_nilradical _ _ ha) hy)
+    (fun _ ha ↦ Ideal.le_nilradical_of_isNilpotent
+      ⟨2, by rw [Ideal.zero_eq_bot]; exact TrivSqZeroExt.kerIdeal_sq _ _⟩ ha) hy)
   have hγx (x : T) : X.map ((_root_.CommAlgCat.restrictScalars
       (algebraMap E K)).map (sqZeroExtMap (Dual.eval K T x))).op.op y =
       X.map (γ ≫ (_root_.CommAlgCat.restrictScalars
       (algebraMap E K)).map (sqZeroExtMap (Dual.eval K T x))).op.op A.pt := by
     rw [← hγ, op_comp, op_comp, Functor.map_comp_apply]
+  -- the coordinates of the point `γ` followed by the tangent vector in the direction `x`
+  have hcoord (x : T) : A.tangentCoord (γ ≫ (_root_.CommAlgCat.restrictScalars
+      (algebraMap E K)).map (sqZeroExtMap (Dual.eval K T x))) =
+        LinearMap.pi (fun i ↦ (γ.hom (A.coord i)).snd) x := by
+    funext i
+    simp [EtaleChart.tangentCoord, TrivSqZeroExt.snd_map]
   refine ⟨LinearMap.pi fun i ↦ (γ.hom (A.coord i)).snd, fun x ↦ ⟨⟨_, (hγx x).symm⟩,
-    fun α hα ↦ ?_⟩⟩
-  obtain rfl := A.map_injective (hα.trans (hγx x))
-  funext i
-  simp [EtaleChart.tangentCoord, TrivSqZeroExt.snd_map]
+    fun α hα ↦ ?_⟩, fun hinj x x' hxx' ↦ hinj ?_⟩
+  · obtain rfl := A.map_injective (hα.trans (hγx x))
+    exact hcoord x
+  -- both points over the two tangent vectors have base point `γ ≫ fst` and the same coordinates
+  beta_reduce
+  rw [hγx, hγx, A.hom_ext_of_tangentCoord_eq (by
+    rw [Category.assoc, Category.assoc, ← Functor.map_comp, ← Functor.map_comp, sqZeroExtMap_fst,
+      sqZeroExtMap_fst]) ((hcoord x).trans (hxx'.trans (hcoord x').symm))]
 
 end Restricted
 
@@ -174,12 +189,6 @@ private lemma EtaleChart.exists_injective_tangentCoord {T : Type u} [AddCommGrou
     rw [Functor.tangentFamily_def, NatTrans.naturality_apply]
     -- `restrictScalars` does not change the underlying map `sqZeroExtMap (Dual.eval K T x)`.
     rfl
-  have hb (x : T) : X.map ((_root_.CommAlgCat.restrictScalars
-      (algebraMap E K)).map (sqZeroExtFst _ _)).op.op
-      (c.app _ ((opOp _ ⋙ W).tangentFamily v x)) = c.app _ w := by
-    rw [← hvw, ← Functor.tangentFamily_fst v x, NatTrans.naturality_apply]
-    -- As in `hcf`, both sides apply the same map `sqZeroExtFst`, with scalars restricted.
-    rfl
   have hy : X.map ((_root_.CommAlgCat.restrictScalars
       (algebraMap E K)).map (sqZeroExtFst _ _)).op.op (c.app _ v) ∈
       A.locus.obj (op (op ((_root_.CommAlgCat.restrictScalars
@@ -187,28 +196,16 @@ private lemma EtaleChart.exists_injective_tangentCoord {T : Type u} [AddCommGrou
     rw [← hvw, NatTrans.naturality_apply] at hw
     -- `(restrictScalars ⋙ opOp ⋙ X).map f` is `X.map (restrictScalars.map f).op.op`
     exact hw
-  obtain ⟨L, hL⟩ := A.exists_linearMap_tangentCoord (c.app _ v) hy
-  -- points of the chart over the tangent vectors `c (f x)` are determined by their coordinates
-  have hext {x y : T} {α β : A.R ⟶ (_root_.CommAlgCat.restrictScalars
-      (algebraMap E K)).obj (sqZeroExt (.of K K) K)}
-      (hα : X.map α.op.op A.pt = c.app _ ((opOp _ ⋙ W).tangentFamily v x))
-      (hβ : X.map β.op.op A.pt = c.app _ ((opOp _ ⋙ W).tangentFamily v y))
-      (h : A.tangentCoord α = A.tangentCoord β) : α = β :=
-    A.hom_ext_of_tangentCoord_eq (A.map_injective (by
-      simp only [op_comp, Functor.map_comp_apply, hα, hβ, hb])) h
+  obtain ⟨L, hL, hLinj⟩ := A.exists_linearMap_tangentCoord (c.app _ v) hy
   have hcoord {x : T} {α : A.R ⟶ (_root_.CommAlgCat.restrictScalars
       (algebraMap E K)).obj (sqZeroExt (.of K K) K)}
       (hα : X.map α.op.op A.pt = c.app _ ((opOp _ ⋙ W).tangentFamily v x)) :
       A.tangentCoord α = L x :=
     (hL x).2 α (hα.trans (hcf x))
-  refine ⟨L, fun x y hxy ↦ hinj ?_, fun x ↦ ⟨?_, fun α hα ↦ hcoord hα⟩⟩
-  · obtain ⟨α, hα⟩ := (hL x).1
-    obtain ⟨β, hβ⟩ := (hL y).1
-    rw [← hcf] at hα hβ
-    have := hext hα hβ (by rw [hcoord hα, hcoord hβ, hxy])
-    simp only [Function.comp_apply, ← hα, ← hβ, this]
-  · obtain ⟨α, hα⟩ := (hL x).1
-    exact ⟨α, hα.trans (hcf x).symm⟩
+  refine ⟨L, hLinj (by simpa only [Function.comp_def, hcf] using hinj), fun x ↦ ⟨?_,
+    fun α hα ↦ hcoord hα⟩⟩
+  obtain ⟨α, hα⟩ := (hL x).1
+  exact ⟨α, hα.trans (hcf x).symm⟩
 
 /-- The local term of the fixed point formula: `n` is a Jacobian ratio of `u, c : W ⟶ X` at the
 `K`-point `w` for the parameter `t`. In every chart `A` of `X` with `d` coordinates containing
@@ -269,13 +266,13 @@ lemma EtaleChart.exists_tangentFamily_eq {T : Type u} [AddCommGroup T] [Module K
     ∃ x, (opOp _ ⋙ W).tangentFamily v x = v' := by
   -- the case `E = K` of `exists_linearMap_tangentCoord`: restricting scalars along `𝟙 K` changes
   -- nothing up to definitional unfolding
-  obtain ⟨L, hL⟩ := B.exists_linearMap_tangentCoord (E := K) v hv
+  obtain ⟨L, hL, hLinj⟩ := B.exists_linearMap_tangentCoord (E := K) v hv
   have hf (x : T) : W.map (sqZeroExtMap (Dual.eval K T x)).op.op v =
       (opOp _ ⋙ W).tangentFamily v x := by
     rw [Functor.tangentFamily_def, Functor.comp_map, opOp_map]
   have hb (x : T) : W.map (sqZeroExtFst _ _).op.op ((opOp _ ⋙ W).tangentFamily v x) =
-      W.map (sqZeroExtFst _ _).op.op v := by
-    rw [← hf x, ← Functor.map_comp_apply, ← op_comp, ← op_comp, sqZeroExtMap_fst]
+      W.map (sqZeroExtFst _ _).op.op v :=
+    (map_sqZeroExtFst_eq (Functor.tangentFamily_fst v x)).trans (by rw [Functor.comp_map, opOp_map])
   -- `K[ε]`-points given by points of the chart are determined by base point and coordinates
   have hext {α β : B.R ⟶ sqZeroExt (.of K K) K} {p q : W.obj (op (op (sqZeroExt (.of K K) K)))}
       (hα : W.map α.op.op B.pt = p) (hβ : W.map β.op.op B.pt = q)
@@ -284,15 +281,14 @@ lemma EtaleChart.exists_tangentFamily_eq {T : Type u} [AddCommGroup T] [Module K
     have hfst : α ≫ sqZeroExtFst _ _ = β ≫ sqZeroExtFst _ _ :=
       B.map_injective (by simp only [op_comp, Functor.map_comp_apply, hα, hβ, hpq])
     rw [← hα, ← hβ, B.hom_ext_of_tangentCoord_eq (E := K) hfst h]
-  have hLinj : Function.Injective L := fun x y hxy ↦ hinj <| by
-    obtain ⟨α, hα⟩ := (hL x).1
-    obtain ⟨β, hβ⟩ := (hL y).1
-    exact hext (hα.trans (hf x)) (hβ.trans (hf y)) ((hb x).trans (hb y).symm)
-      (by rw [(hL x).2 α hα, (hL y).2 β hβ, hxy])
+  -- as above, the points `X.map (restrictScalars.map _)` of `hLinj` are those of `hf`
+  replace hLinj : Function.Injective L :=
+    hLinj fun x y h ↦ hinj ((hf x).symm.trans (h.trans (hf y)))
   -- lift `v'` to the chart, and match its coordinates by the dimension count
   obtain ⟨β, hβ⟩ := B.mem_locus_obj_iff.1 (B.isOpenSubfunctor_locus.mem_of_map_mem
     (sqZeroExtFst _ _) (fun a ↦ ⟨TrivSqZeroExt.inl a, rfl⟩)
-    (fun _ ha ↦ TrivSqZeroExt.kerIdeal_le_nilradical _ _ ha) (hv' ▸ hv))
+    (fun _ ha ↦ Ideal.le_nilradical_of_isNilpotent
+      ⟨2, by rw [Ideal.zero_eq_bot]; exact TrivSqZeroExt.kerIdeal_sq _ _⟩ ha) (hv' ▸ hv))
   obtain ⟨x, hx⟩ := (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
     (by rw [hT, finrank_fin_fun])).1 hLinj (B.tangentCoord (E := K) β)
   obtain ⟨α, hα⟩ := (hL x).1
@@ -340,7 +336,7 @@ theorem IsTangentPoly.eq_eval_div_of_hasJacobianRatio
     obtain ⟨γ, hγ⟩ := (hL x).1
     obtain ⟨α, hα⟩ := (hL (S x)).1
     have h := hN ((opOp _ ⋙ W).tangentFamily v x) α γ
-      ((Functor.tangentFamily_fst v x).trans hvw) (hα.trans (hu x).symm) hγ
+      (map_sqZeroExtFst_eq ((Functor.tangentFamily_fst v x).trans hvw)) (hα.trans (hu x).symm) hγ
     rw [(hL (S x)).2 α hα, (hL x).2 γ hγ] at h
     simpa [Matrix.mulVecLin_apply] using h.symm
   rw [← Matrix.det_mulVecLin N]
@@ -373,8 +369,8 @@ theorem IsTangentPoly.eq_map_sqZeroExtInl_of_app_eq {Z : CommAlgCat.{u} K ⥤ Ty
   have hS : (1 - S).det ≠ 0 := fun h ↦ hP1 (by rw [hPe 1, one_smul, h, mul_zero])
   obtain ⟨x, rfl⟩ := B.exists_tangentFamily_eq hT v (map_sqZeroExtFst_eq hvw ▸ hwB)
     hinj.of_comp v' (hv'.trans (map_sqZeroExtFst_eq hvw).symm)
-  rw [← hvw]
-  exact tangentFamily_eq_of_app_eq hinj hu hS hcu
+  have h := tangentFamily_eq_of_app_eq hinj hu hS hcu
+  rwa [hvw, Functor.comp_map, opOp_map] at h
 
 end Field
 

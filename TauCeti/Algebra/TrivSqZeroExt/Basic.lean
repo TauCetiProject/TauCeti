@@ -8,7 +8,6 @@ module
 public import Mathlib.Algebra.TrivSqZeroExt.Ideal
 public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 public import Mathlib.RingTheory.DualNumber
-public import Mathlib.RingTheory.Nilpotent.Lemmas
 
 /-!
 # Products, nilpotency and ring homomorphisms out of trivial square-zero extensions
@@ -19,9 +18,7 @@ When the left and right actions of `R` on `M` agree, the `M`-component of a prod
 
 Every element `y : TrivSqZeroExt R M` differs from `TrivSqZeroExt.inl y.fst` by
 `TrivSqZeroExt.inr y.snd`, which is nilpotent by Mathlib's `TrivSqZeroExt.isNilpotent_inr`
-(`TauCeti/Algebra/TrivSqZeroExt/Basic.lean`: `TrivSqZeroExt.isNilpotent_sub_inl_fst`). The ideal
-`M` (`TrivSqZeroExt.kerIdeal R M`) has square zero, so it lies in the nilradical
-(`TrivSqZeroExt.kerIdeal_le_nilradical`).
+(`TauCeti/Algebra/TrivSqZeroExt/Basic.lean`: `TrivSqZeroExt.isNilpotent_sub_inl_fst`).
 
 For a finite type `ι`, a ring homomorphism `φ : B →+* C` of commutative rings and elements `L j`
 of `C` with pairwise products zero, for instance elements of the kernel of a surjection with
@@ -42,7 +39,6 @@ For an ideal `I` of `R`, the ideal `I ⊕ M` of `TrivSqZeroExt R M` is generated
   of `R` on `M` agree.
 * `TrivSqZeroExt.fstHom_comp_inlAlgHom`: `(fstHom k R M).comp (inlAlgHom k R M) = AlgHom.id k R`.
 * `TrivSqZeroExt.isNilpotent_sub_inl_fst`: `y - inl y.fst` is nilpotent.
-* `TrivSqZeroExt.kerIdeal_le_nilradical`: the ideal `M` of `R ⊕ M` lies in the nilradical.
 * `Ideal.kerIdeal_sup_map_inlHom`: `M ⊔ I.map inlHom = I ⊕ M`.
 * `TrivSqZeroExt.liftOfMulEqZero_apply`: the value of the lift at `(b, v)` is
   `φ b + ∑ j, φ (v j) * L j`.
@@ -79,11 +75,6 @@ theorem isNilpotent_sub_inl_fst {R M : Type*} [Ring R] [AddCommGroup M] [Module 
   have hy : y - inl y.fst = inr y.snd := by ext <;> simp
   rw [hy]
   exact isNilpotent_inr y.snd
-
-/-- The ideal `M` of `R ⊕ M` lies in the nilradical, since its square is zero. -/
-theorem kerIdeal_le_nilradical (R M : Type*) [CommSemiring R] [AddCommMonoid M] [Module R M]
-    [Module Rᵐᵒᵖ M] [IsCentralScalar R M] : kerIdeal R M ≤ nilradical (TrivSqZeroExt R M) :=
-  fun x hx ↦ mem_nilradical.2 ⟨2, by simpa [kerIdeal_sq] using Ideal.pow_mem_pow hx 2⟩
 
 variable {B C ι : Type*} [CommRing B] [CommRing C] [Fintype ι]
 
