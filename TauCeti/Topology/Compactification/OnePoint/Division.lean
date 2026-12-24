@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Field.Defs
 public import Mathlib.Algebra.GroupWithZero.Units.Lemmas
 public import Mathlib.Algebra.Ring.Hom.Defs
 public import Mathlib.Topology.Compactification.OnePoint.Basic
+import Mathlib.Algebra.Field.Basic
 
 /-!
 # Division on the projective line
@@ -29,6 +30,10 @@ denominator and with the rule for an infinite numerator.
 
 * `OnePoint.projDiv a b`: the quotient `a / b` of two points of the projective line.
 * `OnePoint.IsIndeterminateDiv a b`: the quotient `a / b` is `0 / 0` or `∞ / ∞`.
+
+## Main results
+
+* `OnePoint.map_projDiv`: homomorphisms of division rings commute with these quotients.
 -/
 
 public section
@@ -75,10 +80,7 @@ theorem map_projDiv {K : Type*} [DivisionRing K] (f : F →+* K) (a b : OnePoint
   | coe a =>
     induction b using OnePoint.rec with
     | infty => simp
-    | coe b =>
-      rcases eq_or_ne b 0 with rfl | hb
-      · simp
-      · simp [hb, (map_ne_zero f).2 hb]
+    | coe b => rcases eq_or_ne b 0 with rfl | hb <;> simp [*]
 
 end DivisionRing
 
