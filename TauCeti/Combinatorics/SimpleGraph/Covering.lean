@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Combinatorics.SimpleGraph.Acyclic
 public import Mathlib.Combinatorics.SimpleGraph.AdjMatrix
 public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
@@ -22,7 +23,9 @@ particular adjacency eigenvectors of `H` pull back to eigenvectors of `G` for th
 and, since pulling back is injective, the characteristic polynomial of `A_H` divides that of
 `A_G`: the spectrum of the base is contained in that of the cover, with multiplicity. A covering
 preserves degrees, so a covering of a regular graph is regular. Over a connected base all fibres
-of a covering have the same size, and coverings compose.
+of a covering have the same size, and coverings compose. A homomorphism that is injective on every
+neighbourhood, from a connected graph to an acyclic one, is injective; so a covering of a tree by a
+connected graph is an isomorphism.
 
 ## Main definitions
 
@@ -47,9 +50,15 @@ of a covering have the same size, and coverings compose.
 * `SimpleGraph.Hom.IsCovering.exists_card_fiber_eq`: a covering of a preconnected graph has fibres
   of constant size.
 * `SimpleGraph.Hom.IsCovering.comp`: coverings compose.
+* `SimpleGraph.Hom.surjective_of_surjOn_neighborSet`: a homomorphism from a nonempty graph to a
+  preconnected graph that maps neighbourhoods onto neighbourhoods is surjective.
+* `SimpleGraph.Hom.injective_of_injOn_neighborSet`: a homomorphism from a preconnected graph to an
+  acyclic graph that is injective on neighbourhoods is injective.
+* `SimpleGraph.Hom.IsCovering.isoOfInjective`: an injective covering is an isomorphism.
 * `SimpleGraph.Iso.isCovering_toHom`: graph isomorphisms are coverings.
 
-The definition and the results other than the divisibility and the last one are adapted from
+The definition and the results other than the divisibility, the surjectivity and injectivity
+criteria and the last two are adapted from
 `ASGT/ExpanderGraphs/Lifts.lean` (`IsCovering`, `IsCovering.adjMatrix_mulVec_comp`,
 `IsCovering.comp` and `IsCovering.exists_card_fiber_eq`) of the project `lean-ASGT`
 (https://github.com/bjbraams/lean-ASGT).
@@ -220,7 +229,71 @@ theorem exists_card_fiber_eq (hf : f.IsCovering) (hH : H.Preconnected) :
     obtain ⟨x⟩ := h
     exact ⟨Nat.card (f ⁻¹' {x}), fun y ↦ hf.card_fiber_eq_of_reachable (hH y x)⟩
 
+/-- An injective covering is an isomorphism. -/
+noncomputable def isoOfInjective (hf : f.IsCovering) (hinj : Function.Injective f) : G ≃g H :=
+  RelIso.ofSurjective
+    ⟨⟨f, hinj⟩, fun {a b} ↦ ⟨fun h ↦ by
+      obtain ⟨b', hb', hfb'⟩ := (hf.2 a).surjOn (show f b ∈ H.neighborSet (f a) from h)
+      exact hinj hfb' ▸ hb', f.map_adj⟩⟩ hf.1
+
+/-- The isomorphism given by an injective covering is the covering itself. -/
+@[simp]
+theorem coe_isoOfInjective (hf : f.IsCovering) (hinj : Function.Injective f) :
+    ⇑(hf.isoOfInjective hinj) = f :=
+  (rfl)
+
 end IsCovering
+
+/-- A homomorphism from a nonempty graph to a preconnected graph that maps the neighbourhood of
+every vertex onto the neighbourhood of its image is surjective. -/
+theorem surjective_of_surjOn_neighborSet [Nonempty V] (f : G →g H) (hH : H.Preconnected)
+    (hf : ∀ x, Set.SurjOn f (G.neighborSet x) (H.neighborSet (f x))) : Function.Surjective f := by
+  obtain ⟨x₀⟩ := ‹Nonempty V›
+  intro y
+  obtain ⟨p⟩ := hH (f x₀) y
+  suffices ∀ {u v : W}, H.Walk u v → u ∈ Set.range f → v ∈ Set.range f from this p ⟨x₀, rfl⟩
+  intro u v p
+  induction p with
+  | nil => exact id
+  | cons h _ ih =>
+    rintro ⟨x, rfl⟩
+    obtain ⟨x', -, hx'⟩ := hf x h
+    exact ih ⟨x', hx'⟩
+
+/-- A homomorphism that is injective on every neighbourhood maps a walk whose consecutive edges
+are distinct to a walk whose consecutive edges are distinct. -/
+private theorem isChain_edges_map (f : G →g H) (hf : ∀ x, Set.InjOn f (G.neighborSet x)) :
+    ∀ {u v : V} (p : G.Walk u v), p.edges.IsChain (· ≠ ·) → (p.map f).edges.IsChain (· ≠ ·)
+  | _, _, .nil, _ => by simp
+  | _, _, .cons _ .nil, _ => by simp
+  | _, _, .cons h (.cons h' p), hp => by
+    rw [Walk.edges_cons, Walk.edges_cons, List.isChain_cons_cons] at hp
+    rw [Walk.map_cons, Walk.map_cons, Walk.edges_cons, Walk.edges_cons, List.isChain_cons_cons]
+    refine ⟨fun heq ↦ hp.1 ?_, by simpa using isChain_edges_map f hf (.cons h' p) hp.2⟩
+    have hne : f _ ≠ f _ := (f.map_adj h).ne
+    have hfuw := (Sym2.eq_iff.mp heq).resolve_left fun h ↦ hne h.1
+    rw [hf _ (G.mem_neighborSet _ _ |>.2 h.symm) (G.mem_neighborSet _ _ |>.2 h') hfuw.1,
+      Sym2.eq_swap]
+
+/-- A homomorphism from a preconnected graph to an acyclic graph that is injective on the
+neighbourhood of every vertex is injective. In particular a covering of an acyclic graph by a
+preconnected graph is injective, so it is an isomorphism by
+`SimpleGraph.Hom.IsCovering.isoOfInjective`. -/
+theorem injective_of_injOn_neighborSet (f : G →g H) (hG : G.Preconnected) (hH : H.IsAcyclic)
+    (hf : ∀ x, Set.InjOn f (G.neighborSet x)) : Function.Injective f := by
+  classical
+  intro a b hab
+  obtain ⟨p, hp⟩ := (hG a b).some.toPath
+  -- The image of a path has no backtracking, so it is a path in the acyclic graph `H`.
+  have hq : (p.map f).IsPath := (hH.isPath_iff_isChain _).2 <| isChain_edges_map f hf _ <|
+    (Walk.edges_nodup_of_support_nodup ((Walk.isPath_def _).1 hp)).isChain
+  -- A path whose endpoints agree has length zero.
+  have key : ∀ {u v : W} (q : H.Walk u v), q.IsPath → u = v → q.length = 0 := by
+    intro u v q hq huv
+    cases q with
+    | nil => rfl
+    | cons h q => exact absurd (huv ▸ q.end_mem_support) ((Walk.cons_isPath_iff h q).1 hq).2
+  exact Walk.eq_of_length_eq_zero ((Walk.length_map f p).symm.trans (key _ hq hab))
 
 /-- The identity homomorphism is a covering. -/
 @[simp]
