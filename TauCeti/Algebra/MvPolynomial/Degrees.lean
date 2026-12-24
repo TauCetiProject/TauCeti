@@ -72,6 +72,8 @@ so their total degrees are bounded.
   total degree at most `a + b`, and those of `p ^ m` at most `m * a`.
 * `MvPolynomial.totalDegree_listProd_apply_le`: the entries of a product of `l` matrices of
   polynomials of total degree at most `d` have total degree at most `l * d`.
+* `MvPolynomial.totalDegree_det_le_sum`: if the entries of row `i` of a matrix of polynomials have
+  total degree at most `d i`, then its determinant has total degree at most `∑ i, d i`.
 * `MvPolynomial.totalDegree_det_le`: a determinant of polynomials of total degree at most `d` has
   total degree at most `d` times the size of the matrix.
 * `MvPolynomial.totalDegree_adjugate_apply_le`: the entries of the adjugate of such a matrix have
@@ -210,16 +212,23 @@ theorem totalDegree_listProd_apply_le {R σ ι : Type*} [CommSemiring R] [Fintyp
     exact totalDegree_finsetSum_le fun x _ ↦
       (totalDegree_mul _ _).trans (Nat.add_le_add (h.1 i x) (ih h.2 x j))
 
+/-- If the entries of row `i` of a square matrix of polynomials have total degree at most `d i`,
+then its determinant has total degree at most `∑ i, d i`. -/
+theorem totalDegree_det_le_sum {R σ ι : Type*} [CommRing R] [Fintype ι] [DecidableEq ι]
+    {M : Matrix ι ι (MvPolynomial σ R)} {d : ι → ℕ} (h : ∀ i j, (M i j).totalDegree ≤ d i) :
+    M.det.totalDegree ≤ ∑ i, d i := by
+  rw [Matrix.det_apply]
+  refine totalDegree_finsetSum_le fun τ _ ↦ ?_
+  refine (totalDegree_smul_le _ _).trans ((totalDegree_finsetProd _ _).trans ?_)
+  calc ∑ j, (M (τ j) j).totalDegree ≤ ∑ j, d (τ j) := Finset.sum_le_sum fun j _ ↦ h _ _
+    _ = ∑ i, d i := Equiv.sum_comp τ d
+
 /-- The determinant of a square matrix of polynomials of total degree at most `d` has total
 degree at most `d` times the size of the matrix. -/
 theorem totalDegree_det_le {R σ ι : Type*} [CommRing R] [Fintype ι] [DecidableEq ι]
     {M : Matrix ι ι (MvPolynomial σ R)} {d : ℕ} (h : ∀ i j, (M i j).totalDegree ≤ d) :
-    M.det.totalDegree ≤ Fintype.card ι * d := by
-  rw [Matrix.det_apply]
-  refine (totalDegree_finsetSum _ _).trans (Finset.sup_le fun τ _ ↦ ?_)
-  refine (totalDegree_smul_le _ _).trans ((totalDegree_finsetProd _ _).trans ?_)
-  calc ∑ i, (M (τ i) i).totalDegree ≤ ∑ _i : ι, d := Finset.sum_le_sum fun i _ ↦ h _ _
-    _ = Fintype.card ι * d := by simp
+    M.det.totalDegree ≤ Fintype.card ι * d :=
+  (totalDegree_det_le_sum h).trans_eq (by simp)
 
 /-- The entries of the adjugate of a square matrix of polynomials of total degree at most `d` have
 total degree at most `d` times one less than the size of the matrix. -/
@@ -234,14 +243,9 @@ theorem totalDegree_adjugate_apply_le {R σ ι : Type*} [CommRing R] [Fintype ι
       split_ifs <;> simp
     · rw [Matrix.updateRow_ne hx]
       exact h x y
-  rw [Matrix.adjugate_apply, Matrix.det_apply]
-  refine totalDegree_finsetSum_le fun τ _ ↦ ?_
-  refine (totalDegree_smul_le _ _).trans ((totalDegree_finsetProd _ _).trans ?_)
-  calc ∑ y, (M.updateRow j (Pi.single i 1) (τ y) y).totalDegree
-      ≤ ∑ y, if τ y = j then 0 else d := Finset.sum_le_sum fun y _ ↦ hrow _ _
-    _ = ∑ x, if x = j then 0 else d := Equiv.sum_comp τ fun x ↦ if x = j then 0 else d
-    _ = (Fintype.card ι - 1) * d := by
-      simp [Finset.sum_ite, Finset.filter_ne', Finset.card_erase_of_mem]
+  rw [Matrix.adjugate_apply]
+  refine (totalDegree_det_le_sum hrow).trans_eq ?_
+  simp [Finset.sum_ite, Finset.filter_ne', Finset.card_erase_of_mem]
 
 /-- A linear form `∑ k ∈ s, c k X (f k)` has degree at most one in every variable. -/
 theorem degreeOf_sum_C_mul_X_le {σ R κ : Type*} [CommSemiring R] (s : Finset κ) (c : κ → R)

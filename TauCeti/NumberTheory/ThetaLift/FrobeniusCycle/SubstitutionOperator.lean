@@ -191,8 +191,8 @@ theorem substitutionOperator_conj (f : R →+* S) {r ℓ n : ℕ}
     congr 1
     funext s
     exact T.letterMatrix_map_mul_substitutionLetterMatrix f hh s ψ
-  rw [hmul, Matrix.mul_assoc, ← Matrix.map_mul, ← map_mul, mul_inv_cancel, map_one,
-    Matrix.map_one _ (map_zero f) (map_one f), Matrix.mul_one]
+  rw [hmul, Matrix.mul_assoc, ← Matrix.map_mul, ← map_mul]
+  simp
 
 end Substitution
 

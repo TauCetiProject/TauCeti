@@ -411,18 +411,16 @@ theorem polynomialAction_blockDiagonal_formToMvPolynomial [NeZero N]
 theorem blockLetterRep_mul [NeZero N] (n : ℕ) (M M' : ZMod N → Matrix (Fin k) (Fin k) S) :
     blockLetterRep n (fun s ↦ M s * M' s) = blockLetterRep n M * blockLetterRep n M' := by
   refine Matrix.mulVec_injective (funext fun F ↦ formToMvPolynomial_injective ?_)
-  rw [← mulVec_mulVec, ← polynomialAction_blockDiagonal_formToMvPolynomial,
-    ← polynomialAction_blockDiagonal_formToMvPolynomial,
-    ← polynomialAction_blockDiagonal_formToMvPolynomial, blockDiagonal_mul,
-    polynomialAction_mul_apply]
+  simp only [← mulVec_mulVec, ← polynomialAction_blockDiagonal_formToMvPolynomial,
+    blockDiagonal_mul, polynomialAction_mul_apply]
 
 /-- Applying a ring homomorphism commutes with `blockLetterRep`. -/
 theorem blockLetterRep_map [NeZero N] {S' : Type*} [CommSemiring S'] (f : S →+* S') (n : ℕ)
     (M : ZMod N → Matrix (Fin k) (Fin k) S) :
     (blockLetterRep n M).map f = blockLetterRep n (fun s ↦ (M s).map f) := by
   ext α β
-  rw [Matrix.map_apply, blockLetterRep_apply, blockLetterRep_apply, ← coeff_map,
-    map_polynomialAction, map_monomial, map_one, Matrix.blockDiagonal_map M f (map_zero f)]
+  simp only [Matrix.map_apply, blockLetterRep_apply, ← coeff_map, map_polynomialAction,
+    map_monomial, map_one, Matrix.blockDiagonal_map M f (map_zero f)]
 
 /-- If every entry of each `M s` is a polynomial of total degree at most `D`, then every entry of
 `blockLetterRep n M` has total degree at most `N * n * D`. -/
