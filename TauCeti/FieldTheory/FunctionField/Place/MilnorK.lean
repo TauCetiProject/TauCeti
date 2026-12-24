@@ -55,7 +55,7 @@ theorem map_milnorSpecialization_ofUnit {t : Kˣ} (ht : P.ord (t : K) = 1) {f : 
     P.residueUnit_eq_map_unitGroupToResidueFieldUnits hf]
   -- the two sides differ only in the route by which `residueFieldEquivValuationSubring.symm`
   -- is coerced to a monoid homomorphism
-  congr 1
+  exact congrArg ofUnit (Units.ext (by simp))
 
 /-- **The specialization at a place restricts to constants as the map to the residue field.** -/
 theorem map_milnorSpecialization_map_algebraMap {t : Kˣ} (ht : P.ord (t : K) = 1)

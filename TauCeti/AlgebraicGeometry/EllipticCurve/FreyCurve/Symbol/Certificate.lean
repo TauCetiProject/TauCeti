@@ -103,11 +103,12 @@ private theorem tameValue_of_w_eq_one {a b : F} (hab : (curve u).Nonsingular a b
     ((curve u).pointEquivDegreeOnePlace (.some a b hab)).val.tameValue (v u) (w u) = 1 := by
   obtain ⟨-, h0, -⟩ := parameter_ne u
   have ha' : u * (a + 1) + b ≠ 0 := by grind
-  rw [Place.tameValue_of_valuation_sub_algebraMap_lt_one_right _ _ 1]
-  · simp
-  · convert valuation_w_sub_lt_one u hab ha' using 4
-    rw [Units.val_one, eq_div_iff ha', hb]
+  have hc : (u * (a + 1) - b) / (u * (a + 1) + b) = (1 : Fˣ) := by
+    rw [div_eq_iff ha', hb, Units.val_one]
     ring
+  rw [Place.tameValue_of_valuation_sub_algebraMap_lt_one_right _ _ 1
+    (hc ▸ valuation_w_sub_lt_one u hab ha')]
+  simp
 
 /-- Where `v` has a value `c ≠ 0`, the tame value of `{v, w}` is `c ^ ord w`. -/
 private theorem tameValue_of_v_eq {P : (curve u).Point} {a b : F} {hab : (curve u).Nonsingular a b}

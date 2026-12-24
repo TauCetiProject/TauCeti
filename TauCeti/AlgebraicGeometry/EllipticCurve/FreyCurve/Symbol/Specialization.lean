@@ -68,11 +68,13 @@ private theorem map_milnorSpecialization_toK2_candidate {a : F} (hab : (curve u)
       MilnorK.map (algebraMap F P.ResidueField) (ofUnit (-1) * ofUnit c) := by
   obtain ⟨-, h0, -⟩ := parameter_ne u
   have hw : P.valuation ((w u : (curve u).FunctionField) - algebraMap F _ ((1 : Fˣ) : F)) < 1 := by
-    convert hP ▸ valuation_w_sub_lt_one u hab (by simpa using mul_ne_zero h0 ha) using 4
-    rw [add_zero, sub_zero, div_self (mul_ne_zero h0 ha), Units.val_one]
+    have hb : u * (a + 1) + 0 ≠ 0 := by simpa using mul_ne_zero h0 ha
+    have h1 : (u * (a + 1) - 0) / (u * (a + 1) + 0) = (1 : Fˣ) := by rw [div_eq_iff hb]; simp
+    rw [hP]
+    exact h1 ▸ valuation_w_sub_lt_one u hab hb
   have hh : P.valuation ((h u : (curve u).FunctionField) - algebraMap F _ (c : F)) < 1 := by
-    convert hP ▸ valuation_h_sub_lt_one u hab ha' using 4
-    rw [hc, add_zero]
+    rw [hP, hc, ← add_zero (u * (a + 1))]
+    exact valuation_h_sub_lt_one u hab ha'
   have hw₀ := P.ord_eq_zero_of_valuation_sub_algebraMap_lt_one 1 hw
   have hh₀ := P.ord_eq_zero_of_valuation_sub_algebraMap_lt_one c hh
   rw [coe_toK2_candidate, map_add, map_add, map_mul, map_mul, map_mul, map_mul,
@@ -156,6 +158,6 @@ theorem toK2_candidate_four_notMem_range :
     rw [← Int.cast_two, Rat.padicValuation_cast, Int.padicValuation_eq_one_iff]
     norm_num
   exact toK2_candidate_notMem_range 4 (c := Units.mk0 5 (by norm_num)) (by norm_num)
-    ((Rat.padicValuation 5).ofUnit_neg_one_mul_ofUnit_ne_zero _ h5 h2 (by rw [h5]; exact odd_one))
+    ((Rat.padicValuation 5).ofUnit_neg_one_mul_ofUnit_ne_zero h2 (by rw [h5]; exact odd_one))
 
 end TauCeti.FreySymbol
