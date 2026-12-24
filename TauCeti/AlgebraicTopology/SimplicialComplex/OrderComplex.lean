@@ -154,16 +154,11 @@ theorem _root_.Equiv.map_orderComplex [DecidableEq Q] (e : P ≃ Q)
     (he : ∀ p q, e p ≤ e q ∨ e q ≤ e p ↔ p ≤ q ∨ q ≤ p) :
     (orderComplex P).toPreAbstractSimplicialComplex.map e =
       (orderComplex Q).toPreAbstractSimplicialComplex := by
-  classical
   refine SetLike.ext fun τ => ?_
-  simp only [PreAbstractSimplicialComplex.mem_map_iff,
-    _root_.AbstractSimplicialComplex.mem_toPreAbstractSimplicialComplex, mem_orderComplex_iff']
-  constructor
-  · rintro ⟨σ, ⟨hne, hσ⟩, rfl⟩
-    simpa [he, hne] using hσ
-  · rintro ⟨hne, hτ⟩
-    refine ⟨τ.image e.symm, ⟨hne.image _, ?_⟩, by simp [Finset.image_image]⟩
-    simpa [← he] using hτ
+  obtain ⟨σ, rfl⟩ := e.finsetCongr.surjective τ
+  rw [Equiv.finsetCongr_apply, Finset.map_eq_image, Equiv.coe_toEmbedding,
+    PreAbstractSimplicialComplex.image_mem_map_iff e.injective]
+  simp [mem_orderComplex_iff', -mem_orderComplex_iff, he]
 
 /-- An order isomorphism carries the order complex of its source onto that of its target. -/
 @[simp]

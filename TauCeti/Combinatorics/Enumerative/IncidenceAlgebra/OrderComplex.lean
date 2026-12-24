@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.SimplicialComplex.EulerPoincare
 public import Mathlib.Combinatorics.Enumerative.IncidenceAlgebra
+import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra
 import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.MobiusChains
 import TauCeti.Data.Finset.Powerset
 import TauCeti.Order.WithBotTop
@@ -61,9 +62,8 @@ theorem mu_eq_reducedEulerChar_Ioo [LocallyFiniteOrder P] [DecidableEq P] {s t :
   classical
   let φ : Set.Ioo s t ↪o P := .subtype _
   -- The chains of `P` inside `(s, t)` are the images of the chains of the subtype `(s, t)`.
-  have hIoo : Ioo s t = univ.map φ.toEmbedding := by
-    ext x
-    simp [φ]
+  -- By definition `univ.map φ` is `(Set.Ioo s t).toFinset`.
+  have hIoo : Ioo s t = univ.map φ.toEmbedding := (Set.toFinset_Ioo s t).symm
   rw [← altChains_eq_mu, altChains_eq_sum_Ioo h, reducedEulerChar_orderComplex, hIoo,
     powerset_map, powerset_univ, filter_map, sum_map]
   simp [IsChain.image_embedding_iff]
@@ -77,16 +77,19 @@ theorem mu_withBot_withTop_eq_reducedEulerChar [LocallyFiniteOrder (WithBot (Wit
     mu ℤ (⊥ : WithBot (WithTop P)) ⊤ = (orderComplex P).reducedEulerChar := by
   let f : P ↪o WithBotTop P := .ofMapLEIff WithBotTop.coe fun _ _ => WithBotTop.coe_le_coe
   rw [mu_eq_reducedEulerChar_Ioo bot_lt_top]
-  exact (f.orderIso.trans
-    (Set.orderIsoOfEq _ _ WithBotTop.range_coe)).reducedEulerChar_orderComplex_eq.symm
+  have hf : Set.range f = Set.Ioo ⊥ ⊤ := by
+    simp only [f, OrderEmbedding.coe_ofMapLEIff, WithBotTop.range_coe]
+  exact (f.orderIso.trans (Set.orderIsoOfEq _ _ hf)).reducedEulerChar_orderComplex_eq.symm
 
 /-- Adding a least and a greatest element to `P` or to its order dual gives the same value
-`μ(⊥, ⊤)`. -/
-theorem mu_withBot_withTop_orderDual
+`μ(⊥, ⊤)`, for any coefficients `𝕜`. -/
+@[simp]
+theorem mu_withBot_withTop_orderDual {𝕜 : Type*} [AddCommGroup 𝕜] [One 𝕜]
     [LocallyFiniteOrder (WithBot (WithTop P))] [DecidableEq (WithBot (WithTop P))]
     [LocallyFiniteOrder (WithBot (WithTop Pᵒᵈ))] [DecidableEq (WithBot (WithTop Pᵒᵈ))] :
-    mu ℤ (⊥ : WithBot (WithTop Pᵒᵈ)) ⊤ = mu ℤ (⊥ : WithBot (WithTop P)) ⊤ := by
-  rw [mu_withBot_withTop_eq_reducedEulerChar, mu_withBot_withTop_eq_reducedEulerChar,
+    mu 𝕜 (⊥ : WithBot (WithTop Pᵒᵈ)) ⊤ = mu 𝕜 (⊥ : WithBot (WithTop P)) ⊤ := by
+  rw [← map_mu (zmultiplesHom 𝕜 1) (by simp), ← map_mu (zmultiplesHom 𝕜 1) (by simp),
+    mu_withBot_withTop_eq_reducedEulerChar, mu_withBot_withTop_eq_reducedEulerChar,
     reducedEulerChar_orderComplex_orderDual]
 
 end IncidenceAlgebra

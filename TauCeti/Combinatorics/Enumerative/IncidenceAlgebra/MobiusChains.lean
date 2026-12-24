@@ -237,9 +237,9 @@ theorem sum_chainsBetween_eq_sum_Ioo {M : Type*} [AddCommMonoid M] {a b : P} (ha
     refine (hch.insert fun x hx _ => Or.inr ?_).insert fun x hx _ => Or.inl ?_
     · exact (mem_Icc.1 (hbD (mem_insert_of_mem hx))).2
     · exact (mem_Icc.1 (hbD (by simpa using hx))).1
-  · have hD' := mem_powerset.1 (mem_filter.1 hD).1
-    have : a ∉ D ∧ b ∉ D :=
-      ⟨fun h => left_notMem_Ioo (hD' h), fun h => right_notMem_Ioo (hD' h)⟩
+  · have hD' := (mem_filter.1 hD).1
+    have : a ∉ D := notMem_of_mem_powerset_of_notMem hD' left_notMem_Ioo
+    have : b ∉ D := notMem_of_mem_powerset_of_notMem hD' right_notMem_Ioo
     grind
 
 /-- For `a < b`, the alternating sum over the chains from `a` to `b` is the alternating sum over
@@ -251,10 +251,10 @@ theorem altChains_eq_sum_Ioo {a b : P} (hab : a < b)
         (-1 : ℤ) ^ (#D + 1) := by
   rw [altChains_def, sum_chainsBetween_eq_sum_Ioo hab.le]
   refine sum_congr rfl fun D hD => ?_
-  have hD' := mem_powerset.1 (mem_filter.1 hD).1
-  have hb : b ∉ D := fun h => right_notMem_Ioo (hD' h)
+  have hD' := (mem_filter.1 hD).1
+  have hb := notMem_of_mem_powerset_of_notMem hD' right_notMem_Ioo
   have ha : a ∉ insert b D := by
-    simpa [hab.ne] using fun h => left_notMem_Ioo (hD' h)
+    simpa [hab.ne] using notMem_of_mem_powerset_of_notMem hD' left_notMem_Ioo
   rw [card_insert_of_notMem ha, card_insert_of_notMem hb, Nat.add_sub_cancel]
 
 private theorem altChains_eq_neg_sum {a b : P} (hab : a ≠ b) :
