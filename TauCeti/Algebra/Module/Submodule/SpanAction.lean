@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Span.Basic
+import Mathlib.Algebra.Module.Torsion.Basic
 
 /-!
 # Actions of elements congruent modulo a left ideal
@@ -24,13 +25,8 @@ theorem _root_.RingHom.smul_eq_of_sub_mem_span {A B M : Type*} [Ring A] [Ring B]
     [Module B M] (φ : A →+* B) {s : Set A} {u v : A}
     (h : u - v ∈ Submodule.span A s) {m : M} (hs : ∀ x ∈ s, φ x • m = 0) :
     φ u • m = φ v • m := by
+  have hle : Submodule.span A s ≤ (Ideal.torsionOf B M m).comap φ := Submodule.span_le.mpr hs
   rw [← sub_eq_zero, ← sub_smul, ← map_sub]
-  suffices hz : ∀ z ∈ Submodule.span A s, φ z • m = 0 from hz _ h
-  intro z hz
-  induction hz using Submodule.span_induction with
-  | mem x hx => exact hs x hx
-  | zero => simp
-  | add x y _ _ hx hy => simp [map_add, add_smul, hx, hy]
-  | smul a x _ hx => simpa [map_mul, mul_smul] using congrArg (φ a • ·) hx
+  exact hle h
 
 end TauCeti

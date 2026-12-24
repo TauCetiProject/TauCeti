@@ -142,9 +142,8 @@ theorem quantumDividedPower_e_smul_quantumDividedPower_f_add_smul {u : Kˣ} (hu 
   -- Only the summand with no divided power of `Eᵢ` on the right survives on `m`.
   have hlow (t : ℕ) (ht : t ∈ Finset.range r) :
       quantumDividedPower ((u : K) ^ D.symmetrizer i) (e D (u : K) i) (r - t) • m = 0 := by
-    obtain ⟨s, hs⟩ := Nat.exists_eq_add_one_of_ne_zero
-      (Nat.sub_ne_zero_of_lt (Finset.mem_range.mp ht))
-    rw [hs, quantumDividedPower_e_succ_smul_eq_zero he]
+    have ht := Finset.mem_range.mp ht
+    exact quantumDividedPower_smul_eq_zero_of_le (a := 1) (by omega) (by rwa [pow_one]) _
   have hc : 2 * (r : ℤ) - r - ((j + r : ℕ) : ℤ) = -j := by push_cast; ring
   rw [← mul_smul, quantumDividedPower_e_mul_quantumDividedPower_f i r (j + r)
       (by rwa [Nat.max_eq_right (Nat.le_add_left r j)]),

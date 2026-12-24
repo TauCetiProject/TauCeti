@@ -23,8 +23,8 @@ Let `M` and `N` be modules over `U = QuantizedEnvelopingAlgebra D q`. The coprod
 This file shows that type-1 weight modules, integrable modules and modules in `O_int` are closed
 under tensor products. There the parameter `q` is arbitrary: nilpotence is proved by induction from
 the formulas above and not from the quantum binomial formula, so no quantum factorial has to be
-invertible. The action of the divided powers of `Fᵢ` is computed when the quantum factorial is
-invertible.
+invertible. The action of the divided powers of `Eᵢ` and `Fᵢ` is computed when the quantum
+factorial is invertible.
 
 ## Main results
 
@@ -42,8 +42,11 @@ invertible.
 * `TauCeti.QuantizedEnvelopingAlgebra.quantumDividedPower_f_smul_tmul`,
   `TauCeti.QuantizedEnvelopingAlgebra.quantumDividedPower_f_add_smul_tmul`: the action of the
   divided powers of `Fᵢ`, and the formula `Fᵢ^(r+s) (m ⊗ n) = Fᵢ^(r) m ⊗ Fᵢ^(s) n` when
-  `Fᵢʳ⁺¹ m = 0`, `Fᵢˢ⁺¹ n = 0`, and `n` has weight `μ` with `⟨μ, hᵢ⟩ = s`, assuming `q ≠ 0`
-  and the quantum factorial `[r+s]ᵢ!` is nonzero.
+  `Fᵢʳ⁺¹ m = 0`, `Fᵢˢ⁺¹ n = 0`, and `n` has weight `μ` with `⟨μ, hᵢ⟩ = s`, assuming the
+  quantum factorial `[r+s]ᵢ!` is nonzero.
+* `TauCeti.QuantizedEnvelopingAlgebra.quantumDividedPower_e_smul_tmul`,
+  `TauCeti.QuantizedEnvelopingAlgebra.quantumDividedPower_e_add_smul_tmul`: the corresponding
+  formulas for `Eᵢ`; in the second one `m` has weight `λ` with `⟨λ, hᵢ⟩ = -r`.
 
 ## References
 
@@ -188,10 +191,10 @@ theorem quantumDividedPower_f_smul_tmul {i : ι} {k : ℕ}
   simp [mul_smul]
 
 /-- **Extremal vectors multiply**: let `m` and `n` satisfy `Fᵢʳ⁺¹ m = 0` and `Fᵢˢ⁺¹ n = 0`,
-where `n` has weight `μ` with `⟨μ, hᵢ⟩ = s`. Assuming `q ≠ 0` and `[r+s]_(qᵢ)! ≠ 0`,
+where `n` has weight `μ` with `⟨μ, hᵢ⟩ = s`. If `[r+s]_(qᵢ)! ≠ 0`, then
 `Fᵢ^(r+s) (m ⊗ n) = Fᵢ^(r) m ⊗ Fᵢ^(s) n`. -/
 theorem quantumDividedPower_f_add_smul_tmul {i : ι} {r s : ℕ}
-    (hrs : quantumFactorial (q ^ D.symmetrizer i) (r + s) ≠ 0) (hq : q ≠ 0) {mu : X} {m : M} {n : N}
+    (hrs : quantumFactorial (q ^ D.symmetrizer i) (r + s) ≠ 0) {mu : X} {m : M} {n : N}
     (hm : f D q i ^ (r + 1) • m = 0) (hn : f D q i ^ (s + 1) • n = 0)
     (hmu : n ∈ weightSpace D q N mu) (hs : D.coweight mu i = s) :
     quantumDividedPower (q ^ D.symmetrizer i) (f D q i) (r + s) • tmul K U m n =
@@ -200,8 +203,12 @@ theorem quantumDividedPower_f_add_smul_tmul {i : ι} {r s : ℕ}
   have hK (a : ℕ) : simpleKInv D q i ^ a • n = ((q ^ D.symmetrizer i) ^ (-(s : ℤ))) ^ a • n :=
     pow_smul_eq_of_smul_eq (by rw [simpleKInv_smul_of_mem_weightSpace hmu, ← D.coweight_def, hs]) a
   have hc : (q ^ D.symmetrizer i) ^ (r * s) * ((q ^ D.symmetrizer i) ^ (-(s : ℤ))) ^ r = 1 := by
+    rcases eq_or_ne (r + s) 0 with h | h
+    · obtain ⟨rfl, rfl⟩ := Nat.add_eq_zero_iff.mp h
+      simp
+    have hqi := ne_zero_of_quantumFactorial_ne_zero h hrs
     rw [zpow_neg, zpow_natCast, inv_pow, ← pow_mul (q ^ D.symmetrizer i) s, mul_comm s,
-      mul_inv_cancel₀ (pow_ne_zero _ (pow_ne_zero _ hq))]
+      mul_inv_cancel₀ (pow_ne_zero _ hqi)]
   rw [quantumDividedPower_f_smul_tmul hrs, Finset.sum_eq_single r]
   · rw [hK, Nat.add_sub_cancel_left, smul_comm (quantumDividedPower _ _ s), tmul_smul, smul_smul,
       hc, one_smul]
@@ -229,10 +236,10 @@ theorem quantumDividedPower_e_smul_tmul {i : ι} {k : ℕ}
   simp [mul_smul]
 
 /-- Let `m` and `n` satisfy `Eᵢʳ⁺¹ m = 0` and `Eᵢˢ⁺¹ n = 0`, where `m` has weight `λ` with
-`⟨λ, hᵢ⟩ = -r`. Assuming `q ≠ 0` and `[r+s]_(qᵢ)! ≠ 0`,
+`⟨λ, hᵢ⟩ = -r`. If `[r+s]_(qᵢ)! ≠ 0`, then
 `Eᵢ^(r+s) (m ⊗ n) = Eᵢ^(r) m ⊗ Eᵢ^(s) n`. -/
 theorem quantumDividedPower_e_add_smul_tmul {i : ι} {r s : ℕ}
-    (hrs : quantumFactorial (q ^ D.symmetrizer i) (r + s) ≠ 0) (hq : q ≠ 0)
+    (hrs : quantumFactorial (q ^ D.symmetrizer i) (r + s) ≠ 0)
     {lam : X} {m : M} {n : N}
     (hm : e D q i ^ (r + 1) • m = 0) (hn : e D q i ^ (s + 1) • n = 0)
     (hlam : m ∈ weightSpace D q M lam) (hr : D.coweight lam i = -(r : ℤ)) :
@@ -242,8 +249,12 @@ theorem quantumDividedPower_e_add_smul_tmul {i : ι} {r s : ℕ}
   have hK (a : ℕ) : simpleK D q i ^ a • m = ((q ^ D.symmetrizer i) ^ (-(r : ℤ))) ^ a • m :=
     pow_smul_eq_of_smul_eq (by rw [simpleK_smul_of_mem_weightSpace hlam, ← D.coweight_def, hr]) a
   have hc : (q ^ D.symmetrizer i) ^ (r * s) * ((q ^ D.symmetrizer i) ^ (-(r : ℤ))) ^ s = 1 := by
+    rcases eq_or_ne (r + s) 0 with h | h
+    · obtain ⟨rfl, rfl⟩ := Nat.add_eq_zero_iff.mp h
+      simp
+    have hqi := ne_zero_of_quantumFactorial_ne_zero h hrs
     rw [zpow_neg, zpow_natCast, inv_pow, ← pow_mul (q ^ D.symmetrizer i) r,
-      mul_inv_cancel₀ (pow_ne_zero _ (pow_ne_zero _ hq))]
+      mul_inv_cancel₀ (pow_ne_zero _ hqi)]
   rw [quantumDividedPower_e_smul_tmul hrs, Finset.sum_eq_single r]
   · rw [hK, Nat.add_sub_cancel_left, smul_comm (quantumDividedPower _ _ r), smul_tmul', smul_smul,
       hc, one_smul]

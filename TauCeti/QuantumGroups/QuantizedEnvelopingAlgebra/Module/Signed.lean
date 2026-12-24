@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
 public import TauCeti.Algebra.Bialgebra.Module.TensorProduct
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.Weight
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.SignTwist
+public import TauCeti.RepresentationTheory.CoeffTwist
 import TauCeti.Algebra.CharP.Two
 import TauCeti.Algebra.Ring.Int.Units
 import TauCeti.Algebra.Ring.Int.Units.MonoidHom
@@ -203,30 +204,33 @@ variable (σ τ : Multiplicative Y →* ℤˣ)
 
 /-- The **sign twist** of a `U`-module `M`: the same vector space, with `U` acting through the
 automorphism `τ_σ`. -/
-def SignTwist (_D : CartanDatum ι X Y) (_q : K) (_σ : Multiplicative Y →* ℤˣ) (M : Type*) :
+def SignTwist (D : CartanDatum ι X Y) (q : K) (σ : Multiplicative Y →* ℤˣ) (M : Type*) :
     Type _ :=
-  M
+  CoeffTwist (signTwist D q σ).symm.toRingEquiv M
 
 variable (M : Type*) [AddCommGroup M] [Module K M] [Module (QuantizedEnvelopingAlgebra D q) M]
 
-noncomputable instance : AddCommGroup (SignTwist D q σ M) := inferInstanceAs (AddCommGroup M)
+noncomputable instance : AddCommGroup (SignTwist D q σ M) :=
+  inferInstanceAs (AddCommGroup (CoeffTwist (signTwist D q σ).symm.toRingEquiv M))
 
-noncomputable instance : Module K (SignTwist D q σ M) := inferInstanceAs (Module K M)
+noncomputable instance : Module K (SignTwist D q σ M) :=
+  inferInstanceAs (Module K (CoeffTwist (signTwist D q σ).symm.toRingEquiv M))
 
 /-- `U` acts on the sign twist through `τ_σ`. -/
 @[no_expose]
 noncomputable instance : Module (QuantizedEnvelopingAlgebra D q) (SignTwist D q σ M) :=
-  Module.compHom M (signTwist D q σ).toRingEquiv.toRingHom
+  inferInstanceAs (Module _ (CoeffTwist (signTwist D q σ).symm.toRingEquiv M))
 
 /-- The identity map from `M` to its sign twist, which is `K`-linear. -/
-noncomputable def toSignTwist : M ≃ₗ[K] SignTwist D q σ M := LinearEquiv.refl K M
+noncomputable def toSignTwist : M ≃ₗ[K] SignTwist D q σ M :=
+  CoeffTwist.ofLinearEquiv (signTwist D q σ).symm M
 
 variable {M}
 
 /-- `U` acts on the sign twist through `τ_σ`. -/
 theorem smul_toSignTwist (u : QuantizedEnvelopingAlgebra D q) (m : M) :
     u • toSignTwist D q σ M m = toSignTwist D q σ M (signTwist D q σ u • m) :=
-  (rfl)
+  CoeffTwist.smul_ofLinearEquiv _ u m
 
 @[simp] theorem e_smul_toSignTwist [IsScalarTower K (QuantizedEnvelopingAlgebra D q) M] (i : ι)
     (m : M) : e D q i • toSignTwist D q σ M m =
@@ -244,11 +248,8 @@ theorem smul_toSignTwist (u : QuantizedEnvelopingAlgebra D q) (m : M) :
 
 variable [IsScalarTower K (QuantizedEnvelopingAlgebra D q) M]
 
-instance : IsScalarTower K (QuantizedEnvelopingAlgebra D q) (SignTwist D q σ M) where
-  smul_assoc c u m := by
-    obtain ⟨m, rfl⟩ := (toSignTwist D q σ M).surjective m
-    rw [smul_toSignTwist, smul_toSignTwist, map_smul (signTwist D q σ), smul_assoc,
-      map_smul (toSignTwist D q σ M)]
+instance : IsScalarTower K (QuantizedEnvelopingAlgebra D q) (SignTwist D q σ M) :=
+  inferInstanceAs (IsScalarTower K _ (CoeffTwist (signTwist D q σ).symm.toRingEquiv M))
 
 /-- A vector has sign `τ` and weight `λ` in the twist by `σ` if and only if it has sign `στ` and
 weight `λ` in the original module. -/

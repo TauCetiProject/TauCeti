@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.Weight
-import TauCeti.Algebra.Algebra.Tower
+public import TauCeti.RepresentationTheory.CoeffTwist
 import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
 
 /-!
@@ -46,19 +46,22 @@ open Module
 
 namespace TauCeti.QuantizedEnvelopingAlgebra
 
-/-- The module `M` with `U` acting through the Chevalley involution, which exchanges `Eᵢ` with `Fᵢ`
-and `K_y` with `K_(-y)`. -/
-@[expose] def ChevalleyTwist {ι X Y K : Type*} [AddCommGroup X] [AddCommGroup Y]
-    (_ : CartanDatum ι X Y) (_ : K) (M : Type*) : Type _ := M
-
 variable {ι X Y K : Type*} [AddCommGroup X] [AddCommGroup Y] [Field K] [DecidableEq ι]
   (D : CartanDatum ι X Y) (q : K)
-  (M : Type*) [AddCommGroup M] [Module (QuantizedEnvelopingAlgebra D q) M]
 
-noncomputable instance : AddCommGroup (ChevalleyTwist D q M) := inferInstanceAs (AddCommGroup M)
+/-- The module `M` with `U` acting through the Chevalley involution, which exchanges `Eᵢ` with `Fᵢ`
+and `K_y` with `K_(-y)`. -/
+def ChevalleyTwist (M : Type*) : Type _ :=
+  CoeffTwist (chevalleyInvolution D q).symm.toRingEquiv M
 
+variable (M : Type*) [AddCommGroup M] [Module (QuantizedEnvelopingAlgebra D q) M]
+
+noncomputable instance : AddCommGroup (ChevalleyTwist D q M) :=
+  inferInstanceAs (AddCommGroup (CoeffTwist (chevalleyInvolution D q).symm.toRingEquiv M))
+
+@[no_expose]
 noncomputable instance : Module (QuantizedEnvelopingAlgebra D q) (ChevalleyTwist D q M) :=
-  Module.compHom M (chevalleyInvolution D q).toAlgHom.toRingHom
+  inferInstanceAs (Module _ (CoeffTwist (chevalleyInvolution D q).symm.toRingEquiv M))
 
 variable {D q}
 
@@ -83,23 +86,26 @@ noncomputable def _root_.LinearMap.chevalleyTwistMap
 
 variable [Module K M] [Module K N]
 
-noncomputable instance : Module K (ChevalleyTwist D q M) := inferInstanceAs (Module K M)
+noncomputable instance : Module K (ChevalleyTwist D q M) :=
+  inferInstanceAs (Module K (CoeffTwist (chevalleyInvolution D q).symm.toRingEquiv M))
 
 variable (D q M) in
 /-- The identity map from `M` to its Chevalley twist. -/
-def chevalleyTwist : M ≃ₗ[K] ChevalleyTwist D q M := LinearEquiv.refl K M
+noncomputable def chevalleyTwist : M ≃ₗ[K] ChevalleyTwist D q M :=
+  CoeffTwist.ofLinearEquiv (chevalleyInvolution D q).symm M
 
 /-- An element `u` acts on the Chevalley twist as its image under the Chevalley involution acts
 on `M`. -/
 @[simp]
 theorem smul_chevalleyTwist (u : QuantizedEnvelopingAlgebra D q) (m : M) :
-    u • chevalleyTwist D q M m = chevalleyTwist D q M (chevalleyInvolution D q u • m) := (rfl)
+    u • chevalleyTwist D q M m = chevalleyTwist D q M (chevalleyInvolution D q u • m) :=
+  CoeffTwist.smul_ofLinearEquiv _ u m
 
 @[simp]
 theorem chevalleyTwist_symm_smul (u : QuantizedEnvelopingAlgebra D q) (x : ChevalleyTwist D q M) :
     (chevalleyTwist D q M).symm (u • x) =
-      chevalleyInvolution D q u • (chevalleyTwist D q M).symm x := by
-  rw [LinearEquiv.symm_apply_eq, ← smul_chevalleyTwist, LinearEquiv.apply_symm_apply]
+      chevalleyInvolution D q u • (chevalleyTwist D q M).symm x :=
+  CoeffTwist.ofLinearEquiv_symm_smul _ u x
 
 @[simp]
 theorem chevalleyTwistTwistEquiv_apply (m : M) :
@@ -123,7 +129,7 @@ theorem _root_.LinearMap.chevalleyTwistMap_chevalleyTwist
 variable [IsScalarTower K (QuantizedEnvelopingAlgebra D q) M]
 
 instance : IsScalarTower K (QuantizedEnvelopingAlgebra D q) (ChevalleyTwist D q M) :=
-  (chevalleyInvolution D q).toAlgHom.isScalarTower_compHom (M := M)
+  inferInstanceAs (IsScalarTower K _ (CoeffTwist (chevalleyInvolution D q).symm.toRingEquiv M))
 
 /-- A vector has weight `μ` in the Chevalley twist exactly when it has weight `-μ` in `M`. -/
 @[simp high]

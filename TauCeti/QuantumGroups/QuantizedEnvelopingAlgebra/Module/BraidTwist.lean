@@ -8,8 +8,8 @@ module
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.BraidOperator
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.IrreducibleIntegrable
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Coxeter
+public import TauCeti.RepresentationTheory.CoeffTwist
 import TauCeti.Algebra.Algebra.Basic
-import TauCeti.Algebra.Algebra.Tower
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.BraidOperator.DividedPower
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.BraidOperator.Positive
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.LocallyNilpotent
@@ -74,41 +74,46 @@ variable {ι X Y K : Type*} [AddCommGroup X] [AddCommGroup Y] [Field K] [Decidab
   {D : CartanDatum ι X Y} {q : K}
 
 /-- The module `M` with `U` acting through the braid operator `Tᵢ`. -/
-@[expose] def BraidTwist (_ : ∀ i, IsGenericQuantumParameter (q ^ D.symmetrizer i)) (_ : ι)
-    (M : Type*) : Type _ := M
+def BraidTwist (hgen : ∀ i, IsGenericQuantumParameter (q ^ D.symmetrizer i)) (i : ι)
+    (M : Type*) : Type _ := CoeffTwist (braidOperator hgen i).symm.toRingEquiv M
 
 variable (hgen : ∀ i, IsGenericQuantumParameter (q ^ D.symmetrizer i)) (i : ι)
   (M : Type*) [AddCommGroup M] [Module (QuantizedEnvelopingAlgebra D q) M]
 
-noncomputable instance : AddCommGroup (BraidTwist hgen i M) := inferInstanceAs (AddCommGroup M)
+noncomputable instance : AddCommGroup (BraidTwist hgen i M) :=
+  inferInstanceAs (AddCommGroup (CoeffTwist (braidOperator hgen i).symm.toRingEquiv M))
 
+@[no_expose]
 noncomputable instance : Module (QuantizedEnvelopingAlgebra D q) (BraidTwist hgen i M) :=
-  Module.compHom M (braidOperator hgen i).toAlgHom.toRingHom
+  inferInstanceAs (Module _ (CoeffTwist (braidOperator hgen i).symm.toRingEquiv M))
 
 variable [Module K M]
 
-noncomputable instance : Module K (BraidTwist hgen i M) := inferInstanceAs (Module K M)
+noncomputable instance : Module K (BraidTwist hgen i M) :=
+  inferInstanceAs (Module K (CoeffTwist (braidOperator hgen i).symm.toRingEquiv M))
 
 /-- The identity map from `M` to its twist by `Tᵢ`. -/
-def braidTwist : M ≃ₗ[K] BraidTwist hgen i M := LinearEquiv.refl K M
+noncomputable def braidTwist : M ≃ₗ[K] BraidTwist hgen i M :=
+  CoeffTwist.ofLinearEquiv (braidOperator hgen i).symm M
 
 variable {M}
 
 /-- An element `u` acts on the twist by `Tᵢ` as `Tᵢ(u)` acts on `M`. -/
 @[simp]
 theorem smul_braidTwist (u : QuantizedEnvelopingAlgebra D q) (m : M) :
-    u • braidTwist hgen i M m = braidTwist hgen i M (braidOperator hgen i u • m) := (rfl)
+    u • braidTwist hgen i M m = braidTwist hgen i M (braidOperator hgen i u • m) :=
+  CoeffTwist.smul_ofLinearEquiv _ u m
 
 @[simp]
 theorem braidTwist_symm_smul (u : QuantizedEnvelopingAlgebra D q) (x : BraidTwist hgen i M) :
     (braidTwist hgen i M).symm (u • x) =
-      braidOperator hgen i u • (braidTwist hgen i M).symm x := by
-  rw [LinearEquiv.symm_apply_eq, ← smul_braidTwist, LinearEquiv.apply_symm_apply]
+      braidOperator hgen i u • (braidTwist hgen i M).symm x :=
+  CoeffTwist.ofLinearEquiv_symm_smul _ u x
 
 variable [IsScalarTower K (QuantizedEnvelopingAlgebra D q) M]
 
 instance : IsScalarTower K (QuantizedEnvelopingAlgebra D q) (BraidTwist hgen i M) :=
-  (braidOperator hgen i).toAlgHom.isScalarTower_compHom (M := M)
+  inferInstanceAs (IsScalarTower K _ (CoeffTwist (braidOperator hgen i).symm.toRingEquiv M))
 
 /-- A vector has weight `μ` in the twist by `Tᵢ` exactly when it has weight `sᵢμ` in `M`. -/
 @[simp high]
