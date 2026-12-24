@@ -46,12 +46,8 @@ theorem MemLp.toLp_mem_topologicalClosure_span_range_iff {f : α → E} (hf : Me
   have hdist (s : Finset ι) (c : ι → 𝕜) (ε : ℝ) :
       dist (hf.toLp f) (∑ i ∈ s, c i • (hv i).toLp (v i)) < ε ↔
         eLpNorm (fun x ↦ f x - ∑ i ∈ s, c i • v i x) p μ < ENNReal.ofReal ε := by
-    have hsum := memLp_finsetSum s fun i _ ↦ (hv i).const_smul (c i)
-    have h : ∑ i ∈ s, c i • (hv i).toLp (v i) = hsum.toLp _ :=
-      (Finset.sum_congr rfl fun i _ ↦ (MemLp.toLp_const_smul (c i) (hv i)).symm).trans
-        (hsum.toLp_finsetSum fun i ↦ (hv i).const_smul (c i)).symm
-    rw [h, ← edist_lt_ofReal, Lp.edist_toLp_toLp]
-    simp only [Pi.sub_def, Pi.smul_apply]
+    rw [← edist_lt_ofReal, Lp.edist_def,
+      eLpNorm_congr_ae (hf.coeFn_toLp.sub (Lp.coeFn_finsetSum_smul_toLp hv c)), Pi.sub_def]
   rw [← SetLike.mem_coe, Submodule.topologicalClosure_coe, Metric.mem_closure_iff]
   refine forall₂_congr fun ε _ ↦ ⟨?_, fun ⟨s, c, h⟩ ↦ ⟨_, Submodule.sum_mem _ fun i _ ↦
     Submodule.smul_mem _ (c i) (Submodule.subset_span (mem_range_self i)), (hdist s c ε).2 h⟩⟩

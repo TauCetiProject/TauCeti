@@ -180,13 +180,12 @@ theorem iInf_integral_sq_rpow_sub_sum {ι : Type*} [Fintype ι] {q : ℝ} (hq : 
   rw [← hcompl]
   ring
 
-/-- **Approximation of a power by finitely many powers.** For `q > -1/2`, distinct exponents
-`λₖ > -1/2` and `ε > 0`, some combination of the `x ^ λₖ`, `k ∈ s`, is within `ε` of `x ^ q` in
-the `L²[0, 1]` seminorm if and only if
+/-- **Approximation of a power by finitely many powers.** For `q > -1/2`, `ε > 0` and a finite set
+`s` on which the exponents `λₖ` are distinct and greater than `-1/2`, some combination of the
+`x ^ λₖ`, `k ∈ s`, is within `ε` of `x ^ q` in the `L²[0, 1]` seminorm if and only if
 `(2q + 1)⁻¹ ∏_{k ∈ s} ((q - λₖ) / (q + λₖ + 1)) ^ 2 < ε ^ 2`. -/
 theorem exists_eLpNorm_rpow_sub_lt_iff_prod {ι : Type*} {q : ℝ} (hq : -1 / 2 < q) {lam : ι → ℝ}
-    (hlam : ∀ k, -1 / 2 < lam k) (hinj : Function.Injective lam) (s : Finset ι) {ε : ℝ}
-    (hε : 0 < ε) :
+    {s : Finset ι} (hlam : ∀ k ∈ s, -1 / 2 < lam k) (hinj : InjOn lam s) {ε : ℝ} (hε : 0 < ε) :
     (∃ c : ι → ℝ, eLpNorm (fun x ↦ x ^ q - ∑ k ∈ s, c k * x ^ lam k) 2
         (volume.restrict (Icc 0 1)) < ENNReal.ofReal ε) ↔
       (2 * q + 1)⁻¹ * ∏ k ∈ s, ((q - lam k) / (q + lam k + 1)) ^ 2 < ε ^ 2 := by
@@ -197,7 +196,7 @@ theorem exists_eLpNorm_rpow_sub_lt_iff_prod {ι : Type*} {q : ℝ} (hq : -1 / 2 
       ∫ x in (0 : ℝ)..1, (x ^ q - ∑ k : s, c k * x ^ lam k) ^ 2 < ε ^ 2 := by
     have hF : MemLp (fun x ↦ x ^ q - ∑ k ∈ s, c k * x ^ lam k) 2 (volume.restrict (Ioo 0 1)) :=
       (memLp_two_rpow_Ioo hq).sub
-        (memLp_finsetSum _ fun k _ ↦ (memLp_two_rpow_Ioo (hlam k)).const_mul (c k))
+        (memLp_finsetSum _ fun k hk ↦ (memLp_two_rpow_Ioo (hlam k hk)).const_mul (c k))
     have hs (x : ℝ) := s.sum_coe_sort fun k ↦ c k * x ^ lam k
     simp_rw [hs]
     rw [← L2.norm_sq_eq_intervalIntegral_sq_of_ae_eq zero_le_one hF.coeFn_toLp,
@@ -207,8 +206,8 @@ theorem exists_eLpNorm_rpow_sub_lt_iff_prod {ι : Type*} {q : ℝ} (hq : -1 / 2 
       ∫ x in (0 : ℝ)..1, (x ^ q - ∑ k, c k * x ^ lam k) ^ 2) :=
     ⟨0, forall_mem_range.2 fun _ ↦
       intervalIntegral.integral_nonneg zero_le_one fun _ _ ↦ sq_nonneg _⟩
-  rw [← s.prod_coe_sort, ← iInf_integral_sq_rpow_sub_sum hq (fun k : s ↦ hlam k)
-    (hinj.comp Subtype.val_injective), ciInf_lt_iff hbdd,
+  rw [← s.prod_coe_sort, ← iInf_integral_sq_rpow_sub_sum hq (fun k : s ↦ hlam k k.property)
+    hinj.injective, ciInf_lt_iff hbdd,
     (Subtype.val_injective.surjective_comp_right (γ := ℝ)).exists]
   exact exists_congr hnorm
 

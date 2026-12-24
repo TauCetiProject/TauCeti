@@ -88,7 +88,7 @@ theorem forall_exists_eLpNorm_rpow_sub_lt_iff (hq : -1 / 2 < q) (hlam : ∀ k, -
     prod_anti_set_of_le_one₀ (fun k ↦ sub_nonneg.2 (hu1 k)) fun k ↦ sub_le_self _ (hu0 k)
   have hprod (s : Finset ι) : 0 ≤ ∏ k ∈ s, (1 - u k) := prod_nonneg fun k _ ↦ sub_nonneg.2 (hu1 k)
   have key {ε : ℝ} (hε : 0 < ε) (s : Finset ι) :=
-    exists_eLpNorm_rpow_sub_lt_iff_prod hq hlam hinj s hε
+    exists_eLpNorm_rpow_sub_lt_iff_prod (s := s) hq (fun k _ ↦ hlam k) hinj.injOn hε
   simp_rw [hu] at key
   refine ⟨fun h ↦ ?_, fun h ε hε ↦ ?_⟩
   · refine tendsto_atTop_isGLB hanti ⟨forall_mem_range.2 hprod, fun B hB ↦ ?_⟩
