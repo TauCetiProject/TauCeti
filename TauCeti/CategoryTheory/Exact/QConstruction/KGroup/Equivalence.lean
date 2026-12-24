@@ -28,6 +28,9 @@ This file shows that the result does not depend on the replacement. Let `e : E �
 * Two replacements `e : E ≃ E₁` and `e' : E ≃ E₂` of the same exact category are compared by
   `e.kGroupCompare e' n : K_n(E₁) ≃* K_n(E₂)`. The comparisons satisfy the identity and cocycle laws
   and are natural in conflation-exact functors.
+* An exact equivalence `h : E ≃ E'` induces an isomorphism
+  `e.kGroupMapEquiv f h n : K_n(E₁) ≃* K_n(E₁')`; the comparison is the case where `h` is the
+  identity.
 * In degree zero, `e.exactK0MulEquivKGroup` identifies the Grothendieck group `ExactK0 E` with
   `K₀(E₁)`, naturally in conflation-exact functors and compatibly with the comparisons.
 
@@ -41,6 +44,8 @@ equivalence `e.classifyingSpaceQCompare e'`.
   along exact equivalences.
 * `TauCeti.ExactEquiv.kGroupCompare` and `TauCeti.ExactEquiv.classifyingSpaceQCompare`: the
   comparison of two exact categories equivalent to the same one.
+* `TauCeti.ExactEquiv.kGroupMapEquiv`: the isomorphism of K-groups of an exact equivalence,
+  transported along exact equivalences.
 * `TauCeti.ExactEquiv.exactK0MulEquivKGroup`: the comparison with the Grothendieck group.
 
 ## Main results
@@ -95,6 +100,8 @@ theorem kGroupEquiv_apply (h : ExactEquiv E E') (n : ℕ) (x : E.KGroup n) :
 @[simp]
 theorem kGroupEquiv_symm (h : ExactEquiv E E') (n : ℕ) :
     (h.kGroupEquiv n).symm = h.symm.kGroupEquiv n :=
+  -- Both sides are built from the same two maps: `MonoidHom.toMulEquiv` takes the inverse map as an
+  -- argument, and the functor and the inverse of `h.symm` are by definition those of `h`, swapped.
   (rfl)
 
 /-- The identity exact equivalence induces the identity of the K-groups. -/
@@ -172,36 +179,42 @@ theorem homotopic_classifyingSpaceMap_qMap_square (e : ExactEquiv E E₁) (f : E
 
 /-- **Comparison of classifying spaces.** Two exact categories `E₁` and `E₂` equivalent to the same
 exact category have homotopy equivalent classifying spaces `BQ(E₁)` and `BQ(E₂)`, through the
-transported identity functors. -/
+Q-equivalence of the exact equivalence `e.symm.trans e'`. -/
 noncomputable def classifyingSpaceQCompare (e : ExactEquiv E E₁) (e' : ExactEquiv E E₂) :
-    ContinuousMap.HomotopyEquiv E₁.classifyingSpaceQ E₂.classifyingSpaceQ where
-  toFun := (e.qMap e' (IsConflationExact.id (E := E))).classifyingSpaceMap.hom
-  invFun := (e'.qMap e (IsConflationExact.id (E := E))).classifyingSpaceMap.hom
-  left_inv := (homotopic_classifyingSpaceMap_qMap_comp e e' e _ _).trans
-    (homotopic_classifyingSpaceMap_qMap_id e)
-  right_inv := (homotopic_classifyingSpaceMap_qMap_comp e' e e' _ _).trans
-    (homotopic_classifyingSpaceMap_qMap_id e')
+    ContinuousMap.HomotopyEquiv E₁.classifyingSpaceQ E₂.classifyingSpaceQ :=
+  (e.symm.trans e').qEquivalence.classifyingSpaceHomotopyEquiv
 
 /-- The comparison of classifying spaces is the map of the transported identity functor. -/
 @[simp]
 theorem classifyingSpaceQCompare_toFun (e : ExactEquiv E E₁) (e' : ExactEquiv E E₂) :
     (e.classifyingSpaceQCompare e').toFun =
       (e.qMap e' (IsConflationExact.id (E := E))).classifyingSpaceMap.hom :=
-  (rfl)
+  -- The functors `e.equiv.inverse ⋙ e'.equiv.functor` and
+  -- `e.equiv.inverse ⋙ 𝟭 C ⋙ e'.equiv.functor` agree by definition (`Functor.id_comp`).
+  ContinuousMap.ext fun x ↦ (e.symm.trans e').qEquivalence.classifyingSpaceHomotopyEquiv_apply x
 
 /-- The homotopy inverse of the comparison of classifying spaces is the comparison in the other
 direction. -/
 @[simp]
 theorem classifyingSpaceQCompare_symm (e : ExactEquiv E E₁) (e' : ExactEquiv E E₂) :
     (e.classifyingSpaceQCompare e').symm = e'.classifyingSpaceQCompare e :=
-  (rfl)
+  -- Both sides consist of the classifying-space maps of the same two Q-functors: the functor and
+  -- the inverse of `e'.symm.trans e` are by definition those of `e.symm.trans e'`, swapped.
+  ContinuousMap.HomotopyEquiv.ext
+    (ContinuousMap.ext fun x ↦
+      ((e.symm.trans e').qEquivalence.classifyingSpaceHomotopyEquiv_symm_apply x).trans
+        ((e'.symm.trans e).qEquivalence.classifyingSpaceHomotopyEquiv_apply x).symm)
+    (ContinuousMap.ext fun x ↦
+      ((e.symm.trans e').qEquivalence.classifyingSpaceHomotopyEquiv_apply x).trans
+        ((e'.symm.trans e).qEquivalence.classifyingSpaceHomotopyEquiv_symm_apply x).symm)
 
 /-- **The cocycle law for classifying spaces**, up to homotopy. -/
 theorem homotopic_classifyingSpaceQCompare_comp (e : ExactEquiv E E₁) (e' : ExactEquiv E E₂)
     (e'' : ExactEquiv E E₃) :
     ((e'.classifyingSpaceQCompare e'').toFun.comp (e.classifyingSpaceQCompare e').toFun).Homotopic
-      (e.classifyingSpaceQCompare e'').toFun :=
-  homotopic_classifyingSpaceMap_qMap_comp e e' e'' _ _
+      (e.classifyingSpaceQCompare e'').toFun := by
+  simpa only [classifyingSpaceQCompare_toFun] using
+    homotopic_classifyingSpaceMap_qMap_comp e e' e'' IsConflationExact.id IsConflationExact.id
 
 /-- **Naturality of the comparison of classifying spaces**, up to homotopy. -/
 theorem homotopic_classifyingSpaceMap_qMap_comp_classifyingSpaceQCompare (e : ExactEquiv E E₁)
@@ -295,12 +308,6 @@ theorem kGroupCompare_self (e : ExactEquiv E E₁) (n : ℕ) :
     e.kGroupCompare e n = MulEquiv.refl _ :=
   MulEquiv.ext fun x ↦ by simp [kGroupCompare_apply]
 
-/-- The inverse of the comparison is the comparison in the other direction. -/
-@[simp]
-theorem kGroupCompare_symm (e : ExactEquiv E E₁) (e' : ExactEquiv E E₂) (n : ℕ) :
-    (e.kGroupCompare e' n).symm = e'.kGroupCompare e n :=
-  (rfl)
-
 /-- **Naturality of the comparison.** The comparisons identify the maps of K-groups of a
 conflation-exact functor transported along different exact equivalences. -/
 theorem kGroupMap_kGroupCompare (e : ExactEquiv E E₁) (e' : ExactEquiv E E₂)
@@ -322,6 +329,14 @@ theorem kGroupCompare_trans (e : ExactEquiv E E₁) (e' : ExactEquiv E E₂) (e'
     rw [MulEquiv.trans_apply, kGroupCompare_apply e', kGroupMap_kGroupCompare e e' e e'',
       kGroupMap_id, MonoidHom.id_apply]
 
+/-- The inverse of the comparison is the comparison in the other direction. -/
+@[simp]
+theorem kGroupCompare_symm (e : ExactEquiv E E₁) (e' : ExactEquiv E E₂) (n : ℕ) :
+    (e.kGroupCompare e' n).symm = e'.kGroupCompare e n :=
+  MulEquiv.ext fun x ↦ by
+    rw [MulEquiv.symm_apply_eq, ← MulEquiv.trans_apply, kGroupCompare_trans, kGroupCompare_self,
+      MulEquiv.refl_apply]
+
 /-- Compared with `E₁` itself, the K-groups of an exact category equivalent to `E₁` are identified
 by the isomorphism of the exact equivalence. -/
 @[simp]
@@ -329,6 +344,49 @@ theorem kGroupCompare_refl_left (h : ExactEquiv E₁ E₂) (n : ℕ) :
     (ExactEquiv.refl E₁).kGroupCompare h n = h.kGroupEquiv n :=
   MulEquiv.ext fun x ↦ (kGroupEquiv_apply _ n x).trans <|
     DFunLike.congr_fun (KGroup.map_eq_of_iso _ h.isConflationExact (Functor.leftUnitor _) n) x
+
+/-- **The isomorphism of K-groups transported along exact equivalences.** For exact equivalences
+`e : E ≃ E₁` and `f : E' ≃ E₁'`, an exact equivalence `h : E ≃ E'` induces an isomorphism
+`K_n(E₁) ≃* K_n(E₁')`: the comparison of `E₁` and `E₁'` as replacements of `E`. -/
+noncomputable def kGroupMapEquiv (e : ExactEquiv E E₁) (f : ExactEquiv E' E₁') (h : ExactEquiv E E')
+    (n : ℕ) : E₁.KGroup n ≃* E₁'.KGroup n :=
+  e.kGroupCompare (h.trans f) n
+
+/-- The transported isomorphism of an exact equivalence is the transported map of its functor. -/
+@[simp]
+theorem kGroupMapEquiv_apply (e : ExactEquiv E E₁) (f : ExactEquiv E' E₁') (h : ExactEquiv E E')
+    (n : ℕ) (x : E₁.KGroup n) :
+    e.kGroupMapEquiv f h n x = e.kGroupMap f h.isConflationExact n x :=
+  DFunLike.congr_fun (KGroup.map_eq_of_iso _ (e.isConflationExact_conj f h.isConflationExact)
+    (Iso.refl (e.equiv.inverse ⋙ h.equiv.functor ⋙ f.equiv.functor)) n) x
+
+/-- The transported isomorphism of the identity exact equivalence is the comparison. -/
+@[simp]
+theorem kGroupMapEquiv_refl (e : ExactEquiv E E₁) (e' : ExactEquiv E E₂) (n : ℕ) :
+    e.kGroupMapEquiv e' (ExactEquiv.refl E) n = e.kGroupCompare e' n :=
+  MulEquiv.ext fun x ↦ by
+    rw [kGroupMapEquiv_apply, kGroupCompare_apply]
+    exact DFunLike.congr_fun (kGroupMap_eq_of_iso e e' _ _ (Iso.refl (𝟭 C)) n) x
+
+/-- The transported isomorphism of a composite of exact equivalences is the composite of the
+transported isomorphisms. -/
+theorem kGroupMapEquiv_trans (e : ExactEquiv E E₁) (f : ExactEquiv E' E₁') (g : ExactEquiv E'' E₁'')
+    (h : ExactEquiv E E') (h' : ExactEquiv E' E'') (n : ℕ) :
+    e.kGroupMapEquiv g (h.trans h') n =
+      (e.kGroupMapEquiv f h n).trans (f.kGroupMapEquiv g h' n) :=
+  MulEquiv.ext fun x ↦ by
+    rw [MulEquiv.trans_apply, kGroupMapEquiv_apply, kGroupMapEquiv_apply, kGroupMapEquiv_apply]
+    exact DFunLike.congr_fun (kGroupMap_comp e f g h.isConflationExact h'.isConflationExact n) x
+
+/-- The inverse of the transported isomorphism of `h` is that of the inverse of `h`. -/
+@[simp]
+theorem kGroupMapEquiv_symm (e : ExactEquiv E E₁) (f : ExactEquiv E' E₁') (h : ExactEquiv E E')
+    (n : ℕ) : (e.kGroupMapEquiv f h n).symm = f.kGroupMapEquiv e h.symm n :=
+  MulEquiv.ext fun x ↦ by
+    rw [MulEquiv.symm_apply_eq, kGroupMapEquiv_apply, kGroupMapEquiv_apply]
+    exact (DFunLike.congr_fun ((kGroupMap_comp f e f _ h.isConflationExact n).symm.trans
+      ((kGroupMap_eq_of_iso f f _ IsConflationExact.id h.equiv.counitIso n).trans
+        (f.kGroupMap_id n))) x).symm
 
 /-! #### The Grothendieck group -/
 

@@ -83,11 +83,6 @@ def self {C : Type w} [SmallCategory C] [Preadditive C] [HasZeroObject C] [HasBi
   exactStructure := E
   exactEquiv := ExactEquiv.refl E
 
-/-- Every object of a small exact model of a zero exact category is zero. -/
-theorem isZero_carrier {E : ExactStructure C} (M : SmallExactModel.{w} E)
-    (h : ∀ X : C, IsZero X) (Y : M.carrier) : IsZero Y :=
-  (M.exactEquiv.equiv.functor.map_isZero (h _)).of_iso (M.exactEquiv.equiv.counitIso.app Y).symm
-
 open scoped CategoryTheory.SmallModel in
 /-- **The small exact model of an essentially small exact category**: Mathlib's small model
 `CategoryTheory.SmallModel C`, with the preadditive structure and finite biproducts transported

@@ -52,11 +52,13 @@ example : Nonempty (SmallExactModel.{u} (ExactStructure.split (FGModuleCat.{v} P
 /-- The K-groups of the finitely generated modules over the zero ring vanish. -/
 example (n : ℕ) : Subsingleton
     ((ExactStructure.split (FGModuleCat.{v} PUnit.{u + 1})).SmallKGroup.{u} n) :=
-  SmallExactModel.subsingleton_kGroup _ (fun X ↦
-    haveI := Module.subsingleton PUnit.{u + 1} X.obj
-    IsZero.of_full_of_faithful_of_isZero
-      (forget₂ (FGModuleCat.{v} PUnit.{u + 1}) (ModuleCat.{v} PUnit.{u + 1})) X
-      (ModuleCat.isZero_of_subsingleton X.obj)) n
+  let M := SmallExactModel.ofEssentiallySmall.{u}
+    (ExactStructure.split (FGModuleCat.{v} PUnit.{u + 1}))
+  M.exactStructure.subsingleton_kGroup (fun Y ↦
+    let F := M.exactEquiv.equiv.inverse ⋙
+      forget₂ (FGModuleCat.{v} PUnit.{u + 1}) (ModuleCat.{v} PUnit.{u + 1})
+    haveI := Module.subsingleton PUnit.{u + 1} (F.obj Y)
+    IsZero.of_full_of_faithful_of_isZero F Y (ModuleCat.isZero_of_subsingleton (F.obj Y))) n
 
 end Existence
 

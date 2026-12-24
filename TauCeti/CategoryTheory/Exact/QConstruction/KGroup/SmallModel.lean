@@ -18,22 +18,20 @@ its small exact model `TauCeti.SmallExactModel.ofEssentiallySmall E`, and lie in
 Likewise `E.smallClassifyingSpaceQ` and `E.SmallKTheorySpace` are the classifying space `BQ` and the
 K-theory space `Ω BQ` of the model.
 
-These are abbreviations, so the results on K-groups of small exact categories apply to them
+These types are abbreviations, so the results on K-groups of small exact categories apply to them
 directly: for example `TauCeti.ExactStructure.homotopyGroupKTheorySpaceMulEquiv` identifies the
 homotopy groups of `E.SmallKTheorySpace` with the groups `E.SmallKGroup n`. The maps between them
-are likewise instances of the constructions for exact equivalences in
+are instances of the constructions for exact equivalences in
 `TauCeti/CategoryTheory/Exact/QConstruction/KGroup/Equivalence.lean`:
 
 * `SmallKGroup.map hF n` is the map of a conflation-exact functor `F`, between exact categories in
-  arbitrary universes. It is functorial and invariant under isomorphisms of functors by
-  `TauCeti.ExactEquiv.kGroupMap_id`, `TauCeti.ExactEquiv.kGroupMap_comp` and
-  `TauCeti.ExactEquiv.kGroupMap_eq_of_iso`.
+  arbitrary universes. It is functorial and invariant under isomorphisms of functors.
 * `SmallKGroup.equivOfModel M n` identifies `E.SmallKGroup n` with the K-group of any other small
-  exact model `M`. These identifications are natural by
-  `TauCeti.ExactEquiv.kGroupMap_kGroupCompare` and compatible with each other by
-  `TauCeti.ExactEquiv.kGroupCompare_trans`, so the K-groups do not depend on the model.
+  exact model `M`. These identifications are natural and compatible with the comparisons of the
+  models, so the K-groups do not depend on the model.
+* `SmallKGroup.mapEquiv h n` is the isomorphism induced by an exact equivalence `h`.
 * `SmallKGroup.exactK0MulEquiv E` identifies the Grothendieck group `ExactK0 E` with
-  `E.SmallKGroup 0`, naturally by `TauCeti.ExactEquiv.kGroupMap_exactK0MulEquivKGroup`.
+  `E.SmallKGroup 0`, naturally in conflation-exact functors.
 
 ## Main definitions
 
@@ -48,9 +46,13 @@ are likewise instances of the constructions for exact equivalences in
 
 ## Main results
 
-* `TauCeti.SmallExactModel.contractibleSpace_classifyingSpaceQ`,
-  `TauCeti.SmallExactModel.subsingleton_kGroup`: for a zero exact category, every small exact model
-  has contractible `BQ` and vanishing K-groups.
+* `TauCeti.ExactStructure.SmallKGroup.map_id`, `TauCeti.ExactStructure.SmallKGroup.map_comp`,
+  `TauCeti.ExactStructure.SmallKGroup.map_eq_of_iso`: functoriality and invariance under
+  isomorphism.
+* `TauCeti.ExactStructure.SmallKGroup.equivOfModel_symm_trans_equivOfModel`,
+  `TauCeti.ExactStructure.SmallKGroup.kGroupMap_equivOfModel`: the cocycle law and naturality of
+  the identifications with the K-groups of small exact models.
+* `TauCeti.ExactStructure.SmallKGroup.map_exactK0MulEquiv`: naturality in degree zero.
 
 ## References
 
@@ -63,17 +65,16 @@ public section
 
 open CategoryTheory Limits
 
-universe w v v' u u'
+universe w v v' v'' v₃ u u' u'' u₃
 
-namespace TauCeti
+namespace TauCeti.ExactStructure
 
 variable {C : Type u} [Category.{v} C] [Preadditive C] [HasZeroObject C] [HasBinaryBiproducts C]
   {D : Type u'} [Category.{v'} D] [Preadditive D] [HasZeroObject D] [HasBinaryBiproducts D]
-
-namespace ExactStructure
+  {K : Type u''} [Category.{v''} K] [Preadditive K] [HasZeroObject K] [HasBinaryBiproducts K]
 
 variable (E : ExactStructure C) [EssentiallySmall.{w} C] {E' : ExactStructure D}
-  [EssentiallySmall.{w} D]
+  [EssentiallySmall.{w} D] {E'' : ExactStructure K} [EssentiallySmall.{w} K]
 
 /-- **The classifying space `BQ(E)` of an essentially small exact category**: that of its small
 exact model `TauCeti.SmallExactModel.ofEssentiallySmall E`. For any other small exact model `M`, it
@@ -95,64 +96,207 @@ abbrev SmallKGroup (n : ℕ) : Type w :=
 
 variable {E}
 
+namespace SmallKGroup
+
+/-! ### Conflation-exact functors -/
+
+section Map
+
+variable {F G : C ⥤ D} {H : D ⥤ K} [F.Additive] [G.Additive] [H.Additive]
+
 /-- **The map of K-groups of a conflation-exact functor** between essentially small exact
 categories. -/
-noncomputable abbrev SmallKGroup.map {F : C ⥤ D} [F.Additive] (hF : E.IsConflationExact E' F)
-    (n : ℕ) : E.SmallKGroup n →* E'.SmallKGroup n :=
+noncomputable def map (hF : E.IsConflationExact E' F) (n : ℕ) :
+    E.SmallKGroup n →* E'.SmallKGroup n :=
   (SmallExactModel.ofEssentiallySmall.{w} E).exactEquiv.kGroupMap
     (SmallExactModel.ofEssentiallySmall.{w} E').exactEquiv hF n
 
-/-- **Independence of the model.** The K-groups of an essentially small exact category are those of
-any small exact model `M`. -/
-noncomputable abbrev SmallKGroup.equivOfModel (M : SmallExactModel.{w} E) (n : ℕ) :
-    E.SmallKGroup n ≃* M.exactStructure.KGroup n :=
-  (SmallExactModel.ofEssentiallySmall.{w} E).exactEquiv.kGroupCompare M.exactEquiv n
-
-/-- **Exact equivalences induce isomorphisms of K-groups**, for essentially small exact categories
-in arbitrary universes. -/
-noncomputable def SmallKGroup.mapEquiv (h : ExactEquiv E E') (n : ℕ) :
-    E.SmallKGroup n ≃* E'.SmallKGroup n :=
-  (SmallKGroup.map h.isConflationExact n).toMulEquiv (SmallKGroup.map h.inverse_isConflationExact n)
-    (by rw [← ExactEquiv.kGroupMap_comp, ExactEquiv.kGroupMap_eq_of_iso _ _ _
-      IsConflationExact.id h.equiv.unitIso.symm, ExactEquiv.kGroupMap_id])
-    (by rw [← ExactEquiv.kGroupMap_comp, ExactEquiv.kGroupMap_eq_of_iso _ _ _
-      IsConflationExact.id h.equiv.counitIso, ExactEquiv.kGroupMap_id])
-
-/-- The isomorphism of K-groups of an exact equivalence is the map induced by its functor. -/
-@[simp]
-theorem SmallKGroup.mapEquiv_apply (h : ExactEquiv E E') (n : ℕ) (x : E.SmallKGroup n) :
-    SmallKGroup.mapEquiv h n x = SmallKGroup.map h.isConflationExact n x :=
-  (rfl)
-
-/-- The inverse of the isomorphism of K-groups of an exact equivalence is the map induced by its
-inverse functor. -/
-@[simp]
-theorem SmallKGroup.mapEquiv_symm (h : ExactEquiv E E') (n : ℕ) :
-    (SmallKGroup.mapEquiv h n).symm = SmallKGroup.mapEquiv.{w} h.symm n :=
+/-- The map of K-groups of `F` is that of `F` transported to the small exact models. -/
+theorem map_def (hF : E.IsConflationExact E' F) (n : ℕ) :
+    map.{w} hF n = (SmallExactModel.ofEssentiallySmall.{w} E).exactEquiv.kGroupMap
+      (SmallExactModel.ofEssentiallySmall.{w} E').exactEquiv hF n :=
   (rfl)
 
 variable (E) in
+/-- The identity functor induces the identity of the K-groups. -/
+@[simp]
+theorem map_id (n : ℕ) :
+    map.{w} (IsConflationExact.id (E := E)) n = MonoidHom.id (E.SmallKGroup n) := by
+  rw [map_def, ExactEquiv.kGroupMap_id]
+
+/-- **Functoriality.** A composite of conflation-exact functors induces the composite of the maps
+of K-groups. -/
+theorem map_comp (hF : E.IsConflationExact E' F) (hH : E'.IsConflationExact E'' H) (n : ℕ) :
+    map.{w} (hF.comp hH) n = (map hH n).comp (map hF n) := by
+  simp only [map_def]
+  exact ExactEquiv.kGroupMap_comp _ _ _ hF hH n
+
+/-- **Isomorphic conflation-exact functors induce the same map of K-groups.** -/
+theorem map_eq_of_iso (hF : E.IsConflationExact E' F) (hG : E.IsConflationExact E' G) (α : F ≅ G)
+    (n : ℕ) : map.{w} hF n = map hG n := by
+  simp only [map_def]
+  exact ExactEquiv.kGroupMap_eq_of_iso _ _ hF hG α n
+
+/-- **Commuting squares.** A square of conflation-exact functors that commutes up to a natural
+isomorphism gives a commuting square of maps of K-groups. -/
+theorem map_square {D' : Type u₃} [Category.{v₃} D'] [Preadditive D'] [HasZeroObject D']
+    [HasBinaryBiproducts D'] [EssentiallySmall.{w} D'] {E₃ : ExactStructure D'} {F' : C ⥤ D'}
+    {H' : D' ⥤ K} [F'.Additive] [H'.Additive] (hF : E.IsConflationExact E' F)
+    (hH : E'.IsConflationExact E'' H) (hF' : E.IsConflationExact E₃ F')
+    (hH' : E₃.IsConflationExact E'' H') (α : F ⋙ H ≅ F' ⋙ H') (n : ℕ) :
+    (map.{w} hH n).comp (map hF n) = (map hH' n).comp (map hF' n) := by
+  rw [← map_comp, ← map_comp, map_eq_of_iso (hF.comp hH) (hF'.comp hH') α]
+
+/-- The map of K-groups of `F` sends the loop class of `X` to the loop class of `F X`. -/
+@[simp]
+theorem map_loopClass (hF : E.IsConflationExact E' F) (X : C) :
+    map.{w} hF 0 ((SmallExactModel.ofEssentiallySmall.{w} E).exactStructure.loopClass
+        ((SmallExactModel.ofEssentiallySmall.{w} E).exactEquiv.equiv.functor.obj X)) =
+      (SmallExactModel.ofEssentiallySmall.{w} E').exactStructure.loopClass
+        ((SmallExactModel.ofEssentiallySmall.{w} E').exactEquiv.equiv.functor.obj (F.obj X)) := by
+  rw [map_def, ExactEquiv.kGroupMap_loopClass]
+
+end Map
+
+/-! ### Independence of the model -/
+
+section Model
+
+/-- **Independence of the model.** The K-groups of an essentially small exact category are those of
+any small exact model `M`. -/
+noncomputable def equivOfModel (M : SmallExactModel.{w} E) (n : ℕ) :
+    E.SmallKGroup n ≃* M.exactStructure.KGroup n :=
+  (SmallExactModel.ofEssentiallySmall.{w} E).exactEquiv.kGroupCompare M.exactEquiv n
+
+/-- The identification with the K-groups of `M` is the comparison of the two small exact models. -/
+theorem equivOfModel_def (M : SmallExactModel.{w} E) (n : ℕ) :
+    equivOfModel M n =
+      (SmallExactModel.ofEssentiallySmall.{w} E).exactEquiv.kGroupCompare M.exactEquiv n :=
+  (rfl)
+
+variable (E) in
+/-- For the model that defines the K-groups, the identification is the identity. -/
+@[simp]
+theorem equivOfModel_ofEssentiallySmall (n : ℕ) :
+    equivOfModel (SmallExactModel.ofEssentiallySmall.{w} E) n = MulEquiv.refl _ := by
+  rw [equivOfModel_def, ExactEquiv.kGroupCompare_self]
+
+/-- **The cocycle law.** The identifications with the K-groups of two small exact models differ by
+the comparison of the models. -/
+@[simp]
+theorem equivOfModel_symm_trans_equivOfModel (M M' : SmallExactModel.{w} E) (n : ℕ) :
+    (equivOfModel M n).symm.trans (equivOfModel M' n) =
+      M.exactEquiv.kGroupCompare M'.exactEquiv n := by
+  rw [equivOfModel_def, equivOfModel_def, ExactEquiv.kGroupCompare_symm,
+    ExactEquiv.kGroupCompare_trans]
+
+/-- **Naturality in conflation-exact functors.** The identifications with the K-groups of small
+exact models carry the map of K-groups of `F` to its transported map. -/
+theorem kGroupMap_equivOfModel {F : C ⥤ D} [F.Additive] (M : SmallExactModel.{w} E)
+    (M' : SmallExactModel.{w} E') (hF : E.IsConflationExact E' F) (n : ℕ) (x : E.SmallKGroup n) :
+    M.exactEquiv.kGroupMap M'.exactEquiv hF n (equivOfModel M n x) =
+      equivOfModel M' n (map hF n x) := by
+  rw [equivOfModel_def, equivOfModel_def, map_def]
+  exact ExactEquiv.kGroupMap_kGroupCompare _ _ _ _ hF n x
+
+end Model
+
+/-! ### Exact equivalences -/
+
+section MapEquiv
+
+/-- **Exact equivalences induce isomorphisms of K-groups**, for essentially small exact categories
+in arbitrary universes. -/
+noncomputable def mapEquiv (h : ExactEquiv E E') (n : ℕ) :
+    E.SmallKGroup n ≃* E'.SmallKGroup n :=
+  (SmallExactModel.ofEssentiallySmall.{w} E).exactEquiv.kGroupMapEquiv
+    (SmallExactModel.ofEssentiallySmall.{w} E').exactEquiv h n
+
+/-- The isomorphism of K-groups of `h` is that of `h` transported to the small exact models. -/
+theorem mapEquiv_def (h : ExactEquiv E E') (n : ℕ) :
+    mapEquiv.{w} h n = (SmallExactModel.ofEssentiallySmall.{w} E).exactEquiv.kGroupMapEquiv
+      (SmallExactModel.ofEssentiallySmall.{w} E').exactEquiv h n :=
+  (rfl)
+
+/-- The isomorphism of K-groups of an exact equivalence is the map induced by its functor. -/
+@[simp]
+theorem mapEquiv_apply (h : ExactEquiv E E') (n : ℕ) (x : E.SmallKGroup n) :
+    mapEquiv h n x = map h.isConflationExact n x := by
+  rw [mapEquiv_def, map_def, ExactEquiv.kGroupMapEquiv_apply]
+
+/-- The inverse of the isomorphism of K-groups of an exact equivalence is the isomorphism of its
+inverse. -/
+@[simp]
+theorem mapEquiv_symm (h : ExactEquiv E E') (n : ℕ) :
+    (mapEquiv h n).symm = mapEquiv.{w} h.symm n := by
+  rw [mapEquiv_def, mapEquiv_def, ExactEquiv.kGroupMapEquiv_symm]
+
+variable (E) in
+/-- The identity exact equivalence induces the identity of the K-groups. -/
+@[simp]
+theorem mapEquiv_refl (n : ℕ) :
+    mapEquiv.{w} (ExactEquiv.refl E) n = MulEquiv.refl (E.SmallKGroup n) := by
+  rw [mapEquiv_def, ExactEquiv.kGroupMapEquiv_refl, ExactEquiv.kGroupCompare_self]
+
+/-- A composite of exact equivalences induces the composite isomorphism of K-groups. -/
+theorem mapEquiv_trans (h : ExactEquiv E E') (h' : ExactEquiv E' E'') (n : ℕ) :
+    mapEquiv.{w} (h.trans h') n = (mapEquiv h n).trans (mapEquiv h' n) := by
+  simp only [mapEquiv_def]
+  exact ExactEquiv.kGroupMapEquiv_trans _ _ _ h h' n
+
+end MapEquiv
+
+/-! ### The Grothendieck group -/
+
+section KZero
+
+variable (E) in
 /-- **`K₀` of an essentially small exact category is its Grothendieck group.** -/
-noncomputable abbrev SmallKGroup.exactK0MulEquiv :
-    Multiplicative (ExactK0.{w} E) ≃* E.SmallKGroup 0 :=
+noncomputable def exactK0MulEquiv : Multiplicative (ExactK0.{w} E) ≃* E.SmallKGroup 0 :=
   (SmallExactModel.ofEssentiallySmall.{w} E).exactEquiv.exactK0MulEquivKGroup
 
-end ExactStructure
+variable (E) in
+/-- The identification of `K₀` with the Grothendieck group is that of the small exact model. -/
+theorem exactK0MulEquiv_def :
+    exactK0MulEquiv.{w} E =
+      (SmallExactModel.ofEssentiallySmall.{w} E).exactEquiv.exactK0MulEquivKGroup :=
+  (rfl)
 
-namespace SmallExactModel
+/-- The class of `X` corresponds to the loop class of `X`. -/
+@[simp]
+theorem exactK0MulEquiv_ofAdd_of (X : C) :
+    exactK0MulEquiv E (Multiplicative.ofAdd (ExactK0.of X : ExactK0.{w} E)) =
+      (SmallExactModel.ofEssentiallySmall.{w} E).exactStructure.loopClass
+        ((SmallExactModel.ofEssentiallySmall.{w} E).exactEquiv.equiv.functor.obj X) := by
+  rw [exactK0MulEquiv_def, ExactEquiv.exactK0MulEquivKGroup_ofAdd_of]
 
-variable {E : ExactStructure C} (M : SmallExactModel.{w} E)
+/-- The loop class of `X` corresponds to the class of `X`. -/
+@[simp]
+theorem exactK0MulEquiv_symm_loopClass (X : C) :
+    (exactK0MulEquiv E).symm
+        ((SmallExactModel.ofEssentiallySmall.{w} E).exactStructure.loopClass
+          ((SmallExactModel.ofEssentiallySmall.{w} E).exactEquiv.equiv.functor.obj X)) =
+      Multiplicative.ofAdd (ExactK0.of X : ExactK0.{w} E) := by
+  rw [exactK0MulEquiv_def, ExactEquiv.exactK0MulEquivKGroup_symm_loopClass]
 
-/-- Every small exact model of a zero exact category has contractible classifying space `BQ`. -/
-theorem contractibleSpace_classifyingSpaceQ (h : ∀ X : C, IsZero X) :
-    ContractibleSpace M.exactStructure.classifyingSpaceQ :=
-  M.exactStructure.contractibleSpace_classifyingSpaceQ (M.isZero_carrier h)
+/-- **Naturality in degree zero.** The identifications of `K₀` with the Grothendieck groups carry
+the map `[X] ↦ [F X]` to the map of K-groups of `F`. -/
+theorem map_exactK0MulEquiv {F : C ⥤ D} [F.Additive] (hF : E.IsConflationExact E' F)
+    (x : ExactK0.{w} E) :
+    map hF 0 (exactK0MulEquiv E (Multiplicative.ofAdd x)) =
+      exactK0MulEquiv E' (Multiplicative.ofAdd (ExactK0.map.{w, w} F hF x)) := by
+  rw [map_def, exactK0MulEquiv_def, exactK0MulEquiv_def,
+    ExactEquiv.kGroupMap_exactK0MulEquivKGroup]
 
-/-- The K-groups of every small exact model of a zero exact category vanish. -/
-theorem subsingleton_kGroup (h : ∀ X : C, IsZero X) (n : ℕ) :
-    Subsingleton (M.exactStructure.KGroup n) :=
-  M.exactStructure.subsingleton_kGroup (M.isZero_carrier h) n
+/-- The identification with the Grothendieck group is compatible with the change of model. -/
+@[simp]
+theorem equivOfModel_exactK0MulEquiv (M : SmallExactModel.{w} E)
+    (x : Multiplicative (ExactK0.{w} E)) :
+    equivOfModel M 0 (exactK0MulEquiv E x) = M.exactEquiv.exactK0MulEquivKGroup x := by
+  rw [equivOfModel_def, exactK0MulEquiv_def, ExactEquiv.kGroupCompare_exactK0MulEquivKGroup]
 
-end SmallExactModel
+end KZero
 
-end TauCeti
+end SmallKGroup
+
+end TauCeti.ExactStructure
