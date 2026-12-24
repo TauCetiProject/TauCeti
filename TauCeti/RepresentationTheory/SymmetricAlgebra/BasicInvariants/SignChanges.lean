@@ -8,11 +8,9 @@ module
 public import TauCeti.RepresentationTheory.Pi.External
 public import TauCeti.RepresentationTheory.SymmetricAlgebra.BasicInvariants.Basic
 import Mathlib.LinearAlgebra.Dual.Basis
-import Mathlib.LinearAlgebra.SymmetricAlgebra.Basis
 import TauCeti.Algebra.Ring.Int.Units
 import TauCeti.RepresentationTheory.Dual
 import TauCeti.RepresentationTheory.Pi.SignChanges
-import TauCeti.RepresentationTheory.Quotient
 import TauCeti.RepresentationTheory.SymmetricAlgebra.BasicInvariants.Degrees
 import TauCeti.RepresentationTheory.SymmetricAlgebra.BasicInvariants.Diagonal
 
@@ -23,7 +21,8 @@ Let `σ` be finite and let the group `σ → ℤˣ` act on `K^σ` by changing th
 If `2 ≠ 0` in the domain `K`, the squares of the coordinates are basic invariants. The degree `2`
 occurs once for each coordinate, and the set of degrees would not remember their number. In
 characteristic two, over any commutative ring, the sign changes act trivially
-(`Representation.signChanges_eq_trivial`) and the coordinates themselves are basic invariants.
+(`Representation.signChanges_eq_trivial`), and the coordinates themselves are basic invariants, as
+for every trivial action (`Representation.isBasicInvariants_of_coe_eq_ι_basis`).
 
 ## Main results
 
@@ -36,8 +35,6 @@ characteristic two, over any commutative ring, the sign changes act trivially
 -/
 
 public section
-
-open MvPolynomial TauCeti.SymmetricAlgebra
 
 namespace Representation
 
@@ -84,20 +81,15 @@ theorem exists_isBasicInvariants_signChanges_dual_of_charP_two [CharP K 2] [Fini
         SymmetricAlgebra.ι K _ (LinearMap.proj i)) ∧
       (externalPi fun _ : σ ↦ ofDistribMulAction K ℤˣ K).dual.IsBasicInvariants f fun _ ↦ 1 := by
   classical
+  have hb (i : σ) : (Pi.basisFun K σ).dualBasis i = LinearMap.proj i := by
+    ext
+    simp
   rw [signChanges_eq_trivial]
-  -- The action on polynomial functions is trivial too, so every polynomial function is invariant.
-  have htop : (⊤ : Subalgebra K (SymmetricAlgebra K (Module.Dual K (σ → K)))) =
-      (trivial K (σ → ℤˣ) (σ → K)).dual.symmetricAlgebraInvariants := by
-    refine (eq_top_iff.2 fun p _ ↦ (mem_symmetricAlgebraInvariants _ p).2 fun g ↦ ?_).symm
-    exact symmetricAlgebra_apply_of_mem_ker _ (ker_le_ker_dual _ (by simp)) p
-  let e := (SymmetricAlgebra.equivMvPolynomial (Pi.basisFun K σ).dualBasis).symm.trans <|
-    Subalgebra.topEquiv.symm.trans (Subalgebra.equivOfEq _ _ htop)
-  have he (i : σ) : (e (X i) : SymmetricAlgebra K (Module.Dual K (σ → K))) =
-      SymmetricAlgebra.ι K _ (LinearMap.proj i) := by
-    have hb : (Pi.basisFun K σ).dualBasis i = LinearMap.proj i := by
-      ext
-      simp
-    simp [e, hb]
-  exact ⟨fun i ↦ e (X i), he, e.isBasicInvariants fun i ↦ he i ▸ ι_mem_homogeneousSubmodule K _ _⟩
+  -- The contragredient action is trivial too, so the coordinates are invariant.
+  have hinv (i : σ) := (ι_mem_symmetricAlgebraInvariants_iff
+    (trivial K (σ → ℤˣ) (σ → K)).dual (LinearMap.proj i)).2 fun g ↦
+      LinearMap.ext fun v ↦ by rw [dual_apply_apply, isTrivial_apply]
+  exact ⟨fun i ↦ ⟨_, hinv i⟩, fun _ ↦ rfl,
+    isBasicInvariants_of_coe_eq_ι_basis (b := (Pi.basisFun K σ).dualBasis) fun i ↦ by rw [hb]⟩
 
 end Representation

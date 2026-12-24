@@ -24,7 +24,9 @@ algebraic independence and generation by `Algebra.adjoin`.
 Conversely to `aevalEquiv`, `AlgEquiv.isBasicInvariants` reads a system of basic
 invariants off a polynomial presentation with homogeneous generators.
 `Representation.isBasicInvariants_equivOfEq_comp_iff` says that the systems of basic invariants
-depend only on the invariant algebra, and `Representation.isBasicInvariants_of_subsingleton` is the
+depend only on the invariant algebra. If `G` acts trivially, every element of `Sym M` is invariant,
+and by `Representation.isBasicInvariants_of_coe_eq_ι_basis` the vectors of a basis of `M` are a
+system of basic invariants, of degree `1`. `Representation.isBasicInvariants_of_subsingleton` is the
 case of the zero module, on which the invariants are the scalars and the empty family is a system.
 
 For a group representation on `V`, the contragredient gives formal invariants in `Sym(V*)`.
@@ -123,6 +125,19 @@ theorem isBasicInvariants_equivOfEq_comp_iff {G' : Type*} [Monoid G'] {ρ' : Rep
     fun hf ↦ ⟨fun i ↦ (hhom i).symm ▸ hf.homogeneous i,
       (bijective_aeval_algEquiv_comp_iff _).2 hf.bijective_aeval⟩⟩
 
+/-- **Trivial actions.** If the vectors `b i` of a basis of `M` are invariant, that is, if `G` acts
+trivially on `M`, they are a system of basic invariants of `Sym M`, all of degree `1`. -/
+theorem isBasicInvariants_of_coe_eq_ι_basis {b : Module.Basis ι R M}
+    (hf : ∀ i, (f i : SymmetricAlgebra R M) = SymmetricAlgebra.ι R M (b i)) :
+    ρ.IsBasicInvariants f fun _ ↦ 1 := by
+  -- Read in `Sym M`, evaluation at `f` is the polynomial presentation of `Sym M` given by `b`.
+  have h : ρ.symmetricAlgebraInvariants.val.comp (aeval f) =
+      (SymmetricAlgebra.equivMvPolynomial b).symm.toAlgHom := algHom_ext fun i ↦ by simp [hf]
+  refine ⟨fun i ↦ hf i ▸ ι_mem_homogeneousSubmodule R M (b i),
+    .of_comp_left (f := ρ.symmetricAlgebraInvariants.val) ?_ Subtype.val_injective⟩
+  rw [← AlgHom.coe_comp, h, AlgEquiv.coe_toAlgHom]
+  exact (SymmetricAlgebra.equivMvPolynomial b).symm.bijective
+
 section RankZero
 
 variable [Subsingleton M] (ρ)
@@ -132,12 +147,8 @@ the empty family is a system of basic invariants. -/
 @[simp]
 theorem isBasicInvariants_of_subsingleton [IsEmpty ι] (f : ι → ρ.symmetricAlgebraInvariants)
     (d : ι → ℕ) : ρ.IsBasicInvariants f d := by
-  refine ⟨isEmptyElim, aeval_injective_iff_of_isEmpty.2 fun r s h ↦ ?_, fun p ↦ ?_⟩
-  · simpa only [Subalgebra.coe_algebraMap, SymmetricAlgebra.algebraMap_inj] using
-      congrArg Subtype.val h
-  · obtain ⟨r, hr⟩ := Algebra.mem_bot.1
-      (ρ.symmetricAlgebraInvariants_eq_bot_of_subsingleton.le p.property)
-    exact ⟨C r, Subtype.ext <| by rw [aeval_C, Subalgebra.coe_algebraMap, hr]⟩
+  rw [Subsingleton.elim d fun _ ↦ 1]
+  exact isBasicInvariants_of_coe_eq_ι_basis (b := .empty M) isEmptyElim
 
 end RankZero
 
