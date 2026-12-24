@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Algebra.Epi
 public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
+import TauCeti.Algebra.Algebra.Epi
 
 /-!
 # Restriction of scalars to the base ring of an epi algebra
@@ -38,12 +39,11 @@ instance full_restrictScalars_of_isEpi {A B : Type*} [CommRing A] [Ring B] [Alge
     -- The `A`-module structures of the restrictions of `M` and `N` are these, by definition.
     let g' : M →ₗ[A] N := g.hom
     refine ⟨ofHom { g' with map_smul' := fun b m ↦ ?_ }, rfl⟩
-    -- Apply the bilinear map `(x, y) ↦ x • g (y • m)` to `1 ⊗ b = b ⊗ 1`.
+    -- The bilinear map `Φ x y = x • g (y • m)` satisfies `Φ b 1 = Φ 1 b`.
     let Φ : B →ₗ[A] B →ₗ[A] N :=
       LinearMap.mk₂ A (fun x y ↦ x • g' (y • m)) (fun _ _ _ ↦ add_smul ..)
         (fun _ _ _ ↦ smul_assoc ..) (fun _ _ _ ↦ by simp [add_smul]) (fun a x y ↦ by
           rw [smul_assoc, map_smul, smul_comm])
-    simpa [Φ] using congr(TensorProduct.lift Φ
-      $((Algebra.isEpi_iff_forall_one_tmul_eq A B).1 ‹_› b))
+    simpa [Φ] using (Algebra.IsEpi.linearMap_apply_apply_eq Φ b 1).symm
 
 end ModuleCat
