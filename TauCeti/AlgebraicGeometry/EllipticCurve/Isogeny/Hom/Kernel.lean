@@ -22,7 +22,13 @@ translation by the rational point adds its base-changed image to the tautologica
 (`TauCeti.Isogeny.Hom.map_translation_tautologicalPoint`).
 
 The translation kernel is therefore the kernel on rational points transported to the
-trivial base change (`TauCeti.Isogeny.ker_eq_map_ker_pointMapHom`).
+trivial base change (`TauCeti.Isogeny.ker_eq_map_ker_pointMapHom`). In particular one is cyclic
+exactly when the other is (`TauCeti.Isogeny.isAddCyclic_ker_iff`), and they have the same number of
+elements (`TauCeti.Isogeny.card_ker_eq_card_ker_pointMapHom`).
+
+Base change along a field homomorphism `F →+* K` does not change which points over `F` lie in the
+kernel (`TauCeti.Isogeny.Hom.comap_mapAlongHom_ker_pointMapHom_map`, and
+`TauCeti.Isogeny.comap_mapAlongHom_ker_pointMapHom_ofIsogeny_map` for isogenies).
 
 For a separable isogeny over a separably closed field, the action on rational points
 agrees with the class-group map `Isogeny.toPointHom`. Under these hypotheses the two
@@ -77,6 +83,40 @@ theorem ker_eq_map_ker_pointMapHom (φ : Isogeny W₁ W₂) :
       (Point.equivBaseChangeSelf W₁ : W₁.Point →+ _) := by
   refine (AddSubgroup.map_equiv_eq_of_forall_mem_iff _ fun P ↦ ?_).symm
   rw [mem_ker_iff_pointMap_eq_zero, Hom.mem_ker_pointMapHom_iff]
+
+/-- The translation kernel of an isogeny has as many elements as the kernel of its point map. -/
+theorem card_ker_eq_card_ker_pointMapHom (φ : Isogeny W₁ W₂) :
+    Nat.card φ.ker = Nat.card (Hom.ofIsogeny φ).pointMapHom.ker := by
+  rw [ker_eq_map_ker_pointMapHom]
+  exact AddSubgroup.card_map_of_injective (Point.equivBaseChangeSelf W₁).injective
+
+/-- The translation kernel of an isogeny is cyclic exactly when the kernel of its point map is. -/
+theorem isAddCyclic_ker_iff (φ : Isogeny W₁ W₂) :
+    IsAddCyclic φ.ker ↔ IsAddCyclic (Hom.ofIsogeny φ).pointMapHom.ker := by
+  rw [ker_eq_map_ker_pointMapHom]
+  exact ((Hom.ofIsogeny φ).pointMapHom.ker.equivMapOfInjective _
+    (Point.equivBaseChangeSelf W₁).injective).isAddCyclic.symm
+
+/-- A point over `F` is in the kernel of the base change of a morphism exactly when it is in the
+kernel of the morphism. -/
+-- Simplify before `Hom.ofIsogeny_map` rewrites the base change of an isogeny.
+@[simp↓]
+theorem Hom.comap_mapAlongHom_ker_pointMapHom_map {K : Type*} [Field K] [DecidableEq K]
+    (h : Hom W₁ W₂) (f : F →+* K) :
+    (h.map f).pointMapHom.ker.comap (Point.mapAlongHom f f.injective) = h.pointMapHom.ker := by
+  ext P
+  rw [AddSubgroup.mem_comap, Hom.mem_ker_pointMapHom_iff, Hom.mem_ker_pointMapHom_iff,
+    Point.mapAlongHom_apply, Hom.pointMap_map, ← Point.mapAlong_zero f f.injective,
+    (Point.mapAlong_injective f f.injective).eq_iff]
+
+/-- A point over `F` is in the kernel on points of the base change of an isogeny exactly when it is
+in the kernel on points of the isogeny. -/
+@[simp]
+theorem comap_mapAlongHom_ker_pointMapHom_ofIsogeny_map {K : Type*} [Field K] [DecidableEq K]
+    (φ : Isogeny W₁ W₂) (f : F →+* K) :
+    (Hom.ofIsogeny (φ.map f)).pointMapHom.ker.comap (Point.mapAlongHom f f.injective) =
+      (Hom.ofIsogeny φ).pointMapHom.ker := by
+  rw [← Hom.ofIsogeny_map, Hom.comap_mapAlongHom_ker_pointMapHom_map]
 
 end TauCeti.Isogeny
 

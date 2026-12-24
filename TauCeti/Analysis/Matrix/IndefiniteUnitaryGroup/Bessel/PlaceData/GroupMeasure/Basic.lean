@@ -246,7 +246,7 @@ theorem partialGroupMeasure_zero_eq_ascConv_mconv_descConv (j : ℕ) :
     -- `η_0 ∗ ⋯ ∗ η_{j-1}`
     have h_comm : F.floorMeasure j ∗ₘ ascConv η j = ascConv η j ∗ₘ F.floorMeasure j :=
       Measure.mconv_comm_of_ae_dirac_comm ((F.ae_floorMeasure_mem_floorFixingSubgroup j).mono
-        fun _ hs ↦ P.dirac_mconv_ascConv_floorHeisenbergMeasureAt_comm hT F.isUnit_gram j hs)
+        fun _ hs ↦ P.dirac_mconv_ascConv_floorHeisenbergMeasureAt_comm hT F.isUnit j hs)
     calc F.partialGroupMeasure 0 (j + 1)
         = (η j ∗ₘ F.floorMeasure j) ∗ₘ (ascConv η j ∗ₘ descConv F.floorMeasure 0 j) := by
           rw [partialGroupMeasure_def, descConv_succ', ← partialGroupMeasure_def, ih,
