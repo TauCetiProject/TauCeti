@@ -16,6 +16,7 @@ public import TauCeti.LinearAlgebra.Pi.Decomposition
 public import TauCeti.RingTheory.Idempotents.Corner.Basic
 public import TauCeti.RingTheory.Idempotents.Primitive.Basic
 import Mathlib.LinearAlgebra.Basis.VectorSpace
+import TauCeti.Algebra.Ring.Idempotent.Basic
 
 /-!
 # A complete family of orthogonal idempotents decomposes every module
@@ -80,6 +81,9 @@ hypothesis in the intended applications.
 * `Module.End.smul_top_eq_range`: for an endomorphism `f`, the piece `f • M` is `range f`.
 * `TauCeti.isInternal_smul_top`: **the decomposition** `M = ⨁ᵢ eᵢ M`, with the component of `x` at
   `i` being `eᵢ • x` (`TauCeti.coe_ofBijective_coeLinearMap_symm_apply_smul_top`).
+  `TauCeti.isInternal_smul_top_of_sum_eq_one` is the form for an arbitrary index type, where the
+  `eᵢ` over a finite set add up to `1`, and `TauCeti.isInternal_range_of_sum_eq` its case of
+  endomorphisms, whose pieces are their ranges.
 * `TauCeti.smul_coeLinearMap_smul_top`: multiplying by `eᵢ` reads off the `i`-th component of a
   sum. This is what makes the sum direct.
 * `IsIdempotentElem.isCompl_smul_top_one_sub_smul_top`: a single idempotent splits `M` as
@@ -136,7 +140,7 @@ end IsIdempotentElem
 
 namespace Module.End
 
-variable {S M : Type*} [CommSemiring S] [AddCommMonoid M] [Module S M]
+variable {S M : Type*} [Semiring S] [AddCommMonoid M] [Module S M]
 
 /-- **An endomorphism acting on `⊤` gives its range**: the piece `f • M` cut out by an
 endomorphism `f : Module.End S M`, acting through Mathlib's pointwise action, is `range f`. -/
@@ -254,16 +258,14 @@ theorem iSupIndep_smul_top (he : OrthogonalIdempotents e) :
   have hx0 : e i • x = 0 := LinearMap.mem_ker.1 (hker hx')
   rw [← (he.idem i).smul_eq_self_of_mem_smul_top hx, hx0]
 
-variable [Fintype ι]
-
-/-- **A decomposition of the unit decomposes every element**: if `∑ᵢ eᵢ = 1` then `x = ∑ᵢ eᵢ • x`.
-Neither idempotency nor orthogonality is needed. -/
-theorem sum_smul_eq_self_of_sum_eq_one (he : ∑ i, e i = 1) (x : M) :
-    ∑ i, e i • x = x := by
+/-- **A decomposition of the unit decomposes every element**: if `∑ᵢ eᵢ = 1` over a finite set,
+then `x = ∑ᵢ eᵢ • x`. Neither idempotency nor orthogonality is needed. -/
+theorem sum_smul_eq_self_of_sum_eq_one {s : Finset ι} (he : ∑ i ∈ s, e i = 1) (x : M) :
+    ∑ i ∈ s, e i • x = x := by
   rw [← Finset.sum_smul, he, one_smul]
 
-/-- The pieces cut out by a decomposition of the unit span the module. -/
-theorem iSup_smul_top_eq_top_of_sum_eq_one (he : ∑ i, e i = 1) :
+/-- The pieces cut out by a decomposition of the unit over a finite set span the module. -/
+theorem iSup_smul_top_eq_top_of_sum_eq_one {s : Finset ι} (he : ∑ i ∈ s, e i = 1) :
     (⨆ i, e i • (⊤ : Submodule S M)) = ⊤ := by
   refine eq_top_iff.2 fun x _ => ?_
   rw [← sum_smul_eq_self_of_sum_eq_one he x]
@@ -295,13 +297,21 @@ theorem smul_coeLinearMap_smul_top (he : OrthogonalIdempotents e)
   | add z w hz hw =>
     rw [map_add, smul_add, hz, hw, DFinsupp.add_apply, Submodule.coe_add]
 
-variable [Fintype ι]
-
-/-- **A complete orthogonal family of idempotents decomposes every module**: `M = ⨁ᵢ eᵢ M`.
-
-The `S`-submodule at `i` is `eᵢ • M`, and the component of `x` there is `eᵢ • x`. -/
-theorem isInternal_smul_top (he : CompleteOrthogonalIdempotents e) :
+/-- **Pairwise orthogonal elements adding up to `1` decompose every module**: if `eᵢ eⱼ = 0` for
+`i ≠ j` and the `eᵢ` over a finite set `s` add up to `1` (so that each `eᵢ` is idempotent, and is
+`0` for `i ∉ s`), then `M = ⨁ᵢ eᵢ M`. The index type need not be finite. -/
+theorem isInternal_smul_top_of_sum_eq_one (s : Finset ι) (ho : Pairwise (e · * e · = 0))
+    (hs : ∑ i ∈ s, e i = 1) :
     DirectSum.IsInternal fun i => e i • (⊤ : Submodule S M) := by
+  have he : OrthogonalIdempotents e := by
+    refine ⟨fun i => ?_, ho⟩
+    by_cases hi : i ∈ s
+    · exact isIdempotentElem_of_pairwise_mul_eq_zero_of_sum_eq_one (ho.set_pairwise _) hs hi
+    · have h0 : e i = 0 := by
+        rw [← mul_one (e i), ← hs, Finset.mul_sum]
+        exact Finset.sum_eq_zero fun j hj => ho (ne_of_mem_of_not_mem hj hi).symm
+      rw [h0]
+      exact .zero
   -- `DirectSum.IsInternal` is bijectivity of `DirectSum.coeAddMonoidHom`, which is the underlying
   -- function of `DirectSum.coeLinearMap`. Mathlib's
   -- `DirectSum.isInternal_submodule_of_iSupIndep_of_iSup_eq_top` cannot be used to assemble it from
@@ -313,11 +323,31 @@ theorem isInternal_smul_top (he : CompleteOrthogonalIdempotents e) :
   refine ⟨fun z w hzw => DFinsupp.ext fun j => Subtype.ext ?_, ?_⟩
   · replace hzw : DirectSum.coeLinearMap (fun i => e i • (⊤ : Submodule S M)) z
         = DirectSum.coeLinearMap (fun i => e i • (⊤ : Submodule S M)) w := hzw
-    rw [← smul_coeLinearMap_smul_top he.toOrthogonalIdempotents z j,
-      ← smul_coeLinearMap_smul_top he.toOrthogonalIdempotents w j, hzw]
+    rw [← smul_coeLinearMap_smul_top he z j, ← smul_coeLinearMap_smul_top he w j, hzw]
   · exact (LinearMap.range_eq_top
       (f := DirectSum.coeLinearMap fun i => e i • (⊤ : Submodule S M))).1 (by
-        rw [DirectSum.range_coeLinearMap, iSup_smul_top_eq_top_of_sum_eq_one he.complete])
+        rw [DirectSum.range_coeLinearMap, iSup_smul_top_eq_top_of_sum_eq_one hs])
+
+/-- **Orthogonal idempotents adding up to the identity split a module.** If the endomorphisms `p i`
+satisfy `p i ∘ p j = 0` for `i ≠ j`, and the `p i` over a finite set `s` add up to the identity
+(so that each `p i` is idempotent), then the ranges of the `p i` form an internal direct sum. This
+is `TauCeti.isInternal_smul_top_of_sum_eq_one` for the action of the endomorphisms on `M`. -/
+theorem isInternal_range_of_sum_eq {p : ι → M →ₗ[S] M} (s : Finset ι)
+    (hpq : ∀ i j, i ≠ j → ∀ y, p i (p j y) = 0)
+    (hsum : ∀ y, ∑ i ∈ s, p i y = y) : DirectSum.IsInternal fun i => LinearMap.range (p i) := by
+  simp_rw [← Module.End.smul_top_eq_range]
+  exact isInternal_smul_top_of_sum_eq_one (R := Module.End S M) s
+    (fun i j hij => LinearMap.ext (hpq i j hij))
+    (LinearMap.ext fun y => by rw [LinearMap.sum_apply, hsum, one_apply_eq_self])
+
+variable [Fintype ι]
+
+/-- **A complete orthogonal family of idempotents decomposes every module**: `M = ⨁ᵢ eᵢ M`.
+
+The `S`-submodule at `i` is `eᵢ • M`, and the component of `x` there is `eᵢ • x`. -/
+theorem isInternal_smul_top (he : CompleteOrthogonalIdempotents e) :
+    DirectSum.IsInternal fun i => e i • (⊤ : Submodule S M) :=
+  isInternal_smul_top_of_sum_eq_one Finset.univ he.ortho he.complete
 
 /-- **The component of `x` at `i` is `eᵢ • x`**: this is the inverse of the decomposition, read
 off one index at a time. The isomorphism `⨁ᵢ eᵢ M ≃ₗ[S] M` is the canonical
