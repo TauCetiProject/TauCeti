@@ -43,7 +43,11 @@ partially proper but not quasi-compact, hence not proper.
   consequences.
 * `TauCeti.AdicSpace.IsProper.isClosedMap`: a proper morphism to a locally stably sheafy adic space
   has closed underlying map.
+* `TauCeti.AdicSpace.IsPartiallyProper.specializingMap`: a partially proper morphism to a locally
+  stably sheafy adic space has specializing underlying map.
 * `TauCeti.AdicSpace.IsProper.isPartiallyProper`: proper morphisms are partially proper.
+* `TauCeti.AdicSpace.isProper_eq`, `TauCeti.AdicSpace.isPartiallyProper_eq`: both notions as
+  infima of morphism properties.
 * `TauCeti.AdicSpace.IsProper.respectsIso`, `TauCeti.AdicSpace.IsPartiallyProper.respectsIso`:
   both notions are invariant under isomorphisms of the source and of the target.
 * `TauCeti.AdicSpace.isProper_id_iff`, `TauCeti.AdicSpace.isPartiallyProper_id_iff`: the
@@ -133,14 +137,22 @@ theorem IsProper.isClosedMap {f : X ⟶ Y} (hf : IsProper f) (hY : Y.IsLocallySt
     IsClosedMap f.hom.base :=
   hf.universallyClosed.isClosedMap hY
 
+/-- `TauCeti.AdicSpace.IsProper` as an infimum of morphism properties. -/
+theorem isProper_eq : @IsProper.{u} = (QuasiCompact ⊓ LocallyOfPlusWeaklyFiniteType ⊓
+    (IsSeparated : MorphismProperty AdicSpace.{u}) ⊓ UniversallyClosed :
+      MorphismProperty AdicSpace.{u}) := by
+  ext X Y f
+  rw [isProper_iff, ← and_assoc, ← and_assoc]
+  rfl
+
 /-- Properness is invariant under isomorphisms of the source and of the target. -/
-instance IsProper.respectsIso : MorphismProperty.RespectsIso IsProper.{u} :=
-  -- `IsSeparated` and `UniversallyClosed` are typed as functions, so `IsSeparated ⊓ _` written
-  -- directly would be the pointwise infimum of functions, which carries no `RespectsIso`
-  -- instance; passing them as arguments of `RespectsIso.inf` reads them as morphism properties
-  have h := MorphismProperty.RespectsIso.inf IsSeparated.{u} UniversallyClosed.{u}
-  have h := @MorphismProperty.RespectsIso.inf _ _ LocallyOfPlusWeaklyFiniteType.{u} _ _ h
-  @MorphismProperty.RespectsIso.inf _ _ QuasiCompact.{u} _ _ h
+instance IsProper.respectsIso : MorphismProperty.RespectsIso IsProper.{u} := by
+  rw [isProper_eq]
+  -- instance search does not apply `RespectsIso.inf` to the infimum with `IsSeparated`, which is
+  -- typed as a function rather than as a `MorphismProperty`, so that step is supplied here
+  have := MorphismProperty.RespectsIso.inf (QuasiCompact.{u} ⊓ LocallyOfPlusWeaklyFiniteType)
+    IsSeparated
+  exact .inf _ _
 
 /-- **Isomorphisms are proper**: an isomorphism `f : X ⟶ Y` out of a locally stably sheafy adic
 space is proper. -/
@@ -149,6 +161,7 @@ theorem IsProper.of_isIso (f : X ⟶ Y) [IsIso f] (hX : X.IsLocallyStablySheafy)
     IsSeparated.of_mono f (MorphismProperty.of_isIso _ f) hX, UniversallyClosed.of_isIso f⟩
 
 /-- The identity of an adic space is proper exactly when the space is locally stably sheafy. -/
+@[simp]
 theorem isProper_id_iff : IsProper (𝟙 X) ↔ X.IsLocallyStablySheafy :=
   ⟨IsProper.isLocallyStablySheafy, IsProper.of_isIso _⟩
 
@@ -203,16 +216,30 @@ theorem IsPartiallyProper.isLocallyStablySheafy {f : X ⟶ Y} (hf : IsPartiallyP
     X.IsLocallyStablySheafy :=
   hf.isSeparated.isLocallyStablySheafy
 
-/-- **Proper morphisms are partially proper** (Huber 1996, Lemma 1.3.4): universally closed
-morphisms are universally specializing. -/
+/-- **A partially proper morphism is specializing**: if `f : X ⟶ Y` is partially proper and `Y`
+is locally stably sheafy, then the underlying map of `f` is specializing. -/
+theorem IsPartiallyProper.specializingMap {f : X ⟶ Y} (hf : IsPartiallyProper f)
+    (hY : Y.IsLocallyStablySheafy) : SpecializingMap f.hom.base :=
+  hf.universallySpecializing.specializingMap hY
+
+/-- **Proper morphisms are partially proper** (one direction of Huber 1996, Lemma 1.3.4). -/
 theorem IsProper.isPartiallyProper {f : X ⟶ Y} (hf : IsProper f) : IsPartiallyProper f :=
   ⟨hf.locallyOfPlusWeaklyFiniteType, hf.isSeparated, hf.universallySpecializing⟩
 
+/-- `TauCeti.AdicSpace.IsPartiallyProper` as an infimum of morphism properties. -/
+theorem isPartiallyProper_eq : @IsPartiallyProper.{u} = (LocallyOfPlusWeaklyFiniteType ⊓
+    (IsSeparated : MorphismProperty AdicSpace.{u}) ⊓ UniversallySpecializing :
+      MorphismProperty AdicSpace.{u}) := by
+  ext X Y f
+  rw [isPartiallyProper_iff, ← and_assoc]
+  rfl
+
 /-- Partial properness is invariant under isomorphisms of the source and of the target. -/
-instance IsPartiallyProper.respectsIso : MorphismProperty.RespectsIso IsPartiallyProper.{u} :=
-  -- as for `IsProper.respectsIso`, the infimum is formed by `RespectsIso.inf` itself
-  have h := MorphismProperty.RespectsIso.inf IsSeparated.{u} UniversallySpecializing.{u}
-  @MorphismProperty.RespectsIso.inf _ _ LocallyOfPlusWeaklyFiniteType.{u} _ _ h
+instance IsPartiallyProper.respectsIso : MorphismProperty.RespectsIso IsPartiallyProper.{u} := by
+  rw [isPartiallyProper_eq]
+  -- as for `TauCeti.AdicSpace.IsProper.respectsIso`
+  have := MorphismProperty.RespectsIso.inf LocallyOfPlusWeaklyFiniteType.{u} IsSeparated
+  exact .inf _ _
 
 /-- **Isomorphisms are partially proper**: an isomorphism `f : X ⟶ Y` out of a locally stably
 sheafy adic space is partially proper. -/
@@ -222,6 +249,7 @@ theorem IsPartiallyProper.of_isIso (f : X ⟶ Y) [IsIso f] (hX : X.IsLocallyStab
 
 /-- The identity of an adic space is partially proper exactly when the space is locally stably
 sheafy. -/
+@[simp]
 theorem isPartiallyProper_id_iff : IsPartiallyProper (𝟙 X) ↔ X.IsLocallyStablySheafy :=
   ⟨IsPartiallyProper.isLocallyStablySheafy, IsPartiallyProper.of_isIso _⟩
 

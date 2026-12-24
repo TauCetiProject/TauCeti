@@ -193,15 +193,10 @@ theorem isSeparated_id_iff : IsSeparated (𝟙 X) ↔ X.IsLocallyStablySheafy :=
     IsSeparated.of_mono _ (MorphismProperty.id_mem _ X)⟩
 
 /-- **Morphisms out of the empty adic space are separated**: if the underlying space of `X` is
-empty, every morphism `f : X ⟶ Y` of adic spaces is separated, since the image of its diagonal is
-empty. -/
-theorem IsSeparated.of_isEmpty (f : X ⟶ Y) [IsEmpty X.obj] : IsSeparated f := by
-  have hf := (IsWeaklyFiniteType.of_isEmpty f).locallyOfWeaklyFiniteType
-  have hX := isLocallyStablySheafy_of_isEmpty X
-  have := hasPullback_self_of_locallyOfWeaklyFiniteType hf hX
-  refine (isSeparated_iff f).mpr ⟨hf, hX, ?_⟩
-  rw [Set.range_eq_empty]
-  exact isClosed_empty
+empty, every morphism `f : X ⟶ Y` of adic spaces is separated, since it is an open immersion out
+of a locally stably sheafy space. -/
+theorem IsSeparated.of_isEmpty (f : X ⟶ Y) [IsEmpty X.obj] : IsSeparated f :=
+  .of_isOpenImmersion f (isLocallyStablySheafy_of_isEmpty X)
 
 section Affinoid
 
