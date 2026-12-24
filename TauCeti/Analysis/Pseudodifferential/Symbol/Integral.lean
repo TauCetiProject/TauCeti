@@ -24,9 +24,8 @@ Mixed coordinate derivatives commute with this coefficient integral
 constant `C` for every member gives the estimate with constant `μ.real Set.univ * C` for the
 integral (`TauCeti.Symbol.norm_mixedDeriv_integral_le`). If the seminorm `p_{K,α,β}` of every
 member of the family is at most `C`, the integral has that seminorm at most
-`μ.real Set.univ * C` (`TauCeti.Symbol.seminorm_integral_le`), as does, for `C ≥ 0`, any symbol
-whose coefficient is that pointwise integral
-(`TauCeti.Symbol.seminorm_le_of_coefficient_eq_integral`).
+`μ.real Set.univ * C` (`TauCeti.Symbol.seminorm_integral_le`), as does any symbol whose
+coefficient is that pointwise integral (`TauCeti.Symbol.seminorm_le_of_coefficient_eq_integral`).
 For a probability measure, this is an average with seminorm at most `C`
 (`TauCeti.Symbol.seminorm_integral_le_of_probability`).
 
@@ -166,13 +165,17 @@ theorem norm_mixedDeriv_integral_le (α β : List (Fin n)) (x ξ : CoordinateSpa
 
 /-- A symbol whose coefficient is the pointwise integral of the coefficients of a compact family
 with jointly continuous spatial jets has seminorm at most `μ.real univ * C` whenever every member
-of the family has seminorm at most `C ≥ 0`. -/
+of the family has seminorm at most `C`. -/
 theorem seminorm_le_of_coefficient_eq_integral (b : Symbol n V W m)
     (hb : b.coefficient = fun p ↦ ∫ y, (a y).coefficient p ∂μ)
     (K : TopologicalSpace.Compacts (CoordinateSpace n)) (α β : List (Fin n)) {C : ℝ}
-    (hC : 0 ≤ C) (h : ∀ y, Symbol.seminorm K α β (a y) ≤ C) :
+    (h : ∀ y, Symbol.seminorm K α β (a y) ≤ C) :
     Symbol.seminorm K α β b ≤ μ.real univ * C := by
-  refine seminorm_le_bound K α β _ (mul_nonneg measureReal_nonneg hC) fun x hx ξ ↦ ?_
+  have hC : 0 ≤ μ.real univ * C := by
+    rcases isEmpty_or_nonempty Y with hY | ⟨⟨y⟩⟩
+    · simp [univ_eq_empty_iff.2 hY]
+    · exact mul_nonneg measureReal_nonneg ((apply_nonneg _ _).trans (h y))
+  refine seminorm_le_bound K α β _ hC fun x hx ξ ↦ ?_
   rw [hb]
   exact norm_mixedDeriv_integral_le μ a hjets α β x ξ fun y ↦
     (le_seminorm K α β (a y) hx ξ).trans
@@ -202,13 +205,9 @@ theorem coefficient_integral (p : CoordinateSpace n × CoordinateSpace n) :
 /-- A parameter-uniform seminorm bound `C` becomes `μ.real univ * C` after integration. -/
 theorem seminorm_integral_le (K : TopologicalSpace.Compacts (CoordinateSpace n))
     (α β : List (Fin n)) {C : ℝ} (h : ∀ y, Symbol.seminorm K α β (a y) ≤ C) :
-    Symbol.seminorm K α β (integral μ a hjets hbound) ≤ μ.real univ * C := by
-  have key {C : ℝ} := seminorm_le_of_coefficient_eq_integral μ a hjets (C := C) _
-    (funext (coefficient_integral μ a hjets hbound)) K α β
-  rcases isEmpty_or_nonempty Y with hY | ⟨⟨y⟩⟩
-  · -- Over an empty parameter space the integral vanishes.
-    simpa [univ_eq_empty_iff.2 hY] using key le_rfl isEmptyElim
-  · exact key ((apply_nonneg _ _).trans (h y)) h
+    Symbol.seminorm K α β (integral μ a hjets hbound) ≤ μ.real univ * C :=
+  seminorm_le_of_coefficient_eq_integral μ a hjets _
+    (funext (coefficient_integral μ a hjets hbound)) K α β h
 
 /-- Averaging with a probability measure preserves every parameter-uniform seminorm bound. -/
 theorem seminorm_integral_le_of_probability [IsProbabilityMeasure μ]
@@ -753,13 +752,10 @@ theorem seminorm_remainder_integral_le (χ : FrequencyCutoff (CoordinateSpace n)
     (K : Compacts (CoordinateSpace n)) (α β : List (Fin n)) {C : ℝ}
     (h : ∀ y, Symbol.seminorm K α β ((a y).remainder χ N) ≤ C) :
     Symbol.seminorm K α β ((integral μ a hjets htjets hbound).remainder χ N) ≤
-      μ.real univ * C := by
-  have key {C : ℝ} := Symbol.seminorm_le_of_coefficient_eq_integral μ
-    (fun y ↦ (a y).remainder χ N) (continuous_iteratedFDeriv_remainder a hjets htjets χ N)
-    (C := C) _ (funext (coefficient_remainder_integral μ a hjets htjets hbound χ N)) K α β
-  rcases isEmpty_or_nonempty Y with hY | ⟨⟨y⟩⟩
-  · simpa [univ_eq_empty_iff.2 hY] using key le_rfl isEmptyElim
-  · exact key ((apply_nonneg _ _).trans (h y)) h
+      μ.real univ * C :=
+  Symbol.seminorm_le_of_coefficient_eq_integral μ (fun y ↦ (a y).remainder χ N)
+    (continuous_iteratedFDeriv_remainder a hjets htjets χ N) _
+    (funext (coefficient_remainder_integral μ a hjets htjets hbound χ N)) K α β h
 
 /-- A probability average fixes a constant family of classical symbols. -/
 @[simp]
