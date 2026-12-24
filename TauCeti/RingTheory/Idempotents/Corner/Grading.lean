@@ -27,6 +27,37 @@ public section
 
 noncomputable section
 
+namespace TauCeti
+
+variable {R A ι : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
+  [AddMonoid ι] [DecidableEq ι] {𝒜 : ι → Submodule R A}
+  [SetLike.GradedMonoid 𝒜] [DirectSum.Decomposition 𝒜]
+
+/-- The homogeneous components of an element of the corner `aAb` cut out by two elements of
+degree zero lie in the same corner. -/
+theorem coe_decompose_mem_cornerSubmodule {a b x : A} (ha₀ : a ∈ 𝒜 0) (hb₀ : b ∈ 𝒜 0)
+    (hx : x ∈ cornerSubmodule R a b) (i : ι) :
+    (DirectSum.decompose 𝒜 x i : A) ∈ cornerSubmodule R a b := by
+  rw [cornerSubmodule_def, LinearMap.mem_range] at hx
+  obtain ⟨y, rfl⟩ := hx
+  let f := LinearMap.mulLeftRight R (a, b)
+  have hf (j : ι) (z : A) (hz : z ∈ 𝒜 j) : f z ∈ 𝒜 (id j) := by
+    simpa only [f, LinearMap.mulLeftRight_apply, id_eq, zero_add, add_zero] using
+      SetLike.mul_mem_graded (SetLike.mul_mem_graded ha₀ hz) hb₀
+  have h : f (DirectSum.decompose 𝒜 y i) = (DirectSum.decompose 𝒜 (f y) i : A) := by
+    simpa only [LinearMap.toAddMonoidHom_coe, id_eq] using
+      DirectSum.map_decompose_shift 𝒜 𝒜 f.toAddMonoidHom id Function.injective_id hf i y
+  change (DirectSum.decompose 𝒜 (f y) i : A) ∈ cornerSubmodule R a b
+  rw [← h, cornerSubmodule_def]
+  exact LinearMap.mem_range_self f _
+
+/-- The corner cut out by two degree-zero elements is a homogeneous submodule. -/
+theorem isHomogeneous_cornerSubmodule {a b : A} (ha₀ : a ∈ 𝒜 0) (hb₀ : b ∈ 𝒜 0) :
+    DirectSum.SetLike.IsHomogeneous 𝒜 (cornerSubmodule R a b) :=
+  fun i _ hx ↦ coe_decompose_mem_cornerSubmodule ha₀ hb₀ hx i
+
+end TauCeti
+
 namespace IsIdempotentElem
 
 variable {R A ι : Type*} [CommSemiring R] [Semiring A] [Algebra R A]

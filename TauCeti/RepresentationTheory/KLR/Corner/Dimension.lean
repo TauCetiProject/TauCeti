@@ -9,6 +9,7 @@ public import TauCeti.RepresentationTheory.KLR.Corner.Basis
 public import TauCeti.RepresentationTheory.KLR.DiagramForm.Basic
 public import TauCeti.RepresentationTheory.KLR.Graded.Dimension
 import TauCeti.Algebra.Module.GradedModule.Quotient
+import TauCeti.RingTheory.Idempotents.Corner.Grading
 
 /-!
 # Graded dimensions of sequence corners
@@ -36,17 +37,9 @@ variable {I k : Type*} [Fintype I] [DecidableEq I] [CommRing k]
 private theorem isHomogeneous_sequenceCorner :
     DirectSum.SetLike.IsHomogeneous (InternalGrading.ofDecomposition (gradedPiece P n)).piece
       (cornerSubmodule k (e (P := P) j) (e i)) := by
-  let G := InternalGrading.ofDecomposition (gradedPiece P n)
-  have h : LinearMap.IsHomogeneous (LinearMap.mulLeftRight k (e (P := P) j, e i))
-      G.piece G.piece (0 : ℤ) := by
-    rw [LinearMap.isHomogeneous_def]
-    intro d x hx
-    simp only [G, InternalGrading.ofDecomposition_piece] at hx ⊢
-    simpa only [LinearMap.mulLeftRight_apply, zero_add, add_zero] using
-      SetLike.mul_mem_graded (SetLike.mul_mem_graded (e_mem_gradedPiece P j) hx)
-        (e_mem_gradedPiece P i)
-  rw [cornerSubmodule_def]
-  exact h.isHomogeneous_range
+  intro d x hx
+  simpa only [InternalGrading.coe_decompose_ofDecomposition_piece_apply] using
+    isHomogeneous_cornerSubmodule (e_mem_gradedPiece P j) (e_mem_gradedPiece P i) d hx
 
 /-- The grading of the sequence corner is inherited from the algebra, since the two sequence
 idempotents are homogeneous of degree zero. -/

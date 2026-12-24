@@ -25,8 +25,6 @@ noncomputable section
 
 namespace TauCeti.KLR.QuiverHeckeAlgebra
 
-open _root_.MvPolynomial
-
 variable {I k : Type*} [Fintype I] [DecidableEq I] [CommRing k]
   {A : SymmetrizableDatum I} (P : Parameters A k) {n : ℕ}
 
@@ -41,23 +39,7 @@ theorem e_mul_basisOfReducedWords_mul_e (i j : Fin n → I)
     e j * basisOfReducedWords P n ω hω hprod x * e i =
       if j ∘ ⇑x.1 = x.2.2 ∧ x.2.2 = i then basisOfReducedWords P n ω hω hprod x else 0 := by
   classical
-  rw [basisOfReducedWords_apply]
-  let c := j ∘ ⇑x.1
-  let d := orderedProdEval (y (P := P)) (monomial x.2.1 (1 : k))
-  let b := ((ω x.1).map (psi (P := P))).prod
-  have hm : e j * b = b * e c := by
-    simpa only [b, c, hprod] using e_mul_psi_prod_wordProd (P := P) (ω x.1) j
-  calc
-    _ = (e j * b) * d * e x.2.2 * e i := by simp only [b, d, mul_assoc]
-    _ = (b * d) * (e c * e x.2.2) * e i := by
-      rw [hm, mul_assoc b, (commute_e_orderedProdEval_y c _).eq]
-      simp only [d, mul_assoc]
-    _ = _ := by
-      rw [e_mul_e c x.2.2]
-      dsimp only [c]
-      by_cases hl : j ∘ ⇑x.1 = x.2.2
-      · by_cases hr : x.2.2 = i <;> simp [hl, hr, b, d, mul_assoc, e_mul_e]
-      · simp [hl]
+  rw [basisOfReducedWords_apply, e_mul_word_mul_e, hprod]
 
 variable (i j : Fin n → I)
 
