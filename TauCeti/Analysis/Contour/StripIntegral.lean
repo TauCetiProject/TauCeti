@@ -21,14 +21,14 @@ import TauCeti.MeasureTheory.Integral.Exp.Decay
 /-!
 # Boundary integrals on a horizontal strip
 
-Let `F` be continuous on `|Im z| ≤ 1/2` and holomorphic in the interior.
-Suppose `‖F(z)‖ ≤ M exp(b |Re z|)` on the closed strip. For real `θ` with `|θ| + b < π`,
-the boundary values recover the central value by the formula
+Let `F` take values in a complex Banach space, be continuous on `|Im z| ≤ 1/2`,
+and be holomorphic in the interior. Suppose `‖F(z)‖ ≤ M exp(b |Re z|)` on the closed strip.
+For complex `θ` with `|Re θ| + b < π`, the boundary values recover the central value by
 
 `F(0) = ∫ exp(-θt) (exp(-iθ/2) F(t+i/2) + exp(iθ/2) F(t-i/2)) / (2 cosh(πt)) dt`
 
-over the real line. For bounded functions (`b = 0`) this gives the scalar matrix
-coefficient integral in the bounded operator approach to Tomita–Takesaki theory.
+over the real line. For bounded scalar functions (`b = 0`) and real `θ` this gives the
+matrix coefficient integral in the bounded operator approach to Tomita–Takesaki theory.
 
 ## Main results
 
@@ -39,7 +39,8 @@ coefficient integral in the bounded operator approach to Tomita–Takesaki theor
 
 ## Proof
 
-Shift the horizontal contour for `(F z - F 0) / (2 sinh (π z))`.
+Apply each continuous linear functional to `(F z - F 0) / (2 sinh (π z))`
+and shift the horizontal contour.
 The singularity at zero is removable. The horizontal edges give a sum
 weighted by the hyperbolic secant, while the integrals on the vertical
 sides decay exponentially. Applying this identity to `exp(-θ z) F(z)` gives
@@ -59,6 +60,8 @@ namespace TauCeti.Contour
 open MeasureTheory Set Filter
 open scoped Real Topology
 
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+
 namespace CenteredStrip
 
 noncomputable section
@@ -71,14 +74,14 @@ private def openStrip : Set ℂ := {z | -a < z.im ∧ z.im < a}
 private def denom (z : ℂ) : ℂ := 2 * Complex.sinh (k * z)
 
 /-- The two slopes fill in the quotient at its removable singularity. -/
-private def regularized (F : ℂ → ℂ) (z : ℂ) : ℂ := dslope F 0 z / dslope denom 0 z
+private def regularized (F : ℂ → E) (z : ℂ) : E := (dslope denom 0 z)⁻¹ • dslope F 0 z
 
 private def zline (t y : ℝ) : ℂ := (t : ℂ) + (y : ℂ) * Complex.I
 
 private def weight (t : ℝ) : ℂ := (Real.cosh (π * t) : ℂ)
 
-private def edgeSum (F : ℂ → ℂ) : ℝ → ℂ :=
-  fun t => (F (zline t a) + F (zline t (-a)) - (F 0 + F 0)) / weight t
+private def edgeSum (F : ℂ → E) : ℝ → E :=
+  fun t => (weight t)⁻¹ • (F (zline t a) + F (zline t (-a)) - (F 0 + F 0))
 
 private theorem hasDerivAt_denom (z : ℂ) :
     HasDerivAt denom (2 * (Complex.cosh (k * z) * k)) z := by
@@ -87,10 +90,10 @@ private theorem hasDerivAt_denom (z : ℂ) :
 
 private theorem denom_zero : denom 0 = 0 := by simp [denom]
 
-private theorem regularized_of_ne (F : ℂ → ℂ) {z : ℂ} (hz : z ≠ 0) :
-    regularized F z = (F z - F 0) / denom z := by
-  rw [regularized, dslope_of_ne _ hz, dslope_of_ne _ hz, slope_def_field,
-    slope_def_field, sub_zero, denom_zero, sub_zero, div_div_div_cancel_right₀ hz]
+private theorem regularized_of_ne (F : ℂ → E) {z : ℂ} (hz : z ≠ 0) :
+    regularized F z = (denom z)⁻¹ • (F z - F 0) := by
+  simp only [regularized, dslope_of_ne _ hz, slope_def_module, sub_zero, denom_zero]
+  rw [smul_eq_mul, mul_inv_rev, inv_inv, smul_smul, mul_inv_cancel_right₀ hz]
 
 private theorem dslope_denom_ne (z : ℂ) (hz : z ∈ closedStrip) : dslope denom 0 z ≠ 0 := by
   have hk : k ≠ 0 := Complex.ofReal_ne_zero.mpr Real.pi_ne_zero
@@ -105,20 +108,26 @@ private theorem dslope_denom_ne (z : ℂ) (hz : z ∈ closedStrip) : dslope deno
   exact div_ne_zero (mul_ne_zero two_ne_zero
     (Complex.sinh_ne_zero_of_abs_im_lt_pi (mul_ne_zero hk h) hπ)) h
 
-private theorem regularized_on_strip {F : ℂ → ℂ} (hc : ContinuousOn F closedStrip)
-    (hd : DifferentiableOn ℂ F openStrip) :
-    ContinuousOn (regularized F) closedStrip ∧ DifferentiableOn ℂ (regularized F) openStrip := by
+private theorem openStrip_mem_nhds : openStrip ∈ 𝓝 (0 : ℂ) := by
   have ho : IsOpen openStrip := by
     simpa only [openStrip, abs_lt] using TauCeti.isOpen_setOf_abs_im_lt a
-  have op := ho.mem_nhds (by simp [openStrip] : (0 : ℂ) ∈ openStrip)
-  have sub : openStrip ⊆ closedStrip := fun _ hz => ⟨hz.1.le, hz.2.le⟩
-  have cl := mem_of_superset op sub
+  exact ho.mem_nhds (by simp [openStrip])
+
+private theorem openStrip_subset : openStrip ⊆ closedStrip := fun _ hz => ⟨hz.1.le, hz.2.le⟩
+
+private theorem continuousOn_regularized {F : ℂ → E} (hc : ContinuousOn F closedStrip)
+    (hd : DifferentiableAt ℂ F 0) : ContinuousOn (regularized F) closedStrip := by
+  have cl := mem_of_superset openStrip_mem_nhds openStrip_subset
   have de : Differentiable ℂ denom := fun z => (hasDerivAt_denom z).differentiableAt
-  exact ⟨((continuousOn_dslope cl).mpr ⟨hc, hd.differentiableAt op⟩).div
-    ((continuousOn_dslope cl).mpr ⟨de.continuous.continuousOn, de 0⟩) dslope_denom_ne,
-    ((Complex.differentiableOn_dslope op).mpr hd).div
-      ((Complex.differentiableOn_dslope op).mpr de.differentiableOn)
-      (fun z hz => dslope_denom_ne z (sub hz))⟩
+  have hden := (continuousOn_dslope cl).mpr ⟨de.continuous.continuousOn, de 0⟩
+  exact (hden.inv₀ dslope_denom_ne).smul ((continuousOn_dslope cl).mpr ⟨hc, hd⟩)
+
+private theorem differentiableOn_regularized [CompleteSpace E] {F : ℂ → E}
+    (hd : DifferentiableOn ℂ F openStrip) : DifferentiableOn ℂ (regularized F) openStrip := by
+  have de : Differentiable ℂ denom := fun z => (hasDerivAt_denom z).differentiableAt
+  have hden := (Complex.differentiableOn_dslope openStrip_mem_nhds).mpr de.differentiableOn
+  exact (hden.inv (fun z hz => dslope_denom_ne z (openStrip_subset hz))).smul
+    ((Complex.differentiableOn_dslope openStrip_mem_nhds).mpr hd)
 
 private theorem zline_im (t y : ℝ) : (zline t y).im = y := by simp [zline]
 
@@ -126,13 +135,6 @@ private theorem zline_re (t y : ℝ) : (zline t y).re = t := by simp [zline]
 
 private theorem zline_mem (t y : ℝ) (hy : y ∈ Set.Icc (-a) a) : zline t y ∈ closedStrip := by
   simpa only [closedStrip, Set.mem_ofPred_eq, zline_im, Set.mem_Icc] using hy
-
-private theorem continuous_horizontal {F : ℂ → ℂ} (hc : ContinuousOn F closedStrip)
-    {y : ℝ} (hy : y ∈ Set.Icc (-a) a) : Continuous (fun t : ℝ => F (zline t y)) := by
-  have cz : Continuous (fun t : ℝ => zline t y) := Complex.continuous_ofReal.add continuous_const
-  exact continuousOn_univ.mp (hc.comp cz.continuousOn (fun t _ => zline_mem t y hy))
-
-private theorem weight_ne (t : ℝ) : weight t ≠ 0 := Complex.ofReal_ne_zero.mpr (Real.cosh_pos _).ne'
 
 /-- The opposite signs on the two edges turn a contour difference into a sum. -/
 private theorem denominator_edges (t : ℝ) :
@@ -152,26 +154,25 @@ private theorem denominator_edges (t : ℝ) :
   unfold k
   constructor <;> ring
 
-private theorem horizontal (F : ℂ → ℂ) (t : ℝ) :
-    regularized F (zline t (-a)) - regularized F (zline t a) = (Complex.I / 2) * edgeSum F t := by
+private theorem horizontal (F : ℂ → E) (t : ℝ) :
+    regularized F (zline t (-a)) - regularized F (zline t a) = (Complex.I / 2) • edgeSum F t := by
   have htn : zline t a ≠ 0 :=
     fun h => (one_half_pos (α := ℝ)).ne (by simpa [zline_im] using congrArg Complex.im h.symm)
   have hbn : zline t (-a) ≠ 0 :=
     fun h => (one_half_pos (α := ℝ)).ne (by simpa [zline_im] using congrArg Complex.im h)
   simp only [regularized_of_ne F htn, regularized_of_ne F hbn,
     (denominator_edges t).1, (denominator_edges t).2, edgeSum]
-  have hCC : weight t + weight t ≠ 0 := by
-    rw [← two_mul]
-    exact mul_ne_zero (by norm_num) (weight_ne t)
-  field_simp [weight_ne t, hCC, Complex.I_ne_zero]
-  ring_nf
-  rw [Complex.I_sq]
-  ring
+  simp only [← two_mul, mul_inv_rev, inv_neg, Complex.inv_I]
+  module
 
 section Growth
 
-variable {F : ℂ → ℂ} {b M : ℝ} (hb0 : 0 ≤ b)
+variable {F : ℂ → E} {b M : ℝ} (hb0 : 0 ≤ b)
     (hM : ∀ z ∈ closedStrip, ‖F z‖ ≤ M * Real.exp (b * |z.re|))
+
+section
+
+omit [NormedSpace ℂ E]
 
 include hM in
 private theorem bound_line (t y : ℝ) (hz : zline t y ∈ closedStrip) :
@@ -194,6 +195,8 @@ private theorem growth_max (z : ℂ) (hz : z ∈ closedStrip) :
     (Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_right (le_max_right _ _) (abs_nonneg _)))
     ((norm_nonneg _).trans (bound_zero hM)))
 
+end
+
 include hb0 hM in
 private theorem norm_regularized_le (t y : ℝ) (ht : 1 / Real.pi ≤ |t|) (hy : y ∈ Set.Icc (-a) a) :
     ‖regularized F (zline t y)‖ ≤ (4 * M) * Real.exp (-((Real.pi - b) * |t|)) := by
@@ -214,8 +217,7 @@ private theorem norm_regularized_le (t y : ℝ) (ht : 1 / Real.pi ≤ |t|) (hy :
   have hne : zline t y ≠ 0 := by
     intro he
     simp [he, denom_zero] at hDp
-  rw [regularized_of_ne F hne]
-  rw [norm_div]
+  rw [regularized_of_ne F hne, norm_smul, norm_inv, ← div_eq_inv_mul]
   apply (div_le_iff₀ hDp).mpr
   have hM0 : 0 ≤ M := (norm_nonneg _).trans (bound_zero hM)
   calc
@@ -231,7 +233,9 @@ include hb0 hM in
 private theorem integrable_horizontal (hc : ContinuousOn (regularized F) closedStrip)
     (hb : b < π) {y : ℝ} (hy : y ∈ Icc (-a) a) :
     Integrable fun t : ℝ => regularized F (zline t y) := by
-  refine (continuous_horizontal hc hy).locallyIntegrable.integrable_of_isBigO_cocompact ?_
+  have cz : Continuous (fun t : ℝ => zline t y) := Complex.continuous_ofReal.add continuous_const
+  have c := hc.comp_continuous cz (fun t => zline_mem t y hy)
+  refine c.locallyIntegrable.integrable_of_isBigO_cocompact ?_
     ((TauCeti.integrable_exp_neg_mul_abs (sub_pos.mpr hb)).integrableAtFilter _)
   refine Asymptotics.isBigO_iff.mpr ⟨4 * M, ?_⟩
   filter_upwards [tendsto_norm_cocompact_atTop.eventually (eventually_ge_atTop (1 / π))]
@@ -244,24 +248,35 @@ private theorem edge_identity (hc : ContinuousOn F closedStrip)
     (hd : DifferentiableOn ℂ F openStrip) (hb : b < π) :
     Integrable (edgeSum F) ∧ (∫ t, edgeSum F t) = 0 := by
   have ha : -a ≤ a := neg_le_self one_half_pos.le
-  obtain ⟨cc, cd⟩ := regularized_on_strip hc hd
+  have cc := continuousOn_regularized hc (hd.differentiableAt openStrip_mem_nhds)
   have lo := integrable_horizontal hb0 hM cc hb ⟨le_rfl, ha⟩
   have hi := integrable_horizontal hb0 hM cc hb ⟨ha, le_rfl⟩
-  let B (t : ℝ) := (4 * M) * Real.exp (-((π - b) * |t|))
-  have lim : Tendsto B atTop (𝓝 0) :=
-    (Real.tendsto_const_mul_exp_neg_mul_atTop (4 * M) (sub_pos.mpr hb)).comp tendsto_abs_atTop_atTop
-  have eq := integral_horizontal_eq_of_norm_le ha cc cd lo hi lim (by
+  have eq : (∫ t, regularized F (zline t a)) = ∫ t, regularized F (zline t (-a)) := by
+    by_cases h : CompleteSpace E
+    case neg => rw [integral_of_not_completeSpace h, integral_of_not_completeSpace h]
+    -- Continuous linear functionals turn the vector contour into a scalar one.
+    refine (SeparatingDual.eq_iff_forall_dual_eq (R := ℂ)).2 fun ℓ => ?_
+    rw [← ℓ.integral_comp_comm hi, ← ℓ.integral_comp_comm lo]
+    let B (t : ℝ) := (‖ℓ‖ * (4 * M)) * Real.exp (-((π - b) * |t|))
+    have lim : Tendsto B atTop (𝓝 0) :=
+      (Real.tendsto_const_mul_exp_neg_mul_atTop _ (sub_pos.mpr hb)).comp tendsto_abs_atTop_atTop
+    refine integral_horizontal_eq_of_norm_le ha (ℓ.continuous.comp_continuousOn cc)
+      (ℓ.comp_differentiableOn (differentiableOn_regularized hd))
+      (ℓ.integrable_comp lo) (ℓ.integrable_comp hi) lim ?_
     filter_upwards [tendsto_abs_atTop_atTop.eventually (eventually_ge_atTop (1 / π))]
       with t ht y hy
-    refine ⟨norm_regularized_le hb0 hM t y ht hy, ?_⟩
-    simpa only [abs_neg, B, zline] using
-      norm_regularized_le hb0 hM (-t) y (by rwa [abs_neg]) hy)
+    have bound (s : ℝ) (hs : 1 / π ≤ |s|) : ‖ℓ (regularized F (zline s y))‖ ≤ B s := by
+      unfold B
+      rw [mul_assoc]
+      exact (ℓ.le_opNorm _).trans (mul_le_mul_of_nonneg_left
+        (norm_regularized_le hb0 hM s y hs hy) (norm_nonneg _))
+    refine ⟨bound t ht, ?_⟩
+    simpa only [abs_neg, B, zline, Function.comp_apply] using bound (-t) (by rwa [abs_neg])
   have ne := div_ne_zero Complex.I_ne_zero (two_ne_zero : (2 : ℂ) ≠ 0)
   have pair := And.intro (lo.sub hi)
     ((integral_sub lo hi).trans (sub_eq_zero.mpr eq.symm))
-  simp only [Pi.sub_def, horizontal, integral_const_mul] at pair
-  exact ⟨(integrable_const_mul_iff (isUnit_iff_ne_zero.mpr ne) _).mp pair.1,
-    (mul_eq_zero.mp pair.2).resolve_left ne⟩
+  simp only [Pi.sub_def, horizontal, integral_smul] at pair
+  exact ⟨(integrable_smul_iff ne _).mp pair.1, (smul_eq_zero.mp pair.2).resolve_left ne⟩
 
 end Growth
 
@@ -273,15 +288,16 @@ open CenteredStrip
 
 /-- If `F` is continuous on `|Im z| ≤ 1/2`, holomorphic in the interior, and bounded by
 `M exp(b |Re z|)` on the closed strip for `b < π`, then
-`(F(t+i/2) + F(t-i/2) - 2 F(0)) / cosh(πt)` is integrable over `ℝ` with integral zero. -/
-public theorem integral_boundary_strip_sub_center_eq_zero (F : ℂ → ℂ)
+`(F(t+i/2) + F(t-i/2) - 2 F(0)) / cosh(πt)` is integrable over `ℝ` with integral zero.
+For incomplete target spaces the integral is zero by convention. -/
+public theorem integral_boundary_strip_sub_center_eq_zero (F : ℂ → E)
     (hc : ContinuousOn F {z : ℂ | -(1 / 2 : ℝ) ≤ z.im ∧ z.im ≤ 1 / 2})
     (hd : DifferentiableOn ℂ F {z : ℂ | -(1 / 2 : ℝ) < z.im ∧ z.im < 1 / 2})
     {b : ℝ} (hb : b < π)
     (hbound : ∃ M : ℝ, ∀ z : ℂ, -(1 / 2 : ℝ) ≤ z.im ∧ z.im ≤ 1 / 2 →
       ‖F z‖ ≤ M * Real.exp (b * |z.re|)) :
-    let f := fun t : ℝ => (F ((t : ℂ) + Complex.I / 2) + F ((t : ℂ) - Complex.I / 2) -
-      (F 0 + F 0)) / (Real.cosh (π * t) : ℂ)
+    let f := fun t : ℝ => (Real.cosh (π * t) : ℂ)⁻¹ •
+      (F ((t : ℂ) + Complex.I / 2) + F ((t : ℂ) - Complex.I / 2) - (F 0 + F 0))
     Integrable f ∧ (∫ t : ℝ, f t) = 0 := by
   obtain ⟨M, hM⟩ := hbound
   obtain ⟨hfi, hfin⟩ :=
@@ -298,55 +314,60 @@ section
 
 open TauCeti.Complex.HadamardThreeLines
 
-variable (F : ℂ → ℂ)
+variable [CompleteSpace E] (F : ℂ → E)
     (hc : ContinuousOn F {z : ℂ | -(1 / 2 : ℝ) ≤ z.im ∧ z.im ≤ 1 / 2})
     (hd : DifferentiableOn ℂ F {z : ℂ | -(1 / 2 : ℝ) < z.im ∧ z.im < 1 / 2})
-    (θ : ℝ) {b : ℝ} (hbθ : |θ| + b < π)
+    (θ : ℂ) {b : ℝ} (hbθ : |θ.re| + b < π)
     (hbound : ∃ M : ℝ, ∀ z : ℂ, -(1 / 2 : ℝ) ≤ z.im ∧ z.im ≤ 1 / 2 →
       ‖F z‖ ≤ M * Real.exp (b * |z.re|))
 
 include hc hd hbθ hbound
 
+omit [CompleteSpace E] in
 private theorem integral_weighted_boundary_strip_sub_center_eq_zero :
-    let f := fun t : ℝ => (Complex.exp (-(θ : ℂ) * t) *
-      (Complex.exp (-(θ : ℂ) * Complex.I / 2) * F ((t : ℂ) + Complex.I / 2) +
-        Complex.exp ((θ : ℂ) * Complex.I / 2) * F ((t : ℂ) - Complex.I / 2)) -
-      2 * F 0) / (Real.cosh (π * t) : ℂ)
+    let f := fun t : ℝ => (Real.cosh (π * t) : ℂ)⁻¹ •
+      (Complex.exp (-θ * t) •
+        (Complex.exp (-θ * Complex.I / 2) • F ((t : ℂ) + Complex.I / 2) +
+          Complex.exp (θ * Complex.I / 2) • F ((t : ℂ) - Complex.I / 2)) - (F 0 + F 0))
     Integrable f ∧ (∫ t : ℝ, f t) = 0 := by
-  let G (z : ℂ) := Complex.exp (-(θ : ℂ) * z) * F z
+  let G (z : ℂ) := Complex.exp (-θ * z) • F z
   have hGc : ContinuousOn G {z : ℂ | -(1 / 2 : ℝ) ≤ z.im ∧ z.im ≤ 1 / 2} :=
-    (continuousOn_const.mul continuousOn_id).cexp.mul hc
+    (continuousOn_const.mul continuousOn_id).cexp.smul hc
   have hGd : DifferentiableOn ℂ G {z : ℂ | -(1 / 2 : ℝ) < z.im ∧ z.im < 1 / 2} :=
-    (differentiableOn_id.const_mul (-(θ : ℂ))).cexp.mul hd
+    (differentiableOn_id.const_mul (-θ)).cexp.smul hd
   have hgrowth : ∃ M : ℝ, ∀ z : ℂ, -(1 / 2 : ℝ) ≤ z.im ∧ z.im ≤ 1 / 2 →
-      ‖G z‖ ≤ M * Real.exp ((|θ| + b) * |z.re|) := by
+      ‖G z‖ ≤ M * Real.exp ((|θ.re| + b) * |z.re|) := by
     obtain ⟨M, hM⟩ := hbound
-    refine ⟨M, fun z hz => ?_⟩
+    refine ⟨Real.exp (|θ.im| / 2) * M, fun z hz => ?_⟩
+    have hr : (-θ * z).re ≤ |θ.im| / 2 + |θ.re| * |z.re| := by
+      rw [neg_mul, Complex.neg_re, Complex.mul_re, neg_sub, sub_eq_add_neg]
+      refine add_le_add ?_ (by simpa only [abs_mul] using neg_le_abs (θ.re * z.re))
+      have h := mul_le_mul_of_nonneg_left (abs_le.mpr hz) (abs_nonneg θ.im)
+      exact (le_abs_self _).trans (by simpa only [abs_mul, mul_one_div] using h)
     unfold G
-    rw [norm_mul, Complex.norm_exp, add_mul, Real.exp_add, mul_left_comm M]
-    refine mul_le_mul (Real.exp_le_exp.mpr ?_) (hM z hz) (norm_nonneg _) (Real.exp_pos _).le
-    simpa [Complex.mul_re, abs_mul] using le_abs_self (-θ * z.re)
-  have htop (t : ℝ) : G ((t : ℂ) + Complex.I / 2) = Complex.exp (-(θ : ℂ) * t) *
-      (Complex.exp (-(θ : ℂ) * Complex.I / 2) * F ((t : ℂ) + Complex.I / 2)) := by
+    rw [norm_smul, Complex.norm_exp, add_mul, Real.exp_add, mul_mul_mul_comm, ← Real.exp_add]
+    exact mul_le_mul (Real.exp_le_exp.mpr hr) (hM z hz) (norm_nonneg _) (Real.exp_pos _).le
+  have htop (t : ℝ) : G ((t : ℂ) + Complex.I / 2) = Complex.exp (-θ * t) •
+      (Complex.exp (-θ * Complex.I / 2) • F ((t : ℂ) + Complex.I / 2)) := by
     unfold G
-    rw [mul_add, ← mul_div_assoc, Complex.exp_add, mul_assoc]
-  have hbot (t : ℝ) : G ((t : ℂ) - Complex.I / 2) = Complex.exp (-(θ : ℂ) * t) *
-      (Complex.exp ((θ : ℂ) * Complex.I / 2) * F ((t : ℂ) - Complex.I / 2)) := by
+    rw [mul_add, ← mul_div_assoc, Complex.exp_add, mul_smul]
+  have hbot (t : ℝ) : G ((t : ℂ) - Complex.I / 2) = Complex.exp (-θ * t) •
+      (Complex.exp (θ * Complex.I / 2) • F ((t : ℂ) - Complex.I / 2)) := by
     unfold G
-    rw [mul_sub, ← mul_div_assoc, neg_mul (θ : ℂ) Complex.I, neg_div, sub_neg_eq_add,
-      Complex.exp_add, mul_assoc]
+    rw [mul_sub, ← mul_div_assoc, neg_mul θ Complex.I, neg_div, sub_neg_eq_add,
+      Complex.exp_add, mul_smul]
   have hzero : G 0 = F 0 := by simp [G]
-  simpa only [htop, hbot, hzero, ← mul_add, ← two_mul] using
+  simpa only [htop, hbot, hzero, ← smul_add] using
     integral_boundary_strip_sub_center_eq_zero G hGc hGd hbθ hgrowth
 
-/-- Suppose `F` is continuous on `|Im z| ≤ 1/2`, holomorphic in the interior, and bounded
-by `M exp(b |Re z|)` on the closed strip. When `|θ| + b < π` the weighted boundary integral
-converges absolutely and equals `F(0)`. For bounded `F`, take `b = 0`. -/
+/-- Suppose a Banach-valued function `F` is continuous on `|Im z| ≤ 1/2`, holomorphic in
+the interior, and bounded by `M exp(b |Re z|)` on the closed strip. For complex `θ` with
+`|Re θ| + b < π` the weighted boundary integral converges absolutely and equals `F(0)`.
+For bounded `F`, take `b = 0`. -/
 public theorem integral_weighted_boundary_strip_eq_center :
-    let f := fun t : ℝ => Complex.exp (-(θ : ℂ) * t) *
-      (Complex.exp (-(θ : ℂ) * Complex.I / 2) * F ((t : ℂ) + Complex.I / 2) +
-        Complex.exp ((θ : ℂ) * Complex.I / 2) * F ((t : ℂ) - Complex.I / 2)) /
-      (2 * (Real.cosh (π * t) : ℂ))
+    let f := fun t : ℝ => (Complex.exp (-θ * t) / (2 * (Real.cosh (π * t) : ℂ))) •
+      (Complex.exp (-θ * Complex.I / 2) • F ((t : ℂ) + Complex.I / 2) +
+        Complex.exp (θ * Complex.I / 2) • F ((t : ℂ) - Complex.I / 2))
     Integrable f ∧ (∫ t : ℝ, f t) = F 0 := by
   intro f
   let p (t : ℝ) : ℂ := stripPoissonKernel (1 / 2) t
@@ -356,24 +377,25 @@ public theorem integral_weighted_boundary_strip_eq_center :
     rw [integral_complex_ofReal,
       integral_stripPoissonKernel (u := 1 / 2) ⟨by norm_num, by norm_num⟩]
     norm_num
-  let c (t : ℝ) := (Complex.exp (-(θ : ℂ) * t) *
-      (Complex.exp (-(θ : ℂ) * Complex.I / 2) * F ((t : ℂ) + Complex.I / 2) +
-        Complex.exp ((θ : ℂ) * Complex.I / 2) * F ((t : ℂ) - Complex.I / 2)) -
-      2 * F 0) / (Real.cosh (π * t) : ℂ)
+  let c (t : ℝ) := (Real.cosh (π * t) : ℂ)⁻¹ •
+      (Complex.exp (-θ * t) •
+        (Complex.exp (-θ * Complex.I / 2) • F ((t : ℂ) + Complex.I / 2) +
+          Complex.exp (θ * Complex.I / 2) • F ((t : ℂ) - Complex.I / 2)) - (F 0 + F 0))
   have hc' : Integrable c ∧ (∫ t, c t) = 0 :=
     integral_weighted_boundary_strip_sub_center_eq_zero F hc hd θ hbθ hbound
-  have hfun : f = fun t => c t / 2 + 2 * F 0 * p t := by
+  have hfun : f = fun t => (2 : ℂ)⁻¹ • c t + p t • (F 0 + F 0) := by
     funext t
     unfold f c p
     rw [stripPoissonKernel_def, mul_one_div, Real.sin_pi_div_two, Real.cos_pi_div_two, sub_zero]
     push_cast
     simp only [div_eq_mul_inv, mul_inv_rev]
-    ring
+    module
   rw [hfun]
-  refine ⟨(hc'.1.div_const _).add (hp.const_mul _), ?_⟩
-  rw [integral_add (hc'.1.div_const _) (hp.const_mul _), integral_div, hc'.2,
-    integral_const_mul, mass]
-  ring
+  have hi : Integrable (fun t => (2 : ℂ)⁻¹ • c t) := hc'.1.smul _
+  have hj := hp.smul_const (F 0 + F 0)
+  refine ⟨hi.add hj, ?_⟩
+  rw [integral_add hi hj, integral_smul, hc'.2, integral_smul_const, mass]
+  module
 
 end
 
