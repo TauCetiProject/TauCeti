@@ -11,7 +11,7 @@ public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Spec
 import Mathlib.LinearAlgebra.Dual.BaseChange
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
-import TauCeti.QuantumGroups.HalfAlgebra.PowerCoefficient
+import TauCeti.QuantumGroups.HalfAlgebra.PolynomialProjection
 import TauCeti.QuantumGroups.HalfAlgebra.RankOne
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Chevalley
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Triangular
@@ -27,7 +27,8 @@ divided powers `Eᵢ^(n)`, `n ≥ 0`, are linearly independent over `R` in `U_R`
 characteristic, where `(Eᵢ^(1))ⁿ = [n]! Eᵢ^(n)` can be zero.
 
 For the proof, let `cₙ` be the coefficient of `Eᵢⁿ` in the triangular decomposition of `U_v`: the
-counit on `U⁻` and `U⁰`, and the coefficient of `θᵢⁿ` on `U⁺` (`TauCeti.halfPowerCoeff`). Then
+counit on `U⁻` and `U⁰`, and on `U⁺` the coefficient of `Xⁿ` in the image under the projection
+`TauCeti.halfToPolynomial` with `θᵢ ↦ X` and `θⱼ ↦ 0` for `j ≠ i`. Then
 `[n]! cₙ` takes values in `A` on `U_A = U_A⁻ U_A⁰ U_A⁺`, because
 `([n]! / [m]!) cₙ₋ₘ = [n choose m] [n - m]! cₙ₋ₘ`. So it is a linear form on `U_A` which sends
 `Eᵢ^(m)` to `δₘₙ`, and this property is preserved by base change to `R`.
@@ -71,40 +72,45 @@ local notation "v" => laurentParameter K
 local notation "χ" => cartanBraiding D v
 local notation "hχ" => cartanBraiding_symm D v
 local notation "θ" => halfGenerator χ hχ
-local notation "c" => halfPowerCoeff χ hχ
+
+/-- The projection of the half algebra to the polynomials in `θᵢ`. The norms of the powers of `θᵢ`
+are not zero, because `v` is generic. -/
+private noncomputable abbrev toPolynomial (hv : IsGenericQuantumParameter v) (i : ι) :
+    Half χ hχ →ₐ[K] Polynomial K :=
+  halfToPolynomial χ hχ i fun n => (IsRegular.of_ne_zero
+    (freePairing_ι_pow_ι_pow_ne_zero D (hv.pow (D.symmetrizer_pos i)) n)).left
 
 /-- The coefficient of `Eᵢⁿ` in the triangular decomposition. -/
 private noncomputable def powerCoeff (hv : IsGenericQuantumParameter v) (i : ι) (n : ℕ) :
     QuantizedEnvelopingAlgebra D v →ₗ[K] K :=
   (dualDistrib K _ _ (((counitAlgHom D v).toLinearMap ∘ₗ (negativeHalf D v).toLinearMap) ⊗ₜ
     dualDistrib K _ _ (((counitAlgHom D v).toLinearMap ∘ₗ (torusAlgHom D v).toLinearMap) ⊗ₜ
-      c i n))) ∘ₗ
+      (Polynomial.lcoeff K n ∘ₗ (toPolynomial hv i).toLinearMap)))) ∘ₗ
     (triangularEquiv hv.ne_zero).symm.toLinearMap
 
 private theorem powerCoeff_mul (hv : IsGenericQuantumParameter v) (i : ι) (n : ℕ)
     (x : Half χ hχ) (a : AddMonoidAlgebra K Y) (z : Half χ hχ) :
     powerCoeff hv i n (negativeHalf D v x * (torusAlgHom D v a * positiveHalf D v z)) =
-      counitAlgHom D v (negativeHalf D v x) * (counitAlgHom D v (torusAlgHom D v a) * c i n z) := by
+      counitAlgHom D v (negativeHalf D v x) *
+        (counitAlgHom D v (torusAlgHom D v a) * (toPolynomial hv i z).coeff n) := by
   simp [powerCoeff]
 
 private theorem powerCoeff_positiveHalf (hv : IsGenericQuantumParameter v) (i : ι) (n : ℕ)
-    (z : Half χ hχ) : powerCoeff hv i n (positiveHalf D v z) = c i n z := by
+    (z : Half χ hχ) : powerCoeff hv i n (positiveHalf D v z) = (toPolynomial hv i z).coeff n := by
   simpa using powerCoeff_mul hv i n 1 1 z
-
-private theorem norm_ne_zero (hv : IsGenericQuantumParameter v) (i : ι) (n : ℕ) :
-    freePairing χ (FreeAlgebra.ι K i ^ n) (FreeAlgebra.ι K i ^ n) ≠ 0 :=
-  freePairing_ι_pow_ι_pow_ne_zero D (hv.pow (D.symmetrizer_pos i)) n
 
 /-- If the numbers `[n]! cₙ(z)` lie in `A`, then so do the numbers `[n]! cₙ(θⱼ^(m) z)`. -/
 private theorem factorial_mul_coeff_dividedPower_mul_mem (hv : IsGenericQuantumParameter v)
     (i j : ι) (m : ℕ) {z : Half χ hχ}
-    (hz : ∀ n, quantumFactorial (v ^ D.symmetrizer i) n * c i n z ∈ (algebraMap ℤ[T;T⁻¹] K).range)
-    (n : ℕ) : quantumFactorial (v ^ D.symmetrizer i) n *
-      c i n (quantumDividedPower (v ^ D.symmetrizer j) (θ j) m * z) ∈
+    (hz : ∀ n, quantumFactorial (v ^ D.symmetrizer i) n * (toPolynomial hv i z).coeff n ∈
+      (algebraMap ℤ[T;T⁻¹] K).range) (n : ℕ) :
+    quantumFactorial (v ^ D.symmetrizer i) n *
+      (toPolynomial hv i (quantumDividedPower (v ^ D.symmetrizer j) (θ j) m * z)).coeff n ∈
         (algebraMap ℤ[T;T⁻¹] K).range := by
-  rw [quantumDividedPower_def, smul_mul_assoc, map_smul, smul_eq_mul]
+  rw [quantumDividedPower_def, smul_mul_assoc, map_smul, map_mul, map_pow,
+    AddMonoidAlgebra.coeff_smul_apply, smul_eq_mul]
   rcases eq_or_ne j i with rfl | hij
-  · rw [halfPowerCoeff_generator_pow_mul χ hχ (norm_ne_zero hv j n)]
+  · rw [halfToPolynomial_generator_self, Polynomial.coeff_X_pow_mul']
     split_ifs with hmn
     · obtain ⟨a, ha⟩ := hz (n - m)
       refine ⟨laurentQuantumBinomialAt D j n m * a, ?_⟩
@@ -115,17 +121,17 @@ private theorem factorial_mul_coeff_dividedPower_mul_mem (hv : IsGenericQuantumP
         quantumBinomial_eq_div (quantumFactorial_ne_zero hd n) hmn]
       field_simp
     · simp [zero_mem]
-  · cases m with
+  · rw [halfToPolynomial_generator_of_ne χ hχ _ hij]
+    cases m with
     | zero => simpa using hz n
-    | succ m =>
-      rw [pow_succ', mul_assoc, halfPowerCoeff_generator_mul_of_ne χ hχ hij, mul_zero, mul_zero]
-      exact zero_mem _
+    | succ m => simp [zero_mem]
 
 /-- On the positive part `U_A⁺`, the forms `[n]! cₙ` take values in `A`. -/
 private theorem exists_positiveHalf_eq (hv : IsGenericQuantumParameter v) (i : ι)
     {p : QuantizedEnvelopingAlgebra D v} (hp : p ∈ integralFormPositive D K) :
     ∃ z : Half χ hχ, positiveHalf D v z = p ∧ ∀ n,
-      quantumFactorial (v ^ D.symmetrizer i) n * c i n z ∈ (algebraMap ℤ[T;T⁻¹] K).range := by
+      quantumFactorial (v ^ D.symmetrizer i) n * (toPolynomial hv i z).coeff n ∈
+        (algebraMap ℤ[T;T⁻¹] K).range := by
   rw [mem_integralFormPositive_iff] at hp
   induction hp using Submodule.span_induction with
   | mem p hp =>
@@ -134,11 +140,7 @@ private theorem exists_positiveHalf_eq (hv : IsGenericQuantumParameter v) (i : �
       refine ⟨1, map_one _, fun n => ?_⟩
       cases n with
       | zero => simp [one_mem]
-      | succ n =>
-        have h := halfPowerCoeff_generator_pow χ hχ (norm_ne_zero hv i (n + 1)) 0
-        rw [pow_zero, ite_eq_right (Nat.succ_ne_zero n).symm] at h
-        rw [h, mul_zero]
-        exact zero_mem _
+      | succ n => simp [Polynomial.coeff_one, zero_mem]
     | mul_left g hg y _ ih =>
       obtain ⟨⟨j, m⟩, rfl⟩ := hg
       obtain ⟨z, rfl, hz⟩ := ih
@@ -149,11 +151,11 @@ private theorem exists_positiveHalf_eq (hv : IsGenericQuantumParameter v) (i : �
     obtain ⟨z₁, rfl, h₁⟩ := h₁
     obtain ⟨z₂, rfl, h₂⟩ := h₂
     exact ⟨z₁ + z₂, map_add _ _ _, fun n => by
-      rw [map_add, mul_add]; exact add_mem (h₁ n) (h₂ n)⟩
+      rw [map_add, Polynomial.coeff_add, mul_add]; exact add_mem (h₁ n) (h₂ n)⟩
   | smul a p _ h =>
     obtain ⟨z, rfl, h⟩ := h
     refine ⟨algebraMap ℤ[T;T⁻¹] K a • z, by rw [map_smul, algebraMap_smul], fun n => ?_⟩
-    rw [map_smul, smul_eq_mul, mul_left_comm]
+    rw [map_smul, AddMonoidAlgebra.coeff_smul_apply, smul_eq_mul, mul_left_comm]
     exact mul_mem ⟨a, rfl⟩ (h n)
 
 /-- The form `[n]! cₙ` takes values in `A` on `U_A`. -/
@@ -198,8 +200,10 @@ private theorem quantumFactorial_mul_powerCoeff_dividedPower (hv : IsGenericQuan
       if m = n then 1 else 0 := by
   have h : quantumDividedPower (v ^ D.symmetrizer i) (e D v i) m =
       positiveHalf D v (quantumDividedPower (v ^ D.symmetrizer i) (θ i) m) := by simp
-  rw [h, powerCoeff_positiveHalf, quantumDividedPower_def, map_smul, smul_eq_mul,
-    halfPowerCoeff_generator_pow χ hχ (norm_ne_zero hv i n)]
+  rw [h, powerCoeff_positiveHalf, quantumDividedPower_def, map_smul, map_pow,
+    halfToPolynomial_generator_self, AddMonoidAlgebra.coeff_smul_apply, smul_eq_mul,
+    Polynomial.coeff_X_pow]
+  simp only [eq_comm (a := n)]
   split_ifs with hmn
   · rw [hmn, mul_one, mul_inv_cancel₀ (quantumFactorial_ne_zero (hv.pow (D.symmetrizer_pos i)) n)]
   · simp
