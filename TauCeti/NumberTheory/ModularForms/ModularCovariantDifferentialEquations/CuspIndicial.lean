@@ -522,7 +522,7 @@ theorem HasCuspCoefficientGerms.exists_monicSerreOperator_eulerExpansion
       rw [serreIter_eq_sum hf, Finset.sum_apply]
       simp only [Pi.mul_apply, hD, hcq]
       apply Finset.sum_subset (Finset.range_mono (by omega))
-      intro t ht hnot
+      intro t _ hnot
       rw [serreIterCoeff_eq_zero_of_lt k (by simpa [Finset.mem_range, Nat.lt_succ_iff] using hnot),
         Pi.zero_apply, zero_mul]
     rw [TauCeti.UpperHalfPlane.cuspFunction_of_ne_zero hq₀, monicSerreOperator_apply, htop]
