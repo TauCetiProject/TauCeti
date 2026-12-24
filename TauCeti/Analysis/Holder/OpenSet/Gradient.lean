@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import TauCeti.Analysis.Holder.OpenSet.Comp.Left
 public import TauCeti.Analysis.Holder.OpenSet.FDeriv
+import TauCeti.Analysis.InnerProductSpace.Dual
 
 /-!
 # The gradient on the Hölder space of an open set
@@ -30,13 +31,13 @@ variable {k : ℕ} {α : ℝ≥0} {E : Type*} [NormedAddCommGroup E] [InnerProdu
 variable (k α Ω) in
 /-- The gradient as a continuous linear map between Hölder spaces. -/
 def gradientL : CkHolderSpaceOn (k + 1) α Ω ℝ →L[ℝ] CkHolderSpaceOn k α Ω E :=
-  compLeftL (toDual ℝ E).symm.toContinuousLinearEquiv.toContinuousLinearMap ∘L fderivL k α Ω ℝ
+  compLeftL toDualSymmL ∘L fderivL k α Ω ℝ
 
 /-- In the domain the gradient agrees pointwise with the gradient of the extension. -/
 @[simp]
 theorem gradientL_apply (u : CkHolderSpaceOn (k + 1) α Ω ℝ) (x : Ω) :
     gradientL k α Ω u x = ∇ u.extend x := by
   simp only [gradientL, ContinuousLinearMap.comp_apply, compLeftL_apply, fderivL_apply,
-    ContinuousLinearEquiv.coe_coe, LinearIsometryEquiv.coe_toContinuousLinearEquiv, gradient]
+    toDualSymmL_apply, gradient]
 
 end TauCeti.CkHolderSpaceOn
