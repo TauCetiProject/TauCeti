@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.FieldTheory.KrullTopology
 public import TauCeti.FieldTheory.Kummer.Degree
 import TauCeti.FieldTheory.KrullTopology
 

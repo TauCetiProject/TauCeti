@@ -10,7 +10,6 @@ public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Place
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Units
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Topology
 import TauCeti.RingTheory.Valuation.Integers
-import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 import TauCeti.Topology.Algebra.RestrictedProduct.LocalValues
 
 /-!
@@ -81,8 +80,12 @@ finite ideles with fractional ideal `I` form the coset `ϖ ^ I • 𝒪̂ˣ`.
   `IsDedekindDomain.FiniteAdeleRing.eventually_unitsOfAdicCompletion_mem_of_isOpen`: an open
   subgroup contains a basic open neighbourhood of `1` in `integralUnits R K` and hence the local
   integral units at almost every place.
-* `IsDedekindDomain.FiniteAdeleRing.finprod_map_unitsOfAdicCompletion_unitsProj`: a homomorphism
-  with open kernel on the finite ideles is the product of its local factors.
+* `IsDedekindDomain.FiniteAdeleRing.map_eq_prod_unitsOfAdicCompletion_unitsProj`: a continuous
+  homomorphism on the finite ideles whose local factors at `x` are trivial outside a finite set of
+  places takes at `x` the product of its local factors over that set.
+* `IsDedekindDomain.FiniteAdeleRing.mem_of_isOpen_of_forall_unitsOfAdicCompletion_mem`: an open
+  subgroup containing the local units at the places of `X` contains every finite idele that is `1`
+  away from `X`.
 * `IsDedekindDomain.FiniteAdeleRing.toFractionalIdeal_uniformizerPow` and
   `IsDedekindDomain.FiniteAdeleRing.preimage_toFractionalIdeal_singleton`: for uniformizers `ϖ_v`,
   `I ↦ ϖ ^ I` is a section of the fractional-ideal map, whose fibre over `I` is `ϖ ^ I • 𝒪̂ˣ`.
@@ -449,19 +452,19 @@ theorem eventually_unitsOfAdicCompletion_mem_of_isOpen {H : Subgroup 𝔸ᶠ[R, 
   refine hIH _ (unitsOfAdicCompletion_mem_integralUnits_iff.mpr hu) fun w hw ↦ ?_
   simpa [ne_of_mem_of_not_mem hw hv] using (ht w hw).2
 
-/-- **A homomorphism with open kernel on the finite ideles is the product of its local factors**:
-`θ x` is the product over all places `v` of the values of `θ` at the finite ideles concentrated at
-`v` with coordinate that of `x`. All but finitely many factors are `1`. -/
-theorem finprod_map_unitsOfAdicCompletion_unitsProj {M : Type*} [CommMonoid M]
-    {θ : 𝔸ᶠ[R, K]ˣ →* M} (hθ : IsOpen (θ.ker : Set 𝔸ᶠ[R, K]ˣ)) (x : 𝔸ᶠ[R, K]ˣ) :
-    ∏ᶠ v, θ (unitsOfAdicCompletion K v (unitsProj K v x)) = θ x := by
+/-- **A continuous homomorphism on the finite ideles is the product of its local factors**: let
+`θ` be a continuous homomorphism from the finite ideles to a `T1` commutative monoid. If outside a
+finite set `S` of places `θ` is trivial at the finite ideles concentrated at `v` with coordinate
+that of `x`, then `θ x` is the product of these local factors over `S`. -/
+theorem map_eq_prod_unitsOfAdicCompletion_unitsProj {M : Type*} [CommMonoid M]
+    [TopologicalSpace M] [T1Space M] (θ : 𝔸ᶠ[R, K]ˣ →ₜ* M) (x : 𝔸ᶠ[R, K]ˣ)
+    (S : Finset (HeightOneSpectrum R))
+    (h : ∀ v ∉ S, θ (unitsOfAdicCompletion K v (unitsProj K v x)) = 1) :
+    θ x = ∏ v ∈ S, θ (unitsOfAdicCompletion K v (unitsProj K v x)) := by
   classical
-  let _ : TopologicalSpace M := ⊥
-  have : DiscreteTopology M := ⟨rfl⟩
   -- Read `θ` on the restricted product of the local unit groups.
   let e := unitsContinuousMulEquiv R K
-  let χ := (⟨θ, θ.continuous_of_isOpen_ker hθ⟩ : 𝔸ᶠ[R, K]ˣ →ₜ* M).comp
-    e.symm.toContinuousMonoidHom
+  let χ := θ.comp e.symm.toContinuousMonoidHom
   have hχe (z : 𝔸ᶠ[R, K]ˣ) : χ (e z) = θ z := congrArg θ (e.symm_apply_apply z)
   have hsingle (v : HeightOneSpectrum R) :
       RestrictedProduct.mulSingle _ v (e x v) =
@@ -472,14 +475,33 @@ theorem finprod_map_unitsOfAdicCompletion_unitsProj {M : Type*} [CommMonoid M]
     · rw [RestrictedProduct.mulSingle_eq_same, unitsContinuousMulEquiv_unitsOfAdicCompletion, hxv]
     · rw [RestrictedProduct.mulSingle_eq_of_ne _ _ hw,
         unitsContinuousMulEquiv_unitsOfAdicCompletion_of_ne hw]
-  have hfin : (Function.mulSupport fun v ↦
-      χ (RestrictedProduct.mulSingle _ v (e x v))).Finite := by
-    simp only [hsingle, hχe]
-    refine Filter.eventually_cofinite.mp ?_
-    filter_upwards [eventually_unitsOfAdicCompletion_mem_of_isOpen hθ,
-      eventually_valued_coe_units_apply_eq_one x] with v hv hxv
-    simpa using hv _ hxv
-  simpa only [hsingle, hχe] using (χ.restrictedProduct_apply_eq_finprod (e x) hfin).symm
+  simpa only [hsingle, hχe] using χ.restrictedProduct_apply_eq_prod (e x) S
+    fun v hv ↦ by simpa only [hsingle, hχe] using h v hv
+
+/-- **A finite idele lies in an open subgroup `H` if `H` contains the local units at the places
+where the idele is not `1`**: if `H` contains every finite idele concentrated at a place of `X`,
+then it contains every finite idele whose coordinates away from `X` are `1`. -/
+theorem mem_of_isOpen_of_forall_unitsOfAdicCompletion_mem {H : Subgroup 𝔸ᶠ[R, K]ˣ}
+    (hH : IsOpen (H : Set 𝔸ᶠ[R, K]ˣ)) {X : Set (HeightOneSpectrum R)}
+    (hX : ∀ v ∈ X, ∀ u, unitsOfAdicCompletion K v u ∈ H) {x : 𝔸ᶠ[R, K]ˣ}
+    (hx : ∀ v ∉ X, unitsProj K v x = 1) : x ∈ H := by
+  classical
+  -- Divide `x` by its coordinates on a finite set `J` of places outside of which `x` is integral
+  -- and `H` contains the integral units; the quotient is integral and `1` on `J`.
+  obtain ⟨I, t, ht, hIH⟩ := exists_finset_forall_unitsProj_mem_imp_mem_of_isOpen hH
+  obtain ⟨S, hS⟩ := exists_finset_mem_sIntegralUnits x
+  have hxJ : x ∈ sIntegralUnits R K ↑(I ∪ S) :=
+    sIntegralUnits_mono R K (Finset.coe_subset.2 Finset.subset_union_right) hS
+  rw [← mul_inv_cancel_left (∏ v ∈ I ∪ S, unitsOfAdicCompletion K v (unitsProj K v x)) x]
+  refine H.mul_mem (H.prod_mem fun v _ ↦ ?_)
+    (hIH _ (prod_unitsOfAdicCompletion_inv_mul_mem_integralUnits hxJ) fun w hw ↦ ?_)
+  · by_cases hv : v ∈ X
+    · exact hX v hv _
+    · rw [hx v hv, map_one]
+      exact H.one_mem
+  · rw [map_mul, map_inv, unitsProj_prod_unitsOfAdicCompletion]
+    simp only [Finset.mem_union, hw, true_or, ↓reduceIte, inv_mul_cancel]
+    exact (ht w hw).2
 
 /-! ### Uniformizer powers: a section of the fractional-ideal map -/
 

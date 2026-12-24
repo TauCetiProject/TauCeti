@@ -8,13 +8,9 @@ module
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.IdeleClass.InfiniteLocal
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.GlobalArtinMap
 import TauCeti.FieldTheory.Kummer.Degree
-import TauCeti.NumberTheory.ClassFieldTheory.Global.IdeleClass.FiniteArtinMap
-import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.ComplexConjugation
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.Embedding
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.Tame.InertiaImage
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.Tame.Symbol
-import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
-import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.LocalUnits
 
 /-!
 # The tame product formula
@@ -104,10 +100,9 @@ theorem lift_finiteIdeleArtinMap_eq_pow {G : Type*} [CommGroup G] [TopologicalSp
     (ClassFieldTheory.geometricArtinMap Kᵥ (Units.map (algebraMap K Kᵥ : K →* Kᵥ) y))
   rw [lift_finiteIdeleArtinMap_eq_of_geometricArtinMap_eq K e χ ψ _ hτ]
   have hgI := absoluteGaloisGroupEquivDecompositionSubgroup_mem_inertiaSubgroup K e
-    (ClassFieldTheory.mem_inertiaSubgroup_of_mk_eq_geometricArtinMap _ _ (by
-      rwa [(ValuativeRel.isEquiv (ValuativeRel.valuation _) Valued.v).eq_one_iff_eq_one,
-        Units.coe_map, MonoidHom.coe_ofClass, HeightOneSpectrum.valuedAdicCompletion_algebraMap])
-      τ hτ)
+    (ClassFieldTheory.mem_inertiaSubgroup_of_mk_eq_geometricArtinMap _ _
+      ((mem_unitFiltration_zero _).mp
+        ((HeightOneSpectrum.unitsMap_algebraMap_mem_unitFiltration_zero_iff _ y).mpr hy)) τ hτ)
   exact apply_eq_pow_of_apply_eq_pow_mul K e χ hχm hp hζ hγ (ne_zero_of_pow_eq_algebraMap hr) hr hγr
     hgI (apply_eq_mul_of_geometricArtinMap_eq K e hp hπ hr hφ hy hs hφs hτ)
 
@@ -118,7 +113,7 @@ namespace TauCeti.ClassFieldTheory
 attribute [local instance] HeightOneSpectrum.finitePadicExtensionOfLiesOver
 
 variable {K : Type} [Field K] [NumberField K] {Ω : Type*} [Field Ω] [Algebra K Ω] [Normal K Ω]
-  [IsAlgClosed Ω] {G : Type*} [CommGroup G] [TopologicalSpace G] [T1Space G]
+  [IsAlgClosed Ω] {G : Type*} [CommGroup G] [TopologicalSpace G]
   (χ : (Ω ≃ₐ[K] Ω) →ₜ* G) (ψ : Ω ≃ₐ[K] AlgebraicClosure K)
 
 /-- **The tame local factor at a place `B` of `Ω` over `v`.** See
@@ -148,12 +143,12 @@ theorem lift_finiteIdeleArtinMap_eq_pow_of_liesOver [DiscreteTopology G] {m : �
     (hφs s hs)
 
 /-- **The product of the tame local factors is trivial.** Let `χ` be a continuous character of
-`Gal(Ω/K)` with discrete values, trivial at every element acting as complex conjugation for some
-embedding `Ω → ℂ`, and let `y ∈ Kˣ`. If at every place `v` outside
+`Gal(Ω/K)` with values in a `T1` abelian group, trivial at every element acting as complex
+conjugation for some embedding `Ω → ℂ`, and let `y ∈ Kˣ`. If at every place `v` outside
 a finite set `S₀` and every place `B` of `Ω` above it, `χ` is trivial on `D_B`, or on `I_B` with
 `y` a unit at `v`, then the product over `S₀` of the global Artin symbols of the ideles
 concentrated at `v` with component `y`, read by `χ`, is `1`. -/
-theorem prod_lift_finiteIdeleArtinMap_eq_one [DiscreteTopology G]
+theorem prod_lift_finiteIdeleArtinMap_eq_one [T1Space G]
     (hreal : ∀ g : Ω ≃ₐ[K] Ω, ∀ σ : Ω →+* ℂ, (∀ x, σ (g x) = conj (σ x)) → χ g = 1) (y : Kˣ)
     (S₀ : Finset (HeightOneSpectrum (𝓞 K)))
     (hoff : ∀ v ∉ S₀, ∀ B : ValuationSubring Ω, B.LiesOver v →
@@ -164,28 +159,25 @@ theorem prod_lift_finiteIdeleArtinMap_eq_one [DiscreteTopology G]
           Field.absoluteGaloisGroup K →ₜ* G)
         (finiteIdeleArtinMap K (FiniteAdeleRing.unitsOfAdicCompletion K v
           (Units.map (algebraMap K (v.adicCompletion K) : K →* v.adicCompletion K) y))) = 1 := by
-  -- `θ` reads the global Artin symbol of a finite idele by `χ`; its kernel is open
+  -- `θ` reads the global Artin symbol of a finite idele by `χ`
   let χ' : Field.absoluteGaloisGroup K →ₜ* G :=
     χ.comp ψ.symm.autCongrContinuousMulEquiv.toContinuousMonoidHom
-  let θ := (TopologicalAbelianization.lift χ').toMonoidHom.comp (finiteIdeleArtinMap K)
+  let θ : (FiniteAdeleRing (𝓞 K) K)ˣ →ₜ* G :=
+    (TopologicalAbelianization.lift χ').comp
+      ⟨finiteIdeleArtinMap K, continuous_finiteIdeleArtinMap K⟩
   have hθ (x) : θ x = TopologicalAbelianization.lift χ' (finiteIdeleArtinMap K x) := rfl
-  have hopen : IsOpen (θ.ker : Set (FiniteAdeleRing (𝓞 K) K)ˣ) := by
-    rw [MonoidHom.coe_ker]
-    exact (isOpen_discrete ({1} : Set G)).preimage
-      ((TopologicalAbelianization.lift χ').continuous.comp (continuous_finiteIdeleArtinMap K))
-  have h := FiniteAdeleRing.finprod_map_unitsOfAdicCompletion_unitsProj hopen
-    (FiniteAdeleRing.unitEmbedding (𝓞 K) K y)
   have hθK : θ (FiniteAdeleRing.unitEmbedding (𝓞 K) K y) = 1 :=
     map_finiteIdeleArtinMap_unitEmbedding_eq_one _ (fun _ hw ↦
       lift_absoluteGlobalArtinMap_ofCompletion_neg_one_eq_one χ ψ hreal hw) y
+  have h := FiniteAdeleRing.map_eq_prod_unitsOfAdicCompletion_unitsProj θ
+    (FiniteAdeleRing.unitEmbedding (𝓞 K) K y) S₀
   simp only [hθK, hθ, FiniteAdeleRing.unitsProj_unitEmbedding, RingHom.toMonoidHom_eq_coe] at h
   -- the factors outside `S₀` are trivial
-  refine (finprod_eq_prod_of_mulSupport_subset _ fun v hv ↦ ?_).symm.trans h
-  by_contra hvS
+  refine (h fun v hvS ↦ ?_).symm
   obtain ⟨B, hB⟩ := HeightOneSpectrum.exists_liesOver Ω v
-  exact hv (PadicAlgCl.lift_finiteIdeleArtinMap_unitsOfAdicCompletion_eq_one_of_liesOver K χ ψ _ hB
+  exact PadicAlgCl.lift_finiteIdeleArtinMap_unitsOfAdicCompletion_eq_one_of_liesOver K χ ψ _ hB
     ((hoff v hvS B hB).imp_right fun h ↦
-      ⟨h.1, (v.valuedAdicCompletion_algebraMap (y : K)).trans h.2⟩))
+      ⟨h.1, (v.valuedAdicCompletion_algebraMap (y : K)).trans h.2⟩)
 
 end TauCeti.ClassFieldTheory
 

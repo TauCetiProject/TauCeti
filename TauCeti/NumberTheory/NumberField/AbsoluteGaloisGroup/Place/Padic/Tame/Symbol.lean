@@ -9,7 +9,6 @@ public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.A
 public import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.Basic
 import TauCeti.FieldTheory.Kummer.Degree
 import TauCeti.NumberTheory.LocalField.NormResidueSymbol.Tame
-import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.InertiaSubgroup
 
 /-!
@@ -76,9 +75,8 @@ theorem apply_div_eq_apply_div_of_geometricArtinMap_eq {n : ℕ} [NeZero n]
   obtain ⟨π', hπ', hπ'σ⟩ := ClassFieldTheory.exists_normalizedValuation_eq_and_geometricArtinMap_eq
     Kᵥ (σ := σ⁻¹) (n := 1) (by rw [inv_inv, hFrob, zpow_one, pow_one])
   have hσ : (σ : Field.absoluteGaloisGroupAbelianization Kᵥ) = ClassFieldTheory.artinMap Kᵥ π' := by
-    rw [ClassFieldTheory.geometricArtinMap_apply] at hπ'σ
-    rw [← inv_inv (ClassFieldTheory.artinMap Kᵥ π'), hπ'σ]
-    rfl
+    simpa only [ClassFieldTheory.geometricArtinMap_apply, QuotientGroup.mk_inv, inv_inj] using
+      hπ'σ.symm
   have hτ' : (τ : Field.absoluteGaloisGroupAbelianization Kᵥ) =
       ClassFieldTheory.artinMap Kᵥ y⁻¹ := by
     rw [hτ, ClassFieldTheory.geometricArtinMap_apply, map_inv]

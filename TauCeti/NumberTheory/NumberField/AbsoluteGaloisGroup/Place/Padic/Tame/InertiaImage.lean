@@ -7,12 +7,10 @@ module
 
 public import TauCeti.NumberTheory.LocalField.Tame.InertiaCharacter
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.Tame.Basic
-public import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.Basic
 import TauCeti.FieldTheory.Kummer.Continuous
 import TauCeti.GroupTheory.Exponent
 import TauCeti.GroupTheory.SpecificGroups.Cyclic.Basic
 import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.InertiaSubgroup
-import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 
 /-!
 # Characters of inertia at a place of an algebraic closure, killed by a tame exponent
@@ -68,19 +66,14 @@ theorem isCyclic_map_inertiaSubgroup {A : Type*} [Group A] [TopologicalSpace A]
     (CharP.prime_ringChar 𝓀[Kᵥ]).coprime_card_of_pow_eq_one
       (fun ⟨_, ⟨τ, rfl⟩⟩ ↦ Subtype.ext (by simpa [F'] using hm (j τ))) hp
   have hcyc := LocalFieldsRamification.isCyclic_map_inertiaSubgroup_of_coprime_card hf hcard
+  -- local inertia is the preimage of `I_A` under `j`
+  have hI : inertiaSubgroup Kᵥ =
+      (((integerValuationSubring p).comap e).inertiaSubgroup K).comap j.toMonoidHom :=
+    Subgroup.ext (mem_inertiaSubgroup_iff_absoluteGaloisGroupEquivDecompositionSubgroup_mem K e)
   have heq : (((integerValuationSubring p).comap e).inertiaSubgroup K).map F =
       ((inertiaSubgroup Kᵥ).map f).map R.subtype := by
-    ext x
-    simp only [Subgroup.mem_map, exists_exists_and_eq_and]
-    constructor
-    · rintro ⟨g, hg, rfl⟩
-      refine ⟨j.symm g, ?_, ?_⟩
-      · rw [mem_inertiaSubgroup_iff_absoluteGaloisGroupEquivDecompositionSubgroup_mem]
-        simpa [j] using hg
-      · exact (F'.coe_rangeRestrict _).trans (congrArg F (j.apply_symm_apply g))
-    · rintro ⟨τ, hτ, rfl⟩
-      exact ⟨j τ, (mem_inertiaSubgroup_iff_absoluteGaloisGroupEquivDecompositionSubgroup_mem K e
-        τ).mp hτ, rfl⟩
+    rw [Subgroup.map_map, MonoidHom.subtype_comp_rangeRestrict, ← Subgroup.map_map, hI,
+      Subgroup.map_comap_eq_self_of_surjective j.surjective]
   rw [heq]
   exact isCyclic_of_surjective _ (MonoidHom.subgroupMap_surjective R.subtype _)
 

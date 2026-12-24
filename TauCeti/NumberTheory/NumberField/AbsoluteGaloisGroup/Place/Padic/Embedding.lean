@@ -10,21 +10,22 @@ public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Over
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.ValuationSubring
 public import TauCeti.NumberTheory.NumberField.FinitePlace.Padic.AlgClEmbedding
 import TauCeti.Algebra.CharP.Quotient
+import TauCeti.RingTheory.Valuation.InfiniteGalois
 
 /-!
-# Places of the algebraic closure induced by embeddings into `PadicAlgCl p`
+# Places of an algebraic extension induced by embeddings into `PadicAlgCl p`
 
-The places of an algebraic closure `Ω` of a number field `K` that arise from the ring of
+The places of an algebraic extension `Ω` of a number field `K` that arise from the ring of
 integers `PadicAlgCl.integerValuationSubring p` of `PadicAlgCl p`: every place of `Ω` above a
 finite place `v` of `K` is the pullback of `integerValuationSubring p` along an embedding
 `Ω →+* PadicAlgCl p`, where `p` is the rational prime below `v`
 (`ValuationSubring.LiesOver.exists_comap_integerValuationSubring_eq`). The pullback along an
 embedding `e` of a field `Ω` lies over the prime of `K` induced by the restriction of `e` to `K`
 (`ValuationSubring.liesOver_comap_integerValuationSubring`). The embedding is produced from an
-embedding of `K` inducing `v` (`TauCeti.exists_ringHom_padicAlgCl_padicPrime_eq`), extended to
-`AlgebraicClosure K` by algebraic closedness; the pullback place is then moved onto any
-prescribed place above `v` by the transitivity of the Galois action on places. The case of a
-general `Ω` follows by transport along a `K`-isomorphism `Ω ≃ₐ[K] AlgebraicClosure K`.
+embedding of `K` inducing `v` (`TauCeti.exists_ringHom_padicAlgCl_padicPrime_eq`), extended to an
+algebraic closure of `Ω` by algebraic closedness; the pullback place is then moved onto an extension
+of the prescribed place above `v` by the transitivity of the Galois action on places
+(`ValuationSubring.exists_algEquiv_smul_eq_of_comap_eq_of_isGalois`), and restricted to `Ω`.
 
 ## Main results
 
@@ -33,7 +34,7 @@ general `Ω` follows by transport along a `K`-isomorphism `Ω ≃ₐ[K] Algebrai
 * `ValuationSubring.liesOver_comap_integerValuationSubring`: the pullback along `e` lies over the
   prime induced by `e` on `K`.
 * `ValuationSubring.LiesOver.exists_comap_integerValuationSubring_eq`: every place of
-  an algebraic closure `Ω` of `K` above `v` is such a pullback.
+  an algebraic extension `Ω` of `K` above `v` is such a pullback.
 * `ValuationSubring.LiesOver.exists_padicEmbedding`: moreover, for `p` the residue characteristic
   of `v`, the embedding can be taken to induce `v` on `K`.
 * `ValuationSubring.exists_padicEmbedding_of_liesOver`: for a prime `Q` of
@@ -93,68 +94,36 @@ theorem liesOver_comap_integerValuationSubring {Ω : Type*} [Field Ω] [Algebra 
     ← RingOfIntegers.coe_eq_algebraMap, ← RingHom.comp_apply,
     ← RingHom.mem_padicPrime_iff (p := p), h]
 
-/-- The case `Ω = AlgebraicClosure K` of `LiesOver.exists_comap_integerValuationSubring_eq`. -/
-private theorem LiesOver.exists_comap_integerValuationSubring_eq_algebraicClosure
-    {A : ValuationSubring (AlgebraicClosure K)} (hv : (p : 𝓞 K) ∈ v.asIdeal)
-    (h : A.LiesOver v) :
-    ∃ e : AlgebraicClosure K →+* PadicAlgCl p,
-      (PadicAlgCl.integerValuationSubring p).comap e = A := by
-  -- Take an embedding inducing `v`, extend it to `AlgebraicClosure K`, and move the pullback place
-  -- onto `A` by the transitivity of the Galois action on the places above `v`.
-  obtain ⟨σ, hσ⟩ := TauCeti.exists_ringHom_padicAlgCl_padicPrime_eq p hv
-  -- extend `σ` to the algebraic closure, using `σ` as the `K`-algebra structure
-  let : Algebra K (PadicAlgCl p) := σ.toAlgebra
-  obtain ⟨e₀⟩ : Nonempty (AlgebraicClosure K →ₐ[K] PadicAlgCl p) := ⟨IsAlgClosed.lift⟩
-  have hcomp : e₀.toRingHom.comp (algebraMap K (AlgebraicClosure K)) = σ := by
-    rw [AlgHom.toRingHom_eq_coe]
-    exact e₀.comp_algebraMap.trans (RingHom.algebraMap_toAlgebra σ)
-  have hB : ((PadicAlgCl.integerValuationSubring p).comap e₀.toRingHom).LiesOver v :=
-    liesOver_comap_integerValuationSubring p e₀.toRingHom (by rw [hcomp]; exact hσ)
-  -- both places are centred at primes of the integral closure over `v`
-  have hQQ' : (((PadicAlgCl.integerValuationSubring p).comap e₀.toRingHom).valuation.centerIdeal
-        (integralClosure (𝓞 K) (AlgebraicClosure K))
-        (valuation_algebraMap_integralClosure_le_one _)).under (𝓞 K)
-      = (A.valuation.centerIdeal (integralClosure (𝓞 K) (AlgebraicClosure K))
-        A.valuation_algebraMap_integralClosure_le_one).under (𝓞 K) :=
-    hB.under_centerIdeal_integralClosure.trans h.under_centerIdeal_integralClosure.symm
-  obtain ⟨τ, hτ⟩ := TauCeti.GaloisRep.exists_smul_eq_of_isCenteredAt
-    (isCenteredAt_centerIdeal _ (valuation_algebraMap_integralClosure_le_one _))
-    (isCenteredAt_centerIdeal _ A.valuation_algebraMap_integralClosure_le_one) hQQ'
-  -- the embedding is `e₀` precomposed with the inverse action of `τ`, as a ring
-  -- homomorphism; the translate of a valuation subring is its pullback along that
-  -- action (`ValuationSubring.pointwise_smul_eq_comap`), and pullbacks compose
-  -- (`ValuationSubring.comap_comap`)
-  refine ⟨e₀.toRingHom.comp
-    (MulSemiringAction.toRingHom (AlgebraicClosure K ≃ₐ[K] AlgebraicClosure K)
-      (AlgebraicClosure K) τ⁻¹), ?_⟩
-  rw [hτ, ValuationSubring.pointwise_smul_eq_comap, ValuationSubring.comap_comap]
-
-variable {Ω : Type*} [Field Ω] [Algebra K Ω] [Normal K Ω] [IsAlgClosed Ω]
+variable {Ω : Type*} [Field Ω] [Algebra K Ω] [Algebra.IsAlgebraic K Ω]
 
 /-- **Every place above `v` is a pullback of `integerValuationSubring p`.** Let `Ω` be an
-algebraic closure of `K`. For every place `A` of `Ω` above a finite place `v` above `p`, there is
+algebraic extension of `K`. For every place `A` of `Ω` above a finite place `v` above `p`, there is
 an embedding `e : Ω →+* PadicAlgCl p` with `A` equal to the pullback of
 `integerValuationSubring p` along `e`. -/
 theorem LiesOver.exists_comap_integerValuationSubring_eq {A : ValuationSubring Ω}
     (hv : (p : 𝓞 K) ∈ v.asIdeal) (h : A.LiesOver v) :
     ∃ e : Ω →+* PadicAlgCl p, (PadicAlgCl.integerValuationSubring p).comap e = A := by
-  -- transport the case of `AlgebraicClosure K` along a `K`-isomorphism
-  have : IsAlgClosure K Ω := ⟨inferInstance, inferInstance⟩
-  let ψ : Ω ≃ₐ[K] AlgebraicClosure K := IsAlgClosure.equiv K Ω (AlgebraicClosure K)
-  have hA' : (A.comap (ψ.symm : AlgebraicClosure K →+* Ω)).LiesOver v := by
-    refine (liesOver_iff _).mpr fun x ↦ ?_
-    rw [mem_nonunits_comap, RingHom.coe_coe,
-      IsScalarTower.algebraMap_apply (𝓞 K) K (AlgebraicClosure K), AlgEquiv.commutes,
-      ← IsScalarTower.algebraMap_apply]
-    exact (liesOver_iff _).mp h x
-  obtain ⟨e', he'⟩ := hA'.exists_comap_integerValuationSubring_eq_algebraicClosure p hv
-  refine ⟨e'.comp (ψ : Ω →+* AlgebraicClosure K), ?_⟩
-  rw [← comap_comap, he', comap_comap]
-  ext x
-  simp [mem_comap]
+  -- extend `A` to a place `B` of an algebraic closure `L` of `Ω`, which is Galois over `K`
+  let L := AlgebraicClosure Ω
+  obtain ⟨B, hBA⟩ := A.exists_comap_eq (algebraMap Ω L)
+  have : IsAlgClosure K L := ⟨inferInstance, Algebra.IsAlgebraic.trans K Ω L⟩
+  have : IsGalois K L := IsAlgClosure.isGalois K L
+  -- take an embedding of `K` inducing `v`, and extend it to `L`
+  obtain ⟨σ, hσ⟩ := TauCeti.exists_ringHom_padicAlgCl_padicPrime_eq p hv
+  let : Algebra K (PadicAlgCl p) := σ.toAlgebra
+  let e₀ : L →ₐ[K] PadicAlgCl p := IsAlgClosed.lift
+  have hcomp : (e₀ : L →+* PadicAlgCl p).comp (algebraMap K L) = σ := e₀.comp_algebraMap
+  have hB₀ : ((PadicAlgCl.integerValuationSubring p).comap (e₀ : L →+* PadicAlgCl p)).LiesOver v :=
+    liesOver_comap_integerValuationSubring p _ (hcomp ▸ hσ)
+  -- the pullback place and `B` have the same restriction to `K`, so they are conjugate
+  obtain ⟨τ, hτ⟩ := exists_algEquiv_smul_eq_of_comap_eq_of_isGalois (A' := B)
+    (hB₀.comap_eq.trans (by rw [← comap_comap_algebraMap (M := Ω), hBA, h.comap_eq]))
+  refine ⟨((e₀ : L →+* PadicAlgCl p).comp (MulSemiringAction.toRingHom Gal(L/K) L τ⁻¹)).comp
+    (algebraMap Ω L), ?_⟩
+  rw [← comap_comap, ← comap_comap, ← pointwise_smul_eq_comap, hτ, hBA]
 
 /-- **Every place above `v` comes from a `p`-adic embedding inducing `v`.** A place `A` of an
-algebraic closure `Ω` of `K` above a finite place `v` is the pullback of
+algebraic extension `Ω` of `K` above a finite place `v` is the pullback of
 `integerValuationSubring p` along an embedding `e : Ω →+* PadicAlgCl p` inducing `v` on `K`, for
 `p` the residue characteristic of `v`. -/
 theorem LiesOver.exists_padicEmbedding {A : ValuationSubring Ω} (h : A.LiesOver v) :

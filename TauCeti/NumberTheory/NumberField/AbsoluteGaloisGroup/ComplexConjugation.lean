@@ -6,12 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.AbsoluteGaloisGroup
-public import Mathlib.NumberTheory.NumberField.Completion.InfinitePlace
 public import Mathlib.NumberTheory.NumberField.InfinitePlace.Ramification
-public import Mathlib.NumberTheory.NumberField.InfinitePlace.TotallyRealComplex
 public import TauCeti.NumberTheory.NumberField.ComplexConjugation.AlgebraicClosure
 public import TauCeti.NumberTheory.NumberField.ComplexConjugation.Cyclotomic
-import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Map
 import TauCeti.NumberTheory.ClassFieldTheory.Brauer.Archimedean.ClassFormation
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Basic
 
@@ -54,7 +51,7 @@ These are the inputs to the oddness of two-dimensional Galois representations.
   `χ_ℓ(c) = -1`, and `χ_N(c) = -1` mod `N`.
 * `TauCeti.GaloisRep.isComplexConjugation_iff_mem_complexConjugations`: over `ℚ`, these are the
   complex conjugations `TauCeti.NumberField.complexConjugations` of `ℚ^alg`.
-* `NumberField.InfinitePlace.IsReal.isComplexConjugation_mapOfAlgebra`: at a real place `v`, every
+* `NumberField.InfinitePlace.IsReal.isComplexConjugation_mapOfAlgebra`: at a real place `v`, the
   nontrivial element of `G_{F_v}` maps to a complex conjugation at `v` in `G_F`.
 * `AlgEquiv.not_forall_apply_eq_conj_of_isTotallyComplex`: over a totally complex field no
   automorphism acts as complex conjugation.
@@ -199,9 +196,10 @@ theorem isComplexConjugation_iff_mem_complexConjugations {v : InfinitePlace ℚ}
   rw [TauCeti.NumberField.mem_complexConjugations_iff]
   exact ⟨fun ⟨ι, _, hι⟩ ↦ ⟨ι, hι⟩, fun ⟨ι, hι⟩ ↦ ⟨ι, Subsingleton.elim _ _, hι⟩⟩
 
-/-- **The absolute Galois group of a real completion consists of complex conjugations.** At a real
-place `v` of `F`, every nontrivial `τ ∈ G_{F_v}` acts on `F^alg`, through `G_{F_v} → G_F`, as a
-complex conjugation at `v`. -/
+/-- **The nontrivial element of the absolute Galois group of a real completion maps to a complex
+conjugation.** At a real place `v` of `F`, the group `G_{F_v}` has order two, and its unique
+nontrivial element `τ` acts on `F^alg`, through `G_{F_v} → G_F`, as a complex conjugation at
+`v`. -/
 theorem _root_.NumberField.InfinitePlace.IsReal.isComplexConjugation_mapOfAlgebra (hv : v.IsReal)
     [Algebra (AlgebraicClosure F) (AlgebraicClosure v.Completion)]
     [IsScalarTower F (AlgebraicClosure F) (AlgebraicClosure v.Completion)]

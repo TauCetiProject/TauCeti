@@ -139,11 +139,10 @@ theorem lift_finiteIdeleArtinMap_eq_of_geometricArtinMap_eq {G : Type*} [CommGro
   rw [lift_finiteIdeleArtinMap_unitsOfAdicCompletion K e _ ψ z, geometricArtinMapAt_eq_mk K e hτ,
     TopologicalAbelianization.lift_mk]
   -- conjugation by `ψ` followed by conjugation by `ψ⁻¹` is the identity
-  have h (g : Ω ≃ₐ[K] Ω) :
-      ψ.symm.autCongrContinuousMulEquiv (ψ.autCongrContinuousMulEquiv g) = g := by
-    ext x
-    simp [AlgEquiv.autCongr_apply]
-  exact congrArg χ (h _)
+  have h := ψ.autCongrContinuousMulEquiv.symm_apply_apply
+    (absoluteGaloisGroupEquivDecompositionSubgroup K e τ : Ω ≃ₐ[K] Ω)
+  rw [AlgEquiv.autCongrContinuousMulEquiv_symm] at h
+  exact congrArg χ h
 
 omit e in
 /-- **A local factor that vanishes.** At a place `B` of `Ω` over `v`, if `χ` is trivial on the
