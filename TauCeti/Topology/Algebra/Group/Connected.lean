@@ -27,11 +27,9 @@ a connected group with open range is onto it, and the quotient of `G` by it is t
 Thus a group whose quotient by its identity component is compact is an extension of a profinite
 group by a connected one, and a compact, locally connected group has finitely many components.
 A group with a totally disconnected open subgroup is totally disconnected.
-Seventeen of these results also have additive versions, for the identity component
+Fifteen of these results also have additive versions, for the identity component
 `AddSubgroup.connectedComponentOfZero` of an additive topological group:
 `Subgroup.coe_connectedComponentOfOne`, `Subgroup.mem_connectedComponentOfOne_iff`,
-`Subgroup.normal_connectedComponentOfOne`,
-`QuotientGroup.totallyDisconnectedSpace_connectedComponentOfOne`,
 `Subgroup.connectedComponentOfOne_le_of_isOpen`, `Subgroup.totallyDisconnectedSpace_of_isOpen`,
 `Subgroup.connectedComponentOfOne_eq_top`, `Subgroup.connectedComponentOfOne_eq_top_iff`,
 `Subgroup.connectedSpace_iff_subsingleton_quotient_connectedComponentOfOne`,
@@ -177,7 +175,6 @@ instance _root_.Subgroup.isClosed_connectedComponentOfOne :
   isClosed_connectedComponent
 
 /-- The identity component of a topological group is normal. -/
-@[to_additive /-- The identity component of an additive topological group is normal. -/]
 instance _root_.Subgroup.normal_connectedComponentOfOne :
     (Subgroup.connectedComponentOfOne G).Normal where
   conj_mem n hn g := by
@@ -596,8 +593,6 @@ theorem _root_.ContinuousMulEquiv.map_connectedComponentOfOneCongr_subgroupOf {G
 
 open scoped Pointwise in
 /-- The quotient of a topological group by its identity component is totally disconnected. -/
-@[to_additive /-- The quotient of an additive topological group by its identity component is totally
-disconnected. -/]
 instance _root_.QuotientGroup.totallyDisconnectedSpace_connectedComponentOfOne :
     TotallyDisconnectedSpace (G ⧸ Subgroup.connectedComponentOfOne G) := by
   set N := Subgroup.connectedComponentOfOne G

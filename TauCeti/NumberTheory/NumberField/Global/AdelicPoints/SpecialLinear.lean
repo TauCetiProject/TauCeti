@@ -10,7 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Basic
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Smooth
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.GlobalPoints
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.LevelArithmetic
-import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Topology
+import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Topology
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CongruenceLevel.NhdsBasis
 import TauCeti.Topology.Algebra.Group.Subgroup
 
@@ -155,11 +155,12 @@ theorem exists_ne_bot_forall_mem_levelArithmetic_specialLinear
     (Subgroup.isOpen_map_conj_iff x).2 hU
   let j : FiniteAdelicPoints R K (SpecialLinear.coordinateHopfAlgebra K n) →*
       Matrix.GeneralLinearGroup (Fin n) (FiniteAdeleRing R K) :=
-    Matrix.SpecialLinearGroup.toGL.comp
-      (SpecialLinear.pointsContinuousMulEquiv K (FiniteAdeleRing R K) n).toMulEquiv.toMonoidHom
+    (GeneralLinear.pointsContinuousMulEquiv (k := K) n).toMulEquiv.toMonoidHom.comp
+      (BialgHom.mapDomain (SpecialLinear.coordinateMap K n).hom)
   have hj : Topology.IsEmbedding j :=
-    Matrix.SpecialLinearGroup.isEmbedding_toGL.comp
-      (SpecialLinear.pointsContinuousMulEquiv K (FiniteAdeleRing R K) n).toHomeomorph.isEmbedding
+    (GeneralLinear.pointsContinuousMulEquiv (k := K) n).toHomeomorph.isEmbedding.comp <|
+      (SpecialLinear.coordinateMap K n).hom.isEmbedding_mapDomain_of_surjective
+        (CommHopfAlgCat.mkQuotient_surjective _ _)
   have hmem := hV.mem_nhds V.one_mem
   rw [hj.isInducing.nhds_eq_comap, map_one] at hmem
   obtain ⟨N, hN, hNV⟩ :=
@@ -170,15 +171,17 @@ theorem exists_ne_bot_forall_mem_levelArithmetic_specialLinear
   -- In `GLₙ(𝔸_{K,f})` the point `γ` is the diagonal image of the matrix `γ`.
   have hy : j (finiteDiagonal R K _ y) =
       Matrix.GeneralLinearGroup.map (algebraMap R (FiniteAdeleRing R K)) γ.toGL := by
-    have h : finiteDiagonal R K _ y =
+    have h₁ : j (finiteDiagonal R K _ y) = Matrix.SpecialLinearGroup.toGL
+        (SpecialLinear.pointsMulEquiv (A := FiniteAdeleRing R K) K n (finiteDiagonal R K _ y)) :=
+      (GeneralLinear.pointsContinuousMulEquiv_apply (k := K) n _).trans <| by
+        rw [SpecialLinear.toGL_pointsMulEquiv, ← BialgHom.mapDomain_apply]
+    have h₂ : finiteDiagonal R K _ y =
         (SpecialLinear.pointsMulEquiv (A := FiniteAdeleRing R K) K n).symm
           (Matrix.SpecialLinearGroup.map (Algebra.ofId K (FiniteAdeleRing R K)).toRingHom
             (Matrix.SpecialLinearGroup.map (algebraMap R K) γ)) := by
       rw [finiteDiagonal_def]
       exact SpecialLinear.mapValue_pointsMulEquiv_symm_apply K n _ _
-    refine (congrArg Matrix.SpecialLinearGroup.toGL
-      (SpecialLinear.pointsContinuousMulEquiv_apply (k := K) n _)).trans ?_
-    rw [h, MulEquiv.apply_symm_apply]
+    rw [h₁, h₂, MulEquiv.apply_symm_apply]
     ext i k
     simp [IsScalarTower.algebraMap_apply R K (FiniteAdeleRing R K)]
   have hyV : finiteDiagonal R K _ y ∈ V := hNV <| by
