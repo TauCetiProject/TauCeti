@@ -232,11 +232,8 @@ theorem eventually_abs_integral_cond_sum_eq_sub_le {α : Type*} [MeasurableSpace
           gaussianPDFReal 0 (Var[fun x ↦ (f x : ℝ); μ]).toNNReal y)
           ∂Measure.pi fun _ : Fin n ↦ μ| ≤ ε := by
   have hcast : Measurable (Int.cast : ℤ → ℝ) := measurable_of_countable _
-  -- Otherwise `μ.map f` is a point mass by convention, which does not have maximal span one.
-  have hf : AEMeasurable f μ := by
-    by_contra hf
-    rw [Measure.map_of_not_aemeasurable_of_ne_zero hf (NeZero.ne μ)] at hspan
-    exact Measure.not_hasMaximalSpanOne_dirac _ hspan
+  have hf : AEMeasurable f μ :=
+    isClosedEmbedding_intCast.measurableEmbedding.aemeasurable_comp_iff.mp hμ.aemeasurable
   have := (Measure.isProbabilityMeasure_map_iff hf).2 ‹IsProbabilityMeasure μ›
   have hmean : ∫ z : ℤ, (z : ℝ) ∂μ.map f = ∫ x, (f x : ℝ) ∂μ :=
     integral_map hf hcast.aestronglyMeasurable
