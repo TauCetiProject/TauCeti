@@ -108,6 +108,19 @@ theorem ker_ordinaryProjection_mem_invtSubmodule (U : Module.End R M) :
   rw [ordinaryProjection_def]
   exact (mem_invtSubmodule_iff_mapsTo _).mpr (LinearMap.mapsTo_ker_pow U _)
 
+/-- An equivariant map to a module with injective operator kills the non-ordinary part.
+The target need not be finite. The kernel inclusion holds even for infinite sources,
+where the ordinary projector equals the operator itself. -/
+theorem ker_ordinaryProjection_le_ker_of_injective
+    [AddCommMonoid N] [Module R N] {U : Module.End R M} {V : Module.End R N} {f : M →ₗ[R] N}
+    (h : V ∘ₗ f = f ∘ₗ U) (hV : Injective V) : ker U.ordinaryProjection ≤ ker f := by
+  have hinj : Injective ⇑(V ^ (Nat.card M)!) := by
+    rw [FunLike.coe_pow_eq_iterate]
+    exact hV.iterate _
+  rw [ordinaryProjection_def, ← ker_comp_of_ker_eq_bot f (ker_eq_bot_of_injective hinj),
+    commute_pow_left_of_commute h]
+  exact ker_le_ker_comp _ _
+
 @[simp]
 theorem ordinaryProjection_one : (1 : Module.End R M).ordinaryProjection = 1 :=
   one_pow _
