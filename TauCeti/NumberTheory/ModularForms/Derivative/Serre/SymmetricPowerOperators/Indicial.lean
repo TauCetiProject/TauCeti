@@ -21,7 +21,7 @@ The local Euler variable for the parameter of period `h` is `h` times the normal
 
 public section
 
-open Complex UpperHalfPlane Derivative Filter
+open Complex UpperHalfPlane Derivative Filter TauCeti TauCeti.ModularCovariantDifferentialEquations
 open scoped Manifold MatrixGroups Topology
 
 namespace ModularForm
@@ -49,57 +49,60 @@ theorem serreIndicialIteratePolynomial_natDegree (k : ℂ) (r : ℕ) :
   simp only [Polynomial.natDegree_X_sub_C]
   simp
 
-/-- The polynomial from Laurent constants at `i∞` in the normalized derivative eigenvalue.
-Here `h` selects the expansion parameter. -/
-def ChangingSerreOperator.indicialPolynomialAtInfinity {s : ℕ}
-    (L : ChangingSerreOperator s) (h : ℝ) (k : ℂ) : Polynomial ℂ :=
-  ∑ l : Fin (s + 1), Polynomial.C ((TauCeti.UpperHalfPlane.laurentQExpansion h (L l)).coeff 0) *
-      serreIndicialIteratePolynomial k l
+/-- Evaluating the formal factor recovers the existing indicial factor for integral weight. -/
+theorem serreIndicialIteratePolynomial_eval (k : ℤ) (r : ℕ) (x : ℂ) :
+    (serreIndicialIteratePolynomial k r).eval x = serreIndicialFactorEval k r x := by
+  induction r with
+  | zero => simp [serreIndicialIteratePolynomial]
+  | succ r ih =>
+    rw [serreIndicialIteratePolynomial, Finset.prod_range_succ, Polynomial.eval_mul,
+      ← serreIndicialIteratePolynomial, ih, serreIndicialFactorEval_succ]
+    simp [div_eq_mul_inv]
 
-/-- The second-order cusp polynomial in the normalized derivative eigenvalue, from the
-Laurent constants of `b₁,b₀` in the parameter of period `h`. -/
+/-- The formal indicial polynomial of a monic Serre equation from its lower cusp coefficients. -/
+def serreIndicialPolynomial {s : ℕ} (k : ℂ) (b₀ : Fin s → ℂ) : Polynomial ℂ :=
+  serreIndicialIteratePolynomial k s +
+    ∑ j : Fin s, Polynomial.C (b₀ j) * serreIndicialIteratePolynomial k j
+
+/-- Evaluation of the formal polynomial agrees with the indicial API of monic Serre equations. -/
+theorem serreIndicialPolynomial_eval {s : ℕ} (k : ℤ) (b₀ : Fin s → ℂ) (x : ℂ) :
+    (serreIndicialPolynomial k b₀).eval x = serreIndicialPolynomialEval k s b₀ x := by
+  simp only [serreIndicialPolynomial, serreIndicialPolynomialEval_def, Polynomial.eval_add,
+    Polynomial.eval_finsetSum, Polynomial.eval_mul, Polynomial.eval_C,
+    serreIndicialIteratePolynomial_eval]
+
+/-- At width one, the leading exponent of a nonzero shifted cusp germ of a monic Serre
+solution is a root of the formal indicial polynomial. -/
+theorem serreIndicialPolynomial_isRoot_of_monicSerreOperator_eq_zero
+    (k n : ℤ) (r : ℂ) {s : ℕ} {b : Fin s → ℍ → ℂ} {b₀ : Fin s → ℂ}
+    {β : Fin s → ℂ → ℂ} {f : ℍ → ℂ} {v₀ : ℂ → ℂ}
+    (hf : HasShiftedCuspGerm n r f v₀) (hv₀ : v₀ 0 ≠ 0) (hb : HasCuspCoefficientGerms b b₀ β)
+    (heq : ∀ᶠ q in 𝓝[≠] (0 : ℂ), q ∈ Complex.slitPlane →
+      monicSerreOperator s b (fun j ↦ serreIter k j f)
+        (ofComplex (Function.Periodic.invQParam 1 q)) = 0) :
+    (serreIndicialPolynomial k b₀).IsRoot ((n : ℂ) + r) := by
+  rw [Polynomial.IsRoot, serreIndicialPolynomial_eval]
+  exact serreIndicialPolynomialEval_apply_eq_zero_of_monicSerreOperator_eq_zero
+    k n r s b b₀ β f v₀ hf hv₀ hb heq
+
+/-- The formal normalized indicial polynomial of the second-order Serre equation, from the
+Laurent constants in the parameter of period `h`. -/
 def serreSecondOrderIndicialPolynomialAtInfinity
     (h : ℝ) (k : ℂ) (b₁ b₀ : ℍ → ℂ) : Polynomial ℂ :=
-  serreIndicialIteratePolynomial k 2 +
-    Polynomial.C ((TauCeti.UpperHalfPlane.laurentQExpansion h b₁).coeff 0) *
-      serreIndicialIteratePolynomial k 1 +
-    Polynomial.C ((TauCeti.UpperHalfPlane.laurentQExpansion h b₀).coeff 0)
+  serreIndicialPolynomial k ![(TauCeti.UpperHalfPlane.laurentQExpansion h b₀).coeff 0,
+    (TauCeti.UpperHalfPlane.laurentQExpansion h b₁).coeff 0]
 
-/-- The polynomial for the local Euler operator `qₕ d/dqₕ`. For positive `h` this operator
-is `h` times the normalized derivative. Scaling the roots preserves the leading coefficient. -/
-def ChangingSerreOperator.localIndicialPolynomialAtInfinity {s : ℕ}
-    (L : ChangingSerreOperator s) (h : ℝ) (k : ℂ) : Polynomial ℂ :=
-  (L.indicialPolynomialAtInfinity h k).scaleRoots (h : ℂ)
-
-/-- The second-order polynomial for `qₕ d/dqₕ`, with monic leading term. -/
+/-- The formal second-order polynomial in the local Euler variable `qₕ d/dqₕ`. -/
 @[expose]
 def serreSecondOrderLocalIndicialPolynomialAtInfinity (h : ℝ) (k : ℂ) (b₁ b₀ : ℍ → ℂ) :
     Polynomial ℂ := (serreSecondOrderIndicialPolynomialAtInfinity h k b₁ b₀).scaleRoots (h : ℂ)
 
-/-- Substitute the local exponent divided by `h` and restore the leading coefficient. -/
-theorem ChangingSerreOperator.localIndicialPolynomialAtInfinity_eval {s : ℕ}
-    (L : ChangingSerreOperator s) {h : ℝ} (hh : h ≠ 0) (k x : ℂ) :
-    (L.localIndicialPolynomialAtInfinity h k).eval x =
-      (h : ℂ) ^ (L.indicialPolynomialAtInfinity h k).natDegree *
-        (L.indicialPolynomialAtInfinity h k).eval (x / (h : ℂ)) := by
-  have hc : (h : ℂ) ≠ 0 := by exact_mod_cast hh
-  rw [ChangingSerreOperator.localIndicialPolynomialAtInfinity]
-  convert
-    (L.indicialPolynomialAtInfinity h k).scaleRoots_eval_mul (x / (h : ℂ)) (h : ℂ) using 1
-  rw [mul_comm, div_mul_cancel₀ x hc]
-
-/-- The normalized canonical indicial polynomial from the eliminated Laurent coefficients. -/
-theorem canonicalSymmetricPowerOperator_indicialPolynomialAtInfinity_eq
-    (n : ℕ) (h : ℝ) (k : ℂ) (b₁ b₀ : ℍ → ℂ) :
-    (canonicalSymmetricPowerOperator n b₁ b₀).indicialPolynomialAtInfinity h k =
-      serreIndicialIteratePolynomial k (n + 1) +
-        ∑ l : Fin (n + 1), Polynomial.C ((TauCeti.UpperHalfPlane.laurentQExpansion h
-            (symmetricPowerEliminationCoeff n b₁ b₀ l)).coeff 0) *
-              serreIndicialIteratePolynomial k l := by
-  rw [ChangingSerreOperator.indicialPolynomialAtInfinity, Fin.sum_univ_castSucc]
-  simp only [canonicalSymmetricPowerOperator_castSucc,
-    canonicalSymmetricPowerOperator_last, TauCeti.UpperHalfPlane.laurentQExpansion_one]
-  simp [add_comm]
+/-- The normalized indicial polynomial of the symmetric power read from its Laurent constants. -/
+def symmetricPowerIndicialPolynomialAtInfinity
+    (n : ℕ) (h : ℝ) (k : ℂ) (b₁ b₀ : ℍ → ℂ) : Polynomial ℂ :=
+  serreIndicialPolynomial ((n : ℂ) * k)
+    fun j ↦ (TauCeti.UpperHalfPlane.laurentQExpansion h
+      (symmetricPowerEliminationCoeff n b₁ b₀ j)).coeff 0
 
 /-- The expected normalized indicial roots, retaining repeated values. -/
 def symmetricPowerIndicialRoots (n : ℕ) (α β : ℂ) : Multiset ℂ :=
@@ -982,9 +985,9 @@ theorem canonical_indicialPolynomial_eq_cuspPolynomial
     (hb₁ : IsBoundedModularCoefficient Γ 2 b₁)
     (hb₀ : IsBoundedModularCoefficient Γ 4 b₀)
     (hexp : HasSymmetricPowerCuspCoefficientExpansions h k α β b₁ b₀) :
-    (canonicalSymmetricPowerOperator n b₁ b₀).indicialPolynomialAtInfinity h ((n : ℂ) * k) =
+    symmetricPowerIndicialPolynomialAtInfinity n h k b₁ b₀ =
       symmetricPowerCuspPolynomial n k α β := by
-  rw [canonicalSymmetricPowerOperator_indicialPolynomialAtInfinity_eq,
+  rw [symmetricPowerIndicialPolynomialAtInfinity, serreIndicialPolynomial,
     symmetricPowerCuspPolynomial]
   apply congrArg (serreIndicialIteratePolynomial ((n : ℂ) * k) (n + 1) + ·)
   apply Finset.sum_congr rfl
@@ -1000,7 +1003,7 @@ theorem canonical_indicialPolynomial_eq_symmetricPowerIndicialPolynomial
     (hb₁ : IsBoundedModularCoefficient Γ 2 b₁)
     (hb₀ : IsBoundedModularCoefficient Γ 4 b₀)
     (hexp : HasSymmetricPowerCuspCoefficientExpansions h k α β b₁ b₀) :
-    (canonicalSymmetricPowerOperator n b₁ b₀).indicialPolynomialAtInfinity h ((n : ℂ) * k) =
+    symmetricPowerIndicialPolynomialAtInfinity n h k b₁ b₀ =
       symmetricPowerIndicialPolynomial n α β := by
   rw [canonical_indicialPolynomial_eq_cuspPolynomial
     hΓ hh hperiod hb₁ hb₀ hexp, symmetricPowerCuspPolynomial_eq_indicial]
@@ -1013,8 +1016,7 @@ theorem canonical_indicialPolynomial_roots
     (hb₁ : IsBoundedModularCoefficient Γ 2 b₁)
     (hb₀ : IsBoundedModularCoefficient Γ 4 b₀)
     (hexp : HasSymmetricPowerCuspCoefficientExpansions h k α β b₁ b₀) :
-    ((canonicalSymmetricPowerOperator n b₁ b₀).indicialPolynomialAtInfinity
-      h ((n : ℂ) * k)).roots = symmetricPowerIndicialRoots n α β := by
+    (symmetricPowerIndicialPolynomialAtInfinity n h k b₁ b₀).roots = symmetricPowerIndicialRoots n α β := by
   rw [canonical_indicialPolynomial_eq_symmetricPowerIndicialPolynomial
     hΓ hh hperiod hb₁ hb₀ hexp, symmetricPowerIndicialPolynomial_roots]
 
@@ -1025,11 +1027,9 @@ theorem canonical_localIndicialPolynomial_roots
     {k α β : ℂ} {b₁ b₀ : ℍ → ℂ} (hb₁ : IsBoundedModularCoefficient Γ 2 b₁)
     (hb₀ : IsBoundedModularCoefficient Γ 4 b₀)
     (hexp : HasSymmetricPowerCuspCoefficientExpansions h k α β b₁ b₀) :
-    ((canonicalSymmetricPowerOperator n b₁ b₀).localIndicialPolynomialAtInfinity
-      h ((n : ℂ) * k)).roots = (symmetricPowerIndicialRoots n α β).map ((h : ℂ) * ·) := by
+    ((symmetricPowerIndicialPolynomialAtInfinity n h k b₁ b₀).scaleRoots (h : ℂ)).roots = (symmetricPowerIndicialRoots n α β).map ((h : ℂ) * ·) := by
   have hc : (h : ℂ) ≠ 0 := by exact_mod_cast hh.ne'
-  rw [ChangingSerreOperator.localIndicialPolynomialAtInfinity,
-    Polynomial.roots_scaleRoots _ (isUnit_iff_ne_zero.mpr hc),
+  rw [Polynomial.roots_scaleRoots _ (isUnit_iff_ne_zero.mpr hc),
     canonical_indicialPolynomial_roots hΓ hh hperiod hb₁ hb₀ hexp]
 
 end

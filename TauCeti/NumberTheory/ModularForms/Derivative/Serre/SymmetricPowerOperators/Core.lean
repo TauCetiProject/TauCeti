@@ -8,7 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.Block
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
-public import TauCeti.NumberTheory.ModularForms.Derivative.Serre.Iterate
+public import TauCeti.NumberTheory.ModularForms.ModularCovariantDifferentialEquations.CuspIndicial
 public import Mathlib.Data.Nat.Choose.Sum
 public import Mathlib.Data.Finset.Interval
 public import Mathlib.Data.Fintype.Perm
@@ -22,7 +22,7 @@ representation, modular coefficients, and indicial roots.
 -/
 
 public section
-open Complex UpperHalfPlane Derivative
+open Complex UpperHalfPlane Derivative TauCeti TauCeti.ModularCovariantDifferentialEquations
 open scoped Manifold MatrixGroups
 namespace ModularForm
 open scoped UpperHalfPlane
@@ -120,33 +120,6 @@ theorem serreDerivative_symmetricPowerMonomial {n j : ℕ} {k : ℤ} {b₁ b₀ 
         rw [he₂, pow_succ]
       rw [he₁, hv', hv, hy']
       ring_nf
-/-- The changing-weight Serre iterate, whose `r`-th term has weight `k + 2r`. -/
-@[expose]
-def serreDerivativeIterate (k : ℂ) : ℕ → (ℍ → ℂ) → (ℍ → ℂ)
-  | 0, f => f
-  | r + 1, f => serreDerivative (k + 2 * r) (serreDerivativeIterate k r f)
-@[simp]
-theorem serreDerivativeIterate_zero (k : ℂ) (f : ℍ → ℂ) :
-    serreDerivativeIterate k 0 f = f := rfl
-theorem serreDerivativeIterate_succ (k : ℂ) (r : ℕ) (f : ℍ → ℂ) :
-    serreDerivativeIterate k (r + 1) f =
-      serreDerivative (k + 2 * r) (serreDerivativeIterate k r f) := rfl
-/-- Changing-weight Serre iteration preserves holomorphy. -/
-theorem serreDerivativeIterate_mdifferentiable {k : ℂ} {f : ℍ → ℂ} (hf : MDiff f) (r : ℕ) :
-    MDiff (serreDerivativeIterate k r f) := by
-  induction r with
-  | zero => exact hf
-  | succ r ih => exact serreDerivative_mdifferentiable _ ih
-/-- Coefficients of a changing-weight scalar Serre operator of order `s`. -/
-abbrev ChangingSerreOperator (s : ℕ) := Fin (s + 1) → (ℍ → ℂ)
-/-- Evaluation of a changing-weight scalar Serre operator. -/
-@[expose]
-def ChangingSerreOperator.apply {s : ℕ} (L : ChangingSerreOperator s) (k : ℂ)
-    (f : ℍ → ℂ) : ℍ → ℂ :=
-  ∑ l : Fin (s + 1), L l * serreDerivativeIterate k l f
-/-- A changing-weight operator is monic when its top coefficient is identically one. -/
-def ChangingSerreOperator.IsMonic {s : ℕ} (L : ChangingSerreOperator s) : Prop :=
-  L ⟨s, Nat.lt_add_one s⟩ = 1
 /-- The universal three-band recursion array; entry `(r,j)` records `m_j` after `r` derivatives. -/
 @[expose]
 def symmetricPowerRecursionCoeff (n : ℕ) (b₁ b₀ : ℍ → ℂ) : ℕ → ℕ → (ℍ → ℂ)
@@ -462,42 +435,6 @@ theorem symmetricPowerEliminationCoeff_isBoundedModularCoefficient
       apply ih (n - (r : ℕ))
       · omega
       · rfl
-/-- The canonical monic order-`n + 1` changing-weight symmetric-power operator. -/
-@[expose]
-def canonicalSymmetricPowerOperator (n : ℕ) (b₁ b₀ : ℍ → ℂ) :
-    ChangingSerreOperator (n + 1) :=
-  fun l ↦ if h : l < n + 1 then symmetricPowerEliminationCoeff n b₁ b₀ ⟨l, h⟩ else 1
-/-- The canonical symmetric-power operator is monic. -/
-theorem canonicalSymmetricPowerOperator_isMonic (n : ℕ) (b₁ b₀ : ℍ → ℂ) :
-    (canonicalSymmetricPowerOperator n b₁ b₀).IsMonic := by
-  simp [ChangingSerreOperator.IsMonic, canonicalSymmetricPowerOperator]
-
-/-- Every coefficient of the canonical operator is holomorphic when `b₁` and `b₀` are. -/
-theorem canonicalSymmetricPowerOperator_mdifferentiable
-    {n : ℕ} {b₁ b₀ : ℍ → ℂ} (hb₁ : MDiff b₁) (hb₀ : MDiff b₀)
-    (l : Fin (n + 2)) : MDiff (canonicalSymmetricPowerOperator n b₁ b₀ l) := by
-  by_cases hl : (l : ℕ) < n + 1
-  · simpa [canonicalSymmetricPowerOperator, hl] using
-      symmetricPowerEliminationCoeff_mdifferentiable hb₁ hb₀ ⟨l, hl⟩
-  · simp only [canonicalSymmetricPowerOperator, hl, ↓reduceDIte]
-    exact mdifferentiable_const
-/-- Every coefficient of the monic operator has the prescribed weight and bounded cusp growth. -/
-theorem canonicalSymmetricPowerOperator_isBoundedModularCoefficient
-    {Γ : Subgroup (GL (Fin 2) ℝ)} (hΓ : Γ ≤ 𝒮ℒ)
-    (n : ℕ) {b₁ b₀ : ℍ → ℂ}
-    (hb₁ : IsBoundedModularCoefficient Γ 2 b₁)
-    (hb₀ : IsBoundedModularCoefficient Γ 4 b₀) (l : Fin (n + 2)) :
-    IsBoundedModularCoefficient Γ (2 * (((n + 1 : ℕ) : ℤ) - l))
-      (canonicalSymmetricPowerOperator n b₁ b₀ l) := by
-  let : Γ.HasDetOne := ⟨fun hg ↦ Subgroup.HasDetOne.det_eq (hΓ hg)⟩
-  by_cases hl : (l : ℕ) < n + 1
-  · simpa [canonicalSymmetricPowerOperator, hl] using
-      symmetricPowerEliminationCoeff_isBoundedModularCoefficient hΓ n hb₁ hb₀ ⟨l, hl⟩
-  · have hl' : (l : ℕ) = n + 1 := by omega
-    refine ⟨ModularForm.mcast (by rw [hl']; push_cast; ring) (ModularForm.const 1), ?_⟩
-    ext z
-    simp [canonicalSymmetricPowerOperator, hl]
-
 /-- The finite monomial expansion encoded by the universal recursion coefficients. -/
 @[expose]
 def symmetricPowerExpansion (n r : ℕ) (k : ℤ) (b₁ b₀ y : ℍ → ℂ) : ℍ → ℂ :=
@@ -650,27 +587,17 @@ theorem symmetricPowerExpansion_zero (n : ℕ) (k : ℤ) (b₁ b₀ y : ℍ → 
   rw [symmetricPowerExpansion, Fin.sum_univ_succ]
   simp [symmetricPowerRecursionCoeff, symmetricPowerMonomial]
 /-- Every changing-weight iterate has the universal finite expansion. -/
-theorem serreDerivativeIterate_pow_eq_symmetricPowerExpansion {n r : ℕ} {k : ℤ}
+theorem serreIter_pow_eq_symmetricPowerExpansion {n r : ℕ} {k : ℤ}
     {b₁ b₀ y : ℍ → ℂ} (hb₁ : MDiff b₁) (hb₀ : MDiff b₀)
     (hsol : IsSerreSecondOrderSolution k b₁ b₀ y) :
-    serreDerivativeIterate ((n : ℂ) * k) r (y ^ n) =
+    serreIter ((n : ℤ) * k) r (y ^ n) =
       symmetricPowerExpansion n r k b₁ b₀ y := by
   induction r with
-  | zero => exact (symmetricPowerExpansion_zero n k b₁ b₀ y).symm
+  | zero => simpa only [serreIter_zero] using (symmetricPowerExpansion_zero n k b₁ b₀ y).symm
   | succ r ih =>
-      rw [serreDerivativeIterate_succ, ih]
+      rw [serreIter_succ, ih]
+      push_cast
       exact serreDerivative_symmetricPowerExpansion_eq_succ hb₁ hb₀ hsol
-@[simp]
-theorem canonicalSymmetricPowerOperator_castSucc (n : ℕ) (b₁ b₀ : ℍ → ℂ)
-    (r : Fin (n + 1)) :
-    canonicalSymmetricPowerOperator n b₁ b₀ r.castSucc =
-      symmetricPowerEliminationCoeff n b₁ b₀ r := by
-  simp [canonicalSymmetricPowerOperator, r.isLt]
-@[simp]
-theorem canonicalSymmetricPowerOperator_last (n : ℕ) (b₁ b₀ : ℍ → ℂ) :
-    canonicalSymmetricPowerOperator n b₁ b₀ (Fin.last (n + 1)) = 1 := by
-  simp [canonicalSymmetricPowerOperator]
-
 /-- At degree one the lower two canonical coefficients are exactly the original `b₀,b₁`. -/
 theorem symmetricPowerEliminationCoeff_one (b₁ b₀ : ℍ → ℂ) :
     symmetricPowerEliminationCoeff 1 b₁ b₀ = ![b₀, b₁] := by
@@ -799,76 +726,23 @@ theorem symmetricPowerEliminationCoeff_two {b₁ b₀ : ℍ → ℂ}
 theorem canonicalSymmetricPowerOperator_annihilates_pow {n : ℕ} {k : ℤ}
     {b₁ b₀ y : ℍ → ℂ} (hb₁ : MDiff b₁) (hb₀ : MDiff b₀)
     (hsol : IsSerreSecondOrderSolution k b₁ b₀ y) :
-    (canonicalSymmetricPowerOperator n b₁ b₀).apply ((n : ℂ) * k) (y ^ n) = 0 := by
-  rw [ChangingSerreOperator.apply]
-  have hit (l : Fin (n + 2)) :
-      serreDerivativeIterate ((n : ℂ) * k) l (y ^ n) =
+    monicSerreOperator (n + 1) (symmetricPowerEliminationCoeff n b₁ b₀)
+      (fun j ↦ serreIter ((n : ℤ) * k) j (y ^ n)) = 0 := by
+  have hit (l : ℕ) :
+      serreIter ((n : ℤ) * k) l (y ^ n) =
         symmetricPowerExpansion n l k b₁ b₀ y :=
-    serreDerivativeIterate_pow_eq_symmetricPowerExpansion
+    serreIter_pow_eq_symmetricPowerExpansion
       hb₁ hb₀ hsol
-  simp_rw [hit]
-  rw [Fin.sum_univ_castSucc]
-  simp only [canonicalSymmetricPowerOperator_castSucc,
-    canonicalSymmetricPowerOperator_last, one_mul]
   ext z
-  simp only [symmetricPowerExpansion, Finset.sum_apply, Pi.add_apply, Pi.mul_apply,
-    Pi.zero_apply]
+  simp only [monicSerreOperator_apply, hit, symmetricPowerExpansion, Finset.sum_apply,
+    Pi.mul_apply, Pi.zero_apply]
   simp_rw [Finset.mul_sum]
-  rw [Finset.sum_comm]
-  rw [← Finset.sum_add_distrib]
+  rw [Finset.sum_comm, add_comm, ← Finset.sum_add_distrib]
   apply Finset.sum_eq_zero
   intro j _
   have hj := congrFun (symmetricPowerEliminationCoeff_row n b₁ b₀ j) z
   simp only [Finset.sum_apply, Pi.add_apply, Pi.mul_apply, Pi.zero_apply] at hj
-  simp only [Fin.val_castSucc, Fin.val_last]
-  have hsum :
-      (∑ r : Fin (n + 1), symmetricPowerEliminationCoeff n b₁ b₀ r z *
-        (symmetricPowerRecursionCoeff n b₁ b₀ r j z *
-          symmetricPowerMonomial n k y j z)) =
-        (∑ r : Fin (n + 1), symmetricPowerEliminationCoeff n b₁ b₀ r z *
-          symmetricPowerRecursionCoeff n b₁ b₀ r j z) *
-            symmetricPowerMonomial n k y j z := by
-    rw [Finset.sum_mul]
-    apply Finset.sum_congr rfl
-    intro r _
-    ring
-  rw [hsum, ← add_mul, hj, zero_mul]
-/-- Changing-weight Serre iteration is additive on holomorphic functions. -/
-theorem serreDerivativeIterate_add {k : ℂ} {f g : ℍ → ℂ} (hf : MDiff f) (hg : MDiff g)
-    (r : ℕ) :
-    serreDerivativeIterate k r (f + g) =
-      serreDerivativeIterate k r f + serreDerivativeIterate k r g := by
-  induction r with
-  | zero => rfl
-  | succ r ih =>
-      rw [serreDerivativeIterate_succ, serreDerivativeIterate_succ,
-        serreDerivativeIterate_succ, ih]
-      exact serreDerivative_add _ (serreDerivativeIterate_mdifferentiable hf r)
-        (serreDerivativeIterate_mdifferentiable hg r)
-/-- Changing-weight Serre iteration commutes with constant scalar multiplication. -/
-theorem serreDerivativeIterate_smul {k c : ℂ} {f : ℍ → ℂ} (r : ℕ) :
-    serreDerivativeIterate k r (c • f) = c • serreDerivativeIterate k r f := by
-  induction r with
-  | zero => rfl
-  | succ r ih =>
-      rw [serreDerivativeIterate_succ, serreDerivativeIterate_succ, ih]
-      exact TauCeti.serreDerivative_smul' _ _ _
-/-- A changing-weight Serre operator is additive on holomorphic inputs. -/
-theorem ChangingSerreOperator.apply_add {s : ℕ} (L : ChangingSerreOperator s) {k : ℂ}
-    {f g : ℍ → ℂ} (hf : MDiff f) (hg : MDiff g) :
-    L.apply k (f + g) = L.apply k f + L.apply k g := by
-  simp only [ChangingSerreOperator.apply, serreDerivativeIterate_add hf hg, mul_add,
-    Finset.sum_add_distrib]
-/-- A changing-weight Serre operator commutes with constant scalar multiplication. -/
-theorem ChangingSerreOperator.apply_smul {s : ℕ} (L : ChangingSerreOperator s) {k c : ℂ}
-    {f : ℍ → ℂ} : L.apply k (c • f) = c • L.apply k f := by
-  ext z
-  simp only [ChangingSerreOperator.apply, serreDerivativeIterate_smul, Finset.sum_apply,
-    Pi.mul_apply, Pi.smul_apply, smul_eq_mul]
-  rw [Finset.mul_sum]
-  apply Finset.sum_congr rfl
-  intro l _
-  ring
+  simp_rw [← mul_assoc, ← Finset.sum_mul, ← add_mul, hj, zero_mul]
 /-- Sums of solutions of the same second-order Serre equation are again solutions. -/
 theorem IsSerreSecondOrderSolution.add {k : ℤ} {b₁ b₀ f g : ℍ → ℂ}
     (hf : IsSerreSecondOrderSolution k b₁ b₀ f)
@@ -914,33 +788,6 @@ theorem isSerreSecondOrderSolution_finset_sum {ι : Type*} (s : Finset ι) {k : 
       apply ih
       intro i hi
       exact hf i (by simp [hi])
-/-- Every changing-weight Serre iterate sends the zero function to zero. -/
-theorem serreDerivativeIterate_zero_function (k : ℂ) (r : ℕ) :
-    serreDerivativeIterate k r (0 : ℍ → ℂ) = 0 := by
-  induction r with
-  | zero => rfl
-  | succ r ih =>
-      rw [serreDerivativeIterate_succ, ih, TauCeti.serreDerivative_zero_fun]
-/-- A changing-weight operator distributes over a finite sum of holomorphic inputs. -/
-theorem ChangingSerreOperator.apply_finset_sum {ι : Type*} {s : ℕ}
-    (L : ChangingSerreOperator s) (t : Finset ι) {k : ℂ} {f : ι → ℍ → ℂ}
-    (hf : ∀ i ∈ t, MDiff (f i)) :
-    L.apply k (∑ i ∈ t, f i) = ∑ i ∈ t, L.apply k (f i) := by
-  classical
-  induction t using Finset.induction_on with
-  | empty =>
-      simp only [Finset.sum_empty]
-      rw [ChangingSerreOperator.apply]
-      apply Finset.sum_eq_zero
-      intro l _
-      rw [serreDerivativeIterate_zero_function]
-      simp
-  | @insert a t ha ih =>
-      rw [Finset.sum_insert ha, L.apply_add (hf a (by simp))]
-      · rw [Finset.sum_insert ha, ih]
-        intro i hi
-        exact hf i (by simp [hi])
-      · exact MDifferentiable.sum fun i hi ↦ hf i (by simp [hi])
 /-- Reindexing an interval factors its complementary-cardinality sign on a powerset. -/
 private theorem sum_powerset_interval_complement_sign {α : Type*} [DecidableEq α]
     {a u : Finset α} (hau : a ⊆ u) :
@@ -1138,34 +985,34 @@ theorem symmetricPowerPolarization_eq_factorial_smul_prod (n : ℕ) (y : Fin n �
 theorem canonicalSymmetricPowerOperator_annihilates_polarization {n : ℕ} {k : ℤ}
     {b₁ b₀ : ℍ → ℂ} {y : Fin n → ℍ → ℂ} (hb₁ : MDiff b₁) (hb₀ : MDiff b₀)
     (hsol : ∀ i, IsSerreSecondOrderSolution k b₁ b₀ (y i)) :
-    (canonicalSymmetricPowerOperator n b₁ b₀).apply ((n : ℂ) * k)
-      (symmetricPowerPolarization n y) = 0 := by
-  let L := canonicalSymmetricPowerOperator n b₁ b₀
-  change L.apply ((n : ℂ) * k) (symmetricPowerPolarization n y) = 0
-  have hsumHol (s : Finset (Fin n)) : MDiff (∑ i ∈ s, y i) :=
-    MDifferentiable.sum fun i _ ↦ (hsol i).1
+    monicSerreOperator (n + 1) (symmetricPowerEliminationCoeff n b₁ b₀)
+      (fun j ↦ serreIter ((n : ℤ) * k) j (symmetricPowerPolarization n y)) = 0 := by
   have hsumSol (s : Finset (Fin n)) :
       IsSerreSecondOrderSolution k b₁ b₀ (∑ i ∈ s, y i) :=
     isSerreSecondOrderSolution_finset_sum s (fun i _ ↦ hsol i)
-  rw [symmetricPowerPolarization,
-    L.apply_finset_sum Finset.univ.powerset (fun s _ ↦
-      MDifferentiable.const_smul _ ((hsumHol s).pow n))]
+  ext z
+  simp only [monicSerreOperator_apply, symmetricPowerPolarization,
+    serreIter_sum_smul (fun s _ ↦ (hsumSol s).1.pow n), Finset.sum_apply,
+    Pi.smul_apply, smul_eq_mul, Pi.zero_apply]
+  simp_rw [Finset.mul_sum]
+  rw [Finset.sum_comm, ← Finset.sum_add_distrib]
   apply Finset.sum_eq_zero
   intro s _
-  rw [L.apply_smul,
-    canonicalSymmetricPowerOperator_annihilates_pow hb₁ hb₀ (hsumSol s)]
-  simp
+  have hs := congrFun (canonicalSymmetricPowerOperator_annihilates_pow (n := n) hb₁ hb₀ (hsumSol s)) z
+  simp only [monicSerreOperator_apply, Pi.zero_apply] at hs
+  simp_rw [mul_left_comm _ ((-1 : ℂ) ^ (n - s.card)), ← Finset.mul_sum, ← mul_add, hs, mul_zero]
 /-- The canonical operator annihilates every product of independently supplied solutions. -/
 theorem canonicalSymmetricPowerOperator_annihilates_product_of_polarization {n : ℕ} {k : ℤ}
     {b₁ b₀ : ℍ → ℂ} {y : Fin n → ℍ → ℂ} (hb₁ : MDiff b₁) (hb₀ : MDiff b₀)
     (hsol : ∀ i, IsSerreSecondOrderSolution k b₁ b₀ (y i)) :
-    (canonicalSymmetricPowerOperator n b₁ b₀).apply ((n : ℂ) * k) (∏ i, y i) = 0 := by
-  let L := canonicalSymmetricPowerOperator n b₁ b₀
+    monicSerreOperator (n + 1) (symmetricPowerEliminationCoeff n b₁ b₀)
+      (fun j ↦ serreIter ((n : ℤ) * k) j (∏ i, y i)) = 0 := by
   have hp := canonicalSymmetricPowerOperator_annihilates_polarization hb₁ hb₀ hsol
-  rw [symmetricPowerPolarization_eq_factorial_smul_prod, L.apply_smul] at hp
+  simp only [symmetricPowerPolarization_eq_factorial_smul_prod, serreIter_smul] at hp
   ext z
   have hz := congrFun hp z
-  simp only [Pi.smul_apply, Pi.zero_apply, smul_eq_mul] at hz ⊢
+  simp only [monicSerreOperator_apply, Pi.smul_apply, Pi.zero_apply, smul_eq_mul] at hz ⊢
+  simp_rw [mul_left_comm _ (n.factorial : ℂ), ← Finset.mul_sum, ← mul_add] at hz
   exact (mul_eq_zero.mp hz).resolve_left (by exact_mod_cast Nat.factorial_ne_zero n)
 /-- The `j`-th standard product in the symmetric power of the ordered pair `(f,g)`. -/
 @[expose]
