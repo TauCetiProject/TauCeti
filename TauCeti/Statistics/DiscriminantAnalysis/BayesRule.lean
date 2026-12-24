@@ -15,7 +15,7 @@ If the posterior probability of the label `true` is the sigmoid `σ (s x)` of a 
 the sign rule predicting `true` exactly where `0 ≤ s x` has the least classification error
 among all classifiers (`classificationError_decide_le_of_isRegressionFunction_sigmoid` in
 `TauCeti.Statistics.Learning.Risk.BayesClassifier`). Applied to the Gaussian posteriors of
-discriminant analysis this describes the optimal classifiers of the two Gaussian models:
+discriminant analysis this gives an optimal classifier for each of the two Gaussian models:
 
 * for two nondegenerate Gaussian classes, the rule predicting `true` where the quadratic
   discriminant score `qdaScore` is nonnegative is optimal

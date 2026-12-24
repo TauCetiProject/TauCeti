@@ -17,11 +17,12 @@ Two worked instances of the Bayes rules in `TauCeti.Statistics.DiscriminantAnaly
 * *Linear, in the plane.* The classes `N((0, 0), I)` (label `false`) and `N((2, 0), I)`
   (label `true`) with prior `1/2` have the weight vector `S⁻¹ (μ₁ - μ₀) = (2, 0)` and the offset
   `w₀ = -2`, so the posterior of `true` is `σ (2 x₀ - 2)`, which is `1/2` at the midpoint
-  `(1, 0)` of the means. The optimal classifier predicts `true` exactly on the half-plane
-  `x₀ ≥ 1`.
+  `(1, 0)` of the means. Predicting `true` exactly on the half-plane `x₀ ≥ 1` is optimal among
+  all classifiers.
 * *Quadratic, on the line.* The classes `N(0, 1)` (label `false`) and `N(0, 4)` (label `true`)
-  with prior `1/2` have the quadratic score `-log 2 + 3 x² / 8`. The optimal classifier predicts
-  the wide class exactly where `|x| ≥ √((8 / 3) log 2)`: on two half-lines, not on one.
+  with prior `1/2` have the quadratic score `-log 2 + 3 x² / 8`. Predicting the wide class
+  exactly where `|x| ≥ √((8 / 3) log 2)`, on two half-lines rather than one, is optimal among
+  all classifiers.
 
 ## References
 
@@ -107,8 +108,8 @@ theorem qdaScore_lineModel (x : EuclideanSpace ℝ (Fin 1)) :
   norm_num
   ring
 
-/-- The Bayes rule of the line model predicts the wide class `true` exactly where
-`|x| ≥ √((8 / 3) log 2)`. -/
+/-- Predicting the wide class `true` exactly where `|x| ≥ √((8 / 3) log 2)` has the least
+classification error among all classifiers of the line model. -/
 theorem classificationError_lineModel_le (g : EuclideanSpace ℝ (Fin 1) → Bool) :
     classificationError lineModel (fun x ↦ decide (√(8 / 3 * log 2) ≤ |x 0|)) ≤
       classificationError lineModel g := by
