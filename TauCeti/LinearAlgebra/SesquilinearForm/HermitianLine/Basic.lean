@@ -29,7 +29,7 @@ sense, and `ι = -star` gives skew-hermitian ones; over the ring of integers of 
 coefficient line of interest is the inverse different with the negative of complex conjugation.
 
 The map `ι` is not assumed to be an involution, because it is one as soon as a hermitian line with
-values in `(ω, ι)` exists (`TauCeti.HermitianLine.involutive`).
+values in `(ω, ι)` exists (`TauCeti.HermitianLine.involutive_coeff`).
 
 ## Main definitions
 
@@ -100,7 +100,7 @@ theorem semilinearMap_ext {S P : Type*} [Semiring S] {σ : R →+* S} [AddCommMo
 
 /-- The coefficient map `ι` is an involution as soon as there is a hermitian line with values in
 `(ω, ι)`. -/
-theorem involutive (X : HermitianLine.{v} ι) : Function.Involutive ι :=
+theorem involutive_coeff (X : HermitianLine.{v} ι) : Function.Involutive ι :=
   LinearMap.congr_fun (f := ι.comp ι) (g := LinearMap.id) <|
     X.semilinearMap_ext fun x y ↦ by simp [← X.form_swap]
 
@@ -248,6 +248,8 @@ abbrev mapCoeffObj (e : ω ≃ₗ[R] η) (he : ∀ z, e (ι z) = κ (e z)) (X : 
   bijective_form :=
     ((LinearEquiv.refl R X).arrowCongr e (σ₁₁' := starRingEnd R)).bijective.comp X.bijective_form
 
+-- `mapCoeff` is exposed because the statement of `mapCoeff_map_toLinearEquiv` typechecks only by
+-- unfolding `(mapCoeff e he).obj`.
 /-- Transport of hermitian lines along an isomorphism `e : (ω, ι) ≃ (η, κ)` of coefficient lines,
 as a functor. It does not change the underlying linear equivalence of an isometry. -/
 @[expose, simps obj map_toLinearEquiv]

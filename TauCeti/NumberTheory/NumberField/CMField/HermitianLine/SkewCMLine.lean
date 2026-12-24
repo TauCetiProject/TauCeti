@@ -80,14 +80,6 @@ private theorem exists_eq_mul_complexConj {B : FractionalIdeal (𝓞 K)⁰ K}
   rw [← map_mul, ← ha, LinearMap.comp_apply, coe_conjInverseDifferent_apply,
     complexConj_apply_apply]
 
-/-- The sign of the imaginary part of `τ δ` does not change on multiplying `δ` by a nonzero norm
-`x * conj x`. -/
-private theorem im_pos_iff (τ : K →+* ℂ) {δ x : K} (hx : x ≠ 0) :
-    0 < (τ (δ * x * complexConj K x)).im ↔ 0 < (τ δ).im := by
-  rw [mul_assoc, map_mul, map_mul, complexEmbedding_complexConj, Complex.mul_conj, mul_comm,
-    Complex.im_ofReal_mul]
-  exact mul_pos_iff_of_pos_left (Complex.normSq_pos.2 ((map_ne_zero τ).2 hx))
-
 namespace SkewHermitianCMLine
 
 /-- The skew-hermitian line given by a skew CM line `(B, δ)`: the module is the fractional ideal
@@ -110,7 +102,7 @@ noncomputable abbrev ofIsSkewCMLine {Φ : Set (K →+* ℂ)}
         δ * b * complexConj K (algebraMap (𝓞 K) K r)) : a = b :=
       mul_left_cancel₀ h.scalar_ne_zero (mul_right_cancel₀ hr' hab)
     refine ⟨fun x x' hx ↦ Subtype.ext <| hcancel ?_, fun f ↦ ?_⟩
-    · exact congr((($hx ⟨_, hrB⟩ : inverseDifferent K) : K))
+    · simpa only [coe_skewIdealForm_apply] using congr((($hx ⟨_, hrB⟩ : inverseDifferent K) : K))
     · obtain ⟨a, ha⟩ := exists_eq_mul_complexConj f
       have haδ : δ * (a / δ) = a := mul_div_cancel₀ a h.scalar_ne_zero
       have hmem : a / δ ∈ B := (h.mem_iff _).2 fun y hy ↦ by
@@ -162,9 +154,9 @@ private theorem isSkewCMLine_of_form_eq (X : SkewHermitianCMLine K) (φ : X →�
         map_smul' _ _ := by ext; simp [Algebra.smul_def, starRingEnd_apply]; ring }
     obtain ⟨x, hx⟩ := X.bijective_form.2 f
     refine (hB z).2 ⟨x, mul_left_cancel₀ hδ (mul_right_cancel₀ hφ' ?_)⟩
-    rw [← hform, hx]
-    rfl
-  · rw [SetLike.mem_coe, mem_cmType_iff hx₀, hform, im_pos_iff τ hφ]
+    rw [← hform, hx, LinearMap.coe_mk, AddHom.coe_mk]
+  · rw [SetLike.mem_coe, mem_cmType_iff hx₀, hform,
+      im_complexEmbedding_mul_mul_complexConj_pos_iff τ hφ]
 
 /-- **Skew-hermitian lines are skew CM lines.** Every skew-hermitian line `X` over a CM field is
 isometric to a fractional ideal `B` with the pairing `δ * x * conj y`, where `(B, δ)` is a skew CM
@@ -181,16 +173,15 @@ theorem exists_nonempty_iso_ofIsSkewCMLine (X : SkewHermitianCMLine K) :
   let e' : X ≃ₗ[𝓞 K] ((I : Ideal (𝓞 K)) : FractionalIdeal (𝓞 K)⁰ K) :=
     e.trans (coeIdealEquiv _).symm
   have he' (x : X) : (e' x : K) = φ x := coe_coeIdealEquiv_symm_apply _ _
-  have h := isSkewCMLine_of_form_eq X ((Algebra.linearMap (𝓞 K) K).comp φ)
-    (B := (I : Ideal (𝓞 K))) (fun z ↦ ⟨fun hz ↦ ?_, ?_⟩) hform
-  · refine ⟨_, _, h, ⟨HermitianLine.isoMk e' fun x y ↦ Subtype.ext ?_⟩⟩
-    refine (coe_skewIdealForm_apply _ _ (fun x hx y hy ↦ (h.mem_iff x).1 hx y hy) _ _).trans ?_
-    rw [he', he']
-    exact (hform x y).symm
-  · exact ⟨e'.symm ⟨z, hz⟩, (he' _).symm.trans (congrArg Subtype.val (e'.apply_symm_apply _))⟩
-  · rintro ⟨x, rfl⟩
-    have h := (e' x).property
-    rwa [he'] at h
+  have hB (z : K) : z ∈ ((I : Ideal (𝓞 K)) : FractionalIdeal (𝓞 K)⁰ K) ↔
+      ∃ x, (Algebra.linearMap (𝓞 K) K).comp φ x = z := by
+    simp only [LinearMap.comp_apply, Algebra.linearMap_apply, ← he']
+    exact ⟨fun hz ↦ ⟨e'.symm ⟨z, hz⟩, by rw [e'.apply_symm_apply]⟩,
+      fun ⟨x, hx⟩ ↦ hx ▸ (e' x).property⟩
+  have h := isSkewCMLine_of_form_eq X ((Algebra.linearMap (𝓞 K) K).comp φ) hB fun x y ↦ by
+    simpa only [LinearMap.comp_apply, Algebra.linearMap_apply] using hform x y
+  refine ⟨_, _, h, ⟨HermitianLine.isoMk e' fun x y ↦ Subtype.ext ?_⟩⟩
+  rw [coe_skewIdealForm_apply, he', he', hform x y]
 
 /-- The CM type of the skew-hermitian line given by a skew CM line `(B, δ)` is the type of
 `(B, δ)`. -/
@@ -201,8 +192,9 @@ theorem cmType_ofIsSkewCMLine {Φ : Set (K →+* ℂ)} {B : FractionalIdeal (�
   have hx' : algebraMap (𝓞 K) K x ≠ 0 := RingOfIntegers.coe_ne_zero_iff.2 hx
   let y : ofIsSkewCMLine h := ⟨_, hxB⟩
   ext τ
-  rw [mem_cmType_iff (x := y) fun hy ↦ hx' congr(($hy : K)), h.mem_toCMType, h.mem_iff_im_pos,
-    coe_skewIdealForm_apply, im_pos_iff τ hx']
+  rw [mem_cmType_iff (x := y) ((Submodule.mk_eq_zero _ hxB).not.2 hx'), h.mem_toCMType,
+    h.mem_iff_im_pos, coe_skewIdealForm_apply,
+    im_complexEmbedding_mul_mul_complexConj_pos_iff τ hx']
 
 end SkewHermitianCMLine
 

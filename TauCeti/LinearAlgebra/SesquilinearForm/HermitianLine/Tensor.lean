@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Monoidal.Action.Basic
 public import Mathlib.CategoryTheory.Products.Basic
 public import TauCeti.LinearAlgebra.SesquilinearForm.HermitianLine.Basic
+public import TauCeti.LinearAlgebra.TensorProduct.Map
 import TauCeti.RingTheory.PicardGroup.PerfectPairing
 
 /-!
@@ -96,7 +97,7 @@ abbrev tensorObj (X : HermitianLine.{v} ι) (Y : HermitianLine.{v'} κ) :
     have h : (TensorProduct.map₂ X.form Y.form).flip =
         (TensorProduct.map₂ X.form Y.form).compr₂ₛₗ (TensorProduct.map ι κ) :=
       TensorProduct.ext' fun x y ↦ TensorProduct.ext' fun x' y' ↦ by simp [← form_swap]
-    exact congr($h x y)
+    simpa only [LinearMap.flip_apply, LinearMap.compr₂ₛₗ_apply] using congr($h x y)
   bijective_form := by
     have := X.invertible_coeff
     have := Y.invertible_coeff
@@ -118,6 +119,8 @@ theorem tensorHom_toLinearEquiv {X X' : HermitianLine.{v} ι} {Y Y' : HermitianL
     (tensorHom f g).toLinearEquiv = TensorProduct.congr f.toLinearEquiv g.toLinearEquiv :=
   (rfl)
 
+-- `tensorFunctor` is exposed because the statement of `tensorFunctor_map` typechecks only by
+-- unfolding `(tensorFunctor ι κ).obj`.
 /-- The tensor product of hermitian lines, as a functor of two variables. -/
 @[expose, simps obj map]
 def tensorFunctor (ι : ω →ₗ⋆[R] ω) (κ : η →ₗ⋆[R] η) :
@@ -128,22 +131,11 @@ def tensorFunctor (ι : ω →ₗ⋆[R] ω) (κ : η →ₗ⋆[R] η) :
   map_id X := by ext : 1; simp
   map_comp f g := by ext : 1; simp [TensorProduct.congr_trans]
 
-/-- The associativity isomorphism of tensor products of coefficient lines commutes with their
-involutions. -/
-theorem assoc_map_map (ι : ω →ₗ⋆[R] ω) (κ : η →ₗ⋆[R] η) (μ : ζ →ₗ⋆[R] ζ) (z : ω ⊗[R] η ⊗[R] ζ) :
-    TensorProduct.assoc R ω η ζ (TensorProduct.map (TensorProduct.map ι κ) μ z) =
-      TensorProduct.map ι (TensorProduct.map κ μ) (TensorProduct.assoc R ω η ζ z) :=
-  LinearMap.congr_fun (f := (TensorProduct.assoc R ω η ζ).toLinearMap.comp
-      (TensorProduct.map (TensorProduct.map ι κ) μ))
-    (g := (TensorProduct.map ι (TensorProduct.map κ μ)).comp
-      (TensorProduct.assoc R ω η ζ).toLinearMap)
-    (TensorProduct.ext_threefold fun _ _ _ ↦ by simp) z
-
 /-- The associativity isometry `(X ⊗ Y) ⊗ Z ≃ X ⊗ (Y ⊗ Z)`, over the associativity isomorphism of
 the coefficient lines. -/
 def tensorAssoc (X : HermitianLine.{v} ι) (Y : HermitianLine.{v'} κ) (Z : HermitianLine.{v''} μ) :
     ((X.tensorObj Y).tensorObj Z).mapCoeffObj (TensorProduct.assoc R ω η ζ)
-      (assoc_map_map ι κ μ) ≅ X.tensorObj (Y.tensorObj Z) :=
+      (TensorProduct.assoc_map_map ι κ μ) ≅ X.tensorObj (Y.tensorObj Z) :=
   isoMk (TensorProduct.assoc R X Y Z) <| by
     exact form_map_of_tmul_tmul _ _ fun _ _ _ _ _ _ ↦ by simp
 
@@ -174,21 +166,11 @@ abbrev ofUnit (r : Rˣ) (hr : star (r : R) = r) : ScalarHermitianLine R where
     rw [LinearMap.bijective_iff_span_eq_top, Ideal.eq_top_iff_one]
     exact Submodule.subset_span ⟨(r⁻¹ : Rˣ), 1, by simp⟩
 
-/-- The isomorphism `R ⊗ ω ≃ ω` commutes with the involutions of the coefficient lines `(R, star)`,
-`(ω, ι)`. -/
-theorem lid_map_starLinearEquiv (ι : ω →ₗ⋆[R] ω) (z : R ⊗[R] ω) :
-    TensorProduct.lid R ω (TensorProduct.map (starLinearEquiv R (A := R)).toLinearMap ι z) =
-      ι (TensorProduct.lid R ω z) :=
-  LinearMap.congr_fun (f := (TensorProduct.lid R ω).toLinearMap.comp
-      (TensorProduct.map (starLinearEquiv R (A := R)).toLinearMap ι))
-    (g := ι.comp (TensorProduct.lid R ω).toLinearMap)
-    (TensorProduct.ext' fun _ _ ↦ by simp [starRingEnd_apply]) z
-
 /-- The tensor product `X ⊗ Y` of a scalar-valued hermitian line `X` and a hermitian line `Y` with
 values in `(ω, ι)`, as a hermitian line with values in `(ω, ι)`: the pairing is
 `b (x ⊗ y) (x' ⊗ y') = b x x' • b y y'`. -/
 abbrev act (X : ScalarHermitianLine R) (Y : HermitianLine.{u} ι) : HermitianLine.{u} ι :=
-  (X.tensorObj Y).mapCoeffObj (TensorProduct.lid R ω) (lid_map_starLinearEquiv ι)
+  (X.tensorObj Y).mapCoeffObj (TensorProduct.lid R ω) fun z ↦ by simp [TensorProduct.lid_map]
 
 /-- The pairing of `act X Y` on pure tensors. -/
 theorem act_form_tmul_tmul (X : ScalarHermitianLine R) (Y : HermitianLine.{u} ι) (x x' : X)
@@ -198,7 +180,7 @@ theorem act_form_tmul_tmul (X : ScalarHermitianLine R) (Y : HermitianLine.{u} ι
 /-- The isometry of `act X Y` with `act X' Y'` given by isometries of both factors. -/
 def actHom {X X' : ScalarHermitianLine R} {Y Y' : HermitianLine.{u} ι} (f : X ⟶ X') (g : Y ⟶ Y') :
     act X Y ⟶ act X' Y' :=
-  (mapCoeff (TensorProduct.lid R ω) (lid_map_starLinearEquiv ι)).map (tensorHom f g)
+  (mapCoeff (TensorProduct.lid R ω) fun z ↦ by simp [TensorProduct.lid_map]).map (tensorHom f g)
 
 @[simp]
 theorem actHom_toLinearEquiv {X X' : ScalarHermitianLine R} {Y Y' : HermitianLine.{u} ι}
@@ -322,6 +304,20 @@ section MonoidalCategory
 
 variable {X X' Y Y' : ScalarHermitianLine R}
 
+/-- The pairing of the tensor product `X ⊗ Y` in the monoidal category of scalar-valued hermitian
+lines, on pure tensors. -/
+@[simp]
+theorem tensorObj_form_tmul_tmul (X Y : ScalarHermitianLine R) (x x' : X) (y y' : Y) :
+    (X ⊗ Y).form (x ⊗ₜ[R] y) (x' ⊗ₜ[R] y') = X.form x x' * Y.form y y' :=
+  act_form_tmul_tmul X Y x x' y y'
+
+/-- The pairing of the unit of the monoidal category of scalar-valued hermitian lines. -/
+@[simp]
+theorem tensorUnit_form_apply (x y : R) : (𝟙_ (ScalarHermitianLine R)).form x y = x * star y := by
+  -- By definition the unit is `one R`, whose module is `R`.
+  change (one R).form x y = x * star y
+  simp
+
 @[simp]
 theorem tensorHom_toLinearEquiv (f : X ⟶ X') (g : Y ⟶ Y') :
     (f ⊗ₘ g).toLinearEquiv = TensorProduct.congr f.toLinearEquiv g.toLinearEquiv :=
@@ -384,6 +380,12 @@ section MonoidalLeftAction
 open scoped MonoidalLeftAction
 
 variable {X X' : ScalarHermitianLine R} {Y Y' : HermitianLine.{u} ι}
+
+/-- The pairing of `X ⊙ₗ Y` on pure tensors. -/
+@[simp]
+theorem actionObj_form_tmul_tmul (X : ScalarHermitianLine R) (Y : HermitianLine.{u} ι) (x x' : X)
+    (y y' : Y) : (X ⊙ₗ Y).form (x ⊗ₜ[R] y) (x' ⊗ₜ[R] y') = X.form x x' • Y.form y y' :=
+  act_form_tmul_tmul X Y x x' y y'
 
 @[simp]
 theorem actionHom_toLinearEquiv (f : X ⟶ X') (g : Y ⟶ Y') :

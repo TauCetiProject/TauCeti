@@ -152,13 +152,14 @@ private theorem exists_extendScalars {R : Type*} {S : Type uS} [CommSemiring R] 
         ∀ f : N →ₛₗ[σ] P, ∃ g : N' →ₗ[S] P, g.comp c = f := by
   let _ : Algebra R S := σ.toAlgebra
   let _ : Module R P := Module.compHom P σ
+  -- `R` acts on `P` through `σ` by definition of `Module.compHom`, so this is `mul_smul` in `P`.
   have : IsScalarTower R S P := ⟨fun r s x ↦ mul_smul (σ r) s x⟩
   let c : N →ₛₗ[σ] S ⊗[R] N :=
     { toFun y := 1 ⊗ₜ y
       map_add' := TensorProduct.tmul_add _
       map_smul' r y := by
-        rw [← TensorProduct.smul_tmul, TensorProduct.smul_tmul', Algebra.smul_def, smul_eq_mul]
-        rfl }
+        rw [← TensorProduct.smul_tmul, TensorProduct.smul_tmul', Algebra.smul_def,
+          RingHom.algebraMap_toAlgebra, smul_eq_mul] }
   refine ⟨S ⊗[R] N, _, _, inferInstance, c, ?_, fun f ↦ ?_⟩
   · refine eq_top_iff.2 fun z _ ↦ ?_
     induction z using TensorProduct.inductionOn with
@@ -166,7 +167,8 @@ private theorem exists_extendScalars {R : Type*} {S : Type uS} [CommSemiring R] 
       have h : s ⊗ₜ[R] y = s • c y := by simp [c, TensorProduct.smul_tmul']
       exact h ▸ Submodule.smul_mem _ s (Submodule.subset_span ⟨y, rfl⟩)
     | add z z' hz hz' => exact add_mem (hz trivial) (hz' trivial)
-  · let f' : N →ₗ[R] P := { f with map_smul' r y := f.map_smulₛₗ r y }
+  · -- Again by definition of `Module.compHom`, a semilinear map `N → P` is `R`-linear.
+    let f' : N →ₗ[R] P := { f with map_smul' r y := f.map_smulₛₗ r y }
     refine ⟨f'.liftBaseChange S, LinearMap.ext fun y ↦ ?_⟩
     exact (f'.liftBaseChange_tmul S 1 y).trans (one_smul S _)
 

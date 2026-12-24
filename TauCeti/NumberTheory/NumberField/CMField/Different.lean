@@ -7,6 +7,7 @@ module
 
 public import Mathlib.NumberTheory.NumberField.CMField
 public import Mathlib.NumberTheory.NumberField.Discriminant.Different
+public import TauCeti.NumberTheory.NumberField.CMField.Basic
 public import TauCeti.NumberTheory.NumberField.CMField.FractionalIdeal
 import TauCeti.NumberTheory.NumberField.CMField.Trace
 import TauCeti.NumberTheory.NumberField.Discriminant.QuadraticExtension
@@ -42,6 +43,9 @@ different `𝔇_{L/E}⁻¹` is invariant under conjugation.
   in the trace dual of `I`.
 * `TauCeti.NumberField.IsCMField.conjugateFractionalIdeal_dual_one`: for an extension `L / E` of
   CM fields, the relative inverse different `𝔇_{L/E}⁻¹` is invariant under conjugation.
+* `TauCeti.NumberField.IsCMField.inverseDifferent`: the absolute inverse different of a CM field, as
+  a submodule, and `TauCeti.NumberField.IsCMField.conjInverseDifferent`: complex conjugation on it,
+  as a semilinear map.
 
 ## Provenance
 
@@ -174,5 +178,32 @@ theorem conjugateFractionalIdeal_dual_one :
   rw [mem_conjugateFractionalIdeal_iff, ← FractionalIdeal.mem_coeToSubmodule,
     ← FractionalIdeal.mem_coeToSubmodule, FractionalIdeal.coeToSubmodule_dual_one]
   exact (h x).symm
+
+section InverseDifferent
+
+variable (K : Type*) [Field K] [NumberField K] [IsCMField K]
+
+/-- The inverse different `𝔡⁻¹ = dual ℤ ℚ 1` of a CM field `K`, as an `𝓞 K`-submodule of `K`. -/
+noncomputable abbrev inverseDifferent : Submodule (𝓞 K) K :=
+  (FractionalIdeal.dual ℤ ℚ (1 : FractionalIdeal (𝓞 K)⁰ K) : FractionalIdeal (𝓞 K)⁰ K)
+
+/-- Complex conjugation on the inverse different of a CM field, as a semilinear map. -/
+noncomputable def conjInverseDifferent : inverseDifferent K →ₗ⋆[𝓞 K] inverseDifferent K where
+  toFun x := ⟨complexConj K x, by
+    have h (y : K) : y ∈ inverseDifferent K ↔ y ∈ Submodule.traceDual ℤ ℚ (1 : Submodule (𝓞 K) K) :=
+      SetLike.ext_iff.1 (FractionalIdeal.coeToSubmodule_dual_one ℤ ℚ K (𝓞 K)) y
+    exact (h _).2 <| (apply_mem_traceDual_one_iff (σ := (complexConj K).restrictScalars ℚ)).2 <|
+      (h _).1 x.property⟩
+  map_add' x y := by ext; simp
+  map_smul' r x := by
+    ext
+    simp [Algebra.smul_def, starRingEnd_apply]
+
+@[simp]
+theorem coe_conjInverseDifferent_apply (x : inverseDifferent K) :
+    (conjInverseDifferent K x : K) = complexConj K x :=
+  (rfl)
+
+end InverseDifferent
 
 end TauCeti.NumberField.IsCMField

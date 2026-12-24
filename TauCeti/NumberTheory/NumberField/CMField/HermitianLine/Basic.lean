@@ -5,11 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.DedekindDomain.Different
 public import TauCeti.LinearAlgebra.SesquilinearForm.HermitianLine.Tensor
 public import TauCeti.NumberTheory.NumberField.CMField.Basic
+public import TauCeti.NumberTheory.NumberField.CMField.Different
 public import TauCeti.NumberTheory.NumberField.CMType.Basic
-import TauCeti.RingTheory.DedekindDomain.Different.Basic
 import TauCeti.RingTheory.PicardGroup.Contraction
 
 /-!
@@ -60,8 +59,8 @@ which this sign is negative.
 
 public section
 
-open CategoryTheory FractionalIdeal Module MonoidalCategory NumberField TensorProduct
-open scoped nonZeroDivisors MonoidalLeftAction
+open CategoryTheory Module MonoidalCategory NumberField TensorProduct
+open scoped MonoidalLeftAction
 
 universe u
 
@@ -154,27 +153,6 @@ end Hermitian
 
 variable (K : Type u) [Field K] [NumberField K] [IsCMField K]
 
-/-- The inverse different `𝔡⁻¹ = dual ℤ ℚ 1` of a CM field `K`, as an `𝓞 K`-submodule of `K`. -/
-noncomputable abbrev inverseDifferent : Submodule (𝓞 K) K :=
-  (dual ℤ ℚ (1 : FractionalIdeal (𝓞 K)⁰ K) : FractionalIdeal (𝓞 K)⁰ K)
-
-/-- Complex conjugation on the inverse different of a CM field, as a semilinear map. -/
-noncomputable def conjInverseDifferent : inverseDifferent K →ₗ⋆[𝓞 K] inverseDifferent K where
-  toFun x := ⟨complexConj K x, by
-    have h (y : K) : y ∈ inverseDifferent K ↔ y ∈ Submodule.traceDual ℤ ℚ (1 : Submodule (𝓞 K) K) :=
-      SetLike.ext_iff.1 (coeToSubmodule_dual_one ℤ ℚ K (𝓞 K)) y
-    exact (h _).2 <| (apply_mem_traceDual_one_iff (σ := (complexConj K).restrictScalars ℚ)).2 <|
-      (h _).1 x.property⟩
-  map_add' x y := by ext; simp
-  map_smul' r x := by
-    ext
-    simp [Algebra.smul_def, starRingEnd_apply]
-
-@[simp]
-theorem coe_conjInverseDifferent_apply (x : inverseDifferent K) :
-    (conjInverseDifferent K x : K) = complexConj K x :=
-  (rfl)
-
 /-- The *skew-hermitian lines* over a CM field `K`: invertible `𝓞 K`-modules `L` with a perfect
 pairing `b` with values in the inverse different `𝔡⁻¹`, linear in the first argument, such that
 `b y x = -conj (b x y)`. -/
@@ -253,7 +231,7 @@ theorem mem_cmType_actionObj_iff (X : HermitianCMLine K) (Y : SkewHermitianCMLin
   have := Module.Invertible.nontrivial (𝓞 K) Y
   obtain ⟨x, hx⟩ := exists_ne (0 : X)
   obtain ⟨y, hy⟩ := exists_ne (0 : Y)
-  have hform := ScalarHermitianLine.act_form_tmul_tmul X Y x x y y
+  have hform := ScalarHermitianLine.actionObj_form_tmul_tmul X Y x x y y
   have hxy : (x ⊗ₜ[𝓞 K] y : X ⊗[𝓞 K] Y) ≠ 0 := fun h ↦
     smul_ne_zero (X.form_self_ne_zero hx) (Y.form_self_ne_zero hy) <| by
       rw [← hform, h, map_zero]
@@ -261,10 +239,9 @@ theorem mem_cmType_actionObj_iff (X : HermitianCMLine K) (Y : SkewHermitianCMLin
     (RingOfIntegers.coe_ne_zero_iff.2 (X.form_self_ne_zero hx)) τ
   have him := im_complexEmbedding_ne_zero_of_complexConj_eq_neg (Y.complexConj_form_self y)
     (Y.coe_form_self_ne_zero hy) τ
-  have h : τ ∈ cmType (X ⊙ₗ Y) ↔ 0 < (τ (X.form x x • Y.form y y : inverseDifferent K)).im :=
-    hform ▸ mem_cmType_iff (X := ScalarHermitianLine.act X Y) hxy
-  rw [h, mem_cmType_iff hy, HermitianCMLine.isPositiveAt_iff hx, Submodule.coe_smul,
-    Algebra.smul_def, map_mul, Complex.mul_im,
+  rw [mem_cmType_iff (X := X ⊙ₗ Y) hxy, hform, mem_cmType_iff hy,
+    HermitianCMLine.isPositiveAt_iff hx, Submodule.coe_smul, Algebra.smul_def, map_mul,
+    Complex.mul_im,
     im_complexEmbedding_eq_zero_of_complexConj_eq (X.complexConj_form_self x), zero_mul, add_zero,
     mul_pos_iff]
   rcases hre.lt_or_gt with h₁ | h₁ <;> rcases him.lt_or_gt with h₂ | h₂ <;>
