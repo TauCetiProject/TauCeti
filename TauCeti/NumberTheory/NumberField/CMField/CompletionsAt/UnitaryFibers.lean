@@ -23,8 +23,8 @@ fibres, as a topological group. The form `J` need not be invertible.
 
 * `NumberField.IsCMField.CompletionsAt.unitaryRestrict`: restriction of unitary groups.
 * `NumberField.IsCMField.CompletionsAt.unitaryFibersEquiv`: the group isomorphism from the unitary
-  group over `E_V` to the product of the unitary groups over the fibres; an element and its inverse
-  are glued entry by entry.
+  group over `E_V` to the product of the unitary groups over the fibres; its inverse comes from
+  `GL n E_V ≃* ∏ᵢ GL n E_{fiber V blk i}`.
 * `NumberField.IsCMField.CompletionsAt.unitaryFibersContinuousMulEquiv`: the same as an
   isomorphism of topological groups.
 
@@ -113,26 +113,6 @@ theorem continuous_unitaryToFibers (hJ' : ∀ i, J.map (restrictTo (fiber_subset
     Continuous (unitaryToFibers hJ') :=
   continuous_pi fun i ↦ continuous_unitaryRestrict (fiber_subset V blk i) (hJ' i)
 
-/-- The matrix over `E_V` with given components at the fibres. -/
-def ofFibersMatrix (hblk : ∀ w, blk w.conjPlace = blk w) {m : Type*}
-    (M : ∀ i, Matrix m m (CompletionsAt E (fiber V blk i))) : Matrix m m (CompletionsAt E V) :=
-  Matrix.of fun a b ↦ ofFibers hblk fun i ↦ M i a b
-
-/-- The entries of the glued matrix are the glued entries. -/
-@[simp]
-theorem ofFibersMatrix_apply (hblk : ∀ w, blk w.conjPlace = blk w) {m : Type*}
-    (M : ∀ i, Matrix m m (CompletionsAt E (fiber V blk i))) (a b : m) :
-    ofFibersMatrix hblk M a b = ofFibers hblk fun i ↦ M i a b :=
-  (rfl)
-
-/-- The glued matrix restricts to the given matrix at each fibre. -/
-@[simp]
-theorem map_restrictTo_ofFibersMatrix (hblk : ∀ w, blk w.conjPlace = blk w) {m : Type*}
-    (M : ∀ i, Matrix m m (CompletionsAt E (fiber V blk i))) (i : ι) :
-    (ofFibersMatrix hblk M).map (restrictTo (fiber_subset V blk i)) = M i := by
-  refine Matrix.ext fun a b ↦ ?_
-  rw [Matrix.map_apply, ofFibersMatrix_apply, restrictTo_ofFibers]
-
 /-- Two matrices over `E_V` agree when their restrictions to all the fibres agree. -/
 theorem matrix_ext_restrictTo (hblk : ∀ w, blk w.conjPlace = blk w) {m : Type*}
     {M M' : Matrix m m (CompletionsAt E V)}
@@ -149,20 +129,22 @@ theorem mem_matrix_integers_iff_fibers (hblk : ∀ w, blk w.conjPlace = blk w) {
   exact ⟨fun h i a b ↦ (mem_integers_iff_restrictTo_fibers hblk).1 (h a b) i,
     fun h a b ↦ (mem_integers_iff_restrictTo_fibers hblk).2 fun i ↦ h i a b⟩
 
-/-- Glue unitary matrices over the fibres to one over `E_V`. -/
+/-- Glue unitary matrices over the fibres to one over `E_V`: the preimage of the family under
+`GL n E_V ≃* ∏ᵢ GL n E_{fiber V blk i}`. -/
 def unitaryOfFibers (hblk : ∀ w, blk w.conjPlace = blk w)
     (hJ' : ∀ i, J.map (restrictTo (fiber_subset V blk i)) = J' i)
     (u : ∀ i, unitaryGroupOf (J' i)) : unitaryGroupOf J where
-  val :=
-    { val := ofFibersMatrix hblk fun i ↦ (u i).val.val
-      inv := ofFibersMatrix hblk fun i ↦ (u i).val⁻¹.val
-      val_inv := matrix_ext_restrictTo hblk fun i ↦ by simp [Matrix.map_mul, Matrix.map_one]
-      inv_val := matrix_ext_restrictTo hblk fun i ↦ by simp [Matrix.map_mul, Matrix.map_one] }
+  val := ((GeneralLinearGroup.mapEquiv n (fibersEquiv V blk hblk)).trans
+    (GeneralLinearGroup.piEquiv _)).symm fun i ↦ (u i).val
   property := by
+    have h_map (i : ι) : (((GeneralLinearGroup.mapEquiv n (fibersEquiv V blk hblk)).trans
+        (GeneralLinearGroup.piEquiv _)).symm fun i ↦ (u i).val).val.map
+          (restrictTo (fiber_subset V blk i)) = (u i).val.val :=
+      Matrix.ext fun a b ↦ by simp
     refine mem_unitaryGroupOf_iff.2 (matrix_ext_restrictTo hblk fun i ↦ ?_)
     rw [Matrix.map_mul, Matrix.map_mul, star_eq_conjTranspose,
-      conjTranspose_map _ (restrictTo_star (fiber_subset V blk i)), ← star_eq_conjTranspose,
-      map_restrictTo_ofFibersMatrix, hJ']
+      conjTranspose_map _ (restrictTo_star (fiber_subset V blk i)), ← star_eq_conjTranspose, hJ',
+      h_map]
     exact mem_unitaryGroupOf_iff.1 (u i).property
 
 /-- The entries of a glued unitary matrix are the glued entries. -/
@@ -173,8 +155,8 @@ theorem coe_unitaryOfFibers_apply (hblk : ∀ w, blk w.conjPlace = blk w)
     ((unitaryOfFibers hblk hJ' u : GL n (CompletionsAt E V)) :
       Matrix n n (CompletionsAt E V)) a b =
       ofFibers hblk fun i ↦ ((u i : GL n (CompletionsAt E (fiber V blk i))) :
-        Matrix n n (CompletionsAt E (fiber V blk i))) a b :=
-  ofFibersMatrix_apply hblk (fun i ↦ (u i).val.val) a b
+        Matrix n n (CompletionsAt E (fiber V blk i))) a b := by
+  simp [unitaryOfFibers]
 
 /-- The components of a glued unitary matrix are the given ones. -/
 @[simp]
