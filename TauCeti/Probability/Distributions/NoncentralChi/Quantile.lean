@@ -7,16 +7,17 @@ module
 
 public import TauCeti.Probability.Distributions.NoncentralChi.Basic
 public import TauCeti.Probability.Distributions.NoncentralChiSquared.Quantile
-import TauCeti.Probability.Quantile.Map
 
 /-!
 # Quantiles of noncentral chi laws
 
-Noncentral chi quantiles are scaled square roots of noncentral chi-squared quantiles. At interior
-levels they are zero through the degree-zero atom `exp (-δ ^ 2 / 2)` and otherwise the unique
-positive roots of the noncentral chi cdf. The quantile function is strictly increasing and
-continuous above the atom; its endpoint limits are zero and positive infinity, except for the Dirac
-law at zero degree and noncentrality, whose quantiles vanish.
+At nonnegative scale, noncentral chi quantiles are scaled square roots of noncentral chi-squared
+quantiles. At nonnegative degree and positive scale, the quantiles at interior levels are zero
+through the degree-zero atom `exp (-δ ^ 2 / 2)` and otherwise the unique positive roots of the
+noncentral chi cdf, and the quantile function is strictly increasing above the atom. Its limit at
+level one is positive infinity, except for the Dirac law at zero degree and noncentrality, whose
+quantiles vanish. At all parameters the quantile function is continuous on `(0, 1)` and tends to
+zero as the level tends to zero from above.
 
 ## References
 
@@ -36,7 +37,7 @@ namespace TauCeti.Probability
 variable {k s u x : ℝ} {δ : ℝ≥0}
 
 /-- The noncentral chi quantile is the scaled square root of the noncentral chi-squared quantile
-of noncentrality `δ ^ 2`, at every degree and every level. -/
+of noncentrality `δ ^ 2`, at nonnegative scale and every degree and level. -/
 theorem quantile_noncentralChiMeasure (hs : 0 ≤ s) (u : ℝ) :
     (noncentralChiMeasure k δ s).quantile u =
       s * √((noncentralChiSquaredMeasure k (δ ^ 2)).quantile u) := by
@@ -66,8 +67,8 @@ theorem quantile_noncentralChiMeasure (hs : 0 ≤ s) (u : ℝ) :
       (fun x y hxy ↦ mul_le_mul_of_nonneg_left (sqrt_le_sqrt hxy) hs.le) h
       ⟨0, fun _ ↦ hnonneg⟩).symm
 
-/-- Quantiles at levels below one vanish exactly through the atom at zero, which is present only at
-degree zero. -/
+/-- At nonnegative degree and positive scale, quantiles at levels below one vanish exactly through
+the atom at zero, which is present only at degree zero. -/
 theorem quantile_noncentralChiMeasure_eq_zero_iff (hk : 0 ≤ k) (hs : 0 < s) (hu : u < 1) :
     (noncentralChiMeasure k δ s).quantile u = 0 ↔
       u ≤ if k = 0 then exp (-(δ : ℝ) ^ 2 / 2) else 0 := by
@@ -79,7 +80,8 @@ theorem quantile_noncentralChiMeasure_eq_zero_iff (hk : 0 ≤ k) (hs : 0 < s) (h
     sqrt_eq_zero (quantile_noncentralChiSquaredMeasure_nonneg hk _ hu'),
     quantile_noncentralChiSquaredMeasure_eq_zero_iff hk _ hu', NNReal.coe_pow]
 
-/-- Above the atom, the quantile is the unique positive root of the cdf. -/
+/-- At nonnegative degree and positive scale, at a level below one and above the atom, the quantile
+is the unique positive root of the cdf. -/
 theorem quantile_noncentralChiMeasure_eq_iff (hk : 0 ≤ k) (hs : 0 < s) (hu : u < 1)
     (hcut : (if k = 0 then exp (-(δ : ℝ) ^ 2 / 2) else 0) < u) :
     (noncentralChiMeasure k δ s).quantile u = x ↔
@@ -100,7 +102,8 @@ theorem quantile_noncentralChiMeasure_eq_iff (hk : 0 ≤ k) (hs : 0 < s) (hu : u
     rw [((quantile_noncentralChiSquaredMeasure_eq_iff hk hu' hcut').2
       ⟨by positivity, hcdf⟩), sqrt_sq (div_pos hx hs).le, mul_div_cancel₀ _ hs.ne']
 
-/-- Above the atom, the quantile function is strictly increasing. -/
+/-- At nonnegative degree and positive scale, the quantile function is strictly increasing above
+the atom. -/
 theorem strictMonoOn_quantile_noncentralChiMeasure (hk : 0 ≤ k) (hs : 0 < s) :
     StrictMonoOn (noncentralChiMeasure k δ s).quantile
       (Ioo (if k = 0 then exp (-(δ : ℝ) ^ 2 / 2) else 0) 1) := by
@@ -149,8 +152,8 @@ theorem tendsto_quantile_noncentralChiMeasure_nhdsGT_zero (k : ℝ) (δ : ℝ≥
   · exact tendsto_quantile_noncentralChiMeasure_zero
       (tendsto_quantile_noncentralChiSquaredMeasure_nhdsGT_zero hk (δ ^ 2))
 
-/-- Away from the double-zero Dirac law, quantiles tend to infinity as the level tends to one;
-for the Dirac law they remain zero. -/
+/-- At nonnegative degree and positive scale, quantiles tend to infinity as the level tends to one,
+except for the Dirac law at zero degree and noncentrality, where they remain zero. -/
 theorem tendsto_quantile_noncentralChiMeasure_nhdsLT_one (hk : 0 ≤ k) (hs : 0 < s) :
     Tendsto (fun u ↦ ((noncentralChiMeasure k δ s).quantile u : EReal))
       (𝓝[<] 1) (𝓝 (if k = 0 ∧ δ = 0 then 0 else ⊤)) := by

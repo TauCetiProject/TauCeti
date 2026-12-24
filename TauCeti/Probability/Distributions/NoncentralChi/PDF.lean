@@ -14,7 +14,7 @@ import TauCeti.MeasureTheory.Measure.WithDensity
 
 Substituting `y = (x / s) ^ 2` in the continuous noncentral chi-squared density and multiplying
 by the Jacobian `2 * x / s ^ 2` gives the continuous noncentral chi density on the positive
-half-line. At positive degree this is the density of the noncentral chi law. At degree zero it
+half-line. At nonzero degree this is the density of the noncentral chi law. At degree zero it
 describes only the continuous component, and the atom `exp (-δ ^ 2 / 2)` at zero is kept
 separate.
 
