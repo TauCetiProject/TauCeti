@@ -9,6 +9,9 @@ public import Mathlib.Combinatorics.Enumerative.Bell
 public import Mathlib.Order.Partition.Finpartition
 import TauCeti.Order.Partition.MarkedPart
 
+-- For the private recursion `Multiset.bell_cons_mul_count` of Mathlib's Bell number file.
+import all Mathlib.Combinatorics.Enumerative.Bell
+
 /-!
 # Partitions with prescribed block sizes
 
@@ -28,12 +31,11 @@ The proof counts in two ways the pairs of a partition with block sizes `a ::ₘ 
 blocks of size `a`. Removing the block gives a partition of the rest of `s` with block sizes `m`,
 and conversely any `a`-element subset of `s` can be added to such a partition as a new block
 (`Finset.sum_finpartition_sum_parts`). Hence `#{P} * count a (a ::ₘ m) = (#s choose a) * #{Q}`,
-which is the recursion of `Multiset.bell` (`Multiset.bell_cons_mul_count`).
+which is the recursion of `Multiset.bell` (Mathlib's private lemma `Multiset.bell_cons_mul_count`,
+reached through `import all`).
 
 ## Main statements
 
-* `Multiset.bell_cons_mul_count`: `(a ::ₘ m).bell * count a (a ::ₘ m) = (m.sum + a choose a) *
-  m.bell` for `a ≠ 0`.
 * `Multiset.bell_pos`: `Multiset.bell m` is positive.
 * `Finpartition.card_filter_map_card_parts_eq_bell`: a finite set `s` has `Multiset.bell m`
   partitions with block sizes `m`, if `0 ∉ m` and `m.sum = #s`.
@@ -57,41 +59,6 @@ theorem bell_pos (m : Multiset ℕ) : 0 < m.bell := by
   rw [← h] at this
   exact Nat.pos_of_ne_zero (left_ne_zero_of_mul (left_ne_zero_of_mul this))
 
-/-- The recursion of the multiset Bell numbers obtained by removing one block of size `a`:
-`(a ::ₘ m).bell * count a (a ::ₘ m) = (m.sum + a choose a) * m.bell`.
-
-Mathlib proves this as a private lemma of `Mathlib.Combinatorics.Enumerative.Bell` (by the
-authors of that file, Antoine Chambert-Loir, María-Inés de Frutos-Fernández, Yu Shao, Beibei
-Xiong, Weijie Jiang and Yi Yuan), which cannot be used outside it. The statement and proof are
-copied from there unchanged. -/
-theorem bell_cons_mul_count (m : Multiset ℕ) {a : ℕ} (ha : a ≠ 0) :
-    (a ::ₘ m).bell * (a ::ₘ m).count a = (m.sum + a).choose a * m.bell := by
-  let rest := ∏ j ∈ (m.toFinset.erase 0).erase a, (m.count j)!
-  have hrest : rest = ∏ j ∈ ((a ::ₘ m).toFinset.erase 0).erase a, ((a ::ₘ m).count j)! := by
-    unfold rest
-    congr! 1 with j hj
-    · grind [Multiset.toFinset_cons]
-    · simp [Finset.mem_erase.mp hj]
-  let c := (m.map (· !)).prod * (m.count a)! * rest
-  have hm0 : m.bell * c = m.sum ! := by
-    have hsplit : (m.count a)! * rest = ∏ j ∈ m.toFinset.erase 0, (m.count j)! := by
-      by_cases hmem : a ∈ m.toFinset.erase 0
-      · rw [← Finset.mul_prod_erase _ _ hmem]
-      · have hcount : m.count a = 0 := by grind [Multiset.count_eq_zero_of_notMem]
-        simp [rest, Finset.erase_eq_of_notMem hmem, hcount]
-    simpa [c, hsplit, mul_assoc] using Multiset.bell_mul_eq m
-  have hm : m.sum ! * a ! = m.bell * a ! * c := by grind
-  have hc : 0 < a ! * c := Nat.mul_pos (by positivity) <|
-    Nat.mul_pos (by simp [Nat.factorial_pos]) (by positivity)
-  apply Nat.eq_of_mul_eq_mul_right hc
-  calc
-    _ = (m.sum + a)! := by
-      have hq := Multiset.bell_mul_eq (a ::ₘ m)
-      rw [← Finset.mul_prod_erase _ _ (a := a) (by simp [*]), ← hrest] at hq
-      simpa [c, Nat.factorial_succ, add_comm, mul_assoc, mul_left_comm] using hq
-    _ = ((m.sum + a).choose a * m.bell) * (a ! * c) := by
-      simp [← Nat.add_choose_mul_factorial_mul_factorial, mul_assoc, hm]
-
 end Multiset
 
 namespace Finpartition
@@ -109,7 +76,7 @@ theorem card_filter_map_card_parts_eq_bell (s : Finset α) {m : Multiset ℕ} (h
     -- The empty set has exactly one partition, with no blocks.
     have hP (P : Finpartition (∅ : Finset α)) : P.parts = ∅ := parts_eq_empty_iff.2 rfl
     rw [Multiset.bell_zero, filter_true_of_mem fun P _ => by simp [hP], card_univ]
-    exact Fintype.card_eq_one_iff.2 ⟨⊥, fun P => Finpartition.ext (by rw [hP, hP])⟩
+    exact Fintype.card_unique (α := Finpartition (⊥ : Finset α))
   | cons a m ih =>
     have ha : a ≠ 0 := fun h => hm (h ▸ Multiset.mem_cons_self _ _)
     have hm' : 0 ∉ m := fun h => hm (Multiset.mem_cons_of_mem h)
