@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.TietzeExtension
-public import TauCeti.Topology.Constructions.SumProd
 
 /-!
 # Retractions from a cut-open presentation
@@ -25,9 +24,10 @@ recording the cut-open boundary coordinate and its parametrization of the bounda
 conditions that every point of `boundary` is hit by the boundary part of `B`, the boundary
 parametrization agrees with `q` over `boundary`, and it is constant on fibres of `q` inside `B`.
 
-A slit topology is produced from two closed pieces covering `X` by
-`TauCeti.CutGluing.ofClosedCover`, and the boundary parametrization of any cut-open presentation
-is automatically surjective (`TauCeti.CutOpenData.gamma_surjective`).
+The boundary parametrization of any cut-open presentation is automatically surjective
+(`TauCeti.CutOpenData.gamma_surjective`); this is used by the ray-slit API in
+`TauCeti.Topology.Retraction.RaySlit`, whose explicit model `TauCeti.cylinderSlitModel` realizes
+the interface for the closed cylinder cut along a proper ray.
 
 If `Y` is normal and `Z` is a Tietze extension space, Tietze extension of `theta` along the
 closed set `B` and descent along the quotient `q` produce a continuous retraction of `X` onto
@@ -39,8 +39,6 @@ interface or the theorem and is supplied only in the intended Hausdorff-surface 
 ## Main results
 
 * `TauCeti.CutGluing`: the slit-topology layer: a quotient map gluing the two banks of a cut.
-* `TauCeti.CutGluing.ofClosedCover`: two closed pieces covering `X` give a slit topology on their
-  disjoint union, with cut boundary the preimage of a closed set containing their intersection.
 * `TauCeti.CutOpenData`: a cut-open presentation, extending `TauCeti.CutGluing` with boundary
   coordinates.
 * `TauCeti.CutOpenData.gamma_surjective`: the boundary parametrization of a cut-open presentation
@@ -84,69 +82,6 @@ structure CutGluing (X : Type u) (Y : Type v) [TopologicalSpace X] [TopologicalS
   preimage_image_B_subset : (q : Y → X) ⁻¹' ((q : Y → X) '' B) ⊆ B
   /-- The gluing map is injective away from the boundary of the cut space. -/
   injOn_compl_B : Set.InjOn (q : Y → X) Bᶜ
-
-namespace CutGluing
-
-/-- **A slit topology from a closed cover.** Let `s` and `t` be closed subsets of `X` covering
-`X`, and let `S` be a closed subset of `X` containing `s ∩ t`. Then `Sum.elim Subtype.val
-Subtype.val : s ⊕ t → X` makes `s ⊕ t` a `CutGluing X (s ⊕ t)` whose cut boundary is the preimage
-of `S`: the two closed pieces are glued back along `s ∩ t ⊆ S`, and the gluing map is injective
-away from the preimage of `S`. -/
-@[expose]
-def ofClosedCover {X : Type u} [TopologicalSpace X] {s t : Set X}
-    (hs : IsClosed s) (ht : IsClosed t) (hcover : ∀ x : X, x ∈ s ∨ x ∈ t)
-    (S : Set X) (hS : IsClosed S) (hst : s ∩ t ⊆ S) :
-    CutGluing X (s ⊕ t) where
-  q := ⟨Sum.elim (Subtype.val : s → X) (Subtype.val : t → X),
-    continuous_sumElim.mpr ⟨continuous_subtypeVal, continuous_subtypeVal⟩⟩
-  isQuotientMap_q := isQuotientMap_sumElim_subtypeVal hs ht hcover
-  B := Sum.elim (Subtype.val : s → X) (Subtype.val : t → X) ⁻¹' S
-  isClosed_B := hS.preimage (continuous_sumElim.mpr
-    ⟨continuous_subtypeVal, continuous_subtypeVal⟩)
-  preimage_image_B_subset := by
-    have hsurj : Function.Surjective
-        (Sum.elim (Subtype.val : s → X) (Subtype.val : t → X)) := by
-      intro x
-      rcases hcover x with hx | hx
-      · exact ⟨Sum.inl ⟨x, hx⟩, rfl⟩
-      · exact ⟨Sum.inr ⟨x, hx⟩, rfl⟩
-    intro y hy
-    -- The bundled gluing map is definitionally the raw sum elimination.
-    have hy' : Sum.elim (Subtype.val : s → X) (Subtype.val : t → X) y ∈
-        Sum.elim (Subtype.val : s → X) (Subtype.val : t → X) ''
-          (Sum.elim (Subtype.val : s → X) (Subtype.val : t → X) ⁻¹' S) := hy
-    rw [Set.image_preimage_eq S hsurj] at hy'
-    exact hy'
-  injOn_compl_B := by
-    -- The bundled gluing map is definitionally the raw sum elimination.
-    intro y₁ hy₁ y₂ hy₂ hq
-    exact injOn_sumElim_subtypeVal_compl_preimage hst hy₁ hy₂ hq
-
-@[simp]
-theorem ofClosedCover_q_inl {X : Type u} [TopologicalSpace X] {s t : Set X}
-    (hs : IsClosed s) (ht : IsClosed t) (hcover : ∀ x : X, x ∈ s ∨ x ∈ t)
-    (S : Set X) (hS : IsClosed S) (hst : s ∩ t ⊆ S) (p : s) :
-    (ofClosedCover hs ht hcover S hS hst).q (Sum.inl p) = p.val := rfl
-
-@[simp]
-theorem ofClosedCover_q_inr {X : Type u} [TopologicalSpace X] {s t : Set X}
-    (hs : IsClosed s) (ht : IsClosed t) (hcover : ∀ x : X, x ∈ s ∨ x ∈ t)
-    (S : Set X) (hS : IsClosed S) (hst : s ∩ t ⊆ S) (p : t) :
-    (ofClosedCover hs ht hcover S hS hst).q (Sum.inr p) = p.val := rfl
-
-@[simp]
-theorem ofClosedCover_mem_B_inl {X : Type u} [TopologicalSpace X] {s t : Set X}
-    (hs : IsClosed s) (ht : IsClosed t) (hcover : ∀ x : X, x ∈ s ∨ x ∈ t)
-    (S : Set X) (hS : IsClosed S) (hst : s ∩ t ⊆ S) (p : s) :
-    (Sum.inl p : s ⊕ t) ∈ (ofClosedCover hs ht hcover S hS hst).B ↔ p.val ∈ S := Iff.rfl
-
-@[simp]
-theorem ofClosedCover_mem_B_inr {X : Type u} [TopologicalSpace X] {s t : Set X}
-    (hs : IsClosed s) (ht : IsClosed t) (hcover : ∀ x : X, x ∈ s ∨ x ∈ t)
-    (S : Set X) (hS : IsClosed S) (hst : s ∩ t ⊆ S) (p : t) :
-    (Sum.inr p : s ⊕ t) ∈ (ofClosedCover hs ht hcover S hS hst).B ↔ p.val ∈ S := Iff.rfl
-
-end CutGluing
 
 /-- A cut-open presentation of a space `X` along a distinguished subset `boundary`, with cut
 space `Y` and coordinate space `Z`: the slit topology `CutGluing X Y` together with boundary
@@ -226,6 +161,15 @@ private theorem factorsThrough_extension (P : CutOpenData X Y Z)
     have hEq : y₁ = y₂ := P.injOn_compl_B (by simpa using hB₁) (by simpa using hB₂) hq
     rw [hEq]
 
+/-- A boundary point lifts to a point of the cut boundary over it. -/
+private theorem exists_mem_B_of_mem_boundary (P : CutOpenData X Y Z) (x : P.boundary) :
+    ∃ b ∈ P.B ∩ (P.q : Y → X) ⁻¹' P.boundary, (P.q : Y → X) b = x := by
+  have hx : (x : X) ∈ (P.q : Y → X) '' (P.B ∩ (P.q : Y → X) ⁻¹' P.boundary) := by
+    rw [P.image_boundary]
+    exact x.property
+  obtain ⟨b, hb, hqb⟩ := hx
+  exact ⟨b, hb, hqb⟩
+
 /-- **A cut-open presentation with a normal cut space and a Tietze extension coordinate space
 retracts onto the original boundary.** Tietze extension of the boundary coordinate along the
 closed boundary of the cut space, composed with the boundary parametrization, is constant on the
@@ -242,10 +186,7 @@ theorem exists_retraction (P : CutOpenData X Y Z) [NormalSpace Y] [TietzeExtensi
   let r : C(X, P.boundary) := P.isQuotientMap_q.lift R hfac
   have hrq : r.comp P.q = R := P.isQuotientMap_q.lift_comp R hfac
   refine ⟨r, fun x => ?_⟩
-  have hx : (x : X) ∈ (P.q : Y → X) '' (P.B ∩ (P.q : Y → X) ⁻¹' P.boundary) := by
-    rw [P.image_boundary]
-    exact x.property
-  obtain ⟨b, hb, hqb⟩ := hx
+  obtain ⟨b, hb, hqb⟩ := P.exists_mem_B_of_mem_boundary x
   have hval : r (P.q b) = R b := DFunLike.congr_fun hrq b
   have hRb : R b = (⟨(P.q : Y → X) b, hb.2⟩ : P.boundary) :=
     gamma_comp_apply_of_mem_boundary P μ hμ' hb.1 hb.2
@@ -254,15 +195,12 @@ theorem exists_retraction (P : CutOpenData X Y Z) [NormalSpace Y] [TietzeExtensi
     _ = (⟨(P.q : Y → X) b, hb.2⟩ : P.boundary) := hRb
     _ = x := Subtype.ext hqb
 
-/-- The boundary parametrization of a cut-open presentation is automatically surjective: every
-boundary point is hit by the boundary part of the cut space, and `gamma ∘ theta` agrees with the
-gluing map there. -/
+/-- The boundary parametrization of a cut-open presentation is surjective onto `boundary`. -/
 theorem gamma_surjective (P : CutOpenData X Y Z) : Function.Surjective P.gamma := by
+  -- Every boundary point is hit by the boundary part of the cut space, and `gamma ∘ theta`
+  -- agrees with the gluing map there.
   intro x
-  have hx : (x : X) ∈ (P.q : Y → X) '' (P.B ∩ (P.q : Y → X) ⁻¹' P.boundary) := by
-    rw [P.image_boundary]
-    exact x.property
-  obtain ⟨b, hb, hqb⟩ := hx
+  obtain ⟨b, hb, hqb⟩ := P.exists_mem_B_of_mem_boundary x
   refine ⟨P.theta ⟨b, hb.1⟩, ?_⟩
   apply Subtype.ext
   rw [P.compatible_boundary ⟨b, hb.1⟩ hb.2]
