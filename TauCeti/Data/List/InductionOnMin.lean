@@ -44,9 +44,9 @@ theorem exists_eq_append_cons_forall_le {l : List α} (hl : l ≠ []) :
 empty list, and for `u ++ m :: v` from the statements for `u` and `v` when `m` is smaller than every
 entry of `u` and at most every entry of `v`. -/
 @[elab_as_elim]
-theorem induction_on_min {motive : List α → Prop} (nil : motive [])
+theorem induction_on_min {motive : List α → Prop} (l : List α) (nil : motive [])
     (append_cons : ∀ u m v, (∀ x ∈ u, m < x) → (∀ x ∈ v, m ≤ x) → motive u → motive v →
-      motive (u ++ m :: v)) (l : List α) : motive l := by
+      motive (u ++ m :: v)) : motive l := by
   induction hn : l.length using Nat.strong_induction_on generalizing l with
   | _ n ih =>
     rcases eq_or_ne l [] with rfl | hl
