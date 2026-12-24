@@ -8,6 +8,7 @@ module
 public import Mathlib.NumberTheory.ModularForms.Basic
 public import Mathlib.NumberTheory.ModularForms.NormTrace
 public import TauCeti.Analysis.Complex.UpperHalfPlane.MoebiusAction
+public import TauCeti.GroupTheory.Index.Indicator
 import Mathlib.Analysis.Calculus.FDeriv.Star
 import TauCeti.GroupTheory.Coset.Basic
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
@@ -83,6 +84,8 @@ AINTLIB `LeanModularForms` project
   every integer power of `A`.
 * `TauCeti.ModularForm.eq_zero_of_slash_neg_one_eq`: in odd weight, a function invariant under the
   slash action of `-1` vanishes.
+* `TauCeti.ModularForm.slash_eq_zpow_signIndicator_smul`: a `Γ`-invariant function of weight `k`
+  transforms under `±Γ` by the `k`-th power of the sign character of `Γ` in `±Γ`.
 * `TauCeti.ModularForm.sum_slash_out_inv_slash_eq_self`: the trace to level one, the sum of the
   slashes of a `Γ`-invariant function over the cosets of `Γ` in `SL(2, ℤ)`, is invariant under
   `SL(2, ℤ)`.
@@ -224,6 +227,23 @@ theorem SL_slash_neg (k : ℤ) (f : ℍ → ℂ) (A : SL(2, ℤ)) :
     _root_.ModularForm.slash_neg_one]
   -- Mathlib states the `-I` law with the constant function `(-1) ^ k`; as a scalar it is `•`.
   exact ModularForm.SL_smul_slash k A f ((-1 : ℂ) ^ k)
+
+/-- **The central character on `±Γ`.** If `f` is invariant under the weight-`k` slash action of
+`Γ`, then every `γ ∈ ±Γ` acts on `f` by `ε(γ) ^ k`, where `ε = Subgroup.signIndicator Γ` is `1` on
+`Γ` and `-1` off it: `γ ∈ Γ` acts trivially and `γ ∈ -Γ ∖ Γ` acts by `(-1) ^ k`. On `±Γ` the sign
+indicator is a character (`Subgroup.index_subgroupOf_adjoinNegOne_dvd_two`), trivial when
+`-1 ∈ Γ` and with value `-1` at `-1` otherwise. So for `-1 ∉ Γ` and odd `k`, a form of weight `k`
+on `Γ` transforms under `±Γ` by this character, whose value `(-1) ^ k` at `-1` is the one the
+weight forces. For instance, if `-T ∈ Γ` and `k` is odd, `f` is skew-periodic,
+`f (τ + 1) = -f τ`, as in Diamond–Shurman, *A First Course in Modular Forms*, §3.2. -/
+theorem slash_eq_zpow_signIndicator_smul {Γ : Subgroup SL(2, ℤ)} (hf : ∀ γ ∈ Γ, f ∣[k] γ = f)
+    {γ : SL(2, ℤ)} (hγ : γ ∈ Γ.adjoinNegOne) :
+    f ∣[k] γ = ((Γ.signIndicator γ : ℤ) : ℂ) ^ k • f := by
+  by_cases h : γ ∈ Γ
+  · simp [Γ.signIndicator_of_mem h, hf _ h]
+  · have h' : -γ ∈ Γ := (Subgroup.mem_adjoinNegOne_iff.mp hγ).resolve_left h
+    rw [Γ.signIndicator_of_notMem h, ← neg_neg γ, SL_slash_neg, hf _ h']
+    simp
 
 /-- At weight `0` the slash action of `SL(2, ℤ)` is composition with the Möbius action. -/
 theorem SL_slash_zero (f : ℍ → ℂ) (A : SL(2, ℤ)) : f ∣[(0 : ℤ)] A = fun τ ↦ f (A • τ) := by
