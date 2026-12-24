@@ -8,8 +8,6 @@ module
 public import Mathlib.Analysis.Calculus.Deriv.Slope
 public import TauCeti.Topology.MetricSpace.Lipschitz.GapInterpolation
 import Mathlib.Analysis.Calculus.Deriv.Mul
-import Mathlib.Tactic.Module
-import Mathlib.Topology.Order.LeftRightNhds
 import TauCeti.Topology.Order.Interval.Gap
 
 /-!
@@ -99,9 +97,8 @@ theorem _root_.HasDerivWithinAt.gapInterpolate {d : E} (hf : HasDerivWithinAt f 
     (hbound ⟨hsub (hUV ⟨hul, hlr.trans hrv⟩), hls⟩)
     (hbound ⟨hsub (hUV ⟨hul.trans hlr, hrv⟩), hrs⟩)
 
-/-- Off a countable set, the interpolant is differentiable throughout the interval
-and has the specified derivative on the data. The exceptional set can be taken
-to consist of sites isolated on at least one side. -/
+/-- Off a countable set, the interpolant is differentiable on the open interval
+and has the specified derivative at data sites there. -/
 theorem _root_.IsClosed.exists_countable_differentiableAt_gapInterpolate
     (hs : IsClosed s) (ha : a ∈ s) (hb : b ∈ s) {d : ℝ → E}
     (hd : ∀ x ∈ Ioo a b, x ∈ s → HasDerivWithinAt f (d x) s x) :

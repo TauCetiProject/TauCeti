@@ -5,18 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.MetricSpace.Lipschitz
-public import Mathlib.LinearAlgebra.AffineSpace.Slope
-public import Mathlib.Analysis.Normed.Module.Basic
+public import TauCeti.Topology.MetricSpace.Lipschitz.Slope
 import Mathlib.Analysis.Normed.Affine.Convex
 import TauCeti.Topology.Order.Interval.Gap
 
 /-!
 # Lipschitz interpolation across gaps
 
-Adjoining the actual endpoint values of a function preserves an increment bound
-from a nonempty subset of an interval. Filling the gaps of closed data by chords
-then gives an interpolant with the same Lipschitz constant.
+Filling the gaps of closed data by chords gives an interpolant with the same Lipschitz constant.
 
 This construction follows the slice argument of Gray and Morris, *When Is a Function
 That Satisfies the Cauchy–Riemann Equations Analytic?*, Amer. Math. Monthly 85 (1978),
@@ -29,33 +25,6 @@ open Set
 open scoped NNReal
 
 variable {a b : ℝ} {s : Set ℝ} {K : ℝ≥0}
-
-/-- If the data meet the interval, bounds on increments from the data suffice
-after adjoining both endpoints with their actual values. -/
-theorem Set.Nonempty.lipschitzOnWith_insert_endpoints {X : Type*} [PseudoMetricSpace X]
-    {f : ℝ → X} (hne : (s ∩ Icc a b).Nonempty)
-    (hf : ∀ x ∈ s, ∀ y ∈ insert a (insert b s), dist (f x) (f y) ≤ K * dist x y) :
-    LipschitzOnWith K f (insert a (insert b s)) := by
-  obtain ⟨z, hz, haz, hzb⟩ := hne
-  have hrev (x : ℝ) (hx : x ∈ insert a (insert b s)) (y : ℝ) (hy : y ∈ s) :
-      dist (f x) (f y) ≤ K * dist x y := by
-    rw [dist_comm, dist_comm x]
-    exact hf y hy x hx
-  have he : dist (f a) (f b) ≤ K * dist a b := by
-    refine (dist_triangle _ (f z) _).trans ((add_le_add (hrev a (mem_insert _ _) z hz)
-      (hf z hz b (mem_insert_of_mem _ (mem_insert _ _)))).trans_eq ?_)
-    rw [← mul_add, (Wbtw.of_le_of_le haz hzb).dist_add_dist]
-  refine LipschitzOnWith.of_dist_le_mul fun x hx y hy ↦ ?_
-  by_cases hxs : x ∈ s
-  · exact hf x hxs y hy
-  by_cases hys : y ∈ s
-  · exact hrev x hx y hys
-  simp only [mem_insert_iff, hxs, hys, or_false] at hx hy
-  rcases hx with rfl | rfl <;> rcases hy with rfl | rfl
-  · simp
-  · exact he
-  · rwa [dist_comm, dist_comm x]
-  · simp
 
 namespace Set
 
@@ -101,23 +70,17 @@ theorem gapInterpolate_eq_of_gap (ha : a ∈ s) (hb : b ∈ s)
 
 end Module
 
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {f : ℝ → E}
+variable {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E] {f : ℝ → E}
 
 private theorem dist_gapInterpolate_le_of_gap (hf : LipschitzOnWith K f s)
     (ha : a ∈ s) (hb : b ∈ s) (hgap : ∀ z ∈ s, z ≤ a ∨ b ≤ z)
     (hx : x ∈ Icc a b) (hy : y ∈ Icc a b) :
     dist (s.gapInterpolate f x) (s.gapInterpolate f y) ≤ K * dist x y := by
-  have h : ‖slope f a b‖ ≤ K := by
-    rcases eq_or_ne b a with rfl | hne
-    · simp
-    rw [slope_def_module, norm_smul, norm_inv]
-    apply (inv_mul_le_iff₀ (norm_pos_iff.mpr (sub_ne_zero.mpr hne))).mpr
-    simpa only [dist_eq_norm, mul_comm (K : ℝ)] using hf.dist_le_mul b hb a ha
   simp only [gapInterpolate_eq_of_gap ha hb hgap hx, gapInterpolate_eq_of_gap ha hb hgap hy,
     dist_add_left]
   rw [dist_eq_norm, ← sub_smul, sub_sub_sub_cancel_right, norm_smul,
     dist_eq_norm, mul_comm (K : ℝ)]
-  exact mul_le_mul_of_nonneg_left h (norm_nonneg _)
+  exact mul_le_mul_of_nonneg_left (hf.norm_slope_le ha hb) (norm_nonneg _)
 
 /-- Filling the gaps preserves the Lipschitz constant of the data. -/
 theorem _root_.LipschitzOnWith.gapInterpolate (hf : LipschitzOnWith K f s)

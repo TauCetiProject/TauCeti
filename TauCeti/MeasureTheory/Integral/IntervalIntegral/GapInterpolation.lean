@@ -74,9 +74,8 @@ theorem norm_sub_sub_setIntegral_le_of_isClosed
   have hsites (x : ℝ) (hx : x ∈ Ioo a b) (h : x ∈ S) : x ∈ s := by
     simpa only [S, mem_insert_iff, hx.1.ne', hx.2.ne, false_or] using h
   have hD (x : ℝ) (hx : x ∈ Ioo a b) (h : x ∈ S) : HasDerivWithinAt f (d x) S x := by
-    apply (hd x hx (hsites x hx h)).mono_of_mem_nhdsWithin
-    exact mem_of_superset (inter_mem (mem_nhdsWithin_of_mem_nhds
-      (Ioo_mem_nhds hx.1 hx.2)) self_mem_nhdsWithin) fun y hy ↦ hsites y hy.1 hy.2
+    simpa only [S, hasDerivWithinAt_iff_hasFDerivWithinAt, hasFDerivWithinAt_insert] using
+      hd x hx (hsites x hx h)
   obtain ⟨t, ht, hdiff⟩ := hS.exists_countable_differentiableAt_gapInterpolate ha hb hD
   have heq : deriv (S.gapInterpolate f) =ᵐ[volume.restrict s] d := by
     rw [EventuallyEq, ae_restrict_iff' hs.measurableSet]
