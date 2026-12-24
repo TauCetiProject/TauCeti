@@ -22,7 +22,9 @@ moment times the norm of its vector (`MeasureTheory.Measure.lawNorm_single`), an
 multiples of one vector has the random norm of its scalar coefficients times the norm of that
 vector (`MeasureTheory.Measure.lawNorm_smul_const`). Keeping the entries of one fiber of a map
 and replacing the others by zero leaves the random sum over that fiber
-(`MeasureTheory.Measure.lawNorm_ite_eq_eLpNorm_sum_fiber`).
+(`MeasureTheory.Measure.lawNorm_ite_eq_eLpNorm_sum_fiber`). Pushing a real coefficient law into
+`ℂ` leaves the random norm in a complex space unchanged
+(`MeasureTheory.Measure.lawNorm_map_ofReal`).
 
 The definition and its basic API adapt an earlier formalization by Emiel Lorist in Tau Ceti pull
 request 61691.
@@ -169,5 +171,20 @@ theorem lawNorm_smul_const (a : ι → 𝕜) (v : E) :
   have hm : AEStronglyMeasurable (fun z : ι → 𝕜 ↦ ∑ i, z i • a i) (Measure.pi fun _ : ι ↦ ν) :=
     (by fun_prop : StronglyMeasurable _).aestronglyMeasurable
   rw [lawNorm_def, lawNorm_def, hsum, hm.eLpNorm_smul_const v s]
+
+/-- Pushing a real coefficient law into `ℂ` does not change the random norm of a tuple in a
+complex seminormed space. -/
+@[simp]
+theorem lawNorm_map_ofReal {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℂ E]
+    (μ : Measure ℝ) [SigmaFinite μ] (x : ι → E) :
+    (μ.map Complex.ofReal).lawNorm s x = μ.lawNorm s x := by
+  have hm : Measurable (Complex.ofReal : ℝ → ℂ) := by fun_prop
+  have : SigmaFinite (μ.map Complex.ofReal) :=
+    Complex.isometry_ofReal.isClosedEmbedding.measurableEmbedding.sigmaFinite_map
+  have hsum : Continuous (fun z : ι → ℂ ↦ ∑ i, z i • x i) := by fun_prop
+  have hcast : Measurable (fun z : ι → ℝ ↦ fun i ↦ (z i : ℂ)) := by fun_prop
+  rw [lawNorm_def, lawNorm_def, ← Measure.pi_map_pi (fun _ : ι ↦ hm.aemeasurable),
+    eLpNorm_map_measure hsum.aestronglyMeasurable hcast.aemeasurable]
+  simp only [Function.comp_def, Complex.coe_smul]
 
 end MeasureTheory.Measure
