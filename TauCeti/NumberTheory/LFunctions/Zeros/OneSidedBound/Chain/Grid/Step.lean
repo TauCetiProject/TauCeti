@@ -62,7 +62,8 @@ local notation "E" => P.hostField (22 * D.e)
 
 /-- The base rank `k - 1 + m` of the grids of `D`, for `k = 3 ^ D.e' + 1 - 2 ^ D.e` and
 `m = 2 ^ D.e`, is `3 ^ D.e'`. -/
-theorem gridBaseRank_eq : 3 ^ D.e' + 1 - 2 ^ D.e - 1 + 2 ^ D.e = 3 ^ D.e' := by
+theorem three_pow_add_one_sub_two_pow_sub_one_add_two_pow :
+    3 ^ D.e' + 1 - 2 ^ D.e - 1 + 2 ^ D.e = 3 ^ D.e' := by
   have hm := D.chainLength_le_rank
   generalize (2 : ℕ) ^ D.e = M at hm ⊢
   omega
@@ -75,7 +76,7 @@ theorem card_gridIndex_le_fourteen_mul {z : Bool} {i j : ℕ} (hi : i ≤ 2 ^ D.
   have h := ThetaLift.card_gridIndex_le_two_mul (enlarged := z)
     (r := 3 ^ D.e' + 1 - 2 ^ D.e - 1 + 2 ^ D.e) (t := 5 * 3 ^ D.e') (k := 3 ^ D.e')
     (m := 2 ^ D.e) (by
-      rw [D.gridBaseRank_eq]
+      rw [D.three_pow_add_one_sub_two_pow_sub_one_add_two_pow]
       have := Nat.one_le_pow D.e' 3 (by norm_num)
       generalize (2 : ℕ) ^ D.e = M at hm ⊢
       omega) hi hj
@@ -113,7 +114,7 @@ theorem five_hundred_mul_card_gridIndex_add_pow_three_le {z z' : Bool} {i j i' j
 theorem even_card_gridIndex_true (i j : ℕ) : Even (Fintype.card (D.GridIndex true i j)) := by
   have h := ThetaLift.card_gridIndex true (3 ^ D.e' + 1 - 2 ^ D.e - 1 + 2 ^ D.e) (5 * 3 ^ D.e') i j
   rw [Nat.card_eq_fintype_card] at h
-  rw [h, D.gridBaseRank_eq]
+  rw [h, D.three_pow_add_one_sub_two_pow_sub_one_add_two_pow]
   have h3 : Odd ((3 : ℕ) ^ D.e') := Odd.pow (by decide)
   have h5 : Odd (5 * (3 : ℕ) ^ D.e') := (by decide : Odd 5).mul h3
   simp only [Bool.toNat_true]
@@ -164,7 +165,8 @@ theorem paramsCorrespond_neg_gridParam_succ_left (z : Bool) {i j : ℕ} (hi : i 
     (κ := D.cutoffWeight (P.hostPlaceEquiv _ τ)) (g := ((3 : ℕ) ^ D.e') ^ 8)
     (gap := 500 * (Fintype.card (D.GridIndex z i j) +
       Fintype.card (D.GridIndex z (i + 1) j)) ^ 3)
-    ((by decide : Odd 5).mul h3) htg hk hk₀ (by rw [D.gridBaseRank_eq]; exact h3) hi Even.zero
+    ((by decide : Odd 5).mul h3) htg hk hk₀
+    (by rw [D.three_pow_add_one_sub_two_pow_sub_one_add_two_pow]; exact h3) hi Even.zero
     (by rwa [Nat.zero_add])
     (D.five_hundred_mul_card_gridIndex_add_pow_three_le hi.le hj hi hj)
   -- in the enlarged grid the ranks are even, so both roundings of half the rank agree
@@ -197,7 +199,8 @@ theorem paramsCorrespond_gridParam_succ_right (z : Bool) {o i j : ℕ} (hi : i �
     (κ := D.cutoffWeight (P.hostPlaceEquiv _ τ)) (g := ((3 : ℕ) ^ D.e') ^ 8)
     (gap := 500 * (Fintype.card (D.GridIndex z i j) +
       Fintype.card (D.GridIndex z i (j + 1))) ^ 3)
-    ((by decide : Odd 5).mul h3) htg hk hk₀ (by rw [D.gridBaseRank_eq]; exact h3) hi hj hoi
+    ((by decide : Odd 5).mul h3) htg hk hk₀
+    (by rw [D.three_pow_add_one_sub_two_pow_sub_one_add_two_pow]; exact h3) hi hj hoi
     (D.five_hundred_mul_card_gridIndex_add_pow_three_le hi hj'.le hi hj')
   -- in the enlarged grid the ranks are even, so both roundings of half the rank agree
   have hw (b : ℕ) : D.gridWeight (!z) (o + j) (Fintype.card (D.GridIndex z i b)) τ =
