@@ -11,8 +11,9 @@ public import TauCeti.Topology.Algebra.Group.ContinuousAut.Basic
 # Contraction groups of continuous automorphisms
 
 The contraction group of `D` consists of the elements whose forward
-orbits converge to the identity. Every continuous endomorphism that commutes
-with `D` maps this subgroup into itself. For conjugation by `s`, the whole
+orbits converge to the identity. A continuous homomorphism that intertwines
+two automorphisms maps the first contraction group into the second.
+For conjugation by `s`, the whole
 centralizer of `s` normalizes the contraction group. In particular, `s` does.
 
 ## References
@@ -48,10 +49,12 @@ def contractingSubgroup (D : G ≃ₜ* G) : Subgroup G where
     g ∈ contractingSubgroup D ↔ Tendsto (fun n ↦ D^[n] g) atTop (𝓝 1) :=
   Iff.rfl
 
-/-- A continuous endomorphism that commutes with `D` preserves its contraction group. -/
-theorem map_mem_contractingSubgroup_of_commute {D : G ≃ₜ* G} {f : G →* G}
-    (hf : Continuous f) (h : Function.Commute f D) {x : G} (hx : x ∈ contractingSubgroup D) :
-    f x ∈ contractingSubgroup D := by
+/-- A continuous homomorphism that intertwines two automorphisms maps the
+contraction group of the first into the contraction group of the second. -/
+theorem map_mem_contractingSubgroup_of_semiconj {H : Type*} [Group H] [TopologicalSpace H]
+    [IsTopologicalGroup H] {D : G ≃ₜ* G} {E : H ≃ₜ* H} {f : G →* H}
+    (hf : Continuous f) (h : Function.Semiconj f D E) {x : G} (hx : x ∈ contractingSubgroup D) :
+    f x ∈ contractingSubgroup E := by
   rw [mem_contractingSubgroup] at hx ⊢
   have ht := (hf.tendsto 1).comp hx
   rw [map_one] at ht
@@ -63,17 +66,17 @@ theorem map_mem_contractingSubgroup_iff (D : G ≃ₜ* G) (g : G) :
   constructor
   · intro hx
     have h : D.symm (D g) ∈ contractingSubgroup D :=
-      map_mem_contractingSubgroup_of_commute (f := D.symm.toMulEquiv.toMonoidHom)
+      map_mem_contractingSubgroup_of_semiconj (f := D.symm.toMulEquiv.toMonoidHom)
         (map_continuous D.symm)
         (fun x ↦ (D.symm_apply_apply x).trans (D.apply_symm_apply x).symm) hx
     rwa [D.symm_apply_apply] at h
   · intro hx
-    exact map_mem_contractingSubgroup_of_commute (f := D.toMulEquiv.toMonoidHom)
+    exact map_mem_contractingSubgroup_of_semiconj (D := D) (f := D.toMulEquiv.toMonoidHom)
       (map_continuous D) (fun _ ↦ rfl) hx
 
 end ContinuousMulEquiv
 
-open ContinuousMulEquiv (contractingSubgroup map_mem_contractingSubgroup_of_commute)
+open ContinuousMulEquiv (contractingSubgroup map_mem_contractingSubgroup_of_semiconj)
 
 namespace TauCeti.ContinuousAut
 
@@ -89,7 +92,7 @@ theorem centralizer_le_normalizer_contractingSubgroup (s : G) :
     intro y
     rw [← mul_apply, hh.eq, mul_apply]
   rw [← conj_apply]
-  exact map_mem_contractingSubgroup_of_commute (f := (conj g).toMulEquiv.toMonoidHom)
+  exact map_mem_contractingSubgroup_of_semiconj (f := (conj g).toMulEquiv.toMonoidHom)
     (map_continuous (conj g)) hc hx
 
 /-- An element normalizes the contraction group of conjugation by that element. -/

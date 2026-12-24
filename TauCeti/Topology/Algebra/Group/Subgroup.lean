@@ -19,6 +19,7 @@ import Mathlib.Algebra.Ring.Int.Parity
 import Mathlib.Topology.Algebra.IsUniformGroup.Basic
 import Mathlib.Topology.UniformSpace.CompleteSeparated
 import TauCeti.Algebra.Group.Subgroup.Map
+import TauCeti.Topology.Algebra.Group.DenseRange
 import TauCeti.Topology.Algebra.IsUniformGroup.Defs
 
 /-!
@@ -296,11 +297,10 @@ theorem index_comap_of_denseRange [ContinuousConstSMul G G] {G' : Type*} [Group 
     (hf : DenseRange f) {U : Subgroup G} (hU : IsOpen (U : Set G)) :
     (U.comap f).index = U.index := by
   refine Nat.card_congr (TauCeti.QuotientGroup.congrComapOfSurjectiveMk f U fun q ↦ ?_)
-  -- The coset `g U` is open and nonempty, so it meets the dense range of `f`.
+  -- The coset `g U` is open, so it meets the dense range of `f`.
   induction q using QuotientGroup.induction_on with | H g =>
-  obtain ⟨x, hx⟩ := hf.exists_mem_open (hU.smul g) ⟨g, mem_own_leftCoset U.toSubmonoid g⟩
-  refine ⟨x, QuotientGroup.eq.2 ?_⟩
-  simpa [mem_leftCoset_iff] using U.inv_mem ((mem_leftCoset_iff g).1 hx)
+  obtain ⟨x, u, hu, rfl⟩ := hf.exists_mul_eq hU g
+  exact ⟨x, QuotientGroup.eq.2 (by simpa using hu)⟩
 
 /-- A map with dense range into a subgroup `H` meets every set `x (y U y⁻¹)` with `x ∈ H` and `U`
 an open neighbourhood of `1`: some `a` has `y⁻¹ x⁻¹ φ(a) y ∈ U`. -/

@@ -81,7 +81,7 @@ that the circle is two closed intervals glued at their endpoints `±1`.
 * `Circle.exp_pow_eq_one_iff`: `exp (i θ)` is an `n`-th root of unity exactly when `θ` is an
   integer multiple of `2π / n`.
 * `Circle.isOfFinOrder_exp_two_pi_mul_iff`: `exp (2π i x)` has finite order exactly when `x` is
-  rational.
+  rational, and `Circle.exists_not_isOfFinOrder`: the circle has a point of infinite order.
 * `Circle.denseRange_zpow_of_not_isOfFinOrder`: the integer powers of a point of infinite order are
   dense in the circle.
 * `Circle.exp_neg_arg_mul_self`: rotating `x : ℂ` by `exp (-i arg x)` gives `‖x‖`, and
@@ -286,6 +286,10 @@ theorem isOfFinOrder_exp_two_pi_mul_iff {x : ℝ} :
     have hd : (q.den : ℝ) ≠ 0 := Nat.cast_ne_zero.2 q.den_ne_zero
     rw [Rat.cast_def]
     field_simp
+
+/-- The circle group has a point of infinite order, for instance `exp (2π i √2)`. -/
+theorem exists_not_isOfFinOrder : ∃ c : Circle, ¬IsOfFinOrder c :=
+  ⟨exp (2 * Real.pi * √2), isOfFinOrder_exp_two_pi_mul_iff.not.2 (not_not.2 irrational_sqrt_two)⟩
 
 /-- **Irrational rotations have dense orbits.** The integer powers of a point of the circle of
 infinite order are dense in the circle. -/
