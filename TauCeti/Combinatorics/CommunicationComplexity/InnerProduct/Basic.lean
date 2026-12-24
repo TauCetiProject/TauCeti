@@ -66,6 +66,18 @@ theorem innerProduct_eq_true_iff {x y : Fin n → Bool} :
 theorem innerProduct_comm (x y : Fin n → Bool) : innerProduct n x y = innerProduct n y x := by
   simp only [innerProduct, and_comm]
 
+/-- The inner product of the zero string with any string is `false`. -/
+@[simp]
+theorem innerProduct_false_left (y : Fin n → Bool) :
+    innerProduct n (fun _ => false) y = false := by
+  simp [innerProduct]
+
+/-- The inner product of a string with the zero string is `false`. -/
+@[simp]
+theorem innerProduct_false_right (x : Fin n → Bool) :
+    innerProduct n x (fun _ => false) = false := by
+  rw [innerProduct_comm, innerProduct_false_left]
+
 /-- The sign of the inner product is the product over the positions of the signs of the bitwise
 `and`: `(-1) ^ ⟨x, y⟩ = ∏ i, (-1) ^ (x i * y i)`. -/
 theorem boolSign_innerProduct (x y : Fin n → Bool) :
