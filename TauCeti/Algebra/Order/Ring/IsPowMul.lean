@@ -25,6 +25,9 @@ without taking that invariance as a hypothesis.
 
 Any power-multiplicative function sending `0` to `0` into a monoid with zero and no zero divisors
 vanishes on nilpotent elements (`IsPowMul.eq_zero_of_isNilpotent`).
+
+A power-multiplicative function is at most `1` at every solution of `a ^ n = a` with `1 < n`
+(`IsPowMul.apply_le_one_of_pow_eq_self`), for instance on the image of a finite field.
 -/
 
 public section
@@ -37,6 +40,14 @@ theorem MulHomClass.isPowMul {F R S : Type*} [Monoid R] [Monoid S] [FunLike F R 
   induction n, hn using Nat.le_induction with
   | base => rw [pow_one, pow_one]
   | succ n _ ih => rw [pow_succ, map_mul, ih, pow_succ]
+
+/-- A power-multiplicative function is at most `1` at an element `a` with `a ^ n = a` for some
+`1 < n`. -/
+theorem IsPowMul.apply_le_one_of_pow_eq_self {R Γ : Type*} [Monoid R] [MonoidWithZero Γ]
+    [LinearOrder Γ] [ZeroLEOneClass Γ] [PosMulStrictMono Γ] {f : R → Γ} (hf : IsPowMul f) {a : R}
+    {n : ℕ} (hn : 1 < n) (ha : a ^ n = a) : f a ≤ 1 := by
+  by_contra! h
+  exact (lt_self_pow₀ h hn).ne (by rw [← hf a hn.le, ha])
 
 variable {R Γ : Type*} [Monoid R] [HasDistribNeg R] [MonoidWithZero Γ] [LinearOrder Γ]
   [MulPosStrictMono Γ] {f : R → Γ}

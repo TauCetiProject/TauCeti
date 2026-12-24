@@ -40,6 +40,8 @@ The hypothesis `m ≤ 1` cannot be dropped: for `ν = ½ δ_1 + ½ δ_2` there i
   `MeasureTheory.Measure.IsGaltonWatson.tendsto_measureReal_pos_add_div`,
   `MeasureTheory.Measure.IsGaltonWatson.tendsto_measureReal_pos_div_add`: the same limits
   for the survival probabilities `P(Z n > 0)` of a BGW process.
+* `TauCeti.Probability.tendsto_one_sub_iterate_pgf_zero_pow_div`: if `0 < m ≤ 1` and `ν` is not
+  the point mass at `1`, then `(1 - (f^[n] 0) ^ z) / (1 - f^[h + n] 0) → z m^(-h)`.
 
 ## References
 
@@ -166,3 +168,28 @@ theorem IsGaltonWatson.tendsto_measureReal_pos_div_add (h : IsGaltonWatson ν Z 
   simpa only [inv_div] using hlim
 
 end MeasureTheory.Measure
+
+namespace TauCeti.Probability
+
+variable {ν : Measure ℕ} [IsProbabilityMeasure ν]
+
+/-- The analytic step of Kesten's theorem. Let `s n = f^[n] 0` be the probability that generation
+`n` is empty. For an offspring law of mean `0 < m ≤ 1` other than the point mass at `1`,
+`(1 - s n ^ z) / (1 - s (h + n)) → z m^(-h)`: since `s n → 1`, the numerator is `(1 - s n) z` to
+first order, and `(1 - s n) / (1 - s (h + n)) → m^(-h)`. -/
+theorem tendsto_one_sub_iterate_pgf_zero_pow_div (hm0 : ν.offspringMean ≠ 0)
+    (hm : ν.offspringMean ≤ 1) (h1 : ν {1} ≠ 1) (h z : ℕ) :
+    Tendsto (fun n ↦ (1 - ((pgf id ν)^[n] 0) ^ z) / (1 - (pgf id ν)^[h + n] 0)) atTop
+      (𝓝 (z * (ν.offspringMean.toReal ^ h)⁻¹)) := by
+  have hs : Tendsto (fun n ↦ (pgf id ν)^[n] 0) atTop (𝓝 1) :=
+    tendsto_nhds_of_tendsto_nhdsWithin (tendsto_iterate_pgf_zero_nhdsLT_one hm0 hm h1)
+  have H := Measure.isGaltonWatson_coord (ν := ν)
+  have hratio : Tendsto (fun n ↦ (1 - (pgf id ν)^[n] 0) / (1 - (pgf id ν)^[h + n] 0)) atTop
+      (𝓝 (ν.offspringMean.toReal ^ h)⁻¹) := by
+    simpa only [H.measureReal_pos, add_comm _ h] using H.tendsto_measureReal_pos_div_add hm0 hm h
+  -- `1 - s^z = (1 - s) ∑_{i < z} s^i`, and each `s n ^ i` tends to `1`.
+  have hsum : Tendsto (fun n ↦ ∑ i ∈ Finset.range z, ((pgf id ν)^[n] 0) ^ i) atTop (𝓝 z) := by
+    simpa using tendsto_finsetSum (Finset.range z) fun i _ ↦ hs.pow i
+  exact (hsum.mul hratio).congr fun n ↦ by rw [← mul_div_assoc, geom_sum_mul_neg]
+
+end TauCeti.Probability

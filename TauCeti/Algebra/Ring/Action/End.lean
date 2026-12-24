@@ -10,7 +10,7 @@ public import Mathlib.Algebra.Group.Subgroup.Ker
 public import Mathlib.Algebra.Ring.Action.End
 
 /-!
-# The kernel of the automorphism representation of a group acting on a ring
+# Endomorphism representations of actions on rings
 
 A group `G` acting on a semiring `S` by ring automorphisms is represented by
 `MulSemiringAction.toRingAut G S`. This file reads off the kernel of that representation: an
@@ -24,7 +24,11 @@ like the elements.
 
 * `TauCeti.MulSemiringAction.toRingHom_one`, `TauCeti.MulSemiringAction.toRingHom_mul`: the
   identity acts by the identity, and a product by the composition.
-
+* `TauCeti.map_mul_apply`, `TauCeti.apply_apply_comm`: for a multiplicative map
+  `ψ : M →ₙ* (R →+* R)` to the ring endomorphisms, `ψ (m * k) x = ψ m (ψ k x)`, and the
+  endomorphisms commute when `M` is commutative.
+* `TauCeti.MulSemiringAction.mapAlgEnd` transports an action through a functorial construction
+  on ring endomorphisms when the transported action fixes the target scalars.
 * `TauCeti.MulSemiringAction.mem_ker_toRingAut_iff`: membership in the kernel is acting trivially
   on every element.
 * `TauCeti.MulSemiringAction.ker_toRingAut_eq_bot`: a faithful action is a faithful
@@ -58,6 +62,36 @@ theorem toRingHom_mul (g h : M) :
 
 end Monoid
 
+variable {O A B : Type*} [Semiring O] [CommSemiring A] [Semiring B] [Algebra A B]
+
+/-- Transport an action through a map of ring endomorphisms preserving identity and
+composition, when the resulting endomorphisms fix the scalars. -/
+def mapAlgEnd (G : Type*) [Monoid G] [MulSemiringAction G O]
+    (f : (O →+* O) → (B →+* B))
+    (hid : f (RingHom.id O) = RingHom.id B)
+    (hcomp : ∀ g k, f (g.comp k) = (f g).comp (f k))
+    (hscalar : ∀ (g : G) a,
+      f (_root_.MulSemiringAction.toRingHom G O g) (algebraMap A B a) = algebraMap A B a) :
+    G →* (B →ₐ[A] B) where
+  toFun g := { f (_root_.MulSemiringAction.toRingHom G O g) with commutes' := hscalar g }
+  map_one' := by
+    ext x
+    simp only [AlgHom.coe_mk, toRingHom_one, hid, RingHom.id_apply, AlgHom.one_apply]
+  map_mul' g k := by
+    ext x
+    simp only [AlgHom.coe_mk, toRingHom_mul, hcomp, RingHom.comp_apply, AlgHom.mul_apply]
+
+@[simp]
+theorem mapAlgEnd_apply_apply (G : Type*) [Monoid G] [MulSemiringAction G O]
+    (f : (O →+* O) → (B →+* B))
+    (hid : f (RingHom.id O) = RingHom.id B)
+    (hcomp : ∀ g k, f (g.comp k) = (f g).comp (f k))
+    (hscalar : ∀ (g : G) a,
+      f (_root_.MulSemiringAction.toRingHom G O g) (algebraMap A B a) = algebraMap A B a)
+    (g : G) (x : B) :
+    mapAlgEnd G f hid hcomp hscalar g x = f (_root_.MulSemiringAction.toRingHom G O g) x :=
+  (rfl)
+
 variable {G : Type*} [Group G] {S : Type*} [Semiring S] [MulSemiringAction G S]
 
 /-- Membership in the kernel of the automorphism representation means acting trivially on every
@@ -73,6 +107,24 @@ theorem ker_toRingAut_eq_bot [FaithfulSMul G S] :
     rw [mem_ker_toRingAut_iff.1 hσ x, one_smul]
 
 end TauCeti.MulSemiringAction
+
+namespace TauCeti
+
+variable {M R F : Type*} [NonAssocSemiring R] [FunLike F M (R →+* R)]
+
+/-- For a multiplicative map `ψ` from `M` to the ring endomorphisms of `R`, the endomorphism of a
+product is the composite of the endomorphisms of the factors. -/
+theorem map_mul_apply [Mul M] [MulHomClass F M (R →+* R)] (ψ : F) (m k : M) (x : R) :
+    ψ (m * k) x = ψ m (ψ k x) := by
+  rw [map_mul, RingHom.coe_mul, Function.comp_apply]
+
+/-- The ring endomorphisms in the image of a multiplicative map from a commutative magma commute
+with each other. -/
+theorem apply_apply_comm [CommMagma M] [MulHomClass F M (R →+* R)] (ψ : F) (m k : M) (x : R) :
+    ψ m (ψ k x) = ψ k (ψ m x) := by
+  rw [← map_mul_apply, ← map_mul_apply, mul_comm]
+
+end TauCeti
 
 namespace TauCeti
 

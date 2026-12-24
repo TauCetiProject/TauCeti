@@ -15,6 +15,8 @@ public import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
 public import Mathlib.LinearAlgebra.Matrix.Rank
 -- `AdjoinRoot.powerBasis'` occurs in the statements below.
 public import Mathlib.RingTheory.AdjoinRoot
+-- `Matrix.companion`: the companion matrix with a given last column.
+public import TauCeti.LinearAlgebra.Matrix.Companion.Basic
 -- `Matrix.rank_sub_le_one_of_col_eq`: the companion matrices agree outside the last column.
 import TauCeti.LinearAlgebra.Matrix.Rank
 -- `AdjoinRoot.minpoly_root_of_monic`: a monic `p` is the minimal polynomial of its root.
@@ -56,6 +58,8 @@ monodromies `h_∞` and `h_0⁻¹` of a hypergeometric differential equation are
 ## Main definitions
 
 * `Polynomial.companion`: the companion matrix of a polynomial.
+* `Matrix.charpolyCompanion`: the companion matrix of the characteristic polynomial of an `n × n`
+  matrix, as an `n × n` matrix.
 
 ## Main results
 
@@ -74,6 +78,8 @@ monodromies `h_∞` and `h_0⁻¹` of a hypergeometric differential equation are
 * `Polynomial.rank_reindex_companion_mul_inv_companion_sub_one_eq_one`: the ratio of the companion
   matrices of distinct monic polynomials of equal degree, minus the identity, has rank one when
   the denominator companion matrix is invertible over a domain.
+* `Matrix.vecMul_charpolyCompanion_of_isRoot`: the powers of a characteristic root of `Z` form a
+  left eigenvector of `Z.charpolyCompanion`.
 * `LinearMap.toMatrix_eq_companion_of_basis_shift`: an endomorphism that shifts each basis vector
   to the next has the companion matrix of its characteristic polynomial in that basis.
 * `Matrix.exists_mul_mul_inv_eq_reindex_companion`: over a field, a matrix with a cyclic vector is
@@ -102,8 +108,12 @@ it is the matrix of multiplication by `X` on `R[X] ⧸ (p)` in the basis `1, X, 
 (`Polynomial.leftMulMatrix_root_eq_companion`). The definition does not need `p` to be monic, but
 the results about it do. -/
 def companion (p : R[X]) : Matrix (Fin p.natDegree) (Fin p.natDegree) R :=
-  Matrix.of fun i j ↦
-    if (i : ℕ) = j + 1 then 1 else if (j : ℕ) + 1 = p.natDegree then -p.coeff i else 0
+  Matrix.companion fun i ↦ -p.coeff i
+
+/-- The companion matrix of `p` is the companion matrix whose last column consists of the negatives
+of the coefficients of `p`. -/
+theorem companion_def (p : R[X]) : p.companion = Matrix.companion fun i ↦ -p.coeff i :=
+  (rfl)
 
 /-- The entries of the companion matrix: `1` on the subdiagonal, `-p.coeff i` in the last column,
 `0` elsewhere. The comparisons are between natural numbers, so no index wraps around. -/
@@ -111,7 +121,7 @@ def companion (p : R[X]) : Matrix (Fin p.natDegree) (Fin p.natDegree) R :=
 theorem companion_apply (p : R[X]) (i j : Fin p.natDegree) :
     p.companion i j =
       if (i : ℕ) = j + 1 then 1 else if (j : ℕ) + 1 = p.natDegree then -p.coeff i else 0 :=
-  (rfl)
+  Matrix.companion_apply _ i j
 
 /-- Mapping the entries of the companion matrix of a monic polynomial `p` along a ring
 homomorphism gives the companion matrix of the image of `p`, reindexed along the equality of
@@ -200,12 +210,11 @@ theorem leftMulMatrix_root_eq_companion (hp : p.Monic) :
   rw [PowerBasis.minpolyGen_eq, AdjoinRoot.powerBasis'_gen, AdjoinRoot.minpoly_root_of_monic hp]
     at h
   rw [h]
-  -- Both sides are `Matrix.of` of a function of the two indices; the index types
-  -- `Fin (powerBasis' hp).dim` and `Fin p.natDegree` agree only after unfolding `powerBasis'`, so
-  -- the entries are compared through the natural values of the indices.
-  refine congrArg Matrix.of (funext₂ fun ⟨i, hi⟩ ⟨j, hj⟩ ↦ ?_)
+  -- The index types `Fin (powerBasis' hp).dim` and `Fin p.natDegree` agree only after unfolding
+  -- `powerBasis'`, so the entries are compared through the natural values of the indices.
+  refine Matrix.ext fun ⟨i, hi⟩ ⟨j, hj⟩ ↦ (?_ : _ = _).trans (companion_apply p _ _).symm
   have hd : (AdjoinRoot.powerBasis' hp).dim = p.natDegree := AdjoinRoot.powerBasis'_dim hp
-  dsimp only
+  dsimp only [of_apply]
   split_ifs <;> first | rfl | omega
 
 /-- **The characteristic polynomial of the companion matrix** of a monic polynomial `p`, over any
@@ -368,6 +377,53 @@ end LinearMap
 namespace Matrix
 
 open Module Polynomial
+
+section CharpolyCompanion
+
+variable {R : Type*} [CommRing R] [Nontrivial R] {n : ℕ}
+
+/-- The companion matrix of the characteristic polynomial of an `n × n` matrix `Z`, reindexed from
+`Fin Z.charpoly.natDegree` to `Fin n`. -/
+noncomputable def charpolyCompanion (Z : Matrix (Fin n) (Fin n) R) : Matrix (Fin n) (Fin n) R :=
+  Z.charpoly.companion.reindex (finCongr (by simp [charpoly_natDegree_eq_dim]))
+    (finCongr (by simp [charpoly_natDegree_eq_dim]))
+
+/-- The defining formula of `Matrix.charpolyCompanion`, for any proof `h` that the characteristic
+polynomial has degree `n`. -/
+theorem charpolyCompanion_def (Z : Matrix (Fin n) (Fin n) R) (h : Z.charpoly.natDegree = n) :
+    Z.charpolyCompanion = Z.charpoly.companion.reindex (finCongr h) (finCongr h) :=
+  (rfl)
+
+/-- The entries of the companion matrix, in terms of the characteristic polynomial. -/
+@[simp]
+theorem charpolyCompanion_apply (Z : Matrix (Fin n) (Fin n) R) (i j : Fin n) :
+    Z.charpolyCompanion i j =
+      if (i : ℕ) = j + 1 then 1 else if (j : ℕ) + 1 = n then -Z.charpoly.coeff i else 0 := by
+  simp [charpolyCompanion, charpoly_natDegree_eq_dim]
+
+/-- `Matrix.charpolyCompanion` depends only on the characteristic polynomial. -/
+theorem charpolyCompanion_congr {Z W : Matrix (Fin n) (Fin n) R} (h : Z.charpoly = W.charpoly) :
+    Z.charpolyCompanion = W.charpolyCompanion :=
+  reindex_companion_eq (by simp [charpoly_natDegree_eq_dim])
+    (by simp [charpoly_natDegree_eq_dim]) h
+
+/-- `Matrix.charpolyCompanion` has the characteristic polynomial of the original matrix. -/
+@[simp]
+theorem charpoly_charpolyCompanion (Z : Matrix (Fin n) (Fin n) R) :
+    Z.charpolyCompanion.charpoly = Z.charpoly :=
+  (charpoly_reindex _ _).trans (charpoly_companion Z.charpoly_monic)
+
+/-- The powers of a characteristic root of `Z` form a left eigenvector of
+`Matrix.charpolyCompanion Z`. -/
+theorem vecMul_charpolyCompanion_of_isRoot {Z : Matrix (Fin n) (Fin n) R} {z : R}
+    (hz : Z.charpoly.IsRoot z) :
+    (fun i : Fin n ↦ z ^ (i : ℕ)) ᵥ* Z.charpolyCompanion = z • fun i : Fin n ↦ z ^ (i : ℕ) := by
+  have hn : Z.charpoly.natDegree = n := by simp [charpoly_natDegree_eq_dim]
+  have h := congrArg (· ∘ (finCongr hn).symm) (vecMul_companion_of_isRoot Z.charpoly_monic hz)
+  simpa only [charpolyCompanion_def Z hn, reindex_apply, submatrix_vecMul_equiv, Function.comp_def,
+    Equiv.symm_symm, finCongr_symm, finCongr_apply, Fin.val_cast, Pi.smul_def] using h
+
+end CharpolyCompanion
 
 variable {K : Type*} [Field K] {n : Type*} [Fintype n] [DecidableEq n]
 

@@ -9,10 +9,12 @@ public import TauCeti.Geometry.Manifold.Flow.Return.FixedPoint
 public import TauCeti.Geometry.Manifold.MFDeriv.Parametric.FixedPoint
 public import TauCeti.Geometry.Manifold.VectorField.Regularity
 import TauCeti.Analysis.Calculus.FDeriv.Prod
+import TauCeti.Analysis.Normed.Operator.Surjective
 import TauCeti.Dynamics.Flow.PeriodBound
 import TauCeti.Geometry.Manifold.Flow.Related
-import TauCeti.Geometry.Manifold.IntegralCurve.Monotone
+import TauCeti.Geometry.Manifold.IntegralCurve.Interval
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
+import TauCeti.Geometry.Manifold.RegularValue.Partial
 
 /-!
 # Flows of families of vector fields
@@ -81,6 +83,10 @@ orbits of bounded period in a compact window is an open condition on the vector 
   bound for nearby parameters, without completeness of the fields.
 * `TauCeti.eventually_mem_flowDomain_param`, `TauCeti.contMDiffAt_flowOf_param`: the flow of a
   `C^n` family is defined on an open set of parameters, times and points, and is `C^n` there.
+* `ContMDiff.surjective_mfderiv_flowOf_param_iff` characterizes when the parameter and time
+  derivatives span the tangent space at the endpoint. This condition persists near the given
+  parameter, time and initial point by `ContMDiff.eventually_surjective_mfderiv_flowOf_param`
+  for Banach parameters on a finite-dimensional manifold.
 * `TauCeti.hasFDerivAt_extChartAt_flowOf_param` computes the joint parameter and time derivative
   in the chart at the endpoint.
 * `TauCeti.eventually_flowOf_ne`: inequality of the totalized flow and the initial point
@@ -290,26 +296,26 @@ theorem _root_.IsMIntegralCurveOn.prodMk_verticalField {v : N → (x : M) → Ta
   hγ.map_of_mfderiv_eq (fun _ _ ↦ mdifferentiableAt_const.prodMk mdifferentiableAt_id)
     (fun _ _ ↦ mfderiv_prodMk_apply_verticalField v a _)
 
-/-- Along an integral curve of the vertical field on an open preconnected set of times, the
+/-- Along an integral curve of the vertical field on a preconnected set of times, the
 parameter is constant. -/
 theorem _root_.IsMIntegralCurveOn.fst_eq_of_verticalField [IsManifold J 1 N]
     {v : N → (x : M) → TangentSpace I x} {γ : ℝ → N × M} {s : Set ℝ}
-    (hγ : IsMIntegralCurveOn γ (verticalField J v) s) (hs : IsOpen s) (hs' : IsPreconnected s)
+    (hγ : IsMIntegralCurveOn γ (verticalField J v) s) (hs : IsPreconnected s)
     {t₀ t : ℝ} (ht₀ : t₀ ∈ s) (ht : t ∈ s) : (γ t).1 = (γ t₀).1 :=
-  hγ.apply_eq_of_mfderiv_apply_eq_zero hs hs' (fun _ _ ↦ mdifferentiableAt_fst)
+  hγ.apply_eq_of_mfderiv_apply_eq_zero hs (fun _ _ ↦ mdifferentiableAt_fst)
     (fun _ _ ↦ by
       rw [mfderiv_fst]
       -- The first projection sends `(0, v a x)` to `0`.
       rfl) ht₀ ht
 
-/-- Along an integral curve of the vertical field on an open preconnected set of times, the
+/-- Along an integral curve of the vertical field on a preconnected set of times, the
 component in `M` is an integral curve of the field of the (constant) parameter. -/
 theorem _root_.IsMIntegralCurveOn.snd_of_verticalField [IsManifold J 1 N]
     {v : N → (x : M) → TangentSpace I x} {γ : ℝ → N × M} {s : Set ℝ}
-    (hγ : IsMIntegralCurveOn γ (verticalField J v) s) (hs : IsOpen s) (hs' : IsPreconnected s)
+    (hγ : IsMIntegralCurveOn γ (verticalField J v) s) (hs : IsPreconnected s)
     {t₀ : ℝ} (ht₀ : t₀ ∈ s) : IsMIntegralCurveOn (fun t ↦ (γ t).2) (v (γ t₀).1) s :=
   hγ.map_of_mfderiv_eq (fun _ _ ↦ mdifferentiableAt_snd) fun t ht ↦ by
-    rw [mfderiv_snd, ← hγ.fst_eq_of_verticalField hs hs' ht₀ ht]
+    rw [mfderiv_snd, ← hγ.fst_eq_of_verticalField hs ht₀ ht]
     -- The second projection sends `(0, v a x)` to `v a x`.
     rfl
 
@@ -324,7 +330,7 @@ theorem maximalIntegralCurveInterval_verticalField [IsManifold J 1 N]
   constructor
   · intro h
     obtain ⟨γ, α, β, hγ, hγ0, h0, ht, -⟩ := exists_isMIntegralCurveOn_maximalIntegralCurve_eq h
-    have h2 := hγ.snd_of_verticalField isOpen_Ioo isPreconnected_Ioo h0
+    have h2 := hγ.snd_of_verticalField isPreconnected_Ioo h0
     simp only [hγ0] at h2
     exact h2.subset_maximalIntegralCurveInterval h0 (by simp [hγ0]) ht
   · exact fun h ↦ (mdifferentiable_const.prodMk mdifferentiable_id
@@ -349,8 +355,8 @@ theorem flowOf_verticalField [T2Space M] [IsManifold I 1 M] [BoundarylessManifol
   by_cases h : t ∈ maximalIntegralCurveInterval (v a) x
   · rw [← maximalIntegralCurveInterval_verticalField (J := J)] at h
     obtain ⟨γ, α, β, hγ, hγ0, h0, ht, heq⟩ := exists_isMIntegralCurveOn_maximalIntegralCurve_eq h
-    have h1 := hγ.fst_eq_of_verticalField isOpen_Ioo isPreconnected_Ioo h0 ht
-    have h2 := hγ.snd_of_verticalField isOpen_Ioo isPreconnected_Ioo h0
+    have h1 := hγ.fst_eq_of_verticalField isPreconnected_Ioo h0 ht
+    have h2 := hγ.snd_of_verticalField isPreconnected_Ioo h0
     simp only [hγ0] at h1 h2
     rw [flowOf_apply, flowOf_apply, heq,
       h2.eqOn_maximalIntegralCurve hv h0 (by simp [hγ0]) ht]
@@ -530,6 +536,92 @@ theorem eventually_flowOf_ne_self_of_ne_zero
   exact ht.2.not_ge (h t hpos hper)
 
 end Flow
+
+/-! ### The derivative in parameter and time -/
+
+section ParameterTime
+
+variable [T2Space M] [BoundarylessManifold I M] [IsManifold I 1 M] {p : M}
+  {Λ : Type*} [NormedAddCommGroup Λ] [NormedSpace ℝ Λ]
+  {V : Λ → (x : M) → TangentSpace I x} {a : Λ} {t : ℝ}
+variable (hV : ContMDiff (𝓘(ℝ, Λ).prod I) I.tangent 1
+    (fun z : Λ × M ↦ (⟨z.2, V z.1 z.2⟩ : TangentBundle I M)))
+include hV
+
+/-- For a fixed initial point in the flow domain, the time map is jointly differentiable
+in parameter and time. -/
+theorem _root_.ContMDiff.mdifferentiableAt_flowOf_param_time [CompleteSpace Λ] [CompleteSpace E]
+    (hP : (t, p) ∈ flowDomain (V a)) :
+    MDifferentiableAt (𝓘(ℝ, Λ).prod 𝓘(ℝ)) I (fun q ↦ flowOf (V q.1) q.2 p) (a, t) :=
+  ((contMDiffAt_flowOf_param le_rfl hV hP).comp (a, t)
+    (contMDiffAt_fst.prodMk (contMDiffAt_snd.prodMk contMDiffAt_const))).mdifferentiableAt
+    one_ne_zero
+
+/-- The derivative in parameter and time is onto precisely when the parameter derivative
+and the field together span the tangent space at the endpoint. -/
+theorem _root_.ContMDiff.surjective_mfderiv_flowOf_param_iff [CompleteSpace Λ] [CompleteSpace E]
+    (hP : (t, p) ∈ flowDomain (V a))
+    {D : Λ →L[ℝ] TangentSpace I (flowOf (V a) t p)}
+    (hD : HasMFDerivAt 𝓘(ℝ, Λ) I (fun w ↦ flowOf (V w) t p) a D) :
+    Surjective (mfderiv (𝓘(ℝ, Λ).prod 𝓘(ℝ)) I
+      (fun q ↦ flowOf (V q.1) q.2 p) (a, t)) ↔
+    LinearMap.range (D : Λ →ₗ[ℝ] TangentSpace I (flowOf (V a) t p)) ⊔
+      (ℝ ∙ V a (flowOf (V a) t p)) = ⊤ := by
+  have hf := (hV.mdifferentiableAt_flowOf_param_time hP).hasMFDerivAt
+  rw [← modelWithCornersSelf_prod, chartedSpaceSelf_prod] at hf ⊢
+  have h := hasFDerivAt_extChartAt_flowOf_param hV hP rfl hD
+  have heq := h.unique (hf.hasFDerivAt_extChartAt_comp_of_eq rfl)
+  -- In the extended chart the endpoint tangent space is the model space `E`.
+  have hs := ContinuousLinearMap.surjective_coprod_toSpanSingleton_iff (F := E)
+    D (V a (flowOf (V a) t p))
+  rw [heq] at hs
+  exact hs
+
+/-- If the endpoint derivative in parameter and time is onto at `(b, t)` after reparametrizing
+by a map `L` differentiable at `b`, the original derivative is onto at `(L b, t)`. -/
+theorem _root_.ContMDiff.surjective_mfderiv_flowOf_param_of_comp [CompleteSpace Λ] [CompleteSpace E]
+    {Λ' : Type*} [NormedAddCommGroup Λ'] [NormedSpace ℝ Λ'] {L : Λ' → Λ} {b : Λ'}
+    (hL : DifferentiableAt ℝ L b)
+    (hP : (t, p) ∈ flowDomain (V (L b)))
+    (hs : Surjective (mfderiv (𝓘(ℝ, Λ').prod 𝓘(ℝ)) I
+      (fun q ↦ flowOf (V (L q.1)) q.2 p) (b, t))) :
+    Surjective (mfderiv (𝓘(ℝ, Λ).prod 𝓘(ℝ)) I
+      (fun q ↦ flowOf (V q.1) q.2 p) (L b, t)) := by
+  let F : Λ × ℝ → M := fun q ↦ flowOf (V q.1) q.2 p
+  let G : Λ' × ℝ → Λ × ℝ := fun q ↦ (L q.1, q.2)
+  have hG : MDifferentiableAt (𝓘(ℝ, Λ').prod 𝓘(ℝ)) (𝓘(ℝ, Λ).prod 𝓘(ℝ)) G (b, t) :=
+    (hL.mdifferentiableAt.comp (b, t) mdifferentiableAt_fst).prodMk mdifferentiableAt_snd
+  have hF : MDifferentiableAt (𝓘(ℝ, Λ).prod 𝓘(ℝ)) I F (G (b, t)) :=
+    hV.mdifferentiableAt_flowOf_param_time hP
+  have hr : IsRegularPoint (𝓘(ℝ, Λ').prod 𝓘(ℝ)) I (F ∘ G) (b, t) :=
+    isRegularPoint_iff.2 hs
+  exact isRegularPoint_iff.1 (hr.of_comp hF hG)
+
+/-- On a finite-dimensional manifold, spanning by parameter and time persists as the parameter,
+time and initial point vary. The parameter space may be any real Banach space. -/
+theorem _root_.ContMDiff.eventually_surjective_mfderiv_flowOf_param
+    [CompleteSpace Λ] [FiniteDimensional ℝ E]
+    (hP : (t, p) ∈ flowDomain (V a))
+    (hs : Surjective (mfderiv (𝓘(ℝ, Λ).prod 𝓘(ℝ)) I
+      (fun q ↦ flowOf (V q.1) q.2 p) (a, t))) :
+    ∀ᶠ z in 𝓝 (a, t, p), z.2 ∈ flowDomain (V z.1) ∧
+      Surjective (mfderiv (𝓘(ℝ, Λ).prod 𝓘(ℝ)) I
+        (fun q ↦ flowOf (V q.1) q.2 z.2.2) (z.1, z.2.1)) := by
+  let F : (Λ × ℝ) × M → M := fun q ↦ flowOf (V q.1.1) q.1.2 q.2
+  have hf {z : Λ × ℝ × M} (hz : z.2 ∈ flowDomain (V z.1)) :
+      ContMDiffAt ((𝓘(ℝ, Λ).prod 𝓘(ℝ)).prod I) I 1 F ((z.1, z.2.1), z.2.2) :=
+    (contMDiffAt_flowOf_param le_rfl hV hz).comp ((z.1, z.2.1), z.2.2)
+      (contMDiffAt_fst.fst.prodMk (contMDiffAt_fst.snd.prodMk contMDiffAt_snd))
+  have h := hf (z := (a, t, p)) hP
+  have hr := (isRegularPoint_prodMk_snd_iff (h.mdifferentiableAt one_ne_zero)).2 hs
+  have ho := hr.eventually_isRegularPoint (h.prodMk contMDiffAt_snd) le_rfl
+  have hc : ContinuousAt (fun z : Λ × ℝ × M ↦ ((z.1, z.2.1), z.2.2)) (a, t, p) :=
+    (continuousAt_fst.prodMk continuousAt_snd.fst).prodMk continuousAt_snd.snd
+  filter_upwards [eventually_mem_flowDomain_param hV hP, hc.eventually ho] with z hz hreg
+  exact ⟨hz, (isRegularPoint_prodMk_snd_iff
+    ((hf (z := z) hz).mdifferentiableAt one_ne_zero)).1 hreg⟩
+
+end ParameterTime
 
 /-! ### Hitting times and transitions for families -/
 

@@ -9,6 +9,7 @@ public import Mathlib.CategoryTheory.Monoidal.Rigid.Basic
 public import Mathlib.LinearAlgebra.Coevaluation
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Dual
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Monoidal
+public import TauCeti.Algebra.Coalgebra.Comodule.TensorProduct.Contraction
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Matrix
 
 /-!
@@ -54,82 +55,24 @@ variable (H : Type v) [Semiring H] [HopfAlgebra k H]
 
 attribute [local instance] Comodule.dual Comodule.tensor
 
-private theorem lid_map_contractLeft_tensorCombine {M : FGComoduleCat.{u, v, u} k H}
-    (x : Module.Dual k M ⊗[k] H) (y : M ⊗[k] H) :
-    TensorProduct.lid k H
-        (TensorProduct.map (contractLeft k M) (LinearMap.id : H →ₗ[k] H)
-          (Comodule.tensorCombine (R := k) (C := H) (M := Module.Dual k M) (N := M)
-            (x ⊗ₜ[k] y))) =
-      LinearMap.mul' k H
-        (TensorProduct.map (dualTensorHom k M H x) (LinearMap.id : H →ₗ[k] H) y) := by
-  induction x using TensorProduct.inductionOn with
-  | add x z hx hz =>
-      simpa only [TensorProduct.add_tmul, map_add, TensorProduct.map_add_left,
-        LinearMap.add_apply] using congrArg₂ (· + ·) hx hz
-  | tmul φ a =>
-      induction y using TensorProduct.inductionOn with
-      | add y z hy hz =>
-          simpa only [TensorProduct.tmul_add, map_add] using congrArg₂ (· + ·) hy hz
-      | tmul m b =>
-          simp only [Comodule.tensorCombine_tmul_tmul, TensorProduct.map_tmul,
-            LinearMap.id_apply, contractLeft_apply, TensorProduct.lid_tmul,
-            dualTensorHom_apply, LinearMap.mul'_apply]
-          exact (smul_mul_assoc (φ m) a b).symm
-
 /-- Evaluation of the antipode-twisted dual against a finite-dimensional comodule, as a
 finite-comodule morphism. -/
 noncomputable def dualEvaluation (M : FGComoduleCat.{u, v, u} k H) :
     dual k H M ⊗ M ⟶ 𝟙_ (FGComoduleCat.{u, v, u} k H) :=
   letI : Comodule k H k := Comodule.trivial (R := k) (C := H) (M := k)
-  ofHom (R := k) (C := H) {
-    toLinearMap := contractLeft k M
-    map_coact := by
-      apply TensorProduct.ext'
-      intro φ m
-      simp only [LinearMap.comp_apply, Comodule.tensor_coact, Comodule.tensorCoact_tmul,
-        dual_coact, Comodule.trivial_coact_apply]
-      apply (TensorProduct.lid k H).injective
-      calc
-        _ = LinearMap.mul' k H
-            (TensorProduct.map
-              (dualTensorHom k M H
-                (Comodule.dualCoact (R := k) (H := H) (M := M) φ))
-              LinearMap.id (Comodule.coact (R := k) (C := H) (M := M) m)) :=
-          lid_map_contractLeft_tensorCombine k H _ _
-        _ = LinearMap.mul' k H
-            ((HopfAlgebra.antipode k).rTensor H
-              (Coalgebra.comul
-                (Comodule.matrixCoefficient (R := k) (C := H) φ m))) := by
-          rw [Comodule.dualTensorHom_dualCoact]
-          simp only [Comodule.matrixCoefficientBilinear_apply]
-          rw [Comodule.comul_matrixCoefficient, LinearMap.rTensor_def,
-            TensorProduct.map_map, LinearMap.id_comp]
-        _ = TensorProduct.lid k H (φ m ⊗ₜ[k] (1 : H)) := by
-          rw [HopfAlgebra.mul_antipode_rTensor_comul_apply,
-            Comodule.counit_matrixCoefficient]
-          simp [Algebra.smul_def]
-  }
-
-private theorem dualEvaluation_apply_aux (M : FGComoduleCat.{u, v, u} k H)
-    (φ : dual k H M) (m : M) :
-    dualEvaluation k H M (φ ⊗ₜ[k] m) = φ m :=
-  rfl
-
-private theorem dualEvaluation_toLinearMap_aux (M : FGComoduleCat.{u, v, u} k H) :
-    (dualEvaluation k H M).hom.toLinearMap = contractLeft k M :=
-  rfl
+  ofHom (R := k) (C := H) (Comodule.Hom.contractLeft k H M)
 
 /-- Evaluation applies the underlying functional to the vector. -/
 @[simp]
 theorem dualEvaluation_apply (M : FGComoduleCat.{u, v, u} k H) (φ : dual k H M) (m : M) :
     dualEvaluation k H M (φ ⊗ₜ[k] m) = φ m :=
-  dualEvaluation_apply_aux k H M φ m
+  Comodule.Hom.contractLeft_tmul (R := k) (H := H) φ m
 
 /-- The underlying linear map of evaluation is ordinary contraction. -/
 @[simp]
 theorem dualEvaluation_toLinearMap (M : FGComoduleCat.{u, v, u} k H) :
     (dualEvaluation k H M).hom.toLinearMap = contractLeft k M :=
-  dualEvaluation_toLinearMap_aux k H M
+  Comodule.Hom.contractLeft_toLinearMap (R := k) (H := H)
 
 private theorem tensorCoact_coevaluation_apply_one (M : FGComoduleCat.{u, v, u} k H) :
     Comodule.tensorCoact (R := k) (C := H) (M := M) (N := Module.Dual k M)
