@@ -81,6 +81,7 @@ theorem principal_eq_of_eq_genericX_sub_algebraMap {x y : F} (h : W.Nonsingular 
       exact FiniteMultiplicity.of_prime_left q.prime
         (mt Ideal.span_singleton_eq_bot.1 (CoordinateRing.XClass_ne_zero x))
 
+omit [W.IsElliptic] in
 /-- The line through `P = (x₁, y₁)` and `Q = (x₂, y₂)`, with `Q ≠ -P`, in the coordinate ring: its
 ideal is the product of the maximal ideals of `P`, `Q` and `-(P + Q)`. -/
 theorem CoordinateRing.YIdeal_linePolynomial_slope_eq_mul [DecidableEq F] {x₁ y₁ x₂ y₂ : F}
@@ -91,13 +92,13 @@ theorem CoordinateRing.YIdeal_linePolynomial_slope_eq_mul [DecidableEq F] {x₁ 
         CoordinateRing.XYIdeal W (W.addX x₁ x₂ (W.slope x₁ x₂ y₁ y₂))
           (C (W.negAddY x₁ x₂ y₁ (W.slope x₁ x₂ y₁ y₂))) := by
   have h₃ := nonsingular_add h₁ h₂ hxy
-  have hne : CoordinateRing.XYIdeal W (W.addX x₁ x₂ (W.slope x₁ x₂ y₁ y₂))
-      (C (W.addY x₁ x₂ y₁ (W.slope x₁ x₂ y₁ y₂))) ≠ ⊥ := by
-    rw [← CoordinateRing.pointPlace_asIdeal h₃.1]
-    exact (CoordinateRing.pointPlace h₃.1).ne_bot
-  refine mul_right_cancel₀ hne ?_
-  rw [← CoordinateRing.XYIdeal_mul_XYIdeal h₁.1 h₂.1 hxy, ← CoordinateRing.XYIdeal_neg_mul h₃,
-    addY, negY_negY]
+  -- both sides agree after multiplication by the principal ideal of `x - x(P + Q)`
+  have hX := CoordinateRing.XYIdeal_neg_mul h₃
+  rw [addY, negY_negY] at hX
+  refine (Ideal.span_singleton_mul_right_inj
+    (CoordinateRing.XClass_ne_zero (W' := W) (W.addX x₁ x₂ (W.slope x₁ x₂ y₁ y₂)))).1 ?_
+  rw [← CoordinateRing.XIdeal, ← mul_assoc, CoordinateRing.XYIdeal_mul_XYIdeal h₁.1 h₂.1 hxy,
+    ← hX, addY]
   ac_rfl
 
 /-- **The divisor of a line**: the line through the points `P = (x₁, y₁)` and `Q = (x₂, y₂)`, with

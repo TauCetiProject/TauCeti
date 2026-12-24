@@ -115,12 +115,12 @@ theorem map_milnorSpecialization_pointNegSq {t : (curve u).FunctionFieldˣ}
     (by grind) hu' (by rw [hc, eq_div_iff hu']; ring) (by rw [pointNegSq_eq_some]) ht
 
 /-- **The candidate is not a constant**: if `{-1, 1 + u} ≠ 0` in `K₂ᴹ(F)`, the class of
-`{v, w} + {-1, h}` does not come from `K_*ᴹ(F)`. The specializations at `(0, 0)` and `(-u², 0)`
-agree on constants, but take the values `0` and `{-1, 1 + u}` on the candidate. -/
+`{v, w} + {-1, h}` does not come from `K_*ᴹ(F)`. -/
 theorem toK2_candidate_notMem_range {c : Fˣ} (hc : (c : F) = 1 + u)
     (h : (ofUnit (-1) * ofUnit c : MilnorK F) ≠ 0) :
     (SymbolCandidate.toK2 (candidate u) : MilnorK (curve u).FunctionField) ∉
       Set.range (MilnorK.map (algebraMap F (curve u).FunctionField)) := by
+  -- the specializations at `(0, 0)` and `(-u², 0)` agree on constants, but not on the candidate
   rintro ⟨x, hx⟩
   obtain ⟨t₀, ht₀0, ht₀⟩ :=
     ((curve u).pointEquivDegreeOnePlace (pointZero u)).val.exists_ne_zero_ord_eq 1
@@ -142,8 +142,8 @@ theorem toK2_candidate_notMem_range {c : Fˣ} (hc : (c : F) = 1 + u)
 instance : (curve (4 : ℚ)).IsElliptic :=
   (isElliptic_curve_iff _).2 (by norm_num)
 
-/-- **On `y² = x (x + 1) (x + 16)` over `ℚ` the candidate is not a constant**: here
-`{-1, 1 + u} = {-1, 5}`, which is nonzero in `K₂ᴹ(ℚ)` since its tame symbol at `5` is `-1`. -/
+/-- **On `y² = x (x + 1) (x + 16)` over `ℚ` the candidate is not a constant**: its
+class does not come from `K_*ᴹ(ℚ)`. -/
 theorem toK2_candidate_four_notMem_range :
     (SymbolCandidate.toK2 (candidate (4 : ℚ)) : MilnorK (curve (4 : ℚ)).FunctionField) ∉
       Set.range (MilnorK.map (algebraMap ℚ (curve (4 : ℚ)).FunctionField)) := by

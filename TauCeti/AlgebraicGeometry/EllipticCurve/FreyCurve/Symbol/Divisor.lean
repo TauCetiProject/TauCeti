@@ -25,9 +25,9 @@ h = (u (x + 1) + y) / (x + u),
 whose zeros and poles lie on the eight points `O`, `(0, 0)`, `(-1, 0)`, `(-u², 0)`, `(u, ±(u² + u))`
 and `(-u, ±(u² - u))`. The divisors are read off from those of lines: `y` vanishes at the three
 points of order two, `x + c` at the two points with `x = -c`, and the line `y = -m (x + 1)`, for
-`m = ±u`, meets the curve at `(-1, 0)`, `(m, -(m² + m))` and `(-m, m² - m)`. The values of the
-three functions at the other points are the quotients of the values of the numerator and the
-denominator.
+`m = ±u`, meets the curve at `(-1, 0)`, `(m, -(m² + m))` and `(-m, m² - m)`. The value of each
+function at an affine point where its denominator does not vanish is the quotient of the values of
+its numerator and its denominator.
 
 ## Main definitions
 
@@ -48,9 +48,9 @@ denominator.
   `(w) = ((u, u² + u)) + ((-u, -(u² - u))) - ((u, -(u² + u))) - ((-u, u² - u))` and
   `(h) = ((-1, 0)) + ((u, -(u² + u))) - ((-u, -(u² - u))) - (O)`.
 * `TauCeti.FreySymbol.valuation_v_sub_lt_one`, `TauCeti.FreySymbol.valuation_w_sub_lt_one`,
-  `TauCeti.FreySymbol.valuation_h_sub_lt_one`: the values at the points where numerator and
-  denominator do not both vanish, and `TauCeti.FreySymbol.valuation_pointNegOne_w_add_one_lt_one`:
-  `w(-1, 0) = -1`.
+  `TauCeti.FreySymbol.valuation_h_sub_lt_one`: the values at the affine points
+  where the denominator does not vanish, and
+  `TauCeti.FreySymbol.valuation_pointNegOne_w_add_one_lt_one`: `w(-1, 0) = -1`.
 * `TauCeti.FreySymbol.map_v`, `TauCeti.FreySymbol.map_w`, `TauCeti.FreySymbol.map_h`: an extension
   of the base field carries the three functions to the same expressions.
 
@@ -96,7 +96,7 @@ private theorem X_add_ne_zero (c : F) :
     (curve u).genericX + algebraMap F _ c ≠ 0 := fun h ↦
   genericX_ne_algebraMap (curve u) (-c) (by rw [map_neg]; exact eq_neg_of_add_eq_zero_left h)
 
-/-- `(m (x + 1) + y) (m (x + 1) - y) = (x + 1) (u² - x²)` for `m = ± u`. -/
+/-- `(u (x + 1) + y) (u (x + 1) - y) = (x + 1) (u² - x²)`. -/
 private theorem line_mul_line :
     (algebraMap F _ u * ((curve u).genericX + 1) + genericY _) *
       (algebraMap F _ u * ((curve u).genericX + 1) - genericY _) =
@@ -333,23 +333,11 @@ theorem nodup_points : [0, pointZero u, pointNegOne u, pointNegSq u, pointU u, -
     not_false_eq_true, and_true, Point.zero_def, reduceCtorEq]
   and_intros <;> grind
 
-/-- The value at a point `(a, b)` of a function given as a quotient of polynomials in `x` and `y`
-whose denominator does not vanish there. -/
-private theorem valuation_sub_lt_one_of_eq_div {a b : F} (hab : (curve u).Nonsingular a b)
-    {z : (curve u).FunctionField} (p q : F[X][Y])
-    (hz : z = algebraMap (curve u).CoordinateRing _ (CoordinateRing.mk (curve u) p) /
-      algebraMap (curve u).CoordinateRing _ (CoordinateRing.mk (curve u) q))
-    (hq : q.evalEval a b ≠ 0) {c : F} (hc : p.evalEval a b = c * q.evalEval a b) :
-    ((curve u).pointEquivDegreeOnePlace (.some a b hab)).val.valuation
-      (z - algebraMap F _ c) < 1 := by
-  rw [coe_pointEquivDegreeOnePlace_some, Place.valuation_ofPrime, hz, ← (div_eq_iff hq).2 hc]
-  exact CoordinateRing.valuation_pointPlace_div_sub_lt_one _ hab.1 hq
-
 /-- **The value of `v`** at a point `(a, b)` with `b ≠ 0` is `(a + u²) / b`. -/
 theorem valuation_v_sub_lt_one {a b : F} (hab : (curve u).Nonsingular a b) (hb : b ≠ 0) :
     ((curve u).pointEquivDegreeOnePlace (.some a b hab)).val.valuation
       ((v u : (curve u).FunctionField) - algebraMap F _ ((a + u ^ 2) / b)) < 1 :=
-  valuation_sub_lt_one_of_eq_div u hab (C X + C (C (u ^ 2))) Y
+  valuation_pointEquivDegreeOnePlace_some_sub_lt_one _ hab (C X + C (C (u ^ 2))) Y
     (by simp only [coe_v, map_add, ← genericX_def, ← genericY_def, algebraMap_mk_C_C])
     (by simpa [evalEval_C] using hb) (by simp [evalEval_C, hb])
 
@@ -360,7 +348,7 @@ theorem valuation_w_sub_lt_one {a b : F} (hab : (curve u).Nonsingular a b)
     ((curve u).pointEquivDegreeOnePlace (.some a b hab)).val.valuation
       ((w u : (curve u).FunctionField) -
         algebraMap F _ ((u * (a + 1) - b) / (u * (a + 1) + b))) < 1 :=
-  valuation_sub_lt_one_of_eq_div u hab (C (C u) * (C X + 1) - Y) (C (C u) * (C X + 1) + Y)
+  valuation_pointEquivDegreeOnePlace_some_sub_lt_one _ hab (C (C u) * (C X + 1) - Y) (C (C u) * (C X + 1) + Y)
     (by simp only [coe_w, map_sub, map_add, map_mul, map_one, ← genericX_def, ← genericY_def,
       algebraMap_mk_C_C])
     (by simpa [evalEval_C] using hb) (by simp [evalEval_C, hb])
@@ -369,7 +357,7 @@ theorem valuation_w_sub_lt_one {a b : F} (hab : (curve u).Nonsingular a b)
 theorem valuation_h_sub_lt_one {a b : F} (hab : (curve u).Nonsingular a b) (ha : a + u ≠ 0) :
     ((curve u).pointEquivDegreeOnePlace (.some a b hab)).val.valuation
       ((h u : (curve u).FunctionField) - algebraMap F _ ((u * (a + 1) + b) / (a + u))) < 1 :=
-  valuation_sub_lt_one_of_eq_div u hab (C (C u) * (C X + 1) + Y) (C X + C (C u))
+  valuation_pointEquivDegreeOnePlace_some_sub_lt_one _ hab (C (C u) * (C X + 1) + Y) (C X + C (C u))
     (by simp only [coe_h, map_add, map_mul, map_one, ← genericX_def, ← genericY_def,
       algebraMap_mk_C_C])
     (by simpa [evalEval_C] using ha) (by simp [evalEval_C, ha])
@@ -386,7 +374,7 @@ theorem valuation_pointNegOne_w_add_one_lt_one :
     have hy := genericY_ne_zero (curve u)
     rw [coe_w_eq_div, ← mul_div_mul_right _ _ hy, sub_mul, add_mul, mul_assoc, coe_v,
       div_mul_cancel₀ _ hy]
-  have h := valuation_sub_lt_one_of_eq_div u (z := w u)
+  have h := valuation_pointEquivDegreeOnePlace_some_sub_lt_one _ (z := w u)
     (nonsingular_of_sq_eq u (a := -1) (b := 0) (by ring))
     (C (C u) * Y - C X * (C X + C (C (u ^ 2)))) (C (C u) * Y + C X * (C X + C (C (u ^ 2))))
     (by simp only [hw, map_sub, map_add, map_mul, ← genericX_def, ← genericY_def,

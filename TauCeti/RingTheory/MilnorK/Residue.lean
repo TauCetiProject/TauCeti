@@ -291,12 +291,12 @@ theorem milnorResidue_ofUnit_mul_ofUnit (f g : Fˣ) :
   simp [milnorResidue_apply, serreMap_ofUnit_mul_ofUnit]
 
 include t ht in
-/-- **`{-1, f} ≠ 0` for `f` of odd order** when the residue characteristic is not `2`: the tame
-symbol `(-1) ^ ord_v f = -1` of `{-1, f}` is not one, since `-1 ≠ 1` in the residue field. The
-element `t` of order one serves to define the residue `∂_v`. -/
+/-- **`{-1, f} ≠ 0` for `f` of odd order** when the residue characteristic is not `2`. The
+valuation is assumed to have an element `t` of order one. -/
 theorem ofUnit_neg_one_mul_ofUnit_ne_zero (h2 : v 2 = 1) {f : Fˣ} (hf : Odd (v.ord (f : F))) :
     ofUnit (-1) * ofUnit f ≠ 0 := fun h ↦ by
-  -- `2` is a unit of the valuation ring, so `-1 ≠ 1` in the residue field
+  -- the residue of `{-1, f}` is its tame symbol `(-1) ^ ord_v f = -1`, which is not one since `2` is
+  -- a unit of the valuation ring
   have hk : (2 : IsLocalRing.ResidueField v.valuationSubring) ≠ 0 := by
     rw [← map_ofNat (IsLocalRing.residue _) 2, IsLocalRing.residue_ne_zero_iff_isUnit,
       (Valuation.valuationSubring.integers v).isUnit_iff_valuation_eq_one]
