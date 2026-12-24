@@ -51,6 +51,10 @@ linear representation `Representation.ofGL ρ` of `Γ` on `n → A`, in which `g
   matrices, the subspace underlying `LieAlgebra.SpecialLinear.sl n A`, as a subrepresentation of
   the adjoint representation, and the representation `ad⁰ ρ` of `G` on them, with the inclusion
   `TauCeti.adZeroSubtype ρ : ad⁰ ρ → ad ρ` as an intertwining map.
+* `TauCeti.adZeroConjMap f Q`: for a ring homomorphism `f : A →+* B` and `Q ∈ GL_n(B)`, the
+  `f`-semilinear map `X ↦ Q f(X) Q⁻¹` on trace-zero matrices. It intertwines `ad⁰ ρ` with `ad⁰` of
+  `g ↦ Q f(ρ g) Q⁻¹` (`TauCeti.adZeroRepresentation_conj_map_adZeroConjMap`) and is injective when
+  `f` is (`TauCeti.adZeroConjMap_injective`).
 -/
 
 public section
@@ -269,6 +273,57 @@ theorem adZeroRepresentation_eq_one_of_mem_center (ρ : G →* GL n A) {g : G}
   apply Subtype.ext
   rw [coe_adZeroRepresentation_apply, adRepresentation_eq_one_of_mem_center ρ hg,
     one_apply_eq_self, one_apply_eq_self]
+
+/-- If a group `H` acts on `M` through an injective equivariant map `ψ` to `ad⁰ ρ`, then the kernel of `ρ`
+acts trivially on `M`. -/
+theorem smul_eq_self_of_mem_ker_of_adZeroRepresentation {H M : Type*} [Group H] [SMul H M]
+    {ρ : H →* GL n A} {ψ : M → LinearMap.ker (traceLinearMap n A A)} (hinj : Function.Injective ψ)
+    (hψ : ∀ (h : H) (m : M), ψ (h • m) = adZeroRepresentation ρ h (ψ m)) {h : H} (hh : h ∈ ρ.ker)
+    (m : M) : h • m = m := by
+  refine hinj ?_
+  rw [hψ, adZeroRepresentation_eq_one_of_mem_center ρ
+    (by rw [MonoidHom.mem_ker.1 hh]; exact one_mem _), one_apply_eq_self]
+
+section ConjMap
+
+variable {B : Type*} [CommRing B]
+
+/-- For a ring homomorphism `f : A →+* B` and `Q ∈ GL(n, B)`, the `f`-semilinear map
+`X ↦ Q f(X) Q⁻¹` from trace-zero matrices over `A` to trace-zero matrices over `B`. -/
+def adZeroConjMap (f : A →+* B) (Q : GL n B) :
+    LinearMap.ker (traceLinearMap n A A) →ₛₗ[f] LinearMap.ker (traceLinearMap n B B) where
+  toFun X := ⟨GeneralLinearGroup.innerAut Q ((X : Matrix n n A).map f), by
+    rw [LinearMap.mem_ker, traceLinearMap_apply, GeneralLinearGroup.trace_innerAut_map,
+      ← traceLinearMap_apply n A A, LinearMap.mem_ker.1 X.property, map_zero]⟩
+  map_add' X Y := Subtype.ext <| by
+    simp only [Submodule.coe_add, Matrix.map_add f (map_add f), map_add]
+  map_smul' c X := Subtype.ext <| by
+    simp only [Submodule.coe_smul, Matrix.map_smul' f c _ (map_mul f), map_smul]
+
+@[simp]
+theorem coe_adZeroConjMap_apply (f : A →+* B) (Q : GL n B)
+    (X : LinearMap.ker (traceLinearMap n A A)) :
+    (adZeroConjMap f Q X : Matrix n n B) =
+      GeneralLinearGroup.innerAut Q ((X : Matrix n n A).map f) :=
+  (rfl)
+
+theorem adZeroConjMap_injective {f : A →+* B} (hf : Function.Injective f) (Q : GL n B) :
+    Function.Injective (adZeroConjMap f Q) := fun X Y h ↦ by
+  rw [← Subtype.coe_inj, coe_adZeroConjMap_apply, coe_adZeroConjMap_apply] at h
+  exact Subtype.ext (Matrix.map_injective hf ((GeneralLinearGroup.innerAut Q).injective h))
+
+/-- The map `X ↦ Q f(X) Q⁻¹` intertwines `ad⁰ ρ` with `ad⁰` of `g ↦ Q f(ρ g) Q⁻¹`. -/
+theorem adZeroRepresentation_conj_map_adZeroConjMap (ρ : G →* GL n A) (f : A →+* B) (Q : GL n B)
+    (g : G) (X : LinearMap.ker (traceLinearMap n A A)) :
+    adZeroRepresentation ((MulAut.conj Q).toMonoidHom.comp ((GeneralLinearGroup.map f).comp ρ)) g
+      (adZeroConjMap f Q X) = adZeroConjMap f Q (adZeroRepresentation ρ g X) := by
+  refine Subtype.ext ?_
+  simp only [coe_adZeroRepresentation_apply, coe_adZeroConjMap_apply, adRepresentation_apply,
+    ← GeneralLinearGroup.innerAut_apply, GeneralLinearGroup.map_innerAut_apply,
+    MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, MulAut.conj_apply, ← AlgEquiv.mul_apply,
+    ← map_mul, inv_mul_cancel_right]
+
+end ConjMap
 
 end adRepresentation
 

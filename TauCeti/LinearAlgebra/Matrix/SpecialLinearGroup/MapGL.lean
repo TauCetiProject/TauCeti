@@ -112,26 +112,28 @@ theorem exists_charpoly_apply_eq_of_range_eq_range_mapGL {k K G : Type*} [Field 
     (2⁻¹ : k) ≠ 2 ∧
       ∃ g, (ρ g : Matrix (Fin 2) (Fin 2) k).charpoly = (X - C 2) * (X - C 2⁻¹) := by
   have : CharP K p := charP_of_injective_algebraMap (algebraMap (ZMod p) K).injective p
-  have hK (n : ℕ) (hn : 0 < n) (hnp : n < p) : (n : K) ≠ 0 := by
-    rw [Ne, CharP.cast_eq_zero_iff K p]
-    exact Nat.not_dvd_of_pos_of_lt hn hnp
-  have h2 : (2 : ZMod p) ≠ 0 := fun h ↦ absurd (Nat.le_of_dvd two_pos
-    ((ZMod.natCast_eq_zero_iff 2 p).1 (by exact_mod_cast h))) (by omega)
+  have h2 : (2 : ZMod p) ≠ 0 := by
+    exact_mod_cast CharP.cast_ne_zero_of_ne_of_prime (ZMod p) Nat.prime_two (by omega : p ≠ 2)
   refine ⟨fun h ↦ ?_, ?_⟩
   · -- `2⁻¹ = 2` would give `3 = 0` in `K`.
     have h' : (f 2)⁻¹ = f 2 := by rw [← map_inv₀, h]
     rw [map_ofNat] at h'
-    have h4 := mul_inv_cancel₀ (show (2 : K) ≠ 0 by exact_mod_cast hK 2 two_pos (by omega))
+    have h4 := mul_inv_cancel₀ (show (2 : K) ≠ 0 by
+      exact_mod_cast CharP.cast_ne_zero_of_ne_of_prime K Nat.prime_two (by omega : p ≠ 2))
     rw [h'] at h4
-    exact hK 3 three_pos (by omega) (by push_cast; linear_combination h4)
+    exact CharP.cast_ne_zero_of_ne_of_prime K Nat.prime_three (by omega : p ≠ 3)
+      (by push_cast; linear_combination h4)
   obtain ⟨g, hg⟩ := exists_innerAut_map_eq_of_range_mapGL_le hρ.ge
     ⟨!![2, 0; 0, 2⁻¹], by simp [Matrix.det_fin_two, h2]⟩
   refine ⟨g, Polynomial.map_injective f f.injective ?_⟩
-  rw [← Matrix.charpoly_map, ← Matrix.charpoly_units_conj Q, ← Matrix.coe_units_inv,
-    ← GeneralLinearGroup.innerAut_apply, hg,
-    show (!![2, 0; 0, 2⁻¹] : Matrix (Fin 2) (Fin 2) (ZMod p)).map (algebraMap (ZMod p) K) =
-      Matrix.diagonal ![2, 2⁻¹] by ext i j; fin_cases i <;> fin_cases j <;> simp [map_ofNat],
-    Matrix.charpoly_diagonal]
-  simp [Fin.prod_univ_two, map_ofNat]
+  have hdiag : (Q : Matrix (Fin 2) (Fin 2) K) * (ρ g : Matrix (Fin 2) (Fin 2) k).map f *
+      (Q : Matrix (Fin 2) (Fin 2) K)⁻¹ = Matrix.diagonal ![2, 2⁻¹] := by
+    rw [GeneralLinearGroup.innerAut_apply, Matrix.coe_units_inv] at hg
+    rw [hg]
+    ext i j
+    fin_cases i <;> fin_cases j <;> simp [map_ofNat]
+  have hchar := congrArg Matrix.charpoly hdiag
+  rw [Matrix.charpoly_units_conj, Matrix.charpoly_map, Matrix.charpoly_diagonal] at hchar
+  simpa [Fin.prod_univ_two, map_ofNat] using hchar
 
 end TauCeti

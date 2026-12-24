@@ -130,6 +130,12 @@ theorem trace_innerAut [CommSemiring R] (g : GL n R) (x : Matrix n n R) :
     (innerAut g x).trace = x.trace := by
   rw [innerAut_apply, trace_units_conj]
 
+/-- Applying a ring homomorphism `f` to the entries of a matrix and conjugating by an invertible
+matrix turns the trace into its image under `f`. -/
+theorem trace_innerAut_map {S : Type*} [CommSemiring R] [CommSemiring S] (f : R →+* S) (g : GL n S)
+    (x : Matrix n n R) : (innerAut g (x.map f)).trace = f x.trace := by
+  rw [trace_innerAut, ← AddMonoidHom.map_trace]
+
 /-- An element lies in the conjugate `g Λ g⁻¹` of a subalgebra `Λ` of the matrix algebra exactly
 when its conjugate `g⁻¹ x g` lies in `Λ`. -/
 theorem mem_map_innerAut_iff {K : Type*} [CommSemiring R] [CommSemiring K] [Algebra R K]

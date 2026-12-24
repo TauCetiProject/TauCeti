@@ -117,8 +117,7 @@ theorem H1.exists_evalCoinvariants_ne_zero_of_range_eq_range_mapGL {G : Type u} 
   have : SMulCommClass G k M := ⟨fun g a m ↦ ψ.injective (by simp [hψ])⟩
   have h2 : (2 : K) ≠ 0 := by
     have : CharP K p := charP_of_injective_algebraMap (algebraMap (ZMod p) K).injective p
-    exact ((CharP.isUnit_ofNat_iff (R := K) (Fact.out : p.Prime)).2 fun h ↦
-      absurd (Nat.le_of_dvd two_pos h) (by omega)).ne_zero
+    exact_mod_cast CharP.cast_ne_zero_of_ne_of_prime K Nat.prime_two (by omega : p ≠ 2)
   have : (Representation.ofDistribMulAction k G M).IsIrreducible :=
     Representation.isIrreducible_of_linearEquiv ψ.symm (fun g X ↦ ψ.injective (by simp [hψ]))
       (isIrreducible_adZeroRepresentation_of_range_mapGL_le h2 hρ.ge)
@@ -130,10 +129,9 @@ theorem H1.exists_evalCoinvariants_ne_zero_of_range_eq_range_mapGL {G : Type u} 
   have : Group.IsPerfect SL(2, ZMod p) := ⟨SpecialLinearGroup.commutator_eq_top_of_four_le_natCard
     (by rw [Nat.card_zmod]; omega)⟩
   obtain ⟨σ, hσ, hσg⟩ := exists_mem_ker_apply_eq_of_range_eq_range_mapGL f.injective hρ χ g
-  obtain ⟨n, hn, hne⟩ := H1.exists_evalCoinvariants_mul_ne_zero (k := k) (g := σ)
-    (fun n m ↦ ψ.injective <| by
-      rw [hψ, adZeroRepresentation_eq_one_of_mem_center ρ
-        (by rw [MonoidHom.mem_ker.1 n.property.1]; exact one_mem _), one_apply_eq_self]) hN
+  obtain ⟨n, hn, hne⟩ := H1.exists_evalCoinvariants_mul_ne_zero (k := k)
+    (N := ρ.ker ⊓ χ.ker) (g := σ)
+    (fun n ↦ smul_eq_self_of_mem_ker_of_adZeroRepresentation ψ.injective hψ n.property.1) hN
     fun htop ↦ range_adZeroRepresentation_sub_one_ne_top ρ σ <| LinearMap.range_eq_top.2 fun X ↦ by
       obtain ⟨m, hm⟩ := LinearMap.range_eq_top.1 htop (ψ.symm X)
       exact ⟨ψ m, by simpa [hψ] using congrArg ψ hm⟩

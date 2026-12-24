@@ -308,11 +308,9 @@ theorem TaylorWilesDatum.exists_of_range_eq_range_mapGL {p : ℕ} [Fact p.Prime]
           explicitRes1 (Field.absoluteGaloisGroup F) M (decompositionGroup F Q) x = 0) → x = 0 := by
   -- Detect over the fibre of an element `g` with eigenvalues `2` and `1 / 2`.
   obtain ⟨h2, g, hg⟩ := exists_charpoly_apply_eq_of_range_eq_range_mapGL hp f P hρ
-  have hM : ∀ g ∈ ρbar.ker, ∀ m : M, g • m = m := fun g hg m ↦ ψ.injective <| by
-    rw [hψ, adZeroRepresentation_eq_one_of_mem_center ρbar
-      (by rw [MonoidHom.mem_ker.1 hg]; exact one_mem _), one_apply_eq_self]
-  refine TaylorWilesDatum.exists_of_evalCoinvariants_ne_zero hρo hM V (fun x hx hx0 ↦ ?_) ?_ hS B
-    hq
+  refine TaylorWilesDatum.exists_of_evalCoinvariants_ne_zero hρo
+    (fun _ hg ↦ smul_eq_self_of_mem_ker_of_adZeroRepresentation ψ.injective hψ hg) V
+    (fun x hx hx0 ↦ ?_) ?_ hS B hq
   · obtain ⟨σ, hσ, hσg, hne⟩ := H1.exists_evalCoinvariants_ne_zero_of_range_eq_range_mapGL hp ρbar
       f P hρ ψ hψ (localModularCyclotomicCharacter F (p ^ N)) hI hIu hx0 (hV x hx) g
     exact ⟨σ, hσ, ⟨2, 2⁻¹, h2, by rw [hσg, hg]⟩, hne⟩

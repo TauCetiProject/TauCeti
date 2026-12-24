@@ -188,29 +188,13 @@ theorem invariants_adZeroRepresentation_eq_bot_of_innerAut_map {B : Type*} [Comm
     (hv : GeneralLinearGroup.innerAut Q ((ρ v : Matrix (Fin 2) (Fin 2) A).map f) =
       !![1, 0; 1, 1])
     (h2 : (2 : B) ∈ B⁰) : (adZeroRepresentation ρ).invariants = ⊥ := by
-  -- Transport to `g ↦ Q f(ρ g) Q⁻¹`, whose image contains `U` and `Uᵀ`.
-  let φ : Matrix (Fin 2) (Fin 2) A →+* Matrix (Fin 2) (Fin 2) B :=
-    (GeneralLinearGroup.innerAut Q : Matrix (Fin 2) (Fin 2) B →+* Matrix (Fin 2) (Fin 2) B).comp
-      f.mapMatrix
-  let ρ' : G →* GL (Fin 2) B := (MulAut.conj Q).toMonoidHom.comp ((GeneralLinearGroup.map f).comp ρ)
-  have hρ' (g : G) : (ρ' g : Matrix (Fin 2) (Fin 2) B) = φ (ρ g) := by
-    simp [ρ', φ, GeneralLinearGroup.innerAut_apply]
-  have hbot := invariants_adZeroRepresentation_eq_bot ρ' ((hρ' u).trans hu) ((hρ' v).trans hv) h2
-  refine (Submodule.eq_bot_iff _).2 fun X hX ↦ ?_
-  rw [mem_invariants] at hX
-  have hY : trace (φ X) = 0 := by
-    have hX0 : trace (X : Matrix (Fin 2) (Fin 2) A) = 0 := X.property
-    rw [RingHom.comp_apply, RingHom.mapMatrix_apply, RingHom.coe_coe,
-      GeneralLinearGroup.trace_innerAut, ← AddMonoidHom.map_trace, hX0, map_zero]
-  have hmem : (⟨φ X, hY⟩ : LinearMap.ker (traceLinearMap (Fin 2) B B)) ∈
-      (adZeroRepresentation ρ').invariants := by
-    refine (mem_invariants _ _).2 fun g ↦ (adZeroRepresentation_apply_eq_self_iff _ _ _).2 ?_
-    rw [hρ']
-    exact ((adZeroRepresentation_apply_eq_self_iff ρ g X).1 (hX g)).map φ
-  rw [hbot, Submodule.mem_bot, Subtype.ext_iff] at hmem
-  have hφ : Function.Injective φ :=
-    (GeneralLinearGroup.innerAut Q).injective.comp (Matrix.map_injective hf)
-  exact Subtype.ext (hφ (by simpa using hmem))
+  -- `g ↦ Q f(ρ g) Q⁻¹` has `U` and `Uᵀ` in its image, so its `ad⁰` has no nonzero invariants.
+  have hbot := invariants_adZeroRepresentation_eq_bot
+    ((MulAut.conj Q).toMonoidHom.comp ((GeneralLinearGroup.map f).comp ρ)) (u := u) (v := v)
+    (by simpa [← Matrix.ext_iff] using hu) (by simpa [← Matrix.ext_iff] using hv) h2
+  refine (Submodule.eq_bot_iff _).2 fun X hX ↦ adZeroConjMap_injective hf Q ?_
+  rw [map_zero, ← Submodule.mem_bot B, ← hbot, mem_invariants]
+  exact fun g ↦ by rw [adZeroRepresentation_conj_map_adZeroConjMap, (mem_invariants _ _).1 hX g]
 
 /-- The trace-zero adjoint representation of `SL(2, A)` has no nonzero invariants exactly when
 `2` is a non-zero-divisor of `A`. In particular `H⁰(SL(2, k), ad⁰) = 0` for every field `k` of
@@ -314,28 +298,7 @@ theorem isIrreducible_adZeroRepresentation_of_conj_map {n k K G : Type*} [Fintyp
     (h : (adZeroRepresentation ((MulAut.conj Q).toMonoidHom.comp
       ((GeneralLinearGroup.map f).comp ρ))).IsIrreducible) :
     (adZeroRepresentation ρ).IsIrreducible := by
-  set ρ' := (MulAut.conj Q).toMonoidHom.comp ((GeneralLinearGroup.map f).comp ρ)
-  -- `X ↦ Q f(X) Q⁻¹` maps `ad⁰ ρ` injectively and equivariantly into `ad⁰ ρ'`, preserving traces.
-  let φ : Matrix n n k →+* Matrix n n K :=
-    (GeneralLinearGroup.innerAut Q : Matrix n n K →+* Matrix n n K).comp f.mapMatrix
-  have hφ : Function.Injective φ :=
-    (GeneralLinearGroup.innerAut Q).injective.comp (Matrix.map_injective f.injective)
-  have htr (X : Matrix n n k) : trace (φ X) = f (trace X) := by
-    rw [RingHom.comp_apply, RingHom.mapMatrix_apply, RingHom.coe_coe,
-      GeneralLinearGroup.trace_innerAut, ← AddMonoidHom.map_trace]
-  let ψ (X : LinearMap.ker (traceLinearMap n k k)) : LinearMap.ker (traceLinearMap n K K) :=
-    ⟨φ X, by
-      have hX := LinearMap.mem_ker.1 X.property
-      rw [traceLinearMap_apply] at hX
-      rw [LinearMap.mem_ker, traceLinearMap_apply, htr, hX, map_zero]⟩
-  have hψ (g : G) (X) : adZeroRepresentation ρ' g (ψ X) = ψ (adZeroRepresentation ρ g X) := by
-    have h1 (A : GL n k) :
-        ((MulAut.conj Q (GeneralLinearGroup.map f A) : GL n K) : Matrix n n K) = φ A := by
-      simp [φ, GeneralLinearGroup.innerAut_apply]
-    refine Subtype.ext ?_
-    simp only [coe_adZeroRepresentation_apply, adRepresentation_apply, ψ, ρ', MonoidHom.comp_apply,
-      MulEquiv.coe_toMonoidHom, ← map_inv, h1, map_mul]
-  -- `ad⁰ ρ` is nonzero: `n` has two elements, since `ad⁰ ρ'` is nonzero.
+  -- `ad⁰ ρ` is nonzero: `n` has two elements, since `ad⁰` over `K` is nonzero.
   have : Nontrivial (LinearMap.ker (traceLinearMap n k k)) :=
     nontrivial_ker_traceLinearMap_iff.2 (nontrivial_ker_traceLinearMap_iff.1 h.nontrivial)
   refine ⟨fun W ↦ or_iff_not_imp_left.2 fun hW ↦ Subrepresentation.toSubmodule_injective ?_⟩
@@ -349,22 +312,27 @@ theorem isIrreducible_adZeroRepresentation_of_conj_map {n k K G : Type*} [Fintyp
   obtain ⟨A, hA', -⟩ := LinearMap.existsUnique_trace_mul_eq l'
   have hA (Y : LinearMap.ker (traceLinearMap n k k)) : l Y = trace (A * Y.val) := by
     rw [← hA', ← hl', LinearMap.comp_apply, Submodule.subtype_apply]
-  -- The orbit of `ψ X` spans `ad⁰ ρ'` and is killed by `Z ↦ tr(φ(A) Z)`, so `tr(A Y) = 0`.
-  have hspan : Submodule.span K (Set.range fun g ↦ adZeroRepresentation ρ' g (ψ X)) ≤
-      LinearMap.ker (traceLinearMap n K K ∘ₗ LinearMap.mulLeft K (φ A) ∘ₗ Submodule.subtype _) := by
+  -- The orbit of `ψ X`, for `ψ Y = Q f(Y) Q⁻¹`, spans `ad⁰` of `g ↦ Q f(ρ g) Q⁻¹` and is killed by
+  -- `Z ↦ tr(Q f(A) Q⁻¹ Z)`, so `tr(A Y) = 0` for every `Y`.
+  let ψ := adZeroConjMap f Q
+  have hψ (Y) : trace (GeneralLinearGroup.innerAut Q (A.map f) * (ψ Y).val) = f (l Y) := by
+    rw [hA, coe_adZeroConjMap_apply, ← map_mul, ← Matrix.map_mul,
+      GeneralLinearGroup.trace_innerAut_map]
+  have hspan : Submodule.span K (Set.range fun g ↦ adZeroRepresentation
+      ((MulAut.conj Q).toMonoidHom.comp ((GeneralLinearGroup.map f).comp ρ)) g (ψ X)) ≤
+      LinearMap.ker (traceLinearMap n K K ∘ₗ
+        LinearMap.mulLeft K (GeneralLinearGroup.innerAut Q (A.map f)) ∘ₗ Submodule.subtype _) := by
     rw [Submodule.span_le]
     rintro _ ⟨g, rfl⟩
-    have := hl (W.apply_mem_toSubmodule g hX)
-    rw [LinearMap.mem_ker, hA] at this
-    simp only [hψ, SetLike.mem_coe, LinearMap.mem_ker, LinearMap.comp_apply,
-      Submodule.subtype_apply, LinearMap.mulLeft_apply, traceLinearMap_apply, ψ]
-    rw [← map_mul, htr, this, map_zero]
-  rw [IsIrreducible.span_range_apply_eq_top fun h ↦ hX0 (Subtype.ext (hφ (by
-    simpa [ψ] using congrArg Subtype.val h)))] at hspan
+    simp only [ψ, adZeroRepresentation_conj_map_adZeroConjMap, SetLike.mem_coe, LinearMap.mem_ker,
+      LinearMap.comp_apply, Submodule.subtype_apply, LinearMap.mulLeft_apply, traceLinearMap_apply]
+    rw [hψ, LinearMap.mem_ker.1 (hl (W.apply_mem_toSubmodule g hX)), map_zero]
+  rw [IsIrreducible.span_range_apply_eq_top
+    ((map_ne_zero_iff _ (adZeroConjMap_injective f.injective Q)).2 hX0)] at hspan
   refine hl0 (LinearMap.ext fun Y ↦ f.injective ?_)
-  have := hspan (Submodule.mem_top (x := ψ Y))
-  rw [LinearMap.mem_ker] at this
-  simpa [hA, ← htr, ψ] using this
+  rw [← hψ, LinearMap.zero_apply, map_zero]
+  simpa only [LinearMap.mem_ker, LinearMap.comp_apply, Submodule.subtype_apply,
+    LinearMap.mulLeft_apply, traceLinearMap_apply] using hspan (Submodule.mem_top (x := ψ Y))
 
 end Descent
 
