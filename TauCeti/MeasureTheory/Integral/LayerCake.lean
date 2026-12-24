@@ -19,6 +19,8 @@ import TauCeti.Analysis.SpecialFunctions.Pow.Integral
 import TauCeti.MeasureTheory.Integral.Bochner.Set
 -- Proof-only: a subsequence of functions with vanishing integrals tends to `0` a.e.
 import TauCeti.MeasureTheory.Integral.Lebesgue.Subsequence
+-- Proof-only: the Lebesgue measure of the levels `s > 0` with `ofReal s < a`.
+import TauCeti.MeasureTheory.Measure.Lebesgue.IntervalEstimates
 -- Proof-only: the pointwise comparison of `tᵖ` with the dyadic indicator series.
 import TauCeti.Topology.Algebra.InfiniteSum.ENNReal
 
@@ -542,23 +544,6 @@ theorem lintegral_ofReal_sub_eq_lintegral_measure (m : Measure α) [SFinite m] {
       filter_upwards [hf.ae_eq_mk, hg.ae_eq_mk] with a hfa hga
       rw [hfa, hga]
 
-/-- Against Lebesgue measure on `(0, ∞)`, the set of levels `s` with `ofReal s < a` has measure
-`a`. -/
-private theorem volume_restrict_Ioi_setOf_ofReal_lt (a : ℝ≥0∞) :
-    volume.restrict (Ioi (0 : ℝ)) {s : ℝ | ENNReal.ofReal s < a} = a := by
-  rw [Measure.restrict_apply (measurableSet_lt ENNReal.measurable_ofReal measurable_const)]
-  rcases eq_or_ne a ∞ with rfl | ha
-  · simp
-  · have hset : {s : ℝ | ENNReal.ofReal s < a} ∩ Ioi 0 = Ioo 0 a.toReal := by
-      ext s
-      simp only [mem_inter_iff, mem_ofPred_eq, mem_Ioi, mem_Ioo]
-      constructor
-      · rintro ⟨hs, h0⟩
-        exact ⟨h0, (ENNReal.ofReal_lt_iff_lt_toReal h0.le ha).1 hs⟩
-      · rintro ⟨h0, hs⟩
-        exact ⟨(ENNReal.ofReal_lt_iff_lt_toReal h0.le ha).2 hs, h0⟩
-    rw [hset, Real.volume_Ioo, sub_zero, ENNReal.ofReal_toReal ha]
-
 /-- Against Lebesgue measure on `(0, ∞)`, the set of levels `s` with `b ≤ ofReal s < a` has
 measure `a - b`. -/
 private theorem volume_restrict_Ioi_setOf_ofReal_lt_sdiff (a b : ℝ≥0∞) :
@@ -570,8 +555,8 @@ private theorem volume_restrict_Ioi_setOf_ofReal_lt_sdiff (a b : ℝ≥0∞) :
   · rw [top_le_iff.1 h, sdiff_self, measure_empty, tsub_self]
   rw [measure_sdiff (fun s hs ↦ lt_of_lt_of_le hs h)
       (measurableSet_lt ENNReal.measurable_ofReal measurable_const).nullMeasurableSet
-      (by rwa [volume_restrict_Ioi_setOf_ofReal_lt]),
-    volume_restrict_Ioi_setOf_ofReal_lt, volume_restrict_Ioi_setOf_ofReal_lt]
+      (by rwa [ENNReal.volume_restrict_Ioi_setOf_ofReal_lt]),
+    ENNReal.volume_restrict_Ioi_setOf_ofReal_lt, ENNReal.volume_restrict_Ioi_setOf_ofReal_lt]
 
 private theorem lintegral_sub_eq_lintegral_measure_sdiff_of_measurable (m : Measure α) [SFinite m]
     {f g : α → ℝ≥0∞} (hf : Measurable f) (hg : Measurable g) :
