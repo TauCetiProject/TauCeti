@@ -19,6 +19,11 @@ and its dual.
 ## Main definitions
 
 * `Matrix.GeneralLinearGroup.entriesAndInv`: the entries of an invertible matrix and of its inverse.
+
+## Main results
+
+* `Matrix.GeneralLinearGroup.sum_mul_inv_apply_self`: the diagonal entries of `g * g⁻¹` are `1`, in
+  terms of the entries of `g` and `g⁻¹`.
 -/
 
 public section
@@ -27,6 +32,11 @@ namespace Matrix.GeneralLinearGroup
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 variable {A : Type*} [Semiring A]
+
+/-- The diagonal entries of `g * g⁻¹` are `1`. -/
+theorem sum_mul_inv_apply_self (g : GL ι A) (i : ι) :
+    ∑ k, (g : Matrix ι ι A) i k * (↑g⁻¹ : Matrix ι ι A) k i = 1 := by
+  rw [← Matrix.mul_apply, ← Units.val_mul, mul_inv_cancel, Units.val_one, one_apply_eq]
 
 /-- The entries of an invertible matrix, followed by the entries of its inverse. -/
 def entriesAndInv (g : GL ι A) : (ι × ι) ⊕ (ι × ι) → A :=

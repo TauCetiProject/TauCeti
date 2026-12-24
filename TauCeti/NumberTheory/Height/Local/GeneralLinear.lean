@@ -45,11 +45,6 @@ namespace Matrix.GeneralLinearGroup
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-/-- The diagonal entries of `g * g⁻¹` are `1`. -/
-private theorem sum_mul_inv_apply_self {R : Type*} [Semiring R] (g : GL ι R) (i : ι) :
-    ∑ k, (g : Matrix ι ι R) i k * (↑g⁻¹ : Matrix ι ι R) k i = 1 := by
-  rw [← Matrix.mul_apply, ← Units.val_mul, mul_inv_cancel, Units.val_one, one_apply_eq]
-
 section SeminormedRing
 
 variable {F : Type*} [SeminormedRing F]
