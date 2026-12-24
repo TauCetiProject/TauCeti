@@ -13,6 +13,7 @@ public import Mathlib.CategoryTheory.Abelian.Transfer
 public import Mathlib.CategoryTheory.GradedObject.Single
 public import Mathlib.CategoryTheory.Limits.Shapes.FiniteLimits
 public import Mathlib.CategoryTheory.Linear.LinearFunctor
+public import TauCeti.CategoryTheory.Preadditive.Pi
 
 /-!
 # Additive structures on graded objects
@@ -63,10 +64,8 @@ instance gradedObjectHomNeg (β : Type w) [Preadditive C] (X Y : GradedObject β
 
 /-- The pointwise preadditive structure on Mathlib's category of graded objects. -/
 instance gradedObjectPreadditive (β : Type w) [Preadditive C] :
-    Preadditive (GradedObject β C) where
-  homGroup X Y := inferInstanceAs (AddCommGroup (∀ i, X i ⟶ Y i))
-  add_comp := by intros; funext i; apply add_comp
-  comp_add := by intros; funext i; apply comp_add
+    Preadditive (GradedObject β C) :=
+  inferInstanceAs (Preadditive (∀ _ : β, C))
 
 /-- The pointwise linear structure on Mathlib's category of graded objects. -/
 instance gradedObjectLinear (β : Type w) (R : Type t) [Semiring R] [Preadditive C] [Linear R C] :
@@ -181,9 +180,8 @@ instance gradedObjectEvalPreservesFiniteColimits [HasFiniteColimits C] (β : Typ
 
 /-- The pointwise abelian structure on Mathlib's category of graded objects. -/
 noncomputable instance gradedObjectAbelian (β : Type w) [Abelian C] :
-    Abelian (GradedObject β C) := by
-  let _ : Preadditive (β → C) := gradedObjectPreadditive β
-  exact abelianOfEquivalence (piEquivalenceFunctorDiscrete β C).functor
+    Abelian (GradedObject β C) :=
+  abelianOfEquivalence (piEquivalenceFunctorDiscrete β C).functor
 
 /-- **Totalizing a graded object is left adjoint to the constant graded object**: morphisms
 `∐ᵢ Xᵢ ⟶ Y` correspond to families of morphisms `Xᵢ ⟶ Y`. -/
@@ -207,8 +205,7 @@ noncomputable def gradedObjectTotalIso (β : Type) (C : Type u) [Category.{v} C]
 object functor. -/
 instance gradedObjectTotalAdditive (β : Type) (C : Type u) [Category.{v} C] [Preadditive C]
     [HasCoproducts.{0} C] : (GradedObject.total β C).Additive :=
-  let _ : Preadditive (β → C) := gradedObjectPreadditive β
-  have : (Functor.pi' fun _ : β ↦ 𝟭 C).Additive := ⟨rfl⟩
+  have : (Functor.pi' fun _ : β ↦ 𝟭 C).Additive := Pi.additive_pi' _
   (gradedObjectTotalAdjunction β C).left_adjoint_additive
 
 /-- Totalizing a graded object preserves all colimits, being a left adjoint. -/

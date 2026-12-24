@@ -203,7 +203,9 @@ theorem hasLatticeDegree_iff {r : ℕ} {d : ℤ} : E.HasLatticeDegree r d ↔
 -- The bodies of `torsion` and `ofTorsion` are exposed because the stalks of these families, which
 -- are the given kernels and modules, occur in the types of the statements about them.
 variable (k F) in
-/-- The torsion submodules of the stalks: the kernels of the maps to the generic stalk. -/
+/-- The torsion submodules of the stalks: the kernels of the maps to the generic stalk. By
+definition the value of `(torsion k F).obj E` at `P` is
+`ModuleCat.of P.integers (LinearMap.ker (E.toGeneric P))`. -/
 @[expose]
 def torsion : StalkFamily k F ⥤ ∀ P : Place k F, ModuleCat.{u} P.integers where
   obj E P := ModuleCat.of P.integers (LinearMap.ker (E.toGeneric P))
@@ -211,7 +213,9 @@ def torsion : StalkFamily k F ⥤ ∀ P : Place k F, ModuleCat.{u} P.integers wh
     rw [LinearMap.mem_ker, ← right_toGeneric, LinearMap.mem_ker.mp hx, map_zero]
 
 variable (k F) in
-/-- A family of modules over the local rings as a stalk family with generic stalk zero. -/
+/-- A family of modules over the local rings as a stalk family with generic stalk zero. By
+definition `(ofTorsion k F).obj T` is `of T (ModuleCat.of F PUnit) 0`, so its stalk at `P` is
+`T P`. -/
 @[expose]
 def ofTorsion : (∀ P : Place k F, ModuleCat.{u} P.integers) ⥤ StalkFamily k F where
   obj T := of T (ModuleCat.of F PUnit) 0
@@ -259,7 +263,7 @@ theorem HasLatticeDegree.of_hom {r : ℕ} {d : ℤ} (h : E.HasLatticeDegree r d)
     E'.HasLatticeDegree r d := by
   obtain ⟨b, c, hbc, hc, hd⟩ := h
   let e := LinearEquiv.ofBijective f.right.hom hf
-  have he (v) : e v = f.right.hom v := LinearEquiv.ofBijective_apply _
+  have he (v) : e v = f.right.hom v := LinearEquiv.ofBijective_apply _ v
   refine ⟨b.map e, fun P ↦ (c P).map e, hbc.mono fun P hP ↦ congrArg (·.map e) hP, fun P v ↦ ?_, ?_⟩
   · have : v ∈ Set.range (E'.toGeneric P) ↔ e.symm v ∈ Set.range (E.toGeneric P) := by
       constructor
