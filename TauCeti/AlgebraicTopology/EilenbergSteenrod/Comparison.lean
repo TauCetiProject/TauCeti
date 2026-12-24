@@ -12,15 +12,22 @@ public import TauCeti.AlgebraicTopology.EilenbergSteenrod
 public import TauCeti.Topology.CWComplex.Classical.Skeleton.Basic
 
 import Mathlib.Analysis.Convex.Contractible
+import Mathlib.Analysis.Normed.Module.Ball.RadialEquiv
 import Mathlib.CategoryTheory.Abelian.DiagramLemmas.Four
 import Mathlib.Topology.Category.TopCat.Limits.Products
+import TauCeti.AlgebraicTopology.Cellular.SkeletonNeighborhood
 import TauCeti.AlgebraicTopology.Sphere.Equator
 import TauCeti.AlgebraicTopology.Sphere.Puncture
 import TauCeti.Analysis.Normed.Module.Ball.Homeomorph
+import TauCeti.CategoryTheory.Limits.Preserves.NatTrans
 import TauCeti.Topology.Category.TopPair.Excisive
 import TauCeti.Topology.Constructions.SumProd
 import TauCeti.Topology.CWComplex.Classical.OpenCells
 import TauCeti.Topology.CWComplex.Classical.Skeleton.Neighborhood
+import TauCeti.Topology.Homeomorph.Prod
+import TauCeti.Topology.Homeomorph.SetCongr
+import TauCeti.Topology.Homeomorph.Sigma
+import TauCeti.Topology.Homotopy.HomotopyEquiv.Basic
 
 /-!
 # Comparing homology pretheories on pairs, spheres, and finite-dimensional CW complexes
@@ -105,26 +112,12 @@ theorem Hom.isIso_homₚ_app_of_forall (f : H ⟶ K) (P : TopPair.{u})
   · push Not at hi
     have hEpiH := H.epi_hFstToHₚ_of_not_rel i hi P
     have hEpiK := K.epi_hFstToHₚ_of_not_rel i hi P
-    have hEx (M : HomologyPretheory.{u} C c) [M.HasPairSequence]
-        (hE : Epi (M.hFstToHₚ i P)) :
-        (mk₄ ((M.H i).map P.map) (M.hFstToHₚ i P)
-          (0 : (M.Hₚ i).obj P ⟶ 0) (0 : (0 : C) ⟶ 0)).Exact :=
-      exact_of_δ₀ (M.exact_fst P i)
-        (exact_of_δ₀
-          (ShortComplex.Exact.exact_toComposableArrows
-            (S := ShortComplex.mk (M.hFstToHₚ i P) (0 : (M.Hₚ i).obj P ⟶ 0) comp_zero)
-            ((ShortComplex.exact_iff_epi _ rfl).2 hE))
-          (ShortComplex.Exact.exact_toComposableArrows
-            (S := ShortComplex.mk (0 : (M.Hₚ i).obj P ⟶ 0) (0 : (0 : C) ⟶ 0) comp_zero)
-            (ShortComplex.exact_of_isZero_X₂ _ (isZero_zero C))))
-    have h := Abelian.isIso_of_epi_of_isIso_of_isIso_of_mono (hEx H hEpiH) (hEx K hEpiK)
-      (homMk₄ ((f.hom i).app P.snd) ((f.hom i).app P.fst) ((f.homₚ i).app P)
-        (𝟙 (0 : C)) (𝟙 (0 : C)) ((f.hom i).naturality P.map) (Hom.hFstToHₚ_comm H f i P)
-        (by simp) (by simp))
-    simp only [app', Fin.mk_zero, Fin.mk_one, homMk₄_app_zero, homMk₄_app_one,
-      homMk₄_app_two, homMk₄_app_three, homMk₄_app_four] at h
+    have h := Abelian.isIso_of_epi_of_isIso (H.exact_fst P i) (K.exact_fst P i)
+      (φ := homMk₂ ((f.hom i).app P.snd) ((f.hom i).app P.fst) ((f.homₚ i).app P)
+        ((f.hom i).naturality P.map) (Hom.hFstToHₚ_comm H f i P))
+    simp only [app', Fin.mk_zero, Fin.mk_one, homMk₂_app_zero, homMk₂_app_one] at h
     have := hA i; have := hX i
-    exact h inferInstance inferInstance inferInstance inferInstance
+    exact h hEpiH hEpiK inferInstance inferInstance
 
 /-- For degrees `j, i, k` with `c.Rel j i` and `c.Rel i k`, a morphism of homology pretheories with
 exact pair sequences in an abelian category induces an isomorphism on `Hᵢ(X)` if it induces
@@ -233,32 +226,8 @@ small coproduct of spaces is an isomorphism on the coproduct. -/
 theorem Hom.isIso_hom_app_of_isColimit [H.IsAdditive] [K.IsAdditive]
     (f : H ⟶ K) {J : Type*} [Small.{u} J] {X : J → TopCat.{u}} {s : Cofan X}
     (hs : IsColimit s) (i : ι) (hf : ∀ j, IsIso ((f.hom i).app (X j))) :
-    IsIso ((f.hom i).app s.pt) := by
-  let hsH : IsColimit ((H.H i).mapCocone s) := isColimitOfPreserves (H.H i) hs
-  let hsK : IsColimit ((K.H i).mapCocone s) := isColimitOfPreserves (K.H i) hs
-  let t : Cocone (Discrete.functor X ⋙ K.H i) :=
-    { pt := (H.H i).obj s.pt
-      ι := Discrete.natTrans fun ⟨j⟩ ↦
-        have := hf j
-        inv ((f.hom i).app (X j)) ≫ (H.H i).map (s.inj j) }
-  let g : (K.H i).obj s.pt ⟶ (H.H i).obj s.pt := hsK.desc t
-  refine ⟨g, hsH.hom_ext fun ⟨j⟩ ↦ ?_, hsK.hom_ext fun ⟨j⟩ ↦ ?_⟩
-  · have := hf j
-    have hfac := hsK.fac t ⟨j⟩
-    dsimp only [g, hsH, Functor.mapCocone_ι_app, Discrete.natTrans_app] at hfac ⊢
-    rw [show s.ι.app { as := j } = s.inj j from rfl] at hfac ⊢
-    rw [(f.hom i).naturality_assoc (s.inj j) (hsK.desc t), hfac]
-    change (f.hom i).app (X j) ≫ inv ((f.hom i).app (X j)) ≫ (H.H i).map (s.inj j) = _
-    rw [IsIso.hom_inv_id_assoc]
-    simp
-  · have := hf j
-    have hfac := hsK.fac t ⟨j⟩
-    dsimp only [g, hsK, Functor.mapCocone_ι_app, Discrete.natTrans_app] at hfac ⊢
-    rw [show s.ι.app { as := j } = s.inj j from rfl] at hfac ⊢
-    rw [← Category.assoc, hfac]
-    change (inv ((f.hom i).app (X j)) ≫ (H.H i).map (s.inj j)) ≫ (f.hom i).app s.pt = _
-    rw [Category.assoc, (f.hom i).naturality (s.inj j), IsIso.inv_hom_id_assoc]
-    simp
+    IsIso ((f.hom i).app s.pt) :=
+  TauCeti.isIso_app_coconePt_of_forall_isIso_app (f.hom i) hs fun j ↦ hf j.as
 
 /-- A morphism of additive homology pretheories that is an isomorphism on every space in a
 `Type u`-indexed family is an isomorphism on their disjoint union. -/
@@ -299,9 +268,10 @@ theorem Hom.isIso_hom_app_of_interior_union_eq_univ {C : Type*} [Category* C] [A
   have h1 (k : ι) :
       IsIso ((f.homₚ k).app (TopPair.ofInclusion (X := X) (Set.inter_subset_left : U ∩ V ⊆ U))) :=
     f.isIso_homₚ_app_of_forall _ hfU hfUV k
-  have := TopPair.isExcisive_interInclusion hUV
+  have := TopPair.isExcisive_restrictPreimagePairMap (X := X) id (Z := V) (S := U) hUV
   have h2 (k : ι) : IsIso ((f.homₚ k).app (TopPair.ofSubset V)) :=
-    (f.isIso_homₚ_app_iff_of_isExcisive (TopPair.interInclusion U V) k).1 (h1 k)
+    (f.isIso_homₚ_app_iff_of_isExcisive
+      (TopCat.restrictPreimagePairMap (X := X) id V U) k).1 (h1 k)
   exact f.isIso_hom_fst_app_of_forall hprev (TopPair.ofSubset V) hfV h2 i
 
 /-! ### Comparison on spheres -/
@@ -312,15 +282,6 @@ variable {C : Type*} [Category* C] [Abelian C]
   {ι : Type*} {c : ComplexShape ι}
   {H K : HomologyPretheory.{u} C c}
   [H.IsExtraordinaryEilenbergSteenrod] [K.IsExtraordinaryEilenbergSteenrod]
-
-private def uliftSubtypeHomeomorph {α : Type*} [TopologicalSpace α] (S : Set α) :
-    ({x : ULift.{u} α | x.down ∈ S} : Set (ULift.{u} α)) ≃ₜ S where
-  toFun x := ⟨x.val.down, x.property⟩
-  invFun y := ⟨⟨y.val⟩, y.property⟩
-  left_inv _ := rfl
-  right_inv _ := rfl
-  continuous_toFun := (continuous_uliftDown.comp continuous_subtypeVal).subtype_mk _
-  continuous_invFun := (continuous_uliftUp.comp continuous_subtypeVal).subtype_mk _
 
 private theorem isIso_hom_app_euclideanSphere (hprev : ∀ i, ∃ j, c.Rel j i) (f : H ⟶ K)
     (hpt : ∀ i, IsIso ((f.hom i).app (TopCat.of PUnit.{u + 1}))) :
@@ -347,7 +308,9 @@ private theorem isIso_hom_app_euclideanSphere (hprev : ∀ i, ∃ j, c.Rel j i) 
     have hfPole (q : S) (k : ι) :
         IsIso ((f.hom k).app (TopCat.of ({x : ULift.{u} S | x.down ∈ ({q}ᶜ : Set S)} : Set X))) :=
       have := TauCeti.contractibleSpace_sphere_compl_singleton q
-      have := (uliftSubtypeHomeomorph ({q}ᶜ : Set S)).contractibleSpace
+      have := (Homeomorph.ulift.subtype
+        (p := fun x : ULift.{u} S ↦ x.down ∈ ({q}ᶜ : Set S))
+        (q := (· ∈ ({q}ᶜ : Set S))) fun _ ↦ Iff.rfl).contractibleSpace
       Hom.isIso_hom_app_of_contractibleSpace f k (hpt k)
     have hfUV (k : ι) : IsIso ((f.hom k).app (TopCat.of (U ∩ V : Set X))) := by
       have hdim : Module.finrank ℝ (ℝ ∙ (p : EuclideanSpace ℝ (Fin (n + 1))))ᗮ =
@@ -356,7 +319,9 @@ private theorem isIso_hom_app_euclideanSphere (hprev : ∀ i, ∃ j, c.Rel j i) 
           (ℝ ∙ (p : EuclideanSpace ℝ (Fin (n + 1))))
         have hspan := finrank_span_singleton (K := ℝ) (ne_zero_of_mem_unit_sphere p)
         simp only [finrank_euclideanSpace_fin] at hadd ⊢; omega
-      let e := (uliftSubtypeHomeomorph ({p}ᶜ ∩ {-p}ᶜ : Set S)).toHomotopyEquiv.trans <|
+      let e := (Homeomorph.ulift.subtype
+        (p := fun x : ULift.{u} S ↦ x.down ∈ ({p}ᶜ ∩ {-p}ᶜ : Set S))
+        (q := (· ∈ ({p}ᶜ ∩ {-p}ᶜ : Set S))) fun _ ↦ Iff.rfl).toHomotopyEquiv.trans <|
         (TauCeti.equatorHomotopyEquiv p).trans <|
           ((TauCeti.sphereHomeomorphOfFinrankEq hdim).trans
             (Homeomorph.ulift : ULift.{u} _ ≃ₜ _).symm).toHomotopyEquiv
@@ -388,136 +353,50 @@ end Spheres
 
 section CWHelpers
 
-/-- Embedding of `Sⁿ⁻¹` into the open annulus `{y : Fin n → ℝ | 2⁻¹ < ‖y‖ < 1}` at radius `3/4`. -/
-private noncomputable def sphereToOpenAnnulus (n : ℕ) :
-    C(sphere (0 : Fin n → ℝ) 1,
-      {y : ball (0 : Fin n → ℝ) 1 // (2 : ℝ)⁻¹ < ‖(y : Fin n → ℝ)‖}) :=
-  ⟨fun y ↦ ⟨⟨(3 / 4 : ℝ) • (y : Fin n → ℝ), by
-      rw [mem_ball_zero_iff, norm_smul, Real.norm_eq_abs, mem_sphere_zero_iff_norm.1 y.property]
-      norm_num⟩, by
-      rw [norm_smul, Real.norm_eq_abs, mem_sphere_zero_iff_norm.1 y.property]
-      norm_num⟩,
-    by fun_prop⟩
-
-/-- Radial projection of the open annulus `{y : Fin n → ℝ | 2⁻¹ < ‖y‖ < 1}` onto `Sⁿ⁻¹`. -/
-private noncomputable def openAnnulusToSphere (n : ℕ) :
-    C({y : ball (0 : Fin n → ℝ) 1 // (2 : ℝ)⁻¹ < ‖(y : Fin n → ℝ)‖},
-      sphere (0 : Fin n → ℝ) 1) :=
-  ⟨fun y ↦ ⟨‖(y.val : Fin n → ℝ)‖⁻¹ • (y.val : Fin n → ℝ), by
-      have hpos : 0 < ‖(y.val : Fin n → ℝ)‖ := by linarith [y.property]
-      rw [mem_sphere_zero_iff_norm, norm_smul, Real.norm_eq_abs,
-        abs_of_pos (inv_pos.2 hpos), inv_mul_cancel₀ hpos.ne']⟩,
-    Continuous.subtype_mk (Continuous.smul
-      ((continuous_norm.comp (continuous_subtypeVal.comp continuous_subtypeVal)).inv₀
-        fun y ↦ ne_of_gt (by dsimp only [Function.comp_apply]; linarith [y.property]))
-      (continuous_subtypeVal.comp continuous_subtypeVal)) _⟩
-
-/-- Straight-line radial homotopy from the radius-`3/4` retraction to the identity on the open
-annulus `{y : Fin n → ℝ | 2⁻¹ < ‖y‖ < 1}`. -/
-private noncomputable def openAnnulusRetractHomotopy (n : ℕ) :
-    ContinuousMap.Homotopy ((sphereToOpenAnnulus n).comp (openAnnulusToSphere n))
-      (ContinuousMap.id {y : ball (0 : Fin n → ℝ) 1 // (2 : ℝ)⁻¹ < ‖(y : Fin n → ℝ)‖}) where
-  toFun := fun ⟨t, y⟩ ↦
-    let c : ℝ := (1 - (t : ℝ)) * (3 / 4) / ‖(y.val : Fin n → ℝ)‖ + (t : ℝ)
-    have hpos : 0 < ‖(y.val : Fin n → ℝ)‖ := by linarith [y.property]
-    have hc : 0 < c := by
-      have h1 : 0 ≤ (1 - (t : ℝ)) * (3 / 4) / ‖(y.val : Fin n → ℝ)‖ :=
-        div_nonneg (mul_nonneg (sub_nonneg.2 t.property.2) (by norm_num)) hpos.le
-      by_cases ht : (t : ℝ) = 0
-      · simp only [c, ht, sub_zero, one_mul, add_zero]; exact div_pos (by norm_num) hpos
-      · linarith [lt_of_le_of_ne t.property.1 (Ne.symm ht)]
-    have hnorm : ‖c • (y.val : Fin n → ℝ)‖ =
-        (1 - (t : ℝ)) * (3 / 4) + (t : ℝ) * ‖(y.val : Fin n → ℝ)‖ := by
-      rw [norm_smul, Real.norm_eq_abs, abs_of_pos hc, add_mul, div_mul_cancel₀ _ hpos.ne']
-    ⟨⟨c • (y.val : Fin n → ℝ), by
-        rw [mem_ball_zero_iff, hnorm]
-        nlinarith [mem_ball_zero_iff.1 y.val.property, t.property.1, t.property.2]⟩, by
-      rw [hnorm]
-      have h34 : (2 : ℝ)⁻¹ < 3 / 4 := by norm_num
-      by_cases ht : (t : ℝ) = 0
-      · simp [ht, h34]
-      · have htpos : 0 < (t : ℝ) := lt_of_le_of_ne t.property.1 (Ne.symm ht)
-        have h1 : (1 - (t : ℝ)) * (2 : ℝ)⁻¹ ≤ (1 - (t : ℝ)) * (3 / 4) :=
-          mul_le_mul_of_nonneg_left h34.le (sub_nonneg.2 t.property.2)
-        have h2 : (t : ℝ) * (2 : ℝ)⁻¹ < (t : ℝ) * ‖(y.val : Fin n → ℝ)‖ :=
-          mul_lt_mul_of_pos_left y.property htpos
-        linarith⟩
-  continuous_toFun := by
-    apply Continuous.subtype_mk
-    apply Continuous.subtype_mk
-    exact Continuous.smul
-      ((((continuous_const.sub (continuous_subtypeVal.comp continuous_fst)).mul
-        continuous_const).div
-          (continuous_norm.comp
-            (continuous_subtypeVal.comp (continuous_subtypeVal.comp continuous_snd)))
-          (fun p ↦ ne_of_gt (by dsimp only [Function.comp_apply]; linarith [p.2.property]))).add
-        (continuous_subtypeVal.comp continuous_fst))
-      (continuous_subtypeVal.comp (continuous_subtypeVal.comp continuous_snd))
-  map_zero_left := fun y ↦ Subtype.ext (Subtype.ext (by
-    simp [sphereToOpenAnnulus, openAnnulusToSphere, smul_smul, div_eq_mul_inv]))
-  map_one_left := fun y ↦ Subtype.ext (Subtype.ext (by simp))
-
-/-- The unit sphere `Sⁿ⁻¹` is a strong deformation retract of the open annulus
+/-- The unit sphere `Sⁿ⁻¹` is homotopy equivalent to the open annulus
 `{y : Fin n → ℝ | 2⁻¹ < ‖y‖ < 1}`. -/
 private noncomputable def openAnnulusHomotopyEquiv (n : ℕ) :
     ContinuousMap.HomotopyEquiv (sphere (0 : Fin n → ℝ) 1)
-      {y : ball (0 : Fin n → ℝ) 1 // (2 : ℝ)⁻¹ < ‖(y : Fin n → ℝ)‖} where
-  toFun := sphereToOpenAnnulus n
-  invFun := openAnnulusToSphere n
-  left_inv := by
-    have heq : (openAnnulusToSphere n).comp (sphereToOpenAnnulus n) =
-        ContinuousMap.id (sphere (0 : Fin n → ℝ) 1) := by
-      ext y i
-      simp [openAnnulusToSphere, sphereToOpenAnnulus, norm_smul,
-        mem_sphere_zero_iff_norm.1 y.property]
-      ring
-    exact heq.symm ▸ ContinuousMap.Homotopic.refl _
-  right_inv := ⟨openAnnulusRetractHomotopy n⟩
+      {y : ball (0 : Fin n → ℝ) 1 // (2 : ℝ)⁻¹ < ‖(y : Fin n → ℝ)‖} := by
+  let E := Fin n → ℝ
+  let I : Set ℝ := Set.Ioo (2⁻¹ : ℝ) 1
+  let S : Set E := {y | ‖y‖ ∈ I}
+  have hS_ball : S ⊆ ball (0 : E) 1 := fun y hy ↦ mem_ball_zero_iff.2 hy.2
+  have hS_ne : S ⊆ ({0}ᶜ : Set E) := fun y hy ↦ norm_pos_iff.1 (by linarith [hy.1])
+  have hI_pos : I ⊆ Set.Ioi (0 : ℝ) := fun _ hy ↦ Set.mem_Ioi.2 (by linarith [hy.1])
+  have hpre : {y : ball (0 : E) 1 | (2 : ℝ)⁻¹ < ‖(y : E)‖} = Subtype.val ⁻¹' S := by
+    ext ⟨y, hy⟩
+    simp [S, I, mem_ball_zero_iff.1 hy]
+  let ePolar : ({y : ball (0 : E) 1 // (2 : ℝ)⁻¹ < ‖(y : E)‖}) ≃ₜ sphere (0 : E) 1 × I :=
+    (Homeomorph.setCongr hpre).trans <|
+      (Homeomorph.Set.preimageVal hS_ball).trans <|
+        (Homeomorph.Set.preimageVal hS_ne).symm.trans <|
+          ((homeomorphUnitSphereProd E).subtype
+            (q := (· ∈ (Prod.snd ⁻¹' (Subtype.val ⁻¹' I) :
+              Set (sphere (0 : E) 1 × Set.Ioi (0 : ℝ)))))
+            fun x ↦ by simp [S, homeomorphUnitSphereProd_apply_snd_coe]).trans <|
+            (Homeomorph.Set.preimageSnd (Subtype.val ⁻¹' I)).trans <|
+              (Homeomorph.refl _).prodCongr (Homeomorph.Set.preimageVal hI_pos)
+  have : ContractibleSpace I :=
+    (convex_Ioo (2⁻¹ : ℝ) 1).contractibleSpace ⟨3 / 4, by constructor <;> norm_num⟩
+  exact (ContinuousMap.HomotopyEquiv.prodContractibleAt (sphere (0 : E) 1)
+    (⟨3 / 4, by constructor <;> norm_num⟩ : I)).trans ePolar.symm.toHomotopyEquiv
 
-/-- The `n`-skeleton `Xⁿ⁻¹` is a strong deformation retract of its open neighbourhood
+/-- The `n`-skeleton `Xⁿ⁻¹` is homotopy equivalent to its open neighbourhood
 `TauCeti.skeletonOpenNeighborhood S n` inside `Xⁿ`. -/
 private noncomputable def skeletonOpenNeighborhoodHomotopyEquiv
     {X : Type u} [TopologicalSpace X] [T2Space X] {D : Set X} (S : Set X)
     [Topology.RelCWComplex S D] (n : ℕ) :
     ContinuousMap.HomotopyEquiv (TauCeti.skeletonObj S n)
       (Subtype.val ⁻¹' TauCeti.skeletonOpenNeighborhood S n :
-        Set (TauCeti.skeletonObj S (n + 1))) where
-  toFun :=
-    ⟨fun x ↦ ⟨⟨x.val, Topology.RelCWComplex.skeletonLT_mono (mod_cast n.le_succ) x.property⟩,
-      TauCeti.skeletonLT_subset_skeletonOpenNeighborhood n x.property⟩, by fun_prop⟩
-  invFun :=
-    ⟨fun y ↦ ⟨TauCeti.skeletonNeighborhoodEndpoint S n y.val,
-      TauCeti.skeletonNeighborhoodEndpoint_mem y.val
-        (TauCeti.skeletonOpenNeighborhood_subset_skeletonNeighborhood S n y.property)⟩,
-      by fun_prop⟩
-  left_inv := by
-    let g : C((Subtype.val ⁻¹' TauCeti.skeletonOpenNeighborhood S n :
-        Set (TauCeti.skeletonObj S (n + 1))), TauCeti.skeletonObj S n) :=
-      ⟨fun y ↦ ⟨TauCeti.skeletonNeighborhoodEndpoint S n y.val,
-        TauCeti.skeletonNeighborhoodEndpoint_mem y.val
-          (TauCeti.skeletonOpenNeighborhood_subset_skeletonNeighborhood S n y.property)⟩,
-        by fun_prop⟩
-    let h : C(TauCeti.skeletonObj S n,
-        (Subtype.val ⁻¹' TauCeti.skeletonOpenNeighborhood S n :
-          Set (TauCeti.skeletonObj S (n + 1)))) :=
-      ⟨fun x ↦ ⟨⟨x.val, Topology.RelCWComplex.skeletonLT_mono (mod_cast n.le_succ) x.property⟩,
-        TauCeti.skeletonLT_subset_skeletonOpenNeighborhood n x.property⟩, by fun_prop⟩
-    have heq : g.comp h = ContinuousMap.id _ := by
-      ext x
-      have hx := TauCeti.skeletonNeighborhoodEndpoint_apply_of_mem
-        ⟨x.val, Topology.RelCWComplex.skeletonLT_mono (mod_cast n.le_succ) x.property⟩ x.property
-      exact congrArg (Subtype.val : (Topology.RelCWComplex.skeletonLT S ((n + 1 : ℕ) : ℕ∞) :
-        Set X) → X) hx
-    exact heq.symm ▸ ContinuousMap.Homotopic.refl _
-  right_inv := ⟨{
-    toFun := fun ⟨t, y⟩ ↦
-      ⟨TauCeti.skeletonNeighborhoodHomotopy S n (unitInterval.symm t, y.val),
-        TauCeti.skeletonNeighborhoodHomotopy_mem_skeletonOpenNeighborhood _ _ y.property⟩
-    continuous_toFun := by fun_prop
-    map_zero_left := fun y ↦ Subtype.ext (by
-      simp [ContinuousMap.Homotopy.apply_one])
-    map_one_left := fun y ↦ Subtype.ext (by
-      simp [ContinuousMap.Homotopy.apply_zero]) }⟩
+        Set (TauCeti.skeletonObj S (n + 1))) :=
+  (TopPair.homotopyEquivSnd (TauCeti.skeletonPairToOpenNeighborhood S n)
+    (TauCeti.skeletonOpenNeighborhoodToPair S n)
+    ⟨TauCeti.skeletonPairToOpenNeighborhoodHomotopy S n⟩
+    ⟨TauCeti.skeletonOpenNeighborhoodToPairHomotopy S n⟩).trans
+    (Topology.IsEmbedding.subtypeVal.homeomorphOfSubsetRange
+      (by rw [Subtype.range_coe]; exact TauCeti.skeletonOpenNeighborhood_subset_skeletonLT_succ S n)
+    ).symm.toHomotopyEquiv
 
 /-- The complement of the `(n - 1)`-skeleton in the `n`-skeleton is homeomorphic to the disjoint
 union of the open unit balls, one for each `n`-cell (each lifted to `Type u`). -/
@@ -539,47 +418,18 @@ private noncomputable def openCellsHomeomorph
       (TauCeti.iUnionOpenCellHomeomorph (C := S) n).symm.trans <|
         Homeomorph.sigmaCongrRight fun _ ↦ (Homeomorph.ulift : ULift.{u} _ ≃ₜ _).symm
 
-/-- Distributing an open subset across a disjoint union of `ULift`-ed copies of a space. -/
-private def sigmaULiftSubtypeHomeomorph {κ : Type u} {α : Type*} [TopologicalSpace α]
-    {P : Set α} (hP : IsOpen P) :
+/-- Distributing a subset across a disjoint union of `ULift`-ed copies of a space. -/
+private noncomputable def sigmaULiftSubtypeHomeomorph {κ : Type u} {α : Type*}
+    [TopologicalSpace α] (P : Set α) :
     ({p : Σ _ : κ, ULift.{u} α | p.2.down ∈ P} : Set (Σ _ : κ, ULift.{u} α)) ≃ₜ
-    Σ _ : κ, ULift.{u} P where
-  toFun p := ⟨p.val.1, ⟨⟨p.val.2.down, p.property⟩⟩⟩
-  invFun q := ⟨⟨q.1, ⟨q.2.down.val⟩⟩, q.2.down.property⟩
-  left_inv _ := rfl
-  right_inv _ := rfl
-  continuous_toFun := by
-    rw [continuous_def]
-    intro W hW
-    let inv : (Σ _ : κ, ULift.{u} P) → Σ _ : κ, ULift.{u} α := fun q ↦ ⟨q.1, ⟨q.2.down.val⟩⟩
-    have hopen : IsOpen (inv '' W) := isOpen_sigma_iff.2 fun j ↦ by
-      have hj : IsOpen (Sigma.mk j ⁻¹' W) := isOpen_sigma_iff.1 hW j
-      have hsub : IsOpen (Subtype.val '' (ULift.up ⁻¹'
-          (Sigma.mk (β := fun _ : κ ↦ ULift.{u} P) j ⁻¹' W))) :=
-        hP.isOpenEmbedding_subtypeVal.isOpenMap _ (hj.preimage continuous_uliftUp)
-      have heq : Sigma.mk j ⁻¹' (inv '' W) =
-          ULift.down ⁻¹' (Subtype.val '' (ULift.up ⁻¹'
-            (Sigma.mk (β := fun _ : κ ↦ ULift.{u} P) j ⁻¹' W))) := by
-        ext ⟨y⟩
-        simp [inv]
-      exact heq ▸ hsub.preimage continuous_uliftDown
-    have hpre : (Subtype.val ⁻¹' (inv '' W)) =
-        (fun p : ({p : Σ _ : κ, ULift.{u} α | p.2.down ∈ P} : Set _) ↦
-          (⟨p.val.1, ⟨⟨p.val.2.down, p.property⟩⟩⟩ : Σ _ : κ, ULift.{u} P)) ⁻¹' W := by
-      ext ⟨⟨j, ⟨y⟩⟩, hy⟩
-      simp only [Set.mem_preimage, Set.mem_image, inv]
-      constructor
-      · rintro ⟨⟨j', ⟨⟨y', hy'⟩⟩⟩, hW, heq⟩
-        cases heq
-        exact hW
-      · intro hW
-        exact ⟨⟨j, ⟨⟨y, hy⟩⟩⟩, hW, rfl⟩
-    exact hpre ▸ hopen.preimage continuous_subtypeVal
-  continuous_invFun :=
-    (continuous_sigma fun j ↦
-      (continuous_sigmaMk (i := j)).comp
-        (continuous_uliftUp.comp (continuous_subtypeVal.comp continuous_uliftDown))
-    ).subtype_mk _
+    Σ _ : κ, ULift.{u} P :=
+  (Homeomorph.setCongr (by ext ⟨_, _⟩; simp :
+    ({p : Σ _ : κ, ULift.{u} α | p.2.down ∈ P} : Set (Σ _ : κ, ULift.{u} α)) =
+      Set.univ.sigma fun _ : κ ↦ ULift.down ⁻¹' P)).trans <|
+    (Homeomorph.Set.univSigma fun _ : κ ↦ ULift.down ⁻¹' P).trans <|
+      Homeomorph.sigmaCongrRight fun _ ↦
+        (Homeomorph.ulift.subtype (p := (· ∈ ULift.down ⁻¹' P)) (q := (· ∈ P))
+          fun _ ↦ Iff.rfl).trans (Homeomorph.ulift : ULift.{u} P ≃ₜ P).symm
 
 /-- The intersection of the open skeletal neighbourhood with the open `n`-cells is homeomorphic
 to the disjoint union of the open annuli `2⁻¹ < ‖y‖ < 1`, one for each `n`-cell. -/
@@ -593,7 +443,6 @@ private noncomputable def openCellsAnnulusHomeomorph
       ULift.{u} {y : ball (0 : Fin n → ℝ) 1 // (2 : ℝ)⁻¹ < ‖(y : Fin n → ℝ)‖} := by
   let eV := openCellsHomeomorph S n
   let A : Set (ball (0 : Fin n → ℝ) 1) := {y | (2 : ℝ)⁻¹ < ‖(y : Fin n → ℝ)‖}
-  have hA : IsOpen A := isOpen_lt continuous_const (continuous_norm.comp continuous_subtypeVal)
   let P : Set (Σ _ : Topology.RelCWComplex.cell S n, ULift.{u} (ball (0 : Fin n → ℝ) 1)) :=
     {p | p.2.down ∈ A}
   have heV_symm_val (p : Σ _ : Topology.RelCWComplex.cell S n,
@@ -629,7 +478,7 @@ private noncomputable def openCellsAnnulusHomeomorph
         (eV.continuous.comp (continuous_subtypeVal.subtype_mk _)).subtype_mk _
       continuous_invFun :=
         (continuous_subtypeVal.comp (eV.symm.continuous.comp continuous_subtypeVal)).subtype_mk _ }
-  exact e1.trans (sigmaULiftSubtypeHomeomorph hA)
+  exact e1.trans (sigmaULiftSubtypeHomeomorph A)
 
 end CWHelpers
 

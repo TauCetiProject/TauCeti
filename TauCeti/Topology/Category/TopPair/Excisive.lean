@@ -12,9 +12,10 @@ public import TauCeti.Topology.Category.TopPair
 
 A morphism `g : (V, C) ⟶ (X, B)` in `TopPair` is excisive (`TopPair.IsExcisive`) when it is an
 embedding, `g(C) = g(V) ∩ B`, and `closure (g(V)ᶜ) ⊆ interior B`. This file supplies the
-embedding criterion (`TopPair.isExcisive_of_isEmbedding`) and its main instance: for subsets `U`
-and `V` of a space `X` whose interiors cover `X`, the inclusion `(U, U ∩ V) ⟶ (X, V)`
-(`TopPair.interInclusion`) is excisive (`TopPair.isExcisive_interInclusion`).
+embedding criterion (`TopPair.isExcisive_of_isEmbedding`) and its instance for preimage
+restrictions (`TopPair.isExcisive_restrictPreimagePairMap`): for `π : X → Y`, `Z : Set X`, and
+`S : Set Y` such that the interiors of `π ⁻¹' S` and `Z` cover `X`, the inclusion
+`TopCat.restrictPreimagePairMap π Z S : (π ⁻¹' S, π ⁻¹' S ∩ Z) ⟶ (X, Z)` is excisive.
 -/
 
 public section
@@ -42,41 +43,22 @@ lemma isExcisive_of_isEmbedding {V X : TopPair.{u}} (g : V ⟶ X)
       obtain ⟨v, rfl⟩ := hsnd x hy
       exact ⟨v, rfl⟩
   closure_range_fst_compl := by
-    refine (closure_minimal (Set.compl_subset_compl.2 interior_subset)
-      isOpen_interior.isClosed_compl).trans ?_
-    intro y hy
-    have hmem : y ∈ interior (Set.range (Hom.fst g)) ∪ interior (Set.range X.map) :=
-      hcov.symm ▸ Set.mem_univ y
-    exact hmem.resolve_left hy
+    rw [closure_compl, Set.compl_subset_iff_union]
+    exact hcov
 
-/-- The inclusion of pairs `(U, U ∩ V) ⟶ (X, V)` for subsets `U` and `V` of `X`. -/
-def interInclusion {X : TopCat.{u}} (U V : Set X) :
-    ofInclusion (X := X) (Set.inter_subset_left : U ∩ V ⊆ U) ⟶ ofSubset V :=
-  ofHom (TopCat.ofHom (ContinuousMap.subtypeVal U))
-    (TopCat.ofHom (ContinuousMap.inclusion Set.inter_subset_right)) rfl
-
-@[simp]
-lemma interInclusion_fst {X : TopCat.{u}} (U V : Set X) :
-    Hom.fst (interInclusion U V) = TopCat.ofHom (ContinuousMap.subtypeVal U) :=
-  (rfl)
-
-@[simp]
-lemma interInclusion_snd {X : TopCat.{u}} (U V : Set X) :
-    Hom.snd (interInclusion U V) =
-      TopCat.ofHom (ContinuousMap.inclusion Set.inter_subset_right) :=
-  (rfl)
-
-/-- For subsets `U` and `V` of `X` whose interiors cover `X`, the inclusion
-`(U, U ∩ V) ⟶ (X, V)` is excisive. -/
-lemma isExcisive_interInclusion {X : TopCat.{u}} {U V : Set X}
-    (hUV : interior U ∪ interior V = Set.univ) :
-    IsExcisive (interInclusion U V) := by
-  refine isExcisive_of_isEmbedding (interInclusion U V) Topology.IsEmbedding.subtypeVal ?_ ?_
-  · rintro ⟨x, hxU⟩ hx
-    rw [range_ofSubset_map] at hx
+/-- For `π : X → Y`, `Z : Set X`, and `S : Set Y`, if the interiors of `π ⁻¹' S` and `Z` cover
+`X`, then `TopCat.restrictPreimagePairMap π Z S : (π ⁻¹' S, π ⁻¹' S ∩ Z) ⟶ (X, Z)` is
+excisive. -/
+lemma isExcisive_restrictPreimagePairMap {X : TopCat.{u}} {Y : Type*} (π : X → Y)
+    {Z : Set X} {S : Set Y} (h : interior (π ⁻¹' S) ∪ interior Z = Set.univ) :
+    IsExcisive (TopCat.restrictPreimagePairMap π Z S) := by
+  refine isExcisive_of_isEmbedding _
+    (by rw [TopCat.restrictPreimagePairMap_fst]; exact Topology.IsEmbedding.subtypeVal) ?_ ?_
+  · rintro ⟨x, hxS⟩ hx
+    rw [range_ofSubset_map, TopCat.restrictPreimagePairMap_fst_apply] at hx
     rw [range_ofInclusion_map]
-    exact ⟨hxU, hx⟩
-  · rw [range_ofSubset_map, interInclusion_fst]
-    exact (congrArg (fun s ↦ interior s ∪ interior V) Subtype.range_coe).trans hUV
+    exact ⟨hxS, hx⟩
+  · rw [range_ofSubset_map, TopCat.restrictPreimagePairMap_fst]
+    exact (congrArg (fun s ↦ interior s ∪ interior Z) Subtype.range_coe).trans h
 
 end TopPair
