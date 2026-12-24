@@ -51,9 +51,7 @@ theorem range_rayClassArtinMap_comp_narrowEquivNarrowClassGroup_symm_comp_relNor
     ((rayClassArtinMap _ h).comp (narrowEquivNarrowClassGroup.symm.toMonoidHom.comp
       (NarrowClassGroup.relNorm K (L := L)))).range =
         (restrictRestrictAlgEquivMapHom K H L M).range := by
-  have : IsMulCommutative Gal(M/L) :=
-    ⟨⟨fun σ τ ↦ (algEquiv_commute_of_isAbelianGalois _ _).of_map hinj⟩⟩
-  have : IsAbelianGalois L M := ⟨⟩
+  have : IsAbelianGalois L M := hinj.isAbelianGalois_of_restrictRestrictAlgEquivMapHom
   have hs : ∀ w : HeightOneSpectrum (𝓞 L),
       w.under (𝓞 K) ∈ (narrowModulus K).support → w ∈ (narrowModulus L).support := by simp
   have hM : IsAdmissibleModulus L M (narrowModulus L) :=
