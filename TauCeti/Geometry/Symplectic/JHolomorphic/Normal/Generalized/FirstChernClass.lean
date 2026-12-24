@@ -432,8 +432,8 @@ evalFundamentalClass_firstChernClass_eq_eulerChar_add_totalCriticalPointOrder_ad
     evalFundamentalClass_firstChernClass_generalizedTangentComplexStructure hJu hne ℂ]
 
 /-- **The normal degree of an immersed curve.** For a nonconstant immersed closed pseudoholomorphic
-curve `u : S → N`, the first Chern number of the generalized normal bundle is
-`c₁(N_u)[S] = c₁(u) - χ(S)`. -/
+curve `u : S → N` in a Hausdorff `σ`-compact manifold, the first Chern number of the generalized
+normal bundle is `c₁(N_u)[S] = c₁(u) - χ(S)`. -/
 theorem evalFundamentalClass_firstChernClass_generalizedNormal_eq_curveChernNumber_sub_eulerChar
     (himm : ∀ x, Function.Injective (mfderiv 𝓘(ℝ, ℂ) I u x)) :
     letI := (generalizedNormalPrebundle hJu hne).totalSpaceTopology

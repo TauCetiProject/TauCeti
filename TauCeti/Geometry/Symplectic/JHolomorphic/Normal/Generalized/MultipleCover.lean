@@ -13,9 +13,10 @@ import TauCeti.Geometry.Symplectic.JHolomorphic.GeneralizedTangent.Naturality
 /-!
 # The generalized normal bundle of a multiple cover
 
-Let `u : S → N` be a nonconstant closed pseudoholomorphic curve in an almost complex manifold and
-`φ : T → S` a finite holomorphic map onto its domain. The first Chern number of the generalized
-normal bundle `N_(u ∘ φ)` of the multiple cover `u ∘ φ` is `deg φ` times that of `N_u`
+Let `u : S → N` be a nonconstant closed pseudoholomorphic curve in a Hausdorff `σ`-compact almost
+complex manifold and `φ : T → S` a finite holomorphic map onto its domain. The first Chern number
+of the generalized normal bundle `N_(u ∘ φ)` of the multiple cover `u ∘ φ` is `deg φ` times that of
+`N_u`
 (`TauCeti.evalFundamentalClass_firstChernClass_generalizedNormal_comp`), whether or not `u` has
 critical points. This combines the splittings `c₁(u) = χ(S) + Z(du) + c₁(N_u)` and
 `c₁(u ∘ φ) = χ(T) + Z(d(u ∘ φ)) + c₁(N_(u ∘ φ))` with `c₁(u ∘ φ) = deg φ · c₁(u)`, the
@@ -49,8 +50,9 @@ variable {S : Type} [TopologicalSpace S] [ChartedSpace ℂ S] [IsManifold 𝓘(�
   {J : SmoothAlmostComplexStructure I N} {u : C^∞⟮𝓘(ℝ, ℂ), S; I, N⟯}
 
 /-- **The normal degree of a multiple cover.** Let `u` be a nonconstant closed pseudoholomorphic
-curve and `φ` a finite holomorphic map onto its domain. The first Chern number of the generalized
-normal bundle of `u ∘ φ` is `deg φ` times that of the generalized normal bundle of `u`. -/
+curve in a Hausdorff `σ`-compact manifold and `φ` a finite holomorphic map onto its domain. The
+first Chern number of the generalized normal bundle of `u ∘ φ` is `deg φ` times that of the
+generalized normal bundle of `u`. -/
 theorem evalFundamentalClass_firstChernClass_generalizedNormal_comp
     (G : Type) [NormedAddCommGroup G] [NormedSpace ℂ G] [FiniteDimensional ℂ G]
     [Fact (finrank ℝ (Fin (finrank ℝ E - 2) → ℝ) = 2 * finrank ℂ G)]

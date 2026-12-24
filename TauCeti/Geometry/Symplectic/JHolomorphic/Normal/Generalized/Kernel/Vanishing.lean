@@ -21,8 +21,9 @@ solutions of such an equation, a nonzero solution has a nonnegative number of ze
 multiplicity, equal to the first Chern number of `N_u`. Hence `ker D_u^N = 0` when
 `c₁(N_u)[S] < 0` (`TauCeti.generalizedNormalKernel_eq_bot_of_evalFundamentalClass_neg`).
 
-If `φ` is a finite holomorphic map onto `S`, then `c₁(N_(u ∘ φ)) = deg φ · c₁(N_u)`. So when
-`c₁(N_u)[S] < 0`, the normal kernels of all multiple covers of `u` vanish as well
+Let `N` be Hausdorff and `σ`-compact. If `φ` is a finite holomorphic map onto `S`, then
+`c₁(N_(u ∘ φ)) = deg φ · c₁(N_u)`. So when `c₁(N_u)[S] < 0`, the normal kernels of all multiple
+covers of `u` vanish as well
 (`TauCeti.generalizedNormalKernel_comp_eq_bot_of_evalFundamentalClass_neg`).
 
 ## Main results
@@ -95,8 +96,8 @@ theorem generalizedNormalKernel_eq_bot_of_evalFundamentalClass_neg (hE : finrank
     (hν'.of_le (by simp)) hD
 
 /-- **The normal kernels of multiple covers vanish in negative degree.** Let `u : S → N` be a
-nonconstant closed pseudoholomorphic curve in an almost complex four-manifold with
-`c₁(N_u)[S] < 0`. Then `ker D_(u ∘ φ)^N = 0` for every finite holomorphic map `φ` onto `S`. The
+nonconstant closed pseudoholomorphic curve in a Hausdorff `σ`-compact almost complex four-manifold
+with `c₁(N_u)[S] < 0`. Then `ker D_(u ∘ φ)^N = 0` for every finite holomorphic map `φ` onto `S`. The
 genus of `S` is arbitrary, and `u` may have critical points. -/
 theorem generalizedNormalKernel_comp_eq_bot_of_evalFundamentalClass_neg
     {T : Type} [TopologicalSpace T] [ChartedSpace ℂ T] [IsManifold 𝓘(ℂ) ∞ T] [T2Space T]

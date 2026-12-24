@@ -31,8 +31,9 @@ Super-rigidity is invariant under biholomorphisms of the source, since the multi
 `u ∘ ψ` are multiple covers of `u`, and under diffeomorphisms of the target intertwining the almost
 complex structures, since those identify the kernels of the normal operators.
 
-In real dimension four `N_(u ∘ φ)` is a complex line bundle, with first Chern number `deg φ` times
-that of `N_u`, which is `c₁(u) - χ(S)` for an immersed `u`
+Let `N` be Hausdorff and `σ`-compact, of real dimension four. Then `N_(u ∘ φ)` is a complex line
+bundle, with first Chern number `deg φ` times that of `N_u`, which is `c₁(u) - χ(S)` for an
+immersed `u`
 (`evalFundamentalClass_firstChernClass_generalizedNormal_eq_curveChernNumber_sub_eulerChar`). For an
 immersed simple sphere with `c₁(u) = 1`, for example an embedded sphere of self-intersection `-1`,
 the first Chern number of `N_(u ∘ φ)` is therefore `-deg φ < 0`, so by the zero count for solutions
@@ -52,7 +53,7 @@ for every `J` for which it is pseudoholomorphic.
   of the tangent bundle of the target.
 * `TauCeti.isSuperRigid_of_genus_eq_zero_of_curveChernNumber_eq_one` and its variant assuming
   instead that the generalized normal bundle has first Chern number `-1`: exceptional spheres in
-  almost complex four-manifolds are super-rigid.
+  Hausdorff `σ`-compact almost complex four-manifolds are super-rigid.
 
 ## References
 
@@ -96,9 +97,9 @@ variable (J u) in
 is **super-rigid** when it is simple, an immersion, of virtual dimension `d₀(u) = 0`, and for
 every closed connected Riemann surface `S'` and every finite holomorphic map `φ : S' → S` the
 normal Cauchy–Riemann operator of `u ∘ φ` has trivial kernel on smooth sections. Simplicity is
-stated as the existence of an injective point; for nonconstant closed curves this is equivalent to
-not factoring through a finite holomorphic map of degree greater than one
-(`TauCeti.isSomewhereInjective_iff_forall_degree_eq_one`). -/
+stated as the existence of an injective point; for nonconstant closed curves in a Hausdorff
+manifold this is equivalent to not factoring through a finite holomorphic map of degree greater than
+one (`TauCeti.isSomewhereInjective_iff_forall_degree_eq_one`). -/
 structure IsSuperRigid [ConnectedSpace S] : Prop where
   /-- The curve is pseudoholomorphic. -/
   isPseudoholomorphic : IsPseudoholomorphic (ofComplexManifold ℂ S) J u
@@ -229,10 +230,10 @@ theorem isSuperRigid_iff_of_model (G₁ : Type) [NormedAddCommGroup G₁] [Norme
 
 variable [T2Space N] [SigmaCompactSpace N]
 
-/-- **Exceptional spheres are super-rigid.** A simple immersed pseudoholomorphic sphere in an
-almost complex four-manifold with Chern number `1`, such as an embedded sphere of self-intersection
-`-1`, is super-rigid, for every almost complex structure for which it is pseudoholomorphic: the
-normal bundle of a `d`-fold multiple cover has degree `-d < 0`. -/
+/-- **Exceptional spheres are super-rigid.** A simple immersed pseudoholomorphic sphere in a
+Hausdorff `σ`-compact almost complex four-manifold with Chern number `1`, such as an embedded sphere
+of self-intersection `-1`, is super-rigid, for every almost complex structure for which it is
+pseudoholomorphic: the normal bundle of a `d`-fold multiple cover has degree `-d < 0`. -/
 theorem isSuperRigid_of_genus_eq_zero_of_curveChernNumber_eq_one (hE : finrank ℝ E = 4)
     (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u)
     (hinj : IsSomewhereInjective 𝓘(ℝ, ℂ) I u) (himm : ∀ x, Injective (mfderiv 𝓘(ℝ, ℂ) I u x))
@@ -252,9 +253,9 @@ theorem isSuperRigid_of_genus_eq_zero_of_curveChernNumber_eq_one (hE : finrank �
   norm_num
 
 /-- **Spheres of normal degree `-1` are super-rigid.** A simple immersed pseudoholomorphic sphere
-in an almost complex four-manifold whose generalized normal bundle has first Chern number `-1`,
-such as an embedded sphere of self-intersection `-1`, is super-rigid, for every almost complex
-structure for which it is pseudoholomorphic. -/
+in a Hausdorff `σ`-compact almost complex four-manifold whose generalized normal bundle has first
+Chern number `-1`, such as an embedded sphere of self-intersection `-1`, is super-rigid, for every
+almost complex structure for which it is pseudoholomorphic. -/
 theorem
 isSuperRigid_of_genus_eq_zero_of_evalFundamentalClass_firstChernClass_generalizedNormal_eq_neg_one
     (hE : finrank ℝ E = 4) (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u)
