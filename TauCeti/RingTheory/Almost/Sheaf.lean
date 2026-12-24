@@ -28,7 +28,7 @@ category, `IsIdempotentElem.isSerreClass_smul_id_eq_zero`.
 
 ## Main results
 
-* `TauCeti.Almost.BasicSetup.sheafAlmostZero_iff_smul_id`: a sheaf is almost zero iff every
+* `TauCeti.Almost.BasicSetup.sheafAlmostZero_iff_smul_id_eq_zero`: a sheaf is almost zero iff every
   element of `m` acts on it by zero.
 * `TauCeti.Almost.BasicSetup.sheafAlmostZero_isSerreClass`: almost zero sheaves form a Serre class.
 
@@ -64,7 +64,7 @@ theorem sheafAlmostZero_iff {F : Sheaf J (ModuleCat.{v} V)} :
 
 /-- A sheaf of `V`-modules is almost zero iff every element of the ideal of the setup acts on it by
 zero. -/
-theorem sheafAlmostZero_iff_smul_id {F : Sheaf J (ModuleCat.{v} V)} :
+theorem sheafAlmostZero_iff_smul_id_eq_zero {F : Sheaf J (ModuleCat.{v} V)} :
     S.sheafAlmostZero J F ↔ ∀ r ∈ S.ideal, r • 𝟙 F = 0 := by
   simp only [sheafAlmostZero_iff, isAlmostZero_iff]
   constructor
@@ -83,7 +83,7 @@ instance sheafAlmostZero_isSerreClass [HasSheafify J (ModuleCat.{v} V)] :
     (S.sheafAlmostZero J).IsSerreClass := by
   have : S.sheafAlmostZero J =
       fun F : Sheaf J (ModuleCat.{v} V) ↦ ∀ r ∈ S.ideal, r • 𝟙 F = 0 :=
-    funext fun _ ↦ propext S.sheafAlmostZero_iff_smul_id
+    funext fun _ ↦ propext S.sheafAlmostZero_iff_smul_id_eq_zero
   rw [this]
   exact S.isIdempotentElem.isSerreClass_smul_id_eq_zero
 
