@@ -287,13 +287,11 @@ theorem injective_of_injOn_neighborSet (f : G →g H) (hG : G.Preconnected) (hH 
   -- The image of a path has no backtracking, so it is a path in the acyclic graph `H`.
   have hq : (p.map f).IsPath := (hH.isPath_iff_isChain _).2 <| isChain_edges_map f hf _ <|
     (Walk.edges_nodup_of_support_nodup ((Walk.isPath_def _).1 hp)).isChain
-  -- A path whose endpoints agree has length zero.
-  have key : ∀ {u v : W} (q : H.Walk u v), q.IsPath → u = v → q.length = 0 := by
-    intro u v q hq huv
-    cases q with
-    | nil => rfl
-    | cons h q => exact absurd (huv ▸ q.end_mem_support) ((Walk.cons_isPath_iff h q).1 hq).2
-  exact Walk.eq_of_length_eq_zero ((Walk.length_map f p).symm.trans (key _ hq hab))
+  -- A path whose endpoints agree is the empty walk.
+  have hnil := Walk.length_eq_zero_iff.2 <|
+    Walk.isPath_iff_nil.1 ((Walk.isPath_copy _ rfl hab.symm).2 hq)
+  rw [Walk.length_copy, Walk.length_map] at hnil
+  exact Walk.eq_of_length_eq_zero hnil
 
 /-- The identity homomorphism is a covering. -/
 @[simp]

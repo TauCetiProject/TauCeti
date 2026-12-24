@@ -5,10 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Combinatorics.SimpleGraph.Acyclic
 public import Mathlib.Combinatorics.SimpleGraph.Finite
+public import TauCeti.Algebra.Cluster.ExchangeGraph
 import Mathlib.Data.Set.Card
-import TauCeti.Combinatorics.SimpleGraph.Acyclic
 import TauCeti.Combinatorics.SimpleGraph.Covering
 
 /-!
@@ -30,10 +29,13 @@ is the model against which the spectra of large regular graphs are compared.
 
 ## Main definitions
 
-* `TauCeti.RegularTreeVertex k`: the reduced words over `Fin k`.
+* `TauCeti.RegularTreeVertex k`: the reduced words over `Fin k`, that is
+  `LinearAlgebra.FreeProduct.ReducedWord (Fin k)`.
 * `TauCeti.RegularTreeVertex.prepend a x`: prepend the letter `a` to `x`, with cancellation.
 * `TauCeti.regularTree k`: the `k`-regular tree on the reduced words.
 * `TauCeti.regularTreeRoot k`: its root, the empty word.
+* `TauCeti.regularTreeIsoMutationTree k`: reversing words, an isomorphism onto the mutation tree
+  `TauCeti.Mutation.mutationTree (Fin k)`.
 
 ## Main results
 
@@ -49,6 +51,11 @@ is the model against which the spectra of large regular graphs are compared.
 
 ## Implementation notes
 
+The mutation tree joins a reduced word to the words obtained by appending a letter or removing the
+last letter, so reversing words identifies it with `regularTree k`. That it is a tree is
+transported along this isomorphism, and `TauCeti.RegularTreeVertex.prepend a` is the mirror image
+of the mutation step `LinearAlgebra.FreeProduct.ReducedWord.step a`.
+
 For the uniqueness, numberings of the neighbourhoods of a tree `T` by `Fin k` determine,
 level by level from a base vertex, a homomorphism from `regularTree k` to `T` that maps every
 neighbourhood bijectively onto a neighbourhood. Such a covering of an acyclic graph by a connected
@@ -62,43 +69,48 @@ graph is injective (`SimpleGraph.Hom.injective_of_injOn_neighborSet`), hence an 
 
 public section
 
-open SimpleGraph
+open SimpleGraph LinearAlgebra.FreeProduct
 
 namespace TauCeti
 
 /-- The vertices of the `k`-regular tree: the reduced words over the alphabet `Fin k`, the lists
 of letters in which no two adjacent letters are equal. -/
-@[ext]
-structure RegularTreeVertex (k : ℕ) where
-  /-- The underlying list of letters. -/
-  word : List (Fin k)
-  /-- No two adjacent letters are equal. -/
-  isChain_word : word.IsChain (· ≠ ·)
-  deriving DecidableEq
+abbrev RegularTreeVertex (k : ℕ) : Type :=
+  LinearAlgebra.FreeProduct.ReducedWord (Fin k)
 
 /-- The root of the `k`-regular tree, the empty word. -/
-def regularTreeRoot (k : ℕ) : RegularTreeVertex k :=
-  ⟨[], List.isChain_nil⟩
-
-@[simp]
-theorem word_regularTreeRoot (k : ℕ) : (regularTreeRoot k).word = [] :=
-  (rfl)
-
-instance (k : ℕ) : Inhabited (RegularTreeVertex k) :=
-  ⟨regularTreeRoot k⟩
+abbrev regularTreeRoot (k : ℕ) : RegularTreeVertex k :=
+  .nil
 
 /-- The `k`-regular tree: a reduced word is adjacent to the words obtained by prepending a letter
 to it or by removing its first letter. -/
 def regularTree (k : ℕ) : SimpleGraph (RegularTreeVertex k) :=
-  fromRel fun x y ↦ ∃ a, y.word = a :: x.word
+  fromRel fun x y ↦ ∃ a, y.toList = a :: x.toList
 
 /-- **The adjacency criterion.** Two reduced words are adjacent in the regular tree iff one is the
 other with a letter prepended. Such words have different lengths, so they are distinct. -/
 @[simp]
 theorem regularTree_adj {k : ℕ} {x y : RegularTreeVertex k} :
-    (regularTree k).Adj x y ↔ (∃ a, y.word = a :: x.word) ∨ ∃ a, x.word = a :: y.word := by
+    (regularTree k).Adj x y ↔ (∃ a, y.toList = a :: x.toList) ∨ ∃ a, x.toList = a :: y.toList := by
   rw [regularTree, fromRel_adj, and_iff_right_iff_imp]
   rintro (⟨a, h⟩ | ⟨a, h⟩) rfl <;> simp at h
+
+/-- Reversing words is an isomorphism from the regular tree `regularTree k`, in which letters are
+prepended, onto the mutation tree `TauCeti.Mutation.mutationTree (Fin k)`, in which letters are
+appended. -/
+def regularTreeIsoMutationTree (k : ℕ) : regularTree k ≃g Mutation.mutationTree (Fin k) where
+  toFun := ReducedWord.reverse
+  invFun := ReducedWord.reverse
+  left_inv := ReducedWord.reverse_reverse
+  right_inv := ReducedWord.reverse_reverse
+  map_rel_iff' {x y} := by
+    simp only [Equiv.coe_fn_mk, Mutation.mutationTree_adj_iff, ← List.reverse_cons,
+      List.reverse_inj, regularTree_adj]
+
+@[simp]
+theorem regularTreeIsoMutationTree_apply {k : ℕ} (x : RegularTreeVertex k) :
+    regularTreeIsoMutationTree k x = x.reverse :=
+  (rfl)
 
 namespace RegularTreeVertex
 
@@ -106,41 +118,30 @@ variable {k : ℕ}
 
 /-- Prepend the letter `a` to the reduced word `x`, cancelling it against the first letter of `x`
 when that letter is `a`. This is left multiplication by the generator `a` in the free product of
-`k` copies of `ℤ/2ℤ`. -/
-def prepend (a : Fin k) : RegularTreeVertex k → RegularTreeVertex k
-  | ⟨[], _⟩ => ⟨[a], List.isChain_singleton a⟩
-  | ⟨b :: l, h⟩ =>
-    if hab : a = b then ⟨l, h.tail⟩ else ⟨a :: b :: l, h.cons_cons hab⟩
-
-theorem word_prepend (a : Fin k) (x : RegularTreeVertex k) :
-    (prepend a x).word = if x.word.head? = some a then x.word.tail else a :: x.word := by
-  obtain ⟨_ | ⟨b, l⟩, h⟩ := x
-  · rfl
-  · by_cases hab : a = b
-    · subst hab
-      simp [prepend]
-    · simp [prepend, hab, Ne.symm hab]
+`k` copies of `ℤ/2ℤ`, and the mirror image of the mutation step
+`LinearAlgebra.FreeProduct.ReducedWord.step a`, which acts on the last letter. -/
+def prepend (a : Fin k) (x : RegularTreeVertex k) : RegularTreeVertex k :=
+  (ReducedWord.step a x.reverse).reverse
 
 @[simp]
-theorem word_prepend_of_head?_eq (a : Fin k) {x : RegularTreeVertex k}
-    (hx : x.word.head? = some a) : (prepend a x).word = x.word.tail := by
-  simp [word_prepend, hx]
+theorem toList_prepend_of_head?_eq (a : Fin k) {x : RegularTreeVertex k}
+    (hx : x.toList.head? = some a) : (prepend a x).toList = x.toList.tail := by
+  rw [prepend, ReducedWord.toList_reverse,
+    ReducedWord.toList_step_of_getLast?_eq (by rwa [ReducedWord.toList_reverse,
+      List.getLast?_reverse]), List.dropLast_reverse, List.reverse_reverse]
 
 @[simp]
-theorem word_prepend_of_head?_ne (a : Fin k) {x : RegularTreeVertex k}
-    (hx : x.word.head? ≠ some a) : (prepend a x).word = a :: x.word := by
-  simp [word_prepend, hx]
+theorem toList_prepend_of_head?_ne (a : Fin k) {x : RegularTreeVertex k}
+    (hx : x.toList.head? ≠ some a) : (prepend a x).toList = a :: x.toList := by
+  rw [prepend, ReducedWord.toList_reverse,
+    ReducedWord.toList_step_of_getLast?_ne (by rwa [ReducedWord.toList_reverse,
+      List.getLast?_reverse]), List.reverse_append, ReducedWord.toList_reverse,
+    List.reverse_reverse, List.reverse_singleton, List.singleton_append]
 
 /-- Prepending the same letter twice cancels. -/
 @[simp]
 theorem prepend_prepend (a : Fin k) (x : RegularTreeVertex k) : prepend a (prepend a x) = x := by
-  obtain ⟨_ | ⟨b, _ | ⟨c, l⟩⟩, h⟩ := x
-  · simp [prepend]
-  · by_cases hab : a = b <;> simp [prepend, hab]
-  · by_cases hab : a = b
-    · subst hab
-      simp [prepend, (List.isChain_cons_cons.mp h).1]
-    · simp [prepend, hab]
+  simp [prepend]
 
 /-- Prepending a letter is a bijection of the reduced words. -/
 theorem prepend_involutive (a : Fin k) : Function.Involutive (prepend a) :=
@@ -148,46 +149,26 @@ theorem prepend_involutive (a : Fin k) : Function.Involutive (prepend a) :=
 
 /-- Prepending distinct letters to the same reduced word gives distinct words. -/
 theorem prepend_left_injective (x : RegularTreeVertex k) :
-    Function.Injective fun a ↦ prepend a x := by
-  intro a b hab
-  have hw := congrArg word hab
-  simp only at hw
-  rw [word_prepend, word_prepend] at hw
-  split_ifs at hw with ha hb hb
-  · exact Option.some_injective _ (ha.symm.trans hb)
-  · exact absurd (congrArg List.length hw) (by simp)
-  · exact absurd (congrArg List.length hw) (by simp; omega)
-  · exact (List.cons_eq_cons.mp hw).1
+    Function.Injective fun a ↦ prepend a x :=
+  fun _ _ h ↦ ReducedWord.step_inj.1 (ReducedWord.reverse_injective h)
 
 end RegularTreeVertex
 
 open RegularTreeVertex
 
+/-- Adjacency in the regular tree, in terms of `RegularTreeVertex.prepend`. -/
+theorem regularTree_adj_iff_exists_prepend {k : ℕ} {x y : RegularTreeVertex k} :
+    (regularTree k).Adj x y ↔ ∃ a, prepend a x = y := by
+  rw [← (regularTreeIsoMutationTree k).map_adj_iff, regularTreeIsoMutationTree_apply,
+    regularTreeIsoMutationTree_apply, Mutation.mutationTree_adj]
+  refine exists_congr fun a ↦ ?_
+  rw [prepend, ← ReducedWord.reverse_injective.eq_iff, ReducedWord.reverse_reverse]
+
 /-- The neighbours of a reduced word `x` in the regular tree are the words `prepend a x`. -/
 theorem neighborSet_regularTree {k : ℕ} (x : RegularTreeVertex k) :
     (regularTree k).neighborSet x = Set.range fun a ↦ prepend a x := by
   ext y
-  rw [mem_neighborSet, regularTree_adj, Set.mem_range]
-  constructor
-  · rintro (⟨a, h⟩ | ⟨a, h⟩)
-    · refine ⟨a, RegularTreeVertex.ext ?_⟩
-      rw [h, word_prepend_of_head?_ne]
-      intro hx
-      obtain ⟨l, hl⟩ := List.head?_eq_some_iff.mp hx
-      have := y.isChain_word
-      rw [h, hl, List.isChain_cons_cons] at this
-      exact this.1 rfl
-    · exact ⟨a, RegularTreeVertex.ext (by simp [h])⟩
-  · rintro ⟨a, rfl⟩
-    by_cases hx : x.word.head? = some a
-    · obtain ⟨l, hl⟩ := List.head?_eq_some_iff.mp hx
-      exact Or.inr ⟨a, by simp [hl]⟩
-    · exact Or.inl ⟨a, word_prepend_of_head?_ne _ hx⟩
-
-/-- Adjacency in the regular tree, in terms of `RegularTreeVertex.prepend`. -/
-theorem regularTree_adj_iff_exists_prepend {k : ℕ} {x y : RegularTreeVertex k} :
-    (regularTree k).Adj x y ↔ ∃ a, prepend a x = y := by
-  rw [← mem_neighborSet, neighborSet_regularTree, Set.mem_range]
+  rw [mem_neighborSet, regularTree_adj_iff_exists_prepend, Set.mem_range]
 
 /-- Every vertex of the regular tree `regularTree k` has exactly `k` neighbours. -/
 theorem encard_neighborSet_regularTree {k : ℕ} (x : RegularTreeVertex k) :
@@ -204,29 +185,9 @@ theorem isRegularOfDegree_regularTree (k : ℕ) : (regularTree k).IsRegularOfDeg
   rw [← card_neighborSet_eq_degree, ← Nat.card_eq_fintype_card, Nat.card_coe_set_eq,
     Set.ncard_def, encard_neighborSet_regularTree, ENat.toNat_natCast]
 
-/-- Every reduced word is joined to the root by a walk. -/
-private theorem reachable_regularTreeRoot {k : ℕ} (x : RegularTreeVertex k) :
-    (regularTree k).Reachable (regularTreeRoot k) x := by
-  obtain ⟨l, hl⟩ := x
-  induction l with
-  | nil => rfl
-  | cons a l ih =>
-    exact (ih hl.tail).trans (regularTree_adj.mpr (Or.inl ⟨a, rfl⟩)).reachable
-
 /-- The regular tree is a tree. -/
-theorem isTree_regularTree (k : ℕ) : (regularTree k).IsTree := by
-  refine ⟨.mk fun x y ↦ (reachable_regularTreeRoot x).symm.trans (reachable_regularTreeRoot y),
-    isAcyclic_of_forall_adj_le_eq (fun x ↦ x.word.length) ?_⟩
-  -- The only neighbour of a word that is not longer than it is the word without its first letter.
-  have key : ∀ {v u : RegularTreeVertex k}, (regularTree k).Adj v u →
-      u.word.length ≤ v.word.length → u.word = v.word.tail := by
-    intro v u h hle
-    rcases regularTree_adj.mp h with ⟨a, h⟩ | ⟨a, h⟩
-    · rw [h, List.length_cons] at hle
-      omega
-    · simp [h]
-  intro v u w hu hw hule hwle
-  exact RegularTreeVertex.ext ((key hu hule).trans (key hw hwle).symm)
+theorem isTree_regularTree (k : ℕ) : (regularTree k).IsTree :=
+  (regularTreeIsoMutationTree k).isTree_iff.2 Mutation.mutationTree_isTree
 
 end TauCeti
 
@@ -261,24 +222,24 @@ private theorem treeFrame_cons_snd_self (w₀ : W) (e : ∀ v, Fin k ≃ T.neigh
 reached along `x`. -/
 private theorem treeFrame_prepend (w₀ : W) (e : ∀ v, Fin k ≃ T.neighborSet v) (a : Fin k)
     (x : RegularTreeVertex k) :
-    (treeFrame w₀ e (prepend a x).word).fst = (treeFrame w₀ e x.word).snd a := by
-  by_cases hx : x.word.head? = some a
+    (treeFrame w₀ e (prepend a x).toList).fst = (treeFrame w₀ e x.toList).snd a := by
+  by_cases hx : x.toList.head? = some a
   · obtain ⟨l, hl⟩ := List.head?_eq_some_iff.mp hx
-    rw [word_prepend_of_head?_eq _ hx, hl, List.tail_cons, treeFrame_cons_snd_self]
-  · rw [word_prepend_of_head?_ne _ hx, treeFrame_cons_fst]
+    rw [toList_prepend_of_head?_eq _ hx, hl, List.tail_cons, treeFrame_cons_snd_self]
+  · rw [toList_prepend_of_head?_ne _ hx, treeFrame_cons_fst]
 
 /-- The homomorphism from the regular tree attached to a base vertex and numberings of the
 neighbourhoods. -/
 private noncomputable def treeHom (w₀ : W) (e : ∀ v, Fin k ≃ T.neighborSet v) :
     regularTree k →g T where
-  toFun x := (treeFrame w₀ e x.word).fst
+  toFun x := (treeFrame w₀ e x.toList).fst
   map_rel' {x y} h := by
     obtain ⟨a, rfl⟩ := regularTree_adj_iff_exists_prepend.mp h
-    have := ((treeFrame w₀ e x.word).snd a).property
+    have := ((treeFrame w₀ e x.toList).snd a).property
     rwa [← treeFrame_prepend] at this
 
 private theorem treeHom_prepend (w₀ : W) (e : ∀ v, Fin k ≃ T.neighborSet v) (a : Fin k)
-    (x : RegularTreeVertex k) : treeHom w₀ e (prepend a x) = (treeFrame w₀ e x.word).snd a :=
+    (x : RegularTreeVertex k) : treeHom w₀ e (prepend a x) = (treeFrame w₀ e x.toList).snd a :=
   treeFrame_prepend w₀ e a x
 
 private theorem bijOn_treeHom (w₀ : W) (e : ∀ v, Fin k ≃ T.neighborSet v)
@@ -288,12 +249,12 @@ private theorem bijOn_treeHom (w₀ : W) (e : ∀ v, Fin k ≃ T.neighborSet v)
   refine ⟨?_, ?_, ?_⟩
   · rintro _ ⟨a, rfl⟩
     rw [treeHom_prepend]
-    exact ((treeFrame w₀ e x.word).snd a).property
+    exact ((treeFrame w₀ e x.toList).snd a).property
   · rintro _ ⟨a, rfl⟩ _ ⟨b, rfl⟩ h
     rw [treeHom_prepend, treeHom_prepend] at h
-    rw [(treeFrame w₀ e x.word).snd.injective (Subtype.ext h)]
+    rw [(treeFrame w₀ e x.toList).snd.injective (Subtype.ext h)]
   · intro w hw
-    obtain ⟨a, ha⟩ := (treeFrame w₀ e x.word).snd.surjective ⟨w, hw⟩
+    obtain ⟨a, ha⟩ := (treeFrame w₀ e x.toList).snd.surjective ⟨w, hw⟩
     exact ⟨prepend a x, ⟨a, rfl⟩, by rw [treeHom_prepend, ha]⟩
 
 /-- **Uniqueness of the regular tree.** Every tree in which every vertex has exactly `k`
