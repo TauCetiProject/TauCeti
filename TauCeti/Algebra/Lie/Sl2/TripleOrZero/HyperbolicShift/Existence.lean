@@ -163,7 +163,8 @@ private theorem shift_lie_eq_zero {ε : K} (hB : ∀ x y, B y x = ε * B x y) {n
     t.apply_toEnd_f_pow_apply_eq_zero hinv hp hu le_rfl (by tauto)]
   simp
 
-/-- For a hyperbolic pair `u, v` of primitive vectors of weight `n`, the shift operator fixes `u`. -/
+/-- For a hyperbolic pair `u, v` of primitive vectors of weight `n`, the shift operator fixes
+`u`. -/
 private theorem shift_lie_left {ε : K} (hB : ∀ x y, B y x = ε * B x y) {n : ℕ} {u v : M}
     (t : IsSl2TripleOrZero h e f)
     (hu : u ∈ LinearMap.ker (toEnd K (skewAdjointLieSubalgebra B) M e) ⊓

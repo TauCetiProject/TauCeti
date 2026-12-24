@@ -14,6 +14,7 @@ public import TauCeti.LinearAlgebra.QuadraticForm.Radical
 import Mathlib.Tactic.LinearCombination
 import TauCeti.LinearAlgebra.BilinearForm.Basic
 import TauCeti.Algebra.Lie.Dual
+import TauCeti.Algebra.Lie.InvariantForm.Basic
 
 /-!
 # Skew-adjoint Lie algebras
@@ -279,10 +280,8 @@ variable {B : BilinForm R L}
 `B ⁅x, y⁆ z = -B y ⁅x, z⁆`, read with `x` held fixed, says that `ad x` is skew-adjoint for `B`. -/
 theorem ad_mem_skewAdjointSubmodule (hB : B.lieInvariant L) (x : L) :
     _root_.LieAlgebra.ad R L x ∈ B.skewAdjointSubmodule := by
-  rw [LinearMap.mem_skewAdjointSubmodule]
-  intro y z
-  simp only [Pi.neg_apply, _root_.LieAlgebra.ad_apply, map_neg]
-  exact hB x y z
+  rw [LinearMap.mem_skewAdjointSubmodule, LieAlgebra.ad_eq_toEnd]
+  exact hB.isSkewAdjoint_toEnd x
 
 end SkewAdjoint
 

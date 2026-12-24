@@ -70,7 +70,7 @@ variable {ε : R} (hB : ∀ x y, B y x = ε * B x y)
     (B.flip b).smulRight a - ε • (B.flip a).smulRight b := (rfl)
 
 /-- The action of `S(a, b)` on a vector. -/
-theorem skewAdjointOfPair_lie (a b x : V) :
+@[simp] theorem skewAdjointOfPair_lie (a b x : V) :
     ⁅skewAdjointOfPair hB a b, x⁆ = B x b • a - (ε * B x a) • b := by
   simp [LieSubalgebra.coe_bracket_of_module, smul_smul]
 

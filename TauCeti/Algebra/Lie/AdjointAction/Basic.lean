@@ -200,7 +200,7 @@ theorem commute_ad_of_lie_eq_zero {x y : L} (h : ⁅x, y⁆ = 0) :
 theorem lie_mem_range_ad_of_lie_eq_zero {x y z : L} (h : ⁅x, y⁆ = 0)
     (hz : z ∈ LinearMap.range (ad R L x)) : ⁅y, z⁆ ∈ LinearMap.range (ad R L x) := by
   obtain ⟨w, rfl⟩ := hz
-  exact ⟨⁅y, w⁆, by rw [ad_apply, ad_apply, leibniz_lie, h, zero_lie, zero_add]⟩
+  exact ⟨⁅y, w⁆, by simpa only [ad_apply] using lie_lie_comm_of_lie_eq_zero h w⟩
 
 /-- In a center-free Lie algebra, an element whose adjoint is polynomial in `ad x` commutes
 with every element commuting with `x`. -/
