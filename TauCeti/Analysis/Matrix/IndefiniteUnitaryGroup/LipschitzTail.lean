@@ -143,6 +143,39 @@ theorem integralInvIntegralSqMulDivNormPowLeOfBounds
         rw [mul_pow]
         field_simp [hpos.ne', hc'.ne']
 
+/-- **Ball-measure bound from a Lipschitz matrix coefficient and a covering bound.** If
+`f : unitaryGroupOf J → E` satisfies `1 ≤ ‖f 1‖` and `‖f g - f 1‖ ≤ M * ‖g - 1‖` (`0 ≤ M`) and
+`s ↦ ‖f (j s)‖ ^ 2` is `ν`-integrable, then any covering bound of the radius-`R` ball by the
+`(2 * M)⁻¹`-ball around `1` (with factor `(1 + 2 * R ^ 2 / (2 * M)⁻¹) ^ d`) upgrades, via the
+small-ball bound `measureSetOfNormSubOneLeIntegralSq`, to the integral bound with factor
+`(1 + 4 * M * R ^ 2) ^ d`. The covering bound is only required when `0 < (2 * M)⁻¹`. -/
+theorem measureSetOfNormLeMulIntegralSqOfCoverBound (ν : Measure S) (j : S → unitaryGroupOf J)
+    {f : unitaryGroupOf J → E} {M : ℝ} (hM : 0 ≤ M) (hf1 : 1 ≤ ‖f 1‖)
+    (hlip : ∀ g : unitaryGroupOf J, ‖f g - f 1‖ ≤ M * ‖((g : GL n 𝕜) : Matrix n n 𝕜) - 1‖)
+    (hint : Integrable (fun s : S ↦ ‖f (j s)‖ ^ 2) ν)
+    (hcov : ∀ R : ℝ, 0 < (2 * M)⁻¹ →
+      ν {s | ‖(((j s : unitaryGroupOf J) : GL n 𝕜) : Matrix n n 𝕜)‖ ≤ R} ≤
+        ENNReal.ofReal ((1 + 2 * R ^ 2 / (2 * M)⁻¹) ^ finrank ℝ (Matrix n n 𝕜)) *
+          ν {s | ‖(((j s : unitaryGroupOf J) : GL n 𝕜) : Matrix n n 𝕜) - 1‖ ≤ (2 * M)⁻¹})
+    (R : ℝ) :
+    ν {s | ‖(((j s : unitaryGroupOf J) : GL n 𝕜) : Matrix n n 𝕜)‖ ≤ R} ≤
+      ENNReal.ofReal ((1 + 4 * M * R ^ 2) ^ finrank ℝ (Matrix n n 𝕜)) *
+        ENNReal.ofReal (∫ s : S, 4 * ‖f (j s)‖ ^ 2 ∂ν) := by
+  rcases hM.eq_or_lt with rfl | hMpos
+  · simp only [mul_zero, zero_mul, add_zero, one_pow, ENNReal.ofReal_one, one_mul]
+    refine (hint.const_mul 4).measure_le_integral (.of_forall fun s ↦ by positivity) fun s _ ↦ ?_
+    have hsub : ‖f (j s) - f 1‖ ≤ 0 := by simpa only [zero_mul] using hlip (j s)
+    have h1 : 1 ≤ ‖f (j s)‖ := by
+      have htri : ‖f 1‖ - ‖f (j s)‖ ≤ ‖f (j s) - f 1‖ := by
+        simpa only [norm_sub_rev (f 1) (f (j s))] using norm_sub_norm_le (f 1) (f (j s))
+      linarith
+    nlinarith
+  · have h := hcov R (inv_pos.2 (by positivity : 0 < 2 * M))
+    rw [show 1 + 2 * R ^ 2 / (2 * M)⁻¹ = 1 + 4 * M * R ^ 2 by rw [div_inv_eq_mul]; ring] at h
+    exact h.trans (mul_le_mul_right
+      (measureSetOfNormSubOneLeIntegralSq ν j hf1 hlip hint) _)
+
+
 end SmallBall
 
 section InvariantBounds
@@ -165,21 +198,9 @@ theorem measureSetOfNormLeMulIntegralSq (ν : Measure S) [ν.IsMulLeftInvariant]
     ν {s | ‖(((j s : unitaryGroupOf J) : GL n 𝕜) : Matrix n n 𝕜)‖ ≤ R} ≤
       ENNReal.ofReal ((1 + 4 * M * R ^ 2) ^ finrank ℝ (Matrix n n 𝕜)) *
         ENNReal.ofReal (∫ s : S, 4 * ‖f (j s)‖ ^ 2 ∂ν) := by
-  rcases hM.eq_or_lt with rfl | hMpos
-  · simp only [mul_zero, zero_mul, add_zero, one_pow, ENNReal.ofReal_one, one_mul]
-    refine (hint.const_mul 4).measure_le_integral (.of_forall fun s ↦ by positivity) fun s _ ↦ ?_
-    have hsub : ‖f (j s) - f 1‖ ≤ 0 := by simpa only [zero_mul] using hlip (j s)
-    have h1 : 1 ≤ ‖f (j s)‖ := by
-      have htri : ‖f 1‖ - ‖f (j s)‖ ≤ ‖f (j s) - f 1‖ := by
-        simpa only [norm_sub_rev (f 1) (f (j s))] using norm_sub_norm_le (f 1) (f (j s))
-      linarith
-    nlinarith
-  · have hcov := measure_setOf_norm_mul_le_le ν hJ j 1 (R := R)
-      (inv_pos.2 (by positivity : 0 < 2 * M))
-    simp only [one_mul] at hcov
-    rw [show 1 + 2 * R ^ 2 / (2 * M)⁻¹ = 1 + 4 * M * R ^ 2 by rw [div_inv_eq_mul]; ring] at hcov
-    exact hcov.trans (mul_le_mul_right
-      (measureSetOfNormSubOneLeIntegralSq ν j hf1 hlip hint) _)
+  refine measureSetOfNormLeMulIntegralSqOfCoverBound ν j hM hf1 hlip hint (fun R hε ↦ ?_) R
+  have hcov := measure_setOf_norm_mul_le_le ν hJ j 1 (R := R) hε
+  simpa only [one_mul] using hcov
 
 /-- **Ball-measure bound from a Lipschitz matrix coefficient (right-invariant).** Right-invariant
 counterpart of `Matrix.unitaryGroupOf.measureSetOfNormLeMulIntegralSq`. -/
@@ -192,21 +213,9 @@ theorem measureSetOfNormLeMulIntegralSqOfIsMulRightInvariant
     ν {s | ‖(((j s : unitaryGroupOf J) : GL n 𝕜) : Matrix n n 𝕜)‖ ≤ R} ≤
       ENNReal.ofReal ((1 + 4 * M * R ^ 2) ^ finrank ℝ (Matrix n n 𝕜)) *
         ENNReal.ofReal (∫ s : S, 4 * ‖f (j s)‖ ^ 2 ∂ν) := by
-  rcases hM.eq_or_lt with rfl | hMpos
-  · simp only [mul_zero, zero_mul, add_zero, one_pow, ENNReal.ofReal_one, one_mul]
-    refine (hint.const_mul 4).measure_le_integral (.of_forall fun s ↦ by positivity) fun s _ ↦ ?_
-    have hsub : ‖f (j s) - f 1‖ ≤ 0 := by simpa only [zero_mul] using hlip (j s)
-    have h1 : 1 ≤ ‖f (j s)‖ := by
-      have htri : ‖f 1‖ - ‖f (j s)‖ ≤ ‖f (j s) - f 1‖ := by
-        simpa only [norm_sub_rev (f 1) (f (j s))] using norm_sub_norm_le (f 1) (f (j s))
-      linarith
-    nlinarith
-  · have hcov := measure_setOf_norm_mul_le_le_of_isMulRightInvariant ν hJ j 1 (R := R)
-      (inv_pos.2 (by positivity : 0 < 2 * M))
-    simp only [mul_one] at hcov
-    rw [show 1 + 2 * R ^ 2 / (2 * M)⁻¹ = 1 + 4 * M * R ^ 2 by rw [div_inv_eq_mul]; ring] at hcov
-    exact hcov.trans (mul_le_mul_right
-      (measureSetOfNormSubOneLeIntegralSq ν j hf1 hlip hint) _)
+  refine measureSetOfNormLeMulIntegralSqOfCoverBound ν j hM hf1 hlip hint (fun R hε ↦ ?_) R
+  have hcov := measure_setOf_norm_mul_le_le_of_isMulRightInvariant ν hJ j 1 (R := R) hε
+  simpa only [mul_one] using hcov
 
 /-- **Formal-degree-weighted inverse-norm tail bound (left-invariant).** Let `J` be a unitary
 matrix, `ν` a left-invariant measure on `S`, `j : S →* unitaryGroupOf J`, and
