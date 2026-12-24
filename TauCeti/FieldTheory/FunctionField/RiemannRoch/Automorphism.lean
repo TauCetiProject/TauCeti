@@ -29,7 +29,7 @@ fixes.
 ## Main definitions
 
 * `TauCeti.riemannRochSpaceEquivSmul`: the isomorphism `L(D) ≃ₗ[k] L(σ • D)` induced by `σ`.
-* `TauCeti.Divisor.riemannRochSpaceTwistEquiv hF σ u hD`: for `D' = σ • D - div u`, the linear
+* `TauCeti.Divisor.riemannRochSpaceTwistEquiv σ hF u hD`: for `D' = σ • D - div u`, the linear
   isomorphism `f ↦ u σ(f)` from `L(D)` to `L(D')`, with inverse `f ↦ σ⁻¹(u⁻¹ f)`.
 
 ## Main results
