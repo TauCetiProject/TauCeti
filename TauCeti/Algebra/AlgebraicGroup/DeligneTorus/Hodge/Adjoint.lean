@@ -10,7 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.DeligneTorus.Hodge.Invariants
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.BasePoints
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Equivariance
 import TauCeti.Algebra.Lie.BaseChange.Basic
-import TauCeti.Analysis.Complex.Circle.Basic
+import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Values
 
 /-!
 # Adjoint Hodge components for the Deligne torus
@@ -105,7 +105,9 @@ theorem lie_mem_adjointHodgeComponent {h : H ⟶ CommHopfAlgCat.of ℝ S} {p q r
   -- Extension of scalars along `ℂ → ℂ[ℤ²]` is a homomorphism of Lie rings.
   have hφ (x y : ℂ ⊗[ℝ] 𝔤) : LinearMap.rTensor 𝔤 φ.toLinearMap ⁅x, y⁆ =
       ⁅LinearMap.rTensor 𝔤 φ.toLinearMap x, LinearMap.rTensor 𝔤 φ.toLinearMap y⁆ := by
-    simpa only [LinearMap.rTensor_def] using LieAlgebra.ExtendScalars.tensorProduct_map_id_lie φ x y
+    have hid : (LieHom.id : 𝔤 →ₗ⁅ℝ⁆ 𝔤).toLinearMap = LinearMap.id := LinearMap.ext LieHom.id_apply
+    simpa only [LieAlgebra.ExtendScalars.map_apply, hid, ← LinearMap.rTensor_def] using
+      (LieAlgebra.ExtendScalars.map φ (LieHom.id : 𝔤 →ₗ⁅ℝ⁆ 𝔤)).map_lie x y
   rw [hφ]
   -- `rw [smul_lie, lie_smul]` does not find the scalar action on an extension of `𝔤`.
   have hsmul (a b : MonoidAlgebra ℂ (Multiplicative (ℤ × ℤ)))
@@ -209,6 +211,7 @@ theorem adjointRealAction_apply (h : H ⟶ CommHopfAlgCat.of ℝ S) (z : WithCon
   exact LinearMap.congr_fun (Comodule.basePointsRepresentation_corestrict h.hom z) X
 
 /-- The Deligne torus acts on `𝔤` by Lie algebra automorphisms. -/
+@[simp]
 theorem adjointRealAction_lie (h : H ⟶ CommHopfAlgCat.of ℝ S) (z : WithConv (S →ₐ[ℝ] ℝ))
     (X Y : 𝔤) :
     adjointRealAction h z ⁅X, Y⁆ = ⁅adjointRealAction h z X, adjointRealAction h z Y⁆ := by
@@ -227,26 +230,16 @@ theorem baseChange_adjointRealAction_of_mem_adjointHodgeComponent
   exact baseChange_basePointsRepresentation_of_mem_hodgeComponent z
     ((adjointHodgeComponent_def h p q).le hv)
 
-/-- The character of type `(p, q)` takes the value `e^{πi/4}^(q - p)` at `eighthRootPoint`. -/
-private theorem eighthRootPoint_character (p q : ℤ) :
-    ((realPointsMulEquiv eighthRootPoint ^ (-p) *
-      star (realPointsMulEquiv eighthRootPoint) ^ (-q) : ℂˣ) : ℂ) =
-      Complex.exp (Real.pi / 4 * Complex.I) ^ (q - p) := by
-  have hz : Complex.exp (Real.pi / 4 * Complex.I) ∈ Metric.sphere (0 : ℂ) 1 :=
-    mem_sphere_zero_iff_norm.2 (by exact_mod_cast Complex.norm_exp_ofReal_mul_I (Real.pi / 4))
-  rw [← neg_sub_neg, ← Complex.zpow_mul_conj_zpow_of_mem_sphere hz, map_zpow₀, starRingEnd_apply]
-  simp only [Units.val_mul, Units.val_zpow_eq_zpow_val, Units.coe_star,
-    coe_realPointsMulEquiv_eighthRootPoint]
-
 /-- The point `e^{πi/4}` acts on the adjoint Hodge component of type `(p, -p)` by `i^(-p)`. -/
 theorem baseChange_adjointRealAction_eighthRootPoint_of_mem
     {h : H ⟶ CommHopfAlgCat.of ℝ S} {p : ℤ} {v : ℂ ⊗[ℝ] 𝔤}
     (hv : v ∈ adjointHodgeComponent h p (-p)) :
     (adjointRealAction h eighthRootPoint).baseChange ℂ v = Complex.I ^ (-p) • v := by
-  rw [baseChange_adjointRealAction_of_mem_adjointHodgeComponent h _ hv, eighthRootPoint_character,
-    show -p - p = 2 * -p by omega, zpow_mul, zpow_ofNat, ← Complex.exp_natCast_mul]
-  rw [show ((2 : ℕ) : ℂ) * (Real.pi / 4 * Complex.I) = Real.pi / 2 * Complex.I by push_cast; ring,
-    Complex.exp_pi_div_two_mul_I]
+  have hχ := characterGroup_eighthRootPoint (-p) (- -p)
+  rw [characterGroup_apply, complexSplitting_real] at hχ
+  rw [baseChange_adjointRealAction_of_mem_adjointHodgeComponent h _ hv, hχ,
+    show -p - - -p = 2 * -p by omega, zpow_mul, zpow_ofNat, div_mul_eq_mul_div,
+    Complex.exp_pi_mul_I_div_four_sq]
 
 /-- The Lie subalgebra `𝔨` of `𝔤` fixed by the adjoint action of `S(ℝ)` through `h`. It is the Lie
 algebra centralizing `h`. -/

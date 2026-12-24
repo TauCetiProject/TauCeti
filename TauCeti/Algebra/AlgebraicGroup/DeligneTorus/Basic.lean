@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Topology
 public import TauCeti.Algebra.AlgebraicGroup.NormTorus.Complex
 public import TauCeti.Topology.Algebra.PointTopology.WeilRestriction
+import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Values
 import Mathlib.Topology.Algebra.Module.FiniteDimension
 
 /-!
@@ -140,9 +141,9 @@ theorem coe_realPointsMulEquiv_eighthRootPoint :
 @[simp]
 theorem eighthRootPoint_mul_self : eighthRootPoint * eighthRootPoint = imaginaryUnitPoint := by
   refine realPointsMulEquiv.injective (Units.ext ?_)
-  rw [map_mul, Units.val_mul, coe_realPointsMulEquiv_eighthRootPoint, ← Complex.exp_add,
-    ← add_mul, realPointsMulEquiv_imaginaryUnitPoint, Units.val_mk0,
-    show (Real.pi / 4 + Real.pi / 4 : ℂ) = Real.pi / 2 by ring, Complex.exp_pi_div_two_mul_I]
+  rw [map_mul, Units.val_mul, coe_realPointsMulEquiv_eighthRootPoint, ← pow_two,
+    div_mul_eq_mul_div, Complex.exp_pi_mul_I_div_four_sq, realPointsMulEquiv_imaginaryUnitPoint,
+    Units.val_mk0]
 
 /-- The complex number attached to a real point of `S` is its unit in `ℂ ⊗[ℝ] ℝ`, read in
 `ℂ ⊗[ℝ] ℝ ≃ ℂ`. -/

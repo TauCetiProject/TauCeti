@@ -12,7 +12,6 @@ public import TauCeti.Algebra.Lie.BaseChange.Quotient
 public import TauCeti.Algebra.Lie.BaseChange.Range
 public import TauCeti.Algebra.Lie.Nilradical
 public import TauCeti.Algebra.Lie.Solvable.Basic
-import TauCeti.Algebra.Lie.BaseChange.Basic
 import TauCeti.Algebra.Lie.BaseChange.Span
 import TauCeti.Algebra.TensorProduct.BaseChange
 
@@ -225,9 +224,9 @@ variable {R A L : Type*} [CommRing R] [CommRing A] [Algebra R A] [LieRing L] [Li
 private theorem tensorMap_lie (σ : A ≃ₐ[R] A) (x y : A ⊗[R] L) :
     TensorProduct.map σ.toLinearMap LinearMap.id ⁅x, y⁆ =
       ⁅TensorProduct.map σ.toLinearMap LinearMap.id x,
-        TensorProduct.map σ.toLinearMap LinearMap.id y⁆ := by
-  simpa only [AlgEquiv.toAlgHom_toLinearMap, AlgEquiv.toLinearEquiv_toLinearMap] using
-    ExtendScalars.tensorProduct_map_id_lie σ.toAlgHom x y
+        TensorProduct.map σ.toLinearMap LinearMap.id y⁆ :=
+  -- Mathlib's `ExtendScalars.map σ id` is `σ ⊗ id` by definition.
+  (ExtendScalars.map σ.toAlgHom (LieHom.id : L →ₗ⁅R⁆ L)).map_lie x y
 
 /-- The image `(σ ⊗ id) I` of an ideal `I` of `A ⊗[R] L`, described as the preimage of `I` under
 `σ⁻¹ ⊗ id`. -/

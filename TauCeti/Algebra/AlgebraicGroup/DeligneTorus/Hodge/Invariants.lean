@@ -8,7 +8,6 @@ module
 public import Mathlib.RepresentationTheory.Invariants
 public import TauCeti.Algebra.AlgebraicGroup.DeligneTorus.Hodge
 import TauCeti.Algebra.TensorProduct.Galois
-import TauCeti.Analysis.SpecialFunctions.Complex.ArchimedeanCharacter
 import TauCeti.FieldTheory.Galois.Complex
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
 
@@ -22,8 +21,6 @@ are the real vectors of type `(0,0)`, and they span `V^{0,0}` over `ℂ`.
 
 ## Main results
 
-* `TauCeti.DeligneTorus.baseChange_basePointsRepresentation_of_mem_hodgeComponent`: the action of a
-  real point on a Hodge component.
 * `TauCeti.DeligneTorus.mem_invariants_basePointsRepresentation_iff`: a vector of `V` is fixed by
   `S(ℝ)` exactly when it has type `(0,0)`.
 * `TauCeti.DeligneTorus.baseChange_invariants_basePointsRepresentation`: the complexification of
@@ -43,41 +40,23 @@ namespace TauCeti.DeligneTorus
 
 variable {V : Type*} [AddCommGroup V] [Module ℝ V] [Comodule ℝ S V]
 
-/-- The complexified action of a real point `z ∈ S(ℝ) = ℂˣ` is multiplication by
-`z ^ (-p) * conj z ^ (-q)` on `V^{p,q}`. -/
-theorem baseChange_basePointsRepresentation_of_mem_hodgeComponent
-    (z : WithConv (S →ₐ[ℝ] ℝ)) {p q : ℤ} {v : ℂ ⊗[ℝ] V} (hv : v ∈ hodgeComponent V p q) :
-    (Comodule.basePointsRepresentation V z).baseChange ℂ v =
-      ((realPointsMulEquiv z ^ (-p) * star (realPointsMulEquiv z) ^ (-q) : ℂˣ) : ℂ) • v := by
-  rw [← endOfPoint_real_of_mem_hodgeComponent z hv, ← Comodule.endOfPoint_mapValue_algebraOfId,
-    AlgHom.mapValue_apply, ofConv_toConv]
-
-/-- The characters `z ↦ z ^ (-p) * conj z ^ (-q)` of `S(ℝ) = ℂˣ` are pairwise distinct. -/
-private theorem realCharacter_injective :
-    Function.Injective fun (pq : ℤ × ℤ) (z : WithConv (S →ₐ[ℝ] ℝ)) ↦
-      ((realPointsMulEquiv z ^ (-pq.1) * star (realPointsMulEquiv z) ^ (-pq.2) : ℂˣ) : ℂ) := by
-  rintro ⟨p, q⟩ ⟨p', q'⟩ h
-  have key (u : ℂˣ) : (u : ℂ) ^ (-p) * star (u : ℂ) ^ (-q) =
-      (u : ℂ) ^ (-p') * star (u : ℂ) ^ (-q') := by
-    simpa using congrFun h (realPointsMulEquiv.symm u)
-  have hchar : complexUnitsCharacter ((-p + -q : ℤ) : ℂ) (-p - -q) =
-      complexUnitsCharacter ((-p' + -q' : ℤ) : ℂ) (-p' - -q') :=
-    ContinuousMonoidHom.ext fun u ↦ Units.ext <| by
-      simpa only [coe_complexUnitsCharacter_intCast, starRingEnd_apply] using key u
-  obtain ⟨hsum, hdiff⟩ := complexUnitsCharacter_inj.1 hchar
-  have hsum : -p + -q = -p' + -q' := by exact_mod_cast hsum
-  exact Prod.ext (by dsimp; omega) (by dsimp; omega)
-
 /-- **A real vector is fixed by `S(ℝ)` exactly when it has Hodge type `(0,0)`.** -/
 theorem mem_invariants_basePointsRepresentation_iff {v : V} :
     v ∈ Representation.invariants (Comodule.basePointsRepresentation (R := ℝ) (H := S) V) ↔
       (1 : ℂ) ⊗ₜ[ℝ] v ∈ hodgeComponent V 0 0 := by
+  -- The characters of `S(ℝ)` attached to distinct Hodge types are distinct.
+  have hinj : Function.Injective fun (pq : ℤ × ℤ) (z : WithConv (S →ₐ[ℝ] ℝ)) ↦
+      ((realPointsMulEquiv z ^ (-pq.1) * star (realPointsMulEquiv z) ^ (-pq.2) : ℂˣ) : ℂ) :=
+    fun (_, _) (_, _) hab ↦ neg_injective <| Multiplicative.ofAdd.injective <|
+      characterGroup_comp_mapValue_injective <| MonoidHom.ext fun z ↦ Units.ext <| by
+        simpa only [Prod.neg_mk, MonoidHom.comp_apply, characterGroup_apply,
+          complexSplitting_real] using congrFun hab z
   have h := iInf_eigenspace_eq_of_iSup_eq_top
     (fun z : WithConv (S →ₐ[ℝ] ℝ) ↦ (Comodule.basePointsRepresentation V z).baseChange ℂ)
     (W := fun pq : ℤ × ℤ ↦ hodgeComponent V pq.1 pq.2)
     (fun pq v hv ↦ (Submodule.mem_iInf _).2 fun z ↦ Module.End.mem_eigenspace_iff.2
       (baseChange_basePointsRepresentation_of_mem_hodgeComponent z hv))
-    (isInternal_hodgeComponent V).submodule_iSup_eq_top realCharacter_injective (0, 0)
+    (isInternal_hodgeComponent V).submodule_iSup_eq_top hinj (0, 0)
   rw [← h, Representation.mem_invariants, Submodule.mem_iInf]
   refine forall_congr' fun z ↦ ?_
   rw [Module.End.mem_eigenspace_iff, LinearMap.baseChange_tmul]

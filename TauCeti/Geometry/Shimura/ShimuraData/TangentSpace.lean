@@ -138,7 +138,9 @@ noncomputable def orbitTangentSpaceEquiv (hh : HasShimuraAdjointHodgeTypes h) :
     induction y using Submodule.Quotient.induction_on with
     | _ u =>
       obtain ⟨X, hX⟩ := hh.exists_one_tmul_sub_mem_F_zero u
-      exact ⟨X, (Submodule.Quotient.eq _).2 hX⟩
+      refine ⟨X, ?_⟩
+      rwa [LinearMap.comp_apply, TensorProduct.mk_apply, LinearMap.restrictScalars_apply,
+        Submodule.mkQ_apply, Submodule.Quotient.eq]
   (Submodule.quotEquivOfEq _ _ hker).trans (φ.quotKerEquivOfSurjective hsurj)
 
 /-- `orbitTangentSpaceEquiv` sends the class of `X` to the class of `1 ⊗ X`. -/
