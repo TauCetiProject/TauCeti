@@ -216,8 +216,8 @@ theorem mem_davenportHeilbronnResidues_iff_a_ne_zero {P : Cubic (ZMod (p ^ 2))}
   -- Modulo `p` the translate keeps the multiple zero at `(1 : 0)`, so `g₀₁ ≡ 0 (mod p)`.
   set gp := GeneralLinearGroup.map π g
   have hgp : (gp • P.map π).a = 0 ∧ (gp • P.map π).b = 0 := by
-    rw [Cubic.smul_map, Cubic.map_a, Cubic.map_b, hga, map_zero, ZMod.castHom_apply, hgb]
-    exact ⟨rfl, rfl⟩
+    simp only [gp, π, Cubic.smul_map, Cubic.map_a, Cubic.map_b, ZMod.castHom_apply, hga, hgb,
+      map_zero, and_self]
   have h01 : π (g 0 1) = 0 := by
     rw [← GeneralLinearGroup.map_apply]
     exact (Cubic.smul_a_eq_zero_and_smul_b_eq_zero_iff gp hP ha hb).mp hgp
@@ -239,14 +239,8 @@ theorem mem_davenportHeilbronnSet_iff_not_sq_dvd_a {P : Cubic ℤ}
     P ∈ davenportHeilbronnSet p ↔ ¬ (p : ℤ) ^ 2 ∣ P.a := by
   rw [← map_intCast_mem_davenportHeilbronnResidues_iff,
     mem_davenportHeilbronnResidues_iff_a_ne_zero (by rwa [Cubic.map_castHom_map_intCast])
-      (by
-        rw [Cubic.map_castHom_map_intCast, Cubic.map_a, eq_intCast,
-          ZMod.intCast_zmod_eq_zero_iff_dvd]
-        exact_mod_cast ha)
-      (by
-        rw [Cubic.map_castHom_map_intCast, Cubic.map_b, eq_intCast,
-          ZMod.intCast_zmod_eq_zero_iff_dvd]
-        exact_mod_cast hb),
+      (by simpa [ZMod.intCast_zmod_eq_zero_iff_dvd] using ha)
+      (by simpa [ZMod.intCast_zmod_eq_zero_iff_dvd] using hb),
     Cubic.map_a, eq_intCast, ne_eq, ZMod.intCast_zmod_eq_zero_iff_dvd, Nat.cast_pow]
 
 end NormalPosition

@@ -238,8 +238,8 @@ theorem mem_davenportHeilbronnResidues_of_splittingSymbol_ne {P : Cubic (ZMod (p
   refine mem_davenportHeilbronnResidues_iff.mpr ⟨hP, fun g ⟨ha, hb⟩ ↦ ?_⟩
   have hg := (Cubic.exists_smul_a_eq_zero_and_smul_b_eq_zero_iff hP).mp
     ⟨GeneralLinearGroup.map (ZMod.castHom (dvd_pow_self p two_ne_zero) (ZMod p)) g, by
-      rw [Cubic.smul_map, Cubic.map_a, Cubic.map_b, ha, map_zero, ZMod.castHom_apply, hb]
-      exact ⟨rfl, rfl⟩⟩
+      simp only [Cubic.smul_map, Cubic.map_a, Cubic.map_b, ZMod.castHom_apply, ha, hb, map_zero,
+        and_self]⟩
   exact hg.elim h₁ h₂
 
 /-- **Unramified symbols.** An integral binary cubic form whose splitting symbol at `p` is

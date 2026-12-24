@@ -94,7 +94,7 @@ private theorem ncard_inter_preimage_singleton_of_splittingSymbol {Q : Cubic (ZM
     rintro rfl
     rcases hQ with h | h <;> simp at h
   -- Move the multiple zero of `Q` to `(1 : 0)` by `gp`, and lift `gp` to `g` modulo `p²`.
-  obtain ⟨gp, ha, hb⟩ := (Cubic.exists_smul_a_eq_zero_and_smul_b_eq_zero_iff hQ0).mpr hQ
+  obtain ⟨gp, ha, hb⟩ := Cubic.exists_smul_a_eq_zero_and_smul_b_eq_zero_of_splittingSymbol hQ
   obtain ⟨g, rfl⟩ := GeneralLinearGroup.map_surjective π (ZMod.castHom_surjective _) gp
   have htrans : g • (davenportHeilbronnResidues p ∩ Cubic.map π ⁻¹' {Q}) =
       {P | P.map π = GeneralLinearGroup.map π g • Q ∧ P.a ≠ 0} := by

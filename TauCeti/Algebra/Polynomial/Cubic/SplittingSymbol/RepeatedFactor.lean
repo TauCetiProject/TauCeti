@@ -31,6 +31,8 @@ stabilizer of `(1 : 0)`.
 
 * `Cubic.splittingSymbol_eq_or_of_a_eq_zero_of_b_eq_zero`: a nonzero form with `a = b = 0` has
   the splitting symbol `(1²1)` or `(1³)`.
+* `Cubic.exists_smul_a_eq_zero_and_smul_b_eq_zero_of_splittingSymbol`: a form with the splitting
+  symbol `(1²1)` or `(1³)` has a `GL₂(K)`-translate with `a = b = 0`.
 * `Cubic.exists_smul_a_eq_zero_and_smul_b_eq_zero_iff`: a nonzero form has the splitting symbol
   `(1²1)` or `(1³)` exactly when some `GL₂(K)`-translate has `a = b = 0`.
 
@@ -75,9 +77,11 @@ theorem splittingSymbol_eq_or_of_a_eq_zero_of_b_eq_zero {P : Cubic K} (hP : P �
   · exact Or.inl h
   · exact Or.inr h
 
-/-- A form with the splitting symbol `(1²1)` or `(1³)` has a repeated linear factor; moving its
-zero to `(1 : 0)` gives a translate with `a = b = 0`. -/
-private theorem exists_smul_a_eq_zero_and_smul_b_eq_zero_of_splittingSymbol {P : Cubic K}
+/-- **Moving a repeated factor to `(1 : 0)`.** A binary cubic form over a field with the
+splitting symbol `(1²1)` or `(1³)` has a repeated linear factor; moving its zero to `(1 : 0)`
+gives a translate under the twisted action of `GL₂(K)` with `a = b = 0`. The form is necessarily
+nonzero, so no hypothesis `P ≠ 0` is needed. -/
+theorem exists_smul_a_eq_zero_and_smul_b_eq_zero_of_splittingSymbol {P : Cubic K}
     (h : P.splittingSymbol = {(1, 2), (1, 1)} ∨ P.splittingSymbol = {(1, 3)}) :
     ∃ g : GL (Fin 2) K, (g • P).a = 0 ∧ (g • P).b = 0 := by
   have hP : P ≠ 0 := by

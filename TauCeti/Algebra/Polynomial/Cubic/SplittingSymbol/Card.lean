@@ -582,8 +582,9 @@ theorem ncard_setOf_ne_zero_and_splittingSymbol_ne_one_sq_one_and_ne_one_cube :
       · tauto
     have hdisj₁ : Disjoint T (S₁ ∪ S₂) := Set.disjoint_left.mpr fun P hT hS ↦
       hS.elim hT.2.1 hT.2.2
-    have hdisj₂ : Disjoint S₁ S₂ := Set.disjoint_left.mpr fun P h₁ h₂ ↦
-      absurd ((h₁ : _).symm.trans h₂) (by decide)
+    have hdisj₂ : Disjoint S₁ S₂ := Set.disjoint_left.mpr fun P h₁ h₂ ↦ by
+      simp only [S₁, S₂, Set.mem_ofPred_eq] at h₁ h₂
+      exact absurd (h₁.symm.trans h₂) (by decide)
     have hcard := congrArg Set.ncard hdecomp
     rw [Set.ncard_union_eq hdisj₁, Set.ncard_union_eq hdisj₂,
       Set.ncard_sdiff_singleton_of_mem (Set.mem_univ _), Set.ncard_univ, Nat.card_cubic,
@@ -597,8 +598,8 @@ theorem ncard_setOf_ne_zero_and_splittingSymbol_ne_one_sq_one_and_ne_one_cube :
     obtain ⟨P, hP⟩ := Set.nonempty_of_ncard_ne_zero h
     have hσ : P.splittingSymbol ≠ 0 := splittingSymbol_eq_zero_iff.not.mpr hP.1
     have hsub : {Q : Cubic K | Q.splittingSymbol = P.splittingSymbol} ⊆ T := fun Q hQ ↦ by
-      have hQ' : Q.splittingSymbol = P.splittingSymbol := hQ
-      exact ⟨fun h0 ↦ hσ (by rw [← hQ', h0, splittingSymbol_zero]), hQ' ▸ hP.2.1, hQ' ▸ hP.2.2⟩
+      rw [Set.mem_ofPred_eq] at hQ
+      exact ⟨fun h0 ↦ hσ (by rw [← hQ, h0, splittingSymbol_zero]), hQ ▸ hP.2.1, hQ ▸ hP.2.2⟩
     exact (Set.ncard_pos ((Set.finite_of_ncard_ne_zero h).subset hsub)).mpr ⟨P, rfl⟩ |>.ne'
       (ncard_setOf_splittingSymbol_eq_of_infinite hσ)
 
