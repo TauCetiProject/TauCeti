@@ -345,10 +345,8 @@ theorem observableQuotientTransportLinearEquiv_apply_mk
       (ObservableQuotient.mk (rho.transport e) (e.symm.dualMap ell) (fun x ↦ e (F x))
         (Representation.cyclicSubrepresentationDualTransportEquiv e rho ell a)) := by
   simp only [observableQuotientTransportLinearEquiv, ObservableQuotient.mk,
-    Submodule.Quotient.equiv_apply, Submodule.mapQ_apply]
-  change Submodule.Quotient.mk
-    ((Representation.cyclicSubrepresentationDualTransportEquiv e rho ell).toLinearEquiv a) = _
-  rw [Representation.Equiv.toLinearEquiv_apply, Representation.Equiv.coe_toIntertwiningMap]
+    Submodule.Quotient.equiv_apply, Submodule.mapQ_apply,
+    Representation.IntertwiningMap.coe_toLinearMap, Representation.Equiv.coe_toIntertwiningMap]
 
 end BasisChangeQuotient
 
