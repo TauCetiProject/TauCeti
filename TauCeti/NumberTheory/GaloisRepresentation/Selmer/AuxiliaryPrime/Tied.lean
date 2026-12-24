@@ -49,13 +49,17 @@ input of the tie relations `TauCeti.tieRelations`, which cut the tied Selmer mod
   set of tied primes `{P₀}`.
 * `TauCeti.GaloisRep.IsTiedPrimes.insert_of_isNewAuxiliaryPrime`: adding a new auxiliary prime
   to a set of tied primes gives a set of tied primes.
+* `TauCeti.GaloisRep.IsTiedPrimes.apply_tameGenerator_eq_ite`: for `v, w ∈ J`, the character
+  `χ w` is `1 ∈ ℤ/ℓ^N` at the tame generator `γ v` if `w = v` and `0` otherwise.
 
 ## Provenance
 
 Adapted from leanprover-community/riemann-hypothesis at `bc0e48a9c6` (Apache 2.0; descends from
 lsernau/grh-lean, Copyright 2026 Anthropic, PBC): `New.Selmer.IsTiedPrimes` in
 `src/New/Congruences/Selmer/AuxiliaryPrimes.lean`, and `New.Selmer.IsNewAuxiliaryPrime` and
-`New.Selmer.IsTiedPrimes.insert_of_isNewAuxiliaryPrime` (statement and proof) in
+`New.Selmer.IsTiedPrimes.insert_of_isNewAuxiliaryPrime` (statement and proof) and
+`New.Selmer.IsTiedPrimes.character_tameGenerator_eq_ite` (statement and proof idea, as
+`TauCeti.GaloisRep.IsTiedPrimes.apply_tameGenerator_eq_ite`) in
 `src/New/Congruences/Selmer/SelmerData.lean`. `TauCeti.GaloisRep.IsTiedPrimes.singleton` is adapted
 from the last step of `New.Selmer.exists_isTiedPrimes_singleton` in
 `src/New/Congruences/Selmer/Descent.lean`, which also proves that such a prime exists. There the
@@ -248,6 +252,24 @@ theorem insert_of_isNewAuxiliaryPrime [DecidableEq (HeightOneSpectrum (𝓞 E))]
       exact hl.U_φ'
     · simp only [Function.update_of_ne hvP] at hs ⊢
       exact hp.U_of_slope_ne_zero v (Finset.mem_of_mem_insert_of_ne hv hvP) j hs
+
+/-- **The characters of a set of tied primes at the tame generators.** For `v, w ∈ J`, the
+character `χ w` takes the value `1 ∈ ℤ/ℓ^N` at the tame generator `γ v` if `w = v`, and the value
+`0` otherwise. -/
+theorem apply_tameGenerator_eq_ite [DecidableEq (HeightOneSpectrum (𝓞 E))]
+    (hJ : IsTiedPrimes ℓ S₀ c U W N P₀ J Q φ γ χ s) {v w : HeightOneSpectrum (𝓞 E)} (hv : v ∈ J)
+    (hw : w ∈ J) : χ w (γ v) = if w = v then Multiplicative.ofAdd 1 else 1 := by
+  have hdv := hJ.isAuxPrimeData v hv
+  split_ifs with hwv
+  · subst hwv
+    exact hdv.apply_tameGenerator
+  -- `χ w` is unramified at `v`, since `v` is neither `w` nor its conjugate
+  have := hdv.liesOver
+  refine (hJ.isAuxPrimeData w hw).apply_eq_one_of_mem_inertiaGroup (v := v) ?_
+    hdv.mem_inertiaGroup
+  rintro (hvw | hvw)
+  · exact hwv (Set.mem_singleton_iff.1 hvw).symm
+  · exact hJ.isAuxiliarySet.conjPlace_notMem_self hv (Set.mem_singleton_iff.1 hvw ▸ hw)
 
 end IsTiedPrimes
 
