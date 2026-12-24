@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.DirectSum.Module
-public import TauCeti.LowDimTopology.Heegaard.HopfLink.Tower
+public import TauCeti.LowDimTopology.Heegaard.HopfLink.Hypercube
 public import TauCeti.LowDimTopology.Plumbing.Covector.Hypercube
 public import TauCeti.LowDimTopology.Plumbing.Covector.TwoVertex
+import Mathlib.Algebra.DirectSum.Finsupp
 import Mathlib.Data.Finset.Grade
 
 /-!
@@ -17,29 +17,12 @@ import Mathlib.Data.Finset.Grade
 The boundary of the two-vertex plumbing with framings `n₀` and `n₁`
 (`TauCeti.twoVertexPlumbing n`) is the surgery on the Hopf link with these framings. The link
 surgery formula of Manolescu and Ozsváth computes its Heegaard Floer homology from a hypercube
-built from the generalized Floer complexes `A⁻(H, s)` of the link. This file takes the homology of
-the vertices of that hypercube for the Hopf link diagram, with the maps induced by its edges, and
-proves that the resulting hypercube is the lattice complex on characteristic covectors.
-
-**The surgery hypercube on homology.** The vertices of the cube are the sets `S` of components
-already filled. At the vertex `S` sits `⨁_s H_*(A⁻(H, p^S(s)))`, the sum over `s ∈ ℤ²`
-(`TauCeti.HopfLinkSurgeryVertex`). Here `p^S(s)` replaces the coordinates in `S` by `+∞`; since
-`A⁻(H, s)` does not depend on `s_q` in the range `s_q ≥ 1`
-(`TauCeti.HeegaardRegionSystem.linkSurgeryDifferential_hopfLink_eq_of_forall`), it is represented
-by `max(s_q, 1)` for `q ∈ S` (`TauCeti.hopfLinkSurgeryIndex`). Along the edge from `S` to
-`S ∪ {v}` the map is `Φ^{+v} + Φ^{-v}` (`TauCeti.hopfLinkSurgeryEdge`):
-
-* `Φ^{+v}` is induced by the inclusion `A⁻(H, p^S(s)) → A⁻(H, p^{S ∪ v}(s))` and preserves `s`;
-* `Φ^{-v}` is induced by the descending inclusion of `A⁻(H, p^S(s))` into the complex whose
-  coordinate at `v` is `-∞`, represented by `min(s_v, 0)`, followed by the isomorphism with the
-  homology of `A⁻(H, p^{S ∪ v}(s + Λ_v))`. The vector `Λ_v` is the row of `v` in the framing matrix
-  `!![n₀, -1; -1, n₁]` (`TauCeti.hopfLinkFraming`): the basepoints orient the Hopf link with
-  linking number `-1`
-  (`TauCeti.HeegaardRegionSystem.hopfLinkTowerExponent_eq_add_of_nonpos`).
-
-In the surgery formula the last isomorphism is induced by a homotopy equivalence coming from
-Heegaard moves. On homology no choice is involved: there is only one isomorphism between the two
-towers (`TauCeti.HeegaardRegionSystem.subsingleton_linearEquiv_hopfLinkSurgeryHomology`).
+built from the generalized Floer complexes `A⁻(H, s)` of the link. The module
+`TauCeti.LowDimTopology.Heegaard.HopfLink.Hypercube` sets up a polynomial model of the homologies of
+the vertices of that hypercube for the Hopf link diagram, `⨁_s H_*(A⁻(H, p^S(s)))` at the vertex `S`
+(`TauCeti.HopfLinkSurgeryVertex`), and of its edge maps `Φ^{+v} + Φ^{-v}`
+(`TauCeti.hopfLinkSurgeryEdge`). This file proves that this model is the lattice complex on
+characteristic covectors.
 
 **The comparison.** In the plumbing the two spheres meet with sign `+1`, so the comparison reverses
 the orientation of the component `1`. It sends the tower of `s` at the vertex `∅` to the generator
@@ -56,18 +39,19 @@ complex by a bijection semilinear over `𝔽₂[U₀, U₁] → 𝔽₂[U]`
 (`TauCeti.hopfLinkSurgeryLatticeMap_bijective`, `TauCeti.hopfLinkSurgeryLatticeMap_total`), and its
 homology is the lattice homology (`TauCeti.hopfLinkSurgeryLatticeHomologyMap_bijective`).
 
-The complexes here are the polynomial ones, with direct sums over `s`; the surgery formula uses
-power series and direct products. The hypercube of this file has the homology of the vertices of
-the surgery hypercube, not their chains, so it does not see the diagonal map of the surgery
-hypercube. Neither the surgery formula nor the identification of `A⁻(H, p^S(s))` with the complex of
-the sublink `L ∖ S` is formalized here. For one vertex, the comparison with the surgery mapping cone
-of the unknot is in `TauCeti.LowDimTopology.Plumbing.Covector.UnknotSurgery`.
+The comparison concerns the polynomial model only. The surgery formula uses power series and direct
+products, and its edge maps are induced by chain maps and homotopy equivalences from Heegaard moves;
+the model takes the polynomial homologies and, for the isomorphism between the towers, the only
+isomorphism of `𝔽₂[U₀, U₁]`-modules between them. Identifying the edge maps of the completed
+surgery hypercube with those of the model needs further justification. The model has the homology of
+the vertices, not their chains, so it does not see the diagonal map of the surgery hypercube.
+Neither the surgery formula nor the identification of `A⁻(H, p^S(s))` with the complex of the
+sublink `L ∖ S` is formalized here. For one vertex, the comparison with the surgery mapping cone of
+the unknot is in `TauCeti.LowDimTopology.Plumbing.Covector.UnknotSurgery`.
 
 ## Main definitions
 
-* `TauCeti.HopfLinkSurgeryVertex S`: the homology at the vertex `S`.
-* `TauCeti.hopfLinkSurgeryEdge`: the edge maps `Φ^{+v} + Φ^{-v}`.
-* `TauCeti.hopfLinkSurgeryHypercube n`: the hypercube of these homologies and edge maps.
+* `TauCeti.hopfLinkSurgeryHypercube n`: the hypercube of the vertex homologies and edge maps.
 * `TauCeti.hopfLinkSurgeryVertexMap n S`: the comparison with the lattice complex at `S`.
 * `TauCeti.hopfLinkSurgeryLatticeMap n`: the comparison of the total complexes.
 * `TauCeti.hopfLinkSurgeryLatticeHomologyMap n`: the map it induces on homology.
@@ -102,100 +86,16 @@ namespace TauCeti
 
 open HeegaardRegionSystem PlumbingGraph
 
-/-! ### The surgery indices -/
-
-/-- The index `p^S(s)` of the generalized Floer complex at the vertex `S` of the surgery hypercube:
-the coordinates of `s` in `S` are replaced by `max(s_q, 1)`, which lies in the range `s_q ≥ 1` where
-the complex is the one with `s_q = +∞`. -/
-def hopfLinkSurgeryIndex (S : Finset (Fin 2)) (s : Fin 2 → ℤ) : Fin 2 → ℤ :=
-  fun q => if q ∈ S then max (s q) 1 else s q
-
-theorem hopfLinkSurgeryIndex_apply (S : Finset (Fin 2)) (s : Fin 2 → ℤ) (q : Fin 2) :
-    hopfLinkSurgeryIndex S s q = if q ∈ S then max (s q) 1 else s q :=
-  (rfl)
-
-@[simp]
-theorem hopfLinkSurgeryIndex_empty (s : Fin 2 → ℤ) : hopfLinkSurgeryIndex ∅ s = s :=
-  funext fun q => by simp [hopfLinkSurgeryIndex_apply]
-
-/-- The index `p^S(s)` increases with `S`. -/
-theorem hopfLinkSurgeryIndex_mono {S T : Finset (Fin 2)} (h : S ⊆ T) (s : Fin 2 → ℤ) :
-    hopfLinkSurgeryIndex S s ≤ hopfLinkSurgeryIndex T s := fun q => by
-  simp only [hopfLinkSurgeryIndex_apply]
-  split_ifs with h1 h2
-  · rfl
-  · exact absurd (h h1) h2
-  · exact le_max_left _ _
-  · rfl
-
-/-- The index of the target of the descending inclusion in the direction `v`: the coordinate `s_v`
-is replaced by `min(s_v, 0)`, which lies in the range `s_v ≤ 0` where the complex is the one with
-`s_v = -∞`. -/
-def hopfLinkSurgeryLowerIndex (v : Fin 2) (s : Fin 2 → ℤ) : Fin 2 → ℤ :=
-  Function.update s v (min (s v) 0)
-
-theorem hopfLinkSurgeryLowerIndex_def (v : Fin 2) (s : Fin 2 → ℤ) :
-    hopfLinkSurgeryLowerIndex v s = Function.update s v (min (s v) 0) :=
-  (rfl)
-
-theorem hopfLinkSurgeryLowerIndex_le (v : Fin 2) (s : Fin 2 → ℤ) :
-    hopfLinkSurgeryLowerIndex v s ≤ s :=
-  update_le_self_iff.2 (min_le_left _ _)
-
-/-- The row `Λ_v` of the framing matrix `!![n₀, -1; -1, n₁]` of the Hopf link, whose components have
-linking number `-1` for the orientation given by the basepoints. -/
-def hopfLinkFraming (n : Fin 2 → ℤ) (v : Fin 2) : Fin 2 → ℤ :=
-  Function.update (fun _ => -1) v (n v)
-
-theorem hopfLinkFraming_def (n : Fin 2 → ℤ) (v : Fin 2) :
-    hopfLinkFraming n v = Function.update (fun _ => -1) v (n v) :=
-  (rfl)
-
-/-! ### The edge maps -/
-
-/-- The module `⨁_s H_*(A⁻(H, p^S(s)))` at the vertex `S` of the surgery hypercube of the Hopf link
-on homology. -/
-abbrev HopfLinkSurgeryVertex (S : Finset (Fin 2)) : Type :=
-  ⨁ s : Fin 2 → ℤ, HopfLinkSurgeryHomology (hopfLinkSurgeryIndex S s)
-
-/-- **The edge map `Φ^{+v} + Φ^{-v}`** from the vertex `S` to a larger vertex `T`, which is
-`S ∪ {v}` in the hypercube. On the summand of `s`, the first term is induced by the inclusion
-`A⁻(H, p^S(s)) → A⁻(H, p^T(s))`. The second is induced by the descending inclusion of
-`A⁻(H, p^S(s))` in the direction `v`, followed by the unique isomorphism with the homology of
-`A⁻(H, p^T(s + Λ_v))`. -/
-def hopfLinkSurgeryEdge (n : Fin 2 → ℤ) {S T : Finset (Fin 2)} (h : S ⊆ T) (v : Fin 2) :
-    HopfLinkSurgeryVertex S →ₗ[MvPolynomial (Fin 2) (ZMod 2)] HopfLinkSurgeryVertex T :=
-  DirectSum.toModule _ _ _ fun s =>
-    DirectSum.lof _ _ (fun s => HopfLinkSurgeryHomology (hopfLinkSurgeryIndex T s)) s ∘ₗ
-        hopfLinkSurgeryPlusMap (hopfLinkSurgeryIndex_mono h s) +
-      DirectSum.lof _ _ (fun s => HopfLinkSurgeryHomology (hopfLinkSurgeryIndex T s))
-          (s + hopfLinkFraming n v) ∘ₗ
-        (hopfLinkSurgeryHomologyEquiv _ _).toLinearMap ∘ₗ
-          hopfLinkSurgeryMinusMap (hopfLinkSurgeryLowerIndex_le v (hopfLinkSurgeryIndex S s))
-
-/-- The edge map on the summand of `s`. -/
-theorem hopfLinkSurgeryEdge_lof (n : Fin 2 → ℤ) {S T : Finset (Fin 2)} (h : S ⊆ T) (v : Fin 2)
-    (s : Fin 2 → ℤ) (c : HopfLinkSurgeryHomology (hopfLinkSurgeryIndex S s)) :
-    hopfLinkSurgeryEdge n h v (DirectSum.lof (MvPolynomial (Fin 2) (ZMod 2)) _ _ s c) =
-      DirectSum.lof (MvPolynomial (Fin 2) (ZMod 2)) _ _ s
-          (hopfLinkSurgeryPlusMap (hopfLinkSurgeryIndex_mono h s) c) +
-        DirectSum.lof (MvPolynomial (Fin 2) (ZMod 2)) _
-          (fun s => HopfLinkSurgeryHomology (hopfLinkSurgeryIndex T s)) (s + hopfLinkFraming n v)
-          (hopfLinkSurgeryHomologyEquiv _ _ (hopfLinkSurgeryMinusMap
-            (hopfLinkSurgeryLowerIndex_le v (hopfLinkSurgeryIndex S s)) c)) := by
-  rw [hopfLinkSurgeryEdge, DirectSum.toModule_lof]
-  rfl
+/-! ### The arrows -/
 
 /-- The arrows of the surgery hypercube on homology: the edge maps along the edges, and `0`
 otherwise. -/
 private def hopfLinkSurgeryArrow (n : Fin 2 → ℤ) (S T : Finset (Fin 2)) :
     HopfLinkSurgeryVertex S →ₗ[MvPolynomial (Fin 2) (ZMod 2)] HopfLinkSurgeryVertex T :=
-  ∑ v, if h : v ∉ S ∧ insert v S = T then
-    hopfLinkSurgeryEdge n ((Finset.subset_insert v S).trans h.2.subset) v else 0
+  ∑ v, if h : v ∉ S ∧ insert v S = T then h.2 ▸ hopfLinkSurgeryEdge n h.1 else 0
 
 private theorem hopfLinkSurgeryArrow_insert (n : Fin 2 → ℤ) {S : Finset (Fin 2)} {v : Fin 2}
-    (hv : v ∉ S) : hopfLinkSurgeryArrow n S (insert v S) =
-      hopfLinkSurgeryEdge n (Finset.subset_insert v S) v := by
+    (hv : v ∉ S) : hopfLinkSurgeryArrow n S (insert v S) = hopfLinkSurgeryEdge n hv := by
   rw [hopfLinkSurgeryArrow, Finset.sum_eq_single v]
   · rw [dite_eq_left ⟨hv, rfl⟩]
   · refine fun w _ hw => dite_eq_right fun h => hw ?_
@@ -242,64 +142,70 @@ theorem hopfLinkSurgeryCovector_bijective (n : Fin 2 → ℤ) (S : Finset (Fin 2
     · ext q
       fin_cases q <;> simp
 
+/-- The additive map underlying the comparison at the vertex `S`: the towers componentwise, then
+the reindexing of the summands by the covectors `hopfLinkSurgeryCovector n S s`. -/
+private def hopfLinkSurgeryVertexAddMap (n : Fin 2 → ℤ) (S : Finset (Fin 2)) :
+    HopfLinkSurgeryVertex S →+ (twoVertexPlumbing n).characteristicVectors →₀ PlumbingCoefficient :=
+  ((Finsupp.domCongr
+      (Equiv.ofBijective _ (hopfLinkSurgeryCovector_bijective n S))).toAddMonoidHom.comp
+    (finsuppLEquivDirectSum PlumbingCoefficient PlumbingCoefficient
+      (Fin 2 → ℤ)).symm.toLinearMap.toAddMonoidHom).comp
+    (DirectSum.map fun s => (hopfLinkTower (hopfLinkSurgeryIndex S s)).toAddMonoidHom)
+
+private theorem hopfLinkSurgeryVertexAddMap_apply (n : Fin 2 → ℤ) (S : Finset (Fin 2))
+    (x : HopfLinkSurgeryVertex S) (s : Fin 2 → ℤ) :
+    hopfLinkSurgeryVertexAddMap n S x (hopfLinkSurgeryCovector n S s) = hopfLinkTower _ (x s) := by
+  rw [hopfLinkSurgeryVertexAddMap, AddMonoidHom.comp_apply, AddMonoidHom.comp_apply,
+    AddEquiv.coe_toAddMonoidHom, Finsupp.domCongr_apply, Finsupp.equivMapDomain_apply,
+    Equiv.ofBijective_symm_apply_apply, LinearMap.toAddMonoidHom_coe, LinearEquiv.coe_toLinearMap,
+    ← finsuppLEquivDirectSum_apply PlumbingCoefficient, LinearEquiv.apply_symm_apply,
+    DirectSum.map_apply, LinearMap.toAddMonoidHom_coe]
+
+private theorem hopfLinkSurgeryVertexAddMap_bijective (n : Fin 2 → ℤ) (S : Finset (Fin 2)) :
+    Function.Bijective (hopfLinkSurgeryVertexAddMap n S) :=
+  (Finsupp.domCongr _).bijective.comp ((LinearEquiv.bijective _).comp
+    ⟨(DirectSum.map_injective _).2 fun _ => (hopfLinkTower_bijective _).1,
+      (DirectSum.map_surjective _).2 fun _ => (hopfLinkTower_bijective _).2⟩)
+
 /-- **The comparison at the vertex `S`**: the class `c` in the summand of `s` goes to the multiple
 of the covector `hopfLinkSurgeryCovector n S s` by the value of `c` in the tower `𝔽₂[U]`. It is
 semilinear over `𝔽₂[U₀, U₁] → 𝔽₂[U]`. -/
 def hopfLinkSurgeryVertexMap (n : Fin 2 → ℤ) (S : Finset (Fin 2)) :
     HopfLinkSurgeryVertex S →ₛₗ[mergeVariables]
       (twoVertexPlumbing n).characteristicVectors →₀ PlumbingCoefficient where
-  __ := DirectSum.toAddMonoid fun s =>
-    (Finsupp.singleAddHom (hopfLinkSurgeryCovector n S s)).comp
-      (hopfLinkTower (hopfLinkSurgeryIndex S s)).toAddMonoidHom
-  map_smul' p x := by
-    induction x using DirectSum.induction_on with
-    | zero => simp
-    | of s c =>
-      rw [← DirectSum.lof_eq_of (MvPolynomial (Fin 2) (ZMod 2)), ← map_smul,
-        DirectSum.lof_eq_of, DirectSum.lof_eq_of]
-      simp
-    | add x y hx hy => simp_all
-
-@[simp]
-theorem hopfLinkSurgeryVertexMap_lof (n : Fin 2 → ℤ) (S : Finset (Fin 2)) (s : Fin 2 → ℤ)
-    (c : HopfLinkSurgeryHomology (hopfLinkSurgeryIndex S s)) :
-    hopfLinkSurgeryVertexMap n S (DirectSum.lof (MvPolynomial (Fin 2) (ZMod 2)) _ _ s c) =
-      Finsupp.single (hopfLinkSurgeryCovector n S s) (hopfLinkTower _ c) :=
-  DirectSum.toAddMonoid_of _ _ _
+  __ := hopfLinkSurgeryVertexAddMap n S
+  map_smul' p x := Finsupp.ext fun K => by
+    obtain ⟨s, rfl⟩ := (hopfLinkSurgeryCovector_bijective n S).2 K
+    change hopfLinkSurgeryVertexAddMap n S (p • x) _ =
+      (mergeVariables p • hopfLinkSurgeryVertexAddMap n S x) _
+    rw [smul_apply, hopfLinkSurgeryVertexAddMap_apply, hopfLinkSurgeryVertexAddMap_apply,
+      DirectSum.smul_apply, LinearMap.map_smulₛₗ]
 
 /-- The coefficient of the covector matched with `s` is the value in the tower of the component
 at `s`. -/
 theorem hopfLinkSurgeryVertexMap_apply (n : Fin 2 → ℤ) (S : Finset (Fin 2))
     (x : HopfLinkSurgeryVertex S) (s : Fin 2 → ℤ) :
-    hopfLinkSurgeryVertexMap n S x (hopfLinkSurgeryCovector n S s) = hopfLinkTower _ (x s) := by
+    hopfLinkSurgeryVertexMap n S x (hopfLinkSurgeryCovector n S s) = hopfLinkTower _ (x s) :=
+  hopfLinkSurgeryVertexAddMap_apply n S x s
+
+@[simp]
+theorem hopfLinkSurgeryVertexMap_lof (n : Fin 2 → ℤ) (S : Finset (Fin 2)) (s : Fin 2 → ℤ)
+    (c : HopfLinkSurgeryHomology (hopfLinkSurgeryIndex S s)) :
+    hopfLinkSurgeryVertexMap n S (DirectSum.lof (MvPolynomial (Fin 2) (ZMod 2)) _ _ s c) =
+      Finsupp.single (hopfLinkSurgeryCovector n S s) (hopfLinkTower _ c) := by
   classical
-  induction x using DirectSum.induction_on with
-  | zero => simp
-  | of s' c =>
-    rw [← DirectSum.lof_eq_of (MvPolynomial (Fin 2) (ZMod 2)), hopfLinkSurgeryVertexMap_lof]
-    rcases eq_or_ne s' s with rfl | h
-    · rw [Finsupp.single_eq_same, DirectSum.lof_apply]
-    · rw [Finsupp.single_eq_of_ne' ((hopfLinkSurgeryCovector_bijective n S).1.ne h),
-        DirectSum.lof_eq_of, DirectSum.of_eq_of_ne _ _ _ h.symm, map_zero]
-  | add x y hx hy => rw [map_add, add_apply, hx, hy, DirectSum.add_apply, map_add]
+  refine Finsupp.ext fun K => ?_
+  obtain ⟨s', rfl⟩ := (hopfLinkSurgeryCovector_bijective n S).2 K
+  rw [hopfLinkSurgeryVertexMap_apply]
+  rcases eq_or_ne s s' with rfl | h
+  · rw [Finsupp.single_eq_same, DirectSum.lof_apply]
+  · rw [Finsupp.single_eq_of_ne' ((hopfLinkSurgeryCovector_bijective n S).1.ne h),
+      DirectSum.lof_eq_of, DirectSum.of_eq_of_ne _ _ _ h.symm, map_zero]
 
 /-- The comparison at every vertex is bijective. -/
 theorem hopfLinkSurgeryVertexMap_bijective (n : Fin 2 → ℤ) (S : Finset (Fin 2)) :
-    Function.Bijective (hopfLinkSurgeryVertexMap n S) := by
-  refine ⟨(injective_iff_map_eq_zero _).2 fun x hx => DFinsupp.ext fun s => ?_, fun f => ?_⟩
-  · refine (hopfLinkTower_bijective _).1 ?_
-    rw [← hopfLinkSurgeryVertexMap_apply, hx]
-    simp
-  · induction f using Finsupp.induction_linear with
-    | zero => exact ⟨0, map_zero _⟩
-    | add f g hf hg =>
-      obtain ⟨x, rfl⟩ := hf
-      obtain ⟨y, rfl⟩ := hg
-      exact ⟨x + y, map_add _ _ _⟩
-    | single K a =>
-      obtain ⟨s, rfl⟩ := (hopfLinkSurgeryCovector_bijective n S).2 K
-      obtain ⟨c, rfl⟩ := (hopfLinkTower_bijective (hopfLinkSurgeryIndex S s)).2 a
-      exact ⟨_, hopfLinkSurgeryVertexMap_lof n S s c⟩
+    Function.Bijective (hopfLinkSurgeryVertexMap n S) :=
+  hopfLinkSurgeryVertexAddMap_bijective n S
 
 /-! ### The edge maps are the face maps -/
 
@@ -338,6 +244,40 @@ theorem hopfLinkSurgeryCovector_insert_one (n : Fin 2 → ℤ) {S : Finset (Fin 
     addTwoMulVec_twoVertexCovector_single]
   constructor <;> congr 1 <;> ext q <;> fin_cases q <;> simp [hopfLinkFraming_def] <;> ring
 
+/-- The exponent of `Φ^{+v}` on the tower of `s` at the vertex `S`, for `v ∉ S`: raising the
+coordinate `s_v` into the range `s_v ≥ 1` lowers `φ` by `max(0, -s_v)`, and by `1` more when both
+coordinates were at most `0`. -/
+private theorem hopfLinkTowerExponent_sub_insert {S : Finset (Fin 2)} {v : Fin 2} (hv : v ∉ S)
+    (s : Fin 2 → ℤ) :
+    hopfLinkTowerExponent (hopfLinkSurgeryIndex S s) -
+        hopfLinkTowerExponent (hopfLinkSurgeryIndex (insert v S) s) =
+      (-s v).toNat + if s v ≤ 0 ∧ hopfLinkSurgeryIndex S s (1 - v) ≤ 0 then 1 else 0 := by
+  obtain rfl | rfl : v = 0 ∨ v = 1 := (by decide : ∀ v : Fin 2, v = 0 ∨ v = 1) v
+  · obtain rfl | rfl : S = ∅ ∨ S = {1} := by revert S; decide
+    all_goals
+      simp only [hopfLinkTowerExponent_def, hopfLinkSurgeryIndex_apply, Finset.mem_insert,
+        Finset.mem_singleton, Finset.notMem_empty, sub_zero, zero_ne_one, one_ne_zero, or_true,
+        or_false, ite_true, ite_false]
+      split_ifs <;> omega
+  · obtain rfl | rfl : S = ∅ ∨ S = {0} := by revert S; decide
+    all_goals
+      simp only [hopfLinkTowerExponent_def, hopfLinkSurgeryIndex_apply, Finset.mem_insert,
+        Finset.mem_singleton, Finset.notMem_empty, sub_self, zero_ne_one, one_ne_zero, or_true,
+        or_false, ite_true, ite_false]
+      split_ifs <;> omega
+
+/-- The exponent of `Φ^{-v}` on the tower of the index `a`: lowering the coordinate `a_v` into the
+range `a_v ≤ 0` lowers `φ(1 - ·)` by `max(0, a_v - 1)`, and by `1` more when both coordinates were
+at least `1`. -/
+private theorem hopfLinkTowerExponent_one_sub_sub_lowerIndex (v : Fin 2) (a : Fin 2 → ℤ) :
+    hopfLinkTowerExponent (1 - a) - hopfLinkTowerExponent (1 - hopfLinkSurgeryLowerIndex v a) =
+      (a v - 1).toNat + if 1 ≤ a v ∧ 1 ≤ a (1 - v) then 1 else 0 := by
+  obtain rfl | rfl : v = 0 ∨ v = 1 := (by decide : ∀ v : Fin 2, v = 0 ∨ v = 1) v <;>
+  · simp only [hopfLinkTowerExponent_def, hopfLinkSurgeryLowerIndex_def, Function.update_apply,
+      Pi.sub_apply, Pi.one_apply, sub_zero, sub_self, zero_ne_one, one_ne_zero, ite_true,
+      ite_false]
+    split_ifs <;> omega
+
 /-- **The exponents in the direction `0`.** The exponent of `Φ^{+0}` on the tower of `s` is the
 lower face exponent of the matched generator in the direction `0`, and the exponent of `Φ^{-0}` is
 the upper one. -/
@@ -351,24 +291,20 @@ theorem hopfLinkTowerExponent_sub_eq_faceExponent_zero (n : Fin 2 → ℤ) {S : 
         (1 - hopfLinkSurgeryLowerIndex 0 (hopfLinkSurgeryIndex S s)) =
       (twoVertexPlumbing n).characteristicUpperFaceExponent (hopfLinkSurgeryCovector n S s) 0
         Sᶜ (Finset.mem_compl.2 h) := by
+  rw [hopfLinkTowerExponent_sub_insert h, hopfLinkTowerExponent_one_sub_sub_lowerIndex]
   obtain rfl | rfl : S = ∅ ∨ S = {1} := by revert S; decide
   · have hl := natCast_characteristicLowerFaceExponent_twoVertexCovector_univ n
       ![s 0 - 1, -s 1] 0
     have hu := natCast_characteristicUpperFaceExponent_twoVertexCovector_univ n
       ![s 0 - 1, -s 1] (Finset.mem_univ 0)
-    simp only [hopfLinkSurgeryCovector_of_notMem n (Finset.notMem_empty 1), Finset.compl_empty]
-    simp only [show (1 : Fin 2) - 0 = 1 by decide, hopfLinkTowerExponent_def,
-      hopfLinkSurgeryIndex_apply, hopfLinkSurgeryLowerIndex_def, Function.update_apply,
-      Pi.sub_apply, Pi.one_apply, Finset.mem_insert, Finset.notMem_empty, one_ne_zero, or_false,
-      ite_true, ite_false, Matrix.cons_val_zero, Matrix.cons_val_one] at hl hu ⊢
+    simp only [hopfLinkSurgeryCovector_of_notMem n (Finset.notMem_empty 1), Finset.compl_empty,
+      hopfLinkSurgeryIndex_empty, sub_zero, Matrix.cons_val_zero, Matrix.cons_val_one] at hl hu ⊢
     constructor <;> split_ifs <;> omega
   · simp only [hopfLinkSurgeryCovector_of_mem n (Finset.mem_singleton_self 1),
       show ({1} : Finset (Fin 2))ᶜ = {0} by decide,
       characteristicLowerFaceExponent_twoVertexCovector_singleton,
-      characteristicUpperFaceExponent_twoVertexCovector_singleton]
-    simp only [hopfLinkTowerExponent_def, hopfLinkSurgeryIndex_apply, hopfLinkSurgeryLowerIndex_def,
-      Function.update_apply, Pi.sub_apply, Pi.one_apply, Finset.mem_insert, Finset.mem_singleton,
-      zero_ne_one, one_ne_zero, or_false, or_true, ite_true, ite_false, Matrix.cons_val_zero]
+      characteristicUpperFaceExponent_twoVertexCovector_singleton, hopfLinkSurgeryIndex_apply,
+      Finset.mem_singleton, zero_ne_one, ite_false, Matrix.cons_val_zero]
     constructor <;> split_ifs <;> omega
 
 /-- **The exponents in the direction `1`.** The exponent of `Φ^{+1}` on the tower of `s` is the
@@ -384,24 +320,20 @@ theorem hopfLinkTowerExponent_sub_eq_faceExponent_one (n : Fin 2 → ℤ) {S : F
         (1 - hopfLinkSurgeryLowerIndex 1 (hopfLinkSurgeryIndex S s)) =
       (twoVertexPlumbing n).characteristicLowerFaceExponent (hopfLinkSurgeryCovector n S s) 0
         Sᶜ 1 := by
-  rw [hopfLinkSurgeryCovector_of_notMem n h]
+  rw [hopfLinkTowerExponent_sub_insert h, hopfLinkTowerExponent_one_sub_sub_lowerIndex,
+    hopfLinkSurgeryCovector_of_notMem n h]
   obtain rfl | rfl : S = ∅ ∨ S = {0} := by revert S; decide
   · have hl := natCast_characteristicLowerFaceExponent_twoVertexCovector_univ n
       ![s 0 - 1, -s 1] 1
     have hu := natCast_characteristicUpperFaceExponent_twoVertexCovector_univ n
       ![s 0 - 1, -s 1] (Finset.mem_univ 1)
-    simp only [Finset.compl_empty]
-    simp only [show (1 : Fin 2) - 1 = 0 by decide, hopfLinkTowerExponent_def,
-      hopfLinkSurgeryIndex_apply, hopfLinkSurgeryLowerIndex_def, Function.update_apply,
-      Pi.sub_apply, Pi.one_apply, Finset.mem_insert, Finset.notMem_empty, zero_ne_one, or_false,
-      ite_true, ite_false, Matrix.cons_val_zero, Matrix.cons_val_one] at hl hu ⊢
+    simp only [Finset.compl_empty, hopfLinkSurgeryIndex_empty, sub_self, Matrix.cons_val_zero,
+      Matrix.cons_val_one] at hl hu ⊢
     constructor <;> split_ifs <;> omega
   · simp only [show ({0} : Finset (Fin 2))ᶜ = {1} by decide,
       characteristicLowerFaceExponent_twoVertexCovector_singleton,
-      characteristicUpperFaceExponent_twoVertexCovector_singleton]
-    simp only [hopfLinkTowerExponent_def, hopfLinkSurgeryIndex_apply, hopfLinkSurgeryLowerIndex_def,
-      Function.update_apply, Pi.sub_apply, Pi.one_apply, Finset.mem_insert, Finset.mem_singleton,
-      zero_ne_one, one_ne_zero, or_false, or_true, ite_true, ite_false, Matrix.cons_val_zero,
+      characteristicUpperFaceExponent_twoVertexCovector_singleton, hopfLinkSurgeryIndex_apply,
+      Finset.mem_singleton, one_ne_zero, ite_true, ite_false, sub_self, Matrix.cons_val_zero,
       Matrix.cons_val_one]
     constructor <;> split_ifs <;> omega
 
@@ -410,26 +342,26 @@ carries `Φ^{+v} + Φ^{-v}` to the arrow of the lattice hypercube, the sum of th
 direction `v`. -/
 theorem hopfLinkSurgeryVertexMap_hopfLinkSurgeryEdge (n : Fin 2 → ℤ) {S : Finset (Fin 2)}
     {v : Fin 2} (hv : v ∉ S) (x : HopfLinkSurgeryVertex S) :
-    hopfLinkSurgeryVertexMap n (insert v S)
-        (hopfLinkSurgeryEdge n (Finset.subset_insert v S) v x) =
+    hopfLinkSurgeryVertexMap n (insert v S) (hopfLinkSurgeryEdge n hv x) =
       (twoVertexPlumbing n).covectorHypercube.arrow S (insert v S)
         (hopfLinkSurgeryVertexMap n S x) := by
   induction x using DirectSum.induction_on with
   | zero => simp
   | add x y hx hy => simp only [map_add, hx, hy]
   | of s c =>
-    rw [← DirectSum.lof_eq_of (MvPolynomial (Fin 2) (ZMod 2)), hopfLinkSurgeryEdge_lof, map_add,
-      hopfLinkSurgeryVertexMap_lof, hopfLinkSurgeryVertexMap_lof, hopfLinkSurgeryVertexMap_lof,
-      arrow_covectorHypercube_insert_single _ hv, hopfLinkTower_linearEquiv_apply,
-      hopfLinkTower_hopfLinkSurgeryPlusMap, hopfLinkTower_hopfLinkSurgeryMinusMap,
-      mul_comm _ (Polynomial.X ^ _), mul_comm _ (Polynomial.X ^ _)]
+    rw [← DirectSum.lof_eq_of (MvPolynomial (Fin 2) (ZMod 2)), hopfLinkSurgeryEdge_lof]
+    simp only [map_add, hopfLinkSurgeryVertexMap_lof, arrow_covectorHypercube_insert_single _ hv,
+      hopfLinkTower_linearEquiv_apply, hopfLinkTower_hopfLinkSurgeryPlusMap,
+      hopfLinkTower_hopfLinkSurgeryMinusMap]
     obtain rfl | rfl : v = 0 ∨ v = 1 := (by decide : ∀ v : Fin 2, v = 0 ∨ v = 1) v
     · obtain ⟨hK, hK'⟩ := hopfLinkSurgeryCovector_insert_zero n S s
       obtain ⟨hl, hu⟩ := hopfLinkTowerExponent_sub_eq_faceExponent_zero n hv s
       rw [hK, hK', hl, hu]
+      congr 2 <;> exact mul_comm _ _
     · obtain ⟨hK, hK'⟩ := hopfLinkSurgeryCovector_insert_one n hv s
       obtain ⟨hu, hl⟩ := hopfLinkTowerExponent_sub_eq_faceExponent_one n hv s
       rw [hK, hK', hu, hl, add_comm]
+      congr 2 <;> exact mul_comm _ _
 
 /-! ### The hypercube -/
 
@@ -462,8 +394,7 @@ def hopfLinkSurgeryHypercube (n : Fin 2 → ℤ) :
 
 /-- The arrow along the edge from `S` to `S ∪ {v}` is the edge map `Φ^{+v} + Φ^{-v}`. -/
 theorem arrow_hopfLinkSurgeryHypercube_insert (n : Fin 2 → ℤ) {S : Finset (Fin 2)} {v : Fin 2}
-    (hv : v ∉ S) : (hopfLinkSurgeryHypercube n).arrow S (insert v S) =
-      hopfLinkSurgeryEdge n (Finset.subset_insert v S) v :=
+    (hv : v ∉ S) : (hopfLinkSurgeryHypercube n).arrow S (insert v S) = hopfLinkSurgeryEdge n hv :=
   hopfLinkSurgeryArrow_insert n hv
 
 /-- Only the edges of the cube carry arrows. -/
@@ -532,6 +463,20 @@ def hopfLinkSurgeryLatticeHomologyMap (n : Fin 2 → ℤ) :
         (twoVertexPlumbing n).covectorDifferential_comp_self :=
   LinearMap.homologyMap (hopfLinkSurgeryLatticeMap n) _ _
     (LinearMap.ext (hopfLinkSurgeryLatticeMap_total n))
+
+/-- The map induced on homology sends the class of a cycle `z` of the total complex to the class of
+its image in the lattice complex. -/
+theorem hopfLinkSurgeryLatticeHomologyMap_homologyπ (n : Fin 2 → ℤ)
+    {z : (S : Finset (Fin 2)) → HopfLinkSurgeryVertex S}
+    (hz : z ∈ LinearMap.ker (hopfLinkSurgeryHypercube n).total) :
+    hopfLinkSurgeryLatticeHomologyMap n (LinearMap.homologyπ (S := MvPolynomial (Fin 2) (ZMod 2))
+        (M := (S : Finset (Fin 2)) → HopfLinkSurgeryVertex S) (hopfLinkSurgeryHypercube n).total
+        (hopfLinkSurgeryHypercube n).total_comp_total ⟨z, hz⟩) =
+      (twoVertexPlumbing n).covectorDifferential.homologyπ
+        (twoVertexPlumbing n).covectorDifferential_comp_self
+        ⟨hopfLinkSurgeryLatticeMap n z, LinearMap.map_mem_ker_of_comp_eq _
+          (LinearMap.ext (hopfLinkSurgeryLatticeMap_total n)) hz⟩ :=
+  LinearMap.homologyMap_homologyπ _ _ _ _ hz
 
 /-- **The homology of the total complex is the lattice homology** of the two-vertex plumbing. -/
 theorem hopfLinkSurgeryLatticeHomologyMap_bijective (n : Fin 2 → ℤ) :

@@ -6,23 +6,23 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LowDimTopology.Plumbing.Covector.Cube
-import TauCeti.LowDimTopology.Plumbing.Cube.Weight.Recursion
+import TauCeti.LowDimTopology.Plumbing.Weight.Polarization
 
 /-!
 # The lattice complex of the two-vertex plumbing
 
 The two-vertex plumbing with framings `n₀` and `n₁` (`TauCeti.twoVertexPlumbing n`) consists of two
 spheres of self-intersections `n₀` and `n₁` meeting once, with intersection matrix
-`!![n₀, 1; 1, n₁]`. Its boundary is the surgery on the Hopf link with these framings. This file
-computes the faces of its lattice complex on characteristic covectors
-(`TauCeti.PlumbingGraph.covectorDifferential`).
+`!![n₀, 1; 1, n₁]` (`TauCeti.twoVertexPlumbing_intersectionMatrix`). Its boundary is the surgery on
+the Hopf link with these framings. This file computes the faces of its lattice complex on
+characteristic covectors (`TauCeti.PlumbingGraph.covectorDifferential`).
 
-The characteristic covectors are `K_t = 2 t - n` for `t ∈ ℤ²` (`TauCeti.twoVertexCovector`,
-`TauCeti.twoVertexCovector_bijective`), and the shift by `2 v*` that relates the two faces in the
-direction `v` adds the framing `n_v` to `t_v` and `1` to the other coordinate
-(`TauCeti.addTwoMulVec_twoVertexCovector_single`). The weights of the vertices of the unit square
-based at the origin are `0`, `-t₀`, `-t₁` and `-(t₀ + t₁ + 1)`, the last because the two spheres
-meet once. Hence, with `w` the vertex other than `v`,
+The characteristic covectors are `K_t = 2 t - n` for `t ∈ ℤ²`, the shifts of `K_0` by `2 t`
+(`TauCeti.twoVertexCovector`, `TauCeti.twoVertexCovector_bijective`), and the shift by `2 v*` that
+relates the two faces in the direction `v` adds the framing `n_v` to `t_v` and `1` to the other
+coordinate (`TauCeti.addTwoMulVec_twoVertexCovector_single`). The weights of the vertices of the
+unit square based at the origin are `0`, `-t₀`, `-t₁` and `-(t₀ + t₁ + 1)`, the last because the
+two spheres meet once. Hence, with `w` the vertex other than `v`,
 
 * the edge `[K_t, {v}]` has lower face exponent `max(0, -t_v)` and upper face exponent
   `max(0, t_v)`, as for a single vertex;
@@ -31,7 +31,6 @@ meet once. Hence, with `w` the vertex other than `v`,
 
 ## Main definitions
 
-* `TauCeti.twoVertexPlumbing n`: two spheres of self-intersections `n₀` and `n₁` meeting once.
 * `TauCeti.twoVertexCovector n t`: its characteristic covector `2 t - n`.
 
 ## Main results
@@ -56,32 +55,6 @@ namespace TauCeti
 
 open PlumbingGraph
 
-/-- The **two-vertex plumbing** with framings `n₀` and `n₁`: two spheres of self-intersections `n₀`
-and `n₁` meeting once. Its boundary three-manifold is the surgery on the Hopf link with these
-framings. For `n₀ = n₁ = -2` it is the `A₂` plumbing `TauCeti.a2Plumbing`. -/
-def twoVertexPlumbing (n : Fin 2 → ℤ) : PlumbingGraph (Fin 2) where
-  toSimpleGraph := ⊤
-  decidableAdj := inferInstance
-  weight := n
-
-variable {n : Fin 2 → ℤ}
-
-@[simp]
-theorem twoVertexPlumbing_weight (n : Fin 2 → ℤ) : (twoVertexPlumbing n).weight = n :=
-  (rfl)
-
-@[simp]
-theorem twoVertexPlumbing_toSimpleGraph (n : Fin 2 → ℤ) :
-    (twoVertexPlumbing n).toSimpleGraph = ⊤ :=
-  (rfl)
-
-/-- The intersection matrix of the two-vertex plumbing. -/
-@[simp]
-theorem twoVertexPlumbing_intersectionMatrix (n : Fin 2 → ℤ) :
-    (twoVertexPlumbing n).intersectionMatrix = !![n 0, 1; 1, n 1] := by
-  ext i j
-  fin_cases i <;> fin_cases j <;> simp [intersectionMatrix_apply]
-
 /-- The characteristic covector `K_t = 2 t - n` of the two-vertex plumbing. Every characteristic
 covector is one of these for a unique `t` (`TauCeti.twoVertexCovector_bijective`). -/
 def twoVertexCovector (n t : Fin 2 → ℤ) : (twoVertexPlumbing n).characteristicVectors :=
@@ -94,18 +67,20 @@ theorem twoVertexCovector_val (n t : Fin 2 → ℤ) (i : Fin 2) :
     (twoVertexCovector n t).val i = 2 * t i - n i :=
   (rfl)
 
-/-- Every characteristic covector of the two-vertex plumbing is `K_t` for exactly one `t`, given by
-`t_i = (K_i + n_i) / 2`. -/
+/-- The covector `K_t` is the shift of `K_0 = -n` by `2 t`. -/
+theorem twoVertexCovector_eq_addTwoMul (n t : Fin 2 → ℤ) :
+    twoVertexCovector n t = (twoVertexPlumbing n).addTwoMul (twoVertexCovector n 0) t :=
+  Subtype.ext (funext fun i => by
+    simp only [twoVertexCovector_val, addTwoMul_val, Pi.zero_apply]
+    ring)
+
+/-- Every characteristic covector of the two-vertex plumbing is `K_t` for exactly one `t`, the half
+difference with `K_0` (`TauCeti.PlumbingGraph.addTwoMulEquiv`). -/
 theorem twoVertexCovector_bijective (n : Fin 2 → ℤ) : Function.Bijective (twoVertexCovector n) := by
-  refine ⟨fun t t' h => funext fun i => ?_, fun K => ⟨fun i => (K.val i + n i) / 2, ?_⟩⟩
-  · have := congrArg (fun K : (twoVertexPlumbing n).characteristicVectors => K.val i) h
-    simp only [twoVertexCovector_val] at this
-    omega
-  · refine Subtype.ext (funext fun i => ?_)
-    have hK := ((twoVertexPlumbing n).isCharacteristicVector_iff K.val).1 K.property i
-    rw [twoVertexPlumbing_weight, Int.ModEq] at hK
-    rw [twoVertexCovector_val]
-    omega
+  have h : ⇑((twoVertexPlumbing n).addTwoMulEquiv (twoVertexCovector n 0)) =
+      twoVertexCovector n :=
+    funext fun t => (addTwoMulEquiv_apply _ _ _).trans (twoVertexCovector_eq_addTwoMul n t).symm
+  exact h ▸ ((twoVertexPlumbing n).addTwoMulEquiv _).bijective
 
 /-- Shifting `K_t` by `2 v*` adds the framing `n_v` to `t_v` and `1` to the other coordinate. -/
 @[simp]
@@ -115,47 +90,33 @@ theorem addTwoMulVec_twoVertexCovector_single (n t : Fin 2 → ℤ) (v : Fin 2) 
   refine Subtype.ext (funext fun i => ?_)
   fin_cases v <;> fin_cases i <;> simp <;> ring
 
-/-- The weights of the vertices of the unit square: `0` at the origin, `-t_v` at the basis vector
-of `v`, and `-(t₀ + t₁ + 1)` at the opposite corner. -/
-private theorem characteristicWeight_twoVertexCovector (n t : Fin 2 → ℤ) :
-    (twoVertexPlumbing n).characteristicWeight (twoVertexCovector n t) 0 = 0 ∧
-    (twoVertexPlumbing n).characteristicWeight (twoVertexCovector n t) (Pi.single 0 1) = -t 0 ∧
-    (twoVertexPlumbing n).characteristicWeight (twoVertexCovector n t) (Pi.single 1 1) = -t 1 ∧
-    (twoVertexPlumbing n).characteristicWeight (twoVertexCovector n t)
-      (Pi.single 0 1 + Pi.single 1 1) = -(t 0 + t 1 + 1) ∧
-    (twoVertexPlumbing n).characteristicWeight (twoVertexCovector n t)
-      (Pi.single 1 1 + Pi.single 0 1) = -(t 0 + t 1 + 1) := by
-  have key (x : Fin 2 → ℤ) {a : ℤ}
-      (h : -((twoVertexPlumbing n).characteristicWeightNumerator (twoVertexCovector n t).val x) =
-        2 * a) : (twoVertexPlumbing n).characteristicWeight (twoVertexCovector n t) x = a :=
-    mul_left_cancel₀ (two_ne_zero (α := ℤ)) ((two_mul_characteristicWeight _ _ _).trans h)
-  simp only [characteristicWeightNumerator_def, intersectionForm_apply] at key
-  refine ⟨key _ ?_, key _ ?_, key _ ?_, key _ ?_, key _ ?_⟩
-  · simp
-  · simp
-  · simp
-  · simp [Fin.sum_univ_two]
-    ring
-  · simp [Fin.sum_univ_two]
-    ring
-
 /-- The weight of the basis vector of `v` is `-t_v`. -/
 @[simp]
 theorem characteristicWeight_twoVertexCovector_single (n t : Fin 2 → ℤ) (v : Fin 2) :
     (twoVertexPlumbing n).characteristicWeight (twoVertexCovector n t) (Pi.single v 1) =
       -t v := by
-  obtain ⟨-, h0, h1, -⟩ := characteristicWeight_twoVertexCovector n t
-  fin_cases v
-  · exact h0
-  · exact h1
+  rw [characteristicWeight_single, twoVertexCovector_val, twoVertexPlumbing_weight]
+  omega
+
+/-- The weight of the opposite corner of the unit square is `-(t₀ + t₁ + 1)`, the `1` because the
+two spheres meet once. -/
+private theorem characteristicWeight_twoVertexCovector_single_add_single (n t : Fin 2 → ℤ)
+    (v : Fin 2) :
+    (twoVertexPlumbing n).characteristicWeight (twoVertexCovector n t)
+      (Pi.single v 1 + Pi.single (1 - v) 1) = -(t 0 + t 1 + 1) := by
+  have hv : v ≠ 1 - v := by revert v; decide
+  rw [characteristicWeight_single_add_single, characteristicWeight_twoVertexCovector_single,
+    characteristicWeight_twoVertexCovector_single, intersectionMatrix_apply_of_ne _ hv]
+  simp only [twoVertexPlumbing_toSimpleGraph, SimpleGraph.top_adj, hv, ne_eq, not_false_eq_true,
+    ite_true]
+  fin_cases v <;> simp <;> ring
 
 /-- The weight of the edge of `K_t` in the direction `v` based at the origin is `max(0, -t_v)`. -/
 theorem characteristicCubeWeight_twoVertexCovector_singleton (n t : Fin 2 → ℤ) (v : Fin 2) :
     (twoVertexPlumbing n).characteristicCubeWeight (twoVertexCovector n t) 0 {v} =
       max 0 (-t v) := by
-  rw [← insert_empty_eq, characteristicCubeWeight_insert_eq_max _ _ _ (Finset.notMem_empty v),
-    characteristicCubeWeight_empty, characteristicCubeWeight_empty, zero_add,
-    characteristicWeight_zero, characteristicWeight_twoVertexCovector_single]
+  rw [← PlumbingCube.characteristicWeight_mk, PlumbingCube.characteristicWeight_mk_singleton,
+    zero_add, characteristicWeight_zero, characteristicWeight_twoVertexCovector_single]
 
 /-- The weight of the edge of `K_t` in the direction other than `v` based at the basis vector of
 `v` is `max(-t_v, -(t₀ + t₁ + 1))`. -/
@@ -163,12 +124,9 @@ private theorem characteristicCubeWeight_twoVertexCovector_single_singleton (n t
     (v : Fin 2) :
     (twoVertexPlumbing n).characteristicCubeWeight (twoVertexCovector n t) (Pi.single v 1)
       {1 - v} = max (-t v) (-(t 0 + t 1 + 1)) := by
-  obtain ⟨-, h0, h1, h01, h10⟩ := characteristicWeight_twoVertexCovector n t
-  rw [← insert_empty_eq, characteristicCubeWeight_insert_eq_max _ _ _ (Finset.notMem_empty _),
-    characteristicCubeWeight_empty, characteristicCubeWeight_empty]
-  fin_cases v
-  · exact congrArg₂ _ h0 h01
-  · exact congrArg₂ _ h1 h10
+  rw [← PlumbingCube.characteristicWeight_mk, PlumbingCube.characteristicWeight_mk_singleton,
+    characteristicWeight_twoVertexCovector_single,
+    characteristicWeight_twoVertexCovector_single_add_single]
 
 /-- The weight of the unit square of `K_t` based at the origin is
 `max(0, -t₀, -t₁, -(t₀ + t₁ + 1))`. -/

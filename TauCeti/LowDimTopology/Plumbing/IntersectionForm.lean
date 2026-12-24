@@ -40,6 +40,7 @@ plumbing trees of Seifert-fibred examples); edge multiplicities are not modelled
 * `TauCeti.PlumbingGraph.intersectionMatrix`: the framing-diagonal adjacency matrix.
 * `TauCeti.PlumbingGraph.intersectionForm`: the associated symmetric `ℤ`-bilinear form.
 * `TauCeti.PlumbingGraph.IsNegativeDefinite`: negative-definiteness of the intersection matrix.
+* `TauCeti.twoVertexPlumbing n`: two spheres of self-intersections `n₀` and `n₁` meeting once.
 
 ## Main results
 
@@ -332,5 +333,29 @@ theorem a2Plumbing_intersectionMatrix :
   ext i j
   fin_cases i <;> fin_cases j <;>
     simp [a2Plumbing, PlumbingGraph.intersectionMatrix_apply, SimpleGraph.top_adj]
+
+/-- The **two-vertex plumbing** with framings `n₀` and `n₁`: two spheres of self-intersections `n₀`
+and `n₁` meeting once. Its boundary three-manifold is the surgery on the Hopf link with these
+framings. For `n₀ = n₁ = -2` it is the `A₂` plumbing `TauCeti.a2Plumbing`. -/
+def twoVertexPlumbing (n : Fin 2 → ℤ) : PlumbingGraph (Fin 2) where
+  toSimpleGraph := ⊤
+  decidableAdj := inferInstance
+  weight := n
+
+@[simp]
+theorem twoVertexPlumbing_weight (n : Fin 2 → ℤ) : (twoVertexPlumbing n).weight = n :=
+  (rfl)
+
+@[simp]
+theorem twoVertexPlumbing_toSimpleGraph (n : Fin 2 → ℤ) :
+    (twoVertexPlumbing n).toSimpleGraph = ⊤ :=
+  (rfl)
+
+/-- The intersection matrix of the two-vertex plumbing. -/
+@[simp]
+theorem twoVertexPlumbing_intersectionMatrix (n : Fin 2 → ℤ) :
+    (twoVertexPlumbing n).intersectionMatrix = !![n 0, 1; 1, n 1] := by
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp [PlumbingGraph.intersectionMatrix_apply]
 
 end TauCeti
