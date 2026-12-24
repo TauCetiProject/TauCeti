@@ -37,22 +37,11 @@ theorem CommRingCat.surjective_productMap_of_isPushout {R A B C : CommRingCat.{u
     {g : R ⟶ B} {i : A ⟶ C} {j : B ⟶ C} (h : IsPushout f g i j) :
     Function.Surjective
       (Algebra.TensorProduct.productMap i.hom.toIntAlgHom j.hom.toIntAlgHom) := by
-  let T := (Algebra.TensorProduct.productMap i.hom.toIntAlgHom j.hom.toIntAlgHom).range.toSubring
-  let i' : A ⟶ .of T := CommRingCat.ofHom (i.hom.codRestrict T fun a ↦ ⟨a ⊗ₜ 1, by simp⟩)
-  let j' : B ⟶ .of T := CommRingCat.ofHom (j.hom.codRestrict T fun b ↦ ⟨1 ⊗ₜ b, by simp⟩)
-  have hw : f ≫ i' = g ≫ j' := by
-    ext x
-    exact ConcreteCategory.congr_hom h.w x
-  -- The inclusion of the range `T` has a section, so it is surjective.
-  have hs : h.desc i' j' hw ≫ CommRingCat.ofHom T.subtype = 𝟙 C := by
-    apply h.hom_ext
-    · rw [h.inl_desc_assoc, Category.comp_id]
-      rfl
-    · rw [h.inr_desc_assoc, Category.comp_id]
-      rfl
-  intro c
-  obtain ⟨t, ht⟩ := (h.desc i' j' hw c).property
-  exact ⟨t, ht.trans (ConcreteCategory.congr_hom hs c)⟩
+  rw [← AlgHom.coe_toRingHom, ← RingHom.range_eq_top, ← top_le_iff,
+    ← closure_range_union_range_eq_top_of_isPushout h, Subring.closure_le]
+  rintro _ (⟨a, rfl⟩ | ⟨b, rfl⟩)
+  · exact ⟨a ⊗ₜ 1, by simp⟩
+  · exact ⟨1 ⊗ₜ b, by simp⟩
 
 /-- A morphism `k : R ⟶ P` to a fibre product `P = X ×_S Y` of affine schemes is a closed immersion
 exactly when `R` is affine and the ring homomorphism `Γ(X) ⊗[ℤ] Γ(Y) →+* Γ(R)` given by the

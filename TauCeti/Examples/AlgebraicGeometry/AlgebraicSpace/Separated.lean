@@ -8,9 +8,11 @@ module
 public import TauCeti.AlgebraicGeometry.AlgebraicSpace.EtaleEquivRel.Examples
 public import TauCeti.AlgebraicGeometry.AlgebraicSpace.QuotientSheaf.Space
 public import TauCeti.AlgebraicGeometry.AlgebraicSpace.Separated
+public import TauCeti.Examples.AlgebraicGeometry.Birational.BaseChange.Flatness
 import Mathlib.AlgebraicGeometry.Noetherian
 import Mathlib.RingTheory.Polynomial.Basic
 import TauCeti.AlgebraicGeometry.Gluing.Double
+import TauCeti.Examples.AlgebraicGeometry.Morphisms.RegularImmersion
 
 /-!
 # Examples for separated morphisms of algebraic spaces
@@ -66,15 +68,9 @@ noncomputable abbrev doubledOrigin :
 
 /-- The complement of the origin is not closed in the affine line. -/
 theorem not_isClosedImmersion_gmToAffineLine : ¬ IsClosedImmersion (gmToAffineLine k) := by
-  intro h
-  have hs : Function.Surjective (algebraMap k[X] (Localization.Away (X : k[X]))) :=
-    (HasAffineProperty.SpecMap_iff_of_affineAnd (Q := fun f ↦ Function.Surjective f)
-      IsClosedImmersion.hasAffineProperty RingHom.surjective_respectsIso _).1 h
-  obtain ⟨p, hp⟩ := hs (IsLocalization.Away.invSelf (X : k[X]))
-  refine Polynomial.not_isUnit_X (IsUnit.of_mul_eq_one p ?_)
-  apply IsLocalization.injective (Localization.Away (X : k[X]))
-    (powers_le_nonZeroDivisors_of_noZeroDivisors X_ne_zero)
-  rw [map_mul, hp, IsLocalization.Away.mul_invSelf, map_one]
+  rw [← MorphismProperty.cancel_left_of_respectsIso @IsClosedImmersion
+    (basicOpenIsoSpecAway (R := .of k[X]) X).hom, basicOpenIsoSpecAway_hom_SpecMap]
+  exact RegularImmersionExample.not_isClosedImmersion_complementOrigin_ι k
 
 -- The affine line with a doubled origin is quasi-separated and locally separated over `k`, and not
 -- separated.
@@ -105,9 +101,7 @@ theorem gmToAffineLine_neg : gmToAffineLine k ≫ neg k = gmNeg k ≫ gmToAffine
   congr 1
   ext <;> simp
 
-/-- The origin of the affine line. -/
-noncomputable abbrev origin : Spec (.of k) ⟶ Spec (.of k[X]) :=
-  Spec.map (CommRingCat.ofHom (evalRingHom 0))
+open TauCeti.AlgebraicGeometry.FlatBaseChangeExamples (origin)
 
 theorem origin_neg : origin k ≫ neg k = origin k := by
   rw [← Spec.map_comp]
