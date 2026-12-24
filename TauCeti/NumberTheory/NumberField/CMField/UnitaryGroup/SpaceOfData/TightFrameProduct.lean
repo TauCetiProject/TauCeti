@@ -35,9 +35,8 @@ values of `F` are integral at every ultrametric place where `‖ι a₁ ^ 4 - 64
 The jet series of the rational translates of a resolution product are the products of the Taylor
 series of the translated factors along the rows of the frame matrix
 (`TauCeti.WeilData.IsResolutionProduct.jetSeries_translate`, and at the zero translate
-`TauCeti.WeilData.IsResolutionProduct.jetSeries_eq`), and their theta functions are entire
-(`TauCeti.WeilData.IsResolutionProduct.differentiable_entireTheta`). Resolution products of
-factors in the degree-`m i.1` theta spaces of a CM point `(L, t)` exist
+`TauCeti.WeilData.IsResolutionProduct.jetSeries_eq`). Resolution products of factors in
+the degree-`m i.1` theta spaces of a CM point `(L, t)` exist
 (`TauCeti.WeilData.exists_isResolutionProduct_of_mem_thetaSpace`, and
 `TauCeti.WeilData.exists_isResolutionProduct_monomialSection` for monomial sections), and their
 theta functions are fixed by the signed translations along `star δ • 𝔞₀ⁿ`, under these hypotheses:
@@ -317,7 +316,7 @@ theorem IsResolutionProduct.jetSeries_translate [DecidableEq (InfinitePlace E)]
 `F` is the product of the Taylor series at `0` of the factors, each evaluated at the linear form
 given by the corresponding row of `c • W.frameMatrix n b w`. -/
 theorem IsResolutionProduct.jetSeries_eq [DecidableEq (InfinitePlace E)]
-    {L : PeriodPair} {b : ℂ} {w : I → E}
+    {W : WeilData Φ} {L : PeriodPair} {b : ℂ} {w : I → E}
     {m : I → ℕ} {θ : W.spaceOfData (1 : n → ℤˣ) →L[ℂ] ℂ} {f : I × n → ℂ → ℂ}
     {F : W.spaceOfData (1 : n → ℤˣ)} (hF : W.IsResolutionProduct L b w m θ f F) (c : ℂ) :
     W.jetSeries θ c F =
@@ -325,25 +324,11 @@ theorem IsResolutionProduct.jetSeries_eq [DecidableEq (InfinitePlace E)]
         (∑ p, (c * W.frameMatrix n b w i p) • MvPowerSeries.X p) := by
   simpa using IsResolutionProduct.jetSeries_translate W hF 0 c
 
-/-- The entire theta function of a resolution product is differentiable: it is the product of the
-factors along the rows of the frame matrix. -/
-theorem IsResolutionProduct.differentiable_entireTheta {L : PeriodPair} {b : ℂ} {w : I → E}
-    {m : I → ℕ} {θ : W.spaceOfData (1 : n → ℤˣ) →L[ℂ] ℂ} {f : I × n → ℂ → ℂ}
-    {F : W.spaceOfData (1 : n → ℤˣ)} (hF : W.IsResolutionProduct L b w m θ f F) :
-    Differentiable ℂ (W.entireTheta θ F) := by
-  have h := funext (hF.entireTheta_translate 0)
-  simp only [finImage_zero, finVec_zero, HeisenbergDatum.Representation.zero_apply, map_zero,
-    Matrix.mulVec_zero, Pi.zero_apply, neg_zero, AppellHumbertData.twistedTranslate_zero] at h
-  rw [h]
-  have hf := hF.differentiable
-  simp only [Matrix.mulVec, dotProduct]
-  fun_prop
-
 /-- **Lifting monomial sections along a tight frame.** In the setting of
 `TauCeti.WeilData.exists_isResolutionProduct_monomialSection`, let `(L, t, a₁)` be normalized
 pointed, let the rows of the frame matrix carry every rational real image into torsion points of
 `L.lattice`, and let `ι : ℂ →+* K` be ultrametric with `‖ι a₁ ^ 4 - 64‖ = 1`. Then there is a
-vector `F` whose jet series at scale `c` is the product of the Taylor series at `0` of the
+vector `F` whose jet series at every scale `c` is the product of the Taylor series at `0` of the
 monomial sections along the rows of `c • W.frameMatrix n b w`, whose finite-point theta values are
 integral at `ι`, and whose theta function is entire and fixed by the signed translations along
 `star δ • 𝔞₀ⁿ`. -/
@@ -367,12 +352,11 @@ theorem exists_jetSeries_eq_prod_monomialSection [DecidableEq (InfinitePlace E)]
       (W.frameMatrix n b w *ᵥ W.realImage γ) i ∈ L.lattice)
     (htors : ∀ (γ : n → E) (i : I × n),
       (W.frameMatrix n b w *ᵥ W.realImage γ) i ∈ L.lattice.torsionPoints)
-    {K : Type*} [NormedField K] [IsUltrametricDist K] (ι : ℂ →+* K) (hdisc : ‖ι a₁ ^ 4 - 64‖ = 1)
-    (c : ℂ) :
+    {K : Type*} [NormedField K] [IsUltrametricDist K] (ι : ℂ →+* K) (hdisc : ‖ι a₁ ^ 4 - 64‖ = 1) :
     ∃ F : W.spaceOfData (1 : n → ℤˣ),
-      W.jetSeries θ c F = ∏ i : I × n,
+      (∀ c : ℂ, W.jetSeries θ c F = ∏ i : I × n,
         (taylorSeries (L.monomialSection t a₁ (x i).1 (x i).2.1 (x i).2.2) 0).subst
-          (∑ p, (c * W.frameMatrix n b w i p) • MvPowerSeries.X p) ∧
+          (∑ p, (c * W.frameMatrix n b w i p) • MvPowerSeries.X p)) ∧
       (∀ y : n → 𝔸ᶠ[E], ‖ι (θ (W.dataHeisenbergRep 1 (W.finVec y) F))‖ ≤ 1) ∧
       Differentiable ℂ (W.entireTheta θ F) ∧
       ∀ γ ∈ star δ • W.idealLattice n, (W.semichar (W.finImage γ) : ℂ) •
@@ -380,9 +364,10 @@ theorem exists_jetSeries_eq_prod_monomialSection [DecidableEq (InfinitePlace E)]
           W.entireTheta θ F := by
   obtain ⟨F, hF, hinv⟩ := W.exists_isResolutionProduct_monomialSection hcm hd hω hw harea x hx hθ
     hne hδ hL
-  exact ⟨F, IsResolutionProduct.jetSeries_eq W hF c,
+  exact ⟨F, hF.jetSeries_eq,
     IsResolutionProduct.norm_map_apply_finVec_le_one_of_monomialSection hpt hx hF htors ι hdisc,
-    IsResolutionProduct.differentiable_entireTheta W hF, hinv⟩
+    W.differentiable_entireTheta θ (W.projReal_eq_self_of_mem_finitePart 1 hF.mem_finitePart),
+    hinv⟩
 
 end ResolutionProduct
 
