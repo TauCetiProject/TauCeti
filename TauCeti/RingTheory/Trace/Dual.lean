@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Trace.Basic
 public import TauCeti.LinearAlgebra.Dual.Transfer
 import TauCeti.Algebra.Algebra.Frobenius.Basic
+import TauCeti.LinearAlgebra.BilinearForm.Dual.Basis
 
 /-!
 # Linear forms over a separable extension, through the trace
@@ -28,8 +29,6 @@ the smaller one.
 
 * `Algebra.isPerfPair_mul_compr₂_trace`: the trace multiplication pairing is perfect, so
   `(Algebra.trace K L).dualTransferEquiv` identifies the two module duals.
-* `Algebra.trace_apply_of_equiv_equiv`: the trace commutes with compatible isomorphisms of the base
-  rings and of the algebras.
 * `Module.Basis.sum_trace_mul_traceDual_smul`: the expansion of an element in a basis, through the
   trace-dual basis.
 * `Module.Dual.apply_eq_zero_iff_forall_trace_eq_zero`: an `L`-linear form vanishes at `v`
@@ -46,15 +45,6 @@ public section
 
 namespace Algebra
 
-/-- The trace commutes with ring isomorphisms `e₁` of the base rings and `e₂` of the algebras which
-are compatible with the algebra maps. This is `Algebra.trace_eq_of_equiv_equiv` without the inverse
-of `e₁`, as the equivariance of the trace when `e₁` and `e₂` are automorphisms. -/
-theorem trace_apply_of_equiv_equiv {A₁ B₁ A₂ B₂ : Type*} [CommRing A₁] [CommRing B₁]
-    [CommRing A₂] [CommRing B₂] [Algebra A₁ B₁] [Algebra A₂ B₂] (e₁ : A₁ ≃+* A₂) (e₂ : B₁ ≃+* B₂)
-    (he : (algebraMap A₂ B₂).comp (e₁ : A₁ →+* A₂) = (e₂ : B₁ →+* B₂).comp (algebraMap A₁ B₁))
-    (x : B₁) : trace A₂ B₂ (e₂ x) = e₁ (trace A₁ B₁ x) := by
-  rw [trace_eq_of_equiv_equiv e₁ e₂ he, RingEquiv.apply_symm_apply]
-
 /-- The multiplication pairing of the trace of a finite separable field extension is perfect. -/
 instance isPerfPair_mul_compr₂_trace {K L : Type*} [Field K] [Field L] [Algebra K L]
     [FiniteDimensional K L] [Algebra.IsSeparable K L] :
@@ -69,7 +59,8 @@ theorem Module.Basis.sum_trace_mul_traceDual_smul {K L ι : Type*} [Field K] [Fi
     [FiniteDimensional K L] [Algebra.IsSeparable K L] [Fintype ι] [DecidableEq ι]
     (b : Module.Basis ι K L) (a : L) :
     ∑ i, Algebra.trace K L (a * b.traceDual i) • b i = a := by
-  simp only [← Algebra.traceForm_apply, ← traceDual_repr_apply, traceDual_traceDual, b.sum_repr]
+  simpa [Algebra.traceForm_apply, traceDual_def, mul_comm] using
+    LinearMap.BilinForm.sum_apply_dualBasis_smul (traceForm_nondegenerate K L) b a
 
 namespace Module.Dual
 

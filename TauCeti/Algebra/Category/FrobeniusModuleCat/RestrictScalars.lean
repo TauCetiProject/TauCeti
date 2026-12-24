@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Category.FrobeniusModuleCat.SemilinearEquiv
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.Subcategory
 public import TauCeti.Algebra.Category.ModuleCat.ExtendScalars.Transfer
 public import TauCeti.RingTheory.Trace.Dual
+public import TauCeti.RingTheory.Trace.RingHom
 
 import TauCeti.CategoryTheory.Adjunction.Restrict
 import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
@@ -619,7 +620,7 @@ theorem restrictExtendScalarsAdj_counit_app_apply_tmul (M : FrobeniusModuleCat (
   refine (congrArg _ (restrictScalarsCompForgetIso_inv_app_apply _ hστ _ _)).trans ?_
   exact congr($(restrictExtendScalarsAdj_counit_app_hom_f hστ t ht M)
     (s ⊗ₜ[R, algebraMap R S] m)).trans
-    (ModuleCat.restrictExtendScalarsAdj_counit_app_tmul t M.carrier s m)
+    (ModuleCat.restrictExtendScalarsAdj_counit_app_apply_tmul t M.carrier s m)
 
 /-- The map `N ⟶ S ⊗[R] M` corresponding to `φ`, in terms of finite families with
 `∑ i, t (s * x i) • y i = s`, such as a basis `y` of `S` over `R` and its dual basis `x` for the
@@ -667,7 +668,7 @@ theorem extendRestrictScalarsAdj_unit_app_comp_restrictExtendScalarsAdj_counit_a
   refine (ModuleCat.comp_apply _ _ m).trans ((congrArg _ h).trans ?_)
   exact congr($(restrictExtendScalarsAdj_counit_app_hom_f hστ t ht M)
     ((1 : S) ⊗ₜ[R, algebraMap R S] m)).trans
-    (ModuleCat.restrictExtendScalarsAdj_counit_app_tmul t M.carrier 1 m)
+    (ModuleCat.restrictExtendScalarsAdj_counit_app_apply_tmul t M.carrier 1 m)
 
 /-- Extension of scalars is right adjoint to restriction of scalars on finite projective difference
 modules, along a functional `t` as in `restrictExtendScalarsAdj`. -/
@@ -757,7 +758,7 @@ def restrictExtendScalarsTraceAdj :
   restrictExtendScalarsAdj h (Algebra.trace K L) (Algebra.trace_apply_of_equiv_equiv σ τ h)
 
 /-- The adjunction along the trace is `restrictExtendScalarsAdj` for the trace functional. -/
-theorem restrictExtendScalarsTraceAdj_eq :
+theorem restrictExtendScalarsTraceAdj_def :
     restrictExtendScalarsTraceAdj h = restrictExtendScalarsAdj h (Algebra.trace K L)
       (Algebra.trace_apply_of_equiv_equiv σ τ h) := by
   rw [restrictExtendScalarsTraceAdj]

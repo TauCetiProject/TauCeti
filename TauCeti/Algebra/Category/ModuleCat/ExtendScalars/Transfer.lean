@@ -29,7 +29,8 @@ extension whose degree is divisible by the characteristic.
 
 * `ModuleCat.restrictExtendScalarsAdj`: the adjunction `restrictScalars ⊣ extendScalars` attached
   to `t`.
-* `ModuleCat.restrictExtendScalarsAdj_counit_app_tmul`: the counit sends `s ⊗ m` to `t s • m`.
+* `ModuleCat.restrictExtendScalarsAdj_counit_app_apply_tmul`: the counit sends `s ⊗ m` to
+  `t s • m`.
 * `ModuleCat.restrictExtendScalarsAdj_counit_app_smul_homEquiv`: the map `N → S ⊗[R] M`
   corresponding to `φ` is characterized by its contractions.
 * `ModuleCat.restrictExtendScalarsAdj_homEquiv_apply_eq_sum`: the formula with dual families.
@@ -146,7 +147,8 @@ theorem restrictExtendScalarsAdj_counit :
 
 /-- The counit of the adjunction along `t` sends `s ⊗ m` to `t s • m`. -/
 @[simp]
-theorem restrictExtendScalarsAdj_counit_app_tmul (M : ModuleCat.{max v u₂} R) (s : S) (m : M) :
+theorem restrictExtendScalarsAdj_counit_app_apply_tmul (M : ModuleCat.{max v u₂} R) (s : S)
+    (m : M) :
     (Hom.hom : ((restrictScalars (algebraMap R S)).obj ((extendScalars (algebraMap R S)).obj M) ⟶ M)
       → _) ((restrictExtendScalarsAdj t).counit.app M) (s ⊗ₜ[R, algebraMap R S] m) = t s • m := by
   rw [restrictExtendScalarsAdj_counit]
@@ -168,9 +170,12 @@ theorem restrictExtendScalarsAdj_homEquiv_symm_apply {N : ModuleCat.{max v u₂}
 theorem restrictExtendScalarsAdj_counit_app_smul_homEquiv {N : ModuleCat.{max v u₂} S}
     {M : ModuleCat.{max v u₂} R} (φ : (restrictScalars (algebraMap R S)).obj N ⟶ M) (s : S)
     (n : N) :
-    (restrictExtendScalarsAdj t).counit.app M (s • (restrictExtendScalarsAdj t).homEquiv N M φ n) =
-      φ (s • n) := by
-  rw [← map_smul, ← restrictExtendScalarsAdj_homEquiv_symm_apply, Equiv.symm_apply_apply]
+    (Hom.hom : ((restrictScalars (algebraMap R S)).obj ((extendScalars (algebraMap R S)).obj M) ⟶ M)
+      → _) ((restrictExtendScalarsAdj t).counit.app M)
+        (s • (restrictExtendScalarsAdj t).homEquiv N M φ n) = φ (s • n) := by
+  rw [← map_smul]
+  exact (restrictExtendScalarsAdj_homEquiv_symm_apply t _ (s • n)).symm.trans
+    congr($(((restrictExtendScalarsAdj t).homEquiv N M).symm_apply_apply φ) (s • n))
 
 /-- Two elements of `S ⊗[R] M` are equal if the contractions along `t` of all their `S`-multiples
 are equal. -/
