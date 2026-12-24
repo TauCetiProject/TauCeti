@@ -37,7 +37,9 @@ norms of its terms. -/
 theorem CategoryTheory.Limits.Bicone.IsOrthogonal.norm_sum_comp_tensorHom_sq_le
     (ho : c.IsOrthogonal) (ho' : c'.IsOrthogonal) {W : C} (f : ∀ i, W ⟶ X i ⊗ Y i) :
     ‖∑ i, f i ≫ (c.ι i ⊗ₘ c'.ι i)‖ ^ 2 ≤ ∑ i, ‖f i‖ ^ 2 := by
-  let := CStarCategory.normedAddCommGroup W W
-  rw [← CStarCategory.norm_self_comp_dagger, ho.sum_comp_tensorHom_comp_dagger_sum ho']
-  refine (norm_sum_le _ _).trans_eq (Finset.sum_congr rfl fun i _ ↦ ?_)
-  exact CStarCategory.norm_self_comp_dagger _
+  refine (CStarCategory.norm_sum_sq_le_of_pairwise (g := fun i ↦
+    f i ≫ (c.ι i ⊗ₘ c'.ι i)) fun i j hij ↦ ?_).trans_eq ?_
+  · simp [ho.ι_comp_dagger_ι_of_ne hij]
+  · refine Finset.sum_congr rfl fun i _ ↦ ?_
+    rw [CStarCategory.norm_comp_of_comp_dagger_id (by
+      simp [ho.ι_comp_dagger_ι, ho'.ι_comp_dagger_ι])]

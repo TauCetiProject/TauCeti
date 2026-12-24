@@ -12,7 +12,6 @@ public import TauCeti.CategoryTheory.Monoidal.Rigid.Biproduct
 /-!
 # Exact pairings of orthogonal biproducts
 
-Orthogonality removes the cross terms in closed loops through tensor products of inclusions.
 The dagger of the evaluation of the pairing of orthogonal limit bicones is expressed using
 the inclusions and the daggers of the summand evaluations.
 -/
@@ -25,21 +24,6 @@ variable {C : Type*} [Category* C] [Preadditive C] [DaggerCategory C]
   [DaggerPreadditive C] [MonoidalCategory C] [MonoidalPreadditive C]
   [DaggerMonoidalCategory C] {ι : Type*} [Fintype ι] {X Y : ι → C}
   {c : Bicone X} {c' : Bicone Y}
-
-/-- Orthogonality kills the cross terms of a closed loop through orthogonal sums: for morphisms
-`f i : W ⟶ X i ⊗ Y i`, the sum of the `f i` followed by the tensor products of the inclusions,
-composed with its dagger, is the sum of the closed loops `f i ≫ dagger (f i)`. -/
-theorem CategoryTheory.Limits.Bicone.IsOrthogonal.sum_comp_tensorHom_comp_dagger_sum
-    (ho : c.IsOrthogonal) (ho' : c'.IsOrthogonal) {W : C} (f : ∀ i, W ⟶ X i ⊗ Y i) :
-    (∑ i, f i ≫ (c.ι i ⊗ₘ c'.ι i)) ≫ dagger (∑ i, f i ≫ (c.ι i ⊗ₘ c'.ι i)) =
-      ∑ i, f i ≫ dagger (f i) := by
-  rw [dagger_sum, Preadditive.sum_comp]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [Preadditive.comp_sum, Finset.sum_eq_single i]
-  · simp [ho.ι_comp_dagger_ι, ho'.ι_comp_dagger_ι]
-  · intro j _ hj
-    simp [ho.ι_comp_dagger_ι_of_ne (Ne.symm hj)]
-  · simp
 
 /-- For orthogonal limit bicones, the dagger of the evaluation of the pairing of the bicone points
 is the sum of the daggers of the evaluations of the summands, followed by the inclusions. -/
