@@ -82,7 +82,7 @@ namespace Derivation
 
 section Commutator
 
-variable {R H B : Type*} [CommRing R] [CommRing H] [HopfAlgebra R H] [CommRing B] [Algebra R B]
+variable {R H B : Type*} [CommRing R] [CommRing H] [Bialgebra R H] [CommRing B] [Algebra R B]
   (D : Derivation R B B)
 
 /-- **Differentiating coefficients and invariant vector fields.** The commutator of the invariant
@@ -125,9 +125,9 @@ theorem leftInvariantDerivation_rTensor (d : Derivation R H (Bialgebra.CounitAlg
 
 end Commutator
 
-section Exponential
+section Intertwining
 
-variable {R H B : Type*} [CommRing R] [Algebra ℚ R] [CommRing H] [HopfAlgebra R H]
+variable {R H B : Type*} [CommRing R] [Algebra ℚ R] [CommRing H] [Bialgebra R H]
   [CommRing B] [Algebra R B] [Algebra ℚ (B ⊗[R] H)] (D : Derivation R B B)
   {d : Derivation R H (Bialgebra.CounitAlgebra R H B)}
 
@@ -184,11 +184,19 @@ private theorem taylorExp_rTensor_add_leftInvariantDerivation
     have hsmul : tangentBaseChangeLieEquiv (c • D.tangentDeriv d) =
         algebraMap R B c • tangentBaseChangeLieEquiv (D.tangentDeriv d) := by
       rw [← algebraMap_smul B c (D.tangentDeriv d)]
-      exact (tangentBaseChangeLieEquiv (R := R) (K := B) (H := H)).toLinearEquiv.map_smul _ _
+      exact _root_.map_smul (tangentBaseChangeLieEquiv (R := R) (K := B) (H := H)) _ _
     rw [map_add, hlie, map_smul_of_tower, D.leftInvariantDerivation_rTensor d y, map_sub, hsmul,
       map_sub, Bialgebra.leftInvariantDerivation_smul, _root_.sub_apply, _root_.smul_apply,
       algebraMap_smul, smul_sub]
     abel
+
+end Intertwining
+
+section Exponential
+
+variable {R H B : Type*} [CommRing R] [Algebra ℚ R] [CommRing H] [HopfAlgebra R H]
+  [CommRing B] [Algebra R B] [Algebra ℚ (B ⊗[R] H)] (D : Derivation R B B)
+  {d : Derivation R H (Bialgebra.CounitAlgebra R H B)}
 
 /-- **The gauge action of an exponential point.** Let `d` be a tangent vector in `Lie(G)(B)` whose
 left-invariant vector field is locally nilpotent and for which `ad d` is nilpotent. The point
@@ -239,8 +247,9 @@ theorem pointGauge_expPoint
   rw [ofConv_sub, LinearMap.sub_apply, key]
   simp
 
-/-- **The logarithmic derivative of an exponential point** is
-`dlog (exp d) = ∑ₙ (ad d)ⁿ (d′) / (n + 1)!`, where `d′` is the derivative of `d` along `D`. -/
+/-- **The logarithmic derivative of an exponential point.** Let `d` be a tangent vector in
+`Lie(G)(B)` whose left-invariant vector field is locally nilpotent and with `(ad d) ^ N = 0`. Then
+`dlog (exp d) = ∑_{n < N} (ad d)ⁿ (d′) / (n + 1)!`, where `d′` is the derivative of `d` along `D`. -/
 theorem pointRightLogDeriv_expPoint
     (hd : ∀ x, ∃ n, (Bialgebra.leftInvariantDerivation (tangentBaseChangeLieEquiv d))^[n] x = 0)
     {N : ℕ} (hN : LieAlgebra.ad R (Derivation R H (Bialgebra.CounitAlgebra R H B)) d ^ N = 0) :
@@ -256,7 +265,7 @@ end Exponential
 
 section ScalarExtension
 
-variable {R H B : Type*} [CommRing R] [CommRing H] [HopfAlgebra R H] [CommRing B] [Algebra R B]
+variable {R H B : Type*} [CommRing R] [CommRing H] [Bialgebra R H] [CommRing B] [Algebra R B]
   [Module.Finite R (Bialgebra.CotangentSpace R H)]
   [Module.Projective R (Bialgebra.CotangentSpace R H)]
 

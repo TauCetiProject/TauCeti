@@ -156,8 +156,10 @@ theorem normalFormPoint_of_notMem (t : IsSl2Triple h e f)
     t.normalFormPoint hLie hJ δ A = 1 := by
   let : Algebra ℚ (B ⊗[k] (H ⧸ J.toIdeal)) :=
     ((algebraMap k (B ⊗[k] (H ⧸ J.toIdeal))).comp (algebraMap ℚ k)).toAlgebra
-  simp only [normalFormPoint, t.normalFormGauge_of_notMem δ hA, map_zero]
-  exact unipotentCommHopfAlgProperty.expLieSubalgebraEquiv_zero hJ
+  apply (unipotentCommHopfAlgProperty.expLieSubalgebraEquiv hJ B).symm.injective
+  apply Subtype.ext
+  rw [coe_expLieSubalgebraEquiv_symm_normalFormPoint, t.normalFormGauge_of_notMem δ hA, map_zero,
+    unipotentCommHopfAlgProperty.expLieSubalgebraEquiv_symm_one, ZeroMemClass.coe_zero]
 
 /-- The normalizing point carries a connection to its Drinfeld–Sokolov normal form. -/
 @[simp]
@@ -238,8 +240,9 @@ theorem eq_one_of_pointGauge_eq_self (t : IsSl2Triple h e f)
     t.existsUnique_mem_quotientPointsSubgroup_pointGauge_sub_mem_ker_ad_e hLie hJ δ hA
   exact mul_eq_left.1 (huniq (m * n) ⟨mul_mem hmJ hnJ, by rwa [δ.pointGauge_mul, hn]⟩)
 
-/-- **Naturality of the normalizing point.** A map `g : B → B'` of differential algebras carries the
-normalizing point of `A` to the normalizing point of the image of `A`. -/
+/-- **Naturality of the normalizing point.** For a connection `δ + A` with `A - f` of nonnegative
+weight, a map `g : B → B'` of differential algebras carries the normalizing point of `A` to the
+normalizing point of the image of `A`. -/
 theorem mapValue_normalFormPoint (t : IsSl2Triple h e f)
     (hJ : unipotentCommHopfAlgProperty k (CommHopfAlgCat.of k (H ⧸ J.toIdeal)))
     {B' : Type*} [CommRing B'] [Algebra k B'] {δ : Derivation k B B} {δ' : Derivation k B' B'}

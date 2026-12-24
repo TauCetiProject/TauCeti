@@ -45,8 +45,8 @@ cotangent space of the subgroup is finite projective.
   vectors of a closed subgroup with finite projective cotangent space are spanned by the
   coefficient extensions of its tangent vectors.
 * `TauCeti.HopfIdeal.tangentScalarExtensionEquiv_mem_lieSubalgebra_iff`: in `B ⊗ 𝔤`, the
-  coefficient-valued tangent vectors of a closed subgroup are the extension of scalars of its Lie
-  algebra.
+  coefficient-valued tangent vectors of a closed subgroup with projective cotangent space are the
+  extension of scalars of its Lie algebra.
 
 ## References
 
@@ -175,10 +175,11 @@ theorem toSubmodule_lieSubalgebra_eq_span_mapValue (J : HopfIdeal R H)
   · rintro _ ⟨d, hd, rfl⟩
     exact J.mapValue_mem_lieSubalgebra _ hd
 
-/-- **Coefficient-valued tangent vectors of a closed subgroup, in coordinates.** When the
-`B`-valued tangent vectors of `Spec H` are identified with `B ⊗ 𝔤` by
-`Derivation.tangentScalarExtensionEquiv`, those of the subgroup cut out by `J` are the extension of
-scalars of its Lie algebra. -/
+/-- **Coefficient-valued tangent vectors of a closed subgroup, in coordinates.** Let the cotangent
+space of `Spec H` at the identity be finite projective, and that of the closed subgroup cut out by
+`J` projective. When the `B`-valued tangent vectors of `Spec H` are identified with `B ⊗ 𝔤` by
+`Derivation.tangentScalarExtensionEquiv`, those of the subgroup are the extension of scalars of its
+Lie algebra. -/
 theorem tangentScalarExtensionEquiv_mem_lieSubalgebra_iff (J : HopfIdeal R H)
     [Module.Finite R (Bialgebra.CotangentSpace R H)]
     [Module.Projective R (Bialgebra.CotangentSpace R H)]

@@ -27,7 +27,9 @@ along `D` coefficientwise, giving the tangent vector `x′ = D ∘ x`
 `∇_ad x = x′ + [A, x]`
 
 on `Lie(G)(B)` (`Derivation.adConnection`), the connection induced by `D + A` on the adjoint
-bundle. It satisfies the Leibniz rule `∇_ad (b • x) = D b • x + b • ∇_ad x`.
+bundle. It satisfies the Leibniz rule `∇_ad (b • x) = D b • x + b • ∇_ad x`. The derivative
+`x ↦ x′` and the adjoint connection use no inverses in `G`: they are defined for an affine monoid,
+with `H` a commutative bialgebra.
 
 The gauge action of `G(B)` on connections (`Derivation.pointGauge`) differentiates to `-∇_ad`.
 Over the dual numbers `B[ε]`, with `D` extended coefficientwise
@@ -103,10 +105,10 @@ open scoped TensorProduct
 
 namespace Derivation
 
-variable {R H B : Type*} [CommRing R] [CommRing H] [HopfAlgebra R H]
-  [CommRing B] [Algebra R B] (D : Derivation R B B)
-
 section TangentDeriv
+
+variable {R H B : Type*} [CommRing R] [CommRing H] [Bialgebra R H]
+  [CommRing B] [Algebra R B] (D : Derivation R B B)
 
 /-- A derivation `D` of `B` is linear over `H` on the counit algebra, where `H` acts through
 its counit by scalars of `R`. -/
@@ -226,6 +228,9 @@ end TangentDeriv
 
 section AdConnection
 
+variable {R H B : Type*} [CommRing R] [CommRing H] [Bialgebra R H]
+  [CommRing B] [Algebra R B] (D : Derivation R B B)
+
 /-- **The adjoint connection** `∇_ad x = x′ + [A, x]` of the connection `D + A`: the connection
 it induces on the tangent vectors `Lie(G)(B)`, the sections of the adjoint bundle. -/
 noncomputable def adConnection (A : Derivation R H (Bialgebra.CounitAlgebra R H B)) :
@@ -258,15 +263,6 @@ theorem adConnection_smul (A : Derivation R H (Bialgebra.CounitAlgebra R H B)) (
     D.adConnection A (b • x) = D b • x + b • D.adConnection A x := by
   rw [adConnection_apply, adConnection_apply, tangentDeriv_smul, lie_smul, smul_add, add_assoc]
 
-end AdConnection
-
-section InfinitesimalGauge
-
-/- As in `TauCeti.Algebra.AlgebraicGroup.Tangent.CounitPoints`, the `simp` calls below remove
-`Bialgebra.CounitAlgebra.algEquivSelf_apply`: it would erase the identification of the counit
-algebra with `B` inside dual-number coordinates, after which the component lemmas such as
-`TrivSqZeroExt.fst_inr` no longer match. -/
-
 /-- The adjoint connection, read in the coefficient algebra, is
 `∇_ad x = x′ + A ⋆ x - x ⋆ A` in the convolution algebra. -/
 theorem toConv_algEquivSelf_comp_adConnection
@@ -286,6 +282,18 @@ theorem toConv_algEquivSelf_comp_adConnection
             (A : H →ₗ[R] Bialgebra.CounitAlgebra R H B)) := by
   rw [adConnection_apply, Derivation.coe_add_linearMap, LinearMap.comp_add, toConv_add,
     toConv_algEquivSelf_comp_tangentDeriv, toConv_algEquivSelf_comp_lie, add_sub_assoc]
+
+end AdConnection
+
+section InfinitesimalGauge
+
+variable {R H B : Type*} [CommRing R] [CommRing H] [HopfAlgebra R H]
+  [CommRing B] [Algebra R B] (D : Derivation R B B)
+
+/- As in `TauCeti.Algebra.AlgebraicGroup.Tangent.CounitPoints`, the `simp` calls below remove
+`Bialgebra.CounitAlgebra.algEquivSelf_apply`: it would erase the identification of the counit
+algebra with `B` inside dual-number coordinates, after which the component lemmas such as
+`TrivSqZeroExt.fst_inr` no longer match. -/
 
 /-- The classical part of `A + ε C` is `A`. -/
 private lemma fstHom_comp_dualNumberTangentEquiv
@@ -403,6 +411,9 @@ theorem coe_kerAdConnectionMulEquivStabilizer_apply
 end InfinitesimalGauge
 
 section GaugeCovariance
+
+variable {R H B : Type*} [CommRing R] [CommRing H] [HopfAlgebra R H]
+  [CommRing B] [Algebra R B] (D : Derivation R B B)
 
 /-- **Gauge covariance of the adjoint connection.** The adjoint action of `g ∈ G(B)` carries the
 adjoint connection of `D + A` to that of its gauge transform `g · A = Ad g A - dlog g`:
