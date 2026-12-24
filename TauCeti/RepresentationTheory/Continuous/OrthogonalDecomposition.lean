@@ -252,17 +252,9 @@ theorem exists_orthogonal_irreducible_decomposition_of_congr {e : V ≃L[𝕜] W
     simp only [_root_.ContRepresentation.Equiv.coe_toContIntertwiningMap,
       _root_.ContRepresentation.congrEquiv_apply] at h
     exact h
-  have hsymm : ∀ (g : G) (w : W),
-      (e : V ≃ₗ[𝕜] W).symm
-          (((ContinuousLinearEquiv.congr e π).toRepresentation : Representation 𝕜 G W) g w) =
-        (π.toRepresentation : Representation 𝕜 G V) g ((e : V ≃ₗ[𝕜] W).symm w) := by
-    intro g w
-    have h := hint g ((e : V ≃ₗ[𝕜] W).symm w)
-    rw [LinearEquiv.apply_symm_apply] at h
-    rw [← h, LinearEquiv.symm_apply_apply]
   -- The inverse of `e` as an equivalence of representations: the blocks are images under it.
   let E : (ContinuousLinearEquiv.congr e π).toRepresentation.Equiv π.toRepresentation :=
-    .mk (e : V ≃ₗ[𝕜] W).symm fun g ↦ LinearMap.ext (hsymm g)
+    (Representation.Equiv.mk (e : V ≃ₗ[𝕜] W) fun g ↦ LinearMap.ext (hint g)).symm
   let S (i : Fin n) : Subrepresentation π.toRepresentation := (U i).map E.toIntertwiningMap
   have hS (i : Fin n) :
       (S i).toSubmodule = (U i).toSubmodule.map ((e : V ≃ₗ[𝕜] W).symm : W →ₗ[𝕜] V) :=
