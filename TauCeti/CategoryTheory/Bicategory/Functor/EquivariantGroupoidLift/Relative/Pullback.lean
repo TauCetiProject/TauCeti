@@ -22,6 +22,9 @@ over `K R` for `R : A'`, so restriction preserves linearity.
   the index categories;
 * `TauCeti.RelativeEquivariantLift.pullback`: the restriction of a relative lift along `K`;
 * `TauCeti.RelativeEquivariantLift.pullback_lift_transport`: its transport functors;
+* `TauCeti.RelativeEquivariantLift.pullback_total_mapId'`,
+  `TauCeti.RelativeEquivariantLift.pullback_total_mapComp'`: the unit and composition isomorphisms
+  of its total pseudofunctor;
 * `TauCeti.RelativeEquivariantLift.prescribedBaseChange_prescribedParametersPre_comp`,
   `TauCeti.RelativeEquivariantLift.pullback_totalMapIso`: its base change functors, and their
   comparison with the total pseudofunctor.
@@ -176,6 +179,60 @@ theorem pullback_fiberEquivalence (X : RelativeParameters (K ⋙ Γ) (K ⋙ H)) 
 theorem pullback_total_map {X Y : RelativeParameters (K ⋙ Γ) (K ⋙ H)} (φ : X ⟶ Y) :
     (L.pullback K).total.map φ.toLoc = L.total.map ((relativeParametersPre K).map φ).toLoc :=
   rfl
+
+/-- The unit isomorphisms of the total pseudofunctor of the restriction are those of `L`. -/
+@[simp]
+theorem pullback_total_mapId' {X : RelativeParameters (K ⋙ Γ) (K ⋙ H)} (φ : X ⟶ X)
+    (hφ : φ = 𝟙 X) :
+    (L.pullback K).total.mapId' φ.toLoc (congrArg Quiver.Hom.toLoc hφ) =
+      L.total.mapId' ((relativeParametersPre K).map φ).toLoc
+        (congrArg Quiver.Hom.toLoc ((congrArg (relativeParametersPre K).map hφ).trans
+          ((relativeParametersPre K).map_id X))) := by
+  ext M
+  refine ((L.pullback K).total_mapId'_hom_toNatTrans_app φ _ M).trans (Eq.trans ?_
+    (L.total_mapId'_hom_toNatTrans_app ((relativeParametersPre K).map φ) _ M).symm)
+  -- The fibre comparisons on the two sides are the same, by `pullback_fiberEquivalence`.
+  exact congrArg (fun t ↦ (L.fiberEquivalence ((relativeParametersPre K).obj X)).functor.map
+      (t.hom.toNatTrans.app
+        ((L.fiberEquivalence ((relativeParametersPre K).obj X)).inverse.obj M)) ≫ _)
+    ((relativeParametersPre K).toPseudofunctor.comp_mapId'_eq_mapId' L.joint φ.toLoc
+      (congrArg Quiver.Hom.toLoc hφ))
+
+/-- The composition isomorphisms of the total pseudofunctor of the restriction are those of `L`. -/
+@[simp]
+theorem pullback_total_mapComp' {X Y Z : RelativeParameters (K ⋙ Γ) (K ⋙ H)} (φ : X ⟶ Y)
+    (ψ : Y ⟶ Z) (χ : X ⟶ Z) (h : φ ≫ ψ = χ) :
+    (L.pullback K).total.mapComp' φ.toLoc ψ.toLoc χ.toLoc (congrArg Quiver.Hom.toLoc h) =
+      L.total.mapComp' ((relativeParametersPre K).map φ).toLoc
+        ((relativeParametersPre K).map ψ).toLoc ((relativeParametersPre K).map χ).toLoc
+        (congrArg Quiver.Hom.toLoc (((relativeParametersPre K).map_comp φ ψ).symm.trans
+          (congrArg (relativeParametersPre K).map h))) := by
+  ext M
+  refine ((L.pullback K).total_mapComp'_hom_toNatTrans_app φ ψ χ _ M).trans (Eq.trans ?_
+    (L.total_mapComp'_hom_toNatTrans_app ((relativeParametersPre K).map φ)
+      ((relativeParametersPre K).map ψ) ((relativeParametersPre K).map χ) _ M).symm)
+  -- As above, for a composition isomorphism of the joint pseudofunctor.
+  exact congrArg (fun t ↦ (L.fiberEquivalence ((relativeParametersPre K).obj Z)).functor.map
+      (t.hom.toNatTrans.app
+        ((L.fiberEquivalence ((relativeParametersPre K).obj X)).inverse.obj M) ≫ _))
+    ((relativeParametersPre K).toPseudofunctor.comp_mapComp'_eq_mapComp' L.joint φ.toLoc ψ.toLoc
+      χ.toLoc (congrArg Quiver.Hom.toLoc h))
+
+/-- The isomorphisms which the total pseudofunctor of the restriction attaches to commutative
+squares are those of `L`. -/
+@[simp]
+theorem pullback_total_isoMapOfCommSq {X₁ X₂ Y₁ Y₂ : RelativeParameters (K ⋙ Γ) (K ⋙ H)}
+    {t : X₁ ⟶ Y₁} {l : X₁ ⟶ X₂} {r : Y₁ ⟶ Y₂} {b : X₂ ⟶ Y₂} (sq : CommSq t l r b) :
+    (L.pullback K).total.isoMapOfCommSq sq.toLoc =
+      L.total.isoMapOfCommSq (sq.map (relativeParametersPre K)).toLoc := by
+  -- The equations are composed as terms, because the values of `(L.pullback K).total` are those of
+  -- `L.total` only after unfolding.
+  refine ((L.pullback K).total.isoMapOfCommSq_eq sq.toLoc (t ≫ r).toLoc rfl).trans (Eq.trans ?_
+    (L.total.isoMapOfCommSq_eq (sq.map (relativeParametersPre K)).toLoc
+      ((relativeParametersPre K).map (t ≫ r)).toLoc
+      (congrArg Quiver.Hom.toLoc ((relativeParametersPre K).map_comp t r).symm)).symm)
+  exact congrArg₂ (fun α β ↦ α.symm ≪≫ β) (L.pullback_total_mapComp' K t r _ rfl)
+    (L.pullback_total_mapComp' K l b _ sq.w.symm)
 
 /-- Over `R : A'`, the transport functors of the restriction are those of `L` over `K R`. -/
 @[simp]
