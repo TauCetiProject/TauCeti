@@ -260,6 +260,31 @@ theorem measureReal_prefixSum_sub_le_neg_le (m n : ℕ) {ε : ℝ} (hε : 0 ≤ 
   simpa only [Set.mem_ofPred_eq, Pi.neg_apply, neg_neg, prefixNoise_eq_sub, min_eq_left hm]
     using neg_le_neg hω
 
+/-- Probability that, once arms `a` and `b` both have `m` plays, the first `m` rewards of `a`
+sum to at least those of `b`, when the mean of `b` is at least that of `a` and both reward laws
+are `c`-sub-Gaussian about their means. -/
+theorem measureReal_prefixSum_le_prefixSum_le (b : ι)
+    (hb : HasSubgaussianMGF (fun x ↦ x - mean ν b) c (ν b : Measure ℝ))
+    (hab : mean ν a ≤ mean ν b) (m n : ℕ) :
+    (banditLaw ν π).real {ω | m ≤ pullCount a n ω ∧ m ≤ pullCount b n ω ∧
+      prefixSum b m n ω ≤ prefixSum a m n ω} ≤
+      Real.exp (-(m * (mean ν b - mean ν a) ^ 2) / (4 * c)) := by
+  have hexp : -(m * (mean ν b - mean ν a)) ^ 2 / (2 * ↑(c * (2 * m : ℝ≥0))) =
+      -(m * (mean ν b - mean ν a) ^ 2) / (4 * c) := by
+    push_cast
+    rcases eq_or_ne (m : ℝ) 0 with hm | hm
+    · simp [hm]
+    rcases eq_or_ne (c : ℝ) 0 with hc | hc
+    · simp [hc]
+    field_simp
+    ring
+  rw [← hexp]
+  refine le_trans (measureReal_mono ?_) ((hasSubgaussianMGF_prefixNoise_sub ν π a ha b hb m
+    n).measure_ge_le (mul_nonneg (Nat.cast_nonneg m) (sub_nonneg.2 hab)))
+  rintro ω ⟨hma, hmb, hω⟩
+  simp only [Set.mem_ofPred_eq, prefixNoise_eq_sub, min_eq_left hma, min_eq_left hmb]
+  linarith
+
 end Concentration
 
 section Uniform
@@ -271,12 +296,9 @@ current empirical error multiplied by the number of plays. -/
 theorem prefixNoise_pullCount_of_le (a : ι) {t n : ℕ} (ht : t ≤ n) (ω : ℕ → ι × ℝ) :
     prefixNoise ν a (pullCount a t ω) n ω =
       pullCount a t ω * (empMean a t ω - mean ν a) := by
-  have h : pullCount a t ω ≤ pullCount a n ω := by
-    simp only [pullCount_eq_phaseCount]
-    rw [← phaseCount_add_phaseCount (Nat.zero_le t) ht]
-    exact Nat.le_add_right _ _
-  rw [prefixNoise_eq_sub, min_eq_left h, ← prefixSum_eq_of_le_pullCount ht le_rfl,
-    prefixSum_eq_empMean_mul_pullCount le_rfl, mul_sub, mul_comm (empMean _ _ _)]
+  rw [prefixNoise_eq_sub, min_eq_left (monotone_pullCount a ω ht),
+    ← prefixSum_eq_of_le_pullCount ht le_rfl, prefixSum_eq_empMean_mul_pullCount le_rfl, mul_sub,
+    mul_comm (empMean _ _ _)]
 
 variable [MeasurableSpace ι] [Countable ι] [MeasurableSingletonClass ι]
     (π : Policy ι) {c : ℝ≥0} (a : ι)

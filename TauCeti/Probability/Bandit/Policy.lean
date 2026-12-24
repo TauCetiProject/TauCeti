@@ -39,7 +39,9 @@ that the law depends on the kernels of the policy only almost everywhere
 followed by the environment (`TauCeti.Bandit.envLaw_map_eval`), which gives the expectations of
 the reward of one round (`TauCeti.Bandit.integral_ite_arm`, `TauCeti.Bandit.integral_arm_reward`).
 Deterministic policies (`TauCeti.Bandit.Policy.deterministic`)
-play in the sets containing their choices.
+play in the sets containing their choices. With countably many arms, some policy plays in any
+nonempty sets that are measurable functions of the earlier rounds
+(`TauCeti.Bandit.Policy.exists_playsIn`).
 
 The policy of a Markov decision process, `TauCeti.HistoryPolicy`, conditions each action on the
 current state; a bandit has no state, and its reward is drawn after the arm, so its trajectory
@@ -495,6 +497,49 @@ theorem deterministic_playsIn_iff [MeasurableSingletonClass ι] {S : ℕ → (�
     simpa [Measure.dirac_apply, hω] using h.1 ω
   · by_contra hω
     simpa [Kernel.deterministic_apply, Measure.dirac_apply, hω] using h.2 n ω
+
+/-- Some policy plays in the sets `S` if each `S t ω` is nonempty, depends only on the rounds
+before `t`, and gives measurable events `a ∈ S t ω`. The policy is deterministic: in every round
+it plays the arm of `S t ω` that comes first in an enumeration of the countable arm space. -/
+theorem exists_playsIn [Countable ι] [Nonempty ι] {S : ℕ → (ℕ → ι × ℝ) → Set ι}
+    (hne : ∀ t ω, (S t ω).Nonempty) (hdep : ∀ t, DependsOn (S t) (Set.Iio t))
+    (hmeas : ∀ t a, MeasurableSet {ω | a ∈ S t ω}) : ∃ π : Policy ι, π.PlaysIn S := by
+  -- The arm of `S t ω` with the least code is a measurable function of the trajectory.
+  obtain ⟨e, he⟩ := Countable.exists_injective_nat ι
+  let choice (t : ℕ) (ω : ℕ → ι × ℝ) : ι := Function.argminOn e (S t ω) (hne t ω)
+  have hchoice (t : ℕ) (ω : ℕ → ι × ℝ) : choice t ω ∈ S t ω := Function.argminOn_mem _ _ _
+  have hchoice_meas (t : ℕ) : Measurable (choice t) := by
+    refine measurable_to_countable' fun a ↦ ?_
+    have hpre : choice t ⁻¹' {a} = {ω | a ∈ S t ω} ∩ ⋂ b, {ω | e b < e a → b ∉ S t ω} := by
+      ext ω
+      simp only [Set.mem_preimage, Set.mem_singleton_iff, Set.mem_inter_iff, Set.mem_ofPred_eq,
+        Set.mem_iInter]
+      constructor
+      · rintro rfl
+        exact ⟨hchoice t ω, fun b hb hbS ↦ Function.not_lt_argminOn e _ hbS hb⟩
+      · rintro ⟨ha, hmin⟩
+        exact he (le_antisymm (not_lt.1 (Function.not_lt_argminOn e _ ha))
+          (not_lt.1 fun h ↦ hmin _ h (hchoice t ω)))
+    rw [hpre]
+    refine (hmeas t a).inter (.iInter fun b ↦ ?_)
+    by_cases hb : e b < e a
+    · simp only [hb, true_imp_iff]
+      exact (hmeas t b).compl
+    · simp only [hb, false_imp_iff, Set.ofPred_true, MeasurableSet.univ]
+  -- A history through round `n` extends to a trajectory by repeating round `n`.
+  let extend (n : ℕ) (h : (_ : Iic n) → ι × ℝ) : ℕ → ι × ℝ :=
+    fun s ↦ h ⟨min s n, mem_Iic.2 (min_le_right s n)⟩
+  have hextend (n : ℕ) (ω : ℕ → ι × ℝ) :
+      ∀ s ∈ Set.Iio (n + 1), extend n (frestrictLe n ω) s = ω s :=
+    fun s hs ↦ by
+      rw [Set.mem_Iio, Nat.lt_succ_iff] at hs
+      simp only [extend, frestrictLe_apply, min_eq_left hs]
+  let ω₀ : ℕ → ι × ℝ := fun _ ↦ (Classical.arbitrary ι, 0)
+  refine ⟨deterministic (choice 0 ω₀) (fun n h ↦ choice (n + 1) (extend n h))
+    (fun n ↦ (hchoice_meas (n + 1)).comp (.of_eval fun _ ↦ measurable_pi_apply _)),
+    deterministic_playsIn (fun ω ↦ ?_) (fun n ω ↦ ?_)⟩
+  · exact hdep 0 (fun s hs ↦ absurd hs (Nat.not_lt_zero s)) ▸ hchoice 0 ω₀
+  · exact hdep (n + 1) (hextend n ω) ▸ hchoice (n + 1) _
 
 end Policy
 
