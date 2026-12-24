@@ -9,6 +9,7 @@ public import Mathlib.Analysis.InnerProductSpace.SingularValues
 public import TauCeti.LinearAlgebra.Matrix.Bidiagonal
 
 import TauCeti.Analysis.Matrix.SingularValues
+import TauCeti.Data.Matrix.Mul
 
 /-!
 # Singular values of a bidiagonal form
@@ -53,12 +54,11 @@ theorem IsUpperBidiagonal.spec {A : Matrix (Fin m) (Fin n) 𝕜} {P : Matrix (Fi
   intro J
   -- The rows of `Pᴴ A Q` from `n` on vanish, so deleting them keeps the Gram matrix.
   have hJ : Jᴴ * J = (Pᴴ * A * Q)ᴴ * (Pᴴ * A * Q) := by
-    ext i j
-    rw [Matrix.mul_apply, Matrix.mul_apply]
-    refine Fintype.sum_of_injective (Fin.castLE h) (Fin.castLE_injective h) _ _ (fun k hk ↦ ?_)
-      fun _ ↦ by simp only [J, conjTranspose_apply, submatrix_apply, id]
-    rw [Fin.range_castLE, Set.mem_ofPred_eq, not_lt] at hk
-    rw [conjTranspose_apply, hB.apply_eq_zero_of_lt (by omega : (i : ℕ) < k), star_zero, zero_mul]
+    refine (submatrix_mul_of_injective_right (Pᴴ * A * Q)ᴴ (Pᴴ * A * Q) id (Fin.castLE h) id
+      (Fin.castLE_injective h) fun k j hk ↦ ?_).symm
+    rw [Fin.range_castLE, Set.mem_ofPred_eq]
+    have := hB.val_eq_or_eq_add_one_of_ne_zero hk
+    omega
   have hPP : P * Pᴴ = 1 := mem_unitaryGroup_iff.1 hP
   have hG : Jᴴ * J = (A * Q)ᴴ * (A * Q) := by
     simp only [hJ, conjTranspose_mul, conjTranspose_conjTranspose, Matrix.mul_assoc]
