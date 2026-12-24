@@ -16,9 +16,10 @@ import TauCeti.AlgebraicGeometry.Morphisms.Thickening
 Let `G` be a commutative group scheme over `S` with an action `ρ` of a semiring `O`, and `z` a Lie
 chart of `G` over `s : Spec B ⟶ S` with matrices `m a`, satisfying the signature condition
 `TauCeti.HasSignature χ m b b'` with `χ b' = 0` and `b` central in `O`: some vector `X` with a unit
-entry has `m a *ᵥ X = χ a • X` for all `a`, and `m b = vecMulVec X ξ`. Then
-`ω y = ⟨φ ξ, dz y⟩`, read off the coordinates `dz y` relative to the unit, is a tangent logarithm
-(`TauCeti.GroupScheme.IsTangentLog`): `ρ b` sends `y` to the point with coordinates `ω y • φ X`.
+entry has `m a *ᵥ X = χ a • X` for all `a`, and `m b = vecMulVec X ξ`. Then `G` has a tangent
+logarithm for `χ` and `b` (`TauCeti.GroupScheme.IsTangentLog`). The proof takes
+`ω y = ⟨φ ξ, dz y⟩`, where `dz y` are the coordinates of `y` relative to the unit: `ρ b` sends `y`
+to the point with coordinates `ω y • φ X`.
 
 ## Main results
 
@@ -30,9 +31,9 @@ entry has `m a *ᵥ X = χ a • X` for all `a`, and `m b = vecMulVec X ξ`. The
 Adapted from `New.ThetaObject.exists_isTangentLog` in
 https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/Lib/Shimura/ThetaModuli/ThetaFamilyRigidity.lean
 (Apache 2.0, Copyright 2026 Anthropic, PBC). The source states this for the group scheme of an
-object of a theta family over a local ring, with `b = star β - b₀` and `b' = β - b₀`, and takes for
-`ω y` a coordinate of `ρ b y`; here `G`, `O`, the base ring `B` and the elements `b`, `b'` are
-arbitrary, and `ω y` is the pairing of `ξ` with the coordinates of `y`.
+object of a theta family over a local ring, with `b = star β - b₀` and `b' = β - b₀`, and its proof
+takes for `ω y` a coordinate of `ρ b y`; here `G`, `O`, the base ring `B` and the elements `b`, `b'`
+are arbitrary, and the proof takes for `ω y` the pairing of `ξ` with the coordinates of `y`.
 -/
 
 public section
@@ -52,7 +53,7 @@ variable {n : Type u} [Fintype n]
 /-- **The tangent logarithm of a Lie chart.** Let `z` be a Lie chart over `s : Spec B ⟶ S` with
 matrices `m a` satisfying the signature condition `HasSignature χ m b b'` with `χ b' = 0`, for an
 action of a semiring `O` in which `b` is central. Then there is a tangent logarithm for `χ` and
-`b`: the pairing of `ξ` with the coordinates relative to the unit, where `m b = vecMulVec X ξ`. -/
+`b`. -/
 theorem IsLieChart.exists_isTangentLog_of_hasSignature [DecidableEq n] {s : Spec B ⟶ S}
     {U : G.left.Opens} {z : n → Γ(G.left, U)} {m : O → Matrix n n B} (h : IsLieChart G ρ s U z m)
     {χ : O → B} {b b' : O} (hb : ∀ a, Commute b a) (hχ : HasSignature χ m b b') (hb' : χ b' = 0) :
@@ -70,13 +71,15 @@ theorem IsLieChart.exists_isTangentLog_of_hasSignature [DecidableEq n] {s : Spec
   have hρb := h.unitCoordinates_comp_asHom_eq_of_eq_vecMulVec hm φ hψ hker hy
   refine ⟨fun a ↦ ?_, fun h₀ ↦ ?_, fun x hx ↦ ?_, ?_, fun D φ' q hq ↦ ?_⟩
   · -- Compare the `l`-th coordinates of `ρ b (ρ a y) = ρ a (ρ b y)`; `X l` is a unit.
-    have e := congrFun (h.unitCoordinates_comp_asHom_eq_of_eq_vecMulVec hm φ hψ hker (hρy a)) l
+    have hφX : (m a).map φ.hom *ᵥ (φ.hom ∘ X) = φ (χ a) • (φ.hom ∘ X) := by
+      funext i
+      simp [← RingHom.map_mulVec, hX a]
+    have e := h.unitCoordinates_comp_asHom_eq_of_eq_vecMulVec hm φ hψ hker (hρy a)
     rw [← ρ.comp_mul_asHom, (hb a).eq, ρ.comp_mul_asHom,
-      h.unitCoordinates_comp_asHom φ ψ hψ hker _ (hρy b) a, hρb, Matrix.mulVec_smul,
-      Pi.smul_apply, ← RingHom.map_mulVec, hX a, Pi.smul_apply, Pi.smul_apply, smul_eq_mul,
-      smul_eq_mul, smul_eq_mul, map_mul, Function.comp_apply, ← mul_assoc, mul_comm _ (φ (χ a))]
-      at e
-    exact ((hl.map φ.hom).mul_left_inj).1 e.symm
+      h.unitCoordinates_comp_asHom φ ψ hψ hker _ (hρy b) a, hρb, Matrix.mulVec_smul, hφX,
+      smul_smul] at e
+    refine ((hl.map φ.hom).mul_left_inj).1 ?_
+    simpa [mul_comm] using (congrFun e l).symm
   · -- A point infinitesimal for `ψ` is determined by its coordinates.
     refine (existsUnique_mem_infinitesimalPoints_unitCoordinates_eq h.isEtaleCoordinates hψ hker
       hU 0 fun _ ↦ zero_mem _).unique ⟨hρy b, ?_⟩ ⟨one_mem _, unitCoordinates_one z⟩

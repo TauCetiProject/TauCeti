@@ -36,8 +36,11 @@ space through which `ρ b` factors when `ρ b` has rank one on the Lie algebra.
 Adapted from `New.ThetaObject.IsTangentLogAt` and `New.ThetaObject.IsTangentLog` in
 https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/Lib/Shimura/ThetaModuli/ThetaFamilyRigidity.lean
 (Apache 2.0, Copyright 2026 Anthropic, PBC), there for the group scheme of an object of a theta
-family over a local ring; here `G`, `O` and the base ring `B` are arbitrary. Existence from a Lie
-chart with the signature condition is
+family over a local ring; here `G`, `O` and the base ring `B` are arbitrary.
+`TauCeti.GroupScheme.IsTangentLog.comp_mul_asHom_eq_one` is adapted from the second half of
+`New.Variety.AgreeModEps.ringChar_smul_and_smul_eq_zero` in
+https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/Lib/Shimura/Deformation/TangentBound.lean
+(same commit, licence and copyright). Existence from a Lie chart with the signature condition is
 `TauCeti.GroupScheme.IsLieChart.exists_isTangentLog_of_hasSignature`.
 -/
 
