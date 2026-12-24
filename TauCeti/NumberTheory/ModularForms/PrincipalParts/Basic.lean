@@ -38,8 +38,8 @@ principal part has some such cutoff.
 
 * `TauCeti.PrincipalPartsOfVectorValuedModularForms.gaugeCoeff_add_intCast`: an integral shift of
   the exponent reindexes the coefficients.
-* `TauCeti.PrincipalPartsOfVectorValuedModularForms.IsVectorWeakForm.meromorphicAt_gaugeComponent`:
-  the gauged components of a weak form are meromorphic at the cusp.
+* `IsVectorWeakForm.meromorphicAt_cuspFunction_gaugeComponent` (in the same namespace): the
+  gauged components of a weak form are meromorphic at the cusp.
 * `TauCeti.PrincipalPartsOfVectorValuedModularForms.IsVectorWeakForm.hasSum_gaugeCoeff`: the
   expansion of each component in the gauge `η` converges to that component.
 * `TauCeti.PrincipalPartsOfVectorValuedModularForms.gaugePrincipalMap`: the linear map `P_η`.
@@ -419,8 +419,8 @@ theorem exists_isBigO_gaugeComponent (hF : IsVectorWeakForm k ρ F) (hη : IsExp
 
 /-- In the gauge of an exponent, every gauged component of a weak form is meromorphic at the
 cusp. -/
-theorem meromorphicAt_gaugeComponent (hF : IsVectorWeakForm k ρ F) (hη : IsExponent ρ η)
-    (j : ι) : MeromorphicAt (cuspFunction 1 (gaugeComponent η F j)) 0 := by
+theorem meromorphicAt_cuspFunction_gaugeComponent (hF : IsVectorWeakForm k ρ F)
+    (hη : IsExponent ρ η) (j : ι) : MeromorphicAt (cuspFunction 1 (gaugeComponent η F j)) 0 := by
   obtain ⟨B, hB⟩ := hF.exists_isBigO_gaugeComponent hη j
   exact meromorphicAt_cuspFunction_of_isBigO_exp one_pos (hF.periodic_gaugeComponent hη j)
     (.of_forall fun τ ↦ mdifferentiable_exponentGauge (hF.mdifferentiable j) τ) hB
@@ -432,7 +432,7 @@ theorem hasSum_gaugeCoeff (hF : IsVectorWeakForm k ρ F) (hη : IsExponent ρ η
     ∀ᶠ τ : ℍ in atImInfty,
       HasSum (fun n : ℤ ↦ gaugeCoeff η F j n * cexp (2 * π * I * (η j + n) * (τ : ℂ))) (F τ j) := by
   filter_upwards [hasSum_laurentQExpansion one_pos (hF.periodic_gaugeComponent hη j)
-    (hF.meromorphicAt_gaugeComponent hη j)] with τ hτ
+    (hF.meromorphicAt_cuspFunction_gaugeComponent hη j)] with τ hτ
   have h := hτ.mul_left (cexp (2 * π * I * η j * τ))
   have hval : cexp (2 * π * I * η j * τ) * gaugeComponent η F j τ = F τ j := by
     rw [gaugeComponent_apply, ← mul_assoc, ← Complex.exp_add, add_neg_cancel, Complex.exp_zero,
@@ -457,14 +457,14 @@ def gaugePrincipalMap (k : ℤ) (ρ : SL(2, ℤ) →* GL ι ℂ) (η : ι → �
     funext j
     ext n
     simp only [Submodule.coe_add, gaugePrincipalPart_apply, Pi.add_apply, add_apply]
-    exact gaugeCoeff_add (F.property.meromorphicAt_gaugeComponent hη j)
-      (G.property.meromorphicAt_gaugeComponent hη j) _
+    exact gaugeCoeff_add (F.property.meromorphicAt_cuspFunction_gaugeComponent hη j)
+      (G.property.meromorphicAt_cuspFunction_gaugeComponent hη j) _
   map_smul' c F := by
     funext j
     ext n
     simp only [Submodule.coe_smul, gaugePrincipalPart_apply, Pi.smul_apply, smul_apply,
       smul_eq_mul, RingHom.id_apply]
-    exact gaugeCoeff_smul (F.property.meromorphicAt_gaugeComponent hη j) c _
+    exact gaugeCoeff_smul (F.property.meromorphicAt_cuspFunction_gaugeComponent hη j) c _
 
 /-- `P_η` is the inclusive principal part `gaugePrincipalPart η` of the underlying function. -/
 @[simp]
@@ -484,10 +484,11 @@ def gaugeHolomorphicForms (k : ℤ) (ρ : SL(2, ℤ) →* GL ι ℂ) (η : ι �
   carrier := {F | IsVectorWeakForm k ρ F ∧ ∀ j, ∀ n < 0, gaugeCoeff η F j n = 0}
   zero_mem' := ⟨.zero, fun j n _ ↦ gaugeCoeff_zero η j n⟩
   add_mem' {F G} hF hG := ⟨hF.1.add hG.1, fun j n hn ↦ by
-    rw [gaugeCoeff_add (hF.1.meromorphicAt_gaugeComponent hη j)
-      (hG.1.meromorphicAt_gaugeComponent hη j), hF.2 j n hn, hG.2 j n hn, add_zero]⟩
+    rw [gaugeCoeff_add (hF.1.meromorphicAt_cuspFunction_gaugeComponent hη j)
+      (hG.1.meromorphicAt_cuspFunction_gaugeComponent hη j), hF.2 j n hn, hG.2 j n hn, add_zero]⟩
   smul_mem' c F hF := ⟨hF.1.smul c, fun j n hn ↦ by
-    rw [gaugeCoeff_smul (hF.1.meromorphicAt_gaugeComponent hη j), hF.2 j n hn, mul_zero]⟩
+    rw [gaugeCoeff_smul (hF.1.meromorphicAt_cuspFunction_gaugeComponent hη j), hF.2 j n hn,
+      mul_zero]⟩
 
 @[simp]
 theorem mem_gaugeHolomorphicForms_iff {k : ℤ} {ρ : SL(2, ℤ) →* GL ι ℂ} {η : ι → ℂ}
@@ -506,7 +507,8 @@ theorem ker_gaugePrincipalMap {k : ℤ} {ρ : SL(2, ℤ) →* GL ι ℂ} {η : �
     funext
     simp
   have hshift (j : ι) (n : ℤ) : gaugeCoeff (η + 1) F j n = gaugeCoeff η F j (n + 1) := by
-    rw [← h1, gaugeCoeff_add_intCast (F.property.meromorphicAt_gaugeComponent hη j), Pi.one_apply]
+    rw [← h1, gaugeCoeff_add_intCast (F.property.meromorphicAt_cuspFunction_gaugeComponent hη j),
+      Pi.one_apply]
   simp only [LinearMap.mem_ker, Submodule.mem_comap, Submodule.coe_subtype,
     mem_gaugeHolomorphicForms_iff, hshift]
   refine ⟨fun h ↦ ⟨F.property, fun j n hn ↦ ?_⟩, fun h ↦ ?_⟩
