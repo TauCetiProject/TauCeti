@@ -106,14 +106,13 @@ private theorem inner_value_sub_inner_gradient_le [NeZero d] (v : W1p volume M.d
     rw [← M.integral_domainOpens_eq_sum
         ((memLp_two_iff_integrable_sq_norm (Lp.aestronglyMeasurable _)).1 (Lp.memLp _)),
       Lp.integral_norm_sq_eq_norm_sq, Real.sqrt_sq (norm_nonneg _)]
-  rw [L2.inner_def, L2.inner_def, M.integral_domainOpens_eq_sum (L2.integrable_inner (𝕜 := ℝ) _ _),
+  rw [M.inner_eq_sum_setIntegral_mul (fun _ ↦ .rfl) (fun _ ↦ .rfl), L2.inner_def,
     M.integral_domainOpens_eq_sum (L2.integrable_inner (𝕜 := ℝ) _ _),
     ← Finset.sum_sub_distrib, hgrad]
   refine (Finset.sum_le_sum fun i _ ↦ ?_).trans (Real.sum_mul_le_sqrt_mul_sqrt _ _ _)
   have h1 := (abs_le.1 (hcs i)).1
   have h2 := (le_abs_self _).trans
     (M.abs_setIntegral_cell_mul_value_le i v (Lp.memLp r) (hr0 i))
-  simp only [RCLike.inner_apply, conj_trivial, mul_comm (W1p.value v _)]
   linarith
 
 attribute [local instance] W1p0.instNormedAddCommGroup W1p0.instInnerProductSpace

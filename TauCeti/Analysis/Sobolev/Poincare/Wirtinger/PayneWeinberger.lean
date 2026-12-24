@@ -15,6 +15,7 @@ import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Function.Lp.Const
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Integral.Average
+import TauCeti.MeasureTheory.Integral.Bochner.MeanZero
 import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace
 
 /-!
@@ -384,8 +385,8 @@ theorem W1p.abs_setIntegral_mul_value_le_of_setIntegral_eq_zero (u : W1p μ Ω 2
   -- Since `r` has mean zero, subtracting the mean of `u` does not change the integral.
   have hinner : ∫ x in Ω, r x * W1p.value u x ∂μ =
       ⟪hr.toLp r, W1p.value u - Lp.const 2 (μ.restrict (Ω : Set E)) c⟫_ℝ := by
-    rw [inner_sub_right, L2.inner_const_right, integral_congr_ae hr.coeFn_toLp, hr0,
-      inner_zero_left, sub_zero, L2.toLp_inner_of_ae_eq hr .rfl]
+    rw [← integral_mul_sub_const_of_integral_eq_zero (hr.integrable one_le_two) hr0 _ c,
+      L2.toLp_inner_of_ae_eq hr (Lp.coeFn_sub_const _ c)]
     simp only [RCLike.inner_apply, conj_trivial, mul_comm]
   rw [hinner]
   refine (abs_real_inner_le_norm _ _).trans ?_

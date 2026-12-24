@@ -18,6 +18,9 @@ public import Mathlib.Geometry.Euclidean.Incenter.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Basic
+public import Mathlib.MeasureTheory.Function.L2Space
+import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
+import TauCeti.MeasureTheory.Function.L2Space.Integral
 
 /-!
 # Conforming simplicial meshes
@@ -409,11 +412,14 @@ theorem restrict_closedInterior_le (i : Fin M.numCells) :
   rw [M.restrict_domainOpens]
   exact Measure.restrict_mono_set _ (M.closedInterior_subset_domain i)
 
-/-- In positive dimension, integrating a nonnegative function on the mesh region amounts to
-summing its integrals on the closed cells, with shared faces counted only up to null sets. -/
-theorem lintegral_domain_eq_sum (f : EuclideanSpace ℝ (Fin d) → ℝ≥0∞) :
-    ∫⁻ x in M.domain, f x = ∑ i, ∫⁻ x in (M.cell i).closedInterior, f x := by
-  rw [M.restrict_domain, lintegral_sum_measure, tsum_fintype]
+omit [NeZero d] in
+/-- An almost-everywhere statement on the mesh domain is equivalent to the corresponding
+statements on all closed cells. -/
+theorem ae_restrict_domainOpens_iff {s : EuclideanSpace ℝ (Fin d) → Prop} :
+    (∀ᵐ x ∂volume.restrict M.domainOpens, s x) ↔
+      ∀ i, ∀ᵐ x ∂volume.restrict (M.cell i).closedInterior, s x := by
+  rw [M.restrict_domainOpens, M.domain_eq_iUnion]
+  exact ae_restrict_iUnion_iff _ _
 
 /-- In positive dimension, the integral of an integrable function over the mesh region is the sum
 of its integrals over the closed cells. -/
@@ -430,6 +436,25 @@ theorem integral_domainOpens_eq_sum {F : Type*} [NormedAddCommGroup F] [NormedSp
     ∫ x in M.domainOpens, f x = ∑ i, ∫ x in (M.cell i).closedInterior, f x := by
   rw [IntegrableOn, M.restrict_domainOpens] at hf
   rw [M.restrict_domainOpens, M.integral_domain_eq_sum hf]
+
+open scoped RealInnerProductSpace in
+/-- Compute an L² pairing using any representatives on the individual cells. -/
+theorem inner_eq_sum_setIntegral_mul
+    {f g : Lp ℝ 2 (volume.restrict M.domainOpens)}
+    {u v : Fin M.numCells → EuclideanSpace ℝ (Fin d) → ℝ}
+    (hf : ∀ i, ⇑f =ᵐ[volume.restrict (M.cell i).closedInterior] u i)
+    (hg : ∀ i, ⇑g =ᵐ[volume.restrict (M.cell i).closedInterior] v i) :
+    ⟪f, g⟫ = ∑ i, ∫ x in (M.cell i).closedInterior, u i x * v i x := by
+  have hint : Integrable (fun x ↦ f x * g x) (volume.restrict M.domainOpens) :=
+    (Lp.memLp f).integrable_mul (Lp.memLp g)
+  rw [L2.inner_eq_integral_mul (Filter.EventuallyEq.refl _ _), M.integral_domainOpens_eq_sum hint]
+  exact Finset.sum_congr rfl fun i _ ↦ integral_congr_ae ((hf i).mul (hg i))
+
+/-- In positive dimension, integrating a nonnegative function on the mesh region amounts to
+summing its integrals on the closed cells, with shared faces counted only up to null sets. -/
+theorem lintegral_domain_eq_sum (f : EuclideanSpace ℝ (Fin d) → ℝ≥0∞) :
+    ∫⁻ x in M.domain, f x = ∑ i, ∫⁻ x in (M.cell i).closedInterior, f x := by
+  rw [M.restrict_domain, lintegral_sum_measure, tsum_fintype]
 
 end SimplicialMesh
 

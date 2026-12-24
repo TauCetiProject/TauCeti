@@ -48,6 +48,8 @@ extension. On the polynomial side, the `r`-th Weil power of a Weil `q`-polynomia
   `(X - 1) ^ natDegree P`.
 * `TauCeti.weilPower_mul`, `TauCeti.weilPower_weilPower`: Weil powers are multiplicative in `P`
   and compose by multiplying exponents.
+* `TauCeti.dvd_expand_weilPower`: `P(X)` divides `P⁽ʳ⁾(X ^ r)`.
+* `TauCeti.weilPower_monic_one`: every Weil power of the polynomial `1` is `1`.
 * `TauCeti.aroots_weilPower`, `TauCeti.weilPowerSum_eq`: over an algebraically closed field the
   roots of the Weil power are the `r`-th powers of the roots of `P`, and the power sum is their
   sum, with multiplicity.
@@ -171,6 +173,19 @@ theorem weilPower_eq_resultant (hP : P.Monic) (r : ℕ) :
     Matrix.charpoly_aeval_eq_resultant _ _ (natDegree_X_pow_le r), charpoly_companion hP,
     Fintype.card_fin]
 
+/-- **A polynomial divides its Weil power evaluated at `X ^ r`.** For the `r`-th Weil power
+`P⁽ʳ⁾` of a monic polynomial `P`, the polynomial `P(X)` divides `P⁽ʳ⁾(X ^ r)`. -/
+theorem dvd_expand_weilPower (hP : P.Monic) (r : ℕ) : P ∣ expand R r (weilPower hP r) := by
+  rw [← AdjoinRoot.mk_eq_zero, ← AdjoinRoot.aeval_eq, expand_aeval]
+  exact Algebra.aeval_charpoly_leftMulMatrix (AdjoinRoot.powerBasis' hP).basis
+    (AdjoinRoot.root P ^ r)
+
+/-- Every Weil power of the polynomial `1` is `1`. -/
+@[simp]
+theorem weilPower_monic_one (r : ℕ) : weilPower (monic_one (R := R)) r = 1 :=
+  eq_one_of_monic_natDegree_zero (monic_weilPower _ r) (by
+    rw [natDegree_weilPower, natDegree_one])
+
 /-- The `r`-th Weil power of `P` is its Tschirnhaus transform by `X ^ r`. -/
 theorem weilPower_eq_tschirnhausPolynomial (hP : P.Monic) (r : ℕ) :
     weilPower hP r = tschirnhausPolynomial P (X ^ r) :=
@@ -240,25 +255,8 @@ variable {K : Type*} [CommRing K] [Algebra R K]
 /-- If `P` splits over a commutative ring `K`, so does its `r`-th Weil power. -/
 theorem splits_map_weilPower (hP : P.Monic) (hs : (P.map (algebraMap R K)).Splits) (r : ℕ) :
     ((weilPower hP r).map (algebraMap R K)).Splits := by
-  -- Weil powers are multiplicative, and the Weil power of a linear factor is linear.
-  have key (m : Multiset K) : ∀ {Q : K[X]} (hQ : Q.Monic),
-      Q = (m.map fun a ↦ X - C a).prod → (weilPower hQ r).Splits := by
-    induction m using Multiset.induction_on with
-    | empty =>
-      rintro Q hQ rfl
-      exact .of_natDegree_le_one_of_monic (by simp) (monic_weilPower hQ r)
-    | cons a m ih =>
-      intro Q hQ h
-      rw [Multiset.map_cons, Multiset.prod_cons] at h
-      subst h
-      rw [weilPower_mul (monic_X_sub_C a) (monic_multisetProd_X_sub_C m)]
-      exact .mul (.of_natDegree_le_one_of_monic
-        ((natDegree_weilPower _ r).trans_le (natDegree_X_sub_C_le a)) (monic_weilPower _ r))
-        (ih _ rfl)
-  obtain ⟨m, hm⟩ := splits_iff_exists_multiset.1 hs
-  rw [(hP.map _).leadingCoeff, C_1, one_mul] at hm
-  rw [map_weilPower]
-  exact key m _ hm
+  rw [weilPower_eq_tschirnhausPolynomial]
+  exact splits_map_tschirnhausPolynomial hs _
 
 /-- If `P` splits over an integral domain `K`, the set of roots in `K` of the `r`-th Weil power of
 `P` is the set of the `r`-th powers of the roots of `P`. -/
