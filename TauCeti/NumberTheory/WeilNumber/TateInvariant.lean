@@ -13,7 +13,6 @@ import Mathlib.Data.Nat.Factorization.PrimePow
 import TauCeti.RingTheory.DedekindDomain.Ideal.Basic
 import TauCeti.RingTheory.Ideal.Maps
 import TauCeti.RingTheory.RamificationInertia.Bijective
-import TauCeti.RingTheory.RamificationInertia.Ramification
 
 /-!
 # Tate's local invariants of a Weil number
@@ -213,10 +212,11 @@ theorem tateInvariant_eq_mul_div [DecidableEq (Ideal S)] (hp : (p : S) ≠ 0) (a
   have he : v.ramificationIdx ℤ ≠ 0 :=
     (ramificationIdx_pos_of_isDedekindDomain (p := span {(p : ℤ)}) v
       (by simpa [map_span_natCast] using hp)).ne'
-  have hcount := ramificationIdx_eq_normalizedFactors_count_span_singleton
-    (R := ℤ) (r := (p : ℤ)) (v := v)
-    (by simpa using hp)
-  rw [map_natCast] at hcount
+  have hcount : v.ramificationIdx ℤ = (normalizedFactors (span {(p : S)})).count v := by
+    have h := Ideal.IsDedekindDomain.ramificationIdx_eq_normalizedFactors_count
+      (span {(p : ℤ)}) v (by simpa [map_span_natCast] using hp)
+    rw [map_span_natCast] at h
+    convert h
   rw [tateInvariant_def, ← span_singleton_pow, normalizedFactors_pow, Multiset.count_nsmul,
     ← hcount]
   push_cast
@@ -238,10 +238,11 @@ theorem tateInvariant_add_tateInvariant_map (hp : (p : S) ≠ 0) (ha : a ≠ 0) 
     simpa only [hσσ] using tateInvariant_map_ringEquiv σ a (σ π) v
   have hpow : tateInvariant a ((p : S) ^ a) v = tateInvariant 1 (p : S) v := by
     simpa only [one_mul] using tateInvariant_mul_pow ha 1 (p : S) v
-  have hcount := ramificationIdx_eq_normalizedFactors_count_span_singleton
-    (R := ℤ) (r := (p : ℤ)) (v := v)
-    (by simpa using hp)
-  rw [map_natCast] at hcount
+  have hcount : v.ramificationIdx ℤ = (normalizedFactors (span {(p : S)})).count v := by
+    have h := Ideal.IsDedekindDomain.ramificationIdx_eq_normalizedFactors_count
+      (span {(p : ℤ)}) v (by simpa [map_span_natCast] using hp)
+    rw [map_span_natCast] at h
+    convert h
   rw [hmap, ← tateInvariant_mul hπ hσπ, h, hpow, tateInvariant_def,
     ← hcount]
   push_cast
