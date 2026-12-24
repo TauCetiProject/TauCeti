@@ -213,7 +213,7 @@ private theorem measurable_closedOfMissed (K : ℕ → Set E) : Measurable (clos
 
 /-- Under a law with the miss probabilities of `exists_law_allTrue`, the reconstructed closed set
 misses a compact set `C` with probability `1 - T(C)`. -/
-private theorem measure_closedOfMissed_inter_eq_empty [T2Space E] {T : Set E → ℝ}
+private theorem measure_closedOfMissed_inter_eq_empty [T1Space E] {T : Set E → ℝ}
     (husc : ∀ C : ℕ → Set E, (∀ n, IsCompact (C n)) → Antitone C →
       Tendsto (fun n ↦ T (C n)) atTop (𝓝 (T (⋂ n, C n))))
     {K : ℕ → Set E} (hK : ∀ i, IsCompact (K i))
@@ -236,21 +236,19 @@ private theorem measure_closedOfMissed_inter_eq_empty [T2Space E] {T : Set E →
       A, FullShift.mem_cylinder, Finset.mem_singleton, forall_eq]
     refine ⟨fun ⟨J, hJ, hCJ⟩ ↦ ?_, fun ⟨n, hn⟩ ↦
       ⟨{D n}, by simpa [FullShift.mem_cylinder] using hn, by simpa using hCD n⟩⟩
-    have hnhds : (⋃ j ∈ J, interior (K j)) ∈ 𝓝ˢ (⋂ n, K (D n)) :=
-      hDC ▸ (isOpen_biUnion fun _ _ ↦ isOpen_interior).mem_nhdsSet.2 hCJ
-    obtain ⟨n, hn⟩ := exists_subset_nhds_of_isCompact' hD.directed_ge (fun n ↦ hK (D n))
-      (fun n ↦ (hK (D n)).isClosed) hnhds
+    obtain ⟨n, hn⟩ := hD.mem_iff.mp
+      ((isOpen_biUnion fun _ _ ↦ isOpen_interior).mem_nhdsSet.2 hCJ)
     exact ⟨n, hb _ J (hn.trans (iUnion₂_mono fun _ _ ↦ interior_subset)) hJ⟩
   -- Up to null sets, the events `A n` increase.
   have hacc (n : ℕ) : P (accumulate A n) = P (A n) := by
     refine measure_congr ?_
     filter_upwards [himp] with b hb
     simp only [mem_accumulate, A, FullShift.mem_cylinder, Finset.mem_singleton, forall_eq]
-    exact ⟨fun ⟨m, hmn, hm⟩ ↦ hb _ {D m} (by simpa using hD hmn)
+    exact ⟨fun ⟨m, hmn, hm⟩ ↦ hb _ {D m} (by simpa using hD.antitone hmn)
       (by simpa [FullShift.mem_cylinder] using hm), fun h ↦ ⟨n, le_rfl, h⟩⟩
   have hlim := tendsto_measure_iUnion_accumulate (μ := P) (s := A)
   simp only [hacc, A, hP, Finset.set_biUnion_singleton] at hlim
-  have hT := husc (K ∘ D) (fun n ↦ hK (D n)) hD
+  have hT := husc (K ∘ D) (fun n ↦ hK (D n)) hD.antitone
   simp only [Function.comp_apply, hDC] at hT
   rw [measure_congr hmiss]
   exact tendsto_nhds_unique hlim (ENNReal.tendsto_ofReal (tendsto_const_nhds.sub hT))

@@ -36,7 +36,7 @@ every compact set `C` and every open set `W ⊇ C` have a member `K` of the fami
 single-set `exists_compact_between`). This is what makes hyperspace topologies defined through
 compact sets, such as the Fell topology on the closed sets, second countable. No separation axiom
 is needed. In a `T₁` space, every set `C` whose neighbourhoods have a basis of members of a
-countable family is the intersection of a decreasing sequence of these members, each with `C` in
+countable family is the intersection of a decreasing basis of these members, each with `C` in
 its interior (`Filter.HasBasis.exists_antitone_iInter_eq`).
 
 On an open subset of a locally compact space, functions eventually bounded above on every compact
@@ -308,14 +308,16 @@ instance Subtype.instLocallyCompactSpaceNe {X : Type*} [TopologicalSpace X] [Loc
   isClosed_singleton.isOpen_compl.locallyCompactSpace
 
 /-- In a `T₁` space, let `K n` be sets such that those with `C` in their interior form a basis of
-the neighbourhoods of a set `C`. Then `C` is the intersection of a decreasing sequence of members
+the neighbourhoods of a set `C`. Then `C` is the intersection of a decreasing neighbourhood basis
 `K (D n)` of the family, each with `C` in its interior. -/
 theorem Filter.HasBasis.exists_antitone_iInter_eq {E : Type*} [TopologicalSpace E] [T1Space E]
-    {C : Set E} {K : ℕ → Set E} (hB : (𝓝ˢ C).HasBasis (fun n ↦ C ⊆ interior (K n)) K) :
-    ∃ D : ℕ → ℕ, Antitone (K ∘ D) ∧ (∀ n, C ⊆ interior (K (D n))) ∧ ⋂ n, K (D n) = C := by
+    {ι : Type*} [Countable ι] {C : Set E} {K : ι → Set E}
+    (hB : (𝓝ˢ C).HasBasis (fun n ↦ C ⊆ interior (K n)) K) :
+    ∃ D : ℕ → ι, (𝓝ˢ C).HasAntitoneBasis (K ∘ D) ∧
+      (∀ n, C ⊆ interior (K (D n))) ∧ ⋂ n, K (D n) = C := by
   have := hB.isCountablyGenerated
   obtain ⟨D, hD, hanti⟩ := hB.exists_antitone_subbasis
-  refine ⟨D, hanti.antitone, hD, ?_⟩
+  refine ⟨D, hanti, hD, ?_⟩
   -- In a `T₁` space the kernel `nhdsKer C` of the neighbourhood filter of `C` is `C`.
   simpa only [iInter_true] using hanti.ker.symm.trans (nhdsKer_eq_of_t1Space C)
 

@@ -7,7 +7,8 @@ module
 
 public import Mathlib.MeasureTheory.Measure.Typeclasses.Probability
 public import TauCeti.MeasureTheory.Constructions.BorelSpace.Fell.Basic
-import Mathlib.Algebra.BigOperators.Group.Finset.Powerset
+import TauCeti.Data.Finset.SubtypeNe
+import TauCeti.Logic.Equiv.Fin.Basic
 import Mathlib.MeasureTheory.Measure.Real
 
 /-!
@@ -116,31 +117,24 @@ omit [TopologicalSpace E] in
 `(-1)^|J| (1 - T(C_0 ∪ ⋃_{i ∈ J} C_i))` over the subsets `J` of `{1, …, k}`. -/
 theorem succDiff_eq_sum (T : Set E → ℝ) (k : ℕ) (C₀ : Set E) (C : Fin k → Set E) :
     succDiff T k C₀ C = ∑ J : Finset (Fin k), (-1 : ℝ) ^ J.card * (1 - T (C₀ ∪ ⋃ i ∈ J, C i)) := by
-  rw [← Finset.powerset_univ]
   induction k generalizing C₀ with
-  | zero => simp
+  | zero => simp [show (default : Finset (Fin 0)) = ∅ from Subsingleton.elim _ _]
   | succ k ih =>
-    let u : Finset (Fin k) := Finset.univ
-    let v : Finset (Fin (k + 1)) := u.image Fin.castSucc
-    have hl : Fin.last k ∉ v := by simp [v, u]
-    have hu : (Finset.univ : Finset (Fin (k + 1))) = insert (Fin.last k) v := by
-      simp only [v, u, Fin.image_castSucc, Finset.insert_compl_self]
-    have hI : Set.InjOn (Finset.image (Fin.castSucc : Fin k → Fin (k + 1))) ↑u.powerset :=
-      Finset.image_injOn_powerset_of_injOn (Fin.castSucc_injective k).injOn
-    have hcard (J : Finset (Fin k)) : (J.image Fin.castSucc).card = J.card :=
-      Finset.card_image_of_injective J (Fin.castSucc_injective k)
-    have hJ (J : Finset (Fin k)) : (⋃ i ∈ J.image Fin.castSucc, C i) = ⋃ i ∈ J, Fin.init C i := by
-      rw [Finset.set_biUnion_finset_image, Fin.init_def]
-    have hlast (J : Finset (Fin k)) : (⋃ i ∈ insert (Fin.last k) (J.image Fin.castSucc), C i) =
-        C (Fin.last k) ∪ ⋃ i ∈ J, Fin.init C i := by
-      rw [Finset.set_biUnion_insert, hJ]
-    have hnot (J : Finset (Fin k)) : Fin.last k ∉ J.image Fin.castSucc := fun h ↦
-      hl (Finset.image_mono _ (Finset.subset_univ J) h)
-    rw [succDiff_succ, ih, ih, hu, Finset.sum_powerset_insert hl]
-    dsimp only [v]
-    rw [Finset.powerset_image, Finset.sum_image hI, Finset.sum_image hI]
-    simp only [u, hcard, hJ, hlast, Finset.card_insert_of_notMem (hnot _), pow_succ, mul_neg_one,
-      neg_mul, Finset.sum_neg_distrib, ← union_assoc, sub_eq_add_neg]
+    let e := finSuccAboveEquiv (Fin.last k)
+    have hJ (J : Finset (Fin k)) :
+        (⋃ i ∈ (e.finsetCongr J).map (Function.Embedding.subtype _), C i) =
+          ⋃ i ∈ J, Fin.init C i := by
+      simp only [Equiv.finsetCongr_apply, Finset.map_eq_image, Finset.set_biUnion_finset_image,
+        Function.Embedding.coe_subtype, Equiv.coe_toEmbedding, e, finSuccAboveEquiv_last_apply,
+        Fin.init_def]
+    rw [Fintype.sum_finset_eq_sum_map_subtype_add_sum_insert (Fin.last k),
+      ← e.finsetCongr.sum_comp, ← e.finsetCongr.sum_comp, succDiff_succ, ih, ih]
+    have hnot (J : Finset {i // i ≠ Fin.last k}) :
+        Fin.last k ∉ J.map (Function.Embedding.subtype _) :=
+      J.notMem_map_subtype_of_not_property (not_not_intro rfl)
+    simp only [Finset.set_biUnion_insert, hJ, Finset.card_insert_of_notMem (hnot _)]
+    simp only [Finset.card_map, Equiv.finsetCongr_apply, pow_succ, mul_neg_one, neg_mul,
+      Finset.sum_neg_distrib, ← union_assoc, sub_eq_add_neg]
 
 /-- For a random closed set and a compact set `C`, the probability of missing `C` is
 `1 − T(C)`. -/
