@@ -98,27 +98,10 @@ theorem weighted_reciprocity (i j : I)
     (ModuleCat.homLinearEquiv (S := R) (M := D.P i) (N := properCostandard ι j)).length_eq]
   exact (D.cover i).length_linearMap_eq_jordanHolderMultiplicity_mul_length_end _
 
-/-- For an Artin algebra, the finite length needed to count factors of the proper
-costandard follows from essentiality of the chosen embedding of the simple. -/
-theorem weighted_reciprocity_of_artinAlgebra [IsArtinianRing R] [Module.Finite R A]
-    (i j : I) :
-    let hfin := isFiniteLength_iff_isNoetherian_isArtinian.mp
-      (isFiniteLength_properCostandard R ι j ((ModuleCat.isEssentialMono_iff _).mp (hι j)).2)
-    letI := hfin.1
-    letI := hfin.2
-    (h.hasFiniteFlag_standardQuotient_P i).multiplicities j *
-        Module.length R (Module.End A (D.L j)) =
-      jordanHolderMultiplicity A (properCostandard ι j) (D.L i) *
-        Module.length R (Module.End A (D.L i)) := by
-  intro hfin
-  obtain ⟨_, _⟩ := hfin
-  exact h.weighted_reciprocity R hι i j
-
 /-- The dimension formula over a field. In the infinite-dimensional case
 `Module.finrank` records an infinite weight as zero.
 For a finite-dimensional algebra the two instances on the target follow from
-`isFiniteLength_iff_isNoetherian_isArtinian.mp` applied to
-`isFiniteLength_properCostandard k ι j ((ModuleCat.isEssentialMono_iff _).mp (hι j)).2`. -/
+`isNoetherian_properCostandard k ι j (hι j)` and `isArtinian_properCostandard k ι j (hι j)`. -/
 theorem weighted_reciprocity_finrank (k : Type*) [Field k] [Algebra k A] (i j : I)
     [IsNoetherian A (properCostandard ι j)] [IsArtinian A (properCostandard ι j)] :
     (h.hasFiniteFlag_standardQuotient_P i).multiplicities j *

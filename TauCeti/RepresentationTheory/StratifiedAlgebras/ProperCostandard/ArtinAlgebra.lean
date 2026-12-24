@@ -33,4 +33,24 @@ theorem isFiniteLength_properCostandard (R : Type*) [CommRing R] [IsArtinianRing
   (hp.isFiniteLength_of_finite R).of_injective
     ((ModuleCat.mono_iff_injective (properCostandardι ι j)).mp inferInstance)
 
+variable (R : Type*) [CommRing R] [IsArtinianRing R]
+  {A : Type u} [Ring A] [Algebra R A] [Module.Finite R A] {I : Type w} [LT I]
+  {L E : I → ModuleCat.{v} A} (ι : ∀ i, L i ⟶ E i) (j : I) [Module.Finite A (L j)]
+
+include R in
+/-- Over an Artin algebra, a proper costandard in an essential extension of a
+finitely generated module is Noetherian. -/
+theorem isNoetherian_properCostandard (h : IsEssentialMono (ι j)) :
+    IsNoetherian A (properCostandard ι j) :=
+  (isFiniteLength_iff_isNoetherian_isArtinian.mp
+    (isFiniteLength_properCostandard R ι j ((ModuleCat.isEssentialMono_iff _).mp h).2)).1
+
+include R in
+/-- Over an Artin algebra, a proper costandard in an essential extension of a
+finitely generated module is Artinian. -/
+theorem isArtinian_properCostandard (h : IsEssentialMono (ι j)) :
+    IsArtinian A (properCostandard ι j) :=
+  (isFiniteLength_iff_isNoetherian_isArtinian.mp
+    (isFiniteLength_properCostandard R ι j ((ModuleCat.isEssentialMono_iff _).mp h).2)).2
+
 end TauCeti.StratifiedAlgebras

@@ -13,6 +13,7 @@ public import TauCeti.CategoryTheory.Filtration.FiniteFlag.Multiplicity
 import TauCeti.Algebra.Homology.Ext.LowDegree
 import TauCeti.CategoryTheory.Limits.Shapes.Kernels
 import TauCeti.Data.Fin.PartialProd
+import TauCeti.RingTheory.Length.Free
 
 /-!
 # Multiplicities in finite flags from dimensions and lengths of Hom modules
@@ -141,16 +142,6 @@ theorem rank_hom_eq_card_mul [DecidableEq ι] (hl : F.IsLabeling Θ l)
   rw [hl.rank_hom_eq_sum k h₁, Finset.sum_congr rfl fun m _ => h m, ← Finset.sum_filter,
     Finset.sum_const, nsmul_eq_mul]
 
-/-- **Multiplicities as dimensions of Hom spaces**: if `Ext¹(Θ j, Y) = 0` for every label `j`
-of a step of a labeled flag of `X`, and `Hom(Θ j, Y) = 0` for every such `j ≠ i`, then
-`dim Hom(X, Y)` is the number of steps with label `i`, times `dim Hom(Θ i, Y)`. -/
-theorem finrank_hom_eq_card_mul [DecidableEq ι] (hl : F.IsLabeling Θ l)
-    (h₀ : ∀ m, l m ≠ i → ∀ f : Θ (l m) ⟶ Y, f = 0) (h₁ : ∀ m, ∀ x : Ext.{t} (Θ (l m)) Y 1, x = 0) :
-    Module.finrank k (X ⟶ Y) =
-      (Finset.univ.filter fun m => l m = i).card * Module.finrank k (Θ i ⟶ Y) := by
-  rw [Module.finrank, hl.rank_hom_eq_card_mul k h₀ h₁, Cardinal.toNat_mul, Cardinal.toNat_natCast,
-    Module.finrank]
-
 end FiniteFlag.IsLabeling
 
 end Ext
@@ -190,29 +181,6 @@ theorem finrank_hom_eq_sum [∀ j, Module.Finite k (Θ j ⟶ Y)]
   rw [hl.finrank_hom_eq_sum k fun m => h₁ (l m), hm, ← Finsupp.sum_finsetSum_index (by simp)
     (fun _ _ _ => add_mul _ _ _)]
   simp
-
-/-- **Multiplicities as dimensions of Hom spaces**, for the chosen multiplicities: if
-`Ext¹(Θ j, Y) = 0` for every `j` and `Hom(Θ j, Y) = 0` for `j ≠ i`, then `dim Hom(X, Y)` is the
-multiplicity of `i` times `dim Hom(Θ i, Y)`. -/
-theorem finrank_hom_eq_multiplicities_mul (h₀ : ∀ j, j ≠ i → ∀ f : Θ j ⟶ Y, f = 0)
-    (h₁ : ∀ j, ∀ x : Ext.{t} (Θ j) Y 1, x = 0) :
-    Module.finrank k (X ⟶ Y) = hX.multiplicities i * Module.finrank k (Θ i ⟶ Y) := by
-  classical
-  obtain ⟨_, F, l, hl, hm⟩ := hX.exists_labeling_multiplicities
-  rw [hl.finrank_hom_eq_card_mul k (fun m => h₀ (l m)) fun m => h₁ (l m), hm,
-    Finsupp.sum_single_one_apply, Nat.cast_id]
-
-/-- If `Ext¹(Θ j, Y) = 0` for every `j`, `Hom(Θ j, Y) = 0` for `j ≠ i`, and `Hom(Θ i, Y)` is nonzero
-and finite-dimensional, then every labeled flag of `X` has `hX.multiplicities i` steps with label
-`i`. -/
-theorem multiplicities_apply_eq_card_of_finrank_hom [DecidableEq ι]
-    (h₀ : ∀ j, j ≠ i → ∀ f : Θ j ⟶ Y, f = 0) (h₁ : ∀ j, ∀ x : Ext.{t} (Θ j) Y 1, x = 0)
-    (hi : Module.finrank k (Θ i ⟶ Y) ≠ 0) {F : FiniteFlag (abelian C) P X n} {l : Fin n → ι}
-    (hl : F.IsLabeling Θ l) :
-    hX.multiplicities i = (Finset.univ.filter fun m => l m = i).card :=
-  Nat.eq_of_mul_eq_mul_right (Nat.pos_of_ne_zero hi)
-    ((hX.finrank_hom_eq_multiplicities_mul k h₀ h₁).symm.trans
-      (hl.finrank_hom_eq_card_mul k (fun m => h₀ (l m)) fun m => h₁ (l m)))
 
 end hasFiniteFlag
 
@@ -317,5 +285,58 @@ theorem multiplicities_apply_eq_card_of_length_hom [DecidableEq ι]
 end hasFiniteFlag
 
 end Length
+
+section Finrank
+
+variable {C : Type*} [Category* C] [Abelian C] [HasExt.{t} C]
+  (k : Type*) [Field k] [Linear k C] {E : ExactStructure C} {P : ObjectProperty C}
+  {X Y : C} {n : ℕ} {ι : Type*} {Θ : ι → C} {i : ι}
+
+namespace FiniteFlag.IsLabeling
+
+variable {F : FiniteFlag E P X n} {l : Fin n → ι}
+
+/-- **Multiplicities as dimensions of Hom spaces**: if `Ext¹(Θ j, Y) = 0` for every label `j`
+of a step of a labeled flag of `X`, and `Hom(Θ j, Y) = 0` for every such `j ≠ i`, then
+`dim Hom(X, Y)` is the number of steps with label `i`, times `dim Hom(Θ i, Y)`. -/
+theorem finrank_hom_eq_card_mul [DecidableEq ι] (hl : F.IsLabeling Θ l)
+    (h₀ : ∀ m, l m ≠ i → ∀ f : Θ (l m) ⟶ Y, f = 0) (h₁ : ∀ m, ∀ x : Ext.{t} (Θ (l m)) Y 1, x = 0) :
+    Module.finrank k (X ⟶ Y) =
+      (Finset.univ.filter fun m => l m = i).card * Module.finrank k (Θ i ⟶ Y) := by
+  simpa only [ENat.toNat_mul, ENat.toNat_natCast, Module.toNat_length_eq_finrank] using
+    congrArg ENat.toNat (hl.length_hom_eq_card_mul k h₀ h₁)
+
+end FiniteFlag.IsLabeling
+
+namespace hasFiniteFlag
+
+variable (hX : E.hasFiniteFlag (ObjectProperty.ofObj Θ).isoClosure X)
+
+include hX
+
+/-- **Multiplicities as dimensions of Hom spaces**, for the chosen multiplicities: if
+`Ext¹(Θ j, Y) = 0` for every `j` and `Hom(Θ j, Y) = 0` for `j ≠ i`, then `dim Hom(X, Y)` is the
+multiplicity of `i` times `dim Hom(Θ i, Y)`. -/
+theorem finrank_hom_eq_multiplicities_mul (h₀ : ∀ j, j ≠ i → ∀ f : Θ j ⟶ Y, f = 0)
+    (h₁ : ∀ j, ∀ x : Ext.{t} (Θ j) Y 1, x = 0) :
+    Module.finrank k (X ⟶ Y) = hX.multiplicities i * Module.finrank k (Θ i ⟶ Y) := by
+  simpa only [ENat.toNat_mul, ENat.toNat_natCast, Module.toNat_length_eq_finrank] using
+    congrArg ENat.toNat (hX.length_hom_eq_multiplicities_mul k h₀ h₁)
+
+/-- If `Ext¹(Θ j, Y) = 0` for every `j`, `Hom(Θ j, Y) = 0` for `j ≠ i`, and `Hom(Θ i, Y)` is nonzero
+and finite-dimensional, then every labeled flag of `X` has `hX.multiplicities i` steps with label
+`i`. -/
+theorem multiplicities_apply_eq_card_of_finrank_hom [DecidableEq ι]
+    (h₀ : ∀ j, j ≠ i → ∀ f : Θ j ⟶ Y, f = 0) (h₁ : ∀ j, ∀ x : Ext.{t} (Θ j) Y 1, x = 0)
+    (hi : Module.finrank k (Θ i ⟶ Y) ≠ 0)
+    {E' : ExactStructure C} {F : FiniteFlag E' P X n} {l : Fin n → ι}
+    (hl : F.IsLabeling Θ l) :
+    hX.multiplicities i = (Finset.univ.filter fun m => l m = i).card :=
+  hX.multiplicities_apply_eq_card_of_length_hom k h₀ h₁
+    (by rw [Module.toNat_length_eq_finrank]; exact Nat.pos_of_ne_zero hi) hl
+
+end hasFiniteFlag
+
+end Finrank
 
 end TauCeti.ExactStructure
