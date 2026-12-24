@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.FiniteEtale.Galois.FundamentalGroup
+public import TauCeti.AlgebraicGeometry.Frobenius.GroupScheme
 public import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
 public import TauCeti.FieldTheory.Finite.Galois.ZHat
 public import TauCeti.RepresentationTheory.OfMulAction.Trace
@@ -48,6 +49,9 @@ extension `k'/k`, the geometric Frobenius of `k'` maps to the `[k' : k]`-th powe
 
 ## Main results
 
+* `TauCeti.FiniteEtaleScheme.geometricFrobenius_inv_hom_app_eq_map_qPowerFrobeniusOver`: on
+  every geometric fibre of a finite étale `k`-scheme, the inverse of the geometric Frobenius is
+  induced by the `#k`-power Frobenius of the scheme.
 * `TauCeti.FiniteEtaleScheme.conjAut_geometricFrobenius`: étale paths between geometric points of
   `Spec k` carry geometric Frobenius to geometric Frobenius.
 * `TauCeti.FiniteEtaleScheme.mapAutFiber_geometricFrobenius`: restriction along a finite extension
@@ -101,28 +105,26 @@ theorem fiberCompInclIso_hom_app_geometricFrobenius_inv_left [Fintype k]
   rw [geometricFrobenius_eq_toAut, map_inv, inv_inv, toAut_hom_app_apply]
   exact fiberCompInclIso_hom_app_smul_left k Ω Y _ y
 
-/-- On each finite étale `k`-scheme `Y`, the inverse of the geometric Frobenius acts on every
-geometric fibre by one endomorphism of `Y`: the `#k`-power Frobenius of `Y` over `k`. -/
-private theorem exists_fiber_map_eq_geometricFrobenius_inv
+/-- **The inverse geometric Frobenius is the `#k`-power Frobenius.** On the geometric fibre of a
+finite étale `k`-scheme `Y`, the inverse of the geometric Frobenius is induced by the `#k`-power
+Frobenius endomorphism of `Y` over `k`, where `#k = p ^ n`. -/
+theorem geometricFrobenius_inv_hom_app_eq_map_qPowerFrobeniusOver {p : ℕ} [Fact p.Prime]
+    [CharP k p] (n : ℕ) (hcard : Nat.card k = p ^ n)
     (Y : FiniteEtaleScheme (Spec (.of k))) :
-    ∃ F : Y ⟶ Y, ∀ (K : Type u) [Field K] [Algebra k K] [Algebra.IsAlgebraic k K] [IsSepClosed K],
-      (geometricFrobenius k K)⁻¹.asIso.hom.app Y = (fiber (Spec.algebraMap k K)).map F := by
+    (geometricFrobenius k Ω)⁻¹.asIso.hom.app Y =
+      (fiber (Spec.algebraMap k Ω)).map ⟨Scheme.qPowerFrobeniusOver k n hcard Y.obj⟩ := by
   let _ := Fintype.ofFinite k
-  obtain ⟨p, _, n, hp, hcard⟩ := FiniteField.card' k
-  have := Fact.mk hp
-  rw [← Nat.card_eq_fintype_card] at hcard
-  refine ⟨⟨Scheme.qPowerFrobeniusOver k n hcard Y.obj⟩, fun K _ _ _ _ ↦ ?_⟩
   ext y
   refine (ConcreteCategory.bijective_of_isIso ((fiberCompInclIso _).hom.app Y)).1
     (Over.OverMorphism.ext ?_)
   rw [fiberCompInclIso_hom_app_geometricFrobenius_inv_left, fiberCompInclIso_hom_app_map]
-  have key (t : Over.mk (Spec.algebraMap k K) ⟶ Y.obj) :
-      Spec.map (CommRingCat.ofHom (FiniteField.frobeniusAlgEquivOfAlgebraic k K : K →+* K)) ≫
+  have key (t : Over.mk (Spec.algebraMap k Ω) ⟶ Y.obj) :
+      Spec.map (CommRingCat.ofHom (FiniteField.frobeniusAlgEquivOfAlgebraic k Ω : Ω →+* Ω)) ≫
           t.left =
         t.left ≫ (Scheme.qPowerFrobeniusOver k n hcard Y.obj).left := by
     rw [← Over.comp_left, Scheme.comp_qPowerFrobeniusOver, Over.comp_left]
     refine congrArg (· ≫ _) ?_
-    simpa only [pow_one] using (Scheme.qPowerFrobeniusOver_pow_left_eq_SpecMap k n hcard K 1).symm
+    simpa only [pow_one] using (Scheme.qPowerFrobeniusOver_pow_left_eq_SpecMap k n hcard Ω 1).symm
   exact key _
 
 variable {k Ω} in
@@ -137,9 +139,12 @@ theorem conjAut_geometricFrobenius {Ω' : Type u} [Field Ω'] [Algebra k Ω']
   rw [← inv_inj, ← map_inv]
   ext1
   ext Y : 3
-  obtain ⟨F, hF⟩ := exists_fiber_map_eq_geometricFrobenius_inv k Y
-  have h := hF Ω
-  have h' := hF Ω'
+  let _ := Fintype.ofFinite k
+  obtain ⟨p, _, n, hp, hcard⟩ := FiniteField.card' k
+  have := Fact.mk hp
+  rw [← Nat.card_eq_fintype_card] at hcard
+  have h := geometricFrobenius_inv_hom_app_eq_map_qPowerFrobeniusOver k Ω n hcard Y
+  have h' := geometricFrobenius_inv_hom_app_eq_map_qPowerFrobeniusOver k Ω' n hcard Y
   simp only [Iso.conjAut_apply, Iso.trans_hom, NatTrans.comp_app] at h h' ⊢
   rw [h', h, Iso.symm_hom, γ.hom.naturality, Iso.inv_hom_id_app_assoc]
 
@@ -158,12 +163,11 @@ theorem mapAutFiber_geometricFrobenius (k' : Type u) [Field k'] [Finite k'] [Alg
   refine (mapAutFiber_toAutContinuousMulEquiv k Ω k' _ _).trans ?_
   rw [← map_pow, inv_pow]
   refine congrArg _ (inv_injective ?_)
-  rw [inv_inv]
+  rw [inv_inv, ← AlgEquiv.restrictScalarsHom_apply, ← map_inv, inv_inv,
+    AlgEquiv.restrictScalarsHom_apply]
   ext a
-  -- Restriction of scalars does not change the underlying map `a ↦ a ^ #k'`.
-  change a ^ Fintype.card k' = _
-  rw [AlgEquiv.coe_pow, FiniteField.coe_frobeniusAlgEquivOfAlgebraic_iterate,
-    Module.card_eq_pow_finrank (K := k)]
+  rw [AlgEquiv.coe_restrictScalars, FiniteField.coe_frobeniusAlgEquivOfAlgebraic, AlgEquiv.coe_pow,
+    FiniteField.coe_frobeniusAlgEquivOfAlgebraic_iterate, Module.card_eq_pow_finrank (K := k)]
 
 end GeometricFrobenius
 
