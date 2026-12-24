@@ -23,6 +23,9 @@ linearly independent, two lowering words that carry an element `x` to the same e
 permutations of each other (`TauCeti.KashiwaraCrystal.perm_of_fWord_eq_some`). In particular the
 elements reached from `x` have a well-defined depth below `x`.
 
+Two words *agree* on an element if they have the same value there or are both undefined, that is, if
+their values in `Option B` are equal.
+
 In a seminormal crystal the string function `εᵢ` is read off from lowering words: `εᵢ y` is the
 largest `m` for which `y = fᵢᵐ z` for some `z`
 (`TauCeti.KashiwaraCrystal.IsSeminormal.exists_fWord_replicate_eq_some`,
@@ -252,7 +255,7 @@ theorem ε_le_length_of_fWord_eq_some {x₀ x : B} (hx₀ : ∀ y, ∃ w, c.fWor
   have hlen := length_eq_of_fWord_eq_some ha h
   rw [List.length_append, List.length_replicate] at hlen
   rw [hm]
-  exact WithBot.coe_le_coe.2 (Int.ofNat_le.2 (by omega))
+  exact Nat.mono_cast (by omega)
 
 end IsSeminormal
 
@@ -305,8 +308,8 @@ theorem IsSeminormal.fWord_tensor_of_fWord_eq_some (hc : c₁.IsSeminormal) {w :
   KashiwaraCrystal.fWord_tensor_of_fWord_eq_some (fun i hi x hx => (hx₂ i hi).trans_lt
     ((hc.zero_le_φ i x).lt_of_ne fun h0 => hx ((hc.f_eq_none_iff i x).2 h0.symm))) h
 
-/-- If `φᵢ x₁ ≤ εᵢ x₂`, then a lowering word starting with `i` changes the right factor of
-`x₁ ⊗ x₂`. -/
+/-- If `φᵢ x₁ ≤ εᵢ x₂`, then a lowering word starting with `i` that is defined on `x₁ ⊗ x₂` changes
+the right factor. -/
 theorem snd_ne_of_fWord_cons_tensor_eq_some {i : ι} {w : List ι} {x₁ y₁ : B₁} {x₂ y₂ : B₂}
     (hle : c₁.φ i x₁ ≤ c₂.ε i x₂)
     (h : (c₁.tensor c₂).fWord (i :: w) (x₁, x₂) = some (y₁, y₂)) : y₂ ≠ x₂ := by

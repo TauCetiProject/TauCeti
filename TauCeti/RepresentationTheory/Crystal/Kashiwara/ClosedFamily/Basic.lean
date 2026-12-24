@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Dominant
 public import TauCeti.RepresentationTheory.Crystal.Kashiwara.Component
 
 /-!
@@ -19,7 +18,8 @@ for all `λ, μ ∈ X⁺` the connected component of `b_λ ⊗ b_μ` in `B_λ �
 
 As `λ + μ = μ + λ`, the components of `b_λ ⊗ b_μ` and of `b_μ ⊗ b_λ` are isomorphic. So two lowering
 words agree on `b_λ ⊗ b_μ` exactly when they agree on `b_μ ⊗ b_λ`, although they act on the two
-factors in different ways. Joseph's uniqueness theorem, in
+factors in different ways. Here two words agree on an element if they have the same value there or
+are both undefined. Joseph's uniqueness theorem, in
 `TauCeti/RepresentationTheory/Crystal/Kashiwara/ClosedFamily/Uniqueness.lean`, rests on this.
 
 ## Main definitions
@@ -65,7 +65,8 @@ structure IsClosedFamily {B : D.dominantWeights → Type*}
   exists_strictIso (lam mu : D.dominantWeights) :
     ∃ ψ : StrictIso (((c lam).tensor (c mu)).component
         (((c lam).tensor (c mu)).graph.connectedComponentMk (b lam, b mu))) (c (lam + mu)),
-      ψ ⟨(b lam, b mu), rfl⟩ = b (lam + mu)
+      ψ ⟨(b lam, b mu), SimpleGraph.ConnectedComponent.connectedComponentMk_mem⟩ =
+        b (lam + mu)
 
 namespace IsClosedFamily
 
@@ -94,7 +95,8 @@ theorem fWord_tensor_eq_iff (lam mu : D.dominantWeights) (v w : List ι) :
   obtain ⟨ψ, hψ⟩ := hc.exists_strictIso lam mu
   rw [← hψ]
   exact ((isEmbedding_componentHom _).fWord_eq_fWord_iff (isStrict_componentHom _)
-      (componentHom_apply ⟨(b lam, b mu), rfl⟩) v w).symm.trans
+      (componentHom_apply ⟨(b lam, b mu),
+        SimpleGraph.ConnectedComponent.connectedComponentMk_mem⟩) v w).symm.trans
     (ψ.isEmbedding_toHom.fWord_eq_fWord_iff ψ.isStrict_toHom (ψ.toHom_apply _) v w)
 
 /-- A word is defined on `b_λ ⊗ b_μ` exactly when it is defined on `b_(λ+μ)`. -/

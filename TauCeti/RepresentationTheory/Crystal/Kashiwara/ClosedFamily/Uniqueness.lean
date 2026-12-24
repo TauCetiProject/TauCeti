@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Crystal.Kashiwara.ClosedFamily.Basic
+import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Dominant
 
 /-!
 # Joseph's uniqueness theorem for closed families of crystals
@@ -110,7 +111,7 @@ private theorem φ_eq_of_transfers (h : Transfers c b c' b' n)
   rw [φ_eq_ε_add, φ_eq_ε_add, ε_eq_of_transfers hc hc' h h' hw hx hx', wt_of_fWord_eq_some hx,
     wt_of_fWord_eq_some hx', hc.wt_apply, hc'.wt_apply]
 
-/-- Where words transfer both ways, one more lowering operator transfers. -/
+/-- Where words transfer both ways, a lowering operator defined at `x` is defined at `x'`. -/
 private theorem exists_f_eq_some (h : Transfers c b c' b' n)
     (h' : Transfers c' b' c b n)
     {lam : D.dominantWeights} {w : List ι} {x y : B lam} {x' : B' lam}
@@ -122,8 +123,8 @@ private theorem exists_f_eq_some (h : Transfers c b c' b' n)
     ← (hc.isSeminormal lam).f_eq_none_iff, hy] at h0
   exact Option.some_ne_none _ h0
 
-/-- Where words transfer both ways up to length `n`, a lowering word of length at most `n + 1` on
-`b_μ ⊗ b_λ` splits into words on the two factors in the same way in both families. -/
+/-- Where words transfer both ways up to length `n`, a lowering word of length at most `n + 1`
+defined on `b_μ ⊗ b_λ` splits into words on the two factors in the same way in both families. -/
 private theorem exists_fWord_tensor (h : Transfers c b c' b' n)
     (h' : Transfers c' b' c b n)
     {lam mu : D.dominantWeights} {w : List ι}
@@ -216,7 +217,8 @@ private theorem fWord_tensor_eq_of_ne (h : Transfers c b c' b' n)
     ((hq₂'.symm.trans (hqv v₂ hq₂)).trans (hq₃.symm.trans hq₁'))
   exact hpq₁.trans hpq₂.symm
 
-/-- The main case of the inductive step: words of length `n + 1` with different last letters. -/
+/-- The main case of the inductive step: two words of length `n + 1` with different last letters,
+defined on `b_λ` with the same value and defined on `b'_λ`, have the same value on `b'_λ`. -/
 private theorem fWord_eq_of_ne_last [Finite ι] (h : Transfers c b c' b' n)
     (h' : Transfers c' b' c b n)
     {lam : D.dominantWeights}
@@ -242,13 +244,14 @@ private theorem fWord_eq_of_ne_last [Finite ι] (h : Transfers c b c' b' n)
     ((hc.fWord_tensor_of_fWord_eq_some hvx).trans
       (hc.fWord_tensor_of_fWord_eq_some hx).symm)).trans hpw
   have hq : q ≠ b lam := snd_ne_of_fWord_cons_tensor_eq_some
-    (by rw [hc.φ_eq_coweight, hc.ε_eq_zero, hmu0 k hkl]; rfl) (hk ▸ hpw)
+    (by rw [hc.φ_eq_coweight, hc.ε_eq_zero, hmu0 k hkl, WithBot.coe_zero]) (hk ▸ hpw)
   have hp : p ≠ b mu := by
     obtain ⟨_, a, _, _, hlen, -, -, ha, -⟩ := exists_fWord_tensor hc hc' h h' hw.le hpw
     have hle : (c lam).ε l q ≤ (c mu).φ l (b mu) := by
       rw [hc.φ_eq_coweight]
       exact ((hc.isSeminormal lam).ε_le_length_of_fWord_eq_some (hc.exists_fWord_eq_some lam) ha
-        l).trans (WithBot.coe_le_coe.2 (le_trans (Int.ofNat_le.2 (by omega)) hmul))
+        l).trans ((Nat.mono_cast (show a.length ≤ n + 1 by omega)).trans
+          (by rw [← WithBot.coe_natCast]; exact WithBot.coe_le_coe.2 hmul))
     have he : ((c mu).tensor (c lam)).e l (p, q) ≠ none := by
       rcases hl with rfl | rfl
       · exact e_ne_none_of_fWord_append_singleton_eq_some hpw

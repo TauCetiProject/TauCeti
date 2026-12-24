@@ -16,12 +16,6 @@ coroots are as large as we like. No assumption on the lattices or on the Cartan 
 coroots are linearly independent and the pairing is perfect, so the functionals `λ ↦ ⟨λ, hᵢ⟩` are
 linearly independent and have a dual family up to a common positive factor.
 
-The dominant weights `X⁺ = {λ ∈ X : ⟨λ, hᵢ⟩ ≥ 0 for all i}` form a submonoid of the weight lattice.
-
-## Main definitions
-
-* `TauCeti.CartanDatum.dominantWeights`: the submonoid `X⁺` of dominant weights.
-
 ## Main results
 
 * `TauCeti.CartanDatum.exists_forall_coweight_eq_ite`: for finitely many simple coroots there are
@@ -64,16 +58,6 @@ theorem exists_forall_le_coweight [Finite ι] (N : ℕ) :
     simp [D.coweight_def, map_sum, LinearMap.sum_apply, hlam]
   rw [coweight_nsmul, h, nsmul_eq_mul]
   exact_mod_cast Nat.le_mul_of_pos_right N hn
-
-/-- The submonoid `X⁺` of dominant weights: the `λ ∈ X` with `⟨λ, hᵢ⟩ ≥ 0` for every simple
-coroot `hᵢ`. -/
-def dominantWeights : AddSubmonoid X where
-  carrier := {lam | D.IsDominant lam}
-  zero_mem' := D.isDominant_zero
-  add_mem' h h' := h.add h'
-
-@[simp]
-theorem mem_dominantWeights {lam : X} : lam ∈ D.dominantWeights ↔ D.IsDominant lam := Iff.rfl
 
 /-- For finitely many simple coroots, every `i` and every bound `N` admit a dominant weight with
 `⟨λ, hᵢ⟩ ≥ N` that vanishes on the other simple coroots. -/

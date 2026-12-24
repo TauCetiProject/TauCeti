@@ -42,6 +42,7 @@ uses it, and the lattices of root data are the case of free `ℤ`-modules of fin
 * `TauCeti.CartanDatum.simpleTorus`: the toral direction `dᵢ hᵢ ∈ Y`.
 * `TauCeti.CartanDatum.coweight`: the value `⟨λ, hᵢ⟩` of a weight on a simple coroot, and
   `TauCeti.CartanDatum.IsDominant`: `⟨λ, hᵢ⟩ ≥ 0` for every `i`.
+* `TauCeti.CartanDatum.dominantWeights`: the submonoid `X⁺` of dominant weights.
 * `TauCeti.CartanDatum.Hom`: a morphism of Cartan data, a linear map of coweight lattices carrying
   coroots to coroots and compatible with the roots, such as the one induced by a central isogeny.
 
@@ -513,6 +514,16 @@ theorem IsDominant.nsmul {lam : X} (hlam : D.IsDominant lam) (n : ℕ) :
     D.IsDominant (n • lam) := fun i => by
   rw [coweight_nsmul]
   exact nsmul_nonneg (hlam i) n
+
+/-- The submonoid `X⁺` of dominant weights: the `λ ∈ X` with `⟨λ, hᵢ⟩ ≥ 0` for every simple
+coroot `hᵢ`. -/
+def dominantWeights : AddSubmonoid X where
+  carrier := {lam | D.IsDominant lam}
+  zero_mem' := D.isDominant_zero
+  add_mem' h h' := h.add h'
+
+@[simp]
+theorem mem_dominantWeights {lam : X} : lam ∈ D.dominantWeights ↔ D.IsDominant lam := Iff.rfl
 
 /-- A sum of simple roots along a nonempty word is nonzero, as the simple roots are linearly
 independent. -/
