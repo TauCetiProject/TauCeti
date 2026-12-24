@@ -5,13 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Graph
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Intersection
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.VerticalFlow
 public import TauCeti.Geometry.Symplectic.Floer.StripAction.FirstVariation
+import TauCeti.Geometry.Manifold.FiberBundle.Basic
 import TauCeti.Geometry.Manifold.IntegralCurve.Interval
-import TauCeti.Topology.FiberBundle.Separation
 import TauCeti.Geometry.Symplectic.Floer.StripAction.Asymptotic
+import TauCeti.Topology.FiberBundle.Separation
 
 /-!
 # Hamiltonian chords of a function on the base from the zero section to itself
@@ -35,7 +35,8 @@ that complex, their actions, and the energy of the strips between them.
   at `0_x` on `[0, 1]`
   (`TauCeti.CotangentBundle.mem_criticalPoints_and_eqOn_of_forall_hasMFDerivAt`).
   Conversely, the constant path at the zero covector over a critical point is a chord
-  (`TauCeti.CotangentBundle.hasMFDerivAt_const_zeroSection_of_mem_criticalPoints`).
+  (`TauCeti.CotangentBundle.isMIntegralCurve_const_zeroSection_of_mem_criticalPoints`).
+  This converse holds even for arbitrary functions on infinite-dimensional manifolds.
 * **Actions.** Take the primitive `-λ` of `ω` and the primitive `0` of `-λ` along the zero section,
   as in the convention of `TauCeti.lagrangianPathAction`. Then the chord over the critical point `x`
   has action `-g(x)`
@@ -70,7 +71,7 @@ In the namespace `TauCeti.CotangentBundle`:
 
 * `mem_criticalPoints_and_eqOn_of_forall_hasMFDerivAt`: a chord of `g ∘ π` from the zero section
   to itself is constant on `[0, 1]` at the zero covector over a critical point of `g`.
-* `hasMFDerivAt_const_zeroSection_of_mem_criticalPoints`: the constant path at the zero covector
+* `isMIntegralCurve_const_zeroSection_of_mem_criticalPoints`: the constant path at the zero covector
   over a critical point is a chord.
 * `lagrangianPathAction_eq_neg_of_forall_hasMFDerivAt`: the chord over `x` has action `-g(x)`.
 * `lintegral_floerEnergyDensity_eq_sub_of_forall_hasMFDerivAt`: a Floer strip from the chord over
@@ -105,43 +106,42 @@ namespace TauCeti
 
 namespace CotangentBundle
 
-variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} {M : Type*} [TopologicalSpace M]
   [ChartedSpace H M] [IsManifold I ∞ M] {g : M → ℝ} {x y : M}
 
 /-- **The Hamiltonian vector field of `g ∘ π` vanishes over critical points of `g`.** At every
-covector over a critical point `x` of a function `g` differentiable at `x`, the Hamiltonian vector
-field of `g ∘ π` for the canonical symplectic form of `T*M` is zero. -/
+covector over a critical point `x` of `g`, the Hamiltonian vector field of `g ∘ π` for the canonical
+symplectic form of `T*M` is zero. This includes points of nondifferentiability, where the
+differential is zero by convention. -/
 theorem hamiltonianVectorField_comp_proj_eq_zero_of_mem_criticalPoints
-    (z : CotangentBundle I M) (hg : MDifferentiableAt I 𝓘(ℝ) g z.proj)
-    (hz : z.proj ∈ criticalPoints I g) :
+    (z : CotangentBundle I M) (hz : z.proj ∈ criticalPoints I g) :
     (symplecticForm I M).hamiltonianVectorField (g ∘ TotalSpace.proj) z = 0 := by
-  rw [hamiltonianVectorField_comp_proj z hg, mem_criticalPoints.1 hz, neg_zero]
-  exact Prod.mk_zero_zero
+  rw [SmoothTwoForm.hamiltonianVectorField_def, mvfderiv, mfderiv_comp_proj,
+    mem_criticalPoints_iff_mfderiv_eq_zero.mp hz, ContinuousLinearMap.zero_comp,
+    ContinuousLinearMap.comp_zero, map_zero]
 
 /-- **The constant path at a zero covector over a critical point is a chord.** For a critical
-point `x` of a function `g` differentiable at `x`, the constant path at the zero covector `0_x` is
-an integral curve of the Hamiltonian vector field of `g ∘ π`; in particular it is a Hamiltonian
-chord of `g ∘ π` from the zero section to itself. -/
-theorem hasMFDerivAt_const_zeroSection_of_mem_criticalPoints
-    (hg : MDifferentiableAt I 𝓘(ℝ) g x) (hx : x ∈ criticalPoints I g) (t : ℝ) :
-    HasMFDerivAt 𝓘(ℝ, ℝ) (I.prod 𝓘(ℝ, E →L[ℝ] ℝ))
-      (fun _ : ℝ ↦ zeroSection (E →L[ℝ] ℝ) (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) x) t
-      ((1 : ℝ →L[ℝ] ℝ).smulRight ((symplecticForm I M).hamiltonianVectorField
-        (g ∘ TotalSpace.proj) (zeroSection (E →L[ℝ] ℝ) _ x))) := by
-  rw [hamiltonianVectorField_comp_proj_eq_zero_of_mem_criticalPoints _ hg hx,
-    ContinuousLinearMap.smulRight_zero]
-  exact hasMFDerivAt_const _ _
+point `x` of `g`, the constant path at the zero covector `0_x` is an integral curve of the
+Hamiltonian vector field of `g ∘ π` and hence a chord from the zero section to itself. -/
+theorem isMIntegralCurve_const_zeroSection_of_mem_criticalPoints
+    (hx : x ∈ criticalPoints I g) :
+    IsMIntegralCurve
+      (fun _ : ℝ ↦ zeroSection (E →L[ℝ] ℝ) (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) x)
+      ((symplecticForm I M).hamiltonianVectorField (g ∘ TotalSpace.proj)) :=
+  isMIntegralCurve_const (hamiltonianVectorField_comp_proj_eq_zero_of_mem_criticalPoints _ hx)
 
 /-- `-λ` pulls back to `0 = d0` along the zero section. -/
 private theorem mpullback_zeroSection_neg_liouvilleForm :
     mpullback I (I.prod 𝓘(ℝ, E →L[ℝ] ℝ))
       (zeroSection (E →L[ℝ] ℝ) (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ))
       (-liouvilleForm I M).val = mextDeriv (RoughForm.ofFunction I (0 : M → ℝ)) := by
-  rw [NegMemClass.coe_neg, map_neg, isExactLagrangianMap_zeroSection.mpullback_eq,
-    mextDeriv_ofFunction_zero, neg_zero]
+  rw [NegMemClass.coe_neg, map_neg, mextDeriv_ofFunction_zero, neg_eq_zero]
+  -- Write the zero section as `x ↦ (x, 0)` to identify it with the graph of the zero one-form.
+  unfold zeroSection
+  simpa [SmoothForm.coe_mpullback] using
+    congrArg Subtype.val (mpullback_liouvilleForm (0 : SmoothForm I M ℝ 1))
 
-omit [FiniteDimensional ℝ E] in
 /-- The time-independent Hamiltonian `g ∘ π` of a `C²` function `g` on `M` is `C¹` in time and
 space. -/
 private theorem contMDiff_uncurry_const_comp_proj (hg : ContMDiff I 𝓘(ℝ) 2 g) :
@@ -150,7 +150,7 @@ private theorem contMDiff_uncurry_const_comp_proj (hg : ContMDiff I 𝓘(ℝ) 2 
   ((hg.of_le one_le_two).comp
     (Bundle.contMDiff_proj (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ))).comp contMDiff_snd
 
-variable [T2Space M]
+variable [FiniteDimensional ℝ E] [T2Space M]
 
 /-- **Chords from the zero section to itself sit over critical points.** Let `g` be a `C²`
 function on `M`. If a path `γ` in `T*M` from the zero covector `0_x` to the zero covector `0_y`
@@ -171,11 +171,10 @@ theorem mem_criticalPoints_and_eqOn_of_forall_hasMFDerivAt (hg : ContMDiff I �
     hg.comp (Bundle.contMDiff_proj (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ))
   -- The explicit integral curve `t ↦ (x, -t dg_x)` through `0_x`.
   let c : ℝ → CotangentBundle I M := fun t ↦ ⟨x, 0 - t • mvfderiv I g x⟩
-  have hc := isMIntegralCurve_hamiltonianVectorField_comp_proj
-    ((hg x).mdifferentiableAt (by simp)) (0 : TangentSpace I x →L[ℝ] ℝ)
+  have hc := isMIntegralCurve_hamiltonianVectorField_comp_proj (I := I) (g := g) ⟨x, 0⟩
   have hγc : EqOn γ c (Icc 0 1) :=
     IsMIntegralCurveOn.eqOn_of_isPreconnected
-      (fun t ht ↦ (hγ t ht).hasMFDerivWithinAt) ((hc.isMIntegralCurveOn _))
+      (fun t ht ↦ (hγ t ht).hasMFDerivWithinAt) (hc.isMIntegralCurveOn _)
       isPreconnected_Icc (left_mem_Icc.2 zero_le_one)
       (fun t _ ↦ (hσ.contMDiff_hamiltonianVectorField (n := 1) (by simp)
         (by rw [one_add_one_eq_two]; exact hgπ)) (γ t))
@@ -362,17 +361,11 @@ theorem isLagrangianPathActionCritical_zeroSection_iff (hg : ContMDiff I 𝓘(�
     (contMDiff_uncurry_const_comp_proj hg) hi hf hL hi hf hL hγ h₀ h₁]
   refine ⟨mem_criticalPoints_and_eqOn_of_forall_hasMFDerivAt hg h₀ h₁, ?_⟩
   rintro ⟨hx, -, hγx⟩ t ht
-  -- On `[0, 1]` the path is constant at `0_x`, where the Hamiltonian vector field vanishes, so its
-  -- derivative within `[0, 1]`, which is its derivative, is `0`.
-  rw [hγx ht, hamiltonianVectorField_comp_proj_eq_zero_of_mem_criticalPoints _
-    ((hg x).mdifferentiableAt two_ne_zero) hx, ContinuousLinearMap.smulRight_zero]
+  have hc := isMIntegralCurve_const_zeroSection_of_mem_criticalPoints hx
+  have h := (hc.isMIntegralCurveOn _).congr hγx
   have hd := ((hγ t).mdifferentiableAt two_ne_zero).hasMFDerivAt
-  have hconst : HasMFDerivWithinAt 𝓘(ℝ, ℝ) (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) γ (Icc 0 1) t 0 :=
-    (HasMFDerivWithinAt.congr_mono (hasMFDerivWithinAt_const (I := 𝓘(ℝ, ℝ))
-      (zeroSection (E →L[ℝ] ℝ) (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) x) (Icc 0 1) t)
-      (fun s hs ↦ hγx hs) (hγx ht) subset_rfl).congr_mfderiv (ContinuousLinearMap.comp_zero _)
   rwa [(uniqueMDiffWithinAt_iff_uniqueDiffWithinAt.2 (uniqueDiffOn_Icc zero_lt_one t ht)).eq
-    hd.hasMFDerivWithinAt hconst] at hd
+    hd.hasMFDerivWithinAt (h t ht)] at hd
 
 /-- **The chord over a critical point is nondegenerate exactly at nondegenerate critical points.**
 Let `g` be a `C²` function on a manifold without boundary modelled on a finite-dimensional space,
