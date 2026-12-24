@@ -72,6 +72,26 @@ theorem restrictFaithful_homEquiv_symm_apply {X : C} {Y : D} (ψ : X ⟶ R.obj Y
       invFun X Y ψ := by
   simp [restrictFaithful]
 
+/-- The unit of the restricted adjunction is that of the original one, up to the comparison
+isomorphisms. -/
+@[simp]
+theorem map_restrictFaithful_unit_app (X : C) :
+    iC.map ((adj.restrictFaithful comm1 comm2 toFun invFun map_toFun map_invFun).unit.app X) =
+      adj.unit.app (iC.obj X) ≫ R'.map (comm1.hom.app X) ≫ comm2.hom.app (L.obj X) := by
+  rw [← homEquiv_id, restrictFaithful_homEquiv_apply]
+  refine (map_toFun _ _ _).trans ?_
+  simp [homEquiv_unit]
+
+/-- The counit of the restricted adjunction is that of the original one, up to the comparison
+isomorphisms. -/
+@[simp]
+theorem map_restrictFaithful_counit_app (Y : D) :
+    iD.map ((adj.restrictFaithful comm1 comm2 toFun invFun map_toFun map_invFun).counit.app Y) =
+      comm1.inv.app (R.obj Y) ≫ L'.map (comm2.inv.app Y) ≫ adj.counit.app (iD.obj Y) := by
+  rw [← homEquiv_symm_id, restrictFaithful_homEquiv_symm_apply]
+  refine (map_invFun _ _ _).trans ?_
+  simp [homEquiv_counit]
+
 end Faithful
 
 section FullSubcategory
@@ -97,8 +117,8 @@ theorem fullSubcategory_counit_app_hom (Y : Q.FullSubcategory) :
     ((adj.fullSubcategory hL hR).counit.app Y).hom = adj.counit.app Y.obj := by
   rw [← ObjectProperty.ι_map, fullSubcategory, map_restrictFullyFaithful_counit_app,
     Iso.refl_inv, Iso.refl_inv, NatTrans.id_app, NatTrans.id_app]
-  -- The comparison maps are identities of objects `(P.lift _ _).obj Y`, which are `R.obj Y.obj` only
-  -- after unfolding `lift`, so the identity laws are chained instead of rewritten.
+  -- The comparison maps are identities of objects `(P.lift _ _).obj Y`, which are `R.obj Y.obj`
+  -- only after unfolding `lift`, so the identity laws are chained instead of rewritten.
   exact (Category.id_comp _).trans
     ((congrArg (· ≫ _) (L.map_id _)).trans (Category.id_comp _))
 

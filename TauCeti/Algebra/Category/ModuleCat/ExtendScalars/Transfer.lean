@@ -107,9 +107,10 @@ private theorem contractionHomEquiv_apply {N : ModuleCat.{max v u₂} S} {M : Mo
   let : Module R N := Module.compHom N (algebraMap R S)
   have : IsScalarTower R S N := IsScalarTower.of_compHom R S N
   ext n
-  -- `contractionHomEquiv` is a chain of equivalences through `N →ₗ[R] M`, for the module structure on
-  -- `N` chosen inside its definition. By definition its value at `n` is that of `homTransferEquiv`;
-  -- the two sides have different carrier types, so the facts are chained instead of rewritten.
+  -- `contractionHomEquiv` is a chain of equivalences through `N →ₗ[R] M`, for the module structure
+  -- on `N` chosen inside its definition. By definition its value at `n` is that of
+  -- `homTransferEquiv`; the two sides have different carrier types, so the facts are chained
+  -- instead of rewritten.
   exact (LinearMap.homTransferEquiv_apply _ (t.bijective_smulPairing_lift_lsmul_comp
     t.bijective_smulPairing_of_isPerfPair) (ψ ≫ (extendScalarsAlgebraMapIso M).hom).hom n).trans
       (extendScalarsContraction_restrictFunctional_apply t M (ψ n)).symm
@@ -187,8 +188,8 @@ theorem restrictExtendScalarsAdj_homEquiv_apply_eq_sum {N : ModuleCat.{max v u�
   let g : N →ₗ[R] M := φ.hom
   have h := t.homTransferEquiv_lift_lsmul_comp_symm_apply
     t.bijective_smulPairing_of_isPerfPair x y hxy g n
-  -- As in `contractionHomEquiv_apply`: by definition the inverse of `contractionHomEquiv` is that of
-  -- `homTransferEquiv` followed by the comparison `S ⊗[R] M ≅ (extendScalars _).obj M`.
+  -- As in `contractionHomEquiv_apply`: by definition the inverse of `contractionHomEquiv` is that
+  -- of `homTransferEquiv` followed by the comparison `S ⊗[R] M ≅ (extendScalars _).obj M`.
   refine (congrArg (extendScalarsAlgebraMapIso M).inv h).trans ?_
   rw [map_sum]
   exact Finset.sum_congr rfl fun i _ ↦ extendScalarsAlgebraMapIso_inv_tmul M _ _
