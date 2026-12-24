@@ -148,7 +148,7 @@ noncomputable def homologyFunctorOfMap (τ : Φ.functor ⋙ HomologicalComplex.h
   Localization.liftNatTrans (Q C) (quasiIso C) _ _ _ _ τ
 
 /-- On mixed complexes, `homologyFunctorOfMap τ` is `τ`. -/
-@[reassoc (attr := simp)]
+@[simp, reassoc]
 lemma homologyFunctorOfMap_app_Q_obj
     (τ : Φ.functor ⋙ HomologicalComplex.homologyFunctor C _ n ⟶
       Ψ.functor ⋙ HomologicalComplex.homologyFunctor C _ m) (M : MixedComplex C) :
@@ -180,7 +180,7 @@ variable (τ : Φ.functor ⋙ HomologicalComplex.homologyFunctor C _ n ⟶
   (σ : Ψ.functor ⋙ HomologicalComplex.homologyFunctor C _ m ⟶
     Ξ.functor ⋙ HomologicalComplex.homologyFunctor C _ l)
 
-@[reassoc]
+@[simp, reassoc]
 lemma homologyFunctorOfMap_comp :
     homologyFunctorOfMap (τ ≫ σ) = homologyFunctorOfMap τ ≫ homologyFunctorOfMap σ :=
   (Localization.comp_liftNatTrans (Q C) (quasiIso C) _ _ _ _ _ _ τ σ).symm
@@ -230,7 +230,7 @@ noncomputable def localizedFunctorCompHomologyFunctorIso :
 
 /-- On mixed complexes, `localizedFunctorCompHomologyFunctorIso` is the comparison of the
 factorizations of the functors involved. -/
-@[reassoc (attr := simp)]
+@[simp, reassoc]
 lemma localizedFunctorCompHomologyFunctorIso_hom_app_Q_obj (M : MixedComplex C) :
     (localizedFunctorCompHomologyFunctorIso Φ n).hom.app ((Q C).obj M) =
       (HomologicalComplexUpToQuasiIso.homologyFunctor C _ n).map
@@ -239,7 +239,7 @@ lemma localizedFunctorCompHomologyFunctorIso_hom_app_Q_obj (M : MixedComplex C) 
           (homologyFunctorOfFactors Φ n).inv.app M := by
   simp [localizedFunctorCompHomologyFunctorIso, localizedFunctorFactors, homologyFunctorOfFactors]
 
-@[reassoc (attr := simp)]
+@[simp, reassoc]
 lemma localizedFunctorCompHomologyFunctorIso_inv_app_Q_obj (M : MixedComplex C) :
     (localizedFunctorCompHomologyFunctorIso Φ n).inv.app ((Q C).obj M) =
       (homologyFunctorOfFactors Φ n).hom.app M ≫
@@ -282,7 +282,7 @@ theorem isZero_Q_obj_iff (M : MixedComplex C) :
   · have := (hM 0).hasZeroObject
     obtain ⟨Z, hZ⟩ := HasZeroObject.zero (C := MixedComplex C)
     have hf : quasiIso C (0 : Z ⟶ M) := HomologicalComplex.quasiIso_of_acyclic _
-      (HomologicalComplex.acyclic_of_isZero _ (Z.isZero_iff.1 hZ)) hM
+      (HomologicalComplex.acyclic_of_isZero _ ((forget C).map_isZero hZ)) hM
     exact (Localization.isZero_obj (Q C) (quasiIso C) hZ).of_iso
       (Localization.isoOfHom (Q C) (quasiIso C) _ hf).symm
 
@@ -341,7 +341,7 @@ noncomputable def trivialFunctorCompForgetFunctorIso :
 
 /-- On chain complexes, `trivialFunctorCompForgetFunctorIso` is the comparison of the
 factorizations of `trivialFunctor` and `forgetFunctor`. -/
-@[reassoc (attr := simp)]
+@[simp, reassoc]
 lemma trivialFunctorCompForgetFunctorIso_hom_app_Q_obj (K : ChainComplex C ℤ) :
     (trivialFunctorCompForgetFunctorIso C).hom.app (HomologicalComplexUpToQuasiIso.Q.obj K) =
       (forgetFunctor C).map ((trivialFunctorFactors C).hom.app K) ≫
@@ -355,7 +355,7 @@ lemma trivialFunctorCompForgetFunctorIso_hom_app_Q_obj (K : ChainComplex C ℤ) 
   -- The underlying `b`-complex of `(ofComplex C).obj K` is `K` by definition.
   exact congrArg _ (Category.comp_id _)
 
-@[reassoc (attr := simp)]
+@[simp, reassoc]
 lemma trivialFunctorCompForgetFunctorIso_inv_app_Q_obj (K : ChainComplex C ℤ) :
     (trivialFunctorCompForgetFunctorIso C).inv.app (HomologicalComplexUpToQuasiIso.Q.obj K) =
       (forgetFunctorFactors C).inv.app ((ofComplex C).obj K) ≫

@@ -169,9 +169,10 @@ theorem isZero_Q_obj_acyclicMixedComplex [(quasiIso (ModuleCat.{0} k)).HasLocali
 
 /-- It is not zero as a mixed complex. -/
 theorem not_isZero_acyclicMixedComplex [Nontrivial k] : ¬ IsZero (acyclicMixedComplex k) := by
-  rw [TauCeti.MixedComplex.isZero_iff, ofComplex_obj_complex]
-  exact fun h ↦ not_isZero_twoTermComplex_X_zero k (𝟙 _)
-    ((HomologicalComplex.eval _ (ComplexShape.down ℤ) 0).map_isZero h)
+  intro h
+  have h₀ := (HomologicalComplex.eval _ _ 0).map_isZero ((TauCeti.MixedComplex.forget _).map_isZero h)
+  rw [TauCeti.MixedComplex.forget_obj, ofComplex_obj_complex, HomologicalComplex.eval_obj] at h₀
+  exact not_isZero_twoTermComplex_X_zero k (𝟙 _) h₀
 
 /-- As a complex of mixed complexes concentrated in degree `0`, it has nonzero homology in degree
 `0`, so it does not become zero when the morphisms inducing isomorphisms on the homology of such

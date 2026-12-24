@@ -174,10 +174,6 @@ instance : (forget C).Faithful where
 
 instance : (forget C).Additive where
 
-/-- A mixed complex is a zero object exactly when its underlying `b`-complex is. -/
-lemma isZero_iff (M : MixedComplex C) : IsZero M ↔ IsZero M.complex := by
-  simp only [IsZero.iff_id_eq_zero, MixedComplex.hom_ext_iff, id_hom, zero_hom]
-
 /-- `b B + B b = 0`, in the form `b ≫ B = -(B ≫ b)`. -/
 lemma d_B (M : MixedComplex C) (i : ℤ) :
     M.complex.d i (i - 1) ≫ M.B (i - 1) i = -(M.B i (i + 1) ≫ M.complex.d (i + 1) i) :=

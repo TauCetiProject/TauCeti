@@ -101,7 +101,7 @@ noncomputable def cyclicHomologyB :
 variable {C}
 
 /-- On mixed complexes, `I` is induced by the inclusion of the `u ^ 0`-column. -/
-@[reassoc (attr := simp)]
+@[simp, reassoc]
 lemma cyclicHomologyI_app_Q_obj (M : MixedComplex C) :
     (cyclicHomologyI C n).app ((Q C).obj M) =
       (homologyFunctorOfFactors (forgetLocalizerMorphism C) n).hom.app M ≫
@@ -110,7 +110,7 @@ lemma cyclicHomologyI_app_Q_obj (M : MixedComplex C) :
   homologyFunctorOfMap_app_Q_obj _ M
 
 /-- On mixed complexes, `S` is the map `S` of Connes' `SBI` sequence. -/
-@[reassoc (attr := simp)]
+@[simp, reassoc]
 lemma cyclicHomologyS_app_Q_obj (M : MixedComplex C) :
     (cyclicHomologyS C n).app ((Q C).obj M) =
       (homologyFunctorOfFactors (cyclicLocalizerMorphism C) n).hom.app M ≫
@@ -119,7 +119,7 @@ lemma cyclicHomologyS_app_Q_obj (M : MixedComplex C) :
   homologyFunctorOfMap_app_Q_obj _ M
 
 /-- On mixed complexes, `B` is the map `B` of Connes' `SBI` sequence. -/
-@[reassoc (attr := simp)]
+@[simp, reassoc]
 lemma cyclicHomologyB_app_Q_obj (M : MixedComplex C) :
     (cyclicHomologyB C n).app ((Q C).obj M) =
       (homologyFunctorOfFactors (cyclicLocalizerMorphism C) (n - 2)).hom.app M ≫
@@ -227,7 +227,7 @@ variable {R}
 
 /-- On mixed complexes, `B : HH_{n - 1} ⟶ HC⁻_n` is the connecting map of the sequence for negative
 cyclic homology. -/
-@[reassoc (attr := simp)]
+@[simp, reassoc]
 lemma negativeCyclicHomologyB_app_Q_obj (M : MixedComplex (ModuleCat.{v} R)) :
     (negativeCyclicHomologyB R n).app ((Q _).obj M) =
       (homologyFunctorOfFactors (forgetLocalizerMorphism _) (n - 1)).hom.app M ≫
@@ -236,7 +236,7 @@ lemma negativeCyclicHomologyB_app_Q_obj (M : MixedComplex (ModuleCat.{v} R)) :
   homologyFunctorOfMap_app_Q_obj _ M
 
 /-- On mixed complexes, `u : HC⁻_n ⟶ HC⁻_{n - 2}` is induced by multiplication by `u`. -/
-@[reassoc (attr := simp)]
+@[simp, reassoc]
 lemma negativeCyclicHomologyU_app_Q_obj (M : MixedComplex (ModuleCat.{v} R)) :
     (negativeCyclicHomologyU R n).app ((Q _).obj M) =
       (homologyFunctorOfFactors (negativeCyclicLocalizerMorphism R) n).hom.app M ≫
@@ -246,7 +246,7 @@ lemma negativeCyclicHomologyU_app_Q_obj (M : MixedComplex (ModuleCat.{v} R)) :
 
 /-- On mixed complexes, `P : HC⁻_n ⟶ HH_n` is induced by the projection onto the
 `u ^ 0`-coefficient. -/
-@[reassoc (attr := simp)]
+@[simp, reassoc]
 lemma negativeCyclicHomologyP_app_Q_obj (M : MixedComplex (ModuleCat.{v} R)) :
     (negativeCyclicHomologyP R n).app ((Q _).obj M) =
       (homologyFunctorOfFactors (negativeCyclicLocalizerMorphism R) n).hom.app M ≫
@@ -255,7 +255,7 @@ lemma negativeCyclicHomologyP_app_Q_obj (M : MixedComplex (ModuleCat.{v} R)) :
   homologyFunctorOfMap_app_Q_obj _ M
 
 /-- On mixed complexes, `u : HP_n ⟶ HP_{n - 2}` is induced by multiplication by `u`. -/
-@[reassoc (attr := simp)]
+@[simp, reassoc]
 lemma periodicCyclicHomologyU_app_Q_obj (M : MixedComplex (ModuleCat.{v} R)) :
     (periodicCyclicHomologyU R n).app ((Q _).obj M) =
       (homologyFunctorOfFactors (periodicCyclicLocalizerMorphism R) n).hom.app M ≫
