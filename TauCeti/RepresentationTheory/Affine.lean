@@ -84,10 +84,16 @@ def affineHom : G →* (V →ᵃ[k] V) where
   toFun g := (ρ g).toAffineMap + AffineMap.const k V (b g)
   map_one' := by
     let := ρ.affineMulAction b hb
-    exact AffineMap.ext (one_smul G)
+    ext v
+    rw [FunLike.coe_add, Pi.add_apply, LinearMap.coe_toAffineMap, AffineMap.const_apply,
+      ← affineMulAction_smul ρ b hb, one_smul, FunLike.coe_one_eq_id, id]
   map_mul' g h := by
     let := ρ.affineMulAction b hb
-    exact AffineMap.ext (mul_smul g h)
+    ext v
+    simp only [FunLike.coe_add, Pi.add_apply, LinearMap.coe_toAffineMap, AffineMap.const_apply,
+      FunLike.coe_mul_eq_comp, Function.comp_apply]
+    rw [← affineMulAction_smul ρ b hb, ← affineMulAction_smul ρ b hb,
+      ← affineMulAction_smul ρ b hb, mul_smul]
 
 /-- Evaluation of the affine action, as a homomorphism to the monoid of affine maps. -/
 @[simp]

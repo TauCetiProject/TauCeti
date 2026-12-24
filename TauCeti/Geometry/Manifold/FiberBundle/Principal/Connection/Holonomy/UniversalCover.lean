@@ -36,8 +36,9 @@ forms, become objects on `X` which are equivariant under `π₁(B, b₀)`.
 
 * `TauCeti.PrincipalBundle.WithHorizontalLeafTopology.universalCoverLift_smul`: equivariance under
   the fundamental group.
-* `TauCeti.PrincipalBundle.WithHorizontalLeafTopology.eventually_universalCoverLift_eq`: near every
-  point, the lift is a horizontal local section composed with the covering projection.
+* `WithHorizontalLeafTopology.exists_isHorizontalSectionOn_eventuallyEq_universalCoverLift`, in the
+  namespace `TauCeti.PrincipalBundle`: near every point, the lift is a horizontal local section
+  composed with the covering projection.
 * `TauCeti.PrincipalBundle.WithHorizontalLeafTopology.contMDiff_universalCoverLift`: smoothness.
 * `TauCeti.PrincipalBundle.WithHorizontalLeafTopology.mfderiv_universalCoverLift_mem`:
   horizontality.
@@ -102,7 +103,8 @@ that is continuous for the leaf topology of `A` and sends the constant path at `
 def universalCoverLift (e : UniversalCover b₀) : ManifoldTotalSpace G P :=
   (leafLift hp x₀ hx₀ e).toTotalSpace
 
-/-- The horizontal lift sends the constant path at `b₀` to `x₀`. -/
+/-- The horizontal lift sends the constant path at `b₀` to `x₀`. Not `@[simp]`: `simp` first
+rewrites the constant path by `TauCeti.UniversalCover.basepointLift_coe`. -/
 theorem universalCoverLift_basepointLift :
     universalCoverLift hp x₀ hx₀ (basepointLift b₀) = x₀ :=
   congrArg toTotalSpace (existsUnique_continuousMap_lift hp x₀ hx₀).choose_spec.1.1
@@ -184,7 +186,7 @@ include hA hF in
 /-- **The horizontal lift is locally a horizontal section.** Near every point `e` of the universal
 cover, the horizontal lift is `σ ∘ π` for a horizontal local section `σ` of `P` over a
 neighbourhood of `π e`, where `π` is the covering projection. -/
-theorem eventually_universalCoverLift_eq (e : UniversalCover b₀) :
+theorem exists_isHorizontalSectionOn_eventuallyEq_universalCoverLift (e : UniversalCover b₀) :
     ∃ (σ : B → ManifoldTotalSpace G P) (U : Set B), IsOpen U ∧ e.proj ∈ U ∧
       IsHorizontalSectionOn A σ U ∧
       universalCoverLift hp x₀ hx₀ =ᶠ[𝓝 e] fun e' ↦ σ e'.proj := by
@@ -208,7 +210,8 @@ include hA hF in
 /-- **The horizontal lift is smooth.** -/
 theorem contMDiff_universalCoverLift :
     ContMDiff IB (IB.prod IG) ∞ (universalCoverLift hp x₀ hx₀) := fun e ↦ by
-  obtain ⟨σ, U, hU, heU, hσ, h⟩ := eventually_universalCoverLift_eq hA hF hp x₀ hx₀ e
+  obtain ⟨σ, U, hU, heU, hσ, h⟩ :=
+    exists_isHorizontalSectionOn_eventuallyEq_universalCoverLift hA hF hp x₀ hx₀ e
   exact ((hσ.contMDiffOn.contMDiffAt (hU.mem_nhds heU)).comp e
     (UniversalCover.contMDiff_proj b₀).contMDiffAt).congr_of_eventuallyEq h
 
@@ -218,7 +221,8 @@ distribution of `A`. -/
 theorem mfderiv_universalCoverLift_mem (e : UniversalCover b₀) (v : TangentSpace IB e) :
     mfderiv IB (IB.prod IG) (universalCoverLift hp x₀ hx₀) e v ∈
       horizontalDistribution A (universalCoverLift hp x₀ hx₀ e) := by
-  obtain ⟨σ, U, hU, heU, hσ, h⟩ := eventually_universalCoverLift_eq hA hF hp x₀ hx₀ e
+  obtain ⟨σ, U, hU, heU, hσ, h⟩ :=
+    exists_isHorizontalSectionOn_eventuallyEq_universalCoverLift hA hF hp x₀ hx₀ e
   -- Read the claim as the vanishing of `(s^* A)_e v`, which only depends on `s` near `e`.
   refine mem_horizontalDistribution.2 ((mpullback_apply_one (F := EG) _ A.val e v).symm.trans
     ?_)

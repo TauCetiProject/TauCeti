@@ -36,6 +36,8 @@ separation or completeness hypotheses on the model.
 * `TauCeti.mextDerivₗ_ofFunction_const`: the differential of a constant function vanishes.
 * `TauCeti.SmoothForm.apply_eq_of_mextDerivₗ_eq_zero`: on a preconnected manifold, a smooth
   vector-valued `0`-form with zero exterior derivative is constant.
+* `TauCeti.SmoothForm.apply_sub_apply_eq_of_mextDerivₗ_eq`: on a preconnected manifold, two smooth
+  vector-valued `0`-forms with the same exterior derivative differ by a constant.
 * `TauCeti.closedFormsZeroEquiv`: closed smooth `0`-forms are locally constant functions.
 * `TauCeti.exists_mextDerivₗ_eq_and_forall_eq_zero_iff`: `df` has a primitive vanishing on a set
   `s` exactly when `f|_s` extends to a locally constant function on `M`.
@@ -94,6 +96,14 @@ theorem mextDerivₗ_ofFunction_const {F : Type*} [NormedAddCommGroup F] [Normed
   rw [mextDerivₗ_apply, SmoothForm.coe_ofFunction]
   exact mextDeriv_ofFunction_apply_eq_zero_iff.2 mfderiv_const
 
+omit [IsManifold I 2 M] in
+/-- The constant `0`-form with value `c` takes the value `c` at every point. Not `@[simp]`: `simp`
+already proves it through `TauCeti.SmoothForm.coe_ofFunction`. -/
+theorem SmoothForm.ofFunction_const_apply_zero [IsManifold I 1 M] {F : Type*}
+    [NormedAddCommGroup F] [NormedSpace ℝ F] (c : F) (x : M) :
+    (SmoothForm.ofFunction (ContMDiffMap.const c : C^∞⟮I, M; 𝓘(ℝ, F), F⟯)).val x 0 = c :=
+  congrFun (SmoothForm.ofFunction_apply_zero _) x
+
 variable {I} in
 /-- A smooth vector-valued `0`-form with zero exterior derivative on a preconnected manifold is
 constant. -/
@@ -102,8 +112,18 @@ theorem SmoothForm.apply_eq_of_mextDerivₗ_eq_zero {F : Type*} [NormedAddCommGr
     (x y : M) : f.val x 0 = f.val y 0 := by
   refine MDifferentiable.apply_eq_of_mfderiv_eq_zero
     (f.contMDiff_apply_zero.mdifferentiable (by simp)) (fun z ↦ ?_) x y
-  rw [← mextDeriv_ofFunction_apply_eq_zero_iff, ← RoughForm.eq_ofFunction, ← mextDerivₗ_apply, hf]
-  rfl
+  rw [← mextDeriv_ofFunction_apply_eq_zero_iff, ← RoughForm.eq_ofFunction, ← mextDerivₗ_apply, hf,
+    Submodule.coe_zero, Pi.zero_apply]
+
+variable {I} in
+/-- Two smooth vector-valued `0`-forms with the same exterior derivative on a preconnected manifold
+differ by a constant. -/
+theorem SmoothForm.apply_sub_apply_eq_of_mextDerivₗ_eq {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] [PreconnectedSpace M] {f f' : SmoothForm I M F 0}
+    (h : mextDerivₗ I 0 f = mextDerivₗ I 0 f') (x y : M) :
+    f.val x 0 - f'.val x 0 = f.val y 0 - f'.val y 0 := by
+  have h' := apply_eq_of_mextDerivₗ_eq_zero (f := f - f') (by rw [map_sub, h, sub_self]) x y
+  simpa only [Submodule.coe_sub, Pi.sub_apply, sub_apply] using h'
 
 variable (M) in
 /-- Closed smooth real `0`-forms are exactly the locally constant real functions. -/

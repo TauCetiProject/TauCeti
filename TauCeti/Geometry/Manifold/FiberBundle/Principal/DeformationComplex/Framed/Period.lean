@@ -41,7 +41,9 @@ in the namespace `TauCeti.PrincipalBundle.IsConnectionForm`).
   match the exact sequence `0 → 𝔤 / ev(H⁰_A) → T_fr → H¹_A → 0` with the sequence
   `0 → 𝔤 / 𝔤^ρ → Z¹ → H¹ → 0` of group cohomology on the first map.
 
-For a flat connection, the space `T_fr` is isomorphic to the space of group cocycles
+For a flat connection over a connected σ-compact Hausdorff base, when the base and the structure
+group are finite-dimensional and without boundary, the space `T_fr` is isomorphic to the space of
+group cocycles
 (`TauCeti.PrincipalBundle.IsConnectionForm.adFramedDeformationSpaceEquivCocycles₁`). That
 isomorphism is constructed from primitives on the universal cover, and its comparison with the
 periods along loops of this file is not proved here.

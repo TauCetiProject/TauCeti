@@ -115,14 +115,28 @@ noncomputable def cocycles₁CompEquiv {H : Type u} [Group H] {V : Type u} [AddC
     cocycles₁ (Rep.of ρ) ≃ₗ[k] cocycles₁ (Rep.of (ρ.comp (e : G →* H))) :=
   LinearEquiv.ofLinearMap (mapCocycles₁ (e : G →* H) (𝟙 _)).hom
     (mapCocycles₁ (e.symm : H →* G) (Rep.ofHom ⟨LinearMap.id, fun h ↦ by ext v; simp⟩)).hom
-    (LinearMap.ext fun c ↦ cocycles₁_ext fun g ↦ congrArg c (e.symm_apply_apply g))
-    (LinearMap.ext fun c ↦ cocycles₁_ext fun h ↦ congrArg c (e.apply_symm_apply h))
+    (LinearMap.ext fun c ↦ cocycles₁_ext fun g ↦ by
+      rw [LinearMap.comp_apply, mapCocycles₁_apply, mapCocycles₁_apply]
+      simp)
+    (LinearMap.ext fun c ↦ cocycles₁_ext fun h ↦ by
+      rw [LinearMap.comp_apply, mapCocycles₁_apply, mapCocycles₁_apply]
+      simp)
 
+/-- The transport of a one-cocycle `c` along `e : G ≃* H` takes the value `c (e g)` at `g`. -/
 @[simp]
 theorem cocycles₁CompEquiv_apply {H : Type u} [Group H] {V : Type u} [AddCommGroup V]
     [Module k V] (ρ : Representation k H V) (e : G ≃* H)
     (c : cocycles₁ (Rep.of ρ)) (g : G) : cocycles₁CompEquiv ρ e c g = c (e g) :=
-  (rfl)
+  mapCocycles₁_apply (e : G →* H) (𝟙 _) c g
+
+/-- The inverse transport of a one-cocycle `c` along `e : G ≃* H` takes the value `c (e.symm h)`
+at `h`. -/
+@[simp]
+theorem cocycles₁CompEquiv_symm_apply {H : Type u} [Group H] {V : Type u} [AddCommGroup V]
+    [Module k V] (ρ : Representation k H V) (e : G ≃* H)
+    (c : cocycles₁ (Rep.of (ρ.comp (e : G →* H)))) (h : H) :
+    (cocycles₁CompEquiv ρ e).symm c h = c (e.symm h) :=
+  mapCocycles₁_apply (e.symm : H →* G) _ c h
 
 /-- Inhomogeneous cochains form a `k`-linear functor of the representation. -/
 instance : (cochainsFunctor k G).Linear k where

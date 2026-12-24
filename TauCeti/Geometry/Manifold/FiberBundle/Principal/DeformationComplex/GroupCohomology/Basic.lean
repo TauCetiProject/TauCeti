@@ -104,24 +104,6 @@ open TauCeti.PrincipalBundle.WithHorizontalLeafTopology (universalCoverLift
 
 namespace TauCeti
 
-/-! ### Zero-forms -/
-
-section ZeroForm
-
-variable {E H M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
-  {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
-  [NormedAddCommGroup F] [NormedSpace ℝ F]
-
-/-- The constant zero-form with value `v`. -/
-private def constForm (I : ModelWithCorners ℝ E H) (M : Type*) [TopologicalSpace M]
-    [ChartedSpace H M] [IsManifold I ∞ M] (v : F) : SmoothForm I M F 0 :=
-  SmoothForm.ofFunction (ContMDiffMap.const v)
-
-private theorem constForm_apply (v : F) (x : M) : (constForm I M v).val x 0 = v :=
-  congrFun (SmoothForm.ofFunction_apply_zero _) x
-
-end ZeroForm
-
 namespace PrincipalBundle
 
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
@@ -148,7 +130,8 @@ abbrev adHolonomyRep
     (WithHorizontalLeafTopology.holonomy hp x₀ hx₀))
 
 omit [PrincipalBundle G P] in
-/-- The representation `𝔤_(Ad ρ)` acts by the adjoint operators of the holonomies. -/
+/-- The representation `𝔤_(Ad ρ)` acts by the adjoint operators of the holonomies. Not `@[simp]`:
+`simp` already proves it by unfolding the representation. -/
 theorem adHolonomyRep_ρ_apply
     (hp : IsQuotientCoveringMap (WithHorizontalLeafTopology.proj (A := A)) Gᵐᵒᵖ) {b₀ : B}
     (x₀ : ManifoldTotalSpace G P) (hx₀ : ManifoldTotalSpace.proj G P x₀ = b₀)
@@ -221,14 +204,17 @@ private theorem existsUnique_primitive (b : LinearMap.ker (adCovariantExtDeriv h
   set f : SmoothForm IB (UniversalCover b₀) EG 0 := ⟨ψ, hψ.mem_smoothBundleForms⟩
   have hf : mextDerivₗ IB 0 f = pull hA hF hp x₀ hx₀ 1 b.val :=
     Subtype.ext ((mextDerivₗ_apply IB 0 f).trans hdψ)
-  refine ⟨f - constForm IB _ (f.val (basepointLift b₀) 0), ⟨?_, ?_⟩, fun f' ⟨hf', hf₀'⟩ ↦ ?_⟩
-  · rw [map_sub, constForm, mextDerivₗ_ofFunction_const, sub_zero, hf]
-  · rw [Submodule.coe_sub, Pi.sub_apply, sub_apply, constForm_apply, sub_self]
+  refine ⟨f - SmoothForm.ofFunction (ContMDiffMap.const (f.val (basepointLift b₀) 0)),
+    ⟨?_, ?_⟩, fun f' ⟨hf', hf₀'⟩ ↦ ?_⟩
+  · rw [map_sub, mextDerivₗ_ofFunction_const, sub_zero, hf]
+  · rw [Submodule.coe_sub, Pi.sub_apply, sub_apply, SmoothForm.ofFunction_const_apply_zero,
+      sub_self]
   · refine SmoothBundleForm.ext fun e v ↦ ?_
-    have h := SmoothForm.apply_eq_of_mextDerivₗ_eq_zero (f := f' - f)
-      (by rw [map_sub, hf, hf', sub_self]) e (basepointLift b₀)
-    simp only [Submodule.coe_sub, Pi.sub_apply, sub_apply, hf₀'] at h
-    rw [Subsingleton.elim v 0, Submodule.coe_sub, Pi.sub_apply, sub_apply, constForm_apply]
+    have h := SmoothForm.apply_sub_apply_eq_of_mextDerivₗ_eq (hf'.trans hf.symm) e
+      (basepointLift b₀)
+    rw [hf₀'] at h
+    rw [Subsingleton.elim v 0, Submodule.coe_sub, Pi.sub_apply, sub_apply,
+      SmoothForm.ofFunction_const_apply_zero]
     exact (eq_add_of_sub_eq h).trans (by abel)
 
 /-- The **horizontal primitive** of a tensorial one-form `b` with `d_A b = 0`, for a flat connection
@@ -259,7 +245,9 @@ theorem mextDerivₗ_horizontalPrimitive (b : LinearMap.ker (adCovariantExtDeriv
             SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1) :=
   (existsUnique_primitive hβ hA hF hp x₀ hx₀ b).choose_spec.1.1
 
-/-- The horizontal primitive vanishes at the constant path. -/
+/-- The horizontal primitive vanishes at the constant path. Not `@[simp]`: `simp` rewrites the
+left-hand side first, both the constant path (`TauCeti.UniversalCover.basepointLift_coe`) and the
+empty tuple `0` (`Matrix.zero_empty`). -/
 theorem horizontalPrimitive_basepointLift (b : LinearMap.ker (adCovariantExtDeriv hβ hA)) :
     (horizontalPrimitive hβ hA hF hp x₀ hx₀ b).val (basepointLift b₀) 0 = 0 :=
   (existsUnique_primitive hβ hA hF hp x₀ hx₀ b).choose_spec.1.2
@@ -273,11 +261,9 @@ theorem horizontalPrimitive_apply_eq_sub {b : LinearMap.ker (adCovariantExtDeriv
         SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1)) (e : UniversalCover b₀) :
     (horizontalPrimitive hβ hA hF hp x₀ hx₀ b).val e 0 =
       f.val e 0 - f.val (basepointLift b₀) 0 := by
-  have h := SmoothForm.apply_eq_of_mextDerivₗ_eq_zero
-    (f := f - horizontalPrimitive hβ hA hF hp x₀ hx₀ b)
-    (by rw [map_sub, hf, mextDerivₗ_horizontalPrimitive, sub_self]) e (basepointLift b₀)
-  simp only [Submodule.coe_sub, Pi.sub_apply, sub_apply, horizontalPrimitive_basepointLift,
-    sub_zero] at h
+  have h := SmoothForm.apply_sub_apply_eq_of_mextDerivₗ_eq
+    (hf.trans (mextDerivₗ_horizontalPrimitive hβ hA hF hp x₀ hx₀ b).symm) e (basepointLift b₀)
+  rw [horizontalPrimitive_basepointLift, sub_zero] at h
   rw [← h, sub_sub_cancel]
 
 /-- **Equivariance of the horizontal primitive**: `f (γ • e) = Ad(ρ γ) f(e) + f (γ • e₀)`, where
@@ -296,14 +282,14 @@ theorem horizontalPrimitive_smul (b : LinearMap.ker (adCovariantExtDeriv hβ hA)
     (WithHorizontalLeafTopology.holonomy hp x₀ hx₀ γ)
   -- `γ^* f - Ad(ρ γ) ∘ f` is constant, because `γ^* s^* b = Ad(ρ γ) ∘ s^* b`.
   have hd : mextDerivₗ IB 0 (SmoothForm.mpullback (γ • · : UniversalCover b₀ → _)
-      (contMDiff_const_smul γ) f - SmoothForm.mapCoeff L f) = 0 := by
-    rw [map_sub, SmoothForm.mextDerivₗ_mpullback, SmoothForm.mextDerivₗ_mapCoeff,
-      mextDerivₗ_horizontalPrimitive, sub_eq_zero]
+      (contMDiff_const_smul γ) f) = mextDerivₗ IB 0 (SmoothForm.mapCoeff L f) := by
+    rw [SmoothForm.mextDerivₗ_mpullback, SmoothForm.mextDerivₗ_mapCoeff,
+      mextDerivₗ_horizontalPrimitive]
     exact (mem_adTensorialForms.1 b.val.property).mpullback_smul_mpullback
       (contMDiff_universalCoverLift hA hF hp x₀ hx₀) (universalCoverLift_smul hp x₀ hx₀ hA γ)
-  have h := SmoothForm.apply_eq_of_mextDerivₗ_eq_zero hd e (basepointLift b₀)
-  simp only [Submodule.coe_sub, Pi.sub_apply, sub_apply, SmoothForm.mpullback_apply_zero,
-    SmoothForm.coe_mapCoeff, RoughForm.mapCoeff_apply] at h
+  have h := SmoothForm.apply_sub_apply_eq_of_mextDerivₗ_eq hd e (basepointLift b₀)
+  simp only [SmoothForm.mpullback_apply_zero, SmoothForm.coe_mapCoeff,
+    RoughForm.mapCoeff_apply] at h
   rw [show f.val (basepointLift b₀) 0 = 0 from horizontalPrimitive_basepointLift .., map_zero L,
     sub_zero] at h
   exact (sub_eq_iff_eq_add.1 h).trans (add_comm _ _)
@@ -322,10 +308,14 @@ def periodCocycle : LinearMap.ker (adCovariantExtDeriv hβ hA) →ₗ[ℝ]
       refine (horizontalPrimitive_smul hβ hA hF hp x₀ hx₀ b γ _).trans ?_
       exact congrArg (· + _) (adHolonomyRep_ρ_apply hp x₀ hx₀ γ _).symm⟩
   map_add' b b' := groupCohomology.cocycles₁_ext fun γ ↦ by
-    simp only [map_add]
+    simp only [map_add, Submodule.coe_add, Pi.add_apply, add_apply]
+    -- Cocycles are coerced to functions by `Subtype.val`, which commutes with addition by
+    -- definition; Mathlib states this only for subtraction (`cocycles₁.coe_sub`).
     rfl
   map_smul' c b := groupCohomology.cocycles₁_ext fun γ ↦ by
-    simp only [map_smul]
+    simp only [map_smul, Submodule.coe_smul, Pi.smul_apply, smul_apply, RingHom.id_apply]
+    -- Cocycles are coerced to functions by `Subtype.val`, which commutes with scalar
+    -- multiplication by definition.
     rfl
 
 /-- The period cocycle is the value of the horizontal primitive on the orbit of the constant
@@ -338,6 +328,7 @@ theorem periodCocycle_apply (b : LinearMap.ker (adCovariantExtDeriv hβ hA))
 
 /-- **The period cocycle of a covariant derivative is a coboundary**: for a section `ξ` of the
 adjoint bundle, the period cocycle of `d_A ξ` is `γ ↦ Ad(ρ γ) ξ(x₀) - ξ(x₀)`. -/
+@[simp]
 theorem coe_periodCocycle_adCovariantDeriv (ξ : adTensorialForms G P IB IG 0) :
     ⇑(periodCocycle hβ hA hF hp x₀ hx₀ ⟨adCovariantDeriv hβ hA ξ,
         adCovariantDeriv_mem_ker_adCovariantExtDeriv hβ hA hF ξ⟩) =
@@ -451,11 +442,13 @@ theorem periodCocycle_surjective : Surjective (periodCocycle hβ hA hF hp x₀ h
       -- The value `c γ` is read as a vector of the model space `EG`.
       let v₀ : EG := c γ
       have h : SmoothForm.mpullback (γ • · : UniversalCover b₀ → _) (contMDiff_const_smul γ) f =
-          SmoothForm.mapCoeff L f + constForm IB _ v₀ := SmoothBundleForm.ext fun e v ↦ by
-        rw [Subsingleton.elim v 0, SmoothForm.mpullback_apply_zero, Submodule.coe_add, Pi.add_apply,
-          add_apply, constForm_apply, SmoothForm.coe_mapCoeff, RoughForm.mapCoeff_apply]
-        exact hf γ e
-      rw [← SmoothForm.mextDerivₗ_mpullback, h, map_add, constForm, mextDerivₗ_ofFunction_const,
+          SmoothForm.mapCoeff L f + SmoothForm.ofFunction (ContMDiffMap.const v₀) :=
+        SmoothBundleForm.ext fun e v ↦ by
+          rw [Subsingleton.elim v 0, SmoothForm.mpullback_apply_zero, Submodule.coe_add,
+            Pi.add_apply, add_apply, SmoothForm.ofFunction_const_apply_zero,
+            SmoothForm.coe_mapCoeff, RoughForm.mapCoeff_apply]
+          exact hf γ e
+      rw [← SmoothForm.mextDerivₗ_mpullback, h, map_add, mextDerivₗ_ofFunction_const,
         add_zero, SmoothForm.mextDerivₗ_mapCoeff]
   have hb' : (⟨b, mem_adTensorialForms.2 hb⟩ : adTensorialForms G P IB IG 1) ∈
       LinearMap.ker (adCovariantExtDeriv hβ hA) := by
@@ -494,7 +487,7 @@ def adFramedDeformationSpaceEquivCocycles₁ :
   (Submodule.quotEquivOfEq _ (LinearMap.ker (periodCocycle hβ hA hF hp x₀ hx₀)) (by
     ext b
     rw [LinearMap.mem_ker, periodCocycle_eq_zero_iff, Submodule.mem_comap, Submodule.mem_map]
-    rfl)).trans
+    simp only [LinearMap.mem_ker, Submodule.subtype_apply])).trans
     ((periodCocycle hβ hA hF hp x₀ hx₀).quotKerEquivOfSurjective
       (periodCocycle_surjective hβ hA hF hp x₀ hx₀))
 

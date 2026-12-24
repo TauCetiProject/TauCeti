@@ -10,7 +10,6 @@ public import TauCeti.Geometry.Manifold.FiberBundle.Principal.DeformationComplex
 public import TauCeti.GroupTheory.SurfaceGroup.Basic
 public import TauCeti.RepresentationTheory.InvariantForm
 import TauCeti.Geometry.Lie.Adjoint.InvariantForm
-import TauCeti.Geometry.Lie.Subgroup.Center
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.CovariantDerivative.Parallel.Flat
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.DeformationComplex.GroupCohomology.Basic
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.Functoriality
@@ -44,9 +43,10 @@ formula for `H¹_A` follows from the exact sequence `0 → 𝔤 / ev(H⁰_A) →
 
 ## Main results
 
-* `TauCeti.PrincipalBundle.adFramedDeformationSpace.finiteDimensional_of_mulEquiv_orientable`,
-  `TauCeti.PrincipalBundle.adCohomologyOne.finiteDimensional_of_mulEquiv_orientable`: both spaces
-  are finite-dimensional.
+* `TauCeti.PrincipalBundle.adFramedDeformationSpace.finiteDimensional_of_fg`,
+  `TauCeti.PrincipalBundle.adCohomologyOne.finiteDimensional_of_fg`: both spaces are
+  finite-dimensional when the fundamental group of the base is finitely generated, in particular
+  over a surface.
 * `TauCeti.PrincipalBundle.adFramedDeformationSpace.finrank_add_finrank_of_isInvariantForm`,
   `TauCeti.PrincipalBundle.adFramedDeformationSpace.finrank_add_finrank_of_compactSpace`: the
   dimension of the framed deformation space.
@@ -89,23 +89,23 @@ variable {B : Type} {G : Type*}
   {b₀ : B} {g : ℕ} (e : SurfaceGroup.Orientable g 0 ≃* FundamentalGroup B b₀)
   {Φ : LinearMap.BilinForm ℝ (GroupLieAlgebra IG G)}
 
-include hF e
+include hF
 
 namespace adFramedDeformationSpace
 
-/-- **The framed deformation space over a surface is finite-dimensional**: if the fundamental group
-of the base is that of a closed orientable surface, the framed deformation space of a flat
-connection is finite-dimensional. -/
-theorem finiteDimensional_of_mulEquiv_orientable (x₀ : ManifoldTotalSpace G P)
+/-- **The framed deformation space is finite-dimensional over a base with finitely generated
+fundamental group**, for instance over a closed surface: the framed deformation space of a flat
+connection is then finite-dimensional. -/
+theorem finiteDimensional_of_fg [Group.FG (FundamentalGroup B b₀)] (x₀ : ManifoldTotalSpace G P)
     (hx₀ : ManifoldTotalSpace.proj G P x₀ = b₀) :
     FiniteDimensional ℝ (adFramedDeformationSpace hβ hA x₀) := by
   have : FiniteDimensional ℝ (GroupLieAlgebra IG G) := inferInstanceAs (FiniteDimensional ℝ EG)
   have : LocallyPathConnectedSpace B := IB.locallyPathConnectedSpace_of_chartedSpace B
   have : SemilocallySimplyConnectedSpace B := IB.semilocallySimplyConnectedSpace B
   have hp := WithHorizontalLeafTopology.isQuotientCoveringMap_proj hA hF
-  have : Group.FG (FundamentalGroup B b₀) :=
-    Group.fg_of_surjective (f := e.toMonoidHom) e.surjective
   exact Module.Finite.equiv (hA.adFramedDeformationSpaceEquivCocycles₁ hβ hF hp x₀ hx₀).symm
+
+include e
 
 /-- **The dimension of the framed deformation space over a surface**, for an invariant form: if the
 fundamental group of the base is that of the closed orientable surface of genus `g` and the Lie
@@ -149,14 +149,16 @@ end adFramedDeformationSpace
 
 namespace adCohomologyOne
 
-/-- **The first cohomology over a surface is finite-dimensional**: if the fundamental group of the
-base is that of a closed orientable surface, then `H¹_A(B; ad P)` is finite-dimensional for a flat
+/-- **The first cohomology is finite-dimensional over a base with finitely generated fundamental
+group**, for instance over a closed surface: `H¹_A(B; ad P)` is then finite-dimensional for a flat
 connection `A`. -/
-theorem finiteDimensional_of_mulEquiv_orientable :
+theorem finiteDimensional_of_fg (b₀ : B) [Group.FG (FundamentalGroup B b₀)] :
     FiniteDimensional ℝ (adCohomologyOne hβ hA) := by
   obtain ⟨x₀, hx₀⟩ := ManifoldTotalSpace.proj_surjective G P b₀
-  have := adFramedDeformationSpace.finiteDimensional_of_mulEquiv_orientable hβ hA hF e x₀ hx₀
+  have := adFramedDeformationSpace.finiteDimensional_of_fg hβ hA hF x₀ hx₀
   exact Module.Finite.of_surjective _ (adFramedDeformationSpace.toCohomologyOne_surjective hβ hA x₀)
+
+include e
 
 /-- **The Euler formula for a flat connection over a surface**, for an invariant form: if the
 fundamental group of the base is that of the closed orientable surface of genus `g` and the Lie
@@ -170,7 +172,9 @@ theorem finrank_add_two_mul_finrank_of_isInvariantForm
       2 * g * finrank ℝ EG + 2 * finrank ℝ (LinearMap.ker (adCovariantDeriv hβ hA)) := by
   obtain ⟨x₀, hx₀⟩ := ManifoldTotalSpace.proj_surjective G P b₀
   have : T2Space G := IG.t2Space_of_lieGroup ∞
-  have := finiteDimensional_of_mulEquiv_orientable hβ hA hF e
+  have : Group.FG (FundamentalGroup B b₀) :=
+    Group.fg_of_surjective (f := e.toMonoidHom) e.surjective
+  have := finiteDimensional_of_fg hβ hA hF b₀
   have h := adFramedDeformationSpace.finrank_add_finrank_of_isInvariantForm hβ hA hF e hΦ hΦ' x₀ hx₀
   have h' := adFramedDeformationSpace.finrank_add_finrank_ker_adCovariantDeriv_eq hβ hA x₀ hF
   omega

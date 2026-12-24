@@ -87,7 +87,7 @@ def adCohomologyOneEquivH1 :
     ext b
     refine Iff.trans ?_ ((coe_periodCocycle_mem_coboundaries₁_iff hβ hA hF hp x₀ hx₀ b).symm.trans
       (groupCohomology.H1π_eq_zero_iff _).symm)
-    rfl)).trans
+    rw [Submodule.mem_comap, Submodule.subtype_apply, LinearMap.mem_range])).trans
     (LinearMap.quotKerEquivOfSurjective _
       ((groupCohomology.H1π_surjective (adHolonomyRep hp x₀ hx₀)).comp
         (periodCocycle_surjective hβ hA hF hp x₀ hx₀)))
@@ -98,11 +98,11 @@ theorem adCohomologyOneEquivH1_mk (b : LinearMap.ker (adCovariantExtDeriv hβ hA
     adCohomologyOneEquivH1 hβ hA hF hp x₀ hx₀ (adCohomologyOne.mk hβ hA b) =
       groupCohomology.H1π (adHolonomyRep hp x₀ hx₀) (periodCocycle hβ hA hF hp x₀ hx₀ b) := by
   rw [adCohomologyOneEquivH1, LinearEquiv.trans_apply, adCohomologyOne.mk_apply,
-    Submodule.quotEquivOfEq_mk, LinearMap.quotKerEquivOfSurjective_apply_mk]
-  rfl
+    Submodule.quotEquivOfEq_mk, LinearMap.quotKerEquivOfSurjective_apply_mk, LinearMap.comp_apply]
 
 /-- **The two comparison isomorphisms are compatible**: the projection `T_fr → H¹_A(B; ad P)`
 corresponds to the projection `Z¹(π₁(B, b₀); 𝔤_(Ad ρ)) → H¹(π₁(B, b₀); 𝔤_(Ad ρ))`. -/
+@[simp]
 theorem adCohomologyOneEquivH1_toCohomologyOne (c : adFramedDeformationSpace hβ hA x₀) :
     adCohomologyOneEquivH1 hβ hA hF hp x₀ hx₀
         (adFramedDeformationSpace.toCohomologyOne hβ hA x₀ c) =
