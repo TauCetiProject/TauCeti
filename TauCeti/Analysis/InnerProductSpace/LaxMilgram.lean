@@ -673,8 +673,8 @@ theorem denseRange_formSolutionMap (B : V →L⋆[𝕜] V →L[𝕜] 𝕜)
   let e := continuousLinearEquivOfBilin B hB
   have hdense : DenseRange ((e : V →L[𝕜] V) ∘ formSolutionMap B hB j) := by
     rw [DenseRange,
-      ← LinearMap.coe_range
-        ((e : V →L[𝕜] V) ∘ₗ (formSolutionMap B hB j : H →ₗ[𝕜] V)),
+      ← LinearMap.coe_range ((e : V →L[𝕜] V).toLinearMap ∘ₗ
+        (formSolutionMap B hB j).toLinearMap),
       Submodule.dense_iff_topologicalClosure_eq_top, Submodule.topologicalClosure_eq_top_iff,
       Submodule.eq_bot_iff]
     intro w hw
