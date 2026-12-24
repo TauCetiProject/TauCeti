@@ -82,7 +82,7 @@ theorem action_mem_homogeneousSubmodule {n : ℕ} (u : QuantizedEnvelopingAlgebr
   have hmem {p : ℕ × ℕ} (hp : p.1 + p.2 = n) (c : K) :
       c • basis (q ^ D.symmetrizer i) p ∈ Submodule.span K
         (basis (q ^ D.symmetrizer i) '' {p : ℕ × ℕ | p.1 + p.2 = n}) :=
-    Submodule.smul_mem _ c (Submodule.subset_span (Set.mem_image_of_mem _ (Set.mem_ofPred.mpr hp)))
+    Submodule.smul_mem _ c ((basis _).self_mem_span_image.mpr (Set.mem_ofPred.mpr hp))
   rw [homogeneousSubmodule_eq_span] at ha ⊢
   rw [← hsmul]
   refine Submodule.smul_mem_span_of_quantizedEnvelopingAlgebra_generators ?_ ?_ ?_ u ha
@@ -244,8 +244,8 @@ private theorem basis_zero_mem (hn : quantumFactorial (q ^ D.symmetrizer i) n �
     homogeneousBasis _ n 0 ∈ S := by
   obtain ⟨v, hv, hv0⟩ := S.ne_bot_iff.mp h0
   set b := homogeneousBasis (q ^ D.symmetrizer i) n
-  have hsupp : (b.repr v).support.Nonempty := by
-    simpa [Finsupp.support_nonempty_iff] using hv0
+  have hsupp : (b.repr v).support.Nonempty :=
+    Finsupp.support_nonempty_iff.mpr (b.repr.map_ne_zero_iff.mpr hv0)
   -- Apply `E^j`, where `w_j` is the last monomial occurring in `v`.
   set j := (b.repr v).support.max' hsupp
   have hj : b.repr v j ≠ 0 := Finsupp.mem_support_iff.mp (Finset.max'_mem _ hsupp)
@@ -271,12 +271,10 @@ private theorem basis_zero_mem (hn : quantumFactorial (q ^ D.symmetrizer i) n �
 private theorem eq_top_of_basis_zero_mem (hn : quantumFactorial (q ^ D.symmetrizer i) n ≠ 0)
     (hS : ∀ u, ∀ a ∈ S, homogeneousAction hq hω n u a ∈ S)
     (h0 : homogeneousBasis _ n 0 ∈ S) : S = ⊤ := by
-  rw [eq_top_iff, ← (homogeneousBasis (q ^ D.symmetrizer i) n).span_eq, Submodule.span_le]
-  rintro _ ⟨j, rfl⟩
-  have hc : quantumFactorial (q ^ D.symmetrizer i) j *
-      quantumBinomial (q ^ D.symmetrizer i) n j ≠ 0 := fun h => hn <| by
-    rw [← quantumBinomial_mul_quantumFactorial_mul_quantumFactorial _ j.is_le,
-      mul_comm (quantumBinomial _ _ _), h, zero_mul]
+  refine (Submodule.eq_top_iff_forall_basis_mem (homogeneousBasis _ n)).mpr fun j => ?_
+  have hc := left_ne_zero_of_mul <|
+    (quantumBinomial_mul_quantumFactorial_mul_quantumFactorial _ j.is_le).trans_ne hn
+  rw [mul_comm] at hc
   have hj := homogeneousAction_f_pow_basis hq hω i (j := 0) (r := j) (by simpa using j.is_le)
   simp only [Fin.mk_zero', Nat.sub_zero, zero_add] at hj
   exact (S.smul_mem_iff hc).mp (hj ▸ hS (f D q i ^ (j : ℕ)) _ h0)
@@ -293,8 +291,7 @@ private theorem homogeneousAction_mem_span {s : ℕ} (hsn : s ≤ n)
   have hmem {j : Fin (n + 1)} (hj : (j : ℕ) ≤ n - s) (c : K) :
       c • homogeneousBasis (q ^ D.symmetrizer i) n j ∈
         Submodule.span K (homogeneousBasis _ n '' {j | (j : ℕ) ≤ n - s}) :=
-    Submodule.smul_mem _ c
-      (Submodule.subset_span (Set.mem_image_of_mem _ (Set.mem_ofPred.mpr hj)))
+    Submodule.smul_mem _ c ((homogeneousBasis _ n).self_mem_span_image.mpr (Set.mem_ofPred.mpr hj))
   rw [← homogeneousModule_smul]
   refine Submodule.smul_mem_span_of_quantizedEnvelopingAlgebra_generators ?_ ?_ ?_ u ha
   · rintro l _ ⟨j, hj, rfl⟩
@@ -344,16 +341,16 @@ theorem isSimpleModule_homogeneousSubmodule_iff :
     -- `S` is `T` with its `U`-action, so the two have the same elements by definition.
     have hST (x) : x ∈ S ↔ x ∈ T := Iff.rfl
     rcases ((isSimpleModule_iff _ _).mp hsimple).eq_bot_or_eq_top S with h | h
-    · have hb : b 0 ∈ S := (hST _).mpr <| Submodule.subset_span <|
-        Set.mem_image_of_mem b (Set.mem_ofPred.mpr (Nat.zero_le _))
+    · have hb : b 0 ∈ S := (hST _).mpr <|
+        b.self_mem_span_image.mpr (Set.mem_ofPred.mpr (Nat.zero_le _))
       rw [h, Submodule.mem_bot] at hb
       exact b.ne_zero 0 hb
     · have hb : b (Fin.last n) ∈ T := (hST _).mp (h ▸ Submodule.mem_top)
-      rw [b.mem_span_image, b.repr_self, Finsupp.support_single _ one_ne_zero,
-        Finset.coe_singleton, Set.singleton_subset_iff, Set.mem_ofPred_eq, Fin.val_last] at hb
+      rw [b.self_mem_span_image, Set.mem_ofPred_eq, Fin.val_last] at hb
       omega
   · intro hn
-    have : Nontrivial (homogeneousSubmodule (q ^ D.symmetrizer i) n) := ⟨_, 0, b.ne_zero 0⟩
+    have : Nontrivial (homogeneousSubmodule (q ^ D.symmetrizer i) n) :=
+      nontrivial_of_ne _ _ (b.ne_zero 0)
     refine { eq_bot_or_eq_top := fun S => or_iff_not_imp_left.mpr fun h => ?_ }
     have hS : ∀ u, ∀ a ∈ S.restrictScalars K, homogeneousAction hq hω n u a ∈
         S.restrictScalars K := fun u a ha => by
@@ -409,11 +406,9 @@ theorem ofIrreducibleIntegrable_bijective (hn : quantumFactorial (q ^ D.symmetri
   have hspan := span_f_pow_smul_highestVector_eq_top_of_subsingleton (D := D) (q := q)
     (show D.coweight (n • ω) i = n by rw [D.coweight_nsmul, hω, nsmul_one])
   have : Module.Finite K (IrreducibleIntegrable D q (n • ω)) :=
-    ⟨hspan ▸ Submodule.fg_span (Set.finite_range _)⟩
+    .of_fg_top (hspan ▸ Submodule.fg_span (Set.finite_range _))
   have hle : finrank K (IrreducibleIntegrable D q (n • ω)) ≤ n + 1 := by
-    have h := finrank_range_le_card (R := K) fun j : Fin (n + 1) =>
-      f D q i ^ (j : ℕ) • highestVector D q (n • ω)
-    rwa [Set.finrank, hspan, finrank_top, Fintype.card_fin] at h
+    simpa using finrank_le_of_span_eq_top hspan
   exact OrzechProperty.bijective_of_surjective_of_finrank_le
     ((ofIrreducibleIntegrable hq hω n).restrictScalars K) hsurj
     (hle.trans_eq (finrank_homogeneousSubmodule _ n).symm)
@@ -435,12 +430,5 @@ theorem irreducibleIntegrableEquiv_apply (hn : quantumFactorial (q ^ D.symmetriz
     let _ := homogeneousModule hq hω n
     irreducibleIntegrableEquiv hq hω hn a = ofIrreducibleIntegrable hq hω n a :=
   (rfl)
-
-/-- The isomorphism sends the highest-weight vector to `w_0 = x^n`. -/
-theorem irreducibleIntegrableEquiv_highestVector
-    (hn : quantumFactorial (q ^ D.symmetrizer i) n ≠ 0) :
-    let _ := homogeneousModule hq hω n
-    irreducibleIntegrableEquiv hq hω hn (highestVector D q (n • ω)) = homogeneousBasis _ n 0 :=
-  ofIrreducibleIntegrable_highestVector hq hω
 
 end TauCeti.QuantumPlane
