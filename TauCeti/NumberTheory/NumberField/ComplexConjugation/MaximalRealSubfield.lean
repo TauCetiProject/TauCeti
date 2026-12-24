@@ -7,6 +7,7 @@ module
 
 public import Mathlib.NumberTheory.NumberField.CMField
 public import Mathlib.RingTheory.Norm.Defs
+import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
 import TauCeti.FieldTheory.Minpoly.Invariant
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Basic
 import TauCeti.RingTheory.Norm.Quadratic
@@ -65,6 +66,8 @@ a totally real base `k`, the whole field `k(x + x⁻¹)` is therefore real.
   maximal real subfield of `E` is `E ∩ K⁺`.
 * `NumberField.InfinitePlace.im_embedding_maximalRealSubfield`: the embedding `Φ_v` at an infinite
   place `v` of any field `K` is real on `K⁺`.
+* `NumberField.maximalRealSubfield_le_comap`: a ring hom of fields `K →+* K'` maps `K⁺` into
+  `K'⁺`.
 * `NumberField.map_maximalRealSubfield`: an isomorphism of fields `K ≃+* K'` carries `K⁺` onto
   `K'⁺`.
 * `NumberField.CMExtension.maximalRealSubfield_eq_fieldRange`: for a CM extension `K / F`, `K⁺`
@@ -80,6 +83,8 @@ a totally real base `k`, the whole field `k(x + x⁻¹)` is therefore real.
   field, the roots of unity in the maximal real subfield are `±1`.
 * `IsPrimitiveRoot.notMem_maximalRealSubfield`: in a number field, a primitive `m`-th root of
   unity with `m > 2` is not in the maximal real subfield.
+* `IsPrimitiveRoot.adjoin_eq_top_maximalRealSubfield`: in a CM field, such a root of unity `η`
+  generates `K = K⁺(η)` over the maximal real subfield.
 * `NumberField.add_inv_mem_maximalRealSubfield_of_pow_eq_one`: for a root of unity `x`, the element
   `x + x⁻¹` lies in the maximal real subfield.
 * `NumberField.toSubfield_adjoin_add_inv_le_maximalRealSubfield`: over a totally real base `k`,
@@ -239,6 +244,13 @@ theorem InfinitePlace.im_embedding_maximalRealSubfield {E : Type*} [Field E]
     (v : InfinitePlace E) (a : maximalRealSubfield E) : (v.embedding (a : E)).im = 0 :=
   Complex.conj_eq_iff_im.mp ((mem_maximalRealSubfield_iff _).mp a.property v.embedding)
 
+/-- **A ring hom of fields maps the maximal real subfield into the maximal real subfield**: an
+element real under every complex embedding of `K` stays real under every complex embedding of
+`K'`. -/
+theorem maximalRealSubfield_le_comap {K K' : Type*} [Field K] [Field K'] (σ : K →+* K') :
+    maximalRealSubfield K ≤ (maximalRealSubfield K').comap σ :=
+  fun _ hx ψ ↦ hx (ψ.comp σ)
+
 /-- **An isomorphism of fields carries the maximal real subfield onto the maximal real
 subfield.** -/
 theorem map_maximalRealSubfield {K K' : Type*} [Field K] [Field K'] (σ : K ≃+* K') :
@@ -346,6 +358,18 @@ theorem _root_.IsPrimitiveRoot.notMem_maximalRealSubfield {K : Type*} [Field K] 
     omega
   · have := hη.unique (IsPrimitiveRoot.neg_one 0 (by decide))
     omega
+
+/-- **A primitive root of unity of order `m > 2` generates a CM field over `K⁺`.** In a CM field
+`K`, a primitive `m`-th root of unity with `m > 2` is not real, and `K / K⁺` has prime degree `2`,
+so `K = K⁺(η)`. -/
+theorem _root_.IsPrimitiveRoot.adjoin_eq_top_maximalRealSubfield {K : Type*} [Field K]
+    [NumberField K] [IsCMField K] {η : K} {m : ℕ} (hη : IsPrimitiveRoot η m) (hm : 2 < m) :
+    IntermediateField.adjoin (maximalRealSubfield K) {η} = ⊤ :=
+  TauCeti.IntermediateField.adjoin_simple_eq_top_of_finrank_prime
+    (by rw [Algebra.IsQuadraticExtension.finrank_eq_two]; exact Nat.prime_two)
+    fun h ↦ hη.notMem_maximalRealSubfield hm <| by
+      obtain ⟨x, hx⟩ := IntermediateField.mem_bot.mp h
+      exact hx ▸ x.property
 
 /-- **`x + x⁻¹` is real for a root of unity `x`.** In any field `K`, if `x ^ n = 1` with `n ≠ 0`,
 then `x + x⁻¹` lies in the maximal real subfield: under every complex embedding `x` has absolute

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.Padics.BinomialSeries
-public import TauCeti.NumberTheory.Padics.PowerSeries
+public import TauCeti.NumberTheory.Padics.PowerSeries.Basic
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.PadicPow
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.PadicUnits
 

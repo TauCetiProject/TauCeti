@@ -6,27 +6,49 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.ScatteringDiagram.Path.Crossing.Word
+public import TauCeti.Geometry.ScatteringDiagram.Path.Common
+import TauCeti.Geometry.ScatteringDiagram.Path.Perturbation
 import TauCeti.Analysis.Convex.Intrinsic
+import TauCeti.Topology.Algebra.Affine.Span
+import TauCeti.Combinatorics.Quiver.Vertices
+import TauCeti.LinearAlgebra.Dual.Lemmas
 import TauCeti.RingTheory.SimpleModule.Basic
 
 /-!
-# Stability of signed wall crossings
+# Stability of signed wall crossings and transfer of loop consistency
 
 Small perturbations of the endpoints of an admissible segment preserve its ordered
 signed crossing events. Crossed walls retain a transverse intersection in their
-relative interiors. Walls missed by the segment stay disjoint by closedness and
-compactness. Simultaneous crossings persist because the incident walls share an
+relative interiors. The walls need not be closed. Away from the singular support, passing to
+the closure preserves membership, so compactness keeps the segment away from the closures
+of walls it misses. Simultaneous crossings persist because the incident walls share an
 affine span. A polygonal path consequently retains its event list and wall product
 under sufficiently small perturbations of all its vertices, including its endpoints.
 For paths through a finite polyhedral complex, this also preserves the free-group
 crossing word.
 
+Uniform translation preserves every segment velocity, so sufficiently small uniform
+translations preserve the signed crossing events for arbitrary functionals without any
+kernel hypothesis. Combined with `TauCeti.CommonWallComplement`, a nonempty vertex list
+shared across finitely many finite subfamilies of a countable family of codimension-one
+polyhedra can be uniformly translated to a common admissible path for all families while
+preserving the signed crossing events (or crossing words, for finite polyhedral complexes)
+at every tested index.
+
+Stability of the product and density of admissible interior vertices transfer the identity
+product for loops along a prefunctor preserving vertex positions. Restriction and refinement
+use `wallPathProduct_eq_one_of_mapPath` to transfer consistency.
+
 ## Attribution
 
-Adapted from `Mei/Geometry/Convex/Polyhedron/Perturbation.lean` and
-`Mei/Geometry/Convex/Polyhedron/Path/Perturbation.lean` in
-[yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei), commit
-`b8e87a259d4a511370e5f8365cc9bc604614d979` (Apache 2.0).
+Adapted from `Mei/Geometry/Convex/Polyhedron/Perturbation.lean`,
+`Mei/Geometry/Convex/Polyhedron/Path/Perturbation.lean`,
+`Mei/Geometry/Convex/Polyhedron/CommonPath.lean`, and
+`Mei/Geometry/Convex/PolyhedralComplex/CommonPerturbation.lean` in
+[yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei), commits
+`b8e87a259d4a511370e5f8365cc9bc604614d979` and
+`89e818a8131530bb5a695081c1a5b01653ff6fea` (Apache 2.0).
+Original copyright (c) 2026 Mei contributors. Original authors: Codex, Claude.
 -/
 
 public section
@@ -273,7 +295,8 @@ private theorem eventually_normalVelocity_pos_iff (e : x ⟶ y)
 /-- Admissible segments with endpoints sufficiently close to those of a given
 admissible segment have the same ordered signed crossing events. Intersections
 with several coplanar walls remain a single event. -/
-theorem eventually_segmentCrossingEvents_eq (e : x ⟶ y) (hclosed : ∀ i, IsClosed (W i))
+private theorem eventually_segmentCrossingEvents_eq_of_isClosed (e : x ⟶ y)
+    (hclosed : ∀ i, IsClosed (W i))
     (ν : ι → V →ₗ[ℝ] ℝ) (hν : ∀ i, LinearMap.ker (ν i) ≤ (affineSpan ℝ (W i)).direction) :
     ∀ᶠ q in 𝓝 (x.val, y.val), ∀ (x' y' : WallComplement W) (e' : x' ⟶ y'),
       x'.val = q.1 → y'.val = q.2 → segmentCrossingEvents ν e' = segmentCrossingEvents ν e := by
@@ -297,6 +320,53 @@ theorem eventually_segmentCrossingEvents_eq (e : x ⟶ y) (hclosed : ∀ i, IsCl
   exact segmentCrossingEvents_eq_of_crossingParameters ν e e' (fun i => τ i (x'.val, y'.val))
     (fun i t => (mem_crossings x' y' i t).trans (hm i t)) ho hn
 
+/-- Lifting an admissible segment to the closure of a wall family in finite dimension preserves
+admissibility and signed crossing events. -/
+private theorem exists_closure_segmentCrossingEvents_eq (e : x ⟶ y) (ν : ι → V →ₗ[ℝ] ℝ) :
+    ∃ (x' y' : WallComplement (fun i => closure (W i))) (e' : x' ⟶ y'),
+      x'.val = x.val ∧ y'.val = y.val ∧
+      segmentCrossingEvents ν e' = segmentCrossingEvents ν e := by
+  have hxreg : x.val ∉ singularSupport W := by
+    simpa using e.down.regular 0 (left_mem_Icc.mpr zero_le_one)
+  have hyreg : y.val ∉ singularSupport W := by
+    simpa using e.down.regular 1 (right_mem_Icc.mpr zero_le_one)
+  let x' : WallComplement (fun i => closure (W i)) :=
+    ⟨x.val, fun i hi => x.notMem i ((mem_closure_iff_of_notMem_singularSupport hxreg i).mp hi)⟩
+  let y' : WallComplement (fun i => closure (W i)) :=
+    ⟨y.val, fun i hi => y.notMem i ((mem_closure_iff_of_notMem_singularSupport hyreg i).mp hi)⟩
+  let e' : x' ⟶ y' := ⟨⟨fun i ⟨t, ht, hi⟩ => by
+    rw [affineSpan_closure]
+    exact e.down.transverse i ⟨t, ht,
+      (mem_closure_iff_of_notMem_singularSupport (e.down.regular t ht) i).mp hi⟩,
+    fun t ht => fun hs => e.down.regular t ht (singularSupport_closure_subset W hs)⟩⟩
+  have hcross (i : ι) (t : ℝ) : (i, t) ∈ crossings x' y' ↔ (i, t) ∈ crossings x y := by
+    simp only [mem_crossings]
+    exact and_congr_right fun ht =>
+      mem_closure_iff_of_notMem_singularSupport (e.down.regular t ht) i
+  have htimes : orderedCrossingTimes e' = orderedCrossingTimes e :=
+    (pairwise_orderedCrossingTimes e').eq_of_mem_iff (pairwise_orderedCrossingTimes e) fun t => by
+      simp only [mem_orderedCrossingTimes, hcross]
+  refine ⟨x', y', e', rfl, rfl, ?_⟩
+  rw [segmentCrossingEvents_def, segmentCrossingEvents_def, htimes]
+  refine List.map_congr_left fun t _ => ?_
+  ext ⟨i, s⟩
+  simp only [mem_signedCrossingEvent, hcross, x', y']
+
+/-- In finite dimension, small endpoint perturbations preserve the signed crossing events of an
+admissible segment without requiring the walls to be closed. -/
+theorem eventually_segmentCrossingEvents_eq (e : x ⟶ y)
+    (ν : ι → V →ₗ[ℝ] ℝ) (hν : ∀ i, LinearMap.ker (ν i) ≤ (affineSpan ℝ (W i)).direction) :
+    ∀ᶠ q in 𝓝 (x.val, y.val), ∀ (x' y' : WallComplement W) (e' : x' ⟶ y'),
+      x'.val = q.1 → y'.val = q.2 → segmentCrossingEvents ν e' = segmentCrossingEvents ν e := by
+  obtain ⟨xc, yc, ec, hxc, hyc, hec⟩ := exists_closure_segmentCrossingEvents_eq e ν
+  have hνc (i : ι) : LinearMap.ker (ν i) ≤ (affineSpan ℝ (closure (W i))).direction :=
+    (hν i).trans (AffineSubspace.direction_le (affineSpan_mono ℝ subset_closure))
+  have hev := eventually_segmentCrossingEvents_eq_of_isClosed ec (fun _ => isClosed_closure) ν hνc
+  rw [hxc, hyc] at hev
+  filter_upwards [hev] with q hq x₁ y₁ e₁ hx₁ hy₁
+  obtain ⟨x₁c, y₁c, e₁c, hx₁c, hy₁c, he₁c⟩ := exists_closure_segmentCrossingEvents_eq e₁ ν
+  exact he₁c.symm.trans ((hq x₁c y₁c e₁c (hx₁c.trans hx₁) (hy₁c.trans hy₁)).trans hec)
+
 end Events
 
 end TauCeti.WallComplement
@@ -312,7 +382,7 @@ variable {V ι : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
 preserves the ordered list of signed events of any resulting admissible path, with
 simultaneous crossings grouped together. Both endpoints may move. -/
 theorem exists_pos_signedCrossingEvents_eq_of_forall₂_dist_lt (p : AdmissiblePLPath x y)
-    (hclosed : ∀ i, IsClosed (W i)) (ν : ι → V →ₗ[ℝ] ℝ)
+    (ν : ι → V →ₗ[ℝ] ℝ)
     (hν : ∀ i, LinearMap.ker (ν i) ≤ (affineSpan ℝ (W i)).direction) :
     ∃ ε > 0, ∀ {x' y' : WallComplement W} (q : AdmissiblePLPath x' y'),
       List.Forall₂ (fun a b => dist a b < ε) (p.vertices.map WallComplement.val)
@@ -332,7 +402,7 @@ theorem exists_pos_signedCrossingEvents_eq_of_forall₂_dist_lt (p : AdmissibleP
   | @cons z w p e ih =>
     obtain ⟨r, hr, hp⟩ := ih
     obtain ⟨s, hs, he⟩ := Metric.eventually_nhds_iff.mp
-      (eventually_segmentCrossingEvents_eq e hclosed ν hν)
+      (eventually_segmentCrossingEvents_eq e ν hν)
     refine ⟨min r s, lt_min hr hs, fun {_ y'} q hq => ?_⟩
     cases q with
     | nil => simpa using hq.length_eq
@@ -351,10 +421,71 @@ theorem exists_pos_signedCrossingEvents_eq_of_forall₂_dist_lt (p : AdmissibleP
         hp q (hq.imp fun _ _ hab => hab.trans_le (min_le_left _ _)),
         he hdist z' y' e' rfl rfl]
 
+omit [FiniteDimensional ℝ V] in
+/-- Sufficiently small uniform translations of an admissible polygonal path preserve its signed
+crossing events for arbitrary functionals, without assuming any kernel condition on `ν` or
+closedness of the walls. -/
+theorem exists_pos_signedCrossingEvents_eq_of_translate (p : AdmissiblePLPath x y)
+    (hdim : ∀ i, Module.finrank ℝ (affineSpan ℝ (W i)).direction + 1 = Module.finrank ℝ V)
+    (ν : ι → V →ₗ[ℝ] ℝ) :
+    ∃ ε > 0, ∀ (w : V) {x' y' : WallComplement W} (q : AdmissiblePLPath x' y'),
+      ‖w‖ < ε →
+        q.vertices.map WallComplement.val = (p.vertices.map WallComplement.val).map (· + w) →
+          q.signedCrossingEvents ν = p.signedCrossingEvents ν := by
+  rcases isEmpty_or_nonempty ι with hE | hne
+  · exact ⟨1, one_pos, fun _ _ _ q _ _ => by simp⟩
+  · obtain ⟨i₀⟩ := hne
+    let : FiniteDimensional ℝ V := .of_finrank_pos (by have := hdim i₀; omega)
+    have hex (i : ι) : ∃ μ : V →ₗ[ℝ] ℝ, LinearMap.ker μ = (affineSpan ℝ (W i)).direction := by
+      have hq : Module.finrank ℝ (V ⧸ (affineSpan ℝ (W i)).direction) = 1 := by
+        have := Submodule.finrank_quotient_add_finrank (affineSpan ℝ (W i)).direction
+        have := hdim i
+        omega
+      obtain ⟨μ, -, hker⟩ :=
+        (affineSpan ℝ (W i)).direction.exists_dual_ker_eq_of_finrank_quotient_eq_one hq
+      exact ⟨μ, hker⟩
+    choose μ hμ using hex
+    have lengths {a b c d : WallComplement W} {p : AdmissiblePLPath a b}
+        {q : AdmissiblePLPath c d} {w : V}
+        (h : q.vertices.map WallComplement.val = (p.vertices.map WallComplement.val).map (· + w)) :
+        q.length = p.length := by
+      simpa using congrArg List.length h
+    induction p with
+    | nil =>
+      refine ⟨1, one_pos, fun _ _ _ q _ hq => ?_⟩
+      cases q with
+      | nil => simp
+      | cons q e =>
+        have hlen := lengths hq
+        simp at hlen
+    | @cons z u p e ih =>
+      obtain ⟨r, hr, hp⟩ := ih
+      obtain ⟨s, hs, he⟩ := Metric.eventually_nhds_iff.mp
+        (eventually_segmentCrossingEvents_eq e μ fun i => (hμ i).le)
+      refine ⟨min r s, lt_min hr hs, fun w {x' y'} q hw hq => ?_⟩
+      cases q with
+      | nil =>
+        have hlen := lengths hq
+        simp at hlen
+      | @cons z' _ q e' =>
+        rw [List.map_map, map_vertices_cons_eq_iff] at hq
+        obtain ⟨hq, hy'⟩ := hq
+        have hz' : z'.val = z.val + w :=
+          map_end_eq_of_map_vertices_eq (ψ := (· + w) ∘ WallComplement.val) hq
+        have hws : ‖w‖ < s := hw.trans_le (min_le_right _ _)
+        have hdist : dist (z'.val, y'.val) (z.val, u.val) < s := by
+          rw [Prod.dist_eq, max_lt_iff, hz', hy']
+          exact ⟨by simpa [dist_eq_norm] using hws,
+            by simpa [dist_eq_norm] using hws⟩
+        have hseg := segmentCrossingEvents_eq_of_sub_eq_of_eq ν μ (e := e) (e' := e')
+          (by simp only [hy', hz', Function.comp_apply]; abel) (he hdist z' y' e' rfl rfl)
+        rw [signedCrossingEvents_cons, signedCrossingEvents_cons,
+          hp w q (hw.trans_le (min_le_left _ _)) (by simpa only [List.map_map] using hq), hseg]
+
 /-- Wall transport is unchanged by sufficiently small movements of the vertices of
 an admissible polygonal path to those of another admissible path. -/
 theorem exists_pos_wallPathProduct_eq_of_forall₂_dist_lt {G : Type*} [Group G]
-    (p : AdmissiblePLPath x y) (hclosed : ∀ i, IsClosed (W i)) (ν : ι → V →ₗ[ℝ] ℝ)
+    (p : AdmissiblePLPath x y) (ν : ι → V →ₗ[ℝ] ℝ)
     (hν : ∀ i, LinearMap.ker (ν i) ≤ (affineSpan ℝ (W i)).direction)
     (label : ι → G) (hcomm : ∀ i j, affineSpan ℝ (W i) = affineSpan ℝ (W j) →
       Commute (label i) (label j)) :
@@ -362,8 +493,44 @@ theorem exists_pos_wallPathProduct_eq_of_forall₂_dist_lt {G : Type*} [Group G]
       List.Forall₂ (fun a b => dist a b < ε) (p.vertices.map WallComplement.val)
         (q.vertices.map WallComplement.val) →
         q.wallPathProduct ν label hcomm = p.wallPathProduct ν label hcomm := by
-  obtain ⟨ε, hε, hq⟩ := p.exists_pos_signedCrossingEvents_eq_of_forall₂_dist_lt hclosed ν hν
+  obtain ⟨ε, hε, hq⟩ := p.exists_pos_signedCrossingEvents_eq_of_forall₂_dist_lt ν hν
   exact ⟨ε, hε, fun q h => q.wallPathProduct_eq_of_signedCrossingEvents_eq ν label hcomm p (hq q h)⟩
+
+/-- If every loop based at a lift of `x` maps to a loop of product one, the same holds at
+`x` whenever the prefunctor preserves vertex values. The source walls form a finite family
+of codimension-one polyhedra. The directions of the target walls contain the kernels of the
+corresponding normals. -/
+theorem wallPathProduct_eq_one_of_mapPath {G κ : Type*} [Group G] [Finite κ]
+    {W' : κ → Set V} (p : AdmissiblePLPath x x) (ν : ι → V →ₗ[ℝ] ℝ)
+    (hν : ∀ i, LinearMap.ker (ν i) ≤ (affineSpan ℝ (W i)).direction)
+    (label : ι → G) (hcomm : ∀ i j, affineSpan ℝ (W i) = affineSpan ℝ (W j) →
+      Commute (label i) (label j))
+    (hpoly : ∀ j, IsConvexPolyhedron (W' j))
+    (hdim : ∀ j, Module.finrank ℝ (affineSpan ℝ (W' j)).direction + 1 = Module.finrank ℝ V)
+    (F : WallComplement W' ⥤q WallComplement W) (b : WallComplement W') (hb : b.val = x.val)
+    (hF : ∀ q : AdmissiblePLPath b b,
+      (F.mapPath q).vertices.map WallComplement.val = q.vertices.map WallComplement.val)
+    (hloop : ∀ q : AdmissiblePLPath b b, (F.mapPath q).wallPathProduct ν label hcomm = 1) :
+    p.wallPathProduct ν label hcomm = 1 := by
+  obtain ⟨u, hu⟩ := b
+  obtain ⟨v, hv⟩ := x
+  change u = v at hb
+  subst v
+  cases p with
+  | nil => simp
+  | cons q last =>
+    cases q with
+    | nil => simp
+    | cons q e =>
+      obtain ⟨ε, hε, hstable⟩ := ((q.cons e).cons last
+        ).exists_pos_wallPathProduct_eq_of_forall₂_dist_lt ν hν label hcomm
+      obtain ⟨l, hclose, hp⟩ := exists_admissible_loops_forall₂_dist_lt
+        (b := (⟨u, hv⟩ : WallComplement W))
+        (fun _ : Unit => W') (fun _ => hpoly) (fun _ => hdim) (fun _ => hu) q e last hε
+      obtain ⟨r, hr⟩ := hp ()
+      have heq := (hF r).trans hr
+      rw [← heq] at hclose
+      rw [← hstable _ hclose, hloop]
 
 end Quiver.Path
 
@@ -387,9 +554,78 @@ theorem exists_pos_crossingWord_eq_of_forall₂_dist_lt (p : AdmissiblePLPath x 
         q.crossingWord ν = p.crossingWord ν := by
   let := h.finiteDimensional
   obtain ⟨ε, hε, hq⟩ :=
-    p.exists_pos_signedCrossingEvents_eq_of_forall₂_dist_lt C.isClosed_wall ν hν
+    p.exists_pos_signedCrossingEvents_eq_of_forall₂_dist_lt ν hν
   refine ⟨ε, hε, fun q hdist => ?_⟩
   rw [crossingWord_eq_prod_signedCrossingEvents, crossingWord_eq_prod_signedCrossingEvents,
     hq q hdist]
 
 end Quiver.Path
+
+namespace TauCeti.CommonWallComplement
+
+open TauCeti.WallComplement
+
+section SignedCrossingEvents
+
+variable {V J K : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+  {ι : J → Type*} {W : ∀ j, ι j → Set V}
+
+/-- Any nonempty vertex list shared by admissible paths at finitely many indices can be uniformly
+translated by an arbitrarily small vector to a common admissible path preserving all of their
+signed crossing events, without any kernel hypothesis on the coorientations. -/
+theorem exists_translate_signedCrossingEvents_eq [Countable J] [∀ j, Countable (ι j)] [Finite K]
+    (hpoly : ∀ j i, IsConvexPolyhedron (W j i))
+    (hdim : ∀ j i, Module.finrank ℝ (affineSpan ℝ (W j i)).direction + 1 = Module.finrank ℝ V)
+    (a : K → J) [∀ k, Finite (ι (a k))]
+    {l : List V} (hl : l ≠ []) {ε : ℝ} (hε : 0 < ε)
+    {x₀ y₀ : ∀ k, WallComplement (W (a k))}
+    (p : ∀ k, Quiver.Path (x₀ k) (y₀ k))
+    (hp : ∀ k, (p k).vertices.map WallComplement.val = l)
+    (ν : ∀ k, ι (a k) → V →ₗ[ℝ] ℝ) :
+    ∃ (w : V) (x y : CommonWallComplement W) (q : Quiver.Path x y),
+      ‖w‖ < ε ∧
+      q.vertices.map CommonWallComplement.val = l.map (· + w) ∧
+      ∀ k, ((projectPrefunctor (a k)).mapPath q).signedCrossingEvents (ν k) =
+        (p k).signedCrossingEvents (ν k) := by
+  refine exists_translate_forall hpoly hdim a hl hε
+    (fun k {_ _} q => q.signedCrossingEvents (ν k) = (p k).signedCrossingEvents (ν k)) fun k => ?_
+  obtain ⟨r, hr, hpr⟩ := (p k).exists_pos_signedCrossingEvents_eq_of_translate
+    (fun i => hdim (a k) i) (ν k)
+  exact ⟨r, hr, fun w _ _ q hw hq => hpr w q hw (by rwa [hp k])⟩
+
+end SignedCrossingEvents
+
+section CrossingWord
+
+variable {N V J K : Type*} [AddCommGroup N] [NormedAddCommGroup V] [NormedSpace ℝ V]
+  {i : N →+ V} {h : Toric.IsIntegralLattice i}
+
+/-- Any nonempty vertex list shared by admissible paths at finitely many finite polyhedral
+complexes can be uniformly translated by an arbitrarily small vector to a common admissible path
+preserving all of their crossing words, without any kernel hypothesis on the coorientations. -/
+theorem exists_translate_crossingWord_eq [Countable J] [Finite K]
+    (C : J → FinitePolyhedralComplex h) (a : K → J)
+    {l : List V} (hl : l ≠ []) {ε : ℝ} (hε : 0 < ε)
+    {x₀ y₀ : ∀ k, WallComplement (fun P : (C (a k)).walls => (P : Set V))}
+    (p : ∀ k, Quiver.Path (x₀ k) (y₀ k))
+    (hp : ∀ k, (p k).vertices.map WallComplement.val = l)
+    (ν : ∀ k, (C (a k)).walls → V →ₗ[ℝ] ℝ) :
+    ∃ (w : V) (x y : CommonWallComplement (fun j (P : (C j).walls) => (P : Set V)))
+      (q : Quiver.Path x y),
+      ‖w‖ < ε ∧
+      q.vertices.map CommonWallComplement.val = l.map (· + w) ∧
+      ∀ k, ((projectPrefunctor (a k)).mapPath q).crossingWord (ν k) =
+        (p k).crossingWord (ν k) := by
+  obtain ⟨w, x, y, q, hw, hq, hev⟩ := exists_translate_signedCrossingEvents_eq
+    (W := fun j (P : (C j).walls) => (P : Set V))
+    (fun j P => (C j).isConvexPolyhedron
+      (FinitePolyhedralComplex.mem_cellsOfCodimension.mp P.property).1)
+    (fun j P => (FinitePolyhedralComplex.mem_cellsOfCodimension.mp P.property).2)
+    a hl hε p hp ν
+  refine ⟨w, x, y, q, hw, hq, fun k => ?_⟩
+  rw [Quiver.Path.crossingWord_eq_prod_signedCrossingEvents,
+    Quiver.Path.crossingWord_eq_prod_signedCrossingEvents, hev k]
+
+end CrossingWord
+
+end TauCeti.CommonWallComplement

@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.QuadraticForm.Dual
 public import TauCeti.LinearAlgebra.QuadraticForm.Binary.Basic
 public import TauCeti.LinearAlgebra.QuadraticForm.RegularFormClass.Basic
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
+import TauCeti.LinearAlgebra.PerfectPairing.Basis
 
 /-!
 # The hyperbolic plane
@@ -49,12 +50,14 @@ hypothesis and is proved directly in `TauCeti/LinearAlgebra/QuadraticForm/Repres
 * `QuadraticForm.apply_smul_add_smul_of_polar_eq_one`,
   `QuadraticForm.polar_smul_add_smul_of_polar_eq_one`: in the basis of such a pair, the form reads
   `x y` and its polar form `x y' + y x'`.
+* `QuadraticMap.eq_sum_polar_smul_add_polar_smul`: in any characteristic, a hyperbolic basis of
+  the polar form gives coordinates by pairing against the opposite half of the basis.
 * `QuadraticForm.equivalent_binaryQuadraticForm_zero_of_polar_eq_one`: in every characteristic,
   a plane containing such a pair is isometric to the `xy`-plane `TauCeti.binaryQuadraticForm K 0 0`.
-* `QuadraticForm.equivalent_hyperbolicPlane_prod_restrict_orthogonal`,
-  `QuadraticMap.Nondegenerate.nondegenerate_restrict_orthogonal_span_pair`: such a pair splits a
-  finite-dimensional form as the orthogonal sum of its hyperbolic plane and the orthogonal
-  complement, which is regular when the form is.
+* `QuadraticForm.equivalent_hyperbolicPlane_prod_restrict_orthogonal`: such a pair splits a form
+  as the orthogonal sum of its hyperbolic plane and the orthogonal complement.
+* `QuadraticMap.Nondegenerate.nondegenerate_restrict_orthogonal_span_pair`: over any commutative
+  ring, a nondegenerate form is nondegenerate on the orthogonal complement of such a pair.
 * `QuadraticForm.isCompl_span_pair_orthogonal_of_polar_eq_one`,
   `QuadraticForm.equivalent_binaryQuadraticForm_zero_prod_restrict_orthogonal`: in every
   characteristic, the span of such a pair is complementary to its polar orthogonal complement, and
@@ -374,6 +377,28 @@ theorem _root_.QuadraticForm.polar_smul_add_smul_of_polar_eq_one {R M : Type*} [
     polar_comm Q f e, he, hf, hef]
   ring
 
+/-- In a finite-dimensional space, a full set of hyperbolic pairs for the polar form
+gives coordinates by pairing against the opposite half. This works in any characteristic.
+In characteristic two the vectors need not be isotropic for `Q`. -/
+theorem _root_.QuadraticMap.eq_sum_polar_smul_add_polar_smul {ι : Type*}
+    [Fintype ι] [DecidableEq ι] [FiniteDimensional K V] {Q : QuadraticForm K V} {x y : ι → V}
+    (hxy : ∀ i j, polar Q (x i) (y j) = if i = j then 1 else 0)
+    (hxx : ∀ i j, polar Q (x i) (x j) = 0) (hyy : ∀ i j, polar Q (y i) (y j) = 0)
+    (hn : Module.finrank K V = 2 * Fintype.card ι) (u : V) :
+    u = ∑ i, (polar Q u (y i) • x i + polar Q u (x i) • y i) := by
+  have h := LinearMap.eq_sum_apply_smul (B := Q.polarBilin) (v := Sum.elim x y)
+    (w := Sum.elim y x) (fun a b ↦ by
+      rw [polarBilin_apply_apply]
+      rcases a with i | i <;> rcases b with j | j
+      · simp [hxy]
+      · simp [hxx]
+      · simp [hyy]
+      · rw [Sum.elim_inr, Sum.elim_inr, polar_comm, hxy]
+        simp [eq_comm])
+    (by simp [hn, two_mul]) u
+  simp only [polarBilin_apply_apply] at h
+  rwa [Fintype.sum_sum_type, ← Finset.sum_add_distrib] at h
+
 /-- **A hyperbolic pair spans a plane**: on a two-dimensional space, isotropic vectors `e, f`
 with `polar Q e f = 1` span the whole space, in every characteristic. -/
 theorem _root_.QuadraticForm.span_pair_eq_top_of_polar_eq_one {Q : QuadraticForm K V}
@@ -491,28 +516,26 @@ theorem _root_.QuadraticForm.equivalent_binaryQuadraticForm_zero_prod_restrict_o
     (hH.prod (QuadraticMap.Equivalent.refl _))
 
 /-- The orthogonal complement of the hyperbolic plane spanned by isotropic vectors `x, y` with
-`polar Q x y = 1` has codimension two. -/
-theorem _root_.QuadraticForm.finrank_orthogonal_span_pair_add_two [Invertible (2 : K)]
+`polar Q x y = 1` has codimension two, in every characteristic. -/
+theorem _root_.QuadraticForm.finrank_orthogonal_span_pair_add_two
     [FiniteDimensional K V] (Q : QuadraticForm K V) {x y : V}
     (hxQ : Q x = 0) (hyQ : Q y = 0) (hxy : polar Q x y = 1) :
     Module.finrank K
         (LinearMap.BilinForm.orthogonal Q.polarBilin (Submodule.span K {x, y})) + 2 =
       Module.finrank K V := by
-  obtain ⟨e⟩ := Q.equivalent_hyperbolicPlane_prod_restrict_orthogonal hxQ hyQ hxy
+  obtain ⟨e⟩ := Q.equivalent_binaryQuadraticForm_zero_prod_restrict_orthogonal hxQ hyQ hxy
   rw [e.toLinearEquiv.finrank_eq, Module.finrank_prod, Module.finrank_fin_fun, add_comm]
 
-/-- In a regular quadratic space, the orthogonal complement of the hyperbolic
-plane spanned by isotropic vectors `x, y` with `polar Q x y = 1` is regular. -/
+/-- For a nondegenerate quadratic form over any commutative ring, the restriction to the orthogonal
+complement of the hyperbolic plane spanned by isotropic vectors `x, y` with `polar Q x y = 1` is
+nondegenerate. -/
 theorem _root_.QuadraticMap.Nondegenerate.nondegenerate_restrict_orthogonal_span_pair
-    [Invertible (2 : K)] {Q : QuadraticForm K V} (hQ : Q.Nondegenerate)
-    {x y : V} (hxQ : Q x = 0) (hyQ : Q y = 0) (hxy : polar Q x y = 1) :
+    {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M] {Q : QuadraticForm R M}
+    (hQ : Q.Nondegenerate) {x y : M} (hxQ : Q x = 0) (hyQ : Q y = 0) (hxy : polar Q x y = 1) :
     (Q.restrict
-      (LinearMap.BilinForm.orthogonal Q.polarBilin (Submodule.span K {x, y}))).Nondegenerate := by
-  have : FiniteDimensional K (Submodule.span K {x, y}) :=
-    FiniteDimensional.span_of_finite K ((Set.finite_singleton y).insert x)
-  obtain ⟨eH⟩ := Q.equivalent_restrict_span_pair_hyperbolicPlane hxQ hyQ hxy
-  exact hQ.nondegenerate_restrict_orthogonal
-    (eH.symm.nondegenerate_iff.mp nondegenerate_hyperbolicPlane)
+      (LinearMap.BilinForm.orthogonal Q.polarBilin (Submodule.span R {x, y}))).Nondegenerate :=
+  hQ.nondegenerate_restrict_orthogonal_of_sup_eq_top
+    (QuadraticForm.isCompl_span_pair_orthogonal_of_polar_eq_one hxQ hyQ hxy).sup_eq_top
 
 /-- Over a field in which two is invertible, every finite-dimensional nondegenerate isotropic
 quadratic form splits as the orthogonal sum of a hyperbolic plane and a nondegenerate diagonal

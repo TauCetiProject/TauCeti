@@ -98,6 +98,17 @@ lemma comap_mapValue_quotientPointsSubgroup (H : _root_.CommHopfAlgCat.{v} R)
       quotientPointsSubgroup H I (CommAlgCat.of R A) :=
   Subgroup.ext (mapValue_mem_quotientPointsSubgroup_iff H I hχ)
 
+/-- Along an injective algebra homomorphism `χ : A → B`, the image of the `A`-points of the
+subgroup cut out by a Hopf ideal consists of its `B`-points that come from `A`-points of the
+ambient group: a closed subgroup has no new points over a subalgebra. -/
+lemma _root_.CommHopfAlgCat.map_mapValue_quotientPointsSubgroup
+    (H : _root_.CommHopfAlgCat.{v} R) (I : HopfIdeal R H) {A : Type w} {B : Type w'}
+    [CommRing A] [CommRing B] [Algebra R A] [Algebra R B]
+    {χ : A →ₐ[R] B} (hχ : Function.Injective χ) :
+    (quotientPointsSubgroup H I (CommAlgCat.of R A)).map (AlgHom.mapValue χ) =
+      quotientPointsSubgroup H I (CommAlgCat.of R B) ⊓ (AlgHom.mapValue χ).range := by
+  rw [← comap_mapValue_quotientPointsSubgroup H I hχ, Subgroup.map_comap_eq, inf_comm]
+
 /-- Post-composition preserves the ambient-point subgroup cut out by a Hopf ideal. -/
 lemma mapPoints_mem_quotientPointsSubgroup (H : _root_.CommHopfAlgCat.{v} R)
     (I : HopfIdeal R H) {A B : CommAlgCat.{w} R}

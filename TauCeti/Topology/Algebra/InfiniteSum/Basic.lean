@@ -39,6 +39,8 @@ the defining predicates.
   the product (sum) over `ℕ` of the factors (summands) at `n - i`.
 * `tprod_ite_and_eq`, `tsum_ite_and_eq`: a product (sum) of the terms selected by `p ∧ b = x`
   is the term at `x` if `p` holds, and one (zero) otherwise.
+* `tprod_not_disjoint_singleton_and_mem`, `tsum_not_disjoint_singleton_and_mem`: the finite sets
+  meeting `{i}` and containing `j` are the finite sets containing both `i` and `j`.
 * `hasProd_union_leftCoset`, `hasSum_union_leftAddCoset`: a product (sum) over the union of a
   subgroup `s` and a left coset `g • s` (`g +ᵥ s`) with `g ∉ s`, computed coset by coset.
 * `hasProd_quotient_of_le`, `hasSum_quotient_of_le`: regroup a product (sum) over a subgroup
@@ -48,6 +50,15 @@ the defining predicates.
   fibers `a ∈ F`.
 * `Inseparable.hasProd_iff`, `Inseparable.hasSum_iff`: inseparable points are equivalent as limits
   of an infinite product (sum).
+* `Multipliable.tprod_Ici_eq_mul`, `Summable.tsum_Ici_eq_add`: split off the least element
+  of a closed upper interval in a partial order.
+* `Multipliable.tprod_Ioi_eq_mul`, `Summable.tsum_Ioi_eq_add`: if `n` is not maximal in a
+  `SuccAddOrder`, split off the first factor (term) `f (n + 1)` of the tail over `Set.Ioi n`.
+  This includes every finite cut in `ℕ∞`.
+* `Filter.Tendsto.prod_Ioc_prod_atBot_atTop`, `Filter.Tendsto.sum_Ioc_prod_atBot_atTop`: in any
+  locally finite linear order, if the partial products (sums) over `Ioc a c` and `Ioc c b`
+  converge, then so do the two-sided partial products (sums) over `Ioc a b` as `a → -∞` and
+  `b → ∞`, to the product (sum) of the two limits.
 * `HasProd.tendsto_finprod_mem`, `HasSum.tendsto_finsum_mem`: the finite products (sums) over a
   monotone family of sets exhausting the support, each meeting it in a finite set, tend to the
   infinite product (sum).
@@ -157,6 +168,17 @@ theorem tprod_subtype_int_le {α : Type*} [CommMonoid α] [TopologicalSpace α] 
       ℕ ≃ {k : ℤ // k ≤ n})
     fun j ↦ f j).symm
 
+/-- The product over the sets meeting `{i}` and containing `j` is the product over the sets
+containing both `i` and `j`. -/
+@[to_additive /-- The sum over the sets meeting `{i}` and containing `j` is the sum over the sets
+containing both `i` and `j`. -/]
+theorem tprod_not_disjoint_singleton_and_mem {I α : Type*} [CommMonoid α] [TopologicalSpace α]
+    (f : Finset I → α) (i j : I) :
+    ∏' B : {B : Finset I // ¬Disjoint B {i} ∧ j ∈ B}, f B =
+      ∏' B : {B : Finset I // i ∈ B ∧ j ∈ B}, f B :=
+  (Equiv.subtypeEquivRight fun B ↦ by simp [Finset.disjoint_singleton_right]).tprod_eq
+    fun B : {B : Finset I // i ∈ B ∧ j ∈ B} ↦ f B
+
 end TauCeti
 
 namespace Finset
@@ -242,6 +264,46 @@ theorem Inseparable.hasProd_iff {α β : Type*} [CommMonoid α] [TopologicalSpac
     {f : β → α} {a b : α} {L : SummationFilter β} (h : Inseparable a b) :
     HasProd f a L ↔ HasProd f b L := by
   simp only [HasProd, h.nhds_eq]
+
+/-- Split the factor at `n` off a product over the closed upper interval `Set.Ici n`. -/
+@[to_additive /-- Split the term at `n` off a sum over the closed upper interval `Set.Ici n`. -/]
+theorem Multipliable.tprod_Ici_eq_mul {ι α : Type*} [PartialOrder ι] [CommMonoid α]
+    [TopologicalSpace α] [ContinuousMul α] [T2Space α] {f : ι → α} {n : ι}
+    (hf : Multipliable fun m : Set.Ioi n ↦ f m) :
+    ∏' m : Set.Ici n, f m = f n * ∏' m : Set.Ioi n, f m := by
+  rw [← Set.insert_Ioi, ← Set.singleton_union, Multipliable.tprod_union_of_disjoint
+    (Set.disjoint_singleton_left.2 (lt_irrefl _)) .of_finite hf, tprod_singleton]
+
+/-- If `n` is not maximal, split off the first factor `f (n + 1)` of the product over
+`Set.Ioi n` whenever the remaining tail is multipliable. -/
+@[to_additive (dont_translate := ι) /-- If `n` is not maximal, split off the first term `f (n + 1)`
+of the sum over `Set.Ioi n` whenever the remaining tail is summable. -/]
+theorem Multipliable.tprod_Ioi_eq_mul {ι α : Type*} [PartialOrder ι] [Add ι] [One ι]
+    [SuccAddOrder ι] [CommMonoid α] [TopologicalSpace α] [ContinuousMul α] [T2Space α]
+    {f : ι → α} {n : ι} (hf : Multipliable fun m : Set.Ioi (n + 1) ↦ f m) (hn : ¬ IsMax n) :
+    ∏' m : Set.Ioi n, f m = f (n + 1) * ∏' m : Set.Ioi (n + 1), f m := by
+  rw [← Order.Ici_succ_of_not_isMax hn, Order.succ_eq_add_one, hf.tprod_Ici_eq_mul]
+
+open Filter Topology in
+/-- **Two-sided partial products over a locally finite linear order.** If the partial products
+`∏_{a < j ≤ c} f j` converge to `v` as `a → -∞` and the partial products `∏_{c < j ≤ b} f j`
+converge to `w` as `b → ∞`, then the partial products `∏_{a < j ≤ b} f j` converge to `v * w` as
+`a → -∞` and `b → ∞`. -/
+@[to_additive sum_Ioc_prod_atBot_atTop /-- **Two-sided partial sums over a locally finite linear
+order.** If the partial sums `∑_{a < j ≤ c} f j` converge to `v` as `a → -∞` and the partial sums
+`∑_{c < j ≤ b} f j` converge to `w` as `b → ∞`, then the partial sums `∑_{a < j ≤ b} f j` converge
+to `v + w` as `a → -∞` and `b → ∞`. -/]
+theorem Filter.Tendsto.prod_Ioc_prod_atBot_atTop {ι M : Type*} [LinearOrder ι]
+    [LocallyFiniteOrder ι] [CommMonoid M] [TopologicalSpace M] [ContinuousMul M] {f : ι → M}
+    {c : ι} {v w : M}
+    (hlow : Tendsto (fun a : ι ↦ ∏ j ∈ Finset.Ioc a c, f j) atBot (𝓝 v))
+    (hhigh : Tendsto (fun b : ι ↦ ∏ j ∈ Finset.Ioc c b, f j) atTop (𝓝 w)) :
+    Tendsto (fun ab : ι × ι ↦ ∏ j ∈ Finset.Ioc ab.1 ab.2, f j) (atBot ×ˢ atTop) (𝓝 (v * w)) := by
+  refine ((hlow.comp tendsto_fst).mul (hhigh.comp tendsto_snd)).congr' ?_
+  filter_upwards [tendsto_fst.eventually (eventually_le_atBot c),
+    tendsto_snd.eventually (eventually_ge_atTop c)] with ab ha hb
+  rw [Function.comp_apply, Function.comp_apply, ← Finset.prod_union
+    (Finset.Ioc_disjoint_Ioc_of_le le_rfl), Finset.Ioc_union_Ioc_eq_Ioc ha hb]
 
 open Filter Set Topology in
 /-- Let `s` be a monotone family of sets, each meeting the multiplicative support of `f` in a

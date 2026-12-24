@@ -40,7 +40,8 @@ the single-valued part of `E₁` and `ln z` its branching.
 * `TauCeti.expIntegralELog_one`: `E₁(e^w) = Ein(e^w) − w − γ` on the logarithmic plane
   (DLMF 6.4.1), with `TauCeti.expIntegralELog_one_add_pi_mul_I` and
   `TauCeti.expIntegralELog_one_sub_pi_mul_I` for `E₁(e^{w ± πi}) = Ein(−e^w) − w − γ ∓ πi`
-  (DLMF 6.4.3). The monodromy DLMF 6.4.2 is `TauCeti.expIntegralELog_one_add_two_pi_mul_I`.
+  (DLMF 6.4.3). The monodromy DLMF 6.4.2 is
+  `TauCeti.expIntegralELog_natCast_add_one_add_two_pi_mul_I` at `n = 0`.
 * `TauCeti.tendsto_expIntegralEin_sub_log_atTop`: `Ein(x) − ln x → γ` as `x → +∞`.
 
 ## Implementation notes
@@ -124,6 +125,16 @@ theorem intervalIntegrable_one_sub_exp_neg_mul_div (z : ℂ) :
   filter_upwards [ae_restrict_mem measurableSet_Ioc] with s hs
   exact norm_one_sub_exp_neg_mul_div_le z hs.1.le hs.2
 
+/-- A linear combination of two `Ein` integrands integrates to the same combination of values of
+`Ein`. -/
+theorem integral_add_expIntegralEin (a b c d : ℂ) :
+    ∫ s in (0 : ℝ)..1, (c * ((1 - cexp (-(a * s))) / s) + d * ((1 - cexp (-(b * s))) / s)) =
+      c * expIntegralEin a + d * expIntegralEin b := by
+  rw [intervalIntegral.integral_add ((intervalIntegrable_one_sub_exp_neg_mul_div a).const_mul c)
+    ((intervalIntegrable_one_sub_exp_neg_mul_div b).const_mul d),
+    intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul, expIntegralEin_def,
+    expIntegralEin_def]
+
 /-! ### The power series -/
 
 /-- **DLMF 6.6.4**: `Ein(z) = ∑_{n ≥ 1} (−1)^{n−1} zⁿ/(n! n)` for every `z`, written with
@@ -201,6 +212,22 @@ theorem hasDerivAt_expIntegralEin_zero : HasDerivAt expIntegralEin 1 0 := by
   convert hasDerivAt_expIntegralEin_integral 0 using 1
   simp only [zero_mul, neg_zero, Complex.exp_zero, intervalIntegral.integral_const, sub_zero,
     one_smul]
+
+/-- `Ein(cz)` has derivative `(1 − e^{−cz})/z` at `z ≠ 0`. -/
+theorem hasDerivAt_expIntegralEin_mul (c : ℂ) {z : ℂ} (hz : z ≠ 0) :
+    HasDerivAt (fun z ↦ expIntegralEin (c * z)) ((1 - cexp (-(c * z))) / z) z := by
+  rcases eq_or_ne c 0 with rfl | hc
+  · simpa using hasDerivAt_const z (expIntegralEin 0)
+  refine ((hasDerivAt_expIntegralEin (mul_ne_zero hc hz)).comp z
+    (hasDerivAt_const_mul c)).congr_deriv ?_
+  field_simp
+
+/-- `Ein(cz)` has derivative `c` at `0`. -/
+theorem hasDerivAt_expIntegralEin_mul_zero (c : ℂ) :
+    HasDerivAt (fun z ↦ expIntegralEin (c * z)) c 0 := by
+  have h := hasDerivAt_expIntegralEin_zero
+  rw [← mul_zero c] at h
+  exact (h.comp (0 : ℂ) (hasDerivAt_const_mul c)).congr_deriv (one_mul c)
 
 /-- `Ein′(z) = (1 − e^{−z})/z` for `z ≠ 0`. -/
 @[simp]

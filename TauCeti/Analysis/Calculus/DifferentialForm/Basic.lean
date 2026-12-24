@@ -40,9 +40,10 @@ function, again with values in any normed field acting on the coefficients.
 coefficients with an affine dilation `z ↦ x₀ + c • z` multiplies the exterior derivative by `c`,
 so blowing a form up to `z ↦ c • ω (x₀ + c • z)` multiplies the norm of its exterior derivative
 by `‖c‖²` (`TauCeti.norm_extDeriv_comp_add_smul`).
-`TauCeti.extDeriv_apply_pair` and `TauCeti.extDeriv_apply_triple`
-evaluate the exterior derivative of a one-form and of a two-form in terms of the derivative of the
-form, and `TauCeti.extDeriv_apply_pair_eq_sum` writes the exterior derivative of a
+`TauCeti.extDeriv_apply_pair`, `TauCeti.extDeriv_ofSubsingletonLIE_apply_pair`, and
+`TauCeti.extDeriv_apply_triple` evaluate the exterior derivative of a one-form, a covector field,
+and a two-form in terms of the derivative of the form, and
+`TauCeti.extDeriv_apply_pair_eq_sum` writes the exterior derivative of a
 one-form `∑ᵢ ωᵢ dxᵢ` on `ι → 𝕜` as `∑ᵢ dωᵢ ∧ dxᵢ`. By
 `TauCeti.fderiv_fderiv_apply_sub_add_eq_zero`, the second derivative of a two-form that is closed
 near a point satisfies the closedness relation in each direction.
@@ -128,6 +129,17 @@ theorem extDeriv_apply_pair_of_differentiableAt {ω : E → E [⋀^Fin 1]→L[�
     extDeriv ω x ![v, w] = fderiv 𝕜 (fun y ↦ ω y (fun _ ↦ w)) x v -
       fderiv 𝕜 (fun y ↦ ω y (fun _ ↦ v)) x w := by
   simp [extDeriv_apply_pair, fderiv_continuousAlternatingMap_apply_const_apply hω]
+
+/-- **The exterior derivative of a covector field.** The one-form `β = ofSubsingletonLIE 0 ∘ L` of
+a covector field `L : E → E →L[𝕜] F` has exterior derivative `dβ(v, w) = dL(v)(w) - dL(w)(v)`.
+This formula also respects the derivative's junk-value convention. -/
+theorem extDeriv_ofSubsingletonLIE_apply_pair {L : E → E →L[𝕜] F} (x v w : E) :
+    extDeriv (fun y ↦ ContinuousAlternatingMap.ofSubsingletonLIE (0 : Fin 1) (L y)) x ![v, w] =
+      fderiv 𝕜 L x v w - fderiv 𝕜 L x w v := by
+  have hβ : fderiv 𝕜 (fun y ↦ ContinuousAlternatingMap.ofSubsingletonLIE (0 : Fin 1) (L y)) x = _ :=
+    (ContinuousAlternatingMap.ofSubsingletonLIE (𝕜 := 𝕜) (E := E) (F := F) (0 : Fin 1)).comp_fderiv
+  rw [extDeriv_apply_pair, hβ]
+  simp
 
 /-- The exterior derivative of a one-form `ω = ∑ᵢ ωᵢ dxᵢ` on `ι → 𝕜`, differentiable at `x`, in
 terms of its coefficient functions `ωᵢ = ω(eᵢ)` on the standard basis: `dω = ∑ᵢ dωᵢ ∧ dxᵢ`. -/

@@ -119,7 +119,7 @@ theorem classFunctionIdempotent_eq_sum (f : ClassFunction k G) :
       ∑ g : G, MonoidAlgebra.single g ((Nat.card G : k)⁻¹ * f.val 1 * f.val g⁻¹) := by
   classical
   ext g
-  simp [MonoidAlgebra.coeff_sum, Finsupp.finsetSum_apply, Finsupp.single_apply]
+  simp [MonoidAlgebra.coeff_sum, sum_apply, Finsupp.single_apply]
 
 /-- The element attached to the zero class function is `0`. -/
 @[simp]

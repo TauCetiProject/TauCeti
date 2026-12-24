@@ -37,9 +37,13 @@ points, on the chart at infinity, are the poles of `x`.
 
 * `TauCeti.AlgebraicGeometry.twoChartModel.isProper`: for every nonzero `x`, the structure
   morphism to `Spec k` is proper; this is an instance.
+* `TauCeti.AlgebraicGeometry.twoChartModel.finite_compl_range_ιFinite`: for every nonzero `x`, the
+  finite chart has finite complement.
 
 For `x` transcendental over `k`:
 
+* `TauCeti.AlgebraicGeometry.twoChartModel.stalkEquivIntegers`: the local ring at the point of a
+  place is its valuation ring.
 * `TauCeti.AlgebraicGeometry.twoChartModel.equivPlace`: the codimension-one points of the
   two-chart model are equivalent to the places of `F / k`.
 * `TauCeti.AlgebraicGeometry.twoChartModel.equivPlace_apply`: the place of a point is the place
@@ -89,6 +93,29 @@ theorem equivPlace_apply (hxt : Transcendental k x)
     equivPlace hxt p = ((twoChartModel hF hx).toPlace (k := k) (p : twoChartModel hF hx)).map
       (functionFieldEquiv hxt) := by
   simp [equivPlace]
+
+/-- **The local ring at the point of a place is its valuation ring**: for `x` transcendental over
+`k`, the germs at the point of the place `P` of `F` are the functions regular at `P`, through the
+identification `k(X) ≃ₐ[k] F`. This is `AlgebraicGeometry.Scheme.stalkToPlaceIntegersAlgEquiv`
+transported along that identification. -/
+noncomputable def stalkEquivIntegers (hxt : Transcendental k x) (P : Place k F) :
+    (twoChartModel hF hx).presheaf.stalk ((equivPlace hxt).symm P : twoChartModel hF hx) ≃+*
+      P.integers :=
+  ((twoChartModel hF hx).stalkToPlaceIntegersAlgEquiv (k := k) _).toRingEquiv.trans <|
+    (Place.integersEquivMap (functionFieldEquiv hxt) _).trans <|
+      RingEquiv.subringCongr <| congrArg (fun Q : Place k F ↦ Q.integers.toSubring) <| by
+        rw [← equivPlace_apply, Equiv.apply_symm_apply]
+
+/-- `TauCeti.AlgebraicGeometry.twoChartModel.stalkEquivIntegers` is the image of a germ in the
+function field, read in `F`. -/
+@[simp]
+theorem coe_stalkEquivIntegers_apply (hxt : Transcendental k x) (P : Place k F)
+    (a : (twoChartModel hF hx).presheaf.stalk ((equivPlace hxt).symm P : twoChartModel hF hx)) :
+    (stalkEquivIntegers hxt P a : F) =
+      functionFieldEquiv hxt (algebraMap _ (twoChartModel hF hx).functionField a) := by
+  simp only [stalkEquivIntegers, RingEquiv.trans_apply, AlgEquiv.coe_toRingEquiv]
+  rw [RingEquiv.coe_subringCongr_apply, Place.coe_integersEquivMap,
+    Scheme.coe_stalkToPlaceIntegersAlgEquiv]
 
 /-- **The valuation ring of the place of a point is the local ring at the point**: `f ∈ F` is
 regular at `equivPlace hxt p` exactly when it is the image of an element of the stalk at `p`. -/
@@ -162,8 +189,17 @@ theorem mem_range_ιFinite_iff (hxt : Transcendental k x)
       rw [functionFieldEquiv_germToFunctionField, AlgEquiv.apply_symm_apply,
         RingEquiv.apply_symm_apply]
     obtain ⟨y, hy, hyP⟩ := CodimensionOnePoint.exists_toPlace_eq_of_lift coheight_le_one
-      P _ hl
+      P _ (hl.trans (_root_.AlgebraicGeometry.Scheme.fromSpecFunctionField_def _).symm)
     rw [toPlace_eq_iff] at hyP
     exact ⟨_, (Scheme.Hom.comp_apply _ _ _).symm.trans (hy.symm.trans hyP)⟩
+
+/-- **The finite chart of the two-chart model has finite complement**: only finitely many points
+of `twoChartModel hF hx` lie off the chart `Spec 𝒪_x`. For `x` transcendental over `k` these are
+the poles of `x` (`TauCeti.AlgebraicGeometry.twoChartModel.mem_range_ιFinite_iff`). -/
+theorem finite_compl_range_ιFinite : (Set.range (ιFinite hF hx))ᶜ.Finite := by
+  rw [← Scheme.Hom.coe_opensRange, ← Scheme.Hom.image_top_eq_opensRange]
+  exact Scheme.finite_of_isClosed_of_genericPoint_notMem
+    (TauCeti.topologicalKrullDim_le_of_forall_coheight_le coheight_le_one)
+    (ιFinite hF hx ''ᵁ ⊤).isOpen.isClosed_compl fun h ↦ h (Scheme.genericPoint_mem _)
 
 end TauCeti.AlgebraicGeometry.twoChartModel

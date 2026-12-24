@@ -26,7 +26,10 @@ recovers the square of the splitting character.
 For a CM field `E`, the same restriction with values in `ℂˣ` is an automorphic character of the
 norm-one torus `U(1)`, giving a homomorphism
 `TauCeti.GlobalNumberFields.HeckeCharacter.normOneAutomorphicRestriction` from Hecke characters
-to `normOneAutomorphicCharacters E`. If conjugation inverts `χ`, the base change of its
+to `normOneAutomorphicCharacters E`; it is the circle-valued restriction read through
+`circleNormOneAutomorphicCharacter`
+(`TauCeti.GlobalNumberFields.HeckeCharacter.circleNormOneAutomorphicCharacter_normOneRestriction`).
+If conjugation inverts `χ`, the base change of its
 restriction is `χ ^ 2`
 (`TauCeti.GlobalNumberFields.HeckeCharacter.ofNormOneHom_normOneAutomorphicRestriction`).
 
@@ -50,9 +53,7 @@ variable {K E : Type*} [Field K] [NumberField K] [Field E] [NumberField E] [Alge
 /-- A Hecke character takes values of absolute value one on the relative norm-one ideles. -/
 theorem norm_apply_normOneIdeles (χ : HeckeCharacter E) (x : normOneIdeles K E) :
     ‖(χ (x.val : IdeleClassGroup (𝓞 E) E) : ℂ)‖ = 1 := by
-  have hx := mem_normOneIdeles_iff.mp x.property
-  rw [χ.norm_apply_eq_rpow_shift, ideleClassNorm_mk,
-    ← ideleNorm_ideleNormMap (K := K) x.val, hx, map_one]
+  rw [χ.norm_apply_eq_rpow_shift, ideleClassNorm_mk, ideleNorm_eq_one_of_normOneIdeles]
   simp
 
 /-- Restrict a Hecke character to the norm-one ideles of `E/K`, with values in the circle. -/
@@ -112,6 +113,16 @@ theorem normOneAutomorphicRestriction_apply_eq_toUnits (χ : HeckeCharacter E)
     (normOneAutomorphicRestriction χ).val x = Circle.toUnits (χ.normOneRestriction x) :=
   Units.ext (rfl)
 
+/-- On the restriction of a Hecke character to the norm-one ideles,
+`circleNormOneAutomorphicCharacter` is `normOneAutomorphicRestriction`. -/
+@[simp]
+theorem circleNormOneAutomorphicCharacter_normOneRestriction (χ : HeckeCharacter E)
+    (h : ∀ x : normOneIdeles (maximalRealSubfield E) E,
+      x.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E → χ.normOneRestriction x = 1) :
+    circleNormOneAutomorphicCharacter χ.normOneRestriction h = normOneAutomorphicRestriction χ :=
+  Subtype.ext <| ContinuousMonoidHom.ext fun x ↦ by
+    rw [circleNormOneAutomorphicCharacter_apply, normOneAutomorphicRestriction_apply_eq_toUnits]
+
 variable [IsCMField E]
 
 /-- If conjugation inverts the value of a Hecke character at `x`, then the pullback of its
@@ -160,7 +171,7 @@ theorem hasWeightTamePart_normOneRestriction (hυ : υ.IsSplitting Φ)
     {Q : Finset (HeightOneSpectrum (𝓞 E))} :
     Φ.HasWeightTamePart (Q := Q) 1 1 υ.normOneRestriction := by
   refine CMType.hasWeightTamePart_iff.mpr fun x hx ↦ Circle.ext ?_
-  simp only [Pi.one_apply, MonoidHom.one_apply, Finset.prod_const_one, mul_one]
+  simp only [Pi.one_apply, one_apply, Finset.prod_const_one, mul_one]
   refine (hυ.normOneRestriction_apply_of_mem_integralUnits x hx).trans ?_
   simp only [CMType.coe_normOneWeightCharacter_apply, Pi.one_apply, zpow_one]
 

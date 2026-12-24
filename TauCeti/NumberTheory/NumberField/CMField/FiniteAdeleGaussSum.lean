@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Complex.Circle
 public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Basic
 import Mathlib.NumberTheory.NumberField.Cyclotomic.Basic
 import TauCeti.NumberTheory.GaussSum.OrbitsOfOrderFour
+import TauCeti.NumberTheory.NumberField.CMField.Basic
 import TauCeti.NumberTheory.NumberField.CMField.IntegralAdeleNorm
 import TauCeti.NumberTheory.NumberField.CMField.ResidueField
 import TauCeti.RingTheory.IntegralClosure.IsIntegral.Basic

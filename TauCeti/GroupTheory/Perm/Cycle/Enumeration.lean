@@ -12,7 +12,7 @@ public import Mathlib.GroupTheory.Perm.Cycle.Basic
 public import Mathlib.Logic.Equiv.Fin.Rotate
 public import Mathlib.Algebra.Group.Subgroup.ZPowers.Basic
 import TauCeti.GroupTheory.Perm.Basic
-import TauCeti.Data.Fin.Basic
+import TauCeti.Logic.Equiv.Fin.Rotate
 
 /-!
 # Enumerating a finite set along the cycles of a permutation
@@ -163,6 +163,60 @@ theorem cycleIterateEquiv_symm_apply_right (a : α) (ha : 0 < minimalPeriod σ a
   rw [Equiv.symm_apply_eq]
   exact Subtype.ext (by rw [cycleIterateEquiv_finRotate, Equiv.apply_symm_apply])
 
+/-- Iterating `σ` from `a` as many times as the iterate index of a point of its cycle reaches that
+point. -/
+theorem pow_cycleIterateEquiv_symm_apply (a : α) (ha : 0 < minimalPeriod σ a)
+    (x : {x : α // σ.SameCycle a x}) : (σ ^ ((σ.cycleIterateEquiv a ha).symm x : ℕ)) a = x := by
+  rw [coe_pow, ← σ.cycleIterateEquiv_apply_val a ha, Equiv.apply_symm_apply]
+
+/-- The iterate index of a point of a periodic cycle is at most any number of steps leading to it
+from `a`. -/
+theorem cycleIterateEquiv_symm_le_of_pow_apply_eq (a : α) (ha : 0 < minimalPeriod σ a)
+    (x : {x : α // σ.SameCycle a x}) {k : ℕ} (hk : (σ ^ k) a = x) :
+    ((σ.cycleIterateEquiv a ha).symm x : ℕ) ≤ k := by
+  have h : σ^[k % minimalPeriod σ a] a = σ^[((σ.cycleIterateEquiv a ha).symm x : ℕ)] a := by
+    rw [iterate_mod_minimalPeriod_eq, ← coe_pow, hk, ← coe_pow, pow_cycleIterateEquiv_symm_apply]
+  rw [← (iterate_eq_iterate_iff_of_lt_minimalPeriod (Nat.mod_lt _ ha) (Fin.isLt _)).1 h]
+  exact Nat.mod_le _ _
+
+/-- The base point `a` is the only point of its periodic cycle with iterate index zero. -/
+theorem cycleIterateEquiv_symm_eq_zero_iff (a : α) (ha : 0 < minimalPeriod σ a)
+    (x : {x : α // σ.SameCycle a x}) :
+    ((σ.cycleIterateEquiv a ha).symm x : ℕ) = 0 ↔ (x : α) = a := by
+  refine ⟨fun h => ?_, fun h => Nat.le_zero.1 (σ.cycleIterateEquiv_symm_le_of_pow_apply_eq a ha x
+    (by rw [pow_zero, one_apply, h]))⟩
+  simpa [h] using (σ.pow_cycleIterateEquiv_symm_apply a ha x).symm
+
+/-- Applying `σ` advances the iterate index on a periodic cycle by one modulo its length. -/
+theorem cycleIterateEquiv_symm_apply_right_val_mod (a : α) (ha : 0 < minimalPeriod σ a)
+    (x : {x : α // σ.SameCycle a x}) :
+    ((σ.cycleIterateEquiv a ha).symm ⟨σ x, x.property.apply_right⟩ : ℕ) =
+      ((σ.cycleIterateEquiv a ha).symm x + 1) % minimalPeriod σ a := by
+  rw [cycleIterateEquiv_symm_apply_right]
+  simp [finRotate_apply, Fin.val_add]
+
+/-- Applying `σ` increases the iterate index on a periodic cycle by one, unless it returns to the
+base point `a`. -/
+theorem cycleIterateEquiv_symm_apply_right_val (a : α) (ha : 0 < minimalPeriod σ a)
+    (x : {x : α // σ.SameCycle a x}) (hx : σ x ≠ a) :
+    ((σ.cycleIterateEquiv a ha).symm ⟨σ x, x.property.apply_right⟩ : ℕ) =
+      (σ.cycleIterateEquiv a ha).symm x + 1 := by
+  have h := σ.cycleIterateEquiv_symm_apply_right_val_mod a ha x
+  refine h.trans (Nat.mod_eq_of_lt (lt_of_le_of_ne (Fin.isLt _) fun he => hx ?_))
+  rwa [he, Nat.mod_self, cycleIterateEquiv_symm_eq_zero_iff] at h
+
+/-- The predecessor `σ⁻¹ a` of the base point has the largest iterate index on its periodic
+cycle. -/
+theorem cycleIterateEquiv_symm_le_symm_apply_symm (a : α) (ha : 0 < minimalPeriod σ a)
+    (x : {x : α // σ.SameCycle a x}) :
+    ((σ.cycleIterateEquiv a ha).symm x : ℕ) ≤
+      (σ.cycleIterateEquiv a ha).symm ⟨σ.symm a, (SameCycle.refl σ a).symm_apply_right⟩ := by
+  have h := σ.cycleIterateEquiv_symm_apply_right_val_mod a ha
+    ⟨σ.symm a, (SameCycle.refl σ a).symm_apply_right⟩
+  rw [(σ.cycleIterateEquiv_symm_eq_zero_iff a ha _).2 (Equiv.apply_symm_apply σ a)] at h
+  refine Nat.le_of_lt_succ (((σ.cycleIterateEquiv a ha).symm x).isLt.trans_le ?_)
+  exact Nat.le_of_dvd (Nat.succ_pos _) (Nat.dvd_of_mod_eq_zero h.symm)
+
 variable {J : Type*} (rep : J → α) (hrep : ∀ x, ∃! j, σ.SameCycle (rep j) x)
 
 include hrep in
@@ -178,11 +232,15 @@ type. -/
 theorem finite_of_existsUnique_sameCycle : Finite J :=
   Finite.of_injective rep (σ.injective_of_existsUnique_sameCycle rep hrep)
 
+/-- Every point of a finite type has positive period under a permutation. -/
+theorem minimalPeriod_pos (x : α) : 0 < minimalPeriod σ x :=
+  minimalPeriod_pos_of_mem_periodicPts (σ.injective.mem_periodicPts x)
+
 /-- Every point of a finite type has positive period under a permutation, so its period is the
 successor of its predecessor. -/
 theorem minimalPeriod_sub_one_add_one (x : α) :
     minimalPeriod σ x - 1 + 1 = minimalPeriod σ x :=
-  Nat.sub_add_cancel (minimalPeriod_pos_of_mem_periodicPts (σ.injective.mem_periodicPts x))
+  Nat.sub_add_cancel (σ.minimalPeriod_pos x)
 
 include hrep in
 private theorem bijective_sigmaCycle :
@@ -199,7 +257,7 @@ private theorem bijective_sigmaCycle :
     rw [Fin.ext h]
   · obtain ⟨j, hj, -⟩ := hrep y
     obtain ⟨k, hk⟩ := hj.exists_nat_pow_eq
-    have hpos := minimalPeriod_pos_of_mem_periodicPts (σ.injective.mem_periodicPts (rep j))
+    have hpos := σ.minimalPeriod_pos (rep j)
     refine ⟨⟨j, ⟨k % minimalPeriod σ (rep j), ?_⟩⟩, ?_⟩
     · rw [minimalPeriod_sub_one_add_one]
       exact Nat.mod_lt k hpos
@@ -256,7 +314,7 @@ theorem prod_range_minimalPeriod [Fintype α] [DecidableRel σ.SameCycle] {M : T
     exact (iterate_eq_iterate_iff_of_lt_minimalPeriod (Finset.mem_range.mp hk)
       (Finset.mem_range.mp hl)).mp h
   · obtain ⟨k, rfl⟩ := (Finset.mem_filter.mp hy).2.exists_nat_pow_eq
-    have hpos := minimalPeriod_pos_of_mem_periodicPts (σ.injective.mem_periodicPts x)
+    have hpos := σ.minimalPeriod_pos x
     refine ⟨k % minimalPeriod σ x, Finset.mem_range.mpr (Nat.mod_lt k hpos), ?_⟩
     rw [coe_pow, coe_pow, iterate_mod_minimalPeriod_eq]
 

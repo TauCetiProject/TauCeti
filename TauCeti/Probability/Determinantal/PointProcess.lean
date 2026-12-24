@@ -27,8 +27,9 @@ integral through their real parts.
 The first consequences read off single cases of the definition. With no indices, `P` is a
 probability measure. With one index, the diagonal `K x x` has nonnegative real part almost
 everywhere, and the expected count of a bounded window is the integral of the diagonal over it;
-so the intensity is `K x x μ(dx)`, and the mean of a linear statistic `∫ f dN` is
-`∫ f(x) K x x dμ` (Campbell's formula). With one index in each of two disjoint windows, the
+so the intensity is `K x x μ(dx)`, the mean of a linear statistic `∫ f dN` is
+`∫ f(x) K x x dμ` (Campbell's formula), and by Markov's inequality a window, bounded or not, holds a
+point with probability at most `∫_B K x x dμ`. With one index in each of two disjoint windows, the
 mixed moment `𝔼 N(B) N(B')` is the integral of the two-point kernel determinant over `B × B'`.
 For an almost everywhere positive semidefinite kernel, Hadamard's inequality bounds every
 factorial count moment by `∏ᵢ ∫_{B_{c i}} K x x dμ`, the corresponding factorial moment of the
@@ -47,10 +48,16 @@ kernel `φ(x) conj (φ(y))`: the projection process of rank one.
 * `TauCeti.IsDeterminantal.isProbabilityMeasure`: the case of no indices.
 * `TauCeti.IsDeterminantal.ae_re_apply_self_nonneg`: with one index, the diagonal `K x x` has
   nonnegative real part at almost every point.
+* `TauCeti.IsDeterminantal.map`: the law of a determinantal point process is determinantal.
+* `TauCeti.isDeterminantal_map_iff`: a measurable point process is determinantal exactly when its
+  law is.
 * `TauCeti.IsDeterminantal.lintegral_count`: the expected count of a bounded window is
   `∫_B K x x dμ`.
 * `TauCeti.IsDeterminantal.integral_count`: the expected count in real form.
 * `TauCeti.IsDeterminantal.intensity_eq_withDensity`: the intensity measure is `K x x μ(dx)`.
+* `TauCeti.IsDeterminantal.measure_count_ne_zero_le`: a window holds a point with probability at
+  most its mean count.
+* `TauCeti.IsDeterminantal.ae_count_eq_zero`: almost surely there is no point in a given null set.
 * `TauCeti.IsDeterminantal.lintegral_lintegral_eq_lintegral_mul`: the mean of a linear statistic.
 * `TauCeti.IsDeterminantal.lintegral_factorialCountMoment_le_prod`: domination of the factorial
   count moments by those of the Poisson process with the same intensity.
@@ -179,6 +186,30 @@ theorem intensity_eq_withDensity [SigmaFinite μ] [R1Space S] [SigmaCompactSpace
     withDensity_apply _ hAn, ← h.lintegral_count hAn hAc]
   simp_rw [PointMeasure.coe_count]
 
+/-- **A window holds a point with probability at most its mean count**: for every measurable
+window `B`, bounded or not, `P(N(B) ≠ 0) ≤ ∫_B K x x dμ`, by Markov's inequality for the
+count. -/
+theorem measure_count_ne_zero_le [SigmaFinite μ] [R1Space S] [SigmaCompactSpace S]
+    [OpensMeasurableSpace S] (h : IsDeterminantal P N K μ) {B : Set S} (hB : MeasurableSet B) :
+    P {ω | (N ω).count B ≠ 0} ≤ ∫⁻ x in B, ENNReal.ofReal (RCLike.re (K x x)) ∂μ := by
+  have hN : AEMeasurable (fun ω ↦ (N ω : Measure S)) P :=
+    (PointMeasure.measurable_toMeasure.comp h.measurable).aemeasurable
+  rw [← withDensity_apply _ hB, ← h.intensity_eq_withDensity, Measure.intensity_apply hN hB]
+  refine meas_le_lintegral₀ ((Measure.measurable_coe hB).comp_aemeasurable hN) fun ω hω ↦ ?_
+  rw [Function.comp_apply, ← PointMeasure.coe_count]
+  exact_mod_cast Order.one_le_iff_ne_zero.2 hω
+
+/-- A determinantal point process almost surely has no point in a given null set of the reference
+measure. The set need not be measurable. -/
+theorem ae_count_eq_zero [SigmaFinite μ] [R1Space S] [SigmaCompactSpace S]
+    [OpensMeasurableSpace S] (h : IsDeterminantal P N K μ) {B : Set S} (hB : μ B = 0) :
+    ∀ᵐ ω ∂P, (N ω).count B = 0 := by
+  have h0 : P {ω | (N ω).count (toMeasurable μ B) ≠ 0} = 0 :=
+    nonpos_iff_eq_zero.1 ((h.measure_count_ne_zero_le (measurableSet_toMeasurable μ B)).trans_eq
+      (setLIntegral_measure_zero _ _ ((measure_toMeasurable B).trans hB)))
+  filter_upwards [ae_iff.2 h0] with ω hω
+  exact nonpos_iff_eq_zero.1 (((N ω).count_mono (subset_toMeasurable μ B)).trans_eq hω)
+
 /-- **The mean of a linear statistic** (Campbell's formula): for measurable `f ≥ 0`,
 `𝔼 ∫ f dN = ∫ f(x) K x x dμ`, an identity in `ℝ≥0∞` with no integrability assumption. -/
 theorem lintegral_lintegral_eq_lintegral_mul [SigmaFinite μ] [R1Space S] [SigmaCompactSpace S]
@@ -271,6 +302,33 @@ theorem lintegral_count_mul_count_le [SigmaFinite μ] (h : IsDeterminantal P N K
   rw [h.lintegral_count_mul_count_eq_setLIntegral hB hBc hB' hB'c hd, h.lintegral_count hB hBc,
     h.lintegral_count hB' hB'c]
   simpa [Fin.prod_univ_two] using hK.setLIntegral_ofReal_re_det_le_prod h.measurable_kernel ![B, B']
+
+/-- The law of a determinantal point process, viewed as the identity process on point measures, is
+determinantal with the same kernel. -/
+theorem map (h : IsDeterminantal P N K μ) : IsDeterminantal (P.map N) id K μ where
+  measurable := measurable_id
+  measurable_kernel := h.measurable_kernel
+  ae_det_nonneg := h.ae_det_nonneg
+  lintegral_factorialCountMoment B c hB hBc hd := by
+    rw [← h.lintegral_factorialCountMoment B c hB hBc hd]
+    exact lintegral_map (PointMeasure.measurable_factorialCountMoment hB c) h.measurable
+
+end IsDeterminantal
+
+/-- **Determinantality is a property of the law.** A measurable point process `N` is determinantal
+with kernel `K` with respect to `μ` exactly when its law, as a measure on point measures, is
+determinantal for the identity with the same kernel. -/
+theorem isDeterminantal_map_iff {P : Measure Ω} {N : Ω → PointMeasure S} {K : S → S → 𝕜}
+    {μ : Measure S} (hN : Measurable N) :
+    IsDeterminantal (P.map N) id K μ ↔ IsDeterminantal P N K μ := by
+  refine ⟨fun h ↦ ⟨hN, h.measurable_kernel, h.ae_det_nonneg, fun B c hB hBc hd ↦ ?_⟩,
+    fun h ↦ h.map⟩
+  rw [← h.lintegral_factorialCountMoment B c hB hBc hd]
+  exact (lintegral_map (PointMeasure.measurable_factorialCountMoment hB c) hN).symm
+
+namespace IsDeterminantal
+
+variable {P : Measure Ω} {N : Ω → PointMeasure S} {K : S → S → 𝕜} {μ : Measure S}
 
 /-- A determinantal point process with kernel `K` is determinantal with every measurable kernel
 `K'` whose kernel determinants agree with those of `K` at almost every tuple. -/

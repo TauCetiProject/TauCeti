@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.KLR.DegreeFiltration.Grading
-public import TauCeti.RepresentationTheory.KLR.GradedFinite
+public import TauCeti.RepresentationTheory.KLR.Graded.Finite
 import TauCeti.Algebra.Module.GradedModule.Coarsen
 
 /-!

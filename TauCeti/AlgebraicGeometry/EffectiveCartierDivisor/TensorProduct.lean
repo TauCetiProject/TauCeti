@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Invertible
-public import TauCeti.AlgebraicGeometry.IdealSheaf.TensorProduct
+public import TauCeti.AlgebraicGeometry.IdealSheaf.Tensor.Product
 public import TauCeti.AlgebraicGeometry.LineBundle.Class
 public import TauCeti.AlgebraicGeometry.Modules.Tensor.Product
 import TauCeti.Algebra.BigOperators.Group.Finset.Attach
@@ -219,6 +219,18 @@ theorem isIso_sheafMul : IsIso (sheafMul I J) := by
   exact isIso_of_mono_of_epi _
 
 end
+
+/-- Equal effective Cartier ideals give canonically isomorphic invertible sheaves. -/
+noncomputable def toInvertibleSheafCongr {X : Scheme.{u}} {I J : X.IdealSheafData}
+    (hI : I.IsEffectiveCartier) (hJ : J.IsEffectiveCartier) (e : I = J) :
+    hI.toInvertibleSheaf ≅ hJ.toInvertibleSheaf := by
+  subst e
+  exact Iso.refl _
+
+@[simp]
+theorem toInvertibleSheafCongr_refl {X : Scheme.{u}} {I : X.IdealSheafData}
+    (hI hI' : I.IsEffectiveCartier) :
+    toInvertibleSheafCongr hI hI' rfl = Iso.refl _ := (rfl)
 
 end AlgebraicGeometry.Scheme.IdealSheafData
 

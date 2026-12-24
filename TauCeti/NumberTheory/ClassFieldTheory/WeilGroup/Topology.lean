@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Basic
+import TauCeti.Topology.Algebra.Group.LocallyConstant
+import TauCeti.Topology.LocallyConstant.Compact
+public import TauCeti.Topology.Algebra.Group.Neighborhood
 
 /-!
 # The Weil topology on the local Weil group
@@ -43,6 +46,9 @@ topologies; the description used here needs no choice.
   injection with dense image.
 * `TauCeti.ClassFieldTheory.continuous_weilDegree`: the degree `W_K → ℤ` is continuous, so the exact
   sequence `1 → I_K → W_K → ℤ → 1` is one of topological groups.
+* `TauCeti.ClassFieldTheory.isCompact_ker_weilDegree`: the kernel of the degree is compact.
+* `TauCeti.ClassFieldTheory.finite_image_ker_weilDegree`: a homomorphism from `W_K` with open kernel
+  has finite inertia image.
 * `W_K` is a locally compact, totally disconnected Hausdorff group
   (`TauCeti.ClassFieldTheory.instLocallyCompactSpaceWeilGroup`,
   `TauCeti.ClassFieldTheory.instTotallyDisconnectedSpaceWeilGroup`), and it is not compact
@@ -135,31 +141,37 @@ theorem isOpenEmbedding_inertiaToWeil : IsOpenEmbedding (inertiaToWeil K) := by
   · rw [← MonoidHom.coe_range, range_inertiaToWeil]
     exact isOpen_inertia_weil K
 
-/-- **The characterization of the Weil topology, second half: uniqueness.** Any group topology on
-`W_K` in which `I_K`, with its profinite topology, includes as an open embedding is the Weil
-topology. -/
+/-- **The characterization of the Weil topology, second half: uniqueness.** The Weil topology
+is the only topology on `W_K` with continuous left translations, and so the only group topology, in
+which `I_K`, with its profinite topology, includes as an open embedding. -/
 theorem weilTopology_unique (t : TopologicalSpace (WeilGroup K))
-    (ht : @IsTopologicalGroup (WeilGroup K) t _)
+    (ht : @ContinuousConstSMul (WeilGroup K) (WeilGroup K) t _)
     (hopen : @IsOpenEmbedding _ _ _ t (inertiaToWeil K)) :
-    t = instTopologicalSpaceWeilGroup K := by
-  refine ht.ext (instIsTopologicalGroupWeilGroup K) ?_
-  -- In both topologies, the neighbourhoods of `1` are the images of those of `1` in `I_K`. The
-  -- instance arguments are explicit because `t` is a local instance here.
-  have h := @IsOpenEmbedding.map_nhds_eq _ _ _ _ t hopen 1
-  have h' := @IsOpenEmbedding.map_nhds_eq _ _ _ _ (instTopologicalSpaceWeilGroup K)
-    (isOpenEmbedding_inertiaToWeil K) 1
-  rw [map_one] at h h'
-  exact h.symm.trans h'
+    t = instTopologicalSpaceWeilGroup K :=
+  hopen.topology_unique_of_continuousConstSMul ht inferInstance (isOpenEmbedding_inertiaToWeil K)
 
 /-! ### Local compactness and noncompactness -/
 
-/-- **The Weil group is locally compact**: inertia is a compact open neighbourhood of `1`. -/
-instance instLocallyCompactSpaceWeilGroup : LocallyCompactSpace (WeilGroup K) := by
+/-- The kernel of the degree of the local Weil group, which is the inertia, is compact. -/
+theorem isCompact_ker_weilDegree : IsCompact ((weilDegree K).ker : Set (WeilGroup K)) := by
   have : CompactSpace (inertiaSubgroup K) :=
     isCompact_iff_compactSpace.1 (isClosed_inertiaSubgroup K).isCompact
-  have hopen := isOpenEmbedding_inertiaToWeil K
-  exact (isCompact_range hopen.continuous).locallyCompactSpace_of_mem_nhds_of_group
-    (x := 1) (hopen.isOpen_range.mem_nhds ⟨1, map_one _⟩)
+  rw [ker_weilDegree, ← range_inertiaToWeil, MonoidHom.coe_range]
+  exact isCompact_range (isOpenEmbedding_inertiaToWeil K).continuous
+
+variable {K} in
+/-- A homomorphism from the Weil group of a local field with open kernel has finite inertia image,
+because the inertia group is compact. -/
+theorem finite_image_ker_weilDegree {M : Type*} [MulOneClass M] (φ : WeilGroup K →* M)
+    (hφ : IsOpen (φ.ker : Set (WeilGroup K))) :
+    (φ '' ((weilDegree K).ker : Set (WeilGroup K))).Finite :=
+  (φ.isLocallyConstant_of_isOpen_ker hφ).finite_image_of_isCompact (isCompact_ker_weilDegree K)
+
+/-- **The Weil group is locally compact**: inertia is a compact open neighbourhood of `1`. -/
+instance instLocallyCompactSpaceWeilGroup : LocallyCompactSpace (WeilGroup K) := by
+  refine (isCompact_ker_weilDegree K).locallyCompactSpace_of_mem_nhds_of_group (x := 1) ?_
+  rw [ker_weilDegree, ← range_inertiaToWeil, MonoidHom.coe_range]
+  exact (isOpenEmbedding_inertiaToWeil K).isOpen_range.mem_nhds ⟨1, map_one _⟩
 
 /-- **The Weil group is totally disconnected**, as it embeds into the totally disconnected group
 `G_K × ℤ`. -/

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Distribution.ContDiffMapSupportedIn
+import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 
 /-!
 # Basic facts about functions supported in a compact set
@@ -19,6 +20,8 @@ compact set `K`.
   differentiable.
 * `ContDiffMapSupportedIn.eq_zero_of_not_finiteDimensional`: when `E` is infinite-dimensional,
   `𝓓^{n}_{K}(E, F)` is zero.
+* `ContDiffMapSupportedIn.exists_eqOn_one_of_subset_interior`: any compact subset of the
+  interior of `K` admits a cutoff supported in `K` and equal to one on that subset.
 * `ContDiffMapSupportedIn.structureMapCLM_apply_eq_zero_of_notMem`: the structure maps, that is
   the derivatives of `f ∈ 𝓓^{n}_{K}(E, F)`, vanish off `K`.
 * `ContDiffMapSupportedIn.isVonNBounded_iff`: bounded sets of `𝓓^{n}_{K}(E, F)` are those with
@@ -52,6 +55,22 @@ theorem eq_zero_of_not_finiteDimensional (hE : ¬FiniteDimensional ℝ E)
     (f : 𝓓^{n}_{K}(E, F)) : f = 0 :=
   DFunLike.coe_injective <|
     (f.hasCompactSupport.eq_zero_or_finiteDimensional ℝ f.continuous).resolve_right hE
+
+/-- A compact set `K` in the interior of a compact set `K'` has a `C^n` cutoff supported in `K'`
+and equal to one on `K`. In infinite dimension `K'` has empty interior (Riesz), so `K` is empty. -/
+theorem exists_eqOn_one_of_subset_interior [One F] {K' : Compacts E}
+    (h : (K : Set E) ⊆ interior K') : ∃ χ : 𝓓^{n}_{K'}(E, F), Set.EqOn χ 1 K := by
+  by_cases hE : FiniteDimensional ℝ E
+  swap
+  · exact ⟨0, fun x hx ↦ absurd (FiniteDimensional.of_totallyBounded_nhds ℝ
+      (mem_interior_iff_mem_nhds.1 (h hx)) K'.isCompact.totallyBounded) hE⟩
+  obtain ⟨ψ, hψ, -, hψ1, -, hψK'⟩ := K.isCompact.exists_contDiff_cutoff isOpen_interior h
+  have hs : Function.support (fun y ↦ ψ y • (1 : F)) ⊆ K' :=
+    (Function.support_smul_subset_left _ _).trans <|
+      (subset_tsupport _).trans (hψK'.trans interior_subset)
+  refine ⟨.of_support_subset ((hψ.of_le (by simp)).smul contDiff_const) hs, fun x hx ↦ ?_⟩
+  have hx1 : ψ x = 1 := interior_subset (hψ1 hx)
+  simp [coe_of_support_subset, hx1]
 
 variable (𝕜 : Type*) [NontriviallyNormedField 𝕜] [NormedSpace 𝕜 F] [SMulCommClass ℝ 𝕜 F]
 

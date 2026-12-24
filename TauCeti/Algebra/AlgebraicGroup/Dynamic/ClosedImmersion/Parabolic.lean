@@ -122,4 +122,14 @@ theorem unipotent_eq_comap_of_surjective (φ : H →ₐc[R] K) (hφ : Function.S
   ext g
   exact mem_unipotent_iff_of_surjective φ hφ l g
 
+/-- A coordinate map intertwining two cocharacters commutes with the dynamic limits. -/
+theorem mapDomain_limit_of_comp_eq (ψ : H →ₐc[R] K)
+    {l : K →ₐc[R] LaurentPolynomial R} {l' : H →ₐc[R] LaurentPolynomial R} (h : l.comp ψ = l')
+    (g : parabolic A l) :
+    BialgHom.mapDomain ψ (limit A l g) =
+      limit A l' ⟨BialgHom.mapDomain ψ g.val,
+        h ▸ mapDomain_mem_parabolic ψ l g.property⟩ := by
+  subst l'
+  exact mapDomain_limit ψ l g
+
 end BialgHom

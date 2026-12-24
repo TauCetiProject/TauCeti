@@ -307,7 +307,7 @@ private theorem exists_zigzagKoszulDifferential_eq_mul (v : V)
     (arrow G ((G.mem_neighborSet v j).1 j.property)) (by
       have h' : σ (ofArrow (arrow G ((G.mem_neighborSet v j).1 j.property))) *
           σ (vertexIdempotent k (vertex G v)) = 0 := congrArg Subtype.val h
-      rwa [← map_mul, ofArrow_mul_vertexIdempotent] at h')
+      rwa [← map_mul, ofArrow_mul_vertexIdempotent_self] at h')
   obtain ⟨φ, hφ⟩ := Module.Projective.exists_dual_eq_one k ht
   refine ⟨Pi.single (j : V) (φ.smulRight z), ?_⟩
   rw [coe_zigzagKoszulDifferential_apply, Finset.sum_eq_single j]
@@ -372,7 +372,7 @@ theorem exact_zigzagKoszulDifferential_zigzagKoszulAugmentation (v : V) :
         Submodule.coe_smul_of_tower, coe_zigzagProjectiveGenerator] at h3
     have he := zigzagVertexIdempotent_mem_zigzagIntegerGrade_zero k G v
     have h0 := decompose_eq_zero_of_mem_gradedPositiveMulIdeal
-      (fun p hp => zigzagIntegerGrade_eq_bot_of_neg k G hp) he hmem le_rfl
+      (fun p hp => zigzagIntegerGrade_eq_bot_of_neg k G hp) hmem le_rfl
     rw [DirectSum.decompose_of_mem_same _ (Submodule.smul_mem _ c he)] at h0
     have hc : c = 0 := (smul_eq_zero.1 h0).resolve_right (zigzagVertexIdempotent_ne_zero k G v)
     refine ⟨g, zigzagKoszulTerm_zero_ext k G ?_⟩

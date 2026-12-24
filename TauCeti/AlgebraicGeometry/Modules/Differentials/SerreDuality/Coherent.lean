@@ -9,7 +9,7 @@ public import TauCeti.AlgebraicGeometry.Modules.Differentials.SerreDuality.Basic
 public import TauCeti.AlgebraicGeometry.Curves.Cohomology.Basic
 public import TauCeti.AlgebraicGeometry.LineBundle.GlobalGeneration.Ample
 import TauCeti.AlgebraicGeometry.Cohomology.LongExactSequence
-import TauCeti.AlgebraicGeometry.Curves.TwoChartModel.ProjectiveEmbedding
+import TauCeti.AlgebraicGeometry.Curves.Projectivity
 import TauCeti.AlgebraicGeometry.Modules.FinitePresentation.Abelian
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveOver.Ample
 

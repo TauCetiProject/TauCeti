@@ -73,6 +73,8 @@ so it intertwines the two calculi (`ContinuousLinearMap.restrictScalars_cfc`).
   Hilbert space over `RCLike 𝕜`, as a `⋆`-algebra homomorphism over `ℝ`.
 * `ContinuousLinearMap.restrictScalars_cfc`: realification commutes with the continuous functional
   calculus.
+* `ContinuousLinearMap.IsPositive.adjoint_comp_cfc_sqrt`: `(C^{1/2})† C^{1/2} = C` for a positive
+  operator `C`.
 * `LinearIsometryEquiv.cfcₙ_conjStarAlgEquiv`, `LinearIsometryEquiv.posPart_conjStarAlgEquiv`,
   `LinearIsometryEquiv.negPart_conjStarAlgEquiv`: isometric conjugation commutes with the
   non-unital continuous functional calculus and with positive and negative parts.
@@ -275,6 +277,16 @@ theorem restrictScalars_cfc (f : ℝ → ℝ) (T : E →L[𝕜] E) :
 -- Loewner order: the positive operators are exactly the sums of operators `S† S`. Mathlib proves
 -- this from the real continuous functional calculus, which is now available for every `𝕜`.
 attribute [instance] instStarOrderedRingRCLike
+
+/-- **A positive operator is the Gram operator of its square root**: `(C^{1/2})† C^{1/2} = C`,
+where `C^{1/2} = cfc Real.sqrt C`. -/
+theorem IsPositive.adjoint_comp_cfc_sqrt {C : E →L[𝕜] E} (hC : C.IsPositive) :
+    adjoint (cfc Real.sqrt C) ∘L cfc Real.sqrt C = C := by
+  -- `C^{1/2}` is self-adjoint, and `√x * √x = x` on the spectrum of `C`, which is nonnegative.
+  conv_rhs => rw [← cfc_id' ℝ C hC.isSelfAdjoint]
+  rw [IsSelfAdjoint.cfc.adjoint_eq, ← mul_def, ← cfc_mul Real.sqrt Real.sqrt C]
+  exact cfc_congr fun x hx ↦
+    Real.mul_self_sqrt (spectrum_nonneg_of_nonneg (nonneg_iff_isPositive.2 hC) hx)
 
 end RCLike
 

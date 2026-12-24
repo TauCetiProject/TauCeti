@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Fourier.WeilIndex.Real
 public import Mathlib.LinearAlgebra.QuadraticForm.Signature
 public import Mathlib.LinearAlgebra.UnitaryGroup
-import Mathlib.MeasureTheory.Integral.Pi
+import Mathlib.Analysis.SpecialFunctions.Gaussian.FourierTransform
 import TauCeti.Basic.Real.Sign
 import TauCeti.LinearAlgebra.Matrix.BilinearForm
 import TauCeti.LinearAlgebra.Matrix.OrthogonalGroup.Basic
@@ -29,9 +29,10 @@ particular `|γ(Q)| = 1`, and `γ` is invariant under every isometry, since the 
 
 The computation has two steps.
 
-* For a diagonal form `∑ aᵢ xᵢ²` the damped integral factors over the coordinates (Fubini,
-  `MeasureTheory.integral_fintype_prod_volume_eq_prod`), each factor is the one-variable complex
-  Gaussian integral of `Real.integral_fourierChar_smul_proj_zero_zero_mul`, and
+* For a diagonal form `∑ aᵢ xᵢ²` the damped integral, also with a linear term `x · y`, factors
+  over the coordinates into one-variable complex Gaussian integrals
+  (`GaussianFourier.integral_cexp_neg_sum_mul_add`); for `y = 0` each factor is the integral of
+  `Real.integral_fourierChar_smul_proj_zero_zero_mul`, and
   `γ(∑ aᵢ xᵢ²) = ∏ exp (πi sgn(aᵢ) / 4)` (`Real.weilIndex_weightedSumSquares`).
 * An orthogonal change of variables `x ↦ U x` preserves Lebesgue measure
   (`Matrix.measurePreserving_mulVecLin_of_mem_orthogonalGroup`), the damping `exp (-π ε |x|²)`
@@ -46,6 +47,9 @@ The computation has two steps.
 
 * `Real.weilIndex_weightedSumSquares`: `γ(∑ aᵢ xᵢ²) = exp (πi (∑ sgn(aᵢ)) / 4)` when no `aᵢ` is
   zero.
+* `Real.weilIndex_weightedSumSquares_eq_prod`: `γ(∑ aᵢ xᵢ²) = ∏ γ(aᵢ x²)`.
+* `Real.integral_fourierChar_weightedSumSquares_add_dotProduct_mul`: the damped Gauss integral
+  of a diagonal form with a linear term `x · y`, as a product of one-variable Gaussian integrals.
 * `Real.weilIndex_comp_mulVecLin_of_mem_orthogonalGroup`: orthogonal invariance.
 * `Real.tendsto_integral_fourierChar_mul`: the damped integrals of a nondegenerate form converge,
   to `|det A|^{-1/2} γ(Q)`.
@@ -69,29 +73,53 @@ namespace Real
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 omit [DecidableEq ι] in
+/-- The damped Gauss integral of a diagonal form with a linear term: for `ε > 0`,
+`∫ 𝐞 (∑ aᵢ xᵢ² + x · y) exp (-π ε |x|²) dx` is
+`∏ (π / (π ε - 2πi aᵢ))^{1/2}` times `exp (-π ∑ yᵢ² / (ε - 2 aᵢ i))`. It factors over the
+coordinates into one-variable complex Gaussian integrals with a linear term. -/
+theorem integral_fourierChar_weightedSumSquares_add_dotProduct_mul (a : ι → ℝ) {ε : ℝ}
+    (hε : 0 < ε) (y : ι → ℝ) :
+    ∫ x : ι → ℝ, (𝐞 (QuadraticMap.weightedSumSquares ℝ a x + x ⬝ᵥ y) : ℂ) *
+        cexp (-(π * ε) * ∑ i, (x i : ℂ) ^ 2) =
+      (∏ i, (π / (π * ε - 2 * π * a i * I)) ^ (1 / 2 : ℂ)) *
+        cexp (-∑ i, π * (y i : ℂ) ^ 2 / (ε - 2 * a i * I)) := by
+  have hb (i : ι) : 0 < (π * ε - 2 * π * a i * I : ℂ).re := by
+    simpa using mul_pos Real.pi_pos hε
+  have hf : (fun x : ι → ℝ ↦ (𝐞 (QuadraticMap.weightedSumSquares ℝ a x + x ⬝ᵥ y) : ℂ) *
+        cexp (-(π * ε) * ∑ i, (x i : ℂ) ^ 2)) =
+      fun x ↦ cexp (-∑ i, (π * ε - 2 * π * a i * I) * (x i : ℂ) ^ 2 +
+        ∑ i, (2 * π * I * y i) * x i) := by
+    funext x
+    rw [fourierChar_apply, ← Complex.exp_add]
+    congr 1
+    simp only [QuadraticMap.weightedSumSquares_apply, smul_eq_mul, dotProduct]
+    push_cast
+    simp only [← Finset.sum_add_distrib, Finset.mul_sum, Finset.sum_mul, ← Finset.sum_neg_distrib]
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    ring
+  rw [hf, GaussianFourier.integral_cexp_neg_sum_mul_add hb, Finset.prod_mul_distrib,
+    ← Complex.exp_sum, ← Finset.sum_neg_distrib]
+  congr 2
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  have hne : (ε - 2 * a i * I : ℂ) ≠ 0 := by
+    intro h
+    have := congrArg Complex.re h
+    simp only [sub_re, ofReal_re, mul_re, re_ofNat, im_ofNat, ofReal_im, mul_im, I_re, I_im,
+      zero_re] at this
+    linarith
+  have hπ : (π : ℂ) ≠ 0 := ofReal_ne_zero.mpr Real.pi_ne_zero
+  rw [show (π * ε - 2 * π * a i * I : ℂ) = π * (ε - 2 * a i * I) by ring]
+  field_simp [hne, hπ]
+  linear_combination (4 * (y i : ℂ) ^ 2 / (ε - 2 * a i * I)) * I_sq
+
+omit [DecidableEq ι] in
 /-- The damped Gauss integral of a diagonal form factors over the coordinates:
 `∫ 𝐞 (∑ aᵢ xᵢ²) exp (-π ε |x|²) dx = ∏ (π / (π ε - 2πi aᵢ))^{1/2}`. -/
 theorem integral_fourierChar_weightedSumSquares_mul (a : ι → ℝ) {ε : ℝ} (hε : 0 < ε) :
     ∫ x : ι → ℝ, (𝐞 (QuadraticMap.weightedSumSquares ℝ a x) : ℂ) *
         cexp (-(π * ε) * ∑ i, (x i : ℂ) ^ 2) =
       ∏ i, (π / (π * ε - 2 * π * a i * I)) ^ (1 / 2 : ℂ) := by
-  have hf : (fun x : ι → ℝ ↦ (𝐞 (QuadraticMap.weightedSumSquares ℝ a x) : ℂ) *
-        cexp (-(π * ε) * ∑ i, (x i : ℂ) ^ 2)) =
-      fun x ↦ ∏ i, cexp (-(π * ε - 2 * π * a i * I) * (x i : ℂ) ^ 2) := by
-    funext x
-    rw [fourierChar_apply, ← Complex.exp_add, ← Complex.exp_sum]
-    congr 1
-    simp only [QuadraticMap.weightedSumSquares_apply, smul_eq_mul]
-    push_cast
-    rw [Finset.mul_sum, Finset.sum_mul, Finset.mul_sum, ← Finset.sum_add_distrib]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    ring
-  rw [hf, integral_fintype_prod_volume_eq_prod
-    (fun i (t : ℝ) ↦ cexp (-(π * ε - 2 * π * a i * I) * (t : ℂ) ^ 2))]
-  refine Finset.prod_congr rfl fun i _ ↦ ?_
-  have hb : 0 < (π * ε - 2 * π * a i * I : ℂ).re := by
-    simpa using mul_pos Real.pi_pos hε
-  exact integral_gaussian_complex hb
+  simpa using integral_fourierChar_weightedSumSquares_add_dotProduct_mul a hε 0
 
 omit [DecidableEq ι] in
 /-- For a diagonal form with no zero coefficient the damped Gauss integrals converge, to
@@ -128,33 +156,67 @@ theorem weilIndex_weightedSumSquares {a : ι → ℝ} (ha : ∀ i, a i ≠ 0) :
   push_cast
   rw [Finset.mul_sum, Finset.sum_div, Finset.sum_mul]
 
-/-- An orthogonal change of variables preserves the damped Gauss integrals. -/
-theorem integral_fourierChar_comp_mulVecLin_mul_of_mem_orthogonalGroup (Q : QuadraticForm ℝ (ι → ℝ))
-    {U : Matrix ι ι ℝ} (hU : U ∈ orthogonalGroup ι ℝ) (ε : ℝ) :
-    ∫ x : ι → ℝ, (𝐞 (Q.comp U.mulVecLin x) : ℂ) * cexp (-(π * ε) * ∑ i, (x i : ℂ) ^ 2) =
-      ∫ x : ι → ℝ, (𝐞 (Q x) : ℂ) * cexp (-(π * ε) * ∑ i, (x i : ℂ) ^ 2) := by
+/-- The real Weil index of a diagonal form is the product of its
+one-dimensional indices: `γ(∑ aᵢ xᵢ²) = ∏ γ(aᵢ x²)`. -/
+theorem weilIndex_weightedSumSquares_eq_prod {a : ι → ℝ} :
+    weilIndex (QuadraticMap.weightedSumSquares ℝ a) =
+      ∏ i, weilIndex (a i • QuadraticMap.proj (R := ℝ) (A := ℝ) (0 : Fin 1) 0) := by
+  by_cases ha : ∀ i, a i ≠ 0
+  · rw [weilIndex_weightedSumSquares ha]
+    simp_rw [weilIndex_smul_proj_zero_zero (ha _)]
+    rw [← Complex.exp_sum]
+    congr 1
+    push_cast
+    rw [Finset.mul_sum, Finset.sum_div, Finset.sum_mul]
+  · push Not at ha
+    obtain ⟨i, hi⟩ := ha
+    have hdet : ∏ j, 2 * a j = 0 :=
+      Finset.prod_eq_zero (Finset.mem_univ i) (by rw [hi, mul_zero])
+    rw [weilIndex_def, QuadraticMap.det_toMatrix'_polarBilin_weightedSumSquares, hdet]
+    simp only [abs_zero, sqrt_zero, Complex.ofReal_zero, zero_mul]
+    symm
+    apply Finset.prod_eq_zero (Finset.mem_univ i)
+    rw [hi, weilIndex_def, QuadraticMap.det_toMatrix'_polarBilin_smul_proj_zero_zero]
+    simp
+
+/-- An orthogonal change of variables in the damped Gauss integral with a linear term: for an
+orthogonal `U`, `x ↦ U x` preserves Lebesgue measure and the damping, and turns `Q x + x · y` into
+`Q (U x) + x · Uᵀ y`. -/
+theorem integral_fourierChar_comp_mulVecLin_add_dotProduct_mul_of_mem_orthogonalGroup
+    (Q : QuadraticForm ℝ (ι → ℝ)) {U : Matrix ι ι ℝ} (hU : U ∈ orthogonalGroup ι ℝ) (ε : ℝ)
+    (y : ι → ℝ) :
+    ∫ x : ι → ℝ, (𝐞 (Q.comp U.mulVecLin x + x ⬝ᵥ (Uᵀ *ᵥ y)) : ℂ) *
+        cexp (-(π * ε) * ∑ i, (x i : ℂ) ^ 2) =
+      ∫ x : ι → ℝ, (𝐞 (Q x + x ⬝ᵥ y) : ℂ) * cexp (-(π * ε) * ∑ i, (x i : ℂ) ^ 2) := by
   -- `Matrix.UnitaryGroup.toLinearEquiv ⟨U, hU⟩` is `Matrix.toLin' U`, i.e. `U.mulVecLin`, by
   -- definition.
   have hinj : Function.Injective U.mulVecLin := (UnitaryGroup.toLinearEquiv ⟨U, hU⟩).injective
   have hemb : MeasurableEmbedding U.mulVecLin :=
     (LinearMap.isClosedEmbedding_of_injective (LinearMap.ker_eq_bot.mpr hinj)).measurableEmbedding
   refine Eq.trans ?_ ((measurePreserving_mulVecLin_of_mem_orthogonalGroup hU).integral_comp hemb
-    fun x : ι → ℝ ↦ (𝐞 (Q x) : ℂ) * cexp (-(π * ε) * ∑ i, (x i : ℂ) ^ 2))
+    fun x : ι → ℝ ↦ (𝐞 (Q x + x ⬝ᵥ y) : ℂ) * cexp (-(π * ε) * ∑ i, (x i : ℂ) ^ 2))
   refine integral_congr_ae (Eventually.of_forall fun x ↦ ?_)
   have hsum : ∑ i, ((U *ᵥ x) i : ℂ) ^ 2 = ∑ i, (x i : ℂ) ^ 2 := by
     exact_mod_cast sum_mulVec_sq_of_mem_orthogonalGroup hU x
-  simp only [QuadraticMap.comp_apply, Matrix.mulVecLin_apply, hsum]
+  have hdot : (U *ᵥ x) ⬝ᵥ y = x ⬝ᵥ (Uᵀ *ᵥ y) := by
+    rw [dotProduct_comm, dotProduct_mulVec, ← mulVec_transpose, dotProduct_comm]
+  simp only [QuadraticMap.comp_apply, Matrix.mulVecLin_apply, hsum, hdot]
+
+/-- An orthogonal change of variables preserves the damped Gauss integrals. -/
+theorem integral_fourierChar_comp_mulVecLin_mul_of_mem_orthogonalGroup (Q : QuadraticForm ℝ (ι → ℝ))
+    {U : Matrix ι ι ℝ} (hU : U ∈ orthogonalGroup ι ℝ) (ε : ℝ) :
+    ∫ x : ι → ℝ, (𝐞 (Q.comp U.mulVecLin x) : ℂ) * cexp (-(π * ε) * ∑ i, (x i : ℂ) ^ 2) =
+      ∫ x : ι → ℝ, (𝐞 (Q x) : ℂ) * cexp (-(π * ε) * ∑ i, (x i : ℂ) ^ 2) := by
+  simpa using integral_fourierChar_comp_mulVecLin_add_dotProduct_mul_of_mem_orthogonalGroup Q hU ε 0
 
 /-- **Orthogonal invariance of the real Weil index.** For an orthogonal matrix `U`,
 `γ(Q ∘ U) = γ(Q)`. This holds whether or not the damped integrals converge. -/
 theorem weilIndex_comp_mulVecLin_of_mem_orthogonalGroup (Q : QuadraticForm ℝ (ι → ℝ))
     {U : Matrix ι ι ℝ} (hU : U ∈ orthogonalGroup ι ℝ) :
     weilIndex (Q.comp U.mulVecLin) = weilIndex Q := by
-  -- The factor `det U * det U = 1` drops out of the Gram determinant.
-  have hdet (A : Matrix ι ι ℝ) : (Uᵀ * A * U).det = A.det := by
-    rw [det_mul, det_mul, det_transpose]
-    linear_combination A.det * TauCeti.det_mul_self_of_mem_orthogonalGroup hU
-  rw [weilIndex_def, weilIndex_def, QuadraticMap.toMatrix'_polarBilin_comp_mulVecLin, hdet]
+  rw [weilIndex_def, weilIndex_def, QuadraticMap.toMatrix'_polarBilin_comp_mulVecLin,
+    det_conj_of_mul_eq_one ((mem_orthogonalGroup_iff' ι ℝ).1 hU)
+      ((mem_orthogonalGroup_iff ι ℝ).1 hU)]
   simp_rw [integral_fourierChar_comp_mulVecLin_mul_of_mem_orthogonalGroup Q hU]
 
 /-- **The real Weil index of a nondegenerate form.** `γ(Q) = exp (πi (p - q) / 4)` for `Q` of

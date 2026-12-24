@@ -227,6 +227,41 @@ theorem contMDiff_ofFn (k : ℕ∞ω) :
   exact ⟨continuous_ofFn.continuousAt,
     hTa.contDiffAt.congr_of_eventuallyEq (writtenInExtChartAt_ofFn_eventuallyEq hT)⟩
 
+/-- **Adjoining a moving point to a fixed tuple is holomorphic.** For a Hausdorff complex curve
+`α` and a fixed unordered tuple `s`, the map `a ↦ a ::ₛ s : α → Sym α (n + 1)` is `C^k`, for every
+`k` including `ω`, for the elementary-symmetric charts, also where `a` collides with a point of
+`s`. -/
+theorem contMDiff_cons_left (k : ℕ∞ω) (s : Sym α n) :
+    letI := symChartedSpace (K := ℂ) (α := α) (n := n + 1)
+    ContMDiff 𝓘(ℂ) 𝓘(ℂ, Fin (n + 1) → ℂ) k (fun a : α => a ::ₛ s) := by
+  let := symChartedSpace (K := ℂ) (α := α) (n := n + 1)
+  obtain ⟨f, rfl⟩ := ofFn_surjective s
+  have hcons : (fun a : α => a ::ₛ ofFn f) = ofFn ∘ fun a => (Fin.cons a f : Fin (n + 1) → α) :=
+    funext fun a => (ofFn_cons a f).symm
+  rw [hcons]
+  refine (contMDiff_ofFn k).comp (contMDiff_pi_iff.2 fun i => ?_)
+  induction i using Fin.cases with
+  | zero => simp only [Fin.cons_zero]; exact contMDiff_id
+  | succ j => simpa using contMDiff_const
+
+/-- **Moving `m` coinciding points together is holomorphic.** For a Hausdorff complex curve `α`, a
+fixed unordered tuple `s` and `m : ℕ`, the map `a ↦ (replicate m a).append s : α → Sym α (m + n)`,
+which adjoins the point `a` with multiplicity `m` to `s`, is `C^k`, for every `k` including `ω`, for
+the elementary-symmetric charts, also where `a` collides with a point of `s`. -/
+theorem contMDiff_replicate_append (k : ℕ∞ω) (m : ℕ) (s : Sym α n) :
+    letI := symChartedSpace (K := ℂ) (α := α) (n := m + n)
+    ContMDiff 𝓘(ℂ) 𝓘(ℂ, Fin (m + n) → ℂ) k (fun a : α => (replicate m a).append s) := by
+  let := symChartedSpace (K := ℂ) (α := α) (n := m + n)
+  obtain ⟨f, rfl⟩ := ofFn_surjective s
+  have happend : (fun a : α => (replicate m a).append (ofFn f)) =
+      ofFn ∘ fun a => (Fin.append (fun _ : Fin m => a) f : Fin (m + n) → α) :=
+    funext fun a => by simp [ofFn_const]
+  rw [happend]
+  refine (contMDiff_ofFn k).comp (contMDiff_pi_iff.2 fun i => ?_)
+  induction i using Fin.addCases with
+  | left j => simp only [Fin.append_left]; exact contMDiff_id
+  | right j => simp only [Fin.append_right]; exact contMDiff_const
+
 end Everywhere
 
 /-! ### Off the diagonal: the quotient map in charts -/

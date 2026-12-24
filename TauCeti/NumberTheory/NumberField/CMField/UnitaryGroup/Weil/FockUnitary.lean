@@ -24,14 +24,20 @@ for the signs `(w, i) ↦ s_i` (`TauCeti.fockBlockUnitary`).
 ## Main definitions
 
 * `TauCeti.fockUnitaryAt Φ w s`: the component at `w` of `g ∈ G_∞(s)` read through `Φ_w`, in the
-  unitary group `TauCeti.Fock.unitaryGroup s` of the Fock model.
+  unitary group `TauCeti.Fock.unitaryGroup s` of the Fock model, with topological group
+  isomorphism `TauCeti.fockUnitaryEquiv Φ s : G_∞(s) ≃ₜ* ∏_w U(s)`.
 * `TauCeti.fockBlockUnitary Φ s`: the block diagonal element `(Φ_w g_w)_w` of the unitary group of
   the Fock model on `ℂ^{Φ × ι}` attached to `g ∈ G_∞(s)`.
 
 ## Main results
 
 * `TauCeti.coe_fockUnitaryAt`: the transport does not change the matrix.
+* `TauCeti.transpose_inv_fockUnitaryAt_one`: for signs `+1`, the inverse transpose of a component is
+  its entrywise conjugate.
 * `TauCeti.continuous_fockUnitaryAt`: the component is continuous.
+* `TauCeti.fockUnitaryAt_ofPlaces`: the Fock unitary component of `Φ.ofPlaces s p` at `w`.
+* `TauCeti.fockUnitaryEquiv_apply`, `TauCeti.fockUnitaryEquiv_symm_apply`: evaluating
+  `fockUnitaryEquiv Φ s` and its inverse on components.
 * `TauCeti.multiplier_fockBlockUnitary`: the Fock multiplier of `(Φ_w g_w)_w` is
   `∏_w Δ_∞(Φ_w g_w)`.
 
@@ -42,6 +48,8 @@ for the signs `(w, i) ↦ s_i` (`TauCeti.fockBlockUnitary`).
 community Riemann Hypothesis repository (https://github.com/leanprover-community/riemann-hypothesis,
 commit `bc0e48a9c6`, Apache 2.0; it descends from https://github.com/lsernau/grh-lean). There the
 blocks are arbitrary unitary matrices; here they are the components `Φ_w g_w` of `g ∈ G_∞(s)`.
+`TauCeti.transpose_inv_fockUnitaryAt_one` is adapted from `New.coe_map_conj_inv_eq_transpose` in
+`src/Lib/Weil/CompactLift/ThetaKernelDefs.lean` of the same repository and commit.
 -/
 
 public noncomputable section
@@ -57,26 +65,69 @@ variable {E : Type*} [Field E] [CharZero E] [Algebra.IsIntegral ℚ E] [IsCMFiel
 
 /-- The component of `g ∈ G_∞(s)` at `w` read through `Φ_w`, as an element of the unitary group
 `TauCeti.Fock.unitaryGroup s` of the Fock model: `TauCeti.CMType.unitaryAt` followed by the
-identification of `U(diag s)(ℂ)` with `U(s)` (`TauCeti.Fock.signMatrix_eq_diagonal`). -/
+identification `TauCeti.Fock.signMatrixEquiv` of `U(diag s)(ℂ)` with `U(s)`. -/
 def fockUnitaryAt (Φ : CMType E) (w : InfinitePlace E) (s : ι → ℤˣ) :
     infiniteAdelicUnitaryGroup E s →* Fock.unitaryGroup s :=
-  (MulEquiv.subgroupCongr
-    (congrArg unitaryGroupOf (Fock.signMatrix_eq_diagonal s)).symm).toMonoidHom.comp
-      (Φ.unitaryAt w s)
+  (Fock.signMatrixEquiv s).toMonoidHom.comp (Φ.unitaryAt w s)
 
 /-- The transport to `U(s)` does not change the matrix. -/
 @[simp]
 theorem coe_fockUnitaryAt (Φ : CMType E) (w : InfinitePlace E) {s : ι → ℤˣ}
     (g : infiniteAdelicUnitaryGroup E s) :
     (fockUnitaryAt Φ w s g : GL ι ℂ) = Φ.unitaryAt w s g := by
-  rw [fockUnitaryAt, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, MulEquiv.subgroupCongr_apply]
+  simp [fockUnitaryAt]
+
+/-- For signs `+1`, the inverse transpose of a component of a real point is its entrywise
+conjugate. -/
+theorem transpose_inv_fockUnitaryAt_one (Φ : CMType E) (w : InfinitePlace E)
+    (x : infiniteAdelicUnitaryGroup E (1 : ι → ℤˣ)) :
+    ((fockUnitaryAt Φ w 1 x : GL ι ℂ)⁻¹ : GL ι ℂ).valᵀ =
+      (GeneralLinearGroup.map (starRingEnd ℂ) (Φ.unitaryAt w 1 x : GL ι ℂ)).val := by
+  rw [val_inv_of_mem_unitaryGroupOf Fock.isUnit_signMatrix (fockUnitaryAt Φ w 1 x).property]
+  ext i j
+  simp [Fock.signMatrix_one, star_eq_conjTranspose]
 
 /-- The component of `G_∞(s)` at `w`, read in `U(s)` through `Φ_w`, is continuous. -/
 @[fun_prop]
 theorem continuous_fockUnitaryAt (Φ : CMType E) (w : InfinitePlace E) (s : ι → ℤˣ) :
     Continuous (fockUnitaryAt Φ w s) :=
-  continuous_induced_rng.2 <| (continuous_subtypeVal.comp (Φ.continuous_unitaryAt w s)).congr
-    fun g ↦ (coe_fockUnitaryAt Φ w g).symm
+  (Fock.signMatrixEquiv s).continuous.comp (Φ.continuous_unitaryAt w s)
+
+/-- The Fock unitary component of `Φ.ofPlaces s p` at `w` is `Fock.signMatrixEquiv s (p w)`. -/
+@[simp]
+theorem fockUnitaryAt_ofPlaces (Φ : CMType E) (w : InfinitePlace E) (s : ι → ℤˣ)
+    (p : InfinitePlace E → unitaryGroupOf (diagonal fun i ↦ ((s i : ℤ) : ℂ))) :
+    fockUnitaryAt Φ w s (Φ.ofPlaces s p) = Fock.signMatrixEquiv s (p w) := by
+  simp [fockUnitaryAt]
+
+/-- The **product identification of `G_∞(s)` through a CM type `Φ`**: the topological group
+isomorphism `G_∞(s) ≃ₜ* ∏_w U(s)` whose `w`-th component is `TauCeti.fockUnitaryAt Φ w s`. -/
+def fockUnitaryEquiv (Φ : CMType E) (s : ι → ℤˣ) :
+    infiniteAdelicUnitaryGroup E s ≃ₜ* (InfinitePlace E → Fock.unitaryGroup s) :=
+  (Φ.placeEquiv s).trans
+    { MulEquiv.piCongrRight fun _ ↦ (Fock.signMatrixEquiv s).toMulEquiv with
+      continuous_toFun := continuous_pi fun w ↦
+        (Fock.signMatrixEquiv s).continuous.comp (continuous_apply w)
+      continuous_invFun := continuous_pi fun w ↦
+        (Fock.signMatrixEquiv s).symm.continuous.comp (continuous_apply w) }
+
+/-- Evaluating `fockUnitaryEquiv Φ s` at an infinite place `w` gives `fockUnitaryAt Φ w s`. -/
+@[simp]
+theorem fockUnitaryEquiv_apply (Φ : CMType E) (s : ι → ℤˣ)
+    (g : infiniteAdelicUnitaryGroup E s) (w : InfinitePlace E) :
+    fockUnitaryEquiv Φ s g w = fockUnitaryAt Φ w s g := by
+  simp [fockUnitaryEquiv, fockUnitaryAt]
+
+/-- The inverse of `fockUnitaryEquiv Φ s` reconstructs the archimedean element from its Fock
+unitary components via `Φ.ofPlaces` and `(Fock.signMatrixEquiv s).symm`. -/
+@[simp]
+theorem fockUnitaryEquiv_symm_apply (Φ : CMType E) (s : ι → ℤˣ)
+    (h : InfinitePlace E → Fock.unitaryGroup s) :
+    (fockUnitaryEquiv Φ s).symm h = Φ.ofPlaces s fun w ↦ (Fock.signMatrixEquiv s).symm (h w) := by
+  apply (fockUnitaryEquiv Φ s).injective
+  funext w
+  rw [ContinuousMulEquiv.apply_symm_apply]
+  simp
 
 end Component
 

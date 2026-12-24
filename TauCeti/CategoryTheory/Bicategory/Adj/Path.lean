@@ -133,6 +133,17 @@ theorem evalAdjunction_toPath_comp_toPath (f : Adj.Hom a b) (g : Adj.Hom b c) :
       (@Quiver.Hom.toPath B (adjunctionQuiver B) b c g)).evalAdjunction =
       (f : (⟨a⟩ : Adj B) ⟶ ⟨b⟩) ≫ g := (rfl)
 
+/-- Evaluating the binary path `[f, g]` of specified adjunctions gives left adjoint
+`f.l ≫ g.l` and right adjoint `g.r ≫ f.r`, in that order. -/
+example (f : Adj.Hom a b) (g : Adj.Hom b c) :
+    (@comp B (adjunctionQuiver B) _ _ _
+        (@Quiver.Hom.toPath B (adjunctionQuiver B) a b f)
+        (@Quiver.Hom.toPath B (adjunctionQuiver B) b c g)).evalAdjunction.l = f.l ≫ g.l ∧
+      (@comp B (adjunctionQuiver B) _ _ _
+        (@Quiver.Hom.toPath B (adjunctionQuiver B) a b f)
+        (@Quiver.Hom.toPath B (adjunctionQuiver B) b c g)).evalAdjunction.r = g.r ≫ f.r :=
+  ⟨rfl, rfl⟩
+
 /-- In a strict bicategory, composing specified adjunction edges agrees with path
 evaluation, including the full unit and counit data. -/
 theorem composePath_eq_evalAdjunction [Bicategory.Strict B]

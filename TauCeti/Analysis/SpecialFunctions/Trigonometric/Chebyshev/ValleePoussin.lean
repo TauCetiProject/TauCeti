@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Polynomial.BestApproximation
-public import TauCeti.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Series
+public import TauCeti.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Series.Basic
 import Mathlib.Algebra.BigOperators.Expect
 import Mathlib.Algebra.Polynomial.Eval.SMul
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.FejerSum

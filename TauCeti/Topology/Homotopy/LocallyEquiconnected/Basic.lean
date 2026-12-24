@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.Affine
+public import Mathlib.Topology.Algebra.IsOpenUnits
 public import TauCeti.AlgebraicTopology.SemilocallySimplyConnected.Basic
 public import TauCeti.Topology.Compactness.Compact
 public import TauCeti.Topology.Homotopy.LocallyContractible
@@ -35,10 +36,10 @@ This file proves:
   (`TauCeti.LocallyEquiconnectedSpace.of_retract`): if `e : Y → X` is continuous and
   `r : X → Y` is continuous on an open set `U ⊇ range e` with `r ∘ e = id`, then `Y` is locally
   equiconnected. Consequently so are homeomorphic copies
-  (`Homeomorph.locallyEquiconnectedSpace`) and open subsets
-  (`IsOpen.locallyEquiconnectedSpace`);
+  (`Homeomorph.locallyEquiconnectedSpace`), open subsets (`IsOpen.locallyEquiconnectedSpace`)
+  and spaces with an open embedding into one (`Topology.IsOpenEmbedding.locallyEquiconnectedSpace`);
 * subsingletons and real topological vector spaces, through straight segments, are locally
-  equiconnected.
+  equiconnected, and so are the units of a locally equiconnected monoid with open units.
 
 ## Main definitions
 
@@ -223,5 +224,17 @@ theorem _root_.IsOpen.locallyEquiconnectedSpace [LocallyEquiconnectedSpace X] {s
     refine continuousOn_iff_continuous_domRestrict.mpr (continuous_id.congr fun x => ?_)
     simp [r, x.property]
   exact .of_retract continuous_subtypeVal hs (by simp) hr fun y => by simp [r, y.property]
+
+/-- A space with an open embedding into a locally equiconnected space is locally equiconnected. -/
+theorem _root_.Topology.IsOpenEmbedding.locallyEquiconnectedSpace [LocallyEquiconnectedSpace Y]
+    {f : X → Y} (hf : Topology.IsOpenEmbedding f) : LocallyEquiconnectedSpace X :=
+  haveI := hf.isOpen_range.locallyEquiconnectedSpace
+  hf.isEmbedding.toHomeomorph.symm.locallyEquiconnectedSpace
+
+/-- The units of a locally equiconnected monoid with open units are locally equiconnected, being
+an open subspace. For instance, the general linear group of a real Banach algebra. -/
+instance _root_.Units.instLocallyEquiconnectedSpace {M : Type*} [Monoid M] [TopologicalSpace M]
+    [IsOpenUnits M] [LocallyEquiconnectedSpace M] : LocallyEquiconnectedSpace Mˣ :=
+  (IsOpenUnits.isOpenEmbedding_unitsVal (M := M)).locallyEquiconnectedSpace
 
 end TauCeti

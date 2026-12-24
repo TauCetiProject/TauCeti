@@ -36,7 +36,8 @@ and fullness of its range. A discrete subgroup containing a full lattice is a fu
 is a discrete subgroup of finite index in one (`IsZLattice.of_relIndex_ne_zero`); conversely, a
 full lattice has finite index in every discrete subgroup containing it
 (`IsZLattice.relIndex_ne_zero_of_le`). At most `dim E` vectors whose integer span contains a full
-lattice are linearly independent (`IsZLattice.linearIndependent_of_le_span`).
+lattice are linearly independent (`IsZLattice.linearIndependent_of_le_span`), and a full lattice
+is finite only in the zero space (`IsZLattice.finite_iff_subsingleton`).
 
 For a finite index type `d`, the integer vectors `d → ℤ` are the standard lattice
 `ℤ^d ⊆ ℝ^d`, so sums over them can be read as sums over that lattice
@@ -49,8 +50,8 @@ For a finite index type `d`, the integer vectors `d → ℤ` are the standard la
 * `ZSpan.convex_fundamentalDomain`: the fundamental domain of a real basis is convex.
 * `ZSpan.eq_of_sub_mem_fundamentalDomain`: two integer-span translates placing a point in the
   fundamental domain are equal.
-* `ZSpan.fundamentalDomain_pi_basis`: the fundamental domain of a product basis is the product of
-  the fundamental domains.
+* `ZSpan.fundamentalDomain_prod`, `ZSpan.fundamentalDomain_pi_basis`: the fundamental domain of a
+  product basis is the product of the fundamental domains.
 * `Module.Basis.addHaar_eq_measure_fundamentalDomain_mul_volume_image`: `μ s` is the measure of
   the fundamental domain of `b` times the Lebesgue measure of the coordinate image of `s`.
 * `TauCeti.exists_isAddFundamentalDomain_convex_le_measure`: a finite-dimensional real space is
@@ -121,7 +122,7 @@ theorem _root_.ZSpan.eq_of_sub_mem_fundamentalDomain (β : Basis ι ℝ E)
   obtain ⟨b, hb⟩ := (β.mem_span_iff_repr_mem ℤ _).1 hw₂ i
   have h₁i := (ZSpan.mem_fundamentalDomain β).1 h₁ i
   have h₂i := (ZSpan.mem_fundamentalDomain β).1 h₂ i
-  simp only [map_sub, Finsupp.sub_apply, ← ha, ← hb, eq_intCast, Set.mem_Ico] at h₁i h₂i ⊢
+  simp only [map_sub, sub_apply, ← ha, ← hb, eq_intCast, Set.mem_Ico] at h₁i h₂i ⊢
   have h₃ : (a : ℝ) < b + 1 := by linarith [h₁i.1, h₁i.2, h₂i.1, h₂i.2]
   have h₄ : (b : ℝ) < a + 1 := by linarith [h₁i.1, h₁i.2, h₂i.1, h₂i.2]
   have h₅ : a < b + 1 := by exact_mod_cast h₃
@@ -156,6 +157,16 @@ theorem _root_.Module.Basis.addHaar_eq_measure_fundamentalDomain_mul_volume_imag
     simp
   rw [hμ s, hμ, hF, Real.volume_pi_Ico]
   simp
+
+/-- The half-open fundamental domain of a product basis is the product of the two
+half-open fundamental domains. -/
+@[simp] theorem _root_.ZSpan.fundamentalDomain_prod {ι κ E F : Type*}
+    [NormedAddCommGroup E] [NormedAddCommGroup F] {K : Type*} [NormedField K] [LinearOrder K]
+    [NormedSpace K E] [NormedSpace K F] (b : Basis ι K E) (c : Basis κ K F) :
+    ZSpan.fundamentalDomain (b.prod c) =
+      ZSpan.fundamentalDomain b ×ˢ ZSpan.fundamentalDomain c := by
+  ext
+  simp [Sum.forall]
 
 /-- The fundamental domain of a product basis `Pi.basis b` is the product of the fundamental
 domains of the factors `b i`. -/
@@ -424,6 +435,23 @@ theorem _root_.IsZLattice.linearIndependent_of_le_span {K : Type*} [NormedField 
     rw [← IsZLattice.span_top (K := K) (L := L), Submodule.span_le]
     exact fun x hx ↦ Submodule.span_le_restrictScalars ℤ K _ (hv hx)
   exact linearIndependent_of_top_le_span_of_card_le_finrank hspan hcard
+
+/-- **A full lattice over a field of characteristic zero is finite exactly when the space is
+zero.** -/
+theorem _root_.IsZLattice.finite_iff_subsingleton {K : Type*} [NormedField K] [CharZero K]
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace K E] (L : Submodule ℤ E) [DiscreteTopology L]
+    [IsZLattice K L] : Finite L ↔ Subsingleton E := by
+  refine ⟨fun _ ↦ ?_, fun _ ↦ inferInstance⟩
+  have hL (x : E) (hx : x ∈ L) : x = 0 := by
+    obtain ⟨n, hn, hnx⟩ := (isOfFinAddOrder_of_finite (⟨x, hx⟩ : L)).exists_nsmul_eq_zero
+    have h : n • x = 0 := congrArg Subtype.val hnx
+    rw [← Nat.cast_smul_eq_nsmul K] at h
+    exact (smul_eq_zero.mp h).resolve_left (Nat.cast_ne_zero.mpr hn.ne')
+  have hle : (⊤ : Submodule K E) ≤ ⊥ := by
+    rw [← IsZLattice.span_top (K := K) (L := L), ← Submodule.span_zero_singleton K]
+    exact Submodule.span_mono hL
+  exact (Submodule.subsingleton_iff K).mp
+    (subsingleton_iff_bot_eq_top.mp (le_antisymm hle bot_le).symm)
 
 variable (K : Type*) [NormedField K] [LinearOrder K] [IsStrictOrderedRing K] [HasSolidNorm K]
   [FloorRing K] {E : Type u} [NormedAddCommGroup E] [NormedSpace K E] [FiniteDimensional K E]

@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Probability.Process.Adapted
 public import Mathlib.Probability.Process.Stopping
-import TauCeti.MeasureTheory.Measure.Smul
+import TauCeti.Data.Nat.Count
 
 /-!
 # Sampling a filtration
@@ -22,7 +22,13 @@ discrete-time martingale results to be applied to the sampled processes. Convers
 time of the sampled filtration, read through the time map, is a stopping time of the original
 filtration (`MeasureTheory.IsStoppingTime.map`), and stopping the sampled process at it gives the
 original process stopped at the mapped time (`MeasureTheory.stoppedValue_comp_of_ne_top`).
+In the other direction, the number of times of a finite grid which are strictly before a stopping
+time is a stopping time of the sampled filtration (`MeasureTheory.IsStoppingTime.count_comp`).
 Sampling at later times preserves stopping times (`MeasureTheory.IsStoppingTime.comp_of_le`).
+A filtration `F` indexed by `ℕ` read along `Int.toNat` is the filtration `F.compToNat` indexed
+by `ℤ` (`MeasureTheory.Filtration.compToNat`); reading it back along the inclusion `ℕ → ℤ` recovers
+`F` (`MeasureTheory.Filtration.compToNat_comp_natCast`) and its tail σ-algebra is `F 0`
+(`MeasureTheory.Filtration.iInf_toNat`).
 Sampling along a time map tending to infinity keeps the supremum of the filtration
 (`MeasureTheory.Filtration.iSup_comp_of_tendsto_atTop`). When the trim is sigma-finite at one
 time, sampling at or after that time gives a sigma-finite filtration
@@ -60,7 +66,7 @@ filtration. -/
 instance {μ : Measure Ω} (ℱ : Filtration ι m) [SigmaFiniteFiltration μ ℱ] (c : NNReal) :
     SigmaFiniteFiltration (c • μ) ℱ where
   SigmaFinite i := by
-    rw [Measure.trim_smul]
+    rw [trim_smul]
     infer_instance
 
 /-- If the trim at time `n` is sigma-finite, sampling at times at least `n` gives a sigma-finite
@@ -117,6 +123,33 @@ theorem comp_mono {τ : κ → ι} (hτ : Monotone τ) :
     Monotone (fun ℱ : Filtration ι m ↦ ℱ.comp hτ) :=
   fun _ _ h n ↦ h (τ n)
 
+/-- The filtration `j ↦ F j.toNat` indexed by `ℤ` read from a filtration `F` indexed by `ℕ`. It
+is constant, equal to `F 0`, up to time `0`. -/
+abbrev compToNat (F : Filtration ℕ m) : Filtration ℤ m :=
+  F.comp fun _ _ h ↦ Int.toNat_le_toNat h
+
+@[simp]
+theorem compToNat_apply (F : Filtration ℕ m) (j : ℤ) : F.compToNat j = F j.toNat :=
+  comp_apply _ _ _
+
+/-- Reading `F.compToNat` back along the inclusion `ℕ → ℤ` recovers `F`. -/
+@[simp]
+theorem compToNat_comp_natCast (F : Filtration ℕ m) : F.compToNat.comp Nat.mono_cast = F := by
+  refine Filtration.ext <| funext fun n ↦ ?_
+  simp only [comp_apply, compToNat_apply, Int.toNat_natCast]
+
+/-- The tail σ-algebra `⨅ j, F j.toNat` of `F.compToNat` is `F 0`. It is stated with the left-hand
+side `⨅ j, F.compToNat j` already in simp normal form (`compToNat_apply`). -/
+@[simp]
+theorem iInf_toNat (F : Filtration ℕ m) : ⨅ j : ℤ, F j.toNat = F 0 :=
+  le_antisymm (iInf_le_of_le 0 (by simp))
+    (le_iInf fun j ↦ by simpa using F.mono (Nat.zero_le j.toNat))
+
+/-- Reading a σ-finite filtration indexed by `ℕ` along `Int.toNat` keeps it σ-finite. -/
+instance sigmaFiniteFiltration_compToNat {μ : Measure Ω} (F : Filtration ℕ m)
+    [SigmaFiniteFiltration μ F] : SigmaFiniteFiltration μ F.compToNat :=
+  instSigmaFiniteFiltrationComp F _
+
 end MeasureTheory.Filtration
 
 namespace MeasureTheory
@@ -164,6 +197,24 @@ theorem IsStoppingTime.map (hτ : Monotone τ) {σ : Ω → WithTop κ}
   rw [hset]
   exact MeasurableSet.biUnion (Set.to_countable _) fun k hk ↦
     ℱ.mono hk _ (hσ.measurableSet_eq_of_countable k)
+
+/-- For a monotone grid `g`, the number of indices `k < N` such that `g k` is strictly before a
+stopping time `σ` is a stopping time of the filtration sampled along `g`. When `σ ≤ g N`, it is the
+index of the first grid time at or after `σ`. -/
+theorem IsStoppingTime.count_comp {ι : Type*} [LinearOrder ι] {ℱ : Filtration ι m} {g : ℕ → ι}
+    (hg : Monotone g) {σ : Ω → WithTop ι} (hσ : IsStoppingTime ℱ σ) (N : ℕ) :
+    IsStoppingTime (ℱ.comp hg)
+      (fun ω ↦ (Nat.count (fun k ↦ (g k : WithTop ι) < σ ω) N : WithTop ℕ)) := by
+  intro j
+  have hiff (ω : Ω) : Nat.count (fun k ↦ (g k : WithTop ι) < σ ω) N ≤ j ↔
+      (j < N → σ ω ≤ g j) := by
+    have hp : Antitone fun k ↦ (g k : WithTop ι) < σ ω := fun _ _ hkl h ↦
+      (WithTop.coe_le_coe.2 (hg hkl)).trans_lt h
+    rw [← not_lt, Nat.lt_count_iff_of_antitone hp, not_and, not_lt]
+  simp only [Nat.cast_withTop, WithTop.coe_le_coe, hiff, Filtration.measurableSet_comp_iff]
+  by_cases hj : j < N
+  · simpa [hj] using hσ (g j)
+  · simp [hj]
 
 omit [Preorder ι] [PartialOrder κ] [Countable κ] in
 /-- Stopping a sampled process at a finite time is stopping the original process at the

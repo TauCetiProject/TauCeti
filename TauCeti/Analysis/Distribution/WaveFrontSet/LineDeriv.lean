@@ -125,9 +125,7 @@ theorem IsMicrolocallySmoothAt.lineDerivOp (hT : T.IsMicrolocallySmoothAt x ξ) 
     obtain ⟨φ, hφ, -⟩ := isMicrolocallySmoothAt_iff.1 hT
     exact φ.tsupport_subset (subset_tsupport _ hφ)
   obtain ⟨U, hU, Γ, hΓ, hξ, hcone, hdecay⟩ := hT.exists_nhds_cone
-  obtain ⟨φ, hφU, hφx⟩ := exists_tsupport_subset_apply_eq (n := ⊤)
-    (inter_mem hU (Ω.isOpen.mem_nhds hx)) inter_subset_right (1 : ℂ)
-  have hφU' : tsupport φ ⊆ U := hφU.trans inter_subset_left
+  obtain ⟨φ, hφU', hφx⟩ := exists_tsupport_subset_apply_eq (n := ⊤) hU hx (1 : ℂ)
   refine isMicrolocallySmoothAt_iff.2 ⟨φ, by simp [hφx], Γ, hΓ, hξ, hcone, fun N ↦ ?_⟩
   -- Both terms of `localFourier_lineDerivOp` decay; the factor `⟪v, η⟫` costs one order.
   obtain ⟨C₁, hC₁⟩ := hdecay φ hφU' (N + 1)
@@ -171,9 +169,9 @@ smooth complex coefficients. -/
 theorem waveFrontSet_sum_smul_smulLeftCLM_iteratedLineDerivOp_subset {ι : Type*}
     (s : Finset ι) (c : ι → ℂ) {a : ι → E → ℝ} (ha : ∀ i, ContDiff ℝ ∞ (a i)) {k : ι → ℕ}
     (m : ∀ i, Fin (k i) → E) (T : 𝓓'(Ω, ℂ)) :
-    (∑ i ∈ s, c i • smulLeftCLM (ha i) (∂^{m i} T)).waveFrontSet ⊆ T.waveFrontSet :=
+    (∑ i ∈ s, c i • smulLeftCLM Ω ℂ ⊤ (a i) (∂^{m i} T)).waveFrontSet ⊆ T.waveFrontSet :=
   (waveFrontSet_sum_subset s _).trans <| iUnion₂_subset fun i _ ↦
-    (waveFrontSet_smul_subset _ _).trans <| (waveFrontSet_smulLeftCLM_subset _ _).trans <|
+    (waveFrontSet_smul_subset _ _).trans <| (waveFrontSet_smulLeftCLM_subset _ (ha i)).trans <|
       inter_subset_left.trans (waveFrontSet_iteratedLineDerivOp_subset T (m i))
 
 /-- **Constant-coefficient differential operators do not enlarge the wave front set**: for

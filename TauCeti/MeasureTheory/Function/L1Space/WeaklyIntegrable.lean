@@ -15,7 +15,9 @@ A function `f : S → X` into a normed space is weakly integrable (`TauCeti.Weak
 of `f` itself is required. Bochner-integrable functions are weakly integrable
 (`MeasureTheory.Integrable.weaklyIntegrable`), and weak integrability is preserved by sums,
 scalar multiples, multiplication by essentially bounded scalar functions,
-almost-everywhere equality, restriction of the measure and bounded linear maps.
+almost-everywhere equality, restriction of the measure and bounded linear maps. A function whose
+scalar tests lie in `Lᵖ` becomes weakly integrable after multiplication by any scalar function in
+`L^q`, for conjugate exponents `p` and `q` (`TauCeti.weaklyIntegrable_smul_of_memLp`).
 
 The weak, Dunford and weak-star set integrals of weakly integrable functions are developed in
 `TauCeti.MeasureTheory.Integral.WeakIntegral`.
@@ -88,13 +90,23 @@ theorem WeaklyIntegrable.const_smul (hf : WeaklyIntegrable 𝕜 f μ) (c : 𝕜)
     WeaklyIntegrable 𝕜 (c • f) μ :=
   fun x' ↦ by simpa using (hf x').const_mul c
 
+/-- If every scalar test `x' ∘ f` lies in `Lᵖ(μ)` and `φ ∈ L^q(μ)` for the conjugate exponent `q`,
+then `φ • f` is weakly integrable, by Hölder's inequality. Neither measurability of `f` nor
+completeness of `X` is needed; for `𝕜 = ℝ` or `ℂ`, `1 < p` (equivalently `q < ∞`), an almost
+everywhere strongly measurable `f` and a complete `X`, the function `φ • f` is even Pettis
+integrable (`TauCeti.pettisIntegrable_smul_of_weak_memLp`). -/
+theorem weaklyIntegrable_smul_of_memLp {p q : ℝ≥0∞} [p.HolderConjugate q]
+    (hfp : ∀ x' : StrongDual 𝕜 X, MemLp (fun s ↦ x' (f s)) p μ) {φ : S → 𝕜} (hφ : MemLp φ q μ) :
+    WeaklyIntegrable 𝕜 (fun s ↦ φ s • f s) μ :=
+  fun x' ↦ by
+    simp only [map_smul, smul_eq_mul]
+    exact hφ.integrable_mul (hfp x')
+
 /-- Multiplying a weakly integrable function by an essentially bounded scalar function keeps it
 weakly integrable. -/
 theorem WeaklyIntegrable.smul_of_top_right (hf : WeaklyIntegrable 𝕜 f μ) {φ : S → 𝕜}
     (hφ : MemLp φ ∞ μ) : WeaklyIntegrable 𝕜 (φ • f) μ :=
-  fun x' ↦ by
-    simp only [Pi.smul_apply', map_smul, smul_eq_mul]
-    exact (hf x').mul_of_top_right hφ
+  weaklyIntegrable_smul_of_memLp (p := 1) (fun x' ↦ memLp_one_iff_integrable.2 (hf x')) hφ
 
 /-- A weakly integrable function is weakly integrable for every restriction of the measure. -/
 theorem WeaklyIntegrable.restrict (hf : WeaklyIntegrable 𝕜 f μ) (A : Set S) :

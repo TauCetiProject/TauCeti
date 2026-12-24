@@ -15,7 +15,7 @@ import TauCeti.Analysis.InnerProductSpace.Harmonic.MeanValue.Converse
 import TauCeti.Analysis.InnerProductSpace.Laplacian.StrongMaximumPrinciple
 import TauCeti.Analysis.PDE.PoissonIntegral.Ball
 import TauCeti.MeasureTheory.Group.Integral
-import TauCeti.MeasureTheory.Integral.SubMeanValue
+import TauCeti.MeasureTheory.Integral.SubMeanValue.Basic
 
 /-!
 # Continuous subharmonic functions

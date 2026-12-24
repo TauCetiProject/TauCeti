@@ -32,6 +32,10 @@ weight vector of a rational representation is seen to be an eigenvector of `Eᵢ
   weight-torus cocharacter differential over any coefficient algebra.
 * `weightCocharacter_apply_X`: the coordinate morphism of the weight cocharacter
   `t ↦ diag(t ^ w a)` of `GL_N` on the generic matrix entries.
+* `cocharacter_diagonalTorusCoordinateMap`: a cocharacter of the diagonal torus, composed with
+  the inclusion of the torus in `GL_N`, is the weight cocharacter of its weights.
+* `weightSpace_diagonalTorus_le_cocharacterWeightSpace_weightCocharacter`: a weight cocharacter
+  acts on a vector of torus weight `x` through its pairing with `x`.
 * `tangentMatrix_derivationComp_weightCocharacter`: its differential, the diagonal matrix of the
   weights `w a` times the tangent parameter.
 -/
@@ -66,6 +70,51 @@ theorem weightCocharacter_apply_X (w : Fin N → ℤ) (a b : Fin N) :
     pointToGeneralLinear_apply, BialgHom.coe_toAlgHom, MultiplicativeGroup.pointsMulEquiv_apply,
     Matrix.GeneralLinearGroup.coe_diagonal_apply_apply, weightDiagonalUnits_apply] at h
   rw [h, ← laurentEval_T (R := R), laurentEval_laurentEvalEquiv_symm, AlgHom.id_apply]
+
+/-- **The cocharacters of the diagonal torus of `GL_N` are the weight cocharacters**: the
+cocharacter `ψ` of the diagonal torus, followed by the inclusion into `GL_N`, is
+`t ↦ diag(t ^ w a)`, where `w a` is the pairing of `ψ` with the `a`-th coordinate character. -/
+@[simp]
+theorem cocharacter_diagonalTorusCoordinateMap
+    (ψ : Multiplicative (ULift.{u} (Fin N) →₀ ℤ) →* Multiplicative ℤ) :
+    (diagonalTorusCoordinateMap (R := R) (N := N)).hom.cocharacter ψ =
+      weightCocharacter (R := R) fun a ↦
+        (ψ (Multiplicative.ofAdd (Finsupp.single (ULift.up a) 1))).toAdd := by
+  refine coordinateHopfAlgebra_bialgHom_ext R N fun a b ↦ ?_
+  rw [weightCocharacter_apply_X, ← BialgHom.cocharacter_id_comp, BialgHom.comp_apply,
+    diagonalTorusCoordinateMap_X]
+  split_ifs <;> simp only [BialgHom.cocharacter_id_single, LaurentPolynomial.T, map_zero]
+
+/-- The cocharacter of the diagonal torus of `GL_N` with coordinates `w` is the weight
+cocharacter `t ↦ diag(t ^ w a)`. -/
+theorem cocharacter_diagonalTorusCoordinateMap_cocharEquiv_symm (w : Fin N → ℤ) :
+    (diagonalTorusCoordinateMap (R := R) (N := N)).hom.cocharacter
+        (SplitTorus.cocharEquiv.symm fun a ↦ w a.down) =
+      weightCocharacter (R := R) w := by
+  rw [cocharacter_diagonalTorusCoordinateMap]
+  congr 1
+  funext a
+  rw [← SplitTorus.cocharEquiv_apply, Equiv.apply_symm_apply]
+
+/-- **A weight cocharacter acts on a torus weight vector through the pairing.** Over a
+commutative ring, a vector of weight `x = (x₀, …, x_{N-1})` for the diagonal torus of `GL_N` is
+multiplied by `t ^ (x₀ w₀ + ⋯ + x_{N-1} w_{N-1})` under `diag(t ^ w₀, …, t ^ w_{N-1})`. -/
+theorem weightSpace_diagonalTorus_le_cocharacterWeightSpace_weightCocharacter
+    (V : Type*) [AddCommMonoid V] [Module R V] [Comodule R (coordinateHopfAlgebra R N) V]
+    (w : Fin N → ℤ) (x : Multiplicative (ULift.{u} (Fin N) →₀ ℤ)) :
+    DiagonalizableGroup.weightSpace V (diagonalTorusCoordinateMap (R := R) (N := N)).hom.toCoalgHom
+        x ≤
+      (weightCocharacter (R := R) w).cocharacterWeightSpace V
+        (∑ a, Multiplicative.toAdd x (ULift.up a) * w a) := by
+  -- The pairing of `x` with the cocharacter of coordinates `w` is `∑ xₐ wₐ`.
+  have hx : DiagonalizableGroup.pairing x (SplitTorus.cocharEquiv.symm fun a ↦ w a.down) =
+      ∑ a, Multiplicative.toAdd x (ULift.up a) * w a := by
+    rw [← ofAdd_toAdd x, SplitTorus.pairing_ofAdd_cocharEquiv_symm, toAdd_ofAdd]
+    exact Equiv.sum_comp Equiv.ulift fun a ↦ x.toAdd (ULift.up a) * w a
+  simpa only [cocharacter_diagonalTorusCoordinateMap_cocharEquiv_symm, hx] using
+    BialgHom.weightSpace_le_cocharacterWeightSpace_cocharacter
+      (diagonalTorusCoordinateMap (R := R) (N := N)).hom V
+      (SplitTorus.cocharEquiv.symm fun a ↦ w a.down) x
 
 /-- **The differential of the weight cocharacter** `t ↦ diag(t ^ w a)` is the diagonal matrix of
 its weights, multiplied by the tangent parameter. -/

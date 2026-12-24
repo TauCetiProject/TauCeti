@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.ModelTheory.AutGroup
 public import TauCeti.ModelTheory.RelationalConfiguration.Relabel
 public import TauCeti.MeasureTheory.Constructions.Polish.Analytic
 public import Mathlib.GroupTheory.GroupAction.Blocks
@@ -54,6 +55,8 @@ configurations that is equivariant for the logic action is isomorphism invariant
   the relabelling action of `Equiv.Perm V`;
 * `TauCeti.RelationalConfiguration.orbit_eq_setOf_isoSetoid` — the orbit of a configuration is its
   isomorphism class;
+* `TauCeti.RelationalConfiguration.isoSetoid_iff_eq_of_subsingleton` — on a carrier with at most
+  one element, isomorphism is equality;
 * `TauCeti.RelationalConfiguration.classIso_apply`,
   `TauCeti.RelationalConfiguration.classIso_iff_exists_perm_smul_eq`, and
   `TauCeti.RelationalConfiguration.comap_inclusion_classIso` — basic API for isomorphism restricted
@@ -80,7 +83,10 @@ configurations that is equivariant for the logic action is isomorphism invariant
 * `TauCeti.RelationalConfiguration.analyticSet_iUnion_smul` — on a countable carrier the
   saturation of an analytic set under the logic action is analytic, for every language;
 * `TauCeti.RelationalConfiguration.mem_stabilizer_iff` — the stabilizer of a configuration is the
-  automorphism group of its decoded structure.
+  automorphism group of its decoded structure;
+* `FirstOrder.Language.autGroup_eq_stabilizer` — for a relational language, the automorphism group
+  `FirstOrder.Language.autGroup L M` is the stabilizer of the configuration of `M` under the logic
+  action.
 
 ## References
 
@@ -151,6 +157,15 @@ private theorem toEquiv_smul {c d : RelationalConfiguration L V}
 theorem isoSetoid_iff_exists_perm_smul_eq {c d : RelationalConfiguration L V} :
     isoSetoid L V c d ↔ ∃ σ : Equiv.Perm V, σ • c = d :=
   ⟨fun ⟨f⟩ => ⟨_, toEquiv_smul f⟩, fun ⟨σ, hσ⟩ => hσ ▸ isoSetoid_perm_smul σ c⟩
+
+/-- On a carrier with at most one element, isomorphic configurations are equal: the only
+permutation of the carrier is the identity. -/
+@[simp]
+theorem isoSetoid_iff_eq_of_subsingleton [Subsingleton V] {c d : RelationalConfiguration L V} :
+    isoSetoid L V c d ↔ c = d := by
+  rw [isoSetoid_iff_exists_perm_smul_eq]
+  refine ⟨fun ⟨σ, hσ⟩ => ?_, fun h => ⟨1, by rw [one_smul, h]⟩⟩
+  rwa [Subsingleton.elim σ 1, one_smul] at hσ
 
 /-- **The logic action.** Isomorphism of configurations is the orbit relation of the relabelling
 action of the permutations of the carrier. -/
@@ -428,3 +443,17 @@ theorem mem_stabilizer_iff (c : RelationalConfiguration L V) (σ : Equiv.Perm V)
       simpa [Equiv.Perm.inv_def] using h R x
 
 end TauCeti.RelationalConfiguration
+
+namespace FirstOrder.Language
+
+variable {L : Language.{u, v}} {M : Type w} [L.Structure M]
+
+open TauCeti.RelationalConfiguration in
+/-- For a relational language, the automorphism group of `M` is the stabilizer of the relational
+configuration of `M` under the logic action of `Equiv.Perm M`. -/
+theorem autGroup_eq_stabilizer [L.IsRelational] :
+    L.autGroup M = MulAction.stabilizer (Equiv.Perm M) (ofStructure L M) := by
+  ext σ
+  rw [mem_stabilizer_iff, toStructure_ofStructure, mem_autGroup_iff_forall_relMap]
+
+end FirstOrder.Language

@@ -296,7 +296,7 @@ noncomputable def equivOfToLiftEq {D D' : FramedModuleDeformation ρbar A}
       simp only [ModuleDeformation.coe_toLift_apply] at hg
       have he : LinearMap.toMatrix D.basis D'.basis (basisEquiv D D').toLinearMap = 1 :=
         Matrix.ext fun i j ↦ by
-          simp [LinearMap.toMatrix_apply, Matrix.one_apply, Finsupp.single_apply, eq_comm]
+          simp [LinearMap.toMatrix_apply, Matrix.one_apply, Finsupp.single_apply]
       rw [LinearMap.toMatrix_comp D.basis D.basis D'.basis,
         LinearMap.toMatrix_comp D.basis D'.basis D'.basis, he, hg,
         Matrix.one_mul, Matrix.mul_one]

@@ -12,10 +12,12 @@ public import Mathlib.Algebra.Polynomial.Splits
 public import Mathlib.Algebra.Ring.Subring.Basic
 public import Mathlib.Dynamics.PeriodicPts.Defs
 public import Mathlib.FieldTheory.Perfect
+public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 public import Mathlib.SetTheory.Cardinal.Order
 import Mathlib.FieldTheory.Finite.Basic
 import Mathlib.FieldTheory.Finite.GaloisField
 import Mathlib.RingTheory.IntegralDomain
+import TauCeti.Algebra.Ring.Card
 
 /-!
 # The subring and subfield fixed by an iterated Frobenius
@@ -61,11 +63,16 @@ valuation ring of `ℂ_p`, the fixed subring has exactly `q` elements.
   `𝔽_{p ^ m} ⊆ 𝔽_{p ^ k}` in the motivating case.
 * `TauCeti.frobeniusFixedSubring_inf` and `TauCeti.frobeniusFixedSubfield_inf`: the intersection
   of the fixed structures at exponents `m` and `n` is the one at `m.gcd n`.
+* `TauCeti.exists_unit_iterateFrobenius_eq_self_isUnit_sq_sub_one_of_four_le_enatCard`: a field
+  with at least four elements fixed by the `p ^ n`-power Frobenius has a fixed unit `s` with
+  `s ^ 2 - 1` a unit.
 * `TauCeti.map_mem_frobeniusFixedSubring` and `TauCeti.map_le_frobeniusFixedSubring`: a monoid
   homomorphism carries fixed elements to fixed elements, and a ring homomorphism maps the fixed
   subring into the fixed subring.
 * `TauCeti.mem_frobeniusFixedSubring_iff_mem_roots`: in a domain of characteristic `p` and for
   `n ≠ 0`, the fixed elements are the roots of `X ^ p ^ n - X`.
+* `IsPrimitiveRoot.dvd_prime_pow_sub_one`: the order `d ≠ 0` of a primitive root of unity in the
+  fixed subring divides `p ^ n - 1`.
 * `TauCeti.perfectRing_frobeniusFixedSubring`: in characteristic `p` and for `n ≠ 0`, the fixed
   subring is a perfect ring.
 * `TauCeti.finite_frobeniusFixedSubring` and `TauCeti.isField_frobeniusFixedSubring`: in a domain
@@ -188,6 +195,16 @@ theorem map_le_frobeniusFixedSubring (φ : A →+* B) :
     (frobeniusFixedSubring A p n).map φ ≤ frobeniusFixedSubring B p n := by
   rintro _ ⟨a, ha, rfl⟩
   exact map_mem_frobeniusFixedSubring φ ha
+
+/-- The order `d ≠ 0` of a primitive root of unity in the subring fixed by the `p ^ n`-power
+Frobenius divides `p ^ n - 1`, since the root `a` is a unit with `a ^ p ^ n = a`. -/
+theorem _root_.IsPrimitiveRoot.dvd_prime_pow_sub_one {d : ℕ} {a : frobeniusFixedSubring A p n}
+    (ha : IsPrimitiveRoot a d) (hd : d ≠ 0) : d ∣ p ^ n - 1 := by
+  refine ha.dvd_of_pow_eq_one _ ((ha.isUnit hd).mul_left_cancel ?_)
+  rw [← pow_succ', Nat.sub_add_cancel (Nat.one_le_pow n p (expChar_pos A p)), mul_one]
+  exact Subtype.ext (by
+    rw [SubmonoidClass.coe_pow]
+    exact mem_frobeniusFixedSubring.mp a.property)
 
 end Ring
 
@@ -396,6 +413,19 @@ theorem frobeniusFixedSubfield_inf (m n : ℕ) :
   rw [Subfield.mem_inf]
   simp only [← Subfield.mem_toSubring, toSubring_frobeniusFixedSubfield]
   rw [← Subring.mem_inf, frobeniusFixedSubring_inf]
+
+/-- **A Frobenius-fixed unit `s` with `s ^ 2 - 1` a unit.** If at least four elements of a field
+`K`, finitely or infinitely many, are fixed by the `p ^ n`-power Frobenius, then some unit `s` of
+`K` is fixed by it and has `s ^ 2 - 1` a unit: any fixed element outside `{0, 1, -1}` works. The
+fields `𝔽₂` and `𝔽₃` have no such unit. -/
+theorem exists_unit_iterateFrobenius_eq_self_isUnit_sq_sub_one_of_four_le_enatCard
+    (hK : 4 ≤ ENat.card (frobeniusFixedSubfield K p n)) :
+    ∃ s : Kˣ, iterateFrobenius K p n s = s ∧ IsUnit ((s : K) ^ 2 - 1) := by
+  obtain ⟨a, ha0, ha1⟩ := exists_ne_zero_sq_ne_one_of_four_le_enatCard hK
+  have ha1' : (a : K) ^ 2 ≠ 1 := mod_cast ha1
+  exact ⟨Units.mk0 (a : K) (mod_cast ha0),
+    (iterateFrobenius_def ..).trans (mem_frobeniusFixedSubfield.mp a.property),
+    (sub_ne_zero.mpr ha1').isUnit⟩
 
 end Field
 

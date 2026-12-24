@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.NumberField.AdeleRing
+public import Mathlib.Topology.Algebra.Group.Units
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Basic
 
-import Mathlib.Topology.Algebra.Group.Units
 import TauCeti.Algebra.Group.Units.Countable
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Units
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
@@ -26,7 +26,8 @@ It also defines the finite component `NumberField.IdeleGroup.toFiniteIdele` of a
 the finite adele ring, and the idele `NumberField.IdeleGroup.ofFiniteIdele` with a given finite
 component and trivial infinite components, and its counterpart
 `NumberField.IdeleGroup.ofInfiniteIdele` with a given infinite component and trivial finite
-components.  The finite component is how ideles are handed to and from the
+components. The continuous map `TauCeti.GlobalNumberFields.integralUnitIdele` extends
+an integral adelic unit by one at infinity. The finite component connects ideles to the
 finite-idele theory of fractional ideals: on a principal idele the finite component is the
 principal finite idele of the same element. The infinite component, read in the mixed space
 `ℝ^{r₁} × ℂ^{r₂}`, is the homomorphism `NumberField.IdeleGroup.toMixedUnits`; multiplication by it
@@ -45,9 +46,13 @@ at almost every finite place; `TauCeti.GlobalNumberFields.ideleFiniteCoord_idele
 `TauCeti.GlobalNumberFields.ideleInfiniteCoord_ideleOfUnits` recover those units.
 
 The embeddings of the units of the completions, at the infinite and at the finite places, into
-the idele group and the idele class group are continuous, and so are `toFiniteIdele` and
-`ofFiniteIdele`. The bundled map `NumberField.IdeleClassGroup.ofFiniteIdele` sends a finite
-idele to its class after adjoining the trivial infinite component.
+the idele group and the idele class group are continuous, and so are `toFiniteIdele`,
+`ofFiniteIdele` and `ofInfiniteIdele`. The bundled map `NumberField.IdeleClassGroup.ofFiniteIdele`
+sends a finite idele to its class after adjoining the trivial infinite component. For `x ∈ Kˣ`,
+`NumberField.IdeleGroup.ofInfiniteIdele_map_mul_ofFiniteIdele_map` identifies the product of the
+infinite and finite ideles with components `x` as the principal idele of `x`, and
+`NumberField.IdeleClassGroup.coe_ofInfiniteIdele_map_mul_coe_ofFiniteIdele_map` says its idele
+class is trivial.
 
 Finally, `NumberField.IdeleGroup.localUnitsEquiv` identifies the idele group, with its units
 topology, with the product of the unit groups `K_wˣ` at the infinite places and the restricted
@@ -184,6 +189,24 @@ theorem toFiniteIdele_ofInfiniteIdele (a : (InfiniteAdeleRing K)ˣ) :
     toFiniteIdele R K (ofInfiniteIdele R K a) = 1 :=
   Units.ext (rfl)
 
+/-- For `x ∈ Kˣ`, the idele with infinite component `x` and finite component `x` is the principal
+idele of `x`. -/
+theorem ofInfiniteIdele_map_mul_ofFiniteIdele_map (x : Kˣ) :
+    ofInfiniteIdele R K (Units.map (algebraMap K (InfiniteAdeleRing K) : K →* _) x) *
+      ofFiniteIdele R K (Units.map (algebraMap K (FiniteAdeleRing R K) : K →* _) x) =
+      unitEmbedding R K x :=
+  Units.ext (Prod.ext (by simp) (by simp))
+
+variable {R K} in
+/-- An idele is the product of the idele with its infinite components and trivial finite
+components and the idele with its finite components and trivial infinite components. -/
+theorem prodUnits_symm_eq_ofInfiniteIdele_mul_ofFiniteIdele
+    (p : (InfiniteAdeleRing K)ˣ × (FiniteAdeleRing R K)ˣ) :
+    (ContinuousMulEquiv.prodUnits (InfiniteAdeleRing K) (FiniteAdeleRing R K)).symm p =
+      ofInfiniteIdele R K p.1 * ofFiniteIdele R K p.2 :=
+  Units.ext (Prod.ext (by simp [ContinuousMulEquiv.val_prodUnits_symm_apply])
+    (by simp [ContinuousMulEquiv.val_prodUnits_symm_apply]))
+
 /-- The finite component of an idele concentrated at an infinite place is trivial. -/
 @[simp]
 theorem toFiniteIdele_ofCompletion (w : NumberField.InfinitePlace K) (u : w.Completionˣ) :
@@ -215,7 +238,53 @@ on the finite component. -/
 theorem continuous_ofFiniteIdele : Continuous (ofFiniteIdele R K) :=
   (continuous_const.prodMk continuous_id).units_map _
 
+/-- The idele with a given infinite component and trivial finite components depends continuously
+on the infinite component. -/
+@[continuity, fun_prop]
+theorem continuous_ofInfiniteIdele : Continuous (ofInfiniteIdele R K) :=
+  (continuous_id.prodMk continuous_const).units_map _
+
 end NumberField.IdeleGroup
+
+namespace TauCeti.GlobalNumberFields
+
+variable {R : Type*} [CommRing R] [IsDedekindDomain R]
+variable {K : Type*} [Field K] [Algebra R K] [IsFractionRing R K]
+
+open IsDedekindDomain.FiniteAdeleRing
+
+variable (R K) in
+/-- An integral adelic unit viewed as an idele with infinite component one. -/
+def integralUnitIdele :
+    (integralAdeles R K)ˣ →* IdeleGroup R K :=
+  (IdeleGroup.ofFiniteIdele R K).comp
+    (Units.map ((integralAdeles R K).val : integralAdeles R K →* FiniteAdeleRing R K))
+
+/-- The integral unit idele factors through the inclusion into the finite ideles. -/
+theorem integralUnitIdele_apply (x : (integralAdeles R K)ˣ) :
+    integralUnitIdele R K x = IdeleGroup.ofFiniteIdele R K
+      (Units.map ((integralAdeles R K).val : integralAdeles R K →* FiniteAdeleRing R K) x) :=
+  MonoidHom.comp_apply _ _ _
+
+/-- Extending an integral adelic unit by one at infinity is continuous. -/
+@[continuity, fun_prop]
+theorem continuous_integralUnitIdele : Continuous (integralUnitIdele R K) :=
+  (IdeleGroup.continuous_ofFiniteIdele R K).comp
+    (continuous_subtypeVal.units_map
+      ((integralAdeles R K).val : integralAdeles R K →* FiniteAdeleRing R K))
+
+@[simp]
+theorem toFiniteIdele_integralUnitIdele (x : (integralAdeles R K)ˣ) :
+    IdeleGroup.toFiniteIdele R K (integralUnitIdele R K x) =
+      Units.map ((integralAdeles R K).val : integralAdeles R K →* FiniteAdeleRing R K) x := by
+  rw [integralUnitIdele_apply, IdeleGroup.toFiniteIdele_ofFiniteIdele]
+
+/-- An integral adelic unit is determined by its image in the idele group. -/
+theorem integralUnitIdele_injective : Function.Injective (integralUnitIdele R K) :=
+  (Function.LeftInverse.injective (IdeleGroup.toFiniteIdele_ofFiniteIdele R K)).comp
+    (Units.map_injective Subtype.val_injective)
+
+end TauCeti.GlobalNumberFields
 
 namespace NumberField.IdeleClassGroup
 
@@ -249,6 +318,25 @@ def ofFiniteIdele : (FiniteAdeleRing R K)ˣ →ₜ* IdeleClassGroup R K where
 /-- Take the class of a finite idele after adjoining the trivial infinite component. -/
 @[simp] theorem ofFiniteIdele_apply (a : (FiniteAdeleRing R K)ˣ) :
     ofFiniteIdele R K a = QuotientGroup.mk (IdeleGroup.ofFiniteIdele R K a) := (rfl)
+
+/-- For `x ∈ Kˣ`, the idele class of the idele with infinite component `x` and finite component `x`
+is trivial, so every character of the idele class group is `1` there. -/
+theorem coe_ofInfiniteIdele_map_mul_coe_ofFiniteIdele_map (x : Kˣ) :
+    (IdeleGroup.ofInfiniteIdele R K (Units.map (algebraMap K (InfiniteAdeleRing K) : K →* _) x) :
+        IdeleClassGroup R K) *
+      (IdeleGroup.ofFiniteIdele R K (Units.map (algebraMap K (FiniteAdeleRing R K) : K →* _) x) :
+        IdeleClassGroup R K) = 1 := by
+  rw [← QuotientGroup.mk_mul, IdeleGroup.ofInfiniteIdele_map_mul_ofFiniteIdele_map,
+    QuotientGroup.eq_one_iff]
+  exact MonoidHom.mem_range.2 ⟨x, rfl⟩
+
+/-- Every principal idele has trivial image in the idele class group. -/
+@[simp]
+theorem mk_principal {R : Type*} [CommRing R] [IsDedekindDomain R]
+    {K : Type*} [Field K] [Algebra R K] [IsFractionRing R K]
+    (γ : IdeleGroup.principalSubgroup R K) :
+    (QuotientGroup.mk (γ : IdeleGroup R K) : IdeleClassGroup R K) = 1 :=
+  (QuotientGroup.eq_one_iff _).mpr γ.property
 
 end NumberField.IdeleClassGroup
 
@@ -296,6 +384,25 @@ theorem NumberField.IdeleGroup.ext {x y : IdeleGroup R K}
     rwa [HeightOneSpectrum.coe_ideleFiniteCoord, HeightOneSpectrum.coe_ideleFiniteCoord] at h
 
 namespace TauCeti.GlobalNumberFields
+
+open IsDedekindDomain.FiniteAdeleRing
+
+-- Evaluate this coordinate before expanding the coercion of a general idele.
+/-- The finite coordinates of an integral unit idele are the original components. -/
+@[simp high]
+theorem coe_ideleFiniteCoord_integralUnitIdele (x : (integralAdeles R K)ˣ)
+    (v : HeightOneSpectrum R) :
+    (v.ideleFiniteCoord (integralUnitIdele R K x)).val =
+      (x.val : FiniteAdeleRing R K) v := by
+  simp [integralUnitIdele_apply, Units.coe_map]
+
+/-- An integral adelic unit contributes one at every infinite place. -/
+@[simp]
+theorem ideleInfiniteCoord_integralUnitIdele (x : (integralAdeles R K)ˣ)
+    (w : InfinitePlace K) : w.ideleInfiniteCoord (integralUnitIdele R K x) = 1 := by
+  apply Units.ext
+  simp only [integralUnitIdele_apply, InfinitePlace.coe_ideleInfiniteCoord,
+    IdeleGroup.coe_ofFiniteIdele, InfiniteAdeleRing.one_apply, Units.val_one]
 
 /-- Assemble an idele from local units that are integral units at almost every finite place. -/
 def ideleOfUnits (zi : ∀ w : InfinitePlace K, w.Completionˣ)

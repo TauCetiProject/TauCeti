@@ -30,6 +30,8 @@ elimination.
   `TauCeti.LinearContraction.exists_mem_ker_sub_incl_mem_range`: the inclusion detects boundaries,
   and every cycle of `dM` is the inclusion of a cycle of `dN` up to a boundary, without any
   square-zero hypothesis.
+* `TauCeti.LinearContraction.exists_dM_eq_of_proj_eq_dN`: a cycle of `dM` whose projection is a
+  boundary of `dN` is a boundary of `dM`.
 -/
 
 public section
@@ -54,6 +56,14 @@ theorem exists_mem_ker_sub_incl_mem_range (c : LinearContraction dM dN) {x : M}
   · rw [LinearMap.mem_ker, ← c.proj_dM_apply, LinearMap.mem_ker.1 hx, map_zero]
   · rw [c.incl_proj_apply, LinearMap.mem_ker.1 hx, map_zero, sub_zero, sub_sub_cancel]
     exact ⟨c.homotopy x, rfl⟩
+
+/-- **Boundaries lift along a contraction.** A cycle of `dM` whose projection is a boundary of
+`dN` is a boundary of `dM`: if `dM x = 0` and `proj x = dN y`, then `x = dM (h x + incl y)`. -/
+theorem exists_dM_eq_of_proj_eq_dN (c : LinearContraction dM dN) {x : M} (hx : dM x = 0) {y : N}
+    (hy : c.proj x = dN y) : ∃ x', dM x' = x :=
+  ⟨c.homotopy x + c.incl y, by
+    rw [map_add, c.dM_incl_apply, ← hy, c.incl_proj_apply, hx]
+    simp⟩
 
 end Semiring
 

@@ -60,7 +60,7 @@ variable {B : Type*} (M : CoxeterMatrix B) {R : Type*} [CommSemiring R] (c : R)
 
 /-- Reading an alternating word backwards does not change the product of the Hecke generators
 along the two sides of a braid relation: the reversed braid relation is again a braid relation. -/
-private theorem prod_map_T_reverse_braidWord (i j : B) :
+theorem prod_map_T_reverse_braidWord (i j : B) :
     ((braidWord M i j).reverse.map (T M c)).prod =
       ((braidWord M j i).reverse.map (T M c)).prod := by
   rw [braidWord, braidWord, TauCeti.reverse_alternatingWord, TauCeti.reverse_alternatingWord,

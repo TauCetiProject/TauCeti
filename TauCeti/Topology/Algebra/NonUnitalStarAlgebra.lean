@@ -10,13 +10,8 @@ public import Mathlib.Topology.Algebra.NonUnitalStarAlgebra
 public import TauCeti.Algebra.Star.Opposite
 
 /-!
-# Topological closure, dense inclusions and self-adjoint cores of nonunital `⋆`-subalgebras
+# Dense inclusions and self-adjoint cores of nonunital `⋆`-subalgebras
 
-This file provides `@[simp]` and density lemmas for nonunital `⋆`-subalgebras and opposite
-`⋆`-algebra homomorphisms, and the self-adjoint core of a closed left ideal:
-
-* `NonUnitalStarSubalgebra.topologicalClosure_coe`: the underlying set of `s.topologicalClosure`
-  is `closure (s : Set A)`, matching `StarSubalgebra.topologicalClosure_coe`.
 * `NonUnitalStarAlgHom.denseRange_op`, `NonUnitalStarAlgHom.denseRange_unop`,
   `StarAlgHom.denseRange_op`, `StarAlgHom.denseRange_unop`: `@[simp]` density lemmas for opposite
   `⋆`-algebra homomorphisms.
@@ -61,21 +56,6 @@ theorem StarAlgHom.denseRange_unop {R A B : Type*} [CommSemiring R]
     [Semiring A] [Algebra R A] [Star A] [Semiring B] [Algebra R B] [Star B] [TopologicalSpace B]
     (f : Aᵐᵒᵖ →⋆ₐ[R] Bᵐᵒᵖ) : DenseRange (StarAlgHom.unop f) ↔ DenseRange f := by
   rw [← StarAlgHom.denseRange_op, Equiv.apply_symm_apply]
-
-namespace NonUnitalStarSubalgebra
-
-variable {R A : Type*} [CommSemiring R] [TopologicalSpace A] [Star A]
-  [NonUnitalSemiring A] [Module R A] [ContinuousStar A]
-  [ContinuousConstSMul R A] [IsSemitopologicalSemiring A]
-
-/-- Coercing `s.topologicalClosure` to `Set A` gives the topological closure
-`closure (s : Set A)`. -/
-@[simp]
-theorem topologicalClosure_coe (s : NonUnitalStarSubalgebra R A) :
-    (s.topologicalClosure : Set A) = _root_.closure (s : Set A) :=
-  (rfl)
-
-end NonUnitalStarSubalgebra
 
 namespace NonUnitalStarSubalgebraClass
 

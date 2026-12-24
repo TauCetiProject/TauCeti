@@ -11,11 +11,13 @@ public import TauCeti.Probability.Process.TimeMeasure
 import Mathlib.Analysis.Normed.Operator.Extend
 import TauCeti.Analysis.InnerProductSpace.LinearCombination
 import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
+import TauCeti.Probability.Distributions.Gaussian.ClosedSpan
 import TauCeti.Probability.Distributions.Gaussian.Continuity
 import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 import TauCeti.MeasureTheory.Function.Lp.Indicator
 import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.MeasureTheory.Function.Lp.OfMeasureLE
 import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.Probability.Independence.Filtration
 
@@ -301,32 +303,12 @@ theorem hasLaw_wienerIntegral (hB : IsPreBrownianReal B P) (T : ℝ≥0)
 /-- The Wiener integrals form a jointly Gaussian family indexed by deterministic
 `L²` integrands. -/
 theorem isGaussianProcess_wienerIntegral (hB : IsPreBrownianReal B P) (T : ℝ≥0) :
-    IsGaussianProcess (fun f ↦ ⇑(hB.wienerIntegral T f)) P where
-  hasGaussianLaw I := by
-    classical
-    have hmeas : AEMeasurable (fun ω ↦ I.restrict (fun f ↦ hB.wienerIntegral T f ω)) P :=
-      AEMeasurable.of_eval (fun _ ↦ (Lp.memLp _).aemeasurable)
-    refine ⟨hmeas, isGaussian_of_isGaussian_map (fun L ↦ ?_)⟩
-    rw [AEMeasurable.map_map_of_aemeasurable (by fun_prop) hmeas]
-    have hg := (hB.hasLaw_wienerIntegral T
-      (∑ f : I, L (Pi.single f 1) • f.val)).hasGaussianLaw
-    have heq : (fun ω ↦ hB.wienerIntegral T
-        (∑ f : I, L (Pi.single f 1) • f.val) ω) =ᵐ[P]
-        L ∘ (fun ω ↦ I.restrict (fun f ↦ hB.wienerIntegral T f ω)) := by
-      simp only [map_sum, map_smul]
-      filter_upwards [Lp.coeFn_finsetSum Finset.univ
-        (fun f : I ↦ L (Pi.single f 1) • hB.wienerIntegral T f.val),
-        ae_all_iff.2 (fun f : I ↦ Lp.coeFn_smul (L (Pi.single f 1))
-          (hB.wienerIntegral T f.val))] with ω hsum hsmul
-      rw [hsum]
-      simp only [Finset.sum_apply, hsmul, Pi.smul_apply, smul_eq_mul]
-      calc
-        _ = ∑ f : I, L (hB.wienerIntegral T f.val ω • Pi.single f 1) := by
-          simp [mul_comm]
-        _ = L (∑ f : I, hB.wienerIntegral T f.val ω • Pi.single f 1) :=
-          (map_sum L _ _).symm
-        _ = _ := congrArg L (by ext f; simp [Pi.single_apply])
-    exact (hg.congr heq).isGaussian_map
+    IsGaussianProcess (fun f ↦ ⇑(hB.wienerIntegral T f)) P :=
+  -- The integrals are the elements of a linear subspace of `L²(P)`, each of them Gaussian.
+  (isGaussianProcess_coe_submodule (S := LinearMap.range (hB.wienerIntegral T).toLinearMap) <| by
+    rintro _ ⟨f, rfl⟩
+    exact (hB.hasLaw_wienerIntegral T f).hasGaussianLaw).comp_right
+      fun f ↦ ⟨_, LinearMap.mem_range_self _ f⟩
 
 end ProbabilityTheory.IsPreBrownianReal
 
@@ -357,12 +339,10 @@ theorem aestronglyMeasurable_wienerIntegral_sub (hB : IsPreBrownianReal B P)
     (hBm : ∀ t, s ≤ t → t ≤ T → AEStronglyMeasurable[m] (B t - B s) P)
     {f : Lp ℝ 2 (timeMeasure T)} {g : Lp ℝ 2 (timeMeasure s)} (hfg : f =ᵐ[timeMeasure s] g) :
     AEStronglyMeasurable[m] (⇑(hB.wienerIntegral T f) - ⇑(hB.wienerIntegral s g)) P := by
-  have hle : timeMeasure s ≤ (1 : ENNReal) • timeMeasure T := by
-    rw [one_smul]; exact timeMeasure_mono hsT
-  let R := Lp.LpToLpOfMeasureLeSMul (E := ℝ) (p := 2) ENNReal.one_ne_top hle
+  let R := Lp.ofMeasureLE (E := ℝ) (p := 2) (timeMeasure_mono hsT)
   have hR (h : Lp ℝ 2 (timeMeasure T)) (k : Lp ℝ 2 (timeMeasure s))
       (hk : h =ᵐ[timeMeasure s] k) : R h = k :=
-    Lp.ext ((Lp.coeFn_LpToLpOfMeasureLeSMul _ _ h).trans hk)
+    Lp.ext ((Lp.coeFn_ofMeasureLE (timeMeasure_mono hsT) h).trans hk)
   let A : Lp ℝ 2 (timeMeasure T) →L[ℝ] Lp ℝ 2 P :=
     (hB.wienerIntegral T).toContinuousLinearMap -
       (hB.wienerIntegral s).toContinuousLinearMap.comp R

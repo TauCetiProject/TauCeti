@@ -32,7 +32,7 @@ theorem cocharEquiv_symm_coroot_simpleIndex (n : ℕ)
     SplitTorus.cocharEquiv.symm
         (((DynkinType.B (n + 1)).simplyConnectedRootDatum ht).coroot
           ((DynkinType.B (n + 1)).simpleIndex ht i)) =
-      (Finsupp.applyAddHom i).toMultiplicative := by
+      (FunLike.evalAddMonoidHom (Fin (n + 1) →₀ ℤ) i).toMultiplicative := by
   -- Fix the evaluation lattice explicitly: the rank of B (n + 1) is n + 1.
   have heval := SplitTorus.cocharEquiv_applyAddHom (σ := Fin (n + 1)) i
   exact SplitTorus.cocharEquiv.symm_apply_eq.mpr

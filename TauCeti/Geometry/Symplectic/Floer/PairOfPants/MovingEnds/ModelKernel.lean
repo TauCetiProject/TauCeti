@@ -32,6 +32,10 @@ each end, are nondegenerate. This file proves that if `b_i ≥ -2π` on every in
 (`TauCeti.SymplecticForm.injective_floerConformalSobolevOperator_movingEnds_div_two_mul_norm_sq`).
 The input discs `‖w - c i‖ < ‖a i‖ / 2` are taken pairwise disjoint and inside the disc
 `‖w‖ ≤ 2 exp (2π)` on which the output datum vanishes, as for the Fredholm theory of these spheres.
+Under these conditions on the discs, the coefficient field on conformal jets of the operator
+along `0` is essentially bounded for any slopes
+(`TauCeti.SymplecticForm.memLp_floerConformalJetCoeff_movingEnds_div_two_mul_norm_sq`), so that
+the realization represents the operator.
 
 The index of the operator along any member of the associativity family of the pair-of-pants
 product is the index of the operator of any data with the same ends
@@ -86,12 +90,6 @@ variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDim
 
 /-! ### The exponent of the model -/
 
-/-- The center of an end of the sphere: `c i` for the input end `i`, and `0` for the output end,
-whose end coordinate is centered there. -/
-private def modelCenter (c : ι → ℂ) : Option ι → ℂ
-  | none => 0
-  | some i => c i
-
 /-- The rate `b_e β(±s_e - 1)` at which the model perturbation is switched on along the end `e`, for
 the longitudinal coordinate `s_e` of the end and the smooth transition `β`. -/
 private def modelRate (c a : ι → ℂ) (b : ι → ℝ) (bout : ℝ) (w : ℂ) : Option ι → ℝ
@@ -107,11 +105,11 @@ private theorem puncturedSpherePerturbation_div_two_mul_norm_sq (ha : ∀ i, a i
     (fun y : F ↦ puncturedSpherePerturbation c a (fun i _ y ↦ b i / 2 * ‖y‖ ^ 2)
       (fun _ y ↦ bout / 2 * ‖y‖ ^ 2) w y v) = fun y ↦
       (∑ e, modelRate c a b bout w e / 2 *
-        ((-(2 * π * (w - modelCenter c e)))⁻¹ * v).im) * ‖y‖ ^ 2 := by
+        ((-(2 * π * (w - movingEndCenter c e)))⁻¹ * v).im) * ‖y‖ ^ 2 := by
   funext y
   have hin (i : ι) : inputEndPerturbation (c i) (a i) (fun _ y ↦ b i / 2 * ‖y‖ ^ 2) w y v =
       modelRate c a b bout w (some i) / 2 *
-        ((-(2 * π * (w - modelCenter c (some i))))⁻¹ * v).im * ‖y‖ ^ 2 := by
+        ((-(2 * π * (w - movingEndCenter c (some i))))⁻¹ * v).im * ‖y‖ ^ 2 := by
     have hκ : (-(2 * π * ((w - c i) / a i - 0)))⁻¹ * ((a i)⁻¹ * v) =
         (-(2 * π * (w - c i)))⁻¹ * v := by
       have hai := ha i
@@ -123,14 +121,14 @@ private theorem puncturedSpherePerturbation_div_two_mul_norm_sq (ha : ∀ i, a i
       field_simp
     rw [inputEndPerturbation_apply, positivePlanePerturbation_def,
       smul_apply, endAngularForm_apply, endCenter_zero, hκ, smul_eq_mul]
-    simp only [modelRate, modelCenter]
+    simp only [modelRate, movingEndCenter_some]
     ring
   have hout : negativePlanePerturbation (fun _ y ↦ bout / 2 * ‖y‖ ^ 2) w y v =
       modelRate c a b bout w none / 2 *
-        ((-(2 * π * (w - modelCenter c none)))⁻¹ * v).im * ‖y‖ ^ 2 := by
+        ((-(2 * π * (w - movingEndCenter c none)))⁻¹ * v).im * ‖y‖ ^ 2 := by
     rw [negativePlanePerturbation_def, smul_apply, endAngularForm_apply,
       endCenter_inf, smul_eq_mul]
-    simp only [modelRate, modelCenter]
+    simp only [modelRate, movingEndCenter_none]
     ring
   rw [puncturedSpherePerturbation_def, add_apply, sum_apply, Fintype.sum_option, add_mul,
     Finset.sum_mul, hout]
@@ -149,7 +147,7 @@ private def modelWeight (c a : ι → ℂ) (b : ι → ℝ) (bout : ℝ) (w : �
 of the differential `(-2π (w - p_e))⁻¹ dw` of the end coordinate. -/
 private def modelSlope (c a : ι → ℂ) (b : ι → ℝ) (bout : ℝ) (w : ℂ) : ℂ →L[ℝ] ℝ :=
   ∑ e, modelRate c a b bout w e •
-    (reCLM ∘L ContinuousLinearMap.mul ℝ ℂ (-(2 * π * (w - modelCenter c e)))⁻¹)
+    (reCLM ∘L ContinuousLinearMap.mul ℝ ℂ (-(2 * π * (w - movingEndCenter c e)))⁻¹)
 
 /-- The term of an input end in the exponent `g` has derivative `b_i β(s_i - 1) ds_i` away from the
 center of the end. -/
@@ -211,7 +209,7 @@ private theorem hasFDerivAt_modelWeight (ha : ∀ i, a i ≠ 0) (b : ι → ℝ)
     hasFDerivAt_input (c i) (a i) (ha i) (b i) (hw i)).add (hasFDerivAt_output bout w)
   refine (h.congr_fderiv ?_).congr_of_eventuallyEq (Eventually.of_forall fun w ↦ ?_)
   · rw [modelSlope, Fintype.sum_option, add_comm]
-    rfl
+    simp only [modelRate, movingEndCenter_none, movingEndCenter_some]
   · simp only [modelWeight, Pi.add_apply, sub_eq_add_neg]
 
 /-! ### The bound on the weight -/
@@ -316,11 +314,6 @@ private theorem exp_neg_two_mul_modelWeight_le (ha : ∀ i, a i ≠ 0)
 
 attribute [local instance] InnerProductSpace.complexToReal
 
-/-- The sphere with moving input ends minus its output puncture, the plane minus the centers, in
-the real coordinates of `ℂ`. -/
-private abbrev modelDomain (c : ι → ℂ) : Set (ℝ × ℝ) :=
-  {z | ∀ i, equivRealProdCLM.symm z ≠ c i}
-
 /-! ### The data of the model operator -/
 
 /-- The constant complex structure `i` of the model operator. -/
@@ -342,7 +335,7 @@ private theorem modelPerturbation_apply (ha : ∀ i, a i ≠ 0) (b : ι → ℝ)
     (z : ℝ × ℝ) :
     modelPerturbation (F := F) c a b bout v z = fun y ↦
       (∑ e, modelRate c a b bout (equivRealProdCLM.symm z) e / 2 *
-        ((-(2 * π * (equivRealProdCLM.symm z - modelCenter c e)))⁻¹ * v).im) * ‖y‖ ^ 2 :=
+        ((-(2 * π * (equivRealProdCLM.symm z - movingEndCenter c e)))⁻¹ * v).im) * ‖y‖ ^ 2 :=
   puncturedSpherePerturbation_div_two_mul_norm_sq ha b bout _ v
 
 omit [InnerProductSpace ℂ F] [FiniteDimensional ℂ F] in
@@ -383,13 +376,21 @@ private theorem perturbedFDeriv_model (ha : ∀ i, a i ≠ 0) (b : ι → ℝ) (
   rw [perturbedFDeriv_fun_const, neg_eq_zero]
   ext <;> simp [hamiltonianOneForm_apply, modelPerturbation_apply ha]
 
-/-- The coefficient field of the quadratic model operator on conformal jets is essentially
-bounded. -/
-private theorem memLp_floerConformalJetCoeff_model (ha : ∀ i, a i ≠ 0)
+/-- **The coefficient field of the quadratic model operator is essentially bounded.** Let the
+input ends have nonzero scales `a i`, with pairwise disjoint discs `‖w - c i‖ < ‖a i‖ / 2` inside
+the disc `‖w‖ ≤ 2 exp (2π)`. Along the constant map `0`, the coefficient field on conformal jets of
+the linearized operator of the perturbation `TauCeti.Floer.puncturedSpherePerturbation` of the
+Hamiltonians `(b_i / 2) ‖y‖²` and `(b_∞ / 2) ‖y‖²`, with the complex structure `i`, is essentially
+bounded on `U = ℂ ∖ {c i}`, for any slopes. -/
+theorem memLp_floerConformalJetCoeff_movingEnds_div_two_mul_norm_sq (ha : ∀ i, a i ≠ 0)
     (hsep : Pairwise fun i j ↦ ‖a i‖ / 2 + ‖a j‖ / 2 ≤ ‖c i - c j‖)
     (hout : ∀ i, ‖c i‖ + ‖a i‖ / 2 ≤ 2 * Real.exp (2 * π)) (b : ι → ℝ) (bout : ℝ) :
     MemLp ((imInnerSymplecticForm F).floerConformalJetCoeff (movingEndsWeight c)
-      modelComplexStructure (modelPerturbation c a b bout 1) (modelPerturbation c a b bout I)
+      (fun _ _ ↦ (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap)
+      (fun z x ↦ puncturedSpherePerturbation c a (fun i _ y ↦ b i / 2 * ‖y‖ ^ 2)
+        (fun _ y ↦ bout / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ puncturedSpherePerturbation c a (fun i _ y ↦ b i / 2 * ‖y‖ ^ 2)
+        (fun _ y ↦ bout / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x I)
       (fun _ ↦ 0)) ∞ (volume.restrict {z | ∀ i, equivRealProdCLM.symm z ≠ c i}) := by
   have hHs (i : ι) : ContDiff ℝ 2 (uncurry fun (_ : ℝ) (y : F) ↦ b i / 2 * ‖y‖ ^ 2) :=
     contDiff_uncurry_div_two_mul_norm_sq ℂ (c := fun _ : ℝ ↦ b i) contDiff_const
@@ -439,7 +440,7 @@ private theorem contDiffOn_floerLinearizationCoeff_model (ha : ∀ i, a i ≠ 0)
     (bout : ℝ) :
     ContDiffOn ℝ 1 ((imInnerSymplecticForm F).floerLinearizationCoeff
       modelComplexStructure (modelPerturbation c a b bout 1) (modelPerturbation c a b bout I)
-      (fun _ ↦ 0)) (modelDomain c) := by
+      (fun _ ↦ 0)) (movingEndsDomain c) := by
   have hHs (i : ι) : ContDiff ℝ 3 (uncurry fun (_ : ℝ) (y : F) ↦ b i / 2 * ‖y‖ ^ 2) :=
     contDiff_uncurry_div_two_mul_norm_sq ℂ (c := fun _ : ℝ ↦ b i) contDiff_const
   have hHouts : ContDiff ℝ 3 (uncurry fun (_ : ℝ) (y : F) ↦ bout / 2 * ‖y‖ ^ 2) :=
@@ -461,14 +462,14 @@ weighted field `e^{-g} ξ` is holomorphic, and square integrable for the weight 
 private theorem eqOn_zero_of_modelSlope (ha : ∀ i, a i ≠ 0)
     (hsep : Pairwise fun i j ↦ ‖a i‖ / 2 + ‖a j‖ / 2 ≤ ‖c i - c j‖) {b : ι → ℝ} {bout : ℝ}
     (hb : ∀ i, -(2 * π) ≤ b i) (hbout : bout ≤ 0) {ξ : ℝ × ℝ → F}
-    (hξ : ContDiffOn ℝ 1 ξ (modelDomain c))
-    (hD : ∀ z ∈ modelDomain c, fderiv ℝ ξ z (1, 0) + I • fderiv ℝ ξ z (0, 1) =
+    (hξ : ContDiffOn ℝ 1 ξ (movingEndsDomain c))
+    (hD : ∀ z ∈ movingEndsDomain c, fderiv ℝ ξ z (1, 0) + I • fderiv ℝ ξ z (0, 1) =
       modelSlope c a b bout (equivRealProdCLM.symm z) 1 • ξ z +
         modelSlope c a b bout (equivRealProdCLM.symm z) I • (I • ξ z))
-    (hi : IntegrableOn (fun z ↦ movingEndsWeight c z * ‖ξ z‖ ^ 2) (modelDomain c)) :
-    EqOn ξ 0 (modelDomain c) := by
+    (hi : IntegrableOn (fun z ↦ movingEndsWeight c z * ‖ξ z‖ ^ 2) (movingEndsDomain c)) :
+    EqOn ξ 0 (movingEndsDomain c) := by
   have hρ := isWeight_movingEndsWeight c
-  have hU : modelDomain c = equivRealProdCLM.symm ⁻¹' (Set.range c)ᶜ := by
+  have hU : movingEndsDomain c = equivRealProdCLM.symm ⁻¹' (Set.range c)ᶜ := by
     ext z
     simp [eq_comm]
   rw [hU] at hi ⊢
@@ -502,7 +503,8 @@ theorem injective_floerConformalSobolevOperator_movingEnds_div_two_mul_norm_sq
         (fun _ y ↦ bout / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x I)
       (fun _ ↦ 0)) := by
   refine injective_floerConformalSobolevOperator_of_eqOn_zero (isWeight_movingEndsWeight c)
-    (memLp_floerConformalJetCoeff_model ha hsep hout b bout) contDiffOn_const
+    (memLp_floerConformalJetCoeff_movingEnds_div_two_mul_norm_sq ha hsep hout b bout)
+    contDiffOn_const
     (fun _ _ ↦ (AlmostComplexStructure.ofComplexModule F).toContinuousLinearMap_mul_self)
     (contDiffOn_floerLinearizationCoeff_model ha b bout)
     fun ξ hξ hD hi ↦ eqOn_zero_of_modelSlope ha hsep hb hbout hξ (fun z hz ↦ ?_) hi

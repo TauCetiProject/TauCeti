@@ -267,7 +267,7 @@ theorem sum_pow_mul_ncard_monicSquarefreePolysOfDegree (n : ℕ) :
     ∑ j ∈ Finset.range (n / 2 + 1),
         Nat.card K ^ j * (monicSquarefreePolysOfDegree K (n - 2 * j)).ncard = Nat.card K ^ n := by
   have h := TauCeti.Polynomial.sum_monic_natDegree_eq_sum_mul_sum_squarefree (1 : K[X] →* ℕ) n
-  simp only [MonoidHom.one_apply, one_pow, Finset.sum_const, smul_eq_mul, mul_one,
+  simp only [one_apply, one_pow, Finset.sum_const, smul_eq_mul, mul_one,
     ← Set.ncard_eq_toFinset_card, ncard_setOf_monic_natDegree_eq] at h
   exact h.symm
 

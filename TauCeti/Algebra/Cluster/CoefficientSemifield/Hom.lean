@@ -126,6 +126,17 @@ theorem comp_assoc (h : CoefficientSemifieldHom R S) (g : CoefficientSemifieldHo
     (f : CoefficientSemifieldHom P Q) : (h.comp g).comp f = h.comp (g.comp f) :=
   ext fun _ => rfl
 
+/-- The underlying monoid homomorphism of the identity is the identity. -/
+@[simp]
+theorem toMonoidHom_id : (CoefficientSemifieldHom.id P).toMonoidHom = MonoidHom.id P :=
+  (rfl)
+
+/-- The underlying monoid homomorphism of a composite is the composite. -/
+@[simp]
+theorem toMonoidHom_comp (g : CoefficientSemifieldHom Q R) (f : CoefficientSemifieldHom P Q) :
+    (g.comp f).toMonoidHom = g.toMonoidHom.comp f.toMonoidHom :=
+  (rfl)
+
 /-! ### Binary products -/
 
 section Prod

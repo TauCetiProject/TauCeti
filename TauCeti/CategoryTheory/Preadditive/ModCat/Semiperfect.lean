@@ -35,7 +35,10 @@ module `Hom(-, X)`, so this is a statement about the finitely generated projecti
 For the second characterization, a finitely generated projective module is a retract of a finite
 sum of representables, hence of a finite biproduct of modules with local endomorphism rings, and
 such retracts are again finite biproducts of modules with local endomorphism rings
-(`TauCeti.exists_iso_biproduct_of_retract`, as idempotents split in `Mod C`). For the third, a
+(`TauCeti.exists_iso_biproduct_of_retract`, as idempotents split in `Mod C`). When the
+representables themselves have local endomorphism rings, each of these summands is isomorphic to a
+representable (`TauCeti.exists_isIso_comp_π_of_retract`), so every finitely generated projective
+module is a finite sum of representables. For the third, a
 finitely generated module whose simple quotients have projective covers has a projective cover by
 a finite biproduct of modules with local endomorphism rings
 (`TauCeti.ModCat.exists_isEssentialEpi_biproduct_of_isCompactElement_top`). Applied to a
@@ -50,6 +53,8 @@ All modules take values in the morphism universe of `C`, the universe of Yoneda.
   every representable is a finite biproduct of projectives with local endomorphism rings.
 * `TauCeti.ModCat.isSemiperfectCategory_iff_isKrullSchmidt_proj`: `C` is semiperfect iff `proj C`
   is Krull-Schmidt.
+* `TauCeti.ModCat.proj_eq_isFiniteFree`: when every endomorphism ring of `C` is local, the finitely
+  generated projective modules are the finite sums of representables.
 * `TauCeti.ModCat.hasProjectiveCover_of_simple`: over a semiperfect category every simple module
   has a projective cover.
 * `TauCeti.ModCat.isSemiperfectCategory_tfae`: `C` is semiperfect iff every representable is a
@@ -107,6 +112,29 @@ theorem isSemiperfectCategory_iff_isKrullSchmidt_proj :
   · have := IsKrullSchmidt.isSemiperfectRing_end ((projYoneda C).obj X)
     exact ((Functor.FullyFaithful.ofFullyFaithful (projYoneda C)).ringEquivEnd
       X).symm.isSemiperfectRing
+
+/-- **Finitely generated projectives are free over a category with local endomorphism rings.**
+When every endomorphism ring of `C` is local, the finitely generated projective modules are exactly
+the finite sums of representables. -/
+theorem proj_eq_isFiniteFree (hC : ∀ X : C, IsLocalRing (End X)) : proj C = isFiniteFree C := by
+  ext F
+  refine ⟨fun hF ↦ ?_, proj_of_isFiniteFree⟩
+  obtain ⟨U, hU, ⟨r⟩⟩ := proj_iff_exists_retract_finiteFree.1 hF
+  obtain ⟨m, Y, ⟨e⟩⟩ := isFiniteFree_iff_exists_iso_biproduct.1 hU
+  have hY (j : Fin m) : IsLocalRing (End ((yoneda C).obj (Y j))) :=
+    ((yoneda C).isLocalRing_end_obj_iff (Y j)).2 (hC (Y j))
+  let r' := r.trans (Retract.ofIso e)
+  obtain ⟨n, P, hP, ⟨φ⟩⟩ := exists_iso_biproduct_of_retract _ hY r'
+  -- Each summand `P i` is a retract of `⨁ⱼ Hom(-, Yⱼ)` with local endomorphism ring, so it is
+  -- isomorphic to one of the representables `Hom(-, Yⱼ)`.
+  have (i : Fin n) : ∃ j, Nonempty (P i ≅ (yoneda C).obj (Y j)) := by
+    have := hP i
+    let s := ((biproduct.bicone P).retract i).trans ((Retract.ofIso φ.symm).trans r')
+    obtain ⟨j, hj⟩ := exists_isIso_comp_π_of_retract _ hY s
+    exact ⟨j, ⟨asIso (s.i ≫ biproduct.π _ j)⟩⟩
+  choose σ hσ using this
+  exact isFiniteFree_iff_exists_iso_biproduct.2
+    ⟨n, Y ∘ σ, ⟨φ ≪≫ biproduct.mapIso fun i ↦ (hσ i).some⟩⟩
 
 /-- Every simple module over a semiperfect preadditive category has a projective cover. -/
 theorem hasProjectiveCover_of_simple [IsSemiperfectCategory C] (S : ModCat.{v} C) [Simple S] :

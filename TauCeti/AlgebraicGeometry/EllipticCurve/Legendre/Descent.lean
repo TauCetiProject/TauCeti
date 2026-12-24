@@ -68,20 +68,14 @@ variable (hd : d ≠ 0) (hl₀ : l ≠ 0) (hl₁ : l ≠ 1)
 
 private noncomputable def scaledLegendreRootEvalPi :
     (scaledLegendre d l).toAffine.A ≃ₐ[K] (Fin 3 → K) := by
-  let roots : Fin 3 → K := ![0, d, d * l]
-  have hcop : Pairwise fun i j ↦ IsCoprime (X - C (roots i)) (X - C (roots j)) :=
-    pairwise_coprime_X_sub_C (scaledLegendre_roots_injective hd hl₀ hl₁)
-  refine (AdjoinRoot.equivPiOfPairwiseCoprime hcop ?_).trans
-    (AlgEquiv.piCongrRight fun i ↦ quotientSpanXSubCAlgEquiv (roots i))
-  simp [Fin.prod_univ_three, roots, f_scaledLegendre]
+  refine AdjoinRoot.equivPiOfPairwiseIsUnitSub (r := ![0, d, d * l]) (fun _ _ hij ↦
+    (sub_ne_zero.2 ((scaledLegendre_roots_injective hd hl₀ hl₁).ne hij)).isUnit) ?_
+  simp [Fin.prod_univ_three, f_scaledLegendre]
 
 private theorem scaledLegendreRootEvalPi_mk (p : K[X]) (i : Fin 3) :
     scaledLegendreRootEvalPi hd hl₀ hl₁ (AdjoinRoot.mk _ p) i =
-      p.eval (![0, d, d * l] i) := by
-  simp only [scaledLegendreRootEvalPi, AlgEquiv.trans_apply]
-  refine (congrArg (quotientSpanXSubCAlgEquiv _) ?_).trans
-    (quotientSpanXSubCAlgEquiv_adjoinRoot_mk _ p)
-  apply AdjoinRoot.equivPiOfPairwiseCoprime_mk
+      p.eval (![0, d, d * l] i) :=
+  AdjoinRoot.equivPiOfPairwiseIsUnitSub_mk _ _ p i
 
 /-- The split cubic algebra of the scaled Legendre equation, in the order 0, d, d l.
 The three roots must be distinct. -/

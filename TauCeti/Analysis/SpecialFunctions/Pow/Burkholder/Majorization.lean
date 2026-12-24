@@ -12,6 +12,7 @@ import Mathlib.Analysis.Convex.Deriv
 import Mathlib.Analysis.MeanInequalities
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.Analysis.Convex.SpecificFunctions.Pow
+import TauCeti.Analysis.MeanInequalities.Pow
 
 /-!
 # Radial Burkholder majorization
@@ -24,6 +25,9 @@ subordination inequalities for Hilbert-space martingales.
 Below exponent two, normalization to `x + y = 1` reduces the estimate to a
 one-variable function with its minimum at `x = (p - 1) / p`. Above two, the
 estimate is the scalar Bellman inequality for `burkholderPhi`.
+
+Continuity and an absolute bound by a constant times `x ^ p + y ^ p` also hold
+for `p ≥ 1`; they give integrability at the norms of two `Lᵖ` functions.
 
 ## References
 
@@ -38,6 +42,7 @@ public section
 namespace TauCeti
 
 open Set
+open scoped NNReal
 
 private theorem burkholder_low_endpoint {p : ℝ} (hp : 1 < p) (h₂ : p ≤ 2) :
     p ^ (2 - p) / (p - 1) ≤ (p - 1)⁻¹ ^ p := by
@@ -291,5 +296,42 @@ theorem rpow_sub_mul_rpow_le_burkholderU {p x y : ℝ} (hp : 1 < p) (hx : 0 ≤ 
     exact rpow_sub_mul_rpow_le_burkholderU_of_le_two hp h₂ hx hy
   · rw [Real.max_conjExponent_of_two_le h₂, burkholderU_of_two_le h₂]
     linarith only [mul_burkholderPhi_le h₂ hx hy]
+
+/-- For `p ≥ 1`, the radial Burkholder function is continuous, including at the origin.
+The real arguments need not be nonnegative. -/
+@[fun_prop]
+theorem continuous_burkholderU {p : ℝ} (hp : 1 ≤ p) :
+    Continuous (fun z : ℝ × ℝ ↦ burkholderU p z.1 z.2) := by
+  simp only [burkholderU_def]
+  fun_prop (disch := linarith)
+
+/-- The absolute radial Burkholder function has degree-`p` growth on nonnegative radii.
+The constant depends only on `p`; the endpoint `p = 1` is allowed. -/
+theorem exists_abs_burkholderU_le {p : ℝ} (hp : 1 ≤ p) :
+    ∃ C : ℝ≥0, ∀ x y : ℝ, 0 ≤ x → 0 ≤ y →
+      |burkholderU p x y| ≤ C * (x ^ p + y ^ p) := by
+  let a := p * (1 - 1 / max p (Real.conjExponent p)) ^ (p - 1)
+  let b := max p (Real.conjExponent p) - 1
+  let A := |a| * (1 + |b|)
+  have hA : 0 ≤ A := by dsimp [A]; positivity
+  refine ⟨Real.toNNReal (A * 2 ^ (p - 1)), fun x y hx hy ↦ ?_⟩
+  rw [Real.coe_toNNReal _ (by positivity)]
+  have hlin : |y - b * x| ≤ (1 + |b|) * (x + y) := by
+    calc
+      _ ≤ |y| + |b * x| := abs_sub _ _
+      _ = y + |b| * x := by rw [abs_of_nonneg hy, abs_mul, abs_of_nonneg hx]
+      _ ≤ _ := by nlinarith [mul_nonneg (abs_nonneg b) hy]
+  have hsum : (x + y) * (x + y) ^ (p - 1) = (x + y) ^ p := by
+    rw [mul_comm, ← Real.rpow_add_one' (add_nonneg hx hy) (by linarith : p - 1 + 1 ≠ 0),
+      sub_add_cancel]
+  calc
+    |burkholderU p x y| = |a| * |y - b * x| * (x + y) ^ (p - 1) := by
+      rw [burkholderU_def, abs_mul, abs_mul,
+        abs_of_nonneg (Real.rpow_nonneg (add_nonneg hx hy) _)]
+    _ ≤ |a| * ((1 + |b|) * (x + y)) * (x + y) ^ (p - 1) := by gcongr
+    _ = A * (x + y) ^ p := by dsimp [A]; rw [← hsum]; ring
+    _ ≤ A * (2 ^ (p - 1) * (x ^ p + y ^ p)) :=
+      mul_le_mul_of_nonneg_left (Real.rpow_add_le_mul_rpow_add_rpow hx hy hp) hA
+    _ = _ := by ring
 
 end TauCeti

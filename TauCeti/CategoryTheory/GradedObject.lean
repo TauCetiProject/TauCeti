@@ -166,23 +166,18 @@ instance gradedObjectHasFiniteLimits (β : Type w) [HasFiniteLimits C] :
     HasFiniteLimits (GradedObject β C) :=
   ⟨fun _ => Adjunction.hasLimitsOfShape_of_equivalence (piEquivalenceFunctorDiscrete β C).functor⟩
 
-/-- The projection `GradedObject.eval b` is evaluation at `⟨b⟩` under the equivalence of graded
-objects with functors out of the discrete category. -/
-private def gradedObjectEvalIso (β : Type w) (b : β) :
-    (piEquivalenceFunctorDiscrete β C).functor ⋙ (evaluation _ C).obj ⟨b⟩ ≅
-      GradedObject.eval b :=
-  -- Both functors send `X` to `X b` and `f` to `f b`, by their definitions.
-  Iso.refl _
-
 /-- Finite limits of graded objects are computed pointwise. -/
 instance gradedObjectEvalPreservesFiniteLimits [HasFiniteLimits C] (β : Type w) (b : β) :
     PreservesFiniteLimits (GradedObject.eval (C := C) b) :=
-  preservesFiniteLimits_of_natIso (gradedObjectEvalIso β b)
+  -- `GradedObject.eval b` and `Pi.eval _ b` agree by unfolding (both send `X` to `X b` and `f` to
+  -- `f b`); Mathlib identifies the latter with evaluation at `⟨b⟩` under the equivalence of
+  -- graded objects with functors out of the discrete category. The same holds below.
+  preservesFiniteLimits_of_natIso (piEquivalenceFunctorDiscreteCompEvaluationIso C b)
 
 /-- Finite colimits of graded objects are computed pointwise. -/
 instance gradedObjectEvalPreservesFiniteColimits [HasFiniteColimits C] (β : Type w) (b : β) :
     PreservesFiniteColimits (GradedObject.eval (C := C) b) :=
-  preservesFiniteColimits_of_natIso (gradedObjectEvalIso β b)
+  preservesFiniteColimits_of_natIso (piEquivalenceFunctorDiscreteCompEvaluationIso C b)
 
 /-- The pointwise abelian structure on Mathlib's category of graded objects. -/
 noncomputable instance gradedObjectAbelian (β : Type w) [Abelian C] :

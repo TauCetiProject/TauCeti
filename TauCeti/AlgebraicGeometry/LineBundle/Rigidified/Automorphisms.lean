@@ -1,12 +1,13 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: The Tau Ceti contributors, Axel Delaval, Jie Xu, Shitan Xu
 -/
 module
 
 public import TauCeti.AlgebraicGeometry.LineBundle.Rigidified.Basic
 public import TauCeti.AlgebraicGeometry.LineBundle.Endomorphisms
+import TauCeti.AlgebraicGeometry.Scheme.Basic
 
 /-!
 # Automorphisms and rescalings of rigidified line bundles
@@ -153,15 +154,24 @@ pulled back from `T`, as when `p_* 𝒪_Y = 𝒪_T`, then a line bundle rigidifi
 automorphisms other than the identity. -/
 lemma autSubgroup_eq_bot_of_comp_eq_id {p : Y ⟶ T} (h : s ≫ p = 𝟙 T)
     (hp : Function.Surjective p.appTop) : P.autSubgroup = ⊥ := by
-  have hsp (a : Γ(T, ⊤)) : s.appTop (p.appTop a) = a := by
-    rw [← CommRingCat.comp_apply, ← Scheme.Hom.comp_appTop, h, Scheme.Hom.id_appTop,
-      CommRingCat.id_apply]
+  have hsp := Scheme.Hom.leftInverse_appTop_of_comp_eq_id h
   refine P.autSubgroup_eq_bot_iff.mpr (Units.map_injective fun a b hab ↦ ?_)
   obtain ⟨a, rfl⟩ := hp a
   obtain ⟨b, rfl⟩ := hp b
   simp only [MonoidHom.coe_ofClass] at hab
   rw [hsp, hsp] at hab
   rw [hab]
+
+/-- If `P` has trivial rigidified automorphisms, two isomorphisms from `P` to `Q`
+that preserve the rigidifications are equal. -/
+theorem rigidifiedIso_eq_of_autSubgroup_eq_bot (hP : P.autSubgroup = ⊥)
+    {Q : RigidifiedLineBundle s} (i i' : RigidifiedIso P Q) : i = i' := by
+  let a : Aut P.lineBundle.obj := Aut.of (i.trans i'.symm).iso
+  have ha : a ∈ P.autSubgroup := (P.mem_autSubgroup_iff _).2 (i.trans i'.symm).comm
+  rw [hP, Subgroup.mem_bot] at ha
+  have hcomp : i.trans i'.symm = RigidifiedIso.refl P :=
+    RigidifiedIso.ext ((congrArg Aut.asIso ha).trans (RigidifiedIso.refl_iso P).symm)
+  simpa [RigidifiedIso.trans_assoc] using congrArg (·.trans i') hcomp
 
 end Automorphisms
 
@@ -214,9 +224,9 @@ namespace RigidifiedLineBundleClass
 /-- Rescaling the trivialization by a global unit of `T` descends to isomorphism classes of
 rigidified line bundles. -/
 instance : SMul Γ(T, ⊤)ˣ (RigidifiedLineBundleClass s) where
-  smul v := lift (fun P ↦ mk (v • P)) fun _ _ ⟨e, he⟩ ↦ mk_eq_mk_iff.mpr ⟨e, by
+  smul v := lift (fun P ↦ mk (v • P)) fun _ _ ⟨⟨e, he⟩⟩ ↦ mk_eq_mk_iff.mpr ⟨⟨e, by
     rw [RigidifiedLineBundle.smul_rigidification, RigidifiedLineBundle.smul_rigidification,
-      Iso.trans_hom, Iso.trans_hom, ← he, Category.assoc]⟩
+      Iso.trans_hom, Iso.trans_hom, ← he, Category.assoc]⟩⟩
 
 variable (v : Γ(T, ⊤)ˣ)
 
@@ -250,7 +260,7 @@ lemma mk_mk_eq_mk_mk_iff (L : InvertibleSheaf Y)
   rw [mk_eq_mk_iff]
   dsimp only
   constructor
-  · rintro ⟨e, he⟩
+  · rintro ⟨⟨e, he⟩⟩
     obtain ⟨u, hu⟩ := (unitsGlobalSectionsMulEquivAut L.obj).surjective (Aut.of e)
     refine ⟨u, ?_⟩
     have hu' : e.hom = L.obj.globalSectionsSmul u := by
@@ -259,7 +269,7 @@ lemma mk_mk_eq_mk_mk_iff (L : InvertibleSheaf Y)
       globalSectionsSmul_naturality] at he
     exact he.symm
   · rintro ⟨u, hu⟩
-    refine ⟨(unitsGlobalSectionsMulEquivAut L.obj u).asIso, ?_⟩
+    refine ⟨⟨(unitsGlobalSectionsMulEquivAut L.obj u).asIso, ?_⟩⟩
     rw [unitsGlobalSectionsMulEquivAut_apply_hom, pullback_map_globalSectionsSmul,
       globalSectionsSmul_naturality, hu]
 
@@ -281,7 +291,7 @@ lemma exists_smul_eq_of_toLineBundleClass_eq {a b : RigidifiedLineBundleClass s}
     Functor.mapIso_hom] at hv'
   refine ⟨v, ?_⟩
   rw [smul_mk, mk_eq_mk_iff]
-  refine ⟨e, ?_⟩
+  refine ⟨⟨e, ?_⟩⟩
   rw [RigidifiedLineBundle.smul_rigidification, Iso.trans_hom, asIso_hom, hv',
     Iso.hom_inv_id_assoc]
 
@@ -326,12 +336,9 @@ lemma toLineBundleClass_injective_iff :
 /-- If `s` is a section of a morphism `p : Y ⟶ T`, then forgetting the rigidification is injective
 on classes: every global unit of `T` is the pullback along `s` of its pullback along `p`. -/
 lemma toLineBundleClass_injective_of_comp_eq_id {p : Y ⟶ T} (h : s ≫ p = 𝟙 T) :
-    Function.Injective (toLineBundleClass : RigidifiedLineBundleClass s → LineBundleClass Y) := by
-  refine toLineBundleClass_injective_iff.mpr fun v ↦
-    ⟨Units.map (p.appTop.hom : Γ(T, ⊤) →* Γ(Y, ⊤)) v, Units.ext ?_⟩
-  simp only [Units.coe_map, MonoidHom.coe_ofClass]
-  rw [← CommRingCat.comp_apply, ← Scheme.Hom.comp_appTop, h, Scheme.Hom.id_appTop,
-    CommRingCat.id_apply]
+    Function.Injective (toLineBundleClass : RigidifiedLineBundleClass s → LineBundleClass Y) :=
+  toLineBundleClass_injective_iff.mpr
+    (Scheme.Hom.leftInverse_unitsMap_appTop_of_comp_eq_id h).surjective
 
 /-- A line-bundle class is the class of a rigidified line bundle exactly when its pullback along
 `s` is trivial. -/

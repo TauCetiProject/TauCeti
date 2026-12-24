@@ -34,7 +34,7 @@ The algebraic maps connecting the matrix groups of the modular theory to `PSL(2,
   identity (`pslS_mul_self`, `pslS_inv`).
 
 The determinant-one rescaling of real matrices of positive determinant, `Matrix.GLPos.toSL` and
-`Matrix.GLPos.toPSL`, is in `TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.GLPos`.
+`Matrix.GLPos.toPSL`, is in `TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.GLPos.Basic`.
 
 The actions of these groups on the upper half-plane, and the compatibility of these maps
 with them, are in `TauCeti/Analysis/Complex/UpperHalfPlane/PSL/Action.lean`.

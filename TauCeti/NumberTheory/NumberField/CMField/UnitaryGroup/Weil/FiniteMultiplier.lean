@@ -5,13 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Kronecker
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Neighbor.Index
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.Data
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Multiplier
+public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Haar.PiIntegralAdeles
 import TauCeti.Algebra.Algebra.Subalgebra.Matrix
 import TauCeti.Data.Set.Image
+import TauCeti.MeasureTheory.Group.Measure
 import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Matrix
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Determinant
+import TauCeti.NumberTheory.NumberField.Countable
 import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Splitting.Restriction
 import TauCeti.NumberTheory.NumberField.Global.Ideles.FiniteIdeal
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Basic
@@ -71,10 +75,14 @@ elements supported at a set of places.
   `TauCeti.WeilData.finMultiplier_map_star`, `TauCeti.WeilData.finMultiplier_star`,
   `TauCeti.WeilData.finMultiplier_integralGL_mul_diagGL_mul_integralGL`,
   `TauCeti.WeilData.finMultiplier_reindexGL`, `TauCeti.WeilData.finMultiplier_fromBlocksGL`,
+  `TauCeti.WeilData.finMultiplier_kroneckerHom_one_left`,
   `TauCeti.WeilData.finMultiplier_cutGL_mul_cutGL_one_sub`: the laws on `GL_n(𝔸_f)`.
+* `TauCeti.WeilData.measureReal_setOf_mem_piIntegralAdeles_and_smul_mem`: `Ôⁿ ∩ g⁻¹Ôⁿ` has
+  volume `|Δ_f(g)|⁻²` for the Haar measure giving `Ôⁿ` mass one.
 * `TauCeti.WeilData.finMultiplier_inv_of_mem`, `TauCeti.WeilData.finMultiplier_coe_inv`,
   `TauCeti.WeilData.finMultiplier_eq_one_of_mem`,
   `TauCeti.WeilData.norm_finMultiplier_sq_eq_relIndexLattice`,
+  `TauCeti.WeilData.inv_finMultiplier_coe_inv`,
   `TauCeti.WeilData.finitePart_upsilon_det_mul_finMultiplier`,
   `TauCeti.WeilData.finMultiplier_mul_of_mem_supportedOn_compl`,
   `TauCeti.WeilData.finMultiplier_eq_of_mem_supportedOn`: the laws on `G_f`.
@@ -190,6 +198,30 @@ theorem norm_finMultiplier_sq (g : GL n 𝔸ᶠ[E]) :
   rw [hu.finMultiplier_eq, norm_finitePart_adelicChar_sq, hu.genIndex_det_eq_relIndex_comap,
     Rat.cast_natCast]
 
+/-- **The volume of `Ôⁿ ∩ g⁻¹Ôⁿ`.** For the Haar measure `λ` on `𝔸_fⁿ` giving `Ôⁿ` mass one, the
+integral vectors `x` with `g x` integral have volume `|Δ_f(g)|⁻²`. -/
+theorem measureReal_setOf_mem_piIntegralAdeles_and_smul_mem (g : GL n 𝔸ᶠ[E]) :
+    (finiteVectorMeasure (𝓞 E) E n).real
+        {x | x ∈ piIntegralAdeles (𝓞 E) E n ∧ g • x ∈ piIntegralAdeles (𝓞 E) E n} =
+      (‖W.finMultiplier g‖ ^ 2)⁻¹ := by
+  set O := piIntegralAdeles (𝓞 E) E n
+  set H := O.comap (g : Matrix n n 𝔸ᶠ[E]).mulVecLin.toAddMonoidHom
+  -- The set is `H ∩ Ôⁿ` for the open subgroup `H = g⁻¹Ôⁿ`, and `Ôⁿ` is compact of mass one.
+  have hset : {x | x ∈ O ∧ g • x ∈ O} = ((H ⊓ O : AddSubgroup (n → 𝔸ᶠ[E])) : Set _) := by
+    ext x
+    simp only [Set.mem_ofPred_eq, SetLike.mem_coe, AddSubgroup.mem_inf, H, O,
+      mem_comap_piIntegralAdeles, mem_piIntegralAdeles, Units.smul_def, Matrix.smul_eq_mulVec]
+    exact and_comm
+  have hH : IsOpen (H : Set (n → 𝔸ᶠ[E])) := by
+    rw [AddSubgroup.coe_comap]
+    exact (isOpen_piIntegralAdeles (𝓞 E) E n).preimage
+      (continuous_const.matrix_mulVec continuous_id)
+  have hO : IsCompact (O : Set (n → 𝔸ᶠ[E])) :=
+    (coe_piIntegralAdeles (𝓞 E) E n).symm ▸ isCompact_univ_pi fun _ ↦ isCompact_integralAdeles
+  rw [hset, MeasureTheory.measureReal_def, AddSubgroup.measure_inf_eq_inv_relIndex hO hH _
+    (finiteVectorMeasure_piIntegralAdeles _ E n), ENNReal.toReal_inv, ENNReal.toReal_natCast,
+    W.norm_finMultiplier_sq]
+
 /-- **The finite multiplier of the transpose.** `Δ_f(gᵀ) = Δ_f(g)`. -/
 @[simp]
 theorem finMultiplier_transpose (g : GL n 𝔸ᶠ[E]) :
@@ -244,6 +276,14 @@ theorem finMultiplier_reindexGL {m : Type*} [Fintype m] [DecidableEq m] (e : n �
     (g : GL n 𝔸ᶠ[E]) : W.finMultiplier (e.reindexGL 𝔸ᶠ[E] g) = W.finMultiplier g := by
   simp only [finMultiplier, glMultiplier_reindexGL]
 
+/-- **Power law on `1 ⊗ g`.** `Δ_f(1_m ⊗ g) = Δ_f(g)^{|m|}`. -/
+@[simp]
+theorem finMultiplier_kroneckerHom_one_left {m : Type*} [Fintype m] [DecidableEq m]
+    (g : GL n 𝔸ᶠ[E]) :
+    W.finMultiplier (GeneralLinearGroup.kroneckerHom ((1 : GL m 𝔸ᶠ[E]), g)) =
+      W.finMultiplier g ^ Fintype.card m := by
+  simp only [finMultiplier, glMultiplier_kroneckerHom_one_left, map_pow, Units.val_pow_eq_pow_val]
+
 /-! ### The finite multiplier on the finite unitary group -/
 
 /-- `Δ_f(g⁻¹) = conj Δ_f(g)` for `g ∈ G_f`. -/
@@ -278,6 +318,15 @@ theorem finMultiplier_mul_mul_of_mem {k k' : finiteAdelicUnitaryGroup E n}
 theorem norm_finMultiplier_sq_eq_relIndexLattice (g : finiteAdelicUnitaryGroup E n) :
     ‖W.finMultiplier (g : GL n 𝔸ᶠ[E])‖ ^ 2 = finiteAdelicUnitaryGroup.relIndexLattice g := by
   rw [norm_finMultiplier_sq, finiteAdelicUnitaryGroup.relIndexLattice_def]
+
+/-- `Δ_f(g⁻¹)⁻¹ = Δ_f(g) / L(g)` for `g ∈ G_f`, where `L(g) = |Δ_f(g)|²` is the lattice index
+`[Ôⁿ : Ôⁿ ∩ g⁻¹Ôⁿ]`. -/
+theorem inv_finMultiplier_coe_inv (g : finiteAdelicUnitaryGroup E n) :
+    (W.finMultiplier (g : GL n 𝔸ᶠ[E])⁻¹)⁻¹ =
+      W.finMultiplier (g : GL n 𝔸ᶠ[E]) / finiteAdelicUnitaryGroup.relIndexLattice g := by
+  rw [W.finMultiplier_coe_inv, ← Complex.ofReal_natCast,
+    ← W.norm_finMultiplier_sq_eq_relIndexLattice, Complex.ofReal_pow, ← Complex.mul_conj',
+    div_mul_cancel_left₀ (W.finMultiplier_ne_zero _)]
 
 /-- `υ(det g) Δ_f(g) = conj Δ_f(g)` for `g ∈ G_f`, where `det g` is read as the idele with
 infinite part `1`. -/
@@ -344,11 +393,9 @@ theorem finMultiplier_eq_of_mem_supportedOn {S : Set (HeightOneSpectrum (𝓞 E)
   have h_ee : e * star e = 0 := by
     rw [star_indicatorOne, indicatorOne_mul_indicatorOne_of_disjoint hS]
   -- The cut `b` of `g` along `1 - e` is `(a⁻¹)*`: both are the cut of `g` along `conj e`.
-  have h_star : star ((g : GL n 𝔸ᶠ[E])⁻¹) = g := by
-    rw [inv_eq_of_mul_eq_one_right (Unitary.mul_star_self_of_mem g.property), star_star]
   have hb : he.one_sub.cutGL (g : GL n 𝔸ᶠ[E]) = star (he.cutGL (g : GL n 𝔸ᶠ[E]))⁻¹ := by
-    rw [← map_inv, IsIdempotentElem.star_cutGL, h_star, ← hg', IsIdempotentElem.cutGL_cutGL,
-      IsIdempotentElem.cutGL_cutGL]
+    rw [← finiteAdelicUnitaryGroup.star_cutGL_preimage_conjPlace, star_star, ← hg',
+      IsIdempotentElem.cutGL_cutGL, IsIdempotentElem.cutGL_cutGL]
     refine h_cut _ _ ?_
     rw [indicatorOne_union_of_disjoint hS, ← star_indicatorOne]
     linear_combination -he.eq - he.star.eq - 2 * h_ee

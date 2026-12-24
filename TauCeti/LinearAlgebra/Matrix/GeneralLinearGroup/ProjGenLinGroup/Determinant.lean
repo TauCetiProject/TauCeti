@@ -62,7 +62,7 @@ def detClass : PGL(n, R) →* Rˣ ⧸ (powMonoidHom (α := Rˣ) (Fintype.card n)
   lift ((QuotientGroup.mk' _).comp GeneralLinearGroup.det) (by
     ext u
     simp only [MonoidHom.comp_apply, GeneralLinearGroup.det_scalar,
-      QuotientGroup.mk'_apply, MonoidHom.one_apply]
+      QuotientGroup.mk'_apply, one_apply]
     exact (QuotientGroup.eq_one_iff _).mpr ⟨u, rfl⟩)
 
 /-- On a matrix representative, the determinant class is the class of its determinant. -/

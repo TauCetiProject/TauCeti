@@ -45,4 +45,21 @@ theorem finrank_holomorphicSectionCechCohomology_one_twistSumCore {ι : Type} [F
       (twistSumCore (𝕜 := ℂ) (n := 1) k).Fiber 1) = ∑ i, (-k i - 1).toNat := by
   simp [finrank_holomorphicSectionCechCohomology_twistSumCore]
 
+/-- On the projective line the first cohomology of a line vanishes exactly from degree
+`-1` onwards. -/
+theorem isZero_holomorphicSectionCechCohomology_one_twistCore_iff (k : ℤ) :
+    Limits.IsZero (holomorphicSectionCechCohomology 𝓘(ℂ, Fin 1 → ℂ) ℂ
+      (twistCore (𝕜 := ℂ) (n := 1) k).Fiber 1) ↔ -1 ≤ k := by
+  rw [ModuleCat.isZero_iff_subsingleton, ← Module.finrank_zero_iff (R := ℂ),
+    finrank_holomorphicSectionCechCohomology_one_twistCore]
+  omega
+
+/-- First cohomology vanishes precisely when each summand has degree at least `-1`. -/
+theorem isZero_holomorphicSectionCechCohomology_one_twistSumCore_iff {ι : Type} [Fintype ι]
+    (k : ι → ℤ) :
+    Limits.IsZero (holomorphicSectionCechCohomology 𝓘(ℂ, Fin 1 → ℂ) (ι → ℂ)
+      (twistSumCore (𝕜 := ℂ) (n := 1) k).Fiber 1) ↔ ∀ i, -1 ≤ k i := by
+  rw [isZero_holomorphicSectionCechCohomology_twistSumCore_iff]
+  exact forall_congr' fun i ↦ isZero_holomorphicSectionCechCohomology_one_twistCore_iff (k i)
+
 end Projectivization

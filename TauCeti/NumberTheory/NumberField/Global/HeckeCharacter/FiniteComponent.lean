@@ -171,7 +171,7 @@ theorem exists_modulus_finitePart_eq_one (χ : HeckeCharacter K) :
   -- `χ` as a character of the idele group, and a neighbourhood of `1` on which it kills every
   -- subgroup.
   let f : IdeleGroup (𝓞 K) K →ₜ* ℂˣ :=
-    χ.comp (Subgroup.quotientMkContinuousMonoidHom (IdeleGroup.principalSubgroup (𝓞 K) K))
+    χ.comp (QuotientTopGroup.mk (IdeleGroup.principalSubgroup (𝓞 K) K))
   obtain ⟨N, hN, hNker⟩ := f.exists_mem_nhds_one_forall_le_ker
   obtain ⟨𝔪, h𝔪⟩ := exists_ideleCongruenceSubgroup_ofFiniteIdele_mem_of_mem_nhds hN
   -- The finite parts of the ideles of `ideleCongruenceSubgroup 𝔪` form a subgroup inside `N`.
@@ -525,6 +525,19 @@ theorem finiteComponent_normPow_of_valued_eq_one (s : ℂ) (v : HeightOneSpectru
   simp [IdeleClassGroup.ofAdicCompletion_apply,
     FinitePlace.norm_adicCompletion_eq_absNorm_zpow v u.ne_zero, hu]
 
+/-- At a uniformizer `ϖ`, the finite component of `‖·‖ ^ s` is `N(v) ^ (-s)`. -/
+theorem coe_finiteComponent_normPow_of_valued_eq_exp_neg_one (s : ℂ)
+    (v : HeightOneSpectrum (𝓞 K)) {ϖ : (v.adicCompletion K)ˣ}
+    (hϖ : Valued.v (ϖ : v.adicCompletion K) = WithZero.exp (-1)) :
+    ((normPow K s).finiteComponent v ϖ : ℂ) = (v.asIdeal.absNorm : ℂ) ^ (-s) := by
+  -- `N(v)` is a positive natural number, so `(N(v)⁻¹) ^ σ = N(v) ^ (-σ)`.
+  have harg : (v.asIdeal.absNorm : ℂ).arg ≠ Real.pi := by
+    rw [Complex.natCast_arg]
+    exact Real.pi_ne_zero.symm
+  simp [IdeleClassGroup.ofAdicCompletion_apply,
+    coe_ideleNorm_ofAdicCompletion_of_valued_eq_exp_neg_one v hϖ, Complex.inv_cpow _ _ harg,
+    Complex.cpow_neg]
+
 /-- **Every norm-power Hecke character is unramified at every finite place.** -/
 @[simp]
 theorem conductorExponent_normPow (s : ℂ) (v : HeightOneSpectrum (𝓞 K)) :
@@ -580,13 +593,7 @@ theorem coe_finiteComponent_eq_unitaryPart_mul_cpow (χ : HeckeCharacter K)
   conv_lhs => rw [← χ.unitaryPart_mul_normPow_shift]
   rw [finiteComponent_mul, mul_apply, Units.val_mul]
   congr 1
-  -- `N(v)` is a positive natural number, so `(N(v)⁻¹) ^ σ = N(v) ^ (-σ)`.
-  have harg : (v.asIdeal.absNorm : ℂ).arg ≠ Real.pi := by
-    rw [Complex.natCast_arg]
-    exact Real.pi_ne_zero.symm
-  simp [IdeleClassGroup.ofAdicCompletion_apply,
-    coe_ideleNorm_ofAdicCompletion_of_valued_eq_exp_neg_one v hϖ, Complex.inv_cpow _ _ harg,
-    Complex.cpow_neg]
+  exact coe_finiteComponent_normPow_of_valued_eq_exp_neg_one _ v hϖ
 
 /-- **The size of a Hecke character at a uniformizer**: `|χ(ϖ)| = N(v) ^ (-σ)` for a uniformizer
 `ϖ` of `K_v`, where `σ` is the shift of `χ`. -/
@@ -596,8 +603,15 @@ theorem norm_finiteComponent_of_valued_eq_exp_neg_one (χ : HeckeCharacter K)
     ‖(χ.finiteComponent v ϖ : ℂ)‖ = (v.asIdeal.absNorm : ℝ) ^ (-χ.shift) := by
   rw [coe_finiteComponent_eq_unitaryPart_mul_cpow χ v hϖ, norm_mul, finiteComponent_apply,
     norm_unitaryPart, one_mul, Complex.norm_natCast_cpow_of_pos
-      (NumberField.HeightOneSpectrum.one_lt_absNorm v).pos]
+      (Ideal.one_lt_absNorm v.ne_bot v.isPrime.ne_top).pos]
   simp
+
+/-- Every finite component of a unitary Hecke character (`χ.shift = 0`) has modulus one. -/
+theorem norm_finiteComponent_eq_one_of_shift_eq_zero {χ : HeckeCharacter K}
+    (hχ₀ : χ.shift = 0) (v : HeightOneSpectrum (𝓞 K)) (u : (v.adicCompletion K)ˣ) :
+    ‖(χ.finiteComponent v u : ℂ)‖ = 1 := by
+  rw [finiteComponent_apply]
+  exact (shift_eq_zero_iff χ).mp hχ₀ _
 
 end HeckeCharacter
 

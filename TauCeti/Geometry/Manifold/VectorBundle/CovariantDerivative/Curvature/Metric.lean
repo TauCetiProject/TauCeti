@@ -10,8 +10,8 @@ public import Mathlib.LinearAlgebra.BilinearForm.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Metric.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Regularity
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Sum
-import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
-import TauCeti.Geometry.Manifold.VectorField.LieBracket
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Pairing
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
 
 /-!
 # Curvature of a metric-compatible connection
@@ -95,22 +95,19 @@ theorem IsMetricCompatible.inner_curvatureOperator_eq_neg [CompleteSpace E]
     calc
       2 = 1 + 1 := by norm_num
       _ ≤ n + 1 := by simpa [add_comm] using add_le_add_right hn (1 : ℕ∞ω)
-  have hmin : minSmoothness ℝ 2 ≤ n + 1 := by
-    rw [minSmoothness_of_isRCLikeNormedField]
-    exact h2
-  let _ : IsManifold I (minSmoothness ℝ 2) M :=
-    IsManifold.of_le (m := minSmoothness ℝ 2) (n := n + 1) hmin
+  let _ : IsManifold I 2 M := .of_le (n := n + 1) h2
+  have : IsManifold I (minSmoothness ℝ 2) M := .of_le (n := 2) (by simp)
   have hn0 : n ≠ 0 := ne_of_gt (lt_of_lt_of_le (by simp) hn)
-  have hcomm := mvfderiv_mlieBracket
-    ((hσ.of_le (m := 2) h2).inner_bundle
-      (hτ.of_le (m := 2) h2)).contMDiffAt (by simp)
+  have hd {U : Π y : M, TangentSpace I y} {ρ : Π y : M, V y} (hU : CMDiff n (T% U))
+      (hρ : CMDiff (n + 1) (T% ρ)) : MDiffAt (T% (fun y ↦ cov ρ y (U y))) x :=
+    (cov.contMDiff_apply hU hρ).mdifferentiable hn0 x
+  simpa only [innerₗ_apply_apply] using
+    hcov.preservesPairing.apply_curvatureOperator_eq_neg
     (hX.mdifferentiable hn0 x) (hY.mdifferentiable hn0 x)
-  rw [hcov.mvfderiv_inner_eq (mlieBracket I X Y)
-      (hσ.mdifferentiable (by simp) x) (hτ.mdifferentiable (by simp) x),
-    hcov.mvfderiv_mvfderiv_inner hn hY hσ hτ x,
-    hcov.mvfderiv_mvfderiv_inner hn hX hσ hτ x] at hcomm
-  simp only [curvatureOperator_apply, inner_sub_left, inner_sub_right]
-  linarith
+    (.of_forall (hσ.mdifferentiable (by simp))) (.of_forall (hτ.mdifferentiable (by simp)))
+    (hd hX hσ) (hd hY hσ) (hd hX hτ) (hd hY hτ)
+    (by simpa only [innerₗ_apply_apply, minSmoothness_of_isRCLikeNormedField] using
+      ((hσ.of_le (m := 2) h2).inner_bundle (hτ.of_le (m := 2) h2)).contMDiffAt)
 
 /-- Every pointwise curvature endomorphism of a smooth metric-compatible connection is
 skew-adjoint. For the tangent bundle, this is the last-pair antisymmetry of the Riemann
@@ -123,16 +120,11 @@ theorem IsMetricCompatible.inner_curvatureTensor_eq_neg
     (x : M) (u v : TangentSpace I x) (w z : V x) :
     inner ℝ (cov.curvatureTensor x u v w) z =
       -inner ℝ w (cov.curvatureTensor x u v z) := by
-  obtain ⟨X, hX, rfl⟩ := exists_contMDiff_section_eq I E ∞ u
-  obtain ⟨Y, hY, rfl⟩ := exists_contMDiff_section_eq I E ∞ v
-  obtain ⟨σ, hσ, rfl⟩ := exists_contMDiff_section_eq I F ∞ w
-  obtain ⟨τ, hτ, rfl⟩ := exists_contMDiff_section_eq I F ∞ z
-  rw [curvatureTensor_apply cov x hX hY hσ, curvatureTensor_apply cov x hX hY hτ]
-  let _ : IsManifold I (∞ + 1) M := by
-    simpa using (inferInstance : IsManifold I ∞ M)
-  let _ : ContMDiffVectorBundle (∞ + 1) F V I := by
-    simpa using (inferInstance : ContMDiffVectorBundle ∞ F V I)
-  exact hcov.inner_curvatureOperator_eq_neg (n := ∞) (by simp) hX hY hσ hτ x
+  have : ContMDiffVectorBundle 1 F V I := .of_le (n := ∞) (by simp)
+  simpa only [innerₗ_apply_apply] using
+    hcov.preservesPairing.apply_curvatureTensor_eq_neg
+    (fun _ _ hs ht ↦ by simpa only [innerₗ_apply_apply] using
+      (hs.of_le (m := 2) (by simp)).inner_bundle (ht.of_le (m := 2) (by simp))) x u v w z
 
 /-- For a smooth metric-compatible connection, the curvature pairing `⟪R(u, v) w, w⟫` vanishes,
 by the skew-adjointness `CovariantDerivative.IsMetricCompatible.inner_curvatureTensor_eq_neg`. -/
@@ -182,15 +174,8 @@ theorem IsMetricCompatible.sum_apply_curvatureTensor_eq_neg_sum_mul_inner
     (∑ i, B (cov.curvatureTensor x a (b i) c) (b i)) =
       -(∑ i, ∑ j, B (b j) (b i) *
         inner ℝ (cov.curvatureTensor x a (b i) (b j)) c) := by
-  rw [← Finset.sum_neg_distrib]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  have h := b.sum_apply_mul_inner (B.flip (b i)) (cov.curvatureTensor x a (b i) c)
-  simp only [LinearMap.BilinForm.flip_apply] at h
-  rw [← h]
-  rw [← Finset.sum_neg_distrib]
-  refine Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [← real_inner_comm (b j), hcov.inner_curvatureTensor_eq_neg, real_inner_comm c]
-  ring
+  exact b.sum_apply_eq_neg_sum_mul_inner_of_skew (fun i ↦ cov.curvatureTensor x a (b i))
+    (fun i u v ↦ hcov.inner_curvatureTensor_eq_neg x a (b i) u v) B c
 
 end CovariantDerivative
 

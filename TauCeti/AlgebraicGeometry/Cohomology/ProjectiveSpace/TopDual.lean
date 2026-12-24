@@ -40,6 +40,8 @@ global sections of `𝒪(m)` on `ℙ⁰_R`.
   `Hⁿ(ℙⁿ_R, 𝒪(-n-1)) ≅ R`.
 * `Module.Basis.nontrivial_cohomology_top_twistingSheaf_of_le_neg_card`: for `n ≥ 0`, `R ≠ 0`
   and `m ≤ -n - 1`, `Hⁿ(ℙⁿ_R, 𝒪(m)) ≠ 0`.
+* `Module.Basis.cohomologyTopTrace`: for `n ≥ 1` and an ordering of the coordinates, the trace
+  `Hⁿ(ℙⁿ_R, 𝒪(-n-1)) ≃ₗ[R] R`, the coefficient of the Laurent monomial `x₀⁻¹ ⋯ xₙ⁻¹`.
 
 ## References
 
@@ -133,11 +135,31 @@ theorem negativeExponentsEquivSym_symm_apply_coe {κ : Type*} [Fintype κ] [Deci
     Multiset.toFinsupp_apply]
   ring
 
+/-- The only Laurent monomial of degree `-card κ` with all exponents negative is
+`∏ᵢ xᵢ⁻¹`. -/
+private lemma eq_neg_one_of_mem_negativeExponents {κ : Type*} [Fintype κ] {m : ℤ}
+    (hm : m = -Fintype.card κ) {e : κ → ℤ} (he : e ∈ negativeExponents κ m) (i : κ) :
+    e i = -1 := by
+  obtain ⟨hsum, hneg⟩ := mem_negativeExponents.1 he
+  have h : ∑ i, (e i + 1) = 0 := by
+    rw [Finset.sum_add_distrib, hsum, hm]
+    simp
+  have := (Finset.sum_eq_zero_iff_of_nonpos fun i _ ↦ by have := hneg i; omega).1 h i
+    (Finset.mem_univ i)
+  omega
+
+/-- There is at most one Laurent monomial of degree `-card κ` with all exponents negative. -/
+private lemma subsingleton_negativeExponents {κ : Type*} [Fintype κ] {m : ℤ}
+    (hm : m = -Fintype.card κ) : Subsingleton (negativeExponents κ m) :=
+  ⟨fun e e' ↦ Subtype.ext (funext fun i ↦
+    (eq_neg_one_of_mem_negativeExponents hm e.property i).trans
+      (eq_neg_one_of_mem_negativeExponents hm e'.property i).symm)⟩
+
 end TauCeti.SymmetricAlgebra
 
 namespace Module.Basis
 
-open TauCeti.SymmetricAlgebra (negativeExponentsEquivSym)
+open TauCeti.SymmetricAlgebra (negativeExponents negativeExponentsEquivSym)
 
 universe u
 
@@ -210,5 +232,42 @@ theorem finrank_cohomology_top_twistingSheaf_eq_multichoose [Nontrivial R] {κ :
   rw [b.finrank_cohomology_top_twistingSheaf _ hn,
     Nat.card_congr (negativeExponentsEquivSym κ hj),
     Sym.natCard_sym_eq_multichoose, Nat.card_eq_fintype_card]
+
+/-! ### The trace on the top cohomology -/
+
+section Trace
+
+variable {κ : Type*} [Fintype κ] (b : Module.Basis κ R M) {n : ℕ} (e : κ ≃ Fin (n + 2))
+
+/-- The Laurent monomial `x₀⁻¹ ⋯ x_{n+1}⁻¹`, the only one of degree `-card κ` with all exponents
+negative. -/
+private def negOneExponent {m : ℤ} (hm : m = -Fintype.card κ) : negativeExponents κ m :=
+  ⟨fun _ ↦ -1, TauCeti.SymmetricAlgebra.mem_negativeExponents.2 ⟨by simp [hm], fun _ ↦ by omega⟩⟩
+
+/-- **The trace on the top cohomology of projective space.** On projective space of dimension
+`n + 1` with coordinates ordered by `e`, the top cohomology `H^{n+1}(𝒪(m))` of the twist
+`m = -(n + 2)` is free of rank one on the Laurent monomial `x₀⁻¹ ⋯ x_{n+1}⁻¹`, and the trace is
+the coordinate in this basis. -/
+noncomputable def cohomologyTopTrace {m : ℤ} (hm : m = -Fintype.card κ) :
+    Cohomology (Proj.twistingSheaf 𝒜 m) (n + 1) ≃ₗ[R] R :=
+  have := TauCeti.SymmetricAlgebra.subsingleton_negativeExponents (κ := κ) hm
+  (b.cohomologyTopBasis e m).repr ≪≫ₗ Finsupp.uniqueLinearEquiv R R (negOneExponent hm)
+
+/-- The trace is the coefficient of the unique Laurent monomial of degree `-(n + 2)` with all
+exponents negative. -/
+theorem cohomologyTopTrace_apply {m : ℤ} (hm : m = -Fintype.card κ)
+    (x : Cohomology (Proj.twistingSheaf 𝒜 m) (n + 1)) (p : negativeExponents κ m) :
+    b.cohomologyTopTrace e hm x = (b.cohomologyTopBasis e m).repr x p := by
+  have := TauCeti.SymmetricAlgebra.subsingleton_negativeExponents (κ := κ) hm
+  rw [cohomologyTopTrace, LinearEquiv.trans_apply, Finsupp.uniqueLinearEquiv_apply,
+    Subsingleton.elim (negOneExponent hm) p]
+
+/-- The trace takes the value `1` on the Laurent monomial `x₀⁻¹ ⋯ x_{n+1}⁻¹`. -/
+@[simp]
+theorem cohomologyTopTrace_cohomologyTopBasis {m : ℤ} (hm : m = -Fintype.card κ)
+    (p : negativeExponents κ m) : b.cohomologyTopTrace e hm (b.cohomologyTopBasis e m p) = 1 := by
+  rw [cohomologyTopTrace_apply b e hm _ p, repr_self, Finsupp.single_eq_same]
+
+end Trace
 
 end Module.Basis

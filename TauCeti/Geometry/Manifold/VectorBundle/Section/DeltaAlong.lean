@@ -431,13 +431,13 @@ private theorem exists_restrictCLM_chartComponent_deltaAlong_eq
     {L : E' →L[ℝ] E} (hφ : φ ∈ IsManifold.maximalAtlas 𝓘(ℝ, E') ∞ N) (hy₀ : y₀ ∈ φ.source)
     (hL : Injective L) (hmaps : MapsTo ι φ.source c.source)
     (hcL : ∀ y ∈ φ.source, c (ι y) = L (φ y)) (v : F) :
-    ∃ (B : Opens E) (_ : B ≤ ⟨c.target, c.open_target⟩) (ρ : E → ℝ) (hρ : ContDiff ℝ ∞ ρ),
+    ∃ (B : Opens E) (_ : B ≤ ⟨c.target, c.open_target⟩) (ρ : E → ℝ) (_ : ContDiff ℝ ∞ ρ),
       c (ι y₀) ∈ B ∧
       (ρ (c (ι y₀)) = 0 ↔ ℓ y₀ ((trivializationAt F V (ι y₀)).symmL ℝ (ι y₀) v) = 0) ∧
       (Distribution.restrictCLM ((trivializationAt F V (ι y₀)).chartComponent c hc hct
         (deltaAlong hι.isProperMap μ ℓ (continuousAt_comp_symmL_of_contMDiffOn hι.continuous hℓ))
         v) : 𝓓'(B, ℂ)) =
-        Distribution.restrictCLM (Distribution.smulLeftCLM hρ
+        Distribution.restrictCLM (Distribution.smulLeftCLM _ ℂ ⊤ ρ
           (Distribution.ofFun ⟨c.target, c.open_target⟩ (1 : E → ℂ)
             ((volume : Measure E').map L) ⊤)) := by
   set ν : Measure E' := volume
@@ -475,7 +475,7 @@ private theorem exists_restrictCLM_chartComponent_deltaAlong_eq
       (continuousAt_comp_symmL_of_contMDiffOn hι.continuous hℓ) hc hct hmaps hcL φ.open_source
       subset_rfl hint hχU hBO _ hψ v
     simp only [Distribution.restrictCLM_apply, Bundle.Trivialization.chartComponent_apply,
-      deltaAlong_apply, Distribution.smulLeftCLM_apply]
+      deltaAlong_apply, Distribution.smulLeftCLM_apply_apply]
     rw [hpair,
       Distribution.ofFun_apply (f := 1) ((locallyIntegrable_const 1).locallyIntegrableOn _)]
     simp only [Pi.one_apply]
@@ -603,7 +603,6 @@ theorem waveFrontSet_deltaAlong (hι : Topology.IsClosedEmbedding ι)
   -- By the chain rule, `ξ` is conormal exactly when `ξc` is orthogonal to the range of `L`.
   have hconormal : ξ ∘L mfderiv 𝓘(ℝ, E') I ι y₀ = 0 ↔ ∀ u, ⟪ξc, L u⟫ = 0 := by
     rw [comp_mfderiv_eq_zero_iff_of_eq_linearMap
-      ((hιi y₀).contMDiffAt.mdifferentiableAt (by simp))
       ((hcs.contMDiffAt (c.open_target.mem_nhds (c.map_source hy₀c))).mdifferentiableAt (by simp))
       ((contMDiffAt_of_mem_maximalAtlas hφ hy₀).mdifferentiableAt (by simp))
       ((contMDiffAt_symm_of_mem_maximalAtlas hφ (φ.map_source hy₀)).mdifferentiableAt (by simp))

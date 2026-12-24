@@ -26,6 +26,10 @@ For a commutative `R`-algebra `S` and an `R`-module `M`, the canonical map
   and `DividedPowerAlgebra.baseChangeEquiv_symm_dp`: its values in both directions.
 * `DividedPowerAlgebra.baseChangeHomogeneousEquiv`: the `S`-linear isomorphism
   `S ⊗[R] Γ^d_R(M) ≃ₗ[S] Γ^d_S(S ⊗[R] M)` on homogeneous pieces.
+* `TauCeti.DividedPowerAlgebra.mapHomogeneousSubmodule_baseChange_comp_baseChangeHomogeneousEquiv`
+  and `TauCeti.DividedPowerAlgebra.baseChangeHomogeneousEquiv_tmul_lift_gMulLHom`: the isomorphism
+  on homogeneous pieces is natural in `M` and carries the product of the pieces over `R` to their
+  product over `S`.
 
 ## Implementation notes
 
@@ -250,3 +254,87 @@ theorem baseChangeHomogeneousEquiv_symm_dp_tmul (s : S) (m : M) :
 end Homogeneous
 
 end DividedPowerAlgebra
+
+namespace TauCeti.DividedPowerAlgebra
+
+open _root_.DividedPowerAlgebra
+
+variable (R : Type*) [CommSemiring R] (M : Type*) [AddCommMonoid M] [Module R M]
+variable (S : Type*) [CommSemiring S] [Algebra R S] (d : ℕ)
+
+/-- Taking a homogeneous component commutes with the extension of scalars. -/
+theorem baseChangeHomogeneousEquiv_comp_baseChange_homogeneousProj :
+    (baseChangeHomogeneousEquiv R M S d).toLinearMap ∘ₗ
+        (TauCeti.homogeneousProj (homogeneousSubmodule (R := R) (M := M)) d).baseChange S =
+      TauCeti.homogeneousProj (homogeneousSubmodule (R := S) (M := S ⊗[R] M)) d ∘ₗ
+        (baseChangeEquiv R M S).toLinearMap := by
+  apply LinearMap.ext
+  intro z
+  apply Subtype.ext
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, AlgEquiv.toLinearMap_apply,
+    coe_baseChangeHomogeneousEquiv_apply, TauCeti.homogeneousProj_apply]
+  rw [coe_decompose_baseChangeEquiv, LinearMap.baseChange_comp, LinearMap.comp_apply]
+
+/-- Scalar extension carries the degree-`d` component of a divided-power monomial
+to the degree-`d` component of the monomial with scalar-extended coefficients. -/
+theorem baseChangeHomogeneousEquiv_one_tmul_decompose_prod_dp
+    {ι : Type*} [Fintype ι] (m : ι → M) (k : ι → ℕ) :
+    baseChangeHomogeneousEquiv R M S d
+        (1 ⊗ₜ[R] DirectSum.decompose (homogeneousSubmodule (R := R) (M := M))
+          (∏ j, dp R (k j) (m j)) d) =
+      DirectSum.decompose (homogeneousSubmodule (R := S) (M := S ⊗[R] M))
+        (∏ j, dp S (k j) ((1 : S) ⊗ₜ[R] m j)) d := by
+  have h := LinearMap.congr_fun
+    (baseChangeHomogeneousEquiv_comp_baseChange_homogeneousProj R M S d)
+    ((1 : S) ⊗ₜ[R] (∏ j, dp R (k j) (m j)))
+  simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.baseChange_tmul,
+    AlgEquiv.toLinearMap_apply, baseChangeEquiv_tmul, one_smul, TauCeti.homogeneousProj_apply,
+    map_prod, map_apply_dp, TensorProduct.mk_apply] using h
+
+/-- Scalar extension sends a homogeneous divided-power monomial to the monomial
+with scalar-extended coefficients. -/
+theorem baseChangeHomogeneousEquiv_one_tmul_prod_dp
+    {ι : Type*} [Fintype ι] (m : ι → M) (k : ι → ℕ) (hk : ∑ j, k j = d) :
+    baseChangeHomogeneousEquiv R M S d
+        (1 ⊗ₜ[R] ⟨∏ j, dp R (k j) (m j),
+          prod_dp_mem_homogeneousSubmodule_of_sum_eq m k hk⟩) =
+      ⟨∏ j, dp S (k j) ((1 : S) ⊗ₜ[R] m j),
+        prod_dp_mem_homogeneousSubmodule_of_sum_eq _ k hk⟩ := by
+  simpa only [decompose_prod_dp m k hk,
+    decompose_prod_dp (fun j ↦ (1 : S) ⊗ₜ[R] m j) k hk] using
+    baseChangeHomogeneousEquiv_one_tmul_decompose_prod_dp R M S d m k
+
+/-- Scalar extension of homogeneous divided powers is natural in the module: it intertwines the
+scalar extension of the map induced by `f : M →ₗ[R] N` with the map induced by
+`f.baseChange S`. -/
+theorem mapHomogeneousSubmodule_baseChange_comp_baseChangeHomogeneousEquiv {N : Type*}
+    [AddCommMonoid N] [Module R N] (f : M →ₗ[R] N) :
+    mapHomogeneousSubmodule (f.baseChange S) d ∘ₗ
+        (baseChangeHomogeneousEquiv R M S d).toLinearMap =
+      (baseChangeHomogeneousEquiv R N S d).toLinearMap ∘ₗ
+        (mapHomogeneousSubmodule f d).baseChange S := by
+  have h := algHom_ext (A := DividedPowerAlgebra S (S ⊗[R] N))
+    (f := ((map S (f.baseChange S)).restrictScalars R).comp (map S (TensorProduct.mk R S M 1)))
+    (g := (map S (TensorProduct.mk R S N 1)).comp (map R f)) fun n m ↦ by simp [map_apply_dp]
+  refine AlgebraTensorModule.ext fun s z ↦ Subtype.ext ?_
+  simp only [LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply,
+    coe_mapHomogeneousSubmodule_apply, LinearMap.baseChange_tmul,
+    coe_baseChangeHomogeneousEquiv_apply, Submodule.subtype_apply, baseChangeEquiv_tmul, map_smul]
+  exact congr(s • $h z)
+
+open TensorProduct in
+/-- Scalar extension of homogeneous divided powers is multiplicative: it carries the product
+`Γ^a_R(M) ⊗[R] Γ^c_R(M) → Γ^{a + c}_R(M)` of the pieces to the product of the pieces over
+`S`. -/
+theorem baseChangeHomogeneousEquiv_tmul_lift_gMulLHom {a c : ℕ} (s t : S)
+    (x : homogeneousSubmodule (R := R) (M := M) a) (y : homogeneousSubmodule (R := R) (M := M) c) :
+    baseChangeHomogeneousEquiv R M S (a + c) ((s * t) ⊗ₜ[R]
+        lift (DirectSum.gMulLHom R fun i ↦ homogeneousSubmodule (R := R) (M := M) i) (x ⊗ₜ y)) =
+      lift (DirectSum.gMulLHom S fun i ↦ homogeneousSubmodule (R := S) (M := S ⊗[R] M) i)
+        (baseChangeHomogeneousEquiv R M S a (s ⊗ₜ x) ⊗ₜ
+          baseChangeHomogeneousEquiv R M S c (t ⊗ₜ y)) := by
+  ext
+  simp [coe_baseChangeHomogeneousEquiv_apply, DirectSum.gMulLHom, SetLike.coe_gMul, mul_smul,
+    smul_comm s t]
+
+end TauCeti.DividedPowerAlgebra

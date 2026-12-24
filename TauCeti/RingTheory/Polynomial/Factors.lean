@@ -61,6 +61,8 @@ of the fields `K[X] ⧸ (p)`.
   many linear normalized factors as distinct roots.
 * `Polynomial.sum_natDegree_toFinset_normalizedFactors`: the degrees of the distinct normalized
   factors of a squarefree polynomial add up to its degree.
+* `Polynomial.card_normalizedFactors_le_natDegree`: a polynomial has at most as many normalized
+  irreducible factors, counted with multiplicity, as its degree.
 * `Polynomial.monic_squarefree_normalizedFactors_prod`: a product of distinct monic irreducible
   polynomials is monic and squarefree, and its normalized factors are those polynomials.
 * `Polynomial.aroots_le_of_mem_normalizedFactors`: the roots of a normalized factor of `g`, in any
@@ -87,6 +89,8 @@ of the fields `K[X] ⧸ (p)`.
   `Polynomial.coe_primeFactorsPermOfMapEq_pow`, and `Polynomial.primeFactorsPermOfMapEq_pow`:
   functoriality of the permutation of `UniqueFactorizationMonoid.primeFactors P` induced by
   automorphisms fixing `P`.
+* `Polynomial.minimalPeriod_primeFactorsPermOfMapEq_eq_one_or_eq`: if `σ ^ p = 1` for a prime
+  `p`, the permutation induced by `σ` has minimal period `1`, at a factor fixed by `σ`, or `p`.
 
 ## Provenance
 
@@ -319,6 +323,16 @@ lemma sum_natDegree_toFinset_normalizedFactors {g : K[X]} (hsq : Squarefree g) :
       = ((normalizedFactors g).map natDegree).sum := by
         rw [Finset.sum_eq_multiset_sum, Multiset.toFinset_val, hnodup.dedup]
     _ = g.natDegree := sum_natDegree_normalizedFactors g
+
+/-- A polynomial over a field has at most as many normalized irreducible factors, counted with
+multiplicity, as its degree, since each of them has positive degree. -/
+lemma card_normalizedFactors_le_natDegree (g : K[X]) :
+    Multiset.card (normalizedFactors g) ≤ g.natDegree := by
+  rw [← sum_natDegree_normalizedFactors g, ← Multiset.card_map natDegree]
+  simpa using Multiset.card_nsmul_le_sum (s := (normalizedFactors g).map natDegree) (a := 1)
+    fun n hn ↦ by
+      obtain ⟨p, hp, rfl⟩ := Multiset.mem_map.mp hn
+      exact (irreducible_of_normalized_factor p hp).natDegree_pos
 
 /-- The product of a duplicate-free multiset of monic irreducible polynomials is monic and
 squarefree, and its normalized factors are the multiset itself. -/
@@ -576,6 +590,25 @@ theorem primeFactorsPermOfMapEq_pow (σ : K ≃+* K) {P : K[X]}
     primeFactorsPermOfMapEq (σ ^ n) hPn = (primeFactorsPermOfMapEq σ hP) ^ n := by
   ext q
   simp
+
+/-- An automorphism `σ` with `σ ^ p = 1` for a prime `p` that fixes `P` permutes the prime factors
+of `P` with minimal period `1`, at a factor fixed by `σ`, or `p`. -/
+theorem minimalPeriod_primeFactorsPermOfMapEq_eq_one_or_eq {σ : K ≃+* K} {p : ℕ}
+    (hp : p.Prime) (hσp : σ ^ p = 1) {P : K[X]} (hP : P.map (σ : K →+* K) = P)
+    (q : primeFactors P) :
+    q.val.map (σ : K →+* K) = q.val ∧
+        Function.minimalPeriod (primeFactorsPermOfMapEq σ hP) q = 1 ∨
+      Function.minimalPeriod (primeFactorsPermOfMapEq σ hP) q = p := by
+  have hper : Function.IsPeriodicPt (primeFactorsPermOfMapEq σ hP) p q := by
+    unfold Function.IsPeriodicPt Function.IsFixedPt
+    rw [Equiv.Perm.iterate_eq_pow]
+    apply Subtype.ext
+    rw [coe_primeFactorsPermOfMapEq_pow, hσp, RingAut.one_eq_refl]
+    simp
+  rcases hp.eq_one_or_self_of_dvd _ hper.minimalPeriod_dvd with h | h
+  · refine .inl ⟨?_, h⟩
+    simpa using congrArg Subtype.val (Function.minimalPeriod_eq_one_iff_isFixedPt.mp h)
+  · exact .inr h
 
 end PrimeFactorsAut
 

@@ -43,7 +43,8 @@ with an `Lᵖ` orthonormal jet is one.
 * **Small elements.** Consequently, if maps `f k` that are `C²` on `S` have orthonormal jets whose
   `Lᵖ` norms tend to zero, then for every `r > 0` their jets are eventually elements of
   `W^{1,p}_0(S, V)` of norm at most `r`
-  (`TauCeti.Floer.eventually_exists_ae_eq_orthonormalJet_and_norm_le`). This is the form of the
+  (`TauCeti.ConformalSobolev.eventually_exists_ae_eq_orthonormalJet_and_norm_le`, given this
+  membership). This is the form of the
   hypothesis `‖ξ‖ ≤ r` of the gluing theorem above, and the pair-of-pants counterpart of
   `TauCeti.CylinderSobolev.eventually_exists_ae_eq_jet_and_norm_le` on the cylinder, which the
   surjectivity of gluing for Floer cylinders uses.
@@ -54,8 +55,6 @@ with an `Lᵖ` orthonormal jet is one.
   the truncation cutoffs have gradients bounded uniformly in the cylindrical metric.
 * `TauCeti.Floer.toLp_orthonormalJet_mem_W1p_thricePuncturedSphereReal`: a `C²` map on the pair of
   pants with an `Lᵖ` orthonormal jet lies in `W^{1,p}_0`.
-* `TauCeti.Floer.eventually_exists_ae_eq_orthonormalJet_and_norm_le`: maps whose orthonormal jets
-  tend to zero in `Lᵖ` are eventually small in `W^{1,p}_0`.
 
 ## References
 
@@ -86,7 +85,7 @@ theorem exists_forall_inv_sqrt_cylindricalWeight_mul_norm_fderiv_truncationCutof
   by_cases h : ∀ q, (positiveEndCoord q z).1 < T
   · -- Below the height `T` on every end the cutoff is `1` near `z`.
     rw [(truncationCutoff_eventuallyEq_one_of_forall_lt hz h).fderiv_eq]
-    simp only [fderiv_fun_const, Pi.zero_apply, norm_zero, mul_zero]
+    simp only [fderiv_fun_const, norm_zero, mul_zero]
     positivity
   simp only [not_forall, not_lt] at h
   obtain ⟨q, hq⟩ := h
@@ -144,27 +143,5 @@ theorem toLp_orthonormalJet_mem_W1p_thricePuncturedSphereReal (hpt : p ≠ ∞) 
   filter_upwards [eventually_all.2 fun q ↦
     (tendsto_natCast_atTop_atTop (R := ℝ)).eventually_gt_atTop (positiveEndCoord q z).1] with n hn
   exact truncationCutoff_eventuallyEq_one_of_forall_lt hz fun q ↦ (hn q).trans (lt_add_one _)
-
-/-- **Maps whose orthonormal jets tend to zero in `Lᵖ` are eventually small in `W^{1,p}_0`.** Let
-`f k` be maps that are `C²` on the pair of pants `S` whose orthonormal jets for the cylindrical
-weight eventually lie in `Lᵖ(S, ρ ds dt)`, `1 ≤ p < ∞`, with `Lᵖ` norms tending to zero. Then for
-every `r > 0`, eventually the class of the orthonormal jet of `f k` is an element of
-`W^{1,p}_0(S, V)` (`TauCeti.Floer.toLp_orthonormalJet_mem_W1p_thricePuncturedSphereReal`) of norm at
-most `r`. -/
-theorem eventually_exists_ae_eq_orthonormalJet_and_norm_le {ι : Type*} {l : Filter ι}
-    (hpt : p ≠ ∞) {f : ι → ℝ × ℝ → V} (hf : ∀ k, ContDiffOn ℝ 2 (f k) thricePuncturedSphereReal)
-    (hj : ∀ᶠ k in l, MemLp (orthonormalJet cylindricalWeight (f k)) p
-      (areaMeasure thricePuncturedSphereReal cylindricalWeight))
-    (htend : Tendsto (fun k ↦ eLpNorm (orthonormalJet cylindricalWeight (f k)) p
-      (areaMeasure thricePuncturedSphereReal cylindricalWeight)) l (𝓝 0)) {r : ℝ} (hr : 0 < r) :
-    ∀ᶠ k in l, ∃ x : W1p V thricePuncturedSphereReal cylindricalWeight p,
-      (x : Lp (V × V × V) p (areaMeasure thricePuncturedSphereReal cylindricalWeight)) =ᵐ[
-        areaMeasure thricePuncturedSphereReal cylindricalWeight]
-        orthonormalJet cylindricalWeight (f k) ∧ ‖x‖ ≤ r := by
-  filter_upwards [hj, htend.eventually (Iio_mem_nhds (ENNReal.ofReal_pos.2 hr))] with k hk hkr
-  refine ⟨⟨hk.toLp _, toLp_orthonormalJet_mem_W1p_thricePuncturedSphereReal hpt (hf k) hk⟩,
-    hk.coeFn_toLp, ?_⟩
-  rw [← Submodule.norm_coe, Submodule.coe_mk, Lp.norm_toLp]
-  exact ENNReal.toReal_le_of_le_ofReal hr.le hkr.le
 
 end TauCeti.Floer

@@ -7,6 +7,9 @@ module
 
 public import TauCeti.Geometry.Manifold.Morse.Stable.Tangent
 public import TauCeti.Geometry.Manifold.Instances.OpenBall.Diffeomorph
+public import TauCeti.Geometry.Manifold.Measure
+import Mathlib.Analysis.Normed.Module.Connected
+import TauCeti.Geometry.Manifold.Sard.Basic
 
 /-!
 # Stable and unstable manifolds are embedded open discs
@@ -19,7 +22,10 @@ pseudo-gradient field adapted to `f`, and `x` a critical point of index `k`. The
 
 This follows from their parametrization by vector spaces of dimensions `k` and `n - k`
 (`TauCeti.IsAdaptedPseudoGradient.exists_isSmoothEmbedding_unstableSet` and its stable version),
-since the open unit disc of `ℝᵐ` is diffeomorphic to `ℝᵐ` (`TauCeti.unitBallDiffeomorph`).
+since the open unit disc of `ℝᵐ` is diffeomorphic to `ℝᵐ` (`TauCeti.unitBallDiffeomorph`). By the
+manifold version of Sard's theorem, the unstable manifold of a critical point of index less than `n`
+is therefore a null set. When `k ≥ 2`, removing `x` from `W^u(x)` leaves the image of a punctured
+disc of dimension `k`, which is connected.
 
 ## Main results
 
@@ -27,6 +33,11 @@ since the open unit disc of `ℝᵐ` is diffeomorphic to `ℝᵐ` (`TauCeti.unit
   embedded open disc of dimension `n - k`.
 * `TauCeti.IsAdaptedPseudoGradient.exists_isSmoothEmbedding_unitBall_unstableSet`: `W^u(x)` is an
   embedded open disc of dimension `k`.
+* `TauCeti.IsAdaptedPseudoGradient.isNullSet_unstableSet`: `W^u(x)` is null when `k < n`.
+* `TauCeti.IsAdaptedPseudoGradient.exists_mem_unstableSet_ne`: `W^u(x)` is not a point when
+  `k ≠ 0`.
+* `TauCeti.IsAdaptedPseudoGradient.isPreconnected_unstableSet_diff_singleton`: `W^u(x) \ {x}` is
+  preconnected when `k ≠ 1`.
 
 ## References
 
@@ -77,6 +88,48 @@ theorem exists_isSmoothEmbedding_unitBall_unstableSet (hf : IsMorse 𝓘(ℝ, E)
   obtain ⟨L, hL, ι, hι, hrange, hι0, -⟩ := hX.exists_isSmoothEmbedding_unstableSet hf hx
   obtain ⟨ι', hι', hrange', hι'0⟩ := exists_isSmoothEmbedding_unitBall hL hι
   exact ⟨ι', hι', hrange'.trans hrange, hι'0.trans hι0⟩
+
+/-- **The unstable manifolds of nonmaximal index are null.** The unstable manifold of a critical
+point of a Morse function of index less than `dim M` is the image of a smooth embedding of a disc
+of smaller dimension, so its images in all charts are null. -/
+theorem isNullSet_unstableSet [MeasurableSpace E] [BorelSpace E] (hf : IsMorse 𝓘(ℝ, E) f)
+    (hx : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f x = 0)
+    (hind : manifoldMorseIndex 𝓘(ℝ, E) f x < Module.finrank ℝ E) :
+    IsNullSet 𝓘(ℝ, E) (hX.flow.unstableSet x) := by
+  obtain ⟨ι, hι, hrange, -⟩ := hX.exists_isSmoothEmbedding_unitBall_unstableSet hf hx
+  rw [← hrange, ← image_univ]
+  exact isNullSet_image_of_finrank_lt_finrank (by simpa using hind)
+    fun y _ ↦ hι.contMDiff.mdifferentiableAt (by simp)
+
+/-- **The unstable manifold of a critical point of positive index is not a point.** -/
+theorem exists_mem_unstableSet_ne (hf : IsMorse 𝓘(ℝ, E) f) (hx : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f x = 0)
+    (hk : manifoldMorseIndex 𝓘(ℝ, E) f x ≠ 0) :
+    ∃ y ∈ hX.flow.unstableSet x, y ≠ x := by
+  obtain ⟨L, hL, ι, hι, hrange, hι0, -⟩ := hX.exists_isSmoothEmbedding_unstableSet hf hx
+  have : Nontrivial L := Module.finrank_pos_iff.1 (hL ▸ Nat.pos_of_ne_zero hk)
+  obtain ⟨u, hu⟩ := exists_ne (0 : L)
+  exact ⟨ι u, hrange ▸ mem_range_self u, fun he ↦ hu (hι.isEmbedding.injective (he.trans hι0.symm))⟩
+
+/-- **The punctured unstable manifold is connected.** For a critical point `x` of a Morse function
+whose index is not `1`, the unstable manifold `W^u(x)` with `x` removed is preconnected: it is empty
+in index `0`, and otherwise the image of a punctured vector space of dimension at least `2`. In
+index `1` it consists of two trajectories. -/
+theorem isPreconnected_unstableSet_diff_singleton (hf : IsMorse 𝓘(ℝ, E) f)
+    (hx : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f x = 0) (hk : manifoldMorseIndex 𝓘(ℝ, E) f x ≠ 1) :
+    IsPreconnected (hX.flow.unstableSet x \ {x}) := by
+  by_cases hk0 : manifoldMorseIndex 𝓘(ℝ, E) f x = 0
+  · rw [hX.unstableSet_eq_singleton_of_manifoldMorseIndex_eq_zero hf hx hk0, sdiff_self]
+    exact isPreconnected_empty
+  obtain ⟨L, hL, ι, hι, hrange, hι0, -⟩ := hX.exists_isSmoothEmbedding_unstableSet hf hx
+  have hrank : 1 < Module.rank ℝ L := by
+    rw [← Module.finrank_eq_rank, hL]
+    exact_mod_cast (by omega : 1 < manifoldMorseIndex 𝓘(ℝ, E) f x)
+  have hdiff : hX.flow.unstableSet x \ {x} = ι '' {0}ᶜ := by
+    rw [compl_eq_univ_sdiff, image_sdiff hι.isEmbedding.injective, image_univ, image_singleton, hι0,
+      hrange]
+  rw [hdiff]
+  exact (isConnected_compl_singleton_of_one_lt_rank hrank 0).isPreconnected.image ι
+    hι.isEmbedding.continuous.continuousOn
 
 end IsAdaptedPseudoGradient
 

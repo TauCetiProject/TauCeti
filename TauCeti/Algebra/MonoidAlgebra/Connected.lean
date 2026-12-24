@@ -113,7 +113,7 @@ theorem connectedSpace_primeSpectrum_monoidAlgebra_iff_isPGroup :
     MonoidAlgebra.map_injective _ (ZMod.castHom_injective R)
   have hidem := (isIdempotentElem_groupAlgebraSubgroupAverage (ZMod p) P).map φ
   rcases hidem.eq_zero_or_eq_one_of_preconnectedSpace with hzero | hone
-  · exact groupAlgebraSubgroupAverage_ne_zero (ZMod p) P hnz
+  · exact groupAlgebraSubgroupAverage_ne_zero (ZMod p) P hnz.isUnit
       (hφ (hzero.trans (map_zero φ).symm))
   · exact groupAlgebraSubgroupAverage_ne_one (ZMod p) P ⟨g, Subgroup.mem_zpowers g⟩
       (fun h => hqprime.ne_one (hg.symm.trans (orderOf_eq_one_iff.mpr h)))

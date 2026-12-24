@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.SimplexCategory.Augmented
 public import TauCeti.AlgebraicTopology.SimplexCategory.EndpointPreserving
 public import Mathlib.CategoryTheory.Adjunction.Basic
+import Mathlib.CategoryTheory.Adjunction.Restrict
 
 /-!
 # Freely adjoining a bottom vertex to a finite ordinal
@@ -318,6 +319,61 @@ theorem adjoinBot_forgetBot_map_unit_app_star :
 @[simp]
 theorem adjoinBotAdjunction_counit_app_mk (n : ℕ) :
     adjoinBotAdjunction.counit.app (BotPreserving.mk n) = BotPreserving.σ 0 := (rfl)
+
+/-- Adjoining a bottom element to a nonempty ordinal is left adjoint to forgetting
+bottom preservation. This is the restriction of the augmented adjunction. -/
+noncomputable def adjoinBotInclusionAdjunction :
+    inclusion ⋙ adjoinBot ⊣ wideSubcategoryInclusion preservesBot :=
+  adjoinBotAdjunction.restrictFullyFaithful
+    (.ofFullyFaithful inclusion) (.ofFullyFaithful (𝟭 BotPreserving)) (Iso.refl _) (Iso.refl _)
+
+/-- The restricted unit is the coface omitting the new bottom vertex. -/
+@[simp]
+theorem adjoinBotInclusionAdjunction_unit_app (n : ℕ) :
+    adjoinBotInclusionAdjunction.unit.app ⦋n⦌ = SimplexCategory.δ 0 := by
+  apply inclusion.map_injective
+  have h := adjoinBotAdjunction.map_restrictFullyFaithful_unit_app
+    (L := inclusion ⋙ adjoinBot) (R := wideSubcategoryInclusion preservesBot)
+    (.ofFullyFaithful inclusion) (.ofFullyFaithful (𝟭 BotPreserving)) (Iso.refl _) (Iso.refl _) ⦋n⦌
+  simp only [Iso.refl_hom, NatTrans.id_app] at h
+  -- The identity components have endpoints written using the two definitionally
+  -- equal composites `𝟭 _ ⋙ forgetBot` and `wideSubcategoryInclusion _ ⋙ inclusion`.
+  erw [forgetBot.map_id, Category.comp_id] at h
+  exact h.trans (adjoinBotAdjunction_unit_app_of n)
+
+/-- Restricting to nonempty ordinals leaves the bottom-collapse counit unchanged. -/
+@[simp]
+theorem adjoinBotInclusionAdjunction_counit_app (Y : BotPreserving) :
+    adjoinBotInclusionAdjunction.counit.app Y = adjoinBotAdjunction.counit.app Y := by
+  have h := adjoinBotAdjunction.map_restrictFullyFaithful_counit_app
+    (L := inclusion ⋙ adjoinBot) (R := wideSubcategoryInclusion preservesBot)
+    (.ofFullyFaithful inclusion) (.ofFullyFaithful (𝟭 BotPreserving)) (Iso.refl _) (Iso.refl _) Y
+  simp only [Iso.refl_inv, NatTrans.id_app, Functor.id_obj, Functor.id_map] at h
+  -- The middle identity is on `forgetBot.obj Y`, also written as the inclusion
+  -- of the underlying ordinal of Y. Match through this definitional equality.
+  erw [adjoinBot.map_id, Category.id_comp, Category.id_comp] at h
+  exact h
+
+/-- The restricted hom equivalence forgets the value at the new bottom vertex. -/
+@[simp]
+theorem adjoinBotInclusionAdjunction_homEquiv_apply (n : ℕ) (Y : BotPreserving)
+    (f : (inclusion ⋙ adjoinBot).obj ⦋n⦌ ⟶ Y) :
+    dsimp% adjoinBotInclusionAdjunction.homEquiv ⦋n⦌ Y f = SimplexCategory.δ 0 ≫ f.hom := by
+  have h := adjoinBotInclusionAdjunction.homEquiv_unit ⦋n⦌ Y f
+  rw [adjoinBotInclusionAdjunction_unit_app, wideSubcategoryInclusion.map] at h
+  exact h
+
+/-- The inverse restricted hom equivalence extends a map by a new bottom vertex. -/
+@[simp]
+theorem adjoinBotInclusionAdjunction_homEquiv_symm_apply (n : ℕ) (Y : BotPreserving)
+    (g : ⦋n⦌ ⟶ (wideSubcategoryInclusion preservesBot).obj Y) :
+    dsimp% (adjoinBotInclusionAdjunction.homEquiv ⦋n⦌ Y).symm g =
+      (adjoinBotAdjunction.homEquiv (inclusion.obj ⦋n⦌) Y).symm (inclusion.map g) := by
+  have h := adjoinBotInclusionAdjunction.homEquiv_counit ⦋n⦌ Y g
+  rw [adjoinBotInclusionAdjunction_counit_app, Functor.comp_map] at h
+  refine h.trans ?_
+  -- The inclusion of the underlying ordinal of Y is definitionally forgetBot.obj Y.
+  exact (adjoinBotAdjunction.homEquiv_counit (inclusion.obj ⦋n⦌) Y (inclusion.map g)).symm
 
 /-- Iterating the monad on the empty ordinal gives the ordinal with `n` elements. -/
 @[simp]

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Contraction
+public import TauCeti.LinearAlgebra.TensorProduct.Basic
 
 /-!
 # The range of `dualTensorHom`
@@ -21,7 +22,11 @@ the rank-one forms is `dualTensorHom_tmul_eq_smulRight`. This gives an induction
 `LinearMap.induction_on_smulRight`, for properties of such maps that are closed under addition.
 
 Contracting a vector with the dual factor of a dual tensor evaluates its associated linear map,
-as recorded by `TensorProduct.lid_contractRight_rTensor_assoc_symm`.
+as recorded by `TensorProduct.lid_contractRight_rTensor_assoc_symm`. For an arbitrary pairing,
+`LinearMap.dualTensorHom_comm_lTensor_apply` identifies the corresponding dual-tensor map with
+contraction after reassociation. Contracting the other factor of a dual tensor against a functional
+composes its associated linear map with the functional
+(`LinearMap.tensorComponent_apply_eq_dualTensorHom`).
 
 The file also records how evaluating dual factors interacts with rearranging a fourfold tensor
 product: `TensorProduct.map_lTensor_eval_tensorTensorTensorComm_tmul` evaluates the dual factors
@@ -42,6 +47,25 @@ theorem dualTensorHom_tmul_eq_smulRight (φ : Dual R M) (n : N) :
     dualTensorHom R M N (φ ⊗ₜ n) = φ.smulRight n := by
   ext
   simp
+
+/-- Converting a pairing to dual vectors and applying `dualTensorHom` is contraction after
+reassociation, for any tensor and pairing. -/
+theorem LinearMap.dualTensorHom_comm_lTensor_apply {P : Type*} [AddCommMonoid P] [Module R P]
+    (e : N ⊗[R] M →ₗ[R] R) (t : P ⊗[R] N) (x : M) :
+    dualTensorHom R M P (TensorProduct.comm R P (Module.Dual R M)
+      (((TensorProduct.mk R N M).compr₂ e).lTensor P t)) x =
+        TensorProduct.rid R P (e.lTensor P (TensorProduct.assoc R P N M (t ⊗ₜ x))) := by
+  induction t using TensorProduct.inductionOn with
+  | tmul m y => simp
+  | add c c' hc hc' => simp_all [TensorProduct.add_tmul]
+
+/-- Contracting the right factor of a dual tensor `t ∈ Dual R M ⊗ N` against a functional `f` gives
+the composite of the linear map `M → N` associated with `t` and `f`. -/
+theorem LinearMap.tensorComponent_apply_eq_dualTensorHom (f : N →ₗ[R] R) (t : Dual R M ⊗[R] N)
+    (x : M) : LinearMap.tensorComponent f t x = f (dualTensorHom R M N t x) := by
+  induction t using TensorProduct.inductionOn with
+  | tmul ψ n => simp [mul_comm]
+  | add t t' ht ht' => simp only [map_add, LinearMap.add_apply, ht, ht']
 
 /-- A linear map lies in the range of `dualTensorHom` if and only if it factors through a finite
 free module `Rⁿ`. -/

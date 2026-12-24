@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Order.Floor.Semifield
 public import Mathlib.Analysis.SpecificLimits.Basic
 public import TauCeti.Topology.MetricSpace.Length
+import Mathlib.Topology.Order.Compact
 
 /-!
 # Geodesic segments from midpoints
@@ -24,6 +25,8 @@ no geodesic segment joins `0` and `1`.
 
 ## Main results
 
+* `IsCompact.exists_midpoint_of_approximation`: a compact set with arbitrarily good
+  approximate midpoints of two points contains an exact midpoint.
 * `TauCeti.IsGeodesicSpace.of_exists_midpoint`: a complete pseudometric space in which any two
   points have a metric midpoint is a geodesic space.
 
@@ -176,6 +179,31 @@ private theorem exists_isGeodesicSegment_of_dist_le_half [CompleteSpace X] (x y 
     (dist_dyadicPoint_floor_le hmid hs.1 hst)
 
 end dyadicPoint
+
+/-- If a compact set contains arbitrarily good approximate midpoints of two points, it contains
+an exact midpoint.
+
+Adapted from `exact_split_of_compact_approximation` in `Geodesics.lean` in the
+[Poincaré formalization](https://github.com/frenzymath/PoincareConjecture), which credits
+`GromovHausdorff/LengthLimit.lean`. See also the
+[LeanEval submissions](https://github.com/frenzymath/lean-eval-submissions). -/
+theorem _root_.IsCompact.exists_midpoint_of_approximation {x y : X} {K : Set X} (hK : IsCompact K)
+    (happrox : ∀ ε > (0 : ℝ), ∃ z ∈ K,
+      dist x z < dist x y / 2 + ε ∧ dist z y < dist x y / 2 + ε) :
+    ∃ z ∈ K, dist x z = dist x y / 2 ∧ dist z y = dist x y / 2 := by
+  let f : X → ℝ := fun z ↦ max (dist x z) (dist z y)
+  have hf : Continuous f := (continuous_const.dist continuous_id).max
+    (continuous_id.dist continuous_const)
+  obtain ⟨w, hw, _, _⟩ := happrox 1 zero_lt_one
+  obtain ⟨z, hzK, hz⟩ := hK.exists_isMinOn ⟨w, hw⟩ hf.continuousOn
+  have hmin : f z ≤ dist x y / 2 := by
+    apply le_of_forall_pos_le_add
+    intro ε hε
+    obtain ⟨w, hw, hxw, hwy⟩ := happrox ε hε
+    exact (isMinOn_iff.mp hz w hw).trans (max_lt hxw hwy).le
+  have hxz := (le_max_left (dist x z) (dist z y)).trans hmin
+  have hzy := (le_max_right (dist x z) (dist z y)).trans hmin
+  exact ⟨z, hzK, by linarith [dist_triangle x z y], by linarith [dist_triangle x z y]⟩
 
 /-- **Geodesics from midpoints.** A complete pseudometric space in which any two points `x, y`
 have a metric midpoint, a point `m` with `d(x, m) = d(m, y) = d(x, y) / 2`, is a geodesic

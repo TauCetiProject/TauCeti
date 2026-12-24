@@ -38,6 +38,10 @@ characters.
 * `ZMod.mulCastHom_injective`: multiplication by `k ≠ 0` is injective.
 * `ZMod.val_natCast_mul_val`: the residue `k x` modulo `m * k` of a residue `x` modulo `m` has
   value `k * x.val`.
+* `ZMod.val_mulCastHom`: the same for the multiplication by `k`.
+* `ZMod.intCast_natCast_mul_eq_mulCastHom`, `ZMod.val_intCast_natCast_mul`: the class modulo
+  `m * k` of an integer `k a` is the multiple by `k` of the class of `a` modulo `m`, and its value
+  is `k` times the value of `a` modulo `m`.
 * `ZMod.exact_mulCastHom_castHom`: exactness of `ZMod m → ZMod n → ZMod k`.
 * `ZMod.mulCastHom_mulCastHom`: two successive multiplications compose to one.
 * `ZMod.castHom_mulCastHom_eq_mulCastHom_castHom`: the reductions commute with the
@@ -52,6 +56,8 @@ characters.
 * `ZMod.ker_castHom_sq_eq_bot`: for `m ∣ k` that kernel is a square-zero ideal, so that
   `ZMod n → ZMod k` is a square-zero extension; for `pʳ⁺¹ → pʳ` with `r ≥ 1` this is the step
   in which Hensel-type lifting arguments over `ℤ/pʳ` take place.
+* `ZMod.mul_eq_zero_of_castHom_eq_zero`: for `m ∣ k`, two residues modulo `n` that vanish modulo
+  `k` have product zero.
 * `ZMod.filter_castHom_eq_and_not_isUnit`: for a prime `k` not dividing `m`, the only non-unit
   modulo `n` reducing to a unit `t` modulo `m` is `k (k⁻¹ t)`.
 -/
@@ -100,6 +106,30 @@ theorem val_natCast_mul_val {k : ℕ} (hn : n = m * k) (x : ZMod m) :
     exact ZMod.val_natCast_of_lt (by
       rw [hn, mul_comm m]
       exact Nat.mul_lt_mul_of_pos_left x.val_lt hk)
+
+/-- The value `(k a).val` of the multiple `k a` modulo `n = m * k` of `a` modulo `m` is
+`k * a.val`. -/
+@[simp]
+theorem val_mulCastHom (a : ZMod m) : (mulCastHom k h a).val = k * a.val := by
+  rcases eq_zero_or_neZero m with rfl | _
+  · -- modulo `0`, the value is multiplicative
+    obtain rfl : n = 0 := by simpa using h.symm
+    obtain ⟨a, rfl⟩ := intCast_surjective a
+    rw [mulCastHom_intCast, val_mul', val_natCast, Nat.mod_zero, mul_comm]
+  · rw [mulCastHom_apply, cast_eq_val, ← Nat.cast_mul, mul_comm a.val, val_natCast_mul_val h.symm]
+
+/-- The class modulo `n = m * k` of the integer `k a` is the multiple by `k` of the class of `a`
+modulo `m`. -/
+theorem intCast_natCast_mul_eq_mulCastHom (a : ℤ) :
+    (((k : ℤ) * a : ℤ) : ZMod n) = mulCastHom k h (a : ZMod m) := by
+  rw [mulCastHom_intCast, Int.cast_mul, Int.cast_natCast, mul_comm]
+
+include h in
+/-- The least nonnegative representative of the integer `k a` modulo `n = m * k` is `k` times that
+of `a` modulo `m`. -/
+theorem val_intCast_natCast_mul (a : ℤ) :
+    (((k : ℤ) * a : ℤ) : ZMod n).val = k * (a : ZMod m).val := by
+  rw [intCast_natCast_mul_eq_mulCastHom k h, val_mulCastHom]
 
 /-- Multiplication by `1` is the identity. -/
 @[simp]
@@ -151,15 +181,15 @@ theorem exact_mulCastHom_castHom :
   rw [map_intCast, intCast_zmod_eq_zero_iff_dvd]
   constructor
   · rintro ⟨c, rfl⟩
-    exact ⟨c, by rw [mulCastHom_intCast, Int.cast_mul, Int.cast_natCast, mul_comm]⟩
+    exact ⟨c, (intCast_natCast_mul_eq_mulCastHom k h c).symm⟩
   · rintro ⟨x, hx⟩
     obtain ⟨a, rfl⟩ := intCast_surjective x
-    have hx' : ((a * k : ℤ) : ZMod n) = b := by
-      rw [Int.cast_mul, Int.cast_natCast, ← mulCastHom_intCast k h]
+    have hx' : ((k * a : ℤ) : ZMod n) = b := by
+      rw [intCast_natCast_mul_eq_mulCastHom k h]
       exact hx
     rw [intCast_eq_intCast_iff_dvd_sub] at hx'
     have hk : (k : ℤ) ∣ n := by exact_mod_cast Dvd.intro_left m h
-    simpa using (hk.trans hx').add (dvd_mul_left (k : ℤ) a)
+    simpa using (hk.trans hx').add (dvd_mul_right (k : ℤ) a)
 
 /-- The reductions commute with the multiplications: reducing `k * a` modulo `n'` is `k` times the
 reduction of `a` modulo `m'`, for `m' * k = n'`. Both divisibilities are hypotheses, so that any
@@ -229,6 +259,14 @@ theorem ker_castHom_sq_eq_bot (hmk : m ∣ k) :
     exact mul_dvd_mul_right hmk k
   rw [Ideal.mem_bot, mulCastHom_apply, mulCastHom_apply, mul_mul_mul_comm, ← Nat.cast_mul, hkk,
     mul_zero]
+
+/-- Two residues modulo `n = m * k` with `m ∣ k` that both reduce to zero modulo `k` have product
+zero. -/
+theorem mul_eq_zero_of_castHom_eq_zero (hmk : m ∣ k) {x y : ZMod n}
+    (hx : castHom (Dvd.intro_left m h) (ZMod k) x = 0)
+    (hy : castHom (Dvd.intro_left m h) (ZMod k) y = 0) : x * y = 0 := by
+  rw [← Ideal.mem_bot, ← ker_castHom_sq_eq_bot k h hmk, pow_two]
+  exact Ideal.mul_mem_mul (RingHom.mem_ker.2 hx) (RingHom.mem_ker.2 hy)
 
 /-- **The non-unit in a fibre over a unit.** For a prime `k` not dividing `m`, `n = m * k` and a
 unit `t` modulo `m`, exactly one residue modulo `n` reducing to `t` modulo `m` is not a unit: the

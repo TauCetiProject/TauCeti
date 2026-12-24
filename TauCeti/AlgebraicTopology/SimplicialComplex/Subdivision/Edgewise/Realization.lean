@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Subdivision.Edgewise.Basic
-public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.LinearExtension
+public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.LinearExtension.Basic
 
 import Mathlib.Data.Fin.Tuple.Sort
 import Mathlib.LinearAlgebra.Finsupp.Pi
@@ -116,7 +116,7 @@ theorem edgewiseSubdivisionFaceMap_apply {ρ : Finset (K.EdgewiseVertex k)} {σ 
   have hsupp : x.val ∈ Finsupp.supported ℝ ℝ (↑ρ : Set (K.EdgewiseVertex k)) :=
     (Finsupp.mem_supported ℝ x.val).mpr (StandardSimplex.support_subset x)
   rw [edgewiseSubdivisionFaceMap_val, Finsupp.linearCombination_apply_of_mem_supported ℝ hsupp]
-  simp only [Finset.sum_apply', Finsupp.smul_apply, smul_eq_mul]
+  simp only [sum_apply, smul_apply, smul_eq_mul]
 
 /-- The edgewise face map is continuous. -/
 theorem continuous_edgewiseSubdivisionFaceMap {ρ : Finset (K.EdgewiseVertex k)} {σ : Finset ι}
@@ -126,6 +126,18 @@ theorem continuous_edgewiseSubdivisionFaceMap {ρ : Finset (K.EdgewiseVertex k)}
   have hcoe : Continuous fun x : StandardSimplex ρ => (x.val : K.EdgewiseVertex k → ℝ) :=
     continuous_induced_dom
   exact continuous_finsetSum _ fun u _ => ((continuous_apply u).comp hcoe).mul continuous_const
+
+/-- The edgewise face map carries a segment of the closed simplex on `ρ` to the segment between the
+images of its endpoints: it is linear in barycentric coordinates. -/
+@[simp]
+theorem edgewiseSubdivisionFaceMap_lineMap {ρ : Finset (K.EdgewiseVertex k)} {σ : Finset ι}
+    (hρσ : ∀ u ∈ ρ, ∀ l, u.val l ∈ σ) (b x : StandardSimplex ρ) (t : unitInterval) :
+    edgewiseSubdivisionFaceMap hρσ (StandardSimplex.lineMap b x t) =
+      StandardSimplex.lineMap (edgewiseSubdivisionFaceMap hρσ b) (edgewiseSubdivisionFaceMap hρσ x)
+        t := by
+  apply Subtype.ext
+  simp only [edgewiseSubdivisionFaceMap_val, StandardSimplex.coe_lineMap,
+    AffineMap.lineMap_apply_module, map_add, map_smul]
 
 /-- The vertex `a` of a simplex `ρ` of the edgewise subdivision, placed at `edgewisePoint a` in
 the closed simplex on a set `σ` containing the entries of all vertices of `ρ`. -/
@@ -215,7 +227,7 @@ theorem range_edgewiseSubdivisionRealizationMap_faceInclusion
   congr 1
   funext x
   simp only [Function.comp_apply, edgewiseSubdivisionRealizationMap_val, linearExtension_apply,
-    Finsupp.linearCombination_apply, Finsupp.coe_sum, Finsupp.coe_smul]
+    Finsupp.linearCombination_apply, Finsupp.coe_sum, FunLike.coe_smul]
 
 /-- The edgewise realization map is continuous for the weak topologies on both realizations. -/
 theorem continuous_edgewiseSubdivisionRealizationMap :

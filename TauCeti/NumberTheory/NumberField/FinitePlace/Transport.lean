@@ -31,8 +31,15 @@ counterpart of `NumberField.InfinitePlace.eq_equivOfRingEquiv_iff`.
   `v`.
 * `RingEquiv.eq_equivOfRingEquiv_iff`: a finite place `w` of `L` is the place corresponding to `v`
   exactly when `w.valuation L (e x) = v.valuation K x` for every `x ∈ K`.
+* `RingEquiv.valuation_equivOfRingEquiv_symm`: the same for a finite place `w` of `L` and the
+  corresponding finite place of `K`.
 * `IsDedekindDomain.HeightOneSpectrum.equivOfRingEquiv_mapRingEquiv_toRingEquiv`: transporting
   a finite place of `L` along `RingOfIntegers.mapRingEquiv σ.toRingEquiv` agrees with `σ • w`.
+* `IsDedekindDomain.HeightOneSpectrum.under_equivOfRingEquiv_mapRingEquiv`: transporting a finite
+  place of `L` along an automorphism of `L` over `K` preserves the place of `K` below it.
+* `RingEquiv.liesOver_map_integralClosureRingEquiv`: if a ring automorphism `c` of a field `Ω` over
+  `E` restricts to `τ` on `E` and a prime `Q` of `integralClosure (𝓞 E) Ω` lies over `v`, then
+  `c(Q)` lies over the place corresponding to `v` under `τ`.
 -/
 
 public section
@@ -71,6 +78,13 @@ theorem eq_equivOfRingEquiv_iff (e : K ≃+* L) {v : HeightOneSpectrum (𝓞 K)}
   simpa only [RingOfIntegers.ringEquivOfRingEquiv_mapRingEquiv] using
     HeightOneSpectrum.eq_equivOfRingEquiv_iff (K := K) (K' := L) (RingOfIntegers.mapRingEquiv e)
 
+/-- A ring isomorphism `e : K ≃+* L` of number fields carries the valuation of the finite place of
+`K` corresponding to `w` to the `w`-adic valuation. -/
+theorem valuation_equivOfRingEquiv_symm (e : K ≃+* L) (w : HeightOneSpectrum (𝓞 L)) (x : K) :
+    w.valuation L (e x) =
+      ((HeightOneSpectrum.equivOfRingEquiv (RingOfIntegers.mapRingEquiv e)).symm w).valuation K x :=
+  e.eq_equivOfRingEquiv_iff.mp (Equiv.apply_symm_apply _ w).symm x
+
 end RingEquiv
 
 namespace IsDedekindDomain.HeightOneSpectrum
@@ -90,4 +104,28 @@ theorem equivOfRingEquiv_mapRingEquiv_toRingEquiv (σ : L ≃ₐ[R] L)
     exact (NumberField.algebraMap_smul_eq_apply σ x).symm
   rw [he, equivOfRingEquiv_toRingEquiv]
 
+/-- An automorphism of `L` over `K` carries a finite place of `L` to a place over the same finite
+place of `K`. -/
+theorem under_equivOfRingEquiv_mapRingEquiv {K : Type*} [Field K] [Algebra K L] (σ : L ≃ₐ[K] L)
+    (w : HeightOneSpectrum (𝓞 L)) :
+    (equivOfRingEquiv (RingOfIntegers.mapRingEquiv σ.toRingEquiv) w).under (𝓞 K) =
+      w.under (𝓞 K) := by
+  rw [equivOfRingEquiv_mapRingEquiv_toRingEquiv, under_smul]
+
 end IsDedekindDomain.HeightOneSpectrum
+
+namespace RingEquiv
+
+variable {E : Type*} [Field E] {Ω : Type*} [Field Ω] [Algebra E Ω] {c : Ω ≃+* Ω} {τ : E ≃+* E}
+
+/-- If `c` restricts to `τ` on `E` and `Q` lies over `v`, then `c(Q)` lies over `τ(v)`. -/
+theorem liesOver_map_integralClosureRingEquiv
+    (hc : ∀ x, c (algebraMap E Ω x) = algebraMap E Ω (τ x)) (Q : Ideal (integralClosure (𝓞 E) Ω))
+    {v : HeightOneSpectrum (𝓞 E)} [Q.LiesOver v.asIdeal] :
+    (Q.map (c.integralClosureRingEquiv E).toRingHom).LiesOver
+      (HeightOneSpectrum.equivOfRingEquiv (RingOfIntegers.mapRingEquiv τ) v).asIdeal := by
+  refine (Ideal.liesOver_iff _ _).mpr ?_
+  rw [under_map_integralClosureRingEquiv hc Q, ← Ideal.over_def Q v.asIdeal,
+    ← HeightOneSpectrum.asIdeal_equivOfRingEquiv]
+
+end RingEquiv

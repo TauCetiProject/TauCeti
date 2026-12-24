@@ -31,9 +31,6 @@ variable {ι : Type*} {β : ι → Type*}
 topology. -/
 instance instMeasurableSpace : MeasurableSpace (Hamming β) := ⊤
 
-instance instDiscreteMeasurableSpace : DiscreteMeasurableSpace (Hamming β) :=
-  ⟨fun _ ↦ MeasurableSpace.measurableSet_top⟩
-
 /-- Leaving Hamming space is measurable, for every σ-algebra on the words. -/
 theorem measurable_ofHamming [MeasurableSpace (∀ i, β i)] :
     Measurable (ofHamming : Hamming β → ∀ i, β i) :=

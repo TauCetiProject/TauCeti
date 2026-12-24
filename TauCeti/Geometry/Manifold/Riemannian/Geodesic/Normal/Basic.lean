@@ -229,12 +229,10 @@ theorem image_of_isLocalDiffeomorph
     have hopen : IsOpen (L '' U) := by
       simpa only [ContinuousLinearEquiv.coe_toHomeomorph] using
         L.toHomeomorph.isOpenMap U h.isOpen
-    obtain ⟨Ψ, hΨ, hΨsub, heqΨ⟩ :=
-      ((h1.comp (hg := hloc)).comp (hg := hf _)).exists_partialDiffeomorph_eqOn
-        hopen ⟨v, hv, rfl⟩
-    refine isLocalDiffeomorphAt_of_eqOn hΨ fun w hw ↦ ?_
-    obtain ⟨u, hu, rfl⟩ := hΨsub hw
-    simpa only [Function.comp_apply, L.symm_apply_apply, ← heqΨ hw] using hexp u hu
+    refine ((h1.comp (hg := hloc)).comp (hg := hf _)).congr_of_eventuallyEq ?_
+    filter_upwards [hopen.mem_nhds (mem_image_of_mem L hv)] with w hw
+    obtain ⟨u, hu, rfl⟩ := hw
+    simpa only [Function.comp_apply, L.symm_apply_apply] using hexp u hu
 
 /-- A normal domain, as an open subset of the tangent space. -/
 def opens (h : IsNormalDomain I M p U) : TopologicalSpace.Opens (TangentSpace I p) :=
@@ -299,9 +297,8 @@ variable [I.Boundaryless] [T2Space M]
 /-- **The radial segment of a normal domain is a geodesic on `[0, 1]`.** -/
 theorem isGeodesicCurveOn_riemannianExp_smul_Icc (h : IsNormalDomain I M p U) (hv : v ∈ U) :
     IsGeodesicCurveOn I (fun t : ℝ ↦ riemannianExp I M p (t • v)) (Icc 0 1) :=
-  ((isGeodesicCurveOnFrom_maximalGeodesic p v).isGeodesicCurveOn.mono
-    (uniqueDiffOn_Icc zero_lt_one) fun _ ht ↦ h.mem_geodesicInterval hv ht.1 ht.2).congr
-      fun t _ ↦ riemannianExp_smul p v t
+  Manifold.isGeodesicCurveOn_riemannianExp_smul_Icc zero_lt_one
+    (h.mem_geodesicInterval hv le_rfl zero_le_one) (h.mem_geodesicInterval hv zero_le_one le_rfl)
 
 /-- The base point belongs to every normal neighbourhood. -/
 theorem self_mem_image (h : IsNormalDomain I M p U) : p ∈ riemannianExp I M p '' U :=

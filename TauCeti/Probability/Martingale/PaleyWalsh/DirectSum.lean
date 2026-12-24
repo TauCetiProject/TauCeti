@@ -55,13 +55,13 @@ theorem eLpNorm_paleyWalshProcess_lp_rpow_eq_tsum (hp : p ≠ ∞)
     have hω := congrFun hf ω
     simp only [Function.comp_apply] at hω
     rw [← hω]
-    simp only [paleyWalshProcess_apply, lp.coeFn_add, Pi.add_apply, lp.coeFn_sum,
+    simp only [paleyWalshProcess_apply, FunLike.coe_add, Pi.add_apply, FunLike.coe_sum,
       Finset.sum_apply]
     congr 1
     apply Finset.sum_congr rfl
     intro k _
     simp only [paleyWalshIncrement_apply]
-    split <;> simp only [lp.coeFn_neg, Pi.neg_apply]
+    split <;> simp only [FunLike.coe_neg, Pi.neg_apply]
   simp_rw [hf, hcoord, ← eLpNorm_map_measure .of_discrete hr]
   exact eLpNorm_lp_rpow_eq_tsum hp f
 
@@ -110,7 +110,7 @@ theorem paleyWalshProcess_transform_bound_iff_forall_coordinate (hp : p ≠ ∞)
       ← ENNReal.tsum_mul_left]
     exact tsum_le_tsum fun i ↦ by
       rw [← ENNReal.mul_rpow_of_nonneg _ _ hr'.le]
-      simpa only [lp.coeFn_smul, Pi.smul_apply] using
+      simpa only [FunLike.coe_smul, Pi.smul_apply] using
         ENNReal.rpow_le_rpow (h i (x i) (fun k e ↦ v k e i)) hr'.le
 
 end TauCeti

@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Function.AreaFormula.Multiplicity
-import TauCeti.Analysis.InnerProductSpace.NormDet.Basic
-import Mathlib.Analysis.Calculus.FDeriv.Measurable
+import TauCeti.Analysis.Calculus.FDeriv.Measurable
 
 /-!
 # Real-valued area integration with multiplicity
@@ -89,8 +88,7 @@ theorem integral_normDet_fderiv_mul_eq_integral_tsum
       ∫ y, ∑' x : ↥(s ∩ f ⁻¹' {y}), (g x : ℝ) ∂μHE[finrank ℝ U] := by
   let A : U → ℝ≥0∞ := fun x ↦ ENNReal.ofReal (fderiv ℝ f x).normDet * (g x : ℝ≥0∞)
   let G : V → ℝ≥0∞ := fun y ↦ ∑' x : ↥(s ∩ f ⁻¹' {y}), (g x : ℝ≥0∞)
-  have hJ : Measurable fun x ↦ (fderiv ℝ f x).normDet :=
-    ContinuousLinearMap.continuous_normDet.measurable.comp (measurable_fderiv ℝ f)
+  have hJ := TauCeti.measurable_normDet_fderiv f
   have hA : AEMeasurable A (volume.restrict s) :=
     ((ENNReal.measurable_ofReal.comp hJ).mul hg.coe_nnreal_ennreal).aemeasurable.restrict
   have hApoint : ∀ x, A x < ∞ := fun x ↦ ENNReal.mul_lt_top ENNReal.ofReal_lt_top ENNReal.coe_lt_top

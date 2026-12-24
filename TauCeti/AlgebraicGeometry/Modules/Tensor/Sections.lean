@@ -274,24 +274,30 @@ theorem tensorWithSection_app_apply (s : Γ(L, ⊤)) (U : X.Opens) (t : Γ(F, U)
   exact congrArg (fun e ↦ tmulRight F e t)
     ((L.unitHomEquivTop_symm_val_app s U 1).trans (one_smul _ _))
 
+/-- On global sections, tensoring with a global section is the tensor of both sections. -/
+@[simp↓] -- Evaluate at the top open before the general restriction formula applies.
+theorem tensorWithSection_app_top {Z : Scheme.{u}} {K : Z.Modules}
+    (F : Z.Modules) (t : Γ(K, ⊤)) (s : Γ(F, ⊤)) :
+    (tensorWithSection F t).app ⊤ s = tmulRight F t s := by
+  have ht : K.presheaf.map (⊤ : Z.Opens).leTop.op t = t := by
+    rw [show (⊤ : Z.Opens).leTop = 𝟙 _ from Subsingleton.elim _ _, op_id]
+    exact congrArg (fun m ↦ m t) (K.presheaf.map_id _)
+  exact (tensorWithSection_app_apply F t ⊤ s).trans (congrArg (fun u ↦ tmulRight F u s) ht)
+
 /-- Tensoring by a section and postcomposing on the second factor is tensoring by the image
 section. -/
 @[reassoc (attr := simp)]
 theorem tensorWithSection_comp_whiskerLeft {P : X.Modules} (s : Γ(L, ⊤)) (f : L ⟶ P) :
     tensorWithSection F s ≫ F ◁ f = tensorWithSection F (f.app ⊤ s) := by
   let a : 𝟙_ X.Modules ⟶ L := L.unitHomEquivTop.symm s
-  let b : 𝟙_ X.Modules ⟶ P := P.unitHomEquivTop.symm (f.app ⊤ s)
-  have h : a ≫ f = b := by
-    apply P.unitHomEquivTop.injective
-    exact (unitHomEquivTop_comp L a f).trans (by
-      simp only [a, b, Equiv.apply_symm_apply])
   calc
     tensorWithSection F s ≫ F ◁ f = ((ρ_ F).inv ≫ F ◁ a) ≫ F ◁ f := by
       rw [tensorWithSection_def]
     _ = (ρ_ F).inv ≫ F ◁ (a ≫ f) := by rw [whiskerLeft_comp, Category.assoc]
     _ = tensorWithSection F (f.app ⊤ s) := by
       rw [tensorWithSection_def]
-      exact congrArg (fun g : 𝟙_ X.Modules ⟶ P ↦ (ρ_ F).inv ≫ F ◁ g) h
+      exact congrArg (fun g : 𝟙_ X.Modules ⟶ P ↦ (ρ_ F).inv ≫ F ◁ g)
+        (unitHomEquivTop_symm_comp s f)
 
 /-- Tensoring on the right is additive in the section. -/
 theorem tensorWithSection_add (s t : Γ(L, ⊤)) :
@@ -506,5 +512,27 @@ theorem bijective_tmulRight_tensorPowSection {U : X.Opens} (e : Γ(L, U))
   bijective_tmulRight F _ (bijective_smul_tensorPowSection e he n)
 
 end
+
+section Coefficients
+
+variable {R : Type u} [CommRing R] {Z : Scheme.{u}} [Z.Over (Spec (.of R))]
+
+/-- If tensoring with a section `e` is injective, a linear combination of independent
+sections tensored with `e` is nonzero when its coefficients are not all zero. -/
+theorem sum_tmulRight_ne_zero_of_linearIndependent {ι : Type*} [Fintype ι]
+    {F L : Z.Modules} {s : ι → Γ(F, ⊤)} (hs : LinearIndependent R s)
+    (e : Γ(L, ⊤)) (he : Function.Injective (tmulRight F e))
+    {c : ι → R} (hc : ∃ i, c i ≠ 0) : (∑ i, tmulRight F (c i • e) (s i)) ≠ 0 := by
+  obtain ⟨i, hi⟩ := hc
+  intro h
+  have hzero : ∑ j, c j • s j = 0 := by
+    apply he
+    rw [map_zero, map_sum]
+    refine (Finset.sum_congr rfl fun j _ ↦ ?_).trans h
+    rw [base_smul_globalSections R Z F, base_smul_globalSections R Z L,
+      (tmulRight F e).map_smul, tmulRight_smul F]
+  exact hi ((linearIndependent_iff'.mp hs) Finset.univ c hzero i (Finset.mem_univ i))
+
+end Coefficients
 
 end AlgebraicGeometry.Scheme.Modules

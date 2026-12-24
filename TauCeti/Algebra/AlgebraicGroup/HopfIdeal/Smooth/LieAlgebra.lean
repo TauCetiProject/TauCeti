@@ -21,8 +21,8 @@ Let `G` be a geometrically connected affine group of finite type over a field, a
 smooth closed subgroup has strictly smaller Lie dimension. The subgroup may be disconnected.
 In characteristic zero Cartier's theorem supplies subgroup smoothness automatically.
 
-Over an algebraically closed field the identity component also has the same Lie algebra as
-the group, because tangent vectors at the identity kill its defining idempotent.
+The identity component also has the same Lie algebra as the group, because tangent vectors at
+the identity kill its defining idempotent.
 
 Applied inside the coordinate ring of a geometrically connected closed subgroup `A`, this gives
 the Lie inclusion criterion: in characteristic zero, `A` is contained in a closed subgroup `J`
@@ -60,12 +60,12 @@ namespace TauCeti.HopfIdeal
 
 universe u v
 
-section AlgClosed
+section IdentityComponent
 
-variable {k : Type u} [Field k] [IsAlgClosed k] {H : FiniteTypeCommHopfAlgCat.{u, u} k}
+variable {k : Type u} [Field k] {H : FiniteTypeCommHopfAlgCat.{u, u} k}
 
-/-- The identity component of a finite-type affine group over an algebraically closed field has
-the same Lie algebra as the group. -/
+/-- The identity component of a finite-type affine group over a field has the same Lie algebra as
+the group. -/
 theorem lieSubalgebra_identityComponentHopfIdeal_eq_top :
     (HopfAlgebra.identityComponentHopfIdeal (k := k) (H := H)).lieSubalgebra (B := k) = ⊤ := by
   let _ : IsNoetherianRing H := Algebra.FiniteType.isNoetherianRing k H
@@ -79,7 +79,7 @@ theorem lieSubalgebra_identityComponentHopfIdeal_eq_top :
   have he : IsIdempotentElem e := PrimeSpectrum.isIdempotentElem_connectedComponentIdempotent _
   rw [map_sub, d.map_one_eq_zero, d.apply_eq_zero_of_isIdempotentElem he, sub_zero]
 
-end AlgClosed
+end IdentityComponent
 
 variable {k : Type u} [Field k] {H : _root_.CommHopfAlgCat.{v} k} [Algebra.FiniteType k H]
 

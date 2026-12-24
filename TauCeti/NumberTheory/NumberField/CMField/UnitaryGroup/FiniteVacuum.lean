@@ -183,6 +183,12 @@ theorem finiteVacuum_of_notMem {z : n → 𝔸ᶠ[E]} (hz : z ∉ piIntegralAdel
     W.finiteVacuum n z = 0 :=
   Set.indicator_of_notMem hz _
 
+/-- The finite vacuum vanishes exactly off `Ôⁿ`. -/
+@[simp]
+theorem finiteVacuum_ne_zero_iff (z : n → 𝔸ᶠ[E]) :
+    W.finiteVacuum n z ≠ 0 ↔ z ∈ piIntegralAdeles (𝓞 E) E n := by
+  by_cases hz : z ∈ piIntegralAdeles (𝓞 E) E n <;> simp [hz]
+
 /-- The finite vacuum splits along a splitting of the coordinates. -/
 theorem finiteVacuum_sumElim_comp_symm {n₁ n₂ : Type*} [Fintype n₁] [Fintype n₂]
     {e : n₁ ⊕ n₂ ≃ n} (z₁ : n₁ → 𝔸ᶠ[E]) (z₂ : n₂ → 𝔸ᶠ[E]) :
@@ -194,10 +200,7 @@ theorem finiteVacuum_sumElim_comp_symm {n₁ n₂ : Type*} [Fintype n₁] [Finty
   by_cases h₁ : z₁ ∈ piIntegralAdeles (𝓞 E) E n₁
   · by_cases h₂ : z₂ ∈ piIntegralAdeles (𝓞 E) E n₂
     · rw [W.finiteVacuum_of_mem (hiff.2 ⟨h₁, h₂⟩), W.finiteVacuum_of_mem h₁,
-        W.finiteVacuum_of_mem h₂, semichar_apply, semichar_apply, semichar_apply,
-        ← e.sum_comp, Fintype.sum_sum_type]
-      simp only [Function.comp_apply, Equiv.symm_apply_apply, Sum.elim_inl, Sum.elim_inr,
-        mul_add, AddChar.map_add_eq_mul, Circle.coe_mul]
+        W.finiteVacuum_of_mem h₂, semichar_sumElim_comp_symm, Circle.coe_mul]
     · rw [W.finiteVacuum_of_notMem (fun h ↦ h₂ (hiff.1 h).2), W.finiteVacuum_of_notMem h₂,
         mul_zero]
   · rw [W.finiteVacuum_of_notMem (fun h ↦ h₁ (hiff.1 h).1), W.finiteVacuum_of_notMem h₁,

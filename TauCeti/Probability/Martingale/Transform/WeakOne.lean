@@ -22,19 +22,30 @@ transform of `f` at time `n` is
 
 If the transform satisfies a weak-type `(q, q)` estimate `‖T g‖_{q, ∞} ≤ K ‖g n‖_q` for every
 martingale `g` on the same filtration with `g n ∈ Lᵠ`, for some `1 ≤ q < ∞`, and the coefficients
-`v (k + 1)`, `k < n`, are bounded by `L` almost everywhere, then it satisfies the weak-type
-`(1, 1)` estimate
+`v (k + 1)`, `k < n`, satisfy `‖v (k + 1) x‖ ≤ L ‖x‖` almost everywhere for every vector `x`, then
+it satisfies the weak-type `(1, 1)` estimate
 
 `‖T f‖_{1, ∞} ≤ (18 K + 8 L) ‖f n‖₁`
 
 for every martingale `f` with integrable values. No predictability of the coefficients is needed:
 the weak `(q, q)` hypothesis is only applied to martingales on the same filtration, and the
-coefficients enter only through their essential bound. When the coefficients are normalized so
-that `L ≤ 2 ^ (1 / q) K ≤ 2 K`, the constant is at most `34 K`.
+coefficients enter only through their essential bounds. The exceptional set of each bound may
+depend on the vector, so that no separability of `E` is needed. When the coefficients are
+normalized so that `L ≤ 2 ^ (1 / q) K ≤ 2 K`, the constant is at most `34 K`.
+
+The weak `(q, q)` hypothesis is only needed for martingales `g` whose initial value is measurable
+for a σ-algebra `m₀` for which `f 0` is measurable. With `m₀` the initial σ-algebra this is no
+restriction. For a filtration indexed by `ℤ` whose window starts at time `a`, the choice
+`m₀ = ⨅ j, ℱ j` restricts the hypothesis to the martingales that extend, constant before `a`, to
+the whole filtration.
 
 ## Main result
 
 * `MeasureTheory.Martingale.eLorentzNorm_transform_le`: the weak `L¹` bound.
+
+The form for windows of a filtration indexed by `ℤ`, for arbitrary predictable coefficients and
+with constant `34 K`, is `TauCeti.MartingaleOnCover.eLorentzNorm_transform_le` in
+`TauCeti.Probability.Martingale.Transform.WeakOne.TwoSided`.
 
 ## Implementation notes
 
@@ -43,7 +54,8 @@ At a height `t > 0` the martingale is split by its Gundy decomposition
 good part is controlled in `Lᵠ` by `L¹`–`L^∞` interpolation
 (`MeasureTheory.setLIntegral_enorm_le_rpow_le`) and then by the weak `(q, q)` hypothesis, the bad
 part by the measure of the set where it has moved, and the part of small variation by Markov's
-inequality. These contribute `6 K`, `12 K` and `8 L` to the constant. The
+inequality. These contribute `6 K`, `12 K` and `8 L` to the constant. The initial value of the
+bounded good part is `1_{‖f 0‖ < t} f 0`, which is `m₀`-measurable when `f 0` is. The
 choice of height needs `K > 0`; the case `K = 0` follows by letting a positive bound decrease to
 zero.
 
@@ -62,7 +74,9 @@ open scoped ENNReal NNReal Topology
 
 namespace MeasureTheory.Martingale
 
-variable {Ω E Y : Type*} {m : MeasurableSpace Ω} {μ : Measure Ω} {ℱ : Filtration ℕ m}
+-- `m₀` is declared before `m`, so that `m` remains the default instance in statements that also
+-- mention `m₀`.
+variable {Ω E Y : Type*} {m₀ m : MeasurableSpace Ω} {μ : Measure Ω} {ℱ : Filtration ℕ m}
   [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup Y] [NormedSpace ℝ Y]
   {z : Ω → E →L[ℝ] Y} {v : ℕ → Ω → E →L[ℝ] Y} {n : ℕ}
 
@@ -100,20 +114,18 @@ private theorem aestronglyMeasurable_transform
 
 /-- A transform of a process starting at zero is bounded in `L¹` by the essential bound of the
 coefficients times the total `L¹` variation. -/
-private theorem lintegral_eNorm_transform_le {L : ℝ≥0} (hvL : ∀ k < n, ∀ᵐ ω ∂μ, ‖v (k + 1) ω‖ ≤ L)
+private theorem lintegral_eNorm_transform_le {L : ℝ≥0}
+    (hvL : ∀ k < n, ∀ x, ∀ᵐ ω ∂μ, ‖v (k + 1) ω x‖ₑ ≤ L * ‖x‖ₑ)
     {h : ℕ → Ω → E} (hh : ∀ k, AEStronglyMeasurable (h k) μ) (h0 : h 0 = 0) :
     ∫⁻ ω, ‖transform z v n h ω‖ₑ ∂μ ≤ L * ∑ k ∈ range n, eLpNorm (h (k + 1) - h k) 1 μ := by
   have hdiff (k : ℕ) : AEStronglyMeasurable (h (k + 1) - h k) μ := (hh (k + 1)).sub (hh k)
   calc ∫⁻ ω, ‖transform z v n h ω‖ₑ ∂μ
       ≤ ∫⁻ ω, ∑ k ∈ range n, (L : ℝ≥0∞) * ‖h (k + 1) ω - h k ω‖ₑ ∂μ := by
         refine lintegral_mono_ae ?_
-        filter_upwards [(eventually_all_finset (range n)).2 fun k hk ↦ hvL k (mem_range.1 hk)]
-          with ω hω
+        filter_upwards [(eventually_all_finset (range n)).2 fun k hk ↦
+          ae_eNorm_apply_le_mul_of_forall (hvL k (mem_range.1 hk)) (hdiff k)] with ω hω
         rw [transform, h0, Pi.zero_apply, map_zero, zero_add]
-        refine (eNorm_sum_le _ _).trans (sum_le_sum fun k hk ↦ ?_)
-        refine (ContinuousLinearMap.le_opENorm _ _).trans ?_
-        gcongr
-        exact eNorm_le_coe.2 (hω k hk)
+        exact (eNorm_sum_le _ _).trans (sum_le_sum fun k hk ↦ hω k hk)
     _ = L * ∑ k ∈ range n, eLpNorm (h (k + 1) - h k) 1 μ := by
         rw [lintegral_finsetSum' (f := fun k ω ↦ (L : ℝ≥0∞) * ‖h (k + 1) ω - h k ω‖ₑ) _
           fun k _ ↦ (hdiff k).eNorm.const_mul _, mul_sum]
@@ -186,7 +198,7 @@ private theorem mul_measure_lt_eNorm_transform_le_of_bounded {q : ℝ} (hq : 1 �
 private theorem mul_measure_lt_eNorm_transform_le_of_variation
     (hz : ∀ x, AEStronglyMeasurable (fun ω ↦ z ω x) μ)
     (hv : ∀ k < n, ∀ x, AEStronglyMeasurable (fun ω ↦ v (k + 1) ω x) μ) {L : ℝ≥0}
-    (hvL : ∀ k < n, ∀ᵐ ω ∂μ, ‖v (k + 1) ω‖ ≤ L) {h : ℕ → Ω → E}
+    (hvL : ∀ k < n, ∀ x, ∀ᵐ ω ∂μ, ‖v (k + 1) ω x‖ₑ ≤ L * ‖x‖ₑ) {h : ℕ → Ω → E}
     (hh : ∀ k, AEStronglyMeasurable (h k) μ) (h0 : h 0 = 0) (s : ℝ) :
     ENNReal.ofReal (2 * s) * μ {ω | ENNReal.ofReal s < ‖transform z v n h ω‖ₑ} ≤
       2 * L * ∑ k ∈ range n, eLpNorm (h (k + 1) - h k) 1 μ := by
@@ -224,10 +236,13 @@ private theorem setOf_lt_eNorm_transform_subset {f g b h : ℕ → Ω → E}
 /-- The distribution estimate behind the weak `L¹` bound, for a positive weak `(q, q)` constant
 `K`: at every height `2 s > 0`, `2 s μ {‖T f‖ > 2 s} ≤ (18 K + 8 L) ‖f n‖₁`. -/
 private theorem mul_measure_lt_eNorm_transform_le [CompleteSpace E] [SigmaFiniteFiltration μ ℱ]
-    {f : ℕ → Ω → E} (hf : Martingale f ℱ μ) (hz : ∀ x, AEStronglyMeasurable (fun ω ↦ z ω x) μ)
+    {f : ℕ → Ω → E} (hf : Martingale f ℱ μ) (hf₀ : StronglyMeasurable[m₀] (f 0))
+    (hz : ∀ x, AEStronglyMeasurable (fun ω ↦ z ω x) μ)
     (hv : ∀ k < n, ∀ x, AEStronglyMeasurable (fun ω ↦ v (k + 1) ω x) μ) {L : ℝ≥0}
-    (hvL : ∀ k < n, ∀ᵐ ω ∂μ, ‖v (k + 1) ω‖ ≤ L) {q : ℝ} (hq : 1 ≤ q) {K : ℝ≥0} (hK0 : 0 < K)
-    (hK : ∀ g : ℕ → Ω → E, Martingale g ℱ μ → MemLp (g n) (ENNReal.ofReal q) μ →
+    (hvL : ∀ k < n, ∀ x, ∀ᵐ ω ∂μ, ‖v (k + 1) ω x‖ₑ ≤ L * ‖x‖ₑ) {q : ℝ} (hq : 1 ≤ q) {K : ℝ≥0}
+    (hK0 : 0 < K)
+    (hK : ∀ g : ℕ → Ω → E, Martingale g ℱ μ → StronglyMeasurable[m₀] (g 0) →
+      MemLp (g n) (ENNReal.ofReal q) μ →
       eLorentzNorm (transform z v n g) (ENNReal.ofReal q) ∞ μ ≤
         K * eLpNorm (g n) (ENNReal.ofReal q) μ)
     {s : ℝ} (hs : 0 < s) :
@@ -240,7 +255,9 @@ private theorem mul_measure_lt_eNorm_transform_le [CompleteSpace E] [SigmaFinite
     push_cast
     rw [ha]
     field_simp
-  obtain ⟨g, b, h, hg, -, hh, hfgbh, -, -, hh0, -, hbd⟩ := hf.exists_gundy_decomposition a
+  obtain ⟨g, b, h, hg, -, hh, hfgbh, hg0, -, hh0, -, hbd⟩ := hf.exists_gundy_decomposition a
+  have hg0m : StronglyMeasurable[m₀] (g 0) := hg0 ▸
+    hf₀.indicator (measurableSet_lt hf₀.norm.measurable measurable_const)
   obtain ⟨hgle, hg1, hbset, hhvar⟩ := hbd n
   have hmeas {u : ℕ → Ω → E} (hu : Martingale u ℱ μ) (k : ℕ) : AEStronglyMeasurable (u k) μ :=
     (hu.integrable k).aestronglyMeasurable
@@ -248,7 +265,7 @@ private theorem mul_measure_lt_eNorm_transform_le [CompleteSpace E] [SigmaFinite
   have hN : N ≠ ∞ := (memLp_one_iff_integrable.2 (hf.integrable n)).eLpNorm_ne_top
   have hA := mul_measure_lt_eNorm_transform_le_of_bounded hq hK0 hs h2a (hmeas hg n)
     (by simpa using hgle)
-    (ne_top_of_le_ne_top (ENNReal.mul_ne_top (by norm_num) hN) hg1) (hK g hg)
+    (ne_top_of_le_ne_top (ENNReal.mul_ne_top (by norm_num) hN) hg1) (hK g hg hg0m)
   have hC := mul_measure_lt_eNorm_transform_le_of_variation hz hv hvL (hmeas hh) hh0 s
   -- The bad part: `2 s = 4 K a`.
   have hta : ENNReal.ofReal (2 * s) = 4 * K * a := by
@@ -276,14 +293,18 @@ almost everywhere strongly measurable:
 
 `T f = z (f 0) + ∑_{k < n} v (k + 1) (f (k + 1) - f k)`.
 
-If `‖v (k + 1)‖ ≤ L` almost everywhere for every `k < n`, and for some `1 ≤ q` the transform
-satisfies the weak-type bound `‖T g‖_{q, ∞} ≤ K ‖g n‖_q` for every martingale `g` on the same
-filtration with `g n ∈ Lᵠ`, then `‖T f‖_{1, ∞} ≤ (18 K + 8 L) ‖f n‖₁`. -/
+Let `m₀` be a σ-algebra for which `f 0` is strongly measurable, for instance `ℱ 0`. If, for every
+`k < n` and every vector `x`, `‖v (k + 1) x‖ ≤ L ‖x‖` almost everywhere, and for some `1 ≤ q` the
+transform satisfies the weak-type bound `‖T g‖_{q, ∞} ≤ K ‖g n‖_q` for every martingale `g` on
+the same filtration with `m₀`-measurable initial value and `g n ∈ Lᵠ`, then
+`‖T f‖_{1, ∞} ≤ (18 K + 8 L) ‖f n‖₁`. -/
 theorem eLorentzNorm_transform_le [CompleteSpace E] [SigmaFiniteFiltration μ ℱ]
-    {f : ℕ → Ω → E} (hf : Martingale f ℱ μ) (hz : ∀ x, AEStronglyMeasurable (fun ω ↦ z ω x) μ)
+    {f : ℕ → Ω → E} (hf : Martingale f ℱ μ) (hf₀ : StronglyMeasurable[m₀] (f 0))
+    (hz : ∀ x, AEStronglyMeasurable (fun ω ↦ z ω x) μ)
     (hv : ∀ k < n, ∀ x, AEStronglyMeasurable (fun ω ↦ v (k + 1) ω x) μ) {L : ℝ≥0}
-    (hvL : ∀ k < n, ∀ᵐ ω ∂μ, ‖v (k + 1) ω‖ ≤ L) {q : ℝ} (hq : 1 ≤ q) {K : ℝ≥0}
-    (hK : ∀ g : ℕ → Ω → E, Martingale g ℱ μ → MemLp (g n) (ENNReal.ofReal q) μ →
+    (hvL : ∀ k < n, ∀ x, ∀ᵐ ω ∂μ, ‖v (k + 1) ω x‖ₑ ≤ L * ‖x‖ₑ) {q : ℝ} (hq : 1 ≤ q) {K : ℝ≥0}
+    (hK : ∀ g : ℕ → Ω → E, Martingale g ℱ μ → StronglyMeasurable[m₀] (g 0) →
+      MemLp (g n) (ENNReal.ofReal q) μ →
       eLorentzNorm (fun ω ↦ z ω (g 0 ω) + ∑ k ∈ range n, v (k + 1) ω (g (k + 1) ω - g k ω))
         (ENNReal.ofReal q) ∞ μ ≤ K * eLpNorm (g n) (ENNReal.ofReal q) μ) :
     eLorentzNorm (fun ω ↦ z ω (f 0 ω) + ∑ k ∈ range n, v (k + 1) ω (f (k + 1) ω - f k ω))
@@ -299,8 +320,8 @@ theorem eLorentzNorm_transform_le [CompleteSpace E] [SigmaFiniteFiltration μ �
     have h := eLorentzNorm_top_rpow_le_of_rpow_mul_measure_le one_pos hmeas
       (K := (18 * K' + 8 * L) * eLpNorm (f n) 1 μ) fun t ht ↦ by
         rw [ENNReal.rpow_one, show t = 2 * (t / 2) by ring]
-        exact mul_measure_lt_eNorm_transform_le hf hz hv hvL hq (zero_le.trans_lt hKK')
-          (fun g hg hgm ↦ (hK g hg hgm).trans (by gcongr)) (half_pos ht)
+        exact mul_measure_lt_eNorm_transform_le hf hf₀ hz hv hvL hq (zero_le.trans_lt hKK')
+          (fun g hg hg₀ hgm ↦ (hK g hg hg₀ hgm).trans (by gcongr)) (half_pos ht)
     rwa [ENNReal.ofReal_one, ENNReal.rpow_one] at h
   -- Let `K'` decrease to `K`.
   have htend : Tendsto (fun K' : ℝ≥0 ↦ (18 * (K' : ℝ≥0∞) + 8 * L) * eLpNorm (f n) 1 μ)

@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Polynomial.HasseDeriv
 public import Mathlib.Algebra.Polynomial.Lifts
 public import Mathlib.Algebra.Ring.Subring.Basic
 public import Mathlib.RingTheory.Ideal.Maps
+import Mathlib.Algebra.Polynomial.Div
 import Mathlib.Algebra.Polynomial.Taylor
 import Mathlib.RingTheory.Ideal.Quotient.Basic
 import Mathlib.RingTheory.Polynomial.Basic
@@ -33,6 +34,8 @@ subring of a field of characteristic zero.
 
 ## Main results
 
+* `Polynomial.mem_lifts_of_eq_map_mul`: the quotient of a lifted polynomial by a lifted monic
+  polynomial lifts.
 * `Polynomial.mem_lifts_of_forall_map_eq`: a polynomial over `B` fixed by `Polynomial.map σ` for
   every `σ ∈ S` lifts along `f`.
 * `Polynomial.Monic.exists_monic_map_sub_mem_map_C`: monic lifts of the same degree modulo an
@@ -57,6 +60,14 @@ theorem mem_lifts_of_forall_map_eq {S : Set (B →+* B)}
     (hp : ∀ σ ∈ S, p.map σ = p) : p ∈ lifts f :=
   (lifts_iff_coeff_lifts p).mpr fun n ↦ hS _ fun σ hσ ↦ by
     simpa only [coeff_map] using congr($(hp σ hσ).coeff n)
+
+/-- If `F = g.map f * H` for a monic `g` and `F` lifts along `f`, then so does `H`: the quotient
+of a lifted polynomial by a lifted monic polynomial lifts. -/
+theorem mem_lifts_of_eq_map_mul {R S : Type*} [Ring R] [Ring S] {f : R →+* S} {g : R[X]}
+    (hg : g.Monic) {F H : S[X]} (hF : F ∈ lifts f) (hFH : F = g.map f * H) : H ∈ lifts f := by
+  obtain ⟨F', rfl⟩ := (mem_lifts _).1 hF
+  refine (mem_lifts H).2 ⟨F' /ₘ g, ?_⟩
+  rw [map_divByMonic f hg, hFH, mul_divByMonic_cancel_left H (hg.map f)]
 
 section Ideal
 

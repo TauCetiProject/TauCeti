@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.SymmetricHyperbolic.Normalize.Basic
-import TauCeti.Analysis.Calculus.ContDiff.Bounds
 import TauCeti.Analysis.Calculus.ContDiff.Matrix
+import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 import TauCeti.Analysis.Matrix.Rpow.Bounds
 
 /-!
@@ -65,7 +65,8 @@ private theorem invSqrtA0_mem_smoothBoundedDerivatives (S : LinearSystem n N)
     ⟨contDiff_pi.2 fun a ↦ contDiff_pi.2 fun b ↦ ?_, fun m ↦ ?_⟩
   · simpa [LinearSystem.invSqrtA0_def] using
       S.contDiff_invSqrtA0_apply hpos hA0 a b
-  · obtain ⟨C, hC⟩ := exists_bound_iteratedFDeriv_of_forall_exists_bound m fun i _ ↦ hA0b i
+  · obtain ⟨C, hC⟩ := exists_forall_norm_iteratedFDeriv_le_of_forall_exists (N := m)
+      fun i _ ↦ hA0b i
     obtain ⟨C', hC'⟩ := ContDiff.exists_bound_iteratedFDeriv_sqrt_comp
       (contDiff_infty.1 hA0 m) hc (fun p ↦ hlower p.1 p.2) hC
     refine ⟨C', fun p ↦ ?_⟩

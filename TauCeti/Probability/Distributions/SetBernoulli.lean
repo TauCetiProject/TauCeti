@@ -9,6 +9,7 @@ public import Mathlib.Probability.Distributions.SetBernoulli
 public import TauCeti.Probability.Distributions.Bernoulli.Uniform
 public import TauCeti.Probability.StochasticOrder.UpperSets
 import Mathlib.Probability.Independence.InfinitePi
+import TauCeti.Probability.Process.Tail.InfinitePi
 
 /-!
 # Bernoulli random sets
@@ -27,6 +28,10 @@ of independent uniform random variables on `[0, 1]` indexed by `ι`, then `{i �
 for the stochastic order `TauCeti.StochasticLE`: the probability of every measurable increasing
 event, an upper set of `Set ι`, is nondecreasing in `p`.
 
+The membership events of distinct elements are independent, so Kolmogorov's zero–one law applies:
+a measurable event that does not change when the random set is modified at finitely many elements
+has probability `0` or `1`.
+
 ## Main results
 
 * `ProbabilityTheory.map_preimage_setBernoulli` — preimages under embeddings preserve the
@@ -40,6 +45,8 @@ event, an upper set of `Set ι`, is nondecreasing in `p`.
   `p ^ #A * (1 - p) ^ #B`;
 * `ProbabilityTheory.map_infinitePi_volume_eq_setBernoulli` — the monotone coupling: the image of
   the product of uniform laws on `[0, 1]` under `U ↦ {i | i ∈ u ∧ U i < p}` is `setBer(u, p)`;
+* `ProbabilityTheory.setBernoulli_eq_zero_or_one` — Kolmogorov's zero–one law: an event
+  insensitive to finitely many elements has probability `0` or `1`;
 * `ProbabilityTheory.stochasticLE_setBernoulli` — for `p ≤ q`, `setBer(u, p)` is stochastically
   dominated by `setBer(u, q)`: a measurable upper set of `Set ι` has probability nondecreasing in
   `p`.
@@ -212,5 +219,21 @@ theorem stochasticLE_setBernoulli {p q : I} (hpq : p ≤ q) :
   exact TauCeti.stochasticLE_map_of_ae_le (measurable_setOf_mem_and_lt u p).aemeasurable
     (measurable_setOf_mem_and_lt u q).aemeasurable
     (.of_forall fun _ _ hi => ⟨hi.1, hi.2.trans_le hpq⟩)
+
+/-- **Kolmogorov's zero–one law for Bernoulli random sets.** A measurable event `S` that is
+insensitive to finitely many elements, so that `t ∈ S` whenever `s ∈ S` and `s` and `t` differ
+only at finitely many elements, has probability `0` or `1` under `setBer(u, p)`. -/
+theorem setBernoulli_eq_zero_or_one {S : Set (Set ι)} (hS : MeasurableSet S)
+    (hfin : ∀ s t, (symmDiff s t).Finite → s ∈ S → t ∈ S) (p : I) :
+    setBer(u, p) S = 0 ∨ setBer(u, p) S = 1 := by
+  rw [setBernoulli_apply']
+  refine TauCeti.Probability.infinitePi_eq_zero_or_one_of_measurableSet_tailEvents <|
+    TauCeti.Probability.measurableSet_tailEvents_iff_dependsOn.2
+      ⟨MeasurableEquiv.setOfPred.measurable hS, fun Λ P Q hPQ => ?_⟩
+  -- The sets `{i | P i}` and `{i | Q i}` differ only inside the finite set `Λ`.
+  have h : (symmDiff {i | P i} {i | Q i}).Finite := Λ.finite_toSet.subset fun i hi => by
+    by_contra hiΛ
+    simp [Set.mem_symmDiff, hPQ i hiΛ] at hi
+  exact propext ⟨hfin _ _ h, hfin _ _ (symmDiff_comm (α := Set ι) _ _ ▸ h)⟩
 
 end ProbabilityTheory

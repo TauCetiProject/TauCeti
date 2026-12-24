@@ -153,6 +153,7 @@ section Rigid
 variable {C : Type u} [Category.{v} C] [Abelian C] [MonoidalCategory C]
   [MonoidalPreadditive C] [RigidCategory C] [Simple (𝟙_ C)]
 
+omit [MonoidalPreadditive C] in
 /-- Dual simple objects have inverse universal degrees. -/
 @[simp]
 theorem degree_dual (S : SimpleClasses C) : degree S.dual = (degree S)⁻¹ := by

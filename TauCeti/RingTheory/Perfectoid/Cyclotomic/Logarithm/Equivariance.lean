@@ -163,14 +163,17 @@ theorem logTeichmuller_eq_cyclotomicLogarithm {ε : S}
   congr 1
   exact Subtype.ext (by simp)
 
-/-- A map of the coefficient ring induces a map of the completed envelope that carries the
-Teichmüller logarithm to the logarithm of the image system. -/
-theorem map_logTeichmuller (f : O →+* O)
-    (hf : ξ ∣ _root_.WittVector.map (PreTilt.map p f) ξ) (x : S) (hx : x.untilt = 1) :
+/-- A ring map `f : O →+* R` between untilts compatible with the kernel generators induces a map
+of completed envelopes that sends the Teichmüller logarithm of `x` to the Teichmüller logarithm
+of its image under the induced map of tilts. -/
+theorem map_logTeichmuller {R : Type*} [CommRing R] [Fact ¬IsUnit (p : R)]
+    [IsAdicComplete (span {(p : R)}) R] [Algebra ℤ_[p] (_root_.WittVector p (PreTilt R p))]
+    {η : _root_.WittVector p (PreTilt R p)} (hη : RingHom.ker (fontaineTheta R p) = span {η})
+    (f : O →+* R) (hf : η ∣ _root_.WittVector.map (PreTilt.map p f) ξ) (x : S) (hx : x.untilt = 1) :
     RingHom.mapPeriodPDEnvelopeCompletion
         (RingHom.mapPeriodPDEnvelope (p := p) (_root_.WittVector.map (PreTilt.map p f)) hf)
         (logTeichmuller p hξ x hx) =
-      logTeichmuller p hξ (PreTilt.map p f x) (by rw [PreTilt.untilt_natural, hx, map_one]) := by
+      logTeichmuller p hη (PreTilt.map p f x) (by rw [PreTilt.untilt_natural, hx, map_one]) := by
   rw [logTeichmuller, periodPDEnvelopeCompletion.map_logOneAdd p W ξ _
     (RingHom.isDPMorphism_mapPeriodPDEnvelope _ hf), logTeichmuller]
   congr 1
@@ -187,7 +190,7 @@ theorem map_cyclotomicLogarithm_eq_mul {ε : S} (hε : ε.untilt = 1)
         (RingHom.mapPeriodPDEnvelope (p := p) (_root_.WittVector.map (PreTilt.map p f)) hf)
         (cyclotomicLogarithm p ε) =
       algebraMap ℤ_[p] (periodPDEnvelopeCompletion p W (xi p ε)) c * cyclotomicLogarithm p ε := by
-  rw [← logTeichmuller_eq_cyclotomicLogarithm p hε hker, map_logTeichmuller p hker f hf ε hε]
+  rw [← logTeichmuller_eq_cyclotomicLogarithm p hε hker, map_logTeichmuller p hker hker f hf ε hε]
   apply logTeichmuller_eq_mul
   intro k
   rw [← (PreTilt.map p f).map_iterate_frobeniusEquiv_symm p, PreTilt.untilt_natural]

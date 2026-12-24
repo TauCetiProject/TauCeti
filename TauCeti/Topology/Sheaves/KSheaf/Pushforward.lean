@@ -116,10 +116,10 @@ of `P` along `f⁻¹(K)`, restricted to these preimages, are a colimit of it. -/
 private noncomputable def toKPresheafPushforwardIsoApp (P : Presheaf C X) (K : Compacts Y) :
     ((pushforward C f).obj P).toKPresheaf.obj (op K) ≅
       P.toKPresheaf.obj (op (Compacts.properPreimage hf K)) :=
-  ((pushforward C f).obj P).isColimitKGermCocone K |>.coconePointUniqueUpToIso <|
+  ((pushforward C f).obj P).isColimitToKPresheafObjCocone K |>.coconePointUniqueUpToIso <|
     (Functor.Final.isColimitWhiskerEquiv
       (Compacts.baseChangeOpenNhdsByProperPreimage_mono hf K).functor.op _).symm
-        (P.isColimitKGermCocone (Compacts.properPreimage hf K))
+        (P.isColimitToKPresheafObjCocone (Compacts.properPreimage hf K))
 
 @[reassoc]
 private lemma kGerm_toKPresheafPushforwardIsoApp_hom (P : Presheaf C X) (K : Compacts Y)
@@ -127,10 +127,12 @@ private lemma kGerm_toKPresheafPushforwardIsoApp_hom (P : Presheaf C X) (K : Com
     kGerm ((pushforward C f).obj P) K U h ≫ (toKPresheafPushforwardIsoApp f hf P K).hom =
       P.kGerm (Compacts.properPreimage hf K) ((Opens.map f).obj U)
         (Set.preimage_mono h) :=
-  IsColimit.comp_coconePointUniqueUpToIso_hom (((pushforward C f).obj P).isColimitKGermCocone K)
+  IsColimit.comp_coconePointUniqueUpToIso_hom
+    (((pushforward C f).obj P).isColimitToKPresheafObjCocone K)
     ((Functor.Final.isColimitWhiskerEquiv
       (Compacts.baseChangeOpenNhdsByProperPreimage_mono hf K).functor.op _).symm
-        (P.isColimitKGermCocone (Compacts.properPreimage hf K))) (op (⟨U, h⟩ : ↥K.openNhds))
+        (P.isColimitToKPresheafObjCocone (Compacts.properPreimage hf K)))
+    (op (⟨U, h⟩ : ↥K.openNhds))
 
 /-- **Germs of a pushforward along a proper map** (Pardon, Definition A.3.4). For a proper map
 `f : X ⟶ Y`, the germs of the pushforward `f_* P` along a compact `K ⊆ Y` are the germs of `P`
@@ -171,15 +173,15 @@ theorem kGerm_toKPresheafPushforwardIso_inv_app (P : Presheaf C X) (K : Compacts
 K-presheaves of presheaves pushed forward along `f` is, naturally, pushing forward their
 K-presheaves along `f`. -/
 noncomputable def pushforwardToKPresheafFunctorIso :
-    pushforward C f ⋙ toKPresheafFunctor C Y ≅
-      toKPresheafFunctor C X ⋙ KPresheaf.pushforward f hf :=
+    pushforward C f ⋙ toKPresheafFunctor (A := C) (X := Y) ≅
+      toKPresheafFunctor (A := C) (X := X) ⋙ KPresheaf.pushforward f hf :=
   NatIso.ofComponents (fun P ↦ P.toKPresheafPushforwardIso f hf) fun {P Q} φ ↦
     NatTrans.ext <| funext fun ⟨K⟩ ↦ toKPresheaf_hom_ext _ fun U hU ↦
       -- both composites send the germ of a section of `f_* P` along `K` to the germ of its image
       -- under `φ` along `f⁻¹(K)`
-      (kGerm_toKPresheafMap_app_assoc _ K U hU _).trans <|
+      (kGerm_toKPresheafFunctorMapApp_assoc _ K U hU _).trans <|
         (congrArg (_ ≫ ·) (kGerm_toKPresheafPushforwardIso_hom_app f hf Q K U hU)).trans <|
-          (kGerm_toKPresheafMap_app φ _ _ _).symm.trans
+          (kGerm_toKPresheafFunctorMapApp φ _ _ _).symm.trans
             (kGerm_toKPresheafPushforwardIso_hom_app_assoc f hf P K U hU _).symm
 
 @[simp]

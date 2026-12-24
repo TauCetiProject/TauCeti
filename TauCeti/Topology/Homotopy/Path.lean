@@ -46,6 +46,12 @@ those traced by reversed pullbacks with their ends rewritten by
 `Topology/Homotopy/Homotopic/Homotopy.lean` reads homotopy of homotopies between constant maps
 through `evalAtEquiv`.
 
+`Path.exists_homotopy_trans` slides the endpoint of a path `γ` along a path `δ`: it is a homotopy
+from `γ` to `γ.trans δ` fixing the starting point, whose endpoint at time `s` is `δ s`. The
+classification of nondegenerate symplectic paths in
+`Analysis/Matrix/SymplecticGroup/ConleyZehnder/Classification.lean` uses it to move the endpoint of
+a path within the nondegenerate matrices.
+
 `Path.homotopic_of_continuous_square` is likewise adapted from Kim Morrison's
 [#38292](https://github.com/leanprover-community/mathlib4/pull/38292). It is used by
 `AlgebraicTopology/UniversalCover/BasedPath.lean`, where it previously lived privately, and by
@@ -419,6 +425,38 @@ theorem homotopic_of_unitInterval {a b : I} {γ₀ γ₁ : Path a b} (A B : Path
     (fun w => by simp [Icc.convexComb_eq]) (fun w => by simp [Icc.convexComb_eq])
   refine homotopic_of_continuous_square K K.continuous (fun s => ?_) (fun s => ?_) (fun w => ?_)
     (fun w => ?_) <;> ext t <;> simp [K, Icc.convexComb_zero, Icc.convexComb_one, Icc.convexComb_eq]
+
+/-- **Sliding the endpoint of a path along a path.** For paths `γ` from `x` to `y` and `δ` from `y`
+to `z`, there is a homotopy from `γ` to `γ.trans δ` that fixes the starting point `x` and moves the
+endpoint along `δ`: at time `s` its endpoint is `δ s`. -/
+theorem exists_homotopy_trans {x y z : X} (γ : Path x y) (δ : Path y z) :
+    ∃ F : ContinuousMap.Homotopy γ.toContinuousMap (γ.trans δ).toContinuousMap,
+      (∀ s, F (s, 0) = x) ∧ ∀ s, F (s, 1) = δ s := by
+  -- `Γ` runs through `γ` on `[0, 1]` and through `δ` on `[1, 2]`, and `F (s, t) = Γ ((1 + s) t)`.
+  let Γ : ℝ → X := fun u ↦ if u ≤ 1 then γ.extend u else δ.extend (u - 1)
+  have hΓ : Continuous Γ :=
+    Continuous.if_le γ.continuous_extend (δ.continuous_extend.comp (by fun_prop))
+      continuous_id continuous_const fun u hu ↦ by simp [hu]
+  obtain ⟨G, hG₀, hG₁, hGs₀, hGs₁⟩ : ∃ G : C(I × I, X), (∀ t, G (0, t) = γ t) ∧
+      (∀ t, G (1, t) = γ.trans δ t) ∧ (∀ s, G (s, 0) = x) ∧ ∀ s, G (s, 1) = δ s := by
+    refine ⟨⟨fun p ↦ Γ ((1 + p.1) * p.2), hΓ.comp (by fun_prop)⟩, fun t ↦ ?_, fun t ↦ ?_,
+      fun s ↦ by simp [Γ], fun s ↦ ?_⟩
+    · simp [Γ, t.property.2]
+    · simp only [ContinuousMap.coe_mk, Γ, Path.trans_apply, Set.Icc.coe_one]
+      split_ifs with h₁ h₂ h₂
+      · rw [Path.extend_apply _ ⟨by nlinarith [t.property.1], h₁⟩]
+        norm_num
+      · exact absurd (by linarith) h₂
+      · exact absurd (by linarith) h₁
+      · rw [Path.extend_apply _ ⟨by linarith, by linarith [t.property.2]⟩]
+        norm_num
+    · simp only [ContinuousMap.coe_mk, Γ, Set.Icc.coe_one, mul_one]
+      split_ifs with hs
+      · obtain rfl : s = 0 :=
+          Subtype.ext (by simp only [Set.Icc.coe_zero]; linarith [s.property.1])
+        simp
+      · rw [add_sub_cancel_left, Path.extend_extends']
+  exact ⟨⟨G, hG₀, hG₁⟩, hGs₀, hGs₁⟩
 
 /-- **A homotopy through closed paths is a square.** If the loop `γ₀` at `x` is homotopic to the
 loop `γ₁` at `y` through closed paths, then along the track `δ` of the base point,

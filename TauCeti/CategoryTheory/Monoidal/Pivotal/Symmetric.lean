@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Monoidal.Braided.TensorPow
+public import TauCeti.CategoryTheory.Monoidal.Braided.Trace
 public import TauCeti.CategoryTheory.Monoidal.Pivotal.Spherical
 public import TauCeti.CategoryTheory.Monoidal.Rigid.Drinfeld
 
@@ -38,6 +39,8 @@ cyclic shift itself is `quantumDim X` (`TauCeti.trace_tensorPowShiftIso_hom`).
   loops, and `TauCeti.leftTrace_eq_rightTrace_of_symmetric`: the two traces agree;
 * `TauCeti.symmetricSphericalCategory`: the canonical pivotal structure is spherical, and
   `TauCeti.trace_eq_braiding`: its trace as a braided loop;
+* `TauCeti.trace_eq_braidedTrace` and `TauCeti.quantumDim_eq_braidedDim`: its trace and quantum
+  dimension are the trace and dimension of a dualizable object in a braided category;
 * `TauCeti.trace_associator_inv_braiding_whiskerRight_associator_hom_comp_whiskerLeft`: contracting
   a symmetric braiding in a categorical trace;
 * `TauCeti.trace_tensorHom_tensorPowMap_comp_tensorPowShiftIso_hom`,
@@ -120,6 +123,17 @@ theorem trace_eq_braiding {X : C} (f : X ⟶ X) :
     trace f = η_ X Xᘁ ≫ f ▷ Xᘁ ≫ (β_ X Xᘁ).hom ≫ ε_ X Xᘁ := by
   rw [trace_eq_rightTrace, rightTrace_eq_braiding]
 
+/-- In a symmetric rigid category with its canonical spherical structure, the categorical trace
+is the trace `TauCeti.braidedTrace` of `X`, formed with its right dual `Xᘁ` and the braiding. -/
+theorem trace_eq_braidedTrace {X : C} (f : X ⟶ X) : trace f = braidedTrace Xᘁ f := by
+  rw [trace_eq_braiding, braidedTrace_def]
+
+/-- In a symmetric rigid category with its canonical spherical structure, the quantum dimension
+of `X` is the dimension `TauCeti.braidedDim` of `X`, formed with its right dual `Xᘁ` and the
+braiding. -/
+theorem quantumDim_eq_braidedDim (X : C) : quantumDim X = braidedDim X Xᘁ := by
+  rw [← trace_id, trace_eq_braidedTrace, braidedTrace_id]
+
 /-- Contracting the first two factors of `(α_ X X Z)⁻¹ ≫ β_{X,X} ▷ Z ≫ α_ X X Z ≫ X ◁ h` in the
 categorical trace leaves the trace of `h : X ⊗ Z ⟶ X ⊗ Z`. -/
 theorem trace_associator_inv_braiding_whiskerRight_associator_hom_comp_whiskerLeft {X Z : C}
@@ -140,7 +154,7 @@ theorem trace_associator_inv_braiding_whiskerRight_associator_hom_comp_whiskerLe
       _ = h := by
           rw [coevaluation_braiding_comp_braiding_comp_evaluation_assoc, Iso.inv_hom_id,
             id_whiskerRight, Category.id_comp]
-  rw [trace_eq_leftTrace, trace_eq_leftTrace, leftTrace_tensorObj,
+  rw [trace_eq_leftTrace, trace_eq_leftTrace, leftTrace_tensorObj, leftPartialTrace_def,
     pivotalExactPairing_coevaluation_eq_braiding, key]
 
 section CyclicTrace

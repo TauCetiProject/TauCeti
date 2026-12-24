@@ -46,12 +46,18 @@ scalar curvature gives integrability of the linearized scalar curvature. That co
   `Σ_{i,j} ∂_i ∂_j g_ij - Δ (tr g)` of metric coefficients, with its basic API: it is measurable
   (`TauCeti.measurable_linearizedScalarCurvature`), local
   (`TauCeti.linearizedScalarCurvature_congr_of_eventuallyEq`) and linear in the coefficients
-  (`TauCeti.linearizedScalarCurvature_smul`, `TauCeti.linearizedScalarCurvature_add`).
+  (`TauCeti.linearizedScalarCurvature_smul`, `TauCeti.linearizedScalarCurvature_add`), and
+  continuous where the coefficients are `C²` (`TauCeti.continuousAt_linearizedScalarCurvature`);
+  for translated coefficients `g (· + c)` it is translated
+  (`TauCeti.linearizedScalarCurvature_comp_add_right`).
 * `TauCeti.normalizedCoordinateFlux_sub_eq_setIntegral_linearizedScalarCurvature`: the flux
   difference between two radii is the integral of the linearized scalar curvature over the shell.
 * `TauCeti.tendsto_normalizedCoordinateFlux_of_integrableOn`,
   `TauCeti.exists_tendsto_normalizedCoordinateFlux_of_integrableOn`: integrability of the
   linearized scalar curvature on an exterior region gives convergence of the flux.
+* `TauCeti.tendsto_normalizedCoordinateFlux_integral_linearizedScalarCurvature`: for coefficients
+  `C²` on all of `ℝⁿ` with integrable linearized scalar curvature, the flux tends to the normalized
+  integral of the linearized scalar curvature over `ℝⁿ`.
 
 ## References
 
@@ -178,6 +184,39 @@ theorem linearizedScalarCurvature_add {g h : EuclideanSpace ℝ (Fin n) → Fin 
   simp only [linearizedScalarCurvature_def, hd, add_apply, ← Finset.sum_add_distrib]
   exact Finset.sum_congr rfl fun j _ ↦ Finset.sum_congr rfl fun i _ ↦ by ring
 
+/-- The linearized scalar curvature of translated coefficients `y ↦ g (y + c)` at `x` is the
+linearized scalar curvature of `g` at `x + c`. -/
+theorem linearizedScalarCurvature_comp_add_right
+    (g : EuclideanSpace ℝ (Fin n) → Fin n → Fin n → ℝ) (c x : EuclideanSpace ℝ (Fin n)) :
+    linearizedScalarCurvature (fun y ↦ g (y + c)) x = linearizedScalarCurvature g (x + c) := by
+  -- Both the first and the second partial derivatives of a translate are translates.
+  have hd (i j k : Fin n) :
+      (fun y ↦ fderiv ℝ (fun z ↦ g (z + c) i j) y (EuclideanSpace.single k 1)) =
+        fun y ↦ fderiv ℝ (fun z ↦ g z i j) (y + c) (EuclideanSpace.single k 1) :=
+    funext fun y ↦ DFunLike.congr_fun (fderiv_comp_add_right (f := fun z ↦ g z i j) (x := y) c) _
+  have hdd (i j k l : Fin n) :
+      fderiv ℝ (fun y ↦ fderiv ℝ (fun z ↦ g z i j) (y + c) (EuclideanSpace.single k 1)) x
+          (EuclideanSpace.single l 1) =
+        fderiv ℝ (fun y ↦ fderiv ℝ (fun z ↦ g z i j) y (EuclideanSpace.single k 1)) (x + c)
+          (EuclideanSpace.single l 1) :=
+    DFunLike.congr_fun (fderiv_comp_add_right
+      (f := fun y ↦ fderiv ℝ (fun z ↦ g z i j) y (EuclideanSpace.single k 1)) (x := x) c) _
+  simp only [linearizedScalarCurvature_def, hd, hdd]
+
+/-- The linearized scalar curvature is continuous at a point where the coefficients are `C²`. -/
+theorem continuousAt_linearizedScalarCurvature
+    {g : EuclideanSpace ℝ (Fin n) → Fin n → Fin n → ℝ} {x : EuclideanSpace ℝ (Fin n)}
+    (hg : ∀ i j, ContDiffAt ℝ 2 (fun y ↦ g y i j) x) :
+    ContinuousAt (linearizedScalarCurvature g) x := by
+  have hD (i j k l : Fin n) : ContinuousAt (fun y ↦ fderiv ℝ
+      (fun y ↦ fderiv ℝ (fun z ↦ g z i j) y (EuclideanSpace.single k 1)) y
+        (EuclideanSpace.single l 1)) x :=
+    ((contDiffAt_fderiv_apply_single hg i j k).fderiv_right (m := 0) le_rfl).continuousAt.clm_apply
+      continuousAt_const
+  rw [funext (linearizedScalarCurvature_def g)]
+  exact tendsto_finsetSum _ fun j _ ↦ tendsto_finsetSum _ fun i _ ↦
+    (hD i j i j).sub (hD i i j j)
+
 /-- The vector field `U_j = Σ_i (∂_i g_ij - ∂_j g_ii)` whose radial component is the ADM flux
 density. -/
 private def coordinateFluxField (g : EuclideanSpace ℝ (Fin n) → Fin n → Fin n → ℝ)
@@ -296,5 +335,32 @@ theorem exists_tendsto_normalizedCoordinateFlux_of_integrableOn
     ∃ m, Tendsto (normalizedCoordinateFlux g) atTop (𝓝 m) :=
   ⟨_, tendsto_normalizedCoordinateFlux_of_integrableOn (r := max R 0 + 1) (by positivity)
     ((le_max_left R 0).trans_lt (lt_add_one _)) hg hL⟩
+
+/-- **The mass of globally `C²` coefficients.** If the metric coefficients are `C²` on all of
+`ℝⁿ` and their linearized scalar curvature is integrable, then the normalized ADM flux tends to the
+integral of the linearized scalar curvature over `ℝⁿ`, divided by `2 (n - 1) |Sⁿ⁻¹|`. -/
+theorem tendsto_normalizedCoordinateFlux_integral_linearizedScalarCurvature
+    {g : EuclideanSpace ℝ (Fin n) → Fin n → Fin n → ℝ} (hg : ∀ i j, ContDiff ℝ 2 fun y ↦ g y i j)
+    (hL : Integrable (linearizedScalarCurvature g)) :
+    Tendsto (normalizedCoordinateFlux g) atTop
+      (𝓝 ((∫ x, linearizedScalarCurvature g x) /
+        (2 * ((n : ℝ) - 1) * roundSphereVolume (n - 1)))) := by
+  have h := tendsto_normalizedCoordinateFlux_of_integrableOn (R := -1) le_rfl (by norm_num)
+    (fun i j ↦ (hg i j).contDiffOn) hL.integrableOn
+  -- The flux through the sphere of radius `0` vanishes, since the flux density vanishes at `0`.
+  have h₀ : normalizedCoordinateFlux g 0 = 0 := by
+    simp [normalizedCoordinateFlux_def, sphere_zero]
+  -- The centre is negligible: in positive dimension it is a null set, and in dimension `0` the
+  -- linearized scalar curvature is an empty sum.
+  have hc : ∫ x in (closedBall (0 : EuclideanSpace ℝ (Fin n)) 0)ᶜ, linearizedScalarCurvature g x =
+      ∫ x, linearizedScalarCurvature g x := by
+    refine setIntegral_eq_integral_of_ae_compl_eq_zero ?_
+    rcases Nat.eq_zero_or_pos n with rfl | hn
+    · exact ae_of_all _ fun x _ ↦ by simp [linearizedScalarCurvature_def]
+    · have : Nonempty (Fin n) := ⟨⟨0, hn⟩⟩
+      filter_upwards [measure_eq_zero_iff_ae_notMem.1
+        (measure_singleton (μ := (volume : Measure (EuclideanSpace ℝ (Fin n)))) 0)] with x hx h
+      exact absurd (by simpa using h) hx
+  rwa [h₀, zero_add, hc] at h
 
 end TauCeti

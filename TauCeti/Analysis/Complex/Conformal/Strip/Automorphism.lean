@@ -349,10 +349,7 @@ private theorem tendsto_re_comap_inf_closedStrip_atTop {v : ℂ → ℂ} {x y : 
   have hρC : MapsTo ρ C C := fun z hz => by simpa [ρ, C] using hz
   have hρρ (z : ℂ) : ρ (ρ z) = z := by simp [ρ]
   have hρre (z : ℂ) : (ρ z).re = -z.re := by simp [ρ]
-  have hρend : Tendsto ρ (comap re atTop ⊓ 𝓟 C) (comap re atBot ⊓ 𝓟 C) :=
-    Tendsto.inf_principal_of_mapsTo (tendsto_comap_iff.mpr (by
-        simpa [comp_def, hρre] using (tendsto_neg_atTop_atBot (G := ℝ)).comp
-          (tendsto_comap.mono_left inf_le_left))) hρC
+  have hρend := tendsto_comap_re_inf_principal hρre hρC tendsto_neg_atTop_atBot
   have h := tendsto_re_comap_inf_closedStrip_atBot hxy.symm
     (hvc.comp (continuous_conj.neg.continuousOn) hρC) (hvx.comp hρend)
     fun ⟨z, hz, hvz⟩ => hy ⟨ρ z, hρC hz, hvz⟩
