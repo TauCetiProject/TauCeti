@@ -8,7 +8,9 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.SemidirectProduct
 public import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.BaseChange
 public import Mathlib.CategoryTheory.Endomorphism
+public import Mathlib.RingTheory.HopfAlgebra.MonoidAlgebra
 import Mathlib.Tactic.DSimpPercent
+import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Equiv
 import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!
@@ -32,6 +34,8 @@ and `Γ` is the Galois group of a finite extension through which the Galois acti
 * `TauCeti.ConstantGroup.action`: the action of the constant group scheme.
 * `TauCeti.ConstantGroup.semidirectProductAlgEquiv`: its coordinate algebra is the algebra of
   functions from `Γ` to `H`.
+* `TauCeti.ConstantGroup.monoidAlgebraAut`: the action of `Γ` on `R[G]`, the coordinate ring of the
+  diagonalizable group `D(G)`, for an action of `Γ` on `G` by automorphisms.
 
 ## Main results
 
@@ -215,6 +219,32 @@ theorem lift_ofId_comp_eval_coordinateAlgEquiv (ρ : Γ →* Aut H) {A : Type*} 
       ((action ρ).coordinateAlgEquiv x) = n (semidirectProductAlgEquiv ρ x γ) := by
   rw [lift_ofId_comp_eval]
   simp [semidirectProductAlgEquiv]
+
+section MonoidAlgebra
+
+variable (R : Type u) [CommRing R] (Γ : Type*) [Group Γ] (G : Type u) [CommGroup G]
+  [MulDistribMulAction Γ G]
+
+/-- An action of `Γ` on the character group `G` by automorphisms gives an action on `R[G]`, the
+coordinate ring of the diagonalizable group `D(G)`. -/
+def monoidAlgebraAut : Γ →* Aut (_root_.CommHopfAlgCat.of R (MonoidAlgebra R G)) where
+  toFun γ := .of (_root_.CommHopfAlgCat.isoMk
+    (MonoidAlgebra.domCongrBialgEquiv R R (MulDistribMulAction.toMulEquiv G γ)))
+  map_one' := by
+    ext g
+    simp
+  map_mul' γ δ := by
+    ext g
+    simp [mul_smul]
+
+/-- The automorphism given by `γ` sends the character `g` to `γ • g`. -/
+@[simp]
+theorem monoidAlgebraAut_single (γ : Γ) (g : G) (r : R) :
+    (monoidAlgebraAut R Γ G γ).asIso.hom.hom (MonoidAlgebra.single g r) =
+      MonoidAlgebra.single (γ • g) r :=
+  MonoidAlgebra.domCongrBialgEquiv_single _ g r
+
+end MonoidAlgebra
 
 end
 
