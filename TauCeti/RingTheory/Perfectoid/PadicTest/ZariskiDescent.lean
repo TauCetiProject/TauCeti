@@ -24,8 +24,6 @@ descent for their rings `T`, with any `k`-algebra structure
 
 ## Main results
 
-* `TauCeti.PadicTest.ringToGenericAlg`: the localization maps `S → S[1/p]` as a natural
-  transformation.
 * `TauCeti.PadicTest.hasZariskiDescent_genericAlgFunctor`: Zariski descent for the rings `T` from
   partitions along the rings `S`, for any functor to `p`-adic tests.
 * `TauCeti.PadicTest.hasZariskiDescent_genericAddCommGrp`: `S ↦ S[1/p]`, raised to the universe
@@ -57,25 +55,6 @@ variable {p : ℕ} [Fact p.Prime] {R : Type u} [CommRing R]
 
 variable {k : Type u} [CommRing k]
 
-/-- The localization maps `S → S[1/p]`, as a map from `PadicTest.ringFunctor` to the rings of
-`genericAlgFunctor ψ`. -/
-def ringToGenericAlg (ψ : k →+* Localization.Away (p : R)) :
-    ringFunctor (p := p) (R := R) ⟶
-      genericAlgFunctor ψ ⋙ forget₂ (CommAlgCat.{u} k) CommRingCat.{u} where
-  app c := CommRingCat.ofHom (algebraMap c.ProdRing c.GenericRing)
-  naturality c d f := by
-    ext x
-    exact (genericRingMap_algebraMap (c := c) f x).symm
-
-/-- On elements, `ringToGenericAlg ψ` is the localization map `S → S[1/p]`. The objects are in
-their `simp` normal forms `algFunctor.obj c` and `(genericAlgFunctor ψ).obj c`. -/
-@[simp]
-theorem ringToGenericAlg_app_apply (ψ : k →+* Localization.Away (p : R)) (c : PadicTest p R)
-    (x : c.ProdRing) :
-    DFunLike.coe (F := algFunctor.obj c →+* (genericAlgFunctor ψ).obj c)
-      ((ringToGenericAlg ψ).app c).hom x = algebraMap c.ProdRing c.GenericRing x :=
-  (rfl)
-
 /-- **Zariski descent for the generic rings of `p`-adic tests.** For a functor `Θ` from `C` to
 `p`-adic tests, a coefficient functor on `C` with partitions along the rings `S` of the tests
 `Θ c` has Zariski descent for their generic rings `T = S[1/p]`. -/
@@ -88,9 +67,12 @@ theorem hasZariskiDescent_genericAlgFunctor {C : Type u'} [Category.{v'} C]
       F :=
   -- `S → T` is injective, and two elements of `T` are comparable after splitting along an
   -- idempotent of `S`
+  have hη (c : C) : ConcreteCategory.hom ((Θ.whiskerLeft (ringToGenericAlg ψ)).app c) =
+      algebraMap (Θ.obj c).ProdRing (Θ.obj c).GenericRing :=
+    ringToGenericAlg_app_hom ψ (Θ.obj c)
   hF.hasZariskiDescent (Θ.whiskerLeft (ringToGenericAlg ψ))
-    (fun c ↦ (Θ.obj c).algebraMap_genericRing_injective)
-    fun c x y ↦ IsTestRing.exists_isIdempotentElem_dvd_algebraMap_mul
+    (fun c ↦ hη c ▸ (Θ.obj c).algebraMap_genericRing_injective)
+    fun c x y ↦ hη c ▸ IsTestRing.exists_isIdempotentElem_dvd_algebraMap_mul
       (B := (Θ.obj c).GenericRing) (Submonoid.powers (p : (Θ.obj c).ProdRing)) x y
 
 /-- **Zariski descent for the generic rings of `p`-adic tests.** The coefficients `S ↦ S[1/p]`,
