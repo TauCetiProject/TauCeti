@@ -411,12 +411,13 @@ theorem IsContact.separatingLeft_add_smulRight (hB : B.IsAlt) (h : a.IsContact B
   refine Subtype.ext_iff.1 (h.nondegenerate_restrict.1 ⟨v, hvv⟩ fun w ↦ ?_)
   simpa [w.property] using hv w
 
-/-- **The converse in odd dimension.** On a finite-dimensional space of odd dimension, if `B` is
+/-- **The converse in odd dimension.** On a space of odd finite dimension, if `B` is
 alternating and `B + a ⊗ a` is left-separating, then `a` is contact for `B`. The dimension
 hypothesis is needed: on a symplectic plane, `a = 0` is not contact although `B + a ⊗ a = B` is
 left-separating. -/
-theorem isContact_of_separatingLeft_add_smulRight [FiniteDimensional K V] (hB : B.IsAlt)
-    (hodd : Odd (finrank K V)) (h : (B + a.smulRight a).SeparatingLeft) : a.IsContact B := by
+theorem isContact_of_separatingLeft_add_smulRight (hB : B.IsAlt) (hodd : Odd (finrank K V))
+    (h : (B + a.smulRight a).SeparatingLeft) : a.IsContact B := by
+  have : FiniteDimensional K V := finite_of_finrank_pos hodd.pos
   have hBv (v w : V) : (B + a.smulRight a) v w = B v w + a v * a w := by simp
   -- An alternating form on an odd-dimensional space is degenerate: pick `k ≠ 0` in its kernel.
   obtain ⟨k, hkB, hk⟩ : ∃ k, (∀ w, B k w = 0) ∧ k ≠ 0 := by
@@ -435,10 +436,10 @@ theorem isContact_of_separatingLeft_add_smulRight [FiniteDimensional K V] (hB : 
     rw [map_sub, map_smul, smul_eq_mul, sub_add_cancel]
   rw [hBv, hv, zero_mul, add_zero, hsplit, hvw _ hw, hvk, mul_zero, add_zero]
 
-/-- On a finite-dimensional space of odd dimension, for an alternating `B`, the covector `a` is
+/-- On a space of odd finite dimension, for an alternating `B`, the covector `a` is
 contact for `B` exactly when `B + a ⊗ a` is left-separating. -/
-theorem isContact_iff_separatingLeft_add_smulRight [FiniteDimensional K V] (hB : B.IsAlt)
-    (hodd : Odd (finrank K V)) : a.IsContact B ↔ (B + a.smulRight a).SeparatingLeft :=
+theorem isContact_iff_separatingLeft_add_smulRight (hB : B.IsAlt) (hodd : Odd (finrank K V)) :
+    a.IsContact B ↔ (B + a.smulRight a).SeparatingLeft :=
   ⟨fun h ↦ h.separatingLeft_add_smulRight hB, isContact_of_separatingLeft_add_smulRight hB hodd⟩
 
 /-- For an alternating `B` and a contact covector `a`, a vector `r` solves `B r + a(r) a = a`
