@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Combinatorics.Enumerative.IncidenceAlgebra
 public import Mathlib.Order.Grade
+import TauCeti.Algebra.BigOperators.Group.Finset.Subtype
 import TauCeti.Algebra.Ring.Parity
 import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra
 
@@ -65,15 +66,6 @@ private theorem muExtend_of_not {p : α → Prop} [DecidablePred p] [LocallyFini
   dite_eq_right hy
 
 variable [LocallyFiniteOrder α]
-
-/-- A sum over an interval of a subposet, as a sum over the interval of the ambient poset. -/
-private theorem sum_Icc_subtype {p : α → Prop} [DecidablePred p] [LocallyFiniteOrder (Subtype p)]
-    (a b : Subtype p) (f : α → 𝕜) :
-    ∑ y ∈ Icc a b, f y = ∑ y ∈ Icc (a : α) b with p y, f y := by
-  rw [← sum_subtype_eq_sum_filter]
-  congr 1
-  ext y
-  simp
 
 /-- The partial sums of the extension by zero of `μ_Q(a, ·)` vanish at the elements of `Q` other
 than `a`. -/
