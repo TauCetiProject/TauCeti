@@ -59,6 +59,9 @@ the clockwise position `TauCeti.Grid.cyclicPosition` measured from a basepoint.
   cyclic successor of its initial endpoint.
 * `TauCeti.Grid.notMem_cIco_finRotate_left`: a point is never in the half-open arc starting at
   its own cyclic successor.
+* `TauCeti.Grid.cIco_eq_insert_cIco_finRotate`, `TauCeti.Grid.cIco_finRotate_self`: moving the
+  initial endpoint of a half-open arc to its cyclic successor removes that endpoint, and the arc
+  from the successor of a point around to the point misses only the point.
 * `TauCeti.Grid.self_mem_cIco_finRotate`: a point always lies in a nondegenerate half-open arc
   ending at its own cyclic successor.
 * `TauCeti.Grid.notMem_cIco_of_mem_cIoo_finRotate`: a point and its cyclic successor both miss
@@ -459,6 +462,29 @@ theorem notMem_cIco_finRotate_left (c r : Fin n) :
         coe_finRotate_of_ne_last hlast
       rw [hrot] at hmem hne'
       split_ifs at hmem with h <;> omega
+
+/-- A nondegenerate half-open arc is its initial point together with the arc starting at the cyclic
+successor of that point. -/
+theorem cIco_eq_insert_cIco_finRotate {a b : Fin n} (h : a ≠ b) :
+    cIco a b = insert a (cIco (finRotate n a) b) := by
+  cases n with
+  | zero => exact Fin.elim0 a
+  | succ n =>
+    ext x
+    have ha := val_finRotate_cases a
+    simp only [Finset.mem_insert, mem_cIco, ne_eq, Fin.ext_iff] at h ⊢
+    split_ifs <;> omega
+
+/-- The half-open arc from the cyclic successor of `a` around to `a` contains every point
+except `a`. -/
+theorem cIco_finRotate_self (a : Fin n) : cIco (finRotate n a) a = Finset.univ.erase a := by
+  cases n with
+  | zero => exact Fin.elim0 a
+  | succ n =>
+    ext x
+    have ha := val_finRotate_cases a
+    simp only [Finset.mem_erase, Finset.mem_univ, and_true, mem_cIco, ne_eq, Fin.ext_iff]
+    split_ifs <;> omega
 
 /-- A point lies in every nondegenerate half-open cyclic interval ending at its own cyclic
 successor: going clockwise, `a` is the last point reached before `finRotate n a`, so any arc

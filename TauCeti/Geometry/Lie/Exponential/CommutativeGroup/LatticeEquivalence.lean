@@ -97,7 +97,7 @@ instance (G : isTorus.{u, v, w}.FullSubcategory) : IsMulCommutative G.obj :=
 
 end LieGroupCat
 
-open LieGroupCat ContinuousMonoidHom
+open LieGroupCat _root_.ContinuousMonoidHom
 
 attribute [local instance] ContMDiffMul.boundarylessManifold
 
