@@ -11,9 +11,9 @@ import TauCeti.Algebra.BigOperators.Finset.Pairs
 /-!
 # Finite products under a map that is multiplicative up to a bimultiplicative factor
 
-Let `f : G → M` satisfy `f (a * b) = σ a b * f a * f b`, where `σ` is multiplicative in its first
-argument. Then the failure of `f` to commute with a finite product is the product of `σ` over the
-increasing pairs of indices:
+Let `f : G → M` satisfy `f 1 = 1` and `f (a * b) = σ a b * f a * f b`, where `σ · b` is a monoid
+homomorphism for every `b`. Then the failure of `f` to commute with a finite product is the product
+of `σ` over the increasing pairs of indices:
 
 `f (∏ i, a i) = (∏ i, f (a i)) * ∏_{i < j} σ (a i) (a j)`.
 
@@ -29,9 +29,9 @@ public section
 
 namespace Finset
 
-/-- If `f (a * b) = σ a b * f a * f b` with `σ` multiplicative in its first argument, then `f` of a
-finite product is the product of the values of `f` times the product of `σ` over the increasing
-pairs of indices. -/
+/-- If `f 1 = 1` and `f (a * b) = σ a b * f a * f b`, where `σ · b` is a monoid homomorphism for
+every `b`, then `f` of a finite product is the product of the values of `f` times the product of `σ`
+over the increasing pairs of indices. -/
 theorem map_prod_eq_prod_mul_prod_prod_lt {ι G M : Type*} [LinearOrder ι] [CommMonoid G]
     [CommMonoid M] {f : G → M} {σ : G → G → M} (hf_one : f 1 = 1)
     (hf_mul : ∀ a b, f (a * b) = σ a b * f a * f b) (hσ_one : ∀ b, σ 1 b = 1)

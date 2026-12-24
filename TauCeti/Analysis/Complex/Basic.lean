@@ -190,6 +190,9 @@ lies on (`Complex.exists_ball_re_notMem_and_lt_iff`,
 For a multiset of points in the closed unit disc, the absolute value of the real part
 of the sum is at most the cardinality. If the real part equals the cardinality, every
 point is one.
+
+A complex number of absolute value one with a nonnegative multiple equal to a negative real number
+is `-1` (`Complex.eq_neg_one_of_ofReal_mul_eq_neg`).
 -/
 
 public section
@@ -1156,6 +1159,15 @@ theorem re_ofReal_add_mul_pos {x : ℝ} {y : ℂ} (hy : ‖y‖ < x) {t : ℝ}
 theorem ofReal_add_mul_mem_slitPlane {x : ℝ} {y : ℂ} (hy : ‖y‖ < x) {t : ℝ}
     (ht : t ∈ Set.Icc (0 : ℝ) 1) : (x : ℂ) + t * y ∈ slitPlane :=
   mem_slitPlane_iff.mpr (Or.inl (re_ofReal_add_mul_pos hy ht))
+
+/-- A complex number of absolute value one with a nonnegative multiple equal to a negative real
+number is `-1`. -/
+theorem eq_neg_one_of_ofReal_mul_eq_neg {r N : ℝ} {z : ℂ} (hr : 0 ≤ r) (hN : 0 < N)
+    (hz : ‖z‖ = 1) (h : (r : ℂ) * z = -(N : ℂ)) : z = -1 := by
+  -- Taking absolute values identifies `r` with `N`.
+  obtain rfl : r = N := by
+    simpa [hz, abs_of_nonneg hr, abs_of_nonneg hN.le] using congrArg norm h
+  exact mul_left_cancel₀ (ofReal_ne_zero.mpr hN.ne') (h.trans (mul_neg_one _).symm)
 
 end Complex
 

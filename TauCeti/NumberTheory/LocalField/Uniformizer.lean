@@ -36,7 +36,9 @@ neighbourhood basis of `0` (`TauCeti.hasBasis_nhds_zero_valuation_le_uniformizer
 additive subgroups (`Valuation.leAddSubgroup`) these balls are compact
 (`TauCeti.isCompact_leAddSubgroup`), they decrease as `m` grows
 (`TauCeti.leAddSubgroup_uniformizer_zpow_antitone`), and every compact subset of `K` lies in one
-of them (`IsCompact.exists_subset_setOf_valuation_le_uniformizer_zpow`).
+of them (`IsCompact.exists_subset_setOf_valuation_le_uniformizer_zpow`). The elements of `𝓂[K] ^ 0`
+outside `𝓂[K] ^ 1` are those of valuation `1`
+(`TauCeti.mem_setOf_valuation_le_uniformizer_zpow_zero_sdiff_one_iff`).
 -/
 
 public section
@@ -167,6 +169,15 @@ theorem valuation_mul_le_uniformizer_zpow_iff (b : Kˣ) (x : K) (m : ℤ) :
   rw [map_mul, valuation_eq_uniformizer_zpow, zpow_add₀ uniformizer_ne_zero,
     mul_comm (uniformizer K ^ m)]
   exact mul_le_mul_iff_right₀ (zpow_pos uniformizer_pos _)
+
+/-- The difference of the fractional ideals `𝓂[K] ^ 0` and `𝓂[K] ^ 1` consists of the elements of
+valuation `1`, the units of `𝒪[K]`. -/
+theorem mem_setOf_valuation_le_uniformizer_zpow_zero_sdiff_one_iff {x : K} :
+    x ∈ {a : K | valuation K a ≤ uniformizer K ^ (0 : ℤ)} \
+        {a : K | valuation K a ≤ uniformizer K ^ (1 : ℤ)} ↔
+      valuation K x = 1 := by
+  rw [Set.mem_sdiff, mem_ofPred_eq, mem_ofPred_eq, zpow_zero, zpow_one, le_uniformizer_iff, not_lt]
+  exact le_antisymm_iff.symm
 
 variable (K) in
 /-- The closed balls `{x | valuation K x ≤ uniformizer K ^ m}`, for `m : ℤ`, which are the

@@ -10,6 +10,8 @@ public import Mathlib.LinearAlgebra.Matrix.BilinearForm
 public import Mathlib.LinearAlgebra.Matrix.Hermitian
 public import Mathlib.LinearAlgebra.QuadraticForm.IsometryEquiv
 public import Mathlib.LinearAlgebra.UnitaryGroup
+public import Mathlib.LinearAlgebra.Determinant
+import TauCeti.LinearAlgebra.Determinant.Basic
 import TauCeti.Data.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.BilinearForm
 import TauCeti.LinearAlgebra.Matrix.Alternating.ModIdeal
@@ -71,6 +73,8 @@ holds in characteristic two, where `q` is not determined by its polar form.
   polar Gram matrix `diagonal (2 a)`, of determinant `∏ 2 aᵢ`.
 * `QuadraticMap.det_toMatrix'_polarBilin_smul`: scaling a form by `t` multiplies its polar
   determinant by `t ^ card ι`.
+* `QuadraticMap.pow_finrank_mul_det_sq_eq_one_of_isometryEquiv_smul`: an isometry `e` from `Q` to
+  `t Q`, for `Q` with nondegenerate polar form, satisfies `t ^ finrank * (det e) ^ 2 = 1`.
 * `QuadraticMap.toMatrix'_polarBilin_comp_mulVecLin`: the polar Gram matrix of `Q ∘ M` is
   `Mᵀ A M`, for any rectangular matrix `M`.
 * `QuadraticMap.isHermitian_toMatrix'_polarBilin`: the polar Gram matrix is symmetric.
@@ -354,6 +358,26 @@ theorem isHermitian_toMatrix'_polarBilin [StarRing R] [TrivialStar R]
     (LinearMap.BilinForm.isSymm_toMatrix'_iff_isSymm.mpr (isSymm_polarBilin Q))
 
 end GramMatrix
+
+section Similitude
+
+variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V] [FiniteDimensional K V]
+
+/-- If the polar form of `Q` is nondegenerate, then an isometry `e` from `Q` to `t Q`, that is a
+similitude of `Q` with factor `t⁻¹`, satisfies `t ^ finrank K V * (det e) ^ 2 = 1`. -/
+theorem pow_finrank_mul_det_sq_eq_one_of_isometryEquiv_smul {Q : QuadraticForm K V}
+    (hQ : (polarBilin Q).Nondegenerate) {t : K} (e : Q.IsometryEquiv (t • Q)) :
+    t ^ Module.finrank K V * LinearMap.det (e.toLinearEquiv : V →ₗ[K] V) ^ 2 = 1 := by
+  have h : (polarBilin Q).compl₁₂ (t • (e.toLinearEquiv : V →ₗ[K] V))
+      (e.toLinearEquiv : V →ₗ[K] V) = (1 : K) • polarBilin Q := by
+    refine LinearMap.ext₂ fun x y ↦ ?_
+    have he (z : V) : t * Q (e z) = Q z := e.map_app z
+    simp [polar, ← map_add, mul_sub, he]
+  have hdet := LinearMap.det_mul_det_eq_of_compl₁₂_eq_smul (polarBilin Q)
+    (LinearMap.BilinForm.toDual _ (LinearMap.flip_nondegenerate.mpr hQ)).bijective h
+  rwa [LinearMap.det_smul, one_pow, mul_assoc, ← pow_two] at hdet
+
+end Similitude
 
 section OrthogonalChange
 

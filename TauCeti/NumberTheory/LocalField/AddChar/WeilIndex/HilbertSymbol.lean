@@ -9,12 +9,14 @@ public import TauCeti.NumberTheory.HilbertSymbol.Basic
 public import TauCeti.NumberTheory.LocalField.AddChar.WeilIndex.Inv
 public import TauCeti.NumberTheory.LocalField.QuadraticForm.Hasse
 import TauCeti.Algebra.BigOperators.Finset.Pairs.MapProd
+import TauCeti.Algebra.Module.Equiv.Basic
 import TauCeti.LinearAlgebra.Matrix.BilinearForm
 import TauCeti.LinearAlgebra.QuadraticForm.Matrix
 import TauCeti.NumberTheory.HilbertSymbol.Binary
 import TauCeti.NumberTheory.HilbertSymbol.Pfister
 import TauCeti.NumberTheory.LocalField.AddChar.WeilIndex.AnisotropicQuaternary
 import TauCeti.NumberTheory.LocalField.AddChar.WeilIndex.Diagonal
+import TauCeti.NumberTheory.LocalField.AddChar.WeilIndex.Scaling
 import TauCeti.NumberTheory.LocalField.QuadraticForm.Bimultiplicativity
 
 /-!
@@ -120,12 +122,14 @@ theorem normalizedWeilIndex_mul_weilIndex (hψ : Continuous ψ) (h1 : ψ ≠ 1) 
   rw [normalizedWeilIndex_def, div_mul_cancel₀ _ (weilIndex_proj_zero_zero_ne_zero hψ h1 h2)]
 
 /-- The normalized index of `1` is `1`. -/
+@[simp]
 theorem normalizedWeilIndex_one (hψ : Continuous ψ) (h1 : ψ ≠ 1) (h2 : (2 : K) ≠ 0) :
     ψ.normalizedWeilIndex 1 = 1 := by
   rw [normalizedWeilIndex_def, Units.val_one, one_smul,
     div_self (weilIndex_proj_zero_zero_ne_zero hψ h1 h2)]
 
 /-- The normalized Weil index has absolute value one. -/
+@[simp]
 theorem norm_normalizedWeilIndex (hψ : Continuous ψ) (h1 : ψ ≠ 1) (h2 : (2 : K) ≠ 0) (a : Kˣ) :
     ‖ψ.normalizedWeilIndex a‖ = 1 := by
   have h := norm_weilIndex_smul_proj hψ h1 h2 (one_ne_zero (α := K))
@@ -195,6 +199,7 @@ theorem normalizedWeilIndex_mulShift (hψ : Continuous ψ) (h1 : ψ ≠ 1) (h2 :
   linear_combination h
 
 /-- The normalized index depends only on the square class of its argument. -/
+@[simp]
 theorem normalizedWeilIndex_mul_sq (hψ : Continuous ψ) (h1 : ψ ≠ 1) (a b : Kˣ) :
     ψ.normalizedWeilIndex (a * b ^ 2) = ψ.normalizedWeilIndex a := by
   rw [normalizedWeilIndex_def, normalizedWeilIndex_def]
@@ -204,11 +209,11 @@ theorem normalizedWeilIndex_mul_sq (hψ : Continuous ψ) (h1 : ψ ≠ 1) (a b : 
     hψ h1 (LinearEquiv.smulOfUnit b)]
   congr 1
   ext x
-  have hx : LinearEquiv.smulOfUnit b x 0 = b * x 0 := rfl
-  simp [hx]
+  simp [LinearEquiv.smulOfUnit_apply]
   ring
 
 /-- The square of the normalized index is the Hilbert symbol `(-1, a)`. -/
+@[simp]
 theorem normalizedWeilIndex_sq (hψ : Continuous ψ) (h1 : ψ ≠ 1) (h2 : (2 : K) ≠ 0) (a : Kˣ) :
     ψ.normalizedWeilIndex a ^ 2 = ((hilbertSymbol (-1) a : ℤ) : ℂ) := by
   have : Invertible (2 : K) := invertibleOfNonzero h2
@@ -222,6 +227,7 @@ theorem normalizedWeilIndex_sq (hψ : Continuous ψ) (h1 : ψ ≠ 1) (h2 : (2 : 
   · linear_combination h
 
 /-- The normalized Weil index is a fourth root of unity. -/
+@[simp]
 theorem normalizedWeilIndex_pow_four (hψ : Continuous ψ) (h1 : ψ ≠ 1) (h2 : (2 : K) ≠ 0)
     (a : Kˣ) : ψ.normalizedWeilIndex a ^ 4 = 1 := by
   rw [show 4 = 2 * 2 from rfl, pow_mul, normalizedWeilIndex_sq hψ h1 h2]
