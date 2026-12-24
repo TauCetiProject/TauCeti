@@ -20,7 +20,8 @@ of a tower of number fields.
 
 ## Main results
 
-* `TauCeti.PadicAlgCl.IsTameExponentAt.of_uniformizer_preserved`
+* `TauCeti.PadicAlgCl.IsTameExponentAt.exists_algebra_isScalarTower_isTameExponentAt`: an
+  `𝓞 L`-algebra structure for which the tame exponent at the place of `K` is one at that of `L`.
 
 Adapted from `New.GaloisRep.IsTameExponent.of_unramified` in
 `src/Lib/GaloisRep/LocalGlobal/LabelCompatibility.lean` of the community Riemann Hypothesis
@@ -44,8 +45,9 @@ exponent `a` at the place of `K` induced by `e`, viewed in `Gal(Ω/K)`. If a uni
 `K` at that place is still a uniformizer of `L` at the place induced by `e`, then `F` carries an
 `𝓞 L`-algebra structure extending its `𝓞 K`-algebra structure for which `s` has tame exponent `a`
 at the place of `L`. -/
-theorem IsTameExponentAt.of_uniformizer_preserved {m a : ℕ} {hm : m.Coprime p} {T : MulChar F ℂ}
-    {s : Ω ≃ₐ[L] Ω} (h : IsTameExponentAt K e hm T a (s.restrictScalars K))
+theorem IsTameExponentAt.exists_algebra_isScalarTower_isTameExponentAt {m a : ℕ}
+    {hm : m.Coprime p} {T : MulChar F ℂ} {s : Ω ≃ₐ[L] Ω}
+    (h : IsTameExponentAt K e hm T a (s.restrictScalars K))
     {π : K} (hπ : ((e.comp (algebraMap K Ω)).padicPrime p).valuation K π = WithZero.exp (-1))
     (hπ' : ((e.comp (algebraMap L Ω)).padicPrime p).valuation L (algebraMap K L π) =
       WithZero.exp (-1)) :
