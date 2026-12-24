@@ -187,9 +187,7 @@ theorem algHom_ext {U : Type*} [Semiring U] [Algebra k U]
     {f g : NahmCoordinateRing k A ε →ₐ[k] U}
     (h : ∀ i, f ((solution k A ε).coord i) = g ((solution k A ε).coord i)) : f = g := by
   apply AlgHom.toRingHom_injective
-  refine ringHom_ext ?_ h
-  ext x
-  exact (f.commutes x).trans (g.commutes x).symm
+  exact ringHom_ext (f.comp_algebraMap.trans g.comp_algebraMap.symm) h
 
 /-- The clearing polynomials vanish at a nondegenerate solution. -/
 private theorem aeval_eq_zero_of_mem_ideal (s : NondegenerateNahmSolution A ε S)

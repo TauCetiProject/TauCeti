@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.NahmSeries.BlochClass
 public import TauCeti.NumberTheory.NahmSeries.CoordinateRing
 import Mathlib.Algebra.Group.Submonoid.Units
+import TauCeti.Algebra.Algebra.Hom
 import TauCeti.RingTheory.Subring.AdjoinInv
 
 /-!
@@ -201,9 +202,7 @@ open NahmCoordinateRing (eval)
 
 private theorem ringHom_eval (f : R →+* S) (x : NahmCoordinateRing ℤ A ε) :
     f (eval ℤ s x) = eval ℤ (s.map f) x := by
-  have hf : (f.toIntAlgHom : R →+* S) = f :=
-    RingHom.ext fun y ↦ RingHom.toIntAlgHom_apply f y
-  simpa only [AlgHom.comp_apply, RingHom.toIntAlgHom_apply, hf] using
+  simpa only [AlgHom.comp_apply, RingHom.toIntAlgHom_apply, RingHom.toIntAlgHom_toRingHom] using
     DFunLike.congr_fun (NahmCoordinateRing.comp_eval f.toIntAlgHom s) x
 
 /-- Integral evaluation followed by inclusion agrees with evaluation in the ambient ring. -/
