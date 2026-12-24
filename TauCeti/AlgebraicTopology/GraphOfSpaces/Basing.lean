@@ -31,11 +31,11 @@ first, so the loop `γ · δ` is the element `δ * γ`.
 * `TauCeti.GraphOfSpaces.Basing`: base points and connecting paths for a graph of spaces.
 * `TauCeti.GraphOfSpaces.Basing.π₁Graph`: the pre-graph of groups of a basing.
 * `TauCeti.GraphOfSpaces.Basing.srcConnecting`: the connecting path at the source end of a dart.
-* `TauCeti.GraphOfSpaces.Basing.twistedIso`: two basings of a graph of spaces, joined by paths
-  between their base points (which exist when the pieces are path connected), give a twisted
+* `TauCeti.GraphOfSpaces.Basing.π₁GraphTwistedIso`: two basings of a graph of spaces, joined by
+  paths between their base points (which exist when the pieces are path connected), give a twisted
   isomorphism of pre-graphs of groups whose twisting elements are the classes of the loops
-  `TauCeti.GraphOfSpaces.Basing.twistLoop`; `TauCeti.GraphOfSpaces.Basing.iso` is the untwisted
-  isomorphism when the connecting paths correspond up to homotopy.
+  `TauCeti.GraphOfSpaces.Basing.twistLoop`; `TauCeti.GraphOfSpaces.Basing.π₁GraphIso` is the
+  untwisted isomorphism when the connecting paths correspond up to homotopy.
 * `TauCeti.GraphOfSpaces.BasedHom`: a morphism of graphs of spaces carrying one basing to another,
   and `TauCeti.GraphOfSpaces.BasedHom.π₁GraphHom`, the morphism of pre-graphs of groups it
   induces.
@@ -44,10 +44,12 @@ first, so the loop `γ · δ` is the element `δ * γ`.
 
 * `TauCeti.GraphOfSpaces.Basing.π₁Graph_α_apply`: the source boundary map of `b.π₁Graph` is
   `c ↦ β_{rev e} · α_e(c) · β_{rev e}⁻¹`.
+* `TauCeti.GraphOfSpaces.Basing.srcConnecting_rev`: the connecting path at the source end of
+  `rev e` is `β_e`.
 * `TauCeti.GraphOfSpaces.Basing.instNonempty`: a basing exists when every vertex space is path
   connected and every edge space is nonempty.
-* `TauCeti.GraphOfSpaces.Basing.twistedIso_twist_eq_one`: the twisting element of a dart is trivial
-  when the connecting paths correspond up to homotopy.
+* `TauCeti.GraphOfSpaces.Basing.π₁GraphTwistedIso_twist_eq_one`: the twisting element of a dart
+  is trivial when the connecting paths correspond up to homotopy.
 * `TauCeti.GraphOfSpaces.BasedHom.π₁GraphHom_id`, `TauCeti.GraphOfSpaces.BasedHom.π₁GraphHom_comp`:
   the induced morphisms of pre-graphs of groups are functorial.
 
@@ -134,6 +136,27 @@ theorem srcConnecting_def (e : Γ.E) :
         (b.α_edgePoint e) :=
   (rfl)
 
+/-- The source attaching map of a reversed dart sends the edge base point to the image of the edge
+base point under the terminal attaching map of the dart. -/
+theorem α_rev_edgePoint (e : Γ.E) :
+    X.α (Γ.rev e) (b.edgePoint (Γ.toGeomEdge (Γ.rev e))) =
+      X.ω e (b.edgePoint (Γ.toGeomEdge e)) := by
+  rw [← X.α_rev_edgeCast, X.edgeCast_apply,
+    ← Homeomorph.cast_apply X.edgeSpace (Γ.toGeomEdge_rev e).symm,
+    Homeomorph.cast_apply_pi X.edgeSpace b.edgePoint (Γ.toGeomEdge_rev e).symm]
+
+/-- The connecting path at the source end of the reversed dart `rev e` is the connecting path
+`β_e`, with its endpoint recast. -/
+@[simp] theorem srcConnecting_rev (e : Γ.E) :
+    b.srcConnecting (Γ.rev e) = (b.connecting e).cast rfl (b.α_rev_edgePoint e) := by
+  have h : ∀ {e' : Γ.E} (he : e' = e) (t : unitInterval),
+      Homeomorph.cast X.vertexSpace (congrArg Γ.tgt he) (b.connecting e' t) =
+        b.connecting e t := by
+    rintro _ rfl t
+    simp
+  ext t
+  exact h (Γ.rev_rev e) t
+
 /-- **The source boundary map of the pre-graph of groups of a basing.** The homomorphism `α_e`
 of `b.π₁Graph` is `c ↦ β_{rev e} · α_e(c) · β_{rev e}⁻¹`, where `β_{rev e}` is the connecting
 path at the source end of `e`. -/
@@ -187,7 +210,7 @@ theorem twistLoop_def (e : Γ.E) :
 `η_y` in the edge spaces give a twisted isomorphism from `b.π₁Graph` to `b'.π₁Graph`: its
 components are the basepoint changes along `δ_v` and `η_y`, and the twisting element of a dart is
 the class of its twisting loop. -/
-noncomputable def twistedIso : b.π₁Graph.TwistedIso b'.π₁Graph where
+noncomputable def π₁GraphTwistedIso : b.π₁Graph.TwistedIso b'.π₁Graph where
   vertexEquiv a := fundamentalGroupMulEquivOfPath (δ a)
   edgeEquiv y := fundamentalGroupMulEquivOfPath (η y)
   twist e := fromPath (Path.Homotopic.Quotient.mk (b.twistLoop b' δ η e))
@@ -207,26 +230,27 @@ noncomputable def twistedIso : b.π₁Graph.TwistedIso b'.π₁Graph where
         refl_trans, ← trans_assoc, trans_symm, refl_trans]
     rw [h.fundamentalGroupMulEquivOfPath_eq]
 
-@[simp] theorem twistedIso_vertexEquiv (a : Γ.V) :
-    (b.twistedIso b' δ η).vertexEquiv a = fundamentalGroupMulEquivOfPath (δ a) :=
+@[simp] theorem π₁GraphTwistedIso_vertexEquiv (a : Γ.V) :
+    (b.π₁GraphTwistedIso b' δ η).vertexEquiv a = fundamentalGroupMulEquivOfPath (δ a) :=
   (rfl)
 
-@[simp] theorem twistedIso_edgeEquiv (y : Γ.GeomEdge) :
-    (b.twistedIso b' δ η).edgeEquiv y = fundamentalGroupMulEquivOfPath (η y) :=
+@[simp] theorem π₁GraphTwistedIso_edgeEquiv (y : Γ.GeomEdge) :
+    (b.π₁GraphTwistedIso b' δ η).edgeEquiv y = fundamentalGroupMulEquivOfPath (η y) :=
   (rfl)
 
-@[simp] theorem twistedIso_twist (e : Γ.E) :
-    (b.twistedIso b' δ η).twist e = fromPath (Path.Homotopic.Quotient.mk (b.twistLoop b' δ η e)) :=
+@[simp] theorem π₁GraphTwistedIso_twist (e : Γ.E) :
+    (b.π₁GraphTwistedIso b' δ η).twist e =
+      fromPath (Path.Homotopic.Quotient.mk (b.twistLoop b' δ η e)) :=
   (rfl)
 
 /-- The twisting element of a dart is trivial when the connecting path of `b'` is, up to
 homotopy, the connecting path of `b` moved along `δ` and `η`: `β'_e ≃ δ_{tgt e}⁻¹ · β_e · ω_e(η_e)`.
 -/
-theorem twistedIso_twist_eq_one {e : Γ.E}
+theorem π₁GraphTwistedIso_twist_eq_one {e : Γ.E}
     (h : ((δ _).symm.trans ((b.connecting e).trans ((η _).map (X.ω e).continuous))).Homotopic
       (b'.connecting e)) :
-    (b.twistedIso b' δ η).twist e = 1 := by
-  rw [twistedIso_twist, one_def]
+    (b.π₁GraphTwistedIso b' δ η).twist e = 1 := by
+  rw [π₁GraphTwistedIso_twist, one_def]
   refine congrArg CategoryTheory.End.of ?_
   -- `(δ⁻¹ · β · ω_e(η)) · ω_e(η)⁻¹ · β⁻¹ · δ` cancels to the constant loop.
   open Path.Homotopic.Quotient in
@@ -239,28 +263,29 @@ theorem twistedIso_twist_eq_one {e : Γ.E}
 /-- **Change of basing without twisting.** If the connecting paths of `b'` are, up to homotopy,
 those of `b` moved along `δ` and `η` (`β'_e ≃ δ_{tgt e}⁻¹ · β_e · ω_e(η_e)` for every dart), the
 basepoint changes along `δ` and `η` form an isomorphism of pre-graphs of groups from `b.π₁Graph`
-to `b'.π₁Graph`: the twisted isomorphism `b.twistedIso b' δ η`, whose twisting elements are then
-trivial. -/
-noncomputable def iso
+to `b'.π₁Graph`: the twisted isomorphism `b.π₁GraphTwistedIso b' δ η`, whose twisting elements are
+then trivial. -/
+noncomputable def π₁GraphIso
     (h : ∀ e, ((δ _).symm.trans ((b.connecting e).trans ((η _).map (X.ω e).continuous))).Homotopic
       (b'.connecting e)) :
     b.π₁Graph.Iso b'.π₁Graph :=
-  (b.twistedIso b' δ η).toIso fun e => b.twistedIso_twist_eq_one b' δ η (h e)
+  (b.π₁GraphTwistedIso b' δ η).toIso fun e => b.π₁GraphTwistedIso_twist_eq_one b' δ η (h e)
 
 variable (h : ∀ e, ((δ _).symm.trans ((b.connecting e).trans
   ((η _).map (X.ω e).continuous))).Homotopic (b'.connecting e))
 
-@[simp] theorem iso_vertexEquiv (a : Γ.V) :
-    (b.iso b' δ η h).vertexEquiv a = fundamentalGroupMulEquivOfPath (δ a) := by
-  rw [iso, PreGraphOfGroups.TwistedIso.toIso_vertexEquiv, twistedIso_vertexEquiv]
+@[simp] theorem π₁GraphIso_vertexEquiv (a : Γ.V) :
+    (b.π₁GraphIso b' δ η h).vertexEquiv a = fundamentalGroupMulEquivOfPath (δ a) := by
+  rw [π₁GraphIso, PreGraphOfGroups.TwistedIso.toIso_vertexEquiv, π₁GraphTwistedIso_vertexEquiv]
 
-@[simp] theorem iso_edgeEquiv (y : Γ.GeomEdge) :
-    (b.iso b' δ η h).edgeEquiv y = fundamentalGroupMulEquivOfPath (η y) := by
-  rw [iso, PreGraphOfGroups.TwistedIso.toIso_edgeEquiv, twistedIso_edgeEquiv]
+@[simp] theorem π₁GraphIso_edgeEquiv (y : Γ.GeomEdge) :
+    (b.π₁GraphIso b' δ η h).edgeEquiv y = fundamentalGroupMulEquivOfPath (η y) := by
+  rw [π₁GraphIso, PreGraphOfGroups.TwistedIso.toIso_edgeEquiv, π₁GraphTwistedIso_edgeEquiv]
 
 /-- The isomorphism of a change of basing without twisting is the twisted isomorphism of the
 change of basing. -/
-theorem iso_toTwistedIso : (b.iso b' δ η h).toTwistedIso = b.twistedIso b' δ η :=
+theorem π₁GraphIso_toTwistedIso :
+    (b.π₁GraphIso b' δ η h).toTwistedIso = b.π₁GraphTwistedIso b' δ η :=
   PreGraphOfGroups.TwistedIso.toIso_toTwistedIso _ _
 
 end Basing
