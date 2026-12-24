@@ -85,6 +85,11 @@ def id (R : Type v) [CommRing R] (A : AbelianVariety K) : CoefficientHom R A A :
 @[simp] lemma ofHom_zpow (f : A ⟶ B) (n : ℤ) : ofHom R (f ^ n) = n • ofHom R f := by
   rw [ofHom_def, ofHom_def, ofMul_zpow, tmul_smul]
 
+/-- Finite pointwise products of native homomorphisms become sums. -/
+@[simp] lemma ofHom_finset_prod {ι : Type*} (s : Finset ι) (f : ι → (A ⟶ B)) :
+    ofHom R (∏ i ∈ s, f i) = ∑ i ∈ s, ofHom R (f i) := by
+  simp only [ofHom_def, ofMul_prod, tmul_sum]
+
 /-- The multiplication-by-integer map corresponds to that integer times the coefficient
 identity. -/
 @[simp] lemma ofHom_mulBy (A : AbelianVariety K) (n : ℤ) :
@@ -478,6 +483,55 @@ as a coefficient homomorphism. -/
 @[simp] lemma endAlgEquiv_apply (A : WithCoefficients R K) (f : CategoryTheory.End A) :
     endAlgEquiv A f = CoefficientHom.endEquiv R A.toAbelianVariety
       (homLinearEquiv A A f.asHom) := (rfl)
+
+/-- The inverse endomorphism algebra comparison sends a pure tensor `r ⊗ α` to the coefficient
+endomorphism `r ⊗ α`. -/
+@[simp] lemma endAlgEquiv_symm_tmul_asHom (A : WithCoefficients R K) (r : R)
+    (α : End A.toAbelianVariety) :
+    ((endAlgEquiv A).symm (r ⊗ₜ α)).asHom =
+      (homLinearEquiv A A).symm (r ⊗ₜ Additive.ofMul α.toHom) := by
+  rw [LinearEquiv.eq_symm_apply]
+  apply (CoefficientHom.endEquiv R A.toAbelianVariety).injective
+  rw [← endAlgEquiv_apply, AlgEquiv.apply_symm_apply, CoefficientHom.endEquiv_tmul,
+    End.ofHom_toHom]
+
+/-- Composition in the coefficient category of the morphisms corresponding to two coefficient
+homomorphisms corresponds to their composite. This is the inverse form of
+`AbelianVariety.WithCoefficients.homLinearEquiv_comp`. -/
+@[reassoc (attr := simp)]
+lemma homLinearEquiv_symm_comp {A B C : WithCoefficients R K}
+    (f : CoefficientHom R A.toAbelianVariety B.toAbelianVariety)
+    (g : CoefficientHom R B.toAbelianVariety C.toAbelianVariety) :
+    (homLinearEquiv A B).symm f ≫ (homLinearEquiv B C).symm g =
+      (homLinearEquiv A C).symm (CoefficientHom.comp f g) :=
+  (LinearEquiv.eq_symm_apply _).2 (by
+    rw [homLinearEquiv_comp, LinearEquiv.apply_symm_apply, LinearEquiv.apply_symm_apply])
+
+/-- The coefficient identity corresponds to the identity in the coefficient category. -/
+@[simp] lemma homLinearEquiv_symm_id (A : WithCoefficients R K) :
+    (homLinearEquiv A A).symm (CoefficientHom.id R A.toAbelianVariety) = 𝟙 A :=
+  (LinearEquiv.symm_apply_eq _).2 (homLinearEquiv_id A).symm
+
+/-- Composing the coefficient endomorphism `r ⊗ α` of `⟨B⟩` with the images of native
+homomorphisms `i : A ⟶ B` and `p : B ⟶ A` gives the coefficient endomorphism `r ⊗ (i ≫ α ≫ p)`
+of `⟨A⟩`. -/
+lemma endEquiv_homLinearEquiv_ofHom_comp_endAlgEquiv_symm_tmul_comp_ofHom
+    {A B : AbelianVariety K} (i : A ⟶ B) (p : B ⟶ A) (r : R) (α : End B) :
+    CoefficientHom.endEquiv R A (homLinearEquiv ⟨A⟩ ⟨A⟩
+      ((homLinearEquiv ⟨A⟩ ⟨B⟩).symm (CoefficientHom.ofHom R i) ≫
+        ((endAlgEquiv (⟨B⟩ : WithCoefficients R K)).symm (r ⊗ₜ α)).asHom ≫
+          (homLinearEquiv ⟨B⟩ ⟨A⟩).symm (CoefficientHom.ofHom R p))) =
+      r ⊗ₜ End.ofHom (i ≫ α.toHom ≫ p) := by
+  rw [homLinearEquiv_comp, homLinearEquiv_comp, endAlgEquiv_symm_tmul_asHom]
+  simp [CoefficientHom.ofHom_def]
+
+/-- If every homomorphism `A ⟶ B` is zero, then so is every homomorphism `⟨A⟩ ⟶ ⟨B⟩` with
+coefficients: the coefficient hom-set is a subsingleton. -/
+lemma subsingleton_hom_of_forall_eq_one {A B : AbelianVariety K} (h : ∀ g : A ⟶ B, g = 1) :
+    Subsingleton ((⟨A⟩ : WithCoefficients R K) ⟶ ⟨B⟩) :=
+  have : Subsingleton (Additive (A ⟶ B)) :=
+    ⟨fun a b ↦ Additive.toMul.injective ((h a.toMul).trans (h b.toMul).symm)⟩
+  (homLinearEquiv _ _).injective.subsingleton
 
 /-- A ring homomorphism extends coefficients functorially. -/
 def extendFunctor {S : Type*} [CommRing S] (φ : R →+* S) :

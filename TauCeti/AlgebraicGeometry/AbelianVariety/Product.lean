@@ -295,6 +295,13 @@ section
 
 open scoped Hom
 
+/-- The identity of a product of two abelian varieties is the pointwise product of the
+composites of the projections with the inclusions `x ↦ (x, 0)` and `y ↦ (0, y)`. This is the
+binary analogue of `TauCeti.AlgebraicGeometry.AbelianVariety.finset_prod_π_comp_piι`. -/
+lemma fst_comp_lift_mul_snd_comp_lift (A B : AbelianVariety K) :
+    fst A B ≫ lift (𝟙 A) 1 * snd A B ≫ lift 1 (𝟙 B) = 𝟙 (prod A B) := by
+  apply hom_ext <;> simp
+
 /-- The automorphism of `prod A A` that fixes the first coordinate and adds it to the second. -/
 def shearMulRight (A : AbelianVariety K) : prod A A ≅ prod A A :=
   { hom := prod.lift (prod.fst A A) (prod.fst A A * prod.snd A A)
