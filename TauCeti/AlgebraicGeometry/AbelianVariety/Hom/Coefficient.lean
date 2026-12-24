@@ -512,6 +512,19 @@ lemma homLinearEquiv_symm_comp {A B C : WithCoefficients R K}
     (homLinearEquiv A A).symm (CoefficientHom.id R A.toAbelianVariety) = 𝟙 A :=
   (LinearEquiv.symm_apply_eq _).2 (homLinearEquiv_id A).symm
 
+/-- Composing the coefficient endomorphism `r ⊗ α` of `⟨B⟩` with the images of native
+homomorphisms `i : A ⟶ B` and `p : B ⟶ A` gives the coefficient endomorphism `r ⊗ (i ≫ α ≫ p)`
+of `⟨A⟩`. -/
+lemma endEquiv_homLinearEquiv_ofHom_comp_endAlgEquiv_symm_tmul_comp_ofHom
+    {A B : AbelianVariety K} (i : A ⟶ B) (p : B ⟶ A) (r : R) (α : End B) :
+    CoefficientHom.endEquiv R A (homLinearEquiv ⟨A⟩ ⟨A⟩
+      ((homLinearEquiv ⟨A⟩ ⟨B⟩).symm (CoefficientHom.ofHom R i) ≫
+        ((endAlgEquiv (⟨B⟩ : WithCoefficients R K)).symm (r ⊗ₜ α)).asHom ≫
+          (homLinearEquiv ⟨B⟩ ⟨A⟩).symm (CoefficientHom.ofHom R p))) =
+      r ⊗ₜ End.ofHom (i ≫ α.toHom ≫ p) := by
+  rw [homLinearEquiv_comp, homLinearEquiv_comp, endAlgEquiv_symm_tmul_asHom]
+  simp [CoefficientHom.ofHom_def]
+
 /-- If every homomorphism `A ⟶ B` is zero, then so is every homomorphism `⟨A⟩ ⟶ ⟨B⟩` with
 coefficients: the coefficient hom-set is a subsingleton. -/
 lemma subsingleton_hom_of_forall_eq_one {A B : AbelianVariety K} (h : ∀ g : A ⟶ B, g = 1) :

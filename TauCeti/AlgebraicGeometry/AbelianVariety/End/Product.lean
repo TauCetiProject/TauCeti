@@ -49,7 +49,7 @@ noncomputable section
 
 section Pi
 
-variable {J : Type*} [Fintype J] [DecidableEq J] (f : J → AbelianVariety K)
+variable {J : Type*} [Finite J] [DecidableEq J] (f : J → AbelianVariety K)
 
 /-- If there are no nonzero homomorphisms between distinct factors of a finite product of abelian
 varieties, then its endomorphism algebra with coefficients in `R` is the product of those of the
@@ -57,6 +57,7 @@ factors. With `R = ℚ` this identifies the rational endomorphism algebras,
 `End0 (∏ᶜ f) ≃ₐ[ℚ] ∀ j, End0 (f j)`. -/
 def tensorEndPiAlgEquiv (h : ∀ i j, i ≠ j → ∀ g : f i ⟶ f j, g = 1) :
     R ⊗[ℤ] End (∏ᶜ f) ≃ₐ[R] (∀ j, R ⊗[ℤ] End (f j)) :=
+  let := Fintype.ofFinite J
   (WithCoefficients.endAlgEquiv (⟨∏ᶜ f⟩ : WithCoefficients R K)).symm.trans <|
     -- The ascription keeps the orthogonality proof at type `HomOrthogonal`, as
     -- `Bicone.IsBilimit.endAlgEquivPi_apply` expects when rewriting in `tensorEndPiAlgEquiv_tmul`.
@@ -73,12 +74,11 @@ lemma tensorEndPiAlgEquiv_tmul (h : ∀ i j, i ≠ j → ∀ g : f i ⟶ f j, g 
     (α : End (∏ᶜ f)) (j : J) :
     tensorEndPiAlgEquiv R f h (r ⊗ₜ α) j =
       r ⊗ₜ End.ofHom (piι f j ≫ α.toHom ≫ Pi.π f j) := by
+  let := Fintype.ofFinite J
   rw [tensorEndPiAlgEquiv, AlgEquiv.trans_apply, AlgEquiv.trans_apply,
     AlgEquiv.piCongrRight_apply, Bicone.IsBilimit.endAlgEquivPi_apply,
     WithCoefficients.endAlgEquiv_apply, Bicone.IsBilimit.endRingEquivPi_apply_asHom,
-    WithCoefficients.homLinearEquiv_comp, WithCoefficients.homLinearEquiv_comp,
-    WithCoefficients.endAlgEquiv_symm_tmul_asHom]
-  simp [CoefficientHom.ofHom_def]
+    WithCoefficients.endEquiv_homLinearEquiv_ofHom_comp_endAlgEquiv_symm_tmul_comp_ofHom]
 
 end Pi
 
@@ -114,13 +114,9 @@ lemma tensorEndProdAlgEquiv_tmul (hAB : ∀ g : A ⟶ B, g = 1) (hBA : ∀ g : B
   ext <;> rw [Equiv.prodCongr_apply] <;>
     simp only [Prod.map_fst, Prod.map_snd, AlgEquiv.coe_toEquiv]
   · rw [WithCoefficients.endAlgEquiv_apply, BinaryBicone.IsBilimit.endRingEquivProd_apply_fst_asHom,
-      WithCoefficients.homLinearEquiv_comp, WithCoefficients.homLinearEquiv_comp,
-      WithCoefficients.endAlgEquiv_symm_tmul_asHom]
-    simp [CoefficientHom.ofHom_def]
+      WithCoefficients.endEquiv_homLinearEquiv_ofHom_comp_endAlgEquiv_symm_tmul_comp_ofHom]
   · rw [WithCoefficients.endAlgEquiv_apply, BinaryBicone.IsBilimit.endRingEquivProd_apply_snd_asHom,
-      WithCoefficients.homLinearEquiv_comp, WithCoefficients.homLinearEquiv_comp,
-      WithCoefficients.endAlgEquiv_symm_tmul_asHom]
-    simp [CoefficientHom.ofHom_def]
+      WithCoefficients.endEquiv_homLinearEquiv_ofHom_comp_endAlgEquiv_symm_tmul_comp_ofHom]
 
 end Prod
 
