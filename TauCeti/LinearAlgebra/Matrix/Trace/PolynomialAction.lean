@@ -49,6 +49,6 @@ theorem trace_mul_smul_aeval_eq_of_trace_mul_smul_apply_eq
     rw [Polynomial.map_map, e.symm_toRingHom_comp_toRingHom, Polynomial.map_id]
   have hφ (B : Matrix ι ι K) : φ B = e.symm (B * T * M).trace := rfl
   simpa only [hP, hφ, one_mul] using
-    LinearMap.smul_aeval_apply_eq_of_smul_apply_eq φ U y F h (P.map e.toRingHom)
+    LinearMap.smul_aeval_apply_eq_of_smul_apply_eq φ U y F h (P.map e.toRingHom) 1
 
 end Matrix
