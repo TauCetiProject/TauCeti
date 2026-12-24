@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Calculus.ParametricFDeriv
-import TauCeti.Analysis.Calculus.FDeriv.Prod
 
 /-!
 # Differentiating unrolled iterates started at a fixed point
