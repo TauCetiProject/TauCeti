@@ -10,14 +10,17 @@ public import TauCeti.RingTheory.LaurentSeries.Rescale
 import Mathlib.LinearAlgebra.Matrix.ToLin
 import Mathlib.LinearAlgebra.Matrix.Vec
 import TauCeti.Algebra.Module.LinearMap.End
-import TauCeti.RingTheory.LaurentSeries.WeightedLattice
+import TauCeti.Topology.Algebra.Nonarchimedean.GeometricSeries
+import TauCeti.Topology.Algebra.Nonarchimedean.Pi
+import TauCeti.Topology.Algebra.Valued.Nonarchimedean
 
 /-!
-# Formal difference equations over the Laurent series ring
+# Formal difference equations over the Laurent field
 
 On a finite tuple of Laurent series, an additive operator that raises the lower bound on
-exponents gives a bijective difference operator. This is the zero-weight special case
-of the weighted lattice theorem.
+exponents has iterates tending to zero. The nonarchimedean Neumann series
+(`NonarchimedeanAddGroup.tsum_iterate_sub_apply_tsum_iterate`) then solves the inhomogeneous
+difference equation, with uniqueness from the Hausdorff topology.
 It suffices for one positive iterate to raise the bound, by the finite geometric-sum identity.
 
 In particular, for a matrix `B` with entries of positive order and the dilation `σ`, the equation
@@ -28,43 +31,55 @@ equations*, §3.1.1 and Appendix A.7.
 
 public section
 
-open Module
+open Filter Module Topology
 open scoped LaurentSeries Kronecker
 
 namespace TauCeti.LaurentSeries
 
-section Additive
+variable {K ι : Type*} [Field K] [Finite ι]
 
-variable {S V ι : Type*} [Semiring S] [AddCommGroup V] [Module S V] [Finite ι]
+private theorem tendsto_pow_zero_of_mem_lattice_succ (T : Module.End ℤ (ι → K⸨X⸩))
+    (hT : ∀ (a : ℤ) (x : ι → K⸨X⸩), (∀ i, x i ∈ lattice K K a) →
+      ∀ i, T x i ∈ lattice K K (a + 1)) (x : ι → K⸨X⸩) :
+    Tendsto (fun n : ℕ ↦ (T ^ n) x) atTop (𝓝 0) := by
+  obtain ⟨b, hb⟩ := exists_forall_mem_lattice K x
+  have hg (n : ℕ) : ∀ i, (T ^ n) x i ∈ lattice K K (b + n) := by
+    induction n with
+    | zero => simpa
+    | succ n ih =>
+      simpa only [pow_succ', mul_apply_eq_comp, Nat.cast_succ, ← add_assoc] using
+        hT _ _ ih
+  refine tendsto_zero_iff_eventually_mem_lattice.mpr fun a ↦ ?_
+  filter_upwards [eventually_ge_atTop (a - b).toNat] with n hn i
+  exact lattice_antitone (by omega : a ≤ b + (n : ℤ)) (hg n i)
 
-private theorem sub_one_bijective_of_mem_lattice_succ (T : Module.End ℤ (ι → HahnSeries ℤ V))
-    (hT : ∀ (a : ℤ) (x : ι → HahnSeries ℤ V), (∀ i, x i ∈ lattice S V a) →
-      ∀ i, T x i ∈ lattice S V (a + 1)) :
+private theorem sub_one_bijective_of_mem_lattice_succ (T : Module.End ℤ (ι → K⸨X⸩))
+    (hT : ∀ (a : ℤ) (x : ι → K⸨X⸩), (∀ i, x i ∈ lattice K K a) →
+      ∀ i, T x i ∈ lattice K K (a + 1)) :
     Function.Bijective ⇑(T - 1) := by
-  have hs (a : ℤ) (x : ι → HahnSeries ℤ V) :
-      x ∈ weightedLattice ℤ V (fun _ ↦ (0 : ℤ)) a ↔ ∀ i, x i ∈ lattice S V a := by
-    simp [mem_weightedLattice_iff_forall_mem_lattice, mem_lattice_iff]
-  have h := T.toAddMonoidHom.bijOn_one_sub_weightedLattice_of_pos (S := ℤ) (w := fun _ ↦ (0 : ℤ))
-    (fun a x hx ↦ (hs _ _).mpr (hT a x ((hs a x).mp hx))) (show (0 : ℤ) < 1 by decide)
-  have hb : Function.Bijective (fun x ↦ x - T x) :=
-    bijective_of_bijOn_weightedLattice (S := ℤ) (w := fun _ ↦ (0 : ℤ)) (d := 0)
-      (fun a ↦ by simpa using h a)
-  convert (Equiv.neg _).bijective.comp hb using 1
-  funext x
-  simp
+  have hcont : Continuous T := by
+    apply continuous_of_continuousAt_zero T
+    rw [ContinuousAt, map_zero, tendsto_zero_iff_eventually_mem_lattice]
+    intro a
+    filter_upwards [(tendsto_zero_iff_eventually_mem_lattice.mp tendsto_id) (a - 1)] with x hx
+    simpa only [sub_add_cancel] using hT (a - 1) x hx
+  have hdiff : ⇑(T.toAddMonoidHom - AddMonoidHom.id (ι → K⸨X⸩)) = ⇑(T - 1) := by
+    funext x
+    simp only [sub_apply, LinearMap.toAddMonoidHom_coe, AddMonoidHom.id_apply,
+      LinearMap.sub_apply, one_apply_eq_self]
+  rw [← hdiff]
+  exact T.toAddMonoidHom.sub_id_bijective_of_tendsto_iterate_zero hcont fun x ↦ by
+    simpa only [LinearMap.toAddMonoidHom_coe, pow_apply_eq_iterate] using
+      tendsto_pow_zero_of_mem_lattice_succ T hT x
 
 /-- If a positive iterate of a Laurent-series operator raises every lower bound on exponents,
 subtracting the identity from the operator gives a bijection. -/
 theorem _root_.Module.End.sub_one_bijective_of_pow_mem_lattice_succ
-    (T : Module.End ℤ (ι → HahnSeries ℤ V)) (r : ℕ)
-    (hT : ∀ (a : ℤ) (x : ι → HahnSeries ℤ V), (∀ i, x i ∈ lattice S V a) →
-      ∀ i, (T ^ r) x i ∈ lattice S V (a + 1)) :
+    (T : Module.End ℤ (ι → K⸨X⸩)) (r : ℕ)
+    (hT : ∀ (a : ℤ) (x : ι → K⸨X⸩), (∀ i, x i ∈ lattice K K a) →
+      ∀ i, (T ^ r) x i ∈ lattice K K (a + 1)) :
     Function.Bijective ⇑(T - 1) :=
   T.sub_one_bijective_of_pow_sub_one_bijective (sub_one_bijective_of_mem_lattice_succ (T ^ r) hT)
-
-end Additive
-
-variable {K ι : Type*} [Ring K] [Finite ι]
 
 /-- If an iterate of an additive endomorphism raises Laurent order in a finite basis,
 subtracting the identity from the endomorphism gives a bijection. -/
@@ -105,7 +120,7 @@ namespace Matrix
 
 open TauCeti.LaurentSeries
 
-variable {K ι : Type*} [CommRing K]
+variable {K ι : Type*} [Field K]
 
 variable [Fintype ι]
 
