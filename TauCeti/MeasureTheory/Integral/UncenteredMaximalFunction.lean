@@ -277,8 +277,8 @@ theorem uncenteredMaximalFunction_const_smul {𝕜 : Type*} [ENorm 𝕜] [SMul �
     uncenteredMaximalFunction μ (c • f) x = ‖c‖ₑ * uncenteredMaximalFunction μ f x := by
   rw [uncenteredMaximalFunction_def, uncenteredMaximalFunction_def]
   simp only [Pi.smul_apply, eNorm_smul, ENNReal.mul_iSup]
-  exact iSup_congr fun y ↦ iSup_congr fun r ↦ iSup_congr fun _ ↦ by
-    rw [laverage_eq', laverage_eq', lintegral_const_mul' _ _ hc]
+  exact iSup_congr fun y ↦ iSup_congr fun r ↦ iSup_congr fun _ ↦
+    laverage_const_mul hc _
 
 /-- **Countable subadditivity of the uncentred maximal function**: `M_u (∑ᵢ fᵢ) ≤ ∑ᵢ M_u fᵢ` for a
 countable family of a.e. measurable functions with values in `ℝ≥0∞`. -/
