@@ -81,6 +81,16 @@ theorem constantCoeff_formalTaylor (D : Derivation R A A) (a : A) :
   rw [← PowerSeries.coeff_zero_eq_constantCoeff_apply, coeff_formalTaylor]
   simp
 
+/-- The formal Taylor expansion of a coordinate for `D`, an element with `D x = 1`, is the
+translate `x + X`. -/
+theorem formalTaylor_apply_of_apply_eq_one (D : Derivation R A A) {x : A} (hx : D x = 1) :
+    D.formalTaylor x = PowerSeries.C x + PowerSeries.X := by
+  ext n
+  rcases n with _ | _ | n
+  · simp
+  · simp [hx, PowerSeries.coeff_X]
+  · simp [Function.iterate_succ_apply, hx, iterate_map_zero, PowerSeries.coeff_X]
+
 end Taylor
 
 section Point
