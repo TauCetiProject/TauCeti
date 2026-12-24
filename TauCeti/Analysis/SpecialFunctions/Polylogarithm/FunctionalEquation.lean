@@ -29,8 +29,8 @@ The classical identities are those of J. Oesterlé, *Polylogarithmes*, Astérisq
 identities, pulling the continuations back to the common path allows direct use of
 `TauCeti.IsAnalyticContinuationAlong.eq_of_eventuallyEq`.
 For Abel's identity the common base is `ℂ × ℂ`. The seven entries carry five dilogarithms
-followed by two logarithms. The defect vanishes as a germ at every time by
-`Continuous.eventuallyEq_zero_of_analyticContinuation`.
+followed by two logarithms. The two sides agree as germs at every time by
+`Continuous.eventuallyEq_of_analyticContinuation`.
 -/
 
 public section
@@ -145,20 +145,22 @@ theorem abel_functionalEquation_continuation {c : unitInterval → ℂ × ℂ}
     (t : unitInterval) :
     F t (c t) 0 = F t (c t) 1 + F t (c t) 2 - F t (c t) 3 - F t (c t) 4 -
       F t (c t) 5 * F t (c t) 6 := by
-  let D (v : Fin 7 → ℂ) := v 0 - (v 1 + v 2 - v 3 - v 4 - v 5 * v 6)
-  have hD (u) : AnalyticAt ℂ (D ∘ F u) (c u) := by
+  let L (v : Fin 7 → ℂ) := v 0
+  let R (v : Fin 7 → ℂ) := v 1 + v 2 - v 3 - v 4 - v 5 * v 6
+  have hL (u) : AnalyticAt ℂ (L ∘ F u) (c u) := analyticAt_pi_iff.mp (hFa u) 0
+  have hR (u) : AnalyticAt ℂ (R ∘ F u) (c u) := by
     have ha := analyticAt_pi_iff.mp (hFa u)
     have hsum := (((ha 1).add (ha 2)).sub (ha 3)).sub (ha 4)
-    exact (ha 0).sub (hsum.sub ((ha 5).mul (ha 6)))
-  have hzero : D ∘ F 0 =ᶠ[𝓝 (c 0)] 0 := by
+    exact hsum.sub ((ha 5).mul (ha 6))
+  have h₀ : L ∘ F 0 =ᶠ[𝓝 (c 0)] R ∘ F 0 := by
     have hd : IsOpen {z : ℂ × ℂ | ‖z.1‖ + ‖z.2‖ < 1} :=
       isOpen_lt (continuous_fst.norm.add continuous_snd.norm) continuous_const
     filter_upwards [hF₀, hd.mem_nhds hc₀] with z hz hxy
     have he := polylog_abel (x := z.1) (y := z.2) hxy
-    simp [D, hz, he]
-  have he := hc.eventuallyEq_zero_of_analyticContinuation (f := fun u ↦ D ∘ F u) hD
-    (fun u ↦ (hFl u).mono fun _ hv ↦ hv.fun_comp D) hzero t
-  exact sub_eq_zero.mp he.eq_of_nhds
+    simp [L, R, hz, he]
+  exact (hc.eventuallyEq_of_analyticContinuation hL hR
+    (fun u ↦ (hFl u).mono fun _ hv ↦ hv.fun_comp L)
+    (fun u ↦ (hFl u).mono fun _ hv ↦ hv.fun_comp R) h₀ t).eq_of_nhds
 
 /-- Abel's five-term identity for scalar continuations along the five dilogarithm
 and two logarithm argument paths. Their common parameter ensures that the seven
