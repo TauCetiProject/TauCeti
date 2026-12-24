@@ -9,8 +9,10 @@ public import TauCeti.Analysis.OperatorIdeal.Family.Schatten.Scale
 public import Mathlib.Algebra.Star.Orthogonal
 public import Mathlib.Analysis.Distribution.SchwartzSpace.Fourier
 public import Mathlib.Analysis.SpecialFunctions.Pow.Complex
+import TauCeti.Analysis.Distribution.SchwartzSpace.Basic
+import TauCeti.Analysis.InnerProductSpace.Operator.OrthogonalSum
 import TauCeti.Analysis.OperatorIdeal.Family.Schatten.Integral
-import TauCeti.Analysis.OperatorIdeal.Family.Schatten.Pinching
+import TauCeti.Analysis.OperatorIdeal.Family.Schatten.Invariance
 
 /-!
 # Divided-difference Schur multipliers from odd imaginary powers
@@ -39,14 +41,14 @@ the point `w = log |d| - log L - log |e|` is nonpositive, so Fourier inversion g
 `d / (L e) = sign d sign e ψ(w) = ∫ 𝓕ψ(r) L ^ (-2πir) sign d |d| ^ (2πir) sign e |e| ^ (-2πir) dr`.
 Blockwise, the integrand is the odd imaginary power of order `2πr` for the labels `a', b'` applied
 after the one of order `-2πr` for the labels `a, b`
-(`TauCeti.sum_sum_smul_comp_sum_sum_smul_comp_comp_comp`), and Minkowski's inequality in `S_p`
-(`TauCeti.schattenGauge_sum_integral_smul_le`) gives the bound with
+(`ContinuousLinearMap.sum_sum_smul_comp_sum_sum_smul_comp_comp_comp`), and Minkowski's inequality
+in `S_p` (`TauCeti.schattenGauge_sum_integral_smul_le`) gives the bound with
 `c = ∫ ‖𝓕ψ(r)‖ (1 + 2π|r|)² dr`, which is finite because `𝓕ψ` is a Schwartz function.
 
 ## References
 
 * T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces I*, Springer,
-  2016, Section 5.7.
+  2016, Sections 5.4 and 5.7.
 * D. Potapov and F. Sukochev, *Operator-Lipschitz functions in Schatten–von Neumann classes*,
   Acta Math. 207 (2011), 375–389.
 -/
@@ -154,17 +156,6 @@ private theorem ofReal_div_mul_eq_integral {ψ : 𝓢(ℝ, ℂ)} (hψ : ∀ w �
   rcases hd.lt_or_gt with hd | hd <;> rcases he.lt_or_gt with he' | he' <;>
     simp [sign_neg, sign_pos, abs_of_neg, abs_of_pos, hd, he'] <;> field_simp
 
-/-- The weight `‖f r‖ (1 + |2π r|)²` of a Schwartz function is integrable. -/
-private theorem integrable_norm_mul_one_add_abs_sq (f : 𝓢(ℝ, ℂ)) :
-    Integrable fun r : ℝ ↦ ‖f r‖ * (1 + |2 * π * r|) ^ 2 := by
-  have h0 := f.integrable_pow_mul volume 0
-  have h1 := f.integrable_pow_mul volume 1
-  have h2 := f.integrable_pow_mul volume 2
-  refine ((h0.add (h1.const_mul (4 * π))).add (h2.const_mul (4 * π ^ 2))).congr
-    (.of_forall fun r ↦ ?_)
-  simp only [Pi.add_apply, Real.norm_eq_abs, abs_mul, abs_two, abs_of_pos pi_pos]
-  ring
-
 /-- The core estimate: for `L > 0`, the divided-difference Schur multiplier is `L` times the
 integral of `𝓕ψ(r) L ^ (-2πir)` times the Schur multiplier with symbol the product of the odd
 imaginary powers of orders `2πr` and `-2πr`, so its gauge is at most `L ∫ ‖𝓕ψ(r)‖ B(r) dr` for
@@ -245,18 +236,14 @@ theorem schattenGauge_sum_sum_ite_ne_div_smul_comp_comp_le
   have hite : (∑ i ∈ s, ∑ j ∈ t, if a i ≠ b j then
       (((a' i - b' j) / (a i - b j) : ℝ) : ℂ) • P i ∘L A ∘L Q j else 0) =
       ∑ i ∈ s, ∑ j ∈ t, (((a' i - b' j) / (a i - b j) : ℝ) : ℂ) • P i ∘L A ∘L Q j :=
-    Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by
-      split_ifs with h
-      · rfl
-      · simp [not_not.1 h]
+    Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦
+      ite_eq_left_iff.2 fun h ↦ by simp [not_not.1 h]
   rw [hite]
   rcases eq_or_ne L 0 with rfl | hL0
   · -- For `L = 0` every numerator vanishes.
     have h0 : ∑ i ∈ s, ∑ j ∈ t, (((a' i - b' j) / (a i - b j) : ℝ) : ℂ) • P i ∘L A ∘L Q j = 0 :=
       Finset.sum_eq_zero fun i hi ↦ Finset.sum_eq_zero fun j hj ↦ by
-        have h := hL i hi j hj
-        simp only [NNReal.coe_zero, zero_mul, abs_nonpos_iff, sub_eq_zero] at h
-        simp [h]
+        simp [show a' i = b' j by simpa [sub_eq_zero] using hL i hi j hj]
     rw [h0, (schattenGauge_eq_zero_iff p).2 rfl]
     positivity
   -- The composition of the odd imaginary powers of orders `-2πr` and `2πr`.
@@ -281,10 +268,18 @@ theorem schattenGauge_sum_sum_ite_ne_div_smul_comp_comp_le
       ENNReal.ofReal_add zero_le_one (abs_nonneg _), ENNReal.ofReal_one, ofReal_norm,
       ← Real.eNorm_eq_ofReal_abs]
     ring
+  -- The weight is integrable: `(1 + |2πr|)² ≤ 2 (1 + |2πr|²)`.
+  have hint : Integrable fun r : ℝ ↦ ‖𝓕 ψ r‖ * (1 + |2 * π * r|) ^ 2 :=
+    (((𝓕 ψ).integrable_one_add_norm_smul_sq_rpow_mul_norm (2 * π) 2).const_mul 2).mono'
+      ((𝓕 ψ).continuous.norm.mul (by fun_prop)).aestronglyMeasurable (.of_forall fun r ↦ by
+        rw [Real.norm_of_nonneg (by positivity), div_self two_ne_zero, Real.rpow_one, smul_eq_mul,
+          Real.norm_eq_abs]
+        nlinarith [mul_nonneg (norm_nonneg (𝓕 ψ r)) (sq_nonneg (|2 * π * r| - 1)),
+          sq_abs (2 * π * r)])
   simp only [hw]
   rw [lintegral_mul_const' _ _ (ENNReal.mul_ne_top
       (ENNReal.mul_ne_top ENNReal.coe_ne_top ENNReal.coe_ne_top) hA.ne),
-    ← ofReal_integral_eq_lintegral_ofReal (integrable_norm_mul_one_add_abs_sq (𝓕 ψ))
+    ← ofReal_integral_eq_lintegral_ofReal hint
       (.of_forall fun r ↦ by positivity), ENNReal.ofReal_coe_nnreal]
   ring
 

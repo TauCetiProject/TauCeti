@@ -20,8 +20,6 @@ projections on a Hilbert space `K`. An operator `A : K → H` has blocks `Pᵢ A
 the extended Schatten gauge `‖·‖_p` (`TauCeti.schattenGauge`), `1 ≤ p ≤ ∞`, of operators
 assembled from these blocks.
 
-* **Composition.** Applying the weights `wᵢⱼ` and then `vᵢⱼ` to the blocks applies `vᵢⱼ wᵢⱼ`
-  (`TauCeti.sum_sum_smul_comp_sum_sum_smul_comp_comp_comp`), since `Pᵢ Pₖ = 0` for `i ≠ k`.
 * **Phase contraction.** Multiplying the blocks of `∑ᵢ ∑ⱼ wᵢⱼ Pᵢ A Qⱼ` by `cᵢ dⱼ` with
   `‖cᵢ‖ ≤ M` and `‖dⱼ‖ ≤ N` multiplies the gauge by at most `M N`
   (`TauCeti.schattenGauge_sum_sum_mul_smul_comp_comp_le`): the new operator is
@@ -85,28 +83,6 @@ variable {P : ι → H →L[𝕜] H} {Q : κ → K →L[𝕜] K} {s : Finset ι}
 variable (hP : ∀ i ∈ s, IsStarProjection (P i)) (hPo : (s : Set ι).Pairwise ((· ⋆⟂ ·) on P))
   (hQ : ∀ j ∈ t, IsStarProjection (Q j)) (hQo : (t : Set κ).Pairwise ((· ⋆⟂ ·) on Q))
 include hP hPo hQ hQo
-
-/-- **Composition of block Schur multipliers.** Applying the weights `wᵢⱼ` and then the weights
-`vᵢⱼ` to the blocks `Pᵢ A Qⱼ` applies the weights `vᵢⱼ wᵢⱼ`. -/
-theorem sum_sum_smul_comp_sum_sum_smul_comp_comp_comp (v w : ι → κ → 𝕜) (A : K →L[𝕜] H) :
-    ∑ i ∈ s, ∑ j ∈ t, v i j • P i ∘L (∑ k ∈ s, ∑ l ∈ t, w k l • P k ∘L A ∘L Q l) ∘L Q j =
-      ∑ i ∈ s, ∑ j ∈ t, (v i j * w i j) • P i ∘L A ∘L Q j := by
-  refine Finset.sum_congr rfl fun i hi ↦ Finset.sum_congr rfl fun j hj ↦ ?_
-  have hPP (k : ι) (hk : k ∈ s) (hki : k ≠ i) (X : K →L[𝕜] H) : P i ∘L (P k ∘L X) = 0 := by
-    rw [← comp_assoc, ← mul_def, (hPo hi hk hki.symm).mul_eq_zero' (hP k hk).isSelfAdjoint,
-      zero_comp]
-  have hQQ (l : κ) (hl : l ∈ t) (hlj : l ≠ j) : Q l ∘L Q j = 0 :=
-    (hQo hl hj hlj).mul_eq_zero' (hQ j hj).isSelfAdjoint
-  -- Only the block `k = i`, `l = j` survives the compression by `Pᵢ` and `Qⱼ`.
-  have hblock : P i ∘L (∑ k ∈ s, ∑ l ∈ t, w k l • P k ∘L A ∘L Q l) ∘L Q j =
-      w i j • P i ∘L A ∘L Q j := by
-    simp only [comp_finsetSum, finsetSum_comp, comp_smul, smul_comp, comp_assoc]
-    rw [Finset.sum_eq_single_of_mem i hi fun k hk hki ↦ Finset.sum_eq_zero fun l _ ↦ by
-      rw [hPP k hk hki, smul_zero],
-      Finset.sum_eq_single_of_mem j hj fun l hl hlj ↦ by rw [hQQ l hl hlj, comp_zero, comp_zero,
-        comp_zero, smul_zero], ← comp_assoc (P i), ← mul_def, (hP i hi).isIdempotentElem.eq,
-      ← mul_def (Q j), (hQ j hj).isIdempotentElem.eq]
-  rw [hblock, smul_smul]
 
 /-- **Phase contraction.** Multiplying the blocks `wᵢⱼ Pᵢ A Qⱼ` by `cᵢ dⱼ`, with `‖cᵢ‖ ≤ M` and
 `‖dⱼ‖ ≤ N`, multiplies the extended Schatten gauge by at most `M N`. -/
