@@ -14,6 +14,7 @@ import TauCeti.RingTheory.AdicCompletion.Algebra
 import TauCeti.RingTheory.AdicCompletion.Basic
 import TauCeti.RingTheory.Ideal.ActionCongruence
 import TauCeti.RingTheory.Perfectoid.Chart.Invariance
+import TauCeti.RingTheory.Perfectoid.Chart.ShiftedTheta
 import TauCeti.RingTheory.Perfectoid.AMax.Theta
 import TauCeti.RingTheory.WittVector.Primitive.FrobeniusUnits
 
@@ -76,6 +77,10 @@ that the extended coordinates of `c.adicBasis` take their values in `S_B`, and t
   fixes the constants of the chart.
 * `TauCeti.Perfectoid.Chart.algebraMap_E_dvd_map_sub`: `E ∣ σ y - y` for `y ∈ S_B` and `σ` induced
   by an endomorphism of `A_inf` moving `S` by multiples of `E`.
+* `TauCeti.Perfectoid.Chart.dvd_of_map_sub_eq_z_mul`,
+  `TauCeti.Perfectoid.Chart.z_mul_dvd_map_sub`: if moreover `σ` commutes with the Frobenius and
+  `ν ∈ A_inf` divides every `a` with `θ (φ ^ (m + 1) a) = 0` for all `m`, then `σ y - y = z b`
+  gives `ν ∣ b`, so `z ν ∣ σ y - y`.
 
 ## Provenance
 
@@ -95,6 +100,12 @@ built from the general principle `IsLocalizedModule.extendEnd` instead of a grap
 Galois statement is made for ring endomorphisms of `B⁺_max` induced from `A_inf` with the needed
 properties and the Frobenius statement for `BMaxPlus.frobenius`, both instead of the action of
 `G_p`, and `φ(E) ∼ p` in `A_max` is computed from `E = z ^ e A(z) + p`.
+`dvd_of_map_sub_eq_z_mul` and `z_mul_dvd_map_sub` are adapted from the lemmas before
+`New.Lift.Chart.tau_mul_z_dvd_smul_sub` in `src/Lib/PadicHodge/RadiusLemma.lean` of the same
+project, with the cyclotomic period `φ⁻¹(μ)` replaced by any `ν` passing the test by
+`θ ∘ φ ^ (m + 1)`: write `σ y - y = z b`; as `φ` maps `S_B` into itself and commutes with `σ`,
+`φ ^ (m + 1) (σ y - y)` is a multiple of `E`, which `θ` kills, while `θ (φ ^ (m + 1) z)` is a unit
+of `A[1/p]` (`isUnit_algebraMap_fontaineTheta_iterate_frobeniusEquiv_z`).
 -/
 
 public section
@@ -602,5 +613,60 @@ theorem algebraMap_E_dvd_map_sub {σ : BMaxPlus p ε →+* BMaxPlus p ε}
     algebraMap (WittVector p (PreTilt A p)) (BMaxPlus p ε) c.E ∣ σ y - y :=
   c.algebraMap_dvd_map_sub hξ hE hσ c.E_mem_S (b := 0) (by rw [mul_zero, sub_zero]; exact hE.dvd)
     hS hy
+
+include hξ hE in
+/-- Let `p` be a nonzerodivisor of `A` and let `σ` commute with the Frobenius of `B⁺_max` and
+extend a ring endomorphism `σW` of `A_inf` that moves every `s ∈ S` by a multiple of `E`. Let
+`ν ∈ A_inf` divide every `a` with `θ (φ ^ (m + 1) a) = 0` for all `m`. If `σ y - y = z b` with
+`y ∈ S_B`, then `ν ∣ b` in `B⁺_max`. -/
+theorem dvd_of_map_sub_eq_z_mul
+    {σW : WittVector p (PreTilt A p) →+* WittVector p (PreTilt A p)}
+    (hS : ∀ s ∈ c.S, c.E ∣ σW s - s) {σ : BMaxPlus p ε →+* BMaxPlus p ε}
+    (hσ : ∀ a, σ (algebraMap (WittVector p (PreTilt A p)) (BMaxPlus p ε) a) =
+      algebraMap (WittVector p (PreTilt A p)) (BMaxPlus p ε) (σW a))
+    (hp : (p : A) ∈ nonZeroDivisors A) {ν : WittVector p (PreTilt A p)}
+    (hν : ∀ a, (∀ m, fontaineTheta A p ((frobeniusEquiv p (PreTilt A p))^[m + 1] a) = 0) → ν ∣ a)
+    (hφ : Function.Commute (BMaxPlus.frobenius p ε) σ) {y : BMaxPlus p ε} (hy : y ∈ c.SB ε)
+    {b : BMaxPlus p ε}
+    (hb : σ y - y = algebraMap (WittVector p (PreTilt A p)) (BMaxPlus p ε) c.z * b) :
+    algebraMap (WittVector p (PreTilt A p)) (BMaxPlus p ε) ν ∣ b := by
+  have hθ : fontaineTheta A p (xi p ε) = 0 := by
+    obtain ⟨u, hu⟩ := hE
+    rw [← hu, map_mul, c.fontaineTheta_E, zero_mul]
+  -- test `ν ∣ b` by `θ ∘ φ ^ (m + 1)`: `φ ^ (m + 1) (σ y - y)` is a multiple of `E`
+  refine BMaxPlus.dvd_of_forall_theta_iterate_frobenius_eq_zero p ε hξ hθ hp
+    (s := fun m ↦ m + 1) hν fun m ↦ ?_
+  have hy' : (BMaxPlus.frobenius p ε)^[m + 1] y ∈ c.SB ε :=
+    Set.MapsTo.iterate (fun _ ↦ c.frobenius_mem_SB hξ hE) _ hy
+  obtain ⟨u, hu⟩ := c.algebraMap_E_dvd_map_sub hξ hE hσ hS hy'
+  have h1 := congrArg (BMaxPlus.frobenius p ε)^[m + 1] hb
+  rw [iterate_map_sub, hφ.iterate_left (m + 1) y, hu, iterate_map_mul,
+    BMaxPlus.iterate_frobenius_algebraMap_wittVector] at h1
+  have h2 := congrArg (BMaxPlus.theta p ε hξ hθ) h1
+  rw [map_mul, map_mul, BMaxPlus.theta_algebraMap_wittVector,
+    BMaxPlus.theta_algebraMap_wittVector, c.fontaineTheta_E, map_zero, zero_mul, eq_comm,
+    (c.isUnit_algebraMap_fontaineTheta_iterate_frobeniusEquiv_z _).mul_right_eq_zero] at h2
+  exact h2
+
+include hξ hE in
+/-- Let `p` be a nonzerodivisor of `A` and let `σ` commute with the Frobenius of `B⁺_max` and
+extend a ring endomorphism `σW` of `A_inf` that fixes the constants of the chart and satisfies
+`E ∣ σW z - z` and `z ∣ σW z`. Let `ν ∈ A_inf` divide every `a` with
+`θ (φ ^ (m + 1) a) = 0` for all `m`. Then `z ν ∣ σ y - y` for every `y ∈ S_B`. -/
+theorem z_mul_dvd_map_sub {σW : WittVector p (PreTilt A p) →+* WittVector p (PreTilt A p)}
+    {σ : BMaxPlus p ε →+* BMaxPlus p ε}
+    (hσ : ∀ a, σ (algebraMap (WittVector p (PreTilt A p)) (BMaxPlus p ε) a) =
+      algebraMap (WittVector p (PreTilt A p)) (BMaxPlus p ε) (σW a))
+    (hp : (p : A) ∈ nonZeroDivisors A) {ν : WittVector p (PreTilt A p)}
+    (hν : ∀ a, (∀ m, fontaineTheta A p ((frobeniusEquiv p (PreTilt A p))^[m + 1] a) = 0) → ν ∣ a)
+    (hconst : ∀ w, σW (WittVector.map (frobeniusFixedSubring (PreTilt A p) p f).subtype w) =
+      WittVector.map (frobeniusFixedSubring (PreTilt A p) p f).subtype w)
+    (hEz : c.E ∣ σW c.z - c.z) (hz : c.z ∣ σW c.z)
+    (hφ : Function.Commute (BMaxPlus.frobenius p ε) σ) {y : BMaxPlus p ε} (hy : y ∈ c.SB ε) :
+    algebraMap (WittVector p (PreTilt A p)) (BMaxPlus p ε) (c.z * ν) ∣ σ y - y := by
+  obtain ⟨b, hb⟩ := c.z_dvd_map_sub hξ hE hσ hconst hz hy
+  obtain ⟨d, rfl⟩ := c.dvd_of_map_sub_eq_z_mul hξ hE
+    (fun s hs ↦ c.dvd_map_sub σW hconst hEz hs) hσ hp hν hφ hy hb
+  exact ⟨d, by rw [hb, map_mul]; ring⟩
 
 end TauCeti.Perfectoid.Chart
