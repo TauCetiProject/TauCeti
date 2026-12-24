@@ -17,8 +17,9 @@ import TauCeti.Algebra.Module.Basic
 The slot assignment `TauCeti.claspValue` and cancellation lemma `TauCeti.clasp_relations`
 supply the same local algebra for the two-arc and two-circle second Reidemeister moves,
 over any ring and module, independently of PD codes or Laurent coefficients.
-The hypotheses of `clasp_relations` say that each second-crossing weight is a left inverse of
-the first-crossing weight at the slot joined to it by a clasp arc.
+The hypotheses of `clasp_relations` say that the second crossing's weights at slots `0`, `1` are
+left inverses of the first crossing's weights at slots `1`, `0`, the incoming slot of the same
+strand.
 -/
 
 public section
@@ -80,8 +81,8 @@ theorem claspValue_rev_rev (i : Fin 2) (s : Fin 4) :
   fin_cases i <;> fin_cases s <;> simp [Fin.rev]
 
 /-- If the first crossing prescribes `x₂` and `x₃`, the second returns `x₁` and `x₀`:
-`c₀` is a left inverse of `a₁` and `c₁` of `a₀`, the first-crossing weights at the slots joined
-by clasp arcs. -/
+`c₀` (second crossing, slot `0`) is a left inverse of `a₁` (first crossing, slot `1`), and `c₁`
+(slot `1`) of `a₀` (slot `0`): the weights at the incoming slots of the same strand. -/
 theorem clasp_relations {a₀ a₁ c₀ c₁ : R} {x₀ x₁ x₂ x₃ : M}
     (h₀ : c₀ * a₁ = 1) (h₁ : c₁ * a₀ = 1)
     (hx₂ : x₂ = a₀ • x₀ + (1 - a₀) • x₁)
@@ -91,8 +92,8 @@ theorem clasp_relations {a₀ a₁ c₀ c₁ : R} {x₀ x₁ x₂ x₃ : M}
   exact ⟨hx₃ ▸ smul_add_one_sub_smul_cancel h₀ x₁ x₂,
     hx₂ ▸ smul_add_one_sub_smul_cancel h₁ x₀ x₁⟩
 
-/-- The second crossing's relations hold for the prescribed clasp values when its weights are
-left inverses of the weights at the first-crossing slots joined by arcs. -/
+/-- The second crossing's relations hold for the prescribed clasp values when its weights at slots
+`0`, `1` are left inverses of the first crossing's weights at slots `1`, `0`. -/
 theorem claspValue_relations {a₀ a₁ c₀ c₁ : R}
     (h₀ : c₀ * a₁ = 1) (h₁ : c₁ * a₀ = 1) (x y : M) :
     claspValue a₀ a₁ x y 1 2 =
