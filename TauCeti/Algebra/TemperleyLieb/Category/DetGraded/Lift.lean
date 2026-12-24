@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.TemperleyLieb.Category.DetGraded
+public import TauCeti.CategoryTheory.Functor.LiftFaithful
 public import TauCeti.CategoryTheory.Monoidal.Functor.LiftFaithful
 import TauCeti.Algebra.TemperleyLieb.Category.Generation
-import TauCeti.CategoryTheory.Linear.LinearFunctor
 
 /-!
 # Lifting functors to the determinant-graded Temperley–Lieb category
@@ -20,11 +20,17 @@ isomorphisms `𝟙_ A ≅ O (𝟙_)` and `O X ⊗ O Y ≅ O (X ⊗ Y)` compatibl
 morphisms of `A` over the values of `G` on the cap and the cup, in every degree. No relation between
 the last morphisms has to be checked, because `W` is faithful.
 
+The step specific to this category is that every morphism of `TLDetCat R δ` has a value in `A`
+(`TauCeti.TLDetCat.LiftData.exists_map_eq`). The rest is the lift of a functor and of its monoidal
+structure along a faithful functor, `CategoryTheory.Functor.liftOfFaithful` and
+`CategoryTheory.Functor.CoreMonoidal.ofFaithful`.
+
 ## Main declarations
 
 * `TauCeti.TLDetCat.LiftData`: the data.
 * `TauCeti.TLDetCat.LiftData.functor`: the functor, with its values on the cap and the cup
-  (`functor_map_cap`, `functor_map_cup`) and its structure morphisms (`functor_ε`, `functor_μ`).
+  (`functor_map_cap`, `functor_map_cup`) and its structure morphisms (`functor_ε`, `functor_μ`,
+  `functor_η`, `functor_δ`).
 * `TauCeti.TLDetCat.LiftData.functorCompIso`: the functor followed by `W` is monoidally isomorphic
   to the forgetful functor followed by `G`.
 * `TauCeti.TLDetCat.LiftData.full_functor`: a criterion for the functor to be full.
@@ -45,46 +51,6 @@ universe u
 
 variable {R : Type u} [CommRing R] {δ : R} {A D : Type*} [Category* A] [Category* D]
   [MonoidalCategory A] [MonoidalCategory D]
-
-/-- The unit comparison of the forgetful functor is an identity. -/
-theorem ε_forget : ε (forget R δ) = 𝟙 (𝟙_ (TLCat R δ)) := by
-  rw [Functor.LaxMonoidal.comp_ε, HomogeneousObject.forget_ε]
-  exact (Category.id_comp _).trans ((HomogeneousObject.forget _ ℤ).map_id _)
-
-/-- The tensor comparison of the forgetful functor is an identity. -/
-theorem μ_forget (X Y : TLDetCat R δ) :
-    μ (forget R δ) X Y = 𝟙 ((forget R δ).obj X ⊗ (forget R δ).obj Y) := by
-  rw [Functor.LaxMonoidal.comp_μ, HomogeneousObject.forget_μ]
-  exact (Category.id_comp _).trans ((HomogeneousObject.forget _ ℤ).map_id _)
-
-private theorem δ_forget (X Y : TLDetCat R δ) :
-    Functor.OplaxMonoidal.δ (forget R δ) X Y = 𝟙 ((forget R δ).obj X ⊗ (forget R δ).obj Y) :=
-  (Category.id_comp _).symm.trans <| (congrArg (· ≫ _) (μ_forget X Y).symm).trans <|
-    Functor.Monoidal.μ_δ (forget R δ) X Y
-
-/-- The unit comparison of `G` precomposed with the forgetful functor is that of `G`. -/
-theorem ε_forget_comp (G : TLCat R δ ⥤ D) [G.Monoidal] : ε (forget R δ ⋙ G) = ε G := by
-  rw [Functor.LaxMonoidal.comp_ε]
-  -- The unit comparison of the forgetful functor is an identity.
-  exact (congrArg (ε G ≫ ·) ((congrArg G.map ε_forget).trans (G.map_id _))).trans
-    (Category.comp_id _)
-
-/-- The tensor comparison of `G` precomposed with the forgetful functor is that of `G`. -/
-theorem μ_forget_comp (G : TLCat R δ ⥤ D) [G.Monoidal] (X Y : TLDetCat R δ) :
-    μ (forget R δ ⋙ G) X Y = μ G ((forget R δ).obj X) ((forget R δ).obj Y) := by
-  rw [Functor.LaxMonoidal.comp_μ]
-  -- The tensor comparison of the forgetful functor is an identity.
-  exact (congrArg (μ G _ _ ≫ ·) ((congrArg G.map (μ_forget X Y)).trans (G.map_id _))).trans
-    (Category.comp_id _)
-
-/-- The inverse tensor comparison of `G` precomposed with the forgetful functor is that of `G`. -/
-theorem δ_forget_comp (G : TLCat R δ ⥤ D) [G.Monoidal] (X Y : TLDetCat R δ) :
-    Functor.OplaxMonoidal.δ (forget R δ ⋙ G) X Y =
-      Functor.OplaxMonoidal.δ G ((forget R δ).obj X) ((forget R δ).obj Y) := by
-  rw [Functor.OplaxMonoidal.comp_δ]
-  -- The inverse tensor comparison of the forgetful functor is an identity.
-  exact (congrArg (· ≫ Functor.OplaxMonoidal.δ G _ _)
-    ((congrArg G.map (δ_forget X Y)).trans (G.map_id _))).trans (Category.id_comp _)
 
 variable (R δ) in
 /-- Data for a monoidal functor from `TLDetCat R δ` to `A` over a monoidal functor
@@ -129,114 +95,41 @@ private theorem Lifts.comp {X Y Z : TLDetCat R δ}
   obtain ⟨g', hg⟩ := hg
   exact ⟨f' ≫ g', by simp [hf, hg]⟩
 
-private theorem Lifts.of_eq_right {X Y Y' : TLDetCat R δ} (h : Y = Y')
-    {f : (forget R δ).obj X ⟶ (forget R δ).obj Y'} (hf : L.Lifts X Y' f) :
-    L.Lifts X Y (f ≫ (forget R δ).map (eqToHom h.symm)) := by
-  subst h
-  simpa using hf
-
-private theorem Lifts.of_eq_left {X X' Y : TLDetCat R δ} (h : X = X')
-    {f : (forget R δ).obj X' ⟶ (forget R δ).obj Y} (hf : L.Lifts X' Y f) :
-    L.Lifts X Y ((forget R δ).map (eqToHom h) ≫ f) := by
-  subst h
-  simpa using hf
-
-/-- Objects with the same number of strands and the same degree: the identification of objects of
-`TLDetCat R δ` is the identity on strands. -/
-private theorem forget_map_eqToHom {x : TLCat R δ} {d d' : ℤ} (h : d = d')
-    (hd : isDetGraded R δ ⟨x, d⟩) (hd' : isDetGraded R δ ⟨x, d'⟩) :
-    (forget R δ).map (eqToHom (X := ⟨⟨x, d⟩, hd⟩) (Y := ⟨⟨x, d'⟩, hd'⟩) (by subst h; rfl)) =
-      𝟙 x := by
-  subst h
-  exact (forget R δ).map_id _
-
-/-- The tensor comparison, as a formula for the image under `W`. -/
-private theorem map_tensorIso_hom (X Y : TLDetCat R δ) :
-    W.map (L.tensorIso X Y).hom = Functor.OplaxMonoidal.δ W _ _ ≫ ((L.iso X).hom ⊗ₘ (L.iso Y).hom) ≫
-      μ (forget R δ ⋙ G) X Y ≫ (L.iso (X ⊗ Y)).inv := by
-  rw [← reassoc_of% L.tensorIso_comp X Y]
-  simp
-
-private theorem map_tensorIso_inv (X Y : TLDetCat R δ) :
-    W.map (L.tensorIso X Y).inv = (L.iso (X ⊗ Y)).hom ≫
-      Functor.OplaxMonoidal.δ (forget R δ ⋙ G) X Y ≫
-        ((L.iso X).inv ⊗ₘ (L.iso Y).inv) ≫ μ W _ _ := by
-  rw [← cancel_epi (W.map (L.tensorIso X Y).hom), ← W.map_comp, Iso.hom_inv_id, W.map_id,
-    map_tensorIso_hom]
-  simp only [Category.assoc, Iso.inv_hom_id_assoc, Functor.Monoidal.μ_δ_assoc,
-    tensorHom_comp_tensorHom_assoc, Iso.hom_inv_id, id_tensorHom_id, Category.id_comp,
-    Functor.Monoidal.δ_μ]
-
-private theorem Lifts.whiskerLeft (Z : TLDetCat R δ) {X Y : TLDetCat R δ}
-    {f : (forget R δ).obj X ⟶ (forget R δ).obj Y} (hf : L.Lifts X Y f) :
-    L.Lifts (Z ⊗ X) (Z ⊗ Y) ((forget R δ).obj Z ◁ f) := by
-  obtain ⟨g, hg⟩ := hf
-  refine ⟨(L.tensorIso Z X).inv ≫ L.obj Z ◁ g ≫ (L.tensorIso Z Y).hom, ?_⟩
-  rw [W.map_comp, W.map_comp, map_tensorIso_inv, map_tensorIso_hom,
-    Functor.Monoidal.map_whiskerLeft, hg, Functor.Monoidal.map_whiskerLeft G, μ_forget_comp,
-    δ_forget_comp]
-  simp only [Category.assoc, Functor.Monoidal.μ_δ_assoc]
-  congr 2
-  simp only [← Category.assoc]
-  congr 2
-  simp only [Category.assoc, ← id_tensorHom, tensorHom_comp_tensorHom, Iso.inv_hom_id,
-    Category.comp_id, Iso.inv_hom_id_assoc]
-  -- `(forget R δ ⋙ G).obj Z` is `G.obj ((forget R δ).obj Z)`.
-  rfl
-
-private theorem Lifts.whiskerRight {X Y : TLDetCat R δ}
-    {f : (forget R δ).obj X ⟶ (forget R δ).obj Y} (hf : L.Lifts X Y f) (Z : TLDetCat R δ) :
-    L.Lifts (X ⊗ Z) (Y ⊗ Z) (f ▷ (forget R δ).obj Z) := by
-  obtain ⟨g, hg⟩ := hf
-  refine ⟨(L.tensorIso X Z).inv ≫ g ▷ L.obj Z ≫ (L.tensorIso Y Z).hom, ?_⟩
-  rw [W.map_comp, W.map_comp, map_tensorIso_inv, map_tensorIso_hom,
-    Functor.Monoidal.map_whiskerRight, hg, Functor.Monoidal.map_whiskerRight G, μ_forget_comp,
-    δ_forget_comp]
-  simp only [Category.assoc, Functor.Monoidal.μ_δ_assoc]
-  congr 2
-  simp only [← Category.assoc]
-  congr 2
-  simp only [Category.assoc, ← tensorHom_id, tensorHom_comp_tensorHom, Iso.inv_hom_id,
-    Category.comp_id, Iso.inv_hom_id_assoc]
-  -- `(forget R δ ⋙ G).obj Z` is `G.obj ((forget R δ).obj Z)`.
-  rfl
-
 variable (L) in
-/-- The cup lifts between objects of the same degree. -/
-private theorem lifts_cup {d : ℤ} (hx : isDetGraded R δ ⟨TLCat.of 0, d⟩)
-    (hy : isDetGraded R δ ⟨TLCat.of 2, d⟩) :
-    L.Lifts ⟨⟨TLCat.of 0, d⟩, hx⟩ ⟨⟨TLCat.of 2, d⟩, hy⟩ TLCat.cup := by
-  obtain ⟨a, rfl⟩ : ∃ a, d = (0 : ℕ) + 2 * (a + 1) := by
-    obtain ⟨b, hb⟩ := isDetGraded_iff.mp hx
-    exact ⟨b - 1, by simp at hb ⊢; omega⟩
-  have h : (⟨⟨TLCat.of 2, (0 : ℕ) + 2 * (a + 1)⟩, hy⟩ : TLDetCat R δ) = TLDetCat.mk 2 a :=
-    ObjectProperty.FullSubcategory.ext (HomogeneousObject.ext rfl
-      (by simp only [mk_obj_deg]; push_cast; ring))
-  -- Both sides are the cup: the identification `h` changes only the expression for the degree.
-  have := Lifts.of_eq_right h (L := L) (X := TLDetCat.mk 0 (a + 1)) ⟨L.cup a, L.map_cup a⟩
-  have e : (TLCat.cup : TLCat.of 0 ⟶ TLCat.of 2) ≫
-      (forget R δ).map (eqToHom h.symm) = TLCat.cup :=
-    (congrArg (TLCat.cup ≫ ·) (forget_map_eqToHom (by push_cast; ring) _ _)).trans
-      (Category.comp_id _)
-  exact Eq.mp (congrArg (L.Lifts (TLDetCat.mk 0 (a + 1)) ⟨⟨TLCat.of 2, _⟩, hy⟩) e) this
+private theorem Lifts.id (X : TLDetCat R δ) : L.Lifts X X (𝟙 _) := ⟨𝟙 _, by simp⟩
 
-variable (L) in
-/-- The cap lifts between objects of the same degree. -/
-private theorem lifts_cap {d : ℤ} (hx : isDetGraded R δ ⟨TLCat.of 2, d⟩)
-    (hy : isDetGraded R δ ⟨TLCat.of 0, d⟩) :
-    L.Lifts ⟨⟨TLCat.of 2, d⟩, hx⟩ ⟨⟨TLCat.of 0, d⟩, hy⟩ TLCat.cap := by
-  obtain ⟨a, rfl⟩ : ∃ a, d = (0 : ℕ) + 2 * (a + 1) := by
-    obtain ⟨b, hb⟩ := isDetGraded_iff.mp hy
-    exact ⟨b - 1, by simp at hb ⊢; omega⟩
-  have h : (⟨⟨TLCat.of 2, (0 : ℕ) + 2 * (a + 1)⟩, hx⟩ : TLDetCat R δ) = TLDetCat.mk 2 a :=
-    ObjectProperty.FullSubcategory.ext (HomogeneousObject.ext rfl
-      (by simp only [mk_obj_deg]; push_cast; ring))
-  -- Both sides are the cap: the identification `h` changes only the expression for the degree.
-  have := Lifts.of_eq_left h (L := L) (Y := TLDetCat.mk 0 (a + 1)) ⟨L.cap a, L.map_cap a⟩
-  have e : (forget R δ).map (eqToHom h) ≫ (TLCat.cap : TLCat.of 2 ⟶ TLCat.of 0) = TLCat.cap :=
-    (congrArg (· ≫ TLCat.cap) (forget_map_eqToHom (by push_cast; ring) _ _)).trans
-      (Category.id_comp _)
-  exact Eq.mp (congrArg (L.Lifts ⟨⟨TLCat.of 2, _⟩, hx⟩ (TLDetCat.mk 0 (a + 1))) e) this
+/-- Morphisms that lift are closed under tensor products. -/
+private theorem Lifts.tensorHom {X X' Y Y' : TLDetCat R δ}
+    {f : (forget R δ).obj X ⟶ (forget R δ).obj X'} {g : (forget R δ).obj Y ⟶ (forget R δ).obj Y'}
+    (hf : L.Lifts X X' f) (hg : L.Lifts Y Y' g) : L.Lifts (X ⊗ Y) (X' ⊗ Y') (f ⊗ₘ g) := by
+  obtain ⟨f', hf⟩ := hf
+  obtain ⟨g', hg⟩ := hg
+  have hL (X Y : TLDetCat R δ) : μ W _ _ ≫ W.map (L.tensorIso X Y).hom =
+      ((L.iso X).hom ⊗ₘ (L.iso Y).hom) ≫ μ G _ _ ≫ (L.iso (X ⊗ Y)).inv := by
+    rw [← forget_comp_μ, ← reassoc_of% L.tensorIso_comp X Y, Iso.hom_inv_id, Category.comp_id]
+  refine ⟨(L.tensorIso X Y).inv ≫ (f' ⊗ₘ g') ≫ (L.tensorIso X' Y').hom, ?_⟩
+  -- Both sides agree after the tensor comparisons of `W` and `L`.
+  rw [← cancel_epi (W.map (L.tensorIso X Y).hom), ← cancel_epi (μ W _ _), ← W.map_comp,
+    Iso.hom_inv_id_assoc, W.map_comp, ← μ_natural_assoc, hL, reassoc_of% hL X Y, hf, hg]
+  simp only [Iso.inv_hom_id_assoc, tensorHom_comp_tensorHom_assoc, Category.assoc, Iso.inv_hom_id,
+    Category.comp_id]
+  rw [← tensorHom_comp_tensorHom_assoc]
+  -- What remains is that the tensor comparison of `G` is natural.
+  exact congrArg (_ ≫ ·) (μ_natural_assoc G f g (L.iso (X' ⊗ Y')).inv)
+
+/-- Lifting depends on the degrees only through their values. -/
+private theorem Lifts.of_deg_eq {x y : TLCat R δ} {f : x ⟶ y} {a b d : ℤ} (ha : a = d) (hb : b = d)
+    {hx : isDetGraded R δ ⟨x, a⟩} {hy : isDetGraded R δ ⟨y, b⟩}
+    (hf : L.Lifts ⟨⟨x, a⟩, hx⟩ ⟨⟨y, b⟩, hy⟩ f) :
+    L.Lifts ⟨⟨x, d⟩, ha ▸ hx⟩ ⟨⟨y, d⟩, hb ▸ hy⟩ f := by
+  subst ha hb
+  exact hf
+
+/-- A degree with no strands is that of the source and the target of a cap. -/
+private theorem exists_deg_eq {d : ℤ} (hd : isDetGraded R δ ⟨TLCat.of 0, d⟩) :
+    ∃ a : ℤ, ((2 : ℕ) : ℤ) + 2 * a = d ∧ ((0 : ℕ) : ℤ) + 2 * (a + 1) = d := by
+  obtain ⟨b, hb⟩ := isDetGraded_iff.mp hd
+  exact ⟨b - 1, by simp at hb ⊢; omega, by simp at hb ⊢; omega⟩
 
 variable [Preadditive A] [Preadditive D] [Linear R A] [Linear R D] [G.Additive] [G.Linear R]
   [W.Additive] [W.Linear R] (L)
@@ -246,9 +139,15 @@ target. -/
 private theorem lifts {x y : TLCat R δ} (f : x ⟶ y) : ∀ (d : ℤ) (hx : isDetGraded R δ ⟨x, d⟩)
     (hy : isDetGraded R δ ⟨y, d⟩), L.Lifts ⟨⟨x, d⟩, hx⟩ ⟨⟨y, d⟩, hy⟩ f := by
   induction f using TLCat.tensor_induction with
-  | id x => exact fun d hx _ => ⟨𝟙 _, by simp⟩
-  | cup => exact fun d hx hy => L.lifts_cup hx hy
-  | cap => exact fun d hx hy => L.lifts_cap hx hy
+  | id x => exact fun d hx _ => Lifts.id L _
+  | cup =>
+    intro d hx _
+    obtain ⟨a, h₂, h₀⟩ := exists_deg_eq hx
+    exact Lifts.of_deg_eq h₀ h₂ ⟨L.cup a, L.map_cup a⟩
+  | cap =>
+    intro d _ hy
+    obtain ⟨a, h₂, h₀⟩ := exists_deg_eq hy
+    exact Lifts.of_deg_eq h₂ h₀ ⟨L.cap a, L.map_cap a⟩
   | @comp x y z f g hf hg =>
     intro d hx hz
     by_cases h : Even (x.as + y.as)
@@ -270,13 +169,15 @@ private theorem lifts {x y : TLCat R δ} (f : x ⟶ y) : ∀ (d : ℤ) (hx : isD
   | whiskerLeft z f hf =>
     intro d hx hy
     obtain ⟨d, rfl⟩ : ∃ c, d = (z.as : ℤ) + c := ⟨d - z.as, by ring⟩
-    exact Lifts.whiskerLeft ⟨⟨z, z.as⟩, by simp⟩
+    rw [← id_tensorHom]
+    exact (Lifts.id L ⟨⟨z, z.as⟩, by simp⟩).tensorHom
       (hf d (by simpa [add_sub_add_left_eq_sub] using hx) (by simpa using hy))
   | whiskerRight f z hf =>
     intro d hx hy
     obtain ⟨d, rfl⟩ : ∃ c, d = c + (z.as : ℤ) := ⟨d - z.as, by ring⟩
-    exact Lifts.whiskerRight (hf d (by simpa using hx) (by simpa using hy))
-      ⟨⟨z, z.as⟩, by simp⟩
+    rw [← tensorHom_id]
+    exact (hf d (by simpa using hx) (by simpa using hy)).tensorHom
+      (Lifts.id L ⟨⟨z, z.as⟩, by simp⟩)
 
 /-- The image under `G` of a morphism of `TLDetCat R δ` comes from `A`, up to the comparison
 isomorphisms. -/
@@ -298,60 +199,68 @@ variable [W.Faithful]
 definition is exposed because the types of `functor_map_cap`, `functor_μ` and similar statements use
 that its value at `X` is `L.obj X`. -/
 @[expose]
-noncomputable def functor : TLDetCat R δ ⥤ A where
-  obj := L.obj
-  map f := (L.exists_map_eq f).choose
-  map_id X := W.map_injective <| by
-    rw [(L.exists_map_eq _).choose_spec]
-    simp
-  map_comp f g := W.map_injective <| by
-    rw [W.map_comp, (L.exists_map_eq _).choose_spec, (L.exists_map_eq f).choose_spec,
-      (L.exists_map_eq g).choose_spec, (forget R δ ⋙ G).map_comp]
-    simp only [Category.assoc, Iso.inv_hom_id_assoc]
+noncomputable def functor : TLDetCat R δ ⥤ A :=
+  Functor.liftOfFaithful (forget R δ ⋙ G) W L.obj L.iso fun _ _ => L.exists_map_eq
 
 @[simp]
 theorem functor_obj (X : TLDetCat R δ) : L.functor.obj X = L.obj X := (rfl)
 
 /-- The image under `W` of a value of the functor. This determines the value, as `W` is faithful. -/
+@[simp]
 theorem map_functor_map {X Y : TLDetCat R δ} (f : X ⟶ Y) :
     W.map (L.functor.map f) = (L.iso X).hom ≫ G.map ((forget R δ).map f) ≫ (L.iso Y).inv :=
-  (L.exists_map_eq f).choose_spec
+  Functor.map_liftOfFaithful_map (forget R δ ⋙ G) W L.obj L.iso _ f
 
 /-- The value of the functor on the cap is the given one. -/
 @[simp]
 theorem functor_map_cap (a : ℤ) : L.functor.map (TLDetCat.cap a) = L.cap a :=
-  W.map_injective <| (L.map_functor_map (TLDetCat.cap a)).trans <|
-    (congrArg (fun t => (L.iso (TLDetCat.mk 2 a)).hom ≫ G.map t ≫
-      (L.iso (TLDetCat.mk 0 (a + 1))).inv)
-      (cap_hom_hom a)).trans (L.map_cap a).symm
+  Functor.liftOfFaithful_map_eq (forget R δ ⋙ G) W L.obj L.iso _ <| by
+    rw [L.map_cap, Functor.comp_map, Functor.comp_map, ObjectProperty.ι_map,
+      HomogeneousObject.forget_map, cap_hom_hom]
 
 /-- The value of the functor on the cup is the given one. -/
 @[simp]
 theorem functor_map_cup (a : ℤ) : L.functor.map (TLDetCat.cup a) = L.cup a :=
-  W.map_injective <| (L.map_functor_map (TLDetCat.cup a)).trans <|
-    (congrArg (fun t => (L.iso (TLDetCat.mk 0 (a + 1))).hom ≫ G.map t ≫
-      (L.iso (TLDetCat.mk 2 a)).inv)
-      (cup_hom_hom a)).trans (L.map_cup a).symm
+  Functor.liftOfFaithful_map_eq (forget R δ ⋙ G) W L.obj L.iso _ <| by
+    rw [L.map_cup, Functor.comp_map, Functor.comp_map, ObjectProperty.ι_map,
+      HomogeneousObject.forget_map, cup_hom_hom]
 
 /-- The functor given by lifting data lies over `G`. -/
 noncomputable def functorCompIso : L.functor ⋙ W ≅ forget R δ ⋙ G :=
-  NatIso.ofComponents L.iso fun {X Y} f =>
-    (congrArg (· ≫ (L.iso Y).hom) (L.map_functor_map f)).trans <|
-      (Category.assoc _ _ _).trans <| congrArg ((L.iso X).hom ≫ ·) <|
-        (Category.assoc _ _ _).trans <|
-          (congrArg (G.map _ ≫ ·) (L.iso Y).inv_hom_id).trans (Category.comp_id _)
+  Functor.liftOfFaithfulCompIso (forget R δ ⋙ G) W L.obj L.iso fun _ _ => L.exists_map_eq
 
 @[simp]
 theorem functorCompIso_hom_app (X : TLDetCat R δ) :
-    L.functorCompIso.hom.app X = (L.iso X).hom := (rfl)
+    L.functorCompIso.hom.app X = (L.iso X).hom :=
+  Functor.liftOfFaithfulCompIso_hom_app (forget R δ ⋙ G) W L.obj L.iso _ X
 
 @[simp]
 theorem functorCompIso_inv_app (X : TLDetCat R δ) :
-    L.functorCompIso.inv.app X = (L.iso X).inv := (rfl)
+    L.functorCompIso.inv.app X = (L.iso X).inv :=
+  Functor.liftOfFaithfulCompIso_inv_app (forget R δ ⋙ G) W L.obj L.iso _ X
+
+private theorem unitIso_comp_functorCompIso :
+    ε W ≫ W.map L.unitIso.hom ≫ L.functorCompIso.hom.app (𝟙_ (TLDetCat R δ)) =
+      ε (forget R δ ⋙ G) := by
+  rw [functorCompIso_hom_app]
+  exact L.unitIso_comp
+
+private theorem tensorIso_comp_functorCompIso (X Y : TLDetCat R δ) :
+    μ W _ _ ≫ W.map (L.tensorIso X Y).hom ≫ L.functorCompIso.hom.app (X ⊗ Y) =
+      (L.functorCompIso.hom.app X ⊗ₘ L.functorCompIso.hom.app Y) ≫ μ (forget R δ ⋙ G) X Y := by
+  simp only [functorCompIso_hom_app]
+  exact L.tensorIso_comp X Y
 
 private noncomputable def coreMonoidal : L.functor.CoreMonoidal :=
-  Functor.CoreMonoidal.ofFaithful L.functorCompIso L.unitIso L.tensorIso L.unitIso_comp
-    L.tensorIso_comp
+  Functor.CoreMonoidal.ofFaithful L.functorCompIso L.unitIso L.tensorIso
+    L.unitIso_comp_functorCompIso L.tensorIso_comp_functorCompIso
+
+private theorem coreMonoidal_εIso : L.coreMonoidal.εIso = L.unitIso :=
+  Functor.CoreMonoidal.ofFaithful_εIso _ _ _ _ _
+
+private theorem coreMonoidal_μIso (X Y : TLDetCat R δ) :
+    L.coreMonoidal.μIso X Y = L.tensorIso X Y :=
+  Functor.CoreMonoidal.ofFaithful_μIso _ _ _ _ _ X Y
 
 /-- The functor given by lifting data is monoidal, with the comparisons `L.unitIso` and
 `L.tensorIso`. -/
@@ -361,52 +270,46 @@ noncomputable instance : L.functor.Monoidal :=
 
 @[simp]
 theorem functor_ε : ε L.functor = L.unitIso.hom :=
-  (Functor.CoreMonoidal.toLaxMonoidal_ε L.coreMonoidal).trans <|
-    congrArg Iso.hom (Functor.CoreMonoidal.ofFaithful_εIso L.functorCompIso L.unitIso L.tensorIso
-      L.unitIso_comp L.tensorIso_comp)
+  L.coreMonoidal.toLaxMonoidal_ε.trans (congrArg Iso.hom L.coreMonoidal_εIso)
+
+@[simp]
+theorem functor_η : η L.functor = L.unitIso.inv :=
+  L.coreMonoidal.toOplaxMonoidal_η.trans (congrArg Iso.inv L.coreMonoidal_εIso)
 
 @[simp]
 theorem functor_μ (X Y : TLDetCat R δ) : μ L.functor X Y = (L.tensorIso X Y).hom :=
-  (Functor.CoreMonoidal.toLaxMonoidal_μ L.coreMonoidal X Y).trans <|
-    congrArg Iso.hom (Functor.CoreMonoidal.ofFaithful_μIso L.functorCompIso L.unitIso L.tensorIso
-      L.unitIso_comp L.tensorIso_comp X Y)
+  (L.coreMonoidal.toLaxMonoidal_μ X Y).trans (congrArg Iso.hom (L.coreMonoidal_μIso X Y))
+
+@[simp]
+theorem functor_δ (X Y : TLDetCat R δ) :
+    Functor.OplaxMonoidal.δ L.functor X Y = (L.tensorIso X Y).inv :=
+  (L.coreMonoidal.toOplaxMonoidal_δ X Y).trans (congrArg Iso.inv (L.coreMonoidal_μIso X Y))
 
 /-- The isomorphism `functorCompIso` is monoidal. -/
 instance : NatTrans.IsMonoidal L.functorCompIso.hom :=
-  Functor.CoreMonoidal.isMonoidal_ofFaithful L.functorCompIso L.unitIso L.tensorIso L.unitIso_comp
-    L.tensorIso_comp
+  Functor.CoreMonoidal.isMonoidal_ofFaithful L.functorCompIso L.unitIso L.tensorIso
+    L.unitIso_comp_functorCompIso L.tensorIso_comp_functorCompIso
 
 instance : L.functor.Additive :=
-  have := Functor.additive_of_iso L.functorCompIso.symm
-  Functor.additive_of_comp_faithful _ W
+  inferInstanceAs (Functor.liftOfFaithful (forget R δ ⋙ G) W L.obj L.iso _).Additive
 
 instance : L.functor.Linear R :=
-  have := Functor.additive_of_iso L.functorCompIso.symm
-  have := Functor.linear_of_iso R L.functorCompIso.symm
-  Functor.linear_of_comp_faithful R _ W
+  inferInstanceAs ((Functor.liftOfFaithful (forget R δ ⋙ G) W L.obj L.iso _).Linear R)
 
 /-- The functor given by lifting data is faithful if `G` is. -/
 instance [G.Faithful] : L.functor.Faithful :=
-  have := Functor.Faithful.of_iso L.functorCompIso.symm
-  Functor.Faithful.of_comp _ W
+  inferInstanceAs (Functor.liftOfFaithful (forget R δ ⋙ G) W L.obj L.iso _).Faithful
 
 /-- The functor given by lifting data is full if `G` is full and `A` has no nonzero morphisms
 between values at objects of different degrees. -/
 theorem full_functor [G.Full]
     (h : ∀ X Y : TLDetCat R δ, X.obj.deg ≠ Y.obj.deg → ∀ g : L.obj X ⟶ L.obj Y, g = 0) :
-    L.functor.Full where
-  map_surjective {X Y} (g : L.obj X ⟶ L.obj Y) := by
-    by_cases hd : X.obj.deg = Y.obj.deg
-    · obtain ⟨f, hf⟩ := G.map_surjective ((L.iso X).inv ≫ W.map g ≫ (L.iso Y).hom)
-      refine ⟨ObjectProperty.homMk (HomogeneousObject.homMk f hd),
-        W.map_injective (X := L.obj X) (Y := L.obj Y) ?_⟩
-      refine (L.map_functor_map _).trans ?_
-      refine (congrArg (fun t => (L.iso X).hom ≫ t ≫ (L.iso Y).inv) hf).trans ?_
-      simp only [Category.assoc, Iso.hom_inv_id, Category.comp_id, Iso.hom_inv_id_assoc]
-    · refine ⟨0, W.map_injective (X := L.obj X) (Y := L.obj Y)
-        ((L.map_functor_map _).trans ?_)⟩
-      rw [h X Y hd g, Functor.map_zero, G.map_zero, W.map_zero, Limits.zero_comp,
-        Limits.comp_zero]
+    L.functor.Full := by
+  refine (Functor.full_liftOfFaithful_iff (forget R δ ⋙ G) W L.obj L.iso _).mpr fun X Y g => ?_
+  by_cases hd : X.obj.deg = Y.obj.deg
+  · obtain ⟨f, hf⟩ := G.map_surjective ((L.iso X).inv ≫ W.map g ≫ (L.iso Y).hom)
+    exact ⟨ObjectProperty.homMk (HomogeneousObject.homMk f hd), hf⟩
+  · exact ⟨0, by simp [h X Y hd g]⟩
 
 end LiftData
 

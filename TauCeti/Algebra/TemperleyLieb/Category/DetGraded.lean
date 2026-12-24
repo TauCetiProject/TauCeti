@@ -166,6 +166,54 @@ noncomputable abbrev forget : TLDetCat R δ ⥤ TLCat R δ :=
 /-- The forgetful functor sends `(n, a)` to `of n`. -/
 theorem forget_obj (X : TLDetCat R δ) : (forget R δ).obj X = TLCat.of X.strands := rfl
 
+section ForgetMonoidal
+
+open Functor.LaxMonoidal Functor.OplaxMonoidal
+
+/-! `simp` proves the lemmas of this section from those for the two functors whose composite is
+`forget R δ`. They are stated for rewriting. -/
+
+/-- The unit comparison of the forgetful functor is an identity. -/
+theorem forget_ε : ε (forget R δ) = 𝟙 (𝟙_ (TLCat R δ)) := by
+  simp
+
+/-- The inverse unit comparison of the forgetful functor is an identity. -/
+theorem forget_η : η (forget R δ) = 𝟙 (𝟙_ (TLCat R δ)) := by
+  simp
+
+/-- The tensor comparison of the forgetful functor is an identity. -/
+theorem forget_μ (X Y : TLDetCat R δ) :
+    μ (forget R δ) X Y = 𝟙 ((forget R δ).obj X ⊗ (forget R δ).obj Y) := by
+  simp
+
+/-- The inverse tensor comparison of the forgetful functor is an identity. -/
+theorem forget_δ (X Y : TLDetCat R δ) :
+    Functor.OplaxMonoidal.δ (forget R δ) X Y = 𝟙 ((forget R δ).obj X ⊗ (forget R δ).obj Y) := by
+  simp
+
+variable {D : Type*} [Category* D] [MonoidalCategory D] (G : TLCat R δ ⥤ D) [G.Monoidal]
+
+/-- The unit comparison of `G` precomposed with the forgetful functor is that of `G`. -/
+theorem forget_comp_ε : ε (forget R δ ⋙ G) = ε G := by
+  simp
+
+/-- The inverse unit comparison of `G` precomposed with the forgetful functor is that of `G`. -/
+theorem forget_comp_η : η (forget R δ ⋙ G) = η G := by
+  simp
+
+/-- The tensor comparison of `G` precomposed with the forgetful functor is that of `G`. -/
+theorem forget_comp_μ (X Y : TLDetCat R δ) :
+    μ (forget R δ ⋙ G) X Y = μ G ((forget R δ).obj X) ((forget R δ).obj Y) := by
+  simp
+
+/-- The inverse tensor comparison of `G` precomposed with the forgetful functor is that of `G`. -/
+theorem forget_comp_δ (X Y : TLDetCat R δ) :
+    Functor.OplaxMonoidal.δ (forget R δ ⋙ G) X Y =
+      Functor.OplaxMonoidal.δ G ((forget R δ).obj X) ((forget R δ).obj Y) := by
+  simp
+
+end ForgetMonoidal
+
 /-- The morphisms `(n, a) ⟶ (m, b)` with `n + 2 * a = m + 2 * b` are those from `of n` to `of m`. -/
 noncomputable def homLinearEquiv {X Y : TLDetCat R δ}
     (h : (X.strands : ℤ) + 2 * X.detExponent = Y.strands + 2 * Y.detExponent) :
