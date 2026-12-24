@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Algebra.Bilinear
+public import Mathlib.Algebra.BigOperators.NatAntidiagonal
 public import Mathlib.LinearAlgebra.Finsupp.VectorSpace
 public import Mathlib.RingTheory.Adjoin.Basic
 public import TauCeti.Algebra.Algebra.Subalgebra.Adjoin
@@ -46,6 +47,8 @@ module: `C a` acts coefficientwise on the left, while `X` sends `a Xⁿ` to
 * `TauCeti.OreExtension.X_mul_C`: the Ore commutation relation.
 * `TauCeti.OreExtension.coeff_X_mul_zero` and `coeff_X_mul_succ`: the coefficient recursion
   for left multiplication by the variable.
+* `TauCeti.OreExtension.coeff_mul`: for zero skew derivation, the coefficients of a product are
+  the twisted convolution `∑_{i + j = n} pᵢ σⁱ(q_j)`.
 * `TauCeti.OreExtension.sum_monomial_eq`: the left-coefficient expansion.
 * `TauCeti.OreExtension.lift_C`, `TauCeti.OreExtension.lift_X`, and
   `TauCeti.OreExtension.ringHom_ext`: the universal property for ring homomorphisms.
@@ -759,18 +762,48 @@ constant coefficients. -/
 theorem mul_coeff_zero (p q : OreExtension σ 0) : coeff (p * q) 0 = coeff p 0 * coeff q 0 := by
   simpa only [constantCoeff_apply] using map_mul constantCoeff p q
 
+/-- Without a skew derivation, left multiplication by `Xᵐ` shifts the coefficients up by `m` and
+applies the `m`-th iterate of `σ`; this is the analogue of `Polynomial.coeff_X_pow_mul'`. -/
+theorem coeff_X_pow_mul' (q : OreExtension σ 0) (m n : ℕ) :
+    coeff (X ^ m * q) n = if m ≤ n then (σ : R → R)^[m] (coeff q (n - m)) else 0 := by
+  induction m generalizing n with
+  | zero => simp
+  | succ m ih =>
+    rw [pow_succ', mul_assoc]
+    cases n with
+    | zero => simp
+    | succ n =>
+      rw [coeff_X_mul_succ, ih, SigmaDerivation.coe_zero, Pi.zero_apply, add_zero]
+      split_ifs <;> first | omega | simp [Function.iterate_succ_apply']
+
+/-- Without a skew derivation, the coefficients of a product are given by the twisted convolution
+`(p * q)ₙ = ∑_{i + j = n} pᵢ σⁱ(q_j)`. -/
+theorem coeff_mul (p q : OreExtension σ 0) (n : ℕ) :
+    coeff (p * q) n =
+      ∑ x ∈ Finset.antidiagonal n, coeff p x.1 * (σ : R → R)^[x.1] (coeff q x.2) := by
+  induction p using induction_on with
+  | zero => simp
+  | add m a p _ _ ih =>
+    rw [add_mul, coeff_add, ih, ← C_mul_X_pow_eq_monomial, mul_assoc, coeff_C_mul,
+      coeff_X_pow_mul', C_mul_X_pow_eq_monomial]
+    simp only [coeff_add, add_mul, Finset.sum_add_distrib, coeff_monomial, ite_mul, zero_mul]
+    congr 1
+    rw [Finset.sum_ite, Finset.sum_const_zero, add_zero]
+    split_ifs with h
+    · rw [Finset.sum_eq_single_of_mem (m, n - m) (by simp [Finset.mem_filter]; omega)]
+      intro x hx hne
+      simp only [Finset.mem_filter, Finset.mem_antidiagonal] at hx
+      exact absurd (Prod.ext hx.2.symm (by simp; omega)) hne
+    · rw [mul_zero, eq_comm, Finset.sum_eq_zero]
+      intro x hx
+      simp only [Finset.mem_filter, Finset.mem_antidiagonal] at hx
+      omega
+
 /-- Without a skew derivation, the coefficient in degree `1` of a product `p * q` is
 `p₀ q₁ + p₁ σ(q₀)`. -/
 theorem mul_coeff_one (p q : OreExtension σ 0) :
     coeff (p * q) 1 = coeff p 0 * coeff q 1 + coeff p 1 * σ (coeff q 0) := by
-  induction p using induction_on with
-  | zero => simp
-  | add n a p _ _ ih =>
-    rw [add_mul, coeff_add, ih, ← C_mul_X_pow_eq_monomial, mul_assoc, coeff_C_mul]
-    match n with
-    | 0 => simp [add_mul]; abel
-    | 1 => simp [add_mul]; abel
-    | n + 2 => simp [pow_succ', mul_assoc]
+  simp [coeff_mul, Finset.Nat.antidiagonal_succ]
 
 end ConstantCoeff
 
