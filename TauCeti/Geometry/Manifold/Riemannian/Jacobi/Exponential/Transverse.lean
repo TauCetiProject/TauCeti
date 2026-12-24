@@ -45,23 +45,23 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 /-- The Jacobi determinant is the actual exponential density multiplied by the radial power. -/
 theorem normDet_radialJacobiPosition (h : IsNormalDomain I M p U)
     (b : OrthonormalBasis ι ℝ (TangentSpace I p)) (v : TangentSpace I p)
-    {l r : ℝ} (hlr : l < r) (hseg : ∀ s ∈ Icc l r, s • v ∈ U)
+    {l r : ℝ} (hseg : ∀ s ∈ Icc l r, s • v ∈ U)
     (h0 : 0 ∈ Icc l r) {t : ℝ} (ht : t ∈ Icc l r) :
-    (h.radialJacobiPosition b v hlr.le hseg t).toLinearMap.normDet =
+    (h.radialJacobiPosition b v (h0.1.trans h0.2) hseg t).toLinearMap.normDet =
       |t| ^ Module.finrank ℝ E *
         LinearMap.normDet (U := TangentSpace I p)
           (mfderiv 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) (t • v)).toLinearMap := by
-  let P := h.radialFrameCoordinates b v hlr.le hseg t
+  let P := h.radialFrameCoordinates b v (h0.1.trans h0.2) hseg t
   let L : TangentSpace I p →L[ℝ] TangentSpace I (riemannianExp I M p (t • v)) :=
     mfderiv 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) (t • v)
   have hP : P.toLinearMap =
-      (h.radialParallelIsometry b v hlr hseg h0 ht).symm.toLinearEquiv.toLinearMap := by
+      (h.radialParallelIsometry b v hseg h0 ht).symm.toLinearEquiv.toLinearMap := by
     ext x
-    exact h.radialFrameCoordinates_eq_symm b v hlr hseg h0 ht x
+    exact h.radialFrameCoordinates_eq_symm b v hseg h0 ht x
   have hPn : P.toLinearMap.normDet = 1 := by
     rw [hP]
-    exact (h.radialParallelIsometry b v hlr hseg h0 ht).symm.toLinearIsometry.normDet_eq_one
-  have heq : (h.radialJacobiPosition b v hlr.le hseg t).toLinearMap =
+    exact (h.radialParallelIsometry b v hseg h0 ht).symm.toLinearIsometry.normDet_eq_one
+  have heq : (h.radialJacobiPosition b v (h0.1.trans h0.2) hseg t).toLinearMap =
       P.toLinearMap ∘ₗ (t • L.toLinearMap) := by
     ext x
     simp only [ContinuousLinearMap.coe_coe, radialJacobiPosition_apply,
@@ -76,54 +76,51 @@ theorem normDet_radialJacobiPosition (h : IsNormalDomain I M p U)
 /-- The radial direction is the radial eigenvector of the exponential Jacobi operator. -/
 theorem radialJacobiPosition_radial (h : IsNormalDomain I M p U)
     (b : OrthonormalBasis ι ℝ (TangentSpace I p)) (v : TangentSpace I p)
-    {l r : ℝ} (hlr : l < r) (hseg : ∀ s ∈ Icc l r, s • v ∈ U)
+    {l r : ℝ} (hseg : ∀ s ∈ Icc l r, s • v ∈ U)
     (h0 : 0 ∈ Icc l r) {t : ℝ} (ht : t ∈ Icc l r) :
-    h.radialJacobiPosition b v hlr.le hseg t v = t • v := by
+    h.radialJacobiPosition b v (h0.1.trans h0.2) hseg t v = t • v := by
   let L : TangentSpace I p →L[ℝ] TangentSpace I (riemannianExp I M p (t • v)) :=
     mfderiv 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) (t • v)
   have hL : L v = curveVelocity I (fun s : ℝ ↦ riemannianExp I M p (s • v)) t :=
     (curveVelocity_riemannianExp_smul (h.subset_expDomain (hseg t ht))).symm
   rw [radialJacobiPosition_apply]
   -- Identify the tangent space of the vector space at `t • v` with the initial tangent space.
-  change (h.radialFrameCoordinates b v hlr.le hseg t) (L (t • v)) = t • v
+  change (h.radialFrameCoordinates b v (h0.1.trans h0.2) hseg t) (L (t • v)) = t • v
   rw [map_smul, hL, map_smul,
-    ← h.radialParallelLinearMap_radial b v hlr hseg h0 ht,
-    h.radialFrameCoordinates_eq_symm b v hlr hseg h0 ht,
-    ← h.radialParallelIsometry_apply b v hlr hseg h0 ht]
+    ← h.radialParallelLinearMap_radial b v hseg h0 ht,
+    h.radialFrameCoordinates_eq_symm b v hseg h0 ht,
+    ← h.radialParallelIsometry_apply b v hseg h0 ht]
   simp
 
 /-- The actual radial curvature operator annihilates the radial initial vector. -/
 theorem radialJacobiCurvature_radial (h : IsNormalDomain I M p U)
     (b : OrthonormalBasis ι ℝ (TangentSpace I p)) (v : TangentSpace I p)
-    {l r : ℝ} (hlr : l < r) (hseg : ∀ s ∈ Icc l r, s • v ∈ U)
+    {l r : ℝ} (hseg : ∀ s ∈ Icc l r, s • v ∈ U)
     (h0 : 0 ∈ Icc l r) {t : ℝ} (ht : t ∈ Icc l r) :
-    h.radialJacobiCurvature b v hlr.le hseg t v = 0 := by
+    h.radialJacobiCurvature b v (h0.1.trans h0.2) hseg t v = 0 := by
   rw [radialJacobiCurvature_apply,
-    h.radialParallelLinearMap_radial b v hlr hseg h0 ht,
+    h.radialParallelLinearMap_radial b v hseg h0 ht,
     (leviCivitaConnection I M).curvatureTensor_self, LinearMap.zero_apply, map_zero]
 
-/-- Metric curvature symmetries make the genuine transported radial curvature symmetric. -/
+/-- Metric curvature symmetries make the transported radial curvature symmetric, at every
+parameter. -/
 theorem isSymmetric_radialJacobiCurvature (h : IsNormalDomain I M p U)
     (b : OrthonormalBasis ι ℝ (TangentSpace I p)) (v : TangentSpace I p)
-    {l r : ℝ} (hlr : l < r) (hseg : ∀ s ∈ Icc l r, s • v ∈ U)
-    (h0 : 0 ∈ Icc l r) {t : ℝ} (ht : t ∈ Icc l r) :
-    LinearMap.IsSymmetric (h.radialJacobiCurvature b v hlr.le hseg t).toLinearMap := by
-  let e := h.radialParallelIsometry b v hlr hseg h0 ht
+    {l r : ℝ} (hlr : l ≤ r) (hseg : ∀ s ∈ Icc l r, s • v ∈ U) (t : ℝ) :
+    LinearMap.IsSymmetric (h.radialJacobiCurvature b v hlr hseg t).toLinearMap := by
+  let P := h.radialParallelLinearMap b v hlr hseg t
   let T := curveVelocity I (fun s : ℝ ↦ riemannianExp I M p (s • v)) t
   let R := (leviCivitaConnection I M).curvatureTensor (riemannianExp I M p (t • v))
   have hinner (x y : TangentSpace I p) :
-      ⟪h.radialJacobiCurvature b v hlr.le hseg t x, y⟫_ℝ = ⟪R (e x) T T, e y⟫_ℝ := by
-    rw [radialJacobiCurvature_apply,
-      h.radialFrameCoordinates_eq_symm b v hlr hseg h0 ht,
-      ← h.radialParallelIsometry_apply b v hlr hseg h0 ht]
-    exact e.symm.inner_map_eq_flip _ _
+      ⟪h.radialJacobiCurvature b v hlr hseg t x, y⟫_ℝ = ⟪R (P x) T T, P y⟫_ℝ := by
+    rw [radialJacobiCurvature_apply, h.inner_radialFrameCoordinates_left]
   intro x y
   rw [ContinuousLinearMap.coe_coe, hinner]
-  have hs : ⟪R (e x) T T, e y⟫_ℝ = ⟪e x, R (e y) T T⟫_ℝ := by
+  have hs : ⟪R (P x) T T, P y⟫_ℝ = ⟪P x, R (P y) T T⟫_ℝ := by
     dsimp only [R]
     rw [(isMetricCompatible_leviCivitaConnection I).inner_curvatureTensor_swap_pairs
       (torsion_leviCivitaConnection_eq_zero I),
-      (leviCivitaConnection I M).curvatureTensor_antisymm _ T (e y),
+      (leviCivitaConnection I M).curvatureTensor_antisymm _ T (P y),
       LinearMap.neg_apply, inner_neg_left,
       (isMetricCompatible_leviCivitaConnection I).inner_curvatureTensor_eq_neg, neg_neg]
   rw [hs, real_inner_comm, ← hinner, real_inner_comm]
@@ -131,32 +128,38 @@ theorem isSymmetric_radialJacobiCurvature (h : IsNormalDomain I M p U)
 /-- Gauss's lemma makes the exponential Jacobi operator preserve the initial transverse space. -/
 theorem radialJacobiPosition_mem_orthogonal (h : IsNormalDomain I M p U)
     (b : OrthonormalBasis ι ℝ (TangentSpace I p)) (v : TangentSpace I p)
-    {l r : ℝ} (hlr : l < r) (hseg : ∀ s ∈ Icc l r, s • v ∈ U)
+    {l r : ℝ} (hseg : ∀ s ∈ Icc l r, s • v ∈ U)
     (h0 : 0 ∈ Icc l r) {t : ℝ} (ht : t ∈ Icc l r)
     {w : TangentSpace I p} (hw : w ∈ (ℝ ∙ v)ᗮ) :
-    h.radialJacobiPosition b v hlr.le hseg t w ∈ (ℝ ∙ v)ᗮ := by
+    h.radialJacobiPosition b v (h0.1.trans h0.2) hseg t w ∈ (ℝ ∙ v)ᗮ := by
   apply Submodule.mem_orthogonal_singleton_iff_inner_right.mpr
-  let e := h.radialParallelIsometry b v hlr hseg h0 ht
+  let e := h.radialParallelIsometry b v hseg h0 ht
   rw [radialJacobiPosition_apply,
-    h.radialFrameCoordinates_eq_symm b v hlr hseg h0 ht, ← e.inner_map_eq_flip]
+    h.radialFrameCoordinates_eq_symm b v hseg h0 ht, ← e.inner_map_eq_flip]
   rw [radialParallelIsometry_apply,
-    h.radialParallelLinearMap_radial b v hlr hseg h0 ht,
+    h.radialParallelLinearMap_radial b v hseg h0 ht,
     curveVelocity_riemannianExp_smul (h.subset_expDomain (hseg t ht))]
   exact inner_mfderiv_riemannianExp_radial_angular (h.subset_expDomain (hseg t ht))
     (Submodule.mem_orthogonal_singleton_iff_inner_right.mp hw)
 
-/-- The transverse compression has the genuine polar Jacobian, including its radial power. -/
+/-- The transverse compression has the genuine polar Jacobian, including its radial power.
+At time zero both sides are `0 ^ finrank (ℝ ∙ v)ᗮ`. -/
 theorem normDet_compression_radialJacobiPosition (h : IsNormalDomain I M p U)
     (b : OrthonormalBasis ι ℝ (TangentSpace I p)) (v : TangentSpace I p)
-    {r : ℝ} (hr : 0 < r) (hseg : ∀ s ∈ Icc 0 r, s • v ∈ U)
-    {t : ℝ} (ht : t ∈ Ioc 0 r) :
-    ((h.radialJacobiPosition b v hr.le hseg t).compression (ℝ ∙ v)ᗮ.subtypeL).toLinearMap.normDet =
-      t ^ Module.finrank ℝ (ℝ ∙ v)ᗮ * LinearMap.normDet (U := TangentSpace I p)
+    {l r : ℝ} (hseg : ∀ s ∈ Icc l r, s • v ∈ U)
+    (h0 : 0 ∈ Icc l r) {t : ℝ} (ht : t ∈ Icc l r) :
+    ((h.radialJacobiPosition b v (h0.1.trans h0.2) hseg t).compression
+        (ℝ ∙ v)ᗮ.subtypeL).toLinearMap.normDet =
+      |t| ^ Module.finrank ℝ (ℝ ∙ v)ᗮ * LinearMap.normDet (U := TangentSpace I p)
         (mfderiv 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) (t • v)).toLinearMap := by
+  obtain rfl | ht0 := eq_or_ne t 0
+  · rw [radialJacobiPosition_zero, ContinuousLinearMap.compression_zero,
+      ContinuousLinearMap.toLinearMap_zero, LinearMap.normDet_zero, zero_smul, abs_zero,
+      normDet_mfderiv_riemannianExp_zero, mul_one]
   let W := (ℝ ∙ v)ᗮ
-  let J := h.radialJacobiPosition b v hr.le hseg t
+  let J := h.radialJacobiPosition b v (h0.1.trans h0.2) hseg t
   have hpres (w : TangentSpace I p) (hw : w ∈ W) : J w ∈ W :=
-    h.radialJacobiPosition_mem_orthogonal b v hr hseg ⟨le_rfl, hr.le⟩ ⟨ht.1.le, ht.2⟩ hw
+    h.radialJacobiPosition_mem_orthogonal b v hseg h0 ht hw
   have hcompression : (J.compression W.subtypeL).toLinearMap =
       (J.toLinearMap ∘ₗ W.subtype).codRestrict W (fun w ↦ hpres w w.prop) := by
     ext w
@@ -176,46 +179,43 @@ theorem normDet_compression_radialJacobiPosition (h : IsNormalDomain I M p U)
       (hdim.trans (finrank_tangentSpace (I := I) p).symm),
       LinearMap.normDet_subtype, mul_one]
     rw [hdim]
-    simpa only [J, abs_of_pos ht.1] using
-      h.normDet_radialJacobiPosition b 0 hr hseg ⟨le_rfl, hr.le⟩ ⟨ht.1.le, ht.2⟩
+    exact h.normDet_radialJacobiPosition b 0 hseg h0 ht
   have hrad : J v = t • v :=
-    h.radialJacobiPosition_radial b v hr hseg ⟨le_rfl, hr.le⟩ ⟨ht.1.le, ht.2⟩
+    h.radialJacobiPosition_radial b v hseg h0 ht
   have horth (w : TangentSpace I p) (hw : w ∈ W) : ⟪J v, J w⟫_ℝ = 0 := by
     rw [hrad, real_inner_smul_left,
       Submodule.mem_orthogonal_singleton_iff_inner_right.mp (hpres w hw), mul_zero]
   have hfactor := J.toLinearMap.normDet_eq_div_mul_normDet_orthogonal hv horth
-  have hratio : ‖J v‖ / ‖v‖ = t := by
-    rw [hrad, norm_smul, Real.norm_eq_abs, abs_of_pos ht.1,
+  have hratio : ‖J v‖ / ‖v‖ = |t| := by
+    rw [hrad, norm_smul, Real.norm_eq_abs,
       mul_div_cancel_right₀ _ (norm_ne_zero_iff.mpr hv)]
   rw [ContinuousLinearMap.coe_coe, hratio, ← hnorm] at hfactor
   have hdim : Module.finrank ℝ E = Module.finrank ℝ W + 1 := by
     have hd := (ℝ ∙ v).finrank_add_finrank_orthogonal
     simpa only [finrank_span_singleton hv, finrank_tangentSpace, Nat.add_comm] using hd.symm
-  have hfull := h.normDet_radialJacobiPosition b v hr hseg ⟨le_rfl, hr.le⟩ ⟨ht.1.le, ht.2⟩
-  rw [abs_of_pos ht.1, hdim, pow_succ, hfactor] at hfull
-  apply mul_left_cancel₀ ht.1.ne'
+  have hfull := h.normDet_radialJacobiPosition b v hseg h0 ht
+  rw [hdim, pow_succ, hfactor] at hfull
+  apply mul_left_cancel₀ (abs_ne_zero.mpr ht0)
   simpa only [mul_assoc, mul_left_comm, mul_comm] using hfull
 
-/-- On a positive normal ray the actual transverse Jacobi operator is nonsingular. -/
+/-- Away from time zero on a normal ray, the actual transverse Jacobi operator is nonsingular. -/
 theorem isInvertible_compression_radialJacobiPosition (h : IsNormalDomain I M p U)
     (b : OrthonormalBasis ι ℝ (TangentSpace I p)) (v : TangentSpace I p)
-    {r : ℝ} (hr : 0 < r) (hseg : ∀ s ∈ Icc 0 r, s • v ∈ U)
-    {t : ℝ} (ht : t ∈ Ioc 0 r) :
-    ((h.radialJacobiPosition b v hr.le hseg t).compression (ℝ ∙ v)ᗮ.subtypeL).IsInvertible := by
-  have h0 : 0 ∈ Icc (0 : ℝ) r := ⟨le_rfl, hr.le⟩
-  have ht' : t ∈ Icc (0 : ℝ) r := ⟨ht.1.le, ht.2⟩
+    {l r : ℝ} (hseg : ∀ s ∈ Icc l r, s • v ∈ U)
+    (h0 : 0 ∈ Icc l r) {t : ℝ} (ht : t ∈ Icc l r) (ht0 : t ≠ 0) :
+    ((h.radialJacobiPosition b v (h0.1.trans h0.2) hseg t).compression
+      (ℝ ∙ v)ᗮ.subtypeL).IsInvertible := by
   let W := (ℝ ∙ v)ᗮ
-  let J := h.radialJacobiPosition b v hr.le hseg t
+  let J := h.radialJacobiPosition b v (h0.1.trans h0.2) hseg t
   have hpres (w : TangentSpace I p) (hw : w ∈ W) : J w ∈ W :=
-    h.radialJacobiPosition_mem_orthogonal b v hr hseg h0 ht' hw
+    h.radialJacobiPosition_mem_orthogonal b v hseg h0 ht hw
   have hJ : Function.Injective J := by
     intro x y hxy
-    have heq := (h.radialParallelIsometry b v hr hseg
-      h0 ht').symm.injective
+    have heq := (h.radialParallelIsometry b v hseg h0 ht).symm.injective
       (by simpa only [J, radialJacobiPosition_apply,
-        h.radialFrameCoordinates_eq_symm b v hr hseg h0 ht'] using hxy)
-    exact smul_right_injective _ ht.1.ne'
-      (h.injective_mfderiv_riemannianExp (hseg t ht') heq)
+        h.radialFrameCoordinates_eq_symm b v hseg h0 ht] using hxy)
+    exact smul_right_injective _ ht0
+      (h.injective_mfderiv_riemannianExp (hseg t ht) heq)
   apply (ContinuousLinearMap.isInvertible_iff_injective_of_finrank_eq rfl).mpr
   intro x y hxy
   apply Subtype.ext
@@ -241,19 +241,20 @@ theorem hasDerivAt_compression_radialJacobiPosition (h : IsNormalDomain I M p U)
 equation. -/
 theorem hasDerivAt_compression_radialJacobiVelocity (h : IsNormalDomain I M p U)
     (b : OrthonormalBasis ι ℝ (TangentSpace I p)) (v : TangentSpace I p)
-    {l r : ℝ} (hlr : l < r) (hseg : ∀ s ∈ Icc l r, s • v ∈ U)
+    {l r : ℝ} (hseg : ∀ s ∈ Icc l r, s • v ∈ U)
     (h0 : 0 ∈ Icc l r) {t : ℝ} (ht : t ∈ Icc l r) :
-    HasDerivAt (fun s ↦ (h.radialJacobiVelocity b v hlr.le hseg s).compression
+    HasDerivAt (fun s ↦ (h.radialJacobiVelocity b v (h0.1.trans h0.2) hseg s).compression
         (ℝ ∙ v)ᗮ.subtypeL)
-      (-(((h.radialJacobiCurvature b v hlr.le hseg t).compression
+      (-(((h.radialJacobiCurvature b v (h0.1.trans h0.2) hseg t).compression
           (ℝ ∙ v)ᗮ.subtypeL).comp
-        ((h.radialJacobiPosition b v hlr.le hseg t).compression (ℝ ∙ v)ᗮ.subtypeL))) t := by
-  have hd := (h.hasDerivAt_radialJacobiVelocity b v hlr hseg h0 ht).compression
+        ((h.radialJacobiPosition b v (h0.1.trans h0.2) hseg t).compression
+          (ℝ ∙ v)ᗮ.subtypeL))) t := by
+  have hd := (h.hasDerivAt_radialJacobiVelocity b v hseg h0 ht).compression
     (ℝ ∙ v)ᗮ.subtypeL
   have hcomp := ContinuousLinearMap.compression_comp_of_invariant
-    (h.radialJacobiPosition b v hlr.le hseg t)
-    (h.radialJacobiCurvature b v hlr.le hseg t) (ℝ ∙ v)ᗮ
-    (fun _ hw ↦ h.radialJacobiPosition_mem_orthogonal b v hlr hseg h0 ht hw)
+    (h.radialJacobiPosition b v (h0.1.trans h0.2) hseg t)
+    (h.radialJacobiCurvature b v (h0.1.trans h0.2) hseg t) (ℝ ∙ v)ᗮ
+    (fun _ hw ↦ h.radialJacobiPosition_mem_orthogonal b v hseg h0 ht hw)
   simpa only [ContinuousLinearMap.compression_neg, hcomp] using hd
 
 end TauCeti.Manifold.IsNormalDomain

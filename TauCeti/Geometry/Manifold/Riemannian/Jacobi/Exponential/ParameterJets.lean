@@ -79,21 +79,21 @@ theorem radialJacobiCurvature_apply (h : IsNormalDomain I M p U)
 /-- The radial Jacobi curvature operator has norm at most the full curvature norm at
 `exp (t • x)` at time `t`, multiplied by the squared norm of the initial radial vector. -/
 theorem norm_radialJacobiCurvature_le (h : IsNormalDomain I M p U)
-    (b : OrthonormalBasis ι ℝ (TangentSpace I p)) {l r : ℝ} (hlr : l < r)
-    {x : TangentSpace I p}
+    (b : OrthonormalBasis ι ℝ (TangentSpace I p)) {l r : ℝ} {x : TangentSpace I p}
     (h0 : 0 ∈ Icc l r) (hseg : ∀ s ∈ Icc l r, s • x ∈ U) {t : ℝ} (ht : t ∈ Icc l r) :
-    ‖h.radialJacobiCurvature b x hlr.le hseg t‖ ≤
+    ‖h.radialJacobiCurvature b x (h0.1.trans h0.2) hseg t‖ ≤
       (leviCivitaConnection I M).riemannCurvatureNorm (riemannianExp I M p (t • x)) * ‖x‖ ^ 2 := by
   let cov := leviCivitaConnection I M
   let q := riemannianExp I M p (t • x)
-  let P := h.radialParallelIsometry b x hlr hseg h0 ht
+  let P := h.radialParallelIsometry b x hseg h0 ht
   let K := cov.riemannCurvatureNorm q
   have hK : 0 ≤ K := cov.riemannCurvatureNorm_nonneg q
-  have hP (u : TangentSpace I p) : h.radialParallelLinearMap b x hlr.le hseg t u = P u :=
-    (h.radialParallelIsometry_apply b x hlr hseg h0 ht u).symm
+  have hP (u : TangentSpace I p) :
+      h.radialParallelLinearMap b x (h0.1.trans h0.2) hseg t u = P u :=
+    (h.radialParallelIsometry_apply b x hseg h0 ht u).symm
   refine ContinuousLinearMap.opNorm_le_bound _ (mul_nonneg hK (sq_nonneg _)) fun w ↦ ?_
-  rw [radialJacobiCurvature_apply, h.norm_radialFrameCoordinates b x hlr hseg h0 ht,
-    ← h.radialParallelLinearMap_radial b x hlr hseg h0 ht]
+  rw [radialJacobiCurvature_apply, h.norm_radialFrameCoordinates b x hseg h0 ht,
+    ← h.radialParallelLinearMap_radial b x hseg h0 ht]
   simp only [hP]
   let R := cov.curvatureTensor q (P w) (P x) (P x)
   have hN : ‖innerSL ℝ R‖ ≤ K * ‖x‖ ^ 2 * ‖w‖ := by
@@ -207,11 +207,11 @@ theorem hasDerivAt_radialJacobiPosition_apply_basis (h : IsNormalDomain I M p U)
 /-- The second ordinary Jacobi equation follows from the native curvature equation. -/
 theorem hasDerivAt_radialJacobiVelocity_apply_basis (h : IsNormalDomain I M p U)
     (b : OrthonormalBasis ι ℝ (TangentSpace I p)) (v : TangentSpace I p)
-    {l r : ℝ} (hlr : l < r) (hseg : ∀ s ∈ Icc l r, s • v ∈ U)
+    {l r : ℝ} (hseg : ∀ s ∈ Icc l r, s • v ∈ U)
     (h0 : 0 ∈ Icc l r) {t : ℝ} (ht : t ∈ Icc l r) (i : ι) :
-    HasDerivAt (fun s ↦ h.radialJacobiVelocity b v hlr.le hseg s (b i))
-      (-(h.radialJacobiCurvature b v hlr.le hseg t)
-        (h.radialJacobiPosition b v hlr.le hseg t (b i))) t := by
+    HasDerivAt (fun s ↦ h.radialJacobiVelocity b v (h0.1.trans h0.2) hseg s (b i))
+      (-(h.radialJacobiCurvature b v (h0.1.trans h0.2) hseg t)
+        (h.radialJacobiPosition b v (h0.1.trans h0.2) hseg t (b i))) t := by
   let γ := fun s : ℝ ↦ riemannianExp I M p (s • v)
   let J := fun s : ℝ ↦ mfderiv 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p)
     (s • v) (s • b i)
@@ -222,18 +222,18 @@ theorem hasDerivAt_radialJacobiVelocity_apply_basis (h : IsNormalDomain I M p U)
     ((hJ.contMDiffOn_alongCurveWithin.contMDiffAt
       (isOpen_geodesicInterval.mem_nhds hmem)).mdifferentiableAt (by norm_num))
     (FiberBundle.mem_baseSet_trivializationAt E (TangentSpace I) (γ t))
-  have hd := h.hasDerivAt_radialFrameCoordinates b v hlr.le hseg ht hcoord
+  have hd := h.hasDerivAt_radialFrameCoordinates b v (h0.1.trans h0.2) hseg ht hcoord
   have hDD := hJ.alongCurveWithin_alongCurveWithin_eq hmem
   rw [alongCurveWithin_of_mem_nhds _ _ _ (isOpen_geodesicInterval.mem_nhds hmem),
     curveVelocityWithin_of_mem_nhds (isOpen_geodesicInterval.mem_nhds hmem)] at hDD
   rw [hDD, map_neg] at hd
-  have hR : h.radialJacobiCurvature b v hlr.le hseg t
-      (h.radialJacobiPosition b v hlr.le hseg t (b i)) =
-      h.radialFrameCoordinates b v hlr.le hseg t
+  have hR : h.radialJacobiCurvature b v (h0.1.trans h0.2) hseg t
+      (h.radialJacobiPosition b v (h0.1.trans h0.2) hseg t (b i)) =
+      h.radialFrameCoordinates b v (h0.1.trans h0.2) hseg t
         ((leviCivitaConnection I M).curvatureTensor (γ t) (J t)
           (curveVelocity I γ t) (curveVelocity I γ t)) := by
     rw [radialJacobiCurvature_apply, radialJacobiPosition_apply,
-      h.radialParallelLinearMap_radialFrameCoordinates b v hlr hseg h0 ht]
+      h.radialParallelLinearMap_radialFrameCoordinates b v hseg h0 ht]
   simpa only [radialJacobiVelocity_apply_basis, hR] using hd
 
 /-- The exponential Jacobi position as a function of time and initial ray velocity.
@@ -322,45 +322,65 @@ theorem radialJacobiCurvatureFamily_eq_zero (h : IsNormalDomain I M p U)
 
 /-- The constructed radial exponential Jacobi family satisfies its ordinary operator equation.
 Only differentiability of the concrete coefficient readings is assumed; the equation is derived
-from the geometric Jacobi equation and radial parallel transport. -/
+from the geometric Jacobi equation and radial parallel transport. For a ray that leaves the
+normal domain on the prescribed segment, all three families vanish and so do both sides. -/
 theorem radialJacobiFamily_timeFDeriv (h : IsNormalDomain I M p U)
-    (b : OrthonormalBasis ι ℝ (TangentSpace I p)) {l r : ℝ} (hlr : l < r)
+    (b : OrthonormalBasis ι ℝ (TangentSpace I p)) {l r : ℝ}
     (h0 : 0 ∈ Icc l r) {z : ℝ × TangentSpace I p} (ht : z.1 ∈ Icc l r)
-    (hseg : ∀ s ∈ Icc l r, s • z.2 ∈ U)
-    (hJ : DifferentiableAt ℝ (h.radialJacobiPositionFamily b hlr.le) z)
-    (hV : DifferentiableAt ℝ (h.radialJacobiVelocityFamily b hlr.le) z) :
-    timeFDeriv (h.radialJacobiPositionFamily b hlr.le) z.1 z.2 =
-        h.radialJacobiVelocityFamily b hlr.le z ∧
-      timeFDeriv (h.radialJacobiVelocityFamily b hlr.le) z.1 z.2 =
-        -(h.radialJacobiCurvatureFamily b hlr.le z).comp
-          (h.radialJacobiPositionFamily b hlr.le z) := by
+    (hJ : DifferentiableAt ℝ (h.radialJacobiPositionFamily b (h0.1.trans h0.2)) z)
+    (hV : DifferentiableAt ℝ (h.radialJacobiVelocityFamily b (h0.1.trans h0.2)) z) :
+    timeFDeriv (h.radialJacobiPositionFamily b (h0.1.trans h0.2)) z.1 z.2 =
+        h.radialJacobiVelocityFamily b (h0.1.trans h0.2) z ∧
+      timeFDeriv (h.radialJacobiVelocityFamily b (h0.1.trans h0.2)) z.1 z.2 =
+        -(h.radialJacobiCurvatureFamily b (h0.1.trans h0.2) z).comp
+          (h.radialJacobiPositionFamily b (h0.1.trans h0.2) z) := by
+  have hlr : l ≤ r := h0.1.trans h0.2
+  by_cases hseg : ∀ s ∈ Icc l r, s • z.2 ∈ U
+  swap
+  · have hseg' : ∃ s, l ≤ s ∧ s ≤ r ∧ s • z.2 ∉ U := by simpa [and_assoc] using hseg
+    have hJ0 : (fun s ↦ h.radialJacobiPositionFamily b hlr (s, z.2)) = fun _ ↦ 0 :=
+      funext fun s ↦ h.radialJacobiPositionFamily_eq_zero b hlr (z := (s, z.2)) hseg'
+    have hV0 : (fun s ↦ h.radialJacobiVelocityFamily b hlr (s, z.2)) = fun _ ↦ 0 :=
+      funext fun s ↦ h.radialJacobiVelocityFamily_eq_zero b hlr (z := (s, z.2)) hseg'
+    have hdJ : HasDerivAt (fun s ↦ h.radialJacobiPositionFamily b hlr (s, z.2))
+        (timeFDeriv (h.radialJacobiPositionFamily b hlr) z.1 z.2) z.1 :=
+      hasDerivAt_parameterCurve hJ
+    have hdV : HasDerivAt (fun s ↦ h.radialJacobiVelocityFamily b hlr (s, z.2))
+        (timeFDeriv (h.radialJacobiVelocityFamily b hlr) z.1 z.2) z.1 :=
+      hasDerivAt_parameterCurve hV
+    rw [hJ0] at hdJ
+    rw [hV0] at hdV
+    rw [h.radialJacobiPositionFamily_eq_zero b hlr hseg',
+      h.radialJacobiVelocityFamily_eq_zero b hlr hseg', ContinuousLinearMap.comp_zero]
+    have hconst := hasDerivAt_const z.1 (0 : TangentSpace I p →L[ℝ] TangentSpace I p)
+    exact ⟨hdJ.unique hconst, (hdV.unique hconst).trans neg_zero.symm⟩
   constructor
   · apply ContinuousLinearMap.coe_injective
     apply b.toBasis.ext
     intro i
     have hd := (hasDerivAt_parameterCurve hJ).clm_apply (hasDerivAt_const z.1 (b i))
     simp only [map_zero, add_zero] at hd
-    have heq : (fun s ↦ h.radialJacobiPositionFamily b hlr.le (s, z.2) (b i)) =
-        fun s ↦ h.radialJacobiPosition b z.2 hlr.le hseg s (b i) := by
+    have heq : (fun s ↦ h.radialJacobiPositionFamily b hlr (s, z.2) (b i)) =
+        fun s ↦ h.radialJacobiPosition b z.2 hlr hseg s (b i) := by
       funext s
-      rw [h.radialJacobiPositionFamily_eq b hlr.le (z := (s, z.2)) hseg]
+      rw [h.radialJacobiPositionFamily_eq b hlr (z := (s, z.2)) hseg]
     rw [heq] at hd
-    rw [h.radialJacobiVelocityFamily_eq b hlr.le (z := z) hseg]
-    exact hd.unique (h.hasDerivAt_radialJacobiPosition_apply_basis b z.2 hlr.le hseg ht i)
+    rw [h.radialJacobiVelocityFamily_eq b hlr (z := z) hseg]
+    exact hd.unique (h.hasDerivAt_radialJacobiPosition_apply_basis b z.2 hlr hseg ht i)
   · apply ContinuousLinearMap.coe_injective
     apply b.toBasis.ext
     intro i
     have hd := (hasDerivAt_parameterCurve hV).clm_apply (hasDerivAt_const z.1 (b i))
     simp only [map_zero, add_zero] at hd
-    have heq : (fun s ↦ h.radialJacobiVelocityFamily b hlr.le (s, z.2) (b i)) =
-        fun s ↦ h.radialJacobiVelocity b z.2 hlr.le hseg s (b i) := by
+    have heq : (fun s ↦ h.radialJacobiVelocityFamily b hlr (s, z.2) (b i)) =
+        fun s ↦ h.radialJacobiVelocity b z.2 hlr hseg s (b i) := by
       funext s
-      rw [h.radialJacobiVelocityFamily_eq b hlr.le (z := (s, z.2)) hseg]
+      rw [h.radialJacobiVelocityFamily_eq b hlr (z := (s, z.2)) hseg]
     rw [heq] at hd
-    rw [h.radialJacobiCurvatureFamily_eq b hlr.le hseg,
-      h.radialJacobiPositionFamily_eq b hlr.le hseg]
+    rw [h.radialJacobiCurvatureFamily_eq b hlr hseg,
+      h.radialJacobiPositionFamily_eq b hlr hseg]
     exact hd.unique
-      (h.hasDerivAt_radialJacobiVelocity_apply_basis b z.2 hlr hseg h0 ht i)
+      (h.hasDerivAt_radialJacobiVelocity_apply_basis b z.2 hseg h0 ht i)
 
 private theorem radialJacobiFamily_initialJet_le (h : IsNormalDomain I M p U)
     (b : OrthonormalBasis ι ℝ (TangentSpace I p)) {l r : ℝ} (hlr : l ≤ r)
@@ -397,46 +417,46 @@ private theorem radialJacobiFamily_initialJet_le (h : IsNormalDomain I M p U)
 are controlled by the parameter jets of actual transported curvature. This is a geometric
 application of the operator Jacobi estimate, with its ODE and constant initial data proved here. -/
 theorem norm_iteratedFDeriv_radialJacobiFamily_le (h : IsNormalDomain I M p U)
-    (b : OrthonormalBasis ι ℝ (TangentSpace I p)) {l r : ℝ} (hlr : l < r)
+    (b : OrthonormalBasis ι ℝ (TangentSpace I p)) {l r : ℝ} (hlr : l ≤ r)
     (n : ℕ) {W : Set (ℝ × TangentSpace I p)} (hW : IsOpen W)
     {q : TangentSpace I p} (hqW : ∀ s ∈ Icc (0 : ℝ) 1, (s, q) ∈ W)
     (hWtime : ∀ z ∈ W, z.1 ∈ Icc l r)
     (hWseg : ∀ z ∈ W, ∀ s ∈ Icc l r, s • z.2 ∈ U)
-    (hR : ContDiffOn ℝ n (h.radialJacobiCurvatureFamily b hlr.le) W)
-    (hJ : ContDiffOn ℝ (n + 1) (h.radialJacobiPositionFamily b hlr.le) W)
-    (hV : ContDiffOn ℝ (n + 1) (h.radialJacobiVelocityFamily b hlr.le) W)
+    (hR : ContDiffOn ℝ n (h.radialJacobiCurvatureFamily b hlr) W)
+    (hJ : ContDiffOn ℝ (n + 1) (h.radialJacobiPositionFamily b hlr) W)
+    (hV : ContDiffOn ℝ (n + 1) (h.radialJacobiVelocityFamily b hlr) W)
     {C : ℝ} (hbound : ∀ j ≤ n, ∀ s ∈ Icc (0 : ℝ) 1,
-      ‖iteratedFDeriv ℝ j (fun q ↦ h.radialJacobiCurvatureFamily b hlr.le (s, q)) q‖ ≤ C) :
-    ‖iteratedFDeriv ℝ n (fun q ↦ (h.radialJacobiPositionFamily b hlr.le (1, q),
-      h.radialJacobiVelocityFamily b hlr.le (1, q))) q‖ ≤
+      ‖iteratedFDeriv ℝ j (fun q ↦ h.radialJacobiCurvatureFamily b hlr (s, q)) q‖ ≤ C) :
+    ‖iteratedFDeriv ℝ n (fun q ↦ (h.radialJacobiPositionFamily b hlr (1, q),
+      h.radialJacobiVelocityFamily b hlr (1, q))) q‖ ≤
       Real.exp ((2 : ℝ) ^ n * max 1 C) := by
   have h0W := hqW 0 ⟨le_rfl, zero_le_one⟩
   have h0 := hWtime _ h0W
-  have hode := fun z hz ↦ h.radialJacobiFamily_timeFDeriv b hlr h0
-    (hWtime z hz) (hWseg z hz)
+  have hode := fun z hz ↦ h.radialJacobiFamily_timeFDeriv b h0
+    (hWtime z hz)
     ((hJ.contDiffAt (hW.mem_nhds hz)).differentiableAt (by simp))
     ((hV.contDiffAt (hW.mem_nhds hz)).differentiableAt (by simp))
   have hb := TauCeti.norm_iteratedFDeriv_le_exp_of_operatorJacobiODE n
     (a := 0) (b := 1) (t₀ := 0) (D := 1) ⟨le_rfl, zero_le_one⟩ hW hqW hR hJ hV
     (fun z hz ↦ (hode z hz).1) (fun z hz ↦ (hode z hz).2)
-    (fun j _ ↦ h.radialJacobiFamily_initialJet_le b hlr.le hW h0W hWseg j) hbound
+    (fun j _ ↦ h.radialJacobiFamily_initialJet_le b hlr hW h0W hWseg j) hbound
     ⟨zero_le_one, le_rfl⟩
   simpa only [one_mul, sub_zero, abs_one, mul_one] using hb
 
 /-- The radial-coframe reading of the differential of the exponential map has exponentially
 bounded parameter jets when the concrete Jacobi coefficient jets are controlled. -/
 theorem norm_iteratedFDeriv_radialJacobiPositionFamily_le (h : IsNormalDomain I M p U)
-    (b : OrthonormalBasis ι ℝ (TangentSpace I p)) {l r : ℝ} (hlr : l < r)
+    (b : OrthonormalBasis ι ℝ (TangentSpace I p)) {l r : ℝ} (hlr : l ≤ r)
     (n : ℕ) {W : Set (ℝ × TangentSpace I p)} (hW : IsOpen W)
     {q : TangentSpace I p} (hqW : ∀ s ∈ Icc (0 : ℝ) 1, (s, q) ∈ W)
     (hWtime : ∀ z ∈ W, z.1 ∈ Icc l r)
     (hWseg : ∀ z ∈ W, ∀ s ∈ Icc l r, s • z.2 ∈ U)
-    (hR : ContDiffOn ℝ n (h.radialJacobiCurvatureFamily b hlr.le) W)
-    (hJ : ContDiffOn ℝ (n + 1) (h.radialJacobiPositionFamily b hlr.le) W)
-    (hV : ContDiffOn ℝ (n + 1) (h.radialJacobiVelocityFamily b hlr.le) W)
+    (hR : ContDiffOn ℝ n (h.radialJacobiCurvatureFamily b hlr) W)
+    (hJ : ContDiffOn ℝ (n + 1) (h.radialJacobiPositionFamily b hlr) W)
+    (hV : ContDiffOn ℝ (n + 1) (h.radialJacobiVelocityFamily b hlr) W)
     {C : ℝ} (hbound : ∀ j ≤ n, ∀ s ∈ Icc (0 : ℝ) 1,
-      ‖iteratedFDeriv ℝ j (fun q ↦ h.radialJacobiCurvatureFamily b hlr.le (s, q)) q‖ ≤ C) :
-    ‖iteratedFDeriv ℝ n (fun q ↦ h.radialJacobiPositionFamily b hlr.le (1, q)) q‖ ≤
+      ‖iteratedFDeriv ℝ j (fun q ↦ h.radialJacobiCurvatureFamily b hlr (s, q)) q‖ ≤ C) :
+    ‖iteratedFDeriv ℝ n (fun q ↦ h.radialJacobiPositionFamily b hlr (1, q)) q‖ ≤
       Real.exp ((2 : ℝ) ^ n * max 1 C) := by
   have h1W := hqW 1 ⟨zero_le_one, le_rfl⟩
   have hb := h.norm_iteratedFDeriv_radialJacobiFamily_le b hlr n hW hqW
@@ -463,11 +483,11 @@ theorem hasDerivAt_radialJacobiPosition (h : IsNormalDomain I M p U)
 /-- The constructed velocity satisfies the actual ordinary operator Jacobi equation. -/
 theorem hasDerivAt_radialJacobiVelocity (h : IsNormalDomain I M p U)
     (b : OrthonormalBasis ι ℝ (TangentSpace I p)) (v : TangentSpace I p)
-    {l r : ℝ} (hlr : l < r) (hseg : ∀ s ∈ Icc l r, s • v ∈ U)
+    {l r : ℝ} (hseg : ∀ s ∈ Icc l r, s • v ∈ U)
     (h0 : 0 ∈ Icc l r) {t : ℝ} (ht : t ∈ Icc l r) :
-    HasDerivAt (h.radialJacobiVelocity b v hlr.le hseg)
-      (-((h.radialJacobiCurvature b v hlr.le hseg t).comp
-        (h.radialJacobiPosition b v hlr.le hseg t))) t := by
+    HasDerivAt (h.radialJacobiVelocity b v (h0.1.trans h0.2) hseg)
+      (-((h.radialJacobiCurvature b v (h0.1.trans h0.2) hseg t).comp
+        (h.radialJacobiPosition b v (h0.1.trans h0.2) hseg t))) t := by
   apply TauCeti.hasDerivAt_clm_apply.mpr
   intro x
   rw [← b.sum_repr' x]
@@ -475,7 +495,7 @@ theorem hasDerivAt_radialJacobiVelocity (h : IsNormalDomain I M p U)
     Finset.sum_neg_distrib, smul_neg]
   simpa only [Pi.smul_apply, smul_neg, Finset.sum_neg_distrib] using
     HasDerivAt.fun_sum fun i (_ : i ∈ Finset.univ) ↦
-      (h.hasDerivAt_radialJacobiVelocity_apply_basis b v hlr hseg h0 ht i).const_smul
+      (h.hasDerivAt_radialJacobiVelocity_apply_basis b v hseg h0 ht i).const_smul
         ⟪b i, x⟫_ℝ
 
 end IsNormalDomain

@@ -312,15 +312,17 @@ theorem alongCurve_radialParallel_eq_zero (h : IsNormalDomain I M p U)
 point. -/
 theorem inner_radialParallel (h : IsNormalDomain I M p U)
     (b : OrthonormalBasis ι ℝ (TangentSpace I p)) (v : TangentSpace I p)
-    {l r : ℝ} (hlr : l < r) (hseg : ∀ t ∈ Icc l r, t • v ∈ U) (h0 : 0 ∈ Icc l r)
+    {l r : ℝ} (hseg : ∀ t ∈ Icc l r, t • v ∈ U) (h0 : 0 ∈ Icc l r)
     (a a' : TangentSpace I p) {t : ℝ} (ht : t ∈ Icc l r) :
     ⟪b.normalFrameExpansion (U := U) (riemannianExp I M p (t • v))
-        (radialParallelCoefficients (U := U) h b v hlr.le hseg t a),
+        (radialParallelCoefficients (U := U) h b v (h0.1.trans h0.2) hseg t a),
       b.normalFrameExpansion (U := U) (riemannianExp I M p (t • v))
-        (radialParallelCoefficients (U := U) h b v hlr.le hseg t a')⟫_ℝ = ⟪a, a'⟫_ℝ := by
+        (radialParallelCoefficients (U := U) h b v (h0.1.trans h0.2) hseg t a')⟫_ℝ =
+      ⟪a, a'⟫_ℝ := by
+  have hlr : l ≤ r := h0.1.trans h0.2
   let γ := fun s : ℝ ↦ riemannianExp I M p (s • v)
   let P := fun (z : TangentSpace I p) s ↦ b.normalFrameExpansion (U := U) (γ s)
-    (radialParallelCoefficients (U := U) h b v hlr.le hseg s z)
+    (radialParallelCoefficients (U := U) h b v hlr hseg s z)
   have hγ (s : ℝ) (hs : s ∈ Icc l r) : MDiffAt γ s := by
     have hlin : ContDiff ℝ ∞ (fun s : ℝ ↦ s • v) := contDiff_id.smul contDiff_const
     exact ((contMDiffAt_riemannianExp (h.subset_expDomain (hseg s hs))).comp s
@@ -328,20 +330,14 @@ theorem inner_radialParallel (h : IsNormalDomain I M p U)
   have hcoord (z : TangentSpace I p) (s : ℝ) (hs : s ∈ Icc l r) :
       DifferentiableAt ℝ (sectionCoord ℝ (F := E) γ (P z) (γ s)) s :=
     h.differentiableAt_sectionCoord_normalFrameExpansion b v
-      (h.hasDerivAt_radialParallelCoefficients_apply b v hlr.le hseg z hs).differentiableAt
+      (h.hasDerivAt_radialParallelCoefficients_apply b v hlr hseg z hs).differentiableAt
       (hseg s hs)
   have hparallel (z : TangentSpace I p) (s : ℝ) (hs : s ∈ Icc l r) :
       alongCurve (leviCivitaConnection I M) γ (P z) s = 0 :=
-    h.alongCurve_radialParallel_eq_zero b v hlr.le hseg z hs
-  have hrestrict (z : TangentSpace I p) (s : ℝ) (hs : s ∈ Icc l r) :
-      alongCurveWithin (leviCivitaConnection I M) γ (P z) (Icc l r) s = 0 := by
-    rw [alongCurveWithin_eq_alongCurve _ γ (P z) (uniqueDiffOn_Icc hlr s hs)
-      (hγ s hs) (hcoord z s hs), hparallel z s hs]
+    h.alongCurve_radialParallel_eq_zero b v hlr hseg z hs
   have hconst : ⟪P a t, P a' t⟫_ℝ = ⟪P a 0, P a' 0⟫_ℝ :=
-    (isMetricCompatible_leviCivitaConnection I).inner_eq_of_alongCurveWithin_eq_zero
-      isPreconnected_Icc (fun s hs ↦ (hγ s hs).mdifferentiableWithinAt)
-      (fun s hs ↦ (hcoord a s hs).differentiableWithinAt)
-      (fun s hs ↦ (hcoord a' s hs).differentiableWithinAt) (hrestrict a) (hrestrict a') ht h0
+    (isMetricCompatible_leviCivitaConnection I).inner_eq_of_alongCurve_eq_zero isPreconnected_Icc
+      hγ (hcoord a) (hcoord a') (hparallel a) (hparallel a') ht h0
   rw [hconst]
   dsimp only [P]
   rw [radialParallelCoefficients_zero, one_apply_eq_self, one_apply_eq_self]
@@ -364,15 +360,15 @@ theorem radialParallelLinearMap_apply_zero (h : IsNormalDomain I M p U)
 /-- Radial parallel transport as a linear isometry equivalence of the tangent spaces. -/
 def radialParallelIsometry (h : IsNormalDomain I M p U)
     (b : OrthonormalBasis ι ℝ (TangentSpace I p)) (v : TangentSpace I p)
-    {l r : ℝ} (hlr : l < r) (hseg : ∀ t ∈ Icc l r, t • v ∈ U) (h0 : 0 ∈ Icc l r)
+    {l r : ℝ} (hseg : ∀ t ∈ Icc l r, t • v ∈ U) (h0 : 0 ∈ Icc l r)
     {t : ℝ} (ht : t ∈ Icc l r) :
     TangentSpace I p ≃ₗᵢ[ℝ] TangentSpace I (riemannianExp I M p (t • v)) := by
   let P : TangentSpace I p →ₗᵢ[ℝ] TangentSpace I (riemannianExp I M p (t • v)) :=
-    { toLinearMap := radialParallelLinearMap (U := U) h b v hlr.le hseg t
+    { toLinearMap := radialParallelLinearMap (U := U) h b v (h0.1.trans h0.2) hseg t
       norm_map' := fun a ↦ by
         apply (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).mp
         simpa only [radialParallelLinearMap_apply, real_inner_self_eq_norm_sq] using
-          h.inner_radialParallel b v hlr hseg h0 a a ht }
+          h.inner_radialParallel b v hseg h0 a a ht }
   exact LinearIsometryEquiv.ofSurjective P
     ((LinearMap.injective_iff_surjective_of_finrank_eq_finrank (f := P.toLinearMap)
       ((TauCeti.finrank_tangentSpace (I := I) p).trans
@@ -381,10 +377,10 @@ def radialParallelIsometry (h : IsNormalDomain I M p U)
 /-- The isometry equivalence acts by the constructed parallel transport map. -/
 theorem radialParallelIsometry_apply (h : IsNormalDomain I M p U)
     (b : OrthonormalBasis ι ℝ (TangentSpace I p)) (v : TangentSpace I p)
-    {l r : ℝ} (hlr : l < r) (hseg : ∀ t ∈ Icc l r, t • v ∈ U) (h0 : 0 ∈ Icc l r)
+    {l r : ℝ} (hseg : ∀ t ∈ Icc l r, t • v ∈ U) (h0 : 0 ∈ Icc l r)
     {t : ℝ} (ht : t ∈ Icc l r) (a : TangentSpace I p) :
-    h.radialParallelIsometry b v hlr hseg h0 ht a =
-      radialParallelLinearMap (U := U) h b v hlr.le hseg t a := by rfl
+    h.radialParallelIsometry b v hseg h0 ht a =
+      radialParallelLinearMap (U := U) h b v (h0.1.trans h0.2) hseg t a := by rfl
 
 /-- The reconstructed radial parallel field is smooth as a map into the tangent bundle. -/
 theorem contMDiffAt_radialParallelLinearMap_apply (h : IsNormalDomain I M p U)
@@ -441,47 +437,53 @@ theorem radialFrameCoordinates_apply (h : IsNormalDomain I M p U)
       ∑ i, ⟪h.radialParallelLinearMap b v hlr hseg t (b i), x⟫_ℝ • b i := by
   simp [radialFrameCoordinates]
 
+/-- The radial frame coordinates are adjoint to the radial transport map, at every parameter. -/
+theorem inner_radialFrameCoordinates_left (h : IsNormalDomain I M p U)
+    (b : OrthonormalBasis ι ℝ (TangentSpace I p)) (v : TangentSpace I p)
+    {l r : ℝ} (hlr : l ≤ r) (hseg : ∀ s ∈ Icc l r, s • v ∈ U) (t : ℝ)
+    (x : TangentSpace I (riemannianExp I M p (t • v))) (a : TangentSpace I p) :
+    ⟪h.radialFrameCoordinates b v hlr hseg t x, a⟫_ℝ =
+      ⟪x, h.radialParallelLinearMap b v hlr hseg t a⟫_ℝ := by
+  conv_rhs => rw [← b.sum_repr' a]
+  simp only [radialFrameCoordinates_apply, map_sum, map_smul, sum_inner, inner_sum,
+    real_inner_smul_left, real_inner_smul_right]
+  exact Finset.sum_congr rfl fun i _ ↦ by rw [mul_comm, real_inner_comm x]
+
 /-- On a segment containing zero, radial coordinates are inverse parallel transport. -/
 theorem radialFrameCoordinates_eq_symm (h : IsNormalDomain I M p U)
     (b : OrthonormalBasis ι ℝ (TangentSpace I p)) (v : TangentSpace I p)
-    {l r : ℝ} (hlr : l < r) (hseg : ∀ s ∈ Icc l r, s • v ∈ U)
+    {l r : ℝ} (hseg : ∀ s ∈ Icc l r, s • v ∈ U)
     (h0 : 0 ∈ Icc l r) {t : ℝ} (ht : t ∈ Icc l r)
     (x : TangentSpace I (riemannianExp I M p (t • v))) :
-    h.radialFrameCoordinates b v hlr.le hseg t x =
-      (h.radialParallelIsometry b v hlr hseg h0 ht).symm x := by
-  let e := h.radialParallelIsometry b v hlr hseg h0 ht
-  rw [radialFrameCoordinates_apply]
-  have he (i : ι) :
-      ⟪h.radialParallelLinearMap b v hlr.le hseg t (b i), x⟫_ℝ =
-        ⟪b i, e.symm x⟫_ℝ := by
-    rw [← h.radialParallelIsometry_apply b v hlr hseg h0 ht]
-    exact e.inner_map_eq_flip (b i) x
-  simp only [he]
-  exact b.sum_repr' _
+    h.radialFrameCoordinates b v (h0.1.trans h0.2) hseg t x =
+      (h.radialParallelIsometry b v hseg h0 ht).symm x := by
+  refine ext_inner_right ℝ fun a ↦ ?_
+  rw [h.inner_radialFrameCoordinates_left, ← h.radialParallelIsometry_apply b v hseg h0 ht]
+  exact ((h.radialParallelIsometry b v hseg h0 ht).symm.inner_map_eq_flip x a).symm
 
 /-- Parallel transport reconstructs a tangent vector from its radial coordinates. -/
 @[simp]
 theorem radialParallelLinearMap_radialFrameCoordinates (h : IsNormalDomain I M p U)
     (b : OrthonormalBasis ι ℝ (TangentSpace I p)) (v : TangentSpace I p)
-    {l r : ℝ} (hlr : l < r) (hseg : ∀ s ∈ Icc l r, s • v ∈ U)
+    {l r : ℝ} (hseg : ∀ s ∈ Icc l r, s • v ∈ U)
     (h0 : 0 ∈ Icc l r) {t : ℝ} (ht : t ∈ Icc l r)
     (x : TangentSpace I (riemannianExp I M p (t • v))) :
-    h.radialParallelLinearMap b v hlr.le hseg t
-      (h.radialFrameCoordinates b v hlr.le hseg t x) = x := by
-  rw [h.radialFrameCoordinates_eq_symm b v hlr hseg h0 ht,
-    ← h.radialParallelIsometry_apply b v hlr hseg h0 ht]
-  exact (h.radialParallelIsometry b v hlr hseg h0 ht).apply_symm_apply x
+    h.radialParallelLinearMap b v (h0.1.trans h0.2) hseg t
+      (h.radialFrameCoordinates b v (h0.1.trans h0.2) hseg t x) = x := by
+  rw [h.radialFrameCoordinates_eq_symm b v hseg h0 ht,
+    ← h.radialParallelIsometry_apply b v hseg h0 ht]
+  exact (h.radialParallelIsometry b v hseg h0 ht).apply_symm_apply x
 
 /-- Radial coordinates preserve the norm on the prescribed segment. -/
 @[simp]
 theorem norm_radialFrameCoordinates (h : IsNormalDomain I M p U)
     (b : OrthonormalBasis ι ℝ (TangentSpace I p)) (v : TangentSpace I p)
-    {l r : ℝ} (hlr : l < r) (hseg : ∀ s ∈ Icc l r, s • v ∈ U)
+    {l r : ℝ} (hseg : ∀ s ∈ Icc l r, s • v ∈ U)
     (h0 : 0 ∈ Icc l r) {t : ℝ} (ht : t ∈ Icc l r)
     (x : TangentSpace I (riemannianExp I M p (t • v))) :
-    ‖h.radialFrameCoordinates b v hlr.le hseg t x‖ = ‖x‖ := by
-  rw [h.radialFrameCoordinates_eq_symm b v hlr hseg h0 ht]
-  exact (h.radialParallelIsometry b v hlr hseg h0 ht).symm.norm_map x
+    ‖h.radialFrameCoordinates b v (h0.1.trans h0.2) hseg t x‖ = ‖x‖ := by
+  rw [h.radialFrameCoordinates_eq_symm b v hseg h0 ht]
+  exact (h.radialParallelIsometry b v hseg h0 ht).symm.norm_map x
 
 /-- Differentiating radial-frame components is covariant differentiation of the field.
 The frame derivative vanishes because this is the constructed parallel frame. -/
@@ -520,12 +522,13 @@ theorem hasDerivAt_radialFrameCoordinates (h : IsNormalDomain I M p U)
 /-- Radial parallel transport carries the initial radial vector to the geodesic velocity. -/
 theorem radialParallelLinearMap_radial (h : IsNormalDomain I M p U)
     (b : OrthonormalBasis ι ℝ (TangentSpace I p)) (v : TangentSpace I p)
-    {l r : ℝ} (hlr : l < r) (hseg : ∀ t ∈ Icc l r, t • v ∈ U) (h0 : 0 ∈ Icc l r)
+    {l r : ℝ} (hseg : ∀ t ∈ Icc l r, t • v ∈ U) (h0 : 0 ∈ Icc l r)
     {t : ℝ} (ht : t ∈ Icc l r) :
-    h.radialParallelLinearMap b v hlr.le hseg t v =
+    h.radialParallelLinearMap b v (h0.1.trans h0.2) hseg t v =
       curveVelocity I (fun s : ℝ ↦ riemannianExp I M p (s • v)) t := by
+  have hlr : l ≤ r := h0.1.trans h0.2
   let γ := fun s : ℝ ↦ riemannianExp I M p (s • v)
-  let P := fun s : ℝ ↦ h.radialParallelLinearMap b v hlr.le hseg s v
+  let P := fun s : ℝ ↦ h.radialParallelLinearMap b v hlr hseg s v
   have hgeoeq : γ = maximalGeodesic I M p v := funext (riemannianExp_smul p v)
   have hgeo := (isGeodesicCurveOnFrom_maximalGeodesic (I := I) p v).isGeodesicCurveOn
   rw [← hgeoeq] at hgeo
@@ -537,7 +540,7 @@ theorem radialParallelLinearMap_radial (h : IsNormalDomain I M p U)
   have hPcoord (s : ℝ) (hs : s ∈ Icc l r) :
       DifferentiableAt ℝ (sectionCoord ℝ (F := E) γ P (γ s)) s :=
     differentiableAt_sectionCoord γ P
-      ((h.contMDiffAt_radialParallelLinearMap_apply b v hlr.le hseg v
+      ((h.contMDiffAt_radialParallelLinearMap_apply b v hlr hseg v
         (hseg s hs)).mdifferentiableAt (by simp))
       (FiberBundle.mem_baseSet_trivializationAt E (TangentSpace I) (γ s))
   have hVcoord (s : ℝ) (hs : s ∈ Icc l r) :
@@ -546,10 +549,10 @@ theorem radialParallelLinearMap_radial (h : IsNormalDomain I M p U)
       isOpen_geodesicInterval (hmem s hs)
   have hP (s : ℝ) (hs : s ∈ Icc l r) : alongCurve (leviCivitaConnection I M) γ P s = 0 := by
     have hexp : P = fun u ↦ b.normalFrameExpansion (U := U) (γ u)
-        (h.radialParallelCoefficients b v hlr.le hseg u v) :=
-      funext fun u ↦ h.radialParallelLinearMap_apply b v hlr.le hseg u v
+        (h.radialParallelCoefficients b v hlr hseg u v) :=
+      funext fun u ↦ h.radialParallelLinearMap_apply b v hlr hseg u v
     rw [hexp]
-    exact h.alongCurve_radialParallel_eq_zero b v hlr.le hseg v hs
+    exact h.alongCurve_radialParallel_eq_zero b v hlr hseg v hs
   have hV (s : ℝ) (hs : s ∈ Icc l r) :
       alongCurve (leviCivitaConnection I M) γ (curveVelocity I γ) s = 0 := by
     simpa only [acceleration_def] using
@@ -557,33 +560,33 @@ theorem radialParallelLinearMap_radial (h : IsNormalDomain I M p U)
   apply (isMetricCompatible_leviCivitaConnection I).eq_of_alongCurve_eq_zero
     isPreconnected_Icc hγ hPcoord hVcoord hP hV h0 ht
   dsimp only [P, γ]
-  rw [h.radialParallelLinearMap_apply_zero b v hlr.le hseg v]
+  rw [h.radialParallelLinearMap_apply_zero b v hlr hseg v]
   exact (curveVelocity_riemannianExp_smul_zero p v).symm
 
 /-- Parallel transport preserves the component in the radial velocity direction. -/
 theorem inner_radialParallelLinearMap_curveVelocity (h : IsNormalDomain I M p U)
     (b : OrthonormalBasis ι ℝ (TangentSpace I p)) (v a : TangentSpace I p)
-    {l r : ℝ} (hlr : l < r) (hseg : ∀ t ∈ Icc l r, t • v ∈ U) (h0 : 0 ∈ Icc l r)
+    {l r : ℝ} (hseg : ∀ t ∈ Icc l r, t • v ∈ U) (h0 : 0 ∈ Icc l r)
     {t : ℝ} (ht : t ∈ Icc l r) :
-    ⟪h.radialParallelLinearMap b v hlr.le hseg t a,
+    ⟪h.radialParallelLinearMap b v (h0.1.trans h0.2) hseg t a,
       curveVelocity I (fun s : ℝ ↦ riemannianExp I M p (s • v)) t⟫_ℝ = ⟪a, v⟫_ℝ := by
-  rw [← h.radialParallelLinearMap_radial b v hlr hseg h0 ht]
+  rw [← h.radialParallelLinearMap_radial b v hseg h0 ht]
   simpa only [radialParallelLinearMap_apply] using
-    h.inner_radialParallel b v hlr hseg h0 a v ht
+    h.inner_radialParallel b v hseg h0 a v ht
 
 /-- Radial parallel transport restricts to an isometry between the transverse tangent spaces. -/
 def radialTransverseIsometry (h : IsNormalDomain I M p U)
     (b : OrthonormalBasis ι ℝ (TangentSpace I p)) (v : TangentSpace I p) {r t : ℝ}
-    (hr : 0 < r) (hseg : ∀ u ∈ Icc 0 r, u • v ∈ U)
-    (htseg : t ∈ Icc 0 r) :
+    (hseg : ∀ u ∈ Icc 0 r, u • v ∈ U) (htseg : t ∈ Icc 0 r) :
     (ℝ ∙ v)ᗮ ≃ₗᵢ[ℝ] (ℝ ∙ curveVelocity I (fun u : ℝ ↦ riemannianExp I M p (u • v)) t)ᗮ := by
-  let e := h.radialParallelIsometry b v hr hseg ⟨le_rfl, hr.le⟩ htseg
+  have h0 : 0 ∈ Icc 0 r := ⟨le_rfl, htseg.1.trans htseg.2⟩
+  let e := h.radialParallelIsometry b v hseg h0 htseg
   have hev : e v = curveVelocity I (fun u : ℝ ↦ riemannianExp I M p (u • v)) t := by
     calc
-      e v = h.radialParallelLinearMap b v hr.le hseg t v :=
-        h.radialParallelIsometry_apply b v hr hseg ⟨le_rfl, hr.le⟩ htseg v
+      e v = h.radialParallelLinearMap b v (htseg.1.trans htseg.2) hseg t v :=
+        h.radialParallelIsometry_apply b v hseg h0 htseg v
       _ = curveVelocity I (fun u : ℝ ↦ riemannianExp I M p (u • v)) t :=
-        h.radialParallelLinearMap_radial b v hr hseg ⟨le_rfl, hr.le⟩ htseg
+        h.radialParallelLinearMap_radial b v hseg h0 htseg
   have hmap : (ℝ ∙ v)ᗮ.map (e.toLinearEquiv : TangentSpace I p →ₗ[ℝ]
       TangentSpace I (riemannianExp I M p (t • v))) =
       (ℝ ∙ curveVelocity I (fun u : ℝ ↦ riemannianExp I M p (u • v)) t)ᗮ := by
@@ -596,14 +599,13 @@ def radialTransverseIsometry (h : IsNormalDomain I M p U)
 /-- The transverse isometry acts by the ambient radial parallel transport. -/
 theorem radialTransverseIsometry_apply (h : IsNormalDomain I M p U)
     (b : OrthonormalBasis ι ℝ (TangentSpace I p)) (v : TangentSpace I p)
-    {r t : ℝ} (hr : 0 < r)
-    (hseg : ∀ u ∈ Icc 0 r, u • v ∈ U) (htseg : t ∈ Icc 0 r)
+    {r t : ℝ} (hseg : ∀ u ∈ Icc 0 r, u • v ∈ U) (htseg : t ∈ Icc 0 r)
     (a : (ℝ ∙ v)ᗮ) :
-    (h.radialTransverseIsometry b v hr hseg htseg a :
+    (h.radialTransverseIsometry b v hseg htseg a :
       TangentSpace I (riemannianExp I M p (t • v))) =
-        h.radialParallelLinearMap b v hr.le hseg t a := by
+        h.radialParallelLinearMap b v (htseg.1.trans htseg.2) hseg t a := by
   simp only [radialTransverseIsometry, LinearIsometryEquiv.trans_apply]
-  exact h.radialParallelIsometry_apply b v hr hseg ⟨le_rfl, hr.le⟩ htseg a
+  exact h.radialParallelIsometry_apply b v hseg ⟨le_rfl, htseg.1.trans htseg.2⟩ htseg a
 
 /-- Radial parallel transport is independent of the auxiliary orthonormal basis and the
 prescribed segment: transports on two segments containing `0` agree at every common parameter. -/
@@ -679,26 +681,25 @@ theorem radialParallelCoefficients_eq_of_mem (h : IsNormalDomain I M p U)
 parameter. -/
 theorem radialParallelIsometry_eq_of_mem (h : IsNormalDomain I M p U)
     (b : OrthonormalBasis ι ℝ (TangentSpace I p)) (v : TangentSpace I p)
-    {l r l' r' : ℝ} (hlr : l < r) (hseg : ∀ t ∈ Icc l r, t • v ∈ U) (h0 : 0 ∈ Icc l r)
-    (hlr' : l' < r') (hseg' : ∀ t ∈ Icc l' r', t • v ∈ U) (h0' : 0 ∈ Icc l' r')
+    {l r l' r' : ℝ} (hseg : ∀ t ∈ Icc l r, t • v ∈ U) (h0 : 0 ∈ Icc l r)
+    (hseg' : ∀ t ∈ Icc l' r', t • v ∈ U) (h0' : 0 ∈ Icc l' r')
     {t : ℝ} (ht : t ∈ Icc l r) (ht' : t ∈ Icc l' r') :
-    h.radialParallelIsometry b v hlr hseg h0 ht = h.radialParallelIsometry b v hlr' hseg' h0' ht' :=
+    h.radialParallelIsometry b v hseg h0 ht = h.radialParallelIsometry b v hseg' h0' ht' :=
   LinearIsometryEquiv.ext fun a ↦ by
     rw [radialParallelIsometry_apply, radialParallelIsometry_apply]
-    exact h.radialParallelLinearMap_eq_of_mem b b v hlr.le hseg h0 hlr'.le hseg' h0' ht ht' a
+    exact h.radialParallelLinearMap_eq_of_mem b b v _ hseg h0 _ hseg' h0' ht ht' a
 
 /-- The transverse isometries for two radial segments `Icc 0 r` and `Icc 0 r'` agree at every
 common parameter. -/
 theorem radialTransverseIsometry_eq_of_mem (h : IsNormalDomain I M p U)
     (b : OrthonormalBasis ι ℝ (TangentSpace I p)) (v : TangentSpace I p) {r r' t : ℝ}
-    (hr : 0 < r) (hseg : ∀ u ∈ Icc 0 r, u • v ∈ U) (htseg : t ∈ Icc 0 r)
-    (hr' : 0 < r') (hseg' : ∀ u ∈ Icc 0 r', u • v ∈ U) (htseg' : t ∈ Icc 0 r') :
-    h.radialTransverseIsometry b v hr hseg htseg =
-      h.radialTransverseIsometry b v hr' hseg' htseg' :=
+    (hseg : ∀ u ∈ Icc 0 r, u • v ∈ U) (htseg : t ∈ Icc 0 r)
+    (hseg' : ∀ u ∈ Icc 0 r', u • v ∈ U) (htseg' : t ∈ Icc 0 r') :
+    h.radialTransverseIsometry b v hseg htseg = h.radialTransverseIsometry b v hseg' htseg' :=
   LinearIsometryEquiv.ext fun a ↦ Subtype.ext <| by
     rw [radialTransverseIsometry_apply, radialTransverseIsometry_apply]
-    exact h.radialParallelLinearMap_eq_of_mem b b v hr.le hseg ⟨le_rfl, hr.le⟩ hr'.le hseg'
-      ⟨le_rfl, hr'.le⟩ htseg htseg' a
+    exact h.radialParallelLinearMap_eq_of_mem b b v _ hseg ⟨le_rfl, htseg.1.trans htseg.2⟩ _ hseg'
+      ⟨le_rfl, htseg'.1.trans htseg'.2⟩ htseg htseg' a
 
 /-- If `(t - τ) • v ∈ U` on `[l, r]` in a normal domain `U` and `τ ∈ [l, r]`, every
 vector at `p` extends to a field along `t ↦ exp_p ((t - τ) • v)` with that value at `τ`,

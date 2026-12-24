@@ -97,15 +97,15 @@ back to the initial tangent space by inverse radial parallel transport. -/
 theorem radialExponentialCoframe_apply_eq_radialParallelIsometry_symm {x : V}
     (hx : x ∈ U) (w : V) :
     h.radialExponentialCoframe b x w =
-      (h.radialParallelIsometry b x zero_lt_one (h.smul_mem_Icc hx)
+      (h.radialParallelIsometry b x (h.smul_mem_Icc hx)
         (left_mem_Icc.mpr zero_le_one) (right_mem_Icc.mpr zero_le_one)).symm
         (mfderiv 𝓘(ℝ, V) I (riemannianExp I M p) ((1 : ℝ) • x) w) := by
   let h0 : (0 : ℝ) ∈ Icc 0 1 := left_mem_Icc.mpr zero_le_one
   let h1 : (1 : ℝ) ∈ Icc 0 1 := right_mem_Icc.mpr zero_le_one
   have hpos := DFunLike.congr_fun
     (h.radialJacobiPosition_eq_smul_radialExponentialCoframe b x (h.smul_mem_Icc hx) h0 h1) w
-  rw [radialJacobiPosition_apply, h.radialFrameCoordinates_eq_symm b x zero_lt_one
-    (h.smul_mem_Icc hx) h0 h1, smul_apply] at hpos
+  rw [radialJacobiPosition_apply,
+    h.radialFrameCoordinates_eq_symm b x (h.smul_mem_Icc hx) h0 h1, smul_apply] at hpos
   simpa only [one_smul] using hpos.symm
 
 /-- The coframe preserves the pulled-back metric on the normal domain. -/
@@ -116,7 +116,7 @@ theorem riemannianExpPullbackMetric_eq_bilinearComp_radialExponentialCoframe {x 
         (h.radialExponentialCoframe b x) := by
   let h0 : (0 : ℝ) ∈ Icc 0 1 := left_mem_Icc.mpr zero_le_one
   let h1 : (1 : ℝ) ∈ Icc 0 1 := right_mem_Icc.mpr zero_le_one
-  let P := h.radialParallelIsometry b x zero_lt_one (h.smul_mem_Icc hx) h0 h1
+  let P := h.radialParallelIsometry b x (h.smul_mem_Icc hx) h0 h1
   ext u v
   rw [ContinuousLinearMap.bilinearComp_apply, innerSL_apply_apply,
     h.radialExponentialCoframe_apply_eq_radialParallelIsometry_symm b hx u,

@@ -90,18 +90,18 @@ theorem norm_iteratedFDeriv_riemannianExpPullbackMetric_le_of_radialExponentialC
 /-- On a valid open family of normal segments, if the ray-parameter jets of the Jacobi
 curvature coefficient at `x` through order `n` have norm at most `C` for every time in
 `[0, 1]`, then the order-`n` coframe jet has norm at most `exp (2 ^ n * max 1 C)`. -/
-theorem norm_iteratedFDeriv_radialExponentialCoframe_le {l r : ℝ} (hlr : l < r)
+theorem norm_iteratedFDeriv_radialExponentialCoframe_le {l r : ℝ} (hlr : l ≤ r)
     (n : ℕ) {W : Set (ℝ × V)} (hW : IsOpen W)
     {x : V} (hxW : ∀ s ∈ Icc (0 : ℝ) 1, (s, x) ∈ W)
     (hWtime : ∀ z ∈ W, z.1 ∈ Icc l r)
     (hWseg : ∀ z ∈ W, ∀ s ∈ Icc l r, s • z.2 ∈ U)
     {C : ℝ} (hbound : ∀ j ≤ n, ∀ s ∈ Icc (0 : ℝ) 1,
-      ‖iteratedFDeriv ℝ j (fun q ↦ h.radialJacobiCurvatureFamily b hlr.le (s, q)) x‖ ≤ C) :
+      ‖iteratedFDeriv ℝ j (fun q ↦ h.radialJacobiCurvatureFamily b hlr (s, q)) x‖ ≤ C) :
     ‖iteratedFDeriv ℝ n (h.radialExponentialCoframe b) x‖ ≤
       Real.exp (2 ^ n * max 1 C) := by
   have h0 := hWtime _ (hxW 0 (left_mem_Icc.mpr zero_le_one))
   have hx1 := hxW 1 (right_mem_Icc.mpr zero_le_one)
-  have hsame : (fun y ↦ h.radialJacobiPositionFamily b hlr.le (1, y)) =ᶠ[𝓝 x]
+  have hsame : (fun y ↦ h.radialJacobiPositionFamily b hlr (1, y)) =ᶠ[𝓝 x]
       h.radialExponentialCoframe b := by
     have hc : Continuous (fun y : V ↦ ((1 : ℝ), y)) := continuous_const.prodMk continuous_id
     filter_upwards [hc.continuousAt.preimage_mem_nhds (hW.mem_nhds hx1)] with y hy
@@ -120,12 +120,12 @@ theorem norm_iteratedFDeriv_radialExponentialCoframe_le {l r : ℝ} (hlr : l < r
 `n` yields a bound for the order-`n` jet of the metric in exponential coordinates. The bound
 depends only on `n` and `C`, so it is uniform over normal domains satisfying the same estimates. -/
 theorem norm_iteratedFDeriv_riemannianExpPullbackMetric_le_of_radialJacobiCurvatureFamily
-    {l r : ℝ} (hlr : l < r) (n : ℕ) {W : Set (ℝ × V)} (hW : IsOpen W)
+    {l r : ℝ} (hlr : l ≤ r) (n : ℕ) {W : Set (ℝ × V)} (hW : IsOpen W)
     {x : V} (hxW : ∀ s ∈ Icc (0 : ℝ) 1, (s, x) ∈ W)
     (hWtime : ∀ z ∈ W, z.1 ∈ Icc l r)
     (hWseg : ∀ z ∈ W, ∀ s ∈ Icc l r, s • z.2 ∈ U)
     {C : ℝ} (hbound : ∀ j ≤ n, ∀ s ∈ Icc (0 : ℝ) 1,
-      ‖iteratedFDeriv ℝ j (fun q ↦ h.radialJacobiCurvatureFamily b hlr.le (s, q)) x‖ ≤ C) :
+      ‖iteratedFDeriv ℝ j (fun q ↦ h.radialJacobiCurvatureFamily b hlr (s, q)) x‖ ≤ C) :
     -- As in the coframe estimate, nested operator-norm inference needs the target instances first.
     letI := OperatorNorm.bilinearGroup (X := V)
     letI := OperatorNorm.bilinearSpace (X := V)
@@ -159,10 +159,10 @@ theorem norm_riemannianExpPullbackMetric_le_of_riemannCurvatureNorm_le
     have hj0 : j = 0 := Nat.eq_zero_of_le_zero hj
     rw [hj0, norm_iteratedFDeriv_zero,
       h.radialJacobiCurvatureFamily_eq b hlr.le (z := (s, x)) hsx]
-    exact (h.norm_radialJacobiCurvature_le b hlr hzero hsx (htime _ (hxW s hs))).trans
+    exact (h.norm_radialJacobiCurvature_le b hzero hsx (htime _ (hxW s hs))).trans
       (mul_le_mul_of_nonneg_right (hC s hs) (sq_nonneg _))
   simpa only [norm_iteratedFDeriv_zero, pow_zero, one_mul] using
     h.norm_iteratedFDeriv_riemannianExpPullbackMetric_le_of_radialJacobiCurvatureFamily
-      b hlr 0 hW hxW htime hseg hcoef
+      b hlr.le 0 hW hxW htime hseg hcoef
 
 end TauCeti.Manifold.IsNormalDomain

@@ -88,21 +88,24 @@ private def radialJacobiCompression (h : IsNormalDomain I M p U) {r : ℝ} (hr :
       hasDerivWithinAt_position := fun s hs ↦
         (h.hasDerivAt_compression_radialJacobiPosition b v hr.le hseg hs).hasDerivWithinAt
       continuousOn_velocity := fun s hs ↦
-        let hd := h.hasDerivAt_compression_radialJacobiVelocity b v hr hseg h0 hs
+        let hd := h.hasDerivAt_compression_radialJacobiVelocity b v hseg h0 hs
         hd.continuousAt.continuousWithinAt
       hasDerivWithinAt_velocity := fun s hs ↦
-        (h.hasDerivAt_compression_radialJacobiVelocity b v hr hseg h0
+        (h.hasDerivAt_compression_radialJacobiVelocity b v hseg h0
           (Ioo_subset_Icc_self hs)).hasDerivWithinAt
-      isSymmetric_curvature := fun s hs ↦ ContinuousLinearMap.isSymmetric_compression Wv.subtypeL
-        (h.isSymmetric_radialJacobiCurvature b v hr hseg h0 (Ioo_subset_Icc_self hs))
+      isSymmetric_curvature := fun s _ ↦ ContinuousLinearMap.isSymmetric_compression Wv.subtypeL
+        (h.isSymmetric_radialJacobiCurvature b v hr.le hseg s)
       position_zero := by
         simp only [h.radialJacobiPosition_zero, ContinuousLinearMap.compression_zero]
       velocity_zero := ?_
       isInvertible_position := fun s hs ↦
-        h.isInvertible_compression_radialJacobiPosition b v hr hseg ⟨hs.1, hs.2.le⟩
+        h.isInvertible_compression_radialJacobiPosition b v hseg h0
+          (Ioo_subset_Icc_self hs) hs.1.ne'
       trace_curvature := fun s hs ↦
-        h.trace_compression_radialJacobiCurvature b v hr hseg h0 (Ioo_subset_Icc_self hs)
-      normDet_position := fun s hs ↦ h.normDet_compression_radialJacobiPosition b v hr hseg hs }
+        h.trace_compression_radialJacobiCurvature b v hseg h0 (Ioo_subset_Icc_self hs)
+      normDet_position := fun s hs ↦ by
+        simpa only [abs_of_pos hs.1] using
+          h.normDet_compression_radialJacobiPosition b v hseg h0 (Ioc_subset_Icc_self hs) }
   rw [h.radialJacobiVelocity_zero]
   simpa only [ContinuousLinearMap.one_def, Submodule.subtypeₗᵢ_toContinuousLinearMap] using
     ContinuousLinearMap.compression_one Wv.subtypeₗᵢ

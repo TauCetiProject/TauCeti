@@ -65,7 +65,7 @@ theorem IsNormalDomain.inner_alongCurveWithin_self_le_curvatureCotangent_mul_nor
   · simp [hV0]
   have hseg := h.smul_mem_Icc_of_smul_mem hTpos hTv
   let b := stdOrthonormalBasis ℝ (TangentSpace I p)
-  let e := h.radialParallelIsometry b v hTpos hseg (left_mem_Icc.mpr hT)
+  let e := h.radialParallelIsometry b v hseg (left_mem_Icc.mpr hT)
     (right_mem_Icc.mpr hT)
   let a := e.symm (V T)
   let P := fun t ↦ h.radialParallelLinearMap b v hT hseg t a
@@ -100,7 +100,7 @@ theorem IsNormalDomain.inner_alongCurveWithin_self_le_curvatureCotangent_mul_nor
     simpa only [P, radialParallelLinearMap_apply] using
       h.alongCurve_radialParallel_eq_zero b v hT hseg a ht
   have hPT : P T = V T :=
-    (h.radialParallelIsometry_apply b v hTpos hseg (left_mem_Icc.mpr hT)
+    (h.radialParallelIsometry_apply b v hseg (left_mem_Icc.mpr hT)
       (right_mem_Icc.mpr hT) a).symm.trans (e.apply_symm_apply (V T))
   have hs' : uIcc 0 T ⊆ s := by rwa [uIcc_of_le hT]
   simpa only [sub_zero] using
