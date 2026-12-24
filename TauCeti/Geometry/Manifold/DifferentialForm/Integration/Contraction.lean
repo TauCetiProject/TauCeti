@@ -22,7 +22,7 @@ field of tangent vectors with `ι_X σ = df` and `ι_X κ = 0`. For every one-fo
 
 `∫ α(X) σ ^ (m + 1) ∧ κ = (m + 1) ∫ f σ ^ m ∧ dα ∧ κ`
 
-(`TauCeti.exists_integralTopForm_apply_smul_wedgePow_succ_wedge_eq`). Indeed
+(`TauCeti.integralTopForm_apply_smul_wedgePow_succ_wedge_eq`). Indeed
 `α ∧ σ ^ (m + 1) ∧ κ` vanishes for degree reasons, so contracting it with `X` gives
 `α(X) σ ^ (m + 1) ∧ κ = (m + 1) α ∧ df ∧ σ ^ m ∧ κ`, and Stokes' theorem moves the derivative from
 `f` to `α`. No regularity of `X` is needed.
@@ -33,12 +33,12 @@ trades a derivative of `φ` for a factor of the curvature `dα`. This is the mec
 piecewise polynomial behaviour of the pushforward of the Liouville measure along `μ`.
 
 The two sides are integrals of forms of the equal degrees `2 (m + 1) + q` and `2 m + (2 + q)`, so
-they refer to two orientations, the second being the reindexing of the first; the statement asserts
-the existence of the second.
+they refer to two orientations: the second is the reindexing of the first along the identification
+of the index types (`TauCeti.Manifold.Orientation.reindex`).
 
 ## Main results
 
-* `TauCeti.exists_integralTopForm_apply_smul_wedgePow_succ_wedge_eq`: the integration by parts
+* `TauCeti.integralTopForm_apply_smul_wedgePow_succ_wedge_eq`: the integration by parts
   formula.
 
 ## References
@@ -106,18 +106,18 @@ variable [IsManifold I ∞ M] [T2Space M] [SigmaCompactSpace M] [BoundarylessMan
 closed `q`-form on an oriented manifold of dimension `2 (m + 1) + q`, `f` a compactly supported
 smooth function, and `X` a field of tangent vectors with `ι_X σ = df` such that `κ` vanishes as soon
 as one of its arguments is `X`. Then for every one-form `α`
-`∫ α(X) σ ^ (m + 1) ∧ κ = (m + 1) ∫ f σ ^ m ∧ (dα ∧ κ)`. The orientation `o'` on the right is `o`,
-read in the degree `2 m + (2 + q)`. -/
-theorem exists_integralTopForm_apply_smul_wedgePow_succ_wedge_eq {m q : ℕ}
+`∫ α(X) σ ^ (m + 1) ∧ κ = (m + 1) ∫ f σ ^ m ∧ (dα ∧ κ)`. The orientation on the right is `o`, read
+in the degree `2 m + (2 + q)`. -/
+theorem integralTopForm_apply_smul_wedgePow_succ_wedge_eq {m q : ℕ}
     (o : Manifold.Orientation I M (Fin (2 * (m + 1) + q))) (α : SmoothForm I M ℝ 1)
     {σ : SmoothForm I M ℝ 2} (hσ : σ ∈ closedForms I M 2) {κ : SmoothForm I M ℝ q}
     (hκ : κ ∈ closedForms I M q) (f : C^∞⟮I, M; ℝ⟯) (hf : HasCompactSupport f)
     {X : ∀ x : M, TangentSpace I x} (hX : ∀ x v, σ.val x ![X x, v] = mfderiv I 𝓘(ℝ) f x v)
     (hκX : ∀ x v i, v i = X x → κ.val x v = 0) :
-    ∃ o' : Manifold.Orientation I M (Fin (2 * m + (2 + q))),
-      integralTopForm o (fun x ↦ α.val x ![X x] •
-          (SmoothForm.wedge (σ.wedgePow (m + 1)) κ).val x) =
-        (m + 1) * integralTopForm o' (fun x ↦ f x •
+    integralTopForm o (fun x ↦ α.val x ![X x] •
+        (SmoothForm.wedge (σ.wedgePow (m + 1)) κ).val x) =
+      (m + 1) * integralTopForm
+        (o.reindex (finCongr (show 2 * (m + 1) + q = 2 * m + (2 + q) by omega))) (fun x ↦ f x •
           (SmoothForm.wedge (σ.wedgePow m) (SmoothForm.wedge (mextDerivₗ I 1 α) κ)).val x) := by
   -- With `θ = σ ^ m ∧ κ`, the left integrand is `(m + 1) α ∧ d(f θ)`.
   set θ := SmoothForm.wedge (σ.wedgePow m) κ
@@ -129,7 +129,9 @@ theorem exists_integralTopForm_apply_smul_wedgePow_succ_wedge_eq {m q : ℕ}
   have h₃ : 1 + 1 + (2 * m + q) = 2 * m + (2 + q) := by omega
   let o₁ := o.reindex (finCongr h₁)
   let o₂ := o₁.reindex (finCongr h₂)
-  refine ⟨o₂.reindex (finCongr h₃), ?_⟩
+  have ho : o.reindex (finCongr (h₁.trans (h₂.trans h₃))) = o₂.reindex (finCongr h₃) := by
+    simp only [o₁, o₂, Manifold.Orientation.reindex_reindex]
+    rfl
   have hd (x) (v : Fin (2 * m + q + 1) → TangentSpace I x) :=
     mextDeriv_funSMul_val_apply f (hX x) hθ v
   have hleft : integralTopForm o (fun x ↦ α.val x ![X x] •
@@ -148,7 +150,7 @@ theorem exists_integralTopForm_apply_smul_wedgePow_succ_wedge_eq {m q : ℕ}
     refine h.trans (congrArg _ ?_)
     rw [one_smul, wedge_val_apply, SmoothForm.wedgePow_apply] at hr
     exact hr.symm
-  rw [hleft, integralTopForm_smul,
+  rw [ho, hleft, integralTopForm_smul,
     integralTopForm_wedge_mextDeriv o₁ (α.isSmoothForm.of_le (by simp))
     ((SmoothForm.funSMulₗ f θ).isSmoothForm.of_le (by simp))
     (hf.isCompact.of_isClosed_subset (isClosed_tsupport _)

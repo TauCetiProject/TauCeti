@@ -180,7 +180,8 @@ private theorem exists_apply_fundamentalVectorField_eq_neg_and_verticalDegreeLT
 /-- **Trading a derivative for a curvature.** If the action is locally free, then for a smooth
 function `ψ` on `𝔤*` with `ψ ∘ μ` compactly supported, a direction `ν ∈ 𝔤*` and a closed horizontal
 form `κ`, there is a closed horizontal form `κ'`, namely `d⟨ν, A⟩ ∧ κ` for a connection form `A`,
-with `∫ (∂_ν ψ)(μ) σᵐ⁺¹ ∧ κ = -(m + 1) ∫ ψ(μ) σᵐ ∧ κ'`. -/
+with `∫ (∂_ν ψ)(μ) σᵐ⁺¹ ∧ κ = -(m + 1) ∫ ψ(μ) σᵐ ∧ κ'`. The orientation on the right is the given
+one, read in the degree `2 m + (2 + q)`. -/
 private theorem exists_integralTopForm_fderiv_smul_wedgePow_succ_wedge_eq
     [T2Space M] [SigmaCompactSpace M] (h : σ.HamiltonianTorusData μ)
     (hσ : σ ∈ closedForms 𝓘(ℝ, E') M 2)
@@ -194,11 +195,11 @@ private theorem exists_integralTopForm_fderiv_smul_wedgePow_succ_wedge_eq
     (o : Manifold.Orientation 𝓘(ℝ, E') M (Fin (2 * (m + 1) + q))) :
     ∃ κ' ∈ closedForms 𝓘(ℝ, E') M (2 + q), (∀ x, (κ'.val x).VerticalDegreeLT
         ((InfinitesimalAction.fundamental I G 𝓘(ℝ, E') M).orbitTangent x) 1) ∧
-      ∃ o' : Manifold.Orientation 𝓘(ℝ, E') M (Fin (2 * m + (2 + q))),
-        integralTopForm o (fun x ↦
-          fderiv ℝ ψ (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E) ν •
-            (SmoothForm.wedge (SmoothForm.wedgePow σ (m + 1)) κ).val x) =
-          -((m + 1) * integralTopForm o' (fun x ↦
+      integralTopForm o (fun x ↦
+        fderiv ℝ ψ (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E) ν •
+          (SmoothForm.wedge (SmoothForm.wedgePow σ (m + 1)) κ).val x) =
+        -((m + 1) * integralTopForm
+          (o.reindex (finCongr (show 2 * (m + 1) + q = 2 * m + (2 + q) by omega))) (fun x ↦
             ψ (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E) •
               (SmoothForm.wedge (SmoothForm.wedgePow σ m) κ').val x)) := by
   choose ξ hξ hξσ using
@@ -208,16 +209,16 @@ private theorem exists_integralTopForm_fderiv_smul_wedgePow_succ_wedge_eq
       hψ.contMDiff.comp h.toIsMomentMap.contMDiff_toContinuousLinearMap⟩
   obtain ⟨α, hα, hdα⟩ :=
     exists_apply_fundamentalVectorField_eq_neg_and_verticalDegreeLT hfree ν.toLinearMap
-  obtain ⟨o', ho'⟩ := exists_integralTopForm_apply_smul_wedgePow_succ_wedge_eq o α hσ hκ f hψc
+  have hI := integralTopForm_apply_smul_wedgePow_succ_wedge_eq o α hσ hκ f hψc
     (X := fun x ↦ fundamentalVectorField 𝓘(ℝ, E') (ξ x) x) hξσ fun x w i hi ↦
       ContinuousAlternatingMap.verticalDegreeLT_one_iff.1 (hκV x) w i (by
         rw [hi, ← InfinitesimalAction.fundamental_apply]
         exact InfinitesimalAction.mem_orbitTangent ..)
   refine ⟨SmoothForm.wedge (mextDerivₗ 𝓘(ℝ, E') 1 α) κ,
-    SmoothForm.wedge_mem_closedForms (mextDerivₗ_mem_closedForms _ 1 α) hκ, fun x ↦ ?_, o', ?_⟩
+    SmoothForm.wedge_mem_closedForms (mextDerivₗ_mem_closedForms _ 1 α) hκ, fun x ↦ ?_, ?_⟩
   · rw [SmoothForm.coe_wedge, RoughForm.wedge_def, RoughForm.wedgeWith_apply']
     exact (hdα x).pairedWedge (a := 0) (b := 0) _ _ (hκV x)
-  · refine Eq.trans ?_ (congrArg Neg.neg ho')
+  · refine Eq.trans ?_ (congrArg Neg.neg hI)
     rw [← neg_one_mul, ← integralTopForm_smul]
     refine congrArg _ (funext fun x ↦ ?_)
     rw [Pi.smul_apply, hα, hξ, smul_smul, neg_one_mul, neg_neg]
@@ -279,10 +280,10 @@ private theorem integralTopForm_iteratedFDeriv_smul_wedgePow_wedge_eq_zero
       have : iteratedFDeriv ℝ j φ (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E) = 0 :=
         image_eq_zero_of_notMem_tsupport fun hx' ↦ hx (tsupport_iteratedFDeriv_subset j hx')
       simp [ψ, this]
-    obtain ⟨κ', hκ', hκ'V, o', ho'⟩ :=
+    obtain ⟨κ', hκ', hκ'V, hI⟩ :=
       h.exists_integralTopForm_fderiv_smul_wedgePow_succ_wedge_eq hσ hfree hψ hψc (v 0) hκ hκV o
-    simp only [hψφ, ho']
-    rw [ih (Fin.tail v) hκ' hκ'V o' (by omega), mul_zero, neg_zero]
+    simp only [hψφ, hI]
+    rw [ih (Fin.tail v) hκ' hκ'V _ (by omega), mul_zero, neg_zero]
 
 /-- **Integrals of high derivatives against the Liouville measure vanish.** -/
 private theorem integral_iteratedFDeriv_liouvilleMeasure_eq_zero
