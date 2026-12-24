@@ -8,6 +8,7 @@ module
 public import TauCeti.Statistics.Bayes.EvidenceLowerBound.Basic
 public import TauCeti.Statistics.MissingData.EM
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
+import TauCeti.MeasureTheory.Measure.LogLikelihoodRatio
 import TauCeti.MeasureTheory.Measure.WithDensity
 
 /-!
@@ -30,11 +31,11 @@ The *E-step identity* is the evidence lower bound identity for `p_θ`: for a pro
 so `F(q, θ) ≤ log L(θ)`, with equality exactly when `q` is the conditional law of the missing part.
 When `f θ` is almost everywhere positive, every `q ≪ ρ` satisfies `q ≪ p_θ`.
 
-On a finite space of missing values with measurable singletons, a finite reference measure `ρ` and
-almost everywhere positive complete-data densities, every integrability condition holds, and the
-pairs `(q⋆, θ⋆)` maximizing `F` jointly over the probability measures `q ≪ ρ` and the parameters
-`θ ∈ Θ` are exactly the pairs formed by a maximizer `θ⋆` of the observed-data log-likelihood over
-`Θ` and its conditional law `q⋆ = missingLaw ρ f θ⋆`
+On a finite space of missing values with measurable singletons, a nonzero finite reference measure
+`ρ` and almost everywhere positive complete-data densities, every integrability condition holds,
+and the pairs `(q⋆, θ⋆)` maximizing `F` jointly over the probability measures `q ≪ ρ` and the
+parameters `θ ∈ Θ` are exactly the pairs formed by a maximizer `θ⋆` of the observed-data
+log-likelihood over `Θ` and its conditional law `q⋆ = missingLaw ρ f θ⋆`
 (`MeasureTheory.Measure.elbo_le_iff_obsLogLikelihood_le`).
 
 ## Main results
@@ -133,23 +134,18 @@ theorem elbo_withDensity_missingLaw (h0 : 0 ≤ᵐ[ρ] f θ) :
     Integrable.of_integral_ne_zero (obsLikelihood_def (ρ := ρ) θ ▸ hL)
   have := isProbabilityMeasure_missingLaw h0 hL
   have := isFiniteMeasure_withDensity_ofReal hi.2
-  have hmass : (ρ.withDensity fun z ↦ ENNReal.ofReal (f θ z)) Set.univ ≠ 0 := by
-    rw [withDensity_ofReal_apply_univ h0 hi]
-    exact ENNReal.ofReal_ne_zero_iff.2 ((obsLikelihood_nonneg h0).lt_of_ne' hL)
-  -- The conditional law is a multiple `c • p_θ` of the joint measure, so the log-weight
-  -- `log (dp_θ / d(c • p_θ))` is almost everywhere the constant `-log c = log L(θ)`.
+  -- The conditional law is the normalization of the joint measure `p_θ`, so the log-weight
+  -- `log (dp_θ / dq)` is almost everywhere the constant `log p_θ(univ) = log L(θ)`.
   have hq := missingLaw_eq_inv_smul_withDensity h0 hi
   set p := ρ.withDensity fun z ↦ ENNReal.ofReal (f θ z)
   have hconst : llr p (ρ.missingLaw f θ) =ᵐ[ρ.missingLaw f θ]
-      fun _ ↦ -Real.log (p Set.univ)⁻¹.toReal := by
+      fun _ ↦ Real.log (p.real Set.univ) := by
     rw [hq]
     refine smul_absolutelyContinuous.ae_le ?_
-    filter_upwards [llr_smul_right AbsolutelyContinuous.rfl _
-      (ENNReal.inv_ne_zero.2 (measure_ne_top p _)) (ENNReal.inv_ne_top.2 hmass), llr_self p]
-      with z hz hz'
-    rw [hz, hz', Pi.zero_apply, zero_sub]
-  rw [elbo_eq_integral_llr, integral_congr_ae hconst, integral_const, probReal_univ, one_smul,
-    ENNReal.toReal_inv, Real.log_inv, neg_neg, withDensity_ofReal_apply_univ h0 hi,
+    filter_upwards [llr_inv_smul_ae_eq (AbsolutelyContinuous.refl p), llr_self p] with z hz hz'
+    rw [hz, hz', Pi.zero_apply, sub_zero]
+  rw [elbo_eq_integral_llr, integral_congr_ae hconst]
+  simp [p, measureReal_def, withDensity_ofReal_apply_univ h0 hi,
     ENNReal.toReal_ofReal (obsLikelihood_nonneg h0), obsLogLikelihood_def]
 
 section Finite
@@ -180,10 +176,8 @@ theorem elbo_le_iff_obsLogLikelihood_le (hpos : ∀ θ ∈ Θ, ∀ᵐ z ∂ρ, 0
       (hpos θ hθ)
   have hle {θ : E} (hθ : θ ∈ Θ) (q : Measure Z) [IsProbabilityMeasure q] (hq : q ≪ ρ) :=
     elbo_withDensity_le_obsLogLikelihood (h0 hθ) .of_finite (hq.trans (hρp hθ)) .of_finite
-  have hL {θ : E} (hθ : θ ∈ Θ) : ρ.obsLikelihood f θ ≠ 0 :=
-    (obsLikelihood_pos .of_finite (hpos θ hθ)).ne'
   have hm {θ : E} (hθ : θ ∈ Θ) := elbo_withDensity_missingLaw (h0 hθ)
-  have hmP {θ : E} (hθ : θ ∈ Θ) := isProbabilityMeasure_missingLaw (h0 hθ) (hL hθ)
+  have hmP {θ : E} (hθ : θ ∈ Θ) := isProbabilityMeasure_missingLaw_of_pos .of_finite (hpos θ hθ)
   constructor
   · intro hmax
     -- `F(q⋆, θ⋆)` is squeezed between `F(missingLaw θ⋆, θ⋆) = log L(θ⋆)` and `log L(θ⋆)`.
