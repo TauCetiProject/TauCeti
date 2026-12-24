@@ -61,7 +61,7 @@ private theorem isPWO_support_restrict (h : V ≤ U) (k : W ≤ V) {s : Γ → P
 
 variable (Γ) in
 /-- Series of sections that have partially well-ordered support near every point. -/
-@[expose] def sections (U : Opens X) : AddSubgroup (Γ → P.obj (op U)) where
+def sections (U : Opens X) : AddSubgroup (Γ → P.obj (op U)) where
   carrier := {s | ∀ x ∈ U, ∃ (V : Opens X) (h : V ≤ U), x ∈ V ∧
     (Function.support (restrict P h s)).IsPWO}
   zero_mem' := by
@@ -93,8 +93,9 @@ theorem mem_sections_iff (s : Γ → P.obj (op U)) :
 
 theorem restrict_mem (h : V ≤ U) (s : sections P Γ U) :
     restrict P h s.val ∈ sections P Γ V := by
+  apply (mem_sections_iff P _).mpr
   intro x hx
-  obtain ⟨W, k, hw, hs⟩ := s.property x (h hx)
+  obtain ⟨W, k, hw, hs⟩ := (mem_sections_iff P _).mp s.property x (h hx)
   refine ⟨V ⊓ W, inf_le_left, ⟨hx, hw⟩, ?_⟩
   rw [restrict_restrict]
   exact isPWO_support_restrict P k (inf_le_right (a := V)) hs
@@ -105,22 +106,14 @@ variable (Γ)
 /-- The presheaf of coefficient families with locally partially well-ordered support. -/
 @[expose] def presheaf : TopCat.Presheaf AddCommGrpCat.{max u v w} X where
   obj U := AddCommGrpCat.of (sections P Γ U.unop)
-  map f := AddCommGrpCat.ofHom
-    { toFun := fun s ↦ ⟨restrict P f.unop.le s.val, restrict_mem P f.unop.le s⟩
-      map_zero' := by
-        apply Subtype.ext
-        funext i
-        simp [restrict]
-      map_add' := by
-        intro s t
-        apply Subtype.ext
-        funext i
-        simp [restrict] }
+  map {U V} f := AddCommGrpCat.ofHom
+    (((P.map f).hom.compLeft Γ).domRestrict (sections P Γ U.unop)
+      |>.codRestrict (sections P Γ V.unop) (by exact restrict_mem (Γ := Γ) P f.unop.le))
   map_id U := by
     apply AddCommGrpCat.ext
     intro s
     exact Subtype.ext (restrict_refl P s.val)
-  map_comp f g := by
+  map_comp {U V W} f g := by
     apply AddCommGrpCat.ext
     intro s
     exact Subtype.ext (restrict_restrict P f.unop.le g.unop.le s.val).symm
@@ -138,9 +131,10 @@ theorem isSheaf_presheaf : (presheaf F.obj Γ).IsSheaf := by
   choose t ht hu using fun a ↦ F.existsUnique_gluing U _ (hc a)
   have he (i : ι) : restrict F.obj (le_iSup U i) t = (s i).val := funext fun a ↦ ht a i
   have hm : t ∈ sections F.obj Γ (iSup U) := by
+    apply (mem_sections_iff F.obj _).mpr
     intro x hx
     obtain ⟨i, hi⟩ := Opens.mem_iSup.mp hx
-    obtain ⟨V, h, hv, hV⟩ := (s i).property x hi
+    obtain ⟨V, h, hv, hV⟩ := (mem_sections_iff F.obj _).mp (s i).property x hi
     refine ⟨V, h.trans (le_iSup U i), hv, ?_⟩
     rw [← restrict_restrict F.obj (le_iSup U i) h, he]
     exact hV
@@ -164,7 +158,7 @@ theorem sheaf_map_val (h : V ≤ U) (s : sections F.obj Γ U) :
 theorem isPWO_support (hU : IsCompact (U : Set X)) (s : sections F.obj Γ U) :
     (Function.support s.val).IsPWO := by
   classical
-  choose V h hv hs using fun x : U ↦ s.property x x.property
+  choose V h hv hs using fun x : U ↦ (mem_sections_iff F.obj _).mp s.property x x.property
   obtain ⟨t, ht⟩ := hU.elim_finite_subcover (fun x ↦ (V x : Set X)) (fun x ↦ (V x).isOpen)
     (fun x hx ↦ Set.mem_iUnion.mpr ⟨⟨x, hx⟩, hv _⟩)
   have hc : U ≤ ⨆ i : t, V i := by
@@ -187,7 +181,7 @@ with coefficients in the sections of the original sheaf. -/
 def equiv (hU : IsCompact (U : Set X)) :
     sections F.obj Γ U ≃+ HahnSeries Γ (F.obj.obj (op U)) where
   toFun s := ⟨s.val, isPWO_support F hU s⟩
-  invFun s := ⟨s.coeff, fun _ hx ↦ ⟨U, le_rfl, hx,
+  invFun s := ⟨s.coeff, (mem_sections_iff F.obj _).mpr fun _ hx ↦ ⟨U, le_rfl, hx,
     by rw [restrict_refl]; exact s.isPWO_support⟩⟩
   left_inv _ := by rfl
   right_inv _ := by rfl
@@ -206,8 +200,10 @@ theorem equiv_restrict (hU : IsCompact (U : Set X)) (hV : IsCompact (V : Set X))
     (s : sections F.obj Γ U) :
     equiv F hV ((sheaf F Γ).obj.map (homOfLE h).op s) =
       (equiv F hU s).map (F.obj.map (homOfLE h).op).hom := by
-  ext
-  rfl
+  ext i
+  rw [HahnSeries.map_coeff, equiv_coeff]
+  refine (equiv_coeff F hV _ i).trans ?_
+  exact (congrFun (sheaf_map_val F h s) i).trans (restrict_apply F.obj h s.val i)
 
 variable {F} {G H : TopCat.Sheaf AddCommGrpCat.{max u w} X}
 
@@ -215,8 +211,9 @@ variable {P} {Q : TopCat.Presheaf AddCommGrpCat.{max u w} X} in
 /-- Applying a morphism in each degree preserves locally partially well-ordered support. -/
 theorem map_mem (f : Γ → (P ⟶ Q)) (s : sections P Γ U) :
     (fun i ↦ (f i).app (op U) (s.val i)) ∈ sections Q Γ U := by
+  apply (mem_sections_iff Q _).mpr
   intro x hx
-  obtain ⟨V, h, hv, hs⟩ := s.property x hx
+  obtain ⟨V, h, hv, hs⟩ := (mem_sections_iff P _).mp s.property x hx
   refine ⟨V, h, hv, hs.mono ?_⟩
   intro i hi he
   apply hi
@@ -228,16 +225,9 @@ theorem map_mem (f : Γ → (P ⟶ Q)) (s : sections P Γ U) :
 def map (f : Γ → (F ⟶ G)) : sheaf F Γ ⟶ sheaf G Γ where
   hom :=
     { app U := AddCommGrpCat.ofHom
-        { toFun := fun s ↦ ⟨_, map_mem (fun i ↦ (f i).hom) s⟩
-          map_zero' := by
-            apply Subtype.ext
-            funext i
-            exact map_zero ((f i).hom.app U).hom
-          map_add' := by
-            intro s t
-            apply Subtype.ext
-            funext i
-            exact map_add ((f i).hom.app U).hom _ _ }
+        (((AddMonoidHom.piMap (fun i ↦ ((f i).hom.app U).hom)).domRestrict
+          (sections F.obj Γ U.unop)).codRestrict (sections G.obj Γ U.unop)
+            (map_mem (Γ := Γ) (fun i ↦ (f i).hom)))
       naturality U V h := by
         apply AddCommGrpCat.ext
         intro s
@@ -291,8 +281,9 @@ theorem mapIso_inv (f : Γ → (F ≅ G)) : (mapIso f).inv = map (fun i ↦ (f i
 theorem equiv_map (hU : IsCompact (U : Set X)) (f : F ⟶ G) (s : sections F.obj Γ U) :
     equiv G hU ((map (fun _ : Γ ↦ f)).hom.app (op U) s) =
       (equiv F hU s).map (f.hom.app (op U)).hom := by
-  ext
-  rfl
+  ext i
+  rw [HahnSeries.map_coeff, equiv_coeff]
+  exact (equiv_coeff G hU _ i).trans (map_apply (fun _ : Γ ↦ f) s i)
 
 -- Simplify before functor_map changes the bundled source and target of the morphism.
 @[simp↓]

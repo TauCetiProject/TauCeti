@@ -41,8 +41,8 @@ variable {X : TopCat.{max u v}} (P : TopCat.Presheaf AddCommGrpCat.{max u v} X)
   obj A := AddCommGrpCat.of (HahnSeries Γ A)
   map f := AddCommGrpCat.ofHom
     { toFun := fun s ↦ s.map f.hom
-      map_zero' := by ext; simp
-      map_add' := by intros; ext; simp }
+      map_zero' := HahnSeries.map_zero f.hom.toZeroHom
+      map_add' _ _ := HahnSeries.map_add f.hom }
   map_id U := by
     apply AddCommGrpCat.ext
     intro s
@@ -55,6 +55,12 @@ variable {X : TopCat.{max u v}} (P : TopCat.Presheaf AddCommGrpCat.{max u v} X)
     apply HahnSeries.ext
     funext i
     simp
+    rfl
+
+@[simp]
+theorem addSeriesFunctor_map_coeff {A B : AddCommGrpCat.{max u v}} (f : A ⟶ B)
+    (s : HahnSeries Γ A) (i : Γ) :
+    ((addSeriesFunctor Γ).map f s).coeff i = f (s.coeff i) := by rfl
 
 -- The object must reduce to Hahn series in the statement of ordinaryPresheaf_map_coeff.
 /-- Ordinary Hahn series of sections, with one support condition on the whole open. -/
@@ -69,7 +75,7 @@ theorem ordinaryPresheaf_map_coeff {U V : (Opens X)ᵒᵖ} (f : U ⟶ V)
 /-- View an ordinary series as a locally supported family. -/
 def inclusion : ordinaryPresheaf P Γ ⟶ presheaf P Γ where
   app U := AddCommGrpCat.ofHom
-    { toFun := fun s ↦ ⟨s.coeff, fun _ hx ↦ ⟨U.unop, le_rfl, hx,
+    { toFun := fun s ↦ ⟨s.coeff, (mem_sections_iff P _).mpr fun _ hx ↦ ⟨U.unop, le_rfl, hx,
         by rw [restrict_refl]; exact s.isPWO_support⟩⟩
       map_zero' := rfl
       map_add' _ _ := rfl }
@@ -100,8 +106,9 @@ instance isLocallySurjective_inclusion :
     CategoryTheory.Presheaf.IsLocallySurjective (Opens.grothendieckTopology X)
     (inclusion P Γ) := by
   refine (TopCat.Presheaf.isLocallySurjective_iff _).2 fun U s x hx ↦ ?_
-  obtain ⟨V, h, hv, hs⟩ := s.property x hx
-  exact ⟨V, h, ⟨⟨restrict P h s.val, hs⟩, rfl⟩, hv⟩
+  obtain ⟨V, h, hv, hs⟩ := (mem_sections_iff P _).mp s.property x hx
+  exact ⟨V, h, ⟨⟨restrict P h s.val, hs⟩,
+    Subtype.ext (presheaf_map_val P Γ (homOfLE h).op s).symm⟩, hv⟩
 
 /-- The canonical comparison from the associated sheaf to locally supported families. -/
 def comparison :
@@ -134,15 +141,16 @@ local instance {Y : TopCat.{u}} : GrothendieckTopology.PreservesSheafification
   obj A := CommRingCat.of (HahnSeries Γ A)
   map f := CommRingCat.ofHom (HahnSeries.mapRingHom f.hom)
   map_id U := by
-    apply ConcreteCategory.hom_ext
-    intro x
-    ext i
-    simp
+    apply CommRingCat.hom_ext
+    exact HahnSeries.mapRingHom_id
   map_comp f g := by
-    apply ConcreteCategory.hom_ext
-    intro x
-    ext i
-    simp
+    apply CommRingCat.hom_ext
+    exact HahnSeries.mapRingHom_comp f.hom g.hom
+
+@[simp]
+theorem ringSeriesFunctor_map {A B : CommRingCat.{max u v}} (f : A ⟶ B) :
+    (ringSeriesFunctor Γ).map f =
+      CommRingCat.ofHom (HahnSeries.mapRingHom (Γ := Γ) f.hom) := by rfl
 
 /-- The ring presheaf of ordinary Hahn series. -/
 -- The map formula requires its source and target to reduce to ordinary series rings.
@@ -259,22 +267,13 @@ theorem exists_mul_coeff_of_mem (y z : (ringSheaf Γ R).obj.obj (op U)) {x : X} 
         ((ringSheaf Γ R).obj.map (homOfLE h).op (y * z))).val i = (s * t).coeff i := by
   let P := ordinaryRingPresheaf Γ R.obj
   let η := toSheafify J P
-  have hl := (TopCat.Presheaf.isLocallySurjective_iff η).mp inferInstance
-  obtain ⟨V, hV, ⟨s, hs⟩, hxV⟩ := hl U y x hx
-  obtain ⟨W, hW, ⟨t, ht⟩, hxW⟩ := hl U z x hx
-  have restrict_rep {D E : Opens X} (h : D ≤ U) (k : E ≤ D)
-      {v : (ringSheaf Γ R).obj.obj (op U)} {u : P.obj (op D)}
-      (he : η.app (op D) u = (ringSheaf Γ R).obj.map (homOfLE h).op v) :
-      η.app (op E) (P.map (homOfLE k).op u) =
-        (ringSheaf Γ R).obj.map (homOfLE (k.trans h)).op v := by
-    refine (ConcreteCategory.congr_hom (η.naturality (homOfLE k).op) u).trans ?_
-    rw [ConcreteCategory.comp_apply, he]
-    exact ConcreteCategory.congr_hom
-      ((ringSheaf Γ R).obj.map_comp (homOfLE h).op (homOfLE k).op).symm v
-  have h₁ := restrict_rep hV (inf_le_left (b := W)) (v := y) hs
-  have h₂ := restrict_rep hW (inf_le_right (a := V)) (v := z) ht
-  refine ⟨V ⊓ W, inf_le_left.trans hV, _, _, ⟨hxV, hxW⟩, h₁, h₂, fun i ↦ ?_⟩
-  rw [map_mul, ← h₁, ← h₂]
+  obtain ⟨V, h, ⟨⟨s, h₁⟩, ⟨t, h₂⟩⟩, hxV⟩ :=
+    GrothendieckTopology.intersection_covering J
+      (Presheaf.imageSieve_mem J η y) (Presheaf.imageSieve_mem J η z) x hx
+  refine ⟨V, h.le, s, t, hxV, h₁, h₂, fun i ↦ ?_⟩
+  have hy : η.app (op V) s = (ringSheaf Γ R).obj.map (homOfLE h.le).op y := h₁
+  have hz : η.app (op V) t = (ringSheaf Γ R).obj.map (homOfLE h.le).op z := h₂
+  rw [map_mul, ← hy, ← hz]
   exact ringSheafAddIso_toSheafify_mul_coeff Γ R _ _ i
 
 theorem ringEquiv_symm_apply (hU : IsCompact (U : Set X)) (s : HahnSeries Γ (R.obj.obj (op U))) :
@@ -306,8 +305,9 @@ theorem ringEquiv_restrict {V : Opens X} (hU : IsCompact (U : Set X))
   apply (ringEquiv (Γ := Γ) R hV).symm.injective
   rw [RingEquiv.symm_apply_apply,
     ringEquiv_symm_apply, ringEquiv_symm_apply]
-  exact ConcreteCategory.congr_hom
-    ((toSheafify J (ordinaryRingPresheaf Γ R.obj)).naturality (homOfLE h).op).symm s
+  have he := (toSheafify J (ordinaryRingPresheaf Γ R.obj)).naturality (homOfLE h).op
+  rw [ordinaryRingPresheaf_map] at he
+  exact ConcreteCategory.congr_hom he.symm s
 
 variable {R} {T : TopCat.Sheaf CommRingCat.{max u v} X}
 
@@ -340,8 +340,10 @@ theorem ringEquiv_map (f : R ⟶ T) (hU : IsCompact (U : Set X))
   apply (ringEquiv (Γ := Γ) T hU).symm.injective
   refine ((ringEquiv (Γ := Γ) T hU).symm_apply_apply _).trans ?_
   rw [ringFunctor_map, ringEquiv_symm_apply, ringEquiv_symm_apply]
-  exact ConcreteCategory.congr_hom
-    (NatTrans.congr_app (toSheafify_naturality J (ordinaryRingPresheafMap Γ f.hom)).symm (op U)) s
+  have he := NatTrans.congr_app (toSheafify_naturality J
+    (ordinaryRingPresheafMap Γ f.hom)) (op U)
+  rw [NatTrans.comp_app, NatTrans.comp_app, ordinaryRingPresheafMap_app] at he
+  exact ConcreteCategory.congr_hom he.symm s
 
 /-- The additive comparison is natural in morphisms of coefficient sheaves. -/
 @[reassoc]
