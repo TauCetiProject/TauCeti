@@ -49,9 +49,9 @@ onto a reduced differential on the free module on the old generators, whose coef
 Schur complements of the pivot block (`LinearMap.blockElimination_single_apply`)
 (`TauCeti.HeegaardRegionSystem.WeaklyAdmissible.fingerMoveTipContraction`), and its inclusion
 identifies the homology of the reduced complex with the hat homology of the new diagram
-(`TauCeti.HeegaardRegionSystem.WeaklyAdmissible.fingerMoveTipHomologyEquiv`). Comparing the reduced
-differential with the hat differential of the original diagram needs the coefficients of the hat
-differential between old and new generators, which are not computed here.
+(`TauCeti.HeegaardRegionSystem.WeaklyAdmissible.fingerMoveTipHomologyEquiv`). The reduced
+differential is compared with the hat differential of the original diagram in the module
+`TauCeti.LowDimTopology.Heegaard.FingerMove.Invariance`.
 
 ## Main definitions
 
@@ -124,7 +124,7 @@ variable [DecidableEq Region] [Fintype Point] [Fintype Region] {H hP}
 
 /-- The hat differential has coefficient one from a generator using the second new point to its
 partner, when the original diagram is weakly admissible. -/
-private theorem WeaklyAdmissible.hatCoefficient_fingerMoveTipEquiv (hW : H.WeaklyAdmissible)
+theorem WeaklyAdmissible.hatCoefficient_fingerMoveTipEquiv (hW : H.WeaklyAdmissible)
     (χ : Region → ℤ) (e : ℤ) (g : H.fingerMoveTipGenerators hP 1) :
     (H.fingerMove hP).hatCoefficient (H.fingerMoveEuler P χ e) g
       (H.fingerMoveTipEquiv hP 1 0 g) = 1 := by
