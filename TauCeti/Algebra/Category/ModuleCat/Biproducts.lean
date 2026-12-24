@@ -164,8 +164,12 @@ noncomputable def biproductDirectSumEquiv :
   letI := Fintype.ofFinite ι
   refine (LinearEquiv.ofBijective (LinearMap.pi fun i ↦ (biproduct.π P i).hom) ?_).trans
     (DirectSum.linearEquivFunOnFintype A ι fun i ↦ (P i : Type v)).symm
-  simpa [Function.Bijective, Function.Injective, Function.Surjective, funext_iff] using
-    (𝟭 (ModuleCat.{v} A)).bijective_map_biproduct_π P
+  have h : ⇑(LinearMap.pi fun i ↦ (biproduct.π P i).hom) =
+      fun x i ↦ ((𝟭 (ModuleCat.{v} A)).map (biproduct.π P i)).hom x := by
+    ext x i
+    simp
+  rw [h]
+  exact (𝟭 (ModuleCat.{v} A)).bijective_map_biproduct_π P
 
 /-- The `i`-th component of `TauCeti.biproductDirectSumEquiv` is the `i`-th biproduct projection. -/
 @[simp]
