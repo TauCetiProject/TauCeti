@@ -361,19 +361,7 @@ theorem IsExp3.lintegral_envLaw (hπ : IsExp3 η π) (t : ℕ) {f : (ℕ → ι 
       measure_univ, mul_one]
     simp_rw [hπ.first_singleton ω₀, mul_comm]
   | succ n =>
-    -- Complete each history through round `n` by `ω₀`; predictability makes this irrelevant.
-    -- This history-completion argument follows the proof of
-    -- `TauCeti.Bandit.lintegral_envLaw_reward`.
-    let F : ((_ : Iic n) → ι × ℝ) → ι × ℝ → ℝ≥0∞ := fun h p ↦
-      f (Function.updateFinset ω₀ (Iic n) h) p
-    have hF : Measurable (Function.uncurry F) :=
-      hf.comp ((measurable_updateFinset.comp measurable_fst).prodMk measurable_snd)
-    have heq (ω : ℕ → ι × ℝ) (p : ι × ℝ) : f ω p = F (frestrictLe n ω) p :=
-      hdep p fun i hi ↦ by
-        have hi' : i ≤ n := Nat.le_of_lt_succ hi
-        simp [Function.updateFinset, hi']
-    simp_rw [heq]
-    rw [lintegral_envLaw_succ ρ π n hF]
+    rw [lintegral_envLaw_succ_of_dependsOn ρ π n hf hdep]
     refine lintegral_congr fun ω ↦ ?_
     rw [lintegral_fintype]
     simp_rw [hπ.2 n ω, mul_comm]
