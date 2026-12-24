@@ -135,12 +135,9 @@ theorem liouvilleRadialCoordinate_le_of_hamiltonianVectorField_eq_smul
     (fun x hx ↦ (h.contMDiffAt_liouvilleRadialCoordinate hZ (hW x hx)).of_le (by simp))
     (fun x _ ↦ ((isSmoothForm_def _ _).1 α.isSmoothForm x).of_le (by simp)) hJ
     (fun x hx ↦ h.apply_hamiltonianVectorField_liouvilleRadialCoordinate hZ (hW x hx))
-    (fun x _ v ↦ ?_) (fun w x hx v ↦ ?_) hends z
-  · -- `ι_{X_r} dα = ι_{X_r} ω = dr`.
-    rw [h.mextDeriv_eq, ← SmoothBundleForm.eval₂_apply, SmoothBundleForm.eval₂_swap,
-      h.isNondegenerate.eval₂_hamiltonianVectorField]
-  · rw [h.mextDeriv_eq]
-    simpa only [SmoothBundleForm.eval₂_apply] using htame w x hx v
+    (fun x _ v ↦ h.mextDeriv_hamiltonianVectorField _ x v) (fun w x hx v ↦ ?_) hends z
+  rw [h.mextDeriv_eq]
+  simpa only [SmoothBundleForm.eval₂_apply] using htame w x hx v
 
 /-- **No escape for Floer cylinders of Hamiltonians linear at infinity.** Let `r` be the radial
 coordinate of a completion of the Liouville domain `W`, let `R ≥ 1`, and let `K_w` be a family of

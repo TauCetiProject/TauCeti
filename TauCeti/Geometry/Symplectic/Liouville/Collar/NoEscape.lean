@@ -19,10 +19,11 @@ Let `V ⊆ M` be a Liouville subdomain of a symplectic manifold with `ω = dα`,
 (`TauCeti.IsLiouvilleDomain.exists_collarRadialFunction`): `dρ(Z) = ρ` on `U`, and a point of `U`
 lies in `V` exactly when `ρ ≤ 1`. The Viterbo transfer from the symplectic homology of a larger
 Liouville domain to that of `V` uses a Hamiltonian which is a function `φ(ρ)` of `ρ` on a band
-`{1 < ρ < b}` just outside `V`. The orbits lying outside `V` generate a subcomplex of its Floer
-complex, and the differential of the quotient counts the Floer cylinders with both ends in `V`. This
-quotient is a Floer complex of `V` because these cylinders do not leave `V`, which is what this file
-proves.
+`{1 < ρ < b}` just outside `V`. This file proves that the Floer cylinders of such Hamiltonians
+whose two ends tend to `V` do not leave `V`. It says nothing about cylinders with an end outside
+`V`: the action filtration of `TauCeti/Geometry/Symplectic/Liouville/Collar/Step.lean` splits off
+the generators in the inner region `(V \ U) ∪ {x ∈ U | ρ x ≤ c₀}`, which may contain orbits on
+levels `1 < ρ ≤ c₀` outside `V`, and the cylinders between those are not covered here.
 
 A cylinder is a map `u : ℂ → M` periodic of period `I`, in the coordinate `w = s + i t`, and it
 solves the Floer equation
@@ -77,40 +78,6 @@ open scoped Manifold Topology
 
 namespace TauCeti
 
-/-- **A smooth function that is the identity on an interval and constant away from it.** For
-`c < a < b < d` there is a smooth function `χ : ℝ → ℝ` equal to `c` on `(-∞, c]`, to the identity on
-`[a, b]` and to `d` on `[d, ∞)`, which maps `(-∞, a]` into itself and `[b, ∞)` into itself. -/
-private theorem exists_contDiff_eq_self_of_mem_Icc {a b c d : ℝ} (hca : c < a) (hab : a < b)
-    (hbd : b < d) :
-    ∃ χ : ℝ → ℝ, ContDiff ℝ (⊤ : ℕ∞) χ ∧ (∀ r ≤ c, χ r = c) ∧ (∀ r, d ≤ r → χ r = d) ∧
-      (∀ r ∈ Icc a b, χ r = r) ∧ (∀ r ≤ a, χ r ≤ a) ∧ ∀ r, b ≤ r → b ≤ χ r := by
-  -- Truncate below between `c` and `a`, and then above between `b` and `d`.
-  have hlow (r : ℝ) (hr : r ≤ a) : smoothLowerTruncation c a r ≤ a := by
-    rcases hr.lt_or_eq with hr | rfl
-    · exact (smoothLowerTruncation_lt_of_lt hca hr).le
-    · exact (smoothLowerTruncation_of_right_le hca le_rfl).le
-  have hup (r : ℝ) (hr : r ≤ b) : smoothLowerTruncation d b r = r :=
-    smoothLowerTruncation_of_one_le_div
-      ((one_le_div_of_neg (sub_neg.2 hbd)).2 (by linarith))
-  have hupd (r : ℝ) (hr : d ≤ r) : smoothLowerTruncation d b r = d :=
-    smoothLowerTruncation_of_div_nonpos
-      (div_nonpos_of_nonneg_of_nonpos (by linarith) (by linarith))
-  refine ⟨smoothLowerTruncation d b ∘ smoothLowerTruncation c a,
-    (contDiff_smoothLowerTruncation d b).comp (contDiff_smoothLowerTruncation c a),
-    fun r hr ↦ ?_, fun r hr ↦ ?_, fun r hr ↦ ?_, fun r hr ↦ ?_, fun r hr ↦ ?_⟩
-  · rw [comp_apply, smoothLowerTruncation_of_le_left hca.le hr, hup c (hca.trans hab).le]
-  · rw [comp_apply, smoothLowerTruncation_of_right_le hca ((hab.trans hbd).le.trans hr), hupd r hr]
-  · rw [comp_apply, smoothLowerTruncation_of_right_le hca hr.1, hup r hr.2]
-  · rw [comp_apply, hup _ ((hlow r hr).trans hab.le)]
-    exact hlow r hr
-  · rw [comp_apply, smoothLowerTruncation_of_right_le hca (hab.le.trans hr)]
-    rcases le_total r d with _ | hrd
-    · have hmem := smoothLowerTruncation_mem_uIcc_of_div_le_one (a := d) (b := b) (s := r)
-        ((div_le_one_of_neg (sub_neg.2 hbd)).2 (by linarith))
-      rw [uIcc_of_ge hbd.le] at hmem
-      exact hmem.1
-    · exact (hupd r hrd).ge.trans' hbd.le
-
 /-- If `V ∩ U = {ρ ≤ 1}`, then for a point outside `V` there is a level `a` with `1 < a < b` below
 the value of `ρ` at that point, should it lie in `U`. -/
 private theorem exists_one_lt_lt_and_lt {X : Type*} {V U : Set X} {ρ : X → ℝ} {b : ℝ}
@@ -139,7 +106,7 @@ private theorem exists_contMDiff_eventuallyEq_of_mem_Ioo {n : ℕ∞} {a b d : �
     ∃ r : M → ℝ, ContMDiff I 𝓘(ℝ) n r ∧ (∀ x ∈ V, r x = 1) ∧
       (∀ x, a < r x → r x < b → x ∈ U ∧ a < ρ x ∧ ρ x < b ∧ r =ᶠ[𝓝 x] ρ) ∧
       ∀ x ∉ V, (x ∈ U → a < ρ x) → a < r x := by
-  obtain ⟨χ, hχ, hχ1, hχd, hχid, hχa, hχb⟩ := exists_contDiff_eq_self_of_mem_Icc ha hab hbd
+  obtain ⟨χ, hχ, hχ1, hχd, hχid, hχa, hχb⟩ := exists_contDiff_eq_self_of_mem_Icc ha hab.le hbd
   have hd : 1 < d := ha.trans (hab.trans hbd)
   refine ⟨stepHamiltonian χ 1 d V U ρ, contMDiff_stepHamiltonian hU hρ (hχ.of_le (mod_cast le_top))
     (fun r hr ↦ by rw [hχ1 r hr, hχ1 1 le_rfl]) (fun r hr ↦ by rw [hχd r hr, hχd d le_rfl]) le_rfl
@@ -179,14 +146,6 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
   [IsManifold I (⊤ : ℕ∞) M] {ω : SmoothTwoForm I M} {α : SmoothForm I M ℝ 1} {V U : Set M}
   {Z : (x : M) → TangentSpace I x} {ρ : M → ℝ} {b : ℝ} {φ : ℝ → ℝ}
   {J : ℂ → SmoothAlmostComplexStructure I M} {u : ℂ → M}
-
-/-- For a Liouville domain with primitive `α`, `ι_{X_F} dα = dF`, written as
-`dα(v, X_F) = -dF(v)`. -/
-private theorem mextDeriv_hamiltonianVectorField (h : IsLiouvilleDomain ω α V) (F : M → ℝ) (x : M)
-    (v : TangentSpace I x) :
-    mextDeriv α.val x ![v, ω.hamiltonianVectorField F x] = -mvfderiv I F x v := by
-  rw [h.mextDeriv_eq, ← SmoothBundleForm.eval₂_apply, SmoothBundleForm.eval₂_swap,
-    h.isNondegenerate.eval₂_hamiltonianVectorField]
 
 /-- **No escape from a Liouville subdomain.** Let `V` be a Liouville domain in `M`, with primitive
 `α` of `ω` and Liouville field `Z`. Let `ρ` be a `C²` radial function of `Z`, `dρ(Z) = ρ`, on an

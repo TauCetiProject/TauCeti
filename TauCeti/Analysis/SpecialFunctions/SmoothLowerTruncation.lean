@@ -27,6 +27,8 @@ them.
   the threshold between `a` and `b`.
 * `TauCeti.smoothLowerTruncation_lt_iff`, `TauCeti.smoothLowerTruncation_eq_iff`: above `b` its
   sublevel sets and levels are those of the identity.
+* `TauCeti.exists_contDiff_eq_self_of_mem_Icc`: for `c < a ≤ b < d`, a smooth function equal to
+  `c` below `c`, to the identity on `[a, b]` and to `d` above `d`, built from two truncations.
 -/
 
 public section
@@ -154,5 +156,41 @@ theorem smoothLowerTruncation_eq_iff {a b c s : ℝ} (hab : a < b) (hc : b ≤ c
   · rw [smoothLowerTruncation_of_right_le hab hs]
   · exact ⟨fun h ↦ absurd h ((smoothLowerTruncation_lt_of_lt hab hs).trans_le hc).ne,
       fun h ↦ absurd h (hs.trans_le hc).ne⟩
+
+/-- **A smooth function that is the identity on an interval and constant away from it.** For
+`c < a ≤ b < d` there is a smooth function `χ : ℝ → ℝ` equal to `c` on `(-∞, c]`, to the identity on
+`[a, b]` and to `d` on `[d, ∞)`, which maps `(-∞, a]` into itself and `[b, ∞)` into itself. -/
+theorem exists_contDiff_eq_self_of_mem_Icc {a b c d : ℝ} (hca : c < a) (hab : a ≤ b)
+    (hbd : b < d) :
+    ∃ χ : ℝ → ℝ, ContDiff ℝ (⊤ : ℕ∞) χ ∧ (∀ r ≤ c, χ r = c) ∧ (∀ r, d ≤ r → χ r = d) ∧
+      (∀ r ∈ Icc a b, χ r = r) ∧ (∀ r ≤ a, χ r ≤ a) ∧ ∀ r, b ≤ r → b ≤ χ r := by
+  -- Truncate below between `c` and `a`, and then above between `b` and `d`.
+  have hlow (r : ℝ) (hr : r ≤ a) : smoothLowerTruncation c a r ≤ a := by
+    rcases hr.lt_or_eq with hr | rfl
+    · exact (smoothLowerTruncation_lt_of_lt hca hr).le
+    · exact (smoothLowerTruncation_of_right_le hca le_rfl).le
+  have hup (r : ℝ) (hr : r ≤ b) : smoothLowerTruncation d b r = r :=
+    smoothLowerTruncation_of_one_le_div
+      ((one_le_div_of_neg (sub_neg.2 hbd)).2 (by linarith))
+  have hupd (r : ℝ) (hr : d ≤ r) : smoothLowerTruncation d b r = d :=
+    smoothLowerTruncation_of_div_nonpos
+      (div_nonpos_of_nonneg_of_nonpos (by linarith) (by linarith))
+  refine ⟨smoothLowerTruncation d b ∘ smoothLowerTruncation c a,
+    (contDiff_smoothLowerTruncation d b).comp (contDiff_smoothLowerTruncation c a),
+    fun r hr ↦ ?_, fun r hr ↦ ?_, fun r hr ↦ ?_, fun r hr ↦ ?_, fun r hr ↦ ?_⟩
+  · rw [Function.comp_apply, smoothLowerTruncation_of_le_left hca.le hr,
+      hup c (hca.trans_le hab).le]
+  · rw [Function.comp_apply,
+      smoothLowerTruncation_of_right_le hca ((hab.trans_lt hbd).le.trans hr), hupd r hr]
+  · rw [Function.comp_apply, smoothLowerTruncation_of_right_le hca hr.1, hup r hr.2]
+  · rw [Function.comp_apply, hup _ ((hlow r hr).trans hab)]
+    exact hlow r hr
+  · rw [Function.comp_apply, smoothLowerTruncation_of_right_le hca (hab.trans hr)]
+    rcases le_total r d with _ | hrd
+    · have hmem := smoothLowerTruncation_mem_uIcc_of_div_le_one (a := d) (b := b) (s := r)
+        ((div_le_one_of_neg (sub_neg.2 hbd)).2 (by linarith))
+      rw [uIcc_of_ge hbd.le] at hmem
+      exact hmem.1
+    · exact (hupd r hrd).ge.trans' hbd.le
 
 end TauCeti

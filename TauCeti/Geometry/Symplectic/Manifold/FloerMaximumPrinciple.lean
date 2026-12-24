@@ -13,6 +13,7 @@ import TauCeti.Analysis.InnerProductSpace.Laplacian.DriftMaximumPrinciple
 import TauCeti.Geometry.Manifold.ContMDiff.Defs
 import TauCeti.Geometry.Manifold.DifferentialForm.Plane.Pullback
 import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Smooth
+import TauCeti.Geometry.Manifold.MFDeriv.Prod
 
 /-!
 # The maximum principle for solutions of Floer equations
@@ -467,25 +468,6 @@ section Integrated
 
 variable {K : ℂ → M → ℝ} {Y : ℂ → (x : M) → TangentSpace I x} {h : ℝ → ℝ} {κ : ℂ → ℝ}
 
-omit [IsManifold I ∞ M] in
-/-- The chain rule for a function `K_w` depending on the point `w` of the plane, along a map `u`
-defined on the plane: `∂ᵥ(K_w(u w)) = (∂ᵥK_w)(u w) + dK_w(∂ᵥu)`. -/
-private theorem fderiv_apply_comp_eq_add {w : ℂ}
-    (hK : MDifferentiableAt (𝓘(ℝ, ℂ).prod I) 𝓘(ℝ) (Function.uncurry K) (w, u w))
-    (hu : MDifferentiableAt 𝓘(ℝ, ℂ) I u w) (v : ℂ) :
-    fderiv ℝ (fun w ↦ K w (u w)) w v =
-      fderiv ℝ (fun z ↦ K z (u w)) w v + mvfderiv I (K w) (u w) (mfderiv 𝓘(ℝ, ℂ) I u w v) := by
-  let v' : TangentSpace 𝓘(ℝ, ℂ) w := v
-  have hpair : mfderiv 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod I) (fun z ↦ (z, u z)) w v' =
-      (v', mfderiv 𝓘(ℝ, ℂ) I u w v') :=
-    (DFunLike.congr_fun (mdifferentiableAt_id.mfderiv_prod hu) v').trans
-      (Prod.ext (DFunLike.congr_fun mfderiv_id v') rfl)
-  have h1 := (mfderiv_comp_apply (f := fun z ↦ (z, u z)) w hK (mdifferentiableAt_id.prodMk hu)
-    v').trans ((congrArg _ hpair).trans (mfderiv_prod_eq_add_apply hK))
-  rw [← mvfderiv_eq_fderiv_apply (fun w ↦ K w (u w)) w v,
-    ← mvfderiv_eq_fderiv_apply (fun z ↦ K z (u w)) w v]
-  exact h1
-
 /-- **The energy identity.** Along a solution of the Floer equation `∂ₜu = J_w(u) ∂ₛu + Y_w(u)` at
 `w`, where `ι_{Y_w} dα = dK_w`, the curl of the one-form `θ = u^*α + K_w(u) dt` is the energy
 density `dα(∂ₛu, J ∂ₛu)` plus `(∂ₛK_w)(u)`. -/
@@ -503,8 +485,19 @@ private theorem fderiv_add_apply_sub_fderiv_eq (hα : IsSmoothForm I 1 α)
   have hB := hα.contDiff_apply_mfderiv hu 1
   have hKu : ContDiff ℝ 1 (fun w ↦ K w (u w)) :=
     contMDiff_iff_contDiff.mp (hK.comp (contMDiff_id.prodMk (hu.of_le one_le_two)))
-  have hKs := fderiv_apply_comp_eq_add ((hK.mdifferentiable one_ne_zero) (w, u w))
-    ((hu.mdifferentiable two_ne_zero) w) 1
+  -- The chain rule for `w ↦ K_w(u w)`: `∂ₛ(K_w(u w)) = (∂ₛK_w)(u w) + dK_w(∂ₛu)`.
+  have hKs : fderiv ℝ (fun w ↦ K w (u w)) w 1 = fderiv ℝ (fun z ↦ K z (u w)) w 1 +
+      mvfderiv I (K w) (u w) (mfderiv 𝓘(ℝ, ℂ) I u w (1 : ℂ)) := by
+    -- `1 : ℂ` as a tangent vector of the plane at `w`.
+    let v : TangentSpace 𝓘(ℝ, ℂ) w := (1 : ℂ)
+    have h := mvfderiv_comp_prodMk_apply (S := Function.uncurry K) (f := id) (g := u)
+      ((hK.mdifferentiable one_ne_zero) (w, u w)) mdifferentiableAt_id
+      ((hu.mdifferentiable two_ne_zero) w) v
+    rw [mfderiv_id, ContinuousLinearMap.id_apply] at h
+    simp only [Function.uncurry_apply_pair, id_eq] at h
+    rw [← mvfderiv_eq_fderiv_apply (fun w ↦ K w (u w)) w v,
+      ← mvfderiv_eq_fderiv_apply (fun z ↦ K z (u w)) w v]
+    exact h
   have hcurl := mextDeriv_apply_mfderiv_eq_fderiv_sub_fderiv (hu w)
     (hα.contMDiff (u w)) ((hA.differentiable one_ne_zero) w) ((hB.differentiable one_ne_zero) w)
   rw [hF, ContinuousAlternatingMap.apply_vecCons_add_right, hdαY] at hcurl
