@@ -28,11 +28,16 @@ every object `m` of `M`.
   under module equivalences.
 * `TauCeti.IsExactModule.self`: a right rigid monoidal category is an exact module category over
   itself.
+* `TauCeti.IsExactModule.projectivePresentation` and `TauCeti.IsExactModule.enoughProjectives`: if
+  the action preserves epimorphisms in the variable of `C`, a projective presentation
+  `P₀ ⟶ 𝟙_ C` of the unit gives the projective presentation `P₀ ⊙ₗ m ⟶ 𝟙_ C ⊙ₗ m ≅ m` of each
+  object, so an exact module category over a category with enough projectives has enough
+  projectives.
 
 ## References
 
 * [P. Etingof, S. Gelaki, D. Nikshych, V. Ostrik, *Tensor categories*][egno15], §7.5,
-  Definition 7.5.1, Exercise 7.5.2 and Example 7.5.5.
+  Definition 7.5.1, Exercise 7.5.2 and Example 7.5.5, and §7.6, Lemma 7.6.1.
 -/
 
 public section
@@ -99,5 +104,41 @@ variable (C) in
 /-- A right rigid monoidal category is an exact module category over itself. -/
 theorem IsExactModule.self [RightRigidCategory C] : IsExactModule C C := fun P X _ ↦
   projective_tensorObj_left P X
+
+section EnoughProjectives
+
+variable (h : IsExactModule C M)
+include h
+
+/-- In an exact module category whose action is epimorphism-preserving in the variable of `C`, a
+projective presentation `π : P₀ ⟶ 𝟙_ C` of the unit gives a projective presentation
+`P₀ ⊙ₗ m ⟶ 𝟙_ C ⊙ₗ m ≅ m` of every object `m`. -/
+@[expose] noncomputable def IsExactModule.projectivePresentation (π : ProjectivePresentation (𝟙_ C))
+    (m : M) [(actionRight C m).PreservesEpimorphisms] : ProjectivePresentation m where
+  p := π.p ⊙ₗ m
+  projective := h.projective_actionObj π.p m
+  f := π.f ⊵ₗ m ≫ (λₗ m).hom
+  epi := by
+    have : Epi (π.f ⊵ₗ m) := inferInstanceAs (Epi ((actionRight C m).map π.f))
+    infer_instance
+
+/-- The projective object of `IsExactModule.projectivePresentation` is `P₀ ⊙ₗ m`. -/
+@[simp] theorem IsExactModule.projectivePresentation_p (π : ProjectivePresentation (𝟙_ C))
+    (m : M) [(actionRight C m).PreservesEpimorphisms] :
+    (h.projectivePresentation π m).p = π.p ⊙ₗ m := (rfl)
+
+/-- The epimorphism of `IsExactModule.projectivePresentation` is `π ⊙ₗ m` followed by the left
+unitor of the action. -/
+@[simp] theorem IsExactModule.projectivePresentation_f (π : ProjectivePresentation (𝟙_ C))
+    (m : M) [(actionRight C m).PreservesEpimorphisms] :
+    (h.projectivePresentation π m).f = π.f ⊵ₗ m ≫ (λₗ m).hom := (rfl)
+
+/-- An exact module category over a monoidal category with enough projectives, whose action
+preserves epimorphisms in the variable of `C`, has enough projectives. -/
+theorem IsExactModule.enoughProjectives [EnoughProjectives C]
+    [∀ m : M, (actionRight C m).PreservesEpimorphisms] : EnoughProjectives M where
+  presentation m := ⟨h.projectivePresentation (EnoughProjectives.presentation (𝟙_ C)).some m⟩
+
+end EnoughProjectives
 
 end TauCeti
