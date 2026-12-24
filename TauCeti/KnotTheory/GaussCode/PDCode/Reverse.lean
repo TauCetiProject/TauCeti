@@ -19,7 +19,8 @@ oriented PD-code keeps the diagram and changes the direction of every half-edge
 
 The PD-code of the reversed Gauss code labels the end of visit `i` by the half-edge that the
 original code gives the other end of visit `rev i`; this is the relabelling
-`TauCeti.visitHalfEdgeReverse`. After that relabelling, the reversed PD-code is the PD-code of
+`TauCeti.visitHalfEdgeReverse`. When the code has crossings, after that relabelling the reversed
+PD-code is the PD-code of
 the reversed Gauss code with every crossing read from the opposite slot: the conversion places the
 outgoing ends of a positive crossing on slots `2` and `3`, while reversal makes the ends on slots
 `0` and `1` outgoing. Reading crossings from another slot and relabelling half-edges are
@@ -40,11 +41,17 @@ the virtual knot it represents (Goussarov, Polyak and Viro, Section 1.5).
 
 ## Main results
 
+* `TauCeti.BasedOrientedGaussCode.toOrientedPDCode_reverse_crossing`,
+  `TauCeti.BasedOrientedGaussCode.toOrientedPDCode_reverse_relabel_edgePair`, and
+  `TauCeti.BasedOrientedGaussCode.toOrientedPDCode_reverse_relabel_orientation`: reversal's
+  effects on the crossing slots, arcs, and half-edge directions of the converted PD-code.
 * `TauCeti.BasedOrientedGaussCode.reidemeisterEquiv_toOrientedPDCode_reverse`: the PD-code of the
   reversed Gauss code is Reidemeister equivalent to the reversed PD-code.
-* `TauCeti.BasedOrientedGaussCode.reidemeisterEquiv_toOrientedPDCode_of_forgetOrientation_eq`:
+* `TauCeti.BasedOrientedGaussCode.reidemeisterEquiv_toOrientedPDCode_or_reverse_of_forgetOrientation_eq`:
   oriented Gauss codes with the same unoriented class have PD-codes that are Reidemeister
   equivalent up to reversing the orientation.
+* `TauCeti.BasedOrientedGaussCode.reidemeisterEquiv_toOrientedPDCode_reverse_of_forgetBasepoint_eq_relabel`:
+  basepoint rotation and crossing relabelling give a criterion for reversibility.
 * `TauCeti.BasedOrientedGaussCode.reidemeisterEquiv_toOrientedPDCode_positiveKink_reverse`: the
   kink diagram is Reidemeister equivalent to its reverse.
 
@@ -102,37 +109,39 @@ theorem crossingOutgoing_reverse (D : BasedOrientedGaussCode n) (c : Fin n) (slo
     D.reverse.crossingOutgoing c slot = D.crossingOutgoing c slot := by
   simp [crossingOutgoing_def]
 
-/-- The PD-code of the reversed Gauss code, relabelled by `TauCeti.visitHalfEdgeReverse`, is the
-reversed PD-code with every crossing read from the opposite slot. -/
-private theorem reidemeisterEquiv_toOrientedPDCode_reverse_of_ne_zero (hn : n ≠ 0)
-    (D : BasedOrientedGaussCode n) :
-    OrientedPDCode.ReidemeisterEquiv D.toOrientedPDCode.reverse
-      (D.reverse.toOrientedPDCode.relabel (visitHalfEdgeReverse n) (Equiv.refl _)) := by
-  refine OrientedPDCode.reidemeisterEquiv_of_halfEdge_eq_oppositeCrossingSlot Finset.univ
-    (fun c s ↦ ?_) ?_ ?_ ?_ ?_
-  · simp only [OrientedPDCode.relabel_toPDCode, PDCode.relabel_halfEdge,
-      PDCode.crossingBlockEquiv_refl, Equiv.equivCongr_apply_apply, Equiv.refl_symm,
-      Equiv.refl_apply, toOrientedPDCode_crossing, OrientedPDCode.reverse_toPDCode,
-      Finset.mem_univ, ↓reduceIte, crossingVisit_reverse, crossingOutgoing_reverse,
-      visitHalfEdgeReverse_visitHalfEdgeEquiv, Fin.rev_rev, crossingVisit_oppositeCrossingSlot,
-      crossingOutgoing_oppositeCrossingSlot]
-  · apply Subtype.ext
-    refine Equiv.ext fun h ↦ ?_
-    obtain ⟨⟨i, b⟩, rfl⟩ := (visitHalfEdgeEquiv n).surjective h
-    rw [OrientedPDCode.relabel_toPDCode, PDCode.relabel_edgePair, PerfectMatching.congr_val_apply,
-      visitHalfEdgeReverse_symm, visitHalfEdgeReverse_visitHalfEdgeEquiv,
-      OrientedPDCode.reverse_toPDCode]
-    cases b <;> simp
-  · funext c
-    simp
-  · funext h
-    obtain ⟨⟨i, b⟩, rfl⟩ := (visitHalfEdgeEquiv n).surjective h
-    simp
-  · simp [hn]
+/-- The converted reversal sends a crossing slot to the reverse label of the opposite slot. -/
+theorem toOrientedPDCode_reverse_crossing (D : BasedOrientedGaussCode n) (c : Fin n)
+    (s : Fin 4) :
+    D.reverse.toOrientedPDCode.toPDCode.crossing c s =
+      visitHalfEdgeReverse n
+        (D.toOrientedPDCode.toPDCode.crossing c (PDCode.oppositeCrossingSlot s)) := by
+  simp only [PDCode.crossing_apply, toOrientedPDCode_crossing, crossingVisit_reverse,
+    crossingOutgoing_reverse, crossingVisit_oppositeCrossingSlot,
+    crossingOutgoing_oppositeCrossingSlot, visitHalfEdgeReverse_visitHalfEdgeEquiv, Bool.not_not]
 
-/-- **Reversing a Gauss code reverses its PD-code up to Reidemeister equivalence.** The PD-code of
-the reversed Gauss code is the reversed PD-code with its half-edges relabelled by
-`TauCeti.visitHalfEdgeReverse` and every crossing read from the opposite slot. -/
+/-- The converted reversal, with half-edges relabelled by `TauCeti.visitHalfEdgeReverse`,
+has the original arc pairing. -/
+theorem toOrientedPDCode_reverse_relabel_edgePair (D : BasedOrientedGaussCode n) :
+    (D.reverse.toOrientedPDCode.relabel (visitHalfEdgeReverse n) (Equiv.refl _)).edgePair =
+      D.toOrientedPDCode.edgePair := by
+  apply Subtype.ext
+  refine Equiv.ext fun h ↦ ?_
+  obtain ⟨⟨i, b⟩, rfl⟩ := (visitHalfEdgeEquiv n).surjective h
+  rw [OrientedPDCode.relabel_toPDCode, PDCode.relabel_edgePair, PerfectMatching.congr_val_apply,
+    visitHalfEdgeReverse_symm, visitHalfEdgeReverse_visitHalfEdgeEquiv]
+  cases b <;> simp
+
+/-- The converted reversal, with half-edges relabelled by `TauCeti.visitHalfEdgeReverse`,
+has the half-edge directions of the reversed PD-code. -/
+theorem toOrientedPDCode_reverse_relabel_orientation (D : BasedOrientedGaussCode n) :
+    (D.reverse.toOrientedPDCode.relabel (visitHalfEdgeReverse n) (Equiv.refl _)).orientation =
+      D.toOrientedPDCode.reverse.orientation := by
+  funext h
+  obtain ⟨⟨i, b⟩, rfl⟩ := (visitHalfEdgeEquiv n).surjective h
+  simp
+
+/-- For every based oriented Gauss code, the PD-code of the reversed code is Reidemeister
+equivalent to the reverse of the PD-code. -/
 theorem reidemeisterEquiv_toOrientedPDCode_reverse (D : BasedOrientedGaussCode n) :
     OrientedPDCode.ReidemeisterEquiv D.reverse.toOrientedPDCode D.toOrientedPDCode.reverse := by
   rcases eq_or_ne n 0 with rfl | hn
@@ -142,13 +151,25 @@ theorem reidemeisterEquiv_toOrientedPDCode_reverse (D : BasedOrientedGaussCode n
       OrientedPDCode.unlinkEquiv.symm.injective (by simp)
     rw [h₁, h₂]
     exact OrientedPDCode.reidemeisterEquiv_adjoinCircle_not _ true
-  · exact (OrientedPDCode.reidemeisterEquiv_relabel _ _ _).trans
-      (reidemeisterEquiv_toOrientedPDCode_reverse_of_ne_zero hn D).symm
+  · refine (OrientedPDCode.reidemeisterEquiv_relabel _ _ _).trans
+      (OrientedPDCode.reidemeisterEquiv_of_crossingSlot_rotations (fun _ ↦ 2)
+        ?_ ?_ ?_ (D.toOrientedPDCode_reverse_relabel_orientation) ?_).symm
+    · intro c s
+      have ht : (2 : ℕ) • (1 : Fin 4) = 2 := by decide
+      simp only [ht, ← PDCode.oppositeCrossingSlot_apply, OrientedPDCode.relabel_toPDCode,
+        ← PDCode.crossing_apply, PDCode.crossing_relabel, Equiv.refl_symm, Equiv.refl_apply,
+        toOrientedPDCode_reverse_crossing, OrientedPDCode.reverse_toPDCode]
+      simp only [PDCode.crossing_apply, toOrientedPDCode_crossing,
+        visitHalfEdgeReverse_visitHalfEdgeEquiv, Fin.rev_rev, Bool.not_not]
+    · intro c
+      simp
+    · simpa only [OrientedPDCode.reverse_toPDCode] using D.toOrientedPDCode_reverse_relabel_edgePair
+    · simp [hn]
 
 /-- **The PD-code of an unoriented Gauss code is defined up to Reidemeister equivalence and
 reversal.** Two oriented Gauss codes with the same unoriented class have PD-codes that are
 Reidemeister equivalent, possibly after reversing the orientation of one of them. -/
-theorem reidemeisterEquiv_toOrientedPDCode_of_forgetOrientation_eq
+theorem reidemeisterEquiv_toOrientedPDCode_or_reverse_of_forgetOrientation_eq
     {D E : BasedOrientedGaussCode n} (h : D.forgetOrientation = E.forgetOrientation) :
     OrientedPDCode.ReidemeisterEquiv D.toOrientedPDCode E.toOrientedPDCode ∨
       OrientedPDCode.ReidemeisterEquiv D.toOrientedPDCode E.toOrientedPDCode.reverse := by
@@ -156,28 +177,22 @@ theorem reidemeisterEquiv_toOrientedPDCode_of_forgetOrientation_eq
   · exact Or.inl (OrientedPDCode.ReidemeisterEquiv.refl _)
   · exact Or.inr (reidemeisterEquiv_toOrientedPDCode_reverse E)
 
-/-- Reversing the based Gauss code of the positive kink only moves its base point: the reversed
-traversal meets the under visit first. -/
-theorem reverse_positiveKink : positiveKink.reverse = rotateBasepoint 1 positiveKink := by
-  apply ext
-  · funext i
-    simp [visit_rotateBasepoint]
-  · funext i
-    simp only [over_reverse, over_rotateBasepoint, over_positiveKink]
-    revert i
-    decide
-  · simp [sign_rotateBasepoint]
+/-- If reversing a based oriented Gauss code preserves its unbased code up to crossing
+relabelling, then its converted PD-code is Reidemeister equivalent to its reverse. -/
+theorem reidemeisterEquiv_toOrientedPDCode_reverse_of_forgetBasepoint_eq_relabel
+    (D : BasedOrientedGaussCode n) {e : Equiv.Perm (Fin n)}
+    (h : D.reverse.forgetBasepoint = D.forgetBasepoint.relabel e) :
+    OrientedPDCode.ReidemeisterEquiv D.toOrientedPDCode D.toOrientedPDCode.reverse :=
+  (reidemeisterEquiv_toOrientedPDCode_of_forgetBasepoint_eq_relabel h).symm.trans
+    (reidemeisterEquiv_toOrientedPDCode_reverse D)
 
-/-- **The kink diagram is reversible.** The PD-code of the positive kink is Reidemeister
-equivalent to its reverse: reversing the Gauss code moves its base point, which relabels the
-half-edges of the PD-code, and reverses the PD-code up to Reidemeister equivalence. -/
+/-- The PD-code of the positive kink is Reidemeister equivalent to its reverse. -/
 theorem reidemeisterEquiv_toOrientedPDCode_positiveKink_reverse :
     OrientedPDCode.ReidemeisterEquiv positiveKink.toOrientedPDCode
       positiveKink.toOrientedPDCode.reverse := by
-  refine OrientedPDCode.ReidemeisterEquiv.trans ?_
-    (reidemeisterEquiv_toOrientedPDCode_reverse positiveKink)
-  rw [reverse_positiveKink, toOrientedPDCode_rotateBasepoint]
-  exact OrientedPDCode.reidemeisterEquiv_relabel _ _ _
+  apply reidemeisterEquiv_toOrientedPDCode_reverse_of_forgetBasepoint_eq_relabel
+    positiveKink (e := Equiv.refl _)
+  simp [reverse_positiveKink]
 
 end BasedOrientedGaussCode
 
