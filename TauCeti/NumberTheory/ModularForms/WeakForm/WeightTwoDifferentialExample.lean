@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Complex.Fuchsian.Compactification.WeightTwoDifferential
-public import TauCeti.Analysis.Complex.Fuchsian.Compactification.LevelOne
-public import TauCeti.NumberTheory.ModularForms.WeakForm.Basic
+public import TauCeti.NumberTheory.ModularForms.WeakForm.WeightTwoDifferential
+public import TauCeti.Analysis.Complex.RiemannSurface.Differential.Residue.Theorem
 import Mathlib.NumberTheory.ModularForms.EisensteinSeries.QExpansion
 
 /-! # An ordinary level-one pair with nonzero descended differential -/
@@ -26,9 +25,7 @@ private theorem levelOnePair_data :
     let F : ℍ → ℂ := fun τ ↦ E₄ τ * E₆ τ / discriminant τ
     let G := E₄
     let p : ℍ → ℂ := F * ⇑G
-    IsWeakForm (⊤ : Subgroup SL(2, ℤ)) (-2) F ∧ IsWeakForm ⊤ 2 p ∧
-      ∀ (g : psl2zToPSL2R.range) (τ : ℍ),
-        p (g • τ) * smulDeriv (g : PSL(2, ℝ)) τ = p τ := by
+    IsWeakForm (⊤ : Subgroup SL(2, ℤ)) (-2) F ∧ IsWeakForm ⊤ 2 p := by
   let F : ℍ → ℂ := fun τ ↦ E₄ τ * E₆ τ / discriminant τ
   let G := E₄
   let p : ℍ → ℂ := F * ⇑G
@@ -41,23 +38,7 @@ private theorem levelOnePair_data :
   have hF : IsWeakForm ⊤ (-2) F :=
     (hG.mul hE₆).div isWeakForm_discriminant discriminant_ne_zero
   have hp : IsWeakForm ⊤ 2 p := hF.mul hG
-  have hcov (g : psl2zToPSL2R.range) (τ : ℍ) :
-      p (g • τ) * smulDeriv (g : PSL(2, ℝ)) τ = p τ := by
-    let b : PSL(2, ℝ) := ↑g
-    have hg : b ∈ sl2zToPSL2R.range :=
-      range_sl2zToPSL2R_eq_range_psl2zToPSL2R.symm ▸ g.property
-    obtain ⟨a, ha⟩ := hg
-    change p (b • τ) * smulDeriv b τ = p τ
-    rw [← ha, UpperHalfPlane.sl2zToPSL2R_smul,
-      sl2zToPSL2R_apply, Matrix.SpecialLinearGroup.smulDeriv_coe]
-    have hmap (γ : SL(2, ℝ)) :
-        Matrix.SpecialLinearGroup.mapGL ℝ γ = Matrix.SpecialLinearGroup.toGL γ := by
-      ext i j
-      simp [Matrix.SpecialLinearGroup.mapGL_coe_matrix]
-    rw [hmap]
-    have h := congrFun (hp.slash_eq a (Subgroup.mem_top _)) τ
-    simpa only [ModularForm.SL_slash_apply, _root_.zpow_neg, zpow_ofNat] using h
-  exact ⟨hF, hp, hcov⟩
+  exact ⟨hF, hp⟩
 
 /-- A genuine rank-one level-one pair of weights minus two and four, with holomorphic dual. -/
 theorem exists_weakFormPair_nonzeroDifferential :
@@ -72,25 +53,8 @@ theorem exists_weakFormPair_nonzeroDifferential :
   classical
   let F : ℍ → ℂ := fun τ ↦ E₄ τ * E₆ τ / discriminant τ
   let G := E₄
-  let p : ℍ → ℂ := F * ⇑G
-  obtain ⟨hF, hp, hcov⟩ := levelOnePair_data
-  let D (c : psl2zToPSL2R.range.CuspOrbit) :
-      {d : psl2zToPSL2R.range.CuspDatum // d.cuspOrbit = c} :=
-    ⟨cuspDatumInfty, Subsingleton.elim _ _⟩
-  have hm : _root_.MeromorphicAt (UpperHalfPlane.cuspFunction 1 p) 0 := by
-    simpa only [Subgroup.strictLevel_top, Nat.cast_one, SlashAction.slash_one] using
-      hp.meromorphicAt_cuspFunction_slash 1
-  have hc (c : psl2zToPSL2R.range.CuspOrbit) :
-      _root_.MeromorphicAt (weightTwoCuspCoeff p (D c).val) 0 := by
-    apply (((_root_.MeromorphicAt.const (1 / (2 * (Real.pi : ℂ) * I)) 0).mul hm).div
-      (_root_.MeromorphicAt.id 0)).congr
-    filter_upwards [self_mem_nhdsWithin] with q hq
-    have hq₀ : q ≠ 0 := Set.mem_compl_singleton_iff.mp hq
-    change 1 / (2 * (Real.pi : ℂ) * I) * UpperHalfPlane.cuspFunction 1 p q / q =
-      weightTwoCuspCoeff p cuspDatumInfty q
-    simp [weightTwoCuspCoeff, cuspDatumInfty_width, cuspDatumInfty_scaling, smulDeriv_one,
-      UpperHalfPlane.cuspFunction_of_ne_zero, hq₀]
-  obtain ⟨ω, hω, hhol, hpull, _⟩ := exists_weightTwoDifferential hcov hp.mdifferentiable D hc
+  obtain ⟨hF, hp⟩ := levelOnePair_data
+  obtain ⟨ω, hω, hhol, hpull, _⟩ := hp.exists_weightTwoDifferential
   obtain ⟨τ, h₄, h₆⟩ := (((EisensteinSeries.tendsto_E_atImInfty (k := 4)).eventually_ne
     one_ne_zero).and ((EisensteinSeries.tendsto_E_atImInfty (k := 6)).eventually_ne
     one_ne_zero)).exists

@@ -582,11 +582,13 @@ end Stationarity
 
 section Contragredient
 
-variable {ι : Type*} [Fintype ι] [DecidableEq ι]
+variable {ι R : Type*} [Fintype ι] [DecidableEq ι]
+    [NormedCommRing R] [NormedAlgebra ℚ R] [CompleteSpace R]
 
-/-- Opposite transpose exponential gauges preserve the dot product without semisimplicity. -/
-theorem dotProduct_exp_mulVec_exp_neg_transpose_mulVec (A : Matrix ι ι ℂ)
-    (a b : ι → ℂ) :
+/-- Opposite transpose exponential gauges preserve the dot product over complete normed
+commutative entry rings, without semisimplicity. -/
+theorem dotProduct_exp_mulVec_exp_neg_transpose_mulVec (A : Matrix ι ι R)
+    (a b : ι → R) :
     (exp A *ᵥ a) ⬝ᵥ (exp (-Aᵀ) *ᵥ b) = a ⬝ᵥ b := by
   simpa only [← Matrix.transpose_neg, Matrix.exp_transpose, Matrix.exp_neg] using
     dotProduct_mulVec_invTranspose_mulVec (exp A)

@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Contour.Residue.Basic
 public import Mathlib.Analysis.Meromorphic.NormalForm
+public import Mathlib.Data.Matrix.Mul
 public import Mathlib.RingTheory.LaurentSeries
 public import TauCeti.Analysis.Complex.Fuchsian.Cusp.Laurent
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Basic
@@ -810,6 +812,38 @@ theorem laurentQExpansion_dotProduct
   rw [hpair, UpperHalfPlane.laurentQExpansion_sum
     (fun i _ ↦ UpperHalfPlane.meromorphicAt_cuspFunction_mul (hF i) (hG i))]
   simp_rw [UpperHalfPlane.laurentQExpansion_mul (hF _) (hG _)]
+
+
+/-- The residue of `H(q) dq/q` is coeff₀ of `H`, including when `H` has a pole. -/
+theorem residue_cuspFunction_div_eq_laurentQExpansion_coeff_zero
+    (width : ℝ) (hwidth : 0 < width) (F : ℍ → ℂ)
+    (hF : MeromorphicAt (UpperHalfPlane.cuspFunction width F) 0) :
+    Contour.residue (fun q ↦ UpperHalfPlane.cuspFunction width F q / q) 0 =
+      (UpperHalfPlane.laurentQExpansion width F).coeff 0 := by
+  obtain ⟨k, hk⟩ := UpperHalfPlane.exists_neg_le_meromorphicOrderAt_cuspFunction width F
+  let ψ := UpperHalfPlane.cuspFunction width
+    (fun τ ↦ Function.Periodic.qParam width τ ^ k * F τ)
+  have hψ : AnalyticAt ℂ ψ 0 :=
+    UpperHalfPlane.analyticAt_cuspFunction_qParam_pow_mul hF hk
+  have heq : (fun q ↦ UpperHalfPlane.cuspFunction width F q / q) =ᶠ[𝓝[≠] 0]
+      fun q ↦ ψ q / (q - 0) ^ (k + 1) := by
+    filter_upwards [UpperHalfPlane.cuspFunction_qParam_pow_mul_eventuallyEq
+      hwidth k F, self_mem_nhdsWithin] with z hz hz0
+    dsimp only [ψ]
+    rw [hz, sub_zero, pow_succ]
+    field_simp [Set.mem_compl_singleton_iff.mp hz0]
+  rw [Contour.residue_congr_nhdsNE heq,
+    Contour.residue_div_sub_pow_of_analyticAt hψ k]
+  calc
+    iteratedDeriv k ψ 0 / (k.factorial : ℂ) =
+        (UpperHalfPlane.qExpansion width
+          (fun τ ↦ Function.Periodic.qParam width τ ^ k * F τ)).coeff k := by
+      rw [UpperHalfPlane.qExpansion_coeff]
+      simp [ψ, div_eq_mul_inv, mul_comm]
+    _ = (UpperHalfPlane.laurentQExpansion width F).coeff 0 := by
+      rw [← UpperHalfPlane.laurentQExpansion_coeff_natCast_sub hwidth hF hk]
+      congr 1
+      omega
 
 
 end TauCeti.UpperHalfPlane

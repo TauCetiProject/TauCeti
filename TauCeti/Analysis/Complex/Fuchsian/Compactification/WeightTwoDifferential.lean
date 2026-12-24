@@ -7,11 +7,11 @@ module
 
 public import TauCeti.Analysis.Complex.Fuchsian.Compactification.AutomorphySheaf.Reference.Basic
 public import TauCeti.Analysis.Complex.RiemannSurface.Differential.Canonical.Existence
-public import TauCeti.Analysis.Complex.RiemannSurface.Differential.Residue.Theorem
 public import TauCeti.Analysis.Complex.UpperHalfPlane.SmulDeriv
 import all TauCeti.Analysis.Complex.Fuchsian.Compactification.AutomorphySheaf.Reference.Basic
 import all TauCeti.Analysis.Complex.RiemannSurface.Differential.Basic
 import TauCeti.Analysis.Complex.Fuchsian.Compactification.Descend
+import TauCeti.Analysis.Complex.Fuchsian.Compactification.AutomorphySheaf.Divisor.Basic
 import TauCeti.Analysis.Complex.Fuchsian.Compactification.Meromorphic
 import TauCeti.Analysis.Complex.Fuchsian.Elliptic.Finite
 import TauCeti.Analysis.Complex.RiemannSurface.Differential.Twist
@@ -26,7 +26,7 @@ of a reference-form quotient at its zeros. The interior coefficient identity inc
 elliptic charts, and the normalized cusp coefficients satisfy the total residue theorem.
 
 The coordinate conventions follow Diamond and Shurman, *A First Course in Modular Forms*
-(Springer, 2005), Sections 2.2 and 2.4, pages 50–52 and 58–62. Compactness for general discrete
+(Springer, 2005), Sections 2.2 and 2.4, pages 50–52 and 58–60. Compactness for general discrete
 groups is an explicit native hypothesis; the textbook treats congruence groups.
 -/
 
@@ -47,41 +47,40 @@ local notation "π₀" => fun z : ℍ ↦
 variable (f : ℍ → ℂ)
 
 /-- The differential coefficient in the normalized punctured cusp coordinate. -/
-@[expose] def weightTwoCuspCoeff (D : Γ.CuspDatum) (q : ℂ) : ℂ :=
+def weightTwoCuspCoeff (D : Γ.CuspDatum) (q : ℂ) : ℂ :=
   let z := ofComplex (Periodic.invQParam D.width q)
   (D.width : ℂ) / (2 * (Real.pi : ℂ) * I) *
     (f (D.scaling⁻¹ • z) * smulDeriv D.scaling⁻¹ z) / q
 
-variable {f}
+omit [DiscreteTopology Γ] in
+/-- The normalized cusp coefficient is the scaled coefficient in the logarithmic lift. -/
+theorem weightTwoCuspCoeff_def (D : Γ.CuspDatum) (q : ℂ) :
+    weightTwoCuspCoeff f D q =
+      (D.width : ℂ) / (2 * (Real.pi : ℂ) * I) *
+        (f (D.scaling⁻¹ • ofComplex (Periodic.invQParam D.width q)) *
+          smulDeriv D.scaling⁻¹ (ofComplex (Periodic.invQParam D.width q))) / q := by
+  rfl
 
-private theorem pullbackCoeff_mul_smulDeriv (ω : OneForm Γ.CompactifiedQuotient)
-    (g : Γ) (z : ℍ) :
-    pullbackCoeff ω (g • z) * smulDeriv (g : PSL(2, ℝ)) z = pullbackCoeff ω z := by
-  obtain ⟨a, ha⟩ := QuotientGroup.mk_surjective (g : PSL(2, ℝ))
-  have ha' : (a : PSL(2, ℝ)) = ↑g := ha
-  have hmem : (a : PSL(2, ℝ)) ∈ Γ := ha'.symm ▸ g.property
-  change pullbackCoeff ω ((g : PSL(2, ℝ)) • z) * smulDeriv _ z = _
-  rw [← ha', pslMk_smul, pullbackCoeff_smul ω hmem,
-    Matrix.SpecialLinearGroup.smulDeriv_coe]
-  have hd : denom (Matrix.SpecialLinearGroup.mapGL ℝ a) z ^ 2 ≠ 0 :=
-    pow_ne_zero _ (denom_ne_zero _ _)
-  calc
-    _ = pullbackCoeff ω z *
-        (denom (Matrix.SpecialLinearGroup.mapGL ℝ a) z ^ 2 *
-          (denom (Matrix.SpecialLinearGroup.mapGL ℝ a) z ^ 2)⁻¹) := by ring
-    _ = _ := by rw [mul_inv_cancel₀ hd, mul_one]
+variable {f}
 
 private theorem ratio_invariant
     (ω : OneForm Γ.CompactifiedQuotient)
     (hf : ∀ (g : Γ) z, f (g • z) * smulDeriv (g : PSL(2, ℝ)) z = f z) :
     ∀ g ∈ Γ, ∀ z : ℍ, (f / pullbackCoeff ω) (g • z) = (f / pullbackCoeff ω) z := by
-  intro g hg z
-  have ho := pullbackCoeff_mul_smulDeriv ω ⟨g, hg⟩ z
-  have hf' := hf ⟨g, hg⟩ z
-  change f (g • z) / pullbackCoeff ω (g • z) = f z / pullbackCoeff ω z
-  change f (g • z) * smulDeriv g z = f z at hf'
-  change pullbackCoeff ω (g • z) * smulDeriv g z = pullbackCoeff ω z at ho
-  rw [← hf', ← ho, mul_div_mul_right _ _ (smulDeriv_ne_zero g z)]
+  let p := QuotientGroup.mk' (_root_.Subgroup.center SL(2, ℝ))
+  have hΓ : (Γ.comap p).map p = Γ :=
+    Subgroup.map_comap_eq_self_of_surjective (QuotientGroup.mk'_surjective _) _
+  have hF : ∀ g ∈ Γ.comap p, ∀ z : ℍ,
+      f (g • z) = denom (Matrix.SpecialLinearGroup.mapGL ℝ g) z ^ (2 * (1 : ℤ)) * f z := by
+    intro g hg z
+    have h := hf ⟨(g : PSL(2, ℝ)), hg⟩ z
+    -- Expose the effective-group coercion so the native PSL action lemma can rewrite it.
+    change f ((g : PSL(2, ℝ)) • z) * smulDeriv (g : PSL(2, ℝ)) z = f z at h
+    rw [UpperHalfPlane.pslMk_smul, Matrix.SpecialLinearGroup.smulDeriv_coe] at h
+    have hd := pow_ne_zero 2 (denom_ne_zero (Matrix.SpecialLinearGroup.mapGL ℝ g) z)
+    have heq := (div_eq_iff hd).mp (by simpa only [div_eq_mul_inv] using h)
+    simpa only [mul_one, one_mul, zpow_ofNat, mul_comm] using heq
+  simpa only [pow_one] using div_pullbackCoeff_pow_smul (ω := ω) hΓ hF
 
 private def rawForm (f : ℍ → ℂ) (ω : OneForm Γ.CompactifiedQuotient) :
     OneForm Γ.CompactifiedQuotient := descend (Γ := Γ) (f / pullbackCoeff ω) • ω
@@ -94,27 +93,10 @@ private theorem rawForm_pullback_eventuallyEq
   filter_upwards [eventually_pullbackCoeff_ne_zero_and_continuousAt ω hω hω₀ τ] with z hz
   rw [pullbackCoeff_eq_mul_of_apply_eq_smul ω (η := rawForm f ω) (c := f z / pullbackCoeff ω z)
     (by
+      -- Unfold the local raw form only to apply the canonical descent evaluation identity.
       change descend (Γ := Γ) (f / pullbackCoeff ω) (π₀ z) • ω (π₀ z) = _
       rw [descend_ofQuotient_mk (ratio_invariant ω hf), Pi.div_apply]),
     div_mul_cancel₀ _ hz.1]
-
-private theorem logLift_data (D : Γ.CuspDatum) {q : ℂ} (hq : ‖q‖ < cuspRadius D D.width)
-    (hq₀ : q ≠ 0) :
-    let z := ofComplex (Periodic.invQParam D.width q)
-    let τ := D.scaling⁻¹ • z
-    coordinate D τ = q ∧ τ ∈ horodisc D D.width ∧
-    (cuspChart D le_rfl).symm q = π₀ τ := by
-  let z := ofComplex (Periodic.invQParam D.width q)
-  have hy := Periodic.im_invQParam_pos_of_norm_lt_one D.width_pos
-    (hq.trans (cuspRadius_lt_one D D.width_pos)) hq₀
-  have hz : (z : ℂ) = Periodic.invQParam D.width q :=
-    congrArg UpperHalfPlane.coe (ofComplex_apply_of_im_pos hy)
-  have heq : coordinate D (D.scaling⁻¹ • z) = q := by
-    rw [TauCeti.Subgroup.CuspDatum.coordinate_inv_smul, hz,
-      Periodic.qParam_right_inv D.width_pos.ne' hq₀]
-  refine ⟨heq, (norm_coordinate_lt_cuspRadius_iff D _ _).mp ?_,
-    cuspChart_symm_of_ne_zero D le_rfl hq₀⟩
-  rwa [heq]
 
 private theorem rawForm_cusp_eventuallyEq
     (ω : OneForm Γ.CompactifiedQuotient)
@@ -126,14 +108,13 @@ private theorem rawForm_cusp_eventuallyEq
   have he : e ∈ maximalAtlas 𝓘(ℂ) 1 Γ.CompactifiedQuotient :=
     subset_maximalAtlas (cuspChart_mem_atlas D le_rfl)
   have hs := ofCusp_mem_cuspChart_source D le_rfl
-  have hm := (OneForm.meromorphicAt_iff_of_mem_maximalAtlas he hs).mp (hω _)
+  have hm := meromorphicAt_coeff_cuspChart ω D (hω _)
   have hn := hω₀ (ofCusp D.cuspOrbit)
   rw [OneForm.order_eq_of_mem_maximalAtlas he hs, cuspChart_ofCusp] at hn
-  rw [cuspChart_ofCusp] at hm
   filter_upwards [(meromorphicOrderAt_ne_top_iff_eventually_ne_zero hm).mp hn, self_mem_nhdsWithin,
     nhdsWithin_le_nhds (Metric.ball_mem_nhds 0 (cuspRadius_pos D D.width))] with q hωq hq₀ hq
   have hq₁ := mem_ball_zero_iff.mp hq
-  obtain ⟨hcoord, hτ, heq⟩ := logLift_data D hq₁ hq₀
+  obtain ⟨hcoord, hτ, heq⟩ := cuspChart_logarithmicLift D le_rfl hq₁ hq₀
   let z := ofComplex (Periodic.invQParam D.width q)
   let τ := D.scaling⁻¹ • z
   have hframe := (TauCeti.Subgroup.CuspDatum.hasDerivAt_coordinate D τ).deriv
@@ -145,9 +126,11 @@ private theorem rawForm_cusp_eventuallyEq
     descend_ofQuotient_mk (ratio_invariant ω hf), Pi.div_apply,
     pullbackCoeff_eq_coeff_cuspChart_mul ω D le_rfl hτ,
     TauCeti.Subgroup.CuspDatum.differentialFrame_def, pow_one, hframe, hcoord]
+  -- Expand the local chart abbreviations after the coordinate and frame identities.
   change f τ / (ω.coeff e q *
       (q * (2 * (Real.pi : ℂ) * I / D.width) * smulDeriv D.scaling τ)) * ω.coeff e q =
     (D.width : ℂ) / (2 * (Real.pi : ℂ) * I) * (f τ * smulDeriv D.scaling⁻¹ z) / q
+  -- The meromorphic nonvanishing statement uses the same chart, named locally as e.
   change ω.coeff e q ≠ 0 at hωq
   rw [hinv]
   field_simp [hωq, hq₀, hwidth, hscale, Complex.two_pi_I_ne_zero]
@@ -165,6 +148,7 @@ private theorem rawForm_meromorphic
   | ofQuotient q =>
     induction q using Quotient.inductionOn with
     | h τ =>
+      -- Expose rawForm as a scalar multiple to use native meromorphic multiplication.
       change (descend (Γ := Γ) (f / pullbackCoeff ω) • ω).MeromorphicAt _
       apply OneForm.MeromorphicAt.smul _ (hω _)
       rw [meromorphicAt_ofQuotient_mk_iff, descend_comp_ofQuotient_mk (ratio_invariant ω hf)]
@@ -179,19 +163,6 @@ private theorem rawForm_meromorphic
         (ofCusp_mem_cuspChart_source (D c).val le_rfl), (D c).property] at hd
     exact hd
 
-private theorem nonneg_of_ramified_order {a : WithTop ℤ} {m : ℕ} (hm : 0 < m)
-    (h : 0 ≤ a * (m : WithTop ℤ) + (((m : ℤ) - 1 : ℤ) : WithTop ℤ)) : 0 ≤ a := by
-  cases a with
-  | top => exact le_top
-  | coe a =>
-    have h' : 0 ≤ a * (m : ℤ) + ((m : ℤ) - 1) := by exact_mod_cast h
-    have hm' : 0 < (m : ℤ) := by exact_mod_cast hm
-    have ha : 0 ≤ a := by
-      by_contra! hneg
-      have hmul := mul_le_mul_of_nonneg_right (show a ≤ -1 by omega) hm'.le
-      omega
-    exact_mod_cast ha
-
 private theorem rawForm_order_nonneg {τ : ℍ}
     (ω : OneForm Γ.CompactifiedQuotient)
     (hω : ∀ x, ω.MeromorphicAt x) (hω₀ : ∀ x, ω.order x ≠ ⊤)
@@ -201,9 +172,24 @@ private theorem rawForm_order_nonneg {τ : ℍ}
     0 ≤ (rawForm f ω).order (π₀ τ) := by
   have ho := meromorphicOrderAt_pullbackCoeff (rawForm f ω) hm
   rw [RiemannSurface.meromorphicOrderAt_congr (rawForm_pullback_eventuallyEq ω hω hω₀ hf τ)] at ho
-  apply nonneg_of_ramified_order (card_stabilizer_pos Γ τ)
-  rw [← ho]
-  exact meromorphicOrderAt_nonneg_of_continuousAt (hhol τ).continuousAt
+  -- The pullback order is m times the quotient order plus the ramification correction m - 1.
+  let m := Nat.card (stabilizer Γ τ)
+  have hm : 0 < m := card_stabilizer_pos Γ τ
+  have h : 0 ≤ (rawForm f ω).order (π₀ τ) * (m : WithTop ℤ) +
+      (((m : ℤ) - 1 : ℤ) : WithTop ℤ) := by
+    rw [← ho]
+    exact meromorphicOrderAt_nonneg_of_continuousAt (hhol τ).continuousAt
+  cases horder : (rawForm f ω).order (π₀ τ) with
+  | top => exact le_top
+  | coe a =>
+    simp only [horder] at h
+    have h' : 0 ≤ a * (m : ℤ) + ((m : ℤ) - 1) := by exact_mod_cast h
+    have hm' : 0 < (m : ℤ) := by exact_mod_cast hm
+    have ha : 0 ≤ a := by
+      by_contra! hneg
+      have hmul := mul_le_mul_of_nonneg_right (show a ≤ -1 by omega) hm'.le
+      omega
+    exact_mod_cast ha
 
 private theorem pullbackCoeff_congr_nhdsNE {ω η : OneForm Γ.CompactifiedQuotient} {τ : ℍ}
     (h : ∀ᶠ x in 𝓝[≠] (π₀ τ), ω x = η x) :
@@ -225,6 +211,7 @@ theorem exists_weightTwoDifferential [CompactSpace Γ.CompactifiedQuotient]
       (∀ q : orbitRel.Quotient Γ ℍ, η.HolomorphicAt (ofQuotient q)) ∧
       pullbackCoeff η = f ∧
       ∀ D : Γ.CuspDatum, η.coeff (cuspChart D le_rfl) =ᶠ[𝓝[≠] 0] weightTwoCuspCoeff f D := by
+  -- First construct the descended meromorphic germ using a native reference differential.
   obtain ⟨ω, hω, hω₀⟩ := exists_oneForm_meromorphicAt_order_ne_top
     (X := Γ.CompactifiedQuotient)
   let θ := rawForm f ω
@@ -235,26 +222,32 @@ theorem exists_weightTwoDifferential [CompactSpace Γ.CompactifiedQuotient]
     · rw [hx]
       exact le_top
     · have hx' := (OneForm.coe_coeff_divisor hθ hx).le
+      -- Identify divisor evaluation with its integer coefficient before normalization.
       change ((θ.divisor x : ℤ) : WithTop ℤ) ≤ θ.order x at hx'
       simpa only [B, neg_apply, neg_neg] using hx'
+  -- Normalize point values through differential sections while preserving every germ.
   let s := differentialSections.normalize B θ hθ hB
   let η := differentialSections.toOneForm B s
   have hη (x : Γ.CompactifiedQuotient) :=
     differentialSections.isDifferentialSectionAt_toOneForm s x
   have heq (x : Γ.CompactifiedQuotient) : ∀ᶠ y in 𝓝[≠] x, η y = θ y :=
     differentialSections.toOneForm_normalize_eventuallyEq hθ hB x
+  -- Ramified interior pullback orders force the normalized differential to be holomorphic.
   have hηhol (q : orbitRel.Quotient Γ ℍ) : η.HolomorphicAt (ofQuotient q) := by
     induction q using Quotient.inductionOn with
     | h τ =>
       apply (hη _).holomorphicAt
       have hx := rawForm_order_nonneg ω hω hω₀ hf hhol (hθ (π₀ τ))
+      -- B is the negative divisor of θ; expose that local definition in the section bound.
       change -θ.divisor (π₀ τ) ≤ 0
       rw [neg_nonpos]
+      -- Divisor evaluation is its coefficient accessor, needed by coeff_divisor.
       change 0 ≤ θ.divisor.coeff (π₀ τ)
       rw [OneForm.coeff_divisor hθ]
       by_cases ht : θ.order (π₀ τ) = ⊤
       · simp [ht]
       · exact WithTop.coe_nonneg.mp ((WithTop.coe_untop₀_of_ne_top ht).symm ▸ hx)
+  -- Recover the interior coefficient by continuity, then transfer each punctured cusp germ.
   refine ⟨η, fun x ↦ (hη x).meromorphicAt, hηhol, ?_, ?_⟩
   · funext τ
     exact tendsto_nhds_unique_of_eventuallyEq (l := 𝓝[≠] τ)
@@ -298,10 +291,12 @@ theorem pullbackCoeff_eq_coeff_ellipticChart_mul_deriv (η : OneForm Γ.Compacti
   have hopen := Subgroup.isOpenEmbedding_orbitRelQuotientMap_stabilizerBall_chartRadius Γ q.out
   have he (z : ℍ) (hz : dist z q.out < Subgroup.chartRadius Γ q.out) :
       e (π₀ z) = (discCoordinate q.out z : ℂ) ^ m := by
+    -- Expose the locally chosen chart so the canonical chart transition rewrites apply.
     rw [show e = chartAt ℂ (ofQuotient q : Γ.CompactifiedQuotient) from rfl,
       chartAt_ofQuotient, Subgroup.chartAt_eq, ofQuotientChart_ofQuotient]
     exact Subgroup.stabilizerBallQuotientChart_mk hε hopen hz
   have hs : π₀ τ ∈ e.source := by
+    -- Expand the same local chart abbreviation in its source membership statement.
     change π₀ τ ∈ (chartAt ℂ (ofQuotient q : Γ.CompactifiedQuotient)).source
     rw [chartAt_ofQuotient, Subgroup.chartAt_eq, ofQuotient_mem_ofQuotientChart_source_iff]
     apply (Subgroup.mem_stabilizerBallQuotientChart_source_iff hε hopen).2
@@ -312,35 +307,5 @@ theorem pullbackCoeff_eq_coeff_ellipticChart_mul_deriv (η : OneForm Γ.Compacti
   rw [← UpperHalfPlane.isOpenEmbedding_coe.map_nhds_eq, Filter.eventuallyEq_map]
   filter_upwards [Metric.isOpen_ball.mem_nhds hτ] with z hz
   simpa only [Function.comp_apply, ofComplex_apply, e, m] using he z hz
-
-/-- The normalized cusp coefficients of a holomorphic weight-two coefficient have total
-residue zero. The differential used in the residue theorem is constructed by descent. -/
-theorem sum_residue_weightTwoCuspCoeff_eq_zero [CompactSpace Γ.CompactifiedQuotient]
-    [Fintype Γ.CuspOrbit]
-    (hf : ∀ (g : Γ) z, f (g • z) * smulDeriv (g : PSL(2, ℝ)) z = f z)
-    (hhol : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) f)
-    (D : ∀ c : Γ.CuspOrbit, {d : Γ.CuspDatum // d.cuspOrbit = c})
-    (hcusp : ∀ c, _root_.MeromorphicAt (weightTwoCuspCoeff f (D c).val) 0) :
-    (∑ c, Contour.residue (weightTwoCuspCoeff f (D c).val) 0) = 0 := by
-  classical
-  obtain ⟨η, _, hη, _, hc⟩ := exists_weightTwoDifferential hf hhol D hcusp
-  let s : Finset Γ.CompactifiedQuotient := Finset.univ.image ofCusp
-  have hsum := OneForm.sum_residue_eq_zero_of_forall_notMem (ω := η) s (by
-    intro x hx
-    cases x with
-    | ofQuotient q => exact hη q
-    | ofCusp c => exact (hx (by simp [s])).elim)
-  rw [Finset.sum_image (fun _ _ _ _ h ↦ ofCusp.inj h)] at hsum
-  convert hsum using 1
-  apply Finset.sum_congr rfl
-  intro c _
-  have he : cuspChart (D c).val le_rfl ∈ maximalAtlas 𝓘(ℂ) 1 Γ.CompactifiedQuotient :=
-    subset_maximalAtlas (cuspChart_mem_atlas (D c).val le_rfl)
-  have hs := ofCusp_mem_cuspChart_source (D c).val le_rfl
-  have hr : η.residue (ofCusp (D c).val.cuspOrbit) =
-      Contour.residue (weightTwoCuspCoeff f (D c).val) 0 := by
-    rw [OneForm.residue_eq_of_mem_maximalAtlas he hs, cuspChart_ofCusp,
-      Contour.residue_congr_nhdsNE (hc (D c).val)]
-  simpa only [(D c).property] using hr.symm
 
 end Subgroup.CompactifiedQuotient
