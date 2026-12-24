@@ -17,7 +17,7 @@ import TauCeti.LinearAlgebra.Matrix.Charpoly.SkewHamiltonian
 Let `ω` be a nondegenerate alternating bilinear form on a finite-dimensional vector space `V`
 over a field `F`, and let `α` be an endomorphism of `V` such that the form `ω (α x) y` is again
 alternating. When `2 ≠ 0` in `F` this says exactly that `α` is self-adjoint for `ω`,
-`ω (α x) y = ω x (α y)`. Then the characteristic polynomial of `α` is the square of a monic
+`ω (α x) y = ω x (α y)` (`LinearMap.BilinForm.IsAlt.isAlt_compLeft_iff`). Then the characteristic polynomial of `α` is the square of a monic
 polynomial; in particular every eigenvalue of `α` has even multiplicity.
 
 In a basis, with `Ω` the matrix of `ω` and `A` that of `α`, the matrices `Ω` and `Aᵀ Ω` are
@@ -35,11 +35,11 @@ Rosati involution, acting on the symplectic rational Tate module.
 
 * `LinearMap.BilinForm.IsAlt.exists_monic_charpoly_eq_sq`: the basis-free statement for an
   endomorphism `α` with `ω.compLeft α` alternating.
-* `LinearMap.BilinForm.IsAlt.exists_monic_charpoly_eq_sq_of_isAdjointPair`: the same for a
+* `LinearMap.BilinForm.IsAlt.exists_monic_charpoly_eq_sq_of_isSelfAdjoint`: the same for a
   self-adjoint `α` when `2 ≠ 0`.
 * `LinearMap.BilinForm.IsAlt.even_rootMultiplicity_charpoly`: every root of the characteristic
   polynomial has even multiplicity. For a self-adjoint `α` with `2 ≠ 0`, its hypothesis is
-  supplied by `LinearMap.BilinForm.IsAlt.isAlt_compLeft_of_isAdjointPair`.
+  supplied by `LinearMap.BilinForm.IsAlt.isAlt_compLeft_iff`.
 
 ## References
 
@@ -62,24 +62,21 @@ characteristic polynomial of `α` is the square of a monic polynomial. -/
 theorem IsAlt.exists_monic_charpoly_eq_sq (hω : ω.IsAlt) (hnd : ω.Nondegenerate)
     (hα : (ω.compLeft α).IsAlt) : ∃ Q : F[X], Q.Monic ∧ α.charpoly = Q ^ 2 := by
   let b := Module.finBasis F V
-  have hmat {B : LinearMap.BilinForm F V} (hB : B.IsAlt) :
-      (toMatrix b B).transpose = -toMatrix b B ∧ ∀ i, toMatrix b B i i = 0 :=
-    (Matrix.isAlt_toBilin'_iff _).1
-      ((Matrix.isAlt_toBilin_iff b _).1 (by rwa [Matrix.toBilin_toMatrix]))
-  obtain ⟨hΩ, hΩd⟩ := hmat hω
-  obtain ⟨hA, hAd⟩ := hmat hα
+  have hA := hα.transpose_toMatrix b
+  have hAd := hα.toMatrix_apply_self b
   rw [toMatrix_compLeft] at hA hAd
-  obtain ⟨Q, hQ, h⟩ := Matrix.exists_monic_charpoly_eq_sq_of_transpose_eq_neg_of_diag_eq_zero hΩ
-    hΩd ((nondegenerate_iff_det_ne_zero b).1 hnd).isUnit hA hAd
+  obtain ⟨Q, hQ, h⟩ := Matrix.exists_monic_charpoly_eq_sq_of_transpose_eq_neg_of_diag_eq_zero
+    (hω.transpose_toMatrix b) (hω.toMatrix_apply_self b)
+    ((nondegenerate_iff_det_ne_zero b).1 hnd).isUnit hA hAd
   exact ⟨Q, hQ, by rw [← LinearMap.charpoly_toMatrix α b, h]⟩
 
 /-- **A self-adjoint endomorphism of a symplectic form has square characteristic polynomial**,
 when `2 ≠ 0`: if `ω` is a nondegenerate alternating form and `ω (α x) y = ω x (α y)`, then the
 characteristic polynomial of `α` is the square of a monic polynomial. -/
-theorem IsAlt.exists_monic_charpoly_eq_sq_of_isAdjointPair (hω : ω.IsAlt)
-    (hnd : ω.Nondegenerate) (h2 : (2 : F) ≠ 0) (hα : IsAdjointPair ω ω α α) :
+theorem IsAlt.exists_monic_charpoly_eq_sq_of_isSelfAdjoint (hω : ω.IsAlt)
+    (hnd : ω.Nondegenerate) (h2 : (2 : F) ≠ 0) (hα : ω.IsSelfAdjoint α) :
     ∃ Q : F[X], Q.Monic ∧ α.charpoly = Q ^ 2 :=
-  hω.exists_monic_charpoly_eq_sq hnd (hω.isAlt_compLeft_of_isAdjointPair h2 hα)
+  hω.exists_monic_charpoly_eq_sq hnd ((hω.isAlt_compLeft_iff h2).2 hα)
 
 /-- **The eigenvalues of an endomorphism alternating for a symplectic form have even
 multiplicity**: if `ω` is a nondegenerate alternating form and `ω (α x) y` is again alternating,
