@@ -9,12 +9,12 @@ public import Mathlib.Analysis.Convex.Strong.Basic
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
 public import Mathlib.MeasureTheory.Measure.Typeclasses.NullSingletonClass
 public import TauCeti.Analysis.PDE.HopfLax.Minimizer
-import Mathlib.Analysis.Convex.Slope
+import Mathlib.Analysis.Convex.Deriv
 import Mathlib.Topology.Baire.CompleteMetrizable
 import Mathlib.Topology.Order.Monotone
-import TauCeti.Analysis.Convex.Legendre.Basic
+import TauCeti.Analysis.Convex.FourPoint
 import TauCeti.Analysis.Convex.Legendre.Regularity
-import TauCeti.Analysis.Convex.Subdifferential.Strong.Basic
+import TauCeti.Analysis.Convex.Legendre.Strong
 
 /-!
 # Ordered Hopf–Lax minimizers on the line
@@ -55,15 +55,10 @@ theorem StrictConvexOn.le_of_isMinOn_hopfLax (hL : StrictConvexOn ℝ univ L)
   let d := t⁻¹ • (x' - y')
   have hab : a < b := mul_lt_mul_of_pos_left (sub_lt_sub_left h x) (inv_pos.mpr ht)
   have hbd : b < d := mul_lt_mul_of_pos_left (sub_lt_sub_right hx y') (inv_pos.mpr ht)
-  have hac : a < c := mul_lt_mul_of_pos_left (sub_lt_sub_right hx y) (inv_pos.mpr ht)
-  have hcd : c < d := mul_lt_mul_of_pos_left (sub_lt_sub_left h x') (inv_pos.mpr ht)
-  have he : b - a = d - c := by
+  have hsum : b + c = a + d := by
     simp only [a, b, c, d, smul_eq_mul]
     ring
-  have hs := (hL.secant_strict_mono_aux2 (mem_univ _) (mem_univ _) hab hbd).trans
-    (hL.secant_strict_mono_aux3 (mem_univ _) (mem_univ _) hac hcd)
-  rw [← he, div_lt_div_iff_of_pos_right (sub_pos.mpr hab)] at hs
-  have hcost : L b + L c < L a + L d := by linarith
+  have hcost := add_lt_add_of_strictConvexOn_of_add_eq hL (mem_univ _) (mem_univ _) hab hbd hsum
   have h₁ : g y + t * L a ≤ g y' + t * L b := isMinOn_univ_iff.mp hy y'
   have h₂ : g y' + t * L d ≤ g y + t * L c := isMinOn_univ_iff.mp hy' y
   linarith [mul_lt_mul_of_pos_left hcost ht]
@@ -131,25 +126,28 @@ theorem StrongConvexOn.invFun_deriv_sub_le_of_isMinOn_hopfLax {θ : ℝ}
       (x' - x) / (θ * t) := by
   have hs := hf.tendsto_div_norm_cocompact_atTop hθ
   have hc := hf.strictConvexOn hθ
-  have hyy := (hd.strictConvexOn_legendreTransformToReal_of_superlinear hs).le_of_isMinOn_hopfLax
-    ht hx hy hy'
+  have hL := hd.strictConvexOn_legendreTransformToReal_of_superlinear hs
+  have hyy := hL.le_of_isMinOn_hopfLax ht hx hy hy'
   rw [hc.invFun_deriv_eq_gradient_legendreTransformToReal hs hd]
   let G := gradient (legendreTransformToReal f)
-  have hsub (v : ℝ) : v ∈ subdifferential (innerₗ ℝ) (fun z ↦ (f z : EReal)) (G v) :=
-    (hc.mem_subdifferential_iff_eq_gradient_legendreTransformToReal_of_superlinear hs _ v).2 rfl
+  have hG : Monotone G := by
+    have hdiff := (hc.contDiff_legendreTransformToReal_of_superlinear hs).differentiable one_ne_zero
+    intro a b hab
+    simp only [G, gradient_eq_deriv']
+    exact hL.convexOn.monotoneOn_deriv (fun z _ ↦ hdiff z) (mem_univ _) (mem_univ _) hab
   let v := (x - y) / t
   let w := (x' - y') / t
-  rcases le_or_gt (G w) (G v) with h | h
-  · exact (sub_nonpos.mpr h).trans (div_nonneg (sub_nonneg.mpr hx.le) (mul_pos hθ ht).le)
-  have hm := hf.le_apply_sub_of_mem_subdifferential (innerₗ ℝ) (hsub w) (hsub v)
-  simp only [innerₗ_apply_apply, Real.inner_apply, Real.norm_eq_abs,
-    sq_abs] at hm
-  have hb : θ * (G w - G v) ≤ w - v := by
-    apply (mul_le_mul_iff_left₀ (sub_pos.mpr h)).mp
-    linarith
-  have hv : w - v ≤ (x' - x) / t := by
-    dsimp only [v, w]
-    rw [← sub_div]
+  let u := v + (x' - x) / t
+  have hwu : w ≤ u := by
+    dsimp only [u, v, w]
+    rw [← add_div]
     exact div_le_div_of_nonneg_right (by linarith) ht.le
-  rw [mul_comm θ, ← div_div, le_div_iff₀ hθ, mul_comm]
-  exact hb.trans hv
+  have huv : u - v = (x' - x) / t := add_sub_cancel_left _ _
+  calc
+    G w - G v ≤ G u - G v := sub_le_sub (hG hwu) le_rfl
+    _ ≤ dist (G u) (G v) := by rw [Real.dist_eq]; exact le_abs_self _
+    _ ≤ (Real.toNNReal θ⁻¹ : ℝ) * dist u v :=
+      (hf.lipschitzWith_gradient_legendreTransformToReal hθ).dist_le_mul u v
+    _ = (x' - x) / (θ * t) := by
+      rw [Real.coe_toNNReal _ (inv_pos.mpr hθ).le, Real.dist_eq, huv,
+        abs_of_pos (div_pos (sub_pos.mpr hx) ht), ← div_eq_inv_mul, div_div, mul_comm t]
