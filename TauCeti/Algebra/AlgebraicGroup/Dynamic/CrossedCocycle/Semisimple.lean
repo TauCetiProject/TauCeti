@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.SemidirectProduct.Points
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.CompleteReducibility
+public import TauCeti.Algebra.AlgebraicGroup.Dynamic.CrossedCocycle.Basic
 public import TauCeti.GroupTheory.CrossedCocycle.Splitting
-import TauCeti.Algebra.AlgebraicGroup.Dynamic.ClosedImmersion.Parabolic
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.SemidirectProduct
 
 /-!
@@ -40,7 +40,6 @@ when `k` is an algebraically closed field and the identity component of `G` is r
 
 ## Main definitions
 
-* `TauCeti.CrossedCocycle.IsCocharacterLimit`: the limit of a crossed cocycle along a cocharacter.
 * `TauCeti.CrossedCocycle.IsSemisimple`: semisimple crossed cocycles.
 
 ## Main results
@@ -74,89 +73,6 @@ universe u
 
 variable {k : Type u} [CommRing k] {Q : Type u} [Group Q] {H : _root_.CommHopfAlgCat.{u} k}
 variable {ρ : Q →* Aut H}
-
-/-! ### Limits along a cocharacter -/
-
-section Limit
-
-variable {Γ : Type*} [Monoid Γ] {η : Γ →* Q} {l : H →ₐc[k] LaurentPolynomial k}
-variable {c d d' : CrossedCocycle ((pointsAction ρ k).comp η)}
-
-/-- The crossed cocycle `d` is the **limit of `c` along the cocharacter `λ`**: the gauge transforms
-`λ(t) • c`, with the values `λ(t) c(γ) (γ • λ(t))⁻¹`, extend over `t = 0` and are equal to `d`
-there.
--/
-def IsCocharacterLimit (l : H →ₐc[k] LaurentPolynomial k)
-    (c d : CrossedCocycle ((pointsAction ρ k).comp η)) : Prop :=
-  ∀ γ, ∃ F : WithConv (H →ₐ[k] Polynomial k),
-    ofPolyPoint k F = genericPoint k l * constPoint k (c γ) *
-      (pointsAction ρ (LaurentPolynomial k) (η γ) (genericPoint k l))⁻¹ ∧
-    evalZeroPoint k F = d γ
-
-theorem isCocharacterLimit_iff :
-    IsCocharacterLimit l c d ↔ ∀ γ, ∃ F : WithConv (H →ₐ[k] Polynomial k),
-      ofPolyPoint k F = genericPoint k l * constPoint k (c γ) *
-        (pointsAction ρ (LaurentPolynomial k) (η γ) (genericPoint k l))⁻¹ ∧
-      evalZeroPoint k F = d γ :=
-  Iff.rfl
-
-/-- The limit along a cocharacter is unique. -/
-theorem IsCocharacterLimit.unique (h : IsCocharacterLimit l c d) (h' : IsCocharacterLimit l c d') :
-    d = d' :=
-  ext fun γ ↦ by
-    obtain ⟨F, hF, hd⟩ := h γ
-    obtain ⟨F', hF', hd'⟩ := h' γ
-    rw [← hd, ← hd', ofPolyPoint_injective k (hF.trans hF'.symm)]
-
-/-- The limit along a cocharacter exists if the limit of each value exists. -/
-theorem exists_isCocharacterLimit (h : ∀ γ, ∃ F : WithConv (H →ₐ[k] Polynomial k),
-    ofPolyPoint k F = genericPoint k l * constPoint k (c γ) *
-      (pointsAction ρ (LaurentPolynomial k) (η γ) (genericPoint k l))⁻¹) :
-    ∃ d, IsCocharacterLimit l c d := by
-  choose F hF using h
-  have hmul (γ δ : Γ) :
-      F (γ * δ) = F γ * pointsAction ρ (Polynomial k) (η γ) (F δ) := by
-    apply ofPolyPoint_injective k
-    have hconst : constPoint k (pointsAction ρ k (η γ) (c δ)) =
-        pointsAction ρ (LaurentPolynomial k) (η γ) (constPoint k (c δ)) := by
-      simpa only [AlgHom.mapValue_apply, constPoint_apply] using
-        mapValue_pointsAction ρ (IsScalarTower.toAlgHom k k (LaurentPolynomial k)) (η γ) (c δ)
-    have hpoly : ofPolyPoint k (pointsAction ρ (Polynomial k) (η γ) (F δ)) =
-        pointsAction ρ (LaurentPolynomial k) (η γ) (ofPolyPoint k (F δ)) := by
-      rw [ofPolyPoint_def, mapValue_pointsAction]
-    rw [map_mul, hpoly, hF, hF, hF, c.apply_mul, map_mul, MonoidHom.comp_apply, hconst]
-    simp [mul_assoc]
-  refine ⟨⟨fun γ ↦ evalZeroPoint k (F γ), fun γ δ ↦ ?_⟩, fun γ ↦ ⟨F γ, hF γ, rfl⟩⟩
-  rw [hmul, map_mul, MonoidHom.comp_apply, evalZeroPoint_def, mapValue_pointsAction]
-
-/-- **Limits along a cocharacter fixed by the action.** Such a limit exists exactly when the values
-of the crossed cocycle are in the dynamic parabolic subgroup `P(λ)`, and then it is the composition
-with the limit homomorphism of `P(λ)`. -/
-theorem isCocharacterLimit_iff_of_comp_eq (hl : ∀ γ, l.comp ((ρ (η γ))⁻¹).asIso.hom.hom = l) :
-    IsCocharacterLimit l c d ↔
-      ∀ γ, ∃ h : c γ ∈ parabolic k l, limit k l ⟨c γ, h⟩ = d γ := by
-  refine forall_congr' fun γ ↦ ?_
-  have h : pointsAction ρ (LaurentPolynomial k) (η γ) (genericPoint k l) = genericPoint k l := by
-    rw [pointsAction_apply, mapDomain_genericPoint, hl]
-  rw [h, ← conjugate_apply]
-  refine ⟨fun ⟨F, hF, hd⟩ ↦ ⟨mem_parabolic_of_eq hF, ?_⟩, fun ⟨hc, hd⟩ ↦
-    ⟨extend k l ⟨c γ, hc⟩, ofPolyPoint_extend _, by rw [← limit_apply, hd]⟩⟩
-  rw [limit_apply, extend_unique hF, hd]
-
-/-- A crossed cocycle with values in the dynamic parabolic subgroup `P(λ)` of a cocharacter fixed by
-the action has a limit along `λ`. -/
-theorem exists_isCocharacterLimit_of_comp_eq
-    (hl : ∀ γ, l.comp ((ρ (η γ))⁻¹).asIso.hom.hom = l) (hc : ∀ γ, c γ ∈ parabolic k l) :
-    ∃ d, IsCocharacterLimit l c d :=
-  exists_isCocharacterLimit fun γ ↦ by
-    rw [pointsAction_apply, mapDomain_genericPoint, hl, ← conjugate_apply]
-    exact mem_parabolic_iff.mp (hc γ)
-
-end Limit
-
-/-! ### Semisimple crossed cocycles -/
-
-section Semisimple
 
 variable [Finite Q] {Γ : Type*} [Group Γ] {η : Γ →* Q}
 variable {c d : CrossedCocycle ((pointsAction ρ k).comp η)}
@@ -199,6 +115,7 @@ theorem isCocharacterLimit_iff_limit_eq :
         parabolic k (l.comp (action ρ).coordinateInl.hom),
       limit k (l.comp (action ρ).coordinateInl.hom) ⟨_, h⟩ =
         semidirectPoint ρ k (d.toSemidirectHom γ) := by
+  rw [isCocharacterLimit_iff]
   refine forall_congr' fun γ ↦ ⟨fun ⟨F, hF, hd⟩ ↦ ?_, fun ⟨h, hd⟩ ↦ ?_⟩
   · rw [← c.left_toSemidirectHom, ← c.right_toSemidirectHom] at hF
     refine ⟨semidirectPoint_mem_parabolic_iff.mpr ⟨F, hF⟩, ?_⟩
@@ -312,7 +229,5 @@ theorem isSemisimple_iff_isGCompletelyReducible_range (hρ : ρ.comp η = 1)
     simp only [hφ] at hd
     obtain ⟨u, hu, hlim⟩ := h (by rintro _ ⟨γ, rfl⟩; exact (hd γ).1)
     exact ⟨u, hu, ext fun γ ↦ by rw [hsmul, ← (hd γ).2, hlim _ ⟨γ, rfl⟩]⟩
-
-end Semisimple
 
 end TauCeti.CrossedCocycle

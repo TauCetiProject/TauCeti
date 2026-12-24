@@ -32,6 +32,8 @@ at the identity section.
 
 * `TauCeti.ConstantGroup.ofConv_semidirectPoint_apply`: the value of a point at a function
   from `Γ` to `H`.
+* `TauCeti.ConstantGroup.semidirectPoint_inl` and `TauCeti.ConstantGroup.semidirectPoint_inr`: the
+  points of the two factors.
 * `TauCeti.ConstantGroup.exists_eq_semidirectPoint_of_mapValue_eq`: descent of points along an
   injective homomorphism of algebras of values.
 * `TauCeti.ConstantGroup.exists_mapDomain_coordinateInl_eq`: a criterion for a point to be in the
@@ -84,13 +86,6 @@ def semidirectPoint :
 
 variable {A}
 
-private theorem grpObjPointsMulEquiv_symm_unop_hom (K : _root_.CommHopfAlgCat.{u} R)
-    (p : WithConv (K →ₐ[R] A)) :
-    ((CommHopfAlgCat.grpObjPointsMulEquiv K (op (CommAlgCat.of R A))).symm p).unop.hom =
-      p.ofConv := by
-  rw [CommHopfAlgCat.grpObjPointsMulEquiv_symm_apply, opEquiv_symm_apply, Quiver.Hom.unop_op,
-    CommAlgCat.hom_ofHom]
-
 /-- The point with components `n` and `γ` sends a function from `Γ` to `H` to the value of `n` at
 its `γ`-component. -/
 theorem ofConv_semidirectPoint_apply (x : WithConv (H →ₐ[R] A) ⋊[pointsAction ρ A] Γ)
@@ -100,8 +95,8 @@ theorem ofConv_semidirectPoint_apply (x : WithConv (H →ₐ[R] A) ⋊[pointsAct
     MulEquiv.toMonoidHom_eq_coe, MonoidHom.coe_ofClass, (action ρ).ofConv_pointMulEquiv_symm,
     AlgHom.comp_apply]
   congr 2
-  · exact grpObjPointsMulEquiv_symm_unop_hom H x.left
-  · refine (grpObjPointsMulEquiv_symm_unop_hom (.of R (coordinateRing R Γ))
+  · exact grpObjPointsMulEquiv_symm_unop_hom H (op (.of R A)) x.left
+  · refine (grpObjPointsMulEquiv_symm_unop_hom (.of R (coordinateRing R Γ)) (op (.of R A))
       (AlgHom.mapValue (Algebra.ofId R A) (toPoints R Γ x.right))).trans ?_
     simp
 
@@ -120,6 +115,18 @@ theorem semidirectPoint_inl (n : WithConv (H →ₐ[R] A)) :
   have h := (action ρ).pointMulEquiv_mapDomain_coordinateInl (.of R A) n
   rw [← MulEquiv.eq_symm_apply] at h
   rw [h, semidirectPoint, MonoidHom.comp_apply, SemidirectProduct.map_inl]
+  simp
+
+/-- The inclusion of the acting factor, on points: an element `γ` of `Γ` gives the constant point `γ`
+of `Γ_R`. -/
+theorem semidirectPoint_inr (γ : Γ) :
+    semidirectPoint ρ A (SemidirectProduct.inr γ) =
+      BialgHom.mapDomain (action ρ).coordinateInr.hom
+        (toConv ((Algebra.ofId R A).comp (eval R Γ γ))) := by
+  have h := (action ρ).pointMulEquiv_mapDomain_coordinateInr (.of R A)
+    (toConv ((Algebra.ofId R A).comp (eval R Γ γ)))
+  rw [← MulEquiv.eq_symm_apply] at h
+  rw [h, semidirectPoint, MonoidHom.comp_apply, SemidirectProduct.map_inr]
   simp
 
 /-- The inclusion of the normal factor takes the component at the identity of `Γ`. -/

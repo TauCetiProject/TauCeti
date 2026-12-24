@@ -20,7 +20,7 @@ Let `Γ` act trivially on `GL_n` over a field `k`. A crossed cocycle of `Γ` wit
 is then a homomorphism `r : Γ → GL_n(k)`, that is, a representation of `Γ` on `k ^ n`. This file
 proves that the crossed cocycle is semisimple exactly when the representation is semisimple. For
 example, a nontrivial homomorphism from `Γ` to the upper unitriangular subgroup of `GL_2(k)` is not
-semisimple.
+semisimple. This example works over every commutative ring `k`.
 
 ## Main results
 
@@ -42,13 +42,13 @@ namespace TauCeti.CrossedCocycle
 
 universe u
 
-variable {k : Type u} [Field k] {Q : Type u} [Finite Q] [Group Q]
+variable {k : Type u} {Q : Type u} [Finite Q] [Group Q]
 variable {Γ : Type*} [Group Γ] {η : Γ →* Q}
 
 /-- **Semisimple representations.** Let `Γ` act trivially on `GL_n`. The crossed cocycle given by a
 homomorphism `r : Γ → GL_n(k)` is semisimple exactly when the representation of `Γ` on `k ^ n` is
 semisimple. -/
-theorem isSemisimple_iff_isSemisimpleRepresentation_ofGL {n : ℕ}
+theorem isSemisimple_iff_isSemisimpleRepresentation_ofGL [Field k] {n : ℕ}
     {ρ : Q →* Aut (coordinateHopfAlgebra k n)} (hρ : ρ.comp η = 1)
     {c : CrossedCocycle ((pointsAction ρ k).comp η)} {r : Γ →* Matrix.GeneralLinearGroup (Fin n) k}
     (hr : ∀ γ, c γ = (pointsMulEquiv n).symm (r γ)) :
@@ -60,10 +60,11 @@ theorem isSemisimple_iff_isSemisimpleRepresentation_ofGL {n : ℕ}
   simp only [IsMemLE.le_iff_mem_imp_mem, MonoidHom.mem_range, forall_exists_index,
     forall_apply_eq_imp_iff, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom]
 
-/-- Let `Γ` act trivially on `GL_2`. A homomorphism `γ ↦ !![1, a γ; 0, 1]` that is not trivial
-is not semisimple. -/
-theorem not_isSemisimple_of_upperRightHom {ρ : Q →* Aut (coordinateHopfAlgebra k 2)}
-    (hρ : ρ.comp η = 1) {c : CrossedCocycle ((pointsAction ρ k).comp η)} {a : Γ → k}
+/-- Let `Γ` act trivially on `GL_2` over a commutative ring. A homomorphism
+`γ ↦ !![1, a γ; 0, 1]` that is not trivial is not semisimple. -/
+theorem not_isSemisimple_of_upperRightHom [CommRing k]
+    {ρ : Q →* Aut (coordinateHopfAlgebra k 2)} (hρ : ρ.comp η = 1)
+    {c : CrossedCocycle ((pointsAction ρ k).comp η)} {a : Γ → k}
     (hc : ∀ γ, c γ = (pointsMulEquiv 2).symm (Matrix.GeneralLinearGroup.upperRightHom (a γ)))
     {γ : Γ} (hγ : a γ ≠ 0) : ¬ c.IsSemisimple := by
   intro h

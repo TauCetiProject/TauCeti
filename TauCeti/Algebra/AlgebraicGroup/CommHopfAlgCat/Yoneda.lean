@@ -52,7 +52,9 @@ shrinking part.
 * `TauCeti.CommHopfAlgCat.groupYonedaPointsHomEquiv`: the carrier equivalence from the opaque
   group-Yoneda model to algebra morphisms.
 * `TauCeti.CommHopfAlgCat.grpObjPointsMulEquiv`: generalized points of the represented group
-  object are its convolution points.
+  object are its convolution points, with
+  `TauCeti.CommHopfAlgCat.grpObjPointsMulEquiv_symm_unop_hom` the algebra morphism underlying the
+  inverse.
 * `TauCeti.CommHopfAlgCat.grpObj_conj_unop_hom`: categorical conjugation unops to the coordinate
   conjugation algebra map.
 * `TauCeti.CommHopfAlgCat.groupYonedaPointsFunctorIso`: the group-valued Yoneda model is
@@ -431,6 +433,13 @@ theorem grpObjPointsMulEquiv_symm_apply (H : _root_.CommHopfAlgCat.{u} R)
   change (opEquiv X (CommHopfAlgCat.grpObj H)).symm ((HopfAlgebra.pointsHomEquiv H X.unop).symm
     p) = _
   rw [HopfAlgebra.pointsHomEquiv_symm_apply]
+
+/-- The algebra morphism underlying the generalized point of a convolution point is the convolution
+point itself. -/
+theorem grpObjPointsMulEquiv_symm_unop_hom (H : _root_.CommHopfAlgCat.{u} R)
+    (X : (CommAlgCat.{u} R)ᵒᵖ) (p : HopfAlgebra.points (R := R) (H := H) X.unop) :
+    ((grpObjPointsMulEquiv H X).symm p).unop.hom = p.ofConv := by
+  rw [grpObjPointsMulEquiv_symm_apply, opEquiv_symm_apply, Quiver.Hom.unop_op, CommAlgCat.hom_ofHom]
 
 /-- Under the group-object point equivalences, composition with the morphism represented by `f`
 is precomposition of algebra-valued points with `f`. -/

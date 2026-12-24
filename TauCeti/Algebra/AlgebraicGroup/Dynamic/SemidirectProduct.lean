@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Parabolic
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.ClosedImmersion.Parabolic
 import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Basic
 import TauCeti.Algebra.Polynomial.Idempotent
+import TauCeti.Algebra.Polynomial.Laurent.Idempotent
 
 /-!
 # Dynamic parabolic subgroups of a semidirect product with a finite group
@@ -34,6 +35,9 @@ subgroup `P(λ)` of `G`. In general, `P(λ)` in `J` may project to a proper subg
 * `TauCeti.ConstantGroup.conjugate_semidirectPoint`: the formula for the conjugate.
 * `TauCeti.ConstantGroup.semidirectPoint_mem_parabolic_iff`: membership in `P(λ)`.
 * `TauCeti.ConstantGroup.limit_semidirectPoint`: the limit of a point.
+* `TauCeti.ConstantGroup.semidirectPoint_mem_parabolic_iff_of_comp_eq` and
+  `TauCeti.ConstantGroup.limit_semidirectPoint_of_comp_eq`: membership in `P(λ)` and the limit, for
+  a point `(g, q)` such that `q` fixes `λ`.
 * `TauCeti.ConstantGroup.unipotent_comp_coordinateInl`: the unipotent subgroup.
 
 ## References
@@ -115,6 +119,28 @@ theorem limit_semidirectPoint {x : WithConv (H →ₐ[R] A) ⋊[pointsAction ρ 
     rw [conjugate_semidirectPoint, ← hF, ofPolyPoint_def, mapValue_semidirectPoint,
       ofPolyPoint_def]
   rw [limit_apply, h, evalZeroPoint_def, mapValue_semidirectPoint, evalZeroPoint_def]
+
+/-- If `q` fixes the cocharacter `λ` of the normal factor, then a point `(g, q)` of the semidirect
+product is in the dynamic parabolic subgroup of `λ` exactly when `g` is in the dynamic parabolic
+subgroup of `λ` in the normal factor. -/
+theorem semidirectPoint_mem_parabolic_iff_of_comp_eq
+    {x : WithConv (H →ₐ[R] A) ⋊[pointsAction ρ A] Q}
+    (hl : l.comp ((ρ x.right)⁻¹).asIso.hom.hom = l) :
+    semidirectPoint ρ A x ∈ parabolic A (l.comp (action ρ).coordinateInl.hom) ↔
+      x.left ∈ parabolic A l := by
+  rw [semidirectPoint_mem_parabolic_iff, pointsAction_apply, mapDomain_genericPoint, hl,
+    ← conjugate_apply, mem_parabolic_iff]
+
+/-- If `q` fixes the cocharacter `λ` of the normal factor, then the limit of a point `(g, q)` of the
+semidirect product has the limit of `g` as its first component. The second component is `q`. -/
+theorem limit_semidirectPoint_of_comp_eq {x : WithConv (H →ₐ[R] A) ⋊[pointsAction ρ A] Q}
+    (hl : l.comp ((ρ x.right)⁻¹).asIso.hom.hom = l) (hx : x.left ∈ parabolic A l) :
+    limit A (l.comp (action ρ).coordinateInl.hom)
+        ⟨semidirectPoint ρ A x, (semidirectPoint_mem_parabolic_iff_of_comp_eq hl).mpr hx⟩ =
+      semidirectPoint ρ A ⟨limit A l ⟨x.left, hx⟩, x.right⟩ := by
+  rw [limit_apply (l := l)]
+  apply limit_semidirectPoint
+  rw [ofPolyPoint_extend, conjugate_apply, pointsAction_apply, mapDomain_genericPoint, hl]
 
 /-- **The dynamic unipotent subgroup of the semidirect product** for a cocharacter of the normal
 factor is the dynamic unipotent subgroup of the normal factor. -/
