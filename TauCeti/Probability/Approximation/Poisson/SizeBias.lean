@@ -9,7 +9,7 @@ public import Mathlib.MeasureTheory.Measure.TotalVariation.Defs
 public import Mathlib.Probability.Distributions.Poisson.Basic
 import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
 import TauCeti.Probability.Distributions.Poisson.Basic
-import TauCeti.Probability.Distributions.Poisson.Stein
+import TauCeti.Probability.Distributions.Poisson.Stein.Basic
 
 /-!
 # Poisson approximation by size-bias couplings
