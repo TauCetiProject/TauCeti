@@ -24,7 +24,8 @@ and comparisons with extensions whose kernels are themselves abelian Lie algebra
 * `LieAlgebra.ofProdLinearEquiv`: the identification `LieAlgebra.ofProd` with `L × M` as a linear
   equivalence, so that finiteness transfers to `LieAlgebra.ofTwoCocycle c`;
 * `LieAlgebra.ofTwoCocycle.proj`: the projection onto `L` as a surjective Lie algebra
-  homomorphism, whose kernel `0 × M` is an abelian ideal;
+  homomorphism, whose kernel `0 × M` is an abelian ideal, central for trivial coefficients
+  (`LieAlgebra.ofTwoCocycle.ker_proj_le_center`);
 * `LieAlgebra.ofTwoCocycle.map` and `LieAlgebra.ofTwoCocycle.mapEquiv`: for trivial coefficients,
   the morphisms and isomorphisms of central extensions `(x, m) ↦ (φ x, e m)` induced by a map `φ`
   of the quotients and a linear map `e` of the kernels carrying one cocycle to the other;
@@ -112,6 +113,13 @@ instance : IsLieAbelian (proj c).ker where
     have hb := (mem_ker_proj c).1 b.property
     refine Subtype.ext ((ofProd c).symm.injective ?_)
     simp [bracket_ofTwoCocycle, ha, hb]
+
+/-- For trivial coefficients the kernel `0 × M` of the projection is central. -/
+lemma ker_proj_le_center [LieModule.IsTrivial L M] : (proj c).ker ≤ center R (ofTwoCocycle c) :=
+  fun x hx ↦ (LieModule.mem_maxTrivSubmodule R _ _ _).2 fun y ↦ by
+    simp only [bracket_ofTwoCocycle, (mem_ker_proj c).1 hx, lie_zero, trivial_lie_zero, map_zero,
+      sub_zero, add_zero]
+    exact of_zero c
 
 /-- The zero-coefficient Lie section over a subalgebra on which the cocycle vanishes.
 No triviality assumption on the coefficient action is needed. -/

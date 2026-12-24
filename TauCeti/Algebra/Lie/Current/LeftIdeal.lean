@@ -183,6 +183,16 @@ theorem iInf_orderLeftIdeal_natCast :
 
 variable {Φ hΦ hΦs a}
 
+/-- The generators of two currents whose orders sum to a positive integer commute up to the
+generator of their bracket: the central term of the commutator relation vanishes. -/
+theorem envelopingι_mul_sub_mul_of_mem_orderSubmodule {M N : ℤ} {u v : C}
+    (hu : u ∈ orderSubmodule R L M) (hv : v ∈ orderSubmodule R L N) (hMN : 0 < M + N) :
+    envelopingι c a u * envelopingι c a v - envelopingι c a v * envelopingι c a u =
+      envelopingι c a ⁅u, v⁆ := by
+  rw [envelopingι_mul_sub_mul, twoCocycleOfBilinear_coe, twoCochainOfBilinear_apply_apply,
+    LinearEquiv.apply_symm_apply, residuePairing_eq_zero_of_mem_orderSubmodule R L Φ hu hv hMN,
+    mul_zero, map_zero, add_zero]
+
 /-- The product of the current generators of a current `v` of order at least `M` and a current `u`
 of order at least `p`, in this order, lies in `I_N` when `N ≤ M`, `N ≤ M + p` and `0 < M + p`. -/
 theorem envelopingι_mul_envelopingι_mem_orderLeftIdeal {M N p : ℤ} {u v : C}
@@ -190,9 +200,7 @@ theorem envelopingι_mul_envelopingι_mem_orderLeftIdeal {M N p : ℤ} {u v : C}
     (hNp : N ≤ M + p) (hp : 0 < M + p) :
     envelopingι c a v * envelopingι c a u ∈ orderLeftIdeal Φ hΦ hΦs a N := by
   rw [← sub_add_cancel (envelopingι c a v * _) (envelopingι c a u * _),
-    envelopingι_mul_sub_mul, twoCocycleOfBilinear_coe, twoCochainOfBilinear_apply_apply,
-    LinearEquiv.apply_symm_apply, residuePairing_eq_zero_of_mem_orderSubmodule R L Φ hv hu hp,
-    mul_zero, map_zero, add_zero]
+    envelopingι_mul_sub_mul_of_mem_orderSubmodule hv hu hp]
   refine add_mem (envelopingι_mem_orderLeftIdeal ?_) ?_
   · exact orderSubmodule_antitone R L hNp (lie_mem_orderSubmodule R L hv hu)
   · exact (orderLeftIdeal Φ hΦ hΦs a N).smul_mem _

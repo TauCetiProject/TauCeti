@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Lie.Current.ResidueCocycle
 public import TauCeti.Algebra.Lie.Extension.Basic
 public import Mathlib.Algebra.Lie.Solvable
+import TauCeti.Algebra.Lie.Perfect
 
 /-!
 # Perfectness of residue central extensions
@@ -19,6 +20,10 @@ perfectness condition needed for the universal central extension of a loop algeb
 We use Mathlib's `LieAlgebra.ofTwoCocycle` directly. The form `Φ` has Mathlib's residue
 convention `Res(f dg) Φ(x, y)`; the affine convention with level form `κ` uses `Φ = -κ`.
 No degree derivation is adjoined. Perfectness is expressed by `derivedSeries R L 1 = ⊤`.
+
+For a perfect Lie algebra, a morphism from the residue central extension into a central extension is
+determined by its projection and its value at the central element
+(`TauCeti.CurrentAlgebra.lieHom_eq_of_comp_eq_of_ker_le_center`), whether or not the form is zero.
 
 The derived-algebra membership lemmas can also be used over commutative rings to study the
 current summand and central form values separately, including the split extension at zero level.
@@ -97,6 +102,21 @@ theorem ofProd_current_mem_derivedSeries (hperfect : derivedSeries R L 1 = ⊤) 
   | add u v hu hv =>
     rw [map_add]
     exact (derivedSeries R E 1).add_mem hu hv
+
+variable {R L Φ hΦ hΦs} in
+/-- **Uniqueness of lifts from the residue central extension.** When `L` is perfect, two morphisms
+from the residue central extension into a Lie algebra with a central projection kernel are equal if
+they have equal projections and agree at the central element. The form may be zero, in which case
+the residue central extension is not perfect. -/
+theorem lieHom_eq_of_comp_eq_of_ker_le_center {N Q : Type*} [LieRing N] [LieAlgebra R N]
+    [LieRing Q] [LieAlgebra R Q] (hperfect : derivedSeries R L 1 = ⊤) {f g : E →ₗ⁅R⁆ N}
+    (p : N →ₗ⁅R⁆ Q) (hp : p.ker ≤ center R N) (h : p.comp f = p.comp g)
+    (hK : f (ofTwoCocycle.centralElement c) = g (ofTwoCocycle.centralElement c)) : f = g := by
+  ext v
+  obtain ⟨⟨u, z⟩, rfl⟩ := (ofProd c).surjective v
+  rw [ofTwoCocycle.ofProd_eq_add_smul_centralElement, map_add, map_add, map_smul, map_smul, hK,
+    f.apply_eq_of_comp_eq_of_ker_le_center_of_mem_derivedSeries g p hp h
+      (ofProd_current_mem_derivedSeries R L Φ hΦ hΦs hperfect u)]
 
 /-- At zero level every element of the derived algebra has zero central coordinate. -/
 theorem central_eq_zero_of_mem_derivedSeries (hzero : Φ = 0) {v : E}

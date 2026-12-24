@@ -8,7 +8,9 @@ module
 public import Mathlib.Algebra.Lie.BaseChange
 public import Mathlib.Algebra.Lie.TraceForm
 public import Mathlib.LinearAlgebra.BilinearForm.TensorProduct
+public import Mathlib.RingTheory.Nilpotent.Exp
 public import TauCeti.Algebra.Lie.Dual
+import TauCeti.LinearAlgebra.End.Exp
 import TauCeti.LinearAlgebra.SesquilinearForm.AdjointPair
 import TauCeti.Algebra.Lie.Solvable.Basic
 
@@ -61,6 +63,8 @@ Killing form; that consequence is `TauCeti/Algebra/Lie/Killing/InvariantForm.lea
 * `LinearMap.BilinForm.lieInvariant.compl₁₂`: pullback along a Lie homomorphism preserves
   invariance.
 * `LinearMap.BilinMap.compl₁₂_lieInvariant`: the same for bilinear maps with values in a module.
+* `LinearMap.BilinForm.lieInvariant.apply_exp_ad_apply_exp_ad`: `exp (ad x)` preserves an invariant
+  form, for `ad x` nilpotent.
 * `LinearMap.BilinForm.lieInvariant.baseChange`: extension of scalars preserves invariance.
 * `LinearMap.BilinForm.lieInvariant_of_isTrivial`: every form on a trivial Lie module is
   invariant.
@@ -139,6 +143,16 @@ theorem LinearMap.BilinForm.lieInvariant_of_isTrivial {R L M : Type*} [CommRing 
     [AddCommGroup M] [Module R M] [LieRingModule L M] [LieModule.IsTrivial L M]
     (Φ : LinearMap.BilinForm R M) : Φ.lieInvariant L := fun x y z ↦ by
   rw [trivial_lie_zero, trivial_lie_zero, map_zero, LinearMap.zero_apply, map_zero, neg_zero]
+
+/-- **Inner automorphisms preserve invariant forms**: `B(exp(ad x) y, exp(ad x) z) = B(y, z)` for an
+invariant bilinear form `B` and an ad-nilpotent `x`. -/
+theorem LinearMap.BilinForm.lieInvariant.apply_exp_ad_apply_exp_ad {R L : Type*} [CommRing R]
+    [Algebra ℚ R] [LieRing L] [LieAlgebra R L] [Module ℚ L] {B : LinearMap.BilinForm R L}
+    (hB : B.lieInvariant L) {x : L} (hx : IsNilpotent (LieAlgebra.ad R L x)) (y z : L) :
+    B (IsNilpotent.exp (LieAlgebra.ad R L x) y) (IsNilpotent.exp (LieAlgebra.ad R L x) z) =
+      B y z := by
+  simpa using (LinearMap.exp_bilinear_of_leibniz B (LieAlgebra.ad R L x) (LieAlgebra.ad R L x) 0
+    (fun u v ↦ by simp [hB x u v]) hx hx .zero y z).symm
 
 open scoped TensorProduct in
 /-- Extension of scalars preserves invariance of a bilinear form. -/

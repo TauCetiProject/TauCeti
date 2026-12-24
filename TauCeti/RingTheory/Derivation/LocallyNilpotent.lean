@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Adjoin.Basic
 public import Mathlib.RingTheory.Derivation.Basic
+public import TauCeti.LinearAlgebra.End.Exp
 import TauCeti.LinearAlgebra.End.LocallyNilpotent
 import TauCeti.RingTheory.Derivation.Basic
 
@@ -33,6 +34,10 @@ entries and a few further coordinates.
   endomorphism `f`, then `fⁿ⁺ᵐ (x * y) = 0`.
 * `Module.End.exists_pow_apply_eq_zero_of_mem_adjoin_of_leibniz`: local nilpotence of a Leibniz
   endomorphism on a set extends to the subalgebra it generates.
+* `Module.End.pow_apply_mul_mem_of_leibniz`: the elements all of whose iterates under a Leibniz
+  endomorphism lie in a left ideal are closed under left multiplication.
+* `Module.End.algHom_apply_eq_locallyNilpotentExp`: an algebra endomorphism which agrees with the
+  exponential of a locally nilpotent Leibniz endomorphism on generators agrees with it everywhere.
 * `Derivation.exists_pow_toLinearMap_apply_eq_zero_iff`: the linear map underlying a derivation is
   nilpotent at an element exactly when the derivation is.
 * `Derivation.exists_iterate_mul_eq_zero`: a product of elements killed by iterates of `D` is
@@ -110,7 +115,37 @@ theorem exists_pow_apply_eq_zero_of_mem_adjoin_of_leibniz {f : Module.End R A}
     obtain ⟨m, hm⟩ := hb
     exact ⟨n + m, pow_apply_mul_eq_zero_of_leibniz hf hn hm⟩
 
+/-- For an endomorphism `f` satisfying the Leibniz rule and a left ideal `I`, the elements `y` with
+`fⁿ y ∈ I` for all `n` are closed under left multiplication by arbitrary elements. -/
+theorem pow_apply_mul_mem_of_leibniz {f : Module.End R A}
+    (hf : ∀ x y : A, f (x * y) = f x * y + x * f y) {I : Submodule A A} {y : A}
+    (hy : ∀ n, (f ^ n) y ∈ I) (x : A) (n : ℕ) : (f ^ n) (x * y) ∈ I := by
+  induction n generalizing x y with
+  | zero => simpa using I.smul_mem x (hy 0)
+  | succ n ih =>
+    rw [pow_succ, _root_.mul_apply_eq_comp, hf, map_add]
+    exact I.add_mem (ih hy _) (ih (fun m ↦ by
+      simpa only [pow_succ, _root_.mul_apply_eq_comp] using hy (m + 1)) x)
+
 end Semiring
+
+/-- **Recognizing the exponential of a derivation on generators.** Let `f` be a locally nilpotent
+endomorphism of an algebra satisfying the Leibniz rule. An algebra endomorphism which agrees with
+the exponential of `f` on a set of generators agrees with it everywhere. -/
+theorem algHom_apply_eq_locallyNilpotentExp {R A : Type*} [CommSemiring R] [Ring A] [Algebra R A]
+    [Module ℚ A] {f : Module.End R A} (hf : ∀ x y : A, f (x * y) = f x * y + x * f y)
+    (hnil : ∀ x, ∃ n, (f ^ n) x = 0) {s : Set A} (hs : Algebra.adjoin R s = ⊤) (φ : A →ₐ[R] A)
+    (h : ∀ x ∈ s, φ x = locallyNilpotentExp f hnil x) (x : A) :
+    φ x = locallyNilpotentExp f hnil x := by
+  have hf1 : f 1 = 0 := by simpa using hf 1 1
+  induction hs ▸ Algebra.mem_top (R := R) (x := x) using Algebra.adjoin_induction with
+  | mem x hx => exact h x hx
+  | algebraMap r =>
+    rw [AlgHom.commutes, locallyNilpotentExp_apply_eq_sum f hnil (k := 1)
+      (by rw [pow_one, Algebra.algebraMap_eq_smul_one, map_smul, hf1, smul_zero])]
+    simp
+  | add x y _ _ hx hy => rw [map_add, map_add, hx, hy]
+  | mul x y _ _ hx hy => rw [map_mul, hx, hy, locallyNilpotentExp_mul_of_leibniz hf hnil]
 
 end Module.End
 

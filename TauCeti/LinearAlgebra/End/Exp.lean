@@ -57,6 +57,8 @@ commit `3d2e9c869ee44c41ae9c7b5c6e2042898430d0ca` (Apache 2.0).
 * `Module.End.locallyNilpotentExp_symm`: the inverse is the exponential of `-f`.
 * `Module.End.map_locallyNilpotentExp`: an additive map intertwining two locally nilpotent
   endomorphisms intertwines their exponentials.
+* `Module.End.locallyNilpotentExp_apply_sub_self_mem`: the exponential moves `x` by an element of
+  every submodule containing the vectors `fⁿ (f x)`.
 * `Module.End.exists_restrict_toRatLinearMap_pow_eq_zero`: a vector killed by `f ^ n` lies in an
   `f`-stable `ℚ`-subspace on which `f ^ n` vanishes.
 * `Module.End.exists_pow_locallyNilpotentExp_sub_one_apply_eq_zero`: the exponential of a locally
@@ -180,6 +182,19 @@ noncomputable def locallyNilpotentExp : M ≃ₗ[R] M :=
 theorem locallyNilpotentExp_apply_eq_sum {x : M} {k : ℕ} (hk : (f ^ k) x = 0) :
     locallyNilpotentExp f hf x = ∑ i ∈ range k, (i.factorial : ℚ)⁻¹ • (f ^ i) x :=
   locallyNilpotentSeries_apply_eq_sum f hf _ hk
+
+/-- **The displacement of the exponential.** The exponential of `f` moves `x` by an element of every
+submodule which contains the vectors `fⁿ (f x)` and whose coefficient semiring carries a compatible
+`ℚ`-action. The submodule need not be stable under `f`. -/
+theorem locallyNilpotentExp_apply_sub_self_mem {K : Type*} [Semiring K] [Module K M] [SMul ℚ K]
+    [IsScalarTower ℚ K M] (S : Submodule K M) {x : M} (hx : ∀ n, (f ^ n) (f x) ∈ S) :
+    locallyNilpotentExp f hf x - x ∈ S := by
+  obtain ⟨k, hk⟩ := hf x
+  rw [locallyNilpotentExp_apply_eq_sum f hf (pow_map_zero_of_le k.le_succ hk), sum_range_succ']
+  simp only [Nat.factorial_zero, Nat.cast_one, inv_one, one_smul, pow_zero,
+    _root_.one_apply_eq_self, add_sub_cancel_right]
+  exact S.sum_mem fun n _ ↦ S.smul_of_tower_mem _ (by
+    simpa only [pow_succ, _root_.mul_apply_eq_comp] using hx n)
 
 /-- **The exponential on a nilpotent piece.** On an `f`-stable `ℚ`-subspace `V` on which `f` is
 nilpotent, the exponential of `f` at a vector of `V` is Mathlib's `IsNilpotent.exp` of the
