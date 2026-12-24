@@ -28,8 +28,10 @@ that as the definition of `TauCeti.SelfAdjointMatrix.coordVolume`, and identifie
 `TauCeti.symmetricLebesgue` over `ℝ` and with `TauCeti.hermitianLebesgue` over `ℂ`.
 
 The congruence `X ↦ C * X * Cᴴ` by an invertible matrix `C` scales the coordinate measure as
-`d(C X Cᴴ) = |det C| ^ (2 h) dX`, that is, `∫⁻ f (C X Cᴴ) dX = |det C| ^ (-(2 h)) ∫⁻ f dX`, where `h = n / m = 1 + d (m - 1) / 2` (`TauCeti.SelfAdjointMatrix.dimDivRank`): this is
-`|det C| ^ (m + 1)` for real symmetric and `|det C| ^ (2 m)` for complex Hermitian matrices.
+`d(C X Cᴴ) = |det C| ^ (2 h) dX`, that is, `∫⁻ f (C X Cᴴ) dX = |det C| ^ (-(2 h)) ∫⁻ f dX`,
+where `h = n / m = 1 + d (m - 1) / 2` (`TauCeti.SelfAdjointMatrix.dimDivRank`): the factor
+`|det C| ^ (2 h)` is `|det C| ^ (m + 1)` for real symmetric and `|det C| ^ (2 m)` for complex
+Hermitian matrices.
 Since the congruence multiplies the determinant by `|det C| ^ 2`, the measure
 `d_* X = (det X) ^ (-h) dX` on the cone of positive definite matrices
 (`TauCeti.SelfAdjointMatrix.invMeasure`) is invariant under every invertible congruence.
