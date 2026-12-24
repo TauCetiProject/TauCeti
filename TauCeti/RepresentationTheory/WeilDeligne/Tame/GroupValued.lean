@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.QuasiUnipotentPoint.Monodromy
+import TauCeti.Algebra.AlgebraicGroup.Tangent.Conjugation
 import TauCeti.Algebra.Group.Semiconj
 
 /-!
@@ -41,9 +42,10 @@ analogous statement is `TauCeti.tamePairEquiv`; as there, `F` is an arithmetic F
 * `TauCeti.HopfAlgebra.IsQuasiUnipotentTamePair`: tame pairs with `u` quasi-unipotent.
 * `TauCeti.HopfAlgebra.IsTameWeilDeligneTriple`: the triples `(u₀, F, N)`.
 * `TauCeti.HopfAlgebra.tamePairEquiv`: the correspondence.
-* `TauCeti.HopfAlgebra.tamePairEquiv_conj`: it is equivariant for the change of a cocycle by a
-  coboundary, `h • (u, F) = (h * u * h⁻¹, h * F * (θ h)⁻¹)`.
-* `BialgHom.tamePairEquiv_map`: it is natural in the group.
+* `TauCeti.HopfAlgebra.tamePairEquiv_conj` and `TauCeti.HopfAlgebra.tamePairEquiv_symm_conj`: the
+  correspondence and its inverse are equivariant for the change of a cocycle by a coboundary,
+  `h • (u, F) = (h * u * h⁻¹, h * F * (θ h)⁻¹)`.
+* `BialgHom.tamePairEquiv_map` and `BialgHom.tamePairEquiv_symm_map`: they are natural in the group.
 
 ## References
 
@@ -75,6 +77,12 @@ structure IsQuasiUnipotentTamePair (θ : H →ₐc[R] H) (q : ℕ)
   /-- The value at the generator of tame inertia is quasi-unipotent. -/
   isQuasiUnipotentPoint : IsQuasiUnipotentPoint z.1
 
+/-- The characterization of the quasi-unipotent tame pairs. -/
+theorem isQuasiUnipotentTamePair_iff (z : WithConv (H →ₐ[R] R) × WithConv (H →ₐ[R] R)) :
+    IsQuasiUnipotentTamePair θ q z ↔
+      z.2 * BialgHom.mapDomain θ z.1 = z.1 ^ q * z.2 ∧ IsQuasiUnipotentPoint z.1 :=
+  ⟨fun h ↦ ⟨h.mul_mapDomain_eq_pow_mul, h.isQuasiUnipotentPoint⟩, fun h ↦ ⟨h.1, h.2⟩⟩
+
 /-- **Weil–Deligne triples of the tame group with values in an affine group**: a tame pair
 `(u₀, F)` with `u₀` of finite order, and a tangent vector `N` with locally nilpotent invariant
 vector field, fixed by `Ad(u₀)` and with `Ad(F) (dθ N) = q • N`. -/
@@ -94,6 +102,20 @@ structure IsTameWeilDeligneTriple (θ : H →ₐc[R] H) (q : ℕ)
   derivationComp_pointConjugationBialgEquiv_derivationComp_eq_nsmul :
     derivationComp (pointConjugationBialgEquiv z.1.2).toBialgHom (derivationComp θ z.2) = q • z.2
 
+/-- The characterization of the Weil–Deligne triples. -/
+theorem isTameWeilDeligneTriple_iff (z : (WithConv (H →ₐ[R] R) × WithConv (H →ₐ[R] R)) ×
+    Derivation R H (CounitAlgebra R H R)) :
+    IsTameWeilDeligneTriple θ q z ↔
+      (z.1.2 * BialgHom.mapDomain θ z.1.1 = z.1.1 ^ q * z.1.2 ∧ IsOfFinOrder z.1.1) ∧
+        (∀ x, ∃ n, (leftInvariantDerivation z.2)^[n] x = 0) ∧
+          derivationComp (pointConjugationBialgEquiv z.1.1).toBialgHom z.2 = z.2 ∧
+            derivationComp (pointConjugationBialgEquiv z.1.2).toBialgHom (derivationComp θ z.2) =
+              q • z.2 :=
+  ⟨fun h ↦ ⟨⟨h.mul_mapDomain_eq_pow_mul, h.isOfFinOrder⟩, h.exists_iterate_eq_zero,
+      h.derivationComp_pointConjugationBialgEquiv_eq,
+      h.derivationComp_pointConjugationBialgEquiv_derivationComp_eq_nsmul⟩,
+    fun h ↦ ⟨h.1.1, h.1.2, h.2.1, h.2.2.1, h.2.2.2⟩⟩
+
 /-- Changing a quasi-unipotent tame pair by a coboundary gives a quasi-unipotent tame pair. -/
 theorem IsQuasiUnipotentTamePair.conj {z : WithConv (H →ₐ[R] R) × WithConv (H →ₐ[R] R)}
     (hz : IsQuasiUnipotentTamePair θ q z) (h : WithConv (H →ₐ[R] R)) :
@@ -101,6 +123,14 @@ theorem IsQuasiUnipotentTamePair.conj {z : WithConv (H →ₐ[R] R) × WithConv 
       (h * z.1 * h⁻¹, h * z.2 * (BialgHom.mapDomain θ h)⁻¹) :=
   ⟨SemiconjBy.conj_map_pow (θ := BialgHom.mapDomain θ) hz.mul_mapDomain_eq_pow_mul h,
     (isQuasiUnipotentPoint_conj_iff h).mpr hz.isQuasiUnipotentPoint⟩
+
+-- Not a `simp` lemma: `BialgHom.mapDomain_apply` rewrites the left-hand side.
+/-- The change by a coboundary preserves and reflects quasi-unipotent tame pairs. -/
+theorem isQuasiUnipotentTamePair_conj_iff (h u F : WithConv (H →ₐ[R] R)) :
+    IsQuasiUnipotentTamePair θ q (h * u * h⁻¹, h * F * (BialgHom.mapDomain θ h)⁻¹) ↔
+      IsQuasiUnipotentTamePair θ q (u, F) :=
+  ⟨fun hz ↦ by simpa only [map_inv, inv_inv, mul_assoc, inv_mul_cancel_left, inv_mul_cancel,
+    mul_one] using hz.conj h⁻¹, fun hz ↦ hz.conj h⟩
 
 /-- An equivariant homomorphism of affine groups preserves quasi-unipotent tame pairs. -/
 theorem IsQuasiUnipotentTamePair.map {θ' : K →ₐc[R] K}
@@ -113,6 +143,59 @@ theorem IsQuasiUnipotentTamePair.map {θ' : K →ₐc[R] K}
     simpa only [BialgHom.mapDomain_comp, MonoidHom.comp_apply] using
       congrArg (fun g : H →ₐc[R] K ↦ BialgHom.mapDomain (A := R) g z.1) hf
   rw [← h, ← map_mul, hz.mul_mapDomain_eq_pow_mul, map_mul, map_pow]
+
+/-- Changing a Weil–Deligne triple by a coboundary gives a Weil–Deligne triple. -/
+theorem IsTameWeilDeligneTriple.conj
+    {z : (WithConv (H →ₐ[R] R) × WithConv (H →ₐ[R] R)) × Derivation R H (CounitAlgebra R H R)}
+    (hz : IsTameWeilDeligneTriple θ q z) (h : WithConv (H →ₐ[R] R)) :
+    IsTameWeilDeligneTriple θ q
+      ((h * z.1.1 * h⁻¹, h * z.1.2 * (BialgHom.mapDomain θ h)⁻¹),
+        derivationComp (pointConjugationBialgEquiv h).toBialgHom z.2) := by
+  refine ⟨SemiconjBy.conj_map_pow (θ := BialgHom.mapDomain θ) hz.mul_mapDomain_eq_pow_mul h,
+    (isConj_iff.mpr ⟨h, rfl⟩).isOfFinOrder hz.isOfFinOrder,
+    BialgHom.exists_iterate_leftInvariantDerivation_derivationComp_eq_zero _ _
+      hz.exists_iterate_eq_zero, ?_, ?_⟩
+  · rw [← derivationComp_pointConjugationBialgEquiv_mul, inv_mul_cancel_right,
+      derivationComp_pointConjugationBialgEquiv_mul,
+      hz.derivationComp_pointConjugationBialgEquiv_eq]
+  · rw [derivationComp_derivationComp_pointConjugationBialgEquiv,
+      ← derivationComp_pointConjugationBialgEquiv_mul, inv_mul_cancel_right,
+      derivationComp_pointConjugationBialgEquiv_mul,
+      hz.derivationComp_pointConjugationBialgEquiv_derivationComp_eq_nsmul, map_nsmul]
+
+-- Not a `simp` lemma: `BialgHom.mapDomain_apply` rewrites the left-hand side.
+/-- The change by a coboundary preserves and reflects Weil–Deligne triples. -/
+theorem isTameWeilDeligneTriple_conj_iff (h u F : WithConv (H →ₐ[R] R))
+    (N : Derivation R H (CounitAlgebra R H R)) :
+    IsTameWeilDeligneTriple θ q ((h * u * h⁻¹, h * F * (BialgHom.mapDomain θ h)⁻¹),
+        derivationComp (pointConjugationBialgEquiv h).toBialgHom N) ↔
+      IsTameWeilDeligneTriple θ q ((u, F), N) := by
+  refine ⟨fun hz ↦ ?_, fun hz ↦ hz.conj h⟩
+  have hN : derivationComp (pointConjugationBialgEquiv h⁻¹).toBialgHom
+      (derivationComp (pointConjugationBialgEquiv h).toBialgHom N) = N := by
+    ext x
+    simp
+  simpa only [map_inv, inv_inv, mul_assoc, inv_mul_cancel_left, inv_mul_cancel, mul_one, hN] using
+    hz.conj h⁻¹
+
+/-- An equivariant homomorphism of affine groups preserves Weil–Deligne triples. -/
+theorem IsTameWeilDeligneTriple.map {θ' : K →ₐc[R] K}
+    {z : (WithConv (K →ₐ[R] R) × WithConv (K →ₐ[R] R)) × Derivation R K (CounitAlgebra R K R)}
+    (hz : IsTameWeilDeligneTriple θ' q z) {f : H →ₐc[R] K} (hf : θ'.comp f = f.comp θ) :
+    IsTameWeilDeligneTriple θ q
+      ((BialgHom.mapDomain f z.1.1, BialgHom.mapDomain f z.1.2), derivationComp f z.2) := by
+  have hθ : derivationComp θ (derivationComp f z.2) = derivationComp f (derivationComp θ' z.2) := by
+    simpa only [derivationComp_comp, LinearMap.comp_apply] using
+      congrArg (fun g : H →ₐc[R] K ↦ derivationComp (B := R) g z.2) hf.symm
+  refine ⟨((IsQuasiUnipotentTamePair.mk hz.mul_mapDomain_eq_pow_mul
+      hz.isOfFinOrder.isQuasiUnipotentPoint).map hf).mul_mapDomain_eq_pow_mul,
+    (BialgHom.mapDomain f).isOfFinOrder hz.isOfFinOrder,
+    f.exists_iterate_leftInvariantDerivation_derivationComp_eq_zero _ hz.exists_iterate_eq_zero,
+    ?_, ?_⟩
+  · rw [← derivationComp_derivationComp_pointConjugationBialgEquiv,
+      hz.derivationComp_pointConjugationBialgEquiv_eq]
+  · rw [hθ, ← derivationComp_derivationComp_pointConjugationBialgEquiv,
+      hz.derivationComp_pointConjugationBialgEquiv_derivationComp_eq_nsmul, map_nsmul]
 
 end Pair
 
@@ -207,16 +290,17 @@ theorem tamePairEquiv_conj (h : WithConv (H →ₐ[R] R))
         derivationComp (pointConjugationBialgEquiv h).toBialgHom (tamePairEquiv θ q z).val.2) := by
   simp only [coe_tamePairEquiv_apply, finOrderPart_conj, monodromy_conj]
 
-/-- Changing a Weil–Deligne triple by a coboundary gives a Weil–Deligne triple. -/
-theorem IsTameWeilDeligneTriple.conj
-    {z : (WithConv (H →ₐ[R] R) × WithConv (H →ₐ[R] R)) × Derivation R H (CounitAlgebra R H R)}
-    (hz : IsTameWeilDeligneTriple θ q z) (h : WithConv (H →ₐ[R] R)) :
-    IsTameWeilDeligneTriple θ q
-      ((h * z.1.1 * h⁻¹, h * z.1.2 * (BialgHom.mapDomain θ h)⁻¹),
-        derivationComp (pointConjugationBialgEquiv h).toBialgHom z.2) := by
-  have key := tamePairEquiv_conj h ((tamePairEquiv θ q).symm ⟨z, hz⟩)
-  rw [Equiv.apply_symm_apply] at key
-  exact key ▸ Subtype.property _
+/-- **The inverse tame correspondence is equivariant for coboundaries**: replacing `(u₀, F, N)` by
+`(h * u₀ * h⁻¹, h * F * (θ h)⁻¹, Ad(h) N)` replaces `(u, F)` by
+`(h * u * h⁻¹, h * F * (θ h)⁻¹)`. -/
+theorem tamePairEquiv_symm_conj (h : WithConv (H →ₐ[R] R))
+    (z : {z : (WithConv (H →ₐ[R] R) × WithConv (H →ₐ[R] R)) ×
+      Derivation R H (CounitAlgebra R H R) // IsTameWeilDeligneTriple θ q z}) :
+    ((tamePairEquiv θ q).symm ⟨_, z.property.conj h⟩).val =
+      (h * ((tamePairEquiv θ q).symm z).val.1 * h⁻¹,
+        h * ((tamePairEquiv θ q).symm z).val.2 * (BialgHom.mapDomain θ h)⁻¹) := by
+  simp only [coe_tamePairEquiv_symm_apply,
+    WithConv.toConv_expPoint_pointConjugation h _ z.property.exists_iterate_eq_zero, conj_mul]
 
 /-- **The tame correspondence is natural in the group**: an equivariant homomorphism `f` sends the
 Weil–Deligne triple of a tame pair to that of its image, and acts on the monodromy operator by its
@@ -231,15 +315,18 @@ theorem _root_.BialgHom.tamePairEquiv_map [Algebra ℚ K] {θ' : K →ₐc[R] K}
   simp only [coe_tamePairEquiv_apply, mapDomain_finOrderPart z.property.isQuasiUnipotentPoint,
     derivationComp_monodromy z.property.isQuasiUnipotentPoint]
 
-/-- An equivariant homomorphism of affine groups preserves Weil–Deligne triples. -/
-theorem IsTameWeilDeligneTriple.map [Algebra ℚ K] {θ' : K →ₐc[R] K}
-    {z : (WithConv (K →ₐ[R] R) × WithConv (K →ₐ[R] R)) × Derivation R K (CounitAlgebra R K R)}
-    (hz : IsTameWeilDeligneTriple θ' q z) {f : H →ₐc[R] K} (hf : θ'.comp f = f.comp θ) :
-    IsTameWeilDeligneTriple θ q
-      ((BialgHom.mapDomain f z.1.1, BialgHom.mapDomain f z.1.2), derivationComp f z.2) := by
-  have key := BialgHom.tamePairEquiv_map f hf ((tamePairEquiv θ' q).symm ⟨z, hz⟩)
-  rw [Equiv.apply_symm_apply] at key
-  exact key ▸ Subtype.property _
+/-- **The inverse tame correspondence is natural in the group**: an equivariant homomorphism `f`
+sends the tame pair of a Weil–Deligne triple to that of its image. -/
+theorem _root_.BialgHom.tamePairEquiv_symm_map [Algebra ℚ K] {θ' : K →ₐc[R] K} (f : H →ₐc[R] K)
+    (hf : θ'.comp f = f.comp θ)
+    (z : {z : (WithConv (K →ₐ[R] R) × WithConv (K →ₐ[R] R)) ×
+      Derivation R K (CounitAlgebra R K R) // IsTameWeilDeligneTriple θ' q z}) :
+    ((tamePairEquiv θ q).symm ⟨_, z.property.map hf⟩).val =
+      (BialgHom.mapDomain f ((tamePairEquiv θ' q).symm z).val.1,
+        BialgHom.mapDomain f ((tamePairEquiv θ' q).symm z).val.2) := by
+  simp only [coe_tamePairEquiv_symm_apply, map_mul,
+    f.mapDomain_toConv_expPoint _ z.property.exists_iterate_eq_zero
+      (z.property.map hf).exists_iterate_eq_zero]
 
 end Equiv
 

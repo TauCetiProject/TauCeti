@@ -63,9 +63,10 @@ tangent space as the ambient group. This is the infinitesimal input to Cartier's
   homomorphism preserves local nilpotence; it reflects it along surjective coordinate maps.
 * `BialgEquiv.exists_iterate_leftInvariantDerivation_eq_zero_iff`: local nilpotence
   is invariant under a bialgebra isomorphism.
-* `TauCeti.Bialgebra.exists_iterate_leftInvariantDerivation_smul_eq_zero` and
-  `TauCeti.Bialgebra.exists_iterate_leftInvariantDerivation_nsmul_eq_zero`: scaling preserves local
-  nilpotence of `leftInvariantDerivation`.
+* `TauCeti.Bialgebra.exists_iterate_leftInvariantDerivation_smul_eq_zero`,
+  `TauCeti.Bialgebra.exists_iterate_leftInvariantDerivation_nsmul_eq_zero` and
+  `TauCeti.Bialgebra.exists_iterate_leftInvariantDerivation_neg_eq_zero`: scaling and negation
+  preserve local nilpotence of `leftInvariantDerivation`.
 * `TauCeti.Bialgebra.iterate_two_leftInvariantDerivation_smul_eq_zero`: the left-invariant
   derivation of a square-zero multiple of a tangent vector has square zero.
 * `TauCeti.Bialgebra.leftInvariantDerivation_injective`: a tangent vector is determined by its
@@ -242,6 +243,15 @@ theorem exists_iterate_leftInvariantDerivation_nsmul_eq_zero
     (hd : ∀ h, ∃ n, (leftInvariantDerivation d)^[n] h = 0) (m : ℕ) :
     ∀ h, ∃ n, (leftInvariantDerivation (m • d))^[n] h = 0 := by
   rw [← Nat.cast_smul_eq_nsmul R]
+  exact exists_iterate_leftInvariantDerivation_smul_eq_zero hd _
+
+/-- The negative of a tangent vector whose left-invariant derivation is locally nilpotent again has
+a locally nilpotent left-invariant derivation. -/
+theorem exists_iterate_leftInvariantDerivation_neg_eq_zero
+    {d : Derivation R H (CounitAlgebra R H R)}
+    (hd : ∀ h, ∃ n, (leftInvariantDerivation d)^[n] h = 0) :
+    ∀ h, ∃ n, (leftInvariantDerivation (-d))^[n] h = 0 := by
+  rw [← neg_one_smul R]
   exact exists_iterate_leftInvariantDerivation_smul_eq_zero hd _
 
 /-- **A square-zero multiple of a tangent vector has a square-zero invariant vector field**: for

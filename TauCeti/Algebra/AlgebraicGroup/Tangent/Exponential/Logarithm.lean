@@ -174,10 +174,8 @@ theorem logPoint_inv
     (h : ∀ x, ∃ m : ℕ, (((rightTranslationAlgHom g⁻¹).toLinearMap - 1) ^ m) x = 0) :
     logPoint g⁻¹ h = -logPoint g hg := by
   have hd := exists_iterate_leftInvariantDerivation_logPoint_eq_zero g hg
-  have hn : ∀ x, ∃ m, (Bialgebra.leftInvariantDerivation (-logPoint g hg))^[m] x = 0 := by
-    rw [← neg_one_smul R]
-    exact Bialgebra.exists_iterate_leftInvariantDerivation_smul_eq_zero hd (-1)
-  refine logPoint_eq_of_toConv_expPoint_eq _ hn h ?_
+  refine logPoint_eq_of_toConv_expPoint_eq _
+    (Bialgebra.exists_iterate_leftInvariantDerivation_neg_eq_zero hd) h ?_
   rw [Bialgebra.toConv_expPoint_neg _ hd, expPoint_logPoint, toConv_ofConv]
 
 end Power

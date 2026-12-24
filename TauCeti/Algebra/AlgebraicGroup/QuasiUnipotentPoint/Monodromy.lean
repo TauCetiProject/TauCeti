@@ -38,6 +38,8 @@ over nonreduced base rings. It is the analogue for affine groups of `Units.monod
 * `TauCeti.HopfAlgebra.isOfFinOrder_finOrderPart`: it has finite order for a quasi-unipotent point.
 * `TauCeti.HopfAlgebra.monodromy_mul_toConv_expPoint` and
   `TauCeti.HopfAlgebra.finOrderPart_mul_toConv_expPoint`: the decomposition is unique.
+* `TauCeti.HopfAlgebra.monodromy_toConv_expPoint` and
+  `TauCeti.HopfAlgebra.finOrderPart_toConv_expPoint`: the parts of `exp d` are `d` and `1`.
 * `TauCeti.HopfAlgebra.derivationComp_monodromy` and
   `TauCeti.HopfAlgebra.mapDomain_finOrderPart`: both parts are natural in the group.
 * `TauCeti.HopfAlgebra.monodromy_conj` and `TauCeti.HopfAlgebra.finOrderPart_conj`: both parts are
@@ -355,6 +357,30 @@ theorem finOrderPart_finOrderPart : finOrderPart (finOrderPart g) = finOrderPart
 
 end FinOrderPart
 
+section ExpPoint
+
+variable {d : Derivation R H (CounitAlgebra R H R)}
+  (hd : ∀ x, ∃ n, (leftInvariantDerivation d)^[n] x = 0)
+
+/-- The exponential of a tangent vector is quasi-unipotent. -/
+@[simp]
+theorem isQuasiUnipotentPoint_toConv_expPoint : IsQuasiUnipotentPoint (toConv (expPoint d hd)) :=
+  isQuasiUnipotentPoint_of_exists_pow_sub_one_apply_eq_zero
+    (exists_pow_rightTranslationAlgHom_expPoint_sub_one_apply_eq_zero d hd)
+
+/-- The monodromy operator of the exponential of a tangent vector is the tangent vector. -/
+@[simp]
+theorem monodromy_toConv_expPoint : monodromy (toConv (expPoint d hd)) = d := by
+  rw [monodromy_eq_logPoint
+    (exists_pow_rightTranslationAlgHom_expPoint_sub_one_apply_eq_zero d hd), logPoint_expPoint]
+
+/-- The part of finite order of the exponential of a tangent vector is the identity. -/
+@[simp]
+theorem finOrderPart_toConv_expPoint : finOrderPart (toConv (expPoint d hd)) = 1 :=
+  finOrderPart_eq_one (exists_pow_rightTranslationAlgHom_expPoint_sub_one_apply_eq_zero d hd)
+
+end ExpPoint
+
 section Unique
 
 variable {v : WithConv (H →ₐ[R] R)} {d : Derivation R H (CounitAlgebra R H R)}
@@ -380,17 +406,20 @@ private theorem isQuasiUnipotentPoint_and_monodromy_mul_toConv_expPoint :
 
 /-- The product of a point of finite order and the exponential of a tangent vector that commute is
 quasi-unipotent. -/
+@[simp]
 theorem isQuasiUnipotentPoint_mul_toConv_expPoint :
     IsQuasiUnipotentPoint (v * toConv (expPoint d hd)) :=
   (isQuasiUnipotentPoint_and_monodromy_mul_toConv_expPoint hv hd hc).1
 
 /-- **Uniqueness of the monodromy operator**: if a point `v` of finite order commutes with `exp d`,
 then `d` is the monodromy operator of `v * exp d`. -/
+@[simp]
 theorem monodromy_mul_toConv_expPoint : monodromy (v * toConv (expPoint d hd)) = d :=
   (isQuasiUnipotentPoint_and_monodromy_mul_toConv_expPoint hv hd hc).2
 
 /-- **Uniqueness of the part of finite order**: if a point `v` of finite order commutes with
 `exp d`, then `v` is the part of finite order of `v * exp d`. -/
+@[simp]
 theorem finOrderPart_mul_toConv_expPoint : finOrderPart (v * toConv (expPoint d hd)) = v := by
   rw [finOrderPart]
   simp only [monodromy_mul_toConv_expPoint hv hd hc, mul_inv_cancel_right]
