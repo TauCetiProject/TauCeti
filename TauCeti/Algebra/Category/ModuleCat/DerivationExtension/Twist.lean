@@ -49,7 +49,9 @@ are compatible with `T_g T_h ≅ T_(g * h)`, and `M ↦ E_δ(M)` is an `H`-equiv
   `TauCeti.DerivationExtension.twistIso_hom_comp_map_actionUnitIso_hom`: the compatibility of the
   isomorphisms `twistIso` with products and with the identity of `H`.
 * `TauCeti.DerivationExtension.isLeftLinear_functorInnerIso_hom`: replacing `δ` by `δ + ad f` and
-  `b h` by `b h + (a h f - f)` gives an isomorphic equivariant functor.
+  `b h` by `b h + (a h f - f)` gives an isomorphic equivariant functor, and
+  `TauCeti.DerivationExtension.isLeftLinear_discreteFunctorInnerIso_hom`: the same on discrete
+  modules.
 * `TauCeti.DerivationExtension.mapExactFunctor_actionLeft_extClass`: twisting by `h` sends the class
   of `E_δ(M)` in `Ext¹(M, M)` to the class of `E_δ(T_h M)` in `Ext¹(T_h M, T_h M)`.
 
@@ -195,6 +197,7 @@ theorem functorTwistIso_inv_app_τ₃ (M : ModuleCat.{v} A) :
       (Category.comp_id _)
 
 /-- The comparison `twistIso` is natural in the module. -/
+@[reassoc]
 theorem twistIso_hom_naturality {M N : ModuleCat.{v} A} (g : M ⟶ N) :
     letI := a.restrictScalarsMonoidalLeftAction.{v}
     c ⊴ₗ ((functor δ).map g).τ₂ ≫ (twistIso he N).hom =
@@ -205,6 +208,7 @@ theorem twistIso_hom_naturality {M N : ModuleCat.{v} A} (g : M ⟶ N) :
     functorTwistIso_hom_app_τ₂] at h
 
 /-- The comparison `twistIso` restricts to the identity on the twist of the submodule `M`. -/
+@[reassoc]
 theorem actionHomRight_f_comp_twistIso_hom (M : ModuleCat.{v} A) :
     letI := a.restrictScalarsMonoidalLeftAction.{v}
     c ⊴ₗ (shortComplex δ M).f ≫ (twistIso he M).hom = (shortComplex δ (c ⊙ₗ M)).f := by
@@ -214,6 +218,7 @@ theorem actionHomRight_f_comp_twistIso_hom (M : ModuleCat.{v} A) :
   exact h.symm.trans (Category.id_comp _)
 
 /-- The comparison `twistIso` induces the identity on the twist of the quotient `M`. -/
+@[reassoc]
 theorem twistIso_hom_comp_g (M : ModuleCat.{v} A) :
     letI := a.restrictScalarsMonoidalLeftAction.{v}
     (twistIso he M).hom ≫ (shortComplex δ (c ⊙ₗ M)).g = c ⊴ₗ (shortComplex δ M).g := by
@@ -224,6 +229,7 @@ theorem twistIso_hom_comp_g (M : ModuleCat.{v} A) :
 
 /-- Replacing the derivation `δ` by `δ + ad f`, and `e` by `e + (a h f - f)`, is compatible
 with the comparisons `twistIso`, through the inner comparison `functorInnerIso` for `f`. -/
+@[reassoc]
 theorem twistIso_hom_comp_functorInnerIso_hom_app_τ₂ (f : A) (M : ModuleCat.{v} A) :
     letI := a.restrictScalarsMonoidalLeftAction.{v}
     (twistIso he M).hom ≫
@@ -260,6 +266,7 @@ variable {b : H → A} (hb : IsInnerCorrection a δ b)
 /-- The comparisons `twistIso` for an inner correction `b` of `δ` are compatible with products:
 under `T_(g * h) ≅ T_g T_h`, the comparison for `g * h` is the twist by `g` of the comparison for
 `h` followed by the comparison for `g`. -/
+@[reassoc]
 theorem twistIso_hom_comp_map_actionAssocIso_hom (c c' : Discrete H) (M : ModuleCat.{v} A) :
     letI := a.restrictScalarsMonoidalLeftAction.{v}
     (twistIso (hb.conj_apply (c ⊗ c').as) M).hom ≫ ((functor δ).map (αₗ c c' M).hom).τ₂ =
@@ -294,6 +301,7 @@ theorem twistIso_hom_comp_map_actionAssocIso_hom (c c' : Discrete H) (M : Module
 
 /-- The comparison `twistIso` for the identity of `H` and an inner correction `b` of `δ` is the unit
 comparison `T_1 ≅ 𝟭`. -/
+@[reassoc]
 theorem twistIso_hom_comp_map_actionUnitIso_hom (M : ModuleCat.{v} A) :
     letI := a.restrictScalarsMonoidalLeftAction.{v}
     (twistIso (hb.conj_apply (𝟙_ (Discrete H)).as) M).hom ≫
@@ -565,6 +573,30 @@ theorem leftLinearDiscreteExtension_δₗ (c : Discrete H)
   rw [Functor.OplaxLeftLinear.comp_δₗ, ObjectProperty.ι_δₗ, leftLinearExtension_δₗ,
     CategoryTheory.Functor.map_id]
   exact Category.id_comp _
+
+/-- For continuous `δ` and `δ + ad f`, replacing `δ` by `δ + ad f` and the correction `b h` by
+`b h + (a h f - f)` gives an isomorphic equivariant functor `M ↦ E_δ(M)` on discrete modules: the
+inner comparison `discreteFunctorInnerIso` for `f` is equivariant. -/
+theorem isLeftLinear_discreteFunctorInnerIso_hom (f : A)
+    (hδ' : Continuous ((δ + innerDerivation R f : derivationLieAlgebra R A) : Module.End R A)) :
+    letI := a.discreteModulesMonoidalLeftAction.{v} ha
+    letI := leftLinearDiscreteExtension.{v} ha hδ hb
+    letI := leftLinearDiscreteExtension.{v} ha hδ' (hb.add_innerDerivation f)
+    NatTrans.IsLeftLinear (Functor.whiskerRight (discreteFunctorInnerIso hδ hδ' rfl).hom
+      (ShortComplex.π₂ (C := (discreteModules.{v} A).FullSubcategory))) (Discrete H) := by
+  let := a.discreteModulesMonoidalLeftAction.{v} ha
+  let := leftLinearDiscreteExtension.{v} ha hδ hb
+  let := leftLinearDiscreteExtension.{v} ha hδ' (hb.add_innerDerivation f)
+  refine ⟨fun c M ↦ ?_⟩
+  have hi (N : (discreteModules.{v} A).FullSubcategory) :
+      (Functor.whiskerRight (discreteFunctorInnerIso hδ hδ' rfl).hom ShortComplex.π₂).app N =
+        ObjectProperty.homMk (ModuleCat.ofHom (innerEquiv N.obj rfl).toLinearMap) :=
+    (congrArg ShortComplex.Hom.τ₂ (discreteFunctorInnerIso_hom_app hδ hδ' rfl N)).trans
+      (discreteInnerIso_hom_τ₂ hδ hδ' rfl N)
+  rw [leftLinearDiscreteExtension_μₗ, leftLinearDiscreteExtension_μₗ, hi, hi]
+  have h := twistIso_hom_comp_functorInnerIso_hom_app_τ₂ (hb.conj_apply c.as) f M.obj
+  rw [functorInnerIso_hom_app_τ₂, functorInnerIso_hom_app_τ₂] at h
+  exact InducedCategory.hom_ext h
 
 end Discrete
 

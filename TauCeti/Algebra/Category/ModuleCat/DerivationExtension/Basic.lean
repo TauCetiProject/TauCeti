@@ -571,6 +571,13 @@ def discreteFunctor : (discreteModules.{v} A).FullSubcategory ⥤
       comm₁₂ := InducedCategory.hom_ext ((functor δ).map f.hom).comm₁₂
       comm₂₃ := InducedCategory.hom_ext ((functor δ).map f.hom).comm₂₃ }
 
+/-- The inclusion of discrete modules sends `discreteFunctor` to `functor`. -/
+theorem discreteFunctor_comp_mapShortComplex_ι :
+    (discreteFunctor hδ : (discreteModules.{v} A).FullSubcategory ⥤ _) ⋙
+        (discreteModules.{v} A).ι.mapShortComplex =
+      (discreteModules.{v} A).ι ⋙ functor δ :=
+  (rfl)
+
 section IsoMk
 
 variable (e : DerivationExtension δ M.obj ≃ₗ[A] DerivationExtension δ' M.obj)

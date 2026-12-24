@@ -27,10 +27,10 @@ fixes. Replacing `δ` by `δ + ad c` replaces `b h` by `b h + (a h c - c)`
 
 Such pairs come from deformations (`isInnerCorrection_of_mul_eq`). Let `π : B → A` be a surjective
 ring homomorphism, equivariant for actions of `H`, and let `t : B` be central, left-regular and
-fixed by `H`; for instance `A = B / t B`. If `z : B` has the property that all commutators
-`z * x - x * z` and all differences `z - h • z` are divisible by `t`, then the divided commutator
-`δ (π x) = π ((z * x - x * z) / t)` and the divided differences `b h = π ((h • z - z) / t)` form
-such a pair.
+fixed by `H`; for instance `A = B / t B`. Let `z : B` be such that all commutators `z * x - x * z`
+and all differences `h • z - z` are divisible by `t`. If a derivation `δ` of `A` satisfies
+`δ (π x) = π ((z * x - x * z) / t)` for all `x`, and `b h = π ((h • z - z) / t)` for all `h`, then
+`δ` and `b` form such a pair.
 
 ## References
 
