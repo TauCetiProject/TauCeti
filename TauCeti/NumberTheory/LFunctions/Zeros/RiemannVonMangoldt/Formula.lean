@@ -12,11 +12,13 @@ public import TauCeti.NumberTheory.LSeries.RiemannZeta.RiemannSiegelTheta.Basic
 import TauCeti.Analysis.Calculus.ContDiff.PiecewiseC1On.AbsolutelyContinuous
 import TauCeti.Analysis.Contour.ArcFTC
 import TauCeti.Analysis.Contour.Curve.Integrability
+import TauCeti.Analysis.Contour.LogDerivFTC
+import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 import TauCeti.Analysis.SpecialFunctions.Gamma.LogDeriv
 import TauCeti.NumberTheory.LFunctions.Zeros.RiemannVonMangoldt.Backlund
 import TauCeti.NumberTheory.LFunctions.Zeros.RiemannVonMangoldt.Contour
 import TauCeti.NumberTheory.LSeries.CompletedRiemannZeta
-import TauCeti.NumberTheory.LSeries.RiemannZeta.FunctionalEquation
+import TauCeti.NumberTheory.LSeries.RiemannZeta.Growth
 import TauCeti.NumberTheory.LSeries.RiemannZeta.RiemannSiegelTheta.Asymptotics
 
 /-!
@@ -37,15 +39,13 @@ derivative of the holomorphic function `log s + log (s - 1) - (s/2) log π + log
 integral splits into `π S(T)` and an endpoint difference whose imaginary part is
 `arg (1/2 + iT) + arg (-1/2 + iT) + ϑ(T) = π + ϑ(T)`. The asymptotic then combines the Stirling
 expansion of `ϑ` with Backlund's bound `S(T) = O(log T)`. Heights at which `ζ` has a zero are
-reached from the right: the ordinates of the zeros in a bounded window are finite, and `N` is
-right-continuous.
+reached from the right: the ordinates of the zeros are isolated
+(`TauCeti.eventually_nhdsNE_forall_riemannZeta_ne_zero`), and `N` is right-continuous.
 
 ## Main results
 
 * `TauCeti.LFunctions.zeroCountingFunction_eq_riemannSiegelTheta_div_pi_add_one_add_riemannZetaS`:
   `N(T) = ϑ(T)/π + 1 + S(T)` at every height `T > 0` avoiding the ordinates of zeros of `ζ`.
-* `TauCeti.LFunctions.eventually_nhdsNE_forall_riemannZeta_ne_zero`: every height has a punctured
-  neighbourhood containing no ordinate of a zero of `ζ` in the critical strip `0 < Re s < 1`.
 * `TauCeti.LFunctions.riemannVonMangoldt`: `N(T) = (T/2π) log (T/2πe) + O(log T)` for `T ≥ 2`.
 
 ## References
@@ -90,55 +90,14 @@ private theorem differentiableOn_riemannZetaArchLog :
     DifferentiableOn ℂ riemannZetaArchLog archLogDomain := fun _ hs ↦
   (hasDerivAt_riemannZetaArchLog hs).differentiableAt.differentiableWithinAt
 
-/-- Off its zeros and poles in the right half-plane, the logarithmic derivative of the entire
-completion of zeta splits into those of `s (s - 1)`, of `Γℝ` and of `ζ`. -/
-private theorem logDeriv_zetaEntireCompletion_eq {s : ℂ} (hs : 0 < s.re) (hs1 : s ≠ 1)
-    (hζ : riemannZeta s ≠ 0) :
-    logDeriv zetaEntireCompletion s =
-      s⁻¹ + (s - 1)⁻¹ + (digamma (s / 2) / 2 - (Real.log π : ℂ) / 2) +
-        logDeriv riemannZeta s := by
-  have hs0 : s ≠ 0 := fun h ↦ by simp [h] at hs
-  have hsub : s - 1 ≠ 0 := sub_ne_zero.mpr hs1
-  have hΛ : completedRiemannZeta s ≠ 0 := by
-    intro h
-    exact hζ (by rw [riemannZeta_def_of_ne_zero hs0, h, zero_div])
-  have heq : zetaEntireCompletion =ᶠ[𝓝 s] fun z ↦ z * (z - 1) * completedRiemannZeta z := by
-    filter_upwards [eventually_ne_nhds hs0, eventually_ne_nhds hs1] with z h0 h1
-    exact zetaEntireCompletion_eq_mul h0 h1
-  have hpoly : logDeriv (fun z : ℂ ↦ z * (z - 1)) s = s⁻¹ + (s - 1)⁻¹ := by
-    have hd : HasDerivAt (fun z : ℂ ↦ z * (z - 1)) (1 * (s - 1) + s * 1) s :=
-      (hasDerivAt_id' s).mul ((hasDerivAt_id' s).sub_const 1)
-    rw [logDeriv_apply, hd.deriv]
-    field_simp
-  have hpoles : ∀ n : ℕ, s ≠ -(2 * n) := by
-    intro n hn
-    have h := congrArg re hn
-    simp only [neg_re, mul_re, re_ofNat, natCast_re, im_ofNat, natCast_im, mul_zero,
-      sub_zero] at h
-    linarith [n.cast_nonneg (α := ℝ)]
-  rw [(logDeriv_congr_nhds heq).eq_of_nhds,
-    logDeriv_fun_mul (f := fun z : ℂ ↦ z * (z - 1)) (g := completedRiemannZeta) s
-      (mul_ne_zero hs0 hsub) hΛ (by fun_prop) (differentiableAt_completedZeta hs0 hs1), hpoly,
-    logDeriv_riemannZeta_eq_completedRiemannZeta_sub_Gammaℝ hs0 hs1 hζ,
-    Complex.logDeriv_Gammaℝ hpoles]
-  ring
-
 /-- For `T > 0`, `arg (1/2 + iT) + arg (-1/2 + iT) = π`. -/
 private theorem arg_add_arg_eq_pi {T : ℝ} (hT : 0 < T) :
     arg (1 / 2 + T * I) + arg (-1 / 2 + T * I) = π := by
-  set z : ℂ := 1 / 2 + T * I
-  have hz : -1 / 2 + T * I = -conj z := by
-    simp only [z, map_add, map_div₀, map_one, map_ofNat, map_mul, conj_ofReal, conj_I]
+  have hz : -1 / 2 + T * I = -conj (1 / 2 + T * I) := by
+    simp only [map_add, map_div₀, map_one, map_ofNat, map_mul, conj_ofReal, conj_I]
     ring
-  have him : (conj z).im < 0 := by simp [z, hT]
-  have hpi : arg z ≠ π := fun h ↦ by
-    have := (arg_eq_pi_iff.mp h).1
-    simp [z] at this
-    linarith
-  rw [hz, arg_neg_eq_arg_add_pi_of_im_neg him, arg_conj]
-  split_ifs with h
-  · exact absurd h hpi
-  · ring
+  rw [hz, arg_neg_conj_of_im_pos (by simpa using hT)]
+  ring
 
 /-- The imaginary part of the change of `riemannZetaArchLog` from `2` to `1/2 + iT` is
 `π + ϑ(T)`. -/
@@ -150,8 +109,8 @@ private theorem im_riemannZetaArchLog_sub {T : ℝ} (hT : 0 < T) :
     norm_num [logGamma_one, ← ofReal_ofNat, ← ofReal_log]
   have hhalf : (1 / 2 + T * I : ℂ) / 2 = 1 / 4 + (T : ℂ) / 2 * I := by ring
   have hsub : (1 / 2 + T * I : ℂ) - 1 = -1 / 2 + T * I := by ring
-  rw [h2, sub_im, ofReal_im, sub_zero, riemannZetaArchLog, hhalf, hsub, add_im, sub_im, add_im,
-    log_im, log_im, riemannSiegelTheta_eq_im_logGamma_sub, arg_add_arg_eq_pi hT]
+  rw [h2, riemannZetaArchLog, hhalf, hsub, riemannSiegelTheta_eq_im_logGamma_sub]
+  simp only [sub_im, add_im, ofReal_im, sub_zero, log_im, arg_add_arg_eq_pi hT]
   simp only [mul_im, div_re, div_im, add_re, add_im, ofReal_re, ofReal_im, mul_re, I_re, I_im]
   norm_num
   ring
@@ -190,21 +149,19 @@ theorem zeroCountingFunction_eq_riemannSiegelTheta_div_pi_add_one_add_riemannZet
     intro t ht
     simp only
     rw [← smul_add, (hasDerivAt_riemannZetaArchLog (hγU t ht)).deriv,
-      logDeriv_zetaEntireCompletion_eq (hγU t ht).1 (hne1 t) (hζ t ht)]
+      logDeriv_zetaEntireCompletion_eq_add_logDeriv_riemannZeta (ne_zero_of_re_pos (hγU t ht).1)
+        (hne1 t) (hζ t ht)]
   have hint₁ : IntervalIntegrable (fun t ↦ deriv (riemannZetaSPath T) t •
       deriv riemannZetaArchLog (riemannZetaSPath T t)) volume 0 2 :=
     hac.intervalIntegrable_deriv_smul_comp_of_mapsTo
       ((differentiableOn_riemannZetaArchLog.analyticOnNhd isOpen_archLogDomain).deriv.continuousOn)
       hγU
   have hint₂ : IntervalIntegrable (fun t ↦ deriv (riemannZetaSPath T) t •
-      logDeriv riemannZeta (riemannZetaSPath T t)) volume 0 2 := by
-    refine hac.intervalIntegrable_deriv_smul_comp ?_
-    rintro _ ⟨t, ht, rfl⟩
-    have ha : AnalyticAt ℂ riemannZeta (riemannZetaSPath T t) :=
+      logDeriv riemannZeta (riemannZetaSPath T t)) volume 0 2 :=
+    hac.intervalIntegrable_deriv_smul_logDeriv (fun t _ ↦
       DifferentiableOn.analyticAt (s := {s | s ≠ 1}) (fun z hz ↦
         (differentiableAt_riemannZeta hz).differentiableWithinAt)
-        (isOpen_ne.mem_nhds (hne1 t))
-    exact (ha.logDeriv (hζ t ht)).continuousAt.continuousWithinAt
+        (isOpen_ne.mem_nhds (hne1 t))) hζ
   rw [intervalIntegral.integral_congr hsplit, intervalIntegral.integral_add hint₁ hint₂,
     hac.integral_deriv_smul_deriv_comp_eq_sub isOpen_archLogDomain
       differentiableOn_riemannZetaArchLog hγU, riemannZetaSPath_two, riemannZetaSPath_zero,
@@ -212,30 +169,6 @@ theorem zeroCountingFunction_eq_riemannSiegelTheta_div_pi_add_one_add_riemannZet
   rw [riemannZetaS_def]
   field_simp
   linarith
-
-/-- **Discreteness of the zero ordinates.** Every height `T` has a punctured neighbourhood of
-heights `x` at which `ζ` has no zero `σ + ix` in the critical strip `0 < σ < 1`. -/
-theorem eventually_nhdsNE_forall_riemannZeta_ne_zero (T : ℝ) :
-    ∀ᶠ x : ℝ in 𝓝[≠] T, ∀ σ ∈ Ioo (0 : ℝ) 1, riemannZeta (σ + x * I) ≠ 0 := by
-  set R : Set ℂ := Icc 0 1 ×ℂ Icc (T - 1) (T + 1)
-  have hfin := zeroCount_support_finite_of_subset_reProdIm_Icc (f := completedRiemannZeta)
-    (U := univ) (subset_univ R) (subset_refl R)
-  set O : Set ℝ := im '' (R ∩ Function.support
-    fun z ↦ (MeromorphicOn.divisor completedRiemannZeta univ z).toNat) \ {T}
-  have hO : IsClosed O := ((hfin.image im).sdiff).isClosed
-  have hTO : T ∉ O := fun h ↦ h.2 rfl
-  have hIoo : Ioo (T - 1) (T + 1) ∈ 𝓝[≠] T :=
-    nhdsWithin_le_nhds (Ioo_mem_nhds (by linarith) (by linarith))
-  filter_upwards [nhdsWithin_le_nhds (hO.isOpen_compl.mem_nhds hTO), hIoo,
-    self_mem_nhdsWithin] with x hxO hx hxT σ hσ hz
-  refine hxO ⟨⟨σ + x * I, ⟨?_, ?_⟩, by simp⟩, hxT⟩
-  · simp only [R, mem_reProdIm, add_re, ofReal_re, mul_re, ofReal_im, I_re, I_im, mul_zero,
-      mul_one, sub_zero, add_zero, add_im, zero_add, mem_Icc, mul_im, ofReal_im]
-    exact ⟨⟨hσ.1.le, hσ.2.le⟩, hx.1.le, hx.2.le⟩
-  · have hpos : 0 < MeromorphicOn.divisor completedRiemannZeta univ (σ + x * I) :=
-      zero_lt_divisor_completedRiemannZeta_iff_mem_Ioo.mpr ⟨hz, by simpa using hσ⟩
-    simp only [Function.mem_support, ne_eq, Int.toNat_eq_zero, not_le]
-    exact hpos
 
 /-- At heights `T ≥ 2` avoiding the zero ordinates, `N(T)` differs from
 `(T/2π) log (T/2πe)` by at most `2 + C log T` whenever `|S(T)| ≤ C log T`. -/
