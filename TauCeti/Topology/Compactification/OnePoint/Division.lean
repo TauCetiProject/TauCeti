@@ -6,7 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Field.Defs
+public import Mathlib.Algebra.Ring.Hom.Defs
 public import Mathlib.Topology.Compactification.OnePoint.Basic
+import Mathlib.Algebra.Field.Basic
+import Mathlib.Algebra.GroupWithZero.Units.Lemmas
 
 /-!
 # Division on the projective line
@@ -27,6 +30,10 @@ denominator and with the rule for an infinite numerator.
 
 * `OnePoint.projDiv a b`: the quotient `a / b` of two points of the projective line.
 * `OnePoint.IsIndeterminateDiv a b`: the quotient `a / b` is `0 / 0` or `∞ / ∞`.
+
+## Main results
+
+* `OnePoint.map_projDiv`: homomorphisms of division rings commute with these quotients.
 -/
 
 public section
@@ -63,6 +70,17 @@ theorem coe_projDiv_coe_zero (a : F) : projDiv (a : OnePoint F) ((0 : F) : OnePo
 theorem coe_projDiv_coe (a : F) {b : F} (hb : b ≠ 0) :
     projDiv (a : OnePoint F) (b : OnePoint F) = ((a / b : F) : OnePoint F) := by
   simp [projDiv, hb]
+
+/-- Homomorphisms of division rings commute with the quotient of points of the projective line. -/
+@[simp]
+theorem map_projDiv {F' : Type*} [DivisionRing F'] (f : F →+* F') (a b : OnePoint F) :
+    (projDiv a b).map f = projDiv (a.map f) (b.map f) := by
+  induction a using OnePoint.rec with
+  | infty => simp
+  | coe a =>
+    induction b using OnePoint.rec with
+    | infty => simp
+    | coe b => rcases eq_or_ne b 0 with rfl | hb <;> simp [*]
 
 end DivisionRing
 
