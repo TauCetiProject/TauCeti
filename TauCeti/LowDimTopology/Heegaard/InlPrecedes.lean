@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LowDimTopology.Heegaard.Domain
+public import TauCeti.Algebra.Homology.Contraction.Linear.BlockElimination
+public import TauCeti.LowDimTopology.Heegaard.HatDifferential
 
 /-!
 # Ordering generators by domains positive on the old regions
@@ -24,6 +25,14 @@ basepoints is periodic. In particular it is irreflexive when the periodic domain
 diagram restrict to periodic domains of a weakly admissible diagram on the old regions
 (`TauCeti.HeegaardRegionSystem.WeaklyAdmissible.not_inlPrecedes_self`).
 
+This is how the new generators are cancelled. A domain counted by the hat differential from `g` to
+the partner of `g'`, minus a domain from `g'` to its partner vanishing on the old regions, makes `g`
+precede `g'`, as long as only `g` itself is joined to `g` by a domain vanishing on the old regions
+(`TauCeti.HeegaardRegionSystem.inlPrecedes_of_mem_hatDomains`). When the hat differential has
+coefficient one from every generator of one family to its partner, the pivot block between the two
+families is then unitriangular for this order, hence bijective
+(`TauCeti.HeegaardRegionSystem.WeaklyAdmissible.bijective_blockEliminationPivot_of_inlPrecedes`).
+
 ## Main definitions
 
 * `TauCeti.HeegaardRegionSystem.InlPrecedes`: the order on generators given by domains which are
@@ -35,6 +44,8 @@ diagram restrict to periodic domains of a weakly admissible diagram on the old r
 * `TauCeti.HeegaardRegionSystem.not_inlPrecedes_self`,
   `TauCeti.HeegaardRegionSystem.WeaklyAdmissible.not_inlPrecedes_self`: the relation is
   irreflexive.
+* `TauCeti.HeegaardRegionSystem.WeaklyAdmissible.bijective_blockEliminationPivot_of_inlPrecedes`:
+  a pivot block of the hat differential which is unitriangular for this order is bijective.
 
 ## References
 
@@ -95,6 +106,52 @@ theorem WeaklyAdmissible.not_inlPrecedes_self {Point' : Type v'} {Basepoint' : T
     (hK : ∀ Q ∈ K.periodicDomains, Q ∘ Sum.inl ∈ H.periodicDomains) (g : K.Generator) :
     ¬K.InlPrecedes g g :=
   HeegaardRegionSystem.not_inlPrecedes_self (fun Q hQ => weaklyAdmissible_iff.mp hW _ (hK Q hQ)) g
+
+section HatDifferential
+
+variable [Fintype Point] [DecidableEq Region] [DecidableEq S] [Fintype Region] [Fintype S]
+
+/-- A domain `D` counted by the hat differential from `g` to `g''`, minus a domain `T` from `g'` to
+`g''` which vanishes on the old regions and at the basepoints, makes `g` precede `g'`, provided that
+a domain from `g` to `g'` vanishing on the old regions forces `g = g'`. -/
+theorem inlPrecedes_of_mem_hatDomains {χ : Region ⊕ S → ℤ} {g g' g'' : K.Generator}
+    {D T : Region ⊕ S → ℤ} (hD : D ∈ K.hatDomains χ g g'') (hT : K.IsDomainBetween g' g'' T)
+    (hT0 : T ∘ Sum.inl = 0) (hTz : ∀ z, T (K.basepoint z) = 0)
+    (hsep : ∀ E, K.IsDomainBetween g g' E → E ∘ Sum.inl = 0 → g = g') (hgg' : g ≠ g') :
+    K.InlPrecedes g g' := by
+  obtain ⟨hD, hz, hD0, -⟩ := mem_hatDomains_iff.mp hD
+  have hinl : (D + -T) ∘ Sum.inl = D ∘ Sum.inl := by
+    ext r
+    simpa using congrFun hT0 r
+  refine ⟨D + -T, hD.add hT.neg, fun z => by simp [hz z, hTz z], ?_,
+    fun h0 => hgg' (hsep _ (hD.add hT.neg) h0)⟩
+  rw [hinl]
+  exact fun r => hD0 (Sum.inl r)
+
+/-- **A pivot block which is unitriangular for `TauCeti.HeegaardRegionSystem.InlPrecedes` is
+bijective.** Let the periodic domains of `K` restrict to periodic domains of a weakly admissible
+diagram `H` on the old regions, and pair two sets `A` and `B` of generators of `K` by `e`. If the
+hat differential has coefficient one from each `g ∈ A` to `e g`, and its coefficient from `g` to
+`e g'` for `g' ≠ g` vanishes unless `g` precedes `g'`, then the block of the hat differential from
+the chains on `A` to the coefficients on `B` is bijective. -/
+theorem WeaklyAdmissible.bijective_blockEliminationPivot_of_inlPrecedes {Point' : Type v'}
+    {Basepoint' : Type w'} {H : HeegaardRegionSystem n Point' Region Basepoint'}
+    (hW : H.WeaklyAdmissible) (hK : ∀ Q ∈ K.periodicDomains, Q ∘ Sum.inl ∈ H.periodicDomains)
+    {χ : Region ⊕ S → ℤ} {A B : Set K.Generator} (e : A ≃ B)
+    (he : ∀ g : A, K.hatCoefficient χ g (e g) = 1)
+    (hlt : ∀ g g' : A, g ≠ g' → K.hatCoefficient χ g (e g') ≠ 0 → K.InlPrecedes g g') :
+    Function.Bijective ((K.hatDifferential χ).blockEliminationPivot A B) := by
+  let r (g g' : A) : Prop := K.InlPrecedes g g'
+  have : IsTrans _ r := ⟨fun _ _ _ => InlPrecedes.trans⟩
+  have : Std.Irrefl r := ⟨fun g => hW.not_inlPrecedes_self hK (g : K.Generator)⟩
+  refine LinearMap.bijective_blockEliminationPivot_of_isUnit_of_lt (r := r) e (fun g => ?_)
+    (fun g g' hgg' h => ?_)
+  · rw [hatDifferential_single_apply, one_mul, he g]
+    exact isUnit_one
+  · rw [hatDifferential_single_apply, one_mul] at h
+    exact hlt g g' hgg' h
+
+end HatDifferential
 
 end HeegaardRegionSystem
 

@@ -113,7 +113,6 @@ private theorem inlPrecedes_of_hatCoefficient_ne_zero (χ' : Region ⊕ Fin 2 �
     (h : (H.fingerMove hP).hatCoefficient χ' g (H.fingerMoveTipEquiv hP 1 0 g') ≠ 0) :
     (H.fingerMove hP).InlPrecedes g g' := by
   obtain ⟨D, hD⟩ := nonempty_hatDomains_of_hatCoefficient_ne_zero h
-  obtain ⟨hD, hz, hD0, -⟩ := mem_hatDomains_iff.mp hD
   set T : Region ⊕ Fin 2 → ℤ := Pi.single (Sum.inr 1) 1
   -- The tip joins `g'` to its partner, so removing it from `D` gives a domain from `g` to `g'`.
   have hT : (H.fingerMove hP).IsDomainBetween g' (H.fingerMoveTipEquiv hP 1 0 g') T := by
@@ -121,18 +120,14 @@ private theorem inlPrecedes_of_hatCoefficient_ne_zero (χ' : Region ⊕ Fin 2 �
       (hy := fst_alpha_of_mem_fingerMoveTipGenerators g'.property)
     rw [coe_fingerMoveTipEquiv_apply]
     rwa [fingerMoveTipGenerator_eq_self g'.property] at this
-  have hE : (H.fingerMove hP).IsDomainBetween g g' (D + -T) := hD.add hT.neg
-  have hinl : (D + -T) ∘ Sum.inl = D ∘ Sum.inl := by
-    ext r
-    simp [T]
-  refine inlPrecedes_iff.mpr ⟨D + -T, hE, fun z => by simpa [T] using hz z,
-    by rw [hinl]; exact fun r => hD0 (Sum.inl r), fun h0 => hgg' (Subtype.ext ?_)⟩
+  refine inlPrecedes_of_mem_hatDomains hD hT (by ext r; simp [T]) (fun z => by simp [T])
+    (fun E hE h0 => ?_) (Subtype.coe_injective.ne hgg')
   -- A domain between two generators using the same new point is the transport of its
   -- restriction to the old regions, here zero.
   have hE' : (H.fingerMove hP).IsDomainBetween
       (H.fingerMoveTipGenerator hP g (fst_alpha_of_mem_fingerMoveTipGenerators g.property) 1)
       (H.fingerMoveTipGenerator hP g' (fst_alpha_of_mem_fingerMoveTipGenerators g'.property) 1)
-      (D + -T) := by
+      E := by
     rwa [fingerMoveTipGenerator_eq_self g.property, fingerMoveTipGenerator_eq_self g'.property]
   have hzero := eq_fingerMoveDomain_add_of_isDomainBetween_fingerMoveTipGenerator hE'
   rw [h0, map_zero, sub_self, zero_smul, add_zero] at hzero
@@ -147,18 +142,11 @@ theorem WeaklyAdmissible.bijective_blockEliminationPivot_fingerMove (hW : H.Weak
     (χ : Region → ℤ) (e : ℤ) :
     Function.Bijective (((H.fingerMove hP).hatDifferential
       (H.fingerMoveEuler P χ e)).blockEliminationPivot (H.fingerMoveTipGenerators hP 1)
-        (H.fingerMoveTipGenerators hP 0)) := by
-  let r (g g' : H.fingerMoveTipGenerators hP 1) : Prop :=
-    (H.fingerMove hP).InlPrecedes g g'
-  have : IsTrans _ r := ⟨fun _ _ _ => InlPrecedes.trans⟩
-  have : Std.Irrefl r := ⟨fun g => hW.not_inlPrecedes_self
-    (fun _ hQ => (H.mem_periodicDomains_fingerMove_iff.mp hQ).2) (g : (H.fingerMove hP).Generator)⟩
-  refine LinearMap.bijective_blockEliminationPivot_of_isUnit_of_lt (r := r)
-    (H.fingerMoveTipEquiv hP 1 0) (fun g => ?_) (fun g g' hgg' h => ?_)
-  · rw [hatDifferential_single_apply, one_mul, hW.hatCoefficient_fingerMoveTipEquiv χ e g]
-    exact isUnit_one
-  · rw [hatDifferential_single_apply, one_mul] at h
-    exact inlPrecedes_of_hatCoefficient_ne_zero _ hgg' h
+        (H.fingerMoveTipGenerators hP 0)) :=
+  hW.bijective_blockEliminationPivot_of_inlPrecedes
+    (fun _ hQ => (H.mem_periodicDomains_fingerMove_iff.mp hQ).2) (H.fingerMoveTipEquiv hP 1 0)
+    (hW.hatCoefficient_fingerMoveTipEquiv χ e) fun _ _ hgg' h =>
+      inlPrecedes_of_hatCoefficient_ne_zero _ hgg' h
 
 variable (hW : H.WeaklyAdmissible) (hP) (χ : Region → ℤ) (e : ℤ)
   (hd : (H.fingerMove hP).hatDifferential (H.fingerMoveEuler P χ e) ∘ₗ

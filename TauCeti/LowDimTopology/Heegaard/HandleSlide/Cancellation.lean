@@ -127,7 +127,12 @@ private theorem ite_add_ite_eq_of_isDomainBetween {g g' : (H.handleSlide h).Gene
   have hc : D (Sum.inr ⟨c, rfl⟩) = 0 := by
     have hl (r : Region) : D (Sum.inl r) = 0 := congrFun h0 r
     have := congrFun hα (Sum.inl (H.alphaNext a))
-    simpa [hl, h.alpha_ne, hp, hp'] using this
+    rw [alphaArcBoundary_alphaBoundary_handleSlide_inl_alphaNext h, hl, hl, hl, Pi.sub_apply,
+      HeegaardIntersectionSystem.generatorChain_apply,
+      HeegaardIntersectionSystem.generatorChain_apply, handleSlide_alpha, Sum.elim_inl,
+      alpha_alphaNext, HeegaardIntersectionSystem.point_apply,
+      HeegaardIntersectionSystem.point_apply, hp, hp'] at this
+    simpa using this
   have hchain {g : (H.handleSlide h).Generator} {q : {q // H.alpha q = H.alpha c}}
       (hq : (g.2 (H.alpha c) : Point ⊕ {q // H.alpha q = H.alpha c}) = Sum.inl q.val) :
       (H.handleSlide h).generatorChain g (Sum.inl x.val) = if q = x then 1 else 0 := by
@@ -198,17 +203,12 @@ private theorem inlPrecedes_of_hatCoefficient_ne_zero
     (hc : (H.handleSlide h).hatCoefficient χ' g (handleSlideSwapEquiv h g') ≠ 0) :
     (H.handleSlide h).InlPrecedes g g' := by
   obtain ⟨D, hD⟩ := nonempty_hatDomains_of_hatCoefficient_ne_zero hc
-  obtain ⟨hD, hz, hD0, -⟩ := mem_hatDomains_iff.mp hD
   obtain ⟨p, q, hp, hq, hpq⟩ := mem_handleSlideSourceGenerators.mp g'.property
   rw [coe_handleSlideSwapEquiv_apply g' hp hq] at hD
-  have hE := hD.add (isDomainBetween_handleSlideRectangle hp hq hpq).neg
-  have hinl : (D + -H.handleSlideRectangle p q) ∘ Sum.inl = D ∘ Sum.inl := by
-    ext r
-    simp
-  exact inlPrecedes_iff.mpr ⟨_, hE, fun z => by simpa using hz z,
-    by rw [hinl]; exact fun r => hD0 (Sum.inl r),
-    fun h0 => hgg' (Subtype.ext
-      (eq_of_isDomainBetween_of_comp_inl_eq_zero g.property g'.property hE h0))⟩
+  exact inlPrecedes_of_mem_hatDomains hD (isDomainBetween_handleSlideRectangle hp hq hpq)
+    (funext (H.handleSlideRectangle_inl p q)) (fun z => by simp)
+    (fun _ hE h0 => eq_of_isDomainBetween_of_comp_inl_eq_zero g.property g'.property hE h0)
+    (Subtype.coe_injective.ne hgg')
 
 variable (h) in
 /-- **The pairs of new generators can be cancelled.** When the original diagram is weakly
@@ -219,19 +219,11 @@ theorem WeaklyAdmissible.bijective_blockEliminationPivot_handleSlide (hW : H.Wea
     (χ : Region → ℤ) :
     Function.Bijective (((H.handleSlide h).hatDifferential
       (Sum.elim χ 1)).blockEliminationPivot (handleSlideSourceGenerators h)
-        (handleSlideTargetGenerators h)) := by
-  let r (g g' : handleSlideSourceGenerators h) : Prop :=
-    (H.handleSlide h).InlPrecedes g g'
-  have : IsTrans _ r := ⟨fun _ _ _ => InlPrecedes.trans⟩
-  have : Std.Irrefl r := ⟨fun g => hW.not_inlPrecedes_self
-    (fun _ hQ => ((mem_periodicDomains_handleSlide_iff h).mp hQ).2)
-    (g : (H.handleSlide h).Generator)⟩
-  refine LinearMap.bijective_blockEliminationPivot_of_isUnit_of_lt (r := r)
-    (handleSlideSwapEquiv h) (fun g => ?_) (fun g g' hgg' h => ?_)
-  · rw [hatDifferential_single_apply, one_mul, hW.hatCoefficient_handleSlideSwapEquiv χ g]
-    exact isUnit_one
-  · rw [hatDifferential_single_apply, one_mul] at h
-    exact inlPrecedes_of_hatCoefficient_ne_zero _ hgg' h
+        (handleSlideTargetGenerators h)) :=
+  hW.bijective_blockEliminationPivot_of_inlPrecedes
+    (fun _ hQ => ((mem_periodicDomains_handleSlide_iff h).mp hQ).2) (handleSlideSwapEquiv h)
+    (hW.hatCoefficient_handleSlideSwapEquiv χ) fun _ _ hgg' hc =>
+      inlPrecedes_of_hatCoefficient_ne_zero _ hgg' hc
 
 variable (hW : H.WeaklyAdmissible) (h) (χ : Region → ℤ)
   (hd : (H.handleSlide h).hatDifferential (Sum.elim χ 1) ∘ₗ

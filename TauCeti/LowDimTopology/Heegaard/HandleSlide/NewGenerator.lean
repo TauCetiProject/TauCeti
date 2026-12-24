@@ -96,56 +96,6 @@ universe u v w
 variable {n : ℕ} {Point : Type u} {Region : Type v} {Basepoint : Type w}
   (H : HeegaardRegionSystem n Point Region Basepoint)
 
-section Corners
-
-variable [DecidableEq Point] {c : Point}
-
-/-- A function vanishing on the old regions and on the bigon cut off from `R` vanishes on the region
-to the left of every copied arc, which is one of these. -/
-theorem apply_handleSlideAlphaLeft_inr_eq_zero {M : Type*} [Zero M]
-    {D : Region ⊕ {q // H.alpha q = H.alpha c} → M} (hD : D ∘ Sum.inl = 0)
-    (hc : D (Sum.inr ⟨c, rfl⟩) = 0) (x : {q // H.alpha q = H.alpha c}) :
-    D (H.handleSlideAlphaLeft c (Sum.inr x)) = 0 := by
-  by_cases hx : x.val = H.alphaNext c
-  · obtain ⟨x, hxC⟩ := x
-    simp only at hx
-    subst hx
-    simpa using hc
-  · rw [H.handleSlideAlphaLeft_inr_of_ne hx]
-    exact congrFun hD _
-
-variable {H} {a : Point} (h : H.IsHandleSlideArc a c)
-include h
-
-/-- The corner along the `α`-curves of a domain `D` of the new diagram at a point `x` of `α₂`, read
-off from the old regions to the left of the two arcs of `α₂` at `x` and the regions to their
-right. -/
-theorem alphaArcBoundary_alphaBoundary_handleSlide_inl_of_alpha_eq
-    (D : Region ⊕ {q // H.alpha q = H.alpha c} → ℤ) {x : Point} (hx : H.alpha x = H.alpha c) :
-    (H.handleSlide h).alphaArcBoundary ((H.handleSlide h).alphaBoundary D) (Sum.inl x) =
-      D (Sum.inl (H.alphaLeft (H.alphaNext.symm x))) -
-          D (H.handleSlideRightRegion a c (H.alphaNext.symm x)) -
-        (D (Sum.inl (H.alphaLeft x)) - D (H.handleSlideRightRegion a c x)) := by
-  simp only [alphaArcBoundary_apply, alphaBoundary_apply, handleSlide_alphaNext,
-    handleSlide_alphaLeft, handleSlide_alphaRight,
-    H.handleSlideAlphaNext_symm_inl_of_ne (h.ne_alphaNext hx), handleSlideAlphaLeft_inl,
-    handleSlideAlphaRight_inl]
-
-/-- The corner along the `α`-curves of a domain `D` of the new diagram at the copy of a point `q`
-of `α₂`, read off from the regions to the left and right of the two arcs of `α₁'` at the copy. -/
-theorem alphaArcBoundary_alphaBoundary_handleSlide_inr
-    (D : Region ⊕ {q // H.alpha q = H.alpha c} → ℤ) (q : {q // H.alpha q = H.alpha c}) :
-    (H.handleSlide h).alphaArcBoundary ((H.handleSlide h).alphaBoundary D) (Sum.inr q) =
-      D (Sum.inl (H.alphaRight q)) - D (H.handleSlideRightRegion a c q) -
-        (D (H.handleSlideAlphaLeft c (Sum.inr q)) -
-          D (H.handleSlideRightRegion a c (H.alphaNext.symm q))) := by
-  rw [alphaArcBoundary_apply, alphaBoundary_apply, alphaBoundary_apply, handleSlide_alphaNext,
-    handleSlide_alphaLeft, handleSlide_alphaRight,
-    h.handleSlideAlphaLeft_handleSlideAlphaNext_symm_inr,
-    h.handleSlideAlphaRight_handleSlideAlphaNext_symm_inr, handleSlideAlphaRight_inr]
-
-end Corners
-
 section Rectangle
 
 variable {c : Point}
@@ -316,13 +266,13 @@ theorem handleSlideSwapGenerator_val (i : Fin n) :
   simp [handleSlideSwapGenerator]
 
 @[simp]
-theorem handleSlideSwapGenerator_val_alpha_left :
+theorem handleSlideSwapGenerator_val_alpha_a :
     ((handleSlideSwapGenerator g hp hq).2 (H.alpha a) :
       Point ⊕ {q // H.alpha q = H.alpha c}) = Sum.inr q := by
   simp [handleSlideSwapGenerator_val]
 
 @[simp]
-theorem handleSlideSwapGenerator_val_alpha_right :
+theorem handleSlideSwapGenerator_val_alpha_c :
     ((handleSlideSwapGenerator g hp hq).2 (H.alpha c) :
       Point ⊕ {q // H.alpha q = H.alpha c}) = Sum.inl p.val := by
   simp [handleSlideSwapGenerator_val, h.alpha_ne.symm]
@@ -338,8 +288,8 @@ theorem handleSlideSwapGenerator_val_of_ne {i : Fin n} (ha : i ≠ H.alpha a)
 @[simp]
 theorem handleSlideSwapGenerator_handleSlideSwapGenerator :
     handleSlideSwapGenerator (handleSlideSwapGenerator g hp hq)
-      (handleSlideSwapGenerator_val_alpha_left hp hq)
-      (handleSlideSwapGenerator_val_alpha_right hp hq) = g := by
+      (handleSlideSwapGenerator_val_alpha_a hp hq)
+      (handleSlideSwapGenerator_val_alpha_c hp hq) = g := by
   refine (H.handleSlide h).point_injective (funext fun i => ?_)
   simp only [HeegaardIntersectionSystem.point_apply, handleSlideSwapGenerator_val]
   split_ifs with h₁ h₂
@@ -356,8 +306,8 @@ theorem generatorChain_handleSlideSwapGenerator_sub :
   rw [HeegaardIntersectionSystem.generatorChain_eq_sum_single,
     HeegaardIntersectionSystem.generatorChain_eq_sum_single, ← Finset.sum_sub_distrib,
     Fintype.sum_eq_add (H.alpha a) (H.alpha c) h.alpha_ne]
-  · simp only [HeegaardIntersectionSystem.point_apply, handleSlideSwapGenerator_val_alpha_left,
-      handleSlideSwapGenerator_val_alpha_right, hp, hq]
+  · simp only [HeegaardIntersectionSystem.point_apply, handleSlideSwapGenerator_val_alpha_a,
+      handleSlideSwapGenerator_val_alpha_c, hp, hq]
   · rintro i ⟨ha, hc⟩
     simp only [HeegaardIntersectionSystem.point_apply,
       handleSlideSwapGenerator_val_of_ne hp hq ha hc, sub_self]
@@ -696,8 +646,8 @@ theorem maslovIndex_handleSlideRectangle (χ : Region → ℤ)
   rw [maslovIndex_apply, eulerMeasure_handleSlideRectangle,
     generatorPointMeasure_handleSlideRectangle hpq hp hq (Or.inl rfl) (Or.inr rfl),
     generatorPointMeasure_handleSlideRectangle hpq
-      (handleSlideSwapGenerator_val_alpha_left hp hq)
-      (handleSlideSwapGenerator_val_alpha_right hp hq) (Or.inr rfl) (Or.inl rfl)]
+      (handleSlideSwapGenerator_val_alpha_a hp hq)
+      (handleSlideSwapGenerator_val_alpha_c hp hq) (Or.inr rfl) (Or.inl rfl)]
   norm_num
 
 /-- **The rectangle is the only domain counted from a new generator to its partner** when the

@@ -75,36 +75,8 @@ universe u v w
 variable {n : ℕ} {Point : Type u} {Region : Type v} {Basepoint : Type w}
   {H : HeegaardRegionSystem n Point Region Basepoint}
 
-variable [DecidableEq Point] {a c : Point} (h : H.IsHandleSlideArc a c)
-
-/-- **The corners of a domain at the copies.** The corners along the `α`-curves of a domain `D` of
-the new diagram, at the copies of the points of `α₂`, add up to the difference between its
-multiplicities on what is left of the region `R = H.alphaLeft a` and on the bigon cut off from
-it. -/
-theorem sum_alphaArcBoundary_alphaBoundary_handleSlide_inr [Fintype Point]
-    (D : Region ⊕ {q // H.alpha q = H.alpha c} → ℤ) :
-    ∑ q : {q // H.alpha q = H.alpha c},
-        (H.handleSlide h).alphaArcBoundary ((H.handleSlide h).alphaBoundary D) (Sum.inr q) =
-      D (Sum.inl (H.alphaLeft a)) - D (Sum.inr ⟨c, rfl⟩) := by
-  simp only [alphaArcBoundary_alphaBoundary_handleSlide_inr h, Finset.sum_sub_distrib]
-  rw [sum_handleSlideAlphaLeft_inr h, H.sum_alphaNext_symm fun q =>
-    D (H.handleSlideRightRegion a c q)]
-  ring
-
-variable {h} {g : (H.handleSlide h).Generator} {p : {q // H.alpha q = H.alpha c}}
-
-/-- A domain from an old generator to a generator using a copy has multiplicity on the bigon cut
-off from the region `R = H.alphaLeft a` one less than on what is left of `R`. -/
-theorem IsDomainBetween.handleSlide_inr_self_add_one {x : H.Generator}
-    {D : Region ⊕ {q // H.alpha q = H.alpha c} → ℤ}
-    (hD : (H.handleSlide h).IsDomainBetween (handleSlideGenerator h x) g D)
-    (hp : (g.2 (H.alpha a) : Point ⊕ {q // H.alpha q = H.alpha c}) = Sum.inr p) :
-    D (Sum.inr ⟨c, rfl⟩) + 1 = D (Sum.inl (H.alphaLeft a)) := by
-  have := H.pointFintype
-  have hsum := sum_alphaArcBoundary_alphaBoundary_handleSlide_inr h D
-  rw [(isDomainBetween_iff.mp hD).1] at hsum
-  simp [hp] at hsum
-  omega
+variable [DecidableEq Point] {a c : Point} {h : H.IsHandleSlideArc a c}
+  {g : (H.handleSlide h).Generator}
 
 variable [Fintype Point] [DecidableEq Region] [Fintype Region]
 
