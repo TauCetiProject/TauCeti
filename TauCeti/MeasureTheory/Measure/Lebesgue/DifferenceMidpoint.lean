@@ -5,15 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
 public import Mathlib.MeasureTheory.Group.Prod
+public import TauCeti.Topology.Algebra.Module.Equiv.Prod
+import TauCeti.MeasureTheory.Group.InvariantProbabilityMeasure
+import Mathlib.Tactic.Module
 
 /-!
-# Difference and midpoint coordinates on the plane
+# Midpoint and difference coordinates
 
-The linear map taking a difference and midpoint to the corresponding pair of real coordinates
-preserves Lebesgue measure. It is useful for separating translation-invariant pair interactions
-from quadratic energies.
+Passing from two points to their midpoint and signed difference preserves the product
+of a translation-invariant measure with itself. This separates the relative
+coordinate in a pair interaction and gives the change of variables from kernels to Weyl symbols.
 -/
 
 public section
@@ -23,59 +25,54 @@ open MeasureTheory
 
 namespace TauCeti.MeasureTheory
 
-/-- Convert a difference and midpoint to the corresponding pair of real coordinates. -/
-def differenceMidpointEquiv : (ℝ × ℝ) ≃ᵐ (ℝ × ℝ) where
-  toFun p := (p.2 + p.1 / 2, p.2 - p.1 / 2)
-  invFun p := (p.1 - p.2, p.2 + (p.1 - p.2) / 2)
-  left_inv p := by
-    ext <;> dsimp <;> ring
-  right_inv p := by
-    ext <;> dsimp <;> ring
-  measurable_toFun := by
-    -- Expose the coordinate map so `fun_prop` can see its measurable components.
-    change Measurable (fun p : ℝ × ℝ => (p.2 + p.1 / 2, p.2 - p.1 / 2))
+variable {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E]
+  [IsTopologicalAddGroup E] [ContinuousConstSMul ℝ E]
+
+/-- Send an ordered pair of points to its midpoint and signed difference. -/
+def midpointDifferenceEquiv : (E × E) ≃L[ℝ] (E × E) :=
+  (((2 : ℝ)⁻¹ • ContinuousLinearMap.id ℝ E).prodSliceCoords).symm.trans
+    (ContinuousLinearEquiv.prodComm ℝ E E)
+
+@[simp] theorem midpointDifferenceEquiv_apply (x : E × E) :
+    midpointDifferenceEquiv x = ((2 : ℝ)⁻¹ • (x.1 + x.2), x.1 - x.2) := by
+  simp [midpointDifferenceEquiv]
+  module
+
+@[simp] theorem midpointDifferenceEquiv_symm_apply (z : E × E) :
+    midpointDifferenceEquiv.symm z = (z.1 + (2 : ℝ)⁻¹ • z.2, z.1 - (2 : ℝ)⁻¹ • z.2) := by
+  simp [midpointDifferenceEquiv]
+  module
+
+variable [MeasurableSpace E] [MeasurableAdd₂ E] [MeasurableConstSMul ℝ E]
+  (μ : Measure E) [μ.IsAddRightInvariant]
+
+/-- Recovering the points `(q + r/2, q - r/2)` from `(q,r)` preserves product measure. -/
+theorem measurePreserving_midpointDifferenceEquiv_symm :
+    MeasurePreserving (midpointDifferenceEquiv (E := E)).symm (μ.prod μ) (μ.prod μ) := by
+  by_cases hμ : SFinite μ
+  · have h := measurePreserving_add_comp_prod μ μ (measurable_const_smul (-(2 : ℝ)⁻¹))
+    convert (measurePreserving_add_prod μ μ).comp (Measure.measurePreserving_swap.comp h) using 1
+    funext z
+    simp [sub_eq_add_neg]
+    module
+  rw [Measure.prod_eq_zero_of_not_sfinite hμ]
+  have hs : Measurable (fun z : E × E ↦ midpointDifferenceEquiv.symm z) := by
+    simp only [midpointDifferenceEquiv_symm_apply, sub_eq_add_neg, ← neg_smul]
     fun_prop
-  measurable_invFun := by
-    -- Expose the inverse coordinate map for `fun_prop`.
-    change Measurable (fun p : ℝ × ℝ => (p.1 - p.2, p.2 + (p.1 - p.2) / 2))
+  exact ⟨hs, by simp⟩
+
+/-- Passing from `(s,t)` to `((s+t)/2, s-t)` preserves product measure. -/
+theorem measurePreserving_midpointDifferenceEquiv :
+    MeasurePreserving (midpointDifferenceEquiv (E := E)) (μ.prod μ) (μ.prod μ) := by
+  have hm := measurePreserving_midpointDifferenceEquiv_symm μ
+  have : MeasurableNeg E :=
+    ⟨by simpa using (measurable_const_smul (-1 : ℝ) (α := E))⟩
+  have hf : Measurable (fun x : E × E ↦ midpointDifferenceEquiv x) := by
+    simp only [midpointDifferenceEquiv_apply]
     fun_prop
-
-@[simp]
-theorem differenceMidpointEquiv_apply (p : ℝ × ℝ) :
-    differenceMidpointEquiv p = (p.2 + p.1 / 2, p.2 - p.1 / 2) := by
-  rw [differenceMidpointEquiv]
-  rfl
-
-@[simp]
-theorem differenceMidpointEquiv_symm_apply (p : ℝ × ℝ) :
-    differenceMidpointEquiv.symm p = (p.1 - p.2, p.2 + (p.1 - p.2) / 2) := by
-  rw [differenceMidpointEquiv]
-  rfl
-
-/-- The difference-midpoint change of coordinates preserves Lebesgue measure on `ℝ × ℝ`. -/
-theorem measurePreserving_differenceMidpointEquiv :
-    MeasurePreserving differenceMidpointEquiv volume volume := by
-  rw [Measure.volume_eq_prod]
-  let shift : ℝ × ℝ → ℝ × ℝ := fun p => (p.1, p.2 + -(p.1 / 2))
-  have hshift : MeasurePreserving shift (volume.prod volume) (volume.prod volume) := by
-    refine MeasurePreserving.skew_product
-      (μa := (volume : Measure ℝ)) (μb := (volume : Measure ℝ))
-      (μc := (volume : Measure ℝ)) (μd := (volume : Measure ℝ))
-      (f := id) (g := fun d z : ℝ => z + -(d / 2))
-      (MeasurePreserving.id (volume : Measure ℝ)) ?_ ?_
-    · fun_prop
-    · filter_upwards with d
-      have hd : MeasurePreserving (fun z : ℝ => z + -(d / 2)) volume volume :=
-        measurePreserving_add_right (G := ℝ) (μ := (volume : Measure ℝ)) (-(d / 2))
-      exact hd.map_eq
-  have hadd : MeasurePreserving (fun p : ℝ × ℝ => (p.1 + p.2, p.2))
-      (volume.prod volume) (volume.prod volume) :=
-    measurePreserving_add_prod volume volume
-  have heq : (differenceMidpointEquiv : ℝ × ℝ → ℝ × ℝ) =
-      fun p => ((shift p).1 + (shift p).2, (shift p).2) := by
-    funext p
-    apply Prod.ext <;> simp only [differenceMidpointEquiv_apply] <;> dsimp [shift] <;> ring
-  rw [heq]
-  exact hadd.comp hshift
+  exact hm.symm
+    { toEquiv := midpointDifferenceEquiv.symm.toEquiv
+      measurable_toFun := hm.measurable
+      measurable_invFun := hf }
 
 end TauCeti.MeasureTheory

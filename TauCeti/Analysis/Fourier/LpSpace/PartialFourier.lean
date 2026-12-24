@@ -35,32 +35,32 @@ local notation "K" => Lp F 2 (μ.prod (volume : Measure E))
 
 /-- The inverse Fourier transform in the second variable, leaving the first coordinate
 unchanged. Its inverse is the forward transform in the same variable. -/
-def inverseFourierSnd : K ≃ₗᵢ[ℂ] K :=
+def partialFourierInvSnd : K ≃ₗᵢ[ℂ] K :=
   let curry := curryEquiv ℂ F μ (volume : Measure E) (p := 2) ENNReal.ofNat_ne_top
   curry.trans (((fourierTransformₗᵢ E F).symm.compLpₗᵢ 2 μ).trans curry.symm)
 
 /-- Under the L² Fubini isometry the inverse transform acts section by section. -/
-@[simp] theorem curryₗᵢ_inverseFourierSnd (a : K) :
-    curryₗᵢ ℂ F μ volume ENNReal.ofNat_ne_top (inverseFourierSnd a) =
+@[simp] theorem curryₗᵢ_partialFourierInvSnd (a : K) :
+    curryₗᵢ ℂ F μ volume ENNReal.ofNat_ne_top (partialFourierInvSnd a) =
       (fourierTransformₗᵢ E F).symm.compLpₗᵢ 2 μ
         (curryₗᵢ ℂ F μ volume ENNReal.ofNat_ne_top a) := by
-  simp [inverseFourierSnd]
+  simp [partialFourierInvSnd]
 
 /-- Recovering the original function applies the forward Fourier transform to each section. -/
-@[simp] theorem curryₗᵢ_inverseFourierSnd_symm (a : K) :
-    curryₗᵢ ℂ F μ volume ENNReal.ofNat_ne_top (inverseFourierSnd.symm a) =
+@[simp] theorem curryₗᵢ_partialFourierInvSnd_symm (a : K) :
+    curryₗᵢ ℂ F μ volume ENNReal.ofNat_ne_top (partialFourierInvSnd.symm a) =
       (fourierTransformₗᵢ E F).compLpₗᵢ 2 μ
         (curryₗᵢ ℂ F μ volume ENNReal.ofNat_ne_top a) := by
-  simp [inverseFourierSnd]
+  simp [partialFourierInvSnd]
 
 /-- Identify the inverse partial transform by the ordinary Fourier integrals of
 almost every section of a proposed inverse. -/
-theorem inverseFourierSnd_eq {a b : K} {u : α × E → F}
+theorem partialFourierInvSnd_eq {a b : K} {u : α × E → F}
     (hb : ⇑b =ᵐ[μ.prod volume] u) (hi : ∀ᵐ q ∂μ, Integrable fun t ↦ u (q, t))
     (ha : ⇑a =ᵐ[μ.prod volume] fun z ↦ 𝓕 (fun t ↦ u (z.1, t)) z.2) :
-    inverseFourierSnd a = b := by
+    partialFourierInvSnd a = b := by
   apply (curryₗᵢ ℂ F μ (volume : Measure E) (p := 2) ENNReal.ofNat_ne_top).injective
-  rw [curryₗᵢ_inverseFourierSnd]
+  rw [curryₗᵢ_partialFourierInvSnd]
   apply Lp.ext
   refine ((fourierTransformₗᵢ E F).symm.coeFn_compLpₗᵢ _).trans ?_
   filter_upwards [ae_ae_curryₗᵢ_apply ℂ ENNReal.ofNat_ne_top a,

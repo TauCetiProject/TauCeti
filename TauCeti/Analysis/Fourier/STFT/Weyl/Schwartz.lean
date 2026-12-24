@@ -26,6 +26,8 @@ open scoped FourierTransform InnerProductSpace ComplexConjugate ENNReal
 
 namespace TauCeti.TimeFrequencyAnalysis
 
+open TauCeti.MeasureTheory
+
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
 
@@ -37,12 +39,12 @@ local notation "Z" => WithLp 2 (E × E)
 
 /-- On Schwartz symbols the unitary inverse transform in momentum agrees with
 the inverse Schwartz automorphism. -/
-theorem inverseFourierSnd_phaseEuclidean_symm_toLp (a : 𝓢(Z, ℂ)) :
-    Lp.inverseFourierSnd (phaseEuclidean.symm (a.toLp 2 volume)) =
+theorem partialFourierInvSnd_phaseEuclidean_symm_toLp (a : 𝓢(Z, ℂ)) :
+    Lp.partialFourierInvSnd (phaseEuclidean.symm (a.toLp 2 volume)) =
       phaseEuclidean.symm ((partialFourierSndCLE.symm a).toLp 2 volume) := by
   obtain ⟨b, rfl⟩ := partialFourierSndCLE.surjective a
   rw [ContinuousLinearEquiv.symm_apply_apply]
-  refine Lp.inverseFourierSnd_eq (coeFn_phaseEuclidean_symm_toLp b) ?_ ?_
+  refine Lp.partialFourierInvSnd_eq (coeFn_phaseEuclidean_symm_toLp b) ?_ ?_
   · exact ((WithLp.volume_preserving_toLp E E).integrable_comp_of_integrable
       b.integrable).prod_right_ae
   · refine (coeFn_phaseEuclidean_symm_toLp _).trans ?_
@@ -53,7 +55,7 @@ theorem inverseFourierSnd_phaseEuclidean_symm_toLp (a : 𝓢(Z, ℂ)) :
 pullback to the output and input variables. -/
 def weylKernelSchwartz (a : 𝓢(Z, ℂ)) : 𝓢(E × E, ℂ) :=
   compCLMOfContinuousLinearEquiv ℂ
-    (weylCoords.trans (WithLp.prodContinuousLinearEquiv 2 ℝ E E).symm)
+    (midpointDifferenceEquiv.trans (WithLp.prodContinuousLinearEquiv 2 ℝ E E).symm)
     (partialFourierSndCLE.symm a)
 
 /-- The midpoint formula, with positive phase and frequency measured in cycles. -/
@@ -69,8 +71,8 @@ theorem weylKernelSchwartz_apply (a : 𝓢(Z, ℂ)) (s t : E) :
 theorem coeFn_weylKernel_phaseEuclidean_symm_toLp (a : 𝓢(Z, ℂ)) :
     ⇑(weylKernel (phaseEuclidean.symm (a.toLp 2 volume))) =ᵐ[volume] weylKernelSchwartz a := by
   refine (coeFn_weylKernel _).trans ?_
-  rw [inverseFourierSnd_phaseEuclidean_symm_toLp]
-  refine (measurePreserving_weylCoords.quasiMeasurePreserving.ae_eq_comp
+  rw [partialFourierInvSnd_phaseEuclidean_symm_toLp]
+  refine ((measurePreserving_midpointDifferenceEquiv volume).quasiMeasurePreserving.ae_eq_comp
     (coeFn_phaseEuclidean_symm_toLp _)).trans ?_
   exact Filter.Eventually.of_forall fun z ↦ by
     simp [weylKernelSchwartz, compCLMOfContinuousLinearEquiv_apply]
