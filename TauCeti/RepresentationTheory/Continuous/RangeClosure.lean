@@ -95,6 +95,20 @@ theorem toContinuousLinearMap_rangeClosureIntertwiningMap (P : D →ₗ[𝕜] D'
       R.rangeClosureExtension R' P :=
   (rfl)
 
+/-- The intertwining map extending `P` acts as the continuous extension of `P`. -/
+theorem rangeClosureIntertwiningMap_apply (P : D →ₗ[𝕜] D')
+    (hP : ∃ C, ∀ u, ‖R' (P u)‖ ≤ C * ‖R u‖) (hPσ : ∀ g u, P (σ g u) = τ g (P u))
+    (x : R.rangeClosure) :
+    rangeClosureIntertwiningMap hσ hτ P hP hPσ x = R.rangeClosureExtension R' P x :=
+  (rfl)
+
+/-- The intertwining map extending `P` sends `R u` to `R' (P u)`. -/
+@[simp]
+theorem rangeClosureIntertwiningMap_toRangeClosure (P : D →ₗ[𝕜] D')
+    (hP : ∃ C, ∀ u, ‖R' (P u)‖ ≤ C * ‖R u‖) (hPσ : ∀ g u, P (σ g u) = τ g (P u)) (u : D) :
+    rangeClosureIntertwiningMap hσ hτ P hP hPσ (R.toRangeClosure u) = R'.toRangeClosure (P u) :=
+  LinearMap.rangeClosureExtension_toRangeClosure hP u
+
 end Defs
 
 section StrongContinuity

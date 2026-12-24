@@ -39,7 +39,9 @@ Sobolev space `H^s(M; E)` (`Representation.sectionChartSobolevRepresentation`).
   (`Representation.sectionChartSobolevRepresentationCongr`). For `s ≥ 0` and an action by fibrewise
   isometries preserving a measure `μ`, the embedding `H^s(M; E) ⊆ L²(E, μ)` is equivariant for the
   unitary representation on `L²(E, μ)`
-  (`Representation.sectionChartSobolevToLpSection_sectionChartSobolevRepresentation`).
+  (`Representation.sectionChartSobolevToLpSection_sectionChartSobolevRepresentation`). In
+  particular, if moreover the action is smooth, the unitary representation on `L²(E, μ)` is
+  strongly continuous (`Representation.continuous_lpSectionRepresentation_apply_of_contMDiff`).
 
 ## Main definitions
 
@@ -169,6 +171,40 @@ theorem toContinuousLinearEquiv_sectionChartSobolevRepresentationCongr {ι₂ κ
         s).toContinuousLinearEquiv =
       sectionChartSobolevSpaceCongr he ψ t ρ hρ b he₂ ψ₂ t₂ ρ₂ hρ₂ b₂ hψ hρψ hψ₂ hρψ₂ s :=
   (rfl)
+
+/-- On smooth sections the equivalence `Representation.sectionChartSobolevRepresentationCongr` is
+the identity. -/
+@[simp]
+theorem sectionChartSobolevRepresentationCongr_toSectionChartSobolevSpace {ι₂ κ₂ : Type*}
+    [Fintype ι₂] [Fintype κ₂] {e₂ : ι₂ → OpenPartialHomeomorph M (CoordinateSpace n)}
+    (he₂ : ∀ i, e₂ i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+    (ψ₂ : ∀ i, 𝓓(⟨(e₂ i).target, (e₂ i).open_target⟩, ℝ))
+    (t₂ : ι₂ → Trivialization V (π V E)) [∀ i, MemTrivializationAtlas (t₂ i)]
+    (ρ₂ : ι₂ → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (hρ₂ : ∀ i, tsupport (ρ₂ i) ⊆ (t₂ i).baseSet)
+    (b₂ : Module.Basis κ₂ ℂ V) (hψ₂ : ∀ x, ∑ i, (e₂ i).cutoffPullback (he₂ i) (ψ₂ i) 1 x = 1)
+    (hρψ₂ : ∀ i, ∀ y ∈ tsupport (ψ₂ i), ρ₂ i ((e₂ i).symm y) = 1) (s : ℝ)
+    (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) :
+    σ.sectionChartSobolevRepresentationCongr he ψ t ρ hρ b hσ hψ hρψ he₂ ψ₂ t₂ ρ₂ hρ₂ b₂ hψ₂ hρψ₂ s
+        (toSectionChartSobolevSpace he ψ t ρ hρ b s u) =
+      toSectionChartSobolevSpace he₂ ψ₂ t₂ ρ₂ hρ₂ b₂ s u :=
+  LinearMap.rangeClosureCongr_toRangeClosure _ _ u
+
+/-- On smooth sections the inverse of the equivalence
+`Representation.sectionChartSobolevRepresentationCongr` is the identity. -/
+@[simp]
+theorem sectionChartSobolevRepresentationCongr_symm_toSectionChartSobolevSpace {ι₂ κ₂ : Type*}
+    [Fintype ι₂] [Fintype κ₂] {e₂ : ι₂ → OpenPartialHomeomorph M (CoordinateSpace n)}
+    (he₂ : ∀ i, e₂ i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+    (ψ₂ : ∀ i, 𝓓(⟨(e₂ i).target, (e₂ i).open_target⟩, ℝ))
+    (t₂ : ι₂ → Trivialization V (π V E)) [∀ i, MemTrivializationAtlas (t₂ i)]
+    (ρ₂ : ι₂ → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (hρ₂ : ∀ i, tsupport (ρ₂ i) ⊆ (t₂ i).baseSet)
+    (b₂ : Module.Basis κ₂ ℂ V) (hψ₂ : ∀ x, ∑ i, (e₂ i).cutoffPullback (he₂ i) (ψ₂ i) 1 x = 1)
+    (hρψ₂ : ∀ i, ∀ y ∈ tsupport (ψ₂ i), ρ₂ i ((e₂ i).symm y) = 1) (s : ℝ)
+    (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) :
+    (σ.sectionChartSobolevRepresentationCongr he ψ t ρ hρ b hσ hψ hρψ he₂ ψ₂ t₂ ρ₂ hρ₂ b₂ hψ₂ hρψ₂
+        s).symm (toSectionChartSobolevSpace he₂ ψ₂ t₂ ρ₂ hρ₂ b₂ s u) =
+      toSectionChartSobolevSpace he ψ t ρ hρ b s u :=
+  LinearMap.rangeClosureCongr_symm_toRangeClosure _ _ u
 
 /-! ### Equivariant pseudodifferential operators -/
 
@@ -326,6 +362,32 @@ theorem sectionChartSobolevToLpSection_sectionChartSobolevRepresentation
     (g := Φ.lpSectionRepresentation hμG 2 g ∘L
       sectionChartSobolevToLpSection μ he ψ t ρ hρ b hμ hψ hρψ hs) fun u ↦ by
     simp [Φ.lpSectionRepresentation_apply_toLp hμG (hσΦ g u)]) x
+
+include hμ he ψ t ρ hρ hσ hψ hρψ in
+/-- **Strong continuity on `L²`.** Let a locally compact group `G`, which is also a manifold, act
+on `M`, preserving a finite measure `μ` with a smooth positive density, and on `E` by fibrewise
+linear isometries `Φ`, and let `(σ g u)(y) = Φ g y (u (g⁻¹ • y))` for smooth sections `u`, where
+`(g, y) ↦ (σ g u)(y)` is smooth. Then the unitary representation of `G` on `L²(E, μ)` is strongly
+continuous. -/
+theorem continuous_lpSectionRepresentation_apply_of_contMDiff {EG HG : Type*}
+    [NormedAddCommGroup EG] [NormedSpace ℝ EG] [TopologicalSpace HG]
+    {J : ModelWithCorners ℝ EG HG} [TopologicalSpace G] [ChartedSpace HG G] [IsManifold J ∞ G]
+    [IsTopologicalGroup G] [WeaklyLocallyCompactSpace G] [BaireSpace G]
+    (hσs : ∀ u, ContMDiff (J.prod 𝓘(ℝ, CoordinateSpace n))
+      (𝓘(ℝ, CoordinateSpace n).prod 𝓘(ℝ, V)) ∞ fun z : G × M ↦ TotalSpace.mk' V z.2 (σ z.1 u z.2))
+    (hσΦ : ∀ g u y, σ g u y = Φ g y (u (g⁻¹ • y))) (f : LpSection ℂ V E 2 μ) :
+    Continuous fun g ↦ Φ.lpSectionRepresentation hμG 2 g f := by
+  -- Go through `H⁰(M; E) ≃ L²(E, μ)`, for any frame of `V`.
+  let b := Module.finBasis ℂ V
+  set Z := sectionChartSobolevSpaceZeroEquivLpSection μ he ψ t ρ hρ b hμ hψ hρψ
+  obtain ⟨x, rfl⟩ := Z.surjective f
+  have h (g : G) : Φ.lpSectionRepresentation hμG 2 g (Z x) =
+      Z (σ.sectionChartSobolevRepresentation he ψ t ρ hρ b hσ hψ hρψ 0 g x) := by
+    simpa [Z] using (sectionChartSobolevToLpSection_sectionChartSobolevRepresentation hμ he ψ t ρ
+      hρ b hσ hψ hρψ Φ hμG hσΦ le_rfl g x).symm
+  simp only [h]
+  exact Z.continuous.comp
+    (continuous_sectionChartSobolevRepresentation_apply he ψ t ρ hρ b hσ hσs hψ hρψ 0 x)
 
 end L2
 

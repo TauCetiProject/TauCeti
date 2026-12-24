@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.EquivariantIndex
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Sobolev.Representation
+public import TauCeti.RepresentationTheory.Continuous.EquivariantIndex.Regularity
 
 /-!
 # The equivariant index on the Sobolev scale
@@ -42,7 +43,10 @@ may be negative.
 
 ## Main results
 
-* `TauCeti.sectionChartSobolevScaleEquivariantIndex_eq`: it does not depend on `s`.
+* `TauCeti.IsSectionClassicalElliptic.isFredholm_sectionChartSobolevIntertwiningMap`: the
+  extension of `P` as an intertwining map `H^s(M; E) → H^{s - m}(M; F)` is Fredholm.
+* `TauCeti.sectionChartSobolevScaleEquivariantIndex_eq`: the equivariant index does not depend on
+  `s`.
 * `TauCeti.sectionChartSobolevScaleEquivariantIndex_congr`: it does not depend on the chart and
   frame data.
 * `TauCeti.repRingFinrank_sectionChartSobolevScaleEquivariantIndex`: its virtual dimension is the
@@ -67,40 +71,6 @@ open Bundle MeasureTheory OpenPartialHomeomorph
 open scoped ContDiff Manifold Distributions ContRepresentation
 
 namespace TauCeti
-
-/-- **Regularity squares keep the equivariant index.** Let `T'` and `T` be equivariant Fredholm
-operators with `T (i x) = j (T' x)`, where `i` and `j` are injective and equivariant and `j` has
-dense range, such that `T x = j y` only has solutions in the range of `i`. Then `T'` and `T` have
-the same equivariant index. -/
-private theorem equivariantIndex_eq_of_regularity {𝕜 G X Y X' Y' : Type*}
-    [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜] [Monoid G] [TopologicalSpace G]
-    [NormedAddCommGroup X] [NormedSpace 𝕜 X] [NormedAddCommGroup Y] [NormedSpace 𝕜 Y]
-    [NormedAddCommGroup X'] [NormedSpace 𝕜 X'] [NormedAddCommGroup Y'] [NormedSpace 𝕜 Y']
-    {α : ContRepresentation 𝕜 G X} {β : ContRepresentation 𝕜 G Y}
-    {α' : ContRepresentation 𝕜 G X'} {β' : ContRepresentation 𝕜 G Y'} {T : α →ⁱL β}
-    {T' : α' →ⁱL β'} (hT : T.toContinuousLinearMap.IsFredholm)
-    (hT' : T'.toContinuousLinearMap.IsFredholm) (hα : ∀ v, Continuous fun g ↦ α g v)
-    (hβ : ∀ w, Continuous fun g ↦ β g w) (hα' : ∀ v, Continuous fun g ↦ α' g v)
-    (hβ' : ∀ w, Continuous fun g ↦ β' g w) {i : X' →L[𝕜] X} {j : Y' →L[𝕜] Y}
-    (hcomm : ∀ x, T (i x) = j (T' x)) (hiG : ∀ g x, i (α' g x) = α g (i x))
-    (hjG : ∀ g y, j (β' g y) = β g (j y)) (hi : Function.Injective i)
-    (hj : Function.Injective j) (hjd : DenseRange j)
-    (hreg : ∀ x y, T x = j y → ∃ x', i x' = x) :
-    T'.equivariantIndex hT' hα' hβ' = T.equivariantIndex hT hα hβ := by
-  have := hT.finite_ker
-  have := hT.isClosed_range
-  have := hT.finite_coker
-  rw [T.equivariantIndex_def]
-  refine T'.equivariantIndex_eq_sub_of_linearEquiv hT' hα' hβ' _ _ _ _
-    (LinearMap.kerEquivOfRegularity (f := T.toContinuousLinearMap.toLinearMap)
-      (f' := T'.toContinuousLinearMap.toLinearMap) hcomm hi hj hreg) (fun g x ↦ ?_)
-    (LinearMap.cokerEquivOfRegularity (f := T.toContinuousLinearMap.toLinearMap)
-      (f' := T'.toContinuousLinearMap.toLinearMap) hcomm hj hreg
-      (hT.range_sup_range_eq_top hjd)) fun g y ↦ ?_
-  · ext1
-    simp [hiG]
-  · induction y using Submodule.Quotient.induction_on with
-    | H y => simp [hjG]
 
 variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
   [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [CompactSpace M]
@@ -150,6 +120,19 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [FiniteDimension
   (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hPe : IsSectionClassicalElliptic m P)
   (hPG : ∀ g u, P (σ g u) = τ g (P u))
 
+omit [TopologicalSpace G] [IsTopologicalGroup G] [WeaklyLocallyCompactSpace G] [BaireSpace G] in
+include hPe in
+/-- **Equivariant elliptic operators are Fredholm on the Sobolev scale.** The intertwining map
+`H^s(M; E) → H^q(M; F)` extending an equivariant elliptic operator of order `m` is Fredholm, for
+a target order `q` equal to `s - m`. -/
+theorem IsSectionClassicalElliptic.isFredholm_sectionChartSobolevIntertwiningMap {s q : ℝ}
+    (hq : q = s - m) :
+    (Representation.sectionChartSobolevIntertwiningMap he ψ t ρ hρ b hσ hψ hρψ he' φ t' χ hχ b' hτ
+      hφ hχφ hP hPG hq.le).toContinuousLinearMap.IsFredholm := by
+  subst hq
+  rw [Representation.toContinuousLinearMap_sectionChartSobolevIntertwiningMap]
+  exact hPe.isFredholm_sectionChartSobolevExtension hP hψ hρψ hφ hχφ s
+
 /-- **The equivariant index on the Sobolev scale.** Let a Lie group `G` act on the smooth sections
 of the bundles `E` and `F` over a compact manifold by linear maps `σ g` and `τ g` which cover
 diffeomorphisms and depend smoothly on `g`, and let `P : Γ(E) → Γ(F)` be an elliptic classical
@@ -161,9 +144,8 @@ Sobolev spaces. It does not depend on `s`
 def sectionChartSobolevScaleEquivariantIndex (s : ℝ) : contRepRing ℂ G :=
   (Representation.sectionChartSobolevIntertwiningMap he ψ t ρ hρ b hσ hψ hρψ he' φ t' χ hχ b' hτ
       hφ hχφ hP hPG (le_refl (s - m))).equivariantIndex
-    (by
-      rw [Representation.toContinuousLinearMap_sectionChartSobolevIntertwiningMap]
-      exact hPe.isFredholm_sectionChartSobolevExtension hP hψ hρψ hφ hχφ s)
+    (hPe.isFredholm_sectionChartSobolevIntertwiningMap he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ
+      hσ hτ hP hPG rfl)
     (Representation.continuous_sectionChartSobolevRepresentation_apply he ψ t ρ hρ b hσ hσs hψ hρψ
       s)
     (Representation.continuous_sectionChartSobolevRepresentation_apply he' φ t' χ hχ b' hτ hτs hφ
@@ -171,13 +153,13 @@ def sectionChartSobolevScaleEquivariantIndex (s : ℝ) : contRepRing ℂ G :=
 
 /-- The equivariant index on the Sobolev scale is that of the extension `H^s(M; E) → H^q(M; F)`,
 for a target order `q` that is equal to `s - m` but not definitionally so. -/
-theorem sectionChartSobolevScaleEquivariantIndex_eq_equivariantIndex {s q : ℝ} (hq : q = s - m)
-    (hT : (Representation.sectionChartSobolevIntertwiningMap he ψ t ρ hρ b hσ hψ hρψ he' φ t' χ hχ
-      b' hτ hφ hχφ hP hPG hq.le).toContinuousLinearMap.IsFredholm) :
+theorem sectionChartSobolevScaleEquivariantIndex_eq_equivariantIndex {s q : ℝ} (hq : q = s - m) :
     sectionChartSobolevScaleEquivariantIndex he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ hσ hσs hτ
         hτs hP hPe hPG s =
       (Representation.sectionChartSobolevIntertwiningMap he ψ t ρ hρ b hσ hψ hρψ he' φ t' χ hχ b' hτ
-        hφ hχφ hP hPG hq.le).equivariantIndex hT
+        hφ hχφ hP hPG hq.le).equivariantIndex
+        (hPe.isFredholm_sectionChartSobolevIntertwiningMap he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ
+          hχφ hσ hτ hP hPG hq)
         (Representation.continuous_sectionChartSobolevRepresentation_apply he ψ t ρ hρ b hσ hσs hψ
           hρψ s)
         (Representation.continuous_sectionChartSobolevRepresentation_apply he' φ t' χ hχ b' hτ hτs
@@ -196,7 +178,7 @@ theorem sectionChartSobolevScaleEquivariantIndex_eq (s u : ℝ) :
   wlog hsu : s ≤ u generalizing s u
   · exact (this u s (le_of_not_ge hsu)).symm
   have hsum : s - m ≤ u - m := by linarith
-  refine equivariantIndex_eq_of_regularity _ _ _ _ _ _
+  refine ContIntertwiningMap.equivariantIndex_eq_of_regularity _ _ _ _ _ _
     (i := sectionChartSobolevInclusion he ψ t ρ hρ b hsu)
     (j := sectionChartSobolevInclusion he' φ t' χ hχ b' hsum)
     (fun x ↦ ?_)
@@ -251,7 +233,7 @@ theorem sectionChartSobolevScaleEquivariantIndex_congr
     hψ hρψ s
   set B := τ.sectionChartSobolevRepresentationCongr he₂' φ₂ t₂' χ₂ hχ₂ b₂' hτ hφ₂ hχφ₂ he' φ t' χ hχ
     b' hφ hχφ (s - m)
-  refine equivariantIndex_eq_of_regularity _ _ _ _ _ _
+  refine ContIntertwiningMap.equivariantIndex_eq_of_regularity _ _ _ _ _ _
     (i := A.toContinuousLinearEquiv) (j := B.toContinuousLinearEquiv)
     (fun x ↦ ?_)
     A.toContIntertwiningMap.isIntertwining B.toContIntertwiningMap.isIntertwining
@@ -303,15 +285,11 @@ theorem sectionChartSobolevScaleEquivariantIndex_comp_of_bijective
   rw [sectionChartSobolevScaleEquivariantIndex_eq he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ hσ
     hσs hτ hτs hP hPe hPG (u - m') s]
   have hq : u - (m + m') = u - m' - m := by ring
-  have hT : (Representation.sectionChartSobolevIntertwiningMap he ψ t ρ hρ b hσ hψ hρψ he' φ t' χ hχ
-      b' hτ hφ hχφ hP hPG hq.le).toContinuousLinearMap.IsFredholm := by
-    rw [Representation.toContinuousLinearMap_sectionChartSobolevIntertwiningMap, hq]
-    exact hPe.isFredholm_sectionChartSobolevExtension hP hψ hρψ hφ hχφ _
   have hb := (hBe.sectionChartSobolevExtension_bijective_iff (t := t₀) (hρ := hρ₀) (b := b₀)
     (t' := t) (hχ := hρ) (b' := b) hB hψ₀ hρψ₀ hψ hρψ u).2 hBb
   rw [sectionChartSobolevScaleEquivariantIndex_eq_equivariantIndex he ψ t ρ hρ b hψ hρψ he' φ t' χ
-    hχ b' hφ hχφ hσ hσs hτ hτs hP hPe hPG hq hT]
-  refine equivariantIndex_eq_of_regularity _ _ _ _ _ _
+    hχ b' hφ hχφ hσ hσs hτ hτs hP hPe hPG hq]
+  refine ContIntertwiningMap.equivariantIndex_eq_of_regularity _ _ _ _ _ _
     (i := sectionChartSobolevExtension he₀ ψ₀ t₀ ρ₀ hρ₀ b₀ he ψ t ρ hρ b B u (u - m'))
     (j := .id ℂ _) (fun x ↦ ?_) (fun g x ↦ ?_)
     (fun _ _ ↦ rfl) hb.injective Function.injective_id Function.surjective_id.denseRange
@@ -384,31 +362,29 @@ theorem sectionChartSobolevScaleEquivariantIndex_eq_sectionChartSobolevEquivaria
     (hm : 0 ≤ m) (hσΦ : ∀ g u y, σ g u y = Φ g y (u (g⁻¹ • y)))
     (hτΨ : ∀ g v y, τ g v y = Ψ g y (v (g⁻¹ • y)))
     (hPG : ∀ (g : G) (u v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯),
-      (∀ y, v y = Φ g y (u (g⁻¹ • y))) → ∀ y, P v y = Ψ g y (P u (g⁻¹ • y)))
-    (hcE : ∀ f, Continuous fun g ↦ Φ.lpSectionRepresentation hμG 2 g f)
-    (hcF : ∀ f, Continuous fun g ↦ Ψ.lpSectionRepresentation hμG 2 g f) (s : ℝ) :
+      (∀ y, v y = Φ g y (u (g⁻¹ • y))) → ∀ y, P v y = Ψ g y (P u (g⁻¹ • y))) (s : ℝ) :
     sectionChartSobolevScaleEquivariantIndex he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ hσ hσs hτ
         hτs hP hPe (fun g u ↦ ContMDiffSection.ext fun y ↦
           (hPG g u _ (hσΦ g u) y).trans (hτΨ g (P u) y).symm) s =
       sectionChartSobolevEquivariantIndex hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ hm Φ Ψ hμG
-        hP hPe (fun g u ↦ ⟨σ g u, hσΦ g u⟩) hPG hcE hcF := by
+        hP hPe (fun g u ↦ ⟨σ g u, hσΦ g u⟩) hPG
+        (Representation.continuous_lpSectionRepresentation_apply_of_contMDiff hμ he ψ t ρ hρ hσ hψ
+          hρψ Φ hμG hσs hσΦ)
+        (Representation.continuous_lpSectionRepresentation_apply_of_contMDiff hμ he' φ t' χ hχ hτ hφ
+          hχφ Ψ hμG hτs hτΨ) := by
   have hPG' (g : G) (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) : P (σ g u) = τ g (P u) :=
     ContMDiffSection.ext fun y ↦ (hPG g u _ (hσΦ g u) y).trans (hτΨ g (P u) y).symm
   obtain ⟨hcl, hf, hF, h⟩ :=
     isClosed_and_exists_sectionChartSobolevEquivariantIndex_eq_equivariantIndex hμ he ψ t ρ hρ b hψ
-      hρψ he' φ t' χ hχ b' hφ hχφ hm Φ Ψ hμG hP hPe (fun g u ↦ ⟨σ g u, hσΦ g u⟩) hPG hcE hcF
-  have hT : (Representation.sectionChartSobolevIntertwiningMap he ψ t ρ hρ b hσ hψ hρψ he' φ t' χ hχ
-      b' hτ hφ hχφ hP hPG' (sub_self m).symm.le).toContinuousLinearMap.IsFredholm := by
-    rw [Representation.toContinuousLinearMap_sectionChartSobolevIntertwiningMap, ← sub_self m]
-    exact hPe.isFredholm_sectionChartSobolevExtension hP hψ hρψ hφ hχφ _
+      hρψ he' φ t' χ hχ b' hφ hχφ hm Φ Ψ hμG hP hPe (fun g u ↦ ⟨σ g u, hσΦ g u⟩) hPG _ _
   rw [h, sectionChartSobolevScaleEquivariantIndex_eq he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ hσ
     hσs hτ hτs hP hPe hPG' m s,
     sectionChartSobolevScaleEquivariantIndex_eq_equivariantIndex he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ
-      b' hφ hχφ hσ hσs hτ hτs hP hPe hPG' (sub_self m).symm hT]
+      b' hφ hχφ hσ hσs hτ hτs hP hPe hPG' (sub_self m).symm]
   -- `H^m(M; E)` is the graph space of the realization, and `H⁰(M; F)` is `L²(F, μ)`.
   let S := ContinuousLinearMap.domainOperatorGraphSpaceEquiv hcl
   let Z := sectionChartSobolevSpaceZeroEquivLpSection μ he' φ t' χ hχ b' hμ hφ hχφ
-  refine equivariantIndex_eq_of_regularity _ _ _ _ _ _ (i := S) (j := Z)
+  refine ContIntertwiningMap.equivariantIndex_eq_of_regularity _ _ _ _ _ _ (i := S) (j := Z)
     (fun x ↦ ?_) (fun g x ↦ ?_) (fun g y ↦ ?_) S.injective Z.injective Z.surjective.denseRange
     fun x _ _ ↦ S.surjective x
   · rw [LinearPMap.graphSndIntertwiningMap_apply, ContinuousLinearEquiv.coe_coe,
