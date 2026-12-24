@@ -38,7 +38,7 @@ be negative; lower truncation keeps every sum finite.
 ## References
 
 * Y. Zhu, *Modular invariance of characters of vertex operator algebras*, J. Amer. Math. Soc. 9
-  (1996), 237–302, Lemma 2.1.3.
+  (1996), 237–302, §2.1.
 * C. Dong, H. Li, G. Mason, *Vertex operator algebras and associative algebras*, J. Algebra 206
   (1998), arXiv:q-alg/9612010v1, Lemma 2.2 (iii), the case `n = 0`.
 -/
