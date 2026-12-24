@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Pregluing
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Section
 import TauCeti.Analysis.Normed.Operator.Constraint
-import TauCeti.Analysis.Normed.Operator.Splitting.Basic
 import TauCeti.Analysis.Sobolev.Cylinder.Holder
 import TauCeti.Analysis.Sobolev.Cylinder.Regularity
 import TauCeti.Analysis.Sobolev.Strip.Increment
@@ -53,8 +52,10 @@ uniformly on the plane.
 
 The comparison moves the solution `w_R + ξ` to the base map `w_{R'}`, where it is `w_{R'} + (ξ + δ)`
 for the section `δ` representing `w_R - w_{R'}`, and applies the uniqueness half of the Newton
-iteration (`TauCeti.SymplecticForm.one_sub_mul_norm_sub_le_norm_sub_sub_of_ae_floer_add`) with the
-bounded linear map `y ↦ S (y, 0)`, for a left inverse `S` of `(D_{w_{R'}}, ℓ)`. The existence of the
+iteration in the form constrained by `ℓ`
+(`TauCeti.SymplecticForm.ae_floer_add_of_ae_eq_jet_sub`,
+`TauCeti.SymplecticForm.`
+`one_sub_mul_norm_sub_le_mul_norm_of_ae_floer_add_of_comp_prod_eq_id`). The existence of the
 solutions `w_R + ξ_R` and the bounds on the inverses of `(D_{w_R}, ℓ_R)` are hypotheses here.
 
 ## References
@@ -73,32 +74,14 @@ open scoped ENNReal NNReal
 namespace TauCeti
 
 open CylinderSobolev (continuousValue coe_continuousValue_eq_of_ae_eq_jet toLp_jet_mem_W1p)
-open StripSobolev (stripMeasure jet jet_apply eLpNorm_jet_smul_fst_le
-  eLpNorm_jet_comp_add_sub_comp_add_le jet_add continuous_jet)
+open StripSobolev (stripMeasure jet eLpNorm_jet_smul_fst_le eLpNorm_jet_comp_add_sub_comp_add_le
+  jet_add)
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
 
 namespace Floer
 
 variable {x : ℝ → V} {u v : ℝ × ℝ → V}
-
-/-- The difference of two pre-glued maps of `Cⁿ` maps is `Cⁿ`, whatever the orbit `x`. -/
-private theorem contDiff_preglue_sub_preglue {n : ℕ∞} (x : ℝ → V) (hu : ContDiff ℝ n u)
-    (hv : ContDiff ℝ n v) (R R' : ℝ) :
-    ContDiff ℝ n fun z ↦ preglue x u v R z - preglue x u v R' z := by
-  -- The difference does not see the orbit, so it is that of the pre-glued maps through `0`.
-  convert (contDiff_preglue (x := fun _ ↦ (0 : V)) (R := R) contDiff_const hu hv).sub
-    (contDiff_preglue (x := fun _ ↦ (0 : V)) (R := R') contDiff_const hu hv) using 1
-  funext z
-  rw [preglue_sub_preglue, preglue_sub_preglue]
-
-/-- The difference of two pre-glued maps of maps of period one in `t` has period one in `t`. -/
-private theorem preglue_sub_preglue_add_one (x : ℝ → V)
-    (hup : ∀ s, Periodic (fun t ↦ u (s, t)) 1) (hvp : ∀ s, Periodic (fun t ↦ v (s, t)) 1)
-    (R R' s t : ℝ) : preglue x u v R (s, t + 1) - preglue x u v R' (s, t + 1) =
-      preglue x u v R (s, t) - preglue x u v R' (s, t) := by
-  simp only [preglue_sub_preglue, Prod.mk_add_mk, Prod.mk_sub_mk, add_zero, sub_zero, hup _ t,
-    hvp _ t]
 
 /-- The `L^q` norm on the strip of the jet of `w_R - w_{R'}` is at most
 `(1 + B) (‖jet ∂s u‖_q + ‖jet ∂s v‖_q) |R - R'|`, for a bound `B` on the derivative of the cutoff:
@@ -169,7 +152,7 @@ theorem exists_W1p_ae_eq_jet_preglue_sub_preglue {q : ℝ≥0∞} [Fact (1 ≤ q
   have hj := (memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le hq).ne').2
     (hle.trans_lt hfin.lt_top)
   refine ⟨⟨hj.toLp _, toLp_jet_mem_W1p hqt (contDiff_preglue_sub_preglue (n := 2) x hu hv R R')
-    (preglue_sub_preglue_add_one x hup hvp R R') hj⟩, hj.coeFn_toLp, ?_⟩
+    (periodic_preglue_sub_preglue x hup hvp R R') hj⟩, hj.coeFn_toLp, ?_⟩
   rw [← Submodule.norm_coe, Submodule.coe_mk, Lp.norm_toLp]
   refine (ENNReal.toReal_mono hfin hle).trans_eq ?_
   rw [ENNReal.toReal_mul, toReal_eNorm, Real.norm_eq_abs, ENNReal.coe_toNNReal_eq_toReal]
@@ -195,7 +178,7 @@ theorem tendstoUniformly_preglue_add_continuousValue [CompleteSpace V] {q : ℝ�
       continuousValue q (δ R R₀) z = preglue x u v R z - preglue x u v R₀ z :=
     congrFun (coe_continuousValue_eq_of_ae_eq_jet hq hqt
       (contDiff_preglue_sub_preglue (n := 2) x hu hv R R₀).continuous
-      (preglue_sub_preglue_add_one x hup hvp R R₀) (δ R R₀) (hδ R R₀)) z
+      (periodic_preglue_sub_preglue x hup hvp R R₀) (δ R R₀) (hδ R R₀)) z
   have hδ0 : Tendsto (fun R ↦ δ R R₀) l (𝓝 0) := by
     refine squeeze_zero_norm (fun R ↦ hδn R R₀) ?_
     have h : Tendsto (fun R : ℝ ↦ C * |R - R₀|) (𝓝 R₀) (𝓝 (C * |R₀ - R₀|)) := by
@@ -219,100 +202,6 @@ open Floer
 
 variable [FiniteDimensional ℝ V] {J : ℝ → V → V →L[ℝ] V} {H : ℝ → V → ℝ} {x : ℝ → V}
   {u v : ℝ × ℝ → V} {q : ℝ≥0∞} [Fact (1 ≤ q)]
-
-/-- **Moving the base map of a weak solution.** If `δ ∈ W^{1,q}` represents `w - w'`, then
-`w' + (ξ + δ)` is a weak solution of the Floer equation when `w + ξ` is. -/
-private theorem ae_floer_add_of_ae_eq_jet_sub (ω : SymplecticForm V) (hq : 2 < q) (hqt : q ≠ ∞)
-    {w w' : ℝ × ℝ → V} (hw : Differentiable ℝ w) (hw' : Differentiable ℝ w')
-    (hp : ∀ s t, w (s, t + 1) - w' (s, t + 1) = w (s, t) - w' (s, t))
-    {δ ξ : CylinderSobolev.W1p V q}
-    (hδ : (δ : Lp (V × V × V) q stripMeasure) =ᵐ[stripMeasure] jet fun z ↦ w z - w' z)
-    (hξ : ∀ᵐ z ∂stripMeasure,
-      fderiv ℝ w z (1, 0) + ((ξ : Lp (V × V × V) q stripMeasure) z).2.1 +
-        J z.2 (w z + continuousValue q ξ z)
-          (fderiv ℝ w z (0, 1) + ((ξ : Lp (V × V × V) q stripMeasure) z).2.2 -
-            ω.hamiltonianVectorField (H z.2) (w z + continuousValue q ξ z)) = 0) :
-    ∀ᵐ z ∂stripMeasure,
-      fderiv ℝ w' z (1, 0) +
-          (((ξ + δ : CylinderSobolev.W1p V q) : Lp (V × V × V) q stripMeasure) z).2.1 +
-        J z.2 (w' z + continuousValue q (ξ + δ) z)
-          (fderiv ℝ w' z (0, 1) +
-              (((ξ + δ : CylinderSobolev.W1p V q) : Lp (V × V × V) q stripMeasure) z).2.2 -
-            ω.hamiltonianVectorField (H z.2) (w' z + continuousValue q (ξ + δ) z)) = 0 := by
-  have hcv := coe_continuousValue_eq_of_ae_eq_jet hq hqt (hw.continuous.sub hw'.continuous) hp δ hδ
-  filter_upwards [hξ, hδ, CylinderSobolev.coeFn_W1p_add ξ δ] with z hz hδz hadd
-  have h0 : w' z + continuousValue q (ξ + δ) z = w z + continuousValue q ξ z := by
-    rw [map_add, add_apply, congrFun hcv z, Pi.sub_apply]
-    abel
-  rw [h0, hadd, hδz, jet_apply]
-  simp only [fderiv_fun_sub (hw z) (hw' z), sub_apply, Prod.snd_add, Prod.fst_add]
-  have hadd' (a b c : V) : a + (b + (c - a)) = c + b := by abel
-  rw [hadd', hadd', hz]
-
-/-- **Two weak solutions near one map are compared through a constraint.** Under the bounds on the
-data of `TauCeti.SymplecticForm.exists_eventually_exists_mem_range_ae_floer_preglue_add`, let `w` be
-a continuous map with `∂t w` bounded by `B'`, let `S`, of norm at most `A`, be a left inverse of
-`(D_w, ℓ)`, and let `Λ ≥ ‖e‖ (2 K + M B' + N)`. If `w + ξ` and `w + η` are weak solutions with
-`‖ξ‖, ‖η‖ ≤ r` and `2 A Λ r ≤ 1`, then `‖ξ - η‖ ≤ 2 A ‖ℓ (ξ - η)‖`. -/
-private theorem norm_sub_le_of_ae_floer_add_of_comp_prod_eq_id (ω : SymplecticForm V)
-    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] (hq : 2 < q) (hqt : q ≠ ∞)
-    (hJ : ContDiff ℝ 1 (uncurry J)) (hH : ContDiff ℝ 2 (uncurry H)) {C₀ : ℝ} {K L M N : ℝ≥0}
-    (hJC : ∀ t y, ‖J t y‖ ≤ C₀) (hJ'K : ∀ t y, ‖fderiv ℝ (J t) y‖ ≤ K)
-    (hJ'L : ∀ t, LipschitzWith M (fderiv ℝ (J t)))
-    (hG'K : ∀ z y,
-      ‖fderiv ℝ (ω.floerZerothOrder (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) z) y‖ ≤ L)
-    (hG'L : ∀ z, LipschitzWith N
-      (fderiv ℝ (ω.floerZerothOrder (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) z)))
-    {w : ℝ × ℝ → V} (hw : Continuous w) {B' : ℝ} (hwB : ∀ z, ‖fderiv ℝ w z (0, 1)‖ ≤ B')
-    {ℓ : CylinderSobolev.W1p V q →L[ℝ] F}
-    {S : Lp V q stripMeasure × F →L[ℝ] CylinderSobolev.W1p V q}
-    (hS : S.comp ((ω.floerSobolevOperator q (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) w).prod
-      ℓ) = ContinuousLinearMap.id ℝ _) {A Λ r : ℝ} (hSA : ‖S‖ ≤ A)
-    (hΛ : ‖continuousValue (V := V) q‖ * (2 * K + M * B' + N) ≤ Λ) (hr : 2 * (A * Λ * r) ≤ 1)
-    {ξ η : CylinderSobolev.W1p V q} (hξr : ‖ξ‖ ≤ r) (hηr : ‖η‖ ≤ r)
-    (hξ : ∀ᵐ z ∂stripMeasure,
-      fderiv ℝ w z (1, 0) + ((ξ : Lp (V × V × V) q stripMeasure) z).2.1 +
-        J z.2 (w z + continuousValue q ξ z)
-          (fderiv ℝ w z (0, 1) + ((ξ : Lp (V × V × V) q stripMeasure) z).2.2 -
-            ω.hamiltonianVectorField (H z.2) (w z + continuousValue q ξ z)) = 0)
-    (hη : ∀ᵐ z ∂stripMeasure,
-      fderiv ℝ w z (1, 0) + ((η : Lp (V × V × V) q stripMeasure) z).2.1 +
-        J z.2 (w z + continuousValue q η z)
-          (fderiv ℝ w z (0, 1) + ((η : Lp (V × V × V) q stripMeasure) z).2.2 -
-            ω.hamiltonianVectorField (H z.2) (w z + continuousValue q η z)) = 0) :
-    ‖ξ - η‖ ≤ 2 * (A * ‖ℓ (ξ - η)‖) := by
-  obtain ⟨hJd, hGd, ⟨hJc, hGc, hJ'c, hG'c⟩, hX⟩ := ω.floerData_of_contDiff hJ hH
-  -- The map `Q y = S (y, 0)` inverts `D_w` up to the kernel component `S (0, ℓ ·)`.
-  have hQ := (S.opNorm_comp_le (ContinuousLinearMap.inl ℝ (Lp V q stripMeasure) F)).trans
-    (mul_le_of_le_one_right (norm_nonneg S) (ContinuousLinearMap.norm_inl_le_one ℝ _ F))
-  have hQS := ContinuousLinearMap.sub_comp_inl_apply_eq_of_comp_prod_eq_id hS
-  generalize S.comp (ContinuousLinearMap.inl ℝ (Lp V q stripMeasure) F) = Q at hQ hQS
-  have hiff := ae_floer_add_iff (ω := ω) (J := fun p : ℝ × ℝ ↦ J p.2)
-    (Ks := fun _ _ ↦ 0) (Kt := fun p ↦ H p.2) (w := w) (p := q) (μ := stripMeasure)
-    (e := continuousValue q)
-  simp only [hamiltonianVectorField_const, Pi.zero_apply, sub_zero] at hiff
-  have h := one_sub_mul_norm_sub_le_norm_sub_sub_of_ae_floer_add (ω := ω)
-    (J' := fun z y ↦ fderiv ℝ (J z.2) y)
-    (G' := fun z y ↦ fderiv ℝ
-      (ω.floerZerothOrder (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) z) y)
-    hq hqt hJc hGc hJ'c hG'c hw.aestronglyMeasurable hwB (fun z y ↦ hJC z.2 y) hJd
-    (fun z y ↦ hJ'K z.2 y) (fun z ↦ hJ'L z.2) hGd hG'K hG'L
-    (fun _ ↦ by simp [hamiltonianVectorField_const]) (fun z ↦ (hX z (w z)).2) Q hξr hηr
-    ((hiff ξ).2 hξ) ((hiff η).2 hη)
-  -- The kernel components differ by `S (0, ℓ (ξ - η))`.
-  have hS0 : ‖(ξ - Q (ω.floerSobolevOperator q (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) w ξ)) -
-      (η - Q (ω.floerSobolevOperator q (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) w η))‖ ≤
-        A * ‖ℓ (ξ - η)‖ := by
-    rw [hQS, hQS, ← map_sub, Prod.mk_sub_mk, sub_zero, ← map_sub]
-    refine (S.le_of_opNorm_le hSA _).trans_eq ?_
-    rw [Prod.norm_mk, norm_zero, max_eq_right (norm_nonneg _)]
-  have hr0 : 0 ≤ r := (norm_nonneg ξ).trans hξr
-  have hB' : 0 ≤ B' := (norm_nonneg _).trans (hwB 0)
-  have hQΛ : ‖Q‖ * (‖continuousValue (V := V) q‖ * (2 * K + M * B' + N)) * r ≤ A * Λ * r := by
-    have hA : 0 ≤ A := (norm_nonneg S).trans hSA
-    gcongr
-    exact hQ.trans hSA
-  nlinarith [norm_nonneg (ξ - η), h.trans hS0]
 
 /-- **Weak solutions near two pre-glued maps are compared through a constraint.** Let `2 < q < ∞`.
 Let `J` be a `C¹` family of endomorphisms and `H` a `C²` Hamiltonian, with `J`, its derivative
@@ -369,13 +258,18 @@ theorem exists_pos_exists_norm_sub_le_of_ae_floer_preglue_add (ω : SymplecticFo
   obtain ⟨B', hB'⟩ := ω.exists_forall_norm_fderiv_preglue_apply_le (hH.of_le one_le_two) hx hxp
     (hu.differentiable two_ne_zero) (hv.differentiable two_ne_zero) huB hvB
   obtain ⟨C, hC⟩ := exists_W1p_ae_eq_jet_preglue_sub_preglue hqt x hu hv hup hvp hju hjv
+  obtain ⟨hJd, hGd, ⟨hJc, hGc, hJ'c, hG'c⟩, hX⟩ := ω.floerData_of_contDiff hJ hH
+  -- The weak equation in the statement is the one of the Newton iteration for `K = H_t dt`.
+  have hiff (R : ℝ) := ae_floer_add_iff (ω := ω) (J := fun p : ℝ × ℝ ↦ J p.2)
+    (Ks := fun _ _ ↦ 0) (Kt := fun p ↦ H p.2) (w := preglue x u v R) (p := q) (μ := stripMeasure)
+    (e := continuousValue q)
+  simp only [hamiltonianVectorField_const, Pi.zero_apply, sub_zero] at hiff
   have hB'0 : 0 ≤ B' := (norm_nonneg _).trans (hB' 0 0)
   set Λ := ‖continuousValue (V := V) q‖ * (2 * K + M * B' + N)
   set r := 1 / (4 * A * Λ + 1) with hr
   have hr0 : 0 < r := by positivity
   have hAr : 2 * (A * Λ * (r + r)) ≤ 1 := by
-    have : 2 * (A * Λ * (r + r)) = 4 * A * Λ / (4 * A * Λ + 1) := by rw [hr]; ring
-    rw [this]
+    rw [show 2 * (A * Λ * (r + r)) = 4 * A * Λ / (4 * A * Λ + 1) by rw [hr]; ring]
     exact div_le_one_of_le₀ (by linarith) (by positivity)
   have hw (R : ℝ) : Differentiable ℝ (preglue x u v R) :=
     differentiable_preglue (fun t ↦ (hx t).differentiableAt) (hu.differentiable two_ne_zero)
@@ -385,15 +279,19 @@ theorem exists_pos_exists_norm_sub_le_of_ae_floer_preglue_add (ω : SymplecticFo
   push_cast
   rcases le_total ‖δ‖ r with hδr | hδr
   · -- `w_{R'} + (ξ + δ)` is the same weak solution as `w_R + ξ`: compare it with `w_{R'} + η`.
-    have h := ω.norm_sub_le_of_ae_floer_add_of_comp_prod_eq_id hq hqt hJ hH hJC hJ'K hJ'L hG'K
-      hG'L (hw R').continuous (hB' R') hS hSA le_rfl hAr
-      ((norm_add_le ξ δ).trans (add_le_add hξr hδr)) (hηr.trans (by linarith))
-      (ω.ae_floer_add_of_ae_eq_jet_sub hq hqt (hw R) (hw R')
-        (preglue_sub_preglue_add_one x hup hvp R R') hδ hξ) hη
+    have h := one_sub_mul_norm_sub_le_mul_norm_of_ae_floer_add_of_comp_prod_eq_id hq hqt hJc hGc
+      hJ'c hG'c (hw R').continuous.aestronglyMeasurable (hB' R') (fun z y ↦ hJC z.2 y) hJd
+      (fun z y ↦ hJ'K z.2 y) (fun z ↦ hJ'L z.2) hGd hG'K hG'L (fun z ↦ (hX z _).1)
+      (fun z ↦ (hX z _).2) hS ((norm_add_le ξ δ).trans (add_le_add hξr hδr))
+      (hηr.trans (by linarith))
+      (ae_floer_add_of_ae_eq_jet_sub hq hqt (hw R) (hw R')
+        (periodic_preglue_sub_preglue x hup hvp R R') hδ ((hiff R ξ).2 hξ)) ((hiff R' η).2 hη)
+    replace h : ‖ξ + δ - η‖ ≤ 2 * (A * ‖ℓ (ξ + δ - η)‖) := by
+      have hSr : ‖S‖ * Λ * (r + r) ≤ A * Λ * (r + r) := by gcongr
+      have hSℓ := mul_le_mul_of_nonneg_right hSA (norm_nonneg (ℓ (ξ + δ - η)))
+      nlinarith [norm_nonneg (ξ + δ - η)]
     have hs : ξ + δ - η = (ξ - η) + δ := by abel
-    have h₁ : ‖ξ - η‖ ≤ ‖ξ + δ - η‖ + ‖δ‖ := by
-      rw [hs]
-      simpa using norm_sub_le ((ξ - η) + δ) δ
+    have h₁ : ‖ξ - η‖ ≤ ‖ξ + δ - η‖ + ‖δ‖ := by simpa [hs] using norm_sub_le ((ξ - η) + δ) δ
     have h₂ : ‖ℓ (ξ + δ - η)‖ ≤ ‖ℓ (ξ - η)‖ + ‖ℓ‖ * (C * |R - R'|) := by
       rw [hs, map_add]
       exact norm_add_le_of_le le_rfl (ℓ.le_opNorm_of_le hδC)
