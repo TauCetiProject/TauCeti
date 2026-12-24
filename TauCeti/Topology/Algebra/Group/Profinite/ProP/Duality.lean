@@ -32,8 +32,7 @@ theorem IsProP.isPGroup_pontryaginDual {p : ℕ} {G : Type*} [Group G] [Topologi
   obtain ⟨n, hn⟩ := hG.exists_forall_pow_pow_eq_one N
   refine ⟨n, PontryaginDual.ext fun x ↦ ?_⟩
   have hx := hn (x : G ⧸ N.toSubgroup)
-  rw [← QuotientGroup.mk_pow, QuotientGroup.eq_one_iff] at hx
-  change x ^ p ^ n ∈ χ.ker at hx
+  simp only [← QuotientGroup.mk_pow, QuotientGroup.eq_one_iff, N] at hx
   have hx' : χ (x ^ p ^ n) = 1 := MonoidHom.mem_ker.mp hx
   simpa only [PontryaginDual.one_apply, map_pow, pow_apply] using hx'
 

@@ -280,10 +280,8 @@ noncomputable def torsionByFinsuppEquiv (ι A : Type*) [AddCommGroup A] (n : ℤ
     Finsupp.mapRange_injective _ (map_zero _) Subtype.val_injective
   have hr : f.range = _root_.AddSubgroup.torsionBy (ι →₀ A) n := by
     ext x
-    rw [AddMonoidHom.mem_range, ← Set.mem_range]
-    change x ∈ Set.range (Finsupp.mapRange (_root_.AddSubgroup.torsionBy A n).subtype
-      (map_zero _)) ↔ _
-    rw [Finsupp.range_mapRange]
+    simp only [AddMonoidHom.mem_range, f, Finsupp.mapRange.addMonoidHom_apply]
+    rw [← Set.mem_range, Finsupp.range_mapRange]
     simp [Finsupp.ext_iff, _root_.AddSubgroup.torsionBy, Submodule.mem_torsionBy_iff]
   exact (AddMonoidHom.ofInjective hf).trans (AddEquiv.addSubgroupCongr hr)
 

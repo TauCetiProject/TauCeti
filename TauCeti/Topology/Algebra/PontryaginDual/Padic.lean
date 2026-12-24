@@ -89,8 +89,7 @@ private noncomputable def levelResidue (n : ℕ) :
 
 private theorem levelResidue_apply (χ : PontryaginDual (Multiplicative D)) (n : ℕ) :
     levelResidue p n χ = (levelDual p n).symm (PontryaginDual.restrictPi (level p) χ n) := by
-  rw [levelResidue, MonoidHom.comp_apply, PontryaginDual.restrictPi_apply]
-  rfl
+  simp [levelResidue]
 
 private theorem levelResidue_compatible (χ : PontryaginDual (Multiplicative D))
     {m n : ℕ} (h : m ≤ n) :
@@ -100,6 +99,8 @@ private theorem levelResidue_compatible (χ : PontryaginDual (Multiplicative D))
   rw [← levelDual_restrict p h]
   simp only [levelResidue_apply, ofAdd_toAdd, ContinuousMulEquiv.apply_symm_apply,
     PontryaginDual.restrictPi_apply]
+  -- There is no `ContinuousMonoidHom.comp_apply` lemma, so we use definitional
+  -- equality to express the nested applications as a bundled composition.
   change ((PontryaginDual.map (ContinuousMonoidHom.subgroupInclusion (monotone_level p h))).comp
     (PontryaginDual.map (ContinuousMonoidHom.subgroupSubtype (level p n)))) χ = _
   rw [← PontryaginDual.map_comp, ContinuousMonoidHom.subgroupSubtype_comp_subgroupInclusion]
@@ -115,6 +116,10 @@ private theorem dualToLimit_apply (χ : PontryaginDual (Multiplicative D)) (n : 
     (dualToLimit p χ).toAdd.val n = (levelResidue p n χ).toAdd := rfl
 
 private theorem dualToLimit_continuous : Continuous (dualToLimit p) := by
+  -- Unpack the bundled homomorphism: `MonoidHom.pi` collects the residue
+  -- coordinates, `MulEquiv.piMultiplicative` moves the multiplicative tag
+  -- outside the product, and `codRestrict` packages the compatible tuple
+  -- as an element of the inverse limit.
   change Continuous (fun χ ↦ ofAdd (⟨fun n ↦ (levelResidue p n χ).toAdd, _⟩ :
     PadicInt.inverseLimit p))
   apply continuous_ofAdd.comp
@@ -150,6 +155,8 @@ private theorem dualToLimit_bijective : Bijective (dualToLimit p) := by
         rw [levelDual_restrict p hj, toAdd_ofAdd,
           PadicInt.mem_inverseLimit_iff.mp a.toAdd.property hj]
       rw [← compat n hnn, ← compat m hmn]
+      -- There is no `ContinuousMonoidHom.comp_apply` lemma, so we use definitional
+      -- equality to express the nested applications as a bundled composition.
       change ((PontryaginDual.map (ContinuousMonoidHom.subgroupInclusion h)).comp
         (PontryaginDual.map (ContinuousMonoidHom.subgroupInclusion (monotone_level p hnn))))
         (ψ (max m n)) = _
