@@ -128,6 +128,7 @@ end Perm
 
 /-- Data with zero weights are normalized exactly when `n ≥ 2`, the forms are locally independent
 and only finitely many systems of forms occur. -/
+@[simp]
 theorem isTwistedData_zero_iff :
     IsTwistedData L 0 ↔
       2 ≤ n ∧ (∀ v, LinearIndependent K (L v)) ∧ (Set.range L).Finite := by
@@ -146,6 +147,7 @@ theorem isTwistedData_coordForms_zero (hn : 2 ≤ n) : IsTwistedData (coordForms
 
 /-- Weights supported at a single place `v₀` are normalized exactly when, besides the conditions
 on `n` and the forms, they sum to zero at `v₀` and their maximum there is at most `1`. -/
+@[simp]
 theorem isTwistedData_single_iff [DecidableEq (Place K)] (v₀ : Place K) (w : Fin n → ℝ) :
     IsTwistedData L (Pi.single v₀ w) ↔
       2 ≤ n ∧ (∀ v, LinearIndependent K (L v)) ∧ (Set.range L).Finite ∧

@@ -44,28 +44,31 @@ theorem cExample_finite (a : ℝ) (v : IsDedekindDomain.HeightOneSpectrum (𝓞 
 theorem sum_cExample (a : ℝ) (v : Place ℚ) : ∑ i, cExample a v i = 0 := by
   rcases v with v | v <;> simp
 
+/-- The largest of the two weights `a` and `-a` is `|a|`. -/
+private theorem iSup_pair_neg (a : ℝ) : ⨆ i, ![a, -a] i = |a| := by
+  rw [iSup, Matrix.range_cons_cons_empty, sSup_pair]
+  rfl
+
 /-- The local maxima of the weights sum to `|a|`. -/
 @[simp]
 theorem finsum_iSup_cExample (a : ℝ) : ∑ᶠ v, ⨆ i, cExample a v i = |a| := by
   rw [finsum_eq_single _ (Sum.inr Rat.infinitePlace) fun v hv ↦ by
     simp [cExample, hv]]
-  rw [cExample_infinite, iSup, Matrix.range_cons_cons_empty, sSup_pair]
-  rfl
+  rw [cExample_infinite, iSup_pair_neg]
 
 /-- With the coordinate forms, the example weights are normalized exactly when `|a| ≤ 1`. -/
 theorem isTwistedData_cExample_iff (a : ℝ) :
     IsTwistedData (coordForms ℚ 2) (cExample a) ↔ |a| ≤ 1 := by
   have h0 := isTwistedData_coordForms_zero ℚ (le_refl 2)
-  refine ⟨fun h ↦ finsum_iSup_cExample a ▸ h.sum_max_le_one, fun ha ↦
-    ⟨le_rfl, h0.linearIndependent, h0.finite_forms, ?_, sum_cExample a, by simpa⟩⟩
-  refine (Set.finite_singleton (Sum.inr Rat.infinitePlace : Place ℚ)).subset fun v hv ↦ ?_
-  rcases v with v | v
-  · exact absurd (cExample_finite a v) hv
-  · exact congrArg Sum.inr (Subsingleton.elim v _)
+  simp [cExample, iSup_pair_neg, h0.linearIndependent, h0.finite_forms]
 
 /-- The coordinate forms with zero weights in `ℚ²` are normalized data. -/
 example : IsTwistedData (coordForms ℚ 2) 0 :=
   isTwistedData_coordForms_zero ℚ le_rfl
+
+/-- At `a = 1/2` the data are normalized. -/
+example : IsTwistedData (coordForms ℚ 2) (cExample (1 / 2)) :=
+  (isTwistedData_cExample_iff _).mpr (by norm_num [abs_le])
 
 /-- At `a = -1` the signs are reversed and the data are normalized. -/
 example : IsTwistedData (coordForms ℚ 2) (cExample (-1)) :=
