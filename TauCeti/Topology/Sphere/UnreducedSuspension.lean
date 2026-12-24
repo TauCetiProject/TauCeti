@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import TauCeti.Analysis.Normed.Lp.ProdLp.Sphere
 public import TauCeti.Analysis.Normed.Module.Normalize
-public import TauCeti.Topology.Constructions.UnreducedSuspension
+public import TauCeti.Topology.Constructions.UnreducedSuspension.Basic
 
 /-!
 # The unreduced suspension of a sphere is a sphere

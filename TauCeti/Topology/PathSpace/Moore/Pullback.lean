@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Topology.PathSpace.Moore.Between.Equiv
 public import TauCeti.Topology.PathSpace.Moore.From
+public import TauCeti.Topology.Homotopy.HomotopyEquiv.Basic
 public import TauCeti.Topology.Homotopy.FiberHomotopyEquiv.Basic
 public import Mathlib.Analysis.Convex.PathConnected
 public import TauCeti.Topology.PathSpace.Moore.Comparison.Basic
@@ -31,6 +32,12 @@ A map `g : D' → D` of parameter spaces induces a loop-equivariant map `paramMa
 pullback along `f ∘ g` to the pullback along `f`, an open embedding when `g` is one. For a
 disjoint union of disks, it includes the pullback over a single disk into the pullback over all
 of them.
+
+The part of the pullback over a subset `S` of the parameter space is the pullback along the
+restriction of `f` to `S` (`restrictHomeomorph`). Over a contractible parameter space the
+trivialization identifies the pullback with the loop space (`loopHomotopyEquiv`). Together these
+trivialize the part of the pullback over any subset carrying a family of paths
+(`preimageHomotopyEquiv`, `preimageLoopHomotopyEquiv`).
 
 The construction uses the retracing loops of `MoorePathBetween.retrace`,
 with endpoints varying continuously with the parameter.
@@ -69,6 +76,9 @@ def path (x : MoorePathPullback f b) : MoorePath X := x.val.2.toMoorePath
 /-- Projection to the based path space underlying the pullback. -/
 def toMoorePathFrom : C(MoorePathPullback f b, MoorePathFrom X b) :=
   ⟨fun x ↦ x.val.2, continuous_snd.comp continuous_subtypeVal⟩
+
+/-- The path underlying a point of the pullback is its second coordinate. -/
+theorem toMoorePathFrom_apply (x : MoorePathPullback f b) : toMoorePathFrom x = x.val.2 := (rfl)
 
 @[simp]
 theorem point_mk (d : D) (γ : MoorePathFrom X b) (h : γ.toMoorePath.target = f d) :
@@ -228,6 +238,41 @@ theorem isOpenEmbedding_paramMap (hg : Topology.IsOpenEmbedding g) :
 
 end ParamMap
 
+/-- The parameter of a point of the pullback lying over `S` belongs to `S`. -/
+theorem point_mem_of_preimage_proj {S : Set D} (x : ↥(proj f b ⁻¹' S)) : x.val.point ∈ S :=
+  x.property
+
+/-- The part of the pullback along `f` lying over a subset `S` of the parameter space is the
+pullback along the restriction of `f` to `S`. -/
+def restrictHomeomorph (f : C(D, X)) (b : X) (S : Set D) :
+    MoorePathPullback (f.restrict S) b ≃ₜ ↥(proj f b ⁻¹' S) where
+  toFun x := ⟨⟨(x.point, x.val.2), x.property⟩, x.point.property⟩
+  invFun x := ⟨(⟨x.val.point, point_mem_of_preimage_proj x⟩, x.val.val.2), x.val.property⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
+  continuous_toFun :=
+    (((continuous_subtypeVal.comp continuous_point).prodMk
+      toMoorePathFrom.continuous).subtype_mk _).subtype_mk _
+  continuous_invFun :=
+    (((continuous_point.comp continuous_subtypeVal).subtype_mk _).prodMk
+      (toMoorePathFrom.continuous.comp continuous_subtypeVal)).subtype_mk _
+
+@[simp]
+theorem point_restrictHomeomorph (S : Set D) (x : MoorePathPullback (f.restrict S) b) :
+    (restrictHomeomorph f b S x).val.point = x.point := (rfl)
+
+@[simp]
+theorem path_restrictHomeomorph (S : Set D) (x : MoorePathPullback (f.restrict S) b) :
+    (restrictHomeomorph f b S x).val.path = x.path := (rfl)
+
+@[simp]
+theorem point_restrictHomeomorph_symm (S : Set D) (x : ↥(proj f b ⁻¹' S)) :
+    (((restrictHomeomorph f b S).symm x).point : D) = x.val.point := (rfl)
+
+@[simp]
+theorem path_restrictHomeomorph_symm (S : Set D) (x : ↥(proj f b ⁻¹' S)) :
+    ((restrictHomeomorph f b S).symm x).path = x.val.path := (rfl)
+
 /-- Append the reversed chosen path to recover a loop, retaining the parameter. -/
 def trivializationInverse (τ : C(D, MoorePath X)) (h₀ : ∀ d, (τ d).source = b)
     (h₁ : ∀ d, (τ d).target = f d) : C(MoorePathPullback f b, D × MooreLoopSpace X b) where
@@ -371,6 +416,61 @@ theorem fiberHomotopyEquiv_toFun :
 @[simp]
 theorem fiberHomotopyEquiv_invFun :
     (fiberHomotopyEquiv τ h₀ h₁).invFun = trivializationInverse τ h₀ h₁ := (rfl)
+
+/-- Over a contractible parameter space the pulled-back path space is homotopy equivalent to the
+loop space: a path `γ` over `d` goes to the loop `γ ⋆ (τ d)⁻¹`. -/
+def loopHomotopyEquiv [ContractibleSpace D] (τ : C(D, MoorePath X)) (h₀ : ∀ d, (τ d).source = b)
+    (h₁ : ∀ d, (τ d).target = f d) : MoorePathPullback f b ≃ₕ MooreLoopSpace X b :=
+  (fiberHomotopyEquiv τ h₀ h₁).toHomotopyEquiv.symm.trans
+    ((Homeomorph.prodComm _ _).toHomotopyEquiv.trans (HomotopyEquiv.prodContractible _ D))
+
+@[simp]
+theorem loopHomotopyEquiv_apply [ContractibleSpace D] (x : MoorePathPullback f b) :
+    loopHomotopyEquiv τ h₀ h₁ x = (trivializationInverse τ h₀ h₁ x).2 := by
+  simp [loopHomotopyEquiv, HomotopyEquiv.trans_apply]
+
+section Preimage
+
+variable {S : Set D} (τ : C(S, MoorePath X)) (h₀ : ∀ d, (τ d).source = b)
+  (h₁ : ∀ d, (τ d).target = f.restrict S d)
+
+/-- A family of paths over a subset `S` of the parameter space trivializes the part of the pullback
+over `S` up to homotopy: `(d, ω)` goes to the path `ω ⋆ τ d` over `d`. -/
+def preimageHomotopyEquiv : S × MooreLoopSpace X b ≃ₕ ↥(proj f b ⁻¹' S) :=
+  (fiberHomotopyEquiv τ h₀ h₁).toHomotopyEquiv.trans
+    (restrictHomeomorph f b S).toHomotopyEquiv
+
+theorem preimageHomotopyEquiv_apply (z : S × MooreLoopSpace X b) :
+    preimageHomotopyEquiv τ h₀ h₁ z =
+      restrictHomeomorph f b S (trivializationMap τ h₀ h₁ z) :=
+  congrArg (restrictHomeomorph f b S) (FiberHomotopyEquiv.toHomotopyEquiv_apply _ z)
+
+@[simp]
+theorem point_preimageHomotopyEquiv (z : S × MooreLoopSpace X b) :
+    (preimageHomotopyEquiv τ h₀ h₁ z).val.point = z.1 := by
+  rw [preimageHomotopyEquiv_apply, point_restrictHomeomorph, point_trivializationMap]
+
+@[simp]
+theorem path_preimageHomotopyEquiv (z : S × MooreLoopSpace X b) :
+    (preimageHomotopyEquiv τ h₀ h₁ z).val.path =
+      z.2.toMoorePath.trans (τ z.1) (by simp [h₀]) := by
+  rw [preimageHomotopyEquiv_apply, path_restrictHomeomorph, path_trivializationMap]
+
+/-- Over a contractible subset `S` of the parameter space, the pulled-back path space is homotopy
+equivalent to the loop space: a path `γ` over `d ∈ S` goes to the loop `γ ⋆ (τ d)⁻¹`. -/
+def preimageLoopHomotopyEquiv [ContractibleSpace S] :
+    ↥(proj f b ⁻¹' S) ≃ₕ MooreLoopSpace X b :=
+  (restrictHomeomorph f b S).symm.toHomotopyEquiv.trans
+    (loopHomotopyEquiv τ h₀ h₁)
+
+@[simp]
+theorem toMoorePath_preimageLoopHomotopyEquiv [ContractibleSpace S] (x : ↥(proj f b ⁻¹' S)) :
+    (preimageLoopHomotopyEquiv τ h₀ h₁ x).toMoorePath =
+      x.val.path.trans (τ ⟨x.val.point, point_mem_of_preimage_proj x⟩).symm (by simp [h₁]) :=
+  (congrArg MooreLoopSpace.toMoorePath (loopHomotopyEquiv_apply τ h₀ h₁ _)).trans
+    (toMoorePath_trivializationInverse_snd τ h₀ h₁ _)
+
+end Preimage
 
 section Radial
 
