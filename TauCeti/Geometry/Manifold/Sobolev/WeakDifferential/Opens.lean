@@ -35,8 +35,8 @@ variable {E H M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topologic
 
 /-- On the interior of the target of the chart that an open subset `U` inherits at `x`, the chart
 expression of the restriction of `Du` to `U` is that of `Du` in the chart of `M` at `x`. -/
-theorem chartWeakMFDeriv_comp_mfderiv_subtypeVal (U : Opens M) (x : U) {y : E}
-    (hy : y ∈ interior (extChartAt I x).target) :
+theorem _root_.TopologicalSpace.Opens.chartWeakMFDeriv_comp_mfderiv_subtypeVal (U : Opens M)
+    (x : U) {y : E} (hy : y ∈ interior (extChartAt I x).target) :
     chartWeakMFDeriv I (chartAt H x) (fun z : U ↦ (Du z).comp (mfderiv I I ((↑) : U → M) z)) y =
       chartWeakMFDeriv I (chartAt H (x : M)) Du y := by
   have hyt := interior_subset hy
@@ -67,7 +67,7 @@ theorem HasWeakMFDerivFun.comp_subtypeVal [OpensMeasurableSpace E] (hu : HasWeak
   refine (((hasWeakMFDerivFun_iff.1 hu x).mono hle).congr_ae
     (ae_restrict_of_forall_mem isOpen_interior.measurableSet fun y hy ↦ ?_)).congr_ae_deriv
       (ae_restrict_of_forall_mem isOpen_interior.measurableSet fun y hy ↦
-        (chartWeakMFDeriv_comp_mfderiv_subtypeVal U x hy).symm)
+        (U.chartWeakMFDeriv_comp_mfderiv_subtypeVal x hy).symm)
   simp only [Function.comp_apply, U.coe_extChartAt_symm_apply x (interior_subset hy)]
 
 variable [FiniteDimensional ℝ E] [BorelSpace E] [(volume : Measure E).IsAddHaarMeasure]
@@ -105,7 +105,7 @@ theorem hasWeakMFDerivFun_of_forall_exists_opens
       ext w
       simp only [OpenPartialHomeomorph.extend_coe_symm, OpenPartialHomeomorph.restr_symm_apply,
         Function.comp_apply]
-    refine (chartWeakMFDeriv_comp_mfderiv_subtypeVal U ⟨z, hzU⟩ hy).trans ?_
+    refine (U.chartWeakMFDeriv_comp_mfderiv_subtypeVal ⟨z, hzU⟩ hy).trans ?_
     rw [chartWeakMFDeriv_apply, chartWeakMFDeriv_apply, hsymm]
 
 /-- **Sheaf property.** On a boundaryless `C¹` manifold covered by open sets `U i`, the family `Du`

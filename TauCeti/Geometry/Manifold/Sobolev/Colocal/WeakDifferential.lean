@@ -177,7 +177,7 @@ theorem HasColocalWeakMFDeriv.ae_eq_on_eq [SecondCountableTopology N]
       (tangentSpaceCast J (u x) (v x)).toContinuousLinearMap.comp (Du x) = Dv x := by
   have : LocallyCompactSpace N := Manifold.locallyCompact_of_finiteDimensional J
   obtain ⟨L, s, hs, hLc, hLs, hsL⟩ :=
-    exists_countable_cover_isCompact_subset_extChartAt_source J (M := N)
+    J.exists_countable_cover_isCompact_subset_extChartAt_source (M := N)
   have hae : ∀ c ∈ s, ∀ᶠ x in Manifold.ae I M, u x ∈ L c → u x = v x →
       (tangentSpaceCast J (u x) (v x)).toContinuousLinearMap.comp (Du x) = Dv x := by
     intro c _
@@ -350,7 +350,7 @@ theorem IsColocallyWeaklyDifferentiable.exists_hasColocalWeakMFDeriv [SecondCoun
   -- that agree with the chart at `c` near `L c`.
   have : LocallyCompactSpace N := Manifold.locallyCompact_of_finiteDimensional J
   obtain ⟨L, s, hs, hLc, hLs, hsL⟩ :=
-    exists_countable_cover_isCompact_subset_extChartAt_source J (M := N)
+    J.exists_countable_cover_isCompact_subset_extChartAt_source (M := N)
   choose Φ hΦ hΦc _ hΦe using fun c ↦ Manifold.exists_contMDiff_eventuallyEq_comp_extChartAt
     (n := 1) (by simp) (hLc c) (hLs c) contDiff_id
   choose j hjs hjL using hsL
@@ -471,7 +471,7 @@ theorem HasColocalWeakMFDeriv.contMDiff_comp (h : HasColocalWeakMFDeriv I J u Du
   have hφg : ContMDiff J 𝓘(ℝ, ℝ) 1 (φ ∘ g) := hφ.comp hg
   have : LocallyCompactSpace N := Manifold.locallyCompact_of_finiteDimensional J
   obtain ⟨L, s, hs, hLc, hLs, hsL⟩ :=
-    exists_countable_cover_isCompact_subset_extChartAt_source J (M := N)
+    J.exists_countable_cover_isCompact_subset_extChartAt_source (M := N)
   -- Near `L c`, the function `φ ∘ g` agrees with a compactly supported function `χ · (φ ∘ g)`.
   have hae : ∀ c ∈ s, ∀ᶠ x in Manifold.ae I M, u x ∈ L c →
       D x = (mvfderiv J (φ ∘ g) (u x)).comp (Du x) := by

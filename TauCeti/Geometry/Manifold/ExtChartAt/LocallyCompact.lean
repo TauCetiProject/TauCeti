@@ -22,7 +22,7 @@ extended chart targets, the model space is locally compact
 (`ModelWithCorners.locallyCompactSpace_of_extChartAt_interior_cover`).
 
 Conversely, a locally compact Lindelöf manifold is covered by countably many compact subsets of
-chart sources (`TauCeti.exists_countable_cover_isCompact_subset_extChartAt_source`).
+chart sources (`ModelWithCorners.exists_countable_cover_isCompact_subset_extChartAt_source`).
 
 No smoothness, Hausdorffness, or boundarylessness assumption is needed.
 
@@ -34,8 +34,9 @@ No smoothness, Hausdorffness, or boundarylessness assumption is needed.
 * `ModelWithCorners.locallyCompactSpace_of_extChartAt_interior_cover`: a covering family of compact
   pieces with covering relative interiors in inherited extended chart targets on a nonempty manifold
   forces local compactness of the model space.
-* `TauCeti.exists_countable_cover_isCompact_subset_extChartAt_source`: a locally compact Lindelöf
-  manifold is covered by countably many compact sets, each inside the source of a preferred chart.
+* `ModelWithCorners.exists_countable_cover_isCompact_subset_extChartAt_source`: a locally
+  compact Lindelöf manifold is covered by countably many compact sets, each inside the source of a
+  preferred chart.
 -/
 
 public section
@@ -80,16 +81,10 @@ theorem locallyCompactSpace_of_extChartAt_interior_cover
   obtain ⟨i, _, _, hz⟩ := hK y
   exact I.locallyCompactSpace_of_nonempty_interior_extChartAt_target (K i).isCompact ⟨_, hz⟩
 
-end ModelWithCorners
-
-namespace TauCeti
-
 /-- Countably many compact sets, each contained in the source of a preferred chart, cover a locally
 compact Lindelöf manifold, for instance a second countable finite-dimensional one: there are compact
 sets `L c` in the sources of the charts at `c`, and countably many of them cover the manifold. -/
 theorem exists_countable_cover_isCompact_subset_extChartAt_source
-    {𝕜 E H M : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
-    [TopologicalSpace H] (I : ModelWithCorners 𝕜 E H) [TopologicalSpace M] [ChartedSpace H M]
     [LocallyCompactSpace M] [LindelofSpace M] :
     ∃ (L : M → Set M) (s : Set M), s.Countable ∧ (∀ c, IsCompact (L c)) ∧
       (∀ c, L c ⊆ (extChartAt I c).source) ∧ ∀ y, ∃ c ∈ s, y ∈ L c := by
@@ -99,4 +94,4 @@ theorem exists_countable_cover_isCompact_subset_extChartAt_source
   exact ⟨L, s, hs, hLc, hLs, fun y ↦ by
     simpa only [mem_iUnion, exists_prop] using hsU.ge (mem_univ y)⟩
 
-end TauCeti
+end ModelWithCorners
