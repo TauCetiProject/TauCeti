@@ -109,8 +109,7 @@ theorem properComplexGaussianMeasure_zero_one_eq_map_pi_gaussianReal :
         (multivariateGaussian (0 : EuclideanSpace ℝ (ι ⊕ ι)) 1).map (fun z ↦ σ • z) := by
     rw [hcov]
     simpa only [smul_zero, add_zero, zero_add] using
-      (map_add_smul_multivariateGaussian (0 : EuclideanSpace ℝ (ι ⊕ ι))
-        Matrix.PosSemidef.one 0 σ).symm
+      (map_add_smul_multivariateGaussian (0 : EuclideanSpace ℝ (ι ⊕ ι)) 1 0 σ).symm
   rw [properComplexGaussianMeasure_def, map_zero, hreal, hstd]
   rw [Measure.map_map (by fun_prop) (by fun_prop),
     Measure.map_map (by fun_prop) (by fun_prop)]
