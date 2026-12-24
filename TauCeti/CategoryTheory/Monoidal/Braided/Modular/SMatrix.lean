@@ -102,7 +102,7 @@ variable {C : Type u} [Category.{v} C] [MonoidalCategory C] [RigidCategory C]
   rw [Matrix.transpose_apply, dualMatrix_apply, dualMatrix_apply]
   exact if_congr nonempty_iso_rightDual_comm rfl rfl
 
-variable [Abelian C] [MonoidalPreadditive C] [DecidableEq (SimpleClasses C)]
+variable [Abelian C] [DecidableEq (SimpleClasses C)]
 
 /-- Charge conjugation is the identity matrix with columns indexed by the dual classes. -/
 theorem dualMatrix_eq_submatrix_one {R : Type*} [Zero R] [One R] :

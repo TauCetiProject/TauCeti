@@ -57,17 +57,20 @@ def dual (S : SimpleClasses C) : SimpleClasses C :=
 def dualReprIso (S : SimpleClasses C) : S.dual.repr ≅ S.reprᘁ :=
   classOfReprIso _
 
+omit [MonoidalPreadditive C] in
 /-- The dual of the class of a simple object is the class of its right dual. -/
 @[simp]
 theorem dual_classOf (X : C) [Simple X] : (classOf X).dual = classOf Xᘁ :=
   (classOf_eq_iff_nonempty_iso _ _).2 ⟨(classOfReprIso X).rightAdjointMate.symm⟩
 
+omit [MonoidalPreadditive C] in
 /-- A simple class is the dual of `S` exactly when its representative is isomorphic to the right
 dual of the representative of `S`. -/
 theorem eq_dual_iff (S T : SimpleClasses C) : T = S.dual ↔ Nonempty (T.repr ≅ S.reprᘁ) := by
   rw [eq_iff_nonempty_iso]
   exact ⟨fun ⟨e⟩ ↦ ⟨e ≪≫ dualReprIso S⟩, fun ⟨e⟩ ↦ ⟨e ≪≫ (dualReprIso S).symm⟩⟩
 
+omit [MonoidalPreadditive C] in
 /-- Right duality distinguishes simple classes: taking left mates recovers the originals. -/
 theorem dual_injective : Function.Injective (dual (C := C)) := by
   intro S T h
@@ -75,6 +78,7 @@ theorem dual_injective : Function.Injective (dual (C := C)) := by
   -- The left dual of a right dual is the original object by `leftDual_rightDual`.
   exact (eq_iff_nonempty_iso _ _).mpr ⟨(e.symm ≪≫ S.dualReprIso).leftAdjointMate⟩
 
+omit [MonoidalPreadditive C] in
 /-- In a pivotal category, taking the dual twice preserves each simple class. -/
 @[simp] theorem dual_dual_of_pivotal [PivotalCategory C] (S : SimpleClasses C) :
     S.dual.dual = S := by
