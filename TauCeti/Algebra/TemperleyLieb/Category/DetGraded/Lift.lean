@@ -106,7 +106,8 @@ private theorem Lifts.tensorHom {X X' Y Y' : TLDetCat R δ}
   obtain ⟨g', hg⟩ := hg
   have hL (X Y : TLDetCat R δ) : μ W _ _ ≫ W.map (L.tensorIso X Y).hom =
       ((L.iso X).hom ⊗ₘ (L.iso Y).hom) ≫ μ G _ _ ≫ (L.iso (X ⊗ Y)).inv := by
-    rw [← forget_comp_μ, ← reassoc_of% L.tensorIso_comp X Y, Iso.hom_inv_id, Category.comp_id]
+    have hμ : μ (forget R δ ⋙ G) X Y = μ G _ _ := by simp
+    rw [← hμ, ← reassoc_of% L.tensorIso_comp X Y, Iso.hom_inv_id, Category.comp_id]
   refine ⟨(L.tensorIso X Y).inv ≫ (f' ⊗ₘ g') ≫ (L.tensorIso X' Y').hom, ?_⟩
   -- Both sides agree after the tensor comparisons of `W` and `L`.
   rw [← cancel_epi (W.map (L.tensorIso X Y).hom), ← cancel_epi (μ W _ _), ← W.map_comp,
