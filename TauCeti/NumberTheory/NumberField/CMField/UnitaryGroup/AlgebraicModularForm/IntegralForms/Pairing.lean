@@ -7,7 +7,6 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicModularForm.InnerProduct
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicModularForm.IntegralForms
-import TauCeti.Data.Matrix.DotProduct
 
 /-!
 # Integrality of the class pairing on integral algebraic modular forms
@@ -17,9 +16,7 @@ an ultrametric normed field over `ℚ_[p]` (for instance `ℂ → ℂ_[p]`). Let
 unitary point of the standard definite space. If a Weyl-coordinate vector `u` has gauge at most `1`
 at `g` for `j ∘ conj` and `v` has gauge at most `1` at `g` for `j`, then `‖j ⟪u, v⟫_ℂ‖ ≤ 1`
 (`TauCeti.finiteAdelicUnitaryGroup.norm_map_inner_le_one_of_weylGauge`, for any finite family of
-complex embeddings of `E`). This combines
-`TauCeti.finiteAdelicUnitaryGroup.padicComponents_inv_comp_conj` with
-`TauCeti.DualWeylModule.norm_dotProduct_prodGramMatrix_mulVec_le_one`.
+complex embeddings of `E`).
 
 Consequently, let `φ` be integral for `j ∘ conj` and `φ'` integral for `j`, at a common base point
 (`TauCeti.CMType.integralFormsAt`; the base point `1` is the condition of gauge at most `1`
@@ -32,8 +29,6 @@ character `χ` of `K`, the unweighted class inner product satisfies `‖j ⟪φ,
 
 ## Main results
 
-* `TauCeti.finiteAdelicUnitaryGroup.norm_map_inner_le_one_of_weylGauge`: `‖j ⟪u, v⟫_ℂ‖ ≤ 1` for
-  Weyl vectors of gauge at most `1` at `g` for `j ∘ conj` and `j`.
 * `TauCeti.CMType.norm_map_inner_le_one_of_mem_integralFormsAt`: `‖j ⟪φ g, φ' g⟫_ℂ‖ ≤ 1` for every
   `g`, for `φ` and `φ'` integral at a common base point for `j ∘ conj` and `j`.
 * `TauCeti.CMType.norm_map_nsmul_doubleCosetClassSum_inner_le_one`: `‖j (A • S_{Γ,K}(⟪φ, φ'⟫))‖ ≤ 1`
@@ -43,8 +38,7 @@ character `χ` of `K`, the unweighted class inner product satisfies `‖j ⟪φ,
 
 ## Provenance
 
-Adapted from `New.gramForm_mem_embValRing` and
-`New.LevelPlaces.LevelForm.norm_nsmul_inner_le_one` in
+Adapted from `New.LevelPlaces.LevelForm.norm_nsmul_inner_le_one` in
 `src/Lib/Adelic/AutomorphicForms/PAdicGauge.lean` of
 [grh-lean](https://github.com/lsernau/grh-lean) at commit
 `72fead102f663d5c7a407964a13dc0cf9d977207` (Apache 2.0, Copyright 2026 Anthropic, PBC),
@@ -54,41 +48,15 @@ and character.
 
 public section
 
-open Matrix NumberField Representation TauCeti.DualWeylModule
+open NumberField Representation TauCeti.DualWeylModule
 open TauCeti.finiteAdelicUnitaryGroup
 open scoped InnerProductSpace
 
-namespace TauCeti
+namespace TauCeti.CMType
 
 variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {n : ℕ} {F : Type*} [NormedField F]
-  (p : ℕ) [Fact p.Prime] [NormedAlgebra ℚ_[p] F] (j : ℂ →+* F)
-
-/-- **Pointwise pairing integrality.** Let `φ τ : E → ℂ` be a finite family of embeddings, along
-which finite adelic unitary points are read. If `u` has Weyl gauge at most `1` at `g` for
-`j ∘ conj` and `v` has Weyl gauge at most `1` at `g` for `j`, then `‖j ⟪u, v⟫_ℂ‖ ≤ 1`. -/
-theorem finiteAdelicUnitaryGroup.norm_map_inner_le_one_of_weylGauge {T : Type*} [Fintype T]
-    [DecidableEq T] (φ : T → E →+* ℂ) {μ : T → YoungDiagram}
-    [∀ τ, DecidableEq (BoundedSSYT n (μ τ))] {e : T → ℤ}
-    {g : finiteAdelicUnitaryGroup E (Fin n)} {u v : WeylCoord (fun _ : T ↦ n) μ}
-    (hu : weylGauge (N := fun _ ↦ n) (j.comp (starRingEnd ℂ)) μ e
-      (padicComponents p fun τ ↦ (j.comp (starRingEnd ℂ)).comp (φ τ)) g u.coords ≤ 1)
-    (hv : weylGauge (N := fun _ ↦ n) j μ e
-      (padicComponents p fun τ ↦ j.comp (φ τ)) g v.coords ≤ 1) :
-    ‖j ⟪u, v⟫_ℂ‖ ≤ 1 := by
-  have : IsUltrametricDist F := .of_normedAlgebra ℚ_[p]
-  have hstar : j ∘ star u.coords = j.comp (starRingEnd ℂ) ∘ u.coords := by
-    ext T
-    simp only [Function.comp_apply, Pi.star_apply, RingHom.comp_apply, starRingEnd_apply]
-  rw [WeylCoord.inner_eq, RingHom.map_dotProduct_mulVec, prodGramMatrix_map,
-    WeylCoord.toCoords_apply, WeylCoord.toCoords_apply, hstar]
-  exact norm_dotProduct_prodGramMatrix_mulVec_le_one
-    (fun τ ↦ padicComponents_inv_comp_conj p j φ g τ) hu hv
-
-namespace CMType
-
-variable (Φ : CMType E) [DecidableEq (InfinitePlace E)]
-
-variable [IsUltrametricDist F]
+  [IsUltrametricDist F] (p : ℕ) [Fact p.Prime] [NormedAlgebra ℚ_[p] F] (j : ℂ →+* F)
+  (Φ : CMType E) [DecidableEq (InfinitePlace E)]
 
 local notation "X" => FramedHermitianSpace.standard E (Fin n)
 local notation "ρ" => Φ.schurWeightRep n
@@ -151,6 +119,4 @@ theorem norm_map_levelClassInnerProductSpace_inner_le_one
     RingHom.mem_integralScalarSubring.mpr <|
       Φ.norm_map_inner_le_one_of_mem_integralFormsAt p j hφ hφ' q.out
 
-end CMType
-
-end TauCeti
+end TauCeti.CMType

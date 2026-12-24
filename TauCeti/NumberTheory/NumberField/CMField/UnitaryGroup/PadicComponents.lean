@@ -10,6 +10,8 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IntegralOn
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.PadicEmbedding
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gauge
+public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.InnerProduct
+import TauCeti.Data.Matrix.DotProduct
 import TauCeti.NumberTheory.NumberField.CMField.PadicEmbedding
 
 /-!
@@ -25,7 +27,9 @@ read at `τ` in the invertible matrices over the closed unit ball of `F` exactly
 at the prime that `σ τ` induces. Hence the gauge does not change when a rational point moves both
 the point and the vector, or when the point is multiplied on the right by a point integral above
 `p`; and at a point integral above `p` the gauge is at most `1` exactly when all coordinates have
-norm at most `1`.
+norm at most `1`. For embeddings that factor through `j : ℂ → F`, two Weyl vectors of gauge at most
+`1` at the same point, the first for `j ∘ conj` and the second for `j`, have a Hermitian inner
+product `z` with `‖j z‖ ≤ 1`.
 
 ## Main definitions
 
@@ -47,13 +51,16 @@ norm at most `1`.
   rational points and under points integral above `p`.
 * `TauCeti.finiteAdelicUnitaryGroup.weylGauge_padicComponents_le_one_iff`: gauge at most `1` at a
   point integral above `p`.
+* `TauCeti.finiteAdelicUnitaryGroup.norm_map_inner_le_one_of_weylGauge`: `‖j ⟪u, v⟫_ℂ‖ ≤ 1` for
+  Weyl vectors `u`, `v` of gauge at most `1` at `g` for `j ∘ conj` and `j`.
 
 ## Provenance
 
 This follows the adelic homomorphism in `New.weylGauge`, and `New.integralAbove`, of
 `src/Lib/Adelic/AutomorphicForms/SmoothAlgebraicForms.lean`, and `New.adeleExtension_mem_intGL`,
-`New.weylGauge_embFin`, `New.weylGauge_mul_of_mem_integralAbove`, `New.weylGauge_le_one_iff` and
-`New.map_inv_weightEmbedding_comp_conj` of `src/Lib/Adelic/AutomorphicForms/PAdicGauge.lean`, in
+`New.weylGauge_embFin`, `New.weylGauge_mul_of_mem_integralAbove`, `New.weylGauge_le_one_iff`,
+`New.map_inv_weightEmbedding_comp_conj` and `New.gramForm_mem_embValRing` of
+`src/Lib/Adelic/AutomorphicForms/PAdicGauge.lean`, in
 [lsernau/grh-lean](https://github.com/lsernau/grh-lean) (Apache 2.0, Copyright 2026 Anthropic,
 PBC) at revision `72fead102f663d5c7a407964a13dc0cf9d977207`.
 -/
@@ -61,6 +68,7 @@ PBC) at revision `72fead102f663d5c7a407964a13dc0cf9d977207`.
 public section
 
 open IsDedekindDomain Matrix NumberField TauCeti.DualWeylModule
+open scoped InnerProductSpace
 
 namespace TauCeti.finiteAdelicUnitaryGroup
 
@@ -178,5 +186,24 @@ theorem weylGauge_padicComponents_finiteRationalEmbedding_mul (φ : T → E →+
   refine weylGauge_mul_apply_of_comp_eq (N := fun _ ↦ n) _ g ?_
   rw [h, prodSchurRep_map (N := fun _ ↦ n), GeneralLinearGroup.val_map_apply]
   exact funext fun A ↦ RingHom.map_mulVec j _ ξ A
+
+/-- **Pointwise pairing integrality.** Let `φ τ : E → ℂ` be a finite family of embeddings, along
+which finite adelic unitary points are read. If `u` has Weyl gauge at most `1` at `g` for
+`j ∘ conj` and `v` has Weyl gauge at most `1` at `g` for `j`, then `‖j ⟪u, v⟫_ℂ‖ ≤ 1`. -/
+theorem norm_map_inner_le_one_of_weylGauge (j : ℂ →+* F) (φ : T → E →+* ℂ)
+    {g : finiteAdelicUnitaryGroup E (Fin n)} {u v : WeylCoord (fun _ : T ↦ n) μ}
+    (hu : weylGauge (N := fun _ ↦ n) (j.comp (starRingEnd ℂ)) μ e
+      (padicComponents p fun τ ↦ (j.comp (starRingEnd ℂ)).comp (φ τ)) g u.coords ≤ 1)
+    (hv : weylGauge (N := fun _ ↦ n) j μ e
+      (padicComponents p fun τ ↦ j.comp (φ τ)) g v.coords ≤ 1) :
+    ‖j ⟪u, v⟫_ℂ‖ ≤ 1 := by
+  have : IsUltrametricDist F := .of_normedAlgebra ℚ_[p]
+  have hstar : j ∘ star u.coords = j.comp (starRingEnd ℂ) ∘ u.coords := by
+    ext T
+    simp only [Function.comp_apply, Pi.star_apply, RingHom.comp_apply, starRingEnd_apply]
+  rw [WeylCoord.inner_eq, RingHom.map_dotProduct_mulVec, prodGramMatrix_map,
+    WeylCoord.toCoords_apply, WeylCoord.toCoords_apply, hstar]
+  exact norm_dotProduct_prodGramMatrix_mulVec_le_one
+    (fun τ ↦ padicComponents_inv_comp_conj p j φ g τ) hu hv
 
 end TauCeti.finiteAdelicUnitaryGroup
