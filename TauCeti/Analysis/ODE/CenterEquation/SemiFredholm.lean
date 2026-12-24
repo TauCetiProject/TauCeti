@@ -9,7 +9,6 @@ public import Mathlib.Analysis.Normed.Algebra.Exponential
 public import Mathlib.Analysis.Normed.Operator.Compact.Basic
 public import TauCeti.Analysis.ODE.CenterEquation.LinearizedOperator
 public import TauCeti.Analysis.ODE.CenterEquation.Localization
-import Mathlib.Analysis.Asymptotics.SpecificAsymptotics
 import Mathlib.Analysis.InnerProductSpace.Semisimple
 import TauCeti.Analysis.Normed.Group.Bounded
 import TauCeti.Analysis.Normed.Operator.Compact.Estimate
@@ -255,7 +254,8 @@ theorem exists_forall_norm_le_mul_norm_linearizedCLM_add_ofVelocity [CompleteSpa
       ‖(ofVelocity v c a hv hne hc).windowCLM q (Ioo (-T) T) x‖) := by
   -- `B` is bounded, being continuous with limits at both ends
   obtain ⟨L, hL⟩ := hB.continuous.exists_forall_norm_le_of_tendsto hbot htop
-  have hv' : deriv v =O[atBot] v := deriv_isBigO_of_apply_eq_neg_deriv hL hBv atBot
+  have hv' : deriv v =O[atBot] v :=
+    deriv_isBigO_of_apply_eq_neg_deriv (.of_forall hL) (.of_forall hBv)
   obtain ⟨b, C, -, h⟩ := exists_forall_eLpNorm_sqrt_tailWeight_smul_add_le_of_dichotomy_atBot
     (a := a) (hv.differentiable (by simp)) (.of_forall hne) hv' hc hB.continuous hbot hs' hu' hα'
     hAP' hq.le
