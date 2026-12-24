@@ -94,6 +94,8 @@ points `w · μ` on a coadjoint orbit of `U(n)` through a point `μ` on a wall o
   subgroup of `TauCeti.levelParabolicSet f` is the stabilizer `TauCeti.fiberSubgroup f`.
 * `TauCeti.isMinimalCosetRep_levelParabolicSet_iff`: its minimal coset representatives are the
   permutations strictly increasing on every level set of `f`.
+* `TauCeti.natCard_perm_strictMonoOn_levels_mul_prod_factorial`: multiplied by the factorials of
+  the sizes of the level sets, the number of these permutations is `n!`.
 * `TauCeti.permCoxeterSystem_length_eq_card_of_isMinimalCosetRep_levelParabolicSet` and
   `TauCeti.card_filter_lt_and_lt_add_permCoxeterSystem_length`: such a representative `w` has
   length `#{(x, y) | f x < f y, w y < w x}`, and the pairs with `f x < f y` kept in order by `w`
@@ -109,6 +111,11 @@ points `w · μ` on a coadjoint orbit of `U(n)` through a point `μ` on a wall o
   Proposition 2.4.8.
 * M. Geck and G. Pfeiffer, *Characters of Finite Coxeter Groups and Iwahori-Hecke Algebras*,
   OUP (2000), Section 2.1.
+* AxiomMath/EnumerativeCombinatorics, `EnumerativeCombinatorics/Permutation/DescentSet.lean`, commit
+  `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa` (Colin Defant, Apache-2.0): the statement of
+  `TauCeti.natCard_perm_strictMonoOn_levels_mul_prod_factorial` follows
+  `card_block_increasing_mul_prod_factorial` there; the proof here is by the factorization along a
+  parabolic subgroup.
 -/
 
 public section
@@ -626,6 +633,19 @@ theorem isMinimalCosetRep_levelParabolicSet_iff (hf : Monotone f) {w : Equiv.Per
       exact (ih a c rfl hac).trans
         (lt_of_isMinimalCosetRep_levelParabolicSet_of_val_eq_succ hw (by simp [c]; omega)
           (hac.symm.trans hfab))
+
+/-- **The number of permutations increasing on blocks**, with denominators cleared: for a monotone
+labelling `f` of `Fin n`, the permutations strictly increasing on every level set of `f`, multiplied
+by the factorials of the sizes of the level sets, number `n!`. They are the minimal coset
+representatives of the stabilizer of `f`. -/
+theorem natCard_perm_strictMonoOn_levels_mul_prod_factorial [Fintype α] [DecidableEq α]
+    (hf : Monotone f) :
+    Nat.card {w : Equiv.Perm (Fin n) // ∀ ⦃a b : Fin n⦄, a < b → f a = f b → w a < w b} *
+      ∏ i, (#{a | f a = i}).factorial = n.factorial := by
+  simp only [← isMinimalCosetRep_levelParabolicSet_iff hf]
+  rw [← natCard_fiberSubgroup, ← parabolic_levelParabolicSet_eq_fiberSubgroup hf, ← Nat.card_prod,
+    Nat.card_congr ((permCoxeterSystem n).minimalCosetRepProdParabolicEquiv _), Nat.card_perm,
+    Nat.card_fin]
 
 /-- **The length of a minimal coset representative.** If `w` is a minimal coset representative for
 the stabilizer of a monotone `f`, its inversions are the pairs `x < y` reversed by `w` on which `f`
