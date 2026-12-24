@@ -47,40 +47,17 @@ theorem ae_tendsto_visitCount_div_of_ae_tendsto_dirac {y : α} {r : ℝ}
       Tendsto (fun n => (visitCount (shift α x) y n : ℝ) / n) atTop
         (𝓝 (if Function.hittingAfter x {y} 0 ≠ ⊤ then r else 0)) := by
   classical
-  let σ := successiveVisit (fun n (x : ℕ → α) => x n) y 0
-  have hσ : IsStoppingTime (Filtration.piLE (X := fun _ : ℕ => α)) σ :=
-    Filtration.adapted_piLE.isStoppingTime_successiveVisit (measurableSet_singleton y) 0
-  have hθ : Measurable (stoppedValue (fun n => (shift α)^[n]) σ) :=
-    measurable_stoppedValue_of_countable (fun n => measurable_shift_iterate n) hσ.measurable'
-  have hB : MeasurableSet {x : ℕ → α |
-      Tendsto (fun n => (visitCount x y n : ℝ) / n) atTop (𝓝 r)} :=
-    measurableSet_tendsto (𝓝 r) fun n =>
-      (Measurable.of_discrete.comp
-        (measurable_visitCount y n (measurableSet_singleton y))).div_const _
-  -- On entrance, the stopped future has a point-started law, scaled by the entrance mass.
-  have hlaw :=
-    markovChainLaw_restrict_map_successiveVisit_eq_smul ν κ (measurableSet_singleton y) 0
   have hy' : ∀ᵐ x ∂markovChainLaw (dirac y) κ,
       Tendsto (fun n => (visitCount x y n : ℝ) / n) atTop (𝓝 r) :=
     hy.mono fun x hx => (tendsto_visitCount_shift_iterate_div_iff x y 1 r).1 hx
-  have hfuture : ∀ᵐ x ∂(markovChainLaw ν κ).restrict {x | σ x ≠ ⊤},
-      Tendsto (fun n => (visitCount (stoppedValue (fun n => (shift α)^[n]) σ x) y n : ℝ) / n)
-        atTop (𝓝 r) := by
-    apply (ae_map_iff hθ.aemeasurable hB).1
-    rw [hlaw]
-    exact ae_smul_measure hy' _
-  have hS : MeasurableSet {x | σ x ≠ ⊤} :=
-    measurableSet_setOf_successiveVisit_ne_top (fun n => measurable_pi_apply n)
-      (measurableSet_singleton y) 0
-  filter_upwards [(ae_restrict_iff' hS).1 hfuture] with x hx
+  -- After its first entrance to `y`, the path behaves as the chain started at `y`.
+  filter_upwards [ae_shift_iterate_of_hittingAfter_eq ν κ (measurableSet_singleton y) hy']
+    with x hx
   by_cases hhit : Function.hittingAfter x {y} 0 ≠ ⊤
   · rw [ite_eq_left hhit]
-    have hfin : σ x ≠ ⊤ := by simpa only [σ, successiveVisit_zero] using hhit
-    obtain ⟨n, hn⟩ := WithTop.ne_top_iff_exists.mp hfin
-    have htail := hx hfin
-    simp only [stoppedValue, ← hn, WithTop.untopD_coe] at htail
+    obtain ⟨n, hn⟩ := WithTop.ne_top_iff_exists.mp hhit
     exact (tendsto_visitCount_shift_iterate_div_iff x y 1 r).2
-      ((tendsto_visitCount_shift_iterate_div_iff x y n r).1 htail)
+      ((tendsto_visitCount_shift_iterate_div_iff x y n r).1 (hx n hn.symm))
   · -- A path that never enters `y` has every occupation count equal to zero.
     rw [ite_eq_right hhit]
     have hnever : ∀ n, x n ≠ y := by
