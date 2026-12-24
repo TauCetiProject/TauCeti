@@ -8,9 +8,7 @@ module
 public import TauCeti.Statistics.Bayes.LinearGaussian.MAP
 public import TauCeti.Statistics.Bayes.Posterior
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
-import TauCeti.Analysis.Matrix.EuclideanLin
 import TauCeti.Analysis.Matrix.GramFactorization
-import TauCeti.LinearAlgebra.Matrix.QuadraticForm
 import TauCeti.MeasureTheory.Measure.Tilted
 import TauCeti.Probability.Distributions.Gaussian.Affine
 import TauCeti.Probability.Distributions.Gaussian.Density
