@@ -128,20 +128,6 @@ theorem partitionFunction_eq_zero_of_apply_zero_eq_zero {w : ℕ → ℝ≥0∞}
   rw [weight_def]
   exact List.prod_eq_zero (List.mem_map.2 ⟨0, hleaf, h⟩)
 
-/-- When `w` charges no positive integer, the partition function at every size `n ≠ 1` vanishes,
-since a tree with at least two vertices has a vertex with a child. At `n = 1` it is `w 0`. -/
-theorem partitionFunction_eq_zero_of_forall_ne_zero_apply_eq_zero {w : ℕ → ℝ≥0∞}
-    (h : ∀ k ≠ 0, w k = 0) {n : ℕ} (hn : n ≠ 1) : partitionFunction w n = 0 := by
-  rw [partitionFunction_def, tsum_eq_zero_iff]
-  rintro ⟨t, ht⟩
-  have hsum := t.sum_degrees_add_one
-  obtain ⟨k, hk, hk0⟩ : ∃ k ∈ t.degrees, k ≠ 0 := by
-    by_contra! h0
-    have := List.sum_eq_zero h0
-    lia
-  rw [weight_def]
-  exact List.prod_eq_zero (List.mem_map.2 ⟨k, hk, h k hk0⟩)
-
 /-- When `w` charges only multiples of `d`, the partition function vanishes at every size not
 congruent to `1` modulo `d`, since a tree with `n` vertices has `n - 1` edges. For `d = 0`, the
 weights charge at most `0`, and the only size left is `1`. -/
@@ -153,6 +139,14 @@ theorem modEq_one_of_partitionFunction_ne_zero {w : ℕ → ℝ≥0∞} {d n : �
     List.dvd_sum fun k hk ↦ h k fun hk0 ↦ ht (weight_eq_zero_iff.2 ⟨k, hk, hk0⟩)
   rw [← t.sum_degrees_add_one]
   exact Nat.add_modEq_right_iff.2 hdvd
+
+/-- When `w` charges no positive integer, the partition function at every size `n ≠ 1` vanishes,
+since a tree with at least two vertices has a vertex with a child. At `n = 1` it is `w 0`. -/
+theorem partitionFunction_eq_zero_of_forall_ne_zero_apply_eq_zero {w : ℕ → ℝ≥0∞}
+    (h : ∀ k ≠ 0, w k = 0) {n : ℕ} (hn : n ≠ 1) : partitionFunction w n = 0 := by
+  by_contra h0
+  exact hn (Nat.modEq_zero_iff.1 (modEq_one_of_partitionFunction_ne_zero
+    (fun k hk ↦ zero_dvd_iff.2 (not_imp_comm.1 (h k) hk)) h0))
 
 /-- Tilting the weights by `a * b ^ k` multiplies the weight of a tree with `n` vertices by
 `a ^ n * b ^ (n - 1)`: one factor `a` for each vertex and one factor `b` for each edge. -/

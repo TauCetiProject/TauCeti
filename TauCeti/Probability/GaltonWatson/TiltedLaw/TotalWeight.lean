@@ -10,6 +10,7 @@ public import TauCeti.Probability.GaltonWatson.TiltedLaw.Basic
 public import TauCeti.Probability.GaltonWatson.Tree
 
 import TauCeti.Analysis.Analytic.ENNRealSeries
+import TauCeti.MeasureTheory.Measure.Dirac
 import TauCeti.Probability.GaltonWatson.GenerationSize
 import TauCeti.Probability.ProductMeasure
 
@@ -113,9 +114,7 @@ theorem offspringMean_tiltedLaw_le_one_iff_eq_totalWeight (h0 : w 0 ≠ 0)
   -- The tilted law charges `0`, so it is not the point mass at `1`.
   have h1 : tiltedLaw w z {1} ≠ 1 := by
     intro h
-    have hcompl := (prob_compl_eq_zero_iff (measurableSet_singleton 1)).2 h
-    have hmass :=
-      measure_mono_null (Set.singleton_subset_iff.2 (by simp : 0 ∈ ({1} : Set ℕ)ᶜ)) hcompl
+    have hmass := congrArg (· {0}) (eq_dirac_of_measure_singleton_eq_one h)
     simp [hz, h0, hz'] at hmass
   rw [← and_iff_left h1 (a := _ ≤ _), ← ae_isFinite_bgwLaw_iff,
     ae_iff_prob_eq_one (measurableSet_setOfPred.1 LocallyFiniteTree.measurableSet_setOf_isFinite),

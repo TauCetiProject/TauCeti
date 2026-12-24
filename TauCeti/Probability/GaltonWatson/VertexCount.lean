@@ -12,6 +12,7 @@ public import Mathlib.Algebra.Order.Antidiag.Pi
 public import Mathlib.Probability.Distributions.Geometric
 import TauCeti.Probability.Distributions.Geometric.Basic
 import TauCeti.Probability.Independence.ConvolutionPower
+import TauCeti.Probability.ProductMeasure
 
 /-!
 # The number of vertices of a Bienaymé–Galton–Watson tree
@@ -214,15 +215,17 @@ theorem bgwLaw_vertexCount_ne_zero_iff (ν : Measure ℕ) [IsProbabilityMeasure 
   simp [Finset.prod_eq_zero_iff]
 
 /-- **The span condition, necessity.** If the BGW tree has `n` vertices with positive probability,
-then `n ≡ 1` modulo the span of the offspring law (Janson, Corollary 14.6). -/
-theorem modEq_offspringSpan_of_bgwLaw_vertexCount_ne_zero {ν : Measure ℕ}
-    [IsProbabilityMeasure ν] {n : ℕ}
+then `n ≡ 1` modulo the span of the offspring law (Janson, Corollary 14.6). When `ν` is not a
+probability measure, `bgwLaw ν` is the zero measure and the hypothesis fails. -/
+theorem modEq_offspringSpan_of_bgwLaw_vertexCount_ne_zero {ν : Measure ℕ} {n : ℕ}
     (h : bgwLaw ν {T : LocallyFiniteTree | T.vertexCount = n} ≠ 0) :
     n ≡ 1 [MOD ν.offspringSpan] := by
-  obtain ⟨x, hx, hν⟩ := (bgwLaw_vertexCount_ne_zero_iff ν).1 h
-  have hdvd : ν.offspringSpan ∣ ∑ i, x i := Finset.dvd_sum fun i _ ↦ offspringSpan_dvd (hν i)
-  rw [← hx]
-  simpa using (Nat.modEq_zero_iff_dvd.2 hdvd).add_right 1
+  have : IsProbabilityMeasure ν := by
+    by_contra hν
+    simp [bgwLaw_def, TauCeti.MeasureTheory.Measure.infinitePi_of_not_isProbabilityMeasure
+      (μ := fun _ : List ℕ ↦ ν) fun hμ ↦ hν (hμ [])] at h
+  rw [bgwLaw_vertexCount] at h
+  exact PlaneTree.modEq_one_of_partitionFunction_ne_zero (fun _ hk ↦ offspringSpan_dvd hk) h
 
 /-- **The span condition, sufficiency.** If `ν {0} ≠ 0`, then the BGW tree has `d * j + 1` vertices
 with positive probability for all large `j`, where `d` is the span of the offspring law `ν`
