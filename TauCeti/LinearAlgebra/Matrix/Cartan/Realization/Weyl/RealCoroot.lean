@@ -464,7 +464,7 @@ include hoff hzero in
 theorem convex_titsCone : Convex K (R.titsCone (diag_map_intCast hdiag)) :=
   let C : ConvexCone K (Dual K H) :=
     { carrier := R.titsCone (diag_map_intCast hdiag)
-      smul_mem' := fun _ hc _ hlam ↦ R.smul_mem_titsCone _ hlam hc.le
+      smul_mem' := fun _ hc _ hlam ↦ R.smul_mem_titsCone_of_nonneg _ hlam hc.le
       add_mem' := fun _ hlam _ hμ ↦ R.add_mem_titsCone hdiag hoff hzero hlam hμ }
   C.convex
 

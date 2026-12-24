@@ -92,7 +92,7 @@ variable {B : Matrix I I K} (R : CartanRealization B H)
   [Preorder K] [PosMulMono K] (hA : ∀ i, B i i = 2)
 
 /-- Nonnegative multiples of weights in the Tits cone lie in the Tits cone. -/
-theorem smul_mem_titsCone {lam : Dual K H} (hlam : lam ∈ R.titsCone hA)
+theorem smul_mem_titsCone_of_nonneg {lam : Dual K H} (hlam : lam ∈ R.titsCone hA)
     {c : K} (hc : 0 ≤ c) : c • lam ∈ R.titsCone hA := by
   obtain ⟨w, hw⟩ := (R.mem_titsCone_iff _).mp hlam
   refine (R.mem_titsCone_iff _).mpr ⟨w, R.isDominant_iff.mpr fun k ↦ ?_⟩
