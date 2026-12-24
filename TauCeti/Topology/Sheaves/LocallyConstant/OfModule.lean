@@ -112,6 +112,7 @@ theorem ext {x y : compactOpensSections X Λ M U} (h : ∀ W, x.val W = y.val W)
   Subtype.ext (funext h)
 
 /-- The coordinate of a section at `W` lies in `1_W·M`. -/
+@[simp]
 theorem charFn_smul_apply_self (x : compactOpensSections X Λ M U)
     (W : {W : CompactOpens X // (W : Set X) ⊆ U}) : W.val.charFn Λ • x.val W = x.val W := by
   rw [x.property W W.val]
@@ -131,15 +132,13 @@ theorem ext_of_cover [PrespectralSpace X] {ι : Type*} {U' : ι → Opens X} (hU
     (h : ∀ (W : {W : CompactOpens X // (W : Set X) ⊆ U}) (i : ι), (W.val : Set X) ⊆ U' i →
       x.val W = y.val W) : x = y := by
   ext W
-  rw [← sub_eq_zero]
-  refine eq_zero_of_forall_charFn_smul_eq_zero (Λ := Λ) (W := W.val)
+  refine eq_of_forall_charFn_smul_eq
     (fun _ hz ↦ CompactOpens.exists_le_and_subset_of_mem_iSup (fun _ hy ↦ hU (W.property hy)) hz)
-    ?_ ?_
-  · rw [smul_sub, charFn_smul_apply_self, charFn_smul_apply_self]
-  · rintro V ⟨hVW, i, hVU⟩
-    let V' : {W : CompactOpens X // (W : Set X) ⊆ U} := ⟨V, fun _ hz ↦ W.property (hVW hz)⟩
-    rw [smul_sub, charFn_smul_apply_of_le x (V := V') hVW, charFn_smul_apply_of_le y (V := V') hVW,
-      h V' i hVU, sub_self]
+    (charFn_smul_apply_self x W) (charFn_smul_apply_self y W) ?_
+  rintro V ⟨hVW, i, hVU⟩
+  let V' : {W : CompactOpens X // (W : Set X) ⊆ U} := ⟨V, fun _ hz ↦ W.property (hVW hz)⟩
+  rw [charFn_smul_apply_of_le x (V := V') hVW, charFn_smul_apply_of_le y (V := V') hVW,
+    h V' i hVU]
 
 /-- Restriction of sections from `U` to an open `U' ⊆ U`. -/
 def restrict {U' : Opens X} (h : U' ≤ U) :
@@ -380,13 +379,9 @@ private theorem exists_isGlued {W : CompactOpens X} (hW : (W : Set X) ⊆ (iSup 
 omit hs in
 /-- A gluing over a compact open inside the union of the cover is unique. -/
 private theorem IsGlued.unique {W : CompactOpens X} (hW : (W : Set X) ⊆ (iSup U : Opens X))
-    {m m' : M} (hm : IsGlued s W m) (hm' : IsGlued s W m') : m = m' := by
-  rw [← sub_eq_zero]
-  refine eq_zero_of_forall_charFn_smul_eq_zero (Λ := Λ) (W := W)
-    (fun _ hx ↦ CompactOpens.exists_le_and_subset_of_mem_iSup hW hx) ?_ ?_
-  · rw [smul_sub, hm.1, hm'.1]
-  · rintro V ⟨hVW, i, hVU⟩
-    rw [smul_sub, hm.2 i V hVU hVW, hm'.2 i V hVU hVW, sub_self]
+    {m m' : M} (hm : IsGlued s W m) (hm' : IsGlued s W m') : m = m' :=
+  eq_of_forall_charFn_smul_eq (fun _ hx ↦ CompactOpens.exists_le_and_subset_of_mem_iSup hW hx)
+    hm.1 hm'.1 fun V ⟨hVW, i, hVU⟩ ↦ by rw [hm.2 i V hVU hVW, hm'.2 i V hVU hVW]
 
 /-- A family of sections over a cover that agree at every compact open inside two members glues
 to a section over the union. -/
@@ -432,10 +427,14 @@ theorem isSheaf_compactOpensPresheaf [PrespectralSpace X] :
   intro ι U s hs
   simp only [TopCat.Presheaf.IsCompatible, compactOpensPresheaf_map_apply] at hs
   obtain ⟨x, hx⟩ := compactOpensSections.exists_restrict_eq (s := s) fun i j W hi hj ↦
-    congrArg (fun y ↦ y.val ⟨W, fun _ hx ↦ ⟨hi hx, hj hx⟩⟩) (hs i j)
+    (compactOpensSections.restrict_apply inf_le_left (s i) ⟨W, fun _ hx ↦ ⟨hi hx, hj hx⟩⟩).symm
+      |>.trans ((congrArg (fun y ↦ y.val ⟨W, fun _ hx ↦ ⟨hi hx, hj hx⟩⟩) (hs i j)).trans
+        (compactOpensSections.restrict_apply inf_le_right (s j) _))
   refine ⟨x, hx, fun y hy ↦ compactOpensSections.ext_of_cover le_rfl fun W i hWi ↦ ?_⟩
   simp only [TopCat.Presheaf.IsGluing, compactOpensPresheaf_map_apply] at hy
-  exact congrArg (fun z ↦ z.val ⟨W, hWi⟩) ((hy i).trans (hx i).symm)
+  exact (compactOpensSections.restrict_apply (le_iSup U i) y ⟨W, hWi⟩).symm.trans
+    ((congrArg (fun z ↦ z.val ⟨W, hWi⟩) ((hy i).trans (hx i).symm)).trans
+      (compactOpensSections.restrict_apply (le_iSup U i) x ⟨W, hWi⟩))
 
 variable [PrespectralSpace X]
 
@@ -544,6 +543,10 @@ def compactOpensSheafFunctorCompGlobalSectionsIso :
       completePartFunctor X Λ :=
   NatIso.ofComponents (fun M ↦ globalSectionsCompactOpensSheafIso X Λ M) fun f ↦ by
     ext x
+    -- Intended defeq: `globalSectionsLocallyConstant`, `sheafCompose` with `restrictScalars`,
+    -- `compactOpensSheafSectionsEquiv` and `toModuleIso` leave the underlying families unchanged,
+    -- so the square is `compactOpensSectionsTopEquiv_map`. Their simp lemmas state the section
+    -- with different (only definitionally equal) carriers, so they cannot rewrite this goal.
     exact compactOpensSectionsTopEquiv_map f.hom x
 
 end Sheaf

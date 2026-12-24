@@ -164,6 +164,14 @@ theorem eq_zero_of_forall_charFn_smul_eq_zero {W : CompactOpens T} {P : CompactO
   rw [← hm, ← CompactOpens.charFn_mul_charFn_of_le Λ hle, mul_smul,
     charFn_finsetSup_smul_eq_zero fun V _ ↦ h V.val V.property, smul_zero]
 
+/-- Two vectors supported on a compact open `W` are equal if `1_V` acts on them alike for every
+compact open `V` in some family covering `W`. -/
+theorem eq_of_forall_charFn_smul_eq {W : CompactOpens T} {P : CompactOpens T → Prop}
+    (hP : ∀ x ∈ W, ∃ V, P V ∧ x ∈ V) {m m' : M} (hm : W.charFn Λ • m = m)
+    (hm' : W.charFn Λ • m' = m') (h : ∀ V, P V → V.charFn Λ • m = V.charFn Λ • m') : m = m' :=
+  sub_eq_zero.1 <| eq_zero_of_forall_charFn_smul_eq_zero (Λ := Λ) hP (by rw [smul_sub, hm, hm'])
+    fun V hV ↦ by rw [smul_sub, h V hV, sub_self]
+
 /-- Vectors over compact opens `A` and `B` that agree over `A ∩ B` glue to a vector over
 `A ∪ B`: if `1_A • a = a`, `1_B • b = b` and `1_B • a = 1_A • b`, some `c` with
 `1_(A ∪ B) • c = c` has `1_A • c = a` and `1_B • c = b`, namely `c = a + b - 1_A • b`. -/
