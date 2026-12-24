@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Module.Lattice.Dedekind
+public import TauCeti.Algebra.Module.Lattice.Prufer
+public import Mathlib.RingTheory.DedekindDomain.Basic
+import TauCeti.RingTheory.PruferDomain.Dedekind
 public import TauCeti.Algebra.Module.Lattice.Family
 public import TauCeti.AlgebraicGeometry.Modules.Tilde.Basic
 
@@ -25,8 +27,9 @@ namespace TauCeti.AlgebraicGeometry
 
 universe u
 
-/-- The sheaf associated to a lattice over a Dedekind domain is finite locally free. -/
-theorem isFiniteLocallyFree_tilde_of_isLattice {R : CommRingCat.{u}} [IsDedekindDomain R]
+/-- The sheaf associated to a lattice over a Prüfer domain is finite locally free. -/
+theorem isFiniteLocallyFree_tilde_of_isLattice {R : CommRingCat.{u}}
+    [IsDomain R] [TauCeti.IsPruferDomain R]
     (K : Type*) [Field K] [Algebra R K] [FaithfulSMul R K]
     {V : Type u} [AddCommGroup V] [Module R V] [Module K V] [IsScalarTower R K V]
     (B : Submodule R V) [IsLattice K B] :

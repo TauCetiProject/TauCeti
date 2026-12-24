@@ -63,7 +63,7 @@ theorem mem_saturation_iInf_saturation_primeCompl (B : MaximalSpectrum R → Sub
     have hn : x ∉ saturation q.val.asIdeal.primeCompl (B q) :=
       hf.mem_toFinset.mp q.property
     have hd : p.asIdeal ≠ q.val.asIdeal := fun e ↦ hn (MaximalSpectrum.ext e ▸ hp)
-    obtain ⟨a, ha, b, hb, hab⟩ := Ideal.exists_mul_mem_of_isMaximal_of_ne_of_ne_bot hd (hx q)
+    obtain ⟨a, ha, b, hb, hab⟩ := Ideal.exists_mul_mem_of_isPrime_of_ne_of_ne_bot hd (hx q)
     refine ⟨a, ha, mem_saturation_iff.mpr ⟨b, hb, ?_⟩⟩
     rw [← mul_smul, mul_comm]
     exact mem_colon_singleton.mp hab
@@ -79,17 +79,17 @@ theorem mem_saturation_iInf_saturation_primeCompl (B : MaximalSpectrum R → Sub
 variable (K : Type*) [Field K] [Algebra R K] [IsFractionRing R K]
   [Module K V] [IsScalarTower R K V]
 
-include K in
-/-- The intersection recovers each prescribed local lattice. -/
+/-- The intersection recovers each prescribed localization of a spanning submodule. -/
 theorem saturation_iInf_saturation_primeCompl (B : MaximalSpectrum R → Submodule R V)
-    (hB : (Set.range B).Finite) [∀ p, IsFullLattice K (B p)] (p : MaximalSpectrum R) :
+    (hB : (Set.range B).Finite)
+    (hspan : ∀ p, span K (B p : Set V) = ⊤) (p : MaximalSpectrum R) :
     saturation p.asIdeal.primeCompl (⨅ q, saturation q.asIdeal.primeCompl (B q)) =
       saturation p.asIdeal.primeCompl (B p) := by
   refine le_antisymm ?_ fun x hx ↦
     mem_saturation_iInf_saturation_primeCompl B hB x (fun q ↦ ?_) p hx
   · exact ((saturation _).monotone (iInf_le _ p)).trans_eq ((saturation _).idempotent _)
   · obtain ⟨d, hd, hm⟩ := IsLattice.exists_ne_zero_smul_mem K (B q)
-      IsFullLattice.span_eq_top x
+      (hspan q) x
     intro he
     have h : d ∈ (B q).colon {x} := mem_colon_singleton.mpr hm
     rw [he] at h
@@ -147,7 +147,8 @@ theorem existsUnique_isFullLattice_saturation_primeCompl_eq
     · exact Set.mem_insert_of_mem _ (Set.mem_image_of_mem _ (by assumption))
   have : ∀ p, IsFullLattice K (B p) := fun p ↦ (hb p).1
   refine ⟨_, ⟨isFullLattice_iInf_saturation_primeCompl K B hB,
-    fun p ↦ (saturation_iInf_saturation_primeCompl K B hB p).trans (hb p).2⟩, ?_⟩
+    fun p ↦ (saturation_iInf_saturation_primeCompl K B hB
+      (fun _ ↦ IsFullLattice.span_eq_top) p).trans (hb p).2⟩, ?_⟩
   intro N hN
   rw [← iInf_saturation_primeCompl N]
   exact iInf_congr fun p ↦ (hN.2 p).trans (hb p).2.symm

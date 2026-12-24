@@ -25,7 +25,7 @@ Noetherian ring has only finitely many of those.
 
 ## Main results
 
-* `Ideal.exists_mul_mem_of_isMaximal_of_ne_of_ne_bot`: separate two distinct maximal ideals
+* `Ideal.exists_mul_mem_of_isPrime_of_ne_of_ne_bot`: separate two distinct prime ideals
   modulo a nonzero ideal in dimension at most one.
 
 * `Ideal.finite_setOfPred_isMaximal_and_le`: an ideal with semilocal quotient ring lies in only
@@ -55,10 +55,10 @@ theorem finite_setOfPred_isMaximal_and_le_of_ne_bot {R : Type*} [CommRing R] [Is
     have := hP.isPrime
     mem_minimalPrimes_of_ne_bot h𝔞 h𝔞P
 
-/-- Distinct maximal ideals separate denominators modulo any nonzero ideal in
+/-- Distinct prime ideals separate denominators modulo any nonzero ideal in
 dimension at most one. -/
-theorem exists_mul_mem_of_isMaximal_of_ne_of_ne_bot {R : Type*} [CommRing R]
-    [Ring.DimensionLEOne R] {p q : Ideal R} [p.IsMaximal] [q.IsMaximal]
+theorem exists_mul_mem_of_isPrime_of_ne_of_ne_bot {R : Type*} [CommRing R]
+    [Ring.DimensionLEOne R] {p q : Ideal R} [p.IsPrime] [q.IsPrime]
     (hpq : p ≠ q) {I : Ideal R} (hI : I ≠ ⊥) :
     ∃ a ∈ p.primeCompl, ∃ b ∈ q.primeCompl, a * b ∈ I := by
   by_contra h
@@ -69,8 +69,8 @@ theorem exists_mul_mem_of_isMaximal_of_ne_of_ne_bot {R : Type*} [CommRing R]
     exact h ⟨a, ha, b, hb, hx⟩
   obtain ⟨J, hj, hle, hdis⟩ := I.exists_le_prime_disjoint _ hd
   have hm := hj.isMaximal (ne_bot_of_le_ne_bot hI hle)
-  have he (P : Ideal R) [P.IsMaximal] (hp : P.primeCompl ≤ p.primeCompl ⊔ q.primeCompl) :
-      J = P := hm.eq_of_le (Ideal.IsMaximal.ne_top inferInstance) fun x hx ↦
+  have he (P : Ideal R) [P.IsPrime] (hp : P.primeCompl ≤ p.primeCompl ⊔ q.primeCompl) :
+      J = P := hm.eq_of_le Ideal.IsPrime.ne_top' fun x hx ↦
     by_contra fun hn ↦ Set.disjoint_left.mp hdis hx (hp hn)
   exact hpq ((he p le_sup_left).symm.trans (he q le_sup_right))
 
