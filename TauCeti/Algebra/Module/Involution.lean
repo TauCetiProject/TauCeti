@@ -452,9 +452,17 @@ def invariants : AddSubgroup M :=
 theorem mem_invariants {m : M} : m ∈ J.invariants ↔ J m = m :=
   Iff.rfl
 
+@[simp]
+theorem apply_coe_invariants (m : J.invariants) : J (m : M) = m :=
+  J.mem_invariants.1 m.property
+
 theorem range_norm_le_invariants : J.norm.range ≤ J.invariants := by
   rintro _ ⟨m, rfl⟩
   simp
+
+@[simp]
+theorem apply_coe_range_norm (m : J.norm.range) : J (m : M) = m :=
+  J.mem_invariants.1 (J.range_norm_le_invariants m.property)
 
 /-- The coinvariants of the involution: the quotient of `M` by the elements `m - J m`. -/
 abbrev Coinvariants : Type _ :=

@@ -266,6 +266,11 @@ theorem ofAddSubgroup_restriction :
     (ofAddSubgroup J S hS hnorm haction).restriction = S.subtype :=
   (rfl)
 
+@[simp]
+theorem Hom.coe_apply_ofAddSubgroup {Q : Type*} [AddCommMonoid Q] {Λ : J.FormParameter Q}
+    (f : Λ.Hom (ofAddSubgroup J S hS hnorm haction)) (x : Q) : (f x : M) = Λ.restriction x := by
+  simpa using f.restriction_map x
+
 end ofAddSubgroup
 
 /-- The symmetric form parameter, on the invariants of the involution. -/
@@ -372,6 +377,21 @@ theorem quadratic_transfer_surjective : Function.Surjective (quadratic J).transf
 
 variable {J} {Q : Type*} [AddCommMonoid Q]
 
+@[simp]
+theorem Hom.coe_apply_symmetric {Λ : J.FormParameter Q} (f : Λ.Hom (symmetric J)) (x : Q) :
+    (f x : M) = Λ.restriction x := by
+  simpa using f.restriction_map x
+
+@[simp]
+theorem Hom.coe_apply_even {Λ : J.FormParameter Q} (f : Λ.Hom (even J)) (x : Q) :
+    (f x : M) = Λ.restriction x := by
+  simpa using f.restriction_map x
+
+@[simp]
+theorem Hom.map_coinvariants_mk {Λ : J.FormParameter Q} (f : (quadratic J).Hom Λ) (m : M) :
+    f (Coinvariants.mk J m) = Λ.transfer m := by
+  simpa using f.map_transfer m
+
 /-- The restriction of a form parameter, as a morphism to the symmetric form parameter. -/
 def toSymmetric (Λ : J.FormParameter Q) : Λ.Hom (symmetric J) where
   toAddMonoidHom := Λ.restriction.codRestrict J.invariants fun x ↦
@@ -380,17 +400,12 @@ def toSymmetric (Λ : J.FormParameter Q) : Λ.Hom (symmetric J) where
   map_transfer' m := by ext; simp
   restriction_map' x := by simp
 
-@[simp]
-theorem coe_toSymmetric_apply (Λ : J.FormParameter Q) (x : Q) :
-    (Λ.toSymmetric x : M) = Λ.restriction x :=
-  (rfl)
-
 /-- The symmetric form parameter is terminal. -/
 instance (Λ : J.FormParameter Q) : Unique (Λ.Hom (symmetric J)) where
   default := Λ.toSymmetric
   uniq f := by
-    ext x
-    simpa using f.restriction_map x
+    ext
+    simp
 
 /-- The transfer of a form parameter, as a morphism from the quadratic form parameter. -/
 def ofQuadratic (Λ : J.FormParameter Q) : (quadratic J).Hom Λ where
@@ -403,18 +418,13 @@ def ofQuadratic (Λ : J.FormParameter Q) : (quadratic J).Hom Λ where
     obtain ⟨m, rfl⟩ := Coinvariants.mk_surjective J x
     simp
 
-@[simp]
-theorem ofQuadratic_mk (Λ : J.FormParameter Q) (m : M) :
-    Λ.ofQuadratic (Coinvariants.mk J m) = Λ.transfer m :=
-  Coinvariants.lift_mk J _ _ m
-
 /-- The quadratic form parameter is initial. -/
 instance (Λ : J.FormParameter Q) : Unique ((quadratic J).Hom Λ) where
   default := Λ.ofQuadratic
   uniq f := by
     ext x
     obtain ⟨m, rfl⟩ := Coinvariants.mk_surjective J x
-    simpa using f.map_transfer m
+    simp
 
 end FormParameter
 

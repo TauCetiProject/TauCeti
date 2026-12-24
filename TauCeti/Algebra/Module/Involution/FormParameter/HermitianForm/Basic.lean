@@ -275,7 +275,7 @@ theorem map_map (g : Λ'.Hom Λ'') (f : Λ.Hom Λ') (h : Λ.HermitianForm P) :
   rw [map_comp, AddMonoidHom.comp_apply]
 
 /-- Pullback along a linear map commutes with the change of form parameter. -/
-theorem comap_map (f : Λ.Hom Λ') (u : P →ₗ[R] P') (h : Λ.HermitianForm P') :
+theorem comap_map_comm (f : Λ.Hom Λ') (u : P →ₗ[R] P') (h : Λ.HermitianForm P') :
     comap u (map f h) = map f (comap u h) := by
   ext <;> simp
 
@@ -432,6 +432,25 @@ theorem pairing_zsmul (n : ℤ) (h : Λ.HermitianForm P) : (n • h).pairing = n
 @[simp]
 theorem zsmul_apply (n : ℤ) (h : Λ.HermitianForm P) (v : P) : (n • h) v = n • h v :=
   map_zsmul (evalHom Λ v) n h
+
+/-! ### Diagonal values for the parameters on subgroups of the coefficient -/
+
+@[simp]
+theorem coe_apply_ofAddSubgroup {S : AddSubgroup M} {hS : S ≤ J.invariants}
+    {hnorm : J.norm.range ≤ S} {haction : ∀ (r : R), ∀ m ∈ S, J.diagonalAction r m ∈ S}
+    (h : (ofAddSubgroup J S hS hnorm haction).HermitianForm P) (v : P) :
+    (h v : M) = h.pairing v v := by
+  simpa using h.restriction_apply v
+
+@[simp]
+theorem coe_apply_symmetric (h : (symmetric J).HermitianForm P) (v : P) :
+    (h v : M) = h.pairing v v := by
+  simpa using h.restriction_apply v
+
+@[simp]
+theorem coe_apply_even (h : (even J).HermitianForm P) (v : P) :
+    (h v : M) = h.pairing v v := by
+  simpa using h.restriction_apply v
 
 end HermitianForm
 
