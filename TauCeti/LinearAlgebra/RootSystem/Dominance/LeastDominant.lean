@@ -248,11 +248,6 @@ theorem leastDominant_mono {x y : M} (h : P.rootLE b x y) :
 
 variable (P b)
 
-/-- The least dominant weight above `0` is `0`. -/
-@[simp]
-theorem leastDominant_zero : P.leastDominant b 0 = 0 :=
-  leastDominant_eq_self (zero_mem_dominantChamber P b)
-
 /-- Taking the least dominant weight is idempotent. -/
 @[simp]
 theorem leastDominant_leastDominant (x : M) :

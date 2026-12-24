@@ -95,14 +95,12 @@ theorem coweightQuotientRepresentation_mk (γ : Γ) (x : P.coweightLattice) :
   exact congrArg _ <| Subtype.ext <| by
     rw [coweightLatticeRepresentation_apply, coe_coweightLatticeHom_apply]
 
-/-- The action of `Γ` does not change the class of a coweight in the coinvariants. As a `simp` lemma
-it applies before the action is unfolded. -/
-@[simp↓]
-theorem coweightCoinvariantsMk_coweightLatticeRepresentation (γ : Γ) (x : P.coweightLattice) :
-    P.coweightCoinvariantsMk μ (P.coweightLatticeRepresentation μ γ x) =
-      P.coweightCoinvariantsMk μ x := by
-  rw [coweightCoinvariantsMk_apply, ← coweightQuotientRepresentation_mk,
-    Coinvariants.mk_self_apply, coweightCoinvariantsMk_apply]
+/-- The action of `Γ` does not change the class of a coweight in the coinvariants. -/
+@[simp]
+theorem coweightCoinvariantsMk_coweightLatticeHom (γ : Γ) (x : P.coweightLattice) :
+    P.coweightCoinvariantsMk μ (P.coweightLatticeHom (μ γ) x) = P.coweightCoinvariantsMk μ x := by
+  rw [← coweightLatticeRepresentation_apply, coweightCoinvariantsMk_apply,
+    ← coweightQuotientRepresentation_mk, Coinvariants.mk_self_apply, coweightCoinvariantsMk_apply]
 
 /-- **The kernel of the class map**: a coweight has the class zero in the coinvariants exactly when
 it is the sum of an element of the coroot lattice and of differences `γ z - z` with `z` in the
@@ -119,13 +117,12 @@ theorem ker_coweightCoinvariantsMk :
       ((P.corootSpan ℤ).comap P.coweightLattice.subtype).mkQ =
         Coinvariants.ker (P.coweightQuotientRepresentation μ) :=
     f.map_coinvariantsKer_of_surjective (Submodule.mkQ_surjective _)
-  have hker : LinearMap.ker (P.coweightCoinvariantsMk μ) =
-      (Coinvariants.ker (P.coweightQuotientRepresentation μ)).comap
-        ((P.corootSpan ℤ).comap P.coweightLattice.subtype).mkQ :=
-    Submodule.ext fun x ↦ by
-      rw [LinearMap.mem_ker, coweightCoinvariantsMk_apply, Coinvariants.mk_eq_zero,
-        Submodule.mem_comap, Submodule.mkQ_apply]
-  rw [hker, ← h, Submodule.comap_map_eq, Submodule.ker_mkQ, sup_comm]
+  have hcomap := Submodule.comap_map_eq ((P.corootSpan ℤ).comap P.coweightLattice.subtype).mkQ
+    (Coinvariants.ker (P.coweightLatticeRepresentation μ))
+  rw [h, Submodule.ker_mkQ, sup_comm] at hcomap
+  ext x
+  rw [← hcomap, LinearMap.mem_ker, coweightCoinvariantsMk_apply, Coinvariants.mk_eq_zero,
+    Submodule.mem_comap, Submodule.mkQ_apply]
 
 variable {P} in
 /-- The elements of the coroot lattice have the class zero in the coinvariants. -/

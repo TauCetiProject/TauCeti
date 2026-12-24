@@ -29,8 +29,9 @@ element of the class lies below one of them. Applied to `P.flip` and `b.flip`, t
 dominant coweights in one class modulo the coroot lattice, which index the Schubert varieties in one
 component of an affine Grassmannian.
 
-The first shift and the existence of a dominant weight above a given one hold over every Archimedean
-ordered coefficient ring, and are stated there. The other results concern `ℤ`.
+The results on the shift, on differences of dominant weights and on integral root dominance hold
+over every Archimedean ordered coefficient ring, and are stated there. The results on generators
+concern root pairings over `ℤ`.
 
 No root-spanning hypothesis is needed: central character directions are retained, and the
 result also applies to a root-free datum. In particular the weight module
@@ -40,13 +41,13 @@ is not replaced by the root lattice or the abstract full weight lattice.
 
 * `RootPairing.exists_add_nsmul_twoWeylVector_mem_dominantChamber`: a sufficiently large shift
   by the sum of positive roots is dominant.
-* `RootPairing.exists_mem_dominantChamber_sub_eq`: every integral weight is a difference
-  of dominant weights.
+* `RootPairing.exists_mem_dominantChamber_sub_eq`: every weight is a difference of dominant
+  weights.
 * `RootPairing.span_dominantChamber_eq_top`: dominant weights generate the integral module.
 * `RootPairing.exists_finset_dominantChamber_span_eq_top`: finitely many dominant weights
   generate a finitely generated weight module.
 * `RootPairing.exists_mem_dominantChamber_rootLE`: every weight lies below a dominant one.
-* `RootPairing.exists_mem_dominantChamber_rootLE_and_rootLE_iff`: two integral weights have a common
+* `RootPairing.exists_mem_dominantChamber_rootLE_and_rootLE_iff`: two weights have a common
   dominant upper bound exactly when they differ by an element of the root lattice.
 * `RootPairing.directedOn_rootLE_setOf_mem_dominantChamber_mk_eq`: the dominant weights in one class
   modulo the root lattice are directed for integral root dominance.
@@ -92,14 +93,8 @@ theorem exists_mem_dominantChamber_rootLE (x : M) :
   rw [rootLE_iff_sub_mem_posRootCone, add_sub_cancel_left, twoWeylVector_def]
   exact nsmul_mem (sum_root_mem_posRootCone_of_subset P b subset_rfl) n
 
-end Archimedean
-
-variable {ι M N : Type*} [AddCommGroup M] [Module ℤ M]
-  [AddCommGroup N] [Module ℤ N] (P : RootPairing ι ℤ M N)
-  [Finite ι] [P.IsReduced] (b : P.Base)
-
-/-- Every weight in the integral module is a difference of two dominant weights in that
-same module, even when roots do not span the module. -/
+/-- Every weight is a difference of two dominant weights in the same module, even when roots do not
+span the module. -/
 theorem exists_mem_dominantChamber_sub_eq (x : M) :
     ∃ μ ∈ dominantChamber P b, ∃ ν ∈ dominantChamber P b, μ - ν = x := by
   obtain ⟨n, hn⟩ := P.exists_add_nsmul_twoWeylVector_mem_dominantChamber b x
@@ -108,6 +103,43 @@ theorem exists_mem_dominantChamber_sub_eq (x : M) :
   intro i hi
   simp only [map_nsmul, coroot'_twoWeylVector P b hi, nsmul_eq_mul]
   positivity
+
+/-- **Two weights have a common dominant upper bound exactly when they differ by an element of the
+root lattice.** The two weights need not be dominant. -/
+theorem exists_mem_dominantChamber_rootLE_and_rootLE_iff {x y : M} :
+    (∃ z ∈ dominantChamber P b, P.rootLE b x z ∧ P.rootLE b y z) ↔ x - y ∈ P.rootSpan ℤ := by
+  rw [← P.exists_rootLE_and_rootLE_iff b]
+  constructor
+  · rintro ⟨z, -, hz⟩
+    exact ⟨z, hz⟩
+  · rintro ⟨z, hx, hy⟩
+    obtain ⟨w, hw, hzw⟩ := P.exists_mem_dominantChamber_rootLE b z
+    exact ⟨w, hw, P.rootLE_trans b hx hzw, P.rootLE_trans b hy hzw⟩
+
+/-- Every class of weights modulo the root lattice contains a dominant weight. -/
+theorem exists_mem_dominantChamber_mk_eq (q : M ⧸ P.rootSpan ℤ) :
+    ∃ x ∈ dominantChamber P b, Submodule.Quotient.mk x = q := by
+  obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ q
+  obtain ⟨y, hy, hxy⟩ := P.exists_mem_dominantChamber_rootLE b x
+  exact ⟨y, hy, (Submodule.Quotient.eq _).mpr
+    ((P.exists_rootLE_and_rootLE_iff b).mp ⟨y, P.rootLE_refl b y, hxy⟩)⟩
+
+/-- **The dominant weights in one class modulo the root lattice are directed for integral root
+dominance**: any two of them lie below a third one in the same class. With `Directed.finset_le`, so
+does each finite family. -/
+theorem directedOn_rootLE_setOf_mem_dominantChamber_mk_eq (q : M ⧸ P.rootSpan ℤ) :
+    DirectedOn (P.rootLE b) {x ∈ dominantChamber P b | Submodule.Quotient.mk x = q} := by
+  rintro x ⟨-, rfl⟩ y ⟨-, hy⟩
+  obtain ⟨z, hz, hxz, hyz⟩ := (P.exists_mem_dominantChamber_rootLE_and_rootLE_iff b).mpr
+    ((Submodule.Quotient.eq _).mp hy.symm)
+  exact ⟨z, ⟨hz, (Submodule.Quotient.eq _).mpr
+    ((P.exists_rootLE_and_rootLE_iff b).mp ⟨z, P.rootLE_refl b z, hxz⟩)⟩, hxz, hyz⟩
+
+end Archimedean
+
+variable {ι M N : Type*} [AddCommGroup M] [Module ℤ M]
+  [AddCommGroup N] [Module ℤ N] (P : RootPairing ι ℤ M N)
+  [Finite ι] [P.IsReduced] (b : P.Base)
 
 /-- The dominant weights span the entire integral weight module, not merely its root span. -/
 @[simp]
@@ -127,36 +159,5 @@ theorem exists_finset_dominantChamber_span_eq_top [Module.Finite ℤ M] :
     exact Module.Finite.fg_top
   obtain ⟨s, hs, hspan⟩ := Submodule.fg_span_iff_fg_span_finset_subset _ |>.mp hfg
   exact ⟨s, hs, hspan.symm.trans (P.span_dominantChamber_eq_top b)⟩
-
-/-- **Two integral weights have a common dominant upper bound exactly when they differ by an element
-of the root lattice.** The two weights need not be dominant. -/
-theorem exists_mem_dominantChamber_rootLE_and_rootLE_iff {x y : M} :
-    (∃ z ∈ dominantChamber P b, P.rootLE b x z ∧ P.rootLE b y z) ↔ x - y ∈ P.rootSpan ℤ := by
-  -- `exists_rootLE_and_rootLE_iff` uses the canonical `ℤ`-module structure of `M`.
-  obtain rfl : ‹Module ℤ M› = AddCommGroup.toIntModule M := Subsingleton.elim _ _
-  rw [← P.exists_rootLE_and_rootLE_iff b]
-  constructor
-  · rintro ⟨z, -, hz⟩
-    exact ⟨z, hz⟩
-  · rintro ⟨z, hx, hy⟩
-    obtain ⟨w, hw, hzw⟩ := P.exists_mem_dominantChamber_rootLE b z
-    exact ⟨w, hw, P.rootLE_trans b hx hzw, P.rootLE_trans b hy hzw⟩
-
-/-- Every class of integral weights modulo the root lattice contains a dominant weight. -/
-theorem exists_mem_dominantChamber_mk_eq (q : M ⧸ P.rootSpan ℤ) :
-    ∃ x ∈ dominantChamber P b, Submodule.Quotient.mk x = q := by
-  obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ q
-  obtain ⟨y, hy, hxy⟩ := P.exists_mem_dominantChamber_rootLE b x
-  exact ⟨y, hy, (Submodule.Quotient.eq _).mpr (P.sub_mem_rootSpan_of_rootLE b hxy)⟩
-
-/-- **The dominant weights in one class modulo the root lattice are directed for integral root
-dominance**: any two of them lie below a third one in the same class. With `Directed.finset_le`, so
-does each finite family. -/
-theorem directedOn_rootLE_setOf_mem_dominantChamber_mk_eq (q : M ⧸ P.rootSpan ℤ) :
-    DirectedOn (P.rootLE b) {x ∈ dominantChamber P b | Submodule.Quotient.mk x = q} := by
-  rintro x ⟨-, rfl⟩ y ⟨-, hy⟩
-  obtain ⟨z, hz, hxz, hyz⟩ := (P.exists_mem_dominantChamber_rootLE_and_rootLE_iff b).mpr
-    ((Submodule.Quotient.eq _).mp hy.symm)
-  exact ⟨z, ⟨hz, (Submodule.Quotient.eq _).mpr (P.sub_mem_rootSpan_of_rootLE b hxz)⟩, hxz, hyz⟩
 
 end RootPairing

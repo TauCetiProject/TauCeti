@@ -201,7 +201,8 @@ theorem doubleFlat_zero (lam : N) : b.doubleFlat σ lam 0 = P.flip.leastDominant
 @[simp]
 theorem doubleFlat_add_twistedDual (r : N) :
     b.doubleFlat σ (r + b.twistedDual σ r) r = 0 := by
-  rw [doubleFlat_eq_leastDominant_sub_add, sub_self, leastDominant_zero]
+  rw [doubleFlat_eq_leastDominant_sub_add, sub_self,
+    leastDominant_eq_self (zero_mem_dominantChamber _ _)]
 
 variable {b σ} in
 /-- **Lattices containing the double-flat coweight**: if a lattice contains the simple coroots and
@@ -242,7 +243,7 @@ theorem coweightCoinvariantsMk_doubleFlat {Γ : Type*} [Monoid Γ] (μ : Γ →*
   let r' : P.coweightLattice := ⟨_, (μ γ).coweightEquiv_apply_mem_coweightLattice hr⟩
   -- The class of `σ⁻¹ r` is that of `r`.
   have hr' : P.coweightCoinvariantsMk μ r' = P.coweightCoinvariantsMk μ ⟨r, hr⟩ := by
-    rw [← P.coweightCoinvariantsMk_coweightLatticeRepresentation μ γ r']
+    rw [← P.coweightCoinvariantsMk_coweightLatticeHom μ γ r']
     exact congrArg _ (Subtype.ext (by simp [r']))
   have h := coweightCoinvariantsMk_eq_zero_of_mem_corootSpan μ
     (x := ⟨_, b.doubleFlat_mem_coweightLattice (μ γ) hlam hr⟩ - (⟨lam, hlam⟩ + (r' - ⟨r, hr⟩)))
