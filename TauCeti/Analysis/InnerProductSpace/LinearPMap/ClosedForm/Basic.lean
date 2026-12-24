@@ -893,6 +893,7 @@ theorem adjoint_closedFormOperator (j : V →L[𝕜] H) (hj : Function.Injective
       rw [ContinuousLinearMap.adjoint_inner_left, ← inner_conj_symm,
         InnerProductSpace.continuousLinearMapOfBilin_apply, ← RCLike.star_def,
         ← scalarShiftedForm_eq_star j hq]
+      rfl
     rw [← hadj]
     exact ContinuousLinearMap.isUnit_adjoint_iff.2 hunit
   simpa only [map_neg] using
