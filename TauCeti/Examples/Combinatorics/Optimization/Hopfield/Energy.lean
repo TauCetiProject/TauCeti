@@ -69,9 +69,11 @@ theorem asyncUpdate_neg_one_fin_one (x : Fin 1 → Bool) :
   asyncUpdate_eq_bitFlip_of_mul_localField_neg _ _ _ _ <| by
     simp [localField_def, mulVec, dotProduct]
 
-/-- The symmetric weight `-1` with zero threshold does not satisfy energy descent: updating
-changes every configuration and leaves the energy at `1 / 2`. So the nonnegative self-coupling
-in `Matrix.IsSymm.hopfieldEnergy_asyncUpdate_lt` cannot be dropped. -/
+/-- Energy descent fails for some one-unit network with symmetric weights when the self-coupling
+may be negative, so `0 ≤ W i i` cannot be dropped from
+`Matrix.IsSymm.hopfieldEnergy_asyncUpdate_lt`. The witness is the weight `-1` with zero
+threshold: every update changes the configuration (`asyncUpdate_neg_one_fin_one`), while the
+energy stays `1 / 2` (`hopfieldEnergy_fin_one`). -/
 theorem not_forall_isSymm_hopfieldEnergy_asyncUpdate_lt :
     ¬ ∀ (W : Matrix (Fin 1) (Fin 1) ℝ) (θ : Fin 1 → ℝ) (i : Fin 1) (x : Fin 1 → Bool),
       W.IsSymm → W.asyncUpdate θ i x ≠ x →
@@ -143,7 +145,8 @@ theorem asyncUpdate_skew_zero_true_false :
   fin_cases j <;> simp [localField_def, mulVec, dotProduct, Fin.sum_univ_two, spin_def]
 
 /-- With skew-symmetric weights, two rounds of updating the second unit and then the first
-return spins `(1, 1)` to themselves, through all four configurations. -/
+return spins `(1, 1)` to themselves. The intermediate configurations are given by the four
+`asyncUpdate_skew_*` lemmas. -/
 theorem isPeriodicPt_skew :
     Function.IsPeriodicPt
       (asyncUpdate !![0, 1; -1, 0] 0 0 ∘ asyncUpdate !![0, 1; -1, 0] 0 1) 2 ![false, false] := by
@@ -151,9 +154,12 @@ theorem isPeriodicPt_skew :
     asyncUpdate_skew_zero_false_true, asyncUpdate_skew_one_true_true,
     asyncUpdate_skew_zero_true_false]
 
-/-- The skew-symmetric weights, with zero diagonal, do not satisfy energy descent: updating the
-second unit at spins `(1, 1)` changes the configuration and leaves the energy at `0`. So the
-symmetry of the weights in `Matrix.IsSymm.hopfieldEnergy_asyncUpdate_lt` cannot be dropped. -/
+/-- Energy descent fails for some two-unit network with nonnegative diagonal when the weights
+need not be symmetric, so the symmetry of the weights cannot be dropped from
+`Matrix.IsSymm.hopfieldEnergy_asyncUpdate_lt`. The witness is the skew-symmetric network with
+zero diagonal and zero thresholds: updating the second unit at spins `(1, 1)` changes the
+configuration (`asyncUpdate_skew_one_false_false`), while the energy stays `0`
+(`hopfieldEnergy_skew`). -/
 theorem not_forall_diag_nonneg_hopfieldEnergy_asyncUpdate_lt :
     ¬ ∀ (W : Matrix (Fin 2) (Fin 2) ℝ) (θ : Fin 2 → ℝ) (i : Fin 2) (x : Fin 2 → Bool),
       (∀ j, 0 ≤ W j j) → W.asyncUpdate θ i x ≠ x →
