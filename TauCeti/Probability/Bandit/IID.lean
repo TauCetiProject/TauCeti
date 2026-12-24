@@ -105,7 +105,7 @@ variable [MeasurableSingletonClass ι]
 
 /-- Under the policy `Policy.iid μ`, round `t` plays the arm `a` with probability `μ {a}`. -/
 @[simp]
-theorem measureReal_preimage_arm_envLaw_iid (t : ℕ) (a : ι) :
+theorem measureReal_preimage_arm_singleton_envLaw_iid (t : ℕ) (a : ι) :
     (envLaw ρ (Policy.iid μ)).real ((fun ω ↦ (ω t).1) ⁻¹' {a}) = μ.real {a} := by
   rw [measureReal_def, measure_preimage_arm_envLaw_iid ρ μ t (measurableSet_singleton a),
     measureReal_def]
@@ -114,8 +114,8 @@ theorem measureReal_preimage_arm_envLaw_iid (t : ℕ) (a : ι) :
 before `n` is `n * μ {a}`. -/
 theorem integral_pullCount_envLaw_iid [DecidableEq ι] (a : ι) (n : ℕ) :
     ∫ ω, (pullCount a n ω : ℝ) ∂envLaw ρ (Policy.iid μ) = n * μ.real {a} := by
-  simp_rw [Measure.integral_pullCount, measureReal_preimage_arm_envLaw_iid, sum_const, card_range,
-    nsmul_eq_mul]
+  simp_rw [Measure.integral_pullCount, measureReal_preimage_arm_singleton_envLaw_iid, sum_const,
+    card_range, nsmul_eq_mul]
 
 end Count
 
@@ -129,7 +129,7 @@ theorem integral_reward_banditLaw_iid (hν : ∀ a, Integrable (fun x ↦ x) (ν
     (t : ℕ) : ∫ ω, (ω t).2 ∂banditLaw ν (Policy.iid μ) = ∑ a, μ.real {a} * mean ν a := by
   rw [banditLaw_def, integral_arm_reward _ _ (t := t) (F := fun _ x ↦ x)
     fun a ↦ by simpa only [rewardKernel_apply] using hν a]
-  simp_rw [measureReal_preimage_arm_envLaw_iid, rewardKernel_apply, smul_eq_mul, mean_def]
+  simp_rw [measureReal_preimage_arm_singleton_envLaw_iid, rewardKernel_apply, smul_eq_mul, mean_def]
 
 variable [Nonempty ι]
 
@@ -138,7 +138,7 @@ times the `μ`-average of the gaps. -/
 theorem regret_iid (hν : ∀ a, Integrable (fun x ↦ x) (ν a : Measure ℝ)) (n : ℕ) :
     regret ν (Policy.iid μ) n = n * ∑ a, μ.real {a} * gap ν a := by
   simp_rw [regret_eq_sum_integral_gap _ hν, integral_gap_arm, banditLaw_def,
-    measureReal_preimage_arm_envLaw_iid, sum_const, card_range, nsmul_eq_mul]
+    measureReal_preimage_arm_singleton_envLaw_iid, sum_const, card_range, nsmul_eq_mul]
 
 end Bandit
 
