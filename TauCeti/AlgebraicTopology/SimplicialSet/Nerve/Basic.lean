@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicTopology.SimplicialSet.Nerve
 public import Mathlib.CategoryTheory.Discrete.Basic
+public import Mathlib.CategoryTheory.Elements
 public import TauCeti.CategoryTheory.ComposableArrows.Basic
 public import TauCeti.CategoryTheory.FiberedCategory.HomLift
 
@@ -58,6 +59,8 @@ with a constant simplicial set.
   degeneracies of a string with a prepended arrow.
 * `CategoryTheory.nerve.map_obj`, `CategoryTheory.nerve.totalArrow_map`,
   `CategoryTheory.nerve.map_const`: the objects, arrows and vertices of a reindexed simplex.
+* `CategoryTheory.nerve.totalArrow_unop_val`: the arrows of the source of a map of simplices of the
+  nerve, as arrows of its target.
 * `CategoryTheory.nerve.totalArrow_δ`, `CategoryTheory.nerve.δ_last_postcomp`,
   `CategoryTheory.nerve.δ_castSucc_postcomp`, `CategoryTheory.nerve.δ_zero_postcomp`: the arrows
   of a face and the faces of a string with an appended arrow.
@@ -200,6 +203,19 @@ lemma totalArrow_map {m n : ℕ} (f : ⦋m⦌ ⟶ ⦋n⦌) (s : ComposableArrows
     ((nerve C).map f.op s).totalArrow i j hij =
       s.totalArrow (f.toOrderHom i) (f.toOrderHom j) (f.toOrderHom.monotone hij) :=
   s.totalArrow_whiskerLeft _ i j hij
+
+/-- A map `(m, x) ⟶ (n, y)` over `α : ⦋m⦌ ⟶ ⦋n⦌` of the category of simplices of the nerve
+identifies the arrows of the string `x` with arrows of the string `y`, by reindexing along `α`. -/
+lemma totalArrow_unop_val {x y : (nerve C).Elementsᵒᵖ} (g : x ⟶ y)
+    (i j : Fin (x.unop.obj.unop.len + 1)) (hij : i ≤ j) :
+    ComposableArrows.totalArrow x.unop.val i j hij =
+      ComposableArrows.totalArrow y.unop.val (g.unop.hom.unop.toOrderHom i)
+        (g.unop.hom.unop.toOrderHom j) (g.unop.hom.unop.toOrderHom.monotone hij) := by
+  obtain ⟨⟨x⟩⟩ := x
+  obtain ⟨⟨g, hg⟩⟩ := g
+  dsimp only at g
+  obtain rfl : (nerve C).map g y.unop.val = x := hg
+  exact totalArrow_map _ _ _ _ _
 
 /-- The `k`-th face of a simplex of the nerve reindexes its arrows along `k.succAbove`. -/
 @[simp]
