@@ -81,22 +81,32 @@ private def arrow {i j : Symmetrify Q} (a : i ⟶ j) : T :=
 private theorem coe_reverseGen {i j : Q} (a : i ⟶ j) :
     (reverseGen k Q a).val = π (ofArrow (Quiver.reverse (Symmetrify.of.map a))) := rfl
 
--- Inclusion and formal reversal select the two summands of the doubled arrow type.
+-- The inclusion selects the first summand of the doubled arrow type.
 private theorem arrow_of {i j : Q} (a : i ⟶ j) :
     arrow k Q (Symmetrify.of.map a) = b₀ (ofArrow a) := rfl
 
-private theorem arrow_reverse {i j : Q} (a : i ⟶ j) :
-    arrow k Q (Quiver.reverse (Symmetrify.of.map a)) = gen (reverseGen k Q a) := rfl
+-- Sum.elim evaluates on the two constructors of the doubled arrow type.
+private theorem arrow_inl {i j : Symmetrify Q} (f : @Quiver.Hom Q _ i j) :
+    arrow k Q (i := i) (j := j) (Sum.inl f) = b₀ (ofArrow f) := rfl
 
--- After splitting a doubled arrow, erw matches Sum.inl and Sum.inr with the inclusion
--- and its reverse, whose endpoints are indexed by Q instead of Symmetrify Q.
+private theorem arrow_inr {i j : Symmetrify Q} (f : @Quiver.Hom Q _ j i) :
+    arrow k Q (i := i) (j := j) (Sum.inr f) = gen (reverseGen k Q f) := rfl
+
+-- In the quotient the inclusion is Sum.inl and its reverse is Sum.inr.
+-- State both rules with doubled endpoints so they rewrite directly after a case split.
+private theorem class_inl {i j : Symmetrify Q} (f : @Quiver.Hom Q _ i j) :
+    π (ofArrow (Sum.inl f : i ⟶ j)) = j₀ (ofArrow f) :=
+  (pathAlgebraToPreprojective_ofArrow k Q f).symm
+
+private theorem class_inr {i j : Symmetrify Q} (f : @Quiver.Hom Q _ j i) :
+    π (ofArrow (Sum.inr f : i ⟶ j)) = (reverseGen k Q f).val :=
+  (coe_reverseGen k Q f).symm
+
 private theorem target_arrow {i j : Symmetrify Q} (a : i ⟶ j) :
     b₀ (vertexIdempotent k j) * arrow k Q a = arrow k Q a := by
   rcases a with f | f
-  · erw [arrow_of k Q f]
-    rw [← map_mul, vertexIdempotent_mul_ofArrow_self (k := k) f]
-  · erw [arrow_reverse k Q f]
-    rw [← RelativeTensorAlgebra.ι_smul]
+  · rw [arrow_inl, ← map_mul, vertexIdempotent_mul_ofArrow_self (k := k) f]
+  · rw [arrow_inr, ← RelativeTensorAlgebra.ι_smul]
     apply congrArg gen
     apply Subtype.ext
     rw [coe_preprojectiveReverseArrowGrade_smul, pathAlgebraToPreprojective_vertexIdempotent k Q j,
@@ -106,10 +116,8 @@ private theorem target_arrow {i j : Symmetrify Q} (a : i ⟶ j) :
 private theorem arrow_source {i j : Symmetrify Q} (a : i ⟶ j) :
     arrow k Q a * b₀ (vertexIdempotent k i) = arrow k Q a := by
   rcases a with f | f
-  · erw [arrow_of k Q f]
-    rw [← map_mul, ofArrow_mul_vertexIdempotent_self (k := k) f]
-  · erw [arrow_reverse k Q f]
-    rw [← RelativeTensorAlgebra.ι_op_smul]
+  · rw [arrow_inl, ← map_mul, ofArrow_mul_vertexIdempotent_self (k := k) f]
+  · rw [arrow_inr, ← RelativeTensorAlgebra.ι_op_smul]
     apply congrArg gen
     apply Subtype.ext
     rw [coe_preprojectiveReverseArrowGrade_op_smul, unop_op,
@@ -153,25 +161,22 @@ private theorem encode_one_path {i j : Symmetrify Q} (p : Path i j)
     rcases a with f | f
     · obtain ⟨x, hx, he⟩ := ih (by simpa only [reverseArrowWeight_inl, add_zero] using hp)
       refine ⟨(ofArrow f : P) • x, ?_, ?_⟩
-      · rw [coe_preprojectiveReverseArrowGrade_smul, hx]
-        exact congrArg (· * x.val) (pathAlgebraToPreprojective_ofArrow k Q f).symm
-      · rw [RelativeTensorAlgebra.ι_smul, he]
-        exact congrArg (· * gen x) (arrow_of k Q f)
+      · rw [coe_preprojectiveReverseArrowGrade_smul, hx, class_inl]
+      · rw [RelativeTensorAlgebra.ι_smul, he, arrow_inl]
     · obtain ⟨q, rfl⟩ := p.addWeight_reverseArrowWeight_eq_zero_iff.mp
         (by simpa only [reverseArrowWeight_inr, Nat.add_eq_right] using hp)
       let s : P := ofPath ⟨i, j, q⟩
-      -- Specify the underlying path explicitly since its endpoints have type Symmetrify Q.
-      have hq := (@Symmetrify.of Q _).mapTotalPath_mk q
+      -- The inclusion is the identity on vertices. Keep the doubled endpoints for rewriting.
+      have hq : (@Symmetrify.of Q _).mapTotalPath ⟨i, j, q⟩ =
+          ⟨i, j, (@Symmetrify.of Q _).mapPath q⟩ :=
+        (@Symmetrify.of Q _).mapTotalPath_mk q
       refine ⟨op s • reverseGen k Q f, ?_, ?_⟩
       · rw [coe_preprojectiveReverseArrowGrade_op_smul, unop_op,
-          pathAlgebraToPreprojective_ofPath]
-        exact congrArg₂ (· * ·) (coe_reverseGen k Q f).symm
-          (congrArg (fun t ↦ π (ofPath t)) hq.symm)
+          pathAlgebraToPreprojective_ofPath, hq, class_inr]
       · have he := encode_original k Q s
         unfold s at he
         rw [mapAlgHom_ofPath, hq] at he
-        rw [RelativeTensorAlgebra.ι_op_smul]
-        exact congrArg₂ (· * ·) (arrow_reverse k Q f) he
+        rw [RelativeTensorAlgebra.ι_op_smul, arrow_inr, he]
 
 private theorem encode_one {y : pathAlgebra k (Symmetrify Q)}
     (hy : y ∈ gradeBy k reverseArrowWeight 1) :
@@ -232,13 +237,8 @@ private theorem evaluate_comp_toTensor :
     · intro i j a
       rw [AlgHom.comp_apply, encode_arrow]
       rcases a with f | f
-      -- The two sum constructors represent the inclusion and its formal reverse.
-      · erw [arrow_of k Q f]
-        rw [evaluate_base]
-        exact pathAlgebraToPreprojective_ofArrow k Q f
-      · erw [arrow_reverse k Q f]
-        rw [evaluate_gen]
-        exact coe_reverseGen k Q f
+      · rw [arrow_inl, evaluate_base, class_inl]
+      · rw [arrow_inr, evaluate_gen, class_inr]
   rw [← AlgHom.cancel_right (preprojectiveMk_surjective k Q), AlgHom.comp_assoc, toTensor,
     preprojectiveLift_comp_preprojectiveMk, AlgHom.id_comp]
   exact h
