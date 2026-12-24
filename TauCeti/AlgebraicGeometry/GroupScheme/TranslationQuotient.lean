@@ -25,9 +25,17 @@ The group law descends to any fppf quotient by translations. Let `G` be a commut
 over `S` and `i : H ⟶ G` a morphism of schemes over `S`. If `p : G ⟶ Q` is flat, surjective and
 locally of finite presentation, and its kernel pair is the translation relation along `i`, then the
 group law of `G` descends to `Q` and `p` is a homomorphism
-(`TauCeti.GroupScheme.exists_commGrpObj_of_isKernelPair_translation_of_flat`). This is
-`TauCeti.exists_commGrpObj_of_isKernelPair_translation` in `Over S`: the square and the cube of `p`
-are again fppf covers, hence effective epimorphisms.
+(`TauCeti.GroupScheme.exists_commGrpObj_of_isKernelPair_translationAlong_of_flat`). This is
+`TauCeti.exists_commGrpObj_of_isKernelPair_translationAlong` in `Over S`: the square and the cube
+of `p` are again fppf covers, hence effective epimorphisms.
+
+## References
+
+* M. Demazure and A. Grothendieck, *Schémas en groupes (SGA 3)*, Exposé V, Théorème 4.1: the
+  quotient of a scheme by a finite locally free equivalence relation whose classes lie in affine
+  opens.
+* B. Edixhoven, G. van der Geer and B. Moonen, *Abelian Varieties*, (4.39): the quotient of a group
+  scheme by a finite locally free subgroup scheme.
 -/
 
 public section
@@ -46,13 +54,13 @@ variable {S : Scheme.{u}} {G H Q : Over S} [GrpObj G] [IsCommMonObj G] (i : H �
 surjective morphism `p : G ⟶ Q` locally of finite presentation is the translation relation along
 `i : H ⟶ G`, then `Q` is a commutative group scheme and `p` is a homomorphism. No group structure
 on `H` is needed. -/
-theorem exists_commGrpObj_of_isKernelPair_translation_of_flat
+theorem exists_commGrpObj_of_isKernelPair_translationAlong_of_flat
     (h : IsKernelPair p (fst G H) (translationAlong i))
     [Flat p.left] [Surjective p.left] [LocallyOfFinitePresentation p.left] :
     ∃ (_ : GrpObj Q), IsCommMonObj Q ∧ IsMonHom p := by
   -- the square and the cube of `p` are fppf covers (`flat_tensorHom_left` and its siblings),
   -- hence effective epimorphisms
-  exact exists_commGrpObj_of_isKernelPair_translation i p h
+  exact exists_commGrpObj_of_isKernelPair_translationAlong i p h
 
 end GroupLaw
 

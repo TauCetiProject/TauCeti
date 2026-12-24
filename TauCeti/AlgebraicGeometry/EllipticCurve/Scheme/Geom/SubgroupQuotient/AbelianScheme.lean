@@ -11,10 +11,9 @@ public import TauCeti.AlgebraicGeometry.AbelianScheme.RelativeDimension
 /-!
 # The abelian scheme quotient of an elliptic curve
 
-The scheme quotient by translations along a closed subscheme, lying over multiplication by `N`,
-is with its descended commutative group law an abelian scheme of relative dimension one. No
-hypothesis on `N` is needed: the quotient is proper, smooth of relative dimension one and has
-geometrically integral fibres over any base.
+The scheme quotient of an elliptic curve by translations along a closed subscheme is, with its
+descended commutative group law, an abelian scheme of relative dimension one: over any base it is
+proper, smooth of relative dimension one and has geometrically integral fibres.
 -/
 
 public section
@@ -25,8 +24,8 @@ universe u
 
 namespace TauCeti.AlgebraicGeometry.EllipticCurveGeom.SubgroupQuotient
 
-variable {S : Scheme.{u}} {E : EllipticCurveGeom S} {I : E.carrier.IdealSheafData} {N : ℕ}
-  (Q : E.SubgroupQuotient I N)
+variable {S : Scheme.{u}} {E : EllipticCurveGeom S} {I : E.carrier.IdealSheafData}
+  (Q : E.SubgroupQuotient I)
 
 -- exposed, like `AbelianScheme.baseChange`: `toAbelianScheme_zeroSection` and the base-change
 -- comparison are only well typed if the underlying scheme is `Q.carrier` by definition

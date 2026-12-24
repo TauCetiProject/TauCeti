@@ -31,7 +31,7 @@ variable {K : Type u} [Field K] [IsAlgClosed K] {E : EllipticCurveGeom (Spec (.o
 
 /-- At an algebraically closed field where the order is invertible the kernel of the quotient on
 points consists of the powers of one point of group-theoretic order exactly `N`. -/
-theorem SubgroupQuotient.exists_generator_kernel (Q : E.SubgroupQuotient I N)
+theorem SubgroupQuotient.exists_generator_kernel (Q : E.SubgroupQuotient I)
     (h : E.IsCyclicSubgroup I N) (hN : (N : K) ≠ 0) :
     ∃ P : 𝟙_ (Over (Spec (.of K))) ⟶ Over.mk E.structureMap,
       orderOf P = N ∧ ∀ x : 𝟙_ (Over (Spec (.of K))) ⟶ Over.mk E.structureMap,
@@ -46,7 +46,7 @@ theorem SubgroupQuotient.exists_generator_kernel (Q : E.SubgroupQuotient I N)
   · intro hx
     let y := H.lift x.left (𝟙 _) (by simpa using hx)
     have hy : y ≫ (E.multiplesDivisor P N).subschemeι = x.left := H.lift_fst _ _ _
-    apply exists_eq_pow_of_mem_support x (default : Spec (.of K))
+    apply exists_eq_pow_of_mem_support_multiplesDivisor x (default : Spec (.of K))
     rw [← Scheme.IdealSheafData.range_subschemeι]
     exact ⟨y (default : Spec (.of K)), by rw [← Scheme.Hom.comp_apply, hy]⟩
   · rintro ⟨a, ha, rfl⟩

@@ -82,7 +82,8 @@ variable {K : Type u} [Field K] {E : EllipticCurveGeom (Spec (.of K))}
   {P : 𝟙_ (Over (Spec (.of K))) ⟶ Over.mk E.structureMap} {N : ℕ}
 
 /-- Over a field, every point of `E` on the divisor `[P] + ⋯ + [NP]` is one of `P, 2P, …, NP`. -/
-theorem exists_eq_pow_of_mem_support (x : 𝟙_ (Over (Spec (.of K))) ⟶ Over.mk E.structureMap)
+theorem exists_eq_pow_of_mem_support_multiplesDivisor
+    (x : 𝟙_ (Over (Spec (.of K))) ⟶ Over.mk E.structureMap)
     (p : Spec (.of K)) (hx : x.left p ∈ ((E.multiplesDivisor P N).support : Set E.carrier)) :
     ∃ a < N, x = P ^ (a + 1) := by
   rw [coe_support_multiplesDivisor] at hx
@@ -112,7 +113,7 @@ private theorem IsOfExactOrder.pow_ne_one_of_isSepClosed [IsSepClosed K] (h : E.
       𝟙_ (Over (Spec (.of K))) ⟶ Over.mk E.structureMap :=
     y ≫ Over.homMk I.subschemeι
   have hmem (y) : g y ∈ (Finset.range N).image (fun a ↦ P ^ (a + 1)) := by
-    obtain ⟨a, ha, hy⟩ := exists_eq_pow_of_mem_support (g y) p (by
+    obtain ⟨a, ha, hy⟩ := exists_eq_pow_of_mem_support_multiplesDivisor (g y) p (by
       rw [← Scheme.IdealSheafData.range_subschemeι]
       exact ⟨y.left p, by simp [g, I]⟩)
     exact Finset.mem_image.mpr ⟨a, Finset.mem_range.mpr ha, hy.symm⟩

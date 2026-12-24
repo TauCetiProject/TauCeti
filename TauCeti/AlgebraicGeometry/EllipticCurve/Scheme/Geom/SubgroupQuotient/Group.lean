@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Hom.Basic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.SubgroupQuotient.Basic
 public import TauCeti.AlgebraicGeometry.GroupScheme.Degree
 import TauCeti.AlgebraicGeometry.GroupScheme.TranslationQuotient
@@ -29,11 +30,11 @@ universe u
 
 namespace TauCeti.AlgebraicGeometry.EllipticCurveGeom.SubgroupQuotient
 
-variable {S : Scheme.{u}} {E : EllipticCurveGeom S} {I : E.carrier.IdealSheafData} {N : ℕ}
-  (Q : E.SubgroupQuotient I N)
+variable {S : Scheme.{u}} {E : EllipticCurveGeom S} {I : E.carrier.IdealSheafData}
+  (Q : E.SubgroupQuotient I)
 
 /-- The commutative group law and homomorphism property of the quotient projection. -/
-theorem exists_grpObj_isMonHom :
+theorem exists_commGrpObj_isMonHom :
     let p : Over.mk E.structureMap ⟶ Over.mk Q.structureMap := Over.homMk Q.π Q.π_structureMap
     ∃ (_ : GrpObj (Over.mk Q.structureMap)), IsCommMonObj (Over.mk Q.structureMap) ∧
       IsMonHom p := by
@@ -41,26 +42,26 @@ theorem exists_grpObj_isMonHom :
   have : Flat p.left := Q.flat
   have : Surjective p.left := Q.surjective
   have : LocallyOfFinitePresentation p.left := Q.locallyOfFinitePresentation
-  exact GroupScheme.exists_commGrpObj_of_isKernelPair_translation_of_flat _ p
-    (isKernelPair_translation_of_isKernelPair_left p Q.isKernelPair)
+  exact GroupScheme.exists_commGrpObj_of_isKernelPair_translationAlong_of_flat _ p
+    (isKernelPair_translationAlong_of_isKernelPair_left p Q.isKernelPair)
 
 /-- The commutative group scheme structure induced on the quotient by translations. -/
 noncomputable abbrev toCommGrp : CommGrp (Over S) where
   X := Over.mk Q.structureMap
-  grp := Q.exists_grpObj_isMonHom.choose
-  comm := Q.exists_grpObj_isMonHom.choose_spec.1
+  grp := Q.exists_commGrpObj_isMonHom.choose
+  comm := Q.exists_commGrpObj_isMonHom.choose_spec.1
 
 /-- The quotient projection as a homomorphism of commutative group schemes. -/
 noncomputable def projectionHom : E.toCommGrp ⟶ Q.toCommGrp :=
   @CommGrp.homMk _ _ _ _ _ _ (Over.homMk Q.π Q.π_structureMap)
-    Q.exists_grpObj_isMonHom.choose_spec.2
+    Q.exists_commGrpObj_isMonHom.choose_spec.2
 
 /-- Forgetting the group structures, the projection homomorphism is the quotient projection. -/
 @[simp]
 theorem projectionHom_left : Q.projectionHom.hom.hom.hom.left = Q.π := by
   exact congrArg Over.Hom.left
     (@CommGrp.homMk_hom_hom_hom _ _ _ _ E.toCommGrp Q.toCommGrp
-      (Over.homMk Q.π Q.π_structureMap) Q.exists_grpObj_isMonHom.choose_spec.2)
+      (Over.homMk Q.π Q.π_structureMap) Q.exists_commGrpObj_isMonHom.choose_spec.2)
 
 /-- The origin of the descended group law is the image of the origin of the curve. -/
 @[simp]
@@ -68,7 +69,7 @@ theorem toCommGrp_one_left : Q.toCommGrp.grp.one.left = Q.zero := by
   rw [← zero_π]
   -- the projection is a homomorphism for the chosen group law, so it preserves the origin
   simpa only [Over.comp_left, Over.homMk_left, one_left] using
-    (congrArg Over.Hom.left Q.exists_grpObj_isMonHom.choose_spec.2.one_hom).symm
+    (congrArg Over.Hom.left Q.exists_commGrpObj_isMonHom.choose_spec.2.one_hom).symm
 
 /-- The original subgroup is the scheme-theoretic kernel of the isogeny. -/
 theorem isPullback_subschemeι_projectionHom :

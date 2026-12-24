@@ -20,7 +20,7 @@ multiplication by `N` (`subschemeTranslation_mulBy`). A cyclic subgroup of order
 
 A morphism over the base whose kernel pair, as schemes, is the translation relation has the
 translation along the inclusion of `C` as kernel pair in schemes over the base
-(`isKernelPair_translation_of_isKernelPair_left`), and `C` is its fibre over the image of the
+(`isKernelPair_translationAlong_of_isKernelPair_left`), and `C` is its fibre over the image of the
 origin (`isPullback_subschemeι_quotient_zero`).
 -/
 
@@ -103,7 +103,7 @@ variable {Q : Over S} (p : Over.mk E.structureMap ⟶ Q)
 include hp in
 /-- If the kernel pair of the underlying morphism of schemes of `p` is the translation relation,
 then in schemes over the base the kernel pair of `p` is translation along the closed subscheme. -/
-theorem isKernelPair_translation_of_isKernelPair_left :
+theorem isKernelPair_translationAlong_of_isKernelPair_left :
     IsKernelPair p (fst _ _) (translationAlong (Over.homMk I.subschemeι :
       Over.mk (I.subschemeι ≫ E.structureMap) ⟶ Over.mk E.structureMap)) := by
   apply IsPullback.of_map_of_faithful (Over.forget S)
@@ -115,8 +115,8 @@ closed subscheme of the elliptic curve. -/
 theorem isPullback_subschemeι_quotient_zero :
     IsPullback I.subschemeι (I.subschemeι ≫ E.structureMap) p.left (E.zero ≫ p.left) := by
   simpa only [Over.forget_map, Over.homMk_left, Over.toUnit_left, Over.mk_hom, Over.comp_left,
-    one_left] using (isPullback_one_of_isKernelPair_translation _ p
-      (isKernelPair_translation_of_isKernelPair_left p hp)).map (Over.forget S)
+    one_left] using (isPullback_one_of_isKernelPair_translationAlong _ p
+      (isKernelPair_translationAlong_of_isKernelPair_left p hp)).map (Over.forget S)
 
 end KernelPair
 

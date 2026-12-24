@@ -25,9 +25,9 @@ group structure on the chosen kernel or on the target is needed.
 For a morphism `i : K ⟶ G` to a group object and any `q : G ⟶ X`, the first projection and
 translation along `i`, `(g, k) ↦ g * i(k)`, form the kernel pair of `q` exactly when
 `(k, g) ↦ g * i(k)⁻¹` and `(k, g) ↦ g` do
-(`TauCeti.isPullback_mul_inv_iff_isKernelPair_translation`). This converts a right translation
+(`TauCeti.isPullback_mul_inv_iff_isKernelPair_translationAlong`). This converts a right translation
 action to a left action. When they do, `i` is a monomorphism
-(`TauCeti.mono_of_isKernelPair_translation`).
+(`TauCeti.mono_of_isKernelPair_translationAlong`).
 -/
 
 public section
@@ -58,7 +58,7 @@ theorem isPullback_mul_of_isPullback_one (f : G ⟶ H) [IsMonHom f] (i : K ⟶ G
 
 /-- A morphism `i : K ⟶ M` into a monoid object is a monomorphism if the first projection and
 translation along `i` form the kernel pair of some morphism `q : M ⟶ X`. -/
-theorem mono_of_isKernelPair_translation {M X : C} [MonObj M] (i : K ⟶ M) (q : M ⟶ X)
+theorem mono_of_isKernelPair_translationAlong {M X : C} [MonObj M] (i : K ⟶ M) (q : M ⟶ X)
     (h : IsKernelPair q (fst M K) (translationAlong i)) : Mono i :=
   -- if `a ≫ i = b ≫ i`, then `(1, a)` and `(1, b)` agree on both legs
   ⟨fun {T} a b hab ↦ by
@@ -67,7 +67,7 @@ theorem mono_of_isKernelPair_translation {M X : C} [MonObj M] (i : K ⟶ M) (q :
 
 /-- The square with maps `(k, g) ↦ g * i(k)⁻¹` and `(k, g) ↦ g` is a kernel pair of `q : G ⟶ X` if
 and only if the first projection and translation along `i` form one. -/
-theorem isPullback_mul_inv_iff_isKernelPair_translation {X : C} (i : K ⟶ G) (q : G ⟶ X) :
+theorem isPullback_mul_inv_iff_isKernelPair_translationAlong {X : C} (i : K ⟶ G) (q : G ⟶ X) :
     IsPullback (snd K G * (fst K G ≫ i)⁻¹) (snd K G) q q ↔
       IsKernelPair q (fst G K) (translationAlong i) := by
   let e : K ⊗ G ≅ G ⊗ K :=

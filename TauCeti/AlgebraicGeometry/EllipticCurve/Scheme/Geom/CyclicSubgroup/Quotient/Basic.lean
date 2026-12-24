@@ -30,7 +30,7 @@ variable {S : Scheme.{u}} {E : EllipticCurveGeom S} {I : E.carrier.IdealSheafDat
 /-- A chosen scheme of orbits of a cyclic subgroup of positive order `N`: the quotient of a
 finite locally free subgroup scheme killed by `N` (`quotientOfSubgroup`). -/
 noncomputable def IsCyclicSubgroup.quotient [NeZero N] (h : E.IsCyclicSubgroup I N) :
-    E.SubgroupQuotient I N :=
+    E.SubgroupQuotient I :=
   have := h.isFinite
   have := h.flat
   have := h.locallyOfFinitePresentation
@@ -38,7 +38,7 @@ noncomputable def IsCyclicSubgroup.quotient [NeZero N] (h : E.IsCyclicSubgroup I
 
 namespace SubgroupQuotient
 
-variable (Q : E.SubgroupQuotient I N)
+variable (Q : E.SubgroupQuotient I)
 
 /-- The projection to the quotient by a cyclic subgroup of order `N` has rank `N`. -/
 theorem finrank_π_eq (h : E.IsCyclicSubgroup I N) (y : Q.carrier) : Q.π.finrank y = N :=

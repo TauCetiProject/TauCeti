@@ -45,7 +45,7 @@ projection. -/
 noncomputable def isLimitKernelForkOfIsPullback
     (h : IsKernelPair q.hom.hom (fst G.X N.X) (translationAlong i.hom.hom)) :
     IsLimit (KernelFork.ofι i (comp_eq_zero_of_commSq i q h.toCommSq)) := by
-  have : Mono i.hom.hom := mono_of_isKernelPair_translation _ _ h
+  have : Mono i.hom.hom := mono_of_isKernelPair_translationAlong _ _ h
   refine KernelFork.IsLimit.ofι' _ _ fun {T} f hf ↦ ?_
   have hw : (1 : T.X ⟶ G.X) ≫ q.hom.hom = f.hom.hom ≫ q.hom.hom := by
     simpa [Hom.one_def] using (congrArg (fun f ↦ f.hom.hom) hf).symm

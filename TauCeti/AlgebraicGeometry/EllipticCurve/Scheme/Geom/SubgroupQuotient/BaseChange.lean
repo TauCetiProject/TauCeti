@@ -25,10 +25,10 @@ universe u
 
 namespace TauCeti.AlgebraicGeometry.EllipticCurveGeom.SubgroupQuotient
 
-variable {S : Scheme.{u}} {E : EllipticCurveGeom S} {I : E.carrier.IdealSheafData} {N : ℕ}
-  (Q : E.SubgroupQuotient I N) {S' : Scheme.{u}} {E' : EllipticCurveGeom S'}
+variable {S : Scheme.{u}} {E : EllipticCurveGeom S} {I : E.carrier.IdealSheafData}
+  (Q : E.SubgroupQuotient I) {S' : Scheme.{u}} {E' : EllipticCurveGeom S'}
   {g : E'.carrier ⟶ E.carrier} {f : S' ⟶ S} (hg : IsPullback g E'.structureMap E.structureMap f)
-  (h₀ : E'.zero ≫ g = f ≫ E.zero) (Q' : E'.SubgroupQuotient (I.comap g) N)
+  (h₀ : E'.zero ≫ g = f ≫ E.zero) (Q' : E'.SubgroupQuotient (I.comap g))
 
 /-- Pulling back the quotient abelian scheme along a morphism of bases agrees with taking
 the quotient of the pulled-back family. The comparison on schemes is the unique map respecting

@@ -64,7 +64,7 @@ variable (p : G ⟶ Q) (h : IsKernelPair p (fst G H) (translationAlong i))
 include h in
 /-- Two generalized points of `G` have the same image precisely when one is a translate of the
 other by a point of `H`. -/
-theorem comp_eq_iff_exists_translation {T : C} (a b : T ⟶ G) :
+theorem comp_eq_iff_exists_translationAlong {T : C} (a b : T ⟶ G) :
     a ≫ p = b ≫ p ↔ ∃ c : T ⟶ H, a * (c ≫ i) = b := by
   refine ⟨fun e ↦ ofPairHom_translationAlong_iff.1 (CategoryTheory.Rel.ofPairHom_iff.2
     ⟨h.lift a b e, h.lift_fst _ _ _, h.lift_snd _ _ _⟩), ?_⟩
@@ -74,15 +74,15 @@ theorem comp_eq_iff_exists_translation {T : C} (a b : T ⟶ G) :
 include h in
 /-- The map `i` is the fibre of `p` over the image of the unit, regardless of whether the target
 has already been given a group law. -/
-theorem isPullback_one_of_isKernelPair_translation :
+theorem isPullback_one_of_isKernelPair_translationAlong :
     IsPullback i (toUnit H) p (η[G] ≫ p) := by
-  have : Mono i := mono_of_isKernelPair_translation i p h
+  have : Mono i := mono_of_isKernelPair_translationAlong i p h
   have hi : i ≫ p = toUnit H ≫ η[G] ≫ p := by
     rw [← Category.assoc, ← Hom.one_def]
-    exact ((comp_eq_iff_exists_translation i p h 1 i).2 ⟨𝟙 H, by simp⟩).symm
+    exact ((comp_eq_iff_exists_translationAlong i p h 1 i).2 ⟨𝟙 H, by simp⟩).symm
   refine IsPullback.of_isLimit' ⟨hi⟩ ?_
   have hl (s : PullbackCone p (η[G] ≫ p)) : ∃ c : s.pt ⟶ H, c ≫ i = s.fst := by
-    obtain ⟨c, hc⟩ := (comp_eq_iff_exists_translation i p h 1 s.fst).1
+    obtain ⟨c, hc⟩ := (comp_eq_iff_exists_translationAlong i p h 1 s.fst).1
       (by simpa [Hom.one_def, Subsingleton.elim s.snd (toUnit s.pt)] using s.condition.symm)
     exact ⟨c, by simpa using hc⟩
   exact PullbackCone.IsLimit.mk _ (fun s ↦ (hl s).choose) (fun s ↦ (hl s).choose_spec)
@@ -123,19 +123,19 @@ variable [BraidedCategory C] [GrpObj G] [IsCommMonObj G] (i : H ⟶ G) (p : G �
 include h in
 private theorem quotient_mul_respects {T : C} {a b x y : T ⟶ G}
     (e : a ≫ p = b ≫ p) (f : x ≫ p = y ≫ p) : (a * x) ≫ p = (b * y) ≫ p := by
-  obtain ⟨r, rfl⟩ := (comp_eq_iff_exists_translation i p h a b).1 e
-  obtain ⟨s, rfl⟩ := (comp_eq_iff_exists_translation i p h x y).1 f
+  obtain ⟨r, rfl⟩ := (comp_eq_iff_exists_translationAlong i p h a b).1 e
+  obtain ⟨s, rfl⟩ := (comp_eq_iff_exists_translationAlong i p h x y).1 f
   calc (a * x) ≫ p = (a * x * (r ≫ i)) ≫ p :=
-        (comp_eq_iff_exists_translation i p h _ _).2 ⟨r, rfl⟩
+        (comp_eq_iff_exists_translationAlong i p h _ _).2 ⟨r, rfl⟩
     _ = (a * x * (r ≫ i) * (s ≫ i)) ≫ p :=
-        (comp_eq_iff_exists_translation i p h _ _).2 ⟨s, rfl⟩
+        (comp_eq_iff_exists_translationAlong i p h _ _).2 ⟨s, rfl⟩
     _ = (a * (r ≫ i) * (x * (s ≫ i))) ≫ p := by ac_rfl
 
 include h in
 private theorem quotient_inv_respects {T : C} {a b : T ⟶ G}
     (e : a ≫ p = b ≫ p) : a⁻¹ ≫ p = b⁻¹ ≫ p := by
-  obtain ⟨r, rfl⟩ := (comp_eq_iff_exists_translation i p h a b).1 e
-  refine ((comp_eq_iff_exists_translation i p h _ _).2 ⟨r, ?_⟩).symm
+  obtain ⟨r, rfl⟩ := (comp_eq_iff_exists_translationAlong i p h a b).1 e
+  refine ((comp_eq_iff_exists_translationAlong i p h _ _).2 ⟨r, ?_⟩).symm
   rw [mul_inv, inv_mul_cancel_right]
 
 include h in
@@ -165,7 +165,7 @@ translation relation along a morphism `i : H ⟶ G`, the first projection and
 `translationAlong i`. If its tensor square `p ⊗ₘ p` is an effective epimorphism and its tensor
 cube `(p ⊗ₘ p) ⊗ₘ p` is an epimorphism, then `Q` inherits a commutative group structure making
 `p` a homomorphism. -/
-theorem exists_commGrpObj_of_isKernelPair_translation [EffectiveEpi (p ⊗ₘ p)]
+theorem exists_commGrpObj_of_isKernelPair_translationAlong [EffectiveEpi (p ⊗ₘ p)]
     [Epi ((p ⊗ₘ p) ⊗ₘ p)] :
     ∃ (_ : GrpObj Q), IsCommMonObj Q ∧ IsMonHom p := by
   have := effectiveEpi_of_effectiveEpi_tensorHom p

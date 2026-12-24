@@ -19,9 +19,7 @@ by its inverse image (`isPullback_subschemeTranslationMap_translation`). Hence i
 the kernel pair of a morphism `π`, translation along the inverse image is the kernel pair of the
 base change of `π` (`isKernelPair_subschemeTranslation_comap`). An fppf quotient by translation
 thus remains the fppf sheaf quotient after arbitrary base change
-(`isColimitFppfYonedaSubschemeTranslationBaseChange`), and when the base-changed projection is an
-effective epimorphism it is the unique effective quotient of the pulled-back curve
-(`existsUnique_quotientIso_baseChange`).
+(`isColimitFppfYonedaSubschemeTranslationBaseChange`).
 -/
 
 public section
@@ -144,24 +142,6 @@ noncomputable def isColimitFppfYonedaSubschemeTranslationBaseChange
   IsKernelPair.isColimitYonedaCofork Scheme.fppfTopology
     (isKernelPair_subschemeTranslation_comap hg h₀ I hQ w h₁ h₂ hπ)
     (Precoverage.generate_mem_toGrothendieck (Scheme.Hom.singleton_mem_fppfPrecoverage _))
-
-include hg h₀ hQ w h₁ h₂ in
-/-- If the base change `π'` of a quotient by translation along a closed subscheme is an
-effective epimorphism, then every effective quotient of the pulled-back curve by translation
-along the pulled-back closed subscheme is uniquely isomorphic to the target of `π'`, compatibly
-with the projections. -/
-theorem existsUnique_quotientIso_baseChange [EffectiveEpi π']
-    (hπ : IsKernelPair π (pullback.fst _ (I.subschemeι ≫ E.structureMap))
-      (E.subschemeTranslation I)) {V : Scheme.{u}} (ψ : E'.carrier ⟶ V) [EffectiveEpi ψ]
-    (hψ : IsKernelPair ψ (pullback.fst _ ((I.comap g).subschemeι ≫ E'.structureMap))
-      (E'.subschemeTranslation (I.comap g))) :
-    ∃! e : V ≅ Q', ψ ≫ e.hom = π' := by
-  let c := (EffectiveEpi.getStruct ψ).isColimitCoforkOfIsPullback hψ
-  let c' := (EffectiveEpi.getStruct π').isColimitCoforkOfIsPullback
-    (isKernelPair_subschemeTranslation_comap hg h₀ I hQ w h₁ h₂ hπ)
-  have he : ψ ≫ (c.coconePointUniqueUpToIso c').hom = π' :=
-    c.comp_coconePointUniqueUpToIso_hom c' WalkingParallelPair.one
-  exact ⟨_, he, fun e he' ↦ Iso.ext ((cancel_epi ψ).mp (he'.trans he.symm))⟩
 
 end Quotient
 
