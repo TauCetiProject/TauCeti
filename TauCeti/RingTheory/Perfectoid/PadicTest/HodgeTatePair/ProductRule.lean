@@ -66,7 +66,6 @@ local notation "T" => objectwiseTensor (HodgeTatePair p R)
 of the wedge product on external products: `(x ∧ y) κ = (-1)^a (x σ) ∧ (y κ) + (x κ) ∧ y` for
 `x` of degree `a`, where `σ` is the grade involution. -/
 theorem externalProduct_comp_wedgePairing_comp_contraction
-    [EnoughInjectives (HodgeTatePair p R ⥤ AddCommGrpCat.{u})]
     {M L : HodgeTatePair p R ⥤ AddCommGrpCat.{u}} [M.HasFlatValues]
     {a : ℕ} (x : Ext.{w} M (exteriorAlg p R) a) (y : TotalExt.{w} L (exteriorAlg p R)) :
     TotalExt.comp (TotalExt.comp (TotalExt.externalProduct (DirectSum.of _ a x) y)
@@ -105,7 +104,6 @@ theorem externalProduct_comp_wedgePairing_comp_contraction
 `u_l (x ∧ y) = ∑_{h ≤ l} C(l, h) (-1)^((a + h)(l - h)) μ (u_h x ⊠ u_{l-h} y)` for `x` of
 degree `a`, where `μ` is the multiplication of the generic rings. -/
 theorem externalProduct_comp_wedgePairing_comp_contractionPow
-    [EnoughInjectives (HodgeTatePair p R ⥤ AddCommGrpCat.{u})]
     {M L : HodgeTatePair p R ⥤ AddCommGrpCat.{u}}
     [M.HasFlatValues] {a : ℕ} (l : ℕ) (x : Ext.{w} M (exteriorAlg p R) a)
     (y : TotalExt.{w} L (exteriorAlg p R)) :
@@ -197,7 +195,6 @@ private theorem totalExtComparison_hodgeCohomologyCross {q q' n : ℕ} (hq : q +
 `λ_l (v × v') = ∑_{h ≤ l} C(l, h) (-1)^((q + h)(l - h)) μ (λ_h v ⊠ λ_{l-h} v')`, where `×` is the
 cross product `Functor.hodgeCohomologyCross` and `μ` the multiplication of the generic rings. -/
 theorem hodgeTateMap_hodgeCohomologyCross
-    [EnoughInjectives (HodgeTatePair p R ⥤ AddCommGrpCat.{u})]
     {q q' n : ℕ} (hq : q + q' = n) (l : ℕ) (v : N.HodgeCohomology.{t} q)
     (v' : N'.HodgeCohomology.{t} q') :
     hodgeTateMap.{t, w} ψ toSqZero (((objectwiseTensor _).obj N).obj N') l n
