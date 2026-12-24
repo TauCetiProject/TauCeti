@@ -20,7 +20,9 @@ can be chosen nondecreasing (`TauCeti.exists_contDiff_monotone_odd_truncation`).
 smooth version of the clamp `t ↦ max (-1) (min t 1)` which keeps the identity near zero, with
 values in `[-1, 1]`. The bound `r < 1` is necessary: a nondecreasing function equal to `1` on
 `[R, ∞)` is at most `1`, which excludes `r > 1`, and for `r = 1` its derivative at `1` would be
-`1` from the left and `0` from the right.
+`1` from the left and `0` from the right. After an affine change of variable it gives a smooth
+nondecreasing function equal to the identity on an interval `[a, b]` and constant below `c < a` and
+above `d > b` (`TauCeti.exists_contDiff_monotone_truncation`).
 
 Composed with the signed coordinate of a collar of a two-sided hypersurface, such a function,
 extended by `±1` on the two sides, is a smooth defining function of the hypersurface with no
@@ -98,5 +100,42 @@ theorem exists_contDiff_monotone_odd_truncation {r R : ℝ} (hrR : r < R) (hR : 
   · rw [← neg_neg t, hodd, hone (-t) (by linarith)]
   · rw [← neg_neg t, hodd, neg_lt_zero]
     exact hpos (-t) (by linarith)
+
+/-- **A smooth monotone function that is the identity on an interval and constant away from it.**
+For `c < a ≤ b < d` there is a smooth nondecreasing function equal to `c` on `(-∞, c]`, to the
+identity on `[a, b]` and to `d` on `[d, ∞)`. -/
+theorem exists_contDiff_monotone_truncation {a b c d : ℝ} (hca : c < a) (hab : a ≤ b)
+    (hbd : b < d) :
+    ∃ χ : ℝ → ℝ, ContDiff ℝ ∞ χ ∧ Monotone χ ∧ (∀ r ≤ c, χ r = c) ∧ (∀ r, d ≤ r → χ r = d) ∧
+      ∀ r ∈ Icc a b, χ r = r := by
+  -- Rescale the odd truncation from `[-1, 1]` to the interval `[c, d]` of midpoint `m` and
+  -- half-length `L`.
+  obtain ⟨m, hm⟩ : ∃ m, m = (c + d) / 2 := ⟨_, rfl⟩
+  obtain ⟨L, hL⟩ : ∃ L, L = (d - c) / 2 := ⟨_, rfl⟩
+  have hL0 : 0 < L := by linarith
+  have hlt : max |a - m| |b - m| / L < 1 := by
+    rw [div_lt_one hL0, max_lt_iff, abs_lt, abs_lt]
+    refine ⟨⟨?_, ?_⟩, ?_, ?_⟩ <;> linarith
+  obtain ⟨h, hh, hmono, -, hid, hone, hneg, -, -⟩ :=
+    exists_contDiff_monotone_odd_truncation hlt one_pos hlt
+  refine ⟨fun t ↦ m + L * h ((t - m) / L), by fun_prop, fun s t hst ↦ ?_, fun t ht ↦ ?_,
+    fun t ht ↦ ?_, fun t ht ↦ ?_⟩
+  · have := hmono (div_le_div_of_nonneg_right (sub_le_sub_right hst m) hL0.le)
+    exact add_le_add_right (mul_le_mul_of_nonneg_left this hL0.le) m
+  · have hle : (t - m) / L ≤ -1 := (div_le_iff₀ hL0).2 (by linarith)
+    beta_reduce
+    rw [hneg _ hle]
+    linarith
+  · have hle : 1 ≤ (t - m) / L := (le_div_iff₀ hL0).2 (by linarith)
+    beta_reduce
+    rw [hone _ hle]
+    linarith
+  · have habs : |(t - m) / L| ≤ max |a - m| |b - m| / L := by
+      rw [abs_div, abs_of_pos hL0]
+      exact div_le_div_of_nonneg_right
+        (abs_le_max_abs_abs (sub_le_sub_right ht.1 m) (sub_le_sub_right ht.2 m)) hL0.le
+    beta_reduce
+    rw [hid _ habs, mul_div_cancel₀ _ hL0.ne']
+    ring
 
 end TauCeti
