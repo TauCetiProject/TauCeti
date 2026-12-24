@@ -5,7 +5,9 @@ Authors: Codex
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.FiniteType.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.UnipotentRadical
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normal.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normal.RationalPoint
 import TauCeti.RingTheory.Smooth.GeometricallyReduced
 
@@ -16,6 +18,8 @@ Over an algebraically closed field, the unipotent radical of a normal closed sub
 reduced finite-type affine group is normal in the ambient group. Consequently it lies in the
 ambient unipotent radical. In particular, triviality of the ambient radical implies triviality
 of the subgroup's radical, without any smoothness or connectedness assumption on that subgroup.
+Over an arbitrary field, the same holds for the geometric unipotent radicals, because the quotient
+by a Hopf ideal commutes with base change.
 
 Conjugation restricts to an automorphism of the normal subgroup, and isomorphism invariance of
 the unipotent radical makes its radical stable under that automorphism. Reducedness of the
@@ -112,6 +116,26 @@ theorem unipotentRadicalDefiningIdeal_quotient_eq_augmentation_of_isNormal (hI :
   exact HopfIdeal.mem_comapOfSurjective.mpr
     ((HopfIdeal.mem_unipotentRadical I x).mp
       (unipotentRadicalDefiningIdeal_le_unipotentRadical H I hI hx))
+
+omit [IsAlgClosed k] [IsReduced H] in
+/-- Over any field, a normal closed subgroup of a geometrically reduced finite-type affine group
+with trivial geometric unipotent radical also has trivial geometric unipotent radical. -/
+theorem unipotentRadicalDefiningIdeal_baseChange_quotient_eq_augmentation_of_isNormal
+    [IsReduced (baseChange (K := AlgebraicClosure k) H)] (hI : I.IsNormal)
+    (hH : unipotentRadicalDefiningIdeal (baseChange (K := AlgebraicClosure k) H) =
+      HopfIdeal.augmentation (AlgebraicClosure k) (baseChange (K := AlgebraicClosure k) H)) :
+    unipotentRadicalDefiningIdeal (baseChange (K := AlgebraicClosure k) (quotient H I)) =
+      HopfIdeal.augmentation (AlgebraicClosure k)
+        (baseChange (K := AlgebraicClosure k) (quotient H I)) := by
+  let K := AlgebraicClosure k
+  let J := CommHopfAlgCat.baseChangeHopfIdeal (K := K) I
+  let e : quotient (baseChange (K := K) H) J ≅ baseChange (K := K) (quotient H I) :=
+    ObjectProperty.isoMk _ (CommHopfAlgCat.quotientBaseChangeIso (K := K) I)
+  rw [← HopfIdeal.comapOfSurjective_eq_comapOfSurjective_iff
+    (toBialgHom e.hom) (ConcreteCategory.bijective_of_isIso e.hom).2,
+    comapOfSurjective_unipotentRadicalDefiningIdeal, HopfIdeal.comapOfSurjective_augmentation]
+  exact unipotentRadicalDefiningIdeal_quotient_eq_augmentation_of_isNormal
+    (baseChange (K := K) H) J (CommHopfAlgCat.isNormal_baseChangeHopfIdeal hI) hH
 
 end
 
