@@ -7,8 +7,11 @@ module
 
 public import Mathlib.AlgebraicGeometry.Noetherian
 public import TauCeti.AlgebraicGeometry.Modules.Stalk
+public import TauCeti.AlgebraicGeometry.Scheme.Normal
 public import TauCeti.AlgebraicGeometry.VectorBundle.FixedRank
 import Mathlib.RingTheory.Ideal.AssociatedPrime.Finiteness
+import TauCeti.RingTheory.PruferDomain.Dedekind
+import TauCeti.RingTheory.PruferDomain.Projective
 import TauCeti.RingTheory.Spectrum.Prime.FreeLocus
 import TauCeti.AlgebraicGeometry.Modules.Localization
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Extension.FinitePresentation
@@ -46,6 +49,10 @@ such as `χ(V ⊗ M) - s · χ(M)` for a vector bundle `V` of rank `s`
 as on `𝒪_X^r`. This gives the degree of a tensor product of vector bundles on every proper
 scheme of dimension at most one over a field
 (`FiniteLocallyFreeSheaf.FixedRank.vectorBundleDegree_tensor`).
+
+When `X` is moreover integral and normal, its affine coordinate rings are Dedekind domains
+(`IsNormalScheme.isDedekindDomain_of_isAffineOpen`), so every torsion-free coherent sheaf on `X` is
+a vector bundle (`Scheme.Modules.isFiniteLocallyFree_of_isTorsionFree`).
 
 ## References
 
@@ -131,3 +138,27 @@ theorem exists_roof_free (hX : topologicalKrullDim X ≤ 1) (E : FixedRank X r) 
     exact Scheme.Modules.Hom.stalkₗ_bijective_of_isIso_restrictFunctor_map j _ (hD' x hxD)
 
 end TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.FixedRank
+
+namespace TauCeti.AlgebraicGeometry
+
+open _root_.AlgebraicGeometry
+
+variable {X : Scheme.{u}} [IsIntegral X] [IsLocallyNoetherian X] [IsNormalScheme X]
+
+/-- **Torsion-free coherent sheaves on a normal curve are vector bundles.** On an integral, locally
+Noetherian, normal scheme of dimension at most one, a quasi-coherent sheaf whose sections over every
+affine open form a finite torsion-free module is finite locally free. -/
+theorem _root_.AlgebraicGeometry.Scheme.Modules.isFiniteLocallyFree_of_isTorsionFree
+    (hX : topologicalKrullDim X ≤ 1) (M : X.Modules) [M.IsQuasicoherent]
+    (hfin : ∀ U : X.affineOpens, Module.Finite Γ(X, U) Γ(M, U))
+    (htf : ∀ U : X.affineOpens, Module.IsTorsionFree Γ(X, U) Γ(M, U)) :
+    Scheme.Modules.isFiniteLocallyFree X M := by
+  refine M.isFiniteLocallyFree_iff_forall_isAffineOpen.mpr fun U hU ↦ ⟨hfin ⟨U, hU⟩, ?_⟩
+  have := hfin ⟨U, hU⟩
+  have := htf ⟨U, hU⟩
+  rcases isEmpty_or_nonempty U with hE | hE
+  · infer_instance
+  have := IsNormalScheme.isDedekindDomain_of_isAffineOpen hX hU
+  exact TauCeti.projective_of_isPruferDomain
+
+end TauCeti.AlgebraicGeometry
