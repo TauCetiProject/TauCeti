@@ -206,13 +206,17 @@ theorem isNef_pullback_iff_of_isPullback [IsSeparated x] [LocallyOfFiniteType x]
   have : IsAffineHom b := MorphismProperty.of_isPullback (IsPullback.of_hasPullback p r).flip this
   exact h.pullback b
 
-/-- Pullback along a morphism of proper schemes over a field extension preserves numerical
-triviality. -/
-theorem NumericallyTrivial.pullback_of_comp_eq [IsProper x] [IsProper y]
+/-- A numerically trivial class on a separated scheme locally of finite type over a field
+pulls back to a numerically trivial class on a proper scheme over any extension field. -/
+theorem NumericallyTrivial.pullback_of_comp_eq [IsSeparated x] [LocallyOfFiniteType x] [IsProper y]
     (ha : NumericallyTrivial k x a) (hπ : π ≫ x = y ≫ Spec.algebraMap k K) :
     NumericallyTrivial K y (LineBundleClass.pullback π a) := by
   rw [numericallyTrivial_iff_isNef_and_isNef_inv, ← pullback_inv]
-  exact ⟨ha.isNef.pullback_of_comp_eq hπ, ha.inv.isNef.pullback_of_comp_eq hπ⟩
+  have hinv : IsNef k x a⁻¹ := by
+    refine (isNef_iff k x _).mpr fun C _ _ _ i _ hi hC ↦ ?_
+    have : RelativeDimensionLE 1 (C ↘ Spec (.of k)) := (relativeDimensionLE_iff_of_field _).2 hC.le
+    rw [intersectionNumber_inv_of_isIntegral, ha.intersectionNumber_eq_zero i hi hC, neg_zero]
+  exact ⟨ha.isNef.pullback_of_comp_eq hπ, hinv.pullback_of_comp_eq hπ⟩
 
 /-- **Numerical triviality is invariant under extension of the ground field** for every
 proper scheme, including those with nonreduced or reducible geometric fibres. -/
