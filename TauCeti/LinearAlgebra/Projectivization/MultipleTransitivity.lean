@@ -137,15 +137,10 @@ theorem not_isMultiplyPretransitive_three (h : 3 ≤ Module.rank K V) :
     convert hf.comp ![0, 1] (by decide) using 1
     ext i
     fin_cases i <;> rfl
-  have h02 := LinearIndependent.pair_add_right_iff.2 h01
-  have h12 := LinearIndependent.pair_symm_iff.1 (LinearIndependent.pair_add_left_iff.2 h01)
-  have hne {u v : V} (huv : LinearIndependent K ![u, v]) :
-      mk K u (huv.ne_zero 0) ≠ mk K v (huv.ne_zero 1) :=
-    (independent_pair_iff_ne _ _).1 ((independent_mk_iff_LinearIndependent _ _).2 huv)
   -- The points of `f 0`, `f 1`, `f 2` are independent, while those of `f 0`, `f 1`, `f 0 + f 1`
   -- are pairwise distinct but dependent.
   have hx : Independent fun i ↦ mk K (f i) (hf.ne_zero i) := (independent_mk_iff _).2 hf
-  have h2 : f 0 + f 1 ≠ 0 := by simpa using h02.ne_zero 1
+  have h2 : f 0 + f 1 ≠ 0 := (LinearIndependent.pair_add_right_iff.2 h01).ne_zero 1
   set w : Fin 3 → V := ![f 0, f 1, f 0 + f 1]
   have hw (i : Fin 3) : w i ≠ 0 := by fin_cases i <;> simp [w, hf.ne_zero, h2]
   have hy : ¬ Independent fun i ↦ mk K (w i) (hw i) := by
@@ -159,9 +154,7 @@ theorem not_isMultiplyPretransitive_three (h : 3 ≤ Module.rank K V) :
       ext i
       fin_cases i <;> rfl
     rw [hy3]
-    refine Fin.cons_injective_iff.2 ⟨?_, Matrix.injective_pair_iff_ne.2 (hne h12)⟩
-    rw [Matrix.range_cons_cons_empty, Set.mem_insert_iff, Set.mem_singleton_iff, not_or]
-    exact ⟨hne h01, hne h02⟩
+    exact injective_mk_pair_add h01
   obtain ⟨g, hg⟩ := MulAction.exists_smul_eq G (⟨_, hyinj⟩ : Fin 3 ↪ ℙ K V) ⟨_, hx.injective⟩
   apply hy
   rw [← independent_smul_iff g]

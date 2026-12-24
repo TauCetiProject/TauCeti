@@ -10,7 +10,7 @@ public import Mathlib.MeasureTheory.Measure.ContinuousPreimage
 public import Mathlib.Topology.Algebra.Group.ClosedSubgroup
 public import TauCeti.MeasureTheory.Measure.SeparableMeasure
 public import TauCeti.MeasureTheory.Measure.Typeclasses.SFinite
-import Mathlib.Topology.ContinuousMap.Algebra
+import TauCeti.MeasureTheory.Group.Action.Overlap
 
 /-!
 # Closure and normal cores of a.e. stabilizers
@@ -82,18 +82,6 @@ variable {G X : Type*} [Group G] [TopologicalSpace G]
   [MulAction G X] [ContinuousSMul G X]
   {μ : Measure X} [SMulInvariantMeasure G X μ] [μ.InnerRegularCompactLTTop]
   [IsLocallyFiniteMeasure μ]
-
-/-- For a null measurable set of finite measure, the preimages under convergent
-translations converge in measure to the preimage under the limit translation. -/
-@[to_additive
-  /-- For a null measurable set of finite measure, the preimages under convergent
-  additive translations converge in measure to the preimage under the limit translation. -/]
-theorem _root_.MeasureTheory.NullMeasurableSet.tendsto_measure_symmDiff_preimage_smul
-    {A : Set X} (hA : NullMeasurableSet A μ) (hf : μ A ≠ ∞) {ι : Type*} {l : Filter ι}
-    {g : ι → G} {b : G} (hg : Tendsto g l (𝓝 b)) :
-    Tendsto (fun i ↦ μ (((g i • ·) ⁻¹' A) ∆ ((b • ·) ⁻¹' A))) l (𝓝 0) := by
-  exact tendsto_measure_symmDiff_preimage_nhds_zero (hg.smul_const (ContinuousMap.id X))
-    (.of_forall fun i ↦ measurePreserving_smul (g i) μ) (measurePreserving_smul b μ) hA hf
 
 /-- If `g` lies in the closure of the a.e. stabilizer of `s`, then `g • s` and `s` meet every
 set of finite measure in the same measure. This holds even when `s` has infinite measure. -/

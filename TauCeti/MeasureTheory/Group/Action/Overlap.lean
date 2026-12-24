@@ -7,7 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Group.Action
 public import Mathlib.MeasureTheory.Measure.ContinuousPreimage
-import TauCeti.MeasureTheory.Group.AEStabilizer
+import Mathlib.Topology.ContinuousMap.Algebra
 
 /-!
 # Overlap with small translates
@@ -23,6 +23,27 @@ open Filter
 open scoped Topology symmDiff
 
 namespace MeasureTheory
+
+section
+
+variable {G X : Type*} [SMul G X] [TopologicalSpace G] [TopologicalSpace X]
+  [ContinuousSMul G X] [R1Space X] [MeasurableSpace X] [BorelSpace X]
+  {μ : Measure X} [SMulInvariantMeasure G X μ] [μ.InnerRegularCompactLTTop]
+  [IsLocallyFiniteMeasure μ]
+
+/-- For a null measurable set of finite measure, the preimages under convergent
+translations converge in measure to the preimage under the limit translation. -/
+@[to_additive
+  /-- For a null measurable set of finite measure, the preimages under convergent
+  additive translations converge in measure to the preimage under the limit translation. -/]
+theorem NullMeasurableSet.tendsto_measure_symmDiff_preimage_smul
+    {A : Set X} (hA : NullMeasurableSet A μ) (hf : μ A ≠ ⊤) {ι : Type*} {l : Filter ι}
+    {g : ι → G} {b : G} (hg : Tendsto g l (𝓝 b)) :
+    Tendsto (fun i ↦ μ (((g i • ·) ⁻¹' A) ∆ ((b • ·) ⁻¹' A))) l (𝓝 0) := by
+  exact tendsto_measure_symmDiff_preimage_nhds_zero (hg.smul_const (ContinuousMap.id X))
+    (.of_forall fun i ↦ measurePreserving_smul (g i) μ) (measurePreserving_smul b μ) hA hf
+
+end
 
 variable {G X : Type*} [Group G] [MulAction G X] [TopologicalSpace G]
 
