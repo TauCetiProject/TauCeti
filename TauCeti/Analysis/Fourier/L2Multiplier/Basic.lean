@@ -73,6 +73,8 @@ defined, it agrees with Mathlib's multipliers.
   convolution with the Schwartz kernel `𝓕⁻ σ`, that is `T_σ f x = ∫ 𝓕⁻ σ (x - y) • f y` for
   almost every `x`. On Schwartz functions this is `SchwartzMap.fourierMultiplierCLM_eq_convolution`.
   In convolution notation this is `SchwartzMap.coeFn_fourierMultiplierCLM_toLp_eq_convolution`.
+* `SchwartzMap.eLpNorm_convolution_eq_eNorm_fourierMultiplierCLM_toLp`: for a Schwartz function
+  `k` and `f ∈ L²`, the `L²` norm of `k ⋆ f` is that of `T_{𝓕 k} f`.
 * `SchwartzMap.integral_fourierInv_sub_mul_fourierChar`: convolution with `𝓕⁻ σ` multiplies the
   character `𝐞 ⟪·, ξ⟫` by `σ ξ`.
 * `TauCeti.convolutionLp_eq_fourierMultiplierCLM`: convolution with an integrable kernel `k` is
@@ -99,6 +101,8 @@ defined, it agrees with Mathlib's multipliers.
   to a bounded `S`, with the bounds
   `MeasureTheory.Lp.mul_norm_sq_le_tsum_norm_fourierMultiplierCLM_sq` (from `c ≤ S`) and
   `MeasureTheory.Lp.tsum_norm_fourierMultiplierCLM_sq_le_mul_norm_sq` (from `S ≤ C`).
+* `TauCeti.tsum_eLpNorm_convolution_sq_le`: the upper bound for the convolutions with a family of
+  Schwartz kernels, `∑ᵢ ‖k i ⋆ f‖₂² ≤ C ‖f‖₂²`.
 * `MeasureTheory.Lp.le_of_forall_mul_norm_sq_le_tsum_norm_fourierMultiplierCLM_sq` and
   `MeasureTheory.Lp.le_of_forall_tsum_norm_fourierMultiplierCLM_sq_le_mul_norm_sq`: a lower or
   upper constant valid for every `f ∈ L²` is bounded by `S` at its points of continuity.
@@ -511,6 +515,16 @@ theorem _root_.SchwartzMap.coeFn_fourierMultiplierCLM_toLp_eq_convolution (σ : 
   rw [hx, convolution_lsmul, ← integral_sub_left_eq_self _ volume x]
   simp_rw [sub_sub_cancel, SchwartzMap.fourierInv_coe]
 
+/-- For a Schwartz function `k` and `f ∈ L²` with values in a complex Hilbert space, the `L²` norm
+of `k ⋆ f` is that of the `L²` Fourier multiplier with symbol `𝓕 k` applied to `f`. -/
+theorem _root_.SchwartzMap.eLpNorm_convolution_eq_eNorm_fourierMultiplierCLM_toLp (k : 𝓢(E, ℂ))
+    {f : E → F} (hf : MemLp f 2) : eLpNorm (k ⋆[lsmul ℂ ℂ, volume] f) 2 volume =
+      ‖fourierMultiplierCLM F ((𝓕 k).toLp ∞) (hf.toLp f)‖ₑ := by
+  have h := (𝓕 k).coeFn_fourierMultiplierCLM_toLp_eq_convolution (hf.toLp f)
+  rw [← SchwartzMap.fourierInv_coe, FourierTransform.fourierInv_fourier_eq,
+    convolution_congr _ .rfl hf.coeFn_toLp] at h
+  rw [Lp.eNorm_def, eLpNorm_congr_ae h]
+
 /-- **Young's inequality for an `L²` multiplier with Schwartz symbol.** For a Schwartz symbol `σ`,
 exponents `1 ≤ c, p` with `1/c + 1/p = 1 + 1/q` and every `f ∈ L²`,
 `‖T_σ f‖_q ≤ ‖𝓕⁻ σ‖_c ‖f‖_p`: `T_σ f` is the convolution of `f` with `𝓕⁻ σ`. Neither side is
@@ -807,6 +821,30 @@ theorem tsum_norm_fourierMultiplierCLM_sq_le_mul_norm_sq [Countable ι]
   refine integral_mono_ae (integrable_mul_norm_sq hm hS hSC _) (hf.const_mul C) ?_
   filter_upwards [hSC] with ξ h
   gcongr
+
+/-- **The `L²` square function bound for Schwartz kernels.** If the Fourier transforms of the
+Schwartz functions `k i` satisfy `∑ i ∈ s, ‖𝓕 (k i) ξ‖ ^ 2 ≤ C` for every `ξ` and every finite `s`,
+then `∑ i, ‖k i ⋆ f‖₂² ≤ C ‖f‖₂²` for every `f ∈ L²` with values in a complex Hilbert space. -/
+theorem _root_.TauCeti.tsum_eLpNorm_convolution_sq_le {k : ι → 𝓢(E, ℂ)}
+    (hk : ∀ ξ (s : Finset ι), ∑ i ∈ s, ‖𝓕 (k i) ξ‖ ^ 2 ≤ C) {f : E → F} (hf : MemLp f 2) :
+    ∑' i, eLpNorm (k i ⋆[lsmul ℂ ℂ, volume] f) 2 volume ^ 2 ≤
+      ENNReal.ofReal C * eLpNorm f 2 volume ^ 2 := by
+  simp only [SchwartzMap.eLpNorm_convolution_eq_eNorm_fourierMultiplierCLM_toLp _ hf]
+  obtain ⟨m, hm⟩ : ∃ m : ι → Lp ℂ ∞ (volume : Measure E), ∀ i, m i = (𝓕 (k i)).toLp ∞ :=
+    ⟨_, fun _ ↦ rfl⟩
+  simp only [← hm]
+  have hm' (i : ι) : m i =ᵐ[volume] fun ξ ↦ 𝓕 (k i) ξ := by
+    rw [hm]; exact SchwartzMap.coeFn_toLp _ ENNReal.top_ne_zero _
+  -- It is enough to bound the finite sums, where Plancherel's theorem applies.
+  refine CompleteLattice.summable.tsum_le_of_sum_le fun s ↦ ?_
+  have h := tsum_norm_fourierMultiplierCLM_sq_le_mul_norm_sq (m := fun i : s ↦ m i)
+    (fun i ↦ hm' i) (.of_forall fun ξ ↦ hasSum_fintype fun i : s ↦ ‖𝓕 (k i) ξ‖ ^ 2)
+    (.of_forall fun ξ ↦ (s.sum_coe_sort fun i ↦ ‖𝓕 (k i) ξ‖ ^ 2).trans_le (hk ξ s)) (hf.toLp f)
+  rw [tsum_fintype, s.sum_coe_sort fun i ↦ ‖fourierMultiplierCLM F (m i) (hf.toLp f)‖ ^ 2] at h
+  have h' := ENNReal.ofReal_le_ofReal h
+  rw [ENNReal.ofReal_sum_of_nonneg fun _ _ ↦ by positivity, ENNReal.ofReal_mul' (by positivity)]
+    at h'
+  simpa only [ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm, Lp.eNorm_toLp] using h'
 
 /-- **Concentration at a point of continuity.** If the sum `S` of the squared moduli of the
 symbols is continuous at `ξ₀`, then for every `ε > 0` some nonzero `f ∈ L²` has
