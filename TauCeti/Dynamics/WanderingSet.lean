@@ -7,7 +7,10 @@ module
 
 public import TauCeti.Dynamics.NonwanderingSet
 public import TauCeti.Topology.Homeomorph.Semiconj
+public import Mathlib.Topology.Covering.Quotient
 public import Mathlib.Topology.Homeomorph.Lemmas
+import TauCeti.Topology.Algebra.ConstMulAction
+import TauCeti.Topology.Covering.BalancedProduct.Basic
 
 /-!
 # Wandering open sets
@@ -38,6 +41,9 @@ pairwise disjoint.
   non-wandering set.
 * `TauCeti.IsWanderingOpen.preimage`: wandering open sets pull back along a continuous
   semiconjugacy.
+* `Homeomorph.isQuotientCoveringMap_quotientMk_of_nonwanderingSet_eq_empty`: if every point lies in
+  a wandering open set of a homeomorphism, the quotient by the action of its powers is a covering
+  map.
 * `Homeomorph.isWanderingOpen_image_iff`, `Homeomorph.isWanderingDomain_image_iff`: a conjugating
   homeomorphism carries wandering open sets and wandering domains onto those of the conjugate map.
 -/
@@ -174,6 +180,24 @@ theorem isWanderingOpen_iff_pairwise_disjoint_zpow (e : X ≃ₜ X) :
     rw [disjoint_comm, disjoint_iff_inter_eq_empty, image_zpow_inter_image_zpow, hk, zpow_natCast,
       coe_pow, (h.disjoint_image_iterate k (by lia)).inter_eq, image_empty]
   · simpa only [Function.onFun, zpow_natCast, coe_pow] using h.2 (Nat.cast_injective.ne hmn)
+
+/-- **Quotient by a homeomorphism without non-wandering points.** If every point of `X` lies in a
+wandering open set of a homeomorphism `e`, then the quotient map of `X` by the action of the powers
+of `e` is a covering map whose deck action is the action of these powers. -/
+theorem isQuotientCoveringMap_quotientMk_of_nonwanderingSet_eq_empty (e : X ≃ₜ X)
+    (he : nonwanderingSet e = ∅) :
+    IsQuotientCoveringMap (Quotient.mk (MulAction.orbitRel (Subgroup.zpowers e) X))
+      (Subgroup.zpowers e) := by
+  refine isQuotientCoveringMap_quotientMk_of_smul_disjoint fun x ↦ ?_
+  obtain ⟨U, hU, hxU⟩ := notMem_nonwanderingSet_iff.1 (he ▸ notMem_empty x)
+  refine ⟨U, hU.isOpen.mem_nhds hxU, ?_⟩
+  rintro ⟨_, n, rfl⟩ h
+  by_contra hn
+  have hn0 : n ≠ 0 := by
+    rintro rfl
+    exact hn (by simp)
+  have hd := (e.isWanderingOpen_iff_pairwise_disjoint_zpow.1 hU).2 hn0
+  exact not_disjoint_iff_nonempty_inter.2 h (by simpa [onFun, Subgroup.smul_def] using hd)
 
 /-- A homeomorphism and its inverse have the same wandering open sets. -/
 @[simp]
