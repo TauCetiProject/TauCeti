@@ -37,12 +37,15 @@ nonreduced: equality is tested scheme-theoretically, not on geometric fibres.
 Over a cofiltered limit `S = lim Dⱼ` of quasi-compact schemes with affine transition maps, let
 `f : X ⟶ Dᵢ` be quasi-compact and let `a` and `b` be morphisms over a member `Dᵢ` into a scheme
 locally of finite type over `Dᵢ`. The projection `S ⟶ Dᵢ` factors through the agreement locus as
-soon as `a` and `b` agree on `X ×_{Dᵢ} S`, and then so does the transition map `Dⱼ ⟶ Dᵢ` for some
-`j ⟶ i` (`CategoryTheory.Limits.IsLimit.exists_agreementLocus_le_ker_map`, Stacks, Tag 01ZC).
+soon as `a` and `b` agree on the base change of `X` to `S`, and then so does the transition map
+`Dⱼ ⟶ Dᵢ` for some `j ⟶ i` (`CategoryTheory.Limits.IsLimit.exists_agreementLocus_le_ker_map`,
+Stacks, Tag 01ZC).
 
-Separatedness is what makes the locus closed. For the affine line with doubled origin over
-`S = 𝔸¹`, with `X = S` and `a`, `b` the two sections through the two origins, the base changes of
-`a` and `b` agree exactly over the open complement of the origin, which is not closed.
+The ideal `agreementLocus f a b` always defines a closed subscheme of `S`; separatedness is needed
+for the functor of points over which `a` and `b` agree to be represented by a closed subscheme.
+For the affine line with doubled origin over `S = 𝔸¹`, with `X = S` and `a`, `b` the two sections
+through the two origins, the base changes of `a` and `b` agree exactly over the open complement of
+the origin, which is not closed.
 
 ## Main definitions
 
@@ -51,17 +54,17 @@ Separatedness is what makes the locus closed. For the affine line with doubled o
 
 ## Main results
 
-* `AlgebraicGeometry.ker_equalizer_ι_le_ker_iff`: a morphism equalizes `a` and `b` exactly when
-  its kernel contains that of their closed equalizer.
 * `AlgebraicGeometry.Scheme.IdealSheafData.isWeilRestriction_agreementLocus`: the agreement locus
   is represented for an affine `f` with projective sections over the affine opens of `S`.
 * `AlgebraicGeometry.Scheme.IdealSheafData.agreementLocus_le_ker_iff_of_isPullback` and
   `agreementLocus_le_ker_iff`: for finite locally free `f`, the base map of a pullback square
   factors through the agreement locus exactly when `a` and `b` agree on the base change.
-* `AlgebraicGeometry.Scheme.IdealSheafData.agreementLocus_eq_bot_iff`: the agreement locus is all
-  of `S` exactly when `a = b`.
-* `AlgebraicGeometry.Scheme.IdealSheafData.comap_agreementLocus`: the inverse image of the
-  agreement locus is the agreement locus of the base-changed morphisms.
+* `AlgebraicGeometry.Scheme.IdealSheafData.agreementLocus_eq_bot_iff`: for finite locally free `f`
+  and `a`, `b` agreeing after a separated morphism, the agreement locus is all of `S` exactly when
+  `a = b`.
+* `AlgebraicGeometry.Scheme.IdealSheafData.comap_agreementLocus`: for finite locally free `f` and
+  `a`, `b` agreeing after a separated morphism, the inverse image of the agreement locus along any
+  base change is the agreement locus of the base-changed morphisms.
 * `AlgebraicGeometry.Scheme.IdealSheafData.agreementLocus_le_ker_of_isPullback`: for every `f`,
   the base map of a pullback square on which `a` and `b` agree factors through the agreement locus.
 * `CategoryTheory.Limits.IsLimit.exists_agreementLocus_le_ker_map`: if two morphisms over a
@@ -83,19 +86,6 @@ open CategoryTheory Limits
 universe u
 
 namespace AlgebraicGeometry
-
-/-- **The closed equalizer cuts out the agreement of two morphisms.** If the equalizer of
-`a b : X ⟶ Y` is a closed immersion, for instance when `a` and `b` agree after a separated
-morphism (`AlgebraicGeometry.isClosedImmersion_equalizer_ι`), a morphism `h : W ⟶ X` equalizes
-`a` and `b` exactly when its kernel contains the ideal sheaf of the equalizer. -/
-theorem ker_equalizer_ι_le_ker_iff {W X Y : Scheme.{u}} {a b : X ⟶ Y}
-    [IsClosedImmersion (equalizer.ι a b)] (h : W ⟶ X) :
-    (equalizer.ι a b).ker ≤ h.ker ↔ h ≫ a = h ≫ b := by
-  refine ⟨fun hle ↦ ?_, fun e ↦ ?_⟩
-  · rw [← IsClosedImmersion.lift_fac (equalizer.ι a b) h hle, Category.assoc, Category.assoc,
-      equalizer.condition]
-  · rw [← equalizer.lift_ι h e]
-    exact Scheme.Hom.le_ker_comp _ _
 
 namespace Scheme.IdealSheafData
 
@@ -120,9 +110,8 @@ theorem agreementLocus_self : agreementLocus f a a = ⊥ := by
 
 /-- The agreement locus is symmetric. -/
 theorem agreementLocus_comm : agreementLocus f a b = agreementLocus f b a := by
-  have key (a b : X ⟶ Y) : (equalizer.ι a b).ker ≤ (equalizer.ι b a).ker := by
-    rw [← equalizer.lift_ι (equalizer.ι b a) (equalizer.condition b a).symm]
-    exact Scheme.Hom.le_ker_comp _ _
+  have key (a b : X ⟶ Y) : (equalizer.ι a b).ker ≤ (equalizer.ι b a).ker :=
+    ker_equalizer_ι_le_ker_of_comp_eq (equalizer.condition b a).symm
   rw [agreementLocus_eq_weilRestriction, agreementLocus_eq_weilRestriction,
     le_antisymm (key a b) (key b a)]
 
@@ -133,10 +122,8 @@ theorem agreementLocus_le_ker_of_isPullback {X' S' : Scheme.{u}} {g : X' ⟶ X} 
     {t : S' ⟶ S} (H : IsPullback g f' f t) (h : g ≫ a = g ≫ b) :
     agreementLocus f a b ≤ t.ker := by
   refine weilRestriction_le_ker_of_le f _ t ?_
-  have e : pullback.snd t f ≫ a = pullback.snd t f ≫ b := by
-    rw [← H.flip.isoPullback_inv_snd, Category.assoc, Category.assoc, h]
-  rw [← equalizer.lift_ι _ e]
-  exact Scheme.Hom.le_ker_comp _ _
+  refine ker_equalizer_ι_le_ker_of_comp_eq ?_
+  rw [← H.flip.isoPullback_inv_snd, Category.assoc, Category.assoc, h]
 
 /-- For an affine `f` with projective sections over the affine opens of `S`, the agreement locus
 represents the Weil restriction of the equalizer of `a` and `b`. -/
@@ -283,20 +270,23 @@ variable {I : Type u} [Category.{u} I] [IsCofiltered I] {D : I ⥤ Scheme.{u}}
 /-- **The agreement locus contains a member after enlargement.** Let `S = lim Dⱼ` be a cofiltered
 limit of quasi-compact schemes with affine transition maps, `f : X ⟶ Dᵢ` quasi-compact, and
 `a b : X ⟶ Y` morphisms over `Dᵢ` into a scheme `Y` locally of finite type over `Dᵢ`. If `a` and
-`b` agree on `X ×_{Dᵢ} S`, so that the projection `S ⟶ Dᵢ` factors through the agreement locus,
-then so does the transition map `Dⱼ ⟶ Dᵢ` for some `j ⟶ i`. When `f` is finite locally free and
+`b` agree after the base change `g : X' ⟶ X` of `X` along the projection `S ⟶ Dᵢ`, so that this
+projection factors through the agreement locus, then so does the transition map `Dⱼ ⟶ Dᵢ` for
+some `j ⟶ i`. When `f` is finite locally free and
 `Y` is separated over `Dᵢ`, the locus is represented, and then `a` and `b` agree on
 `X ×_{Dᵢ} Dⱼ` (`Scheme.IdealSheafData.agreementLocus_le_ker_iff_of_isPullback`). -/
 theorem exists_agreementLocus_le_ker_map (hc : IsLimit c) {i : I} {X Y : Scheme.{u}}
     (f : X ⟶ D.obj i) [QuasiCompact f] {q : Y ⟶ D.obj i} [LocallyOfFiniteType q] {a b : X ⟶ Y}
-    (ha : a ≫ q = f) (hb : b ≫ q = f)
-    (h : pullback.fst f (c.π.app i) ≫ a = pullback.fst f (c.π.app i) ≫ b) :
-    ∃ (j : I) (g : j ⟶ i), agreementLocus f a b ≤ (D.map g).ker := by
+    (ha : a ≫ q = f) (hb : b ≫ q = f) {X' : Scheme.{u}} {g : X' ⟶ X} {f' : X' ⟶ c.pt}
+    (H : IsPullback g f' f (c.π.app i)) (h : g ≫ a = g ≫ b) :
+    ∃ (j : I) (k : j ⟶ i), agreementLocus f a b ≤ (D.map k).ker := by
   have : QuasiCompact (Over.mk f).hom := inferInstanceAs (QuasiCompact f)
   have : LocallyOfFiniteType (Over.mk q).hom := inferInstanceAs (LocallyOfFiniteType q)
-  obtain ⟨j, g, e⟩ := hc.exists_overPullback_map_eq_map (A := Over.mk f) (B := Over.mk q)
-    (Over.homMk a ha) (Over.homMk b hb) ((Over.pullback_map_eq_map_iff _ _ _).mpr h)
-  exact ⟨j, g, agreementLocus_le_ker_of_isPullback f a b (IsPullback.of_hasPullback f (D.map g))
+  have h' : pullback.fst f (c.π.app i) ≫ a = pullback.fst f (c.π.app i) ≫ b := by
+    rw [← H.isoPullback_inv_fst, Category.assoc, Category.assoc, h]
+  obtain ⟨j, k, e⟩ := hc.exists_overPullback_map_eq_map (A := Over.mk f) (B := Over.mk q)
+    (Over.homMk a ha) (Over.homMk b hb) ((Over.pullback_map_eq_map_iff _ _ _).mpr h')
+  exact ⟨j, k, agreementLocus_le_ker_of_isPullback f a b (IsPullback.of_hasPullback f (D.map k))
     ((Over.pullback_map_eq_map_iff _ _ _).mp e)⟩
 
 end CategoryTheory.Limits.IsLimit
