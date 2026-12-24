@@ -53,8 +53,11 @@ def submoduleStabilizer : Subgroup (Isometry L L) :=
 
 @[simp] theorem mem_submoduleStabilizer_iff (g : Isometry L L) :
     g ∈ submoduleStabilizer S ↔ S.map g.carrierEquiv.toLinearMap = S := by
-  rw [submoduleStabilizer, Subgroup.mem_comap, carrierEquivHom_apply]
-  exact Iff.rfl
+  rw [submoduleStabilizer, Subgroup.mem_comap, carrierEquivHom_apply,
+    Submodule.mem_stabilizer_submodule_iff_map_eq]
+  have he : DistribSMul.toLinearMap ℤ L g.carrierEquiv = g.carrierEquiv.toLinearMap :=
+    LinearMap.ext (LinearEquiv.smul_def g.carrierEquiv)
+  rw [he]
 
 /-- Isometries out of a restricted lattice are determined by their values on the submodule. -/
 theorem ext_restrict {e f : Isometry (L.restrict S) M}
