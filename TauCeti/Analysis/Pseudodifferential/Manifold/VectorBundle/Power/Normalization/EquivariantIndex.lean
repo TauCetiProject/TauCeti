@@ -41,11 +41,11 @@ of order `r` with `ind_G N = ind_G P` and
 `σ_r(N)(x, ξ) = w(x, ξ) ^ (r / d) U(x, ξ)`
 
 at nonzero covectors
-(`exists_sectionClassicalPrincipalSymbol_eq_smul_polarFactor_and_equivariantIndex_eq` in the
-namespace `TauCeti.IsSectionClassicalElliptic`). There is no condition on the order `m ≥ 0`: the
-first normalization brings `P` to the order `1/2`, where the second applies, and replaces its
-symbol by a positive multiple, which has the same polar factor. For `r = 1` this is the reduction
-to order one of the factors of an external product of elliptic operators.
+(`exists_symbol_eq_smul_sectionSymbolPolarFactor_and_sectionChartSobolevEquivariantIndex_eq`
+in the namespace `TauCeti.IsSectionClassicalElliptic`). There is no condition on the order
+`m ≥ 0`: the first normalization brings `P` to the order `1/2`, where the second applies, and
+replaces its symbol by a positive multiple, which has the same polar factor. For `r = 1` this is
+the reduction to order one of the factors of an external product of elliptic operators.
 
 ## The argument
 
@@ -78,8 +78,8 @@ In the namespace `TauCeti.IsSectionClassicalElliptic`:
   `P A^{-σ} A^τ` is classical, elliptic and equivariant, with the equivariant index of `P`.
 * `exists_sectionChartSobolevEquivariantIndex_comp_negPow_id_add_comp_comp_posPow_eq`: so is
   `P (1 + P' P)^{-1/2} A^τ`.
-* `exists_sectionClassicalPrincipalSymbol_eq_smul_polarFactor_and_equivariantIndex_eq`: the normal
-  form of principal symbol `w ^ (r / d) U` in every order `r ≥ 0`.
+* `exists_symbol_eq_smul_sectionSymbolPolarFactor_and_sectionChartSobolevEquivariantIndex_eq`:
+  the normal form of principal symbol `w ^ (r / d) U` in every order `r ≥ 0`.
 
 ## References
 
@@ -466,7 +466,7 @@ connection `∇`, with `w(x, ξ) = |ξ| ^ 2` and `d = 2`. For every real `r ≥ 
 elliptic classical pseudodifferential operator `N` of order `r` with the equivariant index of `P`
 and with principal symbol `w ^ (r / d) U` at nonzero covectors, where `U` is the polar factor of
 `σ_m(P)`, a unitary. -/
-theorem exists_sectionClassicalPrincipalSymbol_eq_smul_polarFactor_and_equivariantIndex_eq
+theorem exists_symbol_eq_smul_sectionSymbolPolarFactor_and_sectionChartSobolevEquivariantIndex_eq
     [NeZero n] {w : (x : M) → (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) → ℝ}
     (hw : ∀ x ξ, ξ ≠ 0 → 0 < w x ξ)
     (hQw : ∀ x ξ, ξ ≠ 0 →

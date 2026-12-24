@@ -60,9 +60,6 @@ equivariant and elliptic, with the equivariant index of `P`, is in
 
 ## Main results
 
-* `TauCeti.IsometricBundleAction.id_add_comp_apply_eq_of_forall_integral_inner_eq`: if `P` is
-  equivariant, so is `1 + P' P`.
-
 In the namespace `TauCeti.IsSectionClassicalElliptic`:
 
 * `range_and_equivariantIndex_comp_equiv_eq`: composing an intertwining map with the range and the
@@ -294,33 +291,6 @@ end Power
 section OneAddComp
 
 variable {P' : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
-
-omit [FiniteDimensional ℂ W]
-  [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)] [TopologicalSpace G] in
-/-- **`1 + P' P` is equivariant.** Let a group `G` act on a compact manifold, preserving the measure
-`μ`, which is positive on nonempty open sets, and on Hermitian bundles `E` and `F` by fibrewise
-linear isometries, mapping smooth sections of `E` to smooth sections. If `P : Γ(E) → Γ(F)` commutes
-with the actions and `P'` is a formal adjoint of `P`, then `1 + P' P` commutes with the action on
-`Γ(E)`, since `P'` commutes with the actions as well
-(`TauCeti.IsometricBundleAction.formalAdjoint_apply_eq`). -/
-theorem IsometricBundleAction.id_add_comp_apply_eq_of_forall_integral_inner_eq
-    [μ.IsOpenPosMeasure] (Φ : IsometricBundleAction ℂ V E G) (Ψ : IsometricBundleAction ℂ W F G)
-    (hμG : ∀ g : G, MeasurePreserving (g • ·) μ μ)
-    (hΦ : ∀ (g : G) (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯),
-      ∃ v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯, ∀ y, v y = Φ g y (u (g⁻¹ • y)))
-    (hPG : ∀ (g : G) (u v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯),
-      (∀ y, v y = Φ g y (u (g⁻¹ • y))) → ∀ y, P v y = Ψ g y (P u (g⁻¹ • y)))
-    (hPP' : ∀ u v, ∫ x, ⟪P u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, P' v x⟫_ℂ ∂μ)
-    (g : G) (u v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯)
-    (hv : ∀ y, v y = Φ g y (u (g⁻¹ • y))) (y : M) :
-    (LinearMap.id + P' ∘ₗ P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ]
-      Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) v y =
-      Φ g y ((LinearMap.id + P' ∘ₗ P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ]
-        Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) u (g⁻¹ • y)) := by
-  simp only [LinearMap.add_apply, LinearMap.id_apply, LinearMap.comp_apply,
-    ContMDiffSection.coe_add, Pi.add_apply, hv y,
-    IsometricBundleAction.formalAdjoint_apply_eq Φ Ψ hμG hPP' hΦ hPG (hPG g u v hv) y,
-    _root_.map_add]
 
 include hP hPe hΦ hPG
 

@@ -32,10 +32,10 @@ operators: the square of the external product symbol of two such factors is `|ξ
 
 In the namespace `CovariantDerivative`:
 
-* `exists_sectionClassicalPrincipalSymbol_eq_norm_rpow_smul_and_equivariantIndex_eq`: the operator
-  of order `r`, with principal symbol `|ξ| ^ r U`.
-* `exists_sectionSymbolAdjoint_comp_eq_norm_sq_smul_and_equivariantIndex_eq`: the operator of order
-  one, with `σ₁(N)† σ₁(N) = σ₁(N) σ₁(N)† = |ξ| ^ 2`.
+* `exists_symbol_eq_smul_sectionSymbolPolarFactor_and_sectionChartSobolevEquivariantIndex_eq`:
+  the operator of order `r`, with principal symbol `|ξ| ^ r U`.
+* `exists_sectionSymbolAdjoint_comp_eq_norm_sq_smul_and_sectionChartSobolevEquivariantIndex_eq`:
+  the operator of order one, with `σ₁(N)† σ₁(N) = σ₁(N) σ₁(N)† = |ξ| ^ 2`.
 
 ## References
 
@@ -144,8 +144,8 @@ manifold of positive dimension, let a group `G` act by isometries, and on Hermit
 order `m ≥ 0`. For every real `r ≥ 0` there is an equivariant elliptic classical pseudodifferential
 operator `N` of order `r` with the equivariant index of `P` and with principal symbol `|ξ| ^ r U` at
 nonzero covectors, where `U` is the polar factor of `σ_m(P)`. -/
-theorem exists_sectionClassicalPrincipalSymbol_eq_norm_rpow_smul_and_equivariantIndex_eq {r : ℝ}
-    (hr : 0 ≤ r) :
+theorem exists_symbol_eq_smul_sectionSymbolPolarFactor_and_sectionChartSobolevEquivariantIndex_eq
+    {r : ℝ} (hr : 0 ≤ r) :
     ∃ (N : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯)
       (hN : N ∈ sectionClassicalPseudodifferentialOperators r)
       (hNe : IsSectionClassicalElliptic r N)
@@ -157,7 +157,7 @@ theorem exists_sectionClassicalPrincipalSymbol_eq_norm_rpow_smul_and_equivariant
       (indG hr) hN hNe hΦ hNG hcE hcF = (indG hm) hP hPe hΦ hPG hcE hcF := by
   set covT := leviCivitaConnection 𝓘(ℝ, CoordinateSpace n) M
   obtain ⟨N, hN, hNe, hNG, hσN, hind⟩ :=
-    hPe.exists_sectionClassicalPrincipalSymbol_eq_smul_polarFactor_and_equivariantIndex_eq
+    hPe.exists_symbol_eq_smul_sectionSymbolPolarFactor_and_sectionChartSobolevEquivariantIndex_eq
       (he' := he') (φ := φ) (t' := t') (χ := χ) (hχ := hχ) (b' := b') (hφ := hφ) (hχφ := hχφ)
       (hm := hm) hP hPG hE hΦ hcE hcF
       (cov.id_add_complexSmoothRoughLaplacian_mem_sectionClassicalPseudodifferentialOperators covT
@@ -184,11 +184,12 @@ theorem exists_sectionClassicalPrincipalSymbol_eq_norm_rpow_smul_and_equivariant
 
 include cov hJ hE hF hcov hinv in
 /-- **Reduction to order one.** Under the hypotheses of
-`CovariantDerivative.exists_sectionClassicalPrincipalSymbol_eq_norm_rpow_smul_and_equivariantIndex_eq`
+`CovariantDerivative.exists_symbol_eq_smul_sectionSymbolPolarFactor_and_sectionChartSobolevEquivariantIndex_eq`
 there is an equivariant elliptic classical pseudodifferential operator `N : Γ(E) → Γ(F)` of order
 `1` with the equivariant index of `P`, normalized so that `σ₁(N)† σ₁(N) = |ξ| ^ 2` and
 `σ₁(N) σ₁(N)† = |ξ| ^ 2` at every covector `ξ`. -/
-theorem exists_sectionSymbolAdjoint_comp_eq_norm_sq_smul_and_equivariantIndex_eq :
+theorem
+    exists_sectionSymbolAdjoint_comp_eq_norm_sq_smul_and_sectionChartSobolevEquivariantIndex_eq :
     ∃ (N : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯)
       (hN : N ∈ sectionClassicalPseudodifferentialOperators 1)
       (hNe : IsSectionClassicalElliptic 1 N)
@@ -202,9 +203,9 @@ theorem exists_sectionSymbolAdjoint_comp_eq_norm_sq_smul_and_equivariantIndex_eq
             ((‖ξ‖ ^ 2 : ℝ) : ℂ) • LinearMap.id) ∧
       (indG zero_le_one) hN hNe hΦ hNG hcE hcF = (indG hm) hP hPe hΦ hPG hcE hcF := by
   obtain ⟨N, hN, hNe, hNG, hσN, hind⟩ :=
-    cov.exists_sectionClassicalPrincipalSymbol_eq_norm_rpow_smul_and_equivariantIndex_eq hJ hE hF
-      hcov he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ Φ Ψ hG hΦ hinv hm hP hPe hPG hcE hcF
-      zero_le_one
+    cov.exists_symbol_eq_smul_sectionSymbolPolarFactor_and_sectionChartSobolevEquivariantIndex_eq
+      hJ hE hF hcov he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ Φ Ψ hG hΦ hinv hm hP hPe hPG hcE
+      hcF zero_le_one
   refine ⟨N, hN, hNe, hNG, fun x ξ ↦ ?_, hind⟩
   rcases eq_or_ne ξ 0 with rfl | hξ
   · simp [sectionClassicalPrincipalSymbol_zero_covector, ContinuousLinearMap.opNorm_zero]

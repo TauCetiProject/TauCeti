@@ -123,6 +123,7 @@ variable [FiniteDimensional ℂ V]
 
 /-- **The principal symbol of the rough Laplacian** is `σ₂(∇*∇)(x, ξ) = ‖ξ‖² Id` in the Fourier
 convention, the norm being the one the metric induces on `T*ₓM`. -/
+@[simp]
 theorem sectionClassicalPrincipalSymbol_complexSmoothRoughLaplacian (x : M)
     (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) :
     sectionClassicalPrincipalSymbol 2 (cov.complexSmoothRoughLaplacian covT hJ) x ξ =
@@ -142,6 +143,7 @@ theorem sectionClassicalPrincipalSymbol_complexSmoothRoughLaplacian (x : M)
 
 /-- **The principal symbol of the positive connection Laplacian** `1 + ∇*∇` is `‖ξ‖² Id`, that of
 the rough Laplacian, since the identity has order `0`. -/
+@[simp]
 theorem sectionClassicalPrincipalSymbol_id_add_complexSmoothRoughLaplacian (x : M)
     (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) :
     sectionClassicalPrincipalSymbol 2 (LinearMap.id + cov.complexSmoothRoughLaplacian covT hJ) x ξ =

@@ -73,6 +73,8 @@ Hermitian metrics, commutes with the actions as well
   `G`-finite sections for a compact group.
 * `TauCeti.IsometricBundleAction.formalAdjoint_apply_eq`: the formal adjoint of an equivariant
   operator on smooth sections is equivariant.
+* `TauCeti.IsometricBundleAction.id_add_comp_apply_eq_of_forall_integral_inner_eq`: if `P` is
+  equivariant, so is `1 + P' P`.
 
 ## References
 
@@ -343,5 +345,26 @@ theorem formalAdjoint_apply_eq (Φ : IsometricBundleAction ℂ F E G)
         rw [← Φ.lpSectionRepresentation_apply_toLp hμ hs',
           ← (Φ.isUnitary_lpSectionRepresentation hμ).inner_map_right,
           Φ.lpSectionRepresentation_apply_toLp hμ hw]
+
+
+/-- **`1 + P' P` is equivariant.** Let a group `G` act on a compact manifold, preserving the measure
+`μ`, which is positive on nonempty open sets, and on Hermitian bundles `E` and `E'` by fibrewise
+linear isometries, mapping smooth sections of `E` to smooth sections. If `P : Γ(E) → Γ(E')`
+commutes with the actions and `P'` is a formal adjoint of `P`, then `1 + P' P` commutes with the
+action on `Γ(E)`, since `P'` commutes with the actions as well
+(`TauCeti.IsometricBundleAction.formalAdjoint_apply_eq`). -/
+theorem id_add_comp_apply_eq_of_forall_integral_inner_eq (Φ : IsometricBundleAction ℂ F E G)
+    (Ψ : IsometricBundleAction ℂ F' E' G) (hμ : ∀ g : G, MeasurePreserving (g • ·) μ μ)
+    {P : Cₛ^∞⟮I; F, E⟯ →ₗ[ℂ] Cₛ^∞⟮I; F', E'⟯} {P' : Cₛ^∞⟮I; F', E'⟯ →ₗ[ℂ] Cₛ^∞⟮I; F, E⟯}
+    (hΦ : ∀ (g : G) (u : Cₛ^∞⟮I; F, E⟯), ∃ v : Cₛ^∞⟮I; F, E⟯, ∀ y, v y = Φ g y (u (g⁻¹ • y)))
+    (hPG : ∀ (g : G) (u v : Cₛ^∞⟮I; F, E⟯),
+      (∀ y, v y = Φ g y (u (g⁻¹ • y))) → ∀ y, P v y = Ψ g y (P u (g⁻¹ • y)))
+    (hPP' : ∀ u v, ∫ x, ⟪P u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, P' v x⟫_ℂ ∂μ)
+    (g : G) (u v : Cₛ^∞⟮I; F, E⟯) (hv : ∀ y, v y = Φ g y (u (g⁻¹ • y))) (y : M) :
+    (LinearMap.id + P' ∘ₗ P : Cₛ^∞⟮I; F, E⟯ →ₗ[ℂ] Cₛ^∞⟮I; F, E⟯) v y =
+      Φ g y ((LinearMap.id + P' ∘ₗ P : Cₛ^∞⟮I; F, E⟯ →ₗ[ℂ] Cₛ^∞⟮I; F, E⟯) u (g⁻¹ • y)) := by
+  simp only [LinearMap.add_apply, LinearMap.id_apply, LinearMap.comp_apply,
+    ContMDiffSection.coe_add, Pi.add_apply, hv y,
+    formalAdjoint_apply_eq Φ Ψ hμ hPP' hΦ hPG (hPG g u v hv) y, _root_.map_add]
 
 end TauCeti.IsometricBundleAction
