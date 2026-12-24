@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Constructions.BorelSpace.Real
 public import TauCeti.Statistics.Learning.Rademacher.Basic
 import Mathlib.Algebra.Order.BigOperators.Expect
 import Mathlib.Topology.Instances.EReal.Lemmas
+import TauCeti.Algebra.BigOperators.Expect
 import TauCeti.Data.Real.Supremum
 
 /-!
@@ -47,10 +48,6 @@ namespace TauCeti
 
 variable {T Z : Type*} {n : ℕ}
 
-/-- The normalization `n⁻¹ ∑ i` is the average `𝔼 i` over `Fin n`. -/
-private theorem inv_mul_sum_eq_expect (x : Fin n → ℝ) : (n : ℝ)⁻¹ * ∑ i, x i = 𝔼 i, x i := by
-  rw [Fintype.expect_eq_sum_div_card, Fintype.card_fin, inv_mul_eq_div]
-
 /-- A normalized Rademacher sum of a vector bounded by `M` is bounded by `|M|`. -/
 private theorem abs_inv_mul_sum_labelSign_mul_le (σ : Fin n → Bool) {x : Fin n → ℝ} {M : ℝ}
     (hx : ∀ i, |x i| ≤ M) : |(n : ℝ)⁻¹ * ∑ i, labelSign (σ i) * x i| ≤ |M| := by
@@ -75,8 +72,8 @@ theorem empiricalRademacherComplexity_eq_coe [Nonempty T] (f : T → Z → ℝ) 
     {M : ℝ} (hM : ∀ t i, |f t (z i)| ≤ M) :
     empiricalRademacherComplexity f z =
       ((𝔼 σ : Fin n → Bool, ⨆ t, (n : ℝ)⁻¹ * ∑ i, labelSign (σ i) * f t (z i) : ℝ) : EReal) := by
-  rw [empiricalRademacherComplexity_def, Fintype.expect_eq_sum_div_card, Fintype.card_fun,
-    Fintype.card_bool, Fintype.card_fin, Nat.cast_pow, Nat.cast_ofNat, div_eq_inv_mul,
+  have hcard : (Fintype.card (Fin n → Bool) : ℝ) = 2 ^ n := by simp
+  rw [empiricalRademacherComplexity_def, Fintype.expect_eq_sum_div_card, hcard, div_eq_inv_mul,
     EReal.coe_mul, EReal.coe_finsetSum]
   congr 1
   refine sum_congr rfl fun σ _ ↦ ?_
@@ -129,8 +126,7 @@ private theorem abs_inv_mul_sum_labelSign_mul_sub_le {g : Z → ℝ} {a b : ℝ}
   rw [← mul_sub, hsum]
   simp only [inv_mul_eq_div, abs_div, abs_mul, abs_labelSign, one_mul, Nat.abs_cast]
   gcongr
-  exact abs_sub_le_iff.2 ⟨by linarith [(hg (x i)).2, (hg (x' i)).1],
-    by linarith [(hg (x i)).1, (hg (x' i)).2]⟩
+  exact abs_sub_le_of_le_of_le (hg (x i)).1 (hg (x i)).2 (hg (x' i)).1 (hg (x' i)).2
 
 /-- **Bounded differences of the empirical Rademacher complexity.** For a class with values in
 `[a, b]`, changing one point of the sample changes the empirical Rademacher complexity by at most

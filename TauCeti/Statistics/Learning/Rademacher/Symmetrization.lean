@@ -133,7 +133,8 @@ private theorem measurable_iSup_empiricalMean_sub_empiricalMean_and_abs_le [Coun
   have hM0 : 0 ≤ M := (abs_nonneg _).trans (hM (Classical.arbitrary T) (q.1 0))
   refine Real.abs_iSup_le_of_abs_le (by positivity) fun t ↦ ?_
   linarith [abs_sub (empiricalMean (f t) q.1) (empiricalMean (f t) q.2),
-    abs_empiricalMean_le_of_abs_le (hM t) q.1, abs_empiricalMean_le_of_abs_le (hM t) q.2]
+    abs_empiricalMean_le_of_abs_le q.1 fun i ↦ hM t _,
+    abs_empiricalMean_le_of_abs_le q.2 fun i ↦ hM t _]
 
 /-- **The ghost sample.** `P f_t` is the mean of the empirical mean of `f t` over an independent
 sample `z'`, so the expected supremum of `P_n f_t (z) - P f_t` is at most the expected supremum of
@@ -170,8 +171,8 @@ private theorem integral_iSup_empiricalMean_sub_le_integral_prod [Countable T] [
           fun z' ↦ le_ciSup (f := fun t ↦ empiricalMean (f t) z - empiricalMean (f t) z')
             ⟨2 * M, Set.forall_mem_range.2 fun t ↦ (le_abs_self _).trans (by
               linarith [abs_sub (empiricalMean (f t) z) (empiricalMean (f t) z'),
-                abs_empiricalMean_le_of_abs_le (hM t) z,
-                abs_empiricalMean_le_of_abs_le (hM t) z'])⟩ t
+                abs_empiricalMean_le_of_abs_le z fun i ↦ hM t _,
+                abs_empiricalMean_le_of_abs_le z' fun i ↦ hM t _])⟩ t
 
 /-- **Exchanging coordinates between two samples.** Exchanging `q.1 i` and `q.2 i` for the
 indices in any set preserves the law of a pair of independent samples, so the expected

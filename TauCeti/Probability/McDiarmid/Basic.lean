@@ -460,19 +460,22 @@ theorem _root_.MeasureTheory.Measure.measureReal_integral_add_mul_sqrt_lt_le_of_
       d * √(Real.log (1 / δ) / (2 * n)) < f x} ≤ δ := by
   refine (measureReal_mono fun x hx ↦ ?_).trans
     (measureReal_integral_add_sqrt_lt_le_of_bounded_differences (fun _ ↦ P) hf hbd hδ)
-  simp only [Set.mem_ofPred_eq] at hx ⊢
-  convert hx using 3
-  rcases Nat.eq_zero_or_pos n with rfl | hn
-  · simp
-  have : Nonempty β := nonempty_of_isProbabilityMeasure P
-  have hd : 0 ≤ d := by
-    have h := hbd ⟨0, hn⟩ (fun _ ↦ Classical.arbitrary β) (fun _ ↦ Classical.arbitrary β)
-      fun _ _ ↦ rfl
-    rwa [sub_self, abs_zero, le_div_iff₀ (by positivity), zero_mul] at h
-  rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul,
-    show (n : ℝ) * (d / n) ^ 2 * Real.log (1 / δ) / 2 = d ^ 2 * (Real.log (1 / δ) / (2 * n)) by
-      field_simp,
-    Real.sqrt_mul (sq_nonneg d), Real.sqrt_sq hd]
+  -- the two deviation thresholds agree
+  have hthr : √((∑ _ : Fin n, (d / n) ^ 2) * Real.log (1 / δ) / 2) =
+      d * √(Real.log (1 / δ) / (2 * n)) := by
+    rcases Nat.eq_zero_or_pos n with rfl | hn
+    · simp
+    have : Nonempty β := nonempty_of_isProbabilityMeasure P
+    have hd : 0 ≤ d := by
+      have h := hbd ⟨0, hn⟩ (fun _ ↦ Classical.arbitrary β) (fun _ ↦ Classical.arbitrary β)
+        fun _ _ ↦ rfl
+      rwa [sub_self, abs_zero, le_div_iff₀ (by positivity), zero_mul] at h
+    have hsum : (∑ _ : Fin n, (d / n) ^ 2) * Real.log (1 / δ) / 2 =
+        d ^ 2 * (Real.log (1 / δ) / (2 * n)) := by
+      simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+      field_simp
+    rw [hsum, Real.sqrt_mul (sq_nonneg d), Real.sqrt_sq hd]
+  simpa only [Set.mem_ofPred_eq, hthr] using hx
 
 /-- The exponent in the two-sided tail bound for the variance proxy `n (q / n / 2)²` of a
 `q / n`-bounded-differences estimator is `-ε²n / (2q²)`. -/
