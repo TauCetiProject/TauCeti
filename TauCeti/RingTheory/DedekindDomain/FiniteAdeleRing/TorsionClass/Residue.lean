@@ -9,7 +9,6 @@ public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CompletedIdeal
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Place
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.TorsionClass.Card
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
-import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Residue.Level
 import TauCeti.Algebra.Module.Torsion.Basic
 import TauCeti.Algebra.Module.Torsion.QuotientLinearMap
 
@@ -82,7 +81,7 @@ theorem single_mul_inv_mem_integralAdeles_iff {π : K}
   rw [mem_integralAdeles, single_mem_integralAdeles_iff,
     HeightOneSpectrum.mem_adicCompletionIntegers, map_mul, map_inv₀, ← div_eq_mul_inv,
     div_le_one₀ (pos_iff_ne_zero.mpr hπ0), hπ',
-    mem_completedIdeal_iff_valued_le]
+    ← pow_one w.asIdeal, mem_completedIdeal_pow_iff, Nat.cast_one]
 
 variable (w) in
 /-- The class in `𝔸_f/Ô` of the finite adele supported at `w` with component `π⁻¹`. -/
@@ -113,7 +112,7 @@ theorem torsionOf_residueTorsionClass {π : K} (hπ : w.valuation K π = WithZer
   ext r
   rw [mem_torsionOf_iff, smul_residueTorsionClass, Submodule.Quotient.mk_eq_zero,
     Subalgebra.mem_toSubmodule, single_mul_inv_mem_integralAdeles_iff hπ,
-    algebraMap_mem_completedIdeal_iff w.ne_bot]
+    algebraMap_mem_completedIdeal_iff (.inl w.ne_bot)]
 
 /-- If `π ∈ K` has `w`-adic valuation `exp (-1)`, then the class of the finite adele supported at
 `w` with component `π⁻¹` is killed by `w`. -/

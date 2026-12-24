@@ -67,11 +67,15 @@ In a linearly ordered ring, a monotone map `f` satisfies `f c * a ≤ f t * a` w
 Neyman–Pearson comparison, with `f` the exponential and `a` the difference of two tests.
 
 A strict convex combination of two scalars can vanish with a nonzero endpoint only when the
-endpoints have opposite signs.
+endpoints have opposite signs. Conversely, in a linearly ordered semiring with `ExistsAddOfLE`, such
+as a linearly ordered ring, a combination `s * a + t * b` with nonnegative weights, not both zero,
+of two elements of the same sign is nonzero.
 
 ## Main results
 
 * `TauCeti.opposite_signs_of_convex_combination_eq_zero` gives the scalar sign criterion.
+* `TauCeti.mul_add_mul_ne_zero_of_mul_pos`: a nonnegative combination, with weights not both
+  zero, of two elements of the same sign is nonzero.
 
 * `TauCeti.ite_inv_zpow_ite_mul_pos`: nonzero rescaling of a nonzero scalar preserves its
   sign-dependent group power when negative scaling inverts the base.
@@ -319,6 +323,26 @@ theorem opposite_signs_of_convex_combination_eq_zero {K : Type*} [CommRing K] [L
   rcases hx.lt_or_gt with h | h
   · exact Or.inl ⟨h, by nlinarith [hr.1, hr.2]⟩
   · exact Or.inr ⟨h, by nlinarith [hr.1, hr.2]⟩
+
+/-- A combination `s * a + t * b` with nonnegative weights, not both zero, of two elements `a`
+and `b` of the same sign is nonzero. -/
+theorem mul_add_mul_ne_zero_of_mul_pos {R : Type*} [Semiring R] [LinearOrder R]
+    [IsStrictOrderedRing R] [ExistsAddOfLE R] {a b s t : R} (hab : 0 < a * b) (hs : 0 ≤ s)
+    (ht : 0 ≤ t) (hst : 0 < s + t) : s * a + t * b ≠ 0 := by
+  have hst' : 0 < s ∨ 0 < t := by
+    by_contra! h
+    exact hst.not_ge (add_nonpos h.1 h.2)
+  rcases mul_pos_iff.1 hab with ⟨ha, hb⟩ | ⟨ha, hb⟩
+  · refine ne_of_gt ?_
+    rcases hst' with hs' | ht'
+    · exact add_pos_of_pos_of_nonneg (mul_pos hs' ha) (mul_nonneg ht hb.le)
+    · exact add_pos_of_nonneg_of_pos (mul_nonneg hs ha.le) (mul_pos ht' hb)
+  · refine ne_of_lt ?_
+    rcases hst' with hs' | ht'
+    · exact add_neg_of_neg_of_nonpos (mul_neg_of_pos_of_neg hs' ha)
+        (mul_nonpos_of_nonneg_of_nonpos ht hb.le)
+    · exact add_neg_of_nonpos_of_neg (mul_nonpos_of_nonneg_of_nonpos hs ha.le)
+        (mul_neg_of_pos_of_neg ht' hb)
 
 end TauCeti
 
