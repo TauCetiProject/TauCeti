@@ -151,8 +151,8 @@ local notation "D" => Matrix.GeneralLinearGroup.diagonal
 section
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] (P : Place K F) (i : ι) (x : Fˣ)
 
-/-- A diagonal matrix whose entries have nonnegative orders is integral. -/
-theorem diagGL_mem_integers (d : ι → Fˣ) (hd : ∀ l, 0 ≤ P.ord (d l)) (j k : ι) :
+/-- Entries are integral when the diagonal factors have nonnegative order. -/
+theorem diagGL_apply_mem_integers_of_ord_nonneg (d : ι → Fˣ) (hd : ∀ l, 0 ≤ P.ord (d l)) (j k : ι) :
     (D d).val j k ∈ P.integers := by
   rw [GeneralLinearGroup.coe_diagonal_apply]
   exact (Matrix.diagonal_mem_matrix_iff (S := (P.integers : Set F))
@@ -173,7 +173,7 @@ variable (P : Place K F) (i : Fin n) (x : Fˣ)
 theorem cartanExponents_diagGL_eq_zero_of_ord_eq_zero (d : Fin n → Fˣ)
     (hd : ∀ j, P.ord (d j) = 0) : (D d).cartanExponents P.integers = 0 := by
   apply P.cartanExponents_eq_zero_of_mem_integers_of_ord_det_eq_zero
-  · exact P.diagGL_mem_integers d (fun j ↦ (hd j).ge)
+  · exact P.diagGL_apply_mem_integers_of_ord_nonneg d (fun j ↦ (hd j).ge)
   · rw [← val_det_apply, det_diagGL]
     exact ord_prod_eq_zero (fun j _ ↦ hd j)
 
