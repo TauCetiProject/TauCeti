@@ -152,7 +152,7 @@ theorem finrank_mul_sum_le_of_isNondegenerate (hQ : IsNondegenerate Q t) :
     finrank ℂ Q * ∑ j ∈ Finset.range (t + 1), (Fintype.card ι).choose j * 3 ^ j ≤
       2 ^ Fintype.card ι := by
   have hle := LinearMap.finrank_le_finrank_of_injective (isNondegenerate_iff_injective_lsum.1 hQ)
-  rw [Module.finrank_pi_fintype, Finset.sum_const, Finset.card_univ, TauCeti.card_pauliWeight_le,
+  rw [Module.finrank_pi_fintype, Finset.sum_const, Finset.card_univ, TauCeti.card_pauliWeight_le_eq_sum,
     Module.finrank_fintype_fun_eq_card, smul_eq_mul, mul_comm] at hle
   simpa using hle
 

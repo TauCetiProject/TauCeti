@@ -34,7 +34,7 @@ the Hamming weights of `a` and `b`: on one qubit, `X(1) Z(1)` has weight `1`.
 * `TauCeti.exists_pauliOp_eq_smul_mul_of_pauliWeight_le_add`: a Pauli operator of weight at most
   `t₁ + t₂` is, up to a sign, the product of one of weight at most `t₁` and one of weight at most
   `t₂`.
-* `TauCeti.card_pauliWeight_le`: on `n` qubits there are `∑_{j ≤ t} (n choose j) 3^j` Pauli labels
+* `TauCeti.card_pauliWeight_le_eq_sum`: on `n` qubits there are `∑_{j ≤ t} (n choose j) 3^j` Pauli labels
   `(a, b)` of weight at most `t`.
 
 ## References
@@ -150,7 +150,7 @@ theorem exists_pauliOp_eq_smul_mul_of_pauliWeight_le_add [DecidableEq ι] {a b :
 /-- **The number of Pauli labels of bounded weight.** On `n` qubits there are
 `∑_{j ≤ t} (n choose j) 3^j` pairs `(a, b)` for which `X(a) Z(b)` has weight at most `t`: the
 words `i ↦ (a i, b i)` run through the Hamming ball of radius `t` about `0`. -/
-theorem card_pauliWeight_le [DecidableEq ι] (t : ℕ) :
+theorem card_pauliWeight_le_eq_sum [DecidableEq ι] (t : ℕ) :
     Fintype.card {v : (ι → ZMod 2) × (ι → ZMod 2) // pauliWeight v.1 v.2 ≤ t} =
       ∑ j ∈ Finset.range (t + 1), (Fintype.card ι).choose j * 3 ^ j := by
   let e : {v : (ι → ZMod 2) × (ι → ZMod 2) // pauliWeight v.1 v.2 ≤ t} ≃
