@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Lie.Derivation.BaseChange
 public import TauCeti.Algebra.Lie.Derivation.Gauge.Basic
 public import TauCeti.Algebra.Lie.Filtration.Operations
+import TauCeti.Algebra.Lie.BCHGroup.Abelianization
 import TauCeti.Algebra.Lie.BaseChange.Hom
 import TauCeti.Algebra.Lie.Basic
 import TauCeti.Algebra.Lie.Derivation.BaseChange
@@ -43,6 +44,8 @@ conclusion holds for `B ⊗ 𝔤`, with the derivation `δ ⊗ 1`, for every fla
 
 * `LieDerivation.expGauge_sub_expGauge_sub_lie_mem_layer`: the leading term of the difference of two
   gauge transforms.
+* `LieDerivation.exists_mem_layer_expGauge_eq_expGauge_expGauge`: the gauge transformations by the
+  exponentials of a layer of positive index are closed under composition.
 * `LieDerivation.expGauge_sub_mem_layer_zero_iff`: a gauge transformation by `exp x`, for `x` in
   layer `d`, preserves the connections `D + a` with `a - f` in layer `0`.
 * `LieDerivation.eq_of_expGauge_sub_expGauge_mem`: two gauge transforms of `D + a` that agree modulo
@@ -119,6 +122,81 @@ theorem expGauge_sub_expGauge_sub_lie_mem_layer (hD : ∀ i, ∀ x ∈ F.layer i
   refine add_mem (sum_mem fun n _ ↦ ?_) (by simpa [v, hvsub, P] using hv hxy)
   rw [← smul_sub]
   exact (F.layer m).smul_of_tower_mem _ (hPsub n)
+
+section Composition
+attribute [local instance 100] LieRing.ofAssociativeRing
+open scoped Pointwise
+
+omit [Algebra ℚ K] [Algebra K A] [IsScalarTower K A L] in
+/-- A product of `n + 1` infinitesimal gauge transformations by elements of layer `d` has values
+in layer `M + n • d` of `L`, if layer `M` is everything. -/
+private theorem apply_mem_of_mem_pow_gaugeRepresentation {M : ℤ} (hM : F.layer M = ⊤) (n : ℕ)
+    {g : Module.End K (L × K)}
+    (hg : g ∈ (D.gaugeRepresentation '' (F.layer d : Set L)) ^ (n + 1)) (p : L × K) :
+    (g p).1 ∈ F.layer (n • d + M) ∧ (g p).2 = 0 := by
+  induction n generalizing g with
+  | zero =>
+    rw [zero_add, pow_one] at hg
+    obtain ⟨x, -, rfl⟩ := hg
+    rw [D.gaugeRepresentation_apply_apply, zero_nsmul, zero_add, hM]
+    exact ⟨Submodule.mem_top, rfl⟩
+  | succ n ih =>
+    rw [pow_succ'] at hg
+    obtain ⟨_, ⟨x, hx, rfl⟩, g', hg', rfl⟩ := Set.mem_mul.1 hg
+    obtain ⟨h1, h2⟩ := ih hg'
+    rw [mul_apply_eq_comp, D.gaugeRepresentation_apply_apply, h2, zero_smul, sub_zero, succ_nsmul',
+      add_assoc]
+    exact ⟨F.lie_mem hx h1, rfl⟩
+
+/-- **Gauge transformations by a layer of positive index compose.** Let `F` have a full and a
+vanishing layer, and let `d > 0`. The composite of the gauge transformations by `exp x` and `exp y`,
+with `x` and `y` in layer `d`, is the gauge transformation by `exp z` for some `z` in layer `d` that
+agrees with `x + y` modulo layer `d + d`, their Baker–Campbell–Hausdorff product. -/
+theorem exists_mem_layer_expGauge_eq_expGauge_expGauge {M N : ℤ} (hM : F.layer M = ⊤)
+    (hN : F.layer N = ⊥) (hd : 0 < d) {x y : L} (hx : x ∈ F.layer d) (hy : y ∈ F.layer d) :
+    ∃ z ∈ F.layer d, z - (x + y) ∈ F.layer (d + d) ∧
+      ∀ a, D.expGauge z a = D.expGauge x (D.expGauge y a) := by
+  let : Module ℚ L := Module.compHom L (algebraMap ℚ K)
+  have : IsScalarTower ℚ K L := .of_algebraMap_smul fun _ _ ↦ rfl
+  let : LieAlgebra ℚ L := { lie_smul := fun q x y ↦ lie_rat_smul q x y }
+  -- Layer `d` is a nilpotent Lie algebra over `ℚ`, so its elements have a product.
+  let S : LieSubalgebra ℚ L :=
+    { (F.layer d).toAddSubgroup with
+      smul_mem' := fun q _ hz ↦ (F.layer d).smul_of_tower_mem (algebraMap ℚ K q) hz
+      lie_mem' := fun hx hy ↦ F.antitone (by omega) (F.lie_mem hx hy) }
+  have : LieRing.IsNilpotent S := F.isNilpotent_of_forall_mem_layer hd (fun _ hz ↦ hz) hN
+  let ρ : S →ₗ⁅ℚ⁆ Module.End K (L × K) := D.gaugeRepresentation.toRatLieHom.comp S.incl
+  have hρ (z : S) : ρ z = D.gaugeRepresentation z := by
+    rw [LieHom.comp_apply, LieHom.toRatLieHom_apply, LieSubalgebra.coe_incl]
+  have hrange : Set.range ρ ^ ((N - M).toNat + 1) ⊆ {0} := fun g hg ↦ by
+    have hS : Set.range ρ = D.gaugeRepresentation '' (F.layer d : Set L) := by
+      rw [Set.image_eq_range]
+      exact congrArg Set.range (funext hρ)
+    rw [hS] at hg
+    refine LinearMap.ext fun p ↦ ?_
+    obtain ⟨h1, h2⟩ := D.apply_mem_of_mem_pow_gaugeRepresentation hM _ hg p
+    have h := F.antitone (?_ : N ≤ (N - M).toNat • d + M) h1
+    · exact Prod.ext (by simpa [hN] using h) h2
+    · rw [nsmul_eq_mul]
+      nlinarith [Int.self_le_toNat (N - M)]
+  have hnil {z : L} (hz : z ∈ F.layer d) : IsNilpotent (LieAlgebra.ad K L z) :=
+    F.isNilpotent_ad_of_mem_layer K hd hz hM hN
+  let z : S := bch ⟨x, hx⟩ ⟨y, hy⟩
+  -- The elements of `S` in layer `d + d` include all brackets of `S`.
+  let J : Submodule ℚ S :=
+    { ((F.layer (d + d)).toAddSubgroup.comap S.toSubmodule.toAddSubgroup.subtype) with
+      smul_mem' := fun q _ hz ↦ (F.layer (d + d)).smul_of_tower_mem (algebraMap ℚ K q) hz }
+  have hJ : z - (⟨x, hx⟩ + ⟨y, hy⟩) ∈ J :=
+    LieSubalgebra.bch_sub_add_mem ⊤ J (fun u _ v _ ↦ F.lie_mem u.property v.property)
+      (LieSubalgebra.mem_top _) (LieSubalgebra.mem_top _)
+  refine ⟨z, z.property, hJ, fun a ↦ ?_⟩
+  have h := LinearMap.congr_fun (ρ.exp_map_bch hrange ⟨x, hx⟩ ⟨y, hy⟩) (a, 1)
+  rw [mul_apply_eq_comp, hρ, hρ, hρ, D.exp_gaugeRepresentation_apply (hnil hy),
+    D.exp_gaugeRepresentation_apply (hnil hx),
+    D.exp_gaugeRepresentation_apply (hnil z.property)] at h
+  exact congrArg Prod.fst h
+
+end Composition
 
 /-- Let `d ≥ 0`, let `D` preserve the layers of `F`, and let `f` lie in layer `-d`. For `x` in layer
 `d`, the gauge transformation by `exp x` preserves the set of connections `D + a` with `a - f` in

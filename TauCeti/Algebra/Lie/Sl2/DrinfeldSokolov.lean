@@ -68,6 +68,8 @@ decomposition `𝔤 = [f, 𝔤] ⊕ ker (ad e)`, bracketing with `f` takes the p
 * `IsSl2Triple.normalForm_eq_self_of_sub_mem_ker_ad_e` and `IsSl2Triple.normalForm_normalForm`: a
   connection in `δ + f + B ⊗ ker (ad e)` is its own normal form, so taking the normal form is
   idempotent.
+* `IsSl2Triple.normalForm_expGauge`: gauge transformations by the exponentials of the elements of
+  weight at least `2` do not change the normal form.
 * `IsSl2Triple.map_normalFormGauge` and `IsSl2Triple.map_normalForm`: naturality in the differential
   algebra.
 * `TauCeti.existsUnique_mem_positiveNilradical_expGauge_sub_mem_ker_ad_e`: the Drinfeld–Sokolov
@@ -272,6 +274,27 @@ theorem normalForm_eq_self_of_sub_mem_ker_ad_e (t : IsSl2Triple h e f) (δ : Der
     t.normalForm δ a = a := by
   rw [normalForm_def, t.normalFormGauge_eq_zero_of_sub_mem_ker_ad_e δ ha,
     LieDerivation.expGauge_zero_left]
+
+/-- **Invariance of the normal form.** For a connection `δ + a` with `a - f` of nonnegative weight,
+the gauge transformation by `exp x`, for `x` of weight at least `2`, does not change the normal
+form. -/
+theorem normalForm_expGauge (t : IsSl2Triple h e f) (δ : Derivation K B B) {a x : B ⊗[K] 𝔤}
+    (ha : a - 1 ⊗ₜ f ∈ ((LieFiltration.ofEigenspaceAd K h).layer 0).baseChange B)
+    (hx : x ∈ ((LieFiltration.ofEigenspaceAd K h).layer 2).baseChange B) :
+    t.normalForm δ ((Lie.Derivation.ofDerivation 𝔤 δ).expGauge x a) = t.normalForm δ a := by
+  obtain ⟨M, N, hM, hN⟩ := t.exists_ofEigenspaceAd_layer_eq_top_and_eq_bot (K := K)
+  have hg := t.normalFormGauge_mem_layer_two δ a
+  rw [← LieFiltration.baseChange_layer] at hx hg
+  -- `exp z` undoes `exp x` and then carries `δ + a` to its normal form.
+  obtain ⟨z, hz, -, hzc⟩ :=
+    (Lie.Derivation.ofDerivation 𝔤 δ).exists_mem_layer_expGauge_eq_expGauge_expGauge
+      (LieFiltration.baseChange_layer_eq_top B _ hM) (LieFiltration.baseChange_layer_eq_bot B _ hN)
+      zero_lt_two hg (neg_mem hx)
+  have hza := hzc ((Lie.Derivation.ofDerivation 𝔤 δ).expGauge x a)
+  rw [LieDerivation.expGauge_neg_expGauge, ← normalForm_def] at hza
+  rw [LieFiltration.baseChange_layer] at hz
+  rw [normalForm_def, ← t.eq_normalFormGauge δ hz (by
+    rw [hza]; exact t.normalForm_sub_mem_ker_ad_e δ ha), hza]
 
 /-- Taking the normal form is idempotent. -/
 @[simp]
