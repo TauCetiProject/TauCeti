@@ -58,30 +58,17 @@ theorem sum_insert_eq_sum_powerset {M : Type*} [AddCommMonoid M] (ha : a ∉ s)
     rw [sum_eq_single_of_mem _ hQ fun B hB hne ↦
       ite_eq_right_iff.mpr fun haB ↦ absurd (Q.part_eq_of_mem hB haB).symm hne]
     simp only [haQ, ↓reduceIte, insert_erase hQ]
-  have hite (B : Finset α) : (∑ T : Finpartition (insert a s \ B),
-      if a ∈ B then f (insert B T.parts) else 0) =
-      if a ∈ B then ∑ T : Finpartition (insert a s \ B), f (insert B T.parts) else 0 := by
-    split_ifs <;> simp
   have hparts := Finset.sum_finpartition_sum_parts (insert a s)
     fun B T ↦ if a ∈ B then f (insert B T) else 0
-  rw [sum_congr rfl fun Q _ ↦ hmark Q, hparts, sum_congr rfl fun B _ ↦ hite B, ← sum_filter,
-    filter_filter]
+  rw [sum_congr rfl fun Q _ ↦ hmark Q, hparts]
+  simp only [sum_ite_irrel, sum_const_zero, ← sum_filter, filter_filter]
   -- reindex the blocks `B ∋ a` by their complements `u = insert a s \ B ⊆ s`
   have hleft {u : Finset α} (hu : u ⊆ s) : insert a s \ insert a (s \ u) = u := by
-    ext x
-    have hxa : x ∈ u → x ≠ a := fun hx h ↦ ha (h ▸ hu hx)
-    have := @hu x
-    simp only [mem_sdiff, mem_insert, not_or, not_and, not_not]
-    tauto
+    rw [insert_sdiff_insert, sdiff_insert_of_notMem ha, Finset.sdiff_sdiff_eq_self hu]
   have hright {B : Finset α} (hB : B ⊆ insert a s) (haB : a ∈ B) :
       insert a (s \ (insert a s \ B)) = B := by
-    ext x
-    have := @hB x
-    simp only [mem_insert, mem_sdiff, not_and, not_not] at this ⊢
-    by_cases hxa : x = a
-    · subst hxa
-      tauto
-    · tauto
+    rw [← insert_sdiff_of_notMem s (t := insert a s \ B) (fun h ↦ (mem_sdiff.mp h).2 haB),
+      Finset.sdiff_sdiff_eq_self hB]
   refine sum_nbij' (fun B ↦ insert a s \ B) (fun u ↦ insert a (s \ u)) (fun B hB ↦ ?_)
     (fun u _ ↦ ?_) (fun B hB ↦ ?_) (fun u hu ↦ hleft (mem_powerset.mp hu)) (fun B hB ↦ ?_)
   · obtain ⟨-, -, haB⟩ := mem_filter.mp hB

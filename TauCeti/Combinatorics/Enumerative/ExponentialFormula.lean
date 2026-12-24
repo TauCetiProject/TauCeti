@@ -295,6 +295,18 @@ theorem factorial_mul_coeff_egf_pow (c : ℕ → R) (hc : c 0 = 0) (n k : ℕ) :
   simpa only [factorial_mul_coeff_egf] using
     PowerSeries.factorial_mul_coeff_pow_eq_sum_finpartition hc' n k
 
+omit [Algebra ℚ R] in
+/-- Relabelling a finite set as `Fin #s` preserves the sum of block products over partitions
+with exactly `k` blocks, since each factor depends only on the size of its block. -/
+theorem _root_.Finset.sum_finpartition_prod_eq_sum_finpartition_fin {α : Type*} [DecidableEq α]
+    (s : Finset α) (c : ℕ → R) (k : ℕ) :
+    ∑ P : Finpartition s with #P.parts = k, ∏ B ∈ P.parts, c #B =
+      ∑ P : Finpartition (univ : Finset (Fin #s)) with #P.parts = k, ∏ B ∈ P.parts, c #B := by
+  have h := sum_finpartition_eq_of_card_eq (s := s) (t := (univ : Finset (Fin #s))) (by simp)
+    fun m => if Multiset.card m = k then (m.map c).prod else 0
+  simpa only [Multiset.card_map, card_val, Multiset.map_map, Function.comp_def,
+    ← prod_eq_multiset_prod, ← sum_filter] using h
+
 /-- **The exponential formula with `k` blocks, on a finite set.** If `c 0 = 0`, then for every
 finite set `s`, `(#s)!` times the coefficient of `X^#s` in `(egf c)^k` is `k!` times the sum,
 over the partitions `P` of `s` into exactly `k` blocks, of `∏ B ∈ P.parts, c #B`. -/
@@ -302,12 +314,7 @@ theorem _root_.Finset.factorial_card_mul_coeff_egf_pow {α : Type*} [DecidableEq
     (c : ℕ → R) (hc : c 0 = 0) (k : ℕ) :
     ((#s)! : R) * coeff #s (egf c ^ k) =
       k ! * ∑ P : Finpartition s with #P.parts = k, ∏ B ∈ P.parts, c #B := by
-  -- Relabel the partitions of `s` as partitions of `Fin #s`; the block sizes are preserved.
-  have h := sum_finpartition_eq_of_card_eq (s := s) (t := (univ : Finset (Fin #s))) (by simp)
-    fun m => if Multiset.card m = k then (m.map c).prod else 0
-  simp only [Multiset.card_map, card_val, Multiset.map_map, Function.comp_def,
-    ← prod_eq_multiset_prod, ← sum_filter] at h
-  rw [h, factorial_mul_coeff_egf_pow c hc]
+  rw [sum_finpartition_prod_eq_sum_finpartition_fin, factorial_mul_coeff_egf_pow c hc]
 
 /-- **Reading off a count from the exponential formula with `k` blocks.** If `c 0 = 0` and the
 sequence `a` satisfies `k! egf a = (egf c)^k`, then for every finite set `s` the sum, over the

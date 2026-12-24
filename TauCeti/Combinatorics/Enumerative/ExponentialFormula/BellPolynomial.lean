@@ -110,12 +110,7 @@ theorem sum_finpartition_prod_X_eq_partialBell {α : Type*} [DecidableEq α] (s 
     (k : ℕ) :
     ∑ P ∈ (univ : Finset (Finpartition s)).filter (fun P ↦ P.parts.card = k),
         ∏ B ∈ P.parts, (X B.card : MvPolynomial ℕ R) = partialBell R s.card k := by
-  -- Relabel the partitions of `s` as partitions of `Fin #s`; the block sizes are preserved.
-  have h := sum_finpartition_eq_of_card_eq (s := s) (t := (univ : Finset (Fin #s))) (by simp)
-    fun m ↦ if Multiset.card m = k then (m.map (X : ℕ → MvPolynomial ℕ R)).prod else 0
-  simp only [Multiset.card_map, card_val, Multiset.map_map, Function.comp_def,
-    ← prod_eq_multiset_prod, ← sum_filter] at h
-  rw [h, partialBell_def]
+  rw [sum_finpartition_prod_eq_sum_finpartition_fin, partialBell_def]
 
 /-- `B_{0,0} = 1`: the empty set has exactly one partition, into zero blocks. -/
 @[simp]
