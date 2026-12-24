@@ -90,10 +90,10 @@ theorem labelMap_surjective {P : Finpartition (univ : Finset α)} (e : P.parts �
 theorem sigma_eq_of_labelMap_eq {P Q : Finpartition (univ : Finset α)} (e : P.parts ≃ ι)
     (e' : Q.parts ≃ ι) (h : labelMap e = labelMap e') :
     (⟨P, e⟩ : Σ P : Finpartition (univ : Finset α), P.parts ≃ ι) = ⟨Q, e'⟩ := by
-  classical
-  obtain rfl : P = Q := by
-    rw [← fibrePartition_labelMap e.injective, h, fibrePartition_labelMap e'.injective]
-  rw [DFunLike.coe_injective (labelMap_injective P h)]
+  have hinj : Function.Injective (Sigma.map id fun _ => Equiv.toEmbedding :
+      (Σ P : Finpartition (univ : Finset α), P.parts ≃ ι) → Σ P, P.parts ↪ ι) :=
+    Function.injective_id.sigma_map fun _ => Equiv.toEmbedding_injective
+  exact hinj (labelledEquivMap.injective (by simpa [Sigma.map] using h))
 
 /-- The labelling map is a bijection from labelled partitions onto surjections. -/
 private theorem bijective_labelMap :
@@ -105,7 +105,7 @@ private theorem bijective_labelMap :
   rw [labelledEquivMap_apply] at he
   have hsurj : Function.Surjective e := by
     rw [← Set.range_eq_univ, ← range_labelMap, he, f.property.range_eq]
-  exact ⟨⟨P, Equiv.ofBijective e ⟨e.injective, hsurj⟩⟩, Subtype.ext he⟩
+  exact ⟨⟨P, e.equivOfSurjective hsurj⟩, Subtype.ext he⟩
 
 /-- Partitions of `α` with a labelling of their blocks by `ι` correspond to surjections
 `α → ι`, by sending a labelled partition to its labelling map. The inverse sends a surjection to

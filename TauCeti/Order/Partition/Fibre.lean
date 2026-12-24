@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.Set.Card
 public import TauCeti.Order.Partition.Finpartition
 import Mathlib.Data.Fintype.CardEmbedding
+import TauCeti.Order.Partition.Setoid
 
 /-!
 # Fibre partitions and fibre profiles of maps between finite types
@@ -75,6 +76,13 @@ def fibrePartition (f : α → ι) : Finpartition (univ : Finset α) :=
   haveI : DecidableRel (Setoid.ker f).r := fun a b => decEq (f a) (f b)
   Finpartition.ofSetoid (Setoid.ker f)
 
+/-- The definition of the fibre partition of `f`, as the partition into the classes of the kernel
+of `f`, computed using any decision procedure for it. -/
+theorem fibrePartition_def (f : α → ι) [DecidableRel (Setoid.ker f).r] :
+    fibrePartition f = Finpartition.ofSetoid (Setoid.ker f) := by
+  rw [fibrePartition]
+  congr!
+
 /-- The fibre partition of `f` is the pullback along `f` of the finest partition of the set of
 values of `f`. -/
 theorem fibrePartition_eq_comap_bot (f : α → ι) :
@@ -109,8 +117,9 @@ theorem apply_eq_of_mem_parts_fibrePartition {f : α → ι} {B : Finset α}
 identify the same pairs of points. -/
 theorem fibrePartition_eq_iff {κ : Type*} [DecidableEq κ] {f : α → ι} {g : α → κ} :
     fibrePartition f = fibrePartition g ↔ ∀ a b, f a = f b ↔ g a = g b := by
-  refine ⟨fun h a b => ?_, fun h => Finpartition.ext_of_part fun a _ => by simp [h]⟩
-  simpa using congrArg (a ∈ ·.part b) h
+  classical
+  simp_rw [fibrePartition_def, ← Setoid.blocks_def, Setoid.blocks_inj, Setoid.ext_iff,
+    Setoid.ker_def]
 
 /-- The fibre partition of `f` has as many blocks as `f` has values. -/
 @[simp]
@@ -143,7 +152,7 @@ theorem map_card_parts_fibrePartition [DecidableEq α] (f : α → ι) :
     (fibrePartition f).parts.val.map card = fibreSizes f := by
   have h : ({i | #{a | f a = i} ≠ 0} : Finset ι) = univ.image f := by
     ext i
-    simp [filter_eq_empty_iff]
+    rw [mem_filter_univ, fiber_card_ne_zero_iff_mem_image]
   rw [fibrePartition_eq_comap_bot, Finpartition.parts_comap,
     image_val_of_injOn (Finpartition.filter_mem_injOn_parts _), Finpartition.parts_bot, map_val,
     Multiset.map_map, Multiset.map_map, fibreSizes_def, Multiset.filter_map, ← h, filter_val]
@@ -216,6 +225,7 @@ theorem range_labelMap {P : Finpartition (univ : Finset α)} (e : P.parts → ι
   P.partOf_surjective.range_comp e
 
 /-- If distinct blocks have distinct labels, the fibres of the labelling map are the blocks. -/
+@[simp]
 theorem fibrePartition_labelMap [DecidableEq ι] {P : Finpartition (univ : Finset α)}
     {e : P.parts → ι} (he : Function.Injective e) : fibrePartition (labelMap e) = P := by
   refine ext_of_part fun a _ => ?_
