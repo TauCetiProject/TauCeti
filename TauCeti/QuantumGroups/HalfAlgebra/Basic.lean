@@ -12,6 +12,7 @@ public import TauCeti.QuantumGroups.HalfAlgebra.Quotient
 import Mathlib.LinearAlgebra.Quotient.Bilinear
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.FreeAlgebra
+import TauCeti.LinearAlgebra.FreeAlgebra
 
 /-!
 # The half quantum algebra
@@ -141,6 +142,19 @@ theorem halfLift_generator {A : Type*} [Semiring A] [Algebra R A]
 theorem half_algHom_ext {A : Type*} [Semiring A] [Algebra R A]
     {f g : Half χ hχ →ₐ[R] A} (h : f.comp (halfMk χ hχ) = g.comp (halfMk χ hχ)) :
     f = g := Ideal.Quotient.algHom_ext R h
+
+variable {χ hχ} in
+/-- Two linear maps out of the half algebra agree if they agree on the products of generators. -/
+theorem half_linearMap_ext_prod {M : Type*} [AddCommMonoid M] [Module R M]
+    {g h : Half χ hχ →ₗ[R] M}
+    (H : ∀ l : List I, g (l.map (halfGenerator χ hχ)).prod = h (l.map (halfGenerator χ hχ)).prod) :
+    g = h := by
+  have key : g ∘ₗ (halfMk χ hχ).toLinearMap = h ∘ₗ (halfMk χ hχ).toLinearMap := by
+    refine (FreeAlgebra.basisFreeMonoid R I).ext fun w => ?_
+    simpa [basisFreeMonoid_apply, map_list_prod, Function.comp_def] using H w.toList
+  refine LinearMap.ext fun x => ?_
+  obtain ⟨a, rfl⟩ := halfMk_surjective χ hχ x
+  exact LinearMap.congr_fun key a
 
 /-- Algebra maps out of the half algebra are determined by their values on simple generators. -/
 @[ext]
@@ -316,6 +330,13 @@ theorem halfRemoveRight_generator (i j : I) :
     halfRemoveRight χ hχ i (halfGenerator χ hχ j) = if i = j then 1 else 0 :=
   HalfQuotient.removeRight_ι _ _ j
 
+/-- **The boson relation** `Lᵢ (θⱼ x) = δᵢⱼ x + χ i j θⱼ Lᵢ x` of the left skew derivative. -/
+theorem halfRemove_generator_mul (i j : I) (x : Half χ hχ) :
+    halfRemove χ hχ i (halfGenerator χ hχ j * x) =
+      (if i = j then x else 0) + χ i j • (halfGenerator χ hχ j * halfRemove χ hχ i x) := by
+  rw [SigmaDerivation.leibniz, halfRemove_generator, halfScale_generator, smul_mul_assoc, add_comm]
+  split_ifs <;> simp
+
 /-- Left multiplication by a generator is adjoint to the left skew derivative. -/
 theorem halfPairing_generator_mul_left (i : I) (x y : Half χ hχ) :
     halfPairing χ hχ (halfGenerator χ hχ i * x) y =
@@ -425,6 +446,42 @@ theorem halfRemoveRight_mul (i : I) (x y : Half χ hχ) :
     halfRemoveRight χ hχ i (x * y) =
       x * halfRemoveRight χ hχ i y + halfRemoveRight χ hχ i x * halfScale χ hχ (χ i) y :=
   HalfQuotient.removeRight_mul _ _ _ x y
+
+/-- **The boson relation** `Rᵢ (x θⱼ) = δᵢⱼ x + χ i j Rᵢ x θⱼ` of the right skew derivative. -/
+theorem halfRemoveRight_mul_generator (i j : I) (x : Half χ hχ) :
+    halfRemoveRight χ hχ i (x * halfGenerator χ hχ j) =
+      (if i = j then x else 0) + χ i j • (halfRemoveRight χ hχ i x * halfGenerator χ hχ j) := by
+  rw [halfRemoveRight_mul, halfRemoveRight_generator, halfScale_generator, mul_smul_comm]
+  split_ifs <;> simp
+
+variable {χ hχ} in
+/-- The left skew derivative `Lᵢ` is the only linear map that vanishes at `1` and satisfies the
+boson relation for left multiplication by the generators. -/
+theorem eq_halfRemove_of_generator_mul {i : I} {g : Half χ hχ →ₗ[R] Half χ hχ} (h1 : g 1 = 0)
+    (hg : ∀ j x, g (halfGenerator χ hχ j * x) =
+      (if i = j then x else 0) + χ i j • (halfGenerator χ hχ j * g x)) :
+    g = (halfRemove χ hχ i).toLinearMap := by
+  refine half_linearMap_ext_prod fun l => ?_
+  induction l with
+  | nil => simp [h1]
+  | cons j l ih =>
+    rw [SigmaDerivation.coe_toLinearMap] at ih ⊢
+    rw [List.map_cons, List.prod_cons, hg, ih, halfRemove_generator_mul]
+
+variable {χ hχ} in
+/-- The right skew derivative `Rᵢ` is the only linear map that vanishes at `1` and satisfies the
+boson relation for right multiplication by the generators. -/
+theorem eq_halfRemoveRight_of_mul_generator {i : I} {g : Half χ hχ →ₗ[R] Half χ hχ}
+    (h1 : g 1 = 0)
+    (hg : ∀ j x, g (x * halfGenerator χ hχ j) =
+      (if i = j then x else 0) + χ i j • (g x * halfGenerator χ hχ j)) :
+    g = halfRemoveRight χ hχ i := by
+  refine half_linearMap_ext_prod fun l => ?_
+  induction l using List.reverseRecOn with
+  | nil => simp [h1]
+  | append_singleton l j ih =>
+    rw [List.map_append, List.prod_append, List.map_singleton, List.prod_singleton, hg, ih,
+      halfRemoveRight_mul_generator]
 
 /-- Diagonal scaling intertwines the left derivative with its generator coefficient. -/
 theorem halfRemove_halfScale (i : I) (c : I → R) (x : Half χ hχ) :
