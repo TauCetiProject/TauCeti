@@ -127,7 +127,7 @@ lemma cyclicBarMap_app_apply (φ : M →* N) (a : CyclicCategoryᵒᵖ) (x : Fin
 lemma cyclicBarMap_id : cyclicBarMap (.id M) = 𝟙 (cyclicBar M) :=
   (rfl)
 
-@[reassoc]
+@[reassoc (attr := simp)]
 lemma cyclicBarMap_comp (φ : M →* N) (ψ : N →* O) :
     cyclicBarMap (ψ.comp φ) = cyclicBarMap φ ≫ cyclicBarMap ψ :=
   (rfl)

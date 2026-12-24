@@ -52,6 +52,18 @@ def wedgeSummand (l : L) : C ⥤ Pointed.{u} where
   map_id c := Hom.ext (funext fun a ↦ Subtype.ext (by simp))
   map_comp f g := Hom.ext (funext fun a ↦ Subtype.ext (by simp))
 
+/-- The basepoints of a summand are those of `X`. -/
+@[simp]
+lemma wedgeSummand_obj_point_val (l : L) (c : C) :
+    ((wedgeSummand ℓ hℓ l).obj c).point.val = (X.obj c).point :=
+  rfl
+
+/-- The structure maps of a summand are the restrictions of those of `X`. -/
+@[simp]
+lemma wedgeSummand_map_toFun_val (l : L) {c d : C} (f : c ⟶ d) (a : (wedgeSummand ℓ hℓ l).obj c) :
+    (((wedgeSummand ℓ hℓ l).map f).toFun a).val = (X.map f).toFun a.val :=
+  rfl
+
 /-- The inclusion of the summand with label `l`. -/
 @[expose, simps]
 def wedgeSummandι (l : L) : wedgeSummand ℓ hℓ l ⟶ X where
@@ -60,8 +72,8 @@ def wedgeSummandι (l : L) : wedgeSummand ℓ hℓ l ⟶ X where
 /-- An element of `X` lies in the summand of label `l` exactly when it is the basepoint or has label
 `l`. -/
 lemma mem_range_wedgeSummandι_app {l : L} {c : C} {a : X.obj c} :
-    a ∈ Set.range ((wedgeSummandι ℓ hℓ l).app c).toFun ↔ a = (X.obj c).point ∨ ℓ c a = l := by
-  simp [wedgeSummand]
+    a ∈ Set.range ((wedgeSummandι ℓ hℓ l).app c).toFun ↔ a = (X.obj c).point ∨ ℓ c a = l :=
+  ⟨fun ⟨b, hb⟩ ↦ hb ▸ b.property, fun h ↦ ⟨⟨a, h⟩, rfl⟩⟩
 
 /-- In every degree, the inclusion of the summand with label `l` is injective. -/
 lemma wedgeSummandι_app_injective (l : L) (c : C) :

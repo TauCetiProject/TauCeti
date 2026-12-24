@@ -219,7 +219,7 @@ lemma reducedCyclicBarMap_id : reducedCyclicBarMap (.id P) = 𝟙 (reducedCyclic
   ext a x
   simp [Function.comp_def]
 
-@[reassoc]
+@[reassoc (attr := simp)]
 lemma reducedCyclicBarMap_comp (φ : P →*₀ Q) (ψ : Q →*₀ R) :
     reducedCyclicBarMap (ψ.comp φ) = reducedCyclicBarMap φ ≫ reducedCyclicBarMap ψ := by
   ext a x

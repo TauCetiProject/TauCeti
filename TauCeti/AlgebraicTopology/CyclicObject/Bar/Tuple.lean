@@ -109,8 +109,8 @@ lemma periodicExtension_barMap (f : a ⟶ b) (x : Fin (b.len + 1) → M) (i : �
   exact (congrArg (periodicExtension · i) (funext (barMap_apply f x))).trans
     (congrFun (periodicExtension_comp_natCast h) i)
 
-/-- The product of the entries of the periodic extension of `barMap f x` over `(i, j]` is the product
-of the entries of the periodic extension of `x` over `(f i, f j]`. -/
+/-- The product of the periodic extension of `barMap f x` over `(i, j]` is the product of the
+periodic extension of `x` over `(f i, f j]`. -/
 lemma prod_map_range_periodicExtension_barMap (f : a ⟶ b) (x : Fin (b.len + 1) → M) (i j : ℤ) :
     ((Int.range (i + 1) (j + 1)).map (periodicExtension (barMap f x))).prod =
       ((Int.range (f i + 1) (f j + 1)).map (periodicExtension x)).prod := by
