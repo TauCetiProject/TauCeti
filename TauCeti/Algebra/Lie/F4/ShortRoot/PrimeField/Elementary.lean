@@ -65,13 +65,13 @@ theorem map_subtype_closure_rootSubgroupPoints (A : Type v) [CommRing A] [Algebr
       (F4ShortRoot.points A).subtype.comp (chevalleyDatumPointsEquiv A).toMonoidHom :=
     MonoidHom.ext fun g ↦ (coe_chevalleyDatumPointsEquiv A g).symm
   rw [h, chevalleyDatum.elementarySubgroup_eq_closure_simpleRootPair, MonoidHom.map_closure,
-    MonoidHom.map_closure, Set.image_iUnion, Set.image_iUnion, Set.iUnion_sum]
-  simp only [Set.image_union, ← Set.range_comp, Set.iUnion_union_distrib]
+    MonoidHom.map_closure,
+    ← iUnion_range_rootSubgroupPoints_inl_union_inr (finCongr rank_F4).surjective]
+  simp only [Set.image_union, Set.image_iUnion, ← Set.range_comp, Set.iUnion_union_distrib]
   refine congrArg Subgroup.closure (congrArg₂ _ ?_ ?_) <;>
-    rw [← (finCongr rank_F4).surjective.iUnion_comp] <;>
     refine Set.iUnion_congr fun i ↦ congrArg Set.range (funext fun u ↦ ?_) <;>
-    rw [Function.comp_apply, Function.comp_apply, Subgroup.subtype_apply, coe_rootSubgroupPoints,
-      MonoidHom.comp_apply, Subgroup.subtype_apply]
+    simp only [Function.comp_apply, Subgroup.subtype_apply, coe_rootSubgroupPoints,
+      MonoidHom.comp_apply]
   · exact congrArg Subtype.val (chevalleyDatumPointsEquiv_rootSubgroupPoints_simpleIndex i A u).symm
   · exact congrArg Subtype.val
       (chevalleyDatumPointsEquiv_rootSubgroupPoints_neg_simpleIndex i A u).symm
