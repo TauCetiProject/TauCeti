@@ -64,6 +64,7 @@ theorem sum_range_of_cokernel_ofLE {c : ℕ → Subobject A} (hc : Monotone c) (
 
 /-- The preimage of a subobject `K` of `Y` under a presentation of `Y` as a subquotient `Z / B` has
 the class `[B] + [K]`. -/
+@[simp]
 theorem of_preimage {Y : C} (P : SubquotientPresentation A Y) (K : Subobject Y) :
     (of (P.preimage K : C) : AbelianK0 C) = of (P.B : C) + of (K : C) := by
   simpa [sub_eq_iff_eq_add'] using

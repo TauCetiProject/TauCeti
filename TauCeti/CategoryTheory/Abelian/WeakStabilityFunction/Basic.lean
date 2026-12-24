@@ -49,10 +49,10 @@ Definition 2.1).
   `μ(A) < μ(B) ↔ μ(E) < μ(B)` (`slope_X₁_lt_slope_X₃_iff`), and `μ(A) < μ(E)` implies both
   (`slope_X₁_lt_slope_X₃_of_lt`, `slope_X₂_lt_slope_X₃_of_lt`), with the converse when
   `Z(B) ≠ 0` (`slope_X₁_lt_slope_X₂_iff`); `μ(B) < μ(E)` implies `μ(E) < μ(A)`
-  (`slope_X₂_lt_slope_X₁_of_lt`); and `min μ(A) μ(B) ≤ μ(E)`
-  (`min_slope_X₁_slope_X₃_le_slope_X₂`). The sequence need not have nonzero ends. Unlike for a
-  stability function, `μ(A) < μ(B)` does not imply `μ(A) < μ(E)` when `Z(B) = 0`. Finally,
-  `μ(B) = ⊤ ↔ Im Z(E) ≤ Im Z(A)` (`slope_X₃_eq_top_iff`).
+  (`slope_X₂_lt_slope_X₁_of_lt`), and then `A ≠ 0` (`slope_lt_slope_kernel`, for the kernel of a
+  quotient); and `min μ(A) μ(B) ≤ μ(E)` (`min_slope_X₁_slope_X₃_le_slope_X₂`). The sequence need not
+  have nonzero ends. Unlike for a stability function, `μ(A) < μ(B)` does not imply `μ(A) < μ(E)`
+  when `Z(B) = 0`. Finally, `μ(B) = ⊤ ↔ Im Z(E) ≤ Im Z(A)` (`slope_X₃_eq_top_iff`).
 * `CategoryTheory.WeakStabilityFunction.slope_X₂_eq_slope_X₃_of_centralCharge_X₁_eq_zero`,
   `CategoryTheory.WeakStabilityFunction.slope_X₂_eq_slope_X₁_of_centralCharge_X₃_eq_zero`: an end
   of central charge zero does not change the slope of the middle term.
@@ -330,6 +330,15 @@ theorem slope_X₂_lt_slope_X₃_of_lt (hS : S.ShortExact) (h : W.slope S.X₁ <
 theorem slope_X₂_lt_slope_X₁_of_lt (hS : S.ShortExact) (h : W.slope S.X₃ < W.slope S.X₂) :
     W.slope S.X₂ < W.slope S.X₁ :=
   not_le.1 fun h₁ ↦ h.not_ge (slope_X₂_le_slope_X₃_of_le hS ((slope_X₁_le_slope_X₂_iff hS).1 h₁))
+
+/-- **The weak see-saw for the kernel of a quotient.** If a quotient `Q` of `X` has slope less than
+that of `X`, the kernel of `X ⟶ Q` is nonzero, of slope greater than that of `X`. -/
+theorem slope_lt_slope_kernel {X Q : C} (p : X ⟶ Q) [Epi p] (h : W.slope Q < W.slope X) :
+    ¬ IsZero (kernel p) ∧ W.slope X < W.slope (kernel p) :=
+  -- This is `ShortComplex.kernelSequence`, unfolded to show its objects.
+  have hS : (ShortComplex.mk _ _ (kernel.condition p)).ShortExact := kernelSequence_shortExact p
+  ⟨fun hK ↦ h.ne' (slope_X₂_eq_slope_X₃_of_centralCharge_X₁_eq_zero hS
+    (by rw [AbelianK0.of_eq_zero_of_isZero hK, map_zero])), slope_X₂_lt_slope_X₁_of_lt hS h⟩
 
 /-- **The weak see-saw, lower bound.** In a short exact sequence `0 → A → E → B → 0`, the slope of
 `E` is at least the smaller of the slopes of `A` and `B`. -/
