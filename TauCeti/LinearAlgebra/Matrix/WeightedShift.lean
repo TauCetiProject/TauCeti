@@ -19,8 +19,8 @@ the forward shift itself represents multiplication by the root of `X ^ s - C v` 
 power basis. For the weights of the coordinates in `ℤ/s`, the forward shift has weight `1`.
 
 If `T ^ s` multiplies a vector `u` by `v`, the matrix `T` acts as the forward shift on the first `s`
-vectors of the orbit of `u` (`Matrix.mul_of_pow_mulVec_eq_mul_weightedShift`), and dually for linear
-forms (`Matrix.of_vecMul_pow_mul_eq_weightedShift_mul`).
+vectors of the orbit of `u` (`Matrix.mul_of_eq_of_mul_weightedShift`), and dually for linear forms
+(`Matrix.of_mul_eq_weightedShift_mul_of`).
 -/
 
 public section
@@ -109,7 +109,7 @@ theorem single_mul_weightedShift {A : Type*} [Semiring A] (s : ℕ)
 
 /-- If `T ^ s` multiplies the vector `u` by `v`, then `T` acts on the vectors
 `u, T u, …, T ^ (s - 1) u` as the weighted shift. -/
-theorem mul_of_pow_mulVec_eq_mul_weightedShift {A J : Type*} [Semiring A] [Fintype J]
+theorem mul_of_eq_of_mul_weightedShift {A J : Type*} [Semiring A] [Fintype J]
     [DecidableEq J] {s : ℕ} {v : A} {T : Matrix J J A} {u : J → A}
     (hu : T ^ s *ᵥ u = MulOpposite.op v • u) :
     (T * of fun z (i : Fin s) ↦ (T ^ (i : ℕ) *ᵥ u) z) =
@@ -132,7 +132,7 @@ theorem mul_of_pow_mulVec_eq_mul_weightedShift {A J : Type*} [Semiring A] [Finty
 
 /-- If `T ^ s` multiplies the linear form `φ` by `v`, then `T` acts on the linear forms
 `φ T ^ (s - 1), …, φ T, φ` as the weighted shift. -/
-theorem of_vecMul_pow_mul_eq_weightedShift_mul {A J : Type*} [Semiring A] [Fintype J]
+theorem of_mul_eq_weightedShift_mul_of {A J : Type*} [Semiring A] [Fintype J]
     [DecidableEq J] {s : ℕ} {v : A} {T : Matrix J J A} {φ : J → A}
     (hφ : φ ᵥ* T ^ s = v • φ) :
     (of fun (i : Fin s) z ↦ (φ ᵥ* T ^ (s - 1 - i : ℕ)) z) * T =

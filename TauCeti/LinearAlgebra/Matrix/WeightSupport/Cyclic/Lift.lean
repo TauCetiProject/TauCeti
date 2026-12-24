@@ -115,11 +115,11 @@ private theorem exists_cycle (hT : T ∈ weightSubmodule k d 1) {c : k}
       · rw [Nat.mod_eq_sub_mod hge, Nat.mod_eq_of_lt (by lia)] at h'
         lia
   · simpa only [mulVec_single_one, col_apply] using
-      mul_of_pow_mulVec_eq_mul_weightedShift (T := T) (v := c) (u := Pi.single x 1)
+      mul_of_eq_of_mul_weightedShift (T := T) (v := c) (u := Pi.single x 1)
         (by rw [hTr, smul_mulVec, one_mulVec, op_smul_eq_smul])
   · rw [Matrix.smul_mul, Matrix.mul_smul]
     simpa only [single_one_vecMul, row_apply] using congrArg (((T ^ (r - 1)) y x)⁻¹ • ·)
-      (of_vecMul_pow_mul_eq_weightedShift_mul (T := T) (v := c) (φ := Pi.single y 1)
+      (of_mul_eq_weightedShift_mul_of (T := T) (v := c) (φ := Pi.single y 1)
         (by rw [hTr, vecMul_smul, vecMul_one]))
 
 /-- If `T ^ r = c` and `T ^ (r - 1) ≠ 0`, then `T` is conjugate, by a matrix of weight zero, to the
