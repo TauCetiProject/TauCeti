@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Statistics.Bayes.EvidenceLowerBound.Basic
+import Mathlib.Probability.Independence.InfinitePi
 import TauCeti.Probability.ImportanceSampling.Log
 import TauCeti.Probability.Moments.Sample.Mean
 import TauCeti.Probability.ProductMeasure
@@ -28,6 +29,8 @@ These two results only use that each sample has law `q`; the samples need not be
 * For σ-finite `p` and `q ≪ p`, `k ↦ L_k` is monotone on `k ≥ 1`
   (`MeasureTheory.Measure.monotoneOn_iwElbo`): averaging more weights never makes the bound
   worse.
+* For finite `p`, `p ≪ q` and `q ≪ p`, `L_k → log p(Z)` as `k → ∞`
+  (`MeasureTheory.Measure.tendsto_iwElbo`): the bounds become exact with enough samples.
 
 For σ-finite `p`, the hypothesis `q ≪ p` makes the weights positive almost surely
 (`TauCeti.ae_forall_isWeight_pos`); without it a weight can vanish
@@ -40,18 +43,24 @@ The upper bound is Jensen's inequality for the logarithm on the positive reals,
 Monotonicity is Jensen's inequality for the logarithm: `M_(k+1)` is the average of the `k + 1`
 leave-one-out averages of `k` weights, each of which has the law of `M_k` because a transposition
 of coordinates preserves the product measure.
+Convergence comes from the strong law of large numbers for the weights and their logarithms,
+with Fatou's lemma applied to the nonnegative gap `log M_k - (1/k) ∑_{i<k} log w(zᵢ)`
+(`TauCeti.tendsto_integral_log_isEstimator_one`). Without `p ≪ q` the limit can fall short of
+`log p(Z)`: for `q = δ₀` and `p = δ₀ + δ₁` on `{0, 1}`, every `L_k` with `k ≥ 1` is `0 < log 2`.
 
 ## References
 
 * Yuri Burda, Roger Grosse and Ruslan Salakhutdinov, *Importance weighted autoencoders*,
-  ICLR 2016; arXiv:1509.00519, Theorem 1, eq. (10), p. 4, proof in Appendix A, parts 1 and 2,
-  p. 10.
+  ICLR 2016; arXiv:1509.00519, Theorem 1, eq. (10), p. 4, proof in Appendix A, parts 1 to 3,
+  p. 10. Their part 3 assumes a bounded weight instead of `q ≪ p` and an integrable `log w`, and
+  passes from almost sure convergence of `M_k` to convergence of `E log M_k` without a domination
+  step; Fatou's lemma supplies the lower half here.
 -/
 
 public section
 
-open MeasureTheory ProbabilityTheory Finset TauCeti
-open scoped ENNReal
+open MeasureTheory ProbabilityTheory Finset TauCeti Filter
+open scoped ENNReal Topology
 
 namespace MeasureTheory.Measure
 
@@ -150,5 +159,16 @@ theorem monotoneOn_iwElbo [SigmaFinite p] (hqp : q ≪ p)
     (hlog : Integrable (fun z ↦ Real.log (isWeight p q z)) q) :
     MonotoneOn (iwElbo p q) (Set.Ici 1) :=
   monotoneOn_nat_Ici_of_le_succ fun _ hk ↦ iwElbo_le_iwElbo_succ hqp hlog hk
+
+/-- **The importance-weighted bounds converge to the log-evidence.** For a finite `p` and a
+probability measure `q` with `p ≪ q`, `q ≪ p` and `log (dp/dq)` integrable under `q`, the
+importance-weighted bound `L_k` tends to `log p(Z)` as `k → ∞`. -/
+theorem tendsto_iwElbo [IsFiniteMeasure p] (hpq : p ≪ q) (hqp : q ≪ p)
+    (hlog : Integrable (fun z ↦ Real.log (isWeight p q z)) q) :
+    Tendsto (iwElbo p q) atTop (𝓝 (Real.log (p.real Set.univ))) := by
+  have hindep := iIndepFun_infinitePi (P := fun _ : ℕ ↦ q) (X := fun _ ↦ id) fun _ ↦ measurable_id
+  simpa only [← iwElbo_def] using tendsto_integral_log_isEstimator_one hpq hqp
+    (fun i ↦ (measurePreserving_eval_infinitePi (fun _ : ℕ ↦ q) i).hasLaw)
+    (fun i j hij ↦ hindep.indepFun hij) hlog
 
 end MeasureTheory.Measure
