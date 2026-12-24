@@ -188,6 +188,12 @@ noncomputable def quiverParameters : Parameters (quiverDatum arrow) k :=
   quiverParametersOfCounts (fun i j => if arrow i j then 1 else 0) k
 
 open Classical in
+/-- Adjacency parameters are the arrow-count parameters with counts zero or one. -/
+theorem quiverParameters_def :
+    quiverParameters arrow k =
+      quiverParametersOfCounts (fun i j => if arrow i j then 1 else 0) k := (rfl)
+
+open Classical in
 /-- The leading unit is the sign determined by the forward arrow. -/
 @[simp]
 theorem quiverParameters_t {i j : I} (h : i ≠ j) :
