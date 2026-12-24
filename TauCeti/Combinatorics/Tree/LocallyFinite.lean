@@ -13,6 +13,7 @@ public import Mathlib.Topology.Algebra.InfiniteSum.ENNReal
 public import Mathlib.Topology.Algebra.InfiniteSum.Order
 public import Mathlib.Topology.Instances.ENat
 public import Mathlib.Topology.MetricSpace.Polish
+import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.Data.Set.Card
 import TauCeti.Topology.Algebra.InfiniteSum.List
 
@@ -48,6 +49,11 @@ vertices that are actually reached, is a random locally finite tree.
 * `TauCeti.LocallyFiniteTree.val_foldl_child_apply` and
   `TauCeti.LocallyFiniteTree.isVertex_append_iff_foldl_child`: the degrees and the vertices of the
   subtree `u.foldl child T` at the address `u`.
+* `TauCeti.LocallyFiniteTree.exists_eq_append_singleton_iff`: a vertex `y` other than the root is a
+  child of its parent `y.dropLast` and of no other vertex.
+* `TauCeti.LocallyFiniteTree.finsum_ite_exists_eq_append_singleton` and
+  `TauCeti.LocallyFiniteTree.tsum_tsum_ite_exists_eq_append_singleton`: sums over the children of
+  one vertex, and over all pairs of a vertex and a child.
 * `TauCeti.LocallyFiniteTree.val_eq_of_forall_prefix_val_eq`: the degree at an address is
   determined by the degrees at the vertices among its prefixes.
 * `TauCeti.LocallyFiniteTree.finite_setOf_isVertex_length`: every generation is finite.
@@ -332,6 +338,17 @@ theorem IsVertex.of_append {u v : List ℕ} (h : T.IsVertex (u ++ v)) : T.IsVert
 theorem IsVertex.of_prefix {u v : List ℕ} (huv : u <+: v) (hv : T.IsVertex v) : T.IsVertex u := by
   obtain ⟨w, rfl⟩ := huv
   exact hv.of_append
+
+/-- The parent `u.dropLast` of a vertex `u` is a vertex; for the root, `[].dropLast = []`. -/
+theorem IsVertex.dropLast {u : List ℕ} (hu : T.IsVertex u) : T.IsVertex u.dropLast :=
+  hu.of_prefix (List.dropLast_prefix u)
+
+/-- A vertex `y` other than the root is a child of exactly one vertex, its parent `y.dropLast`. -/
+theorem exists_eq_append_singleton_iff {x y : {u // T.IsVertex u}} (hy : y.val ≠ []) :
+    (∃ j, y.val = x.val ++ [j]) ↔ x = ⟨y.val.dropLast, y.property.dropLast⟩ := by
+  simp only [Subtype.ext_iff]
+  refine ⟨fun ⟨j, hj⟩ ↦ by rw [hj, List.dropLast_concat], fun h ↦ ⟨y.val.getLast hy, ?_⟩⟩
+  rw [h, List.dropLast_append_getLast hy]
 
 /-- `u ++ [j]` is a vertex exactly when `u` is one and `1 ≤ j ≤ T.val u`. -/
 @[simp] theorem isVertex_append_singleton {u : List ℕ} {j : ℕ} :
@@ -637,6 +654,50 @@ theorem vertexCount_eq_one_add_sum :
   rw [tsum_eq_zero_add' CompleteLattice.summable, generationSize_zero, Nat.cast_one,
     ← Summable.tsum_finsetSum fun _ _ ↦ CompleteLattice.summable]
   simp_rw [generationSize_succ, Nat.cast_sum]
+
+/-! ### Sums over the children of a vertex -/
+
+/-- A vertex has finitely many children. -/
+theorem finite_setOf_exists_eq_append_singleton (x : {u // T.IsVertex u}) :
+    {y : {u // T.IsVertex u} | ∃ j, y.val = x.val ++ [j]}.Finite := by
+  refine ((T.finite_setOf_isVertex_length (x.val.length + 1)).preimage
+    Subtype.val_injective.injOn).subset fun y hy ↦ ?_
+  obtain ⟨j, hj⟩ := hy
+  exact ⟨y.property, by simp [hj]⟩
+
+open scoped Classical in
+/-- The sum of `f` over the children of a vertex `x` is the sum of `f (x ++ [j])` over
+`1 ≤ j ≤ T.val x`. -/
+theorem finsum_ite_exists_eq_append_singleton {M : Type*} [AddCommMonoid M] (f : List ℕ → M)
+    (x : {u // T.IsVertex u}) :
+    ∑ᶠ y : {u // T.IsVertex u}, (if ∃ j, y.val = x.val ++ [j] then f y.val else 0) =
+      ∑ j ∈ Finset.Icc 1 (T.val x.val), f (x.val ++ [j]) := by
+  let g (j : Finset.Icc 1 (T.val x.val)) : {u // T.IsVertex u} :=
+    ⟨x.val ++ [j.val], isVertex_append_singleton.2 ⟨x.property, Finset.mem_Icc.1 j.property⟩⟩
+  have hg : Function.Injective g := fun i j h ↦ Subtype.ext (by simpa [g] using h)
+  rw [← finsum_comp_eq_of_injective hg, finsum_eq_sum_of_fintype,
+    ← Finset.sum_coe_sort (Finset.Icc 1 (T.val x.val))]
+  · exact Finset.sum_congr rfl fun j _ ↦ by simp [g]
+  · refine fun y hy ↦ ite_eq_right ?_
+    rintro ⟨j, hj⟩
+    have hv := y.property
+    rw [hj, isVertex_append_singleton] at hv
+    exact hy ⟨⟨j, Finset.mem_Icc.2 hv.2⟩, Subtype.ext hj.symm⟩
+
+open scoped Classical in
+/-- The sum of `k y` over all pairs of a vertex `x` and a child `y` of `x` is the sum of `k` over
+the vertices other than the root. -/
+theorem tsum_tsum_ite_exists_eq_append_singleton (k : List ℕ → ℝ≥0∞) :
+    ∑' (x : {u // T.IsVertex u}) (y : {u // T.IsVertex u}),
+      (if ∃ j, y.val = x.val ++ [j] then k y.val else 0) =
+      ∑' y : {u // T.IsVertex u ∧ u ≠ []}, k y.val := by
+  let e (y : {u // T.IsVertex u ∧ u ≠ []}) : {u // T.IsVertex u} := ⟨y.val, y.property.1⟩
+  have he : Function.Injective e := fun a b h ↦ Subtype.ext (by simpa [e] using h)
+  rw [tsum_comm, ← he.tsum_eq]
+  · refine tsum_congr fun y ↦ ?_
+    simp only [exists_eq_append_singleton_iff (y := e y) y.property.2, tsum_ite_eq, e]
+  · refine fun y hy ↦ ⟨⟨y.val, y.property, fun h ↦ hy ?_⟩, rfl⟩
+    simp [h]
 
 /-! ### Complete `b`-ary trees -/
 
