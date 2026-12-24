@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.LinearAlgebra.Span.Basic
 import TauCeti.Topology.Sheaves.Stalks.FiniteFamilies
 public import TauCeti.LinearAlgebra.ExteriorPower.Basis
 public import TauCeti.LinearAlgebra.Determinant.LatticeNorm
@@ -66,8 +67,9 @@ theorem exteriorPowerGenericFiberEquiv_naturality {E F : FiniteLocallyFreeSheaf 
   let e := E.exteriorPowerGenericFiberEquiv n
   apply LinearMap.ext_on_range (show Submodule.span X.functionField (Set.range
     (e.symm ∘ _root_.exteriorPower.ιMulti X.functionField n)) = ⊤ by
-      rw [Set.range_comp, ← LinearEquiv.coe_toLinearMap, ← Submodule.map_span,
-        _root_.exteriorPower.ιMulti_span, Submodule.map_top, LinearEquiv.range])
+      rw [Set.range_comp]
+      exact Submodule.span_image_eq_top_of_surjective (f := e.symm.toLinearMap)
+        (_root_.exteriorPower.ιMulti_span X.functionField n _) e.symm.surjective)
   intro v
   obtain ⟨U, _, hx, s, hs⟩ := E.obj.presheaf.exists_le_germ_eq_family
     (fun i ↦ E.genericStalkEquiv.symm (v i))
@@ -114,16 +116,14 @@ theorem map_localLattice_exteriorPower_eq_span (n : ℕ) (x : X) :
     ← _root_.exteriorPower.ιMulti_span]
   simp only [Submodule.map_span, ← Set.range_comp]
   congr 1
-  ext z
-  constructor
-  · rintro ⟨v, rfl⟩
-    exact ⟨_, fun i ↦ (E.mem_localLattice_iff x _).mpr ⟨v i, rfl⟩,
-      (E.exteriorPowerGenericFiberEquiv_stalkToGenericFiber n x v).symm⟩
-  · rintro ⟨v, hv, rfl⟩
-    choose w hw using fun i ↦ (E.mem_localLattice_iff x _).mp (hv i)
-    refine ⟨w, ?_⟩
-    rw [← funext hw]
-    exact E.exteriorPowerGenericFiberEquiv_stalkToGenericFiber n x w
+  let f := fun _ : Fin n ↦ ⇑(E.stalkToGenericFiber x)
+  refine (congrArg Set.range (show _ = _root_.exteriorPower.ιMulti X.functionField n ∘
+    Pi.map f from funext (E.exteriorPowerGenericFiberEquiv_stalkToGenericFiber n x))).trans ?_
+  rw [Set.range_comp, Set.range_piMap]
+  congr 1
+  ext v
+  simp only [Set.mem_pi, Set.mem_univ, forall_const, Set.mem_ofPred_eq, f, localLattice_def,
+    LinearMap.mem_range, Set.mem_range]
 
 /-- In the scalar coordinates given by a generic basis, the local lattice of the top
 exterior power is the determinant norm of the original local lattice. -/
