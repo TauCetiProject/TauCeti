@@ -32,6 +32,8 @@ import Mathlib.Data.Finset.BooleanAlgebra
 * `Finset.subset_union_image_of_forall_mem_or_mem`,
   `Finset.card_le_two_mul_card_of_forall_mem_or_mem`: if `c` is an involution and every element
   `w` of `s` has `w ∈ t` or `c w ∈ t`, then `s ⊆ t ∪ t.image c`, so `#s ≤ 2 * #t`.
+* `Finset.mem_union_image_add_iff_of_le`, `Finset.add_mem_union_image_add_iff`: membership in the
+  union `s ∪ (t + k)` of two finsets of natural numbers, with `s` in `[0, k]` and `t` in `[1, ∞)`.
 -/
 
 public section
@@ -134,5 +136,28 @@ theorem card_le_two_mul_card_of_forall_mem_or_mem {c : β → β} (hc : Function
     _ ≤ #t + #(t.image c) := card_union_le _ _
     _ ≤ #t + #t := Nat.add_le_add_left card_image_le _
     _ = 2 * #t := by omega
+
+section NatShift
+
+variable {s t : Finset ℕ} {i k : ℕ}
+
+/-- If `0 ∉ t`, then every element of `t + k` is greater than `k`, so a number `i ≤ k` lies in
+`s ∪ (t + k)` exactly when it lies in `s`. -/
+theorem mem_union_image_add_iff_of_le (ht : 0 ∉ t) (hi : i ≤ k) :
+    i ∈ s ∪ t.image (· + k) ↔ i ∈ s := by
+  rw [mem_union, or_iff_left]
+  intro h
+  obtain ⟨j, hj, rfl⟩ := mem_image.1 h
+  obtain rfl : j = 0 := by omega
+  exact ht hj
+
+/-- If every element of `s` is at most `k`, then for `0 < i` the number `i + k` lies in
+`s ∪ (t + k)` exactly when `i` lies in `t`. -/
+theorem add_mem_union_image_add_iff (hs : ∀ j ∈ s, j ≤ k) (hi : 0 < i) :
+    i + k ∈ s ∪ t.image (· + k) ↔ i ∈ t := by
+  rw [mem_union, or_iff_right fun h => by have := hs _ h; omega]
+  simp
+
+end NatShift
 
 end Finset
