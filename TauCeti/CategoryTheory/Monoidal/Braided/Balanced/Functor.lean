@@ -149,11 +149,22 @@ noncomputable def balancedCategoryOfFullyFaithful : BalancedCategory A where
     simp)
 
 /-- The image under `F` of the restricted twist at `X` is the twist at `F X`. -/
+@[simp]
+theorem balancedCategoryOfFullyFaithful_twist_hom_app (X : A) :
+    F.map (F.balancedCategoryOfFullyFaithful.twist.hom.app X) =
+      BalancedCategory.twist.hom.app (F.obj X) := by
+  -- The defining equation of the restricted twist.
+  have h : F.balancedCategoryOfFullyFaithful.twist = Functor.fullyFaithfulCancelRight (F := 𝟭 A)
+      (G := 𝟭 A) F (Functor.isoWhiskerLeft F BalancedCategory.twist) := rfl
+  simp only [h, Functor.fullyFaithfulCancelRight_hom_app, Functor.map_preimage,
+    Functor.isoWhiskerLeft_hom, Functor.whiskerLeft_app]
+
+/-- A fully faithful braided functor `F` is balanced for the restricted balanced structure. -/
 theorem isBalanced_balancedCategoryOfFullyFaithful :
     letI := F.balancedCategoryOfFullyFaithful
-    F.IsBalanced := by
-  let := F.balancedCategoryOfFullyFaithful
-  exact ⟨fun X => F.map_preimage _⟩
+    F.IsBalanced :=
+  letI := F.balancedCategoryOfFullyFaithful
+  ⟨F.balancedCategoryOfFullyFaithful_twist_hom_app⟩
 
 /-- A fully faithful braided functor `F` is balanced for a balanced structure `B` on its source if
 and only if `B` is the restricted balanced structure. -/
@@ -161,7 +172,8 @@ theorem isBalanced_iff_eq_balancedCategoryOfFullyFaithful (B : BalancedCategory 
     F.IsBalanced ↔ B = F.balancedCategoryOfFullyFaithful := by
   refine ⟨fun h => BalancedCategory.ext ?_, ?_⟩
   · ext X
-    exact F.map_injective ((h.map_twist_hom_app X).trans (F.map_preimage _).symm)
+    exact F.map_injective ((h.map_twist_hom_app X).trans
+      (F.balancedCategoryOfFullyFaithful_twist_hom_app X).symm)
   · rintro rfl
     exact F.isBalanced_balancedCategoryOfFullyFaithful
 

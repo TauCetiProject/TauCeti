@@ -44,13 +44,13 @@ instance isBalanced_ι : P.ι.IsBalanced :=
 /-- The twist of a full monoidal subcategory is the ambient one. -/
 @[simp]
 theorem twist_hom_app_hom (X : P.FullSubcategory) :
-    (BalancedCategory.twist.hom.app X).hom = BalancedCategory.twist.hom.app X.obj :=
-  Functor.IsBalanced.map_twist_hom_app (F := P.ι) X
+    (BalancedCategory.twist.hom.app X).hom = BalancedCategory.twist.hom.app X.obj := by
+  simpa only [ι_map, ι_obj] using Functor.IsBalanced.map_twist_hom_app (F := P.ι) X
 
 /-- The inverse twist of a full monoidal subcategory is the ambient one. -/
 @[simp]
 theorem twist_inv_app_hom (X : P.FullSubcategory) :
-    (BalancedCategory.twist.inv.app X).hom = BalancedCategory.twist.inv.app X.obj :=
-  P.ι.map_twist_inv_app X
+    (BalancedCategory.twist.inv.app X).hom = BalancedCategory.twist.inv.app X.obj := by
+  simpa only [ι_map, ι_obj] using P.ι.map_twist_inv_app X
 
 end CategoryTheory.ObjectProperty

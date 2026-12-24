@@ -28,6 +28,11 @@ full subcategory is rigid, with the ambient duals, evaluations and coevaluations
   `CategoryTheory.ObjectProperty.IsClosedUnderLeftDuals`: closure under duals.
 * `CategoryTheory.ObjectProperty.fullRigidSubcategory`: the full subcategory on a monoidal property
   closed under duals is rigid.
+* `CategoryTheory.ObjectProperty.rightDual_evaluation_hom`,
+  `CategoryTheory.ObjectProperty.rightDual_coevaluation_hom`,
+  `CategoryTheory.ObjectProperty.leftDual_evaluation_hom`,
+  `CategoryTheory.ObjectProperty.leftDual_coevaluation_hom`: the evaluations and coevaluations are
+  the ambient ones.
 * `CategoryTheory.ObjectProperty.rightAdjointMate_hom`,
   `CategoryTheory.ObjectProperty.leftAdjointMate_hom`: the dual of a morphism is the ambient one.
 -/
@@ -113,16 +118,43 @@ theorem rightDual_obj [RightRigidCategory C] [P.IsClosedUnderRightDuals] (X : P.
 theorem leftDual_obj [LeftRigidCategory C] [P.IsClosedUnderLeftDuals] (X : P.FullSubcategory) :
     (ᘁX : P.FullSubcategory).obj = ᘁX.obj := (rfl)
 
+-- The next four lemmas have high priority because `exactPairingFullSubcategory_evaluation_hom` and
+-- `exactPairingFullSubcategory_coevaluation_hom` also apply, and give terms with `(Xᘁ).obj`
+-- instead of `X.objᘁ`, which `rightDual_obj` cannot rewrite.
+
+/-- The evaluation of the right dual in a full monoidal subcategory is the ambient one. -/
+@[simp high]
+theorem rightDual_evaluation_hom [RightRigidCategory C] [P.IsClosedUnderRightDuals]
+    (X : P.FullSubcategory) : (ε_ X Xᘁ).hom = ε_ X.obj X.objᘁ :=
+  exactPairingFullSubcategory_evaluation_hom X ⟨X.objᘁ, prop_rightDual X.property⟩
+
+/-- The coevaluation of the right dual in a full monoidal subcategory is the ambient one. -/
+@[simp high]
+theorem rightDual_coevaluation_hom [RightRigidCategory C] [P.IsClosedUnderRightDuals]
+    (X : P.FullSubcategory) : (η_ X Xᘁ).hom = η_ X.obj X.objᘁ :=
+  exactPairingFullSubcategory_coevaluation_hom X ⟨X.objᘁ, prop_rightDual X.property⟩
+
+/-- The evaluation of the left dual in a full monoidal subcategory is the ambient one. -/
+@[simp high]
+theorem leftDual_evaluation_hom [LeftRigidCategory C] [P.IsClosedUnderLeftDuals]
+    (X : P.FullSubcategory) : (ε_ (ᘁX) X).hom = ε_ (ᘁX.obj) X.obj :=
+  exactPairingFullSubcategory_evaluation_hom ⟨ᘁX.obj, prop_leftDual X.property⟩ X
+
+/-- The coevaluation of the left dual in a full monoidal subcategory is the ambient one. -/
+@[simp high]
+theorem leftDual_coevaluation_hom [LeftRigidCategory C] [P.IsClosedUnderLeftDuals]
+    (X : P.FullSubcategory) : (η_ (ᘁX) X).hom = η_ (ᘁX.obj) X.obj :=
+  exactPairingFullSubcategory_coevaluation_hom ⟨ᘁX.obj, prop_leftDual X.property⟩ X
+
 /-- The right dual of a morphism in a full monoidal subcategory is the ambient one. -/
 @[simp]
 theorem rightAdjointMate_hom [RightRigidCategory C] [P.IsClosedUnderRightDuals]
     {X Y : P.FullSubcategory} (f : X ⟶ Y) : (fᘁ).hom = f.homᘁ := by
   simp only [rightAdjointMate, rightUnitor_def, isoMk_inv, tensorObj_obj, tensorUnit_obj,
     whiskerLeft_def, whiskerRight_def, homMk_hom, associator_def, leftUnitor_def, isoMk_hom,
-    FullSubcategory.comp_hom, exactPairingFullSubcategory_coevaluation_hom,
-    exactPairingFullSubcategory_evaluation_hom]
-  -- The two sides differ by `rightDual_obj`, which holds by definition; the exact pairings depend
-  -- on the objects, so it cannot be used for rewriting.
+    FullSubcategory.comp_hom, rightDual_coevaluation_hom, rightDual_evaluation_hom]
+  -- The two sides now differ by `rightDual_obj`, which holds by definition. The types of the
+  -- morphisms depend on these objects, so it cannot be used for rewriting.
   rfl
 
 /-- The left dual of a morphism in a full monoidal subcategory is the ambient one. -/
@@ -131,8 +163,7 @@ theorem leftAdjointMate_hom [LeftRigidCategory C] [P.IsClosedUnderLeftDuals]
     {X Y : P.FullSubcategory} (f : X ⟶ Y) : (ᘁf).hom = ᘁf.hom := by
   simp only [leftAdjointMate, leftUnitor_def, isoMk_inv, tensorObj_obj, tensorUnit_obj,
     whiskerRight_def, whiskerLeft_def, homMk_hom, associator_def, isoMk_hom, rightUnitor_def,
-    FullSubcategory.comp_hom, exactPairingFullSubcategory_coevaluation_hom,
-    exactPairingFullSubcategory_evaluation_hom]
+    FullSubcategory.comp_hom, leftDual_coevaluation_hom, leftDual_evaluation_hom]
   -- As above, the two sides differ by `leftDual_obj`.
   rfl
 
