@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.BlochGroup.NegUnitTensor
 public import TauCeti.Topology.Compactification.OnePoint.Division
 import Mathlib.Algebra.Field.ZMod
 import TauCeti.Algebra.Field.Basic
+import TauCeti.Topology.Compactification.OnePoint.Map
 
 /-!
 # The projective presentation of the modified Bloch group
@@ -159,7 +160,7 @@ variable {F' : Type*} [Field F']
 
 theorem IsProjFiveTermAdmissible.map {X Y : OnePoint F} (h : IsProjFiveTermAdmissible X Y)
     (f : F →+* F') : IsProjFiveTermAdmissible (X.map f) (Y.map f) := by
-  have hf : Function.Injective (OnePoint.map f) := Option.map_injective f.injective
+  have hf : Function.Injective (OnePoint.map f) := onePointMap_injective_iff.2 f.injective
   rw [isProjFiveTermAdmissible_iff] at h ⊢
   intro hXY
   obtain ⟨h0, h1, hinfty⟩ := h (hf hXY)
