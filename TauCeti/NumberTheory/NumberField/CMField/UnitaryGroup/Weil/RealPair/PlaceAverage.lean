@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.HeisenbergModel.Fock.Tensor.Integral
+public import TauCeti.Analysis.HeisenbergModel.Fock.Tensor
+public import TauCeti.MeasureTheory.Integral.Bochner.Multilinear
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.RealPair
 
 /-!
@@ -40,8 +41,8 @@ in `src/Lib/Weil/Lift.lean` of the community Riemann Hypothesis repository
 (https://github.com/leanprover-community/riemann-hypothesis, commit `bc0e48a9c6`, Apache 2.0; it
 descends from https://github.com/lsernau/grh-lean, Copyright 2026 Anthropic, PBC). There the
 functions `k_w` are discrete series kernels and the local actions are abstract oscillator pairs;
-here the functions are any continuous functions with integrable local averages and the actions are
-those of the real Weil action of a pair.
+here the functions are any functions with integrable local averages and the actions are those of
+the real Weil action of a pair.
 -/
 
 public section
@@ -96,14 +97,14 @@ variable [MeasurableSpace (infiniteAdelicUnitaryGroup E s)]
 
 variable {Φ γ γ'} in
 /-- **Averaging the real action of the first group over a place kernel**: let `ν` be carried to the
-product measure `∏_w μ_w` by `Φ.placeEquiv s`, and `k_w` continuous functions with
+product measure `∏_w μ_w` by `Φ.placeEquiv s`, and `k_w` functions with
 `g ↦ k_w(g) ω_w(g, 1) v_w` integrable for `μ_w`. Then
 `∫ (∏_w k_w(x_w)) ω_∞(x, 1)(⊗_w v_w) dν(x) = ⊗_w ∫ k_w(g) ω_w(g, 1) v_w dμ_w(g)`, where `x_w` is the
 component of `x` read through `Φ_w` and `ω_w` the determinant-twisted Weil action at `w`. -/
 theorem integrable_and_integral_prod_smul_realPairWeil_mk_one_piTensor
     (hν : MeasurePreserving (Φ.placeEquiv s) ν (Measure.pi μ))
     {k : InfinitePlace E → unitaryGroupOf (diagonal fun i ↦ ((s i : ℤ) : ℂ)) → ℂ}
-    (hk : ∀ w, Continuous (k w)) {v : InfinitePlace E → FockSpace (pairSigns s' s)}
+    {v : InfinitePlace E → FockSpace (pairSigns s' s)}
     (hint : ∀ w, Integrable
       (fun g ↦ k w g • pairWeil s' s (γ w) (-γ' w) (1, signMatrixEquiv s g) (v w)) (μ w)) :
     Integrable (fun x ↦ (∏ w, k w (Φ.unitaryAt w s x)) •
@@ -113,9 +114,6 @@ theorem integrable_and_integral_prod_smul_realPairWeil_mk_one_piTensor
           ∫ g, k w g • pairWeil s' s (γ w) (-γ' w) (1, signMatrixEquiv s g) (v w) ∂μ w := by
   set F : ∀ _, unitaryGroupOf (diagonal fun i ↦ ((s i : ℤ) : ℂ)) → FockSpace (pairSigns s' s) :=
     fun w g ↦ k w g • pairWeil s' s (γ w) (-γ' w) (1, signMatrixEquiv s g) (v w)
-  have hc (w : InfinitePlace E) : Continuous (F w) :=
-    (hk w).smul ((continuous_pairWeil s' s (γ w) (-γ' w)).comp
-      (((continuous_const.prodMk (signMatrixEquiv s).continuous)).prodMk continuous_const))
   have heq : (fun x ↦ (∏ w, k w (Φ.unitaryAt w s x)) •
       realPairWeil Φ s s' γ γ' (x, 1) (piTensor _ _ v)) =
       (fun p ↦ piTensor _ _ fun w ↦ F w (p w)) ∘ Φ.placeEquiv s := by
@@ -124,8 +122,8 @@ theorem integrable_and_integral_prod_smul_realPairWeil_mk_one_piTensor
       ContinuousMultilinearMap.map_smul_univ]
   have hme := (Φ.placeEquiv s).toHomeomorph.measurableEmbedding
   rw [heq]
-  refine ⟨(hν.integrable_comp_emb hme).2 (integrable_piTensor hc hint), ?_⟩
-  exact (hν.integral_comp hme _).trans (integral_piTensor hc hint)
+  refine ⟨(hν.integrable_comp_emb hme).2 ((piTensor _ _).integrable_pi hint), ?_⟩
+  exact (hν.integral_comp hme _).trans ((piTensor _ _).integral_pi hint)
 
 end First
 
@@ -140,13 +138,13 @@ variable [MeasurableSpace (infiniteAdelicUnitaryGroup E s')]
 
 variable {Φ γ γ'} in
 /-- **Averaging the real action of the second group over a place kernel**: let `ν′` be carried to
-the product measure `∏_w μ′_w` by `Φ.placeEquiv s′`, and `k_w` continuous functions with
+the product measure `∏_w μ′_w` by `Φ.placeEquiv s′`, and `k_w` functions with
 `g ↦ k_w(g) ω_w(1, g) v_w` integrable for `μ′_w`. Then
 `∫ (∏_w k_w(y_w)) ω_∞(1, y)(⊗_w v_w) dν′(y) = ⊗_w ∫ k_w(g) ω_w(1, g) v_w dμ′_w(g)`. -/
 theorem integrable_and_integral_prod_smul_realPairWeil_one_mk_piTensor
     (hν : MeasurePreserving (Φ.placeEquiv s') ν' (Measure.pi μ'))
     {k : InfinitePlace E → unitaryGroupOf (diagonal fun i ↦ ((s' i : ℤ) : ℂ)) → ℂ}
-    (hk : ∀ w, Continuous (k w)) {v : InfinitePlace E → FockSpace (pairSigns s' s)}
+    {v : InfinitePlace E → FockSpace (pairSigns s' s)}
     (hint : ∀ w, Integrable
       (fun g ↦ k w g • pairWeil s' s (γ w) (-γ' w) (signMatrixEquiv s' g, 1) (v w)) (μ' w)) :
     Integrable (fun y ↦ (∏ w, k w (Φ.unitaryAt w s' y)) •
@@ -156,9 +154,6 @@ theorem integrable_and_integral_prod_smul_realPairWeil_one_mk_piTensor
           ∫ g, k w g • pairWeil s' s (γ w) (-γ' w) (signMatrixEquiv s' g, 1) (v w) ∂μ' w := by
   set F : ∀ _, unitaryGroupOf (diagonal fun i ↦ ((s' i : ℤ) : ℂ)) → FockSpace (pairSigns s' s) :=
     fun w g ↦ k w g • pairWeil s' s (γ w) (-γ' w) (signMatrixEquiv s' g, 1) (v w)
-  have hc (w : InfinitePlace E) : Continuous (F w) :=
-    (hk w).smul ((continuous_pairWeil s' s (γ w) (-γ' w)).comp
-      (((signMatrixEquiv s').continuous.prodMk continuous_const).prodMk continuous_const))
   have heq : (fun y ↦ (∏ w, k w (Φ.unitaryAt w s' y)) •
       realPairWeil Φ s s' γ γ' (1, y) (piTensor _ _ v)) =
       (fun p ↦ piTensor _ _ fun w ↦ F w (p w)) ∘ Φ.placeEquiv s' := by
@@ -167,8 +162,8 @@ theorem integrable_and_integral_prod_smul_realPairWeil_one_mk_piTensor
       ContinuousMultilinearMap.map_smul_univ]
   have hme := (Φ.placeEquiv s').toHomeomorph.measurableEmbedding
   rw [heq]
-  refine ⟨(hν.integrable_comp_emb hme).2 (integrable_piTensor hc hint), ?_⟩
-  exact (hν.integral_comp hme _).trans (integral_piTensor hc hint)
+  refine ⟨(hν.integrable_comp_emb hme).2 ((piTensor _ _).integrable_pi hint), ?_⟩
+  exact (hν.integral_comp hme _).trans ((piTensor _ _).integral_pi hint)
 
 end Second
 
