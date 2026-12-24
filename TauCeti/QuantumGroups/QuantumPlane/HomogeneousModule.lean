@@ -400,16 +400,13 @@ theorem ofIrreducibleIntegrable_bijective (hn : quantumFactorial (q ^ D.symmetri
     Function.Bijective (ofIrreducibleIntegrable hq hω n) := by
   intro _
   have _ := isScalarTower_homogeneousModule hq hω (n := n)
-  -- The map is surjective because `x^n` generates the degree-`n` part.
-  have hsurj : Function.Surjective (ofIrreducibleIntegrable hq hω n) := by
-    rw [← LinearMap.range_eq_top, ← Submodule.restrictScalars_eq_top_iff K]
-    exact eq_top_of_basis_zero_mem hq hω hn
-      (fun u a ha => by
-        rw [Submodule.restrictScalars_mem] at ha ⊢
-        rw [← homogeneousModule_smul]
-        exact (LinearMap.range (ofIrreducibleIntegrable hq hω n)).smul_mem u ha)
-      ((Submodule.restrictScalars_mem K _ _).mpr <|
-        LinearMap.mem_range.mpr ⟨_, ofIrreducibleIntegrable_highestVector hq hω⟩)
+  have _ := (isSimpleModule_homogeneousSubmodule_iff hq hω (n := n)).mpr hn
+  have hne : ofIrreducibleIntegrable hq hω n ≠ 0 := fun h => by
+    have h0 := ofIrreducibleIntegrable_highestVector hq hω (n := n)
+    rw [h, LinearMap.zero_apply] at h0
+    exact (homogeneousBasis _ n).ne_zero 0 h0.symm
+  have hsurj := LinearMap.surjective_of_ne_zero (R := QuantizedEnvelopingAlgebra D q)
+    (N := homogeneousSubmodule (q ^ D.symmetrizer i) n) hne
   -- `V(nω)` has dimension at most `n + 1`, since the vectors `F^j u` with `0 ≤ j ≤ n` span it.
   have hspan := span_f_pow_smul_highestVector_eq_top_of_subsingleton (D := D) (q := q)
     (show D.coweight (n • ω) i = n by rw [D.coweight_nsmul, hω, nsmul_one])
