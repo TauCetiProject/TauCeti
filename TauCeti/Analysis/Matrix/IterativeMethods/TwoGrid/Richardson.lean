@@ -23,11 +23,14 @@ Theorem 11.47, for `Λ = ‖A‖`)
 
 `‖M^TG(ν₁, ν₂)‖_A ≤ C_A √(η₀(2ν₁) η₀(2ν₂))` and `‖M^TG(ν₁, 0)‖_A ≤ √(C_A η₀(2ν₁))`
 
-(`TauCeti.LevelHierarchy.energyOpNorm_twoGridMatrix_le_richardson`). With `Q = A⁻¹ − p A_c⁻¹ r`,
-which is positive semidefinite and at most `A⁻¹`, the conjugate `L M^TG L⁻¹` is
-`S^ν₂ L Q L S^ν₁ = X₂ᴴ X₁` with `X = Q^{1/2} L S^ν`, and `‖X‖² ≤ ‖Q‖ ‖A S^{2ν}‖ ≤ C_A η₀(2ν)` by
-`Matrix.l2_opNorm_sqrt_mul_sqrt_mul_sq_le` and Richardson's smoothing bound; without
-post-smoothing the factor `L Q^{1/2}` has norm at most `1`, as `0 ≤ L Q L ≤ I`.
+(`TauCeti.LevelHierarchy.energyOpNorm_twoGridMatrix_le_richardson`). As `η₀(ν) ≤ 1 / (ν + 1)`, the
+two norms are at most `C_A / √((2ν₁ + 1)(2ν₂ + 1))` and `√C_A / √(2ν₁ + 1)`
+(`TauCeti.LevelHierarchy.energyOpNorm_twoGridMatrix_le_div_sqrt_richardson`). For the proof, let
+`Q = A⁻¹ − p A_c⁻¹ r`, which is positive semidefinite and at most `A⁻¹`. The conjugate
+`L M^TG L⁻¹` is `S^ν₂ L Q L S^ν₁ = X₂ᴴ X₁` with `X = Q^{1/2} L S^ν`, and
+`‖X‖² ≤ ‖Q‖ ‖A S^{2ν}‖ ≤ C_A η₀(2ν)` by `Matrix.l2_opNorm_sqrt_mul_sqrt_mul_sq_le` and Richardson's
+smoothing bound; without post-smoothing the factor `L Q^{1/2}` has norm at most `1`, as
+`0 ≤ L Q L ≤ I`.
 
 ## References
 
@@ -133,5 +136,29 @@ theorem energyOpNorm_twoGridMatrix_le_richardson {ℓ : ℕ} {C_A Λ : ℝ} (hG 
   · rw [l2_opNorm_conjTranspose, pow_zero, Matrix.mul_one]
     refine (mul_le_of_le_one_left (norm_nonneg _) ?_).trans (hX' ν₁)
     exact norm_sqrt_inv_sub_coarse_mul_sqrt_le_one H hG
+
+/-- **Explicit two-grid rates with Richardson smoothing.** In the setting of
+`TauCeti.LevelHierarchy.energyOpNorm_twoGridMatrix_le_richardson`, the two-grid matrix with `ν₁`
+pre- and `ν₂` post-smoothing steps has energy norm at most `C_A / √((2ν₁ + 1)(2ν₂ + 1))`, and
+without post-smoothing at most `√C_A / √(2ν₁ + 1)`. -/
+theorem energyOpNorm_twoGridMatrix_le_div_sqrt_richardson {ℓ : ℕ} {C_A Λ : ℝ}
+    (hG : H.IsGalerkinLevel ℓ) (hΛ : ‖H.A (ℓ + 1)‖ ≤ Λ) (hN : H.N (ℓ + 1) = (Λ⁻¹ : ℝ) • 1)
+    (hA : Λ * ‖(H.A (ℓ + 1))⁻¹ - H.prol ℓ * (H.A ℓ)⁻¹ * H.restr ℓ‖ ≤ C_A) (ν₁ ν₂ : ℕ) :
+    energyOpNorm (H.A (ℓ + 1)) (H.twoGridMatrix ν₁ ν₂ ℓ) ≤
+        C_A / √((2 * ν₁ + 1) * (2 * ν₂ + 1)) ∧
+      energyOpNorm (H.A (ℓ + 1)) (H.twoGridMatrix ν₁ 0 ℓ) ≤ √C_A / √(2 * ν₁ + 1) := by
+  have hC : 0 ≤ C_A := (mul_nonneg ((norm_nonneg _).trans hΛ) (norm_nonneg _)).trans hA
+  have hη (ν : ℕ) : richardsonEta (2 * ν) ≤ (2 * (ν : ℝ) + 1)⁻¹ := by
+    simpa using richardsonEta_le_inv (2 * ν)
+  have h := H.energyOpNorm_twoGridMatrix_le_richardson hG hΛ hN hA ν₁ ν₂
+  refine ⟨h.1.trans ?_, h.2.trans ?_⟩
+  · rw [div_eq_mul_inv, ← Real.sqrt_inv, mul_inv]
+    gcongr
+    · exact (richardsonEta_pos _).le
+    · exact hη ν₁
+    · exact hη ν₂
+  · rw [Real.sqrt_mul hC, div_eq_mul_inv, ← Real.sqrt_inv]
+    gcongr
+    exact hη ν₁
 
 end TauCeti.LevelHierarchy

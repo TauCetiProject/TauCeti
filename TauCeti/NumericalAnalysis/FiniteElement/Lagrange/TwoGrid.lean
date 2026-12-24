@@ -11,8 +11,8 @@ public import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.NodalBasis
 public import TauCeti.NumericalAnalysis.Parabolic.RitzError
 import TauCeti.Analysis.Matrix.IterativeMethods.ApproximationProperty
 import TauCeti.Analysis.Matrix.IterativeMethods.TwoGrid.Richardson
+import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.DualityEstimate
 import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.InverseEstimate
-import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.ZeroBoundaryApproximation
 
 /-!
 # Two-grid convergence for Lagrange finite elements
@@ -21,13 +21,20 @@ Let `T 0, T 1, …` be nested shape-regular simplicial meshes of a Lipschitz dom
 `1 ≤ d ≤ 3`, with mesh sizes `h_ℓ`, and assume that the Dirichlet problem for `-Δ` on `Ω` is `H²`
 regular. The Lagrange finite element spaces of degree `k ≥ 1` in `H¹₀(Ω)`, with the inclusions as
 prolongations and their transposes as restrictions, form a multigrid hierarchy for the stiffness
-matrices `A_ℓ`. This file proves that the two-grid method with Richardson smoothing converges in
-the energy norm at a rate that does not depend on the level:
+matrices `A_ℓ`. This file proves that the two-grid method with Richardson smoothing `N_ℓ = Λ_ℓ⁻¹ I`
+converges in the energy norm:
 
 `‖M^TG(ν, 0)‖_A ≤ C / √(2ν + 1)` and `‖M^TG(ν₁, ν₂)‖_A ≤ C / √((2ν₁ + 1)(2ν₂ + 1))`.
 
-The two ingredients are the spectral bound `‖A_ℓ‖ ≤ C h_ℓ⁻²`, from the inverse estimate, and the
-approximation property `‖A_{ℓ+1}⁻¹ - p A_ℓ⁻¹ r‖ ≤ C h_ℓ²`, from Aubin–Nitsche duality.
+The constant does not depend on the level if the ratios `h_ℓ / h_{ℓ+1}` of successive mesh sizes are
+bounded and the damping satisfies `‖A_ℓ‖ ≤ Λ_ℓ ≤ κ h_ℓ⁻²` with a fixed `κ`. The upper bound on `Λ_ℓ`
+is necessary: as `Λ_ℓ → ∞` the smoother tends to the identity.
+
+The two ingredients are the spectral bound `‖A_ℓ‖ ≤ C h_ℓ⁻²`, which follows from the inverse
+estimate if the meshes are also quasi-uniform, and the approximation property `‖A_{ℓ+1}⁻¹ - p A_ℓ⁻¹
+r‖ ≤ C h_ℓ²`, from Aubin–Nitsche duality
+(`TauCeti.exists_norm_value_le_mul_meshSize_mul_norm_gradient`). By the spectral bound, a damping as
+above exists on quasi-uniform meshes.
 
 The matrices depend on the bases of the finite element spaces. The estimates hold for all bases,
 with constants that measure their `L²` stability: `‖∑ xᵢ bᵢ‖ ≤ c ‖x‖` for the spectral bound and
@@ -35,7 +42,7 @@ with constants that measure their `L²` stability: `‖∑ xᵢ bᵢ‖ ≤ c �
 that are orthonormal in `L²`, or for a mesh-dependent inner product equivalent to it. For the nodal
 basis on quasi-uniform meshes the constants are proportional to `h_ℓ ^ (d / 2)` and
 `h_ℓ ^ (-d / 2)`, so the spectral bound is `‖A_ℓ‖ ≤ C h_ℓ ^ (d - 2)`, and the two-grid rate is again
-independent of the level.
+independent of the level if `‖A_ℓ‖ ≤ Λ_ℓ ≤ κ h_ℓ ^ (d - 2)`.
 
 ## Main definitions
 
@@ -46,8 +53,6 @@ independent of the level.
 * `TauCeti.exists_l2_opNorm_lagrangeHierarchy_A_le`,
   `TauCeti.exists_l2_opNorm_lagrangeHierarchy_lagrangeNodalBasis_A_le`: the spectral bound, for a
   general basis and for the nodal basis.
-* `TauCeti.exists_norm_value_le_mul_meshSize_mul_norm_gradient`: the duality estimate for functions
-  orthogonal to the finite element space.
 * `TauCeti.exists_approximationProperty_lagrangeHierarchy`: the approximation property.
 * `TauCeti.exists_energyOpNorm_twoGridMatrix_lagrangeHierarchy_le`,
   `TauCeti.exists_energyOpNorm_twoGridMatrix_lagrangeNodalBasis_le`: two-grid convergence, for a
@@ -101,11 +106,16 @@ private theorem isSymm_dirichletFormH1L0 :
     LinearMap.BilinForm.IsSymm (dirichletFormH1L0 Ω).toLinearMap₁₂ :=
   ⟨fun u v ↦ dirichletFormH1L0_comm u v⟩
 
+/-- The approximate inverse at level `ℓ`, which defines the smoother, is that of Richardson's
+iteration with damping `(Λ ℓ)⁻¹`. -/
+@[simp]
+theorem lagrangeHierarchy_N : (lagrangeHierarchy hT b Λ).N ℓ = (Λ ℓ)⁻¹ • 1 := rfl
+
 /-- Two successive levels of the finite element hierarchy are in the Galerkin setting, in dimension
 at least one. -/
 theorem isGalerkinLevel_lagrangeHierarchy [NeZero d] :
     (lagrangeHierarchy hT b Λ).IsGalerkinLevel ℓ :=
-  LevelHierarchy.isGalerkinLevel_ofSubmodules _ b _ isSymm_dirichletFormH1L0
+  LevelHierarchy.isGalerkinLevel_ofSubmodules _ b _ (isSymm_dirichletFormH1L0.restrict _)
     fun _ _ hv ↦ dirichletFormH1L0_self_pos hv
 
 /-- The energy norm of a coordinate vector `x` is the `L²` norm of the gradient of the finite
@@ -139,44 +149,14 @@ theorem exists_l2_opNorm_lagrangeHierarchy_A_le (σ τ : ℝ) (k : ℕ) :
   refine ⟨C, hC, fun T hσ hτ hT Ω size b Λ ℓ hΩ c hb ↦ ?_⟩
   subst hΩ
   refine (LevelHierarchy.l2_opNorm_ofSubmodules_A_le _ b _
-    ((W1p.value (mu := volume) (Omega := (T ℓ).domainOpens) (p := 2)).toLinearMap ∘ₗ
-      (W1p0 volume (T ℓ).domainOpens 2).subtype)
-    (δ := C * (T ℓ).meshSize⁻¹) isSymm_dirichletFormH1L0
+    (fun v ↦ W1p.value (v : W1p volume (T ℓ).domainOpens 2))
+    (δ := C * (T ℓ).meshSize⁻¹) (isSymm_dirichletFormH1L0.restrict _)
     (fun v _ ↦ dirichletFormH1L0_self_nonneg v) (fun v hv ↦ ?_) hb).trans_eq (by ring)
   rw [ContinuousLinearMap.toLinearMap₁₂_apply_apply_apply, dirichletFormH1L0_self,
     Real.sqrt_sq (norm_nonneg _)]
   exact h T hσ hτ ℓ _ ((T ℓ).mem_lagrangeSubmoduleW1p0_iff.1 hv)
 
 /-! ### The approximation property -/
-
-/-- **Duality estimate for the zero-boundary Lagrange space.** Let `0 < d ≤ 3` and `k ≥ 1`. For all
-real `σ` and `Creg` there is `C ≥ 0` such that for every mesh whose cells satisfy `h_K ≤ σ ρ_K`,
-whose open domain `Ω` is a Lipschitz domain, and on which the Dirichlet problem for `-Δ` is `H²`
-regular with constant `Creg`, every `e ∈ H¹₀(Ω)` with `∫ ∇v · ∇e = 0` for all Lagrange finite
-element functions `v ∈ H¹₀(Ω)` of degree `k` satisfies `‖e‖_{L²} ≤ C h ‖∇e‖_{L²}`, where `h` is the
-mesh size. -/
-theorem exists_norm_value_le_mul_meshSize_mul_norm_gradient (hd : d ≤ 3) (σ Creg : ℝ)
-    (hk : 0 < k) :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ M : SimplicialMesh d,
-      (∀ i, (M.cell i).cellDiam ≤ σ * (M.cell i).cellInball) →
-      ∀ {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E],
-      (M.domainOpens : Set (EuclideanSpace ℝ (Fin d))).IsLipschitzDomain E →
-      HasAdjointH2Regularity volume M.domainOpens
-        (fun _ ↦ (1 : Matrix (Fin d) (Fin d) ℝ)) Creg →
-      ∀ e : W1p0 volume M.domainOpens 2,
-        (∀ v ∈ M.lagrangeSubmoduleW1p0 k M.domainOpens 2,
-          dirichletFormH1L0 M.domainOpens v e = 0) →
-        ‖W1p.value (e : W1p volume M.domainOpens 2)‖ ≤
-          C * M.meshSize * ‖W1p.gradient (e : W1p volume M.domainOpens 2)‖ := by
-  obtain ⟨C, hC, h⟩ := exists_mem_lagrangeSubmoduleW1p0_norm_gradient_sub_le (d := d) (p := 2)
-    ENNReal.ofNat_ne_top (by norm_num; exact_mod_cast hd.trans_lt (by norm_num)) σ hk
-  refine ⟨C * max Creg 0, by positivity, fun M hM E _ _ hΩ hreg e he ↦ ?_⟩
-  refine ((hreg.mono (le_max_left Creg 0)).norm_value_le
-    (Vh := M.lagrangeSubmoduleW1p0 k M.domainOpens 2) zero_le_one
-    (memLp_energyIntegrand_const_zero_zero 1) (fun x hx ↦
-      (uniformlyEllipticOn_const_one_one _).upper_bound hx)
-    (fun v hv ↦ ?_) (mul_nonneg hC M.meshSize_nonneg) (h M hM hΩ)).trans_eq (by ring)
-  rw [← dirichletFormH1L0_apply, dirichletFormH1L0_comm, he v hv]
 
 /-- **The approximation property** (Brenner–Scott, Lemma 6.4.3 and Corollary 6.4.4). Let
 `0 < d ≤ 3` and `k ≥ 1`. On shape-regular families of nested meshes of a Lipschitz domain `Ω` on
@@ -212,8 +192,7 @@ theorem exists_approximationProperty_lagrangeHierarchy (hd : d ≤ 3) (σ Creg :
   have hdual (y) (hy : (H.prol ℓ)ᴴ *ᵥ (H.A (ℓ + 1) *ᵥ y) = 0) :
       ‖WithLp.toLp 2 y‖ ≤ C * (c * (T ℓ).meshSize) * energyNorm (H.A (ℓ + 1)) y := by
     refine (LevelHierarchy.norm_le_mul_energyNorm_ofSubmodules_A _ b _
-      ((W1p.value (mu := volume) (Omega := (T ℓ).domainOpens) (p := 2)).toLinearMap ∘ₗ
-      (W1p0 volume (T ℓ).domainOpens 2).subtype)
+      (fun v ↦ W1p.value (v : W1p volume (T ℓ).domainOpens 2))
       (δ := C * (T ℓ).meshSize) (fun e _ he ↦ ?_) hb y hy).trans_eq (by ring)
     rw [ContinuousLinearMap.toLinearMap₁₂_apply_apply_apply, dirichletFormH1L0_self,
       Real.sqrt_sq (norm_nonneg _)]
@@ -230,26 +209,6 @@ theorem exists_approximationProperty_lagrangeHierarchy (hd : d ≤ 3) (σ Creg :
     simp [h0]
 
 /-! ### Two-grid convergence -/
-
-/-- The convergence rates of the abstract two-grid theorem in terms of the number of smoothing
-steps, from `η₀(ν) ≤ 1 / (ν + 1)`. -/
-private theorem richardson_rate_le {C_A : ℝ} (hC : 0 ≤ C_A) (ν₁ ν₂ : ℕ) :
-    C_A * √(richardsonEta (2 * ν₁) * richardsonEta (2 * ν₂)) ≤
-        max C_A √C_A / √((2 * ν₁ + 1) * (2 * ν₂ + 1)) ∧
-      √(C_A * richardsonEta (2 * ν₁)) ≤ max C_A √C_A / √(2 * ν₁ + 1) := by
-  have hη (ν : ℕ) : richardsonEta (2 * ν) ≤ (2 * (ν : ℝ) + 1)⁻¹ := by
-    simpa using richardsonEta_le_inv (2 * ν)
-  constructor
-  · rw [div_eq_mul_inv, ← Real.sqrt_inv, mul_inv]
-    gcongr
-    · exact le_max_left _ _
-    · exact (richardsonEta_pos _).le
-    · exact hη ν₁
-    · exact hη ν₂
-  · rw [Real.sqrt_mul hC, div_eq_mul_inv, ← Real.sqrt_inv]
-    gcongr
-    · exact le_max_right _ _
-    · exact hη ν₁
 
 /-- **Two-grid convergence for Lagrange finite elements** (Brenner–Scott, Theorem 6.5.8). Let
 `0 < d ≤ 3` and `k ≥ 1`. For all real `σ`, `Creg`, `ρ`, `κ` there is `C ≥ 0` such that the following
@@ -293,10 +252,11 @@ theorem exists_energyOpNorm_twoGridMatrix_lagrangeHierarchy_le (hd : d ≤ 3) (�
       _ ≤ Λ (ℓ + 1) * ((C * c) ^ 2 * (ρ * (T (ℓ + 1)).meshSize) ^ 2) := by gcongr
       _ = (C * ρ) ^ 2 * (Λ (ℓ + 1) * (c * (T (ℓ + 1)).meshSize) ^ 2) := by ring
       _ ≤ C_A := mul_le_mul_of_nonneg_left (hκ.trans (le_abs_self κ)) (sq_nonneg _)
-  have hmain := H.energyOpNorm_twoGridMatrix_le_richardson
-    (isGalerkinLevel_lagrangeHierarchy hT b Λ ℓ) hΛ rfl happrox ν₁ ν₂
-  have hrate := richardson_rate_le hC_A ν₁ ν₂
-  exact ⟨hmain.1.trans hrate.1, hmain.2.trans hrate.2⟩
+  have hmain := H.energyOpNorm_twoGridMatrix_le_div_sqrt_richardson
+    (isGalerkinLevel_lagrangeHierarchy hT b Λ ℓ) hΛ (lagrangeHierarchy_N hT b Λ (ℓ + 1))
+    happrox ν₁ ν₂
+  exact ⟨hmain.1.trans (by gcongr; exact le_max_left _ _),
+    hmain.2.trans (by gcongr; exact le_max_right _ _)⟩
 
 /-! ### The nodal basis -/
 

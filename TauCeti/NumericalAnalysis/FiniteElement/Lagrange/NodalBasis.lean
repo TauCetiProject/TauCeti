@@ -8,10 +8,9 @@ module
 public import Mathlib.LinearAlgebra.Basis.Defs
 public import TauCeti.NumericalAnalysis.FiniteElement.Cell
 public import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.BoundaryValues
-import TauCeti.Analysis.Calculus.IteratedFDeriv.Lp
 import TauCeti.Analysis.Convex.Combination
 import TauCeti.Analysis.Convex.Measure
-import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
+import TauCeti.NumericalAnalysis.FiniteElement.CellwiseNorm
 import TauCeti.NumericalAnalysis.FiniteElement.InverseEstimate
 import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.Interpolation
 import TauCeti.NumericalAnalysis.FiniteElement.ShapeRegularity
@@ -19,10 +18,10 @@ import TauCeti.NumericalAnalysis.FiniteElement.ShapeRegularity
 /-!
 # The nodal basis of the zero-boundary Lagrange space and its `L²` stability
 
-At positive degree a Lagrange finite element function in `W^{1,p}_0(Ω)`, for the open domain `Ω` of
-a mesh, is determined by its values at the global nodes that do not lie on the boundary, and these
-values are arbitrary. This gives the nodal basis of the space, in which the coordinates of a
-function are its nodal values.
+At positive degree a Lagrange finite element function in `W^{1,p}_0(Ω)`, for `1 ≤ p < ∞` and the
+open domain `Ω` of a mesh, is determined by its values at the global nodes that do not lie on the
+boundary, and these values are arbitrary. This gives the nodal basis of the space, in which the
+coordinates of a function are its nodal values.
 
 On shape-regular meshes the `L²` norm of a Lagrange function `v` is bounded by its nodal values,
 `‖v‖² ≤ C h ^ d ∑ₐ v(a)²`, and if the mesh is also quasi-uniform the two sides are equivalent.
@@ -31,13 +30,14 @@ Hence the nodal basis is `L²` stable with constants proportional to `h ^ (d / 2
 
 ## Main definitions
 
-* `TauCeti.SimplicialMesh.interiorNodes`: the global nodes off the boundary of the mesh region.
 * `TauCeti.SimplicialMesh.lagrangeInteriorNodesEquiv`: the linear equivalence between the
   zero-boundary Lagrange space and the values at the interior nodes.
 * `TauCeti.SimplicialMesh.lagrangeNodalBasis`: the nodal basis, indexed by `Fin`.
 
 ## Main results
 
+* `TauCeti.SimplicialMesh.norm_sq_lagrangeNodalBasis_equivFun`: the squared Euclidean norm of the
+  coordinates is the sum of the squared nodal values.
 * `TauCeti.exists_norm_value_sq_le_sum_globalNodes`,
   `TauCeti.exists_sum_globalNodes_sq_le_norm_value_sq`: the norm equivalence.
 * `TauCeti.exists_lagrangeNodalBasis_stable`: the `L²` stability of the nodal basis.
@@ -65,30 +65,6 @@ section NormEquivalence
 
 variable [NeZero d]
 
-/-- On a mesh, the squared `L²` norm of a Sobolev function is the sum of the squared `L²` norms of
-its restrictions to the open cells. -/
-private theorem norm_value_sq_eq_sum_cells (M : SimplicialMesh d)
-    (u : W1p volume M.domainOpens 2) :
-    ‖W1p.value u‖ ^ 2 =
-      ∑ i, ‖W1p.value (W1p.restrictL (M.cellOpen_le_domainOpens i) u)‖ ^ 2 := by
-  have hsq {μ : Measure (EuclideanSpace ℝ (Fin d))} (f : Lp ℝ 2 μ) :
-      ‖f‖ ^ 2 = ∫ x, f x * f x ∂μ := by
-    rw [← real_inner_self_eq_norm_sq, L2.inner_def]
-    rfl
-  have hsum (f : EuclideanSpace ℝ (Fin d) → ℝ) (hf : Integrable f (volume.restrict M.domainOpens)) :
-      ∫ x, f x ∂volume.restrict M.domainOpens =
-        ∑ i, ∫ x, f x ∂volume.restrict (M.cell i).closedInterior := by
-    rw [M.restrict_domainOpens, M.restrict_domain] at hf ⊢
-    rw [integral_sum_measure hf, tsum_fintype]
-  rw [hsq, hsum (fun x ↦ W1p.value u x * W1p.value u x)
-    ((Lp.memLp (W1p.value u)).integrable_mul (Lp.memLp (W1p.value u)))]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [hsq, (M.cell i).convex_closedInterior.restrict_eq_restrict_interior volume,
-    ← (M.cell i).coe_cellOpen]
-  refine integral_congr_ae ?_
-  filter_upwards [W1p.value_restrictL_ae (M.cellOpen_le_domainOpens i) u] with x hx
-  rw [hx]
-
 /-- On shape-regular cells, the values of a polynomial on the closed cell are bounded by its `L²`
 norm: `q(x)² ≤ C h_K ^ (-d) ‖q‖²`. -/
 private theorem exists_sq_le_mul_norm_value_sq (σ : ℝ) (k : ℕ) :
@@ -97,25 +73,15 @@ private theorem exists_sq_le_mul_norm_value_sq (σ : ℝ) (k : ℕ) :
         {q : EuclideanSpace ℝ (Fin d) → ℝ}, q ∈ polynomialsDegLE (Fin d) k →
         ⇑(W1p.value w) =ᵐ[volume.restrict (K.cellOpen : Set (EuclideanSpace ℝ (Fin d)))] q →
         ∀ x ∈ K.closedInterior, K.cellDiam ^ d * q x ^ 2 ≤ C * ‖W1p.value w‖ ^ 2 := by
-  obtain ⟨C, hC, hCK⟩ := exists_inverse_estimate (d := d) k (le_refl 0) (p := 2) (q := ⊤)
-    one_le_two le_top σ
+  obtain ⟨C, hC, hCK⟩ := exists_enorm_apply_le_mul_eLpNorm (d := d) k (p := 2) one_le_two σ
   refine ⟨C ^ 2, by positivity, fun K hK w q hq hw x hx ↦ ?_⟩
   have hh := K.cellDiam_pos
-  have hcont : Continuous q := (contDiff_of_mem_polynomialsDegLE (n := 0) hq).continuous
-  have hbound := hCK K hK q hq
-  simp only [eLpNorm_iteratedFDeriv_zero] at hbound
-  have hxi : x ∈ closure (interior K.closedInterior) := by
-    rwa [← K.coe_cellOpen, K.closure_cellOpen
-      (K.cellOpen_nonempty (K.affineSpan_eq_top finrank_euclideanSpace_fin))]
-  have hpt := (hcont.continuousWithinAt.eNorm_le_eLpNorm_top_restrict_of_mem_closure_interior
-    (μ := volume) hxi).trans hbound
-  have hnorm : eLpNorm q 2 (volume.restrict K.closedInterior) =
-      ENNReal.ofReal ‖W1p.value w‖ := by
-    rw [K.convex_closedInterior.restrict_eq_restrict_interior volume, ← K.coe_cellOpen,
-      ← eLpNorm_congr_ae hw, Lp.norm_def, ENNReal.ofReal_toReal (Lp.eLpNorm_ne_top _)]
-  rw [hnorm, ← ENNReal.ofReal_mul (by positivity), ← ofReal_norm,
-    ENNReal.ofReal_le_ofReal_iff (by positivity), Real.norm_eq_abs] at hpt
-  set r : ℝ := ((0 : ℕ) : ℝ) - (0 : ℕ) + d * ((⊤ : ℝ≥0∞)⁻¹.toReal - (2 : ℝ≥0∞)⁻¹.toReal) with hr
+  have hpt := hCK K hK q hq x hx
+  rw [K.convex_closedInterior.restrict_eq_restrict_interior volume, ← K.coe_cellOpen,
+    ← eLpNorm_congr_ae hw, ← Lp.eNorm_def, ← ofReal_norm, ← ofReal_norm,
+    ← ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_le_ofReal_iff (by positivity),
+    Real.norm_eq_abs] at hpt
+  set r : ℝ := -(d * (2 : ℝ≥0∞)⁻¹.toReal) with hr
   have hexp : (K.cellDiam ^ r) ^ 2 * K.cellDiam ^ d = 1 := by
     rw [← Real.rpow_natCast (_ ^ _) 2, ← Real.rpow_mul hh.le, ← Real.rpow_natCast _ d,
       ← Real.rpow_add hh, hr]
@@ -187,7 +153,7 @@ theorem exists_norm_value_sq_le_sum_globalNodes (σ : ℝ) (hk : 0 < k) :
   -- Each node lies in boundedly many cells.
   calc ‖W1p.value u‖ ^ 2
       ≤ ∑ i, C * M.meshSize ^ d * ∑ a ∈ s with a ∈ (M.cell i).closedInterior, v a ^ 2 := by
-        rw [norm_value_sq_eq_sum_cells]
+        rw [M.norm_value_sq_eq_sum_cells]
         exact Finset.sum_le_sum fun i _ ↦ hcell M hM u v hv huv i
     _ = C * M.meshSize ^ d *
           ∑ a ∈ s, ({i | a ∈ (M.cell i).closedInterior} : Set _).ncard * v a ^ 2 := by
@@ -275,7 +241,7 @@ theorem exists_sum_globalNodes_sq_le_norm_value_sq (σ τ : ℝ) (hk : 0 < k) :
         simp only [Finset.sum_filter]
         rw [Finset.sum_comm]
     _ ≤ _ := by
-        rw [norm_value_sq_eq_sum_cells, Finset.mul_sum]
+        rw [M.norm_value_sq_eq_sum_cells, Finset.mul_sum]
         exact Finset.sum_le_sum fun i _ ↦ hcell M hM hτ u v hv huv i
 
 end NormEquivalence
@@ -287,25 +253,12 @@ namespace SimplicialMesh
 variable (M : SimplicialMesh d) {Ω : Opens (EuclideanSpace ℝ (Fin d))} {k : ℕ} {p : ℝ≥0∞}
   [Fact (1 ≤ p)]
 
-variable (k) in
-/-- The global Lagrange nodes of degree `k` that do not lie on the boundary of the mesh region. -/
-def interiorNodes : Set (EuclideanSpace ℝ (Fin d)) :=
-  M.globalNodes k \ frontier M.domain
-
-@[simp]
-theorem mem_interiorNodes {a : EuclideanSpace ℝ (Fin d)} :
-    a ∈ M.interiorNodes k ↔ a ∈ M.globalNodes k ∧ a ∉ frontier M.domain :=
-  Iff.rfl
-
-instance : Finite (M.interiorNodes k) :=
-  ((M.finite_globalNodes k).subset sdiff_subset).to_subtype
-
 variable (p) in
 /-- The values of a zero-boundary Lagrange function at the interior nodes, as a linear map; bundled
 as `TauCeti.SimplicialMesh.lagrangeInteriorNodesEquiv`. -/
 private def lagrangeInteriorNodesMap (hk : 0 < k) :
     M.lagrangeSubmoduleW1p0 k M.domainOpens p →ₗ[ℝ] (M.interiorNodes k → ℝ) :=
-  (LinearMap.funLeft ℝ ℝ (inclusion (sdiff_subset : M.interiorNodes k ⊆ M.globalNodes k))) ∘ₗ
+  (LinearMap.funLeft ℝ ℝ (inclusion (M.interiorNodes_subset_globalNodes k))) ∘ₗ
     (M.lagrangeNodesEquiv k hk).toLinearMap ∘ₗ (M.lagrangeEquivW1p k p).symm.toLinearMap ∘ₗ
       (W1p0 volume M.domainOpens p).subtype.restrict
         fun _ hu ↦ M.mem_lagrangeSubmoduleW1p0_iff.1 hu
@@ -333,21 +286,22 @@ private theorem lagrangeInteriorNodesMap_bijective (hk : 0 < k) (hp : p ≠ ∞)
       rw [map_zero, lagrangeNodesEquiv_apply, Pi.zero_apply]
       by_cases ha : a.val ∈ frontier M.domain
       · exact hv0 ha
-      · exact (M.lagrangeInteriorNodesMap_apply hk u hv huv ⟨a, a.property, ha⟩).symm.trans
-          (congrFun hu _)
+      · exact (M.lagrangeInteriorNodesMap_apply hk u hv huv
+          ⟨a, (M.mem_interiorNodes k).2 ⟨a.property, ha⟩⟩).symm.trans (congrFun hu _)
     refine Subtype.ext (Subtype.ext (W1p.ext_value_ae (huv.trans ?_)))
-    rw [show v = 0 from congrArg Subtype.val hzero]
+    have hv0 : v = 0 := by simpa only [Submodule.coe_zero] using congrArg Subtype.val hzero
+    rw [hv0]
     exact W1p.value_zero_ae.symm
   · obtain ⟨v, hv, hvc⟩ := M.exists_mem_lagrangeSpace_eqOn_nodes hk
       (fun x ↦ if hx : x ∈ M.interiorNodes k then c ⟨x, hx⟩ else 0)
     have hv0 : EqOn v 0 (frontier M.domain) :=
       (M.eqOn_frontier_iff_eqOn_globalNodes hk hv (zero_mem _)).2 fun x hx ↦ by
-        exact (hvc hx.1).trans (dite_eq_right fun h ↦ h.2 hx.2)
+        exact (hvc hx.1).trans (dite_eq_right fun h ↦ ((M.mem_interiorNodes k).1 h).2 hx.2)
     obtain ⟨u, hu, -⟩ := M.exists_W1p0_of_mem_lagrangeSpace hp hv hv0
     refine ⟨⟨u, M.mem_lagrangeSubmoduleW1p0_iff.2 (M.mem_lagrangeSubmoduleW1p_iff.2 ⟨v, hv, hu⟩)⟩,
       funext fun a ↦ ?_⟩
     exact (M.lagrangeInteriorNodesMap_apply hk _ hv hu a).trans
-      ((hvc a.property.1).trans (dite_eq_left a.property))
+      ((hvc (M.interiorNodes_subset_globalNodes k a.property)).trans (dite_eq_left a.property))
 
 /-- **Nodal values of zero-boundary Lagrange functions.** At positive degree and for `p < ∞`, the
 Lagrange finite element functions in `W^{1,p}_0(Ω)`, for the open domain `Ω` of the mesh, are
@@ -392,13 +346,18 @@ theorem lagrangeNodalBasis_equivFun_apply (hΩ : M.domainOpens = Ω) (hk : 0 < k
 
 /-- The squared Euclidean norm of the coordinates in the nodal basis is the sum of the squared
 values of the representing Lagrange function over all global nodes. -/
-private theorem norm_sq_lagrangeNodalBasis_equivFun (hk : 0 < k) (hp : p ≠ ∞)
-    (u : M.lagrangeSubmoduleW1p0 k M.domainOpens p) {v : EuclideanSpace ℝ (Fin d) → ℝ}
-    (hv : v ∈ M.lagrangeSpace k) (hv0 : EqOn v 0 (frontier M.domain))
-    (huv : W1p.value ((u : W1p0 volume M.domainOpens p) : W1p volume M.domainOpens p)
-      =ᵐ[volume.restrict M.domainOpens] v) :
-    ‖WithLp.toLp 2 ((M.lagrangeNodalBasis rfl hk hp).equivFun u)‖ ^ 2 =
+theorem norm_sq_lagrangeNodalBasis_equivFun (hΩ : M.domainOpens = Ω) (hk : 0 < k) (hp : p ≠ ∞)
+    (u : M.lagrangeSubmoduleW1p0 k Ω p) {v : EuclideanSpace ℝ (Fin d) → ℝ}
+    (hv : v ∈ M.lagrangeSpace k)
+    (huv : W1p.value ((u : W1p0 volume Ω p) : W1p volume Ω p) =ᵐ[volume.restrict (Ω : Set _)] v) :
+    ‖WithLp.toLp 2 ((M.lagrangeNodalBasis hΩ hk hp).equivFun u)‖ ^ 2 =
       ∑ a ∈ (M.finite_globalNodes k).toFinset, v a ^ 2 := by
+  subst hΩ
+  -- The representing Lagrange function is unique, so it vanishes on the boundary.
+  have hv0 : EqOn v 0 (frontier M.domain) := by
+    obtain ⟨w, hw, hw0, huw⟩ := (M.mem_lagrangeSubmoduleW1p_and_mem_w1p0Submodule_iff hp).1
+      ⟨M.mem_lagrangeSubmoduleW1p0_iff.1 u.property, (u : W1p0 volume M.domainOpens p).property⟩
+    rwa [M.eq_of_ae_eq_of_mem_lagrangeSpace hv hw (huv.symm.trans huw)]
   classical
   let := Fintype.ofFinite (M.interiorNodes k)
   rw [EuclideanSpace.real_norm_sq_eq]
@@ -437,11 +396,11 @@ theorem exists_lagrangeNodalBasis_stable [NeZero d] (σ τ : ℝ) {k : ℕ} (hk 
   subst hΩ
   intro u
   set U := (M.lagrangeNodalBasis (p := 2) rfl hk ENNReal.ofNat_ne_top).equivFun.symm x with hU
-  obtain ⟨v, hv, hv0, huv⟩ :=
+  obtain ⟨v, hv, -, huv⟩ :=
     (M.mem_lagrangeSubmoduleW1p_and_mem_w1p0Submodule_iff (p := 2) ENNReal.ofNat_ne_top).1
       ⟨M.mem_lagrangeSubmoduleW1p0_iff.1 U.property, u.property⟩
   have hx : ‖WithLp.toLp 2 x‖ ^ 2 = ∑ a ∈ (M.finite_globalNodes k).toFinset, v a ^ 2 := by
-    rw [← M.norm_sq_lagrangeNodalBasis_equivFun hk ENNReal.ofNat_ne_top U hv hv0 huv, hU,
+    rw [← M.norm_sq_lagrangeNodalBasis_equivFun rfl hk ENNReal.ofNat_ne_top U hv huv, hU,
       LinearEquiv.apply_symm_apply]
   have hh := pow_nonneg M.meshSize_nonneg d
   have h₁' := h₁ M hM u v hv huv

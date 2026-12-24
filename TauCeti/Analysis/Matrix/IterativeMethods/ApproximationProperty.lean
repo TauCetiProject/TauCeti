@@ -38,18 +38,6 @@ namespace TauCeti.LevelHierarchy
 
 variable {𝕜 : Type*} [RCLike 𝕜] {H : LevelHierarchy 𝕜}
 
-/-- At a Galerkin level, `pᴴ A (A⁻¹ - p A_c⁻¹ r) = 0`: the inverse defect maps into the fine
-vectors that are `A`-orthogonal to the range of the prolongation. -/
-theorem IsGalerkinLevel.conjTranspose_prol_mul_mul_inv_sub_coarse {ℓ : ℕ}
-    (hG : H.IsGalerkinLevel ℓ) :
-    (H.prol ℓ)ᴴ * H.A (ℓ + 1) * ((H.A (ℓ + 1))⁻¹ - H.prol ℓ * (H.A ℓ)⁻¹ * H.restr ℓ) = 0 := by
-  have hA := (isUnit_iff_isUnit_det _).1 hG.posDef_fine.isUnit
-  have hAc := (isUnit_iff_isUnit_det _).1 hG.isUnit_coarse
-  rw [← hG.restr_eq, Matrix.mul_assoc, Matrix.mul_sub, mul_nonsing_inv _ hA, Matrix.mul_sub,
-    Matrix.mul_one]
-  simp only [← Matrix.mul_assoc]
-  rw [← hG.coarse_eq, mul_nonsing_inv _ hAc, Matrix.one_mul, sub_self]
-
 /-- **The inverse defect in the energy norm.** At a Galerkin level, if every fine vector `y` with
 `pᴴ A y = 0` satisfies `‖y‖ ≤ δ ‖y‖_A` for some `δ ≥ 0`, then
 `‖(A⁻¹ - p A_c⁻¹ r) x‖_A ≤ δ ‖x‖` for every `x`. -/
@@ -61,21 +49,11 @@ theorem IsGalerkinLevel.energyNorm_inv_sub_coarse_mulVec_le {ℓ : ℕ} {δ : �
     energyNorm (H.A (ℓ + 1))
         (((H.A (ℓ + 1))⁻¹ - H.prol ℓ * (H.A ℓ)⁻¹ * H.restr ℓ) *ᵥ x) ≤ δ * ‖WithLp.toLp 2 x‖ := by
   have hpd := hG.posDef_fine
-  have hA := (isUnit_iff_isUnit_det _).1 hpd.isUnit
   have hQ := (posSemidef_inv_sub_coarse hG).isHermitian
   have horth := hG.conjTranspose_prol_mul_mul_inv_sub_coarse
-  set Q := (H.A (ℓ + 1))⁻¹ - H.prol ℓ * (H.A ℓ)⁻¹ * H.restr ℓ with hQdef
-  -- `Q A Q = Q`, since `A Q = 1 - A p A_c⁻¹ r` and `Q A p = (pᴴ A Q)ᴴ = 0`.
-  have hQAp : Q * H.A (ℓ + 1) * H.prol ℓ = 0 := by
-    have := congrArg conjTranspose horth
-    rwa [conjTranspose_mul, conjTranspose_mul, conjTranspose_conjTranspose, hQ.eq,
-      hpd.isHermitian.eq, conjTranspose_zero, ← Matrix.mul_assoc] at this
-  have hQAQ : Q * H.A (ℓ + 1) * Q = Q := by
-    nth_rw 2 [hQdef]
-    rw [Matrix.mul_sub, Matrix.mul_assoc Q, mul_nonsing_inv _ hA, Matrix.mul_one]
-    simp only [← Matrix.mul_assoc]
-    rw [hQAp, Matrix.zero_mul, Matrix.zero_mul, sub_zero]
-  -- Hence `‖Q x‖_A² = (Q x)* x ≤ ‖Q x‖ ‖x‖ ≤ δ ‖Q x‖_A ‖x‖`.
+  have hQAQ := hG.toIsGalerkinProduct.inv_sub_coarse_mul_mul_self hpd.isUnit
+  set Q := (H.A (ℓ + 1))⁻¹ - H.prol ℓ * (H.A ℓ)⁻¹ * H.restr ℓ
+  -- As `Q A Q = Q`, `‖Q x‖_A² = (Q x)* x ≤ ‖Q x‖ ‖x‖ ≤ δ ‖Q x‖_A ‖x‖`.
   have hsq : energyNorm (H.A (ℓ + 1)) (Q *ᵥ x) ^ 2 ≤ ‖WithLp.toLp 2 (Q *ᵥ x)‖ *
       ‖WithLp.toLp 2 x‖ := by
     have hdot : star (Q *ᵥ x) ⬝ᵥ (H.A (ℓ + 1) *ᵥ (Q *ᵥ x)) = star (Q *ᵥ x) ⬝ᵥ x := by
@@ -106,8 +84,9 @@ theorem IsGalerkinLevel.l2_opNorm_inv_sub_coarse_le {ℓ : ℕ} {δ : ℝ} (hG :
   refine (h' _ ?_).trans ?_
   · rw [mulVec_mulVec, mulVec_mulVec, hG.conjTranspose_prol_mul_mul_inv_sub_coarse, zero_mulVec]
   · rw [← sq_abs, sq, mul_assoc]
-    exact mul_le_mul_of_nonneg_left
-      (hG.energyNorm_inv_sub_coarse_mulVec_le (abs_nonneg δ) h' _) (abs_nonneg δ)
+    refine mul_le_mul_of_nonneg_left ?_ (abs_nonneg δ)
+    simpa only [WithLp.toLp_ofLp] using
+      hG.energyNorm_inv_sub_coarse_mulVec_le (abs_nonneg δ) h' (WithLp.ofLp x)
 
 /-- **The approximation property in the energy norm** (Brenner–Scott, Corollary 6.4.4). At a
 Galerkin level, if every fine vector `y` with `pᴴ A y = 0` satisfies `‖y‖ ≤ δ ‖y‖_A` for some

@@ -26,7 +26,9 @@ Lagrange nodes. The local interpolants of common nodal data agree on cell inters
 face unisolvence and conformity. Consequently the global Lagrange element, the Ciarlet element
 with the Lagrange space as shape functions and evaluations at the global nodes as degrees of
 freedom, is unisolvent. Its nodal equivalence, nodal basis and interpolation operator are those
-of `TauCeti.CiarletElement`, and the dimension of the space is the number of global nodes.
+of `TauCeti.CiarletElement`, and the dimension of the space is the number of global nodes. The nodes
+off the boundary of the mesh region are `TauCeti.SimplicialMesh.interiorNodes`; they are the degrees
+of freedom of the functions with zero boundary values.
 
 ## References
 
@@ -210,6 +212,22 @@ theorem finite_globalNodes : (M.globalNodes k).Finite := by
   exact finite_iUnion fun _ ↦ finite_range _
 
 instance : Finite (M.globalNodes k) := (M.finite_globalNodes k).to_subtype
+
+/-- The global Lagrange nodes of degree `k` that do not lie on the boundary of the mesh region. -/
+def interiorNodes : Set (EuclideanSpace ℝ (Fin d)) :=
+  M.globalNodes k \ frontier M.domain
+
+@[simp]
+theorem mem_interiorNodes {a : EuclideanSpace ℝ (Fin d)} :
+    a ∈ M.interiorNodes k ↔ a ∈ M.globalNodes k ∧ a ∉ frontier M.domain :=
+  Iff.rfl
+
+/-- Every interior node is a global node. -/
+theorem interiorNodes_subset_globalNodes : M.interiorNodes k ⊆ M.globalNodes k :=
+  sdiff_subset
+
+instance : Finite (M.interiorNodes k) :=
+  ((M.finite_globalNodes k).subset (M.interiorNodes_subset_globalNodes k)).to_subtype
 
 /-- At positive degree all global nodes lie in the mesh region. -/
 theorem globalNodes_subset_domain (hk : 0 < k) : M.globalNodes k ⊆ M.domain := by

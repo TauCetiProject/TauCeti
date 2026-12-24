@@ -8,6 +8,8 @@ module
 public import Mathlib.LinearAlgebra.Matrix.BilinearForm
 public import TauCeti.Analysis.Matrix.EnergyNorm
 public import TauCeti.Analysis.Matrix.IterativeMethods.Galerkin
+import Mathlib.LinearAlgebra.SesquilinearForm.Star
+import TauCeti.LinearAlgebra.Matrix.ToLin
 
 /-!
 # The multigrid hierarchy of nested subspaces
@@ -19,7 +21,7 @@ multigrid hierarchy `TauCeti.LevelHierarchy.ofSubmodules`. This is how finite el
 nested meshes give a multigrid method: the coarse-to-fine operator is the inclusion.
 
 In terms of the functions `∑ xᵢ bᵢ` with coordinates `x`, the level matrix represents `a`, the
-prolongation keeps the function, and for a symmetric form that is positive definite on `V (ℓ + 1)`
+prolongation keeps the function, and for a form symmetric and positive definite on `V (ℓ + 1)`
 the levels `ℓ` and `ℓ + 1` are in the Galerkin setting.
 
 ## Main definitions
@@ -29,7 +31,8 @@ the levels `ℓ` and `ℓ + 1` are in the Galerkin setting.
 ## Main results
 
 * `TauCeti.LevelHierarchy.dotProduct_ofSubmodules_A_mulVec`: `xᵀ A_ℓ y = a(∑ xᵢ bᵢ, ∑ yᵢ bᵢ)`.
-* `TauCeti.LevelHierarchy.equivFun_symm_ofSubmodules_prol_mulVec`: prolongation keeps the function
+* `TauCeti.LevelHierarchy.ofSubmodules_prol_mulVec`,
+  `TauCeti.LevelHierarchy.equivFun_symm_ofSubmodules_prol_mulVec`: prolongation keeps the function
   represented by a coordinate vector.
 * `TauCeti.LevelHierarchy.isGalerkinLevel_ofSubmodules`: the Galerkin setting.
 * `TauCeti.LevelHierarchy.energyNorm_ofSubmodules_A`: the energy norm of `x` is `√a(v, v)` for
@@ -55,9 +58,9 @@ open Matrix Module
 
 namespace TauCeti.LevelHierarchy
 
-section CommRing
+section CommSemiring
 
-variable {R E : Type*} [CommRing R] [AddCommGroup E] [Module R E]
+variable {R E : Type*} [CommSemiring R] [AddCommMonoid E] [Module R E]
 
 /-- The multigrid hierarchy of nested submodules `V 0 ≤ V 1 ≤ ⋯` with finite bases `b ℓ` and a
 bilinear form `a`: the level matrix is `(a(bᵢ, bⱼ))ᵢⱼ`, the prolongation is the matrix of the
@@ -99,26 +102,30 @@ theorem dotProduct_ofSubmodules_A_mulVec (x y : Fin (size ℓ) → R) :
       a ((b ℓ).equivFun.symm x : V ℓ) ((b ℓ).equivFun.symm y : V ℓ) :=
   LinearMap.BilinForm.dotProduct_toMatrix_mulVec (b ℓ) (a.restrict (V ℓ)) x y
 
+/-- Prolongation sends the coordinates of a function of `V ℓ` to its coordinates in the basis of
+`V (ℓ + 1)`. -/
+theorem ofSubmodules_prol_mulVec (x : Fin (size ℓ) → R) :
+    (ofSubmodules a hV b N).prol ℓ *ᵥ x =
+      (b (ℓ + 1)).equivFun (Submodule.inclusion (hV ℓ) ((b ℓ).equivFun.symm x)) :=
+  (LinearEquiv.symm_apply_eq _).1 (LinearMap.congr_fun
+    (LinearMap.equivFun_symm_comp_toLin'_toMatrix (b ℓ) (b (ℓ + 1)) (Submodule.inclusion (hV ℓ))) x)
+
 /-- Prolongation keeps the function represented by a coordinate vector. -/
 theorem equivFun_symm_ofSubmodules_prol_mulVec (x : Fin (size ℓ) → R) :
     (((b (ℓ + 1)).equivFun.symm ((ofSubmodules a hV b N).prol ℓ *ᵥ x) : V (ℓ + 1)) : E) =
       ((b ℓ).equivFun.symm x : V ℓ) := by
-  have h : (ofSubmodules a hV b N).prol ℓ *ᵥ x =
-      (b (ℓ + 1)).equivFun (Submodule.inclusion (hV ℓ) ((b ℓ).equivFun.symm x)) := by
-    have := LinearMap.toMatrix_mulVec_repr (b ℓ) (b (ℓ + 1)) (Submodule.inclusion (hV ℓ))
-      ((b ℓ).equivFun.symm x)
-    rwa [← Basis.equivFun_apply, LinearEquiv.apply_symm_apply] at this
-  rw [h, LinearEquiv.symm_apply_apply, Submodule.coe_inclusion]
+  rw [ofSubmodules_prol_mulVec, LinearEquiv.symm_apply_apply, Submodule.coe_inclusion]
 
 /-- The level matrices are the Galerkin products of the next finer ones. -/
 theorem ofSubmodules_A_eq : (ofSubmodules a hV b N).A ℓ =
     (ofSubmodules a hV b N).restr ℓ * (ofSubmodules a hV b N).A (ℓ + 1) *
       (ofSubmodules a hV b N).prol ℓ := by
-  rw [ofSubmodules_restr]
-  exact (LinearMap.BilinForm.toMatrix_comp (b (ℓ + 1)) (b ℓ) (a.restrict (V (ℓ + 1)))
-    (Submodule.inclusion (hV ℓ)) (Submodule.inclusion (hV ℓ))).symm ▸ rfl
+  rw [ofSubmodules_restr, ← LinearMap.BilinForm.toMatrix_comp (b (ℓ + 1)) (b ℓ)]
+  ext i j
+  simp only [LinearMap.BilinForm.toMatrix_apply, LinearMap.BilinForm.comp_apply,
+    LinearMap.BilinForm.restrict_apply, LinearMap.domRestrict_apply, Submodule.coe_inclusion]
 
-end CommRing
+end CommSemiring
 
 section Real
 
@@ -129,38 +136,35 @@ variable {E : Type*} [AddCommGroup E] [Module ℝ E] {a : LinearMap.BilinForm �
   (b : ∀ ℓ, Basis (Fin (size ℓ)) ℝ (V ℓ)) (N : ∀ ℓ, Matrix (Fin (size ℓ)) (Fin (size ℓ)) ℝ)
   {ℓ : ℕ}
 
-/-- The level matrix of a symmetric form that is nonnegative on `V ℓ` is positive semidefinite. -/
-theorem posSemidef_ofSubmodules_A (hsymm : a.IsSymm) (hnonneg : ∀ v ∈ V ℓ, 0 ≤ a v v) :
-    ((ofSubmodules a hV b N).A ℓ).PosSemidef := by
-  refine PosSemidef.of_dotProduct_mulVec_nonneg ?_ fun x ↦ ?_
-  · ext i j
-    rw [conjTranspose_apply, ofSubmodules_A_apply, ofSubmodules_A_apply, star_trivial]
-    exact hsymm.eq _ _
-  · rw [star_trivial, dotProduct_ofSubmodules_A_mulVec]
-    exact hnonneg _ (Subtype.property _)
+/-- The level matrix of a form that is symmetric and nonnegative on `V ℓ` is positive
+semidefinite. -/
+theorem posSemidef_ofSubmodules_A (hsymm : (a.restrict (V ℓ)).IsSymm)
+    (hnonneg : ∀ v ∈ V ℓ, 0 ≤ a v v) :
+    ((ofSubmodules a hV b N).A ℓ).PosSemidef :=
+  (LinearMap.isPosSemidef_iff_posSemidef_toMatrix (b ℓ)).1
+    (LinearMap.BilinForm.isPosSemidef_iff.1 (LinearMap.BilinForm.isPosSemidef_def.2
+      ⟨hsymm, ⟨fun v ↦ hnonneg v v.property⟩⟩))
 
-/-- The level matrix of a symmetric form that is positive definite on `V ℓ` is positive
+/-- The level matrix of a form that is symmetric and positive definite on `V ℓ` is positive
 definite. -/
-theorem posDef_ofSubmodules_A (hsymm : a.IsSymm) (hpos : ∀ v ∈ V ℓ, v ≠ 0 → 0 < a v v) :
+theorem posDef_ofSubmodules_A (hsymm : (a.restrict (V ℓ)).IsSymm)
+    (hpos : ∀ v ∈ V ℓ, v ≠ 0 → 0 < a v v) :
     ((ofSubmodules a hV b N).A ℓ).PosDef := by
-  refine PosDef.of_dotProduct_mulVec_pos (posSemidef_ofSubmodules_A hV b N hsymm fun v hv ↦ ?_).1
-    fun x hx ↦ ?_
-  · rcases eq_or_ne v 0 with rfl | h0
-    · simp
-    · exact (hpos v hv h0).le
-  · rw [star_trivial, dotProduct_ofSubmodules_A_mulVec]
-    refine hpos _ (Subtype.property _) fun h ↦ hx ?_
-    exact (b ℓ).equivFun.symm.map_eq_zero_iff.1 (Subtype.ext h)
+  refine (LinearMap.BilinForm.posDef_toQuadraticMap_iff_matrix (b ℓ) _ hsymm).1 fun v hv ↦ ?_
+  simpa using hpos v v.property (by simpa using hv)
 
-/-- **The Galerkin setting for nested subspaces.** For a symmetric form that is positive definite
-on `V (ℓ + 1)`, the levels `ℓ` and `ℓ + 1` form a Galerkin level: the fine matrix is positive
-definite, the restriction is the adjoint of the prolongation, and the coarse matrix is the
+/-- **The Galerkin setting for nested subspaces.** For a form that is symmetric and positive
+definite on `V (ℓ + 1)`, the levels `ℓ` and `ℓ + 1` form a Galerkin level: the fine matrix is
+positive definite, the restriction is the adjoint of the prolongation, and the coarse matrix is the
 invertible Galerkin product. -/
-theorem isGalerkinLevel_ofSubmodules (hsymm : a.IsSymm)
+theorem isGalerkinLevel_ofSubmodules (hsymm : (a.restrict (V (ℓ + 1))).IsSymm)
     (hpos : ∀ v ∈ V (ℓ + 1), v ≠ 0 → 0 < a v v) :
     (ofSubmodules a hV b N).IsGalerkinLevel ℓ where
   coarse_eq := ofSubmodules_A_eq a hV b N ℓ
-  isUnit_coarse := (posDef_ofSubmodules_A hV b N hsymm fun v hv ↦ hpos v (hV ℓ hv)).isUnit
+  isUnit_coarse := (posDef_ofSubmodules_A hV b N
+    ⟨fun u v ↦ by
+      simpa using hsymm.eq (Submodule.inclusion (hV ℓ) u) (Submodule.inclusion (hV ℓ) v)⟩
+    fun v hv ↦ hpos v (hV ℓ hv)).isUnit
   posDef_fine := posDef_ofSubmodules_A hV b N hsymm hpos
   restr_eq := by rw [conjTranspose_eq_transpose_of_trivial, ofSubmodules_restr]
 
@@ -190,14 +194,15 @@ section Bounds
 
 open scoped Matrix.Norms.L2Operator
 
-variable {F : Type*} [SeminormedAddCommGroup F] [NormedSpace ℝ F] (T : E →ₗ[ℝ] F) {c δ : ℝ}
+variable {F : Type*} [SeminormedAddCommGroup F] (T : E → F) {c δ : ℝ}
 
-include T in
-/-- **The spectral bound from an inverse estimate.** Let `T` map `E` to a seminormed space. If
-`√a(v, v) ≤ δ ‖T v‖` on `V ℓ` and the basis satisfies `‖T (∑ xᵢ bᵢ)‖ ≤ c ‖x‖`, then
-`‖A_ℓ‖ ≤ (δ c)²`. For finite elements `T v` is the value of `v` in `L²` and the hypothesis on `a` is
-the inverse estimate, with `δ` proportional to the inverse mesh size. -/
-theorem l2_opNorm_ofSubmodules_A_le (hsymm : a.IsSymm) (hnonneg : ∀ v ∈ V ℓ, 0 ≤ a v v)
+/-- **The spectral bound from an inverse estimate.** Let `T` be a function, not necessarily linear,
+from `E` to a seminormed group. If `√a(v, v) ≤ δ ‖T v‖` on `V ℓ` and the basis satisfies
+`‖T (∑ xᵢ bᵢ)‖ ≤ c ‖x‖`, then `‖A_ℓ‖ ≤ (δ c)²`. For finite elements `T v` is the value of `v` in
+`L²` and the hypothesis on `a` is the inverse estimate, with `δ` proportional to the inverse mesh
+size. -/
+theorem l2_opNorm_ofSubmodules_A_le (hsymm : (a.restrict (V ℓ)).IsSymm)
+    (hnonneg : ∀ v ∈ V ℓ, 0 ≤ a v v)
     (hinv : ∀ v ∈ V ℓ, √(a v v) ≤ δ * ‖T v‖)
     (hb : ∀ x, ‖T ((b ℓ).equivFun.symm x : V ℓ)‖ ≤ c * ‖WithLp.toLp 2 x‖) :
     ‖(ofSubmodules a hV b N).A ℓ‖ ≤ (δ * c) ^ 2 := by
@@ -211,11 +216,10 @@ theorem l2_opNorm_ofSubmodules_A_le (hsymm : a.IsSymm) (hnonneg : ∀ v ∈ V �
       gcongr
       exact (hb x).trans (mul_le_mul_of_nonneg_right (le_abs_self c) (norm_nonneg _))
 
-include T in
-/-- **The duality estimate in coordinates.** Let `T` map `E` to a seminormed space. If
-`‖T e‖ ≤ δ √a(e, e)` for every `e ∈ V (ℓ + 1)` that is `a`-orthogonal to `V ℓ`, and the fine basis
-satisfies `‖x‖ ≤ c ‖T (∑ xᵢ bᵢ)‖`, then every fine coordinate vector `y` with `pᴴ A y = 0` satisfies
-`‖y‖ ≤ c δ ‖y‖_A`. This is the hypothesis of
+/-- **The duality estimate in coordinates.** Let `T` be a function, not necessarily linear, from
+`E` to a seminormed group. If `‖T e‖ ≤ δ √a(e, e)` for every `e ∈ V (ℓ + 1)` that is
+`a`-orthogonal to `V ℓ`, and the fine basis satisfies `‖x‖ ≤ c ‖T (∑ xᵢ bᵢ)‖`, then every fine
+coordinate vector `y` with `pᴴ A y = 0` satisfies `‖y‖ ≤ c δ ‖y‖_A`. This is the hypothesis of
 `TauCeti.LevelHierarchy.IsGalerkinLevel.l2_opNorm_inv_sub_coarse_le`. -/
 theorem norm_le_mul_energyNorm_ofSubmodules_A
     (hdual : ∀ e ∈ V (ℓ + 1), (∀ v ∈ V ℓ, a v e = 0) → ‖T e‖ ≤ δ * √(a e e))

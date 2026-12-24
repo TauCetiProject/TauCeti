@@ -8,10 +8,8 @@ module
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.Basic
 public import TauCeti.Analysis.Sobolev.Wkp.Seminorm
 public import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.Conformity
-import TauCeti.Analysis.Convex.Combination
-import TauCeti.Analysis.Convex.Measure
 import TauCeti.Analysis.Sobolev.LipschitzDomain.Wkp.Morrey
-import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
+import TauCeti.NumericalAnalysis.FiniteElement.CellwiseNorm
 import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.Interpolation
 
 /-!
@@ -44,44 +42,6 @@ open scoped ENNReal
 namespace TauCeti
 
 variable {d : ℕ} [NeZero d] {p : ℝ≥0∞} [Fact (1 ≤ p)]
-
-namespace SimplicialMesh
-
-/-- If the gradient of `u ∈ W^{1,p}` of the open mesh domain is bounded on every open cell by `c`
-times the second-order seminorm of `w ∈ W^{2,p}` on that cell, then it is bounded on the whole
-domain by `c` times the second-order seminorm of `w`. -/
-private theorem norm_gradient_le_of_forall_cell (M : SimplicialMesh d) {c : ℝ} (hc : 0 ≤ c)
-    (u : W1p volume M.domainOpens p) (w : Wkp volume M.domainOpens p 2)
-    (h : ∀ i, ‖W1p.gradient (W1p.restrictL (M.cellOpen_le_domainOpens i) u)‖ ≤
-      c * Wkp.seminorm 2 2 le_rfl (Wkp.restrictL (M.cellOpen_le_domainOpens i) 2 w)) :
-    ‖W1p.gradient u‖ ≤ c * Wkp.seminorm 2 2 le_rfl w := by
-  have hbound : eLpNorm (W1p.gradient u) p (volume.restrict M.domainOpens) ≤
-      ENNReal.ofReal c *
-        eLpNorm (Wkp.iteratedGradient 1 w) p (volume.restrict M.domainOpens) := by
-    have hm := M.restrict_domainOpens.trans M.restrict_domain
-    -- Rewrite only the measure of each seminorm, keeping the Sobolev representatives fixed.
-    simp only [hm]
-    refine eLpNorm_sum_measure_le_mul_of_forall_le _ fun i ↦ ?_
-    rw [(M.cell i).convex_closedInterior.restrict_eq_restrict_interior volume,
-      ← (M.cell i).coe_cellOpen]
-    have hi := h i
-    rw [Wkp.seminorm_succ_self_apply, Lp.norm_def, Lp.norm_def,
-      eLpNorm_congr_ae (W1p.gradient_restrictL_ae _ u),
-      eLpNorm_congr_ae (Wkp.iteratedGradient_restrictL_ae _ 1 w),
-      ← ENNReal.toReal_ofReal hc, ← ENNReal.toReal_mul] at hi
-    have hsub : volume.restrict ((M.cell i).cellOpen : Set (EuclideanSpace ℝ (Fin d))) ≤
-        volume.restrict (M.domainOpens : Set (EuclideanSpace ℝ (Fin d))) :=
-      Measure.restrict_mono_set _ (SetLike.coe_subset_coe.2 (M.cellOpen_le_domainOpens i))
-    exact (ENNReal.toReal_le_toReal
-      (((eLpNorm_mono_measure _ hsub).trans_lt (Lp.eLpNorm_lt_top _)).ne)
-      (ENNReal.mul_ne_top ENNReal.ofReal_ne_top
-        ((eLpNorm_mono_measure _ hsub).trans_lt (Lp.eLpNorm_lt_top _)).ne)).1 hi
-  rw [Wkp.seminorm_succ_self_apply, Lp.norm_def, Lp.norm_def, ← ENNReal.toReal_ofReal hc,
-    ← ENNReal.toReal_mul]
-  exact ENNReal.toReal_mono
-    (ENNReal.mul_ne_top ENNReal.ofReal_ne_top (Lp.eLpNorm_ne_top _)) hbound
-
-end SimplicialMesh
 
 /-- **First-order approximation with zero boundary values.** Let `1 ≤ p < ∞`, `0 < d < 2 p` and
 `k ≥ 1`. For every real `σ` there is `C ≥ 0` such that, for every mesh whose cells satisfy
@@ -116,7 +76,7 @@ theorem exists_mem_lagrangeSubmoduleW1p0_norm_gradient_sub_le (hp : p ≠ ∞)
       (hgf hx.1).trans (hf0 hx.2)
   obtain ⟨v, hv, -⟩ := M.exists_W1p0_of_mem_lagrangeSpace hp hg hg0
   refine ⟨v, M.mem_lagrangeSubmoduleW1p0_iff.2 (M.mem_lagrangeSubmoduleW1p_iff.2 ⟨g, hg, hv⟩),
-    M.norm_gradient_le_of_forall_cell (mul_nonneg hC M.meshSize_nonneg) _ w fun i ↦ ?_⟩
+    M.norm_gradient_le_mul_seminorm_of_forall_cell le_rfl _ w fun i ↦ ?_⟩
   obtain ⟨e, he, heb⟩ := hCM M hM w f g hf hwf hg hgf i
   -- On each cell, the first-order part of the local interpolation error is the error itself.
   have hle := M.cellOpen_le_domainOpens i

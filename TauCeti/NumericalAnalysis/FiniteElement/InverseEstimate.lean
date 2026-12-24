@@ -13,6 +13,7 @@ import Mathlib.MeasureTheory.Function.LpSeminorm.Monotonicity
 import TauCeti.Analysis.Calculus.IteratedFDeriv.InverseEstimate
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Lp
 import TauCeti.Analysis.SpecialFunctions.Pow.Scaling
+import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
 import TauCeti.MeasureTheory.Measure.Hausdorff
 
 /-!
@@ -45,7 +46,9 @@ reference inverse inequality holds because the space is finite-dimensional and, 
 every polynomial `w` with `Dᵐ w = 0` also has `Dˡ w = 0`, so that on it the seminorm `‖Dᵐ ·‖`
 controls `‖Dˡ ·‖` (`TauCeti.exists_eLpNorm_iteratedFDeriv_le_mul_eLpNorm_iteratedFDeriv`). There
 `P_K` is the same space, polynomials being invariant under affine changes of variables, which
-gives the local inverse estimate for polynomials (`TauCeti.exists_inverse_estimate`).
+gives the local inverse estimate for polynomials (`TauCeti.exists_inverse_estimate`). For `q = ∞`
+and `l = m = 0` it bounds the values of a polynomial on the closed cell by its `Lᵖ` norm
+(`TauCeti.exists_enorm_apply_le_mul_eLpNorm`).
 
 The same two steps give the **discrete trace inequality** (`TauCeti.exists_discrete_trace`): for
 `1 ≤ p ≤ ∞`, a polynomial `v` of degree at most `k` and a facet `F` of a cell `K` with
@@ -214,6 +217,26 @@ theorem exists_inverse_estimate {d : ℕ} [NeZero d] (k : ℕ) {l m : ℕ} (hml 
     (fun w hw ↦ contDiff_of_mem_polynomialsDegLE hw) hml C₀.coe_nonneg
     (fun w hw ↦ by simpa only [ENNReal.ofReal_coe_nnreal] using hC₀ w hw) σ
   exact ⟨C, hC, fun K hK v hv ↦ hCK K hK v (comp_affineMap_mem_polynomialsDegLE hv K.cellMap)⟩
+
+/-- **Pointwise inverse estimate** for polynomials on shape-regular cells. Let `1 ≤ p ≤ ∞` and
+`d ≥ 1`. For every real `σ` there is `C ≥ 0` such that for every `d`-simplex `K` of `ℝᵈ` with
+`h_K ≤ σ ρ_K`, every polynomial `v` of total degree at most `k` and every point `x` of the closed
+cell, `|v(x)| ≤ C h_K ^ (-d/p) ‖v‖_{Lᵖ(K)}`. -/
+theorem exists_enorm_apply_le_mul_eLpNorm {d : ℕ} [NeZero d] (k : ℕ) {p : ℝ≥0∞} (hp : 1 ≤ p)
+    (σ : ℝ) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ K : Simplex ℝ (EuclideanSpace ℝ (Fin d)) d,
+      K.cellDiam ≤ σ * K.cellInball → ∀ v ∈ polynomialsDegLE (Fin d) k, ∀ x ∈ K.closedInterior,
+        ‖v x‖ₑ ≤ ENNReal.ofReal (C * K.cellDiam ^ (-(d * p⁻¹.toReal))) *
+          eLpNorm v p (volume.restrict K.closedInterior) := by
+  obtain ⟨C, hC, hCK⟩ := exists_inverse_estimate (d := d) k (le_refl 0) hp le_top σ
+  simp only [eLpNorm_iteratedFDeriv_zero, sub_self, ENNReal.inv_top, ENNReal.toReal_zero, zero_sub,
+    zero_add, mul_neg] at hCK
+  refine ⟨C, hC, fun K hK v hv x hx ↦ le_trans ?_ (hCK K hK v hv)⟩
+  have hx' : x ∈ closure (interior K.closedInterior) := by
+    rwa [← K.coe_cellOpen, K.closure_cellOpen
+      (K.cellOpen_nonempty (K.affineSpan_eq_top finrank_euclideanSpace_fin))]
+  exact (contDiff_of_mem_polynomialsDegLE (n := 0) hv).continuous.continuousWithinAt
+    |>.eNorm_le_eLpNorm_top_restrict_of_mem_closure_interior hx'
 
 /-- Transfer of a trace inequality from the reference simplex to a cell `K`: an estimate
 `‖v ∘ F_K‖_{Lᵖ(F̂ᵢ)} ≤ C₀ ‖v ∘ F_K‖_{Lᵖ(K̂)}` on the facet `F̂ᵢ` of `K̂` opposite its vertex `i`

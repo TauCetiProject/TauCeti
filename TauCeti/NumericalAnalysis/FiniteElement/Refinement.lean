@@ -12,8 +12,8 @@ public import TauCeti.NumericalAnalysis.FiniteElement.Mesh
 
 A simplicial mesh `M'` refines a mesh `M` if the two meshes cover the same region and every closed
 cell of `M'` lies in a closed cell of `M`. Refinement is reflexive and transitive, and the mesh
-size does not increase under it. Finite element spaces on a mesh are contained in those on a
-refinement; nested meshes are the setting of multigrid methods.
+size does not increase under it. The conforming Lagrange spaces of a fixed degree on a mesh are
+contained in those on a refinement; nested meshes are the setting of multigrid methods.
 
 ## Main definitions
 

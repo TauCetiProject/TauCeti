@@ -287,10 +287,9 @@ theorem PosSemidef.l2_opNorm_le_sq_iff [DecidableEq ι] {A : Matrix ι ι 𝕜} 
   rw [hnorm, sq_le_sq₀ (norm_nonneg _) hc]
   refine ⟨fun h v ↦ ?_, fun h ↦ l2_opNorm_le_of_forall_norm_mulVec_le _ hc fun x ↦ ?_⟩
   · rw [hA.energyNorm_eq_norm_sqrt_mulVec]
-    refine le_trans ?_ (mul_le_mul_of_nonneg_right h (norm_nonneg _))
-    convert l2_opNorm_mulVec (CFC.sqrt A) (WithLp.toLp 2 v)
-  · convert h (WithLp.ofLp x)
-    rw [hA.energyNorm_eq_norm_sqrt_mulVec]
+    exact (l2_opNorm_mulVec (CFC.sqrt A) (WithLp.toLp 2 v)).trans
+      (mul_le_mul_of_nonneg_right h (norm_nonneg _))
+  · simpa only [hA.energyNorm_eq_norm_sqrt_mulVec, WithLp.toLp_ofLp] using h (WithLp.ofLp x)
 
 /-- The operator norm `‖M‖_A` of a matrix `M` in the energy norm of `A`: the least `c ≥ 0` with
 `‖M v‖_A ≤ c ‖v‖_A` for every `v`, and the junk value `0` when there is no such `c` (which does
