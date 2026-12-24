@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 public import TauCeti.AlgebraicGeometry.AffineScheme.Cover
 public import TauCeti.AlgebraicGeometry.AffineScheme.Opens
 public import TauCeti.AlgebraicGeometry.Modules.GlobalSections
+public import TauCeti.AlgebraicGeometry.Modules.Sections.Sheaf
 public import TauCeti.AlgebraicGeometry.Scheme.Opens
 public import TauCeti.RingTheory.Derivation.DifferentialOperator.Localization
 import TauCeti.CategoryTheory.Thin
@@ -145,19 +146,13 @@ private noncomputable def extendToBasicOpens (U : X.Opens) [CompactSpace U.toSch
     exact (U.extendDifferentialOperatorToBasicOpen_naturality g.unop h.unop j.unop.hom.left D
       s).symm
 
-variable (k) in
-/-- The structure sheaf restricted to `U`, as a sheaf of `k`-modules. -/
-private noncomputable abbrev structureSheafOver (U : X.Opens) :
-    Sheaf ((Opens.grothendieckTopology X).over U) (ModuleCat.{u} k) :=
-  Sheaf.over ⟨_, Modules.isSheaf_sectionsBasePresheafFunctor_obj k
-    (SheafOfModules.unit X.ringCatSheaf)⟩ U
-
 /-- A differential operator on the sections of a quasi-affine open extends to an endomorphism of
 its restricted structure sheaf. -/
 noncomputable def _root_.AlgebraicGeometry.Scheme.Opens.extendDifferentialOperator
     (U : X.Opens) [U.toScheme.IsQuasiAffine]
     (D : TauCeti.differentialOperators k Γ(X, U) Γ(X, U) Γ(X, U) m) : X.StructureEnd k U :=
-  End.of (Functor.IsCoverDense.restrictHomEquivHom (ℱ' := structureSheafOver k U)
+  End.of (Functor.IsCoverDense.restrictHomEquivHom
+    (ℱ' := (Modules.sectionsBaseSheaf k (SheafOfModules.unit X.ringCatSheaf)).over U)
     (extendToBasicOpens U D))
 
 @[simp]
@@ -168,7 +163,8 @@ theorem _root_.AlgebraicGeometry.Scheme.Opens.endApp_extendDifferentialOperator_
       (U.extendDifferentialOperatorToBasicOpen g D).val :=
   (endApp_def _ _).trans (congrArg ModuleCat.Hom.hom
     (NatTrans.congr_app ((Functor.IsCoverDense.restrictHomEquivHom
-      (ℱ' := structureSheafOver k U)).symm_apply_apply (extendToBasicOpens U D)) (op g)))
+      (ℱ' := (Modules.sectionsBaseSheaf k (SheafOfModules.unit X.ringCatSheaf)).over
+        U)).symm_apply_apply (extendToBasicOpens U D)) (op g)))
 
 @[simp]
 theorem _root_.AlgebraicGeometry.Scheme.Opens.endApp_extendDifferentialOperator
@@ -217,7 +213,8 @@ theorem _root_.AlgebraicGeometry.Scheme.Opens.eq_of_mem_differentialOperators_of
     exact (endApp_naturality D j s).symm.trans
       ((congrArg (X.presheaf.map j.left.op) (LinearMap.congr_fun h s)).trans
         (endApp_naturality E j s))
-  refine End.ext ((Functor.IsCoverDense.restrictHomEquivHom (ℱ' := structureSheafOver k U)
+  refine End.ext ((Functor.IsCoverDense.restrictHomEquivHom
+    (ℱ' := (Modules.sectionsBaseSheaf k (SheafOfModules.unit X.ringCatSheaf)).over U)
     (G := inducedFunctor fun g : Γ(X, U) ↦ Over.mk (homOfLE (X.basicOpen_le g)))).symm.injective
       (NatTrans.ext (funext fun g ↦ ModuleCat.hom_ext ?_)))
   -- The inverse of `restrictHomEquivHom` is whiskering, so `endApp_def` computes its components.

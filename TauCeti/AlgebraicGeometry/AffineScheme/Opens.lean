@@ -11,7 +11,7 @@ public import Mathlib.AlgebraicGeometry.AffineScheme
 # Open subschemes of affine schemes
 
 General facts about the opens of an affine scheme, regarded as schemes. The whole space of an
-affine scheme, as an open subscheme, is affine (`Scheme.Opens.isAffine_top`), so results about
+affine scheme, as an open subscheme, is affine (`Scheme.isAffine_top`), so results about
 affine or quasi-affine open subschemes apply to it by instance search.
 -/
 
@@ -19,10 +19,10 @@ public section
 
 universe u
 
-namespace AlgebraicGeometry.Scheme.Opens
+namespace AlgebraicGeometry.Scheme
 
 /-- The whole space of an affine scheme, as an open subscheme, is affine. -/
 instance isAffine_top (X : Scheme.{u}) [IsAffine X] : IsAffine (⊤ : X.Opens).toScheme :=
   isAffineOpen_top X
 
-end AlgebraicGeometry.Scheme.Opens
+end AlgebraicGeometry.Scheme

@@ -75,7 +75,7 @@ symbol of `P` evaluated at `df`. This file develops the algebraic theory:
   sends operators of order at most `m` over an `A`-algebra `B` to operators of order at most `m`
   over `A` (`comp_restrictScalars_mem_differentialOperators`).
 * `LinearMap.restrictScalars_comp_mem_differentialOperators`: postcomposition with an `A`-linear map
-  preserves the order.
+  preserves the order bound.
 * `restrictScalars_mem_differentialOperators`: for a tower `R → S → A`, restricting the scalars
   of an `S`-linear operator to `R` preserves its order over `A`.
 * `smulCommutator_pow_comp_of_mem`: the top iterated commutators of a composition multiply,
