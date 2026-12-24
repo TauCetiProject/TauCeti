@@ -44,6 +44,8 @@ determinant.
 * `TauCeti.WeilData.dataWeilRep_schrodingerOp`: `ω_V(g)(Ψ·f) = (Ψ ∘ g_f⁻¹)·u`.
 * `TauCeti.WeilData.dataWeilRep_ofFinite_schrodingerOp`: the law for `g ∈ G_f` equal to `1`
   outside `S ∪ conj S`.
+* `TauCeti.WeilData.dataWeilRep_ofFinite_schrodingerOp_dataVacuum`: for an integral finite point
+  `g`, `ω_V(g)(Ψ·vac) = (Ψ ∘ g⁻¹)·vac`.
 
 ## Attribution
 
@@ -310,6 +312,38 @@ theorem dataWeilRep_ofFinite_schrodingerOp
     field_simp
   rw [W.dataWeilRep_schrodingerOp h₄ h₇ hc hΨ, ← hv, hω, hproj, smul_smul, hmult, map_smul,
     schrodingerOp_projOn]
+  simp only [adelicUnitaryGroup.finitePart_ofFinite]
+
+/-- **Integral finite points act on named vacuum data through the function.** Let `S` be disjoint
+from its conjugate, `Ψ` Schwartz–Bruhat above `S`, and `g ∈ K₀(n)` an integral finite point. Then
+`ω_V(g)(Ψ·vac) = (Ψ ∘ g⁻¹)·vac`. -/
+theorem dataWeilRep_ofFinite_schrodingerOp_dataVacuum
+    (hc : indicatorOne (K := E) S * star (indicatorOne (K := E) S) = 0)
+    {Ψ : (n → 𝔸ᶠ[E]) → ℂ} (hΨ : IsSchwartzBruhatAbove S Ψ) {g : finiteAdelicUnitaryGroup E n}
+    (hg : g ∈ integralAdelicUnitaryGroup E n) :
+    W.dataWeilRep s h₄ h₇ (adelicUnitaryGroup.ofFinite E s g)
+        (W.schrodingerOp s hc ⟨Ψ, W.mem_range_schrodingerCombination hc hΨ⟩ (W.dataVacuum s)) =
+      W.schrodingerOp s hc
+        ⟨fun x ↦ Ψ (g⁻¹ • x), W.mem_range_schrodingerCombination hc (hΨ.comp_smul _)⟩
+        (W.dataVacuum s) := by
+  -- `g` preserves the box above `S`.
+  have hbox (y : n → 𝔸ᶠ[E]) :
+      (integralBox (K := E) (ι := n) S : Set (n → 𝔸ᶠ[E])).indicator (fun _ ↦ (1 : ℂ))
+          (adelicUnitaryGroup.finitePart E s (adelicUnitaryGroup.ofFinite E s g) • y) =
+        (integralBox (K := E) (ι := n) S : Set (n → 𝔸ᶠ[E])).indicator (fun _ ↦ 1) y := by
+    classical
+    simp only [Set.indicator_apply, SetLike.mem_coe, adelicUnitaryGroup.finitePart_ofFinite,
+      Subgroup.smul_def, GeneralLinearGroup.smul_mem_integralBox_iff
+        (mem_integralAdelicUnitaryGroup_iff_mem_range_integralGL.1 hg)]
+  have hname {f₁ f₂ : (n → 𝔸ᶠ[E]) → ℂ}
+      (h₁ : f₁ ∈ LinearMap.range (W.schrodingerCombination S))
+      (h₂ : f₂ ∈ LinearMap.range (W.schrodingerCombination S)) (h : f₁ = f₂) :
+      W.schrodingerOp s hc ⟨f₁, h₁⟩ = W.schrodingerOp s hc ⟨f₂, h₂⟩ :=
+    congrArg _ (Subtype.ext h)
+  rw [W.dataWeilRep_schrodingerOp h₄ h₇ hc hΨ, hname _ (W.mem_range_schrodingerCombination hc (by
+      simpa only [OpenAddSubgroup.coe_toAddSubgroup] using isSchwartzBruhatAbove_integralBox S))
+      (funext hbox), schrodingerOp_indicator, projOn_dataVacuum,
+    W.dataWeilRep_ofFinite_dataVacuum_eq_self_of_mem_integralAdelicUnitaryGroup h₄ h₇ hg]
   simp only [adelicUnitaryGroup.finitePart_ofFinite]
 
 end TauCeti.WeilData

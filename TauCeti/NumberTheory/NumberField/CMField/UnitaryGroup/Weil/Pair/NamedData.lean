@@ -84,32 +84,14 @@ theorem pairWeilRep_ofFinite_realIntegrated_schrodingerOp {k : finiteAdelicUnita
                 (onHom E s s' (ofFinite E s k, ofFinite E s' k')))⁻¹ • x),
               W.mem_range_schrodingerCombination hc (hΨ.comp_subgroup_smul _)⟩
             (W.dataVacuum (pairSigns s' s))) := by
-  set u := adelicUnitaryGroup.finitePart E (pairSigns s' s)
-    (onHom E s s' (ofFinite E s k, ofFinite E s' k')) with hu_def
-  have hu : u ∈ integralAdelicUnitaryGroup E (n' × n) :=
-    finitePart_onHom_ofFinite_mem_integralAdelicUnitaryGroup hk hk'
-  -- `u` preserves the box above `S`.
-  have hbox (y : n' × n → 𝔸ᶠ[E]) :
-      (integralBox (K := E) (ι := n' × n) S : Set (n' × n → 𝔸ᶠ[E])).indicator
-        (fun _ ↦ (1 : ℂ)) (u • y) =
-          (integralBox (K := E) (ι := n' × n) S : Set _).indicator (fun _ ↦ 1) y := by
-    classical
-    simp only [Set.indicator_apply, SetLike.mem_coe, Subgroup.smul_def,
-      GeneralLinearGroup.smul_mem_integralBox_iff
-        (mem_integralAdelicUnitaryGroup_iff_mem_range_integralGL.1 hu)]
-  rw [pairWeilRep_ofFinite_realIntegrated, pairWeilRep_apply,
-    W.dataWeilRep_schrodingerOp h₄ h₇ hc hΨ, map_smul, ← hu_def]
-  have hname {f₁ f₂ : (n' × n → 𝔸ᶠ[E]) → ℂ}
-      (h₁ : f₁ ∈ LinearMap.range (W.schrodingerCombination S))
-      (h₂ : f₂ ∈ LinearMap.range (W.schrodingerCombination S)) (h : f₁ = f₂) :
-      W.schrodingerOp (pairSigns s' s) hc ⟨f₁, h₁⟩ =
-        W.schrodingerOp (pairSigns s' s) hc ⟨f₂, h₂⟩ :=
-    congrArg _ (Subtype.ext h)
-  rw [hname _ (W.mem_range_schrodingerCombination hc (by
-      simpa only [OpenAddSubgroup.coe_toAddSubgroup] using isSchwartzBruhatAbove_integralBox S))
-      (funext hbox), schrodingerOp_indicator, projOn_dataVacuum,
-    ← ofFinite_finitePart_onHom_ofFinite,
-    W.dataWeilRep_ofFinite_dataVacuum_eq_self_of_mem_integralAdelicUnitaryGroup h₄ h₇ hu]
+  have hω : W.dataWeilRep (pairSigns s' s) h₄ h₇ (onHom E s s' (ofFinite E s k, ofFinite E s' k')) =
+      W.dataWeilRep (pairSigns s' s) h₄ h₇ (ofFinite E (pairSigns s' s)
+        (adelicUnitaryGroup.finitePart E (pairSigns s' s)
+          (onHom E s s' (ofFinite E s k, ofFinite E s' k')))) := by
+    rw [ofFinite_finitePart_onHom_ofFinite]
+  rw [pairWeilRep_ofFinite_realIntegrated, pairWeilRep_apply, hω,
+    W.dataWeilRep_ofFinite_schrodingerOp_dataVacuum h₄ h₇ hc hΨ
+      (finitePart_onHom_ofFinite_mem_integralAdelicUnitaryGroup hk hk'), map_smul]
 
 /-- **Finite points supported on `S ∪ conj S` act on named data through the function**: for `k`,
 `k′` supported on `S ∪ conj S`, `Ψ` Schwartz–Bruhat above `S` and any datum `f`,
