@@ -17,6 +17,7 @@ import TauCeti.FieldTheory.FunctionField.PlaneCurve.Basic
 import TauCeti.FieldTheory.FunctionField.Radical.Infinity
 import TauCeti.FieldTheory.IsSepClosed
 import TauCeti.FieldTheory.Kummer.Dihedral
+import TauCeti.FieldTheory.PurelyInseparable.PerfectClosure
 import TauCeti.FieldTheory.RatFunc.Valuation
 
 /-!
@@ -117,12 +118,12 @@ Rosenlicht coordinates on the subfield `k(x, y)` that they generate. -/
 theorem adjoin {k E : Type*} [Field k] [Field E] [Algebra k E] {p : ℕ} {a : k} {x y : E}
     (hx : Transcendental k x) (hxy : y ^ p - y = algebraMap k E a * x ^ p) :
     IsRosenlichtCoordinates k p a
-      (⟨x, IntermediateField.subset_adjoin k _ (by simp)⟩ : k⟮x, y⟯)
-      ⟨y, IntermediateField.subset_adjoin k _ (by simp)⟩ where
+      (IntermediateField.AdjoinPair.gen₁ k x y) (IntermediateField.AdjoinPair.gen₂ k x y) where
   transcendental_x := (transcendental_algebraMap_iff (algebraMap k⟮x, y⟯ E).injective).mp hx
   adjoin_eq_top := by
     refine IntermediateField.lift_injective _ ?_
     rw [IntermediateField.lift_adjoin, IntermediateField.lift_top, Set.image_pair]
+    rfl
   equation := Subtype.ext hxy
 
 /-! ### The second affine chart `v ^ (p - 1) = 1 - a s ^ p` -/
@@ -202,8 +203,8 @@ private theorem adjoin_inv_div_eq_top (hy : y ≠ 0) : k⟮y⁻¹, x / y⟯ = �
   refine top_le_iff.mp ?_
   rw [← h.adjoin_eq_top, IntermediateField.adjoin_le_iff, Set.insert_subset_iff,
     Set.singleton_subset_iff]
-  have hv : y⁻¹ ∈ k⟮y⁻¹, x / y⟯ := IntermediateField.subset_adjoin _ _ (by simp)
-  have hs : x / y ∈ k⟮y⁻¹, x / y⟯ := IntermediateField.subset_adjoin _ _ (by simp)
+  have hv := IntermediateField.mem_adjoin_pair_left k y⁻¹ (x / y)
+  have hs := IntermediateField.mem_adjoin_pair_right k y⁻¹ (x / y)
   refine ⟨?_, ?_⟩
   · have := mul_mem hs (inv_mem hv)
     rwa [inv_inv, div_mul_cancel₀ x hy] at this
@@ -412,10 +413,10 @@ private theorem false_of_forall_finite_algEquiv {p : ℕ} [hp : Fact p.Prime] (h
     apply constantCompositum_eq_top_of_X_mem
     have hx : x ∈ constantCompositum k⟮x, y⟯ K (RatFunc K) :=
       (constantCompositum k⟮x, y⟯ K (RatFunc K)).algebraMap_mem
-        (⟨x, IntermediateField.subset_adjoin k _ (by simp)⟩ : k⟮x, y⟯)
+        (IntermediateField.AdjoinPair.gen₁ k x y)
     have hy : y ∈ constantCompositum k⟮x, y⟯ K (RatFunc K) :=
       (constantCompositum k⟮x, y⟯ K (RatFunc K)).algebraMap_mem
-        (⟨y, IntermediateField.subset_adjoin k _ (by simp)⟩ : k⟮x, y⟯)
+        (IntermediateField.AdjoinPair.gen₂ k x y)
     -- `w = y - b x`.
     have : w = y - algebraMap K (RatFunc K) b * x := by
       rw [← mul_assoc, ← map_mul, mul_inv_cancel₀ hb0, map_one, one_mul, sub_sub_cancel]
@@ -442,6 +443,6 @@ theorem not_forall_finite_algEquiv_of_two_le_genus :
   refine false_of_forall_finite_algEquiv le_rfl (SeparableClosure L)
     (AlgebraicClosure (SeparableClosure L)) (a := algebraMap L _ RatFunc.X) ?_
     fun F F' ↦ H _ _ F F'
-  exact ratFunc_pow_ne_algebraMap_X
+  exact pow_ne_algebraMap_of_isSeparable 5 (ratFunc_pow_ne_X (by norm_num))
 
 end TauCeti

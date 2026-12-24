@@ -155,11 +155,7 @@ theorem _root_.Polynomial.natDegree_one_sub_C_mul_le {S : Type*} [Ring S] (a : S
 /-- The polynomial `1 - a X ^ n` has degree `n` when `a ≠ 0`, including `n = 0`. -/
 theorem _root_.Polynomial.natDegree_one_sub_C_mul_X_pow {S : Type*} [Ring S] {a : S}
     (ha : a ≠ 0) (n : ℕ) : (1 - C a * X ^ n).natDegree = n := by
-  rcases n with _ | n
-  · rw [pow_zero, mul_one, ← C_1, ← C_sub, natDegree_C]
-  · rw [sub_eq_neg_add, natDegree_add_eq_left_of_natDegree_lt] <;>
-      rw [natDegree_neg, natDegree_C_mul_X_pow _ a ha]
-    simp
+  rw [natDegree_sub, ← C_1, natDegree_sub_C, natDegree_C_mul_X_pow n a ha]
 
 /-- The linear polynomial `1 - t X` has degree at most one. -/
 theorem _root_.Polynomial.natDegree_one_sub_C_mul_X_le {S : Type*} [Ring S] (t : S) :
