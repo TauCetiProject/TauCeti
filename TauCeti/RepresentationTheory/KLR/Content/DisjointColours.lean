@@ -110,7 +110,8 @@ theorem concatIdempotent_mul_psi_prod_mul_concatIdempotent
     Equiv.Perm.coe_one]
 
 /-- **Concatenation of fixed-content algebras is injective**, for all contents `β` and `ν`. -/
-theorem contentConcat_injective (P : Parameters A k) (n m : ℕ) (β ν : I →₀ ℕ) : Function.Injective (contentConcat P n m β ν) := by
+theorem contentConcat_injective (P : Parameters A k) (n m : ℕ) (β ν : I →₀ ℕ) :
+    Function.Injective (contentConcat P n m β ν) := by
   intro s t hst
   have h := congrArg (fun x ↦ x.val.val) hst
   simp only [val_val_contentConcat] at h

@@ -204,7 +204,8 @@ theorem exists_unit_psi_prod_mul_psi_prod_reverse {ω : List (Fin (n - 1))}
         psi r * e ((l ∘ w.symm) ∘ transposition r) := by
       rw [e_mul_psi, transposition_eq_swap, mk_eq_strand, mk_eq_strandSucc]
     refine ⟨t * c, ?_, ?_⟩
-    · calc _ = (ω.map psi).reverse.prod * (psi r * psi r * (e (l ∘ w.symm) * (ω.map psi).prod)) := by
+    · calc _ = (ω.map psi).reverse.prod *
+            (psi r * psi r * (e (l ∘ w.symm) * (ω.map psi).prod)) := by
             simp only [hcomm, List.map_cons, List.reverse_cons, List.prod_append, List.prod_cons,
               List.prod_nil, mul_one, mul_assoc]
         _ = _ := by
@@ -299,14 +300,14 @@ private theorem exists_row (h : ∀ c ∈ β.support, ∀ d ∈ ν.support, A.ca
     refine Finset.sum_congr rfl fun i hi ↦ Finset.sum_congr rfl fun j hj ↦ ?_
     replace hi := (Finset.mem_filter.mp hi).2
     replace hj := (Finset.mem_filter.mp hj).2
-    rw [hrev, mul_assoc, ← mul_assoc (e _), hfwd, mul_assoc, e_append_mul_concatIdempotent, ite_eq_left ⟨hi, hj⟩,
-      ← mul_assoc, (hc i j hi hj).1, smul_smul, Units.inv_mul, one_smul]
+    rw [hrev, mul_assoc, ← mul_assoc (e _), hfwd, mul_assoc, e_append_mul_concatIdempotent,
+      ite_eq_left ⟨hi, hj⟩, ← mul_assoc, (hc i j hi hj).1, smul_smul, Units.inv_mul, one_smul]
   · simp only [Finset.mul_sum, mul_smul_comm]
     refine Finset.sum_congr rfl fun i hi ↦ Finset.sum_congr rfl fun j hj ↦ ?_
     replace hi := (Finset.mem_filter.mp hi).2
     replace hj := (Finset.mem_filter.mp hj).2
-    rw [mul_assoc, ← mul_assoc (concatIdempotent P n m β ν), concatIdempotent_mul_e_append, ite_eq_left ⟨hi, hj⟩, hrev,
-      ← mul_assoc, (hc i j hi hj).2, smul_smul, Units.inv_mul, one_smul]
+    rw [mul_assoc, ← mul_assoc (concatIdempotent P n m β ν), concatIdempotent_mul_e_append,
+      ite_eq_left ⟨hi, hj⟩, hrev, ← mul_assoc, (hc i j hi hj).2, smul_smul, Units.inv_mul, one_smul]
 
 /-- For disjoint contents, `e((ij) ∘ u⁻¹) ψ_ω e(β, ν)` vanishes unless `ω` is a word of the shuffle
 `u`, in which case it is `ψ_ω e(ij)`. -/

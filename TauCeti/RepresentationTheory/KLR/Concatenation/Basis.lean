@@ -23,8 +23,8 @@ linear (`TauCeti.KLR.QuiverHeckeAlgebra.shuffleConcatEquiv_symm_mul_concat`), so
 `c = e_ν ⊗ e_ν′`, with `ι(c) = e(ν, ν′)`, this is the all-content form of the freeness of
 `R(ν + ν′)e(ν, ν′)` over `R(ν) ⊗ R(ν′)` on the `ψ_û e(ν, ν′)`, the input for exactness of
 induction. This is the ungraded right-module counterpart of Khovanov–Lauda, Proposition 2.16,
-which is stated for the left modules `e(ν, ν′)R(ν + ν′)`. The coordinate at `u = 1` shows that `ι` is
-injective (`TauCeti.KLR.QuiverHeckeAlgebra.concat_injective`).
+which is stated for the left modules `e(ν, ν′)R(ν + ν′)`. The coordinate at `u = 1` shows that
+`ι` is injective (`TauCeti.KLR.QuiverHeckeAlgebra.concat_injective`).
 
 Reflecting diagrams horizontally (`TauCeti.KLR.QuiverHeckeAlgebra.reverseOpEquiv`), which
 reverses products of crossings and reflects both factors of a concatenation, gives the left-module
