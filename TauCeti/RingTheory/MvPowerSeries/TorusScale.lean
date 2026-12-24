@@ -250,9 +250,10 @@ end CommSemiring
 variable {σ R : Type*} [CommRing R]
 
 /-- **Integrality of a cocycle.** In finitely many variables, let `F` be a normalized multiplicative
-cocycle for the `q`-shifts, that is `F (a + b) = F a * σ^a (F b)` and `F 0 = 1`, with `1 - F e_j = s_j * F (v_j)` at every unit vector `e_j`, where
-the series `s_j` have no constant term. Then all coefficients of all `F a` lie in every subring that
-contains `q`, `q⁻¹` and the coefficients of the `s_j`. Negative entries of `a` are included. -/
+cocycle for the `q`-shifts, that is `F (a + b) = F a * σ^a (F b)` and `F 0 = 1`, with
+`1 - F e_j = s_j * F (v_j)` at every unit vector `e_j`, where the series `s_j` have no constant
+term. Then all coefficients of all `F a` lie in every subring that contains `q`, `q⁻¹` and the
+coefficients of the `s_j`. Negative entries of `a` are included. -/
 theorem coeff_mem_of_torusScale_cocycle [Finite σ] [DecidableEq σ] {S : Subring R} {q : Rˣ}
     (hq : (q : R) ∈ S) (hq' : ((q⁻¹ : Rˣ) : R) ∈ S) {s : σ → MvPowerSeries σ R} {v : σ → σ → ℤ}
     (hs0 : ∀ j, constantCoeff (s j) = 0) (hs : ∀ j n, coeff n (s j) ∈ S)

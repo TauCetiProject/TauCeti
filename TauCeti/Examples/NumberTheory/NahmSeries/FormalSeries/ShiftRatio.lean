@@ -22,11 +22,11 @@ import Mathlib.Tactic.FinCases
 
 ## Main results
 
-* `TauCeti.Examples.nahmShiftRatio_zero_left_single`,
-  `TauCeti.Examples.nahmShiftRatio_zero_left_neg_single_mul`,
-  `TauCeti.Examples.nahmShiftRatio_zero_left_two_nsmul_single`: the case `A = 0`.
-* `TauCeti.Examples.nahmShiftRatio_one_left_single_mul`,
-  `TauCeti.Examples.nahmShiftRatio_one_left_two_nsmul_single_mul`: the case `A = 1`.
+* `TauCeti.Examples.nahmShiftRatio_isSymm_zero_single`,
+  `TauCeti.Examples.nahmShiftRatio_isSymm_zero_neg_single_mul`,
+  `TauCeti.Examples.nahmShiftRatio_isSymm_zero_two_nsmul_single`: the case `A = 0`.
+* `TauCeti.Examples.nahmShiftRatio_isSymm_one_single_mul`,
+  `TauCeti.Examples.nahmShiftRatio_isSymm_one_two_nsmul_single_mul`: the case `A = 1`.
 * `TauCeti.Examples.coeff_nahmShiftRatio_two_one_one_one`: the mixed coefficient.
 -/
 
@@ -39,7 +39,7 @@ namespace TauCeti.Examples
 variable {ι R : Type*} [DecidableEq ι] [Finite ι] [CommRing R]
 
 /-- For `A = 0` the shift ratio at a unit vector is `1 - t j`. -/
-theorem nahmShiftRatio_zero_left_single (q : Rˣ) (j : ι) :
+theorem nahmShiftRatio_isSymm_zero_single (q : Rˣ) (j : ι) :
     (isSymm_zero : (0 : Matrix ι ι ℤ).IsSymm).nahmShiftRatio q (Pi.single j 1) = 1 - X j := by
   have h := (isSymm_zero : (0 : Matrix ι ι ℤ).IsSymm).one_sub_nahmShiftRatio_single q j
   have hcol : (0 : Matrix ι ι ℤ).col j = 0 := by ext; simp
@@ -49,26 +49,26 @@ theorem nahmShiftRatio_zero_left_single (q : Rˣ) (j : ι) :
 
 /-- For `A = 0` the shift ratio at the negative of a unit vector is the inverse of
 `1 - q⁻¹ * t j`. -/
-theorem nahmShiftRatio_zero_left_neg_single_mul (q : Rˣ) (j : ι) :
+theorem nahmShiftRatio_isSymm_zero_neg_single_mul (q : Rˣ) (j : ι) :
     (isSymm_zero : (0 : Matrix ι ι ℤ).IsSymm).nahmShiftRatio q (-Pi.single j 1) *
       (1 - C ((q⁻¹ : Rˣ) : R) * X j) = 1 := by
   have h := (isSymm_zero : (0 : Matrix ι ι ℤ).IsSymm).nahmShiftRatio_mul_torusScale_neg q
     (-Pi.single j 1)
-  rw [neg_neg, nahmShiftRatio_zero_left_single, map_sub, map_one, torusScale_X] at h
+  rw [neg_neg, nahmShiftRatio_isSymm_zero_single, map_sub, map_one, torusScale_X] at h
   simpa using h
 
 /-- For `A = 0` and `q = -1` the orbit of length `2` is `1 - t j ^ 2`. -/
-theorem nahmShiftRatio_zero_left_two_nsmul_single (j : ι) :
+theorem nahmShiftRatio_isSymm_zero_two_nsmul_single (j : ι) :
     (isSymm_zero : (0 : Matrix ι ι ℤ).IsSymm).nahmShiftRatio (-1 : Rˣ) (2 • Pi.single j 1) =
       1 - X j ^ 2 := by
   rw [IsSymm.nahmShiftRatio_nsmul, Finset.prod_range_succ, Finset.prod_range_one,
-    nahmShiftRatio_zero_left_single]
+    nahmShiftRatio_isSymm_zero_single]
   simp only [zero_smul, torusScale_zero, RingHom.id_apply, one_smul, map_sub, map_one, torusScale_X,
     Pi.single_eq_same, zpow_one, Units.val_neg, Units.val_one, map_neg]
   ring
 
 /-- For `A = 1` the shift ratio at a unit vector is the inverse of `1 - q * t j`. -/
-theorem nahmShiftRatio_one_left_single_mul (q : Rˣ) (j : ι) :
+theorem nahmShiftRatio_isSymm_one_single_mul (q : Rˣ) (j : ι) :
     (isSymm_one : (1 : Matrix ι ι ℤ).IsSymm).nahmShiftRatio q (Pi.single j 1) *
       (1 - C (q : R) * X j) = 1 := by
   have h := (isSymm_one : (1 : Matrix ι ι ℤ).IsSymm).one_sub_nahmShiftRatio_single q j
@@ -79,10 +79,10 @@ theorem nahmShiftRatio_one_left_single_mul (q : Rˣ) (j : ι) :
   linear_combination -h
 
 /-- For `A = 1` and `q = -1` the orbit of length `2` is the inverse of `1 - t j ^ 2`. -/
-theorem nahmShiftRatio_one_left_two_nsmul_single_mul (j : ι) :
+theorem nahmShiftRatio_isSymm_one_two_nsmul_single_mul (j : ι) :
     (isSymm_one : (1 : Matrix ι ι ℤ).IsSymm).nahmShiftRatio (-1 : Rˣ) (2 • Pi.single j 1) *
       (1 - X j ^ 2) = 1 := by
-  have h := nahmShiftRatio_one_left_single_mul (-1 : Rˣ) j
+  have h := nahmShiftRatio_isSymm_one_single_mul (-1 : Rˣ) j
   have h' := congrArg (torusScale (-1 : Rˣ) (Pi.single j 1)) h
   rw [IsSymm.nahmShiftRatio_nsmul, Finset.prod_range_succ, Finset.prod_range_one]
   simp only [map_mul, map_sub, map_one, torusScale_X, Pi.single_eq_same, zpow_one,

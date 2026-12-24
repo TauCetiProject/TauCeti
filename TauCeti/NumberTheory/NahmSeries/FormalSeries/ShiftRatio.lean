@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.NahmSeries.Equations
 public import TauCeti.NumberTheory.NahmSeries.FormalSeries.Basic
 public import TauCeti.RingTheory.Polynomial.GaussianBinomial.Basic
 public import Mathlib.RingTheory.MvPowerSeries.Expand
+import Mathlib.RingTheory.Polynomial.Cyclotomic.Roots
 import TauCeti.Algebra.Group.FreeAbelianCharacter
 import TauCeti.Algebra.Group.Pow
 import TauCeti.Algebra.Group.Units.Basic
@@ -40,10 +41,10 @@ The `q`-difference system of `F_A` gives the equations
 They determine the family `R` over every commutative ring, and they show by induction on the degree
 that its coefficients lie in `ℤ[q, q⁻¹]`.
 
-For the values at a root `ζ` of `Φ_m` let `m > 0`. At `q = ζ` the iterated equation loses all its middle terms, since the Gaussian binomials
-`[m k]_ζ` with `0 < k < m` vanish, and the same uniqueness gives `R_{m a}(t, ζ) = R_a(t ^ m, 1)`.
-The units `U_j = R_{m e_j}(t, ζ)` solve the signed Nahm equations with deformation parameters
-`t j ^ m`.
+For the values at a root `ζ` of `Φ_m` let `m > 0`. At `q = ζ` the iterated equation loses all its
+middle terms, since the Gaussian binomials `[m k]_ζ` with `0 < k < m` vanish, and the same
+uniqueness gives `R_{m a}(t, ζ) = R_a(t ^ m, 1)`. The units `U_j = R_{m e_j}(t, ζ)` solve the signed
+Nahm equations with deformation parameters `t j ^ m`.
 
 ## Main definitions
 
@@ -339,6 +340,14 @@ theorem nahmShiftRatio_nsmul_add {m : ℕ} (hq : q ^ m = 1) (a b : ι → ℤ) :
   rw [nsmul_add, nahmShiftRatio_add, torusScale_eq_id fun i ↦ ?_, RingHom.id_apply]
   rw [Pi.smul_apply, nsmul_eq_mul, _root_.zpow_mul, zpow_natCast, hq, _root_.one_zpow]
 
+/-- A unit `q` that is a root of the cyclotomic polynomial `Φ_m` satisfies `q ^ m = 1`. -/
+private theorem pow_eq_one_of_isRoot_cyclotomic {q : Rˣ} {m : ℕ}
+    (hq : (Polynomial.cyclotomic m R).IsRoot (q : R)) : q ^ m = 1 := by
+  rcases eq_or_ne m 0 with rfl | hm
+  · exact pow_zero q
+  · exact Units.ext (by simpa using
+      Polynomial.isRoot_of_unity_of_root_cyclotomic (Nat.mem_divisors_self m hm) hq)
+
 variable {q} in
 /-- At a root `q` of the cyclotomic polynomial `Φ_m`, for instance at a primitive `m`-th root of
 unity in a domain, the shift ratios at `m` times the unit vectors satisfy the equations
@@ -347,12 +356,11 @@ theorem one_sub_nahmShiftRatio_nsmul_single [DecidableEq ι] {m : ℕ}
     (hq : (Polynomial.cyclotomic m R).IsRoot (q : R)) (j : ι) :
     1 - hA.nahmShiftRatio q (m • Pi.single j 1) =
       C (((-1) ^ A j j : Rˣ) : R) * X j ^ m * hA.nahmShiftRatio q (m • A.col j) := by
-  have hqm : q ^ m = 1 := Units.ext (by
-    simpa [sub_eq_zero] using hq.dvd (Polynomial.cyclotomic.dvd_X_pow_sub_one m R))
   have hchoose : q ^ m.choose 2 = (-1) ^ (m + 1) := Units.ext (by
     simpa using pow_choose_two_eq_neg_one_pow_of_isRoot_cyclotomic hq)
   have hbase : (-q) ^ m * q ^ m.choose 2 = -1 := by
-    rw [hchoose, neg_pow, hqm, mul_one, ← pow_add, Odd.neg_one_pow ⟨m, by ring⟩]
+    rw [hchoose, neg_pow, pow_eq_one_of_isRoot_cyclotomic hq, mul_one, ← pow_add,
+      Odd.neg_one_pow ⟨m, by ring⟩]
   have hsign : ((-q) ^ A j j) ^ m * (q ^ A j j) ^ m.choose 2 = (-1) ^ A j j := by
     rw [zpow_pow_eq_of_pow_eq rfl, zpow_pow_eq_of_pow_eq rfl, ← _root_.mul_zpow, hbase]
   obtain _ | m := m
@@ -369,21 +377,20 @@ theorem one_sub_nahmShiftRatio_nsmul_single [DecidableEq ι] {m : ℕ}
 
 variable {q} in
 /-- **Root orbits.** At a root `ζ` of the cyclotomic polynomial `Φ_m` with `m > 0`, for instance at
-a primitive `m`-th root of unity in a domain, `R_{m a}(t, ζ) = R_a(t ^ m, 1)`, where `t ^ m` replaces
-every variable by its `m`-th power. -/
+a primitive `m`-th root of unity in a domain, `R_{m a}(t, ζ) = R_a(t ^ m, 1)`, where `t ^ m`
+replaces every variable by its `m`-th power. -/
 theorem nahmShiftRatio_nsmul_eq_expand {m : ℕ} (hq : (Polynomial.cyclotomic m R).IsRoot (q : R))
     (hm : m ≠ 0) (a : ι → ℤ) :
     hA.nahmShiftRatio q (m • a) = expand m hm (hA.nahmShiftRatio (1 : Rˣ) a) := by
   classical
-  have hqm : q ^ m = 1 := Units.ext (by
-    simpa [sub_eq_zero] using hq.dvd (Polynomial.cyclotomic.dvd_X_pow_sub_one m R))
   refine congrFun (eq_of_torusScale_cocycle (q := (1 : Rˣ))
     (s := fun j ↦ C (((-1) ^ A j j : Rˣ) : R) * X j ^ m) (v := A.col)
     (F := fun a ↦ hA.nahmShiftRatio q (m • a))
     (G := fun a ↦ expand m hm (hA.nahmShiftRatio (1 : Rˣ) a)) (by simp [hm]) (fun a b ↦ ?_)
     (by simp) (one_sub_nahmShiftRatio_nsmul_single hA hq) (fun a b ↦ ?_) (by simp)
     fun j ↦ ?_) a
-  · rw [torusScale_one_left, RingHom.id_apply, nahmShiftRatio_nsmul_add hA hqm]
+  · rw [torusScale_one_left, RingHom.id_apply,
+      nahmShiftRatio_nsmul_add hA (pow_eq_one_of_isRoot_cyclotomic hq)]
   · rw [nahmShiftRatio_add, torusScale_one_left, RingHom.id_apply, map_mul, RingHom.id_apply]
   · rw [← map_one (expand m hm), ← map_sub, one_sub_nahmShiftRatio_single, map_mul, map_mul,
       expand_C, expand_X]
@@ -452,10 +459,8 @@ theorem one_sub_nahmShiftRatio_nsmul_single_eq_prod [DecidableEq ι] {m : ℕ}
   have hs : C (((-1) ^ A j j : Rˣ) : R) = ((nahmSign A j : ℤ) : MvPowerSeries ι R) := by
     rw [nahmSign_apply]
     rcases (A j j).even_or_odd with h | h <;> simp [h.neg_one_zpow]
-  have hqm : q ^ m = 1 := Units.ext (by
-    simpa [sub_eq_zero] using hq.dvd (Polynomial.cyclotomic.dvd_X_pow_sub_one m R))
   rw [one_sub_nahmShiftRatio_nsmul_single hA hq, hs, mul_assoc, ← val_nahmShiftRatioUnit,
-    nahmShiftRatioUnit_nsmul_eq_prod hA hqm]
+    nahmShiftRatioUnit_nsmul_eq_prod hA (pow_eq_one_of_isRoot_cyclotomic hq)]
   simp only [col_apply, hA.apply]
 
 end Fintype
