@@ -27,7 +27,8 @@ are countably many elements of finite order in `G` (`TauCeti.Lie.countable_setOf
 The fixed set of each such `g` has clopen interior, which on the connected manifold `M` is empty
 since `g` acts nontrivially (`TauCeti.interior_fixedBy_eq_empty`), so it is a null set
 (`TauCeti.isNullSet_fixedBy_iff_of_compactSpace`). Hence the points with `𝔤_x ≠ 𝔨` lie in a
-countable union of null sets.
+countable union of null sets, which is null
+(`TauCeti.Lie.isNullSet_biUnion_fixedBy_of_isOfFinOrder`).
 
 For an effective action `𝔨 = 0`, so the action is locally free outside a null set
 (`TauCeti.Lie.isNullSet_setOf_isotropy_ne_bot`). This strengthens the density of the locally free
@@ -40,6 +41,8 @@ at any other point an element of finite order fixes it and moves another point.
 
 ## Main results
 
+* `TauCeti.Lie.isNullSet_biUnion_fixedBy_of_isOfFinOrder`: the fixed sets of elements of finite
+  order with empty interior have null union.
 * `TauCeti.Lie.isNullSet_setOf_isotropy_ne_ker`: the points whose isotropy algebra is not the
   kernel of the infinitesimal action form a null set.
 * `TauCeti.Lie.isNullSet_setOf_isotropy_ne_bot`: for an effective action, the points with
@@ -76,21 +79,32 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 
 include I in
 variable (I) in
-/-- The fixed sets of the elements of finite order of a compact commutative Lie group that act
-nontrivially on a connected manifold have null union: there are countably many such elements, and
-each fixed set has empty interior. -/
-private theorem isNullSet_iUnion_fixedBy_isOfFinOrder [CompactSpace G] [IsMulCommutative G]
-    [PreconnectedSpace M] :
-    IsNullSet I' (⋃ g ∈ {g : G | IsOfFinOrder g ∧ ∃ y : M, g • y ≠ y}, fixedBy M g) := by
+/-- **Fixed sets of elements of finite order with empty interior have null union.** For a smooth
+action of a compact commutative Lie group on a Hausdorff σ-compact manifold without boundary, let
+`S` be a set of elements of finite order whose fixed sets have empty interior. Then the union of
+these fixed sets is null: there are countably many elements of finite order, and each of the fixed
+sets is null. -/
+theorem isNullSet_biUnion_fixedBy_of_isOfFinOrder [CompactSpace G] [IsMulCommutative G]
+    {S : Set G} (hS : ∀ g ∈ S, IsOfFinOrder g) (h : ∀ g ∈ S, interior (fixedBy M g) = ∅) :
+    IsNullSet I' (⋃ g ∈ S, fixedBy M g) := by
   have : T2Space G := I.t2Space_of_lieGroup ∞
   have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
   have : CompleteSpace E' := FiniteDimensional.completeSpace ℝ E'
-  have hS : {g : G | IsOfFinOrder g ∧ ∃ y : M, g • y ≠ y}.Countable :=
-    (countable_setOf_isOfFinOrder I).mono fun _ hg ↦ hg.1
-  refine IsNullSet.biUnion (s := fun g : G ↦ fixedBy M g) hS fun g hg ↦ ?_
+  refine IsNullSet.biUnion (s := fun g : G ↦ fixedBy M g)
+    ((countable_setOf_isOfFinOrder I).mono fun g hg ↦ hS g hg) fun g hg ↦ ?_
   rw [isNullSet_fixedBy_iff_of_compactSpace I g]
-  exact interior_fixedBy_eq_empty hg.1 hg.2
-    ((ContMDiffSMul.contMDiff_const_smul (I := I) (I' := I') (n := ∞) g).of_le ENat.LEInfty.out)
+  exact h g hg
+
+include I in
+variable (I) in
+/-- The fixed sets of the elements of finite order of a compact commutative Lie group that act
+nontrivially on a connected manifold have null union, since each fixed set has empty interior. -/
+private theorem isNullSet_iUnion_fixedBy_isOfFinOrder [CompactSpace G] [IsMulCommutative G]
+    [PreconnectedSpace M] :
+    IsNullSet I' (⋃ g ∈ {g : G | IsOfFinOrder g ∧ ∃ y : M, g • y ≠ y}, fixedBy M g) :=
+  isNullSet_biUnion_fixedBy_of_isOfFinOrder I (fun _ hg ↦ hg.1) fun g hg ↦
+    interior_fixedBy_eq_empty hg.1 hg.2
+      ((ContMDiffSMul.contMDiff_const_smul (I := I) (I' := I') (n := ∞) g).of_le ENat.LEInfty.out)
 
 /-- **The generic isotropy algebra is the kernel of the infinitesimal action.** For a smooth
 action of a compact commutative Lie group, such as a torus, on a connected Hausdorff σ-compact

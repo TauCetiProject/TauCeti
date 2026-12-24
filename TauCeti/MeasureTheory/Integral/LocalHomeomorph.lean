@@ -34,8 +34,6 @@ formulas glue by `MeasureTheory.tsum_fiber_comparison_of_forall_mem_exists_isOpe
   fibre sums.
 * `MeasurableEmbedding.setLIntegral_eq_lintegral_tsum_fiber_of_domRestrict`: the same over a
   measurable set on which `f` restricts to a measurable embedding matching the measures.
-* `MeasurableEmbedding.measurable_tsum_fiber_of_domRestrict`: the fibre sums over such a set are
-  measurable.
 -/
 
 public section
@@ -44,15 +42,6 @@ open Filter Function MeasureTheory Set Topology
 open scoped ENNReal
 
 variable {X Y : Type*} [MeasurableSpace X] [MeasurableSpace Y]
-
-/-- If `f` restricts to a measurable embedding of the set `D`, then the sums over the fibres of
-`f` in `D` of a measurable function `g : X → [0, ∞]` form a measurable function. -/
-theorem MeasurableEmbedding.measurable_tsum_fiber_of_domRestrict {f : X → Y} {D : Set X}
-    (hf : MeasurableEmbedding (D.domRestrict f)) {g : X → ℝ≥0∞} (hg : Measurable g) :
-    Measurable fun y ↦ ∑' x : ↥(D ∩ f ⁻¹' {y}), g x := by
-  -- The fibre sum over `D` is `g` read on `f '' D` and extended by `0`.
-  rw [funext ((injOn_iff_injective.2 hf.injective).tsum_fiber_eq_extend g)]
-  exact hf.measurable_extend (hg.comp measurable_subtypeVal) measurable_zero
 
 /-- **Change of variables on one sheet.** If `f` restricts to a measurable embedding of the
 measurable set `D`, on whose measurable subsets `μ s = ν (f '' s)`, then the integral of `g` over

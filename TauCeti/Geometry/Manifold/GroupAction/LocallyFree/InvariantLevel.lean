@@ -34,7 +34,8 @@ effective, `g = 1`.
 For commutative `G` it follows that `G` acts freely almost everywhere on `Z`: every nontrivial
 stabilizer contains one of the countably many elements `g ≠ 1` of finite order
 (`TauCeti.Lie.exists_isOfFinOrder_ne_one_smul_eq_of_stabilizer_ne_bot`), and the fixed set
-of `g` in `Z` has empty interior, so it is null. For `Z = M` and constant `f` this is
+of `g` in `Z` has empty interior, so these fixed sets have null union
+(`TauCeti.Lie.isNullSet_biUnion_fixedBy_of_isOfFinOrder`). For `Z = M` and constant `f` this is
 `TauCeti.Lie.isNullSet_setOf_stabilizer_ne_bot`; the level is itself null in `M`, so the statement
 on the level does not follow from the one on `M`.
 
@@ -173,17 +174,10 @@ theorem isNullSet_setOf_stabilizer_ne_bot_of_ker_mfderiv_le_range [IsMulCommutat
     (hf : ∀ z, MDifferentiableAt I' IP f (i z)) (hi : MDifferentiable IZ I' i)
     (hker : ∀ z, (mfderiv I' IP f (i z)).ker ≤ (mfderiv IZ I' i z).range) :
     IsNullSet IZ {z : Z | stabilizer G z ≠ ⊥} := by
-  have : T2Space G := I.t2Space_of_lieGroup ∞
-  have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
-  have : ContinuousSMul G M := ContMDiffSMul.continuousSMul (I := I) (I' := I') ∞
-  have : CompleteSpace E' := FiniteDimensional.completeSpace ℝ E'
-  have hS : {g : G | IsOfFinOrder g ∧ g ≠ 1}.Countable :=
-    (countable_setOf_isOfFinOrder I).mono fun _ hg ↦ hg.1
-  refine (IsNullSet.biUnion (I := IZ) (s := fun g : G ↦ fixedBy Z g) hS fun g hg ↦ ?_).mono
-    fun z hz ↦ ?_
+  refine (isNullSet_biUnion_fixedBy_of_isOfFinOrder I (M := Z)
+    (S := {g : G | IsOfFinOrder g ∧ g ≠ 1}) (fun _ hg ↦ hg.1) fun g hg ↦ ?_).mono fun z hz ↦ ?_
   · -- An element fixing a neighbourhood in `Z` is `1`, so the fixed sets have empty interior.
-    rw [isNullSet_fixedBy_iff_of_compactSpace I g, eq_empty_iff_forall_notMem]
-    intro z hz
+    refine eq_empty_iff_forall_notMem.2 fun z hz ↦ ?_
     refine hg.2 (eq_one_of_eventually_smul_eq_of_ker_mfderiv_le_range I (hfg g) (hf z)
       (hi z) (hker z) ?_)
     filter_upwards [mem_interior_iff_mem_nhds.1 hz] with z' hz'
