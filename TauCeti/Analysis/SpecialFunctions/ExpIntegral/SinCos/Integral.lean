@@ -446,6 +446,11 @@ theorem sinIntegralTail_zero : sinIntegralTail 0 = -(π / 2) := by
 theorem sinIntegral_neg (z : ℂ) : sinIntegral (-z) = -sinIntegral z := by
   simp only [sinIntegral_def, neg_mul, Complex.sin_neg, neg_div, intervalIntegral.integral_neg]
 
+/-- Reflection of the shifted sine integral across the origin. -/
+theorem sinIntegralTail_neg (z : ℂ) : sinIntegralTail (-z) = -sinIntegralTail z - π := by
+  rw [sinIntegralTail_def, sinIntegralTail_def, sinIntegral_neg]
+  ring
+
 /-- `Cin` is even. -/
 @[simp]
 theorem cosIntegralCin_neg (z : ℂ) : cosIntegralCin (-z) = cosIntegralCin z := by
@@ -720,6 +725,30 @@ theorem cosIntegral_neg_eq_add_pi_mul_I {z : ℂ} (hz : z.im < 0 ∨ z.im = 0 �
   rw [neg_neg] at h
   rw [h]
   ring
+
+/-- `Ci(−x + iy) → Ci(x) + πi` as `y → 0+`. -/
+theorem tendsto_cosIntegral_neg_add_mul_I {x : ℝ} (hx : 0 < x) :
+    Tendsto (fun y : ℝ ↦ cosIntegral (-x + y * I)) (𝓝[>] 0) (𝓝 (cosIntegral x + π * I)) := by
+  have hp : Tendsto (fun y : ℝ ↦ (x - y * I : ℂ)) (𝓝[>] 0) (𝓝 (x : ℂ)) := by
+    simpa using (show Continuous (fun y : ℝ ↦ (x - y * I : ℂ)) by fun_prop).continuousWithinAt
+      (s := Ioi 0) (x := 0) |>.tendsto
+  have hc := (hasDerivAt_cosIntegral (ofReal_mem_slitPlane.2 hx)).continuousAt.tendsto.comp hp
+  refine (hc.add_const (π * I)).congr' ?_
+  filter_upwards [self_mem_nhdsWithin] with y hy
+  rw [Function.comp_apply, show (-x + y * I : ℂ) = -(x - y * I) by ring,
+    cosIntegral_neg_eq_add_pi_mul_I (Or.inl (by simpa using (mem_Ioi.1 hy)))]
+
+/-- `Ci(−x − iy) → Ci(x) − πi` as `y → 0+`. -/
+theorem tendsto_cosIntegral_neg_sub_mul_I {x : ℝ} (hx : 0 < x) :
+    Tendsto (fun y : ℝ ↦ cosIntegral (-x - y * I)) (𝓝[>] 0) (𝓝 (cosIntegral x - π * I)) := by
+  have hp : Tendsto (fun y : ℝ ↦ (x + y * I : ℂ)) (𝓝[>] 0) (𝓝 (x : ℂ)) := by
+    simpa using (show Continuous (fun y : ℝ ↦ (x + y * I : ℂ)) by fun_prop).continuousWithinAt
+      (s := Ioi 0) (x := 0) |>.tendsto
+  have hc := (hasDerivAt_cosIntegral (ofReal_mem_slitPlane.2 hx)).continuousAt.tendsto.comp hp
+  refine (hc.sub_const (π * I)).congr' ?_
+  filter_upwards [self_mem_nhdsWithin] with y hy
+  rw [Function.comp_apply, show (-x - y * I : ℂ) = -(x + y * I) by ring,
+    cosIntegral_neg_eq_sub_pi_mul_I (Or.inl (by simpa using (mem_Ioi.1 hy)))]
 
 /-- **DLMF 6.4.5** on the principal branch: `Chi(−z) = Chi(z) − πi` for `z` in the open upper
 half-plane or on the negative real axis. -/
