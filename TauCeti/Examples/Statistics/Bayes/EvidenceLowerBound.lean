@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Statistics.Bayes.EvidenceLowerBound.Bool
-public import Mathlib.MeasureTheory.Measure.Count
+public import Mathlib.Probability.Distributions.Bernoulli
+public import Mathlib.Probability.UniformOn
 import TauCeti.InformationTheory.KullbackLeibler.Finite
 
 /-!
@@ -24,9 +25,11 @@ is `p(Z) = 1`, the posterior is `p` itself and the weights are `1/2` and `3/2`. 
 `q` and the relative entropy of `q` from the posterior are `(1/2) log (3/4)` and
 `(1/2) log (4/3)`; for `r = δ₁` they are `log (3/4)` and `log (4/3)`.
 
-*Which hypotheses are needed.* The theorems on the bounds assume `k ≥ 1`, `q ≪ p`, and, for the
-convergence and strict increase, `p ≪ q`; the evidence lower bound identity assumes `r ≪ p`. With
-Lean's junk value `Real.log 0 = 0`:
+*Which hypotheses are needed.* The upper bound and monotonicity of the bounds
+(`MeasureTheory.Measure.iwElbo_le_log`, `MeasureTheory.Measure.monotoneOn_iwElbo`) assume `k ≥ 1`
+and `q ≪ p`; convergence to `log p(Z)` and strict increase can fail without `p ≪ q`. The equality
+case of the evidence lower bound (`MeasureTheory.Measure.elbo_eq_log_iff`) and finiteness of the
+relative entropy need `r ≪ p`. With Lean's junk value `Real.log 0 = 0`:
 
 * `k ≥ 1`: for `p = q / 2`, `L_1 = log (1/2) < 0 = L_0`.
 * `q ≪ p`: for `p = δ₁`, `L_1 = (1/2) log 2 > 0 = log p(Z)` and `L_2 = (1/4) log 2 < L_1`; for
@@ -34,7 +37,8 @@ Lean's junk value `Real.log 0 = 0`:
 * `p ≪ q`: for `q = δ₀` and `p = δ₀ + δ₁`, `L_k = 0 < log 2 = log p(Z)` for every `k`, and `q`
   is not the posterior although the weight is constant.
 * `r ≪ p`: for `p = δ₀` and `r = δ₁`, `elbo p r = 0 = log p(Z)` although `r` is not the
-  posterior, and the relative entropy of `r` from the posterior is infinite.
+  posterior, and the relative entropy of `r` from the posterior is infinite. The real-valued
+  identity still holds here, but only through the junk value `∞.toReal = 0`.
 
 When `q` is the posterior the weight is the constant `p(Z)` and `L_k = log p(Z)` for every
 `k ≥ 1`: this is checked for `p = q`, `p = 3 q`, and `p = q / 2` with `q = (1/4, 3/4)`.
@@ -53,29 +57,31 @@ open scoped ENNReal
 namespace TauCeti.Examples.EvidenceLowerBound
 
 /-- The uniform proposal `q = (1/2, 1/2)` on `Bool`. -/
-noncomputable def uniformProposal : Measure Bool := (2⁻¹ : ℝ≥0∞) • count
+noncomputable def uniformProposal : Measure Bool := ProbabilityTheory.uniformOn Set.univ
 
-/-- The model `p = (1/4, 3/4)` of the running example: the masses of `false` and `true`. -/
+/-- The model `p = (1/4, 3/4)` of the running example: the Bernoulli law giving `true` the mass
+`3/4` and `false` the mass `1/4`. -/
 noncomputable def runningModel : Measure Bool :=
-  (4⁻¹ : ℝ≥0∞) • dirac false + (3 / 4 : ℝ≥0∞) • dirac true
+  ProbabilityTheory.bernoulliMeasure true false ⟨3 / 4, by norm_num, by norm_num⟩
 
-instance : IsProbabilityMeasure uniformProposal := by
-  constructor
-  rw [uniformProposal, smul_apply, count_univ]
-  simp [ENNReal.inv_mul_cancel]
+instance : IsProbabilityMeasure uniformProposal :=
+  inferInstanceAs (IsProbabilityMeasure (ProbabilityTheory.uniformOn Set.univ))
 
-instance : IsProbabilityMeasure runningModel := by
-  constructor
-  rw [← ENNReal.toReal_eq_one_iff]
-  simp [runningModel, ENNReal.toReal_add]
-  norm_num
+instance : IsProbabilityMeasure runningModel :=
+  inferInstanceAs (IsProbabilityMeasure (ProbabilityTheory.bernoulliMeasure _ _ _))
 
-private theorem measureReal_uniformProposal_singleton (b : Bool) :
+private theorem uniformProposal_singleton (b : Bool) : uniformProposal {b} = 2⁻¹ := by
+  rw [uniformProposal, ProbabilityTheory.uniformOn_univ, count_singleton, Fintype.card_bool,
+    Nat.cast_ofNat, one_div]
+
+/-- The uniform proposal gives each point of `Bool` the mass `1/2`. -/
+@[simp]
+theorem measureReal_uniformProposal_singleton (b : Bool) :
     uniformProposal.real {b} = 2⁻¹ := by
-  simp [uniformProposal, measureReal_def]
+  simp [measureReal_def, uniformProposal_singleton]
 
 private theorem uniformProposal_singleton_ne_zero (b : Bool) : uniformProposal {b} ≠ 0 := by
-  simp [uniformProposal]
+  simp [uniformProposal_singleton]
 
 /-- The importance-weighted bounds for the uniform proposal on `Bool`. -/
 private theorem iwElbo_uniformProposal (p : Measure Bool) (k : ℕ) :
@@ -92,15 +98,17 @@ private theorem iwElbo_uniformProposal (p : Measure Bool) (k : ℕ) :
   · congr 2
     ring
 
-/-- On `Bool`, for a proposal `q` charging both points, the bounds of the model `c • q` with
-`k ≥ 1` are all `log c`, as the weight is the constant `c`. -/
-private theorem iwElbo_smul_bool {q : Measure Bool} [IsProbabilityMeasure q] (hq : ∀ b, q {b} ≠ 0)
-    {c : ℝ≥0∞} {k : ℕ} (hk : k ≠ 0) : iwElbo (c • q) q k = Real.log c.toReal := by
-  have hw (b : Bool) : isWeight (c • q) q b = c.toReal := by
-    rw [isWeight_eq_measureReal_singleton_div (hq b) (measure_ne_top _ _),
-      measureReal_ennreal_smul_apply, mul_div_assoc,
-      div_self ((measureReal_ne_zero_iff (measure_ne_top _ _)).2 (hq b)), mul_one]
-  exact iwElbo_eq_log_of_isWeight_ae_eq (ae_of_all _ hw) hk
+/-- For a probability measure `q` and `c ≠ 0, ∞`, the posterior of the model `c • q` is `q`, its
+evidence is `c`, and every bound `L_k` with `k ≥ 1` is `log c`. -/
+private theorem smul_self_posterior {Z : Type*} [MeasurableSpace Z] {q : Measure Z}
+    [IsProbabilityMeasure q] {c : ℝ≥0∞}
+    (h0 : c ≠ 0) (htop : c ≠ ∞) {k : ℕ} (hk : k ≠ 0) :
+    ((c • q) Set.univ)⁻¹ • c • q = q ∧ iwElbo (c • q) q k = Real.log c.toReal ∧
+      Real.log ((c • q).real Set.univ) = Real.log c.toReal := by
+  refine ⟨?_, iwElbo_smul_self q htop hk, ?_⟩
+  · rw [smul_apply, measure_univ, smul_eq_mul, mul_one, smul_smul, ENNReal.inv_mul_cancel h0 htop,
+      one_smul]
+  · rw [measureReal_ennreal_smul_apply, probReal_univ, mul_one]
 
 /-- If `a ^ 2 < b` then `2⁻ᵏ log a < 2⁻⁽ᵏ⁺¹⁾ log b`: the comparison of two consecutive bounds of
 the running example. -/
@@ -115,11 +123,21 @@ private theorem inv_two_pow_mul_log_lt {k : ℕ} {a b : ℝ} (ha : 0 < a) (hab :
 
 section RunningExample
 
-private theorem measureReal_runningModel_false : runningModel.real {false} = 4⁻¹ := by
-  simp [runningModel, measureReal_def]
+/-- The model of the running example gives `false` the mass `1/4`. -/
+@[simp]
+theorem measureReal_runningModel_false : runningModel.real {false} = 4⁻¹ := by
+  rw [runningModel, ProbabilityTheory.bernoulliMeasure_real_apply_singleton_right _
+    (by decide)]
+  norm_num
 
-private theorem measureReal_runningModel_true : runningModel.real {true} = 3 / 4 := by
-  simp [runningModel, measureReal_def]
+/-- The model of the running example gives `true` the mass `3/4`. -/
+@[simp]
+theorem measureReal_runningModel_true : runningModel.real {true} = 3 / 4 := by
+  rw [runningModel, ProbabilityTheory.bernoulliMeasure_real_apply_singleton_left _
+    (by decide)]
+
+private theorem runningModel_singleton_ne_zero (b : Bool) : runningModel {b} ≠ 0 :=
+  (measureReal_ne_zero_iff (measure_ne_top _ _)).1 (by cases b <;> norm_num)
 
 /-- **The running example.** For the uniform proposal `q` and the model `p = (1/4, 3/4)` on
 `Bool`, the importance weights are `1/2` and `3/2`, the evidence is `1`, and the posterior is
@@ -202,7 +220,7 @@ theorem elbo_runningModel_uniformProposal :
   have hkl : klDiv uniformProposal ((runningModel Set.univ)⁻¹ • runningModel) =
       ENNReal.ofReal (2⁻¹ * Real.log (4 / 3)) := by
     rw [isWeight_runningModel_uniformProposal.2.2.2.1, klDiv_eq_ofReal_sum_log_singleton
-      (absolutelyContinuous_of_forall_singleton_ne_zero fun b ↦ by cases b <;> simp [runningModel]),
+      (absolutelyContinuous_of_forall_singleton_ne_zero runningModel_singleton_ne_zero),
       Fintype.sum_bool, measureReal_uniformProposal_singleton,
       measureReal_uniformProposal_singleton, measureReal_runningModel_false,
       measureReal_runningModel_true, probReal_univ, probReal_univ,
@@ -224,7 +242,7 @@ theorem elbo_runningModel_dirac_true :
       measureReal_runningModel_true]
     simp
   · rw [isWeight_runningModel_uniformProposal.2.2.2.1, klDiv_eq_ofReal_sum_log_singleton
-      (absolutelyContinuous_of_forall_singleton_ne_zero fun b ↦ by cases b <;> simp [runningModel]),
+      (absolutelyContinuous_of_forall_singleton_ne_zero runningModel_singleton_ne_zero),
       Fintype.sum_bool, measureReal_runningModel_false, measureReal_runningModel_true,
       probReal_univ, probReal_univ]
     norm_num
@@ -239,7 +257,7 @@ theorem iwElbo_half_smul_uniformProposal :
     iwElbo ((2⁻¹ : ℝ≥0∞) • uniformProposal) uniformProposal 1 = Real.log 2⁻¹ ∧
       iwElbo ((2⁻¹ : ℝ≥0∞) • uniformProposal) uniformProposal 1 <
         iwElbo ((2⁻¹ : ℝ≥0∞) • uniformProposal) uniformProposal 0 := by
-  rw [iwElbo_smul_bool uniformProposal_singleton_ne_zero one_ne_zero, iwElbo_zero]
+  rw [iwElbo_smul_self _ (by simp) one_ne_zero, iwElbo_zero]
   refine ⟨by simp, ?_⟩
   simpa using Real.log_neg (by norm_num : (0 : ℝ) < 2⁻¹) (by norm_num)
 
@@ -250,7 +268,7 @@ theorem iwElbo_uniformProposal_self (k : ℕ) :
   rw [probReal_univ, Real.log_one]
   rcases eq_or_ne k 0 with rfl | hk
   · simp
-  · simpa using iwElbo_smul_bool (c := 1) uniformProposal_singleton_ne_zero hk
+  · simpa using iwElbo_smul_self uniformProposal ENNReal.one_ne_top hk
 
 /-- **The proposal is the posterior: `p = 3 q`.** The posterior of `3 q` is `q`, and every bound
 `L_k` with `k ≥ 1` is `log 3 = log p(Z)`. -/
@@ -259,11 +277,7 @@ theorem iwElbo_three_smul_uniformProposal {k : ℕ} (hk : k ≠ 0) :
         uniformProposal ∧
       iwElbo ((3 : ℝ≥0∞) • uniformProposal) uniformProposal k = Real.log 3 ∧
       Real.log (((3 : ℝ≥0∞) • uniformProposal).real Set.univ) = Real.log 3 := by
-  refine ⟨?_, ?_, by rw [measureReal_ennreal_smul_apply, probReal_univ]; simp⟩
-  · rw [smul_apply, measure_univ, smul_eq_mul, mul_one, smul_smul,
-      ENNReal.inv_mul_cancel (by norm_num) (by norm_num), one_smul]
-  · rw [iwElbo_smul_bool uniformProposal_singleton_ne_zero hk]
-    simp
+  simpa using smul_self_posterior (q := uniformProposal) (c := 3) (by simp) (by simp) hk
 
 /-- **The proposal is the posterior, with evidence other than `1`.** For the proposal
 `q = (1/4, 3/4)` and the model `p = q / 2 = (1/8, 3/8)`, the posterior is `q`, and every bound
@@ -272,11 +286,7 @@ theorem iwElbo_half_smul_runningModel {k : ℕ} (hk : k ≠ 0) :
     (((2⁻¹ : ℝ≥0∞) • runningModel) Set.univ)⁻¹ • (2⁻¹ : ℝ≥0∞) • runningModel = runningModel ∧
       iwElbo ((2⁻¹ : ℝ≥0∞) • runningModel) runningModel k = Real.log 2⁻¹ ∧
       Real.log (((2⁻¹ : ℝ≥0∞) • runningModel).real Set.univ) = Real.log 2⁻¹ := by
-  refine ⟨?_, ?_, by rw [measureReal_ennreal_smul_apply, probReal_univ]; simp⟩
-  · rw [smul_apply, measure_univ, smul_eq_mul, mul_one, smul_smul,
-      ENNReal.inv_mul_cancel (by norm_num) (by norm_num), one_smul]
-  · rw [iwElbo_smul_bool (fun b ↦ by cases b <;> simp [runningModel]) hk]
-    simp
+  simpa using smul_self_posterior (q := runningModel) (c := 2⁻¹) (by simp) (by simp) hk
 
 /-- **`q ≪ p` is needed for the upper bound and for monotonicity.** For the uniform proposal and
 the model `p = δ₁`, the weights are `0` and `2`. With the junk value `Real.log 0 = 0`,
@@ -316,7 +326,7 @@ theorem iwElbo_two_smul_dirac_true_uniformProposal :
     norm_num [sum_range_succ, h4]
     ring
   · have := congrArg (· {false}) h
-    simp [uniformProposal] at this
+    simp [uniformProposal_singleton] at this
 
 /-- **`p ≪ q` is needed for convergence and strict increase.** For the proposal `q = δ₀` and the
 model `p = δ₀ + δ₁`, the weight is `1` at `0`, so `q`-almost everywhere constant. Every bound is
@@ -335,14 +345,15 @@ theorem iwElbo_dirac_add_dirac_dirac_false (k : ℕ) :
     simp [hw]
   · simp [measureReal_def, ENNReal.toReal_add]
     norm_num
-  · have := congrArg (· {true}) h
-    norm_num at this
-    exact ENNReal.inv_ne_zero.2 (by simp) this.symm
+  · have h0 : (0 : ℝ≥0∞) = ((dirac false + dirac true : Measure Bool) Set.univ)⁻¹ := by
+      simpa using congrArg (· {true}) h
+    exact ENNReal.inv_ne_zero.2 (measure_ne_top _ _) h0.symm
 
-/-- **`r ≪ p` is needed for the evidence lower bound identity.** For the model `p = δ₀` and
-`r = δ₁`, the weight vanishes `r`-almost everywhere, so with the junk value `Real.log 0 = 0` the
-bound `elbo p r = 0` equals `log p(Z)`, although `r` is not the posterior `δ₀` and the relative
-entropy of `r` from the posterior is infinite. -/
+/-- **`r ≪ p` is needed for the equality case and for a finite relative entropy.** For the model
+`p = δ₀` and `r = δ₁`, the weight vanishes `r`-almost everywhere, so with the junk value
+`Real.log 0 = 0` the bound `elbo p r = 0` equals `log p(Z)`, although `r` is not the posterior
+`δ₀`, and the relative entropy of `r` from the posterior is infinite. The real-valued evidence
+lower bound identity still holds, but only through the junk value `∞.toReal = 0`. -/
 theorem elbo_dirac_false_dirac_true :
     elbo (dirac false) (dirac true) = Real.log ((dirac false : Measure Bool).real Set.univ) ∧
       (dirac true : Measure Bool) ≠ ((dirac false : Measure Bool) Set.univ)⁻¹ • dirac false ∧
