@@ -19,9 +19,12 @@ variable removes every obstruction: on the ring `O(A)[L]` of polynomials in `L` 
 constant of `K`. An analytic differential `w dt` has the primitives `f + Res(w dt) L` with `f`
 analytic, so the functions with analytic differential are exactly the `f + a L` with `a ∈ K`.
 
-The logarithm here is a formal symbol, and no branch of the logarithm is chosen; no hypothesis on
-the radii of the annulus or on the value group of `K` is needed, only that the set `I` of radii is
-open.
+The logarithm here is a formal symbol, and no branch of the logarithm is chosen; nothing is assumed
+about the value group of `K`. The set `I` of radii must contain a positive radius, so that the
+Laurent series converging on `I` form a ring, and it must also be open for primitives to exist.
+Their uniqueness, and the description of the primitives of an analytic differential, hold on any
+such `I` and over any complete ultrametric normed commutative ring without additive torsion, for
+instance `ℤ_p`.
 
 The derivation commutes with restriction to a smaller annulus and with isometric extension of the
 coefficients. For a change of coordinate `φ` on Laurent series, the logarithm is sent to a chosen
@@ -40,7 +43,7 @@ logarithm of `c`.
   `TauCeti.LaurentOn.derivativeAdjoinLog_map_map`: compatibility with restriction and with
   extension of coefficients.
 * `TauCeti.LaurentOn.derivativeAdjoinLog_eval₂`: the chain rule for a change of coordinate.
-* `TauCeti.LaurentOn.derivativeAdjoinLog_eq_zero_iff`: the kernel is `K`.
+* `TauCeti.LaurentOn.derivativeAdjoinLog_eq_zero_iff`: the kernel is the ring of constants.
 * `TauCeti.LaurentOn.derivativeAdjoinLog_surjective`,
   `TauCeti.LaurentOn.existsUnique_derivativeAdjoinLog_eq`: every element has a primitive, unique
   once its constant term is fixed.
@@ -77,6 +80,12 @@ sends the variable `L = X` to `t⁻¹`. -/
 noncomputable def derivativeAdjoinLog : Derivation R (LaurentOn R I)[X] (LaurentOn R I)[X] :=
   (derivative R I).extendPolynomial (C (monomial (-1) 1))
 
+/-- `derivativeAdjoinLog` is the extension of `d / dt` to polynomials with `X ↦ t⁻¹`, so the general
+results on `Derivation.extendPolynomial` apply to it. -/
+theorem derivativeAdjoinLog_eq_extendPolynomial :
+    derivativeAdjoinLog R I = (derivative R I).extendPolynomial (C (monomial (-1) 1)) :=
+  (rfl)
+
 /-- On Laurent series `derivativeAdjoinLog` is `d / dt`. -/
 @[simp]
 theorem derivativeAdjoinLog_C (f : LaurentOn R I) :
@@ -88,12 +97,6 @@ theorem derivativeAdjoinLog_C (f : LaurentOn R I) :
 theorem derivativeAdjoinLog_X : derivativeAdjoinLog R I X = C (monomial (-1) 1) := by
   simp [derivativeAdjoinLog]
 
-/-- `d(Lⁿ) = n Lⁿ⁻¹ dt / t`. -/
-theorem derivativeAdjoinLog_X_pow (n : ℕ) :
-    derivativeAdjoinLog R I (X ^ n) =
-      (n : (LaurentOn R I)[X]) * X ^ (n - 1) * C (monomial (-1) 1) := by
-  simp [Derivation.leibniz_pow, mul_assoc]
-
 /-- The coefficient of `Lᵏ` in the derivative of `F` is `Fₖ' + (k + 1) Fₖ₊₁ t⁻¹`. -/
 @[simp]
 theorem coeff_derivativeAdjoinLog (F : (LaurentOn R I)[X]) (k : ℕ) :
@@ -101,13 +104,6 @@ theorem coeff_derivativeAdjoinLog (F : (LaurentOn R I)[X]) (k : ℕ) :
       derivative R I (F.coeff k) +
         ((k : LaurentOn R I) + 1) * F.coeff (k + 1) * monomial (-1) 1 := by
   simp [derivativeAdjoinLog]
-
-/-- **Uniqueness**: a derivation of `(LaurentOn R I)[X]` extending `d / dt` and sending the
-logarithm `X` to `t⁻¹` is `derivativeAdjoinLog`. -/
-theorem eq_derivativeAdjoinLog {E : Derivation R (LaurentOn R I)[X] (LaurentOn R I)[X]}
-    (hC : ∀ f, E (C f) = C (derivative R I f)) (hX : E X = C (monomial (-1) 1)) :
-    E = derivativeAdjoinLog R I :=
-  Derivation.eq_extendPolynomial hC hX
 
 /-- `derivativeAdjoinLog` commutes with restriction to a smaller set of radii. -/
 theorem derivativeAdjoinLog_map_restrict (h : J ⊆ I) (F : (LaurentOn R I)[X]) :
@@ -141,6 +137,59 @@ theorem derivativeAdjoinLog_eval₂ {φ : LaurentOn R I →+* LaurentOn S J}
   have hinv : φ (monomial (-1) 1) * φ (monomial 1 1) = 1 := by simp [← map_mul]
   rw [eval₂_C, RingHom.comp_apply, ← hΛ, ← mul_assoc, ← C_mul, hinv, C_1, one_mul]
 
+/-! ### The constants and the primitives of an analytic differential -/
+
+variable [IsAddTorsionFree R]
+
+/-- **The constants of the logarithmic ring**: over a complete ultrametric ring `R` without
+additive torsion, the polynomials in the logarithm with derivative zero are the constants of
+`R`. -/
+theorem derivativeAdjoinLog_eq_zero_iff {F : (LaurentOn R I)[X]} :
+    derivativeAdjoinLog R I F = 0 ↔ ∃ c : R, F = algebraMap R _ c :=
+  Derivation.extendPolynomial_C_eq_zero_iff
+    (fun f hf ↦ ⟨_, ((IsConvolutionRing.derivative_eq_zero_iff _).1 hf).symm⟩)
+    fun c hc f ↦ by simpa using derivative_ne_monomial_neg_one hc f
+
+/-- Two polynomials in the logarithm have the same derivative exactly when they differ by a
+constant of `R`. -/
+theorem derivativeAdjoinLog_eq_derivativeAdjoinLog_iff {F G : (LaurentOn R I)[X]} :
+    derivativeAdjoinLog R I F = derivativeAdjoinLog R I G ↔ ∃ c : R, F = G + algebraMap R _ c := by
+  rw [← sub_eq_zero, ← map_sub, derivativeAdjoinLog_eq_zero_iff]
+  simp only [sub_eq_iff_eq_add']
+
+/-- **The primitives of an analytic differential.** The polynomials in the logarithm `L` with
+derivative the Laurent series `w` are the `f + Res(w dt) L`, for `f` a Laurent series with
+`f' = w - Res(w dt) t⁻¹`. In particular their logarithmic coefficient is the residue. -/
+theorem derivativeAdjoinLog_eq_C_iff {F : (LaurentOn R I)[X]} {w : LaurentOn R I} :
+    derivativeAdjoinLog R I F = C w ↔
+      ∃ f, derivative R I f = w - residue R I w • monomial (-1) 1 ∧
+        F = C f + residue R I w • X := by
+  constructor
+  · intro h
+    have hdeg : F.natDegree ≤ 1 :=
+      Derivation.natDegree_le_of_degree_extendPolynomial_C_lt
+        (fun f hf ↦ ⟨_, ((IsConvolutionRing.derivative_eq_zero_iff _).1 hf).symm⟩)
+        (fun c hc f ↦ by simpa using derivative_ne_monomial_neg_one hc f)
+        (h ▸ degree_C_le.trans_lt (by simp))
+    -- The coefficient of `L` has derivative zero, so it is a constant `a`.
+    have h₁ := congrArg (fun P ↦ P.coeff 1) h
+    simp only [coeff_derivativeAdjoinLog, coeff_eq_zero_of_natDegree_lt (Nat.lt_succ_of_le hdeg),
+      coeff_C_succ, mul_zero, zero_mul, add_zero] at h₁
+    obtain ⟨a, ha⟩ : ∃ a, algebraMap R _ a = F.coeff 1 :=
+      ⟨_, ((IsConvolutionRing.derivative_eq_zero_iff _).1 h₁).symm⟩
+    have h₀ := congrArg (fun P ↦ P.coeff 0) h
+    simp only [coeff_derivativeAdjoinLog, coeff_C_zero, Nat.cast_zero, zero_add, one_mul, ← ha,
+      ← Algebra.smul_def] at h₀
+    -- Taking residues identifies `a`.
+    obtain rfl : a = residue R I w := by
+      simpa using congrArg (residue R I) h₀
+    refine ⟨F.coeff 0, eq_sub_of_add_eq h₀, ?_⟩
+    rw [eq_X_add_C_of_natDegree_le_one hdeg, ← ha, add_comm]
+    simp [Algebra.smul_def, Polynomial.algebraMap_apply]
+  · rintro ⟨f, hf, rfl⟩
+    rw [map_add, Derivation.map_smul, derivativeAdjoinLog_C, derivativeAdjoinLog_X, hf,
+      smul_C, ← C_add, sub_add_cancel]
+
 end Ring
 
 section Field
@@ -164,68 +213,12 @@ theorem derivativeAdjoinLog_eval₂_rescale (c : Kˣ) (δ : K) (h : ∀ ρ ∈ J
   · rw [key, RingHom.coe_coe, ht, Algebra.smul_def, Polynomial.algebraMap_apply, mul_comm]
   · rw [RingHom.coe_coe, ht, derivative_rescale, mul_comm]
     exact Algebra.smul_def (c : K) (rescale c h (derivative K I f))
-  · rw [RingHom.coe_coe, ht, map_add, derivativeAdjoinLog_X, derivativeAdjoinLog_C,
-      Derivation.map_algebraMap, C_0, add_zero, ← C_mul, rescale_monomial]
-    simp
+  · rw [RingHom.coe_coe, ht]
+    simp [← C_mul]
 
-/-! ### Primitives -/
+/-! ### Existence of primitives -/
 
 variable [CharZero K]
-
-/-- The constants are the only Laurent series with derivative zero. -/
-private theorem mem_range_algebraMap_of_derivative_eq_zero (f : LaurentOn K I)
-    (hf : derivative K I f = 0) : f ∈ (algebraMap K (LaurentOn K I)).range :=
-  ⟨_, ((IsConvolutionRing.derivative_eq_zero_iff _).1 hf).symm⟩
-
-/-- The differential `dt / t` has no Laurent primitive, since its residue is `1`. -/
-private theorem derivative_ne_monomial_neg_one (f : LaurentOn K I) :
-    derivative K I f ≠ monomial (-1) 1 := fun h ↦ by
-  simpa using congrArg (residue K I) h
-
-/-- **The constants of the logarithmic ring**: over a complete ultrametric field of characteristic
-zero, the polynomials in the logarithm with derivative zero are the constants of `K`. -/
-theorem derivativeAdjoinLog_eq_zero_iff {F : (LaurentOn K I)[X]} :
-    derivativeAdjoinLog K I F = 0 ↔ ∃ c : K, F = algebraMap K _ c :=
-  Derivation.extendPolynomial_C_eq_zero_iff mem_range_algebraMap_of_derivative_eq_zero
-    derivative_ne_monomial_neg_one
-
-/-- Two polynomials in the logarithm have the same derivative exactly when they differ by a
-constant of `K`. -/
-theorem derivativeAdjoinLog_eq_derivativeAdjoinLog_iff {F G : (LaurentOn K I)[X]} :
-    derivativeAdjoinLog K I F = derivativeAdjoinLog K I G ↔ ∃ c : K, F = G + algebraMap K _ c := by
-  rw [← sub_eq_zero, ← map_sub, derivativeAdjoinLog_eq_zero_iff]
-  simp only [sub_eq_iff_eq_add']
-
-/-- **The primitives of an analytic differential.** The polynomials in the logarithm `L` with
-derivative the Laurent series `w` are the `f + Res(w dt) L`, for `f` a Laurent series with
-`f' = w - Res(w dt) t⁻¹`. In particular their logarithmic coefficient is the residue. -/
-theorem derivativeAdjoinLog_eq_C_iff {F : (LaurentOn K I)[X]} {w : LaurentOn K I} :
-    derivativeAdjoinLog K I F = C w ↔
-      ∃ f, derivative K I f = w - residue K I w • monomial (-1) 1 ∧
-        F = C f + residue K I w • X := by
-  constructor
-  · intro h
-    have hdeg : F.natDegree ≤ 1 :=
-      Derivation.natDegree_le_of_degree_extendPolynomial_C_lt
-        mem_range_algebraMap_of_derivative_eq_zero derivative_ne_monomial_neg_one
-        (h ▸ degree_C_le.trans_lt (by simp))
-    -- The coefficient of `L` has derivative zero, so it is a constant `a`.
-    have h₁ := congrArg (fun P ↦ P.coeff 1) h
-    simp only [coeff_derivativeAdjoinLog, coeff_eq_zero_of_natDegree_lt (Nat.lt_succ_of_le hdeg),
-      coeff_C_succ, mul_zero, zero_mul, add_zero] at h₁
-    obtain ⟨a, ha⟩ := mem_range_algebraMap_of_derivative_eq_zero _ h₁
-    have h₀ := congrArg (fun P ↦ P.coeff 0) h
-    simp only [coeff_derivativeAdjoinLog, coeff_C_zero, Nat.cast_zero, zero_add, one_mul, ← ha,
-      ← Algebra.smul_def] at h₀
-    -- Taking residues identifies `a`.
-    obtain rfl : a = residue K I w := by
-      simpa using congrArg (residue K I) h₀
-    refine ⟨F.coeff 0, eq_sub_of_add_eq h₀, ?_⟩
-    rw [eq_X_add_C_of_natDegree_le_one hdeg, ← ha, add_comm]
-    simp [Algebra.smul_def, Polynomial.algebraMap_apply]
-  · rintro ⟨f, hf, rfl⟩
-    rw [map_add, Derivation.map_smul, derivativeAdjoinLog_C, derivativeAdjoinLog_X, hf,
-      smul_C, ← C_add, sub_add_cancel]
 
 /-- **Every logarithmic differential on an annulus has a logarithmic primitive**: on an open set of
 radii over a complete ultrametric field of characteristic zero, `d / dt` is surjective on

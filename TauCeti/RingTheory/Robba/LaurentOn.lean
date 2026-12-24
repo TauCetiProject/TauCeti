@@ -15,15 +15,15 @@ coefficients in `R` that converge on the circle `|t| = ρ` for every positive `�
 convolution product. For `I = (r, s)` with `0 ≤ r < s ≤ ∞` it is the ring of analytic functions on
 the open annulus `r < |t| < s`. The radii `r` and `s` are arbitrary: they need not be absolute
 values of elements of `R`, so these annuli cannot in general be rescaled to have outer radius `1`.
-The annuli `r < |t| < 1` whose union defines the Robba ring are the case
+The annuli `max r 0 < |t| < 1` whose union defines the Robba ring are the case
 `TauCeti.annularCoeff_eq_laurentOnCoeff`.
 
-The ring structure requires `R` to be a complete ultrametric normed commutative ring, and `I` to
-contain some positive radius; the latter is recorded by a `Fact`. The file constructs restriction
-to smaller sets of radii, extension of the coefficients along an isometric ring homomorphism,
-the change of coordinate `t ↦ c t`, the derivation `d / dt` and the residue. Over a field of
-characteristic zero and an open set of radii, every series is its residue times `t⁻¹` plus a
-derivative.
+The ring structure requires `R` to be a complete ultrametric normed ring, and `I` to contain some
+positive radius; the latter is recorded by a `Fact`. When `R` is commutative, `LaurentOn R I` is a
+commutative `R`-algebra. The file constructs restriction to smaller sets of radii, extension of the
+coefficients along an isometric ring homomorphism, the change of coordinate `t ↦ c t`, the
+derivation `d / dt` and the residue. Over a field of characteristic zero and an open set of radii,
+every series is its residue times `t⁻¹` plus a derivative.
 
 ## Main definitions
 
@@ -39,6 +39,7 @@ derivative.
 
 * `TauCeti.LaurentOn.restrict_derivative`, `TauCeti.LaurentOn.map_derivative`,
   `TauCeti.LaurentOn.derivative_rescale`: compatibility of `d / dt` with these operations.
+* `TauCeti.LaurentOn.derivative_ne_monomial_neg_one`: `c dt / t` is not exact for `c ≠ 0`.
 * `TauCeti.LaurentOn.exists_derivative_eq_iff`: a series on an open set of radii is a derivative
   exactly when its residue vanishes.
 * `TauCeti.LaurentOn.exists_eq_residue_smul_add_derivative`: every series on an open set of radii
@@ -83,7 +84,7 @@ theorem mem_laurentOnCoeff :
 theorem laurentOnCoeff_anti (h : J ⊆ I) : laurentOnCoeff R I ≤ laurentOnCoeff R J :=
   fun _ ha ρ hρ ↦ ha ρ (h hρ)
 
-/-- The coefficient module of the annulus `r < |t| < 1` is that of the interval of radii
+/-- The coefficient module of the annulus `max r 0 < |t| < 1` is that of the interval of radii
 `(r, 1)`. -/
 theorem annularCoeff_eq_laurentOnCoeff (r : ℝ) :
     annularCoeff R r = laurentOnCoeff R (Set.Ioo r 1) := by
@@ -120,7 +121,7 @@ end Coeff
 
 /-- **The ring of Laurent series converging on a set of radii**: the series `∑_{n ∈ ℤ} aₙ tⁿ` with
 coefficients in `R` that converge on `|t| = ρ` for every positive `ρ ∈ I`. For `I = (r, s)` these
-are the analytic functions on the open annulus `r < |t| < s`. -/
+are the analytic functions on the open annulus `max r 0 < |t| < s`. -/
 abbrev LaurentOn (R : Type*) [SeminormedRing R] (I : Set ℝ) : Type _ :=
   laurentOnCoeff R I
 
@@ -128,19 +129,86 @@ namespace LaurentOn
 
 open IsConvolutionRing
 
+/-! ### Residues and extension of coefficients -/
+
+section Residue
+
+variable {R : Type*} [SeminormedRing R] {I : Set ℝ}
+
+variable (R I) in
+/-- **The residue** of the differential `f dt`: the coefficient of `t⁻¹` in `f`. -/
+def residue : LaurentOn R I →ₗ[R] R :=
+  (LinearMap.proj (-1)).comp (laurentOnCoeff R I).subtype
+
+theorem residue_apply (f : LaurentOn R I) : residue R I f = (f : ℤ → R) (-1) :=
+  (rfl)
+
+/-- The differential `c t⁻¹ dt` has residue `c`. -/
+@[simp]
+theorem residue_monomial_neg_one [IsUltrametricDist R] [CompleteSpace R]
+    [Fact (I ∩ Set.Ioi 0).Nonempty] (c : R) : residue R I (monomial (-1) c) = c := by
+  simp [residue_apply]
+
+end Residue
+
+section Map
+
+variable {R S : Type*} [NormedRing R] [IsUltrametricDist R] [CompleteSpace R]
+  [NormedRing S] [IsUltrametricDist S] [CompleteSpace S]
+  {I : Set ℝ} [Fact (I ∩ Set.Ioi 0).Nonempty]
+
+/-- Extension of coefficients along an isometric ring homomorphism `σ`, applied to every
+coefficient. -/
+noncomputable def map (σ : R →+* S) (hσ : Isometry σ) : LaurentOn R I →+* LaurentOn S I where
+  toFun f := ⟨fun n ↦ σ ((f : ℤ → R) n), fun ρ hρ h₀ ↦ laurentConvergesAt_iff.2 <| by
+    simpa only [hσ.norm_map_of_map_zero (map_zero σ)] using
+      laurentConvergesAt_iff.1 (mem_laurentOnCoeff.1 f.property ρ hρ h₀)⟩
+  map_one' := Subtype.ext <| funext fun n ↦ by
+    simpa using Pi.apply_single (fun _ : ℤ ↦ σ) (fun _ ↦ map_zero σ) 0 1 n
+  map_mul' f g := Subtype.ext <| funext fun n ↦ by
+    refine ((hasSum_coeff_mul f g n).map σ hσ.continuous).unique ?_
+    simpa only [Function.comp_def, map_mul] using hasSum_coeff_mul (S := laurentOnCoeff S I) _ _ n
+  map_zero' := Subtype.ext <| funext fun _ ↦ map_zero σ
+  map_add' _ _ := Subtype.ext <| funext fun _ ↦ map_add σ _ _
+
+variable {σ : R →+* S} (hσ : Isometry σ)
+
+@[simp]
+theorem coe_map_apply (f : LaurentOn R I) (n : ℤ) :
+    (map σ hσ f : ℤ → S) n = σ ((f : ℤ → R) n) :=
+  (rfl)
+
+@[simp]
+theorem map_monomial (n : ℤ) (c : R) :
+    map σ hσ (monomial n c : LaurentOn R I) = monomial n (σ c) :=
+  Subtype.ext <| funext fun m ↦ by
+    simpa using Pi.apply_single (fun _ : ℤ ↦ σ) (fun _ ↦ map_zero σ) n c m
+
+theorem map_injective : Function.Injective (map (I := I) σ hσ) := fun _ _ h ↦
+  IsConvolutionRing.ext fun n ↦ hσ.injective <| by
+    simpa using congrArg (fun f : LaurentOn S I ↦ (f : ℤ → S) n) h
+
+/-- The residue commutes with extension of coefficients. -/
+@[simp]
+theorem residue_map (f : LaurentOn R I) :
+    residue S I (map σ hσ f) = σ (residue R I f) :=
+  (rfl)
+
+end Map
+
 variable {R S : Type*} [NormedCommRing R] [IsUltrametricDist R] [CompleteSpace R]
   [NormedCommRing S] [IsUltrametricDist S] [CompleteSpace S]
   {I J : Set ℝ} [Fact (I ∩ Set.Ioi 0).Nonempty] [Fact (J ∩ Set.Ioi 0).Nonempty]
 
-/-! ### Restriction and extension of coefficients -/
+/-! ### Restriction -/
 
 /-- Restriction to a smaller set of radii; it does not change the coefficients. -/
 noncomputable def restrict (h : J ⊆ I) : LaurentOn R I →ₐ[R] LaurentOn R J where
   toFun := Submodule.inclusion (laurentOnCoeff_anti h)
-  map_one' := (rfl)
-  map_mul' _ _ := (rfl)
-  map_zero' := (rfl)
-  map_add' _ _ := (rfl)
+  map_one' := Subtype.ext <| coe_one.trans coe_one.symm
+  map_mul' f g := Subtype.ext <| (coe_mul f g).trans (coe_mul _ _).symm
+  map_zero' := map_zero _
+  map_add' := map_add _
   commutes' c := Subtype.ext <| by simp
 
 @[simp]
@@ -164,47 +232,12 @@ theorem restrict_restrict {I' : Set ℝ} [Fact (I' ∩ Set.Ioi 0).Nonempty] (h :
     (f : LaurentOn R I) : restrict h' (restrict h f) = restrict (h'.trans h) f :=
   (rfl)
 
-/-- Extension of coefficients along an isometric ring homomorphism `σ`, applied to every
-coefficient. -/
-noncomputable def map (σ : R →+* S) (hσ : Isometry σ) : LaurentOn R I →+* LaurentOn S I where
-  toFun f := ⟨fun n ↦ σ ((f : ℤ → R) n), fun ρ hρ h₀ ↦ laurentConvergesAt_iff.2 <| by
-    simpa only [hσ.norm_map_of_map_zero (map_zero σ)] using
-      laurentConvergesAt_iff.1 (mem_laurentOnCoeff.1 f.property ρ hρ h₀)⟩
-  map_one' := Subtype.ext <| funext fun n ↦ by
-    simpa using Pi.apply_single (fun _ : ℤ ↦ σ) (fun _ ↦ map_zero σ) 0 1 n
-  map_mul' f g := Subtype.ext <| funext fun n ↦ by
-    refine ((hasSum_coeff_mul f g n).map σ hσ.continuous).unique ?_
-    simpa only [Function.comp_def, map_mul] using hasSum_coeff_mul (S := laurentOnCoeff S I) _ _ n
-  map_zero' := Subtype.ext <| funext fun _ ↦ map_zero σ
-  map_add' _ _ := Subtype.ext <| funext fun _ ↦ map_add σ _ _
-
-section Map
-
-variable {σ : R →+* S} (hσ : Isometry σ)
-
-@[simp]
-theorem coe_map_apply (f : LaurentOn R I) (n : ℤ) :
-    (map σ hσ f : ℤ → S) n = σ ((f : ℤ → R) n) :=
-  (rfl)
-
-@[simp]
-theorem map_monomial (n : ℤ) (c : R) :
-    map σ hσ (monomial n c : LaurentOn R I) = monomial n (σ c) :=
-  Subtype.ext <| funext fun m ↦ by
-    simpa using Pi.apply_single (fun _ : ℤ ↦ σ) (fun _ ↦ map_zero σ) n c m
-
-theorem map_injective : Function.Injective (map (I := I) σ hσ) := fun _ _ h ↦
-  IsConvolutionRing.ext fun n ↦ hσ.injective <| by
-    simpa using congrArg (fun f : LaurentOn S I ↦ (f : ℤ → S) n) h
-
 /-- Extension of coefficients commutes with restriction. -/
-theorem restrict_map (h : J ⊆ I) (f : LaurentOn R I) :
+theorem restrict_map {σ : R →+* S} (hσ : Isometry σ) (h : J ⊆ I) (f : LaurentOn R I) :
     restrict h (map σ hσ f) = map σ hσ (restrict h f) :=
   (rfl)
 
-end Map
-
-/-! ### The derivation and the residue -/
+/-! ### The derivation -/
 
 variable (R I) in
 /-- **The derivation `d / dt`** of the ring of Laurent series converging on `I`. -/
@@ -221,35 +254,20 @@ theorem map_derivative {σ : R →+* S} (hσ : Isometry σ) (f : LaurentOn R I) 
     map σ hσ (derivative R I f) = derivative S I (map σ hσ f) :=
   IsConvolutionRing.ext fun n ↦ by simp
 
-variable (R I) in
-/-- **The residue** of the differential `f dt`: the coefficient of `t⁻¹` in `f`. -/
-def residue : LaurentOn R I →ₗ[R] R :=
-  (LinearMap.proj (-1)).comp (laurentOnCoeff R I).subtype
-
-omit [IsUltrametricDist R] [CompleteSpace R] [Fact (I ∩ Set.Ioi 0).Nonempty] in
-theorem residue_apply (f : LaurentOn R I) : residue R I f = (f : ℤ → R) (-1) :=
-  (rfl)
-
-/-- The differential `c t⁻¹ dt` has residue `c`. -/
-@[simp]
-theorem residue_monomial_neg_one (c : R) : residue R I (monomial (-1) c) = c := by
-  simp [residue_apply]
-
 /-- An exact differential has residue zero. -/
 @[simp]
 theorem residue_derivative (f : LaurentOn R I) : residue R I (derivative R I f) = 0 := by
   simp [residue_apply]
 
+/-- **The differential `c dt / t` is not exact** for `c ≠ 0`, since its residue is `c`. -/
+theorem derivative_ne_monomial_neg_one {c : R} (hc : c ≠ 0) (f : LaurentOn R I) :
+    derivative R I f ≠ monomial (-1) c :=
+  fun h ↦ hc <| by simpa using (congrArg (residue R I) h).symm
+
 /-- The residue is unchanged by restriction. -/
 @[simp]
 theorem residue_restrict (h : J ⊆ I) (f : LaurentOn R I) :
     residue R J (restrict h f) = residue R I f :=
-  (rfl)
-
-/-- The residue commutes with extension of coefficients. -/
-@[simp]
-theorem residue_map {σ : R →+* S} (hσ : Isometry σ) (f : LaurentOn R I) :
-    residue S I (map σ hσ f) = σ (residue R I f) :=
   (rfl)
 
 section Field
