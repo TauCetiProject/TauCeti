@@ -128,7 +128,8 @@ theorem totalSpaceMk_curveVelocity_riemannianExpAlong_zero (x : M) :
   have h := (isGeodesicCurveOnFrom_riemannianExp_smul (f x) (ν x)).initial_eq
   rw [curveVelocityWithin_of_mem_nhds
     (isOpen_geodesicInterval.mem_nhds zero_mem_geodesicInterval)] at h
-  exact h
+  exact (congrArg (fun γ : ℝ → N ↦ (⟨γ 0, curveVelocity J γ 0⟩ : TangentBundle J N))
+    (funext fun r ↦ riemannianExpAlong_def (x, r))).trans h
 
 variable [TopologicalSpace M]
 
