@@ -292,19 +292,9 @@ variable {K n} in
 /-- **Every homomorphism `μₙ → μₘ` is Galois equivariant** when `n ≠ 0`: a Galois automorphism acts
 on `μₙ` as a power map, and the values of the homomorphism are `n`-th roots of unity. -/
 theorem map_smul_kummerCoeff [NeZero n] {m : ℕ} (φ : KummerCoeff K n →+ KummerCoeff K m)
-    (g : AbsoluteGaloisGroup K) (x : KummerCoeff K n) : φ (g • x) = g • φ x := by
-  have : IsAddCyclic (KummerCoeff K n) :=
-    inferInstanceAs (IsAddCyclic (Additive (rootsOfUnity n (SeparableClosure K))))
-  obtain ⟨k, hk⟩ := (DistribSMul.toAddMonoidHom (KummerCoeff K n) g).map_addCyclic
-  have hk (z : KummerCoeff K n) : g • z = k • z := by
-    rw [← hk, DistribSMul.toAddMonoidHom_apply]
-  have hx : n • x = 0 := congrArg Additive.ofMul (rootsOfUnity.pow_eq_one x.toMul)
-  -- `φ x` is an `n`-th root of unity `y`
-  obtain ⟨y, hy⟩ := (kummerSequence_exact K n (kummerCoeffIncl K m (φ x))).1 <| by
-    rw [unitsCoeffPow_eq_nsmul, ← map_nsmul, ← map_nsmul, hx, map_zero, map_zero]
-  refine kummerCoeffIncl_injective K m ?_
-  rw [hk, map_zsmul, map_zsmul, kummerCoeffIncl_equivariant, ← hy, ← kummerCoeffIncl_equivariant,
-    hk, map_zsmul]
+    (g : AbsoluteGaloisGroup K) (x : KummerCoeff K n) : φ (g • x) = g • φ x :=
+  congrArg Additive.ofMul <|
+    rootsOfUnity.map_smul_of_isCyclic (MonoidHom.toAdditive.symm φ) g x.toMul
 
 /-- **The `n`-th power map on the units of a separable closure is surjective** when `n` is
 invertible in `K`: `Xⁿ - a` is then separable, and `Kˢ` is separably closed. -/

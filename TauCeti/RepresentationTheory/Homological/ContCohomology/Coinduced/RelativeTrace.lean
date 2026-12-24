@@ -143,15 +143,6 @@ theorem relativeTrace_relativeTrace {W : Subgroup G} (hWV : W ≤ V) (hVU : V �
     relativeTrace U V A hsmul (relativeTrace V W A hsmulWV f) =
       relativeTrace U W A hsmulWU f := by
   ext g
-  -- `u ↦ u • f (u⁻¹ * g)` is constant on the cosets of `W` in `U`
-  have hF (u : U) (w : U) (hw : w ∈ W.subgroupOf U) :
-      (u * w) • f (((u * w)⁻¹ : U) * g) = u • f ((u⁻¹ : U) * g) := by
-    have h := f.apply_mul (⟨w, hw⟩ : W)⁻¹ ((u⁻¹ : U) * g)
-    rw [hsmulWU (⟨w, hw⟩ : W.subgroupOf U)⁻¹ _ _ rfl] at h
-    rw [mul_inv_rev, Subgroup.coe_mul, mul_assoc]
-    exact (congrArg ((u * w) • ·) h).trans (by simp [mul_smul, Subgroup.smul_def])
-  simp only [relativeTrace_apply_eq_sum, Finset.smul_sum]
-  rw [← Fintype.sum_prod_type']
   -- the products of representatives of `U ⧸ V` and of `V ⧸ W` represent `U ⧸ W`
   have hbij := Subgroup.mk_out_mul_map_out_bijective (H := W.subgroupOf V)
     (Subgroup.inclusion_injective hVU)
@@ -160,12 +151,15 @@ theorem relativeTrace_relativeTrace {W : Subgroup G} (hWV : W ≤ V) (hVU : V �
       Subgroup.inclusion_range, inf_eq_right]
     exact Subgroup.comap_mono hWV
   rw [Subgroup.inclusion_range, hmap] at hbij
-  refine Fintype.sum_bijective _ hbij _ _ fun p => ?_
-  refine Eq.trans ?_ (QuotientGroup.apply_out_mk
-    (f := fun u : U => u • f ((u⁻¹ : U) * g)) hF _).symm
-  have h := hsmul ⟨Subgroup.inclusion hVU p.2.out, p.2.out.property⟩ p.2.out
-    (f ((p.2.out⁻¹ : V) * ((p.1.out⁻¹ : U) * g))) rfl
-  rw [h]
+  let e := Equiv.ofBijective _ hbij
+  rw [relativeTrace_apply_eq_sum, relativeTrace_apply U W, trace_eq_sum_transversal
+    (fun q => (e.symm q).1.out * Subgroup.inclusion hVU (e.symm q).2.out) e.apply_symm_apply,
+    ← e.sum_comp, Fintype.sum_prod_type]
+  refine Finset.sum_congr rfl fun p _ => ?_
+  rw [relativeTrace_apply_eq_sum, Finset.smul_sum]
+  refine Finset.sum_congr rfl fun q _ => ?_
+  rw [Equiv.symm_apply_apply, restrictHom_apply, coe_smul,
+    hsmul ⟨Subgroup.inclusion hVU q.out, q.out.property⟩ q.out _ rfl]
   simp [mul_smul, mul_assoc, Subgroup.smul_def]
 
 section Single
