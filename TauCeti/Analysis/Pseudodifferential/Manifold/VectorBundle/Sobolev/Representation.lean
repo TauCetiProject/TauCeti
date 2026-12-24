@@ -38,7 +38,8 @@ of `G` (`ContRepresentation.exists_norm_apply_le_of_isCompact_of_dense`). In par
 compact group they are uniformly bounded
 (`TauCeti.exists_norm_sectionChartSobolevRepresentation_le`). This does not follow from the bounds
 on the single operators `σ g`, whose constants have no evident dependence on `g`. The norm of
-`H^s(M; E)` depends on charts and is not invariant, so the representation is not unitary.
+`H^s(M; E)` depends on charts and need not be invariant, so the representation need not be
+unitary.
 
 ## Main definitions
 

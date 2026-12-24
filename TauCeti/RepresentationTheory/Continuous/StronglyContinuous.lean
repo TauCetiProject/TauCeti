@@ -13,6 +13,7 @@ import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.Topology.Instances.RealVectorSpace
 import Mathlib.Topology.Baire.Lemmas
 import Mathlib.Topology.Baire.LocallyCompactRegular
+import TauCeti.Analysis.Normed.Operator.Dense
 
 /-!
 # Strong continuity of continuous representations
@@ -302,14 +303,14 @@ theorem continuous_apply_of_dense [WeaklyLocallyCompactSpace G] {D : Set V} (hD 
   refine continuous_iff_continuousAt.2 fun g₀ ↦ ?_
   obtain ⟨K, hKc, hK⟩ := exists_compact_mem_nhds g₀
   obtain ⟨C, hC0, hC⟩ := exists_norm_apply_le_of_isCompact_of_dense hD hπ hKc
-  -- On `K` the orbit of `v` is uniformly close to the orbits of the points of `D` near `v`.
-  refine continuousAt_of_locally_uniform_approx_of_continuousAt fun u hu ↦ ?_
-  obtain ⟨ε, hε, hεu⟩ := Metric.mem_uniformity_dist.1 hu
-  obtain ⟨w, hwD, hw⟩ := Metric.dense_iff.1 hD v (ε / (C + 1)) (by positivity)
-  refine ⟨K, hK, fun g ↦ π g w, (hπ w hw).continuousAt, fun g hg ↦ hεu ?_⟩
-  rw [dist_eq_norm, ← map_sub]
-  rw [Metric.mem_ball, dist_comm, dist_eq_norm, lt_div_iff₀ (by positivity)] at hwD
-  linarith [hC g hg (v - w), norm_nonneg (v - w)]
+  -- The operators, as real-linear maps, are bounded by `C` near `g₀` and converge on `D`.
+  let L (g : G) : V →L[ℝ] V :=
+    (π g).toLinearMap.toAddMonoidHom.toRealLinearMap (by simpa using (π g).continuous)
+  have hL (g : G) (v : V) : L g v = π g v := by simp [L]
+  simpa [ContinuousAt, hL] using ContinuousLinearMap.tendsto_apply_of_dense hD (l := 𝓝 g₀)
+    (g := L g₀) (eventually_of_mem hK fun g hg ↦
+      (L g).opNorm_le_bound hC0 fun v ↦ by simpa [hL] using hC g hg v)
+    (fun w hw ↦ by simpa [hL] using (hπ w hw).tendsto g₀) v
 
 end BaireGroupBound
 

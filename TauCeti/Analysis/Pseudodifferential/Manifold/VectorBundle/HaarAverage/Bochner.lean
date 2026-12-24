@@ -38,12 +38,12 @@ averages of operators between representations (`ContRepresentation.averageOperat
 of the average is the average of the extension
 (`TauCeti.averageOperator_sectionChartSobolevExtension_eq`).
 
-**Operator norms.** The representations on the Sobolev spaces are uniformly bounded but not unitary,
-so averaging can increase operator norms, though only by a factor `C` depending on `s` and `q` and
-not on the operator (`TauCeti.exists_norm_sectionChartSobolevExtension_average_le`). The distance to
-an operator `T : H^s(M; E) → H^q(M; F)` commuting with the actions also grows at most by a constant
-factor (`TauCeti.exists_norm_sectionChartSobolevExtension_average_sub_le`). Hence, if classical
-operators approximate such a `T` in operator norm, then so do their averages
+**Operator norms.** The representations on the Sobolev spaces are uniformly bounded but in general
+not unitary, so averaging can increase operator norms, though only by a factor `C` depending on `s`
+and `q` and not on the operator (`TauCeti.exists_norm_sectionChartSobolevExtension_average_le`).
+The distance to an operator `T : H^s(M; E) → H^q(M; F)` commuting with the actions also grows at
+most by a constant factor (`TauCeti.exists_norm_sectionChartSobolevExtension_average_sub_le`).
+Hence, if classical operators approximate such a `T` in operator norm, then so do their averages
 (`TauCeti.tendsto_sectionChartSobolevExtension_average`): approximations of an equivariant operator
 can be made equivariant.
 
