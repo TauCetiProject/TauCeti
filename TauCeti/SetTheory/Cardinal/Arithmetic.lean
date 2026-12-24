@@ -106,17 +106,14 @@ finite type `ι`, then some `x ∈ α` lies outside `V` and outside every `S σ`
 theorem exists_notMem_forall_notMem {α : Type u} {ι : Type v} [Finite ι] {V : Set α}
     {κ : Cardinal.{u}} (hκ : ℵ₀ ≤ κ) (hV : #V ≤ κ) (hα : κ < #α) {S : (ι → V) → Set α}
     (hS : ∀ σ, #(S σ) ≤ κ) : ∃ x ∉ V, ∀ σ, x ∉ S σ := by
-  have := Fintype.ofFinite ι
+  have hκ' : ℵ₀ ≤ lift.{max u v} κ := aleph0_le_lift.mpr hκ
   have hT : #(⋃ σ, S σ) ≤ κ := by
     rw [← lift_le.{max u v}]
-    refine (mk_iUnion_le_lift S).trans ?_
-    rw [mk_arrow, lift_power, lift_lift, mk_fintype ι, lift_natCast]
-    have hκ' : ℵ₀ ≤ lift.{max u v} κ := by simpa using lift_le.{max u v}.mpr hκ
-    calc _ ≤ lift.{max u v} κ ^ Fintype.card ι * lift.{max u v} κ := by
-          rw [lift_natCast, power_natCast]
-          exact mul_le_mul' (pow_le_pow_left₀ zero_le (lift_le.mpr hV) _)
-            (ciSup_le' fun σ ↦ lift_le.mpr (hS σ))
-      _ ≤ lift.{max u v} κ := (mul_le_mul' (power_nat_le hκ') le_rfl).trans (mul_eq_self hκ').le
+    refine (mk_iUnion_le_lift S).trans <|
+      mul_le_of_le hκ' ?_ (ciSup_le' fun σ ↦ lift_le.mpr (hS σ))
+    rw [mk_arrow, lift_power, lift_lift]
+    exact (power_le_power_right (lift_le.mpr hV)).trans <|
+      pow_le hκ' (lift_lt_aleph0.mpr (lift_lt_aleph0.mpr (mk_lt_aleph0 (α := ι))))
   obtain ⟨x, hx⟩ := compl_nonempty_of_mk_lt_mk <|
     ((mk_union_le V _).trans (add_le_of_le hκ hV hT)).trans_lt hα
   rw [Set.mem_compl_iff, Set.mem_union, not_or, Set.mem_iUnion, not_exists] at hx

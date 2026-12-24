@@ -129,14 +129,12 @@ theorem IsCCC.exists_injective_eq_zero (hR : IsCCC {b : AsBoolAlg R // b ≠ ⊥
     -- countable set `S σ`, so some `u ∉ V` lies outside every `S σ`.
     let S (σ : Fin n × Fin 2 → V) : Set W :=
       {w | Injective σ ∧ w ∉ Set.range (Subtype.val ∘ σ) ∧ sliceProd f (Subtype.val ∘ σ) w ≠ 0}
-    have hS (σ : Fin n × Fin 2 → V) : (S σ).Countable := by
-      by_cases hσ : Injective σ
-      · refine Set.countable_coe_iff.mp <|
-          hR.countable_of_pairwise_mul_eq_zero (x := fun w : S σ ↦ sliceProd f _ w)
-            (fun w ↦ w.property.2.2) fun v w hvw ↦ ?_
-        exact sliceProd_mul_sliceProd_eq_zero hf (Subtype.val_injective.comp hσ)
-          v.property.2.1 w.property.2.1 (Subtype.coe_ne_coe.mpr hvw)
-      · exact Set.countable_empty.mono fun w hw ↦ hσ hw.1
+    have hS (σ : Fin n × Fin 2 → V) : (S σ).Countable :=
+      Set.countable_coe_iff.mp <|
+        hR.countable_of_pairwise_mul_eq_zero (x := fun w : S σ ↦ sliceProd f _ w)
+          (fun w ↦ w.property.2.2) fun v w hvw ↦
+            sliceProd_mul_sliceProd_eq_zero hf (Subtype.val_injective.comp v.property.1)
+              v.property.2.1 w.property.2.1 (Subtype.coe_ne_coe.mpr hvw)
     obtain ⟨u, huV, huS⟩ := exists_notMem_forall_notMem (aleph0_le_aleph n) hV.le hnW
       fun σ ↦ (hS σ).le_aleph0.trans (aleph0_le_aleph n)
     -- Apply the induction hypothesis on `V` to the slice of `f` at `u`: for injective `σ` into
