@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.Gauge
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.Representation
-import TauCeti.Geometry.Lie.Tangent.Bracket
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.Classification
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.Range
 
@@ -33,7 +32,8 @@ the two moduli spaces as sets, in terms of the flat bundles `P_ρ` of the repres
 * The **representation locus** of `P` (`TauCeti.PrincipalBundle.representationLocus`) is the set
   of the conjugacy classes of the `ρ` with `P ≅ P_ρ`. Membership does not depend on the
   representative: if `P ≅ P_σ` and `ρ` is conjugate to `σ`, then `P ≅ P_ρ`
-  (`MonoidHom.conjugacyClass_mem_representationLocus_iff`).
+  (`MonoidHom.conjugacyClass_mem_representationLocus_iff`), since the flat bundles of conjugate
+  representations are isomorphic (`MonoidHom.exists_diffeomorph_flatBundleCore_conj`).
 
 The image of each holonomy map is the corresponding locus
 (`TauCeti.PrincipalBundle.range_framedFlatModuliHolonomy`,
@@ -152,6 +152,34 @@ theorem mem_representationLocus_iff {x₀ : X}
           ∀ (h : G) y, Φ (MulOpposite.op h • y) = MulOpposite.op h • Φ y :=
   Iff.rfl
 
+/-- **The representation locus is the set of conjugacy classes of the framed representation
+locus**, at any point `y₀` over `x₀`: the conjugacy classes of the representations `ρ` with
+`P ≅ P_ρ` are those of the `ρ` with an isomorphism `P ≅ P_ρ` sending `y₀` to `[e₀, 1]`. If
+`Φ : P ≅ P_σ` sends `y₀` to `[e₀, 1] · k⁻¹`, its composite with the isomorphism
+`P_σ ≅ P_{kσk⁻¹}` of `MonoidHom.exists_diffeomorph_flatBundleCore_conj` sends `y₀` to `[e₀, 1]`. -/
+theorem image_conjugacyClass_framedRepresentationLocus [LieGroup IG ∞ G] {x₀ : X}
+    {y₀ : ManifoldTotalSpace G P} (hy₀ : ManifoldTotalSpace.proj G P y₀ = x₀) :
+    MonoidHom.conjugacyClass '' framedRepresentationLocus IB IG x₀ y₀ =
+      representationLocus G P IB IG x₀ := by
+  refine Set.Subset.antisymm ?_ fun c ⟨σ, hσ, Φ, hproj, hΦg⟩ ↦ ?_
+  · rintro _ ⟨ρ, ⟨Φ, hproj, hΦg, -⟩, rfl⟩
+    exact ⟨ρ, rfl, Φ, hproj, hΦg⟩
+  obtain ⟨k, hk⟩ := PrincipalBundle.exists_op_smul_eq_of_proj_eq
+    (x := Φ y₀) (y := σ.flatBundleLift isQuotientCoveringMap (basepointLift x₀))
+    (by rw [hproj, hy₀, MonoidHom.proj_flatBundleLift, proj_basepointLift])
+  obtain ⟨Ψ, hΨproj, hΨg, hΨ⟩ :=
+    σ.exists_diffeomorph_flatBundleCore_conj isQuotientCoveringMap (IB := IB) (IG := IG)
+      (n := ∞) k
+  have hy₀k : Φ y₀ = MulOpposite.op k⁻¹ •
+      σ.flatBundleLift isQuotientCoveringMap (basepointLift x₀) := by
+    rw [← hk, smul_smul, ← MulOpposite.op_mul, mul_inv_cancel, MulOpposite.op_one, one_smul]
+  refine ⟨(MulAut.conj k).toMonoidHom.comp σ,
+    ⟨Φ.trans Ψ, fun y ↦ ?_, fun h y ↦ ?_, ?_⟩, hσ ▸ MonoidHom.conjugacyClass_eq_iff.2 ⟨k, rfl⟩⟩
+  · rw [Diffeomorph.coe_trans, Function.comp_apply, hΨproj, hproj]
+  · rw [Diffeomorph.coe_trans, Function.comp_apply, Function.comp_apply, hΦg, hΨg]
+  · rw [Diffeomorph.coe_trans, Function.comp_apply, hy₀k, hΨg, hΨ, smul_smul,
+      ← MulOpposite.op_mul, mul_inv_cancel, MulOpposite.op_one, one_smul]
+
 /-! ### The images of the holonomy maps -/
 
 variable [PrincipalBundle G P] [IsManifold IB ∞ X] [LieGroup IG ∞ G] [FiniteDimensional ℝ EB]
@@ -265,36 +293,11 @@ theorem coe_flatModuliHolonomyEquiv_framedFlatModuliQuotientEquiv
   rw [coe_flatModuliHolonomyEquiv_apply, coe_framedFlatModuliHolonomyEquiv_apply,
     flatModuliHolonomy_framedFlatModuliQuotientEquiv]
 
-section
-
-attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
-
-/-- **The representation locus is the set of conjugacy classes of the framed representation
-locus**, at any point `y₀` over `x₀`: the conjugacy classes of the representations `ρ` with
-`P ≅ P_ρ` are those of the `ρ` with an isomorphism `P ≅ P_ρ` sending `y₀` to `[e₀, 1]`. -/
-theorem image_conjugacyClass_framedRepresentationLocus {x₀ : X} {y₀ : ManifoldTotalSpace G P}
-    (hy₀ : ManifoldTotalSpace.proj G P y₀ = x₀) :
-    MonoidHom.conjugacyClass '' framedRepresentationLocus IB IG x₀ y₀ =
-      representationLocus G P IB IG x₀ := by
-  -- The two loci are the images of the holonomy maps for the canonical bracket.
-  have hβ := GroupLieAlgebra.bracketCLM_apply IG G
-  rw [← range_framedFlatModuliHolonomy hβ hy₀, ← range_flatModuliHolonomy hβ hy₀, ← Set.range_comp]
-  ext c
-  refine ⟨fun ⟨q, hq⟩ ↦ ⟨_, (flatModuliHolonomy_framedFlatModuliQuotientEquiv hβ hy₀ q).trans hq⟩,
-    fun ⟨m, hm⟩ ↦ ?_⟩
-  obtain ⟨q', rfl⟩ := (framedFlatModuliQuotientEquiv IB IG hβ y₀).surjective m
-  obtain ⟨q, rfl⟩ := Quotient.mk''_surjective q'
-  exact ⟨q, (flatModuliHolonomy_framedFlatModuliQuotientEquiv hβ hy₀ q).symm.trans hm⟩
-
-end
-
 end TauCeti.PrincipalBundle
 
 namespace MonoidHom
 
 open TauCeti TauCeti.UniversalCover TauCeti.PrincipalBundle
-
-attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 
 variable {X G : Type*} [TopologicalSpace X] [Group G] [TopologicalSpace G] [ContinuousMul G]
   {EB HB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB] [TopologicalSpace HB]
@@ -302,33 +305,28 @@ variable {X G : Type*} [TopologicalSpace X] [Group G] [TopologicalSpace G] [Cont
   {EG HG : Type*} [NormedAddCommGroup EG] [NormedSpace ℝ EG]
   [TopologicalSpace HG] {IG : ModelWithCorners ℝ EG HG} [ChartedSpace HG G]
   [LocallyPathConnectedSpace X] [TauCeti.SemilocallySimplyConnectedSpace X]
-  [PathConnectedSpace X] {x₀ : X} (ρ : FundamentalGroup X x₀ →* G)
-  [IsManifold IB ∞ X] [LieGroup IG ∞ G] [FiniteDimensional ℝ EB] [T2Space X] [SigmaCompactSpace X]
-  [IB.Boundaryless] [FiniteDimensional ℝ EG] [IG.Boundaryless]
+  [PathConnectedSpace X] {x₀ : X} (ρ : FundamentalGroup X x₀ →* G) [LieGroup IG ∞ G]
   {P : X → Type*} [TopologicalSpace (TotalSpace G P)] [∀ b, TopologicalSpace (P b)]
-  [FiberBundle G P] [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P]
-  [ContMDiffFiberBundle ∞ G P IB IG]
+  [FiberBundle G P] [∀ b, MulAction Gᵐᵒᵖ (P b)]
 
 /-- **Conjugate representations have isomorphic flat bundles**, in the form: the conjugacy class of
 `ρ` lies in the representation locus of `P` exactly when there is a diffeomorphism from the total
 space of `P` to that of the flat bundle of `ρ` itself, over the identity of `X` and commuting with
-the right actions. -/
+the right actions. An isomorphism `P ≅ P_σ` for a conjugate `σ` of `ρ` is composed with the
+isomorphism `P_σ ≅ P_ρ` of `MonoidHom.exists_diffeomorph_flatBundleCore_conj`. -/
 theorem conjugacyClass_mem_representationLocus_iff :
     ρ.conjugacyClass ∈ representationLocus G P IB IG x₀ ↔
       ∃ Φ : ManifoldTotalSpace G P ≃ₘ⟮IB.prod IG, IB.prod IG⟯
           ManifoldTotalSpace G (ρ.flatBundleCore isQuotientCoveringMap).Fiber,
         (∀ y, ManifoldTotalSpace.proj G _ (Φ y) = ManifoldTotalSpace.proj G P y) ∧
         ∀ (h : G) y, Φ (MulOpposite.op h • y) = MulOpposite.op h • Φ y := by
-  have : T2Space G := IG.t2Space_of_lieGroup ∞
   refine ⟨fun ⟨σ, hσ, Φ, hproj, hΦg⟩ ↦ ?_, fun h ↦ ⟨ρ, rfl, h⟩⟩
-  -- Flatness of the connections on `P` is defined through the bracket `GroupLieAlgebra.bracketCLM`.
-  have hβ := GroupLieAlgebra.bracketCLM_apply IG G
-  -- A point of `P` over `x₀`: the preimage of `[e₀, 1]` in the flat bundle of `σ`.
-  set y₀ := Φ.symm (σ.flatBundleLift isQuotientCoveringMap (basepointLift x₀))
-  have hy₀ : ManifoldTotalSpace.proj G P y₀ = x₀ := by
-    rw [← hproj, Diffeomorph.apply_symm_apply, proj_flatBundleLift, proj_basepointLift]
-  refine ρ.exists_diffeomorph_of_conjugacyClass_mem_range_flatModuliHolonomy hβ hy₀ ?_
-  rw [range_flatModuliHolonomy hβ hy₀]
-  exact ⟨σ, hσ, Φ, hproj, hΦg⟩
+  obtain ⟨k, rfl⟩ := conjugacyClass_eq_iff.1 hσ.symm
+  obtain ⟨Ψ, hΨproj, hΨg, -⟩ :=
+    σ.exists_diffeomorph_flatBundleCore_conj isQuotientCoveringMap (IB := IB) (IG := IG)
+      (n := ∞) k
+  refine ⟨Φ.trans Ψ, fun y ↦ ?_, fun h y ↦ ?_⟩
+  · rw [Diffeomorph.coe_trans, Function.comp_apply, hΨproj, hproj]
+  · rw [Diffeomorph.coe_trans, Function.comp_apply, Function.comp_apply, hΦg, hΨg]
 
 end MonoidHom

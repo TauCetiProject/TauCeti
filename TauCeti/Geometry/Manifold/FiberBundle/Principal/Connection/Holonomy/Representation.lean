@@ -34,7 +34,9 @@ is glued from these charts with the transition functions `y ↦ ρ (hp.deckChang
 bundle, smooth because its transition functions are locally constant, and the preferred section of
 chart `i` is the right translate of that of chart `j` by the transition function
 (`MonoidHom.preferredSection_flatBundleCore`). In the quotient model, the preferred section of
-chart `i` is `y ↦ [localInverseAt eᵢ y, 1]` (`MonoidHom.flatBundleLift_localInverseAt`).
+chart `i` is `y ↦ [localInverseAt eᵢ y, 1]` (`MonoidHom.flatBundleLift_localInverseAt`). The flat
+bundle of the conjugate `g ↦ k * ρ g * k⁻¹` is isomorphic to that of `ρ`, by the fibrewise left
+multiplication by `k` (`MonoidHom.exists_diffeomorph_flatBundleCore_conj`).
 
 **The flat connection.** Since the transition functions are locally constant, local potentials `0`
 along all preferred sections transform correctly, so they glue to a unique connection form
@@ -76,6 +78,8 @@ The declarations are in the namespace `MonoidHom`, for dot notation on `ρ`.
 
 * `MonoidHom.preferredSection_flatBundleCore`: the preferred sections differ by the transition
   functions `ρ (hp.deckChange eᵢ eⱼ y)`.
+* `MonoidHom.exists_diffeomorph_flatBundleCore_conj`: conjugate homomorphisms have flat bundles
+  that are isomorphic by a diffeomorphism sending `[e, 1]` to `[e, 1] · k`.
 * `MonoidHom.eq_flatConnection`: the flat connection is the unique connection form with vanishing
   potentials along the preferred sections.
 * `MonoidHom.gaugeCurvature_flatConnection`: the flat connection is flat.
@@ -310,6 +314,59 @@ instance {n : ℕ∞ω} [ContMDiffMul IG n G] :
   intro i j y hy
   exact (contMDiffAt_const.congr_of_eventuallyEq
     ((hp.eventually_deckChange_eq hy).mono fun _ h ↦ by rw [h])).contMDiffWithinAt
+
+/-- **Conjugate homomorphisms have isomorphic flat bundles.** For `k : G`, the fibrewise left
+multiplication by `k` is a `C^n` diffeomorphism from the flat bundle of `ρ` to that of its conjugate
+`g ↦ k * ρ g * k⁻¹`, over the identity of `X` and commuting with the right actions, which sends
+`[e, 1]` to `[e, 1] · k`. The transition functions of the conjugate are those of `ρ` conjugated by
+`k`, which are cohomologous to them through the constant `0`-cochain `k⁻¹`
+(`TauCeti.diffeomorphOfCohomologous`). -/
+theorem exists_diffeomorph_flatBundleCore_conj {n : ℕ∞ω} [LieGroup IG n G] (k : G) :
+    ∃ Ψ : ManifoldTotalSpace G (ρ.flatBundleCore hp).Fiber ≃ₘ^n⟮IB.prod IG, IB.prod IG⟯
+        ManifoldTotalSpace G (((MulAut.conj k).toMonoidHom.comp ρ).flatBundleCore hp).Fiber,
+      (∀ y, ManifoldTotalSpace.proj G _ (Ψ y) = ManifoldTotalSpace.proj G _ y) ∧
+      (∀ (g : G) y, Ψ (MulOpposite.op g • y) = MulOpposite.op g • Ψ y) ∧
+      ∀ e, Ψ (ρ.flatBundleLift hp e) =
+        MulOpposite.op k • ((MulAut.conj k).toMonoidHom.comp ρ).flatBundleLift hp e := by
+  set ρ' := (MulAut.conj k).toMonoidHom.comp ρ
+  let Ψ : ManifoldTotalSpace G (ρ.flatBundleCore hp).Fiber ≃ₘ^n⟮IB.prod IG, IB.prod IG⟯
+      ManifoldTotalSpace G (ρ'.flatBundleCore hp).Fiber :=
+    diffeomorphOfCohomologous (IB := IB) (IG := IG) (n := n) IG _ _ _ (fun _ _ ↦ k⁻¹)
+      (fun _ ↦ contMDiffOn_const) fun _ _ _ _ ↦ by simp [ρ']
+  -- `Ψ` multiplies the fibre coordinates on the left by `k`.
+  have hΨ (x : TotalSpace G (ρ.flatBundleCore hp).Fiber) :
+      Ψ (ManifoldTotalSpace.homeomorph G _ x) =
+        ManifoldTotalSpace.homeomorph G _ ⟨x.proj, @HMul.hMul G G G _ k x.snd⟩ := by
+    refine (diffeomorphOfCohomologous_apply (IB := IB) (IG := IG) (IF := IG) (n := n) (F := G)
+      _ _ _ (fun _ _ ↦ k⁻¹) _ _ x.proj x.snd).trans ?_
+    rw [inv_inv]
+    rfl
+  have hsmul (g : G) (y) : Ψ (MulOpposite.op g • y) = MulOpposite.op g • Ψ y := by
+    obtain ⟨x, rfl⟩ := (ManifoldTotalSpace.homeomorph G _).surjective y
+    rw [ManifoldTotalSpace.smul_homeomorph, hΨ, hΨ]
+    refine Eq.trans ?_ (ManifoldTotalSpace.smul_homeomorph _ _).symm
+    exact congrArg (fun v ↦ ManifoldTotalSpace.homeomorph G _ ⟨x.proj, v⟩) (mul_assoc k _ g).symm
+  -- The preferred section of the chart at `b` has fibre coordinate `1` at `b`.
+  have hs (σ : Γ →* G) (b : X) : preferredSection G (σ.flatBundleCore hp).Fiber b b =
+      ManifoldTotalSpace.homeomorph G _ ⟨b, (1 : G)⟩ := by
+    apply (ManifoldTotalSpace.homeomorph G _).symm.injective
+    rw [homeomorph_symm_preferredSection (mem_baseSet_trivializationAt G _ b),
+      Homeomorph.symm_apply_apply, trivializationAt_flatBundleCore,
+      FiberBundleCore.localTriv_symm_apply]
+    simp
+  refine ⟨Ψ, fun y ↦ ?_, hsmul, fun e ↦ ?_⟩
+  · obtain ⟨x, rfl⟩ := (ManifoldTotalSpace.homeomorph G _).surjective y
+    rw [hΨ]
+    exact (ManifoldTotalSpace.proj_homeomorph _ _ _).trans
+      (ManifoldTotalSpace.proj_homeomorph _ _ _).symm
+  · have hk : ManifoldTotalSpace.homeomorph G (ρ'.flatBundleCore hp).Fiber ⟨p e, k⟩ =
+        MulOpposite.op k • ManifoldTotalSpace.homeomorph G _ ⟨p e, (1 : G)⟩ := by
+      rw [ManifoldTotalSpace.smul_homeomorph]
+      exact congrArg (fun v ↦ ManifoldTotalSpace.homeomorph G _ ⟨p e, v⟩) (one_mul k).symm
+    rw [flatBundleLift, flatBundleLift, hsmul, hs, hs, hΨ]
+    simp only [mul_one]
+    rw [hk, smul_smul, smul_smul]
+    simp [ρ', mul_assoc]
 
 variable [IsManifold IB ∞ X] [LieGroup IG ∞ G] [FiniteDimensional ℝ EB] [T2Space X]
   [SigmaCompactSpace X]
