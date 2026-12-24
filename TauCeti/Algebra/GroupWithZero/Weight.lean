@@ -62,6 +62,9 @@ instance : FunLike (PointedMonoidWeight P W) P W where
 @[simp]
 lemma coe_mk (f : P → W) (h₀ h₁ h) : ⇑(⟨f, h₀, h₁, h⟩ : PointedMonoidWeight P W) = f := rfl
 
+@[simp]
+lemma toFun_eq_coe (w : PointedMonoidWeight P W) : w.toFun = ⇑w := rfl
+
 @[ext]
 lemma ext {w w' : PointedMonoidWeight P W} (h : ∀ a, w a = w' a) : w = w' :=
   DFunLike.ext _ _ h

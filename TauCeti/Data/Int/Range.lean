@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Int.Range
+public import Mathlib.Data.List.OfFn
+import Mathlib.Data.List.FinRange
 
 /-!
 # Lists of consecutive integers
@@ -23,9 +25,10 @@ public section
 
 namespace Int
 
-/-- There are no integers from `a` up to `b` if `b ≤ a`. -/
-theorem range_eq_nil_of_le {a b : ℤ} (h : b ≤ a) : range a b = [] := by
-  simp [range, h]
+/-- There are no integers in `[a, b)` exactly when `b ≤ a`. -/
+@[simp]
+theorem range_eq_nil {a b : ℤ} : range a b = [] ↔ b ≤ a := by
+  simp [range]
 
 /-- The only integer in `[a, a + 1)` is `a`. -/
 @[simp]
@@ -44,5 +47,10 @@ theorem range_append_range {a b c : ℤ} (hab : a ≤ b) (hbc : b ≤ c) :
 /-- Translating the integers in `[a, b)` by `c` gives those in `[a + c, b + c)`. -/
 theorem map_add_right_range (a b c : ℤ) : (range a b).map (· + c) = range (a + c) (b + c) := by
   simp [range, Function.comp_def, add_right_comm]
+
+/-- The integers in `[a, a + n)` are `a + r` for `r = 0, …, n - 1`. -/
+theorem range_add_natCast (a : ℤ) (n : ℕ) :
+    range a (a + n) = List.ofFn fun r : Fin n ↦ a + (r : ℕ) := by
+  simp [range, List.ofFn_eq_pmap]
 
 end Int

@@ -63,10 +63,9 @@ lemma PointedMonoidWeight.sum_barMap (w : PointedMonoidWeight P W) {a b : Paracy
   have key (j : Fin (a.len + 1)) :
       Multiplicative.ofAdd (w (barMap f x j)) = barMap f (Multiplicative.ofAdd ∘ w ∘ x) j := by
     have hj := h j
-    rw [ParacyclicCategory.barMap_apply] at hj ⊢
-    rw [w.map_list_prod hj, ofAdd_list_prod, ParacyclicCategory.barMap_apply,
-      List.map_map, List.map_map, ← comp_periodicExtension,
-      ← comp_periodicExtension, Function.comp_assoc]
+    rw [ParacyclicCategory.barMap_apply] at hj
+    simp only [ParacyclicCategory.barMap_apply, w.map_list_prod hj, ofAdd_list_prod, List.map_map,
+      comp_periodicExtension]
   apply Multiplicative.ofAdd.injective
   rw [ofAdd_sum, ofAdd_sum]
   simp only [key, ParacyclicCategory.prod_barMap, Function.comp_apply]

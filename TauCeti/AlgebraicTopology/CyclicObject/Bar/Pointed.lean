@@ -83,10 +83,9 @@ def reducedCyclicBar : ConnesCyclicObject Pointed.{u} :=
     { obj a := (Pointed.of (0 : P)).smashPow (Fin (a.unop.len + 1))
       map f := smashBarMap P f.unop
       map_id _ := Pointed.smashPow.hom_ext fun x ↦ by
-        rw [unop_id, smashBarMap_mk, ParacyclicCategory.barMap_id, Pointed.Hom.id_toFun', id]
+        simp [smashBarMap_mk]
       map_comp f g := Pointed.smashPow.hom_ext fun x ↦ by
-        rw [unop_comp, Pointed.Hom.comp_toFun', Function.comp_apply, smashBarMap_mk,
-          smashBarMap_mk, smashBarMap_mk, ParacyclicCategory.barMap_comp] }
+        simp [smashBarMap_mk] }
     fun _ _ f g h ↦ Pointed.smashPow.hom_ext fun x ↦ (smashBarMap_mk f x).trans <|
       (congrArg _ (ParacyclicCategory.barMap_eq_of_homRel h x)).trans (smashBarMap_mk g x).symm
 
@@ -218,7 +217,7 @@ lemma reducedCyclicBarMap_app_mk (φ : P →*₀ Q) {a : CyclicCategory} (x : Fi
 @[simp]
 lemma reducedCyclicBarMap_id : reducedCyclicBarMap (.id P) = 𝟙 (reducedCyclicBar P) := by
   ext a x
-  exact reducedCyclicBarMap_app_mk _ x
+  simp [Function.comp_def]
 
 @[reassoc]
 lemma reducedCyclicBarMap_comp (φ : P →*₀ Q) (ψ : Q →*₀ R) :
@@ -253,7 +252,8 @@ private lemma cyclicBarWithZeroApp_bijective (a : CyclicCategory) :
     · rfl
     · exact absurd h.symm (h₀ y)
     · exact absurd h (h₀ x)
-    · have h' := (cyclicBarWithZeroApp_some M x).symm.trans (h.trans (cyclicBarWithZeroApp_some M y))
+    · have h' := (cyclicBarWithZeroApp_some M x).symm.trans <|
+        h.trans (cyclicBarWithZeroApp_some M y)
       rcases mk_eq_mk_iff.1 h' with h | ⟨⟨i, hi⟩, -⟩
       · exact congrArg some (WithZero.coe_injective.comp_left h)
       · exact absurd hi WithZero.coe_ne_zero

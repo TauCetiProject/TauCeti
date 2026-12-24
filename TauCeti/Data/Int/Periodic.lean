@@ -102,13 +102,14 @@ of `d` integers is the product over `0, …, d - 1`. -/
 lemma prod_map_range_add [CommMonoid M] {f : ℤ → M} {d : ℕ} (hf : Periodic f (d : ℤ)) (a : ℤ) :
     ((Int.range a (a + d)).map f).prod = ∏ r : Fin d, f (r : ℕ) := by
   rcases d.eq_zero_or_pos with rfl | hd
-  · simp [Int.range_eq_nil_of_le]
+  · simp [Int.range_eq_nil.2]
   obtain ⟨k, -, q, rfl⟩ := Int.exists_lt_eq_add_mul hd a
   have hk : Periodic (fun i : ℕ ↦ f i) d := fun i ↦ by simpa using hf i
   have hq : Periodic f (d * q) := by simpa [mul_comm] using hf.int_mul q
   rw [add_right_comm, hq.map_range_add_add,
     Fin.prod_univ_eq_prod_range (fun i ↦ f i) d, ← Finset.prod_Ico_add_of_periodic hk k,
-    Finset.prod_Ico_eq_prod_range, Finset.prod_range, ← List.prod_ofFn]
-  simp [Int.range, List.ofFn_eq_pmap, Function.comp_def]
+    Finset.prod_Ico_eq_prod_range, Nat.add_sub_cancel_left, Finset.prod_range,
+    Int.range_add_natCast]
+  simp only [List.map_ofFn, List.prod_ofFn, Function.comp_apply, Nat.cast_add]
 
 end Function.Periodic

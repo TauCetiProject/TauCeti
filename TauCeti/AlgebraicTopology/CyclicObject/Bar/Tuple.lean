@@ -109,16 +109,17 @@ lemma periodicExtension_barMap (f : a ⟶ b) (x : Fin (b.len + 1) → M) (i : �
   exact (congrArg (periodicExtension · i) (funext (barMap_apply f x))).trans
     (congrFun (periodicExtension_comp_natCast h) i)
 
-/-- The products over the windows of `barMap f x` telescope. -/
+/-- The product of the entries of the periodic extension of `barMap f x` over `(i, j]` is the product
+of the entries of the periodic extension of `x` over `(f i, f j]`. -/
 lemma prod_map_range_periodicExtension_barMap (f : a ⟶ b) (x : Fin (b.len + 1) → M) (i j : ℤ) :
     ((Int.range (i + 1) (j + 1)).map (periodicExtension (barMap f x))).prod =
       ((Int.range (f i + 1) (f j + 1)).map (periodicExtension x)).prod := by
   rcases le_total j i with hij | hij
   · have := f.monotone_coe hij
-    rw [Int.range_eq_nil_of_le (by omega), Int.range_eq_nil_of_le (by omega)]
+    rw [Int.range_eq_nil.2 (by omega), Int.range_eq_nil.2 (by omega)]
     rfl
   induction j, hij using Int.leInduction with
-  | base => simp [Int.range_eq_nil_of_le]
+  | base => rw [Int.range_eq_nil.2 le_rfl, Int.range_eq_nil.2 le_rfl]; rfl
   | succ j hij ih =>
     have hf : f i ≤ f j := f.monotone_coe hij
     have hf' : f j ≤ f (j + 1) := f.monotone_coe (by omega)
@@ -161,9 +162,8 @@ lemma comp_barMap {F : Type*} [FunLike F M N] [MonoidHomClass F M N] (φ : F) (f
 lemma barMap_τ (x : Fin (n + 1) → M) : barMap (τ n) x = x ∘ (finRotate (n + 1)).symm := by
   ext j
   have h : barMap (τ n) x j = periodicExtension x ((j : ℕ) - 1) := by
-    rw [barMap_apply, τ_apply, τ_apply, sub_add_cancel]
-    nth_rw 2 [← sub_add_cancel ((j : ℕ) : ℤ) 1]
-    rw [add_sub_cancel_right, Int.range_succ_singleton, List.map_singleton, List.prod_singleton]
+    rw [barMap_apply_of_eq (τ_apply n _) (τ_apply n _), sub_add_cancel, Int.range_succ_singleton,
+      List.map_singleton, List.prod_singleton]
   rw [h, Function.comp_apply]
   cases j using Fin.cases with
   | zero => simp [Fin.finRotate_symm_zero, -finRotate_symm_apply]
@@ -218,7 +218,8 @@ lemma barMap_fromSimplex_map_σ (i : Fin (n + 1)) (x : Fin (n + 1) → M) :
   | x =>
     rw [Fin.insertNth_apply_same]
     refine (barMap_apply_of_eq h₁ h₂ x).trans ?_
-    simp [Int.range_eq_nil_of_le]
+    rw [Int.range_eq_nil.2 (by rw [Fin.val_succ]; split_ifs <;> omega)]
+    rfl
   | p l =>
     rw [Fin.insertNth_apply_succAbove]
     have hl := Fin.val_succAbove i.succ l

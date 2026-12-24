@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Category.Pointed
 public import Mathlib.CategoryTheory.Limits.Shapes.Products
+import Mathlib.CategoryTheory.ConcreteCategory.EpiMono
 
 /-!
 # Wedge decompositions of diagrams of pointed types
@@ -67,11 +68,10 @@ lemma wedgeSummandι_app_injective (l : L) (c : C) :
     Function.Injective ((wedgeSummandι ℓ hℓ l).app c).toFun :=
   Subtype.val_injective
 
-instance (l : L) : Mono (wedgeSummandι ℓ hℓ l) where
-  right_cancellation f g h := by
-    ext c z
-    exact wedgeSummandι_app_injective ℓ hℓ l c
-      (congrFun (congrArg Hom.toFun (NatTrans.congr_app h c)) z)
+instance (l : L) : Mono (wedgeSummandι ℓ hℓ l) :=
+  have (c : C) := ConcreteCategory.mono_of_injective
+    ((wedgeSummandι ℓ hℓ l).app c) (wedgeSummandι_app_injective ℓ hℓ l c)
+  NatTrans.mono_of_mono_app _
 
 variable {ℓ hℓ}
 
