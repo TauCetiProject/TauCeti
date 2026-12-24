@@ -62,6 +62,16 @@ theorem normalComp_def (v : ι → MvPolynomial ι ℝ) (n x : EuclideanSpace �
     normalComp (v + w) n x = normalComp v n x + normalComp w n x := by
   simp [normalComp_def, mul_add, Finset.sum_add_distrib]
 
+/-- Negating a polynomial field negates its normal component. -/
+@[simp] theorem normalComp_neg (v : ι → MvPolynomial ι ℝ) (n x : EuclideanSpace ℝ ι) :
+    normalComp (-v) n x = -normalComp v n x := by
+  simp [normalComp_def]
+
+/-- The normal component preserves subtraction of polynomial fields. -/
+@[simp] theorem normalComp_sub (v w : ι → MvPolynomial ι ℝ) (n x : EuclideanSpace ℝ ι) :
+    normalComp (v - w) n x = normalComp v n x - normalComp w n x := by
+  simp only [sub_eq_add_neg, normalComp_add, normalComp_neg]
+
 /-- The normal component preserves scalar multiplication of polynomial fields. -/
 @[simp] theorem normalComp_smul (a : ℝ) (v : ι → MvPolynomial ι ℝ)
     (n x : EuclideanSpace ℝ ι) : normalComp (a • v) n x = a * normalComp v n x := by

@@ -18,6 +18,7 @@ import Mathlib.Tactic.ComputeDegree
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Algebra.NatCast
 import TauCeti.Data.Nat.Factorial.Field
+import TauCeti.RingTheory.Polynomial.Pochhammer
 
 /-!
 # The Jacobi polynomials
@@ -258,6 +259,14 @@ theorem leadingCoeff_jacobi (α β : R) (n : ℕ)
     (jacobi α β n).leadingCoeff =
       ((1 : ℚ) / (2 ^ n * n.factorial)) • (ascPochhammer R n).smeval (n + α + β + 1) := by
   rw [leadingCoeff, natDegree_jacobi α β n h, coeff_jacobi_self]
+
+/-- If the nondegeneracy hypothesis `(n + α + β + 1)_n ≠ 0` of `degree_jacobi` holds for the index
+`n + 1` and the parameters `(α, β)`, then it holds for `n` and `(α + 1, β + 1)`. -/
+theorem ascPochhammer_smeval_ne_zero_of_succ {S : Type*} [Semiring S] {α β : S} {n : ℕ}
+    (h : (ascPochhammer S (n + 1)).smeval ((n + 1 : ℕ) + α + β + 1) ≠ 0) :
+    (ascPochhammer S n).smeval (n + (α + 1) + (β + 1) + 1) ≠ 0 := by
+  rw [← eval_eq_smeval, TauCeti.ascPochhammer_succ_eval_left, eval_eq_smeval] at h
+  convert right_ne_zero_of_mul h using 2; push_cast; ac_rfl
 
 /-- Over `ℝ`, the rising factorial `(n + α + β + 1)_n`, the nondegeneracy hypothesis of
 `degree_jacobi`, is nonzero for every `n` as soon as `-2 < α + β`. -/
