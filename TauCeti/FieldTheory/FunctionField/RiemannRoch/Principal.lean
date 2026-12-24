@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.WeilDivisor.LinearSystem.Basic
 public import TauCeti.FieldTheory.FunctionField.Divisor.Principal
 public import TauCeti.FieldTheory.FunctionField.RiemannRoch.Basic
 import TauCeti.RingTheory.Algebraic.LinearIndependent
@@ -19,6 +20,12 @@ a pole bound; the divisor of a function turns that bound into the single inequal
 multiplication by a nonzero function `z` is a `k`-linear isomorphism `L(A) ≅ L(A - div z)`,
 so that `ℓ` depends only on the linear equivalence class of a divisor.  It is Stichtenoth,
 *Algebraic Function Fields and Codes*, 2nd ed., Definition 1.4.4 and Lemma 1.4.6.
+
+A nonzero `f ∈ L(D)` gives the effective divisor `div f + D`, every effective divisor linearly
+equivalent to `D` arises in this way, and two functions give the same divisor exactly when their
+quotient is a nonzero constant.  Over a finite constant field with `q` elements, with `q'` the
+number of elements of the full constant field, this counts the complete linear system of `D`:
+`q ^ ℓ(D) - 1 = (q' - 1) · #|D|` (Stichtenoth, Section V.1).
 
 ## Main definitions
 
@@ -39,6 +46,9 @@ so that `ℓ` depends only on the linear equivalence class of a divisor.  It is 
   `ℓ(D) = ℓ(0)` contains at most one effective divisor (Remark 1.4.5).
 * `TauCeti.riemannRochSpace_ne_bot_iff`: `L(D) ≠ 0` exactly when `D` is linearly equivalent to
   an effective divisor (Remark 1.4.5(b)).
+* `TauCeti.natCard_riemannRochSpace_sub_one`: **the complete linear system of `D` has
+  `(q ^ ℓ(D) - 1) / (q' - 1)` elements**, written as `#L(D) - 1 = (q' - 1) · #|D|`, and
+  `TauCeti.Divisor.natCard_pow_dimClass_sub_one`: the same count for a divisor class.
 * `TauCeti.poles_le_iff_mem_riemannRochSpace`: for effective `D`, `z ∈ L(D)` exactly when the pole
   divisor of `z` is at most `D`.
 * `TauCeti.poles_eq_sup_poles_of_mem_riemannRochSpace`: if `u = x - c y` and `y ∈ L((u)_∞)`, then
@@ -52,7 +62,7 @@ separate work; every statement here is independent of it.
 ## References
 
 * H. Stichtenoth, *Algebraic Function Fields and Codes*, 2nd ed., GTM 254, Springer, 2009,
-  Section I.4.
+  Sections I.4 and V.1.
 -/
 
 public section
@@ -231,6 +241,49 @@ theorem riemannRochSpace_ne_bot_iff (hF : IsFunctionField k F) {D : Divisor k F}
     have hcancel : -(D - D') + D = D' := by abel
     rw [hcancel]
     exact hD'
+
+/-- **Counting a complete linear system**: the effective divisors linearly equivalent to `D` number
+`(#L(D) - 1) / (q' - 1)`, where `q'` is the number of elements of the full constant field
+`algebraicClosure k F`. This is
+`TauCeti.AlgebraicGeometry.WeilDivisor.OrderSystem.ncard_setOf_nonneg_add_principalDivisor` for
+the places of `F`: the functions `f` with `div f + D` effective are the nonzero elements of `L(D)`,
+and those with trivial divisor are the nonzero constants.
+
+Over a finite constant field `#L(D) = q ^ ℓ(D)` (`TauCeti.natCard_riemannRochSpace`). Over an
+infinite one both sides are zero. -/
+theorem natCard_riemannRochSpace_sub_one (hF : IsFunctionField k F) (D : Divisor k F) :
+    Nat.card (riemannRochSpace D) - 1 =
+      (Nat.card (algebraicClosure k F) - 1) *
+        ((Place.orderSystem hF).completeLinearSystem D).ncard := by
+  have hker : (Place.orderSystem hF).principalDivisor = Divisor.principalHom hF :=
+    AddMonoidHom.ext fun z ↦ by rw [Divisor.principalDivisor_eq, Divisor.principalHom_apply]
+  -- `v` views a nonzero function as an element of `F`.
+  let v : Additive Fˣ → F := fun z ↦ ((Additive.toMul z : Fˣ) : F)
+  have hv : v ⁻¹' (riemannRochSpace D \ {0}) =
+      {z | 0 ≤ D + (Place.orderSystem hF).principalDivisor z} := by
+    ext z
+    simp [v, mem_riemannRochSpace_units_iff hF, Divisor.principalDivisor_eq, add_comm]
+  have hinj : v.Injective := Units.val_injective.comp Additive.toMul.injective
+  have hrange : (riemannRochSpace D : Set F) \ {0} ⊆ Set.range v :=
+    fun x hx ↦ ⟨Additive.ofMul (Units.mk0 x hx.2), rfl⟩
+  rw [mul_comm, ← Divisor.natCard_ker_principalHom hF, ← hker,
+    ← WeilDivisor.OrderSystem.ncard_setOf_nonneg_add_principalDivisor, ← hv,
+    Set.ncard_preimage_of_injective_subset_range hinj hrange,
+    Set.ncard_sdiff_singleton_of_mem (zero_mem _), ← Nat.card_coe_set_eq, SetLike.coe_sort_coe]
+
+/-- **Counting the effective divisors in a divisor class**: a class `c` contains
+`(q ^ ℓ(c) - 1) / (q' - 1)` effective divisors, where `q` and `q'` are the numbers of elements of
+`k` and of the full constant field. -/
+theorem Divisor.natCard_pow_dimClass_sub_one (hF : IsFunctionField k F)
+    (c : (Place.orderSystem hF).ClassGroup) :
+    Nat.card k ^ dimClass hF c - 1 = (Nat.card (algebraicClosure k F) - 1) *
+      {E : Divisor k F | 0 ≤ E ∧ (Place.orderSystem hF).divisorClass E = c}.ncard := by
+  obtain ⟨D, rfl⟩ := (Place.orderSystem hF).divisorClass_surjective c
+  rw [dimClass_divisorClass, ← natCard_riemannRochSpace hF, natCard_riemannRochSpace_sub_one hF]
+  congr 2
+  ext E
+  rw [WeilDivisor.OrderSystem.mem_completeLinearSystem_iff_divisorClass, eq_comm,
+    Set.mem_ofPred_eq]
 
 /-- A nonzero function lies in the Riemann–Roch space of its pole divisor. -/
 theorem mem_riemannRochSpace_poles (hF : IsFunctionField k F) (z : Fˣ) :

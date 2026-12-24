@@ -5,7 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.WeilDivisor.Principal.Basic
+public import Mathlib.Data.Set.Card
+public import TauCeti.AlgebraicGeometry.WeilDivisor.Principal.Kernel
+-- Proof-only: a preimage under a surjective homomorphism is counted by the set and the kernel.
+import TauCeti.GroupTheory.Coset.Fiber
 
 /-!
 # Complete linear systems of Weil divisors
@@ -27,7 +30,8 @@ supplies the set `|D|`, its description in terms of principal divisors, and the 
 well behaved: it depends only on the divisor class of `D`, every member shares the class and hence —
 when principal divisors have weighted degree zero — the weighted degree of `D`, a divisor of
 negative weighted degree has empty linear system, and a weighted-degree-zero divisor has only the
-zero effective representative.
+zero effective representative. It also counts `|D|`: the functions `f` with `D + div f ≥ 0` are as
+many as the members of `|D|` times the functions with trivial divisor.
 
 Those facts are stated at the weighted level, for a weight `w : X → ℤ`, and are not restated for
 the unweighted `degree`. The unweighted statements are the constant weight `w = fun _ => 1`, where
@@ -103,6 +107,26 @@ lemma mem_completeLinearSystem_iff_exists_principalDivisor {D E : WeilDivisor X}
   · rintro ⟨g, hg⟩
     refine ⟨-g, ?_⟩
     rw [map_neg, hg, sub_add_cancel_left]
+
+/-- **Counting a complete linear system**: `g ↦ D + div g` maps the functions `g` with
+`D + div g` effective onto `|D|`, and its fibres are cosets of the functions with trivial divisor.
+No finiteness is needed, since infinite sets are counted as zero. -/
+lemma ncard_setOf_nonneg_add_principalDivisor (D : WeilDivisor X) :
+    {g : G | 0 ≤ D + S.principalDivisor g}.ncard =
+      (S.completeLinearSystem D).ncard * Nat.card S.principalKernel := by
+  let τ : S.principalDivisor.range → WeilDivisor X := fun P ↦ D + P
+  have hτ : (τ ⁻¹' S.completeLinearSystem D).ncard = (S.completeLinearSystem D).ncard := by
+    refine Set.ncard_preimage_of_injective_subset_range
+      ((add_right_injective D).comp Subtype.val_injective) fun E hE ↦ ?_
+    obtain ⟨-, g, rfl⟩ := S.mem_completeLinearSystem_iff_exists_principalDivisor.mp hE
+    exact ⟨S.principalDivisor.rangeRestrict g, by simp [τ]⟩
+  have hpre : S.principalDivisor.rangeRestrict ⁻¹' (τ ⁻¹' S.completeLinearSystem D) =
+      {g : G | 0 ≤ D + S.principalDivisor g} := by
+    ext g
+    simp [τ, mem_completeLinearSystem_iff_exists_principalDivisor, -mem_completeLinearSystem]
+  rw [← hpre, ← hτ, ← Nat.card_coe_set_eq, ← Nat.card_coe_set_eq,
+    AddMonoidHom.natCard_preimage_of_surjective _ S.principalDivisor.rangeRestrict_surjective,
+    AddMonoidHom.ker_rangeRestrict]
 
 /-- The complete linear system depends only on the divisor class: linearly equivalent divisors
 have the same complete linear system. -/
