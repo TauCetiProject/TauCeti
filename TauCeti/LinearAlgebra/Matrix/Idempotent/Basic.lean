@@ -18,9 +18,7 @@ public import TauCeti.LinearAlgebra.Matrix.Triangular
 import TauCeti.Algebra.Ring.Pi
 import TauCeti.LinearAlgebra.End.Idempotent
 import TauCeti.Data.Matrix.Composition
-
 import TauCeti.Data.Matrix.Basic
-import TauCeti.Data.Matrix.Composition
 
 /-!
 # Finitely generated projective modules from idempotent matrices
