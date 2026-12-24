@@ -9,6 +9,7 @@ public import Mathlib.RepresentationTheory.Homological.GroupCohomology.LowDegree
 public import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.Quotient
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Adjoint.Points
 import TauCeti.Algebra.Coalgebra.Convolution
+import TauCeti.Algebra.Group.Hom.Lift.Cocycle
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.FinitelyGenerated
 
 /-!
@@ -199,9 +200,6 @@ theorem exists_conj_of_subsingleton_H1 [Group.FG Γ] [Module.Finite k (Cotangent
     (hτ : (AlgHom.mapValue (H := H) (Ideal.Quotient.mkₐ k I)).comp τ =
       (AlgHom.mapValue (H := H) (Algebra.ofId k (R ⧸ I))).comp ρ) :
     ∃ g ∈ congruenceSubgroup k H I, ∀ γ, τ γ = g * σ γ * g⁻¹ := by
-  have hστ (γ : Γ) : AlgHom.mapValue (H := H) (Ideal.Quotient.mkₐ k I) (τ γ) =
-      AlgHom.mapValue (H := H) (Ideal.Quotient.mkₐ k I) (σ γ) :=
-    DFunLike.congr_fun (hτ.trans hσ.symm) γ
   have hσc (γ : Γ) : AlgHom.mapValue (H := H) (Ideal.Quotient.mkₐ k I) (σ γ) =
       AlgHom.mapValue (H := H) (Ideal.Quotient.mkₐ k I)
         (AlgHom.mapValue (H := H) (Algebra.ofId k R) (ρ γ)) := by
@@ -209,18 +207,22 @@ theorem exists_conj_of_subsingleton_H1 [Group.FG Γ] [Module.Finite k (Cotangent
       Subsingleton.elim _ _
     refine (DFunLike.congr_fun hσ γ).trans ?_
     simp only [MonoidHom.comp_apply, AlgHom.mapValue_apply, ← AlgHom.comp_assoc, hk]
-  let u (γ : Γ) : congruenceSubgroup k H I := ⟨τ γ * (σ γ)⁻¹, by
-    rw [mem_congruenceSubgroup_iff_mapValue_eq_one, map_mul, map_inv, hστ, mul_inv_cancel]⟩
-  obtain ⟨g, hg⟩ := exists_eq_mul_conjNormal_inv hI ρ u fun γ δ => by
+  -- `τ` is a crossed cocycle for conjugation through `σ`, with values in the congruence subgroup.
+  have hK : congruenceSubgroup k H I = (AlgHom.mapValue (H := H) (Ideal.Quotient.mkₐ k I)).ker :=
+    Subgroup.ext fun _ => mem_congruenceSubgroup_iff_mapValue_eq_one
+  let c := (MonoidHom.LiftThrough.crossedCocycleEquiv hK (φ₀ := σ) hσ).symm ⟨τ, hτ⟩
+  obtain ⟨g, hg⟩ := exists_eq_mul_conjNormal_inv hI ρ c fun γ δ => by
     rw [← conjNormal_eq_of_mapValue_eq hI (hσc γ)]
-    refine Subtype.ext ?_
-    rw [Subgroup.coe_mul, MulAut.conjNormal_apply]
-    simp only [u, map_mul, mul_inv_rev, mul_assoc, inv_mul_cancel_left]
-  refine ⟨g, g.property, fun γ => mul_right_cancel (b := (σ γ)⁻¹) ?_⟩
-  have h := congrArg Subtype.val (hg γ)
-  rw [← conjNormal_eq_of_mapValue_eq hI (hσc γ), Subgroup.coe_mul, Subgroup.coe_inv,
-    MulAut.conjNormal_apply] at h
-  refine h.trans ?_
-  simp only [mul_inv_rev, inv_inv, mul_assoc]
+    exact c.apply_mul γ δ
+  have hc : c = g • 1 := CrossedCocycle.ext fun γ => by
+    rw [hg γ, CrossedCocycle.smul_apply, CrossedCocycle.one_apply, mul_one, MonoidHom.comp_apply,
+      ← conjNormal_eq_of_mapValue_eq hI (hσc γ)]
+  refine ⟨g, g.property, fun γ => ?_⟩
+  have h := congrArg (fun d => (MonoidHom.LiftThrough.crossedCocycleEquiv hK hσ d).val γ) hc
+  simp only [c, Equiv.apply_symm_apply] at h
+  rw [MonoidHom.LiftThrough.crossedCocycleEquiv_smul,
+    MonoidHom.LiftThrough.crossedCocycleEquiv_one,
+    MonoidHom.LiftThrough.conjugation_coe_smul_apply] at h
+  exact h
 
 end TauCeti.HopfAlgebra
