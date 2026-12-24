@@ -13,8 +13,8 @@ public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Power
 
 Let `A` be a self-adjoint partial linear map with compact resolvent on a complex Hilbert space
 `H`, and let `b` be a Hilbert basis of eigenvectors of `A`, with `A (b k) = λ k • b k`. For a
-threshold `Λ`, the spectral truncation `Π_Λ = b.projection {k | λ k ≤ Λ}` keeps the coordinates along the eigenvectors with
-eigenvalues at most `Λ`. This file bounds the remainder `u - Π_Λ u` by the spectral powers `A^s`
+threshold `Λ`, the spectral truncation `Π_Λ = b.projection {k | λ k ≤ Λ}` keeps the coordinates
+along the eigenvectors with eigenvalues at most `Λ`. This file bounds the remainder `u - Π_Λ u` by the spectral powers `A^s`
 (`LinearPMap.posPow`) for every real `s ≥ 0`: if `ker A = 0`, then for `Λ > 0` and `u` in the
 domain of `A^s`,
 
