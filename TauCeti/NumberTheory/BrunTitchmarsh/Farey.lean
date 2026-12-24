@@ -9,7 +9,8 @@ public import TauCeti.NumberTheory.ArithmeticFunction.SquarefreeTotientSum.Weigh
 public import Mathlib.Analysis.SpecialFunctions.Complex.CircleAddChar
 public import Mathlib.Data.ZMod.Units
 import TauCeti.Analysis.Fourier.LargeSieve.ForbiddenResidues
-import TauCeti.Data.Nat.Totient
+import TauCeti.Algebra.BigOperators.Intervals
+import TauCeti.Analysis.Fourier.ZMod
 
 /-!
 # A lower bound for weighted exponential sums over reduced fractions
@@ -51,31 +52,25 @@ theorem weightedSieveDiagonal_mul_norm_sum_sq_le {k Q : ℕ} (N : ℕ) (a : ℤ 
         ∑ u : (ZMod (q + 1))ˣ, ‖∑ m ∈ s, a m *
           (Real.fourierChar ((m : ℝ) *
             (((u : ZMod (q + 1)).val : ℝ) / (q + 1 : ℕ))) : ℂ)‖ ^ 2 := by
-  let Ω : (p : ℕ) → Finset (ZMod p) := fun p ↦ if p.Coprime k then {r p} else ∅
-  have avoid : ∀ p : ℕ, p.Prime → p ≤ Q → ∀ m ∈ s, (m : ZMod p) ∈ Ω p → a m = 0 := by
-    intro p hp hpQ m hm h
-    by_cases hpk : p.Coprime k
-    · exact ha p hp hpQ hpk m hm (by simpa only [Ω, ite_eq_left hpk, mem_singleton] using h)
-    · simp [Ω, hpk] at h
-  refine le_of_eq_of_le ?_ (sum_mul_prod_card_div_mul_norm_sum_sq_le_sum_range
-    (fun q ↦ ((N : ℝ) + 3 / 2 * q * Q)⁻¹) (fun _ _ ↦ by positivity) a s Ω avoid)
-  congr 1
-  rw [weightedSieveDiagonal_def, sum_filter, sum_filter]
-  refine sum_congr rfl fun q _ ↦ ?_
-  by_cases hsq : Squarefree q
-  · have hφ : (Nat.totient q : ℝ) = ∏ p ∈ q.primeFactors, ((p : ℝ) - 1) := by
-      rw [Nat.totient_eq_prod_primeFactors_sub_one hsq, Nat.cast_prod]
-      exact prod_congr rfl fun p hp ↦ Nat.cast_pred (Nat.pos_of_mem_primeFactors hp)
-    rw [ite_eq_left hsq, ← Int.cast_pow, moebius_sq_eq_one_of_squarefree hsq, Int.cast_one]
-    have factor (p : ℕ) : (#(Ω p) : ℝ) / (p - #(Ω p)) =
-        if p.Coprime k then 1 / ((p : ℝ) - 1) else 0 := by
-      unfold Ω
-      split <;> simp
-    simp_rw [factor]
-    simp only [prod_ite_zero, ← Nat.coprime_prod_left_iff, Nat.prod_primeFactors_of_squarefree hsq,
-      prod_div_distrib, prod_const_one, ← hφ]
-    split <;> simp [mul_comm]
-  · simp [hsq, moebius_eq_zero_of_not_squarefree hsq]
+  rw [weightedSieveDiagonal_def, sum_filter, sum_Icc_one_eq_sum_range, sum_mul]
+  refine sum_le_sum fun q hq ↦ ?_
+  have hQ : q + 1 ≤ Q := mem_range.mp hq
+  split_ifs with hcop
+  · by_cases hsq : Squarefree (q + 1)
+    · have hlocal := norm_sum_sq_div_totient_le_sum_units a s hsq r fun p hp ↦
+        ha p (Nat.prime_of_mem_primeFactors hp) ((Nat.le_of_mem_primeFactors hp).trans hQ)
+          (hcop.of_dvd_left (Nat.dvd_of_mem_primeFactors hp))
+      simp_rw [ZMod.stdAddChar_mul_intCast] at hlocal
+      rw [← Int.cast_pow, moebius_sq_eq_one_of_squarefree hsq, Int.cast_one]
+      calc
+        _ = ((N : ℝ) + 3 / 2 * (q + 1 : ℕ) * Q)⁻¹ *
+            (‖∑ m ∈ s, a m‖ ^ 2 / (Nat.totient (q + 1) : ℝ)) := by ring
+        _ ≤ _ := mul_le_mul_of_nonneg_left hlocal (by positivity)
+    · simp only [moebius_eq_zero_of_not_squarefree hsq, Int.cast_zero,
+        zero_pow (by decide : 2 ≠ 0), zero_div, zero_mul]
+      positivity
+  · rw [zero_mul]
+    positivity
 
 /-- For a sifted set of indices, the weighted sum over reduced fractions dominates the
 diagonal times the squared count. This applies in particular when `|l + k m|` is prime
