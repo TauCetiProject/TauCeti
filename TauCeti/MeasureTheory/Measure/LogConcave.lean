@@ -157,9 +157,9 @@ private theorem exists_ball_subset_setOf_lt (hf : LogConcave f) (h0 : ∫⁻ x, 
     ∃ x₀ : E, ∃ r : ℝ, 0 < r ∧ ∃ t : ℝ≥0∞, t ≠ 0 ∧ ball x₀ r ⊆ {x | t < f x} := by
   obtain ⟨n, hn⟩ : ∃ n : ℕ, μ {x | (n : ℝ≥0∞)⁻¹ < f x} ≠ 0 := by
     by_contra! h
-    refine h0 ((lintegral_congr_ae (ae_iff.2 (measure_mono_null (fun x hx ↦ ?_)
-      (measure_iUnion_null h)))).trans lintegral_zero)
-    exact Set.mem_iUnion.2 (ENNReal.exists_inv_nat_lt hx)
+    have hae : f =ᵐ[μ] 0 := ae_iff.2 (measure_mono_null (fun x hx ↦
+      Set.mem_iUnion.2 (ENNReal.exists_inv_nat_lt (by simpa using hx))) (measure_iUnion_null h))
+    exact h0 (by simp [lintegral_congr_ae hae])
   obtain ⟨x₀, hx₀⟩ := ((hf.convex_gt _).addHaar_pos_iff_interior_nonempty (μ := μ)).1
     (pos_iff_ne_zero.2 hn)
   obtain ⟨r, hr, hball⟩ := Metric.mem_nhds_iff.1 (mem_interior_iff_mem_nhds.1 hx₀)
