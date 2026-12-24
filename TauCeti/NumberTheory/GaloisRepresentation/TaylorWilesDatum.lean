@@ -12,6 +12,7 @@ public import TauCeti.GroupTheory.PGroup.MaximalQuotient
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Frobenius.Basic
 import Mathlib.LinearAlgebra.FreeModule.IdealQuotient
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
+import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Transitivity
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Basic
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Separable
 import TauCeti.FieldTheory.Finite.Card
@@ -56,8 +57,11 @@ vacuous, and the remaining conditions say that `Q` consists of places outside `S
 
 The Frobenius condition is imposed at every arithmetic Frobenius lift at every prime above `v`,
 that is, at every element of `TauCeti.GaloisRep.frobeniusSet {v}`. The characteristic polynomial
-of `ρbar σ` is the same for all of them, since `ρbar` is unramified at `v`; that reduction to a
-single lift is not proved here.
+of `ρbar σ` is the same for all of them, since `ρbar` is unramified at `v`
+(`TauCeti.GaloisRep.charpoly_apply_eq_of_mem_frobeniusSet`): two lifts at the same prime differ
+by inertia, and lifts at different primes above `v` are conjugate. A datum with a prescribed
+finite set of places therefore exists as soon as each place satisfies the conditions
+(`TauCeti.GaloisRep.TaylorWilesDatum.exists_places_eq`).
 
 ## Main definitions
 
@@ -73,6 +77,10 @@ single lift is not proved here.
 
 ## Main results
 
+* `TauCeti.GaloisRep.charpoly_apply_eq_of_mem_frobeniusSet`: a representation unramified at `v`
+  has the same characteristic polynomial at all Frobenius lifts at primes above `v`.
+* `TauCeti.GaloisRep.TaylorWilesDatum.exists_places_eq`: a finite set of places outside `S`
+  satisfying the conditions above is the set of places of a datum.
 * `TauCeti.GaloisRep.TaylorWilesDatum.natCast_notMem`: for `N ≠ 0`, the places of a datum do not
   lie above `p`.
 * `TauCeti.GaloisRep.TaylorWilesDatum.pow_dvd_natCard_units`: `p ^ N` divides `Nat.card k(v)ˣ`
@@ -115,6 +123,32 @@ open IsDedekindDomain Matrix NumberField Polynomial
 namespace TauCeti.GaloisRep
 
 variable {F : Type*} [Field F] {k : Type*} [Field k]
+
+open scoped Pointwise in
+/-- **Frobenius characteristic polynomials at an unramified place.** If the inertia group at every
+maximal ideal of `O` above `v` lies in the kernel of `ρ : G_F →* GL_n(R)`, then `ρ σ` and `ρ τ`
+have the same characteristic polynomial for any two arithmetic Frobenius lifts `σ, τ` at primes
+above `v`. -/
+theorem charpoly_apply_eq_of_mem_frobeniusSet [PerfectField F] {n R : Type*} [Fintype n]
+    [DecidableEq n] [CommRing R] {ρ : Field.absoluteGaloisGroup F →* GL n R}
+    {v : HeightOneSpectrum (𝓞 F)}
+    (hin : ∀ Q : Ideal (integralClosure (𝓞 F) (AlgebraicClosure F)), Q.IsMaximal →
+      Q.under (𝓞 F) = v.asIdeal → inertiaGroup F Q ≤ ρ.ker)
+    {σ τ : Field.absoluteGaloisGroup F} (hσ : σ ∈ frobeniusSet {v}) (hτ : τ ∈ frobeniusSet {v}) :
+    (ρ σ : Matrix n n R).charpoly = (ρ τ : Matrix n n R).charpoly := by
+  obtain ⟨w, hw, Q, hQ, hQw, hσQ⟩ := mem_frobeniusSet.1 hσ
+  obtain ⟨w', hw', Q', hQ', hQ'w', hτQ'⟩ := mem_frobeniusSet.1 hτ
+  rw [Set.mem_singleton_iff] at hw hw'
+  subst hw hw'
+  have := hQ.isPrime
+  have := hQ'.isPrime
+  -- `Q' = g • Q`, and `g⁻¹ τ g` is a Frobenius lift at `Q`, differing from `σ` by inertia.
+  obtain ⟨g, rfl⟩ := exists_smul_eq_of_under_eq Q Q' (hQw.trans hQ'w'.symm)
+  have h := hτQ'.conj g⁻¹
+  rw [inv_smul_smul, inv_inv] at h
+  have hker : σ * (g⁻¹ * τ * g)⁻¹ ∈ ρ.ker := hin Q hQ hQw (hσQ.mul_inv_mem_inertia h)
+  rw [MonoidHom.mem_ker, map_mul, map_inv, mul_inv_eq_one] at hker
+  simp [hker, coe_units_inv]
 
 /-- A *Taylor–Wiles datum of level `N`* for a rank-two residual representation
 `ρbar : G_F →* GL (Fin 2) k`, relative to a set `S` of finite places of `F` and a natural number
@@ -161,6 +195,28 @@ namespace TaylorWilesDatum
 
 variable {ρbar : Field.absoluteGaloisGroup F →* GL (Fin 2) k} {S : Set (HeightOneSpectrum (𝓞 F))}
   {p N : ℕ}
+
+/-- **A datum with prescribed places.** A finite set `T` of places outside `S` is the set of places
+of a Taylor–Wiles datum of level `N` once every `v ∈ T` has residue ring of order `≡ 1` modulo
+`p ^ N`, `ρbar` is unramified at `v`, and `ρbar` has at the Frobenius lifts above `v` a
+characteristic polynomial with two distinct roots in `k`. -/
+theorem exists_places_eq (T : Finset (HeightOneSpectrum (𝓞 F))) (hS : ∀ v ∈ T, v ∉ S)
+    (hcard : ∀ v ∈ T, Nat.card (𝓞 F ⧸ v.asIdeal) ≡ 1 [MOD p ^ N])
+    (hin : ∀ v ∈ T, ∀ Q : Ideal (integralClosure (𝓞 F) (AlgebraicClosure F)), Q.IsMaximal →
+      Q.under (𝓞 F) = v.asIdeal → inertiaGroup F Q ≤ ρbar.ker)
+    (hchar : ∀ v ∈ T, ∃ α β : k, β ≠ α ∧ ∀ σ ∈ frobeniusSet {v},
+      (ρbar σ : Matrix (Fin 2) (Fin 2) k).charpoly = (X - C α) * (X - C β)) :
+    ∃ D : TaylorWilesDatum ρbar S p N, D.places = T := by
+  classical
+  choose! α β hαβ hσ using hchar
+  exact ⟨{ places := T
+           eigenvalue := fun v ↦ if v ∈ T then α v else 0
+           eigenvalue_of_notMem := fun hv ↦ ite_eq_right_iff.2 fun h ↦ absurd h hv
+           notMem_of_mem := fun hv ↦ hS _ hv
+           natCard_modEq := fun hv ↦ hcard _ hv
+           inertiaGroup_le_ker := fun hv ↦ hin _ hv _
+           exists_charpoly_apply_eq := fun {v σ} hv h ↦
+             ⟨β v, by simpa [hv] using hαβ v hv, by simpa [hv] using hσ v hv σ h⟩ }, rfl⟩
 
 /-! ### The empty datum and change of level -/
 

@@ -26,6 +26,10 @@ the map (`Group.IsPerfect.commutator_sup_ker_eq_top`).
 
 A nonabelian group all of whose proper normal subgroups are central is perfect
 (`Group.isPerfect_of_normal_le_center`).
+
+If a homomorphism `π` has perfect image, then the kernel of any homomorphism `χ` to a commutative
+monoid already maps onto that image (`MonoidHom.map_ker_eq_range_of_isPerfect`): every element of
+the image of `π` is the image of an element on which `χ` is trivial.
 -/
 
 public section
@@ -113,3 +117,14 @@ theorem commutator_sup_ker_eq_top {G H : Type*} [Group G] [Group H] [IsPerfect H
   simp [← Subgroup.comap_map_eq, h]
 
 end Group.IsPerfect
+
+/-- **The kernel of an abelian character maps onto a perfect image.** If `π : G →* H` has perfect
+image and `χ` is a homomorphism from `G` to a commutative monoid, then `π` maps the kernel of `χ`
+onto the image of `π`. -/
+theorem MonoidHom.map_ker_eq_range_of_isPerfect {G H C : Type*} [Group G] [Group H]
+    [CommMonoid C] (π : G →* H) [Group.IsPerfect π.range] (χ : G →* C) :
+    χ.ker.map π = π.range := by
+  refine le_antisymm (Subgroup.map_le_range _ _) ?_
+  rw [← Subgroup.commutator_eq_self (H := π.range), MonoidHom.range_eq_map,
+    ← Subgroup.map_commutator, ← MonoidHom.ker_toHomUnits]
+  exact Subgroup.map_mono (Group.Abelianization.commutator_le_ker _)

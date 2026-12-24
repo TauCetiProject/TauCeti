@@ -5,9 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Field.ZMod
+public import Mathlib.GroupTheory.IsPerfect
+public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.SetTheory.Cardinal.Finite
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InnerAut
+import Mathlib.Algebra.CharP.Algebra
+import TauCeti.GroupTheory.IsPerfect
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 
 /-!
@@ -25,6 +30,11 @@ conjugate to `SL(2, 𝔽_p)` over an algebraic closure of `k`.
   contains that of `SL(n, R)`, every matrix of `SL(n, R)` is of the form `Q f(ρ g) Q⁻¹` over `S`.
 * `TauCeti.natCard_range_eq_of_range_eq_range_mapGL`: if the two images are equal and
   `R → S` and `f` are injective, the image of `ρ` has the order of `SL(n, R)`.
+* `TauCeti.exists_mem_ker_apply_eq_of_range_eq_range_mapGL`: if the two images are equal, `f` is
+  injective and `SL(n, R)` is perfect, the kernel of every homomorphism from `G` to a commutative
+  monoid meets every fibre of `ρ`.
+* `TauCeti.exists_charpoly_apply_eq_of_range_eq_range_mapGL`: if the image of `ρ` is conjugate to
+  `SL(2, 𝔽_p)` with `p ≥ 5`, some `ρ g` has the two distinct eigenvalues `2` and `1 / 2` in `k`.
 -/
 
 public section
@@ -71,5 +81,62 @@ theorem natCard_range_eq_of_range_eq_range_mapGL {n R S k G : Type*} [Fintype n]
     (MulAut.conj Q).injective.comp (GeneralLinearGroup.map_injective hf)
   rw [← Subgroup.card_map_of_injective hφ, ← MonoidHom.range_comp, MonoidHom.comp_assoc, hρ,
     ← Nat.card_congr (MonoidHom.ofInjective mapGL_injective).toEquiv]
+
+/-- **An abelian character is trivial somewhere on every fibre of an image conjugate to a perfect
+`SL(n, R)`.** If `f` is injective, the image of `ρ`, after `f` and conjugation by `Q`, is that of
+`SL(n, R)`, and `SL(n, R)` is perfect, then for every homomorphism `χ` from `G` to a commutative
+monoid and every `g` there is `σ` with `χ σ = 1` and `ρ σ = ρ g`. For instance `SL(2, 𝔽_p)` is
+perfect for `p ≥ 5`. -/
+theorem exists_mem_ker_apply_eq_of_range_eq_range_mapGL {n R S k G C : Type*} [Fintype n]
+    [DecidableEq n] [CommRing R] [CommRing S] [Algebra R S] [CommRing k] [Group G] [CommMonoid C]
+    [Group.IsPerfect (SpecialLinearGroup n R)] {ρ : G →* GL n k}
+    {f : k →+* S} {Q : GL n S} (hf : Function.Injective f)
+    (hρ : ((MulAut.conj Q).toMonoidHom.comp ((GeneralLinearGroup.map f).comp ρ)).range =
+      (mapGL S : SpecialLinearGroup n R →* GL n S).range) (χ : G →* C) (g : G) :
+    ∃ σ ∈ χ.ker, ρ σ = ρ g := by
+  set π := (MulAut.conj Q).toMonoidHom.comp ((GeneralLinearGroup.map f).comp ρ)
+  have : Group.IsPerfect π.range := hρ ▸ Group.IsPerfect.range _
+  obtain ⟨σ, hσ, hσg⟩ := (π.map_ker_eq_range_of_isPerfect χ).ge ⟨g, rfl⟩
+  exact ⟨σ, hσ, GeneralLinearGroup.map_injective hf ((MulAut.conj Q).injective hσg)⟩
+
+open Polynomial in
+/-- **An image conjugate to `SL(2, 𝔽_p)` contains an element with eigenvalues `2` and `1 / 2`.** If
+`p ≥ 5`, `f : k →+* K` is a homomorphism of fields into an `𝔽_p`-algebra and the image of `ρ`, after
+`f` and conjugation by `Q`, is that of `SL(2, 𝔽_p)`, then some `ρ g` has characteristic polynomial
+`(X - 2) (X - 2⁻¹)`, and `2⁻¹ ≠ 2` in `k`. -/
+theorem exists_charpoly_apply_eq_of_range_eq_range_mapGL {k K G : Type*} [Field k] [Field K]
+    [Group G] {p : ℕ} [Fact p.Prime] [Algebra (ZMod p) K] (hp : 5 ≤ p) {ρ : G →* GL (Fin 2) k}
+    (f : k →+* K) (Q : GL (Fin 2) K)
+    (hρ : ((MulAut.conj Q).toMonoidHom.comp ((GeneralLinearGroup.map f).comp ρ)).range =
+      (mapGL K : SpecialLinearGroup (Fin 2) (ZMod p) →* GL (Fin 2) K).range) :
+    (2⁻¹ : k) ≠ 2 ∧
+      ∃ g, (ρ g : Matrix (Fin 2) (Fin 2) k).charpoly = (X - C 2) * (X - C 2⁻¹) := by
+  have : CharP K p := charP_of_injective_algebraMap (algebraMap (ZMod p) K).injective p
+  have hK (n : ℕ) (hn : 0 < n) (hnp : n < p) : (n : K) ≠ 0 := by
+    rw [Ne, CharP.cast_eq_zero_iff K p]
+    exact Nat.not_dvd_of_pos_of_lt hn hnp
+  have h2 : (2 : ZMod p) ≠ 0 := fun h ↦ absurd (Nat.le_of_dvd two_pos
+    ((ZMod.natCast_eq_zero_iff 2 p).1 (by exact_mod_cast h))) (by omega)
+  refine ⟨fun h ↦ ?_, ?_⟩
+  · -- `2⁻¹ = 2` would give `3 = 0` in `K`.
+    have h' : (f 2)⁻¹ = f 2 := by rw [← map_inv₀, h]
+    rw [map_ofNat] at h'
+    have h4 := mul_inv_cancel₀ (show (2 : K) ≠ 0 by exact_mod_cast hK 2 two_pos (by omega))
+    rw [h'] at h4
+    exact hK 3 three_pos (by omega) (by push_cast; linear_combination h4)
+  have hd (s : SpecialLinearGroup (Fin 2) (ZMod p)) : ∃ g, (((MulAut.conj Q).toMonoidHom.comp
+      ((GeneralLinearGroup.map f).comp ρ)) g : Matrix (Fin 2) (Fin 2) K) =
+        (s : Matrix (Fin 2) (Fin 2) (ZMod p)).map (algebraMap (ZMod p) K) :=
+    let ⟨g, hg⟩ := hρ.ge ⟨s, rfl⟩
+    ⟨g, (congrArg Units.val hg).trans (mapGL_coe_matrix s)⟩
+  obtain ⟨g, hg⟩ := hd ⟨!![2, 0; 0, 2⁻¹], by simp [Matrix.det_fin_two, h2]⟩
+  refine ⟨g, Polynomial.map_injective f f.injective ?_⟩
+  rw [← Matrix.charpoly_map]
+  convert congrArg Matrix.charpoly hg using 1
+  · simp [Matrix.coe_units_inv]
+  · rw [show (!![2, 0; 0, 2⁻¹] : Matrix (Fin 2) (Fin 2) (ZMod p)).map (algebraMap (ZMod p) K) =
+        Matrix.diagonal ![2, 2⁻¹] by ext i j; fin_cases i <;> fin_cases j <;> simp [map_ofNat],
+      Matrix.charpoly_diagonal]
+    simp [Fin.prod_univ_two, map_ofNat]
 
 end TauCeti
