@@ -276,6 +276,20 @@ theorem faceOf_σ_α (d : D) : M.faceOf (M.σ (M.α d)) = M.faceOf d := M.faceOf
 theorem faceOf_facePerm_symm (d : D) : M.faceOf (M.facePerm.symm d) = M.faceOf d :=
   M.faceOf_eq_faceOf_iff.2 (Perm.sameCycle_symm_apply_left.2 (Perm.SameCycle.refl _ _))
 
+/-- The iterates of the face permutation do not change the face of a dart. -/
+@[simp]
+theorem faceOf_iterate_facePerm (n : ℕ) (d : D) : M.faceOf (M.facePerm^[n] d) = M.faceOf d :=
+  congrFun (iterate_invariant (funext M.faceOf_facePerm) n) d
+
+/-- On finitely many darts, `d'` lies in the face of `d` iff the face permutation leads from `d` to
+`d'` in a positive number of steps. -/
+theorem faceOf_eq_faceOf_iff_exists_iterate [Finite D] {d d' : D} :
+    M.faceOf d' = M.faceOf d ↔ ∃ n, 0 < n ∧ M.facePerm^[n] d = d' := by
+  refine ⟨fun h ↦ ?_, fun ⟨n, _, hn⟩ ↦ hn ▸ M.faceOf_iterate_facePerm n d⟩
+  simpa only [Perm.coe_pow] using
+    (M.faceOf_eq_faceOf_iff.1 h.symm).exists_pos_pow_eq_of_mem_periodicPts
+      (M.facePerm.injective.mem_periodicPts d)
+
 /-- The darts of the face of `d` are the points of the periodic orbit `d, φ d, φ² d, ...` of `d`
 under the face permutation `φ`. -/
 theorem faceOf_eq_faceOf_iff_mem_periodicOrbit [Finite D] {d d' : D} :
