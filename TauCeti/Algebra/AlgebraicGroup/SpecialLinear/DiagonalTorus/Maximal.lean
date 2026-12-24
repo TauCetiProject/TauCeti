@@ -35,6 +35,8 @@ an arbitrary field descends from an algebraic closure.
   diagonal torus are the range of the diagonal-torus point morphism.
 * `TauCeti.SpecialLinear.mem_quotientPointsSubgroup_diagonalTorusDefiningIdeal_iff`: a point lies
   in the diagonal torus exactly when its matrix is diagonal.
+* `TauCeti.SpecialLinear.mem_quotientPointsSubgroup_diagonalTorusDefiningIdeal_one_iff`: for `SL₂`,
+  this means that the two off-diagonal entries vanish.
 * `TauCeti.SpecialLinear.map_quotientPointsSubgroup_diagonalTorusDefiningIdeal`: over every value
   algebra `A`, the points of the diagonal torus are the diagonal torus of `SL_{r+1}(A)`.
 * `TauCeti.SpecialLinear.eq_diagonalTorusDefiningIdeal_of_le_of_isCocomm`: over an algebraically
@@ -106,6 +108,20 @@ theorem mem_quotientPointsSubgroup_diagonalTorusDefiningIdeal_iff (A : Type w) [
     refine congrArg Matrix.GeneralLinearGroup.diagonal (funext fun l ↦ ?_)
     rw [torusCharacter_diagonalTorusWeight]
     exact SlStd.torusCharacter_partialProd r t hprod l
+
+/-- A point of `SL₂` lies in the diagonal torus exactly when the two off-diagonal entries of its
+matrix vanish. -/
+theorem mem_quotientPointsSubgroup_diagonalTorusDefiningIdeal_one_iff {A : Type w} [CommRing A]
+    [Algebra R A]
+    (g : HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra R 2) (CommAlgCat.of R A)) :
+    g ∈ CommHopfAlgCat.quotientPointsSubgroup (coordinateHopfAlgebra R 2)
+        (diagonalTorusDefiningIdeal 1 R) (CommAlgCat.of R A) ↔
+      pointsMulEquiv (R := R) (A := A) 2 g 0 1 = 0 ∧
+        pointsMulEquiv (R := R) (A := A) 2 g 1 0 = 0 := by
+  refine (mem_quotientPointsSubgroup_diagonalTorusDefiningIdeal_iff 1 R A g).trans ?_
+  rw [Matrix.SpecialLinearGroup.coe_GL_coe_matrix]
+  refine ⟨fun h ↦ ⟨h (by decide), h (by decide)⟩, fun h i j hij ↦ ?_⟩
+  fin_cases i <;> fin_cases j <;> simp_all
 
 /-- Under `pointsMulEquiv`, the points cut out by `diagonalTorusDefiningIdeal` over any value
 algebra `A` are the diagonal torus of `SL_{r+1}(A)`. -/

@@ -25,6 +25,9 @@ centralize the torus, and for `c ≠ 0` they are not monomial. This is what happ
 
 ## Main declarations
 
+* `Matrix.SpecialLinearGroup.mem_diagonalTorus_two_iff` and
+  `Matrix.SpecialLinearGroup.toGL_mem_monomialGL_two_iff`: a matrix of `SL₂` is diagonal exactly
+  when its off-diagonal entries vanish, and monomial exactly when it is diagonal or antidiagonal.
 * `Matrix.SpecialLinearGroup.comap_monomialGL_le_normalizer_diagonalTorus`: determinant-one
   monomial matrices normalize the diagonal torus.
 * `Matrix.SpecialLinearGroup.transvection_mem_centralizer_diagonalTorus`: a transvection at two
@@ -50,6 +53,29 @@ namespace Matrix.SpecialLinearGroup
 universe u
 
 variable {k : Type u} {n : ℕ} [CommRing k]
+
+/-- A matrix of `SL₂` over a commutative ring is diagonal exactly when its two off-diagonal entries
+vanish. -/
+theorem mem_diagonalTorus_two_iff {g : SpecialLinearGroup (Fin 2) k} :
+    g ∈ diagonalTorus k 2 ↔ g 0 1 = 0 ∧ g 1 0 = 0 := by
+  rw [mem_diagonalTorus_iff]
+  refine ⟨fun h ↦ ⟨h (by decide), h (by decide)⟩, fun h i j hij ↦ ?_⟩
+  fin_cases i <;> fin_cases j <;> simp_all
+
+/-- A matrix of `SL₂` over a commutative ring lies in the monomial group exactly when it is
+diagonal or antidiagonal. -/
+theorem toGL_mem_monomialGL_two_iff {g : SpecialLinearGroup (Fin 2) k} :
+    toGL g ∈ monomialGL k 2 ↔ (g 0 1 = 0 ∧ g 1 0 = 0) ∨ (g 0 0 = 0 ∧ g 1 1 = 0) := by
+  have hperm : ∀ σ : Equiv.Perm (Fin 2), σ = 1 ∨ σ = Equiv.swap 0 1 := by decide
+  rw [mem_monomialGL_iff_exists_perm, coe_GL_coe_matrix]
+  constructor
+  · rintro ⟨σ, hσ⟩
+    rcases hperm σ with rfl | rfl
+    · exact Or.inl ⟨hσ 0 1 (by simp), hσ 1 0 (by simp)⟩
+    · exact Or.inr ⟨hσ 0 0 (by simp), hσ 1 1 (by simp)⟩
+  · rintro (⟨h, h'⟩ | ⟨h, h'⟩)
+    · exact ⟨1, fun i j ↦ by fin_cases i <;> fin_cases j <;> simp [h, h']⟩
+    · exact ⟨Equiv.swap 0 1, fun i j ↦ by fin_cases i <;> fin_cases j <;> simp [h, h']⟩
 
 /-- The determinant-one monomial matrices normalize the diagonal torus of `SLₙ(k)`. -/
 theorem comap_monomialGL_le_normalizer_diagonalTorus :
