@@ -8,7 +8,7 @@ module
 public import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.IndepNum
 public import TauCeti.Combinatorics.SimpleGraph.StronglyRegular.Moore
 public import TauCeti.Combinatorics.SimpleGraph.StronglyRegular.Multiplicity
-import TauCeti.Combinatorics.SimpleGraph.Kneser.ErdosKoRado
+import TauCeti.Combinatorics.SimpleGraph.Kneser.ErdosKoRado.Basic
 
 /-!
 # The spectrum of the Petersen graph and Hoffman's ratio bound

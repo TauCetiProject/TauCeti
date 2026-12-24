@@ -7,7 +7,7 @@ module
 
 import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.HoffmanColoring
 import TauCeti.Combinatorics.SimpleGraph.Coloring.Spectral
-import TauCeti.Combinatorics.SimpleGraph.Kneser.ErdosKoRado
+import TauCeti.Combinatorics.SimpleGraph.Kneser.ErdosKoRado.Basic
 import TauCeti.Combinatorics.SimpleGraph.Spectrum.Petersen
 
 /-!
