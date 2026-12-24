@@ -112,7 +112,8 @@ theorem normalizedDerivOfComplex_complexShiftCuspPullback (h : ℝ) (r : ℂ) {g
   · simp only [hh, div_zero, mul_zero]
   · field_simp [Complex.I_ne_zero, Real.pi_ne_zero, hh]
 
-/-- The derivative of one shifted Laurent mode has its expected actual exponent. -/
+/-- The derivative of the `j`-th shifted Laurent term is the term itself multiplied by
+`2πi (n₀ + j + r) / h`. -/
 theorem hasDerivAt_shiftedLaurentTerm (h : ℕ+) (r : ℂ) (n₀ : ℤ) (a : ℤ → ℂ)
     (j : ℕ) (z : ℂ) :
     HasDerivAt (shiftedLaurentTerm h r n₀ a j)

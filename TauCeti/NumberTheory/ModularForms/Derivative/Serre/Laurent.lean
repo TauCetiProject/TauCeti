@@ -16,8 +16,9 @@ import TauCeti.Data.Nat.MulAddFiber
 
 We differentiate a shifted Laurent tail under a uniform summable majorant and regroup its
 pointwise absolutely convergent product with the native `E₂` expansion. The resulting
-coefficient rule preserves the lower integer bound and gives finite principal parts for
-complex shifts. The constant-coefficient formula concerns actual exponent zero.
+coefficient rule preserves a lower integer bound on the input support. With that bound,
+only finitely many output exponents of negative real part have nonzero coefficients.
+The constant-coefficient formula concerns actual exponent zero.
 
 For the Serre derivative normalization, see Terry Gannon, *The theory of vector-valued
 modular forms for the modular group*, arXiv:1310.4458v1, §2.4, p. 7, equation (15).
@@ -202,7 +203,8 @@ theorem serreLaurentCoeff_of_intCast_add_eq_zero (h : ℕ+) (k : ℤ) (r : ℂ)
     hn]
   ring
 
-/-- Only finitely many output exponents of negative real part have nonzero coefficients. -/
+/-- If the input coefficients vanish below `n₀`, only finitely many output exponents
+of negative real part have nonzero coefficients. -/
 theorem finite_setOf_serreLaurentCoeff_ne_zero_and_add_re_neg (h : ℕ+) (k : ℤ) (r : ℂ)
     (n₀ : ℤ) (a : ℤ → ℂ) (ha : ∀ n, n < n₀ → a n = 0) :
     Set.Finite {n : ℤ | serreLaurentCoeff h k r n₀ a n ≠ 0 ∧ (n : ℝ) + r.re < 0} := by

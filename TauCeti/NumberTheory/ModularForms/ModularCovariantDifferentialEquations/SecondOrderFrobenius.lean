@@ -40,7 +40,8 @@ def secondOrderSerreOperator (k : ℂ) (B₁ B₀ F : ℍ → ℂ) (τ : ℍ) : 
   serreDerivative (k + 2) (serreDerivative k F) τ +
     B₁ τ * serreDerivative k F τ + B₀ τ * F τ
 
-/-- A monic second-order modular operator in a cusp coordinate. -/
+/-- A monic second-order modular operator in the width-one cusp coordinate, built from
+Serre operators with zero exponent shift. -/
 def secondOrderSerreEuler (k : ℂ) (e b₁ b₀ y : ℂ → ℂ) (q : ℂ) : ℂ :=
   serreEuler 1 (k + 2) 0 e (serreEuler 1 k 0 e y) q +
     b₁ q * serreEuler 1 k 0 e y q + b₀ q * y q

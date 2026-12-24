@@ -17,10 +17,13 @@ At nonnegative cusp width, the Euler derivative agrees with the native normalize
 upper-half-plane derivative multiplied by the width. The basic cusp-function API
 remains independent of the normalized derivative and its modular-form notation.
 
-The first-order Serre cusp formulas `TauCeti.serreEuler`, `TauCeti.serreEuler_apply`,
-`TauCeti.UpperHalfPlane.cuspFunction_serreDerivative`, and
-`TauCeti.serreEuler_eventuallyEq_cuspFunction_serreDerivative` express the native
-Serre step and its analytic germ in this same cusp coordinate.
+`TauCeti.serreEuler h k r` is the first-order Serre operator in a cusp coordinate of real
+width `h` and complex exponent shift `r`. `TauCeti.serreEuler_apply` gives its pointwise
+formula, and `TauCeti.serreEuler_one_zero_apply` recovers the ordinary Euler derivative in
+the differential term at width one and shift zero. The comparisons
+`TauCeti.UpperHalfPlane.cuspFunction_serreDerivative` and
+`TauCeti.serreEuler_eventuallyEq_cuspFunction_serreDerivative` identify `serreEuler 1 k 0`
+with the native Serre step in the width-one cusp coordinate, pointwise and as a germ.
 -/
 
 public noncomputable section
@@ -85,7 +88,9 @@ theorem serreEuler_one_zero_apply (k : ℂ) (e y : ℂ → ℂ) (q : ℂ) :
 
 namespace UpperHalfPlane
 
-/-- A native Serre derivative pulls back to its Euler-coordinate expression. -/
+/-- A native Serre derivative pulls back to `serreEuler 1 k 0` in the width-one cusp
+coordinate, at a point of the slit unit disc where the logarithmic lift is a point of
+differentiability for `F`. -/
 theorem cuspFunction_serreDerivative (k : ℂ) {F : ℍ → ℂ} {q : ℂ}
     (hF : MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ, ℂ) F
       (UpperHalfPlane.ofComplex (Function.Periodic.invQParam 1 q)))
@@ -103,7 +108,8 @@ theorem cuspFunction_serreDerivative (k : ℂ) {F : ℍ → ℂ} {q : ℂ}
 end UpperHalfPlane
 
 /-- Near a point of the slit unit disc, `serreEuler 1 k 0` applied to the width-one cusp function
-of `F` agrees as a germ with the width-one cusp function of `serreDerivative k F`. -/
+of `F` agrees as a germ with the width-one cusp function of `serreDerivative k F` if
+`F ∘ UpperHalfPlane.ofComplex` is analytic at the logarithmic lift. -/
 theorem serreEuler_eventuallyEq_cuspFunction_serreDerivative (k : ℂ) {F : ℍ → ℂ} {q : ℂ}
     (hF : AnalyticAt ℂ (F ∘ UpperHalfPlane.ofComplex) (Function.Periodic.invQParam 1 q))
     (hq : q ∈ slitPlane) (hq1 : ‖q‖ < 1) :
