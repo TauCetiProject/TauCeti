@@ -43,8 +43,9 @@ variable {F G H B : Type*} [TopologicalSpace B] [TopologicalSpace F] [Group G] [
   {E : B → Type*} [TopologicalSpace (TotalSpace H E)] [∀ b, TopologicalSpace (E b)]
   [FiberBundle H E] [∀ b, MulAction Hᵐᵒᵖ (E b)] [PrincipalBundle H E]
 
-/-- **Principal bundles are open quotients.** For a continuous fibrewise map `ι : P → E` from a
-fibre bundle `P` to a principal `H`-bundle `E`, the map `(p, h) ↦ ι p • h` is open. -/
+/-- **The action map from `P × H` to a principal bundle is open.** For a continuous fibrewise
+map `ι : P → E` from a fibre bundle `P` to a principal `H`-bundle `E`, the map
+`(p, h) ↦ ι p • h` is open. -/
 theorem isOpenMap_totalSpaceMk_smul {P : B → Type*} [TopologicalSpace (TotalSpace F P)]
     [∀ b, TopologicalSpace (P b)] [FiberBundle F P] (ι : ∀ b, P b → E b)
     (hι : Continuous fun x : TotalSpace F P ↦ TotalSpace.mk' H x.proj (ι x.proj x.snd)) :
@@ -100,11 +101,34 @@ include hι hφ in
 /-- The bijection `ι p • h ↦ φ p • h` may be read in any point `p` of `P` over `b`. -/
 private theorem fiberEquiv_apply {b : B} (p : P b) (z : E b) :
     fiberEquiv G H ι φ b z = op (division H (ι b p) z) • φ b p := by
+  simp only [fiberEquiv, _root_.Equiv.coe_fn_mk]
   set p₀ : P b := (FiberBundle.homeomorphAt G P b).symm 1
   -- Write `p = p₀ • g`; both sides then become `φ p₀ • division (ι p₀) z`.
-  change op (division H (ι b p₀) z) • φ b p₀ = _
   rw [← smul_division (G := G) p₀ p, hι, hφ, division_smul_left, ← mul_smul, ← op_mul,
     mul_inv_cancel_left]
+
+omit [IsTopologicalGroup H] [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P] in
+variable (G H) in
+/-- The inverse of the bijection `ι p • h ↦ φ p • h` is the bijection `φ p • h ↦ ι p • h`. -/
+private theorem fiberEquiv_symm (b : B) : (fiberEquiv G H ι φ b).symm = fiberEquiv G H φ ι b :=
+  rfl
+
+include hι hφ hιc hφc in
+/-- The bijection `ι p • h ↦ φ p • h` is continuous on total spaces: near a point, it is read in
+the local section of `P` with coordinate `1`. -/
+private theorem continuous_fiberEquiv :
+    Continuous fun z : TotalSpace H E ↦
+      TotalSpace.mk' H z.proj (fiberEquiv G H ι φ z.proj z.snd) := by
+  have := nonempty_fiber_of_nonempty G P
+  refine continuous_iff_continuousAt.2 fun z₀ ↦ ?_
+  set eP := trivializationAt G P z₀.proj
+  have hσ : ContinuousAt (fun z : TotalSpace H E ↦ TotalSpace.mk' G z.proj (eP.symm z.proj 1))
+      z₀ := (eP.continuousAt_totalSpaceMk_symm (mem_baseSet_trivializationAt G P _) 1).comp
+    (FiberBundle.continuous_proj H E).continuousAt
+  exact ((hφc.continuousAt.comp hσ).totalSpaceMk_smul ((hιc.continuousAt.comp hσ).division
+    (f := TotalSpace.proj) (q := fun z ↦ z.snd) continuousAt_id)).congr_of_eventuallyEq
+    (Eventually.of_forall fun ⟨b, z⟩ ↦
+      congrArg (TotalSpace.mk b) (fiberEquiv_apply ρ ι φ hι hφ (eP.symm b 1) z))
 
 include hι hφ hιc hφc in
 /-- **Comparison of principal bundles receiving equivariant maps.** Let `ι : P → E` and
@@ -114,31 +138,10 @@ both equivariant along the family `ρ b : G →* H`: `ι (p • g) = ι p • ρ
 `H`-bundles from `E` to `Q`. -/
 noncomputable def ofEquivariant : PrincipalBundle.Equiv H E Q where
   toEquiv := fiberEquiv G H ι φ
-  continuous_toFun := by
-    have := nonempty_fiber_of_nonempty G P
-    refine continuous_iff_continuousAt.2 fun z₀ ↦ ?_
-    set eP := trivializationAt G P z₀.proj
-    -- Near `z₀`, the bijection is read in the local section of `P` with coordinate `1`.
-    have hσ : ContinuousAt (fun z : TotalSpace H E ↦ TotalSpace.mk' G z.proj (eP.symm z.proj 1))
-        z₀ := (eP.continuousAt_totalSpaceMk_symm (mem_baseSet_trivializationAt G P _) 1).comp
-      (FiberBundle.continuous_proj H E).continuousAt
-    exact ((hφc.continuousAt.comp hσ).totalSpaceMk_smul ((hιc.continuousAt.comp hσ).division
-      (f := TotalSpace.proj) (q := fun z ↦ z.snd) continuousAt_id)).congr_of_eventuallyEq
-      (Eventually.of_forall fun ⟨b, z⟩ ↦
-        congrArg (TotalSpace.mk b) (fiberEquiv_apply ρ ι φ hι hφ (eP.symm b 1) z))
+  continuous_toFun := continuous_fiberEquiv ρ ι φ hι hφ hιc hφc
+  -- The inverse is the same construction with the roles of `ι` and `φ` exchanged.
   continuous_invFun := by
-    have := nonempty_fiber_of_nonempty G P
-    refine continuous_iff_continuousAt.2 fun q₀ ↦ ?_
-    set eP := trivializationAt G P q₀.proj
-    have hσ : ContinuousAt (fun q : TotalSpace H Q ↦ TotalSpace.mk' G q.proj (eP.symm q.proj 1))
-        q₀ := (eP.continuousAt_totalSpaceMk_symm (mem_baseSet_trivializationAt G P _) 1).comp
-      (FiberBundle.continuous_proj H Q).continuousAt
-    -- The inverse is the same construction with the roles of `ι` and `φ` exchanged.
-    refine ((hιc.continuousAt.comp hσ).totalSpaceMk_smul ((hφc.continuousAt.comp hσ).division
-      (f := TotalSpace.proj) (q := fun q ↦ q.snd) continuousAt_id)).congr_of_eventuallyEq
-      (Eventually.of_forall fun ⟨b, q⟩ ↦ congrArg (TotalSpace.mk b) ?_)
-    rw [_root_.Equiv.symm_apply_eq, fiberEquiv_apply ρ ι φ hι hφ (eP.symm b 1),
-      division_smul_right, division_self, one_mul, smul_division]
+    simpa only [fiberEquiv_symm] using continuous_fiberEquiv ρ φ ι hφ hι hφc hιc
   map_smul b z h := by
     rw [fiberEquiv_apply ρ ι φ hι hφ ((FiberBundle.homeomorphAt G P b).symm 1),
       fiberEquiv_apply ρ ι φ hι hφ ((FiberBundle.homeomorphAt G P b).symm 1), division_smul_right,

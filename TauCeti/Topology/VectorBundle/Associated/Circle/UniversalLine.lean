@@ -11,7 +11,6 @@ public import TauCeti.Topology.VectorBundle.Associated.Equiv
 public import TauCeti.Topology.VectorBundle.Associated.Pullback
 public import TauCeti.Topology.VectorBundle.Orientation.Complex.FirstChernClass.Slant
 import TauCeti.LinearAlgebra.TensorProduct.Separation
-import TauCeti.Topology.Algebra.ContinuousMonoidHom.CompactOpen
 import TauCeti.Topology.VectorBundle.Orientation.Complex.FirstChernClass.PointIncidence
 
 /-!
