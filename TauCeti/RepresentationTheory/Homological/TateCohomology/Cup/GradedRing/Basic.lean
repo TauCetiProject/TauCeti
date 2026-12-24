@@ -250,8 +250,10 @@ being paired with the identity of `R`. They are `k`-linear
 instance mulAutMulSemiringAction : MulSemiringAction (MulAut G) (TateRing k G R) :=
   .compHom _
     ({ toFun α := (mapTateRing k R α : TateRing k G R →+* TateRing k G R)
-       map_one' := congrArg _ mapTateRing_refl
-       map_mul' α β := congrArg _ (mapTateRing_trans β α) } :
+       map_one' := by
+         rw [MulAut.one_def, mapTateRing_refl, AlgHom.id_toRingHom, RingHom.one_def]
+       map_mul' α β := by
+         rw [MulAut.mul_def, mapTateRing_trans, AlgHom.comp_toRingHom, RingHom.mul_def] } :
       MulAut G →* (TateRing k G R →+* TateRing k G R))
 
 /-- An automorphism of `G` acts on the Tate cohomology ring by `TauCeti.TateCohomology.mapTateRing`.

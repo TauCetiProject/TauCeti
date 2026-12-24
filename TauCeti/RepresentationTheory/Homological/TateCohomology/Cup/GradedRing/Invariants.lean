@@ -9,6 +9,7 @@ public import Mathlib.Data.ZMod.Units
 public import TauCeti.Algebra.DualNumber.Map
 public import TauCeti.Algebra.Polynomial.Laurent.Basic
 public import TauCeti.RepresentationTheory.Homological.TateCohomology.Cup.GradedRing.LaurentExterior
+import Mathlib.Algebra.Algebra.ZMod
 import Mathlib.Algebra.Module.ZMod
 import Mathlib.FieldTheory.Finite.Basic
 import TauCeti.Algebra.Module.ZMod.SMulCommClass
@@ -228,8 +229,6 @@ theorem TateRing.of_zmodPeriodicityClassInv_pow_eq_of_generators {g' : G}
     -- `p` kills the Tate ring, which is therefore an `𝔽_p`-vector space.
     let := AddCommGroup.zmodModule (TateRing.nsmul_eq_zero (k := ℤ) (G := G) (R := ZMod p)
       (CharP.cast_eq_zero _ p))
-    have : IsScalarTower (ZMod p) (TateRing ℤ G (ZMod p)) (TateRing ℤ G (ZMod p)) :=
-      ⟨fun a x y ↦ ZMod.map_smul (AddMonoidHom.mulRight y) a x⟩
     rw [zmodPeriodicityClassInv_pow_val hg c hg', map_nsmul,
       ZMod.val_nsmul_eq_unitsMap_smul hn, smul_pow, ZMod.units_pow_card_sub_one_eq_one, one_smul]
   · -- `p` kills the Tate groups and is prime to the order of `G`, so they are zero.
