@@ -9,6 +9,7 @@ public import TauCeti.CategoryTheory.DoubleCategory.Adjunction.Left.Representati
 public import TauCeti.CategoryTheory.DoubleCategory.Quintet.Bicategory
 public import TauCeti.CategoryTheory.DoubleCategory.Representation.Path.Evaluation
 public import TauCeti.CategoryTheory.Bicategory.Functor.StrictPseudofunctor
+import TauCeti.CategoryTheory.Bicategory.Functor.Pseudofunctor
 
 /-!
 # The horizontal bicategory of left-adjoint squares
@@ -67,18 +68,11 @@ theorem horizontalEvaluation_hWhiskerRight {a b c : B}
     {p q : (leftAdjointDoubleCategory B).HorizontalGlobular a b} (α : p ⟶ q) (r : Path b c) :
     (horizontalEvaluation B a c).map (((leftAdjointDoubleCategory B).hWhiskerRight r).map α) =
       Path.whiskerRightEval ((horizontalEvaluation B a b).map α) r := by
-  let hr : ((⟨b⟩ : (leftAdjointDoubleCategory B).HorizontalBicategory) ⟶ ⟨c⟩) := ⟨r⟩
-  have hm := (pathEvaluation B).toPseudofunctor.map₂_whisker_right
-    (a := ⟨a⟩) (b := ⟨b⟩) (c := ⟨c⟩) (f := p) (g := q) α hr
-  simp only [StrictPseudofunctor.mapComp_eq_eqToIso, eqToIso.hom, eqToIso.inv] at hm
-  erw [Paths.whiskerRight_def, Paths.comp₂_def, Paths.comp₂_def] at hm
-  erw [Paths.eqToHom_def rfl, Paths.eqToHom_def rfl] at hm
-  -- The strict comparison endpoints compute to the same paths; expose their identities
-  -- before simp, which does not unfold the projection's object map at implicit transparency.
-  change _ = 𝟙 _ ≫ Path.whiskerRightEval ((horizontalEvaluation B a b).map α) r ≫ 𝟙 _ at hm
-  simp only [Category.id_comp, Category.comp_id] at hm
-  -- Path evaluation and globular evaluation have the same underlying cell map.
-  exact hm.trans rfl
+  rw [horizontalEvaluation_map_eq_horizontalCellEquiv,
+    horizontalEvaluation_map_eq_horizontalCellEquiv, hWhiskerRight_map_cell]
+  refine (horizontalCellEquiv_hComp α.cell ((leftAdjointDoubleCategory B).vId r)).trans ?_
+  rw [horizontalCellEquiv_vId, Bicategory.whiskerLeft_id, Category.id_comp]
+  exact (Path.whiskerRightEval_def _ r).symm
 
 variable {B} in
 /-- Horizontal globular evaluation preserves left whiskering by a path. -/
@@ -86,18 +80,11 @@ theorem horizontalEvaluation_hWhiskerLeft {a b c : B} (p : Path a b)
     {q r : (leftAdjointDoubleCategory B).HorizontalGlobular b c} (α : q ⟶ r) :
     (horizontalEvaluation B a c).map (((leftAdjointDoubleCategory B).hWhiskerLeft p).map α) =
       Path.whiskerLeftEval p ((horizontalEvaluation B b c).map α) := by
-  let hp : ((⟨a⟩ : (leftAdjointDoubleCategory B).HorizontalBicategory) ⟶ ⟨b⟩) := ⟨p⟩
-  have hm := (pathEvaluation B).toPseudofunctor.map₂_whisker_left
-    (a := ⟨a⟩) (b := ⟨b⟩) (c := ⟨c⟩) hp (g := q) (h := r) α
-  simp only [StrictPseudofunctor.mapComp_eq_eqToIso, eqToIso.hom, eqToIso.inv] at hm
-  erw [Paths.whiskerLeft_def, Paths.comp₂_def, Paths.comp₂_def] at hm
-  erw [Paths.eqToHom_def rfl, Paths.eqToHom_def rfl] at hm
-  -- The strict comparison endpoints compute to the same paths; expose their identities
-  -- before simp, which does not unfold the projection's object map at implicit transparency.
-  change _ = 𝟙 _ ≫ Path.whiskerLeftEval p ((horizontalEvaluation B b c).map α) ≫ 𝟙 _ at hm
-  simp only [Category.id_comp, Category.comp_id] at hm
-  -- Path evaluation and globular evaluation have the same underlying cell map.
-  exact hm.trans rfl
+  rw [horizontalEvaluation_map_eq_horizontalCellEquiv,
+    horizontalEvaluation_map_eq_horizontalCellEquiv, hWhiskerLeft_map_cell]
+  refine (horizontalCellEquiv_hComp ((leftAdjointDoubleCategory B).vId p) α.cell).trans ?_
+  rw [horizontalCellEquiv_vId, Bicategory.id_whiskerRight, Category.id_comp]
+  exact (Path.whiskerLeftEval_def p _).symm
 
 private abbrev generatorEvaluationAux :
     (horizontalRepresentation B).GeneratorBicategory ⥤ᵖ B :=
@@ -107,41 +94,50 @@ private abbrev generatorEvaluationAux :
 private theorem generatorEvaluationAux_mapId
     (a : (horizontalRepresentation B).GeneratorBicategory) :
     (generatorEvaluationAux B).mapId a = Iso.refl (𝟙 a.obj) := by
-  dsimp only [generatorEvaluationAux]
-  rw [Pseudofunctor.comp_mapId, Pseudofunctor.comp_mapId,
-    StrictlyUnitaryPseudofunctor.mapId_eq_eqToIso]
   apply Iso.ext
-  -- Normalize the mapped identity comparison before evaluating the globular cell.
-  erw [Iso.trans_hom, PrelaxFunctor.map₂Iso_hom, Iso.trans_hom,
-    PrelaxFunctor.map₂Iso_hom, eqToIso.hom, PrelaxFunctor.map₂_comp,
-    PrelaxFunctor.map₂_eqToHom]
-  change ((horizontalEvaluation B a.obj a.obj).map
-    ((horizontalRepresentation B).unitIso a.obj).inv ≫ 𝟙 _) ≫ 𝟙 _ = 𝟙 _
-  rw [horizontalRepresentation_unitIso_inv]
-  -- Normalize the evaluated empty path and chosen identity generator.
-  change (𝟙 (𝟙 a.obj) ≫ 𝟙 _) ≫ 𝟙 _ = 𝟙 _
-  simp only [Category.id_comp]
+  dsimp only [generatorEvaluationAux]
+  rw [Pseudofunctor.comp_mapId_hom, Paths.evaluation_map₂, Paths.evaluation_mapId,
+    Iso.refl_hom, Pseudofunctor.comp_mapId_hom,
+    Paths.comp₂_def, pathEvaluation_map₂,
+    StrictlyUnitaryPseudofunctor.mapId_eq_eqToIso, eqToIso.hom, Paths.eqToHom_def]
+  simp only [StrictDoubleCategory.HorizontalRepresentation.singletonPseudofunctor,
+    BicategoryInductionData.inclusion_mapId,
+    StrictDoubleCategory.HorizontalRepresentation.inductionData_mapUnit, Iso.symm_hom]
+  -- `inclusion` and `pathEvaluation` are exposed with identity object maps; evaluate
+  -- the nullary comparison and reflexive equality transport directly.
+  exact (congrArg₂ (fun σ τ ↦ (σ ≫ τ) ≫ 𝟙 (𝟙 a.obj))
+      (horizontalRepresentation_unitIso_inv a.obj) (eqToHom_refl (𝟙 a.obj) rfl)).trans
+    ((Category.comp_id _).trans ((Category.comp_id _).trans (Iso.refl_hom _).symm))
 
 private theorem generatorEvaluationAux_mapComp
     {a b c : (horizontalRepresentation B).GeneratorBicategory} (f : a ⟶ b) (g : b ⟶ c) :
     (generatorEvaluationAux B).mapComp f g = Iso.refl (f ≫ g : a.obj ⟶ c.obj) := by
-  dsimp only [generatorEvaluationAux]
-  rw [Pseudofunctor.comp_mapComp, Pseudofunctor.comp_mapComp,
-    StrictPseudofunctor.mapComp_eq_eqToIso]
   apply Iso.ext
-  -- The final comparison splits two singletons; strictness removes the intervening one.
-  erw [Iso.trans_hom, PrelaxFunctor.map₂Iso_hom, Iso.trans_hom,
-    PrelaxFunctor.map₂Iso_hom, eqToIso.hom, PrelaxFunctor.map₂_comp,
-    PrelaxFunctor.map₂_eqToHom]
-  change ((horizontalEvaluation B a.obj c.obj).map
-    ((horizontalRepresentation B).mulIso f g).inv ≫ 𝟙 _) ≫
-      (Quiver.Path.evalComp (@Quiver.Hom.toPath B inferInstance a.obj b.obj f)
-        (@Quiver.Hom.toPath B inferInstance b.obj c.obj g)).hom = 𝟙 _
-  rw [horizontalRepresentation_mulIso_inv]
-  erw [Quiver.Path.evalComp_toPath, Quiver.Path.evalCons_cons]
-  -- Normalize the evaluations of the singleton and binary paths.
-  change (𝟙 (f ≫ g : a.obj ⟶ c.obj) ≫ 𝟙 _) ≫ 𝟙 _ = 𝟙 _
-  simp only [Category.id_comp]
+  dsimp only [generatorEvaluationAux]
+  rw [Pseudofunctor.comp_mapComp_hom, Paths.evaluation_map₂, Paths.evaluation_mapComp,
+    Pseudofunctor.comp_mapComp_hom, Paths.comp₂_def, pathEvaluation_map₂,
+    StrictPseudofunctor.mapComp_eq_eqToIso, eqToIso.hom, Paths.eqToHom_def]
+  simp only [StrictDoubleCategory.HorizontalRepresentation.singletonPseudofunctor,
+    BicategoryInductionData.inclusion_mapComp,
+    StrictDoubleCategory.HorizontalRepresentation.inductionData_mapMul, Iso.symm_hom]
+  -- `inclusion` and `pathEvaluation` are exposed with identity object and singleton-path
+  -- maps; evaluate the binary comparison, reflexive transport, and two-singleton `evalComp`.
+  have hmul := horizontalRepresentation_mulIso_inv (B := B)
+    (f : a.obj ⟶ b.obj) (g : b.obj ⟶ c.obj)
+  have heq := eqToHom_refl (f ≫ g : a.obj ⟶ c.obj) rfl
+  have hcomp :
+      (Quiver.Path.evalComp
+        (((horizontalRepresentation B).inductionData.inclusion.comp
+          (pathEvaluation B).toPseudofunctor).map f)
+        (((horizontalRepresentation B).inductionData.inclusion.comp
+          (pathEvaluation B).toPseudofunctor).map g)).hom =
+      𝟙 (f ≫ g : a.obj ⟶ c.obj) :=
+    (congrArg Iso.hom (Quiver.Path.evalComp_toPath_toPath
+      (B := B) (f : a.obj ⟶ b.obj) (g : b.obj ⟶ c.obj))).trans
+      (Iso.refl_hom (f ≫ g : a.obj ⟶ c.obj))
+  have hleft := congrArg₂ (fun σ τ ↦ σ ≫ τ) hmul heq
+  exact (congrArg₂ (fun u v ↦ u ≫ v) hleft hcomp).trans
+    ((Category.comp_id _).trans ((Category.comp_id _).trans (Iso.refl_hom _).symm))
 
 /-- Evaluation identifies the horizontal generator bicategory of left-adjoint squares
 with the ambient bicategory, strictly preserving its specified operations and coherence.
@@ -371,10 +367,9 @@ theorem cellEquiv_horizontalRepresentation_repCompIso_hom {a b c : B}
             (horizontalRepresentation_rep q).symm)) ≫
         (λ_ (((horizontalRepresentation B).rep p).toPath.eval ≫
           ((horizontalRepresentation B).rep q).toPath.eval).toPath.eval).inv := by
-  have h := cellEquiv_horizontalGlobular ((horizontalRepresentation B).repCompIso ⟨p⟩ ⟨q⟩).hom.hom
-  -- Unfold singleton horizontal representatives (`Path.eval_toPath`) before rewriting evaluation.
-  erw [horizontalEvaluation_repCompIso_hom] at h
-  exact h
+  exact (cellEquiv_horizontalGlobular
+      ((horizontalRepresentation B).repCompIso ⟨p⟩ ⟨q⟩).hom.hom).trans
+    (congrArg (fun σ ↦ (ρ_ _).hom ≫ σ ≫ (λ_ _).inv) (horizontalEvaluation_repCompIso_hom p q))
 
 /-- Under `cellEquiv`, the inverse horizontal `repCompIso` cell evaluates to `Path.evalComp.inv`
 flanked by the evaluation equalities and horizontal globular unitors. -/
@@ -393,9 +388,8 @@ theorem cellEquiv_horizontalRepresentation_repCompIso_inv {a b c : B}
           (Path.evalComp p q).inv ≫
           eqToHom (horizontalRepresentation_rep (p.comp q)).symm) ≫
         (λ_ ((horizontalRepresentation B).rep (p.comp q)).toPath.eval).inv := by
-  have h := cellEquiv_horizontalGlobular ((horizontalRepresentation B).repCompIso ⟨p⟩ ⟨q⟩).inv.hom
-  -- Unfold singleton horizontal representatives (`Path.eval_toPath`) before rewriting evaluation.
-  erw [horizontalEvaluation_repCompIso_inv] at h
-  exact h
+  exact (cellEquiv_horizontalGlobular
+      ((horizontalRepresentation B).repCompIso ⟨p⟩ ⟨q⟩).inv.hom).trans
+    (congrArg (fun σ ↦ (ρ_ _).hom ≫ σ ≫ (λ_ _).inv) (horizontalEvaluation_repCompIso_inv p q))
 
 end TauCeti.Bicategory.leftAdjointDoubleCategory

@@ -166,8 +166,8 @@ theorem cellEquiv_horizontalCellEquiv_symm (p q : Quiver.Path a b) (σ : p.eval 
         ((horizontalCellEquiv p q).symm σ) =
       (ρ_ p.eval).hom ≫ σ ≫ (λ_ q.eval).inv := by
   simp only [horizontalCellEquiv, Equiv.symm_trans_apply, Equiv.apply_symm_apply]
-  -- `Iso.homCongr.symm` reduces definitionally to unitor conjugation across empty-path endpoints.
-  rfl
+  exact congrFun (congrArg DFunLike.coe
+    (Iso.homCongr_symm (ρ_ p.eval) (λ_ q.eval))) σ |>.trans (Iso.homCongr_apply _ _ σ)
 
 /-- Horizontal globular evaluation computes by stripping the vertical unitors via
 `horizontalCellEquiv`. -/
@@ -175,24 +175,48 @@ theorem horizontalEvaluation_map_eq_horizontalCellEquiv
     {p q : (leftAdjointDoubleCategory B).HorizontalGlobular a b} (α : p ⟶ q) :
     (horizontalEvaluation B a b).map α = horizontalCellEquiv p.edge q.edge α.cell := by
   rw [horizontalCellEquiv_apply, cellEquiv_apply, horizontalEvaluation_map]
-  erw [quintet.horizontalCellEquiv_apply, pathCellEquiv_apply, projection_map]
-  rw [CategoryTheory.Bicategory.Strict.leftUnitor_eqToIso,
-    CategoryTheory.Bicategory.Strict.rightUnitor_eqToIso]
-  simp only [eqToIso.hom, eqToIso.inv, Paths.evaluation_map₂,
-    Paths.comp₂_def, Paths.eqToHom_def]
-  erw [Quiver.Path.evalComp_nil, Quiver.Path.nil_evalComp_hom]
-  have transport (y : a ⟶ b) (hy : y = q.edge.eval)
-      (σ : p.edge.eval ⟶ y) (h₀ : p.edge.eval = p.edge.eval)
+  have hq := quintet.horizontalCellEquiv_apply
+    (((leftAdjointDoubleProjection B).horizontalGlobularFunctor a b).map α)
+  rw [hq]
+  -- Reduce `nil.leftAdjoints` to `nil` inside the dependent `evalComp` boundaries.
+  dsimp only [Quiver.Path.leftAdjoints, Prefunctor.mapPath]
+  simp only [CategoryTheory.Bicategory.Strict.leftUnitor_eqToIso,
+    CategoryTheory.Bicategory.Strict.rightUnitor_eqToIso,
+    eqToIso.hom, eqToIso.inv, Paths.evaluation_map₂,
+    Paths.comp₂_def, Paths.eqToHom_def,
+    Quiver.Path.evalComp_nil, Quiver.Path.nil_evalComp_hom, Iso.symm_inv]
+  -- Normalize the remaining trivial boundary transports (including `nil_comp` on `q.edge`).
+  have hcore :
+      quintet.cellEquiv (B := Paths B)
+        (((leftAdjointDoubleProjection B).horizontalGlobularFunctor a b).obj p).edge
+        (((leftAdjointDoubleProjection B).horizontalGlobularFunctor a b).obj q).edge
+        (𝟙 ((leftAdjointDoubleProjection B).obj a))
+        (𝟙 ((leftAdjointDoubleProjection B).obj b))
+        (((leftAdjointDoubleProjection B).horizontalGlobularFunctor a b).map α).cell ≍
+      pathCellEquiv p.edge q.edge
+        (@Quiver.Path.nil B (adjunctionQuiver B) a)
+        (@Quiver.Path.nil B (adjunctionQuiver B) b) α.cell := by
+    rw [pathCellEquiv_apply, projection_map]
+    -- `leftAdjointDoubleProjection` and `horizontalGlobularFunctor` are exposed with identity
+    -- object, horizontal-path, and cell maps; `Cell.cast_rfl` drops the trivial cast.
+    refine heq_of_eq ?_
+    exact congrArg
+      (quintet.cellEquiv (B := Paths B)
+        (p := p.edge) (q := q.edge) (𝟙 (⟨a⟩ : Paths B)) (𝟙 (⟨b⟩ : Paths B)))
+      (DoubleCategoryStruct.Cell.cast_rfl
+        (D := (quintet (Paths B)).toDoubleCategoryStruct) α.cell)
+  have hRHS (y : a ⟶ b) (hy : y = q.edge.eval) (σ : p.edge.eval ⟶ y)
       (h₁ : p.edge.eval ≫ 𝟙 b = p.edge.eval ≫ 𝟙 b)
       (h₂ : 𝟙 a ≫ q.edge.eval = 𝟙 a ≫ q.edge.eval) :
-      eqToHom h₀ ≫ σ ≫ eqToHom hy =
-        (ρ_ p.edge.eval).inv ≫
-          (eqToHom h₁ ≫ (ρ_ p.edge.eval).hom ≫ σ ≫
-            (eqToHom hy ≫ (λ_ q.edge.eval).inv) ≫ eqToHom h₂) ≫
-          (λ_ q.edge.eval).hom := by
+      (ρ_ p.edge.eval).inv ≫
+        (eqToHom h₁ ≫ (ρ_ p.edge.eval).hom ≫ σ ≫
+          (eqToHom hy ≫ (λ_ q.edge.eval).inv) ≫ eqToHom h₂) ≫
+        (λ_ q.edge.eval).hom ≍ σ := by
     subst hy
     simp
-  exact transport _ (congrArg Quiver.Path.eval (Quiver.Path.nil_comp q.edge)) _ _ _ _
+  apply eq_of_heq
+  exact ((eqToHom_comp_heq _ _).trans (comp_eqToHom_heq _ _)).trans
+    (hcore.trans (hRHS _ (congrArg Quiver.Path.eval (Quiver.Path.nil_comp q.edge)) _ _ _).symm)
 
 /-- Under `cellEquiv`, the cell of any horizontal globular morphism in `leftAdjointDoubleCategory`
 is its horizontal evaluation flanked by the right and inverse left unitors. -/
@@ -255,24 +279,14 @@ theorem horizontalCellEquiv_hComp {a b c : B}
   obtain ⟨τ, rfl⟩ := (horizontalCellEquiv p' q').symm.surjective β
   rw [Equiv.apply_symm_apply, Equiv.apply_symm_apply, horizontalCellEquiv_apply, cellEquiv_hComp,
     cellEquiv_horizontalCellEquiv_symm, cellEquiv_horizontalCellEquiv_symm]
-  have aux (σ : p.eval ⟶ q.eval) (τ : p'.eval ⟶ q'.eval) :
-      (ρ_ (p.comp p').eval).inv ≫
-          ((p.evalComp p').hom ▷ 𝟙 c ≫
-            CategoryTheory.Bicategory.leftAdjointSquare.vcomp
-              ((ρ_ p.eval).hom ≫ σ ≫ (λ_ q.eval).inv)
-              ((ρ_ p'.eval).hom ≫ τ ≫ (λ_ q'.eval).inv) ≫
-            𝟙 a ◁ (q.evalComp q').inv) ≫
-          (λ_ (q.comp q').eval).hom =
-        (p.evalComp p').hom ≫ σ ▷ p'.eval ≫ q.eval ◁ τ ≫ (q.evalComp q').inv := by
-    dsimp only [CategoryTheory.Bicategory.leftAdjointSquare.vcomp]
-    calc
-      _ = (p.evalComp p').hom ≫ (p.eval ◁ τ ≫ σ ▷ q'.eval) ≫ (q.evalComp q').inv := by
-        bicategory
-      _ = (p.evalComp p').hom ≫ (σ ▷ p'.eval ≫ q.eval ◁ τ) ≫ (q.evalComp q').inv := by
-        rw [CategoryTheory.Bicategory.whisker_exchange]
-      _ = _ := by
-        bicategory
-  exact aux σ τ
+  simp only [CategoryTheory.Bicategory.leftAdjointSquare.vcomp]
+  calc
+    _ = (p.evalComp p').hom ≫ (p.eval ◁ τ ≫ σ ▷ q'.eval) ≫ (q.evalComp q').inv := by
+      bicategory
+    _ = (p.evalComp p').hom ≫ (σ ▷ p'.eval ≫ q.eval ◁ τ) ≫ (q.evalComp q').inv := by
+      rw [CategoryTheory.Bicategory.whisker_exchange]
+    _ = _ := by
+      bicategory
 
 /-- Left-adjoint horizontal globular evaluation preserves pasting along `hCompFunctor`,
 conjugated by `Quiver.Path.evalComp`. -/
