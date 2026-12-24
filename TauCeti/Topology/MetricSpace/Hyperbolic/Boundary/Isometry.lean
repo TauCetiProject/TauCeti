@@ -139,7 +139,8 @@ end GromovBordification
 open GromovBordification
 
 /-- An isometric embedding does not increase extended Gromov products. -/
-theorem _root_.Isometry.extGromovProduct_map_le (hf : Isometry f) (p : X) (a b : GromovBordification X) :
+theorem _root_.Isometry.extGromovProduct_map_le (hf : Isometry f) (p : X)
+    (a b : GromovBordification X) :
     extGromovProduct (f p) (a.map f hf) (b.map f hf) ≤ extGromovProduct p a b :=
   le_extGromovProduct_iff.2 fun x y hx hy ↦ by
     simpa only [Function.comp_apply, hf.gromovProduct_eq] using
@@ -159,7 +160,8 @@ theorem IsHyperbolicWith.extGromovProduct_le_map_add {δ : ℝ} (h : IsHyperboli
 
 /-- An isometric equivalence preserves extended Gromov products. -/
 @[simp]
-theorem _root_.IsometryEquiv.extGromovProduct_map (e : X ≃ᵢ Y) (p : X) (a b : GromovBordification X) :
+theorem _root_.IsometryEquiv.extGromovProduct_map (e : X ≃ᵢ Y) (p : X)
+    (a b : GromovBordification X) :
     extGromovProduct (e p) (a.map e e.isometry) (b.map e e.isometry) = extGromovProduct p a b := by
   refine (e.isometry.extGromovProduct_map_le p a b).antisymm ?_
   simpa [e.symm_comp_self] using e.symm.isometry.extGromovProduct_map_le (e p)
@@ -176,8 +178,8 @@ theorem _root_.IsometryEquiv.extGromovProduct_ofBoundary_map_ofBoundary_map (e :
 /-- An isometric equivalence preserves the extended Gromov products of a boundary point with a point
 of the space. -/
 @[simp]
-theorem _root_.IsometryEquiv.extGromovProduct_ofBoundary_map_ofSpace_apply (e : X ≃ᵢ Y) (p : X) (ξ : GromovBoundary X)
-    (y : X) :
+theorem _root_.IsometryEquiv.extGromovProduct_ofBoundary_map_ofSpace_apply (e : X ≃ᵢ Y) (p : X)
+    (ξ : GromovBoundary X) (y : X) :
     extGromovProduct (e p) (ofBoundary (ξ.map e e.isometry)) (ofSpace (e y)) =
       extGromovProduct p (ofBoundary ξ) (ofSpace y) := by
   simpa only [map_ofBoundary, map_ofSpace] using

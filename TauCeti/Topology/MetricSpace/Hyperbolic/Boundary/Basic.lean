@@ -171,6 +171,7 @@ theorem mk_eq_mk {hx : ConvergesAtInfinity x} {hy : ConvergesAtInfinity y}
 
 /-- In a Gromov hyperbolic space, two sequences define the same point of the boundary if and only if
 they are equivalent at infinity. -/
+@[simp]
 theorem mk_eq_mk_iff (h : IsGromovHyperbolic X) {hx : ConvergesAtInfinity x}
     {hy : ConvergesAtInfinity y} : mk x hx = mk y hy ↔ EquivalentAtInfinity x y :=
   ⟨fun hxy ↦ h.equivalence_equivalentAtInfinity.eqvGen_iff.1 (Quot.eqvGen_exact hxy), mk_eq_mk⟩

@@ -6,11 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.MetricSpace.GromovProduct
-public import Mathlib.Topology.MetricSpace.Isometry
+public import Mathlib.Topology.MetricSpace.IsometricSMul
 import Mathlib.Topology.Instances.Real.Lemmas
 
 /-!
-# Continuity and change of base point for the Gromov product
+# Continuity, change of base point and invariance of the Gromov product
 
 The Gromov product `(y | z)_x = (d(x, y) + d(x, z) - d(y, z)) / 2` of a pseudometric space is
 continuous in its three arguments, and `1`-Lipschitz in each of them separately. In one-sided form,
@@ -18,6 +18,10 @@ the bound for the base point is `(y | z)_x ≤ d(x, w) + (y | z)_w`. When `w` li
 `z`, that is when `(y | z)_w = 0`, it says that the Gromov product `(y | z)_x` is at most the
 distance from `x` to `w`. In particular, whether a family of Gromov products tends to infinity does
 not depend on the base point.
+
+Isometries, and in particular isometric actions, preserve Gromov products. On the real line,
+`(s | t)_p` is the distance from `p` to the interval between `s` and `t`, so the Gromov products of
+two families that tend to `+∞` tend to infinity.
 
 ## References
 
@@ -52,6 +56,18 @@ theorem _root_.ContinuousOn.gromovProduct {T : Type*} [TopologicalSpace T] {f g 
 theorem _root_.Isometry.gromovProduct_eq {f : X → Y} (hf : Isometry f) (x y z : X) :
     gromovProduct (f x) (f y) (f z) = gromovProduct x y z := by
   simp only [Metric.gromovProduct_eq, hf.dist_eq]
+
+/-- An isometric equivalence preserves Gromov products. -/
+@[simp]
+theorem _root_.IsometryEquiv.gromovProduct_eq (e : X ≃ᵢ Y) (x y z : X) :
+    gromovProduct (e x) (e y) (e z) = gromovProduct x y z :=
+  e.isometry.gromovProduct_eq x y z
+
+/-- An isometric scalar multiplication preserves Gromov products. -/
+@[to_additive (attr := simp) /-- An isometric vector addition preserves Gromov products. -/]
+theorem gromovProduct_smul_smul_smul {M : Type*} [SMul M X] [IsIsometricSMul M X] (m : M)
+    (x y z : X) : gromovProduct (m • x) (m • y) (m • z) = gromovProduct x y z :=
+  (isometry_smul X m).gromovProduct_eq x y z
 
 /-- The Gromov product `(y | z)_x` vanishes exactly when `x` lies between `y` and `z`. -/
 theorem gromovProduct_eq_zero_iff {x y z : X} :
