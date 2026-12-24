@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.HeisenbergModel.Fock.DualPair.Holomorphic
-public import TauCeti.Analysis.HeisenbergModel.Fock.DualPair.Positivity
+public import TauCeti.Analysis.HeisenbergModel.Fock.DualPair.Highest
+public import TauCeti.RepresentationTheory.DiscreteSeries.Unitary.Representation
 
 /-!
 # The two factors of the pair action as unitary representations
@@ -61,6 +61,7 @@ def pairRowHom (ε : R → ℤˣ) (ε' : C → ℤˣ) (γ : ℤ) :
 variable {ε : R → ℤˣ} {ε' : C → ℤˣ}
 
 /-- The formula for the derived row action. -/
+@[simp]
 theorem pairRowHom_apply (γ : ℤ) (Y : Matrix R R ℂ) (P : MvPolynomial (R × C) ℂ) :
     pairRowHom ε ε' γ Y P =
       fockRowHom ℂ (fun r ↦ decide (ε r = 1)) (fun c ↦ decide (ε' c = 1)) Y P +
