@@ -11,32 +11,25 @@ public import TauCeti.QuantumGroups.QuantumInteger.TensorString.Ladder
 /-!
 # Transport of tensor ladders
 
-A linear map sends the extremal vectors of a family to those of the image family. A linear
-equivalence `e` maps a tensor ladder for two operators to one for their conjugates by `e`.
+A linear equivalence `e` maps a tensor ladder for two operators to one for their conjugates by `e`.
 
 ## Main results
 
 * `TauCeti.IsTensorLadder.map`: the transported ladder.
-* `LinearMap.extremalVector_map`: the extremal vectors.
 
 The divided powers of the conjugate operators are given by
-`LinearEquiv.quantumDividedPower_conjAlgEquiv_apply`.
+`LinearEquiv.quantumDividedPower_conjAlgEquiv_apply`, and the extremal vectors of the transported
+ladder by `LinearMap.extremalVector_map`.
 -/
 
 public section
 
-open Module
+open _root_.Module
 
 namespace TauCeti
 
 variable {K P P' : Type*} [Field K] [AddCommGroup P] [Module K P] [AddCommGroup P'] [Module K P']
-  {Q : K} {l m k : ℕ} {p : ℕ → ℕ → P} {F E : End K P}
-
-/-- The extremal vectors of the family `f (p a b)` are the images of those of `p a b`. -/
-@[simp]
-theorem _root_.LinearMap.extremalVector_map (f : P →ₗ[K] P') :
-    extremalVector Q l m k (fun a b => f (p a b)) = f (extremalVector Q l m k p) := by
-  simp [extremalVector_def]
+  {Q : K} {l m : ℕ} {p : ℕ → ℕ → P} {F E : End K P}
 
 /-- A linear equivalence maps a tensor ladder to a tensor ladder for the conjugate operators. -/
 theorem IsTensorLadder.map (h : IsTensorLadder Q l m p F E) (e : P ≃ₗ[K] P') :
