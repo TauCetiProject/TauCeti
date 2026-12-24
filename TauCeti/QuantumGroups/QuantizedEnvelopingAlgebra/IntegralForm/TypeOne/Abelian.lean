@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.FiniteHopfModuleCat.Abelian
+public import TauCeti.CategoryTheory.ObjectProperty.Kernels
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.TypeOne.Category
-import TauCeti.CategoryTheory.ObjectProperty.Kernels
 
 /-!
 # The category of finite-dimensional type-1 modules is abelian
@@ -15,14 +15,19 @@ import TauCeti.CategoryTheory.ObjectProperty.Kernels
 Let `U_k = k ⊗_A U_A` be the specialized integral form over a field `k`, at any `q ∈ kˣ`. Every
 `U_k`-submodule of a type-1 module is graded by the weight spaces, so submodules and quotients of
 type-1 modules are type-1. Hence the full subcategory `TypeOneModuleCat D k` of the category of
-finite-dimensional `U_k`-modules is closed under subobjects and quotients. It is an abelian
-category, and its inclusion is exact: kernels, cokernels and finite direct sums of type-1 modules
-are computed in the category of finite-dimensional `U_k`-modules.
+finite-dimensional `U_k`-modules is closed under subobjects and quotients. These two closure
+properties are instances here, and it is also closed under finite products
+(`IntegralForm/TypeOne/Category.lean`).
+
+So the general instances for full subcategories apply, without new instances for
+`TypeOneModuleCat D k`: it is an abelian category by Mathlib's instance
+(`Mathlib.CategoryTheory.Abelian.Subcategory`), and its inclusion is exact by
+`CategoryTheory.ObjectProperty.preservesFiniteLimits_ι` and
+`CategoryTheory.ObjectProperty.preservesFiniteColimits_ι`. Kernels, cokernels and finite direct sums
+of type-1 modules are therefore computed in the category of finite-dimensional `U_k`-modules.
 
 ## Main results
 
-* `TauCeti.QuantizedEnvelopingAlgebra.TypeOneModuleCat.instAbelian`: the category `Rep_q(G)` is
-  abelian.
 * `TauCeti.QuantizedEnvelopingAlgebra.TypeOneModuleCat.mono_iff_injective`,
   `TauCeti.QuantizedEnvelopingAlgebra.TypeOneModuleCat.epi_iff_surjective`: in `Rep_q(G)`, the
   monomorphisms are the injective maps and the epimorphisms are the surjective maps.
@@ -54,13 +59,7 @@ instance : (FiniteHopfModuleCat.isTypeOne D k).IsClosedUnderQuotients where
 namespace TypeOneModuleCat
 
 /-- The category `Rep_q(G)` of finite-dimensional type-1 modules is abelian. -/
-noncomputable instance instAbelian : Abelian (TypeOneModuleCat D k) := inferInstance
-
-/-- Finite limits of type-1 modules are computed in all finite-dimensional `U_k`-modules. -/
-instance : PreservesFiniteLimits (FiniteHopfModuleCat.isTypeOne D k).ι := inferInstance
-
-/-- Finite colimits of type-1 modules are computed in all finite-dimensional `U_k`-modules. -/
-instance : PreservesFiniteColimits (FiniteHopfModuleCat.isTypeOne D k).ι := inferInstance
+noncomputable example : Abelian (TypeOneModuleCat D k) := inferInstance
 
 variable {D k} {M N : TypeOneModuleCat D k}
 
