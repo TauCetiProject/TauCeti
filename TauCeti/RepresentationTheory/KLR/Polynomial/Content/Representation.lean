@@ -89,6 +89,14 @@ def contentPolynomialRepresentation :
       (polynomialRepresentation P ν.degree F hF)
       (polynomialRepresentation_contentIdempotent P ν F hF))
 
+/-- Faithfulness of the strand-algebra action implies faithfulness on a fixed-content corner. -/
+theorem contentPolynomialRepresentation_injective
+    (h : Function.Injective (polynomialRepresentation P ν.degree F hF)) :
+    Function.Injective (contentPolynomialRepresentation P ν F hF) :=
+  (cornerEndRetractAlgEquiv k (restrict_include_contentPolynomials (k := k) ν)).injective.comp
+    ((isIdempotentElem_contentIdempotent ν).cornerAlgHom_injective _
+      (polynomialRepresentation_contentIdempotent P ν F hF) h)
+
 /-- The corner action extends the input by zero, applies the ambient action, and restricts
 back to sequences of the chosen content. -/
 theorem contentPolynomialRepresentation_apply
