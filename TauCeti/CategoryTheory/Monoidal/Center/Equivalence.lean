@@ -7,6 +7,8 @@ module
 
 public import TauCeti.CategoryTheory.Monoidal.Center.Basic
 public import TauCeti.CategoryTheory.Monoidal.Center.Relative.Functoriality
+public import TauCeti.CategoryTheory.Monoidal.Center.Rigid
+public import TauCeti.CategoryTheory.Monoidal.Rigid.Functor
 
 /-!
 # Transporting the Drinfeld centre along a monoidal equivalence
@@ -49,6 +51,9 @@ half-braiding pulled back from `Z` along the counit (`CategoryTheory.HalfBraidin
   `CategoryTheory.Center.mapEquivalenceTransIso_refl_left` and
   `CategoryTheory.Center.mapEquivalenceTransIso_refl_right`: the comparisons satisfy the
   associativity and unit coherence laws, against the functor associator and unitors;
+* `CategoryTheory.Center.mapEquivalence_mapRightDualIso_hom_f`: for rigid `C` and `D`, the
+  comparison `(mapEquivalence e).obj Xᘁ ≅ ((mapEquivalence e).obj X)ᘁ` of the monoidal functor
+  `mapEquivalence e` with right duals is computed by that of `e.functor`;
 * `CategoryTheory.Center.ofBraidedCompMapEquivalenceIso`: for a braided equivalence, the transport
   of the lift `Center.ofBraided` is the lift of the target.
 -/
@@ -681,6 +686,34 @@ instance : NatTrans.IsMonoidal (ofBraidedCompMapEquivalenceIso e).hom where
       (𝟙 _ ⊗ₘ 𝟙 _) ≫ 𝟙 _ ≫ μ e.functor X Y by simp)
 
 end Braided
+
+section Rigid
+
+variable {D : Type*} [Category D] [MonoidalCategory D]
+variable (e : C ≌ D) [e.functor.Monoidal] [e.inverse.Monoidal] [e.IsMonoidal]
+
+/-- The inverse unit of `mapEquivalence e` has underlying morphism that of `e.functor`. -/
+lemma mapEquivalence_η_f {e : C ≌ D} [e.functor.Monoidal] [e.inverse.Monoidal] [e.IsMonoidal] :
+    (η (mapEquivalence e)).f = η e.functor :=
+  Category.comp_id _
+
+variable [RigidCategory C] [RigidCategory D]
+
+/-- The comparison between the transport of a right dual and the right dual of the transport has
+underlying morphism the comparison for `e.functor`. -/
+theorem mapEquivalence_mapRightDualIso_hom_f (X : Center C) :
+    ((mapEquivalence e).mapRightDualIso X).hom.f = (e.functor.mapRightDualIso X.1).hom := by
+  refine ExactPairing.rightHom_ext (X := e.functor.obj X.1) (Y := (e.functor.obj X.1)ᘁ) ?_
+  have h := congrArg Hom.f (Functor.mapRightDualIso_hom_whiskerRight_evaluation
+    (F := mapEquivalence e) X)
+  refine Eq.trans ?_ (h.trans (?_ : _ = _ ≫ _ ≫ _) |>.trans
+    (Functor.mapRightDualIso_hom_whiskerRight_evaluation (F := e.functor) X.1).symm)
+  · refine Eq.symm ((comp_f _ _).trans ?_)
+    exact congrArg₂ (· ≫ ·) (whiskerRight_f _ _) (evaluation_f (X := (mapEquivalence e).obj X))
+  exact congrArg₂ (· ≫ ·) (mapEquivalence_μ_f _ _) (congrArg₂ (· ≫ ·)
+    ((mapEquivalence_map_f _).trans (congrArg e.functor.map evaluation_f)) mapEquivalence_η_f)
+
+end Rigid
 
 end CategoryTheory.Center
 
