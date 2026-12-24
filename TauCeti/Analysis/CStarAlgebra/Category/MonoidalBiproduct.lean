@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Monoidal.Preadditive
 public import TauCeti.Analysis.CStarAlgebra.Category.Basic
-public import TauCeti.CategoryTheory.Dagger.RigidBiproduct
+public import TauCeti.CategoryTheory.Dagger.Biproduct
+public import TauCeti.CategoryTheory.Dagger.Monoidal
 
 /-!
 # Tensor products of orthogonal sums in C*-categories
@@ -38,7 +40,7 @@ theorem CategoryTheory.Limits.Bicone.IsOrthogonal.norm_sum_comp_tensorHom_sq_le
     (ho : c.IsOrthogonal) (ho' : c'.IsOrthogonal) {W : C} (f : ∀ i, W ⟶ X i ⊗ Y i) :
     ‖∑ i, f i ≫ (c.ι i ⊗ₘ c'.ι i)‖ ^ 2 ≤ ∑ i, ‖f i‖ ^ 2 := by
   refine (CStarCategory.norm_sum_sq_le_of_pairwise (g := fun i ↦
-    f i ≫ (c.ι i ⊗ₘ c'.ι i)) fun i j hij ↦ ?_).trans_eq ?_
+    f i ≫ (c.ι i ⊗ₘ c'.ι i)) (s := Finset.univ) fun i _ j _ hij ↦ ?_).trans_eq ?_
   · simp [ho.ι_comp_dagger_ι_of_ne hij]
   · refine Finset.sum_congr rfl fun i _ ↦ ?_
     rw [CStarCategory.norm_comp_of_comp_dagger_id (by
