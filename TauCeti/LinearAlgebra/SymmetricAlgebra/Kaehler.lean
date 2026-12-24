@@ -24,6 +24,8 @@ algebra are free on the differentials of the variables.
 ## References
 
 * R. Hartshorne, *Algebraic Geometry*, Example II.8.2.1, for the case of a polynomial algebra.
+* `SymmetricAlgebra.kaehlerDifferentialEquiv` is adapted from Moritz Firsching's closed Tau Ceti PR
+  [#43140](https://github.com/TauCetiProject/TauCeti/pull/43140).
 -/
 
 public section

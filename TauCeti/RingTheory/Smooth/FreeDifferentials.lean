@@ -32,6 +32,8 @@ complement `K` of `Ω[A⁄R]` in a finite free module, and `Spec A` is its zero 
 ## References
 
 * [Stacks Project, Lemma 15.13.3](https://stacks.math.columbia.edu/tag/0H74)
+* The reduction through the symmetric algebra of a complement is adapted from Moritz Firsching's
+  closed Tau Ceti PR [#43140](https://github.com/TauCetiProject/TauCeti/pull/43140).
 -/
 
 public section

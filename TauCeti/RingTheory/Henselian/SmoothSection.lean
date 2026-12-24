@@ -10,7 +10,6 @@ public import Mathlib.RingTheory.Kaehler.Basic
 public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
 public import Mathlib.RingTheory.Smooth.Basic
 import Mathlib.LinearAlgebra.TensorProduct.Quotient
-import Mathlib.RingTheory.LocalRing.Module
 import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 import TauCeti.RingTheory.Henselian.Section
 import TauCeti.RingTheory.Kaehler.Conormal
@@ -43,9 +42,8 @@ retract of a smooth `R`-algebra with free differentials
 * `TauCeti.HenselianRing.exists_comp_eq_of_free`: over a Henselian pair `(R, I)`, a section
   `σ : A →ₐ[R] R ⧸ I` of a smooth `R`-algebra lifts to `A →ₐ[R] R` when the differentials of `A`
   restricted to the section are free.
-* `TauCeti.HenselianRing.comp_surjective_of_isLocalRing`: the same for every section, when
-  `R ⧸ I` is local, without a change of `A`.
-* `TauCeti.HenselianRing.comp_surjective`: the same for every section of every smooth `R`-algebra.
+* `TauCeti.HenselianRing.comp_surjective`: over a Henselian pair `(R, I)`, every section
+  `A →ₐ[R] R ⧸ I` of every smooth `R`-algebra `A` lifts to `A →ₐ[R] R`.
 * `TauCeti.HenselianRing.comp_surjective_of_algebra`: the same for a smooth algebra over an
   arbitrary base `R` and a Henselian pair `(S, J)` under `R`.
 * `TauCeti.HenselianLocalRing.comp_surjective_of_smooth`: over a Henselian local ring, every
@@ -57,6 +55,9 @@ retract of a smooth `R`-algebra with free differentials
   ([Tag 07M7](https://stacks.math.columbia.edu/tag/07M7)), whose proof is followed here.
 * R. Elkik, *Solutions d'équations à coefficients dans un anneau hensélien*, Ann. Sci. École
   Norm. Sup. (4) 6 (1973), 553–603.
+* The general case (`TauCeti.HenselianRing.comp_surjective`) follows the reduction in Moritz
+  Firsching's closed Tau Ceti PR
+  [#43140](https://github.com/TauCetiProject/TauCeti/pull/43140).
 -/
 
 public section
@@ -140,26 +141,6 @@ theorem exists_comp_eq_of_free [Algebra.Smooth R A] (σ : A →ₐ[R] R ⧸ I)
   rw [← hτ]
   exact AlgHom.congr_fun hρ (Ideal.Quotient.mk _ (algebraMap A W a))
 
-/-- Over a Henselian pair `(R, I)` with `R ⧸ I` local, for instance a Henselian pair with `R`
-local, every `R`-algebra map from a smooth `R`-algebra to `R ⧸ I` lifts to `R`. -/
-theorem comp_surjective_of_isLocalRing [Algebra.Smooth R A] [IsLocalRing (R ⧸ I)] :
-    Function.Surjective ((Ideal.Quotient.mkₐ R I).comp : (A →ₐ[R] R) → A →ₐ[R] R ⧸ I) := by
-  intro σ
-  have hσ : Function.Surjective σ := fun y ↦ by
-    obtain ⟨r, rfl⟩ := Ideal.Quotient.mk_surjective y
-    exact ⟨algebraMap R A r, by simp⟩
-  -- `A ⧸ ker σ ≅ R ⧸ I` is local, and `Ω ⧸ (ker σ) Ω` is finite and flat over it, hence free.
-  let e := Ideal.quotientKerAlgEquivOfSurjective hσ
-  have := e.toEquiv.nontrivial
-  have := IsLocalRing.of_surjective' e.symm.toRingHom e.symm.surjective
-  have : Module.Flat (A ⧸ RingHom.ker (σ : A →+* R ⧸ I))
-      (Ω[A⁄R] ⧸ RingHom.ker (σ : A →+* R ⧸ I) • (⊤ : Submodule A Ω[A⁄R])) :=
-    .of_linearEquiv ((TensorProduct.quotTensorEquivQuotSMul _ _).extendScalarsOfSurjective
-      Ideal.Quotient.mk_surjective).symm
-  have := Module.free_of_flat_of_isLocalRing (R := A ⧸ RingHom.ker (σ : A →+* R ⧸ I))
-    (P := Ω[A⁄R] ⧸ RingHom.ker (σ : A →+* R ⧸ I) • (⊤ : Submodule A Ω[A⁄R]))
-  exact exists_comp_eq_of_free I σ
-
 /-- **Elkik's lifting theorem.** Over a Henselian pair `(R, I)`, every `R`-algebra map from a smooth
 `R`-algebra `A` to `R ⧸ I` lifts to an `R`-algebra map `A →ₐ[R] R`. -/
 @[stacks 0H74]
@@ -205,10 +186,7 @@ theorem comp_surjective_of_smooth :
   let e : ResidueField R ≃ₐ[R] R ⧸ maximalIdeal R :=
     (Ideal.quotientKerAlgEquivOfSurjective (f := Algebra.ofId R (ResidueField R))
       residue_surjective).symm.trans (Ideal.quotientEquivAlgOfEq R ker_residue)
-  have : IsLocalRing (R ⧸ maximalIdeal R) := .of_surjective' (Ideal.Quotient.mk _)
-    Ideal.Quotient.mk_surjective
-  obtain ⟨φ, hφ⟩ := HenselianRing.comp_surjective_of_isLocalRing (maximalIdeal R)
-    (e.toAlgHom.comp ψ)
+  obtain ⟨φ, hφ⟩ := HenselianRing.comp_surjective (maximalIdeal R) (e.toAlgHom.comp ψ)
   refine ⟨φ, AlgHom.ext fun a ↦ e.injective ?_⟩
   rw [AlgHom.comp_apply, Algebra.ofId_apply, AlgEquiv.commutes, Ideal.Quotient.algebraMap_eq]
   simpa using AlgHom.congr_fun hφ a

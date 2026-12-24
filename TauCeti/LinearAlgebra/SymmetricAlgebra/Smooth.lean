@@ -26,6 +26,11 @@ algebras are symmetric algebras, such as the additive group `𝔾ₐ` with coord
   formally smooth.
 * `TauCeti.SymmetricAlgebra.instSmooth`: the symmetric algebra of a finite projective module is
   smooth.
+
+## References
+
+* The case of a projective module is adapted from Moritz Firsching's closed Tau Ceti PR
+  [#43140](https://github.com/TauCetiProject/TauCeti/pull/43140).
 -/
 
 public section

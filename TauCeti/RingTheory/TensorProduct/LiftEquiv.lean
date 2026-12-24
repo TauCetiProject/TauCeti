@@ -44,6 +44,12 @@ For Mathlib's `Algebra.TensorProduct.liftEquivRight`, the same adjunction with a
 as target, extensions commute with base change along an `R`-algebra map `ρ : A → B`
 (`AlgHom.liftEquivRight_comp_map`), and extensions `A ⊗[R] M → A ⊗[R] N → A ⊗[R] M` compose to
 the identity once they do so on `M` (`AlgHom.liftEquivRight_comp_liftEquivRight_eq_id`).
+
+## References
+
+* `AlgHom.restrictScalars_comp_eq` and `AlgHom.restrictScalars_comp_surjective_iff` are adapted from
+  Moritz Firsching's closed Tau Ceti PR
+  [#43140](https://github.com/TauCetiProject/TauCeti/pull/43140).
 -/
 
 public section
