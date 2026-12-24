@@ -194,8 +194,7 @@ theorem maximalIdeal_eq_sup_span [IsLocalRing R] [IsDomain A] [FaithfulSMul G A]
   refine le_antisymm ?_ hle
   rw [← comap_map_eq_self_of_faithfullyFlat (B := A) (I ⊔ span {r}), ← map_le_iff_le_comap,
     map_sup_span_eq hy hr]
-  exact IsLocalRing.map_maximalIdeal_le_sup_span_gen_pow b hy (map_mono (le_sup_left.trans hle))
-    hdim.ge
+  exact b.map_maximalIdeal_le_sup_span_gen_pow hy (map_mono (le_sup_left.trans hle)) hdim.ge
 
 /-- **Regularity of the invariants.** Let a finite group `G` act on a regular local ring `A`, finite
 over its ring of invariants `R`, and suppose that `R` maps onto the residue field of `A`. If the

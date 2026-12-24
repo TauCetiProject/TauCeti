@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.CharP.Defs
 public import Mathlib.Data.Nat.Choose.Factorization
 
 /-!
@@ -24,8 +23,6 @@ Rewriting Kummer's carry condition (`Nat.factorization_choose`) at digit `i` as
   valuation at least `log p (m + k) - log p m`.
 * `Nat.not_dvd_choose_pow_factorization` and `Nat.dvd_choose_of_lt_pow_factorization`: divisibility
   of `n.choose i` by `p` at and below `p ^ (n.factorization p)`.
-* `Nat.exists_natCast_choose_pow_ne_zero`: for `n ≠ 0`, some `n.choose (q ^ e)` with `q ^ e ≤ n` is
-  nonzero in a given semiring of exponential characteristic `q`.
 * `Nat.factorization_choose_pow_of_le_factorization`: for `j ≤ n.factorization p`,
   `(n.choose (p ^ j)).factorization p = n.factorization p - j`.
 
@@ -149,16 +146,6 @@ theorem not_dvd_choose_pow_factorization {p n : ℕ} (hp : p.Prime) (hn : n ≠ 
       (choose_pos (le_of_dvd (Nat.pos_of_ne_zero hn) (ordProj_dvd n p))).ne',
     factorization_choose_pow_of_le_factorization le_rfl, Nat.sub_self]
   exact Nat.not_succ_le_zero 0
-
-/-- Let `R` have exponential characteristic `q`. For every `n ≠ 0` there is a power `q ^ e ≤ n` with
-`n.choose (q ^ e) ≠ 0` in `R`; one may take the largest power of `q` dividing `n`. -/
-theorem exists_natCast_choose_pow_ne_zero (R : Type*) [AddMonoidWithOne R] (q : ℕ)
-    [hR : ExpChar R q] {n : ℕ} (hn : n ≠ 0) : ∃ e : ℕ, q ^ e ≤ n ∧ (n.choose (q ^ e) : R) ≠ 0 := by
-  cases hR with
-  | zero => exact ⟨0, by simpa using Nat.one_le_iff_ne_zero.2 hn, by simpa using hn⟩
-  | prime hq =>
-    exact ⟨n.factorization q, ordProj_le q hn,
-      (CharP.cast_eq_zero_iff R q _).not.2 (not_dvd_choose_pow_factorization hq hn)⟩
 
 /-- For `k ≤ m` and a prime `p`, every power `p ^ i` with `m < p ^ i ≤ m + k` is a carry when
 adding `k` and `m` in base `p`, so `(m + k).choose k` has `p`-adic valuation at least

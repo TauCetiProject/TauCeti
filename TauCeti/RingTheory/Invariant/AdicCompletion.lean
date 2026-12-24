@@ -73,9 +73,9 @@ its residue field. Here neither finiteness of `S` nor Noetherianity of the invar
 * `TauCeti.Algebra.IsInvariant.moduleFinite_of_isAdicComplete`,
   `TauCeti.Algebra.IsInvariant.moduleFinite_of_finite_residueField` and
   `TauCeti.Algebra.IsInvariant.moduleFinite_of_perfectField`: a ring complete along a finitely
-  generated stable ideal is finite over its invariants if its quotient by that ideal is, and a complete
-  Noetherian local ring if its residue field is, in particular if the residue field is perfect and
-  the group acts trivially on it.
+  generated stable ideal is finite over its invariants if its quotient by that ideal is, and a
+  complete Noetherian local ring if its residue field is, in particular if the residue field is
+  perfect and the group acts trivially on it.
 
 ## References
 
@@ -97,8 +97,8 @@ section DefectMap
 variable (A S : Type*) {G ι : Type*} [CommRing A] [CommRing S] [Algebra A S] [Group G]
   [MulSemiringAction G S] [SMulCommClass G A S]
 
-/-- The linear map `s ↦ (e i • s - s)ᵢ` for a family `e` of elements of `G`. If `e` is surjective, its
-kernel consists of the invariants. -/
+/-- The linear map `s ↦ (e i • s - s)ᵢ` for a family `e` of elements of `G`. If `e` is surjective,
+its kernel consists of the invariants. -/
 private noncomputable def defectMap (e : ι → G) : S →ₗ[A] ι → S :=
   LinearMap.pi fun i ↦ (MulSemiringAction.toAlgHom A S (e i)).toLinearMap - LinearMap.id
 
@@ -130,12 +130,12 @@ private theorem mem_range_map_algebraLinearMap_subalgebra_iff
         (MulSemiringAction.toAlgHom (FixedPoints.subalgebra A S G) S g).toLinearMap y = y := by
   let D := defectMap (FixedPoints.subalgebra A S G) S (Finite.equivFin G).symm
   have hexact := AdicCompletion.map_exact (I := I₀) (fun _ _ h ↦ Subtype.ext h)
-    (fun s ↦ Subtype.ext_iff.trans (exact_algebraLinearMap_defectMap _ S (Finite.equivFin G).symm.surjective s))
+    (fun s ↦ Subtype.ext_iff.trans
+      (exact_algebraLinearMap_defectMap _ S (Finite.equivFin G).symm.surjective s))
     (LinearMap.surjective_rangeRestrict D)
   have hinj_sub := AdicCompletion.map_injective I₀
     (f := (LinearMap.range D).subtype) Subtype.val_injective
-  have hsub : (LinearMap.range D).subtype ∘ₗ D.rangeRestrict =
-      D := LinearMap.ext fun _ ↦ rfl
+  have hsub : (LinearMap.range D).subtype ∘ₗ D.rangeRestrict = D := LinearMap.ext fun _ ↦ rfl
   rw [← hexact y, ← hinj_sub.eq_iff, map_zero, AdicCompletion.map_comp_apply, hsub]
   refine ⟨fun hy g ↦ ?_, fun hy ↦ ?_⟩
   · have hi : AdicCompletion.map I₀
