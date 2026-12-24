@@ -57,6 +57,9 @@ every lattice of forms cut out by ultrametric conditions on values, such as the 
 
 * `TauCeti.FramedHermitianSpace.BaseLevel.residueHom_surjective`: reduction at distinct split
   places off `S`, no two conjugate, is surjective on `K_S`.
+* `exists_formsOfPrincipalLevel_le_algebraicModularFormsOfLevel`, in the namespace
+  `TauCeti.FramedHermitianSpace.BaseLevel`: the forms of principal level at finitely many places
+  are forms of a unitary level.
 * `TauCeti.FramedHermitianSpace.BaseLevel.residueRep_unique`: the residue action is the only one
   through which `K_S` acts by right translation.
 * `TauCeti.FramedHermitianSpace.BaseLevel.mem_formsOfBaseLevel_iff_forall_residueRep_eq`: the
@@ -183,6 +186,10 @@ theorem mem_awayLevel_iff {k : finiteAdelicUnitaryGroup E ι} :
 theorem awayLevel_le : D.awayLevel ≤ integralAdelicUnitaryGroup E ι :=
   inf_le_left
 
+/-- The places away from the type are stable under conjugation. -/
+theorem preimage_conjPlace_compl_places : conjPlace ⁻¹' D.placesᶜ = D.placesᶜ := by
+  rw [Set.preimage_compl, D.preimage_conjPlace_places]
+
 /-- The forms of the type are kept by `K_S`, which commutes with the elements supported on the
 places of the type. -/
 theorem apply_mem_forms (k : D.awayLevel)
@@ -241,6 +248,58 @@ theorem mem_formsOfPrincipalLevel_iff {f : coindV V.finiteRationalEmbedding (V.c
     Subgroup.coe_subtype]
   exact and_congr_right fun _ ↦ ⟨fun h k hk ↦ h ⟨k, k, hk, rfl⟩,
     fun h ⟨_, k, hk, hkg⟩ ↦ hkg ▸ h k hk⟩
+
+variable {w} in
+/-- The forms of principal level at finitely many places `w j` are forms of level `(L, χ)` for
+some unitary level `L` and character `χ` of `L`. -/
+theorem exists_formsOfPrincipalLevel_le_algebraicModularFormsOfLevel [Finite J] :
+    ∃ (L : Subgroup (finiteAdelicUnitaryGroup E ι)) (χ : L →* R),
+      IsUnitaryLevel L ∧ D.formsOfPrincipalLevel w ≤ V.algebraicModularFormsOfLevel ρ L χ := by
+  -- `L` is the intersection of the open subgroup of the base data with the elements of `K₀`
+  -- reducing to `1` at the places `w j`
+  obtain ⟨K, χ, hK, hχ⟩ := D.exists_isOpen_character
+  have hL : IsUnitaryLevel (K ⊓ residueLevel E ι w ⊥) :=
+    ⟨inf_le_right.trans (residueLevel_le_integralAdelicUnitaryGroup E ι _ _),
+      hK.inter (isUnitaryLevel_residueLevel (Set.finite_range _)).isOpen⟩
+  refine ⟨_, χ.comp (Subgroup.inclusion inf_le_left), hL, fun f hf ↦ ?_⟩
+  rw [mem_formsOfPrincipalLevel_iff] at hf
+  rw [mem_algebraicModularFormsOfLevel_iff]
+  refine ⟨D.forms_le hf.1, fun k g ↦ ?_⟩
+  -- `k` is its cut along the places of the type, acting by `χ`, times its cut along the
+  -- complement, which lies in `K_S` and reduces to `1` at the places `w j`
+  have hk₀ : (k : finiteAdelicUnitaryGroup E ι) ∈ integralAdelicUnitaryGroup E ι :=
+    hL.le_integralAdelicUnitaryGroup k.property
+  have hk₁ : cut E ι D.places D.preimage_conjPlace_places k ∈
+      integralAdelicUnitaryGroup E ι ⊓ supportedOn E ι D.places :=
+    ⟨cut_mem_integralAdelicUnitaryGroup _ hk₀, cut_mem_supportedOn _ _⟩
+  have hk₂ : cut E ι D.placesᶜ D.preimage_conjPlace_compl_places k ∈ D.awayLevel :=
+    D.mem_awayLevel_iff.2 ⟨cut_mem_integralAdelicUnitaryGroup _ hk₀, cut_mem_supportedOn _ _⟩
+  have hred : D.residueHom w ⟨_, hk₂⟩ = 1 := by
+    obtain ⟨hg, hk⟩ := mem_residueLevel_iff.1 (Subgroup.mem_inf.1 k.property).2
+    rw [Subgroup.mem_bot] at hk
+    have hmul : (⟨k, hg⟩ : integralAdelicUnitaryGroup E ι) =
+        ⟨_, hk₁.1⟩ * ⟨_, (D.mem_awayLevel_iff.1 hk₂).1⟩ :=
+      Subtype.ext
+        (cut_mul_cut_compl D.preimage_conjPlace_places (k : finiteAdelicUnitaryGroup E ι)).symm
+    rw [residueHom_apply]
+    funext i
+    rw [residuePi_apply, Pi.one_apply]
+    by_cases hi : w i ∈ D.places
+    · exact residueProj_eq_one_of_mem_supportedOn (cut_mem_supportedOn _ _)
+        (Set.notMem_compl_iff.2 hi)
+    · have hki := congrFun hk i
+      rw [hmul, map_mul, Pi.mul_apply, residuePi_apply, residuePi_apply,
+        residueProj_eq_one_of_mem_supportedOn hk₁.2 hi, one_mul] at hki
+      exact hki
+  have hfix : 𝒞 (cut E ι D.placesᶜ D.preimage_conjPlace_compl_places k) f = f :=
+    hf.2 ⟨_, hk₂⟩ hred
+  have h₁ := hχ f hf.1 (Subgroup.inclusion inf_le_left k)
+  rw [Subgroup.coe_inclusion] at h₁
+  have hchar : 𝒞 k f = χ (Subgroup.inclusion inf_le_left k) • f := by
+    conv_lhs =>
+      rw [← cut_mul_cut_compl D.preimage_conjPlace_places (k : finiteAdelicUnitaryGroup E ι)]
+    rw [map_mul, mul_apply_eq_comp, hfix, h₁]
+  simpa using congrArg (fun φ : coindV _ _ ↦ φ.val g) hchar
 
 /-- A form lies in the forms of base level when it is a form of the type fixed by `K_S`. -/
 @[simp]
