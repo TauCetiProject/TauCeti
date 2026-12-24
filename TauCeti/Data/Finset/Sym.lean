@@ -1,0 +1,44 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Data.Finset.Sym
+import Mathlib.Data.Sym.Card
+
+/-!
+# Unordered pairs of elements of a finset
+
+The finset `s.sym2` of unordered pairs with both entries in `s` commutes with intersections:
+a pair has both entries in `s ∩ t` exactly when it has both entries in `s` and both in `t`
+(`Finset.sym2_inter`). This is the finset form of Mathlib's `Set.sym2_inter`, and the analogue for
+pairs of Mathlib's `Finset.sym_inter`. The non-diagonal pairs of `s`, the pairs of distinct
+elements, are `C(#s, 2)` in number (`Finset.card_sym2_filter_not_isDiag`).
+
+For a set `s` of vertices of a graph, the non-diagonal pairs of `s` are the possible edges inside
+`s`; these facts count the edges that two vertex sets share, for instance two triangles.
+-/
+
+public section
+
+namespace Finset
+
+variable {α : Type*} [DecidableEq α]
+
+/-- The unordered pairs with both entries in `s ∩ t` are the pairs with both entries in `s` and
+both entries in `t`. -/
+@[simp]
+theorem sym2_inter (s t : Finset α) : (s ∩ t).sym2 = s.sym2 ∩ t.sym2 := by
+  ext e
+  induction e using Sym2.ind with | _ a b =>
+  simp only [mem_inter, mk_mem_sym2_iff]
+  tauto
+
+/-- A finset `s` has `C(#s, 2)` unordered pairs of distinct elements. -/
+theorem card_sym2_filter_not_isDiag (s : Finset α) :
+    #{e ∈ s.sym2 | ¬e.IsDiag} = (#s).choose 2 := by
+  rw [sym2_eq_image, Sym2.filter_image_mk_not_isDiag, Sym2.card_image_offDiag]
+
+end Finset
