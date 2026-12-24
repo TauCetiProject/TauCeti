@@ -7,8 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.LineBundle
 
-import TauCeti.Algebra.Category.ModuleCat.Sheaf.TensorProduct.Desc
-
 /-!
 # The sheaf of a sum of Weil divisors
 

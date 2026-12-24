@@ -9,8 +9,6 @@ public import TauCeti.AlgebraicGeometry.Modules.ExteriorPower.Localization
 public import TauCeti.AlgebraicGeometry.Modules.Tilde.Presheaf
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.ExteriorPower.Basic
 
-import TauCeti.Algebra.Category.ModuleCat.Sheaf.TensorProduct.Desc
-
 /-!
 # Affine comparison for exterior powers
 
@@ -368,9 +366,11 @@ private instance exteriorComparison_sheafification_isIso (M : ModuleCat.{u} R) (
   -- the instances are stated over `(Spec R).presheaf ⋙ forget₂ _ _`, the presheaf of rings
   -- underlying `(Spec R).ringCatSheaf`, so they are given explicitly
   have : Presheaf.IsLocallyInjective _ ((PresheafOfModules.toPresheaf
-    (Spec R).ringCatSheaf.obj).map (exteriorComparison M n)) := exteriorComparison_locallyInjective M n
+    (Spec R).ringCatSheaf.obj).map (exteriorComparison M n)) :=
+      exteriorComparison_locallyInjective M n
   have : Presheaf.IsLocallySurjective _ ((PresheafOfModules.toPresheaf
-    (Spec R).ringCatSheaf.obj).map (exteriorComparison M n)) := exteriorComparison_locallySurjective M n
+    (Spec R).ringCatSheaf.obj).map (exteriorComparison M n)) :=
+      exteriorComparison_locallySurjective M n
   PresheafOfModules.isIso_sheafification_map_of_isLocallyBijective _ _
 
 /-- Exterior powers commute with the affine tilde construction over arbitrary commutative

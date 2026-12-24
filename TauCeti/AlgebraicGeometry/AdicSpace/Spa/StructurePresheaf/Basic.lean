@@ -485,6 +485,8 @@ when its image in `A⟨T/s⟩` is a unit for every presentation refining `V`. -/
 theorem isUnit_presentationLimit_iff (x : presentationLimit (P := P) Aplus V) :
     IsUnit x ↔ ∀ i, IsUnit ((presentationLimitπToPresentation (P := P) Aplus V i).hom.val x) := by
   let G := TopCommRingCat.isCompleteSeparated.ι ⋙ forget₂ _root_.TopCommRingCat CommRingCat.{v}
+  -- by definition `presentationLimit Aplus V` is the limit of `presentationIndexDiagram Aplus V`,
+  -- and `presentationLimitπToPresentation` is `limit.π` followed by the transport `eqToHom`
   refine (CommRingCat.Limits.isUnit_iff_forall_isUnit _
     (isLimitOfPreserves G (limit.isLimit (presentationIndexDiagram (P := P) Aplus V))) x).trans
     (forall_congr' fun i ↦ ?_)

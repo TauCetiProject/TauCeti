@@ -433,8 +433,8 @@ theorem ihomUnitIsoOfIso_inv (e₁ : X ⊗ Y ≅ 𝟙_ C) (e₂ : Y ⊗ X ≅ �
   TauCeti.ihomUnitIso_inv Y X
 
 /-- For an object `X` with tensor inverse `Y`, the transpose `Y ⟶ (X ⟶[C] 𝟙_ C)` of a given
-isomorphism `X ⊗ Y ≅ 𝟙_ C` is an isomorphism. It need not be `ihomUnitIsoOfIso`, whose definition
-corrects `e₁` by an automorphism of `Y`. -/
+isomorphism `X ⊗ Y ≅ 𝟙_ C` is an isomorphism. It need not be the inverse of `ihomUnitIsoOfIso`,
+which is the transpose of `e₁` corrected by an automorphism of `Y`. -/
 theorem isIso_curry_of_iso (e₁ : X ⊗ Y ≅ 𝟙_ C) (e₂ : Y ⊗ X ≅ 𝟙_ C) [Closed X] :
     IsIso (MonoidalClosed.curry e₁.hom) := by
   let c : Y ⟶ Y := (ρ_ Y).inv ≫ Y ◁ e₁.inv ≫ (α_ Y X Y).inv ≫ e₂.hom ▷ Y ≫ (λ_ Y).hom

@@ -8,9 +8,6 @@ module
 public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.StructurePresheaf.BaseChange
 public import TauCeti.RingTheory.Huber.LocalizationTopology.Trivial
 
-import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Localization.Units
-import TauCeti.AlgebraicGeometry.AdicSpace.Spa.RationalSubset.Basis
-
 /-!
 # Global sections of the presentation limit are `A`
 
@@ -56,11 +53,6 @@ itself an isomorphism.
   sections over a rational open are determined by their composites with the canonical map.
 * `TauCeti.ValuationSpectrum.isIso_toPresentationLimit_top` : on the whole spectrum the canonical
   map is an isomorphism.
-* `TauCeti.ValuationSpectrum.isUnit_presentationLimit_iff_forall_notMem_supp` : for any Huber ring
-  `A`, a section over `V` given by an element `a` of `A` is a unit exactly when `a` vanishes at no
-  point of `V`; `TauCeti.ValuationSpectrum.isUnit_natCast_presentationLimit_iff` is the case of a
-  natural number, and `TauCeti.ValuationSpectrum.isUnit_toPresentationLimit_iff` the case of the
-  canonical map.
 
 ## References
 
@@ -77,54 +69,6 @@ universe v
 namespace TauCeti.ValuationSpectrum
 
 open TauCeti.Huber TauCeti.Huber.PairOfDefinition
-
-/-! ### Units among the sections given by elements of `A` -/
-
-section Units
-
-variable {A : Type v} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A]
-  {P : PairOfDefinition A} {Aplus : Subring A} {V : Opens ↥(spa Aplus)}
-
-/-- **A section given by an element `a` of `A` is a unit exactly when `a` vanishes at no point.**
-Here `x` is a section over `V` whose image in `A⟨T/s⟩` is that of `a`, for every presentation
-refining `V`, and the condition is that `a` lies outside the support of every point of `V`. No sheaf
-condition is needed: the criterion holds on each rational subset, and units of the limit are
-detected there. For complete Hausdorff `A` the section `x` is the image of `a` under
-`toPresentationLimit` (`isUnit_toPresentationLimit_iff`). -/
-theorem isUnit_presentationLimit_iff_forall_notMem_supp (hP : P.ringOfDefinition ≤ Aplus)
-    (hAplus : ∀ ⦃a⦄, a ∈ Aplus → IsPowerBounded a) (a : A) (x : presentationLimit (P := P) Aplus V)
-    (hx : ∀ i, (presentationLimitπToPresentation (P := P) Aplus V i).hom.val x =
-      i.pres.toCompletionLocTopHom.val a) :
-    IsUnit x ↔ ∀ y ∈ V, a ∉ y.val.supp := by
-  have key (i : PresentationIndex (P := P) Aplus V) :
-      IsUnit ((presentationLimitπToPresentation (P := P) Aplus V i).hom.val x) ↔
-        ∀ v ∈ rationalSubset Aplus i.pres.num i.pres.den, a ∉ supp v := by
-    let _ := locUniformSpace P i.pres.num i.pres.den _ i.pres.hasDenominatorPower
-    have _ := isUniformAddGroup_locUniformSpace P i.pres.num i.pres.den _ i.pres.hasDenominatorPower
-    have _ := isTopologicalRing_locUniformSpace P i.pres.num i.pres.den _ i.pres.hasDenominatorPower
-    rw [hx, Presentation.toCompletionLocTopHom_eq]
-    -- the transport across `completionLocObj_obj` is an isomorphism of rings
-    exact (isUnit_map_iff ((forget₂ _root_.TopCommRingCat CommRingCat).mapIso (eqToIso
-      (completionLocObj_obj P i.pres.num i.pres.den _
-        i.pres.hasDenominatorPower).symm)).commRingCatIsoToRingEquiv _).trans
-      (isUnit_toCompletionLoc_iff_forall_notMem_supp P Aplus hP hAplus _ _ _
-        i.pres.hasDenominatorPower a)
-  rw [isUnit_presentationLimit_iff]
-  refine ⟨fun h y hy ↦ ?_, fun h i ↦ (key i).mpr fun v hv ↦ ?_⟩
-  · obtain ⟨q, hq, hyq, hqV⟩ := exists_presentation_mem_spaBasicOpen_le P hy
-    exact (key ⟨q, hq, hqV⟩).mp (h _) y.val (mem_spaBasicOpen.mp hyq)
-  · exact h ⟨v, rationalSubset_subset_spa _ _ _ hv⟩ (i.le_open (mem_spaBasicOpen.mpr hv))
-
-/-- **A natural number is a unit in the sections over `V` exactly when it vanishes at no point of
-`V`**, that is, when it lies outside the support of every point. -/
-theorem isUnit_natCast_presentationLimit_iff (hP : P.ringOfDefinition ≤ Aplus)
-    (hAplus : ∀ ⦃a⦄, a ∈ Aplus → IsPowerBounded a) (n : ℕ) :
-    IsUnit (n : presentationLimit (P := P) Aplus V) ↔ ∀ x ∈ V, (n : A) ∉ x.val.supp :=
-  isUnit_presentationLimit_iff_forall_notMem_supp hP hAplus n n fun i ↦
-    (map_natCast (presentationLimitπToPresentation (P := P) Aplus V i).hom.val n).trans
-      (map_natCast i.pres.toCompletionLocTopHom.val n).symm
-
-end Units
 
 variable {A : Type v} [CommRing A] [UniformSpace A] [IsUniformAddGroup A] [IsTopologicalRing A]
   [CompleteSpace A] [T0Space A] {P : PairOfDefinition A}
@@ -155,24 +99,6 @@ theorem toPresentationLimit_comp_πToPresentation (V : Opens ↥(spa Aplus))
   exact presentationIndexCone_lift_comp_πToPresentation Aplus V _
     (fun i ↦ i.pres.toCompletionLocObjHom)
     (fun f ↦ Presentation.toCompletionLocObjHom_comp_restrictionHom f.le) i
-
-variable {Aplus} in
-/-- **The image of `a` in the sections over `V` is a unit exactly when `a` vanishes at no point of
-`V`.** -/
-theorem isUnit_toPresentationLimit_iff (hP : P.ringOfDefinition ≤ Aplus)
-    (hAplus : ∀ ⦃a⦄, a ∈ Aplus → IsPowerBounded a) {V : Opens ↥(spa Aplus)} (a : A) :
-    IsUnit ((toPresentationLimit (P := P) Aplus V).hom.val
-      ((eqToHom (CompleteSeparatedTopCommRingCat.of_obj A).symm).val a)) ↔
-        ∀ y ∈ V, a ∉ y.val.supp := by
-  refine isUnit_presentationLimit_iff_forall_notMem_supp hP hAplus a _ fun i ↦ ?_
-  have h : eqToHom (CompleteSeparatedTopCommRingCat.of_obj A).symm ≫
-      (toPresentationLimit (P := P) Aplus V).hom ≫
-        (presentationLimitπToPresentation (P := P) Aplus V i).hom =
-      i.pres.toCompletionLocTopHom := by
-    rw [← ObjectProperty.FullSubcategory.comp_hom, toPresentationLimit_comp_πToPresentation,
-      Presentation.toCompletionLocObjHom_hom, Presentation.toCompletionLocTopHom_eq,
-      eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
-  exact congrArg (fun m ↦ m.val a) h
 
 /-- **The canonical map commutes with restriction**: restricting the image of `A` in the sections
 over `V` to `W ≤ V` gives its image in the sections over `W`. -/

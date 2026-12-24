@@ -40,6 +40,9 @@ Together with the open embeddings of the windows into `𝒳`, this identifies th
 ## Main definitions
 
 * `TauCeti.FarguesFontaine.spaXPresheafRestrict` : the restriction `𝒪_𝒳(q V) → 𝒪_𝒴(V)`.
+* `TauCeti.FarguesFontaine.spaXRingSheafRestrict` and
+  `TauCeti.FarguesFontaine.pushforwardSpaYRingSheafRestrict` : the restrictions to `𝒪_𝒴(V)` from the
+  sections over `q V` of the sheaves of rings `spaXRingSheaf` and `pushforwardSpaYRingSheaf`.
 
 ## Main results
 
@@ -49,7 +52,8 @@ Together with the open embeddings of the windows into `𝒳`, this identifies th
 * `TauCeti.FarguesFontaine.isIso_spaXPresheafRestrict_of_subset_windowU` and its `V` analogue :
   the same for every open subset of a Frobenius window.
 * `TauCeti.FarguesFontaine.exists_isUnit_pushforwardSpaYPresheafFrobenius_eq_mul` : for a wandering
-  open `V` and a unit `c` of `𝒪_𝒳(q V)` there is a unit `u` of `𝒪_𝒴(q⁻¹(q V))` with `φ u = c * u`.
+  open `V` and a unit `c` of `𝒪_𝒳(q V)` there is a unit `u` of `𝒪_𝒴(q⁻¹(q V))` with `φ u = c * u`
+  that restricts to `1` on `V`, when `𝒪_𝒴` is a sheaf.
 
 ## References
 
@@ -436,5 +440,63 @@ theorem isIso_spaXPresheafRestrict_of_subset_windowV (h : (spaYPresheaf P ϖ).Is
     (disjoint_preimage_zpow_windowV hI n hk).mono (Set.preimage_mono hV) hV
 
 end Wandering
+
+/-! ### Restriction on the sheaves of rings -/
+
+section RingSheaf
+
+variable [IsTopologicalRing (WittVector p R)] (P : PairOfDefinition (WittVector p R))
+  (hI : IsAdic (Ideal.span {(p : WittVector p R), teichmuller p ϖ}))
+  (h : (spaYPresheaf P ϖ).IsSheaf)
+
+/-- Restriction of functions from `q⁻¹(q V)` to `V`, for an open `V ⊆ 𝒴`: the restriction map of
+`𝒪_𝒴`, on the sections of `q_* 𝒪_𝒴` over `q V`. -/
+def pushforwardSpaYRingSheafRestrict (V : Opens (spaY p ϖ)) :
+    (pushforwardSpaYRingSheaf P hI h).obj.obj (op ((IsOpenMap.functor (f := quotientTopHom hI)
+      (isOpenQuotientMap_quotientMap hI).isOpenMap).obj V)) →+*
+      ((spaYPresheaf P ϖ).obj (op V)).obj :=
+  ((spaYPresheaf P ϖ).map ((IsOpenMap.adjunction (f := quotientTopHom hI)
+    (isOpenQuotientMap_quotientMap hI).isOpenMap).unit.app V).op).hom.val
+
+/-- `pushforwardSpaYRingSheafRestrict` is the restriction map of `𝒪_𝒴` from `q⁻¹(q V)` to `V`. -/
+theorem pushforwardSpaYRingSheafRestrict_apply (V : Opens (spaY p ϖ))
+    (s : (pushforwardSpaYRingSheaf P hI h).obj.obj (op ((IsOpenMap.functor (f := quotientTopHom hI)
+      (isOpenQuotientMap_quotientMap hI).isOpenMap).obj V))) :
+    pushforwardSpaYRingSheafRestrict P hI h V s =
+      ((spaYPresheaf P ϖ).map ((IsOpenMap.adjunction (f := quotientTopHom hI)
+        (isOpenQuotientMap_quotientMap hI).isOpenMap).unit.app V).op).hom.val s :=
+  (rfl)
+
+/-- The restriction `spaXPresheafRestrict` from `𝒪_𝒳(q V)` to `𝒪_𝒴(V)`, as a ring homomorphism on
+the sections of `spaXRingSheaf`. -/
+-- It has a name because maps of modules over sections of `spaXRingSheaf`, such as `twistRestrict`,
+-- cannot be semilinear over `(spaXPresheafRestrict P hI V).hom.val` itself: the domain of that map
+-- is the same ring only after unfolding `spaXRingSheaf`, which instance search does not do.
+def spaXRingSheafRestrict (V : Opens (spaY p ϖ)) :
+    (spaXRingSheaf P hI h).obj.obj (op ((IsOpenMap.functor (f := quotientTopHom hI)
+      (isOpenQuotientMap_quotientMap hI).isOpenMap).obj V)) →+*
+      ((spaYPresheaf P ϖ).obj (op V)).obj :=
+  (spaXPresheafRestrict P hI V).hom.val
+
+/-- `spaXRingSheafRestrict` is `spaXPresheafRestrict` on sections. -/
+theorem spaXRingSheafRestrict_apply (V : Opens (spaY p ϖ))
+    (r : (spaXRingSheaf P hI h).obj.obj (op ((IsOpenMap.functor (f := quotientTopHom hI)
+      (isOpenQuotientMap_quotientMap hI).isOpenMap).obj V))) :
+    spaXRingSheafRestrict P hI h V r = (spaXPresheafRestrict P hI V).hom.val r :=
+  (rfl)
+
+/-- `spaXRingSheafRestrict` is the inclusion of `𝒪_𝒳` into `q_* 𝒪_𝒴` followed by restriction to
+`V`. -/
+theorem pushforwardSpaYRingSheafRestrict_spaXRingSheafι (V : Opens (spaY p ϖ))
+    (r : (spaXRingSheaf P hI h).obj.obj (op ((IsOpenMap.functor (f := quotientTopHom hI)
+      (isOpenQuotientMap_quotientMap hI).isOpenMap).obj V))) :
+    pushforwardSpaYRingSheafRestrict P hI h V ((spaXRingSheafι P hI h).hom.app _ r) =
+      spaXRingSheafRestrict P hI h V r := by
+  rw [pushforwardSpaYRingSheafRestrict_apply, spaXRingSheafι_hom_app_apply,
+    spaXRingSheafRestrict_apply, spaXPresheafRestrict_def]
+  -- a composite of morphisms of topological rings is evaluated one morphism at a time
+  rfl
+
+end RingSheaf
 
 end TauCeti.FarguesFontaine

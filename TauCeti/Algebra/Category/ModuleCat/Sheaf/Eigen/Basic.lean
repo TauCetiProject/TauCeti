@@ -41,13 +41,14 @@ Products of eigensheaves are the subject of
 ## Main definitions
 
 * `TauCeti.SheafOfModules.IsEigensection`: the condition `φ s = a * s` on a section `s` of `B`.
-* `TauCeti.SheafOfModules.eigenSubmodule`, `TauCeti.SheafOfModules.eigenSheaf`: the eigensheaf, as a
+* `TauCeti.SheafOfModules.eigenSubmodule`, `TauCeti.SheafOfModules.eigensheaf`: the eigensheaf, as a
   submodule of the sheaf of `A`-modules `B` and as a sheaf of `A`-modules. Its sections are built by
-  `eigenSheaf.mk` and read by `eigenSheaf.coe`; `eigenSheaf.mulₗ` is the multiplication of
+  `eigensheaf.mk` and read by `eigensheaf.coe`; `eigensheaf.mulₗ` is the multiplication of
   eigensections as a bilinear map.
-* `TauCeti.SheafOfModules.eigenSheafCongr`: equal eigenvalues have the same eigensheaf.
+* `TauCeti.SheafOfModules.eigensheafCongr`: equal eigenvalues have the same eigensheaf.
 * `TauCeti.SheafOfModules.HasLocalEigenunits`: locally there are units which are eigensections.
-* `TauCeti.SheafOfModules.unitIsoEigenSheafOne`: the eigensheaf for the eigenvalue `1` is `A`.
+* `TauCeti.SheafOfModules.unitIsoEigensheafOne`: the eigensheaf for the eigenvalue `1` is `A`, when
+  `A` is the fixed subsheaf of `φ`.
 
 ## Main results
 
@@ -55,8 +56,8 @@ Products of eigensheaves are the subject of
   eigensection for `a * b`, with quotient an eigensection for `b`.
 * `TauCeti.SheafOfModules.HasLocalEigenunits.zpow`: the units `a` with local eigenunits are closed
   under integer powers.
-* `TauCeti.SheafOfModules.isInvertible_eigenSheaf`: the eigensheaf is invertible when there are
-  local eigenunits.
+* `TauCeti.SheafOfModules.isInvertible_eigensheaf`: the eigensheaf is invertible when `A` is the
+  fixed subsheaf of `φ` and there are local eigenunits.
 -/
 
 public section
@@ -118,6 +119,14 @@ protected theorem add (hs : IsEigensection ι φ hT a s) (ht : IsEigensection ι
   rw [isEigensection_iff] at hs ht ⊢
   rw [map_add, hs, ht, mul_add]
 
+protected theorem neg (hs : IsEigensection ι φ hT a s) : IsEigensection ι φ hT a (-s) := by
+  rw [isEigensection_iff] at hs ⊢
+  rw [map_neg, hs, mul_neg]
+
+protected theorem sub (hs : IsEigensection ι φ hT a s) (ht : IsEigensection ι φ hT a t) :
+    IsEigensection ι φ hT a (s - t) :=
+  sub_eq_add_neg s t ▸ hs.add ht.neg
+
 /-- The product of eigensections for `a` and `b` is an eigensection for `a * b`. -/
 protected theorem mul (hs : IsEigensection ι φ hT a s) (ht : IsEigensection ι φ hT b t) :
     IsEigensection ι φ hT (a * b) (s * t) := by
@@ -143,8 +152,8 @@ theorem of_locally [J.HasSheafCompose (forget₂ CommRingCat RingCat.{u})] {S : 
     (hS : S ∈ J U.unop)
     (h : ∀ ⦃V : C⦄ (f : V ⟶ U.unop), S f → IsEigensection ι φ hT a (B.obj.map f.op s)) :
     IsEigensection ι φ hT a s := by
-  -- `B` is separated, as the sheaf underlying `unit (ringCatSheaf B)`: by definition the sections and
-  -- restriction maps of that sheaf of modules are those of `B`
+  -- `B` is separated, as the sheaf underlying `unit (ringCatSheaf B)`: by definition the sections
+  -- and restriction maps of that sheaf of modules are those of `B`
   have hsep {x y : B.obj.obj U}
       (hxy : ∀ ⦃V : C⦄ (f : V ⟶ U.unop), S f → B.obj.map f.op x = B.obj.map f.op y) : x = y :=
     (unit (ringCatSheaf B)).isSheaf.isSeparated _ _ hS x y hxy
@@ -246,7 +255,7 @@ end LocalEigenunits
 
 /-! ### The eigensheaf -/
 
-section EigenSheaf
+section Eigensheaf
 
 variable [J.HasSheafCompose (forget₂ CommRingCat RingCat.{u})]
 
@@ -276,28 +285,28 @@ theorem mem_eigenSubmodule_iff (a : A.obj.obj (op T)) (U : Cᵒᵖ) (s : B.obj.o
 
 /-- **The eigensheaf** of `φ` for the eigenvalue `a`: the sheaf of `A`-modules of sections `s` of
 `B` with `φ s = a * s`. -/
-abbrev eigenSheaf (a : A.obj.obj (op T)) : _root_.SheafOfModules.{u} (ringCatSheaf A) :=
+abbrev eigensheaf (a : A.obj.obj (op T)) : _root_.SheafOfModules.{u} (ringCatSheaf A) :=
   (eigenSubmodule ι φ hφ hT a).toSheafOfModules
 
 variable {ι φ hφ hT} {a b : A.obj.obj (op T)} {U : Cᵒᵖ}
 
-namespace eigenSheaf
+namespace eigensheaf
 
 /-- The section of the eigensheaf given by an eigensection. -/
 def mk (s : B.obj.obj U) (hs : IsEigensection ι φ hT a s) :
-    (eigenSheaf ι φ hφ hT a).val.obj U :=
+    (eigensheaf ι φ hφ hT a).val.obj U :=
   ⟨s, (mem_eigenSubmodule_iff ι φ hφ hT a U s).mpr hs⟩
 
 /-- The section of `B` underlying a section of the eigensheaf. -/
-def coe (s : (eigenSheaf ι φ hφ hT a).val.obj U) : B.obj.obj U := s.val
+def coe (s : (eigensheaf ι φ hφ hT a).val.obj U) : B.obj.obj U := s.val
 
 /-- The section underlying a section of the eigensheaf is an eigensection. -/
-theorem isEigensection_coe (s : (eigenSheaf ι φ hφ hT a).val.obj U) :
+theorem isEigensection_coe (s : (eigensheaf ι φ hφ hT a).val.obj U) :
     IsEigensection ι φ hT a (coe s) :=
   (mem_eigenSubmodule_iff ι φ hφ hT a U _).mp s.property
 
 @[ext]
-theorem ext {s t : (eigenSheaf ι φ hφ hT a).val.obj U} (h : coe s = coe t) : s = t :=
+theorem ext {s t : (eigensheaf ι φ hφ hT a).val.obj U} (h : coe s = coe t) : s = t :=
   Subtype.ext h
 
 @[simp]
@@ -306,129 +315,137 @@ theorem coe_mk (s : B.obj.obj U) (hs : IsEigensection ι φ hT a s) :
   (rfl)
 
 @[simp]
-theorem mk_coe (s : (eigenSheaf ι φ hφ hT a).val.obj U) : mk (coe s) (isEigensection_coe s) = s :=
+theorem mk_coe (s : (eigensheaf ι φ hφ hT a).val.obj U) : mk (coe s) (isEigensection_coe s) = s :=
   (rfl)
 
 /-- `A` acts on the eigensheaf by multiplication through `ι`. -/
 @[simp]
-theorem coe_smul (r : A.obj.obj U) (s : (eigenSheaf ι φ hφ hT a).val.obj U) :
+theorem coe_smul (r : A.obj.obj U) (s : (eigensheaf ι φ hφ hT a).val.obj U) :
     coe (r • s) = ι.hom.app U r * coe s :=
   (rfl)
 
 @[simp]
-theorem coe_zero : coe (0 : (eigenSheaf ι φ hφ hT a).val.obj U) = 0 :=
+theorem coe_zero : coe (0 : (eigensheaf ι φ hφ hT a).val.obj U) = 0 :=
   (rfl)
 
 @[simp]
-theorem coe_add (s t : (eigenSheaf ι φ hφ hT a).val.obj U) : coe (s + t) = coe s + coe t :=
+theorem coe_add (s t : (eigensheaf ι φ hφ hT a).val.obj U) : coe (s + t) = coe s + coe t :=
+  (rfl)
+
+@[simp]
+theorem coe_neg (s : (eigensheaf ι φ hφ hT a).val.obj U) : coe (-s) = -coe s :=
+  (rfl)
+
+@[simp]
+theorem coe_sub (s t : (eigensheaf ι φ hφ hT a).val.obj U) : coe (s - t) = coe s - coe t :=
   (rfl)
 
 /-- The restriction maps of the eigensheaf are those of `B`. -/
 @[simp]
-theorem coe_map {V : Cᵒᵖ} (f : U ⟶ V) (s : (eigenSheaf ι φ hφ hT a).val.obj U) :
-    coe (hφ := hφ) ((eigenSheaf ι φ hφ hT a).val.map f s) = B.obj.map f (coe s) :=
+theorem coe_map {V : Cᵒᵖ} (f : U ⟶ V) (s : (eigensheaf ι φ hφ hT a).val.obj U) :
+    coe (hφ := hφ) ((eigensheaf ι φ hφ hT a).val.map f s) = B.obj.map f (coe s) :=
   (rfl)
 
 variable (ι φ hφ hT a b U) in
 /-- Multiplication of eigensections for `a` and `b`, as a bilinear map to the eigensections for
 `a * b` over the sections of `A`. -/
-def mulₗ : (eigenSheaf ι φ hφ hT a).val.obj U →ₗ[A.obj.obj U]
-    (eigenSheaf ι φ hφ hT b).val.obj U →ₗ[A.obj.obj U] (eigenSheaf ι φ hφ hT (a * b)).val.obj U :=
+def mulₗ : (eigensheaf ι φ hφ hT a).val.obj U →ₗ[A.obj.obj U]
+    (eigensheaf ι φ hφ hT b).val.obj U →ₗ[A.obj.obj U] (eigensheaf ι φ hφ hT (a * b)).val.obj U :=
   LinearMap.mk₂ (A.obj.obj U)
     (fun s t ↦ mk (coe s * coe t) ((isEigensection_coe s).mul (isEigensection_coe t)))
     (fun s s' t ↦ ext (by simp [add_mul])) (fun r s t ↦ ext (by simp [mul_assoc]))
     (fun s t t' ↦ ext (by simp [mul_add])) (fun r s t ↦ ext (by simp [mul_left_comm]))
 
 @[simp]
-theorem coe_mulₗ (s : (eigenSheaf ι φ hφ hT a).val.obj U)
-    (t : (eigenSheaf ι φ hφ hT b).val.obj U) :
+theorem coe_mulₗ (s : (eigensheaf ι φ hφ hT a).val.obj U)
+    (t : (eigensheaf ι φ hφ hT b).val.obj U) :
     coe (mulₗ ι φ hφ hT a b U s t) = coe s * coe t :=
   (rfl)
 
 /-- Multiplication of eigensections is compatible with restriction. -/
-theorem map_mulₗ {V : Cᵒᵖ} (f : U ⟶ V) (s : (eigenSheaf ι φ hφ hT a).val.obj U)
-    (t : (eigenSheaf ι φ hφ hT b).val.obj U) :
-    (eigenSheaf ι φ hφ hT (a * b)).val.map f (mulₗ ι φ hφ hT a b U s t) =
-      mulₗ ι φ hφ hT a b V ((eigenSheaf ι φ hφ hT a).val.map f s)
-        ((eigenSheaf ι φ hφ hT b).val.map f t) :=
+theorem map_mulₗ {V : Cᵒᵖ} (f : U ⟶ V) (s : (eigensheaf ι φ hφ hT a).val.obj U)
+    (t : (eigensheaf ι φ hφ hT b).val.obj U) :
+    (eigensheaf ι φ hφ hT (a * b)).val.map f (mulₗ ι φ hφ hT a b U s t) =
+      mulₗ ι φ hφ hT a b V ((eigensheaf ι φ hφ hT a).val.map f s)
+        ((eigensheaf ι φ hφ hT b).val.map f t) :=
   ext (map_mul (B.obj.map f).hom (coe s) (coe t))
 
-end eigenSheaf
+end eigensheaf
 
 variable (ι φ hφ hT) in
 /-- Equal eigenvalues have the same eigensheaf. -/
-def eigenSheafCongr (h : a = b) : eigenSheaf ι φ hφ hT a ≅ eigenSheaf ι φ hφ hT b :=
+def eigensheafCongr (h : a = b) : eigensheaf ι φ hφ hT a ≅ eigensheaf ι φ hφ hT b :=
   eqToIso (congrArg _ h)
 
-/-- `eigenSheafCongr` does not change the underlying section of `B`. -/
+/-- `eigensheafCongr` does not change the underlying section of `B`. -/
 @[simp]
-theorem coe_eigenSheafCongr_hom_app (h : a = b) (s : (eigenSheaf ι φ hφ hT a).val.obj U) :
-    eigenSheaf.coe ((eigenSheafCongr ι φ hφ hT h).hom.val.app U s) = eigenSheaf.coe s := by
+theorem coe_eigensheafCongr_hom_app (h : a = b) (s : (eigensheaf ι φ hφ hT a).val.obj U) :
+    eigensheaf.coe ((eigensheafCongr ι φ hφ hT h).hom.val.app U s) = eigensheaf.coe s := by
   subst h
   rfl
 
-/-- The inverse of `eigenSheafCongr` does not change the underlying section of `B`. -/
+/-- The inverse of `eigensheafCongr` does not change the underlying section of `B`. -/
 @[simp]
-theorem coe_eigenSheafCongr_inv_app (h : a = b) (s : (eigenSheaf ι φ hφ hT b).val.obj U) :
-    eigenSheaf.coe ((eigenSheafCongr ι φ hφ hT h).inv.val.app U s) = eigenSheaf.coe s := by
+theorem coe_eigensheafCongr_inv_app (h : a = b) (s : (eigensheaf ι φ hφ hT b).val.obj U) :
+    eigensheaf.coe ((eigensheafCongr ι φ hφ hT h).inv.val.app U s) = eigensheaf.coe s := by
   subst h
   rfl
 
 /-! ### Unit eigensections and the eigenvalue `1` -/
 
-/-- A unit eigensection for `a` is a basis of the sections of the eigensheaf for `a`: every
-eigensection is a unique multiple of it by an invariant section. -/
-theorem bijective_smul_eigenSheaf_mk (hfix : IsFixedSubsheaf ι φ) {t : B.obj.obj U}
+/-- When `A` is the fixed subsheaf of `φ`, a unit eigensection for `a` is a basis of the sections of
+the eigensheaf for `a`: every eigensection is a unique multiple of it by an invariant section. -/
+theorem bijective_smul_eigensheaf_mk (hfix : IsFixedSubsheaf ι φ) {t : B.obj.obj U}
     (hunit : IsUnit t) (ht : IsEigensection ι φ hT a t) :
-    Function.Bijective fun r : A.obj.obj U ↦ r • eigenSheaf.mk (hφ := hφ) t ht := by
+    Function.Bijective fun r : A.obj.obj U ↦ r • eigensheaf.mk (hφ := hφ) t ht := by
   refine ⟨fun r r' h ↦ hfix.injective U (hunit.mul_right_cancel ?_), fun s ↦ ?_⟩
-  · simpa using congrArg eigenSheaf.coe h
+  · simpa using congrArg eigensheaf.coe h
   · obtain ⟨r, hr, hrs⟩ := ht.exists_mul_eq hunit (b := 1)
-      (by simpa only [mul_one] using eigenSheaf.isEigensection_coe s)
+      (by simpa only [mul_one] using eigensheaf.isEigensection_coe s)
     obtain ⟨r, rfl⟩ := (hfix.range_eq U).ge (isEigensection_one_iff.mp hr)
-    exact ⟨r, eigenSheaf.ext (by simpa [mul_comm] using hrs)⟩
+    exact ⟨r, eigensheaf.ext (by simpa [mul_comm] using hrs)⟩
 
 variable (hφ hT) in
 /-- **The eigensheaf for the eigenvalue `1`** is the sheaf of rings `A` of `φ`-invariant sections of
 `B`: the section `1` is a global basis. -/
-def unitIsoEigenSheafOne (hfix : IsFixedSubsheaf ι φ) :
-    unit (ringCatSheaf A) ≅ eigenSheaf ι φ hφ hT 1 :=
-  let e : (eigenSheaf ι φ hφ hT 1).sections := PresheafOfModules.sectionsMk
-    (fun _ ↦ eigenSheaf.mk 1 .one) fun _ _ f ↦ eigenSheaf.ext (map_one (B.obj.map f).hom)
-  have := isIso_unitHomEquiv_symm e fun _ ↦ bijective_smul_eigenSheaf_mk hfix isUnit_one .one
-  asIso ((eigenSheaf ι φ hφ hT 1).unitHomEquiv.symm e)
+def unitIsoEigensheafOne (hfix : IsFixedSubsheaf ι φ) :
+    unit (ringCatSheaf A) ≅ eigensheaf ι φ hφ hT 1 :=
+  let e : (eigensheaf ι φ hφ hT 1).sections := PresheafOfModules.sectionsMk
+    (fun _ ↦ eigensheaf.mk 1 .one) fun _ _ f ↦ eigensheaf.ext (map_one (B.obj.map f).hom)
+  have := isIso_unitHomEquiv_symm e fun _ ↦ bijective_smul_eigensheaf_mk hfix isUnit_one .one
+  asIso ((eigensheaf ι φ hφ hT 1).unitHomEquiv.symm e)
 
 @[simp]
-theorem coe_unitIsoEigenSheafOne_hom_app (hfix : IsFixedSubsheaf ι φ) (r : A.obj.obj U) :
-    eigenSheaf.coe ((unitIsoEigenSheafOne hφ hT hfix).hom.val.app U r) = ι.hom.app U r := by
-  unfold unitIsoEigenSheafOne
-  refine (congrArg eigenSheaf.coe (unitHomEquiv_symm_val_app _ U r)).trans ?_
-  exact (eigenSheaf.coe_smul r _).trans (mul_one _)
+theorem coe_unitIsoEigensheafOne_hom_app (hfix : IsFixedSubsheaf ι φ) (r : A.obj.obj U) :
+    eigensheaf.coe ((unitIsoEigensheafOne hφ hT hfix).hom.val.app U r) = ι.hom.app U r := by
+  unfold unitIsoEigensheafOne
+  refine (congrArg eigensheaf.coe (unitHomEquiv_symm_val_app _ U r)).trans ?_
+  exact (eigensheaf.coe_smul r _).trans (mul_one _)
 
-/-- The inverse of `unitIsoEigenSheafOne` sends an invariant section of `B` to the section of `A` it
+/-- The inverse of `unitIsoEigensheafOne` sends an invariant section of `B` to the section of `A` it
 comes from. -/
 @[simp]
-theorem app_unitIsoEigenSheafOne_inv_app (hfix : IsFixedSubsheaf ι φ)
-    (s : (eigenSheaf ι φ hφ hT 1).val.obj U) :
-    ι.hom.app U ((unitIsoEigenSheafOne hφ hT hfix).inv.val.app U s) = eigenSheaf.coe s :=
-  (coe_unitIsoEigenSheafOne_hom_app hfix _).symm.trans <|
-    congrArg (fun f ↦ eigenSheaf.coe (f.val.app U s)) (unitIsoEigenSheafOne hφ hT hfix).inv_hom_id
+theorem app_unitIsoEigensheafOne_inv_app (hfix : IsFixedSubsheaf ι φ)
+    (s : (eigensheaf ι φ hφ hT 1).val.obj U) :
+    ι.hom.app U ((unitIsoEigensheafOne hφ hT hfix).inv.val.app U s) = eigensheaf.coe s :=
+  (coe_unitIsoEigensheafOne_hom_app hfix _).symm.trans <|
+    congrArg (fun f ↦ eigensheaf.coe (f.val.app U s)) (unitIsoEigensheafOne hφ hT hfix).inv_hom_id
 
 /-! ### Invertibility -/
 
 /-- **The eigensheaf is invertible** when `A` is the sheaf of invariant sections and there are
 local eigenunits, which are local bases. -/
-theorem isInvertible_eigenSheaf [∀ Y : C, HasWeakSheafify (J.over Y) AddCommGrpCat.{u}]
+theorem isInvertible_eigensheaf [∀ Y : C, HasWeakSheafify (J.over Y) AddCommGrpCat.{u}]
     [∀ Y : C, (J.over Y).WEqualsLocallyBijective AddCommGrpCat.{u}]
     (hfix : IsFixedSubsheaf ι φ) (ha : HasLocalEigenunits ι φ hT a) :
-    IsInvertible (eigenSheaf ι φ hφ hT a) :=
+    IsInvertible (eigensheaf ι φ hφ hT a) :=
   .of_bijective_smul
     (fun V : {V : C // ∃ u : B.obj.obj (op V), IsUnit u ∧ IsEigensection ι φ hT a u} ↦ V.val) ha
-    (fun V ↦ eigenSheaf.mk V.property.choose V.property.choose_spec.right) fun V _ f ↦
-      bijective_smul_eigenSheaf_mk hfix (V.property.choose_spec.left.map (B.obj.map f.op).hom)
+    (fun V ↦ eigensheaf.mk V.property.choose V.property.choose_spec.right) fun V _ f ↦
+      bijective_smul_eigensheaf_mk hfix (V.property.choose_spec.left.map (B.obj.map f.op).hom)
         (V.property.choose_spec.right.map f.op)
 
-end EigenSheaf
+end Eigensheaf
 
 end SheafOfModules
 

@@ -9,8 +9,6 @@ public import TauCeti.AlgebraicGeometry.Modules.SymmetricPower.Localization
 public import TauCeti.AlgebraicGeometry.Modules.Tilde.Presheaf
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.SymmetricPower.Basic
 
-import TauCeti.Algebra.Category.ModuleCat.Sheaf.TensorProduct.Desc
-
 /-!
 # Affine comparison for symmetric powers
 
@@ -375,9 +373,11 @@ private instance symmetricComparison_sheafification_isIso (M : ModuleCat.{u} R) 
   -- the instances are stated over `(Spec R).presheaf ⋙ forget₂ _ _`, the presheaf of rings
   -- underlying `(Spec R).ringCatSheaf`, so they are given explicitly
   have : Presheaf.IsLocallyInjective _ ((PresheafOfModules.toPresheaf
-    (Spec R).ringCatSheaf.obj).map (symmetricComparison M n)) := symmetricComparison_locallyInjective M n
+    (Spec R).ringCatSheaf.obj).map (symmetricComparison M n)) :=
+      symmetricComparison_locallyInjective M n
   have : Presheaf.IsLocallySurjective _ ((PresheafOfModules.toPresheaf
-    (Spec R).ringCatSheaf.obj).map (symmetricComparison M n)) := symmetricComparison_locallySurjective M n
+    (Spec R).ringCatSheaf.obj).map (symmetricComparison M n)) :=
+      symmetricComparison_locallySurjective M n
   PresheafOfModules.isIso_sheafification_map_of_isLocallyBijective _ _
 
 /-- Symmetric powers commute with the affine tilde construction over arbitrary commutative

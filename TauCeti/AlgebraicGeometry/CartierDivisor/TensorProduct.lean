@@ -8,8 +8,6 @@ module
 public import TauCeti.AlgebraicGeometry.CartierDivisor.Sheaf
 public import TauCeti.AlgebraicGeometry.Modules.Tensor.Product
 
-import TauCeti.Algebra.Category.ModuleCat.Sheaf.TensorProduct.Desc
-
 /-!
 # Tensor products of Cartier divisor line bundles
 

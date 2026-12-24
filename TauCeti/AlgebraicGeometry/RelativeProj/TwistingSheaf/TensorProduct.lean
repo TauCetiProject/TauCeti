@@ -8,8 +8,6 @@ module
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.TensorProduct
 public import TauCeti.AlgebraicGeometry.RelativeProj.TwistingSheaf
 
-import TauCeti.Algebra.Category.ModuleCat.Sheaf.TensorProduct.Desc
-
 /-!
 # Tensor products of the twisting sheaves of a relative `Proj`
 
