@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Manifold.Foliation.EndpointMap
 import Mathlib.Topology.MetricSpace.Pseudo.Lemmas
 import TauCeti.Analysis.SpecialFunctions.ConcaveTruncation
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition.Step
-import TauCeti.Geometry.Manifold.LocalDiffeomorph.CoordinateMap
 
 /-!
 # Existence of slidings
@@ -94,7 +93,7 @@ private theorem blendPath_of_lt {t : ℝ} (ht : a < t) :
 
 private theorem blendPath_of_lt_of_le (hab : a < b) {t : ℝ} (ht : a < t)
     (ht' : (a + 2 * b) / 3 ≤ t) : blendPath φ a b x c t = φ.symm (x t, (φ (c a)).2) := by
-  rw [blendPath_of_lt ht, blendCoord, smoothStep_of_ge (by linarith) ht']
+  rw [blendPath_of_lt ht, blendCoord, smoothStep_of_right_le (by linarith) ht']
   simp
 
 /-- The point of the blended path, in flat coordinates, lies in the target of the chart. -/
@@ -121,7 +120,7 @@ private theorem blendPath_eq_of_le (hφ : F.IsFoliationChart φ) (hm : m ≠ 0) 
   have hab' : Icc a t ⊆ Icc a b := Icc_subset_Icc le_rfl htb
   have hw := hφ.snd_eq_of_isLeafwisePath hm hc (Icc_subset_Icc ha (htb.trans hb))
     (hcs.mono_left hab') h.le
-  rw [blendPath_of_lt h, blendCoord, smoothStep_of_le (by linarith) ht,
+  rw [blendPath_of_lt h, blendCoord, smoothStep_of_le_left (by linarith) ht,
     max_eq_right (le_min h.le (h.le.trans htb)), min_eq_left htb, hw]
   simpa using φ.left_inv (hcs ⟨h.le, htb⟩)
 
@@ -156,7 +155,7 @@ private theorem isLeafwisePath_blendPath (hφ : F.IsFoliationChart φ) (hm : 1 �
     exact blendPath_of_lt hu
   · -- After the cutoff ends, the horizontal coordinate is `x`.
     rw [blendCoord, show smoothStep ((2 * a + b) / 3) ((a + 2 * b) / 3) t = 1 from
-      smoothStep_of_ge (by linarith) (by linarith)] at hmem
+      smoothStep_of_right_le (by linarith) (by linarith)] at hmem
     simp only [sub_self, zero_smul, one_smul, zero_add] at hmem
     refine (hφ.isLeafwiseAt_symm_comp_mk hm (hx t ⟨hat, ht.2⟩) ht hmem).congr
       (nhdsWithin_le_nhds ?_) ht
@@ -176,7 +175,7 @@ private theorem blendPath_eq_symm (hab : a < b) (hcs : MapsTo c (Icc a b) φ.sou
   rcases le_or_gt t b with htb | htb
   · rw [max_eq_right (le_min hat.le (hat.le.trans htb)), min_eq_left htb,
       ← hxeq t ⟨hat.le, htb⟩, ← add_smul, sub_add_cancel, one_smul]
-  · rw [smoothStep_of_ge (by linarith) (by linarith), sub_self, zero_smul, one_smul, zero_add]
+  · rw [smoothStep_of_right_le (by linarith) (by linarith), sub_self, zero_smul, one_smul, zero_add]
 
 end blendPath
 

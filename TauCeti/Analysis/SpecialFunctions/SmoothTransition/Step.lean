@@ -21,7 +21,7 @@ definitions; `TauCeti.exists_contDiff_step` gives a step with a bound on its der
 
 * `TauCeti.smoothStep`: the smooth step from `0` at `a` to `1` at `b`.
 * `TauCeti.contDiff_smoothStep`, `TauCeti.continuous_smoothStep`: the smooth step is smooth.
-* `TauCeti.smoothStep_of_le`, `TauCeti.smoothStep_of_ge`: its values outside `(a, b)`.
+* `TauCeti.smoothStep_of_le_left`, `TauCeti.smoothStep_of_right_le`: its values outside `(a, b)`.
 * `TauCeti.smoothStep_left`, `TauCeti.smoothStep_right`: its values at `a` and `b`.
 * `TauCeti.smoothStep_mem_Icc`: its values lie in `[0, 1]`.
 * `TauCeti.monotone_smoothStep`: for `a ≤ b` it is monotone.
@@ -57,13 +57,13 @@ theorem continuous_smoothStep (a b : ℝ) : Continuous (smoothStep a b) :=
 
 /-- The smooth step between `a` and `b` is `0` up to `a`. -/
 @[simp]
-theorem smoothStep_of_le {a b t : ℝ} (hab : a ≤ b) (ht : t ≤ a) : smoothStep a b t = 0 :=
+theorem smoothStep_of_le_left {a b t : ℝ} (hab : a ≤ b) (ht : t ≤ a) : smoothStep a b t = 0 :=
   Real.smoothTransition.zero_of_nonpos
     (div_nonpos_of_nonpos_of_nonneg (sub_nonpos.2 ht) (sub_nonneg.2 hab))
 
 /-- The smooth step between `a` and `b` is `1` from `b` on. -/
 @[simp]
-theorem smoothStep_of_ge {a b t : ℝ} (hab : a < b) (ht : b ≤ t) : smoothStep a b t = 1 :=
+theorem smoothStep_of_right_le {a b t : ℝ} (hab : a < b) (ht : b ≤ t) : smoothStep a b t = 1 :=
   Real.smoothTransition.one_of_one_le ((one_le_div (sub_pos.2 hab)).2 (sub_le_sub_right ht a))
 
 /-- The smooth step between `a` and `b` is `0` at `a`, for any `a` and `b`. -/
@@ -72,9 +72,9 @@ theorem smoothStep_left (a b : ℝ) : smoothStep a b a = 0 := by
   rw [smoothStep_def, sub_self, zero_div, Real.smoothTransition.zero]
 
 /-- The smooth step between `a` and `b` is `1` at `b`. Not a `simp` lemma, because `simp` proves it
-with `smoothStep_of_ge`. -/
+with `smoothStep_of_right_le`. -/
 theorem smoothStep_right {a b : ℝ} (hab : a < b) : smoothStep a b b = 1 :=
-  smoothStep_of_ge hab le_rfl
+  smoothStep_of_right_le hab le_rfl
 
 /-- The values of the smooth step lie in `[0, 1]`. -/
 theorem smoothStep_mem_Icc (a b t : ℝ) : smoothStep a b t ∈ Icc (0 : ℝ) 1 :=
