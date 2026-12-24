@@ -680,7 +680,7 @@ theorem denseRange_formSolutionMap (B : V →L⋆[𝕜] V →L[𝕜] 𝕜)
       have h0 : ⟪w, e (formSolutionMap B hB j h)⟫_𝕜 = 0 :=
         Submodule.inner_left_of_mem_orthogonal (LinearMap.mem_range_self _ h) hw
       rwa [inner_eq_zero_symm, continuousLinearEquivOfBilin_apply, apply_formSolutionMap] at h0
-    exact hj ((inner_self_eq_zero (𝕜 := 𝕜)).1 (hjw (j w))).trans (map_zero j).symm
+    exact hj (((inner_self_eq_zero (𝕜 := 𝕜)).1 (hjw (j w))).trans (map_zero j).symm)
   have hcomp := e.symm.surjective.denseRange.comp
     (show DenseRange (e ∘ formSolutionMap B hB j) from hdense) e.symm.continuous
   have hfun : ⇑e.symm ∘ ⇑e ∘ formSolutionMap B hB j = formSolutionMap B hB j :=
