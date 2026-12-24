@@ -122,8 +122,12 @@ def centralizerConj (x : L) (h : (MulAut.conj x).toMonoidHom.comp ψ = ψ') :
     ↥(Subgroup.centralizer (Set.range ψ) ⊓ π.ker) ≃ₜ*
       ↥(Subgroup.centralizer (Set.range ψ') ⊓ π.ker) :=
   (TauCeti.ContinuousAut.conj x).ofSubgroups _ _ <| by
-    rw [← map_conj_centralizer_range_inf_ker π h]
-    exact congrArg (Subgroup.map · _) (MonoidHom.ext fun z ↦ by simp)
+    have hx : (TauCeti.ContinuousAut.conj x).toMulEquiv.toMonoidHom = (MulAut.conj x : L →* L) :=
+      MonoidHom.ext fun z ↦ by simp
+    have hrange : MulAut.conj x '' Set.range ψ = Set.range ψ' := by
+      rw [← h, coe_comp, Set.range_comp, MulEquiv.toMonoidHom_eq_coe, MonoidHom.coe_ofClass]
+    rw [hx, Subgroup.map_inf_eq _ _ _ (MulAut.conj x).injective, Subgroup.Normal.map_conj_eq π.ker,
+      MulEquiv.map_centralizer, hrange]
 
 @[simp]
 theorem coe_centralizerConj_apply (x : L) (h : (MulAut.conj x).toMonoidHom.comp ψ = ψ')
