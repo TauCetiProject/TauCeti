@@ -69,7 +69,8 @@ map f (L_{δS} x) - L_{δT} (map f x) = d_T (K x) + K (d_S x).
   `AlgHom.involute_pullbackContract`, `AlgHom.pullbackContract_mul`,
   `AlgHom.pullbackContract_smul`, `AlgHom.pullbackContract_mem_exteriorPower`,
   `AlgHom.map_deRhamLieDeriv_sub_eq_extDeriv_pullbackContract_add`: evaluation API, parity,
-  semilinearity, degree shift, and explicit pullback discrepancy homotopy for an arbitrary `R`-algebra homomorphism `f : S →ₐ[R] T`.
+  semilinearity, degree shift, and explicit pullback discrepancy homotopy for an arbitrary
+  `R`-algebra homomorphism `f : S →ₐ[R] T`.
 
 ## References
 
