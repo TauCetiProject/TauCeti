@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RepresentationTheory.CharacterTable.Glauberman.CompositionSeries
 import TauCeti.Algebra.Group.Subgroup.Map
-import TauCeti.GroupTheory.GroupAction.Stabilizer.Normalizer
 import TauCeti.GroupTheory.QuotientGroup.Subquotient
 import TauCeti.GroupTheory.Solvable.Composition.Series
 import TauCeti.RepresentationTheory.CharacterTable.Glauberman.Cyclic.ModPrime
@@ -27,9 +26,9 @@ derives the invariance of the stages of the construction along a series of norma
 
 ## Main results
 
-* `TauCeti.glaubermanStep_comp_mulEquiv`: a step is compatible with automorphisms `e` of `S` and
-  `f` of `Γ` satisfying `f (s • g) = e s • f g`, which carry it to the step between the preimages
-  of `T` and `U` under `e`.
+* `TauCeti.glaubermanStep_comp_mulEquiv`: a step is compatible with surjections `e : S' →* S`
+  and isomorphisms `f : Γ' ≃* Γ` satisfying `f (s • g) = e s • f g`, which carry it to the step
+  between the preimages of `T` and `U` under `e`.
 * `TauCeti.glaubermanStep_comp_smul`: a step commutes with elements of `S` normalizing `U` and `T`.
 * `TauCeti.glaubermanStep_apply_of_equivariant`: steps correspond under equivariant isomorphisms.
   In particular (`TauCeti.glaubermanStep_map_subtype`) a step between subgroups of a subgroup `M` of
@@ -65,29 +64,6 @@ open Subgroup
 namespace TauCeti
 
 variable {k Γ S : Type*} [Field k] [Group Γ] [Group S] [MulDistribMulAction S Γ]
-
-/-- Twisting a function by an element normalizing `U` preserves irreducibility on `C_Γ(U)`. -/
-theorem comp_smul_mem_irreducibleCharacters {U : Subgroup S} {b : S}
-    (hb : b ∈ normalizer U) {μ : Γ → k} (hμ : (fun x : FixedPoints.subgroup U Γ ↦ μ x) ∈
-      irreducibleCharacters k (FixedPoints.subgroup U Γ)) :
-    (fun x : FixedPoints.subgroup U Γ ↦ μ (b • (x : Γ))) ∈
-      irreducibleCharacters k (FixedPoints.subgroup U Γ) := by
-  convert (smulFixedPointsEquiv hb).comp_mem_irreducibleCharacters_iff.2 hμ using 1
-  funext x
-  simp
-
-/-- Twisting a function by automorphisms `e` of `S` and `f` of `Γ` with
-`f (s • g) = e s • f g` carries irreducibility on `C_Γ(T)` to irreducibility on `C_Γ(e⁻¹(T))`. -/
-theorem comp_mulEquiv_mem_irreducibleCharacters {T : Subgroup S} {e : S ≃* S} {f : Γ ≃* Γ}
-    (hf : ∀ (s : S) (g : Γ), f (s • g) = e s • f g) {μ : Γ → k}
-    (hμ : (fun x : FixedPoints.subgroup T Γ ↦ μ x) ∈
-      irreducibleCharacters k (FixedPoints.subgroup T Γ)) :
-    (fun x : FixedPoints.subgroup (T.comap e.toMonoidHom) Γ ↦ μ (f x)) ∈
-      irreducibleCharacters k (FixedPoints.subgroup (T.comap e.toMonoidHom) Γ) := by
-  convert (Subgroup.congrOfMapEq f (FixedPoints.map_subgroup_comap (e := e.toMonoidHom)
-    e.surjective hf T)).comp_mem_irreducibleCharacters_iff.2 hμ using 1
-  funext x
-  simp only [Function.comp_apply, Subgroup.coe_congrOfMapEq_apply]
 
 variable [IsAlgClosed k] [CharZero k] [Finite Γ] {V U T : Subgroup S} [Finite T]
   [(U.subgroupOf T).Normal]
@@ -199,31 +175,35 @@ theorem glaubermanStep_comap_mk' {N : Subgroup S} [N.Normal] {U T : Subgroup (S 
   · rw [glaubermanStep_apply_of_notMem _ _ μ hx,
       glaubermanStep_apply_of_notMem U T _ (mt hmem.2 hx)]
 
-/-- **Steps are compatible with automorphisms of the action** (Glauberman 1968, Lemma 4,
-p. 1476): if automorphisms `e` of `S` and `f` of `Γ` satisfy `f (s • g) = e s • f g`, the step
-from `e⁻¹(T)` to `e⁻¹(U)` of `μ ∘ f` is the step from `T` to `U` of `μ`, read through `f`. -/
+/-- **Steps are compatible with surjective transport of the action**, generalizing
+Glauberman 1968, Lemma 4, p. 1476: if a surjection `e : S' →* S` and an isomorphism
+`f : Γ' ≃* Γ` satisfy `f (s • g) = e s • f g`, and the restriction of `μ` to `C_Γ(T)` is an
+irreducible character, the step from `e⁻¹(T)` to `e⁻¹(U)` of `μ ∘ f` is the step from `T`
+to `U` of `μ`, read through `f`. -/
 theorem glaubermanStep_comp_mulEquiv (hUT : U ≤ T) (hcop : (Nat.card Γ).Coprime (Nat.card T))
-    {e : S ≃* S} {f : Γ ≃* Γ} (hf : ∀ (s : S) (g : Γ), f (s • g) = e s • f g)
+    {S' Γ' : Type*} [Group S'] [Group Γ'] [MulDistribMulAction S' Γ']
+    {e : S' →* S} (he : Function.Surjective e) {f : Γ' ≃* Γ}
+    (hf : ∀ (s : S') (g : Γ'), f (s • g) = e s • f g)
     {μ : Γ → k}
     (hμ : (fun x : FixedPoints.subgroup T Γ ↦ μ x) ∈
       irreducibleCharacters k (FixedPoints.subgroup T Γ)) :
-    glaubermanStep (U.comap e.toMonoidHom) (T.comap e.toMonoidHom) (μ ∘ f) =
+    glaubermanStep (U.comap e) (T.comap e) (μ ∘ f) =
       glaubermanStep U T μ ∘ f := by
-  set U' := U.comap e.toMonoidHom
-  set T' := T.comap e.toMonoidHom
+  set U' := U.comap e
+  set T' := T.comap e
   have hUT' : U' ≤ T' := comap_mono hUT
   have heq := FixedPoints.subgroup_subgroupOf (α := Γ) hUT
-  have heq' := FixedPoints.subgroup_subgroupOf (α := Γ) hUT'
-  -- `f⁻¹` carries `C_Γ(U)` onto `C_Γ(U')`, and `e⁻¹` carries `T ⧸ U` onto `T' ⧸ U'`.
-  let F : FixedPoints.subgroup (U.subgroupOf T) Γ ≃* FixedPoints.subgroup (U'.subgroupOf T') Γ :=
+  have heq' := FixedPoints.subgroup_subgroupOf (α := Γ') hUT'
+  -- The fixed subgroups and the subquotients correspond under `f` and `e`.
+  let F : FixedPoints.subgroup (U.subgroupOf T) Γ ≃* FixedPoints.subgroup (U'.subgroupOf T') Γ' :=
     (MulEquiv.subgroupCongr heq).trans ((Subgroup.congrOfMapEq f
-      (FixedPoints.map_subgroup_comap (e := e.toMonoidHom) e.surjective hf U)).symm.trans
+      (FixedPoints.map_subgroup_comap (e := e) he hf U)).symm.trans
       (MulEquiv.subgroupCongr heq'.symm))
-  have hFcoe (x : FixedPoints.subgroup (U.subgroupOf T) Γ) : f (F x : Γ) = x := by
+  have hFcoe (x : FixedPoints.subgroup (U.subgroupOf T) Γ) : f (F x : Γ') = x := by
     rw [MulEquiv.trans_apply, MulEquiv.trans_apply, MulEquiv.subgroupCongr_apply,
       Subgroup.coe_congrOfMapEq_symm_apply, MulEquiv.apply_symm_apply,
       MulEquiv.subgroupCongr_apply]
-  let E := e.toMonoidHom.comapSubquotientEquivOfSurjective e.surjective U T
+  let E := e.comapSubquotientEquivOfSurjective he U T
   have hF (q : T ⧸ U.subgroupOf T) (x : FixedPoints.subgroup (U.subgroupOf T) Γ) :
       F (q • x) = E.symm q • F x := by
     obtain ⟨q, rfl⟩ := E.surjective q
@@ -233,19 +213,19 @@ theorem glaubermanStep_comp_mulEquiv (hUT : U ≤ T) (hcop : (Nat.card Γ).Copri
       refine Subtype.ext (f.injective ?_)
       rw [hFcoe]
       dsimp only [E]
-      rw [e.toMonoidHom.comapSubquotientEquivOfSurjective_mk e.surjective U T t]
+      rw [e.comapSubquotientEquivOfSurjective_mk he U T t]
       rw [coe_quotient_smul_fixedPoints_subgroup,
         coe_quotient_smul_fixedPoints_subgroup, Subgroup.smul_def, Subgroup.smul_def, hf,
         hFcoe]
       exact congrArg (fun s : S ↦ s • (x : Γ))
-        (e.toMonoidHom.subgroupComap_apply_coe T t).symm
+        (e.subgroupComap_apply_coe T t).symm
   funext x
-  by_cases hx : x ∈ FixedPoints.subgroup (U'.subgroupOf T') Γ
+  by_cases hx : x ∈ FixedPoints.subgroup (U'.subgroupOf T') Γ'
   · obtain ⟨y, hy⟩ := F.surjective ⟨x, hx⟩
     have hyx : (y : Γ) = f x := by rw [← hFcoe y, hy]
     have hstep := glaubermanStep_apply_of_equivariant (φ := E.symm.toMonoidHom)
       (μ' := μ ∘ f) hcop E.symm.surjective hF
-      (comp_mulEquiv_mem_irreducibleCharacters hf hμ)
+      (comp_mulEquiv_mem_irreducibleCharacters he hf hμ)
       (fun z _ ↦ by rw [Function.comp_apply, hFcoe]) y
     rw [Function.comp_apply, ← hyx, hstep, hy]
   · rw [glaubermanStep_apply_of_notMem U' T' _ hx, Function.comp_apply,
@@ -263,8 +243,9 @@ theorem glaubermanStep_comp_smul (hUT : U ≤ T) (hcop : (Nat.card Γ).Coprime (
   -- Conjugation by `b` preserves `U` and `T`.
   have hU := mem_normalizer_iff_comap_conj_eq.1 hbU
   have hT := mem_normalizer_iff_comap_conj_eq.1 hbT
-  have h := glaubermanStep_comp_mulEquiv hUT hcop (e := MulAut.conj b)
-    (f := MulDistribMulAction.toMulEquiv Γ b) (fun s g ↦ by simp [← mul_smul]) hμ
+  have h := glaubermanStep_comp_mulEquiv hUT hcop (e := (MulAut.conj b).toMonoidHom)
+    (MulAut.conj b).surjective (f := MulDistribMulAction.toMulEquiv Γ b)
+    (fun s g ↦ by simp [← mul_smul]) hμ
   rwa [glaubermanStep_congr_subgroup hU hT] at h
 
 /-- An invariance of the input under an element normalizing `U` and `T` passes to the step. -/

@@ -37,8 +37,9 @@ if they are the same prime `p`, both routes restrict to `± θ` modulo `p`, whic
 Independence has the consequences of Glauberman 1968, Corollaries 7–9, pp. 1479–1480. An
 automorphism of the action carries a series to another series, so `Λ` is compatible with
 automorphisms; conjugation by `b ∈ S` fixes `C_Γ(S)`, so `Λ(θ)` is `S`-invariant. Going up a
-series, each `S_{i+1}`-invariant character of `C_Γ(S_i)` is reached by one cyclic step, so `Λ` maps
-the irreducible characters of `C_Γ(S)` onto the `S`-invariant irreducible characters of `Γ`.
+series, each `S_{i+1}`-invariant irreducible character of `C_Γ(S_i)` is reached by one cyclic step,
+so `Λ` maps the irreducible characters of `C_Γ(S)` onto the `S`-invariant irreducible characters
+of `Γ`.
 
 ## Main results
 
@@ -314,7 +315,7 @@ private theorem GlaubermanChain.comp_mulEquiv [Finite S] [Group.IsSolvable S]
     have h' := h.comap e.toMonoidHom e.surjective
     have hcopT := hcop.coprime_dvd_right T.card_subgroup_dvd_card
     refine .step h' ?_
-    rw [glaubermanStep_comp_mulEquiv h.lt.le hcopT hf hμ]
+    rw [glaubermanStep_comp_mulEquiv h.lt.le hcopT e.surjective hf hμ]
     exact ih (glaubermanStep_mem_irreducibleCharacters h.lt.le hcopT hμ)
 
 /-- Two chains from `T` with the same end start with characters agreeing on `C_Γ(T)`. -/
@@ -476,8 +477,8 @@ theorem glaubermanLift_apply_of_smul_eq [Group.IsSolvable S] (s : GroupCompositi
 
 /-- **Glauberman's character is compatible with automorphisms of the action** (Glauberman 1968,
 Corollary 7, p. 1479): let automorphisms `e` of `S` and `f` of `Γ` satisfy
-`f (s • g) = e s • f g`, so that `f` maps `C_Γ(S)` onto itself. If the characters `θ'` and `θ` of
-`C_Γ(S)` correspond under `f`, then `Λ(θ') = Λ(θ) ∘ f`. -/
+`f (s • g) = e s • f g`, so that `f` maps `C_Γ(S)` onto itself. If the irreducible characters
+`θ'` and `θ` of `C_Γ(S)` correspond under `f`, then `Λ(θ') = Λ(θ) ∘ f`. -/
 theorem glaubermanLift_comp_mulEquiv [Group.IsSolvable S] (s : GroupCompositionSeries S)
     (hcop : (Nat.card Γ).Coprime (Nat.card S)) {e : S ≃* S} {f : Γ ≃* Γ}
     (hf : ∀ (s : S) (g : Γ), f (s • g) = e s • f g) {θ θ' : FixedPoints.subgroup S Γ → k}
