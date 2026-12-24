@@ -37,8 +37,8 @@ The derivation depends on the lift: replacing `x` by `x + h * b` adds the inner 
 * `AlgHom.centerDividedDerivation_eq_innerDerivation`: `δ_x = ad (π b)` for `x = h * b`, and
   `AlgHom.exists_centerDividedDerivation_eq_add`: two lifts of the same central element give
   derivations which differ by an inner derivation.
-* `AlgHom.centerDividedDerivation_eq_zero_iff`: `δ_x = 0` exactly when all commutators with `x` are
-  divisible by `h ^ 2`.
+* `AlgHom.centerDividedDerivation_eq_zero_iff`: if `π h = 0`, then `δ_x = 0` exactly when all
+  commutators with `x` are divisible by `h ^ 2`.
 * `AlgHom.centerDividedDerivation_mul`: `δ_(x * y) = π x • δ_y + π y • δ_x`.
 * `AlgHom.lie_centerDividedDerivation`: `⁅δ_x, δ_y⁆ = δ_q` whenever `h * q = x * y - y * x`.
 * `AlgHom.restrictCenter_centerDividedDerivation`: `δ_x` restricts to the bracket with `π x` on the
@@ -71,8 +71,8 @@ private noncomputable def liftedDividedCommutator :
     ((LinearMap.mul R A - (LinearMap.mul R A).flip) ∘ₗ
       ((Subalgebra.center R B).comap π).val.toLinearMap)
     (LinearMap.mul R A h) hregular fun x a ↦ by
-      simpa using exists_mul_eq_commutator_of_commute_map π h hkernel x a
-        ((Subalgebra.mem_center_iff (R := R)).mp x.property (π a)).symm
+      simpa using exists_mul_eq_commutator_of_map_mem_center π h hkernel
+        ((Subalgebra.mem_comap _ _ _).mp x.property) a
 
 private theorem mul_liftedDividedCommutator (x : (Subalgebra.center R B).comap π) (a : A) :
     h * liftedDividedCommutator π h hregular hkernel x a = x * a - a * x := by

@@ -80,9 +80,8 @@ theorem continuous_centerDividedDerivation (hquot : IsQuotientMap π) (hind : Is
     (x : (Subalgebra.center R B).comap π) :
     Continuous (centerDividedDerivation π h hquot.surjective hcentral hregular hkernel x :
       Module.End R B) := by
-  choose q hq using fun a ↦ exists_mul_eq_commutator_of_commute_map π h hkernel x a
-    ((commute_iff_eq _ _).mpr
-      (Subalgebra.mem_center_iff.mp ((Subalgebra.mem_comap _ _ _).mp x.property) (π a)).symm)
+  choose q hq using fun a ↦ exists_mul_eq_commutator_of_map_mem_center π h hkernel
+    ((Subalgebra.mem_comap _ _ _).mp x.property) a
   have hqc : Continuous q := hind.continuous_iff.mpr <| by
     simp only [Function.comp_def, hq]
     exact (continuous_const_mul (x : A)).sub (continuous_mul_const (x : A))
@@ -98,8 +97,8 @@ theorem continuous_centerDividedDerivation_apply (hcont : Continuous π) (hind :
       (centerDividedDerivation π h hπ hcentral hregular hkernel x : Module.End R B) b := by
   obtain ⟨a, rfl⟩ := hπ b
   choose q hq using fun x : (Subalgebra.center R B).comap π ↦
-    exists_mul_eq_commutator_of_commute_map π h hkernel x a ((commute_iff_eq _ _).mpr
-      (Subalgebra.mem_center_iff.mp ((Subalgebra.mem_comap _ _ _).mp x.property) (π a)).symm)
+    exists_mul_eq_commutator_of_map_mem_center π h hkernel
+      ((Subalgebra.mem_comap _ _ _).mp x.property) a
   have hqc : Continuous q := hind.continuous_iff.mpr <| by
     simp only [Function.comp_def, hq]
     exact ((continuous_mul_const a).comp continuous_subtypeVal).sub
@@ -213,11 +212,10 @@ theorem lie_centerToOuterDerivation (z w : Subalgebra.center R B) :
         (centerDividedCommutator π h hπ hcentral hregular hkernel z w) := by
   obtain ⟨x, rfl⟩ := subalgebraComap_surjective hπ (Subalgebra.center R B) z
   obtain ⟨y, rfl⟩ := subalgebraComap_surjective hπ (Subalgebra.center R B) w
-  obtain ⟨q, hq⟩ := exists_mul_eq_commutator_of_commute_map π h hkernel x y
-    ((commute_iff_eq _ _).mpr
-      (Subalgebra.mem_center_iff.mp ((Subalgebra.mem_comap _ _ _).mp x.property) (π y)).symm)
-  have hqc := map_mem_center_of_mul_eq_commutator π h hπ hcentral hregular hkernel x y q
-    ((Subalgebra.mem_comap _ _ _).mp x.property) ((Subalgebra.mem_comap _ _ _).mp y.property) hq
+  have hx := (Subalgebra.mem_comap _ _ _).mp x.property
+  have hy := (Subalgebra.mem_comap _ _ _).mp y.property
+  obtain ⟨q, hq⟩ := exists_mul_eq_commutator_of_map_mem_center π h hkernel hx (y : A)
+  have hqc := map_mem_center_of_mul_eq_commutator π h hπ hcentral hregular hkernel x y q hx hy hq
   let q' : (Subalgebra.center R B).comap π := ⟨q, (Subalgebra.mem_comap _ _ _).mpr hqc⟩
   have hbracket : centerDividedCommutator π h hπ hcentral hregular hkernel
       (π.subalgebraComap _ x) (π.subalgebraComap _ y) = π.subalgebraComap _ q' := by
