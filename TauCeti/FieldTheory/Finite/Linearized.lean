@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Polynomial.PermutationPolynomial
 import Mathlib.FieldTheory.Finite.Basic
 import TauCeti.Algebra.Polynomial.Degree.Map
 import TauCeti.Algebra.Polynomial.Roots
+import TauCeti.FieldTheory.Finite.LinearPow
 
 /-!
 # Linearized polynomials over finite fields
@@ -67,24 +68,24 @@ variable [CommSemiring F] [Algebra F A] [Algebra K A] {L : F[X]}
 satisfies `L(β + γ) = L(β) + L(γ)` in every commutative `F`-algebra that is also a `K`-algebra. -/
 theorem aeval_add (hL : IsLinearized (Nat.card K) L) (β γ : A) :
     aeval (β + γ) L = aeval β L + aeval γ L := by
-  have := Fintype.ofFinite K
   simp only [aeval_def, eval₂_eq_sum, Polynomial.sum_def, ← Finset.sum_add_distrib, ← mul_add]
   refine Finset.sum_congr rfl fun n hn ↦ ?_
   obtain ⟨i, rfl⟩ := isLinearized_iff.1 hL n hn
-  have h := map_add (FiniteField.frobeniusAlgHom K A ^ i) β γ
-  simp only [AlgHom.coe_pow, FiniteField.coe_frobeniusAlgHom, pow_iterate] at h
-  rw [Nat.card_eq_fintype_card, h]
+  have h : (β + γ) ^ Nat.card K ^ i = β ^ Nat.card K ^ i + γ ^ Nat.card K ^ i :=
+    (TauCeti.FiniteField.isLinearMap_pow_of_mem_powers K ⟨i, rfl⟩).map_add β γ
+  rw [h]
 
 /-- **Homogeneity**: for `q = |K|`, a `q`-polynomial `L` over a commutative semiring `F`
 satisfies `L(c β) = c L(β)` for `c ∈ K` in every commutative `F`-algebra that is also a
 `K`-algebra. -/
 theorem aeval_smul (hL : IsLinearized (Nat.card K) L) (c : K) (β : A) :
     aeval (c • β) L = c • aeval β L := by
-  have := Fintype.ofFinite K
   simp only [aeval_def, eval₂_eq_sum, Polynomial.sum_def, Finset.smul_sum]
   refine Finset.sum_congr rfl fun n hn ↦ ?_
   obtain ⟨i, rfl⟩ := isLinearized_iff.1 hL n hn
-  rw [smul_pow, Nat.card_eq_fintype_card, FiniteField.pow_card_pow, mul_smul_comm]
+  have h : (c • β) ^ Nat.card K ^ i = c • β ^ Nat.card K ^ i :=
+    (TauCeti.FiniteField.isLinearMap_pow_of_mem_powers K ⟨i, rfl⟩).map_smul c β
+  rw [h, mul_smul_comm]
 
 /-- The `K`-linear map `β ↦ L(β)` of a commutative algebra `A` over both `K` and `F` defined by a
 `q`-polynomial `L` over `F`, where `q = |K|`. -/
