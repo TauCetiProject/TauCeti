@@ -224,12 +224,6 @@ theorem apply_smul_adjoinNegOne_of_apply_smul {f : ℍ → ℂ}
   · exact hf _ h z
   · simpa only [ModularGroup.SL_neg_smul, thetaAutomorphy_neg] using hf _ h z
 
-/-- A form on `Γ` satisfies the theta transformation law on `±Γ`. -/
-theorem apply_smul_of_mem_adjoinNegOne (f : HalfIntegralForm k Γ) {γ : SL(2, ℤ)}
-    (hγ : γ ∈ Γ.adjoinNegOne) (z : ℍ) :
-    f (γ • z) = thetaAutomorphy γ z ^ (2 * k + 1) * f z :=
-  apply_smul_adjoinNegOne_of_apply_smul (fun _ ↦ f.apply_smul) hγ z
-
 /-! ### The vector space structure -/
 
 instance : Zero (HalfIntegralForm k Γ) :=

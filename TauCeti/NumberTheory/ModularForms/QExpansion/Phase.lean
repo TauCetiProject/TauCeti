@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.ModularForms.QExpansion
+import TauCeti.Algebra.Group.Basic
 import TauCeti.Analysis.Complex.Periodic.Basic
 
 /-!
@@ -34,12 +35,9 @@ variable {f : ℍ → ℂ} {h : ℝ} {m r : ℕ}
 theorem periodic_comp_ofComplex_of_vadd_mul {ζ : ℂ} (hζ : ζ ^ m = 1)
     (hf : ∀ z, f (h +ᵥ z) = ζ * f z) :
     Function.Periodic (f ∘ ofComplex) ((m * h : ℝ) : ℂ) := by
-  have hshift (n : ℕ) (z : ℍ) : f ((n * h : ℝ) +ᵥ z) = ζ ^ n * f z := by
-    induction n with
-    | zero => simp
-    | succ n ih =>
-      rw [Nat.cast_succ, add_mul, one_mul, add_comm, add_vadd, hf, ih, pow_succ', mul_assoc]
-  exact periodic_comp_ofComplex fun z ↦ by rw [hshift, hζ, one_mul]
+  refine periodic_comp_ofComplex fun z ↦ ?_
+  simpa only [vadd_iterate_apply, nsmul_eq_mul, hζ, one_mul] using
+    apply_iterate_eq_pow_mul (φ := (h +ᵥ ·)) hf m z
 
 /-- A translation phase `r/m` forces the nonzero coefficients at width `m * h` into
 residue class `r` modulo `m`. -/
