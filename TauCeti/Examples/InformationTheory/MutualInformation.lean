@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.InformationTheory.LabelEntropy.MutualInformation
+public import TauCeti.Examples.InformationTheory.CondExpPartitionEntropy
 public import TauCeti.Examples.InformationTheory.LabelEntropy
 
 /-!
@@ -30,11 +31,6 @@ open MeasureTheory ProbabilityTheory Real TauCeti
 open scoped ENNReal
 
 namespace TauCeti.LabelEntropyExamples
-
-instance instIsProbabilityMeasureFairBit : IsProbabilityMeasure fairBit :=
-  ⟨by
-    rw [smul_apply, Measure.count_univ]
-    simp [ENNReal.inv_mul_cancel]⟩
 
 /-- A constant label and a fair bit have mutual information `0`. -/
 example : finiteMutualInformation fairBit (fun _ ↦ true) id = 0 :=
