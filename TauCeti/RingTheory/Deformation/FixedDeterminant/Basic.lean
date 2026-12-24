@@ -74,25 +74,26 @@ open CategoryTheory Matrix
 
 universe u v w x
 
+/-- Local constancy of a base character after scalar extension persists along algebra maps. -/
+theorem IsLocallyConstant.map_algebraMap {Λ A B G : Type*} [CommSemiring Λ]
+    [Semiring A] [Semiring B] [Algebra Λ A] [Algebra Λ B] [Monoid G] [TopologicalSpace G]
+    {χ : G →* Λˣ} (hχ : IsLocallyConstant ((Units.map (algebraMap Λ A : Λ →* A)).comp χ))
+    (f : A →ₐ[Λ] B) :
+    IsLocallyConstant ((Units.map (algebraMap Λ B : Λ →* B)).comp χ) := by
+  let φ := Units.map (f : A →* B)
+  have he : (Units.map (algebraMap Λ B : Λ →* B)).comp χ =
+      φ.comp ((Units.map (algebraMap Λ A : Λ →* A)).comp χ) := by
+    ext g
+    simp [φ]
+  rw [he]
+  exact hχ.comp φ
+
 namespace TauCeti.Deformation
 
 variable {Λ : Type u} [CommRing Λ] {k : Type v} [Field k] [Algebra Λ k]
   {n : Type x} [Fintype n] [DecidableEq n] {G : Type w} [Monoid G] [TopologicalSpace G]
 
 open ArtinLocalAlg
-
-/-- Local constancy of a base character over an Artinian algebra persists under pushforward. -/
-theorem _root_.IsLocallyConstant.map_algebraMap {A B : ArtinLocalAlg Λ k} {χ : G →* Λˣ}
-    (hχ : IsLocallyConstant ((Units.map (algebraMap Λ A.obj.left : Λ →* A.obj.left)).comp χ))
-    (f : A ⟶ B) :
-    IsLocallyConstant ((Units.map (algebraMap Λ B.obj.left : Λ →* B.obj.left)).comp χ) := by
-  let φ := Units.map (f.hom.left.hom : A.obj.left →* B.obj.left)
-  have he : (Units.map (algebraMap Λ B.obj.left : Λ →* B.obj.left)).comp χ =
-      φ.comp ((Units.map (algebraMap Λ A.obj.left : Λ →* A.obj.left)).comp χ) := by
-    ext g
-    simp [φ]
-  rw [he]
-  exact hχ.comp φ
 
 section Lifts
 
