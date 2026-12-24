@@ -12,6 +12,7 @@ public import Mathlib.Data.Nat.Factorial.BigOperators
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.BigOperators.Finset.Range
+import TauCeti.Data.Int.MulPred
 
 /-!
 # q-factorials and q-Pochhammer products
@@ -652,24 +653,14 @@ theorem mem_qPochhammerIntDomain_inv_iff {a q : Rˣ} {j : ℤ} :
     j ∈ qPochhammerIntDomain (↑a⁻¹ : R) q⁻¹ ↔ j ∈ qPochhammerIntDomain (a : R) q := by
   simp only [mem_qPochhammerIntDomain, one_sub_inv_mul_inv_zpow, Units.isUnit_units_mul]
 
-/-- The exponent `n (n - 1) / 2` of the finite inversion formula, computed in `ℕ`, is the
-exponent `j (j - 1) / 2` of the integer-index formula at `j = n`. -/
-private theorem natCast_mul_sub_one_div_two (n : ℕ) :
-    ((n * (n - 1) / 2 : ℕ) : ℤ) = (n : ℤ) * (n - 1) / 2 := by
-  rcases n with _ | n
-  · simp
-  · rw [Int.natCast_div, Nat.cast_mul, Nat.add_sub_cancel, Nat.cast_ofNat, Nat.cast_succ,
-      add_sub_cancel_right]
-
 /-- The exponent `j (j - 1) / 2` at `j = -n`, in terms of the exponent `n (n - 1) / 2` of the
 finite inversion formula: `-n (-n - 1) / 2 = n * n - n (n - 1) / 2`. -/
 private theorem neg_mul_neg_sub_one_div_two (n : ℕ) :
     -(n : ℤ) * (-(n : ℤ) - 1) / 2 = n * n - ((n * (n - 1) / 2 : ℕ) : ℤ) := by
-  have hk : (n : ℤ) * (n - 1) / 2 * 2 = n * (n - 1) :=
-    Int.ediv_mul_cancel (Int.even_mul_pred_self n).two_dvd
-  rw [natCast_mul_sub_one_div_two]
-  refine Int.ediv_eq_of_eq_mul_left two_ne_zero ?_
-  linear_combination hk
+  -- The left side is the adjacent halved product `n (n + 1) / 2`.
+  rw [show -(n : ℤ) * (-(n : ℤ) - 1) = n * (n + 1) by ring, ← Nat.choose_two_right,
+    Int.natCast_choose_two, ← sq, ← Int.mul_add_one_ediv_two_add_mul_sub_one_ediv_two,
+    add_sub_cancel_right]
 
 /-- The finite inversion formula `TauCeti.qPochhammer_inv` with its factor written as a unit:
 `(x⁻¹; q⁻¹)_n = (-x⁻¹) ^ n q⁻¹ ^ (n (n - 1) / 2) (x; q)_n`. -/
@@ -714,7 +705,7 @@ theorem qPochhammerInt_inv (a q : Rˣ) {j : ℤ} (hj : j ∈ qPochhammerIntDomai
   rcases le_or_gt 0 j with hj₀ | hj₀
   · obtain ⟨n, rfl⟩ := Int.eq_ofNat_of_zero_le hj₀
     rw [qPochhammerInt_natCast, qPochhammerInt_natCast, qPochhammer_inv_eq_val_mul,
-      ← natCast_mul_sub_one_div_two, zpow_natCast, zpow_natCast]
+      ← Int.natCast_choose_two, ← Nat.choose_two_right, zpow_natCast, zpow_natCast]
   · -- Both sides are left inverses of the unit `(a⁻¹ q⁻¹ ^ j; q⁻¹)_{-j}`.
     have hj' := mem_qPochhammerIntDomain_inv_iff.mpr hj
     refine (mem_qPochhammerIntDomain_iff_isUnit.mp hj').mul_left_inj.mp ?_
