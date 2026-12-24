@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Fintype.Pigeonhole
 public import TauCeti.Order.Partition.Finpartition
 
 /-!
@@ -88,20 +89,15 @@ theorem le_mergeParts (hb : b ∈ P.parts) (hc : c ∈ P.parts) : P ≤ P.mergeP
 /-- Merging two distinct parts lowers the number of parts by one. -/
 theorem card_parts_mergeParts_add_one (hb : b ∈ P.parts) (hc : c ∈ P.parts) (hbc : b ≠ c) :
     #(P.mergeParts hb hc).parts + 1 = #P.parts := by
-  have h : b ⊔ c ∉ (P.parts.erase b).erase c := fun h => by
-    simp only [mem_erase] at h
-    exact h.2.1 (P.disjoint.eq_of_le hb h.2.2 (P.ne_bot hb) le_sup_left).symm
-  rw [parts_mergeParts, card_insert_of_notMem h, card_erase_add_one (mem_erase.2 ⟨hbc.symm, hc⟩),
+  rw [mergeParts, card_extend, ofSubset_parts, card_erase_add_one (mem_erase.2 ⟨hbc.symm, hc⟩),
     card_erase_add_one hb]
 
 omit [DecidableEq α] in
 /-- If `P` strictly refines `Q`, some part of `Q` lies above two distinct parts of `P`. -/
 theorem exists_ne_le_of_lt (h : P < Q) :
     ∃ b ∈ P.parts, ∃ c ∈ P.parts, b ≠ c ∧ ∃ d ∈ Q.parts, b ≤ d ∧ c ≤ d := by
-  obtain ⟨b, c, hbc, hne⟩ : ∃ b c, refinementParent h.le b = refinementParent h.le c ∧ b ≠ c := by
-    by_contra! H
-    exact (card_parts_strictAnti h).not_ge
-      (by simpa using Fintype.card_le_of_injective (refinementParent h.le) H)
+  obtain ⟨b, c, hne, hbc⟩ := Fintype.exists_ne_map_eq_of_card_lt (refinementParent h.le)
+    (by simpa using card_parts_strictAnti h)
   exact ⟨b, b.property, c, c.property, Subtype.coe_ne_coe.2 hne, _,
     (refinementParent h.le b).property, le_refinementParent _ _, hbc ▸ le_refinementParent _ _⟩
 

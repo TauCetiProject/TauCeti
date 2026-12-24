@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Order.Cover
 public import Mathlib.Order.Setoid.Partition
+public import TauCeti.Data.Setoid.Basic
 
 /-!
 # Covers of equivalence relations
@@ -78,11 +79,6 @@ theorem covBy_iff_rel : r ⋖ t ↔ ∃ a b, ¬ r a b ∧
     rcases (ht x y).1 h with h | ⟨hx, hy⟩
     exacts [hru.le h, u.trans' (key hx) (u.symm' (key hy))]
 
-/-- Two points have the same class exactly when they are related. -/
-private theorem setOf_rel_eq_iff {a b : α} : {x | r x a} = {x | r x b} ↔ r a b :=
-  ⟨fun h => (Set.ext_iff.1 h a).1 (r.refl' a),
-    fun h => Set.ext fun _ => ⟨fun hx => r.trans' hx h, fun hx => r.trans' hx (r.symm' h)⟩⟩
-
 /-- A relation `t` is obtained from `r` by relating all points of the classes of `a` and `b` exactly
 when its classes are the union of these two classes and the other classes of `r`. -/
 private theorem forall_rel_iff_classes_eq (a b : α) :
@@ -104,11 +100,11 @@ private theorem forall_rel_iff_classes_eq (a b : α) :
     · rintro ⟨y, rfl⟩
       by_cases hy : r y a ∨ r y b
       · exact .inl (hmerged hy)
-      · rw [hother hy, setOf_rel_eq_iff, setOf_rel_eq_iff]
+      · rw [hother hy, ofPred_rel_eq_iff, ofPred_rel_eq_iff]
         exact .inr ⟨r.mem_classes y, not_or.1 hy⟩
     · rintro (rfl | ⟨⟨y, rfl⟩, hy⟩)
       · exact ⟨a, (hmerged (.inl (r.refl' a))).symm⟩
-      · rw [setOf_rel_eq_iff, setOf_rel_eq_iff, ← not_or] at hy
+      · rw [ofPred_rel_eq_iff, ofPred_rel_eq_iff, ← not_or] at hy
         exact ⟨y, (hother hy).symm⟩
   · rw [rel_iff_exists_classes, ht]
     constructor
@@ -119,7 +115,7 @@ private theorem forall_rel_iff_classes_eq (a b : α) :
       · by_cases hy : r y a ∨ r y b
         · exact ⟨_, .inl rfl, hy.imp (r.trans' hxy) (r.trans' hxy), hy⟩
         · refine ⟨_, .inr ⟨r.mem_classes y, ?_⟩, hxy, r.refl' y⟩
-          rwa [Set.mem_insert_iff, Set.mem_singleton_iff, setOf_rel_eq_iff, setOf_rel_eq_iff]
+          rwa [Set.mem_insert_iff, Set.mem_singleton_iff, ofPred_rel_eq_iff, ofPred_rel_eq_iff]
       · exact ⟨_, .inl rfl, hx, hy⟩
 
 /-- **Covers of equivalence relations.** An equivalence relation `t` covers `r` exactly when its
@@ -129,9 +125,9 @@ theorem covBy_iff : r ⋖ t ↔ ∃ B ∈ r.classes, ∃ C ∈ r.classes, B ≠ 
   rw [covBy_iff_rel]
   constructor
   · rintro ⟨a, b, hab, ht⟩
-    exact ⟨_, r.mem_classes a, _, r.mem_classes b, setOf_rel_eq_iff.not.2 hab,
+    exact ⟨_, r.mem_classes a, _, r.mem_classes b, ofPred_rel_eq_iff.not.2 hab,
       (forall_rel_iff_classes_eq a b).1 ht⟩
   · rintro ⟨_, ⟨a, rfl⟩, _, ⟨b, rfl⟩, hab, ht⟩
-    exact ⟨a, b, setOf_rel_eq_iff.not.1 hab, (forall_rel_iff_classes_eq a b).2 ht⟩
+    exact ⟨a, b, ofPred_rel_eq_iff.not.1 hab, (forall_rel_iff_classes_eq a b).2 ht⟩
 
 end Setoid

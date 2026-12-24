@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Order.Interval.Set.OrderIso
+public import TauCeti.Data.Setoid.Basic
 public import TauCeti.Order.Partition.Setoid
 
 /-!
@@ -93,29 +94,29 @@ private theorem comap_ker_refinementParent {P Q : Finpartition s} (h : P ≤ Q) 
     ← part_eq_refinementParent h _ (P.mem_partOf a.property),
     ← part_eq_refinementParent h _ (P.mem_partOf b.property)]
 
+/-- Every part of `P` is the part through a point of `s`. -/
+private theorem partOf_subtype_surjective (P : Finpartition s) :
+    Function.Surjective fun a : s => P.partOf a.property := by
+  have h : Set.MapsTo P.part s P.parts := fun _ ha => P.part_mem.2 ha
+  have heq : (fun a : s => P.partOf a.property) = h.restrict P.part s P.parts :=
+    funext fun a => Subtype.ext (P.coe_partOf a.property)
+  exact heq ▸ h.restrict_surjective_iff.2 P.part_surjOn
+
 /-- Equivalence relations on the parts of `P` are compared on the parts through the points of
 `s`. -/
 private theorem comap_partOf_le_comap_partOf_iff (P : Finpartition s) {r t : Setoid P.parts} :
     r.comap (fun a : s => P.partOf a.property) ≤ t.comap (fun a : s => P.partOf a.property) ↔
-      r ≤ t := by
-  have hsurj : Function.Surjective fun a : s => P.partOf a.property := fun B => by
-    obtain ⟨a, ha⟩ := P.nonempty_of_mem_parts B.property
-    exact ⟨⟨a, P.le B.property ha⟩, (P.partOf_eq_iff _).2 ha⟩
-  simp only [Setoid.le_def, Setoid.comap_rel]
-  refine ⟨fun h B C => ?_, fun h _ _ => h⟩
-  obtain ⟨a, rfl⟩ := hsurj B
-  obtain ⟨b, rfl⟩ := hsurj C
-  exact h
+      r ≤ t :=
+  (giMapOnFun P.partOf_subtype_surjective).u_le_u_iff (a := ⇑r) (b := ⇑t)
 
 /-- `P` refines the partition of `s` that relates two points when `r` relates their parts in
 `P`. -/
 private theorem le_equivSetoidCoe_symm_comap_partOf (P : Finpartition s) (r : Setoid P.parts) :
-    P ≤ (equivSetoidCoe s).symm (r.comap fun a => P.partOf a.property) :=
-  le_iff_forall_part_subset.2 fun a b hb => by
-    have ha : a ∈ s := P.part_nonempty.1 ⟨b, hb⟩
-    have hbs := P.part_subset a hb
-    have h : P.partOf hbs = P.partOf ha := (P.partOf_eq_iff hbs).2 (by rwa [coe_partOf])
-    exact mem_part_equivSetoidCoe_symm.2 ⟨ha, hbs, by rw [Setoid.comap_rel, h]⟩
+    P ≤ (equivSetoidCoe s).symm (r.comap fun a => P.partOf a.property) := by
+  have h : (fun a : s => P.part a) = Subtype.val ∘ fun a : s => P.partOf a.property :=
+    funext fun a => (P.coe_partOf a.property).symm
+  rw [OrderIso.le_symm_apply, equivSetoidCoe_apply, h, Subtype.val_injective.ker_comp]
+  exact Setoid.ker_le_comap _ r
 
 /-- The partitions of `s` that `P` refines correspond to the partitions of the set of parts of `P`:
 a partition `Q` with `P ≤ Q` goes to the partition grouping the parts of `P` that lie in the same
@@ -131,8 +132,7 @@ noncomputable def iciOrderIso (P : Finpartition s) :
   right_inv R := by
     dsimp only
     rw [OrderIso.symm_apply_eq]
-    refine le_antisymm ((comap_partOf_le_comap_partOf_iff P).1 ?_)
-      ((comap_partOf_le_comap_partOf_iff P).1 ?_) <;>
+    apply Setoid.comap_injective _ P.partOf_subtype_surjective
     rw [comap_ker_refinementParent, OrderIso.apply_symm_apply]
   map_rel_iff' {Q Q'} := by
     rw [Equiv.coe_fn_mk, OrderIso.le_iff_le, ← comap_partOf_le_comap_partOf_iff,
@@ -172,11 +172,8 @@ theorem mem_part_iciOrderIso_symm_iff {P : Finpartition s}
 as `Q`. -/
 theorem card_parts_iciOrderIso (P : Finpartition s) (Q : Set.Ici P) :
     #(P.iciOrderIso Q).parts = #Q.val.parts := by
-  have hsurj : Function.Surjective (refinementParent Q.property) := fun d => by
-    obtain ⟨b, hb, hbd⟩ := exists_le_of_le Q.property d.property
-    exact ⟨⟨b, hb⟩, (refinementParent_eq_iff _).2 hbd⟩
   rw [iciOrderIso_apply, equivSetoid_symm_apply, Setoid.card_parts_blocks,
-    Nat.card_congr (Setoid.quotientKerEquivOfSurjective _ hsurj),
+    Nat.card_congr (Setoid.quotientKerEquivOfSurjective _ (refinementParent_surjective _)),
     Nat.card_eq_fintype_card, Fintype.card_coe]
 
 end Ici

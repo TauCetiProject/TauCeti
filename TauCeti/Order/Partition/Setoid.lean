@@ -147,20 +147,20 @@ relations on the subtype `s`: a partition goes to the relation of lying in the s
 relation to the partition of `s` into its classes. -/
 noncomputable def equivSetoidCoe (s : Finset β) : Finpartition s ≃o Setoid s where
   toFun P := Setoid.ker fun a : s => P.part a
-  invFun r := ofSetSetoid
-    (Setoid.ker fun a => if h : a ∈ s then some (Quotient.mk r ⟨a, h⟩) else none) s
+  invFun r := ofSetSetoid (r.map (Subtype.val : s → β)) s
   left_inv P := ext_of_part fun a ha => Finset.ext fun b => by
-    rw [mem_part_ofSetSetoid_iff_rel, Setoid.ker_def, dite_eq_left ha]
-    refine ⟨fun ⟨_, hb, h⟩ => ?_, fun hb => ?_⟩
-    · rw [dite_eq_left hb, Option.some_inj, Quotient.eq] at h
-      exact P.mem_part_of_part_eq_part ha h
-    · have hbs := P.part_subset a hb
-      rw [dite_eq_left hbs, Option.some_inj, Quotient.eq]
-      exact ⟨ha, hbs, (P.part_eq_of_mem (P.part_mem.2 ha) hb).symm⟩
-  right_inv r := Setoid.ext fun a b => by
+    have key := Setoid.ext_iff.1 (Setoid.comap_map_eq (Subtype.val : s → β)
+      (Setoid.ker fun a : s => P.part a) Subtype.val_injective)
+    rw [mem_part_ofSetSetoid_iff_rel]
+    refine ⟨fun ⟨_, hb, h⟩ => P.mem_part_of_part_eq_part ha ((key ⟨a, ha⟩ ⟨b, hb⟩).1 h),
+      fun hb => ?_⟩
+    have hbs := P.part_subset a hb
+    exact ⟨ha, hbs, (key ⟨a, ha⟩ ⟨b, hbs⟩).2 (P.part_eq_of_mem (P.part_mem.2 ha) hb).symm⟩
+  right_inv r := by
+    refine Eq.trans (Setoid.ext fun a b => ?_)
+      (Setoid.comap_map_eq (Subtype.val : s → β) r Subtype.val_injective)
     rw [Setoid.ker_def, eq_comm, ← mem_part_iff_part_eq_part _ b.property a.property,
-      mem_part_ofSetSetoid_iff_rel, Setoid.ker_def, dite_eq_left a.property,
-      dite_eq_left b.property, Option.some_inj, Quotient.eq]
+      mem_part_ofSetSetoid_iff_rel, Setoid.comap_rel]
     exact ⟨fun h => h.2.2, fun h => ⟨a.property, b.property, h⟩⟩
   map_rel_iff' {P Q} := by
     simp [Setoid.le_def, Setoid.ker_def, le_iff_forall_part_eq_part]
