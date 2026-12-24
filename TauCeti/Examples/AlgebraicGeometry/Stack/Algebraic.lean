@@ -16,7 +16,7 @@ import TauCeti.RingTheory.Ideal.Quotient.Regular
 # Smooth atlases of schemes and formal spectra
 
 * A smooth morphism of schemes, for instance an open immersion, is a smooth atlas exactly when it is
-  surjective (`smoothAtlas_ofSheafMap_yoneda_map_iff_surjective`).
+  surjective.
 * Let `A` be a nonzero adic ring whose topology is `t`-adic for a nonzerodivisor `t`, for instance
   `A = k⟦X⟧` with `t = X`. The fppf sheaf of `Spf A` has no smooth atlas, so its stack is not
   algebraic (`not_exists_smoothAtlas_ofSpf`, `not_isAlgebraicStack_ofSpf`,
@@ -36,10 +36,9 @@ universe u
 
 /-! ### Smooth morphisms of schemes -/
 
-/-- A smooth morphism of schemes, for instance an open immersion, induces a smooth atlas exactly
-when it is surjective. -/
-theorem smoothAtlas_ofSheafMap_yoneda_map_iff_surjective {U V : Scheme.{u}} (j : U ⟶ V)
-    [Smooth j] :
+-- A smooth morphism of schemes, for instance an open immersion, induces a smooth atlas exactly when
+-- it is surjective.
+example {U V : Scheme.{u}} (j : U ⟶ V) [Smooth j] :
     SmoothAtlas (X := (ofScheme V).toSchPseudofunctor) (U := U)
       (ofSheafMap (Scheme.fppfTopology.yoneda.map j)) ↔ Surjective j :=
   (smoothAtlas_ofSheafMap_yoneda_map_iff j).trans (and_iff_right inferInstance)
