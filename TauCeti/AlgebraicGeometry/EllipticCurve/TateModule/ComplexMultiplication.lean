@@ -34,22 +34,23 @@ import TauCeti.NumberTheory.NumberField.InfinitePlace.Basic
 
 Let `W` be an elliptic curve over a field `F` of characteristic zero, `K` a separably closed Galois
 extension of `F`, `ℓ` a prime, and `V = L ⊗ T_ℓ (W⁄K)` the Tate module with coefficients extended
-to a commutative `ℤ_ℓ`-algebra `L`. Let `H ≤ Gal(K / F)` be the subgroup of
-automorphisms fixing every endomorphism of `W⁄K`. Informally, for a curve with complex
-multiplication by an order in `T` this is `Gal(K / FT)`; that identification is not proved here.
+to a commutative `ℤ_ℓ`-algebra `L`. Let `H ≤ Gal(K / F)` be the subgroup of automorphisms fixing
+every endomorphism of `W⁄K`. Informally, for a curve with complex multiplication by an order in `T`
+this is `Gal(K / FT)`; that identification is not proved here.
 
 Suppose that `H` has index two, as happens when `F` is totally real and `W` has geometric complex
 multiplication (`TauCeti.Isogeny.Hom.index_ker_galoisAction_eq_two_of_isFormallyReal`). An
 anti-self-dual endomorphism `u` satisfies `u² = -deg u`. Suppose also that `L` contains a square
 root `μ` of `-deg u` with `2μ` invertible, as it does when `u ≠ 0` and `L` is an algebraically
 closed field of characteristic zero; if `L` is a field without a square root of `-deg u`, then
-`T_ℓ u` has no eigenvector in `V`. Then `T_ℓ u` splits `V` into its eigenspaces for `±μ`. The automorphisms in `H` commute with `T_ℓ u`, so they
-preserve each eigenspace; an automorphism outside `H` sends `u` to its dual `-u`, so it anticommutes
-with `T_ℓ u` and swaps the two eigenspaces. Hence `V` is induced from the action of `H` on either of
-them, and each of them is a line when `L` is a field
-(`WeierstrassCurve.nonempty_equiv_ind_tateModuleEigenspaceSubrepresentation`). In particular, the
-Galois representation of a CM elliptic curve over a totally real field is induced from such an
-eigenline
+`T_ℓ u` has no eigenvector in `V`. Then `T_ℓ u` splits `V` into its eigenspaces for `±μ`. The
+automorphisms in `H` commute with `T_ℓ u`, so they preserve each eigenspace; an automorphism outside
+`H` sends `u` to its dual `-u`, so it anticommutes with `T_ℓ u` and swaps the two eigenspaces. Hence
+`V` is induced from the action of `H` on either of them
+(`WeierstrassCurve.nonempty_equiv_ind_tateModuleEigenspaceSubrepresentation`), and each of them is a
+line when `L` is a field (`WeierstrassCurve.finrank_eigenspace_baseChange_tateModuleMap`). In
+particular, the Galois representation of a CM elliptic curve over a totally real field is induced
+from such an eigenline
 (`WeierstrassCurve.HasGeometricCM.exists_nonempty_equiv_ind_tateModuleEigenspaceSubrepresentation`).
 
 ## Main definitions
@@ -66,8 +67,8 @@ eigenline
 * `WeierstrassCurve.map_eigenspace_baseChange_tateModuleMap_of_notMem`: the automorphisms outside
   `H` swap the two eigenspaces.
 * `WeierstrassCurve.nonempty_equiv_ind_tateModuleEigenspaceSubrepresentation`: when `H` has index
-  two, `μ` in `L` is a square root of `-deg u` and `2μ` is a unit, `V` is induced from the action of `H` on the
-  `μ`-eigenspace of `T_ℓ u`.
+  two, `μ` in `L` is a square root of `-deg u` and `2μ` is a unit, `V` is induced from the action of
+  `H` on the `μ`-eigenspace of `T_ℓ u`.
 * Over a formally real field and for `L` algebraically closed of characteristic zero, `V` is induced
   from an eigenline of `T_ℓ (f - f̂)`, for every endomorphism `f` which is not an integer:
 `WeierstrassCurve.exists_nonempty_equiv_ind_tateModuleEigenspaceSubrepresentation_of_isFormallyReal`
