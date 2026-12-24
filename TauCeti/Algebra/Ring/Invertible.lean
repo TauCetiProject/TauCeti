@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Field.Defs
 public import Mathlib.Algebra.Ring.Action.Basic
 public import Mathlib.Algebra.Ring.Hom.Defs
 public import Mathlib.Algebra.Ring.Invertible
 import Mathlib.Algebra.GroupWithZero.Commute
+import Mathlib.Algebra.GroupWithZero.Invertible
 import Mathlib.Algebra.Ring.Commute
 import Mathlib.Data.Nat.Cast.Basic
 
@@ -24,6 +26,8 @@ and distributive negation, and the image of `⅟2` under ring homomorphisms:
 * `TauCeti.ringInverse_neg_one_pow_mul`: multiplying on the left by `(-1) ^ k` commutes with
   `Ring.inverse`.
 * `TauCeti.two_mul_map_invOf_two`: a ring homomorphism sends `⅟2` to a half of `1`.
+* `TauCeti.map_invOf_two`: a ring homomorphism sends `⅟2` to `⅟2`.
+* `TauCeti.map_inv_two`: a ring homomorphism from a division semiring sends `2⁻¹` to `⅟2`.
 * `TauCeti.smul_invOf_natCast`: a ring action fixes the inverse of an invertible natural number.
 * `Commute.ringInverse_right`: an element commuting with `b` commutes with `Ring.inverse b`.
 * `Ring.inverse_one_sub_eq`: the resolvent identity
@@ -66,6 +70,23 @@ namespace TauCeti
 theorem two_mul_map_invOf_two {R S F : Type*} [NonAssocSemiring R] [NonAssocSemiring S]
     [Invertible (2 : R)] [FunLike F R S] [RingHomClass F R S] (f : F) : 2 * f ⅟2 = 1 := by
   rw [← map_ofNat f 2, ← map_mul, mul_invOf_self, map_one]
+
+/-- A ring homomorphism sends `⅟2` to `⅟2`. This is not a `simp` lemma: for the homomorphism
+`HahnSeries.C` it would loop with the `simp` lemma `HahnSeries.invOf_ofNat`. -/
+theorem map_invOf_two {R S F : Type*} [NonAssocSemiring R] [NonAssocSemiring S]
+    [Invertible (2 : R)] [Invertible (2 : S)] [FunLike F R S] [RingHomClass F R S] (f : F) :
+    f ⅟2 = ⅟2 :=
+  calc f ⅟2 = f ⅟2 * (2 * ⅟2) := by rw [mul_invOf_self, mul_one]
+    _ = 2 * f ⅟2 * ⅟2 := by rw [two_mul, two_mul, mul_add, add_mul]
+    _ = ⅟2 := by rw [two_mul_map_invOf_two, one_mul]
+
+/-- A ring homomorphism from a division semiring sends `2⁻¹` to `⅟2`. -/
+theorem map_inv_two {K S F : Type*} [DivisionSemiring K] [NonAssocSemiring S]
+    [Invertible (2 : S)] [FunLike F K S] [RingHomClass F K S] (f : F) : f 2⁻¹ = ⅟2 := by
+  nontriviality S
+  have h2 : (2 : K) ≠ 0 := fun h ↦ Invertible.ne_zero (2 : S) (by rw [← map_ofNat f 2, h, map_zero])
+  let := invertibleOfNonzero h2
+  rw [← invOf_eq_inv, map_invOf_two]
 
 /-- An action of a monoid on a semiring by ring homomorphisms fixes the inverse of every natural
 number that is invertible in the semiring. -/

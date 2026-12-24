@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Lie.Derivation.BaseChange
 public import TauCeti.Algebra.Lie.AdjointAction.GradingAut
 public import TauCeti.Algebra.Lie.Derivation.Gauge.Basic
+public import TauCeti.Algebra.Lie.Filtration.Eigenvalue
 public import TauCeti.RingTheory.Derivation.LogDeriv
 import TauCeti.Algebra.DirectSum.BaseChange
 import TauCeti.Algebra.Lie.BaseChange.Basic
@@ -160,6 +161,20 @@ theorem gradedPullback_mem_baseChange {K 𝔤 B B' : Type*} [Field K] [LieRing �
     | mem j x hx =>
       rw [TensorProduct.mk_apply, gradedPullback_tmul_of_mem hρ σ v hx.2]
       exact Submodule.tmul_mem_baseChange_of_mem _ hx.1
+
+/-- For `ρ = h / 2`, the graded pullback preserves the filtration by the eigenvalues of `ad h`. -/
+theorem gradedPullback_mem_baseChange_layer {K 𝔤 B B' : Type*} [Field K] [LieRing 𝔤]
+    [LieAlgebra K 𝔤] [CommRing B] [Algebra K B] [CommRing B'] [Algebra K B'] {h : 𝔤}
+    (hρ : DirectSum.IsInternal fun j : ℤ ↦ (ad K 𝔤 ((2 : K)⁻¹ • h)).eigenspace (j : K))
+    (σ : B →ₐ[K] B') (v : B'ˣ)
+    {i : ℤ} {z : B ⊗[K] 𝔤}
+    (hz : z ∈ ((LieFiltration.ofEigenspaceAd K h).layer i).baseChange B) :
+    gradedPullback hρ σ v z ∈ ((LieFiltration.ofEigenspaceAd K h).layer i).baseChange B' := by
+  refine gradedPullback_mem_baseChange hρ σ v (fun x hx ↦ ?_) hz
+  have hh : h ∈ (LieFiltration.ofEigenspaceAd K h).layer 0 :=
+    LieFiltration.eigenspace_ad_le_ofEigenspaceAd_layer h le_rfl (by simp)
+  rw [smul_lie]
+  simpa using Submodule.smul_mem _ (2 : K)⁻¹ ((LieFiltration.ofEigenspaceAd K h).lie_mem hh hx)
 
 /-- The graded pullback carries `ad`-nilpotent elements to `ad`-nilpotent elements. -/
 theorem isNilpotent_ad_gradedPullback (σ : B →ₐ[K] B') (v : B'ˣ) {x : B ⊗[K] 𝔤}

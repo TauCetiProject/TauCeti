@@ -55,7 +55,9 @@ coordinate, its pullback on `n`-forms is `f ↦ f + e L_a f`
 
 * `TauCeti.FormalCoordinate.derivativeUnit_mul`: the chain rule `(φ ∘ ψ)' = φ' (ψ) ψ'`.
 * `TauCeti.FormalCoordinate.laurentSeriesAlgebraDerivation_substAlgEquiv`: the chain rule
-  `(f (φ))' = φ' f'(φ)`.
+  `(f (φ))' = φ' f'(φ)`, and
+  `TauCeti.FormalCoordinate.relativeLaurentSeriesDerivation_substAlgEquivRestrictScalars`, the same
+  over a base ring of the coefficients.
 * `TauCeti.LaurentSeries.substFormEquiv_mul`: the pullback along `φ ∘ ψ` is the pullback along `φ`
   followed by the pullback along `ψ`.
 * `TauCeti.LaurentSeries.substFormEquiv_add_apply_mul`: compatibility with products of forms,
@@ -125,6 +127,24 @@ theorem laurentSeriesAlgebraDerivation_substAlgEquiv (φ : FormalCoordinate R) (
       φ.derivativeUnit * LaurentSeries.substAlgEquiv φ (laurentSeriesAlgebraDerivation R f) := by
   rw [laurentSeriesAlgebraDerivation_apply, laurentSeriesAlgebraDerivation_apply,
     LaurentSeries.derivative_substAlgEquiv, val_derivativeUnit, mul_comm]
+
+section RestrictScalars
+
+-- The coefficientwise `k`-algebra structure on Laurent series, as in `CommAlgCat.laurentSeries`.
+attribute [local instance 1100] HahnSeries.instAlgebra
+
+variable (k : Type*) [CommRing k] [Algebra k R]
+
+/-- **Chain rule for substitution of a formal coordinate**, for the relative derivation `d/dX` over
+a base ring `k` of the coefficients: the derivative of `f (φ)` is `φ' f'(φ)`. -/
+theorem relativeLaurentSeriesDerivation_substAlgEquivRestrictScalars (φ : FormalCoordinate R)
+    (f : R⸨X⸩) :
+    relativeLaurentSeriesDerivation k R (LaurentSeries.substAlgEquivRestrictScalars k φ f) =
+      φ.derivativeUnit *
+        LaurentSeries.substAlgEquivRestrictScalars k φ (relativeLaurentSeriesDerivation k R f) := by
+  simpa using φ.laurentSeriesAlgebraDerivation_substAlgEquiv f
+
+end RestrictScalars
 
 /-- Derivatives of formal coordinates are natural in the coefficient ring. -/
 theorem map_derivativeUnit {S : Type*} [CommRing S] (σ : R →+* S) (φ : FormalCoordinate R) :

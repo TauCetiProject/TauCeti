@@ -76,41 +76,12 @@ namespace IsSl2Triple
 
 variable {K 𝔤 : Type*} [Field K] [LieRing 𝔤] [LieAlgebra K 𝔤] {h e f : 𝔤}
 
-omit [LieRing 𝔤] [LieAlgebra K 𝔤] in
-/-- Homomorphisms of algebras preserve `1/2`. -/
-private theorem map_invOf_two {B C : Type*} [CommRing B] [Algebra K B] [CommRing C] [Algebra K C]
-    [Invertible (2 : B)] [Invertible (2 : C)] (g : B →ₐ[K] C) : g ⅟(2 : B) = ⅟(2 : C) :=
-  (invOf_eq_right_inv (two_mul_map_invOf_two g)).symm
-
-omit [LieRing 𝔤] [LieAlgebra K 𝔤] in
-/-- The image of `1/2` in a `K`-algebra. -/
-private theorem algebraMap_inv_two [CharZero K] {B : Type*} [CommRing B] [Algebra K B]
-    [Invertible (2 : B)] : algebraMap K B (2 : K)⁻¹ = ⅟(2 : B) :=
-  (invOf_eq_right_inv (by rw [← map_ofNat (algebraMap K B) 2, ← map_mul,
-    mul_inv_cancel₀ two_ne_zero, map_one])).symm
-
 variable (t : IsSl2Triple h e f)
   (hρ : DirectSum.IsInternal fun j : ℤ ↦ (ad K 𝔤 ((2 : K)⁻¹ • h)).eigenspace (j : K))
   {B B' B'' : Type*} [CommRing B] [Algebra K B] [CommRing B'] [Algebra K B'] [CommRing B'']
   [Algebra K B'']
 
 include t
-
-include hρ in
-/-- The grading by the eigenvalues of `ad (h / 2)` forces `K` to have characteristic zero. -/
-theorem charZero_of_isInternal_eigenspace_ad_inv_two_smul : CharZero K :=
-  have : Nontrivial 𝔤 := ⟨h, 0, t.h_ne_zero⟩
-  charZero_of_isInternal_eigenspace hρ
-
-/-- The nilpositive element is an eigenvector of `ad (h / 2)` with eigenvalue `1`. -/
-theorem e_mem_eigenspace_ad_inv_two_smul [NeZero (2 : K)] :
-    e ∈ (ad K 𝔤 ((2 : K)⁻¹ • h)).eigenspace ((1 : ℤ) : K) := by
-  simp [t.lie_h_e_smul K, smul_smul, inv_mul_cancel₀ (two_ne_zero' K)]
-
-/-- The nilnegative element is an eigenvector of `ad (h / 2)` with eigenvalue `-1`. -/
-theorem f_mem_eigenspace_ad_inv_two_smul [NeZero (2 : K)] :
-    f ∈ (ad K 𝔤 ((2 : K)⁻¹ • h)).eigenspace ((-1 : ℤ) : K) := by
-  simp [t.lie_lie_smul_f K, smul_smul, inv_mul_cancel₀ (two_ne_zero' K)]
 
 /-- The graded pullback multiplies `1 ⊗ e` by `v`. -/
 theorem gradedPullback_one_tmul_e (σ : B →ₐ[K] B') (v : B'ˣ) :
@@ -135,18 +106,6 @@ theorem gradedPullback_mem_ker_ad_e (σ : B →ₐ[K] B') (v : B'ˣ) {q : B ⊗[
   rw [LinearMap.mem_ker, ad_apply] at hx ⊢
   rw [leibniz_lie, hx, lie_zero, add_zero, lie_smul, ← lie_skew e h, t.lie_h_e_smul K, smul_neg,
     smul_smul, inv_mul_cancel₀ two_ne_zero, one_smul, neg_lie, hx, neg_zero]
-
-omit t in
-/-- The graded pullback preserves the filtration by the eigenvalues of `ad h`. -/
-theorem _root_.TauCeti.gradedPullback_mem_baseChange_layer (σ : B →ₐ[K] B') (v : B'ˣ)
-    {i : ℤ} {z : B ⊗[K] 𝔤}
-    (hz : z ∈ ((LieFiltration.ofEigenspaceAd K h).layer i).baseChange B) :
-    gradedPullback hρ σ v z ∈ ((LieFiltration.ofEigenspaceAd K h).layer i).baseChange B' := by
-  refine gradedPullback_mem_baseChange hρ σ v (fun x hx ↦ ?_) hz
-  have hh : h ∈ (LieFiltration.ofEigenspaceAd K h).layer 0 :=
-    LieFiltration.eigenspace_ad_le_ofEigenspaceAd_layer h le_rfl (by simp)
-  rw [smul_lie]
-  simpa using Submodule.smul_mem _ (2 : K)⁻¹ ((LieFiltration.ofEigenspaceAd K h).lie_mem hh hx)
 
 /-! ### The pullback -/
 
@@ -228,43 +187,6 @@ section Gauge
 
 variable [CharZero K] [FiniteDimensional K 𝔤]
 
-omit [Invertible (2 : B')] [Invertible (2 : B'')] in
-/-- **Removing a multiple of `h` by a gauge transformation.** If `w` commutes with `1 ⊗ e`, then the
-exponential of `s e` carries the connection `δ + f + w - s h` to `δ + f + w - (δ s - s ^ 2) e`. -/
-theorem expGauge_smul_one_tmul_e (δ : Derivation K B B) (s : B) {w : B ⊗[K] 𝔤}
-    (hw : w ∈ (ad K 𝔤 e).ker.baseChange B) :
-    (Lie.Derivation.ofDerivation 𝔤 δ).expGauge (s • 1 ⊗ₜ e) (1 ⊗ₜ f + w - s • 1 ⊗ₜ h) =
-      1 ⊗ₜ f + w - (δ s - s ^ 2) • 1 ⊗ₜ e := by
-  have hew : ⁅(1 : B) ⊗ₜ[K] e, w⁆ = 0 := ExtendScalars.mem_baseChange_ker_ad_iff.1 hw
-  have hnil : IsNilpotent (ad K (B ⊗[K] 𝔤) (s • 1 ⊗ₜ e)) :=
-    t.isNilpotent_ad_of_mem_baseChange_layer_two (Submodule.smul_mem _ _
-      (Submodule.tmul_mem_baseChange_of_mem 1 t.e_mem_ofEigenspaceAd_layer_two))
-  have hef : ⁅(1 : B) ⊗ₜ[K] e, (1 : B) ⊗ₜ[K] f⁆ = 1 ⊗ₜ h := by
-    rw [ExtendScalars.bracket_tmul, one_mul, t.lie_e_f]
-  have heh : ⁅(1 : B) ⊗ₜ[K] e, (1 : B) ⊗ₜ[K] h⁆ = -((2 : B) • 1 ⊗ₜ e) := by
-    rw [ExtendScalars.bracket_tmul, one_mul, ← lie_skew, t.lie_h_e_nsmul, TensorProduct.tmul_neg,
-      TensorProduct.tmul_smul, two_smul, two_smul]
-  have hD : Lie.Derivation.ofDerivation 𝔤 δ (s • 1 ⊗ₜ e) = δ s • 1 ⊗ₜ e := by
-    simp [TensorProduct.smul_tmul']
-  -- The first two terms of the series; the others vanish.
-  have hu : ⁅s • (1 : B) ⊗ₜ[K] e, 1 ⊗ₜ f + w - s • 1 ⊗ₜ h⁆ -
-      Lie.Derivation.ofDerivation 𝔤 δ (s • 1 ⊗ₜ e) =
-        s • 1 ⊗ₜ h + (2 * s ^ 2 - δ s) • 1 ⊗ₜ e := by
-    simp only [hD, smul_lie, lie_sub, lie_add, lie_smul, hef, hew, heh]
-    module
-  have hu' : ⁅s • (1 : B) ⊗ₜ[K] e, s • 1 ⊗ₜ h + (2 * s ^ 2 - δ s) • (1 : B) ⊗ₜ[K] e⁆ =
-      (2 : K) • (-s ^ 2) • 1 ⊗ₜ e := by
-    simp only [smul_lie, lie_add, lie_smul, heh, lie_self, two_smul K]
-    module
-  have h2 : algebraMap ℚ K ((1 + 1).factorial : ℚ)⁻¹ = (2 : K)⁻¹ := by simp
-  rw [LieDerivation.expGauge_eq_sum_of_pow_apply_eq_zero _ (N := 2) hnil
-    (by rw [hu, pow_two, mul_apply_eq_comp, ad_apply, ad_apply, hu']; simp), hu,
-    Finset.sum_range_succ, Finset.sum_range_one, pow_zero, pow_one, ad_apply, hu', h2,
-    inv_smul_smul₀ two_ne_zero]
-  simp only [zero_add, Nat.factorial_one, Nat.cast_one, inv_one, map_one, one_smul,
-    one_apply_eq_self]
-  module
-
 /-- **The gauge transformation of the pullback of a canonical representative.** For
 `q ∈ B ⊗ ker (ad e)` and `c = δ' v / v`, the exponential of `(c / 2) e` carries the rescaled
 pullback `δ' + f + v v^ρ(σ(q)) - c ρ` of `δ + f + q` to `δ' + f + q^σ`. -/
@@ -277,10 +199,10 @@ theorem expGauge_connectionPullback_one_tmul_f_add (σ : B →ₐ[K] B') (v : B'
   have hmem := Submodule.smul_mem _ (v : B') (t.gradedPullback_mem_ker_ad_e hρ σ v hq)
   have hhalf : δ'.logDeriv (.ofMul v) • (1 : B') ⊗ₜ[K] ((2 : K)⁻¹ • h) =
       (⅟(2 : B') * δ'.logDeriv (.ofMul v)) • 1 ⊗ₜ h := by
-    rw [TensorProduct.tmul_smul, ← algebraMap_smul B' (2 : K)⁻¹, algebraMap_inv_two, smul_smul,
+    rw [TensorProduct.tmul_smul, ← algebraMap_smul B' (2 : K)⁻¹, map_inv_two, smul_smul,
       mul_comm]
   have h2 : δ' ⅟(2 : B') = 0 := by
-    rw [← algebraMap_inv_two (K := K), Derivation.map_algebraMap]
+    rw [← map_inv_two (algebraMap K B'), Derivation.map_algebraMap]
   rw [t.connectionPullback_one_tmul_f_add, hhalf, t.expGauge_smul_one_tmul_e δ' _ hmem,
     operPullback_def, Derivation.schwarzian_def, Derivation.leibniz, h2, smul_zero, add_zero,
     smul_eq_mul, add_sub_assoc]

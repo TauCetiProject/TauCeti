@@ -12,6 +12,7 @@ public import TauCeti.LinearAlgebra.Eigenspace.Semisimple
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import Mathlib.Order.Int.LeastGreatest
 import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
+import TauCeti.Algebra.Lie.AdjointAction.GradingAut
 import TauCeti.Algebra.Lie.Sl2.BaseChange
 import TauCeti.LinearAlgebra.Eigenspace.BaseChange
 import TauCeti.LinearAlgebra.Eigenspace.Separation
@@ -73,6 +74,10 @@ itself need not generate the ambient `L`.
   internal direct sum of the eigenspaces at the *integers*.
 * `TauCeti.isInternal_eigenspace_toEnd_inv_two_smul`: if `h` has no odd eigenvalues, the module is
   also the internal direct sum of the eigenspaces of `h / 2` at the integers.
+* `IsSl2Triple.charZero_of_isInternal_eigenspace_ad_inv_two_smul`: such a grading of the Lie algebra
+  itself forces characteristic zero. The elements `e` and `f` have degrees `1` and `-1`
+  (`IsSl2Triple.e_mem_eigenspace_ad_inv_two_smul`,
+  `IsSl2Triple.f_mem_eigenspace_ad_inv_two_smul`).
 * `IsSl2Triple.exists_pos_weight_of_span_eq_top`: if a module over a characteristic-zero domain is
   spanned by `h`-eigenvectors whose nonzero vectors have integral weights bounded below and `h`
   acts nontrivially, then some nonzero generator has strictly positive weight.
@@ -383,7 +388,30 @@ end TauCeti
 
 namespace IsSl2Triple
 
-open LieModule
+open LieAlgebra LieModule
+
+section HalfGrading
+
+variable {K L : Type*} [Field K] [LieRing L] [LieAlgebra K L] {h e f : L}
+
+/-- The grading by the eigenvalues of `ad (h / 2)` forces `K` to have characteristic zero. -/
+theorem charZero_of_isInternal_eigenspace_ad_inv_two_smul (t : IsSl2Triple h e f)
+    (hρ : DirectSum.IsInternal fun j : ℤ ↦ (ad K L ((2 : K)⁻¹ • h)).eigenspace (j : K)) :
+    CharZero K :=
+  have : Nontrivial L := ⟨h, 0, t.h_ne_zero⟩
+  TauCeti.charZero_of_isInternal_eigenspace hρ
+
+/-- The nilpositive element is an eigenvector of `ad (h / 2)` with eigenvalue `1`. -/
+theorem e_mem_eigenspace_ad_inv_two_smul [NeZero (2 : K)] (t : IsSl2Triple h e f) :
+    e ∈ (ad K L ((2 : K)⁻¹ • h)).eigenspace ((1 : ℤ) : K) := by
+  simp [t.lie_h_e_smul K, smul_smul, inv_mul_cancel₀ (two_ne_zero' K)]
+
+/-- The nilnegative element is an eigenvector of `ad (h / 2)` with eigenvalue `-1`. -/
+theorem f_mem_eigenspace_ad_inv_two_smul [NeZero (2 : K)] (t : IsSl2Triple h e f) :
+    f ∈ (ad K L ((2 : K)⁻¹ • h)).eigenspace ((-1 : ℤ) : K) := by
+  simp [t.lie_lie_smul_f K, smul_smul, inv_mul_cancel₀ (two_ne_zero' K)]
+
+end HalfGrading
 
 section Field
 
