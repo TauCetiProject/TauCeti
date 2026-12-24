@@ -8,6 +8,7 @@ module
 public import Mathlib.Probability.Distributions.Gaussian.Real
 public import Mathlib.Probability.ProductMeasure
 public import TauCeti.InformationTheory.Hellinger.Basic
+import TauCeti.Analysis.SpecialFunctions.Exp.CenteredBound
 import TauCeti.InformationTheory.Hellinger.Pi
 import TauCeti.Probability.Distributions.Gaussian.PDF
 
@@ -185,27 +186,23 @@ theorem sq_sub_le_mul_of_le_hellingerAffinity_gaussianReal {α : ℝ} (hα : 0 <
       · rw [mutuallySingular_dirac_iff, Measure.dirac_apply' _ (measurableSet_singleton _),
           Set.indicator_of_notMem (by simpa using hab.symm)]
 
-/-- The variance factor `√(2√w/(1 + w))` of the affinity of a law of unit variance and a law of
-variance `w` is at most `exp (-(w - 1)² / (4 (1 + w)²))`. -/
-private theorem sqrt_two_mul_sqrt_div_le_exp {w : ℝ} (hw : 0 ≤ w) :
-    √(2 * √w / (1 + w)) ≤ Real.exp (-(w - 1) ^ 2 / (4 * (1 + w) ^ 2)) := by
-  obtain ⟨s, hs, rfl⟩ : ∃ s : ℝ, 0 ≤ s ∧ s ^ 2 = w := ⟨√w, Real.sqrt_nonneg w, Real.sq_sqrt hw⟩
-  rw [Real.sqrt_sq hs, Real.sqrt_le_left (Real.exp_pos _).le, ← Real.exp_natCast_mul]
-  refine le_trans ?_ (Real.add_one_le_exp _)
-  have h : 0 < 1 + s ^ 2 := by positivity
-  rw [Nat.cast_ofNat, show 2 * (-(s ^ 2 - 1) ^ 2 / (4 * (1 + s ^ 2) ^ 2)) + 1 =
-    (2 * (1 + s ^ 2) ^ 2 - (s ^ 2 - 1) ^ 2) / (2 * (1 + s ^ 2) ^ 2) by field_simp; ring,
-    div_le_div_iff₀ h (by positivity)]
-  nlinarith [mul_nonneg h.le (mul_nonneg (sq_nonneg (s - 1)) (sq_nonneg (s - 1)))]
-
 /-- The Hellinger affinity of `N(a, 1)` and `N(b, w)` is at most
 `exp (-(w - 1)² / (4 (1 + w)²))`, whatever the means. -/
 theorem hellingerAffinity_gaussianReal_one_le_exp (a b : ℝ) (w : ℝ≥0) :
     hellingerAffinity (gaussianReal a 1) (gaussianReal b w) ≤
       Real.exp (-((w : ℝ) - 1) ^ 2 / (4 * (1 + w) ^ 2)) := by
   refine (hellingerAffinity_gaussianReal_gaussianReal_le_sqrt a b (.inl one_ne_zero)).trans ?_
-  rw [NNReal.coe_one, one_mul]
-  exact sqrt_two_mul_sqrt_div_le_exp w.coe_nonneg
+  have hw : 0 < 1 + (w : ℝ) := by positivity
+  -- The variance factor is `√(2 √(ε (1 - ε)))` for `ε = 1 / (1 + w)`.
+  have h : 2 * √((1 : ℝ≥0) * w : ℝ) / ((1 : ℝ≥0) + w) =
+      2 * √(1 / (1 + (w : ℝ)) * (1 - 1 / (1 + w))) := by
+    rw [show 1 / (1 + (w : ℝ)) * (1 - 1 / (1 + w)) = w / (1 + w) ^ 2 by field_simp; ring,
+      Real.sqrt_div' _ (by positivity), Real.sqrt_sq hw.le, NNReal.coe_one, one_mul, mul_div_assoc]
+  rw [h, Real.sqrt_le_left (Real.exp_pos _).le, ← Real.exp_natCast_mul]
+  refine (Real.two_mul_sqrt_mul_one_sub_le_exp _).trans_eq (congrArg Real.exp ?_)
+  push_cast
+  field_simp
+  ring
 
 /-- The squared Hellinger distance of `N(a, 1)` and `N(b, w)` is at most
 `2 (w - 1)² + (a - b)² / 2`. -/

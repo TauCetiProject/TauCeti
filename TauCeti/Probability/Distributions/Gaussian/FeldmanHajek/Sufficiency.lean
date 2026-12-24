@@ -10,9 +10,8 @@ public import TauCeti.Analysis.InnerProductSpace.HilbertSchmidt.Basic
 public import TauCeti.Analysis.InnerProductSpace.SqrtRange
 public import TauCeti.Probability.Moments.CenteredCovariance
 import TauCeti.Analysis.InnerProductSpace.DouglasFactorization
-import TauCeti.Analysis.InnerProductSpace.HilbertSchmidt.Columns
-import TauCeti.Analysis.InnerProductSpace.Orthonormal.Basic
-import TauCeti.Analysis.InnerProductSpace.Spectrum
+import TauCeti.Analysis.InnerProductSpace.HilbertSchmidt.Parseval
+import TauCeti.Analysis.InnerProductSpace.HilbertSchmidt.Symmetric
 import TauCeti.Analysis.OperatorIdeal.Family.TraceClass.Positive
 import TauCeti.Probability.Distributions.Gaussian.InfinitePi
 import TauCeti.Probability.Distributions.Gaussian.VectorSeries
@@ -46,64 +45,15 @@ open scoped RealInnerProductSpace NNReal ENNReal
 
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
 
-/-- A Hilbert–Schmidt symmetric operator `T` on a separable Hilbert space, with `1 + T` positive
-on nonzero vectors, is diagonal in an orthonormal basis padded by zeros to a sequence `eₙ`: the
-eigenvalues `tₙ` are square summable, `1 + tₙ > 0`, and Parseval's identity holds for `eₙ`. The
-values of any Hilbert–Schmidt operator `R` at the `eₙ` are square summable. -/
-private theorem exists_eigensequence [TopologicalSpace.SeparableSpace H] {T : H →L[ℝ] H}
-    (hT : (T : H →ₗ[ℝ] H).IsSymmetric) {ι : Type*} {b : HilbertBasis ι ℝ H}
-    (hHS : T.hilbertSchmidtEnergy b ≠ ∞) (hpos : ∀ x, x ≠ 0 → 0 < ⟪T x, x⟫ + ‖x‖ ^ 2)
-    {R : H →L[ℝ] H} (hR : R.hilbertSchmidtEnergy b ≠ ∞) :
-    ∃ (e : ℕ → H) (t : ℕ → ℝ), (∀ n, T (e n) = t n • e n) ∧ (∀ n, 0 < 1 + t n) ∧
-      (Summable fun n ↦ t n ^ 2) ∧ (Summable fun n ↦ ‖R (e n)‖ ^ 2) ∧
-        ∀ x y, HasSum (fun n ↦ ⟪x, e n⟫ * ⟪e n, y⟫) ⟪x, y⟫ := by
-  obtain ⟨s, c, lam, hcs, hc⟩ := exists_hilbertBasis_forall_hasEigenvector
-    (isCompactOperator_of_hilbertSchmidtEnergy_ne_top hHS) hT
-  have hc (i : s) : T (c i) = lam i • c i := by
-    rw [hcs]
-    exact Module.End.mem_eigenspace_iff.1 (hc i).1
-  have : Countable s := c.orthonormal.countable_of_separableSpace
-  obtain ⟨f, hf⟩ := exists_injective_nat s
-  have hc1 (i : s) : ‖c i‖ = 1 := c.orthonormal.1 i
-  -- Extend the basis and the eigenvalues by zero along an injection of the index set into `ℕ`.
-  let e : ℕ → H := Function.extend f c 0
-  let t : ℕ → ℝ := Function.extend f lam 0
-  have he (i : s) : e (f i) = c i := hf.extend_apply _ _ i
-  have ht (i : s) : t (f i) = lam i := hf.extend_apply _ _ i
-  have he0 {n : ℕ} (hn : n ∉ Set.range f) : e n = 0 := Function.extend_apply' _ _ _ hn
-  have ht0 {n : ℕ} (hn : n ∉ Set.range f) : t n = 0 := Function.extend_apply' _ _ _ hn
-  refine ⟨e, t, fun n ↦ ?_, fun n ↦ ?_, ?_, ?_, fun x y ↦ ?_⟩
-  · by_cases hn : n ∈ Set.range f
-    · obtain ⟨i, rfl⟩ := hn
-      rw [he, ht, hc]
-    · rw [he0 hn, map_zero, smul_zero]
-  · by_cases hn : n ∈ Set.range f
-    · obtain ⟨i, rfl⟩ := hn
-      have h := hpos (c i) (c.orthonormal.ne_zero i)
-      rwa [hc, real_inner_smul_left, real_inner_self_eq_norm_sq, hc1, one_pow, mul_one, ← ht,
-        add_comm] at h
-    · rw [ht0 hn, add_zero]
-      exact one_pos
-  · refine (hf.summable_iff fun n hn ↦ by rw [ht0 hn, zero_pow two_ne_zero]).1 ?_
-    rw [T.hilbertSchmidtEnergy_indep b c, hilbertSchmidtEnergy_ne_top_iff_summable] at hHS
-    refine hHS.congr fun i ↦ ?_
-    simp [ht, hc, norm_smul, hc1]
-  · refine (hf.summable_iff fun n hn ↦ by rw [he0 hn]; simp).1 ?_
-    rw [R.hilbertSchmidtEnergy_indep b c, hilbertSchmidtEnergy_ne_top_iff_summable] at hR
-    exact hR.congr fun i ↦ by rw [Function.comp_apply, he]
-  · refine (hf.hasSum_iff fun n hn ↦ by rw [he0 hn]; simp).1 ?_
-    simpa only [Function.comp_def, he] using c.hasSum_inner_mul_inner x y
-
 namespace ProbabilityTheory.IsGaussian
 
 variable [SecondCountableTopology H] [MeasurableSpace H] [BorelSpace H]
 
-/-- **Two Gaussian measures as laws of one random series.** Let `R` be a self-adjoint operator and
-`T` an operator that is diagonal in the sequence `eₙ` with eigenvalues `tₙ` as in
-`exists_eigensequence`. If `μ` has covariance form `‖R h‖²` and `ν` has covariance form
-`‖R h‖² + ⟪T R h, R h⟫`, and the difference of the means is `R d`, then `μ` and `ν` are the laws of
-`m₁ + ∑ xₙ R eₙ` under independent coordinates of laws `N(0, 1)` and `N(-⟪d, eₙ⟫, 1 + tₙ)`, and
-`μ` and `ν` are equivalent. -/
+/-- **Equivalence in an eigensequence.** Let `R` be a self-adjoint operator, and let `T` be an
+operator with `T eₙ = tₙ eₙ` for a sequence `eₙ` that satisfies Parseval's identity, where
+`1 + tₙ > 0`, `∑ tₙ² < ∞` and `∑ ‖R eₙ‖² < ∞`. If the Gaussian measure `μ` has covariance form
+`‖R h‖²`, the Gaussian measure `ν` has covariance form `‖R h‖² + ⟪T R h, R h⟫`, and the difference
+of their means is `R d`, then `μ` and `ν` are equivalent. -/
 private theorem equivalent_of_eigensequence {μ ν : Measure H} [IsGaussian μ]
     [IsGaussian ν] {R T : H →L[ℝ] H} (hR : adjoint R = R)
     {e : ℕ → H} {t : ℕ → ℝ} (he : ∀ n, T (e n) = t n • e n) (ht : ∀ n, 0 < 1 + t n)
@@ -183,9 +133,19 @@ theorem equivalent_of_hilbertSchmidtEnergy_ne_top {μ ν : Measure H} [IsGaussia
   have hT : (T : H →ₗ[ℝ] H).IsSymmetric :=
     isSelfAdjoint_iff_isSymmetric.1 ((IsSelfAdjoint.mul_star_self S).sub
       (isSelfAdjoint_starProjection _))
-  obtain ⟨e, t, he, ht, hts, hRe, hpars⟩ := exists_eigensequence hT hHS
-    (fun x hx ↦ by simpa only [RCLike.re_to_real] using
-      re_inner_comp_adjoint_sub_starProjection_add_sq_norm_pos hS hrange hx) hR₁HS
+  obtain ⟨e, t, he, -, hn, hts, hpars⟩ := hT.exists_seq_apply_eq_smul_and_summable_sq hHS
+  have ht (n : ℕ) : 0 < 1 + t n := by
+    rcases hn n with h1 | ⟨-, h0⟩
+    · have h := re_inner_comp_adjoint_sub_starProjection_add_sq_norm_pos hS hrange
+        (norm_ne_zero_iff.1 (h1.trans_ne one_ne_zero))
+      rwa [RCLike.re_to_real, he, RCLike.ofReal_real_eq_id, id_eq, real_inner_smul_left,
+        real_inner_self_eq_norm_sq, h1, one_pow, mul_one, add_comm] at h
+    · rw [h0, add_zero]
+      exact one_pos
+  have hRe : Summable fun n ↦ ‖R₁ (e n)‖ ^ 2 :=
+    (R₁.hasSum_sq_norm_apply_of_hasSum_sq_norm_inner b hR₁HS fun x ↦ by
+      simpa only [real_inner_comm x (e _), ← sq, real_inner_self_eq_norm_sq, Real.norm_eq_abs,
+        sq_abs] using hpars x x).summable
   refine equivalent_of_eigensequence hR₁ he ht hts hRe hpars (hcov μ)
     (fun h ↦ (hcov ν h).trans ?_) hd
   simpa only [hR₁, hR₂, RCLike.re_to_real] using sq_norm_adjoint_apply_of_eq_comp hS h

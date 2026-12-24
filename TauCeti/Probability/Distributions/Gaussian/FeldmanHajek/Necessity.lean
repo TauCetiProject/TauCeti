@@ -137,11 +137,11 @@ end Marginal
 
 /-! ### The Hilbert–Schmidt condition -/
 
-/-- **The diagonal estimate.** Let `R₂ = R₁ S`, where `R₁` and `R₂` are the square roots of the
-covariances of the Gaussian measures `μ` and `ν`. If `u₁, …, u_N` is an orthonormal family in the
-range of `R₁` that diagonalizes `S S† - P`, `P` the orthogonal projection onto `(ker R₁)ᗮ`, then
-`∑ |⟪(S S† - P) uₖ, uₖ⟫|²` is at most a constant that depends on the affinity of `μ` and `ν` and on
-`‖S‖` only. -/
+/-- **The diagonal estimate.** Let `μ` and `ν` be Gaussian measures that are not mutually singular,
+and let `R₂ = R₁ S`, where `R₁` and `R₂` are the square roots of their covariances. If `u₁, …, u_N`
+is an orthonormal family in the range of `R₁` that diagonalizes `S S† - P`, `P` the orthogonal
+projection onto `(ker R₁)ᗮ`, then `∑ |⟪(S S† - P) uₖ, uₖ⟫|²` is at most a constant that depends on
+the affinity of `μ` and `ν` and on `‖S‖` only. -/
 private theorem sum_sq_norm_inner_le {μ ν : Measure H} [IsGaussian μ] [IsGaussian ν] (h : ¬ μ ⟂ₘ ν)
     {S : H →L[ℝ] H} (hS : cfc Real.sqrt (centeredCovariance ν id) =
       cfc Real.sqrt (centeredCovariance μ id) ∘L S)

@@ -8,10 +8,12 @@ module
 public import Mathlib.Probability.Distributions.Gaussian.Basic
 public import Mathlib.Probability.Moments.CovarianceBilin
 public import Mathlib.Probability.ProductMeasure
+import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
 import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.Probability.Distributions.Gaussian.CharFun
 import TauCeti.Analysis.InnerProductSpace.OrthogonalFamily
+import TauCeti.MeasureTheory.Measure.CharacteristicFunction.LocallyUniform
 import TauCeti.Probability.Distributions.Gaussian.InfinitePi
 import TauCeti.Probability.Distributions.Gaussian.Sum.Real
 import TauCeti.Probability.Independence.InfinitePi
@@ -105,20 +107,13 @@ private theorem integral_exp_inner_add_sum_smul (d : ι → ℝ) (w : ι → ℝ
     (measurePreserving_eval_infinitePi (fun i ↦ gaussianReal (d i) (w i)) i).hasLaw
   have hs := (hi.restrict F).hasLaw_sum_mul_gaussianReal (fun i _ ↦ hlaw i)
     fun i ↦ ⟪h, v i⟫
-  have hcf := congrArg (fun κ ↦ charFun κ 1) hs.map_eq
-  rw [charFun_gaussianReal, charFun_apply_real, integral_map hs.aemeasurable (by fun_prop)]
-    at hcf
-  have hexp (x : ι → ℝ) : Complex.exp (⟪a + ∑ i ∈ F, x i • v i, h⟫ * Complex.I) =
-      Complex.exp (⟪h, a⟫ * Complex.I) *
-        Complex.exp ((1 : ℝ) * (∑ i ∈ F, ⟪h, v i⟫ * x i : ℝ) * Complex.I) := by
-    rw [← Complex.exp_add, real_inner_comm, inner_add_right, inner_sum]
-    simp_rw [real_inner_smul_right, mul_comm (⟪h, v _⟫)]
-    push_cast
-    ring_nf
-  simp_rw [hexp]
-  rw [integral_const_mul, hcf, ← Complex.exp_add]
-  congr 1
-  simp_rw [mul_comm (d _)]
+  have hmgf := complexMGF_gaussianReal (gaussianReal_const_add hs ⟪h, a⟫) Complex.I
+  have hinner (x : ι → ℝ) : ⟪a + ∑ i ∈ F, x i • v i, h⟫ = ⟪h, a⟫ + ∑ i ∈ F, ⟪h, v i⟫ * x i := by
+    rw [real_inner_comm, inner_add_right, inner_sum]
+    simp_rw [real_inner_smul_right, mul_comm]
+  simp_rw [hinner, mul_comm _ Complex.I]
+  refine hmgf.trans (congrArg Complex.exp ?_)
+  simp_rw [Complex.I_sq, mul_comm (d _)]
   push_cast
   simp only [Real.norm_eq_abs, ← Complex.ofReal_pow, sq_abs]
   ring
@@ -149,23 +144,24 @@ theorem infinitePi_map_const_add_eq (ν : Measure H) [IsGaussian ν] {d : ι →
       (hlim.mono fun _ hx ↦ hx.const_add a)
   have : IsProbabilityMeasure (ρ.map fun x ↦ a + Φ x) :=
     (Measure.isProbabilityMeasure_map_iff hΦ).2 inferInstance
+  have hconv := tendstoInDistribution_of_ae_tendsto (fun n ↦ (hsm n).aemeasurable) hΦ
+    (hlim.mono fun _ hx ↦ hx.const_add a)
   refine Measure.ext_of_charFun (funext fun h ↦ ?_)
-  rw [charFun_eq' (μ := ν), charFun_apply, integral_map hΦ (by fun_prop)]
+  rw [charFun_eq' (μ := ν)]
   -- Both sides are the limit of the characteristic functions of the partial sums.
-  refine tendsto_nhds_unique (f := fun n ↦
-    ∫ x, Complex.exp (⟪a + ∑ i ∈ S n, x i • v i, h⟫ * Complex.I) ∂ρ) (l := atTop) ?_ ?_
-  · refine tendsto_integral_of_dominated_convergence (fun _ ↦ 1)
-      (fun n ↦ by have := hsm n; exact Measurable.aestronglyMeasurable (by fun_prop))
-      (integrable_const 1) (fun n ↦ .of_forall fun x ↦ (Complex.norm_exp_ofReal_mul_I _).le) ?_
-    filter_upwards [hlim] with x hx
-    exact ((Complex.continuous_exp.comp (by fun_prop : Continuous fun y : H ↦
-      (⟪a + y, h⟫ : ℂ) * Complex.I)).tendsto (Φ x)).comp hx
-  · simp_rw [ρ, TauCeti.integral_exp_inner_add_sum_smul]
-    have h1 := ((hmean h).comp hS).const_add ⟪h, a⟫
-    rw [← inner_add_right, add_sub_cancel] at h1
-    have h2 := (hcov h).comp hS
-    exact (Complex.continuous_exp.tendsto _).comp
-      ((((Complex.continuous_ofReal.tendsto _).comp h1).mul_const Complex.I).sub
-        (((Complex.continuous_ofReal.tendsto _).comp h2).div_const 2))
+  refine tendsto_nhds_unique
+    (TauCeti.tendsto_charFun_apply_of_tendsto hconv.tendsto (tendsto_const_nhds (x := h))) ?_
+  have hcf (n : ℕ) : charFun (ρ.map fun x ↦ a + ∑ i ∈ S n, x i • v i) h =
+      Complex.exp ((⟪h, a⟫ + ∑ i ∈ S n, d i * ⟪h, v i⟫ : ℝ) * Complex.I -
+        (∑ i ∈ S n, w i * ⟪h, v i⟫ ^ 2 : ℝ) / 2) := by
+    rw [charFun_apply, integral_map (hsm n).aemeasurable (by fun_prop),
+      TauCeti.integral_exp_inner_add_sum_smul]
+  simp_rw [Measure.coe_toProbabilityMeasure, hcf]
+  have h1 := ((hmean h).comp hS).const_add ⟪h, a⟫
+  rw [← inner_add_right, add_sub_cancel] at h1
+  have h2 := (hcov h).comp hS
+  exact (Complex.continuous_exp.tendsto _).comp
+    ((((Complex.continuous_ofReal.tendsto _).comp h1).mul_const Complex.I).sub
+      (((Complex.continuous_ofReal.tendsto _).comp h2).div_const 2))
 
 end ProbabilityTheory.IsGaussian
