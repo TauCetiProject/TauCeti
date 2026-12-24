@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Group.Pointwise
 
 /-!
-# Pointwise sums with closed balls in seminormed groups
+# Pointwise sums and image diameters in seminormed groups
 
 A point lies outside `s + closedBall 0 r` whenever the closed ball of radius `r` around it misses
 `s`. This locates the support of a convolution with a kernel supported in `closedBall 0 r`.
@@ -23,6 +23,10 @@ frequencies in a ball and a function with frequencies in an annulus.
 
 ## Main declarations
 
+* `TauCeti.ediam_image_mul_le` and `TauCeti.ediam_image_add_le` bound the oscillation of a product
+  or sum by the sum of the oscillations.
+* `TauCeti.sum_ediam_image_mul_le` and `TauCeti.sum_ediam_image_add_le` sum these bounds over a
+  finite family of sets.
 * `TauCeti.notMem_add_closedBall_zero_of_disjoint`: a point whose closed `r`-ball misses `s` is
   not in `s + closedBall 0 r`.
 * `TauCeti.closedBall_zero_add_diff_ball_subset`: the sum of a closed ball about `0` and an
@@ -66,5 +70,24 @@ theorem sub_mem_cthickening {E : Type*} [SeminormedAddCommGroup E] {s : Set E} {
   refine mem_cthickening_of_dist_le _ x _ _ hx ?_
   rw [dist_eq_norm, sub_sub_cancel_left, norm_neg]
   exact mem_closedBall_zero_iff.1 ht
+
+/-- The oscillation of a product on a set is at most the sum of the two oscillations. -/
+@[to_additive /-- The oscillation of a sum on a set is at most the sum of the two oscillations. -/]
+theorem ediam_image_mul_le {α E : Type*} [SeminormedCommGroup E] (F G : α → E) (s : Set α) :
+    ediam ((F * G) '' s) ≤ ediam (F '' s) + ediam (G '' s) := by
+  refine le_trans (ediam_mono ?_) (ediam_mul_le (F '' s) (G '' s))
+  rintro _ ⟨x, hx, rfl⟩
+  exact Set.mul_mem_mul (mem_image_of_mem F hx) (mem_image_of_mem G hx)
+
+/-- Over a finite family of sets, the sum of oscillations of a product is bounded by the
+sum of the oscillations of both factors. -/
+@[to_additive /-- The sum of oscillations over a finite family of sets is subadditive in the
+function. -/]
+theorem sum_ediam_image_mul_le {α ι E : Type*} [SeminormedCommGroup E]
+    (F G : α → E) (s : Finset ι) (A : ι → Set α) :
+    ∑ i ∈ s, ediam ((F * G) '' A i) ≤
+      (∑ i ∈ s, ediam (F '' A i)) + ∑ i ∈ s, ediam (G '' A i) := by
+  rw [← Finset.sum_add_distrib]
+  exact Finset.sum_le_sum fun _ _ ↦ ediam_image_mul_le F G _
 
 end TauCeti
