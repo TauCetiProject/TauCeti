@@ -79,8 +79,8 @@ theorem _root_.MDifferentiable.cuspTransform {f : ℍ → ℂ} (hf : MDifferenti
   have hA : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) (fun z : ℍ ↦ A • z) := by
     simpa only [mapGL_smul] using mdifferentiable_smul (g := mapGL ℝ A) (by simp)
   rw [funext (cuspTransform_apply k A f)]
-  exact (hf.comp hA).div (hd.pow _) fun z ↦
-    pow_ne_zero _ (sqrt_eq_zero_iff.not.mpr (denom_ne_zero _ z))
+  refine (hf.comp hA).div (hd.pow _) fun z ↦ pow_ne_zero _ ?_
+  simpa only [ModularGroup.denom_apply] using sqrt_denom_ne_zero A z
 
 /-- The norm of the principal-branch transform is the branch-free cusp quotient. -/
 theorem norm_cuspTransform (k : ℕ) (A : SL(2, ℤ)) (f : ℍ → ℂ) (z : ℍ) :
@@ -149,7 +149,8 @@ private theorem exists_cusp_multiplier (A γ : SL(2, ℤ)) (hγ : γ ∈ Gamma0 
       continuous_sqrt_ofReal_mul_add (B 1 0) (B 1 1)
   have hUcont : Continuous U :=
     (((mdifferentiable_thetaAutomorphy γ).continuous.comp (continuous_const_smul A)).mul
-      (hcont A)).div (hcont (γ * A)) fun z ↦ sqrt_eq_zero_iff.not.mpr (denom_ne_zero _ z)
+      (hcont A)).div (hcont (γ * A)) fun z ↦ by
+        simpa only [D, ModularGroup.denom_apply] using sqrt_denom_ne_zero (γ * A) z
   refine ⟨U UpperHalfPlane.I, hU _, fun z ↦ ?_⟩
   exact isPreconnected_univ.constant_of_mapsTo
     (Polynomial.nthRootsFinset 4 (1 : ℂ)).finite_toSet.isDiscrete hUcont.continuousOn
@@ -179,7 +180,8 @@ theorem exists_cuspTransform_mul_left_eq_smul_of_apply_smul (k : ℕ) {γ : SL(2
   funext z
   rw [Pi.smul_apply, smul_eq_mul, cuspTransform_apply, mul_smul, hf, cuspTransform_apply,
     ← hu' z, div_pow, mul_pow]
-  have hD : Complex.sqrt (denom A z) ≠ 0 := sqrt_eq_zero_iff.not.mpr (denom_ne_zero _ z)
+  have hD : Complex.sqrt (denom A z) ≠ 0 := by
+    simpa only [ModularGroup.denom_apply] using sqrt_denom_ne_zero A z
   field_simp
 
 /-- The law on `Γ` suffices to compare transforms for representatives related by `±Γ`,
@@ -278,8 +280,8 @@ theorem cuspPhase_eq_iff (k : ℕ) (hΓ : Γ ≤ Gamma0 4) (A : SL(2, ℤ)) (r :
   apply hζ.pow_inj (cuspPhase k hΓ A).isLt r.isLt
   refine mul_right_cancel₀ ?_ h
   rw [cuspTransform_apply, thetaPow_apply]
-  exact div_ne_zero (pow_ne_zero _ (jacobiTheta_two_mul_ne_zero _))
-    (pow_ne_zero _ (sqrt_eq_zero_iff.not.mpr (denom_ne_zero _ z)))
+  refine div_ne_zero (pow_ne_zero _ (jacobiTheta_two_mul_ne_zero _)) (pow_ne_zero _ ?_)
+  simpa only [ModularGroup.denom_apply] using sqrt_denom_ne_zero A z
 
 /-- The phase numerator in weight `k + 1/2` is `2k+1` times the weight-`1/2` numerator
 modulo four. -/
