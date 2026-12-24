@@ -9,6 +9,8 @@ public import Mathlib.Order.Filter.Germ.Basic
 public import Mathlib.Topology.Compactification.StoneCech
 public import Mathlib.Topology.Sheaves.Functors
 public import Mathlib.Topology.Sheaves.LocalPredicate
+import TauCeti.Order.Filter.Germ
+import TauCeti.Topology.Compactification.StoneCech
 
 /-!
 # Stalks of a product family on the space of ultrafilters
@@ -41,17 +43,7 @@ open CategoryTheory TopologicalSpace Filter Topology
 
 universe u v
 
-/-- The neighbourhoods of an ultrafilter `U` pull back along `pure` to `U` itself. -/
-theorem Ultrafilter.comap_pure_nhds {I : Type*} (U : Ultrafilter I) :
-    Filter.comap (pure : I → Ultrafilter I) (𝓝 U) = (U : Filter I) :=
-  le_antisymm (ultrafilter_comap_pure_nhds U) U.tendsto_pure_self.le_comap
-
 namespace TopCat
-
-/-- Unfolds the relation of the reduced product, which has no membership lemma in Mathlib. -/
-private theorem productSetoid_rel_iff {I : Type*} {A : I → Type*} (l : Filter I)
-    (f g : ∀ i, A i) : l.productSetoid A f g ↔ ∀ᶠ i in l, f i = g i :=
-  Iff.rfl
 
 section Pushforward
 
