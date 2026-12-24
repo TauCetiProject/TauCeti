@@ -85,7 +85,7 @@ a chain of primes below a minimal prime `Q` over `P` contracts to a chain of the
   contain `y`, but every prime strictly containing `q` does, then `R ⧸ q` has dimension at most one.
 * `Ideal.height_span_singleton_le_one_of_finiteMultiplicity`: a principal prime ideal has height
   at most one if its generator has finite multiplicity in every nonzero element.
-* `Ideal.height_span_singleton_eq_one_of_prime`: in a domain with well-founded divisibility,
+* `Prime.height_span_singleton_eq_one`: in a domain with well-founded divisibility,
   a prime element generates a height-one prime.
 * `Ideal.two_le_height_of_isRelPrime`: in a unique factorization domain, a prime containing two
   relatively prime elements has height at least two.
@@ -244,7 +244,7 @@ theorem height_span_singleton_le_one_of_finiteMultiplicity {R : Type*} [CommRing
 
 /-- In a domain with well-founded divisibility, a prime element generates a height-one prime.
 This applies in particular to unique factorization domains and Noetherian domains. -/
-theorem height_span_singleton_eq_one_of_prime {R : Type*} [CommRing R] [IsDomain R]
+theorem _root_.Prime.height_span_singleton_eq_one {R : Type*} [CommRing R] [IsDomain R]
     [WfDvdMonoid R] {p : R} (hp : Prime p) : (span {p}).height = 1 := by
   have := (span_singleton_prime hp.ne_zero).mpr hp
   refine le_antisymm (height_span_singleton_le_one_of_finiteMultiplicity ?_)

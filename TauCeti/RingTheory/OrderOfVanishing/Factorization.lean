@@ -28,7 +28,7 @@ variable {A : Type*} [CommRing A]
 /-- A nonzero principal ideal in a unique factorization domain is a product of prime powers.
 The exponent at each height-one prime is the order of vanishing of the generator in the
 local ring, and all other exponents are zero. -/
-theorem exists_finsupp_ord_prod_eq_span_singleton [UniqueFactorizationMonoid A]
+theorem exists_finsupp_ord_eq_and_prod_eq_span_singleton [UniqueFactorizationMonoid A]
     {f : A} (hf : f ≠ 0) :
     ∃ d : PrimeSpectrum A →₀ ℕ, (∀ 𝔭, (if 𝔭.asIdeal.height = 1 then
       Ring.ord (Localization.AtPrime 𝔭.asIdeal) (algebraMap A _ f) else 0) = (d 𝔭 : ℕ∞)) ∧
@@ -48,7 +48,7 @@ theorem exists_finsupp_ord_prod_eq_span_singleton [UniqueFactorizationMonoid A]
     let P : PrimeSpectrum A := ⟨Ideal.span {p}, inferInstance⟩
     have hP : P.asIdeal = Ideal.span {p} := rfl
     have ht : P.asIdeal.height = 1 := by
-      simpa only [hP] using Ideal.height_span_singleton_eq_one_of_prime hp
+      simpa only [hP] using hp.height_span_singleton_eq_one
     refine ⟨Finsupp.single P 1 + d, fun 𝔭 ↦ ?_, ?_⟩
     · rw [add_apply, Nat.cast_add, ← hd]
       by_cases he : 𝔭 = P
@@ -59,7 +59,7 @@ theorem exists_finsupp_ord_prod_eq_span_singleton [UniqueFactorizationMonoid A]
             (Localization.AtPrime P.asIdeal) hp₀))]
         -- The prime factor generates the maximal ideal at P.
         refine congrArg (· + _) ?_
-        rw [Ring.ord_algebraMap_eq_length_localizedModule_quotient P.asIdeal.primeCompl,
+        rw [P.asIdeal.primeCompl.ord_algebraMap_eq_length_localizedModule_quotient,
           ← hP, Ideal.length_localizedModule_quotient_eq_one]
       rw [Finsupp.single_eq_of_ne he, Nat.cast_zero, zero_add]
       split_ifs with h𝔭

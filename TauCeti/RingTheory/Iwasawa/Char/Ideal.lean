@@ -222,7 +222,7 @@ domain, the characteristic ideal of `A ⧸ (f)` is `(f)` for every `f ≠ 0`. -/
 @[simp]
 theorem charIdeal_quotient_span_singleton [UniqueFactorizationMonoid A] {f : A} (hf : f ≠ 0) :
     charIdeal A (A ⧸ Ideal.span {f}) = Ideal.span {f} := by
-  obtain ⟨d, hd, hprod⟩ := exists_finsupp_ord_prod_eq_span_singleton hf
+  obtain ⟨d, hd, hprod⟩ := exists_finsupp_ord_eq_and_prod_eq_span_singleton hf
   rw [charIdeal_def, charDivisor_quotient_span_singleton_eq_of_ord_eq (d := d) _, hprod]
   intro 𝔭
   simpa only [apply_ite ENat.toNat, ENat.toNat_zero, ENat.toNat_natCast] using

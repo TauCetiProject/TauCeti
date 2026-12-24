@@ -29,7 +29,7 @@ point".
   isomorphisms, also as a homomorphism to `ℤᵐ⁰` and on fraction fields;
 * `TauCeti.Ring.ord_algebraMap_isLocalization`: the order of the image of an element is the same
   in any two localizations at the same submonoid;
-* `TauCeti.Ring.ord_algebraMap_eq_length_localizedModule_quotient`: the order of the image of
+* `Submonoid.ord_algebraMap_eq_length_localizedModule_quotient`: the order of the image of
   an element in a localization equals the length of the localized principal quotient;
 * `TauCeti.Ring.ord_eq_zero_iff`: `Ring.ord R x = 0` exactly when `x` is a unit;
 * `TauCeti.Ring.ord_prod`: the order of a finite product of non-zero-divisors is the sum of the
@@ -106,7 +106,7 @@ variable {R : Type*} [CommRing R]
 
 /-- The order of the image of `x` in any localization of `R` at `T` is the length of
 the localization of `R ⧸ (x)` at `T`. -/
-theorem ord_algebraMap_eq_length_localizedModule_quotient (T : Submonoid R)
+theorem _root_.Submonoid.ord_algebraMap_eq_length_localizedModule_quotient (T : Submonoid R)
     (S : Type*) [CommRing S] [Algebra R S] [IsLocalization T S] (x : R) :
     Ring.ord S (algebraMap R S x) =
       Module.length (Localization T) (LocalizedModule T (R ⧸ Ideal.span {x})) := by

@@ -158,7 +158,7 @@ theorem charDivisor_quotient_span_singleton_eq_of_ord_eq {f : A} {d : PrimeSpect
   apply charDivisor_eq_of_localLength_eq
   funext 𝔭
   rw [localLength, ← h,
-    Ring.ord_algebraMap_eq_length_localizedModule_quotient 𝔭.asIdeal.primeCompl]
+    𝔭.asIdeal.primeCompl.ord_algebraMap_eq_length_localizedModule_quotient]
 
 /-- The characteristic divisor vanishes at primes whose height is not one. -/
 @[simp]
