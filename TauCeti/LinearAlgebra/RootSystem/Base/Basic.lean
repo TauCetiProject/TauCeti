@@ -91,15 +91,16 @@ protected theorem map_mul (b : P.Base) (g h : P.Aut) : b.map (g * h) = (b.map h)
   ext i
   simp [Finset.image_image]
 
-/-- Reversal in a numbering of the simple roots preserves the support. -/
-theorem indexEquiv_mem_support_of_rev {b : P.Base} {σ : P.Aut}
-    {m : ℕ} {d : Fin m ≃ b.support}
-    (hr : ∀ i, σ.indexEquiv (d i) = d i.rev) (j : ι) (hj : j ∈ b.support) :
+/-- An automorphism acting on a numbering of the simple roots through a map of the labels, for
+instance reversal of a chain, preserves the support. -/
+theorem indexEquiv_mem_support_of_apply_eq {b : P.Base} {σ : P.Aut}
+    {κ : Type*} {d : κ ≃ b.support} {π : κ → κ}
+    (hπ : ∀ i, σ.indexEquiv (d i) = d (π i)) (j : ι) (hj : j ∈ b.support) :
     σ.indexEquiv j ∈ b.support := by
   obtain ⟨i, hi⟩ := d.surjective ⟨j, hj⟩
   have hij : (d i : ι) = j := congrArg Subtype.val hi
-  rw [← hij, hr]
-  exact (d i.rev).property
+  rw [← hij, hπ]
+  exact (d (π i)).property
 
 /-- An automorphism carrying every simple root of `b` to a simple root fixes `b`. -/
 theorem map_eq_of_forall_mem_support {b : P.Base} {u : P.Aut}

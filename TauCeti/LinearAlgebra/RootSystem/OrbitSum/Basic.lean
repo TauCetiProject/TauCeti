@@ -152,6 +152,21 @@ theorem orbitIndices_eq_pair [DecidableEq ι] (h : σ.indexEquiv (σ.indexEquiv 
     · exact Equiv.Perm.SameCycle.rfl
     · exact Equiv.Perm.SameCycle.rfl.apply_right
 
+/-- A root returning after three iterations has at most three distinct translates. -/
+theorem orbitIndices_eq_triple [DecidableEq ι]
+    (h : σ.indexEquiv (σ.indexEquiv (σ.indexEquiv i)) = i) :
+    P.orbitIndices σ i = {i, σ.indexEquiv i, σ.indexEquiv (σ.indexEquiv i)} := by
+  have hper : Function.IsPeriodicPt σ.indexEquiv 3 i := h
+  ext j
+  rw [mem_orbitIndices_iff_exists_pow, mem_insert, mem_insert, mem_singleton]
+  constructor
+  · rintro ⟨k, rfl⟩
+    rw [Equiv.Perm.coe_pow, ← hper.iterate_mod_apply]
+    have hk : k % 3 < 3 := Nat.mod_lt _ three_pos
+    interval_cases k % 3 <;> simp
+  · rintro (rfl | rfl | rfl)
+    exacts [⟨0, rfl⟩, ⟨1, by simp⟩, ⟨2, by rw [sq, Equiv.Perm.mul_apply]⟩]
+
 variable (P σ i)
 
 theorem self_mem_orbitIndices : i ∈ P.orbitIndices σ i :=
@@ -237,6 +252,18 @@ theorem orbitSum_eq_add (h : σ.indexEquiv (σ.indexEquiv i) = i) (hne : σ.inde
     P.orbitSum σ i = P.root i + P.root (σ.indexEquiv i) := by
   classical
   rw [orbitSum_def, orbitIndices_eq_pair h, sum_pair hne.symm]
+
+/-- The distinct orbit sum of a root moved along a cycle of length three. -/
+theorem orbitSum_eq_add_add (h : σ.indexEquiv (σ.indexEquiv (σ.indexEquiv i)) = i)
+    (hne : σ.indexEquiv i ≠ i) :
+    P.orbitSum σ i =
+      P.root i + P.root (σ.indexEquiv i) + P.root (σ.indexEquiv (σ.indexEquiv i)) := by
+  classical
+  have h₂ : σ.indexEquiv (σ.indexEquiv i) ≠ i := fun h₂ ↦ hne (by simpa [h₂] using h)
+  have h₁₂ : σ.indexEquiv i ≠ σ.indexEquiv (σ.indexEquiv i) :=
+    fun h₁₂ ↦ hne (σ.indexEquiv.injective h₁₂).symm
+  rw [orbitSum_def, orbitIndices_eq_triple h, sum_insert (by simp [hne.symm, h₂.symm]),
+    sum_pair h₁₂, add_assoc]
 
 /-- **Full-period sums.** If `σᵐ` fixes `i`, then summing the roots `σᵏ αᵢ` over `k < m`
 counts every root of the orbit `m / d` times, where `d` is the size of the orbit. -/

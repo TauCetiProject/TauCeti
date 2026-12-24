@@ -73,7 +73,7 @@ noncomputable def evenTypeASupportEquiv : Fin n ≃ F.base.support :=
     · intro i j hij
       classical
       have h := (b.orbitSum_eq_orbitSum_iff_of_mem_support
-        (Base.indexEquiv_mem_support_of_rev hrev)
+        (Base.indexEquiv_mem_support_of_apply_eq hrev)
         (e (i.castLE (by omega))).property (e (j.castLE (by omega))).property).mp
         (congrArg Subtype.val (congrArg Subtype.val hij))
       rw [orbitIndices_eq_pair (by rw [hrev, hrev, Fin.rev_rev]), hrev] at h
@@ -130,13 +130,13 @@ theorem coroot'_evenTypeASupportEquiv (i : Fin n) (x : LinearMap.fixedSubmodule 
   split
   next h =>
     apply F.coroot'_orbitSum_of_coroot'_orbitSum_self_eq_one
-      (Base.indexEquiv_mem_support_of_rev hrev)
+      (Base.indexEquiv_mem_support_of_apply_eq hrev)
     simpa [h] using hi
   next h =>
     rw [one_mul]
     apply F.coroot'_orbitSum_of_pairwise
     apply P.pairwise_isOrthogonal_orbitIndices_of_coroot'_orbitSum_self_eq_two
-      (Base.indexEquiv_mem_support_of_rev hrev)
+      (Base.indexEquiv_mem_support_of_apply_eq hrev)
     simpa [h] using hi
 
 include he in
