@@ -32,7 +32,8 @@ The proof runs as follows.
 
 * The only prime of `K` above `p` is the principal prime `(ζ - 1)`
   (`IsPrimitiveRoot.mem_primesOver_span_zeta_sub_one_iff`). Being principal, it splits
-  completely in `H_q` (`IntermediateField.ncard_primesOver_eq_finrank_of_isPrincipal`), so `A`
+  completely in `H_q`
+  (`IntermediateField.ncard_primesOver_hilbertClassField_eq_finrank_of_isPrincipal`), so `A`
   acts freely and transitively on the primes of `H_q` above `p`.
 * `σ` permutes these primes, with `σ (a P) = (σ a σ⁻¹) (σ P)` for `a ∈ A`. So it fixes exactly one
   of them exactly when conjugation by `σ` fixes no element of `A` other than the identity
@@ -143,8 +144,9 @@ theorem existsUnique_conj_fixed_prime_iff_not_dvd_classNumber
     exact (hζ.toInteger_isPrimitiveRoot.associated_sub_one_map_sub_one
       (RingOfIntegers.mapRingEquiv (IsCMField.complexConj K : K ≃+* K)).toIntAlgEquiv).symm
   -- Being principal, `(ζ - 1)` splits completely in the `p`-Hilbert class field.
-  have hsplit := (pHilbertClassField p K).ncard_primesOver_eq_finrank_of_isPrincipal _
-    (IsCyclotomicExtension.Rat.span_zeta_sub_one_ne_bot p k hζ) ⟨⟨_, rfl⟩⟩
+  have hsplit :=
+    (pHilbertClassField p K).ncard_primesOver_hilbertClassField_eq_finrank_of_isPrincipal _
+      (IsCyclotomicExtension.Rat.span_zeta_sub_one_ne_bot p k hζ) ⟨⟨_, rfl⟩⟩
   rw [← fixedSubgroup_algAutCongr_complexConj_eq_bot_iff hodd hK,
     ← TauCeti.NumberField.existsUnique_mem_primesOver_map_eq_self_iff_fixedSubgroup_eq_bot hK
       h𝔭 hsplit]
