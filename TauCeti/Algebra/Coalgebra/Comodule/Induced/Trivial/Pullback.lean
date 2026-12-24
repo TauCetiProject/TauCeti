@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Coalgebra.Comodule.Induced.Trivial.Subalgebra
-import TauCeti.Algebra.Coalgebra.Comodule.Induced.GroupLike
 
 /-!
 # Functions pulled back from a quotient
@@ -49,15 +48,11 @@ def pullbackToInducedTrivial (h : ∀ x, (1 : R) ⊗ₜ[R] p x ∈ inducedTrivia
     letI := Corestrict (R := R) (M := B) p.toCoalgHom
     Hom R C B (inducedTrivial f) :=
   letI := Corestrict (R := R) (M := B) p.toCoalgHom
-  let q : Hom R C B C :=
-    { toLinearMap := p.toCoalgHom.toLinearMap
-      map_coact := LinearMap.ext fun x ↦ by
-        rw [LinearMap.comp_apply, LinearMap.comp_apply, corestrict_coact_apply, instSelf_coact,
-          instSelf_coact, ← LinearMap.comp_apply, ← TensorProduct.map_comp, LinearMap.comp_id,
-          LinearMap.id_comp]
-        exact CoalgHomClass.map_comp_comul_apply p.toCoalgHom x }
-  (inducedGroupLikeInv f.toCoalgHom 1).comp (q.codRestrict _ fun x ↦
-    (one_tmul_mem_induced_groupLike_iff f.toCoalgHom (1 : GroupLike R D)).mp (h x))
+  -- The codomain of `inducedGroupLikeInv` at the group-like element `1` is `inducedTrivial f`,
+  -- because the trivial coaction is by definition the one attached to `1`.
+  (inducedGroupLikeInv f.toCoalgHom 1).comp (p.toCoalgHom.toComoduleHom.codRestrict _ fun x ↦ by
+    rw [CoalgHom.toComoduleHom_apply]
+    exact (one_tmul_mem_inducedTrivial_iff_mem_leftWeightSubcomodule f).mp (h x))
 
 variable {p f}
 
@@ -66,8 +61,8 @@ theorem coe_pullbackToInducedTrivial_apply (h : ∀ x, (1 : R) ⊗ₜ[R] p x ∈
     (x : B) : (pullbackToInducedTrivial p f h x : R ⊗[R] C) = 1 ⊗ₜ[R] p x := by
   let _ := Corestrict (R := R) (M := B) p.toCoalgHom
   rw [pullbackToInducedTrivial, Hom.comp_apply, coe_inducedGroupLikeInv_apply,
-    Hom.codRestrict_apply]
-  -- Both sides are now `1 ⊗ p x`: the first factor of the composite has the function `p`.
+    Hom.codRestrict_apply, CoalgHom.toComoduleHom_apply]
+  -- What remains is the coercion of the bialgebra morphism to a coalgebra morphism.
   rfl
 
 /-- If `p` is injective and its range is the algebra of invariant functions, then

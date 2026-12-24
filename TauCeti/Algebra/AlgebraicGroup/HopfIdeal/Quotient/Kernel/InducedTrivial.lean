@@ -58,12 +58,7 @@ coinvariant of its kernel exactly when `(id ⊗ i) (Δ h) = h ⊗ 1`. -/
 theorem mem_coinvariants_kerOfSurjective_iff (i : H →ₐc[R] K) (hi : Function.Surjective i)
     {h : H} : h ∈ (kerOfSurjective i hi).coinvariants ↔
       (i.toCoalgHom : H →ₗ[R] K).lTensor H (Coalgebra.comul h) = h ⊗ₜ[R] (1 : K) := by
-  have hker : (kerOfSurjective i hi).toIdeal = RingHom.ker (i.toAlgHom : H →+* K) := by
-    ext x
-    rw [mem_toIdeal, mem_kerOfSurjective, RingHom.mem_ker, RingHom.coe_coe, BialgHom.coe_toAlgHom]
-  let e : (H ⧸ (kerOfSurjective i hi).toIdeal) ≃ₐ[R] K :=
-    (Ideal.quotientEquivAlgOfEq R hker).trans
-      (Ideal.quotientKerAlgEquivOfSurjective (f := i.toAlgHom) hi)
+  let e : (H ⧸ (kerOfSurjective i hi).toIdeal) ≃ₐ[R] K := (kerLiftBialgEquiv i hi).toAlgEquiv
   have he (t : H ⊗[R] H) : Algebra.TensorProduct.congr (AlgEquiv.refl : H ≃ₐ[R] H) e
       (Algebra.TensorProduct.map (AlgHom.id R H)
         (Ideal.Quotient.mkₐ R (kerOfSurjective i hi).toIdeal) t) =
@@ -71,8 +66,11 @@ theorem mem_coinvariants_kerOfSurjective_iff (i : H →ₐc[R] K) (hi : Function
     induction t with
     | add s t hs ht => simp only [map_add, hs, ht]
     | tmul a b =>
-      -- By definition, `e` sends the class of `b` to `i b`.
-      rfl
+      have hb : e (Ideal.Quotient.mk (kerOfSurjective i hi).toIdeal b) = i b :=
+        (kerLiftBialgEquiv_apply i hi _).trans (kerLiftBialgHom_mk i hi b)
+      rw [Algebra.TensorProduct.map_tmul, Algebra.TensorProduct.congr_apply,
+        Algebra.TensorProduct.map_tmul, LinearMap.lTensor_tmul, Ideal.Quotient.mkₐ_eq_mk]
+      exact congrArg (a ⊗ₜ[R] ·) hb
   rw [mem_coinvariants_iff, ← he,
     ← (Algebra.TensorProduct.congr (AlgEquiv.refl : H ≃ₐ[R] H) e).injective.eq_iff]
   simp

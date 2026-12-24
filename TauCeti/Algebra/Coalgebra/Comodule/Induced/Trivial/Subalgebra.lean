@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Coalgebra.Comodule.Induced.Trivial
-import TauCeti.Algebra.Coalgebra.Comodule.Induced.GroupLike
+public import TauCeti.Algebra.Coalgebra.Comodule.Induced.GroupLike
 
 /-!
 # The algebra of functions on a quotient
@@ -20,6 +20,11 @@ is a subalgebra of `R ⊗ C`.
 
 * `TauCeti.Comodule.inducedTrivialSubalgebra`: the comodule `TauCeti.Comodule.inducedTrivial` as a
   subalgebra of `R ⊗ C`.
+
+## Main results
+
+* `TauCeti.Comodule.one_tmul_mem_inducedTrivial_iff_mem_leftWeightSubcomodule`: the elements of the
+  induced comodule are the functions of trivial left weight.
 
 ## References
 
@@ -37,13 +42,18 @@ noncomputable section
 variable {R C D : Type*} [CommRing R] [Semiring C] [Bialgebra R C] [Module.Flat R C]
 variable [Semiring D] [Bialgebra R D] (f : C →ₐc[R] D)
 
+/-- The tensor `1 ⊗ c` lies in the comodule induced from the trivial comodule exactly when `c` has
+the trivial left weight, that is, the weight of the group-like element `1`. -/
+theorem one_tmul_mem_inducedTrivial_iff_mem_leftWeightSubcomodule {c : C} :
+    (1 : R) ⊗ₜ[R] c ∈ inducedTrivial f ↔
+      c ∈ (1 : GroupLike R D).leftWeightSubcomodule f.toCoalgHom :=
+  -- The trivial coaction is by definition the one attached to the group-like element `1`.
+  one_tmul_mem_induced_groupLike_iff f.toCoalgHom (1 : GroupLike R D)
+
 /-- The comodule induced from the trivial comodule along a morphism `f : C → D` of bialgebras, as a
 subalgebra of `R ⊗ C`. -/
 def inducedTrivialSubalgebra : Subalgebra R (R ⊗[R] C) :=
-  have mem_iff (c : C) : (1 : R) ⊗ₜ[R] c ∈ inducedTrivial f ↔
-      c ∈ (1 : GroupLike R D).leftWeightSubcomodule f.toCoalgHom :=
-    -- The trivial coaction is by definition the one attached to the group-like element `1`.
-    one_tmul_mem_induced_groupLike_iff f.toCoalgHom (1 : GroupLike R D)
+  have mem_iff (c : C) := one_tmul_mem_inducedTrivial_iff_mem_leftWeightSubcomodule f (c := c)
   have surj : Function.Surjective (TensorProduct.mk R R C 1) :=
     TensorProduct.mk_surjective R C R Function.surjective_id
   have one_mem : (1 : R ⊗[R] C) ∈ inducedTrivial f :=
@@ -66,6 +76,7 @@ def inducedTrivialSubalgebra : Subalgebra R (R ⊗[R] C) :=
 @[simp]
 theorem mem_inducedTrivialSubalgebra {t : R ⊗[R] C} :
     t ∈ inducedTrivialSubalgebra f ↔ t ∈ inducedTrivial f :=
+  -- The carrier of the subalgebra is this set by definition.
   .rfl
 
 end

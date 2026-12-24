@@ -130,6 +130,7 @@ theorem grpObjMap_coordinateRightHom
   let _ := A.semidirectProductGrpObj
   apply Quiver.Hom.unop_inj
   rw [CommHopfAlgCat.Hom.grpObjMap_unop]
+  -- The equivalence with cogroup objects keeps the underlying algebra morphism by definition.
   rfl
 
 private theorem grpObjPointsMulEquiv_symm_mapDomain {B C : _root_.CommHopfAlgCat.{u} k}
@@ -191,6 +192,17 @@ theorem pointMulEquiv_mapDomain_coordinateInr
     rw [A.grpObjMap_coordinateInr]
   rw [hcat, A.pointMulEquiv_comp_inr]
 
+private theorem points_trans_pointMulEquiv_apply
+    (A : GrpObj.Action (CommHopfAlgCat.grpObj K) (CommHopfAlgCat.grpObj H))
+    (L : CommAlgCat.{u} k) (g : HopfAlgebra.points (R := k) (H := A.coordinateHopfAlgebra) L) :
+    letI := A.semidirectProductGrpObj
+    ((CommHopfAlgCat.grpObjPointsMulEquiv A.coordinateHopfAlgebra (op L)).symm.trans
+        (A.pointMulEquiv (op L))) g =
+      A.pointMulEquiv (op L)
+        ((CommHopfAlgCat.grpObjPointsMulEquiv A.coordinateHopfAlgebra (op L)).symm g) :=
+  -- The intermediate carrier of the composite is that of the semidirect product by definition only.
+  rfl
+
 /-- Under the point equivalence for a semidirect product, precomposition with
 `coordinateRightHom` is the projection to the acting factor. -/
 theorem rightHom_pointMulEquiv
@@ -203,8 +215,8 @@ theorem rightHom_pointMulEquiv
       (CommHopfAlgCat.grpObjPointsMulEquiv K (op L)).symm
         (BialgHom.mapDomain A.coordinateRightHom.hom g) := by
   let _ := A.semidirectProductGrpObj
-  rw [grpObjPointsMulEquiv_symm_mapDomain, A.grpObjMap_coordinateRightHom, A.comp_rightHom]
-  rfl
+  rw [points_trans_pointMulEquiv_apply, grpObjPointsMulEquiv_symm_mapDomain,
+    A.grpObjMap_coordinateRightHom, A.comp_rightHom]
 
 /-- On coordinate algebras, the projection to the acting factor is the inclusion of the right tensor
 factor. This is not a `simp` lemma, because it would hide `coordinateRightHom` from the lemmas on
@@ -216,9 +228,8 @@ theorem coordinateRightHom_apply
   have h := A.grpObjMap_coordinateRightHom
   rw [A.rightHom_hom_hom] at h
   have h' := congrArg (fun f ↦ f.unop.hom x) h
-  rw [CommHopfAlgCat.Hom.grpObjMap_unop] at h'
-  -- In the opposite of commutative algebras, the second projection is by definition the inclusion
-  -- of the right tensor factor, and `coordinateAlgEquiv` is the identity on elements.
+  rw [CommHopfAlgCat.Hom.grpObjMap_unop, CommAlgCat.snd_unop_hom] at h'
+  -- By definition, `coordinateAlgEquiv` is the identity on elements.
   exact h'
 
 -- Not a `simp` lemma: `simp` rewrites the carrier of `coordinateHopfAlgebra` to a tensor product.
@@ -254,15 +265,34 @@ theorem coordinateInl_coordinateRightHom
   -- The unit of the group of morphisms is by definition the counit followed by the unit map.
   exact h'
 
-private theorem points_trans_pointMulEquiv_apply
-    (A : GrpObj.Action (CommHopfAlgCat.grpObj K) (CommHopfAlgCat.grpObj H))
-    (L : CommAlgCat.{u} k) (g : HopfAlgebra.points (R := k) (H := A.coordinateHopfAlgebra) L) :
-    letI := A.semidirectProductGrpObj
-    ((CommHopfAlgCat.grpObjPointsMulEquiv A.coordinateHopfAlgebra (op L)).symm.trans
-        (A.pointMulEquiv (op L))) g =
-      A.pointMulEquiv (op L)
-        ((CommHopfAlgCat.grpObjPointsMulEquiv A.coordinateHopfAlgebra (op L)).symm g) :=
-  -- The intermediate carrier of the composite is that of the semidirect product by definition only.
+/-- The point of the semidirect product given by `coordinateAlgEquiv` has the inclusion of the left
+tensor factor as its component in the normal factor. -/
+private theorem symm_coordinateAlgEquiv_comp_fst
+    (A : GrpObj.Action (CommHopfAlgCat.grpObj K) (CommHopfAlgCat.grpObj H)) :
+    (CommHopfAlgCat.grpObjPointsMulEquiv A.coordinateHopfAlgebra
+        (op (CommAlgCat.of k (H ⊗[k] K)))).symm (toConv A.coordinateAlgEquiv.toAlgHom) ≫
+          CartesianMonoidalCategory.fst (CommHopfAlgCat.grpObj H) (CommHopfAlgCat.grpObj K) =
+      (CommHopfAlgCat.grpObjPointsMulEquiv H (op (CommAlgCat.of k (H ⊗[k] K)))).symm
+        (toConv Algebra.TensorProduct.includeLeft) := by
+  rw [CommHopfAlgCat.grpObjPointsMulEquiv_symm_apply,
+    CommHopfAlgCat.grpObjPointsMulEquiv_symm_apply]
+  -- By definition, `coordinateAlgEquiv` is the identity on elements, and the projection is the
+  -- opposite of the inclusion of the tensor factor (`CommAlgCat.fst_unop_hom`).
+  rfl
+
+/-- The point of the semidirect product given by `coordinateAlgEquiv` has the inclusion of the right
+tensor factor as its component in the acting factor. -/
+private theorem symm_coordinateAlgEquiv_comp_snd
+    (A : GrpObj.Action (CommHopfAlgCat.grpObj K) (CommHopfAlgCat.grpObj H)) :
+    (CommHopfAlgCat.grpObjPointsMulEquiv A.coordinateHopfAlgebra
+        (op (CommAlgCat.of k (H ⊗[k] K)))).symm (toConv A.coordinateAlgEquiv.toAlgHom) ≫
+          CartesianMonoidalCategory.snd (CommHopfAlgCat.grpObj H) (CommHopfAlgCat.grpObj K) =
+      (CommHopfAlgCat.grpObjPointsMulEquiv K (op (CommAlgCat.of k (H ⊗[k] K)))).symm
+        (toConv Algebra.TensorProduct.includeRight) := by
+  rw [CommHopfAlgCat.grpObjPointsMulEquiv_symm_apply,
+    CommHopfAlgCat.grpObjPointsMulEquiv_symm_apply]
+  -- By definition, `coordinateAlgEquiv` is the identity on elements, and the projection is the
+  -- opposite of the inclusion of the tensor factor (`CommAlgCat.snd_unop_hom`).
   rfl
 
 /-- Comultiplying and then restricting the two factors to the two factor subgroups gives the tensor
@@ -293,14 +323,8 @@ theorem map_coordinateInl_coordinateInr_comul
     refine (congrArg₂ (· * ·) hl hr).trans ?_
     rw [← SemidirectProduct.mk_eq_inl_mul_inr]
     apply SemidirectProduct.ext
-    · rw [MulEquiv.symm_apply_eq, CommHopfAlgCat.grpObjPointsMulEquiv_apply,
-        points_trans_pointMulEquiv_apply, pointMulEquiv_left,
-        CommHopfAlgCat.grpObjPointsMulEquiv_symm_apply]
-      rfl
-    · rw [MulEquiv.symm_apply_eq, CommHopfAlgCat.grpObjPointsMulEquiv_apply,
-        points_trans_pointMulEquiv_apply, pointMulEquiv_right,
-        CommHopfAlgCat.grpObjPointsMulEquiv_symm_apply]
-      rfl
+    · rw [points_trans_pointMulEquiv_apply, pointMulEquiv_left, symm_coordinateAlgEquiv_comp_fst]
+    · rw [points_trans_pointMulEquiv_apply, pointMulEquiv_right, symm_coordinateAlgEquiv_comp_snd]
   have h := congrArg (fun g => g.ofConv c) hmul
   simp only [AlgHom.convMul_apply] at h
   rw [Bialgebra.comulAlgHom_apply]
