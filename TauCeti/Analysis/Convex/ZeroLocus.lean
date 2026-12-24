@@ -8,12 +8,13 @@ module
 public import Mathlib.Analysis.Convex.Basic
 public import Mathlib.Basic.Real.Basic
 
+import Mathlib.Order.Interval.Set.Infinite
 import Mathlib.Tactic.Linarith
 
 /-!
 # Common zero loci of affine functions on convex sets
 
-For a finite family of nonpositive affine functions on a nonempty convex set,
+For a finite family of affine functions on a nonempty convex set,
 `Convex.exists_mem_zero_iff_forall` finds a single point detecting which functions vanish on
 the whole set. This supplies the active-inequality classification of polyhedral faces.
 A segment between a strictly feasible point and a point violating one affine row
@@ -34,15 +35,15 @@ open Set
 variable {V ι : Type*} [AddCommGroup V] [Module ℝ V]
 
 /-- A nonempty convex set has a point where each member of a finite family of
-nonpositive affine functions vanishes exactly when it vanishes on the whole set. -/
+affine functions vanishes exactly when it vanishes on the whole set. -/
 theorem Convex.exists_mem_zero_iff_forall {F : Set V} (hF : Convex ℝ F) (hne : F.Nonempty)
-    [Finite ι] (g : ι → (V →ᵃ[ℝ] ℝ)) (hg : ∀ j, ∀ x ∈ F, g j x ≤ 0) :
+    [Finite ι] (g : ι → (V →ᵃ[ℝ] ℝ)) :
     ∃ p ∈ F, ∀ j, g j p = 0 ↔ ∀ x ∈ F, g j x = 0 := by
   classical
   let := Fintype.ofFinite ι
-  suffices ∀ s : Finset ι, ∃ p ∈ F, ∀ j ∈ s, g j p = 0 ↔ ∀ x ∈ F, g j x = 0 by
+  suffices ∀ s : Finset ι, ∃ p ∈ F, ∀ j ∈ s, g j p = 0 → ∀ x ∈ F, g j x = 0 by
     obtain ⟨p, hp, h⟩ := this Finset.univ
-    exact ⟨p, hp, fun j => h j (Finset.mem_univ j)⟩
+    exact ⟨p, hp, fun j => ⟨h j (Finset.mem_univ j), fun hj => hj p hp⟩⟩
   intro s
   induction s using Finset.induction_on with
   | empty =>
@@ -54,28 +55,30 @@ theorem Convex.exists_mem_zero_iff_forall {F : Set V} (hF : Convex ℝ F) (hne :
     · refine ⟨p, hp, ?_⟩
       intro k hk
       rcases Finset.mem_insert.mp hk with rfl | hk
-      · exact iff_of_true (hj p hp) hj
+      · exact fun _ => hj
       · exact hps k hk
     · push Not at hj
       obtain ⟨q, hq, hqj⟩ := hj
-      refine ⟨AffineMap.lineMap p q (1 / 2 : ℝ), hF.lineMap_mem hp hq (by norm_num), ?_⟩
-      have hmid (k : ι) :
-          g k (AffineMap.lineMap p q (1 / 2 : ℝ)) = (g k p + g k q) / 2 := by
-        rw [(g k).apply_lineMap, AffineMap.lineMap_apply_ring]
-        ring
-      intro k hk
-      constructor
-      · intro hzero x hx
-        have h₁ := hg k p hp
-        have h₂ := hg k q hq
-        rw [hmid] at hzero
-        have hpzero : g k p = 0 := by linarith
-        rcases Finset.mem_insert.mp hk with rfl | hk
-        · exact absurd (by linarith) hqj
-        · exact (hps k hk).mp hpzero x hx
-      · intro hall
-        rw [hmid, hall p hp, hall q hq]
-        norm_num
+      -- A function that does not vanish at both `p` and `q` has at most one zero on their line.
+      have hsub (k : ι) : {t : ℝ | g k (AffineMap.lineMap p q t) = 0 ∧
+          ¬(g k p = 0 ∧ g k q = 0)}.Subsingleton := by
+        rintro t ⟨ht, hk⟩ u ⟨hu, -⟩
+        rw [(g k).apply_lineMap, AffineMap.lineMap_apply_ring] at ht hu
+        by_contra htu
+        have h : (t - u) * (g k q - g k p) = 0 := by linear_combination ht - hu
+        have h' := (mul_eq_zero.mp h).resolve_left (sub_ne_zero.mpr htu)
+        have hpk : g k p = 0 := by linear_combination ht - t * h'
+        exact hk ⟨hpk, by linear_combination h' + hpk⟩
+      -- So some point of the segment avoids all these zeros.
+      obtain ⟨t, ht, htk⟩ := ((Icc_infinite (zero_lt_one' ℝ)).sdiff
+        (finite_iUnion fun k => (hsub k).finite)).nonempty
+      refine ⟨AffineMap.lineMap p q t, hF.lineMap_mem hp hq ht, fun k hk hzero => ?_⟩
+      obtain ⟨hpk, hqk⟩ : g k p = 0 ∧ g k q = 0 := by
+        by_contra h
+        exact htk (mem_iUnion.mpr ⟨k, hzero, h⟩)
+      rcases Finset.mem_insert.mp hk with rfl | hk
+      · exact absurd hqk hqj
+      · exact hps k hk hpk
 
 namespace TauCeti
 

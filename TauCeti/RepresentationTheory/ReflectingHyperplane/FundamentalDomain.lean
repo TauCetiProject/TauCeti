@@ -189,13 +189,12 @@ theorem _root_.Convex.subset_closure_inter_openChamber [Finite ι] [TopologicalS
   intro k hk
   -- A point `c` of `K` off every wall `ker α i`, `i ∈ s`, lies in the open chamber.
   obtain ⟨c, hcK, hc₀⟩ := hK.exists_mem_zero_iff_forall ⟨k, hk⟩
-    (fun i : s ↦ (-(α i x₀ • α i)).toAffineMap) fun i x hx ↦ by
-      simpa [mul_comm] using mem_closedChamber.1 (hKC hx) i
+    (fun i : s ↦ (α i).toAffineMap)
   have hc (i : s) : 0 < α i c * α i x₀ := by
     obtain ⟨q, hqK, hq⟩ := (hs i i.property).1
-    refine (mem_closedChamber.1 (hKC hcK) i).lt_of_ne fun h ↦
-      mul_ne_zero (hs i i.property).2 hq ?_
-    simpa using (hc₀ i).1 (by simpa [mul_comm] using h.symm) q hqK
+    refine (mem_closedChamber.1 (hKC hcK) i).lt_of_ne' (mul_ne_zero (fun h ↦ hq ?_)
+      (hs i i.property).2)
+    simpa using (hc₀ i).1 (by simpa using h) q hqK
   -- The open segment from `k` to `c` lies in `K` and in the open chamber, and accumulates at `k`.
   refine closure_mono ?_ (segment_subset_closure_openSegment (left_mem_segment ℝ k c))
   rintro _ ⟨a, b, ha, hb, hab, rfl⟩
