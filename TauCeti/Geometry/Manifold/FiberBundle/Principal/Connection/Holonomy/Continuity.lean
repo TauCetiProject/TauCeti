@@ -19,18 +19,29 @@ in `(x, v)`. For a `C³` path `γ` of the base, this file proves that parallel t
 (`TauCeti.PrincipalBundle.continuous_horizontalLift_of_continuous_apply`), and that so is the
 holonomy of `A x` along `γ` when `γ` is a loop
 (`TauCeti.PrincipalBundle.continuous_holonomy_of_continuous_apply`). Only the values of the
-connection forms have to vary continuously, not their derivatives.
+connection forms have to vary continuously, not their derivatives, so for finite-dimensional `P` the
+results apply to every topology on connections which is at least as fine as uniform convergence on
+compact sets.
+
+Both statements are local in the parameter: if `A x (v)` is jointly continuous in `(x, v)` at the
+points `(x₀, v)` for one parameter `x₀`, then parallel transport and holonomy are continuous in `x`
+at `x₀` (`TauCeti.PrincipalBundle.IsConnectionForm.continuousAt_horizontalLift_of_continuousAt`,
+`TauCeti.PrincipalBundle.IsConnectionForm.continuousAt_holonomy_of_continuousAt`).
 
 Fix one lift `σ` of `γ` to `P`, for instance the horizontal lift for one of the connections. The
 horizontal lift for `A x` is `σ t · E_x t`, where `E_x` is the right evolution of the curve
 `t ↦ -A x (σ' t)` in the Lie algebra
 (`TauCeti.PrincipalBundle.IsConnectionForm.horizontalLift_op_smul_eq_op_rightEvolution_smul`). This
 curve depends continuously on `x`, uniformly on compact intervals, and hence so does its right
-evolution (`TauCeti.continuous_rightEvolution_param`). The path is assumed `C³` so that `σ` can be
-chosen `C²`, which makes these curves `C¹`.
+evolution (`TauCeti.tendsto_rightEvolution`). The path is assumed `C³` so that `σ` can be chosen
+`C²`, which makes these curves `C¹`.
 
 ## Main results
 
+* `TauCeti.PrincipalBundle.IsConnectionForm.continuousAt_horizontalLift_of_continuousAt`: parallel
+  transport is continuous at a parameter at which the connection is.
+* `TauCeti.PrincipalBundle.IsConnectionForm.continuousAt_holonomy_of_continuousAt`: holonomy is
+  continuous at a parameter at which the connection is.
 * `TauCeti.PrincipalBundle.continuous_horizontalLift_of_continuous_apply`: parallel transport along
   a path is continuous in the connection.
 * `TauCeti.PrincipalBundle.continuous_holonomy_of_continuous_apply`: holonomy along a loop is
@@ -48,7 +59,7 @@ public section
 
 noncomputable section
 
-open Bundle Manifold MulOpposite
+open Bundle Manifold MulOpposite Set
 open scoped ContDiff Manifold Topology
 open TauCeti.ManifoldTotalSpace (proj)
 
@@ -65,21 +76,20 @@ variable {B G : Type*}
   [FiberBundle G P] [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P]
   [IsManifold IB ∞ B] [LieGroup IG ∞ G] [ContMDiffFiberBundle ∞ G P IB IG]
   {X : Type*} [TopologicalSpace X]
-  {A : X → SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1} {γ : ℝ → B} {s : ℝ}
+  {A : X → SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1} {x₀ : X} {γ : ℝ → B} {s : ℝ}
   {p₀ : ManifoldTotalSpace G P}
 
 /-- Parallel transport for a family of connections through one lift `σ` of the path: there is a
-family `E x t` in the structure group, continuous in `x`, such that the horizontal lifts of `γ`
-through `p₀` are `t ↦ σ t · E x t`. -/
-private theorem exists_continuous_horizontalLift_eq_op_smul [Nonempty X]
-    (hA : ∀ x, IsConnectionForm (A x))
-    (hc : Continuous fun q : X × TangentBundle (IB.prod IG) (ManifoldTotalSpace G P) ↦
-      (A q.1).val q.2.proj ![q.2.snd])
+family `E x t` in the structure group, continuous in `x` at `x₀`, such that the horizontal lifts of
+`γ` through `p₀` are `t ↦ σ t · E x t`. -/
+private theorem exists_continuousAt_horizontalLift_eq_op_smul (hA : ∀ x, IsConnectionForm (A x))
+    (hAc : ∀ v : TangentBundle (IB.prod IG) (ManifoldTotalSpace G P), ContinuousAt
+      (fun q : X × TangentBundle (IB.prod IG) (ManifoldTotalSpace G P) ↦
+        (A q.1).val q.2.proj ![q.2.snd]) (x₀, v))
     (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 3 γ) (hp₀ : proj G P p₀ = γ s) :
     ∃ (σ : ℝ → ManifoldTotalSpace G P) (E : X → ℝ → G), (∀ t, proj G P (σ t) = γ t) ∧
-      (∀ t, Continuous fun x ↦ E x t) ∧
+      (∀ t, ContinuousAt (fun x ↦ E x t) x₀) ∧
       ∀ x t, horizontalLift (A x) γ s p₀ t = op (E x t) • σ t := by
-  obtain ⟨x₀⟩ := ‹Nonempty X›
   have hγ₂ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ := hγ.of_le (by norm_num)
   set σ := horizontalLift (A x₀) γ s p₀
   have hσ : ContMDiff 𝓘(ℝ, ℝ) (IB.prod IG) ((1 : ℕ∞) + 1) σ :=
@@ -88,20 +98,63 @@ private theorem exists_continuous_horizontalLift_eq_op_smul [Nonempty X]
   let a : X → ℝ → EG := fun x t ↦ -(A x).val (σ t) ![mfderiv 𝓘(ℝ, ℝ) (IB.prod IG) σ t 1]
   have ha (x : X) : ContDiff ℝ 1 (a x) := ((A x).contDiff_apply_mfderiv_one hσ).neg
   -- The velocity of `σ` is a continuous curve in the tangent bundle.
-  have hvel : Continuous fun t ↦ (⟨σ t, mfderiv 𝓘(ℝ, ℝ) (IB.prod IG) σ t 1⟩ :
-      TangentBundle (IB.prod IG) (ManifoldTotalSpace G P)) := by
+  let V : ℝ → TangentBundle (IB.prod IG) (ManifoldTotalSpace G P) :=
+    fun t ↦ ⟨σ t, mfderiv 𝓘(ℝ, ℝ) (IB.prod IG) σ t 1⟩
+  have hV : Continuous V := by
     have hone : ContMDiff 𝓘(ℝ, ℝ) 𝓘(ℝ, ℝ).tangent 0
         (fun t : ℝ ↦ (⟨t, (1 : ℝ)⟩ : TangentBundle 𝓘(ℝ, ℝ) ℝ)) :=
       contMDiff_vectorSpace_iff_contDiff.2 contDiff_const
     exact (hσ.contMDiff_tangentMap (m := 0) (by norm_num)).continuous.comp hone.continuous
-  have hac : Continuous fun q : X × ℝ ↦ a q.1 q.2 :=
-    (hc.comp (continuous_fst.prodMk (hvel.comp continuous_snd))).neg
-  refine ⟨σ, fun x t ↦ rightEvolution IG G (a x) s t, hσγ,
-    fun t ↦ continuous_rightEvolution_param ha hac s t, fun x t ↦ ?_⟩
-  have h := (hA x).horizontalLift_op_smul_eq_op_rightEvolution_smul hγ₂
-    (hσ.of_le (by norm_num)) hσγ (ha x) (fun _ ↦ rfl) s 1
-  rw [op_one, one_smul, show σ s = p₀ from (hA x₀).horizontalLift_self hγ₂ hp₀] at h
-  simpa using congrFun h t
+  have hac (u : ℝ) : ContinuousAt (fun q : X × ℝ ↦ a q.1 q.2) (x₀, u) :=
+    ((hAc (V u)).comp_of_eq (f := fun q : X × ℝ ↦ (q.1, V q.2)) (y := (x₀, V u))
+      (continuous_fst.prodMk (hV.comp continuous_snd)).continuousAt rfl).neg
+  refine ⟨σ, fun x t ↦ rightEvolution IG G (a x) s t, hσγ, fun t ↦
+    tendsto_rightEvolution (.of_forall ha) (ha x₀) (Metric.tendstoUniformlyOn_iff.2 fun ε hε ↦ ?_),
+    fun x t ↦ ?_⟩
+  · -- By compactness, the coefficients converge uniformly between the times `s` and `t`.
+    refine isCompact_uIcc.eventually_forall_of_forall_eventually fun u _ ↦ ?_
+    have h₀ : ContinuousAt (fun q : X × ℝ ↦ a x₀ q.2) (x₀, u) :=
+      ((ha x₀).continuous.comp continuous_snd).continuousAt
+    exact (h₀.dist (hac u)).eventually_lt continuousAt_const (by simpa using hε)
+  · have h := (hA x).horizontalLift_op_smul_eq_op_rightEvolution_smul hγ₂
+      (hσ.of_le (by norm_num)) hσγ (ha x) (fun _ ↦ rfl) s 1
+    rw [op_one, one_smul, show σ s = p₀ from (hA x₀).horizontalLift_self hγ₂ hp₀] at h
+    simpa using congrFun h t
+
+/-- **Parallel transport depends continuously on the connection.** Let `A x` be connection forms
+depending on a point `x` of a topological space, such that the value `A x v` on a tangent vector `v`
+is jointly continuous in `x` and `v` at `x = x₀`. Then the parallel transport of a point `p₀` along
+a `C³` path from time `s` to time `t` for `A x` is continuous in `x` at `x₀`. -/
+theorem IsConnectionForm.continuousAt_horizontalLift_of_continuousAt
+    (hA : ∀ x, IsConnectionForm (A x))
+    (hAc : ∀ v : TangentBundle (IB.prod IG) (ManifoldTotalSpace G P), ContinuousAt
+      (fun q : X × TangentBundle (IB.prod IG) (ManifoldTotalSpace G P) ↦
+        (A q.1).val q.2.proj ![q.2.snd]) (x₀, v))
+    (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 3 γ) (hp₀ : proj G P p₀ = γ s) (t : ℝ) :
+    ContinuousAt (fun x ↦ horizontalLift (A x) γ s p₀ t) x₀ := by
+  obtain ⟨σ, E, -, hE, h⟩ := exists_continuousAt_horizontalLift_eq_op_smul hA hAc hγ hp₀
+  simp only [h]
+  exact (contMDiff_op_smul (IB := IB) (IG := IG) (n := ∞)).continuous.continuousAt.comp
+    (continuousAt_const.prodMk (hE t))
+
+/-- **Holonomy depends continuously on the connection.** Let `A x` be connection forms
+depending on a point `x` of a topological space, such that the value `A x v` on a tangent vector `v`
+is jointly continuous in `x` and `v` at `x = x₀`. Then the holonomy of `A x` along a `C³` path which
+is at the same point at the times `s` and `t`, based at a point `p₀` over it, is continuous in `x`
+at `x₀`. -/
+theorem IsConnectionForm.continuousAt_holonomy_of_continuousAt (hA : ∀ x, IsConnectionForm (A x))
+    (hAc : ∀ v : TangentBundle (IB.prod IG) (ManifoldTotalSpace G P), ContinuousAt
+      (fun q : X × TangentBundle (IB.prod IG) (ManifoldTotalSpace G P) ↦
+        (A q.1).val q.2.proj ![q.2.snd]) (x₀, v))
+    (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 3 γ) (hp₀ : proj G P p₀ = γ s) {t : ℝ} (hts : γ t = γ s) :
+    ContinuousAt (fun x ↦ holonomy (A x) γ s t p₀) x₀ := by
+  have := topologicalGroup_of_lieGroup IG ∞ (G := G)
+  obtain ⟨σ, E, hσ, hE, h⟩ := exists_continuousAt_horizontalLift_eq_op_smul hA hAc hγ hp₀
+  -- Writing `σ t = p₀ · k`, the holonomy of `A x` is `k * E x t`.
+  obtain ⟨k, hk⟩ := exists_op_smul_eq_of_proj_eq ((hp₀.trans hts.symm).trans (hσ t).symm)
+  refine (continuousAt_const.mul (hE t)).congr (f := fun x ↦ k * E x t) (.of_forall fun x ↦ ?_)
+  refine (holonomy_eq_of_horizontalLift_eq ?_).symm
+  rw [h, ← hk, smul_smul, ← op_mul]
 
 /-- **Parallel transport depends continuously on the connection.** Let `A x` be connection forms
 whose values on tangent vectors are jointly continuous in `x` and the vector. Then the parallel
@@ -110,13 +163,10 @@ theorem continuous_horizontalLift_of_continuous_apply (hA : ∀ x, IsConnectionF
     (hc : Continuous fun q : X × TangentBundle (IB.prod IG) (ManifoldTotalSpace G P) ↦
       (A q.1).val q.2.proj ![q.2.snd])
     (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 3 γ) (hp₀ : proj G P p₀ = γ s) (t : ℝ) :
-    Continuous fun x ↦ horizontalLift (A x) γ s p₀ t := by
-  cases isEmpty_or_nonempty X
-  · exact continuous_of_const fun x ↦ isEmptyElim x
-  obtain ⟨σ, E, -, hE, h⟩ := exists_continuous_horizontalLift_eq_op_smul hA hc hγ hp₀
-  simp only [h]
-  exact (contMDiff_op_smul (IB := IB) (IG := IG) (n := ∞)).continuous.comp
-    (continuous_const.prodMk (hE t))
+    Continuous fun x ↦ horizontalLift (A x) γ s p₀ t :=
+  continuous_iff_continuousAt.2 fun _ ↦
+    IsConnectionForm.continuousAt_horizontalLift_of_continuousAt hA (fun _ ↦ hc.continuousAt) hγ
+      hp₀ t
 
 /-- **Holonomy depends continuously on the connection.** Let `A x` be connection forms whose values
 on tangent vectors are jointly continuous in `x` and the vector. Then the holonomy along a `C³` loop
@@ -125,15 +175,8 @@ theorem continuous_holonomy_of_continuous_apply (hA : ∀ x, IsConnectionForm (A
     (hc : Continuous fun q : X × TangentBundle (IB.prod IG) (ManifoldTotalSpace G P) ↦
       (A q.1).val q.2.proj ![q.2.snd])
     (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 3 γ) (hp₀ : proj G P p₀ = γ s) {t : ℝ} (hts : γ t = γ s) :
-    Continuous fun x ↦ holonomy (A x) γ s t p₀ := by
-  cases isEmpty_or_nonempty X
-  · exact continuous_of_const fun x ↦ isEmptyElim x
-  have := topologicalGroup_of_lieGroup IG ∞ (G := G)
-  obtain ⟨σ, E, hσ, hE, h⟩ := exists_continuous_horizontalLift_eq_op_smul hA hc hγ hp₀
-  -- Writing `σ t = p₀ · k`, the holonomy of `A x` is `k * E x t`.
-  obtain ⟨k, hk⟩ := exists_op_smul_eq_of_proj_eq ((hp₀.trans hts.symm).trans (hσ t).symm)
-  refine (continuous_const.mul (hE t)).congr (f := fun x ↦ k * E x t) fun x ↦ ?_
-  refine (holonomy_eq_of_horizontalLift_eq ?_).symm
-  rw [h, ← hk, smul_smul, ← op_mul]
+    Continuous fun x ↦ holonomy (A x) γ s t p₀ :=
+  continuous_iff_continuousAt.2 fun _ ↦
+    IsConnectionForm.continuousAt_holonomy_of_continuousAt hA (fun _ ↦ hc.continuousAt) hγ hp₀ hts
 
 end TauCeti.PrincipalBundle

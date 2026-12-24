@@ -9,6 +9,8 @@ public import Mathlib.GroupTheory.FreeGroup.IsFreeGroup
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import Mathlib.Topology.Algebra.Group.Basic
 public import TauCeti.GroupTheory.GroupAction.ConjAct
+import Mathlib.Topology.Algebra.ProperAction.Basic
+import TauCeti.Topology.Algebra.ProperAction.Basic
 
 /-!
 # The topology of pointwise convergence on monoid homomorphisms
@@ -66,6 +68,8 @@ homeomorphisms.
 * `TauCeti.PointwiseTopology.isEmbedding_eval_generators` and
   `TauCeti.PointwiseTopology.isClosedEmbedding_eval_generators`: evaluation at a generating family.
 * `TauCeti.PointwiseTopology.continuous_conjAct_smul`: continuity of conjugation.
+* `TauCeti.PointwiseTopology.instT2SpaceConjugacyClass`: for a compact Hausdorff group `H`, the
+  space `(M →* H) / H` of conjugacy classes of homomorphisms is Hausdorff.
 
 ## References
 
@@ -336,6 +340,32 @@ instance instContinuousConstSMulConjAct [ContinuousMul H] :
   continuous_const_smul k :=
     MonoidHom.continuous_postcomp (MulAut.conj (ConjAct.ofConjAct k)).toMonoidHom
       ((continuous_mul_const _).comp (continuous_const_mul _))
+
+/-- The map sending a homomorphism to its conjugacy class is continuous. -/
+@[continuity, fun_prop]
+theorem continuous_conjugacyClass :
+    Continuous (MonoidHom.conjugacyClass : (M →* H) → MonoidHom.ConjugacyClass M H) :=
+  continuous_quotient_mk'.congr MonoidHom.quotient_mk_eq_conjugacyClass
+
+/-- **Conjugacy classes of homomorphisms into a compact group form a Hausdorff space**, since the
+conjugation action of a compact group is proper. -/
+instance instT2SpaceConjugacyClass [IsTopologicalGroup H] [CompactSpace H] [T2Space H] :
+    T2Space (MonoidHom.ConjugacyClass M H) := by
+  -- `ConjAct H` carries no topology, so let `H` itself act through `ConjAct.toConjAct`.
+  let : MulAction H (M →* H) := .compHom _ (ConjAct.toConjAct (G := H)).toMonoidHom
+  have hsmul (h : H) (ρ : M →* H) : h • ρ = ConjAct.toConjAct h • ρ :=
+    MulAction.compHom_smul_def _ h ρ
+  have : ContinuousSMul H (M →* H) := ⟨by simpa only [hsmul] using continuous_conjAct_smul⟩
+  have := properSMul_of_compactSpace H (M →* H)
+  -- The orbits of `H` are those of `ConjAct H`, since `ConjAct.toConjAct` is surjective.
+  have hrel : MulAction.orbitRel H (M →* H) = MulAction.orbitRel (ConjAct H) (M →* H) := by
+    ext ρ σ
+    simp only [MulAction.orbitRel_apply, MulAction.mem_orbit_iff, hsmul]
+    exact ((ConjAct.toConjAct (G := H)).surjective.exists (p := (· • σ = ρ))).symm
+  -- `MonoidHom.ConjugacyClass M H` is by definition the quotient by the `ConjAct H` orbits.
+  change T2Space (Quotient (MulAction.orbitRel (ConjAct H) (M →* H)))
+  rw [← hrel]
+  infer_instance
 
 /-- The based action `φ • ρ = ρ ∘ φ⁻¹` of an automorphism of `M` is continuous on `M →* N`. -/
 instance instContinuousConstSMulMulAut {N : Type*} [Monoid N] [TopologicalSpace N] :
