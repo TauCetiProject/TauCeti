@@ -107,10 +107,9 @@ norm of `p(A)` is at most `κ(V) M`. -/
 theorem l2_opNorm_aeval_le_conditionNumber_mul {V : Matrix ι ι 𝕜} (hV : IsUnit V) {d : ι → 𝕜}
     (hA : A = V * diagonal d * V⁻¹) {p : 𝕜[X]} {M : ℝ} (hM : ∀ i, ‖p.eval (d i)‖ ≤ M) :
     ‖aeval A p‖ ≤ TauCeti.conditionNumber V * M := by
-  have hdet := (isUnit_iff_isUnit_det V).1 hV
-  have hAV : A * V = V * diagonal d := by rw [hA, nonsing_inv_mul_cancel_right _ _ hdet]
   have hp : aeval A p = V * diagonal (fun i ↦ p.eval (d i)) * V⁻¹ := by
-    rw [← aeval_diagonal, ← aeval_mul_eq_mul_aeval hAV, mul_nonsing_inv_cancel_right _ _ hdet]
+    rw [hA]
+    simpa only [coe_units_inv, IsUnit.unit_spec] using Matrix.aeval_conj_diagonal (c := d) hV.unit p
   rcases isEmpty_or_nonempty ι with hι | hι
   · simp [TauCeti.conditionNumber_def, norm_of_subsingleton]
   have hdiag : ‖(diagonal fun i ↦ p.eval (d i) : Matrix ι ι 𝕜)‖ ≤ M := by

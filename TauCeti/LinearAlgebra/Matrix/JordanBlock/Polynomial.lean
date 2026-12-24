@@ -161,22 +161,21 @@ theorem jordanIndex_diagonal_le_one [CommRing R] [IsDomain R] {n : Type*} [Finty
   have hm : minpoly R (diagonal d) ≠ 0 := minpoly.ne_zero (Matrix.isIntegral _)
   -- The distinct diagonal entries are roots of the minimal polynomial, and the product of the
   -- `X - ν` over them annihilates the matrix, so there are no other roots.
-  have hroots : s.val ≤ (minpoly R (diagonal d)).roots := by
-    refine (Multiset.le_iff_subset s.nodup).2 fun ν hν ↦ (mem_roots hm).2 ?_
+  have hroots : ∀ ν ∈ s, (minpoly R (diagonal d)).eval ν = 0 := by
+    intro ν hν
     obtain ⟨i, -, rfl⟩ := Finset.mem_image.1 hν
     have h := minpoly.aeval R (diagonal d)
     rw [aeval_diagonal, diagonal_eq_zero] at h
     exact congrFun h i
   have hdeg : (minpoly R (diagonal d)).natDegree ≤ s.card := by
     rw [← natDegree_finsetProd_X_sub_C_eq_card s id]
-    refine natDegree_le_natDegree (minpoly.min _ _ (monic_prod_of_monic _ _ fun _ _ ↦
-      monic_X_sub_C _) ?_)
+    refine natDegree_le_natDegree (minpoly.min _ _ (monic_prod_X_sub_C id s) ?_)
     rw [aeval_diagonal, diagonal_eq_zero]
     funext i
     rw [eval_prod, Pi.zero_apply]
     exact Finset.prod_eq_zero (Finset.mem_image_of_mem d (Finset.mem_univ i)) (by simp)
   rw [jordanIndex_def, ← count_roots,
-    ← Multiset.eq_of_le_of_card_le hroots ((card_roots' _).trans hdeg)]
+    roots_eq_of_natDegree_le_card_of_ne_zero hroots hdeg hm]
   exact Multiset.nodup_iff_count_le_one.1 s.nodup μ
 
 /-- Over an algebraically closed field of characteristic zero, `p(A) = 0` exactly when the
