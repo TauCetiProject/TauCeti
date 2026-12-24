@@ -210,7 +210,7 @@ theorem isNef_pullback_iff_of_isPullback [IsSeparated x] [LocallyOfFiniteType x]
 triviality. -/
 theorem NumericallyTrivial.pullback_of_comp_eq [IsProper x] [IsProper y]
     (ha : NumericallyTrivial k x a) (hπ : π ≫ x = y ≫ Spec.algebraMap k K) :
-    NumericallyTrivial K y (pullback π a) := by
+    NumericallyTrivial K y (LineBundleClass.pullback π a) := by
   rw [numericallyTrivial_iff_isNef_and_isNef_inv, ← pullback_inv]
   exact ⟨ha.isNef.pullback_of_comp_eq hπ, ha.inv.isNef.pullback_of_comp_eq hπ⟩
 
