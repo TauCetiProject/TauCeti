@@ -59,21 +59,35 @@ theorem eq_exp_mul_of_add_eq_mul_of_tendsto_div {f : ℝ≥0 → ℝ} {a : ℝ}
   exact tendsto_nhds_unique tendsto_const_nhds (hlimit.congr' heq)
 
 /-- Suppose the off-diagonal entries `p` and `q` of a two-state semigroup with row sums one
-vanish at zero and have right derivatives `a` and `b` there. If `a + b ≠ 0`, the composition
-laws determine `p` by the formula below. Swap the entries and derivatives to obtain `q`. -/
+satisfy `p s / s → a` and `q s / s → b` as `s` decreases to zero. If `a + b ≠ 0`, the
+composition laws determine `p` by the formula below. Swap the entries and slopes to obtain `q`. -/
 theorem twoState_transition_of_tendsto_div {p q : ℝ≥0 → ℝ} {a b : ℝ}
-    (hp₀ : p 0 = 0) (hq₀ : q 0 = 0)
     (hp : ∀ s u, p (s + u) = (1 - p s) * p u + p s * (1 - q u))
     (hq : ∀ s u, q (s + u) = (1 - q s) * q u + q s * (1 - p u))
     (dp : Tendsto (fun s ↦ p s / (s : ℝ)) (𝓝[>] 0) (𝓝 a))
     (dq : Tendsto (fun s ↦ q s / (s : ℝ)) (𝓝[>] 0) (𝓝 b))
     (hab : a + b ≠ 0) (t : ℝ≥0) :
     p t = a / (a + b) * (1 - Real.exp (-((a + b) * t))) := by
-  -- The determinant of the transition matrix is multiplicative.
-  have hd := eq_exp_mul_of_add_eq_mul_of_tendsto_div
-    (f := fun s ↦ 1 - (p s + q s)) (a := -(a + b)) (by simp [hp₀, hq₀])
-    (by intro s u; rw [hp, hq]; ring)
-    (by simpa only [sub_sub_cancel_left, neg_div, add_div] using (dp.add dq).neg) t
+  -- The determinant is multiplicative and nonzero near zero, so its value at zero is one.
+  let D := fun s ↦ 1 - (p s + q s)
+  have hmul (s u) : D (s + u) = D s * D u := by
+    simp only [D, hp, hq]
+    ring
+  have hzero : D 0 = 1 := by
+    have hc : Tendsto (fun s : ℝ≥0 ↦ (s : ℝ)) (𝓝[>] 0) (𝓝 0) :=
+      NNReal.continuous_coe.continuousWithinAt
+    have hlim : Tendsto (fun s ↦ p s + q s) (𝓝[>] 0) (𝓝 0) := by
+      have h := (dp.add dq).mul hc
+      rw [mul_zero] at h
+      apply h.congr'
+      filter_upwards [self_mem_nhdsWithin] with s hs
+      rw [← add_div, div_mul_cancel₀ _ (NNReal.coe_ne_zero.mpr (ne_of_gt hs))]
+    obtain ⟨s, hs⟩ := (hlim.eventually (gt_mem_nhds zero_lt_one)).exists
+    apply mul_right_cancel₀ (show D s ≠ 0 from (sub_pos.mpr hs).ne')
+    rw [← hmul, zero_add, one_mul]
+  have hd := eq_exp_mul_of_add_eq_mul_of_tendsto_div (a := -(a + b)) hzero hmul
+    (by simpa only [D, sub_sub_cancel_left, neg_div, add_div] using (dp.add dq).neg) t
+  dsimp only [D] at hd
   -- Commuting two time steps gives detailed balance by taking the short-time limit.
   have hbal : p t * b = q t * a := by
     have he (s : ℝ≥0) : p t * q s = q t * p s := by
