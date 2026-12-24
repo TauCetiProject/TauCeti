@@ -77,7 +77,7 @@ theorem map_N_weightPart_r_le (x : W) (k : ℤ) :
       (deg x).toAdd
     simp only [Rat.cast_natCast] at hb
     rw [← weightPart_smul hb]
-    refine map_weightPart_le D.N ?_
+    refine D.N.map_weightPart_le ?_
     rw [← Module.End.mul_eq_comp, D.r_mul_N, LinearMap.comp_smul, Module.End.mul_eq_comp]
   · -- For `q ≤ 1` there are no Weil `q`-numbers, so the weight parts vanish.
     rw [weightPart_eq_bot_iff.2 fun α _ hα ↦ hq (by exact_mod_cast hα.one_lt), Submodule.map_bot]
@@ -98,7 +98,7 @@ theorem weightPart_r_le_comap (hI : (D.r '' (deg.ker : Set W)).Finite) (x y : W)
     weightPart (q : ℝ) k (D.r x) ≤ (weightPart (q : ℝ) k (D.r x)).comap (D.r y) := by
   -- `r(y)` carries the weight parts of `r(x)` to those of `r(y x y⁻¹)`, of the same degree.
   rw [← Submodule.map_le_iff_le_comap]
-  refine (map_weightPart_le (G := D.r (y * x * y⁻¹)) (D.r y) ?_).trans_eq
+  refine ((D.r y).map_weightPart_le (G := D.r (y * x * y⁻¹)) ?_).trans_eq
     (weightPart_r_eq_of_deg_eq hI (by simp [mul_comm]) k)
   simp [← Module.End.mul_eq_comp, ← map_mul]
 
@@ -189,7 +189,8 @@ theorem IsPure.nonempty_iso_iff (h : D.IsPure w) (h' : D'.IsPure w')
     (transport_toLinearEquiv_symm_r e) hI hΦ
   refine ⟨⟨a.trans e, LinearMap.ext fun v ↦ ?_⟩⟩
   have hv := congrArg e (ha v)
-  rw [transport_N_apply, LinearEquiv.symm_symm] at hv
-  exact hv.trans (e.apply_symm_apply _)
+  rw [transport_N_apply, LinearEquiv.symm_symm, Representation.Equiv.coe_symm,
+    Representation.Equiv.apply_symm_apply] at hv
+  simpa using hv
 
 end TauCeti.WeilDeligneParameter

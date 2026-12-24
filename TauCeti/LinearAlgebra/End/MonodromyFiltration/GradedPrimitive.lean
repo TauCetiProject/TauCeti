@@ -55,6 +55,7 @@ endomorphisms.
 * `Module.End.IsMonodromyGrading.congr_pow_apply` and
   `Module.End.IsMonodromyGrading.congr_apply_apply`: the glued equivalence sends `N ^ a x` to
   `N' ^ a (e r x)` for `x` in `P r`, and it intertwines `N` and `N'`.
+* `Module.End.IsMonodromyGrading.congr_symm`: its inverse is glued from the inverse equivalences.
 
 ## References
 
@@ -267,6 +268,15 @@ theorem primitiveEquiv_lof (h : N.IsMonodromyGrading c G) (p : {p : ℕ × ℕ /
       N.gradedPrimitivePart c G p.val.1) p x) = (N ^ p.val.2) x := by
   simp [primitiveEquiv]
 
+/-- The inverse of the primitive decomposition sends `N ^ a x`, for `x` in `P r` and `a ≤ r`, to `x`
+in the summand `(r, a)`. -/
+@[simp]
+theorem primitiveEquiv_symm_pow_apply (h : N.IsMonodromyGrading c G) {r a : ℕ} (ha : a ≤ r)
+    (x : N.gradedPrimitivePart c G r) :
+    h.primitiveEquiv.symm ((N ^ a) x) = lof R _ (fun p : {p : ℕ × ℕ // p.2 ≤ p.1} ↦
+      N.gradedPrimitivePart c G p.val.1) ⟨(r, a), ha⟩ x :=
+  h.primitiveEquiv.symm_apply_eq.2 (h.primitiveEquiv_lof ⟨(r, a), ha⟩ x).symm
+
 /-- **The primitive decomposition of a monodromy grading** (Deligne, *Weil II*, 1.6.4): a finitely
 generated module with a monodromy grading is the internal direct sum of the images `N ^ a (P r)` of
 the primitive parts, over the pairs `a ≤ r`. -/
@@ -308,13 +318,25 @@ noncomputable def congr : V ≃ₗ[R] V' :=
 theorem congr_pow_apply (r a : ℕ) (x : N.gradedPrimitivePart c G r) :
     h.congr h' e ((N ^ a) x) = (N' ^ a) (e r x) := by
   by_cases ha : a ≤ r
-  · have hx := h.primitiveEquiv_lof ⟨(r, a), ha⟩ x
-    rw [congr, LinearEquiv.trans_apply, LinearEquiv.trans_apply, ← hx,
-      LinearEquiv.symm_apply_apply, coe_congrLinearEquiv, lmap_lof, primitiveEquiv_lof,
+  · rw [congr, LinearEquiv.trans_apply, LinearEquiv.trans_apply,
+      h.primitiveEquiv_symm_pow_apply ha, coe_congrLinearEquiv, lmap_lof, primitiveEquiv_lof,
       LinearEquiv.coe_toLinearMap]
   · -- Both sides vanish past the end of the string.
     rw [pow_map_zero_of_le (by omega) (mem_gradedPrimitivePart.1 x.property).2, map_zero,
       pow_map_zero_of_le (by omega) (mem_gradedPrimitivePart.1 (e r x).property).2]
+
+/-- The glued equivalence extends the given equivalences of the primitive parts. -/
+@[simp]
+theorem congr_apply (r : ℕ) (x : N.gradedPrimitivePart c G r) : h.congr h' e x = e r x := by
+  simpa using h.congr_pow_apply h' e r 0 x
+
+/-- The inverse of the glued equivalence is glued from the inverse equivalences of the primitive
+parts. -/
+@[simp]
+theorem congr_symm : (h.congr h' e).symm = h'.congr h fun r ↦ (e r).symm := by
+  refine LinearEquiv.toLinearMap_injective (h'.linearMap_ext fun r a x hx ↦ ?_)
+  rw [LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_eq,
+    h'.congr_pow_apply h _ r a ⟨x, hx⟩, congr_pow_apply, LinearEquiv.apply_symm_apply]
 
 /-- The equivalence glued from equivalences of the primitive parts intertwines the two
 endomorphisms. -/

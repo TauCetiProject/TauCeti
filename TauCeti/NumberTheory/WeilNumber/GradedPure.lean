@@ -165,7 +165,7 @@ private theorem IsGradedPure.le_sup_weightPart (h : IsGradedPure q w F φ) (a : 
   rw [weightPart_eq_top_iff.2 (h.isPure a)] at hmap
   obtain ⟨y, hy, hyx⟩ := hmap.ge (Submodule.mem_top (x := Submodule.Quotient.mk ⟨x, hx⟩))
   have hy' : (y : V) ∈ weightPart q (w + a) φ :=
-    map_weightPart_le (F a).subtype (LinearMap.ext fun _ ↦ rfl) (Submodule.mem_map_of_mem hy)
+    (F a).subtype.map_weightPart_le (LinearMap.ext fun _ ↦ rfl) (Submodule.mem_map_of_mem hy)
   have hxy : x - y ∈ F (a - 1) := by
     simpa using (Submodule.Subquotient.mk_eq_mk_iff _ _).1 hyx.symm
   exact Submodule.mem_sup.2 ⟨x - y, hxy, y, hy', sub_add_cancel _ _⟩
