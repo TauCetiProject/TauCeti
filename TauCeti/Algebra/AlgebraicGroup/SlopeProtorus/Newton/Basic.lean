@@ -15,7 +15,7 @@ public import TauCeti.RingTheory.Isocrystal.SlopeSpace.Basic
 import Mathlib.RingTheory.GradedAlgebra.Basic
 import TauCeti.Algebra.AlgebraicGroup.Hopf.Translation
 import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.BaseChange
-import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.SlopeSpace
+import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.SlopeSpace.Basic
 import TauCeti.Algebra.Bialgebra.BaseChange
 import TauCeti.Algebra.Bialgebra.Hom.Basic
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.BaseChange

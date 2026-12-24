@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.SlopeSpace
+public import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.SlopeSpace.Existence
 public import TauCeti.Algebra.AlgebraicGroup.SlopeProtorus.Newton.Basic
 public import TauCeti.NumberTheory.LocalField.Unramified.DiscreteValuation
 public import TauCeti.NumberTheory.LocalField.Unramified.Frobenius
