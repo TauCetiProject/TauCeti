@@ -33,11 +33,13 @@ order in `T` this is `Gal(K / FT)`.
 
 Suppose that `H` has index two, as happens when `F` is totally real and `W` has geometric complex
 multiplication (`TauCeti.Isogeny.Hom.index_ker_galoisAction_eq_two_of_isFormallyReal`). An
-anti-self-dual endomorphism `u ≠ 0` satisfies `u² = -deg u`, so over `L` the operator `T_ℓ u`
-splits `V` into its eigenspaces for the two square roots `±μ` of `-deg u`. The automorphisms in
-`H` commute with `T_ℓ u`, so they preserve each eigenspace; an automorphism outside `H` sends `u`
-to its dual `-u`, so it anticommutes with `T_ℓ u` and swaps the two eigenspaces. Hence each
-eigenspace is a line, and `V` is induced from the character of `H` on either of them
+anti-self-dual endomorphism `u ≠ 0` satisfies `u² = -deg u`. Suppose also that `L` contains a
+square root `μ` of `-deg u`, as it does when `L` is algebraically closed; without one, `T_ℓ u` has
+no eigenvector in `V`. Then `T_ℓ u` splits `V` into its eigenspaces for the two square roots `±μ`.
+The automorphisms in `H` commute with `T_ℓ u`, so they preserve each eigenspace; an automorphism
+outside `H` sends `u` to its dual `-u`, so it anticommutes with `T_ℓ u` and swaps the two
+eigenspaces. Hence each eigenspace is a line, and `V` is induced from the character of `H` on
+either of them
 (`WeierstrassCurve.nonempty_equiv_ind_baseChange_tateModuleGaloisRepresentation`). This is the
 Galois side of the statement that the Galois representation of a CM elliptic curve over a totally
 real field is induced from a character of the Galois group of the CM extension
@@ -45,17 +47,19 @@ real field is induced from a character of the Galois group of the CM extension
 
 ## Main results
 
-* `WeierstrassCurve.isCompl_eigenspace_baseChange_tateModuleMap`: the `±μ`-eigenspaces of
-  `T_ℓ u` are complementary.
+* `WeierstrassCurve.isCompl_eigenspace_baseChange_tateModuleMap`: if `μ ≠ 0` in `L` is a square
+  root of `-deg u`, the `±μ`-eigenspaces of `T_ℓ u` are complementary.
 * `WeierstrassCurve.map_eigenspace_baseChange_tateModuleMap_of_mem` and
   `WeierstrassCurve.map_eigenspace_baseChange_tateModuleMap_of_notMem`: the automorphisms in `H`
   preserve each eigenspace, those outside `H` swap them.
 * `WeierstrassCurve.nonempty_equiv_ind_baseChange_tateModuleGaloisRepresentation`: when `H` has
-  index two, `V` is induced from the action of `H` on the `μ`-eigenline.
+  index two and `μ` in `L` is a square root of `-deg u`, `V` is induced from the action of `H` on
+  the `μ`-eigenline.
 * `WeierstrassCurve.exists_nonempty_equiv_ind_of_isFormallyReal` and
   `WeierstrassCurve.exists_nonempty_equiv_ind_of_isTotallyReal`: over a formally real field, for
-  instance a totally real number field, the Tate module of a curve with geometric complex
-  multiplication is induced from a line of the index-two subgroup `H`.
+  instance a totally real number field, and for `L` algebraically closed, the representation `V` of
+  a curve with geometric complex multiplication is induced from a line stable under the index-two
+  subgroup `H`.
 
 ## References
 
@@ -76,9 +80,10 @@ namespace WeierstrassCurve
 variable {F K : Type*} [Field F] [Field K] [Algebra F K] [DecidableEq K] (W : WeierstrassCurve F)
   [W.IsElliptic] (ℓ : ℕ) [Fact ℓ.Prime] {L : Type*} [Field L] [Algebra ℤ_[ℓ] L]
 
-/-- **The eigenspaces of an anti-self-dual endomorphism are complementary**: over a field `L` of
-characteristic zero, the operator `T_ℓ u` of an anti-self-dual endomorphism `u` squares to the
-scalar `-deg u = μ²`, so for `μ ≠ 0` its `μ`- and `-μ`-eigenspaces are complementary. -/
+/-- **The eigenspaces of an anti-self-dual endomorphism are complementary**: the operator `T_ℓ u`
+of an anti-self-dual endomorphism `u` squares to the scalar `-deg u`, so if a field `L` of
+characteristic zero contains a square root `μ ≠ 0` of `-deg u`, the `μ`- and `-μ`-eigenspaces of
+`T_ℓ u` on `L ⊗ T_ℓ (W⁄K)` are complementary. -/
 theorem isCompl_eigenspace_baseChange_tateModuleMap [CharZero L]
     {u : Hom (W⁄K).toAffine (W⁄K).toAffine} (hu : u.dual = -u) {μ : L}
     (hμ : μ * μ = -(u.degree : L)) (hμ0 : μ ≠ 0) :
@@ -186,12 +191,9 @@ theorem nonempty_equiv_ind_baseChange_tateModuleGaloisRepresentation [CharZero L
     ⟨_, fun τ _ hv ↦ map_eigenspace_baseChange_tateModuleMap_of_mem W ℓ u μ τ.property ⟨_, hv, rfl⟩⟩
   refine ⟨V, rfl, ?_, Subrepresentation.nonempty_equiv_ind_of_isCompl_map hH V hcompl⟩
   -- the two eigenspaces have the same dimension and together span the plane `L ⊗ T_ℓ (W⁄K)`
-  have hinj : Function.Injective ⇑((W.tateModuleGaloisRepresentation ℓ).baseChange L σ) := by
-    intro x y hxy
-    simpa only [Representation.inv_self_apply] using
-      congrArg ((W.tateModuleGaloisRepresentation ℓ).baseChange L σ⁻¹) hxy
   have h2 := Submodule.finrank_add_eq_of_isCompl hcompl
-  rw [← (Submodule.equivMapOfInjective _ hinj _).finrank_eq, finrank_baseChange,
+  rw [← (Submodule.equivMapOfInjective _
+    (Representation.apply_bijective _ σ).injective _).finrank_eq, finrank_baseChange,
     (W⁄K).finrank_tateModule hℓ] at h2
   -- `V.toSubmodule` is the `μ`-eigenspace by construction
   exact (by omega : finrank L (End.eigenspace ((u.tateModuleMap ℓ).baseChange L) μ) = 1)

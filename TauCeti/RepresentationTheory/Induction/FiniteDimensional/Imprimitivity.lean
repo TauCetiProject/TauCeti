@@ -106,14 +106,12 @@ theorem nonempty_equiv_ind_of_isCompl_map [FiniteDimensional k V] (hH : H.index 
     (hW : IsCompl W.toSubmodule (W.toSubmodule.map (ρ g))) :
     Nonempty (ρ.Equiv (ind H.subtype W.toRepresentation)) := by
   have : H.FiniteIndex := ⟨by rw [hH]; exact two_ne_zero⟩
-  have hinj : Function.Injective (ρ g) := fun x y hxy ↦ by
-    simpa only [inv_self_apply] using congrArg (ρ g⁻¹) hxy
   refine nonempty_equiv_ind_of_iSup_map_eq_top W (eq_top_iff.mpr ?_) ?_
   · rw [← hW.sup_eq_top]
     refine sup_le ?_ (le_iSup (fun g ↦ W.toSubmodule.map (ρ g)) g)
     simpa [Module.End.one_eq_id] using le_iSup (fun g ↦ W.toSubmodule.map (ρ g)) 1
   · rw [hH, ← Submodule.finrank_add_eq_of_isCompl hW, two_mul,
-      (Submodule.equivMapOfInjective _ hinj W.toSubmodule).finrank_eq]
+      (Submodule.equivMapOfInjective _ (ρ.apply_bijective g).injective W.toSubmodule).finrank_eq]
 
 end Subrepresentation
 
