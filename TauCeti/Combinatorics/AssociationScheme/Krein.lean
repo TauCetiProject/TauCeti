@@ -8,6 +8,7 @@ module
 public import TauCeti.Combinatorics.AssociationScheme.Eigenmatrices
 import Mathlib.Analysis.Matrix.Order
 import Mathlib.Tactic.FieldSimp
+import TauCeti.Data.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.PosSemidef.LDL
 
 /-!
@@ -229,30 +230,29 @@ theorem kreinParam_eq_zero_iff (h : IsAssocScheme rel) (hE : IsPrimitiveIdempote
   have gram : B * Bᴴ = E i ⊙ E j := by
     have proj (l : Fin (d + 1)) : E l * (E l)ᵀ = E l := by
       rw [hE.transpose_eq_self h l, (hE.complete.idem l).eq]
+    rw [conjTranspose_eq_transpose_of_trivial, ← proj i, ← proj j]
     ext x y
-    rw [hadamard_apply, ← congrFun (congrFun (proj i) x) y,
-      ← congrFun (congrFun (proj j) x) y]
-    simp only [Matrix.mul_apply, B, of_apply, conjTranspose_apply, star_trivial, transpose_apply,
-      Fintype.sum_prod_type, Finset.sum_mul_sum]
-    exact sum_congr rfl fun a _ ↦ sum_congr rfl fun b _ ↦ mul_mul_mul_comm _ _ _ _
+    exact Matrix.mul_dotProduct_mul (E i x) (E i y) (E j x) (E j y)
   have vanish : E k * B = 0 ↔ kreinParam rel E i j k = 0 := by
-    rw [← mul_self_mul_conjTranspose_eq_zero, gram, ← transpose_eq_zero, transpose_mul,
-      transpose_hadamard, hE.transpose_eq_self h i, hE.transpose_eq_self h j,
-      hE.transpose_eq_self h k, hadamard_mul_eq_kreinParam_smul h hE]
+    rw [← mul_self_mul_conjTranspose_eq_zero, gram,
+      h.mul_comm_of_mem_bmAlgebra (hE.mem_bmAlgebra k)
+        (hadamard_mem_bmAlgebra (hE.mem_bmAlgebra i) (hE.mem_bmAlgebra j)),
+      hadamard_mul_eq_kreinParam_smul h hE]
     simp [smul_eq_zero, hE.ne_zero, h.natCast_card_ne_zero]
   rw [← vanish]
   constructor
   · intro he u v
     have hv : B *ᵥ (fun p ↦ u p.1 * v p.2) = (E i *ᵥ u) * (E j *ᵥ v) := by
       ext x
-      simp only [Pi.mul_apply, mulVec, dotProduct, B, of_apply, Fintype.sum_prod_type,
-        Finset.sum_mul_sum]
-      exact sum_congr rfl fun a _ ↦ sum_congr rfl fun b _ ↦ mul_mul_mul_comm _ _ _ _
+      exact Matrix.mul_dotProduct_mul (E i x) u (E j x) v
     rw [← hv, mulVec_mulVec, he, zero_mulVec]
   · intro he
-    ext x p
-    have hp := he (Pi.single p.1 1) (Pi.single p.2 1)
-    rw [mulVec_single_one, mulVec_single_one] at hp
-    exact congrFun hp x
+    apply Matrix.ext_col
+    intro p
+    have hcol : B.col p = (E i).col p.1 * (E j).col p.2 := by
+      ext x
+      simp [B]
+    rw [col_mul_eq_mulVec_col, hcol, col_zero, Pi.zero_apply]
+    simpa only [mulVec_single_one] using he (Pi.single p.1 1) (Pi.single p.2 1)
 
 end TauCeti
