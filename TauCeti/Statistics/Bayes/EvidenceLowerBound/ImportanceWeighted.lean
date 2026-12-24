@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Statistics.Bayes.EvidenceLowerBound.Basic
-import TauCeti.Algebra.BigOperators.Finset.Swap
 import TauCeti.Analysis.Convex.Integral
 import TauCeti.Probability.HasLaw
 import TauCeti.Probability.ImportanceSampling.Log
@@ -86,63 +85,6 @@ theorem iwElbo_le_log [IsFiniteMeasure p] (hqp : q ≪ p)
   (iwElbo_def p q k).trans_le <| TauCeti.integral_log_isEstimator_one_le_log hqp
     (fun i ↦ (measurePreserving_eval_infinitePi (fun _ : ℕ ↦ q) i).hasLaw) hlog hk
 
-omit [IsProbabilityMeasure q] in
-/-- The uniform average of the `k + 1` leave-one-out averages of `k` of the first `k + 1` weights
-is the average of all `k + 1` weights. The average leaving out the sample `j` is written as the
-average of the first `k` samples permuted by the transposition of `j` and `k`. -/
-private theorem sum_smul_isEstimator_swap {k : ℕ} (hk : 1 ≤ k) (ω : ℕ → Z) :
-    ∑ j ∈ range (k + 1), ((k + 1 : ℕ) : ℝ)⁻¹ •
-        isEstimator p q (fun _ ↦ 1) (fun i ω ↦ ω i) k (fun i ↦ ω (Equiv.swap j k i)) =
-      isEstimator p q (fun _ ↦ 1) (fun i ω ↦ ω i) (k + 1) ω := by
-  have hk0 : (k : ℝ) ≠ 0 := by exact_mod_cast (show k ≠ 0 by omega)
-  simp only [isEstimator_one, smul_eq_mul, ← mul_sum,
-    sum_sum_range_swap_eq_nsmul (fun i ↦ isWeight p q (ω i)), nsmul_eq_mul]
-  rw [inv_mul_cancel_left₀ hk0]
-
-omit [IsProbabilityMeasure q] in
-/-- Where the weights are positive, each leave-one-out average of `k ≥ 1` weights is positive. -/
-private theorem isEstimator_swap_pos {k : ℕ} (hk : 1 ≤ k) {ω : ℕ → Z}
-    (hω : ∀ i, 0 < isWeight p q (ω i)) (j : ℕ) :
-    0 < isEstimator p q (fun _ ↦ 1) (fun i ω ↦ ω i) k fun i ↦ ω (Equiv.swap j k i) := by
-  rw [isEstimator_one]
-  exact mul_pos (inv_pos.2 (by exact_mod_cast hk))
-    (sum_pos (fun i _ ↦ hω _) (nonempty_range_iff.2 (by omega)))
-
-omit [IsProbabilityMeasure q] in
-/-- Pointwise Jensen inequality for the leave-one-out averages: where the weights are positive,
-the average of the logarithms of the `k + 1` averages of `k` weights that leave out one of the
-first `k + 1` samples is at most the logarithm of the average of all `k + 1` weights. -/
-private theorem inv_mul_sum_log_isEstimator_swap_le {k : ℕ} (hk : 1 ≤ k) {ω : ℕ → Z}
-    (hω : ∀ i, 0 < isWeight p q (ω i)) :
-    ((k + 1 : ℕ) : ℝ)⁻¹ * ∑ j ∈ range (k + 1),
-        Real.log (isEstimator p q (fun _ ↦ 1) (fun i ω ↦ ω i) k fun i ↦ ω (Equiv.swap j k i)) ≤
-      Real.log (isEstimator p q (fun _ ↦ 1) (fun i ω ↦ ω i) (k + 1) ω) := by
-  rw [← sum_smul_isEstimator_swap hk, mul_sum]
-  exact strictConcaveOn_log_Ioi.concaveOn.le_map_sum (fun _ _ ↦ by positivity)
-    (by simp [field]) fun j _ ↦ isEstimator_swap_pos hk hω j
-
-omit [IsProbabilityMeasure q] in
-/-- The strict form of `inv_mul_sum_log_isEstimator_swap_le`: if moreover the samples `0` and `k`
-have different weights, the averages leaving out each of them differ and, `log` being strictly
-concave, the inequality is strict. -/
-private theorem inv_mul_sum_log_isEstimator_swap_lt {k : ℕ} (hk : 1 ≤ k) {ω : ℕ → Z}
-    (hω : ∀ i, 0 < isWeight p q (ω i)) (hne : isWeight p q (ω 0) ≠ isWeight p q (ω k)) :
-    ((k + 1 : ℕ) : ℝ)⁻¹ * ∑ j ∈ range (k + 1),
-        Real.log (isEstimator p q (fun _ ↦ 1) (fun i ω ↦ ω i) k fun i ↦ ω (Equiv.swap j k i)) <
-      Real.log (isEstimator p q (fun _ ↦ 1) (fun i ω ↦ ω i) (k + 1) ω) := by
-  have hk0 : (k : ℝ)⁻¹ ≠ 0 := inv_ne_zero (by exact_mod_cast (show k ≠ 0 by omega))
-  -- The averages leaving out the samples `0` and `k` differ.
-  have hdiff : isEstimator p q (fun _ ↦ 1) (fun i ω ↦ ω i) k (fun i ↦ ω (Equiv.swap 0 k i)) ≠
-      isEstimator p q (fun _ ↦ 1) (fun i ω ↦ ω i) k (fun i ↦ ω (Equiv.swap k k i)) := by
-    simp only [isEstimator_one]
-    rw [sum_range_swap_eq_sub (fun i ↦ isWeight p q (ω i)) (by simp),
-      sum_range_swap_eq_sub (fun i ↦ isWeight p q (ω i)) (by simp)]
-    intro h
-    exact hne (by linarith [mul_left_cancel₀ hk0 h])
-  rw [← sum_smul_isEstimator_swap hk, mul_sum]
-  exact strictConcaveOn_log_Ioi.lt_map_sum (fun _ _ ↦ by positivity) (by simp [field])
-    (fun j _ ↦ isEstimator_swap_pos hk hω j) ⟨0, by simp, k, by simp, hdiff⟩
-
 /-- The leave-one-out representation of `L_k`: the averages of `k` weights that leave out one of
 the first `k + 1` samples each have the law of `M_k`, since a transposition of the
 samples preserves their law, so the uniform average of their logarithms is integrable with mean
@@ -166,7 +108,7 @@ private theorem integrable_and_iwElbo_eq_integral_swap
   exact hE.symm
 
 /-- One step of monotonicity: `L_k ≤ L_(k+1)` for `k ≥ 1`, by integrating
-`inv_mul_sum_log_isEstimator_swap_le` against the leave-one-out representation of `L_k`. -/
+`TauCeti.inv_mul_sum_log_isEstimator_swap_le` against the leave-one-out representation of `L_k`. -/
 private theorem iwElbo_le_iwElbo_succ [SigmaFinite p] (hqp : q ≪ p)
     (hlog : Integrable (fun z ↦ Real.log (isWeight p q z)) q) {k : ℕ} (hk : 1 ≤ k) :
     iwElbo p q k ≤ iwElbo p q (k + 1) := by
@@ -187,9 +129,10 @@ theorem monotoneOn_iwElbo [SigmaFinite p] (hqp : q ≪ p)
   monotoneOn_nat_Ici_of_le_succ fun _ hk ↦ iwElbo_le_iwElbo_succ hqp hlog hk
 
 /-- One step of strict increase: `L_k < L_(k+1)` for `k ≥ 1` when the weight is not
-`q`-almost everywhere constant. The inequality of `inv_mul_sum_log_isEstimator_swap_le` is strict
-on the event that the samples `0` and `k` have different weights, which has positive probability
-by `TauCeti.infinitePi_setOf_apply_ne_apply_ne_zero`. -/
+`q`-almost everywhere constant. The inequality of `TauCeti.inv_mul_sum_log_isEstimator_swap_le`
+is strict (`TauCeti.inv_mul_sum_log_isEstimator_swap_lt`) on the event that the samples `0` and
+`k` have different weights, which has positive probability by
+`TauCeti.infinitePi_setOf_apply_ne_apply_ne_zero`. -/
 private theorem iwElbo_lt_iwElbo_succ [SigmaFinite p] (hqp : q ≪ p)
     (hlog : Integrable (fun z ↦ Real.log (isWeight p q z)) q)
     (hw : ∀ c, ¬ isWeight p q =ᵐ[q] fun _ ↦ c) {k : ℕ} (hk : 1 ≤ k) :
@@ -251,8 +194,8 @@ theorem iwElbo_eq_log_iff [IsFiniteMeasure p] (hqp : q ≪ p)
     rw [← iwElbo_def, h, Real.log_le_log_iff (hc0.trans_le hcle) hc0] at hJ
     -- So the singular part of `p` with respect to `q` has no mass, and `p ≪ q`.
     have hsing : (p.singularPart q).real Set.univ = 0 := by
-      have hint := integral_mul_isWeight (p := p) (q := q) (integrable_const (1 : ℝ))
-      simp only [one_mul, integral_const, smul_eq_mul, mul_one] at hint
+      have hint : c = p.real Set.univ - (p.singularPart q).real Set.univ := by
+        simpa only [c, isWeight_def] using Measure.integral_toReal_rnDeriv' (μ := p) (ν := q)
       linarith
     have hpq : p ≪ q := (Measure.singularPart_eq_zero p q).1
       (Measure.measure_univ_eq_zero.1 ((measureReal_eq_zero_iff (measure_ne_top _ _)).1 hsing))
