@@ -278,6 +278,7 @@ theorem mem_interior_convexHull_support_logisticBaseMeasure_iff [FiniteDimension
     rw [real_inner_comm]
     exact (overlap_term _ _).2 h0
 
+omit [MeasurableSpace E] [BorelSpace E] in
 /-- **Existence of the logistic maximum-likelihood estimate for spanning points.** If the points
 `xᵢ` of a labelled sample `zᵢ = (xᵢ, bᵢ)` span a finite-dimensional space `E`, the logistic
 log-likelihood `w ↦ -∑ i, log (1 + exp (-yᵢ ⟪w, xᵢ⟫))`, with `yᵢ = labelSign bᵢ`, attains its
@@ -286,6 +287,7 @@ theorem exists_isMaxOn_logisticLogLikelihood_iff_of_span_eq_top [FiniteDimension
     (z : κ → E × Bool) (hspan : Submodule.span ℝ (range fun i ↦ (z i).1) = ⊤) :
     (∃ w, IsMaxOn (fun w ↦ -∑ i, log (1 + exp (-(labelSign (z i).2 * ⟪w, (z i).1⟫)))) univ w) ↔
       ¬∃ u : E, u ≠ 0 ∧ ∀ i, 0 ≤ labelSign (z i).2 * ⟪u, (z i).1⟫ := by
+  borelize E
   rw [← mem_interior_convexHull_support_logisticBaseMeasure_iff,
     ← exists_isMaxOn_logLikelihood_iff_mem_interior_convexHull_support _ (NeZero.ne _)
       ((isMinimalExponentialFamily_logisticBaseMeasure_iff _).2 hspan) (by simp)]
