@@ -25,11 +25,12 @@ induction is an instance of the `Σ⁰₀` induction scheme for an explicit boun
 through `TauCeti.SecondOrderArithmetic.induction_of_models_sigma0kInd`; no induction over
 arbitrary predicates on `N` is used.
 
-The bundled Mathlib structures `L2.commSemiring`, `L2.linearOrder`, and `L2.compatibleArith` are
-exposed (`@[expose, instance_reducible]`) rather than registered as global instances so
-downstream modules can install Mathlib's ordered-semiring and canonical-addition API
-(`L2.isStrictOrderedRing`, `L2.canonicallyOrderedAdd`) on `N` and unify it with the ambient
-`L2.Structure N` without creating diamonds on `ℕ`.
+The Mathlib structures `L2.commSemiring` and `L2.linearOrder` (which depend on `hB` and `hI` and
+are installed locally via `letI := commSemiring hB hI` and `letI := linearOrder hB hI`) and the
+Tau Ceti compatibility bridge `L2.compatibleArith` (not registered as a global instance so it
+cannot create diamonds on `ℕ`) are exposed (`@[expose, instance_reducible]`) so downstream modules
+can use Mathlib's ordered-semiring and canonical-addition API (`L2.isStrictOrderedRing`,
+`L2.canonicallyOrderedAdd`) on `N` together with the ambient `L2.Structure N`.
 
 ## Main results
 
@@ -43,10 +44,11 @@ downstream modules can install Mathlib's ordered-semiring and canonical-addition
   predecessors.
 * `L2.exists_eq_mul_add`, `L2.eq_and_eq_of_mul_add_eq_mul_add`, and
   `L2.existsUnique_eq_mul_add`: existence (with quotient bound `q ≤ a`) and uniqueness of
-  quotient and remainder, deduced from the arithmetic and order laws above.
-* `L2.compatibleArith`, `L2.compatibleArith_toStructure`, `L2.commSemiring`, `L2.linearOrder`,
-  `L2.isStrictOrderedRing`, and `L2.canonicallyOrderedAdd`: local Mathlib ordered-semiring
-  structures matching the `L₂`-structure on `N`.
+  quotient and remainder.
+* `L2.compatibleArith` and `L2.compatibleArith_toStructure`: compatibility between the ambient
+  `L2.Structure N` and its induced operations, recovering the ambient `L2.Structure N`.
+* `L2.commSemiring`, `L2.linearOrder`, `L2.isStrictOrderedRing`, and `L2.canonicallyOrderedAdd`:
+  local Mathlib ordered-semiring and canonical-addition structures on `N`.
 
 ## References
 
@@ -106,7 +108,7 @@ theorem lt_add_one_iff {x y : N} : lt x (add y one) ↔ le x y :=
 theorem lt_add_one (x : N) : lt x (add x one) :=
   (lt_add_one_iff hB).mpr (le_refl x)
 
-/-- `1 ≠ 0` (from `x + 1 ≠ 0` and `x + 0 = x`, without induction). -/
+/-- In a model of the basic axioms, `1 ≠ 0`. -/
 theorem one_ne_zero : (one : N) ≠ zero := by
   intro h
   have h0 := add_one_ne_zero hB zero
@@ -550,19 +552,14 @@ def compatibleArith :
   letI : Add N := ⟨L2.add⟩
   letI : Mul N := ⟨L2.mul⟩
   letI : LT N := ⟨L2.lt⟩
+  have eta (x : Fin 2 → N) : x = ![x 0, x 1] := funext <| Fin.forall_fin_two.2 ⟨rfl, rfl⟩
   -- The fields hold by definition of the five local `L2` operation instances above.
   { toStructure := inferInstance
     funMap_zero := fun x => by rw [Subsingleton.elim x Fin.elim0]; exact L2.zero_def.symm
     funMap_one := fun x => by rw [Subsingleton.elim x Fin.elim0]; exact L2.one_def.symm
-    funMap_add := fun x => by
-      rw [((finTwoArrowEquiv N).left_inv x).symm]
-      exact (L2.add_def (x 0) (x 1)).symm
-    funMap_mul := fun x => by
-      rw [((finTwoArrowEquiv N).left_inv x).symm]
-      exact (L2.mul_def (x 0) (x 1)).symm
-    relMap_lt := fun x => by
-      rw [((finTwoArrowEquiv N).left_inv x).symm]
-      exact (L2.lt_def (x 0) (x 1)).symm }
+    funMap_add := fun x => by rw [eta x]; exact (L2.add_def (x 0) (x 1)).symm
+    funMap_mul := fun x => by rw [eta x]; exact (L2.mul_def (x 0) (x 1)).symm
+    relMap_lt := fun x => by rw [eta x]; exact (L2.lt_def (x 0) (x 1)).symm }
 
 /-- The underlying `L2.Structure` of `compatibleArith` is the ambient `L2.Structure N`. -/
 @[simp] theorem compatibleArith_toStructure {N : Type w} [inst : L2.Structure N] :
@@ -573,8 +570,9 @@ variable (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0)
 include hB hI
 
 /-- The commutative semiring structure induced on the first-order part of a model of `basicAxioms`
-and `Σ⁰₀` induction. Marked `@[expose, instance_reducible]` rather than `instance` so downstream
-modules can unify it with the ambient `L2.Structure N` without creating diamonds on `ℕ`. -/
+and `Σ⁰₀` induction. Because it depends on `hB` and `hI`, install it locally with
+`letI := commSemiring hB hI`; marked `@[expose, instance_reducible]` so downstream modules can
+unify it with `compatibleArith` and the ambient `L2.Structure N`. -/
 @[expose, instance_reducible]
 def commSemiring : CommSemiring N where
   zero := L2.zero
@@ -601,8 +599,9 @@ def commSemiring : CommSemiring N where
   mul_comm := mul_comm hB hI
 
 /-- The linear order induced on the first-order part of a model of `basicAxioms` and `Σ⁰₀`
-induction. Marked `@[expose, instance_reducible]` rather than `instance` so downstream modules can
-unify it with the ambient `L2.Structure N` without creating diamonds on `ℕ`. -/
+induction. Because it depends on `hB` and `hI`, install it locally with
+`letI := linearOrder hB hI`; marked `@[expose, instance_reducible]` so downstream modules can
+unify it with `compatibleArith` and the ambient `L2.Structure N`. -/
 @[expose, instance_reducible]
 noncomputable def linearOrder : LinearOrder N :=
   letI : IsStrictTotalOrder N L2.lt :=
@@ -648,17 +647,17 @@ theorem canonicallyOrderedAdd :
   let := commSemiring hB hI
   let := linearOrder hB hI
   let : CompatibleArith N := compatibleArith (N := N)
-  let := isStrictOrderedRing hB hI
-  have hnonneg : ∀ b : N, (0 : N) ≤ b := fun b => by
-    rw [← L2.zero_eq, ← L2.le_iff]
-    exact zero_le hB hI b
   exact
     { exists_add_of_le := fun {a b} hab => by
         rw [← L2.le_iff] at hab
         obtain ⟨k, rfl⟩ := (le_iff_exists_add hB hI).mp hab
         exact ⟨k, (L2.add_eq a k).symm⟩
-      le_add_self := fun _ b => le_add_of_nonneg_left (hnonneg b)
-      le_self_add := fun _ b => le_add_of_nonneg_right (hnonneg b) }
+      le_add_self := fun a b => by
+        rw [← L2.le_iff, ← L2.add_eq]
+        exact le_add_left hB hI b a
+      le_self_add := fun a b => by
+        rw [← L2.le_iff, ← L2.add_eq]
+        exact le_add_right hB hI a b }
 
 end Instances
 
