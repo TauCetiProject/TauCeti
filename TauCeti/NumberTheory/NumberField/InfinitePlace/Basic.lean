@@ -97,6 +97,9 @@ conjugate one, so the norms of their values at `x` multiply to `w x ^ w.mult`.
   one infinite place.
 * `NumberField.InfinitePlace.abs_norm_le_abs_norm_of_forall_le`: the absolute norm to `ℚ` is
   monotone in the values at the infinite places.
+* `NumberField.one_le_norm_of_card_infinitePlace_eq_one`: in a field with a single infinite place,
+  such as `ℚ` or an imaginary quadratic field, a nonzero algebraic integer has absolute value at
+  least one under every complex embedding.
 * `NumberField.InfinitePlace.embedding_of_isReal_comap`: the real embedding of a restricted real
   place.
 * `NumberField.InfinitePlace.embedding_of_isReal_comap_mk_apply`: the real embedding of a real
@@ -409,6 +412,15 @@ theorem InfinitePlace.abs_norm_le_abs_norm_of_forall_le {x y : K}
   rw [← Rat.cast_abs, ← Rat.cast_abs, ← prod_eq_abs_norm, ← prod_eq_abs_norm]
   exact Finset.prod_le_prod₀ (fun w _ ↦ by positivity)
     fun w _ ↦ pow_le_pow_left₀ (apply_nonneg w x) (h w) _
+
+/-- If `K` has a single infinite place, a nonzero algebraic integer `x` of `K` has `1 ≤ ‖σ x‖` for
+every complex embedding `σ`, since the absolute norm `|N(x)| ≥ 1` is a power of the value of `x`
+at the only infinite place. -/
+theorem one_le_norm_of_card_infinitePlace_eq_one (hK : Fintype.card (InfinitePlace K) = 1)
+    (σ : K →+* ℂ) {x : 𝓞 K} (hx : x ≠ 0) : 1 ≤ ‖σ x‖ := by
+  have : Subsingleton (InfinitePlace K) := Fintype.card_le_one_iff_subsingleton.mp hK.le
+  simpa only [InfinitePlace.apply] using InfinitePlace.one_le_of_lt_one (w := InfinitePlace.mk σ)
+    hx fun w hw ↦ (hw (Subsingleton.elim w _)).elim
 
 end NumberField
 
