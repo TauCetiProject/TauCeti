@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecificLimits.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
 import Mathlib.Data.Nat.Log
+import TauCeti.Algebra.Order.Floor.Semifield
 import TauCeti.Analysis.SpecificLimits.DyadicSum
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 
@@ -61,10 +62,9 @@ theorem _root_.Monotone.le_sqrt_two_mul_rpow_of_map_mul_le_mul {f : ℕ → ℝ�
     f i ≤ ENNReal.ofReal (Real.sqrt 2 * (N : ℝ) ^ δ * (i : ℝ) ^ (1 / 2 - δ)) := by
   have hN₀ : 0 < N := by omega
   have hp (k : ℕ) : f (N ^ k) ≤ ((N : ℝ≥0∞) ^ (1 / 2 - δ)) ^ k := by
-    induction k with
-    | zero => simpa using hb 1 (by omega)
-    | succ k ih =>
-      simpa only [pow_succ] using (hs (N ^ k) N).trans (mul_le_mul' ih hgain)
+    have h := Finset.le_prod_of_submultiplicative f (by simpa using hb 1 (by omega))
+      hs (Finset.range k) (fun _ ↦ N)
+    exact (show f (N ^ k) ≤ f N ^ k by simpa using h).trans (pow_le_pow_left hgain k)
   let k := Nat.log N i
   let r := N ^ k
   have hr₀ : 0 < r := pow_pos hN₀ k
@@ -72,17 +72,15 @@ theorem _root_.Monotone.le_sqrt_two_mul_rpow_of_map_mul_le_mul {f : ℕ → ℝ�
   have hiNr : i < N * r := by
     simpa only [r, k, pow_succ, mul_comm] using Nat.lt_pow_succ_log_self (by omega : 1 < N) i
   let m := ⌈(i : ℝ) / r⌉₊
-  have hratio : 1 ≤ (i : ℝ) / r :=
-    (le_div_iff₀ (by exact_mod_cast hr₀)).2 (by simpa using (Nat.cast_le (α := ℝ)).mpr hri)
   have hm₀ : 0 < m := Nat.one_le_ceil_iff.mpr (by positivity)
   have himr : i ≤ m * r := by
-    have h := (div_le_iff₀ (by positivity : (0 : ℝ) < r)).1 (Nat.le_ceil ((i : ℝ) / r))
-    exact_mod_cast h
+    exact_mod_cast (le_ceil_div_mul (t := (i : ℝ))
+      (by exact_mod_cast hr₀ : (0 : ℝ) < r))
   have hmri : (m : ℝ) * r ≤ 2 * i := by
-    have h := Nat.ceil_lt_add_one (by positivity : (0 : ℝ) ≤ (i : ℝ) / r)
-    have hmr : (m : ℝ) ≤ 2 * ((i : ℝ) / r) := by dsimp [m]; linarith
-    nlinarith [mul_le_mul_of_nonneg_right hmr (by positivity : (0 : ℝ) ≤ r),
-      div_mul_cancel₀ (i : ℝ) (by positivity : (r : ℝ) ≠ 0)]
+    have h := ceil_div_mul_lt_add (t := (i : ℝ)) (by positivity)
+      (by positivity : (0 : ℝ) < r)
+    have hri' : (r : ℝ) ≤ i := by exact_mod_cast hri
+    linarith
   calc
     f i ≤ f (m * r) := hf himr
     _ ≤ f m * f r := hs m r
@@ -160,12 +158,12 @@ theorem _root_.Monotone.tsum_dyadic_rpow_rpow_le_two_mul_rpow_of_map_mul_le_mul 
       _ ≤ ∑' k : ℕ, (2⁻¹ : ℝ≥0∞) ^ k := tsum_le_tsum fun k ↦ by gcongr
       _ = 2 := ENNReal.tsum_geometric_two
   calc
-    _ ≤ ((ENNReal.ofReal (Real.sqrt 2 * (N : ℝ) ^ δ)) ^ b * 2) ^ (1 / b) :=
-      ENNReal.rpow_le_rpow ((saving_dyadic_majorant hf hs hb hN hδ.le hgain hb₀).trans
-        (mul_le_mul' le_rfl hgeom)) (by positivity)
-    _ = ENNReal.ofReal (Real.sqrt 2 * (N : ℝ) ^ δ) * (2 : ℝ≥0∞) ^ (1 / b) := by
-      rw [ENNReal.mul_rpow_of_nonneg _ _ (by positivity), ← ENNReal.rpow_mul,
-        mul_one_div_cancel hb₀.ne', ENNReal.rpow_one]
+    _ ≤ ENNReal.ofReal (Real.sqrt 2 * (N : ℝ) ^ δ) * (2 : ℝ≥0∞) ^ (1 / b) := by
+      have h := (saving_dyadic_majorant hf hs hb hN hδ.le hgain hb₀).trans
+        (mul_le_mul' le_rfl hgeom)
+      rw [mul_comm] at h
+      simpa only [mul_comm] using
+        ENNReal.rpow_one_div_le_rpow_one_div_mul_of_le_mul_rpow hb₀ h
     _ ≤ ENNReal.ofReal (Real.sqrt 2 * (N : ℝ) ^ δ) * (2 : ℝ≥0∞) ^ (1 / 2 : ℝ) := by
       exact mul_le_mul' le_rfl (ENNReal.rpow_le_rpow_of_exponent_le (by norm_num)
         (one_div_le_one_div_of_le (by norm_num) hb2))
