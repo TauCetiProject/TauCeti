@@ -79,15 +79,6 @@ variable (b : letI := limRing (hJ := hJ) hJr; H →* RingAut (quotients J hJ).li
   (hb : letI := limRing (hJ := hJ) hJr; ∀ h, Continuous (b h).symm)
 
 include hab in
-/-- The inverses of the compatible automorphisms `a h` and `b h` are compatible. -/
-private theorem symm_toLimQuotients_of_ringAut (h : H) (x : A) :
-    letI := limRing (hJ := hJ) hJr
-    (b h).symm (toLimQuotients J hJ x) = toLimQuotients J hJ ((a h).symm x) :=
-  letI := limRing (hJ := hJ) hJr
-  -- `(a h).symm` and `(b h).symm` are by definition the inverses of the underlying bijections.
-  symm_toLimQuotients (φ := (a h).toEquiv) (ψ := (b h).toEquiv) (hab h) x
-
-include hab in
 /-- The canonical ring homomorphism `ι` intertwines `a` and `b`. -/
 private theorem toLimRingHom_compat (h : H) (x : A) :
     letI := limRing (hJ := hJ) hJr
@@ -100,8 +91,9 @@ each `(b h)⁻¹` is continuous, then `(a h)⁻¹` pulls each `Jₙ` back to a s
 the twists by `a` preserve smooth modules (`MonoidHom.isStableUnderLeftAction_smoothModules`). -/
 theorem exists_le_comap_symm (h : H) (n : ℕ) : ∃ m, J m ≤ Ideal.comap (a h).symm (J n) :=
   letI := limRing (hJ := hJ) hJr
+  -- The underlying bijections of `(a h).symm` and `(b h).symm` are by definition the inverses.
   exists_le_comap_of_continuous (f := ((a h).symm : A →+* A)) (hb h)
-    (symm_toLimQuotients_of_ringAut hJr a b hab h) n
+    (symm_toLimQuotients (φ := (a h).toEquiv) (ψ := (b h).toEquiv) (hab h)) n
 
 /-- **Restriction to `A` of discrete modules over the completion is equivariant** for the twisting
 actions of `H` through `b` and through `a`: both twists of a module `M` are restriction of scalars
@@ -159,9 +151,10 @@ lemma leftLinearDiscreteModulesToSmooth_δₗ_hom_apply (c : Discrete H)
 `TauCeti.ModuleTower.smoothModulesToDiscreteRestrictScalarsIso` for `(a h)⁻¹` and `(b h)⁻¹`. -/
 private def smoothModulesToDiscreteTwistIso (h : H) :=
   letI := limRing (hJ := hJ) hJr
+  -- The underlying bijections of `(a h).symm` and `(b h).symm` are by definition the inverses.
   smoothModulesToDiscreteRestrictScalarsIso.{u, w} hJr hJr ((a h).symm : A →+* A)
     ((b h).symm : (quotients J hJ).lim →+* (quotients J hJ).lim) (hb h)
-    (symm_toLimQuotients_of_ringAut hJr a b hab h)
+    (symm_toLimQuotients (φ := (a h).toEquiv) (ψ := (b h).toEquiv) (hab h))
 
 /-- **Extension of smooth modules to the completion is equivariant** for the twisting actions of
 `H` through `a` and through `b`: the completion acts on the extension of a twisted smooth module
