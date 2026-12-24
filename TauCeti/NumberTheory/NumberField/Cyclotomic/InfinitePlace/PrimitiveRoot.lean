@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.NumberField.InfinitePlace.Basic
+public import Mathlib.NumberTheory.Cyclotomic.Basic
+import Mathlib.NumberTheory.NumberField.Cyclotomic.Embeddings
 import TauCeti.NumberTheory.NumberField.Cyclotomic.Finrank
 
 /-!
@@ -13,7 +15,8 @@ import TauCeti.NumberTheory.NumberField.Cyclotomic.Finrank
 
 A primitive root of unity of order greater than two rules out real places. The number
 of infinite places is then half the absolute degree, so adjoining the primitive root over
-`ℚ` determines a factor of the place count even in a field that it does not generate.
+`ℚ` determines a factor of the place count even in a field that it does not generate. In
+particular the `n`-th cyclotomic field with `n > 2` has `φ(n) / 2` infinite places.
 -/
 
 public section
@@ -37,3 +40,13 @@ theorem IsPrimitiveRoot.card_infinitePlace_eq_totient_div_two_mul_finrank
   rw [hk, ← two_mul, mul_assoc] at hdegree
   rw [hk, ← two_mul, Nat.mul_div_cancel_left _ (by decide : 0 < 2)]
   exact Nat.eq_of_mul_eq_mul_left (by decide : 0 < 2) hdegree
+
+/-- The `n`-th cyclotomic field with `n > 2` has `φ(n) / 2` infinite places, all of them
+complex. -/
+theorem IsCyclotomicExtension.Rat.card_infinitePlace_eq_totient_div_two
+    {K : Type*} [Field K] [NumberField K] {n : ℕ} [IsCyclotomicExtension {n} ℚ K]
+    (hn : 2 < n) : Fintype.card (InfinitePlace K) = n.totient / 2 := by
+  let : NeZero n := ⟨by omega⟩
+  rw [card_eq_nrRealPlaces_add_nrComplexPlaces,
+    IsCyclotomicExtension.Rat.nrRealPlaces_eq_zero K hn,
+    IsCyclotomicExtension.Rat.nrComplexPlaces_eq_totient_div_two n K, zero_add]
