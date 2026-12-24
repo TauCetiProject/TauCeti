@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.VonNeumannAlgebra.Modular.StandardOrbit
 public import TauCeti.Analysis.InnerProductSpace.ConjOperator
 import TauCeti.Algebra.Group.Semiconj
+import TauCeti.Logic.Equiv.Set
 
 /-!
 # The commutant equality from the transported inclusion
@@ -118,8 +119,7 @@ public theorem IsSeparating.conjStarAlgEquiv_mem_iff (hs : M.IsSeparating Ω)
       (z : K →L[ℂ] K) (hz : z ∈ N) : U.conjStarAlgEquiv z ∈ N := by
     obtain ⟨y, rfl⟩ := J.conjOperator.surjective z
     exact hU y ((hs.conjOperator_mem_iff geo incl y).mp hz)
-  refine ⟨fun hx => ?_, maps V hV x⟩
-  simpa only [← V.symm_conjStarAlgEquiv, StarAlgEquiv.symm_apply_apply] using
-    maps V.symm hinv _ hx
+  exact (Equiv.forall_apply_mem_iff_iff_mapsTo V.conjStarAlgEquiv.toAlgEquiv.toEquiv
+    (N : Set _) (N : Set _)).mpr ⟨fun _ => maps V hV _, fun _ => maps V.symm hinv _⟩ x
 
 end VonNeumannAlgebra
