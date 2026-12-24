@@ -7,8 +7,11 @@ module
 
 public import TauCeti.Topology.FiberBundle.Principal.FiberwiseExtension
 public import TauCeti.Topology.VectorBundle.Associated.Circle.Character
+public import TauCeti.Topology.VectorBundle.Associated.Equiv
+public import TauCeti.Topology.VectorBundle.Associated.Pullback
 public import TauCeti.Topology.VectorBundle.Orientation.Complex.FirstChernClass.Slant
 import TauCeti.LinearAlgebra.TensorProduct.Separation
+import TauCeti.Topology.Algebra.ContinuousMonoidHom.CompactOpen
 import TauCeti.Topology.VectorBundle.Orientation.Complex.FirstChernClass.PointIncidence
 
 /-!
@@ -18,7 +21,7 @@ Let `G` be a group of gauge transformations of a space `X`, that is, a topologic
 continuous homomorphism `u : G → C(X, U(1))`, and let `P → B` be a principal `G`-bundle, for
 instance the bundle of irreducible configurations over the space `B` of their gauge equivalence
 classes. The evaluations `ρ x g = u g x` at the points of `X` are characters of `G`
-(`TauCeti.PrincipalBundle.evalCharacter`). They define a complex line bundle
+(`ContinuousMonoidHom.evalCharacter`). They define a complex line bundle
 `TauCeti.PrincipalBundle.UniversalLine P ρ hρ` over `X × B`, the **universal line of charge one**,
 whose fibre over `(x, b)` is the quotient of `P b × ℂ` by
 
@@ -28,13 +31,15 @@ If a gauge transformation `g` acts on the left on `P` by `g • p = p • g⁻¹
 `(p, x, z) ∼ (g • p, x, u g x • z)`. Only the joint continuity of `(x, g) ↦ ρ x g` is used, so the
 construction takes any such family of characters `ρ x : G →ₜ* U(1)`.
 
-The group `G` does not act on `ℂ` by one character here, so the universal line is not an associated
-bundle of `P`. It is the line of a principal `U(1)`-bundle over `X × B`,
-`TauCeti.PrincipalBundle.UniversalCircle P ρ hρ`, the extension of the structure group of
+For a non-constant family the action of `G` on `ℂ` depends on `x`, so `TauCeti.AssociatedBundle`
+and `TauCeti.PrincipalBundle.Extend`, which take a single action or homomorphism, do not apply
+directly to `pr_B^* P`. The universal line is instead the line of a principal `U(1)`-bundle over
+`X × B`, `TauCeti.PrincipalBundle.UniversalCircle P ρ hρ`, the extension of the structure group of
 `pr_B^* P` along the family `ρ` (`TauCeti.PrincipalBundle.FiberwiseExtend`).
 
 * **Slices.** The restriction of the universal circle bundle to `{x₀} × B` is the extension of `P`
-  along the character `ρ x₀` (`TauCeti.PrincipalBundle.UniversalCircle.sliceEquiv`), so `c₁(U)`
+  along the character `ρ x₀` (`TauCeti.PrincipalBundle.UniversalCircle.slicePrincipalEquiv`,
+  `TauCeti.PrincipalBundle.UniversalLine.sliceContinuousLinearEquiv`), so `c₁(U)`
   restricts to `μ = c₁(P ×_{ρ x₀} ℂ)`, the class of the based line at `x₀`. Equivalently, the slant
   product of `c₁(U)` by the class of the point `x₀` is `μ`. If two points of `X` are joined by a
   path, their classes `μ` agree.
@@ -46,11 +51,9 @@ bundle of `P`. It is the line of a principal `U(1)`-bundle over `X × B`,
 
 ## Main definitions
 
-* `TauCeti.PrincipalBundle.evalCharacter`: the evaluation characters of a group of gauge
-  transformations.
 * `TauCeti.PrincipalBundle.UniversalCircle`, `TauCeti.PrincipalBundle.UniversalLine`: the universal
   circle bundle and the universal line.
-* `TauCeti.PrincipalBundle.UniversalCircle.equivOfEquivariant`: the universal property.
+* `TauCeti.PrincipalBundle.UniversalCircle.principalEquivOfEquivariant`: the universal property.
 * `TauCeti.PrincipalBundle.UniversalLine.mk`: the class `[x, p, z]`.
 * `TauCeti.PrincipalBundle.UniversalLine.twistedSection`: the section of `pr_X^* E ⊗ U` given by an
   equivariant family of maps.
@@ -60,11 +63,14 @@ bundle of `P`. It is the line of a principal `U(1)`-bundle over `X × B`,
 * `TauCeti.PrincipalBundle.UniversalLine.mk_eq_mk_iff`,
   `TauCeti.PrincipalBundle.UniversalLine.isOpenQuotientMap_totalSpaceMk_mk`: the universal line is
   the quotient of `X × P × ℂ` by the relation above.
-* `TauCeti.PrincipalBundle.UniversalCircle.pullbackEquiv`: naturality in `X` and in `P → B`.
+* `TauCeti.PrincipalBundle.UniversalCircle.pullbackPrincipalEquiv`,
+  `TauCeti.PrincipalBundle.UniversalLine.pullbackContinuousLinearEquiv`: naturality in `X` and in
+  `P → B`.
 * `TauCeti.PrincipalBundle.singularCohomologyMap_slice_firstChernClass_universalLine`,
   `TauCeti.PrincipalBundle.singularSlant_singularHomology₀Section_firstChernClass_universalLine`:
   the restriction of `c₁(U)` to a slice, and its slant product by a point.
-* `TauCeti.PrincipalBundle.characterFirstChernClass_eq_of_joined`: independence of the point.
+* `TauCeti.PrincipalBundle.characterFirstChernClass_eq_of_joined`: independence of the point within
+  a path component.
 * `TauCeti.PrincipalBundle.UniversalLine.twistedSection_eq_zero_iff`,
   `TauCeti.PrincipalBundle.UniversalLine.continuous_twistedSection`: the zeros and the continuity
   of the section of `pr_X^* E ⊗ U` given by an equivariant family.
@@ -87,33 +93,6 @@ open Bundle CategoryTheory MonoidalCategory Module MulOpposite AlgebraicTopology
 open scoped TensorProduct TauCeti.ModuleTopology
 
 namespace TauCeti.PrincipalBundle
-
-section Evaluation
-
-variable {G X : Type*} [Group G] [TopologicalSpace G] [TopologicalSpace X]
-
-/-- The **evaluation characters** of a group of gauge transformations: for a continuous homomorphism
-`u : G →ₜ* C(X, U(1))` and a point `x` of `X`, the character `g ↦ u g x` of `G`. -/
-def evalCharacter (u : G →ₜ* C(X, Circle)) (x : X) : G →ₜ* Circle where
-  toFun g := u g x
-  map_one' := by rw [map_one, one_apply]
-  map_mul' g h := by rw [map_mul, mul_apply]
-  continuous_toFun := (continuous_eval_const x).comp (map_continuous u)
-
-/-- The evaluation character at `x` sends `g` to the value of `u g` at `x`. -/
-@[simp]
-theorem evalCharacter_apply (u : G →ₜ* C(X, Circle)) (x : X) (g : G) :
-    evalCharacter u x g = u g x :=
-  (rfl)
-
-/-- Over a locally compact space, the evaluation characters are jointly continuous in the point and
-the gauge transformation. -/
-theorem continuous_evalCharacter [LocallyCompactPair X Circle] (u : G →ₜ* C(X, Circle)) :
-    Continuous fun q : X × G ↦ evalCharacter u q.1 q.2 :=
-  ContinuousEval.continuous_eval.comp
-    (((map_continuous u).comp continuous_snd).prodMk continuous_fst)
-
-end Evaluation
 
 section Construction
 
@@ -146,13 +125,35 @@ def mk (x : X) {b : B} (p : P b) : UniversalCircle P ρ hρ (x, b) :=
   haveI := nonempty_fiber_of_nonempty G P
   FiberwiseExtend.mk (P := ⇑(ContinuousMap.snd : C(X × B, B)) *ᵖ P) _ _ (b := (x, b)) p 1
 
+/-- The point `[x, p]` is the class `[p, 1]` of the extension of `pr_B^* P` along the family `ρ`;
+the fibre of `pr_B^* P` over `(x, b)` is `P b`. -/
+theorem mk_def (x : X) {b : B} (p : P b) :
+    mk ρ hρ x p = (haveI := nonempty_fiber_of_nonempty G P
+      FiberwiseExtend.mk (P := ⇑(ContinuousMap.snd : C(X × B, B)) *ᵖ P) _ _ (b := (x, b)) p 1) :=
+  (rfl)
+
 /-- The points of the universal circle bundle over `(x, b)` transform by the character `ρ x`:
 `[x, p • g] = [x, p] • ρ x g`. -/
 @[simp]
 theorem mk_smul (x : X) {b : B} (p : P b) (g : G) :
-    mk ρ hρ x (op g • p) = op (ρ x g) • mk ρ hρ x p :=
-  haveI := nonempty_fiber_of_nonempty G P
-  FiberwiseExtend.mk_smul_one (P := ⇑(ContinuousMap.snd : C(X × B, B)) *ᵖ P) _ _ (b := (x, b)) p g
+    mk ρ hρ x (op g • p) = op (ρ x g) • mk ρ hρ x p := by
+  have := nonempty_fiber_of_nonempty G P
+  rw [mk_def, mk_def]
+  exact FiberwiseExtend.mk_smul_one (P := ⇑(ContinuousMap.snd : C(X × B, B)) *ᵖ P) _ _ (b := (x, b))
+    p g
+
+/-- The division of two points of the universal circle bundle over `(x, b)` is the value of the
+character `ρ x` on the division of their points of `P`. -/
+@[simp]
+theorem division_mk (x : X) {b : B} (p q : P b) :
+    division Circle (mk ρ hρ x p) (mk ρ hρ x q) = ρ x (division G p q) :=
+  division_eq_iff.2 <| by rw [← mk_smul, smul_division]
+
+/-- Two points `[x, p]` and `[x, q]` of the universal circle bundle agree exactly when the character
+`ρ x` is trivial on the division of `p` and `q`. -/
+theorem mk_eq_mk_iff {x : X} {b : B} {p q : P b} :
+    mk ρ hρ x p = mk ρ hρ x q ↔ ρ x (division G p q) = 1 := by
+  rw [← division_mk, division_eq_iff, op_one, one_smul]
 
 variable {ρ} in
 /-- The point `[x, p]` depends continuously on `x` and `p`. -/
@@ -161,6 +162,7 @@ theorem continuous_totalSpaceMk_mk {Y : Type*} [TopologicalSpace Y] {f : Y → X
     Continuous fun y ↦ TotalSpace.mk' Circle (E := UniversalCircle P ρ hρ) (f y, k y)
       (mk ρ hρ (f y) (p y)) :=
   haveI := nonempty_fiber_of_nonempty G P
+  -- By `mk_def`, the points are the classes `[p y, 1]` over `(f y, k y)`.
   Continuous.totalSpaceMk_fiberwiseExtendMk (P := ⇑(ContinuousMap.snd : C(X × B, B)) *ᵖ P)
     (f := fun y ↦ (f y, k y)) (p := p) _
     (Bundle.Pullback.continuous_iff.2
@@ -170,7 +172,7 @@ theorem continuous_totalSpaceMk_mk {Y : Type*} [TopologicalSpace Y] {f : Y → X
 `U(1)`-bundle over `X × B`, with maps `φ x : P b → Q (x, b)` that are jointly continuous and
 satisfy `φ x (p • g) = φ x p • ρ x g`. Then the universal circle bundle is equivalent to `Q`, by
 the equivalence that sends `[x, p]` to `φ x p`. -/
-def equivOfEquivariant {Q : X × B → Type*} [TopologicalSpace (TotalSpace Circle Q)]
+def principalEquivOfEquivariant {Q : X × B → Type*} [TopologicalSpace (TotalSpace Circle Q)]
     [∀ q, TopologicalSpace (Q q)] [FiberBundle Circle Q] [∀ q, MulAction Circleᵐᵒᵖ (Q q)]
     [PrincipalBundle Circle Q] (φ : ∀ x {b}, P b → Q (x, b))
     (hφ : ∀ x {b} (p : P b) (g : G), φ x (op g • p) = op (ρ x g) • φ x p)
@@ -178,34 +180,51 @@ def equivOfEquivariant {Q : X × B → Type*} [TopologicalSpace (TotalSpace Circ
       TotalSpace.mk' Circle (y.1, y.2.proj) (φ y.1 y.2.snd)) :
     PrincipalBundle.Equiv Circle (UniversalCircle P ρ hρ) Q :=
   haveI := nonempty_fiber_of_nonempty G P
-  FiberwiseExtend.equivOfEquivariant (P := ⇑(ContinuousMap.snd : C(X × B, B)) *ᵖ P)
+  FiberwiseExtend.principalEquivOfEquivariant (P := ⇑(ContinuousMap.snd : C(X × B, B)) *ᵖ P)
     (Q := Q) _ _ (fun q p ↦ φ q.1 p) (fun q p g ↦ hφ q.1 p g)
     (hφc.comp ((continuous_fst.comp (Pullback.continuous_proj G P _)).prodMk
       (Pullback.continuous_lift G P _)))
 
 /-- The equivalence of the universal property sends `[x, p]` to `φ x p`. -/
 @[simp]
-theorem equivOfEquivariant_mk {Q : X × B → Type*} [TopologicalSpace (TotalSpace Circle Q)]
+theorem principalEquivOfEquivariant_mk {Q : X × B → Type*} [TopologicalSpace (TotalSpace Circle Q)]
     [∀ q, TopologicalSpace (Q q)] [FiberBundle Circle Q] [∀ q, MulAction Circleᵐᵒᵖ (Q q)]
     [PrincipalBundle Circle Q] (φ : ∀ x {b}, P b → Q (x, b))
     (hφ : ∀ x {b} (p : P b) (g : G), φ x (op g • p) = op (ρ x g) • φ x p)
     (hφc : Continuous fun y : X × TotalSpace G P ↦
       TotalSpace.mk' Circle (y.1, y.2.proj) (φ y.1 y.2.snd)) (x : X) {b : B} (p : P b) :
-    (equivOfEquivariant ρ hρ φ hφ hφc).toEquiv (x, b) (mk ρ hρ x p) = φ x p :=
+    (principalEquivOfEquivariant ρ hρ φ hφ hφc).toEquiv (x, b) (mk ρ hρ x p) = φ x p := by
+  have := nonempty_fiber_of_nonempty G P
+  rw [mk_def]
+  exact (FiberwiseExtend.principalEquivOfEquivariant_mk
+    (P := ⇑(ContinuousMap.snd : C(X × B, B)) *ᵖ P) (Q := Q) _ _ (fun q p ↦ φ q.1 p)
+    (fun q p g ↦ hφ q.1 p g) _ (b := (x, b)) p 1).trans (one_smul _ _)
+
+/-- An equivalence of principal `U(1)`-bundles from the universal circle bundle to `Q` that sends
+`[x, p]` to `φ x p` is the equivalence of the universal property. -/
+theorem principalEquivOfEquivariant_unique {Q : X × B → Type*}
+    [TopologicalSpace (TotalSpace Circle Q)] [∀ q, TopologicalSpace (Q q)] [FiberBundle Circle Q]
+    [∀ q, MulAction Circleᵐᵒᵖ (Q q)] [PrincipalBundle Circle Q] (φ : ∀ x {b}, P b → Q (x, b))
+    (hφ : ∀ x {b} (p : P b) (g : G), φ x (op g • p) = op (ρ x g) • φ x p)
+    (hφc : Continuous fun y : X × TotalSpace G P ↦
+      TotalSpace.mk' Circle (y.1, y.2.proj) (φ y.1 y.2.snd))
+    (ψ : PrincipalBundle.Equiv Circle (UniversalCircle P ρ hρ) Q)
+    (hψ : ∀ x {b} (p : P b), ψ.toEquiv (x, b) (mk ρ hρ x p) = φ x p) :
+    ψ = principalEquivOfEquivariant ρ hρ φ hφ hφc :=
   haveI := nonempty_fiber_of_nonempty G P
-  (FiberwiseExtend.equivOfEquivariant_mk (P := ⇑(ContinuousMap.snd : C(X × B, B)) *ᵖ P)
-    (Q := Q) _ _ (fun q p ↦ φ q.1 p) (fun q p g ↦ hφ q.1 p g) _ (b := (x, b)) p 1).trans
-      (one_smul _ _)
+  FiberwiseExtend.principalEquivOfEquivariant_unique
+    (P := ⇑(ContinuousMap.snd : C(X × B, B)) *ᵖ P) (Q := Q) _ _ (fun q p ↦ φ q.1 p)
+    (fun q p g ↦ hφ q.1 p g) _ ψ fun q p ↦ hψ q.1 (b := q.2) p
 
 /-- **Naturality of the universal circle bundle.** For continuous maps `f : X' → X` and
 `k : B' → B`, the universal circle bundle of `k *ᵖ P` and the family `ρ ∘ f` is the pullback of
 that of `P` and `ρ` along `f × k`. -/
-def pullbackEquiv [∀ b, Nonempty (P b)] {X' B' : Type*} [TopologicalSpace X']
+def pullbackPrincipalEquiv [∀ b, Nonempty (P b)] {X' B' : Type*} [TopologicalSpace X']
     [TopologicalSpace B'] (f : C(X', X)) (k : C(B', B)) :
     PrincipalBundle.Equiv Circle
       (UniversalCircle (⇑k *ᵖ P) (fun x ↦ ρ (f x)) (hρ.comp (f.continuous.prodMap continuous_id)))
       (⇑(f.prodMap k) *ᵖ (UniversalCircle P ρ hρ)) :=
-  equivOfEquivariant (P := ⇑k *ᵖ P) (Q := ⇑(f.prodMap k) *ᵖ (UniversalCircle P ρ hρ)) _ _
+  principalEquivOfEquivariant (P := ⇑k *ᵖ P) (Q := ⇑(f.prodMap k) *ᵖ (UniversalCircle P ρ hρ)) _ _
     (fun x b p ↦ mk (P := P) (b := k b) ρ hρ (f x) p)
     (fun x b p g ↦ mk_smul (P := P) (b := k b) ρ hρ (f x) p g)
     (Bundle.Pullback.continuous_iff.2
@@ -217,11 +236,12 @@ def pullbackEquiv [∀ b, Nonempty (P b)] {X' B' : Type*} [TopologicalSpace X']
 /-- The naturality equivalence sends `[x, p]`, for `p` in the fibre of `P` over `k b`, to
 `[f x, p]`. -/
 @[simp]
-theorem pullbackEquiv_mk [∀ b, Nonempty (P b)] {X' B' : Type*} [TopologicalSpace X']
+theorem pullbackPrincipalEquiv_mk [∀ b, Nonempty (P b)] {X' B' : Type*} [TopologicalSpace X']
     [TopologicalSpace B'] (f : C(X', X)) (k : C(B', B)) (x : X') {b : B'} (p : P (k b)) :
-    (pullbackEquiv ρ hρ f k).toEquiv (x, b) (mk (P := ⇑k *ᵖ P) (fun x ↦ ρ (f x))
+    (pullbackPrincipalEquiv ρ hρ f k).toEquiv (x, b) (mk (P := ⇑k *ᵖ P) (fun x ↦ ρ (f x))
       (hρ.comp (f.continuous.prodMap continuous_id)) x p) = mk ρ hρ (f x) p :=
-  equivOfEquivariant_mk (P := ⇑k *ᵖ P) (Q := ⇑(f.prodMap k) *ᵖ (UniversalCircle P ρ hρ)) _ _
+  principalEquivOfEquivariant_mk (P := ⇑k *ᵖ P) (Q := ⇑(f.prodMap k) *ᵖ (UniversalCircle P ρ hρ))
+    _ _
     (fun x b p ↦ mk (P := P) (b := k b) ρ hρ (f x) p) _ _ x p
 
 /-- The restriction of the universal circle bundle to the slice `{x₀} × B` receives the map
@@ -235,7 +255,7 @@ theorem continuous_totalSpaceMk_mk_slice (x₀ : X) :
 
 /-- **The universal circle bundle over a slice.** Its restriction to `{x₀} × B` is the extension of
 `P` along the character `ρ x₀`. -/
-def sliceEquiv (x₀ : X) :
+def slicePrincipalEquiv (x₀ : X) :
     PrincipalBundle.Equiv Circle (Extend P (ρ x₀ : G →* Circle) (map_continuous (ρ x₀)))
       (⇑((ContinuousMap.const B x₀).prodMk (ContinuousMap.id B)) *ᵖ (UniversalCircle P ρ hρ)) :=
   Extend.principalEquivOfEquivariant
@@ -245,8 +265,9 @@ def sliceEquiv (x₀ : X) :
 
 /-- The identification of the universal circle bundle over a slice sends `[p, 1]` to `[x₀, p]`. -/
 @[simp]
-theorem sliceEquiv_inl (x₀ : X) {b : B} (p : P b) :
-    (sliceEquiv ρ hρ x₀).toEquiv b (Extend.inl (ρ x₀ : G →* Circle) (map_continuous (ρ x₀)) p) =
+theorem slicePrincipalEquiv_inl (x₀ : X) {b : B} (p : P b) :
+    (slicePrincipalEquiv ρ hρ x₀).toEquiv b
+      (Extend.inl (ρ x₀ : G →* Circle) (map_continuous (ρ x₀)) p) =
       mk ρ hρ x₀ p :=
   have h := Extend.principalEquivOfEquivariant_toEquiv
     (Q := ⇑((ContinuousMap.const B x₀).prodMk (ContinuousMap.id B)) *ᵖ (UniversalCircle P ρ hρ))
@@ -294,6 +315,42 @@ theorem mkContinuousLinearEquiv_apply (x : X) {b : B} (p : P b) (z : ℂ) :
 theorem mk_eq_zero_iff (x : X) {b : B} (p : P b) (z : ℂ) : mk ρ hρ x p z = 0 ↔ z = 0 :=
   AssociatedBundle.mk_eq_zero_iff _ z
 
+/-- The classes `[x, p, z]` for a fixed point `p` are additive in `z`. -/
+@[simp]
+theorem mk_add (x : X) {b : B} (p : P b) (z w : ℂ) :
+    mk ρ hρ x p (z + w) = mk ρ hρ x p z + mk ρ hρ x p w :=
+  AssociatedBundle.mk_add _ z w
+
+/-- The class `[x, p, 0]` is the zero of the fibre. -/
+@[simp]
+theorem mk_zero (x : X) {b : B} (p : P b) : mk ρ hρ x p 0 = 0 :=
+  AssociatedBundle.mk_zero _
+
+/-- The classes `[x, p, z]` for a fixed point `p` respect negation. -/
+@[simp]
+theorem mk_neg (x : X) {b : B} (p : P b) (z : ℂ) : mk ρ hρ x p (-z) = -mk ρ hρ x p z :=
+  AssociatedBundle.mk_neg _ z
+
+/-- The classes `[x, p, z]` for a fixed point `p` are `ℂ`-linear in `z`. As `r • z` is `r * z`,
+this is not a `simp` lemma; `TauCeti.PrincipalBundle.UniversalLine.mkContinuousLinearEquiv` bundles
+the linearity. -/
+theorem mk_smul_scalar (x : X) {b : B} (p : P b) (r z : ℂ) :
+    mk ρ hρ x p (r • z) = r • mk ρ hρ x p z :=
+  AssociatedBundle.mk_smul_scalar _ r z
+
+/-- For a fixed point `p` of `P` over `b`, the map `z ↦ [x, p, z]` is a bijection from `ℂ` onto the
+fibre of the universal line over `(x, b)`. -/
+theorem mk_bijective (x : X) {b : B} (p : P b) : Function.Bijective (mk ρ hρ x p) :=
+  AssociatedBundle.mk_bijective _
+
+variable {ρ hρ} in
+/-- Every point of the universal line over `(x, b)` is a class `[x, p, z]`. -/
+theorem exists_mk {x : X} {b : B} (v : UniversalLine P ρ hρ (x, b)) :
+    ∃ (p : P b) (z : ℂ), mk ρ hρ x p z = v :=
+  haveI := nonempty_fiber_of_nonempty G P
+  let p := Classical.arbitrary (P b)
+  ⟨p, (mk_bijective ρ hρ x p).2 v⟩
+
 variable {ρ hρ} in
 /-- Two classes over `(x, b)` agree exactly when `(p, z)` and `(q, w)` are related by the element
 `g` of `G` with `p • g = q`: `z = ρ x g • w`. -/
@@ -301,6 +358,15 @@ theorem mk_eq_mk_iff {x : X} {b : B} {p q : P b} {z w : ℂ} :
     mk ρ hρ x p z = mk ρ hρ x q w ↔ z = ρ x (division G p q) • w := by
   conv_lhs => rw [← smul_division (G := G) p q, mk_smul]
   exact (AssociatedBundle.mk_bijective _).injective.eq_iff
+
+/-- The inverse of the identification of `ℂ` with a fibre given by `p` reads the class `[x, q, z]`
+as `ρ x g • z`, where `g` is the element of `G` with `p • g = q`. -/
+@[simp]
+theorem mkContinuousLinearEquiv_symm_apply_mk (x : X) {b : B} (p q : P b) (z : ℂ) :
+    (mkContinuousLinearEquiv ρ hρ x p).symm (mk ρ hρ x q z) = ρ x (division G p q) • z :=
+  (mkContinuousLinearEquiv ρ hρ x p).symm_apply_eq.2 <| by
+    rw [mkContinuousLinearEquiv_apply]
+    exact (mk_eq_mk_iff.2 rfl).symm
 
 variable {ρ} in
 /-- The class `[x, p, z]` depends continuously on `x`, `p` and `z`. -/
@@ -339,6 +405,7 @@ theorem isOpenQuotientMap_totalSpaceMk_mk :
       op c • UniversalCircle.mk (P := P) (b := q.2) ρ hρ q.1 p = FiberwiseExtend.mk
         (P := ⇑(ContinuousMap.snd : C(X × B, B)) *ᵖ P) (fun q ↦ (ρ q.1 : G →* Circle))
         (hρ.comp ((continuous_fst.comp continuous_fst).prodMk continuous_snd)) p c :=
+    -- By `UniversalCircle.mk_def`, `UniversalCircle.mk q.1 p` is the class `[p, 1]` over `q`.
     (FiberwiseExtend.op_smul_mk (P := ⇑(ContinuousMap.snd : C(X × B, B)) *ᵖ P) (b := q)
       (fun q ↦ (ρ q.1 : G →* Circle)) _ p 1 c).trans (by rw [one_mul])
   have hfac : IsOpenQuotientMap ((fun y : (X × TotalSpace G P) × ℂ ↦
@@ -348,12 +415,102 @@ theorem isOpenQuotientMap_totalSpaceMk_mk :
     exact funext fun ⟨⟨⟨q, p⟩, c⟩, z⟩ ↦ congrArg (TotalSpace.mk (E := UniversalLine P ρ hρ) q) <|
       (AssociatedBundle.mk_smul (UniversalCircle.mk (P := P) (b := q.2) ρ hρ q.1 p) c z).symm.trans
         <| congrArg (AssociatedBundle.mk Circle · z) (hmk q p c)
-  exact ⟨hfac.surjective.of_comp, UniversalLine.continuous_totalSpaceMk_mk hρ
+  exact hfac.of_comp hs hs' (UniversalLine.continuous_totalSpaceMk_mk hρ
     (f := fun y : (X × TotalSpace G P) × ℂ ↦ y.1.1) (k := fun y ↦ y.1.2.proj)
     (p := fun y ↦ y.1.2.snd) (continuous_fst.comp continuous_fst)
-    (continuous_snd.comp continuous_fst) continuous_snd, fun V hV ↦ by
-      rw [← hs'.image_preimage V, ← image_comp]
-      exact hfac.isOpenMap _ (hV.preimage hs)⟩
+    (continuous_snd.comp continuous_fst) continuous_snd)
+
+section Naturality
+
+/-! ### Naturality and slices -/
+
+variable [∀ b, Nonempty (P b)] {X' B' : Type*} [TopologicalSpace X'] [TopologicalSpace B']
+  (f : C(X', X)) (k : C(B', B))
+
+/-- **Naturality of the universal line.** For continuous maps `f : X' → X` and `k : B' → B`, the
+universal line of `k *ᵖ P` and the family `ρ ∘ f` is the pullback of that of `P` and `ρ` along
+`f × k`, by `[x, p, z] ↦ [f x, p, z]`. It is the line of
+`TauCeti.PrincipalBundle.UniversalCircle.pullbackPrincipalEquiv`. -/
+def pullbackContinuousLinearEquiv (q : X' × B') :
+    UniversalLine (⇑k *ᵖ P) (fun x ↦ ρ (f x)) (hρ.comp (f.continuous.prodMap continuous_id)) q ≃L[ℂ]
+      (⇑(f.prodMap k) *ᵖ (UniversalLine P ρ hρ)) q :=
+  ((UniversalCircle.pullbackPrincipalEquiv ρ hρ f k).associatedContinuousLinearEquiv ℂ ℂ q).trans
+    (AssociatedBundle.pullbackContinuousLinearEquiv ℂ (f.prodMap k) q)
+
+/-- The naturality equivalence of the universal line sends `[x, p, z]`, for `p` in the fibre of `P`
+over `k b`, to `[f x, p, z]`. -/
+@[simp]
+theorem pullbackContinuousLinearEquiv_mk (x : X') {b : B'} (p : P (k b)) (z : ℂ) :
+    pullbackContinuousLinearEquiv ρ hρ f k (x, b)
+        (mk (P := ⇑k *ᵖ P) (fun x ↦ ρ (f x)) (hρ.comp (f.continuous.prodMap continuous_id)) x p z) =
+      mk ρ hρ (f x) p z := by
+  rw [pullbackContinuousLinearEquiv, ContinuousLinearEquiv.trans_apply]
+  -- By `mk_def`, the class is `[[x, p], z]`; `rw` cannot see `p : P (k b)` in the fibre of
+  -- `k *ᵖ P` over `b`, so the first step is applied with `congrArg`.
+  refine (congrArg (AssociatedBundle.pullbackContinuousLinearEquiv ℂ (f.prodMap k) (x, b))
+    (PrincipalBundle.Equiv.associatedContinuousLinearEquiv_mk _ (UniversalCircle.mk (P := ⇑k *ᵖ P)
+      (fun x ↦ ρ (f x)) (hρ.comp (f.continuous.prodMap continuous_id)) x p) z)).trans ?_
+  rw [UniversalCircle.pullbackPrincipalEquiv_mk,
+    AssociatedBundle.pullbackContinuousLinearEquiv_apply]
+  -- The fibre of the pullback over `(x, b)` is the fibre over `(f x, k b)`.
+  exact AssociatedBundle.pullbackEquiv_mk (f.prodMap k) (x, b) (UniversalCircle.mk ρ hρ (f x) p) z
+
+/-- The naturality equivalence of the universal line is continuous on total spaces. -/
+theorem continuous_pullbackContinuousLinearEquiv :
+    Continuous fun v : TotalSpace ℂ
+        (UniversalLine (⇑k *ᵖ P) (fun x ↦ ρ (f x)) (hρ.comp (f.continuous.prodMap continuous_id))) ↦
+      TotalSpace.mk' ℂ (E := ⇑(f.prodMap k) *ᵖ (UniversalLine P ρ hρ)) v.proj
+        (pullbackContinuousLinearEquiv ρ hρ f k v.proj v.snd) := by
+  refine ((AssociatedBundle.pullbackHomeomorph (F := ℂ) (f.prodMap k)).continuous.comp
+    ((UniversalCircle.pullbackPrincipalEquiv ρ hρ f k).continuous_associatedContinuousLinearEquiv
+      (𝕜 := ℂ) (F := ℂ))).congr fun v ↦ ?_
+  simp only [Function.comp_apply, AssociatedBundle.pullbackHomeomorph_apply,
+    pullbackContinuousLinearEquiv, ContinuousLinearEquiv.trans_apply,
+    AssociatedBundle.pullbackContinuousLinearEquiv_apply]
+
+omit [∀ b, Nonempty (P b)] in
+/-- **The universal line over a slice.** Its restriction to `{x₀} × B` is the line of the extension
+of `P` along the character `ρ x₀`, by `[[p, 1], z] ↦ [x₀, p, z]`. It is the line of
+`TauCeti.PrincipalBundle.UniversalCircle.slicePrincipalEquiv`. -/
+def sliceContinuousLinearEquiv (x₀ : X) (b : B) :
+    AssociatedBundle Circle (Extend P (ρ x₀ : G →* Circle) (map_continuous (ρ x₀))) ℂ b ≃L[ℂ]
+      (⇑((ContinuousMap.const B x₀).prodMk (ContinuousMap.id B)) *ᵖ (UniversalLine P ρ hρ)) b :=
+  ((UniversalCircle.slicePrincipalEquiv ρ hρ x₀).associatedContinuousLinearEquiv ℂ ℂ b).trans
+    (AssociatedBundle.pullbackContinuousLinearEquiv ℂ
+      ((ContinuousMap.const B x₀).prodMk (ContinuousMap.id B)) b)
+
+omit [∀ b, Nonempty (P b)] in
+/-- The identification of the universal line over a slice sends `[[p, 1], z]` to `[x₀, p, z]`. -/
+@[simp]
+theorem sliceContinuousLinearEquiv_mk_inl (x₀ : X) {b : B} (p : P b) (z : ℂ) :
+    sliceContinuousLinearEquiv ρ hρ x₀ b
+        (AssociatedBundle.mk Circle
+          (Extend.inl (ρ x₀ : G →* Circle) (map_continuous (ρ x₀)) p) z) =
+      mk ρ hρ x₀ p z := by
+  rw [sliceContinuousLinearEquiv, ContinuousLinearEquiv.trans_apply,
+    PrincipalBundle.Equiv.associatedContinuousLinearEquiv_mk,
+    UniversalCircle.slicePrincipalEquiv_inl, AssociatedBundle.pullbackContinuousLinearEquiv_apply]
+  -- The fibre of the pullback over `b` is the fibre over `(x₀, b)`.
+  exact AssociatedBundle.pullbackEquiv_mk ((ContinuousMap.const B x₀).prodMk (ContinuousMap.id B)) b
+    (UniversalCircle.mk ρ hρ x₀ p) z
+
+omit [∀ b, Nonempty (P b)] in
+/-- The identification of the universal line over a slice is continuous on total spaces. -/
+theorem continuous_sliceContinuousLinearEquiv (x₀ : X) :
+    Continuous fun v : TotalSpace ℂ
+        (AssociatedBundle Circle (Extend P (ρ x₀ : G →* Circle) (map_continuous (ρ x₀))) ℂ) ↦
+      TotalSpace.mk' ℂ
+        (E := ⇑((ContinuousMap.const B x₀).prodMk (ContinuousMap.id B)) *ᵖ (UniversalLine P ρ hρ))
+        v.proj (sliceContinuousLinearEquiv ρ hρ x₀ v.proj v.snd) := by
+  refine ((AssociatedBundle.pullbackHomeomorph (F := ℂ)
+    ((ContinuousMap.const B x₀).prodMk (ContinuousMap.id B))).continuous.comp
+    ((UniversalCircle.slicePrincipalEquiv ρ hρ x₀).continuous_associatedContinuousLinearEquiv
+      (𝕜 := ℂ) (F := ℂ))).congr fun v ↦ ?_
+  simp only [Function.comp_apply, AssociatedBundle.pullbackHomeomorph_apply,
+    sliceContinuousLinearEquiv, ContinuousLinearEquiv.trans_apply,
+    AssociatedBundle.pullbackContinuousLinearEquiv_apply]
+
+end Naturality
 
 section Section
 
@@ -361,12 +518,6 @@ section Section
 
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] [FiniteDimensional ℂ F]
   {E : X → Type*} [∀ x, AddCommGroup (E x)] [∀ x, Module ℂ (E x)]
-
-/-- Opposite rotations of the two factors of a pure tensor cancel. -/
-private theorem inv_smul_tmul_smul {V W : Type*} [AddCommGroup V] [Module ℂ V] [AddCommGroup W]
-    [Module ℂ W] (c : Circle) (v : V) (w : W) : (c⁻¹ • v) ⊗ₜ[ℂ] (c • w) = v ⊗ₜ[ℂ] w := by
-  rw [Circle.smul_def, Circle.smul_def, ← TensorProduct.smul_tmul, smul_smul, Circle.coe_inv,
-    mul_inv_cancel₀ c.coe_ne_zero, one_smul]
 
 /-- The section over `X × B` of `pr_X^* E ⊗ U`, for the universal line `U`, given by maps
 `α x : P b → E x` with `α x (p • g) = (ρ x g)⁻¹ • α x p`: its value at `(x, b)` is
@@ -376,6 +527,15 @@ def twistedSection (α : ∀ x {b}, P b → E x) (q : X × B) :
     (⇑(ContinuousMap.fst : C(X × B, X)) *ᵖ E) q ⊗[ℂ] UniversalLine P ρ hρ q :=
   (α q.1 ((FiberBundle.homeomorphAt G P q.2).symm 1) : (⇑(ContinuousMap.fst : C(X × B, X)) *ᵖ E) q)
     ⊗ₜ mk ρ hρ q.1 ((FiberBundle.homeomorphAt G P q.2).symm 1) 1
+
+/-- The section of `pr_X^* E ⊗ U` given by `α`, read in the point of `P` over `b` with coordinate
+`1` in the preferred chart; the fibre of `pr_X^* E` over `(x, b)` is `E x`. -/
+theorem twistedSection_def (α : ∀ x {b}, P b → E x) (q : X × B) :
+    twistedSection ρ hρ α q =
+      (α q.1 ((FiberBundle.homeomorphAt G P q.2).symm 1) :
+        (⇑(ContinuousMap.fst : C(X × B, X)) *ᵖ E) q) ⊗ₜ
+        mk ρ hρ q.1 ((FiberBundle.homeomorphAt G P q.2).symm 1) 1 :=
+  (rfl)
 
 variable {α : ∀ x {b}, P b → E x}
   (hα : ∀ x {b} (p : P b) (g : G), α x (op g • p) = (ρ x g)⁻¹ • α x p)
@@ -390,10 +550,14 @@ theorem twistedSection_eq (x : X) {b : B} (p : P b) :
   have hp : op (division G p₀ p) • p₀ = p := smul_division p₀ p
   set c := ρ x (division G p₀ p)
   have h₁ : α x p = (c⁻¹ : Circle) • α x p₀ := by rw [← hp, hα]
-  have h₂ : mk ρ hρ x p 1 = (c : Circle) • mk ρ hρ x p₀ 1 := by
-    rw [← hp, mk_smul]
-    exact (AssociatedBundle.mk_smul_scalar _ (c : ℂ) _)
-  exact (inv_smul_tmul_smul c (α x p₀) _).symm.trans (congrArg₂ (fun v w ↦ v ⊗ₜ[ℂ] w) h₁ h₂).symm
+  have h₂ : mk ρ hρ x p 1 = (c : ℂ) • mk ρ hρ x p₀ 1 := by
+    rw [← hp, mk_smul, Circle.smul_def, mk_smul_scalar]
+  -- Opposite rotations of the two factors cancel; the fibre of `pr_X^* E` over `(x, b)` is `E x`.
+  rw [twistedSection_def, h₁, h₂, Circle.smul_def, TensorProduct.smul_tmul, smul_smul,
+    Circle.coe_inv, inv_mul_cancel₀ c.coe_ne_zero, one_smul]
+  -- `twistedSection_def` at `(x, b)` reads the point of `P` with coordinate `1` over `b`, which is
+  -- `p₀`.
+  rfl
 
 include hα in
 /-- The section of `pr_X^* E ⊗ U` given by `α` vanishes at `(x, b)` exactly when `α x p = 0` for a
@@ -465,7 +629,8 @@ theorem firstChernClass_pullback_slice_universalLine (x₀ : X) :
   rw [firstChernClass_pullback, singularCohomologyMap_slice_firstChernClass_universalLine]
 
 variable {ρ} in
-/-- **The point class does not depend on the point.** If `x₀` and `x₁` are joined by a path in `X`,
+/-- **The point class does not depend on the point within a path component.** If `x₀` and `x₁` are
+joined by a path in `X`,
 then the lines `P ×_{ρ x₀} ℂ` and `P ×_{ρ x₁} ℂ` over `B` have the same first Chern class. -/
 theorem characterFirstChernClass_eq_of_joined {x₀ x₁ : X} (h : Joined x₀ x₁)
     (hρ : Continuous fun q : X × G ↦ ρ q.1 q.2) :
@@ -508,7 +673,7 @@ theorem singularSlant_singularHomology₀Section_firstChernClass_universalLine
 let `D` be a line bundle over `X × B` isomorphic to `pr_X^* E ⊗ U`, for the universal line `U`.
 Then the slant product of `c₁(D)` by the class of a point `x₀` of `X` is the first Chern class of
 the line `P ×_{ρ x₀} ℂ` over `B`, with no contribution from `E`. -/
-theorem singularSlant_singularHomology₀Section_firstChernClass_eq_of_fiberwise_universalLine
+theorem singularSlant_singularHomology₀Section_firstChernClass_of_tensorProduct_universalLine
     {F F₁ : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] [FiniteDimensional ℂ F]
     [NormedAddCommGroup F₁] [NormedSpace ℂ F₁] [FiniteDimensional ℂ F₁]
     {D : X × B → Type} [∀ q, AddCommGroup (D q)] [∀ q, Module ℂ (D q)]
@@ -535,7 +700,7 @@ theorem singularSlant_singularHomology₀Section_firstChernClass_eq_of_fiberwise
             (ModuleCat.of ℤ (ULift.{0} ℤ)) (TopCat.of B) 2)
           (Subsingleton.elim Linear.preadditiveIntLinear ModuleCat.instLinear))
         (characterFirstChernClass P (ρ x₀)) :=
-  (singularSlant_singularHomology₀Section_firstChernClass_of_fiberwise
+  (singularSlant_singularHomology₀Section_firstChernClass_of_tensorProduct
     hF₁ (finrank_self ℂ) hφ u x₀ r hu).trans
       (congrArg _ (firstChernClass_pullback_slice_universalLine P ρ hρ x₀))
 

@@ -51,7 +51,7 @@ classes are carried to the former by `eqToHom` along the uniqueness of the `ℤ`
   `c₁(D) / x = c₁(U) / x` for `D ≃ pr₁^* E ⊗ U` and `x` of degree `0` or `1`.
 * `TauCeti.singularSlant_singularHomology₀Section_firstChernClass`: `c₁(D) / [x₀]` is the first
   Chern class of the restriction of `D` to `{x₀} × Y`.
-* `TauCeti.singularSlant_singularHomology₀Section_firstChernClass_of_fiberwise`:
+* `TauCeti.singularSlant_singularHomology₀Section_firstChernClass_of_tensorProduct`:
   `c₁(D) / [x₀]` is the first Chern class of the restriction of `U` to `{x₀} × Y`, for
   `D ≃ pr₁^* E ⊗ U`.
 * `TauCeti.singularSlant_firstChernClass_pullback_prodMap`: naturality in both factors.
@@ -173,7 +173,7 @@ theorem singularSlant_singularHomology₀Section_firstChernClass
 /-- **The point class of a twisted line.** If `D ≃ pr₁^* E ⊗ U` for complex line bundles `E` over
 `X` and `U` over `X × Y`, then the slant product of `c₁(D)` by the class of a point `x₀` of `X` is
 the first Chern class of the restriction of `U` to the slice `{x₀} × Y`. -/
-theorem singularSlant_singularHomology₀Section_firstChernClass_of_fiberwise
+theorem singularSlant_singularHomology₀Section_firstChernClass_of_tensorProduct
     {E : X → Type} [∀ x, AddCommGroup (E x)] [∀ x, Module ℂ (E x)]
     [∀ x, TopologicalSpace (E x)] [TopologicalSpace (TotalSpace F₁ E)] [FiberBundle F₁ E]
     [VectorBundle ℂ F₁ E]

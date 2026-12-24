@@ -18,12 +18,17 @@ quotient of `P b × H` by
 `(p • g, h) ∼ (p, ρ b g * h)`.
 
 For a constant family this is the extension of the structure group
-`TauCeti.PrincipalBundle.Extend` (`TauCeti.PrincipalBundle.FiberwiseExtend.extendEquiv`). A
-varying family occurs when `G` is a group of maps `u : X → H`, `P` is pulled back to `X × B` from a
-principal `G`-bundle over `B`, and `ρ (x, b) u = u x` is the evaluation at `x`. For the gauge group
-of maps to `U(1)` this is the circle bundle of the universal line over `X` times a quotient by
-gauge transformations. It is not an extension along one homomorphism, and not an associated bundle
-of `P` for one action of `G`.
+`TauCeti.PrincipalBundle.Extend` (`TauCeti.PrincipalBundle.FiberwiseExtend.extendPrincipalEquiv`).
+A varying family occurs when `G` is a group of maps `u : X → H`, `P` is pulled back to `X × B` from
+a principal `G`-bundle over `B`, and `ρ (x, b) u = u x` is the evaluation at `x`. For the gauge
+group of maps to `U(1)` this is the circle bundle of the universal line over `X` times a quotient by
+gauge transformations. For a non-constant family the action on the fibre depends on the base point,
+so `TauCeti.PrincipalBundle.Extend` and `TauCeti.AssociatedBundle`, which take a single
+homomorphism or action, do not apply directly.
+
+The universal property and the quotient topology are instances of the general facts on principal
+bundles receiving equivariant maps, `TauCeti.PrincipalBundle.Equiv.ofEquivariant` and
+`TauCeti.PrincipalBundle.isOpenMap_totalSpaceMk_smul`, applied to `p ↦ [p, 1]`.
 
 The bundle is glued from the transition functions `b ↦ ρ b (c b)`, where `c` runs over the
 transition functions of `P`; they are continuous by the joint continuity of `ρ`.
@@ -32,17 +37,18 @@ transition functions of `P`; they are continuous by the joint continuity of `ρ`
 
 * `TauCeti.PrincipalBundle.FiberwiseExtend P ρ hρ`: the principal `H`-bundle.
 * `TauCeti.PrincipalBundle.FiberwiseExtend.mk ρ hρ p h`: the class `[p, h]`.
-* `TauCeti.PrincipalBundle.FiberwiseExtend.equivOfEquivariant`: a continuous fibrewise map
-  `φ : P → Q` to a principal `H`-bundle with `φ (p • g) = φ p • ρ b g` identifies `Q` with the
+* `TauCeti.PrincipalBundle.FiberwiseExtend.principalEquivOfEquivariant`: a continuous fibrewise
+  map `φ : P → Q` to a principal `H`-bundle with `φ (p • g) = φ p • ρ b g` identifies `Q` with the
   extension.
-* `TauCeti.PrincipalBundle.FiberwiseExtend.extendEquiv`: comparison with
+* `TauCeti.PrincipalBundle.FiberwiseExtend.extendPrincipalEquiv`: comparison with
   `TauCeti.PrincipalBundle.Extend` for a constant family.
-* `TauCeti.PrincipalBundle.FiberwiseExtend.pullbackEquiv`: naturality in the base.
+* `TauCeti.PrincipalBundle.FiberwiseExtend.pullbackPrincipalEquiv`: naturality in the base.
 
 ## Main results
 
 * `TauCeti.PrincipalBundle.FiberwiseExtend.mk_smul`,
-  `TauCeti.PrincipalBundle.FiberwiseExtend.mk_eq_mk_iff`: the relation between representatives.
+  `TauCeti.PrincipalBundle.FiberwiseExtend.mk_eq_mk_iff`,
+  `TauCeti.PrincipalBundle.FiberwiseExtend.division_mk`: the relation between representatives.
 * `TauCeti.PrincipalBundle.FiberwiseExtend.isOpenQuotientMap_totalSpaceMk_mk`: the total space is
   the quotient of `P × H`.
 
@@ -193,6 +199,8 @@ theorem mk_smul_one {b : B} (p : P b) (g : G) :
 fibre of the extension over `b`. -/
 theorem mk_bijective {b : B} (p : P b) :
     Function.Bijective (mk ρ hρ p : H → FiberwiseExtend P ρ hρ b) :=
+  -- By `mk_def`, the map is left multiplication by `ρ b g` on `H`, of which the fibre is a synonym,
+  -- where `g` is the coordinate of `p` in the preferred chart.
   Group.mulLeft_bijective (ρ b (trivializationAt G P b ⟨b, p⟩).2)
 
 variable {ρ hρ}
@@ -203,6 +211,11 @@ theorem mk_eq_mk_iff {b : B} {p q : P b} {h₁ h₂ : H} :
     mk ρ hρ p h₁ = mk ρ hρ q h₂ ↔ h₁ = ρ b (division G p q) * h₂ := by
   conv_lhs => rw [← smul_division (G := G) p q, mk_smul]
   exact (mk_bijective ρ hρ p).injective.eq_iff
+
+/-- The division of two classes over `b`: `[p, h₁]⁻¹ [q, h₂] = h₁⁻¹ ρ b (p⁻¹ q) h₂`. -/
+theorem division_mk {b : B} (p q : P b) (h₁ h₂ : H) :
+    division H (mk ρ hρ p h₁) (mk ρ hρ q h₂) = h₁⁻¹ * (ρ b (division G p q) * h₂) :=
+  division_eq_iff.2 <| by rw [op_smul_mk, mul_inv_cancel_left, ← mk_smul, smul_division]
 
 /-- Every point of the extension is a class `[p, h]`. -/
 theorem exists_mk {b : B} (z : FiberwiseExtend P ρ hρ b) : ∃ (p : P b) (h : H), mk ρ hρ p h = z :=
@@ -260,48 +273,18 @@ variable {G H B : Type*} [TopologicalSpace B] [Group G] [TopologicalSpace G]
 
 section Quotient
 
-variable (P) (ρ : B → G →* H) (hρ : Continuous fun q : B × G ↦ ρ q.1 q.2) [ContinuousMul H]
+variable (P) (ρ : B → G →* H) (hρ : Continuous fun q : B × G ↦ ρ q.1 q.2) [IsTopologicalGroup H]
 
 /-- The map `(p, h) ↦ [p, h]` onto the total space of the extension is open. -/
 theorem isOpenMap_totalSpaceMk_mk :
     IsOpenMap fun x : TotalSpace G P × H ↦
       (⟨x.1.proj, mk ρ hρ x.1.snd x.2⟩ : TotalSpace H (FiberwiseExtend P ρ hρ)) := by
-  refine IsOpenMap.of_local_sections fun x₀ ↦ ?_
-  set Φ := fun x : TotalSpace G P × H ↦
-    (⟨x.1.proj, mk ρ hρ x.1.snd x.2⟩ : TotalSpace H (FiberwiseExtend P ρ hρ))
-  set e := trivializationAt G P x₀.1.proj
-  set eH := trivializationAt H (FiberwiseExtend P ρ hρ) x₀.1.proj
-  have heH : eH.baseSet = e.baseSet := baseSet_trivializationAt ρ hρ _
-  have hb₀ : x₀.1.proj ∈ e.baseSet := mem_baseSet_trivializationAt G P x₀.1.proj
-  set g₀ := (e x₀.1).2
-  have hπ := FiberBundle.continuous_proj H (FiberwiseExtend P ρ hρ)
-  -- The local section through `x₀`: the point of `P` with the coordinate `g₀` of `x₀`, and the
-  -- second component that gives the class the coordinate of `y`.
-  set ψ : TotalSpace H (FiberwiseExtend P ρ hρ) → TotalSpace G P × H :=
-    fun y ↦ (e.toOpenPartialHomeomorph.symm (y.proj, g₀), ρ y.proj g₀⁻¹ * (eH y).2)
-  refine ⟨ψ, ContinuousAt.prodMk ?_ (ContinuousAt.mul ?_ ?_), Prod.ext ?_ ?_, ?_⟩
-  · exact (e.toOpenPartialHomeomorph.continuousAt_symm (e.mem_target.2 hb₀)).comp
-      (hπ.continuousAt.prodMk continuousAt_const)
-  · exact (hρ.comp (hπ.prodMk continuous_const)).continuousAt
-  · exact continuous_snd.continuousAt.comp (eH.continuousAt (eH.mem_source.2 (heH ▸ hb₀)))
-  · exact e.symm_apply_mk_proj (e.mem_source.2 hb₀)
-  · simp only [ψ, eH]
-    rw [trivializationAt_mk ρ hρ hb₀, ← mul_assoc, ← map_mul, TotalSpace.eta, inv_mul_cancel,
-      map_one, one_mul]
-  · filter_upwards [hπ.continuousAt.preimage_mem_nhds (e.open_baseSet.mem_nhds hb₀)] with y hy
-    have hσ : (e.toOpenPartialHomeomorph.symm (y.proj, g₀)).proj = y.proj :=
-      e.proj_symm_apply' hy
-    have hσb : (e.toOpenPartialHomeomorph.symm (y.proj, g₀)).proj ∈ e.baseSet := by
-      rw [hσ]
-      exact hy
-    refine eH.toOpenPartialHomeomorph.injOn (eH.mem_source.2 (heH ▸ hσb))
-      (eH.mem_source.2 (heH ▸ hy)) ?_
-    refine (trivializationAt_mk ρ hρ hσb _ _).trans (Prod.ext ?_ ?_)
-    · exact hσ.trans (eH.coe_fst' (heH ▸ hy)).symm
-    · simp only [ψ]
-      rw [TotalSpace.eta, e.apply_symm_apply' hy, hσ, ← mul_assoc, ← map_mul, mul_inv_cancel,
-        map_one, one_mul]
-      rfl
+  -- The map is `(p, h) ↦ [p, 1] • h`, for the continuous map `p ↦ [p, 1]`.
+  have h := isOpenMap_totalSpaceMk_smul (F := G) (P := P) (fun _ p ↦ mk ρ hρ p 1)
+    (Continuous.totalSpaceMk_fiberwiseExtendMk hρ (f := TotalSpace.proj) continuous_id
+      continuous_const)
+  simp only [op_smul_mk, one_mul] at h
+  exact h
 
 /-- **The extension is the quotient of `P × H`.** The map `(p, h) ↦ [p, h]` from pairs of points of
 the total space of `P` and of `H` onto the total space of the extension is an open quotient map. -/
@@ -327,81 +310,40 @@ variable {Q : B → Type*} [TopologicalSpace (TotalSpace H Q)] [∀ b, Topologic
   (hφ : ∀ b (p : P b) (g : G), φ b (op g • p) = op (ρ b g) • φ b p)
   (hφc : Continuous fun x : TotalSpace G P ↦ TotalSpace.mk' H x.proj (φ x.proj x.snd))
 
-/-- The map `[p, h] ↦ φ p • h` on the fibre over `b`, read in the point of `P b` with coordinate
-`1` in the preferred chart. -/
-private noncomputable def fiberEquiv (b : B) : FiberwiseExtend P ρ hρ b ≃ Q b :=
-  let p₀ : P b := (FiberBundle.homeomorphAt G P b).symm 1
-  (Equiv.ofBijective (mk ρ hρ p₀) (mk_bijective ρ hρ p₀)).symm.trans
-    { toFun h := op h • φ b p₀
-      invFun q := division H (φ b p₀) q
-      left_inv h := by dsimp only; rw [division_smul_right, division_self, one_mul]
-      right_inv q := smul_division (φ b p₀) q }
-
-include hφ in
-private theorem fiberEquiv_mk {b : B} (p : P b) (h : H) :
-    fiberEquiv ρ hρ φ b (mk ρ hρ p h) = op h • φ b p := by
-  set p₀ : P b := (FiberBundle.homeomorphAt G P b).symm 1
-  have heval (k : H) : fiberEquiv ρ hρ φ b (mk ρ hρ p₀ k) = op k • φ b p₀ := by
-    simp [fiberEquiv, p₀]
-  rw [← smul_division (G := G) p₀ p, mk_smul, heval, hφ, op_mul, mul_smul]
-
-include hφ in
-private theorem fiberEquiv_symm_apply {b : B} (p : P b) (q : Q b) :
-    (fiberEquiv ρ hρ φ b).symm q = mk ρ hρ p (division H (φ b p) q) := by
-  rw [Equiv.symm_apply_eq, fiberEquiv_mk ρ hρ φ hφ, smul_division]
-
 /-- **The universal property of the extension along a family of homomorphisms.** Let `Q` be a
 principal `H`-bundle and `φ : P → Q` a continuous fibrewise map with `φ (p • g) = φ p • ρ b g` over
 every point `b` of the base. Then `[p, h] ↦ φ p • h` is an equivalence of principal `H`-bundles
-from the extension of `P` along `ρ` to `Q`. -/
-noncomputable def equivOfEquivariant :
-    PrincipalBundle.Equiv H (FiberwiseExtend P ρ hρ) Q where
-  toEquiv := fiberEquiv ρ hρ φ
-  continuous_toFun := by
-    rw [(isOpenQuotientMap_totalSpaceMk_mk P ρ hρ).isQuotientMap.continuous_iff]
-    refine (Continuous.totalSpaceMk_smul (G := H) (P := Q)
-      (f := fun x : TotalSpace G P × H ↦ x.1.proj) (p := fun x ↦ φ x.1.proj x.1.snd)
-      (hφc.comp continuous_fst) continuous_snd).congr fun ⟨⟨b, p⟩, h⟩ ↦
-        congrArg (TotalSpace.mk b) (fiberEquiv_mk ρ hρ φ hφ p h).symm
-  continuous_invFun := by
-    have := nonempty_fiber_of_nonempty G P
-    refine continuous_iff_continuousAt.2 fun q₀ ↦ ?_
-    set b₀ := q₀.proj
-    set eP := trivializationAt G P b₀
-    -- Near `q₀`, the inverse is computed in the local section of `P` with coordinate `1`.
-    have hσ : ContinuousAt (fun q : TotalSpace H Q ↦ TotalSpace.mk' G q.proj (eP.symm q.proj 1))
-        q₀ := (eP.continuousAt_totalSpaceMk_symm (mem_baseSet_trivializationAt G P b₀) 1).comp
-      (FiberBundle.continuous_proj H Q).continuousAt
-    exact (hσ.totalSpaceMk_fiberwiseExtendMk hρ
-      ((hφc.continuousAt.comp hσ).division (f := TotalSpace.proj) (q := fun q ↦ q.snd)
-        continuousAt_id)).congr_of_eventuallyEq
-      (Eventually.of_forall fun ⟨b, y⟩ ↦
-        congrArg (TotalSpace.mk b) (fiberEquiv_symm_apply ρ hρ φ hφ (eP.symm b 1) y))
-  map_smul b z h := by
-    obtain ⟨p, h', rfl⟩ := exists_mk z
-    rw [op_smul_mk, fiberEquiv_mk ρ hρ φ hφ, fiberEquiv_mk ρ hρ φ hφ, op_mul, mul_smul]
+from the extension of `P` along `ρ` to `Q`. It is the comparison
+`TauCeti.PrincipalBundle.Equiv.ofEquivariant` of the maps `p ↦ [p, 1]` and `φ`. -/
+noncomputable def principalEquivOfEquivariant :
+    PrincipalBundle.Equiv H (FiberwiseExtend P ρ hρ) Q :=
+  PrincipalBundle.Equiv.ofEquivariant ρ (fun _ p ↦ mk ρ hρ p 1) φ
+    (fun _ p g ↦ mk_smul_one ρ hρ p g) hφ
+    (Continuous.totalSpaceMk_fiberwiseExtendMk hρ (f := TotalSpace.proj) continuous_id
+      continuous_const) hφc
 
 /-- The equivalence of the universal property sends `[p, h]` to `φ p • h`. -/
 @[simp]
-theorem equivOfEquivariant_mk {b : B} (p : P b) (h : H) :
-    (equivOfEquivariant ρ hρ φ hφ hφc).toEquiv b (mk ρ hρ p h) = op h • φ b p :=
-  fiberEquiv_mk ρ hρ φ hφ p h
+theorem principalEquivOfEquivariant_mk {b : B} (p : P b) (h : H) :
+    (principalEquivOfEquivariant ρ hρ φ hφ hφc).toEquiv b (mk ρ hρ p h) = op h • φ b p := by
+  have hp : mk ρ hρ p h = op h • mk ρ hρ p 1 := by rw [op_smul_mk, one_mul]
+  rw [hp, PrincipalBundle.Equiv.map_smul, principalEquivOfEquivariant,
+    PrincipalBundle.Equiv.ofEquivariant_toEquiv_apply_map]
 
 /-- The inverse equivalence of the universal property, read in any point `p` of `P` over `b`. -/
-theorem equivOfEquivariant_symm_apply {b : B} (p : P b) (q : Q b) :
-    ((equivOfEquivariant ρ hρ φ hφ hφc).toEquiv b).symm q =
-      mk ρ hρ p (division H (φ b p) q) :=
-  fiberEquiv_symm_apply ρ hρ φ hφ p q
+theorem principalEquivOfEquivariant_symm_apply {b : B} (p : P b) (q : Q b) :
+    ((principalEquivOfEquivariant ρ hρ φ hφ hφc).toEquiv b).symm q =
+      mk ρ hρ p (division H (φ b p) q) := by
+  rw [principalEquivOfEquivariant, PrincipalBundle.Equiv.ofEquivariant_toEquiv_symm_apply _ _ _ _ _
+    _ _ p, op_smul_mk, one_mul]
 
-/-- An equivariant fibrewise map out of the extension is determined by its values on the classes
-`[p, 1]`; so the equivalence of the universal property is the only one that sends `[p, 1]` to
-`φ p`. -/
-theorem equivOfEquivariant_unique (ψ : PrincipalBundle.Equiv H (FiberwiseExtend P ρ hρ) Q)
+/-- An equivalence of principal `H`-bundles from the extension to `Q` that sends `[p, 1]` to `φ p`
+is the equivalence of the universal property. -/
+theorem principalEquivOfEquivariant_unique
+    (ψ : PrincipalBundle.Equiv H (FiberwiseExtend P ρ hρ) Q)
     (hψ : ∀ b (p : P b), ψ.toEquiv b (mk ρ hρ p 1) = φ b p) :
-    ψ = equivOfEquivariant ρ hρ φ hφ hφc := by
-  refine PrincipalBundle.Equiv.ext fun b z ↦ ?_
-  obtain ⟨p, h, rfl⟩ := exists_mk z
-  rw [equivOfEquivariant_mk, ← hψ, ← ψ.map_smul, op_smul_mk, one_mul]
+    ψ = principalEquivOfEquivariant ρ hρ φ hφ hφc :=
+  PrincipalBundle.Equiv.eq_ofEquivariant _ _ _ _ _ _ _ ψ hψ
 
 end Equiv
 
@@ -412,18 +354,18 @@ variable (P) [IsTopologicalGroup H]
 /-- **The extension along a constant family is the extension of the structure group.** For one
 continuous homomorphism `σ : G →* H`, the class `[p, h]` corresponds to the class `[p, h]` in
 `TauCeti.PrincipalBundle.Extend P σ`. -/
-noncomputable def extendEquiv (σ : G →* H) (hσ : Continuous σ) :
+noncomputable def extendPrincipalEquiv (σ : G →* H) (hσ : Continuous σ) :
     PrincipalBundle.Equiv H (FiberwiseExtend P (fun _ ↦ σ) (hσ.comp continuous_snd))
       (Extend P σ hσ) :=
-  equivOfEquivariant _ _ (fun _ p ↦ Extend.inl σ hσ p) (fun _ p g ↦ Extend.inl_smul σ hσ p g)
-    (Extend.continuous_inl P σ hσ)
+  principalEquivOfEquivariant _ _ (fun _ p ↦ Extend.inl σ hσ p)
+    (fun _ p g ↦ Extend.inl_smul σ hσ p g) (Extend.continuous_inl P σ hσ)
 
 /-- The comparison with the extension of the structure group preserves classes. -/
 @[simp]
-theorem extendEquiv_mk (σ : G →* H) (hσ : Continuous σ) {b : B} (p : P b) (h : H) :
-    (extendEquiv P σ hσ).toEquiv b (mk (fun _ ↦ σ) (hσ.comp continuous_snd) p h) =
+theorem extendPrincipalEquiv_mk (σ : G →* H) (hσ : Continuous σ) {b : B} (p : P b) (h : H) :
+    (extendPrincipalEquiv P σ hσ).toEquiv b (mk (fun _ ↦ σ) (hσ.comp continuous_snd) p h) =
       Extend.mk σ hσ p h := by
-  rw [extendEquiv, equivOfEquivariant_mk, Extend.smul_inl]
+  rw [extendPrincipalEquiv, principalEquivOfEquivariant_mk, Extend.smul_inl]
 
 end Constant
 
@@ -434,12 +376,12 @@ variable {B' : Type*} [TopologicalSpace B'] [∀ b, Nonempty (P b)] [IsTopologic
 /-- **Naturality of the extension along a family.** For a continuous map `f : B' → B`, the extension
 of the pullback `f *ᵖ P` along the family `x ↦ ρ (f x)` is the pullback along `f` of the extension
 of `P` along `ρ`. -/
-noncomputable def pullbackEquiv (ρ : B → G →* H) (hρ : Continuous fun q : B × G ↦ ρ q.1 q.2)
-    (f : C(B', B)) :
+noncomputable def pullbackPrincipalEquiv (ρ : B → G →* H)
+    (hρ : Continuous fun q : B × G ↦ ρ q.1 q.2) (f : C(B', B)) :
     PrincipalBundle.Equiv H
       (FiberwiseExtend (⇑f *ᵖ P) (fun x ↦ ρ (f x)) (hρ.comp (f.continuous.prodMap continuous_id)))
       (⇑f *ᵖ (FiberwiseExtend P ρ hρ)) :=
-  equivOfEquivariant (P := ⇑f *ᵖ P) (Q := ⇑f *ᵖ (FiberwiseExtend P ρ hρ)) _ _
+  principalEquivOfEquivariant (P := ⇑f *ᵖ P) (Q := ⇑f *ᵖ (FiberwiseExtend P ρ hρ)) _ _
     (fun _ p ↦ mk ρ hρ p 1)
     (fun _ p g ↦ mk_smul_one ρ hρ p g)
     (Bundle.Pullback.continuous_iff.2 ⟨Pullback.continuous_proj G P f,
@@ -448,11 +390,11 @@ noncomputable def pullbackEquiv (ρ : B → G →* H) (hρ : Continuous fun q : 
 /-- The naturality equivalence sends the class of `(p, h)`, for `p` in the fibre of `P` over `f x`,
 to the class of `(p, h)`. -/
 @[simp]
-theorem pullbackEquiv_mk (ρ : B → G →* H) (hρ : Continuous fun q : B × G ↦ ρ q.1 q.2)
+theorem pullbackPrincipalEquiv_mk (ρ : B → G →* H) (hρ : Continuous fun q : B × G ↦ ρ q.1 q.2)
     (f : C(B', B)) {x : B'} (p : P (f x)) (h : H) :
-    (pullbackEquiv ρ hρ f).toEquiv x (mk (P := ⇑f *ᵖ P) (fun x ↦ ρ (f x))
+    (pullbackPrincipalEquiv ρ hρ f).toEquiv x (mk (P := ⇑f *ᵖ P) (fun x ↦ ρ (f x))
       (hρ.comp (f.continuous.prodMap continuous_id)) p h) = mk ρ hρ p h :=
-  (equivOfEquivariant_mk (P := ⇑f *ᵖ P) (Q := ⇑f *ᵖ (FiberwiseExtend P ρ hρ)) _ _ _ _ _ p
+  (principalEquivOfEquivariant_mk (P := ⇑f *ᵖ P) (Q := ⇑f *ᵖ (FiberwiseExtend P ρ hρ)) _ _ _ _ _ p
     h).trans <| (op_smul_mk ρ hρ p 1 h).trans <| by rw [one_mul]
 
 end Pullback
