@@ -9,7 +9,6 @@ public import Mathlib.RepresentationTheory.FiniteIndex
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Coinduced.Functor
 import TauCeti.GroupTheory.Coset.Basic
 import TauCeti.RepresentationTheory.FiniteIndex
-import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
 
 /-!
 # Coinduction along a subgroup of finite index
@@ -144,10 +143,14 @@ def quotientPiAddEquiv (hU : IsOpen (U : Set G)) (htriv : ∀ (u : U) (a : A), u
     rw [hb, apply_mul, htriv]
   invFun φ := mk G U A (fun g => φ (QuotientGroup.mk g⁻¹))
     (by
-      -- The inverse-coset map is constant on the open right cosets `U * g`.
-      have hlc : IsLocallyConstant fun g : G => (QuotientGroup.mk g⁻¹ : G ⧸ U) :=
-        OpenSubgroup.isLocallyConstant_of_forall_mul_eq ⟨U, hU⟩ fun u hu g ↦ by
-          rw [mul_inv_rev, QuotientGroup.mk_mul_of_mem _ (U.inv_mem hu)]
+      have hlc : IsLocallyConstant fun g : G => (QuotientGroup.mk g⁻¹ : G ⧸ U) := by
+        rw [IsLocallyConstant.iff_eventually_eq]
+        intro g
+        -- The inverse-coset map is constant on the open right coset `U * g`.
+        have hg : ∀ᶠ x in nhds g, x * g⁻¹ ∈ U :=
+          (hU.preimage (continuous_mul_const g⁻¹)).mem_nhds (by simp)
+        filter_upwards [hg] with x hx
+        exact QuotientGroup.eq.mpr (by simpa only [inv_inv] using hx)
       exact hlc.comp φ)
     (fun u g => by rw [mul_inv_rev, QuotientGroup.mk_mul_of_mem _ (U.inv_mem u.property), htriv])
   left_inv f := ext fun g => by

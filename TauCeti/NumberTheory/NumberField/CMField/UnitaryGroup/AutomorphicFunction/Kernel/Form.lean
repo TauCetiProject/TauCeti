@@ -18,7 +18,6 @@ import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Compact
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Discrete
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.KernelBound
 import TauCeti.NumberTheory.NumberField.Countable
-import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
 
 /-!
 # The automorphic kernel as a form
@@ -87,7 +86,10 @@ theorem exists_mem_formsOfTypeOfLevel_eq_partialKernel (he : IsIdempotentKernel 
   borelize ↥(adelicUnitaryGroup E s)
   have := he.isLocallyFiniteMeasure
   -- `φ` is constant on the open sets `K y`
-  have hφ : Continuous φ := (K.isLocallyConstant_of_forall_mul_eq hφK).continuous
+  have hφ : Continuous φ := ((IsLocallyConstant.iff_eventually_eq φ).2 fun y ↦ by
+    filter_upwards [(continuous_mul_const y⁻¹).continuousAt.preimage_mem_nhds
+      (by simpa using K.mem_nhds_one)] with z hz
+    simpa using hφK _ hz y).continuous
   obtain ⟨C₀, -, hC₀⟩ := V.exists_tsum_norm_kernelTerm_le hB h_decay hφc
     (hφc.exists_bound_of_continuous hφ)
   obtain ⟨C, hC⟩ : ∃ C : ℝ, ∀ g,
