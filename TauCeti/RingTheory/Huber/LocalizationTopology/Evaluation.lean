@@ -229,8 +229,8 @@ together with the denominator `s` generate the unit ideal.
 
 Including `s` among the generators is the weaker hypothesis. Over a Tate ring it follows from the
 numerators of a rational subset; over a general Huber ring, where those need only generate an
-open ideal, it is an extra condition. Dividing `1 = c · s + ∑ cₜ · t` through by `s` makes the `s` term contribute the
-coefficient `c`, which lies in `A`, rather than a new fraction.
+open ideal, it is an extra condition. Dividing `1 = c · s + ∑ cₜ · t` through by `s` makes the `s`
+term contribute the coefficient `c`, which lies in `A`, rather than a new fraction.
 
 This is the sharp form of the statement: not merely that the range is dense, but that it contains
 the image of the whole localisation. -/

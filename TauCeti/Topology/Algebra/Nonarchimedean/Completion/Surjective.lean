@@ -107,8 +107,9 @@ theorem isOpenMap_completion [NonarchimedeanAddGroup G] [(𝓝 (0 : G)).IsCounta
     ((Set.image_mono hn).trans (Set.image_preimage_subset _ _))
 
 /-- **Openness through a factorisation.** Let `f : G → H` be a continuous open homomorphism out of a
-first-countable nonarchimedean additive group, and let `i : G → K` be any map. If the map on completions induced by `f` is the map induced by `i` followed by a
-homomorphism `g` from the completion of `K` to that of `H`, then `g` is open. -/
+first-countable nonarchimedean additive group, and let `i : G → K` be any map. If the map on
+completions induced by `f` is the map induced by `i` followed by a homomorphism `g` from the
+completion of `K` to that of `H`, then `g` is open. -/
 theorem isOpenMap_of_comp_completionMap_eq [NonarchimedeanAddGroup G]
     [(𝓝 (0 : G)).IsCountablyGenerated] {K F : Type*} [AddCommGroup K] [UniformSpace K]
     [IsUniformAddGroup K] [FunLike F (Completion K) (Completion H)]
