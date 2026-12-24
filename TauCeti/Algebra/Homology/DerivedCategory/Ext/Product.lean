@@ -15,8 +15,7 @@ Let `C` be an abelian category in which products indexed by `J` exist and are ex
 instance a functor category with values in abelian groups or modules. For an object `X` and a
 family `Y` of objects of `C`, composing with the projections of a product of `Y` identifies
 `Extⁿ(X, ∏ⱼ Y j)` with the product of the groups `Extⁿ(X, Y j)`
-(`CategoryTheory.Abelian.Ext.bijective_comp_mk₀_fan_proj` for any limit fan,
-`CategoryTheory.Abelian.Ext.bijective_comp_mk₀_pi_π` for the chosen product).
+(`CategoryTheory.Abelian.Ext.bijective_comp_mk₀_fan_proj`, for any limit fan).
 
 `Ext` classes are morphisms in the derived category, and the functor placing an object in degree
 `0` followed by the shift by `n` preserves products
@@ -44,30 +43,24 @@ theorem bijective_comp_mk₀_fan_proj (X : C) {Y : J → C} {c : Fan Y} (hc : Is
   let := HasDerivedCategory.standard C
   let G := DerivedCategory.singleFunctor C 0 ⋙ shiftFunctor (DerivedCategory C) (n : ℤ)
   have hG : IsLimit (G.mapCone c) := isLimitOfPreserves G hc
+  -- the legs of `G.mapCone c` are the images of the projections of `c`, since `Fan.proj j` is
+  -- `c.π.app ⟨j⟩` by definition
+  have hπ (j : J) : (G.mapCone c).π.app ⟨j⟩ = G.map (c.proj j) := Functor.mapCone_π_app _ _ _
   have key (e : Ext X c.pt n) (j : J) :
-      (e.comp (mk₀ (c.proj j)) (add_zero n)).hom = e.hom ≫ G.map (c.proj j) := by
-    rw [comp_hom, mk₀_hom, ShiftedHom.comp_mk₀]
-    rfl
+      (e.comp (mk₀ (c.proj j)) (add_zero n)).hom = e.hom ≫ (G.mapCone c).π.app ⟨j⟩ := by
+    rw [comp_hom, mk₀_hom, ShiftedHom.comp_mk₀, hπ, Functor.comp_map]
   constructor
   · intro e₁ e₂ h
     ext
     refine hG.hom_ext fun ⟨j⟩ ↦ ?_
-    have := congrArg hom (congrFun h j)
-    rw [key, key] at this
-    exact this
+    rw [← key, ← key]
+    exact congrArg hom (congrFun h j)
   · intro φ
     obtain ⟨α, hα⟩ := homEquiv.surjective (hG.lift (Cone.mk
       ((DerivedCategory.singleFunctor C 0).obj X) (Discrete.natTrans fun j ↦ (φ j.as).hom)))
     refine ⟨α, funext fun j ↦ ?_⟩
     ext
     rw [key]
-    exact (congrArg (· ≫ G.map (c.proj j)) hα).trans (hG.fac _ ⟨j⟩)
-
-/-- **`Ext` commutes with products in the second variable.** If products indexed by `J` are
-exact in `C`, then composing with the projections `∏ᶜ Y ⟶ Y j` identifies `Extⁿ(X, ∏ᶜ Y)` with
-the product of the groups `Extⁿ(X, Y j)`. -/
-theorem bijective_comp_mk₀_pi_π (X : C) (Y : J → C) (n : ℕ) :
-    Function.Bijective fun (e : Ext X (∏ᶜ Y) n) (j : J) ↦ e.comp (mk₀ (Pi.π Y j)) (add_zero n) :=
-  bijective_comp_mk₀_fan_proj X (limit.isLimit (Discrete.functor Y)) n
+    exact (congrArg (· ≫ (G.mapCone c).π.app ⟨j⟩) hα).trans (hG.fac _ ⟨j⟩)
 
 end CategoryTheory.Abelian.Ext

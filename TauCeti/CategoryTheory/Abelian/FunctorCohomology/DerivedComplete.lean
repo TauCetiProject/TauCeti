@@ -176,20 +176,17 @@ private def seqCoeffFan : Limits.Fan fun _ : ℕ ↦ moduleCoeff Φ :=
   Limits.Fan.mk (seqCoeff Φ) (seqCoeffProj Φ)
 
 omit [HasExt (C ⥤ AddCommGrpCat)] in
-/-- `seqCoeff Φ` is the product of countably many copies of `moduleCoeff Φ`. -/
+private lemma seqCoeffProj_app_apply (k : ℕ) (A : C) (x : (seqCoeff Φ).obj A) :
+    ((seqCoeffProj Φ k).app A).hom x = (x : ℕ → Φ.obj A) k :=
+  rfl
+
+omit [HasExt (C ⥤ AddCommGrpCat)] in
+/-- `seqCoeff Φ` is the product of countably many copies of `moduleCoeff Φ`: at every object it
+is the product cone of `AddCommGrpCat`. -/
 private def isLimitSeqCoeffFan : Limits.IsLimit (seqCoeffFan Φ) :=
-  Limits.Fan.IsLimit.mk _
-    (fun s ↦
-      { app A := AddCommGrpCat.ofHom (AddMonoidHom.pi fun k ↦ ((s.proj k).app A).hom)
-        naturality A B φ := by
-          ext x
-          funext k
-          exact (s.proj k).naturality_apply φ x })
-    (fun s k ↦ by ext A x; rfl)
-    (fun s m hm ↦ by
-      ext A x
-      funext k
-      exact congrArg (fun g : s.pt ⟶ moduleCoeff Φ ↦ g.app A x) (hm k))
+  Limits.evaluationJointlyReflectsLimits _ fun A ↦
+    (Limits.isLimitMapConeFanMkEquiv ((evaluation _ _).obj A) _ (seqCoeffProj Φ)).symm
+      (AddCommGrpCat.HasLimit.productLimitCone fun _ : ℕ ↦ (moduleCoeff Φ).obj A).isLimit
 
 omit [HasExt (C ⥤ AddCommGrpCat)] in
 /-- The telescope map of `f`, applied pointwise to sequences in the values of `Φ`. -/
@@ -198,7 +195,15 @@ private def telescopeNatTrans (f : S) : seqCoeff Φ ⟶ seqCoeff Φ where
   naturality A B φ := by
     ext x
     funext k
+    -- the components of `seqCoeff Φ` on morphisms are `compLeft` and those of this map are
+    -- `telescope`, by definition, so naturality is `compLeft_comp_telescope`
     exact congrFun (LinearMap.congr_fun (compLeft_comp_telescope f (Φ.map φ).hom) x).symm k
+
+omit [HasExt (C ⥤ AddCommGrpCat)] in
+private lemma telescopeNatTrans_app_apply (f : S) (A : C) (x : (seqCoeff Φ).obj A) (k : ℕ) :
+    (((telescopeNatTrans f).app A).hom x : ℕ → Φ.obj A) k =
+      (x : ℕ → Φ.obj A) k - f • (x : ℕ → Φ.obj A) (k + 1) :=
+  telescope_apply f _ k
 
 omit [HasExt (C ⥤ AddCommGrpCat)] in
 /-- Evaluating the pointwise telescope map at `k` gives `x k - f • x (k + 1)`. -/
@@ -209,8 +214,9 @@ private lemma telescopeNatTrans_comp_proj (f : S) (k : ℕ) :
   rw [NatTrans.comp_app, NatTrans.app_sub, NatTrans.comp_app]
   ext x
   rw [AddCommGrpCat.hom_sub, AddCommGrpCat.hom_comp, AddCommGrpCat.hom_comp,
-    AddMonoidHom.comp_apply, sub_apply, AddMonoidHom.comp_apply, moduleScalarAction_app_apply]
-  exact telescope_apply f x k
+    AddMonoidHom.comp_apply, sub_apply, AddMonoidHom.comp_apply, moduleScalarAction_app_apply,
+    seqCoeffProj_app_apply, seqCoeffProj_app_apply, seqCoeffProj_app_apply,
+    telescopeNatTrans_app_apply]
 
 /-- If every value of `Φ` is derived `I`-complete, then every cohomology group
 `Extⁿ(N, Φ)` is derived `I`-complete: derived completeness of the coefficients passes to
@@ -230,6 +236,8 @@ theorem isDerivedComplete_extWithAction {I : Ideal S}
   have hB : Bijective B :=
     (Equiv.piCongrRight fun _ ↦ (ExtWithAction.toExt ρ).symm.toEquiv).bijective.comp
       (Ext.bijective_comp_mk₀_fan_proj N isLimitSeqCoeffFan n)
+  -- the underlying map of each component is `telescope (Φ.obj A) f`
+  -- (`telescopeNatTrans_app_apply`), which is bijective by derived completeness
   have (A : C) : IsIso ((telescopeNatTrans (Φ := Φ) f).app A) :=
     (ConcreteCategory.isIso_iff_bijective _).2 ((hΦ A).bijective hf)
   have : IsIso (telescopeNatTrans (Φ := Φ) f) := NatIso.isIso_of_isIso_app _

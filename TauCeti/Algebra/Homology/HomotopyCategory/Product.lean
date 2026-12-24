@@ -85,17 +85,17 @@ instance {C : Type u} [Category.{v} C] [Abelian C] {c : ComplexShape ι}
     [HasLimitsOfShape (Discrete J) C] [HasExactLimitsOfShape (Discrete J) C] :
     (quasiIso C c).IsStableUnderProductsOfShape J := by
   refine .mk _ _ fun X Y _ _ f hf ↦ ?_
-  obtain ⟨X, rfl⟩ : ∃ X' : J → HomologicalComplex C c, X = fun j ↦ (quotient C c).obj (X' j) :=
-    ⟨fun j ↦ (X j).as, rfl⟩
-  obtain ⟨Y, rfl⟩ : ∃ Y' : J → HomologicalComplex C c, Y = fun j ↦ (quotient C c).obj (Y' j) :=
-    ⟨fun j ↦ (Y j).as, rfl⟩
+  choose X' hX' using fun j ↦ quotient_obj_surjective (X j)
+  obtain rfl : (fun j ↦ (quotient C c).obj (X' j)) = X := funext hX'
+  choose Y' hY' using fun j ↦ quotient_obj_surjective (Y j)
+  obtain rfl : (fun j ↦ (quotient C c).obj (Y' j)) = Y := funext hY'
   choose g hg using fun j ↦ (quotient C c).map_surjective (f j)
   obtain rfl : (fun j ↦ (quotient C c).map (g j)) = f := funext hg
   have h : quasiIso C c ((quotient C c).map (Limits.Pi.map g)) :=
     (quotient_map_mem_quasiIso_iff _).2 <|
       TauCeti.quasiIso_pi_map g fun j ↦ (quotient_map_mem_quasiIso_iff _).1 (hf j)
-  refine ((quasiIso C c).arrow_mk_iso_iff (Arrow.isoMk (PreservesProduct.iso (quotient C c) X)
-    (PreservesProduct.iso (quotient C c) Y) (Pi.hom_ext _ _ fun j ↦ ?_))).1 h
+  refine ((quasiIso C c).arrow_mk_iso_iff (Arrow.isoMk (PreservesProduct.iso (quotient C c) X')
+    (PreservesProduct.iso (quotient C c) Y') (Pi.hom_ext _ _ fun j ↦ ?_))).1 h
   simp [← Functor.map_comp]
 
 end HomotopyCategory
