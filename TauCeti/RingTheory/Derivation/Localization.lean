@@ -134,9 +134,11 @@ theorem extendOfIsLocalization_add (S : Submonoid A) [IsLocalization S T]
       D.extendOfIsLocalization S + E.extendOfIsLocalization S :=
   (eq_extendOfIsLocalization S fun a ↦ by simp).symm
 
-/-- Extension of derivations to a localization commutes with scalars of the base ring. -/
-theorem extendOfIsLocalization_smul [IsScalarTower R T N] (S : Submonoid A) [IsLocalization S T]
-    (c : R) (D : Derivation R A N) :
+/-- Extension of derivations to a localization commutes with every scalar action on `N` that
+commutes with the actions of `R`, `A` and `T`; for example, the actions of `A` and `T`. -/
+theorem extendOfIsLocalization_smul {G : Type*} [Monoid G] [DistribMulAction G N]
+    [SMulCommClass R G N] [SMulCommClass G A N] [SMulCommClass G T N]
+    (S : Submonoid A) [IsLocalization S T] (c : G) (D : Derivation R A N) :
     (c • D).extendOfIsLocalization (T := T) S = c • D.extendOfIsLocalization S :=
   (eq_extendOfIsLocalization S fun a ↦ by simp).symm
 
@@ -154,13 +156,8 @@ theorem extendOfIsLocalization_lie (S : Submonoid A) [IsLocalization S T]
 @[simp]
 theorem extendOfIsLocalization_smul_apply (S : Submonoid A) [IsLocalization S T] (a : A)
     (D : Derivation R A N) (t : T) :
-    (a • D).extendOfIsLocalization S t = algebraMap A T a • D.extendOfIsLocalization S t :=
-  congrFun (IsLocalization.eq_of_leibniz (T := T) S
-    (δ₁ := ⇑((a • D).extendOfIsLocalization (T := T) S))
-    (δ₂ := fun t ↦ algebraMap A T a • D.extendOfIsLocalization (T := T) S t)
-    (fun x y ↦ leibniz _ x y)
-    (fun x y ↦ by rw [leibniz, smul_add, smul_comm _ x, smul_comm _ y])
-    fun r ↦ by simp [algebraMap_smul]) t
+    (a • D).extendOfIsLocalization S t = algebraMap A T a • D.extendOfIsLocalization S t := by
+  rw [extendOfIsLocalization_smul, _root_.smul_apply, algebraMap_smul]
 
 /-- If a derivation `D` of `A` maps `f` outside the prime ideal `Q`, then the image of `f` in the
 local ring `A_Q` does not lie in the square of its maximal ideal. -/
