@@ -169,7 +169,7 @@ theorem continuous_flatModuliHolonomy (hβ : ∀ a b : GroupLieAlgebra IG G, β 
 variable [PreconnectedSpace B]
 
 /-- **The framed moduli space of flat connections over a connected base is Hausdorff**: the holonomy
-map embeds it continuously in the Hausdorff space `Hom(π₁(B, b), G)`. -/
+map is a continuous injection into the Hausdorff space `Hom(π₁(B, b), G)`. -/
 instance t2Space_framedFlatModuli (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆)
     (x₀ : ManifoldTotalSpace G P) : T2Space (framedFlatModuli IB IG hβ x₀) :=
   .of_injective_continuous (framedFlatModuliHolonomy_injective hβ rfl)

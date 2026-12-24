@@ -850,6 +850,13 @@ def orbitRelQuotientHomeomorph (N : Subgroup G) [N.Normal] :
     (continuous_quotient_mk'.comp continuous_quotient_mk').congr
       fun x ↦ (N.orbitRelQuotientEquiv_symm_mk x).symm
 
+/-- The underlying equivalence of `Subgroup.orbitRelQuotientHomeomorph` is
+`Subgroup.orbitRelQuotientEquiv`. -/
+@[simp]
+theorem orbitRelQuotientHomeomorph_toEquiv (N : Subgroup G) [N.Normal] :
+    (N.orbitRelQuotientHomeomorph (M := M)).toEquiv = N.orbitRelQuotientEquiv :=
+  (rfl)
+
 /-- `Subgroup.orbitRelQuotientHomeomorph` sends the class of the `N`-orbit of `x` to the `G`-orbit
 of `x`. -/
 @[simp]

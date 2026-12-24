@@ -90,6 +90,19 @@ def framedFlatModuliQuotientHomeomorph (hβ : ∀ a b : GroupLieAlgebra IG G, β
       flatModuli G P IB IG hβ :=
   (basedGaugeGroup IB IG x₀).orbitRelQuotientHomeomorph
 
+/-- The underlying equivalence of `framedFlatModuliQuotientHomeomorph` is
+`framedFlatModuliQuotientEquiv`. -/
+@[simp]
+theorem framedFlatModuliQuotientHomeomorph_toEquiv
+    (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆) (x₀ : ManifoldTotalSpace G P) :
+    (framedFlatModuliQuotientHomeomorph IB IG hβ x₀).toEquiv =
+      framedFlatModuliQuotientEquiv IB IG hβ x₀ := by
+  ext q
+  induction q using Quotient.inductionOn with | h q
+  induction q using Quotient.inductionOn with | h A
+  exact (Subgroup.orbitRelQuotientHomeomorph_mk _ A).trans
+    (framedFlatModuliQuotientEquiv_mk hβ x₀ A).symm
+
 /-- The class of the framed class of `A` is sent to the class of `A`. -/
 @[simp]
 theorem framedFlatModuliQuotientHomeomorph_mk (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆)
