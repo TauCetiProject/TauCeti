@@ -147,10 +147,9 @@ theorem continuous_residuePairing (R V : Type*) [CommRing R] [tR : TopologicalSp
       h0.prod_self.eventually_iff]
     exact ⟨0, trivial, fun p hp ↦
       residuePairing_eq_zero_of_mem_orderSubmodule_zero R V Φ hp.1 hp.2⟩
-  · obtain ⟨M, hM⟩ := exists_mem_orderSubmodule R V u
+  · obtain ⟨N, hN⟩ := exists_orderSubmodule_le_ker_residuePairing R V Φ u
     rw [ContinuousAt, map_zero, nhds_discrete R, tendsto_pure, h0.eventually_iff]
-    exact ⟨1 - M, trivial, fun v hv ↦
-      residuePairing_eq_zero_of_mem_orderSubmodule R V Φ hM hv (by omega)⟩
+    exact ⟨N, trivial, fun v hv ↦ LinearMap.mem_ker.1 (hN hv)⟩
   · obtain ⟨M, hM⟩ := exists_mem_orderSubmodule R V v
     rw [ContinuousAt, map_zero, zero_apply, nhds_discrete R, tendsto_pure, h0.eventually_iff]
     exact ⟨1 - M, trivial, fun u hu ↦
