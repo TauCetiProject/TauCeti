@@ -8,7 +8,6 @@ module
 public import Mathlib.Topology.Sets.Closeds
 public import TauCeti.Geometry.Manifold.Boundary.LocalDiffeomorph
 import TauCeti.Geometry.Manifold.Boundary.Invariance
-import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
 import TauCeti.Topology.Sets.Clopens
 

@@ -229,7 +229,7 @@ theorem range_inl_union_range_inr :
   TauCeti.TopCat.range_union_range_of_isPushout (IsPushout.of_hasPushout (seamInl M) (seamInr e))
 
 /-- Every point of the boundary pushout comes from the first or from the second piece. -/
-@[elab_as_elim]
+@[elab_as_elim, induction_eliminator]
 theorem ind {P : BoundaryPushout e → Prop} (hl : ∀ x, P (pushout.inl (seamInl M) (seamInr e) x))
     (hr : ∀ y, P (pushout.inr (seamInl M) (seamInr e) y)) (z : BoundaryPushout e) : P z := by
   obtain ⟨x, rfl⟩ | ⟨y, rfl⟩ := (range_inl_union_range_inr e).symm ▸ mem_univ z
@@ -253,7 +253,7 @@ theorem inl_eq_inr_iff {x : M} {y : N} :
 /-- Gluing two empty manifolds gives an empty space. -/
 instance [IsEmpty M] [IsEmpty N] : IsEmpty (BoundaryPushout e) := by
   refine ⟨fun z ↦ ?_⟩
-  induction z using ind with
+  induction z with
   | hl x => exact IsEmpty.false x
   | hr y => exact IsEmpty.false y
 

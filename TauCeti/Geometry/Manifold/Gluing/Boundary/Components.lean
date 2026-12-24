@@ -172,9 +172,9 @@ private theorem inl_eq_inr_of_inl_eq_inr {x : retainBoundary A.toOpens}
 
 private theorem injective_seamMap : Function.Injective (seamMap e) := by
   intro p q h
-  induction p using BoundaryPushout.ind with
+  induction p with
   | hl x =>
-    induction q using BoundaryPushout.ind with
+    induction q with
     | hl x' =>
       rw [seamMap_inl, seamMap_inl] at h
       rw [Subtype.ext ((isClosedEmbedding_inl _).injective h)]
@@ -182,7 +182,7 @@ private theorem injective_seamMap : Function.Injective (seamMap e) := by
       rw [seamMap_inl, seamMap_inr] at h
       exact inl_eq_inr_of_inl_eq_inr e h
   | hr y =>
-    induction q using BoundaryPushout.ind with
+    induction q with
     | hl x =>
       rw [seamMap_inl, seamMap_inr] at h
       exact (inl_eq_inr_of_inl_eq_inr e h.symm).symm
@@ -193,7 +193,7 @@ private theorem injective_seamMap : Function.Injective (seamMap e) := by
 /-- A point of `M` in the image of the neighbourhood of the seam is retained with `A`. -/
 private theorem mem_retainBoundary_of_seamMap_eq_inl {p} {x : M}
     (h : seamMap e p = inl e.toHomeomorph x) : x ∈ retainBoundary A.toOpens := by
-  induction p using BoundaryPushout.ind with
+  induction p with
   | hl x' =>
     rw [seamMap_inl] at h
     exact (isClosedEmbedding_inl _).injective h ▸ x'.property
@@ -205,7 +205,7 @@ private theorem mem_retainBoundary_of_seamMap_eq_inl {p} {x : M}
 /-- A point of `N` in the image of the neighbourhood of the seam is retained with `B`. -/
 private theorem mem_retainBoundary_of_seamMap_eq_inr {p} {y : N}
     (h : seamMap e p = inr e.toHomeomorph y) : y ∈ retainBoundary B.toOpens := by
-  induction p using BoundaryPushout.ind with
+  induction p with
   | hl x =>
     rw [seamMap_inl] at h
     obtain ⟨a, -, rfl⟩ := (inl_eq_inr_iff _).1 h

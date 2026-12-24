@@ -9,6 +9,7 @@ public import Mathlib.Geometry.Manifold.Diffeomorph
 public import Mathlib.Geometry.Manifold.Instances.Real
 public import Mathlib.Topology.Perfect
 public import TauCeti.LinearAlgebra.Dual.Lemmas
+import TauCeti.Geometry.Manifold.ModelWithCorners.ContMDiff
 import TauCeti.Geometry.Manifold.ModelWithCorners.Perfect
 
 /-!
@@ -389,19 +390,6 @@ theorem boundaryParam_mem_range (x : EuclideanSpace ℝ (Fin n)) :
   rw [range_modelWithCornersEuclideanHalfSpace]
   simp
 
-section SelfMap
-
-variable {m : ℕ} [NeZero m] {k : WithTop ℕ∞}
-
-/-- A self-map of the half-space is `C^k` when it is `C^k` as a map into the ambient space. -/
-private theorem contMDiff_of_contMDiff_val {f : EuclideanHalfSpace m → EuclideanHalfSpace m}
-    (hf : ContMDiff (𝓡∂ m) 𝓘(ℝ, EuclideanSpace ℝ (Fin m)) k fun x ↦ (𝓡∂ m) (f x)) :
-    ContMDiff (𝓡∂ m) (𝓡∂ m) k f :=
-  ((𝓡∂ m).contMDiffOn_symm.comp_contMDiff hf fun x ↦ mem_range_self (f x)).congr fun x ↦
-    ((𝓡∂ m).left_inv (f x)).symm
-
-end SelfMap
-
 section Scaling
 
 variable {m : ℕ} [NeZero m] {k : WithTop ℕ∞} {ε : ℝ}
@@ -421,7 +409,7 @@ private theorem smulMap_val (hε : 0 < ε) (x : EuclideanHalfSpace m) :
 
 private theorem contMDiff_smulMap (hε : 0 < ε) :
     ContMDiff (𝓡∂ m) (𝓡∂ m) k (smulMap (m := m) hε) :=
-  contMDiff_of_contMDiff_val <|
+  (𝓡∂ m).contMDiff_comp_iff.1 <|
     ((contDiff_const_smul ε).contMDiff.comp (𝓡∂ m).contMDiff).congr fun x ↦ by
       simp only [comp_apply, modelWithCornersEuclideanHalfSpace_apply, smulMap_val]
 
@@ -481,7 +469,7 @@ private theorem translateMap_val (hw : w 0 = 0) (x : EuclideanHalfSpace m) :
 
 private theorem contMDiff_translateMap (hw : w 0 = 0) :
     ContMDiff (𝓡∂ m) (𝓡∂ m) k (translateMap hw) :=
-  contMDiff_of_contMDiff_val <|
+  (𝓡∂ m).contMDiff_comp_iff.1 <|
     ((contDiff_id.add (contDiff_const (c := w))).contMDiff.comp (𝓡∂ m).contMDiff).congr fun x ↦ by
       simp only [comp_apply, modelWithCornersEuclideanHalfSpace_apply, translateMap_val, id_eq]
 
