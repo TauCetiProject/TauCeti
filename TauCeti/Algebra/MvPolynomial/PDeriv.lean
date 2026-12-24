@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.MvPolynomial.Expand
 public import Mathlib.Algebra.MvPolynomial.PDeriv
 
+import Mathlib.Algebra.Polynomial.Derivation
 import Mathlib.Algebra.MvPolynomial.Funext
 import Mathlib.RingTheory.MvPowerSeries.Derivative
 import TauCeti.Algebra.MvPolynomial.Eval
@@ -77,8 +78,8 @@ its iterated partial derivatives in `Xᵢ` vanishing there too.
   differentiated variable has a singleton fiber.
 * `Derivation.map_aeval_eq_sum`: the chain rule `D (q(x)) = ∑ᵢ (∂q/∂Xᵢ)(x) • D xᵢ` for an
   arbitrary derivation `D`.
-* `Derivation.map_aeval_eq_sum_vars`: the same chain rule in arbitrarily many variables, the sum
-  running over the variables of `q`.
+* `Derivation.map_aeval_eq_sum_of_vars_subset`: the same chain rule in arbitrarily many variables,
+  summed over a finite set containing the variables of `q`.
 * `MvPolynomial.vars_pderiv_subset`: partial differentiation introduces no new variables.
 * `MvPolynomial.hasFiniteSupport_pderiv`: only finitely many partial derivatives of a polynomial
   are nonzero.
@@ -154,6 +155,41 @@ its iterated partial derivatives in `Xᵢ` vanishing there too.
 
 public section
 
+namespace Derivation
+
+open MvPolynomial
+
+variable {k R σ A M : Type*} [CommSemiring k] [CommSemiring R] [Algebra k R] [CommSemiring A]
+  [Algebra k A] [Algebra R A] [IsScalarTower k R A] [AddCommMonoid M] [Module A M] [Module R M]
+
+/-- **The chain rule for a derivation**: for an `R`-derivation `D` out of a `k`-algebra `A` and a
+polynomial `q` in finitely many variables with coefficients in a commutative semiring `k` over
+which `R` is an algebra, `D (q(x)) = ∑ᵢ (∂q/∂Xᵢ)(x) • D xᵢ`. -/
+theorem map_aeval_eq_sum [Fintype σ] (D : Derivation R A M) (x : σ → A) (q : MvPolynomial σ k) :
+    D (aeval x q) = ∑ i, aeval x (pderiv i q) • D (x i) := by
+  classical
+  induction q using MvPolynomial.induction_on with
+  | C c => simp [IsScalarTower.algebraMap_apply k R A]
+  | add q r hq hr => simp [hq, hr, add_smul, Finset.sum_add_distrib]
+  | mul_X q j hq =>
+    simp [leibniz, hq, add_smul, Finset.sum_add_distrib, Finset.smul_sum, Pi.single_apply,
+      mul_smul, apply_ite, ite_smul]
+
+/-- **The chain rule for a derivation**, for a polynomial `q` in arbitrarily many variables: the sum
+in `D (q(x)) = ∑ᵢ (∂q/∂Xᵢ)(x) • D xᵢ` runs over any finite set `s` containing the variables of `q`.
+-/
+theorem map_aeval_eq_sum_of_vars_subset (D : Derivation R A M) (x : σ → A) {q : MvPolynomial σ k}
+    {s : Finset σ} (hs : q.vars ⊆ s) :
+    D (aeval x q) = ∑ i ∈ s, aeval x (pderiv i q) • D (x i) := by
+  -- Write `q` as a polynomial in the variables indexed by `s` and apply the finite chain rule.
+  obtain ⟨p, rfl⟩ := exists_rename_eq_of_vars_subset_range q ((↑) : s → σ) Subtype.val_injective
+    (by simpa using hs)
+  rw [aeval_rename, map_aeval_eq_sum, ← Finset.sum_coe_sort s]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [pderiv_rename Subtype.val_injective, aeval_rename, Function.comp_apply]
+
+end Derivation
+
 namespace MvPolynomial
 
 section CommSemiring
@@ -175,27 +211,14 @@ theorem pderiv_pderiv_pderiv_eq_zero {P : MvPolynomial σ R} {i j : σ}
 `Xᵢ ↦ fᵢ` of polynomials in the variables `Y`. -/
 theorem pderiv_aeval [Fintype σ] (f : σ → MvPolynomial τ R) (j : τ) (p : MvPolynomial σ R) :
     pderiv j (aeval f p) = ∑ i, aeval f (pderiv i p) * pderiv j (f i) := by
-  classical
-  induction p using MvPolynomial.induction_on with
-  | C a => simp
-  | add p q hp hq => simp [hp, hq, add_mul, Finset.sum_add_distrib]
-  | mul_X p i hp =>
-    simp [Derivation.leibniz, hp, add_mul, Finset.sum_add_distrib, Finset.mul_sum, Pi.single_apply,
-      apply_ite, mul_assoc]
+  simpa using (pderiv j).map_aeval_eq_sum f p
 
 /-- **The chain rule** for a substitution `Xᵢ ↦ fᵢ` of univariate polynomials:
 `(p(f))' = ∑ᵢ (∂p/∂Xᵢ)(f) · fᵢ'`. -/
 theorem derivative_aeval [Fintype σ] (f : σ → Polynomial R) (p : MvPolynomial σ R) :
     Polynomial.derivative (aeval f p) =
       ∑ i, aeval f (pderiv i p) * Polynomial.derivative (f i) := by
-  classical
-  induction p using MvPolynomial.induction_on with
-  | C a => simp
-  | add p q hp hq => simp [hp, hq, add_mul, Finset.sum_add_distrib]
-  | mul_X p i hp =>
-    simp only [map_mul, aeval_X, Polynomial.derivative_mul, hp, Derivation.leibniz, pderiv_X,
-      smul_eq_mul, map_add, Pi.single_apply, add_mul, Finset.sum_add_distrib, Finset.sum_mul]
-    simp [mul_comm, mul_left_comm, add_comm]
+  simpa using (Polynomial.derivative' (R := R)).map_aeval_eq_sum f p
 
 /-- **The chain rule** over an arbitrary type of variables:
 `∂/∂Y_j (p(f)) = ∑ᵢ (∂p/∂Xᵢ)(f) · ∂fᵢ/∂Y_j`, the sum running over any finite set `s` containing the
@@ -203,12 +226,7 @@ variables of `p`. -/
 theorem pderiv_aeval_of_vars_subset (f : σ → MvPolynomial τ R) (j : τ) {p : MvPolynomial σ R}
     {s : Finset σ} (hs : p.vars ⊆ s) :
     pderiv j (aeval f p) = ∑ i ∈ s, aeval f (pderiv i p) * pderiv j (f i) := by
-  -- Write `p` as a polynomial in the variables indexed by `s` and apply the finite chain rule.
-  obtain ⟨q, rfl⟩ := exists_rename_eq_of_vars_subset_range p ((↑) : s → σ) Subtype.val_injective
-    (by simpa using hs)
-  rw [aeval_rename, pderiv_aeval, ← Finset.sum_coe_sort s]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [pderiv_rename Subtype.val_injective, aeval_rename, Function.comp_apply]
+  simpa using (pderiv j).map_aeval_eq_sum_of_vars_subset f hs
 
 /-- Partial differentiation introduces no new variables. -/
 theorem vars_pderiv_subset (i : σ) (p : MvPolynomial σ R) : (pderiv i p).vars ⊆ p.vars := by
@@ -882,40 +900,6 @@ theorem map_aeval_eq_aeval_pderiv (D : Derivation k R R) {x : σ → R} {i : σ}
   | add p q hp hq => simp [hp, hq]
   | mul_X p j hp =>
     by_cases h : i = j <;> simp [leibniz, hp, hx, h, mul_comm, add_comm]
-
-omit [DecidableEq σ] in
-/-- **The chain rule for a derivation**: for an `R`-derivation `D` out of a `k`-algebra `A` and a
-polynomial `q` in finitely many variables with coefficients in a commutative semiring `k` over
-which `R` is an algebra, `D (q(x)) = ∑ᵢ (∂q/∂Xᵢ)(x) • D xᵢ`. -/
-theorem map_aeval_eq_sum {A M : Type*} [CommSemiring A] [Algebra k A] [Algebra R A]
-    [IsScalarTower k R A] [AddCommMonoid M] [Module A M] [Module R M] [Fintype σ]
-    (D : Derivation R A M) (x : σ → A) (q : MvPolynomial σ k) :
-    D (aeval x q) = ∑ i, aeval x (pderiv i q) • D (x i) := by
-  classical
-  induction q using MvPolynomial.induction_on with
-  | C c => simp [IsScalarTower.algebraMap_apply k R A]
-  | add q r hq hr => simp [hq, hr, add_smul, Finset.sum_add_distrib]
-  | mul_X q j hq =>
-    simp [leibniz, hq, add_smul, Finset.sum_add_distrib, Finset.smul_sum, Pi.single_apply,
-      mul_smul, apply_ite, ite_smul]
-
-omit [DecidableEq σ] in
-/-- **The chain rule for a derivation**, for a polynomial `q` in arbitrarily many variables: the sum
-in `D (q(x)) = ∑ᵢ (∂q/∂Xᵢ)(x) • D xᵢ` runs over the variables occurring in `q`. -/
-theorem map_aeval_eq_sum_vars {A M : Type*} [CommSemiring A] [Algebra k A] [Algebra R A]
-    [IsScalarTower k R A] [AddCommMonoid M] [Module A M] [Module R M]
-    (D : Derivation R A M) (x : σ → A) (q : MvPolynomial σ k) :
-    D (aeval x q) = ∑ i ∈ q.vars, aeval x (pderiv i q) • D (x i) := by
-  -- Write `q` as a polynomial in the finitely many variables occurring in it.
-  obtain ⟨p, hp⟩ := exists_rename_eq_of_vars_subset_range q ((↑) : q.vars → σ)
-    Subtype.val_injective (by simp)
-  have hx (r : MvPolynomial q.vars k) :
-      aeval x (rename (↑) r) = aeval (fun i : q.vars ↦ x i) r := by
-    rw [aeval_rename, Function.comp_def]
-  rw [← Finset.sum_coe_sort]
-  conv_lhs => rw [← hp, hx, map_aeval_eq_sum]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [← hx, ← pderiv_rename Subtype.val_injective, hp]
 
 end Derivation
 

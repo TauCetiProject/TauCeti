@@ -330,7 +330,8 @@ theorem map_currentAction {φ : A →ₐ[R] A'} (h : ∀ x a, φ (ρ x a) = ρ' 
 invariants. -/
 theorem map_mem_currentInvariants {φ : A →ₐ[R] A'} (h : ∀ x a, φ (ρ x a) = ρ' x (φ a))
     {G : ArcAlgebra R A} (hG : G ∈ currentInvariants ρ) : map φ G ∈ currentInvariants ρ' :=
-  fun u ↦ by rw [← map_currentAction h, hG u, map_zero]
+  mem_currentInvariants.2 fun u ↦ by
+    rw [← map_currentAction h, mem_currentInvariants.1 hG u, map_zero]
 
 end Currents
 

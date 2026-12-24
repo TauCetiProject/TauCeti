@@ -56,6 +56,8 @@ finiteness hypothesis on `A`.
 * `TauCeti.HasseSchmidtAlgebra.adjoin_range_jetCoord`: the jet coordinates generate.
 * `TauCeti.HasseSchmidtAlgebra.map_surjective`: surjections (closed immersions) induce
   surjections.
+* `TauCeti.HasseSchmidtAlgebra.map_injective_of_leftInverse`: algebra maps with a left inverse
+  induce injections.
 
 ## References
 
@@ -363,6 +365,13 @@ theorem map_surjective {φ : A →ₐ[R] A'} (hφ : Function.Surjective φ) :
   rintro _ ⟨⟨a', k⟩, rfl⟩
   obtain ⟨a, rfl⟩ := hφ a'
   exact ⟨jetCoord R n a k, map_jetCoord φ a k⟩
+
+/-- An algebra map `φ` with a left inverse `s`, that is, the inclusion of a retract, induces an
+injective map of algebras of Hasse–Schmidt derivations. -/
+theorem map_injective_of_leftInverse {φ : A →ₐ[R] A'} {s : A' →ₐ[R] A}
+    (h : Function.LeftInverse s φ) : Function.Injective (map (n := n) φ) := by
+  have hs : (map (n := n) s).comp (map φ) = AlgHom.id R _ := by ext; simp [h _]
+  exact Function.LeftInverse.injective (DFunLike.congr_fun hs)
 
 variable (n) in
 /-- The `R`-algebra equivalence of algebras of Hasse–Schmidt derivations induced by an equivalence

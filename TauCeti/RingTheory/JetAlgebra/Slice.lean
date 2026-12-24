@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.SymmetricAlgebra.Lie.Slice
 public import TauCeti.RingTheory.JetAlgebra.Derivation
 public import TauCeti.RingTheory.JetAlgebra.MvPolynomial
 import TauCeti.Algebra.MvPolynomial.PDeriv
@@ -17,9 +18,10 @@ Let a Lie algebra `L` act by derivations on the symmetric algebra `S(M)` of a fr
 algebra of functions on the affine space `V = Spec S(M)`, and let `s : S(M) → B` be an algebra map,
 which we think of as a slice `Spec B → V`. Suppose that at the generic point of the slice the
 tangent directions of the slice and of the `L`-orbits span the tangent space of `V`
-(`TauCeti.SymmetricAlgebra.IsGenericallyTransversal`). We prove that in characteristic zero a
-function on the arc space of `V` that is invariant under the formal currents `L⟦u⟧` is determined by
-its restriction to the arcs of the slice.
+(`TauCeti.SymmetricAlgebra.IsGenericallyTransversal`). We prove that, if division by positive
+integers is unique in `R` (`HasUniqueDiv R`), for instance if `R` is a `ℚ`-algebra, a function on
+the arc space of `V` that is invariant under the formal currents `L⟦u⟧` is determined by its
+restriction to the arcs of the slice.
 
 If moreover the slice is isomorphic to `Spec C` through invariant functions `φ : C → S(M)`, that is,
 if `s ∘ φ` is bijective, then the invariants on arcs are the arc algebra of `C`. For `C` a
@@ -28,9 +30,6 @@ are the polynomial ring on the jet coordinates `Pᵢ⁽ⁿ⁾`.
 
 ## Main definitions
 
-* `TauCeti.SymmetricAlgebra.sliceTangentSpan`: the span of the tangent directions of a slice and of
-  the orbits along it.
-* `TauCeti.SymmetricAlgebra.IsGenericallyTransversal`: these directions span generically.
 * `TauCeti.ArcAlgebra.currentInvariantsEquiv`: the invariants on arcs, for a slice parametrized by
   invariant functions.
 
@@ -50,7 +49,8 @@ and `(x uⁿ G)|slice = 0`, for `x` in `L`, are linear equations for the restric
 derivatives of `G` to the arcs of the slice. By transversality their only solution is zero. The
 commutator of a mode `x uⁿ` with a partial derivative is again a derivation of the arc algebra, so
 the argument can be repeated, and all iterated partial derivatives of `G` vanish on the arcs of the
-slice. In characteristic zero this forces the polynomial `G` to be zero.
+slice. When division by positive integers is unique in `R`, this forces the polynomial `G` to be
+zero.
 
 ## References
 
@@ -68,59 +68,6 @@ open Finset
 open PowerSeries hiding map map_comp
 
 namespace TauCeti
-
-/-! ### Transversal slices -/
-
-namespace SymmetricAlgebra
-
-variable {R M B L : Type*} [CommRing R] [AddCommGroup M] [Module R M] [CommRing B] [Algebra R B]
-  [LieRing L] [LieAlgebra R L]
-  (ρ : L →ₗ⁅R⁆ Derivation R (SymmetricAlgebra R M) (SymmetricAlgebra R M))
-  (s : SymmetricAlgebra R M →ₐ[R] B)
-
-/-- Let `s : S(M) → B` be an algebra map, viewed as a slice `Spec B → V` in the affine space `V =
-Spec S(M)`, and let `L` act on `V` through `ρ`. A linear map `M → B` is a tangent vector field of
-`V` along the slice. This is the `B`-submodule spanned by the vector fields `δ ∘ s` tangent to the
-slice, for `δ` a derivation of `B`, and by the vector fields `s ∘ ρ x` tangent to the orbits, for
-`x` in `L`. -/
-def sliceTangentSpan : Submodule B (M →ₗ[R] B) :=
-  Submodule.span B
-    (Set.range (fun δ : Derivation R B B ↦
-        δ.toLinearMap ∘ₗ s.toLinearMap ∘ₗ SymmetricAlgebra.ι R M) ∪
-      Set.range fun x : L ↦ s.toLinearMap ∘ₗ (ρ x).toLinearMap ∘ₗ SymmetricAlgebra.ι R M)
-
-/-- The derivative of the slice `s` along a derivation of `B` is one of its tangent directions. -/
-theorem comp_derivation_mem_sliceTangentSpan (δ : Derivation R B B) :
-    δ.toLinearMap ∘ₗ s.toLinearMap ∘ₗ SymmetricAlgebra.ι R M ∈ sliceTangentSpan ρ s :=
-  Submodule.subset_span (Or.inl ⟨δ, rfl⟩)
-
-/-- The infinitesimal action of `x : L` along the slice `s` is a direction tangent to the orbits. -/
-theorem comp_action_mem_sliceTangentSpan (x : L) :
-    s.toLinearMap ∘ₗ (ρ x).toLinearMap ∘ₗ SymmetricAlgebra.ι R M ∈ sliceTangentSpan ρ s :=
-  Submodule.subset_span (Or.inr ⟨x, rfl⟩)
-
-/-- The slice `s : S(M) → B` is **generically transversal** to the orbits of `L`: every constant
-vector field, given by a linear function `φ` on `M`, has a nonzero multiple in the span
-`TauCeti.SymmetricAlgebra.sliceTangentSpan` of the directions tangent to the slice and to the
-orbits. When `B` is a domain and `M` is free of finite rank, this says that these directions span
-the tangent space of `V` at the generic point of the slice. -/
-def IsGenericallyTransversal : Prop :=
-  ∀ φ : Module.Dual R M, ∃ g : B, g ≠ 0 ∧ g • (Algebra.linearMap R B ∘ₗ φ) ∈ sliceTangentSpan ρ s
-
-variable {ρ s}
-
-theorem isGenericallyTransversal_iff : IsGenericallyTransversal ρ s ↔ ∀ φ : Module.Dual R M,
-    ∃ g : B, g ≠ 0 ∧ g • (Algebra.linearMap R B ∘ₗ φ) ∈ sliceTangentSpan ρ s :=
-  Iff.rfl
-
-/-- If the directions tangent to the slice and to the orbits contain every constant vector field,
-then the slice is generically transversal. -/
-theorem IsGenericallyTransversal.of_forall_mem [Nontrivial B]
-    (h : ∀ φ : Module.Dual R M, Algebra.linearMap R B ∘ₗ φ ∈ sliceTangentSpan ρ s) :
-    IsGenericallyTransversal ρ s :=
-  fun φ ↦ ⟨1, one_ne_zero, by simpa using h φ⟩
-
-end SymmetricAlgebra
 
 namespace ArcAlgebra
 
@@ -189,6 +136,10 @@ private def iterKernel (I : Ideal C) : ℕ → Submodule R C
   | 0 => I.restrictScalars R
   | m + 1 => iterKernel I m ⊓ ⨅ E : Derivation R C C, (iterKernel I m).comap E.toLinearMap
 
+private theorem mem_iterKernel_zero {I : Ideal C} {H : C} :
+    H ∈ iterKernel (R := R) I 0 ↔ H ∈ I := by
+  simp [iterKernel]
+
 private theorem mem_iterKernel_succ {I : Ideal C} {m : ℕ} {H : C} :
     H ∈ iterKernel (R := R) I (m + 1) ↔
       H ∈ iterKernel (R := R) I m ∧ ∀ E : Derivation R C C, E H ∈ iterKernel (R := R) I m := by
@@ -202,7 +153,7 @@ private theorem derivation_mem_iterKernel {I : Ideal C} {𝒟 : Set (Derivation 
     ∀ H ∈ iterKernel (R := R) I m, (∀ D ∈ 𝒟, D H ∈ iterKernel (R := R) I m) →
       ∀ E : Derivation R C C, E H ∈ iterKernel (R := R) I m := by
   induction m with
-  | zero => exact hI
+  | zero => simpa only [mem_iterKernel_zero] using hI
   | succ m ih =>
     intro H hH hD E
     rw [mem_iterKernel_succ] at hH ⊢
@@ -211,8 +162,9 @@ private theorem derivation_mem_iterKernel {I : Ideal C} {𝒟 : Set (Derivation 
     rw [← sub_add_cancel (D (E H)) (E (D H)), ← Derivation.commutator_apply]
     exact add_mem (hH.2 _) ((mem_iterKernel_succ.1 (hD D hDm)).2 E)
 
-/-- In a polynomial ring in characteristic zero, an element of an ideal `I` all of whose iterated
-derivatives lie in `I` is zero, if `I` contains no nonzero constant. -/
+/-- In a polynomial ring over a ring with unique division by positive integers, an element of an
+ideal `I` all of whose iterated derivatives lie in `I` is zero, if `I` contains no nonzero constant.
+-/
 private theorem eq_zero_of_forall_mem_iterKernel {σ : Type*} [HasUniqueDiv R]
     (e : C ≃ₐ[R] MvPolynomial σ R) {I : Ideal C} (hI : ∀ r, algebraMap R C r ∈ I → r = 0) (d : ℕ) :
     ∀ H : C, (e H).totalDegree ≤ d → (∀ m, H ∈ iterKernel (R := R) I m) → H = 0 := by
@@ -223,11 +175,11 @@ private theorem eq_zero_of_forall_mem_iterKernel {σ : Type*} [HasUniqueDiv R]
     rw [hC', hI (MvPolynomial.constantCoeff (e H)) (hC' ▸ hH), map_zero]
   induction d with
   | zero =>
-    exact fun H hd hH ↦ hconst H (hH 0)
+    exact fun H hd hH ↦ hconst H (mem_iterKernel_zero.1 (hH 0))
       (MvPolynomial.totalDegree_eq_zero_iff_eq_C.1 (Nat.le_zero.1 hd))
   | succ d ih =>
     -- The partial derivatives of `H` have smaller degree, so they vanish and `H` is constant.
-    refine fun H hd hH ↦ hconst H (hH 0)
+    refine fun H hd hH ↦ hconst H (mem_iterKernel_zero.1 (hH 0))
       (MvPolynomial.eq_C_constantCoeff_of_forall_pderiv_eq_zero fun i ↦ ?_)
     have := ih ((MvPolynomial.pderiv i).conjAlgEquiv e.symm H)
       (by simpa using (MvPolynomial.totalDegree_pderiv_le i (e H)).trans (by omega))
@@ -292,18 +244,18 @@ private theorem derivation_mem_ker_map [Module.Free R M] [NoZeroDivisors (ArcAlg
   have chain (E : Derivation R (ArcAlgebra R (SymmetricAlgebra R M))
       (ArcAlgebra R (SymmetricAlgebra R M))) :
       map s (E H) = ∑ p ∈ P.vars, map s (E (y p)) * h p := by
-    rw [← hP, E.map_aeval_eq_sum_vars, map_sum]
+    rw [← hP, E.map_aeval_eq_sum_of_vars_subset _ subset_rfl, map_sum]
     exact sum_congr rfl fun p _ ↦ by rw [smul_eq_mul, map_mul, mul_comm]
   have chain' (E : Derivation R (ArcAlgebra R B) (ArcAlgebra R B)) :
       E (map s H) = ∑ p ∈ P.vars, E (map s (y p)) * h p := by
     have hs (Q : MvPolynomial _ R) :
         map s (MvPolynomial.aeval y Q) = MvPolynomial.aeval (fun p ↦ map s (y p)) Q :=
       MvPolynomial.comp_aeval_apply y (map s) Q
-    simp only [h, ← hP, hs, E.map_aeval_eq_sum_vars, smul_eq_mul, mul_comm]
+    simp only [h, ← hP, hs, E.map_aeval_eq_sum_of_vars_subset _ subset_rfl, smul_eq_mul,
+      mul_comm]
   -- The relations hold for the tangent directions, and they are linear over `B`.
   have hN : SymmetricAlgebra.sliceTangentSpan ρ s ≤ relationSubmodule b P.vars h := by
-    refine Submodule.span_le.2 ?_
-    rintro _ (⟨δ, rfl⟩ | ⟨x, rfl⟩)
+    refine SymmetricAlgebra.sliceTangentSpan_le_iff.2 ⟨fun δ ↦ ?_, fun x ↦ ?_⟩
     · refine mem_relationSubmodule.2 fun n ↦ ?_
       have := chain' (derivation (X ^ n) δ)
       rw [hH, map_zero] at this
@@ -314,7 +266,7 @@ private theorem derivation_mem_ker_map [Module.Free R M] [NoZeroDivisors (ArcAlg
       simpa [y, map_derivation_X_pow_jetCoord, -derivation_X_pow_jetCoord] using this.symm
   -- Transversality isolates the terms with a given coordinate of `M`.
   have hh (p) (hp : p ∈ P.vars) : h p = 0 := by
-    obtain ⟨g, hg, hgN⟩ := hs (b.coord p.1)
+    obtain ⟨g, hg, hgN⟩ := SymmetricAlgebra.isGenericallyTransversal_iff.1 hs (b.coord p.1)
     refine eq_zero_of_sum_coeff_mul_eq_zero (g := γ g) (j := p.1) ?_ (fun n ↦ ?_) hp
     · intro h0
       apply hg
@@ -335,36 +287,27 @@ theorem eq_zero_of_mem_currentInvariants_of_map_eq_zero [HasUniqueDiv R] [Module
     (hsG : map s G = 0) : G = 0 := by
   let I : Ideal (ArcAlgebra R (SymmetricAlgebra R M)) :=
     RingHom.ker (map s : ArcAlgebra R (SymmetricAlgebra R M) →ₐ[R] ArcAlgebra R B).toRingHom
+  have hmem {H} : H ∈ I ↔ map s H = 0 := by simp [I, RingHom.mem_ker]
   let 𝒟 : Set (Derivation R (ArcAlgebra R (SymmetricAlgebra R M))
       (ArcAlgebra R (SymmetricAlgebra R M))) :=
     Set.range fun p : ℕ × L ↦ derivation (X ^ p.1) (ρ p.2)
-  have hD (D) (hD : D ∈ 𝒟) : D G = 0 := by
-    obtain ⟨p, rfl⟩ := hD
-    exact mem_currentInvariants_iff_forall_X_pow.1 hG p.1 p.2
+  have hD : ∀ D ∈ 𝒟, D G = 0 :=
+    Set.forall_mem_range.2 fun p ↦ mem_currentInvariants_iff_forall_X_pow.1 hG p.1 p.2
   have hI (H) (hH : H ∈ I) (hDH : ∀ D ∈ 𝒟, D H ∈ I)
       (E : Derivation R (ArcAlgebra R (SymmetricAlgebra R M))
         (ArcAlgebra R (SymmetricAlgebra R M))) : E H ∈ I :=
-    derivation_mem_ker_map hs hH (fun n x ↦ hDH _ ⟨(n, x), rfl⟩) E
+    hmem.2 <| derivation_mem_ker_map hs (hmem.1 hH)
+      (fun n x ↦ hmem.1 (hDH _ (Set.mem_range_self (n, x)))) E
   refine eq_zero_of_forall_mem_iterKernel (I := I)
     (symmetricAlgebraEquiv (Module.Free.chooseBasis R M)) (fun r hr ↦ ?_) _ G le_rfl fun m ↦ ?_
-  · have := congrArg (constantJet R B ⊤) (show map s (algebraMap R _ r) = 0 from hr)
+  · have := congrArg (constantJet R B ⊤) (hmem.1 hr)
     simpa using this
   · induction m with
-    | zero => exact hsG
+    | zero => exact mem_iterKernel_zero.2 (hmem.2 hsG)
     | succ m ih =>
-      exact mem_iterKernel_succ.2 ⟨ih, derivation_mem_iterKernel hI m G ih fun D hDm ↦
-        hD D hDm ▸ zero_mem _⟩
-
-/-- If a composite `C → A → B` is bijective, then `C → A` induces an injective map of arc
-algebras. -/
-private theorem map_injective_of_bijective_comp {A C : Type*} [CommRing A] [Algebra R A]
-    [CommRing C] [Algebra R C] {φ : C →ₐ[R] A} {s : A →ₐ[R] B} (h : Function.Bijective (s.comp φ)) :
-    Function.Injective (map φ : ArcAlgebra R C →ₐ[R] _) := by
-  have : Function.Injective ((map s).comp (map φ : ArcAlgebra R C →ₐ[R] _)) := by
-    have hmap : map (s.comp φ) = (mapEquiv ⊤ (AlgEquiv.ofBijective _ h)).toAlgHom := by ext; simp
-    rw [← map_comp, hmap]
-    exact (mapEquiv ⊤ (AlgEquiv.ofBijective _ h)).injective
-  exact .of_comp this
+      exact mem_iterKernel_succ.2 ⟨ih, derivation_mem_iterKernel hI m G ih fun D hDm ↦ by
+        rw [hD D hDm]
+        exact zero_mem _⟩
 
 /-- **Generators of the invariants on arcs.** Let the slice `s : S(M) → B` be generically
 transversal to the orbits of `L`, and let `φ : C → S(M)` be an algebra map with invariant values
@@ -383,10 +326,10 @@ theorem currentInvariants_eq_range_map [HasUniqueDiv R] [Module.Free R M]
     simpa using jetCoord_mem_currentInvariants (fun x ↦ hφ x p.1) p.2
   refine le_antisymm (fun G hG ↦ ?_) hle
   obtain ⟨c, hc⟩ := map_surjective (n := ⊤) hsφ (map s G)
-  refine ⟨c, (sub_eq_zero.1 <| eq_zero_of_mem_currentInvariants_of_map_eq_zero hs
-    (sub_mem hG (hle ⟨c, rfl⟩)) ?_).symm⟩
-  rw [map_sub, ← hc, map_comp, AlgHom.comp_apply, AlgHom.toRingHom_eq_coe,
-    RingHom.coe_coe, sub_self]
+  refine (AlgHom.mem_range _).2 ⟨c, (sub_eq_zero.1 <|
+    eq_zero_of_mem_currentInvariants_of_map_eq_zero hs
+      (sub_mem hG (hle (AlgHom.mem_range_self _ c))) ?_).symm⟩
+  rw [map_sub, ← hc, map_comp, AlgHom.comp_apply, sub_self]
 
 /-- If a composite `C → S(M) → B` of `R`-algebra maps is injective, then `R` acts faithfully on `B`,
 since it acts faithfully on `S(M)`. -/
@@ -408,7 +351,10 @@ def currentInvariantsEquiv [HasUniqueDiv R] [Module.Free R M]
     (hφ : ∀ x c, ρ x (φ c) = 0) (hsφ : Function.Bijective (s.comp φ)) :
     ArcAlgebra R C ≃ₐ[R] currentInvariants ρ :=
   have := faithfulSMul_of_injective_comp hsφ.injective
-  (AlgEquiv.ofInjective (map φ) (map_injective_of_bijective_comp hsφ)).trans
+  -- `φ` is the inclusion of a retract: the retraction is `s` followed by the inverse of `s ∘ φ`.
+  have hφs : Function.LeftInverse ((AlgEquiv.ofBijective _ hsφ).symm.toAlgHom.comp s) φ :=
+    (AlgEquiv.ofBijective _ hsφ).symm_apply_apply
+  (AlgEquiv.ofInjective (map φ) (map_injective_of_leftInverse hφs)).trans
     (Subalgebra.equivOfEq _ _ (currentInvariants_eq_range_map hs hφ hsφ.surjective).symm)
 
 @[simp]

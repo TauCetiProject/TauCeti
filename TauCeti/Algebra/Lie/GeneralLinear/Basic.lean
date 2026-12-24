@@ -391,8 +391,7 @@ matrices, for `Fintype.card n` invertible in `R`. It is a morphism of Lie algebr
 def slProjection [Invertible (Fintype.card n : R)] :
     Matrix n n R →ₗ⁅R⁆ LieAlgebra.SpecialLinear.sl n R where
   toFun A := ⟨A - (⅟(Fintype.card n : R) * A.trace) • 1, by
-    rw [LieAlgebra.SpecialLinear.mem_sl_iff, Matrix.trace_sub, Matrix.trace_smul, Matrix.trace_one,
-      smul_eq_mul, mul_right_comm, invOf_mul_self, one_mul, sub_self]⟩
+    simp [LieAlgebra.SpecialLinear.mem_sl_iff, mul_comm _ A.trace]⟩
   map_add' A B := by ext : 1; simp [mul_add, add_smul]; abel
   map_smul' r A := by ext : 1; simp [smul_sub, smul_smul, mul_left_comm]
   map_lie' {A B} := by
