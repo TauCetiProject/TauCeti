@@ -38,8 +38,9 @@ embedded curves vanishes in every class which is not good, with no positivity hy
   discharged.
 
 The results here take `⟨c₁(TX, J), [S]⟩ = 1` as a hypothesis on the exceptional images. For the
-complex orientation of `X` it is the adjunction formula for `S`; for an arbitrary orientation the
-adjunction identity only gives `2 g - 2 = ±([S] · [S]) + κ · [S]`
+complex orientation of `X` it is the adjunction formula for `S`, and the hypothesis is removed in
+`TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.CanonicalClass`; for an arbitrary orientation
+the adjunction identity only gives `2 g - 2 = ±([S] · [S]) + κ · [S]`
 (`TauCeti.EmbeddedPseudoholomorphicCurve.two_mul_genus_sub_two_eq_or_eq`), so for a sphere of
 square `-1` the hypothesis says that the sign is `+`. The hypothesis cannot be dropped: for the
 orientation of `CP²` opposite to the complex one, a line `L` has square `-1`, so it is an

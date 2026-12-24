@@ -72,7 +72,8 @@ good exactly when `⟨e, [S]⟩ ≥ -1` for every exceptional image `S`
 (`TauCeti.isGoodClass_secondPoincareDualEquiv_iff`), which is Taubes's condition on the label `e`.
 
 As in the abstract counts, the canonical class, adjunction, regularity and positivity of
-intersections are inputs here; the geometric theorems supplying them are separate.
+intersections are inputs here. For a closed four-manifold oriented by `J`, all but regularity are
+supplied in `TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.CanonicalClass`.
 
 ## Main definitions
 
