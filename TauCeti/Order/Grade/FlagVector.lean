@@ -84,6 +84,7 @@ theorem flagH_eq_of_forall_flagF_eq_sum {S : Finset ℕ} (γ : Finset ℕ → �
   exact sum_congr rfl fun T hT => by rw [h T (mem_powerset.1 hT), smul_eq_mul]
 
 /-- The flag f-vector is recovered from the flag h-vector by summing over subsets. -/
+@[simp]
 theorem sum_powerset_flagH (S : Finset ℕ) : ∑ T ∈ S.powerset, flagH P T = flagF P S :=
   ((sum_subset_eq_iff (flagH P) fun T => (flagF P T : ℤ)).2
     (fun T => by simp only [flagH_def, smul_eq_mul]) S).symm

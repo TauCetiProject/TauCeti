@@ -327,11 +327,12 @@ omit [Fintype P] in
 /-- *Chains from `⊥` to `⊤` by grade sets*: in a finite graded bounded poset of rank `n`, a sum over
 the chains from `⊥` to `⊤` that only depends on the set `T` of grades strictly between `0` and `n`
 is a sum over the subsets `T` of `(0, n)`, weighted by the flag f-vector. -/
-theorem sum_chainsBetween_bot_top_eq_sum_flagF_smul [Finite P] {M : Type*} [AddCommMonoid M]
+theorem sum_chainsBetween_bot_top_eq_sum_flagF_smul {M : Type*} [AddCommMonoid M]
     (f : Finset ℕ → M) :
     ∑ C ∈ chainsBetween (⊥ : P) ⊤, f (C.image (grade ℕ) ∩ Ioo 0 (grade ℕ (⊤ : P))) =
       ∑ T ∈ (Ioo 0 (grade ℕ (⊤ : P))).powerset, flagF P T • f T := by
   classical
+  have : Finite P := Finite.of_locallyFiniteOrder_of_boundedOrder
   have : Fintype P := Fintype.ofFinite P
   by_cases hbt : (⊥ : P) = ⊤
   · have hn : grade ℕ (⊤ : P) = 0 := grade_eq_bot_iff.2 hbt.symm
@@ -361,10 +362,11 @@ theorem sum_chainsBetween_bot_top_eq_sum_flagF_smul [Finite P] {M : Type*} [AddC
 
 omit [Fintype P] in
 /-- For `⊥ ≠ ⊤`, `altChains ⊥ ⊤` equals `-∑_{T ⊆ (0, n)} (-1)^#T * flagF P T`. -/
-private theorem altChains_bot_top_eq_neg_sum_flagF [Finite P] (hbt : (⊥ : P) ≠ ⊤) :
+private theorem altChains_bot_top_eq_neg_sum_flagF (hbt : (⊥ : P) ≠ ⊤) :
     altChains (⊥ : P) ⊤ =
       -∑ T ∈ (Ioo 0 (grade ℕ (⊤ : P))).powerset, (-1 : ℤ) ^ T.card * (flagF P T : ℤ) := by
   classical
+  have : Finite P := Finite.of_locallyFiniteOrder_of_boundedOrder
   have : Fintype P := Fintype.ofFinite P
   have h := sum_chainsBetween_bot_top_eq_sum_flagF_smul (P := P) fun T => (-1 : ℤ) ^ T.card
   simp only [nsmul_eq_mul, mul_comm (flagF P _ : ℤ)] at h
@@ -390,10 +392,9 @@ private theorem neg_one_pow_sub_one_sub {n k : ℕ} (hn : 1 ≤ n) (hk : k ≤ n
 omit [Fintype P] in
 /-- In a finite graded bounded poset of rank `n`, `(-1)^n μ(⊥, ⊤)` equals the flag h-vector
 `flagH P (Ioo 0 n)`. -/
-theorem neg_one_pow_mul_mu_eq_flagH_Ioo [Finite P] :
+theorem neg_one_pow_mul_mu_eq_flagH_Ioo :
     (-1 : ℤ) ^ grade ℕ (⊤ : P) * mu ℤ (⊥ : P) ⊤ = flagH P (Ioo 0 (grade ℕ (⊤ : P))) := by
   classical
-  have : Fintype P := Fintype.ofFinite P
   rw [← altChains_eq_mu]
   by_cases hbt : (⊥ : P) = ⊤
   · have hn : grade ℕ (⊤ : P) = 0 := grade_eq_bot_iff.2 hbt.symm

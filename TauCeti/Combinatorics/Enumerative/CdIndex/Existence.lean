@@ -9,6 +9,7 @@ public import Mathlib.Data.Fin.VecNotation
 public import TauCeti.Combinatorics.Enumerative.CdIndex.AbIndex
 import Mathlib.Algebra.Module.Submodule.Basic
 import Mathlib.Tactic.NoncommRing
+import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.Inversion
 
 /-!
 # Existence of the cd-index of an Eulerian poset
@@ -21,9 +22,10 @@ ab-index is `a`, which is not a polynomial in `c` and `d`.
 
 The proof is Stanley's. The ab-index is a sum over chains, which satisfies a recursion given by the
 last step of a chain (`TauCeti.abChainSum_eq_add_sum_Ioo`). Möbius inversion turns it into a second
-recursion (`TauCeti.abChainSum_eq_neg_mu_smul_add_sum_Ioo`), valid in every graded poset. If `P` is
-Eulerian, the sum of the two recursions only involves polynomials in `c` and `d`. The sum computes
-`2 Ψ_P`, so `2` is assumed to be invertible in the ring of coefficients.
+recursion (`TauCeti.abChainSum_eq_neg_mu_smul_add_sum_Ioo`), valid for the elements `u ≠ ⊥` of every
+locally finite `ℕ`-graded poset with a least element `⊥`. If `P` is Eulerian, the sum of the two
+recursions only involves polynomials in `c` and `d`. The sum computes `2 Ψ_P`, so `2` is assumed to
+be invertible in the ring of coefficients.
 
 ## Main results
 
@@ -56,39 +58,9 @@ open Finset IncidenceAlgebra
 variable {P A : Type*} [PartialOrder P] [LocallyFiniteOrder P] [DecidableEq P] [OrderBot P]
   [GradeMinOrder ℕ P] [Ring A]
 
-/-- Möbius inversion for sums over `[⊥, t]` weighted by powers of `a`, with the exponents lowered by
-one. -/
-private theorem sum_Ico_mu_smul_sum_Icc (a : A) (G : P → A) (u : P) :
-    ∑ t ∈ Ico ⊥ u, mu ℤ t u •
-        ((∑ s ∈ Icc ⊥ t, G s * a ^ (grade ℕ t - grade ℕ s)) * a ^ (grade ℕ u - grade ℕ t - 1)) =
-      -∑ s ∈ Ico ⊥ u, G s * a ^ (grade ℕ u - grade ℕ s - 1) := by
-  calc _ = ∑ t ∈ Ico ⊥ u, ∑ s ∈ Icc ⊥ t,
-        mu ℤ t u • (G s * a ^ (grade ℕ u - grade ℕ s - 1)) := by
-        refine sum_congr rfl fun t ht => ?_
-        rw [sum_mul, smul_sum]
-        refine sum_congr rfl fun s hs => ?_
-        have htu : grade ℕ t < grade ℕ u := grade_strictMono (mem_Ico.1 ht).2
-        have hst : grade ℕ s ≤ grade ℕ t := grade_mono (mem_Icc.1 hs).2
-        rw [mul_assoc, ← pow_add]
-        congr 3
-        omega
-    _ = ∑ s ∈ Ico ⊥ u, ∑ t ∈ Ico s u,
-        mu ℤ t u • (G s * a ^ (grade ℕ u - grade ℕ s - 1)) := by
-        refine sum_comm' fun t s => ?_
-        simp only [mem_Ico, mem_Icc, bot_le, true_and]
-        exact ⟨fun h => ⟨⟨h.2, h.1⟩, h.2.trans_lt h.1⟩, fun h => ⟨h.1.2, h.1.1⟩⟩
-    _ = _ := by
-        rw [← sum_neg_distrib]
-        refine sum_congr rfl fun s hs => ?_
-        have hsu : s < u := (mem_Ico.1 hs).2
-        have h := sum_Icc_mu_left (𝕜 := ℤ) s u
-        rw [← insert_right_Ico hsu.le, sum_insert right_notMem_Ico, mu_self,
-          ite_eq_right hsu.ne] at h
-        rw [← sum_smul, eq_neg_of_add_eq_zero_right h, neg_one_smul]
-
-/-- **Möbius inversion of the chain recursion.** In a graded poset with least element `⊥`, for
-`u ≠ ⊥`, the sums of the words of chains satisfy a second recursion, with coefficients
-`-μ(t, u)` and with the letter `b` replaced by `a + b`. -/
+/-- **Möbius inversion of the chain recursion.** In a locally finite `ℕ`-graded poset with
+least element `⊥`, for `u ≠ ⊥`, the sums of the words of chains satisfy a second recursion, with
+coefficients `-μ(t, u)` and with the letter `b` replaced by `a + b`. -/
 theorem abChainSum_eq_neg_mu_smul_add_sum_Ioo (a b : A) {u : P} (hu : u ≠ ⊥) :
     abChainSum a b u = -(mu ℤ ⊥ u • a ^ (grade ℕ u - 1) +
       ∑ t ∈ Ioo ⊥ u, mu ℤ t u •
@@ -120,9 +92,19 @@ theorem abChainSum_eq_neg_mu_smul_add_sum_Ioo (a b : A) {u : P} (hu : u ≠ ⊥)
       refine sum_congr rfl fun s hs => ?_
       have hst : grade ℕ s < grade ℕ t := grade_strictMono (mem_Ico.1 hs).2
       rw [mul_assoc, ← pow_succ, Nat.sub_add_cancel (Nat.sub_pos_of_lt hst)]
-  rw [← hsplit (a + b) (fun t => mu ℤ t u) hu, hrec hu]
-  simp_rw [hG]
-  rw [sum_Ico_mu_smul_sum_Icc, neg_neg]
+  -- After multiplying out the powers of `a`, the inner sums run over a function of `s` alone.
+  have hpow : ∀ t ∈ Ico ⊥ u, G (a + b) t * a ^ (grade ℕ u - grade ℕ t - 1) =
+      ∑ s ∈ Icc ⊥ t, G b s * a ^ (grade ℕ u - grade ℕ s - 1) := fun t ht => by
+    rw [hG, sum_mul]
+    refine sum_congr rfl fun s hs => ?_
+    have htu : grade ℕ t < grade ℕ u := grade_strictMono (mem_Ico.1 ht).2
+    have hst : grade ℕ s ≤ grade ℕ t := grade_mono (mem_Icc.1 hs).2
+    rw [mul_assoc, ← pow_add]
+    congr 2
+    omega
+  rw [← hsplit (a + b) (fun t => mu ℤ t u) hu, hrec hu, eq_comm, neg_eq_iff_eq_neg,
+    ← sum_Ico_mu_smul_sum_Icc (R := ℤ)]
+  exact sum_congr rfl fun t ht => by rw [hpow t ht]
 
 section Eulerian
 
@@ -163,9 +145,10 @@ private theorem step_mem_adjoin (a b : A) {x : A}
     rw [h]
     exact neg_mem (mul_mem hx (sub_pow_mem_adjoin_add_mul_add_mul a b hk.add_one))
 
-/-- In a graded poset with least element and with `μ(s, t) = (-1) ^ (ρ(t) - ρ(s))` for all `s ≤ t`,
-the sum of the words of the chains from `⊥` to `u` in the letters `a - b` and `b` is a polynomial in
-`a + b` and `ab + ba`, with coefficients in a commutative ring `R` in which `2` is a unit. -/
+/-- In a locally finite `ℕ`-graded poset with least element `⊥` and with
+`μ(s, t) = (-1) ^ (ρ(t) - ρ(s))` for all `s ≤ t`, the sum of the words of the chains from `⊥` to `u`
+in the letters `a - b` and `b` is a polynomial in `a + b` and `ab + ba`, with coefficients in a
+commutative ring `R` in which `2` is a unit. -/
 theorem abChainSum_sub_mem_adjoin (h2 : IsUnit (2 : R))
     (hP : ∀ s t : P, s ≤ t → mu ℤ s t = (-1) ^ (grade ℕ t - grade ℕ s)) (a b : A) (u : P) :
     abChainSum (a - b) b u ∈ Algebra.adjoin R {a + b, a * b + b * a} := by
@@ -203,7 +186,7 @@ end Eulerian
 
 section CdIndex
 
-variable {P R : Type*} [PartialOrder P] [Finite P] [LocallyFiniteOrder P] [DecidableEq P]
+variable {P R : Type*} [PartialOrder P] [LocallyFiniteOrder P] [DecidableEq P]
   [BoundedOrder P] [GradeMinOrder ℕ P] [CommRing R]
 
 /-- **Existence of the cd-index** (Bayer–Klapper), in terms of subalgebras: over a commutative ring

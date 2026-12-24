@@ -35,7 +35,8 @@ the substitutions are instances of the general statements.
 
 ## Main results
 
-* `TauCeti.abWord_add_self_left`: `u_S(a + b, b) = ∑_{S ⊆ T ⊆ (0, n)} u_T(a, b)`.
+* `TauCeti.abWord_add_self_left`: `u_S(a + b, b) = ∑_{S ⊆ T ⊆ (0, n)} u_T(a, b)` for
+  `S ⊆ (0, n)`.
 * `TauCeti.sum_flagH_smul_abWord_add_self_left`: `∑_S β(S) u_S(a + b, b) = ∑_S α(S) u_S(a, b)`.
 * `TauCeti.abIndex_eq_abChainSum`: `Ψ_P` is the sum over the chains from `⊥` to `⊤` of the words of
   their grade sets in `a - b` and `b`.
@@ -93,6 +94,7 @@ theorem abWord_inter_Ioo (a b : M) (n : ℕ) (S : Finset ℕ) :
   abWord_congr a b fun _ hi => by simp [mem_Ioo.1 hi]
 
 /-- Monoid homomorphisms act on words letter by letter. -/
+@[simp]
 theorem map_abWord {F : Type*} [FunLike F M N] [MonoidHomClass F M N] (φ : F) (a b : M) (n : ℕ)
     (S : Finset ℕ) : φ (abWord a b n S) = abWord (φ a) (φ b) n S := by
   simp only [abWord_def, map_list_prod, List.map_map, Function.comp_def, apply_ite φ]
@@ -102,25 +104,26 @@ of `S` of length `m - 1`, followed by `b` and by a power of `a`. -/
 theorem abWord_insert_of_lt (a b : M) {m n : ℕ} {S : Finset ℕ} (hm : 0 < m) (hmn : m < n)
     (hS : ∀ i ∈ S, i < m) :
     abWord a b n (insert m S) = abWord a b m S * b * a ^ (n - m - 1) := by
-  rw [abWord_def, abWord_def, show n - 1 = (m - 1) + (n - m - 1 + 1) by omega,
-    ← List.range'_append_1, show 1 + (m - 1) = m by omega, List.range'_succ, List.map_append,
-    List.prod_append, List.map_cons, List.prod_cons, mul_assoc]
-  congr 2
-  · refine List.map_congr_left fun i hi => ?_
+  have hrange : List.range' 1 (n - 1) =
+      List.range' 1 (m - 1) ++ m :: List.range' (m + 1) (n - m - 1) := by
+    rw [← List.range'_succ, show n - 1 = (m - 1) + (n - m - 1 + 1) by omega,
+      ← List.range'_append_1, show 1 + (m - 1) = m by omega]
+  have hlt : ∀ i ∈ List.range' 1 (m - 1),
+      (if i ∈ insert m S then b else a) = if i ∈ S then b else a := fun i hi => by
     rw [List.mem_range'_1] at hi
     simp [show i ≠ m by omega]
-  · simp
-  · rw [List.map_congr_left (g := fun _ => a), List.map_const', List.prod_replicate,
-      List.length_range']
-    intro i hi
+  have hgt : ∀ i ∈ List.range' (m + 1) (n - m - 1),
+      (if i ∈ insert m S then b else a) = a := fun i hi => by
     rw [List.mem_range'_1] at hi
     have hiS : i ∉ S := fun h => by have := hS i h; omega
     simp [show i ≠ m by omega, hiS]
+  simp [abWord_def, hrange, List.map_congr_left hlt, List.map_congr_left hgt, mul_assoc,
+    -mem_insert, mem_insert_self]
 
 end Monoid
 
-/-- Substituting `a + b` for `a` in the word of `S` gives the sum of the words of all sets `T` with
-`S ⊆ T ⊆ (0, n)`. -/
+/-- For `S ⊆ (0, n)`, substituting `a + b` for `a` in the word of `S` gives the sum of the words of
+all sets `T` with `S ⊆ T ⊆ (0, n)`. -/
 theorem abWord_add_self_left {A : Type*} [Semiring A] (a b : A) {n : ℕ} {S : Finset ℕ}
     (hS : S ⊆ Ioo 0 n) : abWord (a + b) b n S = ∑ T ∈ Icc S (Ioo 0 n), abWord a b n T := by
   have hIoo : (List.range' 1 (n - 1)).toFinset = Ioo 0 n := by
@@ -240,7 +243,7 @@ theorem abChainSum_eq_add_sum_Ioo [OrderBot P] (a b : A) {u : P} (hu : u ≠ ⊥
 `⊥ = t₀ < t₁ < ⋯ < t_k = ⊤`, of the products
 `(a - b) ^ (r₁ - 1) * b * (a - b) ^ (r₂ - 1) * b * ⋯ * b * (a - b) ^ (r_k - 1)`, where `r_i` is the
 difference of the grades of `t_i` and `t_{i-1}`. -/
-theorem abIndex_eq_abChainSum (R : Type*) [CommRing R] [BoundedOrder P] [Finite P] :
+theorem abIndex_eq_abChainSum (R : Type*) [CommRing R] [BoundedOrder P] :
     abIndex P R =
       abChainSum (FreeAlgebra.ι R 0 - FreeAlgebra.ι R 1) (FreeAlgebra.ι R (1 : Fin 2)) (⊤ : P) := by
   have h := sum_flagH_smul_abWord_add_self_left P
