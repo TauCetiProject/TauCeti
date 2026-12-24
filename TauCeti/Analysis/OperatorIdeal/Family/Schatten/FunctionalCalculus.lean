@@ -160,8 +160,8 @@ theorem schattenGauge_aeval_comp_sub_comp_aeval_le_of_schur (hA : IsSelfAdjoint 
     ((hPA n x).isSelfAdjoint.isStarOrtho_iff_mul_eq_zero (hPA n y).isSelfAdjoint).2 (hPAo n hxy)
   have hQo : (σB n : Set ℝ).Pairwise ((· ⋆⟂ ·) on PB n) := fun x _ y _ hxy ↦
     ((hPB n x).isSelfAdjoint.isStarOrtho_iff_mul_eq_zero (hPB n y).isSelfAdjoint).2 (hPBo n hxy)
-  refine (schattenGauge_quasicommutatorExpansion_sum_smul_sum_smul_le p (fun x _ ↦ hPA n x) hPo
-    (hPA1 n) (fun y _ ↦ hPB n y) hQo (hPB1 n) (fun x ↦ (x : ℂ)) (fun y ↦ (y : ℂ)) _
+  refine (schattenGauge_quasicommutatorExpansion_sum_smul_sum_smul_le p (fun x _ ↦ hPA n x)
+    (hPA1 n) (fun y _ ↦ hPB n y) (hPB1 n) (fun x ↦ (x : ℂ)) (fun y ↦ (y : ℂ)) _
     (fun x hx y hy hxy ↦ ?_) _).trans (add_le_add_left (le_of_eq_of_le ?_
       (hoff _ _ _ _ (fun x hx ↦ hσA (hσAmem n x hx)) (fun x _ ↦ hPA n x) hPo (hPA1 n)
         (fun y hy ↦ hσB (hσBmem n y hy)) (fun y _ ↦ hPB n y) hQo (hPB1 n))) _)
