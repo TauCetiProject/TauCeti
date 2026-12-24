@@ -31,11 +31,11 @@ The statements allow the source and the target of `K` to be transported along un
 ## Main results
 
 * `HilbertBasis.kerArrowCongrExternalProductBlockEquiv`: the kernel of `U' K U⁻¹` is
-  `(ker A ⊗ ker B) × (ker A† ⊗ ker B†)`, with `(x ⊗ y, x' ⊗ y')` corresponding to
-  `U (x ⊗ y, x' ⊗ y')`.
+  `(ker A ⊗ ker B) × (ker A† ⊗ ker B†)`, with `U (x ⊗ y, x' ⊗ y')` corresponding to
+  `(x ⊗ y, x' ⊗ y')`.
 * `HilbertBasis.kerAdjointArrowCongrExternalProductBlockEquiv`: the kernel of the adjoint of
-  `U' K U⁻¹` is `(ker A† ⊗ ker B) × (ker A ⊗ ker B†)`, with `(x' ⊗ y, x ⊗ y')` corresponding to
-  `U' (x' ⊗ y, x ⊗ y')`.
+  `U' K U⁻¹` is `(ker A† ⊗ ker B) × (ker A ⊗ ker B†)`, with `U' (x' ⊗ y, x ⊗ y')` corresponding to
+  `(x' ⊗ y, x ⊗ y')`.
 
 ## References
 
@@ -75,12 +75,12 @@ variable {ι κ 𝕜 V₀ V₁ W₀ W₁ : Type*} [RCLike 𝕜]
 operators whose Hermitian dilations have eigenbases `b` and `c` and finite-dimensional kernels.
 The kernel of their external product block `K`, transported along unitaries `U` and `U'` of its
 source and target, is `(ker A ⊗ ker B) × (ker A† ⊗ ker B†)`. For the action on pure tensors see
-`HilbertBasis.coe_kerArrowCongrExternalProductBlockEquiv_apply_tmul`. -/
+`HilbertBasis.coe_kerArrowCongrExternalProductBlockEquiv_symm_apply_tmul`. -/
 def kerArrowCongrExternalProductBlockEquiv :
-    ((A.ker ⊗[𝕜] B.ker) × (A†.ker ⊗[𝕜] B†.ker)) ≃ₗ[𝕜]
-      ((b.externalProductBlock c lam mu).arrowCongr U.toContinuousLinearEquiv.toLinearEquiv
-        U'.toContinuousLinearEquiv.toLinearEquiv).ker :=
-  (gradedTensorSumKerEvenEquivOfHermitianDilation hA hAd hB hBd hb hc).trans
+    ((b.externalProductBlock c lam mu).arrowCongr U.toContinuousLinearEquiv.toLinearEquiv
+        U'.toContinuousLinearEquiv.toLinearEquiv).ker ≃ₗ[𝕜]
+      ((A.ker ⊗[𝕜] B.ker) × (A†.ker ⊗[𝕜] B†.ker)) :=
+  ((gradedTensorSumKerEvenEquivOfHermitianDilation hA hAd hB hBd hb hc).trans
     (kerEquivKerInfEigenspaceOne
       (fun _ _ ↦ mapLCompletion_mem_graph_gradedTensorSum
         (eq_neg_of_inner_withLpProdMap_id_neg_ne_zero hAd hb)
@@ -92,19 +92,20 @@ def kerArrowCongrExternalProductBlockEquiv :
         (eq_neg_of_inner_withLpProdMap_id_neg_ne_zero hBd hc))
       (isSelfAdjoint_gradedTensorSum ContinuousLinearMap.isSelfAdjoint_withLpProdMap_id_neg
         ContinuousLinearMap.withLpProdMap_id_neg_mul_self
-        (eq_neg_of_inner_withLpProdMap_id_neg_ne_zero hAd hb))).symm
+        (eq_neg_of_inner_withLpProdMap_id_neg_ne_zero hAd hb))).symm).symm
 
-/-- `HilbertBasis.kerArrowCongrExternalProductBlockEquiv` sends `(x ⊗ y, x' ⊗ y')` to
-`U (x ⊗ y, x' ⊗ y')`. -/
+/-- The inverse of `HilbertBasis.kerArrowCongrExternalProductBlockEquiv` sends
+`(x ⊗ y, x' ⊗ y')` to `U (x ⊗ y, x' ⊗ y')`. -/
 @[simp]
-theorem coe_kerArrowCongrExternalProductBlockEquiv_apply_tmul (x : A.ker) (y : B.ker)
+theorem coe_kerArrowCongrExternalProductBlockEquiv_symm_apply_tmul (x : A.ker) (y : B.ker)
     (x' : A†.ker) (y' : B†.ker) :
-    (kerArrowCongrExternalProductBlockEquiv U U' hA hAd hB hBd hb hc (x ⊗ₜ y, x' ⊗ₜ y') : X₀) =
+    ((kerArrowCongrExternalProductBlockEquiv U U' hA hAd hB hBd hb hc).symm
+        (x ⊗ₜ y, x' ⊗ₜ y') : X₀) =
       U (WithLp.toLp 2 ((((x : V₀) ⊗ₜ[𝕜] (y : W₀) : V₀ ⊗[𝕜] W₀) : Completion (V₀ ⊗[𝕜] W₀)),
         (((x' : V₁) ⊗ₜ[𝕜] (y' : W₁) : V₁ ⊗[𝕜] W₁) : Completion (V₁ ⊗[𝕜] W₁)))) := by
-  set z := kerArrowCongrExternalProductBlockEquiv U U' hA hAd hB hBd hb hc (x ⊗ₜ y, x' ⊗ₜ y')
-    with hz
-  rw [kerArrowCongrExternalProductBlockEquiv, LinearEquiv.trans_apply,
+  set z := (kerArrowCongrExternalProductBlockEquiv U U' hA hAd hB hBd hb hc).symm
+    (x ⊗ₜ y, x' ⊗ₜ y') with hz
+  rw [kerArrowCongrExternalProductBlockEquiv, LinearEquiv.symm_symm, LinearEquiv.trans_apply,
     LinearEquiv.eq_symm_apply] at hz
   have h := congrArg Subtype.val hz
   rw [coe_kerEquivKerInfEigenspaceOne_apply,
@@ -117,12 +118,12 @@ theorem coe_kerArrowCongrExternalProductBlockEquiv_apply_tmul (x : A.ker) (y : B
 `HilbertBasis.kerArrowCongrExternalProductBlockEquiv`, the kernel of the adjoint of the external
 product block `K`, transported along unitaries `U` and `U'` of its source and target, is
 `(ker A† ⊗ ker B) × (ker A ⊗ ker B†)`. For the action on pure tensors see
-`HilbertBasis.coe_kerAdjointArrowCongrExternalProductBlockEquiv_apply_tmul`. -/
+`HilbertBasis.coe_kerAdjointArrowCongrExternalProductBlockEquiv_symm_apply_tmul`. -/
 def kerAdjointArrowCongrExternalProductBlockEquiv :
-    ((A†.ker ⊗[𝕜] B.ker) × (A.ker ⊗[𝕜] B†.ker)) ≃ₗ[𝕜]
-      ((b.externalProductBlock c lam mu).arrowCongr U.toContinuousLinearEquiv.toLinearEquiv
-        U'.toContinuousLinearEquiv.toLinearEquiv)†.ker :=
-  (gradedTensorSumKerOddEquivOfHermitianDilation hA hAd hB hBd hb hc).trans
+    ((b.externalProductBlock c lam mu).arrowCongr U.toContinuousLinearEquiv.toLinearEquiv
+        U'.toContinuousLinearEquiv.toLinearEquiv)†.ker ≃ₗ[𝕜]
+      ((A†.ker ⊗[𝕜] B.ker) × (A.ker ⊗[𝕜] B†.ker)) :=
+  ((gradedTensorSumKerOddEquivOfHermitianDilation hA hAd hB hBd hb hc).trans
     (kerAdjointEquivKerInfEigenspaceNegOne
       (fun _ _ ↦ mapLCompletion_mem_graph_gradedTensorSum
         (eq_neg_of_inner_withLpProdMap_id_neg_ne_zero hAd hb)
@@ -134,21 +135,21 @@ def kerAdjointArrowCongrExternalProductBlockEquiv :
         (eq_neg_of_inner_withLpProdMap_id_neg_ne_zero hBd hc))
       (isSelfAdjoint_gradedTensorSum ContinuousLinearMap.isSelfAdjoint_withLpProdMap_id_neg
         ContinuousLinearMap.withLpProdMap_id_neg_mul_self
-        (eq_neg_of_inner_withLpProdMap_id_neg_ne_zero hAd hb))).symm
+        (eq_neg_of_inner_withLpProdMap_id_neg_ne_zero hAd hb))).symm).symm
 
-/-- `HilbertBasis.kerAdjointArrowCongrExternalProductBlockEquiv` sends `(x' ⊗ y, x ⊗ y')` to
-`U' (x' ⊗ y, x ⊗ y')`. -/
+/-- The inverse of `HilbertBasis.kerAdjointArrowCongrExternalProductBlockEquiv` sends
+`(x' ⊗ y, x ⊗ y')` to `U' (x' ⊗ y, x ⊗ y')`. -/
 @[simp]
-theorem coe_kerAdjointArrowCongrExternalProductBlockEquiv_apply_tmul (x' : A†.ker) (y : B.ker)
-    (x : A.ker) (y' : B†.ker) :
-    (kerAdjointArrowCongrExternalProductBlockEquiv U U' hA hAd hB hBd hb hc
+theorem coe_kerAdjointArrowCongrExternalProductBlockEquiv_symm_apply_tmul (x' : A†.ker)
+    (y : B.ker) (x : A.ker) (y' : B†.ker) :
+    ((kerAdjointArrowCongrExternalProductBlockEquiv U U' hA hAd hB hBd hb hc).symm
         (x' ⊗ₜ y, x ⊗ₜ y') : X₁) =
       U' (WithLp.toLp 2 ((((x' : V₁) ⊗ₜ[𝕜] (y : W₀) : V₁ ⊗[𝕜] W₀) : Completion (V₁ ⊗[𝕜] W₀)),
         (((x : V₀) ⊗ₜ[𝕜] (y' : W₁) : V₀ ⊗[𝕜] W₁) : Completion (V₀ ⊗[𝕜] W₁)))) := by
-  set z := kerAdjointArrowCongrExternalProductBlockEquiv U U' hA hAd hB hBd hb hc
+  set z := (kerAdjointArrowCongrExternalProductBlockEquiv U U' hA hAd hB hBd hb hc).symm
     (x' ⊗ₜ y, x ⊗ₜ y') with hz
-  rw [kerAdjointArrowCongrExternalProductBlockEquiv, LinearEquiv.trans_apply,
-    LinearEquiv.eq_symm_apply] at hz
+  rw [kerAdjointArrowCongrExternalProductBlockEquiv, LinearEquiv.symm_symm,
+    LinearEquiv.trans_apply, LinearEquiv.eq_symm_apply] at hz
   have h := congrArg Subtype.val hz
   rw [coe_kerAdjointEquivKerInfEigenspaceNegOne_apply,
     coe_gradedTensorSumKerOddEquivOfHermitianDilation_apply_tmul,

@@ -90,20 +90,20 @@ variable {T : LpSection 𝕜 F₀ V₀ 2 μ →ₗ.[𝕜] LpSection 𝕜 F₁ V�
 and `S` whose Hermitian dilations have finite-dimensional kernels and eigenbases `b` and `c`, the
 kernel of `K` is `(ker T ⊗ ker S) × (ker T† ⊗ ker S†)`: it consists of the pairs of sums of
 pointwise tensors `x ⊠ y` and `x' ⊠ y'` of kernel vectors
-(`HilbertBasis.coe_kerLpSectionExternalProductBlockEquiv_apply_tmul`). -/
+(`HilbertBasis.coe_kerLpSectionExternalProductBlockEquiv_symm_apply_tmul`). -/
 def kerLpSectionExternalProductBlockEquiv :
-    ((T.ker ⊗[𝕜] S.ker) × (T†.ker ⊗[𝕜] S†.ker)) ≃ₗ[𝕜]
-      (b.lpSectionExternalProductBlock c lam mu).ker :=
-  ((LinearEquiv.ofEq (b.lpSectionExternalProductBlock c lam mu).ker _
+    (b.lpSectionExternalProductBlock c lam mu).ker ≃ₗ[𝕜]
+      ((T.ker ⊗[𝕜] S.ker) × (T†.ker ⊗[𝕜] S†.ker)) :=
+  (LinearEquiv.ofEq (b.lpSectionExternalProductBlock c lam mu).ker _
     (congrArg LinearPMap.ker lpSectionExternalProductBlock_eq_arrowCongr)).trans
-      (kerArrowCongrExternalProductBlockEquiv _ _ hT hTd hS hSd hb hc).symm).symm
+      (kerArrowCongrExternalProductBlockEquiv _ _ hT hTd hS hSd hb hc)
 
-/-- `HilbertBasis.kerLpSectionExternalProductBlockEquiv` sends `(x ⊗ y, x' ⊗ y')` to the pair of
-pointwise tensors `(x ⊠ y, x' ⊠ y')`. -/
+/-- The inverse of `HilbertBasis.kerLpSectionExternalProductBlockEquiv` sends `(x ⊗ y, x' ⊗ y')`
+to the pair of pointwise tensors `(x ⊠ y, x' ⊠ y')`. -/
 @[simp]
-theorem coe_kerLpSectionExternalProductBlockEquiv_apply_tmul (x : T.ker) (y : S.ker)
+theorem coe_kerLpSectionExternalProductBlockEquiv_symm_apply_tmul (x : T.ker) (y : S.ker)
     (x' : T†.ker) (y' : S†.ker) :
-    (kerLpSectionExternalProductBlockEquiv hT hTd hS hSd hb hc (x ⊗ₜ y, x' ⊗ₜ y') :
+    ((kerLpSectionExternalProductBlockEquiv hT hTd hS hSd hb hc).symm (x ⊗ₜ y, x' ⊗ₜ y') :
         WithLp 2 (LpSection 𝕜 (ProjectiveTensor 𝕜 F₀ G₀) (ExternalTensor 𝕜 V₀ W₀) 2 (μ.prod ν) ×
           LpSection 𝕜 (ProjectiveTensor 𝕜 F₁ G₁) (ExternalTensor 𝕜 V₁ W₁) 2 (μ.prod ν))) =
       WithLp.toLp 2 (LpSection.prodTmul (x : LpSection 𝕜 F₀ V₀ 2 μ) (y : LpSection 𝕜 G₀ W₀ 2 ν),
@@ -114,20 +114,21 @@ theorem coe_kerLpSectionExternalProductBlockEquiv_apply_tmul (x : T.ker) (y : S.
 hypotheses of `HilbertBasis.kerLpSectionExternalProductBlockEquiv`, the kernel of `K†` is
 `(ker T† ⊗ ker S) × (ker T ⊗ ker S†)`: it consists of the pairs of sums of pointwise tensors
 `x' ⊠ y` and `x ⊠ y'` of kernel vectors
-(`HilbertBasis.coe_kerAdjointLpSectionExternalProductBlockEquiv_apply_tmul`). -/
+(`HilbertBasis.coe_kerAdjointLpSectionExternalProductBlockEquiv_symm_apply_tmul`). -/
 def kerAdjointLpSectionExternalProductBlockEquiv :
-    ((T†.ker ⊗[𝕜] S.ker) × (T.ker ⊗[𝕜] S†.ker)) ≃ₗ[𝕜]
-      (b.lpSectionExternalProductBlock c lam mu)†.ker :=
-  ((LinearEquiv.ofEq (b.lpSectionExternalProductBlock c lam mu)†.ker _
+    (b.lpSectionExternalProductBlock c lam mu)†.ker ≃ₗ[𝕜]
+      ((T†.ker ⊗[𝕜] S.ker) × (T.ker ⊗[𝕜] S†.ker)) :=
+  (LinearEquiv.ofEq (b.lpSectionExternalProductBlock c lam mu)†.ker _
     (congrArg (fun K ↦ K†.ker) lpSectionExternalProductBlock_eq_arrowCongr)).trans
-      (kerAdjointArrowCongrExternalProductBlockEquiv _ _ hT hTd hS hSd hb hc).symm).symm
+      (kerAdjointArrowCongrExternalProductBlockEquiv _ _ hT hTd hS hSd hb hc)
 
-/-- `HilbertBasis.kerAdjointLpSectionExternalProductBlockEquiv` sends `(x' ⊗ y, x ⊗ y')` to the pair
-of pointwise tensors `(x' ⊠ y, x ⊠ y')`. -/
+/-- The inverse of `HilbertBasis.kerAdjointLpSectionExternalProductBlockEquiv` sends
+`(x' ⊗ y, x ⊗ y')` to the pair of pointwise tensors `(x' ⊠ y, x ⊠ y')`. -/
 @[simp]
-theorem coe_kerAdjointLpSectionExternalProductBlockEquiv_apply_tmul (x' : T†.ker) (y : S.ker)
+theorem coe_kerAdjointLpSectionExternalProductBlockEquiv_symm_apply_tmul (x' : T†.ker) (y : S.ker)
     (x : T.ker) (y' : S†.ker) :
-    (kerAdjointLpSectionExternalProductBlockEquiv hT hTd hS hSd hb hc (x' ⊗ₜ y, x ⊗ₜ y') :
+    ((kerAdjointLpSectionExternalProductBlockEquiv hT hTd hS hSd hb hc).symm
+        (x' ⊗ₜ y, x ⊗ₜ y') :
         WithLp 2 (LpSection 𝕜 (ProjectiveTensor 𝕜 F₁ G₀) (ExternalTensor 𝕜 V₁ W₀) 2 (μ.prod ν) ×
           LpSection 𝕜 (ProjectiveTensor 𝕜 F₀ G₁) (ExternalTensor 𝕜 V₀ W₁) 2 (μ.prod ν))) =
       WithLp.toLp 2 (LpSection.prodTmul (x' : LpSection 𝕜 F₁ V₁ 2 μ) (y : LpSection 𝕜 G₀ W₀ 2 ν),
