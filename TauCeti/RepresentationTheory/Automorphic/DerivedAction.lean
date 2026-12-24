@@ -12,6 +12,7 @@ public import TauCeti.Geometry.Lie.Exponential.Derivative.Basic
 public import TauCeti.Geometry.Lie.Tangent.ComplexDerivation
 public import TauCeti.RepresentationTheory.Automorphic.SmoothFunction
 public import TauCeti.RingTheory.Derivation.Lie
+import TauCeti.LinearAlgebra.End.Restrict
 
 /-!
 # Right differentiation of smooth functions of finite level
@@ -103,23 +104,12 @@ Its unit and product laws are `map_one` and `map_mul`. -/
 def representationOnLevel (J : OpenSubgroup D) :
     UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G) →ₐ[ℂ]
       Module.End ℂ (level I G J.toSubgroup) :=
-  let i := Subalgebra.inclusion (level_le (I := I) (G := G) J)
-  let T := representation ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G) (adelicSmoothFunctions I G D)
-  let S (u) : Module.End ℂ (level I G J.toSubgroup) :=
-    LinearMap.codRestrict (level I G J.toSubgroup).toSubmodule
-      ((adelicSmoothFunctions I G D).val.toLinearMap.comp ((T u).comp i.toLinearMap))
-      (fun f ↦ representation_mem_level (f := i f) f.property u)
-  have h (u) (f) : i (S u f) = T u (i f) := rfl
-  have hi : Function.Injective i := Subalgebra.inclusion_injective _
-  { toFun := S
-    map_one' := LinearMap.ext fun f ↦ hi (by simp only [h, map_one, one_apply_eq_self])
-    map_mul' u v := LinearMap.ext fun f ↦ hi (by simp only [h, map_mul, mul_apply_eq_comp])
-    map_zero' := LinearMap.ext fun f ↦ hi (by simp only [h, map_zero, LinearMap.zero_apply])
-    map_add' u v := LinearMap.ext fun f ↦ hi (by simp only [h, map_add, LinearMap.add_apply])
-    commutes' c := LinearMap.ext fun f ↦ hi (by
-      rw [h, AlgHom.commutes]
-      simp only [Algebra.algebraMap_eq_smul_one, LinearMap.smul_apply, one_apply_eq_self,
-        map_smul]) }
+  let p := (level I G J.toSubgroup).toSubmodule
+  let q := (adelicSmoothFunctions I G D).toSubmodule
+  let e := Submodule.comapSubtypeEquivOfLe (show p ≤ q from level_le J)
+  (e.conjAlgEquiv ℂ).toAlgHom.comp <|
+    (representation ℂ _ (adelicSmoothFunctions I G D)).restrictEnd (p.comap q.subtype)
+      (fun u f hf ↦ representation_mem_level (f := f) hf u)
 
 /-- Inclusion into the ambient functions intertwines the two enveloping actions. -/
 @[simp]
@@ -128,7 +118,11 @@ theorem inclusion_representationOnLevel (J : OpenSubgroup D)
     (f : level I G J.toSubgroup) :
     Subalgebra.inclusion (level_le J) (representationOnLevel I G J u f) =
       representation ℂ _ (adelicSmoothFunctions I G D) u (Subalgebra.inclusion (level_le J) f) := by
-  rfl
+  let p := (level I G J.toSubgroup).toSubmodule
+  let q := (adelicSmoothFunctions I G D).toSubmodule
+  exact AlgHom.coe_restrictEnd_apply (representation ℂ _ (adelicSmoothFunctions I G D))
+    (p.comap q.subtype) (fun a g hg ↦ representation_mem_level (f := g) hg a) u
+    ⟨Subalgebra.inclusion (level_le J) f, f.property⟩
 
 /-- The action of the enveloping algebra commutes with finite translation. -/
 theorem finiteRightTranslate_representation [ContinuousConstSMul (ConjAct D) D] (t : D)

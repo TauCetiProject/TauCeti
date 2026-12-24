@@ -108,9 +108,10 @@ theorem mvfderiv_det_one (v : TangentSpace 𝓘(𝕜, Matrix n n 𝕜) (1 : Matr
     mvfderiv 𝓘(𝕜, Matrix n n 𝕜) (det : Matrix n n 𝕜 → 𝕜) 1 v =
       trace (NormedSpace.fromTangentSpace (1 : Matrix n n 𝕜) v) := by
   rw [mvfderiv_eq_fderiv]
-  exact congrArg (fun L : Matrix n n 𝕜 →L[𝕜] 𝕜 ↦
+  exact (congrArg (fun L : Matrix n n 𝕜 →L[𝕜] 𝕜 ↦
     L (NormedSpace.fromTangentSpace (1 : Matrix n n 𝕜) v))
-    (hasFDerivAt_det_one (n := n) (𝕜 := 𝕜)).fderiv
+    (hasFDerivAt_det_one (n := n) (𝕜 := 𝕜)).fderiv).trans
+      (traceCLM_apply 𝕜 (NormedSpace.fromTangentSpace (1 : Matrix n n 𝕜) v))
 
 /-- Every nonzero scalar is a regular value of the determinant for a nonempty matrix index. -/
 theorem isRegularValue_det [Nonempty n] {c : 𝕜} (hc : c ≠ 0) :

@@ -68,35 +68,19 @@ theorem levi_oppositeCocharacter (l : H →ₐc[R] LaurentPolynomial R) :
 @[simp]
 theorem parabolic_inf_oppositeCocharacter (l : H →ₐc[R] LaurentPolynomial R) :
     parabolic A l ⊓ parabolic A l.oppositeCocharacter = levi A l := by
-  apply le_antisymm
-  · intro g hg
-    have hc (h : H) : (conjugate A l g).ofConv h =
-        LaurentPolynomial.C (((conjugate A l g).ofConv h).coeff 0) := by
-      ext n
-      rcases lt_trichotomy n 0 with hn | rfl | hn
-      · rw [mem_parabolic_iff_forall_coeff_conjugate_eq_zero.mp hg.1 h n hn]
-        simp only [LaurentPolynomial.C_apply, ne_of_lt hn, ite_false]
-      · simp
-      · have hz := mem_parabolic_iff_forall_coeff_conjugate_eq_zero.mp hg.2 h (-n)
-          (neg_neg_of_pos hn)
-        rw [conjugate_oppositeCocharacter] at hz
-        simpa [AlgHom.mapValue_apply, ne_of_gt hn] using hz
-    let e : LaurentPolynomial A →ₐ[R] A := (laurentEval (R := A) (1 : Aˣ)).restrictScalars R
-    have heval : AlgHom.mapValue e (conjugate A l g) = g :=
-      mapValue_laurentEval_one_conjugate l g
-    rw [mem_levi_iff]
-    apply WithConv.ext
-    apply AlgHom.ext
-    intro h
-    have hevalh := congrArg (fun x : WithConv (H →ₐ[R] A) ↦ x.ofConv h) heval
-    simp only [AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_apply] at hevalh
-    rw [hc] at hevalh
-    have hzero : ((conjugate A l g).ofConv h).coeff 0 = g.ofConv h := by
-      simpa only [e, AlgHom.restrictScalars_apply, AlgHom.apply_laurentPolynomial_C,
-        Algebra.algebraMap_self, RingHom.id_apply] using hevalh
-    rw [constPoint_apply]
-    exact (hc h).trans (congrArg LaurentPolynomial.C hzero)
-  · exact le_inf levi_le_parabolic (by rw [← levi_oppositeCocharacter l]; exact levi_le_parabolic)
+  ext g
+  have hopp (h : H) (n : ℤ) : ((conjugate A l.oppositeCocharacter g).ofConv h).coeff n =
+      ((conjugate A l g).ofConv h).coeff (-n) := by
+    rw [conjugate_oppositeCocharacter]
+    simp [AlgHom.mapValue_apply]
+  rw [Subgroup.mem_inf, mem_parabolic_iff_forall_coeff_conjugate_eq_zero,
+    mem_parabolic_iff_forall_coeff_conjugate_eq_zero, mem_levi_iff_forall_coeff_conjugate_eq_zero]
+  simp only [hopp]
+  refine ⟨fun ⟨hneg, hpos⟩ h n hn ↦ ?_,
+    fun hg ↦ ⟨fun h n hn ↦ hg h n hn.ne, fun h n hn ↦ hg h (-n) (neg_ne_zero.mpr hn.ne)⟩⟩
+  rcases hn.lt_or_gt with hn | hn
+  · exact hneg h n hn
+  · simpa only [neg_neg] using hpos h (-n) (neg_neg_of_pos hn)
 
 /-- The dynamic unipotent subgroup and the opposite dynamic parabolic have trivial
 intersection. -/
