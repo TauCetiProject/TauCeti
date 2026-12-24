@@ -10,7 +10,9 @@ public import Mathlib.RingTheory.Trace.Basic
 
 import Mathlib.Analysis.Normed.Ring.Ultra
 import TauCeti.Analysis.Normed.Module.Dual.Bounded
+import TauCeti.Analysis.Normed.Unbundled.SpectralNorm.Basic
 import TauCeti.Analysis.Normed.Unbundled.SpectralNorm.Irreducible
+import TauCeti.LinearAlgebra.Trace.RestrictScalars
 
 /-!
 # Spectral bounds for the trace and linear functionals
@@ -25,6 +27,10 @@ These are Bosch–Güntzer–Remmert, *Non-Archimedean Analysis*, §3.2.3, Propo
 `exists_bound_of_isSeparable` in `PhD/TauCeti/Code/RigidAnalyticGeometry/WeaklyStable.lean`
 at commit `eefb3d91f34b27d0bc7822140fa85fecae029884` of
 <https://github.com/WilliamCoram/PhD>.
+
+For compatible algebraic normed extensions of a complete ultrametric field, the trace
+between these extensions is also bounded by the inherited norm. The intermediate field
+may be incomplete, as in the trace descent through an algebraic cyclotomic union.
 -/
 
 public section
@@ -71,3 +77,39 @@ theorem exists_bound_spectralNorm_of_isSeparable {K : Type*} [NormedField K]
       (Algebra.IsAlgebraic.isAlgebraic z)).trans_eq (mul_comm _ _))
 
 end Module.Dual
+
+namespace TauCeti
+
+/-- The trace between algebraic normed extensions of a complete ultrametric normed field
+is bounded by the inherited norm, even when the intermediate field is incomplete. -/
+theorem norm_trace_le_of_isAlgebraic_tower (K : Type*) [NormedField K] [IsUltrametricDist K]
+    [CompleteSpace K] {D E : Type*} [NormedField D] [NormedField E]
+    [NormedAlgebra K D] [NormedAlgebra K E]
+    [Algebra.IsAlgebraic K E]
+    [Algebra D E] [IsScalarTower K D E] (x : E) :
+    ‖Algebra.trace D E x‖ ≤ ‖x‖ := by
+  classical
+  by_cases hfin : Module.Finite D E
+  · have : Algebra.IsAlgebraic K D := Algebra.IsAlgebraic.tower_bot K D E
+    by_cases h : Algebra.IsSeparable D E
+    · let A := AlgebraicClosure E
+      have : Algebra.IsAlgebraic K A := Algebra.IsAlgebraic.trans K E A
+      let := spectralNormedField K A
+      let := spectralNormedAlgebra K A
+      have : IsUltrametricDist A := isUltrametricDist_spectralNormedField K A
+      let f := IsScalarTower.toAlgHom K D A
+      have hn : ‖algebraMap D A (Algebra.trace D E x)‖ = ‖Algebra.trace D E x‖ := by
+        simpa only [f, IsScalarTower.toAlgHom_apply] using
+          f.isometry.norm_map_of_map_zero (map_zero f) (Algebra.trace D E x)
+      rw [← hn, trace_eq_sum_embeddings A]
+      refine IsUltrametricDist.norm_sum_le_of_forall_le_of_nonempty
+        Finset.univ_nonempty fun σ _ ↦ ?_
+      let g := σ.restrictScalars K
+      simpa only [g, AlgHom.restrictScalars_apply] using
+        (g.isometry.norm_map_of_map_zero (map_zero g) x).le
+    · rw [Algebra.trace_eq_zero_of_not_isSeparable h]
+      simp
+  · rw [TauCeti.Algebra.trace_eq_zero_of_not_finite hfin]
+    simp
+
+end TauCeti

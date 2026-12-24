@@ -49,6 +49,8 @@ local maximum or with `φ x₀ = u x₀`, therefore gives the same predicates as
   monotonicity and locality in `Ω`;
 * `TauCeti.isViscositySupersolution_neg_iff`, `TauCeti.isViscositySubsolution_neg_iff` and
   `TauCeti.isViscositySolution_neg_iff`: sign duality;
+* `TauCeti.IsViscositySubsolution.max` and `TauCeti.IsViscositySupersolution.min`: the maximum
+  of two subsolutions is a subsolution, and the minimum of two supersolutions a supersolution;
 * `TauCeti.isViscositySubsolution_iff_forall_mem_frechetSuperdifferential` and
   `TauCeti.isViscositySupersolution_iff_forall_mem_frechetSubdifferential`: the differential form
   (Crandall–Evans–Lions, Theorem 1.1);
@@ -208,6 +210,33 @@ theorem isViscositySolution_neg_iff :
       isViscositySubsolution_neg_iff.1 h.toIsViscositySubsolution⟩,
     fun h ↦ ⟨isViscositySubsolution_neg_iff.2 h.toIsViscositySupersolution,
       isViscositySupersolution_neg_iff.2 h.toIsViscositySubsolution⟩⟩
+
+/-! ### Maxima of subsolutions and minima of supersolutions -/
+
+/-- The maximum of two viscosity subsolutions is a viscosity subsolution: a test function touching
+`max u v` from above at `x₀` touches whichever of `u` and `v` attains the maximum there. -/
+theorem IsViscositySubsolution.max (hu : IsViscositySubsolution F Ω u)
+    (hv : IsViscositySubsolution F Ω v) : IsViscositySubsolution F Ω fun x ↦ max (u x) (v x) := by
+  refine ⟨fun x₀ hx₀ φ hφ hmax ↦ ?_⟩
+  rcases le_total (v x₀) (u x₀) with h | h
+  · rw [max_eq_left h]
+    refine hu.le_zero hx₀ hφ (hmax.mono fun x hx ↦ ?_)
+    simp only [max_eq_left h] at hx
+    linarith [le_max_left (u x) (v x)]
+  · rw [max_eq_right h]
+    refine hv.le_zero hx₀ hφ (hmax.mono fun x hx ↦ ?_)
+    simp only [max_eq_right h] at hx
+    linarith [le_max_right (u x) (v x)]
+
+/-- The minimum of two viscosity supersolutions is a viscosity supersolution: a test function
+touching `min u v` from below at `x₀` touches whichever of `u` and `v` attains the minimum
+there. -/
+theorem IsViscositySupersolution.min (hu : IsViscositySupersolution F Ω u)
+    (hv : IsViscositySupersolution F Ω v) :
+    IsViscositySupersolution F Ω fun x ↦ min (u x) (v x) := by
+  apply isViscositySubsolution_neg_iff.1
+  simpa only [max_neg_neg] using
+    (isViscositySubsolution_neg_iff.2 hu).max (isViscositySubsolution_neg_iff.2 hv)
 
 /-! ### The differential form and the classes of test functions -/
 

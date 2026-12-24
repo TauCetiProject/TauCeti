@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.Matrix.Basic
 public import TauCeti.Algebra.OreExtension.Basic
+public import TauCeti.RingTheory.Derivation.TwistedLeibniz
 
 import Mathlib.Data.Matrix.Mul
 
@@ -43,8 +44,7 @@ variable {k R : Type*} [CommSemiring k] [Semiring R] [Algebra k R] {σ : R →�
 def ofMatrix (Φ : R →ₐ[k] Matrix (Fin 2) (Fin 2) R) (h₀₀ : ∀ r, Φ r 0 0 = σ r)
     (h₁₁ : ∀ r, Φ r 1 1 = r) : SigmaDerivation σ where
   toLinearMap := Matrix.entryLinearMap k R 0 1 ∘ₗ Φ.toLinearMap
-  leibniz' a b := by
-    simp [Matrix.mul_apply, Fin.sum_univ_two, h₀₀, h₁₁]
+  leibniz' := matrixEntry_twistedLeibniz_of_ne Φ 0 1 (by decide) σ (AlgHom.id k R) h₀₀ h₁₁
   map_one' := by simp
 
 /-- The value of `ofMatrix` is the upper-right entry of the matrix. -/

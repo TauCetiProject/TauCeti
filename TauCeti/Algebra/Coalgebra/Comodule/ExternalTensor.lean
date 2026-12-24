@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Coalgebra.TensorProduct
 public import TauCeti.Algebra.Coalgebra.Comodule.Basic
+public import TauCeti.Algebra.Coalgebra.Comodule.Corestrict
 
 /-!
 # External tensor products of comodules
@@ -16,7 +17,9 @@ a right `B ⊗[R] C`-comodule with coaction
 `m ⊗ n ↦ (m₀ ⊗ n₀) ⊗ (m₁ ⊗ n₁)`.
 No multiplication on either coefficient coalgebra is required. Tensor products of comodule
 morphisms intertwine these coactions. Corestriction along a coalgebra map `B ⊗[R] C → D`
-therefore gives `D`-coactions natural in both variables.
+therefore gives `D`-coactions natural in both variables. Corestricting the two factors is
+corestricting the external tensor product along the tensor product of the coalgebra maps
+(`TauCeti.Comodule.externalTensor_corestrict`).
 
 The comodule structure is not a global instance, since the tensor-product carrier can carry
 other coactions.
@@ -101,6 +104,44 @@ theorem externalCoact_counit :
         | tmul n c => simp [F]
     _ = _ := by simp [F]
 
+/-- Applying the counit of the second coalgebra to the external coaction recovers the coaction of
+the first comodule. -/
+theorem rTensor_coact_eq_lTensor_counit_externalCoact (v : M ⊗[R] N) :
+    (coact (R := R) (C := B) (M := M)).rTensor N v =
+      TensorProduct.rightComm R M N B ((TensorProduct.rid R B ∘ₗ
+        (Coalgebra.counit (R := R) (A := C)).lTensor B).lTensor (M ⊗[R] N)
+          (externalCoact (R := R) (B := B) (C := C) v)) := by
+  have key : (TensorProduct.rightComm R M N B).toLinearMap ∘ₗ (TensorProduct.rid R B ∘ₗ
+      (Coalgebra.counit (R := R) (A := C)).lTensor B).lTensor (M ⊗[R] N) ∘ₗ
+        (tensorTensorTensorComm R M B N C).toLinearMap =
+      map LinearMap.id (TensorProduct.rid R N ∘ₗ
+        (Coalgebra.counit (R := R) (A := C)).lTensor N) :=
+    ext_fourfold' fun m b n c ↦ by simp [tmul_smul, smul_tmul']
+  induction v with
+  | add v v' h h' => simp only [map_add, h, h']
+  | tmul m n =>
+    simpa using (LinearMap.congr_fun key
+      (coact (R := R) (C := B) m ⊗ₜ[R] coact (R := R) (C := C) n)).symm
+
+/-- Applying the counit of the first coalgebra to the external coaction recovers the coaction of
+the second comodule. -/
+theorem lTensor_coact_eq_lTensor_counit_externalCoact (v : M ⊗[R] N) :
+    (coact (R := R) (C := C) (M := N)).lTensor M v =
+      TensorProduct.assoc R M N C ((TensorProduct.lid R C ∘ₗ
+        (Coalgebra.counit (R := R) (A := B)).rTensor C).lTensor (M ⊗[R] N)
+          (externalCoact (R := R) (B := B) (C := C) v)) := by
+  have key : (TensorProduct.assoc R M N C).toLinearMap ∘ₗ (TensorProduct.lid R C ∘ₗ
+      (Coalgebra.counit (R := R) (A := B)).rTensor C).lTensor (M ⊗[R] N) ∘ₗ
+        (tensorTensorTensorComm R M B N C).toLinearMap =
+      map (TensorProduct.rid R M ∘ₗ (Coalgebra.counit (R := R) (A := B)).lTensor M)
+        LinearMap.id :=
+    ext_fourfold' fun m b n c ↦ by simp [tmul_smul, smul_tmul']
+  induction v with
+  | add v v' h h' => simp only [map_add, h, h']
+  | tmul m n =>
+    simpa using (LinearMap.congr_fun key
+      (coact (R := R) (C := B) m ⊗ₜ[R] coact (R := R) (C := C) n)).symm
+
 /-- The external tensor product as a comodule over the tensor-product coalgebra. -/
 @[instance_reducible]
 noncomputable def externalTensor : Comodule R (B ⊗[R] C) (M ⊗[R] N) where
@@ -162,5 +203,27 @@ theorem Hom.externalTensorMap_apply (f : Hom R B M M') (g : Hom R C N N')
     (z : M ⊗[R] N) :
     f.externalTensorMap g z = map f.toLinearMap g.toLinearMap z :=
   LinearMap.congr_fun (Hom.externalTensorMap_toLinearMap f g) z
+
+/-- Corestricting both factors of an external tensor product along coalgebra maps `f` and `g` is
+corestricting the external tensor product along `f ⊗ g`. -/
+theorem externalTensor_corestrict {B' C' : Type*} [AddCommMonoid B'] [Module R B'] [Coalgebra R B']
+    [AddCommMonoid C'] [Module R C'] [Coalgebra R C'] (f : B →ₗc[R] B') (g : C →ₗc[R] C') :
+    (letI : Comodule R B' M := Corestrict f
+     letI : Comodule R C' N := Corestrict g
+     externalTensor (R := R) (B := B') (C := C') (M := M) (N := N)) =
+      Corestrict (C := B ⊗[R] C) (Coalgebra.TensorProduct.map f g) := by
+  let : Comodule R B' M := Corestrict f
+  let : Comodule R C' N := Corestrict g
+  apply Comodule.ext
+  refine TensorProduct.ext' fun m n ↦ ?_
+  have hfg : (Coalgebra.TensorProduct.map f g).toLinearMap = map f.toLinearMap g.toLinearMap := by
+    simp only [CoalgHom.toLinearMap_eq_ofClass, Coalgebra.TensorProduct.map_toLinearMap,
+      AlgebraTensorModule.map_eq]
+  have h := LinearMap.congr_fun (LinearMap.lTensor_map_comp_tensorTensorTensorComm
+    (M := M) (P := N) f.toLinearMap g.toLinearMap)
+    (coact (R := R) (C := B) m ⊗ₜ[R] coact (R := R) (C := C) n)
+  simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.lTensor_def,
+    TensorProduct.map_tmul, externalTensor_coact, externalCoact_tmul, corestrict_coact_apply,
+    hfg] using h.symm
 
 end TauCeti.Comodule

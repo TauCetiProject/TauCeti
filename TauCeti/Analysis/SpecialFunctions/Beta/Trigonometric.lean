@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
+public import Mathlib.Probability.Distributions.Beta
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
 import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
 import Mathlib.MeasureTheory.Measure.Lebesgue.Integral
+import TauCeti.Analysis.SpecialFunctions.Beta.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.MellinBarnes.Basic
 import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
@@ -40,6 +42,8 @@ The hyperbolic form is the even part of the two-sided integral
   two-sided hyperbolic integral.
 * `Complex.integral_cosh_div_cosh_cpow`, with `Complex.integrableOn_cosh_div_cosh_cpow`: the
   hyperbolic form.
+* `TauCeti.integral_cosh_rpow_neg`: the real specialization `∫_ℝ cosh(t)^{-p} dt = Β(1/2, p/2)`
+  for `p > 0`.
 
 ## References
 
@@ -260,3 +264,28 @@ theorem integral_cosh_div_cosh_cpow {a b : ℂ} (hab : |b.re| < a.re) :
   ring
 
 end Complex
+
+namespace TauCeti
+
+/-- **The integral of a power of `sech`.** For `p > 0`, `∫ cosh(t)^{-p} dt = Β(1/2, p/2)`.
+This is the real specialization of `Complex.integral_exp_div_cosh_cpow` at `a = p / 2`,
+`b = 0`. -/
+theorem integral_cosh_rpow_neg {p : ℝ} (hp : 0 < p) :
+    ∫ t : ℝ, Real.cosh t ^ (-p) = ProbabilityTheory.beta (1 / 2) (p / 2) := by
+  have hab : |(0 : ℂ).re| < ((p / 2 : ℝ) : ℂ).re := by simp [hp]
+  have h := Complex.integral_exp_div_cosh_cpow hab
+  have h2a : 2 * ((p / 2 : ℝ) : ℂ) = (p : ℂ) := by push_cast; ring
+  have hlhs : ∫ t : ℝ, Complex.exp (2 * 0 * t) / (Real.cosh t : ℂ) ^ (2 * ((p / 2 : ℝ) : ℂ)) =
+      ((∫ t : ℝ, Real.cosh t ^ (-p) : ℝ) : ℂ) := by
+    rw [← integral_complex_ofReal]
+    refine integral_congr_ae (.of_forall fun t ↦ ?_)
+    simp only [h2a, mul_zero, zero_mul, Complex.exp_zero, one_div]
+    rw [← Complex.cpow_neg, ← Complex.ofReal_neg, Complex.ofReal_cpow (Real.cosh_pos t).le]
+  rw [hlhs, h2a, add_zero, sub_zero, Complex.Gamma_ofReal, Complex.Gamma_ofReal] at h
+  rw [ProbabilityTheory.beta_one_half_left_eq_two_rpow_mul_beta_self, ProbabilityTheory.beta,
+    show 2 * (p / 2) - 1 = p - 1 by ring, show p / 2 + p / 2 = p by ring]
+  apply Complex.ofReal_injective
+  simpa only [Complex.ofReal_mul, Complex.ofReal_div, Complex.ofReal_cpow zero_le_two,
+    Complex.ofReal_ofNat, Complex.ofReal_sub, Complex.ofReal_one] using h
+
+end TauCeti

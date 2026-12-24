@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.CStarAlgebra.GNS.Basic
 import Mathlib.Analysis.Normed.Operator.Extend
+import TauCeti.Analysis.InnerProductSpace.OperatorIdentities
 
 /-!
 # Unitary uniqueness of the cyclic GNS representation
@@ -36,22 +37,20 @@ namespace PositiveLinearMap
 variable {A H : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
   [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
 
+/-- A multiplicative star-preserving realization of a positive functional gives orbit vectors the
+same norms as the corresponding GNS classes; neither linearity of `π` nor density of the orbit is
+required. -/
+theorem norm_apply_eq_norm_toGNS {F : Type*} [FunLike F A (H →L[ℂ] H)]
+    [MulHomClass F A (H →L[ℂ] H)] [StarHomClass F A (H →L[ℂ] H)]
+    (f : A →ₚ[ℂ] ℂ) (π : F) (ξ : H) (hf : ∀ a, inner ℂ ξ (π a ξ) = f a) (a : A) :
+    ‖π a ξ‖ = ‖f.toGNS a‖ := by
+  refine (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).mp ?_
+  rw [TauCeti.norm_sq_apply_eq_re_inner_star_mul, RCLike.re_to_complex, hf, ← f.norm_toGNS_sq,
+    ← Complex.ofReal_pow, Complex.ofReal_re]
+
 variable (f : A →ₚ[ℂ] ℂ) (π : A →⋆ₙₐ[ℂ] (H →L[ℂ] H)) (ξ : H)
   (hcyc : DenseRange (fun a : A => π a ξ))
   (hf : ∀ a, inner ℂ ξ (π a ξ) = f a)
-
-include hf in
-/-- A vector realization of a positive functional gives orbit vectors the same norms as
-the corresponding GNS classes; density of the orbit is not required. -/
-theorem norm_apply_eq_norm_toGNS (a : A) : ‖π a ξ‖ = ‖f.toGNS a‖ := by
-  calc
-    ‖π a ξ‖ = √(inner ℂ ξ (π (star a * a) ξ)).re := by
-      simpa only [← ContinuousLinearMap.star_eq_adjoint, ← ContinuousLinearMap.mul_def,
-        ← map_star, ← map_mul, RCLike.re_to_complex] using
-        ContinuousLinearMap.apply_norm_eq_sqrt_inner_adjoint_right (π a) ξ
-    _ = ‖f.toGNS a‖ := by
-      simp only [hf, toGNS_apply, UniformSpace.Completion.norm_coe, preGNS_norm_def,
-        ofPreGNS_toPreGNS]
 
 /-- The unitary from the canonical GNS space to a cyclic vector realization of the same
 positive functional. It sends the class of `a` to `π a ξ`. -/

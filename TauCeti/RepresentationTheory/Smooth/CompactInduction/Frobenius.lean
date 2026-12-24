@@ -31,11 +31,16 @@ is in general not left adjoint to restriction.
 
 * `Representation.compactInductionUnit hH`: the identity-coset embedding `σ → (c-Ind_H^G σ)|_H`,
   as an intertwining map.
+* `Representation.compactInductionEvalOne σ`: evaluation at `1`, the `H`-map
+  `(c-Ind_H^G σ)|_H → σ`.
 * `TauCeti.SmoothRep.cIndUnit hH X`: the same embedding, as a morphism of smooth
   representations of `H`.
 * `TauCeti.SmoothRep.cIndResAdjunction hH`: **Frobenius reciprocity for compact induction**,
   the adjunction `c-Ind_H^G ⊣ Res_H^G` between `SmoothRep A H` and `SmoothRep A G` for an open
   subgroup `H`.
+* `TauCeti.SmoothRep.cIndEvalOne X`: evaluation at `1`, as a morphism of smooth representations.
+* `TauCeti.SmoothRep.retractCIndFunctorCompResFunctor hH`: the identity functor is a retract of
+  `Res_H^G ∘ c-Ind_H^G`, by the identity-coset embedding and evaluation at `1`.
 
 ## Main results
 
@@ -109,14 +114,28 @@ theorem compactInductionUnit_apply_val_val (hH : IsOpen (H : Set G)) (w : W) (x 
 the identity-coset vector of `v` to that of `φ v`. -/
 theorem compactInductionMap_compactInductionUnit [IsSmooth σ] (hH : IsOpen (H : Set G))
     (φ : σ.IntertwiningMap τ) (v : V) :
-    compactInductionMap φ (compactInductionUnit hH v) = compactInductionUnit hH (φ v) := by
+    compactInductionMap φ (compactInductionUnit hH v) = compactInductionUnit hH (φ v) :=
+  compactInductionMap_compactInductionOfSmooth hH φ _ _
+
+/-- **Evaluation at `1`**, the `H`-map `c-Ind_H^G τ → τ`, for an arbitrary subgroup `H`. -/
+noncomputable def compactInductionEvalOne (τ : Representation A H W) :
+    IntertwiningMap (τ.compactInduction.toRepresentation.comp H.subtype) τ :=
+  (τ.coindEvalOne H.subtype).comp (τ.compactInduction.subtype.res H.subtype)
+
+omit [IsSmooth τ] in
+/-- Evaluation at `1` sends `f` to `f 1`. -/
+@[simp]
+theorem compactInductionEvalOne_apply (f : τ.compactInduction.toSubmodule) :
+    τ.compactInductionEvalOne f = f.val.val 1 := by
+  rw [compactInductionEvalOne, IntertwiningMap.comp_apply, coindEvalOne_apply,
+    IntertwiningMap.coe_res, Subrepresentation.coe_subtype]
+
+/-- Evaluation at `1` is a retraction of the identity-coset embedding of an open subgroup. -/
+theorem compactInductionEvalOne_compactInductionUnit (hH : IsOpen (H : Set G)) (w : W) :
+    τ.compactInductionEvalOne (compactInductionUnit hH w) = w := by
   classical
-  refine Subtype.ext (Subtype.ext (funext fun x ↦ ?_))
-  rw [compactInductionMap_apply_apply, compactInductionUnit_apply_val_val,
-    compactInductionUnit_apply_val_val]
-  by_cases hx : x ∈ H
-  · rw [dite_eq_left hx, dite_eq_left hx, φ.isIntertwining]
-  · rw [dite_eq_right hx, dite_eq_right hx, map_zero]
+  rw [compactInductionEvalOne_apply, compactInductionUnit_apply_val_val, dite_eq_left H.one_mem]
+  exact congrArg (fun f ↦ f w) (map_one τ)
 
 /-- The extension of an `H`-map `f : τ → ρ|_H` to compact induction restricts to `f` along the
 identity-coset embedding. -/
@@ -270,5 +289,60 @@ theorem cIndResAdjunction_unit_app (hH : IsOpen (H : Set G)) (X : SmoothRep.{max
     (cIndResAdjunction hH).unit.app X = cIndUnit hH X := by
   rw [← Adjunction.homEquiv_id, cIndResAdjunction_homEquiv_apply, CategoryTheory.Functor.map_id,
     Category.comp_id]
+
+/-- **Evaluation at `1`**, the `H`-map `c-Ind_H^G σ → σ`, for an arbitrary subgroup `H`. For open
+`H` it is a retraction of the identity-coset embedding (`cIndUnit_comp_cIndEvalOne`). -/
+noncomputable def cIndEvalOne (X : SmoothRep.{max v w} A H) :
+    (resFunctor A (⟨H.subtype, continuous_subtypeVal⟩ : H →ₜ* G)).obj ((cIndFunctor A H).obj X) ⟶
+      X :=
+  ObjectProperty.homMk (Rep.ofHom X.obj.ρ.compactInductionEvalOne)
+
+/-- Evaluation at `1` sends `f` to `f 1`. -/
+theorem cIndEvalOne_hom_hom_apply (X : SmoothRep.{max v w} A H)
+    (f : ((cIndFunctor A H).obj X).obj) : (cIndEvalOne X).hom.hom f = f.val.val 1 :=
+  -- By definition, `cIndEvalOne X` is `compactInductionEvalOne` on vectors.
+  compactInductionEvalOne_apply (τ := X.obj.ρ) f
+
+/-- Evaluation at `1` is natural in the representation of `H`. -/
+@[reassoc]
+theorem cIndEvalOne_naturality {X X' : SmoothRep.{max v w} A H} (f : X ⟶ X') :
+    (resFunctor A (⟨H.subtype, continuous_subtypeVal⟩ : H →ₜ* G)).map ((cIndFunctor A H).map f) ≫
+      cIndEvalOne X' = cIndEvalOne X ≫ f := by
+  refine ObjectProperty.hom_ext _ (Rep.hom_ext (IntertwiningMap.ext (LinearMap.ext fun x ↦ ?_)))
+  exact (cIndEvalOne_hom_hom_apply X' _).trans
+    ((cIndFunctor_map_hom_hom_apply_val_val f x 1).trans
+      (congrArg f.hom.hom (cIndEvalOne_hom_hom_apply X x).symm))
+
+/-- The identity-coset embedding followed by evaluation at `1` is the identity. -/
+@[reassoc (attr := simp)]
+theorem cIndUnit_comp_cIndEvalOne (hH : IsOpen (H : Set G)) (X : SmoothRep.{max v w} A H) :
+    cIndUnit hH X ≫ cIndEvalOne X = 𝟙 X := by
+  refine ObjectProperty.hom_ext _ (Rep.hom_ext (IntertwiningMap.ext (LinearMap.ext fun w ↦ ?_)))
+  -- By definition, `cIndUnit` and `cIndEvalOne` are the maps of representations on vectors.
+  exact compactInductionEvalOne_compactInductionUnit (τ := X.obj.ρ) hH w
+
+/-- For an open subgroup `H`, the identity functor of the smooth representations of `H` is a retract
+of compact induction followed by restriction. The two maps are the identity-coset embedding and
+evaluation at `1`. -/
+noncomputable def retractCIndFunctorCompResFunctor (hH : IsOpen (H : Set G)) :
+    Retract (𝟭 (SmoothRep.{max v w} A H))
+      (cIndFunctor.{u, v, w} A H ⋙
+        resFunctor A (⟨H.subtype, continuous_subtypeVal⟩ : H →ₜ* G)) where
+  i := { app := cIndUnit hH, naturality _ _ f := cIndUnit_naturality hH f }
+  r := { app := cIndEvalOne, naturality _ _ f := cIndEvalOne_naturality f }
+
+/-- The section of `retractCIndFunctorCompResFunctor` is the identity-coset embedding. -/
+@[simp]
+theorem retractCIndFunctorCompResFunctor_i_app (hH : IsOpen (H : Set G))
+    (X : SmoothRep.{max v w} A H) :
+    (retractCIndFunctorCompResFunctor hH).i.app X = cIndUnit hH X :=
+  (rfl)
+
+/-- The retraction of `retractCIndFunctorCompResFunctor` is evaluation at `1`. -/
+@[simp]
+theorem retractCIndFunctorCompResFunctor_r_app (hH : IsOpen (H : Set G))
+    (X : SmoothRep.{max v w} A H) :
+    (retractCIndFunctorCompResFunctor hH).r.app X = cIndEvalOne X :=
+  (rfl)
 
 end TauCeti.SmoothRep

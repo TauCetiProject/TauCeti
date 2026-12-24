@@ -32,6 +32,7 @@ DLMF 12.4.3–12.4.6, for all complex `a` and `z`.
 
 ## Main results
 
+* `Complex.exp_sq_div_four_mul_exp_neg_sq_div_four`: `e^{z²/4} e^{−z²/4} = 1`.
 * `Complex.exp_neg_sq_div_four_mul_regularizedHGFun`: Kummer's transformation of
   `e^{−z²/4} 𝐌(c, b, z²/2)`, shared by the two solutions.
 * `TauCeti.parabolicCylinderEven_eq_exp_mul`, `TauCeti.parabolicCylinderOdd_eq_exp_mul`: the
@@ -74,6 +75,11 @@ open Complex
 open scoped Nat ComplexConjugate
 
 namespace Complex
+
+/-- The Weber factors `e^{z²/4}` and `e^{−z²/4}` are inverse to each other. -/
+theorem exp_sq_div_four_mul_exp_neg_sq_div_four (z : ℂ) :
+    exp (z ^ 2 / 4) * exp (-z ^ 2 / 4) = 1 := by
+  rw [← exp_add, neg_div, add_neg_cancel, exp_zero]
 
 /-- Kummer's transformation `𝐌(c, b, w) = e^w 𝐌(b − c, b, −w)` at `w = z²/2`, with the Weber factor
 `e^{−z²/4}`: `e^{−z²/4} 𝐌(c, b, z²/2) = e^{z²/4} 𝐌(b − c, b, −z²/2)`. -/

@@ -54,6 +54,9 @@ determinant-one counterparts over an arbitrary commutative ring.
   vanishes only at `1` (`eq_one_iff_of_mem_range_transvectionHom`).
 * `Matrix.SpecialLinearGroup.transvection_zpow` and `transvection_smul_apply_self`: powers of a
   determinant-one transvection, and its action on the coordinates of a vector.
+* `Matrix.SpecialLinearGroup.orderOf_transvection` and `natCard_zpowers_transvection`: over a
+  ring of prime characteristic `p`, a nonidentity transvection has order `p` and generates a
+  subgroup of order `p`.
 * `TauCeti.commute_transvection` and `TauCeti.transvection_mul_transvection_eq_mul_mul`: the
   type-A relations for bare transvection matrices.
 * `TauCeti.diagonal_mul_transvection_mul_diagonal`: conjugating a bare transvection matrix by a
@@ -68,7 +71,8 @@ determinant-one counterparts over an arbitrary commutative ring.
   `2 × 2` matrices with the same first row differ by left multiplication by a lower transvection.
 * `Matrix.SpecialLinearGroup.antidiagonal_mul_transvection` and `diagonal_mul_transvection`:
   conjugating a transvection of `SL₂` by an antidiagonal element, and one of `SL_n` by a diagonal
-  element, and
+  element (`isConj_transvection_units_sq_mul`: multiplying the parameter by the square of a unit
+  gives a conjugate transvection), and
   `conjAct_smul_range_transvectionHom_of_antidiagonal`: an antidiagonal element exchanges the
   upper and lower one-parameter subgroups.
 * `Matrix.SpecialLinearGroup.conjDiagonal_transvection`: the diagonal conjugation
@@ -492,6 +496,22 @@ theorem _root_.Matrix.SpecialLinearGroup.transvection_eq_one_iff (hij : i ≠ j)
   rw [← Matrix.SpecialLinearGroup.transvection_coeff_zero hij,
     Matrix.SpecialLinearGroup.transvection_inj]
 
+/-- A nonidentity elementary transvection over a ring of prime characteristic `p` has order `p`. -/
+theorem _root_.Matrix.SpecialLinearGroup.orderOf_transvection {p : ℕ} [Fact p.Prime] [CharP A p]
+    (hij : i ≠ j) {c : A} (hc : c ≠ 0) :
+    orderOf (Matrix.SpecialLinearGroup.transvection hij c) = p := by
+  apply orderOf_eq_prime
+  · rw [Matrix.SpecialLinearGroup.transvection_pow, nsmul_eq_mul, CharP.cast_eq_zero, zero_mul,
+      Matrix.SpecialLinearGroup.transvection_coeff_zero]
+  · exact mt (Matrix.SpecialLinearGroup.transvection_eq_one_iff hij).mp hc
+
+/-- A nonidentity elementary transvection over a ring of prime characteristic `p` generates a
+subgroup of order `p`. -/
+theorem _root_.Matrix.SpecialLinearGroup.natCard_zpowers_transvection {p : ℕ} [Fact p.Prime]
+    [CharP A p] (hij : i ≠ j) {c : A} (hc : c ≠ 0) :
+    Nat.card (Subgroup.zpowers (Matrix.SpecialLinearGroup.transvection hij c)) = p := by
+  rw [Nat.card_zpowers, Matrix.SpecialLinearGroup.orderOf_transvection hij hc]
+
 /-- The `(i, j)` entry of the determinant-one transvection `1 + c • E_{i,j}` is `c`. -/
 @[simp]
 theorem _root_.Matrix.SpecialLinearGroup.transvection_apply_same (hij : i ≠ j) (c : A) :
@@ -775,6 +795,21 @@ theorem diagonal_mul_transvection {n : Type*} [Fintype n] [DecidableEq n] {i j :
   · obtain ⟨rfl, rfl⟩ := hij'
     linear_combination -(d i * c) * hj
   · ring
+
+/-- Multiplying the parameter of a transvection by the square of a unit `u` gives a conjugate
+transvection: the two are conjugate by the diagonal matrix with entries `u` at `i` and `u⁻¹` at
+`j`. -/
+theorem isConj_transvection_units_sq_mul {n : Type*} [Fintype n] [DecidableEq n] {i j : n}
+    (hij : i ≠ j) (u : Aˣ) (c : A) :
+    IsConj (transvection hij c) (transvection hij ((u : A) ^ 2 * c)) := by
+  have hdiag : (diag2nUnit hij u : Matrix n n A).IsDiag := by
+    rw [diag2nUnit_coe]
+    exact isDiag_diagonal _
+  refine isConj_iff.2 ⟨diag2nUnit hij u, mul_inv_eq_iff_eq_mul.2 ?_⟩
+  rw [diagonal_mul_transvection hij hdiag, diag2nUnit_inv]
+  congr 2
+  simp only [diag2nUnit_coe, diagonal_apply_eq, ite_eq_left, ite_eq_right hij.symm, inv_inv]
+  ring
 
 /-- **Diagonal conjugation of `SL₂` rescales the transvections**: for `t = (1, d)`, the conjugate
 `diag(1, d) xᵢⱼ(c) diag(1, d)⁻¹` is `xᵢⱼ(tᵢ tⱼ⁻¹ c)`. So the upper transvection `x₀₁(c)` goes to

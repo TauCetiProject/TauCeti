@@ -19,7 +19,8 @@ is regarded as a model of set theory, such as the ground model of a forcing exte
 
 The universe of sets satisfies every axiom of ZFC (`ZFSet.model_zfc`); for the Axiom of Choice, a
 set of nonempty pairwise disjoint sets has a selector, a set meeting each of them in exactly one
-element (`ZFSet.exists_selector`). A set satisfies Foundation,
+element (`ZFSet.exists_selector`), and a transitive set satisfying Choice contains such a selector
+for each of its elements (`ZFSet.IsTransitive.exists_selector_mem`). A set satisfies Foundation,
 since membership is well-founded, and a transitive set satisfies Extensionality; a transitive set
 satisfies the Empty Set Axiom exactly when the empty set belongs to it. The remaining axioms
 depend on closure properties of the set.
@@ -27,7 +28,9 @@ depend on closure properties of the set.
 The same holds for substructures of the universe of sets, such as a generic extension: each
 satisfies Foundation, a nonempty one satisfies the Empty Set Axiom, and one that is transitive, in
 that the elements of its members are members, satisfies Extensionality. Infinity is upward
-absolute: a substructure containing a transitive set satisfying Infinity satisfies it too.
+absolute: a substructure containing a transitive set satisfying Infinity satisfies it too. A
+substructure whose members are the elements of a set is isomorphic to that set, so the two satisfy
+the same sentences.
 
 A set embeds into the universe of sets as a structure. When the set is transitive, the universe is
 an end extension of it, so `Δ₀` formulas are absolute: such a formula holds in a transitive set
@@ -43,6 +46,8 @@ exactly when it holds in the universe at the same elements.
   `FirstOrder.Language.BoundedFormula.IsDeltaZero.formula_realize_val_comp`: `Δ₀` formulas are
   absolute between a transitive set and the universe of sets.
 * `ZFSet.exists_selector`: a set of nonempty pairwise disjoint sets has a selector.
+* `ZFSet.IsTransitive.exists_selector_mem`: in a transitive set satisfying Choice, the selector can
+  be taken in the set.
 * `ZFSet.model_zfc`: the universe of sets is a model of ZFC.
 * `ZFSet.realize_foundation_coe`: every set satisfies Foundation.
 * `ZFSet.IsTransitive.coe_eq_iff_forall_mem`, `ZFSet.IsTransitive.forall_mem_imp_iff_forall_mem`,
@@ -50,6 +55,8 @@ exactly when it holds in the universe at the same elements.
   `ZFSet.IsTransitive.exists_mem_mem_and_iff_exists_mem`: in a transitive set, equality of an
   element with a set of elements, and quantifiers bounded by an element, are determined inside the
   set.
+* `ZFSet.IsTransitive.pair_mem_sep_prod_iff`: in a transitive set, membership of a pair in a
+  relation between two of its elements, cut out of their product by quantifiers over the set.
 * `ZFSet.IsTransitive.realize_extensionality`: a transitive set satisfies Extensionality.
 * `ZFSet.IsTransitive.realize_emptySet_iff`: a transitive set satisfies the Empty Set Axiom
   exactly when it contains the empty set.
@@ -58,6 +65,8 @@ exactly when it holds in the universe at the same elements.
 * `ZFSet.realize_foundation_substructure`, `ZFSet.realize_emptySet_substructure`,
   `ZFSet.realize_extensionality_substructure`: Foundation, Empty Set and Extensionality in
   substructures of the universe of sets.
+* `ZFSet.realize_sentence_substructure_iff`: a substructure of the universe of sets whose members
+  form a set satisfies the same sentences as that set.
 * `ZFSet.IsTransitive.exists_mem_of_realize_infinity`: a transitive set satisfying Infinity has
   an element containing `∅` and closed under `y ↦ y ∪ {y}`.
 * `ZFSet.IsTransitive.realize_infinity_substructure`: a substructure of the universe of sets
@@ -192,6 +201,21 @@ theorem IsTransitive.exists_mem_mem_and_iff_exists_mem {M X : ZFSet.{u}} (hM : M
     (hX : X ∈ M) {φ : ZFSet.{u} → Prop} : (∃ a ∈ X, a ∈ M ∧ φ a) ↔ ∃ a ∈ X, φ a :=
   ⟨fun ⟨a, ha, _, h⟩ ↦ ⟨a, ha, h⟩, fun ⟨a, ha, h⟩ ↦ ⟨a, ha, hM.mem_trans ha hX, h⟩⟩
 
+/-- In a transitive set `M`, a pair belongs to the subset of a product `X × Y` of elements of `M`
+cut out by a relation `p`, quantified over the elements of `M`, exactly when its entries lie in
+`X` and `Y` and are related by `p`. -/
+theorem IsTransitive.pair_mem_sep_prod_iff {M X Y x y : ZFSet.{u}} (hM : M.IsTransitive)
+    {p : ZFSet.{u} → ZFSet.{u} → Prop} (hX : X ∈ M) (hY : Y ∈ M) :
+    pair x y ∈ (prod X Y).sep (fun w ↦ ∃ x y : M, w = pair (x : ZFSet.{u}) y ∧ p x y) ↔
+      x ∈ X ∧ y ∈ Y ∧ p x y := by
+  simp only [mem_sep, pair_mem_prod, Subtype.exists, exists_prop]
+  constructor
+  · rintro ⟨⟨hx, hy⟩, x', -, y', -, he, h⟩
+    obtain ⟨rfl, rfl⟩ := pair_inj.1 he
+    exact ⟨hx, hy, h⟩
+  · rintro ⟨hx, hy, h⟩
+    exact ⟨⟨hx, hy⟩, x, hM.mem_trans hx hX, y, hM.mem_trans hy hY, rfl, h⟩
+
 /-- A transitive set satisfies Extensionality: two of its elements with the same elements in it
 have the same elements, all of which belong to it. -/
 @[simp high]
@@ -260,6 +284,17 @@ theorem realize_extensionality_substructure (hS : ∀ x : ZFSet.{u}, x ∈ S →
   · simpa using (h ⟨z, hS _ x.prop z hz⟩).1 (by simpa using hz)
   · simpa using (h ⟨z, hS _ y.prop z hz⟩).2 (by simpa using hz)
 
+/-- A substructure `S` of the universe of sets whose members are the elements of a set `E`
+satisfies the same sentences as `E` with the inherited membership: the two structures are
+isomorphic. -/
+theorem realize_sentence_substructure_iff {E : ZFSet.{u}} (h : ∀ x, x ∈ S ↔ x ∈ E)
+    (φ : Language.set.Sentence) : S ⊨ φ ↔ E ⊨ φ :=
+  StrongHomClass.realize_sentence
+    ({ toEquiv := Equiv.subtypeEquivRight h
+       map_rel' := by
+         rintro _ ⟨⟩ x
+         simp } : S ≃[Language.set] E) φ
+
 /-- A transitive set `M` satisfying Infinity has an element containing `∅` and closed under
 `y ↦ y ∪ {y}`. -/
 theorem IsTransitive.exists_mem_of_realize_infinity {M : ZFSet.{u}} (hM : M.IsTransitive)
@@ -294,6 +329,22 @@ theorem IsTransitive.realize_infinity_substructure {M : ZFSet.{u}} (hM : M.IsTra
   rw [mem_insert_iff, or_comm, Subtype.ext_iff]
 
 end Substructure
+
+/-- **Choice in a transitive set.** A transitive set `M` satisfying the Axiom of Choice contains a
+selector for each of its elements `F` whose members are nonempty and pairwise disjoint: an element
+`S` of `M` meeting each member of `F` in exactly one element. This is `ZFSet.exists_selector`
+inside `M`. -/
+theorem IsTransitive.exists_selector_mem {M : ZFSet.{u}} (hM : M.IsTransitive)
+    (hC : M ⊨ set.choice) {F : ZFSet.{u}} (hF : F ∈ M) (hne : ∀ x ∈ F, x.Nonempty)
+    (hdisj : ∀ x ∈ F, ∀ x' ∈ F, (∃ z, z ∈ x ∧ z ∈ x') → x = x') :
+    ∃ S ∈ M, ∀ x ∈ F, ∃! z, z ∈ S ∧ z ∈ x := by
+  simp only [set.realize_choice, relMap_mem_coe, Matrix.cons_val_zero, Matrix.cons_val_one] at hC
+  obtain ⟨S, hS⟩ := hC ⟨F, hF⟩
+    (fun x hx ↦ (hne x hx).elim fun y hy ↦ ⟨⟨y, hM.mem_trans hy x.prop⟩, hy⟩)
+    fun x x' hx hx' ⟨z, hzx, hzx'⟩ ↦ Subtype.ext (hdisj x hx x' hx' ⟨z, hzx, hzx'⟩)
+  refine ⟨S, S.prop, fun x hx ↦ ?_⟩
+  obtain ⟨z, hz, huniq⟩ := hS ⟨x, hM.mem_trans hx hF⟩ hx
+  exact ⟨z, hz, fun w hw ↦ congrArg Subtype.val (huniq ⟨w, hM.mem_trans hw.1 S.prop⟩ hw)⟩
 
 end ZFSet
 

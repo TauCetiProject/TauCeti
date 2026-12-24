@@ -8,19 +8,29 @@ module
 public import Mathlib.Data.Matrix.Mul
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 
+import Mathlib.Analysis.Normed.Module.Completion
+import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import Mathlib.MeasureTheory.Integral.Bochner.Set
 import TauCeti.Algebra.Order.BigOperators.Indicator
 
 /-!
 # Bochner integrals of finite sums
 
-Opposite integrals of integrable functions remain opposite after taking finite sums, and the
-integral of a real linear combination `∑ wᵢ Yᵢ` is the dot product of `w` with the vector of
-integrals, as is the mean of the affine error `ψ − c − ∑ wᵢ Yᵢ` under a probability measure.
+Opposite integrals of integrable functions remain opposite after taking finite sums, the integral
+of `c - f` is `c` times the mass minus `∫ f`, and the integral of a real linear combination
+`∑ wᵢ Yᵢ` is the dot product of `w` with the vector of integrals, as is the mean of the affine
+error `ψ − c − ∑ wᵢ Yᵢ` under a probability measure.
+Likewise the integral of a bilinear expression `F ⬝ᵥ (A *ᵥ G)` is `∑ᵢⱼ Aᵢⱼ ∫ Fᵢ Gⱼ`, and the
+expression stays integrable when `A` varies measurably with almost everywhere bounded entries.
 The step function `c + ∑ aⱼ 1_{Sⱼ}` on measurable sets `Sⱼ` is measurable, and under a finite
 measure it is integrable with integral `c μ(univ) + ∑ aⱼ μ(Sⱼ)`; in particular, under a
 probability measure the lower layer-cake step function `a + ∑_{j < k} h μ(a + (j + 1) h ≤ g)` of
 an integrable `g ≥ a` is at most `∫ g dμ`.
+For integrable scalar weights, finite sums satisfy Jensen's inequality even when the vector
+space is incomplete (`MeasureTheory.norm_sum_integral_smul_le_integral_norm`). The
+common-marginal version `TauCeti.eNorm_sum_integral_smul_le` also bounds every moment
+from one through infinity. These two lemmas adapt Emiel Lorist's argument in
+[Tau Ceti PR #63439](https://github.com/TauCetiProject/TauCeti/pull/63439).
 -/
 
 public section
@@ -42,12 +52,61 @@ theorem integral_finsetSum_eq_neg_of_integral_eq_neg
     integral_finsetSum _ fun i hi ↦ (h i hi).2.1, ← Finset.sum_neg_distrib]
   exact Finset.sum_congr rfl fun i hi ↦ (h i hi).2.2
 
+/-- Under a finite measure, the integral of `c - f` is `μ.real univ • c - ∫ f`. -/
+theorem integral_const_sub {Ω E : Type*} [MeasurableSpace Ω] [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [CompleteSpace E] {μ : Measure Ω} [IsFiniteMeasure μ] {f : Ω → E}
+    (hf : Integrable f μ) (c : E) : ∫ ω, (c - f ω) ∂μ = μ.real Set.univ • c - ∫ ω, f ω ∂μ := by
+  rw [integral_sub (integrable_const c) hf, integral_const]
+
+/-- Under a probability measure, the sum over `s` of the integrals of `c - X i` is `s.card • c`
+minus the sum of the integrals of `X i`. -/
+theorem sum_integral_const_sub {Ω ι E : Type*} [MeasurableSpace Ω] [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [CompleteSpace E] {μ : Measure Ω} [IsProbabilityMeasure μ]
+    {X : ι → Ω → E} {s : Finset ι}
+    (hX : ∀ i ∈ s, Integrable (X i) μ) (c : E) :
+    ∑ i ∈ s, ∫ ω, (c - X i ω) ∂μ = s.card • c - ∑ i ∈ s, ∫ ω, X i ω ∂μ := by
+  have hint (i : ι) (hi : i ∈ s) : ∫ ω, (c - X i ω) ∂μ = c - ∫ ω, X i ω ∂μ := by
+    rw [integral_const_sub (hX i hi), probReal_univ, one_smul]
+  rw [Finset.sum_congr rfl hint, Finset.sum_sub_distrib, Finset.sum_const]
+
 /-- The integral of the linear combination `∑ wᵢ Yᵢ` of integrable `Yᵢ` is `w ⬝ᵥ (∫ Yᵢ)ᵢ`. -/
 theorem integral_sum_mul {Ω ι : Type*} [MeasurableSpace Ω] [Fintype ι] {P : Measure Ω}
     {Y : ι → Ω → ℝ} (hY : ∀ i, Integrable (Y i) P) (w : ι → ℝ) :
     ∫ ω, ∑ i, w i * Y i ω ∂P = w ⬝ᵥ fun i ↦ ∫ ω, Y i ω ∂P := by
   rw [integral_finsetSum _ fun i _ ↦ (hY i).const_mul (w i)]
   simp [dotProduct, integral_const_mul]
+
+open scoped Matrix in
+/-- If the entrywise products `Fᵢ Gⱼ` are integrable, the integral of the bilinear expression
+`F ⬝ᵥ (A *ᵥ G)` is `∑ᵢⱼ Aᵢⱼ ∫ Fᵢ Gⱼ`. -/
+theorem integral_dotProduct_mulVec {Ω m n : Type*} [MeasurableSpace Ω] [Fintype m] [Fintype n]
+    {μ : Measure Ω} (A : Matrix m n ℝ) {F : Ω → m → ℝ} {G : Ω → n → ℝ}
+    (h : ∀ i j, Integrable (fun ω ↦ F ω i * G ω j) μ) :
+    ∫ ω, F ω ⬝ᵥ (A *ᵥ G ω) ∂μ = ∑ i, ∑ j, A i j * ∫ ω, F ω i * G ω j ∂μ := by
+  have hij (i : m) (j : n) : Integrable (fun ω ↦ F ω i * (A i j * G ω j)) μ :=
+    ((h i j).const_mul (A i j)).congr (ae_of_all _ fun ω ↦ by ring)
+  simp only [dotProduct, Matrix.mulVec, Finset.mul_sum]
+  rw [integral_finsetSum _ fun i _ ↦ integrable_finsetSum _ fun j _ ↦ hij i j]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [integral_finsetSum _ fun j _ ↦ hij i j]
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  rw [← integral_const_mul]
+  exact integral_congr_ae (ae_of_all _ fun ω ↦ by ring)
+
+open scoped Matrix in
+/-- If the entrywise products `Fᵢ Gⱼ` are integrable and the matrix `A ω` has a.e.-strongly
+measurable entries almost everywhere bounded by `Λ`, then the bilinear expression
+`F ⬝ᵥ (A *ᵥ G)` is integrable. -/
+theorem integrable_dotProduct_mulVec {Ω m n : Type*} [MeasurableSpace Ω] [Fintype m] [Fintype n]
+    {μ : Measure Ω} {A : Ω → Matrix m n ℝ} {Λ : ℝ}
+    (hAm : ∀ i j, AEStronglyMeasurable (fun ω ↦ A ω i j) μ)
+    (hA : ∀ᵐ ω ∂μ, ∀ i j, |A ω i j| ≤ Λ)
+    {F : Ω → m → ℝ} {G : Ω → n → ℝ} (h : ∀ i j, Integrable (fun ω ↦ F ω i * G ω j) μ) :
+    Integrable (fun ω ↦ F ω ⬝ᵥ (A ω *ᵥ G ω)) μ := by
+  simp only [dotProduct, Matrix.mulVec, Finset.mul_sum]
+  refine integrable_finsetSum _ fun i _ ↦ integrable_finsetSum _ fun j _ ↦ ?_
+  exact ((h i j).bdd_mul (hAm i j) (hA.mono fun ω hω ↦ hω i j)).congr
+    (ae_of_all _ fun ω ↦ by ring)
 
 /-- Under a probability measure, the mean of the error `ψ − c − ∑ wᵢ Yᵢ` of an affine
 predictor is `∫ ψ − c − w ⬝ᵥ (∫ Yᵢ)ᵢ`. -/
@@ -114,4 +173,60 @@ theorem add_sum_mul_measureReal_le_integral {Ω : Type*} [MeasurableSpace Ω] (�
   have := TauCeti.add_sum_mul_indicator_preimage_Ici_le g ω hh k a
   rwa [max_eq_left hω] at this
 
+/-- Jensen's inequality for finite sums with integrable scalar weights: the norm of the sum with
+the integrated weights is at most the integral of the norm. The vector space is not assumed
+complete. -/
+theorem norm_sum_integral_smul_le_integral_norm {Ω ι 𝕜 E : Type*} [MeasurableSpace Ω]
+    {μ : Measure Ω} [Fintype ι] [RCLike 𝕜] [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
+    {w : ι → Ω → 𝕜} (hw : ∀ i, Integrable (w i) μ) (y : ι → E) :
+    ‖∑ i, (∫ ω, w i ω ∂μ) • y i‖ ≤ ∫ ω, ‖∑ i, w i ω • y i‖ ∂μ := by
+  -- `E` need not carry a Bochner integral: apply `norm_integral_le_integral_norm` in the
+  -- completion.
+  let J := UniformSpace.Completion.toComplₗᵢ (𝕜 := 𝕜) (E := E)
+  let : NormedSpace ℝ (UniformSpace.Completion E) :=
+    NormedSpace.restrictScalars ℝ 𝕜 (UniformSpace.Completion E)
+  have h := norm_integral_le_integral_norm (μ := μ) fun ω ↦ ∑ i, w i ω • J (y i)
+  rw [integral_finsetSum _ fun i _ ↦ (hw i).smul_const _] at h
+  simp_rw [integral_smul_const, ← map_smul, ← map_sum, J.norm_map] at h
+  exact h
+
 end MeasureTheory
+
+open MeasureTheory
+open scoped ENNReal
+
+namespace TauCeti
+
+/-- Jensen's inequality in the coefficients: replacing the moduli of coefficients with a common
+marginal law `ν` by their mean does not increase the `Lᵖ` norm of a frozen sum, for `1 ≤ p ≤ ∞`.
+The joint law need not have independent coordinates, and the vector space need not be complete. -/
+theorem eNorm_sum_integral_smul_le {𝕜 E ι : Type*} [RCLike 𝕜]
+    [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] [Fintype ι] {ν : Measure 𝕜}
+    {ρ : Measure (ι → 𝕜)} [IsProbabilityMeasure ρ]
+    (hρ : ∀ i, MeasurePreserving (Function.eval i) ρ ν)
+    {p : ℝ≥0∞} (hp : 1 ≤ p) (x : ι → E) :
+    ‖∑ i, ((∫ z, ‖z‖ ∂ν : ℝ) : 𝕜) • x i‖ₑ ≤
+      eLpNorm (fun z : ι → 𝕜 ↦ ∑ i, (‖z i‖ : 𝕜) • x i) p ρ := by
+  by_cases hν₁ : Integrable (fun z : 𝕜 ↦ ‖z‖) ν
+  swap
+  · simp [integral_undef hν₁]
+  have hw (i : ι) : Integrable (fun z : ι → 𝕜 ↦ ‖z i‖) ρ :=
+    (hρ i).integrable_comp_of_integrable hν₁
+  have hFm : AEStronglyMeasurable (fun z : ι → 𝕜 ↦ ∑ i, (‖z i‖ : 𝕜) • x i) ρ :=
+    Finset.aestronglyMeasurable_fun_sum _ fun i _ ↦ (hw i).ofReal.1.smul_const (x i)
+  have hF : Integrable (fun z : ι → 𝕜 ↦ ‖∑ i, (‖z i‖ : 𝕜) • x i‖) ρ :=
+    (integrable_finsetSum Finset.univ fun i _ ↦ (hw i).mul_const ‖x i‖).mono' hFm.norm <|
+      ae_of_all _ fun z ↦ by
+        rw [norm_norm]
+        exact (norm_sum_le _ _).trans_eq <| by simp [norm_smul]
+  have hmarg (i : ι) : ∫ z, ‖z i‖ ∂ρ = ∫ z, ‖z‖ ∂ν := by
+    rw [← (hρ i).map_eq, integral_map (hρ i).measurable.aemeasurable (by fun_prop)]
+  have h := norm_sum_integral_smul_le_integral_norm (fun i ↦ (hw i).ofReal (𝕜 := 𝕜)) x
+  simp_rw [integral_ofReal, hmarg] at h
+  refine le_trans ?_ (eLpNorm_le_eLpNorm_of_exponent_le hp)
+  rw [eLpNorm_one_eq_lintegral_eNorm hFm, ← ofReal_norm,
+    ← lintegral_congr fun _ ↦ ofReal_norm _,
+    ← ofReal_integral_eq_lintegral_ofReal hF (ae_of_all _ fun _ ↦ norm_nonneg _)]
+  exact ENNReal.ofReal_le_ofReal h
+
+end TauCeti

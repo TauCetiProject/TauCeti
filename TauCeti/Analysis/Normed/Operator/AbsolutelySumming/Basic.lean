@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Normed.Lp.Weak
+public import TauCeti.Analysis.Normed.Lp.Weak.Basic
 public import TauCeti.Analysis.OperatorIdeal.Carrier
 public import Mathlib.Topology.Algebra.SeparationQuotient.Basic
 public import Mathlib.Topology.Semicontinuity.Basic
