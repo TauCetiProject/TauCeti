@@ -574,6 +574,15 @@ theorem preferredFramedBoundaryTorus_basis_one (h : IsSolidTorusNeighborhood f �
       h.framedBoundaryTorus.basis 1 - h.framingNumber h₁ h₂ • h.framedBoundaryTorus.basis 0 := by
   rw [FramedBoundaryTorus.shiftLongitudeBasis_one, neg_zsmul, sub_eq_add_neg]
 
+/-- The neighbourhood longitude has coefficient equal to the framing number in the preferred
+framing. This evaluates the coefficient independently of any chosen Dehn filling. -/
+@[simp]
+theorem value_preferredFramedBoundaryTorus_longitude (h : IsSolidTorusNeighborhood f Φ) :
+    (h.preferredFramedBoundaryTorus h₁ h₂).value h.framedBoundaryTorus.longitude =
+      ((h.framingNumber h₁ h₂ : ℚ) : OnePoint ℚ) := by
+  rw [FramedBoundaryTorus.value_shiftLongitude, FramedBoundaryTorus.value_longitude]
+  simp
+
 /-- **In the preferred framing a class goes to its meridian coordinate.** A class of the boundary
 torus is homologous in the knot complement to its `μ`-coordinate in the preferred framing times
 the meridian. -/
