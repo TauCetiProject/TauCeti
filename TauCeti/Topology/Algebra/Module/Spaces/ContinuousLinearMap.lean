@@ -114,9 +114,8 @@ theorem piDomainEquivL_apply (f : (∀ i, E i) →L[𝕜] G) (i : ι) (x : E i) 
 @[simp]
 theorem piDomainEquivL_symm_apply (g : ∀ i, E i →L[𝕜] G) (x : ∀ i, E i) :
     (piDomainEquivL S 𝕜 E G).symm g x = ∑ i, g i (x i) := by
-  change (∑ i, (ContinuousLinearMap.precomp G (.proj i)).comp (.proj i) :
-    (∀ i, E i →L[𝕜] G) →L[𝕜] (∀ i, E i) →L[𝕜] G) g x = _
-  simp
+  obtain ⟨f, rfl⟩ := (piDomainEquivL S 𝕜 E G).surjective g
+  simpa using (ContinuousLinearMap.sum_comp_single (L := f) (v := x)).symm
 
 end Pi
 
