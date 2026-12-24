@@ -280,12 +280,6 @@ theorem IsMaassForm.fourierCoefficientAt_const_smul [NeZero N] (hf : IsMaassForm
 
 /-! ### The expansion -/
 
-/-- At a regular cusp the integers are allowed frequencies. -/
-private theorem cexp_two_pi_mul_I_mul_intCast_eq_cuspMultiplier (hσ : IsRegularCusp χ σ) (n : ℤ) :
-    cexp (2 * π * I * ((n : ℝ) : ℂ)) = cuspMultiplier χ σ := by
-  rw [(isRegularCusp_iff χ σ).mp hσ, ofReal_intCast]
-  exact exp_two_pi_mul_I_mul_eq_one_iff.mpr ⟨n, rfl⟩
-
 open scoped Classical in
 /-- **The Fourier–Whittaker expansion of a Maass form at any cusp**: for
 `e(ν) = cuspMultiplier χ σ`,
@@ -339,7 +333,7 @@ theorem IsMaassForm.hasSum_fourierCoefficientAt_of_isRegularCusp [NeZero N]
         cexp (2 * π * I * n * x / cuspWidthGamma0 N σ))
       (f (σ • pt x y) - constantTerm N σ f y) := by
   have h := hf.hasSum_fourierCoefficientAt (ν := 0)
-    (by simpa using cexp_two_pi_mul_I_mul_intCast_eq_cuspMultiplier hσ 0) x hy
+    (by simpa using hσ.exp_two_pi_mul_I_mul_intCast_eq_cuspMultiplier 0) x hy
   rw [ite_eq_left hσ] at h
   simpa using h
 
@@ -393,7 +387,7 @@ theorem IsMaassForm.tendsto_fourierCoefficient [NeZero N] (hf : IsMaassForm N χ
       atTop (𝓝 (fourierCoefficient f n)) := by
   simpa only [fourierCoefficientAt_one, fourierModeAt_one, cuspWidthGamma0_one, Nat.cast_one,
     div_one, ofReal_intCast] using hf.tendsto_fourierCoefficientAt
-      (cexp_two_pi_mul_I_mul_intCast_eq_cuspMultiplier (isRegularCusp_one_right χ) n)
+      ((isRegularCusp_one_right χ).exp_two_pi_mul_I_mul_intCast_eq_cuspMultiplier n)
 
 /-- **The modes at `∞` of a Maass form are Whittaker functions**: for an integer `n ≠ 0`, the mode
 of frequency `n` at `∞` of a Maass form of eigenvalue `λ` is `g_n(y) = 2 a(n) √y K_μ(2π|n|y)`,
@@ -403,7 +397,7 @@ theorem IsMaassForm.fourierModeAt_one_eq [NeZero N] (hf : IsMaassForm N χ lam f
     fourierModeAt N 1 f n y = 2 * fourierCoefficient f n * √y *
       positiveAxisBesselK (besselOrder lam) (2 * π * |(n : ℝ)| * y) := by
   simpa using hf.fourierModeAt_eq
-    (cexp_two_pi_mul_I_mul_intCast_eq_cuspMultiplier (isRegularCusp_one_right χ) n)
+    ((isRegularCusp_one_right χ).exp_two_pi_mul_I_mul_intCast_eq_cuspMultiplier n)
     (Int.cast_ne_zero.mpr hn) hy
 
 /-- **Uniqueness of the coefficient at `∞`**: if the mode of frequency `n ≠ 0` at `∞` is
@@ -432,7 +426,7 @@ theorem IsMaassForm.fourierCoefficient_add [NeZero N] {M : ℕ} [NeZero M]
 theorem IsMaassForm.fourierCoefficient_const_smul [NeZero N] (hf : IsMaassForm N χ lam f) (c : ℂ)
     (n : ℤ) : fourierCoefficient (c • f) n = c * fourierCoefficient f n := by
   simpa using hf.fourierCoefficientAt_const_smul c
-    (cexp_two_pi_mul_I_mul_intCast_eq_cuspMultiplier (isRegularCusp_one_right χ) n)
+    ((isRegularCusp_one_right χ).exp_two_pi_mul_I_mul_intCast_eq_cuspMultiplier n)
 
 /-- **The Fourier–Whittaker expansion of a Maass form at `∞`**, with constant term `c`:
 `f(x + iy) - c(y) = 2 √y ∑_{n ∈ ℤ} a(n) K_μ(2π|n|y) e(nx)`. The summand at `n = 0` is `0`. -/
