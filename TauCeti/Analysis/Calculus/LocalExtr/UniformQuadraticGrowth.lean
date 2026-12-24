@@ -42,8 +42,10 @@ second-order characterisation of strong convexity on an open convex set,
   space.
 * `ContDiffAt.exists_eventually_strongConvexOn_ball_of_fderiv_fderiv_pos`: the same from a
   positive definite Hessian, in finite dimension.
-* `ContDiffAt.exists_eventually_quadratic_growth_of_fderiv_fderiv_pos`: uniform quadratic growth
-  at the critical points of the nearby slices.
+* `ContDiffAt.exists_eventually_quadratic_growth_of_mul_norm_sq_le`: uniform quadratic growth
+  at the critical points of the nearby slices from a coercive Hessian, in any real normed space.
+* `ContDiffAt.exists_eventually_quadratic_growth_of_fderiv_fderiv_pos`: the same from a positive
+  definite Hessian, in finite dimension.
 
 ## References
 
@@ -127,24 +129,41 @@ theorem exists_eventually_strongConvexOn_ball_of_fderiv_fderiv_pos [FiniteDimens
     hg.exists_eventually_strongConvexOn_ball_of_mul_norm_sq_le (half_lt_self hc) (hle () rfl)
   exact ⟨c / 2, half_pos hc, δ, hδ, h⟩
 
-/-- **Uniform quadratic growth at nearby critical points.** Let `W` be finite-dimensional,
-`g : Λ × W → ℝ` be `C²` at `(l₀, w₀)`, and the Hessian of the slice `w ↦ g (l₀, w)` at `w₀` be
-positive definite. Then there are `σ > 0` and `δ > 0` such that for every `l` near `l₀`, every
-critical point `w` of `g (l, ·)` in the ball of radius `δ` around `w₀` satisfies
-`g (l, w) + σ ‖v - w‖² ≤ g (l, v)` for every `v` in that ball. In particular each such `w` is a
-strict local minimizer of `g (l, ·)`. -/
-theorem exists_eventually_quadratic_growth_of_fderiv_fderiv_pos [FiniteDimensional ℝ W]
-    (hg : ContDiffAt ℝ 2 g (l₀, w₀))
-    (hpos : ∀ v, v ≠ 0 → 0 < fderiv ℝ (fderiv ℝ fun w ↦ g (l₀, w)) w₀ v v) :
-    ∃ σ > 0, ∃ δ > 0, ∀ᶠ l in 𝓝 l₀, ∀ w ∈ ball w₀ δ, fderiv ℝ (fun v ↦ g (l, v)) w = 0 →
+/-- **Uniform quadratic growth at nearby critical points.** Let `g : Λ × W → ℝ` be `C²` at
+`(l₀, w₀)`, and let the Hessian of the slice `w ↦ g (l₀, w)` at `w₀` satisfy
+`c ‖v‖² ≤ D²(g (l₀, ·))(w₀)(v, v)`. Then for every `σ < c / 2` there is `δ > 0` such that for
+every `l` near `l₀`, every critical point `w` of `g (l, ·)` in the ball of radius `δ` around `w₀`
+satisfies `g (l, w) + σ ‖v - w‖² ≤ g (l, v)` for every `v` in that ball. -/
+theorem exists_eventually_quadratic_growth_of_mul_norm_sq_le
+    (hg : ContDiffAt ℝ 2 g (l₀, w₀)) {c σ : ℝ} (hσ : σ < c / 2)
+    (hc : ∀ v, c * ‖v‖ ^ 2 ≤ fderiv ℝ (fderiv ℝ fun w ↦ g (l₀, w)) w₀ v v) :
+    ∃ δ > 0, ∀ᶠ l in 𝓝 l₀, ∀ w ∈ ball w₀ δ, fderiv ℝ (fun v ↦ g (l, v)) w = 0 →
       ∀ v ∈ ball w₀ δ, g (l, w) + σ * ‖v - w‖ ^ 2 ≤ g (l, v) := by
-  obtain ⟨m, hm, δ, hδ, h⟩ := hg.exists_eventually_strongConvexOn_ball_of_fderiv_fderiv_pos hpos
-  refine ⟨m / 2, half_pos hm, δ, hδ, h.mono fun l hl w hw hcrit v hv ↦ ?_⟩
+  obtain ⟨δ, hδ, h⟩ :=
+    hg.exists_eventually_strongConvexOn_ball_of_mul_norm_sq_le (m := 2 * σ) (by linarith) hc
+  refine ⟨δ, hδ, h.mono fun l hl w hw hcrit v hv ↦ ?_⟩
   -- The first-order inequality of strong convexity, with zero derivative at `w`.
   have hd : HasFDerivWithinAt (fun v ↦ g (l, v)) (0 : W →L[ℝ] ℝ) (ball w₀ δ) w := by
     rw [← hcrit]
     exact ((hl.1.differentiableOn (by norm_num)).differentiableAt
       (isOpen_ball.mem_nhds hw)).hasFDerivAt.hasFDerivWithinAt
   simpa using hl.2.add_add_le_of_hasFDerivWithinAt hw hv hd
+
+/-- **Uniform quadratic growth at nearby critical points, finite-dimensional form.** Let `W` be
+finite-dimensional, `g : Λ × W → ℝ` be `C²` at `(l₀, w₀)`, and the Hessian of the slice
+`w ↦ g (l₀, w)` at `w₀` be positive definite. Then there are `σ > 0` and `δ > 0` such that for
+every `l` near `l₀`, every critical point `w` of `g (l, ·)` in the ball of radius `δ` around `w₀`
+satisfies `g (l, w) + σ ‖v - w‖² ≤ g (l, v)` for every `v` in that ball. In particular each such
+`w` is a strict local minimizer of `g (l, ·)`. -/
+theorem exists_eventually_quadratic_growth_of_fderiv_fderiv_pos [FiniteDimensional ℝ W]
+    (hg : ContDiffAt ℝ 2 g (l₀, w₀))
+    (hpos : ∀ v, v ≠ 0 → 0 < fderiv ℝ (fderiv ℝ fun w ↦ g (l₀, w)) w₀ v v) :
+    ∃ σ > 0, ∃ δ > 0, ∀ᶠ l in 𝓝 l₀, ∀ w ∈ ball w₀ δ, fderiv ℝ (fun v ↦ g (l, v)) w = 0 →
+      ∀ v ∈ ball w₀ δ, g (l, w) + σ * ‖v - w‖ ^ 2 ≤ g (l, v) := by
+  -- In finite dimension, positivity on the compact unit sphere makes the Hessian coercive.
+  obtain ⟨c, hc, hle⟩ := (isCompact_singleton (x := ())).exists_pos_forall_mul_norm_sq_le
+    (b := fun _ ↦ fderiv ℝ (fderiv ℝ fun w ↦ g (l₀, w)) w₀) continuousOn_const fun _ _ ↦ hpos
+  exact ⟨c / 4, by positivity,
+    hg.exists_eventually_quadratic_growth_of_mul_norm_sq_le (by linarith) (hle () rfl)⟩
 
 end ContDiffAt
