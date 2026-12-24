@@ -135,8 +135,8 @@ theorem dirichletFormH1L0_self_eq_zero_iff_of_hasAdjointH2Regularity {Creg : ℝ
     (u : W1p0 volume Ω 2) : dirichletFormH1L0 Ω u u = 0 ↔ u = 0 := by
   refine ⟨fun hgrad ↦ ?_, fun h ↦ by simp [h]⟩
   obtain ⟨z, hz, -⟩ := hasAdjointH2Regularity_iff.1 hreg (W1p0.valueL u)
-  have hzu := (isWeakSolutionDirichlet_iff_inner _ z).1 hz u
-  simp only [Matrix.transpose_one, energyFormH1_one_zero_zero_eq_inner] at hzu
+  simp only [Matrix.transpose_one] at hz
+  have hzu := hz.inner_gradient_eq u
   rw [dirichletFormH1L0_self, sq_eq_zero_iff, norm_eq_zero] at hgrad
   rw [hgrad, inner_zero_right, W1p0.valueL_apply, eq_comm, inner_self_eq_zero] at hzu
   exact W1p0.valueL_injective (by rw [W1p0.valueL_apply, hzu, map_zero])
