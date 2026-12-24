@@ -325,7 +325,7 @@ theorem natTrans_ext_of_simpleClasses {C : Type u} [Category.{v} C] [Abelian C]
 section NatIsoOfSimpleClasses
 
 variable {k : Type*} [CommSemiring k]
-variable {C : Type u} [Category.{v} C] [Abelian C] [Linear k C] [HasFiniteBiproducts C]
+variable {C : Type u} [Category.{v} C] [Preadditive C] [Linear k C] [HasFiniteBiproducts C]
 variable {D : Type u'} [Category.{v'} D] [Preadditive D] [Linear k D]
 variable {F G : C ⥤ D} [F.Additive] [F.Linear k] [G.Additive] [G.Linear k]
 variable (hS : IsSplitSimpleFamily k (fun S : SimpleClasses C ↦ S.repr))

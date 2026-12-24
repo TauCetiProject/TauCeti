@@ -420,6 +420,26 @@ theorem doubleDualTrace_scalar_ne_zero (X : C) [Simple X] [RightRigidCategory C]
 
 end Simple
 
+section RightDualComparison
+
+variable (k : Type*) [Field k] [IsAlgClosed k]
+variable [Preadditive C] [MonoidalPreadditive C] [Linear k C] [MonoidalLinear k C]
+  [RightRigidCategory C] [HasKernels C]
+
+/-- Every double-dual comparison on a simple right dual has the same squared norm as
+any comparison on the original simple object. -/
+theorem squaredNorm_rightDual_comparison (X : C) [Simple X]
+    [FiniteDimensional k (X ⟶ X)]
+    (a : X ≅ (Xᘁ : C)ᘁ) (b : (Xᘁ : C) ≅ ((Xᘁ : C)ᘁ : C)ᘁ) :
+    squaredNorm b = squaredNorm a := by
+  calc
+    squaredNorm b = squaredNorm a.symm.rightAdjointMate :=
+      squaredNorm_congr k (surjective_algebraMap_end_left_iff_right.1
+        (bijective_algebraMap_end_of_simple k X).2) _ _
+    _ = squaredNorm a := squaredNorm_rightAdjointMate_symm a
+
+end RightDualComparison
+
 section Normalized
 
 variable (k : Type*) [Field k] [IsAlgClosed k]
@@ -515,20 +535,6 @@ theorem coevaluation_comp_normalizedExactPairing_evaluation (X : C) [Simple X]
   rw [normalizedExactPairing_evaluation, squaredNorm_def,
     doubleDualTrace_rightAdjointMate_normalizedDoubleDualIso_inv, Category.comp_id,
     doubleDualTrace_def]
-
-include k in
-omit [IsFiniteSemisimpleCategory C] [Simple (𝟙_ C)]
-  [FiniteDimensional k (𝟙_ C ⟶ 𝟙_ C)] in
-/-- Every double-dual comparison on a simple right dual has the same squared norm as
-any comparison on the original simple object. -/
-theorem squaredNorm_rightDual_comparison (X : C) [Simple X]
-    [FiniteDimensional k (X ⟶ X)]
-    (a : X ≅ (Xᘁ : C)ᘁ) (b : (Xᘁ : C) ≅ ((Xᘁ : C)ᘁ : C)ᘁ) :
-    squaredNorm b = squaredNorm a := by
-  calc
-    squaredNorm b = squaredNorm a.symm.rightAdjointMate :=
-      squaredNorm_congr k (bijective_algebraMap_end_of_simple k (Xᘁ : C)).2 _ _
-    _ = squaredNorm a := squaredNorm_rightAdjointMate_symm a
 
 /-- Normalized comparisons on a simple object and its right dual have the same squared norm. -/
 @[simp] theorem squaredNorm_normalizedDoubleDualIso_rightDual (X : C) [Simple X]
