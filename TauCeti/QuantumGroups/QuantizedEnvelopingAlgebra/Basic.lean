@@ -57,7 +57,8 @@ The quotient is defined for every `q : K` (forcing `Eᵢ = Fᵢ = 0` at `q = 0`)
   universal property and generator induction; `GeneratorTuple` extends the tuples of the algebra
   without Serre relations by the vanishing of `J` in both halves.
 * `Submodule.smul_mem_of_quantizedEnvelopingAlgebra_generators`: a subspace of a module that is
-  stable under the generators is stable under the algebra.
+  stable under the generators is stable under the algebra. For the span of a set `s` it is enough
+  that they map `s` into the span: `TauCeti.QuantizedEnvelopingAlgebra.smul_mem_span_of_generators`.
 * `TauCeti.QuantizedEnvelopingAlgebra.ofWithoutSerre`: the quotient map from the algebra without
   Serre relations, `TauCeti.QuantizedEnvelopingAlgebra.WithoutSerre`, through which the torus and
   mixed relations and the toral commutation rules are transported.
@@ -851,7 +852,7 @@ theorem _root_.Submodule.smul_mem_of_quantizedEnvelopingAlgebra_generators (W : 
 
 /-- The `K`-span of a set `s` in a `QuantizedEnvelopingAlgebra D q`-module is stable under every
 element of `QuantizedEnvelopingAlgebra D q` if all `e i`, `f i` and `k y` map `s` into it. -/
-theorem _root_.Submodule.smul_mem_span_of_quantizedEnvelopingAlgebra_generators {s : Set M}
+theorem smul_mem_span_of_generators {s : Set M}
     (he : ∀ i, ∀ x ∈ s, e D q i • x ∈ Submodule.span K s)
     (hf : ∀ i, ∀ x ∈ s, f D q i • x ∈ Submodule.span K s)
     (hk : ∀ y, ∀ x ∈ s, k D q y • x ∈ Submodule.span K s) (u : QuantizedEnvelopingAlgebra D q)

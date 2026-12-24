@@ -46,6 +46,11 @@ statements that need it introduce it with `let`.
 * `TauCeti.QuantumPlane.isSimpleModule_homogeneousSubmodule_iff`: it is simple if and only if
   `[n]_t! ≠ 0`.
 
+The proof that the module is simple when `[n]_t! ≠ 0` follows that for the ladder modules of
+`U_q(sl₂)` in `TauCeti.QuantumGroups.UqSl2.LadderModule.Basic`
+(`TauCeti.UqSl2.LadderModule.isSimpleModule`): a power of `E` sends a nonzero vector to a nonzero
+multiple of `x^n`, and the powers of `F` recover every monomial from `x^n`.
+
 ## References
 
 * C. Kassel, *Quantum Groups*, Graduate Texts in Mathematics 155, Chapter VII, Section 3.
@@ -85,7 +90,7 @@ theorem action_mem_homogeneousSubmodule {n : ℕ} (u : QuantizedEnvelopingAlgebr
     Submodule.smul_mem _ c ((basis _).self_mem_span_image.mpr (Set.mem_ofPred.mpr hp))
   rw [homogeneousSubmodule_eq_span] at ha ⊢
   rw [← hsmul]
-  refine Submodule.smul_mem_span_of_quantizedEnvelopingAlgebra_generators ?_ ?_ ?_ u ha
+  refine smul_mem_span_of_generators ?_ ?_ ?_ u ha
   · rintro l _ ⟨⟨j, k⟩, hjk, rfl⟩
     rw [Set.mem_ofPred_eq] at hjk
     rw [hsmul, datumModuleAlgebra_e_basis]
@@ -293,7 +298,7 @@ private theorem homogeneousAction_mem_span {s : ℕ} (hsn : s ≤ n)
         Submodule.span K (homogeneousBasis _ n '' {j | (j : ℕ) ≤ n - s}) :=
     Submodule.smul_mem _ c ((homogeneousBasis _ n).self_mem_span_image.mpr (Set.mem_ofPred.mpr hj))
   rw [← homogeneousModule_smul]
-  refine Submodule.smul_mem_span_of_quantizedEnvelopingAlgebra_generators ?_ ?_ ?_ u ha
+  refine smul_mem_span_of_generators ?_ ?_ ?_ u ha
   · rintro l _ ⟨j, hj, rfl⟩
     rw [Set.mem_ofPred_eq] at hj
     rw [homogeneousModule_smul, homogeneousAction_e_basis]
@@ -354,6 +359,7 @@ theorem isSimpleModule_homogeneousSubmodule_iff :
     refine { eq_bot_or_eq_top := fun S => or_iff_not_imp_left.mpr fun h => ?_ }
     have hS : ∀ u, ∀ a ∈ S.restrictScalars K, homogeneousAction hq hω n u a ∈
         S.restrictScalars K := fun u a ha => by
+      rw [Submodule.restrictScalars_mem] at ha ⊢
       rw [← homogeneousModule_smul]
       exact S.smul_mem u ha
     exact (Submodule.restrictScalars_eq_top_iff K _ _).mp <|
@@ -386,7 +392,7 @@ theorem ofIrreducibleIntegrable_highestVector :
     ofIrreducibleIntegrable hq hω n (highestVector D q (n • ω)) = homogeneousBasis _ n 0 := by
   intro _
   have _ := isScalarTower_homogeneousModule hq hω (n := n)
-  exact IrreducibleIntegrable.lift_highestVector (D := D) (q := q) _ _ _ _
+  rw [ofIrreducibleIntegrable, IrreducibleIntegrable.lift_highestVector]
 
 /-- When `[n]! ≠ 0`, the map from `V(nω)` to the degree-`n` part is bijective. -/
 theorem ofIrreducibleIntegrable_bijective (hn : quantumFactorial (q ^ D.symmetrizer i) n ≠ 0) :
@@ -399,9 +405,11 @@ theorem ofIrreducibleIntegrable_bijective (hn : quantumFactorial (q ^ D.symmetri
     rw [← LinearMap.range_eq_top, ← Submodule.restrictScalars_eq_top_iff K]
     exact eq_top_of_basis_zero_mem hq hω hn
       (fun u a ha => by
+        rw [Submodule.restrictScalars_mem] at ha ⊢
         rw [← homogeneousModule_smul]
         exact (LinearMap.range (ofIrreducibleIntegrable hq hω n)).smul_mem u ha)
-      ⟨_, ofIrreducibleIntegrable_highestVector hq hω⟩
+      ((Submodule.restrictScalars_mem K _ _).mpr <|
+        LinearMap.mem_range.mpr ⟨_, ofIrreducibleIntegrable_highestVector hq hω⟩)
   -- `V(nω)` has dimension at most `n + 1`, since the vectors `F^j u` with `0 ≤ j ≤ n` span it.
   have hspan := span_f_pow_smul_highestVector_eq_top_of_subsingleton (D := D) (q := q)
     (show D.coweight (n • ω) i = n by rw [D.coweight_nsmul, hω, nsmul_one])
@@ -409,8 +417,8 @@ theorem ofIrreducibleIntegrable_bijective (hn : quantumFactorial (q ^ D.symmetri
     .of_fg_top (hspan ▸ Submodule.fg_span (Set.finite_range _))
   have hle : finrank K (IrreducibleIntegrable D q (n • ω)) ≤ n + 1 := by
     simpa using finrank_le_of_span_eq_top hspan
-  exact OrzechProperty.bijective_of_surjective_of_finrank_le
-    ((ofIrreducibleIntegrable hq hω n).restrictScalars K) hsurj
+  rw [← LinearMap.coe_restrictScalars K] at hsurj ⊢
+  exact OrzechProperty.bijective_of_surjective_of_finrank_le _ hsurj
     (hle.trans_eq (finrank_homogeneousSubmodule _ n).symm)
 
 /-- When `[n]! ≠ 0`, in particular for generic `q`, the degree-`n` part of the quantum plane is the
@@ -428,7 +436,8 @@ def irreducibleIntegrableEquiv (hn : quantumFactorial (q ^ D.symmetrizer i) n �
 theorem irreducibleIntegrableEquiv_apply (hn : quantumFactorial (q ^ D.symmetrizer i) n ≠ 0)
     (a : IrreducibleIntegrable D q (n • ω)) :
     let _ := homogeneousModule hq hω n
-    irreducibleIntegrableEquiv hq hω hn a = ofIrreducibleIntegrable hq hω n a :=
-  (rfl)
+    irreducibleIntegrableEquiv hq hω hn a = ofIrreducibleIntegrable hq hω n a := by
+  intro _
+  rw [irreducibleIntegrableEquiv, LinearEquiv.ofBijective_apply]
 
 end TauCeti.QuantumPlane
