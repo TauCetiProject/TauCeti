@@ -42,19 +42,12 @@ theorem abelJacobiMapToPicZeroFppf_app_injective {K : Type u} [Field K]
     (ξ : Spec (.of K) ⟶ S)
     (hg : Nontrivial (Scheme.Modules.Cohomology (InvertibleSheaf.trivial (pullback ξ f)).obj 1)) :
     Function.Injective ((abelJacobiMapToPicZeroFppf f hx₀).app (op (Over.mk ξ))) := by
-  have : Smooth f := SmoothOfRelativeDimension.smooth 1 f
   let T := op (Over.mk ξ)
-  have hinj : Function.Injective ((relativePicardDegreeZeroToFppfSheaf f).app T) := by
-    intro c d h
-    apply (AddCommGrpCat.mono_iff_injective ((relativePicardDegreeZeroAddPresheafι f).app T)).mp
-      inferInstance
-    apply relativePicardToFppfSheaf_app_injective f ξ
-    simpa only [relativePicardDegreeZeroFppfSheafι_hom_app_toFppfSheaf f (T := T)] using
-      congrArg ((relativePicardDegreeZeroFppfSheafι f).hom.app T) h
   intro x y h
   apply abelJacobiMap_app_injective_of_nontrivial_cohomology f hx₀ ξ hg
   rw [abelJacobiMapToPicZeroFppf_app_apply, abelJacobiMapToPicZeroFppf_app_apply] at h
-  have h' := (relativePicardDegreeZeroAddPresheafAddEquiv f T).injective (hinj h)
+  have h' := (relativePicardDegreeZeroAddPresheafAddEquiv f T).injective
+    (relativePicardDegreeZeroToFppfSheaf_app_injective f ξ h)
   have h'' := congrArg (fun a ↦ (relativePicardDegreeZeroFunctorι f).app T
     (Additive.toMul a)) h'
   have hx := abelJacobiMapToPicZero_app_apply_val f hx₀ (T := op (Over.mk ξ)) x

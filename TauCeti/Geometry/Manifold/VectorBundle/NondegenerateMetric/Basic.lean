@@ -127,6 +127,16 @@ theorem mdifferentiableAt_apply (g : ContMDiffNondegenerateMetric (I := I) (M :=
   have h := (g.contMDiff.mdifferentiable hk).mdifferentiableAt.clm_bundle_apply₂ hY hZ
   simpa [mdifferentiableAt_section_iff] using h
 
+/-- Pairing two `C^n` vector fields with a metric of class `C^k`, `n ≤ k`, gives a `C^n`
+function. -/
+theorem contMDiffAt_apply (g : ContMDiffNondegenerateMetric (I := I) (M := M) k) {n : ℕ∞ω}
+    (hn : n ≤ k) {Y Z : Π x : M, TangentSpace I x} {x : M}
+    (hY : CMDiffAt n (T% Y) x) (hZ : CMDiffAt n (T% Z) x) :
+    CMDiffAt n (fun y ↦ g y (Y y) (Z y)) x := by
+  have h := ContMDiffAt.clm_bundle_apply₂ (F₃ := ℝ) (E₃ := Bundle.Trivial M ℝ) (b := id)
+    (g.contMDiff.contMDiffAt.of_le hn) hY hZ
+  simpa [contMDiffAt_section_iff] using h
+
 /-- Pairing two sections of the tangent bundle along a map `F`, continuous at a point within a set,
 with a nondegenerate metric of any class `C^k`, continuous metrics included, gives a function
 continuous there. -/

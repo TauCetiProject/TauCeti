@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Extension
 public import TauCeti.NumberTheory.LocalField.Tame.Monodromy
 import Mathlib.Algebra.CharZero.Infinite
 import Mathlib.Topology.Algebra.Group.Matrix
+import TauCeti.Topology.Algebra.Group.LocallyConstant
 
 /-!
 # The unipotent tame parameter of `GL₂`
@@ -160,13 +161,8 @@ theorem not_isOpen_ker_tameUnipotentParameter_comp_inertiaToWeil (hc : c ≠ 0) 
   -- Otherwise the compact group `I_K` has a finite image.
   have : CompactSpace (inertiaSubgroup K) :=
     isCompact_iff_compactSpace.1 (isClosed_inertiaSubgroup K).isCompact
-  have := Subgroup.quotient_finite_of_isOpen _ hopen
-  have := Finite.of_equiv _ (QuotientGroup.quotientKerEquivRange
-    ((tameUnipotentParameter hℓ e c hf).toMonoidHom.comp (inertiaToWeil K))).toEquiv
-  have hfin := Set.toFinite (((tameUnipotentParameter hℓ e c hf).toMonoidHom.comp
-    (inertiaToWeil K)).range : Set (GL (Fin 2) ℚ_[ℓ]))
-  rw [MonoidHom.coe_range] at hfin
-  exact infinite_range_tameUnipotentParameter_comp_inertiaToWeil hℓ e hf hc hfin
+  exact infinite_range_tameUnipotentParameter_comp_inertiaToWeil hℓ e hf hc
+    (by simpa [Function.comp_def] using MonoidHom.finite_range_of_isOpen_ker _ hopen)
 
 /-- **The unipotent tame parameter is not continuous for the discrete topology** of `GL₂(ℚ_ℓ)`, for
 `c ≠ 0`. -/

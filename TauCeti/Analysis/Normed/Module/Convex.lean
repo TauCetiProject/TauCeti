@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Module.Convex
 public import Mathlib.Topology.Algebra.Module.Basic
 import Mathlib.Analysis.Normed.Affine.AddTorsor
+import Mathlib.Analysis.Normed.Module.Ball.Pointwise
 import TauCeti.Analysis.Convex.Topology
 
 /-!
@@ -42,6 +43,10 @@ and ratio `r / R`, for `‖z - x‖ + ρ ≤ R` and `0 ≤ r ≤ R`, sends `ball
 `interior s ∩ ball x r` (`Convex.ball_add_smul_sub_subset_interior_inter_ball`), and when `x` is
 not interior the homothety with the opposite ratio sends it into `sᶜ ∩ ball x r`
 (`Convex.ball_sub_smul_sub_subset_compl_inter_ball`).
+
+For a convex set `C` containing `ball 0 w`, `w > 0`, its open `h`-thickening is contained in
+`(1 + h / w) • C` (`Convex.thickening_subset_smul`). Its closed `h`-thickening is contained in
+`(1 + h' / w) • C` whenever `h' > max h 0` (`Convex.cthickening_subset_smul`).
 
 Similarly, in a proper real normed space, if a set `Ω` is star-convex about every point of
 `Metric.ball x₀ ρ`, then for every strictly smaller radius `r < ρ` and every `x ∈ Ω`, the closed
@@ -394,3 +399,29 @@ theorem ball_sdiff_singleton_ne_closedBall (c : E) (hr : 0 < r) (c' : E) (r' : �
   fun h => not_convex_ball_sdiff_singleton c hr (h ▸ convex_closedBall c' r')
 
 end TauCeti
+
+open Metric Set in
+open scoped Pointwise in
+/-- A convex set containing the ball of radius `w > 0` about the origin contains its open
+`h`-thickening after dilation by `1 + h / w`. -/
+theorem Convex.thickening_subset_smul {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
+    {C : Set E} {w : ℝ} (hC : Convex ℝ C) (hw : 0 < w) (hball : ball (0 : E) w ⊆ C)
+    (h : ℝ) : Metric.thickening h C ⊆ (1 + h / w) • C := by
+  rcases le_or_gt h 0 with hh | hh
+  · simp [thickening_of_nonpos hh]
+  rw [← add_ball_zero, hC.add_smul zero_le_one (div_nonneg hh.le hw.le), one_smul]
+  have hball_eq : (h / w) • ball (0 : E) w = ball 0 h := by
+    rw [smul_ball (div_pos hh hw).ne', smul_zero, Real.norm_of_nonneg (by positivity),
+      div_mul_cancel₀ _ hw.ne']
+  rw [← hball_eq]
+  exact add_subset_add Subset.rfl (smul_set_mono hball)
+
+open Metric Set in
+open scoped Pointwise in
+/-- A convex set containing the ball of radius `w > 0` about the origin contains its closed
+`h`-thickening after dilation by `1 + h' / w`, whenever `h' > 0` and `h' > h`. -/
+theorem Convex.cthickening_subset_smul {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
+    {C : Set E} {w : ℝ} (hC : Convex ℝ C) (hw : 0 < w) (hball : ball (0 : E) w ⊆ C)
+    {h h' : ℝ} (hh'pos : 0 < h') (hh' : h < h') : Metric.cthickening h C ⊆ (1 + h' / w) • C :=
+  (cthickening_subset_thickening' hh'pos hh' C).trans
+    (hC.thickening_subset_smul hw hball h')

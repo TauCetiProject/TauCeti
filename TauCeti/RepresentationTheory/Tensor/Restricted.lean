@@ -33,6 +33,11 @@ smooth (`Representation.isSmooth_restrictedTensor`).
 
 * `Representation.restrictedTensor_tprod`, `Representation.restrictedTensor_ofFinite`: the action on
   pure tensors and on finite stages.
+* `Representation.restrictedTensor_mulSingle_ofFinite`: the action of one factor on a finite stage.
+* `Representation.Equiv.restrictedTensor`: equivalences of the factors matching almost all
+  references induce an equivalence of restricted tensor products, computed on pure tensors and on
+  finite stages by `Representation.Equiv.restrictedTensor_tprod` and
+  `Representation.Equiv.restrictedTensor_ofFinite`.
 * `Representation.isSmooth_restrictedTensor`: smoothness.
 
 ## References
@@ -90,12 +95,66 @@ theorem restrictedTensor_ofFinite (x : Πʳ i, [G i, K i]) {S : Finset ι}
       ofFinite R W w S (PiTensorProduct.map (fun i : S ↦ ρ i (x i)) y) :=
   mapAlmost_ofFinite _ _ hS y
 
+/-- An element of one factor `G j` acts on a stage containing `j` in the slot `j`. -/
+theorem restrictedTensor_mulSingle_ofFinite {S : Finset ι} (j : S) (g : G j)
+    (y : ⨂[R] i : S, W i) :
+    restrictedTensor ρ w hw (RestrictedProduct.mulSingle K (j : ι) g) (ofFinite R W w S y) =
+      ofFinite R W w S
+        (PiTensorProduct.map (Function.update (fun _ ↦ LinearMap.id) j (ρ j g)) y) := by
+  rw [restrictedTensor_ofFinite hw _ fun i hi ↦ ?_]
+  · congr 3
+    funext i
+    obtain rfl | hij := eq_or_ne i j
+    · simp
+    · rw [RestrictedProduct.mulSingle_eq_of_ne _ _ (Subtype.coe_injective.ne hij), map_one,
+        Function.update_of_ne hij, Module.End.one_eq_id]
+  · rw [RestrictedProduct.mulSingle_eq_of_ne _ _ fun h ↦ hi (by rw [h]; exact j.property), map_one,
+      one_apply_eq_self]
+
 /-- A pure tensor is fixed by the elements that fix all its factors. -/
 theorem restrictedTensor_tprod_eq_self {x : Πʳ i, [G i, K i]} {f : ∀ i, W i}
     (hf : {i | f i ≠ w i}.Finite) (hx : ∀ i, ρ i (x i) (f i) = f i) :
     restrictedTensor ρ w hw x (RestrictedTensor.tprod R w f hf) =
       RestrictedTensor.tprod R w f hf := by
   simp only [restrictedTensor_tprod, hx]
+
+section Equiv
+
+variable {W' : ι → Type*} [∀ i, AddCommMonoid (W' i)] [∀ i, Module R (W' i)]
+  {σ : ∀ i, Representation R (G i) (W' i)} {w' : ∀ i, W' i}
+
+/-- **Equivalences of the factors induce an equivalence of restricted tensor products**, if they
+match the references at almost all places. -/
+def Equiv.restrictedTensor (hw' : ∀ᶠ i in cofinite, ∀ g ∈ K i, σ i g (w' i) = w' i)
+    (e : ∀ i, (ρ i).Equiv (σ i)) (he : {i | e i (w i) ≠ w' i}.Finite) :
+    (Representation.restrictedTensor ρ w hw).Equiv (Representation.restrictedTensor σ w' hw') :=
+  .mk ((RestrictedTensor.congr (fun i ↦ (e i).toLinearEquiv) fun _ ↦ rfl).trans
+      (changeRef R (fun i ↦ e i (w i)) w' he)) fun x ↦ hom_ext_tprod fun f hf ↦ by
+    have h (i : ι) (v : W i) : e i (ρ i (x i) v) = σ i (x i) (e i v) :=
+      (e i).toIntertwiningMap.isIntertwining _ _ (x i) v
+    simp [h]
+
+/-- The induced equivalence is computed factorwise on pure tensors. -/
+@[simp]
+theorem Equiv.restrictedTensor_tprod (hw' : ∀ᶠ i in cofinite, ∀ g ∈ K i, σ i g (w' i) = w' i)
+    (e : ∀ i, (ρ i).Equiv (σ i)) (he : {i | e i (w i) ≠ w' i}.Finite) (f : ∀ i, W i)
+    (hf : {i | f i ≠ w i}.Finite) :
+    Equiv.restrictedTensor hw hw' e he (RestrictedTensor.tprod R w f hf) =
+      RestrictedTensor.tprod R w' (fun i ↦ e i (f i))
+        (finite_setOf_map_ne (fun i ↦ (e i).toLinearMap) he hf) := by
+  simp [Equiv.restrictedTensor]
+
+/-- On a stage containing the places where the references do not match, the induced equivalence is
+the tensor map of the factors. -/
+theorem Equiv.restrictedTensor_ofFinite
+    (hw' : ∀ᶠ i in cofinite, ∀ g ∈ K i, σ i g (w' i) = w' i) (e : ∀ i, (ρ i).Equiv (σ i))
+    (he : {i | e i (w i) ≠ w' i}.Finite) {S : Finset ι} (hS : ∀ i ∉ S, e i (w i) = w' i)
+    (y : ⨂[R] i : S, W i) :
+    Equiv.restrictedTensor hw hw' e he (ofFinite R W w S y) =
+      ofFinite R W' w' S (PiTensorProduct.map (fun i : S ↦ (e i).toLinearMap) y) := by
+  simp [Equiv.restrictedTensor, changeRef_ofFinite _ hS]
+
+end Equiv
 
 section Smooth
 
