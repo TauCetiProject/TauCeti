@@ -10,7 +10,7 @@ public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Normed.Module.FiniteDimension
-import TauCeti.Analysis.Normed.Module.FiniteDimension.PointwiseConvergence
+import TauCeti.Analysis.Normed.Operator.FiniteDimensional
 import TauCeti.Topology.VectorBundle.Trivialization
 
 /-!
@@ -124,6 +124,7 @@ section Frame
 variable [CompleteSpace 𝕜] {G : Type*} [NormedAddCommGroup G] [NormedSpace 𝕜 G]
   [FiniteDimensional 𝕜 G]
 
+omit [CompleteSpace 𝕜] in
 /-- The coordinate reading, in the preferred trivialization at the limit point, of linear maps
 `Φ i : G → E (x i)` converging pointwise in the total space converges in operator norm. -/
 private theorem tendsto_continuousLinearMapAt_comp {Φ : ∀ i, G →L[𝕜] E (x i)} {Φ₀ : G →L[𝕜] E x₀}
@@ -131,7 +132,7 @@ private theorem tendsto_continuousLinearMapAt_comp {Φ : ∀ i, G →L[𝕜] E (
       (𝓝 (TotalSpace.mk' F x₀ (Φ₀ v)))) :
     Tendsto (fun i ↦ ((trivializationAt F E x₀).continuousLinearMapAt 𝕜 (x i)).comp (Φ i)) l
       (𝓝 (((trivializationAt F E x₀).continuousLinearMapAt 𝕜 x₀).comp Φ₀)) :=
-  ContinuousLinearMap.tendsto_iff_forall_apply.2 fun v ↦
+  ContinuousLinearMap.tendsto_pointwise_iff_tendsto_of_finiteDimensional.1 fun v ↦
     (((trivializationAt F E x₀).tendsto_mk_nhds_mk_iff 𝕜
       (FiberBundle.mem_baseSet_trivializationAt F E x₀)).1 (hΦ v)).2
 
@@ -141,9 +142,7 @@ invertibility of linear maps into the fibre. -/
 private theorem isInvertible_continuousLinearMapAt_comp_iff {e : Trivialization F (π F E)}
     [MemTrivializationAtlas e] {y : B} (hy : y ∈ e.baseSet) {A : G →L[𝕜] E y} :
     ((e.continuousLinearMapAt 𝕜 y).comp A).IsInvertible ↔ A.IsInvertible := by
-  have h : e.continuousLinearMapAt 𝕜 y = (e.continuousLinearEquivAt 𝕜 y hy : E y →L[𝕜] F) :=
-    ContinuousLinearMap.ext fun v ↦ (congrFun (e.coe_continuousLinearEquivAt_eq hy) v).symm
-  rw [h, ContinuousLinearMap.isInvertible_equiv_comp]
+  rw [← e.coe_continuousLinearEquivAt_eq' hy, ContinuousLinearMap.isInvertible_equiv_comp]
 
 /-- **Invertibility is an open condition along converging frames.** If linear maps
 `Φ i : G → E (x i)` from a finite-dimensional space converge pointwise, in the total space, to an

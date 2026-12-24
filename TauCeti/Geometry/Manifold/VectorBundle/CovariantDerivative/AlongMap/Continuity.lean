@@ -137,14 +137,7 @@ theorem tendsto_alongMap_apply {f : M → N} {V : ∀ y, B (f y)} {x : M}
       (ContinuousAt.comp (g := f) hf.continuousAt hπ)).clm_apply
         (ContinuousAt.comp (g := w) hw.continuousAt hπ)).clm_apply
       (hφ.contMDiffAt_mvfderiv_apply (m := 0) (p := ⟨x, v₀⟩) (by simp)).continuousAt
-  have hread : ∀ᶠ y' in 𝓝 x, ∀ v' : TangentSpace I y',
-      e.continuousLinearMapAt ℝ (f y') (cov.alongMap I f V y' v') = mvfderiv I w y' v' +
-        Γ (f y') (w y') (mvfderiv I (extChartAt J (f x) ∘ f) y' v') := by
-    filter_upwards [(contMDiffAt_iff_contMDiffAt_nhds (by simp)).1 hV,
-      hf.continuousAt.preimage_mem_nhds (e.open_baseSet.mem_nhds he),
-      hf.continuousAt.preimage_mem_nhds (eT.open_baseSet.mem_nhds heT)] with y' hy' hye hyT v'
-    rw [cov.alongMap_apply_of_mem_baseSet (hy'.mdifferentiableAt one_ne_zero) hye hyT,
-      e.continuousLinearMapAt_symmL hye]
+  have hread := cov.eventually_continuousLinearMapAt_alongMap_eq hV
   refine (e.tendsto_mk_nhds_mk_iff ℝ he).2 ⟨hf.continuousAt.tendsto.comp hy, ?_⟩
   rw [hread.self_of_nhds v₀]
   exact (hlim.tendsto.comp hv).congr' ((hy.eventually hread).mono fun i hi ↦ (hi (v i)).symm)

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.CovariantLinearization.FrameCoeff
 public import TauCeti.Geometry.Symplectic.Floer.CovariantLinearization.UnitaryFrame
-import TauCeti.Analysis.Normed.Module.FiniteDimension.PointwiseConvergence
+import TauCeti.Analysis.Normed.Operator.FiniteDimensional
 import TauCeti.Geometry.Manifold.Flow.TimeDependent.LocalDiffeomorph
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongMap.Continuity
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Hom
@@ -160,7 +160,7 @@ theorem tendsto_floerFrameCoeff {F : Type*} [NormedAddCommGroup F] [NormedSpace 
     filter_upwards [eventually_isInvertible_of_tendsto_mk_apply (F := E) hΦ₀ hy hΦ] with z hz
     exact congrArg (TotalSpace.mk' E (u z))
       (ω.apply_floerFrameCoeff_finBasis cov _ _ _ u hz i).symm
-  refine ContinuousLinearMap.tendsto_iff_forall_apply.2 fun v ↦ ?_
+  refine ContinuousLinearMap.tendsto_pointwise_iff_tendsto_of_finiteDimensional.1 fun v ↦ ?_
   rw [← b.sum_repr v]
   simp only [map_sum, map_smul]
   exact tendsto_finsetSum _ fun i _ ↦ (hb i).const_smul _
@@ -214,8 +214,8 @@ theorem tendsto_floerFrameCoeff_of_tendsto_timeDependentFlowOf (htor : cov.IsTor
       (𝓝 (-(Complex.I • trivializedCoeff Ψ (fun _ ↦ 0) t₀))) := by
   have hdφ : (mfderiv I I (timeDependentFlowOf (fun t ↦ ω.hamiltonianVectorField (G t)) s₀ t₀) x :
       E →L[ℝ] E).IsInvertible :=
-    ⟨(LinearEquiv.ofInjectiveEndo _ (injective_mfderiv_timeDependentFlowOf
-      (hX.of_le one_le_two) h)).toContinuousLinearEquiv, rfl⟩
+    (isLocalDiffeomorphAt_timeDependentFlowOf le_rfl (hX.of_le one_le_two) h).isInvertible_mfderiv
+      one_ne_zero
   refine ω.tendsto_floerFrameCoeff cov hJ (hX.of_le one_le_two).contMDiffAt hl hu
     (Φ₀ := (mfderiv I I (timeDependentFlowOf (fun t ↦ ω.hamiltonianVectorField (G t)) s₀ t₀) x).comp
       (Ψ t₀)) (hdφ.comp hΨi) hΦ hΦs hΦt fun v ↦ ?_
