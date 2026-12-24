@@ -43,19 +43,16 @@ theorem relationIdeal_baseChange :
   let f : (⨂[k] _ : S, A) →ₐ[k] (⨂[K] _ : S, K ⊗[k] A) :=
     ((baseChangeAlgEquiv (R := k) K (fun _ : S ↦ A)).toAlgHom.restrictScalars k).comp
       Algebra.TensorProduct.includeRight
-  have hf : f.toRingHom =
+  have hf : (f : (⨂[k] _ : S, A) →+* (⨂[K] _ : S, K ⊗[k] A)) =
       (baseChangeAlgEquiv (R := k) K (fun _ : S ↦ A) : _ →+* _).comp
         (Algebra.TensorProduct.includeRightRingHom (R := k) (A := K)) := by
     exact RingHom.ext fun x ↦ by simp [f]
   rw [Ideal.map_map, ← hf, relationIdeal_eq_iSup_identityIdeal, relationIdeal_eq_iSup_identityIdeal]
   simp only [Ideal.map_iSup]
-  congr 1
-  funext w
-  congr 1
-  funext _
-  refine Eq.trans ?_ (AlgHom.map_identityIdeal f (HopfAlgebra.universalWordPoint k A w)).symm
-  rw [← HopfAlgebra.baseChangePointsMulEquiv_mapValue_universalWordPoint K w]
-  exact AlgHom.identityIdeal_baseChangePointsMulEquiv _
+  refine biSup_congr fun w _ ↦ ?_
+  rw [AlgHom.map_identityIdeal,
+    ← HopfAlgebra.baseChangePointsMulEquiv_mapValue_universalWordPoint K w,
+    WithConv.identityIdeal_baseChangePointsMulEquiv]
 
 omit [Fintype S] in
 /-- Two homomorphisms of `K`-algebras out of the base change of the representing algebra are equal

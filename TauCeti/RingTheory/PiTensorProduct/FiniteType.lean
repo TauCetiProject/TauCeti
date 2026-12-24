@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.FiniteType
-public import TauCeti.RingTheory.PiTensorProduct.Map
+public import TauCeti.RingTheory.PiTensorProduct.Basic
 
 /-!
 # Generators of a finite tensor product of algebras

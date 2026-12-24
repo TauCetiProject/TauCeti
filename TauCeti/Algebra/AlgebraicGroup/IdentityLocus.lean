@@ -53,7 +53,7 @@ whose order is a power of the residue characteristic. The trivial locus of the h
 * `WithConv.identityIdeal_le_ker_iff`: its universal property.
 * `WithConv.identityIdeal_eq_bot_iff`: the ideal is zero exactly when `g = 1`.
 * `AlgHom.map_identityIdeal`: the ideal is compatible with base change.
-* `AlgHom.identityIdeal_baseChangePointsMulEquiv`: scalar extension of the coordinate bialgebra
+* `WithConv.identityIdeal_baseChangePointsMulEquiv`: scalar extension of the coordinate bialgebra
   preserves the identity ideal of a point with values in an algebra over the extended base.
 * `WithConv.isIdempotentElem_identityIdeal`: the ideal of a torsion point whose order is
   invertible is idempotent.
@@ -136,23 +136,18 @@ theorem identityIdeal_le_ker_iff {g : WithConv (H →ₐ[k] A)} {φ : A →ₐ[k
 
 /-- Extending the scalars of the coordinate bialgebra preserves the identity ideal of a point
 whose values already lie in an algebra over the extended base. -/
-theorem _root_.AlgHom.identityIdeal_baseChangePointsMulEquiv {K : Type*} [CommSemiring K]
+@[simp]
+theorem identityIdeal_baseChangePointsMulEquiv {K : Type*} [CommSemiring K]
     [Algebra k K] [Algebra K A] [IsScalarTower k K A] (g : WithConv (H →ₐ[k] A)) :
     (TauCeti.AlgHom.baseChangePointsMulEquiv (K := K) g).identityIdeal = g.identityIdeal := by
-  apply le_antisymm
-  · rw [← Ideal.Quotient.mkₐ_ker K g.identityIdeal, identityIdeal_le_ker_iff,
-      AlgHom.mapValue_baseChangePointsMulEquiv,
-      ← map_one (TauCeti.AlgHom.baseChangePointsMulEquiv (k := k) (K := K) (A := H))]
-    congr 1
-    rw [← identityIdeal_le_ker_iff]
-    exact le_of_eq (Ideal.Quotient.mkₐ_ker K g.identityIdeal).symm
-  · rw [← Ideal.Quotient.mkₐ_ker K
-      (TauCeti.AlgHom.baseChangePointsMulEquiv (K := K) g).identityIdeal]
-    apply (identityIdeal_le_ker_iff (φ := (Ideal.Quotient.mkₐ K
-      (TauCeti.AlgHom.baseChangePointsMulEquiv (K := K) g).identityIdeal).restrictScalars k)).2
-    apply (TauCeti.AlgHom.baseChangePointsMulEquiv (k := k) (K := K) (A := H)).injective
-    rw [map_one, ← AlgHom.mapValue_baseChangePointsMulEquiv, ← identityIdeal_le_ker_iff,
-      Ideal.Quotient.mkₐ_ker]
+  refine eq_of_forall_ge_iff fun I ↦ ?_
+  let q := Ideal.Quotient.mkₐ K I
+  have hq : RingHom.ker (q : A →+* A ⧸ I) = I := Ideal.Quotient.mkₐ_ker K I
+  have hqk : RingHom.ker (q.restrictScalars k : A →+* A ⧸ I) = I := by
+    rw [AlgHom.coe_restrictScalars, hq]
+  rw [← hq, identityIdeal_le_ker_iff (φ := q), AlgHom.mapValue_baseChangePointsMulEquiv,
+    map_eq_one_iff _ (TauCeti.AlgHom.baseChangePointsMulEquiv (k := k) (K := K) (A := H)
+      (R := A ⧸ I)).injective, ← identityIdeal_le_ker_iff, hqk, hq]
 
 /-- **The identity ideal of a torsion point is idempotent.** If `g ^ n = 1` and `n` is invertible in
 `A`, then the ideal of the locus `g = 1` is equal to its square. -/
