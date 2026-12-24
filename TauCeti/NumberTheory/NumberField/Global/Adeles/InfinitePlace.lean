@@ -38,8 +38,9 @@ adele with component `a` at every infinite place (`TauCeti.infiniteAdeleOfReal`)
   `ℂ` at the infinite places.
 * `Matrix.map_infiniteAdeleToComplex_of_infiniteAdeleHomeomorphPi_symm`: the matrix over `K_∞`
   with prescribed complex matrices at the infinite places has those images.
-* `Matrix.GeneralLinearGroup.exists_map_infiniteAdeleToComplex_eq`: invertible complex matrices,
-  one for each infinite place, are the images of an invertible matrix over `K_∞`.
+* `Matrix.GeneralLinearGroup.exists_map_infiniteAdeleToComplex_eq`: for a totally complex `K`,
+  invertible complex matrices, one for each infinite place, are the images of an invertible matrix
+  over `K_∞`.
 -/
 
 public section
@@ -171,8 +172,8 @@ theorem _root_.Matrix.map_infiniteAdeleToComplex_of_infiniteAdeleHomeomorphPi_sy
   ext i j
   simp
 
-/-- A family of invertible complex matrices, one for each infinite place, is the family of
-components of an invertible matrix over `K_∞`. -/
+/-- For a totally complex field `K`, a family of invertible complex matrices, one for each infinite
+place, is the family of components of an invertible matrix over `K_∞`. -/
 theorem _root_.Matrix.GeneralLinearGroup.exists_map_infiniteAdeleToComplex_eq
     {n : Type*} [Fintype n] [DecidableEq n] (a : InfinitePlace K → GL n ℂ) :
     ∃ g : GL n (InfiniteAdeleRing K),

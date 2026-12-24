@@ -15,7 +15,7 @@ import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
 Reduction theory for `GL_n` over the adeles of a number field `K` gives, for each `y ∈ GL_n(𝔸)`,
 rational bases `Y` of a profile `x ∈ ℤ^n` (`Matrix.GeneralLinearGroup.profileBases`):
 `y⁻¹ Y δ_x⁻¹` lies in a compact set `M`, where `δ_x` is the dyadic diagonal. This file writes
-this in the components `𝔸 = E_∞ × 𝔸_f`: `Y = y_∞ A₁ δ_x` over `E_∞` and `Y = y_f A₂` over `𝔸_f`,
+this in the components `𝔸 = K_∞ × 𝔸_f`: `Y = y_∞ A₁ δ_x` over `K_∞` and `Y = y_f A₂` over `𝔸_f`,
 for a pair `(A₁, A₂)` in the image of `M`.
 
 ## Main results
@@ -23,7 +23,7 @@ for a pair `(A₁, A₂)` in the image of `M`.
 * `Matrix.GeneralLinearGroup.exists_mem_image_map_eq_of_mem_profileBases`: a basis of profile `x`
   by components.
 * `Matrix.GeneralLinearGroup.exists_isCompact_forall_exists_map_eq`: Minkowski bases by
-  components, with compact sets `M₁ ⊆ GL_n(E_∞)` and `M₂ ⊆ GL_n(𝔸_f)` for all pairs `(a, x)`.
+  components, with compact sets `M₁ ⊆ GL_n(K_∞)` and `M₂ ⊆ GL_n(𝔸_f)` for all pairs `(a, x)`.
 -/
 
 public section
@@ -38,8 +38,8 @@ open TauCeti TauCeti.GlobalNumberFields
 variable {K : Type*} [Field K] [NumberField K] {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 /-- **A basis of profile `x` by components.** If `Y` is a rational basis of profile `x` at `y` for
-`M`, then `Y = y_∞ A₁ δ_x` over `E_∞` and `Y = y_f A₂` over `𝔸_f`, for a pair `(A₁, A₂)` in the
-image of `M` in `GL_n(E_∞) × GL_n(𝔸_f)`. -/
+`M`, then `Y = y_∞ A₁ δ_x` over `K_∞` and `Y = y_f A₂` over `𝔸_f`, for a pair `(A₁, A₂)` in the
+image of `M` in `GL_n(K_∞) × GL_n(𝔸_f)`. -/
 theorem exists_mem_image_map_eq_of_mem_profileBases {M : Set (GL ι 𝔸[K])} {x : ι → ℤ}
     {y : GL ι 𝔸[K]} {Y : GL ι K} (hY : Y ∈ profileBases M x y) :
     ∃ A ∈ prodEquiv ι (InfiniteAdeleRing K) 𝔸ᶠ[K] '' M,

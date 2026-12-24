@@ -17,8 +17,9 @@ Let `Δ` be a submonoid of a group `G` and `H₁`, `H₂` subgroups. An element 
 (`HeckeCosetModule.toFunction`), which takes the value `f(D)` on each double coset `D`. This is the
 function through which the Hecke ring acts by Hecke operators
 (`HeckeCosetModule.coe_invariantsAction_apply`). This file defines it as a linear map in `f` and
-proves that this map is injective and sends `a [D]` to the indicator of `D` scaled by `a`. Its
-values and invariance are the lemmas `HeckeCosetModule.sum_mul_indicator_doubleCoset_apply_of_mem`,
+proves that this map is injective, sends `a [D]` to the indicator of `D` scaled by `a`, and gives
+right `H₂`-invariant functions (`HeckeCosetModule.toFunction_mul_right`). Its values and its
+two-sided invariance are the lemmas `HeckeCosetModule.sum_mul_indicator_doubleCoset_apply_of_mem`,
 `HeckeCosetModule.sum_mul_indicator_doubleCoset_apply_of_notMem` and
 `HeckeCosetModule.sum_mul_indicator_doubleCoset_apply_mul_mul` about the sum `∑_D f(D) 1_D`, after
 `HeckeCosetModule.toFunction_apply`.
@@ -32,6 +33,7 @@ values and invariance are the lemmas `HeckeCosetModule.sum_mul_indicator_doubleC
 * `HeckeCosetModule.toFunction_single`, `HeckeCosetModule.toFunction_injective`: the function of a
   basis element, and injectivity.
 * `HeckeCosetModule.exists_mem_toSet_of_toFunction_ne_zero`: where it is not zero.
+* `HeckeCosetModule.toFunction_mul_right`: right invariance under `H₂`.
 * `HeckeCosetModule.coe_smul_invariants_coind_apply`: the action of the Hecke ring on the
   invariants of a coinduced representation, as a sum over cosets.
 
