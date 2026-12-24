@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Collapse.Cone
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Collapse.EulerChar
+public import TauCeti.AlgebraicTopology.SimplicialComplex.CombinatorialManifold.Homotopy
 
 /-!
 # Collapsing a triangle onto a path and then onto an edge
@@ -17,10 +18,18 @@ containing it are itself and the triangle. Deleting this free pair leaves the pa
 deleting that pair leaves the edge `{0, 1}`, and deleting the free pair `({1}, {0, 1})` leaves the
 vertex `0`. A vertex such as `0` is not a free face of the triangle complex, since it lies in two
 edges. Each step preserves the Euler characteristic, which is `1`. The boundary of the triangle has
-Euler characteristic `3 − 3 = 0`, so it is not collapsible.
+Euler characteristic `3 − 3 = 0`, so it is not collapsible. It has no free pair, and its
+realization is not contractible by the existing combinatorial-sphere API.
 
 This is the roadmap check: the triangle collapses to a vertex by removing the triangle through a
-free edge and then two edges, while its boundary is not collapsible.
+free edge and then two edges; its boundary has no free face, is not collapsible, and is not
+contractible either.
+
+## References
+
+* D. Kozlov, *Combinatorial Algebraic Topology*, Springer (2008), Example 3.15(1), p. 43
+  (the hollow triangle has first homology ℤ), and Theorem 6.6, p. 90
+  (homology is invariant under homotopy equivalence).
 -/
 
 public section
@@ -102,11 +111,11 @@ theorem isFreePair_edge : IsFreePair edge {1} {0, 1} where
     revert ω
     decide
 
-/-- **The triangle is collapsed to the vertex `0`** by removing the triangle through the free edge
-`{0, 2}`, then the edges `{1, 2}` and `{0, 1}`. -/
-theorem collapsesTo_point : CollapsesTo triangle (point 0) := by
-  refine collapsesTo_edge.tail (ElementaryCollapsesTo.of_isFreePair isFreePair_edge ?_)
-  refine SetLike.ext fun ω => ?_
+/-- The final elementary collapse removes the free pair `({1}, {0, 1})` from the edge,
+leaving the vertex `0`. Together with `collapsesTo_edge`, this records the explicit route. -/
+theorem elementaryCollapsesTo_point : ElementaryCollapsesTo edge (point 0) := by
+  refine ElementaryCollapsesTo.of_isFreePair isFreePair_edge ?_
+  refine SetLike.ext fun ω ↦ ?_
   rw [mem_point, mem_deletion, mem_deletion, mem_deletion, mem_simplex]
   revert ω
   decide
@@ -127,5 +136,26 @@ collapsible complex has Euler characteristic `1`. -/
 theorem not_collapsible_triangleBoundary :
     ¬ Collapsible (simplexBoundary (Finset.univ : Finset (Fin 3))) := fun h => by
   simpa [eulerChar_triangleBoundary] using h.eulerChar_eq_one
+
+/-- The boundary of the triangle has no free pair: each vertex lies in two edges. -/
+theorem not_isFreePair_triangleBoundary (σ τ : Finset (Fin 3)) :
+    ¬ IsFreePair (simplexBoundary (Finset.univ : Finset (Fin 3))) σ τ := by
+  intro h
+  have hno : ∀ σ τ : Finset (Fin 3), ¬ (σ.Nonempty ∧ σ ⊂ Finset.univ ∧
+      τ.Nonempty ∧ τ ⊂ Finset.univ ∧ σ ⊂ τ ∧
+      ∀ ω : Finset (Fin 3), ω.Nonempty ∧ ω ⊂ Finset.univ →
+        σ ⊆ ω → ω = σ ∨ ω = τ) := by decide
+  exact hno σ τ ⟨(mem_simplexBoundary.mp h.lower_mem).1,
+    (mem_simplexBoundary.mp h.lower_mem).2, (mem_simplexBoundary.mp h.upper_mem).1,
+    (mem_simplexBoundary.mp h.upper_mem).2, h.lower_ssubset_upper,
+    fun ω hω hσω ↦ h.eq_lower_or_eq_upper (mem_simplexBoundary.mpr hω) hσω⟩
+
+/-- The triangle boundary, as a subpolyhedron of the full triangle realization, is not
+contractible: it is a combinatorial one-sphere. -/
+theorem not_contractibleSpace_triangleBoundary :
+    ¬ ContractibleSpace {x : AbstractSimplicialComplex.Realization
+      (⊤ : AbstractSimplicialComplex (Fin 3)) //
+      x.val.support ∈ simplexBoundary (Finset.univ : Finset (Fin 3))} :=
+  (isCombinatorialSphere_simplexBoundary (n := 1) (by decide)).not_contractibleSpace (le_top _)
 
 end TauCeti.TriangleCollapse

@@ -158,6 +158,15 @@ theorem exists_pair (h : ElementaryCollapsesTo K L) :
   exact ⟨σ, τ, hfree, hfree.covBy, fun ω => by
     simpa only [mem_deletion] using mem_deletion_of_isFreePair K hfree⟩
 
+
+/-- An elementary collapse deletes precisely its selected free pair from the face set. -/
+theorem exists_pair_faces (h : ElementaryCollapsesTo K L) :
+    ∃ σ τ : Finset ι, IsFreePair K σ τ ∧ L.faces = K.faces \ {σ, τ} := by
+  obtain ⟨σ, τ, hfree, _, hmem⟩ := h.exists_pair
+  refine ⟨σ, τ, hfree, ?_⟩
+  ext ω
+  simpa only [Set.mem_sdiff, Set.mem_insert_iff, Set.mem_singleton_iff, not_or] using hmem ω
+
 end ElementaryCollapsesTo
 
 end PreAbstractSimplicialComplex

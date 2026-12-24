@@ -27,8 +27,8 @@ Euler characteristic `1`. Collapse is not used to compare complexes beyond this 
 
 ## References
 
-* D. Kozlov, *Combinatorial Algebraic Topology*, Springer (2008), Definition 3.18 (Euler
-  characteristic as the alternating count of simplices) and Definition 6.13 (elementary collapse:
+* D. Kozlov, *Combinatorial Algebraic Topology*, Springer (2008), Definition 3.18, p. 45 (Euler
+  characteristic as the alternating count of simplices) and Definition 6.13, p. 94 (elementary collapse:
   removing a maximal simplex together with a codimension-one face lying in no other maximal
   simplex).
 -/
@@ -43,33 +43,22 @@ variable {ι : Type*} {K L : PreAbstractSimplicialComplex ι}
 contributes `(-1) ^ (#σ + 1) + (-1) ^ (#σ + 2) = 0`. -/
 theorem ElementaryCollapsesTo.eulerChar_eq (h : ElementaryCollapsesTo K L) :
     L.eulerChar = K.eulerChar := by
-  obtain ⟨σ, τ, hfree, hcov, hmem⟩ := h.exists_pair
-  replace hcov : σ ⋖ τ := hcov
-  have hK : K.faces = insert σ (insert τ L.faces) := by
-    ext ω
-    rw [Set.mem_insert_iff, Set.mem_insert_iff, mem_faces, mem_faces, hmem]
-    constructor
-    · intro hω
-      by_cases h₁ : ω = σ
-      · exact Or.inl h₁
-      by_cases h₂ : ω = τ
-      · exact Or.inr (Or.inl h₂)
-      exact Or.inr (Or.inr ⟨hω, h₁, h₂⟩)
-    · rintro (rfl | rfl | ⟨hω, -, -⟩)
-      exacts [hfree.lower_mem, hfree.upper_mem, hω]
-  have hτL : τ ∉ L.faces := fun hτ => ((hmem τ).mp hτ).2.2 rfl
-  have hσ : σ ∉ insert τ L.faces := by
-    rw [Set.mem_insert_iff]
-    exact fun h' => h'.elim (CovBy.lt hcov).ne fun hσ => ((hmem σ).mp hσ).2.1 rfl
-  have hcard : τ.card = σ.card + 1 := (Nat.covBy_iff_add_one_eq.mp (CovBy.card_finset hcov)).symm
-  have hsupp : Function.support (fun ω : Finset ι => (-1 : ℤ) ^ (ω.card + 1)) = Set.univ :=
-    Set.eq_univ_of_forall fun ω => by simp
-  by_cases hL : L.faces.Finite
-  · rw [eulerChar_def, eulerChar_def, hK, finsum_mem_insert _ hσ (hL.insert τ),
-      finsum_mem_insert _ hτL hL, hcard]
+  obtain ⟨σ, τ, hfree, hfaces⟩ := h.exists_pair_faces
+  have hpair : ({σ, τ} : Set (Finset ι)) ⊆ K.faces := by
+    rw [Set.pair_subset_iff]
+    exact ⟨hfree.lower_mem, hfree.upper_mem⟩
+  have hcard : τ.card = σ.card + 1 :=
+    (Nat.covBy_iff_add_one_eq.mp (CovBy.card_finset hfree.covBy)).symm
+  have hzero : (∑ᶠ ω ∈ ({σ, τ} : Set (Finset ι)), (-1 : ℤ) ^ (ω.card + 1)) = 0 := by
+    rw [finsum_mem_pair hfree.lower_ssubset_upper.ne, hcard]
     ring
-  · have hKinf : K.faces.Infinite := fun hKf =>
-      hL (hKf.subset (hK ▸ (Set.subset_insert τ _).trans (Set.subset_insert σ _)))
+  by_cases hK : K.faces.Finite
+  · rw [eulerChar_def, eulerChar_def, hfaces]
+    simpa only [hzero, zero_add] using
+      (finsum_mem_add_sdiff (f := fun ω : Finset ι ↦ (-1 : ℤ) ^ (ω.card + 1)) hpair hK)
+  · have hL : L.faces.Infinite := hfaces ▸ Set.Infinite.sdiff hK (Set.toFinite _)
+    have hsupp : Function.support (fun ω : Finset ι ↦ (-1 : ℤ) ^ (ω.card + 1)) = Set.univ :=
+      Set.eq_univ_of_forall fun ω ↦ by simp
     rw [eulerChar_def, eulerChar_def,
       finsum_mem_eq_zero_of_infinite (s := L.faces) (by rwa [hsupp, Set.inter_univ]),
       finsum_mem_eq_zero_of_infinite (s := K.faces) (by rwa [hsupp, Set.inter_univ])]
