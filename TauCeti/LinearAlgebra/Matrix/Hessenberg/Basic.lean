@@ -65,6 +65,8 @@ for `Fin n`.
 * `Matrix.IsHermitian.isTridiagonal_of_isUpperHessenberg`,
   `Matrix.IsSymm.isTridiagonal_of_isUpperHessenberg`: a Hermitian or symmetric upper Hessenberg
   matrix is tridiagonal.
+* `Matrix.IsUpperHessenberg.eq_zero_of_vecMul_eq_smul`: if the subdiagonal entries are right
+  regular, a left eigenvector `v M = θ v` with `v 0 = 0` vanishes.
 * `Matrix.IsUpperHessenberg.isUpperTriangular_of_mul_eq_mul`: an intertwiner `K * W = W * H` of
   upper Hessenberg matrices whose first column vanishes below the diagonal is upper triangular,
   if the subdiagonal entries of `H` other than the last one are nonzero.
@@ -238,6 +240,41 @@ theorem IsUpperHessenberg.pow_apply_zero [CommSemiring R]
     · rw [hH.pow_apply_eq_zero (by simpa using h), mul_zero]
 
 end Powers
+
+/-- **A left eigenvector of an upper Hessenberg matrix is determined by its first entry.** If the
+subdiagonal entries of the upper Hessenberg matrix `M` are right regular, then a vector `v` with
+`v M = θ v` and `v 0 = 0` vanishes: the entry of `v M` at column `j` is `v (j + 1) M (j + 1) j`
+plus terms in `v 0, …, v j`. -/
+theorem IsUpperHessenberg.eq_zero_of_vecMul_eq_smul [NonUnitalNonAssocSemiring R] {n : ℕ}
+    {M : Matrix (Fin (n + 1)) (Fin (n + 1)) R} (hM : M.IsUpperHessenberg)
+    (hsub : ∀ j : Fin n, IsRightRegular (M j.succ j.castSucc)) {v : Fin (n + 1) → R} {θ : R}
+    (hv : v ᵥ* M = θ • v) (h0 : v 0 = 0) : v = 0 := by
+  suffices h : ∀ k : ℕ, ∀ j : Fin (n + 1), (j : ℕ) ≤ k → v j = 0 from
+    funext fun j ↦ h j j le_rfl
+  intro k
+  induction k with
+  | zero => exact fun j hj ↦ (show j = 0 from Fin.ext (by rw [Fin.val_zero]; omega)) ▸ h0
+  | succ k ih =>
+    intro j hj
+    obtain hjk | hjk := Nat.lt_or_ge j (k + 1)
+    · exact ih j (by omega)
+    let i : Fin n := ⟨k, by omega⟩
+    rw [show j = i.succ from Fin.ext (by simp only [i, Fin.val_succ]; omega)]
+    -- The entry of `v M` at column `k` is `v (k + 1) M (k + 1) k`, since `v l = 0` for `l ≤ k`
+    -- and `M` vanishes below the subdiagonal.
+    have h := congrFun hv i.castSucc
+    rw [Pi.smul_apply, ih _ (by simp [i]), smul_zero, vecMul, dotProduct,
+      Finset.sum_eq_single i.succ] at h
+    · exact hsub i (h.trans (zero_mul _).symm)
+    · intro l _ hl
+      have := Fin.val_ne_iff.2 hl
+      obtain hlk | hlk := Nat.lt_or_ge l (k + 1)
+      · rw [ih l (by omega), zero_mul]
+      · have hl' : (i.castSucc : ℕ) + 1 < l := by
+          simp only [i, Fin.val_castSucc, Fin.val_succ] at this ⊢
+          omega
+        rw [isUpperHessenberg_fin_iff.1 hM _ _ hl', mul_zero]
+    · exact fun h ↦ absurd (Finset.mem_univ _) h
 
 /-! ### Unreduced Hessenberg matrices -/
 

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.SimpleGraph.DistanceRegular.AssociationScheme
+import TauCeti.LinearAlgebra.Matrix.Hessenberg.Basic
 
 /-!
 # The intersection matrix of a distance-regular graph
@@ -98,37 +99,22 @@ theorem intersectionMatrix_apply_eq_zero [AddMonoidWithOne R] {i j : Fin (G.diam
   rw [intersectionMatrix_apply, intersectionCount_eq_zero h, Nat.cast_zero]
 
 /-- **A left eigenvector of `T` with first entry zero vanishes.** On every finite graph, a
-vector `v` with `v T = θ v` for the intersection matrix `T` and `v_0 = 0` vanishes: the entry of
-`v T` at `i < diam` is `v_(i+1) c_(i+1)` plus terms in `v_0, …, v_i`, and `c_(i+1)` is a positive
-natural number. Over a ring, applied to a difference, this says that a solution of `v T = θ v` is
-determined by `v_0`. -/
+vector `v` with `v T = θ v` for the intersection matrix `T` and `v_0 = 0` vanishes: `T` is upper
+Hessenberg and its subdiagonal entries `c_(i+1)` are positive natural numbers, so this is
+`Matrix.IsUpperHessenberg.eq_zero_of_vecMul_eq_smul`. Over a ring, applied to a difference, this
+says that a solution of `v T = θ v` is determined by `v_0`. -/
 theorem eq_zero_of_vecMul_intersectionMatrix_eq_smul [NonAssocSemiring R] [IsAddTorsionFree R]
     {v : Fin (G.diam + 1) → R} {θ : R}
     (hv : v ᵥ* G.intersectionMatrix R = θ • v) (h0 : v 0 = 0) : v = 0 := by
-  suffices h : ∀ n : ℕ, ∀ j : Fin (G.diam + 1), (j : ℕ) ≤ n → v j = 0 from
-    funext fun j ↦ h j j le_rfl
-  intro n
-  induction n with
-  | zero => exact fun j hj ↦ (show j = 0 from Fin.ext (by rw [Fin.val_zero]; omega)) ▸ h0
-  | succ n ih =>
-    intro j hj
-    obtain hjn | hjn := Nat.lt_or_ge j (n + 1)
-    · exact ih j (by omega)
-    have := j.isLt
-    -- The entry of `v T` at `i = n` is `v_j c_j`, since `v_l = 0` for `l ≤ n` and `T` vanishes
-    -- below the subdiagonal.
-    let i : Fin (G.diam + 1) := ⟨n, by omega⟩
-    have h := congrFun hv i
-    rw [Pi.smul_apply, ih i le_rfl, smul_zero, vecMul, dotProduct, Finset.sum_eq_single j] at h
-    · rw [intersectionMatrix_apply_of_add_one_eq (by simp only [i]; omega)] at h
-      rw [← nsmul_eq_mul'] at h
-      exact (nsmul_eq_zero_iff_right (intersectionC_pos (by omega) (by omega)).ne').1 h
-    · intro l _ hl
-      have := Fin.val_ne_iff.2 hl
-      obtain hln | hln := Nat.lt_or_ge l (n + 1)
-      · rw [ih l (by omega), zero_mul]
-      · rw [intersectionMatrix_apply_eq_zero (Or.inr (by simp only [i]; omega)), mul_zero]
-    · exact fun h ↦ absurd (mem_univ j) h
+  refine Matrix.IsUpperHessenberg.eq_zero_of_vecMul_eq_smul
+    (Matrix.isUpperHessenberg_fin_iff.2 fun i j h ↦ intersectionMatrix_apply_eq_zero (.inr h))
+    (fun j x y hxy ↦ ?_) hv h0
+  -- The subdiagonal entry is the positive natural number `c_(j+1)`, cancellable in `R`.
+  rw [intersectionMatrix_apply_of_add_one_eq (i := j.succ) (j := j.castSucc) (by simp)] at hxy
+  dsimp only at hxy
+  rw [← nsmul_eq_mul', ← nsmul_eq_mul'] at hxy
+  exact (AddCommute.all x y).eq_of_nsmul_eq_nsmul
+    (intersectionC_pos (by simp) (by simp)).ne' hxy
 
 namespace IsDistanceRegular
 
