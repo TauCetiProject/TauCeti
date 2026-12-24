@@ -38,7 +38,7 @@ The proof is local on `L`. Over an affine open `U` of `X`, write `R = Γ(X, U)` 
   (`AlgebraicGeometry.Scheme.Hom.isPullback_subschemeMap_schemeUniversalIdeal`);
 * the part `L_U` of `L` over `U` is carried by `e` into the closed subscheme of Hopf ideals of
   `G(k, H)` (`CategoryTheory.Over.comap_grassmannianι_grassmannianHopfIdealLocus`), which defines
-  a morphism `CategoryTheory.Over.toSchemeHopfIdealLocus` from `L_U` to the Hopf-ideal locus of
+  an isomorphism `CategoryTheory.Over.toSchemeHopfIdealLocus` from `L_U` to the Hopf-ideal locus of
   `G(k, H)`.
 
 Pasting the resulting cartesian squares, the base change of `Z ⟶ L` to `L_U` is also the base
@@ -59,17 +59,22 @@ base change on `X`, are not treated here.
   locus.
 * `CategoryTheory.Over.grassmannianHopfIdealLocusFamilyι G k`: its inclusion into the universal
   quotient closed subscheme of `G(k, π_* 𝒪_G) ×_X G`, a closed immersion.
-* `CategoryTheory.Over.toSchemeHopfIdealLocus G k U`: over an affine open `U` of `X`, the morphism
-  from the part `L_U` of the Hopf-ideal locus over `U` to the Hopf-ideal locus of `G(k, H)`.
+* `CategoryTheory.Over.toSchemeHopfIdealLocus G k U`: over an affine open `U` of `X`, the
+  isomorphism from the part `L_U` of the Hopf-ideal locus over `U` to the Hopf-ideal locus of
+  `G(k, H)`.
 * `CategoryTheory.Over.toComapGrassmannianUniversalIdeal G k U`: the inclusion of the family over
   `L_U` into the part of the universal quotient closed subscheme over `U`.
-* `CategoryTheory.Over.toSchemeHopfIdealLocusFamilyOfAffineOpen G k U`: the comparison morphism
-  from the family over `L_U` to the universal family over the Hopf-ideal locus of `G(k, H)`.
+* `CategoryTheory.Over.toSchemeHopfIdealLocusFamilyOfAffineOpen G k U`: the comparison
+  isomorphism from the family over `L_U` to the universal family over the Hopf-ideal locus of
+  `G(k, H)`.
 
 ## Main results
 
 * `CategoryTheory.Over.isPullback_grassmannianHopfIdealLocusFamily`: the family is the base change
   of the universal quotient closed subscheme to the Hopf-ideal locus.
+* `CategoryTheory.Over.isIso_toSchemeHopfIdealLocus` and
+  `CategoryTheory.Over.isIso_toSchemeHopfIdealLocusFamilyOfAffineOpen`: the two comparison maps
+  over `L_U` are isomorphisms.
 * `CategoryTheory.Over.isPullback_toSchemeHopfIdealLocusFamilyOfAffineOpen`: over `L_U`, the
   family is the base change of the universal family over the Hopf-ideal locus of `G(k, H)`.
 * `CategoryTheory.Over.isFinite_grassmannianHopfIdealLocusFamilyHom`,
@@ -145,10 +150,11 @@ private noncomputable abbrev chartIso :
       scheme Γ(X, U.val) Γ(Limits.pullback G.hom U.property.fromSpec, ⊤) k :=
   schemeIsoOfLinearEquiv k (G.hom.pushforwardSectionsLinearEquiv U.property)
 
-/-- The morphism from the part over an affine open `U` of `X` of the Hopf-ideal locus of
+/-- The isomorphism from the part over an affine open `U` of `X` of the Hopf-ideal locus of
 `G(k, π_* 𝒪_G)` to the Hopf-ideal locus of the Grassmannian of `Γ(G ×_X Spec Γ(X, U), ⊤)`, induced
 by the isomorphism `G(k, Γ(π_* 𝒪_G, U)) ≅ G(k, Γ(G ×_X Spec Γ(X, U), ⊤))` of Grassmannians given by
-`AlgebraicGeometry.Scheme.Hom.pushforwardSectionsLinearEquiv`. -/
+`AlgebraicGeometry.Scheme.Hom.pushforwardSectionsLinearEquiv`
+(`CategoryTheory.Over.isIso_toSchemeHopfIdealLocus`). -/
 noncomputable def toSchemeHopfIdealLocus :
     Limits.pullback (G.grassmannianHopfIdealLocus k).subschemeι
         (Scheme.Modules.grassmannianι G.hom.pushforwardStructureAlgebra.X k U) ⟶
@@ -166,6 +172,19 @@ theorem toSchemeHopfIdealLocus_subschemeι :
     G.toSchemeHopfIdealLocus k U ≫ subschemeι _ = pullback.snd _ _ ≫
       (schemeIsoOfLinearEquiv k (G.hom.pushforwardSectionsLinearEquiv U.property)).hom :=
   IsClosedImmersion.lift_fac _ _ _
+
+/-- `CategoryTheory.Over.toSchemeHopfIdealLocus` is an isomorphism: the isomorphism of
+Grassmannians carries the ideal sheaf of `L_U` in `G(k, Γ(π_* 𝒪_G, U))` to the one of the
+Hopf-ideal locus of `G(k, Γ(G ×_X Spec Γ(X, U), ⊤))`. -/
+instance isIso_toSchemeHopfIdealLocus : IsIso (G.toSchemeHopfIdealLocus k U) := by
+  have h : IsPullback ((schemeHopfIdealLocus _ _ k).subschemeι ≫ (G.chartIso k U).inv) (𝟙 _)
+      (G.chartIso k U).hom (schemeHopfIdealLocus _ _ k).subschemeι :=
+    IsPullback.of_vert_isIso ⟨by simp⟩
+  refine IsClosedImmersion.isIso_of_ker_eq (pullback.snd _ _) (subschemeι _ ≫ (G.chartIso k U).inv)
+    _ (by simp [toSchemeHopfIdealLocus]) ?_
+  rw [ker_eq_comap_of_isPullback _ (IsPullback.of_hasPullback _ _).flip, ker_subschemeι,
+    ker_eq_comap_of_isPullback _ h, ker_subschemeι]
+  exact G.comap_grassmannianι_grassmannianHopfIdealLocus k U
 
 /-- The inclusion of the universal family over the part `L_U` of the Hopf-ideal locus over an
 affine open `U` of `X` into the part over `U` of the universal quotient closed subscheme of
@@ -207,7 +226,8 @@ theorem toComapGrassmannianUniversalIdeal_subschemeι_snd :
 over an affine open `U` of `X` to the universal family over the Hopf-ideal locus of the
 Grassmannian of the coordinate Hopf algebra `Γ(G ×_X Spec Γ(X, U), ⊤)`. It exhibits the former as
 a base change of the latter
-(`CategoryTheory.Over.isPullback_toSchemeHopfIdealLocusFamilyOfAffineOpen`). -/
+(`CategoryTheory.Over.isPullback_toSchemeHopfIdealLocusFamilyOfAffineOpen`), and it is an
+isomorphism (`CategoryTheory.Over.isIso_toSchemeHopfIdealLocusFamilyOfAffineOpen`). -/
 noncomputable def toSchemeHopfIdealLocusFamilyOfAffineOpen :
     Limits.pullback (G.grassmannianHopfIdealLocusFamilyHom k)
         (pullback.fst (G.grassmannianHopfIdealLocus k).subschemeι
@@ -274,6 +294,12 @@ theorem isPullback_toSchemeHopfIdealLocusFamilyOfAffineOpen :
   rw [toSchemeHopfIdealLocusFamilyOfAffineOpen_schemeHopfIdealLocusFamilyι,
     toSchemeHopfIdealLocus_subschemeι]
   exact hc.paste_horiz (G.hom.isPullback_subschemeMap_schemeUniversalIdeal k U)
+
+/-- `CategoryTheory.Over.toSchemeHopfIdealLocusFamilyOfAffineOpen` is an isomorphism, as the base
+change of the isomorphism `CategoryTheory.Over.toSchemeHopfIdealLocus`. -/
+instance isIso_toSchemeHopfIdealLocusFamilyOfAffineOpen :
+    IsIso (G.toSchemeHopfIdealLocusFamilyOfAffineOpen k U) :=
+  (G.isPullback_toSchemeHopfIdealLocusFamilyOfAffineOpen k U).isIso_fst_of_isIso
 
 end AffineOpen
 
