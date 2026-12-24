@@ -431,7 +431,8 @@ private theorem exists_analyticAt_cuspFunction_serreIterCoeff (k : ℤ) (j t : �
     | succ t =>
       obtain ⟨c, hc, heq⟩ := ih (t + 1)
       obtain ⟨d, hd, heq'⟩ := ih t
-      obtain ⟨h₁, h₂⟩ := analyticAt_serreEuler_cuspRep l _ c (mdifferentiable_serreIterCoeff k j (t + 1)) hc heq
+      obtain ⟨h₁, h₂⟩ :=
+        analyticAt_serreEuler_cuspRep l _ c (mdifferentiable_serreIterCoeff k j (t + 1)) hc heq
       refine ⟨_, h₁.add hd, fun q hs hq => ?_⟩
       have hq₀ := Complex.slitPlane_ne_zero hs
       have h₃ := h₂ q hs hq
@@ -462,6 +463,14 @@ private theorem cuspFunction_normalizedIterate_eq_euler {f : ℍ → ℂ}
     simp only [Complex.ofReal_one, one_mul] at hp
     rw [TauCeti.UpperHalfPlane.cuspFunction_of_ne_zero (Complex.slitPlane_ne_zero hs), ← hp]
     simp only [eulerDeriv_apply, heq.deriv_eq]
+
+private theorem sum_mul_serreIterCoeff_last (k : ℤ) (n : ℕ)
+    (b : Fin (n + 1) → ℂ) (τ : ℍ) :
+    ∑ j : Fin (n + 1), b j * serreIterCoeff k j.val n τ = b (Fin.last n) := by
+  rw [Fin.sum_univ_castSucc]
+  have hzero (j : Fin n) : serreIterCoeff k j.val n τ = 0 :=
+    congrFun (serreIterCoeff_eq_zero_of_lt k j.isLt) τ
+  simp [hzero]
 
 open scoped Derivative in
 /-- At the width-one cusp, a monic Serre operator of order `n + 1` with analytic lower
@@ -501,11 +510,7 @@ theorem HasCuspCoefficientGerms.exists_monicSerreOperator_eulerExpansion
   constructor
   · simp only [Fin.val_last, Pi.add_apply, Finset.sum_apply, Pi.mul_apply, hcq,
       serreIterCoeff_succ_self, TauCeti.UpperHalfPlane.cuspFunction_of_ne_zero hq₀]
-    rw [Fin.sum_univ_castSucc]
-    have hzero (j : Fin n) : serreIterCoeff k j.val n τ = 0 := by
-      rw [serreIterCoeff_eq_zero_of_lt k j.isLt]
-      rfl
-    simp [hzero]
+    rw [sum_mul_serreIterCoeff_last]
     ring
   · intro f hf
     let v (t : ℕ) := eulerDeriv^[t] (_root_.UpperHalfPlane.cuspFunction 1 f) q
