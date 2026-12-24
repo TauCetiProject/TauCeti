@@ -35,7 +35,9 @@ where `a → ∞` the weight `Φ(a)` is eventually `1`, and the limit is the lim
   `E_λ(u) ≤ min A₁ A₂ + C E_ω(u)` (`TauCeti.SmoothForm.endEnergy_le_ofReal_min_add`). So a bound on
   `E_ω + E_λ` bounds the actions at both ends, which a bound on `E_ω` alone does not: trivial
   cylinders have `E_ω = 0` (`TauCeti.SmoothForm.omegaEnergy_trivialCylinder`).
-* **Contact case.** If also `f^*dα ≥ 0`, as for holomorphic maps when `ω = dα`, then
+* **Contact case.** If also `f^*dα ≥ 0`, as for holomorphic maps when `ω = dα`, and the cylinder
+  has a negative end, then every action is nonnegative
+  (`TauCeti.SmoothForm.pathIntegral_nonneg_of_tendsto_atBot`). If it also has a positive end, then
   `E_λ(u) = A₂` (`TauCeti.SmoothForm.endEnergy_eq_ofReal_of_tendsto_atBot_atTop`). If instead both
   ends are positive, then `E_λ(u) = A₂ - A₁`, the sum of the two actions for the boundary
   orientation (`TauCeti.SmoothForm.endEnergy_eq_ofReal_sub_of_tendsto_atTop`). For a plane, in polar
@@ -258,8 +260,8 @@ private theorem setLIntegral_deriv_mul_endEnergyDensity_eq (ha : ContDiff ℝ 1 
           Φ (a z) * (mextDerivₗ I 1 α).omegaEnergyDensity f (cylinderMapDeriv I a f) z) :=
   setLIntegral_deriv_mul_eq (q := fun z ↦
       α.val (f z) ![Manifold.curveVelocity I (fun t ↦ f (z.1, t)) z.2]) ha.continuous
-    (continuous_endEnergyDensity α ha (hf.of_le one_le_two))
-    (continuous_omegaEnergyDensity _ a (hf.of_le one_le_two))
+    (continuous_endEnergyDensity_cylinderMapDeriv α ha (hf.of_le one_le_two))
+    (continuous_omegaEnergyDensity_cylinderMapDeriv _ a (hf.of_le one_le_two))
     he0 hd hΦ hΦ0
     (fun _ _ hs ↦ setIntegral_deriv_mul_endEnergyDensity_add α hΦ.contDiff ha hf hpa hpf hs)
     hbot htop
@@ -445,7 +447,7 @@ theorem endEnergy_le_ofReal_min_add (ha : ContDiff ℝ 1 a)
   by_cases hE : C * ω.omegaEnergy f (cylinderMapDeriv I a f) (volume.restrict (univ ×ˢ Icc 0 1)) = ∞
   · simp [hE]
   have hd : IntegrableOn d (univ ×ˢ Icc 0 1) :=
-    integrableOn_omegaEnergyDensity_of_abs_le hS (hf.of_le one_le_two) hC hE
+    integrableOn_omegaEnergyDensity_cylinderMapDeriv_of_abs_le hS (hf.of_le one_le_two) hC hE
   have hK := setIntegral_univ_prod_omegaEnergyDensity_mextDerivₗ hf hpf hd hA₁ hA₂
   have hmin := (ofReal_max_le_endEnergy ha hf hpa hpf he0 hd habot hatop hA₁ hA₂).1
   have habs : ENNReal.ofReal (∫ z in univ ×ˢ Icc (0 : ℝ) 1, |d z|) ≤
@@ -472,11 +474,12 @@ theorem endEnergy_le_ofReal_min_add (ha : ContDiff ℝ 1 a)
   rw [← min_add_add_right]
   exact le_min (by linarith) (by linarith)
 
-/-- For a cylinder `(a, f)` with `a → -∞` as `s → -∞`, uniformly in `t`, and with `da ∧ f^*α ≥ 0`
-and `f^*dα ≥ 0` on the strip, the actions of the loops `f(s, ·)` are nonnegative. Indeed, for a step
-function `Φ` with `Φ(a) = 1` on the loop at `s`, the weighted Stokes formula writes the action there
-as the integral of a nonnegative function. -/
-private theorem pathIntegral_nonneg_of_tendsto_atBot (ha : ContDiff ℝ 1 a)
+/-- **The actions of a cylinder with a negative end are nonnegative.** For a cylinder `(a, f)` with
+`a → -∞` as `s → -∞`, uniformly in `t`, and with `da ∧ f^*α ≥ 0` and `f^*dα ≥ 0` on the strip, the
+actions of the loops `f(s, ·)` are nonnegative. Indeed, for a step function `Φ` with `Φ(a) = 1` on
+the loop at `s`, the weighted Stokes formula writes the action there as the integral of a
+nonnegative function. -/
+theorem pathIntegral_nonneg_of_tendsto_atBot (ha : ContDiff ℝ 1 a)
     (hf : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 2 f) (hpa : ∀ s, a (s, 1) = a (s, 0))
     (hpf : ∀ s, f (s, 1) = f (s, 0))
     (he0 : ∀ z ∈ univ ×ˢ Icc (0 : ℝ) 1, 0 ≤ α.endEnergyDensity f (cylinderMapDeriv I a f) z)

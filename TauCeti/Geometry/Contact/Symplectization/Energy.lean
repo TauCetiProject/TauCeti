@@ -70,12 +70,12 @@ positive parts. The two densities, `(f^*ω)(∂_s, ∂_t)` (`TauCeti.SmoothForm.
   (`TauCeti.cylinderMapDeriv_eq_of_hasMFDerivAt`). Its densities are given by the partial
   derivatives of `a` and `f` (`TauCeti.SmoothForm.endEnergyDensity_cylinderMapDeriv`,
   `TauCeti.SmoothForm.omegaEnergyDensity_cylinderMapDeriv`), and they are continuous for a `C¹`
-  map (`TauCeti.SmoothForm.continuous_endEnergyDensity`,
-  `TauCeti.SmoothForm.continuous_omegaEnergyDensity`).
+  map (`TauCeti.SmoothForm.continuous_endEnergyDensity_cylinderMapDeriv`,
+  `TauCeti.SmoothForm.continuous_omegaEnergyDensity_cylinderMapDeriv`).
 * **Comparison of two-forms.** If `|f^*η| ≤ C f^*ω` for a second two-form `η`, then the integral of
   `|f^*η|` is at most `C E_ω` (`TauCeti.SmoothForm.setLIntegral_eNorm_omegaEnergyDensity_le`). So
   when `C E_ω` is finite, `f^*η` is integrable
-  (`TauCeti.SmoothForm.integrableOn_omegaEnergyDensity_of_abs_le`).
+  (`TauCeti.SmoothForm.integrableOn_omegaEnergyDensity_cylinderMapDeriv_of_abs_le`).
 
 ## References
 
@@ -506,8 +506,8 @@ theorem omegaEnergyDensity_cylinderMapDeriv (z : ℝ × ℝ) :
     cylinderMapDeriv_apply, bilinFormAt_apply, SmoothBundleForm.eval₂_apply]
 
 /-- The end-energy density of a `C¹` map `(a, f)` is continuous. -/
-theorem continuous_endEnergyDensity (α : SmoothForm I M ℝ 1) (ha : ContDiff ℝ 1 a)
-    (hf : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 f) :
+theorem continuous_endEnergyDensity_cylinderMapDeriv (α : SmoothForm I M ℝ 1)
+    (ha : ContDiff ℝ 1 a) (hf : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 f) :
     Continuous (α.endEnergyDensity f (cylinderMapDeriv I a f)) := by
   rw [funext (endEnergyDensity_cylinderMapDeriv (α := α) (a := a) (f := f))]
   have h (v : ℝ × ℝ) : Continuous fun z ↦ fderiv ℝ a z v :=
@@ -518,7 +518,7 @@ theorem continuous_endEnergyDensity (α : SmoothForm I M ℝ 1) (ha : ContDiff �
   exact ((h _).mul (hα _)).sub ((h _).mul (hα _))
 
 /-- The ω-energy density of a map whose component `f` is `C¹` is continuous. -/
-theorem continuous_omegaEnergyDensity (ω : SmoothForm I M ℝ 2) (a : ℝ × ℝ → ℝ)
+theorem continuous_omegaEnergyDensity_cylinderMapDeriv (ω : SmoothForm I M ℝ 2) (a : ℝ × ℝ → ℝ)
     (hf : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 f) :
     Continuous (ω.omegaEnergyDensity f (cylinderMapDeriv I a f)) := by
   rw [funext (omegaEnergyDensity_cylinderMapDeriv (ω := ω) (a := a) (f := f))]
@@ -527,13 +527,13 @@ theorem continuous_omegaEnergyDensity (ω : SmoothForm I M ℝ 2) (a : ℝ × �
 /-- **Integrability from finite ω-energy.** Let `η` and `ω` be two-forms. If `|f^*η| ≤ C f^*ω`
 pointwise on a measurable set and `C` times the ω-energy over that set is finite, then `f^*η` is
 integrable over it. -/
-theorem integrableOn_omegaEnergyDensity_of_abs_le {η : SmoothForm I M ℝ 2} {C : ℝ≥0}
-    {S : Set (ℝ × ℝ)} (hS : MeasurableSet S) (hf : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 f)
+theorem integrableOn_omegaEnergyDensity_cylinderMapDeriv_of_abs_le {η : SmoothForm I M ℝ 2}
+    {C : ℝ≥0} {S : Set (ℝ × ℝ)} (hS : MeasurableSet S) (hf : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 f)
     (hC : ∀ z ∈ S, |η.omegaEnergyDensity f (cylinderMapDeriv I a f) z| ≤
       C * ω.omegaEnergyDensity f (cylinderMapDeriv I a f) z)
     (hE : C * ω.omegaEnergy f (cylinderMapDeriv I a f) (volume.restrict S) ≠ ∞) :
     IntegrableOn (η.omegaEnergyDensity f (cylinderMapDeriv I a f)) S :=
-  ⟨(continuous_omegaEnergyDensity η a hf).aestronglyMeasurable,
+  ⟨(continuous_omegaEnergyDensity_cylinderMapDeriv η a hf).aestronglyMeasurable,
     (setLIntegral_eNorm_omegaEnergyDensity_le hS hC).trans_lt hE.lt_top⟩
 
 end SmoothForm

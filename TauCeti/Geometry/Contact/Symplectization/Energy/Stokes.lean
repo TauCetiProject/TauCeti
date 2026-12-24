@@ -34,8 +34,8 @@ map of the cylinder `ℝ × S¹`. The **action** of the loop `f(s, ·)` is `A(s)
 * **General case.** If `|f^*dα| ≤ C f^*ω`, the variation of the action over `[s₀, s₁]` is at most
   `C` times the ω-energy over `[s₀, s₁] × [0, 1]`
   (`TauCeti.SmoothForm.ofReal_abs_pathIntegral_sub_le`). When the ω-energy is finite, `f^*dα` is
-  integrable (`TauCeti.SmoothForm.integrableOn_omegaEnergyDensity_of_abs_le`), and then the action
-  converges at both ends (`TauCeti.SmoothForm.exists_tendsto_pathIntegral`).
+  integrable (`TauCeti.SmoothForm.integrableOn_omegaEnergyDensity_cylinderMapDeriv_of_abs_le`), and
+  then the action converges at both ends (`TauCeti.SmoothForm.exists_tendsto_pathIntegral`).
 * **Levi-flat case.** If `α` is closed, the density of `f^*dα` vanishes
   (`TauCeti.SmoothForm.omegaEnergyDensity_mextDerivₗ_eq_zero_of_isClosed`), and the action is
   constant (`TauCeti.pathIntegral_eq_of_mextDeriv_eq_zero`, in `Integration.Homotopy`).
@@ -261,7 +261,7 @@ theorem omegaEnergy_mextDerivₗ_eq_ofReal_sub (hf : ContMDiff 𝓘(ℝ, ℝ × 
   have hK : IsCompact (Icc (-(n : ℝ)) n ×ˢ Icc (0 : ℝ) 1) := isCompact_Icc.prod isCompact_Icc
   rw [← setIntegral_omegaEnergyDensity_mextDerivₗ α a hf hpf (neg_le_self n.cast_nonneg),
     ofReal_integral_eq_lintegral_ofReal
-      ((continuous_omegaEnergyDensity _ a
+      ((continuous_omegaEnergyDensity_cylinderMapDeriv _ a
         (hf.of_le one_le_two)).continuousOn.integrableOn_compact hK)]
   filter_upwards [ae_restrict_mem hK.measurableSet] with z hz using hd0 z ⟨mem_univ _, hz.2⟩
 
@@ -275,7 +275,7 @@ theorem integrableOn_omegaEnergyDensity_mextDerivₗ_of_nonneg (hf : ContMDiff �
     (hA₂ : Tendsto (fun s ↦ pathIntegral α.val (fun t ↦ f (s, t)) 0 1) atTop (𝓝 A₂)) :
     IntegrableOn ((mextDerivₗ I 1 α).omegaEnergyDensity f (cylinderMapDeriv I a f))
       (univ ×ˢ Icc 0 1) :=
-  integrableOn_omegaEnergyDensity_of_abs_le (ω := mextDerivₗ I 1 α) (C := 1)
+  integrableOn_omegaEnergyDensity_cylinderMapDeriv_of_abs_le (ω := mextDerivₗ I 1 α) (C := 1)
     (MeasurableSet.univ.prod measurableSet_Icc) (hf.of_le one_le_two)
     (fun z hz ↦ by simp [abs_of_nonneg (hd0 z hz)])
     (by
