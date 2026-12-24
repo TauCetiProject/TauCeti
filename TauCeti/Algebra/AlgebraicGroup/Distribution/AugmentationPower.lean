@@ -53,9 +53,7 @@ order `n + m - 1`.
   `A ⧸ I ^ (n + 1) ⊗ A ⧸ I ^ (m + 1)`.
 * `TauCeti.Bialgebra.augmentationIdeal_tensorProduct` and
   `TauCeti.Bialgebra.augmentationIdeal_tensorProduct_pow_le`: the augmentation ideal of a tensor
-  product of bialgebras and the estimate for its powers;
-  `TauCeti.Bialgebra.map_comulAlgHom_augmentationIdeal_le_augmentationIdeal`: the
-  comultiplication maps `I` into `K`.
+  product of bialgebras and the estimate for its powers.
 * `TauCeti.Bialgebra.comul_mem_augmentationIdeal_pow`: the comultiplication maps `I ^ k` into
   `K ^ k`.
 * `TauCeti.Bialgebra.comul_sub_comm_comul_mem_augmentationIdeal_pow`: the comultiplication and its
@@ -117,23 +115,28 @@ theorem augmentationIdeal_tensorProduct_pow_le (n m : ℕ) :
 
 end TensorProduct
 
-/-- The comultiplication maps the augmentation ideal of `A` into the augmentation ideal of
-`A ⊗ A`: the multiplication of a monoid scheme takes the identity of the product to the
-identity. -/
-theorem map_comulAlgHom_augmentationIdeal_le_augmentationIdeal :
-    (AugmentationIdeal R A).map (_root_.Bialgebra.comulAlgHom R A) ≤
-      AugmentationIdeal R (A ⊗[R] A) :=
-  (map_comulAlgHom_augmentationIdeal_le R A).trans_eq (augmentationIdeal_tensorProduct R A A).symm
+variable {R A} in
+/-- The comultiplication maps the `k`-th power of the augmentation ideal of `A` into the `k`-th
+power of the augmentation ideal of `A ⊗ A`: the multiplication of a monoid scheme takes the
+identity of the product to the identity. -/
+theorem comul_mem_augmentationIdeal_pow {k : ℕ} {x : A} (hx : x ∈ AugmentationIdeal R A ^ k) :
+    Coalgebra.comul (R := R) x ∈ AugmentationIdeal R (A ⊗[R] A) ^ k := by
+  refine (_root_.Bialgebra.comulAlgHom R A).apply_mem_augmentationIdeal_pow
+    (AlgHom.ext fun a ↦ ?_) hx
+  -- the counit of `A ⊗ A` is `ε ⊗ ε`, and `(ε ⊗ ε) (Δ a) = (ε ⊗ id) (a ⊗ 1)`
+  rw [AlgHom.comp_apply, _root_.Bialgebra.counitAlgHom_apply, _root_.Bialgebra.comulAlgHom_apply,
+    TensorProduct.counit_def, LinearMap.comp_apply, AlgebraTensorModule.map_eq,
+    ← LinearMap.rTensor_comp_lTensor, LinearMap.comp_apply, Coalgebra.lTensor_counit_comul]
+  simp
 
 /-- The comultiplication maps `I ^ (n + m + 1)` into `I ^ (n + 1) ⊗ A + A ⊗ I ^ (m + 1)`, where
 `I` is the augmentation ideal. -/
 theorem map_comulAlgHom_augmentationIdeal_pow_le (n m : ℕ) :
     (AugmentationIdeal R A ^ (n + m + 1)).map (_root_.Bialgebra.comulAlgHom R A) ≤
       Ideal.leftTensorIdeal R A (AugmentationIdeal R A ^ (n + 1)) ⊔
-        Ideal.rightTensorIdeal R A (AugmentationIdeal R A ^ (m + 1)) := by
-  rw [Ideal.map_pow]
-  exact (Ideal.pow_right_mono (map_comulAlgHom_augmentationIdeal_le_augmentationIdeal R A) _).trans
-    (augmentationIdeal_tensorProduct_pow_le R A A n m)
+        Ideal.rightTensorIdeal R A (AugmentationIdeal R A ^ (m + 1)) :=
+  Ideal.map_le_iff_le_comap.2 fun _ hx ↦
+    augmentationIdeal_tensorProduct_pow_le R A A n m (comul_mem_augmentationIdeal_pow hx)
 
 variable {R A}
 
@@ -161,16 +164,6 @@ theorem map_mkₐ_comul_eq_zero_of_mem_augmentationIdeal_pow {n m : ℕ} {x : A}
   exact RingHom.mem_ker.1 h
 
 /-! ### The comultiplication and its opposite -/
-
-/-- The comultiplication maps the `k`-th power of the augmentation ideal of `A` into the `k`-th
-power of the augmentation ideal of `A ⊗ A`. -/
-theorem comul_mem_augmentationIdeal_pow {k : ℕ} {x : A} (hx : x ∈ AugmentationIdeal R A ^ k) :
-    Coalgebra.comul (R := R) x ∈ AugmentationIdeal R (A ⊗[R] A) ^ k := by
-  have hx' : _root_.Bialgebra.comulAlgHom R A x ∈
-      (AugmentationIdeal R A ^ k).map (_root_.Bialgebra.comulAlgHom R A) :=
-    Ideal.mem_map_of_mem _ hx
-  rw [Ideal.map_pow] at hx'
-  exact Ideal.pow_right_mono (map_comulAlgHom_augmentationIdeal_le_augmentationIdeal R A) k hx'
 
 /-- The comultiplication of a function and its opposite differ by an element of the square of
 the augmentation ideal of `A ⊗ A`: to first order at the identity, the multiplication of a
