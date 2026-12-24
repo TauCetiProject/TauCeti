@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
+public import TauCeti.Analysis.Normed.Group.RelativeApproximation
 
 /-!
 # Cauchy–Schwarz with a relative norm bound
@@ -64,10 +65,7 @@ theorem norm_sq_div_inner_sub_log_sub_one_le (hs : s ≠ 0) (hδ : δ < 1)
   have hinner := mul_norm_sq_le_inner_of_norm_sub_le h
   have hpos : 0 < ⟪y, s⟫ := lt_of_lt_of_le (by positivity) hinner
   -- `M ≤ (1 + δ)² / (1 - δ)`, from `‖y‖ ≤ (1 + δ) ‖s‖`.
-  have hy : ‖y‖ ≤ (1 + δ) * ‖s‖ := by
-    calc ‖y‖ = ‖(y - s) + s‖ := by rw [sub_add_cancel]
-      _ ≤ ‖y - s‖ + ‖s‖ := norm_add_le _ _
-      _ ≤ (1 + δ) * ‖s‖ := by linarith
+  have hy := (one_sub_mul_norm_le_and_norm_le_one_add_mul_norm h).2
   have hM : ‖y‖ ^ 2 / ⟪y, s⟫ ≤ (1 + δ) ^ 2 / (1 - δ) := by
     rw [div_le_div_iff₀ hpos h1δ]
     have hy2 : ‖y‖ ^ 2 ≤ (1 + δ) ^ 2 * ‖s‖ ^ 2 := by

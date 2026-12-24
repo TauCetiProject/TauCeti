@@ -36,7 +36,7 @@ the direct updates into the inverse secant equations, and the symmetry of the di
 that of the inverse updates.
 
 A change of variables `z = P z'` in the minimized function replaces a Hessian approximation `B`
-by `Pᵀ B P`, a step `s` by `P⁻¹ s` and a gradient change `y` by `Pᵀ y`; both direct updates commute
+by `Pᵀ B P`, a step `s` by `P⁻¹ s` and a gradient change `y` by `Pᵀ y`; the BFGS update commutes
 with it. Nocedal and Wright use this with `P = ∇²f(x⋆)^(-1/2)` in the proof that BFGS converges
 superlinearly.
 
@@ -64,10 +64,8 @@ what positive definiteness of the update rests on.
   return `B`.
 * `Matrix.bfgsInvUpdate_zero`, `Matrix.dfpInvUpdate_zero`: with the gradient change `y = 0` both
   inverse updates return `H`.
-* `Matrix.bfgsUpdate_transpose_mul_mul`, `Matrix.dfpUpdate_transpose_mul_mul`: the direct updates
-  commute with the change of variables `B ↦ Pᵀ B P`, `s ↦ P⁻¹ s`, `y ↦ Pᵀ y`, stated without
-  inverting `P`; `Matrix.bfgsInvUpdate_transpose_mul_mul` and
-  `Matrix.dfpInvUpdate_transpose_mul_mul` are the inverse forms.
+* `Matrix.bfgsUpdate_transpose_mul_mul`: the BFGS update commutes with the change of variables
+  `B ↦ Pᵀ B P`, `s ↦ P⁻¹ s`, `y ↦ Pᵀ y`, stated without inverting `P`.
 * `Matrix.dfpUpdate_eq_transpose_mul_mul_add`: the DFP update is `Qᵀ B Q + ρ y yᵀ` with
   `Q = 1 - ρ s yᵀ`.
 * `Matrix.dotProduct_dfpUpdate_mulVec`: the quadratic form of the DFP update,
@@ -265,49 +263,12 @@ theorem bfgsUpdate_transpose_mul_mul (B P : Matrix ι ι 𝕜) (s y : ι → �
     simp only [mulVec_mulVec, Matrix.mul_assoc]
   have hsB : s ᵥ* (Pᵀ * B * P) = ((P *ᵥ s) ᵥ* B) ᵥ* P := by
     simp only [← vecMul_transpose, vecMul_vecMul, Matrix.mul_assoc]
-  have hsBs : s ⬝ᵥ ((Pᵀ * B * P) *ᵥ s) = (P *ᵥ s) ⬝ᵥ (B *ᵥ (P *ᵥ s)) := by
-    rw [hBs, dotProduct_mulVec, vecMul_transpose]
   have hys : (Pᵀ *ᵥ y) ⬝ᵥ s = y ⬝ᵥ (P *ᵥ s) := by
     rw [mulVec_transpose, dotProduct_mulVec]
-  rw [bfgsUpdate_def, bfgsUpdate_def, hsBs, hys, hBs, hsB, Matrix.mul_add, Matrix.mul_sub,
-    Matrix.add_mul, Matrix.sub_mul, Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_smul,
-    Matrix.smul_mul]
+  rw [bfgsUpdate_def, bfgsUpdate_def, dotProduct_transpose_mul_mul_mulVec P B P s s, hys, hBs, hsB,
+    Matrix.mul_add, Matrix.mul_sub, Matrix.add_mul, Matrix.sub_mul, Matrix.mul_smul,
+    Matrix.smul_mul, Matrix.mul_smul, Matrix.smul_mul]
   simp only [mul_vecMulVec, vecMulVec_mul, mulVec_transpose]
-
-variable [DecidableEq ι] in
-/-- **The DFP update commutes with changes of variables**:
-`dfpUpdate (Pᵀ B P) s (Pᵀ y) = Pᵀ (dfpUpdate B (P s) y) P`, for every matrix `P`. -/
-theorem dfpUpdate_transpose_mul_mul (B P : Matrix ι ι 𝕜) (s y : ι → 𝕜) :
-    dfpUpdate (Pᵀ * B * P) s (Pᵀ *ᵥ y) = Pᵀ * dfpUpdate B (P *ᵥ s) y * P := by
-  have hys : (Pᵀ *ᵥ y) ⬝ᵥ s = y ⬝ᵥ (P *ᵥ s) := by
-    rw [mulVec_transpose, dotProduct_mulVec]
-  -- The two factors `1 - ρ y sᵀ` and `1 - ρ s yᵀ` move across `Pᵀ` and `P`.
-  have hl (M : Matrix ι ι 𝕜) : (1 - (y ⬝ᵥ (P *ᵥ s))⁻¹ • vecMulVec (Pᵀ *ᵥ y) s) * (Pᵀ * M) =
-      Pᵀ * ((1 - (y ⬝ᵥ (P *ᵥ s))⁻¹ • vecMulVec y (P *ᵥ s)) * M) := by
-    rw [← Matrix.mul_assoc, ← Matrix.mul_assoc, Matrix.sub_mul, Matrix.mul_sub, Matrix.one_mul,
-      Matrix.mul_one, Matrix.smul_mul, Matrix.mul_smul, vecMulVec_mul, mul_vecMulVec,
-      vecMul_transpose]
-  have hr : P * (1 - (y ⬝ᵥ (P *ᵥ s))⁻¹ • vecMulVec s (Pᵀ *ᵥ y)) =
-      (1 - (y ⬝ᵥ (P *ᵥ s))⁻¹ • vecMulVec (P *ᵥ s) y) * P := by
-    rw [Matrix.sub_mul, Matrix.mul_sub, Matrix.one_mul, Matrix.mul_one, Matrix.smul_mul,
-      Matrix.mul_smul, vecMulVec_mul, mul_vecMulVec, mulVec_transpose]
-  rw [dfpUpdate_def, dfpUpdate_def, hys, Matrix.mul_add, Matrix.add_mul, Matrix.mul_smul,
-    Matrix.smul_mul, mul_vecMulVec, vecMulVec_mul]
-  simp only [Matrix.mul_assoc]
-  rw [hr, hl, mulVec_transpose]
-
-variable [DecidableEq ι] in
-/-- **The inverse BFGS update commutes with changes of variables**:
-`bfgsInvUpdate (Pᵀ H P) (Pᵀ s) y = Pᵀ (bfgsInvUpdate H s (P y)) P`, for every matrix `P`. -/
-theorem bfgsInvUpdate_transpose_mul_mul (H P : Matrix ι ι 𝕜) (s y : ι → 𝕜) :
-    bfgsInvUpdate (Pᵀ * H * P) (Pᵀ *ᵥ s) y = Pᵀ * bfgsInvUpdate H s (P *ᵥ y) * P :=
-  dfpUpdate_transpose_mul_mul H P y s
-
-/-- **The inverse DFP update commutes with changes of variables**:
-`dfpInvUpdate (Pᵀ H P) (Pᵀ s) y = Pᵀ (dfpInvUpdate H s (P y)) P`, for every matrix `P`. -/
-theorem dfpInvUpdate_transpose_mul_mul (H P : Matrix ι ι 𝕜) (s y : ι → 𝕜) :
-    dfpInvUpdate (Pᵀ * H * P) (Pᵀ *ᵥ s) y = Pᵀ * dfpInvUpdate H s (P *ᵥ y) * P :=
-  bfgsUpdate_transpose_mul_mul H P y s
 
 /-! ### The quadratic form of the DFP update -/
 

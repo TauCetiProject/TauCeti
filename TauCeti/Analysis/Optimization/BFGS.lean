@@ -184,13 +184,13 @@ private theorem eq_of_le_of_gradient_eq_zero (hrun : IsBFGSRun f c₁ c₂ x B �
   | base => rfl
   | succ k _ ih => rw [hrun.succ_eq_self (ih ▸ hg), ih]
 
-/-- Along a run on which the gradient never vanishes, the Dennis–Moré condition on the steps
+/-- Along a run whose quasi-Newton directions never vanish, the Dennis–Moré condition on the steps
 `s k = x (k + 1) - x k` gives the condition of `TauCeti.eventually_isWolfeStep_one_and_superlinear`
 on the directions `p k`: the step is a positive multiple of `p k`, `B k p k = -∇ f (x k)`, and
 the Hessians at `x k` tend to the Hessian at `x⋆`. -/
 private theorem tendsto_norm_gradient_add_div_of_tendsto (hrun : IsBFGSRun f c₁ c₂ x B α)
     (hc₂ : c₂ < 1) (hf : ContDiff ℝ 2 f) {xs : EuclideanSpace ℝ ι} (hlim : Tendsto x atTop (𝓝 xs))
-    (hg : ∀ k, ∇ f (x k) ≠ 0)
+    (hp : ∀ k, bfgsDirection (B k) (∇ f (x k)) ≠ 0)
     (hDM : Tendsto (fun k => ‖toEuclideanCLM (𝕜 := ℝ) (B k) (x (k + 1) - x k) -
         fderiv ℝ (∇ f) xs (x (k + 1) - x k)‖ / ‖x (k + 1) - x k‖) atTop (𝓝 0)) :
     Tendsto (fun k => ‖∇ f (x k) + fderiv ℝ (∇ f) (x k) (bfgsDirection (B k) (∇ f (x k)))‖ /
@@ -214,10 +214,8 @@ private theorem tendsto_norm_gradient_add_div_of_tendsto (hrun : IsBFGSRun f c�
       -(toEuclideanCLM (𝕜 := ℝ) (B k) (p k) - H (p k)) + (fderiv ℝ (∇ f) (x k) - H) (p k) := by
     rw [hBp, sub_apply]
     abel
-  have hp : 0 < ‖p k‖ := by
-    refine norm_pos_iff.2 fun h0 => hg k ?_
-    simpa [p, h0] using hBp.symm
-  rw [hsplit, div_le_iff₀ hp, add_mul, div_mul_cancel₀ _ hp.ne']
+  have hpk : 0 < ‖p k‖ := norm_pos_iff.2 (hp k)
+  rw [hsplit, div_le_iff₀ hpk, add_mul, div_mul_cancel₀ _ hpk.ne']
   exact (norm_add_le _ _).trans (add_le_add (norm_neg _).le
     ((fderiv ℝ (∇ f) (x k) - H).le_opNorm (p k)))
 
@@ -254,7 +252,7 @@ theorem eventually_isWolfeStep_one_and_superlinear (hrun : IsBFGSRun f c₁ c₂
   have hp (k : ℕ) : bfgsDirection (B k) (∇ f (x k)) ≠ 0 := fun h0 => hzero k (by
     simpa [h0] using (toEuclideanCLM_bfgsDirection (hrun.posDef hc₂' k).isUnit (∇ f (x k))).symm)
   exact TauCeti.eventually_isWolfeStep_one_and_superlinear hc₁ hc₂ hf hp hrun.step hlim hg hpd
-    (hrun.tendsto_norm_gradient_add_div_of_tendsto hc₂' hf hlim hzero hDM)
+    (hrun.tendsto_norm_gradient_add_div_of_tendsto hc₂' hf hlim hp hDM)
 
 end IsBFGSRun
 
