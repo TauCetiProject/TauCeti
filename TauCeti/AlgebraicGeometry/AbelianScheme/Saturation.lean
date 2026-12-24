@@ -125,6 +125,9 @@ private lemma torsionMap_eq_torsionOne [PreconnectedSpace S] (hn : IsUnit (n : �
     (h : pullback.fst (pullback.snd (A.mulBy n).left A.zeroSection) p ≫ torsionMap ψ =
       pullback.fst _ p ≫ torsionOne A B n) :
     torsionMap ψ = torsionOne A B n := by
+  -- By definition (`FiniteEtaleScheme.ofHom_obj`) the objects of `EA` and `EB` are
+  -- `Over.mk (pullback.snd _ _)`, so `EA.obj.hom` is `pullback.snd (A.mulBy n).left A.zeroSection`:
+  -- the `Over.homMk` constructions below and the two closing `exact`s use this unfolding.
   let EA := torsionFiniteEtale A hn
   let EB := torsionFiniteEtale B hn
   let a : EA ⟶ EB := ObjectProperty.homMk
@@ -138,6 +141,9 @@ private lemma torsionMap_eq_torsionOne [PreconnectedSpace S] (hn : IsUnit (n : �
     refine pullback.hom_ext ?_ (by rw [pullback.lift_snd, pullback.lift_snd])
     rw [pullback.lift_fst, pullback.lift_fst]
     exact h
+  -- `(ObjectProperty.homMk (Over.homMk f _)).hom.left` is `f` (`ObjectProperty.homMk_hom`,
+  -- `Over.homMk_left`); `simp` cannot use these here, since the source of `Over.homMk f _` is
+  -- `EA.obj` rather than syntactically `Over.mk (pullback.snd _ _)`.
   exact congrArg (fun k ↦ k.hom.left) hab
 
 /-- **Killing torsion descends from one point of a connected base.** Let `S` be connected, `n` be
@@ -156,8 +162,15 @@ theorem comp_eq_one_of_baseChange [PreconnectedSpace S] (hn : IsUnit (n : Γ(S, 
     let eA := GroupScheme.baseChangePointMulEquiv p (Grp.mk A.toOver) Y
     have h := GroupScheme.baseChangePointMulEquiv_naturality_right p
       (G := Grp.mk A.toOver) (H := Grp.mk B.toOver) (toGrpFunctor.map ψ) Y (eA.symm x)
-    rw [MulEquiv.apply_symm_apply] at h
-    refine h.symm.trans ((MulEquiv.map_eq_one_iff _).mpr ?_)
+    rw [MulEquiv.apply_symm_apply, toGrpFunctor_map_hom_hom] at h
+    -- `(Over.pullback p).mapGrp.map (toGrpFunctor.map ψ)` is `toGrpFunctor.map` of the base change
+    -- of `ψ` (`toGrpFunctor_map_baseChangeFunctor_map`), between group objects which are by
+    -- definition those of `A.baseChange p` and `B.baseChange p` (`grpMk_baseChange_toOver`), so
+    -- the point groups agree and `hψ` applies to `eA.symm x`. Rewriting is blocked by the
+    -- dependent types of the point equivalences, so we `change`.
+    change (GroupScheme.baseChangePointMulEquiv p (Grp.mk B.toOver) Y)
+      (eA.symm x ≫ toOverHom ((baseChangeFunctor p).map ψ)) = x ≫ toOverHom ψ at h
+    rw [← h, MulEquiv.map_eq_one_iff]
     exact hψ Y _ ((map_zpow _ x n).symm.trans ((congrArg _ hx).trans (map_one _)))
   -- over `T`, the restriction of `ψ` to `A[n]` is zero
   have hT : pullback.fst q p ≫ pullback.fst _ _ ≫ (toOverHom ψ).left =
@@ -170,9 +183,9 @@ theorem comp_eq_one_of_baseChange [PreconnectedSpace S] (hn : IsUnit (n : Γ(S, 
     let x : (Over.map p).obj W ⟶ A.toOver := Over.homMk _ hW
     have h := congrArg Over.Hom.left
       (hψ' W x (zpow_eq_one_of_lift x (pullback.fst q p) (Over.homMk_left _ _).symm))
-    rw [Over.comp_left, Over.Hom.one_left, Over.map_obj_hom] at h
-    exact (Category.assoc _ _ _).symm.trans (h.trans ((Category.assoc _ _ _).trans
-      (pullback.condition_assoc (f := q) (g := p) _).symm))
+    simp only [x, W, Over.comp_left, Over.Hom.one_left, Over.map_obj_hom, Over.homMk_left,
+      Over.mk_hom] at h
+    simpa only [Category.assoc, pullback.condition_assoc] using h
   -- hence it is zero everywhere, since `S` is connected
   have hq := torsionMap_eq_torsionOne hn p ψ (by
     rw [← cancel_mono (pullback.fst (B.mulBy n).left B.zeroSection), Category.assoc,
