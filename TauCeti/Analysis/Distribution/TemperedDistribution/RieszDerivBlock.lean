@@ -406,7 +406,7 @@ private theorem summable_rieszDerivBlock_neg_neg_natCast {s : ℝ}
   set e : ℝ := Module.finrank ℝ E * p.toReal⁻¹
   obtain ⟨C, hC⟩ := exists_rieszDerivBlock_eq_and_norm_le (F := F) φ (-s)
   obtain ⟨B, hB, hBern⟩ := TauCeti.exists_eq_and_norm_le_of_isVanishingOn_fourier
-    (E := E) (F := F) (p := p) (q := ∞) le_top
+    (E := E) (p := p) (q := ∞) le_top
   choose h hh hhn using fun k : ℕ ↦ hC (-(k + 1 : ℤ)) g
   choose w hw hwn using fun k : ℕ ↦ hBern
     (mul_pos (zpow_pos two_pos (-(k + 1 : ℤ))) φ.rOut_pos) (h k)

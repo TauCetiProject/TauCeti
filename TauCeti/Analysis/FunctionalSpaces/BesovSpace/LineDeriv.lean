@@ -120,7 +120,7 @@ private theorem exists_rpow_mul_norm_littlewoodPaleyBlock_succ_le (φ : ContDiff
       2 ^ ((s + 1) * ((j + 1 : ℕ) : ℝ)) * ‖g‖ ≤
         c * ∑ i, 2 ^ (s * ((j + 1 : ℕ) : ℝ)) * ‖h i‖ := by
   obtain ⟨Cr, hCr, hrev⟩ :=
-    b.exists_norm_le_div_mul_sum_norm_of_lineDerivOp_eq (F := F) (2 * φ.rOut / φ.rIn)
+    b.exists_norm_le_div_mul_sum_norm_of_lineDerivOp_eq (2 * φ.rOut / φ.rIn)
   have hrIn := φ.rIn_pos
   refine ⟨2 * Cr / φ.rIn, by positivity, fun {p} _ s f j g h hg hh ↦ ?_⟩
   -- The block `g` has Fourier transform carried by the annulus

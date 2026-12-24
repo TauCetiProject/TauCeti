@@ -208,7 +208,7 @@ private theorem exists_iteratedLineDerivOp_smulLeftCLM_compCLM_eq_and_norm_le_su
         ‖w‖ ≤ K * G * max 1 R ^ (M + 1) * (∏ i, ‖m i‖) * ‖f‖ := by
   set b := stdOrthonormalBasis ℝ E
   obtain ⟨CB, hCB, hB⟩ :=
-    exists_lineDerivOp_eq_and_norm_le_of_isVanishingOn_fourier (E := E) (F := F)
+    exists_lineDerivOp_eq_and_norm_le_of_isVanishingOn_fourier (E := E)
   obtain ⟨K, hK, hKb⟩ := ih
   set d := Module.finrank ℝ E
   refine ⟨K * (1 + d * 2 ^ M * max L 0 * CB), by positivity,
@@ -435,9 +435,9 @@ private theorem exists_littlewoodPaleyBlock_smulLeftCLM_compCLM_eq_and_norm_le_o
         ‖v‖ ≤ K * G * ((2 : ℝ) ^ j / R) ^ (M + 1) * ‖f‖ := by
   set b := stdOrthonormalBasis ℝ E
   set d := Module.finrank ℝ E
-  obtain ⟨Crep, hCrep, hrep⟩ := b.exists_eq_sum_lineDerivOp_and_norm_le (F := F) B
+  obtain ⟨Crep, hCrep, hrep⟩ := b.exists_eq_sum_lineDerivOp_and_norm_le B
   obtain ⟨CB, hCB, hB⟩ :=
-    exists_lineDerivOp_eq_and_norm_le_of_isVanishingOn_fourier (E := E) (F := F)
+    exists_lineDerivOp_eq_and_norm_le_of_isVanishingOn_fourier (E := E)
   obtain ⟨K, hK, hKb⟩ := ih
   refine ⟨d * d * Crep * (CB * φ.rOut + 1) * K *
     (2 ^ (M + 1) * ((M + 1).factorial * max L 0 * max 1 L ^ (M + 1))), by

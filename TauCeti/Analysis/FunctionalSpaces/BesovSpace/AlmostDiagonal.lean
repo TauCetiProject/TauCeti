@@ -70,7 +70,7 @@ theorem exists_norm_littlewoodPaleyBlock_succ_le_of_iteratedLineDerivOp
       ‖w‖ ≤ C * A / (2 ^ j) ^ M := by
   set b := stdOrthonormalBasis ℝ E
   obtain ⟨Cr, hCr, hrev⟩ :=
-    b.exists_norm_le_div_pow_mul_sum_norm_of_iteratedLineDerivOp_eq (F := F)
+    b.exists_norm_le_div_pow_mul_sum_norm_of_iteratedLineDerivOp_eq
       (2 * φ.rOut / φ.rIn)
   obtain ⟨CΔ, hΔ⟩ := exists_littlewoodPaleyBlock_eq_and_norm_le (F := F) φ
   have hrIn := φ.rIn_pos
