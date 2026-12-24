@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Preadditive.Biproducts
 public import TauCeti.CategoryTheory.Monoidal.Pivotal.Trace
+import Mathlib.Data.Fintype.BigOperators
 
 /-!
 # Left partial traces in a pivotal category
@@ -19,8 +20,9 @@ This is the partial-trace operation underlying `TauCeti.leftTrace_tensorObj` (in
 `TauCeti.CategoryTheory.Monoidal.Pivotal.Tensor`, together with
 `TauCeti.leftTrace_leftPartialTrace` and `TauCeti.leftPartialTrace_tensorObj`). The left partial
 trace is natural in the untraced variables `Y` and `Z`, cyclic in the traced variable `X`, and
-compatible with tensoring an untouched factor on the right. In a preadditive or `R`-linear monoidal
-category it is additive, `R`-linear, and decomposes over binary biproducts in the traced variable.
+compatible with tensoring an untouched factor on the right. For an additive tensor product it is
+additive and decomposes along finite resolutions of the identity on the traced factor, including
+binary biproducts. It is `R`-linear in an `R`-linear monoidal category.
 
 ## Main declarations
 
@@ -218,21 +220,23 @@ theorem leftPartialTrace_eq_sum_of_sum_comp_eq_id {ι : Type*} {X Y Z : C} {W : 
       simp only [Category.assoc]
 
 /-- The left partial trace over a binary biproduct is the sum of the left partial traces of its
-two diagonal components. -/
+two diagonal components, using the binary biproduct's resolution of the identity. -/
 theorem leftPartialTrace_biprod {X₁ X₂ Y Z : C} [HasBinaryBiproduct X₁ X₂]
     (h : (X₁ ⊞ X₂) ⊗ Y ⟶ (X₁ ⊞ X₂) ⊗ Z) :
     leftPartialTrace h =
       leftPartialTrace (biprod.inl ▷ Y ≫ h ≫ biprod.fst ▷ Z) +
         leftPartialTrace (biprod.inr ▷ Y ≫ h ≫ biprod.snd ▷ Z) := by
-  calc
-    leftPartialTrace h =
-        leftPartialTrace ((biprod.fst ≫ biprod.inl + biprod.snd ≫ biprod.inr) ▷ Y ≫ h) := by
-      simp
-    _ = _ := by
-      rw [MonoidalPreadditive.add_whiskerRight, Preadditive.add_comp, leftPartialTrace_add]
-      simp only [comp_whiskerRight, Category.assoc,
-        leftPartialTrace_whiskerRight_comp (biprod.fst : X₁ ⊞ X₂ ⟶ X₁),
-        leftPartialTrace_whiskerRight_comp (biprod.snd : X₁ ⊞ X₂ ⟶ X₂)]
+  let W : Bool → C := fun b => cond b X₁ X₂
+  let p : ∀ b, X₁ ⊞ X₂ ⟶ W b
+    | true => (biprod.fst : X₁ ⊞ X₂ ⟶ X₁)
+    | false => (biprod.snd : X₁ ⊞ X₂ ⟶ X₂)
+  let j : ∀ b, W b ⟶ X₁ ⊞ X₂
+    | true => (biprod.inl : X₁ ⟶ X₁ ⊞ X₂)
+    | false => (biprod.inr : X₂ ⟶ X₁ ⊞ X₂)
+  have hs : ∑ b, p b ≫ j b = 𝟙 (X₁ ⊞ X₂) := by
+    simpa only [Fintype.sum_bool, p, j] using (biprod.total (X := X₁) (Y := X₂))
+  simpa only [Fintype.sum_bool, p, j] using
+    leftPartialTrace_eq_sum_of_sum_comp_eq_id Finset.univ p j hs h
 
 variable {R : Type*} [Semiring R] [Linear R C] [MonoidalLinear R C]
 
