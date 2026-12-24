@@ -10,6 +10,7 @@ public import TauCeti.Probability.Process.LocalProperty
 public import TauCeti.Topology.EMetricSpace.BoundedVariation
 import Mathlib.Topology.Metrizable.Urysohn
 import TauCeti.Probability.Process.Progressive
+import TauCeti.Topology.EMetricSpace.BoundedVariation.RightContinuous
 import TauCeti.Topology.Order.Cadlag
 
 /-!
@@ -54,8 +55,9 @@ Integrable variation bounds the expected total variation over the whole time set
 
 The lower Lebesgue integral is additive only when one of the two functions is measurable, so the
 sum of two processes of integrable variation is treated under the assumption that the total
-variation of the first one is almost everywhere measurable. For continuous paths this is
-`Measurable.eVariationOn`.
+variation of the first one is almost everywhere measurable. On a second-countable time set with its
+order topology, this holds for a process of finite variation with strongly measurable values, by
+`TauCeti.measurable_eVariationOn_of_isRightContinuousOn`.
 
 ## References
 
@@ -192,15 +194,8 @@ theorem hasFiniteVariation_of_locallyFiniteOrder [OrderTopology ι] [LocallyFini
 
 /-- A process of finite variation with values in a complete space is càdlàg. -/
 theorem HasFiniteVariation.isCadlag [OrderTopology ι] [PseudoEMetricSpace E] [CompleteSpace E]
-    {X : ι → Ω → E} (hX : HasFiniteVariation X) (ω : Ω) : IsCadlag (X · ω) where
-  isRightContinuous := hX.isRightContinuous ω
-  tendsto_nhdsLT t := by
-    rcases (Iio t).eq_empty_or_nonempty with h | ⟨a, ha⟩
-    · exact ⟨X t ω, by simp [h]⟩
-    · obtain ⟨l, hl⟩ := (hX.locallyBoundedVariationOn ω a t (mem_univ _)
-        (mem_univ _)).exists_tendsto_left t
-      refine ⟨l, ?_⟩
-      rwa [univ_inter, show Icc a t ∩ Iio t = Ico a t by grind, nhdsWithin_Ico_eq_nhdsLT ha] at hl
+    {X : ι → Ω → E} (hX : HasFiniteVariation X) (ω : Ω) : IsCadlag (X · ω) :=
+  (hX.locallyBoundedVariationOn ω).isCadlag (hX.isRightContinuous ω)
 
 section Stopping
 
@@ -211,12 +206,9 @@ variable [OrderBot ι] [OrderTopology ι] [TopologicalSpace E] [WeakPseudoEMetri
 gives a process of finite variation. -/
 theorem HasFiniteVariation.stopIndicator (hX : HasFiniteVariation X) (τ : Ω → WithTop ι) :
     HasFiniteVariation (stopIndicator τ X) where
-  isRightContinuous ω := by
-    rcases stopIndicator_path_cases τ X ω with ⟨-, h⟩ | ⟨-, h⟩ | ⟨a, -, h⟩ <;> rw [h]
-    · exact .const
-    · exact hX.isRightContinuous ω
-    · exact (hX.isRightContinuous ω).comp_monotone (fun _ _ h ↦ min_le_min_right a h)
-        (continuous_id.min continuous_const).isRightContinuous
+  isRightContinuous ω := prop_stopIndicator_of_prop .const
+    (fun _ a _ hf ↦ hf.comp_monotone (fun _ _ h ↦ min_le_min_right a h)
+      (continuous_id.min continuous_const).isRightContinuous) (hX.isRightContinuous ω)
   locallyBoundedVariationOn ω a b _ _ := by
     have h : BoundedVariationOn (MeasureTheory.stopIndicator τ X · ω) (Iic b) := by
       rw [BoundedVariationOn, eVariationOn_stopIndicator τ X ω (IsLowerSet.Iic b)]
