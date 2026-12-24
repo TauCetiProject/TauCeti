@@ -8,6 +8,8 @@ module
 public import TauCeti.Geometry.Manifold.SmoothEmbedding.Basic
 public import TauCeti.Geometry.Manifold.ContMDiffMap.Extension
 public import Mathlib.Geometry.Manifold.VectorBundle.ContMDiffSection
+import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
+import TauCeti.Geometry.Manifold.VectorBundle.Trivialization
 
 /-!
 # Extending smooth data from an embedded submanifold
@@ -26,8 +28,8 @@ be compact or closed.
 The same holds for sections of a smooth vector bundle on the ambient manifold
 given along the embedding, such as tangent vectors at the points of the image. Near
 an image point, the section is moved to nearby fibres by reading it at the retracted
-point in a local trivialization. The local extensions are glued by Mathlib's
-`exists_contMDiffSection_forall_mem_convex_of_local`, with the convex constraint of
+point in a local trivialization. The local extensions are glued by
+`IsClosed.exists_contMDiffSection_extension`, with the convex constraint of
 agreeing with the given section on the image portion and vanishing off the
 prescribed neighbourhood. Here the embedding need only be a topological embedding
 which is an immersion at the points of the portion.
@@ -188,11 +190,10 @@ theorem exists_contMDiffOn_section_extension (h : IsImmersionAt I J n f x) (hf :
     simp only [mem_preimage, hrf x hxW₀]
     exact FiberBundle.mem_baseSet_trivializationAt' (f x)
   refine ⟨W, hW, hxW, fun y => e.symm y (e (g y)).2, ?_, fun y hy => ?_⟩
-  · rw [e.contMDiffOn_section_iff hW inter_subset_right]
-    have hcoord : ContMDiffOn J 𝓘(𝕜, F) n (fun z => (e (g z)).2) W :=
+  · have hcoord : ContMDiffOn J 𝓘(𝕜, F) n (fun z => (e (g z)).2) W :=
       ((e.contMDiffOn_iff (f := g) fun z (hz : z ∈ W) => e.mem_source.mpr hz.1.2).mp
         (hg.mono fun z hz => hz.1.1)).2
-    exact hcoord.congr fun z hz => by simp only [e.apply_mk_symm hz.2]
+    exact e.contMDiffOn_section_symm inter_subset_right hcoord
   · have hgy : g (f y) = TotalSpace.mk' F (f y) (s y) := by
       simp only [g]
       rw [hrf y hy.1.1]
@@ -313,36 +314,8 @@ theorem exists_contMDiffSection_extension {f : M → N} (hf : IsEmbedding f) {K 
     (hU : IsOpen U) (hKU : f '' K ⊆ U) (s : (x : M) → V (f x))
     (hs : ContMDiff I (J.prod 𝓘(ℝ, F)) n fun x => TotalSpace.mk' F (f x) (s x)) :
     ∃ σ : Cₛ^n⟮J; F, V⟯, (∀ x ∈ K, σ (f x) = s x) ∧ ∀ y ∉ U, σ y = 0 := by
-  -- The admissible values at `y`: those of `s` at the points of `K` over `y`, and `0` off `U`.
-  let t : (y : N) → Set (V y) := fun y =>
-    (⋂ x ∈ K, ⋂ (h : f x = y), {h ▸ s x}) ∩ {v | y ∉ U → v = 0}
-  have ht : ∀ y, Convex ℝ (t y) := by
-    intro y
-    refine (convex_iInter₂ fun x _ => convex_iInter fun h => convex_singleton _).inter ?_
-    by_cases hy : y ∈ U
-    · simpa [hy] using convex_univ
-    · simp [hy]
-  have hloc : ∀ y₀ : N, ∃ W ∈ 𝓝 y₀, ∃ σ : (y : N) → V y,
-      ContMDiffOn J (J.prod 𝓘(ℝ, F)) n (fun y => TotalSpace.mk' F y (σ y)) W ∧
-        ∀ y ∈ W, σ y ∈ t y := by
-    intro y₀
-    by_cases hy₀ : y₀ ∈ f '' K
-    · obtain ⟨x, hx, rfl⟩ := hy₀
-      obtain ⟨W, hW, hxW, σ, hσ, hσf⟩ := (himm x hx).exists_contMDiffOn_section_extension hf s hs
-      refine ⟨W ∩ U, (hW.inter hU).mem_nhds ⟨hxW, hKU ⟨x, hx, rfl⟩⟩, σ,
-        hσ.mono inter_subset_left, fun y hy => ⟨?_, fun h => absurd hy.2 h⟩⟩
-      simp only [mem_iInter, mem_singleton_iff]
-      rintro x' - rfl
-      exact hσf x' hy.1
-    · refine ⟨(f '' K)ᶜ, hK.isOpen_compl.mem_nhds hy₀, fun y => 0,
-        (Bundle.contMDiff_zeroSection ℝ V).contMDiffOn, fun y hy => ⟨?_, fun _ => rfl⟩⟩
-      simp only [mem_iInter, mem_singleton_iff]
-      rintro x hx rfl
-      exact absurd ⟨x, hx, rfl⟩ hy
-  obtain ⟨σ, hσ⟩ := exists_contMDiffSection_forall_mem_convex_of_local (F_fiber := F) J V t ht hloc
-  refine ⟨σ, fun x hx => ?_, fun y hy => (hσ y).2 hy⟩
-  have h := (hσ (f x)).1
-  simp only [mem_iInter, mem_singleton_iff] at h
-  exact h x hx rfl
+  refine hK.exists_contMDiffSection_extension hU hKU s fun x hx ↦ ?_
+  obtain ⟨W, hW, hxW, σ, hσ, heq⟩ := (himm x hx).exists_contMDiffOn_section_extension hf s hs
+  exact ⟨W, hW.mem_nhds hxW, σ, hσ, fun y _ ↦ heq y⟩
 
 end Topology.IsEmbedding

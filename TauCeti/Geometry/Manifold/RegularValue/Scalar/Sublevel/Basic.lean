@@ -1286,7 +1286,7 @@ private theorem exists_scalarRegularBandChartAt_eq_halfSpaceChart {m : ℕ∞ω}
 
 /-- Every chart of the atlas of the band is the half-space restriction of a chart of `M` from its
 maximal atlas, read in `ℝⁿ⁺¹` by a smooth homeomorphism with smooth inverse. -/
-theorem forall_mem_atlas_scalarRegularBand {m : ℕ∞ω} [IsManifold I m M] (hm : 1 ≤ m)
+private theorem forall_mem_atlas_scalarRegularBand {m : ℕ∞ω} [IsManifold I m M] (hm : 1 ≤ m)
     (hfm : ContMDiff I 𝓘(ℝ) m f) (hab : a < b) :
     letI := scalarRegularBandChartedSpace (hfm.of_le hm) hn ha hb hab
     ∀ e ∈ atlas (EuclideanHalfSpace (n + 1)) (f ⁻¹' Icc a b),

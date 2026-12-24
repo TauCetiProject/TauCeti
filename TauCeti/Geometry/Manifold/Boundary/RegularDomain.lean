@@ -9,6 +9,8 @@ public import TauCeti.Geometry.Manifold.Boundary.HalfSpaceChart
 public import Mathlib.Geometry.Manifold.VectorBundle.ContMDiffSection
 import TauCeti.Geometry.Manifold.Boundary.Seeley
 import TauCeti.Geometry.Manifold.ContMDiffMap.Extension
+import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
+import TauCeti.Geometry.Manifold.VectorBundle.Trivialization
 
 /-!
 # Extending functions and sections from a regular domain
@@ -22,7 +24,7 @@ The ambient chart agrees locally with the preferred extended chart on `D` by
 `TauCeti.exists_eventuallyEq_extChartAt_of_forall_mem_atlas_halfSpaceChart`.
 Seeley's theorem extends the coordinate expressions of functions, and hence the fibre
 coordinates of sections in local trivializations.
-Mathlib's convex gluing theorem gives a global section with the prescribed values.
+`IsClosed.exists_contMDiffSection_extension` gives a global section with the prescribed values.
 This applies in particular to the bundle of bilinear forms on the ambient tangent spaces.
 
 ## References
@@ -103,33 +105,22 @@ theorem exists_contMDiffSection_extension_of_forall_mem_atlas_halfSpaceChart
     (s : (x : D) → V x)
     (hs : ContMDiff (𝓡∂ (n + 1)) (I.prod 𝓘(ℝ, F)) k fun x ↦ TotalSpace.mk' F x.val (s x)) :
     ∃ σ : Cₛ^k⟮I; F, V⟯, ∀ x : D, σ x = s x := by
-  let t (y : M) : Set (V y) := {v | ∀ h : y ∈ D, v = s ⟨y, h⟩}
-  have ht (y : M) : Convex ℝ (t y) := by
-    intro v hv w hw b c _ _ hbc h
-    rw [hv h, hw h, ← add_smul, hbc, one_smul]
-  suffices ∃ σ : Cₛ^k⟮I; F, V⟯, ∀ y, σ y ∈ t y by
-    obtain ⟨σ, hσ⟩ := this
-    exact ⟨σ, fun x ↦ hσ x x.property⟩
-  apply exists_contMDiffSection_forall_mem_convex_of_local I V t ht
-  intro x
-  by_cases hx : x ∈ D
-  · let e := trivializationAt F V x
-    let u (y : D) := TotalSpace.mk' F (E := V) y.val (s y)
-    have hu : MapsTo u (Subtype.val ⁻¹' e.baseSet) e.source :=
-      fun _ hy ↦ e.mem_source.mpr hy
-    have hc := ((e.contMDiffOn_iff hu).mp (ContMDiff.contMDiffOn hs)).2
-    have hx' : x ∈ e.baseSet := mem_baseSet_trivializationAt F V x
-    obtain ⟨W, hW, hxW, G, hG, heq⟩ :=
-      exists_contMDiffOn_extension_of_forall_mem_atlas_halfSpaceChart h hk (x := ⟨x, hx⟩) hc
-        ((e.open_baseSet.preimage continuous_subtypeVal).mem_nhds hx')
-    refine ⟨W ∩ e.baseSet, (hW.inter e.open_baseSet).mem_nhds ⟨hxW, hx'⟩,
-      fun y ↦ e.symm y (G y), ?_, fun y hy h ↦ ?_⟩
-    · rw [e.contMDiffOn_section_iff (hW.inter e.open_baseSet) inter_subset_right]
-      exact (hG.mono inter_subset_left).congr fun y hy ↦ by simp only [e.apply_mk_symm hy.2]
-    · exact (congrArg (e.symm y) (heq ⟨y, h⟩ hy.1)).trans
-        (e.symm_apply_apply_mk hy.2 (s ⟨y, h⟩))
-  · exact ⟨Dᶜ, hD.isOpen_compl.mem_nhds hx,
-      fun _ ↦ 0, (Bundle.contMDiff_zeroSection ℝ V).contMDiffOn,
-      fun _ hy h ↦ (hy h).elim⟩
+  have hclosed : IsClosed (Subtype.val '' (univ : Set D)) := by simpa using hD
+  obtain ⟨σ, hσ, -⟩ := hclosed.exists_contMDiffSection_extension (J := I) (F := F) (n := k)
+    isOpen_univ (subset_univ _) s fun x _ ↦ by
+      let e := trivializationAt F V x.val
+      let u (y : D) := TotalSpace.mk' F (E := V) y.val (s y)
+      have hu : MapsTo u (Subtype.val ⁻¹' e.baseSet) e.source :=
+        fun _ hy ↦ e.mem_source.mpr hy
+      have hc := ((e.contMDiffOn_iff hu).mp (ContMDiff.contMDiffOn hs)).2
+      have hx' : x.val ∈ e.baseSet := mem_baseSet_trivializationAt F V x.val
+      obtain ⟨W, hW, hxW, G, hG, heq⟩ :=
+        exists_contMDiffOn_extension_of_forall_mem_atlas_halfSpaceChart h hk (x := x) hc
+          ((e.open_baseSet.preimage continuous_subtypeVal).mem_nhds hx')
+      refine ⟨W ∩ e.baseSet, (hW.inter e.open_baseSet).mem_nhds ⟨hxW, hx'⟩,
+        fun y ↦ e.symm y (G y), e.contMDiffOn_section_symm inter_subset_right
+          (hG.mono inter_subset_left), fun y _ hy ↦ ?_⟩
+      exact (congrArg (e.symm y.val) (heq y hy.1)).trans (e.symm_apply_apply_mk hy.2 (s y))
+  exact ⟨σ, fun x ↦ hσ x (mem_univ x)⟩
 
 end TauCeti

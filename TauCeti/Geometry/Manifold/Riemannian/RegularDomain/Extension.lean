@@ -149,47 +149,47 @@ theorem exists_contMDiffRiemannianMetric_extension_of_forall_mem_atlas_halfSpace
 end RegularDomain
 
 variable {f : M → ℝ} {a : ℝ}
-  (hf : ContMDiff I 𝓘(ℝ) m f) (hk : (k : ℕ∞ω) + 1 ≤ m)
+  (hf : ContMDiff I 𝓘(ℝ) ((k : ℕ∞ω) + 1) f)
   (hreg : IsRegularValue I 𝓘(ℝ) f a) (hn : finrank ℝ E = n + 1)
 
 /-- Every intrinsic `C^k` covariant two-tensor on a regular sublevel is the pullback of an
 ambient `C^k` covariant two-tensor by the inclusion. No symmetry is required. -/
 theorem exists_bilinearSection_extension_scalarRegularSublevel
-    (b : letI := scalarRegularSublevelChartedSpace (hf.of_le (le_add_self.trans hk)) hreg hn
-      haveI := isManifold_scalarRegularSublevel hreg hn le_rfl (hf.of_le (le_add_self.trans hk))
+    (b : letI := scalarRegularSublevelChartedSpace (hf.of_le le_add_self) hreg hn
+      haveI := isManifold_scalarRegularSublevel hreg hn le_rfl (hf.of_le le_add_self)
       BilinearSection (𝓡∂ (n + 1)) (EuclideanSpace ℝ (Fin (n + 1)))
         (TangentSpace (𝓡∂ (n + 1)) : {x | f x ≤ a} → Type _) ℝ k) :
-    letI := scalarRegularSublevelChartedSpace (hf.of_le (le_add_self.trans hk)) hreg hn
-    haveI := isManifold_scalarRegularSublevel hreg hn le_rfl (hf.of_le (le_add_self.trans hk))
+    letI := scalarRegularSublevelChartedSpace (hf.of_le le_add_self) hreg hn
+    haveI := isManifold_scalarRegularSublevel hreg hn le_rfl (hf.of_le le_add_self)
     ∃ B : BilinearSection I E (TangentSpace I : M → Type _) ℝ k,
       ∀ (x : {x | f x ≤ a}) (v w : TangentSpace (𝓡∂ (n + 1)) x),
         B x (mfderiv (𝓡∂ (n + 1)) I Subtype.val x v)
           (mfderiv (𝓡∂ (n + 1)) I Subtype.val x w) = b x v w := by
-  let := scalarRegularSublevelChartedSpace (hf.of_le (le_add_self.trans hk)) hreg hn
+  let := scalarRegularSublevelChartedSpace (hf.of_le le_add_self) hreg hn
   have : IsManifold I ((k : ℕ∞ω) + 1) M :=
     IsManifold.of_le (n := ∞) (by exact_mod_cast (le_top : k + 1 ≤ (⊤ : ℕ∞)))
   exact exists_bilinearSection_extension_of_forall_mem_atlas_halfSpaceChart
-    (forall_mem_atlas_scalarRegularSublevel hreg hn le_add_self (hf.of_le hk))
+    (forall_mem_atlas_scalarRegularSublevel hreg hn le_add_self hf)
     (isClosed_le hf.continuous continuous_const) le_rfl hn (k := k) b
 
 /-- Every `C^k` Riemannian metric on a regular sublevel is induced by a `C^k` Riemannian
 metric on the entire ambient manifold, including when the sublevel is noncompact. -/
 theorem exists_contMDiffRiemannianMetric_extension_scalarRegularSublevel
-    (g : letI := scalarRegularSublevelChartedSpace (hf.of_le (le_add_self.trans hk)) hreg hn
-      haveI := isManifold_scalarRegularSublevel hreg hn le_rfl (hf.of_le (le_add_self.trans hk))
+    (g : letI := scalarRegularSublevelChartedSpace (hf.of_le le_add_self) hreg hn
+      haveI := isManifold_scalarRegularSublevel hreg hn le_rfl (hf.of_le le_add_self)
       ContMDiffRiemannianMetric (𝓡∂ (n + 1)) k (EuclideanSpace ℝ (Fin (n + 1)))
         (TangentSpace (𝓡∂ (n + 1)) : {x | f x ≤ a} → Type _)) :
-    letI := scalarRegularSublevelChartedSpace (hf.of_le (le_add_self.trans hk)) hreg hn
-    haveI := isManifold_scalarRegularSublevel hreg hn le_rfl (hf.of_le (le_add_self.trans hk))
+    letI := scalarRegularSublevelChartedSpace (hf.of_le le_add_self) hreg hn
+    haveI := isManifold_scalarRegularSublevel hreg hn le_rfl (hf.of_le le_add_self)
     ∃ G : ContMDiffRiemannianMetric I k E (TangentSpace I : M → Type _),
       ∀ (x : {x | f x ≤ a}) (v w : TangentSpace (𝓡∂ (n + 1)) x),
         G.inner x (mfderiv (𝓡∂ (n + 1)) I Subtype.val x v)
           (mfderiv (𝓡∂ (n + 1)) I Subtype.val x w) = g.inner x v w := by
-  let := scalarRegularSublevelChartedSpace (hf.of_le (le_add_self.trans hk)) hreg hn
+  let := scalarRegularSublevelChartedSpace (hf.of_le le_add_self) hreg hn
   have : IsManifold I ((k : ℕ∞ω) + 1) M :=
     IsManifold.of_le (n := ∞) (by exact_mod_cast (le_top : k + 1 ≤ (⊤ : ℕ∞)))
   exact exists_contMDiffRiemannianMetric_extension_of_forall_mem_atlas_halfSpaceChart
-    (forall_mem_atlas_scalarRegularSublevel hreg hn le_add_self (hf.of_le hk))
+    (forall_mem_atlas_scalarRegularSublevel hreg hn le_add_self hf)
     (isClosed_le hf.continuous continuous_const) le_rfl hn (k := k) g
 
 end TauCeti
