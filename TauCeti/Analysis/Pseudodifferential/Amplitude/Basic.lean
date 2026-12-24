@@ -42,6 +42,8 @@ near the diagonal of properly supported operators.
 * `TauCeti.Amplitude.diagonal`: the restriction `(x, ξ) ↦ a(x, x, ξ)` of an amplitude to the
   diagonal, a symbol of order `m`, with the Leibniz rules `TauCeti.Amplitude.spatialDeriv_diagonal`
   and `TauCeti.Amplitude.frequencyDeriv_diagonal`.
+* `TauCeti.Amplitude.freezeInput`: the symbol `(x, ξ) ↦ a(x, y, ξ)` with the input position frozen
+  at `y`, commuting with frequency derivatives (`TauCeti.Amplitude.frequencyDeriv_freezeInput`).
 * `TauCeti.Amplitude.ofRight`: the amplitude `b(y, ξ)` of the right quantization of a symbol `b`.
 * `TauCeti.Amplitude.ofBoundedFrequencySupport`: a smooth coefficient vanishing at all large
   frequencies, an amplitude of every order; so a smooth coefficient agreeing with an amplitude at
@@ -1228,6 +1230,52 @@ theorem diagonal_ofRight (b : Symbol n V W m) : (ofRight b).diagonal = b := by
   ext1
   funext ⟨x, ξ⟩
   simp
+
+/-! ### Freezing the input position -/
+
+/-- The symbol `(x, ξ) ↦ a(x, y, ξ)` obtained from an amplitude by freezing the input position
+`y`. -/
+def freezeInput (a : Amplitude n V W m) (y : CoordinateSpace n) : Symbol n V W m where
+  coefficient p := a.coefficient (p.1, y, p.2)
+  contDiff_coefficient := a.contDiff_coefficient.comp (by fun_prop)
+  exists_bound K hK α β := by
+    obtain ⟨C, hC0, hC⟩ := a.exists_bound (K ×ˢ {y}) (hK.prod isCompact_singleton) α [] β
+    refine ⟨C, hC0, fun x hx ξ ↦ ?_⟩
+    have hφ (z : CoordinateSpace n × CoordinateSpace n) :
+        HasFDerivAt (fun p : CoordinateSpace n × CoordinateSpace n ↦ (p.1, y, p.2))
+          ((ContinuousLinearMap.fst ℝ _ _).prod
+            ((0 : CoordinateSpace n × CoordinateSpace n →L[ℝ] CoordinateSpace n).prod
+              (ContinuousLinearMap.snd ℝ _ _))) z :=
+      hasFDerivAt_fst.prodMk ((hasFDerivAt_const y z).prodMk hasFDerivAt_snd)
+    have hdir : (mixedDirections α β).map ((ContinuousLinearMap.fst ℝ _ _).prod
+        ((0 : CoordinateSpace n × CoordinateSpace n →L[ℝ] CoordinateSpace n).prod
+          (ContinuousLinearMap.snd ℝ _ _))) = amplitudeDirections α [] β := by
+      simp [mixedDirections_def, amplitudeDirections_def, Function.comp_def]
+    have hsmooth : ContDiff ℝ ∞ fun p : CoordinateSpace n × CoordinateSpace n ↦
+        a.coefficient (p.1, y, p.2) := a.contDiff_coefficient.comp (by fun_prop)
+    rw [mixedDeriv_eq_iteratedFDerivAlong _ _ (hsmooth.of_le (by simp)),
+      iteratedFDerivAlong_comp_of_hasFDerivAt hφ a.contDiff_coefficient _ (by simp), hdir]
+    exact hC x y ⟨hx, rfl⟩ ξ
+
+@[simp]
+theorem coefficient_freezeInput (a : Amplitude n V W m) (y : CoordinateSpace n)
+    (p : CoordinateSpace n × CoordinateSpace n) :
+    (a.freezeInput y).coefficient p = a.coefficient (p.1, y, p.2) :=
+  (rfl)
+
+/-- Freezing the input position commutes with frequency derivatives. -/
+theorem frequencyDeriv_freezeInput (j : Fin n) (a : Amplitude n V W m) (y : CoordinateSpace n) :
+    Symbol.frequencyDeriv j (a.freezeInput y) = (frequencyDeriv j a).freezeInput y := by
+  ext1
+  funext ⟨x, ξ⟩
+  have h : HasFDerivAt (fun ξ : CoordinateSpace n ↦ (x, y, ξ))
+      ((0 : CoordinateSpace n →L[ℝ] CoordinateSpace n).prod
+        ((0 : CoordinateSpace n →L[ℝ] CoordinateSpace n).prod (.id ℝ _))) ξ :=
+    (hasFDerivAt_const x ξ).prodMk ((hasFDerivAt_const y ξ).prodMk (hasFDerivAt_id ξ))
+  have hd := ((a.contDiff_coefficient.differentiable (by simp)) (x, y, ξ)).hasFDerivAt.comp ξ h
+  rw [Symbol.coefficient_frequencyDeriv, coefficient_freezeInput, coefficient_frequencyDeriv]
+  simpa [coordinateDeriv_singleton, Function.comp_def] using
+    DFunLike.congr_fun hd.fderiv (EuclideanSpace.single j 1)
 
 end Diagonal
 

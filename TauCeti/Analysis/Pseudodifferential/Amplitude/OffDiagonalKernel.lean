@@ -39,7 +39,6 @@ with smooth kernel.
 
 ## Main declarations
 
-* `TauCeti.Amplitude.freezeInput a y`: the symbol `(x, ξ) ↦ a(x, y, ξ)`.
 * `TauCeti.Amplitude.offDiagonalKernel a`: the kernel `K_a(x, y)` for `x ≠ y`.
 * `TauCeti.Amplitude.offDiagonalKernel_leftSymbol`: it is the kernel of the left symbol.
 * `TauCeti.Amplitude.contDiffOn_offDiagonalKernel`: it is smooth off the diagonal.
@@ -73,52 +72,6 @@ namespace Amplitude
 
 variable {n : ℕ} {V W : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [NormedAddCommGroup W]
   [NormedSpace ℂ W] {m : ℝ}
-
-/-! ### Freezing the input position -/
-
-/-- The symbol `(x, ξ) ↦ a(x, y, ξ)` obtained from an amplitude by freezing the input position
-`y`. -/
-def freezeInput (a : Amplitude n V W m) (y : CoordinateSpace n) : Symbol n V W m where
-  coefficient p := a.coefficient (p.1, y, p.2)
-  contDiff_coefficient := a.contDiff_coefficient.comp (by fun_prop)
-  exists_bound K hK α β := by
-    obtain ⟨C, hC0, hC⟩ := a.exists_bound (K ×ˢ {y}) (hK.prod isCompact_singleton) α [] β
-    refine ⟨C, hC0, fun x hx ξ ↦ ?_⟩
-    have hφ (z : CoordinateSpace n × CoordinateSpace n) :
-        HasFDerivAt (fun p : CoordinateSpace n × CoordinateSpace n ↦ (p.1, y, p.2))
-          ((ContinuousLinearMap.fst ℝ _ _).prod
-            ((0 : CoordinateSpace n × CoordinateSpace n →L[ℝ] CoordinateSpace n).prod
-              (ContinuousLinearMap.snd ℝ _ _))) z :=
-      hasFDerivAt_fst.prodMk ((hasFDerivAt_const y z).prodMk hasFDerivAt_snd)
-    have hdir : (mixedDirections α β).map ((ContinuousLinearMap.fst ℝ _ _).prod
-        ((0 : CoordinateSpace n × CoordinateSpace n →L[ℝ] CoordinateSpace n).prod
-          (ContinuousLinearMap.snd ℝ _ _))) = amplitudeDirections α [] β := by
-      simp [mixedDirections_def, amplitudeDirections_def, Function.comp_def]
-    have hsmooth : ContDiff ℝ ∞ fun p : CoordinateSpace n × CoordinateSpace n ↦
-        a.coefficient (p.1, y, p.2) := a.contDiff_coefficient.comp (by fun_prop)
-    rw [mixedDeriv_eq_iteratedFDerivAlong _ _ (hsmooth.of_le (by simp)),
-      iteratedFDerivAlong_comp_of_hasFDerivAt hφ a.contDiff_coefficient _ (by simp), hdir]
-    exact hC x y ⟨hx, rfl⟩ ξ
-
-@[simp]
-theorem coefficient_freezeInput (a : Amplitude n V W m) (y : CoordinateSpace n)
-    (p : CoordinateSpace n × CoordinateSpace n) :
-    (a.freezeInput y).coefficient p = a.coefficient (p.1, y, p.2) :=
-  (rfl)
-
-/-- Freezing the input position commutes with frequency derivatives. -/
-theorem frequencyDeriv_freezeInput (j : Fin n) (a : Amplitude n V W m) (y : CoordinateSpace n) :
-    Symbol.frequencyDeriv j (a.freezeInput y) = (frequencyDeriv j a).freezeInput y := by
-  ext1
-  funext ⟨x, ξ⟩
-  have h : HasFDerivAt (fun ξ : CoordinateSpace n ↦ (x, y, ξ))
-      ((0 : CoordinateSpace n →L[ℝ] CoordinateSpace n).prod
-        ((0 : CoordinateSpace n →L[ℝ] CoordinateSpace n).prod (.id ℝ _))) ξ :=
-    (hasFDerivAt_const x ξ).prodMk ((hasFDerivAt_const y ξ).prodMk (hasFDerivAt_id ξ))
-  have hd := ((a.contDiff_coefficient.differentiable (by simp)) (x, y, ξ)).hasFDerivAt.comp ξ h
-  rw [Symbol.coefficient_frequencyDeriv, coefficient_freezeInput, coefficient_frequencyDeriv]
-  simpa [coordinateDeriv_singleton, Function.comp_def] using
-    DFunLike.congr_fun hd.fderiv (EuclideanSpace.single j 1)
 
 /-! ### The kernel off the diagonal -/
 
@@ -279,19 +232,6 @@ theorem offDiagonalKernel_leftSymbol {a : Amplitude n V W m} (ha : a.HasProperIn
 
 /-! ### Smoothness and kernel representation -/
 
-/-- For input positions near a compact set, every amplitude agrees with one of proper input
-support. -/
-theorem exists_hasProperInputSupport_and_eventually_eq (a : Amplitude n V W m)
-    {L : Set (CoordinateSpace n)} (hL : IsCompact L) :
-    ∃ b : Amplitude n V W m, b.HasProperInputSupport ∧
-      ∀ᶠ y in 𝓝ˢ L, ∀ x ξ, b.coefficient (x, y, ξ) = a.coefficient (x, y, ξ) := by
-  obtain ⟨ψ, hψ, -, hψL⟩ := hL.exists_schwartzMap_cutoff isOpen_univ (Set.subset_univ L)
-  refine ⟨a.smulPositions (fun p ↦ ψ p.2) ((ψ.smooth ⊤).comp contDiff_snd),
-    hasProperInputSupport_iff.2 fun _ _ ↦ ⟨tsupport ψ, hψ, fun x _ y hy ξ ↦ ?_⟩,
-    hψL.mono fun y hy x ξ ↦ ?_⟩
-  · simp [image_eq_zero_of_notMem_tsupport hy]
-  · simp [hy]
-
 /-- **Smoothness off the diagonal.** The kernel of the quantization of an amplitude is smooth on
 `{(x, y) | x ≠ y}`. -/
 theorem contDiffOn_offDiagonalKernel (a : Amplitude n V W m) :
@@ -320,27 +260,10 @@ private theorem exists_symbol_quantizeSchwartzValue_eq [CompleteSpace V] (a : Am
   obtain ⟨b, hb, hba⟩ := a.exists_hasProperInputSupport_and_eventually_eq hL
   have hba' (y) (hy : y ∈ L) := hba.self_of_nhdsSet y hy
   refine ⟨b.leftSymbol hb, fun u hu x ↦ ?_, fun x y hy ↦ ?_⟩
-  · rw [quantizeSchwartzValue_leftSymbol]
-    simpa using quantizeAmplitudeValue_eq_smul_of_forall_apply_eq (x := x)
-      (c := b.coefficient) (c' := a.coefficient) (u := u) (w := u) 1 fun y ξ ↦ by
-        by_cases hy : y ∈ tsupport u
-        · rw [hba' y (hu hy), one_smul]
-        · simp [image_eq_zero_of_notMem_tsupport hy]
+  · exact (quantizeSchwartzValue_leftSymbol_of_forall_mem_tsupport hb
+      (fun y hy ↦ hba' y (hu hy)) x).symm
   · rw [offDiagonalKernel_leftSymbol]
     exact offDiagonalKernel_congr (hba' y hy x)
-
-/-- The quantization of an amplitude is additive on compactly supported Schwartz functions. -/
-theorem quantizeAmplitudeValue_add_right [CompleteSpace V] (a : Amplitude n V W m)
-    {u v : 𝓢(CoordinateSpace n, V)} (hu : HasCompactSupport u) (hv : HasCompactSupport v)
-    (x : CoordinateSpace n) :
-    quantizeAmplitudeValue a.coefficient (u + v) x =
-      quantizeAmplitudeValue a.coefficient u x + quantizeAmplitudeValue a.coefficient v x := by
-  obtain ⟨c, hc, -⟩ := a.exists_symbol_quantizeSchwartzValue_eq (hu.union hv)
-  obtain ⟨C, -, hC⟩ := c.exists_bound_coefficient_slice x
-  rw [hc u Set.subset_union_left, hc v Set.subset_union_right,
-    hc (u + v) (tsupport_add u v)]
-  exact quantizeSchwartzValue_add_right
-    (c.continuous_coefficient_slice x).aestronglyMeasurable hC u v
 
 section Kernel
 
@@ -415,8 +338,8 @@ theorem quantizeAmplitudeValue_eq_smulPositions_add_integral [CompleteSpace V] [
   have hws : HasCompactSupport fun y ↦ (1 - φ (x, y)) • u y := hu.smul_left
   set v := hvs.toSchwartzMap (hφx.smul (u.smooth ⊤))
   set w := hws.toSchwartzMap ((contDiff_const.sub hφx).smul (u.smooth ⊤))
-  have hv' (y) : v y = φ (x, y) • u y := rfl
-  have hw' (y) : w y = (1 - φ (x, y)) • u y := rfl
+  have hv' (y) : v y = φ (x, y) • u y := HasCompactSupport.toSchwartzMap_toFun _ _ y
+  have hw' (y) : w y = (1 - φ (x, y)) • u y := HasCompactSupport.toSchwartzMap_toFun _ _ y
   have huvw : u = v + w := by
     ext y
     rw [add_apply, hv', hw', ← add_smul, add_sub_cancel, one_smul]
