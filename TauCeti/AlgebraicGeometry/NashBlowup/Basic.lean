@@ -52,6 +52,7 @@ So the results on Nash modifications apply directly. In particular
   `TauCeti.AlgebraicGeometry.isIso_nashCotangentπ`: a scheme smooth of relative dimension `d` is its
   own Nash blowup, with Nash cotangent bundle `Ω_{X/R}`.
 * `TauCeti.AlgebraicGeometry.isEmpty_nashBlowup`: in any other dimension its Nash blowup is empty.
+* `TauCeti.AlgebraicGeometry.isReduced_nashBlowup`: over a field, every Nash blowup is reduced.
 * `TauCeti.AlgebraicGeometry.witness_nashBlowupHom` and
   `TauCeti.AlgebraicGeometry.isModification_nashBlowupHom`: over a field, for `X` pure of dimension
   `d` with dense smooth locus, `ν` is a modification with witness `X_sm`.
@@ -204,6 +205,16 @@ variable (k : Type u) [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))]
   [LocallyOfFiniteType (X ↘ Spec (.of k))] {d : ℕ} (hd : IsPureDimensional d X)
   (hX : Dense ((X ↘ Spec (.of k)).smoothLocus : Set X))
 
+/-- The smooth locus of dimension `d` of a scheme over a field is reduced. -/
+private theorem isReduced_smoothLocusOfDim : IsReduced (smoothLocusOfDim k X d) :=
+  ((smoothLocusOfDim k X d).toScheme ↘ Spec (.of k)).isReduced_of_smooth
+
+/-- The Nash blowup of a scheme `X` locally of finite type over a field is reduced, even if `X` is
+not. -/
+instance isReduced_nashBlowup : IsReduced (nashBlowup k X d) :=
+  have := isReduced_smoothLocusOfDim k (X := X) (d := d)
+  inferInstance
+
 include hd hX
 
 /-- **The Nash blowup is an isomorphism over the smooth locus.** For `X` pure of dimension `d` over
@@ -211,8 +222,7 @@ a field with dense smooth locus `X_sm`, the projection `ν` is an isomorphism ov
 `ν⁻¹(X_sm)` is dense in the Nash blowup. -/
 theorem witness_nashBlowupHom :
     IsModification.Witness (nashBlowupHom k X d) (X ↘ Spec (.of k)).smoothLocus := by
-  have : IsReduced (smoothLocusOfDim k X d) :=
-    ((smoothLocusOfDim k X d).toScheme ↘ Spec (.of k)).isReduced_of_smooth
+  have := isReduced_smoothLocusOfDim k (X := X) (d := d)
   rw [← smoothLocusOfDim_eq_smoothLocus hd] at hX ⊢
   exact Scheme.Modules.witness_nashModificationToBase _ _ _ _ _ hX
 

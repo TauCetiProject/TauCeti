@@ -20,8 +20,8 @@ flatness or Noetherian hypothesis), and shows that every reduced scheme over a p
 geometrically reduced over that field, without any finiteness hypothesis. In particular, typeclass
 search supplies `GeometricallyReduced` for reduced schemes over algebraically closed, finite, and
 characteristic-zero fields. The spectrum of a geometrically reduced algebra is geometrically reduced
-over the spectrum of the base ring. Likewise the fibre product of two reduced schemes over a perfect field
-is reduced, with no finiteness hypothesis on either factor.
+over the spectrum of the base ring. Finally, the fibre product of two reduced schemes over a perfect
+field is reduced, with no finiteness hypothesis on either factor.
 
 ## Main declarations
 

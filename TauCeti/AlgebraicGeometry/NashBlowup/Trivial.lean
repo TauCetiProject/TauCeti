@@ -10,7 +10,6 @@ public import TauCeti.AlgebraicGeometry.NashBlowup.Basic
 public import TauCeti.AlgebraicGeometry.Scheme.Normal
 import TauCeti.AlgebraicGeometry.Modules.Differentials.LocallyFreeQuotient.CharZero
 import TauCeti.AlgebraicGeometry.Modules.Differentials.LocallyFreeQuotient.PerfectField
-import TauCeti.AlgebraicGeometry.Scheme.Regular.Locus
 
 /-!
 # When the Nash blowup is trivial
@@ -26,14 +25,15 @@ copy of the smooth locus that the Nash blowup is the closure of.
 Over a field `k`, let `X` be pure of dimension `d`. With the differential smoothness criteria this
 gives two theorems:
 
-* in characteristic zero, for reduced `X`, the projection `ν` is an isomorphism if and only if `X`
-  is smooth over `k` (Nobile);
-* for perfect `k` of prime characteristic and normal `X`, the projection `ν` is an isomorphism if
-  and only if `X` is smooth over `k` (Duarte and Núñez-Betancourt).
+* in characteristic zero, the projection `ν` is an isomorphism if and only if `X` is smooth over `k`
+  (Nobile);
+* for perfect `k` and normal `X`, the projection `ν` is an isomorphism if and only if `X` is smooth
+  over `k` (Duarte and Núñez-Betancourt, in prime characteristic).
 
-The field need not be algebraically closed. In both cases the smooth locus is automatically dense,
-since `k` is perfect and `X` is reduced. For the cusp `y² = x³` in characteristic `2`, which is
-reduced but not normal, `ν` is an isomorphism although the cusp is not smooth.
+The field need not be algebraically closed, and no density of the smooth locus is assumed. In
+characteristic zero `X` need not be reduced: if `ν` is an isomorphism then `X` is reduced, since `X*`
+always is. For the cusp `y² = x³` in characteristic `2`, which is reduced but not normal, `ν` is an
+isomorphism although the cusp is not smooth.
 
 ## Main results
 
@@ -117,24 +117,28 @@ theorem isIso_nashBlowupHom_of_smooth [Smooth (X ↘ Spec (.of k))] (hd : IsPure
     exact Scheme.Hom.smoothLocus_eq_top _
   inferInstance
 
-/-- **Nobile's theorem.** Let `X` be a reduced scheme, locally of finite type and pure of dimension
-`d` over a field `k` of characteristic zero. The projection of the Nash blowup of `X` is an
-isomorphism if and only if `X` is smooth over `k`. -/
-theorem isIso_nashBlowupHom_iff_smooth_of_charZero [CharZero k] [IsReduced X]
-    (hd : IsPureDimensional d X) : IsIso (nashBlowupHom k X d) ↔ Smooth (X ↘ Spec (.of k)) :=
-  (isIso_nashBlowupHom_iff_of_isPureDimensional hd
-    (X ↘ Spec (.of k)).dense_smoothLocus_of_perfectField).trans
-    (smooth_iff_hasLocallyFreeQuotientOfDifferentials_of_charZero k X d hd).symm
+/-- **Nobile's theorem.** Let `X` be a scheme locally of finite type and pure of dimension `d` over a
+field `k` of characteristic zero. The projection of the Nash blowup of `X` is an isomorphism if and
+only if `X` is smooth over `k`. -/
+theorem isIso_nashBlowupHom_iff_smooth_of_charZero [CharZero k] (hd : IsPureDimensional d X) :
+    IsIso (nashBlowupHom k X d) ↔ Smooth (X ↘ Spec (.of k)) := by
+  refine ⟨fun _ ↦ ?_, fun _ ↦ isIso_nashBlowupHom_of_smooth hd⟩
+  have : IsReduced X := isReduced_of_isOpenImmersion (inv (nashBlowupHom k X d))
+  exact (hasLocallyFreeQuotientOfDifferentials_of_isIso_nashBlowupHom k X d).smooth_of_charZero hd
 
 /-- **The theorem of Duarte and Núñez-Betancourt.** Let `X` be a normal scheme, locally of finite
-type and pure of dimension `d` over a perfect field `k` of prime characteristic `p`. The projection
-of the Nash blowup of `X` is an isomorphism if and only if `X` is smooth over `k`. -/
-theorem isIso_nashBlowupHom_iff_smooth_of_isNormalScheme (p : ℕ) [Fact p.Prime] [CharP k p]
-    [PerfectField k] [IsNormalScheme X] (hd : IsPureDimensional d X) :
-    IsIso (nashBlowupHom k X d) ↔ Smooth (X ↘ Spec (.of k)) :=
-  (isIso_nashBlowupHom_iff_of_isPureDimensional hd
-    (X ↘ Spec (.of k)).dense_smoothLocus_of_perfectField).trans
-    (smooth_iff_hasLocallyFreeQuotientOfDifferentials_of_isNormalScheme p hd).symm
+type and pure of dimension `d` over a perfect field `k`. The projection of the Nash blowup of `X` is
+an isomorphism if and only if `X` is smooth over `k`. -/
+theorem isIso_nashBlowupHom_iff_smooth_of_isNormalScheme [PerfectField k] [IsNormalScheme X]
+    (hd : IsPureDimensional d X) :
+    IsIso (nashBlowupHom k X d) ↔ Smooth (X ↘ Spec (.of k)) := by
+  obtain ⟨p, hp⟩ := CharP.exists k
+  rcases CharP.char_is_prime_or_zero k p with hpp | rfl
+  · have : Fact p.Prime := ⟨hpp⟩
+    exact ⟨fun _ ↦ (hasLocallyFreeQuotientOfDifferentials_of_isIso_nashBlowupHom k X d
+      ).smooth_of_isNormalScheme p hd, fun _ ↦ isIso_nashBlowupHom_of_smooth hd⟩
+  · have : CharZero k := CharP.charP_to_charZero k
+    exact isIso_nashBlowupHom_iff_smooth_of_charZero hd
 
 end Field
 
