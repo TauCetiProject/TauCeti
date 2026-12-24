@@ -92,12 +92,14 @@ content `n`. -/
 def abelianize : WordSeries ι R →ₐ[R] MvPowerSeries ι R :=
   AlgHom.ofLinearMap
     { toFun := abelianizeFun
+      -- Both kinds of series are functions with pointwise addition and scalar multiplication, so
+      -- linearity is that of the fiber sum.
       map_add' f g := by
-        ext n
-        simp [coeff_abelianizeFun, Finset.sum_add_distrib]
+        simp only [abelianizeFun, coeff_add]
+        exact TendstoCofinite.mapDomain_add _ (coeff · f) (coeff · g)
       map_smul' r f := by
-        ext n
-        simp [coeff_abelianizeFun, Finset.mul_sum] }
+        simp only [abelianizeFun, coeff_smul]
+        exact TendstoCofinite.mapDomain_smul _ r (coeff · f) }
     (by
       have h : (1 : WordSeries ι R) = monomial 1 1 := by ext w; simp
       simp [h, abelianizeFun_monomial])
