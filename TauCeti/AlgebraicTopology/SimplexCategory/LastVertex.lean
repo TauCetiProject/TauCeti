@@ -35,9 +35,7 @@ def lastVertices : ⦋n⦌ ⟶ d.right :=
     { toFun i := (d.map (homOfLE (Fin.le_last i))).toOrderHom (Fin.last _)
       monotone' i j hij := by
         have h : d.map (homOfLE (Fin.le_last i)) =
-            d.map (homOfLE hij) ≫ d.map (homOfLE (Fin.le_last j)) := by
-          rw [← d.map_comp]
-          exact congrArg d.map (Subsingleton.elim _ _)
+            d.map (homOfLE hij) ≫ d.map (homOfLE (Fin.le_last j)) := d.map_comp _ _
         exact congr(($h).toOrderHom (Fin.last _)).trans_le
           ((d.map (homOfLE (Fin.le_last j))).toOrderHom.monotone (Fin.le_last _)) }
 
@@ -49,29 +47,20 @@ lemma lastVertices_toOrderHom_apply (i : Fin (n + 1)) :
 
 /-- The last object of a string contributes its own last vertex. -/
 lemma lastVertices_toOrderHom_last :
-    d.lastVertices.toOrderHom (Fin.last n) = Fin.last d.right.len := by
-  rw [lastVertices_toOrderHom_apply, show homOfLE (Fin.le_last (Fin.last n)) = 𝟙 _ from
-    Subsingleton.elim _ _, d.map_id]
-  rfl
+    d.lastVertices.toOrderHom (Fin.last n) = Fin.last d.right.len :=
+  (d.lastVertices_toOrderHom_apply _).trans congr(($(d.map_id _)).toOrderHom (Fin.last _))
 
 /-- A string of length `0` determines the last vertex of its object. -/
 lemma lastVertices_eq_const_zero (d : ComposableArrows SimplexCategory 0) :
-    d.lastVertices = SimplexCategory.const ⦋0⦌ d.right (Fin.last _) := by
-  ext i : 3
-  obtain rfl : i = Fin.last 0 := Fin.fin_one_eq_zero i
-  exact d.lastVertices_toOrderHom_last
+    d.lastVertices = SimplexCategory.const ⦋0⦌ d.right (Fin.last _) :=
+  SimplexCategory.Hom.ext_zero_left _ _ d.lastVertices_toOrderHom_last
 
 /-- A string `⦋m⦌ ⟶ ⦋m'⦌` of length `1` whose map preserves the last vertex determines the constant
 map at the last vertex. -/
 lemma lastVertices_eq_const_one (d : ComposableArrows SimplexCategory 1)
     (hd : d.hom.toOrderHom (Fin.last _) = Fin.last _) :
-    d.lastVertices = SimplexCategory.const ⦋1⦌ d.right (Fin.last _) := by
-  ext i : 3
-  induction i using Fin.lastCases with
-  | last => exact d.lastVertices_toOrderHom_last
-  | cast i =>
-    obtain rfl := Fin.fin_one_eq_zero i
-    exact hd
+    d.lastVertices = SimplexCategory.const ⦋1⦌ d.right (Fin.last _) :=
+  SimplexCategory.Hom.ext_one_left _ _ hd d.lastVertices_toOrderHom_last
 
 /-- Reindexing a string along `f` precomposes its map of last vertices with `f`, up to the map from
 the last object of the reindexed string to the last object of the string. -/
@@ -80,11 +69,9 @@ lemma lastVertices_whiskerLeft_comp {m : ℕ} (f : ⦋m⦌ ⟶ ⦋n⦌) :
     dsimp% lastVertices (d.whiskerLeft (SimplexCategory.toCat.map f).toFunctor) ≫
       d.map (homOfLE (Fin.le_last (f.toOrderHom (Fin.last m)))) = f ≫ d.lastVertices := by
   ext i : 3
-  have h : homOfLE (Fin.le_last (f.toOrderHom i)) =
-      homOfLE (f.toOrderHom.monotone (Fin.le_last i)) ≫
-        homOfLE (Fin.le_last (f.toOrderHom (Fin.last m))) := Subsingleton.elim _ _
-  have h' := congrArg d.map h
-  rw [d.map_comp] at h'
-  exact congr(($h').toOrderHom (Fin.last _)).symm
+  have h : d.map (homOfLE (Fin.le_last (f.toOrderHom i))) =
+      d.map (homOfLE (f.toOrderHom.monotone (Fin.le_last i))) ≫
+        d.map (homOfLE (Fin.le_last (f.toOrderHom (Fin.last m)))) := d.map_comp _ _
+  exact congr(($h).toOrderHom (Fin.last _)).symm
 
 end CategoryTheory.ComposableArrows

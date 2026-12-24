@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.HeteroMap
 public import TauCeti.CategoryTheory.Elements.ComposableArrows
 public import Mathlib.CategoryTheory.Category.Cat.Op
 import Mathlib.CategoryTheory.Adjunction.Evaluation
+import Mathlib.CategoryTheory.Limits.Types.Coproducts
 import TauCeti.AlgebraicTopology.SimplexCategory.RestrictFront
 
 /-!
@@ -19,43 +20,51 @@ import TauCeti.AlgebraicTopology.SimplexCategory.RestrictFront
 The category of simplices of a simplicial set `S` is Mathlib's `S.Elementsᵒᵖ`. Its objects are the
 pairs `(n, x)` of a natural number `n` and an `n`-simplex `x` of `S`, and a map from `(n, x)` to
 `(m, y)` is a monotone map `α : ⦋n⦌ ⟶ ⦋m⦌` with `α^* y = x`. This file studies its nerve as a
-functor of `S`, `SSet.simplicesNerve`, and the natural last vertex map `SSet.lastVertexMap` from
-this nerve to `S`. The last vertex map compares an arbitrary simplicial set with the nerve of a
-category: it sends the maps of simplices that preserve the last vertex to degenerate edges.
+functor of `S`, `TauCeti.SSet.simplicesNerve`, and the natural last vertex map
+`TauCeti.SSet.lastVertexMap` from this nerve to `S`. The last vertex map compares an arbitrary
+simplicial set with the nerve of a category: it sends the maps of simplices that preserve the last
+vertex to degenerate edges.
 
-The functor `SSet.simplicesNerve` preserves monomorphisms and colimits, so statements about the last
-vertex map reduce to standard simplices. For `S = Δ[n]` the last vertex map has the section
-`SSet.stdSimplex.toSimplicesNerve`, and the other composite is the map of nerves of the endofunctor
-of the category of simplices that sends a simplex to the initial segment of `Δ[n]` ending at its
-last vertex. This endofunctor receives a natural transformation from the identity functor, the unit
-of `SSet.stdSimplex.lastObjectAdjunction`, whose components preserve the last vertex.
+The functor `TauCeti.SSet.simplicesNerve` preserves monomorphisms and colimits. Every simplicial set
+is a colimit of standard simplices, so its last vertex map is the corresponding colimit of the last
+vertex maps of standard simplices. A property of maps that is stable under the colimits involved
+therefore holds for all last vertex maps once it holds for those of the `Δ[n]`.
+
+Other properties of the case `S = Δ[n]` need not hold for a general `S`. The last vertex map of
+`Δ[n]` has the section `TauCeti.SSet.stdSimplex.toSimplicesNerve`, but this section is not natural
+in `Δ[n]`, so it does not glue to a section for a general `S`. The other composite is the map of
+nerves of the endofunctor of the category of simplices that sends a simplex to the initial segment
+of `Δ[n]` ending at its last vertex. This endofunctor receives a natural transformation from the
+identity functor, the unit of `TauCeti.SSet.stdSimplex.lastObjectAdjunction`, whose components
+preserve the last vertex.
 
 The subdivision of `S` also has a last vertex map, `TauCeti.SSet.lastVertex`. It is a different map:
 the category of simplices contains the degenerate simplices and is in general not a preorder.
 
 ## Main definitions
 
-* `SSet.simplicesNerve`: the functor `S ↦ nerve S.Elementsᵒᵖ`.
-* `SSet.lastVertexMap`: the last vertex map `nerve S.Elementsᵒᵖ ⟶ S`, natural in `S`.
+* `TauCeti.SSet.simplicesNerve`: the functor `S ↦ nerve S.Elementsᵒᵖ`.
+* `TauCeti.SSet.lastVertexMap`: the last vertex map `nerve S.Elementsᵒᵖ ⟶ S`, natural in `S`.
 * `SSet.lastVertexEdges S`: the edges of the nerve given by the maps that preserve the last vertex.
 * `CategoryTheory.nerve.lastObject C`: the functor from the category of simplices of `nerve C` to
   `C` that sends a string of composable arrows to its last object.
-* `SSet.stdSimplex.lastObject`, `SSet.stdSimplex.initialSegment`,
-  `SSet.stdSimplex.lastObjectAdjunction`: the last object functor of `Δ[n]` and its right adjoint.
-* `SSet.stdSimplex.toSimplicesNerve`: the section of the last vertex map of `Δ[n]`.
+* `TauCeti.SSet.stdSimplex.lastObject`, `TauCeti.SSet.stdSimplex.initialSegment`,
+  `TauCeti.SSet.stdSimplex.lastObjectAdjunction`: the last object functor of `Δ[n]` and its right
+  adjoint.
+* `TauCeti.SSet.stdSimplex.toSimplicesNerve`: the section of the last vertex map of `Δ[n]`.
 
 ## Main results
 
-* `SSet.lastVertexMap_app_mem_degenerate`: the last vertex map sends the edges in
+* `TauCeti.SSet.lastVertexMap_app_mem_degenerate`: the last vertex map sends the edges in
   `SSet.lastVertexEdges S` to degenerate edges.
-* `SSet.exists_mem_lastVertexEdges_of_app_eq`: such edges lift along a map `S ⟶ T` when their target
-  simplex does.
-* `SSet.simplicesNerve` preserves monomorphisms and colimits (instances).
+* `TauCeti.SSet.exists_mem_lastVertexEdges_of_app_eq`: such edges lift along a map `S ⟶ T` when
+  their target simplex does.
+* `TauCeti.SSet.simplicesNerve` preserves monomorphisms and colimits (instances).
 * `CategoryTheory.nerve.lastVertexMap_app_nerve`: the last vertex map of `nerve C` is the map of
   nerves of the last object functor.
-* `SSet.stdSimplex.toSimplicesNerve_comp_lastVertexMap_app`,
-  `SSet.stdSimplex.lastVertexMap_app_comp_toSimplicesNerve`: the two composites of the last vertex
-  map of `Δ[n]` with its section.
+* `TauCeti.SSet.stdSimplex.toSimplicesNerve_comp_lastVertexMap_app`,
+  `TauCeti.SSet.stdSimplex.lastVertexMap_app_comp_toSimplicesNerve`: the two composites of the
+  last vertex map of `Δ[n]` with its section.
 
 ## References
 
@@ -70,7 +79,9 @@ open CategoryTheory Limits Opposite Simplicial
 
 universe w' w v u
 
-namespace SSet
+namespace TauCeti.SSet
+
+open _root_.SSet
 
 variable {S T : SSet.{u}}
 
@@ -127,6 +138,7 @@ lemma lastVertexMap_app_app {k : ℕ} (s : ComposableArrows S.Elementsᵒᵖ k) 
 
 /-- The last vertex map sends the vertex of the nerve given by an `n`-simplex `x` to the last vertex
 of `x`. -/
+@[simp]
 lemma lastVertexMap_app_nerveEquiv_symm (x : S.Elementsᵒᵖ) :
     dsimp% (lastVertexMap.app S).app (op ⦋0⦌) (nerveEquiv.symm x) =
       S.map (SimplexCategory.const ⦋0⦌ x.unop.obj.unop (Fin.last _)).op x.unop.val := by
@@ -135,6 +147,14 @@ lemma lastVertexMap_app_nerveEquiv_symm (x : S.Elementsᵒᵖ) :
   exact congr(S.map (Quiver.Hom.op $h) x.unop.val)
 
 /-! ### The edges that preserve the last vertex -/
+
+end TauCeti.SSet
+
+namespace SSet
+
+open TauCeti.SSet
+
+variable {S : SSet.{u}}
 
 variable (S) in
 /-- The set of the edges of the nerve of the category of simplices of `S` that are given by the maps
@@ -154,6 +174,14 @@ lemma mk₁_mem_lastVertexEdges_iff {x y : S.Elementsᵒᵖ} (g : x ⟶ y) :
     ComposableArrows.mk₁ g ∈ S.lastVertexEdges ↔
       TauCeti.SimplexCategory.preservesTop g.unop.hom.unop :=
   Iff.rfl
+
+end SSet
+
+namespace TauCeti.SSet
+
+open _root_.SSet
+
+variable {S T : SSet.{u}}
 
 /-- The last vertex map sends an edge that preserves the last vertex to the degenerate edge at the
 last vertex of its target. -/
@@ -190,12 +218,12 @@ lemma exists_mem_lastVertexEdges_of_app_eq (f : S ⟶ T) {e : ComposableArrows T
     (hx : f.app _ x = e.right.unop.val) :
     ∃ e' : ComposableArrows S.Elementsᵒᵖ 1, e' ∈ S.lastVertexEdges ∧ e'.right.unop = .mk x ∧
       (simplicesNerve.map f).app (op ⦋1⦌) e' = e := by
-  obtain ⟨e', rfl, h⟩ := Functor.Elements.exists_mapComposableArrows_obj_eq f e x hx
+  obtain ⟨e', rfl, h⟩ := NatTrans.exists_mapElements_mapComposableArrows_obj_eq f e x hx
   exact ⟨e', he, h, rfl⟩
 
 /-! ### Monomorphisms and colimits -/
 
-/-! By `CategoryTheory.Functor.Elements.composableArrowsOpEquiv`, the `k`-simplices of the nerve of
+/-! By `CategoryTheory.Functor.composableArrowsElementsOpEquiv`, the `k`-simplices of the nerve of
 the category of simplices of `S` are the pairs of a string `⦋m₀⦌ ⟶ ⋯ ⟶ ⦋m_k⦌` of the simplex
 category and an `m_k`-simplex of `S`, that is the coproduct over these strings of the sets of
 `m_k`-simplices of `S`. -/
@@ -206,58 +234,65 @@ instance : simplicesNerve.{u}.PreservesMonomorphisms where
     rw [NatTrans.mono_iff_mono_app]
     intro n
     rw [mono_iff_injective]
-    exact Functor.Elements.injective_mapComposableArrows_obj fun X ↦
+    exact NatTrans.injective_mapElements_mapComposableArrows_obj _ fun X ↦
       (mono_iff_injective _).1 inferInstance
+
+/-- The strings of `k` composable arrows of `S.Elementsᵒᵖ` are the coproduct over the strings `d` of
+`k` composable arrows of the simplex category of the sets of simplices of `S` of the dimension of
+the last object of `d`. -/
+private noncomputable def coproductIsoStrings (S : SSet.{u}) (k : ℕ) :
+    colimit (Discrete.functor (fun d : ComposableArrows SimplexCategory k ↦ op d.right) ⋙ S) ≅
+      ComposableArrows S.Elementsᵒᵖ k :=
+  HasColimit.isoOfNatIso (Discrete.compNatIsoDiscrete _ S) ≪≫ Types.coproductIso.{0, u} _ ≪≫
+    (Functor.composableArrowsElementsOpEquiv S k).symm.toIso
+
+private lemma coproductIsoStrings_hom_ι_apply (S : SSet.{u}) {k : ℕ}
+    (d : ComposableArrows SimplexCategory k) (x : S.obj (op d.right)) :
+    (coproductIsoStrings S k).hom
+      (colimit.ι (Discrete.functor (fun d : ComposableArrows SimplexCategory k ↦ op d.right) ⋙ S)
+        ⟨d⟩ x) = d.elementsOpMk x := by
+  let g (d : ComposableArrows SimplexCategory k) := op d.right
+  have h : (HasColimit.isoOfNatIso (Discrete.compNatIsoDiscrete g S)).hom
+      (colimit.ι (Discrete.functor g ⋙ S) ⟨d⟩ x) = Sigma.ι (S.obj ∘ g) d x :=
+    congr($(HasColimit.ι_isoOfNatIso_hom (Discrete.compNatIsoDiscrete g S) ⟨d⟩) x)
+  have h' : (Types.coproductIso.{0, u} (S.obj ∘ g)).hom (Sigma.ι (S.obj ∘ g) d x) = ⟨d, x⟩ :=
+    congr($(Types.coproductIso_ι_comp_hom.{0, u} (S.obj ∘ g) d) x)
+  exact congrArg (Functor.composableArrowsElementsOpEquiv S k).symm
+    ((congrArg (Types.coproductIso.{0, u} (S.obj ∘ g)).hom h).trans h')
+
+/-- The isomorphisms `coproductIsoStrings` are natural in `S`: they describe the set of simplices of
+a given dimension of the nerve of the category of simplices as a functor of `S`. -/
+private noncomputable def coproductIsoSimplicesNerve (n : SimplexCategoryᵒᵖ) :
+    (Functor.whiskeringLeft _ _ (Type u)).obj
+        (Discrete.functor fun d : ComposableArrows SimplexCategory n.unop.len ↦ op d.right) ⋙
+      colim ≅ simplicesNerve.{u} ⋙ (evaluation _ _).obj n :=
+  NatIso.ofComponents (fun S ↦ coproductIsoStrings S n.unop.len) fun {S T} f ↦ by
+    let G := Discrete.functor fun d : ComposableArrows SimplexCategory n.unop.len ↦ op d.right
+    refine colimit.hom_ext fun ⟨d⟩ ↦ ConcreteCategory.hom_ext _ _ fun x ↦ ?_
+    have h : colimMap (Functor.whiskerLeft G f) (colimit.ι (G ⋙ S) ⟨d⟩ x) =
+        colimit.ι (G ⋙ T) ⟨d⟩ (f.app (op d.right) x) :=
+      congr($(ι_colimMap (Functor.whiskerLeft G f) ⟨d⟩) x)
+    exact (congrArg (coproductIsoStrings T n.unop.len).hom h).trans
+      ((coproductIsoStrings_hom_ι_apply T d _).trans
+        ((NatTrans.mapComposableArrows_obj_elementsOpMk f d x).symm.trans
+          (congrArg ((simplicesNerve.map f).app n) (coproductIsoStrings_hom_ι_apply S d x).symm)))
 
 /-- The nerve of the category of simplices preserves all colimits. -/
 instance : PreservesColimitsOfSize.{w, w'} simplicesNerve.{u} where
-  preservesColimitsOfShape {J _} := by
-    refine preservesColimitsOfShape_of_evaluation _ _ fun n ↦ ⟨fun {K} ↦ ⟨fun {c} hc ↦ ?_⟩⟩
-    -- For a string `d` of the simplex category with last object `⦋m⦌`, the `m`-simplices of the
-    -- colimit are the colimit of the `m`-simplices of the diagram.
-    have hd (d : ComposableArrows SimplexCategory n.unop.len) :
-        IsColimit (((evaluation _ _).obj (op d.right)).mapCocone c) := isColimitOfPreserves _ hc
-    let e (S : SSet.{u}) := Functor.Elements.composableArrowsOpEquiv S n.unop.len
-    have he {S T : SSet.{u}} (f : S ⟶ T) (d : ComposableArrows SimplexCategory n.unop.len)
-        (x : S.obj (op d.right)) :
-        (simplicesNerve.map f).app n ((e S).symm ⟨d, x⟩) = (e T).symm ⟨d, f.app _ x⟩ :=
-      (congrArg ((simplicesNerve.map f).app n)
-        (Functor.Elements.composableArrowsOpEquiv_symm_apply ⟨d, x⟩)).trans
-        ((Functor.Elements.mapComposableArrows_obj_composableArrowsOpMk f d x).trans
-          (Functor.Elements.composableArrowsOpEquiv_symm_apply ⟨d, _⟩).symm)
-    -- A cocone `t` under the strings of simplices restricts to one under the simplices over `d`.
-    let r (t : Cocone (K ⋙ simplicesNerve ⋙ (evaluation _ _).obj n))
-        (d : ComposableArrows SimplexCategory n.unop.len) :
-        Cocone (K ⋙ (evaluation _ _).obj (op d.right)) :=
-      { pt := t.pt
-        ι :=
-          { app j := ↾fun x ↦ t.ι.app j ((e (K.obj j)).symm ⟨d, x⟩)
-            naturality j j' f := ConcreteCategory.hom_ext _ _ fun x ↦
-              (congrArg (t.ι.app j') (he (K.map f) d x)).symm.trans congr($(t.w f) _) } }
-    let g (t : Cocone (K ⋙ simplicesNerve ⋙ (evaluation _ _).obj n))
-        (p : Σ d : ComposableArrows SimplexCategory n.unop.len, c.pt.obj (op d.right)) :
-        t.pt := (hd p.1).desc (r t p.1) p.2
-    have hg (t) (j : J) (d : ComposableArrows SimplexCategory n.unop.len)
-        (x : (K.obj j).obj (op d.right)) :
-        g t (e c.pt ((simplicesNerve.map (c.ι.app j)).app n ((e (K.obj j)).symm ⟨d, x⟩))) =
-          t.ι.app j ((e (K.obj j)).symm ⟨d, x⟩) := by
-      refine (congrArg (fun s ↦ g t (e c.pt s)) (he (c.ι.app j) d x)).trans ?_
-      refine (congrArg (g t) ((e c.pt).apply_symm_apply _)).trans ?_
-      exact congr($((hd d).fac (r t d) j) x)
-    refine ⟨{ desc t := ↾fun s ↦ g t (e c.pt s)
-              fac t j := ConcreteCategory.hom_ext _ _ fun s ↦ ?_
-              uniq t m hm := ConcreteCategory.hom_ext _ _ fun s ↦ ?_ }⟩
-    · obtain ⟨⟨d, x⟩, rfl⟩ := (e (K.obj j)).symm.surjective s
-      exact hg t j d x
-    · obtain ⟨⟨d, y⟩, rfl⟩ := (e c.pt).symm.surjective s
-      obtain ⟨j, x, rfl⟩ := Types.jointly_surjective_of_isColimit (hd d) y
-      have hx := he (c.ι.app j) d x
-      exact (congrArg m hx).symm.trans (congr($(hm j) _).trans
-        ((hg t j d x).symm.trans (congrArg (fun s ↦ g t (e c.pt s)) hx)))
+  preservesColimitsOfShape {J _} :=
+    preservesColimitsOfShape_of_evaluation _ _ fun n ↦
+      -- Restriction to the strings preserves colimits, since evaluation at each object does.
+      have : PreservesColimitsOfShape J ((Functor.whiskeringLeft _ _ (Type u)).obj
+          (Discrete.functor fun d : ComposableArrows SimplexCategory n.unop.len ↦ op d.right)) :=
+        preservesColimitsOfShape_of_evaluation _ _ fun d ↦
+          inferInstanceAs (PreservesColimitsOfShape J ((evaluation _ _).obj (op d.as.right)))
+      preservesColimitsOfShape_of_natIso (coproductIsoSimplicesNerve n)
 
-end SSet
+end TauCeti.SSet
 
 namespace CategoryTheory.nerve
+
+open TauCeti.SSet
 
 /-! ### The last vertex map of a nerve -/
 
@@ -281,7 +316,7 @@ def lastObject : (nerve C).Elementsᵒᵖ ⥤ C where
     -- After substituting the strings `x` and `y`, the three `eqToHom` are identities.
     refine (Category.id_comp _).trans (.trans ?_
       (congrArg₂ (· ≫ ·) (Category.id_comp _) (Category.id_comp _)).symm)
-    exact (congrArg z.map (Subsingleton.elim _ _)).trans (z.map_comp _ _)
+    exact z.map_comp _ _
 
 /-- The last object functor sends a string to its last object. -/
 @[simp]
@@ -303,29 +338,16 @@ lemma totalMk_lastObject_map {x y : (nerve C).Elementsᵒᵖ} (g : x ⟶ y) :
   refine .trans ?_ (ComposableArrows.totalArrow_def _ _ _ _).symm
   exact Quiver.Total.ext rfl rfl (heq_of_eq (Category.id_comp _))
 
-/-- A map `(n, x) ⟶ (m, y)` over `α` of the category of simplices of `nerve C` identifies the arrows
-of the string `x` with arrows of the string `y`, by reindexing along `α`. -/
-private lemma totalArrow_val_eq {x y : (nerve C).Elementsᵒᵖ} (g : x ⟶ y)
-    (i j : Fin (x.unop.obj.unop.len + 1)) (hij : i ≤ j) :
-    ComposableArrows.totalArrow x.unop.val i j hij =
-      ComposableArrows.totalArrow y.unop.val (g.unop.hom.unop.toOrderHom i)
-        (g.unop.hom.unop.toOrderHom j) (g.unop.hom.unop.toOrderHom.monotone hij) := by
-  obtain ⟨⟨x⟩⟩ := x
-  obtain ⟨⟨g, hg⟩⟩ := g
-  dsimp only at g
-  obtain rfl : (nerve C).map g y.unop.val = x := hg
-  exact totalArrow_map _ _ _ _ _
-
 variable (C) in
 /-- The last vertex map of the nerve of a category `C` is the map of nerves of the last object
 functor. -/
 theorem lastVertexMap_app_nerve :
-    SSet.lastVertexMap.app (nerve C) = nerveMapHetero (lastObject C) := by
+    lastVertexMap.app (nerve C) = nerveMapHetero (lastObject C) := by
   refine NatTrans.ext (funext fun ⟨n⟩ ↦ ConcreteCategory.hom_ext _ _
     fun (s : ComposableArrows _ n.len) ↦ ComposableArrows.ext_of_totalArrow fun i j hij ↦ ?_)
   -- Both sides are arrows of the last string of `s`, between the images of the last positions of
   -- the `i`-th and the `j`-th string.
-  have hl : ComposableArrows.totalArrow ((SSet.lastVertexMap.app (nerve C)).app (op n) s) i j hij =
+  have hl : ComposableArrows.totalArrow ((lastVertexMap.app (nerve C)).app (op n) s) i j hij =
       ComposableArrows.totalArrow s.right.unop.val _ _ _ := totalArrow_map _ _ i j hij
   have hr : ComposableArrows.totalArrow ((nerveMapHetero (lastObject C)).app (op n) s) i j hij =
       ComposableArrows.totalArrow s.right.unop.val _ _ _ :=
@@ -335,10 +357,9 @@ theorem lastVertexMap_app_nerve :
       _ = ⟨_, _, (lastObject C).map (s.map (homOfLE hij))⟩ :=
         ComposableArrows.totalArrow_def _ _ _ _
       _ = _ := totalMk_lastObject_map (s.map (homOfLE hij))
-      _ = _ := totalArrow_val_eq (s.map (homOfLE (Fin.le_last j))) _ _ _
+      _ = _ := totalArrow_unop_val (s.map (homOfLE (Fin.le_last j))) _ _ _
   have h : s.map (homOfLE (Fin.le_last i)) =
-      s.map (homOfLE hij) ≫ s.map (homOfLE (Fin.le_last j)) :=
-    (congrArg s.map (Subsingleton.elim _ _)).trans (s.map_comp _ _)
+      s.map (homOfLE hij) ≫ s.map (homOfLE (Fin.le_last j)) := s.map_comp _ _
   have key {m : ℕ} (F : ComposableArrows C m) {a a' b b' : Fin (m + 1)} (ha : a = a') (hb : b = b')
       (hab : a ≤ b) (hab' : a' ≤ b') : F.totalArrow a b hab = F.totalArrow a' b' hab' := by
     subst ha hb
@@ -350,9 +371,11 @@ theorem lastVertexMap_app_nerve :
 
 end CategoryTheory.nerve
 
-namespace SSet
+namespace TauCeti.SSet
 
 namespace stdSimplex
+
+open _root_.SSet _root_.SSet.stdSimplex
 
 /-! ### The last vertex map of a standard simplex -/
 
@@ -369,12 +392,13 @@ variable {n} in
 @[simp]
 lemma lastObject_obj_op_mk {d : ℕ} (x : (Δ[n] : SSet.{u}) _⦋d⦌) :
     (lastObject n).obj (op (.mk x)) = ULift.up (x (Fin.last d)) :=
-  (rfl)
+  (nerve.lastObject_obj ((NatTrans.mapElements (isoNerve n).hom).op.obj (op (.mk x)))).trans
+    (isoNerve_hom_app_apply x (Fin.last d))
 
 /-- The last vertex map of `Δ[n]` is the map of nerves of the last object functor, under the
 identification of `Δ[n]` with a nerve. -/
 theorem lastVertexMap_app_comp_isoNerve_hom :
-    lastVertexMap.app Δ[n] ≫ (isoNerve.{u} n).hom = nerveMapHetero.{u, u} (lastObject n) := by
+    lastVertexMap.app Δ[n] ≫ (isoNerve.{u} n).hom = nerveMapHetero.{0, u, u} (lastObject n) := by
   refine (lastVertexMap.naturality (isoNerve.{u} n).hom).symm.trans ?_
   rw [nerve.lastVertexMap_app_nerve, simplicesNerve_map]
   exact nerveMap_comp_nerveMapHetero _ _
@@ -391,7 +415,7 @@ private lemma subsingleton_hom_initialSegment {n m : ℕ} (h : 0 + m ≤ n)
   simpa using congr($hfg ≫ SimplexCategory.subintervalRetraction n 0 m)
 
 /-- The functor that sends `i` to the inclusion `⦋i⦌ ⟶ ⦋n⦌` of the initial segment `0, …, i`, a
-simplex of `Δ[n]`. It is right adjoint to `SSet.stdSimplex.lastObject`. -/
+simplex of `Δ[n]`. It is right adjoint to `TauCeti.SSet.stdSimplex.lastObject`. -/
 -- The objects must reduce, so that the underlying maps have their stated sources and targets.
 @[expose]
 def initialSegment : ULift.{u} (Fin (n + 1)) ⥤ (Δ[n] : SSet.{u}).Elementsᵒᵖ where
@@ -420,7 +444,10 @@ lemma initialSegment_map_unop_hom_unop {i j : ULift.{u} (Fin (n + 1))} (h : i �
 /-- The last vertex of the initial segment `0, …, i` is `i`. -/
 @[simp]
 lemma initialSegment_comp_lastObject : initialSegment.{u} n ⋙ lastObject n = 𝟭 _ :=
-  CategoryTheory.Functor.ext (fun _ ↦ ULift.ext (Fin.ext rfl)) fun _ _ _ ↦ Subsingleton.elim _ _
+  CategoryTheory.Functor.ext (fun i ↦ by
+    rw [Functor.comp_obj, initialSegment_obj, lastObject_obj_op_mk, objEquiv_symm_apply]
+    exact ULift.ext (Fin.ext ((SimplexCategory.val_subinterval_toOrderHom_apply _ _ _ _).trans
+      (Nat.add_zero _)))) fun _ _ _ ↦ Subsingleton.elim _ _
 
 variable {n} in
 /-- The map from a simplex `x` of `Δ[n]` to the initial segment that ends at the last vertex of `x`:
@@ -447,56 +474,68 @@ def lastObjectAdjunction : lastObject.{u} n ⊣ initialSegment n :=
         (subsingleton_hom_initialSegment _ _).elim _ _) }
 
 variable {n} in
+/-- The unit of the adjunction, from a simplex `x` to the initial segment that ends at its last
+vertex, sends a position `i` to the vertex `x i`. -/
+@[simp]
+lemma val_lastObjectAdjunction_unit_app_toOrderHom_apply (x : (Δ[n] : SSet.{u}).Elementsᵒᵖ)
+    (i : Fin (x.unop.obj.unop.len + 1)) :
+    dsimp% (((lastObjectAdjunction n).unit.app x).unop.hom.unop.toOrderHom i : ℕ) =
+      (objEquiv x.unop.val).toOrderHom i :=
+  (objEquiv x.unop.val).val_restrictFront_toOrderHom_apply (Fin.last x.unop.obj.unop.len) i
+
+variable {n} in
 /-- The unit of the adjunction, from a simplex to the initial segment that ends at its last vertex,
 preserves the last vertex. -/
+@[simp]
 lemma preservesTop_lastObjectAdjunction_unit_app (x : (Δ[n] : SSet.{u}).Elementsᵒᵖ) :
     TauCeti.SimplexCategory.preservesTop
       ((lastObjectAdjunction n).unit.app x).unop.hom.unop :=
   (TauCeti.SimplexCategory.preservesTop_iff _).2 (Fin.ext
-    ((objEquiv x.unop.val).val_restrictFront_toOrderHom_apply (Fin.last x.unop.obj.unop.len)
-      (Fin.last _)))
+    (val_lastObjectAdjunction_unit_app_toOrderHom_apply x (Fin.last _)))
 
 /-- The map from `Δ[n]` to the nerve of its category of simplices given by the string of the initial
-segments `⦋0⦌ ⟶ ⋯ ⟶ ⦋n⦌` of `Δ[n]`. It is a section of the last vertex map. -/
+segments `⦋0⦌ ⟶ ⋯ ⟶ ⦋n⦌` of `Δ[n]`: it is the map of nerves of
+`TauCeti.SSet.stdSimplex.initialSegment`, under the identification of `Δ[n]` with a nerve. It is a
+section of the last vertex map. -/
 def toSimplicesNerve : (Δ[n] : SSet.{u}) ⟶ simplicesNerve.obj Δ[n] :=
-  yonedaEquiv.symm (ULift.orderIso.symm.monotone.functor ⋙ initialSegment.{u} n :
-    ComposableArrows (Δ[n] : SSet.{u}).Elementsᵒᵖ n)
+  (isoNerve n).hom ≫ nerveMapHetero.{u, 0, u} (initialSegment n)
+
+/-- The map `TauCeti.SSet.stdSimplex.toSimplicesNerve` is the map of nerves of the functor of
+initial segments, under the identification of `Δ[n]` with a nerve. -/
+@[reassoc (attr := simp)]
+lemma isoNerve_inv_comp_toSimplicesNerve :
+    (isoNerve.{u} n).inv ≫ toSimplicesNerve n = nerveMapHetero.{u, 0, u} (initialSegment n) :=
+  (isoNerve.{u} n).inv_hom_id_assoc _
 
 variable {n} in
 /-- The section of the last vertex map sends a simplex of `Δ[n]`, seen as a monotone string of
 vertices, to the string of the initial segments that end at these vertices. -/
 lemma toSimplicesNerve_app {d : ℕ} (x : (Δ[n] : SSet.{u}) _⦋d⦌) :
     (toSimplicesNerve n).app (op ⦋d⦌) x = (isoNerve n).hom.app (op ⦋d⦌) x ⋙ initialSegment n :=
-  (rfl)
+  (NatTrans.comp_app_apply _ _ _ _).trans (nerveMapHetero_app _ _)
 
-/-- The last vertex map is a retraction of `SSet.stdSimplex.toSimplicesNerve`. -/
+/-- The last vertex map is a retraction of `TauCeti.SSet.stdSimplex.toSimplicesNerve`. -/
 @[reassoc (attr := simp)]
 theorem toSimplicesNerve_comp_lastVertexMap_app :
     toSimplicesNerve.{u} n ≫ lastVertexMap.app Δ[n] = 𝟙 _ := by
+  have h : nerveMapHetero.{u, 0, u} (initialSegment n) ≫ nerveMapHetero.{0, u, u} (lastObject n) =
+      𝟙 _ := by
+    rw [nerveMapHetero_comp_nerveMapHetero, initialSegment_comp_lastObject, nerveMap_id]
   rw [← cancel_mono (isoNerve.{u} n).hom, Category.assoc, lastVertexMap_app_comp_isoNerve_hom]
-  refine NatTrans.ext (funext fun ⟨d⟩ ↦ ConcreteCategory.hom_ext _ _ fun x ↦ ?_)
-  induction d using SimplexCategory.rec with | _ d
-  have h := congrArg (fun F ↦ ((isoNerve.{u} n).hom.app (op ⦋d⦌) x : ComposableArrows _ d) ⋙ F)
-    (initialSegment_comp_lastObject.{u} n)
-  exact (congrArg ((nerveMapHetero.{u, u} (lastObject n)).app (op ⦋d⦌))
-    (toSimplicesNerve_app x)).trans ((nerveMapHetero_app _ _).trans h)
+  exact (Category.assoc _ _ _).trans ((congrArg _ h).trans
+    ((Category.comp_id _).trans (Category.id_comp _).symm))
 
-/-- The last vertex map of `Δ[n]` followed by `SSet.stdSimplex.toSimplicesNerve` is the map of
-nerves of the endofunctor of the category of simplices that sends a simplex to the initial segment
-that ends at its last vertex. -/
+/-- The last vertex map of `Δ[n]` followed by `TauCeti.SSet.stdSimplex.toSimplicesNerve` is the map
+of nerves of the endofunctor of the category of simplices that sends a simplex to the initial
+segment that ends at its last vertex. -/
 @[reassoc]
 theorem lastVertexMap_app_comp_toSimplicesNerve :
     lastVertexMap.app Δ[n] ≫ toSimplicesNerve.{u} n =
-      nerveMap (lastObject n ⋙ initialSegment n) := by
-  refine NatTrans.ext (funext fun ⟨d⟩ ↦ ConcreteCategory.hom_ext _ _ fun s ↦ ?_)
-  induction d using SimplexCategory.rec with | _ d
-  have h : (isoNerve.{u} n).hom.app (op ⦋d⦌) ((lastVertexMap.app Δ[n]).app _ s) =
-      (nerveMapHetero.{u, u} (lastObject n)).app (op ⦋d⦌) s :=
-    congr(($(lastVertexMap_app_comp_isoNerve_hom.{u} n)).app (op ⦋d⦌) s)
-  exact (toSimplicesNerve_app _).trans
-    (congrArg (fun F : ComposableArrows _ d ↦ F ⋙ initialSegment.{u} n)
-      (h.trans (nerveMapHetero_app _ _)))
+      nerveMap (lastObject n ⋙ initialSegment n) :=
+  (Category.assoc _ _ _).symm.trans
+    ((congrArg (· ≫ nerveMapHetero.{u, 0, u} (initialSegment n))
+      (lastVertexMap_app_comp_isoNerve_hom n)).trans (nerveMapHetero_comp_nerveMapHetero _ _))
 
 end stdSimplex
 
-end SSet
+end TauCeti.SSet
