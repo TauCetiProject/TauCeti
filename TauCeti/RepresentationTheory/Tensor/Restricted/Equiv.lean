@@ -82,11 +82,12 @@ theorem IntertwiningMap.restrictedTensor_toLinearMap (f : ∀ i, (ρ i).Intertwi
 /-- On a finite stage containing the exceptional indices, use the tensor product of the
 local intertwiners at that stage. -/
 theorem IntertwiningMap.restrictedTensor_ofFinite (f : ∀ i, (ρ i).IntertwiningMap (σ i))
-    (hf : ∀ᶠ i in cofinite, f i (w i) = w' i) {S : Finset ι} (hS : ∀ i ∉ S, f i (w i) = w' i)
+    {S : Finset ι} (hS : ∀ i ∉ S, f i (w i) = w' i)
     (x : ⨂[R] i : S, W i) :
-    IntertwiningMap.restrictedTensor hw f hf (ofFinite R W w S x) =
+    IntertwiningMap.restrictedTensor hw f (S.eventually_cofinite_notMem.mono hS)
+      (ofFinite R W w S x) =
       ofFinite R W' w' S (PiTensorProduct.map (fun i : S ↦ (f i).toLinearMap) x) :=
-  mapAlmost_ofFinite (fun i ↦ (f i).toLinearMap) (eventually_cofinite.mp hf) hS x
+  mapAlmost_ofFinite (fun i ↦ (f i).toLinearMap) _ hS x
 
 /-- The restricted tensor of identity intertwiners is the identity. -/
 @[simp]
@@ -152,13 +153,13 @@ theorem Equiv.restrictedTensorOfRescale_tprod (e : ∀ i, (ρ i).Equiv (σ i)) (
 
 /-- On a finite stage containing the exceptional indices, tensor the rescaled maps. -/
 theorem Equiv.restrictedTensorOfRescale_ofFinite (e : ∀ i, (ρ i).Equiv (σ i)) (c : ι → Rˣ)
-    (he : ∀ᶠ i in cofinite, (c i : R) • e i (w i) = w' i) {S : Finset ι}
-    (hS : ∀ i ∉ S, (c i : R) • e i (w i) = w' i) (x : ⨂[R] i : S, W i) :
-    Equiv.restrictedTensorOfRescale hw e c he (ofFinite R W w S x) =
+    {S : Finset ι} (hS : ∀ i ∉ S, (c i : R) • e i (w i) = w' i) (x : ⨂[R] i : S, W i) :
+    Equiv.restrictedTensorOfRescale hw e c (S.eventually_cofinite_notMem.mono hS)
+      (ofFinite R W w S x) =
       ofFinite R W' w' S (PiTensorProduct.map (fun i : S ↦ (c i : R) • (e i).toLinearMap) x) := by
   rw [Equiv.restrictedTensorOfRescale, IntertwiningMap.coe_ofBijective]
   exact IntertwiningMap.restrictedTensor_ofFinite hw
-    (fun i ↦ (c i : R) • (e i).toIntertwiningMap) he hS x
+    (fun i ↦ (c i : R) • (e i).toIntertwiningMap) hS x
 
 /-- Rescaling every reference vector by a specified unit gives an equivalence. -/
 def restrictedTensorRescale (c : ι → Rˣ) (hc : ∀ i, v i = (c i : R) • w i) :
