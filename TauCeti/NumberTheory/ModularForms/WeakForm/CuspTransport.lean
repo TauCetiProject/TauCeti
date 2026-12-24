@@ -13,7 +13,7 @@ import TauCeti.NumberTheory.ModularForms.QExpansion.Growth
 import TauCeti.NumberTheory.ModularForms.Cusps.Basic
 import TauCeti.NumberTheory.Modular.ConjugateTranslation
 import TauCeti.Analysis.Complex.UpperHalfPlane.Topology
-import TauCeti.Analysis.Complex.UpperHalfPlane.IdentityTheorem
+import TauCeti.Analysis.Complex.UpperHalfPlane.MoebiusAction
 
 /-!
 # Laurent expansions of weak forms under a change of cusp representative and period
@@ -21,7 +21,7 @@ import TauCeti.Analysis.Complex.UpperHalfPlane.IdentityTheorem
 Let `f` be a weak form of weight `k` on `Γ ≤ SL(2, ℤ)`. A cusp of `Γ` is represented by
 `g ∈ SL(2, ℤ)`, and a natural number `p` is a *legal period* at `g` when `Γ` contains
 `g Tᵖ g⁻¹`. Then `f ∣[k] g` is `p`-periodic and its cusp function at period `p` is meromorphic at
-`0`, with no finite-index hypothesis, so it has a Laurent expansion
+`0`, with no finite-index hypothesis. At a positive period it has a Laurent expansion
 `laurentQExpansion p (f ∣[k] g)` in `exp (2 π i τ / p)`. This file compares these expansions for
 all choices.
 
@@ -49,7 +49,7 @@ The order-invariance statements use `LaurentSeries.orderTop_rescale`; the sign `
 ## Main results
 
 * `TauCeti.conj_T_pow_mem_mul_mul_iff`: legal periods depend only on the cusp.
-* `TauCeti.IsWeakForm.periodic_slash_of_conj_T_pow_mem`,
+* `TauCeti.periodic_slash_of_conj_T_pow_mem`,
   `TauCeti.IsWeakForm.meromorphicAt_cuspFunction_slash_of_conj_T_pow_mem`: periodicity and
   meromorphy at a legal period.
 * `TauCeti.IsWeakForm.laurentQExpansion_slash_mul_of_c_eq_zero`: the transport along a right
@@ -67,8 +67,8 @@ The order-invariance statements use `LaurentSeries.orderTop_rescale`; the sign `
 
 ## References
 
-* F. Diamond and J. Shurman, *A First Course in Modular Forms*, §1.2 (expansions in
-  `q_h = e^{2πiτ/h}`) and §3.2, p. 74 (cusp widths and the stabilizer of `∞`).
+* F. Diamond and J. Shurman, *A First Course in Modular Forms*, §1.2, pp. 17–18 (expansions in
+  `q_h = e^{2πiτ/h}`) and §3.2, pp. 72, 74 (meromorphy and signed cusp widths).
 -/
 
 public noncomputable section
@@ -84,31 +84,13 @@ variable {Γ : Subgroup SL(2, ℤ)} {k : ℤ} {f : ℍ → ℂ} {g : SL(2, ℤ)}
 
 /-! ### Legal periods -/
 
-/-- An element fixing `∞` commutes with every power of `T`. -/
-private theorem mul_T_pow_mul_inv_of_c_eq_zero {M : SL(2, ℤ)} (hM : M 1 0 = 0) (p : ℕ) :
-    M * ModularGroup.T ^ p * M⁻¹ = ModularGroup.T ^ p := by
-  have hT (j : ℤ) : ModularGroup.T ^ j * ModularGroup.T ^ p * (ModularGroup.T ^ j)⁻¹ =
-      ModularGroup.T ^ p := by
-    rw [← zpow_natCast, ← zpow_neg, ← zpow_add, ← zpow_add]
-    congr 1
-    ring
-  rcases ModularGroup.eq_T_zpow_or_eq_neg_T_zpow_of_c_eq_zero hM with h | h <;> rw [h]
-  · exact hT _
-  · have hinv : (-ModularGroup.T ^ (-M 0 1))⁻¹ = -(ModularGroup.T ^ (-M 0 1))⁻¹ :=
-      inv_eq_of_mul_eq_one_right (by rw [neg_mul_neg, mul_inv_cancel])
-    simp only [hinv, neg_mul, mul_neg, neg_neg]
-    exact hT _
-
 /-- **Legal periods depend only on the cusp.** Replacing `g` by `γ g M`, with `γ ∈ Γ` and `M`
 fixing `∞`, does not change whether `Γ` contains `g Tᵖ g⁻¹`. -/
 theorem conj_T_pow_mem_mul_mul_iff {γ M : SL(2, ℤ)} (hγ : γ ∈ Γ) (hM : M 1 0 = 0) :
     γ * g * M * ModularGroup.T ^ p * (γ * g * M)⁻¹ ∈ Γ ↔
       g * ModularGroup.T ^ p * g⁻¹ ∈ Γ := by
-  have he : γ * g * M * ModularGroup.T ^ p * (γ * g * M)⁻¹ =
-      γ * (g * (M * ModularGroup.T ^ p * M⁻¹) * g⁻¹) * γ⁻¹ := by
-    simp only [mul_inv_rev, mul_assoc]
-  rw [he, mul_T_pow_mul_inv_of_c_eq_zero hM, Subgroup.mul_mem_cancel_right _ (inv_mem hγ),
-    Subgroup.mul_mem_cancel_left _ hγ]
+  rw [← zpow_natCast, ModularGroup.mul_mul_T_zpow_mul_inv_of_c_eq_zero γ g hM,
+    Subgroup.mul_mem_cancel_right _ (inv_mem hγ), Subgroup.mul_mem_cancel_left _ hγ]
 
 /-- A multiple of a legal period is a legal period. -/
 theorem conj_T_pow_mul_mem {d : ℕ} (hΓ : g * ModularGroup.T ^ p * g⁻¹ ∈ Γ) :
@@ -117,31 +99,6 @@ theorem conj_T_pow_mul_mem {d : ℕ} (hΓ : g * ModularGroup.T ^ p * g⁻¹ ∈ 
   rwa [conj_pow, ← pow_mul, mul_comm] at h
 
 namespace IsWeakForm
-
-/-- At a legal period `p`, the translate `f ∣[k] g` is `p`-periodic. -/
-theorem periodic_slash_of_conj_T_pow_mem (hf : IsWeakForm Γ k f)
-    (hΓ : g * ModularGroup.T ^ p * g⁻¹ ∈ Γ) :
-    Periodic ((f ∣[k] g) ∘ ofComplex) ((p : ℝ) : ℂ) := by
-  rw [TauCeti.UpperHalfPlane.periodic_comp_ofComplex_iff]
-  intro τ
-  have hT := ModularForm.slash_T_zpow_apply k p (f ∣[k] g) τ
-  rw [zpow_natCast, Int.cast_natCast] at hT
-  rw [← hT, ← SlashAction.slash_mul, ← inv_mul_cancel_right (g * ModularGroup.T ^ p) g,
-    SlashAction.slash_mul, hf.slash_eq _ hΓ]
-
-/-- At a legal period `p`, the cusp function of `f ∣[k] g` is meromorphic at `0`. No finiteness of
-the index is needed: the growth clause of a weak form suffices. -/
-theorem meromorphicAt_cuspFunction_slash_of_conj_T_pow_mem (hf : IsWeakForm Γ k f)
-    (hΓ : g * ModularGroup.T ^ p * g⁻¹ ∈ Γ) :
-    MeromorphicAt (cuspFunction (p : ℝ) (f ∣[k] g)) 0 := by
-  rcases Nat.eq_zero_or_pos p with rfl | hp
-  · rw [Nat.cast_zero]
-    exact TauCeti.UpperHalfPlane.meromorphicAt_cuspFunction_zero_period
-  obtain ⟨C, hC⟩ := hf.exists_isBigO_exp g
-  refine TauCeti.UpperHalfPlane.meromorphicAt_cuspFunction_of_isBigO_exp
-    (by exact_mod_cast hp) (hf.periodic_slash_of_conj_T_pow_mem hΓ) (.of_forall fun τ ↦ ?_) hC
-  rw [SL_slash]
-  exact hf.mdifferentiable.slash k _ τ
 
 /-! ### Change of representative -/
 
@@ -155,7 +112,8 @@ theorem laurentQExpansion_slash_mul_T_zpow (hf : IsWeakForm Γ k f) (hp : 0 < p)
     funext τ
     rw [SlashAction.slash_mul, ModularForm.slash_T_zpow_apply]
   rw [hfun]
-  exact laurentQExpansion_vadd (by exact_mod_cast hp) (hf.periodic_slash_of_conj_T_pow_mem hΓ)
+  exact laurentQExpansion_vadd (by exact_mod_cast hp)
+    (periodic_slash_of_conj_T_pow_mem hf.slash_eq hΓ)
     (hf.meromorphicAt_cuspFunction_slash_of_conj_T_pow_mem hΓ) j
 
 /-- Replacing `g` by `-g` multiplies the expansion at a legal period by `(-1)ᵏ`. -/
@@ -233,33 +191,16 @@ theorem orderTop_laurentQExpansion_slash_eq (hf : IsWeakForm Γ k f) (hp : 0 < p
 
 /-! ### Real scaling matrices -/
 
-/-- Slashing by a real upper-triangular matrix with positive diagonal is a translation after a
-positive rescaling, times a constant. -/
+/-- Slashing by a real upper-triangular matrix with positive diagonal ratio acts by a positive
+rescaling followed by a translation, with a constant multiplier. -/
 private theorem slash_upperTriangular_eq (F : ℍ → ℂ) {u : GL (Fin 2) ℝ} (hu : u 1 0 = 0)
     (hc : 0 < u 0 0 / u 1 1) :
     F ∣[k] u = (((|u.det.val| : ℝ) : ℂ) ^ (k - 1) * ((u 1 1 : ℝ) : ℂ) ^ (-k)) •
       fun τ ↦ F ((u 0 1 / u 1 1 : ℝ) +ᵥ ((⟨u 0 0 / u 1 1, hc⟩ : {x : ℝ // 0 < x}) • τ)) := by
-  have hd0 : u 1 1 ≠ 0 := by
-    rintro h
-    rw [h, div_zero] at hc
-    exact lt_irrefl 0 hc
-  have hdet : 0 < u.det.val := by
-    rw [Matrix.GeneralLinearGroup.val_det_apply, Matrix.det_fin_two, hu, mul_zero, sub_zero]
-    have := mul_pos hc (mul_self_pos.mpr hd0)
-    rwa [show u 0 0 / u 1 1 * (u 1 1 * u 1 1) = u 0 0 * u 1 1 by field_simp] at this
+  have hdet := Matrix.GeneralLinearGroup.det_pos_of_lowerLeft_eq_zero hu hc
   funext τ
-  have hpt : u • τ = (u 0 1 / u 1 1 : ℝ) +ᵥ
-      ((⟨u 0 0 / u 1 1, hc⟩ : {x : ℝ // 0 < x}) • τ) := by
-    apply UpperHalfPlane.ext
-    rw [UpperHalfPlane.coe_smul_of_det_pos hdet, UpperHalfPlane.coe_vadd,
-      UpperHalfPlane.coe_pos_real_smul, num, denom, hu]
-    have hd' : ((u 1 1 : ℝ) : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hd0
-    simp only [Complex.ofReal_zero, zero_mul, zero_add, Complex.real_smul, Complex.ofReal_div]
-    field_simp
-    ring
-  have hσ : σ u = ContinuousAlgEquiv.refl ℝ ℂ := by
-    simp only [σ, hdet, ↓reduceIte]
-  rw [ModularForm.slash_apply, hσ, hpt, denom, hu]
+  rw [ModularForm.slash_apply, UpperHalfPlane.σ_eq_refl_of_det_pos hdet,
+    UpperHalfPlane.smul_eq_vadd_smul_of_lowerLeft_eq_zero hu hc, denom, hu]
   simp only [ContinuousAlgEquiv.refl_apply, Complex.ofReal_zero, zero_mul, zero_add,
     Pi.smul_apply, smul_eq_mul]
   ring
@@ -278,7 +219,7 @@ theorem laurentQExpansion_slash_mul_upperTriangular (hf : IsWeakForm Γ k f) (hp
           (Periodic.qParam_ne_zero _)) (laurentQExpansion p (f ∣[k] g)) := by
   have hp' : (0 : ℝ) < p := by exact_mod_cast hp
   set c : {x : ℝ // 0 < x} := ⟨u 0 0 / u 1 1, hc⟩
-  have hper := hf.periodic_slash_of_conj_T_pow_mem hΓ
+  have hper := periodic_slash_of_conj_T_pow_mem hf.slash_eq hΓ
   have hmer := hf.meromorphicAt_cuspFunction_slash_of_conj_T_pow_mem hΓ
   have hmer' := meromorphicAt_cuspFunction_vadd hp' hper hmer (u 0 1 / u 1 1)
   have hslash : f ∣[k] (mapGL ℝ g * u) = (f ∣[k] g) ∣[k] u := by
@@ -307,7 +248,7 @@ theorem exists_laurentQExpansion_slash_eq_rescale_expand (hf : IsWeakForm Γ k f
   obtain ⟨ε, hε, j, h⟩ :=
     hf.exists_laurentQExpansion_slash_eq hdp (conj_T_pow_mul_mem hΓ) hc
   refine ⟨ε, hε, j, ?_⟩
-  rw [h, Nat.cast_mul, laurentQExpansion_pnat_mul (hf.periodic_slash_of_conj_T_pow_mem hΓ)
+  rw [h, Nat.cast_mul, laurentQExpansion_pnat_mul (periodic_slash_of_conj_T_pow_mem hf.slash_eq hΓ)
     (hf.meromorphicAt_cuspFunction_slash_of_conj_T_pow_mem hΓ) d]
 
 /-! ### Reconstruction -/
@@ -319,16 +260,11 @@ theorem eq_of_laurentQExpansion_slash_eq {Γ' : Subgroup SL(2, ℤ)} {f' : ℍ �
     (hf : IsWeakForm Γ k f) (hf' : IsWeakForm Γ' k f') (hp : 0 < p)
     (hΓ : g * ModularGroup.T ^ p * g⁻¹ ∈ Γ) (hΓ' : g * ModularGroup.T ^ p * g⁻¹ ∈ Γ')
     (h : laurentQExpansion p (f ∣[k] g) = laurentQExpansion p (f' ∣[k] g)) : f = f' := by
-  have hev := (laurentQExpansion_eq_laurentQExpansion_iff (by exact_mod_cast hp)
-    (hf.periodic_slash_of_conj_T_pow_mem hΓ) (hf'.periodic_slash_of_conj_T_pow_mem hΓ')
-    (hf.meromorphicAt_cuspFunction_slash_of_conj_T_pow_mem hΓ)
-    (hf'.meromorphicAt_cuspFunction_slash_of_conj_T_pow_mem hΓ')).mp h
   have heq : f ∣[k] g = f' ∣[k] g :=
-    TauCeti.UpperHalfPlane.eq_of_eventuallyEq_atImInfty
-      ((UpperHalfPlane.mdifferentiable_iff.mp (hf.slash g).mdifferentiable).analyticOnNhd
-        isOpen_upperHalfPlaneSet)
-      ((UpperHalfPlane.mdifferentiable_iff.mp (hf'.slash g).mdifferentiable).analyticOnNhd
-        isOpen_upperHalfPlaneSet) hev
+    UpperHalfPlane.eq_of_laurentQExpansion_eq (by exact_mod_cast hp)
+      (hf.slash g).mdifferentiable (hf'.slash g).mdifferentiable
+      (hf.meromorphicAt_cuspFunction_slash_of_conj_T_pow_mem hΓ)
+      (hf'.meromorphicAt_cuspFunction_slash_of_conj_T_pow_mem hΓ') h
   calc f = (f ∣[k] g) ∣[k] g⁻¹ := by
         rw [← SlashAction.slash_mul, mul_inv_cancel, SlashAction.slash_one]
     _ = (f' ∣[k] g) ∣[k] g⁻¹ := by rw [heq]
