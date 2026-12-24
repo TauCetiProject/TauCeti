@@ -155,10 +155,7 @@ theorem modDatum_eq_sum_single
     (Ψ : (ι → integralAdeles (𝓞 E) E ⧸ completedIdeal E 𝔪.finitePart) → ℂ)
     (v : Fock.FockSpace (Fock.blockSign (InfinitePlace E) ε)) :
     W.modDatum h𝔪 Ψ v = ∑ a, Ψ a • W.modDatum h𝔪 (Pi.single a 1) v := by
-  have hΨ : Ψ = ∑ a, Ψ a • Pi.single a 1 := by
-    ext b
-    simp [Finset.sum_apply, Pi.single_apply]
-  conv_lhs => rw [hΨ]
+  conv_lhs => rw [pi_eq_sum_univ' Ψ]
   simp only [modDatum_def, map_sum, map_smul, _root_.sum_apply, _root_.smul_apply]
 
 /-- The datum modulo `𝔪` is additive in the Fock vector. -/
