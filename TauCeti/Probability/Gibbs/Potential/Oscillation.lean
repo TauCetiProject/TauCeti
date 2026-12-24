@@ -170,8 +170,7 @@ theorem iSup_tsum_dobrushinCoeff_gibbsKernelWith_lt_one (hΦ : Φ.IsAdmissible �
       (((B : Finset I).card - 1 : ℕ) : ℝ≥0∞) * Φ.oscENNReal B < 2) :
     ⨆ i, ∑' j, dobrushinCoeff (fun Λ ↦ ⇑(gibbsKernelWith Γ hΦ Λ)) i j < 1 := by
   refine (iSup_mono fun i ↦ tsum_dobrushinCoeff_gibbsKernelWith_le Γ hΦ i).trans_lt ?_
-  simp only [div_eq_mul_inv, ← ENNReal.iSup_mul]
-  rw [← div_eq_mul_inv]
+  rw [← ENNReal.iSup_div]
   exact (ENNReal.div_lt_iff (by simp) (by simp)).2 (by simpa using hosc)
 
 end TauCeti.Potential
