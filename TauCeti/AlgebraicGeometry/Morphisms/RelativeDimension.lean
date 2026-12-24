@@ -427,7 +427,7 @@ theorem coheight_le_of_relativeDimensionLE_of_field {K : Type u} [Field K]
     ((relativeDimensionLE_iff_of_field f).mp inferInstance)
 
 /-- A bound on the coheight of every point bounds the relative dimension over a field. -/
-theorem relativeDimensionLE_of_coheight_le {K : Type u} [Field K]
+theorem relativeDimensionLE_of_forall_coheight_le_of_field {K : Type u} [Field K]
     (f : X ⟶ Spec (.of K)) (h : ∀ x : X, Order.coheight x ≤ d) : RelativeDimensionLE d f :=
   (relativeDimensionLE_iff_of_field f).mpr (by
     exact_mod_cast TauCeti.topologicalKrullDim_le_of_forall_coheight_le h)

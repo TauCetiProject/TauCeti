@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Curves.Degree.Pullback.Zero
 public import TauCeti.AlgebraicGeometry.Cohomology.Genus
 public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.PicZero
-import TauCeti.AlgebraicGeometry.Cohomology.Proper.Basic
+public import TauCeti.AlgebraicGeometry.Cohomology.Proper.Basic
 import TauCeti.AlgebraicGeometry.LineBundle.SectionDegree
 
 /-!
@@ -37,7 +37,6 @@ variable {k : Type u} [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))]
   (hdim : ∀ x : X, coheight x ≤ 1)
 
 variable [IsIntegral X] [IsProper (X ↘ Spec (.of k))]
-  [FiniteDimensional k (Scheme.Modules.Cohomology (InvertibleSheaf.trivial X).obj 1)]
   (hg : X.genus k = 0)
 
 include hdim hg in
@@ -47,7 +46,7 @@ theorem eulerDegree_eq_zero_iff_of_genus_eq_zero (a : LineBundleClass X) :
   refine ⟨fun ha ↦ ?_, fun h ↦ h ▸ eulerDegree_one k⟩
   obtain ⟨L, rfl⟩ := mk_surjective a
   rw [eulerDegree_mk] at ha
-  have := relativeDimensionLE_of_coheight_le (X ↘ Spec (.of k)) hdim
+  have := relativeDimensionLE_of_forall_coheight_le_of_field (X ↘ Spec (.of k)) hdim
   obtain ⟨s, hs⟩ := L.exists_ne_zero_of_finrank_le_eulerDegree k (by
     rw [ha, ← Scheme.genus_def, hg]; simp)
   exact (L.eulerDegree_eq_zero_iff_of_ne_zero k s hs).mp ha
@@ -57,7 +56,7 @@ include hdim hg in
 theorem eulerDegree_injective_of_genus_eq_zero :
     Function.Injective (eulerDegree k : LineBundleClass X → ℤ) := by
   intro a b hab
-  have := relativeDimensionLE_of_coheight_le (X ↘ Spec (.of k)) hdim
+  have := relativeDimensionLE_of_forall_coheight_le_of_field (X ↘ Spec (.of k)) hdim
   apply mul_inv_eq_one.mp
   rw [← eulerDegree_eq_zero_iff_of_genus_eq_zero hdim hg, eulerDegree_mul_of_isIntegral,
     eulerDegree_inv_of_isIntegral, hab, add_neg_cancel]
@@ -70,7 +69,7 @@ theorem pullback_eq_one_iff_of_genus_eq_zero {Y : Scheme.{u}} [Y.Over (Spec (.of
     [IsIntegral Y] [IsProper (Y ↘ Spec (.of k))] [RelativeDimensionLE 1 (Y ↘ Spec (.of k))]
     (f : X ⟶ Y) [f.IsOver (Spec (.of k))] (a : LineBundleClass Y) :
     pullback f a = 1 ↔ eulerDegree k a = 0 ∨ (Set.range f).Subsingleton := by
-  have := relativeDimensionLE_of_coheight_le (X ↘ Spec (.of k)) hdim
+  have := relativeDimensionLE_of_forall_coheight_le_of_field (X ↘ Spec (.of k)) hdim
   rw [← eulerDegree_eq_zero_iff_of_genus_eq_zero hdim hg, eulerDegree_pullback_eq_zero_iff]
 
 variable [∀ x : CodimensionOnePoint X, IsDiscreteValuationRing (X.presheaf.stalk (x : X))]
