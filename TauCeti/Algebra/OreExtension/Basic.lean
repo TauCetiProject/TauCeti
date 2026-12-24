@@ -504,6 +504,8 @@ def CRingHom : R →+* OreExtension σ δ where
 @[simp]
 theorem CRingHom_eq_C (a : R) : CRingHom (σ := σ) (δ := δ) a = C a := (rfl)
 
+theorem coe_CRingHom : ⇑(CRingHom : R →+* OreExtension σ δ) = C := (rfl)
+
 /-- The inclusion of the constants is multiplicative on powers. -/
 @[simp]
 theorem C_pow (a : R) (n : ℕ) : C (σ := σ) (δ := δ) (a ^ n) = C a ^ n := by

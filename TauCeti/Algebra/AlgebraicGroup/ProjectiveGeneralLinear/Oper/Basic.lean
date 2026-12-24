@@ -39,8 +39,8 @@ the space of opers, and opers have no automorphisms. Explicitly, the gauge trans
 `[[a, b], [ψ, c]]` by `[[ψ, x], [0, 1]]` with `x = (c - a + ψ'/ψ)/2` gives `q = ψ b + x² - x'`. For
 `ψ = 1` and `c = -a` this is `q = b + a² + a'`.
 
-The scalar differential operators of opers are in
-`TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.Oper.Scalar`.
+The scalar differential operators of opers, and the existence and uniqueness of the canonical form
+which follow from them, are in `TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.Oper.Scalar`.
 
 ## Main definitions
 
@@ -61,8 +61,6 @@ The scalar differential operators of opers are in
   between the matrices.
 * `TauCeti.ProjectiveGeneralLinear.tangentOfMatrix_matrixGauge_GL2Borel_mk_eq_operTangent_iff`: the
   gauge transformations to canonical form.
-* `TauCeti.ProjectiveGeneralLinear.IsOper.existsUnique_operTangent`: existence and uniqueness of
-  the canonical form.
 * `TauCeti.ProjectiveGeneralLinear.pointGauge_operTangent_eq_iff`: if `2` is not a zero divisor,
   opers in canonical form have no automorphisms and are pairwise not isomorphic. The isomorphisms
   over any `B` are in `TauCeti.ProjectiveGeneralLinear.pointGauge_operTangent_eq_iff_exists`.
@@ -384,32 +382,9 @@ theorem pointGauge_operTangent_ne {g : GL (Fin 2) B} (hg : g ∈ GL2Borel B) {q 
   have hD : 2 * D x = 0 := by simpa [two_mul] using congrArg D hx
   exact hq (by linear_combination hD - x * hx)
 
-variable [Invertible (2 : B)]
-
-/-- **Every `PGL₂`-oper has a unique canonical form.** If `2` is invertible in `B`, an oper on
-the trivial torsor is carried by an upper triangular gauge transformation to
-`D + [[0, q], [1, 0]]` for exactly one `q`. -/
-theorem IsOper.existsUnique_operTangent {d : Derivation R (coordinateHopfAlgebra 2 R)
-    (Bialgebra.CounitAlgebra R (coordinateHopfAlgebra 2 R) B)} (hd : IsOper d) :
-    ∃! q : B, ∃ g ∈ GL2Borel B, D.pointGauge (pointOfMatrix 2 g) d = operTangent R q := by
-  obtain ⟨A, rfl⟩ := tangentOfMatrix_surjective 2 d
-  obtain ⟨s, hs⟩ := isOper_tangentOfMatrix_two_iff.1 hd
-  set x : B := ⅟(2 : B) * (A 1 1 - A 0 0 + D.logDeriv (.ofMul s))
-  refine ⟨s * A 0 1 + x ^ 2 - D x, ⟨_, GL2Borel.mk_mem s 1 x, ?_⟩, ?_⟩
-  · rw [pointGauge_pointOfMatrix_tangentOfMatrix,
-      tangentOfMatrix_matrixGauge_GL2Borel_mk_eq_operTangent_iff]
-    exact ⟨hs.symm, mul_invOf_cancel_left' _ _, rfl⟩
-  · rintro q ⟨g, hg, h⟩
-    obtain ⟨s', x', h'⟩ := exists_pointOfMatrix_GL2Borel_mk_eq (R := R) hg
-    rw [← h', pointGauge_pointOfMatrix_tangentOfMatrix,
-      tangentOfMatrix_matrixGauge_GL2Borel_mk_eq_operTangent_iff] at h
-    obtain ⟨hs', hx, hq⟩ := h
-    obtain rfl : s' = s := Units.ext (hs'.symm.trans hs.symm)
-    obtain rfl : x' = x := by
-      rw [← mul_right_inj_of_invertible (2 : B), hx, mul_invOf_cancel_left']
-    exact hq
-
 /-! ### Change of variables -/
+
+variable [Invertible (2 : B)]
 
 /-- **Rescaling the derivation.** The gauge transformation `[[v, v' / (2 v)], [0, 1]]` brings the
 connection `D + v [[0, q], [1, 0]]` to canonical form, with coordinate `v² q - (1/2) S(v)`, where

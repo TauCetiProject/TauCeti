@@ -35,14 +35,6 @@ public noncomputable section
 open TauCeti TauCeti.OreExtension
 open scoped Matrix.Module
 
-/-- Regarding matrices of coefficients as matrices over an Ore extension is multiplicative. -/
-theorem TauCeti.OreExtension.matrixMap_C_mul {k S : Type*} [CommSemiring k] [Semiring S]
-    [Algebra k S] {σ : S →ₐ[k] S} {δ : SigmaDerivation σ} {l m n : Type*} [Fintype m]
-    (M : Matrix l m S) (N : Matrix m n S) :
-    (M * N).map (C : S → OreExtension σ δ) = M.map C * N.map C := by
-  have hC : ⇑(CRingHom : S →+* OreExtension σ δ) = C := funext CRingHom_eq_C
-  rw [← hC, Matrix.map_mul]
-
 namespace Derivation
 
 variable {R B : Type*} [CommSemiring R] [CommRing B] [Algebra R B] (D : Derivation R B B)
@@ -98,8 +90,8 @@ theorem matrixConnection_matrixGauge (g : Matrix.GeneralLinearGroup ι B) (A : M
       (g : Matrix ι ι B).map (C : B → D.OperatorRing) • y =
       (g : Matrix ι ι B).map (C : B → D.OperatorRing) • A.map (C : B → D.OperatorRing) • y -
         ((g : Matrix ι ι B).map D).map (C : B → D.OperatorRing) • y := by
-    rw [← mul_smul, ← matrixMap_C_mul, hA, Matrix.map_sub _ (map_sub C), sub_smul, matrixMap_C_mul,
-      mul_smul]
+    rw [← coe_CRingHom, ← mul_smul, ← Matrix.map_mul, hA, Matrix.map_sub _ (map_sub CRingHom),
+      sub_smul, Matrix.map_mul, mul_smul]
   rw [matrixConnection_def, matrixConnection_def, hX, hAy, smul_add]
   abel
 

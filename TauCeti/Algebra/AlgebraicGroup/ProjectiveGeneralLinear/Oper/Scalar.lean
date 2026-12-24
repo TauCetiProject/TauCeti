@@ -35,6 +35,8 @@ a change of coordinate is not treated here.
   equivalent to the companion matrix of exactly one monic operator without a term of degree `n - 1`.
 * `TauCeti.ProjectiveGeneralLinear.pointGauge_operatorCompanion_eq_iff`: opers in companion form
   have no automorphisms.
+* `TauCeti.ProjectiveGeneralLinear.IsOper.existsUnique_operTangent`: for `n = 2`, every oper is gauge
+  equivalent to exactly one connection of the form `D + [[0, q], [1, 0]]`.
 * `TauCeti.ProjectiveGeneralLinear.scalarOperator_operMatrix`,
   `TauCeti.ProjectiveGeneralLinear.scalarOperator_operMatrix_smul`,
   `TauCeti.ProjectiveGeneralLinear.horizontal_operMatrix_iff`: for `n = 2` the operator of
@@ -116,6 +118,19 @@ theorem IsOper.existsUnique_operatorCompanion [Invertible ((m + 1 : ℕ) : B)]
 
 /-! ### The case `n = 2` -/
 
+/-- For `n = 2`, the companion matrix of an operator without a term of degree one is
+`[[0, q], [1, 0]]`, where `-q` is the constant coefficient. -/
+theorem operatorCompanion_one_eq_operMatrix {L : D.OperatorRing} (hL : coeff L 1 = 0) :
+    D.operatorCompanion 1 L = operMatrix (-coeff L 0) := by
+  ext i j
+  fin_cases i <;> fin_cases j <;>
+    simp [D.operatorCompanion_def, Matrix.rowCompanion_apply, hL]
+
+/-- The matrix `[[0, q], [1, 0]]` is the companion matrix of `X² - q`. -/
+theorem operMatrix_eq_operatorCompanion (q : B) :
+    operMatrix q = D.operatorCompanion 1 (X ^ 2 - C q) := by
+  rw [operatorCompanion_one_eq_operMatrix D] <;> simp [X_pow_eq_monomial, coeff_monomial]
+
 /-- The scalar operator of the `PGL₂`-oper `D + [[0, q], [1, 0]]` is `X² - q`. -/
 @[simp]
 theorem scalarOperator_operMatrix (q : B) : D.scalarOperator (operMatrix q) = X ^ 2 - C q := by
@@ -133,12 +148,30 @@ theorem scalarOperator_operMatrix_smul (q y : B) :
 theorem horizontal_operMatrix_iff {q : B} {y : Fin 2 → B} :
     D ∘ y + operMatrix q *ᵥ y = 0 ↔
       y 0 = -D (y 1) ∧ D.scalarOperator (operMatrix q) • y 1 = 0 := by
-  have hq : operMatrix q = rowCompanion ![0, q] := by
-    ext i j
-    fin_cases i <;> fin_cases j <;> simp [Matrix.rowCompanion_apply]
-  rw [← D.matrixConnection_eq, hq,
-    D.matrixConnection_eq_zero_iff (isUnitUpperHessenberg_rowCompanion _),
-    D.eliminationVector_rowCompanion, Fin.forall_fin_two]
+  rw [← D.matrixConnection_eq, operMatrix_eq_operatorCompanion D,
+    D.matrixConnection_eq_zero_iff (D.isUnitUpperHessenberg_operatorCompanion 1 _),
+    D.operatorCompanion_def, D.eliminationVector_rowCompanion, Fin.forall_fin_two]
   simp
+
+/-- **Every `PGL₂`-oper has a unique canonical form.** If `2` is invertible in `B`, an oper on
+the trivial torsor is carried by an upper triangular gauge transformation to
+`D + [[0, q], [1, 0]]` for exactly one `q`. This is the case `n = 2` of
+`TauCeti.ProjectiveGeneralLinear.IsOper.existsUnique_operatorCompanion`, for the operator
+`X² - q`. -/
+theorem IsOper.existsUnique_operTangent [Invertible (2 : B)]
+    {d : Derivation R (coordinateHopfAlgebra 2 R)
+      (Bialgebra.CounitAlgebra R (coordinateHopfAlgebra 2 R) B)} (hd : IsOper d) :
+    ∃! q : B, ∃ g ∈ GL2Borel B, D.pointGauge (pointOfMatrix 2 g) d = operTangent R q := by
+  let : Invertible ((1 + 1 : ℕ) : B) := Invertible.copy ‹_› _ (by norm_num)
+  obtain ⟨L, ⟨⟨-, -, hL⟩, g, hg, h⟩, huniq⟩ := hd.existsUnique_operatorCompanion (m := 1) D
+  refine ⟨-coeff L 0, ⟨g, hg, ?_⟩, ?_⟩
+  · rw [h, operatorCompanion_one_eq_operMatrix D hL, operTangent_def]
+  · rintro q ⟨g', hg', h'⟩
+    have hdeg := D.natDegree_scalarOperator_le (operMatrix q)
+    have hlead := D.coeff_scalarOperator_succ (operMatrix q)
+    rw [scalarOperator_operMatrix] at hdeg hlead
+    rw [← huniq (X ^ 2 - C q) ⟨⟨hdeg, hlead, by simp [X_pow_eq_monomial, coeff_monomial]⟩, g', hg',
+      by rw [h', operTangent_def, operMatrix_eq_operatorCompanion D]⟩]
+    simp [X_pow_eq_monomial, coeff_monomial]
 
 end TauCeti.ProjectiveGeneralLinear

@@ -161,7 +161,7 @@ theorem existsUnique_matrixGauge_eq (hA : A.IsUnitUpperHessenberg)
   have hg : u' * u⁻¹ ∈ upperUnitriangularGroup (Fin (m + 1)) B := mul_mem hu' (inv_mem hu)
   have hP : (u' * u⁻¹ : GL (Fin (m + 1)) B).val.map (C : B → D.OperatorRing) •
       D.eliminationVector A = D.eliminationVector A' := by
-    rw [hPu, hPu', ← mul_smul, ← matrixMap_C_mul]
+    rw [hPu, hPu', ← mul_smul, ← coe_CRingHom, ← Matrix.map_mul]
     simp
   refine ⟨u' * u⁻¹, ⟨hg, ?_⟩, ?_⟩
   · refine D.eq_of_eliminationVector_eq_of_scalarOperator_eq
