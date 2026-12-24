@@ -34,7 +34,8 @@ on their degrees at the addresses of length less than `h`.
 
 * `TauCeti.PlaneTree.toLocallyFinite_injective` and `TauCeti.PlaneTree.range_toLocallyFinite`:
   on unlabelled trees `toLocallyFinite` is injective with range the finite locally finite trees.
-  It preserves vertices, degrees, the number of vertices and the generation sizes.
+  It preserves vertices, degrees, the number of vertices, the generation sizes and the subtrees at
+  the vertices (`TauCeti.PlaneTree.foldl_child_toLocallyFinite`).
 * `TauCeti.LocallyFiniteTree.truncate_succ_eq_node_iff`: the truncation at height `h + 1` is
   `node () ts` exactly when the root has `ts.length` children whose subtrees have the
   truncations `ts[i]` at height `h`.
@@ -129,6 +130,18 @@ theorem child_toLocallyFinite_node (a : α) {ts : PlaneForest α} {j : ℕ} (hj 
   refine Subtype.ext (funext fun u ↦ ?_)
   simp [List.getElem?_eq_getElem hj]
 
+/-- The subtree of `t.toLocallyFinite` at a vertex `u` is the fringe subtree of `t` at `u`. -/
+theorem foldl_child_toLocallyFinite {t s : PlaneTree α} {u : List ℕ}
+    (h : t.fringe? u = some s) : u.foldl LocallyFiniteTree.child t.toLocallyFinite =
+      s.toLocallyFinite := by
+  refine Subtype.ext (funext fun v ↦ ?_)
+  rw [LocallyFiniteTree.val_foldl_child_apply, val_toLocallyFinite, val_toLocallyFinite]
+  rcases hv : s.fringe? v with _ | r
+  · rw [degreeAt_eq_zero_of_notMem (fringe?_eq_none_iff.1 hv),
+      degreeAt_eq_zero_of_notMem (fringe?_eq_none_iff.1 (by simp [fringe?_append, h, hv]))]
+  · have huv : t.fringe? (u ++ v) = some r := by simp [fringe?_append, h, hv]
+    rw [degreeAt_eq_of_fringe?_eq_some hv, degreeAt_eq_of_fringe?_eq_some huv]
+
 /-- `t.toLocallyFinite` has `t.size` vertices. -/
 @[simp] theorem vertexCount_toLocallyFinite (t : PlaneTree α) :
     t.toLocallyFinite.vertexCount = t.size := by
@@ -201,6 +214,20 @@ theorem truncate_succ_eq_node_iff {h : ℕ} {T : LocallyFiniteTree} {ts : List (
   · rintro ⟨hk, hts⟩
     refine List.ext_getElem (by simp [hk]) fun i _ hi ↦ ?_
     simp [hts i hi]
+
+/-- The truncation at height `h + 1` of a finite plane tree is the root with the truncations at
+height `h` of its children. -/
+@[simp] theorem truncate_toLocallyFinite_node_succ (a : α) (ts : PlaneForest α) (h : ℕ) :
+    (PlaneTree.node a ts).toLocallyFinite.truncate (h + 1) =
+      .node () (ts.map fun s ↦ s.toLocallyFinite.truncate h) := by
+  refine truncate_succ_eq_node_iff.2 ⟨by simp, fun i hi ↦ ?_⟩
+  rw [List.getElem_map, PlaneTree.child_toLocallyFinite_node a (by simpa using hi)]
+
+/-- The truncation at height `1` is the root with `k` leaves as children exactly when the root of
+`T` has `k` children. -/
+theorem truncate_one_eq_iff {T : LocallyFiniteTree} {k : ℕ} :
+    T.truncate 1 = .node () (List.replicate k (.leaf ())) ↔ T.rootDegree = k := by
+  simp [truncate_succ_eq_node_iff]
 
 /-- The truncation at height `h` has the degrees of `T` at the addresses of length less than `h`,
 and no children elsewhere. -/
@@ -283,26 +310,9 @@ their truncations at height `h` agree. Thus only values at reached addresses of 
 cutoff matter; values at unreached addresses are irrelevant. -/
 theorem truncate_eq_of_val_eq_on_isVertex {T S : LocallyFiniteTree} {h : ℕ}
     (heq : ∀ u, S.IsVertex u → u.length < h → T.val u = S.val u) :
-    T.truncate h = S.truncate h := by
-  rw [truncate_eq_truncate_iff]
-  have hvertex : ∀ u : List ℕ, u.length < h → (T.IsVertex u ↔ S.IsVertex u) := by
-    intro u
-    induction u using List.reverseRecOn with
-    | nil => intro _; simp
-    | append_singleton v j ih =>
-        intro hu
-        have hv : v.length < h := by
-          simp only [List.length_append, List.length_singleton] at hu
-          omega
-        rw [isVertex_append_singleton, isVertex_append_singleton, ih hv]
-        by_cases hSv : S.IsVertex v
-        · rw [heq v hSv hv]
-        · simp [hSv]
-  intro u hu
-  by_cases hSu : S.IsVertex u
-  · exact heq u hSu hu
-  · rw [val_eq_zero_of_not_isVertex hSu,
-      val_eq_zero_of_not_isVertex (fun hTu ↦ hSu ((hvertex u hu).1 hTu))]
+    T.truncate h = S.truncate h :=
+  truncate_eq_truncate_iff.2 fun _ hu ↦ val_eq_of_forall_prefix_val_eq fun v hvu hv ↦
+    heq v hv (hvu.length_le.trans_lt hu)
 
 /-- Two locally finite trees with the same truncations at every height are equal. -/
 theorem eq_of_forall_truncate_eq {T T' : LocallyFiniteTree}
@@ -349,17 +359,10 @@ theorem truncate_prune_eq_iff {d : List ℕ → ℕ} {h : ℕ} {t : PlaneTree Un
     refine ⟨height_truncate_le h _, fun u hu hlen ↦ ?_⟩
     simp [hlen, isVertex_prune.1 (mem_vertices_truncate.1 hu).1]
   · rintro ⟨ht, hd⟩
-    have hadd : ∀ u ∈ t.vertices, u.length ≤ h → IsAddress d u := by
-      intro u
-      induction u using List.reverseRecOn with
-      | nil => simp
-      | append_singleton v j ih =>
-        intro hu hlen
-        rw [List.length_append, List.length_singleton] at hlen
-        have hv : v ∈ t.vertices := PlaneTree.mem_vertices_of_append_mem hu
-        rw [PlaneTree.append_singleton_mem_vertices_iff] at hu
-        rw [isAddress_append_singleton, hd v hv (by omega)]
-        exact ⟨ih hv (by omega), hu⟩
+    have hadd (u : List ℕ) (hu : u ∈ t.vertices) (hlen : u.length ≤ h) : IsAddress d u :=
+      (isAddress_iff_of_forall_prefix_eq fun v hvu hne hv ↦ hd v (PlaneTree.isAddress_degreeAt.1 hv)
+        ((hvu.length_le.lt_of_ne fun hl ↦ hne (hvu.eq_of_length hl)).trans_le hlen)).2
+          (PlaneTree.isAddress_degreeAt.2 hu)
     rw [← truncate_toLocallyFinite ht]
     refine truncate_eq_of_val_eq_on_isVertex fun u hu hlen ↦ ?_
     rw [PlaneTree.isVertex_toLocallyFinite] at hu

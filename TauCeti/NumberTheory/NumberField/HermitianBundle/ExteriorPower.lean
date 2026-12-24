@@ -11,8 +11,6 @@ public import TauCeti.LinearAlgebra.ExteriorPower.Basic
 public import TauCeti.LinearAlgebra.ExteriorPower.Invertible
 public import TauCeti.NumberTheory.NumberField.HermitianBundle.BaseChange
 
-import TauCeti.LinearAlgebra.ExteriorPower.Localization
-
 /-!
 # Exterior powers and determinants of hermitian vector bundles
 
@@ -405,9 +403,8 @@ theorem exteriorPower_metric (Ē : HermitianBundle.{u, v} K) (n : ℕ) :
 @[simp]
 theorem rank_exteriorPower (Ē : HermitianBundle.{u, v} K) (n : ℕ) :
     (Ē.exteriorPower n).rank = Ē.rank.choose n := by
-  rw [rank_eq_finrank_tensorProduct, rank_eq_finrank_tensorProduct]
-  exact ((TensorProduct.isBaseChange (𝓞 K) Ē K).exteriorPowerEquiv n).finrank_eq.trans
-    (exteriorPower.finrank_eq (R := K) (M := K ⊗[𝓞 K] Ē) (n := n))
+  rw [rank_def, rank_def]
+  exact exteriorPower.finrank_eq_choose _ n
 
 /-- The **determinant** `det Ē = Λ^{rank Ē} Ē` of a hermitian vector bundle, a hermitian line
 (`TauCeti.HermitianBundle.rank_det`). -/
@@ -425,8 +422,7 @@ theorem rank_det (Ē : HermitianBundle.{u, v} K) : Ē.det.rank = 1 := by
 /-- **The determinant of a hermitian vector bundle is invertible**: the top exterior power of a
 finite projective module of constant rank over the domain `𝓞 K`. -/
 instance instInvertibleDet (E : HermitianBundle.{u, v} K) : Module.Invertible (𝓞 K) E.det :=
-  exteriorPower.invertible_of_rankAtStalk_eq fun p ↦ by
-    rw [Module.rankAtStalk_eq, p.asIdeal.finrank_fiber_eq_finrank, rank_def]
+  exteriorPower.invertible_of_finrank_eq (rank_def E).symm
 
 variable {L : Type*} [Field L] [Algebra K L]
 

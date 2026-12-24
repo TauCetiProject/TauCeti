@@ -218,6 +218,16 @@ theorem e_mul_psi_prod_wordProd (ω : List (Fin (n - 1))) (j : Fin n → I) :
       (List.map_congr_left fun r _ => (BraidGroup.transposition_eq_swap r).symm)
   rw [e_mul_psi_prod, hswap]
 
+/-- A sequence idempotent moves to the left of a product of crossings read backwards, with its
+colours permuted by the product of the word read forwards. -/
+theorem psi_prod_reverse_mul_e (ω : List (Fin (n - 1))) (j : Fin n → I) :
+    (ω.map psi).reverse.prod * e (P := P) j =
+      e (j ∘ ⇑((permCoxeterSystem n).wordProd ω)) * (ω.map psi).reverse.prod := by
+  have h := e_mul_psi_prod_wordProd P ω.reverse (j ∘ ⇑((permCoxeterSystem n).wordProd ω))
+  rw [CoxeterSystem.wordProd_reverse, List.map_reverse] at h
+  rw [h]
+  simp [Function.comp_assoc]
+
 /-- A crossing word followed by `e(i)` has the degree computed by
 `SymmetrizableDatum.wordDegree` on the source colours `i`. -/
 theorem psi_prod_mul_e_mem_gradedPiece (ω : List (Fin (n - 1))) (i : Fin n → I) :
@@ -226,6 +236,18 @@ theorem psi_prod_mul_e_mem_gradedPiece (ω : List (Fin (n - 1))) (i : Fin n → 
   exact prod_mul_e_mem_gradedPiece (n := n) P psi A.crossingDegree
     (fun r j => by simpa only [BraidGroup.mk_eq_strand, BraidGroup.mk_eq_strandSucc]
       using psi_mul_e_mem_gradedPiece P r j) (e_mul_psi_prod_wordProd P) ω i
+
+/-- A reduced expression of `u` read backwards, followed by `e(j)`, has the degree of
+`ψ_ω e(j ∘ u)`: the inversion sum of `u` at the colours `j ∘ u`. -/
+theorem psi_prod_reverse_mul_e_mem_gradedPiece {ω : List (Fin (n - 1))}
+    (hω : (permCoxeterSystem n).IsReduced ω) {u : Equiv.Perm (Fin n)}
+    (hprod : (permCoxeterSystem n).wordProd ω = u) (j : Fin n → I) :
+    (ω.map psi).reverse.prod * e (P := P) j ∈ gradedPiece P n (A.permutationDegree u (j ∘ u)) := by
+  have h := psi_prod_mul_e_mem_gradedPiece P ω.reverse j
+  rw [A.wordDegree_eq_permutationDegree _ hω.reverse, CoxeterSystem.wordProd_reverse, hprod,
+    List.map_reverse] at h
+  rw [← A.permutationDegree_inv u (j ∘ u)]
+  simpa [Function.comp_assoc] using h
 
 /-- A weighted homogeneous dot polynomial followed by `e(i)` has its weighted degree. -/
 theorem orderedProdEval_mul_e_mem_gradedPiece_of_isWeightedHomogeneous

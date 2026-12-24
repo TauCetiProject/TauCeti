@@ -134,10 +134,10 @@ theorem comp_eq_one_of_baseChange [PreconnectedSpace S] (hn : IsUnit (n : Γ(S, 
       x ≫ toOverHom ψ = 1 := by
     let eA := GroupScheme.baseChangePointMulEquiv p (Grp.mk A.toOver) Y
     have h := GroupScheme.baseChangePointMulEquiv_naturality_right p
-      (G := Grp.mk A.toOver) (H := Grp.mk B.toOver) (toGrpFunctor.map ψ) Y (eA.symm x)
-    rw [MulEquiv.apply_symm_apply, toGrpFunctor_map_hom_hom] at h
-    -- `(Over.pullback p).mapGrp.map (toGrpFunctor.map ψ)` is `toGrpFunctor.map` of the base change
-    -- of `ψ` (`toGrpFunctor_map_baseChangeFunctor_map`), between group objects which are by
+      (G := Grp.mk A.toOver) (H := Grp.mk B.toOver) Y (toOverHom ψ) (eA.symm x)
+    rw [MulEquiv.apply_symm_apply] at h
+    -- `(Over.pullback p).map (toOverHom ψ)` is `toOverHom` of the base change of `ψ`
+    -- (`toGrpFunctor_map_baseChangeFunctor_map`), between group objects which are by
     -- definition those of `A.baseChange p` and `B.baseChange p` (`grpMk_baseChange_toOver`), so
     -- the point groups agree and `hψ` applies to `eA.symm x`. Rewriting is blocked by the
     -- dependent types of the point equivalences, so we `change`.
