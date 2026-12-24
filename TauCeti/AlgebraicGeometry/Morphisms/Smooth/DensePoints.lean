@@ -11,10 +11,10 @@ public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.RationalPoint
 public import TauCeti.AlgebraicGeometry.Scheme.SectionValue
 public import TauCeti.Topology.Algebra.PointTopology.Scheme.Basic
 import Mathlib.AlgebraicGeometry.Morphisms.UniversallyOpen
-import Mathlib.AlgebraicGeometry.ValuativeCriterion
 import TauCeti.AlgebraicGeometry.Morphisms.Dominant
 import TauCeti.AlgebraicGeometry.Morphisms.Separated
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyReduced
+import TauCeti.AlgebraicGeometry.ValuativeCriterion
 import TauCeti.RingTheory.Spectrum.Prime.Topology
 
 /-!
@@ -31,7 +31,8 @@ from the base change to `X` is dominant, as `Spec K ⟶ Spec k` is dominant and 
 `X ⟶ Spec k` is open (`AlgebraicGeometry.IsDominant.pullback_fst_of_isOpenMap`).
 
 Over a valuation ring `O` with separably closed fraction field `K`, every `K`-point of a universally
-closed scheme over `O` extends to a section by the valuative criterion, so for `X` smooth and
+closed scheme over `O` extends to a section by the valuative criterion
+(`AlgebraicGeometry.UniversallyClosed.exists_specMap_comp_left_eq`), so for `X` smooth and
 universally closed over `O` the `K`-points of the sections of `X` are dense
 (`AlgebraicGeometry.dense_range_specMap_comp_left`).
 
@@ -127,12 +128,8 @@ theorem dense_range_specMap_comp_left {O K : Type u} [CommRing O] [IsDomain O] [
   refine (Scheme.Hom.denseRange_points (K := K) A.hom).mono ?_
   rintro _ ⟨x, rfl⟩
   -- the `K`-point `x` extends to a section by the valuative criterion
-  have h : UniversallyClosed A.hom := inferInstance
-  rw [UniversallyClosed.eq_valuativeCriterion] at h
-  obtain ⟨⟨l⟩⟩ := h.1 ⟨O, K, x.val, 𝟙 _, ⟨by simpa using x.property⟩⟩
-  obtain ⟨P, hP⟩ : ∃ P : 𝟙_ (Over (Spec (.of O))) ⟶ A,
-      Spec.map (CommRingCat.ofHom (algebraMap O K)) ≫ P.left = x.val :=
-    ⟨Over.homMk l.l (by simpa only [Over.tensorUnit_hom] using l.fac_right), l.fac_left⟩
+  obtain ⟨P, hP⟩ :=
+    UniversallyClosed.exists_specMap_comp_left_eq A x.val (by simpa using x.property)
   refine ⟨P, ?_⟩
   beta_reduce
   rw [hP]

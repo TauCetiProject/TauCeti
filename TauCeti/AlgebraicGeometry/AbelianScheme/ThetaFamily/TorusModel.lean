@@ -10,7 +10,6 @@ public import TauCeti.AlgebraicGeometry.LineBundle.Theta.Coordinates
 public import TauCeti.NumberTheory.NumberField.CMField.PolarizedPeriodMap.Theta.Coordinates
 public import TauCeti.Topology.Algebra.PointTopology.Scheme.AnalyticFamily.Uniformization
 public import TauCeti.Topology.Algebra.PointTopology.Scheme.Group.Section
-import TauCeti.AlgebraicGeometry.LineBundle.Theta.Coordinates.TensorPow
 import TauCeti.AlgebraicGeometry.LineBundle.Theta.Evaluation.Commutator
 import TauCeti.AlgebraicGeometry.LineBundle.Theta.Isomorphism
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.DensePoints
@@ -30,7 +29,7 @@ point of each class `l` is `e (a_l)` for the point `a_l` of `Y` over `l`, and th
 theta coordinates of type `(B, χ)` along `e` for some semicharacter `χ`.
 
 Over a valuative arc, a valuation ring `O ⊂ ℂ` with fraction field `ℂ`, a model gives a full level
-structure (`TauCeti.PELData.ThetaFamily.Object.TorusModel.fullStructure`): the class
+structure (`TauCeti.PELData.ThetaFamily.Object.TorusModel.fullLevelStructure`): the class
 `t` goes to the section `e (a_t)`. The Weil pairing of this structure is read from the theta
 coordinates: the lifts of the translations by `e (a)` and `e (b)` to a tensor power `N^m` of the
 line bundle commute up to `exp (2πi m E_B (b, a))`
@@ -49,8 +48,8 @@ makes `N ⊗ N ⊗ β^* N` isomorphic to `(β + 1)^* N`; their theta coordinates
 ## Main definitions
 
 * `TauCeti.PELData.ThetaFamily.Object.TorusModel`: models of an object on a polarized period map.
-* `TauCeti.PELData.ThetaFamily.Object.TorusModel.fullStructure`: the full level structure of a
-  model.
+* `TauCeti.PELData.ThetaFamily.Object.TorusModel.fullLevelStructure`: the full level structure of
+  a model.
 
 ## Main results
 
@@ -326,7 +325,7 @@ theorem apply_apply_tensorPowProdSection_eq_smul_apply_apply [IsDomain O] [Valua
 
 /-- **The full level structure of a model**: the class `[y]_g` of `y ∈ Eⁿ` goes to
 `e (Q y)`. -/
-noncomputable def fullStructure [IsDomain O] [ValuationRing O] [IsFractionRing O ℂ] :
+noncomputable def fullLevelStructure [IsDomain O] [ValuationRing O] [IsFractionRing O ℂ] :
     FullLevelStructure X x where
   torsionPoint := m.torsionSectionHom
   torsionPoint_smul a l := by
@@ -334,7 +333,7 @@ noncomputable def fullStructure [IsDomain O] [ValuationRing O] [IsFractionRing O
     rw [Over.comp_left, torsionSectionHom_apply, torsionSectionHom_apply,
       unitHomMulEquiv_symm_apply_left, unitHomMulEquiv_symm_apply_left, torsionPointHom_smul]
     exact m.expMap_scalarAction a _
-  injective := (unitHomMulEquiv x.datum.toOver).symm.toAdditive.injective.comp
+  torsionPoint_injective := (unitHomMulEquiv x.datum.toOver).symm.toAdditive.injective.comp
     m.torsionPointHom_injective
   torsionPoint_levelTorsion l := by
     apply Additive.toMul.injective
@@ -351,16 +350,16 @@ noncomputable def fullStructure [IsDomain O] [ValuationRing O] [IsFractionRing O
 
 /-- The sections of the full level structure of a model are those of the model, `e (a_t)` at
 the class `t`. -/
-theorem fullStructure_torsionPoint [IsDomain O] [ValuationRing O] [IsFractionRing O ℂ] :
-    m.fullStructure.torsionPoint = m.torsionSectionHom :=
+theorem fullLevelStructure_torsionPoint [IsDomain O] [ValuationRing O] [IsFractionRing O ℂ] :
+    m.fullLevelStructure.torsionPoint = m.torsionSectionHom :=
   (rfl)
 
 /-- The full level structure of a model sends the class `[y]_g` of `y ∈ Eⁿ` to the section with
 underlying morphism `e (Q y)`. -/
 @[simp]
-theorem fullStructure_torsionPoint_left [IsDomain O] [ValuationRing O] [IsFractionRing O ℂ]
+theorem fullLevelStructure_torsionPoint_left [IsDomain O] [ValuationRing O] [IsFractionRing O ℂ]
     (y : n → E) :
-    (m.fullStructure.torsionPoint (g.torsionClass y)).toMul.left =
+    (m.fullLevelStructure.torsionPoint (g.torsionClass y)).toMul.left =
       (m.expMap (Y.periodPoint y)).toMul.val := by
   exact (m.torsionSectionHom_left _).trans (by rw [expMap_liftPoint_torsionClass])
 

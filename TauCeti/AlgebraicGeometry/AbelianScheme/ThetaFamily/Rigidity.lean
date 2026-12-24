@@ -62,7 +62,7 @@ abelian scheme comes from `B` and its coordinates span the global sections of it
 these are the two conditions of rigidity. -/
 structure HasSpanningCoords {B : Type u} [CommRing B] (x : X.Object (Spec (.of B))) : Prop where
   /-- Every global function on the abelian scheme comes from `B`. -/
-  surjective : Function.Surjective
+  surjective_baseRingToGlobalSections : Function.Surjective
     (Scheme.Modules.baseRingToGlobalSections B x.datum.toOver.left)
   /-- The coordinates span the global sections. -/
   span_eq_top : Submodule.span B (Set.range x.datum.coordinate) = ⊤
@@ -114,8 +114,8 @@ theorem HasSpanningCoords.eq_one_of_mem_pairingKernel {B : Type u} [CommRing B] 
   obtain ⟨c, hc⟩ := x.exists_isThetaStructure
   -- the projective map of the coordinates is a monomorphism, an instance argument below
   have := x.mono_projectiveMap
-  exact hc.eq_one_of_mem_pairingKernel_of_comp_prime_pow_eq_one hx.span_eq_top hx.surjective
-    (fun s ↦ mul_comm _ _) hy hp hpB q hq
+  exact hc.eq_one_of_mem_pairingKernel_of_comp_prime_pow_eq_one hx.span_eq_top
+    hx.surjective_baseRingToGlobalSections (fun s ↦ mul_comm _ _) hy hp hpB q hq
 
 /-- **Rigidity of objects**. Let `x₁`, `x₂` be objects of a theta family over a
 local ring `B` with the same structure map to `Spec 𝓞_E`, and let `x₁` have spanning coordinates.
@@ -135,7 +135,7 @@ theorem HasSpanningCoords.eq_of_hom {B : Type u} [CommRing B] [IsLocalRing B]
   obtain ⟨c₁, hc₁⟩ := x₁.exists_isThetaStructure
   obtain ⟨c₂, hc₂⟩ := x₂.exists_isThetaStructure
   obtain ⟨e, a, ha, he⟩ := x₁.hasClassLaws.exists_pullback_iso_of_pairing_eq x₂.hasClassLaws hc₁ hc₂
-    hx.span_eq_top hx.surjective D.odd_natCard_dualTorsion j hj (fun s ↦ by
+    hx.span_eq_top hx.surjective_baseRingToGlobalSections D.odd_natCard_dualTorsion j hj (fun s ↦ by
       rw [ThetaDatum.dualLevelPoint_apply, ThetaDatum.dualLevelPoint_apply]; exact hz _) hpair
   refine X.isThetaFamily.eq_of_isLevelCoordinates x₁ x₂ hτ fun l ↦ ?_
   obtain ⟨v, hv⟩ := Scheme.Hom.exists_isHomogeneousCoordinates_of_isLocalRing
@@ -174,7 +174,7 @@ theorem HasSpanningCoords.eq_id_of_hom {B : Type u} [CommRing B] [IsLocalRing B]
     j = 𝟙 _ := by
   obtain ⟨c, hc⟩ := x.exists_isThetaStructure
   obtain ⟨e, a, ha, he⟩ := x.hasClassLaws.exists_pullback_iso_of_pairing_eq x.hasClassLaws hc hc
-    hx.span_eq_top hx.surjective D.odd_natCard_dualTorsion j hj (fun s ↦ by
+    hx.span_eq_top hx.surjective_baseRingToGlobalSections D.odd_natCard_dualTorsion j hj (fun s ↦ by
       rw [ThetaDatum.dualLevelPoint_apply]; exact hz _) hpair
   have := x.mono_projectiveMap
   -- `j` preserves the coordinates up to the unit `a`, so it preserves their projective map

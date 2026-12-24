@@ -33,7 +33,7 @@ injective and `z` invertible, gives the trace forms of `β_Y` and `zᴴ β_Y' z`
 linear, `z` carries the period structure of `ℓ` to that of `ℓ'` (
 `TauCeti.PELData.ThetaFamily.Object.TorusModel.exists_matrix_of_hom`). Over a valuative arc,
 `ψ` then sends the section of the full level structure at `[y]_g` to the one at `[z y]_g'`
-(`TauCeti.PELData.ThetaFamily.Object.TorusModel.fullStructure_torsionPoint_comp`).
+(`TauCeti.PELData.ThetaFamily.Object.TorusModel.fullLevelStructure_torsionPoint_comp`).
 
 ## Main definitions
 
@@ -45,7 +45,7 @@ linear, `z` carries the period structure of `ℓ` to that of `ℓ'` (
   `E_B'` back to `r E_B`.
 * `TauCeti.PELData.ThetaFamily.Object.TorusModel.exists_matrix_of_hom`: homomorphisms of modelled
   objects are rational matrices.
-* `TauCeti.PELData.ThetaFamily.Object.TorusModel.fullStructure_torsionPoint_comp`: over a
+* `TauCeti.PELData.ThetaFamily.Object.TorusModel.fullLevelStructure_torsionPoint_comp`: over a
   valuative arc, such a homomorphism sends the section at `[y]_g` to the section at `[z y]_g'`.
 
 ## References
@@ -90,7 +90,7 @@ theorem expMap_liftHom_val (v : V) :
 
 /-- The complex point of `x'` at `F w` is the image under `ψ` of the complex point of `x` at
 `w`. -/
-theorem complexPointFamily_liftHom (w : V) :
+theorem complexPointFamily_comp_left (w : V) :
     complexPointFamily x m.expMap w ≫ ψ.left =
       complexPointFamily x' m'.expMap (m.liftHom m' ψ w) := by
   simp only [complexPointFamily, mapAlgHom_val, Category.assoc, expMap_liftHom_val]
@@ -135,7 +135,7 @@ theorem riemannForm_liftHom {r : ℕ}
   obtain ⟨Φψ, hΦψ⟩ := (exists_isSectionLift_iff (f := ψ.left) (L := x'.datum.lineBundle)
     (L' := P)).2 (LineBundleClass.pullback_mk _ _).symm
   have hP := m'.hasThetaCoordinates.pullback_of_isSectionLift hΦψ F hF
-    (fun w ↦ m.complexPointFamily_liftHom m' ψ w)
+    (fun w ↦ m.complexPointFamily_comp_left m' ψ w)
   have hT := m.hasThetaCoordinates.tensorPow r
   have hcls' : LineBundleClass.mk (TauCeti.tensorPow x.datum.lineBundle r) =
       LineBundleClass.mk P := by
@@ -220,14 +220,14 @@ omit [IsMonHom ψ] in
 /-- **Homomorphisms on torsion**. Over a valuative arc, if `ψ` acts on periods by a
 matrix `z` over `E`, it sends the section of the full level structure of `x` at the class
 `[y]_g` of `y ∈ Eⁿ` to that of `x'` at `[z y]_g'`. -/
-theorem fullStructure_torsionPoint_comp [IsDomain O] [ValuationRing O] [IsFractionRing O ℂ]
+theorem fullLevelStructure_torsionPoint_comp [IsDomain O] [ValuationRing O] [IsFractionRing O ℂ]
     {z : Matrix n n E}
     (hz : ∀ w, (m.expMap (Y.periodMap w)).toMul.val ≫ ψ.left =
       (m'.expMap (Y'.periodMap (Φ.matrixAction z w))).toMul.val) (y : n → E) :
-    (m.fullStructure.torsionPoint (g.torsionClass y)).toMul ≫ ψ =
-      (m'.fullStructure.torsionPoint (g'.torsionClass (z *ᵥ y))).toMul := by
+    (m.fullLevelStructure.torsionPoint (g.torsionClass y)).toMul ≫ ψ =
+      (m'.fullLevelStructure.torsionPoint (g'.torsionClass (z *ᵥ y))).toMul := by
   ext1
-  rw [Over.comp_left, fullStructure_torsionPoint_left, fullStructure_torsionPoint_left,
+  rw [Over.comp_left, fullLevelStructure_torsionPoint_left, fullLevelStructure_torsionPoint_left,
     PolarizedPeriodMap.periodPoint_apply, PolarizedPeriodMap.periodPoint_apply, hz,
     CMType.matrixAction_vecEmbedding]
 

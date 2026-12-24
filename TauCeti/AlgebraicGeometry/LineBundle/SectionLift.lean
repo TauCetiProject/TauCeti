@@ -55,6 +55,9 @@ bundle along such a morphism is
   `f`, from `M` to `M'` and from `N` to `N'`, give a lift from `M ⊗ N` to `M' ⊗ N'` which is their
   product on products of global sections; for lifts to the structure sheaf, a lift from `M ⊗ N`
   to the structure sheaf which is the product of functions.
+* `AlgebraicGeometry.Scheme.Hom.IsSectionLift.exists_isSectionLift_tensorPow`: a lift of `f` from
+  `M` to `M'` gives a lift from `Mᵐ` to `M'ᵐ` which sends each product of `m` global sections to
+  the product of their images.
 * `AlgebraicGeometry.Scheme.Hom.IsSectionLift.map_smul`,
   `AlgebraicGeometry.Scheme.Hom.IsSectionLift.map_base_smul_of_comp_eq`,
   `AlgebraicGeometry.Scheme.Hom.IsSectionLift.map_base_smul`: a lift of `f` is semilinear over
@@ -97,6 +100,9 @@ bundle along such a morphism is
   a step of `New.ThetaObject.IsPullbackAlong.translationLift_comm_coordSection` in
   `src/Lib/Shimura/ThetaModuli/ThetaFamilyRigidity.lean` of
   https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0).
+  `AlgebraicGeometry.Scheme.Hom.IsSectionLift.exists_isSectionLift_tensorPow` is adapted from the
+  lifts of translations to tensor powers of the line bundle of an object in the same file
+  (Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -207,6 +213,24 @@ theorem exists_isSectionLift_tensorObj {N : X.Modules} {N' : X'.Modules}
   rw [δ_app_pullbackSectionsLE_tmulRight, tensorHom_def]
   simp only [Scheme.Modules.Hom.comp_app, CategoryTheory.comp_apply]
   rw [Scheme.Modules.whiskerRight_app_tmulRight, Scheme.Modules.whiskerLeft_app_tmulRight, ha, hb]
+
+/-- **Lifts to tensor powers.** A lift `Φ` of `f` from `M` to `M'` induces a lift of `f` from `Mᵐ`
+to `M'ᵐ` sending each product of `m` sections `e i` to the product of the `Φ (e i)`. -/
+theorem exists_isSectionLift_tensorPow (hΦ : f.IsSectionLift M M' Φ) (m : ℕ) :
+    ∃ Θ : Γ(TauCeti.tensorPow M m, ⊤) → Γ(TauCeti.tensorPow M' m, ⊤),
+      f.IsSectionLift (TauCeti.tensorPow M m) (TauCeti.tensorPow M' m) Θ ∧
+      ∀ e : Fin m → Γ(M, ⊤), Θ (Scheme.Modules.tensorPowProdSection e) =
+        Scheme.Modules.tensorPowProdSection (Φ ∘ e) := by
+  induction m with
+  | zero => exact ⟨f.appTop, isSectionLift_appTop f, fun _ ↦ by
+      rw [Scheme.Modules.tensorPowProdSection_zero, Scheme.Modules.tensorPowProdSection_zero]
+      exact f.appTop.hom.map_one⟩
+  | succ m ih =>
+    obtain ⟨Θ, hΘ, h⟩ := ih
+    obtain ⟨Θ', hΘ', h'⟩ := hΦ.exists_isSectionLift_tensorObj hΘ
+    refine ⟨Θ', hΘ', fun e ↦ ?_⟩
+    rw [Scheme.Modules.tensorPowProdSection_succ, Scheme.Modules.tensorPowProdSection_succ, h', h,
+      Fin.comp_tail, Function.comp_apply]
 
 /-- A lift of `f` followed by the map on global sections of an isomorphism of the target sheaf is
 a lift of `f`. -/

@@ -13,7 +13,6 @@ public import TauCeti.AlgebraicGeometry.GroupScheme.BaseChange.Translation
 public import TauCeti.AlgebraicGeometry.LineBundle.ParallelogramLaw
 public import TauCeti.AlgebraicGeometry.LineBundle.Power
 public import TauCeti.AlgebraicGeometry.LineBundle.SectionLift.BaseChange
-public import TauCeti.AlgebraicGeometry.LineBundle.SectionLift.TensorPow
 public import TauCeti.AlgebraicGeometry.LineBundle.TranslationLift
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.AddChar
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.TorsionClass
@@ -106,7 +105,7 @@ structure FullLevelStructure {R : Type u} [CommRing R] (x : X.Object (Spec (.of 
   torsionPoint_smul (a : 𝓞 E) (l : n → AdeleQuotient (𝓞 E) E) :
     (torsionPoint (a • l)).toMul = (torsionPoint l).toMul ≫ (x.datum.action a).asHom.hom.hom.hom
   /-- Distinct classes have distinct sections. -/
-  injective : Function.Injective torsionPoint
+  torsionPoint_injective : Function.Injective torsionPoint
   /-- The sections extend the level points. -/
   torsionPoint_levelTorsion (l : D.levelTorsion) : torsionPoint l = x.datum.levelPoint l
   /-- The Weil pairing, read through commutators of lifts of translations. -/
@@ -160,7 +159,7 @@ theorem FullLevelStructure.pullSection_comp_torsionPoint_injective {R : Type u} 
   -- in `R`
   set b := Spec.map (CommRingCat.ofHom φ)
   refine (injective_iff_map_eq_zero _).2 fun l hl ↦
-    (injective_iff_map_eq_zero e.torsionPoint).1 e.injective l ?_
+    (injective_iff_map_eq_zero e.torsionPoint).1 e.torsionPoint_injective l ?_
   obtain ⟨m, hm0, hm⟩ := NumberField.FiniteAdeleRing.exists_nsmul_adeleQuotient_eq_zero l
   have hmR : IsUnit ((m : ℤ) : R) := by
     rw [Int.cast_natCast]
@@ -271,7 +270,7 @@ theorem FullLevelStructure.exists_pullback {R : Type u} [CommRing R] [IsLocalRin
             torsionPoint_smul := fun a l ↦
               (congrArg (x.pullSection b) (e.torsionPoint_smul a l)).trans
                 (pullSection_comp_action x b _ a)
-            injective := e.pullSection_comp_torsionPoint_injective φ
+            torsionPoint_injective := e.pullSection_comp_torsionPoint_injective φ
             torsionPoint_levelTorsion := fun l ↦
               (congrArg (fun p ↦ x.pullSection b (Additive.toMul p))
                 (e.torsionPoint_levelTorsion l)).trans (pullSection_levelPoint x b l)
