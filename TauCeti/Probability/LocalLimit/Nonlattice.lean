@@ -9,6 +9,9 @@ public import Mathlib.Probability.Distributions.Gaussian.Real
 public import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Lattice.Law
 import Mathlib.MeasureTheory.Measure.LevyConvergence
 import Mathlib.Probability.CentralLimitTheorem
+import TauCeti.Analysis.SpecialFunctions.Exp.PowerScaling
+import TauCeti.Analysis.SpecificLimits.Normed
+import TauCeti.MeasureTheory.Integral.GrowingWindow
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Modulus
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.TaylorExpansion
 import TauCeti.Probability.Distributions.Gaussian.CharFun
@@ -187,12 +190,22 @@ theorem localLimit_nonlattice (X : ℕ → Ω → ℝ) (hindep : iIndepFun X P)
     simpa only [charFun_map_inv_sqrt_mul_sum_sub hindep hident, Measure.map_id] using h₁
   -- Near `0` the variance gives a Gaussian bound, away from `0` the law is nonlattice.
   obtain ⟨δ, hδ, hsmall⟩ := exists_norm_charFun_le_exp_neg_variance (hident 0).aemeasurable_fst
-  have hδ' : 0 < min δ (T / 2) := by positivity
-  obtain ⟨η, hη, hfar⟩ := Measure.exists_lt_one_norm_charFun_le_of_not_isLatticeLaw _ hlattice hδ' T
-  exact tendsto_integral_norm_indicator_Ioc_pow_sub tendsto_id
-    (.of_forall fun _ ↦ measurable_charFun.aemeasurable) hν (.of_forall hlim) hδ'
-    ((min_le_right _ _).trans_lt (half_lt_self hT)) (div_pos hV four_pos)
-    (.of_forall fun _ v hv ↦ (hnorm v).trans_le (hsmall v (hv.trans (min_le_left _ _)))) hη
-    (.of_forall fun _ v h₁ h₂ ↦ (hnorm v).trans_le (hfar v h₁ h₂))
+  obtain ⟨η, hη, hfar⟩ := Measure.exists_lt_one_norm_charFun_le_of_not_isLatticeLaw _ hlattice hδ T
+  refine (Real.tendsto_sqrt_atTop.comp
+    tendsto_natCast_atTop_atTop).tendsto_integral_norm_indicator_Ioc_sub (δ := δ)
+    (f := fun (n : ℕ) t ↦ χ (t / √n) ^ n) (G := fun t ↦ Real.exp (-(V / 4) * t ^ 2))
+    (e := fun n ↦ max η 0 ^ n) (.of_forall hlim) (integrable_exp_neg_mul_sq (div_pos hV four_pos))
+    (.of_forall fun n t ht ↦ ?_) hT ?_
+    (tendsto_sqrt_mul_pow_of_lt_one (le_max_right _ _) (max_lt hη one_pos))
+  · rw [norm_pow]
+    exact Real.norm_comp_div_sqrt_pow_le (fun v hv ↦ (hnorm v).trans_le (hsmall v hv)) ht
+  · filter_upwards [eventually_gt_atTop 0] with n hn t h₁ h₂
+    have hs : 0 < √(n : ℝ) := Real.sqrt_pos.2 (Nat.cast_pos.2 hn)
+    rw [norm_pow]
+    gcongr
+    refine (hnorm _).trans_le ((hfar _ ?_ ?_).trans (le_max_left _ _))
+    · rw [abs_div, abs_of_pos hs, le_div_iff₀ hs]
+      exact h₁.le
+    · rwa [abs_div, abs_of_pos hs, div_le_iff₀ hs]
 
 end TauCeti.Probability

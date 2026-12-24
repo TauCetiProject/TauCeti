@@ -36,6 +36,8 @@ the integral of the paired sum.
 
 ## Main declarations
 
+* `MeasureTheory.tendsto_integral_zero_of_dominated_convergence`: dominated convergence to zero,
+  which needs no measurability of the family.
 * `TauCeti.tendsto_integral_mul_of_dominated_away`: dominated convergence for a family multiplied
   by a fixed weight, with domination and convergence away from a null point.
 * `TauCeti.tendsto_integral_mul_of_bounded_cutoff`: multiplying an integrable function by bounded
@@ -115,6 +117,35 @@ theorem aestronglyMeasurable_of_tendsto_ae_of_eventually {ι β : Type*} [Topolo
     (fun n ↦ hN _ (Nat.le_add_left N n)) ?_
   filter_upwards [lim] with x hx
   exact hx.comp (hu.comp (tendsto_add_atTop_nat N))
+
+/-- **Dominated convergence to zero.** If the functions `f i` tend to `0` almost everywhere and are
+eventually dominated by an integrable function, then their integrals tend to `0`. Unlike in
+`MeasureTheory.tendsto_integral_filter_of_dominated_convergence`, no measurability of the `f i` is
+needed: the integral of a function that is not almost everywhere strongly measurable is `0`. -/
+theorem _root_.MeasureTheory.tendsto_integral_zero_of_dominated_convergence {ι E : Type*}
+    {l : Filter ι} [l.IsCountablyGenerated] [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {f : ι → α → E} {bound : α → ℝ} (hbound : Integrable bound μ)
+    (hf : ∀ᶠ i in l, ∀ᵐ x ∂μ, ‖f i x‖ ≤ bound x)
+    (hlim : ∀ᵐ x ∂μ, Tendsto (fun i ↦ f i x) l (𝓝 0)) :
+    Tendsto (fun i ↦ ∫ x, f i x ∂μ) l (𝓝 0) := by
+  classical
+  -- Replace the functions that are not measurable by `0`; this does not change the integrals.
+  set g : ι → α → E := fun i ↦ if AEStronglyMeasurable (f i) μ then f i else 0
+  have hg (i : ι) : ∫ x, g i x ∂μ = ∫ x, f i x ∂μ := by
+    by_cases h : AEStronglyMeasurable (f i) μ
+    · simp only [g, ite_eq_left h]
+    · simp only [g, ite_eq_right h, Pi.zero_apply, integral_zero,
+        integral_non_aestronglyMeasurable h]
+  have hgf (i : ι) (x : α) : ‖g i x‖ ≤ ‖f i x‖ := by
+    by_cases h : AEStronglyMeasurable (f i) μ <;> simp [g, h]
+  have key := tendsto_integral_filter_of_dominated_convergence (F := g) (f := fun _ ↦ (0 : E))
+    bound (.of_forall fun i ↦ ?_)
+    (hf.mono fun i hi ↦ hi.mono fun x hx ↦ (hgf i x).trans hx) hbound
+    (hlim.mono fun x hx ↦ squeeze_zero_norm (hgf · x) (by simpa using hx.norm))
+  · simpa only [hg, integral_zero] using key
+  · by_cases h : AEStronglyMeasurable (f i) μ
+    · simpa only [g, ite_eq_left h] using h
+    · simpa only [g, ite_eq_right h] using aestronglyMeasurable_zero
 
 /-- The almost everywhere sum of a countable family of almost everywhere strongly measurable
 functions is almost everywhere strongly measurable. -/
@@ -370,20 +401,7 @@ theorem tendsto_integral_min_one_abs_div_mul_atTop (f : ℝ → ℝ) (μ : Measu
     Tendsto (fun L ↦ ∫ t, min 1 (|t| / L) * f t ∂μ) atTop (𝓝 0) := by
   by_cases hf : Integrable (fun t ↦ min 1 |t| * f t) μ
   · -- For `L ≥ 1` the integrand is dominated by the one at `L = 1`.
-    have heq {L : ℝ} (hL : 1 ≤ L) (t : ℝ) :
-        min 1 (|t| / L) * f t = min 1 (|t| / L) / min 1 |t| * (min 1 |t| * f t) := by
-      rcases eq_or_ne t 0 with rfl | ht
-      · simp
-      · have : min 1 |t| ≠ 0 := (lt_min one_pos (abs_pos.2 ht)).ne'
-        field_simp
-    have key := tendsto_integral_filter_of_dominated_convergence (μ := μ) (l := atTop)
-      (F := fun (L : ℝ) t ↦ min 1 (|t| / L) * f t) (f := fun _ ↦ (0 : ℝ))
-      (fun t ↦ ‖min 1 |t| * f t‖) ?_ ?_ hf.norm (.of_forall fun t ↦ ?_)
-    · simpa using key
-    · filter_upwards [eventually_ge_atTop 1] with L hL
-      simp_rw [heq hL]
-      exact (by fun_prop : Measurable fun t : ℝ ↦
-        min 1 (|t| / L) / min 1 |t|).aestronglyMeasurable.mul hf.1
+    refine tendsto_integral_zero_of_dominated_convergence hf.norm ?_ (.of_forall fun t ↦ ?_)
     · filter_upwards [eventually_ge_atTop 1] with L hL
       refine .of_forall fun t ↦ ?_
       rw [norm_mul, norm_mul]
