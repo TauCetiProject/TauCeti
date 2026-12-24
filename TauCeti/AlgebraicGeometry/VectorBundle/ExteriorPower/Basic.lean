@@ -148,8 +148,7 @@ theorem exteriorPowerStalkEquiv_naturality {E F : FiniteLocallyFreeSheaf X}
       (((exteriorPower X n).obj E).obj.presheaf.germ U x h (E.exteriorPowerMk n U s)) =
         _root_.exteriorPower.ιMulti (X.presheaf.stalk x) n
           (fun i ↦ E.obj.presheaf.germ U x h (s i)) :=
-  (E.exteriorPowerStalkEquiv x n).eq_symm_apply.mp
-    (E.exteriorPowerStalkEquiv_symm_ιMulti_germ x n U h s).symm
+  E.obj.exteriorPowerStalkEquiv_germ_mk (R := X.sheaf) x n U h s
 
 /-- The exterior power of a finite locally free `𝒪_X`-module is of finite type. -/
 instance isFiniteType_exteriorPower (n : ℕ) (M : X.Modules) [M.IsLocallyFree]

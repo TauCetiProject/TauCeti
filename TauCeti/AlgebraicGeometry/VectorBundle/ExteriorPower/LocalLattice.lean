@@ -64,26 +64,27 @@ theorem exteriorPowerGenericFiberEquiv_naturality {E F : FiniteLocallyFreeSheaf 
         ((genericFiber X).map ((exteriorPower X n).map f)).hom.hom =
       _root_.exteriorPower.map n ((genericFiber X).map f).hom.hom ∘ₗ
         (E.exteriorPowerGenericFiberEquiv n).toLinearMap := by
-  let e := E.exteriorPowerGenericFiberEquiv n
-  apply LinearMap.ext_on_range (show Submodule.span X.functionField (Set.range
-    (e.symm ∘ _root_.exteriorPower.ιMulti X.functionField n)) = ⊤ by
-      rw [Set.range_comp]
-      exact Submodule.span_image_eq_top_of_surjective (f := e.symm.toLinearMap)
-        (_root_.exteriorPower.ιMulti_span X.functionField n _) e.symm.surjective)
-  intro v
-  obtain ⟨U, _, hx, s, hs⟩ := E.obj.presheaf.exists_le_germ_eq_family
-    (fun i ↦ E.genericStalkEquiv.symm (v i))
-    (show genericPoint X ∈ (⊤ : X.Opens) from trivial)
-  have : Nonempty U := ⟨⟨_, hx⟩⟩
-  have hv : v = fun i ↦ E.sectionsToGenericFiber U (s i) := by
-    funext i
-    rw [← genericStalkEquiv_germ, hs, LinearEquiv.apply_symm_apply]
-  rw [hv, Function.comp_apply, ← exteriorPowerGenericFiberEquiv_sectionsToGenericFiber,
-    show e = E.exteriorPowerGenericFiberEquiv n from rfl, LinearEquiv.symm_apply_apply]
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-    ← sectionsToGenericFiber_naturality, exteriorPower_map_app_exteriorPowerMk,
-    exteriorPowerGenericFiberEquiv_sectionsToGenericFiber, _root_.exteriorPower.map_apply_ιMulti,
-    Function.comp_def]
+  have nat {A B : FiniteLocallyFreeSheaf X} (g : A ⟶ B) :
+      ((genericFiber X).map g).hom.hom ∘ₗ A.genericStalkEquiv.toLinearMap =
+        B.genericStalkEquiv.toLinearMap ∘ₗ
+          PresheafOfModules.stalkMapCommRing (S := X.presheaf) (genericPoint X) g.hom.val := by
+    ext x
+    rw [← Scheme.Modules.Hom.stalkₗ_eq_stalkMapCommRing]
+    change ((genericFiber X).map g).hom.hom (A.genericStalkEquiv x) =
+      B.genericStalkEquiv (g.hom.stalkₗ (genericPoint X) x)
+    rw [genericStalkEquiv_apply, genericStalkEquiv_apply]
+    exact (stalkToGenericFiber_naturality g (genericPoint X) x).symm
+  apply (LinearMap.cancel_right ((exteriorPower X n).obj E).genericStalkEquiv.surjective).mp
+  simp only [exteriorPowerGenericFiberEquiv, LinearEquiv.coe_trans,
+    LinearEquiv.exteriorPower_toLinearMap, LinearMap.comp_assoc, nat,
+    LinearEquiv.symm_comp, LinearMap.comp_id]
+  -- At the generic point the stalk of X.sheaf.obj is the function field.
+  -- Use this identification when composing the exterior powers of the stalk maps.
+  conv_rhs => erw [← LinearMap.comp_assoc, ← _root_.exteriorPower.map_comp, nat,
+    _root_.exteriorPower.map_comp, LinearMap.comp_assoc]
+  erw [← LinearMap.comp_assoc _ _ ((exteriorPower X n).obj F).genericStalkEquiv.symm.toLinearMap,
+    LinearEquiv.symm_comp, LinearMap.id_comp, exteriorPowerStalkEquiv_naturality]
+  rfl
 
 /-- The exterior power comparison is compatible with every stalk embedding. -/
 @[simp] theorem exteriorPowerGenericFiberEquiv_stalkToGenericFiber (n : ℕ) (x : X)
