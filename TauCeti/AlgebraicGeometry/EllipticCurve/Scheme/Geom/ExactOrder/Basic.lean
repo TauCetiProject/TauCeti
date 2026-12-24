@@ -284,9 +284,7 @@ theorem exists_eq_pow_of_mem_support_multiplesDivisor {K : Type u} [Field K]
   simp only [Set.mem_iUnion, Set.mem_range] at hx
   obtain ⟨a, ha, q, hq⟩ := hx
   rw [Subsingleton.elim (α := Spec (.of K)) q p] at hq
-  refine ⟨a, ha, Over.OverMorphism.ext ?_⟩
-  simpa using (comp_eq_comp_iff_of_section (f := E.structureMap) (s₁ := x.left)
-    (s₂ := (P ^ (a + 1)).left) (by simp) (by simp) (𝟙 _) p).mpr (by simpa using hq.symm)
+  exact ⟨a, ha, (left_apply_eq_iff_eq _ _ _).mp hq.symm⟩
 
 /-! ### Translating divisors of points -/
 
