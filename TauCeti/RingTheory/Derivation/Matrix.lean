@@ -302,6 +302,15 @@ theorem matrixGauge_one (M : Matrix n n A) :
     D.matrixGauge (1 : Matrix.GeneralLinearGroup n A) M = M := by
   simp [matrixGauge_def]
 
+/-- A scalar matrix acts under `Derivation.matrixGauge` by subtracting the logarithmic derivative of
+the scalar. -/
+theorem matrixGauge_scalar (u : Aˣ) (M : Matrix n n A) :
+    D.matrixGauge (Matrix.GeneralLinearGroup.scalar n u) M =
+      M - Matrix.scalar n (D u * ↑u⁻¹) := by
+  rw [matrixGauge_eq_conj_sub_matrixRightLogDeriv, matrixRightLogDeriv_scalar,
+    Matrix.GeneralLinearGroup.coe_scalar, (Matrix.scalar_commute _ (Commute.all _) M).eq,
+    Matrix.mul_assoc, ← Matrix.GeneralLinearGroup.coe_scalar, Units.mul_inv, Matrix.mul_one]
+
 /-- **Left group action law for `Derivation.matrixGauge`**:
 `D.matrixGauge (h * g) M = D.matrixGauge h (D.matrixGauge g M)`. -/
 theorem matrixGauge_mul (h g : Matrix.GeneralLinearGroup n A) (M : Matrix n n A) :

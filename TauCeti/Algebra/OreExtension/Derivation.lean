@@ -22,6 +22,10 @@ so the inner derivation of `X` restricts to `δ` on the coefficients
 (`TauCeti.OreExtension.X_mul_C_sub_C_mul_X`). For instance, the enveloping algebra of a Lie algebra
 with an adjoined derivation is such a ring.
 
+For a commutative algebra `A` and Mathlib's `D : Derivation R A A` this is the ring
+`Derivation.OperatorRing D` of linear differential operators `∑ aᵢ Xⁱ`. It acts on `A`, with `X`
+acting by `D` (`Derivation.operatorRingEnd`, `Derivation.OperatorRing.X_smul`).
+
 ## References
 
 * J. C. McConnell and J. C. Robson, *Noncommutative Noetherian Rings*, §1.2, for differential
@@ -61,3 +65,63 @@ theorem X_mul_C_sub_C_mul_X (δ : derivationLieAlgebra R A) (a : A) :
 end OreExtension
 
 end TauCeti
+
+namespace Derivation
+
+open TauCeti TauCeti.OreExtension
+
+variable {R A : Type*} [CommRing R] [CommRing A] [Algebra R A] (D : Derivation R A A)
+
+/-- A derivation of a commutative algebra, as a skew derivation for the identity twist. -/
+def toSigmaDerivation : SigmaDerivation (AlgHom.id R A) :=
+  derivationLieAlgebra.toSigmaDerivation (derivationEquivDerivationLieAlgebra D)
+
+@[simp]
+theorem toSigmaDerivation_apply (a : A) : D.toSigmaDerivation a = D a := by
+  simp [toSigmaDerivation]
+
+/-- The ring of linear differential operators `∑ aᵢ Xⁱ` with coefficients in a commutative algebra
+`A` with a derivation `D`. The variable `X` stands for `D`, so that `X * C a = C a * X + C (D a)`
+(`Derivation.OperatorRing.X_mul_C`). -/
+abbrev OperatorRing : Type _ :=
+  OreExtension (AlgHom.id R A) D.toSigmaDerivation
+
+/-- **The commutation rule of differential operators**: `X * a = a * X + D a`. -/
+theorem OperatorRing.X_mul_C (a : A) :
+    (X : D.OperatorRing) * C a = C a * X + C (D a) := by
+  simp [OreExtension.X_mul_C]
+
+/-- The action of the differential operators `∑ aᵢ Xⁱ` on `A`, in which `X` acts by `D`. -/
+noncomputable def operatorRingEnd : D.OperatorRing →ₐ[R] Module.End R A :=
+  liftAlgHom (Algebra.lmul R A) (D : A →ₗ[R] A) fun a ↦ LinearMap.ext fun b ↦ by
+    simp [mul_comm]
+
+@[simp]
+theorem operatorRingEnd_C (a b : A) : D.operatorRingEnd (C a) b = a * b := by
+  simp [operatorRingEnd]
+
+@[simp]
+theorem operatorRingEnd_X (b : A) : D.operatorRingEnd X b = D b := by
+  simp [operatorRingEnd]
+
+namespace OperatorRing
+
+/-- The algebra `A` is a left module over its differential operators, with `X` acting by `D`. -/
+noncomputable instance instModule : Module D.OperatorRing A :=
+  Module.compHom A D.operatorRingEnd.toRingHom
+
+theorem smul_eq_operatorRingEnd (P : D.OperatorRing) (a : A) :
+    P • a = D.operatorRingEnd P a :=
+  (rfl)
+
+@[simp]
+theorem X_smul (a : A) : (X : D.OperatorRing) • a = D a := by
+  rw [smul_eq_operatorRingEnd, operatorRingEnd_X]
+
+instance instIsScalarTower : IsScalarTower A D.OperatorRing A where
+  smul_assoc a P b := by
+    simp [smul_eq_operatorRingEnd, smul_eq_C_mul]
+
+end OperatorRing
+
+end Derivation

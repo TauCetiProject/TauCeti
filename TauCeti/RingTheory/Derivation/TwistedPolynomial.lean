@@ -107,7 +107,7 @@ variable (R : Type*) [CommRing R] [Differential R]
 
 /-- The derivation `f ↦ f′` of a differential ring, as a skew derivation for the identity twist. -/
 def twistedDerivation : SigmaDerivation (AlgHom.id ℤ R) :=
-  derivationLieAlgebra.toSigmaDerivation (derivationEquivDerivationLieAlgebra Differential.deriv)
+  (Differential.deriv : Derivation ℤ R R).toSigmaDerivation
 
 variable {R} in
 @[simp]
