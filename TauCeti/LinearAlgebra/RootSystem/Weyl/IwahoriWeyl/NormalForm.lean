@@ -1,0 +1,442 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.Length
+import TauCeti.LinearAlgebra.RootSystem.FundamentalDomain
+import TauCeti.LinearAlgebra.RootSystem.Reduced
+import TauCeti.LinearAlgebra.RootSystem.Weyl.MinimalCosetRep
+
+/-!
+# The dominant normal form in the Iwahori–Weyl group
+
+Let `b` be a base of a reduced finite root datum `P` with cocharacter lattice `N` and Weyl group
+`W`, and let `N ⋊ W` be its Iwahori–Weyl group with the length function
+`RootPairing.Base.iwahoriWeylLength`. Every `f ∈ N ⋊ W` is uniquely of the form
+
+`f = x t_λ y`
+
+with `x, y ∈ W` and `λ ∈ N` dominant such that `t_λ y` has minimal length in the coset `W t_λ y`
+(`RootPairing.Base.existsUnique_dominantNormalForm`), and then `ℓ(f) + ℓ(y) = ℓ(x) + ℓ(t_λ)`
+(`RootPairing.Base.iwahoriWeylLength_add_ncard_inversions_normalFormRight`). The cocharacter `λ`
+classifies the double coset `W f W`
+(`RootPairing.Base.normalFormCocharacter_eq_normalFormCocharacter_iff`). For `P` the root datum of
+a split reductive group over a local field these double cosets index the double cosets of a
+hyperspecial subgroup, and the classification is the Cartan decomposition.
+
+The proof is a computation of inversions. Write `f = w t_x` with `w ∈ W` and `x ∈ N`. Among the
+elements `v t_x` of the coset `W f`, a positive root `α` contributes `|α(x)|` or `|α(x) + 1|` to the
+length according to the sign of `v α`, so the length is minimal exactly when the inversions of `v`
+are the positive roots that are negative on `x`
+(`RootPairing.Base.isMinimalInFiniteCoset_mul_cocharacterTranslation_iff`). There is exactly one
+such `v`, it carries `x` to a dominant cocharacter, and the normal form is
+`f = (w v⁻¹) t_{v x} v`.
+
+## Main definitions
+
+* `RootPairing.Base.IsMinimalInFiniteCoset`: `f` has minimal length in `W f`.
+* `RootPairing.Base.normalFormLeft`, `RootPairing.Base.normalFormCocharacter` and
+  `RootPairing.Base.normalFormRight`: the components `x`, `λ` and `y` of the normal form.
+
+## Main results
+
+* `RootPairing.Base.isMinimalInFiniteCoset_mul_cocharacterTranslation_iff` and
+  `RootPairing.Base.isMinimalInFiniteCoset_cocharacterTranslation_mul_iff`: the minimality of
+  `w t_x` and of `t_λ y` in terms of inversions. In particular the minimality of `t_λ y` implies
+  that `λ` is dominant.
+* `RootPairing.Base.existsUnique_dominantNormalForm`: **existence and uniqueness of the normal
+  form.**
+* `RootPairing.Base.iwahoriWeylLength_add_ncard_inversions_normalFormRight`: its length formula.
+* `RootPairing.Base.iwahoriWeylLength_mul_cocharacterTranslation_of_mem_dominantChamber`:
+  `ℓ(x t_λ) = ℓ(x) + ℓ(t_λ)` for dominant `λ`.
+* `RootPairing.Base.normalFormCocharacter_eq_normalFormCocharacter_iff`: **the dominant
+  cocharacters classify the double cosets** `W \ (N ⋊ W) / W`.
+
+## Conventions
+
+The fundamental alcove lies in the dominant chamber and `t_λ` is the translation by `λ`. Some
+authors take the base alcove in the antidominant chamber; the two conventions are exchanged by
+conjugation with `-1`.
+
+## References
+
+* X. He, *Cordial elements and dimensions of affine Deligne–Lusztig varieties*, Forum Math. Pi 9
+  (2021), e9, §2.2.
+* X. He, S. Nie and Q. Yu, *Affine Deligne–Lusztig varieties with finite Coxeter parts*, Algebra
+  Number Theory 18 (2024), §2E.
+
+The predicate `IsMinimalInFiniteCoset` and the shape of the existence and uniqueness statement
+follow an earlier formalization in Tau Ceti pull request #19693 by `tauceti-ai-for-science`; the
+proofs here are different.
+-/
+
+public section
+
+open Module Set TauCeti
+
+namespace RootPairing.Base
+
+variable {ι M N : Type*} [AddCommGroup M] [AddCommGroup N] {P : RootPairing ι ℤ M N}
+  [Finite ι] [Free ℤ N] [Module.Finite ℤ N] [P.IsReduced] (b : P.Base)
+  [DecidableEq ι] [Fintype P.rationalRootSystem.Component]
+  [DecidableEq P.rationalRootSystem.Component]
+
+/-! ### Elements of minimal length in `W f` -/
+
+/-- `f` has **minimal length in the coset `W f`** of the finite Weyl group. -/
+def IsMinimalInFiniteCoset (f : P.extendedAffineWeylGroup) : Prop :=
+  ∀ w : P.weylGroup,
+    b.iwahoriWeylLength f ≤ b.iwahoriWeylLength (P.weylGroupToExtendedAffine w * f)
+
+/-- The defining inequalities of `IsMinimalInFiniteCoset`. -/
+theorem isMinimalInFiniteCoset_iff {f : P.extendedAffineWeylGroup} :
+    b.IsMinimalInFiniteCoset f ↔ ∀ w : P.weylGroup,
+      b.iwahoriWeylLength f ≤ b.iwahoriWeylLength (P.weylGroupToExtendedAffine w * f) :=
+  Iff.rfl
+
+/-- **Minimality in terms of inversions**: `w t_x` has minimal length in `W t_x` exactly when the
+inversions of `w` are the positive roots that are negative on `x`. -/
+theorem isMinimalInFiniteCoset_mul_cocharacterTranslation_iff {w : P.weylGroup} {x : N} :
+    b.IsMinimalInFiniteCoset
+        (P.weylGroupToExtendedAffine w * P.cocharacterTranslation (.ofAdd x)) ↔
+      inversions P b w = {i | b.IsPos i ∧ P.root' i x < 0} := by
+  obtain ⟨v, hv, -⟩ := existsUnique_inversions_eq_setOf_root'_neg P b x
+  -- `ℓ(u t_x) + ℓ(v) = ℓ(u v⁻¹) + ℓ(t_x)`, so the length of `u t_x` is minimal only for `u = v`.
+  have hlen (u : P.weylGroup) :=
+    b.iwahoriWeylLength_weylGroupToExtendedAffine_mul_cocharacterTranslation_add hv u
+  have hmin := hlen v
+  rw [mul_inv_cancel, inversions_one, ncard_empty] at hmin
+  refine ⟨fun h ↦ ?_, fun h u ↦ ?_⟩
+  · have hle := h (v * w⁻¹)
+    rw [← mul_assoc, ← map_mul, inv_mul_cancel_right] at hle
+    have hw := hlen w
+    have : w * v⁻¹ = 1 := by
+      by_contra hne
+      have := ncard_inversions_pos_of_ne_one (b := b) hne
+      omega
+    rwa [mul_inv_eq_one.mp this]
+  · obtain rfl : w = v :=
+      (existsUnique_inversions_eq_setOf_root'_neg P b x).unique h hv
+    have := hlen (u * w)
+    rw [← mul_assoc, ← map_mul]
+    omega
+
+/-- **Minimality of `t_λ y`**: it has minimal length in `W t_λ y` exactly when `λ` is dominant and
+no inversion of `y⁻¹` is orthogonal to `λ`. The second condition is the criterion of
+`TauCeti.isMinimalCosetRep_iff_forall_mem_inversions_inv_coroot'_smul_ne_zero` for `y` to have
+minimal length in its coset `W_λ y` of the stabilizer of `λ`. -/
+theorem isMinimalInFiniteCoset_cocharacterTranslation_mul_iff {lam : N} {y : P.weylGroup} :
+    b.IsMinimalInFiniteCoset
+        (P.cocharacterTranslation (.ofAdd lam) * P.weylGroupToExtendedAffine y) ↔
+      lam ∈ dominantChamber P.flip b.flip ∧ ∀ i ∈ inversions P b y⁻¹, P.root' i lam ≠ 0 := by
+  obtain ⟨x, rfl⟩ := (y : P.Aut).coweightEquiv.symm.surjective lam
+  let := P.indexNeg
+  rw [← weylGroupToExtendedAffine_mul_cocharacterTranslation,
+    isMinimalInFiniteCoset_mul_cocharacterTranslation_iff, inversions_eq_setOf_root'_neg_iff]
+  -- `α ↦ -y α` carries the inversions of `y` onto those of `y⁻¹`.
+  refine and_congr_right fun _ ↦ _root_.Equiv.forall_congr
+    ((P.weylGroupToPerm y).trans (_root_.Equiv.neg ι)) fun i ↦ ?_
+  refine imp_congr (neg_weylGroupToPerm_mem_inversions_inv_iff P b y i).symm ?_
+  rw [_root_.Equiv.trans_apply, _root_.Equiv.neg_apply, P.indexNeg_neg, root'_reflectionPerm_self,
+    LinearMap.neg_apply, neg_ne_zero, Equiv.root'_coweightEquiv_symm_apply, weylGroupToPerm_apply,
+    _root_.Equiv.symm_apply_apply]
+
+/-- The translation by a dominant cocharacter has minimal length in its coset. -/
+theorem isMinimalInFiniteCoset_cocharacterTranslation {lam : N}
+    (hlam : lam ∈ dominantChamber P.flip b.flip) :
+    b.IsMinimalInFiniteCoset (P.cocharacterTranslation (.ofAdd lam)) := by
+  simpa using (b.isMinimalInFiniteCoset_cocharacterTranslation_mul_iff (y := 1)).mpr
+    ⟨hlam, by simp⟩
+
+/-! ### The normal form -/
+
+/-- **The dominant normal form.** Every element of the Iwahori–Weyl group is uniquely of the form
+`x t_λ y` with `x` and `y` in the finite Weyl group and `λ` dominant such that `t_λ y` has minimal
+length in `W t_λ y`. -/
+theorem existsUnique_dominantNormalForm (f : P.extendedAffineWeylGroup) :
+    ∃! z : P.weylGroup × N × P.weylGroup, z.2.1 ∈ dominantChamber P.flip b.flip ∧
+      b.IsMinimalInFiniteCoset (P.cocharacterTranslation (.ofAdd z.2.1) *
+        P.weylGroupToExtendedAffine z.2.2) ∧
+      P.weylGroupToExtendedAffine z.1 * (P.cocharacterTranslation (.ofAdd z.2.1) *
+        P.weylGroupToExtendedAffine z.2.2) = f := by
+  obtain ⟨w, x, rfl⟩ := exists_weylGroupToExtendedAffine_mul_cocharacterTranslation_eq f
+  obtain ⟨y, hy, huniq⟩ := existsUnique_inversions_eq_setOf_root'_neg P b x
+  refine ⟨(w * y⁻¹, (y : P.Aut).coweightEquiv.symm x, y),
+    ⟨(inversions_eq_setOf_root'_neg_iff.mp hy).1, ?_, ?_⟩, ?_⟩
+  · rw [← weylGroupToExtendedAffine_mul_cocharacterTranslation]
+    exact b.isMinimalInFiniteCoset_mul_cocharacterTranslation_iff.mpr hy
+  · rw [← weylGroupToExtendedAffine_mul_cocharacterTranslation, ← mul_assoc, ← map_mul,
+      inv_mul_cancel_right]
+  · rintro ⟨x', lam, y'⟩ ⟨-, hmin, h⟩
+    obtain ⟨x, rfl⟩ := (y' : P.Aut).coweightEquiv.symm.surjective lam
+    rw [← weylGroupToExtendedAffine_mul_cocharacterTranslation] at h hmin
+    rw [← mul_assoc, ← map_mul, weylGroupToExtendedAffine_mul_cocharacterTranslation_inj] at h
+    obtain ⟨rfl, rfl⟩ := h
+    obtain rfl := huniq y' (b.isMinimalInFiniteCoset_mul_cocharacterTranslation_iff.mp hmin)
+    rw [mul_inv_cancel_right]
+
+/-- The **left factor** `x` of the normal form `f = x t_λ y`. -/
+noncomputable def normalFormLeft (f : P.extendedAffineWeylGroup) : P.weylGroup :=
+  (b.existsUnique_dominantNormalForm f).choose.1
+
+/-- The **dominant cocharacter** `λ` of the normal form `f = x t_λ y`. -/
+noncomputable def normalFormCocharacter (f : P.extendedAffineWeylGroup) : N :=
+  (b.existsUnique_dominantNormalForm f).choose.2.1
+
+/-- The **right factor** `y` of the normal form `f = x t_λ y`. -/
+noncomputable def normalFormRight (f : P.extendedAffineWeylGroup) : P.weylGroup :=
+  (b.existsUnique_dominantNormalForm f).choose.2.2
+
+/-- The cocharacter of the normal form is dominant. -/
+theorem normalFormCocharacter_mem_dominantChamber (f : P.extendedAffineWeylGroup) :
+    b.normalFormCocharacter f ∈ dominantChamber P.flip b.flip :=
+  (b.existsUnique_dominantNormalForm f).choose_spec.1.1
+
+/-- The factor `t_λ y` of the normal form has minimal length in its coset. -/
+theorem isMinimalInFiniteCoset_normalForm (f : P.extendedAffineWeylGroup) :
+    b.IsMinimalInFiniteCoset (P.cocharacterTranslation (.ofAdd (b.normalFormCocharacter f)) *
+      P.weylGroupToExtendedAffine (b.normalFormRight f)) :=
+  (b.existsUnique_dominantNormalForm f).choose_spec.1.2.1
+
+/-- The product of the factors of the normal form of `f` is `f`. -/
+@[simp]
+theorem normalForm_mul (f : P.extendedAffineWeylGroup) :
+    P.weylGroupToExtendedAffine (b.normalFormLeft f) *
+      (P.cocharacterTranslation (.ofAdd (b.normalFormCocharacter f)) *
+        P.weylGroupToExtendedAffine (b.normalFormRight f)) = f :=
+  (b.existsUnique_dominantNormalForm f).choose_spec.1.2.2
+
+variable {b} in
+/-- **The components of the normal form are determined** by the factorization `x t_λ y` and the
+minimality of `t_λ y`. That `λ` is dominant follows from the minimality. -/
+theorem IsMinimalInFiniteCoset.normalForm_eq {lam : N} {y : P.weylGroup}
+    (h : b.IsMinimalInFiniteCoset
+      (P.cocharacterTranslation (.ofAdd lam) * P.weylGroupToExtendedAffine y)) (x : P.weylGroup) :
+    (b.normalFormLeft (P.weylGroupToExtendedAffine x *
+        (P.cocharacterTranslation (.ofAdd lam) * P.weylGroupToExtendedAffine y)),
+      b.normalFormCocharacter (P.weylGroupToExtendedAffine x *
+        (P.cocharacterTranslation (.ofAdd lam) * P.weylGroupToExtendedAffine y)),
+      b.normalFormRight (P.weylGroupToExtendedAffine x *
+        (P.cocharacterTranslation (.ofAdd lam) * P.weylGroupToExtendedAffine y))) = (x, lam, y) :=
+  (b.existsUnique_dominantNormalForm _).unique
+    ⟨b.normalFormCocharacter_mem_dominantChamber _, b.isMinimalInFiniteCoset_normalForm _,
+      b.normalForm_mul _⟩
+    ⟨(b.isMinimalInFiniteCoset_cocharacterTranslation_mul_iff.mp h).1, h, rfl⟩
+
+/-- The components `x` and `y` of the normal form of `w t_z` satisfy `x y = w`, and the inversions
+of `y` are the positive roots that are negative on `z`. -/
+private theorem normalForm_mul_cocharacterTranslation_aux (w : P.weylGroup) (z : N) :
+    let f := P.weylGroupToExtendedAffine w * P.cocharacterTranslation (.ofAdd z)
+    b.normalFormLeft f * b.normalFormRight f = w ∧
+      inversions P b (b.normalFormRight f) = {i | b.IsPos i ∧ P.root' i z < 0} := by
+  intro f
+  have hmul := b.normalForm_mul f
+  have hmin := b.isMinimalInFiniteCoset_normalForm f
+  obtain ⟨z', hz'⟩ := (b.normalFormRight f : P.Aut).coweightEquiv.symm.surjective
+    (b.normalFormCocharacter f)
+  rw [← hz', ← weylGroupToExtendedAffine_mul_cocharacterTranslation] at hmul hmin
+  rw [← mul_assoc, ← map_mul, weylGroupToExtendedAffine_mul_cocharacterTranslation_inj] at hmul
+  exact ⟨hmul.1, hmul.2 ▸ b.isMinimalInFiniteCoset_mul_cocharacterTranslation_iff.mp hmin⟩
+
+/-- The product of the left and the right factor of the normal form of `w t_z` is `w`. -/
+theorem normalFormLeft_mul_normalFormRight (w : P.weylGroup) (z : N) :
+    b.normalFormLeft (P.weylGroupToExtendedAffine w * P.cocharacterTranslation (.ofAdd z)) *
+      b.normalFormRight (P.weylGroupToExtendedAffine w * P.cocharacterTranslation (.ofAdd z)) = w :=
+  (b.normalForm_mul_cocharacterTranslation_aux w z).1
+
+/-- **The inversions of the right factor** of the normal form of `w t_z` are the positive roots that
+are negative on `z`. -/
+theorem inversions_normalFormRight (w : P.weylGroup) (z : N) :
+    inversions P b (b.normalFormRight
+        (P.weylGroupToExtendedAffine w * P.cocharacterTranslation (.ofAdd z))) =
+      {i | b.IsPos i ∧ P.root' i z < 0} :=
+  (b.normalForm_mul_cocharacterTranslation_aux w z).2
+
+/-- Left multiplication by `w ∈ W` multiplies the left factor by `w` and fixes the other components
+of the normal form. -/
+private theorem normalForm_weylGroupToExtendedAffine_mul (w : P.weylGroup)
+    (f : P.extendedAffineWeylGroup) :
+    (b.normalFormLeft (P.weylGroupToExtendedAffine w * f),
+      b.normalFormCocharacter (P.weylGroupToExtendedAffine w * f),
+      b.normalFormRight (P.weylGroupToExtendedAffine w * f)) =
+    (w * b.normalFormLeft f, b.normalFormCocharacter f, b.normalFormRight f) := by
+  have h := (b.isMinimalInFiniteCoset_normalForm f).normalForm_eq (w * b.normalFormLeft f)
+  rwa [map_mul, mul_assoc, normalForm_mul] at h
+
+/-- Left multiplication by `w ∈ W` multiplies the left factor of the normal form by `w`. -/
+@[simp]
+theorem normalFormLeft_weylGroupToExtendedAffine_mul (w : P.weylGroup)
+    (f : P.extendedAffineWeylGroup) :
+    b.normalFormLeft (P.weylGroupToExtendedAffine w * f) = w * b.normalFormLeft f :=
+  congr($(b.normalForm_weylGroupToExtendedAffine_mul w f).1)
+
+/-- Left multiplication by `W` fixes the cocharacter of the normal form. -/
+@[simp]
+theorem normalFormCocharacter_weylGroupToExtendedAffine_mul (w : P.weylGroup)
+    (f : P.extendedAffineWeylGroup) :
+    b.normalFormCocharacter (P.weylGroupToExtendedAffine w * f) = b.normalFormCocharacter f :=
+  congr($(b.normalForm_weylGroupToExtendedAffine_mul w f).2.1)
+
+/-- Left multiplication by `W` fixes the right factor of the normal form. -/
+@[simp]
+theorem normalFormRight_weylGroupToExtendedAffine_mul (w : P.weylGroup)
+    (f : P.extendedAffineWeylGroup) :
+    b.normalFormRight (P.weylGroupToExtendedAffine w * f) = b.normalFormRight f :=
+  congr($(b.normalForm_weylGroupToExtendedAffine_mul w f).2.2)
+
+/-- The left factor of the normal form is trivial exactly for the elements of minimal length in
+their coset. -/
+@[simp]
+theorem normalFormLeft_eq_one_iff {f : P.extendedAffineWeylGroup} :
+    b.normalFormLeft f = 1 ↔ b.IsMinimalInFiniteCoset f := by
+  have hmul := b.normalForm_mul f
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · rw [h, map_one, one_mul] at hmul
+    exact hmul ▸ b.isMinimalInFiniteCoset_normalForm f
+  · obtain ⟨w, x, rfl⟩ := exists_weylGroupToExtendedAffine_mul_cocharacterTranslation_eq f
+    rw [weylGroupToExtendedAffine_mul_cocharacterTranslation] at h ⊢
+    simpa using congr($(h.normalForm_eq 1).1)
+
+/-! ### Dominant translations -/
+
+section Dominant
+
+variable {b} {lam : N} (hlam : lam ∈ dominantChamber P.flip b.flip) (x : P.weylGroup)
+
+include hlam
+
+private theorem normalForm_mul_cocharacterTranslation :
+    (b.normalFormLeft (P.weylGroupToExtendedAffine x * P.cocharacterTranslation (.ofAdd lam)),
+      b.normalFormCocharacter
+        (P.weylGroupToExtendedAffine x * P.cocharacterTranslation (.ofAdd lam)),
+      b.normalFormRight (P.weylGroupToExtendedAffine x * P.cocharacterTranslation (.ofAdd lam))) =
+    (x, lam, 1) := by
+  have h := b.isMinimalInFiniteCoset_cocharacterTranslation hlam
+  rw [← mul_one (P.cocharacterTranslation _), ← map_one P.weylGroupToExtendedAffine] at h
+  simpa only [map_one, mul_one] using h.normalForm_eq x
+
+/-- For dominant `λ` the left factor of `x t_λ` is `x`. -/
+theorem normalFormLeft_mul_cocharacterTranslation :
+    b.normalFormLeft (P.weylGroupToExtendedAffine x * P.cocharacterTranslation (.ofAdd lam)) = x :=
+  congr($(normalForm_mul_cocharacterTranslation hlam x).1)
+
+/-- For dominant `λ` the cocharacter of `x t_λ` is `λ`. -/
+theorem normalFormCocharacter_mul_cocharacterTranslation :
+    b.normalFormCocharacter
+      (P.weylGroupToExtendedAffine x * P.cocharacterTranslation (.ofAdd lam)) = lam :=
+  congr($(normalForm_mul_cocharacterTranslation hlam x).2.1)
+
+/-- For dominant `λ` the right factor of `x t_λ` is trivial. -/
+theorem normalFormRight_mul_cocharacterTranslation :
+    b.normalFormRight (P.weylGroupToExtendedAffine x * P.cocharacterTranslation (.ofAdd lam)) = 1 :=
+  congr($(normalForm_mul_cocharacterTranslation hlam x).2.2)
+
+end Dominant
+
+/-- The left factor of `w ∈ W` is `w`. -/
+@[simp]
+theorem normalFormLeft_weylGroupToExtendedAffine (w : P.weylGroup) :
+    b.normalFormLeft (P.weylGroupToExtendedAffine w) = w := by
+  simpa using normalFormLeft_mul_cocharacterTranslation (b := b) (zero_mem_dominantChamber _ _) w
+
+/-- The cocharacter of `w ∈ W` is `0`. -/
+@[simp]
+theorem normalFormCocharacter_weylGroupToExtendedAffine (w : P.weylGroup) :
+    b.normalFormCocharacter (P.weylGroupToExtendedAffine w) = 0 := by
+  simpa using
+    normalFormCocharacter_mul_cocharacterTranslation (b := b) (zero_mem_dominantChamber _ _) w
+
+/-- The right factor of `w ∈ W` is trivial. -/
+@[simp]
+theorem normalFormRight_weylGroupToExtendedAffine (w : P.weylGroup) :
+    b.normalFormRight (P.weylGroupToExtendedAffine w) = 1 := by
+  simpa using normalFormRight_mul_cocharacterTranslation (b := b) (zero_mem_dominantChamber _ _) w
+
+/-! ### Lengths -/
+
+variable {b} in
+/-- **The length formula for a normal form**: if `t_λ y` has minimal length in its coset, then
+`ℓ(x t_λ y) + ℓ(y) = ℓ(x) + ℓ(t_λ)`. -/
+theorem IsMinimalInFiniteCoset.iwahoriWeylLength_mul_add {lam : N} {y : P.weylGroup}
+    (h : b.IsMinimalInFiniteCoset
+      (P.cocharacterTranslation (.ofAdd lam) * P.weylGroupToExtendedAffine y)) (x : P.weylGroup) :
+    b.iwahoriWeylLength (P.weylGroupToExtendedAffine x *
+        (P.cocharacterTranslation (.ofAdd lam) * P.weylGroupToExtendedAffine y)) +
+      (inversions P b y).ncard =
+    (inversions P b x).ncard + b.iwahoriWeylLength (P.cocharacterTranslation (.ofAdd lam)) := by
+  obtain ⟨x₀, rfl⟩ := (y : P.Aut).coweightEquiv.symm.surjective lam
+  rw [← weylGroupToExtendedAffine_mul_cocharacterTranslation] at h ⊢
+  have hlen := b.iwahoriWeylLength_weylGroupToExtendedAffine_mul_cocharacterTranslation_add
+    (b.isMinimalInFiniteCoset_mul_cocharacterTranslation_iff.mp h) (x * y)
+  rwa [map_mul, mul_assoc, mul_inv_cancel_right,
+    ← iwahoriWeylLength_cocharacterTranslation_coweightEquiv_symm b y x₀] at hlen
+
+/-- **The length formula for the normal form** `f = x t_λ y`: `ℓ(f) + ℓ(y) = ℓ(x) + ℓ(t_λ)`. -/
+theorem iwahoriWeylLength_add_ncard_inversions_normalFormRight (f : P.extendedAffineWeylGroup) :
+    b.iwahoriWeylLength f + (inversions P b (b.normalFormRight f)).ncard =
+      (inversions P b (b.normalFormLeft f)).ncard +
+        b.iwahoriWeylLength (P.cocharacterTranslation (.ofAdd (b.normalFormCocharacter f))) := by
+  simpa using
+    (b.isMinimalInFiniteCoset_normalForm f).iwahoriWeylLength_mul_add (b.normalFormLeft f)
+
+/-- **Lengths add up for a dominant translation**: `ℓ(x t_λ) = ℓ(x) + ℓ(t_λ)`. -/
+theorem iwahoriWeylLength_mul_cocharacterTranslation_of_mem_dominantChamber {lam : N}
+    (hlam : lam ∈ dominantChamber P.flip b.flip) (x : P.weylGroup) :
+    b.iwahoriWeylLength (P.weylGroupToExtendedAffine x * P.cocharacterTranslation (.ofAdd lam)) =
+      (inversions P b x).ncard +
+        b.iwahoriWeylLength (P.cocharacterTranslation (.ofAdd lam)) := by
+  have h := b.isMinimalInFiniteCoset_cocharacterTranslation hlam
+  rw [← mul_one (P.cocharacterTranslation _), ← map_one P.weylGroupToExtendedAffine] at h
+  simpa only [map_one, mul_one, inversions_one, ncard_empty, add_zero] using
+    h.iwahoriWeylLength_mul_add x
+
+/-! ### Double cosets -/
+
+/-- **The cocharacter of the normal form is the dominant element of the orbit** of the translation
+part `f 0`. -/
+theorem normalFormCocharacter_eq_iff {f : P.extendedAffineWeylGroup} {lam : N} :
+    b.normalFormCocharacter f = lam ↔ lam ∈ dominantChamber P.flip b.flip ∧
+      ∃ w : P.weylGroup, (w : P.Aut).coweightEquiv.symm (f.val 0) = lam := by
+  have := flip_isReduced P
+  -- The left factor `u` carries the cocharacter of the normal form to `f 0`.
+  obtain ⟨u, hu⟩ : ∃ u : P.weylGroup,
+      P.weylGroupFlipEquiv u • b.normalFormCocharacter f = f.val 0 :=
+    ⟨b.normalFormLeft f, by simpa [-normalForm_mul] using congr(($(b.normalForm_mul f)).val 0)⟩
+  simp only [← weylGroupFlipEquiv_smul, ← hu]
+  refine ⟨?_, fun ⟨hlam, w, hw⟩ ↦ ?_⟩
+  · rintro rfl
+    exact ⟨b.normalFormCocharacter_mem_dominantChamber f, u⁻¹, by rw [map_inv, inv_smul_smul]⟩
+  · rw [← mul_smul] at hw
+    exact (eq_of_mem_orbit_of_mem_dominantChamber P.flip b.flip ⟨_, hw⟩
+      (b.normalFormCocharacter_mem_dominantChamber f) hlam).symm
+
+/-- Right multiplication by `W` fixes the cocharacter of the normal form. -/
+@[simp]
+theorem normalFormCocharacter_mul_weylGroupToExtendedAffine (f : P.extendedAffineWeylGroup)
+    (w : P.weylGroup) :
+    b.normalFormCocharacter (f * P.weylGroupToExtendedAffine w) = b.normalFormCocharacter f := by
+  rw [normalFormCocharacter_eq_iff]
+  simpa using b.normalFormCocharacter_eq_iff.mp (rfl : b.normalFormCocharacter f = _)
+
+/-- **The dominant cocharacters classify the double cosets of the finite Weyl group**: two elements
+have the same dominant cocharacter exactly when they lie in the same double coset. -/
+theorem normalFormCocharacter_eq_normalFormCocharacter_iff {f g : P.extendedAffineWeylGroup} :
+    b.normalFormCocharacter f = b.normalFormCocharacter g ↔ ∃ v w : P.weylGroup,
+      P.weylGroupToExtendedAffine v * f * P.weylGroupToExtendedAffine w = g := by
+  refine ⟨fun h ↦ ⟨b.normalFormLeft g * (b.normalFormLeft f)⁻¹,
+    (b.normalFormRight f)⁻¹ * b.normalFormRight g, ?_⟩, ?_⟩
+  · have key (e : P.extendedAffineWeylGroup) :
+        (P.weylGroupToExtendedAffine (b.normalFormLeft e))⁻¹ * e *
+          (P.weylGroupToExtendedAffine (b.normalFormRight e))⁻¹ =
+        P.cocharacterTranslation (.ofAdd (b.normalFormCocharacter e)) := by
+      rw [mul_inv_eq_iff_eq_mul, inv_mul_eq_iff_eq_mul, normalForm_mul]
+    have hfg := (key f).trans (h ▸ (key g).symm)
+    rw [eq_mul_inv_iff_mul_eq, eq_inv_mul_iff_mul_eq] at hfg
+    simpa only [map_mul, map_inv, mul_assoc] using hfg
+  · rintro ⟨v, w, rfl⟩
+    simp
+
+end RootPairing.Base

@@ -1,0 +1,198 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.LinearAlgebra.RootSystem.LongestElement
+public import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.NormalForm
+
+/-!
+# The finite factor of an element of the Iwahori–Weyl group
+
+Let `b` be a base of a reduced finite root datum `P` with Weyl group `W`, and let `σ` be an
+automorphism of `P` that preserves `b`. It acts on `W` and on the Iwahori–Weyl group `N ⋊ W` by
+conjugation. Let `f = x t_λ y` be the dominant normal form of `f ∈ N ⋊ W`
+(`RootPairing.Base.existsUnique_dominantNormalForm`). The *finite factor* of `f` is
+
+`η_σ(f) = σ⁻¹(y) x ∈ W`
+
+(`RootPairing.Base.finiteFactor`). It appears in the virtual dimension of the affine
+Deligne–Lusztig varieties of `f`, and it is the finite part of a `σ`-conjugate of `f`: the
+`σ`-conjugate of `f` by `σ⁻¹(y)⁻¹` is `η_σ(f) t_λ`
+(`RootPairing.Base.exists_inv_mul_mul_conjWeylGroup_eq_finiteFactor_mul`).
+
+This `σ`-conjugation does not decrease the length, and it preserves the length exactly when
+`ℓ(η_σ(f)) + ℓ(y) = ℓ(x)`
+(`RootPairing.Base.iwahoriWeylLength_finiteFactor_mul_eq_iff`). This holds for `f = x t_λ`, where
+the finite factor is `x`, and whenever `x` is the longest element of `W`.
+
+## Main definitions
+
+* `RootPairing.Base.finiteFactor`: the finite factor `η_σ(f)`.
+
+## Main results
+
+* `RootPairing.Base.IsMinimalInFiniteCoset.finiteFactor_eq`: the finite factor computed from any
+  factorization `x t_λ y` with `t_λ y` of minimal length in `W t_λ y`.
+* `RootPairing.Base.exists_inv_mul_mul_conjWeylGroup_eq_finiteFactor_mul`: `f` is `σ`-conjugate
+  under `W` to `η_σ(f) t_λ`.
+* `RootPairing.Base.iwahoriWeylLength_le_iwahoriWeylLength_finiteFactor_mul` and
+  `RootPairing.Base.iwahoriWeylLength_finiteFactor_mul_eq_iff`: the comparison of the lengths.
+* `RootPairing.Base.iwahoriWeylLength_finiteFactor_mul_of_normalFormLeft_eq_longestElement`:
+  **the `σ`-conjugation of `w₀ t_λ y` to `σ⁻¹(y) w₀ t_λ` preserves the length**, `w₀` being the
+  longest element.
+
+## References
+
+* X. He, *Geometric and homological properties of affine Deligne–Lusztig varieties*, Ann. of Math.
+  179 (2014), §10.1.
+* X. He, *Cordial elements and dimensions of affine Deligne–Lusztig varieties*, Forum Math. Pi 9
+  (2021), e9, §2.2.
+-/
+
+public section
+
+open Module Set TauCeti
+
+namespace RootPairing.Base
+
+variable {ι M N : Type*} [AddCommGroup M] [AddCommGroup N] {P : RootPairing ι ℤ M N}
+  [Finite ι] [Free ℤ N] [Module.Finite ℤ N] [P.IsReduced] {b : P.Base}
+  [DecidableEq ι] [Fintype P.rationalRootSystem.Component]
+  [DecidableEq P.rationalRootSystem.Component] (σ : b.basedAut)
+
+/-- **The finite factor** `η_σ(f) = σ⁻¹(y) x` of an element `f` of the Iwahori–Weyl group with
+dominant normal form `x t_λ y`. -/
+noncomputable def finiteFactor (f : P.extendedAffineWeylGroup) : P.weylGroup :=
+  b.conjWeylGroup σ⁻¹ (b.normalFormRight f) * b.normalFormLeft f
+
+/-- The finite factor in terms of the components of the normal form. -/
+theorem finiteFactor_def (f : P.extendedAffineWeylGroup) :
+    finiteFactor σ f = b.conjWeylGroup σ⁻¹ (b.normalFormRight f) * b.normalFormLeft f :=
+  (rfl)
+
+/-- For the trivial automorphism the finite factor of `x t_λ y` is `y x`. -/
+@[simp]
+theorem finiteFactor_one (f : P.extendedAffineWeylGroup) :
+    finiteFactor (1 : b.basedAut) f = b.normalFormRight f * b.normalFormLeft f := by
+  simp [finiteFactor_def]
+
+/-- **The finite factor from a factorization**: if `t_λ y` has minimal length in `W t_λ y`, then
+`η_σ(x t_λ y) = σ⁻¹(y) x`. -/
+theorem IsMinimalInFiniteCoset.finiteFactor_eq {lam : N} {y : P.weylGroup}
+    (h : b.IsMinimalInFiniteCoset
+      (P.cocharacterTranslation (.ofAdd lam) * P.weylGroupToExtendedAffine y)) (x : P.weylGroup) :
+    finiteFactor σ (P.weylGroupToExtendedAffine x *
+      (P.cocharacterTranslation (.ofAdd lam) * P.weylGroupToExtendedAffine y)) =
+        b.conjWeylGroup σ⁻¹ y * x := by
+  have hx := congr($(h.normalForm_eq x).1)
+  have hy := congr($(h.normalForm_eq x).2.2)
+  dsimp only at hx hy
+  rw [finiteFactor_def, hx, hy]
+
+/-- For dominant `λ` the finite factor of `x t_λ` is `x`. -/
+theorem finiteFactor_mul_cocharacterTranslation {lam : N}
+    (hlam : lam ∈ dominantChamber P.flip b.flip) (x : P.weylGroup) :
+    finiteFactor σ
+      (P.weylGroupToExtendedAffine x * P.cocharacterTranslation (.ofAdd lam)) = x := by
+  rw [finiteFactor_def, normalFormLeft_mul_cocharacterTranslation hlam,
+    normalFormRight_mul_cocharacterTranslation hlam, map_one, one_mul]
+
+/-- For the trivial automorphism the finite factor of every translation is trivial: in the normal
+form `x t_λ y` of a translation, dominant or not, `x` is the inverse of `y`. -/
+theorem finiteFactor_one_cocharacterTranslation (x : N) :
+    finiteFactor (1 : b.basedAut) (P.cocharacterTranslation (.ofAdd x)) = 1 := by
+  have h := b.normalFormLeft_mul_normalFormRight 1 x
+  rw [map_one, one_mul] at h
+  rw [finiteFactor_one, mul_eq_one_comm, h]
+
+/-- The finite factor of an element of `W` is the element itself. -/
+@[simp]
+theorem finiteFactor_weylGroupToExtendedAffine (w : P.weylGroup) :
+    finiteFactor σ (P.weylGroupToExtendedAffine w) = w := by
+  simp [finiteFactor_def]
+
+/-- **`f` is `σ`-conjugate under `W` to `η_σ(f) t_λ`**, where `λ` is the cocharacter of its normal
+form. The conjugating element is `u = σ⁻¹(y)⁻¹`, and the action of `σ` on `W` is the restriction of
+its conjugation action on `N ⋊ W` (`RootPairing.coe_weylGroupToExtendedAffine_conjWeylGroup`). -/
+theorem exists_inv_mul_mul_conjWeylGroup_eq_finiteFactor_mul (f : P.extendedAffineWeylGroup) :
+    ∃ u : P.weylGroup, (P.weylGroupToExtendedAffine u)⁻¹ * f *
+        P.weylGroupToExtendedAffine (b.conjWeylGroup σ u) =
+      P.weylGroupToExtendedAffine (finiteFactor σ f) *
+        P.cocharacterTranslation (.ofAdd (b.normalFormCocharacter f)) := by
+  refine ⟨(b.conjWeylGroup σ⁻¹ (b.normalFormRight f))⁻¹, ?_⟩
+  have hσ : b.conjWeylGroup σ (b.conjWeylGroup σ⁻¹ (b.normalFormRight f)) =
+      b.normalFormRight f := by
+    rw [← MulAut.mul_apply, ← map_mul, mul_inv_cancel, map_one, MulAut.one_apply]
+  rw [map_inv (b.conjWeylGroup σ), hσ, map_inv P.weylGroupToExtendedAffine,
+    map_inv P.weylGroupToExtendedAffine, inv_inv, mul_inv_eq_iff_eq_mul, finiteFactor_def, map_mul,
+    mul_assoc, mul_assoc, normalForm_mul]
+
+/-! ### Lengths -/
+
+/-- The length of `η_σ(f)` is at most the sum of the lengths of the two finite factors of the
+normal form. -/
+theorem ncard_inversions_finiteFactor_le (f : P.extendedAffineWeylGroup) :
+    (inversions P b (finiteFactor σ f)).ncard ≤
+      (inversions P b (b.normalFormLeft f)).ncard +
+        (inversions P b (b.normalFormRight f)).ncard := by
+  have h := ncard_inversions_mul_le P b (b.conjWeylGroup σ⁻¹ (b.normalFormRight f))
+    (b.normalFormLeft f)
+  rw [ncard_inversions_conjWeylGroup] at h
+  rw [finiteFactor_def]
+  omega
+
+/-- The length of the left factor `x` of the normal form is at most `ℓ(η_σ(f)) + ℓ(y)`. -/
+theorem ncard_inversions_normalFormLeft_le (f : P.extendedAffineWeylGroup) :
+    (inversions P b (b.normalFormLeft f)).ncard ≤
+      (inversions P b (finiteFactor σ f)).ncard +
+        (inversions P b (b.normalFormRight f)).ncard := by
+  have h := ncard_inversions_mul_le P b (b.conjWeylGroup σ⁻¹ (b.normalFormRight f))⁻¹
+    (finiteFactor σ f)
+  rw [finiteFactor_def, inv_mul_cancel_left, ncard_inversions_inv,
+    ncard_inversions_conjWeylGroup] at h
+  rw [finiteFactor_def]
+  omega
+
+/-- **The length of `η_σ(f) t_λ`** is `ℓ(η_σ(f)) + ℓ(t_λ)`. -/
+theorem iwahoriWeylLength_finiteFactor_mul (f : P.extendedAffineWeylGroup) :
+    b.iwahoriWeylLength (P.weylGroupToExtendedAffine (finiteFactor σ f) *
+        P.cocharacterTranslation (.ofAdd (b.normalFormCocharacter f))) =
+      (inversions P b (finiteFactor σ f)).ncard +
+        b.iwahoriWeylLength (P.cocharacterTranslation (.ofAdd (b.normalFormCocharacter f))) :=
+  b.iwahoriWeylLength_mul_cocharacterTranslation_of_mem_dominantChamber
+    (b.normalFormCocharacter_mem_dominantChamber f) _
+
+/-- **The `σ`-conjugate `η_σ(f) t_λ` of `f` is at least as long as `f`.** -/
+theorem iwahoriWeylLength_le_iwahoriWeylLength_finiteFactor_mul (f : P.extendedAffineWeylGroup) :
+    b.iwahoriWeylLength f ≤ b.iwahoriWeylLength (P.weylGroupToExtendedAffine (finiteFactor σ f) *
+      P.cocharacterTranslation (.ofAdd (b.normalFormCocharacter f))) := by
+  have h := b.iwahoriWeylLength_add_ncard_inversions_normalFormRight f
+  have := ncard_inversions_normalFormLeft_le σ f
+  rw [iwahoriWeylLength_finiteFactor_mul]
+  omega
+
+/-- **The `σ`-conjugate `η_σ(f) t_λ` has the length of `f = x t_λ y`** exactly when
+`ℓ(η_σ(f)) + ℓ(y) = ℓ(x)`, that is, when the length of `σ⁻¹(y) x` is the smallest possible. -/
+theorem iwahoriWeylLength_finiteFactor_mul_eq_iff (f : P.extendedAffineWeylGroup) :
+    b.iwahoriWeylLength (P.weylGroupToExtendedAffine (finiteFactor σ f) *
+        P.cocharacterTranslation (.ofAdd (b.normalFormCocharacter f))) = b.iwahoriWeylLength f ↔
+      (inversions P b (finiteFactor σ f)).ncard + (inversions P b (b.normalFormRight f)).ncard =
+        (inversions P b (b.normalFormLeft f)).ncard := by
+  have h := b.iwahoriWeylLength_add_ncard_inversions_normalFormRight f
+  rw [iwahoriWeylLength_finiteFactor_mul]
+  omega
+
+/-- **If the left factor is the longest element, then `η_σ(f) t_λ` has the length of `f`.** -/
+theorem iwahoriWeylLength_finiteFactor_mul_of_normalFormLeft_eq_longestElement
+    {f : P.extendedAffineWeylGroup} (hf : b.normalFormLeft f = longestElement P b) :
+    b.iwahoriWeylLength (P.weylGroupToExtendedAffine (finiteFactor σ f) *
+        P.cocharacterTranslation (.ofAdd (b.normalFormCocharacter f))) =
+      b.iwahoriWeylLength f := by
+  rw [iwahoriWeylLength_finiteFactor_mul_eq_iff, finiteFactor_def, hf,
+    ← ncard_inversions_conjWeylGroup σ⁻¹ (b.normalFormRight f),
+    ncard_inversions_mul_longestElement_add_ncard_inversions, ncard_inversions_longestElement]
+
+end RootPairing.Base
