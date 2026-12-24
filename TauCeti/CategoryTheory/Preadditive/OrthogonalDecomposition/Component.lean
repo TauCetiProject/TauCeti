@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Adjunction.Basic
-public import Mathlib.CategoryTheory.Center.Basic
+public import Mathlib.CategoryTheory.Center.Preadditive
+public import Mathlib.RingTheory.Idempotents
 public import TauCeti.CategoryTheory.Preadditive.OrthogonalDecomposition.Basic
 import Mathlib.CategoryTheory.Adjunction.FullyFaithful
 
@@ -17,8 +18,9 @@ Let `F t : A t ⥤ C` be an orthogonal decomposition of a preadditive category `
 (`TauCeti.IsOrthogonalDecomposition`). Sending an object of `C` to its component in `A t` is a
 functor `C ⥤ A t`, which is both right adjoint and left adjoint to `F t`. The composite
 `X ⟶ F t (component t X) ⟶ X` is an element of the centre of `C`: it is the identity on the
-objects from `A t` and zero on the objects from the other factors, and on every object finitely many
-of these elements add up to the identity. No finite biproducts are assumed in `C`.
+objects from `A t` and zero on the objects from the other factors. These elements are orthogonal
+idempotents, and on every object finitely many of them add up to the identity. No finite biproducts
+are assumed in `C`.
 
 ## Main definitions
 
@@ -33,14 +35,18 @@ of these elements add up to the identity. No finite biproducts are assumed in `C
 
 ## Main results
 
+* `TauCeti.IsOrthogonalDecomposition.counit_app_comp_unit_app`: the composite
+  `F t (component t X) ⟶ X ⟶ F t (component t X)` is the identity.
 * `TauCeti.IsOrthogonalDecomposition.isZero_component_obj`: the component in `A t` of an object from
   another factor is zero.
+* `TauCeti.IsOrthogonalDecomposition.orthogonalIdempotents_projection`: the projections are
+  orthogonal idempotents.
 * `TauCeti.IsOrthogonalDecomposition.exists_sum_projection_app_eq_id`: on every object, a finite sum
   of the projections is the identity.
 * `TauCeti.IsOrthogonalDecomposition.isLeftAdjoint_of_iso` and
-  `TauCeti.IsOrthogonalDecomposition.isRightAdjoint_of_iso`: a functor `B ⥤ C` that identifies `B`
-  with one of the factors has a right adjoint and a left adjoint, so it preserves limits and
-  colimits.
+  `TauCeti.IsOrthogonalDecomposition.isRightAdjoint_of_iso`: if `E : B ⥤ A t` has a right (left)
+  adjoint, then so has every functor `B ⥤ C` isomorphic to `E ⋙ F t`. If `E` is an equivalence, such
+  a functor has both adjoints, so it preserves limits and colimits.
 -/
 
 public section
@@ -53,6 +59,15 @@ namespace TauCeti.IsOrthogonalDecomposition
 
 variable {T : Type w} {C : Type u₁} [Category.{v₁} C] [Preadditive C] {A : T → Type u₂}
   [∀ t, Category.{v₂} (A t)] {F : ∀ t, A t ⥤ C} (h : IsOrthogonalDecomposition F)
+
+/-- If a finite sum `g` has at most one nonzero term `f t`, and `f t = 0` when `g = 0`, then
+`f t = g`. The index `t` need not be in the range of the sum. -/
+private theorem eq_of_eq_sum {M : Type*} [AddCommMonoid M] {S : Finset T} {f : T → M} {g : M}
+    (hg : g = ∑ s ∈ S, f s) (t : T) (h0 : ∀ s, s ≠ t → f s = 0) (ht : g = 0 → f t = 0) :
+    f t = g := by
+  rw [hg]
+  refine (Finset.sum_eq_single t (fun s _ ↦ h0 s) fun hts ↦ ht ?_).symm
+  exact hg.trans (Finset.sum_eq_zero fun s hs ↦ h0 s (ne_of_mem_of_not_mem hs hts))
 
 /-- The component of an object in `A t`. -/
 private noncomputable def componentObj (X : C) (t : T) : A t := (h.exists_sum_eq_id X).choose t
@@ -79,12 +94,8 @@ private theorem comp_π_ι {t : T} {X : A t} {Y : C} (g : (F t).obj X ⟶ Y) :
   obtain ⟨S, hS⟩ := h.exists_sum_π_ι Y
   have hg : g = ∑ s ∈ S, g ≫ h.π Y s ≫ h.ι Y s := by
     rw [← Preadditive.comp_sum, hS, Category.comp_id]
-  have h0 {s : T} (hs : s ≠ t) : g ≫ h.π Y s ≫ h.ι Y s = 0 := by
-    rw [← Category.assoc, h.hom_eq_zero hs.symm (g ≫ h.π Y s), zero_comp]
-  by_cases ht : t ∈ S
-  · exact (hg.trans (Finset.sum_eq_single_of_mem t ht fun s _ hs ↦ h0 hs)).symm
-  · have hg0 : g = 0 := hg.trans (Finset.sum_eq_zero fun s hs ↦ h0 (ne_of_mem_of_not_mem hs ht))
-    rw [hg0, zero_comp]
+  refine eq_of_eq_sum hg t (fun s hs ↦ ?_) fun hg0 ↦ by rw [hg0, zero_comp]
+  rw [← Category.assoc, h.hom_eq_zero hs.symm (g ≫ h.π Y s), zero_comp]
 
 /-- A morphism to an object of `A t` factors through the component in `A t`. -/
 @[simp]
@@ -94,12 +105,8 @@ private theorem π_ι_comp {t : T} {X : C} {Y : A t} (g : X ⟶ (F t).obj Y) :
   have hg : g = ∑ s ∈ S, h.π X s ≫ h.ι X s ≫ g := by
     simp_rw [← Category.assoc]
     rw [← Preadditive.sum_comp, hS, Category.id_comp]
-  have h0 {s : T} (hs : s ≠ t) : h.π X s ≫ h.ι X s ≫ g = 0 := by
-    rw [h.hom_eq_zero hs (h.ι X s ≫ g), comp_zero]
-  by_cases ht : t ∈ S
-  · exact (hg.trans (Finset.sum_eq_single_of_mem t ht fun s _ hs ↦ h0 hs)).symm
-  · have hg0 : g = 0 := hg.trans (Finset.sum_eq_zero fun s hs ↦ h0 (ne_of_mem_of_not_mem hs ht))
-    rw [hg0, comp_zero, comp_zero]
+  refine eq_of_eq_sum hg t (fun s hs ↦ ?_) fun hg0 ↦ by rw [hg0, comp_zero, comp_zero]
+  rw [h.hom_eq_zero hs (h.ι X s ≫ g), comp_zero]
 
 /-- The morphisms from an object of `A t` to `Y` are those to the component of `Y` in `A t`. -/
 private noncomputable def homEquivRight (t : T) (X : A t) (Y : C) :
@@ -133,6 +140,12 @@ private theorem homEquivRight_naturality (t : T) (X' X : A t) (Y : C) (f : X' �
 noncomputable def component (t : T) : C ⥤ A t :=
   Adjunction.rightAdjointOfEquiv (h.homEquivRight t) (h.homEquivRight_naturality t)
 
+/-- The value of `component t` at `X` is by definition the chosen component `componentObj X t`. The
+morphisms `ι X t` and `π X t` are typed with `componentObj`, and `toComponent` and the units and
+counits below with `component`. The proofs that go from one to the other unfold this equality; they
+are marked with `component_obj`. -/
+private theorem component_obj (t : T) (X : C) : (h.component t).obj X = h.componentObj X t := rfl
+
 /-- The component functor is right adjoint to the inclusion of the factor. -/
 noncomputable def adjunctionComponent (t : T) : F t ⊣ h.component t :=
   Adjunction.adjunctionOfEquivRight (h.homEquivRight t) (h.homEquivRight_naturality t)
@@ -140,7 +153,7 @@ noncomputable def adjunctionComponent (t : T) : F t ⊣ h.component t :=
 private theorem adjunctionComponent_counit_app (t : T) (X : C) :
     (h.adjunctionComponent t).counit.app X = h.ι X t := by
   rw [adjunctionComponent, Adjunction.adjunctionOfEquivRight_counit_app]
-  exact h.homEquivRight_symm_id t X
+  exact h.homEquivRight_symm_id t X -- typed through `component_obj`
 
 /-- The projection of an object to its component, as a morphism to the value of the functor
 `component t`. -/
@@ -152,14 +165,14 @@ private theorem toComponent_eq (t : T) (X : C) : h.toComponent t X = h.π X t :=
 @[reassoc (attr := simp)]
 private theorem counit_toComponent (t : T) (X : C) :
     (h.adjunctionComponent t).counit.app X ≫ h.toComponent t X = 𝟙 _ := by
-  rw [adjunctionComponent_counit_app]
-  exact h.ι_π X t
+  rw [adjunctionComponent_counit_app, toComponent_eq]
+  exact h.ι_π X t -- typed through `component_obj`
 
 @[simp]
 private theorem toComponent_counit_comp (t : T) {X : C} {Y : A t} (g : X ⟶ (F t).obj Y) :
     h.toComponent t X ≫ (h.adjunctionComponent t).counit.app X ≫ g = g := by
-  rw [adjunctionComponent_counit_app]
-  exact h.π_ι_comp g
+  rw [adjunctionComponent_counit_app, toComponent_eq]
+  exact h.π_ι_comp g -- typed through `component_obj`
 
 /-- The morphisms from `X` to an object of `A t` are those from the component of `X` in `A t`. -/
 private noncomputable def homEquivLeft (t : T) (X : C) (Y : A t) :
@@ -192,12 +205,19 @@ private theorem componentAdjunction_unit_app (t : T) (X : C) :
     (h.componentAdjunction t).unit.app X = h.toComponent t X := by
   simp [componentAdjunction, homEquivLeft_apply]
 
+/-- **The component `F t (component t X)` is a direct summand of `X`**: the inclusion followed by
+the projection is the identity. The other composite is `projection`. -/
+@[reassoc (attr := simp)]
+theorem counit_app_comp_unit_app (t : T) (X : C) :
+    (h.adjunctionComponent t).counit.app X ≫ (h.componentAdjunction t).unit.app X = 𝟙 _ := by
+  rw [componentAdjunction_unit_app]
+  exact h.counit_toComponent t X
+
 private theorem unit_comp_counit (t : T) (X : C) :
     (h.componentAdjunction t).unit.app X ≫ (h.adjunctionComponent t).counit.app X =
       h.π X t ≫ h.ι X t := by
   rw [componentAdjunction_unit_app, adjunctionComponent_counit_app, toComponent_eq]
-  -- the value of `component t` at `X` is by definition the chosen component `componentObj X t`
-  rfl
+  rfl -- typed through `component_obj`
 
 /-- The component in `A t` of an object from `A t` is isomorphic to that object. -/
 noncomputable def compComponentIso (t : T) : F t ⋙ h.component t ≅ 𝟭 (A t) :=
@@ -208,6 +228,22 @@ noncomputable def compComponentIso (t : T) : F t ⋙ h.component t ≅ 𝟭 (A t
 @[simp]
 theorem compComponentIso_hom (t : T) :
     (h.compComponentIso t).hom = (h.componentAdjunction t).counit := (rfl)
+
+@[simp]
+theorem compComponentIso_inv (t : T) :
+    (h.compComponentIso t).inv = (h.adjunctionComponent t).unit := by
+  have := h.faithful t
+  rw [← cancel_mono (h.compComponentIso t).hom, Iso.inv_hom_id, compComponentIso_hom]
+  ext X
+  refine (F t).map_injective ?_
+  -- by the triangle identity, `F t` maps the unit to the unit of the other adjunction
+  have hu : (F t).map ((h.adjunctionComponent t).unit.app X) =
+      (h.componentAdjunction t).unit.app ((F t).obj X) := by
+    simpa only [Functor.comp_obj, Functor.id_obj, Category.assoc, counit_app_comp_unit_app,
+      Category.comp_id, Category.id_comp] using
+      congrArg (· ≫ (h.componentAdjunction t).unit.app ((F t).obj X))
+        ((h.adjunctionComponent t).left_triangle_components X)
+  simp [hu]
 
 /-- The component in `A t` of an object from another factor is zero. -/
 theorem isZero_component_obj {s t : T} (hst : s ≠ t) (X : A s) :
@@ -233,9 +269,20 @@ theorem projection_app_self (t : T) (X : A t) : (h.projection t).app ((F t).obj 
   simpa only [Category.id_comp] using h.comp_π_ι (𝟙 ((F t).obj X))
 
 /-- The projection to the components in `A t` is zero on the objects from the other factors. -/
+@[simp]
 theorem projection_app_of_ne {s t : T} (hst : s ≠ t) (X : A s) :
     (h.projection t).app ((F s).obj X) = 0 := by
   rw [projection_app, h.hom_eq_zero hst ((h.componentAdjunction t).unit.app _), zero_comp]
+
+/-- **The projections to the components are orthogonal idempotents** in the centre of `C`. -/
+theorem orthogonalIdempotents_projection : OrthogonalIdempotents h.projection where
+  idem t := CatCenter.ext _ _ fun X ↦ by
+    rw [CatCenter.mul_app, projection_app, Category.assoc, counit_app_comp_unit_app_assoc]
+  ortho s t hst := CatCenter.ext _ _ fun X ↦ by
+    have h0 : (h.adjunctionComponent s).counit.app X ≫ (h.componentAdjunction t).unit.app X = 0 :=
+      h.hom_eq_zero hst _
+    rw [CatCenter.mul_app, projection_app, projection_app, Category.assoc, reassoc_of% h0,
+      zero_comp, comp_zero, CatCenter.app_zero]
 
 /-- **On every object, a finite sum of the projections to the components is the identity.** -/
 theorem exists_sum_projection_app_eq_id (X : C) :
@@ -244,18 +291,20 @@ theorem exists_sum_projection_app_eq_id (X : C) :
 
 section Iso
 
-variable {B : Type u₃} [Category.{v₃} B] {t : T} {E : B ⥤ A t} [E.IsEquivalence] {G : B ⥤ C}
+variable {B : Type u₃} [Category.{v₃} B] {t : T} {E : B ⥤ A t} {G : B ⥤ C}
 include h
 
-/-- A functor `G : B ⥤ C` that identifies `B` with a factor of an orthogonal decomposition has a
-right adjoint. So it preserves colimits. -/
-theorem isLeftAdjoint_of_iso (e : E ⋙ F t ≅ G) : G.IsLeftAdjoint :=
+/-- If `E : B ⥤ A t` has a right adjoint, for a factor `A t` of an orthogonal decomposition, then so
+has every functor `G` isomorphic to `E ⋙ F t`. So `G` preserves colimits. This applies if `G`
+identifies `B` with the factor, that is, if `E` is an equivalence. -/
+theorem isLeftAdjoint_of_iso [E.IsLeftAdjoint] (e : E ⋙ F t ≅ G) : G.IsLeftAdjoint :=
   have := (h.adjunctionComponent t).isLeftAdjoint
   Functor.isLeftAdjoint_of_iso e
 
-/-- A functor `G : B ⥤ C` that identifies `B` with a factor of an orthogonal decomposition has a
-left adjoint. So it preserves limits. -/
-theorem isRightAdjoint_of_iso (e : E ⋙ F t ≅ G) : G.IsRightAdjoint :=
+/-- If `E : B ⥤ A t` has a left adjoint, for a factor `A t` of an orthogonal decomposition, then so
+has every functor `G` isomorphic to `E ⋙ F t`. So `G` preserves limits. This applies if `G`
+identifies `B` with the factor, that is, if `E` is an equivalence. -/
+theorem isRightAdjoint_of_iso [E.IsRightAdjoint] (e : E ⋙ F t ≅ G) : G.IsRightAdjoint :=
   have := (h.componentAdjunction t).isRightAdjoint
   Functor.isRightAdjoint_of_iso e
 
