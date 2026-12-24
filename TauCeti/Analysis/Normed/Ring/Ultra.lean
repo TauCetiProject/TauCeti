@@ -75,6 +75,7 @@ In an ultrametric ring with multiplicative seminorm, if `‖x + y‖ ≤ 1` and 
   ring.
 * `Subring.unitClosedBall`: the closed unit ball of an ultrametric seminormed ring with
   `‖1‖ = 1`, an open subring.
+* `RingHom.unitClosedBallMap`: a contractive ring homomorphism restricts to the closed unit balls.
 * `TauCeti.norm_one_sub_of_norm_lt_one`: subtracting an element of norm less than one from one
   leaves the norm equal to one; `TauCeti.norm_eq_one_of_norm_one_sub_lt_one`: an element within
   less than one of one has norm one; `TauCeti.norm_div_one_sub_pow`: dividing by a power of such
@@ -328,6 +329,39 @@ theorem Subring.isOpen_unitClosedBall : IsOpen (Subring.unitClosedBall R : Set R
   (IsUltrametricDist.closedBall_openAddSubgroup R one_pos).isOpen'
 
 end UnitClosedBall
+
+section UnitClosedBallMap
+
+variable {R S T : Type*} [SeminormedRing R] [IsUltrametricDist R] [NormOneClass R]
+  [SeminormedRing S] [IsUltrametricDist S] [NormOneClass S]
+  [SeminormedRing T] [IsUltrametricDist T] [NormOneClass T]
+
+/-- The restriction of a contractive ring homomorphism to the closed unit balls. -/
+def RingHom.unitClosedBallMap (f : R →+* S) (hf : ∀ a, ‖f a‖ ≤ ‖a‖) :
+    Subring.unitClosedBall R →+* Subring.unitClosedBall S :=
+  f.restrict _ _ fun a ha ↦
+    Subring.mem_unitClosedBall.mpr ((hf a).trans (Subring.mem_unitClosedBall.mp ha))
+
+/-- The restriction of `f` to the closed unit balls takes the values of `f`. -/
+@[simp]
+theorem RingHom.coe_unitClosedBallMap (f : R →+* S) (hf : ∀ a, ‖f a‖ ≤ ‖a‖)
+    (a : Subring.unitClosedBall R) : (f.unitClosedBallMap hf a : S) = f a :=
+  (rfl)
+
+/-- The identity restricts to the identity of the closed unit ball. -/
+@[simp]
+theorem RingHom.unitClosedBallMap_id :
+    (RingHom.id R).unitClosedBallMap (fun _ ↦ le_rfl) = RingHom.id (Subring.unitClosedBall R) :=
+  RingHom.ext fun _ ↦ Subtype.ext (by simp)
+
+/-- Restriction to the closed unit balls commutes with composition. -/
+theorem RingHom.unitClosedBallMap_comp (g : S →+* T) (hg : ∀ b, ‖g b‖ ≤ ‖b‖) (f : R →+* S)
+    (hf : ∀ a, ‖f a‖ ≤ ‖a‖) :
+    (g.comp f).unitClosedBallMap (fun a ↦ (hg (f a)).trans (hf a)) =
+      (g.unitClosedBallMap hg).comp (f.unitClosedBallMap hf) :=
+  RingHom.ext fun _ ↦ Subtype.ext (by simp)
+
+end UnitClosedBallMap
 
 /-- The subring of scalars whose images under `place` lie in the closed unit ball. -/
 def RingHom.integralScalarSubring {A : Type*} [Ring A] {K : Type*} [SeminormedRing K]

@@ -74,6 +74,8 @@ with integral coefficients, follows from metric completeness.
   `TauCeti.NormedRing.IsTate.isTateRing`: comparison with the topological notions.
 * `TauCeti.NormedRing.PseudoUniformizer.ofAlgebraMap`: small nonzero scalars of a normed field
   are multiplicative pseudo-uniformisers of norm-one algebras.
+* `TauCeti.NormedRing.PseudoUniformizer.unitClosedBallQuotientMap`: a contractive algebra
+  homomorphism induces a map of the closed unit balls modulo a small scalar.
 * `TauCeti.NormedRing.PseudoUniformizer.mem_span_toUnitClosedBall_iff`: `ϖ R°` is the closed ball
   of radius `‖ϖ‖`.
 * `TauCeti.NormedRing.PseudoUniformizer.mem_span_toUnitClosedBall_pow_iff`: `(ϖ R°) ^ n` is the
@@ -414,6 +416,31 @@ theorem isAdicComplete_span_toUnitClosedBall {R : Type*} [NormedCommRing R] [IsU
   exact ϖ.isAdic_span_toUnitClosedBall.isAdicComplete_iff.2 ⟨inferInstance, inferInstance⟩
 
 end UnitClosedBall
+
+section UnitClosedBallQuotientMap
+
+variable {K R S : Type*} [NormedField K] [SeminormedCommRing R] [NormedAlgebra K R]
+  [IsUltrametricDist R] [NormOneClass R] [SeminormedCommRing S] [NormedAlgebra K S]
+  [IsUltrametricDist S] [NormOneClass S] {c : K} (hc : c ≠ 0) (hc1 : ‖c‖ < 1)
+
+/-- The map of the closed unit balls modulo `c` induced by a contractive algebra homomorphism. -/
+noncomputable def unitClosedBallQuotientMap (f : R →ₐ[K] S) (hf : ∀ a, ‖f a‖ ≤ ‖a‖) :
+    Subring.unitClosedBall R ⧸ Ideal.span {(ofAlgebraMap (A := R) hc hc1).toUnitClosedBall} →+*
+      Subring.unitClosedBall S ⧸ Ideal.span {(ofAlgebraMap (A := S) hc hc1).toUnitClosedBall} :=
+  Ideal.quotientMap _ ((f : R →+* S).unitClosedBallMap hf) fun a ha ↦ by
+    rw [mem_span_toUnitClosedBall_iff, norm_unit_ofAlgebraMap] at ha
+    rw [Ideal.mem_comap, mem_span_toUnitClosedBall_iff, norm_unit_ofAlgebraMap]
+    exact (congrArg norm (RingHom.coe_unitClosedBallMap _ _ a)).le.trans ((hf a).trans ha)
+
+/-- The induced map sends the class of `a` to the class of its image. -/
+@[simp]
+theorem unitClosedBallQuotientMap_mk (f : R →ₐ[K] S) (hf : ∀ a, ‖f a‖ ≤ ‖a‖)
+    (a : Subring.unitClosedBall R) :
+    unitClosedBallQuotientMap hc hc1 f hf (Ideal.Quotient.mk _ a) =
+      Ideal.Quotient.mk _ ((f : R →+* S).unitClosedBallMap hf a) := by
+  simp only [unitClosedBallQuotientMap, Ideal.quotientMap_mk]
+
+end UnitClosedBallQuotientMap
 
 end PseudoUniformizer
 

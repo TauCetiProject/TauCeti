@@ -388,14 +388,14 @@ variable {A : ι → Type*} [∀ i, NormedRing (A i)] [∀ i, NormOneClass (A i)
 def unitClosedBallTransition (φ : ∀ ⦃i j : ι⦄, i ≤ j → A j →A[𝕜] A i)
     (hφ : ∀ ⦃i j : ι⦄ (h : i ≤ j) (a : A j), ‖φ h a‖ ≤ ‖a‖) {i j : ι} (h : i ≤ j) :
     Subring.unitClosedBall (A j) →+* Subring.unitClosedBall (A i) :=
-  (φ h : A j →+* A i).restrict _ _ fun a ha ↦
-    Subring.mem_unitClosedBall.mpr ((hφ h a).trans (Subring.mem_unitClosedBall.mp ha))
+  (φ h : A j →+* A i).unitClosedBallMap (hφ h)
 
 @[simp]
 theorem coe_unitClosedBallTransition {φ : ∀ ⦃i j : ι⦄, i ≤ j → A j →A[𝕜] A i}
     (hφ : ∀ ⦃i j : ι⦄ (h : i ≤ j) (a : A j), ‖φ h a‖ ≤ ‖a‖) {i j : ι} (h : i ≤ j)
     (a : Subring.unitClosedBall (A j)) :
-    (unitClosedBallTransition φ hφ h a : A i) = φ h a := (rfl)
+    (unitClosedBallTransition φ hφ h a : A i) = φ h a :=
+  RingHom.coe_unitClosedBallMap _ (hφ h) a
 
 variable [Nonempty ι]
 
@@ -403,13 +403,13 @@ variable [Nonempty ι]
 `A i`. -/
 def unitClosedBallProj (φ : ∀ ⦃i j : ι⦄, i ≤ j → A j →A[𝕜] A i) (i : ι) :
     Subring.unitClosedBall (uniformLimit φ) →+* Subring.unitClosedBall (A i) :=
-  (proj φ i : uniformLimit φ →+* A i).restrict _ _ fun a ha ↦
-    Subring.mem_unitClosedBall.mpr ((norm_proj_le i a).trans (Subring.mem_unitClosedBall.mp ha))
+  (proj φ i : uniformLimit φ →+* A i).unitClosedBallMap (norm_proj_le i)
 
 @[simp]
 theorem coe_unitClosedBallProj {φ : ∀ ⦃i j : ι⦄, i ≤ j → A j →A[𝕜] A i} (i : ι)
     (a : Subring.unitClosedBall (uniformLimit φ)) :
-    (unitClosedBallProj φ i a : A i) = proj φ i a := (rfl)
+    (unitClosedBallProj φ i a : A i) = proj φ i a :=
+  RingHom.coe_unitClosedBallMap _ (norm_proj_le i) a
 
 /-- The projections of the closed unit balls are compatible with the transition maps. -/
 @[simp]
@@ -436,19 +436,16 @@ def unitClosedBallQuotientTransition {i j : ι} (h : i ≤ j) :
         {(PseudoUniformizer.ofAlgebraMap (A := A j) hϖ hϖ1).toUnitClosedBall} →+*
       Subring.unitClosedBall (A i) ⧸ Ideal.span
         {(PseudoUniformizer.ofAlgebraMap (A := A i) hϖ hϖ1).toUnitClosedBall} :=
-  Ideal.quotientMap _ (unitClosedBallTransition φ hφ h) fun a ha ↦ by
-    rw [PseudoUniformizer.mem_span_toUnitClosedBall_iff,
-      PseudoUniformizer.norm_unit_ofAlgebraMap] at ha
-    rw [Ideal.mem_comap, PseudoUniformizer.mem_span_toUnitClosedBall_iff,
-      PseudoUniformizer.norm_unit_ofAlgebraMap, coe_unitClosedBallTransition]
-    exact (hφ h a).trans ha
+  PseudoUniformizer.unitClosedBallQuotientMap hϖ hϖ1 (φ h : A j →ₐ[𝕜] A i) (hφ h)
 
 @[simp]
 theorem unitClosedBallQuotientTransition_mk {i j : ι} (h : i ≤ j)
     (a : Subring.unitClosedBall (A j)) :
     unitClosedBallQuotientTransition φ hϖ hϖ1 hφ h (Ideal.Quotient.mk _ a) =
       Ideal.Quotient.mk _ (unitClosedBallTransition φ hφ h a) := by
-  simp only [unitClosedBallQuotientTransition, Ideal.quotientMap_mk]
+  rw [unitClosedBallQuotientTransition, PseudoUniformizer.unitClosedBallQuotientMap_mk]
+  exact congrArg _ (Subtype.ext
+    ((RingHom.coe_unitClosedBallMap _ _ _).trans (coe_unitClosedBallTransition hφ h a).symm))
 
 variable (φ) in
 /-- The limit of the closed unit balls of the `A i` modulo `ϖ` along contractive transition maps:
@@ -492,15 +489,17 @@ def unitClosedBallQuotientMap :
         {(PseudoUniformizer.ofAlgebraMap (A := uniformLimit φ) hϖ hϖ1).toUnitClosedBall} →+*
       ∀ i, Subring.unitClosedBall (A i) ⧸ Ideal.span
         {(PseudoUniformizer.ofAlgebraMap (A := A i) hϖ hϖ1).toUnitClosedBall} :=
-  RingHom.pi fun i ↦ Ideal.quotientMap _ (unitClosedBallProj φ i) fun _ ha ↦
-    (mem_span_toUnitClosedBall_iff hϖ hϖ1).mp ha i
+  RingHom.pi fun i ↦ PseudoUniformizer.unitClosedBallQuotientMap hϖ hϖ1
+    (proj φ i : uniformLimit φ →ₐ[𝕜] A i) (norm_proj_le i)
 
 @[simp]
 theorem unitClosedBallQuotientMap_mk (a : Subring.unitClosedBall (uniformLimit φ)) (i : ι) :
     unitClosedBallQuotientMap φ hϖ hϖ1 (Ideal.Quotient.mk _ a) i =
       Ideal.Quotient.mk _ (unitClosedBallProj φ i a) := by
-  rw [unitClosedBallQuotientMap, RingHom.pi_apply]
-  exact Ideal.quotientMap_mk
+  rw [unitClosedBallQuotientMap, RingHom.pi_apply,
+    PseudoUniformizer.unitClosedBallQuotientMap_mk]
+  exact congrArg _ (Subtype.ext
+    ((RingHom.coe_unitClosedBallMap _ _ _).trans (coe_unitClosedBallProj i a).symm))
 
 variable (φ) in
 /-- The closed unit ball of the uniform limit modulo `ϖ` embeds into the product of the closed
