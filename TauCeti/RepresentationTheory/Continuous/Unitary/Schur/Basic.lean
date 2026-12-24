@@ -9,6 +9,7 @@ import Mathlib.Algebra.Star.StarProjection
 public import TauCeti.RepresentationTheory.Continuous.Irreducible
 public import TauCeti.RepresentationTheory.Continuous.Unitary.Basic
 import Mathlib.Topology.Algebra.Module.FiniteDimension
+import TauCeti.Analysis.InnerProductSpace.OperatorIdentities
 import TauCeti.Analysis.VonNeumannAlgebra.BorelCalculus
 import TauCeti.RepresentationTheory.Continuous.Unitary.VonNeumann
 
@@ -33,6 +34,12 @@ spanned by `1`.
 
 * `ContRepresentation.IsTopologicallyIrreducible.exists_eq_smul_one`: **Schur's lemma**, an
   operator commuting with an irreducible unitary representation is a scalar.
+* `ContRepresentation.IsTopologicallyIrreducible.exists_apply_adjoint_eq_smul`: a nonzero bounded
+  intertwining map `T` from a unitary representation on a Hilbert space to an irreducible unitary
+  representation satisfies `T T† = c` for a constant `c > 0`.
+* `ContRepresentation.IsTopologicallyIrreducible.surjective_of_ne_zero`,
+  `ContRepresentation.IsTopologicallyIrreducible.exists_norm_apply_sq_eq`: such a `T` is surjective,
+  and if it is injective then `‖T w‖² = c ‖w‖²`.
 -/
 
 public section
@@ -67,6 +74,62 @@ theorem exists_eq_smul_one (hirr : π.IsTopologicallyIrreducible) (hπ : π.IsUn
     exact hTM
   obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.1 hT'
   exact ⟨c, hc.symm⟩
+
+section Intertwining
+
+variable {W : Type*} [NormedAddCommGroup W] [InnerProductSpace ℂ W] [CompleteSpace W]
+  {σ : ContRepresentation ℂ G W}
+
+/-- **Schur's lemma for intertwining maps**: a nonzero bounded intertwining map `T` from a unitary
+representation to a topologically irreducible unitary representation satisfies `T T† = c` for some
+`c > 0`. -/
+theorem exists_apply_adjoint_eq_smul (hirr : π.IsTopologicallyIrreducible) (hσ : σ.IsUnitary)
+    (hπ : π.IsUnitary) {T : ContIntertwiningMap σ π} (hT : T ≠ 0) :
+    ∃ c : ℝ, 0 < c ∧ ∀ v, T (T.adjoint hσ hπ v) = c • v := by
+  obtain ⟨c, hc⟩ := hirr.exists_eq_smul_one hπ
+    (T := (T.comp (T.adjoint hσ hπ)).toContinuousLinearMap)
+    fun g ↦ ((T.comp (T.adjoint hσ hπ)).isIntertwining' g).symm
+  have happ (v : H) : T (T.adjoint hσ hπ v) = c • v := by
+    simpa using congr($hc v)
+  have hnorm (v : H) : ((‖T.adjoint hσ hπ v‖ ^ 2 : ℝ) : ℂ) = c * ((‖v‖ ^ 2 : ℝ) : ℂ) := by
+    have h := ContinuousLinearMap.adjoint_inner_left T.toContinuousLinearMap (T.adjoint hσ hπ v) v
+    rw [← ContIntertwiningMap.adjoint_apply T hσ hπ,
+      ContIntertwiningMap.toContinuousLinearMap_apply, happ, inner_smul_right,
+      inner_self_eq_norm_sq_to_K, inner_self_eq_norm_sq_to_K] at h
+    simpa using h
+  -- `T†` is nonzero, and a vector it does not kill shows that `c` is a positive real number.
+  obtain ⟨v, hv⟩ : ∃ v, T.adjoint hσ hπ v ≠ 0 := by
+    by_contra! h
+    refine hT ?_
+    rw [← T.adjoint_adjoint hσ hπ, show T.adjoint hσ hπ = 0 from DFunLike.ext _ _ h]
+    ext v
+    simp
+  have hv0 : v ≠ 0 := fun h ↦ hv (by simp [h])
+  have hreal : c = ((‖T.adjoint hσ hπ v‖ ^ 2 / ‖v‖ ^ 2 : ℝ) : ℂ) := by
+    have : ((‖v‖ ^ 2 : ℝ) : ℂ) ≠ 0 := by simpa using hv0
+    rw [Complex.ofReal_div, hnorm, mul_div_cancel_right₀ _ this]
+  exact ⟨_, div_pos (pow_pos (norm_pos_iff.2 hv) 2) (pow_pos (norm_pos_iff.2 hv0) 2),
+    fun v' ↦ by rw [happ, hreal, Complex.coe_smul]⟩
+
+/-- A nonzero bounded intertwining map from a unitary representation to a topologically irreducible
+unitary representation is surjective. -/
+theorem surjective_of_ne_zero (hirr : π.IsTopologicallyIrreducible) (hσ : σ.IsUnitary)
+    (hπ : π.IsUnitary) {T : ContIntertwiningMap σ π} (hT : T ≠ 0) : Function.Surjective T := by
+  obtain ⟨c, hc, h⟩ := hirr.exists_apply_adjoint_eq_smul hσ hπ hT
+  exact fun v ↦ ⟨T.adjoint hσ hπ (c⁻¹ • v), by rw [h, smul_smul, mul_inv_cancel₀ hc.ne', one_smul]⟩
+
+/-- A nonzero injective bounded intertwining map from a unitary representation to a topologically
+irreducible unitary representation multiplies norms by a constant. -/
+theorem exists_norm_apply_sq_eq (hirr : π.IsTopologicallyIrreducible) (hσ : σ.IsUnitary)
+    (hπ : π.IsUnitary) {T : ContIntertwiningMap σ π} (hT : T ≠ 0) (hinj : Function.Injective T) :
+    ∃ c : ℝ, 0 < c ∧ ∀ w, ‖T w‖ ^ 2 = c * ‖w‖ ^ 2 := by
+  obtain ⟨c, hc, h⟩ := hirr.exists_apply_adjoint_eq_smul hσ hπ hT
+  have hw (w : W) : T.adjoint hσ hπ (T w) = (c : ℂ) • w :=
+    hinj (by rw [h, map_smul, Complex.coe_smul])
+  exact ⟨c, hc, ContinuousLinearMap.norm_apply_sq_of_adjoint_comp_eq_smul
+    (T := T.toContinuousLinearMap) (ContinuousLinearMap.ext fun w ↦ by simpa using hw w)⟩
+
+end Intertwining
 
 end IsTopologicallyIrreducible
 
