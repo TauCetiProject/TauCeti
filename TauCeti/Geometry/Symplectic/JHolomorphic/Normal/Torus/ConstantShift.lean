@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.Operator
 import TauCeti.Analysis.Complex.Wirtinger.FlatTorus.Vanishing
+import TauCeti.Analysis.Normed.Operator.Banach
 import TauCeti.Analysis.Normed.Operator.LinearPMap.CommonDomain.Spectrum
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Period.Pair
 import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.ComplexReference
@@ -142,8 +143,7 @@ theorem _root_.ContMDiff.finite_signTwisted_zero_inf_contDiffCauchyRiemannKernel
       ENNReal.ofNat_ne_top (LinearMap.ker_eq_bot.2 ((hker T).1 (hT T (le_abs_self T))))
   have hinv : (T • (D 1 - D 0) - -D 0).IsInvertible := by
     rw [hD]
-    exact ⟨.ofBijective (D T) (LinearMap.ker_eq_bot.2 hDT.1) (LinearMap.range_eq_top.2 hDT.2),
-      ContinuousLinearEquiv.coe_ofBijective _ _ _⟩
+    exact ContinuousLinearMap.isInvertible_iff_bijective.2 hDT
   -- Degenerate constants are smaller than `T`, and the operators at them are not invertible.
   refine (ContinuousLinearMap.finite_inter_setOf_not_isInvertible_smul_sub hcomp hinv
     (Metric.isBounded_closedBall (x := 0) (r := T))).subset fun t ht ↦ ⟨?_, fun h ↦ ht ?_⟩
