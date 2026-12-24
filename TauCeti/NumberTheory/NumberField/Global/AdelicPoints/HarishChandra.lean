@@ -36,6 +36,8 @@ continuous.
 
 * `TauCeti.AdelicPoints.harishChandra`: the Harish-Chandra map `H_G`, with
   `TauCeti.AdelicPoints.harishChandra_apply`: `⟨H_G(x), χ⟩ = log ‖χ(x)‖`.
+* `TauCeti.AdelicPoints.harishChandra_eq_logHom`: it is
+  `TauCeti.RealCharacterSpace.logHom` for the idele norm.
 * `TauCeti.AdelicPoints.ker_harishChandra`: its kernel is the norm-one subgroup.
 * `TauCeti.AdelicPoints.harishChandra_diagonal`,
   `TauCeti.AdelicPoints.harishChandra_eq_one_of_isCompact`: it vanishes on rational points and on
@@ -69,6 +71,10 @@ variable (K H : Type*) [Field K] [NumberField K] [Semiring H] [HopfAlgebra K H]
 `a_G` is written additively, it is a homomorphism to `Multiplicative a_G`. -/
 def harishChandra : AdelicPoints (𝓞 K) K H →* Multiplicative (RealCharacterSpace K H) :=
   RealCharacterSpace.logHom H ideleNorm
+
+/-- The Harish-Chandra map is the logarithm attached to the idele norm. -/
+theorem harishChandra_eq_logHom : harishChandra K H = RealCharacterSpace.logHom H ideleNorm :=
+  (rfl)
 
 variable {K H}
 

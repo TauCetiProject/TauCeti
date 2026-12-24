@@ -7,8 +7,8 @@ module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.BoundedParameter
 public import TauCeti.RepresentationTheory.Langlands.Tempered.Basic
-import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Basic
 import TauCeti.Analysis.Normed.Field.ZPowers
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Center.Basic
 
 /-!
 # Tempered crossed cocycles of general linear groups
@@ -55,19 +55,6 @@ theorem isTempered_iff_norm_eq_one {c : CrossedCocycle (1 : Γ →* MulAut ℂˣ
   simpa only [isTempered_iff, funext (equivMonoidHom_apply c), equivMonoidHom_apply] using
     isCompact_closure_range_iff_norm_eq_one (equivMonoidHom c)
 
-/-- The function `g ↦ g i i * g⁻¹ j j` of an invertible matrix does not change when `g` is
-multiplied by a central matrix. -/
-private theorem apply_mul_inv_apply_eq_of_leftRel {n : Type*} [Fintype n] [DecidableEq n]
-    (i j : n) {g h : GL n ℂ} (hgh : QuotientGroup.leftRel (Subgroup.center (GL n ℂ)) g h) :
-    g i i * g⁻¹ j j = h i i * h⁻¹ j j := by
-  rw [QuotientGroup.leftRel_apply, GeneralLinearGroup.center_eq_range_scalar] at hgh
-  obtain ⟨r, hr⟩ := hgh
-  obtain rfl : h = g * GeneralLinearGroup.scalar n r := by rw [hr, mul_inv_cancel_left]
-  rw [_root_.mul_inv_rev, ← map_inv]
-  simp only [Units.val_mul, GeneralLinearGroup.coe_scalar, scalar_apply, mul_diagonal,
-    diagonal_mul]
-  rw [mul_assoc, Units.mul_inv_cancel_left]
-
 /-- The characters in an essentially tempered sum of characters have the same absolute value. -/
 theorem IsEssentiallyTempered.norm_eq_norm_of_diagonal {n : Type*} [Fintype n] [DecidableEq n]
     {χ : Γ →* (n → ℂˣ)}
@@ -77,7 +64,9 @@ theorem IsEssentiallyTempered.norm_eq_norm_of_diagonal {n : Type*} [Fintype n] [
   suffices hle : ∀ i j γ, ‖(χ γ i : ℂ)‖ ≤ ‖(χ γ j : ℂ)‖ from (hle i j γ).antisymm (hle j i γ)
   intro i j γ
   let F : GL n ℂ ⧸ Subgroup.center (GL n ℂ) → ℂ :=
-    Quotient.lift (fun g ↦ g i i * g⁻¹ j j) fun _ _ ↦ apply_mul_inv_apply_eq_of_leftRel i j
+    Quotient.lift (fun g ↦ g i i * g⁻¹ j j) fun g h hgh ↦ by
+      rw [← GeneralLinearGroup.mul_apply_mul_inv_apply_of_mem_center g
+        (QuotientGroup.leftRel_apply.1 hgh), mul_inv_cancel_left]
   have hF : Continuous F := by
     refine Continuous.quotient_lift ?_ _
     exact (Units.continuous_val.matrix_elem i i).mul

@@ -35,7 +35,8 @@ has the positive real numbers as values, and its kernel is the unit circle.
 
 ## Main declarations
 
-* `TauCeti.RealCharacterSpace.logNorm`: the homomorphism `G(K) → a_G`.
+* `TauCeti.RealCharacterSpace.logNorm`: the homomorphism `G(K) → a_G`, with
+  `TauCeti.RealCharacterSpace.logNorm_eq_logHom`: it is `logHom` for the norm of `K`.
 * `TauCeti.RealCharacterSpace.expPoint`: the homomorphism `a_G → G(K)` for diagonalizable `G`.
 * `TauCeti.RealCharacterSpace.logNorm_expPoint`: it is a section of the logarithm.
 * `TauCeti.RealCharacterSpace.isCompact_setOf_logNorm_eq_one`: the kernel of the logarithm is
@@ -66,6 +67,10 @@ defined by `⟨log x, χ⟩ = log ‖χ(x)‖` for every character `χ`. As `a_G
 is a homomorphism to `Multiplicative a_G`. -/
 def logNorm : WithConv (H →ₐ[k] K) →* Multiplicative (RealCharacterSpace k H) :=
   logHom H (Units.map nnNormHom.toMonoidHom)
+
+/-- The logarithm of the norms of the characters is the logarithm attached to the norm of `K`. -/
+theorem logNorm_eq_logHom : logNorm k H K = logHom H (Units.map nnNormHom.toMonoidHom) :=
+  (rfl)
 
 variable {k H K}
 
