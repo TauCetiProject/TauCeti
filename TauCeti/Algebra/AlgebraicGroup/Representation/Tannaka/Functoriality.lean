@@ -345,10 +345,7 @@ theorem tensorAutRestrict_id :
     tensorAutRestrict (𝟭 (FGComoduleCat.{u, v, u} R H₁)) (Functor.leftUnitor _) A =
       MonoidHom.id _ := by
   refine MonoidHom.ext fun η => scalarExtensionComponent_ext _ _ _ _ _ fun M => ?_
-  have h := scalarExtensionComponent_tensorAutRestrict_comp_baseChange (𝟭 _)
-    (Functor.leftUnitor _) A η M
-  rw [← LinearEquiv.coe_baseChange, fiberLinearEquiv_id] at h
-  simpa using h
+  simp
 
 /-- Restriction along a composite functor is the composite of the restrictions, in the opposite
 order. -/
