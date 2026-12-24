@@ -55,8 +55,11 @@ theorem restrict_app_apply (D : Y.VectorField k) (U : X.Opens) (a : Γ(X, U)) :
     (D.restrict f).app U a =
       (f.appIso U).hom (D.app (f ''ᵁ U) ((f.appIso U).inv a)) := by
   simp only [app_apply, restrict, PresheafOfModulesOfCommRing.Derivation.postcomp_d_apply]
-  exact (Scheme.Modules.restrictUnitIso_hom_app f U _).trans
-    (congrArg (f.appIso U).hom (TauCeti.AlgebraicGeometry.restrictDerivation_d k f D U a))
+  -- The goal applies the presheaf-level component `(restrictUnitIso f).hom.val.app (op U)`, and
+  -- `Scheme.Modules.Hom.app` is by definition its underlying additive map.
+  exact (Scheme.Modules.restrictUnitIso_hom_app f U _).trans <|
+    congrArg (f.appIso U).hom <| (Scheme.Modules.restrictAppIso_hom_apply f _ U _).trans
+      (TauCeti.AlgebraicGeometry.restrictDerivation_d k f D U a)
 
 /-- Restriction preserves the zero vector field. -/
 @[simp]
@@ -90,9 +93,10 @@ theorem restrict_smul_globalSection (g : Γ(Y, ⊤)) (D : Y.VectorField k) :
   ext a
   have h : (f.appIso U).hom (Y.presheaf.map (homOfLE le_top : f ''ᵁ U ⟶ ⊤).op g) =
       X.presheaf.map (homOfLE le_top : U ⟶ ⊤).op (f.appTop g) := by
+    -- `f.appTop` is `f.app ⊤`, with `f ⁻¹ᵁ ⊤` identified with `⊤` as in `Hom.preimage_top`.
+    have htop : f.appTop = f.appLE ⊤ ⊤ f.preimage_top.ge := f.app_eq_appLE
     rw [Hom.appIso_hom', ← ConcreteCategory.comp_apply, ← ConcreteCategory.comp_apply,
-      Hom.map_appLE]
-    rfl
+      Hom.map_appLE, htop, Hom.appLE_map]
   simp only [restrict_app_apply, app_smul_globalSection, _root_.smul_apply, smul_eq_mul,
     map_mul, h]
 
