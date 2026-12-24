@@ -10,12 +10,15 @@ public import TauCeti.MeasureTheory.Function.Lp.Iterated
 public import Mathlib.MeasureTheory.Group.Circle
 
 /-!
-# Rademacher bounds on Bochner spaces
+# Steinhaus moments and Rademacher bounds on Bochner spaces
 
 Rademacher bounds tested on vectors also control the corresponding diagonal action on
 functions, with the same exponent in the spatial and phase variables. These estimates
 allow operator-valued coefficients to be inserted into randomized Fourier estimates.
 The phases may use any invariant probability measure on the unit circle.
+
+The spatial norm of a pointwise Steinhaus moment also equals the joint spatial and phase
+norm for any realization of independent uniform phases, on an arbitrary spatial measure.
 
 ## References
 
@@ -76,5 +79,26 @@ theorem RadBound.eLpNorm_sum_apply_prod_le [MeasurableSpace S] {σ : Measure S}
     eLpNorm_prod_eq_eLpNorm_eLpNorm hright, ← eLpNorm_const_mul_ennreal hright.eLpNorm_prod_right]
   exact eLpNorm_mono_eNorm_ae hleft.eLpNorm_prod_right
     (.of_forall fun x ↦ by simpa only [eNorm_eq_self] using h.eLpNorm_sum_le A hA (fun i ↦ f i x))
+
+/-- The spatial norm of the Steinhaus moment is the joint norm with any realization of
+independent uniform phases. The spatial measure need not be s-finite. -/
+theorem IndependentPhases.eLpNorm_steinhausMoment_eq_prod
+    {Ω : Type*} [MeasurableSpace Ω] {ρ : Measure Ω} {n : ℕ} {ε : Fin n → Ω → Circle}
+    (hε : IndependentPhases ρ ε) [MeasurableSpace S] {σ : Measure S}
+    (g : Fin n → S → X) (hg : ∀ i, AEStronglyMeasurable (g i) σ) (p : ℝ) :
+    eLpNorm (fun x ↦ steinhausMoment p (fun i ↦ g i x)) (ENNReal.ofReal p) σ =
+      eLpNorm (fun z : S × Ω ↦ ∑ i, (ε i z.2 : ℂ) • g i z.1)
+        (ENNReal.ofReal p) (σ.prod ρ) := by
+  have := hε.independent.isProbabilityMeasure
+  have hm : AEStronglyMeasurable (fun z : S × Ω ↦ ∑ i, (ε i z.2 : ℂ) • g i z.1)
+      (σ.prod ρ) :=
+    Finset.aestronglyMeasurable_fun_sum _ fun i _ ↦
+      ((hε.measurable i).subtypeVal.aestronglyMeasurable.comp_snd).smul ((hg i).comp_fst)
+  rw [eLpNorm_prod_eq_eLpNorm_eLpNorm hm, ← eLpNorm_ofReal _
+    (.of_forall fun x ↦ steinhausMoment_nonneg (fun i ↦ g i x))]
+  congr 1
+  funext x
+  simpa using
+    (hε.eLpNorm_sum_smul_eq_ofReal_steinhausMoment (Equiv.refl _) (fun i ↦ g i x) p).symm
 
 end TauCeti
