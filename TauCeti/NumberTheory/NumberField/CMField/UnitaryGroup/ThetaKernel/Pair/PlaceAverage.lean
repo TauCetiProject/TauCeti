@@ -9,7 +9,6 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.RealPai
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.InfiniteConv
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Pair.Rational.Equivariance
 public import TauCeti.RingTheory.MvPolynomial.Basic
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.Pair.Laws
 
 /-!
 # Lifts by data of external products averaged over place kernels
