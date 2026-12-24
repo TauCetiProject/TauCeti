@@ -276,8 +276,7 @@ theorem gradedExtForget_bijective_of_shortExact [GradedAlgebra 𝒜]
     (h₂ : Function.Surjective (gradedExtForget.{w, w'} 𝒜 S.X₂ Y n)) :
     Function.Bijective (gradedExtForget.{w, w'} 𝒜 S.X₃ Y (n + 1)) := by
   have : Projective (S.map toModuleCat).X₂ :=
-    have : Module.Projective A (S.map toModuleCat).X₂ := ‹Module.Projective A S.X₂›
-    ModuleCat.projective_of_categoryTheory_projective _
+    inferInstanceAs (Projective (toModuleCat.obj S.X₂))
   have hS' := hS.map_of_exact toModuleCat
   refine LinearMap.bijective_of_surjective_of_bijective_of_right_exact
     (DirectSum.lmap fun j ↦ (Ext.mk₀ S.f).precompOfLinear k
@@ -310,9 +309,6 @@ theorem gradedExtForget_bijective_of_projective [GradedAlgebra 𝒜] (P Y : Grad
     rw [gradedExtForget_zero]
     exact (gradedExtZeroForgetEquiv 𝒜 P Y).bijective
   | succ n =>
-    have : Projective (toModuleCat.obj P) :=
-      have : Module.Projective A (toModuleCat.obj P) := ‹Module.Projective A P›
-      ModuleCat.projective_of_categoryTheory_projective _
     have (j : ℤ) : Subsingleton (GradedExt.{w} (shift 𝒜) P Y (n + 1) j) :=
       Ext.subsingleton_of_projective _ _ _
     have := Ext.subsingleton_of_projective.{w'} (toModuleCat.obj P) (toModuleCat.obj Y) n

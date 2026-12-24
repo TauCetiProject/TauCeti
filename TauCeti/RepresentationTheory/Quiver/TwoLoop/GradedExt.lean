@@ -280,12 +280,11 @@ instance projective_xyWordPresentation_X₂ : Projective (xyWordPresentation k).
 /-- The regular module is projective after forgetting the grading. -/
 private instance projective_toModuleCat_gradedRegular :
     Projective (GradedModuleCat.toModuleCat.obj (gradedRegular k)) := by
-  have : Module.Projective (pathAlgebra k TwoLoop)
-      (GradedModuleCat.toModuleCat.obj (gradedRegular k)) := by
-    -- Forgetting the grading on ofIdeal leaves the ideal itself as the underlying module.
+  have : Module.Projective (pathAlgebra k TwoLoop) (gradedRegular k) := by
+    -- The underlying module of ofIdeal is the ideal itself.
     change Module.Projective (pathAlgebra k TwoLoop) (Ideal.span {(1 : pathAlgebra k TwoLoop)})
     exact IsIdempotentElem.one.projective_span_singleton
-  exact ModuleCat.projective_of_categoryTheory_projective _
+  infer_instance
 
 /-- The middle term remains projective after forgetting the grading. -/
 private instance projective_map_toModuleCat_X₂ :

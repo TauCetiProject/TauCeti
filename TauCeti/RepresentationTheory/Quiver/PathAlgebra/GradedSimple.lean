@@ -12,6 +12,7 @@ public import TauCeti.Algebra.Category.GradedModuleCat.Coproducts.Basic
 public import TauCeti.Algebra.Category.GradedModuleCat.CartanMap.Idempotent.Head
 public import TauCeti.Algebra.Category.GradedModuleCat.Resolution
 public import TauCeti.RepresentationTheory.Quiver.PathAlgebra.GradedProjective
+public import TauCeti.Algebra.Module.LinearMap.SMul
 
 /-!
 # Graded vertex simples of a path algebra and their first-arrow resolution
@@ -365,12 +366,13 @@ theorem gradedVertexSimple_hom_ext {i : Q} {M : GradedModuleCat.{max u v w} (int
 /-- There are no nonzero `kQ`-linear maps between distinct vertex simples, graded or not. -/
 theorem subsingleton_gradedVertexSimple_linearMap_of_ne {i j : Q} (hij : i ≠ j) :
     Subsingleton (gradedVertexSimple k Q i →ₗ[pathAlgebra k Q] gradedVertexSimple k Q j) :=
-  subsingleton_of_forall_eq 0 fun f => LinearMap.ext fun y => by
-    -- `eᵢ` fixes the generator of `Sᵢ` and kills `Sⱼ`.
-    rw [← gradedVertexSimpleEquiv_smul_gradedVertexSimpleGenerator k Q i y,
-      LinearMap.map_smul_of_tower, ← vertexIdempotent_smul_gradedVertexSimpleGenerator_self,
-      map_smul, vertexIdempotent_smul_gradedVertexSimple_of_ne k Q hij, smul_zero,
-      LinearMap.zero_apply]
+  -- `eᵢ` acts by `1` on `Sᵢ` and by `0` on `Sⱼ`.
+  subsingleton_linearMap_of_smul_eq_of_isSMulRegular (z := vertexIdempotent k i) (μ := (1 : k))
+    (ν := 0)
+    (fun y => by
+      classical rw [smul_gradedVertexSimple, trivialCoeff_vertexIdempotent, Pi.single_eq_same])
+    (fun y => by rw [vertexIdempotent_smul_gradedVertexSimple_of_ne k Q hij, zero_smul])
+    (by rw [sub_zero]; exact IsSMulRegular.one _)
 
 /-- There are no nonzero graded maps between distinct graded vertex simples. -/
 theorem subsingleton_gradedVertexSimple_hom_of_ne {i j : Q} (hij : i ≠ j) :
@@ -494,6 +496,7 @@ theorem gradedArrowSum_hom_ext [DecidableEq ((j : Q) × (i ⟶ j))]
         g.hom (DirectSum.of (fun b => (gradedArrowSummand k Q i b : Type (max u v w))) a
           (gradedVertexProjectiveGenerator k Q a.1))) : f = g :=
   GradedModuleCat.hom_ext <| DirectSum.linearMap_ext (pathAlgebra k Q) fun a =>
+    -- The shift changes only the grading, so the generator of `kQ eⱼ` also spans `(kQ eⱼ){1}`.
     LinearMap.ext_on (span_gradedVertexProjectiveGenerator k Q a.1) <| by
       rintro _ rfl
       exact h a
@@ -659,6 +662,7 @@ theorem shortExact_gradedVertexProjectiveArrowHom {j : Q} (a : i ⟶ j)
       gradedVertexProjectiveSubtype_gradedArrowSumToVertexProjective_hom_apply, Fintype.sum_unique,
       gradedVertexProjectiveSubtype_gradedVertexProjectiveArrowHom_hom_apply,
       GradedModuleCat.hom_coproductCofan_inj, DirectSum.lof_eq_of]
+    -- The remaining index is `default`, which is `⟨j, a⟩` by the choice of the `Unique` instance.
     exact congrArg (fun y => gradedVertexProjectiveSubtype k Q j y * ofArrow a)
       (DirectSum.of_eq_same _ _)
   let e : ShortComplex.mk _ _
