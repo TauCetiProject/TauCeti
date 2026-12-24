@@ -25,11 +25,11 @@ compatible with the comparisons of the vertical functors. These lemmas are state
 * `CategoryTheory.TwoSquare.isIso_whiskerTop_iff`: a two-square whiskered at the top by an
   isomorphism is invertible if and only if the square is.
 * `CategoryTheory.TwoSquare.isIso_whiskerBottom_iff`: the same at the bottom.
-* `CategoryTheory.Iso.conj_square_pasting_app`,
-  `CategoryTheory.Iso.conj_square_vertical_pasting_app`: conjugation of the vertical functors
+* `CategoryTheory.TwoSquare.conjVertical_hComp_app`,
+  `CategoryTheory.TwoSquare.conjVertical_vComp_app`: conjugation of the vertical functors
   preserves horizontal and vertical pasting.
-* `CategoryTheory.Iso.conj_square_app_comp_eq_map_app`,
-  `CategoryTheory.Iso.conj_square_app_comp_map_app_eq`: it preserves compatibility with comparisons
+* `CategoryTheory.TwoSquare.conjVertical_app_comp_eq_map_app`,
+  `CategoryTheory.TwoSquare.conjVertical_app_comp_map_app_eq`: it preserves compatibility with comparisons
   of the horizontal, respectively the vertical, functors with identities.
 -/
 
@@ -57,13 +57,13 @@ theorem TwoSquare.isIso_whiskerBottom_iff (w : TwoSquare T L R B) (α : B ⟶ B'
 
 end CategoryTheory
 
-namespace CategoryTheory.Iso
+namespace CategoryTheory.TwoSquare
 
 /-- Conjugating a square of functors whose horizontal functors are comparable with identities. If
 the square `σ` over the vertical functor `t` is compatible with the comparisons `c` and `d`, then so
 is the square obtained by replacing `t` by an isomorphic functor. -/
-lemma conj_square_app_comp_eq_map_app {X Y : Type*} [Category* X] [Category* Y] {T : X ⥤ X}
-    {S : Y ⥤ Y} {t B : X ⥤ Y} (I : t ≅ B) (σ : T ⋙ t ⟶ t ⋙ S) (c : T ⟶ 𝟭 X) (d : S ⟶ 𝟭 Y) (M : X)
+lemma conjVertical_app_comp_eq_map_app {X Y : Type*} [Category* X] [Category* Y] {T : X ⥤ X}
+    {S : Y ⥤ Y} {t B : X ⥤ Y} (σ : TwoSquare T t t S) (I : t ≅ B) (c : T ⟶ 𝟭 X) (d : S ⟶ 𝟭 Y) (M : X)
     (h : σ.app M ≫ d.app (t.obj M) = t.map (c.app M)) :
     (I.inv.app (T.obj M) ≫ σ.app M ≫ S.map (I.hom.app M)) ≫ d.app (B.obj M) =
       B.map (c.app M) := by
@@ -76,12 +76,12 @@ lemma conj_square_app_comp_eq_map_app {X Y : Type*} [Category* X] [Category* Y] 
 /-- Conjugating a horizontal pasting of squares of functors. If `σ`, `σ'` are squares over the
 vertical functors `t`, `t'`, `t''` which paste to `σ''` along the comparisons `c` and `d`, then so
 do the squares obtained by replacing the vertical functors by isomorphic ones. -/
-lemma conj_square_pasting_app {X X' X'' Y Y' Y'' : Type*} [Category* X] [Category* X']
+lemma conjVertical_hComp_app {X X' X'' Y Y' Y'' : Type*} [Category* X] [Category* X']
     [Category* X''] [Category* Y] [Category* Y'] [Category* Y'']
     {T : X ⥤ X'} {T' : X' ⥤ X''} {T'' : X ⥤ X''}
     {S : Y ⥤ Y'} {S' : Y' ⥤ Y''} {S'' : Y ⥤ Y''} {t B : X ⥤ Y} {t' B' : X' ⥤ Y'}
-    {t'' B'' : X'' ⥤ Y''} (I : t ≅ B) (I' : t' ≅ B') (I'' : t'' ≅ B'') (σ : T ⋙ t' ⟶ t ⋙ S)
-    (σ' : T' ⋙ t'' ⟶ t' ⋙ S') (σ'' : T'' ⋙ t'' ⟶ t ⋙ S'') (c : T'' ⟶ T ⋙ T')
+    {t'' B'' : X'' ⥤ Y''} (σ : TwoSquare T t t' S) (σ' : TwoSquare T' t' t'' S')
+    (σ'' : TwoSquare T'' t t'' S'') (I : t ≅ B) (I' : t' ≅ B') (I'' : t'' ≅ B'') (c : T'' ⟶ T ⋙ T')
     (d : S'' ⟶ S ⋙ S') (M : X)
     (h : σ''.app M ≫ d.app (t.obj M) =
       t''.map (c.app M) ≫ σ'.app (T.obj M) ≫ S'.map (σ.app M)) :
@@ -99,8 +99,8 @@ lemma conj_square_pasting_app {X X' X'' Y Y' Y'' : Type*} [Category* X] [Categor
 square `σ` is compatible with the comparisons `c` and `c'` of its vertical functors, and these
 correspond to comparisons `d` and `d'` of isomorphic functors, then the square obtained by replacing
 the vertical functors is compatible with `d` and `d'`. -/
-lemma conj_square_app_comp_map_app_eq {X Y : Type*} [Category* X] [Category* Y] {T : X ⥤ Y}
-    {t B : X ⥤ X} {t' B' : Y ⥤ Y} (I : t ≅ B) (I' : t' ≅ B') (σ : T ⋙ t' ⟶ t ⋙ T) (c : t ⟶ 𝟭 X)
+lemma conjVertical_app_comp_map_app_eq {X Y : Type*} [Category* X] [Category* Y] {T : X ⥤ Y}
+    {t B : X ⥤ X} {t' B' : Y ⥤ Y} (σ : TwoSquare T t t' T) (I : t ≅ B) (I' : t' ≅ B') (c : t ⟶ 𝟭 X)
     (d : B ⟶ 𝟭 X) (c' : t' ⟶ 𝟭 Y) (d' : B' ⟶ 𝟭 Y) (M : X)
     (hI : I.hom.app M ≫ d.app M = c.app M)
     (hI' : I'.hom.app (T.obj M) ≫ d'.app (T.obj M) = c'.app (T.obj M))
@@ -114,13 +114,13 @@ lemma conj_square_app_comp_map_app_eq {X Y : Type*} [Category* X] [Category* Y] 
 horizontal functors `T`, `S`, `U`, which paste to `σ` along the comparisons `c` and `c'` of the
 vertical functors. If the vertical functors are replaced by isomorphic ones, compatibly with
 comparisons `d` and `d'`, then the resulting squares paste along `d` and `d'`. -/
-lemma conj_square_vertical_pasting_app {X₁ X₂ X₃ Y₁ Y₂ Y₃ : Type*} [Category* X₁] [Category* X₂]
+lemma conjVertical_vComp_app {X₁ X₂ X₃ Y₁ Y₂ Y₃ : Type*} [Category* X₁] [Category* X₂]
     [Category* X₃] [Category* Y₁] [Category* Y₂] [Category* Y₃]
     {T : X₁ ⥤ Y₁} {S : X₂ ⥤ Y₂} {U : X₃ ⥤ Y₃}
     {t₁ B₁ : X₁ ⥤ X₂} {t₂ B₂ : X₂ ⥤ X₃} {t B : X₁ ⥤ X₃}
     {t₁' B₁' : Y₁ ⥤ Y₂} {t₂' B₂' : Y₂ ⥤ Y₃} {t' B' : Y₁ ⥤ Y₃}
+    (σ₁ : TwoSquare T t₁ t₁' S) (σ₂ : TwoSquare S t₂ t₂' U) (σ : TwoSquare T t t' U)
     (I₁ : t₁ ≅ B₁) (I₂ : t₂ ≅ B₂) (I : t ≅ B) (I₁' : t₁' ≅ B₁') (I₂' : t₂' ≅ B₂') (I' : t' ≅ B')
-    (σ₁ : T ⋙ t₁' ⟶ t₁ ⋙ S) (σ₂ : S ⋙ t₂' ⟶ t₂ ⋙ U) (σ : T ⋙ t' ⟶ t ⋙ U)
     (c : t ⟶ t₁ ⋙ t₂) (d : B ⟶ B₁ ⋙ B₂) (c' : t' ⟶ t₁' ⋙ t₂') (d' : B' ⟶ B₁' ⋙ B₂') (M : X₁)
     (hI : I.hom.app M ≫ d.app M =
       c.app M ≫ I₂.hom.app (t₁.obj M) ≫ B₂.map (I₁.hom.app M))
@@ -149,4 +149,4 @@ lemma conj_square_vertical_pasting_app {X₁ X₂ X₃ Y₁ Y₂ Y₃ : Type*} [
   rw [hU, reassoc_of% h, reassoc_of% hd', ← reassoc_of% hI₂', Iso.hom_inv_id_app_assoc,
     t₂'.map_comp, Category.assoc, reassoc_of% hσ₂, ← U.map_comp, ← U.map_comp, hI₂]
 
-end CategoryTheory.Iso
+end CategoryTheory.TwoSquare

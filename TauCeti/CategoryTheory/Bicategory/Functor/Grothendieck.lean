@@ -102,26 +102,37 @@ lemma fiberBaseChange_naturality {c d : A} (u : c ⟶ d) (G : C.obj c ⥤ C.obj 
       F.isoMapOfCommSq (CommSq.mk ((ιNatTransOfEq u G h).naturality φ.as)).toLoc :=
   rfl
 
+/-- The transport arrows over `𝟙 c` are identities: this is `Grothendieck.ιNatTransOfEq_id` at `x`,
+in the locally discrete bicategory. -/
+lemma _root_.CategoryTheory.Grothendieck.ιNatTransOfEq_id_app_toLoc (c : A)
+    (h : (C.map (𝟙 c)).toFunctor = 𝟭 (C.obj c)) (x : C.obj c) :
+    ((ιNatTransOfEq (𝟙 c) (𝟭 (C.obj c)) h).app x).toLoc = 𝟙 _ :=
+  congrArg (fun α ↦ (α.app x).toLoc) (ιNatTransOfEq_id c h)
+
 /-- Base change along `𝟙 c` is the canonical transformation to the pullback along `𝟭`, by the unit
 comparisons of `F`. -/
 def fiberBaseChangeId (c : A) (h : (C.map (𝟙 c)).toFunctor = 𝟭 (C.obj c)) :
     F.fiberBaseChange (𝟙 c) (𝟭 (C.obj c)) h ≅ pullbackIdInv ((ι C c).toPseudofunctor.comp F) :=
-  StrongTrans.isoMk (fun x ↦ F.mapId' ((ιNatTransOfEq (𝟙 c) (𝟭 (C.obj c)) h).app x.as).toLoc rfl)
+  StrongTrans.isoMk (fun x ↦ F.mapId' ((ιNatTransOfEq (𝟙 c) (𝟭 (C.obj c)) h).app x.as).toLoc
+      (ιNatTransOfEq_id_app_toLoc c h x.as))
     (fun φ ↦ (F.isoMapOfCommSq_hom_whiskerRight_mapId'
-      (CommSq.mk ((ιNatTransOfEq (𝟙 c) (𝟭 (C.obj c)) h).naturality φ.as)).toLoc rfl rfl).symm)
+      (CommSq.mk ((ιNatTransOfEq (𝟙 c) (𝟭 (C.obj c)) h).naturality φ.as)).toLoc
+      (ιNatTransOfEq_id_app_toLoc c h _) (ιNatTransOfEq_id_app_toLoc c h _)).symm)
 
 @[simp]
 lemma fiberBaseChangeId_hom_as_app (c : A) (h : (C.map (𝟙 c)).toFunctor = 𝟭 (C.obj c))
     (x : LocallyDiscrete (C.obj c)) :
     (F.fiberBaseChangeId c h).hom.as.app x =
-      (F.mapId' ((ιNatTransOfEq (𝟙 c) (𝟭 (C.obj c)) h).app x.as).toLoc rfl).hom :=
+      (F.mapId' ((ιNatTransOfEq (𝟙 c) (𝟭 (C.obj c)) h).app x.as).toLoc
+        (ιNatTransOfEq_id_app_toLoc c h x.as)).hom :=
   (rfl)
 
 @[simp]
 lemma fiberBaseChangeId_inv_as_app (c : A) (h : (C.map (𝟙 c)).toFunctor = 𝟭 (C.obj c))
     (x : LocallyDiscrete (C.obj c)) :
     (F.fiberBaseChangeId c h).inv.as.app x =
-      (F.mapId' ((ιNatTransOfEq (𝟙 c) (𝟭 (C.obj c)) h).app x.as).toLoc rfl).inv :=
+      (F.mapId' ((ιNatTransOfEq (𝟙 c) (𝟭 (C.obj c)) h).app x.as).toLoc
+        (ιNatTransOfEq_id_app_toLoc c h x.as)).inv :=
   (rfl)
 
 section Comp
@@ -214,7 +225,8 @@ lemma fiberBaseChangeComp_left_unitality {c d : A} (u : c ⟶ d) (G : C.obj c �
   -- The components of `fiberBaseChange` are values of `F`, by definition, so the left unit law of
   -- `F` is applied as a term.
   exact (Category.assoc _ _ _).trans
-    (congrArg (_ ≫ ·) (F.mapComp'_hom_comp_mapId'_hom_whiskerRight _ rfl _))
+    (congrArg (_ ≫ ·) (F.mapComp'_hom_comp_mapId'_hom_whiskerRight _
+      (ιNatTransOfEq_id_app_toLoc c h₀ x.as) _))
 
 /-- **Right unit law of base change.** Splitting off base change along `𝟙 d` after base change
 along `u`, and then removing it with the unit isomorphism, is the identity. -/
@@ -227,7 +239,8 @@ lemma fiberBaseChangeComp_right_unitality {c d : A} (u : c ⟶ d) (G : C.obj c �
   rw [fiberBaseChangeComp_hom_as_app, fiberBaseChangeId_hom_as_app]
   -- As above, the right unit law of `F` is applied as a term.
   exact (Category.assoc _ _ _).trans
-    ((congrArg (_ ≫ ·) (F.mapComp'_hom_comp_whiskerLeft_mapId'_hom _ rfl _)).trans
+    ((congrArg (_ ≫ ·) (F.mapComp'_hom_comp_whiskerLeft_mapId'_hom _
+      (ιNatTransOfEq_id_app_toLoc d h₀ (G.obj x.as)) _)).trans
       (ρ_ _).hom_inv_id)
 
 end Bicategory
