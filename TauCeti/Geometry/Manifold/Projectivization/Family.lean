@@ -203,11 +203,30 @@ theorem isManifold_coefficientChartedSpace (N : ℕ) (d : ι → ℕ) (r : ℕ�
 
 attribute [local instance] isManifold_coefficientChartedSpace
 
+/-- Monomial coordinates are smooth of every order on the full coefficient space. -/
+theorem contMDiff_coefficientEquiv (N : ℕ) (d : ι → ℕ) {r : ℕ∞ω} :
+    ContMDiff 𝓘(ℂ, CoefficientModel N d) 𝓘(ℂ, CoefficientModel N d) r (coefficientEquiv N d) :=
+  (coefficientEquiv N d).toHomeomorph.contMDiff_pullbackChartedSpace
+
+/-- Reconstructing the polynomial system from its monomial coordinates is smooth of every order. -/
+theorem contMDiff_coefficientEquiv_symm (N : ℕ) (d : ι → ℕ) {r : ℕ∞ω} :
+    ContMDiff 𝓘(ℂ, CoefficientModel N d) 𝓘(ℂ, CoefficientModel N d) r
+      (coefficientEquiv N d).symm :=
+  (coefficientEquiv N d).toHomeomorph.contMDiff_symm_pullbackChartedSpace
+
+omit [FiniteDimensional ℂ P] [J.Boundaryless] [IsManifold J ω B] in
+/-- A family of polynomial systems is `C^r` exactly when its monomial coordinates are `C^r`. -/
+theorem contMDiff_coefficientChartedSpace_iff {r : ℕ∞ω}
+    {c : B → ∀ k, homogeneousSubmodule (Fin N) ℂ (d k)} :
+    ContMDiff J 𝓘(ℂ, CoefficientModel N d) r c ↔
+      ContMDiff J 𝓘(ℂ, CoefficientModel N d) r (coefficientEquiv N d ∘ c) :=
+  (coefficientEquiv N d).toHomeomorph.contMDiff_pullbackChartedSpace_right_iff
+
 /-- The inclusion of the full-rank open set is holomorphic in monomial coordinates. -/
 theorem contMDiff_coefficientEquiv_comp_subtypeVal (N : ℕ) (d : ι → ℕ) :
     ContMDiff 𝓘(ℂ, CoefficientModel N d) 𝓘(ℂ, CoefficientModel N d) ω
       (coefficientEquiv N d ∘ (Subtype.val : fullRankParameters N d → _)) :=
-  (coefficientEquiv N d).toHomeomorph.contMDiff_pullbackChartedSpace.comp contMDiff_subtypeVal
+  (contMDiff_coefficientEquiv N d).comp contMDiff_subtypeVal
 
 /-- The universal incidence projection over the full-rank parameter locus is a
 holomorphic submersion. -/

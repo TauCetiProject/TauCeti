@@ -282,6 +282,22 @@ theorem mem_fullRankParameters_iff
     mem_complexProjectiveIncidence]
   grind
 
+/-- A system has full rank exactly when its cone Jacobian is surjective at every
+nonzero common zero of the equations. -/
+theorem mem_fullRankParameters_iff_forall_ne_zero
+    {p : ∀ k, homogeneousSubmodule (Fin N) ℂ (d k)} :
+    p ∈ fullRankParameters N d ↔ ∀ v : Fin N → ℂ, v ≠ 0 →
+      (∀ k, eval v (p k : MvPolynomial (Fin N) ℂ) = 0) →
+        (jacobiMatrixAt (fun k ↦ (p k : MvPolynomial (Fin N) ℂ)) v).mulVec.Surjective := by
+  rw [← SetLike.mem_coe, coe_fullRankParameters, Set.mem_compl_iff]
+  constructor
+  · intro h v hv hz
+    exact not_not.mp fun hS ↦ h ⟨(p, Projectivization.mk ℂ v hv),
+      (mk_mem_complexProjectiveBadRankLocus_iff p v hv).2 ⟨hz, hS⟩, rfl⟩
+  · rintro h ⟨⟨c, L⟩, hL, rfl⟩
+    rw [← L.mk_rep, mk_mem_complexProjectiveBadRankLocus_iff] at hL
+    exact hL.2 (h _ L.rep_ne_zero hL.1)
+
 end ComplexProjectiveFamily
 
 /-- **Full rank is an open condition on the equations.** The families `c` of homogeneous
@@ -291,15 +307,9 @@ theorem isOpen_setOfPred_forall_mulVec_surjective_jacobiMatrixAt (d : ι → ℕ
     IsOpen {c : ∀ i, homogeneousSubmodule (Fin N) ℂ (d i) | ∀ v : Fin N → ℂ, v ≠ 0 →
       (∀ i, eval v (c i : MvPolynomial (Fin N) ℂ) = 0) →
         (jacobiMatrixAt (fun i ↦ (c i : MvPolynomial (Fin N) ℂ)) v).mulVec.Surjective} := by
-  convert (isClosed_image_fst_complexProjectiveBadRankLocus (N := N) d).isOpen_compl using 1
+  convert (ComplexProjectiveFamily.fullRankParameters N d).isOpen using 1
   ext c
-  simp only [Set.mem_ofPred_eq, Set.mem_compl_iff, Set.mem_image, not_exists, not_and]
-  refine ⟨fun h ⟨c', L⟩ hL hc ↦ ?_, fun h v hv hz ↦ not_not.mp fun hS ↦
-    h (c, Projectivization.mk ℂ v hv) ((mk_mem_complexProjectiveBadRankLocus_iff c v hv).2
-      ⟨hz, hS⟩) rfl⟩
-  obtain rfl : c' = c := hc
-  rw [← L.mk_rep, mk_mem_complexProjectiveBadRankLocus_iff] at hL
-  exact hL.2 (h _ L.rep_ne_zero hL.1)
+  exact ComplexProjectiveFamily.mem_fullRankParameters_iff_forall_ne_zero.symm
 
 /-! ### The affine part of a zero locus -/
 
