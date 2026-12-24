@@ -10,8 +10,11 @@ public import Mathlib.Data.Nat.Choose.Multinomial
 public import Mathlib.InformationTheory.KullbackLeibler.Basic
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import TauCeti.Probability.Process.EmpiricalMeasure
+import TauCeti.Analysis.SpecialFunctions.Exp.FiniteProduct
+import TauCeti.Analysis.SpecialFunctions.Log.ENNRealLog.Basic
 import TauCeti.Data.Nat.Choose.Multinomial
 import TauCeti.InformationTheory.KullbackLeibler.Finite
+import TauCeti.MeasureTheory.Measure.AbsolutelyContinuous
 
 /-!
 # The method of types
@@ -74,48 +77,6 @@ theorem pi_setOf_empiricalMeasureOfFintype_eq [DecidableEq α] (μ : Measure α)
   rw [sum_filter_card_filter_prod_eq (fun a ↦ μ {a})]
   simp only [hsum, ↓reduceIte]
 
-omit [MeasurableSpace α] [MeasurableSingletonClass α] in
-/-- On a finite type, a product of powers `∏ a, m a ^ c a` with `m a > 0` wherever `c a ≠ 0` is
-the same product for the frequencies `c a / N` times `exp (-N D)`, where `D` is the sum of
-`(c a / N) * log ((c a / N) / m a)`. -/
-private theorem prod_pow_eq_mul_exp (m : α → ℝ) (c : α → ℕ) {N : ℕ} (hN : N ≠ 0)
-    (hm : ∀ a, c a ≠ 0 → 0 < m a) :
-    ∏ a, m a ^ c a = (∏ a, ((c a : ℝ) / N) ^ c a) *
-      Real.exp (-(N * ∑ a, (c a : ℝ) / N * Real.log ((c a : ℝ) / N / m a))) := by
-  have hN' : (N : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hN
-  rw [mul_sum, ← sum_neg_distrib, Real.exp_sum, ← prod_mul_distrib]
-  refine prod_congr rfl fun a _ ↦ ?_
-  rcases eq_or_ne (c a) 0 with hc | hc
-  · simp [hc]
-  have hr : 0 < (c a : ℝ) / N / m a := div_pos (div_pos (Nat.cast_pos.2 (Nat.pos_of_ne_zero hc))
-    (Nat.cast_pos.2 (Nat.pos_of_ne_zero hN))) (hm a hc)
-  rw [← mul_assoc, mul_div_cancel₀ _ hN', ← mul_neg, ← Real.log_inv, Real.exp_natCast_mul,
-    Real.exp_log (inv_pos.2 hr), ← mul_pow]
-  congr 1
-  have : (c a : ℝ) / N ≠ 0 := by positivity
-  field_simp
-
-/-- The bounds of the method of types for `p = F * exp (-(N * D))` with `F ∈ [exp (-L), 1]`,
-`N ≥ 0` and `p ≤ 1`, in the extended reals and for the divergence `ENNReal.ofReal D`. -/
-private theorem log_bounds_of_eq_mul_exp {p F D L N : ℝ} (hN : 0 ≤ N) (hF0 : 0 < F)
-    (hF1 : F ≤ 1) (hFL : -L ≤ Real.log F) (hp1 : p ≤ 1) (hp : p = F * Real.exp (-(N * D))) :
-    ENNReal.log (ENNReal.ofReal p) ≤ -(N : EReal) * (ENNReal.ofReal D : EReal) ∧
-      -(N : EReal) * (ENNReal.ofReal D : EReal) - (L : EReal) ≤
-        ENNReal.log (ENNReal.ofReal p) := by
-  have hp0 : 0 < p := hp ▸ mul_pos hF0 (Real.exp_pos _)
-  have hlog : Real.log p = Real.log F - N * D := by
-    rw [hp, Real.log_mul hF0.ne' (Real.exp_pos _).ne', Real.log_exp]
-    ring
-  have hlp : Real.log p ≤ 0 := Real.log_nonpos hp0.le hp1
-  have hlF : Real.log F ≤ 0 := Real.log_nonpos hF0.le hF1
-  rw [ENNReal.log_ofReal_of_pos hp0, EReal.coe_ennreal_ofReal, ← EReal.coe_neg,
-    ← EReal.coe_mul, ← EReal.coe_sub, EReal.coe_le_coe_iff, EReal.coe_le_coe_iff]
-  rcases le_total D 0 with h | h
-  · rw [max_eq_right h]
-    constructor <;> nlinarith [mul_nonneg hN (neg_nonneg.2 h)]
-  · rw [max_eq_left h]
-    constructor <;> linarith
-
 /-- The absolutely continuous case of the method of types: if `μ` charges every letter with a
 nonzero count, the probability of the type class is `F * exp (-(n + 1) D)` with
 `F ∈ [(n + 2) ^ (-|α|), 1]` and `klDiv ν μ = ENNReal.ofReal D`. -/
@@ -130,14 +91,11 @@ private theorem exists_eq_mul_exp_of_ac (μ ν : Measure α)
   classical
   set N := n + 1
   have hνμ : ν ≪ μ := by
-    refine Measure.AbsolutelyContinuous.mk fun s _ hs ↦ ?_
-    rw [← Set.Finite.coe_toFinset (Set.toFinite s), ← sum_measure_singleton]
-    refine Finset.sum_eq_zero fun a ha ↦ ?_
-    have hca : c a = 0 := by_contra fun h ↦ hac a h
-      (measure_mono_null (Set.singleton_subset_iff.2 ((Set.toFinite s).mem_toFinset.1 ha)) hs)
+    refine TauCeti.absolutelyContinuous_of_forall_singleton_eq_zero fun a ha ↦ ?_
+    have hca : c a = 0 := by_contra fun h ↦ hac a h ha
     simp [hν, hca]
   have hνr (a : α) : ν.real {a} = c a / N := by
-    simp [Measure.real, hν, div_eq_inv_mul, ENNReal.toReal_inv]
+    simp [measureReal_def, hν, div_eq_inv_mul, ENNReal.toReal_inv]
   set G := Nat.multinomial univ c * ∏ a, c a ^ c a
   have hG : 0 < G := Nat.mul_pos (Nat.multinomial_pos _ _)
     (prod_pos fun a _ ↦ Nat.pow_self_pos)
@@ -165,7 +123,7 @@ private theorem exists_eq_mul_exp_of_ac (μ ν : Measure α)
         (ENNReal.prod_ne_top fun a _ ↦ ENNReal.pow_ne_top (measure_ne_top _ _)))]
     congr 1
     simp only [ENNReal.toReal_mul, ENNReal.toReal_natCast, ENNReal.toReal_prod,
-      ENNReal.toReal_pow, Measure.real]
+      ENNReal.toReal_pow, measureReal_def]
     rw [prod_pow_eq_mul_exp _ c (Nat.succ_ne_zero n) fun a h ↦ ENNReal.toReal_pos (hac a h)
       (measure_ne_top _ _), ← mul_assoc]
     congr 1
@@ -218,7 +176,7 @@ theorem log_measure_empiricalMeasure_eq (μ : Measure α) [IsProbabilityMeasure 
   have hP1 : P ≤ 1 := prob_le_one
   rw [hP, hPF] at hP1 ⊢
   rw [hkl]
-  exact log_bounds_of_eq_mul_exp (by positivity) hF0 hF1 hFL
+  exact TauCeti.ENNReal.log_bounds_of_eq_mul_exp (by positivity) hF0 hF1 hFL
     (ENNReal.ofReal_le_one.1 hP1) rfl
 
 end TauCeti.Probability

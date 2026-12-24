@@ -502,7 +502,7 @@ theorem empiricalMeasureOfFintype_eq_iff [MeasurableSingletonClass α] [Decidabl
   · have h1 := congrArg (fun P : ProbabilityMeasure α ↦ (P : Measure α) {a}) h
     simp only [empiricalMeasureOfFintype_singleton] at h1
     exact_mod_cast (ENNReal.mul_right_inj (by simp) (by simp)).1 h1
-  · simpa [Multiset.count_map, Finset.card, Finset.filter_val, eq_comm] using h a
+  · simpa [Multiset.count_map, Finset.card_def, Finset.filter_val, eq_comm] using h a
 
 end FinitePopulation
 

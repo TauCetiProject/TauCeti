@@ -13,6 +13,7 @@ public import Mathlib.SetTheory.Cardinal.Finite
 import Mathlib.Data.Nat.Choose.Factorization
 import Mathlib.RingTheory.MvPolynomial.Basic
 import TauCeti.Algebra.BigOperators.Finset.Fiber.Basic
+import TauCeti.Algebra.Order.Antidiag.Pi
 import TauCeti.Data.Nat.Factorial.Basic
 import TauCeti.Data.Fintype.Fiber
 
@@ -48,10 +49,10 @@ import TauCeti.Data.Fintype.Fiber
   `centralBinom n * multinomial(m)²` of closed lattice paths with `mⱼ` steps each way along the
   `j`-th axis.
 * Among count vectors with a given total, `l ↦ multinomial s l * ∏ i, k i ^ l i` is largest at
-  `l = k` (`Nat.multinomial_mul_prod_pow_le`): the type class of a count vector is the most likely
-  one under its own empirical law, the key step of the method of types. Hence this term is at
-  least `(∑ i, k i) ^ (∑ i, k i)` divided by the number `(∑ i, k i + 1) ^ card ι` of count
-  vectors (`Nat.pow_le_mul_multinomial_mul_prod_pow`).
+  `l = k` (`Nat.multinomial_mul_prod_pow_le`). For a positive total this says that the type
+  class of a count vector is most likely under its own empirical law. The maximal term is at
+  least `(∑ i, k i) ^ (∑ i, k i)` divided by `(∑ i, k i + 1) ^ card ι`, an upper bound on the
+  number of vectors with that total (`Nat.pow_le_mul_multinomial_mul_prod_pow`).
 -/
 
 public section
@@ -189,8 +190,8 @@ theorem multinomial_univ_comp_fst {ι κ : Type*} [Fintype ι] [Fintype κ] (f :
 
 
 /-- **The most likely type class.** If two count vectors `k` and `l` on `s` have the same total,
-then `multinomial s l * ∏ i ∈ s, k i ^ l i ≤ multinomial s k * ∏ i ∈ s, k i ^ k i`. Divided by
-`(∑ i ∈ s, k i) ^ (∑ i ∈ s, k i)`, the two sides are the probabilities that `∑ i ∈ s, k i`
+then `multinomial s l * ∏ i ∈ s, k i ^ l i ≤ multinomial s k * ∏ i ∈ s, k i ^ k i`.
+When `N = ∑ i ∈ s, k i` is positive, dividing by `N ^ N` gives the probabilities that `N`
 independent letters with law `k i / ∑ j ∈ s, k j` have count vector `l` and `k`: the type class
 of a count vector is the most likely one under its own empirical law. -/
 theorem multinomial_mul_prod_pow_le {ι : Type*} (s : Finset ι) {k l : ι → ℕ}
@@ -220,12 +221,8 @@ theorem pow_le_mul_multinomial_mul_prod_pow {ι : Type*} [Fintype ι] (k : ι �
       (∑ i, k i + 1) ^ Fintype.card ι * (multinomial univ k * ∏ i, k i ^ k i) := by
   classical
   have hcard : #((univ : Finset ι).piAntidiag (∑ i, k i)) ≤ (∑ i, k i + 1) ^ Fintype.card ι := by
-    calc #((univ : Finset ι).piAntidiag (∑ i, k i))
-        ≤ #(Fintype.piFinset fun _ : ι ↦ Finset.range (∑ i, k i + 1)) := by
-          refine card_le_card fun l hl ↦ Fintype.mem_piFinset.2 fun i ↦ mem_range.2 ?_
-          rw [← (mem_piAntidiag.1 hl).1, Nat.lt_succ_iff]
-          exact single_le_sum (fun _ _ ↦ zero_le _) (mem_univ i)
-      _ = (∑ i, k i + 1) ^ Fintype.card ι := by simp
+    exact (card_le_card (subset_biUnion_of_mem (piAntidiag univ) (self_mem_range_succ _))).trans
+      (card_biUnion_range_piAntidiag_le _)
   calc (∑ i, k i) ^ (∑ i, k i) = ∑ l ∈ univ.piAntidiag (∑ i, k i),
         multinomial univ l * ∏ i, k i ^ l i := sum_pow_eq_sum_piAntidiag _ _ _
     _ ≤ ∑ _l ∈ univ.piAntidiag (∑ i, k i), multinomial univ k * ∏ i, k i ^ k i :=

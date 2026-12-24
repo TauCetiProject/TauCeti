@@ -217,20 +217,15 @@ theorem succ_dvd_factorial_succ_div_factorial {N n : ℕ} (hn : n ≤ N) :
   rw [Nat.factorial_succ, mul_comm]
   exact mul_dvd_mul_left _ (Nat.factorial_dvd_factorial hn)
 
-/-- `m ^ l * m ! ≤ m ^ m * l !` for all natural numbers `m` and `l`: for `m ≤ l` the quotient
-`l ! / m !` is a product of `l - m` factors at least `m`, and for `l ≤ m` the quotient
-`m ! / l !` is a product of `m - l` factors at most `m`. This is the comparison of the type
-class of a count vector `k` with that of any other count vector under the law with frequencies
-proportional to `k`. -/
+/-- For fixed `m`, the ratio `m ^ l / l !` is maximal at `l = m`, expressed here without
+division. This coordinatewise inequality compares count vectors of the same positive total
+under the empirical law of the maximizing vector. -/
 theorem pow_mul_factorial_le_pow_mul_factorial (m l : ℕ) : m ^ l * m ! ≤ m ^ m * l ! := by
   rcases le_total m l with h | h
   · obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le h
     rw [pow_add, mul_assoc]
     refine Nat.mul_le_mul_left _ ?_
-    calc m ^ d * m ! ≤ m ! * (m + 1) ^ d := by
-          rw [mul_comm]
-          exact Nat.mul_le_mul_left _ (Nat.pow_le_pow_left (Nat.le_succ m) d)
-      _ ≤ (m + d)! := factorial_mul_pow_le_factorial
+    simpa [mul_comm] using Nat.factorial_mul_pow_sub_le_factorial (Nat.le_add_right m d)
   · obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le h
     have hm := factorial_mul_descFactorial (Nat.le_add_left d l)
     rw [Nat.add_sub_cancel] at hm
