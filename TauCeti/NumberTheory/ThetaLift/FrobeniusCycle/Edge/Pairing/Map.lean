@@ -93,7 +93,7 @@ theorem nearInverse_def [DecidableEq (Exponent N k n)] (u : Ed → GL H R)
         (Av * diagonal B.dualWeight)) * R'ᵀ := by
   unfold nearInverse; congr; exact Subsingleton.elim _ _
 
-/-- With `Av = 1` and a left inverse `R'` of `Q'`, `pairingMap` followed by `nearInverse` is
+/-- With `Av = 1` and a left inverse `R'` of `Q'`, `nearInverse` followed by `pairingMap` is
 scalar multiplication by the clearing scalar `c`. -/
 theorem pairingMap_mul_nearInverse_one [DecidableEq ι]
     (u : Ed → GL H R) {Q' : Matrix ((H × Ed) × Exponent N k n) ι R}

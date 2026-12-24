@@ -27,8 +27,10 @@ in a submodule `C` containing `allEdgesForms`, that it satisfies the averaging c
 `w ^ s` on `allEdgesForms`, and that every form `h` with `w ^ (s - 1) • h ∈ C` reduces into a
 residue subspace `S` of small dimension. Then few generators beyond the image of
 `B.pairingMap u Q' * Q` are needed to cover `c ^ 2 • ⊤`. With the determinant bound for origin
-functions this bounds the colength of the composite edge restriction by
-`3 * divisorConstant + θ * m` for each coordinate.
+functions this shows that, for every `m`, the image of
+`B.pairingMap u (edgeRestriction') * edgeRestriction` together with `p ^ m • ⊤` has colength
+dividing `p ^ l` for some `l ≤ (3 * divisorConstant + θ * m) * |V| * |Exp|`. Here `V` is the set of
+origins and `Exp` is the set of exponents of the forms.
 
 ## Main results
 
@@ -54,21 +56,6 @@ open scoped Kronecker Pointwise
 namespace TauCeti.FrobeniusCycle
 
 namespace EdgePairing
-
-/-- Functions on `X × ι` whose slices all lie in `S` form a space of dimension
-`card X * finrank S`. -/
-private theorem finrank_iInf_comap_funLeft_prodMk {K X ι : Type*} [Field K] [Fintype X]
-    [Finite ι] (S : Submodule K (ι → K)) :
-    finrank K ↥(⨅ x : X, S.comap (LinearMap.funLeft K K (Prod.mk x))) =
-      Fintype.card X * finrank K S := by
-  have h : (⨅ x : X, S.comap (LinearMap.funLeft K K (Prod.mk x))) =
-      (Submodule.pi Set.univ fun _ : X ↦ S).comap (LinearEquiv.curry K K X ι).toLinearMap := by
-    ext f
-    have hf (x : X) : LinearMap.funLeft K K (Prod.mk x) f = LinearEquiv.curry K K X ι f x := by
-      ext; simp [LinearMap.funLeft_apply]
-    simp [Submodule.mem_pi, hf]
-  rw [h, ((LinearEquiv.curry K K X ι).ofSubmodule' _).finrank_eq, Submodule.finrank_pi_univ]
-  simp
 
 section ColengthBound
 
@@ -142,7 +129,7 @@ theorem exists_finset_smul_top_le_range_pairingMap_mul_sup_span {r s : ℕ} {θ 
   have hcount : (Fintype.card V * Fintype.card (Exponent N k n) + t.card : ℝ) ≤
       Fintype.card V * ((parahoricSubgroup (twoBlockLabel (k := k) r) (maximalIdeal W)).index *
         finrank (ResidueField R) S) := by
-    rw [finrank_iInf_comap_funLeft_prodMk, hcard, Fintype.card_prod, mul_assoc] at ht_card
+    rw [Submodule.finrank_iInf_comap_funLeft_prodMk, hcard, Fintype.card_prod, mul_assoc] at ht_card
     exact_mod_cast ht_card
   linarith [mul_le_mul_of_nonneg_left hdim (Nat.cast_nonneg (Fintype.card V))]
 
@@ -188,13 +175,13 @@ theorem exists_colengthDvd_range_pairingMap_mul_edgeRestriction {r s c₀ : ℕ}
     T.exists_originFunctions_factorization_det_dvd_pow_divisorConstant n r src' g' hk hw_reg hcover'
   have hQ_all (v : V × Exponent N k n → R) (x : H × Ed) :
       (fun β ↦ (Q *ᵥ v) (x, β)) ∈ T.allEdgesForms k n r :=
-    T.apply_mem_allEdgesForms_of_mem_originFunctions n r src g hcover
-      (hrange ▸ LinearMap.mem_range_self Q.mulVecLin v) x
+    T.apply_mem_allEdgesForms_of_mem_originFunctions n r src g x (hcover (src x))
+      (hrange ▸ LinearMap.mem_range_self Q.mulVecLin v)
   have hQ'_all (i : V × Exponent N k n) (x : H × Ed) :
       (fun β ↦ Q' (x, β) i) ∈ T.allEdgesForms k n r := by
     have hcol : Q'.col i ∈ T.originFunctions n r src' g' :=
       hrange' ▸ Q'.col_mem_range_mulVecLin i
-    exact T.apply_mem_allEdgesForms_of_mem_originFunctions n r src' g' hcover' hcol x
+    exact T.apply_mem_allEdgesForms_of_mem_originFunctions n r src' g' x (hcover' (src' x)) hcol
   -- Obtain the extra generators `t` for the split inclusions `Q` and `Q'`.
   obtain ⟨t, ht_card, ht_span⟩ :=
     B.exists_finset_smul_top_le_range_pairingMap_mul_sup_span hw_nu hprec hAll hAv_mem hAv_pair

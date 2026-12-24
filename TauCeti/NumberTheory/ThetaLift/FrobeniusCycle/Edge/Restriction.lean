@@ -87,17 +87,17 @@ edge restriction. -/
         T.edgeRestriction n r src g *ᵥ u = T.w ^ j • v := by
   simp [originFunctions_def, Submonoid.mem_powers_iff]
 
-/-- If every right parahoric coset occurs at each origin, then every edge slice of an origin
-function lies in `allEdgesForms`.
+/-- If every right parahoric coset occurs at the origin of an edge `e`, then the slice at `e` of
+an origin function lies in `allEdgesForms`.
 
 Adapted from [lsernau/grh-lean](https://github.com/lsernau/grh-lean) at commit
 `72fead102f663d5c7a407964a13dc0cf9d977207` (Apache 2.0, Copyright 2026 Anthropic, PBC),
 `grh/src/New/UpperBound/ElementaryDivisors/Edges.lean`
 (`New.FrobeniusCycle.apply_mem_allEdgesForms`). -/
-theorem apply_mem_allEdgesForms_of_mem_originFunctions
-    (hcover : ∀ (x : X) (a : GL (Fin k) W), ∃ e, src e = x ∧
-      a * (g e)⁻¹ ∈ parahoricSubgroup (twoBlockLabel r) (maximalIdeal W))
-    {v : E × Exponent N k n → R} (hv : v ∈ T.originFunctions n r src g) (e : E) :
+theorem apply_mem_allEdgesForms_of_mem_originFunctions (e : E)
+    (hcover : ∀ a : GL (Fin k) W, ∃ e', src e' = src e ∧
+      a * (g e')⁻¹ ∈ parahoricSubgroup (twoBlockLabel r) (maximalIdeal W))
+    {v : E × Exponent N k n → R} (hv : v ∈ T.originFunctions n r src g) :
     (fun β ↦ v (e, β)) ∈ T.allEdgesForms k n r := by
   obtain ⟨j, u, hu⟩ := (T.mem_originFunctions_iff n r src g).mp hv
   refine T.mem_allEdgesForms_iff.mpr
@@ -106,7 +106,7 @@ theorem apply_mem_allEdgesForms_of_mem_originFunctions
     have h := congrFun hu (e, β)
     simpa only [edgeRestriction_mulVec_apply, Pi.smul_apply, smul_eq_mul, depthScaling_mulVec]
       using h.symm
-  · obtain ⟨e', he', hpar⟩ := hcover (src e) (a * g e)
+  · obtain ⟨e', he', hpar⟩ := hcover (a * g e)
     obtain ⟨A, hA⟩ := T.exists_depthScaling_mul_letterRep_eq (n := n) hpar
     have htr : T.depthScaling k n r * T.letterRep n (a * g e) =
         A * (T.depthScaling k n r * T.letterRep n (g e')) := by

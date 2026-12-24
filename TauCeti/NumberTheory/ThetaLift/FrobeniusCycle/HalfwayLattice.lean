@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ThetaLift.FrobeniusCycle.Forms
 import TauCeti.LinearAlgebra.Matrix.Diagonal
+import TauCeti.LinearAlgebra.Matrix.Divisibility
 import TauCeti.NumberTheory.ThetaLift.FrobeniusCycle.Root.Lemma
 import TauCeti.RingTheory.MvPolynomial.Rescale
 
@@ -88,33 +89,27 @@ theorem exists_depthScaling_mul_letterRep_eq {r : ℕ} {u : GL (Fin k) W}
   have := T.neZero
   classical
   let d : Fin k × ZMod N → R := fun x ↦ if T.IsDeep r x then T.w else 1
-  -- Step 1: check `d(j, s) ∣ d(i, s) * (g_s)_{i j}` for the parahoric element `u`.
-  have hdvd (s : ZMod N) (i j : Fin k) : d (j, s) ∣ d (i, s) * T.letterMatrix s u i j := by
+  -- Step 1: a parahoric letter matrix stays integral after conjugation by `diagonal d`.
+  have hdvd (s : ZMod N) (i j : Fin k) : d (j, s) ∣ T.letterMatrix s u i j * d (i, s) := by
     by_cases hj : T.IsDeep r (j, s)
     · by_cases hi : T.IsDeep r (i, s)
-      · simp only [d, ite_eq_left hi, ite_eq_left hj, dvd_mul_right]
-      · have hpar : T.isEven s = true ∧ twoBlockLabel r i < twoBlockLabel r j ∨
-            T.isEven s = false ∧ twoBlockLabel r j < twoBlockLabel r i := by
-          rw [isDeep_iff] at hi hj
-          cases hs : T.isEven s <;> simp only [hs, true_and, false_and, or_false, false_or,
-            Bool.false_eq_true, Bool.true_eq_false, not_lt, not_le] at hi hj
-          · exact Or.inr ⟨rfl, (twoBlockLabel_lt_iff r j i).mpr ⟨hj, hi⟩⟩
-          · exact Or.inl ⟨rfl, (twoBlockLabel_lt_iff r i j).mpr ⟨hi, hj⟩⟩
-        have hp : T.w ^ 2 ∣ T.letterMatrix s u i j := by
-          rw [T.w_sq]; exact T.p_dvd_letterMatrix_of_mem_parahoricSubgroup hu hpar
-        simp only [d, ite_eq_right hi, ite_eq_left hj, one_mul]
-        exact (dvd_pow_self T.w (by decide : 2 ≠ 0)).trans hp
+      · simp only [d, ite_eq_left hi, ite_eq_left hj, dvd_mul_left]
+      · have hw : T.w ∣ (T.p : R) := T.w_sq ▸ dvd_pow_self T.w two_ne_zero
+        simpa only [d, ite_eq_right hi, ite_eq_left hj, mul_one] using
+          hw.trans (T.p_dvd_letterMatrix_of_isDeep_of_not_isDeep hu hj hi)
     · simp only [d, ite_eq_right hj, one_dvd]
-  choose a ha using fun s i j ↦ exists_eq_mul_left_of_dvd (hdvd s i j)
   let D : Matrix (Fin k × ZMod N) (Fin k × ZMod N) R := diagonal d
-  let M : Matrix (Fin k × ZMod N) (Fin k × ZMod N) R := blockDiagonal fun s ↦ of (a s)
+  obtain ⟨C', hC'⟩ := (exists_diagonal_mul_eq_mul_diagonal_iff (a := d)
+    (v := (blockDiagonal fun s ↦ T.letterMatrix s u)ᵀ)).mpr fun ⟨j, s⟩ ⟨i, s'⟩ ↦ by
+      rw [transpose_apply, blockDiagonal_apply]
+      split_ifs with hs
+      · obtain rfl : s' = s := hs
+        exact hdvd s' i j
+      · rw [zero_mul]
+        exact dvd_zero _
+  let M := C'ᵀ
   have hDM : D * blockDiagonal (fun s ↦ T.letterMatrix s u) = M * D := by
-    ext ⟨i, s⟩ ⟨j, s'⟩
-    simp only [D, M, diagonal_mul, mul_diagonal, blockDiagonal_apply, of_apply]
-    split_ifs with hs
-    · subst hs
-      exact ha s i j
-    · rw [mul_zero, zero_mul]
+    simpa [D, M, transpose_mul] using (congrArg transpose hC').symm
   -- Step 2: `D` scales the coefficient at `γ` by `w ^ depth r γ`, so `D * B = M * D` gives
   -- `depthScaling * letterRep = A * depthScaling`.
   refine ⟨of fun α β ↦ (polynomialAction M (monomial β.val 1)).coeff α.val, ?_⟩
@@ -123,13 +118,14 @@ theorem exists_depthScaling_mul_letterRep_eq {r : ℕ} {u : GL (Fin k) W}
       polynomialAction M (polynomialAction D (monomial β.val 1)) := by
     rw [T.twistedAction_apply, ← AlgHom.comp_apply, ← polynomialAction_mul, hDM,
       polynomialAction_mul, AlgHom.comp_apply]
-  have hcoeff := congrArg (fun p ↦ p.coeff α.val) hmul
-  beta_reduce at hcoeff
-  rw [polynomialAction_diagonal, coeff_rescale, rescale_monomial, T.prod_ite_pow_eq_pow_depth,
-    T.prod_ite_pow_eq_pow_depth, ← smul_eq_mul (T.w ^ T.depth r β.val), ← smul_monomial, map_smul,
-    AddMonoidAlgebra.coeff_smul, smul_apply, smul_eq_mul] at hcoeff
-  rw [T.depthScaling_eq_diagonal, diagonal_mul, mul_diagonal, T.letterRep_apply, of_apply, hcoeff,
-    mul_comm]
+  have hscale (p : MvPolynomial (Fin k × ZMod N) R) (γ : Fin k × ZMod N →₀ ℕ) :
+      (polynomialAction D p).coeff γ = T.w ^ T.depth r γ * p.coeff γ := by
+    rw [polynomialAction_diagonal, coeff_rescale, T.prod_ite_pow_eq_pow_depth]
+  have hmono : polynomialAction D (monomial β.val 1) =
+      C (T.w ^ T.depth r β.val) * monomial β.val 1 := by
+    rw [polynomialAction_diagonal, rescale_monomial, T.prod_ite_pow_eq_pow_depth, C_mul_monomial]
+  rw [T.depthScaling_eq_diagonal, diagonal_mul, mul_diagonal, T.letterRep_apply, of_apply,
+    ← hscale, hmul, hmono, map_mul, algHom_C, algebraMap_eq, coeff_C_mul, mul_comm]
 
 /-- The submodule of forms in every halfway lattice. The witness `H` is the form before depth
 scaling, multiplied by a common power of `w` to clear denominators. -/

@@ -55,6 +55,8 @@ weights.
   `Submodule.prodEquiv`.
 * `Submodule.finrank_pi_univ`: the dimension of `Submodule.pi Set.univ p` is the sum of the
   dimensions of the submodules `p i`.
+* `Submodule.finrank_iInf_comap_funLeft_prodMk`: the functions on `X × ι` whose slices all lie in
+  a submodule `S` have dimension `card X * finrank S`.
 * `Submodule.span_image_map_pi_bot`: over a finite index type, the families vanishing on `J` with
   coefficients in `S` are spanned by the coordinatewise images under a ring map `R →+* S` of
   those with coefficients in `R`.
@@ -212,6 +214,23 @@ public theorem finrank_pi_univ {R ι : Type*} [Semiring R] [StrongRankCondition 
     [∀ i, Module.Free R (p i)] [∀ i, Module.Finite R (p i)] :
     Module.finrank R (pi Set.univ p) = ∑ i, Module.finrank R (p i) :=
   (piEquiv p).finrank_eq.trans (Module.finrank_pi_fintype R)
+
+/-- The functions on `X × ι` whose slices `fun i ↦ f (x, i)` all lie in `S` form a submodule of
+dimension `card X * finrank S`. -/
+public theorem finrank_iInf_comap_funLeft_prodMk {R M X ι : Type*} [Semiring R]
+    [StrongRankCondition R] [AddCommMonoid M] [Module R M] [Fintype X] (S : Submodule R (ι → M))
+    [Module.Free R S] :
+    Module.finrank R ↥(⨅ x : X, S.comap (LinearMap.funLeft R M (Prod.mk x))) =
+      Fintype.card X * Module.finrank R S := by
+  have h : (⨅ x : X, S.comap (LinearMap.funLeft R M (Prod.mk x))) =
+      (pi Set.univ fun _ : X ↦ S).comap (LinearEquiv.curry R M X ι).toLinearMap := by
+    ext f
+    have hf (x : X) : LinearMap.funLeft R M (Prod.mk x) f = LinearEquiv.curry R M X ι f x := by
+      ext; simp [LinearMap.funLeft_apply]
+    simp [mem_pi, hf]
+  rw [h, ((LinearEquiv.curry R M X ι).ofSubmodule' _).finrank_eq,
+    (piEquiv fun _ : X ↦ S).finrank_eq, Module.finrank, rank_fun_eq_lift_mul,
+    Cardinal.toNat_mul, Cardinal.toNat_natCast, Cardinal.toNat_lift, Module.finrank]
 
 /-- Disjoint index sets give disjoint submodules of the families vanishing outside them: a family
 vanishing outside `s` and outside `t`, for `s` and `t` disjoint, is zero. -/

@@ -609,15 +609,7 @@ private theorem twistedAction_X_mem_depthFiltration {r : ℕ} {g : GL (Fin k) W}
       | simp only [realDepthWeight_apply, hi, hj, ite_true, ite_false] at h; norm_num at h
   obtain ⟨hi, hj⟩ := hdeep
   apply hne
-  have hdiv := T.p_dvd_letterMatrix_of_mem_parahoricSubgroup hg (s := s) (i := j) (j := i) (by
-    cases hs : T.isEven s
-    · have hi' : (i : ℕ) < r := by simpa [hs] using hi
-      have hj' : r ≤ (j : ℕ) := by simpa [hs] using hj
-      exact Or.inr ⟨rfl, (twoBlockLabel_lt_iff r i j).mpr ⟨hi', hj'⟩⟩
-    · have hi' : r ≤ (i : ℕ) := by simpa [hs] using hi
-      have hj' : (j : ℕ) < r := by simpa [hs] using hj
-      exact Or.inl ⟨rfl, (twoBlockLabel_lt_iff r j i).mpr ⟨hj', hi'⟩⟩)
-  simpa [hp] using hdiv
+  simpa [hp] using T.p_dvd_letterMatrix_of_isDeep_of_not_isDeep hg hi hj
 
 /-- Over a coefficient ring where the cycle prime vanishes, a parahoric translate of a form
 supported at depth at least `d` is still supported at depth at least `d`. -/
