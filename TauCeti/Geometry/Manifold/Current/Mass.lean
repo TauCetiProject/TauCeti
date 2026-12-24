@@ -319,6 +319,17 @@ theorem localMass_add_le : localMass (T + S) U ≤ localMass T U + localMass S U
 /-- The mass of a sum is bounded by the sum of the masses. -/
 theorem mass_add_le : mass (T + S) ≤ mass T + mass S := localMass_add_le
 
+/-- The local mass of a finite sum of currents is at most the sum of the local masses. -/
+theorem localMass_sum_le {ι : Type*} (s : Finset ι) (T : ι → Current I M k) :
+    localMass (∑ i ∈ s, T i) U ≤ ∑ i ∈ s, localMass (T i) U :=
+  Finset.le_sum_of_subadditive (localMass · U) (localMass_zero U).le
+    (fun _ _ ↦ localMass_add_le) s T
+
+/-- The mass of a finite sum of currents is at most the sum of the masses. -/
+theorem mass_sum_le {ι : Type*} (s : Finset ι) (T : ι → Current I M k) :
+    mass (∑ i ∈ s, T i) ≤ ∑ i ∈ s, mass (T i) :=
+  localMass_sum_le s T
+
 /-- The sum of two currents of finite mass has finite mass. -/
 theorem mass_add_ne_top (hT : mass T ≠ ⊤) (hS : mass S ≠ ⊤) : mass (T + S) ≠ ⊤ :=
   ne_top_of_le_ne_top (ENNReal.add_ne_top.2 ⟨hT, hS⟩) mass_add_le
