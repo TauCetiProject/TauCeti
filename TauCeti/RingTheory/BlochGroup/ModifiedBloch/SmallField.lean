@@ -100,8 +100,7 @@ theorem zmultiples_cycleClass_of_zero_zmod_two :
   refine (eq_top_iff' _).2 fun w => ?_
   obtain ⟨n, hn⟩ := mem_zmultiples_iff.1
     (mem_zmultiples_mk_of_zero_zmod_two (equivKerBoundary (ZMod 2) w))
-  exact mem_zmultiples_iff.2
-    ⟨n, (equivKerBoundary (ZMod 2)).injective (Subtype.ext (by simp [hn]))⟩
+  exact mem_zmultiples_iff.2 ⟨n, coe_equivKerBoundary_inj.1 (by simp [hn])⟩
 
 /-- `ℤ/3 ≃+ B_new(𝔽₂)`, sending `1` to `[0]`. -/
 noncomputable def modifiedBlochGroupZModTwoEquiv : ZMod 3 ≃+ modifiedBlochGroup (ZMod 2) :=

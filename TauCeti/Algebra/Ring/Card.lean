@@ -33,8 +33,7 @@ Conversely, a ring without zero divisors and with at least four elements has a n
 whose square is not one (`TauCeti.exists_ne_zero_sq_ne_one_of_four_le_enatCard`), since only `1`
 and `-1` square to one. The rings `𝔽₂` and `𝔽₃` have no such element. In the other direction, every
 ring with an element outside `{0, 1, -1}` has at least four elements
-(`TauCeti.four_le_enatCard_of_ne_zero_of_ne_one_of_ne_neg_one`), and every nontrivial ring with an
-element outside `{0, 1}` has at least three (`TauCeti.three_le_enatCard_of_ne_zero_of_ne_one`).
+(`TauCeti.four_le_enatCard_of_ne_zero_of_ne_one_of_ne_neg_one`).
 
 A prime that does not divide `Nat.card R` of a nontrivial ring `R` is nonzero in `R`
 (`TauCeti.natCast_ne_zero_of_not_dvd_natCard`). In particular, `3 ≠ 0` in a ring whose order is
@@ -85,15 +84,6 @@ theorem isField_of_natCard_eq_four {A : Type*} [Ring A] (hA : Nat.card A = 4) {x
       simp [mul_sub, sub_mul]
   · rcases hmem y with rfl | rfl | rfl | rfl
     exacts [absurd rfl hy, ⟨1, mul_one 1⟩, hx.exists_right_inv, hx1.exists_right_inv]
-
-/-- If `0 ≠ 1` and there is an element outside `{0, 1}`, there are at least three elements. This is
-a converse of `ENat.exists_ne_ne_of_three_le` at `0` and `1`. -/
-theorem three_le_enatCard_of_ne_zero_of_ne_one {R : Type*} [Zero R] [One R] [NeZero (1 : R)]
-    {x : R} (hx0 : x ≠ 0) (hx1 : x ≠ 1) : 3 ≤ ENat.card R := by
-  classical
-  have h : ({0, 1, x} : Finset R).card = 3 :=
-    Finset.card_eq_three.2 ⟨0, 1, x, zero_ne_one, hx0.symm, hx1.symm, rfl⟩
-  exact_mod_cast h ▸ Finset.card_le_enatCard ({0, 1, x} : Finset R)
 
 /-- A ring with an element `x` outside `{0, 1, -1}` has at least four elements: `0, 1, x, x + 1`
 are distinct. In particular this is a converse of
