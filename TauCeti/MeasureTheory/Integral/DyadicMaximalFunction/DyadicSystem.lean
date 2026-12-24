@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.MeasureTheory.Covering.DyadicCubes.Basic
+public import TauCeti.MeasureTheory.Covering.DyadicCubes.Doubling
 public import TauCeti.MeasureTheory.Integral.Average
 public import TauCeti.MeasureTheory.Integral.UncenteredMaximalFunction
-public import TauCeti.MeasureTheory.Measure.Doubling
+import Mathlib.MeasureTheory.Function.Piecewise
 
 /-!
 # The dyadic maximal function of a dyadic system and the uncentred maximal function
@@ -25,6 +25,8 @@ system need.
 ## Main results
 
 * `TauCeti.DyadicSystem.dyadicMaximalFunction`: the dyadic maximal function `M_𝒟 f`.
+* `TauCeti.DyadicSystem.setLIntegral_cube_le_measure_mul_dyadicMaximalFunction`: the integral of
+  `‖f‖ₑ` over a cube of finite measure containing `x` is at most its measure times `M_𝒟 f x`.
 * `TauCeti.DyadicSystem.dyadicMaximalFunction_mono_ae`,
   `TauCeti.DyadicSystem.dyadicMaximalFunction_congr_ae`: `M_𝒟 f x ≤ M_𝒟 g x` when `‖f‖ₑ ≤ ‖g‖ₑ`
   holds `ν`-almost everywhere, with equality when `‖f‖ₑ = ‖g‖ₑ` does.
@@ -33,8 +35,11 @@ system need.
 * `TauCeti.DyadicSystem.dyadicMaximalFunction_le_eLpNormEssSup`,
   `TauCeti.DyadicSystem.dyadicMaximalFunction_lt_top_of_eLpNorm_top_ne_top`: `M_𝒟 f x ≤ ‖f‖_∞`,
   and `M_𝒟 f x < ∞` when `f` has finite `L^∞` seminorm.
-* `TauCeti.IsDoubling.measure_ball_le_mul_measure_cube`: if `ν` is doubling with constant `D`, the
-  outer ball of a cube has at most `D (C₀ / c₀) ^ (log₂ D)` times the measure of the cube.
+* `TauCeti.DyadicSystem.dyadicMaximalFunction_const_le`,
+  `TauCeti.DyadicSystem.dyadicMaximalFunction_const_of_mem_cube`,
+  `TauCeti.DyadicSystem.dyadicMaximalFunction_const`: `M_𝒟 c ≤ ‖c‖ₑ` for a constant `c`, with
+  equality at every point of a cube of finite positive measure, and hence everywhere for an open
+  positive, locally finite measure.
 * `TauCeti.DyadicSystem.dyadicMaximalFunction_le_mul_uncenteredMaximalFunction`: if `ν` is
   doubling with constant `D`, then `M_𝒟 f x` is at most
   `D (C₀ / c₀) ^ (log₂ D) * M_u f x`, at every `x`.
@@ -74,14 +79,26 @@ theorem setLAverage_le_dyadicMaximalFunction (𝒟 : DyadicSystem X μ) (ν : Me
     ⨍⁻ y in 𝒟.cube k z, ‖f y‖ₑ ∂ν ≤ 𝒟.dyadicMaximalFunction ν f x :=
   le_iSup_of_le k (le_iSup_of_le z (le_iSup_of_le hx le_rfl))
 
-/-- Upper bound for `M_𝒟 f x`. -/
+/-- The integral of `‖f‖ₑ` over a cube of finite measure containing `x` is at most the measure of
+the cube times `M_𝒟 f x`. -/
+theorem setLIntegral_cube_le_measure_mul_dyadicMaximalFunction (𝒟 : DyadicSystem X μ)
+    (ν : Measure X) (f : X → F) {k : ℤ} {z : 𝒟.centers k} {x : X} (hν : ν (𝒟.cube k z) ≠ ∞)
+    (hx : x ∈ 𝒟.cube k z) :
+    ∫⁻ y in 𝒟.cube k z, ‖f y‖ₑ ∂ν ≤ ν (𝒟.cube k z) * 𝒟.dyadicMaximalFunction ν f x := by
+  rw [← measure_mul_setLAverage _ hν]
+  gcongr
+  exact 𝒟.setLAverage_le_dyadicMaximalFunction ν f hx
+
+/-- If the average of `‖f‖ₑ` over every cube containing `x` is at most `a`, then
+`M_𝒟 f x ≤ a`. -/
 theorem dyadicMaximalFunction_le (𝒟 : DyadicSystem X μ) (ν : Measure X) {f : X → F}
     {x : X} {a : ℝ≥0∞} (h : ∀ (k : ℤ) (z : 𝒟.centers k), x ∈ 𝒟.cube k z →
       ⨍⁻ y in 𝒟.cube k z, ‖f y‖ₑ ∂ν ≤ a) :
     𝒟.dyadicMaximalFunction ν f x ≤ a :=
   iSup_le fun k ↦ iSup_le fun z ↦ iSup_le (h k z)
 
-/-- Characterization of `t < M_𝒟 f x`. -/
+/-- `t < M_𝒟 f x` exactly when the average of `‖f‖ₑ` over some cube of `𝒟` containing `x`
+exceeds `t`. -/
 theorem lt_dyadicMaximalFunction_iff (𝒟 : DyadicSystem X μ) (ν : Measure X)
     {f : X → F} {x : X} {t : ℝ≥0∞} :
     t < 𝒟.dyadicMaximalFunction ν f x ↔
@@ -100,23 +117,19 @@ theorem dyadicMaximalFunction_eq_iSup_centerOf (𝒟 : DyadicSystem X μ) (ν : 
     exact le_iSup (fun k : ℤ ↦ ⨍⁻ y in 𝒟.cube k (𝒟.centerOf k x), ‖f y‖ₑ ∂ν) k
   · exact 𝒟.setLAverage_le_dyadicMaximalFunction ν f (𝒟.mem_cube_centerOf k x)
 
-/-- The dyadic maximal function is measurable: at each level it is constant on the cubes, which are
-countably many and measurable, and it is a countable supremum over the levels. No hypothesis on `f`
-is needed. -/
+/-- The dyadic maximal function `M_𝒟 f` is measurable, for every `f`, measurable or not. -/
 @[fun_prop]
 theorem measurable_dyadicMaximalFunction (𝒟 : DyadicSystem X μ) (ν : Measure X) (f : X → F) :
     Measurable (𝒟.dyadicMaximalFunction ν f) := by
   rw [show 𝒟.dyadicMaximalFunction ν f = _ from
     funext (𝒟.dyadicMaximalFunction_eq_iSup_centerOf ν f)]
-  refine .iSup fun k s _ ↦ ?_
+  -- The average over the level-`k` cube containing `x` is constant on each of the countably many
+  -- measurable cubes of level `k`.
+  refine .iSup fun k ↦ ?_
   have := (𝒟.countable_centers k).to_subtype
-  have h : (fun x ↦ ⨍⁻ y in 𝒟.cube k (𝒟.centerOf k x), ‖f y‖ₑ ∂ν) ⁻¹' s =
-      ⋃ (z : 𝒟.centers k) (_ : ⨍⁻ y in 𝒟.cube k z, ‖f y‖ₑ ∂ν ∈ s), 𝒟.cube k z := by
-    ext x
-    simp only [Set.mem_preimage, Set.mem_iUnion, exists_prop, 𝒟.mem_cube_iff_eq_centerOf,
-      exists_eq_right]
-  rw [h]
-  exact .iUnion fun z ↦ .iUnion fun _ ↦ 𝒟.measurableSet_cube k z
+  simp only [← partition_index]
+  exact (𝒟.partition k).measurable_piecewise (𝒟.measurableSet_cube k)
+    (f := fun z _ ↦ ⨍⁻ y in 𝒟.cube k z, ‖f y‖ₑ ∂ν) fun _ ↦ measurable_const
 
 /-- If `‖f‖ₑ ≤ ‖g‖ₑ` holds `ν`-almost everywhere, then `M_𝒟 f x ≤ M_𝒟 g x`. -/
 theorem dyadicMaximalFunction_mono_ae (𝒟 : DyadicSystem X μ) (ν : Measure X) {F' : Type*}
@@ -153,6 +166,42 @@ theorem dyadicMaximalFunction_lt_top_of_eLpNorm_top_ne_top [TopologicalSpace F]
   (𝒟.dyadicMaximalFunction_le_eLpNormEssSup ν f x).trans_lt
     (eLpNormEssSup_le_eLpNorm_top.trans_lt hf_top.lt_top)
 
+/-- The dyadic maximal function of a constant is at most its extended norm. No hypothesis on `ν` is
+needed. -/
+theorem dyadicMaximalFunction_const_le (𝒟 : DyadicSystem X μ) (ν : Measure X) (c : F) (x : X) :
+    𝒟.dyadicMaximalFunction ν (fun _ ↦ c) x ≤ ‖c‖ₑ :=
+  (𝒟.dyadicMaximalFunction_le_eLpNormEssSup ν _ x).trans
+    (eLpNormEssSup_le_of_ae_eNorm_bound (.of_forall fun _ ↦ le_rfl))
+
+/-- The dyadic maximal function of a constant is its extended norm at every point of a cube whose
+measure is neither `0` nor `∞`. -/
+theorem dyadicMaximalFunction_const_of_mem_cube (𝒟 : DyadicSystem X μ) {k : ℤ}
+    {z : 𝒟.centers k} {x : X} (hx : x ∈ 𝒟.cube k z) (h0 : ν (𝒟.cube k z) ≠ 0)
+    (htop : ν (𝒟.cube k z) ≠ ∞) (c : F) :
+    𝒟.dyadicMaximalFunction ν (fun _ ↦ c) x = ‖c‖ₑ :=
+  le_antisymm (𝒟.dyadicMaximalFunction_const_le ν c x) <|
+    (setLAverage_const h0 htop ‖c‖ₑ).ge.trans (𝒟.setLAverage_le_dyadicMaximalFunction ν _ hx)
+
+/-- The dyadic maximal function of a constant is its extended norm for any open positive, locally
+finite measure, as for the uncentred maximal function
+(`TauCeti.uncenteredMaximalFunction_const`). -/
+@[simp]
+theorem dyadicMaximalFunction_const (𝒟 : DyadicSystem X μ) (ν : Measure X) [ν.IsOpenPosMeasure]
+    [IsLocallyFiniteMeasure ν] (c : F) (x : X) :
+    𝒟.dyadicMaximalFunction ν (fun _ ↦ c) x = ‖c‖ₑ := by
+  -- The cubes containing `x` shrink to `x`, so one of them has finite measure.
+  obtain ⟨r, hr, hfin⟩ := (ν.finiteAt_nhds x).exists_mem_basis nhds_basis_ball
+  have hC : 0 < 2 * 𝒟.C₀ := mul_pos two_pos 𝒟.C₀_pos
+  obtain ⟨n, hn⟩ := exists_pow_lt_of_lt_one (div_pos hr hC) 𝒟.δ_lt_one
+  rw [lt_div_iff₀ hC, ← zpow_natCast] at hn
+  have hx := 𝒟.mem_cube_centerOf n x
+  have hsub : 𝒟.cube n (𝒟.centerOf n x) ⊆ ball x r :=
+    (𝒟.cube_subset_ball n _).trans <| ball_subset_ball' <| by
+      linarith [mem_ball'.1 (𝒟.cube_subset_ball n _ hx)]
+  refine 𝒟.dyadicMaximalFunction_const_of_mem_cube hx ?_ (measure_ne_top_of_subset hsub hfin.ne) c
+  exact ((measure_ball_pos ν _ (mul_pos 𝒟.c₀_pos (𝒟.δ_zpow_pos n))).trans_le
+    (measure_mono (𝒟.ball_subset_cube n _))).ne'
+
 /-- `M_𝒟` is positively homogeneous: `M_𝒟 (c • f) x = ‖c‖ₑ * M_𝒟 f x`. -/
 @[simp]
 theorem dyadicMaximalFunction_const_smul {𝕜 : Type*} [NNNorm 𝕜] [SMul 𝕜 F]
@@ -179,19 +228,6 @@ theorem dyadicMaximalFunction_add_le {G : Type*} [TopologicalSpace G] [ESeminorm
   𝒟.dyadicMaximalFunction_le ν fun _ _ hx ↦ (laverage_enorm_add_le hf.restrict).trans <|
     add_le_add (𝒟.setLAverage_le_dyadicMaximalFunction ν f hx)
       (𝒟.setLAverage_le_dyadicMaximalFunction ν g hx)
-
-/-- **A cube and its outer ball have comparable measure.** If `ν` is doubling with constant `D`,
-the ball `B(z, C₀ δ ^ k)` around a cube of level `k` with centre `z` has at most
-`D (C₀ / c₀) ^ (log₂ D)` times the measure of the cube. -/
-theorem _root_.TauCeti.IsDoubling.measure_ball_le_mul_measure_cube {D : ℝ≥0}
-    (hD : IsDoubling ν D) (𝒟 : DyadicSystem X μ) (k : ℤ) (z : 𝒟.centers k) :
-    ν (ball z.val (𝒟.C₀ * 𝒟.δ ^ k)) ≤
-      ENNReal.ofReal ((D : ℝ) * (𝒟.C₀ / 𝒟.c₀) ^ Real.logb 2 D) * ν (𝒟.cube k z) := by
-  have hδk : 0 < 𝒟.δ ^ k := 𝒟.δ_zpow_pos k
-  have h := hD.measure_ball_le_mul_div_rpow_logb_mul z.val (mul_pos 𝒟.c₀_pos hδk)
-    (mul_le_mul_of_nonneg_right 𝒟.c₀_le_C₀ hδk.le)
-  rw [mul_div_mul_right _ _ hδk.ne'] at h
-  exact h.trans (by gcongr; exact 𝒟.ball_subset_cube k z)
 
 /-- **Comparison with the uncentred maximal function.** Let `𝒟` be a dyadic system on a
 pseudometric measurable space and `ν` a measure that is doubling with constant `D`. Then at every
