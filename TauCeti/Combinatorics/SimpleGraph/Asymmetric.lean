@@ -11,6 +11,8 @@ public import Mathlib.Combinatorics.SimpleGraph.Maps
 public import Mathlib.Data.Finset.Sym
 public import Mathlib.GroupTheory.Perm.Support.Finset.Basic
 import TauCeti.Algebra.BigOperators.Perm
+import TauCeti.Data.Finset.Image
+import TauCeti.GroupTheory.Perm.Sym2
 
 /-!
 # Almost all labelled graphs are asymmetric
@@ -65,9 +67,8 @@ private theorem card_invariant_mul_two_pow_le (σ : Perm V) {Q : Finset (Sym2 V)
   set τ := Sym2.map σ
   have hτ : Function.Injective τ := Sym2.map.injective σ.injective
   have hinv {G : SimpleGraph V} (hG : ∀ x y, G.Adj (σ x) (σ y) ↔ G.Adj x y) (e : Sym2 V) :
-      τ e ∈ G.edgeSet ↔ e ∈ G.edgeSet := by
-    induction e using Sym2.ind with
-    | _ x y => simpa [τ] using hG x y
+      τ e ∈ G.edgeSet ↔ e ∈ G.edgeSet :=
+    Iso.map_mem_edgeSet_iff (⟨σ, hG _ _⟩ : G ≃g G)
   let f : SimpleGraph V × Finset (Sym2 V) → SimpleGraph V := fun p ↦
     (p.1 \ fromEdgeSet ↑(Q.image τ)) ⊔ fromEdgeSet ↑(p.2.image τ)
   have hmem (p : SimpleGraph V × Finset (Sym2 V)) (hp : p.2 ⊆ Q) (e : Sym2 V) :
@@ -106,73 +107,6 @@ private theorem card_invariant_mul_two_pow_le (σ : Perm V) {Q : Finset (Sym2 V)
     exact this
   · exact iff_of_false (fun h ↦ hq (hGS.2 h)) fun h ↦ hq (hGS'.2 h)
 
-/-- A permutation moving `m` points moves at least `m (n - 3) / 2` pairs of distinct vertices:
-the pairs `s(x, y)` with `σ x ≠ x` and `y ∉ {x, σ x, σ⁻¹ x}`. -/
-private theorem card_supportFinset_mul_le_card_moved (σ : Perm V) :
-    #σ.supportFinset * (Fintype.card V - 3) ≤
-      2 * #{e : Sym2 V | ¬e.IsDiag ∧ Sym2.map σ e ≠ e} := by
-  set O := σ.supportFinset.sigma fun x ↦ ({y | y ≠ x ∧ y ≠ σ x ∧ σ y ≠ x} : Finset V)
-  have hO : #σ.supportFinset * (Fintype.card V - 3) ≤ #O := by
-    rw [card_sigma, ← smul_eq_mul, ← sum_const]
-    refine sum_le_sum fun x _ ↦ ?_
-    have h3 : #({x, σ x, σ.symm x} : Finset V) ≤ 3 := card_le_three
-    have hsub : univ \ {x, σ x, σ.symm x} ⊆ ({y | y ≠ x ∧ y ≠ σ x ∧ σ y ≠ x} : Finset V) := by
-      intro y hy
-      simp only [Finset.mem_sdiff, mem_univ, mem_insert, mem_singleton, true_and, not_or] at hy
-      simp only [mem_filter, mem_univ, true_and]
-      exact ⟨hy.1, hy.2.1, fun h ↦ hy.2.2 (by rw [← h, symm_apply_apply])⟩
-    have := card_le_card_sdiff_add_card (s := univ) (t := {x, σ x, σ.symm x})
-    rw [card_univ] at this
-    have := card_le_card hsub
-    omega
-  refine hO.trans ((card_le_mul_card_image (f := fun p : (_ : V) × V ↦ s(p.1, p.2)) O 2 ?_).trans
-    (Nat.mul_le_mul_left 2 (card_le_card ?_)))
-  · intro a _
-    induction a using Sym2.ind with
-    | _ u v =>
-      refine (card_le_card (t := {⟨u, v⟩, ⟨v, u⟩}) ?_).trans card_le_two
-      rintro ⟨x, y⟩ h
-      simp only [mem_filter, Sym2.eq_iff] at h
-      rcases h.2 with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> simp
-  · intro e he
-    obtain ⟨⟨x, y⟩, hxy, rfl⟩ := mem_image.1 he
-    simp only [O, mem_sigma, Perm.mem_supportFinset_iff, mem_filter, mem_univ, true_and] at hxy
-    simp only [mem_filter, mem_univ, true_and, Sym2.mk_isDiag_iff, Sym2.map_mk, ne_eq,
-      Sym2.eq_iff, not_or, not_and]
-    exact ⟨Ne.symm hxy.2.1, fun h ↦ absurd h hxy.1, fun h ↦ absurd h (Ne.symm hxy.2.2.1)⟩
-
-/-- A permutation moving `m` points has a set `Q` of at least `m (n - 3) / 6` pairs of distinct
-vertices disjoint from its image: a maximal such set covers, together with its images under `σ`
-and `σ⁻¹`, all moved pairs of distinct vertices. -/
-private theorem exists_disjoint_image_map (σ : Perm V) :
-    ∃ Q : Finset (Sym2 V), (∀ e ∈ Q, ¬e.IsDiag) ∧ Disjoint Q (Q.image (Sym2.map σ)) ∧
-      #σ.supportFinset * (Fintype.card V - 3) ≤ 6 * #Q := by
-  set τ := Sym2.map σ
-  set C := (univ : Finset (Finset (Sym2 V))).filter
-    fun Q ↦ (∀ e ∈ Q, ¬e.IsDiag) ∧ Disjoint Q (Q.image τ)
-  obtain ⟨Q, hQC, hmax⟩ := C.exists_max_image card ⟨∅, by simp [C]⟩
-  simp only [C, mem_filter, mem_univ, true_and] at hQC hmax
-  refine ⟨Q, hQC.1, hQC.2, (card_supportFinset_mul_le_card_moved σ).trans ?_⟩
-  have hcov : ({e : Sym2 V | ¬e.IsDiag ∧ Sym2.map σ e ≠ e} : Finset _) ⊆
-      Q ∪ Q.image τ ∪ Q.image (Sym2.map σ.symm) := by
-    intro e he
-    simp only [mem_filter, mem_univ, true_and] at he
-    by_contra h
-    simp only [mem_union, not_or] at h
-    obtain ⟨⟨heQ, heτ⟩, heτ'⟩ := h
-    have hτe : τ e ∉ Q := fun h' ↦ heτ' (mem_image.2 ⟨τ e, h', by simp [τ, Sym2.map_map]⟩)
-    have := hmax (insert e Q) ⟨fun e' he' ↦ ?_, ?_⟩
-    · rw [card_insert_of_notMem heQ] at this
-      omega
-    · rcases mem_insert.1 he' with rfl | he'
-      exacts [he.1, hQC.1 e' he']
-    · simp only [image_insert, disjoint_insert_left, disjoint_insert_right, mem_insert, not_or]
-      exact ⟨⟨he.2, hτe⟩, heτ, hQC.2⟩
-  have := (card_le_card hcov).trans ((card_union_le _ _).trans
-    (add_le_add (card_union_le _ _) card_image_le))
-  have := (card_image_le (s := Q) (f := τ))
-  omega
-
 open scoped Classical in
 /-- The graphs for which a permutation `σ` moving `m` of the `n` vertices is an automorphism make
 up at most a fraction `2 ^ (-m (n - 3) / 6)` of all graphs on `V`. For `n ≤ 3` the bound is the
@@ -181,7 +115,14 @@ theorem card_filter_forall_adj_apply_le (σ : Perm V) :
     (#{G : SimpleGraph V | ∀ x y, G.Adj (σ x) (σ y) ↔ G.Adj x y} : ℝ) ≤
       Fintype.card (SimpleGraph V) *
         ((2 : ℝ) ^ (-(6 : ℝ)⁻¹)) ^ (#σ.supportFinset * (Fintype.card V - 3)) := by
-  obtain ⟨Q, hQ, hdisj, hM⟩ := exists_disjoint_image_map σ
+  let S : Finset (Sym2 V) := {e | ¬e.IsDiag ∧ Sym2.map σ e ≠ e}
+  obtain ⟨Q, hsub, hdisj, hcard⟩ := S.exists_subset_disjoint_image
+    (Sym2.map.injective σ.injective).injOn fun _ he ↦ (mem_filter.1 he).2.2
+  have hQ : ∀ e ∈ Q, ¬e.IsDiag := fun _ he ↦ (mem_filter.1 (hsub he)).2.1
+  have hM : #σ.supportFinset * (Fintype.card V - 3) ≤ 6 * #Q := by
+    have := σ.card_supportFinset_mul_le_card_moved_sym2
+    unfold S at hcard
+    omega
   have h : ((#{G : SimpleGraph V | ∀ x y, G.Adj (σ x) (σ y) ↔ G.Adj x y} * 2 ^ #Q : ℕ) : ℝ) ≤
       Fintype.card (SimpleGraph V) := by exact_mod_cast card_invariant_mul_two_pow_le σ hQ hdisj
   set r : ℝ := (2 : ℝ) ^ (-(6 : ℝ)⁻¹)
@@ -215,7 +156,7 @@ theorem card_filter_exists_iso_ne_one_le :
     obtain ⟨φ, hφ⟩ := (mem_filter.1 hG).2
     refine mem_biUnion.2 ⟨φ.toEquiv, mem_erase.2 ⟨fun h ↦ hφ ?_, mem_univ _⟩,
       mem_filter.2 ⟨mem_univ _, fun x y ↦ φ.map_rel_iff⟩⟩
-    exact RelIso.ext fun v ↦ by simpa using congrArg (· v) h
+    exact RelIso.toEquiv_injective h
   calc (#{G : SimpleGraph V | ∃ φ : G ≃g G, φ ≠ 1} : ℝ)
       ≤ ∑ σ ∈ univ.erase (1 : Perm V),
           (#{G : SimpleGraph V | ∀ x y, G.Adj (σ x) (σ y) ↔ G.Adj x y} : ℝ) := by
@@ -257,10 +198,7 @@ theorem tendsto_card_nontrivialAut_div_card :
   rw [Fintype.card_fin] at h
   refine (div_le_iff₀' hcard).2 (h.trans (mul_le_mul_of_nonneg_left ?_ hcard.le))
   gcongr
-  calc (1 + n * r ^ (n - 3)) ^ n ≤ Real.exp (n * r ^ (n - 3)) ^ n := by
-        gcongr
-        rw [add_comm]
-        exact Real.add_one_le_exp _
-    _ = Real.exp (n * (n * r ^ (n - 3))) := by rw [← Real.exp_natCast_mul]
+  simpa using Real.prod_one_add_le_exp_sum (univ : Finset (Fin n))
+    (f := fun _ ↦ (n : ℝ) * r ^ (n - 3)) fun _ ↦ by positivity
 
 end SimpleGraph
