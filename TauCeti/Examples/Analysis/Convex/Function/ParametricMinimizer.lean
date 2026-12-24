@@ -61,6 +61,7 @@ noncomputable def quadFamily (p : ℝ × ℝ) : ℝ := 3 * p.2 ^ 2 / 2 - 2 * p.1
 noncomputable def quadDeriv (l v : ℝ) : StrongDual ℝ ℝ := (3 * v - 2 * l) • 1
 
 /-- The value of `quadFamily` at `(l, v)`. -/
+@[simp]
 theorem quadFamily_apply (l v : ℝ) : quadFamily (l, v) = 3 * v ^ 2 / 2 - 2 * l * v := (rfl)
 
 /-- The functional `quadDeriv l v` sends `h` to `(3 * v - 2 * l) * h`. -/
