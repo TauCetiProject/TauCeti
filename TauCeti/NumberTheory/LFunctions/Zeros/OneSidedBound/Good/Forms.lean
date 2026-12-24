@@ -39,11 +39,11 @@ their theta lifts.
   stable under `∏_w GL_n(𝔽_w)`.
 * `TauCeti.OneSidedBound.AdmissibleData.mem_goodForms_iff`: for characters injective on the
   relevant roots of unity, a form is good exactly when `e₀` fixes it.
-* `TauCeti.OneSidedBound.AdmissibleData.piTensor_mul_goodIdempotent_eq_zero`: a pure tensor one
-  of whose factors is a hyperplane character sum `∑_h χ⁻¹(det h) h` with `χ ^ q₂ = 1` multiplies
-  `e₀` to zero.
+* `TauCeti.OneSidedBound.AdmissibleData.piTensor_mul_goodIdempotent_eq_zero`: for `T w` injective
+  on the relevant roots of unity, a pure tensor one of whose factors is a hyperplane character sum
+  `∑_h χ⁻¹(det h) h` with `χ ^ q₂(22 e) = 1` multiplies `e₀` to zero.
 * `TauCeti.OneSidedBound.AdmissibleData.asAlgebraHom_piTensor_apply_eq_zero_of_mem_goodForms`:
-  such a pure tensor annihilates the good forms.
+  under the same hypotheses, such a pure tensor annihilates the good forms.
 
 ## Attribution
 
@@ -206,8 +206,7 @@ theorem principalRep_apply_mem_goodForms
 
 /-- **Hyperplane sums annihilate the good forms of `D`.** Under the hypotheses of
 `TauCeti.OneSidedBound.AdmissibleData.piTensor_mul_goodIdempotent_eq_zero`, a pure tensor `⊗_v y v`
-one of whose factors is a hyperplane character sum acts as zero on every good form: the good
-projection has already removed that component. -/
+one of whose factors is a hyperplane character sum acts as zero on every good form. -/
 theorem asAlgebraHom_piTensor_apply_eq_zero_of_mem_goodForms
     {T : ∀ w : D.auxiliaryPrimePlaces,
       MulChar (AlgebraicClosure (ResidueField (w.val.adicCompletionIntegers E))) ℂ}
@@ -230,10 +229,9 @@ theorem asAlgebraHom_piTensor_apply_eq_zero_of_mem_goodForms
     {F : V.principalForms μ e (fun w : D.auxiliaryPrimePlaces ↦ w.val)}
     (hF : F ∈ D.goodForms V μ e T) :
     (V.principalRep μ e (D.residuePi_auxiliaryPrimePlaces_surjective ι)).asAlgebraHom
-      (MonoidAlgebra.piTensor y) F = 0 := by
-  rw [goodForms_def] at hF
-  obtain ⟨F', rfl⟩ := hF
-  rw [← mul_apply_eq_comp, ← map_mul,
-    D.piTensor_mul_goodIdempotent_eq_zero T hT hχ hl hy, map_zero, LinearMap.zero_apply]
+      (MonoidAlgebra.piTensor y) F = 0 :=
+  FramedHermitianSpace.asAlgebraHom_piTensor_apply_eq_zero_of_mem_goodForms (V := V) (μ := μ)
+    (e := e) (w := fun w : D.auxiliaryPrimePlaces ↦ w.val)
+    (hsurj := D.residuePi_auxiliaryPrimePlaces_surjective ι) hT hχ hl hy hF
 
 end TauCeti.OneSidedBound.AdmissibleData
