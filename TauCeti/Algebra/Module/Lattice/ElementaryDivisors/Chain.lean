@@ -10,7 +10,7 @@ public import TauCeti.Algebra.Module.Lattice.ElementaryDivisors
 public import TauCeti.Algebra.Order.BigOperators.Majorization
 import TauCeti.Algebra.Order.BigOperators.Majorization.RobinHood
 import TauCeti.Data.Fin.PartialProd
-import TauCeti.Data.Fintype.Fiber
+import TauCeti.Data.Fintype.Fiber.Basic
 
 /-!
 # Chains of lattices with bounded elementary divisors

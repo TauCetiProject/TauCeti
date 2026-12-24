@@ -9,7 +9,7 @@ public import Mathlib.LinearAlgebra.Basis.Flag
 public import Mathlib.LinearAlgebra.Charpoly.Basic
 
 import Mathlib.LinearAlgebra.Eigenspace.Charpoly
-import TauCeti.Data.Fintype.Fiber
+import TauCeti.Data.Fintype.Fiber.Basic
 import TauCeti.LinearAlgebra.Basis.Triangular
 import TauCeti.LinearAlgebra.Charpoly.Eigenline
 import TauCeti.LinearAlgebra.Charpoly.Triangular

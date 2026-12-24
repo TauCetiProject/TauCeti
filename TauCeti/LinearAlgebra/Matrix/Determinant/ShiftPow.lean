@@ -10,7 +10,7 @@ public import Mathlib.LinearAlgebra.Vandermonde
 import Mathlib.RingTheory.Polynomial.HilbertPoly
 import TauCeti.Algebra.Polynomial.Degree.Operations
 import TauCeti.Data.Fin.Basic
-import TauCeti.Data.Fintype.Fiber
+import TauCeti.Data.Fintype.Fiber.Basic
 import TauCeti.Data.Fintype.Fin
 import TauCeti.Data.Multiset.CountLE
 import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
