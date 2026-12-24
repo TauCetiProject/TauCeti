@@ -56,6 +56,8 @@ the places themselves.
 * `TauCeti.Divisor.principal_eq_zero_iff_mem_algebraicClosure`: `div z = 0` exactly when `z` is
   a constant, and `TauCeti.Divisor.principal_eq_zero_iff`: over an exact constant field, exactly
   when `z ∈ kˣ`.
+* `TauCeti.Divisor.natCard_ker_principalHom`: the functions with trivial divisor are one fewer
+  than the elements of the full constant field.
 * `TauCeti.Divisor.exists_units_algebraMap_mul_of_principal_eq`: over an exact constant field,
   two functions with the same divisor differ by a constant, and
   `TauCeti.Divisor.exists_units_algebraMap_mul_of_principal_eq_of_isAlgClosed`: likewise over an
@@ -186,6 +188,12 @@ theorem principal_zpow (hF : IsFunctionField k F) (z : Fˣ) (n : ℤ) :
     principal hF (z ^ n) = n • principal hF z := by
   rw [principal, ofMul_zpow, map_zsmul, principalHom_ofMul]
 
+/-- The principal-divisor homomorphism of the order system of the places of `F / k` is
+`TauCeti.Divisor.principalHom`. -/
+theorem orderSystem_principalDivisor (hF : IsFunctionField k F) :
+    (Place.orderSystem hF).principalDivisor = principalHom hF := by
+  rw [principalHom]
+
 /-- The principal divisor of a function is the principal divisor of the order system of the
 places of `F / k`. -/
 theorem principalDivisor_eq (hF : IsFunctionField k F) (z : Additive Fˣ) :
@@ -234,6 +242,24 @@ theorem principal_eq_zero_iff_mem_algebraicClosure (hF : IsFunctionField k F) (z
   have hP : (principal hF z).coeff P = 0 := by rw [h, WeilDivisor.coeff_zero]
   rw [coeff_principal] at hP
   exact P.mem_integers_iff_ord_nonneg.mpr hP.ge
+
+/-- **The functions with trivial divisor are the nonzero constants**: the kernel of
+`div : Fˣ → Div(F)` has one element fewer than the full constant field of `F`. -/
+theorem natCard_ker_principalHom (hF : IsFunctionField k F) :
+    Nat.card (principalHom hF).ker = Nat.card (algebraicClosure k F) - 1 := by
+  rw [← Nat.card_units]
+  exact Nat.card_congr
+    { toFun z := Units.mk0 ⟨((Additive.toMul (z : Additive Fˣ) : Fˣ) : F),
+          (principal_eq_zero_iff_mem_algebraicClosure hF _).mp <| by
+            rw [← principalHom_apply]
+            exact z.property⟩
+        (Units.ne_zero _ ∘ congrArg Subtype.val)
+      invFun u := ⟨Additive.ofMul (Units.map (algebraMap (algebraicClosure k F) F : _ →* F) u), by
+          rw [AddMonoidHom.mem_ker, principalHom_ofMul,
+            principal_eq_zero_iff_mem_algebraicClosure]
+          exact (u : algebraicClosure k F).property⟩
+      left_inv z := by ext; simp
+      right_inv u := by ext; simp }
 
 /-- **Stichtenoth, Definition 1.4.2**, over an exact constant field: `div z = 0` exactly when
 `z ∈ kˣ`.  This is where exactness of the constant field enters — over `ℝ ⊆ ℂ(x)` the function
