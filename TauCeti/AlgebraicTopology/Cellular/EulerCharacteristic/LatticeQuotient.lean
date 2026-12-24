@@ -98,6 +98,8 @@ instance instFiniteCWTypeQuotient : FiniteCWType (E ⧸ Λ) :=
 zero. -/
 @[simp]
 theorem eulerChar_quotient [Nontrivial E] : eulerChar (E ⧸ Λ) = 0 := by
+  -- The coset space `E ⧸ Λ` is by definition the quotient module `E ⧸ Λ.toIntSubmodule`, with the
+  -- same topology, so the homeomorphism from the orbit space applies to it.
   have : FiniteCWType (E ⧸ Λ.toIntSubmodule) := Λ.instFiniteCWTypeQuotient
   exact Λ.toIntSubmodule.orbitRelQuotientContinuousAddEquiv.toHomeomorph.eulerChar_eq.symm.trans
     Λ.toIntSubmodule.eulerChar_orbitRelQuotient

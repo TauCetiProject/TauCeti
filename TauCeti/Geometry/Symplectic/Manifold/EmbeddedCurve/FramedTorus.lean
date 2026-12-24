@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Algebra.Module.ZLattice.Quotient
 public import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.NormalFrame
-import TauCeti.Algebra.Module.ZLattice.Basic
 import TauCeti.Analysis.Complex.RiemannSurface.ComplexTorus.Uniformization
+import TauCeti.Analysis.SpecialFunctions.Elliptic.Period.Pair
 import TauCeti.AlgebraicTopology.Cellular.EulerCharacteristic.LatticeQuotient
 
 /-!
@@ -25,16 +25,20 @@ square-zero torus has both, and that no other curve does.
   of a smooth `J`-holomorphic embedding of some `ℂ ⧸ Λ`
   (`TauCeti.EmbeddedPseudoholomorphicCurve.genus_eq_one_iff_exists_range_eq`).
 * **Smooth normal frames.** The normal line of a smooth `J`-holomorphic embedding of `ℂ ⧸ Λ` has a
-  smooth nowhere vanishing section exactly when the torus has square zero
+  smooth nowhere vanishing section exactly when its normal Chern number vanishes
+  (`TauCeti.EmbeddedPseudoholomorphicCurve.`
+  `normalChernNumber_ofSmoothEmbedding_eq_zero_iff_exists_contMDiff_forall_ne_zero`), that is,
+  when `X` is closed, exactly when the torus has square zero
   (`TauCeti.EmbeddedPseudoholomorphicCurve.`
   `intersectionForm_ofSmoothEmbedding_self_eq_zero_iff_exists_contMDiff_forall_ne_zero`).
 * **Framed tori.** So a curve is a square-zero torus exactly when it is the image of such an
   embedding with a smooth normal frame
-  (`TauCeti.EmbeddedPseudoholomorphicCurve.genus_eq_one_and_self_eq_zero_iff_exists_framed`). In
+  (`TauCeti.EmbeddedPseudoholomorphicCurve.`
+  `genus_eq_one_and_intersectionForm_self_eq_zero_iff_exists_contMDiff_forall_ne_zero`). In
   terms of classes, a subset `S` is the image of a framed torus exactly when it is an embedded
   pseudoholomorphic image with `[S] · [S] = 0` and `⟨c₁(TX, J), [S]⟩ = 0`
-  (`TauCeti.isEmbeddedPseudoholomorphicImage_and_self_eq_zero_iff_exists_framed`). These are the
-  images that may carry a multiplicity above one in the count.
+  (`TauCeti.isEmbeddedPseudoholomorphicImage_and_self_eq_zero_and_firstChernClass_eq_zero_iff`).
+  These are the images that may carry a multiplicity above one in the count.
 
 ## References
 
@@ -55,12 +59,13 @@ namespace TauCeti
 
 open SmoothAlmostComplexStructure
 
-variable {E : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  {I : ModelWithCorners ℝ E E} [I.Boundaryless] {X : Type} [TopologicalSpace X] [T2Space X]
-  [ChartedSpace E X] [IsManifold I ∞ X] {J : SmoothAlmostComplexStructure I X}
+variable {E : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] {X : Type}
+  [TopologicalSpace X] [T2Space X]
 
-/-- The complex line `ℂ` is the model fibre of the normal bundle of a curve. -/
-local instance : Fact (finrank ℝ ℂ = 2 * finrank ℂ ℂ) := ⟨by simp⟩
+section Uniformization
+
+variable {H : Type} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
+  [ChartedSpace H X] [IsManifold I ∞ X] {J : SmoothAlmostComplexStructure I X}
 
 namespace EmbeddedPseudoholomorphicCurve
 
@@ -85,9 +90,59 @@ theorem genus_eq_one_iff_exists_range_eq :
     rw [← ((ofSmoothEmbedding f hf).reparam C hr).toHomeomorph.toHomotopyEquiv.genus_eq]
     exact Λ.genus_quotient
 
-variable [CompactSpace X]
+end EmbeddedPseudoholomorphicCurve
+
+end Uniformization
+
+variable {I : ModelWithCorners ℝ E E} [I.Boundaryless] [ChartedSpace E X] [IsManifold I ∞ X]
+  {J : SmoothAlmostComplexStructure I X}
+
+/-- The complex line `ℂ` is the model fibre of the normal bundle of a curve. -/
+local instance : Fact (finrank ℝ ℂ = 2 * finrank ℂ ℂ) := ⟨by simp⟩
+
+namespace EmbeddedPseudoholomorphicCurve
+
+variable (C : EmbeddedPseudoholomorphicCurve J)
 
 /-- **Smooth normal frames of embedded lattice tori.** Let `f : ℂ ⧸ Λ → X` be a smooth
+pseudoholomorphic embedding of a complex torus in an almost complex four-manifold. Its normal
+Chern number vanishes exactly when the normal line of `f`, with the complex structure `J_N` induced
+by `J`, has a smooth nowhere vanishing section. -/
+theorem normalChernNumber_ofSmoothEmbedding_eq_zero_iff_exists_contMDiff_forall_ne_zero
+    (hE : finrank ℝ E = 4) {Λ : AddSubgroup ℂ} [DiscreteTopology Λ]
+    [IsZLattice ℝ Λ.toIntSubmodule] (f : SmoothEmbedding 𝓘(ℝ, ℂ) I ∞ (ℂ ⧸ Λ) X)
+    (hf : IsPseudoholomorphic (ofComplexManifold ℂ (ℂ ⧸ Λ)) J f) :
+    letI := f.normalSpaceFiberBundle (n := ∞) (P := ℂ) (by simp) (by simp [hE])
+    letI := f.normalSpaceVectorBundle (n := ∞) (P := ℂ) (by simp) (by simp [hE])
+    let JN := f.normalComplexStructure (P := ℂ) (by simp) J (by simp [hE])
+      fun x ↦ SmoothEmbedding.mapsTo_tangentRange_of_isPseudoholomorphicAt (by simp)
+        (hf.isPseudoholomorphicAt x)
+    (ofSmoothEmbedding f hf).normalChernNumber hE = 0 ↔
+      ∃ e : Π x, JN.Fiber x, ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) ∞
+        (fun x ↦ TotalSpace.mk' ℂ x (e x)) ∧ ∀ x, e x ≠ 0 := by
+  let := f.normalSpaceFiberBundle (n := ∞) (P := ℂ) (by simp) (by simp [hE])
+  let := f.normalSpaceVectorBundle (n := ∞) (P := ℂ) (by simp) (by simp [hE])
+  intro JN
+  let := VectorBundle.restrictScalars ℝ ℂ ℂ JN.Fiber
+  have := f.contMDiffVectorBundle_normalComplexStructure (by simp) J ℂ (m := ∞) (by simp)
+    (show finrank ℝ ℂ = finrank ℝ E - finrank ℝ ℂ by simp [hE])
+    fun x ↦ SmoothEmbedding.mapsTo_tangentRange_of_isPseudoholomorphicAt (by simp)
+      (hf.isPseudoholomorphicAt x)
+  have : DiscreteTopology Λ.toIntSubmodule := ‹DiscreteTopology Λ›
+  -- The lattice is spanned by a real basis of `ℂ`, which cuts the torus open along a square.
+  obtain ⟨L, hL⟩ := Λ.toIntSubmodule.exists_periodPair_lattice_eq_of_isZLattice
+  have hb : (Submodule.span ℤ (range L.basis)).toAddSubgroup = Λ := by
+    rw [← L.lattice_eq_span_range_basis, hL, AddSubgroup.toIntSubmodule_toAddSubgroup]
+  rw [normalChernNumber_ofSmoothEmbedding f hf hE,
+    firstChernClass_eq_lineFirstChernClass (finrank_self ℂ)]
+  refine Iff.trans
+    (evalFundamentalClass_lineFirstChernClass_eq_zero_iff_exists_contMDiffSection_forall_ne_zero
+      (n := ⊤) (V := JN.Fiber) hb) ?_
+  exact ⟨fun ⟨e, he⟩ ↦ ⟨e, e.contMDiff, he⟩, fun ⟨e, he, h0⟩ ↦ ⟨⟨e, he⟩, h0⟩⟩
+
+variable [CompactSpace X]
+
+/-- **Smooth normal frames of embedded square-zero lattice tori.** Let `f : ℂ ⧸ Λ → X` be a smooth
 pseudoholomorphic embedding of a complex torus in a closed almost complex four-manifold, in the
 class `A`. For every orientation of `X`, `A · A = 0` exactly when the normal line of `f`, with the
 complex structure `J_N` induced by `J`, has a smooth nowhere vanishing section. -/
@@ -105,37 +160,16 @@ theorem intersectionForm_ofSmoothEmbedding_self_eq_zero_iff_exists_contMDiff_for
         (ofSmoothEmbedding f hf).homologyClass = 0 ↔
       ∃ e : Π x, JN.Fiber x, ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) ∞
         (fun x ↦ TotalSpace.mk' ℂ x (e x)) ∧ ∀ x, e x ≠ 0 := by
-  let := f.normalSpaceFiberBundle (n := ∞) (P := ℂ) (by simp) (by simp [hE])
-  let := f.normalSpaceVectorBundle (n := ∞) (P := ℂ) (by simp) (by simp [hE])
-  intro JN
-  let := VectorBundle.restrictScalars ℝ ℂ ℂ JN.Fiber
-  have := f.contMDiffVectorBundle_normalComplexStructure (by simp) J ℂ (m := ∞) (by simp)
-    (show finrank ℝ ℂ = finrank ℝ E - finrank ℝ ℂ by simp [hE])
-    fun x ↦ SmoothEmbedding.mapsTo_tangentRange_of_isPseudoholomorphicAt (by simp)
-      (hf.isPseudoholomorphicAt x)
-  have : DiscreteTopology Λ.toIntSubmodule := ‹DiscreteTopology Λ›
-  -- The lattice is spanned by a real basis of `ℂ`, which cuts the torus open along a square.
-  obtain ⟨b, hb⟩ : ∃ b : Basis (Fin 2) ℝ ℂ, (Submodule.span ℤ (range b)).toAddSubgroup = Λ := by
-    obtain ⟨ι, _, _, b, hb⟩ := ZLattice.exists_basis_span_eq ℝ Λ.toIntSubmodule
-    have hcard : Fintype.card ι = 2 := by
-      rw [← finrank_eq_card_basis b, Complex.finrank_real_complex]
-    refine ⟨b.reindex (Fintype.equivFinOfCardEq hcard), ?_⟩
-    rw [Basis.range_reindex, hb, AddSubgroup.toIntSubmodule_toAddSubgroup]
-  rw [intersectionForm_homologyClass_self_eq_zero_iff _ o hE,
-    normalChernNumber_ofSmoothEmbedding f hf hE, firstChernClass_eq_lineFirstChernClass
-      (finrank_self ℂ)]
-  refine Iff.trans
-    (evalFundamentalClass_lineFirstChernClass_eq_zero_iff_exists_contMDiffSection_forall_ne_zero
-      (n := ⊤) (V := JN.Fiber) hb) ?_
-  exact ⟨fun ⟨e, he⟩ ↦ ⟨e, e.contMDiff, he⟩, fun ⟨e, he, h0⟩ ↦ ⟨⟨e, he⟩, h0⟩⟩
+  rw [intersectionForm_homologyClass_self_eq_zero_iff _ o hE]
+  exact normalChernNumber_ofSmoothEmbedding_eq_zero_iff_exists_contMDiff_forall_ne_zero hE f hf
 
 /-- **Embedded square-zero tori are framed lattice tori.** An embedded pseudoholomorphic curve in a
 closed almost complex four-manifold has genus one and square zero, for some orientation of `X`,
 exactly when it is the image of a smooth pseudoholomorphic embedding `f` of a complex torus `ℂ ⧸ Λ`
 whose normal line, with the complex structure induced by `J`, has a smooth nowhere vanishing
 section. -/
-theorem genus_eq_one_and_self_eq_zero_iff_exists_framed (o : HomologicalOrientation X E 4)
-    (hE : finrank ℝ E = 4) :
+theorem genus_eq_one_and_intersectionForm_self_eq_zero_iff_exists_contMDiff_forall_ne_zero
+    (o : HomologicalOrientation X E 4) (hE : finrank ℝ E = 4) :
     (RiemannSurface.genus C.carrier = 1 ∧
       o.intersectionForm hE rfl C.homologyClass C.homologyClass = 0) ↔
     ∃ (Λ : AddSubgroup ℂ) (_ : DiscreteTopology Λ) (_ : IsZLattice ℝ Λ.toIntSubmodule)
@@ -169,8 +203,8 @@ four-manifold is an embedded pseudoholomorphic image with `[S] · [S] = 0`, for 
 `X`, and `⟨c₁(TX, J), [S]⟩ = 0` exactly when it is the image of a smooth pseudoholomorphic embedding
 of a complex torus `ℂ ⧸ Λ` whose normal line, with the complex structure induced by `J`, has a
 smooth nowhere vanishing section. -/
-theorem isEmbeddedPseudoholomorphicImage_and_self_eq_zero_iff_exists_framed [CompactSpace X]
-    (G' : Type) [NormedAddCommGroup G'] [NormedSpace ℂ G'] [FiniteDimensional ℂ G']
+theorem isEmbeddedPseudoholomorphicImage_and_self_eq_zero_and_firstChernClass_eq_zero_iff
+    [CompactSpace X] (G' : Type) [NormedAddCommGroup G'] [NormedSpace ℂ G'] [FiniteDimensional ℂ G']
     [Fact (finrank ℝ E = 2 * finrank ℂ G')] (o : HomologicalOrientation X E 4)
     (hE : finrank ℝ E = 4) (S : Set X) :
     (IsEmbeddedPseudoholomorphicImage J S ∧
@@ -193,13 +227,14 @@ theorem isEmbeddedPseudoholomorphicImage_and_self_eq_zero_iff_exists_framed [Com
   · rintro ⟨hS, h0, h1⟩
     obtain ⟨C, rfl⟩ := isEmbeddedPseudoholomorphicImage_iff.1 hS
     rw [embeddedCurveClass_range] at h0 h1
-    exact (C.genus_eq_one_and_self_eq_zero_iff_exists_framed o hE).1
-      ⟨(C.singularKronecker_firstChernClass_homologyClass_eq_zero_iff_genus_eq_one
+    exact (C.genus_eq_one_and_intersectionForm_self_eq_zero_iff_exists_contMDiff_forall_ne_zero
+      o hE).1 ⟨(C.singularKronecker_firstChernClass_homologyClass_eq_zero_iff_genus_eq_one
         G' o hE h0).1 h1, h0⟩
   · rintro ⟨Λ, _, _, f, hf, rfl, he⟩
     let D := EmbeddedPseudoholomorphicCurve.ofSmoothEmbedding f hf
-    obtain ⟨hg, h0⟩ := (D.genus_eq_one_and_self_eq_zero_iff_exists_framed o hE).2
-      ⟨Λ, ‹_›, ‹_›, f, hf, rfl, he⟩
+    obtain ⟨hg, h0⟩ :=
+      (D.genus_eq_one_and_intersectionForm_self_eq_zero_iff_exists_contMDiff_forall_ne_zero o hE).2
+        ⟨Λ, ‹_›, ‹_›, f, hf, rfl, he⟩
     have hD : embeddedCurveClass J (range f) = D.homologyClass := embeddedCurveClass_range D
     rw [hD]
     exact ⟨D.isEmbeddedPseudoholomorphicImage, h0,

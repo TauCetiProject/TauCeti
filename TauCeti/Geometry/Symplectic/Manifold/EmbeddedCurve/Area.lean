@@ -164,6 +164,12 @@ theorem toSmoothEmbedding_ofSmoothEmbedding {S : Type} [TopologicalSpace S] [T2S
     (ofSmoothEmbedding f hf).toSmoothEmbedding = f :=
   DFunLike.coe_injective (coe_toSmoothEmbedding _)
 
+/-- The curve of the smooth embedding underlying an embedded curve `C` is `C`. -/
+@[simp]
+theorem ofSmoothEmbedding_toSmoothEmbedding :
+    ofSmoothEmbedding C.toSmoothEmbedding C.isPseudoholomorphic_toSmoothEmbedding = C :=
+  (rfl)
+
 end SmoothEmbedding
 
 /-- **The area integral of an embedded curve is positive.** If the two-form `σ` tames `J`, the

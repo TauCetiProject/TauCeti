@@ -512,6 +512,9 @@ def Submodule.orbitRelQuotientDiffeomorphQuotient (n : ℕ∞ω) :
     haveI : DiscreteTopology L.toAddSubgroup := ‹DiscreteTopology L›
     AddAction.orbitRel.Quotient L E ≃ₘ^n⟮𝓘(𝕜, E), 𝓘(𝕜, E)⟯ (E ⧸ L.toAddSubgroup) :=
   haveI : DiscreteTopology L.toAddSubgroup := ‹DiscreteTopology L›
+  -- `orbitRelQuotientAddEquiv` lands in the quotient module `E ⧸ L`, which is by definition the
+  -- coset space `E ⧸ L.toAddSubgroup` with the same topology; `Submodule.Quotient.mk x` is the
+  -- coset of `x`.
   { toEquiv := L.orbitRelQuotientAddEquiv.toEquiv
     contMDiff_toFun :=
       ((TauCeti.isLocalDiffeomorph_addQuotientMk (G := L) (I := 𝓘(𝕜, E))
@@ -528,6 +531,7 @@ theorem Submodule.orbitRelQuotientDiffeomorphQuotient_mk (n : ℕ∞ω) (x : E) 
     haveI : DiscreteTopology L.toAddSubgroup := ‹DiscreteTopology L›
     L.orbitRelQuotientDiffeomorphQuotient (𝕜 := 𝕜) n
       (_root_.Quotient.mk (AddAction.orbitRel L E) x) = (x : E ⧸ L.toAddSubgroup) :=
+  -- The coset `(x : E ⧸ L.toAddSubgroup)` is `Submodule.Quotient.mk x` by definition.
   L.orbitRelQuotientAddEquiv_mk x
 
 @[simp]
@@ -535,6 +539,7 @@ theorem Submodule.orbitRelQuotientDiffeomorphQuotient_symm_mk (n : ℕ∞ω) (x 
     haveI : DiscreteTopology L.toAddSubgroup := ‹DiscreteTopology L›
     (L.orbitRelQuotientDiffeomorphQuotient (𝕜 := 𝕜) n).symm (x : E ⧸ L.toAddSubgroup) =
       _root_.Quotient.mk (AddAction.orbitRel L E) x :=
+  -- The coset `(x : E ⧸ L.toAddSubgroup)` is `Submodule.Quotient.mk x` by definition.
   L.orbitRelQuotientAddEquiv_symm_mk x
 
 section Differential
