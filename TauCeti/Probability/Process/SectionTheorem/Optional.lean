@@ -73,13 +73,13 @@ theorem Filtration.isSectionClass_isStoppingTime (ℱ : Filtration ι mΩ) :
   measurable _ hτ := hτ.measurable'
   bot_mem := isStoppingTime_const ℱ ⊥
   min_mem _ hσ _ hτ := hσ.min hτ
-  restrict_lt_mem σ hσ τ hτ := by
+  ite_lt_mem σ hσ τ hτ := by
     classical
     have hA : MeasurableSet[hσ.measurableSpace] {ω | σ ω < τ ω} := by
       simpa only [compl_ofPred, not_le] using (hτ.measurableSet_stopping_time_le hσ).compl
     exact hσ.piecewise_top hA
   iSup_mem _ hτ := .iSup hτ
-  restrict_mem τ hτ B hB := by
+  piecewise_top_mem τ hτ B hB := by
     classical
     rw [← ℱ.optional_eq_generateFrom_stochIco] at hB
     exact hτ.piecewise_top (hτ.measurableSet_snd_image_stochGraph_inter hB)
