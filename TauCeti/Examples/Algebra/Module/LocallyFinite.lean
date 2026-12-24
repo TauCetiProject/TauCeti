@@ -17,8 +17,9 @@ These examples check the behavior of `TauCeti.IsLocallyFinite` and
 
 * the Laurent polynomial ring `𝔽₃[U^{±1}]` over itself is not locally finite;
 * the zero module yields an empty direct-sum index type;
-* the toy module `𝔽₃[U]/(U - 1) × 𝔽₃[U]/(U - 2)` over `𝔽₃[U^{±1}]` is locally finite and has
-  two distinct maximal ideals lying over `(0) ⊂ 𝔽₃` in its support;
+* the toy module `𝔽₃[U]/(U - 1) × 𝔽₃[U]/(U - 2)` over `𝔽₃[U^{±1}]` is locally finite, has
+  supported maximal ideals precisely `(U - 1)` and `(U - 2)` lying over `(0) ⊂ 𝔽₃`, and its
+  localization at `(0)` splits as the product of the two localizations;
 * a simple module supported at a maximal ideal lying over `𝔪' ≠ 𝔪` has nontrivial localization
   there, but vanishes after localizing at `𝔪`.
 -/
@@ -52,68 +53,75 @@ example {A B : Type*} [CommRing A] [CommRing B] [Algebra A B] (𝔭 : Ideal A) [
   ⟨fun ⟨_, _, hnt⟩ ↦ not_subsingleton_iff_nontrivial.mpr hnt inferInstance⟩
 
 /-- Toy case: for `A = 𝔽₃`, `B = 𝔽₃[U^{±1}]`, and `M = B ⧸ (U - 1) × B ⧸ (U - 2)`, `M` is locally
-finite and its localization at `⊥` splits over the two distinct maximal ideals `(U - 1)` and
-`(U - 2)` lying over `⊥`. -/
+finite, its supported maximal ideals are precisely `(U - 1)` and `(U - 2)` (both lying over `⊥`),
+and `IsLocallyFinite.atPrimeEquivDirectSumOver` splits `LocalizedModule.AtPrime ⊥ M` as the
+product of its localizations at `(U - 1)` and `(U - 2)`. -/
 example :
     let B := LaurentPolynomial (ZMod 3)
     let ev₁ : B →+* ZMod 3 := LaurentPolynomial.eval₂ (RingHom.id (ZMod 3)) (1 : (ZMod 3)ˣ)
     let ev₂ : B →+* ZMod 3 := LaurentPolynomial.eval₂ (RingHom.id (ZMod 3)) (-1 : (ZMod 3)ˣ)
     let 𝔐₁ : Ideal B := RingHom.ker ev₁
     let 𝔐₂ : Ideal B := RingHom.ker ev₂
-    ∃ (_ : 𝔐₁.IsMaximal) (_ : 𝔐₂.IsMaximal),
+    let M := (B ⧸ 𝔐₁) × (B ⧸ 𝔐₂)
+    ∃ (_ : (⊥ : Ideal (ZMod 3)).IsPrime) (_ : 𝔐₁.IsMaximal) (_ : 𝔐₂.IsMaximal),
       𝔐₁ ≠ 𝔐₂ ∧
       𝔐₁.under (ZMod 3) = ⊥ ∧
       𝔐₂.under (ZMod 3) = ⊥ ∧
-      IsLocallyFinite B ((B ⧸ 𝔐₁) × (B ⧸ 𝔐₂)) ∧
-      Nontrivial (LocalizedModule.AtPrime 𝔐₁ ((B ⧸ 𝔐₁) × (B ⧸ 𝔐₂))) ∧
-      Nontrivial (LocalizedModule.AtPrime 𝔐₂ ((B ⧸ 𝔐₁) × (B ⧸ 𝔐₂))) := by
-  let B := LaurentPolynomial (ZMod 3)
-  let ev (u : (ZMod 3)ˣ) : B →+* ZMod 3 := LaurentPolynomial.eval₂ (RingHom.id (ZMod 3)) u
-  let 𝔐₁ : Ideal B := RingHom.ker (ev 1)
-  let 𝔐₂ : Ideal B := RingHom.ker (ev (-1))
-  have heval_C (u : (ZMod 3)ˣ) (c : ZMod 3) : ev u (LaurentPolynomial.C c) = c :=
-    LaurentPolynomial.eval₂_C (RingHom.id (ZMod 3)) u c
-  have heval_T (u : (ZMod 3)ˣ) : ev u (LaurentPolynomial.T 1) = (u : ZMod 3) := by
-    rw [show ev u (LaurentPolynomial.T 1) =
-      LaurentPolynomial.eval₂ (RingHom.id (ZMod 3)) u (LaurentPolynomial.T 1) from rfl,
-      LaurentPolynomial.eval₂_T, zpow_one]
-  have hsurj (u : (ZMod 3)ˣ) : Function.Surjective (ev u) := fun c ↦
-    ⟨LaurentPolynomial.C c, heval_C u c⟩
+      IsLocallyFinite B M ∧
+      (∀ (𝔐 : Ideal B) [𝔐.IsMaximal],
+        Nontrivial (LocalizedModule.AtPrime 𝔐 M) ↔ 𝔐 = 𝔐₁ ∨ 𝔐 = 𝔐₂) ∧
+      Nonempty (LocalizedModule.AtPrime (⊥ : Ideal (ZMod 3)) M ≃ₗ[ZMod 3]
+        LocalizedModule.AtPrime 𝔐₁ M × LocalizedModule.AtPrime 𝔐₂ M) := by
+  classical
   have : Fact (Nat.Prime 3) := ⟨Nat.prime_three⟩
-  have hmax (u : (ZMod 3)ˣ) : (RingHom.ker (ev u)).IsMaximal :=
-    Ideal.Quotient.maximal_of_isField _
-      ((RingHom.quotientKerEquivOfSurjective (hsurj u)).toMulEquiv.isField (Field.toIsField _))
-  have hunder (u : (ZMod 3)ˣ) : (RingHom.ker (ev u)).under (ZMod 3) = ⊥ := by
-    ext c
-    simp only [Ideal.mem_under, RingHom.mem_ker, Ideal.mem_bot,
-      show algebraMap (ZMod 3) B c = LaurentPolynomial.C c from rfl, heval_C]
+  extract_lets B ev₁ ev₂ 𝔐₁ 𝔐₂ M
+  let ev (u : (ZMod 3)ˣ) : B →+* ZMod 3 := LaurentPolynomial.eval₂ (RingHom.id (ZMod 3)) u
+  have heval_T u : ev u (.T 1) = u := by dsimp [ev]; rw [LaurentPolynomial.eval₂_T, zpow_one]
+  have hsurj u : Function.Surjective (ev u) := fun c ↦ ⟨.C c, LaurentPolynomial.eval₂_C _ u c⟩
+  have hmax u : (RingHom.ker (ev u)).IsMaximal := Ideal.Quotient.maximal_of_isField _
+    ((RingHom.quotientKerEquivOfSurjective (hsurj u)).toMulEquiv.isField (Field.toIsField _))
+  have hunder u : (RingHom.ker (ev u)).under (ZMod 3) = ⊥ := Ideal.ext fun c ↦
+    (congrArg (· = 0) (LaurentPolynomial.eval₂_C (RingHom.id (ZMod 3)) u c)).to_iff
   have hne : 𝔐₁ ≠ 𝔐₂ := fun h ↦ by
-    have hmem : LaurentPolynomial.T 1 - 1 ∈ 𝔐₁ := by
-      simp [𝔐₁, heval_T]
-    rw [h] at hmem
-    simp only [𝔐₂, RingHom.mem_ker, map_sub, map_one, heval_T, Units.val_neg, Units.val_one] at hmem
+    have h0 : ev (-1) (.T 1 - 1) = 0 := by
+      change _ ∈ 𝔐₂; rw [← h]; change ev 1 (.T 1 - 1) = 0; simp [heval_T]
+    simp only [map_sub, map_one, heval_T, Units.val_neg, Units.val_one] at h0
     have h3 : (3 : ZMod 3) = 0 := by simpa using ZMod.natCast_self 3
-    exact one_ne_zero (by calc (1 : ZMod 3) = 3 + (-1 - 1) := by ring
-      _ = 0 := by rw [h3, hmem, add_zero])
-  have hfin (u : (ZMod 3)ˣ) : Finite (B ⧸ RingHom.ker (ev u)) :=
-    Finite.of_equiv (ZMod 3) (RingHom.quotientKerEquivOfSurjective (hsurj u)).symm.toEquiv
-  have : 𝔐₁.IsMaximal ∧ 𝔐₂.IsMaximal ∧ Finite (B ⧸ 𝔐₁) ∧ Finite (B ⧸ 𝔐₂) :=
-    ⟨hmax 1, hmax (-1), hfin 1, hfin (-1)⟩
-  obtain ⟨hmax₁, hmax₂, hfin₁, hfin₂⟩ := this
-  have hnt (u : (ZMod 3)ˣ) (hu : (RingHom.ker (ev u)).IsMaximal) :
-      Nontrivial (LocalizedModule.AtPrime (RingHom.ker (ev u)) (B ⧸ RingHom.ker (ev u))) := by
-    refine ⟨⟨LocalizedModule.mk 1 1, 0, fun heq ↦ ?_⟩⟩
-    obtain ⟨s, hs⟩ := (IsLocalizedModule.eq_zero_iff (RingHom.ker (ev u)).primeCompl
-      (LocalizedModule.mkLinearMap _ _)).mp heq
-    exact s.property (Ideal.Quotient.eq_zero_iff_mem.mp (by
-      rw [← mul_one (Ideal.Quotient.mk _ (s : B))]; exact hs))
-  have := hnt 1 hmax₁
-  have := hnt (-1) hmax₂
-  exact ⟨hmax₁, hmax₂, hne, hunder 1, hunder (-1), inferInstance,
-    (LocalizedModule.map_surjective 𝔐₁.primeCompl
-      (LinearMap.fst B (B ⧸ 𝔐₁) (B ⧸ 𝔐₂)) Prod.fst_surjective).nontrivial,
-    (LocalizedModule.map_surjective 𝔐₂.primeCompl
-      (LinearMap.snd B (B ⧸ 𝔐₁) (B ⧸ 𝔐₂)) Prod.snd_surjective).nontrivial⟩
+    exact one_ne_zero (by rw [show (1 : ZMod 3) = 3 + (-1 - 1) by ring, h3, h0, add_zero])
+  have ⟨hmax₁, hmax₂⟩ : 𝔐₁.IsMaximal ∧ 𝔐₂.IsMaximal := ⟨hmax 1, hmax (-1)⟩
+  have hfin u : Finite (B ⧸ RingHom.ker (ev u)) :=
+    Finite.of_equiv _ (RingHom.quotientKerEquivOfSurjective (hsurj u)).symm.toEquiv
+  have ⟨_, _⟩ : Finite (B ⧸ 𝔐₁) ∧ Finite (B ⧸ 𝔐₂) := ⟨hfin 1, hfin (-1)⟩
+  have hsupp (𝔐 : Ideal B) [𝔐.IsMaximal] :
+      Nontrivial (LocalizedModule.AtPrime 𝔐 M) ↔ 𝔐 = 𝔐₁ ∨ 𝔐 = 𝔐₂ := by
+    change (⟨𝔐, inferInstance⟩ : PrimeSpectrum B) ∈ Module.support B M ↔ _
+    rw [Module.support_of_exact (f := LinearMap.inl B _ _) (g := LinearMap.snd B _ _)
+      (fun ⟨a, b⟩ ↦ ⟨fun hb ↦ ⟨a, Prod.ext rfl hb.symm⟩, fun ⟨_, c⟩ ↦ (congrArg Prod.snd c).symm⟩)
+      (fun _ _ h ↦ congrArg Prod.fst h) Prod.snd_surjective]
+    simp only [Set.mem_union, Module.support_of_algebra, PrimeSpectrum.mem_zeroLocus,
+      Ideal.Quotient.algebraMap_eq, Ideal.mk_ker, SetLike.coe_subset_coe]
+    exact ⟨fun h ↦ h.imp (fun h₁ ↦ (hmax₁.eq_of_le ‹𝔐.IsMaximal›.ne_top h₁).symm)
+      (fun h₂ ↦ (hmax₂.eq_of_le ‹𝔐.IsMaximal›.ne_top h₂).symm), fun h ↦ h.imp Eq.ge Eq.ge⟩
+  let ι := {𝔐 : MaximalSpectrum B //
+    𝔐.asIdeal.under (ZMod 3) = ⊥ ∧ Nontrivial (LocalizedModule.AtPrime 𝔐.asIdeal M)}
+  let i₁ : ι := ⟨⟨𝔐₁, hmax₁⟩, hunder 1, (hsupp 𝔐₁).mpr (Or.inl rfl)⟩
+  let i₂ : ι := ⟨⟨𝔐₂, hmax₂⟩, hunder (-1), (hsupp 𝔐₂).mpr (Or.inr rfl)⟩
+  have hi_ne : i₁ ≠ i₂ := fun h ↦ hne (congrArg (fun i : ι ↦ i.val.asIdeal) h)
+  have hi_mem (i : ι) : i = i₁ ∨ i = i₂ := ((hsupp i.val.asIdeal).mp i.property.2).imp
+    (Subtype.ext ∘ MaximalSpectrum.ext) (Subtype.ext ∘ MaximalSpectrum.ext)
+  let F (i : ι) := LocalizedModule.AtPrime i.val.asIdeal M
+  let split : DirectSum ι F ≃ₗ[ZMod 3] F i₁ × F i₂ := {
+    toFun x := (x i₁, x i₂), invFun p := DirectSum.of F i₁ p.1 + DirectSum.of F i₂ p.2
+    map_add' _ _ := Prod.ext (DirectSum.add_apply _ _ _) (DirectSum.add_apply _ _ _)
+    map_smul' _ _ := Prod.ext (DirectSum.smul_apply _ _ _) (DirectSum.smul_apply _ _ _)
+    left_inv x := DFinsupp.ext fun i ↦ by
+      rcases hi_mem i with rfl | rfl
+      · simp [DirectSum.of_eq_of_ne i₂ i₁ _ hi_ne]
+      · simp [DirectSum.of_eq_of_ne i₁ i₂ _ hi_ne.symm]
+    right_inv _ := Prod.ext (by simp [DirectSum.of_eq_of_ne i₂ i₁ _ hi_ne])
+      (by simp [DirectSum.of_eq_of_ne i₁ i₂ _ hi_ne.symm]) }
+  exact ⟨inferInstance, hmax₁, hmax₂, hne, hunder 1, hunder (-1), inferInstance, hsupp,
+    ⟨(IsLocallyFinite.atPrimeEquivDirectSumOver (A := ZMod 3) (B := B) (M := M) ⊥).trans split⟩⟩
 
 /-- A locally finite module supported at a maximal ideal lying over `𝔪' ≠ 𝔪` vanishes after
 localizing at `𝔪`, while its localization at `𝔐` is nontrivial. -/
