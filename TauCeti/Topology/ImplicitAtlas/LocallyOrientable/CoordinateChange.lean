@@ -40,8 +40,9 @@ acts on the line of `Z_IJ` at `x` by the sign of the determinant of its restrict
 orientation lines: the stabilizer acts on `o_x(X_J) ⊗ o(E_J)^∨` as on `o_x(Z_IJ) ⊗ o(E_I)^∨`. This
 is the normal-direction ingredient of the compatibility, with coordinate changes, of the
 identifications `ψ_∅I^* o_X ≅ o_(X_I^reg) ⊗ o(E_I)^∨` used to build the virtual orientation sheaf
-`o_X`; neither `o_X` nor those identifications are constructed here. In it, the action of `g` on
-`Z_IJ` is any continuous self-map `k` of `Z_IJ` agreeing with `g`.
+`o_X`; neither `o_X` nor those identifications are constructed here. The isomorphism of lines along
+the coordinate change is `TauCeti.ImplicitAtlas.coordinateChangeIso`. In this file, the action of
+`g` on `Z_IJ` is any continuous self-map `k` of `Z_IJ` agreeing with `g`.
 
 Over the regular locus of `X_I` the footprint map is a local homeomorphism, equivariant for `Γ_J`
 acting on `Z_IJ` and on `X_I` through the restriction `Γ_J → Γ_I`, so `g` acts on the line of
@@ -134,8 +135,7 @@ theorem localHomologyMap_act_eq_sign_det_mul_smul (𝒜 : ImplicitAtlas Γ E ρ 
     omega
   rw [← hdim, ← hdet]
   exact localHomologyMap_uliftInt_eq_sign_det_mul_smul_of_slice e' hC x.property hxe' hg
-    (Homeomorph.preimage_singleton_subset_of_apply_eq hg) hL hν hk hk' finrank_euclideanSpace_fin
-    finrank_euclideanSpace_fin hε
+    (Homeomorph.preimage_singleton_subset_of_apply_eq hg) hL hν hk hk' finrank_euclideanSpace_fin hε
 
 /-- **Local orientability passes from the slice along the normal directions.** Let `I ⊆ J`, let
 `x` be a point of the zero set `Z_IJ` whose footprint `ψ_IJ x` is regular, and let `g` in `Γ_J` fix
@@ -159,19 +159,9 @@ theorem localHomologyMap_act_eq_sign_det_smul_of_kuranishiZeroSet
         (Homeomorph.preimage_singleton_subset_of_apply_eq hg) n =
       (SignType.sign (LinearMap.det (Representation.externalPi (fun α : J ↦ ρ α) g)) : ℤ) •
         𝟙 _ := by
-  rw [𝒜.localHomologyMap_act_eq_sign_det_mul_smul hIJ x hx hg hk hk' hm hn hε]
   -- The determinant on `E_J` is the product of those on `E_(J ∖ I)` and `E_I`.
-  congr 1
-  let f : A → ℝ := fun α ↦ if h : α ∈ J then LinearMap.det (ρ α (g ⟨α, h⟩)) else 1
-  have hprod (K : Finset A) (hK : K ⊆ J) :
-      LinearMap.det (Representation.externalPi (fun α : K ↦ ρ α)
-        (Finset.restrict₂ (π := Γ) hK g)) = ∏ α ∈ K, f α := by
-    rw [Representation.det_externalPi, ← Finset.prod_coe_sort K f]
-    exact Finset.prod_congr rfl fun α _ ↦ by simp [f, hK α.property, Finset.restrict₂]
-  have hJ : LinearMap.det (Representation.externalPi (fun α : J ↦ ρ α) g) = ∏ α ∈ J, f α := by
-    simpa [Finset.restrict₂] using hprod J subset_rfl
-  rw [hprod _ Finset.sdiff_subset, hprod I hIJ, hJ, ← Finset.prod_sdiff hIJ, sign_mul,
-    SignType.coe_mul]
+  rw [𝒜.localHomologyMap_act_eq_sign_det_mul_smul hIJ x hx hg hk hk' hm hn hε,
+    ← Representation.det_externalPi_sdiff_mul ρ hIJ g, sign_mul, SignType.coe_mul]
 
 /-- **Local orientability passes along a coordinate change.** Let `I ⊆ J`, let `x` be a point of
 the zero set `Z_IJ` whose footprint `ψ_IJ x` is regular, and let `g` in `Γ_J` fix `x`, so that its

@@ -19,8 +19,12 @@ Let `M` and `N` be manifolds modelled on finite-dimensional real normed spaces `
 `Hₖ(N, N ∖ {y}; ℤ) ⟶ Hₘ₊ₖ(M × N, M × N ∖ {(x, y)}; ℤ)`, `a ↦ o × a`,
 
 from the local homology of `N` at `y` to the local homology of `M × N` at the point `(x, y)` of the
-slice `{x} × N`. This file shows that these maps commute with the transport of local homology
-along paths: they form a natural transformation
+slice `{x} × N` (`TauCeti.localHomologyCrossLeft`). It is natural in both factors
+(`TauCeti.localHomologyCrossLeft_comp_localHomologyMap`), and bijective when `o` is a local
+orientation and `y` has a chart (`TauCeti.bijective_localHomologyCrossLeft`).
+
+This file shows that these maps commute with the transport of local homology along paths: they form
+a natural transformation
 (`TauCeti.localHomologySystemSliceCross`) from the local homology system of `N`
 (`TauCeti.localHomologySystem`) to the pullback of the local homology system of `M × N` along the
 slice inclusion `y ↦ (x, y)`. When `o` is a local orientation of `M`, of degree `m = dim E`, it is
@@ -68,9 +72,10 @@ namespace TauCeti
 
 variable {M N E F : Type} [TopologicalSpace M] [TopologicalSpace N] {m : ℕ} (x : M)
 
-/-- The local cross product with `o` at a point `y` of `N`, read at the point `(x, y)` of the
-slice `{x} × N`: the map `Hₖ(N, N ∖ {y}; ℤ) ⟶ Hₘ₊ₖ(M × N, M × N ∖ {(x, y)}; ℤ)`, `a ↦ o × a`. -/
-private def sliceCross
+/-- **The local cross product with a fixed class.** The local cross product with `o` on the left at
+a point `y` of `N`, read at the point `(x, y)` of the slice `{x} × N`: the map
+`Hₖ(N, N ∖ {y}; ℤ) ⟶ Hₘ₊ₖ(M × N, M × N ∖ {(x, y)}; ℤ)`, `a ↦ o × a`. -/
+def localHomologyCrossLeft
     (o : localHomology (A := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ)) ({x} : Set M) m)
     (k : ℕ) (y : N) :
     localHomology (A := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ)) ({y} : Set N) k ⟶
@@ -80,34 +85,53 @@ private def sliceCross
     localHomologyCross {x} {y} m k ≫
     localHomologyRestriction (ModuleCat.of ℤ (ULift.{0} ℤ)) singleton_prod_singleton.ge (m + k)
 
-private lemma sliceCross_apply
+/-- The map `localHomologyCrossLeft` sends `a` to the local cross product `o × a`, read at the point
+`(x, y)`. -/
+lemma localHomologyCrossLeft_apply
     (o : localHomology (A := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ)) ({x} : Set M) m)
     (k : ℕ) (y : N)
     (a : localHomology (A := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ)) ({y} : Set N) k) :
-    sliceCross x o k y a =
+    localHomologyCrossLeft x o k y a =
       localHomologyRestriction (ModuleCat.of ℤ (ULift.{0} ℤ)) singleton_prod_singleton.ge (m + k)
         (localHomologyCross {x} {y} m k (o ⊗ₜ a)) := by
-  simp only [sliceCross, ConcreteCategory.comp_apply,
+  simp only [localHomologyCrossLeft, ConcreteCategory.comp_apply,
     ModuleCat.MonoidalCategory.leftUnitor_inv_apply, ModuleCat.MonoidalCategory.whiskerRight_apply,
     ModuleCat.hom_ofHom, LinearMap.toSpanSingleton_apply_one]
 
-/-- The local cross product is additive in the class `o`; in particular reversing `o` reverses
-it. -/
-private lemma sliceCross_neg
+/-- The local cross product is linear in the class `o`: a multiple of `o` multiplies it. -/
+@[simp]
+lemma localHomologyCrossLeft_zsmul (c : ℤ)
     (o : localHomology (A := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ)) ({x} : Set M) m)
     (k : ℕ) (y : N) :
-    sliceCross x (-o) k y = -sliceCross x o k y := by
+    localHomologyCrossLeft x (c • o) k y = c • localHomologyCrossLeft x o k y := by
+  let f : localHomology (A := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ)) ({x} : Set M) m →+
+      (localHomology (A := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ)) ({y} : Set N) k ⟶
+        localHomology (A := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ))
+          ({(x, y)} : Set (M × N)) (m + k)) :=
+    AddMonoidHom.mk' (fun o ↦ localHomologyCrossLeft x o k y) fun o o' ↦ by
+      ext a
+      simp only [ModuleCat.hom_add, LinearMap.add_apply, localHomologyCrossLeft_apply,
+        TensorProduct.add_tmul, map_add]
+  exact map_zsmul f c o
+
+/-- Reversing the class `o` reverses the local cross product with it. -/
+@[simp]
+lemma localHomologyCrossLeft_neg
+    (o : localHomology (A := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ)) ({x} : Set M) m)
+    (k : ℕ) (y : N) :
+    localHomologyCrossLeft x (-o) k y = -localHomologyCrossLeft x o k y := by
   ext a
-  rw [ModuleCat.hom_neg, LinearMap.neg_apply, sliceCross_apply, sliceCross_apply,
+  rw [ModuleCat.hom_neg, LinearMap.neg_apply, localHomologyCrossLeft_apply,
+    localHomologyCrossLeft_apply,
     TensorProduct.neg_tmul, map_neg, map_neg]
 
 /-- Restricting the local cross product of `o` with a class along `S ⊆ N` to a point `(x, y)` with
 `y ∈ S` is the cross product of `o` with the restriction of the class to `y`. -/
-private lemma sliceCross_localHomologyRestriction
+lemma localHomologyCrossLeft_localHomologyRestriction
     (o : localHomology (A := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ)) ({x} : Set M) m)
     (k : ℕ) {S : Set N} {y : N} (hy : y ∈ S)
     (a : localHomology (A := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ)) S k) :
-    sliceCross x o k y
+    localHomologyCrossLeft x o k y
         (localHomologyRestriction (ModuleCat.of ℤ (ULift.{0} ℤ)) (singleton_subset_iff.2 hy) k a) =
       localHomologyRestriction (ModuleCat.of ℤ (ULift.{0} ℤ))
         (singleton_subset_iff.2 (mk_mem_prod (mem_singleton x) hy)) (m + k)
@@ -117,25 +141,80 @@ private lemma sliceCross_localHomologyRestriction
       (singleton_subset_iff.2 hy) m k)
   simp only [ConcreteCategory.comp_apply, ModuleCat.MonoidalCategory.tensorHom_tmul,
     localHomologyRestriction_refl, ConcreteCategory.id_apply] at h
-  rw [sliceCross_apply, ← h, ← ConcreteCategory.comp_apply, localHomologyRestriction_comp]
+  rw [localHomologyCrossLeft_apply, ← h, ← ConcreteCategory.comp_apply,
+    localHomologyRestriction_comp]
+
+/-- **Naturality of the local cross product with a fixed class.** For `f : M → M'` with
+`f⁻¹(x') ⊆ {x}` and `g : N → N'` with `g⁻¹(y') ⊆ {y}`, the cross product with `o` followed by the
+map of local homology induced by `f × g` is the map induced by `g` followed by the cross product
+with `f_* o`. -/
+@[reassoc]
+theorem localHomologyCrossLeft_comp_localHomologyMap {M' N' : Type} [TopologicalSpace M']
+    [TopologicalSpace N'] (f : C(M, M')) (g : C(N, N')) {x' : M'} {y : N} {y' : N'}
+    (hf : f ⁻¹' {x'} ⊆ {x}) (hg : g ⁻¹' {y'} ⊆ {y})
+    (hfg : f.prodMap g ⁻¹' {(x', y')} ⊆ {(x, y)})
+    (o : localHomology (A := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ)) ({x} : Set M) m)
+    (k : ℕ) :
+    localHomologyCrossLeft x o k y ≫
+        localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) (f.prodMap g) hfg (m + k) =
+      localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) g hg k ≫
+        localHomologyCrossLeft x' (localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) f hf m o) k
+          y' := by
+  ext a
+  simp only [ConcreteCategory.comp_apply, localHomologyCrossLeft_apply]
+  exact (localHomologyRestriction_localHomologyCross_localHomologyMap_tmul f g hf hg
+    singleton_prod_singleton.ge hfg o a).symm
 
 variable [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [NormedAddCommGroup F]
-  [NormedSpace ℝ F] [FiniteDimensional ℝ F] [T2Space M] [ChartedSpace E M] [T2Space N]
+  [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+
+/-- **The cross product with a local orientation is bijective.** Let `M` be an `m`-manifold with a
+local orientation `o` at `x`, and let `y` be a point of `N` with a chart. In degree `dim F` the
+cross product with `o` carries a generator of a copy of `ℤ` to a generator of a copy of `ℤ`, and in
+the other degrees both local homology groups vanish. -/
+theorem bijective_localHomologyCrossLeft [T1Space M] [ChartedSpace E M] [T1Space N]
+    (hm : finrank ℝ E = m)
+    {o : localHomology (A := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ)) ({x} : Set M) m}
+    (ho : IsLocalOrientation x m o) (φ : OpenPartialHomeomorph N F) {y : N} (hy : y ∈ φ.source)
+    (k : ℕ) : Function.Bijective (localHomologyCrossLeft x o k y) := by
+  let Φ := (chartAt E x).prod φ
+  have hΦ : (x, y) ∈ Φ.source := ⟨mem_chart_source E x, hy⟩
+  have hmn : finrank ℝ (E × F) = m + finrank ℝ F := by rw [Module.finrank_prod, hm]
+  by_cases hk : k = finrank ℝ F
+  · subst hk
+    let e := singularHomologyComplSingletonFinrankIso (ModuleCat.of ℤ (ULift.{0} ℤ)) φ hy
+    let e' : localHomology (A := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ))
+        ({(x, y)} : Set (M × N)) (m + finrank ℝ F) ≅ ModuleCat.of ℤ (ULift.{0} ℤ) :=
+      hmn ▸ singularHomologyComplSingletonFinrankIso (ModuleCat.of ℤ (ULift.{0} ℤ)) Φ hΦ
+    have hg := isLocalOrientation_inv_one e
+    have hfg : IsLocalOrientation (x, y) (m + finrank ℝ F)
+        (localHomologyCrossLeft x o _ y (e.inv 1)) := by
+      rw [localHomologyCrossLeft_apply]
+      exact ho.localHomologyCross hm hg
+    exact hg.bijective_of_map e' (localHomologyCrossLeft x o _ y).hom hfg
+  · have h₁ := ModuleCat.subsingleton_of_isZero (isZero_singularHomology_complSingleton_of_ne
+      (ModuleCat.of ℤ (ULift.{0} ℤ)) φ hy rfl hk)
+    have h₂ := ModuleCat.subsingleton_of_isZero (isZero_singularHomology_complSingleton_of_ne
+      (ModuleCat.of ℤ (ULift.{0} ℤ)) Φ hΦ hmn (k := m + k) (by omega))
+    exact ⟨fun a b _ ↦ h₁.elim a b, fun b ↦ ⟨0, h₂.elim _ b⟩⟩
+
+variable [T2Space M] [ChartedSpace E M] [T2Space N]
   [ChartedSpace F N] [ChartedSpace (E × F) (M × N)]
 
 /-- **The slice cross product commutes with transport along paths in a chart.** For a path `γ`
 of `N` inside the image `φ⁻¹(K)` of a compact convex set `K` in a chart `φ`, transport along `γ`
 followed by the cross product with `o` at its end is the cross product with `o` at its start
 followed by transport along `t ↦ (x, γ t)`. -/
-private lemma localHomologyTransport_comp_sliceCross_of_chart
+private lemma localHomologyTransport_comp_localHomologyCrossLeft_of_chart
     (o : localHomology (A := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ)) ({x} : Set M) m)
     (k : ℕ) (φ : OpenPartialHomeomorph N F) {K : Set F} (hK : Convex ℝ K) (hKc : IsCompact K)
     (hKφ : K ⊆ φ.target) {a b : N} (γ : Path a b) (hγ : ∀ t, γ t ∈ φ.symm '' K) :
     localHomologyTransport (ModuleCat.of ℤ (ULift.{0} ℤ)) N F k
         (Path.Homotopic.Quotient.mk γ : FundamentalGroupoid.mk a ⟶ FundamentalGroupoid.mk b) ≫
-        sliceCross x o k b =
-      sliceCross x o k a ≫ localHomologyTransport (ModuleCat.of ℤ (ULift.{0} ℤ)) (M × N) (E × F)
-        (m + k) (Path.Homotopic.Quotient.mk ((Path.refl x).prod γ) :
+        localHomologyCrossLeft x o k b =
+      localHomologyCrossLeft x o k a ≫
+        localHomologyTransport (ModuleCat.of ℤ (ULift.{0} ℤ)) (M × N) (E × F) (m + k)
+          (Path.Homotopic.Quotient.mk ((Path.refl x).prod γ) :
           FundamentalGroupoid.mk (x, a) ⟶ FundamentalGroupoid.mk (x, b)) := by
   let ψ := chartAt E x
   have hx : x ∈ ψ.source := mem_chart_source E x
@@ -175,7 +254,8 @@ private lemma localHomologyTransport_comp_sliceCross_of_chart
     (singleton_subset_iff.2 ha) k), reassoc_of% htrN]
   ext z
   rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply, ConcreteCategory.comp_apply,
-    sliceCross_localHomologyRestriction x o k hb, sliceCross_localHomologyRestriction x o k ha]
+    localHomologyCrossLeft_localHomologyRestriction x o k hb,
+    localHomologyCrossLeft_localHomologyRestriction x o k ha]
   -- Both sides are restrictions of the cross product of `o` with `z` along `{x} × φ.symm '' K`.
   have h := ConcreteCategory.congr_hom htr (localHomologyRestriction
     (ModuleCat.of ℤ (ULift.{0} ℤ)) hL (m + k) (localHomologyCross {x} (φ.symm '' K) m k (o ⊗ₜ z)))
@@ -190,7 +270,7 @@ private def sliceCrossApp
     (localHomologySystem (ModuleCat.of ℤ (ULift.{0} ℤ)) N F k).obj y ⟶
       (FundamentalGroupoid.map ((ContinuousMap.const N x).prodMk (ContinuousMap.id N)) ⋙
         localHomologySystem (ModuleCat.of ℤ (ULift.{0} ℤ)) (M × N) (E × F) (m + k)).obj y :=
-  sliceCross x o k y.as
+  localHomologyCrossLeft x o k y.as
 
 /-- **The slice cross product.** For a local homology class `o ∈ Hₘ(M, M ∖ {x}; ℤ)`, the local
 cross products `a ↦ o × a` from `Hₖ(N, N ∖ {y}; ℤ)` to `Hₘ₊ₖ(M × N, M × N ∖ {(x, y)}; ℤ)`, for
@@ -222,7 +302,7 @@ def localHomologySystemSliceCross
         Functor.comp_map, IsIso.hom_inv_id, Category.comp_id]
     · simp only [Functor.map_comp, Category.assoc, hg', reassoc_of% hg, Functor.comp_map]
     · rw [Functor.comp_map, FundamentalGroupoid.map_const_prodMk_id_map_mk]
-      exact localHomologyTransport_comp_sliceCross_of_chart x o k (chartAt F i)
+      exact localHomologyTransport_comp_localHomologyCrossLeft_of_chart x o k (chartAt F i)
         (convex_closedBall _ _) (isCompact_closedBall _ _) (hrt i) γ hγ
 
 /-- The slice cross product sends a class `a` at `y` to the local cross product `o × a`, read at
@@ -238,7 +318,7 @@ theorem localHomologySystemSliceCross_app_apply
         ((localHomologySystemSliceCross (E := E) (F := F) x o k).app y)) a =
       (localHomologyRestriction (ModuleCat.of ℤ (ULift.{0} ℤ)) singleton_prod_singleton.ge
         (m + k)).hom ((localHomologyCross {x} {y.as} m k).hom (o ⊗ₜ a)) :=
-  sliceCross_apply x o k y.as a
+  localHomologyCrossLeft_apply x o k y.as a
 
 /-- **Reversing the class reverses the slice cross product.** -/
 @[simp]
@@ -249,36 +329,7 @@ theorem localHomologySystemSliceCross_neg
       -localHomologySystemSliceCross x o k := by
   refine NatTrans.ext (funext fun y ↦ ?_)
   rw [NatTrans.app_neg]
-  exact sliceCross_neg x o k y.as
-
-include F in
-/-- At every point the cross product with a local orientation of `M` is bijective: in degree
-`dim F` it carries a generator of a copy of `ℤ` to a generator of a copy of `ℤ`, and in the other
-degrees both local homology groups vanish. -/
-private lemma bijective_sliceCross (hm : finrank ℝ E = m)
-    {o : localHomology (A := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ)) ({x} : Set M) m}
-    (ho : IsLocalOrientation x m o) (k : ℕ) (y : N) :
-    Function.Bijective (sliceCross x o k y) := by
-  by_cases hk : k = finrank ℝ F
-  · subst hk
-    have hmn : finrank ℝ (E × F) = m + finrank ℝ F := by rw [Module.finrank_prod, hm]
-    let e := singularHomologyComplSingletonFinrankIso (ModuleCat.of ℤ (ULift.{0} ℤ))
-      (chartAt F y) (mem_chart_source F y)
-    let e' : localHomology (A := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ))
-        ({(x, y)} : Set (M × N)) (m + finrank ℝ F) ≅ ModuleCat.of ℤ (ULift.{0} ℤ) :=
-      hmn ▸ singularHomologyComplSingletonFinrankIso (ModuleCat.of ℤ (ULift.{0} ℤ))
-        (chartAt (E × F) (x, y)) (mem_chart_source (E × F) (x, y))
-    have hg := isLocalOrientation_inv_one e
-    have hfg : IsLocalOrientation (x, y) (m + finrank ℝ F) (sliceCross x o _ y (e.inv 1)) := by
-      rw [sliceCross_apply]
-      exact ho.localHomologyCross hm hg
-    exact hg.bijective_of_map e' (sliceCross x o _ y).hom hfg
-  · have h₁ := ModuleCat.subsingleton_of_isZero (isZero_singularHomology_complSingleton_of_ne
-      (ModuleCat.of ℤ (ULift.{0} ℤ)) (chartAt F y) (mem_chart_source F y) rfl hk)
-    have h₂ := ModuleCat.subsingleton_of_isZero (isZero_singularHomology_complSingleton_of_ne
-      (ModuleCat.of ℤ (ULift.{0} ℤ)) (chartAt (E × F) (x, y)) (mem_chart_source (E × F) (x, y))
-      rfl (k := m + k) (by rw [Module.finrank_prod, hm]; omega))
-    exact ⟨fun a b _ ↦ h₁.elim a b, fun b ↦ ⟨0, h₂.elim _ b⟩⟩
+  exact localHomologyCrossLeft_neg x o k y.as
 
 /-- **The slice cross product with a local orientation is an isomorphism.** If `o` is a local
 orientation of `M` at `x`, of degree `m = dim E`, the cross product with `o` is an isomorphism from
@@ -290,7 +341,8 @@ theorem isIso_localHomologySystemSliceCross (hm : finrank ℝ E = m)
     IsIso (localHomologySystemSliceCross (N := N) (E := E) (F := F) x o k) := by
   have (y : FundamentalGroupoid N) :
       IsIso ((localHomologySystemSliceCross (E := E) (F := F) x o k).app y) :=
-    (ConcreteCategory.isIso_iff_bijective _).2 (bijective_sliceCross (F := F) x hm ho k y.as)
+    (ConcreteCategory.isIso_iff_bijective _).2 
+      (bijective_localHomologyCrossLeft x hm ho (chartAt F y.as) (mem_chart_source F y.as) k)
   exact NatIso.isIso_of_isIso_app _
 
 /-- **The slice cross product isomorphism.** For a local orientation `o` of `M` at `x`, of degree
