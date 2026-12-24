@@ -45,6 +45,7 @@ preserving the Cartan matrix extends uniquely to a based automorphism
 
 * `RootPairing.Base.basedAut`: the automorphisms of a root pairing carrying the simple roots of a
   base onto themselves.
+* `RootPairing.Base.basedAutSupportPerm`: the action of the based automorphisms on the simple roots.
 * `RootPairing.Base.conjWeylGroup`: the action of the based automorphisms on the Weyl group by
   conjugation, `δ • w = δ w δ⁻¹` (`RootPairing.Base.coe_conjWeylGroup_apply`).
 * `RootPairing.Base.semidirectProductMulEquiv`: the multiplicative equivalence
@@ -127,6 +128,25 @@ theorem mem_basedAut_iff_forall_mem_support :
   refine ⟨fun h i hi ↦ ?_, fun h ↦ mem_basedAut_iff_map_eq.mpr (map_eq_of_forall_mem_support h)⟩
   rw [← Finset.mem_coe, ← mem_basedAut_iff.mp h]
   exact Set.mem_image_of_mem _ hi
+
+/-- **The action of the based automorphisms on the simple roots**: `δ` permutes `b.support` as it
+permutes the root indices. It is `RootPairing.Base.supportPerm`, as a homomorphism on
+`b.basedAut`. -/
+noncomputable def basedAutSupportPerm (b : P.Base) : b.basedAut →* Equiv.Perm b.support where
+  toFun δ := b.supportPerm (mem_basedAut_iff_forall_mem_support.1 δ.property)
+  map_one' := _root_.Equiv.ext fun i ↦ Subtype.ext (by simp)
+  map_mul' δ η := _root_.Equiv.ext fun i ↦ Subtype.ext (by simp)
+
+@[simp]
+theorem coe_basedAutSupportPerm_apply (δ : b.basedAut) (i : b.support) :
+    (b.basedAutSupportPerm δ i : ι) = (δ : P.Aut).indexEquiv i := by
+  simp [basedAutSupportPerm]
+
+@[simp]
+theorem coe_basedAutSupportPerm_inv_apply (δ : b.basedAut) (i : b.support) :
+    ((b.basedAutSupportPerm δ)⁻¹ i : ι) = (δ : P.Aut).indexEquiv.symm i := by
+  rw [← map_inv, coe_basedAutSupportPerm_apply, InvMemClass.coe_inv, Equiv.indexEquiv_inv,
+    Equiv.indexHom_apply, _root_.Equiv.Perm.inv_def]
 
 /-- **Based automorphisms are transported along equivalences**: conjugation by an equivalence `e`
 carries the based automorphisms of `b` onto those of the transported base `b.map e`. -/

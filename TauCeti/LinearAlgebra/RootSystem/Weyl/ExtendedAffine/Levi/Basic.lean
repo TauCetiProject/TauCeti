@@ -153,13 +153,13 @@ theorem leviExtendedAffineWeylGroup_le :
 /-- **A based automorphism `δ` conjugates `P∨ ⋊ W_J` to `P∨ ⋊ W_{δ J}`.** -/
 @[simp]
 theorem conj_mem_leviExtendedAffineWeylGroup_iff {δ : b.basedAut} :
-    P.coweightAffineHom δ * f * (P.coweightAffineHom δ)⁻¹ ∈ b.leviExtendedAffineWeylGroup
-        (b.supportPerm (mem_basedAut_iff_forall_mem_support.1 δ.property) '' J) ↔
+    P.coweightAffineHom δ * f * (P.coweightAffineHom δ)⁻¹ ∈
+        b.leviExtendedAffineWeylGroup (b.basedAutSupportPerm δ '' J) ↔
       f ∈ b.leviExtendedAffineWeylGroup J := by
   have key {δ : b.basedAut} {J : Set b.support} {f : N ≃ᵃ[R] N}
       (hf : f ∈ b.leviExtendedAffineWeylGroup J) :
-      P.coweightAffineHom δ * f * (P.coweightAffineHom δ)⁻¹ ∈ b.leviExtendedAffineWeylGroup
-        (b.supportPerm (mem_basedAut_iff_forall_mem_support.1 δ.property) '' J) := by
+      P.coweightAffineHom δ * f * (P.coweightAffineHom δ)⁻¹ ∈
+        b.leviExtendedAffineWeylGroup (b.basedAutSupportPerm δ '' J) := by
     obtain ⟨x, hx, w, hw, rfl⟩ := mem_leviExtendedAffineWeylGroup_iff.1 hf
     refine mem_leviExtendedAffineWeylGroup_iff.2
       ⟨_, (δ : P.Aut).coweightEquiv_symm_apply_mem_coweightLattice hx, b.conjWeylGroup δ w, ?_, ?_⟩
@@ -168,9 +168,6 @@ theorem conj_mem_leviExtendedAffineWeylGroup_iff {δ : b.basedAut} :
         ← AffineEquiv.mul_constVAdd_mul_inv]
       group
   refine ⟨fun h ↦ ?_, key⟩
-  have hsymm : b.supportPerm (mem_basedAut_iff_forall_mem_support.1 (δ⁻¹).property) =
-      (b.supportPerm (mem_basedAut_iff_forall_mem_support.1 δ.property)).symm :=
-    _root_.Equiv.ext fun i ↦ Subtype.ext (by simp)
-  simpa [mul_assoc, hsymm, _root_.Equiv.symm_image_image] using key (δ := δ⁻¹) h
+  simpa [mul_assoc, ← image_comp, ← _root_.Equiv.Perm.coe_mul] using key (δ := δ⁻¹) h
 
 end RootPairing.Base

@@ -329,7 +329,7 @@ end Weyl
 
 A based automorphism `δ` permutes the simple roots, so it carries the Levi data of a set `J` of
 simple roots to those of its image `δ J`, which is the image of `J` under
-`RootPairing.Base.supportPerm`. A set is `δ`-stable when `δ J = J`. -/
+`RootPairing.Base.basedAutSupportPerm`. A set is `δ`-stable when `δ J = J`. -/
 
 section BasedAut
 
@@ -350,13 +350,13 @@ theorem indexEquiv_mem_leviRoots_iff {J' : Set b.support}
 
 /-- **A based automorphism `δ` carries the roots of the unipotent radical of `P_J` to those of the
 unipotent radical of `P_{δ J}`.** -/
-theorem indexEquiv_mem_unipotentRoots_iff [CharZero R] (hδ : δ ∈ b.basedAut) {i : ι} :
-    δ.indexEquiv i ∈ unipotentRoots P b
-        (b.supportPerm (Base.mem_basedAut_iff_forall_mem_support.1 hδ) '' J) ↔
+theorem indexEquiv_mem_unipotentRoots_iff [CharZero R] {δ : b.basedAut} {i : ι} :
+    (δ : P.Aut).indexEquiv i ∈ unipotentRoots P b (b.basedAutSupportPerm δ '' J) ↔
       i ∈ unipotentRoots P b J := by
   rw [mem_unipotentRoots, mem_unipotentRoots,
-    b.isPos_indexEquiv_iff (Base.mem_basedAut_iff_forall_mem_support.1 hδ),
-    indexEquiv_mem_leviRoots_iff (J := J) (by simp only [image_image, Base.coe_supportPerm_apply])]
+    b.isPos_indexEquiv_iff (Base.mem_basedAut_iff_forall_mem_support.1 δ.property),
+    indexEquiv_mem_leviRoots_iff (J := J)
+      (by simp only [image_image, Base.coe_basedAutSupportPerm_apply])]
 
 end BasedAut
 
