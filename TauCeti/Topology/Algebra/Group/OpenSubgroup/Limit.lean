@@ -93,7 +93,8 @@ subgroups of `G`, at least one of them compact. Then a family of cosets `x i ∈
 representative of `x i` represents `x j` whenever `i ≤ j`, is realized by an element of `G`. Neither
 compactness of `G` nor normality of the subgroups is assumed. -/
 theorem exists_forall_quotientGroupMk_eq [SeparatelyContinuousMul G] (hmono : Monotone H)
-    (hopen : ∀ i, IsOpen (H i : Set G)) {i₀ : ι} (hcomp : IsCompact (H i₀ : Set G)) (x : ∀ i, G ⧸ H i)
+    (hopen : ∀ i, IsOpen (H i : Set G)) {i₀ : ι} (hcomp : IsCompact (H i₀ : Set G))
+    (x : ∀ i, G ⧸ H i)
     (hx : ∀ ⦃i j⦄, i ≤ j → ∀ g : G, (g : G ⧸ H i) = x i → (g : G ⧸ H j) = x j) :
     ∃ g : G, ∀ i, (g : G ⧸ H i) = x i := by
   -- `G ⧸ H i` is by definition the orbit space of the right translation action of `H i` on `G`.
