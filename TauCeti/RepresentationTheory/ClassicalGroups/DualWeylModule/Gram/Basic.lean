@@ -55,8 +55,8 @@ and that of its transpose `gᵀ` are adjoint, `⟨v, S(g) *ᵥ w⟩ = ⟨S(gᵀ)
   `TauCeti.DualWeylModule.gramMatrix_eq_iff`: the Gram matrix expands the Weyl kernel and is the
   only matrix that expands the Weyl kernel over an infinite integral domain.
 * `TauCeti.DualWeylModule.star_evalVector_dotProduct_gramMatrix_mulVec_eq_weylKernel`: over a
-  commutative star ring, the star-Gram pairing of `ev_x` with itself is the Weyl kernel of the
-  conjugate of `x` and `x`.
+  commutative star ring, the star-Gram pairing of `ev_x` and `ev_y` is the Weyl kernel
+  `K(conj x, y)`.
 * `TauCeti.DualWeylModule.gramMatrix_map`: the Gram matrix is integral.
 * `TauCeti.DualWeylModule.isSymm_gramMatrix` and `TauCeti.DualWeylModule.transpose_gramMatrix`:
   the Gram matrix is symmetric.
@@ -199,12 +199,12 @@ theorem weylKernel_eq_dotProduct_gramMatrix_mulVec (hμ : μ.colLen 0 ≤ n)
     vecMul_transpose]
   simp only [← tensorEmbedding_mulVec_evalVector_apply hμ, dotProduct]
 
-/-- **The star-Gram pairing of an evaluation vector**: over a commutative star ring,
-`star ev_x ⬝ᵥ (G *ᵥ ev_x)` is the Weyl kernel of the entrywise conjugate of `x` and `x`. -/
+/-- **The star-Gram pairing of evaluation vectors**: over a commutative star ring,
+`star ev_x ⬝ᵥ (G *ᵥ ev_y)` is the Weyl kernel `K(conj x, y)`, with `conj` applied entrywise. -/
 theorem star_evalVector_dotProduct_gramMatrix_mulVec_eq_weylKernel [StarRing R]
-    (hμ : μ.colLen 0 ≤ n) (x : Matrix (Fin N) (Fin n) R) :
-    star (evalVector μ hμ x) ⬝ᵥ (gramMatrix R N μ *ᵥ evalVector μ hμ x) =
-      weylKernel μ hμ (x.map (starRingEnd R)) x := by
+    (hμ : μ.colLen 0 ≤ n) (x y : Matrix (Fin N) (Fin n) R) :
+    star (evalVector μ hμ x) ⬝ᵥ (gramMatrix R N μ *ᵥ evalVector μ hμ y) =
+      weylKernel μ hμ (x.map (starRingEnd R)) y := by
   rw [weylKernel_eq_dotProduct_gramMatrix_mulVec, evalVector_map]
   -- Star on a function is pointwise application of `starRingEnd`.
   rfl
