@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.GradedModuleCat.Free
-import TauCeti.Algebra.Module.GradedModule.Finite
+import TauCeti.Algebra.Module.GradedModule.Finite.Basic
 import TauCeti.Algebra.Module.GradedModule.HomogeneousGenerators
 
 /-!
