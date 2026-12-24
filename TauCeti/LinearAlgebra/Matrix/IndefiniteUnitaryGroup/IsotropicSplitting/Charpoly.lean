@@ -82,7 +82,7 @@ theorem charpoly_mul_unipotent [Invertible (2 : K)] {j : Kˣ} (hj : star (j : K)
     (((g : GL n K) : Matrix n n K) * ((D.unipotent hj c b : GL n K) : Matrix n n K)).charpoly =
       ((g : GL n K) : Matrix n n K).charpoly := by
   rw [charpoly_mul_comm]
-  refine charpoly_mul_eq_of_mem_unipotentRadical D.isHermitian
+  refine charpoly_mul_eq_of_mem_unipotentRadical
     ((isUnit_iff_isUnit_det _).1 D.isUnit)
     ((D.mem_unipotentRadical_iff_exists_unipotent hj).2 ⟨c, b, rfl⟩) g.property fun v hv ↦ ?_
   -- `g k = k a`, so `g` keeps the span of the columns of `k`.

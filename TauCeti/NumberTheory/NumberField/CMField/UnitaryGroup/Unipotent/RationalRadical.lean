@@ -114,7 +114,7 @@ theorem mul_mem_charpolyPreimage_inter_iff {p : Type*} [Finite p] {X : Matrix ι
     simp
   have hpoly (hγ : ∀ v ∈ Submodule.span E (Set.range X.col),
       ((γ : GL ι E) : Matrix ι ι E) *ᵥ v ∈ Submodule.span E (Set.range X.col)) :=
-    charpoly_mul_eq_of_mem_unipotentRadical V.isHermitian_gram
+    charpoly_mul_eq_of_mem_unipotentRadical
       ((isUnit_iff_isUnit_det _).1 V.isUnit_gram) hu γ.property hγ
   simp only [Set.mem_inter_iff, mem_charpolyPreimage_iff, Set.mem_ofPred_eq, hcoe,
     ← mulVec_mulVec, mulVec_mem_span_range_col_iff_of_mem_unipotentRadical hu]

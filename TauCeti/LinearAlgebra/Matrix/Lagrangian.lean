@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.SesquilinearForm
 public import Mathlib.LinearAlgebra.SesquilinearForm.Orthogonal
+import Mathlib.LinearAlgebra.Dual.Lemmas
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.SesquilinearForm
 import TauCeti.LinearAlgebra.SesquilinearForm.Orthogonal
@@ -36,6 +37,8 @@ left-separating hermitian form; here no assumption is made on `A`. The form is t
 
 * `Matrix.orthogonalBilin_range_mulVecLin` and `Matrix.orthogonalBilin_span_range_col`: the
   orthogonal of the column span of `k` is the kernel of `kᴴ A`.
+* `Matrix.mem_span_range_col_of_forall_dotProduct_eq_zero`: for invertible `A`, a vector
+  orthogonal on the left to that kernel lies in the column span of `k`.
 * `Matrix.IsLagrangian.mem_iff`: a vector lies in a Lagrangian `L` exactly when it is orthogonal
   to `L`.
 * `Matrix.IsLagrangian.eq_of_le`: a Lagrangian contained in another Lagrangian is equal to it.
@@ -69,6 +72,40 @@ theorem orthogonalBilin_span_range_col [Finite p] (A : Matrix n n R) (k : Matrix
       (starRingEnd R) (RingHom.id R) A) = LinearMap.ker (kᴴ * A).mulVecLin := by
   have := Fintype.ofFinite p
   rw [← range_mulVecLin, orthogonalBilin_range_mulVecLin]
+
+section Field
+
+variable {K : Type*} [Field K] [StarRing K]
+
+omit [Fintype p] in
+/-- **The left orthogonal of the orthogonal of a column span.** For `A` invertible, a vector `x`
+with `star x ⬝ᵥ A *ᵥ w = 0` for every `w` in the orthogonal `{w | kᴴ A w = 0}` of the columns of
+`k` lies in their span. No symmetry of `A` is assumed. -/
+theorem mem_span_range_col_of_forall_dotProduct_eq_zero [DecidableEq n] [Finite p]
+    {A : Matrix n n K} (hA : IsUnit A.det) {k : Matrix n p K} {x : n → K}
+    (hx : ∀ w, (kᴴ * A) *ᵥ w = 0 → star x ⬝ᵥ A *ᵥ w = 0) :
+    x ∈ Submodule.span K (Set.range k.col) := by
+  classical
+  have := Fintype.ofFinite p
+  -- The functional `star x ⬝ᵥ A *ᵥ ·` vanishes on the common kernel of the rows of `kᴴ A`, so it
+  -- is a combination `c ᵥ* (kᴴ A)` of them.
+  let F : (n → K) →ₗ[K] K :=
+    { toFun w := star x ⬝ᵥ A *ᵥ w
+      map_add' v w := by simp only [mulVec_add, dotProduct_add]
+      map_smul' a w := by simp only [mulVec_smul, dotProduct_smul, RingHom.id_apply] }
+  have h : ⨅ i, LinearMap.ker ((LinearMap.proj i).comp (kᴴ * A).mulVecLin) ≤ LinearMap.ker F :=
+    fun w hw ↦ hx w <| funext fun i ↦ (Submodule.mem_iInf _).1 hw i
+  obtain ⟨c, hc⟩ := (Submodule.mem_span_range_iff_exists_fun K).1 (mem_span_of_iInf_ker_le_ker h)
+  have hrow : star x ᵥ* A = (c ᵥ* kᴴ) ᵥ* A := dotProduct_eq _ _ fun w ↦ by
+    have h := congr($hc w)
+    rw [← dotProduct_mulVec, vecMul_vecMul, ← dotProduct_mulVec]
+    exact h.symm.trans (by simp [LinearMap.sum_apply, dotProduct])
+  rw [← range_mulVecLin]
+  refine ⟨star c, star_injective ?_⟩
+  rw [mulVecLin_apply, star_mulVec, star_star]
+  exact (vecMul_injective_of_isUnit ((isUnit_iff_isUnit_det A).2 hA) hrow).symm
+
+end Field
 
 /-- A **Lagrangian** of the matrix `A`: a submodule `L` of `R^n` equal to its orthogonal for the
 form `⟨x, y⟩ = star x ⬝ᵥ A *ᵥ y`. -/

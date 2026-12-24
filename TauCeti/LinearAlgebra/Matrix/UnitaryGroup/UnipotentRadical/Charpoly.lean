@@ -11,8 +11,6 @@ import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 import TauCeti.LinearAlgebra.Charpoly.Quotient
 import TauCeti.LinearAlgebra.Matrix.Lagrangian
 import TauCeti.LinearAlgebra.Matrix.SesquilinearForm
-import TauCeti.LinearAlgebra.SesquilinearForm.Rank
-import TauCeti.LinearAlgebra.SesquilinearForm.SignedHermitianSpace.Basic
 
 /-!
 # The unipotent radical and characteristic polynomials
@@ -21,7 +19,7 @@ Let `J` be a square matrix over a commutative semiring with involution, `A` a ma
 columns span the subspace `W`, and `u` an element of the unipotent radical `unipotentRadical J A`
 (`Matrix.unipotentRadical`): `u` is unitary for `J`, fixes the columns of `A` and does not change
 the form `⟨w, v⟩ = w* J v` on `W^⊥ = {v | A* J v = 0}`. Then `u` fixes `W` pointwise. Over a field
-`K` and for `J` invertible and Hermitian, `u - 1` moreover maps every vector into `W^⊥` and `W^⊥`
+`K` and for `J` invertible, `u - 1` moreover maps every vector into `W^⊥` and `W^⊥`
 into `W`. When `W` is totally isotropic, `u` therefore acts trivially on the graded pieces of the
 flag `W ⊆ W^⊥ ⊆ K^n`; the results here do not need isotropy. For a unitary `g` keeping `W` (hence
 `W^⊥`, by `Matrix.mulVec_mem_orthogonal_of_mem_unitaryGroupOf_of_mapsTo`), `u g` and `g` have the
@@ -52,11 +50,11 @@ variable {n p : Type*} [Fintype n] [DecidableEq n]
 variable {K : Type*} [Field K] [StarRing K] {J : Matrix n n K} {A : Matrix n p K} {u : GL n K}
 
 /-- **The unipotent radical does not change characteristic polynomials.** Let `J` be an
-invertible Hermitian matrix, `u` an element of the unipotent radical of `A` and `g` a unitary
+invertible matrix, `u` an element of the unipotent radical of `A` and `g` a unitary
 matrix keeping the span `W` of the columns of `A`. Then `u g` and `g` have the same characteristic
 polynomial: `u - 1` maps every vector into `W^⊥` and `W^⊥` into `W`, and `u` fixes `W`. -/
-theorem charpoly_mul_eq_of_mem_unipotentRadical [Finite p] (hJ : J.IsHermitian)
-    (hJdet : IsUnit J.det) (hu : u ∈ unipotentRadical J A) {g : GL n K} (hg : g ∈ unitaryGroupOf J)
+theorem charpoly_mul_eq_of_mem_unipotentRadical [Finite p] (hJdet : IsUnit J.det)
+    (hu : u ∈ unipotentRadical J A) {g : GL n K} (hg : g ∈ unitaryGroupOf J)
     (hgA : ∀ v ∈ span K (Set.range A.col), (g : Matrix n n K) *ᵥ v ∈ span K (Set.range A.col)) :
     ((u : Matrix n n K) * g).charpoly = (g : Matrix n n K).charpoly := by
   have := Fintype.ofFinite p
@@ -74,21 +72,19 @@ theorem charpoly_mul_eq_of_mem_unipotentRadical [Finite p] (hJ : J.IsHermitian)
         = star ((u : Matrix n n K) *ᵥ a) ⬝ᵥ J *ᵥ ((u : Matrix n n K) *ᵥ v) := by
           rw [mulVec_eq_of_mem_unipotentRadical hu ha]
       _ = star a ⬝ᵥ J *ᵥ v := hunit a v
-  have hker {v : n → K} (hv : v ∈ W.orthogonalBilin B) : (Aᴴ * J) *ᵥ v = 0 := by
-    rwa [hW', LinearMap.mem_ker, mulVecLin_apply] at hv
-  -- `B` is the form of the signed hermitian space of `J`, which is reflexive and separating.
-  set H := TauCeti.SignedHermitianSpace.ofMatrix J hJ
-    (separatingLeft_iff_det_ne_zero.2 hJdet.ne_zero)
-  have hHB : H.form = B := by
-    rw [TauCeti.SignedHermitianSpace.ofMatrix_form, ← toLinearMapₛₗ₂'_aux_eq]
-  have hWW : (W.orthogonalBilin B).orthogonalBilin B = W := by
-    have h := W.orthogonalBilin_orthogonalBilin_eq (σ := starRingAut) H.isRefl H.separatingLeft
-    rwa [hHB] at h
+  -- `u - 1` maps `W^⊥` into the left orthogonal of `W^⊥`, which is `W`: for `v, w ∈ W^⊥`,
+  -- `(u v)* J w = v* J (u⁻¹ w) = v* J w`, as `u` is unitary and `u⁻¹` is in the radical.
   have hu₂ (v : n → K) (hv : v ∈ W.orthogonalBilin B) : (u : Matrix n n K) *ᵥ v - v ∈ W := by
-    rw [← hWW, Submodule.mem_orthogonalBilin]
-    intro w hw
-    rw [toLinearMap₂'Aux_star_apply, mulVec_sub, dotProduct_sub, sub_eq_zero]
-    exact (mem_unipotentRadical_iff.1 hu).2.2 v w (hker hv) (hker hw)
+    rw [hW', LinearMap.mem_ker, mulVecLin_apply] at hv
+    refine mem_span_range_col_of_forall_dotProduct_eq_zero hJdet fun w hw ↦ ?_
+    have hw' : (u : Matrix n n K) *ᵥ ((u⁻¹ : GL n K) : Matrix n n K) *ᵥ w = w := by
+      rw [mulVec_mulVec, ← Units.val_mul, mul_inv_cancel, Units.val_one, one_mulVec]
+    rw [star_sub, sub_dotProduct, sub_eq_zero]
+    calc star ((u : Matrix n n K) *ᵥ v) ⬝ᵥ J *ᵥ w
+        = star ((u : Matrix n n K) *ᵥ v) ⬝ᵥ
+            J *ᵥ ((u : Matrix n n K) *ᵥ ((u⁻¹ : GL n K) : Matrix n n K) *ᵥ w) := by rw [hw']
+      _ = star v ⬝ᵥ J *ᵥ (((u⁻¹ : GL n K) : Matrix n n K) *ᵥ w) := hunit v _
+      _ = star v ⬝ᵥ J *ᵥ w := (mem_unipotentRadical_iff.1 (inv_mem hu)).2.2 w v hw hv
   rw [charpoly_mul_comm, ← charpoly_mulVecLin, ← charpoly_mulVecLin (g : Matrix n n K),
     mulVecLin_mul]
   exact LinearMap.charpoly_comp_eq_charpoly (W := W) (W' := W.orthogonalBilin B) hgA
