@@ -49,8 +49,8 @@ open Limits in
 /-- If every morphism from `Y` to `Z` vanishes, then so does every morphism to `Z` from a retract
 of `Y`. -/
 theorem hom_eq_zero [HasZeroMorphisms C] {X Y Z : C} (r : Retract X Y) (h : ∀ φ : Y ⟶ Z, φ = 0)
-    (φ : X ⟶ Z) : φ = 0 := by
-  rw [← Category.id_comp φ, ← r.retract, Category.assoc, h (r.r ≫ φ), comp_zero]
+    (φ : X ⟶ Z) : φ = 0 :=
+  zero_of_epi_comp r.r (h (r.r ≫ φ))
 
 end CategoryTheory.Retract
 

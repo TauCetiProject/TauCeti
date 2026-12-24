@@ -121,10 +121,9 @@ theorem isZero_of_forall_shift_totalDirectImage_biprod_hom_eq_zero (hUV : U ⊔ 
     {E : DerivedCategory X.Modules} (hE : DQCoh X E)
     (h : ∀ (n : ℤ) (a : (V.ι.totalDirectImage.obj K ⊞ Q)⟦n⟧ ⟶ E), a = 0) : IsZero E := by
   have hKE (n : ℤ) : ∀ a : (V.ι.totalDirectImage.obj K)⟦n⟧ ⟶ E, a = 0 :=
-    ((⟨biprod.inl, biprod.fst, biprod.inl_fst⟩ : Retract _ (V.ι.totalDirectImage.obj K ⊞ Q)).map
-      (shiftFunctor _ n)).hom_eq_zero (h n)
+    ((BinaryBiproduct.bicone _ Q).retract_left.map (shiftFunctor _ n)).hom_eq_zero (h n)
   have hQE (n : ℤ) : ∀ a : Q⟦n⟧ ⟶ E, a = 0 :=
-    ((⟨biprod.inr, biprod.snd, biprod.inr_snd⟩ : Retract _ (V.ι.totalDirectImage.obj K ⊞ Q)).map
+    ((BinaryBiproduct.bicone (V.ι.totalDirectImage.obj K) Q).retract_right.map
       (shiftFunctor _ n)).hom_eq_zero (h n)
   -- `E` is the total direct image of its restriction to `U`.
   have := (U.ι.isIso_derivedRestrictAdjunction_unit_app_iff_forall_shift_hom_eq_zero

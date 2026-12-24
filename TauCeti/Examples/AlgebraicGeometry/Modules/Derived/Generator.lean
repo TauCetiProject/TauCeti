@@ -68,12 +68,8 @@ example [QuasiCompact U.ι] (hUV : U ⊔ V = ⊤) (hVU : V ≤ U)
   have hK₀ : IsZero K := .of_full_of_faithful_of_isZero _ _ hK
   refine ⟨hK₀, fun E hE h ↦ isZero_of_forall_shift_totalDirectImage_biprod_hom_eq_zero hUV hK
     (fun _ _ hN _ ↦ .of_full_of_faithful_of_isZero _ _ hN) r hP₀ hE fun n ↦ ?_⟩
-  -- The projection from `K' ⊞ Q` to `Q` is an isomorphism.
-  have hfst : (biprod.fst : V.ι.totalDirectImage.obj K ⊞ Q ⟶ _) = 0 :=
-    (V.ι.totalDirectImage.map_isZero hK₀).eq_of_tgt _ _
-  refine ((⟨biprod.snd, biprod.inr, ?_⟩ : Retract (V.ι.totalDirectImage.obj K ⊞ Q) Q).map
+  exact ((Retract.ofIso (isoZeroBiprod (V.ι.totalDirectImage.map_isZero hK₀)).symm).map
     (shiftFunctor _ n)).hom_eq_zero (h n)
-  simpa [hfst] using biprod.total (X := V.ι.totalDirectImage.obj K) (Y := Q)
 
 end Gluing
 

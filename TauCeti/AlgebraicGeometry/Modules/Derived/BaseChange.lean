@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Homology.DerivedCategory.RightDerivedFunctor.Comp.
 import TauCeti.AlgebraicGeometry.Modules.Derived.Locality
 public import TauCeti.AlgebraicGeometry.Modules.Derived.OpenImmersion
 public import TauCeti.AlgebraicGeometry.Modules.Pushforward.Basic
+import TauCeti.CategoryTheory.Limits.Shapes.ZeroMorphisms
 
 /-!
 # Open base change for total direct images
@@ -147,13 +148,9 @@ lemma restrictTotalDirectImageIsoInf_hom_app (K : DerivedCategory U.toScheme.Mod
 on `U ⊓ V`. -/
 theorem isZero_derivedRestrict_totalDirectImage_obj_iff (K : DerivedCategory U.toScheme.Modules) :
     IsZero (V.ι.derivedRestrict.obj (U.ι.totalDirectImage.obj K)) ↔
-      IsZero ((X.homOfLE (inf_le_left : U ⊓ V ≤ U)).derivedRestrict.obj K) := by
-  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · exact (U.isZero_derivedRestrict_derivedRestrict_of_isZero h).of_iso
-      ((X.homOfLE inf_le_left).derivedRestrict.mapIso
-        (U.ι.totalDirectImageCompDerivedRestrictIso.app K).symm)
-  · exact ((X.homOfLE (inf_le_right : U ⊓ V ≤ V)).totalDirectImage.map_isZero h).of_iso
-      ((U.restrictTotalDirectImageIsoInf V).app K)
+      IsZero ((X.homOfLE (inf_le_left : U ⊓ V ≤ U)).derivedRestrict.obj K) :=
+  ((U.restrictTotalDirectImageIsoInf V).app K).isZero_iff.trans
+    ((X.homOfLE (inf_le_right : U ⊓ V ≤ V)).totalDirectImage.isZero_obj_iff _)
 
 end AlgebraicGeometry.Scheme.Opens
 
