@@ -240,7 +240,7 @@ theorem isUnipotentPoint_conj_iff (g h : WithConv (H →ₐ[k] K)) :
 /-- A unipotent point acts on every finitely generated comodule through an endomorphism `ρ x`
 with `ρ x - 1` nilpotent. -/
 theorem IsUnipotentPoint.isNilpotent_pointsRepresentation_sub_one {x : WithConv (H →ₐ[k] K)}
-    (hx : IsUnipotentPoint x) (M : FGComoduleCat.{u, v, u} k H) :
+    (hx : IsUnipotentPoint x) (M : FGComoduleCat.{u, v, w} k H) :
     _root_.IsNilpotent (Comodule.pointsRepresentation (R := k) (H := H) (A := K) M x - 1) := by
   rw [Comodule.pointsRepresentation_apply]
   exact hx.isNilpotent_endOfPoint_sub_one M

@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Representation.UnipotentPoint.Basic
 public import TauCeti.RingTheory.Nilpotent.BinomialPow
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Unipotent
+import TauCeti.Algebra.AlgebraicGroup.OneParameter.Basic
 import TauCeti.Algebra.AlgebraicGroup.OneParameter.Exponential
 import TauCeti.Algebra.AlgebraicGroup.Representation.UnipotentPoint.Translation
 import TauCeti.Algebra.Group.ForwardDiff
@@ -53,13 +54,13 @@ namespace TauCeti
 
 universe u v w
 
-variable {k : Type u} {H : Type v} [CommRing H]
+variable {k : Type u} {H : Type v}
 
 namespace HopfAlgebra
 
 section OneParameter
 
-variable [CommRing k] [Algebra ℚ k] [_root_.HopfAlgebra k H] [Module.Projective k H]
+variable [CommRing k] [Algebra ℚ k] [CommRing H] [_root_.HopfAlgebra k H] [Module.Projective k H]
 
 /-- **The one-parameter subgroup through a unipotent point.** For a unipotent point `u` of an
 affine group over a commutative `ℚ`-algebra, with projective coordinate algebra, exactly one
@@ -98,6 +99,7 @@ theorem coe_oneParameterEquiv_apply (φ : H →ₐc[k] SymmetricAlgebra k k) :
   (rfl)
 
 /-- The one-parameter subgroup through a unipotent point `u` has the value `u` at `1`. -/
+@[simp↓]
 theorem mapDomain_oneParameterEquiv_symm
     (u : {u : WithConv (H →ₐ[k] k) // IsUnipotentPoint u}) :
     BialgHom.mapDomain (oneParameterEquiv.symm u)
@@ -124,7 +126,7 @@ additive group to an affine group over a field of characteristic zero. If its va
 finite-dimensional representation by `U`, then its value at `t` acts by the binomial power
 `U ^ t = ∑ j, (t choose j) • (U - 1) ^ j`. -/
 theorem Comodule.basePointsRepresentation_mapDomain_gaPointsMulEquiv_symm [Field k] [CharZero k]
-    [_root_.HopfAlgebra k H] (φ : H →ₐc[k] SymmetricAlgebra k k)
+    [Semiring H] [_root_.HopfAlgebra k H] (φ : H →ₐc[k] SymmetricAlgebra k k)
     (M : Type w) [AddCommGroup M] [Module k M] [Module.Finite k M] [Comodule k H M] (t : k) :
     basePointsRepresentation (H := H) M
         (BialgHom.mapDomain φ ((gaPointsMulEquiv (R := k)).symm (.ofAdd t))) =

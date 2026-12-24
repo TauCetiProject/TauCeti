@@ -22,17 +22,16 @@ opposite direction. Its value at a parameter `t` is the image under `BialgHom.ma
 point `t` of `𝔾ₐ`, that is, of `AdditiveGroup.gaPointsMulEquiv.symm (.ofAdd t)`.
 
 The polynomial exponential curve `TauCeti.Bialgebra.expPointAt` of a tangent vector `d` with
-locally nilpotent invariant vector field is such a homomorphism. This file constructs it and proves
-that a homomorphism from `𝔾ₐ` is determined by its value at `1` when `R` has no additive torsion.
-So a homomorphism from `𝔾ₐ` through a locally unipotent point `u` is the exponential homomorphism
+locally nilpotent invariant vector field is such a homomorphism. This file constructs it. A
+homomorphism from `𝔾ₐ` is determined by its value at `1` when `R` has no additive torsion
+(`BialgHom.eq_of_mapDomain_gaPointsMulEquiv_symm_one_eq`). So a homomorphism
+from `𝔾ₐ` through a locally unipotent point `u` is the exponential homomorphism
 of `log u`, and its derivative at `0` is `log u`.
 
 ## Main declarations
 
 * `TauCeti.Bialgebra.expPointBialgHom`: the homomorphism `t ↦ exp (t d)` from `𝔾ₐ`.
 * `TauCeti.Bialgebra.derivationComp_expPointBialgHom`: its derivative at `0` is `d`.
-* `BialgHom.eq_of_mapDomain_gaPointsMulEquiv_symm_one_eq`: a homomorphism from `𝔾ₐ` is determined
-  by its value at `1`.
 * `BialgHom.derivationComp_eq_logPoint`: the derivative at `0` of a homomorphism from `𝔾ₐ` is the
   logarithm of its value at `1`.
 
@@ -45,43 +44,6 @@ of `log u`, and its derivative at `0` is `log u`.
 public section
 
 open Polynomial WithConv TensorProduct SymmetricAlgebra TauCeti TauCeti.AdditiveGroup
-
-namespace BialgHom
-
-/-- A homomorphism from the additive group takes at a natural number `n` the `n`-th power of its
-value at `1`. -/
-theorem mapDomain_gaPointsMulEquiv_symm_natCast {R H A : Type*} [CommSemiring R] [Semiring H]
-    [Bialgebra R H] [CommSemiring A] [Algebra R A] (φ : H →ₐc[R] SymmetricAlgebra R R) (n : ℕ) :
-    mapDomain φ ((gaPointsMulEquiv (R := R)).symm (.ofAdd (n : A))) =
-      mapDomain φ ((gaPointsMulEquiv (R := R)).symm (.ofAdd (1 : A))) ^ n := by
-  rw [← map_pow, ← map_pow, ← ofAdd_nsmul, nsmul_one]
-
-/-- **A homomorphism from the additive group is determined by its value at `1`** over a ring
-without additive torsion. -/
-theorem eq_of_mapDomain_gaPointsMulEquiv_symm_one_eq {R H : Type*} [CommRing R] [HasUniqueDiv R]
-    [CommRing H] [Bialgebra R H] {φ ψ : H →ₐc[R] SymmetricAlgebra R R}
-    (h : mapDomain φ ((gaPointsMulEquiv (R := R)).symm (.ofAdd (1 : R))) =
-      mapDomain ψ ((gaPointsMulEquiv (R := R)).symm (.ofAdd (1 : R)))) : φ = ψ := by
-  -- The polynomial curve of a homomorphism has the values of the homomorphism.
-  have key (χ : H →ₐc[R] SymmetricAlgebra R R) (t : R) :
-      toConv ((aeval t).comp ((equivPolynomial (R := R)).toAlgHom.comp (χ : H →ₐ[R] _))) =
-        mapDomain χ ((gaPointsMulEquiv (R := R)).symm (.ofAdd t)) := by
-    rw [mapDomain_apply, ← AlgHom.comp_assoc]
-    congr 2
-    ext
-    simp
-  -- The curve of a homomorphism is additive in the parameter.
-  have hadd (χ : H →ₐc[R] SymmetricAlgebra R R) (s t : R) :
-      toConv ((aeval (s + t)).comp ((equivPolynomial (R := R)).toAlgHom.comp (χ : H →ₐ[R] _))) =
-        toConv ((aeval s).comp ((equivPolynomial (R := R)).toAlgHom.comp (χ : H →ₐ[R] _))) *
-          toConv ((aeval t).comp ((equivPolynomial (R := R)).toAlgHom.comp (χ : H →ₐ[R] _))) := by
-    simp only [key, ofAdd_add, map_mul]
-  have := AlgHom.eq_of_aeval_one_comp_eq _ _ (hadd φ) (hadd ψ)
-    (toConv_injective (by rw [key, key, h]))
-  ext x
-  exact (equivPolynomial (R := R)).injective (AlgHom.congr_fun this x)
-
-end BialgHom
 
 namespace TauCeti.Bialgebra
 
@@ -113,6 +75,7 @@ theorem expPointBialgHom_apply (h : H) :
 
 /-- The value of the exponential homomorphism at `t` is the point `exp (t d)`, in every commutative
 value algebra. -/
+@[simp↓]
 theorem mapDomain_expPointBialgHom {A : Type*} [CommRing A] [Algebra R A] (t : A) :
     BialgHom.mapDomain (expPointBialgHom d hd) ((gaPointsMulEquiv (R := R)).symm (.ofAdd t)) =
       expPointAt d hd t := by
