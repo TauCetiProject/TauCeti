@@ -102,6 +102,15 @@ private theorem bordered_apply (A : E →L[𝕜] E) (v : E) (μ : 𝕜) (ℓ : E
     bordered A v μ ℓ q = (A q.1 - μ • q.1 - q.2 • v, ℓ q.1) :=
   rfl
 
+/-- Applying the left eigenvector `ℓ` to the first component of the bordered map cancels
+`A w - μ • w` and recovers `-a`. -/
+private theorem apply_bordered_fst {A : E →L[𝕜] E} {v : E} {μ : 𝕜} {ℓ : E →L[𝕜] 𝕜}
+    (hℓ : ℓ ∘L A = μ • ℓ) (hℓv : ℓ v = 1) (q : E × 𝕜) :
+    ℓ (bordered A v μ ℓ q).1 = -q.2 := by
+  have hℓA : ℓ (A q.1) = μ * ℓ q.1 := by
+    simpa [ContinuousLinearMap.comp_apply, smul_eq_mul] using DFunLike.congr_fun hℓ q.1
+  simp [bordered_apply, hℓA, hℓv]
+
 /-- The bordered map is invertible whenever `ℓ` is a left `μ`-eigenvector with `ℓ v = 1` and the
 `μ`-eigenspace of `A` is contained in `𝕜 ∙ v`. -/
 private theorem isInvertible_bordered [FiniteDimensional 𝕜 E] {A : E →L[𝕜] E} {v : E} {μ : 𝕜}
@@ -111,14 +120,9 @@ private theorem isInvertible_bordered [FiniteDimensional 𝕜 E] {A : E →L[�
   refine (ContinuousLinearMap.isInvertible_iff_injective_of_finrank_eq rfl).2 ?_
   rw [injective_iff_map_eq_zero]
   intro q hq
-  rw [bordered_apply, Prod.mk_eq_zero] at hq
-  have hℓA : ℓ (A q.1) = μ * ℓ q.1 := by
-    simpa [ContinuousLinearMap.comp_apply, smul_eq_mul] using DFunLike.congr_fun hℓ q.1
   have hq2 : q.2 = 0 := by
-    have h0 := congrArg ℓ hq.1
-    simp only [map_sub, map_smul, map_zero, smul_eq_mul, hℓA, hℓv, hq.2, mul_zero, sub_self,
-      mul_one, zero_sub, neg_eq_zero] at h0
-    exact h0
+    simpa [hq] using (apply_bordered_fst hℓ hℓv q).symm
+  rw [bordered_apply, Prod.mk_eq_zero] at hq
   have hAw : A q.1 = μ • q.1 := by
     simpa [hq2, sub_eq_zero] using hq.1
   obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.1 (hker q.1 hAw)
@@ -195,13 +199,7 @@ theorem exists_analyticEigenpair [FiniteDimensional 𝕜 E] (A : E →L[𝕜] E)
       neg_apply, add_apply, zero_apply, map_zero, add_zero]
     set q : E × 𝕜 := (bordered A v μ ℓ).inverse (H v, 0)
     have hbq : bordered A v μ ℓ q = (H v, 0) := hinvB.self_apply_inverse (H v, 0)
-    rw [bordered_apply, Prod.mk.injEq] at hbq
-    have hℓA : ℓ (A q.1) = μ * ℓ q.1 := by
-      simpa [ContinuousLinearMap.comp_apply, smul_eq_mul] using DFunLike.congr_fun hℓ q.1
-    have hℓq := congrArg ℓ hbq.1
-    simp only [map_sub, map_smul, smul_eq_mul, hℓA, hℓv, hbq.2, mul_zero, sub_self, mul_one,
-      zero_sub] at hℓq
-    exact hℓq.symm
+    simpa [hbq] using apply_bordered_fst hℓ hℓv q
   · filter_upwards [hcd.eventually_apply_implicitFunction hn hinv,
       hψ.eventually (by simp)] with B hB hs
     rw [hbase] at hB
