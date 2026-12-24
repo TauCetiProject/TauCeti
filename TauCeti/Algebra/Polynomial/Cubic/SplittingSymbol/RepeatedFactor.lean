@@ -6,11 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Polynomial.Cubic.SplittingSymbol.Basic
-import Mathlib.RingTheory.MvPolynomial.Homogeneous
-import Mathlib.RingTheory.UniqueFactorizationDomain.Multiplicity
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.NonzeroVectors
-import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
-import TauCeti.RingTheory.MvPolynomial.LinearSubst
 
 /-!
 # Binary cubic forms with a repeated factor
@@ -37,8 +33,6 @@ stabilizer of `(1 : 0)`.
   the splitting symbol `(1²1)` or `(1³)`.
 * `Cubic.exists_smul_a_eq_zero_and_smul_b_eq_zero_iff`: a nonzero form has the splitting symbol
   `(1²1)` or `(1³)` exactly when some `GL₂(K)`-translate has `a = b = 0`.
-* `Cubic.smul_a_eq_zero_and_smul_b_eq_zero_iff`: for a nonzero form with `a = b = 0`, the
-  translate by `g` has `a = b = 0` exactly when `g₀₁ = 0`.
 
 ## References
 
@@ -138,35 +132,5 @@ theorem exists_smul_a_eq_zero_and_smul_b_eq_zero_iff {P : Cubic K} (hP : P ≠ 0
   refine ⟨fun ⟨g, ha, hb⟩ ↦ ?_, exists_smul_a_eq_zero_and_smul_b_eq_zero_of_splittingSymbol⟩
   rw [← splittingSymbol_smul g]
   exact splittingSymbol_eq_or_of_a_eq_zero_of_b_eq_zero ((smul_eq_zero_iff g).not.mpr hP) ha hb
-
-/-- **Uniqueness of the multiple zero.** For a nonzero form `v² (c u + d v)`, the translate by
-`g` again has `a = b = 0` exactly when `g₀₁ = 0`, that is when `g` fixes the point `(1 : 0)`. -/
-theorem smul_a_eq_zero_and_smul_b_eq_zero_iff {P : Cubic K} (hP : P ≠ 0) (ha : P.a = 0)
-    (hb : P.b = 0) (g : GL (Fin 2) K) : (g • P).a = 0 ∧ (g • P).b = 0 ↔ g 0 1 = 0 := by
-  have hdet : (↑(GeneralLinearGroup.det g)⁻¹ : K) ≠ 0 := Units.ne_zero _
-  refine ⟨fun ⟨h₁, h₂⟩ ↦ by_contra fun h01 ↦ hP ?_, fun h01 ↦ ?_⟩
-  · simp only [smul_a, smul_b, ha, hb, zero_mul, zero_add, mul_eq_zero, hdet,
-      false_or] at h₁ h₂
-    -- `g` kills the vector `(c, d)`, so `c = d = 0` since `det g ≠ 0`.
-    have e₁ : P.c * g 0 0 + P.d * g 0 1 = 0 := by
-      have : g 0 1 ^ 2 * (P.c * g 0 0 + P.d * g 0 1) = 0 := by linear_combination h₁
-      simpa [h01] using this
-    have e₂ : P.c * g 1 0 + P.d * g 1 1 = 0 := by
-      have : g 0 1 ^ 2 * (P.c * g 1 0 + P.d * g 1 1) = 0 := by
-        linear_combination h₂ - 2 * g 0 1 * g 1 1 * e₁
-      simpa [h01] using this
-    have hg : g 0 0 * g 1 1 - g 0 1 * g 1 0 ≠ 0 := by
-      rw [← det_fin_two]
-      exact g.det_ne_zero
-    have hc : P.c = 0 := by
-      have : P.c * (g 0 0 * g 1 1 - g 0 1 * g 1 0) = 0 := by
-        linear_combination g 1 1 * e₁ - g 0 1 * e₂
-      simpa [hg] using this
-    have hd : P.d = 0 := by
-      have : P.d * (g 0 0 * g 1 1 - g 0 1 * g 1 0) = 0 := by
-        linear_combination g 0 0 * e₂ - g 1 0 * e₁
-      simpa [hg] using this
-    exact Cubic.ext ha hb hc hd
-  · simp [ha, hb, h01]
 
 end Cubic

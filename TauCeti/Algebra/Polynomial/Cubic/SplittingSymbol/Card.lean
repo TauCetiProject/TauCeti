@@ -595,8 +595,7 @@ theorem ncard_setOf_ne_zero_and_splittingSymbol_ne_one_sq_one_and_ne_one_cube :
     rw [Nat.card_eq_zero_of_infinite, mul_zero, zero_mul]
     by_contra h
     obtain ⟨P, hP⟩ := Set.nonempty_of_ncard_ne_zero h
-    have hσ : P.splittingSymbol ≠ 0 := fun h0 ↦ by
-      rcases splittingSymbol_eq_or hP.1 with h | h | h | h | h <;> simp [h] at h0
+    have hσ : P.splittingSymbol ≠ 0 := splittingSymbol_eq_zero_iff.not.mpr hP.1
     have hsub : {Q : Cubic K | Q.splittingSymbol = P.splittingSymbol} ⊆ T := fun Q hQ ↦ by
       have hQ' : Q.splittingSymbol = P.splittingSymbol := hQ
       exact ⟨fun h0 ↦ hσ (by rw [← hQ', h0, splittingSymbol_zero]), hQ' ▸ hP.2.1, hQ' ▸ hP.2.2⟩

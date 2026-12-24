@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.CubicDiscriminant
-public import Mathlib.Data.Set.Card
 
 /-!
 # Cubic normal forms and the elementary symmetric functions of the roots of a split cubic

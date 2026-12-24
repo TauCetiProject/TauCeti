@@ -41,10 +41,13 @@ The complement `Z_p` of `V_p` is the disjoint union of `W_p` and `Y_p`
 (`TauCeti.Cubic.compl_maximalNotTotallyRamifiedSet`,
 `TauCeti.Cubic.disjoint_compl_davenportHeilbronnSet_maximalTotallyRamifiedSet`). All these sets
 are invariant under the twisted action of `GL₂(ℤ)`. Membership in `T_p(σ)` depends only on the
-reduction modulo `p`, and membership in the others only on the reduction modulo `p²`. For a
-nonempty symbol `σ` the reductions modulo `p` of the forms in `T_p(σ)` are exactly the forms over
-`𝔽_p` with symbol `σ` (`TauCeti.Cubic.image_map_splittingSymbolSet`); this reduces the
-`p`-adic density of `T_p(σ)` to a count of forms over `𝔽_p`. The symbol
+reduction modulo `p`, and membership in the others only on the reduction modulo `p²`; the sets
+`U_p ∩ T_p(σ)` and `V_p` are written as preimages of sets of classes modulo `p²` in
+`TauCeti.Cubic.davenportHeilbronnSet_inter_splittingSymbolSet_eq_preimage` and
+`TauCeti.Cubic.maximalNotTotallyRamifiedSet_eq_preimage`. For a nonempty symbol `σ` the reductions
+modulo `p` of the forms in `T_p(σ)` are exactly the forms over `𝔽_p` with symbol `σ`
+(`TauCeti.Cubic.image_map_splittingSymbolSet`); this reduces the `p`-adic density of `T_p(σ)` to a
+count of forms over `𝔽_p`. The symbol
 alone does not decide membership in `U_p`: `v³ + p u³` and `v³ + p² u³` both have the symbol
 `(1³)`, but only the first lies in `U_p`
 (`TauCeti.Cubic.mem_maximalTotallyRamifiedSet_v_cube_add_p_mul_u_cube`,
@@ -174,6 +177,35 @@ theorem mem_maximalTotallyRamifiedSet_iff_of_map_eq {P Q : Cubic ℤ}
   exact and_congr (mem_davenportHeilbronnSet_iff_of_map_eq h)
     (mem_splittingSymbolSet_iff_of_map_eq
       (Cubic.map_intCast_zmod_eq_of_dvd (dvd_pow_self p two_ne_zero) h))
+
+/-- `U_p(σ) = U_p ∩ T_p(σ)` is the set of integral forms whose class modulo `p²` lies in
+`davenportHeilbronnResidues p` and reduces modulo `p` to a form of splitting symbol `σ`. Its
+density is the number of these classes divided by `p⁸`. -/
+theorem davenportHeilbronnSet_inter_splittingSymbolSet_eq_preimage (σ : Multiset (ℕ × ℕ)) :
+    davenportHeilbronnSet p ∩ splittingSymbolSet p σ =
+      Cubic.map (Int.castRingHom (ZMod (p ^ 2))) ⁻¹'
+        {Q | Q ∈ davenportHeilbronnResidues p ∧
+          (Q.map (ZMod.castHom (dvd_pow_self p two_ne_zero) (ZMod p))).splittingSymbol = σ} := by
+  ext P
+  simp only [Set.mem_inter_iff, Set.mem_preimage, Set.mem_ofPred_eq,
+    map_intCast_mem_davenportHeilbronnResidues_iff, Cubic.map_castHom_map_intCast,
+    mem_splittingSymbolSet_iff]
+  exact ⟨fun ⟨hU, _, hσ⟩ ↦ ⟨hU, hσ⟩,
+    fun ⟨hU, hσ⟩ ↦ ⟨hU, map_ne_zero_of_mem_davenportHeilbronnSet hU, hσ⟩⟩
+
+/-- `V_p = U_p \ T_p(1³)` is the set of integral forms whose class modulo `p²` lies in
+`davenportHeilbronnResidues p` and reduces modulo `p` to a form of splitting symbol other than
+`(1³)`. -/
+theorem maximalNotTotallyRamifiedSet_eq_preimage :
+    maximalNotTotallyRamifiedSet p =
+      Cubic.map (Int.castRingHom (ZMod (p ^ 2))) ⁻¹'
+        {Q | Q ∈ davenportHeilbronnResidues p ∧
+          (Q.map (ZMod.castHom (dvd_pow_self p two_ne_zero) (ZMod p))).splittingSymbol ≠
+            {(1, 3)}} := by
+  ext P
+  simp only [mem_maximalNotTotallyRamifiedSet_iff, Set.mem_preimage, Set.mem_ofPred_eq,
+    map_intCast_mem_davenportHeilbronnResidues_iff, Cubic.map_castHom_map_intCast, ne_eq,
+    mem_splittingSymbolSet_iff_of_ne_zero (show ({(1, 3)} : Multiset (ℕ × ℕ)) ≠ 0 by decide)]
 
 /-! ### Invariance under `GL₂(ℤ)` -/
 

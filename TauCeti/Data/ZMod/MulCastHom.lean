@@ -9,7 +9,6 @@ public import Mathlib.Algebra.Exact.Basic
 public import Mathlib.Data.ZMod.Basic
 public import Mathlib.RingTheory.Ideal.Maps
 public import Mathlib.SetTheory.Cardinal.Finite
-public import Mathlib.Data.Set.Card
 import TauCeti.GroupTheory.Coset.Fiber
 
 /-!
@@ -51,7 +50,7 @@ characters.
 * `ZMod.natCard_ker_castHom`: for `k ≠ 0` the kernel of the reduction `ZMod n → ZMod k` has
   `Nat.card` equal to `m`; for `m ≠ 0` it has `m` elements.
 * `ZMod.ncard_setOf_castHom_eq`: for `k ≠ 0` every fibre of the reduction `ZMod n → ZMod k` has
-  `m` elements.
+  `Set.ncard` equal to `m`; for `m ≠ 0` it has `m` elements.
 * `ZMod.natCard_ker_compLeft_castHom`: the kernel of the coordinatewise reduction
   `(ZMod n)^σ → (ZMod k)^σ` has `Nat.card` equal to `m ^ |σ|`.
 * `ZMod.castHom_eq_zero_iff_natCast_dvd`: that kernel consists of the multiples of `k`.
@@ -272,12 +271,20 @@ theorem mul_eq_zero_of_castHom_eq_zero (hmk : m ∣ k) {x y : ZMod n}
   rw [← Ideal.mem_bot, ← ker_castHom_sq_eq_bot k h hmk, pow_two]
   exact Ideal.mul_mem_mul (RingHom.mem_ker.2 hx) (RingHom.mem_ker.2 hy)
 
-/-- For `k ≠ 0`, every fibre of the reduction `ZMod n → ZMod k`, for `n = m * k`, has `m`
-elements: it is a translate of the kernel. -/
+/-- For `n = m * k` and `k ≠ 0`, every fibre of the reduction `ZMod n → ZMod k` has `Set.ncard`
+equal to `m`: it is a translate of the kernel. For `m ≠ 0` it therefore has exactly `m` elements;
+for `m = 0` it is infinite and both sides are `0`. -/
 theorem ncard_setOf_castHom_eq (hk : k ≠ 0) (y : ZMod k) :
     {x : ZMod n | castHom (Dvd.intro_left m h) (ZMod k) x = y}.ncard = m := by
   obtain ⟨x₀, hx₀⟩ := ZMod.ringHom_surjective (castHom (Dvd.intro_left m h) (ZMod k)) y
-  exact ((castHom (Dvd.intro_left m h) (ZMod k)).toAddMonoidHom.card_fiber_eq_card_ker hx₀).trans
+  have hfib := AddMonoidHom.card_fiber_eq_card_ker
+    (castHom (Dvd.intro_left m h) (ZMod k) : ZMod n →+ ZMod k) (a := x₀) (b := y)
+    (by simpa using hx₀)
+  simp only [AddMonoidHom.coe_ofClass] at hfib
+  rw [Set.ncard_ofPred, hfib]
+  -- The additive kernel and the kernel ideal have the same elements.
+  exact (Nat.card_congr (Equiv.subtypeEquivRight fun x ↦ by
+    rw [AddMonoidHom.mem_ker, RingHom.mem_ker, AddMonoidHom.coe_ofClass])).trans
     (natCard_ker_castHom k h hk)
 
 /-- **The non-unit in a fibre over a unit.** For a prime `k` not dividing `m`, `n = m * k` and a
