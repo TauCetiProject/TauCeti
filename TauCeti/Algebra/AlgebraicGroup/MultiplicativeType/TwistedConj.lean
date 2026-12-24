@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.TwistedConj
+public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.RationalCocharacter
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.SplitPoints
 import TauCeti.GroupTheory.FiniteAbelian.TorsionFree
 import TauCeti.RepresentationTheory.Cyclic.CharacterGroup
@@ -244,8 +245,8 @@ theorem twistedConjClassesEquivCoinvariants_mapDomain {H' : Type*} [CommRing H']
     cocharacterCoinvariantsMap_mk]
 
 include ho hsurj hlang in
-/-- If `σ` acts on the characters by inversion, two points are `σ`-conjugate exactly when their
-cocharacters agree modulo `2`. -/
+/-- Under the hypotheses of `twistedConjClassesEquivCoinvariants`, if `σ` acts on the characters by
+inversion, two points are `σ`-conjugate exactly when their cocharacters agree modulo `2`. -/
 theorem twistedConjClasses_mk_eq_mk_iff_of_smul_eq_inv
     (hinv : ∀ χ : CharacterGroup k L H, σ • χ = χ⁻¹) (b c : WithConv (H →ₐ[k] L)) :
     (.mk _ b : (σ : L →ₐ[k] L).TwistedConjClasses H) = .mk _ c ↔

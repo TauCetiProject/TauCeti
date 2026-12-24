@@ -71,8 +71,8 @@ variable {k L H V : Type*} [CommRing k] [CommRing L] [IsDomain L] [Algebra k L] 
   [HopfAlgebra k H] [Module.IsTorsionFree L (L ⊗[k] H)] [AddCommGroup V] [Module k V]
   [Comodule k H V] (hsplit : SplitsOver k L H) {σ : L ≃ₐ[k] L} {o : Lˣ →* Multiplicative ℤ}
 
-/-- On the weight space of `χ`, the `i`-th iterate of `b ∘ (σ ⊗ id)` is `w ↦ N • σⁱ w` for a scalar
-`N` such that `o N` is the sum of the values of the cocharacter of `b` at the `σʲ χ` for
+/-- Let `o : Lˣ → ℤ` be a `σ`-invariant homomorphism. On the weight space of `χ`, the `i`-th iterate
+of `b ∘ (σ ⊗ id)` is `w ↦ N • σⁱ w` for a scalar `N` such that `o N` is the sum of the values of the cocharacter of `b` at the `σʲ χ` for
 `1 ≤ j ≤ i`. -/
 theorem exists_iterate_endOfPoint_semilinearMap_eq_smul
     (ho : o.comp (Units.map (σ : L →* L)) = o) (b : WithConv (H →ₐ[k] L))
@@ -88,6 +88,8 @@ theorem exists_iterate_endOfPoint_semilinearMap_eq_smul
   | zero =>
     refine ⟨1, by simp, fun w _ ↦ ?_⟩
     rw [iterate_zero_apply, Units.val_one, one_smul, pow_zero]
+    -- `rw [one_smul]` fails here: the action on `L ⊗[k] V` is `TensorProduct.leftHasSMul`, which
+    -- has to be unfolded to agree with the scalar multiplication of its `MulAction`
     exact (one_smul (L ≃ₐ[k] L) w).symm
   | succ i ih =>
     obtain ⟨N, hN, h⟩ := ih
@@ -97,6 +99,7 @@ theorem exists_iterate_endOfPoint_semilinearMap_eq_smul
         toAdd_cocharacterOfPoint_apply_ofMul]
     · have hsucc : σ • σ ^ i • w = σ ^ (i + 1) • w := by
         rw [pow_succ']
+        -- `exact` instead of `rw [mul_smul]` for the same reason as `one_smul` above
         exact (mul_smul σ (σ ^ i) w).symm
       have hΦ : (Comodule.endOfPoint V b.ofConv ∘ₛₗ ScalarAut.semilinearMap σ)
           ((N : L) • σ ^ i • w) = σ N • Comodule.endOfPoint V b.ofConv (σ ^ (i + 1) • w) := by

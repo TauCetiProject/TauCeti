@@ -12,7 +12,7 @@ import TauCeti.Algebra.Module.Projective.Schanuel
 import TauCeti.GroupTheory.FixedSubgroup.Lang
 
 /-!
-# Twisted conjugacy classes of character groups
+# Twisted conjugacy classes of character groups and their averages
 
 Let `X` and `U` be commutative groups, `s` an automorphism of `X` and `φ` an endomorphism of `U`.
 The group `X →* U` carries the endomorphism `b ↦ φ ∘ b ∘ s⁻¹` (`MonoidHom.conjComp s φ`), and the
@@ -34,6 +34,10 @@ The map `b ↦ o ∘ b` is `MonoidHom.toIntDual o`. For surjectivity one uses th
 `o ∘ b = 1`. Then `b` lifts along `z ↦ z / φⁿ z` to some `c : X →* U`, because `X` is projective,
 and `b` is a value of the Lang map of the `n`-th iterate of the endomorphism of `X →* U`, because
 `sⁿ = 1`. So it is a value of the Lang map of the endomorphism itself.
+
+The file also defines the invariant of these classes with values in `X^∨ ⊗ ℚ`: the average of
+`o ∘ b` over the powers of `s`. It depends only on the class of `o ∘ b` in the coinvariants, if the
+elements of `X^∨` are periodic under `s` (`MulEquiv.intDualAverage_add_sub`).
 
 ## Main definitions
 

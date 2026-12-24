@@ -7,11 +7,8 @@ module
 
 public import Mathlib.LinearAlgebra.Contraction
 public import Mathlib.RepresentationTheory.Invariants
-public import Mathlib.RingTheory.HopfAlgebra.GroupLike
-public import Mathlib.RingTheory.HopfAlgebra.TensorProduct
-public import TauCeti.Algebra.Bialgebra.GroupLike.ScalarAut
+public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Character.Basic
 public import TauCeti.RepresentationTheory.Cyclic.CharacterGroup
-import TauCeti.Algebra.Bialgebra.TensorProduct
 import TauCeti.Algebra.Coalgebra.GroupLike.Finite
 import TauCeti.GroupTheory.GroupAction.Period
 import TauCeti.LinearAlgebra.Contraction.FractionRing
@@ -28,24 +25,20 @@ contragredient action and `ℚ` the trivial one. This file defines that module a
 action and its invariants by the pairing with characters.
 
 For a single automorphism `σ` it also defines the action of `σ` on `Hom(X(T), ℤ)`, the induced maps
-on its coinvariants, and the average of a cocharacter over the powers of `σ`, a rational cocharacter
-which is invariant under `σ`.
+on its coinvariants, and the average of a cocharacter `λ` over the powers of `σ`. If `σⁿ λ = λ` for
+some `n ≠ 0`, this is the rational cocharacter `(λ + σ λ + ⋯ + σⁿ⁻¹ λ) / n`; if there is no such
+`n`, it is `0` by convention. It is invariant under `σ`.
 
 For the integral cocharacters over an algebraic closure, with the action of the absolute Galois
 group, see `TauCeti.MultiplicativeTypeCommHopfAlgCat.cocharacterGaloisRepresentation`.
 
 ## Main declarations
 
-* `TauCeti.MultiplicativeType.CharacterGroup`, `TauCeti.MultiplicativeType.CocharacterGroup`,
-  `TauCeti.MultiplicativeType.RationalCocharacterGroup`: the groups `X`, `Hom(X, ℤ)` and
-  `Hom(X, ℤ) ⊗ ℚ` of characters, cocharacters and rational cocharacters over `L`.
-* `TauCeti.MultiplicativeType.characterMap`, `TauCeti.MultiplicativeType.cocharacterMap`: the maps
-  on characters and cocharacters induced by a morphism of groups.
 * `TauCeti.MultiplicativeType.cocharacterAut`: the action of `σ` on `X_*(T)`.
 * `TauCeti.MultiplicativeType.cocharacterCoinvariantsMap`: the map on the coinvariants of `σ` on
   `X_*(T)` induced by a morphism of groups.
 * `TauCeti.MultiplicativeType.cocharacterAverage`: the average of a cocharacter over the powers of
-  `σ`.
+  `σ`, which is `0` if the cocharacter is not periodic under `σ`.
 * `TauCeti.rationalCocharacterRepresentation k L H`: the action of `Γ` on `X_*(T) ⊗ ℚ`.
 * `TauCeti.dualTensorHom_rationalCocharacterRepresentation_apply`: this action is adjoint to the
   action on characters.
@@ -72,107 +65,6 @@ namespace TauCeti
 
 variable (k L H : Type*) [CommSemiring k] [CommSemiring L] [Algebra k L] [CommSemiring H]
   [HopfAlgebra k H]
-
-namespace MultiplicativeType
-
-/-- The group of characters over `L` of the affine group `Spec H` over `k`: the group-like elements
-of `L ⊗[k] H`. -/
-abbrev CharacterGroup : Type _ :=
-  GroupLike L (L ⊗[k] H)
-
-/-- The group `Hom(X, ℤ)`, for the group `X` of characters over `L` of the affine group `Spec H`
-over `k`. If `Spec H` is a torus which splits over `L`, this is its group of cocharacters
-over `L`. -/
-abbrev CocharacterGroup : Type _ :=
-  Module.Dual ℤ (Additive (CharacterGroup k L H))
-
-/-- The group `Hom(X, ℤ) ⊗ ℚ`, for the group `X` of characters over `L` of the affine group `Spec H`
-over `k`. If `Spec H` is a torus which splits over `L`, this is its group of rational cocharacters
-over `L`. -/
-abbrev RationalCocharacterGroup : Type _ :=
-  CocharacterGroup k L H ⊗[ℤ] ℚ
-
-section Map
-
-variable {k H} {H' H'' : Type*} [CommSemiring H'] [HopfAlgebra k H'] [CommSemiring H'']
-  [HopfAlgebra k H'']
-
-/-- The map on characters over `L` induced by a morphism `φ : H →ₐc[k] H'` of coordinate rings, that
-is, by a morphism of affine groups from `Spec H'` to `Spec H`. -/
-noncomputable def characterMap (φ : H →ₐc[k] H') :
-    CharacterGroup k L H →* CharacterGroup k L H' :=
-  (Bialgebra.TensorProduct.map (BialgHom.id L L) φ).mapGroupLike
-
-/-- The image of a character `χ` under the map induced by `φ` is the image of the group-like element
-`χ` under the scalar extension of `φ`. -/
-@[simp]
-theorem val_characterMap_apply (φ : H →ₐc[k] H') (χ : CharacterGroup k L H) :
-    (characterMap L φ χ).val = Bialgebra.TensorProduct.map (BialgHom.id L L) φ χ.val := by
-  rw [characterMap, BialgHom.val_mapGroupLike]
-
-variable (k H) in
-/-- The identity of the coordinate ring induces the identity on characters. -/
-@[simp]
-theorem characterMap_id : characterMap L (BialgHom.id k H) = MonoidHom.id _ := by
-  rw [characterMap, Bialgebra.TensorProduct.map_id, BialgHom.mapGroupLike_id]
-
-/-- The map on characters induced by a composite of morphisms of coordinate rings is the composite
-of the induced maps. -/
-@[simp]
-theorem characterMap_comp (ψ : H' →ₐc[k] H'') (φ : H →ₐc[k] H') :
-    characterMap L (ψ.comp φ) = (characterMap L ψ).comp (characterMap L φ) := by
-  rw [characterMap, Bialgebra.TensorProduct.map_id_comp, BialgHom.mapGroupLike_comp, characterMap,
-    characterMap]
-
-/-- The map on characters induced by a morphism of coordinate rings is equivariant for the
-automorphisms of `L` over `k`. -/
-@[simp]
-theorem characterMap_smul (φ : H →ₐc[k] H') (σ : L ≃ₐ[k] L) (χ : CharacterGroup k L H) :
-    characterMap L φ (σ • χ) = σ • characterMap L φ χ := by
-  rw [characterMap, BialgHom.mapGroupLike_baseChangeMap_smul]
-
-/-- The map on cocharacters over `L` induced by a morphism `φ : H →ₐc[k] H'` of coordinate rings,
-that is, by a morphism of affine groups from `Spec H'` to `Spec H`: the dual of the map on
-characters. -/
-noncomputable def cocharacterMap (φ : H →ₐc[k] H') :
-    CocharacterGroup k L H' →ₗ[ℤ] CocharacterGroup k L H :=
-  (characterMap L φ).toAdditive.toIntLinearMap.dualMap
-
-/-- The defining formula of `TauCeti.MultiplicativeType.cocharacterMap`. -/
-theorem cocharacterMap_def (φ : H →ₐc[k] H') :
-    cocharacterMap L φ = (characterMap L φ).toAdditive.toIntLinearMap.dualMap :=
-  (rfl)
-
-variable {L}
-
-/-- The image of a cocharacter `λ` pairs with a character `χ` as `λ` does with the image of `χ`. -/
-@[simp]
-theorem cocharacterMap_apply_ofMul (φ : H →ₐc[k] H') (l : CocharacterGroup k L H')
-    (χ : CharacterGroup k L H) :
-    cocharacterMap L φ l (.ofMul χ) = l (.ofMul (characterMap L φ χ)) := by
-  rw [cocharacterMap_def, LinearMap.dualMap_apply, AddMonoidHom.coe_toIntLinearMap,
-    MonoidHom.toAdditive_apply_apply, toMul_ofMul]
-
-variable (k L H) in
-/-- The identity of the coordinate ring induces the identity on cocharacters. -/
-@[simp]
-theorem cocharacterMap_id : cocharacterMap L (BialgHom.id k H) = LinearMap.id :=
-  LinearMap.ext fun l ↦ LinearMap.ext fun x ↦ by
-    rw [← ofMul_toMul x, cocharacterMap_apply_ofMul, characterMap_id, MonoidHom.id_apply,
-      LinearMap.id_apply]
-
-/-- The map on cocharacters induced by a composite of morphisms of coordinate rings is the composite
-of the induced maps, in the opposite order. -/
-@[simp]
-theorem cocharacterMap_comp (ψ : H' →ₐc[k] H'') (φ : H →ₐc[k] H') :
-    cocharacterMap L (ψ.comp φ) = cocharacterMap L φ ∘ₗ cocharacterMap L ψ :=
-  LinearMap.ext fun l ↦ LinearMap.ext fun x ↦ by
-    rw [← ofMul_toMul x, cocharacterMap_apply_ofMul, characterMap_comp, MonoidHom.comp_apply,
-      LinearMap.comp_apply, cocharacterMap_apply_ofMul, cocharacterMap_apply_ofMul]
-
-end Map
-
-end MultiplicativeType
 
 open MultiplicativeType
 
@@ -346,8 +238,9 @@ theorem cocharacterCoinvariantsMap_comp {H' H'' : Type*} [CommSemiring H'] [Hopf
     rw [AddMonoidHom.comp_apply, cocharacterCoinvariantsMap_mk, cocharacterCoinvariantsMap_mk,
       cocharacterCoinvariantsMap_mk, cocharacterMap_comp, LinearMap.comp_apply]
 
-/-- The average of a cocharacter over `L` over the powers of an automorphism `σ` of `L` over `k`, as
-a rational cocharacter. -/
+/-- The average of a cocharacter `λ` over `L` over the powers of an automorphism `σ` of `L` over `k`:
+the rational cocharacter `(λ + σ λ + ⋯ + σⁿ⁻¹ λ) / n`, for any `n ≠ 0` with `σⁿ λ = λ`
+(`TauCeti.MultiplicativeType.cocharacterAverage_eq`). It is `0` when there is no such `n`. -/
 noncomputable def cocharacterAverage (σ : L ≃ₐ[k] L) (l : CocharacterGroup k L H) :
     RationalCocharacterGroup k L H :=
   (MulDistribMulAction.toMulEquiv (CharacterGroup k L H) σ).intDualAverage l
