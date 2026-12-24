@@ -16,7 +16,8 @@ public import TauCeti.MeasureTheory.Function.LpSection.Action.HermitianSum.Equiv
 
 Let `G` act on a compact manifold `M` and on Hermitian bundles `E` and `F` over `M`, and `H` on a
 compact manifold `N` and on Hermitian bundles `E₂` and `F₂` over `N`, preserving smooth positive
-measures `μ` and `ν` and acting on the fibres by linear isometries. Let `P : Γ(E) → Γ(F)` be a
+measures `μ` and `ν`, acting on the fibres by linear isometries, and mapping smooth sections of `E`
+and `E₂` to smooth sections. Let the metrics of `E` and `E₂` be smooth. Let `P : Γ(E) → Γ(F)` be a
 `G`-equivariant and `Q : Γ(E₂) → Γ(F₂)` an `H`-equivariant elliptic classical pseudodifferential
 operator of order `1`, with elliptic classical formal adjoints `P'` and `Q'`. The even-to-odd block
 of the product `D_P ⊗ 1 + Γ ⊗ D_Q` of Atiyah and Singer is the external product block
@@ -34,9 +35,10 @@ these bundles: there is a bounded operator
 
 `T : H¹(M × N; E ⊠ E₂ ⊕ F ⊠ F₂) → L²(F ⊠ E₂ ⊕ E ⊠ F₂)`,
 
-for any chart and frame data of the even bundle, given on pairs of pure tensors of smooth sections
-by the matrix above, such that `D⁺ : [x] ↦ T x` is a closed operator which commutes with the
-representations of `G × H`, is Fredholm on its graph space, and has equivariant index
+for any chart and frame data of the even bundle whose chart cutoffs add up to `1` and whose frame
+cutoffs are `1` over them, given on pairs of pure tensors of smooth sections by the matrix above,
+such that `D⁺ : [x] ↦ T x` is a closed operator which commutes with the representations of `G × H`,
+is Fredholm on its graph space, and has equivariant index
 
 `ind_{G × H} D⁺ = ind_G P ⊠ ind_H Q`
 
@@ -76,17 +78,12 @@ open scoped ContDiff Manifold Distributions InnerProductSpace LinearPMap TensorP
 
 namespace TauCeti
 
-/-- A partial operator `K` whose graph consists of the pairs `(a (ι x), c (T x))` is, carried back
-through `a` and `c`, the operator `ι x ↦ T x`. -/
-private theorem domainOperator_eq_arrowCongr {D X X' Y Y' : Type*} [AddCommGroup D] [Module ℂ D]
-    [AddCommGroup X] [Module ℂ X] [AddCommGroup X'] [Module ℂ X'] [AddCommGroup Y] [Module ℂ Y]
-    [AddCommGroup Y'] [Module ℂ Y'] {K : X' →ₗ.[ℂ] Y'} {ι : D →ₗ[ℂ] X} (hι : Function.Injective ι)
-    {T : D →ₗ[ℂ] Y} (a : X ≃ₗ[ℂ] X') (c : Y ≃ₗ[ℂ] Y')
-    (hK : ∀ z w, (z, w) ∈ K.graph ↔ ∃ x, a (ι x) = z ∧ c (T x) = w) :
-    ι.domainOperator T hι = K.arrowCongr a.symm c.symm := by
-  refine LinearPMap.eq_of_eq_graph (SetLike.ext fun p ↦ ?_)
-  rw [LinearMap.mem_graph_domainOperator_iff, LinearPMap.mem_graph_arrowCongr_iff, hK]
-  simp
+/-- The linear equivalence underlying the continuous linear equivalence `e⁻¹` is the inverse of the
+linear equivalence underlying `e`. -/
+private theorem toLinearEquiv_toContinuousLinearEquiv_symm {X Y : Type*} [NormedAddCommGroup X]
+    [NormedSpace ℂ X] [NormedAddCommGroup Y] [NormedSpace ℂ Y] (e : X ≃ₗᵢ[ℂ] Y) :
+    (e.symm.toContinuousLinearEquiv : Y ≃ₗ[ℂ] X) = e.toLinearEquiv.symm :=
+  LinearEquiv.ext fun y ↦ by simp
 
 variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
   [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [CompactSpace M]
@@ -368,16 +365,17 @@ private theorem isClosed_and_exists_equivariantIndex_eq_of_eq_arrowCongr
     rwa [LinearPMap.toContinuousLinearMap_graphSndIntertwiningMap]
   have hf := IsometricBundleAction.isEquivariant_arrowCongr_hermitianSumEquiv_symm hK
   rw [← hfK] at hf
+  -- `f` is the transport of `K` along the continuous linear equivalences `hermitianSumEquiv⁻¹`.
+  have hfK' := hfK
+  rw [← toLinearEquiv_toContinuousLinearEquiv_symm,
+    ← toLinearEquiv_toContinuousLinearEquiv_symm] at hfK'
   have hF : (LinearPMap.graphSndIntertwiningMap hf).toContinuousLinearMap.IsFredholm := by
-    rw [LinearPMap.toContinuousLinearMap_graphSndIntertwiningMap, hfK]
-    exact (LinearPMap.isFredholm_graphSnd_arrowCongr_iff _
-      LpSection.hermitianSumEquiv.symm.toContinuousLinearEquiv
-      LpSection.hermitianSumEquiv.symm.toContinuousLinearEquiv).2 hKF
+    rw [LinearPMap.toContinuousLinearMap_graphSndIntertwiningMap, hfK',
+      LinearPMap.isFredholm_graphSnd_arrowCongr_iff]
+    exact hKF
   refine ⟨?_, hf, hF, fun _ _ ↦ ?_⟩
-  · rw [hfK]
-    exact (LinearPMap.isClosed_arrowCongr_iff
-      LpSection.hermitianSumEquiv.symm.toContinuousLinearEquiv
-      LpSection.hermitianSumEquiv.symm.toContinuousLinearEquiv).2 hKcl
+  · rw [hfK', LinearPMap.isClosed_arrowCongr_iff]
+    exact hKcl
   · exact (IsometricBundleAction.equivariantIndex_eq_of_eq_arrowCongr_hermitianSumEquiv_symm hK hKF'
       (IsometricBundleAction.continuous_lpSectionRepresentation_externalTensor_apply hμG hνH Φ Φ₂
         hcE hcE₂)
@@ -395,9 +393,10 @@ include hcE hcF hcE₂ hcF₂ in
 `E₂` carry smooth Hermitian metrics. Let `P : Γ(E) → Γ(F)` be a `G`-equivariant elliptic classical
 pseudodifferential operator of order `1` with an elliptic classical formal adjoint `P'`, and
 `Q : Γ(E₂) → Γ(F₂)` an `H`-equivariant one with an elliptic classical formal adjoint `Q'`, for
-actions by fibrewise isometries preserving the measures, with strongly continuous representations on
-the `L²` sections. Read the sections of `E ⊠ E₂ ⊕ F ⊠ F₂` with chart and frame data of `M × N` whose
-cutoffs add up to `1` and whose frame cutoffs are `1` over them. Then there is a bounded operator
+actions by fibrewise isometries preserving the measures and mapping smooth sections of `E` and `E₂`
+to smooth sections, with strongly continuous representations on the `L²` sections. Read the sections
+of `E ⊠ E₂ ⊕ F ⊠ F₂` with chart and frame data of `M × N` whose cutoffs add up to `1` and whose
+frame cutoffs are `1` over them. Then there is a bounded operator
 
 `T : H¹(M × N; E ⊠ E₂ ⊕ F ⊠ F₂) → L²(F ⊠ E₂ ⊕ E ⊠ F₂)`
 
@@ -485,7 +484,7 @@ theorem IsSectionClassicalElliptic.exists_hermitianSum_equivariantIndex_eq
       hQQ'
   exact H.elim fun T h ↦ ⟨T, h.2, isClosed_and_exists_equivariantIndex_eq_of_eq_arrowCongr hv hw hcE
     hcF hcE₂ hcF₂ hE hP hPe hP' hP'e hPP' hΦ hPG hE₂ hQ hQe hQ' hQ'e hQQ' hΦ₂ hQH
-    (domainOperator_eq_arrowCongr _ _ _ h.1)⟩
+    (LinearMap.domainOperator_eq_arrowCongr _ _ _ h.1)⟩
 
 end Equivariant
 

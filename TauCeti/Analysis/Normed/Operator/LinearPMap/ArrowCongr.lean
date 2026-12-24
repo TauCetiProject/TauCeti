@@ -29,7 +29,9 @@ space exactly when `f` is (`LinearPMap.isFredholm_graphSnd_arrowCongr_iff`).
 
 * `LinearPMap.graphSpaceArrowCongr`: the equivalence between the graph spaces of `f` and
   `c f a⁻¹`.
-* `LinearPMap.graphSnd_comp_graphSpaceArrowCongr`: it intertwines the bounded realizations.
+* `LinearPMap.graphFst_comp_graphSpaceArrowCongr` and
+  `LinearPMap.graphSnd_comp_graphSpaceArrowCongr`: it intertwines the inclusions of the domains and
+  the bounded realizations.
 * `LinearPMap.isFredholm_graphSnd_arrowCongr_iff`: the Fredholm property passes through transport.
 -/
 
@@ -47,12 +49,10 @@ theorem map_graphSpace_withLpProdCongr :
     f.graphSpace.map ((a.withLpProdCongr 2 c).toLinearEquiv : WithLp 2 (E × F) →ₗ[𝕜] _) =
       (f.arrowCongr (a : E ≃ₗ[𝕜] E') (c : F ≃ₗ[𝕜] F')).graphSpace := by
   ext z
-  rw [Submodule.mem_map_equiv, mem_graphSpace_iff, mem_graphSpace_iff, mem_graph_arrowCongr_iff]
-  have h : (a.withLpProdCongr 2 c).symm z = WithLp.toLp 2 (a.symm z.fst, c.symm z.snd) := by
-    rw [ContinuousLinearEquiv.withLpProdCongr_symm, ContinuousLinearEquiv.withLpProdCongr_apply]
-  have h' : (a.withLpProdCongr 2 c).toLinearEquiv.symm z = _ := h
-  rw [h']
-  rfl
+  rw [Submodule.mem_map_equiv, mem_graphSpace_iff, mem_graphSpace_iff, mem_graph_arrowCongr_iff,
+    ContinuousLinearEquiv.coe_symm_toLinearEquiv, ContinuousLinearEquiv.withLpProdCongr_symm,
+    ContinuousLinearEquiv.withLpProdCongr_apply]
+  simp only [WithLp.toLp_fst, WithLp.toLp_snd, ContinuousLinearEquiv.coe_symm_toLinearEquiv]
 
 /-- The equivalence `(x, f x) ↦ (a x, c (f x))` from the graph space of `f` onto the graph space of
 its transport `c f a⁻¹`. -/
@@ -68,8 +68,28 @@ theorem coe_graphSpaceArrowCongr_apply (z : f.graphSpace) :
   (ContinuousLinearEquiv.ofSubmodules_apply _ _ z).trans
     (ContinuousLinearEquiv.withLpProdCongr_apply a c _)
 
+/-- The inverse of `LinearPMap.graphSpaceArrowCongr` is `a⁻¹ × c⁻¹`. -/
+@[simp]
+theorem coe_graphSpaceArrowCongr_symm_apply
+    (z : (f.arrowCongr (a : E ≃ₗ[𝕜] E') (c : F ≃ₗ[𝕜] F')).graphSpace) :
+    ((f.graphSpaceArrowCongr a c).symm z : WithLp 2 (E × F)) =
+      WithLp.toLp 2 (a.symm (z : WithLp 2 (E' × F')).fst, c.symm (z : WithLp 2 (E' × F')).snd) := by
+  rw [graphSpaceArrowCongr, ContinuousLinearEquiv.ofSubmodules_symm_apply,
+    ContinuousLinearEquiv.withLpProdCongr_symm, ContinuousLinearEquiv.withLpProdCongr_apply]
+
+/-- Read through `LinearPMap.graphSpaceArrowCongr`, the inclusion of the graph space of `c f a⁻¹`
+into `E'` is `a` after that of `f`. -/
+@[simp]
+theorem graphFst_comp_graphSpaceArrowCongr :
+    (f.arrowCongr (a : E ≃ₗ[𝕜] E') (c : F ≃ₗ[𝕜] F')).graphFst ∘L
+        (f.graphSpaceArrowCongr a c : f.graphSpace →L[𝕜] _) =
+      (a : E →L[𝕜] E') ∘L f.graphFst := by
+  ext z
+  simp
+
 /-- Read through `LinearPMap.graphSpaceArrowCongr`, the bounded realization of `c f a⁻¹` on its
 graph space is `c` after that of `f`. -/
+@[simp]
 theorem graphSnd_comp_graphSpaceArrowCongr :
     (f.arrowCongr (a : E ≃ₗ[𝕜] E') (c : F ≃ₗ[𝕜] F')).graphSnd ∘L
         (f.graphSpaceArrowCongr a c : f.graphSpace →L[𝕜] _) =

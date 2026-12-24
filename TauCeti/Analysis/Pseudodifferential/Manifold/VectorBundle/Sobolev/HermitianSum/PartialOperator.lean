@@ -11,14 +11,16 @@ public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Sobolev.
 /-!
 # Partial operators with Sobolev domains between orthogonal direct sums of bundles
 
-Let `E₁`, `E₂`, `F₁` and `F₂` be Hermitian bundles over a compact manifold `M`, and let `K` be a
-partial operator from `L²(E₁, μ) ⊕ L²(E₂, μ)` to `L²(F₁, μ) ⊕ L²(F₂, μ)` with a Sobolev space as its
-domain: for some `s ≥ 0` and some bounded operator `T` on `H^s(M; E₁) × H^s(M; E₂)`, its graph
-consists of the pairs `(([x], [y]), T (x, y))`. The Sobolev spaces of the two summands are together
+Let `E₁`, `E₂`, `F₁` and `F₂` be Hermitian bundles over a compact manifold `M`, carrying a finite
+measure `μ` with a smooth positive density, and let `K` be a partial operator from
+`L²(E₁, μ) ⊕ L²(E₂, μ)` to `L²(F₁, μ) ⊕ L²(F₂, μ)` with a Sobolev space as its domain: for some
+`s ≥ 0` and some bounded operator `T` on `H^s(M; E₁) × H^s(M; E₂)`, its graph consists of the pairs
+`(([x], [y]), T (x, y))`. The Sobolev spaces of the two summands are together
 that of `E₁ ⊕ E₂` (`TauCeti.sectionChartSobolevSpaceHermitianSumEquiv`), compatibly with the unitary
 `L²(E₁ ⊕ E₂, μ) ≃ L²(E₁, μ) ⊕ L²(E₂, μ)` (`TauCeti.LpSection.hermitianSumEquiv`). So, between the
 sections of the orthogonal sums, `K` is given by a bounded operator
-`T' : H^s(M; E₁ ⊕ E₂) → L²(F₁ ⊕ F₂, μ)`, for any chart and frame data of `E₁ ⊕ E₂`
+`T' : H^s(M; E₁ ⊕ E₂) → L²(F₁ ⊕ F₂, μ)`, for any chart and frame data of `E₁ ⊕ E₂` whose chart
+cutoffs add up to `1` and whose frame cutoffs are `1` over them
 (`TauCeti.exists_forall_mem_graph_iff_hermitianSumEquiv`).
 
 ## Main results
@@ -86,11 +88,13 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
   {hψ₂ : ∀ x, ∑ i, (e₂ i).cutoffPullback (he₂ i) (ψ₂ i) 1 x = 1}
   {hρψ₂ : ∀ i, ∀ y ∈ tsupport (ψ₂ i), ρ₂ i ((e₂ i).symm y) = 1}
 
-/-- **Partial operators with Sobolev domains between orthogonal sums of bundles.** Let `K` be a
-partial operator from `L²(E₁, μ) ⊕ L²(E₂, μ)` to `L²(F₁, μ) ⊕ L²(F₂, μ)` whose graph consists of the
-pairs `(([x], [y]), T (x, y))`, for a bounded operator `T` on `H^s(M; E₁) × H^s(M; E₂)`, `s ≥ 0`.
-Then there is a bounded operator `T' : H^s(M; E₁ ⊕ E₂) → L²(F₁ ⊕ F₂, μ)`, with the Sobolev space
-read in any chart and frame data of `E₁ ⊕ E₂`, such that `[w] ↦ T' w` is `K` carried to the `L²`
+/-- **Partial operators with Sobolev domains between orthogonal sums of bundles.** Let `μ` be a
+finite measure on `M` with a smooth positive density, and let `K` be a partial operator from
+`L²(E₁, μ) ⊕ L²(E₂, μ)` to `L²(F₁, μ) ⊕ L²(F₂, μ)` whose graph consists of the pairs
+`(([x], [y]), T (x, y))`, for a bounded operator `T` on `H^s(M; E₁) × H^s(M; E₂)`, `s ≥ 0`. Then
+there is a bounded operator `T' : H^s(M; E₁ ⊕ E₂) → L²(F₁ ⊕ F₂, μ)`, with the Sobolev space read in
+any chart and frame data of `E₁ ⊕ E₂` whose chart cutoffs add up to `1` and whose frame cutoffs are
+`1` over them, such that `[w] ↦ T' w` is `K` carried to the `L²`
 sections of the orthogonal sums by `TauCeti.LpSection.hermitianSumEquiv`. It sends the class of a
 smooth section `σ` to the section whose components are those of `T` on the classes of the components
 of `σ`. -/
@@ -120,19 +124,20 @@ theorem exists_forall_mem_graph_iff_hermitianSumEquiv {s : ℝ} (hs : 0 ≤ s)
     hρ₂ b₂ hψ hρψ hψ₁ hρψ₁ hψ₂ hρψ₂ s
   have hJ := hermitianSumEquiv_sectionChartSobolevToLpSection he ψ t ρ hρ b he₁ ψ₁ t₁ ρ₁ hρ₁ b₁ he₂
     ψ₂ t₂ ρ₂ hρ₂ b₂ hψ hρψ hψ₁ hρψ₁ hψ₂ hρψ₂ μ hμ hs
-  refine ⟨LpSection.hermitianSumEquiv.symm.toContinuousLinearEquiv.toContinuousLinearMap ∘L T ∘L
-    U.toContinuousLinearMap, fun z w ↦ (hK z w).trans ⟨?_, ?_⟩, fun σ ↦ ?_⟩
+  let T' := LpSection.hermitianSumEquiv.symm.toContinuousLinearEquiv.toContinuousLinearMap ∘L T ∘L
+    U.toContinuousLinearMap
+  have hT' : ∀ x, LpSection.hermitianSumEquiv (T' x) = T (U x) := fun x ↦ by
+    simp only [T', ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
+      LinearIsometryEquiv.coe_toContinuousLinearEquiv, LinearIsometryEquiv.apply_symm_apply]
+  refine ⟨T', fun z w ↦ (hK z w).trans ⟨?_, ?_⟩, fun σ ↦ ?_⟩
   · rintro ⟨x, y, hx, hy⟩
     refine ⟨U.symm (x, y), ?_, ?_⟩
     · rw [hJ, U.apply_symm_apply, hx]
-    · exact (LpSection.hermitianSumEquiv.apply_symm_apply _).trans
-        ((congrArg T (U.apply_symm_apply _)).trans hy)
+    · rw [hT', U.apply_symm_apply, hy]
   · rintro ⟨x, hx, hy⟩
-    exact ⟨(U x).1, (U x).2, (hJ x).symm.trans hx,
-      (LpSection.hermitianSumEquiv.apply_symm_apply _).symm.trans hy⟩
-  · rw [← map_add, Prod.mk_add_mk, add_zero, zero_add]
-    exact (LpSection.hermitianSumEquiv.apply_symm_apply _).trans <| congrArg T <|
+    exact ⟨(U x).1, (U x).2, (hJ x).symm.trans hx, (hT' x).symm.trans hy⟩
+  · rw [← map_add, Prod.mk_add_mk, add_zero, zero_add, hT',
       sectionChartSobolevSpaceHermitianSumEquiv_toSectionChartSobolevSpace he ψ t ρ hρ b he₁ ψ₁ t₁
-        ρ₁ hρ₁ b₁ he₂ ψ₂ t₂ ρ₂ hρ₂ b₂ hψ hρψ hψ₁ hρψ₁ hψ₂ hρψ₂ s σ
+        ρ₁ hρ₁ b₁ he₂ ψ₂ t₂ ρ₂ hρ₂ b₂ hψ hρψ hψ₁ hρψ₁ hψ₂ hρψ₂ s σ]
 
 end TauCeti
