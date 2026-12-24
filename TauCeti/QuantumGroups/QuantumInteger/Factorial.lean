@@ -15,6 +15,7 @@ public import Mathlib.RingTheory.TensorProduct.Basic
 
 import Mathlib.Tactic
 import TauCeti.Algebra.Algebra.Basic
+import TauCeti.Algebra.Field.Basic
 
 /-!
 # Quantum factorials and divided powers
@@ -159,6 +160,27 @@ theorem sub_inv_ne_zero_of_quantumFactorial_ne_zero {q : K} {n : ℕ} (hn₀ : n
 theorem ne_zero_of_quantumFactorial_ne_zero {q : K} {n : ℕ} (hn₀ : n ≠ 0)
     (hn : quantumFactorial q n ≠ 0) : q ≠ 0 :=
   ne_zero_of_sub_inv_ne_zero (sub_inv_ne_zero_of_quantumFactorial_ne_zero hn₀ hn)
+
+/-- A nonzero quantum factorial `[n]_q!` with `n ≥ 1` forces `q² ≠ 1`. -/
+theorem sq_ne_one_of_quantumFactorial_ne_zero {q : K} {n : ℕ} (hn₀ : n ≠ 0)
+    (hn : quantumFactorial q n ≠ 0) : q ^ 2 ≠ 1 :=
+  (sub_inv_eq_zero_iff (ne_zero_of_quantumFactorial_ne_zero hn₀ hn)).not.1
+    (sub_inv_ne_zero_of_quantumFactorial_ne_zero hn₀ hn)
+
+/-- `[2]_q! = q + q⁻¹` when `q² ≠ 1`. -/
+theorem quantumFactorial_two {q : K} (hq : q ^ 2 ≠ 1) : quantumFactorial q 2 = q + q⁻¹ := by
+  rcases eq_or_ne q 0 with rfl | h0
+  · simp [quantumFactorial_succ, quantumInteger_def]
+  · have h : q - q⁻¹ ≠ 0 := (sub_inv_eq_zero_iff h0).not.2 hq
+    simp [quantumFactorial_succ, one_add_one_eq_two, quantumInteger_one h, quantumInteger_two h]
+
+/-- If `[2]_q! ≠ 0`, then no `u` with `u + u⁻¹ = q + q⁻¹` is zero. -/
+theorem ne_zero_of_add_inv_eq_of_quantumFactorial_two_ne_zero {q u : K}
+    (h2 : quantumFactorial q 2 ≠ 0) (hu : u + u⁻¹ = q + q⁻¹) : u ≠ 0 := by
+  rintro rfl
+  rw [quantumFactorial_two (sq_ne_one_of_quantumFactorial_ne_zero two_ne_zero h2), ← hu,
+    inv_zero, add_zero] at h2
+  exact h2 rfl
 
 /-- A nonzero quantum factorial `[n + 1]_q!` forces its last factor `[n + 1]_q` to be nonzero. -/
 theorem quantumInteger_succ_ne_zero_of_quantumFactorial_ne_zero {q : K} {n : ℕ}
