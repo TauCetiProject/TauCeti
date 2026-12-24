@@ -12,7 +12,6 @@ public import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.Tangent.Spe
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Sl2Triple.Basic
 import Mathlib.Algebra.CharZero.Infinite
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
-import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Central.Basic
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normal.FiniteEtale
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Kernel
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Augmentation
@@ -145,12 +144,11 @@ theorem not_isSolvable_range_mapDomain_sl2CoordinateMap (t : IsSl2Triple h e f) 
   -- The kernel is central, so `SL₂(k)` itself would be solvable.
   have hker : φ.rangeRestrict.ker ≤ (Subgroup.center _).subtype.range := by
     intro g hg
+    rw [MonoidHom.ker_rangeRestrict, MonoidHom.mem_ker] at hg
     rw [Subgroup.range_subtype]
-    rw [MonoidHom.ker_rangeRestrict, MonoidHom.mem_ker, BialgHom.mapDomain_apply] at hg
-    exact HopfAlgebra.center_le_center (CommHopfAlgCat.quotientPointsSubgroup_le_center _ _
-      t.isCentral_kernelHopfIdeal_sl2CoordinateMap (CommAlgCat.of k k)
-      ((CommHopfAlgCat.mapPointsFunctor_app_eq_one_iff t.sl2CoordinateMap
-        (CommAlgCat.of k k) g).mp hg))
+    exact HopfAlgebra.center_le_center (HopfAlgebra.mem_center.mpr
+      (CommHopfAlgCat.isCentralPoint_of_mapDomain_eq_one
+        t.isCentral_kernelHopfIdeal_sl2CoordinateMap hg))
   have : Group.IsSolvable φ.range := hsolv
   have := Group.isSolvable_of_ker_le_range _ _ hker
   exact Matrix.SpecialLinearGroup.not_isSolvable_fin_two_of_infinite k

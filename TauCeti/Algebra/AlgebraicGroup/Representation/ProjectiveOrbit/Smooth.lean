@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.StabilizerDimension
+public import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.Stabilizer.Dimension
 public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
 import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.Dimension
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Locus.Basic

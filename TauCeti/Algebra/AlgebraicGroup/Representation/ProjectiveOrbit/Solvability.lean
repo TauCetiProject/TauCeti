@@ -10,7 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Representation.Stabilizer
 public import TauCeti.Algebra.AlgebraicGroup.Representation.TriangularEmbedding
 public import TauCeti.Algebra.AlgebraicGroup.Solvable.UpperTriangular
 import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.ClosedOrbit
-import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.Stabilizer
+import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.Stabilizer.Basic
 import TauCeti.Algebra.Coalgebra.Subcomodule.PointSeparation
 
 /-!

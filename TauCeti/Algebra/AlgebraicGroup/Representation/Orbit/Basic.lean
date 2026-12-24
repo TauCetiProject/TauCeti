@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Representation.VectorStabilizer
 public import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.Quotient
-public import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.StabilizerDimension
+public import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.Stabilizer.Dimension
 public import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.Dense
 public import TauCeti.LinearAlgebra.Unimodular
 import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.Points

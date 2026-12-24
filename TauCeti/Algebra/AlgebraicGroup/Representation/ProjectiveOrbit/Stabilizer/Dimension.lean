@@ -8,10 +8,8 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.Flat
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Stabilizer
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Basic
-import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Separation
 import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.ClosedOrbit
 import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.Dimension
-import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.Stabilizer
 import TauCeti.Algebra.AlgebraicGroup.Tangent.KrullDimension
 import TauCeti.AlgebraicGeometry.AugmentationPoint.ClosedPoints
 import TauCeti.AlgebraicGeometry.Fibers.Dimension.Basic
@@ -67,8 +65,8 @@ dimension among the stabilizers of the lines in a closed set containing it.
   dimension of the orbit plus that of the stabilizer is that of the group.
 * `TauCeti.Comodule.isClosed_range_projectiveOrbitMap_of_forall_mem_ringKrullDim_le`: an orbit
   whose stabilizer has maximal dimension among the lines of a closed set containing it is closed.
-* `TauCeti.Comodule.one_le_topologicalKrullDim_range_projectiveOrbitMap`: an orbit whose line is not
-  stable under the group has positive dimension.
+* `TauCeti.Comodule.one_le_topologicalKrullDim_range_projectiveOrbitMap`: over any field, an orbit
+  of a reduced irreducible group whose line is not stable under the group has positive dimension.
 
 ## References
 
@@ -229,9 +227,10 @@ theorem isClosed_range_projectiveOrbitMap_of_forall_mem_ringKrullDim_le
   exact (ENat.WithBot.le_iff_le_of_add_eq h h' ringKrullDim_nonneg_of_nontrivial
     (ringKrullDim_lt_top_of_finiteType k H)).2 hle
 
+omit [IsAlgClosed k] [Algebra.FiniteType k H] in
 /-- **An orbit in projective space that is not a fixed point has positive dimension**, for a
-reduced irreducible group. The hypothesis on the stabilizer says that the group does not preserve
-the line `k ∙ m`. -/
+reduced irreducible affine group over any field, not necessarily of finite type. The hypothesis on
+the stabilizer says that the group does not preserve the line `k ∙ m`. -/
 theorem one_le_topologicalKrullDim_range_projectiveOrbitMap [IrreducibleSpace (PrimeSpectrum H)]
     (m : M) (hm : Module.IsUnimodular k m) (hstab : (k ∙ m).stabilizerHopfIdeal H ≠ ⊥) :
     1 ≤ topologicalKrullDim (Set.range (projectiveOrbitMap (H := H) m hm)) := by
@@ -240,12 +239,26 @@ theorem one_le_topologicalKrullDim_range_projectiveOrbitMap [IrreducibleSpace (P
   refine Nat.one_le_cast.mpr (Nat.one_le_iff_ne_zero.mpr fun h0 ↦ hstab ?_)
   have := Subtype.irreducibleSpace (isIrreducible_range_projectiveOrbitMap (H := H) m hm)
   have hsub := topologicalKrullDim_eq_zero_iff_subsingleton.mp (hn.trans (by rw [h0]; rfl))
-  have := (CommHopfAlgCat.isReduced_quotient_bot_iff (_root_.CommHopfAlgCat.of k H)).mpr
-    inferInstance
-  -- The orbit is a point, so every rational point stabilizes the line.
-  refine le_bot_iff.mp (HopfIdeal.le_of_quotientPointsSubgroup_le (K := k)
-    (H := _root_.CommHopfAlgCat.of k H) fun p _ ↦ ?_)
-  exact (mem_quotientPointsSubgroup_stabilizerHopfIdeal_span_iff m hm p).mpr
-    (congrArg Subtype.val (hsub.elim ⟨_, _, rfl⟩ ⟨_, _, rfl⟩))
+  refine le_bot_iff.mp (((k ∙ m).stabilizerHopfIdeal_le_iff ⊥).mpr fun ψ w hw ↦ ?_)
+  obtain ⟨a, rfl⟩ := Submodule.mem_span_singleton.mp hw
+  let φ : Module.Dual k M := ψ ∘ₗ (k ∙ m).mkQ
+  have hmem (x : Spec (.of H)) : matrixCoefficient (C := H) φ m ∈ x.asIdeal ↔
+      projectiveOrbitMap (H := H) m hm x ∉
+        Proj.basicOpen _ (SymmetricAlgebra.ι k (Module.Dual k M) φ) := by
+    rw [← Scheme.Hom.mem_preimage, projectiveOrbitMap_preimage_basicOpen_ι, basicOpen_eq_of_affine]
+    exact ((PrimeSpectrum.mem_basicOpen _ x).not.trans not_not).symm
+  -- The coefficient of `φ` at `m` vanishes at the identity, since `φ m = 0`.
+  have hone : matrixCoefficient (C := H) φ m ∈ (Bialgebra.augmentationPoint k H).asIdeal := by
+    simp [φ, counit_matrixCoefficient,
+      (Submodule.Quotient.mk_eq_zero _).mpr (Submodule.mem_span_singleton_self m)]
+  -- The orbit is a point, so the coefficient vanishes at every prime of `H`, hence is zero.
+  have hzero : matrixCoefficient (C := H) φ m = 0 := by
+    refine (nilpotent_iff_mem_prime.mpr fun J hJ ↦ ?_).eq_zero
+    let x : Spec (.of H) := ⟨J, hJ⟩
+    have hx : projectiveOrbitMap (H := H) m hm x =
+        projectiveOrbitMap (H := H) m hm (Bialgebra.augmentationPoint k H) :=
+      congrArg Subtype.val (hsub.elim ⟨_, x, rfl⟩ ⟨_, _, rfl⟩)
+    exact (hmem x).mpr (hx ▸ (hmem _).mp hone)
+  rw [HopfIdeal.mem_bot, matrixCoefficient_smul, hzero, smul_zero]
 
 end TauCeti.Comodule

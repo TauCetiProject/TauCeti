@@ -13,14 +13,11 @@ public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal
 import TauCeti.Algebra.AlgebraicGroup.Borel.CompleteQuotient
 import TauCeti.Algebra.AlgebraicGroup.Borel.Existence
 import TauCeti.Algebra.AlgebraicGroup.Connected.Irreducible
-import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
 import TauCeti.Algebra.AlgebraicGroup.Reductive.FixedPoint
 import TauCeti.Algebra.AlgebraicGroup.Reductive.Lie
-import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.ClosedOrbit
 import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.Dimension
-import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.Naturality
-import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.Stabilizer
-import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.StabilizerDimension
+import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.Stabilizer.Basic
+import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.Stabilizer.Dimension
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Borel.ClosedOrbit
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Connected
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Sl2Triple.ClosedOrbit

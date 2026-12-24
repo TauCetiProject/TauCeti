@@ -13,7 +13,7 @@ import TauCeti.Algebra.AlgebraicGroup.Borel.Conjugacy.MaximalTorus
 import TauCeti.Algebra.AlgebraicGroup.Hopf.KernelPoints
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Separation
 import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.ClosedPoints
-import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.Stabilizer
+import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.Stabilizer.Basic
 import TauCeti.Algebra.AlgebraicGroup.Smooth.CharZero
 
 /-!

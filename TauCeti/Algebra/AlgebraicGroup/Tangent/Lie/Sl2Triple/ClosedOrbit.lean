@@ -12,7 +12,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Sl2Triple.Basic
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
 import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.ClosedOrbit
 import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.Naturality
-import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.Stabilizer
+import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.Stabilizer.Basic
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Sl2Triple.Kernel
 import TauCeti.GroupTheory.Solvable.Basic
 
