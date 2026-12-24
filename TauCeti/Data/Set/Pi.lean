@@ -61,13 +61,12 @@ if `s` contains every index. -/
 theorem eq_univ_of_pi_singleton_subset [∀ i, Nontrivial (α i)]
     (h : (s.pi fun i ↦ {x i}) ⊆ {x}) : s = univ := by
   classical
+  have heq : (s.pi fun i ↦ {x i}) = {x} :=
+    Subset.antisymm h (singleton_subset_iff.2 fun i _ ↦ mem_singleton (x i))
+  rw [← pi_univ_ite, univ_pi_eq_singleton_iff] at heq
   refine eq_univ_of_forall fun i ↦ ?_
   by_contra hi
-  obtain ⟨y, hy⟩ := exists_ne (x i)
-  have hx : x ∈ s.pi (fun i ↦ {x i}) := fun _ _ ↦ mem_singleton _
-  have hmem : Function.update x i y ∈ s.pi (fun i ↦ {x i}) :=
-    (update_mem_pi_iff_of_mem hx).2 fun hi' ↦ (hi hi').elim
-  exact hy (by simpa using congrFun (mem_singleton_iff.1 (h hmem)) i)
+  exact singleton_ne_univ (x i) (by simpa only [ite_eq_right hi] using (heq i).symm)
 
 /-- The families that agree with `x` off the index `i` are exactly the families obtained from `x`
 by changing its value at `i`. -/
