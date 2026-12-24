@@ -31,6 +31,7 @@ path, has a countable discrete value space.
 * `TauCeti.instDiscreteMeasurableSpaceList`: discreteness when `α` is countable with measurable
   singletons.
 * `TauCeti.measurable_list_length`: list length is measurable.
+* `TauCeti.measurable_list_map`: reading a family along a fixed list of indices is measurable.
 * `TauCeti.measurable_list_getD`: reading a coordinate with a fixed default is measurable.
 -/
 
@@ -77,6 +78,14 @@ instance instDiscreteMeasurableSpaceList [Countable α] [MeasurableSingletonClas
 /-- List length is measurable for the length-indexed measurable structure. -/
 theorem measurable_list_length : Measurable (List.length : List α → ℕ) :=
   measurable_from_list_iff.2 fun _ => by simp
+
+/-- The word read by a sequence, or any family, along a fixed list of indices is a measurable
+function of the family. -/
+@[fun_prop]
+theorem measurable_list_map {ι : Type*} (l : List ι) :
+    Measurable fun x : ι → α => l.map x := by
+  simp only [← List.ofFn_getElem_eq_map]
+  exact measurable_list_ofFn.comp (by fun_prop)
 
 /-- Reading a fixed list coordinate with a fixed default is measurable. -/
 theorem measurable_list_getD (i : ℕ) (a : α) :

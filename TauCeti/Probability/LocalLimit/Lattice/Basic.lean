@@ -77,6 +77,8 @@ bound is at most `(2π)⁻¹ √(2π / M) + √n ηⁿ`, which is eventually as 
 * `TauCeti.Probability.hasMaximalSpanOne_of_localLimit_lattice`: conversely, for identically
   distributed square integrable integer summands, the conclusion of the theorem forces maximal
   span one.
+* `TauCeti.Probability.measureReal_sum_eq_zero_of_not_dvd`: summands carried by `b + hℤ` have
+  `P(Sₙ = k) = 0` for `k` outside `n b + hℤ`.
 
 ## References
 
@@ -320,7 +322,7 @@ theorem localLimit_lattice [IsProbabilityMeasure P] (X : ℕ → Ω → ℤ)
 
 /-- If the law of `X 0` is carried by the coset `b + hℤ`, then `Sₙ` lies in `n b + hℤ` almost
 surely, so `P(Sₙ = k) = 0` for every `k` outside it. -/
-private theorem measureReal_sum_eq_zero_of_not_dvd {X : ℕ → Ω → ℤ}
+theorem measureReal_sum_eq_zero_of_not_dvd {X : ℕ → Ω → ℤ}
     (hident : ∀ i, IdentDistrib (X i) (X 0) P P) {b k : ℤ} {h n : ℕ}
     (hb : P.map (X 0) {k : ℤ | ¬ (h : ℤ) ∣ k - b} = 0) (hk : ¬ (h : ℤ) ∣ k - n * b) :
     P.real {ω | ∑ i ∈ Finset.range n, X i ω = k} = 0 := by

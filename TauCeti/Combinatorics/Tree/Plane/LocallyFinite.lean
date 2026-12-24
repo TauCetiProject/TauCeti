@@ -62,6 +62,8 @@ on their degrees at the addresses of length less than `h`.
   height at least its own gives it back.
 * `TauCeti.LocallyFiniteTree.toPlaneTree?_eq_some_iff` and `List.toPlaneForest?_eq_some_iff`:
   `toPlaneTree?` and `toPlaneForest?` invert `toLocallyFinite`.
+* `TauCeti.LocallyFiniteTree.measurable_vertexCount`: the number of vertices, possibly infinite, is
+  measurable.
 * `TauCeti.LocallyFiniteTree.measurable_map_degrees_toPlaneTree?` and
   `List.measurable_map_degrees_toPlaneForest?_ofFn`: the depth-first word of a tree or of a forest,
   undefined when it is infinite, is measurable.
@@ -426,6 +428,16 @@ theorem PlaneTree.range_toLocallyFinite :
     exact ⟨T.truncate n, LocallyFiniteTree.toLocallyFinite_truncate_of_generationSize_eq_zero hn⟩
 
 namespace LocallyFiniteTree
+
+/-- The number of vertices, with value `⊤` at the infinite trees, is a measurable function of the
+tree. -/
+@[fun_prop]
+theorem measurable_vertexCount : Measurable vertexCount := by
+  -- The value is `⊤` except at the finite trees, and there are countably many of them.
+  refine measurable_const.measurable_of_countable_ne (f := fun _ ↦ ⊤) ?_
+  simp only [ne_comm (a := (⊤ : ℕ∞)), vertexCount_ne_top_iff]
+  rw [← PlaneTree.range_toLocallyFinite]
+  exact Set.countable_range _
 
 /-! ### The partial inverse of `toLocallyFinite` -/
 

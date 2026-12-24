@@ -36,7 +36,9 @@ and when `ν {0} ≠ 0` all large `n ≡ 1 (mod d)` occur.
 * `MeasureTheory.Measure.bgwLaw_geometricMeasure_vertexCount`: with geometric offspring of
   parameter `p ≠ 0`, `P(|T| = n) = catalan (n - 1) (1 - p)^(n - 1) p^n` for `n ≥ 1`.
 * `MeasureTheory.Measure.bgwLaw_vertexCount_ne_zero_iff`: `P(|T| = n) ≠ 0` exactly when there
-  are `n` values charged by `ν` whose sum plus one is `n`.
+  are `n` values charged by `ν` whose sum plus one is `n`. In particular
+  `MeasureTheory.Measure.bgwLaw_vertexCount_eq_zero_of_apply_zero`: `P(|T| = n) = 0` for every `n`
+  if `ν {0} = 0`.
 * `MeasureTheory.Measure.modEq_offspringSpan_of_bgwLaw_vertexCount_ne_zero` and
   `MeasureTheory.Measure.eventually_bgwLaw_vertexCount_ne_zero`: the span condition.
 
@@ -212,6 +214,18 @@ theorem bgwLaw_vertexCount_ne_zero_iff (ν : Measure ℕ) [IsProbabilityMeasure 
   rw [bgwLaw_vertexCount, hn, PlaneTree.mul_partitionFunction_eq_tsum_prod, ne_eq,
     tsum_eq_zero_iff]
   simp [Finset.prod_eq_zero_iff]
+
+/-- A finite tree has a leaf, so the BGW tree has `n` vertices with probability `0` when the
+offspring law does not charge `0`. -/
+theorem bgwLaw_vertexCount_eq_zero_of_apply_zero {ν : Measure ℕ} [IsProbabilityMeasure ν]
+    (h0 : ν {0} = 0) (n : ℕ) :
+    bgwLaw ν {T : LocallyFiniteTree | T.vertexCount = n} = 0 := by
+  by_contra h
+  obtain ⟨x, hx, hxν⟩ := (bgwLaw_vertexCount_ne_zero_iff ν).1 h
+  have hle : ∑ _i : Fin n, 1 ≤ ∑ i, x i :=
+    Finset.sum_le_sum fun i _ ↦ Nat.one_le_iff_ne_zero.2 fun hi ↦ hxν i (hi ▸ h0)
+  simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, smul_eq_mul, mul_one] at hle
+  omega
 
 /-- **The span condition, necessity.** If the BGW tree has `n` vertices with positive probability,
 then `n ≡ 1` modulo the span of the offspring law (Janson, Corollary 14.6). -/

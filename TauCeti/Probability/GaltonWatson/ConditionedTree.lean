@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Combinatorics.Tree.Plane.FirstPassage
 public import TauCeti.Probability.GaltonWatson.TiltedLaw.Basic
 public import TauCeti.Probability.GaltonWatson.VertexCount
 public import TauCeti.Combinatorics.Tree.Plane.SimplyGenerated.Basic
@@ -13,6 +14,7 @@ public import TauCeti.MeasureTheory.MeasurableSpace.List
 public import Mathlib.Probability.Distributions.Geometric
 public import Mathlib.Probability.UniformOn
 import TauCeti.Probability.Distributions.Geometric.Basic
+import TauCeti.Probability.GaltonWatson.Forest
 
 /-!
 # Size-conditioned Bienaymé–Galton–Watson trees
@@ -42,6 +44,9 @@ that do not see rotations into statements about independent numbers.
 * `MeasureTheory.Measure.map_mirror_sizeConditionedLaw`: invariance under mirroring.
 * `MeasureTheory.Measure.map_toLocallyFinite_sizeConditionedLaw`: it is the law of the BGW tree
   conditioned to have `n` vertices (Janson, (2.6)).
+* `MeasureTheory.Measure.sizeConditionedLaw_degrees_mem`: its depth-first word is a prefix of a
+  sequence of independent offspring numbers, conditioned on the walk of this sequence first
+  equalling `-1` at time `n`.
 * `MeasureTheory.Measure.map_degrees_sizeConditionedLaw`: the Vervaat representation of its
   depth-first word.
 * `MeasureTheory.Measure.map_degrees_rotate_sizeConditionedLaw_prod`: the converse, by an
@@ -135,6 +140,19 @@ theorem map_toLocallyFinite_sizeConditionedLaw (ν : Measure ℕ) [IsProbability
   · simp only [Measure.map_smul _ hmeas.aemeasurable, Measure.map_dirac' hmeas]
   · exact hmeas.aemeasurable
 
+/-- An event that contains all trees with `n` vertices has probability `1` under the
+size-conditioned law, when the BGW tree has `n` vertices with positive probability. -/
+theorem sizeConditionedLaw_eq_one_of_forall {ν : Measure ℕ} [IsProbabilityMeasure ν] {n : ℕ}
+    (hn : bgwLaw ν {T : TauCeti.LocallyFiniteTree | T.vertexCount = n} ≠ 0)
+    {s : Set (TauCeti.PlaneTree Unit)} (hs : ∀ t, t.size = n → t ∈ s) :
+    ν.sizeConditionedLaw n s = 1 := by
+  have hprob : ν.sizeConditionedLaw n Set.univ = 1 := by
+    have := cond_isProbabilityMeasure hn
+    rw [← Set.preimage_univ (f := TauCeti.PlaneTree.toLocallyFinite),
+      ← map_apply measurable_from_top .univ, map_toLocallyFinite_sizeConditionedLaw, measure_univ]
+  rw [← hprob]
+  exact measure_congr ((ae_size_eq_sizeConditionedLaw ν n).mono fun t ht ↦ by simp [hs t ht])
+
 /-- An integral against `n` independent numbers of law `ν` conditioned on adding up to `n - 1`, as
 a normalized weighted sum over the plane trees with `n` vertices and a marked index. -/
 private theorem lintegral_cond_sum_add_one_eq (ν : Measure ℕ) [SigmaFinite ν] (n : ℕ)
@@ -200,6 +218,50 @@ theorem map_degrees_rotate_sizeConditionedLaw_prod (ν : Measure ℕ) [SigmaFini
   simp only [hunif, mul_assoc, ENNReal.tsum_mul_left]
   rw [ENNReal.div_eq_inv_mul, ENNReal.div_eq_inv_mul, ENNReal.mul_inv (by simp [hn]) (by simp)]
   ac_rfl
+
+/-- **The depth-first word of the conditioned tree** is the prefix of length `n` of a sequence of
+independent offspring numbers conditioned on its walk first equalling `-1` at time `n`. Both sides
+are `0` when the BGW tree has `n` vertices with probability `0`. -/
+theorem sizeConditionedLaw_degrees_mem (ν : Measure ℕ) [IsProbabilityMeasure ν] (n : ℕ)
+    (S : Set (List ℕ)) :
+    ν.sizeConditionedLaw n {t | t.degrees ∈ S} =
+      (infinitePi fun _ : ℕ ↦ ν)[|{x | Function.hittingAfter (TauCeti.forestWalk x) {-1} 0 = n}]
+        {x | (List.range n).map x ∈ S} := by
+  let : MeasurableSpace (Option (List ℕ)) := ⊤
+  -- Both conditioned masses are quotients of masses of events on the word.
+  have hinter (S : Set (List ℕ)) :
+      bgwLaw ν ({T | T.vertexCount = n} ∩
+          {T | T.toPlaneTree?.map TauCeti.PlaneTree.degrees ∈ some '' S}) =
+        infinitePi (fun _ : ℕ ↦ ν) ({x | Function.hittingAfter (TauCeti.forestWalk x) {-1} 0 = n} ∩
+          {x | (List.range n).map x ∈ S}) := by
+    convert bgwLaw_degrees_mem ν {o | ∃ w, o = some w ∧ w.length = n ∧ w ∈ S} using 2
+    · ext T
+      rcases h : T.toPlaneTree? with _ | t
+      · simp [h]
+      · obtain rfl := TauCeti.LocallyFiniteTree.toPlaneTree?_eq_some_iff.1 h
+        simp
+    · ext x
+      simp only [Set.mem_inter_iff, Set.mem_ofPred_eq,
+        TauCeti.firstPassageWord_eq_some_iff_hittingAfter, Nat.cast_one]
+      refine ⟨fun h ↦ ⟨_, ⟨n, h.1, rfl⟩, by simp, h.2⟩, ?_⟩
+      rintro ⟨_, ⟨m, hm, rfl⟩, hlen, hS⟩
+      obtain rfl : m = n := by simpa using hlen
+      exact ⟨hm, hS⟩
+  have hsize : bgwLaw ν {T | T.vertexCount = n} =
+      infinitePi (fun _ : ℕ ↦ ν) {x | Function.hittingAfter (TauCeti.forestWalk x) {-1} 0 = n} :=
+    bgwLaw_vertexCount_eq_hittingAfter ν n
+  have hS : MeasurableSet
+      {T : TauCeti.LocallyFiniteTree | T.toPlaneTree?.map TauCeti.PlaneTree.degrees ∈ some '' S} :=
+    TauCeti.LocallyFiniteTree.measurable_map_degrees_toPlaneTree? (.of_discrete (s := some '' S))
+  have hS' : MeasurableSet {x : ℕ → ℕ | (List.range n).map x ∈ S} :=
+    TauCeti.measurable_list_map (List.range n) (.of_discrete (s := S))
+  calc ν.sizeConditionedLaw n {t | t.degrees ∈ S}
+      = (bgwLaw ν)[|{T | T.vertexCount = n}]
+          {T | T.toPlaneTree?.map TauCeti.PlaneTree.degrees ∈ some '' S} := by
+        rw [← map_toLocallyFinite_sizeConditionedLaw, map_apply measurable_from_top hS]
+        simp
+    _ = _ := by
+        rw [cond_apply' hS, cond_apply' hS', hinter, hsize]
 
 end MeasureTheory.Measure
 
