@@ -34,6 +34,7 @@ linear matrices.
 * `TauCeti.glBlockSucc_injective`: the block inclusion is injective.
 * `TauCeti.glBlockSucc_diagGL`: it matches the chains of diagonal tori, appending a `1`.
 * `TauCeti.det_glBlockSucc`: it preserves determinants.
+* `RingHom.map_glBlockSucc`: it commutes with ring homomorphisms of the entries.
 -/
 
 public section
@@ -108,6 +109,16 @@ theorem det_glBlockSucc (g : GL (Fin n) k) : (glBlockSucc k n g).det = g.det :=
   Units.ext <| by
     rw [Matrix.GeneralLinearGroup.val_det_apply, Matrix.GeneralLinearGroup.val_det_apply,
       coe_glBlockSucc, det_blockSucc]
+
+/-- The block inclusion commutes with applying a ring homomorphism to the entries. -/
+@[simp]
+theorem _root_.RingHom.map_glBlockSucc {R S : Type*} [CommRing R] [CommRing S] (f : R →+* S)
+    {m : ℕ} (g : GL (Fin m) R) :
+    GeneralLinearGroup.map f (glBlockSucc R m g) =
+      glBlockSucc S m (GeneralLinearGroup.map f g) :=
+  Units.ext <| by
+    rw [GeneralLinearGroup.val_map_apply, coe_glBlockSucc, coe_glBlockSucc,
+      GeneralLinearGroup.val_map_apply, map_blockSucc]
 
 end CommRing
 
