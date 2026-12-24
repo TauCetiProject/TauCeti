@@ -34,6 +34,8 @@ restriction of that of `X`, not its reduction.
 * `TauCeti.ComplexAnalyticSpace.ofOpenImmersion o`: the source of an open immersion `o` of locally
   ringed spaces into a complex analytic space, as a complex analytic space, with the morphism
   `TauCeti.ComplexAnalyticSpace.ofOpenImmersionHom o` of complex analytic spaces given by `o`.
+  Every open immersion of complex analytic spaces is a monomorphism
+  (`TauCeti.ComplexAnalyticSpace.mono_of_isOpenImmersion`).
 * `TauCeti.ComplexAnalyticSpace.restrict X V`: the open subspace of `X` on an open subset `V`.
 * `TauCeti.ComplexAnalyticSpace.ofRestrict X V`: its inclusion into `X`, an open immersion
   (`TauCeti.ComplexAnalyticSpace.isOpenImmersion_ofRestrict`) with image `V`
@@ -203,6 +205,12 @@ instance isOpenImmersion_ofOpenImmersionHom :
 
 end OfOpenImmersion
 
+/-- An open immersion of complex analytic spaces is a monomorphism. -/
+theorem mono_of_isOpenImmersion {X Y : ComplexAnalyticSpace.{u}} (f : Y ⟶ X)
+    [LocallyRingedSpace.IsOpenImmersion f.hom.left] : Mono f :=
+  (IsComplexAnalyticSpace.ι ⋙ Over.forget _).mono_of_mono_map
+    (inferInstanceAs (Mono f.hom.left))
+
 variable (X : ComplexAnalyticSpace.{u}) (V : Opens X.obj.left)
 
 /-- **Open subspaces of complex analytic spaces.** The restriction of a complex analytic space `X`
@@ -244,6 +252,10 @@ theorem ofRestrict_hom_left :
 instance isOpenImmersion_ofRestrict :
     LocallyRingedSpace.IsOpenImmersion (X.ofRestrict V).hom.left :=
   inferInstanceAs (LocallyRingedSpace.IsOpenImmersion (X.obj.left.ofRestrict V.isOpenEmbedding))
+
+/-- The inclusion of an open subspace is a monomorphism. -/
+instance mono_ofRestrict : Mono (X.ofRestrict V) :=
+  mono_of_isOpenImmersion _
 
 /-- The image of the inclusion of an open subspace on `V` is `V`. -/
 theorem range_ofRestrict_hom_left_base :
