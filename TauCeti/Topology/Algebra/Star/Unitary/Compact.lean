@@ -20,8 +20,7 @@ functional `t : E →ₗ[ℝ] ℝ` which is positive, `t (x * star x) > 0` for `
 of `ℝ ⊗_ℚ End⁰(A)` for a polarized abelian variety `A`, with the Rosati involution and the trace,
 and of every real matrix algebra with its transpose and trace.
 
-For every topology making `E` a Hausdorff topological ring and a topological vector space, the
-unitary group of `E` is compact: unitary elements satisfy `t (u * star u) = t 1`, and the positive
+For every Hausdorff topological vector space topology on `E`, the unitary group of `E` is compact: unitary elements satisfy `t (u * star u) = t 1`, and the positive
 definite quadratic form `x ↦ t (x * star x)` has compact sublevel sets. Since a positive similitude
 (`TauCeti.positiveSimilitudes`) is a positive real multiple of a unitary element, the group of
 positive similitudes of `E` is compact modulo the nonzero real scalars.
@@ -30,7 +29,7 @@ positive similitudes of `E` is compact modulo the nonzero real scalars.
 
 * `TauCeti.isCompact_setOf_apply_mul_star_le`: the sublevel sets of `x ↦ t (x * star x)` are
   compact.
-* `TauCeti.isCompact_unitary`: the unitary group is compact.
+* `TauCeti.isCompact_unitary_of_forall_pos_mul_star`: the unitary group is compact.
 * `TauCeti.compactSpace_positiveSimilitudes_quotient`: the positive similitudes are compact modulo
   the nonzero real scalars.
 
@@ -70,13 +69,15 @@ theorem isCompact_setOf_apply_mul_star_le [IsTopologicalAddGroup E] [ContinuousS
     rw [Set.mem_ofPred_eq, Set.mem_ofPred_eq, Real.norm_of_nonneg (hQ0 x), hQ]
   exact hset ▸ hQa.isCompact_setOf_norm_apply_le C
 
-variable [IsTopologicalRing E] [T2Space E] [ContinuousSMul ℝ E] [FiniteDimensional ℝ E]
+variable [IsTopologicalAddGroup E] [T2Space E] [ContinuousSMul ℝ E] [FiniteDimensional ℝ E]
 
 /-- **Compactness of the isometry group.** For a positive functional `t` on a finite-dimensional
-real algebra with involution, the unitary elements form a compact set, for every topology making
-the algebra a Hausdorff topological ring and topological vector space. -/
-theorem isCompact_unitary (hpos : ∀ x : E, x ≠ 0 → 0 < t (x * star x)) :
+real algebra with involution, the unitary elements form a compact set, for every Hausdorff
+topological vector space topology on the algebra. -/
+theorem isCompact_unitary_of_forall_pos_mul_star (hpos : ∀ x : E, x ≠ 0 → 0 < t (x * star x)) :
     IsCompact (unitary E : Set E) := by
+  have := isModuleTopologyOfFiniteDimensional (𝕜 := ℝ) (E := E)
+  have := IsModuleTopology.isTopologicalRing ℝ E
   have := FiniteDimensional.continuousStar ℝ E
   refine (isCompact_setOf_apply_mul_star_le hpos (t 1)).of_isClosed_subset isClosed_unitary
     fun u hu ↦ ?_
@@ -84,12 +85,16 @@ theorem isCompact_unitary (hpos : ∀ x : E, x ≠ 0 → 0 < t (x * star x)) :
 
 /-- **The positive similitudes are compact modulo scalars.** For a positive functional `t` on a
 finite-dimensional real algebra with involution, the quotient of the group of positive similitudes
-by the nonzero real scalars is compact. -/
+by the nonzero real scalars is compact, for every Hausdorff topological vector space topology on the
+algebra. -/
 theorem compactSpace_positiveSimilitudes_quotient (hpos : ∀ x : E, x ≠ 0 → 0 < t (x * star x)) :
     CompactSpace (positiveSimilitudes E ⧸
       (Units.map (algebraMap ℝ E).toMonoidHom).range.subgroupOf (positiveSimilitudes E)) := by
+  have := isModuleTopologyOfFiniteDimensional (𝕜 := ℝ) (E := E)
+  have := IsModuleTopology.isTopologicalRing ℝ E
   have := FiniteDimensional.continuousStar ℝ E
-  have : CompactSpace (unitary E) := isCompact_iff_compactSpace.mp (isCompact_unitary hpos)
+  have : CompactSpace (unitary E) :=
+    isCompact_iff_compactSpace.mp (isCompact_unitary_of_forall_pos_mul_star hpos)
   let φ : unitary E → positiveSimilitudes E := fun u ↦ ⟨_, toUnits_mem_positiveSimilitudes u⟩
   have hφ : Continuous φ := Unitary.continuous_toUnits.subtype_mk _
   -- A similitude `f` with multiplier `c` is the unitary element `(√c)⁻¹ • f` times the scalar `√c`.
@@ -100,7 +105,7 @@ theorem compactSpace_positiveSimilitudes_quotient (hpos : ∀ x : E, x ≠ 0 →
     obtain ⟨c, hc, hf⟩ := mem_positiveSimilitudes_iff.mp hfmem
     have hc' : √c ≠ 0 := (Real.sqrt_pos.mpr hc).ne'
     let d : ℝˣ := Units.mk0 √c hc'
-    let s : positiveSimilitudes E := ⟨_, map_algebraMap_mem_positiveSimilitudes d⟩
+    let s : positiveSimilitudes E := ⟨_, unitsMap_algebraMap_mem_positiveSimilitudes d⟩
     have hs : s ∈ (Units.map (algebraMap ℝ E).toMonoidHom).range.subgroupOf
         (positiveSimilitudes E) := ⟨d, rfl⟩
     have hfs : (f : E) = (√c)⁻¹ • (f : E) * algebraMap ℝ E √c := by

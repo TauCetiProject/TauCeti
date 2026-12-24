@@ -78,6 +78,8 @@ skew-adjoint part `skewAdjointPart R x` of a skew-adjoint element `x` is `x` its
   and `y`, then `(x y⁻¹)* A (x y⁻¹) = B`.
 * `Units.star_neg`: in a star ring, `star (-u) = -star u` for a unit `u`; in particular `star`
   fixes the unit `-1`.
+* `IsUnit.mul_star_eq_algebraMap_of_star_mul_eq`: if `star f * f` is a scalar `c` for a unit `f`,
+  then so is `f * star f`.
 * `RingEquiv.toRingHom_starRingAut`: the ring map underlying `starRingAut` is `starRingEnd R`.
 * `RingHom.star_comp_right`: conjugating a ring homomorphism into a star ring commutes with
   precomposition.
@@ -363,6 +365,15 @@ theorem star_neg (u : Rˣ) : star (-u) = -star u :=
   Units.ext (_root_.star_neg (u : R))
 
 end Units
+
+/-- If `star f * f` is a scalar `c` for a unit `f`, then `f * star f` is the same scalar: it is the
+conjugate `f * (star f * f) * f⁻¹` of a central element. -/
+theorem IsUnit.mul_star_eq_algebraMap_of_star_mul_eq {R E : Type*} [CommSemiring R] [Semiring E]
+    [Algebra R E] [Star E] {f : E} (hf : IsUnit f) {c : R} (h : star f * f = algebraMap R E c) :
+    f * star f = algebraMap R E c := by
+  obtain ⟨u, rfl⟩ := hf
+  calc (u : E) * star (u : E) = u * (star (u : E) * u) * ↑u⁻¹ := by simp [mul_assoc]
+    _ = algebraMap R E c := by rw [h, ← Algebra.commutes, mul_assoc, Units.mul_inv, mul_one]
 
 namespace RingEquiv
 

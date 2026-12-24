@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Star.Unitary
 public import Mathlib.Basic.Real.Star
 public import Mathlib.Analysis.Real.Sqrt
+import TauCeti.Algebra.Star.Basic
 
 /-!
 # Positive similitudes of a real algebra with involution
@@ -24,24 +25,14 @@ units `f` with `star f * f = c` for a real `c > 0`, the multiplier of `f`. They 
 
 ## Main results
 
-* `IsUnit.mul_star_eq_algebraMap_of_star_mul_eq`: if `star f * f` is a scalar `c` for a unit `f`,
-  then so is `f * star f`.
 * `IsUnit.inv_sqrt_smul_mem_unitary`: a positive similitude with multiplier `c` is `√c` times a
   unitary element.
-* `TauCeti.toUnits_mem_positiveSimilitudes`, `TauCeti.range_map_algebraMap_le_positiveSimilitudes`:
-  the unitary elements and the nonzero real scalars are positive similitudes.
+* `TauCeti.toUnits_mem_positiveSimilitudes`,
+  `TauCeti.range_unitsMap_algebraMap_le_positiveSimilitudes`: the unitary elements and the nonzero
+  real scalars are positive similitudes.
 -/
 
 public section
-
-/-- If `star f * f` is a scalar `c` for a unit `f`, then `f * star f` is the same scalar: it is the
-conjugate `f * (star f * f) * f⁻¹` of a central element. -/
-theorem IsUnit.mul_star_eq_algebraMap_of_star_mul_eq {R E : Type*} [CommSemiring R] [Semiring E]
-    [Algebra R E] [Star E] {f : E} (hf : IsUnit f) {c : R} (h : star f * f = algebraMap R E c) :
-    f * star f = algebraMap R E c := by
-  obtain ⟨u, rfl⟩ := hf
-  calc (u : E) * star (u : E) = u * (star (u : E) * u) * ↑u⁻¹ := by simp [mul_assoc]
-    _ = algebraMap R E c := by rw [h, ← Algebra.commutes, mul_assoc, Units.mul_inv, mul_one]
 
 namespace TauCeti
 
@@ -85,27 +76,30 @@ def positiveSimilitudes : Subgroup Eˣ where
           rw [mul_assoc (star _), Units.inv_mul_cancel_left, ← star_mul, Units.mul_inv, star_one,
             one_mul]
 
-/-- A unit is a positive similitude exactly when `star f * f` is a positive real scalar. -/
-@[simp]
+/-- A unit is a positive similitude exactly when `star f * f` is a positive real scalar. This is
+not `@[simp]`: it would turn membership goals into existentials before the concrete membership
+lemmas below could close them. -/
 theorem mem_positiveSimilitudes_iff {f : Eˣ} :
     f ∈ positiveSimilitudes E ↔ ∃ c : ℝ, 0 < c ∧ star (f : E) * f = algebraMap ℝ E c :=
   Iff.rfl
 
 /-- A unitary element is a positive similitude, with multiplier `1`. -/
+@[simp]
 theorem toUnits_mem_positiveSimilitudes (u : unitary E) :
     Unitary.toUnits u ∈ positiveSimilitudes E :=
   ⟨1, one_pos, by simp⟩
 
 /-- A nonzero real scalar `c` is a positive similitude, with multiplier `c ^ 2`. -/
-theorem map_algebraMap_mem_positiveSimilitudes [StarModule ℝ E] (c : ℝˣ) :
-    Units.map (algebraMap ℝ E).toMonoidHom c ∈ positiveSimilitudes E :=
+@[simp]
+theorem unitsMap_algebraMap_mem_positiveSimilitudes [StarModule ℝ E] (c : ℝˣ) :
+    Units.map (algebraMap ℝ E : ℝ →* E) c ∈ positiveSimilitudes E :=
   ⟨c * c, mul_self_pos.mpr c.ne_zero, by simp [Algebra.algebraMap_eq_smul_one, star_smul,
     smul_smul]⟩
 
 /-- The nonzero real scalars form a subgroup of the positive similitudes. -/
-theorem range_map_algebraMap_le_positiveSimilitudes [StarModule ℝ E] :
+theorem range_unitsMap_algebraMap_le_positiveSimilitudes [StarModule ℝ E] :
     (Units.map (algebraMap ℝ E).toMonoidHom).range ≤ positiveSimilitudes E := by
   rintro _ ⟨c, rfl⟩
-  exact map_algebraMap_mem_positiveSimilitudes c
+  exact unitsMap_algebraMap_mem_positiveSimilitudes c
 
 end TauCeti
