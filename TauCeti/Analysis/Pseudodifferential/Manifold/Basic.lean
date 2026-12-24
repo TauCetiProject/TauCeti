@@ -759,7 +759,8 @@ section Multiplication
 /-- The cutoff `φ · L (g ∘ e⁻¹)` in a chart `e`, for a complex-valued smooth function `g` on `M`
 and a real-linear functional `L` on `ℂ`. For `L` the real and the imaginary part, these cutoffs
 split `φ · (g ∘ e⁻¹)` (`TauCeti.chartPartCutoff_re_add_im`), so that multiplying an operator by `g`
-splits its chart compressions (`TauCeti.complexChartCompression_mulLeft_comp`). -/
+splits its chart compressions (`TauCeti.complexChartCompression_mulLeft_comp`,
+`TauCeti.complexChartCompression_comp_mulLeft`). -/
 def chartPartCutoff {e : OpenPartialHomeomorph M (CoordinateSpace n)}
     (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
     (g : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) (L : ℂ →L[ℝ] ℝ)
@@ -807,6 +808,38 @@ theorem complexChartCompression_mulLeft_comp {e : OpenPartialHomeomorph M (Coord
     LinearMap.mulLeft_apply, ContMDiffMap.coe_mul, Pi.mul_apply, Complex.real_smul]
   linear_combination
     -P (e.complexCutoffPullback he ψ f) (e.symm y) * chartPartCutoff_re_add_im he g φ y
+
+/-- **Chart compressions of a composition with a multiplication.** In a chart `e`, the compression
+of `u ↦ P (g u)` by `φ` and `ψ` is the compression of `P` by `φ` and `ψ (Re g)` plus `i` times its
+compression by `φ` and `ψ (Im g)`, where `g` is read in the chart (`TauCeti.chartPartCutoff`). -/
+theorem complexChartCompression_comp_mulLeft {e : OpenPartialHomeomorph M (CoordinateSpace n)}
+    (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+    (g : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) (φ ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ))
+    (P : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ]
+      C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯)
+    (f : C^∞⟮𝓘(ℝ, CoordinateSpace n), CoordinateSpace n; 𝓘(ℝ, ℂ), ℂ⟯) (y : CoordinateSpace n) :
+    e.complexChartCompression he φ ψ (P ∘ₗ LinearMap.mulLeft ℂ g) f y =
+      e.complexChartCompression he φ (chartPartCutoff he g Complex.reCLM ψ) P f y +
+        Complex.I *
+          e.complexChartCompression he φ (chartPartCutoff he g Complex.imCLM ψ) P f y := by
+  -- On the manifold, `g` times the pullback by `ψ` is the pullback by `ψ (Re g)` plus `i` times
+  -- the pullback by `ψ (Im g)`.
+  have key : g * e.complexCutoffPullback he ψ f =
+      e.complexCutoffPullback he (chartPartCutoff he g Complex.reCLM ψ) f +
+        Complex.I • e.complexCutoffPullback he (chartPartCutoff he g Complex.imCLM ψ) f := by
+    ext y
+    by_cases hy : y ∈ e.source
+    · have h := chartPartCutoff_re_add_im he g ψ (e y)
+      rw [e.left_inv hy] at h
+      simp only [ContMDiffMap.coe_mul, Pi.mul_apply, ContMDiffMap.coe_add, Pi.add_apply,
+        ContMDiffMap.complex_smul_apply,
+        OpenPartialHomeomorph.complexCutoffPullback_apply_of_mem he _ _ hy, Complex.real_smul]
+      linear_combination -f (e y) * h
+    · simp [OpenPartialHomeomorph.complexCutoffPullback_apply_of_notMem he _ _ hy]
+  simp only [OpenPartialHomeomorph.complexChartCompression_apply, LinearMap.comp_apply,
+    LinearMap.mulLeft_apply, key, map_add, map_smul, ContMDiffMap.coe_add, Pi.add_apply,
+    ContMDiffMap.complex_smul_apply, smul_add, Complex.real_smul]
+  ring
 
 /-- **The identity in a chart.** The compression of the identity by `φ` and `ψ` in a chart is
 multiplication by `φ ψ`, the quantization of the symbol `φ(x) ψ(x)` of order `0`. -/
@@ -867,31 +900,12 @@ theorem comp_mulLeft_mem_classicalPseudodifferentialOperators {m : ℝ}
     (g : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :
     P ∘ₗ LinearMap.mulLeft ℂ g ∈ classicalPseudodifferentialOperators m := by
   refine mem_classicalPseudodifferentialOperators_iff.2 ⟨hP.1.comp_mulLeft g, fun e he φ ψ ↦ ?_⟩
-  set ψ₁ := chartPartCutoff he g Complex.reCLM ψ
-  set ψ₂ := chartPartCutoff he g Complex.imCLM ψ
-  obtain ⟨a₁, ha₁⟩ := hP.2 e he φ ψ₁
-  obtain ⟨a₂, ha₂⟩ := hP.2 e he φ ψ₂
+  obtain ⟨a₁, ha₁⟩ := hP.2 e he φ (chartPartCutoff he g Complex.reCLM ψ)
+  obtain ⟨a₂, ha₂⟩ := hP.2 e he φ (chartPartCutoff he g Complex.imCLM ψ)
   refine ⟨a₁ + Complex.I • a₂, fun u x ↦ ?_⟩
-  -- On the manifold, `g` times the pullback by `ψ` is the pullback by `ψ (Re g)` plus `i` times
-  -- the pullback by `ψ (Im g)`.
-  have key (f : C^∞⟮𝓘(ℝ, CoordinateSpace n), CoordinateSpace n; 𝓘(ℝ, ℂ), ℂ⟯) :
-      g * e.complexCutoffPullback he ψ f =
-        e.complexCutoffPullback he ψ₁ f + Complex.I • e.complexCutoffPullback he ψ₂ f := by
-    ext y
-    by_cases hy : y ∈ e.source
-    · have h := chartPartCutoff_re_add_im he g ψ (e y)
-      rw [e.left_inv hy] at h
-      simp only [ContMDiffMap.coe_mul, Pi.mul_apply, ContMDiffMap.coe_add, Pi.add_apply,
-        ContMDiffMap.complex_smul_apply,
-        OpenPartialHomeomorph.complexCutoffPullback_apply_of_mem he _ _ hy, Complex.real_smul]
-      linear_combination -f (e y) * h
-    · simp [OpenPartialHomeomorph.complexCutoffPullback_apply_of_notMem he _ _ hy]
   rw [ClassicalSymbol.quantizeSchwartzValue_toSymbol_add,
-    ClassicalSymbol.quantizeSchwartzValue_toSymbol_smul, ha₁, ha₂, smul_eq_mul]
-  simp only [OpenPartialHomeomorph.complexChartCompression_apply, LinearMap.comp_apply,
-    LinearMap.mulLeft_apply, key, map_add, map_smul, ContMDiffMap.coe_add, Pi.add_apply,
-    ContMDiffMap.complex_smul_apply, smul_add, Complex.real_smul]
-  ring
+    ClassicalSymbol.quantizeSchwartzValue_toSymbol_smul, ha₁, ha₂, smul_eq_mul,
+    complexChartCompression_comp_mulLeft]
 
 /-- **Multiplication by a smooth function is a classical pseudodifferential operator of order
 `0`.** -/
