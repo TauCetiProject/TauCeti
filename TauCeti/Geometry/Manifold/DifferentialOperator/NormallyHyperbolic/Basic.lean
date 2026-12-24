@@ -8,9 +8,11 @@ module
 public import TauCeti.Geometry.Manifold.DifferentialOperator.Characteristic
 public import TauCeti.Geometry.Manifold.Lorentzian.Null.OpticalFunction
 public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Conformal
+import TauCeti.Geometry.Manifold.Immersion.Conormal
+import TauCeti.Geometry.Manifold.IsManifold.Basic
 import TauCeti.Geometry.Manifold.RegularValue
-import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 import TauCeti.LinearAlgebra.BilinearForm.Null.Hyperplane
+import TauCeti.LinearAlgebra.Dual.Lemmas
 
 /-!
 # Normally hyperbolic operators and their characteristic hypersurfaces
@@ -37,10 +39,11 @@ is so for `f⁻¹ g`, for `f` nowhere zero.
 **Characteristic covectors.** Over a nonzero fibre `σ(P)(ξ)` is invertible exactly when
 `g⁻¹(ξ, ξ) ≠ 0`, and for `ξ ≠ 0` exactly when `g` is nondegenerate on the hyperplane `ker ξ`.
 
-**Characteristic hypersurfaces.** So a hypersurface in the interior of `M` is characteristic for
-`P` (`TauCeti.IsCharacteristicHypersurface`) exactly when it is a null hypersurface of `g`, and,
-where it lies in a level of `u` with `du ≠ 0`, exactly when `g⁻¹(du, du) = 0` along it. Spacelike
-hypersurfaces are nowhere characteristic, and the levels of optical functions are characteristic.
+**Characteristic hypersurfaces.** So, for a bundle of nonzero rank, a hypersurface in the interior
+of `M` is characteristic for `P` (`TauCeti.IsCharacteristicHypersurface`) exactly when it is a null
+hypersurface of `g`, and, where it lies in a level of `u` with `du ≠ 0`, exactly when
+`g⁻¹(du, du) = 0` along it. If moreover `M` has no boundary, the levels of optical functions are
+characteristic. Spacelike hypersurfaces are nowhere characteristic, for a bundle of any rank.
 
 ## Main definitions
 
@@ -55,9 +58,9 @@ All in the namespace `TauCeti.Manifold.ContMDiffNondegenerateMetric`.
 * `isNormallyHyperbolic_add_iff` and `IsNormallyHyperbolic.smul_rescale`: lower order terms, and
   multiplication by functions.
 * `IsNormallyHyperbolic.bijective_iff_dualForm_ne_zero` and
-  `IsNormallyHyperbolic.bijective_iff_restrict_ker`: the characteristic covectors.
-* `IsNormallyHyperbolic.isCharacteristicHypersurface_iff`: the characteristic hypersurfaces are the
-  null hypersurfaces.
+  `IsNormallyHyperbolic.bijective_iff_restrict_ker_nondegenerate`: the characteristic covectors.
+* `IsNormallyHyperbolic.isCharacteristicHypersurface_iff`: over a bundle of nonzero rank, the
+  characteristic hypersurfaces in the interior are the null hypersurfaces.
 * `IsNormallyHyperbolic.isCharacteristicHypersurface_iff_gradient` and
   `IsNormallyHyperbolic.isCharacteristicHypersurface_level_iff`: a hypersurface in a level of `u`,
   and the regular level set `{x ∈ U | u x = c}` itself, are characteristic exactly when
@@ -194,7 +197,7 @@ theorem bijective_iff_dualForm_ne_zero [Nontrivial (V x)] (ξ : TangentSpace I x
 
 /-- For a nonzero covector `ξ`, the principal symbol of a normally hyperbolic operator is
 invertible exactly when the metric is nondegenerate on the hyperplane `ker ξ`. -/
-theorem bijective_iff_restrict_ker [Nontrivial (V x)] {ξ : TangentSpace I x →L[ℝ] ℝ}
+theorem bijective_iff_restrict_ker_nondegenerate [Nontrivial (V x)] {ξ : TangentSpace I x →L[ℝ] ℝ}
     (hξ : ξ ≠ 0) :
     Bijective (sectionPrincipalSymbol I hx P ξ) ↔
       ((g x).toBilinForm.restrict ξ.ker).Nondegenerate := by
@@ -214,13 +217,16 @@ variable {E₁ : Type*} [NormedAddCommGroup E₁] [NormedSpace ℝ E₁]
 omit hx in
 /-- The principal symbol of a normally hyperbolic operator at a conormal `ξ` of a hypersurface is
 invertible exactly when the hypersurface is nondegenerate at the point. -/
-theorem bijective_iff_restrict_range_mfderiv {y : S} [Nontrivial (V (F y))]
+theorem bijective_iff_restrict_range_mfderiv_nondegenerate {y : S} [Nontrivial (V (F y))]
     (hy : I.IsInteriorPoint (F y)) (hinj : Injective (mfderiv J I F y))
     (hdim : finrank ℝ E₁ + 1 = finrank ℝ E) {ξ : TangentSpace I (F y) →L[ℝ] ℝ} (hξ : ξ ≠ 0)
     (hker : (mfderiv J I F y).range ≤ ξ.ker) :
     Bijective (sectionPrincipalSymbol I hy P ξ) ↔
       ((g (F y)).toBilinForm.restrict (mfderiv J I F y).range).Nondegenerate := by
-  rw [range_mfderiv_eq_ker_of_le hinj hdim hξ hker, hP.bijective_iff_restrict_ker hy hξ]
+  have hdim' : finrank ℝ (mfderiv J I F y).range + 1 = finrank ℝ (TangentSpace I (F y)) := by
+    rw [LinearMap.finrank_range_of_inj hinj, finrank_tangentSpace, finrank_tangentSpace, hdim]
+  rw [← Module.Dual.ker_eq_of_le_of_finrank_add_one _ (ContinuousLinearMap.coe_injective.ne hξ)
+    hker hdim', hP.bijective_iff_restrict_ker_nondegenerate hy hξ]
 
 omit hx in
 /-- **Spacelike hypersurfaces are nowhere characteristic.** Where all tangent vectors of a
@@ -235,7 +241,7 @@ theorem bijective_of_forall_isSpacelike {y : S} (hy : I.IsInteriorPoint (F y))
   · exact ⟨injective_of_subsingleton _, surjective_to_subsingleton _⟩
   have hself (v : (mfderiv J I F y).range) (hv : (g (F y)).toBilinForm v v = 0) : v = 0 :=
     Subtype.ext <| (LinearMap.BilinForm.isSpacelike_iff.1 (hsp v v.property)).resolve_left hv.not_gt
-  exact (hP.bijective_iff_restrict_range_mfderiv hy hinj hdim hξ hker).2
+  exact (hP.bijective_iff_restrict_range_mfderiv_nondegenerate hy hinj hdim hξ hker).2
     ⟨fun v hv ↦ hself v (hv v), fun v hv ↦ hself v (hv v)⟩
 
 variable [Nontrivial F₀] (hint : ∀ y, I.IsInteriorPoint (F y))
@@ -243,7 +249,8 @@ variable [Nontrivial F₀] (hint : ∀ y, I.IsInteriorPoint (F y))
 omit hx in
 include hint in
 /-- **The characteristic hypersurfaces of a normally hyperbolic operator are the null
-hypersurfaces.** -/
+hypersurfaces**, for an operator on a bundle of nonzero rank and a hypersurface through interior
+points only. -/
 theorem isCharacteristicHypersurface_iff :
     IsCharacteristicHypersurface J P F ↔ g.IsNullHypersurface J F := by
   have (x : M) : Nontrivial (V x) :=
@@ -252,18 +259,21 @@ theorem isCharacteristicHypersurface_iff :
   refine ⟨fun h ↦ ⟨h.isImmersion, h.finrank_add_one, fun y ↦ ?_⟩,
     fun h ↦ ⟨h.isImmersion, h.finrank_add_one, fun y hy ξ hξ hker ↦ ?_⟩⟩
   · have hinj := h.isImmersion.mfderiv_injective one_ne_zero y
-    obtain ⟨ξ, hξ, hker⟩ := exists_ne_zero_range_mfderiv_le_ker hinj h.finrank_add_one
-    rw [← hP.bijective_iff_restrict_range_mfderiv (hint y) hinj h.finrank_add_one hξ hker]
+    obtain ⟨ξ, hξ, hker⟩ :=
+      h.isImmersion.exists_ne_zero_range_mfderiv_le_ker one_ne_zero h.finrank_add_one y
+    rw [← hP.bijective_iff_restrict_range_mfderiv_nondegenerate (hint y) hinj
+      h.finrank_add_one hξ hker]
     exact h.not_bijective y (hint y) ξ hξ hker
-  · rw [hP.bijective_iff_restrict_range_mfderiv hy
+  · rw [hP.bijective_iff_restrict_range_mfderiv_nondegenerate hy
       (h.isImmersion.mfderiv_injective one_ne_zero y) h.finrank_add_one hξ hker]
     exact h.not_nondegenerate y
 
 omit hx in
 include hint in
-/-- **Characteristic levels.** Let `u` be locally constant along a codimension-one immersion `F`,
-with `du ≠ 0` at the points of `F`. Then `F` is characteristic for a normally hyperbolic operator
-exactly when `g⁻¹(du, du) = g(grad u, grad u)` vanishes along `F`. -/
+/-- **Characteristic levels.** Let `u` be locally constant along a codimension-one immersion `F`
+through interior points only, with `du ≠ 0` at the points of `F`. Then `F` is characteristic for a
+normally hyperbolic operator on a bundle of nonzero rank exactly when
+`g⁻¹(du, du) = g(grad u, grad u)` vanishes along `F`. -/
 theorem isCharacteristicHypersurface_iff_gradient (hF : Manifold.IsImmersion J I 1 F)
     (hdim : finrank ℝ E₁ + 1 = finrank ℝ E) {u : M → ℝ}
     (hu : ∀ y, ∀ᶠ z in 𝓝 y, u (F z) = u (F y)) (hdu : ∀ y, mvfderiv I u (F y) ≠ 0) :
@@ -283,8 +293,8 @@ variable [Nontrivial F₀] [I.Boundaryless]
 omit hx in
 /-- **Characteristic level sets.** Let `M` have no boundary, let `u` be `C¹` with `du ≠ 0` at the
 points of the level set `{x ∈ U | u x = c}` of an open set `U`, and give the level set its
-regular-level atlas. Then it is characteristic for a normally hyperbolic operator exactly when
-`g⁻¹(du, du) = g(grad u, grad u)` vanishes on it. -/
+regular-level atlas. Then it is characteristic for a normally hyperbolic operator on a bundle of
+nonzero rank exactly when `g⁻¹(du, du) = g(grad u, grad u)` vanishes on it. -/
 theorem isCharacteristicHypersurface_level_iff {n : ℕ} (hn : n + 1 = finrank ℝ E) (U : Opens M)
     {u : M → ℝ} {c : ℝ} (hu : ∀ x, x ∈ U ∧ u x = c → ContMDiffAt I 𝓘(ℝ) 1 u x)
     (hdu : ∀ x, x ∈ U ∧ u x = c → mvfderiv I u x ≠ 0) :
@@ -312,8 +322,9 @@ end IsNormallyHyperbolic
 
 /-! ### Optical functions -/
 
-/-- **The levels of an optical function are characteristic** for every normally hyperbolic
-operator, with their regular-level atlas. -/
+/-- **The levels of an optical function are characteristic**, with their regular-level atlas, for
+every normally hyperbolic operator on a bundle of nonzero rank over a manifold without
+boundary. -/
 theorem IsOpticalFunctionOn.isCharacteristicHypersurface_level [Nontrivial F₀] [I.Boundaryless]
     {u : M → ℝ} {U : Set M} (hu : g.IsOpticalFunctionOn u U) (hP : g.IsNormallyHyperbolic P)
     {n : ℕ} (hn : n + 1 = finrank ℝ E) (c : ℝ) :

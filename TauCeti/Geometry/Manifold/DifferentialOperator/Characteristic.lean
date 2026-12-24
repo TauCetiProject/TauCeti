@@ -8,7 +8,7 @@ module
 public import Mathlib.Geometry.Manifold.Immersion
 public import TauCeti.Geometry.Manifold.DifferentialOperator.Elliptic
 import TauCeti.Geometry.Manifold.Immersion.Basic
-import TauCeti.Geometry.Manifold.IsManifold.Basic
+import TauCeti.Geometry.Manifold.Immersion.Conormal
 import TauCeti.Geometry.Manifold.RegularValue
 
 /-!
@@ -61,58 +61,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {E₁ : Type*} [NormedAddCommGroup E₁] [NormedSpace ℝ E₁]
   {H₁ : Type*} [TopologicalSpace H₁] {J : ModelWithCorners ℝ E₁ H₁}
   {S : Type*} [TopologicalSpace S] [ChartedSpace H₁ S] {F : S → M}
-
-/-! ### Conormal covectors of a hypersurface -/
-
-section Conormal
-
-variable {y : S}
-
-/-- The tangent image of a codimension-one immersion is the kernel of every conormal: a nonzero
-covector `ξ` that vanishes on `dF_y(T_y S)` has no larger kernel. -/
-theorem range_mfderiv_eq_ker_of_le (hinj : Injective (mfderiv J I F y))
-    (hdim : finrank ℝ E₁ + 1 = finrank ℝ E) {ξ : TangentSpace I (F y) →L[ℝ] ℝ} (hξ : ξ ≠ 0)
-    (hker : (mfderiv J I F y).range ≤ ξ.ker) : (mfderiv J I F y).range = ξ.ker := by
-  have hξ' : (ξ : TangentSpace I (F y) →ₗ[ℝ] ℝ) ≠ 0 := by
-    rwa [ne_eq, ← ContinuousLinearMap.toLinearMap_zero, ContinuousLinearMap.coe_inj]
-  refine Submodule.eq_of_le_of_finrank_eq hker ?_
-  have h := Module.Dual.finrank_ker_add_one_of_ne_zero hξ'
-  rw [finrank_tangentSpace] at h
-  rw [LinearMap.finrank_range_of_inj hinj, finrank_tangentSpace]
-  omega
-
-/-- A codimension-one immersion has a conormal at every point. -/
-theorem exists_ne_zero_range_mfderiv_le_ker (hinj : Injective (mfderiv J I F y))
-    (hdim : finrank ℝ E₁ + 1 = finrank ℝ E) :
-    ∃ ξ : TangentSpace I (F y) →L[ℝ] ℝ, ξ ≠ 0 ∧ (mfderiv J I F y).range ≤ ξ.ker := by
-  have hlt : (mfderiv J I F y).range < ⊤ := by
-    refine lt_top_iff_ne_top.2 fun h ↦ ?_
-    have h' := LinearMap.finrank_range_of_inj hinj
-    rw [h, finrank_top, finrank_tangentSpace, finrank_tangentSpace] at h'
-    omega
-  obtain ⟨φ, hφ, hle⟩ := Submodule.exists_le_ker_of_lt_top _ hlt
-  refine ⟨LinearMap.toContinuousLinearMap φ, fun h ↦ hφ ?_, by simpa using hle⟩
-  simpa using congrArg ContinuousLinearMap.toLinearMap h
-
-/-- The conormals of a codimension-one immersion at a point are nonzero multiples of each other. -/
-theorem exists_smul_eq_of_range_mfderiv_le_ker (hinj : Injective (mfderiv J I F y))
-    (hdim : finrank ℝ E₁ + 1 = finrank ℝ E) {ξ η : TangentSpace I (F y) →L[ℝ] ℝ}
-    (hξ : ξ ≠ 0) (hη : η ≠ 0) (hξF : (mfderiv J I F y).range ≤ ξ.ker)
-    (hηF : (mfderiv J I F y).range ≤ η.ker) : ∃ c : ℝ, c ≠ 0 ∧ η = c • ξ := by
-  have hle : ξ.ker ≤ η.ker := range_mfderiv_eq_ker_of_le hinj hdim hξ hξF ▸ hηF
-  obtain ⟨v, hv⟩ : ∃ v, ξ v ≠ 0 := by
-    by_contra! h
-    exact hξ (ContinuousLinearMap.ext h)
-  have key : η = (η v / ξ v) • ξ := by
-    ext w
-    have hw : η (w - (ξ w / ξ v) • v) = 0 := hle <| by
-      simp [div_mul_cancel₀ _ hv]
-    rw [map_sub, map_smul, smul_eq_mul, sub_eq_zero] at hw
-    rw [hw, smul_apply, smul_eq_mul]
-    ring
-  exact ⟨_, fun h ↦ hη (by rw [key, h, zero_smul]), key⟩
-
-end Conormal
 
 /-! ### Characteristic hypersurfaces -/
 
@@ -168,8 +116,8 @@ theorem isCharacteristicHypersurface_iff_of_conormal (hF : Manifold.IsImmersion 
         ¬ Bijective (sectionPrincipalSymbol I hy P (ξ y)) := by
   refine ⟨fun h y hy ↦ h.not_bijective y hy (ξ y) (hξ y) (hker y),
     fun h ↦ ⟨hF, hdim, fun y hy η hη hηF ↦ ?_⟩⟩
-  obtain ⟨c, hc, rfl⟩ := exists_smul_eq_of_range_mfderiv_le_ker
-    (hF.mfderiv_injective one_ne_zero y) hdim (hξ y) hη (hker y) hηF
+  obtain ⟨c, hc, rfl⟩ := hF.exists_smul_eq_of_range_mfderiv_le_ker one_ne_zero hdim (hξ y) hη
+    (hker y) hηF
   rw [sectionPrincipalSymbol_smul_covector_bijective_iff hy hc]
   exact h y hy
 
@@ -192,8 +140,8 @@ that point. -/
 theorem IsSectionEllipticAt.not_isCharacteristicHypersurface {y : S}
     (hP : IsSectionEllipticAt P (F y)) (hy : I.IsInteriorPoint (F y)) :
     ¬ IsCharacteristicHypersurface J P F := fun h ↦ by
-  obtain ⟨ξ, hξ, hker⟩ := exists_ne_zero_range_mfderiv_le_ker
-    (h.isImmersion.mfderiv_injective one_ne_zero y) h.finrank_add_one
+  obtain ⟨ξ, hξ, hker⟩ := h.isImmersion.exists_ne_zero_range_mfderiv_le_ker one_ne_zero
+    h.finrank_add_one y
   exact h.not_bijective y hy ξ hξ hker (hP.sectionPrincipalSymbol_bijective hy hξ)
 
 end TauCeti

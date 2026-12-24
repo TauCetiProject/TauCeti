@@ -90,6 +90,7 @@ theorem rescale_apply_eq_smul (f : M → ℝ) (hf : ContMDiff I 𝓘(ℝ) k f) (
   (rfl)
 
 /-- The inverse metric of the rescaled metric `f • g` at `x` is `(f x)⁻¹` times that of `g`. -/
+@[simp]
 theorem dualForm_rescale [FiniteDimensional ℝ E] (f : M → ℝ) (hf : ContMDiff I 𝓘(ℝ) k f)
     (hf0 : ∀ x, f x ≠ 0) (x : M) :
     (g.rescale f hf hf0 x).toBilinForm.dualForm ((g.rescale f hf hf0).nondegenerate x) =

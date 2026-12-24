@@ -189,15 +189,15 @@ theorem isNormallyHyperbolic_speedMetric_waveOperator {c : ℝ} (hc : c ≠ 0) {
     ring
 
 /-- **`□ = ∂ₜ² - Δ` is normally hyperbolic for the Minkowski metric.** -/
-theorem isNormallyHyperbolic_waveOperator_one {k : ℕ∞ω} :
+theorem isNormallyHyperbolic_minkowskiMetric_waveOperator_one {k : ℕ∞ω} :
     (minkowskiMetric E k).val.IsNormallyHyperbolic (waveOperator b cov 1) :=
   speedMetric_one (E := E) k ▸ isNormallyHyperbolic_speedMetric_waveOperator b cov one_ne_zero
 
 /-- **Negative control.** For `c ≠ 1` the operator `∂ₜ² - c Δ`, for instance `∂ₜ² - 2 Δ`, is not
 normally hyperbolic for the Minkowski metric: at `ξ = ⟪bᵢ, dx⟫` its symbol is `-c`, and not
 `-g⁻¹(ξ, ξ) = -1`. The base point `q` only serves to have a nonzero fibre. -/
-theorem not_isNormallyHyperbolic_waveOperator [Nontrivial E] (q : ℝ × E) [Nontrivial (V q)]
-    {c : ℝ} (hc : c ≠ 1) {k : ℕ∞ω} :
+theorem not_isNormallyHyperbolic_minkowskiMetric_waveOperator [Nontrivial E] (q : ℝ × E)
+    [Nontrivial (V q)] {c : ℝ} (hc : c ≠ 1) {k : ℕ∞ω} :
     ¬ (minkowskiMetric E k).val.IsNormallyHyperbolic (waveOperator b cov c) := fun h ↦ by
   obtain ⟨i⟩ : Nonempty ι := b.toBasis.index_nonempty
   obtain ⟨v, hv⟩ := exists_ne (0 : V q)
@@ -209,7 +209,7 @@ theorem not_isNormallyHyperbolic_waveOperator [Nontrivial E] (q : ℝ × E) [Non
       ξ ((1, 0) : ℝ × E) ^ 2 - c * ∑ j, ξ ((0, b j) : ℝ × E) ^ 2 =
         ξ ((1, 0) : ℝ × E) ^ 2 - 1 * ∑ j, ξ ((0, b j) : ℝ × E) ^ 2 := by
     have h2 := h.sectionPrincipalSymbol_eq BoundarylessManifold.isInteriorPoint ξ
-    rw [← (isNormallyHyperbolic_waveOperator_one b cov).sectionPrincipalSymbol_eq
+    rw [← (isNormallyHyperbolic_minkowskiMetric_waveOperator_one b cov).sectionPrincipalSymbol_eq
         BoundarylessManifold.isInteriorPoint ξ,
       sectionPrincipalSymbol_waveOperator, sectionPrincipalSymbol_waveOperator] at h2
     exact smul_left_injective ℝ hv (congrArg (· v) h2)
@@ -233,7 +233,8 @@ since `g⁻¹(dt, dt) = -1`. -/
 theorem bijective_sectionPrincipalSymbol_waveOperator_one_mvfderiv_fst :
     Bijective (sectionPrincipalSymbol 𝓘(ℝ, ℝ × E) hp (waveOperator b cov 1)
       (mvfderiv 𝓘(ℝ, ℝ × E) Prod.fst p)) := by
-  rw [(isNormallyHyperbolic_waveOperator_one b cov (k := ∞)).sectionPrincipalSymbol_mvfderiv_eq,
+  rw [(isNormallyHyperbolic_minkowskiMetric_waveOperator_one b cov
+      (k := ∞)).sectionPrincipalSymbol_mvfderiv_eq,
     minkowskiMetric_apply_gradient_fst, neg_neg, one_smul]
   exact bijective_id
 
@@ -244,6 +245,6 @@ theorem isCharacteristicHypersurface_lightCone [Nontrivial F₀] {n : ℕ}
     IsCharacteristicHypersurface 𝓘(ℝ, Fin n → ℝ) (waveOperator b cov 1)
       (Subtype.val : {q : ℝ × E // q ∈ {q : ℝ × E | q.2 ≠ 0} ∧ q.1 - ‖q.2‖ = a} → ℝ × E) :=
   isOpticalFunctionOn_fst_sub_norm.isCharacteristicHypersurface_level
-    (isNormallyHyperbolic_waveOperator_one b cov) hn a
+    (isNormallyHyperbolic_minkowskiMetric_waveOperator_one b cov) hn a
 
 end TauCeti.NormallyHyperbolicExample

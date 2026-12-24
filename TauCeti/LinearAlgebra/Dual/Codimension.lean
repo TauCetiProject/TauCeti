@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Module.LinearMap.Index
 public import Mathlib.LinearAlgebra.Dimension.OrzechProperty
 public import Mathlib.LinearAlgebra.Dual.Lemmas
 public import TauCeti.LinearAlgebra.Dual.Basic
+import TauCeti.LinearAlgebra.Dual.Lemmas
 
 /-!
 # Codimension of common kernels of functionals
@@ -19,6 +20,8 @@ codimension at most the number of functionals, with equality exactly when the fu
 linearly independent. Conversely, a subspace of finite codimension `n` is the common kernel of
 `n` linearly independent functionals. A linear map to any vector space that vanishes on the
 common kernel of finitely many functionals is a combination of them with vector coefficients.
+In particular, a subspace of codimension one determines its defining functional up to a nonzero
+factor.
 
 Read as a statement about systems of linear equations, a subspace `W` of finite codimension is
 cut out by `finrank K (V ⧸ W)` equations and by no fewer, and a system of that minimal size is
@@ -40,6 +43,8 @@ exactly when `f` has index zero (`LinearMap.isLeast_finrank_ker_iff_index_eq_zer
   arbitrary family.
 * `Module.Dual.exists_eq_sum_smulRight_of_iInf_ker_le_ker`: a linear map vanishing on the common
   kernel of finitely many functionals is a combination `∑ i, L i (·) • w i` of them.
+* `Module.Dual.exists_smul_eq_of_le_ker_of_finrank_add_one`: two nonzero functionals vanishing on
+  the same hyperplane are nonzero multiples of each other.
 * `Module.Dual.finrank_add_ncard_setOf_forall_eq_zero_le`: if finitely many functionals have
   trivial common kernel, at most `card ι - dim W` of them vanish on a subspace `W`.
 * `Submodule.exists_linearIndependent_iInf_ker_eq` and `Submodule.isLeast_card_iInf_ker_eq`: a
@@ -153,6 +158,15 @@ theorem exists_eq_sum_smulRight_of_iInf_ker_le_ker [Fintype ι] {W : Type*} [Add
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [LinearMap.smulRight_apply, ← map_smul, ← Pi.single_smul, smul_eq_mul, mul_one,
     LinearMap.pi_apply]
+
+/-- Two nonzero functionals that vanish on the same hyperplane `S` are nonzero multiples of each
+other. -/
+theorem exists_smul_eq_of_le_ker_of_finrank_add_one {f g : Dual K V} (hf : f ≠ 0) (hg : g ≠ 0)
+    {S : Submodule K V} (hSf : S ≤ LinearMap.ker f) (hSg : S ≤ LinearMap.ker g)
+    (hdim : finrank K S + 1 = finrank K V) : ∃ c : K, c ≠ 0 ∧ g = c • f := by
+  obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.1 <| mem_span_singleton_of_ker_le_ker <|
+    (ker_eq_of_le_of_finrank_add_one f hf hSf hdim).trans_le hSg
+  exact ⟨c, left_ne_zero_of_smul hg, rfl⟩
 
 end Module.Dual
 
