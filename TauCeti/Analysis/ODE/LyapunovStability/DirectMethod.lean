@@ -38,9 +38,12 @@ the forward solution that Lyapunov stability requires.
 When the derivative of `V` along `f` vanishes on the ball, `V` is a first integral: it is constant
 along every solution that stays in the ball. If moreover `V` takes values other than `V x₀`
 arbitrarily close to `x₀`, then `x₀` is not asymptotically stable
-(`TauCeti.not_isAsymptoticallyStable_of_fderiv_apply_eq_zero`), since a solution from such a point
-cannot tend to `x₀`. So Lyapunov's stability theorem cannot be strengthened to give asymptotic
-stability without a strict inequality on the derivative.
+(`TauCeti.not_isAsymptoticallyStable_of_fderiv_apply_eq_zero`): if `x₀` were Lyapunov stable,
+forward solutions from points close to `x₀` would stay in the ball, so `V` would be constant along
+them, and none from a point where `V` differs from `V x₀` could tend to `x₀`. So the hypotheses of
+Lyapunov's stability theorem alone do not imply asymptotic stability; the strict and
+Krasovskii–LaSalle criteria for it are in
+`TauCeti.Analysis.ODE.LyapunovStability.AsymptoticStability`.
 
 ## References
 
@@ -130,9 +133,10 @@ theorem isLyapunovStable_of_lyapunov [FiniteDimensional ℝ E] (hf : ContDiff �
 /-- **A first integral rules out asymptotic stability.** Let `V` be differentiable on the ball of
 radius `r > 0` about `x₀`, with zero derivative `fderiv ℝ V x (f x)` along `f` at every point `x`
 of the ball, and let `V` take values other than `V x₀` at points arbitrarily close to `x₀`. Then
-`x₀` is not asymptotically stable: forward solutions from points close to `x₀` stay in the ball,
-so `V` is constant along them, and by continuity of `V` at `x₀` none from a point where `V` differs
-from `V x₀` tends to `x₀`. This holds in every real normed space. -/
+`x₀` is not asymptotically stable: if `x₀` were Lyapunov stable, forward solutions from points
+close to `x₀` would stay in the ball, so `V` would be constant along them, and by continuity of `V`
+at `x₀` none from a point where `V` differs from `V x₀` could tend to `x₀`. This holds in every real
+normed space. -/
 theorem not_isAsymptoticallyStable_of_fderiv_apply_eq_zero (hr : 0 < r)
     (hV : DifferentiableOn ℝ V (ball x₀ r)) (hconst : ∀ x ∈ ball x₀ r, fderiv ℝ V x (f x) = 0)
     (hne : ∃ᶠ x in 𝓝 x₀, V x ≠ V x₀) : ¬ IsAsymptoticallyStable f x₀ := by
