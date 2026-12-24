@@ -36,8 +36,9 @@ a loop of minimal length. The argument is:
   bounded Lipschitz constant
   (`TauCeti.exists_lipschitzOnWith_joined_closedUnitPath_of_eVariationOn_lt_top`), with constants
   tending to `L`;
-* Arzelà–Ascoli (`TauCeti.exists_tendsto_subseq_of_lipschitzWith_of_tendsto`) extracts a convergent
-  subsequence in `C(unitInterval, M)`;
+* Arzelà–Ascoli (`TauCeti.isCompact_setOfPred_lipschitzWith`), via `IsCompact.tendsto_subseq`,
+  extracts a convergent subsequence in `C(unitInterval, M)` along which the Lipschitz constants
+  still tend to `L`;
 * the limit stays in the free homotopy class because the free loop space is locally
   path-connected (`ContinuousMap.locallyPathConnectedSpace_of_isManifold`), so
   `pathComponent γ₀` is closed (`IsClosed.pathComponent`);
@@ -173,9 +174,11 @@ private lemma exists_limit_loop
       circleMapHomeomorphClosedUnitPath.symm ⟨qlim, hcl⟩ ∈ pathComponent γ₀ ∧
       eVariationOn qlim univ ≤ (L : ℝ≥0∞) ∧
       LipschitzOnWith L qlim univ := by
-  obtain ⟨φ, qlim, -, hconv, hlφ⟩ :=
-    exists_tendsto_subseq_of_lipschitzWith_of_tendsto hl_tendsto
-      (fun n => lipschitzOnWith_univ.mp (hq_lip n))
+  obtain ⟨B, hB⟩ := hl_tendsto.bddAbove_range
+  obtain ⟨qlim, -, φ, hφ, hconv⟩ :=
+    (TauCeti.isCompact_setOfPred_lipschitzWith (X := unitInterval) (Y := M) B).tendsto_subseq
+      (x := q) fun n => (lipschitzOnWith_univ.mp (hq_lip n)).weaken (hB ⟨n, rfl⟩)
+  have hlφ : Tendsto (fun k => l (φ k)) atTop (𝓝 L) := hl_tendsto.comp hφ.tendsto_atTop
   have hcl : qlim 0 = qlim 1 :=
     (isClosed_eq (continuous_eval_const (0 : unitInterval))
       (continuous_eval_const (1 : unitInterval))).mem_of_tendsto

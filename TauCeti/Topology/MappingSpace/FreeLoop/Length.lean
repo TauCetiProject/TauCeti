@@ -22,8 +22,8 @@ representative and proves that a closed path of finite length is joined, in the 
 to an `L`-Lipschitz closed path in the same free homotopy class, where `L` is the length of the
 original path. The construction uses the cumulative variation function of the path and its
 arclength factorization through a `1`-Lipschitz map
-(`TauCeti.exists_lipschitzOnWith_one_comp_variationOnFromTo_eq_unitInterval`), which is then
-rescaled to the unit interval.
+(`BoundedVariationOn.exists_arclength_factorization` with `a = 0`, `b = 1`), which is then rescaled
+to the unit interval.
 
 ## Main definitions
 
@@ -216,8 +216,20 @@ theorem exists_lipschitzOnWith_joined_closedUnitPath_of_eVariationOn_lt_top {p :
       LipschitzOnWith (eVariationOn p univ).toNNReal q univ ∧
       Joined (circleMapHomeomorphClosedUnitPath.symm ⟨q, hq⟩)
         (circleMapHomeomorphClosedUnitPath.symm ⟨p, hp⟩) := by
-  obtain ⟨g, hgLip, hgEq⟩ :=
-    TauCeti.exists_lipschitzOnWith_one_comp_variationOnFromTo_eq_unitInterval hfin
+  -- Apply the general arclength factorization theorem on the unit interval `[0, 1]`.
+  have hbv : BoundedVariationOn p (Icc (0 : I) 1) := by
+    rw [← unitInterval.univ_eq_Icc]
+    exact hfin.ne
+  obtain ⟨g, hgLip', hgEqOn, -⟩ :=
+    BoundedVariationOn.exists_arclength_factorization hbv p.continuous.continuousOn (by simp)
+  have hE : (eVariationOn p (Icc (0 : I) 1)).toReal = (eVariationOn p univ).toReal := by
+    rw [unitInterval.univ_eq_Icc]
+  have hgLip : LipschitzOnWith 1 g (Icc 0 (eVariationOn p univ).toReal) := by
+    simpa only [hE] using hgLip'
+  have hgEq : ∀ t : I, g (variationOnFromTo p univ 0 t) = p t := by
+    intro t
+    have h := hgEqOn ⟨unitInterval.nonneg' (t := t), unitInterval.le_one' (t := t)⟩
+    rwa [← unitInterval.univ_eq_Icc] at h
   obtain ⟨q, hq_closed, hq_lip, hq_eq⟩ :=
     exists_lipschitz_reparam_of_factor hp hgLip hgEq
   have hhom := homotopicWith_of_factor hp hfin hgLip hgEq q hq_eq

@@ -20,9 +20,9 @@ its real length interval and has variation equal to the parameter difference on 
 The construction collapses constant pieces; it does not require an inverse to cumulative variation.
 It also applies to constant curves, whose length interval is a singleton.
 On the unit interval, a finite-length path factors through a `1`-Lipschitz map
-(`TauCeti.exists_lipschitzOnWith_one_comp_variationOnFromTo_eq_unitInterval`); cumulative
-variation itself is studied in `TauCeti/Topology/EMetricSpace/VariationOnFromTo.lean`. Rescaling
-such a factor on `[0, L]` by `L` yields an `L`-Lipschitz map on the unit interval
+(`BoundedVariationOn.exists_arclength_factorization` with `a = 0`, `b = 1`); cumulative variation
+itself is studied in `TauCeti/Topology/EMetricSpace/VariationOnFromTo.lean`. Rescaling such a
+factor on `[0, L]` by `L` yields an `L`-Lipschitz map on the unit interval
 (`TauCeti.lipschitzWith_comp_mul_unitInterval`).
 For curves injective on the interior of their parameter interval, cumulative variation induces
 an increasing homeomorphism between the original parameter interval and the length interval.
@@ -495,26 +495,6 @@ end BoundedVariationOn
 namespace TauCeti
 
 open scoped unitInterval
-
-/-- A finite-length unit-interval path factors through its cumulative variation by a `1`-Lipschitz
-map. -/
-theorem exists_lipschitzOnWith_one_comp_variationOnFromTo_eq_unitInterval {M : Type*}
-    [MetricSpace M] {p : C(I, M)} (hfin : eVariationOn p univ < ⊤) :
-    ∃ g : ℝ → M,
-      LipschitzOnWith 1 g (Icc 0 (eVariationOn p univ).toReal) ∧
-      ∀ t : I, g (variationOnFromTo p univ 0 t) = p t := by
-  have hbv : BoundedVariationOn p (Icc (0 : I) 1) := by
-    rw [← unitInterval.univ_eq_Icc]
-    exact hfin.ne
-  obtain ⟨g, hgLip, hgEq, -⟩ :=
-    BoundedVariationOn.exists_arclength_factorization hbv p.continuous.continuousOn (by simp)
-  have hE : (eVariationOn p (Icc (0 : I) 1)).toReal = (eVariationOn p univ).toReal := by
-    rw [unitInterval.univ_eq_Icc]
-  have hgLip' : LipschitzOnWith 1 g (Icc 0 (eVariationOn p univ).toReal) := by
-    simpa only [hE] using hgLip
-  refine ⟨g, hgLip', fun t => ?_⟩
-  have h := hgEq ⟨unitInterval.nonneg' (t := t), unitInterval.le_one' (t := t)⟩
-  rwa [← unitInterval.univ_eq_Icc] at h
 
 /-- Rescaling a `1`-Lipschitz map on the length interval `[0, L]` by `L` gives an `L`-Lipschitz
 map on the unit interval, `t ↦ g (L * t)`. -/
