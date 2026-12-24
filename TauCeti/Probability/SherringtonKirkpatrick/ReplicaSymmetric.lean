@@ -8,6 +8,7 @@ module
 public import Mathlib.Probability.Distributions.Gaussian.Real
 import TauCeti.Analysis.SpecialFunctions.Artanh
 import TauCeti.MeasureTheory.Integral.Bochner.StrictMono
+import TauCeti.MeasureTheory.Integral.Cosh
 import TauCeti.Probability.Distributions.Gaussian.LatalaGuerra
 import TauCeti.Probability.Distributions.Gaussian.Moments
 import TauCeti.Probability.Distributions.Gaussian.PolynomialMemLp
@@ -87,12 +88,6 @@ theorem rsOverlap_def (β : ℝ) (κ : Measure ℝ) :
     rsOverlap β κ = sSup {q ∈ Icc (0 : ℝ) 1 | q = rsMap β κ q} :=
   (rfl)
 
-/-- `tanh²` of any measurable function is integrable for a finite measure. -/
-private theorem integrable_tanh_sq {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
-    [IsFiniteMeasure μ] {g : Ω → ℝ} (hg : Measurable g) : Integrable (fun ω ↦ tanh (g ω) ^ 2) μ :=
-  .of_bound ((continuous_tanh.measurable.comp hg).pow_const 2).aestronglyMeasurable 1
-    (.of_forall fun ω ↦ by simpa using (tanh_sq_lt_one (g ω)).le)
-
 /-- At `q = 0`, or for any value of `q ≤ 0`, the Gaussian variable drops out. -/
 theorem rsMap_of_nonpos (hq : q ≤ 0) : rsMap β κ q = ∫ h, tanh h ^ 2 ∂κ := by
   simp [rsMap_def, sqrt_eq_zero_of_nonpos hq]
@@ -113,19 +108,19 @@ theorem rsMap_nonneg (β : ℝ) (κ : Measure ℝ) (q : ℝ) : 0 ≤ rsMap β κ
 /-- `rsMap` as one integral over the pair of the field and the Gaussian variable. -/
 theorem rsMap_eq_integral_prod (β : ℝ) (κ : Measure ℝ) [IsFiniteMeasure κ] (q : ℝ) :
     rsMap β κ q = ∫ p, tanh (β * p.2 * √q + p.1) ^ 2 ∂κ.prod (gaussianReal 0 1) := by
-  rw [rsMap_def, integral_prod _ (integrable_tanh_sq (by fun_prop))]
+  rw [rsMap_def, integral_prod _ (AEMeasurable.integrable_tanh_pow (by fun_prop) 2)]
 
 theorem rsMap_lt_one (β : ℝ) (κ : Measure ℝ) [IsProbabilityMeasure κ] (q : ℝ) :
     rsMap β κ q < 1 := by
   rw [rsMap_eq_integral_prod]
-  exact (integral_strict_mono_ae (integrable_tanh_sq (by fun_prop)) (integrable_const 1)
-    (.of_forall fun _ ↦ tanh_sq_lt_one _)).trans_eq (by simp)
+  exact (integral_strict_mono_ae (AEMeasurable.integrable_tanh_pow (by fun_prop) 2)
+    (integrable_const 1) (.of_forall fun _ ↦ tanh_sq_lt_one _)).trans_eq (by simp)
 
 theorem continuous_rsMap (β : ℝ) (κ : Measure ℝ) [IsFiniteMeasure κ] :
     Continuous (rsMap β κ) := by
   rw [funext (rsMap_eq_integral_prod β κ)]
   refine continuous_of_dominated (bound := fun _ ↦ 1)
-    (fun q ↦ (integrable_tanh_sq (by fun_prop)).aestronglyMeasurable)
+    (fun q ↦ (AEMeasurable.integrable_tanh_pow (by fun_prop) 2).aestronglyMeasurable)
     (fun q ↦ .of_forall fun p ↦ by simpa using (tanh_sq_lt_one _).le) (integrable_const 1)
     (.of_forall fun p ↦ ?_)
   have := continuous_tanh
@@ -135,20 +130,10 @@ section IsProbabilityMeasure
 
 variable [IsProbabilityMeasure κ]
 
-/-- A probability measure on `ℝ` with `E tanh² h = 0` is the point mass at `0`. -/
-theorem integral_tanh_sq_eq_zero_iff : ∫ h, tanh h ^ 2 ∂κ = 0 ↔ κ = .dirac 0 := by
-  refine ⟨fun h ↦ ?_, by rintro rfl; simp⟩
-  rw [integral_eq_zero_iff_of_nonneg (fun _ ↦ sq_nonneg _)
-    (integrable_tanh_sq (g := fun h ↦ h) measurable_id)] at h
-  have h₀ : (fun x : ℝ ↦ x) =ᵐ[κ] fun _ ↦ 0 := by
-    filter_upwards [h] with x hx
-    exact tanh_strictMono.injective (by simpa using hx)
-  simpa using Measure.map_congr h₀
-
 /-- Zero solves the replica-symmetric equation exactly when there is no external field. -/
 @[simp]
 theorem rsMap_zero_eq_zero_iff : rsMap β κ 0 = 0 ↔ κ = .dirac 0 := by
-  rw [rsMap_of_nonpos le_rfl, integral_tanh_sq_eq_zero_iff]
+  rw [rsMap_of_nonpos le_rfl, integral_tanh_sq_eq_zero_iff_eq_dirac]
 
 /-- Multiplying `q > 0` by `c > 1` multiplies `rsMap β κ q` by less than `c`, unless `β = 0` and
 there is no field. -/
@@ -156,11 +141,11 @@ theorem rsMap_mul_lt {c : ℝ} (hc : 1 < c) (hq : 0 < q) (h : β ≠ 0 ∨ κ �
     rsMap β κ (c * q) < c * rsMap β κ q := by
   rcases eq_or_ne β 0 with rfl | hβ
   · have hpos : 0 < ∫ h, tanh h ^ 2 ∂κ := (integral_nonneg fun _ ↦ sq_nonneg _).lt_of_ne'
-      (integral_tanh_sq_eq_zero_iff.not.2 (h.resolve_left (· rfl)))
+      (integral_tanh_sq_eq_zero_iff_eq_dirac.not.2 (h.resolve_left (· rfl)))
     simpa only [rsMap_zero_left] using lt_mul_of_one_lt_left hpos hc
   have hint (q : ℝ) : Integrable (fun h ↦ ∫ z, tanh (β * z * √q + h) ^ 2 ∂gaussianReal 0 1) κ :=
-    (integrable_tanh_sq (μ := κ.prod (gaussianReal 0 1)) (g := fun p ↦ β * p.2 * √q + p.1)
-      (by fun_prop)).integral_prod_left
+    (AEMeasurable.integrable_tanh_pow (μ := κ.prod (gaussianReal 0 1))
+      (f := fun p ↦ β * p.2 * √q + p.1) (by fun_prop) 2).integral_prod_left
   have hc' : 1 < √c := by rwa [lt_sqrt zero_le_one, one_pow]
   rw [rsMap_def, rsMap_def, ← integral_const_mul]
   refine integral_strict_mono_ae (hint _) ((hint q).const_mul c) (.of_forall fun x ↦ ?_)
@@ -169,7 +154,7 @@ theorem rsMap_mul_lt {c : ℝ} (hc : 1 < c) (hq : 0 < q) (h : β ≠ 0 ∨ κ �
     (h := x) (fun y ↦ by simp) (fun a ha b _ hab ↦ pow_le_pow_left₀ (tanh_nonneg_iff.2 ha)
       (tanh_strictMono.monotone hab) 2) hc'.le
     (fun y hy ↦ tanh_mul_sq_lt hc' hy) (.inl (mul_ne_zero hβ (sqrt_pos.2 hq).ne'))
-    (integrable_tanh_sq (by fun_prop))
+    (AEMeasurable.integrable_tanh_pow (by fun_prop) 2)
   have hsqrt (z : ℝ) : β * z * √(c * q) = √c * (β * √q) * z := by
     rw [sqrt_mul (by positivity)]
     ring
@@ -250,7 +235,7 @@ theorem rsMap_dirac_zero_lt_self (hβ : |β| ≤ 1) (hq : 0 < q) : rsMap β (.di
       exact mul_le_of_le_one_left (sq_nonneg z) this
   calc rsMap β (.dirac 0) q = ∫ z, tanh (β * z * √q) ^ 2 ∂gaussianReal 0 1 := rsMap_dirac_zero β q
     _ < ∫ z, q * z ^ 2 ∂gaussianReal 0 1 := by
-      exact integral_strict_mono_ae (integrable_tanh_sq (by fun_prop)) hz hlt
+      exact integral_strict_mono_ae (AEMeasurable.integrable_tanh_pow (by fun_prop) 2) hz hlt
     _ = q := by rw [integral_const_mul, Probability.integral_sq_gaussianReal]; simp
 
 /-- Without field and for `|β| > 1`, `rsMap` lies above the identity somewhere in `(0, 1)`: its
@@ -272,7 +257,8 @@ private theorem exists_lt_rsMap_dirac_zero (hβ : 1 < |β|) :
         Probability.integral_sq_gaussianReal]
       simp [M]
     _ ≤ ∫ z, tanh (β * z * √q) ^ 2 ∂gaussianReal 0 1 := by
-      refine integral_mono (hint₂.sub hint₄) (integrable_tanh_sq (by fun_prop)) fun z ↦ ?_
+      refine integral_mono (hint₂.sub hint₄)
+        (AEMeasurable.integrable_tanh_pow (by fun_prop) 2) fun z ↦ ?_
       refine le_trans ?_ (sq_div_one_add_sq_le_tanh_sq _)
       have hsq : (β * z * √q) ^ 2 = β ^ 2 * q * z ^ 2 := by
         rw [mul_pow, mul_pow, sq_sqrt hq₀.le]; ring

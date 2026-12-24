@@ -15,10 +15,10 @@ import TauCeti.Probability.Distributions.Gaussian.Symmetry
 # The Latała–Guerra monotonicity lemma
 
 Let `z` be a standard Gaussian variable, `h` a real number, and `f` an even function that is
-nondecreasing on `[0, ∞)`. If `f (c y) < c² f(y)` for all `c > 1` and `y ≠ 0`, then
-`E f(z √x + h) / x` is strictly decreasing in `x > 0`. For `f = tanh²` this is the lemma of Latała
-and Guerra behind the uniqueness of the solution of the replica-symmetric equation of the
-Sherrington–Kirkpatrick model.
+nondecreasing on `[0, ∞)`. If `f (c y) < c² f(y)` for all `c > 1` and `y ≠ 0`, and the averages
+below are finite, then `E f(z √x + h) / x` is strictly decreasing in `x > 0`. For `f = tanh²` this
+is the lemma of Latała and Guerra behind the uniqueness of the solution of the replica-symmetric
+equation of the Sherrington–Kirkpatrick model.
 
 The usual proof differentiates in `x` and integrates by parts. Here we rescale instead: for
 `c ≥ 1`, write `c w z + h = c (w z + h / c)`. The scaling hypothesis takes out the factor `c²`, and
@@ -27,7 +27,8 @@ Anderson's inequality replaces the smaller shift `h / c` by `h`. So `f` need not
 ## Main results
 
 * `TauCeti.Probability.integral_gaussianReal_comp_mul_mul_add_lt`: if `f (c y) < K f(y)` for
-  `y ≠ 0`, then `E f(c w z + h) < K E f(w z + h)`, unless `w = h = 0`.
+  `y ≠ 0` and `f(w z + h)` is integrable, then `E f(c w z + h) < K E f(w z + h)`, unless
+  `w = h = 0`.
 * `TauCeti.Probability.strictAntiOn_integral_gaussianReal_comp_sqrt_mul_add_div`: the
   **Latała–Guerra lemma**.
 
@@ -52,8 +53,8 @@ namespace TauCeti.Probability
 variable {f : ℝ → ℝ}
 
 /-- **Rescaling a Gaussian average under a fixed shift.** Let `f` be even, and nondecreasing on
-`[0, ∞)`, with `f (c y) < K f(y)` for all `y ≠ 0`, where `c ≥ 1`. Then
-`E f(c w z + h) < K E f(w z + h)` for a standard Gaussian `z`, unless `w` and `h` both vanish. -/
+`[0, ∞)`, with `f (c y) < K f(y)` for all `y ≠ 0`, where `c ≥ 1`. If `f(w z + h)` is integrable for
+a standard Gaussian `z`, then `E f(c w z + h) < K E f(w z + h)`, unless `w` and `h` both vanish. -/
 theorem integral_gaussianReal_comp_mul_mul_add_lt (hfe : f.Even) (hfm : MonotoneOn f (Ici 0))
     {c K : ℝ} (hc : 1 ≤ c) (hscale : ∀ y ≠ 0, f (c * y) < K * f y) {w h : ℝ}
     (hwh : w ≠ 0 ∨ h ≠ 0) (hint : Integrable (fun z ↦ f (w * z + h)) (gaussianReal 0 1)) :
@@ -85,9 +86,9 @@ theorem integral_gaussianReal_comp_mul_mul_add_lt (hfe : f.Even) (hfm : Monotone
   simpa only [smul_eq_mul, add_comm h, mul_assoc] using hlt
 
 /-- **The Latała–Guerra lemma.** Let `f` be even, and nondecreasing on `[0, ∞)`, with
-`f (c y) < c² f(y)` for all `c > 1` and `y ≠ 0`; for example `f = tanh²`. Then for a standard
-Gaussian `z` and every shift `h`, the ratio `E f(√x z + h) / x` is strictly decreasing in
-`x > 0`. -/
+`f (c y) < c² f(y)` for all `c > 1` and `y ≠ 0`; for example `f = tanh²`. Let `z` be a standard
+Gaussian and `h` a shift for which every `f(√x z + h)` with `x > 0` is integrable. Then the ratio
+`E f(√x z + h) / x` is strictly decreasing in `x > 0`. -/
 theorem strictAntiOn_integral_gaussianReal_comp_sqrt_mul_add_div (hfe : f.Even)
     (hfm : MonotoneOn f (Ici 0))
     (hscale : ∀ c > 1, ∀ y ≠ 0, f (c * y) < c ^ 2 * f y) {h : ℝ}

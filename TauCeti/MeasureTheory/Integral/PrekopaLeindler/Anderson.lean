@@ -15,13 +15,14 @@ import TauCeti.MeasureTheory.Integral.Bochner.StrictMono
 # Anderson's inequality for functions
 
 Let `ν` be a finite negation-invariant measure with the Prékopa–Leindler property at every weight,
-such as a centred Gaussian measure, and let `ℓ` be an even quasiconvex function with values in
-`ℝ≥0∞`. Then `∫⁻ y, ℓ (a • v + y) ∂ν` increases with `|a|`
+such as a centred Gaussian measure, and let `ℓ` be a measurable even quasiconvex function with
+values in `ℝ≥0∞`. Then `∫⁻ y, ℓ (a • v + y) ∂ν` increases with `|a|`
 (`QuasiconvexOn.lintegral_smul_add_le`). In particular the integral of `ℓ` is at most the integral
 of any translate of `ℓ` (`QuasiconvexOn.lintegral_le_lintegral_add`).
 
-The same holds for real functions `f` (`QuasiconvexOn.integral_smul_add_le`). If moreover
-`f (c • y) < K * f y` for all `y ≠ 0` and some `c ≥ 1`, then
+The same holds for measurable real functions `f`, if the larger integrand is integrable
+(`QuasiconvexOn.integral_smul_add_le`). If moreover `f (c • y) < K * f y` for all `y ≠ 0` and some
+`c ≥ 1`, `f (v + ·)` is integrable, and `v + c • y` is almost surely nonzero, then
 `∫ y, f (v + c • y) ∂ν < K * ∫ y, f (v + y) ∂ν` (`QuasiconvexOn.integral_add_smul_lt`): dilating
 the measure while the shift `v` stays fixed costs less than the factor `K`.
 
@@ -45,10 +46,10 @@ open scoped ENNReal
 variable {F : Type*} [MeasurableSpace F] [AddCommGroup F] [Module ℝ F] [MeasurableAdd₂ F]
   [MeasurableNeg F] {ν : Measure F} [IsFiniteMeasure ν] [ν.IsNegInvariant] {ℓ : F → ℝ≥0∞}
 
-/-- **Anderson's inequality for functions, along a ray.** For an even quasiconvex function `ℓ` and
-a finite negation-invariant measure `ν` with the Prékopa–Leindler property at every weight, the
-integral of `ℓ (a • v + ·)` is at most that of `ℓ (b • v + ·)` when `|a| ≤ |b|`. The function `ℓ`
-may be unbounded or take the value `∞`. -/
+/-- **Anderson's inequality for functions, along a ray.** For a measurable even quasiconvex function
+`ℓ` and a finite negation-invariant measure `ν` with the Prékopa–Leindler property at every weight,
+the integral of `ℓ (a • v + ·)` is at most that of `ℓ (b • v + ·)` when `|a| ≤ |b|`. The function
+`ℓ` may be unbounded or take the value `∞`. -/
 theorem QuasiconvexOn.lintegral_smul_add_le (hℓc : QuasiconvexOn ℝ univ ℓ) (hℓ : Measurable ℓ)
     (hℓe : ℓ.Even) (hν : ∀ ⦃θ : ℝ⦄, 0 ≤ θ → θ ≤ 1 → ν.HasPrekopaLeindler θ) {a b : ℝ}
     (hab : |a| ≤ |b|) (v : F) :
@@ -69,9 +70,9 @@ theorem QuasiconvexOn.lintegral_smul_add_le (hℓc : QuasiconvexOn ℝ univ ℓ)
     exact tsub_le_tsub_left h _
   simpa [C, Set.compl_ofPred, not_lt] using hcompl
 
-/-- **Anderson's inequality for functions.** For an even quasiconvex function `ℓ` and a finite
-negation-invariant measure `ν` with the Prékopa–Leindler property at every weight, no translate of
-`ℓ` has a smaller integral than `ℓ`. -/
+/-- **Anderson's inequality for functions.** For a measurable even quasiconvex function `ℓ` and a
+finite negation-invariant measure `ν` with the Prékopa–Leindler property at every weight, no
+translate of `ℓ` has a smaller integral than `ℓ`. -/
 theorem QuasiconvexOn.lintegral_le_lintegral_add (hℓc : QuasiconvexOn ℝ univ ℓ) (hℓ : Measurable ℓ)
     (hℓe : ℓ.Even) (hν : ∀ ⦃θ : ℝ⦄, 0 ≤ θ → θ ≤ 1 → ν.HasPrekopaLeindler θ) (v : F) :
     ∫⁻ y, ℓ y ∂ν ≤ ∫⁻ y, ℓ (v + y) ∂ν := by
@@ -91,9 +92,9 @@ private theorem QuasiconvexOn.lintegral_ofReal_sub_smul_add_le (hfc : Quasiconve
     ENNReal.ofReal_le_ofReal (sub_le_sub_right hst _)).lintegral_smul_add_le (by fun_prop)
     (fun y ↦ by simp only [Function.comp_apply, hfe y]) hν hab v
 
-/-- For an even quasiconvex real function `f` and a finite negation-invariant measure `ν` with the
-Prékopa–Leindler property at every weight, integrability of `f (b • v + ·)` gives integrability of
-`f (a • v + ·)` when `|a| ≤ |b|`. -/
+/-- For a measurable even quasiconvex real function `f` and a finite negation-invariant measure `ν`
+with the Prékopa–Leindler property at every weight, integrability of `f (b • v + ·)` gives
+integrability of `f (a • v + ·)` when `|a| ≤ |b|`. -/
 theorem QuasiconvexOn.integrable_smul_add (hfc : QuasiconvexOn ℝ univ f) (hf : Measurable f)
     (hfe : f.Even) (hν : ∀ ⦃θ : ℝ⦄, 0 ≤ θ → θ ≤ 1 → ν.HasPrekopaLeindler θ) {a b : ℝ}
     (hab : |a| ≤ |b|) {v : F} (hint : Integrable (fun y ↦ f (b • v + y)) ν) :
@@ -108,10 +109,10 @@ theorem QuasiconvexOn.integrable_smul_add (hfc : QuasiconvexOn ℝ univ f) (hf :
       (ne_top_of_le_ne_top hint'.lintegral_lt_top.ne h)
   exact (this.add (integrable_const (f 0))).congr (.of_forall fun y ↦ sub_add_cancel _ _)
 
-/-- **Anderson's inequality for real functions, along a ray.** For an even quasiconvex real function
-`f` and a finite negation-invariant measure `ν` with the Prékopa–Leindler property at every weight,
-the integral of `f (a • v + ·)` is at most that of `f (b • v + ·)` when `|a| ≤ |b|` and the latter
-function is integrable. No sign of `f` is assumed. -/
+/-- **Anderson's inequality for real functions, along a ray.** For a measurable even quasiconvex
+real function `f` and a finite negation-invariant measure `ν` with the Prékopa–Leindler property at
+every weight, the integral of `f (a • v + ·)` is at most that of `f (b • v + ·)` when `|a| ≤ |b|`
+and the latter function is integrable. No sign of `f` is assumed. -/
 theorem QuasiconvexOn.integral_smul_add_le (hfc : QuasiconvexOn ℝ univ f) (hf : Measurable f)
     (hfe : f.Even) (hν : ∀ ⦃θ : ℝ⦄, 0 ≤ θ → θ ≤ 1 → ν.HasPrekopaLeindler θ) {a b : ℝ}
     (hab : |a| ≤ |b|) {v : F} (hint : Integrable (fun y ↦ f (b • v + y)) ν) :
@@ -130,8 +131,8 @@ theorem QuasiconvexOn.integral_smul_add_le (hfc : QuasiconvexOn ℝ univ f) (hf 
   · rw [← integral_sub hint (integrable_const _)]
     exact integral_nonneg_of_ae (hnonneg b)
 
-/-- **Dilating the measure under a fixed shift.** Let `f` be an even quasiconvex real function with
-`f (c • y) < K * f y` for all `y ≠ 0`, where `1 ≤ c`, and let `ν` be a nonzero finite
+/-- **Dilating the measure under a fixed shift.** Let `f` be a measurable even quasiconvex real
+function with `f (c • y) < K * f y` for all `y ≠ 0`, where `1 ≤ c`, and let `ν` be a nonzero finite
 negation-invariant measure with the Prékopa–Leindler property at every weight. Then the integral of
 `f (v + c • ·)` is less than `K` times that of `f (v + ·)`, if the latter function is integrable and
 `v + c • y` is almost surely nonzero. -/
