@@ -11,6 +11,7 @@ public import TauCeti.LinearAlgebra.End.ScalarExtension.Automorphism
 public import TauCeti.LinearAlgebra.SesquilinearForm.IsometryGroup
 public import TauCeti.LinearAlgebra.SymplecticOLattice.Basic
 import TauCeti.Algebra.Algebra.Hom
+import TauCeti.Algebra.Group.Subgroup.Prod
 import TauCeti.Algebra.Group.Submonoid.Units
 import TauCeti.LinearAlgebra.BilinearForm.Similitude.BaseChange
 
@@ -145,28 +146,20 @@ theorem mem_ker_similitudeMultiplier_iff (p : L.similitudePoints R) :
 
 variable (R) in
 /-- **The kernel of the multiplier is the isometry group**, through `g ↦ (g, 1)`. -/
-def isometryPointsEquivKer : L.isometryPoints R ≃* (L.similitudeMultiplier R).ker where
-  toFun g := ⟨⟨(g, 1), L.mk_one_mem_similitudePoints_iff.mpr g.property⟩,
-    (L.mem_ker_similitudeMultiplier_iff _).mpr rfl⟩
-  invFun p := ⟨p.val.val.1, L.mk_one_mem_similitudePoints_iff.mp (by
-    rw [← (L.mem_ker_similitudeMultiplier_iff _).mp p.property]
-    exact p.val.property)⟩
-  left_inv _ := rfl
-  right_inv p := Subtype.ext <| Subtype.ext <| Prod.ext rfl
-    ((L.mem_ker_similitudeMultiplier_iff _).mp p.property).symm
-  map_mul' _ _ := Subtype.ext <| Subtype.ext <| Prod.ext rfl (mul_one 1).symm
+def isometryPointsEquivKer : L.isometryPoints R ≃* (L.similitudeMultiplier R).ker :=
+  (Subgroup.kerSndEquiv L.similitudeMultiplier_apply fun _ ↦ L.mk_one_mem_similitudePoints_iff).symm
 
 @[simp]
 theorem coe_isometryPointsEquivKer (g : L.isometryPoints R) :
     ((L.isometryPointsEquivKer R g : L.similitudePoints R) :
-      (R ⊗[ℤ] L.lattice ≃ₗ[R] R ⊗[ℤ] L.lattice) × Rˣ) = (g.val, 1) :=
-  (rfl)
+      (R ⊗[ℤ] L.lattice ≃ₗ[R] R ⊗[ℤ] L.lattice) × Rˣ) = (g.val, 1) := by
+  rw [isometryPointsEquivKer, Subgroup.coe_kerSndEquiv_symm_apply]
 
 @[simp]
 theorem coe_isometryPointsEquivKer_symm (p : (L.similitudeMultiplier R).ker) :
     ((L.isometryPointsEquivKer R).symm p : R ⊗[ℤ] L.lattice ≃ₗ[R] R ⊗[ℤ] L.lattice) =
-      ((p : L.similitudePoints R) : (R ⊗[ℤ] L.lattice ≃ₗ[R] R ⊗[ℤ] L.lattice) × Rˣ).1 :=
-  (rfl)
+      ((p : L.similitudePoints R) : (R ⊗[ℤ] L.lattice ≃ₗ[R] R ⊗[ℤ] L.lattice) × Rˣ).1 := by
+  rw [isometryPointsEquivKer, MulEquiv.symm_symm, Subgroup.coe_kerSndEquiv_apply]
 
 end Group
 
