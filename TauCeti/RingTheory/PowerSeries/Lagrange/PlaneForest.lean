@@ -40,6 +40,11 @@ labelled by `Unit`.
   (5.58)–(5.62).
 * I. M. Gessel, *Lagrange inversion*, J. Combin. Theory Ser. A 144 (2016), 212–249, §4.5,
   pp. 243–244, for the expansion over words.
+* B. Braams, *lean-COMB* (<https://github.com/bjbraams/lean-COMB>, Apache 2.0), commit
+  `8341dccc7961c058876b8a833a1184b43e45faef`, file `COMB/Catalan/PlaneTree.lean`, theorem
+  `coeff_eq_sum_weight`: an earlier Lean formalization of the expansion over plane trees, the case
+  `k = 1`. It shows that the generating function of weighted plane trees satisfies `f = X φ(f)`,
+  through a generating function of weighted forests; the proof here is not adapted from it.
 * C. Defant, *EnumerativeCombinatorics*
   (<https://github.com/AxiomMath/EnumerativeCombinatorics>, Apache 2.0), commit
   `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa`, file
@@ -107,14 +112,8 @@ of `v`. -/
 theorem coeff_lagrangeSolution_eq_finsum (φ : R⟦X⟧) (n : ℕ) :
     coeff n (lagrangeSolution φ) =
       ∑ᶠ t ∈ {t : PlaneTree Unit | t.size = n}, (t.degrees.map fun d ↦ coeff d φ).prod := by
-  -- a tree is a forest of one tree
-  have hbij : Set.BijOn (fun t : PlaneTree Unit ↦ [t]) {t | t.size = n}
-      {f : PlaneForest Unit | f.length = 1 ∧ f.size = n} := by
-    refine ⟨fun t ht ↦ by simpa using ht, List.singleton_injective.injOn, ?_⟩
-    rintro f ⟨hf, hn⟩
-    obtain ⟨t, rfl⟩ := List.length_eq_one_iff.1 hf
-    exact ⟨t, by simpa using hn, rfl⟩
   rw [← pow_one (lagrangeSolution φ), coeff_pow_lagrangeSolution_eq_finsum]
-  exact (finsum_mem_eq_of_bijOn _ hbij fun t _ ↦ by rw [PlaneForest.degrees_singleton]).symm
+  exact (finsum_mem_eq_of_bijOn _ (PlaneForest.bijOn_singleton n) fun t _ ↦ by
+    rw [PlaneForest.degrees_singleton]).symm
 
 end PowerSeries
