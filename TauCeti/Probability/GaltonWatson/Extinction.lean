@@ -39,6 +39,8 @@ individuals, the chain dies out with probability `q ^ j`, where `q` is the extin
 * `MeasureTheory.Measure.isLeast_extinctionProb`: `q` is the least fixed point of `f` in
   `[0, 1]`; in particular `0 ≤ q ≤ 1` and `f q = q` (`extinctionProb_nonneg`,
   `extinctionProb_le_one`, `pgf_extinctionProb`).
+* `MeasureTheory.Measure.eq_extinctionProb_of_pgf_eq_self`: unless `ν {1} = 1`, `q` is the only
+  fixed point of `f` in `[0, 1)`.
 * `MeasureTheory.Measure.extinctionProb_eq_one_iff`: `q = 1` if and only if `m ≤ 1` and
   `ν {1} ≠ 1`.
 * `MeasureTheory.Measure.apply_singleton_zero_ne_zero_of_offspringMean_le_one`: if `m ≤ 1`
@@ -145,6 +147,14 @@ theorem extinctionProb_le_one : ν.extinctionProb ≤ 1 :=
 @[simp]
 theorem pgf_extinctionProb : pgf id ν ν.extinctionProb = ν.extinctionProb :=
   isLeast_extinctionProb.1.2.2
+
+/-- Unless `ν` is the point mass at `1`, the extinction probability is the only fixed point of the
+offspring generating function in `[0, 1)`. -/
+theorem eq_extinctionProb_of_pgf_eq_self (h1 : ν {1} ≠ 1) {s : ℝ} (hs0 : 0 ≤ s) (hs1 : s < 1)
+    (hfs : pgf id ν s = s) : s = ν.extinctionProb := by
+  have hmem : s ∈ {s : ℝ | 0 ≤ s ∧ s ≤ 1 ∧ pgf id ν s = s} := ⟨hs0, hs1.le, hfs⟩
+  rw [setOf_pgf_eq_self_eq_pair ν h1 isLeast_extinctionProb] at hmem
+  exact hmem.resolve_right hs1.ne
 
 /-- **Criterion for extinction.** The extinction probability is `1` if and only if the mean
 offspring number `m` is at most `1` and `ν` is not the point mass at `1`. An offspring law of
