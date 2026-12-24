@@ -18,6 +18,9 @@ compact exhaustion whose interiors are preconnected and all contain a prescribed
 The construction takes components of the interiors of an internally chosen compact exhaustion.
 In a noncompact space these give open preconnected stages with compact proper closures, each
 closure strictly inside the next stage.
+Conversely, if every stage interior of a compact exhaustion is preconnected, then the ambient
+space is preconnected; this converse holds in any topological space, with no separation or local
+connectedness assumption.
 
 ## Main results
 
@@ -29,6 +32,9 @@ closure strictly inside the next stage.
   interior of the next component.
 * `TauCeti.exists_compactExhaustion_isPreconnected_interior`: a compact exhaustion whose
   preconnected interiors contain a prescribed point.
+* `CompactExhaustion.preconnectedSpace_of_isPreconnected_interior`: if every stage interior of a
+  compact exhaustion is preconnected, then the ambient space is preconnected, with no separation
+  or local connectedness assumption.
 
 Adapted from Otis Chodosh's original formalization in
 `ForTauCeti.Topology.Connected.CompactExhaustion`:

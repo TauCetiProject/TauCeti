@@ -286,13 +286,15 @@ theorem basepoint_mem_interior (E : RetractionExhaustion X) (n : ℕ) :
   interior_mono (E.exhaustion.subset (Nat.zero_le n)) E.basepoint_mem
 
 /-- **A retraction exhaustion from locally finite closed covers.** Let `K` be a compact exhaustion
-of `X` with closed stages. For each stage `n`, let `Z n i` be a locally finite family of closed
-subsets of `X` which, together with `K n`, covers `X`, and let `r n i : C(Z n i, K n)` be maps
-into `K n` which agree on overlaps and fix `Z n i ∩ K n` pointwise. Then
-`IsClosed.exists_retraction_of_locallyFinite_closed_cover` glues the maps `r n i` into a retraction
-of `X` onto `K n` fixing `K n` pointwise and agreeing with each `r n i` on `Z n i`. Using such a
-glued retraction for each stage gives a `RetractionExhaustion` with stages `K` and base point
-`x₀ ∈ interior (K 0)`. -/
+of `X` with closed stages, and for each stage `n` let `Z n i` be a locally finite family of closed
+subsets of `X` which, together with `K n`, covers `X`. Let `r n i : C(Z n i, K n)` be maps into
+`K n` which agree on overlaps and fix `Z n i ∩ K n` pointwise. The returned `RetractionExhaustion`
+has underlying exhaustion `K` and base point `x₀ ∈ interior (K 0)`; its retraction fields are
+obtained by applying `IsClosed.exists_retraction_of_locallyFinite_closed_cover` to each stage, so
+the existence of a retraction of `X` onto each `K n` fixing it pointwise is guaranteed by the cover
+and piece maps. Agreement of these retractions with the piece maps `r n i` is not recorded in the
+returned structure and cannot be recovered from it; for that agreement, see
+`IsClosed.exists_retraction_of_locallyFinite_closed_cover`. -/
 noncomputable def ofLocallyFiniteClosedCover (K : CompactExhaustion X)
     (hKclosed : ∀ n, IsClosed (K n))
     {ι : ℕ → Type*} (Z : ∀ n, ι n → Set X)
