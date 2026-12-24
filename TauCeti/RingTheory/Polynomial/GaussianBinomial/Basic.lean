@@ -58,8 +58,7 @@ comparison is in `TauCeti.QuantumGroups.QuantumInteger.Gaussian`.
   unit `t`.
 * `TauCeti.gaussianBinomial_one_sq`: `[n+1 1]_t² = t^n [n+1 1]_t + (t + 1) [n+1 2]_t`.
 * `TauCeti.gaussianBinomial_eq_zero_of_isRoot_cyclotomic`: `[n k]_ζ = 0` for `0 < k < n` at a root
-  `ζ` of the cyclotomic polynomial `Φ_n` in any commutative ring, and
-  `Polynomial.pow_choose_two_eq_neg_one_pow_of_isRoot_cyclotomic`: `ζ^(n choose 2) = (-1)^(n+1)`.
+  `ζ` of the cyclotomic polynomial `Φ_n` in any commutative ring.
 * `TauCeti.gaussianBinomial_mul_qPochhammer` and
   `TauCeti.gaussianBinomial_mul_qPochhammer_mul_qPochhammer`: the denominator-free product
   formulas.
@@ -518,28 +517,6 @@ theorem prod_one_add_pow_mul_eq_sum_gaussianBinomial {R : Type*} [CommSemiring R
     rw [hprod, ih, add_mul, one_mul, mul_sum, hshift, sum_range_succ' _ (n + 1),
       sum_congr rfl fun k _ ↦ hterm k, sum_add_distrib, hzero]
     ring
-
-/-- At a root `ζ` of the cyclotomic polynomial `Φ_n` in any commutative ring,
-`ζ^(n choose 2) = (-1)^(n+1)`. The exponent is `0 + 1 + ⋯ + (n - 1)`, so this is the product of all
-powers `ζ^i` with `i < n`; compare `IsPrimitiveRoot.prod_range_pow_eq_neg_one_pow`. -/
-theorem _root_.Polynomial.pow_choose_two_eq_neg_one_pow_of_isRoot_cyclotomic {R : Type*}
-    [CommRing R] {ζ : R} {n : ℕ} (hζ : (cyclotomic n R).IsRoot ζ) : ζ ^ n.choose 2 = (-1) ^ (n + 1) := by
-  cases n with
-  | zero =>
-    -- `Φ_0 = 1` has a root only in the zero ring.
-    exact (subsingleton_of_zero_eq_one (by simpa using hζ.symm)).elim _ _
-  | succ n =>
-    -- In the `q`-binomial theorem at `z = -1` only the two outer terms do not vanish.
-    have h := prod_one_add_pow_mul_eq_sum_gaussianBinomial ζ (-1) (n + 1)
-    rw [prod_eq_zero (mem_range.2 n.succ_pos) (by simp), sum_range_succ, sum_range_succ',
-      sum_eq_zero fun k hk ↦ by
-        rw [gaussianBinomial_eq_zero_of_isRoot_cyclotomic hζ k.succ_ne_zero
-          (by simpa using hk), mul_zero, zero_mul]] at h
-    have hsq : ((-1 : R) ^ (n + 1)) * (-1) ^ (n + 1) = 1 := by rw [← mul_pow]; simp
-    simp only [gaussianBinomial_self, gaussianBinomial_zero_right, Nat.choose_zero_succ, pow_zero,
-      mul_one, zero_add] at h
-    rw [pow_succ _ (n + 1)]
-    linear_combination (-1) ^ (n + 1) * -h - ζ ^ (n + 1).choose 2 * hsq
 
 /-- **Cauchy's `q`-binomial theorem, reversed**: over every commutative semiring,
 `∏_{i<n} (z + t^i) = ∑_{k ≤ n} t^((n-k)(n-k-1)/2) [n k]_t z^k`, where

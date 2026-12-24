@@ -439,7 +439,8 @@ theorem nahmShiftRatioUnit_nsmul_eq_prod [DecidableEq ι] {m : ℕ} (hq : q ^ m 
       ∏ i, hA.nahmShiftRatioUnit q (m • Pi.single i 1) ^ a i := by
   -- A character of `ι → ℤ` is the product of the powers of its values at the unit vectors.
   let χ : Multiplicative (ι → ℤ) →* (MvPowerSeries ι R)ˣ := MonoidHom.mk'
-    (fun a ↦ hA.nahmShiftRatioUnit q (m • a.toAdd)) fun a b ↦ by rw [toAdd_mul, nahmShiftRatioUnit_nsmul_add hA hq]
+    (fun a ↦ hA.nahmShiftRatioUnit q (m • a.toAdd)) fun a b ↦ by
+      rw [toAdd_mul, nahmShiftRatioUnit_nsmul_add hA hq]
   have h := DFunLike.congr_fun (freeAbelianPiCharEquiv.symm_apply_apply χ) (.ofAdd a)
   rw [freeAbelianPiCharEquiv_symm_apply_ofAdd] at h
   simpa [χ] using h.symm

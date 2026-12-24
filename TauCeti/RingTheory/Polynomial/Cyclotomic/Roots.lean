@@ -10,7 +10,9 @@ public import Mathlib.RingTheory.Polynomial.Cyclotomic.Roots
 import Mathlib.Algebra.CharP.Lemmas
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Eval
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Expand
+import TauCeti.RingTheory.Polynomial.Cyclotomic.AdjoinRoot
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Basic
+import TauCeti.RingTheory.RootsOfUnity.PrimitiveRoots
 
 /-!
 # Roots of cyclotomic and related polynomials at primitive roots of unity
@@ -38,6 +40,8 @@ domain, the `n`-th roots of unity are `1` together with the roots of `∑ k ∈ 
   `∏_{j ∈ s} Φ_{p ^ j}` exactly when `k ∈ s`.
 * `Polynomial.pow_eq_one_of_isRoot_cyclotomic`: in any commutative ring, a root of `Φ_n` is an
   `n`-th root of unity, for every `n`.
+* `Polynomial.pow_choose_two_eq_neg_one_pow_of_isRoot_cyclotomic`: in any commutative ring, a root
+  `ζ` of `Φ_n` satisfies `ζ ^ n.choose 2 = (-1) ^ (n + 1)`.
 * `Polynomial.natCast_eq_zero_of_isRoot_cyclotomic_mul`: if `ζ ^ d = 1` and `c ≠ 1`, a root `ζ` of
   `Φ_{d * c}` makes `c` vanish.
 * `Polynomial.exists_isPrimitiveRoot_of_isRoot_cyclotomic`: in any commutative ring, a root of
@@ -159,6 +163,23 @@ Mathlib's `Polynomial.isRoot_of_unity_of_root_cyclotomic`, and includes `n = 0`.
 theorem pow_eq_one_of_isRoot_cyclotomic {R : Type*} [CommRing R] {n : ℕ} {ζ : R}
     (hζ : (cyclotomic n R).IsRoot ζ) : ζ ^ n = 1 := by
   simpa [sub_eq_zero] using hζ.dvd (cyclotomic.dvd_X_pow_sub_one n R)
+
+/-- In any commutative ring, a root `ζ` of `Φ_n` satisfies `ζ ^ n.choose 2 = (-1) ^ (n + 1)`. The
+exponent is `0 + 1 + ⋯ + (n - 1)`, so this extends the product formula
+`IsPrimitiveRoot.prod_range_pow_eq_neg_one_pow` from primitive roots of unity in a domain. -/
+theorem pow_choose_two_eq_neg_one_pow_of_isRoot_cyclotomic {R : Type*} [CommRing R] {n : ℕ} {ζ : R}
+    (hζ : (cyclotomic n R).IsRoot ζ) : ζ ^ n.choose 2 = (-1) ^ (n + 1) := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · -- `Φ_0 = 1` has a root only in the zero ring.
+    exact (subsingleton_of_zero_eq_one (by simpa using hζ.symm)).elim _ _
+  have : NeZero n := ⟨hn⟩
+  -- Specialize the product formula for the root of `Φ_n` in the domain `ℤ[X]/(Φ_n)`.
+  have h := isPrimitiveRoot_root_adjoinRoot_cyclotomic_int.prod_range_pow_eq_neg_one_pow
+    (NeZero.pos n)
+  rw [Finset.prod_pow_eq_pow_sum, Finset.sum_range_id, ← Nat.choose_two_right] at h
+  have hζ' : (cyclotomic n ℤ).eval₂ (Int.castRingHom R) ζ = 0 := by
+    rw [eval₂_eq_eval_map, map_cyclotomic, hζ.eq_zero]
+  simpa using congrArg (AdjoinRoot.lift (Int.castRingHom R) ζ hζ') h
 
 /-- If `ζ ^ d = 1` and `c ≠ 1`, a root `ζ` of `Φ_{d * c}` makes `c` vanish. -/
 theorem natCast_eq_zero_of_isRoot_cyclotomic_mul {R : Type*} [CommRing R] {d c : ℕ} {ζ : R}
