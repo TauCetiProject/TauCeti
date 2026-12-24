@@ -68,13 +68,13 @@ subcategory as that of the ambient category on underlying objects
 `HopfModuleCat` lemma. -/
 
 /-- The braiding of `braidedCategory r` is the equivalence `BialgebraModule.braiding`. -/
-theorem braiding_hom_hom_hom :
+theorem braiding_hom_hom :
     ((braidedCategory r).braiding M N).hom.hom.hom =
       (BialgebraModule.braiding r M N).toLinearMap :=
   HopfModuleCat.braiding_hom_hom r
 
 /-- The inverse braiding of `braidedCategory r` is the inverse of `BialgebraModule.braiding`. -/
-theorem braiding_inv_hom_hom :
+theorem braiding_inv_hom :
     ((braidedCategory r).braiding M N).inv.hom.hom =
       (BialgebraModule.braiding r M N).symm.toLinearMap :=
   HopfModuleCat.braiding_inv_hom r
@@ -86,7 +86,7 @@ theorem braiding_hom_tmul (m : M) (n : N) :
         (TensorProduct.map ((LinearMap.toSpanSingleton H N n).restrictScalars k)
           ((LinearMap.toSpanSingleton H M m).restrictScalars k)
           (Algebra.TensorProduct.comm k H H r.R)) := by
-  rw [braiding_hom_hom_hom, LinearEquiv.coe_toLinearMap, BialgebraModule.braiding_tmul]
+  rw [braiding_hom_hom, LinearEquiv.coe_toLinearMap, BialgebraModule.braiding_tmul]
 
 /-- Under the forgetful functor, the braiding is the flip after the action of `R`. -/
 @[simp]
@@ -94,7 +94,7 @@ theorem tensorEquiv_braiding_hom (x : Tensor k H M N) :
     tensorEquiv k H N M (((braidedCategory r).braiding M N).hom.hom.hom x) =
       TensorProduct.comm k M N
         (tensorPairAction k M N (r.R : H ⊗[k] H) (tensorEquiv k H M N x)) := by
-  rw [braiding_hom_hom_hom, LinearEquiv.coe_toLinearMap, BialgebraModule.tensorEquiv_braiding]
+  rw [braiding_hom_hom, LinearEquiv.coe_toLinearMap, BialgebraModule.tensorEquiv_braiding]
 
 /-- Under the forgetful functor, the inverse braiding is the action of `R⁻¹` after the flip. -/
 @[simp]
@@ -102,7 +102,7 @@ theorem tensorEquiv_braiding_inv (y : Tensor k H N M) :
     tensorEquiv k H M N (((braidedCategory r).braiding M N).inv.hom.hom y) =
       tensorPairAction k M N (↑r.R⁻¹ : H ⊗[k] H)
         (TensorProduct.comm k N M (tensorEquiv k H N M y)) := by
-  rw [braiding_inv_hom_hom, LinearEquiv.coe_toLinearMap,
+  rw [braiding_inv_hom, LinearEquiv.coe_toLinearMap,
     BialgebraModule.tensorEquiv_braiding_symm]
 
 end TauCeti.FiniteHopfModuleCat
