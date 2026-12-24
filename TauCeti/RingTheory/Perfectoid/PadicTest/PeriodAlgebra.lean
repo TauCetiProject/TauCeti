@@ -25,14 +25,13 @@ into a product decomposition (`TauCeti.PadicTest.hasPartitions_of_periodCoeff_is
 writes the underlying `Λ`-module of `P_Λ(S♭)` as the module-level `p`-adic completion of
 `Λ ⊗_{A_inf} W(S♭)` (`CommAlgCat.completedExtendScalarsModuleIso`), so that `periodCoeff Λ K` is the
 Witt vectors of the tilt followed by additive functors of modules, which preserve binary
-products.
+products, and `W(S♭)` has partitions by `TauCeti.PadicTest.hasPartitions_wittVectorTilt`.
 
 No hypothesis on `Λ` or `K` is needed. In the `p`-adic comparison, `(Λ, K)` is a period ring pair
 (`TauCeti.Perfectoid.IsPeriodRingPair`).
 
 ## Main definitions and results
 
-* `TauCeti.PadicTest.wittVectorTilt`: the functor `S ↦ W(S♭)` to `A_inf`-algebras.
 * `TauCeti.PadicTest.periodAlg`, `TauCeti.PadicTest.periodCoeff`: the period algebra and the period
   coefficients of the tilt of a `p`-adic test.
 * `TauCeti.PadicTest.hasPartitions_of_periodCoeff_iso`: functors isomorphic to
@@ -57,39 +56,6 @@ namespace TauCeti.PadicTest
 
 variable {p : ℕ} [Fact p.Prime] {R : Type u} [CommRing R] [Fact ¬IsUnit (p : R)]
 
-variable (p R) in
-/-- The functor `S ↦ W(S♭)` from `p`-adic tests to algebras over `A_inf = W(R♭)`. -/
-noncomputable abbrev wittVectorTilt : PadicTest p R ⥤ CommAlgCat.{u} (WittVector p (PreTilt R p)) :=
-  tilt ⋙ CommAlgCat.wittVector p (PreTilt R p)
-
-variable (p R) in
-/-- The underlying `A_inf`-module of `W(S♭)`. -/
-private noncomputable abbrev wittVectorTiltModule :
-    PadicTest p R ⥤ ModuleCat.{u} (WittVector p (PreTilt R p)) :=
-  wittVectorTilt p R ⋙ forget₂ (CommAlgCat.{u} (WittVector p (PreTilt R p)))
-    (AlgCat.{u} (WittVector p (PreTilt R p))) ⋙
-    forget₂ (AlgCat.{u} (WittVector p (PreTilt R p))) (ModuleCat.{u} (WittVector p (PreTilt R p)))
-
-variable (p R) in
-/-- The functor `S ↦ W(S♭)` on `p`-adic tests has partitions along `PadicTest.ringFunctor`. -/
-private theorem hasPartitions_wittVectorTilt :
-    HasPartitions (ringFunctor (p := p) (R := R))
-      (wittVectorTiltModule p R ⋙
-        forget₂ (ModuleCat.{u} (WittVector p (PreTilt R p))) AddCommGrpCat) where
-  exists_quotient := (hasPartitions_ringFunctor p R).exists_quotient
-  bijective_prod {A _ _} π₁ π₂ hπ := by
-    -- `W(π)` acts by `WittVector.map (tiltAlgHom π)`, and the forgetful functors keep it.
-    have hmap (x : WittVector p A.TiltRing) :
-        (((CommAlgCat.wittVector p (PreTilt R p)).map (tilt.map π₁)).hom x,
-          ((CommAlgCat.wittVector p (PreTilt R p)).map (tilt.map π₂)).hom x) =
-        (WittVector.map (tiltAlgHom (c := A) π₁).toRingHom x,
-          WittVector.map (tiltAlgHom (c := A) π₂).toRingHom x) :=
-      Prod.ext (CommAlgCat.wittVector_map_hom_apply p (tilt.map π₁) x)
-        (CommAlgCat.wittVector_map_hom_apply p (tilt.map π₂) x)
-    have h := bijective_prod_wittVector_tilt π₁ π₂ hπ
-    rw [← funext hmap] at h
-    exact h
-
 variable (Λ : Type u) [CommRing Λ] [Algebra (WittVector p (PreTilt R p)) Λ]
 
 /-- The period algebra `P_Λ(S♭) = (Λ ⊗_{A_inf} W(S♭))^` of the tilt of a `p`-adic test, as a
@@ -111,12 +77,18 @@ theorem hasPartitions_of_periodCoeff_iso {Ψ : PadicTest p R ⥤ ModuleCat.{u} K
     (e : periodCoeff Λ K ≅ Ψ) :
     HasPartitions (ringFunctor (p := p) (R := R))
       (Ψ ⋙ forget₂ (ModuleCat.{u} K) AddCommGrpCat) := by
+  -- `W` is the underlying `A_inf`-module of `W(S♭)`.
+  let W := wittVectorTilt p R ⋙ forget₂ (CommAlgCat.{u} (WittVector p (PreTilt R p)))
+    (AlgCat.{u} (WittVector p (PreTilt R p))) ⋙
+    forget₂ (AlgCat.{u} (WittVector p (PreTilt R p))) (ModuleCat.{u} (WittVector p (PreTilt R p)))
+  have hW : HasPartitions (ringFunctor (p := p) (R := R)) (W ⋙ forget₂ _ AddCommGrpCat) :=
+    hasPartitions_wittVectorTilt p R
   let U := ModuleCat.extendScalars (algebraMap (WittVector p (PreTilt R p)) Λ) ⋙
     ModuleCat.adicCompletion ((Ideal.span {(p : WittVector p (PreTilt R p))}).map
       (algebraMap (WittVector p (PreTilt R p)) Λ)) ⋙
     ModuleCat.extendScalars (algebraMap Λ K)
   -- `U` is additive, so it preserves finite products, in particular binary ones.
-  exact (hasPartitions_wittVectorTilt p R).of_moduleCat_comp_iso U <|
+  exact hW.of_moduleCat_comp_iso U <|
     (Functor.associator _ _ _).symm ≪≫
       Functor.isoWhiskerRight (Functor.isoWhiskerLeft (wittVectorTilt p R)
         (CommAlgCat.completedExtendScalarsModuleIso.{u, u, u} _ Λ _

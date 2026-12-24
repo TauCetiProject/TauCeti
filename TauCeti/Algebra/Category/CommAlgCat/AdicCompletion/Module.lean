@@ -8,8 +8,8 @@ module
 public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
 public import TauCeti.Algebra.Category.CommAlgCat.AdicCompletion.Basic
 public import TauCeti.Algebra.Category.ModuleCat.AdicCompletion
+public import TauCeti.RingTheory.AdicCompletion.Extended
 import TauCeti.Algebra.Category.CommAlgCat.BaseChange.Module
-import TauCeti.RingTheory.AdicCompletion.Extended
 
 /-!
 # Adic completion and completed base change of algebras on underlying modules
@@ -29,8 +29,11 @@ additive functors of modules.
 ## Main definitions
 
 * `CommAlgCat.adicCompletionModuleIso`: the natural isomorphism between `ModuleCat.adicCompletion I`
-  of the underlying `R`-module and the underlying `R`-module of `CommAlgCat.adicCompletion R I`. It
-  sends the class of `a` to the class of `a` (`CommAlgCat.adicCompletionModuleIso_hom_app_of`,
+  of the underlying `R`-module and the underlying `R`-module of `CommAlgCat.adicCompletion R I`. Its
+  components are `AdicCompletion.mapAlgebraMapLinearEquiv`
+  (`CommAlgCat.adicCompletionModuleIso_hom_app_apply`,
+  `CommAlgCat.adicCompletionModuleIso_inv_app_apply`), so it sends the class of `a` to
+  the class of `a` (`CommAlgCat.adicCompletionModuleIso_hom_app_of`,
   `CommAlgCat.adicCompletionModuleIso_inv_app_of`).
 * `CommAlgCat.completedExtendScalarsModuleIso`: the natural isomorphism between
   `ModuleCat.adicCompletion (I.map (algebraMap R S))` of `ModuleCat.extendScalars (algebraMap R S)`
@@ -69,14 +72,32 @@ noncomputable def adicCompletionModuleIso :
         LinearEquiv.coe_toLinearMap, AlgHom.toLinearMap_apply]
       exact AdicCompletion.mapAlgebraMapLinearEquiv_map_algHom I f.hom (x := x)
 
+/-- The component of `adicCompletionModuleIso` at `A` is `AdicCompletion.mapAlgebraMapLinearEquiv`,
+whose coordinates are given by `AdicCompletion.val_mapAlgebraMapLinearEquiv`. -/
+theorem adicCompletionModuleIso_hom_app_apply (A : CommAlgCat.{w} R) (x : AdicCompletion I A) :
+    ((adicCompletionModuleIso.{u, w} R I).hom.app A).hom x =
+      AdicCompletion.mapAlgebraMapLinearEquiv I A A x := by
+  simp only [adicCompletionModuleIso, NatIso.ofComponents_hom_app, LinearEquiv.toModuleIso_hom,
+    ModuleCat.hom_ofHom, LinearEquiv.coe_toLinearMap]
+
+/-- The component of the inverse of `adicCompletionModuleIso` at `A` is the inverse of
+`AdicCompletion.mapAlgebraMapLinearEquiv`, whose coordinates are given by
+`AdicCompletion.val_mapAlgebraMapLinearEquiv_symm`. -/
+theorem adicCompletionModuleIso_inv_app_apply (A : CommAlgCat.{w} R)
+    (x : AdicCompletion (I.map (algebraMap R A)) A) :
+    ((adicCompletionModuleIso.{u, w} R I).inv.app A).hom x =
+      (AdicCompletion.mapAlgebraMapLinearEquiv I A A).symm x := by
+  simp only [adicCompletionModuleIso, NatIso.ofComponents_inv_app, LinearEquiv.toModuleIso_inv,
+    ModuleCat.hom_ofHom, LinearEquiv.coe_toLinearMap]
+
 /-- `adicCompletionModuleIso` sends the class of `a` to the class of `a`. -/
 @[simp]
 theorem adicCompletionModuleIso_hom_app_of (A : CommAlgCat.{w} R) (a : A) :
     dsimp% only [Functor.comp_obj, forget₂_algCat_obj, AlgCat.forget₂_module_obj]
       (((adicCompletionModuleIso.{u, w} R I).hom.app A).hom (AdicCompletion.of I A a) =
-        AdicCompletion.of (I.map (algebraMap R A)) A a) := by
-  simp only [adicCompletionModuleIso, NatIso.ofComponents_hom_app]
-  exact AdicCompletion.mapAlgebraMapLinearEquiv_of I A A a
+        AdicCompletion.of (I.map (algebraMap R A)) A a) :=
+  (adicCompletionModuleIso_hom_app_apply R I A _).trans
+    (AdicCompletion.mapAlgebraMapLinearEquiv_of I A A a)
 
 /-- The inverse of `adicCompletionModuleIso` sends the class of `a` to the class of `a`. -/
 @[simp]
@@ -84,9 +105,9 @@ theorem adicCompletionModuleIso_inv_app_of (A : CommAlgCat.{w} R) (a : A) :
     dsimp% only [Functor.comp_obj, forget₂_algCat_obj, AlgCat.forget₂_module_obj]
       (((adicCompletionModuleIso.{u, w} R I).inv.app A).hom
           (AdicCompletion.of (I.map (algebraMap R A)) A a) =
-        AdicCompletion.of I A a) := by
-  simp only [adicCompletionModuleIso, NatIso.ofComponents_inv_app]
-  exact AdicCompletion.mapAlgebraMapLinearEquiv_symm_of I A A a
+        AdicCompletion.of I A a) :=
+  (adicCompletionModuleIso_inv_app_apply R I A _).trans
+    (AdicCompletion.mapAlgebraMapLinearEquiv_symm_of I A A a)
 
 end AdicCompletion
 
