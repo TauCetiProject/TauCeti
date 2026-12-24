@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Translation
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.DerivationMap
-public import TauCeti.Algebra.AlgebraicGroup.Tangent.Exponential.Basic
+public import TauCeti.Algebra.AlgebraicGroup.Tangent.OneParameter
 public import TauCeti.RingTheory.Derivation.UnipotentLog
 
 /-!
@@ -41,6 +41,8 @@ logarithms through its differential.
   logarithm of right translation by the point.
 * `TauCeti.HopfAlgebra.expPoint_logPoint` and `TauCeti.HopfAlgebra.logPoint_expPoint`: the
   exponential and the logarithm are inverse to each other.
+* `TauCeti.HopfAlgebra.logPoint_pow` and `TauCeti.HopfAlgebra.logPoint_inv`: the logarithms of
+  powers and of the inverse.
 * `TauCeti.HopfAlgebra.expPointEquiv`: the bijection between tangent vectors with locally
   nilpotent invariant vector field and locally unipotent points.
 * `BialgHom.derivationComp_logPoint`: the differential of a homomorphism carries the logarithm
@@ -143,7 +145,53 @@ theorem logPoint_expPoint
       (rightTranslationAlgHom_toConv_expPoint d hd),
     Derivation.locallyUnipotentLog_taylorExp]
 
+include hd in
+/-- **A logarithm is determined by its exponential**: if `exp d = g`, then `log g = d`. -/
+theorem logPoint_eq_of_toConv_expPoint_eq {g : WithConv (H →ₐ[R] R)}
+    (hg : ∀ x, ∃ n : ℕ, (((rightTranslationAlgHom g).toLinearMap - 1) ^ n) x = 0)
+    (h : toConv (Bialgebra.expPoint d hd) = g) : logPoint g hg = d := by
+  subst h
+  exact logPoint_expPoint d hd hg
+
+/-- **The exponential of a negated tangent vector** is the inverse point: `exp (-d) = (exp d)⁻¹`. -/
+theorem toConv_expPoint_neg (hn : ∀ h, ∃ n, (Bialgebra.leftInvariantDerivation (-d))^[n] h = 0) :
+    toConv (Bialgebra.expPoint (-d) hn) = (toConv (Bialgebra.expPoint d hd))⁻¹ := by
+  have hneg : (-1 : R) • d = -d := neg_one_smul R d
+  have h := Bialgebra.expPointAt_eq_toConv_expPoint d hd (-1)
+  simp only [hneg] at h
+  rw [eq_inv_iff_mul_eq_one, ← h, ← Bialgebra.expPointAt_one, ← Bialgebra.expPointAt_add,
+    neg_add_cancel, Bialgebra.expPointAt_zero]
+
 end Exp
+
+section Power
+
+variable (g : WithConv (H →ₐ[R] R))
+  (hg : ∀ x, ∃ n : ℕ, (((rightTranslationAlgHom g).toLinearMap - 1) ^ n) x = 0)
+
+/-- **The logarithm of a power** of a locally unipotent point: `log (g ^ n) = n • log g`. -/
+theorem logPoint_pow (n : ℕ)
+    (h : ∀ x, ∃ m : ℕ, (((rightTranslationAlgHom (g ^ n)).toLinearMap - 1) ^ m) x = 0) :
+    logPoint (g ^ n) h = n • logPoint g hg := by
+  have hd := exists_iterate_leftInvariantDerivation_logPoint_eq_zero g hg
+  have hn : ∀ x, ∃ m, (Bialgebra.leftInvariantDerivation (n • logPoint g hg))^[m] x = 0 := by
+    rw [← Nat.cast_smul_eq_nsmul R]
+    exact Bialgebra.exists_iterate_leftInvariantDerivation_smul_eq_zero hd (n : R)
+  refine logPoint_eq_of_toConv_expPoint_eq _ hn h ?_
+  rw [Bialgebra.toConv_expPoint_nsmul _ hd, expPoint_logPoint, toConv_ofConv]
+
+/-- **The logarithm of the inverse** of a locally unipotent point: `log g⁻¹ = -log g`. -/
+theorem logPoint_inv
+    (h : ∀ x, ∃ m : ℕ, (((rightTranslationAlgHom g⁻¹).toLinearMap - 1) ^ m) x = 0) :
+    logPoint g⁻¹ h = -logPoint g hg := by
+  have hd := exists_iterate_leftInvariantDerivation_logPoint_eq_zero g hg
+  have hn : ∀ x, ∃ m, (Bialgebra.leftInvariantDerivation (-logPoint g hg))^[m] x = 0 := by
+    rw [← neg_one_smul R]
+    exact Bialgebra.exists_iterate_leftInvariantDerivation_smul_eq_zero hd (-1)
+  refine logPoint_eq_of_toConv_expPoint_eq _ hn h ?_
+  rw [toConv_expPoint_neg _ hd, expPoint_logPoint, toConv_ofConv]
+
+end Power
 
 /-- **The exponential bijection.** The exponential is a bijection from the tangent vectors whose
 left-invariant vector field is locally nilpotent to the locally unipotent points; its inverse is

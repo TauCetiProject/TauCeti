@@ -58,8 +58,9 @@ tangent space as the ambient group. This is the infinitesimal input to Cartier's
 * `TauCeti.Bialgebra.eq_leftInvariantDerivation`: a left-invariant derivation is determined
   by its value at the identity.
 * `BialgHom.map_leftInvariantDerivation`: invariant derivations intertwine a
-  bialgebra morphism and its tangent map. The same holds for their iterates; local nilpotence
-  descends through surjective coordinate maps and is reflected by injective ones.
+  bialgebra morphism and its tangent map. The same holds for their iterates.
+* `BialgHom.exists_iterate_leftInvariantDerivation_derivationComp_eq_zero`: the differential of a
+  homomorphism preserves local nilpotence; it reflects it along surjective coordinate maps.
 * `BialgEquiv.exists_iterate_leftInvariantDerivation_eq_zero_iff`: local nilpotence
   is invariant under a bialgebra isomorphism.
 * `TauCeti.Bialgebra.exists_iterate_leftInvariantDerivation_smul_eq_zero`: scaling preserves local
@@ -314,16 +315,33 @@ theorem map_iterate_leftInvariantDerivation {K : Type*} [CommRing K] [Bialgebra 
       (leftInvariantDerivation d)^[n] (f h) :=
   Function.Semiconj.iterate_right (f.map_leftInvariantDerivation d) n h
 
-/-- An injective coordinate map reflects local nilpotence of related invariant vector fields.
-Geometrically, this transports local nilpotence along a schematically dominant morphism. -/
-theorem exists_iterate_leftInvariantDerivation_eq_zero_of_injective
+/-- **Homomorphisms preserve locally nilpotent tangent vectors.** If the invariant vector field of
+`d` is locally nilpotent, so is that of its image under the differential of a homomorphism of affine
+monoids, here a bialgebra homomorphism `f` of coordinate rings in the opposite direction. -/
+theorem exists_iterate_leftInvariantDerivation_derivationComp_eq_zero
     {K : Type*} [CommRing K] [Bialgebra R K] (f : H →ₐc[R] K)
-    (hf : Function.Injective f) (d : Derivation R K (CounitAlgebra R K R))
-    (hd : ∀ x, ∃ n, (leftInvariantDerivation d)^[n] x = 0) :
-    ∀ x, ∃ n, (leftInvariantDerivation (derivationComp f d))^[n] x = 0 := by
-  intro x
-  obtain ⟨n, hn⟩ := hd (f x)
-  exact ⟨n, hf (by rw [map_iterate_leftInvariantDerivation, hn, map_zero])⟩
+    (d : Derivation R K (CounitAlgebra R K R))
+    (hd : ∀ x, ∃ n, (leftInvariantDerivation d)^[n] x = 0) (x : H) :
+    ∃ n, (leftInvariantDerivation (derivationComp f d))^[n] x = 0 := by
+  -- The iterates at `x` contract the second factor of `Δ x` against `ε ∘ Dⁿ ∘ f`.
+  have key (z : H ⊗[R] H) : ∃ n, ∀ m, n ≤ m → tensorComponent (Coalgebra.counit (R := R) ∘ₗ
+      (leftInvariantDerivation (derivationComp f d)).toLinearMap ^ m) z = 0 := by
+    induction z using TensorProduct.inductionOn with
+    | tmul a b =>
+      obtain ⟨n, hn⟩ := hd (f b)
+      refine ⟨n, fun m hm ↦ ?_⟩
+      have hb : Coalgebra.counit (R := R) ((leftInvariantDerivation (derivationComp f d))^[m] b) =
+          0 := by
+        rw [← CoalgHomClass.counit_comp_apply f, map_iterate_leftInvariantDerivation,
+          ← Nat.sub_add_cancel hm, Function.iterate_add_apply, hn, iterate_map_zero, map_zero]
+      simp [pow_apply_eq_iterate, hb]
+    | add y z hy hz =>
+      obtain ⟨n, hn⟩ := hy
+      obtain ⟨k, hk⟩ := hz
+      refine ⟨max n k, fun m hm ↦ ?_⟩
+      rw [map_add, hn m (le_of_max_le_left hm), hk m (le_of_max_le_right hm), add_zero]
+  obtain ⟨n, hn⟩ := key (Coalgebra.comul (R := R) x)
+  exact ⟨n, by rw [iterate_leftInvariantDerivation_apply, hn n le_rfl]⟩
 
 /-- Local nilpotence descends through a surjective coordinate map. In particular it restricts
 to a closed subgroup whenever the tangent vector comes from that subgroup. -/
@@ -353,7 +371,7 @@ theorem exists_iterate_leftInvariantDerivation_eq_zero_iff (e : H ≃ₐc[R] K)
     (∀ x, ∃ n, (leftInvariantDerivation (derivationComp e.toBialgHom d))^[n] x = 0) ↔
       ∀ x, ∃ n, (leftInvariantDerivation d)^[n] x = 0 :=
   ⟨e.toBialgHom.exists_iterate_leftInvariantDerivation_eq_zero_of_surjective e.surjective d,
-    e.toBialgHom.exists_iterate_leftInvariantDerivation_eq_zero_of_injective e.injective d⟩
+    e.toBialgHom.exists_iterate_leftInvariantDerivation_derivationComp_eq_zero d⟩
 
 end BialgEquiv
 

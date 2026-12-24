@@ -268,4 +268,14 @@ noncomputable def expPointHom (B : Type*) [CommRing B] [Algebra R B] :
 theorem expPointHom_apply {B : Type*} [CommRing B] [Algebra R B] (t : Multiplicative B) :
     expPointHom d hd B t = expPointAt d hd t.toAdd := (rfl)
 
+/-- **Powers of an exponential point**: `exp (n • d) = exp d ^ n` for a natural number `n`. -/
+theorem toConv_expPoint_nsmul (n : ℕ)
+    (hn : ∀ h, ∃ m, (leftInvariantDerivation (n • d))^[m] h = 0) :
+    WithConv.toConv (expPoint (n • d) hn) = WithConv.toConv (expPoint d hd) ^ n := by
+  have hsmul : (n : R) • d = n • d := Nat.cast_smul_eq_nsmul R n d
+  have h := expPointAt_eq_toConv_expPoint d hd (n : R)
+  simp only [hsmul] at h
+  rw [← h, ← expPointAt_one, ← toAdd_ofAdd (1 : R), ← expPointHom_apply, ← map_pow, ← ofAdd_nsmul,
+    nsmul_one, expPointHom_apply, toAdd_ofAdd]
+
 end TauCeti.Bialgebra
