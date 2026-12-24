@@ -132,6 +132,7 @@ The ring `ℤ_[p]` is also profinite in the sequence-ultralimit sense
 * `Padic.norm_natCast_eq_zpow`: the `p`-adic norm of a positive integer `m` is `p ^ (-v_p(m))`.
   `Padic.norm_natCast_eq_rpow` expresses the same formula as a real power using
   `Real.rpow_intCast`.
+* `Padic.norm_two_eq_one`: at an odd prime, `2` has norm one in `ℚ_p`.
 * `Padic.norm_ratCast_le_zpow_neg_iff`: a rational number `q` satisfies `‖q‖ ≤ p ^ (-N)` exactly
   when `q = 0` or `N ≤ v_p(q)`.
 * `Padic.norm_ratCast_eq_one_iff`: a rational number `q` has `‖q‖ = 1` exactly when `q ≠ 0` and
@@ -665,6 +666,11 @@ theorem norm_natCast_eq_zpow {m : ℕ} (hm : m ≠ 0) :
 theorem norm_natCast_eq_rpow {m : ℕ} (hm : m ≠ 0) :
     ‖(m : ℚ_[p])‖ = (p : ℝ) ^ (-(padicValNat p m : ℝ)) := by
   rw [norm_natCast_eq_zpow hm, ← Real.rpow_intCast, Int.cast_neg, Int.cast_natCast]
+
+/-- At an odd prime `p`, the element `2` of `ℚ_p` has norm one. -/
+theorem norm_two_eq_one (hp : p ≠ 2) : ‖(2 : ℚ_[p])‖ = 1 := by
+  exact_mod_cast (norm_natCast_eq_one_iff (p := p) (n := 2)).mpr
+    ((Nat.coprime_primes Fact.out Nat.prime_two).mpr hp)
 
 /-- A rational number `q` lies in the closed ball of radius `p ^ (-N)` about `0` in `ℚ_[p]`
 exactly when `q = 0` or `N ≤ v_p(q)`. The case `q = 0` is separate because Mathlib's totalized

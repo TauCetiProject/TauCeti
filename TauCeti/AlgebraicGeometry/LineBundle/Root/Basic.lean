@@ -184,19 +184,31 @@ lemma mapIso_powerIso (e : L ≅ K) (n : ℕ) (R : Root L n) :
 abbrev trivial (X : Scheme.{u}) (n : ℕ) : Root (InvertibleSheaf.trivial X) n :=
   mk (InvertibleSheaf.trivial X) (InvertibleSheaf.tensorPowTrivialIso X n)
 
+/-- The Picard class of a root lies over the class of `L` under the `n`-th power map. -/
+def picardClass (R : Root L n) : {a : LineBundleClass X // a ^ n = LineBundleClass.mk L} :=
+  ⟨LineBundleClass.mk R.lineBundle, (R.lineBundle.mk_pow_eq_mk_iff L).mpr ⟨R.powerIso⟩⟩
+
+@[simp]
+lemma coe_picardClass (R : Root L n) :
+    (R.picardClass : LineBundleClass X) = LineBundleClass.mk R.lineBundle := (rfl)
+
+/-- Every `n`-th root of the class of `L` in the Picard group is represented by a root of `L`. -/
+theorem picardClass_surjective : Function.Surjective (picardClass (L := L) (n := n)) := by
+  rintro ⟨a, ha⟩
+  obtain ⟨M, rfl⟩ := LineBundleClass.mk_surjective a
+  obtain ⟨φ⟩ := (M.mk_pow_eq_mk_iff L).mp ha
+  refine ⟨mk M φ, Subtype.ext ?_⟩
+  simp only [coe_picardClass, lineBundle_mk]
+
 /-- A line bundle has a root precisely when its Picard class is a power. -/
 theorem nonempty_iff (L : InvertibleSheaf X) (n : ℕ) :
     Nonempty (Root L n) ↔ ∃ a : LineBundleClass X, a ^ n = LineBundleClass.mk L := by
   constructor
   · rintro ⟨R⟩
-    refine ⟨LineBundleClass.mk R.lineBundle, ?_⟩
-    rw [← LineBundleClass.mk_tensorPow, LineBundleClass.mk_eq_mk_iff]
-    exact ⟨(SheafOfModules.isInvertible X).ι.mapIso R.powerIso⟩
+    exact ⟨R.picardClass.val, R.picardClass.property⟩
   · rintro ⟨a, ha⟩
-    obtain ⟨M, rfl⟩ := LineBundleClass.mk_surjective a
-    rw [← LineBundleClass.mk_tensorPow, LineBundleClass.mk_eq_mk_iff] at ha
-    obtain ⟨φ⟩ := ha
-    exact ⟨mk M (ObjectProperty.isoMk _ φ)⟩
+    obtain ⟨R, _⟩ := picardClass_surjective (L := L) (n := n) ⟨a, ha⟩
+    exact ⟨R⟩
 
 /-- The canonical first root of `L`, with the right unitor as its power isomorphism. -/
 abbrev one (L : InvertibleSheaf X) : Root L 1 := mk L (ρ_ L)

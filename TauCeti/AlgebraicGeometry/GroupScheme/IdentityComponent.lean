@@ -35,6 +35,16 @@ identity component is characterised among open subgroup schemes. Two consequence
 identity component is a normal subgroup scheme, and its formation commutes with extension of
 the base field.
 
+Two rational points lie in the same connected component exactly when they lie in the same coset
+of the rational points of the identity component
+(`CategoryTheory.Grp.connectedComponent_pointValue_eq_iff`), and these rational points form a
+normal subgroup (`CategoryTheory.Grp.normal_identityComponentPoints`). Hence, when the group
+scheme has finitely many connected components, the rational points of the identity component
+form a subgroup of finite index in the rational points
+(`CategoryTheory.Grp.finiteIndex_identityComponentPoints`), and a rational point that is an
+`n`-th power of a rational point for every `n > 0` lies in the identity component
+(`CategoryTheory.Grp.mem_identityComponentPoints_of_forall_exists_pow_eq`).
+
 ## Main declarations
 
 * `CategoryTheory.Grp.identityComponent`: the identity component, with its inclusion
@@ -338,6 +348,78 @@ instance geometricallyConnected_identityComponent :
 
 instance locallyOfFiniteType_identityComponent : LocallyOfFiniteType G.identityComponent.X.hom :=
   inferInstanceAs (LocallyOfFiniteType (G.identityComponentι.hom.hom.left ≫ G.X.hom))
+
+/-- The rational points of `G` lying in its identity component, as a subgroup of the group of
+rational points: the image of the rational points of `G.identityComponent`. -/
+def identityComponentPoints : Subgroup (𝟙_ (Over (Spec (.of k))) ⟶ G.X) :=
+  (IsMonHom.monoidHom G.identityComponentι.hom.hom (𝟙_ (Over (Spec (.of k))))).range
+
+/-- A rational point lies in `G.identityComponentPoints` if and only if it factors through the
+identity component. -/
+theorem mem_identityComponentPoints_iff {p : 𝟙_ (Over (Spec (.of k))) ⟶ G.X} :
+    p ∈ G.identityComponentPoints ↔ ∃ q, q ≫ G.identityComponentι.hom.hom = p := by
+  simp only [identityComponentPoints, MonoidHom.mem_range, IsMonHom.monoidHom_apply]
+
+/-- A rational point lies in `G.identityComponentPoints` if and only if its underlying point lies
+in the connected component of the identity point. -/
+@[simp]
+theorem mem_identityComponentPoints_iff_mem_connectedComponent
+    {p : 𝟙_ (Over (Spec (.of k))) ⟶ G.X} :
+    p ∈ G.identityComponentPoints ↔
+      Over.pointValue p ∈ connectedComponent (Over.pointValue η[G.X]) :=
+  G.mem_identityComponentPoints_iff.trans G.exists_comp_identityComponentι_iff
+
+/-- Two rational points lie in the same connected component exactly when they lie in the same
+coset of the rational points of the identity component. -/
+theorem connectedComponent_pointValue_eq_iff (p q : 𝟙_ (Over (Spec (.of k))) ⟶ G.X) :
+    connectedComponent (Over.pointValue p) = connectedComponent (Over.pointValue q) ↔
+      p⁻¹ * q ∈ G.identityComponentPoints := by
+  rw [mem_identityComponentPoints_iff_mem_connectedComponent, ← Over.pointValue_one,
+    ← connectedComponent_eq_iff_mem, eq_comm]
+  -- Left translation by `p⁻¹` sends `p` to `1` and `q` to `p⁻¹ * q`; translation by `p` undoes it.
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · simpa only [TauCeti.MonObj.comp_mulLeft, toUnit_unit, Category.id_comp, inv_mul_cancel] using
+      Over.connectedComponent_pointValue_comp_eq (TauCeti.MonObj.mulLeft p⁻¹) h
+  · simpa only [TauCeti.MonObj.comp_mulLeft, toUnit_unit, Category.id_comp, mul_one,
+      mul_inv_cancel_left] using
+      Over.connectedComponent_pointValue_comp_eq (TauCeti.MonObj.mulLeft p) h
+
+/-- The rational points of the identity component form a normal subgroup. -/
+instance normal_identityComponentPoints : G.identityComponentPoints.Normal where
+  conj_mem n hn g := by
+    -- Conjugation by `g` fixes `1`, so it preserves the connected component of `1`.
+    have h := Over.connectedComponent_pointValue_comp_eq (GrpObj.mulRight g⁻¹).hom
+      (Over.connectedComponent_pointValue_comp_eq (TauCeti.MonObj.mulLeft g)
+        ((G.connectedComponent_pointValue_eq_iff 1 n).2 (by rwa [inv_one, one_mul])))
+    simp only [TauCeti.MonObj.comp_mulLeft, TauCeti.comp_mulRight_hom, toUnit_unit,
+      Category.id_comp, mul_one, mul_inv_cancel] at h
+    simpa only [inv_one, one_mul] using (G.connectedComponent_pointValue_eq_iff 1 _).1 h
+
+/-- If `G` has finitely many connected components, the rational points of its identity component
+form a subgroup of finite index in the rational points of `G`. -/
+instance finiteIndex_identityComponentPoints [Finite (ConnectedComponents G.X.left)] :
+    G.identityComponentPoints.FiniteIndex := by
+  -- Distinct cosets lie in distinct connected components.
+  let f : (𝟙_ (Over (Spec (.of k))) ⟶ G.X) ⧸ G.identityComponentPoints →
+      ConnectedComponents G.X.left :=
+    _root_.Quotient.lift (fun p ↦ ConnectedComponents.mk (Over.pointValue p)) fun p q hpq ↦
+      ConnectedComponents.coe_eq_coe.2
+        ((connectedComponent_pointValue_eq_iff G p q).2 (QuotientGroup.leftRel_apply.1 hpq))
+  have hf : Function.Injective f := by
+    rintro ⟨p⟩ ⟨q⟩ h
+    exact _root_.Quotient.sound (QuotientGroup.leftRel_apply.2
+      ((connectedComponent_pointValue_eq_iff G p q).1 (ConnectedComponents.coe_eq_coe.1 h)))
+  have := Finite.of_injective f hf
+  exact Subgroup.finiteIndex_of_finite_quotient
+
+/-- If `G` has finitely many connected components, a rational point that is an `n`-th power of a
+rational point for every `n > 0` lies in the identity component. -/
+theorem mem_identityComponentPoints_of_forall_exists_pow_eq
+    [Finite (ConnectedComponents G.X.left)] {p : 𝟙_ (Over (Spec (.of k))) ⟶ G.X}
+    (hp : ∀ n : ℕ, 0 < n → ∃ q, q ^ n = p) : p ∈ G.identityComponentPoints := by
+  have h : G.identityComponentPoints.index ≠ 0 := Subgroup.FiniteIndex.index_ne_zero
+  obtain ⟨q, rfl⟩ := hp _ (Nat.factorial_pos G.identityComponentPoints.index)
+  exact Subgroup.pow_mem_of_index_ne_zero_of_dvd h q fun _ hm hle ↦ Nat.dvd_factorial hm hle
 
 end LocallyOfFiniteType
 
