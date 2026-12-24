@@ -115,6 +115,22 @@ theorem galoisAction_apply (g : G) (a : BCrisPlus p ξ) :
     galoisAction hξ g a = map p hξ hξ (ρ g) a :=
   TauCeti.MulSemiringAction.mapAlgEnd_apply_apply ..
 
+/-- The plus action as a ring action for use with localization. -/
+@[instance_reducible]
+def plusAction (G : Type*) [Monoid G] [MulSemiringAction G O] :
+    MulSemiringAction G (BCrisPlus p ξ) :=
+  MulSemiringAction.compHom _ (M := BCrisPlus p ξ →+* BCrisPlus p ξ)
+    { toFun := fun g ↦ (galoisAction hξ g).toRingHom
+      map_one' := RingHom.ext fun x ↦ by simp
+      map_mul' := fun g h ↦ RingHom.ext fun x ↦ by simp }
+
+/-- Evaluation of the ring action on the plus ring. -/
+theorem plusAction_smul {M : Type*} [Monoid M] [MulSemiringAction M O]
+    (g : M) (x : BCrisPlus p ξ) :
+    let _ := plusAction hξ M
+    g • x = galoisAction hξ g x :=
+  (rfl)
+
 @[simp]
 theorem galoisAction_algebraMap (g : G) (a : ACris p ξ) :
     galoisAction hξ g (algebraMap (ACris p ξ) (BCrisPlus p ξ) a) =

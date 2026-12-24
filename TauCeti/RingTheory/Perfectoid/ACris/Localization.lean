@@ -136,22 +136,6 @@ theorem closure_nonzero_rationalTateLogarithm_le_comap_galoisAction (g : G) :
   exact Submonoid.subset_closure (mapsTo_nonzero_rationalTateLogarithm p hξ hξ
     (_root_.MulSemiringAction.toRingEquiv G O g) hy)
 
-/-- The plus action as a ring action for use with localization. -/
-@[instance_reducible]
-def plusAction (G : Type*) [Monoid G] [MulSemiringAction G O] :
-    MulSemiringAction G (BCrisPlus p ξ) :=
-  MulSemiringAction.compHom _ (M := BCrisPlus p ξ →+* BCrisPlus p ξ)
-    { toFun := fun g ↦ (galoisAction hξ g).toRingHom
-      map_one' := RingHom.ext fun x ↦ by simp
-      map_mul' := fun g h ↦ RingHom.ext fun x ↦ by simp }
-
-/-- Evaluation of the ring action on the plus ring. -/
-theorem plusAction_smul {M : Type*} [Monoid M] [MulSemiringAction M O]
-    (g : M) (x : BCrisPlus p ξ) :
-    let _ := plusAction hξ M
-    g • x = galoisAction hξ g x :=
-  (rfl)
-
 /-- Translates of Tate denominators become units in the localization. -/
 theorem isUnit_algebraMap_smul (g : G) (s : Dₜ) :
     let _ := plusAction hξ G
