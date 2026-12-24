@@ -96,22 +96,24 @@ private def finiteComparison (𝓜 : BrownModel B b H R Q indQ) (a : B) :
     rw [RingHom.id_apply, ← basepointChangeComparison_smul]
     exact congrArg _ (Finsupp.ext fun _ ↦ by simp)
 
+/-- Unfold `finiteComparison`. -/
+private theorem finiteComparison_apply (𝓜 : BrownModel B b H R Q indQ)
+    (f : Q → cubicalChainModule (MoorePathBetween B a b) (MooreLoopSpace B b) R) :
+    𝓜.finiteComparison a f = 𝓜.basepointChangeComparison a (Finsupp.equivFunOnFinite.symm f) :=
+  rfl
+
 /-- The comparison preserves degrees, for the total degree of the twisted complex. -/
 private theorem finiteComparison_mem (𝓜 : BrownModel B b H R Q indQ) {n : ℤ}
     {f : Q → cubicalChainModule (MoorePathBetween B a b) (MooreLoopSpace B b) R}
     (hf : f ∈ twistedTotalGrading
       (cubicalChainModuleGrading (MoorePathBetween B a b) (MooreLoopSpace B b) R) indQ n) :
     𝓜.finiteComparison a f ∈ cubicalChainModuleGrading (MoorePathFrom B a) H R n := by
-  have h : 𝓜.finiteComparison a f =
-      ∑ y, 𝓜.basepointChangeComparison a (Finsupp.single y (f y)) :=
-    (congrArg (𝓜.basepointChangeComparison a) (Finsupp.univ_sum_single _).symm).trans
-      (map_sum (𝓜.basepointChangeComparison a) _ _)
-  rw [h]
-  refine Submodule.sum_mem _ fun y _ ↦ ?_
-  rw [basepointChangeComparison_single]
-  convert cubicalChainPairing_mem _ (mem_twistedTotalGrading_iff.1 hf y) (𝓜.comparison_mem y)
-    using 2
-  ring
+  rw [finiteComparison_apply, basepointChangeComparison_def]
+  simpa only [add_zero] using coefficientPairing_mem_cubicalChainModuleGrading (j := 0)
+    (fun y ↦ by simpa only [add_zero] using 𝓜.comparison_mem y) _
+    ((mem_rowFiniteTotalGrading_iff _ _).2 fun y ↦ by
+      simpa only [Finsupp.equivFunOnFinite_symm_apply_apply] using
+        mem_twistedTotalGrading_iff.1 hf y)
 
 variable {mP : TwistingCocycle (R := R) (A := loopChainAlgebra B a R)
     (cubicalChainGrading (MooreLoopSpace B a) R) (cubicalChainDifferential (MooreLoopSpace B a) R)
@@ -153,7 +155,8 @@ private theorem exists_twistedDifferential_eq_and_add_eq (𝓜 : BrownModel B b 
       funext x y
       rw [hm, TwistingCocycle.toRowFinite_m]
     rw [hm'] at h
-    exact h
+    ext1 y
+    simpa using congrFun h y
   obtain ⟨u, v, hu, hv⟩ := exists_differential_eq_and_comp_add_eq
     (g := 𝓜.basepointChangeComparison a)
     (f := (pathFromChainAugmentationHom B a H R).restrictScalars R)
@@ -165,9 +168,7 @@ private theorem exists_twistedDifferential_eq_and_add_eq (𝓜 : BrownModel B b 
   refine ⟨Finsupp.equivFunOnFinite u, v, ?_, ?_⟩
   · refine Finsupp.equivFunOnFinite.symm.injective ?_
     rw [← hd, Equiv.symm_apply_apply, hu]
-  · have h : 𝓜.finiteComparison a (Finsupp.equivFunOnFinite u) = 𝓜.basepointChangeComparison a u :=
-      congrArg _ (Equiv.symm_apply_apply _ _)
-    rw [h]
+  · rw [finiteComparison_apply, Equiv.symm_apply_apply]
     exact hv
 
 /-- **Continuation cocycles through the path chains are detected by augmentations.** Let `𝓜` be a
@@ -195,17 +196,14 @@ theorem nonempty_bimoduleParametrizedCocycle_of_augmentation_eq (𝓜 : BrownMod
   -- The rows of the two cocycles have the same image in the ground ring: by hypothesis in index
   -- `0`, and by degree otherwise.
   have hrow (x : P) : pathFromChainAugmentationHom B a H R (𝓜.finiteComparison a (ν₁.ν x)) =
-      pathFromChainAugmentationHom B a H R (𝓜.finiteComparison a (ν₀.ν x)) := by
-    refine (Bimodule.of _).symm.injective ?_
-    rw [bimoduleOf_symm_pathFromChainAugmentationHom, bimoduleOf_symm_pathFromChainAugmentationHom]
-    by_cases hx : ind x = 0
-    · exact (𝓜.augmentation_basepointChangeComparison _).trans
-        ((hε x hx).symm.trans (𝓜.augmentation_basepointChangeComparison _).symm)
-    · rw [cubicalChainModuleAugmentation_eq_zero_of_mem (neg_ne_zero.2 hx)
-          (𝓜.finiteComparison_mem (ν₁.ν_mem_twistedTotalGrading x)),
-        cubicalChainModuleAugmentation_eq_zero_of_mem (neg_ne_zero.2 hx)
-          (𝓜.finiteComparison_mem (ν₀.ν_mem_twistedTotalGrading x))]
-  exact BimoduleContinuationCocycle.nonempty_parametrizedCocycle_of_homotopy
+      pathFromChainAugmentationHom B a H R (𝓜.finiteComparison a (ν₀.ν x)) :=
+    pathFromChainAugmentationHom_eq_of_augmentation_eq
+      (𝓜.finiteComparison_mem (ν₁.ν_mem_twistedTotalGrading x))
+      (𝓜.finiteComparison_mem (ν₀.ν_mem_twistedTotalGrading x)) fun hx ↦ by
+        rw [finiteComparison_apply, finiteComparison_apply, augmentation_basepointChangeComparison,
+          augmentation_basepointChangeComparison]
+        exact (hε x (neg_eq_zero.1 hx)).symm
+  exact BimoduleContinuationCocycle.nonempty_bimoduleParametrizedCocycle_of_homotopy
     (loopChainAugmentation B a R).isDGBimodule.toIsDGLeftModule
     (φ := pathFromChainAugmentationHom B a H R ∘ₗ 𝓜.finiteComparison a)
     (LinearMap.isHomogeneous_def.2 fun _ _ hf ↦ by

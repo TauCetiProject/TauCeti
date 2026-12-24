@@ -17,12 +17,14 @@ import TauCeti.Geometry.Manifold.Morse.DG.Continuation.Augmentation
 
 Let `φ : M → M'` be a continuous map between compact boundaryless manifolds with Morse–Smale pairs
 `(f₀, X₀)` and `(f₁, X₁)`. Let `θ₀ : M → Y₀` and `θ : M' → Y` be collapse maps, sending the critical
-points to `x₀` and to `g x₀` for a map `g : Y₀ → Y`, with `g ∘ θ₀` homotopic to `θ ∘ φ`. For a DG
-local system `𝓕` on `Y` at `g x₀`, the direct map
-(`TauCeti.IsAdaptedPseudoGradient.dgMorseComplexDirectHom`) goes from the DG Morse complex of `f₀`
-with coefficients in `g^* 𝓕` to the DG Morse complex of `f₁` with coefficients in `𝓕`.
+points to `x₀` and to `g x₀` for a map `g : Y₀ → Y`, with `g ∘ θ₀` homotopic to `θ ∘ φ`, and such
+that `θ (φ x) = g x₀` at every critical point `x` of `f₀` as well. For a DG local system `𝓕` on `Y`
+at `g x₀`, the direct map (`TauCeti.IsAdaptedPseudoGradient.dgMorseComplexDirectHom`) goes from the
+DG Morse complex of `f₀` with coefficients in `g^* 𝓕` to the DG Morse complex of `f₁` with
+coefficients in `𝓕`.
 
-Let `θ₀'` and `θ'` be collapse maps onto other points `x₁` and `g x₁`, homotopic to `θ₀` and `θ`.
+Let `θ₀'` and `θ'` be collapse maps onto other points `x₁` and `g x₁`, homotopic to `θ₀` and `θ`,
+with `g ∘ θ₀'` homotopic to `θ' ∘ φ` and `θ' (φ x) = g x₁` at every critical point `x` of `f₀`.
 The change of basepoint (`TauCeti.IsAdaptedPseudoGradient.dgMorseComplexBasepointHom`) compares the
 DG Morse complexes for the two choices, with coefficients changed by the chains on the Moore paths.
 This file proves that the square
@@ -34,18 +36,20 @@ H(f₀; g^* 𝓕)  ────────────────────�
 H(f₀; g^* (𝓕 ⊗ C_*(P_{g x₀→g x₁} Y)))  ────→  H(f₁; 𝓕 ⊗ C_*(P_{g x₀→g x₁} Y))
 ```
 
-commutes, where the horizontal maps are the direct maps at the two basepoints, the vertical map on
-the right is the change of basepoint of `f₁`, and the one on the left is the change of basepoint of
-`f₀` followed by the comparison
-`g^* 𝓕 ⊗ C_*(P_{x₀→x₁} Y₀) → g^* (𝓕 ⊗ C_*(P_{g x₀→g x₁} Y))` of the coefficients
+commutes, where the horizontal maps are the direct maps at the two basepoints, formed with the same
+chain system `T` on the continuation spaces along `φ`, the vertical map on the right is the change
+of basepoint of `f₁`, and the one on the left is the change of basepoint of `f₀` followed by the
+comparison `g^* 𝓕 ⊗ C_*(P_{x₀→x₁} Y₀) → g^* (𝓕 ⊗ C_*(P_{g x₀→g x₁} Y))` of the coefficients
 (`TauCeti.DGLocalSystem.changeBasepointPullbackHom`).
 
 The statement holds over any commutative ring, when the Barraud–Cornea cocycle of `f₁` at `g x₁` is
 the cocycle of a Brown model (`TauCeti.BrownModel`), such as
-`TauCeti.IsAdaptedPseudoGradient.morseBrownModel`. No compatibility is asked of the homotopies. Both
+`TauCeti.IsAdaptedPseudoGradient.morseBrownModel`. No compatibility is asked of the homotopies, and
+the marked homotopies of the twisting chain systems used in the four maps may differ. Both
 composites are continuation maps of continuation cocycles through `C_*(P_{g x₀→g x₁} Y)`, and into
 the cocycle of a Brown model these are determined, up to homotopy, by the augmentations of their
-entries, which on both sides count the points of the continuation spaces along `φ`.
+entries. On both sides these are the augmentations of the `0`-dimensional chains of `T`, which count
+the points of the continuation spaces when `T` is given by fundamental chains.
 
 ## Main results
 
@@ -79,26 +83,23 @@ variable {Y : Type u} [TopologicalSpace Y] {a b : Y} {R : Type u} [CommRing R] {
 /-- If the augmentations of the path chains `σ z` are the entries of a column of the identity
 matrix, the augmentation of `Σ_z u z • σ z` is that of one coefficient. -/
 private theorem augmentation_sum_smul (u : Q → loopChainAlgebra Y a R)
-    (σ : Q → pathChainBimodule Y a b R) (y : Q)
+    (σ : Q → cubicalChainModule (MoorePathBetween Y a b) (MooreLoopSpace Y b) R) (y : Q)
     (hσ : ∀ z, cubicalChainModuleAugmentation (MoorePathBetween Y a b) (MooreLoopSpace Y b) R
       (σ z) = (1 : Matrix Q Q R) z y) :
     cubicalChainModuleAugmentation (MoorePathBetween Y a b) (MooreLoopSpace Y b) R
       (∑ z, u z • σ z) = loopChainAugmentation Y a R (u y) := by
-  refine (map_sum _ _ _).trans ((Finset.sum_congr rfl fun z _ ↦
-    (cubicalChainModuleAugmentation_smul (u z) (σ z)).trans (congrArg _ (hσ z))).trans ?_)
+  simp only [map_sum, cubicalChainModuleAugmentation_smul, hσ]
   simp [Matrix.one_apply, loopChainAugmentation_def]
 
 /-- If the augmentations of the path chains `σ z` are the entries of a row of the identity matrix,
 the augmentation of `Σ_z σ z • u z` is that of one coefficient. -/
 private theorem augmentation_sum_op_smul (u : Q → loopChainAlgebra Y b R)
-    (σ : Q → pathChainBimodule Y a b R) (x : Q)
+    (σ : Q → cubicalChainModule (MoorePathBetween Y a b) (MooreLoopSpace Y b) R) (x : Q)
     (hσ : ∀ z, cubicalChainModuleAugmentation (MoorePathBetween Y a b) (MooreLoopSpace Y b) R
       (σ z) = (1 : Matrix Q Q R) x z) :
     cubicalChainModuleAugmentation (MoorePathBetween Y a b) (MooreLoopSpace Y b) R
       (∑ z, MulOpposite.op (u z) • σ z) = loopChainAugmentation Y b R (u x) := by
-  refine (map_sum _ _ _).trans ((Finset.sum_congr rfl fun z _ ↦
-    (cubicalChainModuleAugmentation_op_smul (u z) (σ z)).trans
-      (congrArg (· * _) (hσ z))).trans ?_)
+  simp only [map_sum, cubicalChainModuleAugmentation_op_smul, hσ]
   simp [Matrix.one_apply, loopChainAugmentation_def]
 
 end Augmentation
@@ -159,14 +160,18 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
     (fun (x : criticalPoints 𝓘(ℝ, E) f₀) (y z : criticalPoints 𝓘(ℝ, E') f₁) ↦
       hX₀.morseContinuationSpaceTargetComp φ hX₁ hf₁ hc₁ x y z) S₀ S₁)
 
-/-- **The direct map is natural in the basepoint.** Let `θ₀, θ₀' : M → Y₀` be collapse maps onto
-`x₀` and `x₁`, and `θ, θ' : M' → Y` collapse maps onto `g x₀` and `g x₁`, with homotopies `K₀` from
-`θ₀` to `θ₀'` and `K` from `θ` to `θ'`. Suppose that the Barraud–Cornea cocycle of `f₁` for `θ'` is
-the cocycle of a Brown model at `g x₁`. For a DG local system `𝓕` on `Y` at `g x₀`, the direct map
-at `g x₀` followed by the change of basepoint of `f₁` is, in homology, the change of basepoint of
-`f₀` with coefficients in `g^* 𝓕`, followed by the comparison
-`g^* 𝓕 ⊗ C_*(P_{x₀→x₁} Y₀) → g^* (𝓕 ⊗ C_*(P_{g x₀→g x₁} Y))` of the coefficients and by the direct
-map at `g x₁`. The homotopies `H`, `H'`, `K₀` and `K` need not be compatible. -/
+/-- **The direct map is natural in the basepoint.** Let `(f₀, X₀)` and `(f₁, X₁)` be Morse–Smale
+pairs on `M` and `M'`. Let `θ₀, θ₀' : M → Y₀` be collapse maps onto `x₀` and `x₁`, and
+`θ, θ' : M' → Y` collapse maps onto `g x₀` and `g x₁`, such that `θ (φ x) = g x₀` and
+`θ' (φ x) = g x₁` at every critical point `x` of `f₀`, with homotopies `H` from `g ∘ θ₀` to `θ ∘ φ`,
+`H'` from `g ∘ θ₀'` to `θ' ∘ φ`, `K₀` from `θ₀` to `θ₀'` and `K` from `θ` to `θ'`. Suppose that the
+Barraud–Cornea cocycle of `f₁` for `θ'` is the cocycle of a Brown model at `g x₁`. For a DG local
+system `𝓕` on `Y` at `g x₀`, the direct map at `g x₀` followed by the change of basepoint of `f₁`
+is, in homology, the change of basepoint of `f₀` with coefficients in `g^* 𝓕`, followed by the
+comparison `g^* 𝓕 ⊗ C_*(P_{x₀→x₁} Y₀) → g^* (𝓕 ⊗ C_*(P_{g x₀→g x₁} Y))` of the coefficients and by
+the direct map at `g x₁`. The two direct maps are formed with the same continuation chain system
+`T`. The homotopies `H`, `H'`, `K₀` and `K` need not be compatible, and the marked homotopies `Tm`,
+`Tm'`, `T₀` and `T₁` are arbitrary. -/
 theorem homologyMap_dgMorseComplexDirectHom_comp_dgMorseComplexBasepointHom {Z : Type*}
     (𝓜 : BrownModel Y (g x₁) Z R (criticalPoints 𝓘(ℝ, E') f₁)
       (fun x ↦ (manifoldMorseIndex 𝓘(ℝ, E') f₁ x : ℤ)))
@@ -196,6 +201,8 @@ theorem homologyMap_dgMorseComplexDirectHom_comp_dgMorseComplexBasepointHom {Z :
       homologyMap ((β₀.compContinuation D').continuationHom 𝓕) n :=
     𝓜.homologyMap_continuationHom_eq_of_forall_augmentation_eq h𝓜 _ _ (fun x y _ _ ↦ by
       rw [ContinuationCocycle.compBimodule_ν, BimoduleContinuationCocycle.compContinuation_ν]
+      -- The entries lie in `pathChainBimodule`, whose carrier is the module of chains in which the
+      -- two lemmas on augmentations are stated, so these are applied as terms.
       refine (augmentation_sum_smul _ _ y fun z ↦
         hX₁.augmentation_barraudCorneaBasepointCocycle_ν hf₁ hdense₁ hθ hθ' hc₁ K T₁ h₁ z y).trans
         (Eq.trans ?_ (augmentation_sum_op_smul _ _ x fun z ↦
@@ -208,9 +215,9 @@ theorem homologyMap_dgMorseComplexDirectHom_comp_dgMorseComplexBasepointHom {Z :
   rw [dgMorseComplexBasepointHom_def] at hsq
   rw [dgMorseComplexDirectHom_eq_comp_continuationHom,
     dgMorseComplexDirectHom_eq_comp_continuationHom, dgMorseComplexBasepointHom_def (hX := hX₁)]
-  exact homologyMap_comp_eq_of_square hsq (((congrArg (homologyMap · n)
-    (D.continuationHom_compBimodule β₁ 𝓕)).symm.trans huniq).trans
-      (congrArg (homologyMap · n) (β₀.continuationHom_compContinuation D' 𝓕)))
+  rw [ContinuationCocycle.continuationHom_compBimodule,
+    BimoduleContinuationCocycle.continuationHom_compContinuation] at huniq
+  exact homologyMap_comp_eq_of_square hsq huniq
 
 end IsAdaptedPseudoGradient
 

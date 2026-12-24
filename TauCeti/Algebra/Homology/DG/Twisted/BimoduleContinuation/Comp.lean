@@ -65,8 +65,6 @@ the two changes of basepoint followed by the concatenation of path chains in the
 * `TauCeti.BimoduleContinuationCocycle.map_comp_map`: the composition is natural in the bimodules.
 * `TauCeti.BimoduleContinuationCocycle.comp_assoc`: the composition is associative up to the
   reassociation of the bimodules.
-* `TauCeti.DGBimoduleCat.map_sum_tmul`: a morphism out of a tensor product of DG bimodules is
-  additive on finite sums of pure tensors.
 
 ## References
 
@@ -237,16 +235,6 @@ def comp (ν₁ : BimoduleContinuationCocycle mP mQ N₁) (ν₂ : BimoduleConti
       using 2
     ring
   continuation := continuation_comp ν₁ ν₂
-
-/-- A morphism out of a tensor product of DG bimodules is additive on finite sums of pure tensors.
-This is `map_sum`, read through the underlying modules: on a concrete tensor product, the
-instances found for its carrier differ from the bundled ones up to unfolding. -/
-theorem _root_.TauCeti.DGBimoduleCat.map_sum_tmul {X : DGBimoduleCat.{uR, uA, uB, uN} hA hB}
-    {Y : DGBimoduleCat.{uR, uB, uC, uN} hB hC} {Z : DGBimoduleCat.{uR, uA, uC, uN} hA hC}
-    (φ : DGBimoduleCat.tensorObj X Y ⟶ Z) {ι : Type*} [Fintype ι] (a : ι → X) (b : ι → Y) :
-    φ (∑ i, tmul R B (a i) (b i) : DGBimoduleCat.tensorObj X Y) =
-      ∑ i, φ (tmul R B (a i) (b i)) :=
-  map_sum (forgetToModuleCat.map (DGBimoduleCat.forgetToRightModuleCat.map φ)).hom _ _
 
 end Def
 

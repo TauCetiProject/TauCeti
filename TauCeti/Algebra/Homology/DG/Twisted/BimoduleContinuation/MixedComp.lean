@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Homology.DG.Twisted.BimoduleContinuation.Basic
-public import TauCeti.Algebra.Homology.DG.Twisted.Equivalence
-public import TauCeti.Algebra.Homology.DG.Twisted.Functor
+public import TauCeti.Algebra.Homology.DG.Twisted.BimoduleContinuation.Comp
 
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.BigOperators.Finset.Transpose
@@ -39,6 +37,13 @@ of the factors, with coefficients in `ℳ` for a factor over `𝒜` and in `ℳ 
 * `TauCeti.ContinuationCocycle.continuationHom_compBimodule`,
   `TauCeti.BimoduleContinuationCocycle.continuationHom_compContinuation`: the continuation map of a
   composite is the composite of the continuation maps.
+* `TauCeti.ContinuationCocycle.refl_compBimodule`, `TauCeti.ContinuationCocycle.comp_compBimodule`,
+  `TauCeti.BimoduleContinuationCocycle.compContinuation_refl`,
+  `TauCeti.BimoduleContinuationCocycle.compContinuation_comp`,
+  `TauCeti.ContinuationCocycle.compBimodule_compContinuation`: the composites are unital and
+  associative, so continuation cocycles act on both sides of those through `N`.
+* `TauCeti.ContinuationCocycle.map_compBimodule`,
+  `TauCeti.BimoduleContinuationCocycle.map_compContinuation`: the composites are natural in `N`.
 
 ## References
 
@@ -125,8 +130,33 @@ theorem compBimodule_ν (μ : ContinuationCocycle mP mQ) (ν : BimoduleContinuat
     (x : P) (y : S) : (μ.compBimodule ν).ν x y = ∑ z, μ.ν x z • ν.ν z y :=
   (rfl)
 
+/-- Composing with the identity cocycle on the left changes nothing. -/
+@[simp]
+theorem refl_compBimodule [DecidableEq P] (hd : dA 1 = 0)
+    (ν : BimoduleContinuationCocycle mP mS N) : (refl hd mP).compBimodule ν = ν := by
+  ext x y
+  simp [Matrix.one_apply, ite_smul]
+
+/-- Composing with a composite on the left is composing twice. -/
+theorem comp_compBimodule {T : Type uP} {indT : T → ℤ} [Fintype T]
+    {mT : TwistingCocycle 𝒜 dA T indT} (μ₁ : ContinuationCocycle mP mQ)
+    (μ₂ : ContinuationCocycle mQ mT) (ν : BimoduleContinuationCocycle mT mS N) :
+    (μ₁.comp hA μ₂).compBimodule ν = μ₁.compBimodule (μ₂.compBimodule ν) := by
+  ext x y
+  simp only [compBimodule_ν, comp_ν_apply, Finset.sum_smul, Finset.smul_sum, mul_smul]
+  exact Finset.sum_comm
+
+/-- Composing on the left is natural in the bimodule. -/
+theorem map_compBimodule {N' : DGBimoduleCat.{uR, uA, uB, uN} hA hB}
+    (μ : ContinuationCocycle mP mQ) (ν : BimoduleContinuationCocycle mQ mS N) (g : N ⟶ N') :
+    (μ.compBimodule ν).map g = μ.compBimodule (ν.map g) := by
+  ext x y
+  simp only [BimoduleContinuationCocycle.map_ν, compBimodule_ν, map_sum,
+    DGBimoduleCat.map_smul_left]
+
 /-- **The continuation map of a composite on the left** is the continuation map of `μ`, with
 coefficients in `ℳ`, followed by the continuation map of `ν`. -/
+@[simp]
 theorem continuationHom_compBimodule (μ : ContinuationCocycle mP mQ)
     (ν : BimoduleContinuationCocycle mQ mS N) (M : DGRightModuleCat.{uR, uA, max uM uN} hA) :
     (μ.compBimodule ν).continuationHom M =
@@ -205,8 +235,44 @@ theorem compContinuation_ν (ν : BimoduleContinuationCocycle mP mQ N)
     (ν.compContinuation μ).ν x y = ∑ z, op (μ.ν z y) • ν.ν x z :=
   (rfl)
 
+/-- Composing with the identity cocycle on the right changes nothing. -/
+@[simp]
+theorem compContinuation_refl [DecidableEq Q] (hd : dB 1 = 0)
+    (ν : BimoduleContinuationCocycle mP mQ N) : ν.compContinuation (.refl hd mQ) = ν := by
+  ext x y
+  simp [Matrix.one_apply, apply_ite op, ite_smul]
+
+/-- Composing with a composite on the right is composing twice. -/
+theorem compContinuation_comp {T : Type uP} {indT : T → ℤ} [Fintype T]
+    {mT : TwistingCocycle ℬ dB T indT} (ν : BimoduleContinuationCocycle mP mQ N)
+    (μ₁ : ContinuationCocycle mQ mS) (μ₂ : ContinuationCocycle mS mT) :
+    ν.compContinuation (μ₁.comp hB μ₂) = (ν.compContinuation μ₁).compContinuation μ₂ := by
+  ext x y
+  simp only [compContinuation_ν, ContinuationCocycle.comp_ν_apply, Finset.op_sum, op_mul,
+    Finset.sum_smul, Finset.smul_sum, mul_smul]
+  exact Finset.sum_comm
+
+/-- The composites on the two sides commute. -/
+theorem _root_.TauCeti.ContinuationCocycle.compBimodule_compContinuation {T : Type uP}
+    {indT : T → ℤ} [Fintype T] {mT : TwistingCocycle 𝒜 dA T indT}
+    (μ : ContinuationCocycle mT mP) (ν : BimoduleContinuationCocycle mP mQ N)
+    (μ' : ContinuationCocycle mQ mS) :
+    (μ.compBimodule ν).compContinuation μ' = μ.compBimodule (ν.compContinuation μ') := by
+  ext x y
+  simp only [compContinuation_ν, ContinuationCocycle.compBimodule_ν, Finset.smul_sum]
+  rw [Finset.sum_comm]
+  exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ (smul_comm _ _ _).symm
+
+/-- Composing on the right is natural in the bimodule. -/
+theorem map_compContinuation {N' : DGBimoduleCat.{uR, uA, uB, uN} hA hB}
+    (ν : BimoduleContinuationCocycle mP mQ N) (μ : ContinuationCocycle mQ mS) (g : N ⟶ N') :
+    (ν.compContinuation μ).map g = (ν.map g).compContinuation μ := by
+  ext x y
+  simp only [map_ν, compContinuation_ν, map_sum, map_smul]
+
 /-- **The continuation map of a composite on the right** is the continuation map of `ν`, followed
 by the continuation map of `μ` with coefficients in `ℳ ⊗_𝒜 N`. -/
+@[simp]
 theorem continuationHom_compContinuation (ν : BimoduleContinuationCocycle mP mQ N)
     (μ : ContinuationCocycle mQ mS) (M : DGRightModuleCat.{uR, uA, max uM uN} hA) :
     (ν.compContinuation μ).continuationHom M =

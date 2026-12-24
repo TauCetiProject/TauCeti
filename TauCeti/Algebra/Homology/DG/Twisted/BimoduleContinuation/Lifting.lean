@@ -10,7 +10,7 @@ public import TauCeti.Algebra.Homology.DG.Twisted.LeftModule
 import TauCeti.Algebra.Homology.DG.Twisted.RowFinite.Lifting
 
 /-!
-# Continuation cocycles through a bimodule are unique up to homotopy
+# Homotopies of continuation cocycles through a bimodule lift along quasi-isomorphisms
 
 Let `mP` be a twisting cocycle on `(P, ind)` over a differential graded algebra `(𝒜, dA)`, `mQ` a
 twisting cocycle on `(Q, indQ)` over `(ℬ, dB)`, and `N` a DG `(𝒜, ℬ)`-bimodule. The twisted complex
@@ -24,15 +24,16 @@ Since `mP` is one-sided on a finite set, `K_{mP}` is semi-free, so homotopies li
 quasi-isomorphisms: if `φ : (Q → N) → N'` is a quasi-isomorphism of DG left modules over `𝒜` and
 the rows of `ν₀` and `ν₁` become homotopic after applying `φ`, then `ν₀` and `ν₁` are joined by a
 parametrized cocycle
-(`TauCeti.BimoduleContinuationCocycle.nonempty_parametrizedCocycle_of_homotopy`), hence
+(`TauCeti.BimoduleContinuationCocycle.nonempty_bimoduleParametrizedCocycle_of_homotopy`), hence
 have the same continuation map in cohomology.
 
 ## Main results
 
 * `TauCeti.BimoduleContinuationCocycle.sum_smul_ν`: the rows of a continuation cocycle through `N`
   form a chain map from `K_{mP}` to the twisted complex of `mQ` with coefficients in `N`.
-* `TauCeti.BimoduleContinuationCocycle.nonempty_parametrizedCocycle_of_homotopy`: two continuation
-  cocycles whose rows are homotopic after a quasi-isomorphism are joined by a parametrized cocycle.
+* `TauCeti.BimoduleContinuationCocycle.nonempty_bimoduleParametrizedCocycle_of_homotopy`: two
+  continuation cocycles whose rows are homotopic after a quasi-isomorphism are joined by a
+  parametrized cocycle.
 
 ## References
 
@@ -55,17 +56,6 @@ variable {R : Type uR} {A : Type uA} {B : Type uB}
   {𝒜 : ℤ → Submodule R A} {ℬ : ℤ → Submodule R B} [GradedAlgebra 𝒜] [GradedAlgebra ℬ]
   {dA : A →ₗ[R] A} {dB : B →ₗ[R] B} {hA : IsDGAlgebra 𝒜 dA} {hB : IsDGAlgebra ℬ dB}
   {P : Type uP} {Q : Type uP} {ind : P → ℤ} {indQ : Q → ℤ} [Fintype P] [Fintype Q]
-
-/-- The signed extension of a family `h` on the generators, on the row of a generator of a finite
-twisting cocycle: the sum of the terms `m x z • h z` with the Koszul signs of the entries. -/
-private theorem rowFiniteSignedMap_toRowFinite_m {K : Type*} [AddCommGroup K] [Module R K]
-    [Module A K] [IsScalarTower R A K] (m : TwistingCocycle 𝒜 dA P ind) (h : P → K) (x : P) :
-    rowFiniteSignedMap (𝒜 := 𝒜) h (m.toRowFinite.m x) =
-      ∑ z, (ind z - ind x + 1).negOnePow • (m.m x z • h z) := by
-  rw [rowFiniteSignedMap_apply, Finsupp.sum_fintype _ _ fun _ ↦ by rw [map_zero, zero_smul]]
-  refine Finset.sum_congr rfl fun z _ ↦ ?_
-  rw [TwistingCocycle.toRowFinite_m, koszulTwist_one_eq_negOnePow_smul (R := R) (m.mem_graded x z),
-    smul_assoc]
 
 namespace BimoduleContinuationCocycle
 
@@ -99,9 +89,10 @@ theorem sum_smul_ν (ν : BimoduleContinuationCocycle mP mQ N) (x : P) :
 `mQ` with coefficients in `N`: every relative cycle of `φ` is a relative boundary. Two continuation
 cocycles `ν₀` and `ν₁` through `N` from `mP` to `mQ` whose rows become homotopic after `φ`, through
 a homotopy `k` given on the generators, are joined by a parametrized cocycle. -/
-theorem nonempty_parametrizedCocycle_of_homotopy {N' : Type uN'} [AddCommGroup N'] [Module R N']
-    [Module A N'] [IsScalarTower R A N'] {𝒩' : ℤ → Submodule R N'} [SetLike.GradedSMul 𝒜 𝒩']
-    [DirectSum.Decomposition 𝒩'] {dN' : N' →ₗ[R] N'} (hN' : IsDGLeftModule hA 𝒩' dN')
+theorem nonempty_bimoduleParametrizedCocycle_of_homotopy {N' : Type uN'} [AddCommGroup N']
+    [Module R N'] [Module A N'] [IsScalarTower R A N'] {𝒩' : ℤ → Submodule R N'}
+    [SetLike.GradedSMul 𝒜 𝒩'] [DirectSum.Decomposition 𝒩']
+    {dN' : N' →ₗ[R] N'} (hN' : IsDGLeftModule hA 𝒩' dN')
     {φ : (Q → N) →ₗ[A] N'}
     (hφ : LinearMap.IsHomogeneous φ (twistedTotalGrading N.grading indQ) 𝒩' 0)
     (hrel : ∀ c w, twistedDifferential mQ.m N.grading N.differential c = 0 → φ c = dN' w →
@@ -120,7 +111,7 @@ theorem nonempty_parametrizedCocycle_of_homotopy {N' : Type uN'} [AddCommGroup N
     (isDGLeftModule_twistedDifferential mQ.m N.differential mQ.mem_graded mQ.twisting
       N.isDGBimodule) hN' hφ hrel ν₀.ν_mem_twistedTotalGrading ν₁.ν_mem_twistedTotalGrading
     (hrow ν₀) (hrow ν₁) hk fun x ↦ by
-      rw [rowFiniteSignedMap_toRowFinite_m, hkd]
+      rw [TwistingCocycle.rowFiniteSignedMap_toRowFinite_m, hkd]
   have hmem (x : P) (y : Q) : h x y ∈ N.grading (indQ y - ind x - 1) := by
     convert mem_twistedTotalGrading_iff.1 (hh x) y using 2
     ring
@@ -128,7 +119,7 @@ theorem nonempty_parametrizedCocycle_of_homotopy {N' : Type uN'} [AddCommGroup N
   -- The component at `y` of the homotopy equation at `x` is the parametrized equation, with the
   -- two sums moved across, which changes their signs.
   have hxy := congrFun (hhd x) y
-  rw [rowFiniteSignedMap_toRowFinite_m, Pi.add_apply, twistedDifferential_apply,
+  rw [TwistingCocycle.rowFiniteSignedMap_toRowFinite_m, Pi.add_apply, twistedDifferential_apply,
     Finset.sum_apply, Pi.sub_apply] at hxy
   have h₁ : ∑ z, (ind x - ind z).negOnePow • (mP.m x z • h z y) =
       -∑ z, ((ind z - ind x + 1).negOnePow • (mP.m x z • h z)) y := by

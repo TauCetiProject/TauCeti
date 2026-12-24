@@ -27,8 +27,9 @@ properties of its entries.
 
 * `TauCeti.markedPathEvaluation_comp`: the evaluation of the marked spaces into Moore paths is
   natural in the target.
-* `TauCeti.TwistingChainSystem.MarkedHomotopy.linearMap_moorePathHomotopyCocycle_ν`: the entries of
-  the continuation cocycle through the path chains are natural in the target.
+* `cubicalChainModuleLinearMap_moorePathHomotopyCocycle_ν`, in the namespace
+  `TauCeti.TwistingChainSystem.MarkedHomotopy`: the entries of the continuation cocycle through the
+  path chains are natural in the target.
 * `TauCeti.TwistingChainSystem.MarkedHomotopy.augmentation_moorePathHomotopyCocycle_ν`: their
   augmentations form the identity matrix.
 
@@ -43,15 +44,6 @@ public section
 noncomputable section
 
 namespace TauCeti
-
-/-- The augmentation of the `0`-chain of a Moore path is `1`. -/
-@[simp]
-theorem cubicalChainModuleAugmentation_pathChainPoint {B : Type*} [TopologicalSpace B]
-    {R : Type*} [CommRing R] {a b : B} (δ : MoorePathBetween B a b) :
-    cubicalChainModuleAugmentation (MoorePathBetween B a b) (MooreLoopSpace B b) R
-      (pathChainPoint R δ) = 1 := by
-  rw [pathChainPoint_def, ← cubicalChainModulePoint_def,
-    cubicalChainModuleAugmentation_cubicalChainModulePoint]
 
 variable {P : Type*} {M : P → P → Type*} [∀ x y, TopologicalSpace (M x y)] {B : Type*}
   [TopologicalSpace B] {e : ∀ x y, C(M x y, MoorePath B)} {ι : ∀ x y z, C(M x y × M y z, M x z)}
@@ -80,8 +72,9 @@ theorem markedPathEvaluation_comp (x y : P) :
 /-- **The continuation cocycle through the path chains is natural in the target**: if the homotopy
 `H'` is `H` followed by `g`, its entries for `H'` are the push-forwards along `g` of those
 for `H`. -/
-theorem TwistingChainSystem.MarkedHomotopy.linearMap_moorePathHomotopyCocycle_ν [Fintype P]
-    [DecidableEq P] {ind : P → ℤ} {R : Type*} [CommRing R] {S : TwistingChainSystem ind ι R}
+theorem TwistingChainSystem.MarkedHomotopy.cubicalChainModuleLinearMap_moorePathHomotopyCocycle_ν
+    [Fintype P] [DecidableEq P] {ind : P → ℤ} {R : Type*} [CommRing R]
+    {S : TwistingChainSystem ind ι R}
     (T : S.MarkedHomotopy (length_eq_add_of_eq_trans he₀ he₁ he)) (x y : P) :
     cubicalChainModuleLinearMap (G' := MooreLoopSpace X' (g x₁)) R (MoorePathBetween.map g)
         ((T.moorePathHomotopyCocycle he₀ he₁ he hθ₀ hθ₁ H).ν x y) =

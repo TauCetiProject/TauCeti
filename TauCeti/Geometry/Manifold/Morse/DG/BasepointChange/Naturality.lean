@@ -50,7 +50,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
 * `augmentation_barraudCorneaBasepointCocycle_ν`: the augmentations of the continuation cocycle of
   a homotopy form the identity matrix.
-* `linearMap_barraudCorneaBasepointCocycle_ν`: the continuation cocycle is natural in the target.
+* `cubicalChainModuleLinearMap_barraudCorneaBasepointCocycle_ν`: the continuation cocycle is natural
+  in the target.
 * `dgMorseComplexPullbackIso_hom_comp_dgMorseComplexBasepointHom`: so is the change of basepoint.
 * `homologyMap_dgMorseComplexBasepointHom_eq`: independence of the homotopies in homology.
 * `homologyMap_dgMorseComplexBasepointHom_comp`: composition in homology.
@@ -116,12 +117,19 @@ private theorem augmentation_pathChainConcat_sum {a b c : Y}
           DGBimoduleCat.tensorObj (pathChainBimodule Y a b R) (pathChainBimodule Y b c R))) =
       ∑ z, cubicalChainModuleAugmentation (MoorePathBetween Y a b) (MooreLoopSpace Y b) R (σ z) *
         cubicalChainModuleAugmentation (MoorePathBetween Y b c) (MooreLoopSpace Y c) R (τ z) := by
-  refine (congrArg _ (DGBimoduleCat.map_sum_tmul (pathChainConcat Y a b c R) σ τ)).trans
-    ((map_sum _ _ _).trans (Finset.sum_congr rfl fun z _ ↦ ?_))
-  exact (congrArg _ (pathChainConcat_tmul _ _)).trans
-    (cubicalChainModuleAugmentation_cubicalChainPairing _ _ _)
+  rw [DGBimoduleCat.map_sum_tmul, map_sum]
+  refine Finset.sum_congr rfl fun z _ ↦ ?_
+  rw [pathChainConcat_tmul, cubicalChainModuleAugmentation_cubicalChainPairing]
 
 end Coefficients
+
+/-- If `a ≫ b ≫ c = d`, and `d` and `e` agree in homology, then the composite of the maps induced by
+`a`, `b` and `c` in homology is the map induced by `e`. -/
+private theorem homologyMap_comp_comp_eq_of_comp_eq {S : Type u} [Ring S]
+    {A B C D : CochainComplex (ModuleCat.{v} S) ℤ} {a : A ⟶ B} {b : B ⟶ C} {c : C ⟶ D} {d e : A ⟶ D}
+    (h : a ≫ b ≫ c = d) {n : ℤ} (hde : homologyMap d n = homologyMap e n) :
+    homologyMap a n ≫ homologyMap b n ≫ homologyMap c n = homologyMap e n := by
+  rw [← homologyMap_comp, ← homologyMap_comp, h, hde]
 
 namespace IsAdaptedPseudoGradient
 
@@ -159,7 +167,7 @@ variable {Y' : Type u} [TopologicalSpace Y'] (g : C(Y, Y')) {H' : (g.comp θ₀)
 /-- **The continuation cocycle of a homotopy of collapse maps onto different points is natural in
 the target**: if the homotopy `H'` from `g ∘ θ₀` to `g ∘ θ₁` is `H` followed by `g`, its entries
 are the push-forwards along `g` of the entries for `H`. -/
-theorem linearMap_barraudCorneaBasepointCocycle_ν (hH : ∀ p, H' p = g (H p))
+theorem cubicalChainModuleLinearMap_barraudCorneaBasepointCocycle_ν (hH : ∀ p, H' p = g (H p))
     (x y : criticalPoints 𝓘(ℝ, E) f) :
     cubicalChainModuleLinearMap (G' := MooreLoopSpace Y' (g y₁)) R (MoorePathBetween.map g)
         ((hX.barraudCorneaBasepointCocycle hf hdense hθ₀ hθ₁ hc H T).ν x y) =
@@ -167,8 +175,8 @@ theorem linearMap_barraudCorneaBasepointCocycle_ν (hH : ∀ p, H' p = g (H p))
         (comp_apply_criticalPoints_eq hθ₁ g rfl) hc H' T).ν x y := by
   rw [barraudCorneaBasepointCocycle_ν_eq_moorePathHomotopyCocycle_ν,
     barraudCorneaBasepointCocycle_ν_eq_moorePathHomotopyCocycle_ν]
-  exact TwistingChainSystem.MarkedHomotopy.linearMap_moorePathHomotopyCocycle_ν _ _ _ hθ₀ hθ₁ H g
-    _ _ hH T x y
+  exact TwistingChainSystem.MarkedHomotopy.cubicalChainModuleLinearMap_moorePathHomotopyCocycle_ν
+    _ _ _ hθ₀ hθ₁ H g _ _ hH T x y
 
 /-- **Changing the basepoint is natural in the target**: let `g : Y → Y'` and let the homotopy `H'`
 from `g ∘ θ₀` to `g ∘ θ₁` be `H` followed by `g`. For a DG local system `𝓖` on `Y'` at `g y₀`, the
@@ -219,7 +227,8 @@ theorem dgMorseComplexPullbackIso_hom_comp_dgMorseComplexBasepointHom
       (congrFun h₃ y)))).symm
   rw [bimoduleContinuationMap_apply, bimoduleContinuationMap_apply]
   refine Eq.trans ?_ (restrictScalarsEquiv_changeBasepointPullbackHom_sum g 𝓖 _ _).symm
-  simp only [hX.linearMap_barraudCorneaBasepointCocycle_ν hf hdense hθ₀ hθ₁ hc H T g hH]
+  simp only [hX.cubicalChainModuleLinearMap_barraudCorneaBasepointCocycle_ν hf hdense hθ₀ hθ₁ hc H T
+    g hH]
 
 end Target
 
@@ -267,23 +276,33 @@ theorem homologyMap_dgMorseComplexBasepointHom_comp (hMS : hX.IsMorseSmale) {K :
         homologyMap ((hX.dgMorseComplexFunctor hf hdense hθ₂ hc S).map
           (tensorPathChainConcat 𝓕 y₁ y₂)) n =
       homologyMap (hX.dgMorseComplexBasepointHom hf hdense hθ₀ hθ₂ hc H₀₂ T₀₂ 𝓕) n := by
-  have hcomp := BimoduleContinuationCocycle.continuationHom_map_pathChainConcat_comp
-    (hX.barraudCorneaBasepointCocycle hf hdense hθ₀ hθ₁ hc H₀₁ T₀₁)
-    (hX.barraudCorneaBasepointCocycle hf hdense hθ₁ hθ₂ hc H₁₂ T₁₂) 𝓕
+  -- The composite of the three chain maps. The composition rule is stated through the twisted
+  -- complexes that `dgMorseComplex` unfolds to, so it is applied as a term rather than by `rw`.
+  have hcomp : hX.dgMorseComplexBasepointHom hf hdense hθ₀ hθ₁ hc H₀₁ T₀₁ 𝓕 ≫
+      hX.dgMorseComplexBasepointHom hf hdense hθ₁ hθ₂ hc H₁₂ T₁₂
+          ((DGLocalSystem.basepointChange R y₀ y₁).obj 𝓕) ≫
+        (hX.dgMorseComplexFunctor hf hdense hθ₂ hc S).map (tensorPathChainConcat 𝓕 y₁ y₂) =
+      (((hX.barraudCorneaBasepointCocycle hf hdense hθ₀ hθ₁ hc H₀₁ T₀₁).comp
+        (hX.barraudCorneaBasepointCocycle hf hdense hθ₁ hθ₂ hc H₁₂ T₁₂)).map
+          (pathChainConcat Y y₀ y₁ y₂ R)).continuationHom 𝓕 := by
+    rw [dgMorseComplexBasepointHom_def, dgMorseComplexBasepointHom_def]
+    exact (BimoduleContinuationCocycle.continuationHom_map_pathChainConcat_comp _ _ 𝓕).symm
   have huniq := 𝓜.homologyMap_continuationHom_eq_of_forall_augmentation_eq h𝓜
     (((hX.barraudCorneaBasepointCocycle hf hdense hθ₀ hθ₁ hc H₀₁ T₀₁).comp
       (hX.barraudCorneaBasepointCocycle hf hdense hθ₁ hθ₂ hc H₁₂ T₁₂)).map
         (pathChainConcat Y y₀ y₁ y₂ R))
     (hX.barraudCorneaBasepointCocycle hf hdense hθ₀ hθ₂ hc H₀₂ T₀₂) (fun x y _ _ ↦ by
       rw [BimoduleContinuationCocycle.map_ν, BimoduleContinuationCocycle.comp_ν]
+      -- The entries lie in `pathChainBimodule`, whose carrier is the module of chains in which the
+      -- lemma is stated, so it is applied as a term.
       refine (augmentation_pathChainConcat_sum _ _).trans ?_
       simp only [hX.augmentation_barraudCorneaBasepointCocycle_ν hf hdense _ _ hc _ _ hMS]
-      exact congrFun (congrFun (one_mul (1 : Matrix (criticalPoints 𝓘(ℝ, E) f)
-        (criticalPoints 𝓘(ℝ, E) f) R)) x) y) 𝓕 n
-  rw [dgMorseComplexBasepointHom_def, dgMorseComplexBasepointHom_def,
-    dgMorseComplexBasepointHom_def]
-  exact ((whisker_eq _ (homologyMap_comp _ _ n).symm).trans (homologyMap_comp _ _ n).symm).trans
-    ((congrArg (homologyMap · n) hcomp.symm).trans huniq)
+      rw [← Matrix.mul_apply, one_mul]) 𝓕 n
+  rw [dgMorseComplexBasepointHom_def _ _ _ hθ₀ hθ₂]
+  -- The second and third maps meet at `(DGLocalSystem.basepointChange R _ _).obj _` and at the
+  -- tensor product it unfolds to, which blocks `rw [← homologyMap_comp]`, so the functoriality of
+  -- homology is applied through a lemma on arbitrary composable maps.
+  exact homologyMap_comp_comp_eq_of_comp_eq hcomp huniq
 
 end Homology
 
