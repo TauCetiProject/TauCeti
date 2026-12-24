@@ -189,7 +189,7 @@ theorem ae_eq_posterior_of_mul_eq_mul {η : Kernel X Ω} [IsMarkovKernel η]
     {ν : Measure Ω} {ρ : Measure X} [SFinite ρ]
     {p : Ω → ℝ≥0∞} {L : Ω → X → ℝ≥0∞} {f : X → Ω → ℝ≥0∞} {q : X → ℝ≥0∞}
     (hp : AEMeasurable p ν) (hL : AEMeasurable (Function.uncurry L) (μ.prod ρ))
-    (hf : ∀ᵐ x ∂(κ ∘ₘ μ), AEMeasurable (f x) ν) (hμ : μ = ν.withDensity p)
+    (hμ : μ = ν.withDensity p)
     (hκ : ∀ᵐ θ ∂μ, κ θ = ρ.withDensity (L θ)) (hη : ∀ᵐ x ∂(κ ∘ₘ μ), η x = ν.withDensity (f x))
     (h : ∀ᵐ x ∂(κ ∘ₘ μ), ∀ᵐ θ ∂ν, p θ * L θ x = q x * f x θ) :
     η =ᵐ[κ ∘ₘ μ] κ†μ := by
@@ -199,13 +199,26 @@ theorem ae_eq_posterior_of_mul_eq_mul {η : Kernel X Ω} [IsMarkovKernel η]
   replace hsec : ∀ᵐ x ∂(κ ∘ₘ μ), AEMeasurable (L · x) μ := by
     rw [Measure.bind_eq_withDensity_of_ae_eq μ ρ hL hκ]
     exact (withDensity_absolutelyContinuous ρ _).ae_le hsec
-  filter_upwards [posterior_ae_eq_smul_withDensity hL hκ, hsec, hf, hη, h]
-    with x ⟨hpos, hfin, hx⟩ hLx hfx hηx hpL
+  filter_upwards [posterior_ae_eq_smul_withDensity hL hκ, hsec, hη, h]
+    with x ⟨hpos, hfin, hx⟩ hLx hηx hpL
+  -- The multiple `q x` is finite: `η x` is a probability measure, so `q x` is at most the
+  -- integral of `q x * f x`, which is the finite evidence of `x`.
+  have hqx : q x ≠ ∞ := by
+    have hf1 : ∫⁻ θ, f x θ ∂ν = 1 := by
+      rw [← setLIntegral_univ, ← withDensity_apply _ .univ, ← hηx, measure_univ]
+    have hint : ∫⁻ θ, q x * f x θ ∂ν = μ.withDensity (L · x) Set.univ := by
+      rw [withDensity_apply _ .univ, Measure.restrict_univ, hμ,
+        lintegral_withDensity_eq_lintegral_mul₀' hp (hμ ▸ hLx)]
+      exact (lintegral_congr_ae hpL).symm
+    refine ne_top_of_le_ne_top hfin.ne ?_
+    calc q x = q x * ∫⁻ θ, f x θ ∂ν := by rw [hf1, mul_one]
+      _ ≤ ∫⁻ θ, q x * f x θ ∂ν := lintegral_const_mul_le _ _
+      _ = _ := hint
   -- Prior times likelihood of `x` is `q x • η x`, so `q x` is the evidence of `x`.
   have hjoint : μ.withDensity (L · x) = q x • η x := by
     ext s hs
     rw [withDensity_apply _ hs, hμ, setLIntegral_withDensity_eq_lintegral_mul₀' hp (hμ ▸ hLx) hs,
-      hηx, smul_apply, withDensity_apply _ hs, smul_eq_mul, ← lintegral_const_mul'' _ hfx.restrict]
+      hηx, smul_apply, withDensity_apply _ hs, smul_eq_mul, ← lintegral_const_mul' _ _ hqx]
     exact lintegral_congr_ae (ae_restrict_of_ae hpL)
   have hq : μ.withDensity (L · x) Set.univ = q x := by
     rw [hjoint, smul_apply, measure_univ, smul_eq_mul, mul_one]

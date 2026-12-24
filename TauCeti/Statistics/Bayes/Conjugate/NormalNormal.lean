@@ -151,7 +151,7 @@ theorem posterior_gaussianReal_gaussianReal {m : ℝ} {v s : ℝ≥0} (hs : s �
   · -- A degenerate prior is the point mass at `m`, and so is the claimed posterior.
     refine ae_eq_posterior_of_mul_eq_mul (ν := Measure.dirac m) (p := 1) (f := 1)
       (q := fun x ↦ ∏ i, gaussianPDF m s (x i)) aemeasurable_const hL.aemeasurable
-        (.of_forall fun _ ↦ aemeasurable_const) ?_ (.of_forall hκ') (.of_forall fun x ↦ ?_)
+        ?_ (.of_forall hκ') (.of_forall fun x ↦ ?_)
         (.of_forall fun x ↦ ?_)
     · rw [hμ, gaussianReal_zero_var, withDensity_one]
     · simp
@@ -160,7 +160,6 @@ theorem posterior_gaussianReal_gaussianReal {m : ℝ} {v s : ℝ≥0} (hs : s �
   choose q hq using exists_gaussianPDF_mul_prod_gaussianPDF_eq m hv hs
   have hw : v * s / (n * v + s) ≠ 0 := div_ne_zero (mul_ne_zero hv hs) (by positivity)
   exact ae_eq_posterior_of_mul_eq_mul (measurable_gaussianPDF m v).aemeasurable hL.aemeasurable
-    (.of_forall fun _ ↦ (measurable_gaussianPDF _ _).aemeasurable)
     (by rw [hμ, gaussianReal_of_var_ne_zero _ hv])
     (.of_forall hκ') (.of_forall fun x ↦ by rw [normalNormalKernel_apply,
       gaussianReal_of_var_ne_zero _ hw]) (.of_forall fun x ↦ .of_forall (hq x))
