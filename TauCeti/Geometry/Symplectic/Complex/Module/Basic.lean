@@ -29,6 +29,9 @@ complex structure off any complex module structure compatible with the real scal
 lemmas say that `ofComplexModule` applied to `complexModule J` returns `J`, and that the module
 structure induced from `ofComplexModule` recovers the original complex module structure.
 
+The correspondence also takes the form of inverse constructions `toComplexAlgHom` and
+`ofComplexAlgHom` between almost complex structures and complex algebra actions.
+
 ## Main declarations
 
 * `TauCeti.AlmostComplexStructure.complexModule`: the `Module ℂ V` with
@@ -94,6 +97,18 @@ def ofComplexAlgHom (f : ℂ →ₐ[ℝ] Module.End ℝ V) : AlmostComplexStruct
 @[simp]
 lemma ofComplexAlgHom_toLinearMap (f : ℂ →ₐ[ℝ] Module.End ℝ V) :
     (ofComplexAlgHom f).toLinearMap = f Complex.I := (rfl)
+
+/-- The almost complex structure recovered from a complex algebra action induces that action. -/
+@[simp]
+lemma toComplexAlgHom_ofComplexAlgHom (f : ℂ →ₐ[ℝ] Module.End ℝ V) :
+    (ofComplexAlgHom f).toComplexAlgHom = f :=
+  Complex.lift.apply_symm_apply f
+
+/-- Recovering the almost complex structure from its induced complex algebra action returns it. -/
+@[simp]
+lemma ofComplexAlgHom_toComplexAlgHom (J : AlmostComplexStructure V) :
+    ofComplexAlgHom J.toComplexAlgHom = J :=
+  toLinearMap_injective (by simp only [ofComplexAlgHom_toLinearMap, toComplexAlgHom_I])
 
 /-- The complex vector space structure on a real module `V` induced by an almost complex
 structure `J`: the scalar `a + b·i` acts as `a • v + b • J v`.

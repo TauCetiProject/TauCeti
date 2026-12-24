@@ -14,6 +14,8 @@ public import TauCeti.RingTheory.IntegralOrder.Star.Order
 A symplectic lattice stable under a full star-order in a rational algebra is also a symplectic
 lattice for every full star-suborder. The adjointness identity extends from the order to the
 whole rational algebra because the order spans it over the rationals.
+An integer symplectic lattice can also be viewed as a lattice for `StarOrder.int`, with
+the same underlying lattice, pairing, dual, and dual index.
 -/
 
 public section

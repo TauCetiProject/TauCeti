@@ -21,6 +21,10 @@ The ambient-space presentation retains the rationalization explicitly:
 `Submodule.rationalizationEquiv` identifies `ℚ ⊗[ℤ] L.lattice` with `V`.
 The action need not be faithful, and the zero lattice is permitted.
 
+Over any commutative rational algebra, `SymplecticOLattice.isBaseChange_lattice` identifies the
+extended rational space as a scalar extension of the integer lattice. The resulting
+`SymplecticOLattice.baseChangeEquiv` preserves the pairing and intertwines the order action.
+
 The dual is constructed from `LinearMap.BilinForm.dualSubmodule`. Adjointness makes
 it an `O`-submodule. It is a full lattice containing the original lattice, with finite
 index, and its natural pairing with the original lattice is perfect over `ℤ`.
@@ -132,6 +136,7 @@ theorem dualIndex_congr {O' : Type*} [Ring O'] [StarRing O'] [Module O' V]
     (hL : M.lattice = L.lattice) (hp : M.pairing = L.pairing) : M.dualIndex = L.dualIndex := by
   rw [dualIndex_def, dualIndex_def, hL]
   congr 1
+  -- Restricting scalars preserves the underlying additive subgroup of each dual.
   change (M.dual.restrictScalars ℤ).toAddSubgroup = (L.dual.restrictScalars ℤ).toAddSubgroup
   rw [dual_restrictScalars, dual_restrictScalars, hL, hp]
 
@@ -260,7 +265,7 @@ theorem pairing_baseChangeEquiv (x y : A ⊗[ℤ] L.lattice) :
 
 /-- The canonical base-change equivalence intertwines the order action. -/
 @[simp]
-theorem baseChangeEquiv_action (a : O) (x : A ⊗[ℤ] L.lattice) :
+theorem baseChangeEquiv_baseChange_toLinearMap (a : O) (x : A ⊗[ℤ] L.lattice) :
     L.baseChangeEquiv A ((DistribSMul.toLinearMap ℤ L.lattice a).baseChange A x) =
       (DistribSMul.toLinearMap ℚ V a).baseChange A (L.baseChangeEquiv A x) := by
   have he : (L.baseChangeEquiv A).toLinearMap ∘ₗ

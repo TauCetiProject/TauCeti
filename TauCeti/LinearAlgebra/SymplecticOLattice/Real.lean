@@ -11,10 +11,9 @@ public import TauCeti.Geometry.Symplectic.AlmostComplex
 /-!
 # Real symplectic spaces of integral symplectic lattices
 
-Extending the ambient rational pairing to the reals gives a symplectic form. The real vector
-space is canonically the real scalar extension of the underlying integer lattice. The comparison
-of scalar extensions via `SymplecticOLattice.baseChangeEquiv` and its compatibility with the
-pairing and order action hold over any commutative rational algebra.
+Extending the ambient rational pairing to the reals gives a symplectic form. This form is
+preserved when restricting to a full star-suborder or equipping an integer symplectic lattice
+with the scalar-order action.
 -/
 
 public section

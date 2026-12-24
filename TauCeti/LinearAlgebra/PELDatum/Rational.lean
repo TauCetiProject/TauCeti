@@ -43,7 +43,8 @@ structure RationalPELDatum (B V : Type*) [Ring B] [StarRing B] [Algebra ℚ B]
   /-- The rational action is faithful. -/
   faithful : FaithfulSMul B V
   /-- Positivity of the involution. -/
-  star_pos : ∀ b : B, b ≠ 0 → 0 < Algebra.semisimpleReducedTrace ℚ B (b * star b)
+  semisimpleReducedTrace_mul_star_pos :
+    ∀ b : B, b ≠ 0 → 0 < Algebra.semisimpleReducedTrace ℚ B (b * star b)
   /-- The rational alternating pairing. -/
   pairing : LinearMap.BilinForm ℚ V
   /-- The rational pairing is alternating. -/
@@ -70,9 +71,10 @@ namespace RationalPELDatum
 variable {B V}
 
 /-- The rational algebra is semisimple by positivity of the involution. -/
-theorem semisimple (D : RationalPELDatum B V) : IsSemisimpleRing B := by
+theorem isSemisimpleRing (D : RationalPELDatum B V) : IsSemisimpleRing B := by
   have := D.finiteAlgebra
-  exact isSemisimpleRing_of_forall_pos_semisimpleReducedTrace_mul_star D.star_pos
+  exact isSemisimpleRing_of_forall_pos_semisimpleReducedTrace_mul_star
+    D.semisimpleReducedTrace_mul_star_pos
 
 /-- For fixed algebra and representation the form and complex action determine the datum. -/
 @[ext]
@@ -96,7 +98,7 @@ def toRational (hf : FaithfulSMul B V) : RationalPELDatum B V where
   finiteAlgebra := O.isOrder.finiteDimensional
   finiteModule := D.finiteDimensional
   faithful := hf
-  star_pos := D.star_pos
+  semisimpleReducedTrace_mul_star_pos := D.semisimpleReducedTrace_mul_star_pos
   pairing := D.lattice.pairing
   isAlt := D.lattice.isAlt
   nondegenerate := D.lattice.nondegenerate

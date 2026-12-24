@@ -21,7 +21,8 @@ integer lattice for each nonzero integer `d`. Its dual consists exactly of vecto
 whose coordinates become integral after multiplication by `d`. In particular the
 principal plane is self-dual (`SymplecticOLattice.dual_plane_one`). This also supplies
 nonprincipal examples without requiring the integral pairing to be perfect: the plane of
-weight `d` has rank two, polarization type `(|d|)` and dual index `d²`.
+weight `d` has rank two, polarization type `(|d|)` and dual index `d²`. Under real scalar
+extension, its pairing becomes the standard real symplectic form rescaled by `d`.
 -/
 
 public section

@@ -45,7 +45,8 @@ The order action is obtained by restriction from `B`, with no faithfulness requi
 structure IntegralPELDatum (O : StarOrder B) (V : Type*) [AddCommGroup V] [Module ℚ V]
     [Module B V] where
   /-- Positivity of the given involution. -/
-  star_pos : ∀ b : B, b ≠ 0 → 0 < Algebra.semisimpleReducedTrace ℚ B (b * star b)
+  semisimpleReducedTrace_mul_star_pos :
+    ∀ b : B, b ≠ 0 → 0 < Algebra.semisimpleReducedTrace ℚ B (b * star b)
   /-- The full symplectic lattice with an adjoint action of the order. -/
   lattice : SymplecticOLattice O V
   /-- The complex structure on the realification. -/
@@ -61,7 +62,8 @@ variable {V : Type*} [AddCommGroup V] [Module ℚ V] [Module B V]
   {O O' : StarOrder B} (D : IntegralPELDatum O V)
 
 /-- Recover the bundled positive involution on the rational algebra. -/
-def positiveInvolution : PositiveInvolution B := PositiveInvolution.ofStarRing D.star_pos
+def positiveInvolution : PositiveInvolution B :=
+  PositiveInvolution.ofStarRing D.semisimpleReducedTrace_mul_star_pos
 
 @[simp]
 theorem positiveInvolution_toStarRing : D.positiveInvolution.toStarRing = ‹StarRing B› := (rfl)
@@ -75,7 +77,8 @@ include D in
 /-- Positivity of the involution on the finite-dimensional algebra implies semisimplicity. -/
 theorem isSemisimpleRing : IsSemisimpleRing B := by
   have := O.isOrder.finiteDimensional
-  exact isSemisimpleRing_of_forall_pos_semisimpleReducedTrace_mul_star D.star_pos
+  exact isSemisimpleRing_of_forall_pos_semisimpleReducedTrace_mul_star
+    D.semisimpleReducedTrace_mul_star_pos
 
 /-- A datum is determined by its lattice and complex structure for the fixed order and action. -/
 @[ext]
@@ -125,7 +128,7 @@ def ofH (hpos : ∀ b : B, b ≠ 0 →
     (hcomm : ∀ b z, Commute (f z) (baseChangeToModuleEnd ℚ ℝ B V b))
     (hadj : ∀ z x y, L.realForm (f z x) y = L.realForm x (f (star z) y))
     (hpositive : ∀ x, x ≠ 0 → 0 < L.realForm x (f Complex.I x)) : IntegralPELDatum O V where
-  star_pos := hpos
+  semisimpleReducedTrace_mul_star_pos := hpos
   lattice := L
   J := AlmostComplexStructure.ofComplexAlgHom f
   commute_J b := by simpa using hcomm b Complex.I
@@ -135,10 +138,8 @@ def ofH (hpos : ∀ b : B, b ≠ 0 →
       simp [J]
     refine (L.realForm.compatible_iff J).mpr ⟨(L.realForm.invariant_iff J).mpr ?_, ?_⟩
     · intro x y
-      have he := hadj Complex.I x (J y)
-      rw [Complex.star_def, Complex.conj_I, map_neg, LinearMap.neg_apply,
-        hj, hj, J.apply_apply, neg_neg] at he
-      exact he
+      simpa only [Complex.star_def, Complex.conj_I, map_neg, LinearMap.neg_apply, hj,
+        J.apply_apply, neg_neg] using hadj Complex.I x (J y)
     · intro x hx
       rw [← hj]
       exact hpositive x hx
@@ -172,20 +173,18 @@ theorem ofH_h (hpos : ∀ b : B, b ≠ 0 →
     (hadj : ∀ z x y, L.realForm (f z x) y = L.realForm x (f (star z) y))
     (hpositive : ∀ x, x ≠ 0 → 0 < L.realForm x (f Complex.I x)) :
     (ofH hpos L f hcomm hadj hpositive).h = f :=
-  Complex.algHom_ext (by simp only [h_I, ofH_J_toLinearMap])
+  AlmostComplexStructure.toComplexAlgHom_ofComplexAlgHom f
 
 /-- Reconstructing the datum from its complex action recovers the original datum. -/
 @[simp]
-theorem ofH_h_self : ofH D.star_pos D.lattice D.h (fun b z => D.h_commute z b)
-    D.h_adjoint D.pos = D := by
-  refine ext ?_ ?_
-  · rfl
-  · apply AlmostComplexStructure.toLinearMap_injective
-    simp only [ofH_J_toLinearMap, h_I]
+theorem ofH_h_self :
+    ofH D.semisimpleReducedTrace_mul_star_pos D.lattice D.h (fun b z => D.h_commute z b)
+      D.h_adjoint D.pos = D :=
+  ext rfl (AlmostComplexStructure.ofComplexAlgHom_toComplexAlgHom D.J)
 
 /-- Restriction to a full star-suborder leaves the pairing and complex structure unchanged. -/
 def ofSubOrder (hO : O' ≤ O) : IntegralPELDatum O' V where
-  star_pos := D.star_pos
+  semisimpleReducedTrace_mul_star_pos := D.semisimpleReducedTrace_mul_star_pos
   lattice := D.lattice.ofSubOrder hO
   J := D.J
   commute_J := D.commute_J
@@ -204,7 +203,7 @@ theorem ofSubOrder_h (hO : O' ≤ O) : (D.ofSubOrder hO).h = D.h := (rfl)
 /-- The zero datum for any full star-order in an algebra with positive involution. -/
 def zero [Subsingleton V] (hpos : ∀ b : B, b ≠ 0 →
     0 < Algebra.semisimpleReducedTrace ℚ B (b * star b)) : IntegralPELDatum O V where
-  star_pos := hpos
+  semisimpleReducedTrace_mul_star_pos := hpos
   lattice := SymplecticOLattice.zero O V
   J := ⟨0, Subsingleton.elim _ _⟩
   commute_J _ := Subsingleton.elim _ _
@@ -232,7 +231,7 @@ variable {W : Type*} [AddCommGroup W] [Module ℚ W]
 compatible complex structure. This includes Siegel data of all polarization types. -/
 def ofInt (L : SymplecticOLattice ℤ W) (J : AlmostComplexStructure (ℝ ⊗[ℚ] W))
     (hJ : L.realForm.Compatible J) : IntegralPELDatum StarOrder.int W where
-  star_pos b hb := by
+  semisimpleReducedTrace_mul_star_pos b hb := by
     simpa [Algebra.trace_self_apply] using mul_self_pos.2 hb
   lattice := L.ofInt
   J := J
