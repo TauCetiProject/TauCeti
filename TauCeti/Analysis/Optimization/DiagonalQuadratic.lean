@@ -20,8 +20,9 @@ import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 The diagonal quadratic `x ↦ ∑ i, d i * x i ^ 2 / 2` on `EuclideanSpace ℝ ι` is the function
 `TauCeti.diagonalQuadratic d` of the coordinates of `x`. Its gradient at `x` has coordinates
 `d i * x i`, so gradient descent with step size `η` multiplies the coordinate `i` by `1 - η * d i`
-at each step. It is `μ`-strongly convex when every `d i ≥ μ`, and `K`-smooth when every
-`|d i| ≤ K`. These functions are the standard test problems for the rates of first-order methods.
+at each step, and the step is `c`-Lipschitz exactly when every `|1 - η * d i| ≤ c`. It is
+`μ`-strongly convex when every `d i ≥ μ`, and `K`-smooth when every `|d i| ≤ K`. These functions
+are the standard test problems for the rates of first-order methods.
 
 ## Main definitions
 
@@ -31,6 +32,9 @@ at each step. It is `μ`-strongly convex when every `d i ≥ μ`, and `K`-smooth
 ## Main results
 
 * `TauCeti.hasGradientAt_euclideanDiagonalQuadratic`: its gradient.
+* `TauCeti.lipschitzWith_gradientStep_euclideanDiagonalQuadratic_iff`: the gradient step is
+  `c`-Lipschitz exactly when `|1 - η * d i| ≤ c` for every `i`, so the largest of these factors is
+  its exact Lipschitz constant.
 * `TauCeti.gradientDescent_euclideanDiagonalQuadratic`: the iterates of gradient descent on it.
 * `TauCeti.strongConvexOn_euclideanDiagonalQuadratic`: its strong convexity.
 * `TauCeti.lipschitzSmoothWith_euclideanDiagonalQuadratic`: its smoothness.
@@ -87,6 +91,22 @@ theorem gradientStep_euclideanDiagonalQuadratic (d : ι → ℝ) (η : ℝ) (x :
   ext i
   simp
   ring
+
+/-- A gradient step of size `η` on `euclideanDiagonalQuadratic d` is `c`-Lipschitz exactly when
+every coordinate factor `|1 - η * d i|` is at most `c`. So its smallest Lipschitz constant is the
+largest of these factors. -/
+theorem lipschitzWith_gradientStep_euclideanDiagonalQuadratic_iff {d : ι → ℝ} {η : ℝ} {c : ℝ≥0} :
+    LipschitzWith c (gradientStep (euclideanDiagonalQuadratic d) η) ↔
+      ∀ i, |1 - η * d i| ≤ c := by
+  classical
+  refine ⟨fun h i ↦ ?_, fun h ↦ lipschitzWith_iff_norm_sub_le.2 fun x y ↦ ?_⟩
+  · have hle := (PiLp.norm_apply_le _ i).trans
+      (h.norm_sub_le (EuclideanSpace.single i (1 : ℝ)) 0)
+    simpa [gradientStep_euclideanDiagonalQuadratic] using hle
+  · rw [gradientStep_euclideanDiagonalQuadratic, gradientStep_euclideanDiagonalQuadratic]
+    refine PiLp.norm_le_mul_of_forall_norm_le_mul fun i ↦ ?_
+    simp only [PiLp.sub_apply, ← mul_sub, norm_mul, Real.norm_eq_abs]
+    exact mul_le_mul_of_nonneg_right (h i) (abs_nonneg _)
 
 /-- The iterates of gradient descent with step size `η` on `euclideanDiagonalQuadratic d`. -/
 theorem gradientDescent_euclideanDiagonalQuadratic (d : ι → ℝ) (η : ℝ) (x₀ : EuclideanSpace ℝ ι)
