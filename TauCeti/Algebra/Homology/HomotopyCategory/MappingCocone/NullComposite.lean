@@ -20,7 +20,10 @@ with the differential `(x, e, t) ↦ (d x, -a x - d e, h x + b e + d t)`.
 
 Hence, in an abelian category, `c` is a quasi-isomorphism exactly when `l` is. For a sequence
 `X ⟶ E ⟶ T` with a chosen null-homotopy of the composite, this says that `T` is the homotopy
-cofibre of `a` exactly when `X` is the homotopy fibre of `b`, up to quasi-isomorphism.
+cofibre of `a` exactly when `X` is the homotopy fibre of `b`, up to quasi-isomorphism. In the two
+extreme cases, `c` is the identity for the standard null-homotopy of `X ⟶ E ⟶ mappingCone a`
+(`CochainComplex.mappingCone.desc_inl_inr`), and `l` is the identity for that of
+`mappingCocone b ⟶ E ⟶ T` (`CochainComplex.mappingCocone.lift_fst_snd`).
 
 ## Main definitions and results
 
@@ -32,9 +35,6 @@ cofibre of `a` exactly when `X` is the homotopy fibre of `b`, up to quasi-isomor
 * `CochainComplex.mappingCocone.quasiIso_desc_iff_quasiIso_lift`: in an abelian category, the
   morphism from the mapping cone is a quasi-isomorphism exactly when the morphism to the mapping
   cocone is.
-* `CochainComplex.mappingCone.desc_inl_inr` and `CochainComplex.mappingCocone.lift_fst_snd`: the
-  morphism `c` is the identity for the standard null-homotopy of `X ⟶ E ⟶ mappingCone a`, and the
-  morphism `l` is the identity for that of `mappingCocone b ⟶ E ⟶ T`.
 
 ## References
 
@@ -52,22 +52,7 @@ open HomComplex
 
 variable {C : Type*} [Category* C] [Preadditive C]
 
-/-- The morphism from the mapping cone of `φ` given by the standard null-homotopy
-`mappingCone.inl φ` of `φ ≫ mappingCone.inr φ` is the identity. -/
-@[simp]
-lemma mappingCone.desc_inl_inr {K L : CochainComplex C ℤ} (φ : K ⟶ L) [HasHomotopyCofiber φ] :
-    mappingCone.desc φ (mappingCone.inl φ) (mappingCone.inr φ) (mappingCone.δ_inl φ) = 𝟙 _ := by
-  ext n
-  apply mappingCone.ext_from φ (n + 1) n rfl <;> simp
-
 namespace mappingCocone
-
-/-- The morphism to the mapping cocone of `φ` given by its two projections is the identity. -/
-@[simp]
-lemma lift_fst_snd {K L : CochainComplex C ℤ} (φ : K ⟶ L) [HasHomotopyCofiber φ] :
-    lift φ (fst φ) (snd φ) (by simp) = 𝟙 _ := by
-  ext n
-  apply ext_to φ n (n + -1) rfl <;> simp
 
 section
 
