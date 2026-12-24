@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import Mathlib.MeasureTheory.Measure.WithDensity
+import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 
 /-!
 # Scalar multiplication as a change of measure in Lᵖ
@@ -14,7 +15,8 @@ public import Mathlib.MeasureTheory.Measure.WithDensity
 For a finite exponent, multiplying a function by a measurable scalar coefficient
 is equivalent in Lᵖ seminorm to weighting the measure by the coefficient's extended norm
 to that exponent. This permits approximation in weighted spaces without dividing
-by a coefficient, including on its zero set.
+by a coefficient, including on its zero set. For a weight with values in `ℝ≥0∞`, the
+`p`-th power of the weighted seminorm is the integral of `‖f‖ₑ ^ p * w`.
 -/
 
 public section
@@ -46,5 +48,16 @@ theorem eLpNorm_smul_eq_eLpNorm_withDensity {w : α → 𝕜} {f : α → ε}
   apply lintegral_congr
   intro x
   simp [eNorm_smul, ENNReal.mul_rpow_of_nonneg _ _ ENNReal.toReal_nonneg]
+
+/-- For `0 < r < ∞` and an a.e.-measurable weight `w`, the integral of `‖f‖ₑ ^ r * w` is the `r`-th
+power of the `Lʳ` seminorm of the a.e. strongly measurable function `f` for `μ.withDensity w`. -/
+theorem lintegral_rpow_enorm_mul_eq_eLpNorm_withDensity_rpow {w : α → ℝ≥0∞} {f : α → ε} {r : ℝ}
+    (hw : AEMeasurable w μ) (hf : AEStronglyMeasurable f (μ.withDensity w)) (hr : 0 < r) :
+    ∫⁻ x, ‖f x‖ₑ ^ r * w x ∂μ = eLpNorm f (.ofReal r) (μ.withDensity w) ^ r := by
+  have h := lintegral_rpow_enorm_eq_eLpNorm_rpow (ENNReal.ofReal_pos.2 hr).ne'
+    ENNReal.ofReal_ne_top hf
+  rw [ENNReal.toReal_ofReal hr.le] at h
+  rw [← h, lintegral_withDensity_eq_lintegral_mul₀' hw (hf.eNorm.pow_const r)]
+  exact lintegral_congr fun x ↦ mul_comm _ _
 
 end MeasureTheory
