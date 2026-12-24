@@ -13,7 +13,7 @@ import TauCeti.Data.Int.Interval
 import TauCeti.NumberTheory.Height.Comparison
 
 /-!
-# Counting algebraic numbers of bounded naive height or house
+# Counting algebraic numbers and points of bounded height
 
 An algebraic number of degree at most `d` and naive height at most `B` is a root of an integer
 polynomial of degree at most `d` whose coefficients have absolute value at most `B`. There are at
@@ -28,12 +28,12 @@ These statements hold in an arbitrary field of characteristic zero, for instance
 closure of `ℚ`; no complex embedding of the ambient field is needed.
 
 In a number field `K` of degree `n` the naive height of `x` is at most `2ⁿ` times the relative
-height `Height.mulHeight₁ x`, so the elements, and the tuples of elements, of bounded relative
-height are counted too. For tuples the height is the affine height
-`Height.mulHeightAff a = ∏_v max(1, |a₁|_v, …, |a_d|_v)`, with the absolute values normalised for
-the product formula, and not the projective one, which is invariant under scaling. The number of
-`a ∈ K^d` of affine height at most `R` is at most `C R^N`
-(`TauCeti.exists_ncard_setOf_mulHeightAff_le`).
+height `Height.mulHeight₁ x` (`TauCeti.naiveHeight_le_two_pow_finrank_mul_mulHeight₁`), so the
+elements, and the tuples of elements, of bounded relative height are counted too. For tuples the
+height is the affine height `Height.mulHeightAff a = ∏_v max(1, |a₁|_v, …, |a_d|_v)`, with the
+absolute values normalised for the product formula, and not the projective one, which is invariant
+under scaling. The number of `a ∈ K^d` of affine height at most `R` is at most `C R^N` for `R ≥ 1`,
+with `C` and `N` depending only on `K` and `d` (`TauCeti.exists_ncard_setOf_mulHeightAff_le`).
 
 ## Main results
 
@@ -49,7 +49,7 @@ the product formula, and not the projective one, which is invariant under scalin
   field of degree `n` form a finite set with at most `n (2⌊2ⁿ R⌋ + 1)^(n + 1)` elements.
 * `TauCeti.finite_setOf_mulHeightAff_le`: the `d`-tuples of affine height at most `R` form a finite
   set with at most the `d`-th power of that number of elements.
-* `TauCeti.exists_ncard_setOf_mulHeightAff_le`: the resulting polynomial bound.
+* `TauCeti.exists_ncard_setOf_mulHeightAff_le`: the resulting polynomial bound for `R ≥ 1`.
 
 ## References
 
@@ -59,7 +59,7 @@ the product formula, and not the projective one, which is invariant under scalin
 
 public section
 
-open Height Module NumberField Polynomial
+open Height Module Polynomial
 
 namespace TauCeti
 
@@ -161,21 +161,8 @@ theorem finite_setOf_isIntegral_house_le (d : ℕ) (C : ℝ) :
 
 section NumberField
 
-variable {K : Type*} [Field K] [NumberField K]
+variable (K : Type*) [Field K] [NumberField K]
 
-/-- In a number field of degree `n`, the naive height of `x` is at most `2ⁿ` times the relative
-height of `x`. -/
-theorem naiveHeight_le_two_pow_finrank_mul_mulHeight₁ (x : K) :
-    naiveHeight x ≤ 2 ^ finrank ℚ K * mulHeight₁ x := by
-  have hd : (minpoly ℚ x).natDegree ≤ finrank ℚ K := minpoly.natDegree_le x
-  have hH : absMulHeight₁ x ^ finrank ℚ K = mulHeight₁ x := by
-    rw [absMulHeight₁_eq_rpow, Real.rpow_inv_natCast_pow (mulHeight₁_nonneg x) finrank_pos.ne']
-  rw [← hH]
-  refine (naiveHeight_le_two_pow_mul_absMulHeight₁_pow x).trans (mul_le_mul
-    (pow_le_pow_right₀ one_le_two hd) (pow_le_pow_right₀ (one_le_absMulHeight₁ x) hd)
-    (pow_nonneg (zero_le_one.trans (one_le_absMulHeight₁ x)) _) (by positivity))
-
-variable (K) in
 /-- **Elements of bounded relative height, with a count.** In a number field of degree `n`, the
 elements of relative height at most `R` form a finite set with at most
 `n (2⌊2ⁿ R⌋ + 1)^(n + 1)` elements. -/
@@ -192,7 +179,7 @@ theorem finite_setOf_mulHeight₁_le (R : ℝ) :
         (mul_le_mul_of_nonneg_left hx (by positivity))⟩
   exact ⟨hfin.subset hsub, (Set.ncard_le_ncard hsub hfin).trans hcard⟩
 
-variable (K) (ι : Type*) [Fintype ι]
+variable (ι : Type*) [Fintype ι]
 
 /-- **Points of bounded affine height, with a count.** In a number field `K` of degree `n`, the
 tuples in `K^ι` of affine height at most `R` form a finite set with at most
