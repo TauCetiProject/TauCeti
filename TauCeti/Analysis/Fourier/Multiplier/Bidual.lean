@@ -6,11 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Fourier.Multiplier.Duality
-public import TauCeti.Analysis.Fourier.Multiplier.Norm
+public import TauCeti.Analysis.Fourier.Multiplier.Embedding
 import TauCeti.Analysis.Fourier.Multiplier.AffineChangeOfVariables
 import TauCeti.Analysis.Normed.Module.Dual.Functoriality
-import TauCeti.Analysis.Normed.Operator.Basic
-import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 
 /-!
 # Duality of Fourier multiplier norms
@@ -22,8 +20,14 @@ the scalar multiplier norms on a Banach space and its dual.
 
 The full-core adjoint estimate is `eLpNorm_fourierInv_precomp_le`. For the reverse inequality,
 the multiplier associated with the second adjoint restricts to the original multiplier on the
-canonical bidual images. The bidual inclusions are isometries, so this restriction preserves
-the bound. This restriction also works independently of duality, at every exponent.
+canonical bidual images. The bidual inclusions intertwine a symbol with its second adjoint,
+and the inclusion of the target is an isometry, so this restriction preserves the bound
+(`TauCeti.FourierMultiplierBound.of_comp_eq_linearIsometry_comp`). This restriction also works
+independently of duality, at every exponent.
+
+Consequently, if `Y` embeds isometrically into the strong dual of `X`, the scalar multiplier norm
+of a symbol on `Y` at the conjugate exponent is at most its norm on `X`
+(`TauCeti.fourierMultiplierNorm_smul_id_le_of_linearIsometry_strongDual`).
 
 ## References
 
@@ -55,41 +59,12 @@ theorem FourierMultiplierBound.of_precomp_precomp
         (ContinuousLinearMap.precomp ℂ (m ξ) : StrongDual ℂ Y →L[ℂ] StrongDual ℂ X) :
           StrongDual ℂ (StrongDual ℂ X) →L[ℂ] StrongDual ℂ (StrongDual ℂ Y))) C) :
     FourierMultiplierBound p m C := by
-  let JX : X →ₗᵢ[ℂ] StrongDual ℂ (StrongDual ℂ X) := NormedSpace.inclusionInDoubleDualLi ℂ
-  let JY : Y →ₗᵢ[ℂ] StrongDual ℂ (StrongDual ℂ Y) := NormedSpace.inclusionInDoubleDualLi ℂ
-  have hnat (ξ : V) (x : X) :
-      ContinuousLinearMap.precomp ℂ (ContinuousLinearMap.precomp ℂ (m ξ)) (JX x) =
-        JY (m ξ x) :=
-    precomp_precomp_inclusionInDoubleDual (m ξ) x
-  have hm : IsFourierSymbol volume m := by
-    obtain ⟨B, hB⟩ := (isFourierSymbol_iff.mp h.isFourierSymbol).1
-    refine isFourierSymbol_iff.mpr ⟨⟨B, ?_⟩, fun x ↦ ?_⟩
-    · simpa only [norm_precomp] using hB
-    · apply JY.isometry.isEmbedding.aestronglyMeasurable_comp_iff.mp
-      simpa only [hnat] using (isFourierSymbol_iff.mp h.isFourierSymbol).2 (JX x)
-  refine ⟨hm, fun {a} ha hap ↦ ?_⟩
-  have hain : Integrable (fun ξ ↦ JX (a ξ)) := by
-    simpa only [LinearIsometry.coe_toContinuousLinearMap] using
-      ContinuousLinearMap.integrable_comp (E := StrongDual ℂ (StrongDual ℂ X))
-        (𝕜 := ℂ) (𝕜' := ℂ) JX.toContinuousLinearMap ha
-  have hapin : MemLp (fun x ↦ JX (𝓕⁻ a x)) p volume :=
-    hap.congr_norm (F := StrongDual ℂ (StrongDual ℂ X))
-      (JX.continuous.comp_aestronglyMeasurable hap.aestronglyMeasurable)
-      (.of_forall fun x ↦ (JX.norm_map (𝓕⁻ a x)).symm)
-  have hFi : 𝓕⁻ (fun ξ ↦ JX (a ξ)) = fun x ↦ JX (𝓕⁻ a x) :=
-    funext (ContinuousLinearMap.fourierInv_comp (F := StrongDual ℂ (StrongDual ℂ X))
-      JX.toContinuousLinearMap ha)
-  have hFo : 𝓕⁻ (fun ξ ↦
-      ContinuousLinearMap.precomp ℂ (ContinuousLinearMap.precomp ℂ (m ξ)) (JX (a ξ))) =
-      fun x ↦ JY (𝓕⁻ (fun ξ ↦ m ξ (a ξ)) x) := by
-    simp_rw [hnat]
-    exact funext (ContinuousLinearMap.fourierInv_comp (F := StrongDual ℂ (StrongDual ℂ Y))
-      JY.toContinuousLinearMap (hm.integrable_apply ha))
-  obtain ⟨hout, hbound⟩ := h.memLp_and_eLpNorm_le hain (hFi.symm ▸ hapin)
-  rw [hFo] at hout hbound
-  rw [hFi, JX.eLpNorm_comp, JY.eLpNorm_comp] at hbound
-  exact ⟨hout.of_comp_antilipschitzWith JY.isometry.uniformContinuous
-    JY.isometry.antilipschitzWith JY.map_zero, hbound⟩
+  refine (h.of_comp_eq_linearIsometry_comp (NormedSpace.inclusionInDoubleDual ℂ X)
+    (NormedSpace.inclusionInDoubleDualLi ℂ) (.of_forall fun ξ ↦ ?_)).mono ?_
+  · ext1 x
+    exact precomp_precomp_inclusionInDoubleDual (m ξ) x
+  · exact mul_le_of_le_one_right C.coe_nonneg
+      (mod_cast NormedSpace.inclusionInDoubleDual_norm_le ℂ X)
 
 /-- The reflected adjoint symbol inherits the same multiplier bound at the conjugate finite
 exponent. Operator-norm Bochner measurability suffices without reflexivity. -/
@@ -164,5 +139,32 @@ theorem fourierMultiplierNorm_scalar_dual [Fact (1 ≤ p)] [Fact (1 ≤ q)] [q.H
   rw [hadj] at h
   exact (fourierMultiplierNorm_comp_neg (p := q)
     (fun ξ ↦ s ξ • ContinuousLinearMap.id ℂ (StrongDual ℂ X))).symm.trans h
+
+/-- **Scalar multipliers on a space embedded in a dual.** If `Y` embeds isometrically into the
+strong dual of `X`, the scalar Fourier multiplier norm of `s` on `Y` at the conjugate finite
+exponent `q` is at most its norm on `X` at `p`. -/
+theorem fourierMultiplierNorm_smul_id_le_of_linearIsometry_strongDual [q.HolderConjugate p]
+    (J : Y →ₗᵢ[ℂ] StrongDual ℂ X) (s : V → ℂ) (hp : p ≠ ∞) (hq : q ≠ ∞) :
+    fourierMultiplierNorm q (fun ξ ↦ s ξ • ContinuousLinearMap.id ℂ Y) ≤
+      fourierMultiplierNorm p (fun ξ ↦ s ξ • ContinuousLinearMap.id ℂ X) := by
+  have : Fact (1 ≤ p) := ⟨ENNReal.HolderConjugate.one_le p q⟩
+  have : Fact (1 ≤ q) := ⟨ENNReal.HolderConjugate.one_le q p⟩
+  rcases subsingleton_or_nontrivial X with hX | hX
+  · -- On the zero space the dual and `Y` are zero, so the symbol on `Y` vanishes.
+    have : Subsingleton Y := J.injective.subsingleton
+    have h0 : (fun ξ ↦ s ξ • ContinuousLinearMap.id ℂ Y) = 0 := Subsingleton.elim _ _
+    rw [h0, fourierMultiplierNorm_zero]
+    exact zero_le
+  rcases eq_top_or_lt_top (fourierMultiplierNorm p
+    (fun ξ ↦ s ξ • ContinuousLinearMap.id ℂ X)) with htop | hlt
+  · rw [htop]
+    exact le_top
+  -- A finite norm on a nonzero fibre forces the scalar symbol to be measurable.
+  obtain ⟨C, hC⟩ := fourierMultiplierNorm_ne_top_iff.mp hlt.ne
+  have hs : AEStronglyMeasurable s := by
+    simpa only [FunLike.coe_smul, Pi.smul_apply, ContinuousLinearMap.id_apply, smul_eq_mul,
+      mul_one] using (isFourierSymbol_iff.mp (hC.isFourierSymbol.smul_id (Y := ℂ))).2 1
+  exact (fourierMultiplierNorm_smul_id_le_of_linearIsometry J s).trans
+    (fourierMultiplierNorm_scalar_dual hs hp hq).le
 
 end TauCeti
