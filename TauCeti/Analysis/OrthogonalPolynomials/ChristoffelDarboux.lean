@@ -249,7 +249,7 @@ positive, since `p_0` is a nonzero constant. -/
 theorem cdKernel_self_pos [IsFiniteMeasure μ] (hμ : μ ≠ 0) (hp : IsOrthogonal μ p) (n : ℕ)
     (x : ℝ) : 0 < cdKernel μ p n x x := by
   let : NeZero μ := ⟨hμ⟩
-  have hC := eq_C_of_natDegree_eq_zero (hp.natDegree_eq 0)
+  have hC := hp.eq_C_leadingCoeff_zero
   have h0 : (p 0).eval x ≠ 0 := by
     rw [hC, eval_C]
     exact fun h ↦ hp.ne_zero 0 (by rw [hC, h, C_0])

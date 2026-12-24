@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.MilnorK.SerreAlgebra
-public import TauCeti.RingTheory.Valuation.Discrete.TameSymbol
+public import TauCeti.RingTheory.Valuation.Discrete.TameSymbol.Basic
 import TauCeti.Algebra.Ring.Parity
 import TauCeti.Algebra.Ring.Units
 
