@@ -110,9 +110,7 @@ theorem hasCoeffNormProductGE_add_of_bijective (hp2 : p ≠ 2) {S : Set ℕ} (h1
   have hp1 : (1 : ℝ) ≤ p := mod_cast (Fact.out : p.Prime).one_lt.le
   refine Real.rpow_le_rpow_of_exponent_le hp1 ?_
   have hsum : ((∑ i : (univ : Finset Φ), j i : ℕ) : ℝ) = ∑ τ, (j τ : ℝ) := by
-    rw [Finset.sum_coe_sort univ (fun τ ↦ j τ)]
-    push_cast
-    rfl
+    exact_mod_cast Finset.sum_coe_sort univ (fun τ ↦ (j τ : ℝ))
   rw [hsum]
   linarith
 
