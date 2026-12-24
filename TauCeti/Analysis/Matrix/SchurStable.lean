@@ -5,14 +5,18 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.Normed.Algebra.Spectrum
 public import Mathlib.Topology.Algebra.TopologicallyNilpotent
 public import Mathlib.Topology.Instances.Matrix
+import Mathlib.FieldTheory.IsAlgClosed.Spectrum
 import Mathlib.LinearAlgebra.Eigenspace.Minpoly
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
 import TauCeti.Analysis.Matrix.SpectralPower
+import TauCeti.Analysis.Normed.Algebra.GelfandRadius
 import TauCeti.Analysis.Normed.Algebra.Spectrum
+import TauCeti.LinearAlgebra.Matrix.OfReal
 
 /-!
 # Schur stability of real matrices
@@ -23,6 +27,13 @@ Its spectrum over `ℂ` is finite, so this is equivalent to a spectral radius be
 By `Matrix.isSchurStable_iff_isTopologicallyNilpotent`, it is also equivalent to convergence
 of the powers of the matrix to zero.
 Transposition preserves Schur stability (`Matrix.isSchurStable_transpose`).
+
+A Schur stable matrix `A` has `1 - A` invertible (`Matrix.IsSchurStable.isUnit_one_sub`), and in
+the `L²` operator norm its powers decay geometrically
+(`Matrix.IsSchurStable.exists_norm_pow_le_mul_pow`). For a real `η`, the step matrix `1 - η • A`
+is Schur stable exactly when `‖1 - η μ‖ < 1` for every complex eigenvalue `μ` of `A`
+(`Matrix.isSchurStable_one_sub_smul_iff`); when it is, `A` is invertible
+(`Matrix.isUnit_of_isSchurStable_one_sub_smul`).
 
 ## References
 
@@ -76,5 +87,48 @@ theorem isSchurStable_iff_isTopologicallyNilpotent :
 theorem IsSchurStable.isTopologicallyNilpotent (hA : A.IsSchurStable) :
     IsTopologicallyNilpotent A :=
   isSchurStable_iff_isTopologicallyNilpotent.mp hA
+
+/-- One is not an eigenvalue of a Schur stable matrix, so `1 - A` is invertible. -/
+theorem IsSchurStable.isUnit_one_sub (hA : A.IsSchurStable) : IsUnit (1 - A) := by
+  have h1 : (1 : ℂ) ∉ spectrum ℂ (A.map (algebraMap ℝ ℂ)) := fun h ↦ by
+    simpa using hA.norm_lt_one h
+  rw [spectrum.notMem_iff, map_one] at h1
+  rw [← isUnit_map_ofReal_iff]
+  simpa [Matrix.map_sub, Complex.coe_algebraMap] using h1
+
+/-- If the step matrix `1 - η • A` is Schur stable, then `A` is invertible: `η • A` is
+`1 - (1 - η • A)`. -/
+theorem isUnit_of_isSchurStable_one_sub_smul {η : ℝ} (h : (1 - η • A).IsSchurStable) :
+    IsUnit A := by
+  have hu := h.isUnit_one_sub
+  rw [sub_sub_cancel, isUnit_iff_isUnit_det, det_smul] at hu
+  exact (isUnit_iff_isUnit_det A).mpr (isUnit_of_mul_isUnit_right hu)
+
+/-- For a real `η`, the step matrix `1 - η • A` is Schur stable exactly when `‖1 - η μ‖ < 1` for
+every complex eigenvalue `μ` of `A`: the complex eigenvalues of `1 - η • A` are the numbers
+`1 - η μ`. -/
+theorem isSchurStable_one_sub_smul_iff {η : ℝ} :
+    (1 - η • A).IsSchurStable ↔
+      ∀ μ ∈ spectrum ℂ (A.map (algebraMap ℝ ℂ)), ‖1 - (η : ℂ) * μ‖ < 1 := by
+  rcases isEmpty_or_nonempty n with hn | hn
+  · simp [isSchurStable_iff, spectrum.of_subsingleton]
+  have hmap : (1 - η • A).map (algebraMap ℝ ℂ) =
+      algebraMap ℂ (Matrix n n ℂ) 1 - (η : ℂ) • A.map (algebraMap ℝ ℂ) := by
+    ext i j
+    rcases eq_or_ne i j with rfl | hij <;> simp [*]
+  rw [isSchurStable_iff, hmap, ← spectrum.singleton_sub_eq,
+    spectrum.smul_eq_smul _ _ (spectrum.nonempty_of_isAlgClosed_of_finiteDimensional ℂ _)]
+  simp [Set.mem_smul_set]
+
+open scoped Matrix.Norms.L2Operator in
+/-- In the `L²` operator norm, the powers of a Schur stable matrix decay geometrically: there are
+`C > 0` and `0 ≤ r < 1` with `‖A ^ k‖ ≤ C * r ^ k` for every `k`. -/
+theorem IsSchurStable.exists_norm_pow_le_mul_pow (hA : A.IsSchurStable) :
+    ∃ C > 0, ∃ r, 0 ≤ r ∧ r < 1 ∧ ∀ k : ℕ, ‖A ^ k‖ ≤ C * r ^ k := by
+  have hg : gelfandRadius A < 1 :=
+    TauCeti.isTopologicallyNilpotent_iff_gelfandRadius_lt_one.mp hA.isTopologicallyNilpotent
+  obtain ⟨C, hC, hb⟩ :=
+    norm_pow_le_mul_pow_of_gelfandRadius_lt A (r := (gelfandRadius A + 1) / 2) (by linarith)
+  exact ⟨C, hC, _, by linarith [gelfandRadius_nonneg A], by linarith, hb⟩
 
 end Matrix
