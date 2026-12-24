@@ -5,8 +5,8 @@ Authors: Codex
 -/
 module
 
-public import TauCeti.NumberTheory.ModularForms.Terry.ParabolicFundamentalModes.Comparison
-public import TauCeti.NumberTheory.ModularForms.Terry.ParabolicFundamentalModes.Scalar
+public import TauCeti.NumberTheory.ModularForms.ParabolicFundamentalModes.Comparison
+public import TauCeti.NumberTheory.ModularForms.ParabolicFundamentalModes.Scalar
 
 /-!
 # Normalized parabolic fundamental modes

@@ -31,11 +31,15 @@ import TauCeti.MeasureTheory.Integral.Average.ChangeOfVariables
 import TauCeti.MeasureTheory.Integral.Lebesgue.Basic
 
 /-!
-# Lower integrals of a real power, and the layer cake formula in `ℝ≥0∞`
+# Primitives and lower integrals of real powers, and the layer cake formula
 
 This file collects the two lower integrals of `t ↦ t ^ s` on a half-line that the real
 interpolation method needs, and uses them to transport Mathlib's layer cake formula from
 real-valued to `ℝ≥0∞`-valued functions.
+
+The height-one primitive `TauCeti.resonantPowerPrimitive` integrates `t ^ s` on positive
+heights. It is logarithmic at exponent `-1` and a normalized power at every other exponent.
+`TauCeti.integral_rpow_one_eq_resonantPowerPrimitive` gives the interval-integral formula.
 
 For `-1 < s` the function `t ↦ t ^ s` is integrable near `0` and not integrable near `∞`, and the
 two computations below are the two halves of that dichotomy:
@@ -82,6 +86,9 @@ leaving the Sobolev space.
 
 ## Main declarations
 
+* `TauCeti.resonantPowerPrimitive`: the power or logarithmic primitive vanishing at height one.
+* `TauCeti.integral_rpow_one_eq_resonantPowerPrimitive`: the integral from height one to a
+  positive height equals that primitive.
 * `TauCeti.lintegral_ofReal_rpow_Ioo`: `∫⁻ t in (0, a), t ^ s = a ^ (s + 1) / (s + 1)` for
   `-1 < s` and `0 ≤ a`.
 * `TauCeti.lintegral_ofReal_rpow_Ioo_eq_top`: `∫⁻ t in (0, a), t ^ s = ∞` for `s ≤ -1` and

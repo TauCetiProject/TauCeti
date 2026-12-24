@@ -5,7 +5,7 @@ Authors: Codex
 -/
 module
 
-public import TauCeti.NumberTheory.ModularForms.Terry.ParabolicFundamentalModes.Core
+public import TauCeti.NumberTheory.ModularForms.ParabolicFundamentalModes.Core
 public import TauCeti.Analysis.SpecialFunctions.Pow.Integral
 import TauCeti.Analysis.SpecialFunctions.Gamma.IntegralComplexRate
 
@@ -36,14 +36,6 @@ namespace TauCeti
 namespace ParabolicFundamentalModes
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
-
-/-- The scalar integrand for the one-dimensional modes. -/
-def scalarKernel (k : ℝ) (β : ℂ) (y : ℝ) : ℂ :=
-  y ^ (-k) • Complex.exp ((4 * Real.pi * y) * β)
-
-/-- The scalar kernel is the power weight times the scalar exponential. -/
-theorem scalarKernel_def (k : ℝ) (β : ℂ) (y : ℝ) :
-    scalarKernel k β y = y ^ (-k) • Complex.exp ((4 * Real.pi * y) * β) := (rfl)
 
 /-- The scalar height-one primitive. -/
 def scalarJAtOne (k : ℝ) (β : ℂ) (y : ℝ) : ℂ :=
@@ -85,7 +77,7 @@ theorem integrableOn_scalarKernel {k : ℝ} {β : ℂ} (hβ : β.re < 0)
     simpa using mul_neg_of_pos_of_neg (mul_pos (by norm_num) Real.pi_pos) hβ
   refine (Complex.integrableOn_cpow_mul_exp_neg_mul_Ioi_of_pos ((-k : ℝ) : ℂ) hz hy).congr ?_
   filter_upwards [ae_restrict_mem measurableSet_Ioi] with t ht
-  rw [← Complex.ofReal_cpow (hy.trans ht).le, scalarKernel, Complex.real_smul]
+  rw [← Complex.ofReal_cpow (hy.trans ht).le, scalarKernel_def, Complex.real_smul]
   congr 1
   push_cast
   ring_nf
@@ -96,7 +88,7 @@ theorem scalarJAtOne_zero (k : ℝ) {y : ℝ} (hy : 0 < y) :
     scalarJAtOne k 0 y = resonantPowerPrimitive (-k) y := by
   have hkernel : scalarKernel k 0 = fun t : ℝ ↦ ((t ^ (-k) : ℝ) : ℂ) := by
     funext t
-    simp [scalarKernel, Complex.real_smul]
+    simp [scalarKernel_def, Complex.real_smul]
   rw [scalarJAtOne, hkernel, intervalIntegral.integral_ofReal,
     integral_rpow_one_eq_resonantPowerPrimitive _ hy]
 
@@ -121,7 +113,7 @@ theorem scalarKAtOne_one_zero {y : ℝ} (hy : 0 < y) :
 private theorem scalarKernel_zero_eq (β : ℂ) :
     scalarKernel 0 β = fun t : ℝ ↦ Complex.exp (((4 * Real.pi : ℝ) : ℂ) * β * t) := by
   funext t
-  simp only [scalarKernel, neg_zero, Real.rpow_zero, one_smul]
+  simp only [scalarKernel_def, neg_zero, Real.rpow_zero, one_smul]
   congr 1
   push_cast
   ring
@@ -144,17 +136,6 @@ theorem scalarKAtTop_zero {β : ℂ} (hβ : β.re < 0) (y : ℝ) :
         (((4 * Real.pi : ℝ) : ℂ) * β) := by
   rw [scalarKAtTop, scalarJAtTop_zero hβ, ← mul_div_assoc, ← Complex.exp_add]
   congr 2
-  push_cast
-  ring
-
-private theorem modeExp_zero_right {ell : ℕ} (hell : 0 < ell) (β : ℂ) (c y : ℝ) :
-    modeExp β (0 : Block ι) ell c y = Complex.exp (β * (c * y)) • (1 : Block ι) := by
-  rw [modeExp_def, blockExp_def, Matrix.expSeries_zero_left hell]
-
-private theorem kernel_zero_right {ell : ℕ} (hell : 0 < ell) (k : ℝ) (β : ℂ) (t : ℝ) :
-    kernel k β (0 : Block ι) ell t = scalarKernel k β t • (1 : Block ι) := by
-  rw [kernel_def, modeExp_zero_right hell, scalarKernel, smul_assoc]
-  congr 3
   push_cast
   ring
 
@@ -184,54 +165,18 @@ theorem KAtTop_zero_eq_smul_one {ell : ℕ} (hell : 0 < ell) (k : ℝ) (β : ℂ
   push_cast
   ring
 
-/-- The coefficient primitive `resonantPowerPrimitive (m - k)` of the `m`-th nilpotent term at
-weight `k`. -/
-def nilpotentPowerPrimitive (k : ℝ) (m : ℕ) (y : ℝ) : ℝ :=
-  resonantPowerPrimitive (m - k) y
-
-theorem nilpotentPowerPrimitive_def (k : ℝ) (m : ℕ) (y : ℝ) :
-    nilpotentPowerPrimitive k m y = resonantPowerPrimitive (m - k) y := (rfl)
-
-/-- At resonance `m - k + 1 = 0`, the coefficient primitive is `log y`. -/
-@[simp]
-theorem nilpotentPowerPrimitive_of_resonance {k : ℝ} {m : ℕ} (hres : (m : ℝ) - k + 1 = 0)
-    (y : ℝ) : nilpotentPowerPrimitive k m y = Real.log y := by
-  rw [nilpotentPowerPrimitive, show (m : ℝ) - k = -1 by linarith, resonantPowerPrimitive_neg_one]
-
-/-- Away from resonance, the coefficient primitive is `(y ^ (m - k + 1) - 1) / (m - k + 1)`. -/
-theorem nilpotentPowerPrimitive_of_not_resonance {k : ℝ} {m : ℕ}
-    (hres : (m : ℝ) - k + 1 ≠ 0) (y : ℝ) :
-    nilpotentPowerPrimitive k m y = (y ^ ((m : ℝ) - k + 1) - 1) / ((m : ℝ) - k + 1) :=
-  resonantPowerPrimitive_of_ne (fun h ↦ hres (by rw [h]; ring)) y
-
 /-- The finite nilpotent primitive at zero semisimple exponent: the coefficient of `N ^ m` is
-`(4π) ^ m / m!` times `nilpotentPowerPrimitive k m y`, which is `(4π) ^ m / m!` times `log y` at
+`(4π) ^ m / m!` times `resonantPowerPrimitive ((m : ℝ) - k) y`, which is `(4π) ^ m / m!` times `log y` at
 resonance `m - k + 1 = 0`. -/
 def nilpotentJAtOneFormula (k : ℝ) (N : Block ι) (ell : ℕ) (y : ℝ) : Block ι :=
   ∑ m ∈ Finset.range ell,
-    ((((nilpotentPowerPrimitive k m y : ℝ) : ℂ) *
+    ((((resonantPowerPrimitive ((m : ℝ) - k) y : ℝ) : ℂ) *
       (((4 * Real.pi : ℝ) : ℂ) ^ m / m.factorial)) • N ^ m)
 
 theorem nilpotentJAtOneFormula_def (k : ℝ) (N : Block ι) (ell : ℕ) (y : ℝ) :
     nilpotentJAtOneFormula k N ell y = ∑ m ∈ Finset.range ell,
-      ((((nilpotentPowerPrimitive k m y : ℝ) : ℂ) *
+      ((((resonantPowerPrimitive ((m : ℝ) - k) y : ℝ) : ℂ) *
         (((4 * Real.pi : ℝ) : ℂ) ^ m / m.factorial)) • N ^ m) := (rfl)
-
-/-- At zero semisimple exponent and positive height, every kernel entry is a finite sum of real
-powers. -/
-private theorem kernel_zero_apply_of_pos (k : ℝ) (N : Block ι) (ell : ℕ) {t : ℝ} (ht : 0 < t)
-    (i j : ι) :
-    kernel k 0 N ell t i j = ∑ m ∈ Finset.range ell,
-      ((t ^ ((m : ℝ) - k) : ℝ) : ℂ) *
-        ((((4 * Real.pi : ℝ) : ℂ) ^ m / m.factorial) * (N ^ m) i j) := by
-  simp only [kernel_def, modeExp_def, blockExp_def, Matrix.expSeries_eq_sum_div, zero_mul,
-    Complex.exp_zero, one_smul, Matrix.smul_apply, Matrix.sum_apply, smul_eq_mul,
-    Complex.real_smul, Finset.mul_sum]
-  refine Finset.sum_congr rfl fun m _ ↦ ?_
-  rw [Real.rpow_sub ht, Real.rpow_natCast, Real.rpow_neg ht.le]
-  push_cast
-  field_simp
-  ring
 
 /-- At zero semisimple exponent, the height-one primitive is the finite nilpotent
 power/logarithm formula. -/
@@ -248,11 +193,18 @@ theorem JAtOne_zero_eq_nilpotentJAtOneFormula (k : ℝ) (N : Block ι) (ell : �
       volume 1 y := fun m _ ↦ ContinuousOn.intervalIntegrable fun t ht ↦
     ((Complex.continuous_ofReal.continuousAt.comp (Real.continuousAt_rpow_const t _
       (Or.inl (hpos t ht).ne'))).mul continuousAt_const).continuousWithinAt
-  rw [JAtOne_apply, intervalIntegral.integral_congr
-      fun t ht ↦ kernel_zero_apply_of_pos k N ell (hpos t ht) i j,
+  have hkernel (t : ℝ) (ht : 0 < t) :
+      kernel k 0 N ell t i j = ∑ m ∈ Finset.range ell,
+        ((t ^ ((m : ℝ) - k) : ℝ) : ℂ) *
+          ((((4 * Real.pi : ℝ) : ℂ) ^ m / m.factorial) * (N ^ m) i j) := by
+    rw [kernel_apply_eq_sum k 0 N ell ht i j]
+    refine Finset.sum_congr rfl fun m _ ↦ ?_
+    rw [mul_zero, zero_mul, Complex.exp_zero, mul_one, ← Complex.ofReal_cpow ht.le]
+    exact mul_comm _ _
+  rw [JAtOne_apply, intervalIntegral.integral_congr (fun t ht ↦ hkernel t (hpos t ht)),
     intervalIntegral.integral_finsetSum hint]
   simp only [nilpotentJAtOneFormula, Matrix.sum_apply, Matrix.smul_apply, smul_eq_mul,
-    intervalIntegral_ofReal_rpow_mul _ _ hy, nilpotentPowerPrimitive, mul_assoc]
+    intervalIntegral_ofReal_rpow_mul _ _ hy, mul_assoc]
 
 end ParabolicFundamentalModes
 end TauCeti

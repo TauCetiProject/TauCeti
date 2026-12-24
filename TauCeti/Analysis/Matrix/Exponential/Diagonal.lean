@@ -8,7 +8,6 @@ module
 public import TauCeti.LinearAlgebra.Matrix.Diagonal
 public import Mathlib.Analysis.Normed.Algebra.MatrixExponential
 public import Mathlib.Analysis.SpecialFunctions.Exponential
-import Mathlib.Analysis.Matrix.Normed
 
 /-!
 # Diagonal matrices and the exponential
@@ -16,13 +15,13 @@ import Mathlib.Analysis.Matrix.Normed
 A real diagonal matrix with pairwise distinct entries can be an exponential only if every
 entry is positive.
 The distinctness assumption matters: repeated negative entries can have real matrix logarithms.
-Over an `RCLike` field, the exponential of a scalar matrix is the scalar exponential times the
+Over a Hausdorff topological ring with a rational algebra structure, the exponential of a scalar matrix is the scalar exponential times the
 identity.
 
 ## Main results
 
 * `Matrix.diag_pos_of_exp_eq_diagonal`: positivity of a diagonal exponential with distinct entries.
-* `Matrix.exp_smul_scalar`: `exp (z • scalar n β) = NormedSpace.exp (z * β) • 1`.
+* `Matrix.exp_scalar`: `exp (scalar n β) = NormedSpace.exp β • 1`.
 
 ## References
 
@@ -53,14 +52,20 @@ theorem diag_pos_of_exp_eq_diagonal (A : Matrix n n ℝ) {d : n → ℝ}
   exact Real.exp_pos (A i i)
 
 /-- The exponential of a scalar matrix is the scalar exponential times the identity. -/
-theorem exp_smul_scalar {K : Type*} [RCLike K] (β z : K) :
-    NormedSpace.exp (z • scalar n β) = NormedSpace.exp (z * β) • (1 : Matrix n n K) := by
-  open scoped Matrix.Norms.Operator in
-  have h : z • scalar n β = algebraMap K (Matrix n n K) (z * β) := by
-    rw [Algebra.algebraMap_eq_smul_one, ← smul_smul, scalar_apply, ← smul_one_eq_diagonal]
-  have hcomm := NormedSpace.algebraMap_exp_comm (𝕂 := K) (𝔸 := Matrix n n K) (z * β)
-  rw [Algebra.algebraMap_eq_smul_one] at hcomm
-  rw [h]
-  exact hcomm.symm
+theorem exp_scalar {R : Type*} [Ring R] [Algebra ℚ R] [TopologicalSpace R]
+    [IsTopologicalRing R] [T2Space R] (β : R) :
+    NormedSpace.exp (scalar n β) = NormedSpace.exp β • (1 : Matrix n n R) := by
+  rw [scalar_apply, exp_diagonal, smul_one_eq_diagonal]
+  congr 1
+  funext i
+  rw [NormedSpace.exp_eq_tsum_rat, NormedSpace.exp_eq_tsum_rat]
+  change (∑' m : ℕ, (m.factorial : ℚ)⁻¹ • (fun _ : n ↦ β) ^ m) i =
+    ∑' m : ℕ, (m.factorial : ℚ)⁻¹ • β ^ m
+  by_cases h : Summable (fun m : ℕ ↦ (m.factorial : ℚ)⁻¹ • β ^ m)
+  · exact Pi.tsum_apply (Pi.summable.mpr fun _ ↦ h)
+  · have hp : ¬Summable (fun m : ℕ ↦ (m.factorial : ℚ)⁻¹ • (fun _ : n ↦ β) ^ m) :=
+      fun hs ↦ h (Pi.summable.mp hs i)
+    rw [tsum_eq_zero_of_not_summable hp, tsum_eq_zero_of_not_summable h]
+    rfl
 
 end Matrix

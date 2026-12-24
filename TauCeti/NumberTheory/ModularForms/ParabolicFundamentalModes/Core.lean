@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Matrix.Normed
 public import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 public import Mathlib.MeasureTheory.Integral.ExpDecay
 public import TauCeti.Analysis.Matrix.Exponential.Nilpotent
+import TauCeti.Algebra.Ring.Commute
 import TauCeti.Analysis.Calculus.Deriv.Matrix
 import TauCeti.Analysis.Matrix.Exponential.Diagonal
 import TauCeti.Analysis.SpecialFunctions.Gamma.IntegralComplexRate
@@ -46,7 +47,8 @@ public section
 noncomputable section
 
 open scoped Interval
-open MeasureTheory Set
+open Filter MeasureTheory Set
+open scoped Topology
 
 namespace TauCeti
 namespace ParabolicFundamentalModes
@@ -75,7 +77,10 @@ theorem blockExp_eq_exp (β : ℂ) (N : Block ι) (ell : ℕ) (z : ℂ)
     blockExp β N ell z = NormedSpace.exp (z • exponentBlock β N) := by
   rw [exponentBlock, smul_add, Matrix.exp_add_of_commute _ _
       (((Matrix.scalar_commute β (fun r ↦ Commute.all _ r) N).smul_left z).smul_right z),
-    Matrix.exp_smul_scalar, ← Complex.exp_eq_exp_ℂ, ← Matrix.expSeries_eq_exp N ell z hN,
+    show z • Matrix.scalar ι β = Matrix.scalar ι (z * β) by
+      rw [Matrix.scalar_apply, ← Matrix.diagonal_smul, Matrix.scalar_apply]
+      rfl,
+    Matrix.exp_scalar, ← Complex.exp_eq_exp_ℂ, ← Matrix.expSeries_eq_exp N ell z hN,
     blockExp, smul_mul_assoc, one_mul, mul_comm]
 
 /-- The one-parameter block exponential with real rate `c`. -/
@@ -84,6 +89,12 @@ def modeExp (β : ℂ) (N : Block ι) (ell : ℕ) (c y : ℝ) : Block ι :=
 
 theorem modeExp_def (β : ℂ) (N : Block ι) (ell : ℕ) (c y : ℝ) :
     modeExp β N ell c y = blockExp β N ell (c * y) := (rfl)
+
+/-- A mode with zero nilpotent part is a scalar exponential times the identity. -/
+@[simp]
+theorem modeExp_zero_right {ell : ℕ} (hell : 0 < ell) (β : ℂ) (c y : ℝ) :
+    modeExp β (0 : Block ι) ell c y = Complex.exp (β * (c * y)) • (1 : Block ι) := by
+  rw [modeExp_def, blockExp_def, Matrix.expSeries_zero_left hell]
 
 /-- Under the nilpotence bound, the real-height block exponentials satisfy the additive rate
 law. -/
@@ -151,9 +162,10 @@ theorem hasDerivAt_modeExp (β : ℂ) (N : Block ι) (ell : ℕ) (c y : ℝ)
     ext i j
     simp
   have hmode (t : ℝ) : modeExp β N ell c t = NormedSpace.exp ((c * t) • exponentBlock β N) := by
-    rw [modeExp, blockExp_eq_exp β N ell _ hN, hscalar]
-    push_cast
-    rfl
+    -- The operator-norm matrix topology is definitionally the entrywise topology used by
+    -- `blockExp_eq_exp`.
+    rw [modeExp, hscalar, Complex.ofReal_mul]
+    exact blockExp_eq_exp β N ell _ hN
   have hreal := (hasDerivAt_exp_smul_const (𝕂 := ℝ) (exponentBlock β N) (c * y)).scomp y
     ((hasDerivAt_id y).const_mul c)
   -- `hreal` is stated with the operator-norm group, module and topology instances on matrices;
@@ -244,7 +256,7 @@ theorem vectorModeODE_mulVec_eq (k y : ℝ) (B F F' F'' : Block ι) (v : ι → 
     (hBF : Commute B F) :
     vectorModeODE k y B (Matrix.mulVec F v) (Matrix.mulVec F' v) (Matrix.mulVec F'' v) =
       Matrix.mulVec (modeODE k y B F F' F'') v := by
-  have hB2F : B * B * F = F * (B * B) := ((hBF.mul_left hBF).eq).trans rfl
+  have hB2F : B * B * F = F * (B * B) := (hBF.mul_left hBF).eq
   simp only [vectorModeODE, modeODE, Matrix.sub_mulVec, Matrix.add_mulVec,
     Matrix.smul_mulVec, Matrix.mulVec_mulVec, hBF.eq, hB2F]
 
@@ -290,8 +302,8 @@ theorem hasDerivAt_EGeneratorDeriv_apply (β : ℂ) (N : Block ι) (ell : ℕ) (
   convert h.const_mul ((-2 * Real.pi : ℝ) : ℂ) using 1
   · funext t
     simp [EGeneratorDeriv, Complex.real_smul]
-  · simp [EGeneratorDeriv, EGeneratorSecond, Complex.real_smul, Matrix.mul_assoc]
-    ring
+  · simp only [EGeneratorDeriv, EGeneratorSecond, Complex.real_smul, Matrix.mul_zero,
+      add_zero, smul_mul_assoc, Matrix.smul_apply, Complex.ofReal_mul, mul_assoc]
 
 /-- Under the nilpotence bound, every entry of `EDeriv` has the corresponding entry of
 `EGeneratorSecond` as its derivative. -/
@@ -306,12 +318,20 @@ the same nilpotent matrix up to central complex scalars. -/
 theorem commute_E_EDeriv (β : ℂ) (N : Block ι) (ell : ℕ) (y : ℝ) :
     Commute (E β N ell y) (EDeriv β N ell y) := by
   rw [E, EDeriv, modeExp, blockExp, Matrix.expSeries_eq_sum_div, modeExpDeriv]
-  exact (Matrix.commute_sum_smul_pow N _ _ _ _).smul_left _
+  exact (Commute.sum_smul_pow N _ _ _ _).smul_left _
 
 /-- The exponent block commutes with the first fundamental mode. -/
 theorem commute_exponentBlock_E (β : ℂ) (N : Block ι) (ell : ℕ) (y : ℝ) :
     Commute (exponentBlock β N) (E β N ell y) :=
   commute_exponentBlock_modeExp β N ell (-2 * Real.pi) y
+
+/-- The scalar integrand for the one-dimensional modes. -/
+def scalarKernel (k : ℝ) (β : ℂ) (y : ℝ) : ℂ :=
+  y ^ (-k) • Complex.exp ((4 * Real.pi * y) * β)
+
+/-- The scalar kernel is the power weight times the scalar exponential. -/
+theorem scalarKernel_def (k : ℝ) (β : ℂ) (y : ℝ) :
+    scalarKernel k β y = y ^ (-k) • Complex.exp ((4 * Real.pi * y) * β) := (rfl)
 
 /-- The integrand whose primitive supplies the second fundamental mode. -/
 def kernel (k : ℝ) (β : ℂ) (N : Block ι) (ell : ℕ) (y : ℝ) : Block ι :=
@@ -342,10 +362,34 @@ theorem hasDerivAt_kernel_apply (k : ℝ) (β : ℂ) (N : Block ι) (ell : ℕ)
     simp [kernel, Complex.real_smul]
   · simp [kernelDeriv, Complex.real_smul]
 
+/-- The kernel with zero nilpotent part is the scalar kernel times the identity. -/
+@[simp]
+theorem kernel_zero_right {ell : ℕ} (hell : 0 < ell) (k : ℝ) (β : ℂ) (t : ℝ) :
+    kernel k β (0 : Block ι) ell t = scalarKernel k β t • (1 : Block ι) := by
+  rw [kernel_def, modeExp_zero_right hell, scalarKernel, smul_assoc]
+  congr 3
+  push_cast
+  ring
+
 /-- The exponent block commutes with the reduction-of-order kernel. -/
 theorem commute_exponentBlock_kernel (k : ℝ) (β : ℂ) (N : Block ι) (ell : ℕ) (y : ℝ) :
     Commute (exponentBlock β N) (kernel k β N ell y) :=
   (commute_exponentBlock_modeExp β N ell (4 * Real.pi) y).smul_right _
+
+/-- At positive height, each kernel entry is a finite sum of powers times the same exponential. -/
+theorem kernel_apply_eq_sum (k : ℝ) (β : ℂ) (N : Block ι) (ell : ℕ) {t : ℝ}
+    (ht : 0 < t) (i j : ι) :
+    kernel k β N ell t i j = ∑ m ∈ Finset.range ell,
+      ((((4 * Real.pi : ℝ) : ℂ) ^ m / m.factorial) * (N ^ m) i j) *
+        ((t : ℂ) ^ (((m : ℝ) - k : ℝ) : ℂ) *
+          Complex.exp ((((4 * Real.pi : ℝ) : ℂ) * β) * t)) := by
+  simp only [kernel, modeExp, blockExp, Matrix.expSeries_eq_sum_div, Matrix.smul_apply,
+    Matrix.sum_apply, Finset.smul_sum, smul_eq_mul, Complex.real_smul]
+  refine Finset.sum_congr rfl fun m _ ↦ ?_
+  rw [← Complex.ofReal_cpow ht.le, Real.rpow_sub ht, Real.rpow_natCast, Real.rpow_neg ht.le]
+  push_cast
+  field_simp
+  ring_nf
 
 /-- For a negative frequency, every matrix entry of the kernel is integrable on every positive
 half-line. -/
@@ -362,14 +406,7 @@ theorem integrableOn_kernel_apply {k : ℝ} {β : ℂ} (hβ : β.re < 0)
       (Complex.integrableOn_cpow_mul_exp_neg_mul_Ioi_of_pos _ hz hy).const_mul _
   refine hsum.congr ?_
   filter_upwards [ae_restrict_mem measurableSet_Ioi] with t ht
-  have ht0 : 0 < t := hy.trans ht
-  simp only [kernel, modeExp, blockExp, Matrix.expSeries_eq_sum_div, Matrix.smul_apply,
-    Matrix.sum_apply, Finset.smul_sum, smul_eq_mul, Complex.real_smul]
-  refine Finset.sum_congr rfl fun m _ ↦ ?_
-  rw [← Complex.ofReal_cpow ht0.le, Real.rpow_sub ht0, Real.rpow_natCast, Real.rpow_neg ht0.le]
-  push_cast
-  field_simp
-  ring_nf
+  simpa only [neg_mul, neg_neg] using (kernel_apply_eq_sum k β N ell (hy.trans ht) i j).symm
 
 /-- Every entry of the kernel is continuous at a nonzero height. -/
 theorem continuousAt_kernel_apply (k : ℝ) (β : ℂ) (N : Block ι) (ell : ℕ)
@@ -439,8 +476,10 @@ theorem hasDerivAt_secondModeDeriv_apply (k : ℝ) (β : ℂ) (N : Block ι) (el
   simp only [secondModeDeriv, secondModeSecond, Matrix.add_apply]
   exact (hasDerivWithinAt_univ.mp h₁).fun_add (hasDerivWithinAt_univ.mp h₂)
 
-/-- Under the nilpotence bound, at a nonzero height, the second mode `E J` satisfies the
-Fourier-mode equation for every matrix `J` commuting with the exponent block. -/
+/-- At a nonzero height, the explicit mode expressions satisfy the algebraic Fourier-mode
+identity under the nilpotence and commutation hypotheses. For a primitive of the kernel,
+`hasDerivAt_E_mul_apply` and `hasDerivAt_secondModeDeriv_apply` identify the derivative
+expressions with the actual first and second derivatives. -/
 theorem modeODE_E_mul_eq_zero (k : ℝ) (β : ℂ) (N : Block ι) (ell : ℕ) {y : ℝ} (hy : y ≠ 0)
     (hN : N ^ ell = 0) {J : Block ι} (hJ : Commute (exponentBlock β N) J) :
     modeODE k y (exponentBlock β N) (E β N ell y * J) (secondModeDeriv k β N ell J y)
@@ -477,8 +516,9 @@ theorem E_mul_E_mul_modeExp (β : ℂ) (N : Block ι) (ell : ℕ) (y : ℝ)
   rw [E, modeExp_mul β N ell _ _ y hN, modeExp_mul β N ell _ _ y hN,
     show (-2 * Real.pi + -2 * Real.pi) + 4 * Real.pi = 0 by ring, modeExp_zero β N ell y hN]
 
-/-- Under the nilpotence bound, the pair `E`, `E J` has the scalar matrix Wronskian
-`y ^ (-k) • 1` for every matrix `J`. -/
+/-- The algebraic Wronskian of the explicit mode expressions is `y ^ (-k) • 1`.
+It is the Wronskian of the actual derivatives when `J` is a primitive of the kernel, by
+`hasDerivAt_E_mul_apply`. -/
 theorem matrixWronskian_E_mul_eq_smul_one (k : ℝ) (β : ℂ) (N : Block ι) (ell : ℕ)
     (J : Block ι) (y : ℝ) (hN : N ^ ell = 0) :
     matrixWronskian (E β N ell y) (EDeriv β N ell y) (E β N ell y * J)
@@ -536,6 +576,15 @@ def JAtTop (k : ℝ) (β : ℂ) (N : Block ι) (ell : ℕ) (y : ℝ) : Block ι 
 theorem JAtTop_apply (k : ℝ) (β : ℂ) (N : Block ι) (ell : ℕ) (y : ℝ) (i j : ι) :
     JAtTop k β N ell y i j = -∫ t in Ioi y, kernel k β N ell t i j := (rfl)
 
+/-- The tail primitive tends to zero as the height tends to infinity. For negative frequency
+this integral converges on every positive half-line by `integrableOn_kernel_apply`. -/
+theorem tendsto_JAtTop_atTop (k : ℝ) (β : ℂ) (N : Block ι) (ell : ℕ) :
+    Tendsto (JAtTop k β N ell) atTop (𝓝 0) := by
+  refine tendsto_pi_nhds.mpr fun i ↦ tendsto_pi_nhds.mpr fun j ↦ ?_
+  simpa only [JAtTop_apply, Matrix.zero_apply, id_eq, neg_zero] using
+    (tendsto_integral_Ioi_zero (f := fun t ↦ kernel k β N ell t i j)
+      (μ := volume) tendsto_id).neg
+
 /-- The exponent block commutes with the negative-frequency primitive. -/
 theorem commute_exponentBlock_JAtTop {k : ℝ} {β : ℂ} (hβ : β.re < 0)
     (N : Block ι) (ell : ℕ) {y : ℝ} (hy : 0 < y) :
@@ -572,7 +621,8 @@ theorem KAtOne_one (k : ℝ) (β : ℂ) (N : Block ι) (ell : ℕ) :
     KAtOne k β N ell 1 = 0 := by
   rw [KAtOne, JAtOne_one, mul_zero]
 
-/-- The negative-frequency second fundamental mode. -/
+/-- The negative-frequency second fundamental mode, obtained by multiplying `E` by the
+tail primitive `JAtTop`. The primitive supplies the normalization at infinity. -/
 def KAtTop (k : ℝ) (β : ℂ) (N : Block ι) (ell : ℕ) (y : ℝ) : Block ι :=
   E β N ell y * JAtTop k β N ell y
 
@@ -598,6 +648,11 @@ theorem normalizedJ_of_re_nonneg {k : ℝ} {β : ℂ} (hβ : 0 ≤ β.re) (N : B
     (y : ℝ) : normalizedJ k β N ell y = JAtOne k β N ell y := by
   simp [normalizedJ, hβ.not_gt]
 
+/-- At negative frequency, the normalized primitive tends to zero at infinity. -/
+theorem tendsto_normalizedJ_atTop {k : ℝ} {β : ℂ} (hβ : β.re < 0) (N : Block ι) (ell : ℕ) :
+    Tendsto (normalizedJ k β N ell) atTop (𝓝 0) := by
+  exact (tendsto_JAtTop_atTop k β N ell).congr fun y ↦ (normalizedJ_of_re_neg hβ N ell y).symm
+
 /-- At every positive height, every entry of `normalizedJ` has the corresponding entry of the
 kernel as its derivative. -/
 theorem hasDerivAt_normalizedJ_apply (k : ℝ) (β : ℂ) (N : Block ι) (ell : ℕ) {y : ℝ}
@@ -614,8 +669,8 @@ theorem commute_exponentBlock_normalizedJ (k : ℝ) (β : ℂ) (N : Block ι) (e
   · simpa [hβ] using commute_exponentBlock_JAtTop (k := k) hβ N ell hy
   · simpa [hβ] using commute_exponentBlock_JAtOne k β N ell hy
 
-/-- The normalized second mode: normalized at infinity when `β.re < 0` and at height one
-otherwise. -/
+/-- The second mode obtained from `normalizedJ`: the primitive tends to zero at infinity
+when `β.re < 0` and vanishes at height one otherwise. -/
 def normalizedK (k : ℝ) (β : ℂ) (N : Block ι) (ell : ℕ) (y : ℝ) : Block ι :=
   E β N ell y * normalizedJ k β N ell y
 

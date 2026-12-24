@@ -9,6 +9,8 @@ public import Mathlib.Algebra.BigOperators.Ring.Finset
 public import Mathlib.Algebra.Group.Action.Defs
 public import Mathlib.Algebra.Regular.SMul
 public import Mathlib.Algebra.Ring.Commute
+public import Mathlib.Algebra.Algebra.Defs
+import Mathlib.Algebra.Algebra.Basic
 import Mathlib.Tactic.NoncommRing
 import TauCeti.Algebra.Group.Semiconj
 
@@ -51,6 +53,8 @@ Ring elements `r` and `s` with `r + s = 1` commute, since `s = 1 - r`. Scalar mu
 
 ## Main results
 
+* `Commute.sum_smul_pow`: two finite scalar polynomials in the same element commute.
+
 * `TauCeti.commute_of_add_eq_one`: elements `r` and `s` with `r + s = 1` commute.
 * `TauCeti.pairwise_commute_smul_one`: scalar multiples `g i • 1` of the identity commute
   pairwise.
@@ -82,6 +86,13 @@ Ring elements `r` and `s` with `r + s = 1` commute, since `s = 1 - r`. Scalar mu
 public section
 
 namespace Commute
+
+/-- Any two finite scalar polynomials in the same element of an algebra commute. -/
+theorem sum_smul_pow {R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
+    (x : A) (s t : Finset ℕ) (a b : ℕ → R) :
+    Commute (∑ m ∈ s, a m • x ^ m) (∑ n ∈ t, b n • x ^ n) :=
+  Commute.sum_left _ _ _ fun m _ ↦ Commute.sum_right _ _ _ fun n _ ↦
+    ((Commute.pow_pow_self x m n).smul_left (a m)).smul_right (b n)
 
 /-- Cancelling an injective scalar action preserves commutation. -/
 theorem of_smul_left {R A : Type*} [Mul A] [SMul R A] [IsScalarTower R A A]

@@ -5,7 +5,7 @@ Authors: Codex
 -/
 module
 
-public import TauCeti.NumberTheory.ModularForms.Terry.ParabolicFundamentalModes.Core
+public import TauCeti.NumberTheory.ModularForms.ParabolicFundamentalModes.Core
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import TauCeti.Analysis.ODE.ExistUnique
 
@@ -75,17 +75,17 @@ private theorem contDiffAt_parabolicPhaseField (k : ℝ) (B : Block ι)
     ((contDiffAt_const.div ht hp).smul (hmul B))).add
     ((hmul (B * B)).const_smul (4 * Real.pi ^ 2)))
 
-/-- Two phase trajectories on positive heights that agree at height one agree at every positive
-height. -/
-theorem phase_solution_unique_of_eq_one (k : ℝ) (B : Block ι)
+/-- Two phase trajectories on positive heights that agree at a positive base height agree at every
+positive height. -/
+theorem phase_solution_unique_of_eq (k : ℝ) (B : Block ι)
     {u v : ℝ → (ι → ℂ) × (ι → ℂ)}
     (hu : ∀ y, 0 < y → HasDerivAt u (parabolicPhaseField k y B (u y)) y)
     (hv : ∀ y, 0 < y → HasDerivAt v (parabolicPhaseField k y B (v y)) y)
-    (h₁ : u 1 = v 1) {y : ℝ} (hy : 0 < y) : u y = v y := by
+    {y₀ : ℝ} (hy₀ : 0 < y₀) (h₀ : u y₀ = v y₀) {y : ℝ} (hy : 0 < y) : u y = v y := by
   exact ((convex_Ioi (0 : ℝ)).isPreconnected.ode_eqOn_of_contDiffAt
     (V := fun p ↦ parabolicPhaseField k p.1 B p.2)
     (fun t ht ↦ contDiffAt_parabolicPhaseField k B (t, u t) (ne_of_gt ht))
-    (mem_Ioi.mpr zero_lt_one) h₁
+    (mem_Ioi.mpr hy₀) h₀
     (fun t ht ↦ (hu t ht).hasDerivWithinAt)
     (fun t ht ↦ (hv t ht).hasDerivWithinAt)) hy
 
@@ -100,11 +100,13 @@ theorem eq_normalizedVectorSolution_of_vectorModeODE (k : ℝ) (β : ℂ) (N : B
     (hf' : ∀ y, 0 < y → HasDerivAt f' (f'' y) y)
     (hode : ∀ y, 0 < y → vectorModeODE k y (exponentBlock β N)
       (f y) (f' y) (f'' y) = 0) :
-    let ab := normalizedHeightOneVectorCoefficients k β N ell (f 1, f' 1)
     ∀ y, 0 < y → (f y, f' y) =
-      (normalizedVectorSolution k β N ell ab.1 ab.2 y,
-        normalizedVectorSolutionDeriv k β N ell ab.1 ab.2 y) := by
-  dsimp only
+      (normalizedVectorSolution k β N ell
+        (normalizedHeightOneVectorCoefficients k β N ell (f 1, f' 1)).1
+        (normalizedHeightOneVectorCoefficients k β N ell (f 1, f' 1)).2 y,
+      normalizedVectorSolutionDeriv k β N ell
+        (normalizedHeightOneVectorCoefficients k β N ell (f 1, f' 1)).1
+        (normalizedHeightOneVectorCoefficients k β N ell (f 1, f' 1)).2 y) := by
   let ab := normalizedHeightOneVectorCoefficients k β N ell (f 1, f' 1)
   have hphase : ∀ y, 0 < y → HasDerivAt (fun t ↦ (f t, f' t))
       (parabolicPhaseField k y (exponentBlock β N) (f y, f' y)) y := by
@@ -128,8 +130,8 @@ theorem eq_normalizedVectorSolution_of_vectorModeODE (k : ℝ) (β : ℂ) (N : B
       normalizedHeightOneVectorInitialData_apply, ab] using
       (normalizedHeightOneVectorInitialDataEquiv k β N ell hN).apply_symm_apply (f 1, f' 1)
   intro y hy
-  exact phase_solution_unique_of_eq_one k (exponentBlock β N) hphase hnormalized
-    hnormalized₁.symm hy
+  exact phase_solution_unique_of_eq k (exponentBlock β N) hphase hnormalized
+    zero_lt_one hnormalized₁.symm hy
 
 end ParabolicFundamentalModes
 end TauCeti
