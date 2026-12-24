@@ -34,10 +34,10 @@ with a point `ξ ∈ Z(P)` over the product of the residue fields, `Z` is separa
 valuation ring of `κ(q)`, the value map is bijective at every ring. A point in a local ring killing
 `q` comes from a single place `(q, V)` (`exists_valuationSubring_eq_finiteValueSubring`), and
 points are separated by the localizations at maximal ideals (`placeSpace_ext`). If moreover `D` is
-absolutely integrally closed, of any two elements one divides the other and `J` is prime, then
-`B / J B` is a test ring (`isTestRing_quotient_extendedIdeal`). The places finite on `B` are cut
-out of the space of places by an affine condition: killing the numerators and inverting the
-denominators of a fixed set of elements (`relativelyRepresentable_placesFiniteOn`). So the places
+absolutely integrally closed and `J` is prime, then `B / J B` is a test ring
+(`isTestRing_quotient_extendedIdeal`). The places finite on `B` are cut out of the space of places
+by an affine condition: killing the numerators and inverting the denominators of a fixed set of
+elements (`relativelyRepresentable_placesFiniteOn`). So the places
 finite on a valuation ring `B` have the cohomology of the functor corepresented by the test ring
 `B / J B`: the locally constant functions on its spectrum in degree `0`, and nothing in positive
 degrees.
@@ -496,28 +496,16 @@ open absolutelyIntegrallyClosedSubrings
 
 variable {K : Type u} [Field K] {γ : D →+* K}
 
-/-- If `D` is absolutely integrally closed and of any two elements one divides the other, `J` is
-a prime of `D` and `B` a valuation ring of `K` containing the image of `D`, then `B / J B` is a test
-ring: `J B` is radical, since `x ^ 2 ∈ J B` is divisible by the image of some `c ^ 2 ∈ J`. -/
-theorem isTestRing_quotient_extendedIdeal [IsAbsolutelyIntegrallyClosed D] [PreValuationRing D]
+/-- If `D` is absolutely integrally closed, `J` is a prime of `D` and `B` is a valuation ring of `K`
+containing the image of `D`, then `B / J B` is a test ring: `B` is one, and `J B` is radical. -/
+theorem isTestRing_quotient_extendedIdeal [IsAbsolutelyIntegrallyClosed D]
     (J : Ideal D) [hJ : J.IsPrime] (B : absolutelyIntegrallyClosedSubrings γ)
     (hB : ∀ x : K, x ∈ B.val ∨ x⁻¹ ∈ B.val) : IsTestRing (B.val ⧸ extendedIdeal J B) := by
   let V : ValuationSubring K := { B.val with mem_or_inv_mem' := hB }
   have : IsAbsolutelyIntegrallyClosed V := inferInstanceAs (IsAbsolutelyIntegrallyClosed B.val)
   have : IsTestRing V := IsTestRing.of_preValuationRing
-  have : PreValuationRing B.val := inferInstanceAs (PreValuationRing V)
-  have hdvd (x : B.val) (hx : x ∈ extendedIdeal J B) : ∃ a ∈ J, toRingHom B a ∣ x :=
-    (Ideal.mem_map_iff_exists_dvd (toRingHom B)).1 hx
-  have h_rad : (extendedIdeal J B).IsRadical := by
-    refine (Ideal.isRadical_iff_pow_one_lt 2 one_lt_two).2 fun x hx ↦ ?_
-    obtain ⟨a, ha, hax⟩ := hdvd _ hx
-    obtain ⟨c, rfl⟩ : ∃ c : D, c ^ 2 = a := by
-      obtain ⟨c, hc⟩ := IsAbsolutelyIntegrallyClosed.exists_pow_nat_eq a two_pos
-      exact ⟨c, hc⟩
-    rw [map_pow] at hax
-    have hcx : toRingHom B c ∣ x := (IsIntegrallyClosed.pow_dvd_pow_iff (R := V) two_ne_zero).1 hax
-    exact Ideal.mem_of_dvd _ hcx (Ideal.mem_map_of_mem _ (hJ.isRadical ⟨2, ha⟩))
-  exact IsTestRing.quotient (A := V) h_rad
+  exact IsTestRing.quotient (A := V)
+    (hJ.isRadical.map_of_isAbsolutelyIntegrallyClosed (W := V) (toRingHom B))
 
 end TestRing
 
@@ -549,7 +537,7 @@ theorem uliftValueMap_app_down (q : Ideal P) [q.IsPrime] (J : Ideal D)
   rfl
 
 /-- The test ring `B / J B` for a valuation ring `B` and a prime `J`. -/
-abbrev quotientTestRing [IsAbsolutelyIntegrallyClosed D] [PreValuationRing D] {K : Type u} [Field K]
+abbrev quotientTestRing [IsAbsolutelyIntegrallyClosed D] {K : Type u} [Field K]
     {γ : D →+* K} (J : Ideal D) [J.IsPrime]
     (B : absolutelyIntegrallyClosedSubrings γ) (hB : ∀ x : K, x ∈ B.val ∨ x⁻¹ ∈ B.val) :
     TestRingCat.{u} :=
@@ -571,7 +559,7 @@ theorem bijective_uliftValueMap_app (hZ : Z.IsSeparated (𝟭 CommRingCat.{u}))
     ⟨fun _ _ h ↦ Subtype.ext (ULift.ext congr(($h).val)), fun x ↦ ⟨⟨⟨x.val⟩, x.property⟩, rfl⟩⟩)
 
 variable (Λ : Type w) [AddCommGroup Λ] [HasExt.{t} (TestRingCat.{u} ⥤ AddCommGrpCat.{max w u})]
-  [IsAbsolutelyIntegrallyClosed D] [PreValuationRing D]
+  [IsAbsolutelyIntegrallyClosed D]
 
 /-- The value map of the places finite on a valuation ring `B` is acyclic: the places have the
 cohomology of the functor corepresented by the test ring `B / J B`, the locally constant functions
