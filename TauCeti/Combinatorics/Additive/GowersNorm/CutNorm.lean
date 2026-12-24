@@ -63,13 +63,12 @@ private noncomputable def cutFamily (F : (∀ i, X i) → ℂ) (u : Fin k → (�
     (ω : Fin k → Bool) (x : ∀ i, X i) : ℂ :=
   (if ω = 0 then F x else 1) * ∏ j, if ω = Pi.single j true then conj (u j x) else 1
 
-private theorem single_true_ne_zero (j : Fin k) : (Pi.single j true : Fin k → Bool) ≠ 0 := by
-  simp [Bool.zero_eq_false]
-
 private theorem cutFamily_zero (F : (∀ i, X i) → ℂ) (u : Fin k → (∀ i, X i) → ℂ) :
     cutFamily F u 0 = F := by
   ext x
-  simp [cutFamily, (single_true_ne_zero _).symm]
+  have h (j : Fin k) : (0 : Fin k → Bool) ≠ Pi.single j true :=
+    (Pi.single_ne_zero_iff.2 (by simp [Bool.zero_eq_false])).symm
+  simp [cutFamily, h]
 
 private theorem cutFamily_of_ne_zero (F : (∀ i, X i) → ℂ) (u : Fin k → (∀ i, X i) → ℂ)
     {ω : Fin k → Bool} (hω : ω ≠ 0) :

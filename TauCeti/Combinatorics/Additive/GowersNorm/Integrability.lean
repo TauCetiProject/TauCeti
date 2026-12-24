@@ -8,9 +8,11 @@ module
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import TauCeti.Combinatorics.Additive.GowersNorm.DiscreteCube
+import Mathlib.MeasureTheory.Measure.WithDensityFinite
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Group.InvariantProbabilityMeasure
+import TauCeti.MeasureTheory.Measure.PiWithDensity
 
 /-!
 # Integrability of products over the discrete cube
@@ -38,8 +40,9 @@ The results are then specialized to the three shapes of cube that the norms use:
   finite product of probability measures.
 
 Along the way, `TauCeti.DiscreteCube.shift ω` is measurable, the map
-`(x⁰, x¹) ↦ select ω x⁰ x¹` is measurable and measure-preserving, and the directional cube point
-`(y⁰, y¹) ↦ ∑ i, select ω y⁰ y¹ i` is measurable.
+`(x⁰, x¹) ↦ select ω x⁰ x¹` is measurable and measure-preserving (for σ-finite factors,
+quasi-measure-preserving), and the directional cube point `(y⁰, y¹) ↦ ∑ i, select ω y⁰ y¹ i` is
+measurable.
 
 The dimension enters the statements through a hypothesis `Fintype.card ι = k`, so that for the
 cube `Fin k → Bool` the exponent is literally `2 ^ k` (take `Fintype.card_fin k`).
@@ -105,6 +108,27 @@ theorem measurePreserving_select (μ : ∀ i, Measure (X i)) [∀ i, IsProbabili
       ((Measure.pi μ).prod (Measure.pi μ)) (Measure.pi μ) := by
   simp_rw [select_eq_piecewise]
   exact measurePreserving_piecewise μ {i | ω i = true}
+
+/-- For σ-finite factors, the box vertex `(x⁰, x¹) ↦ select ω x⁰ x¹` pulls null sets of the product
+measure back to null sets. For probability measures it is measure-preserving, by
+`TauCeti.DiscreteCube.measurePreserving_select`. -/
+theorem quasiMeasurePreserving_select (μ : ∀ i, Measure (X i)) [∀ i, SigmaFinite (μ i)]
+    (ω : ι → Bool) :
+    QuasiMeasurePreserving (fun x : (∀ i, X i) × (∀ i, X i) ↦ select ω x.1 x.2)
+      ((Measure.pi μ).prod (Measure.pi μ)) (Measure.pi μ) := by
+  rcases eq_zero_or_neZero (Measure.pi μ) with h | h
+  · rw [h]
+    exact ⟨(measurable_select ω).aemeasurable, by simp⟩
+  have hne (i : ι) : NeZero (μ i) := ⟨fun hi ↦ NeZero.ne (Measure.pi μ) <|
+    Measure.measure_univ_eq_zero.1 <| by
+      rw [Measure.pi_univ, Finset.prod_eq_zero (Finset.mem_univ i) (by simp [hi])]⟩
+  -- Replace each factor by an equivalent probability measure.
+  have h₁ : Measure.pi μ ≪ Measure.pi fun i ↦ (μ i).toFinite :=
+    .pi fun i ↦ absolutelyContinuous_toFinite (μ i)
+  have h₂ : Measure.pi (fun i ↦ (μ i).toFinite) ≪ Measure.pi μ :=
+    .pi fun i ↦ toFinite_absolutelyContinuous (μ i)
+  exact (measurePreserving_select (fun i ↦ (μ i).toFinite) ω).quasiMeasurePreserving.mono
+    (h₁.prod h₁) h₂
 
 end Select
 
