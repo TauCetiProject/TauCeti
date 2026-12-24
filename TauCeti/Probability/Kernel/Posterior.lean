@@ -8,6 +8,7 @@ module
 public import Mathlib.Probability.Kernel.Invariance
 public import Mathlib.Probability.Kernel.Posterior
 public import TauCeti.MeasureTheory.Measure.Mixture.Basic
+import TauCeti.MeasureTheory.Measure.Prod
 import TauCeti.MeasureTheory.Measure.WithDensity
 import TauCeti.Probability.Kernel.Disintegration.WithDensity
 
@@ -194,9 +195,7 @@ theorem ae_eq_posterior_of_mul_eq_mul {η : Kernel X Ω} [IsMarkovKernel η]
     η =ᵐ[κ ∘ₘ μ] κ†μ := by
   -- Almost every section `L · x` is almost everywhere measurable for `μ`, first for `ρ`, and
   -- then for `κ ∘ₘ μ`, which has a density with respect to `ρ`.
-  have hsec : ∀ᵐ x ∂ρ, AEMeasurable (L · x) μ := by
-    filter_upwards [Measure.ae_ae_of_ae_prod hL.prod_swap.ae_eq_mk] with x hx
-    exact ⟨_, hL.prod_swap.measurable_mk.comp measurable_prodMk_left, hx⟩
+  have hsec : ∀ᵐ x ∂ρ, AEMeasurable (L · x) μ := hL.prod_swap.prodMk_left
   replace hsec : ∀ᵐ x ∂(κ ∘ₘ μ), AEMeasurable (L · x) μ := by
     rw [Measure.bind_eq_withDensity_of_ae_eq μ ρ hL hκ]
     exact (withDensity_absolutelyContinuous ρ _).ae_le hsec
