@@ -21,10 +21,10 @@ space of local shtukas for `GL_n` without legs.
 
 By Lang's theorem for `GL_n` over the complete local ring `𝒪[Breve E]`
 (`TauCeti.MaxUnramifiedCompletion.surjOn_inv_mul_map_frobenius_range_map_algebraMap`), every element
-of `GL_n(𝒪[Breve E])` is of the form `x⁻¹ σ(x)`. So the locus is empty unless `b` is `σ`-conjugate to
-`1`, and in particular when `det b` is not a unit; the `σ`-centralizer of `b` acts transitively on
-it; and for `b = 1` it is `GL_n(E) ⧸ GL_n(𝒪[E])`, the set of `𝒪[E]`-lattices in `E ^ n`. This holds
-in both characteristics.
+of `GL_n(𝒪[Breve E])` is of the form `x⁻¹ σ(x)`. So the locus is empty unless `b` is `σ`-conjugate
+to `1`, and in particular when `det b` is not a unit; the `σ`-centralizer of `b` acts transitively
+on it; and for `b = 1` it is `GL_n(E) ⧸ GL_n(𝒪[E])`, the set of `𝒪[E]`-lattices in `E ^ n`. This
+holds in both characteristics.
 
 ## Main definitions
 
