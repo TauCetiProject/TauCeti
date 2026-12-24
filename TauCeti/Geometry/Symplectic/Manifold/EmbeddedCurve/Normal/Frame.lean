@@ -81,8 +81,7 @@ theorem normalChernNumber_eq_zero_iff_exists_continuous_forall_ne_zero (hE : fin
     -- The normal line as a complex line bundle; it is named so that the instances of its total
     -- space are found for the bound variable rather than for a term with pending proofs.
     let JN := C.toSmoothEmbedding.normalComplexStructure (by simp) J (P := ℂ) (by simp [hE])
-      fun x ↦ SmoothEmbedding.mapsTo_tangentRange_of_isPseudoholomorphicAt (by simp)
-        (C.isPseudoholomorphic_toSmoothEmbedding.isPseudoholomorphicAt x)
+      (C.mapsTo_tangentRange_toSmoothEmbedding (by simp))
     C.normalChernNumber hE = 0 ↔
       ∃ s : Π x, JN.Fiber x, (Continuous fun x ↦ TotalSpace.mk' ℂ x (s x)) ∧ ∀ x, s x ≠ 0 := by
   rw [normalChernNumber_def, firstChernClass_eq_lineFirstChernClass (finrank_self ℂ)]
@@ -102,8 +101,7 @@ theorem intersectionForm_homologyClass_self_eq_zero_iff_exists_continuous_forall
     letI := C.toSmoothEmbedding.normalSpaceFiberBundle (n := ∞) (by simp) (P := ℂ) (by simp [hE])
     letI := C.toSmoothEmbedding.normalSpaceVectorBundle (n := ∞) (by simp) (P := ℂ) (by simp [hE])
     let JN := C.toSmoothEmbedding.normalComplexStructure (by simp) J (P := ℂ) (by simp [hE])
-      fun x ↦ SmoothEmbedding.mapsTo_tangentRange_of_isPseudoholomorphicAt (by simp)
-        (C.isPseudoholomorphic_toSmoothEmbedding.isPseudoholomorphicAt x)
+      (C.mapsTo_tangentRange_toSmoothEmbedding (by simp))
     o.intersectionForm hE rfl C.homologyClass C.homologyClass = 0 ↔
       ∃ s : Π x, JN.Fiber x, (Continuous fun x ↦ TotalSpace.mk' ℂ x (s x)) ∧ ∀ x, s x ≠ 0 := by
   rw [C.intersectionForm_homologyClass_self_eq_zero_iff o hE]
