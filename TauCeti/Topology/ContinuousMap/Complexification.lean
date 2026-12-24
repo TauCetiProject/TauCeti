@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.ContinuousMap.Compact
-public import TauCeti.Analysis.Normed.Module.Dual.Complexification
+public import TauCeti.Analysis.Normed.Module.Complexification.Supremum
 public import TauCeti.Analysis.Normed.Order.Lattice.Power
 import TauCeti.Topology.ContinuousMap.Ordered
 
