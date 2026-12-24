@@ -130,15 +130,6 @@ end IsCubeReindexCompatible
 
 variable [Preadditive C] [HasFiniteBiproducts C] [Fintype ι] [Fintype κ] [Fintype μ]
 
-/-- An edge map into a vertex followed by the inclusion of that vertex depends only on the
-vertex, not on the way it is written. -/
-private lemma map_comp_cubeComplexι_congr (G : Finset κ ⥤ C) {r : ℤ} {S T T' : Finset κ}
-    (h : S ⊆ T) (h' : S ⊆ T') (hTT' : T = T') (hT : (#T : ℤ) = r) (hT' : (#T' : ℤ) = r) :
-    G.map (homOfLE h) ≫ G.cubeComplexι ⟨T, hT⟩ =
-      G.map (homOfLE h') ≫ G.cubeComplexι ⟨T', hT'⟩ := by
-  subst hTT'
-  rfl
-
 variable (F : Finset ι ⥤ C) {G : Finset κ ⥤ C} (e : ι ≃ κ)
   (α : ∀ S : Finset ι, F.obj S ≅ G.obj (S.map e.toEmbedding))
 
@@ -211,7 +202,7 @@ private lemma cubeComplexReindexXIso_hom_comp_d (hα : IsCubeReindexCompatible F
   congr 1
   · rw [filter_map, card_map]
     simpa [mul_comm] using neg_one_pow_card_inversions_insert (R := ℤ) e.injective ha
-  · exact congrArg _ (map_comp_cubeComplexι_congr G _ _ (by simp) _ _)
+  · exact congrArg _ (G.map_homOfLE_comp_cubeComplexι_congr (by simp) _ _)
 
 /-- **Reordering the indices of a cube complex.** For an equivalence `e : ι ≃ κ` of finite
 linearly ordered types and vertex isomorphisms `α S : F(S) ≅ G(e(S))` commuting with the edge
