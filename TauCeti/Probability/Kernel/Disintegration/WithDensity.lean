@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Probability.Kernel.Disintegration.Unique
 public import Mathlib.Probability.Kernel.WithDensity
+import Mathlib.MeasureTheory.Measure.WithDensityFinite
 public import TauCeti.MeasureTheory.Measure.Prod.WithDensity
 
 /-!
@@ -20,10 +21,15 @@ be finite, not Markov: even on exceptional fibres the mass of a normalized secti
 When the second space is standard Borel, this identifies the pointwise formula with Mathlib's
 disintegration `Measure.condKernel`.
 
-Without any standard Borel hypothesis, a finite measure `P` on `α × β` absolutely continuous with
-respect to `μ.prod ν`, with `μ` and `ν` σ-finite, therefore has a Markov disintegration, and `P`
-is absolutely continuous with respect to `P.fst.prod ν`. These are the facts needed to
-split the relative entropy of `P` against a product reference measure by the chain rule.
+If a measure `P` on `α × β` is absolutely continuous with respect to `μ.prod ν`, with `ν`
+s-finite, then it is absolutely continuous with respect to `P.fst.prod ν`
+(`MeasureTheory.Measure.AbsolutelyContinuous.fst_prod`). Without any standard Borel hypothesis,
+such a `P` that is moreover finite, with `β` nonempty, therefore has a Markov disintegration
+(`MeasureTheory.Measure.exists_isMarkovKernel_compProd_eq_of_absolutelyContinuous_prod`): the
+normalized sections of the density of `P` against the finite measure `P.fst.prod ν.toFinite`
+disintegrate it. This Markov disintegration is what the chain rule
+`TauCeti.klDiv_eq_klDiv_fst_add_klDiv_prod` uses to split the relative entropy of `P` against a
+product reference measure.
 -/
 
 public section
@@ -93,25 +99,49 @@ theorem fst_compProd_withDensity_div_lintegral [SFinite ν] {P : Measure (α × 
     exact (nonpos_iff_eq_zero.mp ((setLIntegral_le_lintegral _ _).trans_eq h)).symm
   exact ENNReal.mul_div_cancel h hx.ne
 
-/-- A finite measure on `α × β` absolutely continuous with respect to `μ.prod ν`, for σ-finite
-`μ` and `ν` and nonempty `β`, is disintegrated over its first marginal by a Markov kernel. Unlike
+/-- A measure on `α × β` absolutely continuous with respect to `μ.prod ν` is absolutely continuous
+with respect to the product of its own first marginal with `ν`. -/
+theorem AbsolutelyContinuous.fst_prod [SFinite ν] {P : Measure (α × β)} (hP : P ≪ μ.prod ν) :
+    P ≪ P.fst.prod ν := by
+  refine AbsolutelyContinuous.mk fun s hs h0 ↦ ?_
+  -- Split `s` along the set `N` of first coordinates whose section of `s` is not `ν`-null.
+  set N := {x | ν (Prod.mk x ⁻¹' s) ≠ 0}
+  have hN : MeasurableSet N :=
+    (measurable_measure_prodMk_left hs (measurableSet_singleton 0)).compl
+  have hPN : P (Prod.fst ⁻¹' N) = 0 := by
+    rw [← fst_apply hN]
+    exact ae_iff.mp ((measure_prod_null hs).mp h0)
+  have hPs : P (s \ Prod.fst ⁻¹' N) = 0 := by
+    refine hP ((measure_prod_null (hs.diff (measurable_fst hN))).mpr (ae_of_all _ fun x ↦ ?_))
+    by_cases hx : x ∈ N
+    · exact measure_mono_null (fun y hy ↦ (hy.2 hx).elim) measure_empty
+    · exact measure_mono_null (fun y hy ↦ hy.1) (not_not.mp hx)
+  refine measure_mono_null (fun p hp ↦ ?_) (measure_union_null hPs hPN)
+  by_cases h : p.1 ∈ N <;> simp_all
+
+/-- A finite measure on `α × β` absolutely continuous with respect to `μ.prod ν`, for s-finite
+`ν` and nonempty `β`, is disintegrated over its first marginal by a Markov kernel. Unlike
 `MeasureTheory.Measure.exists_isMarkovKernel_compProd_eq`, no standard Borel hypothesis is
 needed. -/
 theorem exists_isMarkovKernel_compProd_eq_of_absolutelyContinuous_prod [Nonempty β]
-    [SigmaFinite μ] [SigmaFinite ν] {P : Measure (α × β)} [IsFiniteMeasure P]
-    (hP : P ≪ μ.prod ν) :
+    [SFinite ν] {P : Measure (α × β)} [IsFiniteMeasure P] (hP : P ≪ μ.prod ν) :
     ∃ κ : Kernel α β, IsMarkovKernel κ ∧ P.fst ⊗ₘ κ = P := by
   classical
-  have hf := measurable_rnDeriv P (μ.prod ν)
-  have hPf : P = (μ.prod ν).withDensity (P.rnDeriv (μ.prod ν)) :=
+  -- Replace the reference measure `μ.prod ν` by the finite measure `P.fst.prod ν.toFinite`.
+  obtain ⟨μ₀, ν₀, _, _, hP⟩ : ∃ (μ₀ : Measure α) (ν₀ : Measure β), IsFiniteMeasure μ₀ ∧
+      IsFiniteMeasure ν₀ ∧ P ≪ μ₀.prod ν₀ :=
+    ⟨P.fst, ν.toFinite, inferInstance, inferInstance,
+      hP.fst_prod.trans (.prod .rfl (absolutelyContinuous_toFinite ν))⟩
+  have hf := measurable_rnDeriv P (μ₀.prod ν₀)
+  have hPf : P = (μ₀.prod ν₀).withDensity (P.rnDeriv (μ₀.prod ν₀)) :=
     (withDensity_rnDeriv_eq _ _ hP).symm
-  set Z : α → ℝ≥0∞ := fun x ↦ ∫⁻ z, P.rnDeriv (μ.prod ν) (x, z) ∂ν
+  set Z : α → ℝ≥0∞ := fun x ↦ ∫⁻ z, P.rnDeriv (μ₀.prod ν₀) (x, z) ∂ν₀
   have hZ : Measurable Z := hf.lintegral_prod_right'
-  set K := (Kernel.const α ν).withDensity fun x y ↦ P.rnDeriv (μ.prod ν) (x, y) / Z x
+  set K := (Kernel.const α ν₀).withDensity fun x y ↦ P.rnDeriv (μ₀.prod ν₀) (x, y) / Z x
   -- Off the set where the sections have positive finite mass, replace `K` by a Dirac mass.
   have hS : MeasurableSet {x | Z x ≠ 0 ∧ Z x ≠ ∞} :=
     (hZ (measurableSet_singleton 0)).compl.inter (hZ (measurableSet_singleton ∞)).compl
-  have := Kernel.isFiniteKernel_withDensity_const_div_lintegral (ν := ν) hf
+  have := Kernel.isFiniteKernel_withDensity_const_div_lintegral (ν := ν₀) hf
   set κ := Kernel.piecewise hS K (Kernel.const α (dirac (Classical.arbitrary β)))
   have : IsMarkovKernel κ := by
     refine ⟨fun x ↦ ⟨?_⟩⟩
@@ -122,30 +152,14 @@ theorem exists_isMarkovKernel_compProd_eq_of_absolutelyContinuous_prod [Nonempty
     · simp
   refine ⟨κ, this, ?_⟩
   -- The sections have positive finite mass for almost every value of the first coordinate.
-  have hfst : P.fst = μ.withDensity Z := by rw [hPf, fst_withDensity_prod hf.aemeasurable]
-  have hfin : IsFiniteMeasure (μ.withDensity Z) := hfst ▸ inferInstanceAs (IsFiniteMeasure P.fst)
+  have hfst : P.fst = μ₀.withDensity Z := by rw [hPf, fst_withDensity_prod hf.aemeasurable]
+  have hfin : IsFiniteMeasure (μ₀.withDensity Z) := hfst ▸ inferInstanceAs (IsFiniteMeasure P.fst)
   have hae : ∀ᵐ x ∂P.fst, κ x = K x := by
     rw [hfst, ae_withDensity_iff hZ]
     filter_upwards [ae_lt_top hZ (isFiniteMeasure_withDensity_iff.mp hfin)] with x hx h0
     rw [Kernel.piecewise_apply, ite_eq_left ⟨h0, hx.ne⟩]
   rw [compProd_congr hae]
   exact fst_compProd_withDensity_div_lintegral hPf hf
-
-/-- A finite measure on `α × β` absolutely continuous with respect to `μ.prod ν` is absolutely
-continuous with respect to the product of its own first marginal with `ν`. -/
-theorem absolutelyContinuous_fst_prod [SigmaFinite μ]
-    [SigmaFinite ν] {P : Measure (α × β)} [IsFiniteMeasure P] (hP : P ≪ μ.prod ν) :
-    P ≪ P.fst.prod ν := by
-  have hf := measurable_rnDeriv P (μ.prod ν)
-  have := Kernel.isFiniteKernel_withDensity_const_div_lintegral (ν := ν) hf
-  have hdis := fst_compProd_withDensity_div_lintegral (withDensity_rnDeriv_eq _ _ hP).symm hf
-  have hac : P.fst ⊗ₘ (Kernel.const α ν).withDensity
-      (fun x y ↦ P.rnDeriv (μ.prod ν) (x, y) / ∫⁻ z, P.rnDeriv (μ.prod ν) (x, z) ∂ν) ≪
-        P.fst ⊗ₘ Kernel.const α ν := by
-    refine AbsolutelyContinuous.compProd_right (ae_of_all _ fun x ↦ ?_)
-    rw [Kernel.withDensity_const_div_lintegral_apply hf, Kernel.const_apply]
-    exact withDensity_absolutelyContinuous _ _
-  rwa [hdis, compProd_const] at hac
 
 /-- For a finite joint law with density `f` against `μ.prod ν`, the conditional law of the
 second coordinate given the first has density `f` divided by its first marginal density,
