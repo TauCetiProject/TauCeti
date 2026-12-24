@@ -52,7 +52,7 @@ variable {G M X : Type*} [Group G] [MulAction G M]
 value at the orbit of `z` is the sum of `f x` over the pairs `(g, x)` with `g • z = s x`. Replacing
 `z` by `g₀ • z` multiplies the elements `g` by `g₀` on the right, so the sum depends only on the
 orbit. -/
-@[expose] def sliceSum (s : X → M) (f : X → ℝ≥0∞) : MulAction.orbitRel.Quotient G M → ℝ≥0∞ :=
+def sliceSum (s : X → M) (f : X → ℝ≥0∞) : MulAction.orbitRel.Quotient G M → ℝ≥0∞ :=
   Quotient.lift (fun z ↦ ∑' p : {p : G × X // p.1 • z = s p.2}, f p.val.2) <| by
     rintro _ z ⟨g, rfl⟩
     let e : {p : G × X // p.1 • g • z = s p.2} ≃ {p : G × X // p.1 • z = s p.2} :=
@@ -64,7 +64,7 @@ orbit. -/
 theorem sliceSum_mk (s : X → M) (f : X → ℝ≥0∞) (z : M) :
     sliceSum (G := G) s f (Quotient.mk _ z) =
       ∑' p : {p : G × X // p.1 • z = s p.2}, f p.val.2 :=
-  rfl
+  (rfl)
 
 /-- The sum over the arrows into a slice vanishes at the orbits which do not meet the slice. -/
 theorem sliceSum_eq_zero {s : X → M} (f : X → ℝ≥0∞) {q : MulAction.orbitRel.Quotient G M}

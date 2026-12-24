@@ -13,10 +13,8 @@ public import TauCeti.Geometry.Toric.WeightedCircle.Slice.Groupoid
 public import TauCeti.MeasureTheory.Constructions.BorelSpace.Sum
 public import TauCeti.MeasureTheory.Group.Action.SliceSum
 
-import Mathlib.Analysis.Complex.Isometry
-import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 import TauCeti.Geometry.Manifold.Groupoid.Cutoff
-import TauCeti.MeasureTheory.Measure.Subtype
+import TauCeti.MeasureTheory.Constructions.BorelSpace.Quotient
 import TauCeti.Topology.CategoryTheory.IsomorphismClasses
 
 /-!
@@ -87,31 +85,6 @@ variable {a b d n : ℕ} {ε : ℝ}
 
 /-! ### Averaging over the residual group of a slice -/
 
-/-- The rotation `w ↦ ζ w` of the disc `d |w|² < 2 ε`. -/
-private def discRotation (d : ℕ) (ε : ℝ) (ζ : Circle) (w : weightedSliceDisc d ε) :
-    weightedSliceDisc d ε :=
-  ⟨(ζ : ℂ) * w, by simpa [-SetLike.coe_mem] using mem_weightedSliceDisc.1 w.property⟩
-
-/-- The rotations of the disc are continuous. -/
-private theorem continuous_discRotation (ζ : Circle) : Continuous (discRotation d ε ζ) :=
-  (continuous_const.mul continuous_subtypeVal).subtype_mk _
-
-/-- The rotations preserve the area of the disc `d |w|² < 2 ε`. -/
-private theorem measurePreserving_discRotation (ζ : Circle) :
-    MeasurePreserving (discRotation d ε ζ) (volume.comap Subtype.val)
-      (volume.comap Subtype.val) := by
-  have hD := (weightedSliceDisc d ε).isOpen.measurableSet
-  have hι : MeasurableEmbedding (Subtype.val : weightedSliceDisc d ε → ℂ) := .subtypeVal hD
-  refine .of_comp_eq_comp hι.measurable hι (F := rotation ζ) ?_ rfl
-  have hmap : (volume.comap Subtype.val).map (Subtype.val : weightedSliceDisc d ε → ℂ) =
-      volume.restrict (weightedSliceDisc d ε) :=
-    map_comap_subtypeVal hD _
-  rw [hmap]
-  have hpre : rotation ζ ⁻¹' (weightedSliceDisc d ε : Set ℂ) = weightedSliceDisc d ε := by
-    ext w
-    simp [-SetLike.coe_mem]
-  simpa only [hpre] using (rotation ζ).measurePreserving.restrict_preimage hD
-
 section Slice
 
 variable {s : weightedSliceDisc d ε → weightedEllipsoid a b ε}
@@ -121,7 +94,7 @@ include hs in
 /-- An `n`-th root of unity `ζ` rotates the slice point over `w` to the one over `ζ ^ d w`. -/
 private theorem smul_eq_apply_discRotation (ζ : (powMonoidHom n : Circle →* Circle).ker)
     (w : weightedSliceDisc d ε) : (ζ : Circle) • s w = s (discRotation d ε (ζ ^ d : Circle) w) :=
-  (hs _ _ _).2 ⟨ζ.property, by simp [discRotation]⟩
+  (hs _ _ _).2 ⟨ζ.property, by simp⟩
 
 include hs in
 /-- **The arrows within a slice.** At a point of a slice with residual group the `n`-th roots of
@@ -137,7 +110,7 @@ private theorem sliceSum_mk_eq_sum [Fintype (powMonoidHom n : Circle →* Circle
       invFun := fun p ↦ ⟨p.val.1, ((hs _ _ _).1 p.property).1⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun ⟨⟨u, v⟩, hp⟩ ↦ Subtype.ext <| Prod.ext rfl <| Subtype.ext <| by
-        simpa [discRotation] using ((hs _ _ _).1 hp).2.symm }
+        simpa using ((hs _ _ _).1 hp).2.symm }
   exact (e.tsum_eq fun p ↦ f p.val.2).symm
 
 include hs in
@@ -158,9 +131,6 @@ private theorem lintegral_mul_eq_of_slice [NeZero n] (hsc : Continuous s)
   have hK : Nat.card K = n := natCard_powMonoidHom_ker Circle n
   have : Finite K := Nat.finite_of_card_ne_zero (hK ▸ NeZero.ne n)
   have := Fintype.ofFinite K
-  have : OpensMeasurableSpace (MulAction.orbitRel.Quotient Circle (weightedEllipsoid a b ε)) :=
-    ⟨MeasurableSpace.generateFrom_le fun U hU ↦
-      measurableSet_quotient.2 (hU.preimage continuous_quotient_mk').measurableSet⟩
   have hπ : Measurable fun w ↦
       Quotient.mk (MulAction.orbitRel Circle (weightedEllipsoid a b ε)) (s w) :=
     measurable_quotient_mk''.comp hsc.measurable
@@ -173,7 +143,7 @@ private theorem lintegral_mul_eq_of_slice [NeZero n] (hsc : Continuous s)
   have hterm (ζ : K) : ∫⁻ w, f (discRotation d ε (ζ ^ d : Circle) w) * h (Quotient.mk _ (s w))
       ∂(volume.comap Subtype.val) =
         ∫⁻ w, f w * h (Quotient.mk _ (s w)) ∂(volume.comap Subtype.val) := by
-    rw [← (measurePreserving_discRotation (d := d) (ε := ε) (ζ ^ d : Circle)).lintegral_comp hm]
+    rw [← (measurePreserving_discRotation (b := d) (ε := ε) (ζ ^ d : Circle)).lintegral_comp hm]
     refine lintegral_congr fun w ↦ ?_
     rw [← smul_eq_apply_discRotation hs,
       show Quotient.mk (MulAction.orbitRel Circle (weightedEllipsoid a b ε))
@@ -251,7 +221,7 @@ private theorem sliceSum_add_sliceSum {c : weightedSliceDisc b ε ⊕ weightedSl
       right_inv := by
         rintro ⟨w | w, f⟩ <;> simp [-coe_weightedSliceGroupoidHomEquiv_apply] }
   rw [← h1, ← e.tsum_eq, CompleteLattice.summable.tsum_sum CompleteLattice.summable]
-  rfl
+  simp [e]
 
 /-! ### Integration on the orbifold -/
 

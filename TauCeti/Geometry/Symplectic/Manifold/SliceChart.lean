@@ -200,7 +200,7 @@ theorem isLocalDiffeomorph_smul_of_isNondegenerate_mpullback [FiniteDimensional 
       (hw : mfderiv J IZ s x w ∈ LinearMap.ker (α.bilinFormAt (s x))) : w = 0 := by
     refine isNondegenerate_iff_separatingLeft.1 hα x w fun w' ↦ ?_
     rw [SmoothForm.eval₂_mpullback, ← SmoothForm.bilinFormAt_apply,
-      LinearMap.mem_ker.1 hw]; rfl
+      LinearMap.mem_ker.1 hw, LinearMap.zero_apply]
   have hinj : Function.Injective (mfderiv J IZ s x) :=
     (injective_iff_map_eq_zero _).2 fun w hw ↦ hzero w (by rw [hw]; exact zero_mem _)
   have hdisj : Disjoint ((InfinitesimalAction.fundamental IG G IZ Z).orbitTangent (s x))

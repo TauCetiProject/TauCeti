@@ -122,13 +122,15 @@ theorem coe_weightedSlice_inr (u : weightedSliceDisc a ε) :
 theorem mk_weightedSlice_inl (w : weightedSliceDisc b ε) :
     Quotient.mk (MulAction.orbitRel Circle (weightedEllipsoid a b ε))
       (weightedSlice a b ε (.inl w)) = weightedSliceChartFst a b ε w := by
-  rw [weightedSliceChartFst_apply]; rfl
+  rw [weightedSliceChartFst_apply]
+  exact congrArg _ (Subtype.ext (coe_weightedSlice_inl w))
 
 /-- The orbit of a point of the second slice is its image under the slice chart over `z₂ ≠ 0`. -/
 theorem mk_weightedSlice_inr (u : weightedSliceDisc a ε) :
     Quotient.mk (MulAction.orbitRel Circle (weightedEllipsoid a b ε))
       (weightedSlice a b ε (.inr u)) = weightedSliceChartSnd a b ε u := by
-  rw [weightedSliceChartSnd_apply]; rfl
+  rw [weightedSliceChartSnd_apply]
+  exact congrArg _ (Subtype.ext (coe_weightedSlice_inr u))
 
 /-- **The two slices meet every orbit** of the ellipsoid. -/
 theorem exists_smul_weightedSlice_eq [NeZero ε] (z : weightedEllipsoid a b ε) :
@@ -176,16 +178,16 @@ theorem smul_weightedSlice_inl_eq_inr_iff {u : Circle} {w : weightedSliceDisc b 
   have ha : (0 : ℝ) < a := by exact_mod_cast NeZero.pos a
   have hb : (0 : ℝ) < b := by exact_mod_cast NeZero.pos b
   have hw := mem_weightedSliceDisc.1 w.property
-  rw [← Subtype.coe_inj, coe_smul_weightedEllipsoid, coe_weightedSlice_inl, coe_weightedSlice_inr,
-    Prod.ext_iff, weightedRotation_fst, weightedRotation_snd, weightedSliceFst_fst,
-    weightedSliceFst_snd, weightedSliceSnd_fst, weightedSliceSnd_snd, and_comm,
-    eq_comm (b := (v : ℂ))]
+  simp only [← Subtype.coe_inj, coe_smul_weightedEllipsoid, coe_weightedSlice_inl,
+    coe_weightedSlice_inr, Prod.ext_iff, weightedRotation_fst, weightedRotation_snd,
+    weightedSliceFst_fst, weightedSliceFst_snd, weightedSliceSnd_fst, weightedSliceSnd_snd]
+  rw [and_comm, eq_comm (b := (v : ℂ))]
   refine and_congr_left fun hv ↦ ?_
   -- The second coordinate of the slice point over `v` is `|w|`.
   have hvw : (2 * ε - a * ‖(v : ℂ)‖ ^ 2) / b = ‖(w : ℂ)‖ ^ 2 := by
-    rw [hv, norm_mul, norm_pow, Circle.norm_coe, one_pow, one_mul, Complex.norm_real,
-      Real.norm_of_nonneg (Real.sqrt_nonneg _),
-      Real.sq_sqrt (div_nonneg (by linarith) ha.le)]
+    have hsq : 0 ≤ (2 * ε - b * ‖(w : ℂ)‖ ^ 2) / a := div_nonneg (by linarith) ha.le
+    simp only [hv, norm_mul, norm_pow, Circle.norm_coe, one_pow, one_mul, Complex.norm_real,
+      Real.norm_eq_abs, sq_abs, Real.sq_sqrt hsq]
     field_simp
     ring
   rw [hvw, Real.sqrt_sq (norm_nonneg _)]
@@ -204,33 +206,11 @@ theorem contMDiff_weightedSlice : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, Fin 3 → �
 
 /-! ### The reduced form in the slices -/
 
-omit [NeZero a] [NeZero b] in
-/-- The inclusion of the ellipsoid into the weighted plane is smooth. -/
-private theorem contMDiff_equivProd_symm_coe :
-    ContMDiff 𝓘(ℝ, Fin 3 → ℝ) 𝓘(ℝ, WeightedPlane a b) ∞
-      (fun z : weightedEllipsoid a b ε ↦ (WeightedPlane.equivProd a b).symm z) :=
-  (WeightedPlane.equivProd a b).symm.contDiff.contMDiff.comp contMDiff_coe_weightedEllipsoid
-
-omit [NeZero a] [NeZero b] [NeZero ε] in
-/-- The inclusion of the ellipsoid into the weighted plane is equivariant. -/
-private theorem equivProd_symm_smul_coe (u : Circle) (z : weightedEllipsoid a b ε) :
-    (WeightedPlane.equivProd a b).symm (u • z : weightedEllipsoid a b ε) =
-      u • (WeightedPlane.equivProd a b).symm z :=
-  (WeightedPlane.equivProd a b).injective (by simp)
-
-omit [NeZero a] [NeZero b] [NeZero ε] in
-/-- The ellipsoid lies in the level of `-ε ψ₀`. -/
-private theorem momentMap_equivProd_symm_coe (z : weightedEllipsoid a b ε) :
-    WeightedPlane.momentMap a b ((WeightedPlane.equivProd a b).symm z) =
-      (-ε) • imCircleLieAlgebra :=
-  (WeightedPlane.isEquivariantMomentMap_momentMap a b).mem_levelSubMulAction.1
-    (WeightedPlane.mem_levelSubMulAction_iff.2 (by simp))
-
 /-- The two slices are smooth as maps into the weighted plane. -/
 theorem contMDiff_equivProd_symm_weightedSlice :
     ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, WeightedPlane a b) ∞
       (fun x ↦ (WeightedPlane.equivProd a b).symm (weightedSlice a b ε x)) :=
-  contMDiff_equivProd_symm_coe.comp contMDiff_weightedSlice
+  WeightedPlane.contMDiff_equivProd_symm_coe.comp contMDiff_weightedSlice
 
 variable (a b ε) in
 /-- The **reduced form in the two slices**: the pullback of the symplectic form
@@ -291,8 +271,8 @@ theorem weightedSliceForm_eq_mpullback :
         (WeightedPlane.equivProd a b).symm (fderiv ℝ s (P x) (mvfderiv 𝓘(ℝ, ℂ) P x u)) := by
     rw [hev.mvfderiv_eq, mvfderiv_comp_apply_of_differentiableAt
       ((WeightedPlane.equivProd a b).symm.differentiableAt.comp _ hs) hP,
-      (WeightedPlane.equivProd a b).symm.comp_fderiv]
-    rfl
+      (WeightedPlane.equivProd a b).symm.comp_fderiv, ContinuousLinearMap.comp_apply,
+      ContinuousLinearEquiv.coe_coe]
   rw [weightedSliceForm_def, SmoothForm.eval₂_mpullback, SmoothForm.eval₂_mpullback]
   refine (SymplecticForm.eval₂_constSmooth_mfderiv_eq (I := 𝓘(ℝ, ℂ))
     (WeightedPlane.symplecticForm a b)
@@ -312,10 +292,11 @@ theorem isSymplectic_weightedSliceForm : (weightedSliceForm a b ε).IsSymplectic
 /-- The reduced form is the pullback along the two slices of the form on the ellipsoid. -/
 private theorem mpullback_weightedSlice_eq_weightedSliceForm :
     SmoothForm.mpullback _ contMDiff_weightedSlice
-        (SmoothForm.mpullback _ contMDiff_equivProd_symm_coe
+        (SmoothForm.mpullback _ WeightedPlane.contMDiff_equivProd_symm_coe
           (WeightedPlane.symplecticForm a b).constSmooth) =
       weightedSliceForm a b ε := by
   rw [SmoothForm.mpullback_mpullback, weightedSliceForm_def]
+  -- Both sides are pullbacks along the same map, written as a composite and as a single function.
   rfl
 
 /-! ### The slice map is a local diffeomorphism -/
@@ -326,7 +307,7 @@ theorem isLocalDiffeomorph_smul_weightedSlice :
     IsLocalDiffeomorph ((𝓡 1).prod 𝓘(ℝ, ℂ)) 𝓘(ℝ, Fin 3 → ℝ) ∞
       (fun p : Circle × (weightedSliceDisc b ε ⊕ weightedSliceDisc a ε) ↦
         p.1 • weightedSlice a b ε p.2) := by
-  have hf := contMDiff_equivProd_symm_coe (a := a) (b := b) (ε := ε)
+  have hf := WeightedPlane.contMDiff_equivProd_symm_coe (a := a) (b := b) (ε := ε) (n := ∞)
   have hμ := (WeightedPlane.hamiltonianTorusData_momentMap (a := a) (b := b)).toIsMomentMap
   refine SmoothTwoForm.isLocalDiffeomorph_smul_of_isNondegenerate_mpullback
     (α := SmoothForm.mpullback _ hf (WeightedPlane.symplecticForm a b).constSmooth)
@@ -334,8 +315,8 @@ theorem isLocalDiffeomorph_smul_weightedSlice :
     (by simp [Complex.finrank_real_complex])
   · refine SmoothForm.mem_ker_bilinFormAt_iff.2 fun w ↦ ?_
     -- The ellipsoid is a level of the moment map, so the form vanishes in the orbit directions.
-    exact hμ.mpullback_apply_eq_zero_of_mem_orbitTangent hf equivProd_symm_smul_coe
-      momentMap_equivProd_symm_coe _ _ 0 hu
+    exact hμ.mpullback_apply_eq_zero_of_mem_orbitTangent hf WeightedPlane.equivProd_symm_smul_coe
+      WeightedPlane.momentMap_equivProd_symm_coe _ _ 0 hu
   · -- The stabilizers on the ellipsoid are finite, so the isotropy algebras vanish.
     have hε : 0 < ε := pos_of_mem_weightedEllipsoid (weightedSlice a b ε x).property (NeZero.ne ε)
     have := finite_stabilizer_weightedEllipsoid (NeZero.pos a) (NeZero.pos b) hε
@@ -480,7 +461,8 @@ theorem weightedSliceForm_mem_invariantForms :
   (WeightedPlane.hamiltonianTorusData_momentMap (a := a) (b := b)).toIsMomentMap
     |>.mpullback_comp_mem_invariantForms_of_isLocalDiffeomorph_smul
       WeightedPlane.hamiltonianTorusData_momentMap.mpullback_smul
-      contMDiff_equivProd_symm_coe equivProd_symm_smul_coe momentMap_equivProd_symm_coe
+      WeightedPlane.contMDiff_equivProd_symm_coe WeightedPlane.equivProd_symm_smul_coe
+      WeightedPlane.momentMap_equivProd_symm_coe
       isLocalDiffeomorph_smul_weightedSlice
 
 end
