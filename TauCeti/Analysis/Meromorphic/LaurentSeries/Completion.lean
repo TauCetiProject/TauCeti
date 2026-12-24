@@ -16,9 +16,10 @@ import TauCeti.RingTheory.LaurentSeries.Multiplication
 
 Complete the space of germs of order at least `b` using the successive order windows.
 Laurent expansion identifies the limit with all formal Laurent series of order at least
-`b`. Allowing arbitrary integral bounds then recovers the punctured formal expansion.
-The comparison carries dilation to formal rescaling and tests horizontal maps and
-invertibility on arbitrary representatives of the finite jets.
+`b`. Every finite family of formal Laurent series comes from completed jets for one
+common lower bound.
+The comparison carries dilation to formal rescaling and tests invertibility
+on arbitrary representatives of the finite jets.
 
 For the analytic and formal coefficient fields see Ramis, Sauloy
 and Zhang, *Local analytic classification of q-difference equations*, §2.1.1.
@@ -57,19 +58,26 @@ def jetCoeff (i : ℕ) : orderGE a b →ₗ[K] K where
 theorem jetCoeff_apply (i : ℕ) (x : orderGE a b) :
     jetCoeff a b i x = (laurentSeries a x.val).coeff (b + i) := by rfl
 
-theorem mem_jetFiltration (n : ℕ) (x : orderGE a b) :
-    x ∈ jetFiltration a b n ↔ ∀ k : ℤ, k < b + n → (laurentSeries a x.val).coeff k = 0 := by
-  rw [jetFiltration, Submodule.mem_comap, Submodule.subtype_apply, mem_orderGE,
-    ← orderTop_laurentSeries, le_orderTop_iff_forall]
+@[simp]
+theorem mem_jetFiltration_iff (n : ℕ) (x : orderGE a b) :
+    x ∈ jetFiltration a b n ↔ x.val ∈ orderGE a (b + n) := Iff.rfl
+
+theorem mem_orderGE_iff_coeff (x : meromorphicGerms K a) :
+    x ∈ orderGE a b ↔ ∀ k : ℤ, k < b → (laurentSeries a x).coeff k = 0 := by
+  rw [mem_orderGE, ← orderTop_laurentSeries, le_orderTop_iff_forall]
   simp only [WithTop.coe_lt_coe]
+
+theorem mem_jetFiltration_iff_coeff (n : ℕ) (x : orderGE a b) :
+    x ∈ jetFiltration a b n ↔ ∀ k : ℤ, k < b + n → (laurentSeries a x.val).coeff k = 0 := by
+  rw [mem_jetFiltration_iff, mem_orderGE_iff_coeff]
 
 /-- On a filtration step the next step is exactly the kernel of its first coefficient. -/
 theorem jetCoeff_eq_zero_iff (i : ℕ) (x : orderGE a b) (hx : x ∈ jetFiltration a b i) :
     jetCoeff a b i x = 0 ↔ x ∈ jetFiltration a b (i + 1) := by
-  rw [jetCoeff_apply, mem_jetFiltration]
+  rw [jetCoeff_apply, mem_jetFiltration_iff_coeff]
   refine ⟨fun h k hk ↦ ?_, fun h ↦ h _ (by omega)⟩
   rcases lt_or_eq_of_le (show k ≤ b + i by omega) with h' | rfl
-  · exact (mem_jetFiltration a b i x).mp hx _ h'
+  · exact (mem_jetFiltration_iff_coeff a b i x).mp hx _ h'
   · exact h
 
 theorem exists_jetCoeff_eq (i : ℕ) (z : K) :
@@ -92,26 +100,39 @@ theorem jetTowerEquiv_of_rep {x : (jetTower a b).lim} {n i : ℕ} (hi : i < n)
     jetTowerEquiv a b x i = (laurentSeries a y.val).coeff (b + i) := by
   rw [jetTowerEquiv, limQuotientsCoefficientsEquiv_apply]
   exact limQuotientsCoefficients_apply (jetFiltration_antitone a b) (N := fun _ ↦ K) (jetCoeff a b)
-    (step_le_ker (jetFiltration_antitone a b) _ (jetCoeff_eq_zero_iff a b)) hi hy
+    (succ_le_ker_of_forall_eq_zero_iff
+      (jetFiltration_antitone a b) _ (jetCoeff_eq_zero_iff a b)) hi hy
 
 /-- Laurent expansion on the inverse limit of finite jets. -/
 def jetLaurentSeries (a : K) (b : ℤ) : (jetTower a b).lim →ₗ[K] K⸨X⸩ where
-  toFun x := ⟨fun k ↦ if k < b then 0 else jetTowerEquiv a b x (k - b).toNat, by
-    apply Set.IsWF.isPWO
-    apply BddBelow.wellFoundedOn_lt
-    exact ⟨b, fun k hk ↦ le_of_not_gt fun h ↦ hk (ite_eq_left h)⟩⟩
+  toFun x := ofSuppBddBelow (fun k ↦ if k < b then 0 else jetTowerEquiv a b x (k - b).toNat)
+    ⟨b, fun k hk ↦ le_of_not_gt fun h ↦ hk (ite_eq_left h)⟩
   map_add' x y := by
     ext k
-    simp only [map_add, coeff_add, Pi.add_apply]
+    erw [coeff_add, coeff_ofSuppBddBelow, coeff_ofSuppBddBelow, coeff_ofSuppBddBelow, map_add]
     split <;> simp
   map_smul' c x := by
     ext k
-    simp only [map_smul, RingHom.id_apply, coeff_smul, Pi.smul_apply]
+    erw [coeff_smul, coeff_ofSuppBddBelow, coeff_ofSuppBddBelow, map_smul]
     split <;> simp
 
 theorem coeff_jetLaurentSeries (x : (jetTower a b).lim) (k : ℤ) :
     (jetLaurentSeries a b x).coeff k =
-      if k < b then 0 else jetTowerEquiv a b x (k - b).toNat := by rfl
+      if k < b then 0 else jetTowerEquiv a b x (k - b).toNat := by
+  exact congrFun (coeff_ofSuppBddBelow (hf := ⟨b, fun k hk ↦
+    le_of_not_gt fun h ↦ hk (ite_eq_left h)⟩)
+    (f := fun k ↦ if k < b then 0 else jetTowerEquiv a b x (k - b).toNat)) k
+
+@[simp]
+theorem coeff_jetLaurentSeries_add (x : (jetTower a b).lim) (i : ℕ) :
+    (jetLaurentSeries a b x).coeff (b + i) = jetTowerEquiv a b x i := by
+  simp [coeff_jetLaurentSeries]
+
+@[simp]
+theorem jetTowerEquiv_toLimQuotients (y : orderGE a b) (i : ℕ) :
+    jetTowerEquiv a b (toLimQuotients _ (jetFiltration_antitone a b) y) i =
+      (laurentSeries a y.val).coeff (b + i) :=
+  jetTowerEquiv_of_rep (Nat.lt_succ_self i) (by rw [limπ_apply, coe_toLimQuotients_apply])
 
 theorem le_orderTop_jetLaurentSeries (x : (jetTower a b).lim) :
     (b : WithTop ℤ) ≤ (jetLaurentSeries a b x).orderTop := by
@@ -137,7 +158,7 @@ theorem jetLaurentSeries_injective (a : K) (b : ℤ) :
   apply (jetTowerEquiv a b).injective
   funext n
   have h := congrArg (fun f : K⸨X⸩ ↦ f.coeff (b + n)) he
-  simpa [coeff_jetLaurentSeries, not_lt.mpr (Int.natCast_nonneg n)] using h
+  simpa only [coeff_jetLaurentSeries_add] using h
 
 /-- A representative of the jet of length `n` computes all coefficients below `b + n`. -/
 theorem coeff_jetLaurentSeries_of_rep {x : (jetTower a b).lim} {n : ℕ} {y : orderGE a b}
@@ -148,10 +169,11 @@ theorem coeff_jetLaurentSeries_of_rep {x : (jetTower a b).lim} {n : ℕ} {y : or
   split
   · next h =>
       have h0 : y ∈ jetFiltration a b 0 := by simp
-      exact ((mem_jetFiltration a b 0 y).mp h0 k (by omega)).symm
+      exact ((mem_jetFiltration_iff_coeff a b 0 y).mp h0 k (by omega)).symm
   · rw [jetTowerEquiv_of_rep (by omega : (k - b).toNat < n) hy,
       show b + ((k - b).toNat : ℤ) = k by omega]
 
+/-- Completed expansion on the jets of a germ is its Laurent expansion. -/
 @[simp]
 theorem jetLaurentSeries_toLimQuotients (y : orderGE a b) :
     jetLaurentSeries a b (toLimQuotients _ (jetFiltration_antitone a b) y) =
@@ -172,13 +194,18 @@ def jetLaurentEquiv (a : K) (b : ℤ) :
 theorem jetLaurentEquiv_apply (x : (jetTower a b).lim) :
     (jetLaurentEquiv a b x).val = jetLaurentSeries a b x := by rfl
 
+@[simp]
+theorem jetLaurentSeries_jetLaurentEquiv_symm (f : LaurentSeries.lattice K K b) :
+    jetLaurentSeries a b ((jetLaurentEquiv a b).symm f) = f.val := by
+  rw [← jetLaurentEquiv_apply, LinearEquiv.apply_symm_apply]
+
 /-- After allowing all lower bounds, every finite family of formal Laurent series
 comes from one common completed order lattice. -/
 theorem exists_forall_jetLaurentSeries_eq {ι : Type*} [Finite ι] (a : K) (f : ι → K⸨X⸩) :
     ∃ (b : ℤ) (x : ι → (jetTower a b).lim), ∀ i, jetLaurentSeries a b (x i) = f i := by
   obtain ⟨b, hb⟩ := LaurentSeries.exists_forall_mem_lattice K f
   refine ⟨b, fun i ↦ (jetLaurentEquiv a b).symm ⟨f i, hb i⟩, fun i ↦ ?_⟩
-  rw [← jetLaurentEquiv_apply, LinearEquiv.apply_symm_apply]
+  rw [jetLaurentSeries_jetLaurentEquiv_symm]
 
 variable (a b) in
 /-- Expansion followed by reduction to the formal coefficient window. -/
@@ -199,7 +226,7 @@ theorem ker_laurentJet (n : ℕ) :
   rw [LinearMap.mem_ker, laurentJet_apply, Submodule.Quotient.mk_eq_zero]
   simp only [Submodule.mem_comap, Submodule.subtype_apply, jetLaurentEquiv_apply,
     jetLaurentSeries_toLimQuotients, LaurentSeries.mem_lattice_iff_le_orderTop,
-    orderTop_laurentSeries, jetFiltration, mem_orderGE]
+    orderTop_laurentSeries, mem_jetFiltration_iff, mem_orderGE]
 
 /-- The jet of any representative equals the class of the completed Laurent expansion. -/
 theorem laurentJet_of_rep {n : ℕ} {x : (jetTower a b).lim} {s : orderGE a b}
@@ -233,6 +260,16 @@ theorem laurentJetEquiv_quotientsπ (n : ℕ) (s : orderGE a b) :
       laurentJet a b n s := by
   rw [laurentJetEquiv, quotientsLiftEquiv_quotientsπ]
 
+/-- Reducing a germ jet to lower precision agrees with reducing its formal expansion. -/
+theorem laurentJetEquiv_transitionOfLE {n m : ℕ} (h : n ≤ m)
+    (x : (jetTower a b).obj (Opposite.op m)) :
+    laurentJetEquiv a b n ((jetTower a b).transitionOfLE h x) =
+      Submodule.factor (Submodule.comap_mono (LaurentSeries.lattice_antitone
+        (show b + (n : ℤ) ≤ b + m by omega))) (laurentJetEquiv a b m x) := by
+  obtain ⟨s, rfl⟩ := quotientsπ_surjective _ (jetFiltration_antitone a b) m x
+  rw [transitionOfLE_quotientsπ, laurentJetEquiv_quotientsπ, laurentJetEquiv_quotientsπ]
+  rfl
+
 /-- The comparison at precision `n` is reduction of the completed Laurent expansion.
 In particular the finite comparisons are compatible with restriction to shorter jets. -/
 theorem laurentJetEquiv_limπ (n : ℕ) (x : (jetTower a b).lim) :
@@ -256,7 +293,7 @@ theorem rescaleOrderGE_apply (x : orderGE (0 : K) b) :
 theorem jetFiltration_le_comap_rescaleOrderGE (n : ℕ) :
     jetFiltration (0 : K) b n ≤ (jetFiltration 0 b n).comap (rescaleOrderGE q b) := by
   intro x hx
-  simpa only [Submodule.mem_comap, jetFiltration, Submodule.subtype_apply,
+  simpa only [Submodule.mem_comap, mem_jetFiltration_iff,
     rescaleOrderGE_apply, mem_orderGE, order_rescale] using hx
 
 /-- Dilation induced by the compatible maps of finite jets. -/
@@ -264,6 +301,12 @@ def rescaleJets : Module.End K (jetTower (0 : K) b).lim :=
   limQuotientsMap (τ := RingHom.id K) (jetFiltration_antitone (0 : K) b)
     (jetFiltration_antitone (0 : K) b)
     (rescaleOrderGE q b) (fun n ↦ ⟨n, jetFiltration_le_comap_rescaleOrderGE q b n⟩)
+
+@[simp]
+theorem rescaleJets_toLimQuotients (y : orderGE (0 : K) b) :
+    rescaleJets q b (toLimQuotients _ (jetFiltration_antitone (0 : K) b) y) =
+      toLimQuotients _ (jetFiltration_antitone (0 : K) b) (rescaleOrderGE q b y) := by
+  rw [rescaleJets, limQuotientsMap_toLimQuotients]
 
 /-- The coefficient of degree `b + i` transforms by the corresponding power of `q`. -/
 theorem jetTowerEquiv_rescaleJets (x : (jetTower (0 : K) b).lim) (i : ℕ) :
@@ -275,13 +318,14 @@ theorem jetTowerEquiv_rescaleJets (x : (jetTower (0 : K) b).lim) (i : ℕ) :
   have h (y : orderGE (0 : K) b) :
       jetCoeff 0 b i (rescaleOrderGE q b y) = g (jetCoeff 0 b i y) := by
     simp [g, laurentSeries_rescale, LaurentSeries.coeff_rescale]
-  have hv := step_le_ker (N := fun _ ↦ K) (jetFiltration_antitone (0 : K) b)
+  have hv := succ_le_ker_of_forall_eq_zero_iff (N := fun _ ↦ K) (jetFiltration_antitone (0 : K) b)
     (jetCoeff 0 b) (jetCoeff_eq_zero_iff 0 b)
   exact limQuotientsCoefficients_map (τ := RingHom.id K) (N := fun _ ↦ K) (Q := fun _ ↦ K)
     (jetFiltration_antitone (0 : K) b) (jetCoeff (0 : K) b) hv
     (jetFiltration_antitone (0 : K) b) (jetCoeff (0 : K) b) hv (rescaleOrderGE q b)
     (fun n ↦ ⟨n, jetFiltration_le_comap_rescaleOrderGE q b n⟩) (i := i) (j := i) g h x
 
+/-- Laurent expansion carries dilation of completed jets to formal rescaling. -/
 @[simp]
 theorem jetLaurentSeries_rescaleJets (x : (jetTower (0 : K) b).lim) :
     jetLaurentSeries 0 b (rescaleJets q b x) =
@@ -354,54 +398,30 @@ theorem RepresentsJet.rescale {S : Matrix ι κ (orderGE (0 : K) b)}
     RepresentsJet n (S.map (rescaleOrderGE q b)) (X.map (rescaleJets q b)) :=
   fun i j ↦ (limπ_rescaleJets_of_rep q (hs i j)).symm
 
-variable [Fintype ι] [Fintype κ]
-
-/-- The formal horizontal equation holds exactly when it holds to every precision
-on the meromorphic representatives. A common order bound `b` is used for the two systems
-and an independent bound `c` for the rectangular horizontal map. -/
-theorem horizontal_iff_forall_jets
-    (A : Matrix ι ι (jetTower (0 : K) b).lim) (B : Matrix κ κ (jetTower (0 : K) b).lim)
-    (G : Matrix ι κ (jetTower (0 : K) c).lim) :
-    A.map (jetLaurentSeries 0 b) * G.map (jetLaurentSeries 0 c) =
-      (G.map (jetLaurentSeries 0 c)).map (LaurentSeries.rescale q) *
-        B.map (jetLaurentSeries 0 b) ↔
-      ∀ (n : ℕ) S T H, RepresentsJet n S A → RepresentsJet n T B → RepresentsJet n H G →
-        ∀ i j, (S.map Subtype.val * H.map Subtype.val -
-          (H.map Subtype.val).map (rescale q) * T.map Subtype.val) i j ∈
-            orderGE (0 : K) (b + c + n) := by
-  have he : (G.map (jetLaurentSeries (0 : K) c)).map (LaurentSeries.rescale q) =
-      (G.map (rescaleJets q c)).map (jetLaurentSeries 0 c) :=
-    Matrix.ext fun i j ↦ (jetLaurentSeries_rescaleJets q c (G i j)).symm
-  rw [he]
-  have h (n : ℕ) (S T H) (hs : RepresentsJet n S A) (ht : RepresentsJet n T B)
-      (hh : RepresentsJet n H G) (i : ι) (j : κ) (k : ℤ) (hk : k < b + c + n) :
-      ((A.map (jetLaurentSeries (0 : K) b) * G.map (jetLaurentSeries 0 c)) i j).coeff k =
-        (((G.map (rescaleJets q c)).map (jetLaurentSeries 0 c) *
-          B.map (jetLaurentSeries 0 b)) i j).coeff k ↔
-        (laurentSeries 0 ((S.map Subtype.val * H.map Subtype.val -
-          (H.map Subtype.val).map (rescale q) * T.map Subtype.val) i j)).coeff k = 0 := by
-    rw [coeff_jetLaurentSeries_matrix_mul_of_rep hs hh hk,
-      coeff_jetLaurentSeries_matrix_mul_of_rep (hh.rescale q) ht (by omega : k < c + b + n),
-      Matrix.sub_apply, map_sub, coeff_sub, sub_eq_zero]
-    rfl
+/-- Two formal matrices agree exactly when their residual germ matrices vanish to the
+required order at every precision. The residuals need only detect coefficient equality
+below the current cutoff. -/
+theorem eq_iff_forall_residual_mem_orderGE (d : ℤ) (X Y : Matrix ι κ K⸨X⸩)
+    (P : ℕ → Matrix ι κ (meromorphicGerms K a) → Prop) (hex : ∀ n, ∃ D, P n D)
+    (hcoeff : ∀ n D, P n D → ∀ i j k, k < d + (n : ℤ) →
+      ((X i j).coeff k = (Y i j).coeff k ↔ (laurentSeries a (D i j)).coeff k = 0)) :
+    X = Y ↔ ∀ n D, P n D → ∀ i j, D i j ∈ orderGE a (d + n) := by
   constructor
-  · intro eq n S T H hs ht hh i j
-    rw [mem_orderGE, ← orderTop_laurentSeries, le_orderTop_iff_forall]
-    intro k hk
-    exact (h n S T H hs ht hh i j k (WithTop.coe_lt_coe.mp hk)).mp (by rw [eq])
-  · intro eq
+  · intro eq n D hD i j
+    rw [mem_orderGE_iff_coeff]
+    exact fun k hk ↦ (hcoeff n D hD i j k hk).mp (by rw [eq])
+  · intro h
     ext i j k
-    let n := (k - (b + c) + 1).toNat
-    obtain ⟨S, hs⟩ := exists_representsJet n A
-    obtain ⟨T, ht⟩ := exists_representsJet n B
-    obtain ⟨H, hh⟩ := exists_representsJet n G
-    have hm := eq n S T H hs ht hh i j
-    rw [mem_orderGE, ← orderTop_laurentSeries, le_orderTop_iff_forall] at hm
-    exact (h n S T H hs ht hh i j k (by omega)).mpr (hm k (WithTop.coe_lt_coe.mpr (by omega)))
+    let n := (k - d + 1).toNat
+    obtain ⟨D, hD⟩ := hex n
+    have hk : k < d + n := by omega
+    exact (hcoeff n D hD i j k hk).mpr
+      ((mem_orderGE_iff_coeff _ _ _).mp (h n D hD i j) k hk)
 
-omit [Fintype ι] in
-/-- A formal inverse identity can be checked on the finite analytic windows.
-The two matrices may have different pole bounds. -/
+variable [Fintype κ]
+
+/-- For a possibly rectangular formal matrix `G`, the matrix `H` is a right inverse exactly
+when `S * T - 1` has order at least `b + c + n` for all length-`n` representatives. -/
 theorem mul_eq_one_iff_forall_jets [DecidableEq ι]
     (G : Matrix ι κ (jetTower a b).lim) (H : Matrix κ ι (jetTower a c).lim) :
     G.map (jetLaurentSeries a b) * H.map (jetLaurentSeries a c) = 1 ↔
@@ -417,18 +437,22 @@ theorem mul_eq_one_iff_forall_jets [DecidableEq ι]
     rw [coeff_jetLaurentSeries_matrix_mul_of_rep hs ht hk, Matrix.sub_apply,
       map_sub, coeff_sub, sub_eq_zero, Matrix.one_apply, Matrix.one_apply]
     split <;> simp
-  constructor
-  · intro eq n S T hs ht i j
-    rw [mem_orderGE, ← orderTop_laurentSeries, le_orderTop_iff_forall]
-    exact fun k hk ↦ (h n S T hs ht i j k (WithTop.coe_lt_coe.mp hk)).mp (by rw [eq])
-  · intro eq
-    ext i j k
-    let n := (k - (b + c) + 1).toNat
+  let P (n : ℕ) (D : Matrix ι ι (meromorphicGerms K a)) :=
+    ∃ S T, RepresentsJet n S G ∧ RepresentsJet n T H ∧
+      D = S.map Subtype.val * T.map Subtype.val - 1
+  have hex (n : ℕ) : ∃ D, P n D := by
     obtain ⟨S, hs⟩ := exists_representsJet n G
     obtain ⟨T, ht⟩ := exists_representsJet n H
-    have hm := eq n S T hs ht i j
-    rw [mem_orderGE, ← orderTop_laurentSeries, le_orderTop_iff_forall] at hm
-    exact (h n S T hs ht i j k (by omega)).mpr (hm k (WithTop.coe_lt_coe.mpr (by omega)))
+    exact ⟨_, S, T, hs, ht, rfl⟩
+  rw [eq_iff_forall_residual_mem_orderGE (b + c) _ _ P hex (by
+    rintro n _ ⟨S, T, hs, ht, rfl⟩
+    exact h n S T hs ht)]
+  constructor
+  · exact fun e n S T hs ht ↦ e n _ ⟨S, T, hs, ht, rfl⟩
+  · rintro e n _ ⟨S, T, hs, ht, rfl⟩
+    exact e n S T hs ht
+
+variable [Fintype ι]
 
 /-- Invertibility after formal localization is equivalent to the existence of compatible
 inverse jets with a single order bound independent of precision. -/

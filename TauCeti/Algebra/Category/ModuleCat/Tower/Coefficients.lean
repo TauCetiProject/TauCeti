@@ -45,25 +45,22 @@ theorem limQuotientsCoefficients_apply {x : (quotients F hF).lim} {n i : ℕ} (h
 
 variable (h0 : F 0 = ⊤) (hs : ∀ i, ∀ z, ∃ x ∈ F i, C i x = z)
 
-include hF hk in
-/-- Exactness on each step implies that a coefficient factors through the next quotient. -/
-theorem step_le_ker (i : ℕ) : F (i + 1) ≤ LinearMap.ker (C i) :=
-  fun y hy ↦ (hk i y (hF (Nat.le_succ i) hy)).mpr hy
-
 include h0 in
 /-- Vanishing of a finite prefix is equivalent to vanishing in the corresponding quotient. -/
 theorem limπ_eq_zero_iff_coefficients (x : (quotients F hF).lim) (n : ℕ) :
     (quotients F hF).limπ n x = 0 ↔
-      ∀ i < n, limQuotientsCoefficients hF C (step_le_ker hF C hk) x i = 0 := by
+      ∀ i < n,
+        limQuotientsCoefficients hF C (succ_le_ker_of_forall_eq_zero_iff hF C hk) x i = 0 := by
   obtain ⟨y, hy⟩ := quotientsπ_surjective F hF n ((quotients F hF).limπ n x)
   rw [← hy, quotientsπ_eq_zero_iff, mem_iff_coefficients_eq_zero hF C hk h0]
   exact forall_congr' fun i ↦ forall_congr' fun hi ↦ by
-    rw [limQuotientsCoefficients_apply hF C (step_le_ker hF C hk) hi hy]
+    rw [limQuotientsCoefficients_apply hF C (succ_le_ker_of_forall_eq_zero_iff hF C hk) hi hy]
 
 include h0 hs in
 /-- The completion is the product of the coefficient modules. -/
 theorem limQuotientsCoefficients_bijective :
-    Function.Bijective (limQuotientsCoefficients hF C (step_le_ker hF C hk)) := by
+    Function.Bijective
+      (limQuotientsCoefficients hF C (succ_le_ker_of_forall_eq_zero_iff hF C hk)) := by
   constructor
   · rw [injective_iff_map_eq_zero]
     intro x hx
@@ -72,7 +69,7 @@ theorem limQuotientsCoefficients_bijective :
     rw [map_zero, limπ_eq_zero_iff_coefficients hF C hk h0]
     simp [hx]
   intro z
-  choose y hy using exists_coefficients_eq hF C (step_le_ker hF C hk) hs z
+  choose y hy using exists_coefficients_eq hF C (succ_le_ker_of_forall_eq_zero_iff hF C hk) hs z
   let x : (quotients F hF).Product := fun n ↦ quotientsπ F hF n (y n)
   have hx : x ∈ (quotients F hF).lim := by
     rw [mem_lim]
@@ -84,7 +81,8 @@ theorem limQuotientsCoefficients_bijective :
     rw [map_sub, hy n i hi, hy (n + 1) i (Nat.lt_succ_of_lt hi), sub_self]
   refine ⟨⟨x, hx⟩, ?_⟩
   funext i
-  exact (limQuotientsCoefficients_apply hF C (step_le_ker hF C hk) (Nat.lt_succ_self i)
+  exact (limQuotientsCoefficients_apply hF C (succ_le_ker_of_forall_eq_zero_iff hF C hk)
+    (Nat.lt_succ_self i)
     (y := y (i + 1)) (by rw [limπ_apply])).trans (hy _ _ (Nat.lt_succ_self i))
 
 /-- The expansion in coefficients, with no choice of splitting of the filtration. -/
@@ -97,19 +95,19 @@ def limQuotientsCoefficientsEquiv (h0 : F 0 = ⊤) (hs : ∀ i, ∀ z, ∃ x ∈
 @[simp]
 theorem limQuotientsCoefficientsEquiv_apply (x : (quotients F hF).lim) :
     limQuotientsCoefficientsEquiv hF C h0 hs hk x =
-      limQuotientsCoefficients hF C (step_le_ker hF C hk) x :=
+      limQuotientsCoefficients hF C (succ_le_ker_of_forall_eq_zero_iff hF C hk) x :=
   (rfl)
 
 @[simp]
-theorem limQuotientsCoefficients_symm_apply (z : ∀ i, N i) :
-    limQuotientsCoefficients hF C (step_le_ker hF C hk)
+theorem limQuotientsCoefficients_limQuotientsCoefficientsEquiv_symm (z : ∀ i, N i) :
+    limQuotientsCoefficients hF C (succ_le_ker_of_forall_eq_zero_iff hF C hk)
       ((limQuotientsCoefficientsEquiv hF C h0 hs hk).symm z) = z :=
   (limQuotientsCoefficientsEquiv hF C h0 hs hk).apply_symm_apply z
 
 @[simp]
-theorem limQuotientsCoefficientsEquiv_symm_apply (x : (quotients F hF).lim) :
+theorem limQuotientsCoefficientsEquiv_symm_limQuotientsCoefficients (x : (quotients F hF).lim) :
     (limQuotientsCoefficientsEquiv hF C h0 hs hk).symm
-      (limQuotientsCoefficients hF C (step_le_ker hF C hk) x) = x :=
+      (limQuotientsCoefficients hF C (succ_le_ker_of_forall_eq_zero_iff hF C hk) x) = x :=
   (limQuotientsCoefficientsEquiv hF C h0 hs hk).symm_apply_apply x
 
 /-- The expansion extends the given coefficients on the original module. -/

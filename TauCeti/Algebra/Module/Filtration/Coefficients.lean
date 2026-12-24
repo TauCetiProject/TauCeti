@@ -10,10 +10,11 @@ public import Mathlib.Order.Monotone.Basic
 public import Mathlib.Data.Nat.Basic
 
 /-!
-# Finite interpolation in a decreasing filtration
+# Coefficients on a decreasing filtration
 
-A coefficient vanishing on the next step can be prescribed independently of earlier
-coefficients if its restriction to its own step is surjective.
+When `F 0 = ⊤` and the kernel of `C i` on `F i` is `F (i + 1)`, the first `n` coefficients
+detect membership in `F n`. A coefficient vanishing on the next step can be prescribed independently
+of earlier coefficients if its restriction to its own step is surjective.
 -/
 
 public section
@@ -35,6 +36,11 @@ theorem mem_iff_coefficients_eq_zero (h0 : F 0 = ⊤) (x : M) (n : ℕ) :
     rw [Nat.forall_lt_succ_right, ← ih]
     exact ⟨fun h ↦ ⟨hF (Nat.le_succ n) h, (hk n x (hF (Nat.le_succ n) h)).mpr h⟩,
       fun h ↦ (hk n x h.1).mp h.2⟩
+
+include hF hk in
+/-- Exactness on each step implies that a coefficient factors through the next quotient. -/
+theorem succ_le_ker_of_forall_eq_zero_iff (i : ℕ) : F (i + 1) ≤ LinearMap.ker (C i) :=
+  fun y hy ↦ (hk i y (hF (Nat.le_succ i) hy)).mpr hy
 
 variable (hv : ∀ i, F (i + 1) ≤ LinearMap.ker (C i))
 
