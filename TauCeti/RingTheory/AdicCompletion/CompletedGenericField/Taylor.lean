@@ -93,9 +93,10 @@ theorem exists_formalTaylor_completedGenericFieldCoordinateDerivation_eq_map (x 
   have hX : algebraMap R[X] L X = x := aeval_X x
   -- The substitution `X ↦ x + u` deforms the structure map `R[X] → A_(π)`.
   let φ : R[X] →ₐ[R] L⟦X⟧ := aeval (PowerSeries.C x + PowerSeries.X)
-  have hφ (p : R[X]) : PowerSeries.constantCoeff (φ p) = algebraMap R[X] L p := by
+  have hφ (p : R[X]) : PowerSeries.constantCoeff (φ p) = algebraMap L L (algebraMap R[X] L p) := by
     have hc : PowerSeries.constantCoeff.comp (algebraMap R L⟦X⟧) = algebraMap R L :=
       RingHom.ext fun r ↦ by simp [PowerSeries.algebraMap_apply]
+    rw [Algebra.algebraMap_self_apply]
     simp only [φ, aeval_def, hom_eval₂, hc, map_add, PowerSeries.constantCoeff_C,
       PowerSeries.constantCoeff_X, add_zero, RingHom.algebraMap_toAlgebra, f,
       AlgHom.toRingHom_eq_coe, RingHom.coe_coe]
@@ -115,7 +116,8 @@ theorem exists_formalTaylor_completedGenericFieldCoordinateDerivation_eq_map (x 
     simp only [AlgHom.comp_apply, IsScalarTower.coe_toAlgHom', hX, g, j, φ, aeval_X,
       PowerSeries.mapAlgHom_apply, map_add, PowerSeries.map_C, PowerSeries.map_X]
     exact D.formalTaylor_apply_of_apply_eq_one hD
-  exact Algebra.FormallyEtale.apply_eq_map_extendPowerSeries φ hφ
+  exact Algebra.FormallyEtale.apply_eq_map_extendPowerSeries φ hφ (algebraMap L E)
+    (g := g.toRingHom)
     (fun p ↦ by simpa [j, PowerSeries.mapAlgHom_apply] using AlgHom.congr_fun hgj p)
     (fun a ↦ by simp [g]) a
 

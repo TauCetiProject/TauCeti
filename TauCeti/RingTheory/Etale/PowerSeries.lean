@@ -23,9 +23,9 @@ identity, `θ` is the Taylor expansion of a family of higher derivations of `T`.
 If `T` is formally unramified over `S`, such a deformation is determined by its restriction to `S`
 (`Algebra.FormallyUnramified.powerSeries_algHom_ext`): two deformations agreeing on `S` agree
 modulo `X`, and `B⟦X⟧` is separated for the `X`-adic topology. If `T` is formally étale over `S`,
-every deformation `φ : S → T⟦X⟧` of the structure map extends to a deformation of the identity
-of `T` (`Algebra.FormallyEtale.extendPowerSeries`), by formal smoothness and the `X`-adic
-completeness of `T⟦X⟧`.
+then for every `T`-algebra `B`, a deformation `φ : S → B⟦X⟧` of the composite `S → T → B` extends
+to a deformation of `T → B` (`Algebra.FormallyEtale.extendPowerSeries`), by formal smoothness and
+the `X`-adic completeness of `B⟦X⟧`.
 
 The motivating case is a coordinate: if `T` is formally étale over `R[X]` through `X ↦ x`, the
 substitution `p ↦ p (x + X)` extends to an integral Taylor map `T → T⟦X⟧`. Its coefficients are
@@ -37,13 +37,13 @@ integral.
 
 * `Algebra.FormallyUnramified.powerSeries_algHom_ext`: two `R`-algebra maps `T → B⟦X⟧` from a
   formally unramified `S`-algebra that agree on `S` and have the same constant terms are equal.
-* `Algebra.FormallyEtale.extendPowerSeries`: the extension of a deformation `S → T⟦X⟧` of the
-  structure map to a deformation `T → T⟦X⟧` of the identity, for `T` formally étale over `S`,
+* `Algebra.FormallyEtale.extendPowerSeries`: the extension of a deformation `S → B⟦X⟧` of the
+  composite `S → T → B` to a deformation `T → B⟦X⟧` of `T → B`, for `T` formally étale over `S`,
   with `Algebra.FormallyEtale.extendPowerSeries_algebraMap` and
   `Algebra.FormallyEtale.constantCoeff_extendPowerSeries`.
-* `Algebra.FormallyEtale.apply_eq_map_extendPowerSeries`: every deformation `T → B⟦X⟧` of the
-  map `T → B` which agrees on `S` with the image of the deformation of `S` is the image of the
-  extension.
+* `Algebra.FormallyEtale.apply_eq_map_extendPowerSeries`: for a ring homomorphism `h : B → B'`,
+  every deformation `T → B'⟦X⟧` of the composite `T → B → B'` which agrees on `S` with the image
+  of the deformation of `S` is the image of the extension.
 
 ## References
 
@@ -73,32 +73,36 @@ end Algebra.FormallyUnramified
 
 namespace Algebra.FormallyEtale
 
-variable [Algebra R S] [IsScalarTower R S T] [FormallyEtale S T] (φ : S →ₐ[R] T⟦X⟧)
-  (hφ : ∀ s, constantCoeff (φ s) = algebraMap S T s)
+variable [Algebra R S] [IsScalarTower R S T] [FormallyEtale S T]
+  {B : Type*} [CommRing B] [Algebra R B] [Algebra T B] (φ : S →ₐ[R] B⟦X⟧)
+  (hφ : ∀ s, constantCoeff (φ s) = algebraMap T B (algebraMap S T s))
 
 include hφ in
 private theorem exists_extendPowerSeries :
-    ∃ θ : T →ₐ[R] T⟦X⟧, (∀ s, θ (algebraMap S T s) = φ s) ∧ ∀ t, constantCoeff (θ t) = t := by
-  -- View `T⟦X⟧` as an `S`-algebra through `φ`; modulo `X` it is `T` with its `S`-structure.
-  let : Algebra S T⟦X⟧ := φ.toRingHom.toAlgebra
-  have : IsScalarTower R S T⟦X⟧ := .of_algebraMap_eq fun r ↦ (φ.commutes r).symm
-  let f : T →ₐ[S] T⟦X⟧ ⧸ Ideal.span {X} :=
-    { (Ideal.Quotient.mk (Ideal.span {X})).comp C with
+    ∃ θ : T →ₐ[R] B⟦X⟧, (∀ s, θ (algebraMap S T s) = φ s) ∧
+      ∀ t, constantCoeff (θ t) = algebraMap T B t := by
+  -- View `B⟦X⟧` as an `S`-algebra through `φ`; modulo `X` it is `B` with the `S`-structure
+  -- coming from `S → T → B`.
+  let : Algebra S B⟦X⟧ := φ.toRingHom.toAlgebra
+  have : IsScalarTower R S B⟦X⟧ := .of_algebraMap_eq fun r ↦ (φ.commutes r).symm
+  let f : T →ₐ[S] B⟦X⟧ ⧸ Ideal.span {X} :=
+    { (Ideal.Quotient.mk (Ideal.span {X})).comp (C.comp (algebraMap T B)) with
       commutes' := fun s ↦ by
-        have hs : algebraMap S (T⟦X⟧ ⧸ Ideal.span {X}) s = Ideal.Quotient.mk _ (φ s) := by
-          rw [IsScalarTower.algebraMap_apply S T⟦X⟧, Ideal.Quotient.algebraMap_eq,
+        have hs : algebraMap S (B⟦X⟧ ⧸ Ideal.span {X}) s = Ideal.Quotient.mk _ (φ s) := by
+          rw [IsScalarTower.algebraMap_apply S B⟦X⟧, Ideal.Quotient.algebraMap_eq,
             RingHom.algebraMap_toAlgebra, AlgHom.toRingHom_eq_coe, RingHom.coe_coe]
         simp [hs, mk_span_X_eq_iff, hφ] }
   obtain ⟨θ, hθ⟩ := FormallySmooth.exists_mkₐ_comp_eq_of_isAdicComplete f
   refine ⟨θ.restrictScalars R, θ.commutes, fun t ↦ ?_⟩
   have h := mk_span_X_eq_iff.mp (AlgHom.congr_fun hθ t)
-  rwa [constantCoeff_C] at h
+  rwa [RingHom.comp_apply, constantCoeff_C] at h
 
-/-- The extension of a deformation `φ : S → T⟦X⟧` of the structure map `S → T` to a deformation
-of the identity of a formally étale `S`-algebra `T`: the `R`-algebra map `T → T⟦X⟧` with constant
-term the identity which agrees with `φ` on `S`. By
-`Algebra.FormallyUnramified.powerSeries_algHom_ext` it is the only such map. -/
-noncomputable def extendPowerSeries : T →ₐ[R] T⟦X⟧ :=
+/-- Let `T` be a formally étale `S`-algebra and `B` a `T`-algebra. The extension of a deformation
+`φ : S → B⟦X⟧` of the composite `S → T → B` to a deformation of the structure map `T → B`: the
+`R`-algebra map `T → B⟦X⟧` with constant term `T → B` which agrees with `φ` on `S`. By
+`Algebra.FormallyEtale.eq_extendPowerSeries` it is the only such map. For `B = T` it is a
+deformation of the identity of `T`. -/
+noncomputable def extendPowerSeries : T →ₐ[R] B⟦X⟧ :=
   (exists_extendPowerSeries φ hφ).choose
 
 /-- The extension of `φ` agrees with `φ` on the image of `S`. -/
@@ -107,35 +111,31 @@ theorem extendPowerSeries_algebraMap (s : S) :
     extendPowerSeries φ hφ (algebraMap S T s) = φ s :=
   (exists_extendPowerSeries φ hφ).choose_spec.1 s
 
-/-- The extension of `φ` is a deformation of the identity. -/
+/-- The extension of `φ` is a deformation of the structure map `T → B`. -/
 @[simp]
 theorem constantCoeff_extendPowerSeries (t : T) :
-    constantCoeff (extendPowerSeries φ hφ t) = t :=
+    constantCoeff (extendPowerSeries φ hφ t) = algebraMap T B t :=
   (exists_extendPowerSeries φ hφ).choose_spec.2 t
 
-/-- The extension of `φ` is the only deformation of the identity of `T` agreeing with `φ` on
-`S`. -/
-theorem eq_extendPowerSeries {θ : T →ₐ[R] T⟦X⟧} (hS : ∀ s, θ (algebraMap S T s) = φ s)
-    (h₀ : ∀ t, constantCoeff (θ t) = t) : θ = extendPowerSeries φ hφ :=
+/-- The extension of `φ` is the only deformation of the structure map `T → B` agreeing with `φ`
+on `S`. -/
+theorem eq_extendPowerSeries {θ : T →ₐ[R] B⟦X⟧} (hS : ∀ s, θ (algebraMap S T s) = φ s)
+    (h₀ : ∀ t, constantCoeff (θ t) = algebraMap T B t) : θ = extendPowerSeries φ hφ :=
   FormallyUnramified.powerSeries_algHom_ext (fun s ↦ by rw [hS, extendPowerSeries_algebraMap])
     fun t ↦ by rw [h₀, constantCoeff_extendPowerSeries]
 
-/-- **Naturality of the extension.** For a `T`-algebra `B`, a deformation `g : T → B⟦X⟧` of the
-structure map `T → B` which agrees on `S` with the image of `φ` is the image of the extension
-of `φ` under the coefficient map. -/
-theorem apply_eq_map_extendPowerSeries {B : Type*} [CommRing B] [Algebra R B] [Algebra T B]
-    [IsScalarTower R T B] {g : T →ₐ[R] B⟦X⟧}
-    (hS : ∀ s, g (algebraMap S T s) = map (algebraMap T B) (φ s))
-    (h₀ : ∀ t, constantCoeff (g t) = algebraMap T B t) (t : T) :
-    g t = map (algebraMap T B) (extendPowerSeries φ hφ t) := by
-  let j := mapAlgHom (IsScalarTower.toAlgHom R T B)
-  have hj (f : T⟦X⟧) : j f = map (algebraMap T B) f := mapAlgHom_apply _ f
-  have h : g = j.comp (extendPowerSeries φ hφ) :=
-    FormallyUnramified.powerSeries_algHom_ext
-      (fun s ↦ by rw [AlgHom.comp_apply, extendPowerSeries_algebraMap, hS, hj])
-      fun t ↦ by
-        rw [AlgHom.comp_apply, hj, h₀, ← coeff_zero_eq_constantCoeff_apply, coeff_map,
-          coeff_zero_eq_constantCoeff_apply, constantCoeff_extendPowerSeries]
-  rw [h, AlgHom.comp_apply, hj]
+/-- **Naturality of the extension.** For a ring homomorphism `h : B → B'`, a deformation
+`g : T → B'⟦X⟧` of the composite `T → B → B'` which agrees on `S` with the image of `φ` is the
+image of the extension of `φ` under `h` applied to the coefficients. -/
+theorem apply_eq_map_extendPowerSeries {B' : Type*} [CommRing B'] (h : B →+* B')
+    {g : T →+* B'⟦X⟧} (hS : ∀ s, g (algebraMap S T s) = map h (φ s))
+    (h₀ : ∀ t, constantCoeff (g t) = h (algebraMap T B t)) (t : T) :
+    g t = map h (extendPowerSeries φ hφ t) := by
+  have key : g = (map h).comp (extendPowerSeries φ hφ).toRingHom :=
+    FormallyUnramified.ringHom_ext (R := S) (K := Ideal.span {X})
+      (RingHom.ext fun s ↦ by simp [hS])
+      fun t ↦ mk_span_X_eq_iff.mpr <| by
+        simp [h₀, ← coeff_zero_eq_constantCoeff_apply (map h _), coeff_map]
+  simp [key]
 
 end Algebra.FormallyEtale
