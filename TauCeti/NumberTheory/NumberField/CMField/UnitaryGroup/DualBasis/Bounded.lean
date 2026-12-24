@@ -143,7 +143,7 @@ private theorem exists_isCompact_forall_inv_mul_formDualOff_mem_fst (s : ι → 
   let Δ : Set (Matrix ι ι (InfiniteAdeleRing E)) :=
     (Set.univ.pi fun w : InfinitePlace E ↦
       Metric.closedBall (0 : w.Completion) (2 ^ (-(d / 2)))).matrix
-  have hΔ : IsCompact Δ := isCompact_matrix_univ_pi_closedBall E ι _
+  have hΔ : IsCompact Δ := (isCompact_univ_pi_closedBall E _).matrix
   refine ⟨(fun q : GL ι (InfiniteAdeleRing E) × Matrix ι ι (InfiniteAdeleRing E) ↦
     S * ((q.1⁻¹ : GL ι _) : Matrix ι ι (InfiniteAdeleRing E))ᴴ * q.2) '' (M ×ˢ Δ),
     (hM.prod hΔ).image ?_, fun V Y e t A hA hY ht ↦ ?_⟩

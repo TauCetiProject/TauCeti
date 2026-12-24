@@ -143,7 +143,7 @@ theorem exists_isCompact_forall_basis_exists_rationalPoints_mul_mem
           (MulOpposite.op g • V).vectorLength (b j) ≤ r) →
         ∃ γ ∈ V.rationalPoints, γ * g ∈ C := by
   obtain ⟨C, hC, hmem⟩ := V.exists_isCompact_forall_exists_rationalEmbedding_mul_mem
-    (isCompact_matrix_univ_pi_closedBall E _ r)
+    (isCompact_univ_pi_closedBall E r).matrix
     (FiniteAdeleRing.isCompact_integralAdeles (R := 𝓞 E) (K := E)).matrix ⊤
   refine ⟨C, hC, fun g b hb ↦ ?_⟩
   set W := MulOpposite.op g • V

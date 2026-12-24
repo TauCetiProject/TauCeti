@@ -87,7 +87,7 @@ theorem isCompact_infiniteAdelicUnitaryGroup_of_forall_eq {s : ι → ℤˣ} (ε
     (isUnit_diagonal_intCast_units (R := InfiniteAdeleRing E) s)
   have hB : IsCompact (Set.matrix (m := ι) (n := ι) (Set.univ.pi fun w : InfinitePlace E ↦
       Metric.closedBall (0 : w.Completion) 1 : Set (InfiniteAdeleRing E))) :=
-    isCompact_matrix_univ_pi_closedBall E ι 1
+    (isCompact_univ_pi_closedBall E 1).matrix
   refine isCompact_iff_compactSpace.2 (isCompact_univ_iff.1 ?_)
   convert he.isCompact_preimage hB using 1
   refine (Set.eq_univ_of_forall fun g ↦ ?_).symm

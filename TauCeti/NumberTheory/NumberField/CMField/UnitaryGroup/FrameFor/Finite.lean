@@ -175,7 +175,7 @@ private theorem finite_setOf_inv_of_mem {G₁ : Set (GL n (InfiniteAdeleRing E))
   let Δ : Set (Matrix n n (InfiniteAdeleRing E)) :=
     (Set.univ.pi fun w : InfinitePlace E ↦
       Metric.closedBall (0 : w.Completion) (2 ^ (-(d / 2)))).matrix
-  have hΔ : IsCompact Δ := isCompact_matrix_univ_pi_closedBall E n _
+  have hΔ : IsCompact Δ := (isCompact_univ_pi_closedBall E _).matrix
   let D₁ := (fun q : (Matrix n n (InfiniteAdeleRing E) × GL n (InfiniteAdeleRing E)) ×
       Matrix n n (InfiniteAdeleRing E) ↦
     q.1.1 * ((q.1.2⁻¹ : GL n _) : Matrix n n (InfiniteAdeleRing E)) * q.2) '' ((Δ ×ˢ G₁) ×ˢ Δ)
