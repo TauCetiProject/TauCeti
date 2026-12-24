@@ -10,9 +10,11 @@ public import Mathlib.Algebra.BigOperators.Ring.Finset
 /-!
 # Descending triangular recursion on finite tuples
 
-This file defines backward substitution for a finite strictly upper-triangular recurrence. The
-construction only needs addition, subtraction, and multiplication, is uniquely characterized by its
-recursion equation, and commutes with maps preserving those operations.
+This file defines backward substitution for the finite recurrence
+`q a = b a - ∑ x, if a < x then q x * m x a else 0`. It reads only the entries `m x a`
+with `a < x`, multiplying them on the left by `q x`; the diagonal and the entries with `x ≤ a`
+are ignored. This solves, from the top coefficient down, the coefficient equations that remain
+after the leading coefficient of a polynomial has been fixed.
 -/
 
 open scoped BigOperators
@@ -21,7 +23,11 @@ public noncomputable section
 
 namespace Fin
 
-/-- Backward substitution for a strictly upper-triangular recurrence on `Fin n`. -/
+/-- Backward substitution on `Fin n` for
+`q a = b a - ∑ x, if a < x then q x * m x a else 0`.
+
+Only `m x a` with `a < x` is read, and `q x` multiplies `m x a` on the left. The diagonal and
+the entries with `x ≤ a` are ignored. -/
 def descendingTriangularSolution {A : Type*} [AddCommMonoid A] [Sub A] [Mul A] {n : ℕ}
     (b : Fin n → A) (m : Fin n → Fin n → A) (a : Fin n) : A :=
   b a - ∑ x, if a < x then descendingTriangularSolution b m x * m x a else 0
