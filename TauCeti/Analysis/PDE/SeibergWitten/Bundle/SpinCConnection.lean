@@ -48,13 +48,9 @@ of `v` in `P ×_{Spinᶜ(4)} ℝ⁴`.
 
 ## Main results
 
-* `TauCeti.SpinCStructure.vectorRepresentation_apply_repr_symm`: the vector representation of
-  `Spinᶜ(4)` on `V` is the rotation part `π : Spinᶜ(4) → O(4)` read in the coordinates of `b`.
-* `TauCeti.SpinCStructure.VectorModel.instContMDiffSMul`,
-  `TauCeti.SpinCStructure.VectorModel.toVector_fundamentalLinearMap`: `Spinᶜ(4)` acts smoothly on
-  the model vectors, and `ξ ∈ spinᶜ(4)` acts infinitesimally by the infinitesimal rotation of `V`
-  given by the first component of `e(ξ) ∈ o(4) × u(1)`
-  (`OrthonormalBasis.orthogonalLieAlgebraEnd`).
+* `TauCeti.SpinCStructure.VectorModel.toVector_fundamentalLinearMap`: `ξ ∈ spinᶜ(4)` acts on the
+  model vectors by the infinitesimal rotation of `V` given by the first component of
+  `e(ξ) ∈ o(4) × u(1)` (`OrthonormalBasis.orthogonalLieAlgebraEnd`).
 * `TauCeti.SpinCStructure.covariantDerivative_cliffordMul_connectionForm`: the `Spinᶜ` connection
   on the half-spinor bundles satisfies the Leibniz rule for Clifford multiplication by the vectors
   of `E` and the metric connection on `E`.
@@ -101,54 +97,9 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [Fact (fin
   {Q : QuadraticForm ℝ V} {o : Orientation ℝ V (Fin 4)} {hQ : ∀ v, Q v = -‖v‖ ^ 2}
   {b : OrthonormalBasis (Fin 4) ℝ V}
 
-/-! ### The vector representation in coordinates -/
-
-omit [Fact (finrank ℝ V = 4)] in
-/-- **The vector representation in the coordinates of `b`.** The rotation `π(g)` of `V` by
-`g ∈ Spinᶜ(4)`, read through the orthonormal basis `b`, is the rotation part
-`π : Spinᶜ(4) → O(4)` of `g` acting on the coordinates: `π(g) (b⁻¹ w) = b⁻¹ (π(g) w)`. -/
-theorem vectorRepresentation_apply_repr_symm (g : SpinC) (w : EuclideanSpace ℝ (Fin 4)) :
-    vectorRepresentation hQ b g (b.repr.symm w) =
-      b.repr.symm ((rot g : EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4)) w) := by
-  have h := b.toSpecialOrthogonal_realSpinCGroupHom_apply hQ hpos (b.ne_zero_of_neg_norm_sq hQ) g
-    w.ofLp
-  rw [OrthonormalBasis.negRealCliffordFormIsometryEquiv_apply_eq_repr_symm,
-    OrthonormalBasis.negRealCliffordFormIsometryEquiv_apply_eq_repr_symm, WithLp.toLp_ofLp] at h
-  simp [coe_realCliffordSpecialOrthogonalToOrthogonal_realToSpecialOrthogonalRange_apply,
-    vectorRepresentation_apply, h]
-
-/-! ### The action of `Spinᶜ(4)` on the model vectors -/
+/-! ### The infinitesimal action of `Spinᶜ(4)` on the model vectors -/
 
 namespace VectorModel
-
-omit [Fact (finrank ℝ V = 4)] in
-/-- In the coordinates of `b`, `g ∈ Spinᶜ(4)` acts on the model vectors by its rotation part
-`π(g) ∈ O(4)`. -/
-theorem repr_toVector_smul (g : SpinC) (v : VectorModel hQ b) :
-    b.repr (toVector (g • v)) =
-      (rot g : EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4)) (b.repr (toVector v)) := by
-  rw [toVector_smul, ← b.repr.symm_apply_apply (toVector v), vectorRepresentation_apply_repr_symm,
-    LinearIsometryEquiv.apply_symm_apply, LinearIsometryEquiv.apply_symm_apply]
-
-/-- `Spinᶜ(4)` acts smoothly on the model vectors, through its rotation part. -/
-instance instContMDiffSMul :
-    ContMDiffSMul IC 𝓘(ℝ, VectorModel hQ b) ∞ SpinC (VectorModel hQ b) where
-  contMDiff_smul := by
-    let L : VectorModel hQ b ≃L[ℝ] EuclideanSpace ℝ (Fin 4) :=
-      ((toVector (hQ := hQ) (b := b)).trans b.repr).toContinuousLinearEquiv
-    have hrot : ContMDiff IC 𝓘(ℝ, EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4)) ∞
-        fun g : SpinC ↦ (rot g : EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4)) :=
-      Unitary.contMDiff_val.comp
-        (contMDiff_realCliffordSpecialOrthogonalToOrthogonal_comp_realToSpecialOrthogonalRange 4
-          hpos)
-    have h := (L.symm : EuclideanSpace ℝ (Fin 4) →L[ℝ] VectorModel hQ b).contMDiff.comp
-      ((hrot.comp contMDiff_fst).clm_apply
-        ((L : VectorModel hQ b →L[ℝ] EuclideanSpace ℝ (Fin 4)).contMDiff.comp contMDiff_snd))
-    refine h.congr fun p ↦ ?_
-    apply L.injective
-    simp only [Function.comp_apply, ContinuousLinearEquiv.coe_coe,
-      ContinuousLinearEquiv.apply_symm_apply]
-    exact repr_toVector_smul p.1 p.2
 
 omit [Fact (finrank ℝ V = 4)] in
 /-- **The infinitesimal action on the model vectors.** An element `ξ` of `spinᶜ(4)` acts on the
@@ -208,11 +159,11 @@ equivariant for the rotation part of `Spinᶜ(4)`. -/
 private theorem repr_symm_smul (g : SpinC) (w : EuclideanSpace ℝ (Fin 4)) :
     ((VectorModel.toVector (hQ := hQ) (b := b)).trans b.repr).symm (g • w) =
       g • ((VectorModel.toVector (hQ := hQ) (b := b)).trans b.repr).symm w := by
-  apply (VectorModel.toVector (hQ := hQ) (b := b)).injective
-  rw [VectorModel.toVector_smul]
-  simp only [LinearIsometryEquiv.symm_trans, LinearIsometryEquiv.trans_apply,
+  rw [LinearIsometryEquiv.symm_apply_eq, LinearIsometryEquiv.trans_apply,
+    VectorModel.repr_toVector_smul, ← LinearIsometryEquiv.trans_apply,
     LinearIsometryEquiv.apply_symm_apply]
-  exact (vectorRepresentation_apply_repr_symm g w).symm
+  -- `g` acts on `ℝ⁴` through its rotation part by definition of `rotationAction`.
+  rfl
 
 variable (o hQ b ρ hρ) in
 /-- Model Clifford multiplication `c(b⁻¹ w) ψ` of the coordinates `w ∈ ℝ⁴` of a vector in the

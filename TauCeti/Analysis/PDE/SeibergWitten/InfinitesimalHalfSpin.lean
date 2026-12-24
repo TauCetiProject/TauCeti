@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Lie.CliffordAlgebra.SpinC.Orthogonal
 public import TauCeti.Geometry.Lie.FundamentalVectorField.Orthogonal
 public import TauCeti.Topology.VectorBundle.SpinStructure.Spinor
 import TauCeti.Analysis.Calculus.FDeriv.Det.Basic
+import TauCeti.Analysis.PDE.SeibergWitten.Bundle.QuadraticTwoForm
 import TauCeti.Analysis.PDE.SeibergWitten.Bundle.SpinCConnection
 import TauCeti.Analysis.PDE.SeibergWitten.QuadraticTwoForm
 import TauCeti.LinearAlgebra.CliffordAlgebra.Bivector.Contraction
@@ -86,9 +87,6 @@ local notation "E4" => EuclideanSpace ℝ (Fin 4)
 local notation "IO" => Unitary.model (EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4))
 local notation "EuclideanOrthogonal" =>
   unitary (EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4))
-local notation "rot" =>
-  ContinuousMonoidHom.toMonoidHom (ContinuousMonoidHom.comp
-    (realCliffordSpecialOrthogonalToOrthogonal 4) (realToSpecialOrthogonalRange 4 hpos))
 local notation "eO" => realToOrthogonalProdDetGroupLieAlgebraEquiv 4 hpos
 
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [Fact (finrank ℝ V = 4)]
@@ -196,57 +194,6 @@ private theorem spinLift_eq_bivectorExterior (ξ : GroupLieAlgebra IO EuclideanO
 
 end SpinLift
 
-/-! ### Two-forms on the positive half-spinors -/
-
-section TwoForm
-
-omit [FiniteDimensional ℂ W] in
-variable (o ρ) in
-/-- Two-forms commute with the chirality operator, so they preserve its eigenspaces. -/
-private theorem mapsTo_bivectorExterior (z : ⋀[ℝ]^2 V) :
-    ∀ w ∈ Module.End.eigenspace (ρ (chirality Q o)) ε,
-      ρ (bivectorExterior Q z) w ∈ Module.End.eigenspace (ρ (chirality Q o)) ε :=
-  Module.End.mapsTo_genEigenspace_of_comm
-    ((commute_chirality_bivectorExterior (Q := Q) o z).map ρ) ε 1
-
-variable (hQ) in
-include hQ in
-/-- On the positive half-spinors, the Clifford action of a two-form is trace free. -/
-private theorem trace_restrict_bivectorExterior (x : ⋀[ℝ]^2 V)
-    (hx : ∀ w ∈ SPos, ρ (bivectorExterior Q x) w ∈ SPos) :
-    LinearMap.trace ℂ _ ((ρ (bivectorExterior Q x)).restrict hx) = 0 := by
-  revert hx
-  rw [← positiveHalfSpinors_eq_eigenspace o ρ]
-  intro hx
-  have h : (ρ (bivectorExterior Q x)).restrict hx =
-      (-Complex.I) • (cliffordRestriction o ρ x : Module.End ℂ (positiveHalfSpinors o ρ)) := by
-    ext ψ
-    simp [smul_smul]
-  rw [h, map_smul, trace_cliffordRestriction o ρ hQ x, smul_zero]
-
-variable (hQ hρ) in
-include hQ hρ in
-/-- Schur's lemma on the positive half-spinors, read as the `1`-eigenspace of the chirality
-operator: an endomorphism commuting with the Clifford action of every two-form is a homothety. -/
-private theorem exists_eq_smul_one_of_forall_commute
-    (h₂ : finrank ℂ (positiveHalfSpinors o ρ) = 2) (T : Module.End ℂ SPos)
-    (hT : ∀ x (hx : ∀ w ∈ SPos, ρ (bivectorExterior Q x) w ∈ SPos),
-      Commute T ((ρ (bivectorExterior Q x)).restrict hx)) :
-    ∃ c : ℂ, T = c • 1 := by
-  revert T
-  rw [← positiveHalfSpinors_eq_eigenspace o ρ]
-  intro T hT
-  refine exists_eq_smul_one_of_forall_commute_cliffordRestriction o hQ hρ h₂ fun x ↦ ?_
-  have h : (cliffordRestriction o ρ x : Module.End ℂ (positiveHalfSpinors o ρ)) =
-      Complex.I • (ρ (bivectorExterior Q x)).restrict
-        (mapsTo_positiveHalfSpinors o ρ (commute_chirality_bivectorExterior (Q := Q) o x)) := by
-    ext ψ
-    simp
-  rw [h]
-  exact (hT x _).smul_right Complex.I
-
-end TwoForm
-
 /-! ### The infinitesimal half-spin representation -/
 
 section Infinitesimal
@@ -308,53 +255,41 @@ private theorem defect_cliffordMul (hε : ε' = -ε) (ξ : GroupLieAlgebra IO Eu
     map_sub, ← h]
   abel
 
-/-- An endomorphism of `S⁺` computing the defect commutes with the Clifford action of every
-two-form, since the defect intertwines Clifford multiplication. -/
-private theorem coe_apply_restrict_bivectorExterior (ξ : GroupLieAlgebra IO EuclideanOrthogonal)
-    {T : Module.End ℂ SPos}
-    (hT : ∀ ψ : o.HalfSpinModel hQ b ρ hρ 1, (T (toEigenspace ψ) : W) = defect ξ ψ)
-    (z : ⋀[ℝ]^2 V) (φ : SPos) :
-    (T ⟨ρ (bivectorExterior Q z) φ, mapsTo_bivectorExterior o ρ z φ φ.property⟩ : W) =
-      ρ (bivectorExterior Q z) (T φ) := by
-  induction exteriorPower.mem_span_ιMulti z using Submodule.span_induction generalizing φ with
+/-- An endomorphism of the positive half-spinors computing the defect commutes with the Clifford
+action `C(iα)` of every two-form, since the defect intertwines Clifford multiplication. -/
+private theorem commute_cliffordRestriction (ξ : GroupLieAlgebra IO EuclideanOrthogonal)
+    {T : Module.End ℂ (positiveHalfSpinors o ρ)}
+    (hT : ∀ ψ : o.HalfSpinModel hQ b ρ hρ 1,
+      (T (toPositiveHalfSpinors o hQ b ρ hρ ψ) : W) = defect ξ ψ) (z : ⋀[ℝ]^2 V) :
+    Commute T (cliffordRestriction o ρ z : Module.End ℂ (positiveHalfSpinors o ρ)) := by
+  induction exteriorPower.mem_span_ιMulti z using Submodule.span_induction with
   | mem z hz =>
     -- On `a ∧ c`, the Clifford action is `(c(a) c(c) - c(c) c(a)) / 2`.
     obtain ⟨v, rfl⟩ := hz
     obtain ⟨a, c, rfl⟩ : ∃ a c, v = ![a, c] := ⟨v 0, v 1, by ext i; fin_cases i <;> rfl⟩
-    set ψ : o.HalfSpinModel hQ b ρ hρ 1 := toEigenspace.symm φ
-    have hφ : φ = toEigenspace ψ := (toEigenspace.apply_symm_apply φ).symm
+    refine LinearMap.ext fun φ ↦ Subtype.ext ?_
+    obtain ⟨ψ, rfl⟩ := (toPositiveHalfSpinors o hQ b ρ hρ).surjective φ
     have h₁ : (-1 : ℂ) = -1 := rfl
     have h₁' : (1 : ℂ) = -(-1) := by norm_num
-    have hsplit : (⟨ρ (bivectorExterior Q (exteriorPower.ιMulti ℝ 2 ![a, c])) φ,
-        mapsTo_bivectorExterior o ρ _ φ φ.property⟩ : SPos) =
-          (⅟2 : ℝ) • (toEigenspace (cliffordMul h₁' a (cliffordMul h₁ c ψ)) -
-            toEigenspace (cliffordMul h₁' c (cliffordMul h₁ a ψ))) := by
+    have hsplit : cliffordRestriction o ρ (exteriorPower.ιMulti ℝ 2 ![a, c])
+        (toPositiveHalfSpinors o hQ b ρ hρ ψ) = Complex.I • (⅟2 : ℝ) •
+          (toPositiveHalfSpinors o hQ b ρ hρ (cliffordMul h₁' a (cliffordMul h₁ c ψ)) -
+            toPositiveHalfSpinors o hQ b ρ hρ (cliffordMul h₁' c (cliffordMul h₁ a ψ))) := by
       apply Subtype.ext
-      simp [bivectorExterior_apply_ιMulti, bivector_def, hφ, mul_apply_eq_comp]
-    rw [hsplit, LinearMap.map_smul_of_tower, map_sub, Submodule.coe_smul_of_tower,
+      simp [bivectorExterior_apply_ιMulti, bivector_def, mul_apply_eq_comp]
+    rw [mul_apply_eq_comp, mul_apply_eq_comp, ContinuousLinearMap.coe_coe, hsplit, map_smul,
+      LinearMap.map_smul_of_tower, map_sub, Submodule.coe_smul, Submodule.coe_smul_of_tower,
       Submodule.coe_sub, hT, hT, defect_cliffordMul, defect_cliffordMul, defect_cliffordMul,
-      defect_cliffordMul, hφ, hT, bivectorExterior_apply_ιMulti, bivector_def]
+      defect_cliffordMul, coe_cliffordRestriction_apply, hT, bivectorExterior_apply_ιMulti,
+      bivector_def]
     simp [mul_apply_eq_comp]
-  | zero =>
-    have h0 : (⟨ρ (bivectorExterior Q 0) φ, mapsTo_bivectorExterior o ρ 0 φ φ.property⟩ :
-        SPos) = 0 :=
-      Subtype.ext (by simp)
-    rw [h0]
-    simp
+  | zero => simp
   | add z z' _ _ hz hz' =>
-    have hadd : (⟨ρ (bivectorExterior Q (z + z')) φ,
-        mapsTo_bivectorExterior o ρ _ φ φ.property⟩ : SPos) =
-        ⟨ρ (bivectorExterior Q z) φ, mapsTo_bivectorExterior o ρ z φ φ.property⟩ +
-          ⟨ρ (bivectorExterior Q z') φ, mapsTo_bivectorExterior o ρ z' φ φ.property⟩ :=
-      Subtype.ext (by simp)
-    rw [hadd, map_add, Submodule.coe_add, hz, hz', map_add, map_add, LinearMap.add_apply]
+    rw [map_add, ContinuousLinearMap.toLinearMap_add]
+    exact hz.add_right hz'
   | smul r z _ hz =>
-    have hsmul : (⟨ρ (bivectorExterior Q (r • z)) φ,
-        mapsTo_bivectorExterior o ρ _ φ φ.property⟩ : SPos) =
-        r • ⟨ρ (bivectorExterior Q z) φ, mapsTo_bivectorExterior o ρ z φ φ.property⟩ :=
-      Subtype.ext (by simp)
-    rw [hsmul, LinearMap.map_smul_of_tower, Submodule.coe_smul_of_tower, hz, map_smul, map_smul,
-      LinearMap.smul_apply]
+    rw [map_smul, ContinuousLinearMap.toLinearMap_smul]
+    exact hz.smul_right r
 
 /-- On the positive half-spinors the defect vanishes: `ξ - ρ(y)` is a complex endomorphism of `S⁺`
 commuting with all two-forms, hence a homothety by Schur's lemma, and it is trace free. -/
@@ -364,22 +299,25 @@ private theorem defect_eq_zero_of_eq_one (h₂ : finrank ℂ (positiveHalfSpinor
   have hS : finrank ℂ SPos = 2 := by
     rw [← positiveHalfSpinors_eq_eigenspace o ρ]
     exact h₂
-  set x : ⋀[ℝ]^2 V := (4 : ℝ)⁻¹ •
-    ∑ k, exteriorPower.ιMulti ℝ 2 ![b k, b.orthogonalLieAlgebraEnd ξ (b k)]
-  let T : Module.End ℂ SPos :=
-    (mvfderiv IC (realSpinCHalfSpinSmoothHom o hQ b ρ 1) 1 ((eO).symm (ξ, 0)) : SPos →ₗ[ℂ] SPos) -
-      (ρ (bivectorExterior Q x)).restrict (mapsTo_bivectorExterior o ρ x)
-  have hT (ψ : o.HalfSpinModel hQ b ρ hρ 1) : (T (toEigenspace ψ) : W) = defect ξ ψ := by
-    rw [defect_def, toEigenspace_fundamentalLinearMap, spinLift_eq_bivectorExterior hQ]
-    simp only [T, x, LinearMap.sub_apply, Submodule.coe_sub, ContinuousLinearMap.coe_coe,
-      LinearMap.restrict_apply]
-  obtain ⟨c, hc⟩ := exists_eq_smul_one_of_forall_commute hQ hρ h₂ T fun z hz ↦
-    LinearMap.ext fun φ ↦ Subtype.ext (coe_apply_restrict_bivectorExterior ξ hT z φ)
+  obtain ⟨x, hx⟩ : ∃ x, spinLift Q b ξ = bivectorExterior Q x :=
+    ⟨_, spinLift_eq_bivectorExterior hQ ξ⟩
+  let e : SPos ≃ₗ[ℂ] positiveHalfSpinors o ρ :=
+    (toEigenspace.symm.trans (toPositiveHalfSpinors o hQ b ρ hρ)).toLinearEquiv
+  -- The Clifford action `ρ(y)` of the two-form `x` is `-i C(ix)`.
+  let T : Module.End ℂ (positiveHalfSpinors o ρ) :=
+    e.conj (mvfderiv IC (realSpinCHalfSpinSmoothHom o hQ b ρ 1) 1 ((eO).symm (ξ, 0)) :
+      SPos →ₗ[ℂ] SPos) + Complex.I • (cliffordRestriction o ρ x : Module.End ℂ _)
+  have hT (ψ : o.HalfSpinModel hQ b ρ hρ 1) :
+      (T (toPositiveHalfSpinors o hQ b ρ hρ ψ) : W) = defect ξ ψ := by
+    rw [defect_def, toEigenspace_fundamentalLinearMap, hx]
+    simp [T, e, LinearEquiv.conj_apply, smul_smul, sub_eq_add_neg]
+  obtain ⟨c, hc⟩ := exists_eq_smul_one_of_forall_commute_cliffordRestriction o hQ hρ h₂
+    (commute_cliffordRestriction ξ hT)
   have htrace : LinearMap.trace ℂ _ T = 0 := by
-    rw [map_sub, trace_mvfderiv_realSpinCHalfSpinSmoothHom hS _
-      (congrArg Prod.snd ((eO).apply_symm_apply _)), trace_restrict_bivectorExterior hQ,
-      sub_zero]
-  rw [hc, map_smul, LinearMap.trace_one, hS, smul_eq_mul, mul_eq_zero] at htrace
+    rw [map_add, LinearMap.trace_conj', trace_mvfderiv_realSpinCHalfSpinSmoothHom hS _
+      (congrArg Prod.snd ((eO).apply_symm_apply _)), map_smul,
+      trace_cliffordRestriction o ρ hQ x, smul_zero, add_zero]
+  rw [hc, map_smul, LinearMap.trace_one, h₂, smul_eq_mul, mul_eq_zero] at htrace
   have hT0 : T = 0 := by
     rw [hc, htrace.resolve_right (by norm_num), zero_smul]
   rw [← hT, hT0, LinearMap.zero_apply, Submodule.coe_zero]
