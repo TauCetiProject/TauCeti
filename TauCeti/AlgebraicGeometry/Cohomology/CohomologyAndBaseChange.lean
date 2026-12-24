@@ -10,7 +10,6 @@ public import Mathlib.RingTheory.Spectrum.Prime.FreeLocus
 import TauCeti.AlgebraicGeometry.Cohomology.Semicontinuity
 import TauCeti.AlgebraicGeometry.Modules.Pullback.BaseChange
 import Mathlib.RingTheory.Flat.EquationalCriterion
-import Mathlib.RingTheory.Flat.LocallyFree
 import Mathlib.RingTheory.LocalRing.Module
 import TauCeti.RingTheory.Flat.IsBaseChange
 import TauCeti.RingTheory.TensorProduct.IsBaseChange
