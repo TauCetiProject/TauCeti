@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.ArtinMap.Tame
-public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.Tame.Residue
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.Tame.Exponent
+public import TauCeti.NumberTheory.MulChar.ThetaChar.TameReduction
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 
 /-!
@@ -36,16 +36,19 @@ local notation "A" => ValuationSubring.comap (PadicAlgCl.integerValuationSubring
 local notation "D" => ValuationSubring.decompositionSubgroup K A
 local notation "q" => Nat.card 𝓀[Kᵥ]
 
-/-- At level `q - 1`, applying the Artin representative to a Kummer root gives a ratio with
-the same residue as the local unit. -/
-theorem valuation_tame_ratio_sub_lt_one_of_geometricArtinMapAt_eq {u : Kᵥˣ}
+/-- Let `s` be the geometric Artin symbol of a unit `u` of `K_v`, and let `z ∈ Ω` be a
+`(q - 1)`-st root of a global element `b` inducing a uniformizer of `K_v`. If `x ∈ K` is congruent
+to `u`, then `s z / z` is congruent to `x` at the place `A`. -/
+theorem valuation_div_sub_lt_one_of_geometricArtinMapAt_eq {u : Kᵥˣ}
     (hu : u ∈ unitFiltration Kᵥ 0) (s : D)
     (hs : geometricArtinMapAt K e u = (s : TopologicalAbelianization _))
     {π : Kᵥˣ} (hπ : IsUniformizer Kᵥ π) {b x : K} (hb : algebraMap K Kᵥ b = π) {z : Ω}
     (hz : z ^ (q - 1) = algebraMap K Ω b)
     (hx : Valued.v ((u : Kᵥ) - algebraMap K Kᵥ x) < 1) :
     (ValuationSubring.valuation A) (s.val z / z - algebraMap K Ω x) < 1 := by
-  obtain ⟨ζ, hζ, hζu⟩ := exists_rootsOfUnity_of_geometricArtinMapAt_eq K e hu s hs hπ hb hz
+  obtain ⟨ζ, hζ, hζu⟩ :=
+    exists_rootsOfUnity_mul_inv_mem_unitFiltration_one_of_geometricArtinMapAt_eq K e hu s hs hπ hb
+      hz
   have hu₁ := ((w).mem_unitFiltration_zero_adicCompletion_iff).1 hu
   have h₁ : Valued.v ((((ζ : Kᵥˣ) * u⁻¹ : Kᵥˣ) : Kᵥ) - 1) < 1 :=
     (((w).mem_unitFiltration_adicCompletion_iff).1 hζu).2.trans_lt (by simp)
@@ -75,8 +78,7 @@ the residue of its Artin preimage. -/
 theorem IsTameExponentAt.pow_apply_thetaCharMulEquiv
     {F : Type*} [Field F] [Algebra (𝓞 K) F] [Algebra kᵥ F]
     {T : MulChar F ℂ} (hT : ∀ y : kᵥˣ, T (algebraMap kᵥ F y) = 1 → y = 1)
-    {f a : ℕ} (hf : f ≠ 0)
-    {hm : (q ^ f - 1).Coprime p} (s : D)
+    {f a : ℕ} {hm : (q ^ f - 1).Coprime p} (s : D)
     (h_exp : IsTameExponentAt K e hm T a s.val)
     {u : Kᵥˣ} (hu : u ∈ unitFiltration Kᵥ 0)
     (hs : geometricArtinMapAt K e u = (s : TopologicalAbelianization _))
@@ -84,6 +86,9 @@ theorem IsTameExponentAt.pow_apply_thetaCharMulEquiv
     (hres : algebraMap (𝓞 K) F x = algebraMap kᵥ F u₀)
     (hx : Valued.v ((u : Kᵥ) - algebraMap K Kᵥ (x : K)) < 1) :
     (T ^ a) (algebraMap kᵥ F (T.thetaCharMulEquiv hT χ)) = χ u₀ := by
+  have hf : f ≠ 0 := by
+    rintro rfl
+    exact (Fact.out : p.Prime).ne_one (by simpa using hm)
   let k := ∑ i ∈ Finset.range f, q ^ i
   have hq : 1 < q := Finite.one_lt_card
   have hm' : q ^ f - 1 = (q - 1) * k := by
@@ -96,7 +101,7 @@ theorem IsTameExponentAt.pow_apply_thetaCharMulEquiv
   apply T.pow_apply_thetaCharMulEquiv_eq_of_tame_congruence hT χ hf hres φ hφ t hTa
   have hzk : (z ^ k) ^ (q - 1) = algebraMap K Ω b := by
     rwa [← pow_mul, mul_comm, ← hm']
-  have hcongr := valuation_tame_ratio_sub_lt_one_of_geometricArtinMapAt_eq K e hu s hs hπ
+  have hcongr := valuation_div_sub_lt_one_of_geometricArtinMapAt_eq K e hu s hs hπ
     hπb.symm hzk hx
   rwa [map_pow, ← div_pow, ← ht, ← IsScalarTower.algebraMap_apply] at hcongr
 

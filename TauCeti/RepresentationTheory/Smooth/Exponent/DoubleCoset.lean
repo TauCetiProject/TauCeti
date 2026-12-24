@@ -6,9 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Smooth.Exponent.UOperator
-public import TauCeti.RepresentationTheory.Smooth.UOperator.Basic
-public import TauCeti.Algebra.Module.NatInt
-import TauCeti.GroupTheory.GroupAction.ConjAct
 
 /-!
 # Applying an exponent to an unnormalized double coset operator
@@ -47,7 +44,9 @@ theorem IsExponent.apply_doubleCosetOperator_eq_smul_of_relIndex (hℓ : ρ.IsEx
     (hidx : (ConjAct.toConjAct (t : G) • C).relIndex C = q ^ d)
     {a b : A} (hξ : ξ t = a * b ^ d) (hb : (q : A) * b = 1) :
     ℓ (ρ.doubleCosetOperator C t y) = a • ℓ y := by
+  have hscalar : ((q ^ d : ℕ) : A) * (a * b ^ d) = a := by
+    rw [Nat.cast_pow, mul_left_comm, ← mul_pow, hb, one_pow, mul_one]
   rw [hℓ.apply_doubleCosetOperator_eq_nsmul t ht hy, hidx, hξ, ← Nat.cast_smul_eq_nsmul A,
-    Nat.cast_pow, smul_smul, mul_left_comm, ← mul_pow, hb, one_pow, mul_one]
+    smul_smul, hscalar]
 
 end Representation

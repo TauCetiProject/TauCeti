@@ -22,61 +22,62 @@ descended from https://github.com/lsernau/grh-lean, Copyright 2026 Anthropic, PB
 public section
 
 open IsLocalRing Matrix
-open scoped Pointwise WithZero
+open scoped Pointwise WithZero Finset
 
 namespace Representation
 
-variable {R K V W : Type*} [CommRing R] [Field K] [Valued K ℤᵐ⁰]
-  [AddCommGroup V] [Module R V] [AddCommGroup W] [Module R W] {n : ℕ}
+variable {R K Γ₀ V W m : Type*} [CommRing R] [Field K] [LinearOrderedCommGroupWithZero Γ₀]
+  [Valued K Γ₀] [AddCommGroup V] [Module R V] [AddCommGroup W] [Module R W]
+  [Fintype m] [LinearOrder m] [OrderBot m]
 
 local notation "O" => Valuation.valuationSubring (Valued.v (R := K))
 local notation "I" => Subgroup.map (GeneralLinearGroup.map (algebraMap O K))
-  (TauCeti.iwahoriOne (Fin (n + 1)) O)
-local notation "D" => Valuation.dominantDiagSubmonoid (ValuationSubring.valuation O) (Fin (n + 1))
+  (TauCeti.iwahoriOne m O)
+local notation "D" => Valuation.dominantDiagSubmonoid (ValuationSubring.valuation O) m
 
-/-- On fixed vectors, applying a normalized exponent to the first diagonal double-coset
-operator gives the first torus character at the uniformizer. -/
-theorem IsExponent.apply_doubleCosetOperator_diagGL_zero
-    {ρ : Representation R (GL (Fin (n + 1)) K) V} [IsSmooth ρ] [CompactSpace I]
+/-- On vectors fixed by the pro-`p` Iwahori subgroup `I`, a normalized exponent evaluates the
+double coset operator of `diag(ϖ, 1, …, 1)` (with `ϖ` in the least position `⊥`) as the
+scalar `θ ⊥ ϖ`, for `ϖ` a uniformizer and `δ ϖ` inverse to the residue cardinality. -/
+theorem IsExponent.apply_doubleCosetOperator_diagGL_mulSingle_bot
+    {ρ : Representation R (GL m K) V} [IsSmooth ρ] [CompactSpace I]
     {hI : TauCeti.HasUnitProOrder R I}
-    {δ : Kˣ →* Rˣ} {θ : Fin (n + 1) → Kˣ →* Rˣ} {ϖ : Kˣ}
+    {δ : Kˣ →* Rˣ} {θ : m → Kˣ →* Rˣ} {ϖ : Kˣ}
     {ξ : D →* R} {ℓ : V →ₗ[R] W} (hℓ : ρ.IsExponent I hI D ξ ℓ)
     (hϖ : ValuationSubring.valuation O (ϖ : K) < 1)
     (hmax : ∀ x : K, ValuationSubring.valuation O x < 1 →
       ValuationSubring.valuation O x ≤ ValuationSubring.valuation O (ϖ : K))
     (hδ : (Nat.card (ResidueField O) : R) * (δ ϖ : R) = 1)
-    (hξ : ∀ t : Fin (n + 1) → Kˣ,
+    (hξ : ∀ t : m → Kˣ,
       ∀ ht : Monotone fun i ↦ ValuationSubring.valuation O (t i : K),
         ξ ⟨GeneralLinearGroup.diagonal t, (Valuation.diagGL_mem_dominantDiagSubmonoid_iff _).2 ht⟩ =
           (TauCeti.normalizedTorusChar δ θ t : R))
     {v : V} (hv : v ∈ invariants (ρ.comp (Subgroup.subtype I))) :
-    ℓ (ρ.doubleCosetOperator I (GeneralLinearGroup.diagonal (Pi.mulSingle 0 ϖ)) v) =
-      (θ 0 ϖ : R) • ℓ v := by
-  let t : Fin (n + 1) → Kˣ := Pi.mulSingle 0 ϖ
-  have ht : Monotone fun i ↦ ValuationSubring.valuation O (t i : K) := by
+    ℓ (ρ.doubleCosetOperator I (GeneralLinearGroup.diagonal (Pi.mulSingle ⊥ ϖ)) v) =
+      (θ ⊥ ϖ : R) • ℓ v := by
+  have ht : Monotone fun i ↦ ValuationSubring.valuation O
+      ((Pi.mulSingle (⊥ : m) ϖ : m → Kˣ) i : K) := by
     intro i j hij
-    by_cases hj : j = 0
-    · have hi : i = 0 := le_antisymm (hj ▸ hij) (Fin.zero_le i)
+    by_cases hj : j = ⊥
+    · have hi : i = ⊥ := le_bot_iff.mp (hj ▸ hij)
       simp [hi, hj]
-    · by_cases hi : i = 0
-      · simpa [t, hi, hj] using hϖ.le
-      · simp [t, hi, hj]
-  let d : D :=
-    ⟨GeneralLinearGroup.diagonal t, (Valuation.diagGL_mem_dominantDiagSubmonoid_iff _).2 ht⟩
-  have hξd : ξ d = (θ 0 ϖ : R) * (δ ϖ : R) ^ n := by
-    change ξ ⟨GeneralLinearGroup.diagonal t,
-      (Valuation.diagGL_mem_dominantDiagSubmonoid_iff _).2 ht⟩ = _
-    rw [hξ t ht]
-    change ((TauCeti.normalizedTorusChar δ θ (Pi.mulSingle 0 ϖ) : Rˣ) : R) = _
-    rw [TauCeti.normalizedTorusChar_mulSingle_fin, Units.val_mul, Units.val_pow_eq_pow_val]
-    congr 1
-  have hindex : (ConjAct.toConjAct (d : GL (Fin (n + 1)) K) • I).relIndex I =
-    Nat.card (ResidueField O) ^ n := by
-    have hbot : (⊥ : Fin (n + 1)) = 0 := rfl
-    simpa [d, t, hbot] using
-      (ValuationSubring.relIndex_toConjAct_diagGL_mulSingle_bot_smul_map_iwahoriOne
-        (m := Fin (n + 1)) O hϖ hmax)
-  exact hℓ.apply_doubleCosetOperator_eq_smul_of_relIndex d
+    · by_cases hi : i = ⊥
+      · simpa [hi, hj] using hϖ.le
+      · simp [hi, hj]
+  have hcard : #(Finset.univ.filter ((⊥ : m) < ·)) = Fintype.card m - 1 := by
+    rw [show Finset.univ.filter ((⊥ : m) < ·) = Finset.univ.erase ⊥ by
+        ext; simp [bot_lt_iff_ne_bot],
+      Finset.card_erase_of_mem (Finset.mem_univ _), Finset.card_univ]
+  have hξd : ξ ⟨GeneralLinearGroup.diagonal (Pi.mulSingle ⊥ ϖ),
+      (Valuation.diagGL_mem_dominantDiagSubmonoid_iff _).2 ht⟩ =
+      (θ ⊥ ϖ : R) * (δ ϖ : R) ^ (Fintype.card m - 1) := by
+    rw [hξ _ ht, TauCeti.normalizedTorusChar_mulSingle, hcard, Units.val_mul,
+      Units.val_pow_eq_pow_val]
+  have hindex : (ConjAct.toConjAct (GeneralLinearGroup.diagonal (Pi.mulSingle (⊥ : m) ϖ)) •
+      I).relIndex I = Nat.card (ResidueField O) ^ (Fintype.card m - 1) :=
+    ValuationSubring.relIndex_toConjAct_diagGL_mulSingle_bot_smul_map_iwahoriOne O hϖ hmax
+  exact hℓ.apply_doubleCosetOperator_eq_smul_of_relIndex
+    ⟨GeneralLinearGroup.diagonal (Pi.mulSingle ⊥ ϖ),
+      (Valuation.diagGL_mem_dominantDiagSubmonoid_iff _).2 ht⟩
     (Subgroup.isOpen_conjAct_smul_subgroupOf _ TauCeti.isOpen_map_iwahoriOne _) hv hindex hξd hδ
 
 end Representation

@@ -8,14 +8,24 @@ module
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.ArtinMap.Norm
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.ArtinMap.Valuation
 public import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.Basic
-import TauCeti.RingTheory.Valuation.Ramification.Group
 
 /-!
 # Choosing a Frobenius Artin preimage with the required norm
 
-Adapted from the prime-step argument in New.GaloisRep.Attached.local_global_of_eigencharacter_of_pos
-in the community Riemann Hypothesis repository at bc0e48a9c6
-(Apache 2.0, Copyright 2026 Anthropic, PBC).
+Let `E ⊆ F ⊆ Ω` be number fields and `e : Ω →+* ℚ_pᵃˡᵍ`, with induced places `v` of `E`, `w` of
+`F` and `A` of `Ω`. If `t⁻¹` in the decomposition group of `A` over `F` is a Frobenius of degree
+`n`, and `x ∈ E_vˣ` has local Artin symbol the restriction of `t`, then `t` is the local Artin
+symbol of some `y ∈ F_wˣ` of normalized valuation `n` and norm `x`.
+
+## Main results
+
+* `TauCeti.PadicAlgCl.exists_normalizedValuation_eq_and_geometricArtinMapAt_eq_and_normUnits_eq`
+
+Adapted from the prime-step argument in
+`New.GaloisRep.Attached.local_global_of_eigencharacter_of_pos` in
+`src/Lib/GaloisRep/LocalGlobal/IwahoriCompatibility.lean` of the community Riemann Hypothesis
+repository (https://github.com/leanprover-community/riemann-hypothesis at `bc0e48a9c6`, Apache 2.0,
+descended from https://github.com/lsernau/grh-lean, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -39,20 +49,21 @@ local notation "Eᵥ" => HeightOneSpectrum.adicCompletion E v
 local notation "F𝓌" => HeightOneSpectrum.adicCompletion F w
 local notation "A" => ValuationSubring.comap (PadicAlgCl.integerValuationSubring p) e
 
-/-- A Frobenius power upstairs has an Artin preimage with the prescribed norm downstairs. -/
-theorem exists_geometricArtinMapAt_eq_and_norm_eq
+/-- **A Frobenius Artin preimage with prescribed norm.** Suppose `t⁻¹` in the decomposition
+group of `A` over `F` acts as the arithmetic Frobenius of degree `n` (raising residues to the
+power `(#𝓞_F/w)^n`), and `x ∈ E_vˣ` has local Artin symbol the restriction `s` of `t` to `E`.
+Then `t` is the local Artin symbol of some `y ∈ F_wˣ` of normalized valuation `n` with
+`N_{F_w/E_v} y = x`. -/
+theorem exists_normalizedValuation_eq_and_geometricArtinMapAt_eq_and_normUnits_eq
     {s : ValuationSubring.decompositionSubgroup E A}
-    (t : ValuationSubring.decompositionSubgroup F A) (ht : t.val.restrictScalars E = s.val)
+    (t : ValuationSubring.decompositionSubgroup F A)
+    (ht : ValuationSubring.decompositionSubgroupRestrictScalars E A t = s)
     {x : Eᵥˣ} (hx : geometricArtinMapAt E e x = (s : TopologicalAbelianization _)) {n : ℕ}
     (hF : ValuationSubring.IsFrob (Ω ≃ₐ[F] Ω) A
       (Nat.card (𝓞 F ⧸ HeightOneSpectrum.asIdeal w) ^ n) t.val⁻¹) :
-    let _ : Ideal.LiesOver (HeightOneSpectrum.asIdeal w) (HeightOneSpectrum.asIdeal v) :=
-      induced_padicPrime_liesOver E F e
     ∃ y : F𝓌ˣ, normalizedValuation F𝓌 y = Multiplicative.ofAdd (n : ℤ) ∧
       geometricArtinMapAt F e y = (t : TopologicalAbelianization _) ∧
       Algebra.normUnits Eᵥ y = x := by
-  let _ : Ideal.LiesOver (HeightOneSpectrum.asIdeal w) (HeightOneSpectrum.asIdeal v) :=
-    induced_padicPrime_liesOver E F e
   have hq : Nat.card 𝓀[F𝓌] = Nat.card (𝓞 F ⧸ HeightOneSpectrum.asIdeal w) := by
     rw [HeightOneSpectrum.natCard_residueField_adicCompletion_eq_absNorm, Ideal.absNorm_apply,
       Submodule.cardQuot_apply]
@@ -62,9 +73,6 @@ theorem exists_geometricArtinMapAt_eq_and_norm_eq
         exact (ValuationSubring.residue_smul_eq_pow_iff A t⁻¹ z _).2
           (ValuationSubring.IsFrob.sub_pow_mem_nonunits (Ω ≃ₐ[F] Ω) A hF z.property))
   refine ⟨y, hy, hyArt, injective_geometricArtinMapAt E e ?_⟩
-  have hrest : (⟨t.val.restrictScalars E,
-      (ValuationSubring.restrictScalars_mem_decompositionSubgroup_iff A t.val).2 t.property⟩ :
-      ValuationSubring.decompositionSubgroup E A) = s := Subtype.ext ht
-  rw [geometricArtinMapAt_norm E F e y t hyArt, hrest, hx]
+  rw [geometricArtinMapAt_norm E F e y t hyArt, ht, hx]
 
 end TauCeti.PadicAlgCl

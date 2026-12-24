@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.ClassFieldTheory.Local.GeometricArtinMap.Tame
+public import TauCeti.NumberTheory.ClassFieldTheory.Local.Tame.GeometricArtinMap
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.ArtinMap
 
 /-!
@@ -35,9 +35,10 @@ local notation "Kᵥ" =>
 local notation "D" => ValuationSubring.decompositionSubgroup K
   (ValuationSubring.comap (PadicAlgCl.integerValuationSubring p) e)
 
-/-- On a `(q - 1)`-st root of a global element inducing a local uniformizer, the geometric
-Artin symbol of a unit acts through a root of unity congruent to that unit. -/
-theorem exists_rootsOfUnity_of_geometricArtinMapAt_eq
+/-- On a `(q - 1)`-st root `z ∈ Ω` of a global element inducing a local uniformizer, the
+geometric Artin symbol `s` of a unit `u` acts through a root of unity `ζ` with `ζ u⁻¹` a
+principal unit: `e (s z / z)` is the image of `ζ`. -/
+theorem exists_rootsOfUnity_mul_inv_mem_unitFiltration_one_of_geometricArtinMapAt_eq
     {u : Kᵥˣ} (hu : u ∈ unitFiltration Kᵥ 0) (s : D)
     (hs : geometricArtinMapAt K e u = (s : TopologicalAbelianization _))
     {π : Kᵥˣ} (hπ : IsUniformizer Kᵥ π) {x : K} (hx : algebraMap K Kᵥ x = π) {z : Ω}
@@ -46,28 +47,21 @@ theorem exists_rootsOfUnity_of_geometricArtinMapAt_eq
       ((e.comp (algebraMap K Ω)).adicCompletionAlgHom p)
         ((ζ : Kᵥˣ) : Kᵥ) = e (s.val z / z) ∧
         (ζ : Kᵥˣ) * u⁻¹ ∈ unitFiltration Kᵥ 1 := by
-  let j := absoluteGaloisGroupEquivDecompositionSubgroup K e
-  let τG : Field.absoluteGaloisGroup Kᵥ := j.symm s
-  let τ : AlgebraicClosure Kᵥ ≃ₐ[Kᵥ] AlgebraicClosure Kᵥ := τG
-  have hj : j τG = s := j.apply_symm_apply s
-  have hτ : (τG : Field.absoluteGaloisGroupAbelianization Kᵥ) =
-      ClassFieldTheory.geometricArtinMap Kᵥ u := by
-    apply (geometricArtinMapAt_eq_mk_iff K e).1
-    rw [show absoluteGaloisGroupEquivDecompositionSubgroup K e τG = s from hj]
-    exact hs
-  let α := toAlgebraicClosureAdicCompletion K e z
+  set τ := (absoluteGaloisGroupEquivDecompositionSubgroup K e).symm s
+  have hj : absoluteGaloisGroupEquivDecompositionSubgroup K e τ = s :=
+    ContinuousMulEquiv.apply_symm_apply _ s
+  have hτ : (τ : Field.absoluteGaloisGroupAbelianization Kᵥ) =
+      ClassFieldTheory.geometricArtinMap Kᵥ u :=
+    (geometricArtinMapAt_eq_mk_iff K e).1 (by rwa [hj])
+  set α := toAlgebraicClosureAdicCompletion K e z with hαdef
   have hα : α ^ (Nat.card 𝓀[Kᵥ] - 1) = algebraMap Kᵥ (AlgebraicClosure Kᵥ) (π : Kᵥ) := by
     rw [← map_pow, hz, AlgHom.commutes,
       IsScalarTower.algebraMap_apply K Kᵥ (AlgebraicClosure Kᵥ), hx]
   obtain ⟨ζ, hζ, hζu⟩ :=
     exists_rootsOfUnity_mul_inv_mem_unitFiltration_one_of_geometricArtinMap_eq Kᵥ hu hτ hπ hα
   refine ⟨ζ, ?_, hζu⟩
-  rw [← algebraicClosureEquiv_algebraMap, hζ, map_div₀, map_div₀]
-  change algebraicClosureEquiv K e (τ α) / algebraicClosureEquiv K e α =
-    e (s.val z) / e z
-  rw [show α = _ from toAlgebraicClosureAdicCompletion_apply K e z,
-    AlgEquiv.apply_symm_apply]
-  congr 1
-  rw [← apply_absoluteGaloisGroupEquivDecompositionSubgroup_apply K e τG z, hj]
+  rw [← algebraicClosureEquiv_algebraMap, hζ, map_div₀, map_div₀, hαdef,
+    toAlgebraicClosureAdicCompletion_apply, AlgEquiv.apply_symm_apply,
+    ← apply_absoluteGaloisGroupEquivDecompositionSubgroup_apply K e τ z, hj]
 
 end TauCeti.PadicAlgCl

@@ -6,9 +6,27 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.MulChar.ThetaChar.MulEquiv
+public import Mathlib.RingTheory.IntegralClosure.Algebra.Basic
+public import Mathlib.RingTheory.Valuation.ValuationSubring
 
 /-!
-# Evaluating a labelled tame exponent using its residue
+# Evaluating a power of a character on the image of `thetaCharMulEquiv`
+
+Let `k` be a finite field with `q` elements, `T` a multiplicative character of a field `K ⊇ k`
+that is injective on `kˣ`, and `χ` a character of `k`. If `T z` is the `a`-th power of the
+standard primitive `(q ^ f - 1)`-st root of unity in `ℂ` and `z ^ (1 + q + ⋯ + q ^ (f - 1))` is a
+`u ∈ k`, then `T ^ a` takes the value `χ u` at `T.thetaCharMulEquiv hT χ`
+(`MulChar.pow_apply_thetaCharMulEquiv_eq_of_tame_reduction`).
+
+`MulChar.pow_apply_thetaCharMulEquiv_eq_of_tame_congruence` derives the hypothesis on `z` from a
+congruence: `z` is the image `φ t` of an integral element `t` under a map `φ` that kills the
+maximal ideal of a valuation subring, and `t ^ (1 + q + ⋯ + q ^ (f - 1))` is congruent to a lift
+of `u` modulo that maximal ideal.
+
+## Main results
+
+* `MulChar.pow_apply_thetaCharMulEquiv_eq_of_tame_reduction`
+* `MulChar.pow_apply_thetaCharMulEquiv_eq_of_tame_congruence`
 
 Adapted from the final character calculation of `New.GaloisRep.IsTameExponent.pow_apply_charName`
 in `src/Lib/GaloisRep/LocalGlobal/LabelCompatibility.lean` of the community Riemann Hypothesis
@@ -20,9 +38,9 @@ public section
 
 namespace MulChar
 
-/-- At level `q ^ f - 1`, the tame power of the root attached to a residue-field character
-is the value of that character on the Artin residue, when the Kummer root reduces to the
-specified residue after taking the norm exponent. -/
+/-- If `T z` is the `a`-th power of the standard primitive `(q ^ f - 1)`-st root of unity, where
+`q` is the cardinality of `k`, and `z ^ (1 + q + ⋯ + q ^ (f - 1)) = u`, then
+`(T ^ a) (thetaCharMulEquiv χ) = χ u`. -/
 theorem pow_apply_thetaCharMulEquiv_eq_of_tame_reduction
     {k K : Type*} [Field k] [Finite k] [Field K] [Algebra k K] (T : MulChar K ℂ)
     (hT : ∀ x : kˣ, T (algebraMap k K x) = 1 → x = 1) (χ : MulChar k ℂ)
@@ -41,5 +59,29 @@ theorem pow_apply_thetaCharMulEquiv_eq_of_tame_reduction
   have hpair := T.thetaChar_apply_pow hx hN hsum hz
   rw [hres, T.thetaChar_thetaCharMulEquiv hT χ u] at hpair
   exact hpair.symm
+
+/-- Let `φ : integralClosure R Ω →ₐ[R] F` vanish on the elements of valuation `< 1` for a
+valuation subring `A` of `Ω`. If `T (φ t)` is the `a`-th power of the standard primitive
+`(q ^ f - 1)`-st root of unity, and `t ^ (1 + q + ⋯ + q ^ (f - 1)) - x` has valuation `< 1` for an
+`x : R` whose image in `F` is that of `u ∈ k`, then `(T ^ a) (thetaCharMulEquiv χ) = χ u`. -/
+theorem pow_apply_thetaCharMulEquiv_eq_of_tame_congruence
+    {R Ω k F : Type*} [CommRing R] [Field Ω] [Algebra R Ω] [Field k] [Finite k]
+    [Field F] [Algebra R F] [Algebra k F] {A : ValuationSubring Ω}
+    (T : MulChar F ℂ) (hT : ∀ x : kˣ, T (algebraMap k F x) = 1 → x = 1)
+    (χ : MulChar k ℂ) {f a : ℕ} (hf : f ≠ 0) {u : k} {x : R}
+    (hx : algebraMap R F x = algebraMap k F u)
+    (φ : integralClosure R Ω →ₐ[R] F)
+    (hφ : ∀ z : integralClosure R Ω, A.valuation (z : Ω) < 1 → φ z = 0)
+    (t : integralClosure R Ω)
+    (ht : T (φ t) = Complex.exp (2 * Real.pi * Complex.I / (Nat.card k ^ f - 1 : ℕ)) ^ a)
+    (hcongr : A.valuation ((t : Ω) ^ (∑ i ∈ Finset.range f, Nat.card k ^ i) -
+      algebraMap R Ω x) < 1) :
+    (T ^ a) (algebraMap k F (T.thetaCharMulEquiv hT χ)) = χ u := by
+  let m := ∑ i ∈ Finset.range f, Nat.card k ^ i
+  have hz := hφ (t ^ m - algebraMap R (integralClosure R Ω) x) hcongr
+  have hres : φ t ^ m = algebraMap k F u := by
+    rw [map_sub, map_pow, φ.commutes, hx, sub_eq_zero] at hz
+    exact hz
+  exact T.pow_apply_thetaCharMulEquiv_eq_of_tame_reduction hT χ hf ht hres
 
 end MulChar

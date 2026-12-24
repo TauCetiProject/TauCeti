@@ -24,6 +24,8 @@ it defines on `s`.
 ## Main results
 
 * `Polynomial.evalOn_injective`: over a domain, evaluation on an infinite set is injective.
+* `Polynomial.eq_of_forall_mem_pow_eq`: over a domain, two power maps that agree on an infinite
+  set have the same exponent.
 -/
 
 public section
@@ -52,5 +54,12 @@ theorem evalOn_injective [CommRing R] [IsDomain R] {s : Set R} (hs : s.Infinite)
   rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
   intro p hp
   exact eq_zero_of_infinite_isRoot p (hs.mono fun z hz => by simpa using congrFun hp ⟨z, hz⟩)
+
+/-- Over a domain, if `y ^ a = y ^ b` for every `y` in an infinite set, then `a = b`. -/
+theorem eq_of_forall_mem_pow_eq [CommRing R] [IsDomain R] {s : Set R} (hs : s.Infinite)
+    {a b : ℕ} (h : ∀ y ∈ s, y ^ a = y ^ b) : a = b := by
+  have hp : (X : R[X]) ^ a = X ^ b :=
+    eq_of_infinite_eval_eq _ _ (hs.mono fun y hy ↦ by simpa using h y hy)
+  simpa using congrArg natDegree hp
 
 end Polynomial
