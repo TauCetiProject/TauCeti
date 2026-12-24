@@ -47,6 +47,7 @@ the scalar norm is trivial.
   unit ball about one.
 * `NormedSpace.analyticOnNhd_log_ball_one`: `NormedSpace.log` is analytic on `Metric.ball 1 1`.
 * `NormedSpace.analyticAt_log_one`: `NormedSpace.log` is analytic at one.
+* `NormedSpace.tendsto_log_of_tendsto_one`: the logarithms of a family tending to `1` tend to `0`.
 * `NormedSpace.norm_log_le_neg_log_one_sub`: `‖NormedSpace.log y‖ ≤ -Real.log (1 - ‖y - 1‖)`
   for `‖y - 1‖ < 1`.
 * `SemiconjBy.log_right`: `SemiconjBy a x y` passes to logarithms on `‖x - 1‖ < 1` and
@@ -173,6 +174,15 @@ theorem analyticAt_log_one : AnalyticAt 𝕂 (log : A → A) 1 := by
     ⟨fun _ ↦ hK (have := algebraRat.charZero A; (algebraMap 𝕂 A).charZero)⟩
   exact (analyticAt_const (v := (0 : A))).congr
     (.of_forall fun x ↦ (log_of_isEmpty_algebra_rat x).symm)
+
+omit [CharZero 𝕂] in
+include 𝕂 in
+variable {A} in
+/-- The logarithms of a family of elements tending to `1` tend to `0`. -/
+theorem tendsto_log_of_tendsto_one {ι : Type*} {l : Filter ι} {f : ι → A}
+    (hf : Tendsto f l (𝓝 1)) : Tendsto (fun i ↦ log (f i)) l (𝓝 0) := by
+  have h := (analyticAt_log_one 𝕂 A).continuousAt.tendsto.comp hf
+  rwa [log_one] at h
 
 /-- **The quadratic Taylor estimate for the Banach algebra logarithm.**  The difference
 `log (1 + u) - (u - 2⁻¹ • u ^ 2)` is `O(‖u‖ ^ 3)` as `u → 0`. -/
