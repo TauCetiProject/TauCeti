@@ -107,21 +107,26 @@ approximants without assuming entropy integrability of the limit. -/
 theorem integrable_sq_mul_log_sq_and_entropy_le_of_tendsto_eLpNorm
     {ι : Type*} {l : Filter ι} [l.NeBot] [l.IsCountablyGenerated]
     {F : ι → Ω → ℝ} {f : Ω → ℝ} {B : ι → ℝ} {C : ℝ}
-    (hF : ∀ n, MemLp (F n) 2 μ)
+    (hF : ∀ᶠ n in l, MemLp (F n) 2 μ)
     (hlog : ∀ᶠ n in l, Integrable (fun x ↦ F n x ^ 2 * Real.log (F n x ^ 2)) μ)
     (hlim : Tendsto (fun n ↦ eLpNorm (F n - f) 2 μ) l (𝓝 0))
     (hbound : ∀ᶠ n in l, μ.entropy (fun x ↦ F n x ^ 2) ≤ B n)
     (hB : Tendsto B l (𝓝 C)) :
     Integrable (fun x ↦ f x ^ 2 * Real.log (f x ^ 2)) μ ∧
       μ.entropy (fun x ↦ f x ^ 2) ≤ C := by
-  have hf := memLp_of_tendsto_eLpNorm_sub two_ne_zero (.of_forall hF) hlim
+  have hf := memLp_of_tendsto_eLpNorm_sub two_ne_zero hF hlim
   obtain ⟨ns, hns, hae⟩ :=
     (tendstoInMeasure_of_tendsto_eLpNorm two_ne_zero hlim).exists_seq_tendsto_ae'
-  have hmass := tendsto_integral_norm_sq_of_tendsto_eLpNorm_sub hf hF hlim
+  obtain ⟨N, hN⟩ := eventually_atTop.1 (hns.eventually hF)
+  have hshift := tendsto_add_atTop_nat N
+  have htail := hns.comp hshift
+  have hmass := tendsto_integral_norm_sq_of_tendsto_eLpNorm_sub hf
+    (fun n ↦ hN (n + N) (Nat.le_add_left N n)) (hlim.comp htail)
   simp only [Real.norm_eq_abs, sq_abs] at hmass
   exact μ.integrable_mul_log_and_entropy_le_of_tendsto_ae
-    (hns.eventually hlog) (.of_forall fun n ↦ .of_forall fun x ↦ sq_nonneg (F (ns n) x))
-    (hae.mono fun x hx ↦ hx.pow 2) (hmass.comp hns)
-    (hns.eventually hbound) (hB.comp hns)
+    (htail.eventually hlog)
+    (.of_forall fun n ↦ .of_forall fun x ↦ sq_nonneg (F (ns (n + N)) x))
+    (hae.mono fun x hx ↦ (hx.comp hshift).pow 2) hmass
+    (htail.eventually hbound) (hB.comp htail)
 
 end MeasureTheory.Measure
