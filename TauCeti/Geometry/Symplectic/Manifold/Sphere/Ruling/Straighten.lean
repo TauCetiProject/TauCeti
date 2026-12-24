@@ -116,7 +116,9 @@ private theorem exists_collapse_infty {U : Set (OnePoint ℂ)} (hU : IsOpen U)
   -- The disc `D` is the image of a convex disc under the inverse of the chart.
   have he : IsOpenEmbedding κ.symm := by
     have := (OnePoint.invChart (𝕜 := ℂ)).symm.isOpenEmbedding (by simp)
-    simpa [κ, OnePoint.chartAt_infty] using this
+    simp only [κ, extChartAt_coe_symm, OnePoint.chartAt_infty, modelWithCornersSelf_coe_symm,
+      comp_id]
+    exact this
   have := (convex_ball (κ OnePoint.infty) (R / 2)).contractibleSpace
     ⟨_, mem_ball_self (half_pos hR)⟩
   rw [Opens.coe_mk, ← κ.symm_image_eq_source_inter_preimage (hκt ▸ subset_univ _),
@@ -222,13 +224,13 @@ theorem exists_mpullback_eq_prod_eventually_eq_of_sameStripLeaves (hκ : κ.IsSy
     rw [Diffeomorph.coe_toPartialDiffeomorph]
     exact hF.mono hVU
   -- The straightened diffeomorphism, equal to `c` over the disc `D`.
-  set F' := (h.straighten hcV (by simp) hV hK hKV hρ hρK hρV).trans F
+  set F' := (h.straighten hcV (by simp) hV hK hKV hρ hρK hρV).trans F with hF'
   have hF'c (p) (hp : p ∈ univ ×ˢ (D : Set (OnePoint ℂ)) ∪ (D : Set (OnePoint ℂ)) ×ˢ univ) :
       F' p = c p := by
     have hFp (p) : F.toPartialDiffeomorph p = F p := congrFun F.coe_toPartialDiffeomorph p
     rw [← h.apply_straighten_of_mem hcV (by simp) hV hK hKV hρ hρK hρV hDV hρD
-      (fun z ↦ (hFp _).trans (hFh z)) (fun w ↦ (hFp _).trans (hFv w)) hp, hFp]
-    rfl
+      (fun z ↦ (hFp _).trans (hFh z)) (fun w ↦ (hFp _).trans (hFv w)) hp, hFp, hF',
+      Diffeomorph.coe_trans, comp_apply]
   have hσs : σ.IsSymplectic :=
     ⟨SmoothForm.isClosed_of_finrank_le Complex.finrank_real_complex.le σ, hσ.isNondegenerate⟩
   have hpos := h.eval₂_mpullback_straighten_pos hcV hV (fun p hp ↦ hcκ p (hstrip hp)) hK hKV hρ hρK

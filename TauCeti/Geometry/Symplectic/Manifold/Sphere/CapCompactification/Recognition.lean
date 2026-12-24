@@ -69,7 +69,9 @@ private abbrev stdForm : SmoothTwoForm (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) (ℂ
 private theorem eval₂_stdForm (z : ℂ × ℂ) (v w : TangentSpace (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) z) :
     stdForm.eval₂ z v w = stdComplexSymplecticForm.prod stdComplexSymplecticForm v w :=
   (SmoothTwoForm.eval₂_prod_mk _ _ z v.1 w.1 v.2 w.2).trans
-    (by rw [SymplecticForm.constSmooth_apply, SymplecticForm.constSmooth_apply]; rfl)
+    -- `TangentSpace` at `z` is `ℂ × ℂ` by definition, so `prod_apply` applies to `v` and `w`.
+    (by rw [SymplecticForm.constSmooth_apply, SymplecticForm.constSmooth_apply]
+        exact (SymplecticForm.prod_apply _ _ _ _).symm)
 
 /-- The inverse of the polydisc chart is symplectic. -/
 private theorem isSymplecticMapOn_areaPolydiscChart_symm {a : ℝ} (ha : 0 < a) :
@@ -94,27 +96,18 @@ diffeomorphism from `X`. -/
 private def coreMap :
     PartialDiffeomorph (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) X
       (hφ.CapCompactification hr hR₀ hrR hRa) ∞ :=
-  haveI := hφ.nonempty_core hr hR₀ hrR
-  (PartialDiffeomorph.subtypeVal _ ∞ _ inferInstance).symm.trans
-    (((hφ.capGlueMap hr hR₀ hrR hRa).isLocalDiffeomorph_glueInl.isLocalDiffeomorphOn
-      univ).partialDiffeomorphOfInjOn isOpen_univ
-        (Injective.injOn fun _ _ h ↦ glueInl_inj.1 h))
+  (hφ.capGlueMap hr hR₀ hrR hRa).isLocalDiffeomorph_glueInl.ambientPartialDiffeomorph
+    (hφ.nonempty_core hr hR₀ hrR) fun _ _ h ↦ glueInl_inj.1 h
 
 /-- On the core, the inclusion of the core is the canonical map of the gluing. -/
 private theorem coreMap_apply {x : X} (hx : x ∈ hφ.core fun z hz ↦ hr z (hrR.trans_le hz)) :
     hφ.coreMap hr hR₀ hrR hRa x =
-      (hφ.capGlueMap hr hR₀ hrR hRa).toOpenPartialHomeomorph.glueInl ⟨x, hx⟩ := by
-  have := hφ.nonempty_core hr hR₀ hrR
-  simp only [coreMap, PartialDiffeomorph.coe_trans, comp_apply,
-    PartialDiffeomorph.symm_toPartialEquiv, PartialDiffeomorph.subtypeVal_symm_apply _ _ hx]
-  exact congrFun (IsLocalDiffeomorphOn.coe_partialDiffeomorphOfInjOn _ _ _) _
+      (hφ.capGlueMap hr hR₀ hrR hRa).toOpenPartialHomeomorph.glueInl ⟨x, hx⟩ :=
+  IsLocalDiffeomorph.ambientPartialDiffeomorph_apply _ _ _ hx
 
 private theorem coreMap_source : (hφ.coreMap hr hR₀ hrR hRa).source =
-    hφ.core fun z hz ↦ hr z (hrR.trans_le hz) := by
-  ext y
-  simp only [coreMap, PartialDiffeomorph.trans_source, PartialDiffeomorph.symm_toPartialEquiv,
-    PartialEquiv.symm_source, PartialDiffeomorph.subtypeVal_target, mem_inter_iff, mem_preimage,
-    IsLocalDiffeomorphOn.partialDiffeomorphOfInjOn_source, mem_univ, and_true]
+    hφ.core fun z hz ↦ hr z (hrR.trans_le hz) :=
+  IsLocalDiffeomorph.ambientPartialDiffeomorph_source _ _ _
 
 /-- The inclusion of the part `r < ‖φ⁻¹ x‖ < √(a / π)` of the end into the capped manifold, through
 the cap: the point `φ z` goes to the point of the cap with polydisc coordinate `z`. -/
@@ -360,18 +353,10 @@ private theorem isSymplecticMapOn_coreMap :
       (hφ.coreMap hr hR₀ hrR hRa) (hφ.core fun z hz ↦ hr z (hrR.trans_le hz)) := by
   refine SmoothTwoForm.isSymplecticMapOn_iff.2 fun x hx v w ↦ ?_
   -- On the core, the inclusion is the canonical map of the gluing.
-  have hg : hφ.coreMap hr hR₀ hrR hRa ∘ Subtype.val =
-      (hφ.capGlueMap hr hR₀ hrR hRa).toOpenPartialHomeomorph.glueInl :=
-    funext fun y ↦ hφ.coreMap_apply hr hR₀ hrR hRa y.property
-  have hg' : ContMDiff (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) ∞
-      (hφ.coreMap hr hR₀ hrR hRa ∘
-        (Subtype.val : hφ.core (fun z hz ↦ hr z (hrR.trans_le hz)) → X)) := by
-    rw [hg]
-    exact (hφ.capGlueMap hr hR₀ hrR hRa).isLocalDiffeomorph_glueInl.contMDiff
-  refine (SmoothTwoForm.eval₂_mpullback_comp_subtype_val hg' _ ⟨x, hx⟩ v w).symm.trans ?_
-  rw [SmoothForm.mpullback_congr hg'
-    (hφ.capGlueMap hr hR₀ hrR hRa).isLocalDiffeomorph_glueInl.contMDiff hg,
-    mpullback_glueInl_capCompactificationForm]
+  refine (SmoothTwoForm.eval₂_mfderiv_of_comp_subtype_val_eq
+    (hφ.capGlueMap hr hR₀ hrR hRa).isLocalDiffeomorph_glueInl.contMDiff
+    (IsLocalDiffeomorph.ambientPartialDiffeomorph_comp_subtypeVal _ _ _) _ ⟨x, hx⟩ v w).trans ?_
+  rw [mpullback_glueInl_capCompactificationForm]
   exact SmoothTwoForm.eval₂_mpullback_subtype_val _ _ _
 
 /-- The inclusion of the end into the capped manifold is symplectic: it is the composite of three
