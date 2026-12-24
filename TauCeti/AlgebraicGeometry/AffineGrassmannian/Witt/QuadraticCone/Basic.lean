@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.FittingIdeal.Generators
 public import Mathlib.RingTheory.WittVector.Truncated
 public import TauCeti.RingTheory.WittVector.Teichmuller.Coeff
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.CharP.Lemmas
 import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
 import TauCeti.LinearAlgebra.Matrix.Adjugate.FinTwo
 import TauCeti.LinearAlgebra.Matrix.Rank
@@ -208,28 +209,6 @@ theorem exists_quadraticConeMatrix_mul_eq_iff (hv : v ∈ quadraticCone R) :
     Matrix.zero_apply]
   grind
 
-/-- For `X ≡ [X₀] + p [X₁]`, the determinant of `X` vanishes modulo `p ^ 2` exactly when
-`det X₀ = 0` and `tr (adj X₀ * X₁) = 0`. -/
-theorem p_pow_two_dvd_det_fin_two_iff : (p : 𝕎 R) ^ 2 ∣ X.det ↔
-    (X.map (teichmullerCoeff · 0)).det = 0 ∧
-      ((X.map (teichmullerCoeff · 0)).adjugate * X.map (teichmullerCoeff · 1)).trace = 0 := by
-  obtain ⟨s, hs, hs'⟩ := exists_eq_teichmuller_add_natCast_mul (X 0 0)
-  obtain ⟨t, ht, ht'⟩ := exists_eq_teichmuller_add_natCast_mul (X 1 0)
-  have h : X.det = teichmuller p ((X 0 0).teichmullerCoeff 0) * X 1 1 -
-      teichmuller p ((X 1 0).teichmullerCoeff 0) * X 0 1 + p * (s * X 1 1 - t * X 0 1) := by
-    rw [det_fin_two]
-    linear_combination X 1 1 * hs - X 0 1 * ht
-  have hz : (s * X 1 1 - t * X 0 1).teichmullerCoeff 0 =
-      (X 0 0).teichmullerCoeff 1 * (X 1 1).teichmullerCoeff 0 -
-        (X 1 0).teichmullerCoeff 1 * (X 0 1).teichmullerCoeff 0 := by
-    rw [← hs' 0, ← ht' 0]
-    simp only [teichmullerCoeff_zero, ← constantCoeff_apply, map_sub, map_mul]
-  rw [h, p_pow_two_dvd_teichmuller_mul_sub_teichmuller_mul_add_iff, hz, det_fin_two,
-    adjugate_fin_two, trace_fin_two]
-  simp only [Matrix.mul_apply, Fin.sum_univ_two, map_apply, of_apply, cons_val', cons_val_zero,
-    cons_val_one, cons_val_fin_one]
-  grind
-
 /-- If `X = A * G` for the matrix `A` of a triple `v` and an invertible matrix `G`, then no nonzero
 row vector kills both `X₀` and `X₁`, where `X ≡ [X₀] + p [X₁]`. -/
 theorem eq_zero_of_vecMul_teichmullerCoeff_eq_zero (G : GL (Fin 2) (𝕎 R))
@@ -353,16 +332,14 @@ theorem exists_quadraticConeMatrix_mul_eq_iff_quadraticConeIdeal
     obtain ⟨m, hm, hle⟩ := Ideal.exists_le_maximal _ h
     let := Ideal.Quotient.field m
     let f := Ideal.Quotient.mk m
-    have : CharP (R ⧸ m) p := (CharP.charP_iff_prime_eq_zero Fact.out).mpr <| by
-      rw [← map_natCast f, CharP.cast_eq_zero, map_zero]
+    have : CharP (R ⧸ m) p := charP_of_ringHom_of_prime f p
     have : PerfectRing (R ⧸ m) p := hm.isPrime.isRadical.perfectRing_quotient p
     have hY : quadraticConeIdeal (X.map (WittVector.map f)) = ⊥ := by
       rwa [quadraticConeIdeal_map, Ideal.map_eq_bot_iff_le_ker, Ideal.mk_ker]
     obtain ⟨w, hw, h₀, h₁⟩ := exists_vecMul_eq_zero_of_quadraticConeIdeal_eq_bot hY
     refine hw (eq_zero_of_vecMul_teichmullerCoeff_eq_zero (v := f ∘ v)
       (GeneralLinearGroup.map (WittVector.map f) g) ?_ h₀ h₁)
-    rw [← quadraticConeMatrix_map, ← hg, Matrix.map_mul]
-    rfl
+    rw [← quadraticConeMatrix_map, ← hg, Matrix.map_mul, GeneralLinearGroup.val_map_apply]
   · intro h
     rw [quadraticConeIdeal_eq_top_iff] at h
     obtain ⟨u, hu⟩ := mem_detLocus_iff.mp hX
@@ -406,7 +383,8 @@ theorem exists_truncate_quadraticConeMatrix_mul_eq_iff_quadraticConeIdeal (hn : 
   · obtain ⟨G, hG⟩ := (exists_quadraticConeMatrix_mul_eq_iff_truncate hv hn.le).mpr ⟨_, hg⟩
     exact ⟨GeneralLinearGroup.mk'' G (isUnit_det_of_mul_mem_detLocus p_mem_nonZeroDivisors
       (quadraticConeMatrix_mem_detLocus hv) (hG ▸ hX)), hG⟩
-  · exact ⟨GeneralLinearGroup.map (truncate n) g, by rw [← hg, Matrix.map_mul]; rfl⟩
+  · exact ⟨GeneralLinearGroup.map (truncate n) g, by
+      rw [← hg, Matrix.map_mul, GeneralLinearGroup.val_map_apply]⟩
 
 /-- **Uniqueness of the cone point, over truncated Witt vectors.** If the matrices `A` and `A'` of
 two cone points satisfy `A * G = A' * g`, with `g` invertible, over the truncated Witt vectors of

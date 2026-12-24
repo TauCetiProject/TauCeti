@@ -22,6 +22,8 @@ tensor product of perfect rings is perfect. The zero ring is included.
 
 * `TauCeti.isPerfectFpAlgebra p`: the perfect commutative rings in which `p = 0`, including the zero
   ring.
+* `TauCeti.isPerfectFpAlgebra.subsingleton_or_charP`: such a ring is the zero ring or has
+  characteristic `p`.
 * `TauCeti.isPerfectFpAlgebra.tensorProduct`, `TauCeti.isPerfectFpAlgebra.of_isPushout`: such rings
   are closed under tensor products and pushouts.
 -/
@@ -47,6 +49,13 @@ variable {p}
 theorem isPerfectFpAlgebra_iff {A : CommRingCat.{u}} :
     isPerfectFpAlgebra p A ↔ PerfectRing A p ∧ (p : A) = 0 :=
   Iff.rfl
+
+/-- A perfect ring in which `p = 0` is either the zero ring or has characteristic `p`. -/
+theorem isPerfectFpAlgebra.subsingleton_or_charP [Fact p.Prime] {A : CommRingCat.{u}}
+    (hA : isPerfectFpAlgebra p A) : Subsingleton A ∨ CharP A p := by
+  rcases subsingleton_or_nontrivial A with h | _
+  · exact .inl h
+  · exact .inr ((CharP.charP_iff_prime_eq_zero Fact.out).mpr (isPerfectFpAlgebra_iff.mp hA).2)
 
 /-- The tensor product of two perfect algebras over a perfect ring, with `p = 0`, is perfect. -/
 theorem isPerfectFpAlgebra.tensorProduct [Fact p.Prime] {A B C : Type u} [CommRing A] [CommRing B]

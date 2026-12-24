@@ -50,6 +50,8 @@ closed Schubert bound `Gr_{≤μ}` of the Witt vector affine Grassmannian of `GL
   determinant `ϖ ^ N`.
 * `TauCeti.ProjectiveLattice.HasQuotientTypeLE.isBoundedBy`: if no part of `μ` exceeds `m`, then
   `Λ` contains `𝔪 ^ m R^ι`.
+* `TauCeti.ProjectiveLattice.HasDeterminant.isBoundedBy_or_nonempty_linearEquiv`: a lattice `Λ` of
+  determinant `ϖ ^ (N + 1)` contains `ϖ ^ N R^ι`, or `R^ι ⧸ Λ` is `R ⧸ (ϖ ^ (N + 1))`.
 * `TauCeti.ProjectiveLattice.hasQuotientTypeLE_diagonal_iff`: the lattice `diag(ϖ^ν) R^ι` has
   quotient type at most `μ` exactly when `ν` is at most `μ`.
 
@@ -232,6 +234,42 @@ theorem HasQuotientTypeLE.isBoundedBy (h : Λ.HasQuotientTypeLE μ) {m : ℕ} (h
     F.pow_smul_top_le m (Submodule.smul_mem_smul hr Submodule.mem_top)
   rwa [F.N_eq_bot_of_forall_le m hm, Submodule.mem_bot, ← Submodule.Quotient.mk_smul,
     Submodule.Quotient.mk_eq_zero] at h0
+
+/-- **Lattices of determinant `ϖ ^ (N + 1)`.** Let `ϖ` be a uniformizer of `R` and `Λ ⊆ R^ι` a
+lattice of determinant `ϖ ^ (N + 1)`. Either `Λ` contains `ϖ ^ N R^ι`, or `R^ι ⧸ Λ` is isomorphic to
+`R ⧸ (ϖ ^ (N + 1))`. -/
+theorem HasDeterminant.isBoundedBy_or_nonempty_linearEquiv {ϖ : R} (hϖ : Irreducible ϖ) {N : ℕ}
+    (h : Λ.HasDeterminant (ϖ ^ (N + 1))) :
+    Λ.IsBoundedBy (ϖ ^ N) ∨
+      Nonempty (RelQuotient (standard R K ι) Λ ≃ₗ[R] R ⧸ Ideal.span {ϖ ^ (N + 1)}) := by
+  classical
+  rcases isEmpty_or_nonempty ι with _ | ⟨⟨i₀⟩⟩
+  · rw [Subsingleton.elim Λ (standard R K ι)]
+    exact .inl (isBoundedBy_iff.mpr
+      ⟨fun _ ↦ SMulMemClass.smul_mem _, fun _ ↦ SMulMemClass.smul_mem _⟩)
+  obtain ⟨-, ν, ⟨f⟩, hsum, -⟩ := (hasQuotientTypeLE_single_iff hϖ i₀).mpr h
+  rw [Fintype.sum_pi_single'] at hsum
+  by_cases hν : ∀ i, ν i ≤ N
+  · -- All cyclic factors are killed by `ϖ ^ N`.
+    refine .inl (HasQuotientTypeLE.isBoundedBy ⟨h.le_standard, ν, ⟨f⟩, rfl, fun _ ↦ le_rfl⟩ hν ?_)
+    rw [hϖ.maximalIdeal_eq, Ideal.span_singleton_pow]
+    exact Ideal.mem_span_singleton_self _
+  · -- One cyclic factor has length `N + 1`, and the others vanish.
+    push Not at hν
+    obtain ⟨i, hi⟩ := hν
+    rw [← Finset.add_sum_erase _ _ (mem_univ i)] at hsum
+    have hν₀ (j : ι) (hj : j ≠ i) : ν j = 0 :=
+      sum_eq_zero_iff.mp (by lia : ∑ j ∈ univ.erase i, ν j = 0) j (mem_erase.mpr ⟨hj, mem_univ j⟩)
+    have hbij : Function.Bijective
+        (LinearMap.proj i : (∀ j, R ⧸ maximalIdeal R ^ ν j) →ₗ[R] R ⧸ maximalIdeal R ^ ν i) := by
+      refine ⟨fun x y hxy ↦ funext fun j ↦ ?_, LinearMap.proj_surjective i⟩
+      by_cases hj : j = i
+      · exact hj ▸ hxy
+      · have : Subsingleton (R ⧸ maximalIdeal R ^ ν j) := by simp [hν₀ j hj]
+        exact Subsingleton.elim _ _
+    refine .inr ⟨(f.trans (LinearEquiv.ofBijective _ hbij)).trans <|
+      Submodule.quotEquivOfEq _ _ ?_⟩
+    rw [hϖ.maximalIdeal_eq, Ideal.span_singleton_pow, show ν i = N + 1 by lia]
 
 /-- **The type of a diagonal lattice.** For a uniformizer `ϖ` of `R` which is invertible in `K`, the
 quotient of `R^ι` by the lattice `diag(ϖ^ν) R^ι` is `∏ i, R ⧸ 𝔪 ^ ν i`, so this lattice has quotient

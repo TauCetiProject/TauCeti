@@ -229,18 +229,13 @@ theorem exists_mul_eq_iff_exists_map_mul_eq {m : Type*} {f : B →+* C}
   refine ⟨fun ⟨G, hG⟩ ↦ ⟨G.map f, by rw [← Matrix.map_mul, hG]⟩, fun ⟨G, hG⟩ ↦ ?_⟩
   obtain ⟨G, rfl⟩ := map_surjective hf G
   obtain ⟨u, hu⟩ := mem_detLocus_iff.mp hA
-  -- `X - A * G` is `π ^ h • C`, and `A` divides `π ^ N`.
-  have hC (i : n) (j : m) : ∃ c, (X - A * G) i j = π ^ h * c := by
-    refine mem_span_singleton.mp (hker ?_)
-    rw [← Matrix.map_mul] at hG
-    rw [RingHom.mem_ker, Matrix.sub_apply, map_sub, sub_eq_zero]
-    exact (Matrix.ext_iff.mpr hG i j).symm
-  choose C hC using hC
-  refine ⟨G + (↑u⁻¹ : B) • A.adjugate * (π ^ (h - N) • of C), ?_⟩
+  rw [← Matrix.map_mul] at hG
+  -- `X` is `A * G + π ^ h • C`, and `A` divides `π ^ N`.
+  obtain ⟨C, rfl⟩ := map_mk_eq_map_mk_iff.mp <| ext fun i j ↦ Ideal.Quotient.eq.mpr <|
+    hker <| (RingHom.sub_mem_ker_iff f).mpr (congr_fun₂ hG.symm i j)
+  refine ⟨G + (↑u⁻¹ : B) • A.adjugate * (π ^ (h - N) • C), ?_⟩
   rw [Matrix.mul_add, ← Matrix.mul_assoc, mul_smul_adjugate_eq hu, smul_mul, Matrix.one_mul,
-    smul_smul, ← pow_add, Nat.add_sub_cancel' hNh, ← eq_sub_iff_add_eq']
-  ext i j
-  simp [← hC]
+    smul_smul, ← pow_add, Nat.add_sub_cancel' hNh]
 
 /-- For `π` in the Jacobson radical and `N < h`, a matrix congruent modulo `π ^ h` to a matrix of
 the determinant locus `V_N` lies in `V_N`. -/

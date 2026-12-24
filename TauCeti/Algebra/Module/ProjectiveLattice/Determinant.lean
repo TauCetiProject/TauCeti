@@ -9,6 +9,8 @@ public import TauCeti.Algebra.Module.ProjectiveLattice.AwayNatCast
 public import TauCeti.RingTheory.FittingIdeal.Basic
 
 import TauCeti.Algebra.Regular.Basic
+import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
+import TauCeti.LinearAlgebra.Matrix.Determinant.Locus
 import TauCeti.RingTheory.FittingIdeal.BaseChange
 import TauCeti.RingTheory.FittingIdeal.Determinant
 
@@ -42,9 +44,8 @@ that `W(k)^ι ⧸ Λ` has length `N`, so these are the points of the bounded pie
   zeroth Fitting ideal of `B^ι ⧸ Λ`.
 * `TauCeti.ProjectiveLattice.hasDeterminant_GL_smul_standard_iff`: `g • B^ι` has determinant `d`
   exactly when `g` is the image of a matrix over `B` with determinant associated to `d`.
-* `TauCeti.ProjectiveLattice.smul_standard_eq_smul_standard_iff_exists_mul_eq`: two lattices given
-  by matrices over `B` agree exactly when the matrices differ by an element of `GL ι B` on the
-  right.
+* `TauCeti.ProjectiveLattice.HasDeterminant.smul_standard_eq_of_le`: nested free lattices of the
+  same determinant are equal.
 * `TauCeti.ProjectiveLattice.HasDeterminant.isBoundedBy`: a lattice of determinant `d` is bounded
   by `d`.
 * `TauCeti.ProjectiveLattice.HasDeterminant.baseChange`: base change preserves determinants.
@@ -190,17 +191,6 @@ theorem integral_GL_smul_standard (hA : A.map (algebraMap B K) = g) :
   rw [integral, toSubmodule_GL_smul, toSubmodule_standard, ← LinearMap.range_comp, hcomp,
     LinearMap.range_comp, Submodule.comap_map_eq_of_injective hinj]
 
-/-- If `g, g' ∈ GL ι K` are the images of matrices `A, A'` over `B`, the lattices `g • B^ι` and
-`g' • B^ι` agree exactly when `A * γ = A'` for some `γ ∈ GL ι B`. -/
-theorem smul_standard_eq_smul_standard_iff_exists_mul_eq {A' : Matrix ι ι B} {g' : GL ι K}
-    (hA : A.map (algebraMap B K) = g) (hA' : A'.map (algebraMap B K) = g') :
-    g • standard B K ι = g' • standard B K ι ↔ ∃ γ : GL ι B, A * γ = A' := by
-  rw [smul_standard_eq_smul_standard_iff, MonoidHom.mem_range]
-  refine exists_congr fun γ ↦ ?_
-  rw [eq_inv_mul_iff_mul_eq, Units.ext_iff, Units.val_mul, ← hA, ← hA',
-    ← (Matrix.map_injective (FaithfulSMul.algebraMap_injective B K)).eq_iff, Matrix.map_mul]
-  rfl
-
 /-- **The determinant of a free lattice.** For `g : GL ι K`, the lattice `g • B^ι` has determinant
 `d` exactly when `g` is the image of a matrix over `B` whose determinant is associated to `d`. -/
 theorem hasDeterminant_GL_smul_standard_iff : (g • standard B K ι).HasDeterminant d ↔
@@ -217,17 +207,38 @@ theorem hasDeterminant_GL_smul_standard_iff : (g • standard B K ι).HasDetermi
     obtain ⟨A, hA⟩ := smul_standard_le_standard_iff.mp hle
     refine ⟨A, hA, ?_⟩
     rw [key hA] at hd
-    -- `det A` is a nonzerodivisor, as its image `det g` in `K` is a unit.
-    have hdet : A.det ∈ nonZeroDivisors B := by
-      refine mem_nonZeroDivisors_of_injective (FaithfulSMul.algebraMap_injective B K) ?_
-      rw [RingHom.map_det, RingHom.mapMatrix_apply, hA]
-      exact (isUnits_det_units g).mem_nonZeroDivisors
+    have hdet : A.det ∈ nonZeroDivisors B := det_mem_nonZeroDivisors_of_isUnit_map
+      (FaithfulSMul.algebraMap_injective B K) (hA ▸ g.isUnit)
     exact ((isRegular_iff_mem_nonZeroDivisors.mpr hdet).left.associated_of_dvd_dvd
       (Ideal.span_singleton_le_span_singleton.mp hd.ge)
       (Ideal.span_singleton_le_span_singleton.mp hd.le)).symm
   · rintro ⟨A, hA, u, hu⟩
     refine ⟨smul_standard_le_standard_iff.mpr ⟨A, hA⟩, ?_⟩
     rw [key hA, ← hu, Ideal.span_singleton_mul_right_unit u.isUnit]
+
+/-- **Nested free lattices of the same determinant are equal.** If `g • B^ι ⊆ g' • B^ι` and both
+lattices have determinant `d`, they agree. -/
+theorem HasDeterminant.smul_standard_eq_of_le {g' : GL ι K}
+    (h : (g • standard B K ι).HasDeterminant d) (h' : (g' • standard B K ι).HasDeterminant d)
+    (hle : g • standard B K ι ≤ g' • standard B K ι) :
+    g • standard B K ι = g' • standard B K ι := by
+  obtain ⟨A, hA, hd⟩ := hasDeterminant_GL_smul_standard_iff.mp h
+  obtain ⟨A', hA', hd'⟩ := hasDeterminant_GL_smul_standard_iff.mp h'
+  -- The matrix `g'⁻¹ * g` is the image of a matrix `G` over `B`, and `A' * G = A`.
+  rw [← ProjectiveLattice.smul_le_smul_iff g'⁻¹, inv_smul_smul, ← mul_smul] at hle
+  obtain ⟨G, hG⟩ := smul_standard_le_standard_iff.mp hle
+  have hAG : A' * G = A := by
+    refine Matrix.map_injective (FaithfulSMul.algebraMap_injective B K) ?_
+    beta_reduce
+    rw [Matrix.map_mul, hA', hG, hA, ← Units.val_mul, mul_inv_cancel_left]
+  -- As `det A` and `det A'` are associated, `det G` is a unit.
+  have hdet : A'.det ∈ nonZeroDivisors B := det_mem_nonZeroDivisors_of_isUnit_map
+    (FaithfulSMul.algebraMap_injective B K) (hA' ▸ g'.isUnit)
+  have hG' : IsUnit G.det := isUnit_det_of_mul_mem_detLocus (N := 1) hdet
+    (mem_detLocus_iff_associated.mpr (by rw [pow_one]))
+    (mem_detLocus_iff_associated.mpr (by rw [hAG, pow_one]; exact hd'.symm.trans hd))
+  exact ((smul_standard_eq_smul_standard_iff_exists_mul_eq hA' hA).mpr
+    ⟨GeneralLinearGroup.mk'' G hG', hAG⟩).symm
 
 end GeneralLinearGroup
 
