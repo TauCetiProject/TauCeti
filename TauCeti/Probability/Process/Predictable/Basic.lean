@@ -605,11 +605,11 @@ theorem MeasureTheory.Filtration.measurable_prodMap_predictable {ι Ω Ω' : Typ
 
 /-- Predictable sets are measurable in the ambient time-product sigma-algebra. -/
 theorem MeasureTheory.Filtration.predictable_le_prod {ι Ω : Type*} {m : MeasurableSpace Ω}
-    [LinearOrder ι] [OrderBot ι] [TopologicalSpace ι] [OrderClosedTopology ι]
+    [LinearOrder ι] [OrderBot ι] [TopologicalSpace ι] [ClosedIicTopology ι]
     [MeasurableSpace ι] [OpensMeasurableSpace ι] (ℱ : Filtration ι m) :
     ℱ.predictable ≤ inferInstanceAs (MeasurableSpace (ι × Ω)) :=
   measurableSpace_le_predictable_of_measurableSet
-    (fun _ hA => (measurableSet_singleton _).prod (ℱ.le _ _ hA))
+    (fun _ hA => (Set.Iic_bot (α := ι) ▸ measurableSet_Iic).prod (ℱ.le _ _ hA))
     (fun _ _ hA => measurableSet_Ioi.prod (ℱ.le _ _ hA))
 
 /-- A strongly predictable process, as a function on `ι × Ω`, is strongly measurable for the

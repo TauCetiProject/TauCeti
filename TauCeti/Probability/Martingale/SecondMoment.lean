@@ -42,8 +42,13 @@ controls a stochastic integral.
   `MeasureTheory.Martingale.integral_mul_norm_sub_sq`,
   `MeasureTheory.Martingale.setIntegral_norm_sub_sq`: the squared norm of an increment, given the
   past, integrated against a bounded weight known at time `i`, and integrated over an event known
-  at time `i`.
+  at time `i`; `MeasureTheory.Martingale.setLIntegral_eNorm_sub_sq` is the last one for the Lebesgue
+  integral.
 * `MeasureTheory.Martingale.integral_norm_sq_eq_add`: `E‖X j‖² = E‖X i‖² + E‖X j - X i‖²`.
+* `MeasureTheory.Martingale.setIntegral_norm_sub_sq_eq_add`: the squared norms of consecutive
+  increments add up, over an event known at the intermediate time, if the total increment is square
+  integrable; `MeasureTheory.Martingale.setLIntegral_eNorm_sub_sq_eq_add` is the same identity for
+  Lebesgue integrals.
 * `MeasureTheory.Martingale.condExp_sq`, `MeasureTheory.Martingale.setIntegral_sub_sq`: the real
   forms, with squares in place of squared norms.
 
@@ -191,6 +196,55 @@ theorem integral_norm_sq_eq_add (hX : Martingale X ℱ μ) (hij : i ≤ j) (hj :
   rw [setIntegral_univ, setIntegral_univ, integral_sub hj.norm.integrable_sq
     (hX.memLp_of_le hij one_le_two hj).norm.integrable_sq] at h
   rw [h, add_sub_cancel]
+
+/-- **Pythagoras for consecutive martingale increments**, on an event known at the intermediate
+time. For a Hilbert-valued martingale, `i ≤ j ≤ k` such that the increment `X k - X i` is square
+integrable and `A` known at time `j`, `∫_A ‖X k - X i‖² = ∫_A ‖X j - X i‖² + ∫_A ‖X k - X j‖²`.
+The initial value `X i` need not be square integrable. -/
+theorem setIntegral_norm_sub_sq_eq_add {k : ι} (hX : Martingale X ℱ μ) (hij : i ≤ j) (hjk : j ≤ k)
+    (hk : MemLp (X k - X i) 2 μ) {A : Set Ω} (hA : MeasurableSet[ℱ j] A) :
+    ∫ ω in A, ‖X k ω - X i ω‖ ^ 2 ∂μ =
+      ∫ ω in A, ‖X j ω - X i ω‖ ^ 2 ∂μ + ∫ ω in A, ‖X k ω - X j ω‖ ^ 2 ∂μ := by
+  -- From time `i` on, the martingale centered at `X i` is a martingale.
+  have hY : Martingale (fun l : Set.Ici i ↦ X l - X i)
+      (ℱ.comp (Subtype.val_monotone (p := (i ≤ ·)))) μ := by
+    refine ⟨fun l ↦ ?_, fun {l m} hlm ↦ ?_⟩ <;> rw [Filtration.comp_apply]
+    · exact (hX.stronglyMeasurable l).sub ((hX.stronglyMeasurable i).mono (ℱ.mono l.property))
+    · exact hX.condExp_sub_ae_eq l.property hlm
+  have hj : MemLp (X j - X i) 2 μ := hX.memLp_sub_of_le le_rfl hij hjk one_le_two hk
+  have h := hY.setIntegral_norm_sub_sq (i := ⟨j, hij⟩) (j := ⟨k, hij.trans hjk⟩) hjk hk
+    (A := A) (by rw [Filtration.comp_apply]; exact hA)
+  simp only [Pi.sub_apply, sub_sub_sub_cancel_right] at h
+  rw [h, integral_sub (f := fun ω ↦ ‖X k ω - X i ω‖ ^ 2) (g := fun ω ↦ ‖X j ω - X i ω‖ ^ 2)
+    hk.norm.integrable_sq.integrableOn hj.norm.integrable_sq.integrableOn, add_sub_cancel]
+
+/-- For a Hilbert-valued martingale that is square integrable at time `j`, `i ≤ j` and `A` known at
+time `i`, the Lebesgue integral of `‖X j - X i‖²` over `A` is the integral of `‖X j‖² - ‖X i‖²`. -/
+theorem setLIntegral_eNorm_sub_sq (hX : Martingale X ℱ μ) (hij : i ≤ j) (hj : MemLp (X j) 2 μ)
+    {A : Set Ω} (hA : MeasurableSet[ℱ i] A) :
+    ∫⁻ ω in A, ‖X j ω - X i ω‖ₑ ^ 2 ∂μ =
+      ENNReal.ofReal (∫ ω in A, (‖X j ω‖ ^ 2 - ‖X i ω‖ ^ 2) ∂μ) := by
+  rw [← hX.setIntegral_norm_sub_sq hij hj hA]
+  exact setLIntegral_enorm_sq_eq_ofReal_setIntegral
+    (hj.sub (hX.memLp_of_le hij one_le_two hj)).norm.integrable_sq.integrableOn
+
+/-- **Pythagoras for consecutive martingale increments**, for the Lebesgue integral. For a
+Hilbert-valued martingale, `i ≤ j ≤ k` such that the increment `X k - X i` is square integrable and
+`A` known at time `j`, `∫_A ‖X k - X i‖² = ∫_A ‖X j - X i‖² + ∫_A ‖X k - X j‖²`. -/
+theorem setLIntegral_eNorm_sub_sq_eq_add {k : ι} (hX : Martingale X ℱ μ) (hij : i ≤ j)
+    (hjk : j ≤ k) (hk : MemLp (X k - X i) 2 μ) {A : Set Ω} (hA : MeasurableSet[ℱ j] A) :
+    ∫⁻ ω in A, ‖X k ω - X i ω‖ₑ ^ 2 ∂μ =
+      ∫⁻ ω in A, ‖X j ω - X i ω‖ₑ ^ 2 ∂μ + ∫⁻ ω in A, ‖X k ω - X j ω‖ₑ ^ 2 ∂μ := by
+  have hj : MemLp (X j - X i) 2 μ := hX.memLp_sub_of_le le_rfl hij hjk one_le_two hk
+  have hkj : MemLp (X k - X j) 2 μ := hX.memLp_sub_of_le hij hjk le_rfl one_le_two hk
+  rw [setLIntegral_enorm_sq_eq_ofReal_setIntegral (f := fun ω ↦ X k ω - X i ω)
+      hk.norm.integrable_sq.integrableOn,
+    setLIntegral_enorm_sq_eq_ofReal_setIntegral (f := fun ω ↦ X j ω - X i ω)
+      hj.norm.integrable_sq.integrableOn,
+    setLIntegral_enorm_sq_eq_ofReal_setIntegral (f := fun ω ↦ X k ω - X j ω)
+      hkj.norm.integrable_sq.integrableOn,
+    ← ENNReal.ofReal_add (by positivity) (by positivity),
+    hX.setIntegral_norm_sub_sq_eq_add hij hjk hk hA]
 
 end Hilbert
 
