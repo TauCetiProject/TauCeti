@@ -367,9 +367,7 @@ theorem Monic.dvd_of_aeval_eq_zero {R F A : Type*} [CommRing R] [CommRing F] [Is
     {x : A} (hfx : aeval x f = 0) {p : R[X]} (hp : aeval x p = 0) : f ∣ p := by
   have hinj := FaithfulSMul.algebraMap_injective R F
   have : IsDomain R := hinj.isDomain (algebraMap R F)
-  have hdeg : f.natDegree ≠ 0 := by
-    rw [← natDegree_map_eq_of_injective hinj]
-    exact ((hf.map _).natDegree_pos_of_not_isUnit hirr.not_isUnit).ne'
+  have hdeg := (natDegree_pos_of_monic_of_aeval_eq_zero hf hfx).ne'
   -- Evaluating the Bézout identity at `x` kills the resultant, by faithfulness of `A`.
   have hres : f.resultant p = 0 := by
     obtain ⟨a, b, _, _, h⟩ := exists_mul_add_mul_eq_C_resultant f p le_rfl le_rfl (Or.inl hdeg)

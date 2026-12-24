@@ -77,7 +77,7 @@ theorem eq_minpoly_of_irreducible_of_aeval_eq_zero {R B : Type*} [CommRing R] [I
     (hf : f.Monic) (hirr : Irreducible f) {x : B} (hx : aeval x f = 0) :
     f = minpoly R x := by
   refine minpoly.unique' R x hf hx fun q hq => or_iff_not_imp_left.mpr fun hn hroot => ?_
-  exact hq.not_ge (degree_le_of_dvd (hf.dvd_of_aeval_eq_zero (F := R)
-    (by rwa [Algebra.algebraMap_self, map_id]) hx hroot) hn)
+  exact hf.not_dvd_of_degree_lt hn hq (hf.dvd_of_aeval_eq_zero (F := R)
+    (by rwa [Algebra.algebraMap_self, map_id]) hx hroot)
 
 end Polynomial.Monic
