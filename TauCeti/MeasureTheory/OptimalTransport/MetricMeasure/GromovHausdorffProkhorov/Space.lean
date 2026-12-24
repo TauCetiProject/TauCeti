@@ -28,7 +28,8 @@ invariant under measured isometries.
 
 ## Main definitions
 
-* `TauCeti.GHPSpace`: the space of classes, with its `MetricSpace` instance.
+* `TauCeti.GHPSpace`: the space of classes, with its `MetricSpace` instance and its Borel
+  σ-algebra.
 * `TauCeti.toGHPSpace X μ`: the class of a compact metric probability space.
 * `TauCeti.GHPSpace.Rep`, `TauCeti.GHPSpace.measure`: a compact metric probability space in a
   given class.
@@ -221,6 +222,14 @@ theorem _root_.MeasureTheory.ProbabilityMeasure.edist_toGHPSpace (μ : Probabili
 end Presentation
 
 namespace GHPSpace
+
+/-- The Gromov–Hausdorff–Prokhorov space has its Borel σ-algebra. So a random compact metric
+probability space is a measurable map to it, whose law is a probability measure on it. -/
+instance : MeasurableSpace GHPSpace :=
+  borel GHPSpace
+
+instance : BorelSpace GHPSpace :=
+  ⟨rfl⟩
 
 /-- The Gromov–Hausdorff class of the carrier of a class of compact metric probability spaces,
 which forgets the measure. -/

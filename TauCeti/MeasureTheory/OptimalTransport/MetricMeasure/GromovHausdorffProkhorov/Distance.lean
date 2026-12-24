@@ -149,6 +149,12 @@ theorem _root_.MeasureTheory.Measure.ghpEDist_map_le_of_edist_le (μ : Measure X
   simpa only [Measure.map_id] using
     μ.levyProkhorovEDist_map_le_of_edist_le aemeasurable_id hg h
 
+/-- On a single space, the real distance is at most the real Lévy–Prokhorov distance, when the
+Lévy–Prokhorov edistance is finite, for instance for finite measures. -/
+theorem ghpDist_le_levyProkhorovDist {μ ν : Measure X} (h : levyProkhorovEDist μ ν ≠ ∞) :
+    ghpDist μ ν ≤ levyProkhorovDist μ ν :=
+  ENNReal.toReal_mono h (ghpEDist_le_levyProkhorovEDist μ ν)
+
 /-- The distance from a measure to itself vanishes. -/
 @[simp]
 theorem ghpEDist_self (μ : Measure X) : ghpEDist μ μ = 0 :=
