@@ -5,53 +5,34 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.LocalField.NormResidueSymbol.Steinberg
-public import TauCeti.NumberTheory.LocalField.NormResidueSymbol.Tame
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.ArtinMap
+public import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.Basic
+import TauCeti.FieldTheory.Kummer.Degree
+import TauCeti.NumberTheory.LocalField.NormResidueSymbol.Tame
+import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
+import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.InertiaSubgroup
 
 /-!
 # The tame symbol at a place of an algebraic closure
 
 Let `A` be the place of an algebraic closure `Ω` of a number field `K` given by an embedding
 `e : Ω →+* ℚ_pᵃˡᵍ`, over the place `v` of `K`, and let `n` be prime to the residue characteristic,
-with `K_v` containing the `n`-th roots of unity. The local Artin symbol of a unit `y` of `K_v`
-moves an `n`-th root of a uniformizer by the same root of unity as an arithmetic Frobenius at `A`
-moves an `n`-th root of `y`. This is the tame formula for the norm residue symbol, read in `Ω`.
+with `K_v` containing the `n`-th roots of unity. Let `y` be a unit and `π` a uniformizer of `K_v`
+that both have `n`-th roots in `Ω`, read in `K_vᵃˡᵍ` through the embedding `Ω → K_vᵃˡᵍ` given by
+`e`; this holds for instance when `y` and `π` come from `K`. The geometric local Artin symbol of `y`
+moves an `n`-th root of `π` in `Ω` by the same root of unity as an arithmetic Frobenius at `A` moves
+an `n`-th root of `y` in `Ω`. This is the tame formula for the norm residue symbol, read in `Ω`.
 
 ## Main results
 
-* `TauCeti.normResidueSymbol_inv_uniformizer_eq`: `(y⁻¹, π) = (π', y)` for a unit `y` and
-  uniformizers `π, π'`.
 * `TauCeti.PadicAlgCl.apply_div_eq_apply_div_of_geometricArtinMap_eq`: the statement above.
+* `TauCeti.PadicAlgCl.apply_eq_mul_of_geometricArtinMap_eq`: the case of `π, y ∈ K`.
 -/
 
 public section
 
 open IsDedekindDomain NumberField PadicAlgCl
 open scoped ValuativeRel
-
-namespace TauCeti
-
-variable {F : Type} [Field F] [ValuativeRel F] [TopologicalSpace F] [IsNonarchimedeanLocalField F]
-  {n : ℕ} [NeZero n] [HasEnoughRootsOfUnity F n]
-
-/-- **The tame symbol of a unit against a uniformizer.** For `n` prime to the residue
-characteristic, uniformizers `π, π'` and a unit `y`, `(y⁻¹, π) = (π', y)`. -/
-theorem normResidueSymbol_inv_uniformizer_eq (hp : ¬ ringChar 𝓀[F] ∣ n) {π π' y : Fˣ}
-    (hπ : IsUniformizer F π) (hπ' : IsUniformizer F π')
-    (hy : normalizedValuation F y = 1) :
-    normResidueSymbol F n y⁻¹ π = normResidueSymbol F n π' y := by
-  have hy0 : y ∈ unitFiltration F 0 := by
-    rw [← ker_normalizedValuation]
-    exact hy
-  have hu : π' * π⁻¹ ∈ unitFiltration F 0 := by
-    rw [← ker_normalizedValuation, MonoidHom.mem_ker, map_mul, map_inv,
-      (isUniformizer_def π).1 hπ, (isUniformizer_def π').1 hπ', mul_inv_cancel]
-  have h1 := normResidueSymbol_eq_one_of_mem_unitFiltration_zero hp hu hy0
-  rw [normResidueSymbol_swap π y⁻¹, normResidueSymbol_inv_right, inv_inv,
-    show π' = π' * π⁻¹ * π by group, normResidueSymbol_mul_left, h1, one_mul]
-
-end TauCeti
 
 namespace TauCeti.PadicAlgCl
 
@@ -70,7 +51,7 @@ uniformizer and `y` a unit of `K_v`, with `n`-th roots `r` and `s` in `Ω` (read
 image of `τ` in `D_A` moves `r` by the same root of unity as `φ` moves `s`. -/
 theorem apply_div_eq_apply_div_of_geometricArtinMap_eq {n : ℕ} [NeZero n]
     [HasEnoughRootsOfUnity Kᵥ n] (hp : ¬ ringChar 𝓀[Kᵥ] ∣ n) {π y : (Kᵥ)ˣ}
-    (hπ : IsUniformizer Kᵥ π) (hy : normalizedValuation Kᵥ y = 1) {r s : Ω}
+    (hπ : IsUniformizer Kᵥ π) (hy : y ∈ unitFiltration Kᵥ 0) {r s : Ω}
     (hr : toAlgebraicClosureAdicCompletion K e r ^ n =
       algebraMap Kᵥ (AlgebraicClosure Kᵥ) (π : Kᵥ))
     (hs : toAlgebraicClosureAdicCompletion K e s ^ n =
@@ -101,16 +82,8 @@ theorem apply_div_eq_apply_div_of_geometricArtinMap_eq {n : ℕ} [NeZero n]
   have hτ' : (τ : Field.absoluteGaloisGroupAbelianization Kᵥ) =
       ClassFieldTheory.artinMap Kᵥ y⁻¹ := by
     rw [hτ, ClassFieldTheory.geometricArtinMap_apply, map_inv]
-  have hr0 : toAlgebraicClosureAdicCompletion K e r ≠ 0 := by
-    intro h
-    rw [h, zero_pow (NeZero.ne n)] at hr
-    exact π.ne_zero ((algebraMap _ (AlgebraicClosure Kᵥ)).injective
-      (by rw [map_zero]; exact hr.symm))
-  have hs0 : toAlgebraicClosureAdicCompletion K e s ≠ 0 := by
-    intro h
-    rw [h, zero_pow (NeZero.ne n)] at hs
-    exact y.ne_zero ((algebraMap _ (AlgebraicClosure Kᵥ)).injective
-      (by rw [map_zero]; exact hs.symm))
+  have hr0 := ne_zero_of_pow_eq_algebraMap hr
+  have hs0 := ne_zero_of_pow_eq_algebraMap hs
   have h1 : toAlgebraicClosureAdicCompletion K e
       ((absoluteGaloisGroupEquivDecompositionSubgroup K e τ : Ω ≃ₐ[K] Ω) r) =
       DFunLike.coe (F := AlgebraicClosure Kᵥ ≃ₐ[Kᵥ] AlgebraicClosure Kᵥ) τ
@@ -125,5 +98,40 @@ theorem apply_div_eq_apply_div_of_geometricArtinMap_eq {n : ℕ} [NeZero n]
   rw [h1, h2, normResidueSymbol_spec _ _ τ hτ' hr, normResidueSymbol_spec _ _ σ hσ hs,
     mul_div_cancel_right₀ _ hr0, mul_div_cancel_right₀ _ hs0,
     normResidueSymbol_inv_uniformizer_eq hp hπ ((isUniformizer_def π').2 hπ') hy]
+
+/-- **The local Artin symbol of a unit on a root of a uniformizer.** Let `A` be the place of `Ω`
+given by `e`, over the place `v` of `K`, let `m` be prime to `v` and suppose that `K_v` contains a
+primitive `m`-th root of unity. Let `r` be an `m`-th root of a uniformizer `π ∈ K` and `s` an `m`-th
+root of a `v`-unit `y ∈ K` that an arithmetic Frobenius `φ` at `A` moves by `c`. Then the image in
+`D_A` of a representative `τ` of the geometric local Artin symbol of `y` moves `r` by `c`. -/
+theorem apply_eq_mul_of_geometricArtinMap_eq {m : ℕ} [NeZero m] [HasEnoughRootsOfUnity Kᵥ m]
+    (hp : ¬ ringChar 𝓀[Kᵥ] ∣ m) {π : Kˣ}
+    (hπ : ((e.comp (algebraMap K Ω)).padicPrime p).valuation K π = WithZero.exp (-1)) {r : Ω}
+    (hr : r ^ m = algebraMap K Ω π) {φ : Ω ≃ₐ[K] Ω}
+    (hφ : ((integerValuationSubring p).comap e).IsFrob (Ω ≃ₐ[K] Ω)
+      (Nat.card (𝓞 K ⧸ ((e.comp (algebraMap K Ω)).padicPrime p).asIdeal)) φ)
+    {y : Kˣ} (hy : ((e.comp (algebraMap K Ω)).padicPrime p).valuation K (y : K) = 1) {s : Ω}
+    (hs : s ^ m = algebraMap K Ω y) {c : Ω} (hφs : φ s = c * s)
+    {τ : Field.absoluteGaloisGroup Kᵥ}
+    (hτ : (τ : Field.absoluteGaloisGroupAbelianization Kᵥ) =
+      ClassFieldTheory.geometricArtinMap Kᵥ (Units.map (algebraMap K Kᵥ : K →* Kᵥ) y)) :
+    (absoluteGaloisGroupEquivDecompositionSubgroup K e τ : Ω ≃ₐ[K] Ω) r = c * r := by
+  -- an `m`-th root in `Ω` of a unit of `K`, read in `K_vᵃˡᵍ`
+  have hroot {t : Ω} {a : Kˣ} (ht : t ^ m = algebraMap K Ω a) :
+      toAlgebraicClosureAdicCompletion K e t ^ m = algebraMap Kᵥ (AlgebraicClosure Kᵥ)
+        (Units.map (algebraMap K Kᵥ : K →* Kᵥ) a : Kᵥ) := by
+    rw [← map_pow, ht, AlgHom.commutes, IsScalarTower.algebraMap_apply K Kᵥ, Units.coe_map,
+      MonoidHom.coe_ofClass]
+  rw [← Submodule.cardQuot_apply, ← Ideal.absNorm_apply,
+    ← HeightOneSpectrum.natCard_residueField_adicCompletion_eq_absNorm (K := K),
+    ValuationSubring.isFrob_algEquiv_iff] at hφ
+  obtain ⟨hdec, hφ⟩ := hφ
+  have h := apply_div_eq_apply_div_of_geometricArtinMap_eq K e hp
+    ((HeightOneSpectrum.isUniformizer_unitsMap_algebraMap_iff _).mpr hπ)
+    ((HeightOneSpectrum.unitsMap_algebraMap_mem_unitFiltration_zero_iff _ y).mpr hy)
+    (hroot hr) (hroot hs) hφ hτ
+  rw [hφs, map_mul, mul_div_cancel_right₀ _ ((map_ne_zero _).mpr (ne_zero_of_pow_eq_algebraMap hs)),
+    div_eq_iff ((map_ne_zero _).mpr (ne_zero_of_pow_eq_algebraMap hr)), ← map_mul] at h
+  exact (toAlgebraicClosureAdicCompletion K e).injective h
 
 end TauCeti.PadicAlgCl

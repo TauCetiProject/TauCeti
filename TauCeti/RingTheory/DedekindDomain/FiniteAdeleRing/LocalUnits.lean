@@ -10,6 +10,8 @@ public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Place
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Units
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Topology
 import TauCeti.RingTheory.Valuation.Integers
+import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
+import TauCeti.Topology.Algebra.RestrictedProduct.LocalValues
 
 /-!
 # The finite ideles at a single place
@@ -79,6 +81,8 @@ finite ideles with fractional ideal `I` form the coset `ϖ ^ I • 𝒪̂ˣ`.
   `IsDedekindDomain.FiniteAdeleRing.eventually_unitsOfAdicCompletion_mem_of_isOpen`: an open
   subgroup contains a basic open neighbourhood of `1` in `integralUnits R K` and hence the local
   integral units at almost every place.
+* `IsDedekindDomain.FiniteAdeleRing.finprod_map_unitsOfAdicCompletion_unitsProj`: a homomorphism
+  with open kernel on the finite ideles is the product of its local factors.
 * `IsDedekindDomain.FiniteAdeleRing.toFractionalIdeal_uniformizerPow` and
   `IsDedekindDomain.FiniteAdeleRing.preimage_toFractionalIdeal_singleton`: for uniformizers `ϖ_v`,
   `I ↦ ϖ ^ I` is a section of the fractional-ideal map, whose fibre over `I` is `ϖ ^ I • 𝒪̂ˣ`.
@@ -444,6 +448,38 @@ theorem eventually_unitsOfAdicCompletion_mem_of_isOpen {H : Subgroup 𝔸ᶠ[R, 
   filter_upwards [I.eventually_cofinite_notMem] with v hv u hu
   refine hIH _ (unitsOfAdicCompletion_mem_integralUnits_iff.mpr hu) fun w hw ↦ ?_
   simpa [ne_of_mem_of_not_mem hw hv] using (ht w hw).2
+
+/-- **A homomorphism with open kernel on the finite ideles is the product of its local factors**:
+`θ x` is the product over all places `v` of the values of `θ` at the finite ideles concentrated at
+`v` with coordinate that of `x`. All but finitely many factors are `1`. -/
+theorem finprod_map_unitsOfAdicCompletion_unitsProj {M : Type*} [CommMonoid M]
+    {θ : 𝔸ᶠ[R, K]ˣ →* M} (hθ : IsOpen (θ.ker : Set 𝔸ᶠ[R, K]ˣ)) (x : 𝔸ᶠ[R, K]ˣ) :
+    ∏ᶠ v, θ (unitsOfAdicCompletion K v (unitsProj K v x)) = θ x := by
+  classical
+  let _ : TopologicalSpace M := ⊥
+  have : DiscreteTopology M := ⟨rfl⟩
+  -- Read `θ` on the restricted product of the local unit groups.
+  let e := unitsContinuousMulEquiv R K
+  let χ := (⟨θ, θ.continuous_of_isOpen_ker hθ⟩ : 𝔸ᶠ[R, K]ˣ →ₜ* M).comp
+    e.symm.toContinuousMonoidHom
+  have hχe (z : 𝔸ᶠ[R, K]ˣ) : χ (e z) = θ z := congrArg θ (e.symm_apply_apply z)
+  have hsingle (v : HeightOneSpectrum R) :
+      RestrictedProduct.mulSingle _ v (e x v) =
+        e (unitsOfAdicCompletion K v (unitsProj K v x)) := by
+    ext1 w
+    have hxv : e x v = unitsProj K v x := Units.ext (coe_unitsContinuousMulEquiv_apply x v)
+    rcases eq_or_ne w v with rfl | hw
+    · rw [RestrictedProduct.mulSingle_eq_same, unitsContinuousMulEquiv_unitsOfAdicCompletion, hxv]
+    · rw [RestrictedProduct.mulSingle_eq_of_ne _ _ hw,
+        unitsContinuousMulEquiv_unitsOfAdicCompletion_of_ne hw]
+  have hfin : (Function.mulSupport fun v ↦
+      χ (RestrictedProduct.mulSingle _ v (e x v))).Finite := by
+    simp only [hsingle, hχe]
+    refine Filter.eventually_cofinite.mp ?_
+    filter_upwards [eventually_unitsOfAdicCompletion_mem_of_isOpen hθ,
+      eventually_valued_coe_units_apply_eq_one x] with v hv hxv
+    simpa using hv _ hxv
+  simpa only [hsingle, hχe] using (χ.restrictedProduct_apply_eq_finprod (e x) hfin).symm
 
 /-! ### Uniformizer powers: a section of the fractional-ideal map -/
 

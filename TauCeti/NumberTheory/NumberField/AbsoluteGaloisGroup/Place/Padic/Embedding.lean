@@ -14,17 +14,17 @@ import TauCeti.Algebra.CharP.Quotient
 /-!
 # Places of the algebraic closure induced by embeddings into `PadicAlgCl p`
 
-The places of `AlgebraicClosure K`, for a number field `K`, that arise from the ring of
-integers `PadicAlgCl.integerValuationSubring p` of `PadicAlgCl p`: every place of
-`AlgebraicClosure K` above a finite place `v` of `K` is the pullback of
-`integerValuationSubring p` along an embedding `AlgebraicClosure K →+* PadicAlgCl p`, where `p`
-is the rational prime below `v`
+The places of an algebraic closure `Ω` of a number field `K` that arise from the ring of
+integers `PadicAlgCl.integerValuationSubring p` of `PadicAlgCl p`: every place of `Ω` above a
+finite place `v` of `K` is the pullback of `integerValuationSubring p` along an embedding
+`Ω →+* PadicAlgCl p`, where `p` is the rational prime below `v`
 (`ValuationSubring.LiesOver.exists_comap_integerValuationSubring_eq`). The pullback along an
 embedding `e` of a field `Ω` lies over the prime of `K` induced by the restriction of `e` to `K`
 (`ValuationSubring.liesOver_comap_integerValuationSubring`). The embedding is produced from an
 embedding of `K` inducing `v` (`TauCeti.exists_ringHom_padicAlgCl_padicPrime_eq`), extended to
 `AlgebraicClosure K` by algebraic closedness; the pullback place is then moved onto any
-prescribed place above `v` by the transitivity of the Galois action on places.
+prescribed place above `v` by the transitivity of the Galois action on places. The case of a
+general `Ω` follows by transport along a `K`-isomorphism `Ω ≃ₐ[K] AlgebraicClosure K`.
 
 ## Main results
 
@@ -33,7 +33,7 @@ prescribed place above `v` by the transitivity of the Galois action on places.
 * `ValuationSubring.liesOver_comap_integerValuationSubring`: the pullback along `e` lies over the
   prime induced by `e` on `K`.
 * `ValuationSubring.LiesOver.exists_comap_integerValuationSubring_eq`: every place of
-  `AlgebraicClosure K` above `v` is such a pullback.
+  an algebraic closure `Ω` of `K` above `v` is such a pullback.
 * `ValuationSubring.LiesOver.exists_padicEmbedding`: moreover, for `p` the residue characteristic
   of `v`, the embedding can be taken to induce `v` on `K`.
 * `ValuationSubring.exists_padicEmbedding_of_liesOver`: for a prime `Q` of
@@ -93,11 +93,8 @@ theorem liesOver_comap_integerValuationSubring {Ω : Type*} [Field Ω] [Algebra 
     ← RingOfIntegers.coe_eq_algebraMap, ← RingHom.comp_apply,
     ← RingHom.mem_padicPrime_iff (p := p), h]
 
-/-- **Every place above `v` is a pullback of `integerValuationSubring p`.** For every place
-`A` of the algebraic closure of `K` above a finite place `v` above `p`, there is an
-embedding `e : AlgebraicClosure K →+* PadicAlgCl p` with `A` equal to the pullback of
-`integerValuationSubring p` along `e`. -/
-theorem LiesOver.exists_comap_integerValuationSubring_eq
+/-- The case `Ω = AlgebraicClosure K` of `LiesOver.exists_comap_integerValuationSubring_eq`. -/
+private theorem LiesOver.exists_comap_integerValuationSubring_eq_algebraicClosure
     {A : ValuationSubring (AlgebraicClosure K)} (hv : (p : 𝓞 K) ∈ v.asIdeal)
     (h : A.LiesOver v) :
     ∃ e : AlgebraicClosure K →+* PadicAlgCl p,
@@ -132,15 +129,38 @@ theorem LiesOver.exists_comap_integerValuationSubring_eq
       (AlgebraicClosure K) τ⁻¹), ?_⟩
   rw [hτ, ValuationSubring.pointwise_smul_eq_comap, ValuationSubring.comap_comap]
 
-/-- **Every place above `v` comes from a `p`-adic embedding inducing `v`.** A place `A` of the
-algebraic closure of `K` above a finite place `v` is the pullback of `integerValuationSubring p`
-along an embedding `e : AlgebraicClosure K →+* PadicAlgCl p` inducing `v` on `K`, for `p` the
-residue characteristic of `v`. -/
-theorem LiesOver.exists_padicEmbedding {A : ValuationSubring (AlgebraicClosure K)}
-    (h : A.LiesOver v) :
-    ∃ (p : ℕ) (_ : Fact p.Prime) (e : AlgebraicClosure K →+* PadicAlgCl p),
+variable {Ω : Type*} [Field Ω] [Algebra K Ω] [Normal K Ω] [IsAlgClosed Ω]
+
+/-- **Every place above `v` is a pullback of `integerValuationSubring p`.** Let `Ω` be an
+algebraic closure of `K`. For every place `A` of `Ω` above a finite place `v` above `p`, there is
+an embedding `e : Ω →+* PadicAlgCl p` with `A` equal to the pullback of
+`integerValuationSubring p` along `e`. -/
+theorem LiesOver.exists_comap_integerValuationSubring_eq {A : ValuationSubring Ω}
+    (hv : (p : 𝓞 K) ∈ v.asIdeal) (h : A.LiesOver v) :
+    ∃ e : Ω →+* PadicAlgCl p, (PadicAlgCl.integerValuationSubring p).comap e = A := by
+  -- transport the case of `AlgebraicClosure K` along a `K`-isomorphism
+  have : IsAlgClosure K Ω := ⟨inferInstance, inferInstance⟩
+  let ψ : Ω ≃ₐ[K] AlgebraicClosure K := IsAlgClosure.equiv K Ω (AlgebraicClosure K)
+  have hA' : (A.comap (ψ.symm : AlgebraicClosure K →+* Ω)).LiesOver v := by
+    refine (liesOver_iff _).mpr fun x ↦ ?_
+    rw [mem_nonunits_comap, RingHom.coe_coe,
+      IsScalarTower.algebraMap_apply (𝓞 K) K (AlgebraicClosure K), AlgEquiv.commutes,
+      ← IsScalarTower.algebraMap_apply]
+    exact (liesOver_iff _).mp h x
+  obtain ⟨e', he'⟩ := hA'.exists_comap_integerValuationSubring_eq_algebraicClosure p hv
+  refine ⟨e'.comp (ψ : Ω →+* AlgebraicClosure K), ?_⟩
+  rw [← comap_comap, he', comap_comap]
+  ext x
+  simp [mem_comap]
+
+/-- **Every place above `v` comes from a `p`-adic embedding inducing `v`.** A place `A` of an
+algebraic closure `Ω` of `K` above a finite place `v` is the pullback of
+`integerValuationSubring p` along an embedding `e : Ω →+* PadicAlgCl p` inducing `v` on `K`, for
+`p` the residue characteristic of `v`. -/
+theorem LiesOver.exists_padicEmbedding {A : ValuationSubring Ω} (h : A.LiesOver v) :
+    ∃ (p : ℕ) (_ : Fact p.Prime) (e : Ω →+* PadicAlgCl p),
       p = ringChar (𝓞 K ⧸ v.asIdeal) ∧ (PadicAlgCl.integerValuationSubring p).comap e = A ∧
-        (e.comp (algebraMap K (AlgebraicClosure K))).padicPrime p = v := by
+        (e.comp (algebraMap K Ω)).padicPrime p = v := by
   have : Fact (ringChar (𝓞 K ⧸ v.asIdeal)).Prime := ⟨CharP.prime_ringChar _⟩
   have hpv := (Ideal.ringChar_quotient_dvd_iff (I := v.asIdeal) _).1 dvd_rfl
   obtain ⟨e, he⟩ := h.exists_comap_integerValuationSubring_eq _ hpv
