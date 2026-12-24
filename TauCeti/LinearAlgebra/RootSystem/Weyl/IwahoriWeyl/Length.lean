@@ -268,6 +268,23 @@ theorem iwahoriWeylLength_cocharacterTranslation [Fintype ι] (x : N) :
   rw [b.iwahoriWeylLength_eq_sum_toNat _ (π := id) (by simp)]
   simp
 
+/-- A cocharacter translation has length zero exactly when every root vanishes on it. -/
+theorem iwahoriWeylLength_cocharacterTranslation_eq_zero_iff (x : N) :
+    b.iwahoriWeylLength (P.cocharacterTranslation (.ofAdd x)) = 0 ↔
+      ∀ j, P.root' j x = 0 := by
+  classical
+  let := Fintype.ofFinite ι
+  rw [iwahoriWeylLength_cocharacterTranslation,
+    Finset.sum_eq_zero_iff_of_nonneg (fun _ _ ↦ Nat.zero_le _)]
+  simp only [Finset.mem_univ, true_implies, Int.toNat_eq_zero, neg_nonpos]
+  constructor
+  · intro h j
+    have hn := h (P.reflectionPerm j j)
+    simp only [P.root'_reflectionPerm_self, LinearMap.neg_apply] at hn
+    exact le_antisymm (by omega) (h j)
+  · intro h j
+    rw [h j]
+
 /-- **The length of a translation is constant on the orbits of the Weyl group.** -/
 theorem iwahoriWeylLength_cocharacterTranslation_of_mem_orbit {x y : N}
     (hy : y ∈ MulAction.orbit (Subgroup.closure (range P.coreflection)) x) :

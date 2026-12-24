@@ -6,6 +6,7 @@ Authors: Codex
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.Base
+public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootDatum.WeylGroup
 public import TauCeti.GroupTheory.Perm.WreathProduct.Basic
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.Length
 
@@ -22,7 +23,7 @@ The Iwahori–Matsumoto length formula in these coordinates counts the affine ro
 hyperplanes separating the standard alcove from its image. In particular the constant
 translations, which come from scalar cocharacters, have length zero.
 
-See I. G. Macdonald, *Affine Hecke Algebras and Orthogonal Polynomials* (2003), Chapters 2–3,
+See I. G. Macdonald, *Affine Hecke Algebras and Orthogonal Polynomials* (2003), Chapters 1–2,
 for the affine root hyperplanes and the extended affine Weyl group.
 -/
 
@@ -36,58 +37,16 @@ universe u
 
 variable {n : ℕ}
 
-private def diagonalPermLinearHom (n : ℕ) :
-    Perm (Fin n) →* ((ULift.{u} (Fin n) → ℤ) ≃ₗ[ℤ] (ULift.{u} (Fin n) → ℤ)) where
-  toFun w := LinearEquiv.piCongrLeft' ℤ (fun _ ↦ ℤ) (Equiv.ulift.symm.permCongrHom w)
-  map_one' := by
-    ext x i
-    rfl
-  map_mul' _ _ := by
-    ext x i
-    rfl
-
-private theorem diagonalPermLinearHom_apply (w : Perm (Fin n))
-    (x : ULift.{u} (Fin n) → ℤ) (i : ULift.{u} (Fin n)) :
-    diagonalPermLinearHom n w x i = x (.up (w.symm i.down)) := (rfl)
-
-private theorem diagonalPermLinearHom_swap (p : DiagonalRootIndex.{u} n) :
-    diagonalPermLinearHom n (swap p.val.1.down p.val.2.down) =
-      (diagonalRootDatum n).coreflection p := by
-  ext x i
-  rw [diagonalPermLinearHom_apply, diagonalRootDatum_coreflection_apply]
-  simp only [symm_swap, swap_apply_def, ULift.down_inj]
-  split_ifs <;> rfl
-
-private theorem diagonalPermLinearHom_range :
-    (diagonalPermLinearHom n).range =
-      Subgroup.closure (Set.range (diagonalRootDatum.{u} n).coreflection) := by
-  apply le_antisymm
-  · rintro g ⟨w, rfl⟩
-    induction w using Equiv.Perm.swap_induction_on with
-    | one => simp
-    | swap_mul w i j hij ih =>
-      let p : DiagonalRootIndex.{u} n := ⟨(.up i, .up j), fun h ↦ hij (congrArg ULift.down h)⟩
-      have hp : diagonalPermLinearHom n (swap i j) = (diagonalRootDatum n).coreflection p :=
-        diagonalPermLinearHom_swap p
-      rw [map_mul, hp]
-      exact mul_mem (Subgroup.subset_closure (Set.mem_range_self _)) ih
-  · rw [Subgroup.closure_le]
-    rintro _ ⟨p, rfl⟩
-    exact ⟨swap p.val.1.down p.val.2.down, diagonalPermLinearHom_swap p⟩
-
-private theorem diagonalPermLinearHom_injective :
-    Injective (diagonalPermLinearHom.{u} n) := by
-  intro w v h
-  apply Equiv.symm_bijective.injective
-  ext i
-  have he := congrArg (fun e : (ULift.{u} (Fin n) → ℤ) ≃ₗ[ℤ] (ULift.{u} (Fin n) → ℤ) ↦
-    e (fun j ↦ (j.down : ℤ)) (.up i)) h
-  simpa only [diagonalPermLinearHom_apply, Int.natCast_inj, Fin.val_inj] using he
-
 private noncomputable def diagonalPermMulEquiv (n : ℕ) :
     Perm (Fin n) ≃* Subgroup.closure (Set.range (diagonalRootDatum.{u} n).coreflection) :=
-  (MonoidHom.ofInjective diagonalPermLinearHom_injective).trans
-    (MulEquiv.subgroupCongr diagonalPermLinearHom_range)
+  (Equiv.ulift.symm.permCongrHom.trans
+    SplitTorus.coordinatePermMulEquivCoreflectionGroup).trans
+      (MulEquiv.subgroupCongr (by rw [diagonalRootDatum_eq_coordinateRootDatum]))
+
+private theorem diagonalPermMulEquiv_apply (w : Perm (Fin n))
+    (x : ULift.{u} (Fin n) → ℤ) (i : ULift.{u} (Fin n)) :
+    (diagonalPermMulEquiv n w).val x i = x (.up (w.symm i.down)) := by
+  simp [diagonalPermMulEquiv, MulEquiv.subgroupCongr_apply, Equiv.permCongr_def]
 
 private def diagonalCoordinateMulEquiv (n : ℕ) :
     (Fin n → Multiplicative ℤ) ≃* Multiplicative (ULift.{u} (Fin n) → ℤ) :=
@@ -102,8 +61,8 @@ noncomputable def diagonalExtendedAffineWeylGroupMulEquiv (n : ℕ) :
   (SemidirectProduct.congr (diagonalCoordinateMulEquiv n) (diagonalPermMulEquiv n) (by
     intro w
     ext x ⟨i⟩
-    simp [diagonalPermMulEquiv, MonoidHom.ofInjective_apply, diagonalPermLinearHom_apply,
-      diagonalCoordinateMulEquiv])).trans (diagonalRootDatum n).cocharacterSemidirectMulEquiv
+    simp [diagonalPermMulEquiv_apply, diagonalCoordinateMulEquiv])).trans
+      (diagonalRootDatum n).cocharacterSemidirectMulEquiv
 
 /-- In affine Weyl coordinates, the action on cocharacters is permutation followed by
 translation. -/
@@ -115,12 +74,11 @@ theorem diagonalExtendedAffineWeylGroupMulEquiv_apply_apply
       x (.up (g.right.symm i.down)) + (g.left i.down).toAdd := by
   rw [diagonalExtendedAffineWeylGroupMulEquiv, MulEquiv.trans_apply,
     RootPairing.cocharacterSemidirectMulEquiv_apply_apply, Pi.add_apply]
-  simp [diagonalPermMulEquiv, MonoidHom.ofInjective_apply, diagonalPermLinearHom_apply,
-    diagonalCoordinateMulEquiv]
+  simp [diagonalPermMulEquiv_apply, diagonalCoordinateMulEquiv]
 
 /-- The translation coordinate of an affine automorphism is its value at the origin. -/
 @[simp]
-theorem diagonalExtendedAffineWeylGroupMulEquiv_symm_left_apply
+theorem diagonalExtendedAffineWeylGroupMulEquiv_symm_apply_left_apply
     (f : (diagonalRootDatum.{u} n).extendedAffineWeylGroup) (i : Fin n) :
     (((diagonalExtendedAffineWeylGroupMulEquiv n).symm f).left i).toAdd = f.val 0 (.up i) := by
   obtain ⟨g, rfl⟩ := (diagonalExtendedAffineWeylGroupMulEquiv n).surjective f
@@ -139,17 +97,31 @@ theorem diagonalExtendedAffineWeylGroupMulEquiv_inl (a : Fin n → Multiplicativ
 coordinates `(c (e_i - e_j), swap i j)`. Taking level zero gives the finite simple
 reflections for consecutive coordinates. The highest root, from the first to the last
 coordinate, at level one gives the remaining simple affine reflection in rank at least one. -/
-theorem coe_diagonalExtendedAffineWeylGroupMulEquiv_affineCoreflection
+theorem coe_diagonalExtendedAffineWeylGroupMulEquiv_eq_affineCoreflection
     (p : DiagonalRootIndex.{u} n) (c : ℤ) :
     (diagonalExtendedAffineWeylGroupMulEquiv n
-      ⟨fun i ↦ .ofAdd (c * diagonalCoroot p.val.1.down p.val.2.down (.up i)),
+      ⟨fun i ↦ .ofAdd (c * diagonalCoroot.{u} p.val.1.down p.val.2.down (.up i)),
         swap p.val.1.down p.val.2.down⟩).val =
       (diagonalRootDatum n).affineCoreflection p c := by
   ext x i
   rw [diagonalExtendedAffineWeylGroupMulEquiv_apply_apply, RootPairing.affineCoreflection_apply,
-    Pi.add_apply, diagonalRootDatum_coroot, ← diagonalPermLinearHom_swap p,
-    diagonalPermLinearHom_apply]
-  simp [Pi.smul_apply]
+    Pi.add_apply, diagonalRootDatum_coroot, diagonalRootDatum_coreflection_apply]
+  simp only [symm_swap, swap_apply_def, ULift.down_inj, Pi.smul_apply, smul_eq_mul,
+    toAdd_ofAdd, ULift.up_down]
+  split_ifs <;> rfl
+
+/-- The inverse coordinate equivalence sends an affine reflection to its translation and swap. -/
+@[simp]
+theorem diagonalExtendedAffineWeylGroupMulEquiv_symm_apply_affineCoreflection
+    (p : DiagonalRootIndex.{u} n) (c : ℤ)
+    (h : (diagonalRootDatum n).affineCoreflection p c ∈
+      (diagonalRootDatum n).extendedAffineWeylGroup) :
+    (diagonalExtendedAffineWeylGroupMulEquiv n).symm
+        ⟨(diagonalRootDatum n).affineCoreflection p c, h⟩ =
+      ⟨fun i ↦ .ofAdd (c * diagonalCoroot.{u} p.val.1.down p.val.2.down (.up i)),
+        swap p.val.1.down p.val.2.down⟩ := by
+  apply (diagonalExtendedAffineWeylGroupMulEquiv n).symm_apply_eq.mpr
+  exact Subtype.ext (coe_diagonalExtendedAffineWeylGroupMulEquiv_eq_affineCoreflection p c).symm
 
 /-- The linear part of an extended affine Weyl element acts by permuting coordinates. -/
 @[simp]
@@ -165,7 +137,7 @@ theorem diagonalExtendedAffineWeylGroupMulEquiv_linear_apply
 
 /-- The permutation coordinate of an affine automorphism gives the reindexing of its
 linear part. -/
-theorem diagonalExtendedAffineWeylGroupMulEquiv_symm_right_apply
+theorem diagonalExtendedAffineWeylGroupMulEquiv_symm_apply_right_symm_apply
     (f : (diagonalRootDatum.{u} n).extendedAffineWeylGroup)
     (x : ULift.{u} (Fin n) → ℤ) (i : Fin n) :
     x (.up (((diagonalExtendedAffineWeylGroupMulEquiv n).symm f).right.symm i)) =
@@ -185,14 +157,13 @@ theorem iwahoriWeylLength_diagonalExtendedAffineWeylGroupMulEquiv (n : ℕ)
           (if g.right.symm p.val.1.down < g.right.symm p.val.2.down then 0 else -1) -
           ((g.left p.val.1.down).toAdd - (g.left p.val.2.down).toAdd)).toNat := by
   classical
-  let permRoot : DiagonalRootIndex.{u} (n + 1) → DiagonalRootIndex.{u} (n + 1) := fun p ↦
-    ⟨(.up (g.right.symm p.val.1.down), .up (g.right.symm p.val.2.down)), by
-      intro h
-      exact p.property (ULift.down_injective (g.right.symm.injective (congrArg ULift.down h)))⟩
-  rw [RootPairing.Base.iwahoriWeylLength_eq_sum_toNat _ _ (π := permRoot) (by
+  let π := SplitTorus.coordinatePermRootIndex (Equiv.ulift.symm.permCongrHom g.right.symm)
+  rw [RootPairing.Base.iwahoriWeylLength_eq_sum_toNat _ _ (π := π) (by
     intro p x
-    simp [diagonalRootDatum_root'_apply, permRoot])]
-  simp [diagonalRootBase_isPos_iff, diagonalRootDatum_root'_apply, permRoot]
+    simp [diagonalRootDatum_root'_apply, π, SplitTorus.coordinatePermRootIndex_coe,
+      Equiv.permCongr_apply])]
+  simp [diagonalRootBase_isPos_iff, diagonalRootDatum_root'_apply, π,
+    SplitTorus.coordinatePermRootIndex_coe, Equiv.permCongr_apply]
 
 /-- A translation has length zero exactly when its cocharacter is scalar. -/
 theorem iwahoriWeylLength_diagonalExtendedAffineWeylGroupMulEquiv_inl_eq_zero_iff (n : ℕ)
@@ -202,19 +173,15 @@ theorem iwahoriWeylLength_diagonalExtendedAffineWeylGroupMulEquiv_inl_eq_zero_if
       (diagonalExtendedAffineWeylGroupMulEquiv.{u} _ (SemidirectProduct.inl a)) = 0 ↔
         ∀ i j, a i = a j := by
   rw [diagonalExtendedAffineWeylGroupMulEquiv_inl,
-    RootPairing.Base.iwahoriWeylLength_cocharacterTranslation,
-    Finset.sum_eq_zero_iff_of_nonneg (fun _ _ ↦ Nat.zero_le _)]
-  simp only [Finset.mem_univ, true_implies, diagonalRootDatum_root'_apply,
-    Int.toNat_eq_zero, neg_nonpos, sub_nonneg]
+    RootPairing.Base.iwahoriWeylLength_cocharacterTranslation_eq_zero_iff]
+  simp only [diagonalRootDatum_root'_apply, sub_eq_zero]
   constructor
   · intro h i j
     by_cases hij : i = j
     · simp [hij]
     · let p : DiagonalRootIndex.{u} (n + 1) :=
         ⟨(.up i, .up j), fun h ↦ hij (congrArg ULift.down h)⟩
-      let q : DiagonalRootIndex.{u} (n + 1) :=
-        ⟨(.up j, .up i), fun h ↦ hij (congrArg ULift.down h).symm⟩
-      exact Multiplicative.toAdd.injective (le_antisymm (h q) (h p))
+      exact Multiplicative.toAdd.injective (h p)
   · intro h p
     rw [h p.val.1.down p.val.2.down]
 
