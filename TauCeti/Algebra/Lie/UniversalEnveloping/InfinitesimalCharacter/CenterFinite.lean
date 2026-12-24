@@ -16,7 +16,8 @@ import Mathlib.Algebra.Module.Torsion.Basic
 A vector of a Lie module is finite under the centre of the universal enveloping
 algebra if some ideal of the centre of finite codimension annihilates it.
 Equivalently, its orbit under the centre spans a finitely generated submodule
-over the base ring. For a Noetherian base ring these vectors form a Lie submodule.
+over the base ring. Negation preserves this condition over every base ring.
+Over a Noetherian ring it is also stable under sums and differences and defines a Lie submodule.
 
 For automorphic forms this is a condition on one function at a time. The ideal
 may depend on the function. The result on intertwining the centre allows the
@@ -75,7 +76,6 @@ theorem isCenterFinite_iff_fg_range :
         AlgHom.toLinearMap_apply]
     rwa [hker]
 
-
 namespace IsCenterFinite
 
 @[simp]
@@ -112,6 +112,18 @@ theorem smul (hm : IsCenterFinite R L m) (r : R) : IsCenterFinite R L (r • m) 
   rw [isCenterFinite_iff_fg_range, ← LinearMap.hasFiniteRange_iff_range] at hm ⊢
   rw [map_smul]
   exact hm.smul r
+
+theorem neg (hm : IsCenterFinite R L m) : IsCenterFinite R L (-m) := by
+  simpa only [neg_one_smul] using hm.smul (-1 : R)
+
+@[simp]
+theorem neg_iff : IsCenterFinite R L (-m) ↔ IsCenterFinite R L m :=
+  ⟨fun h ↦ by simpa only [neg_neg] using h.neg, neg⟩
+
+theorem sub [IsNoetherianRing R] (hm : IsCenterFinite R L m) (hn : IsCenterFinite R L n) :
+    IsCenterFinite R L (m - n) := by
+  rw [sub_eq_add_neg]
+  exact hm.add hn.neg
 
 /-- A linear map carrying the central orbit onto the new central orbit preserves
 finiteness. This applies in particular to covariance under automorphisms of the centre. -/

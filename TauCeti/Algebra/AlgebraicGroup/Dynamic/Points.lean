@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.OrderOfElement
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Basic
 public import TauCeti.Algebra.Polynomial.Laurent.Basic
 import Mathlib.Algebra.Group.End
+import TauCeti.Algebra.Polynomial.Laurent.Detection
 
 /-!
 # Polynomial and Laurent-valued points of a bialgebra
@@ -35,11 +37,15 @@ The antipode gives inverses of points and hence conjugation by the generic point
 * `TauCeti.Cocharacter.evalZeroPoint`: evaluation of polynomial-valued points at the origin.
 * `TauCeti.Cocharacter.pointsHom` and `TauCeti.Cocharacter.genericPoint`: the map from
   multiplicative-group points and its generic value, which determines the cocharacter
-  (`TauCeti.Cocharacter.genericPoint_injective`). Its value at a unit `u` is
-  `BialgHom.mapValue_laurentEval_genericPoint`.
+  (`TauCeti.Cocharacter.genericPoint_injective`). Over a domain, so does its value at one unit of
+  infinite order (`BialgHom.eq_of_pointsHom_eq`). The value of the generic point at a unit `u` is
+  `BialgHom.mapValue_laurentEval_genericPoint`, and rescaling its variable by `u` multiplies it
+  by `l(u)` (`BialgHom.mapValue_rescale_genericPoint`).
 * `BialgHom.oppositeCocharacter`: the opposite cocharacter, with its point formulas
   `TauCeti.Cocharacter.pointsHom_oppositeCocharacter` and
-  `TauCeti.Cocharacter.genericPoint_oppositeCocharacter`.
+  `TauCeti.Cocharacter.genericPoint_oppositeCocharacter`. For a bialgebra, its generic
+  point is a left inverse of the generic point of the original cocharacter
+  (`TauCeti.Cocharacter.genericPoint_oppositeCocharacter_mul_genericPoint`).
 * `BialgHom.powCocharacter`: the power `t ↦ λ(tⁿ)` of a cocharacter, with
   `BialgHom.powCocharacter_one`, `BialgHom.powCocharacter_powCocharacter`,
   `BialgHom.powCocharacter_neg_one` (the power `λ⁻¹` is the opposite cocharacter),
@@ -336,6 +342,18 @@ theorem genericPoint_injective :
     AddMonoidAlgebra.mapAlgHom_id] at h
   exact BialgHom.ext fun x ↦ DFunLike.congr_fun h x
 
+/-- **A cocharacter is determined by one value.** Over a domain `A` containing `R`, two
+cocharacters with the same value at a unit of infinite order are equal. -/
+theorem _root_.BialgHom.eq_of_pointsHom_eq {A : Type*} [CommRing A] [IsDomain A] [Algebra R A]
+    (hA : Function.Injective (algebraMap R A)) {l l' : H →ₐc[R] LaurentPolynomial R} {u : Aˣ}
+    (hu : ¬IsOfFinOrder u) (h : pointsHom A l u = pointsHom A l' u) : l = l' := by
+  ext x : 1
+  refine RingHom.laurent_eval₂_family_injective (algebraMap R A) hA (fun n : ℕ ↦ u ^ n)
+    (Set.infinite_range_of_injective (injective_pow_iff_not_isOfFinOrder.2 hu)) (funext fun n ↦ ?_)
+  have hn : pointsHom A l (u ^ n) = pointsHom A l' (u ^ n) := by rw [map_pow, map_pow, h]
+  simpa [pointsHom_apply, BialgHom.mapDomain_apply, laurentEval_eq_eval₂] using
+    DFunLike.congr_fun (congrArg WithConv.ofConv hn) x
+
 /-! ### Naturality in the value algebra -/
 
 section Naturality
@@ -358,6 +376,37 @@ theorem _root_.BialgHom.mapValue_laurentEval_genericPoint (u : Aˣ) :
   congr 1
   ext
   simp
+
+/-- Evaluating a constant point at any unit gives the point back. -/
+theorem mapValue_laurentEval_constPoint (u : Aˣ) (g : WithConv (H →ₐ[R] A)) :
+    AlgHom.mapValue ((laurentEval (R := A) u).restrictScalars R) (constPoint A g) = g := by
+  ext h
+  simp [constPoint_apply]
+
+/-- Rescaling the variable of the generic point multiplies it by a constant point:
+`l(u T) = l(u) l(T)`. -/
+theorem _root_.BialgHom.mapValue_rescale_genericPoint (u : Aˣ) :
+    AlgHom.mapValue ((LaurentPolynomial.rescale A u).restrictScalars R) (genericPoint A l) =
+      constPoint A (pointsHom A l u) * genericPoint A l := by
+  rw [genericPoint_eq_pointsHom, constPoint, mapValue_pointsHom, mapValue_pointsHom, ← map_mul]
+  refine congrArg _ (Units.ext ?_)
+  simp only [Units.coe_map, Units.val_mul, LaurentPolynomial.genericUnit_val,
+    AlgHom.toRingHom_eq_coe, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass, RingHom.coe_coe,
+    AlgHom.restrictScalars_apply, IsScalarTower.toAlgHom_apply, LaurentPolynomial.rescale_T,
+    zpow_one, LaurentPolynomial.C_eq_algebraMap]
+
+/-- The constant point `l(u)` commutes with the generic point `l(T)`. -/
+theorem _root_.BialgHom.constPoint_pointsHom_commute_genericPoint (u : Aˣ) :
+    Commute (constPoint A (pointsHom A l u)) (genericPoint A l) := by
+  rw [genericPoint_eq_pointsHom, constPoint, mapValue_pointsHom]
+  exact pointsHom_commute l _ _
+
+/-- Rescaling the variable does not change a constant point. -/
+theorem mapValue_rescale_constPoint (u : Aˣ) (g : WithConv (H →ₐ[R] A)) :
+    AlgHom.mapValue ((LaurentPolynomial.rescale A u).restrictScalars R) (constPoint A g) =
+      constPoint A g := by
+  ext h
+  simp [constPoint_apply, ← LaurentPolynomial.C_eq_algebraMap]
 
 /-- The constant-point inclusion is natural in the value algebra. -/
 theorem mapValue_constPoint (g : WithConv (H →ₐ[R] A)) :
@@ -392,6 +441,13 @@ theorem mapValue_evalZeroPoint (F : WithConv (H →ₐ[R] Polynomial A)) :
 
 end Naturality
 
+/-- The generic point of the opposite cocharacter is a left inverse of the generic point. -/
+@[simp]
+theorem genericPoint_oppositeCocharacter_mul_genericPoint (l : H →ₐc[R] LaurentPolynomial R) :
+    genericPoint A l.oppositeCocharacter * genericPoint A l = 1 := by
+  rw [genericPoint_eq_pointsHom, genericPoint_eq_pointsHom, pointsHom_oppositeCocharacter,
+    ← map_mul, inv_mul_cancel, map_one]
+
 end Bialgebra
 
 section HopfAlgebra
@@ -401,8 +457,8 @@ variable [HopfAlgebra R H]
 /-- The generic value of the opposite cocharacter is the inverse generic value. -/
 @[simp]
 theorem genericPoint_oppositeCocharacter (l : H →ₐc[R] LaurentPolynomial R) :
-    genericPoint A l.oppositeCocharacter = (genericPoint A l)⁻¹ := by
-  simp only [genericPoint_eq_pointsHom, pointsHom_oppositeCocharacter, map_inv]
+    genericPoint A l.oppositeCocharacter = (genericPoint A l)⁻¹ :=
+  eq_inv_of_mul_eq_one_left (genericPoint_oppositeCocharacter_mul_genericPoint l)
 
 variable (A) in
 /-- **Conjugation by the generic point of a cocharacter**: the group homomorphism
