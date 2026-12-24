@@ -100,8 +100,7 @@ theorem IsLocallyOrientable.transverseCut {𝒜' : ImplicitAtlas Γ E ρ T act X
   exact localHomologyMap_uliftInt_slice_eq_smul e heC x.property hxe hgx
     (Homeomorph.preimage_singleton_subset_of_apply_eq hgx) (heν g hgx)
     (fun y ↦ coe_restrictAct_apply _ _)
-    (Homeomorph.preimage_singleton_subset_of_apply_eq hg) rfl
-    finrank_euclideanSpace_fin hamb
+    (Homeomorph.preimage_singleton_subset_of_apply_eq hg) rfl hamb
 
 end TransverseCut
 
