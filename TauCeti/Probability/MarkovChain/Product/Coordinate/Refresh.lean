@@ -252,8 +252,7 @@ theorem isStrongStationaryTime_coordinateRefresh [∀ i, IsProbabilityMeasure (�
     (Λ := refreshLink π x) (x := x) (d₀ := ∅) (A := {Finset.univ}) (π := Measure.pi π) hU hindep
     hlaw (measurable_from_prod_countable_right measurable_insert_fst) measurable_update_sigma
     (map_prod_refreshLaw_eq x)
-    (by simp [refreshLink_apply, ← Measure.infinitePi_eq_pi, Measure.infinitePi_dirac]) .of_discrete
-    (by rintro _ rfl; simp [refreshLink_apply])
+    (by simp [refreshLink_apply]) .of_discrete (by rintro _ rfl; simp [refreshLink_apply])
   simpa only [hittingAfter_picked_eq] using h
 
 variable [∀ i, Countable (T i)] [∀ i, MeasurableSingletonClass (T i)]
