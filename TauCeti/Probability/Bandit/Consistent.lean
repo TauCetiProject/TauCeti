@@ -6,16 +6,17 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Bandit.Stochastic
-public import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 
 /-!
 # Consistent bandit policies
 
 A policy `π` is consistent over a set `E` of stochastic bandits if on every `ν ∈ E` its regret
 grows more slowly than every positive power of the horizon: `regret ν π n / n ^ p → 0` for every
-real `p > 0`. Consistency is the hypothesis of the asymptotic lower bounds of Lai and Robbins: a
-consistent policy cannot play a suboptimal arm much less than logarithmically often, because it
-must be able to tell its bandit from a nearby one in which that arm is optimal.
+real `p > 0`. Consistency is the hypothesis of the asymptotic lower bounds of Lai and Robbins: if
+a policy is also consistent at a bandit that changes only the law of a suboptimal arm, making it
+the unique optimal arm at finite Kullback–Leibler divergence from its old law, then the policy
+cannot play that arm much less than logarithmically often, because it must be able to tell the two
+bandits apart.
 
 ## Main definitions
 
@@ -34,9 +35,10 @@ must be able to tell its bandit from a nearby one in which that arm is optimal.
   bound. If `π` is consistent at `ν'` and a sequence `E n` satisfies
   `exp (-(k * E n)) ≤ (c * E n + C * regret ν' π n) / n` eventually, with `k, c ≥ 0`, then
   `r * log n ≤ E n` eventually for every `r` with `r * k < 1`.
-* `TauCeti.Bandit.eventually_mul_log_le_regret`: logarithmic lower bounds on the expected pull
-  counts of the arms of a set `F`, valid for every `r` with `r * k a < 1`, give the lower bound
-  `r * log n ≤ regret ν π n` eventually for every `r < ∑ a ∈ F, gap ν a / k a`.
+* `TauCeti.Bandit.eventually_mul_log_le_regret`: if every arm has a finite mean, logarithmic
+  lower bounds on the expected pull counts of the arms of a set `F`, valid for every `r` with
+  `r * k a < 1`, give the lower bound `r * log n ≤ regret ν π n` eventually for every
+  `r < ∑ a ∈ F, gap ν a / k a`.
 
 ## References
 
@@ -87,8 +89,7 @@ theorem isConsistent_empty (π : Policy ι) : IsConsistent ∅ π :=
 /-- A policy is consistent over a union of two classes exactly when it is consistent over both. -/
 @[simp]
 theorem isConsistent_union : IsConsistent (E ∪ E') π ↔ IsConsistent E π ∧ IsConsistent E' π :=
-  ⟨fun h ↦ ⟨h.mono Set.subset_union_left, h.mono Set.subset_union_right⟩,
-    fun h ν hν ↦ hν.elim (h.1 ν) (h.2 ν)⟩
+  Set.forall_mem_union
 
 /-- Over a class of bandits with finite means, the constant policy at `a` is consistent exactly
 when `a` is an optimal arm of every bandit of the class. -/
@@ -106,11 +107,9 @@ is consistent at the bandit obtained from a member `ν` of the class by giving t
 `Q ∈ M a`. -/
 theorem IsConsistent.update [DecidableEq ι] {M : ι → Set (ProbabilityMeasure ℝ)}
     (hπ : IsConsistent {ν | ∀ b, ν b ∈ M b} π) (hν : ∀ b, ν b ∈ M b) {a : ι}
-    {Q : ProbabilityMeasure ℝ} (hQ : Q ∈ M a) : IsConsistent {Function.update ν a Q} π := by
-  refine hπ.mono (Set.singleton_subset_iff.2 fun b ↦ ?_)
-  rcases eq_or_ne b a with rfl | hb
-  · simpa using hQ
-  · simpa [hb] using hν b
+    {Q : ProbabilityMeasure ℝ} (hQ : Q ∈ M a) : IsConsistent {Function.update ν a Q} π :=
+  hπ.mono (Set.singleton_subset_iff.2
+    ((Function.forall_update_iff ν fun b Q ↦ Q ∈ M b).2 ⟨hQ, fun b _ ↦ hν b⟩))
 
 /-- **The asymptotic step of the Lai–Robbins bound.** Let `π` be consistent at the bandit `ν'`,
 let `k ≥ 0` and `c ≥ 0`, and let the sequence `E` satisfy, eventually in `n`,
@@ -118,7 +117,8 @@ let `k ≥ 0` and `c ≥ 0`, and let the sequence `E` satisfy, eventually in `n`
 `r * k < 1`, eventually `r * log n ≤ E n`.
 
 In the Lai–Robbins argument `E n` is the expected pull count of an arm and the hypothesis comes
-from the divergence decomposition; the conclusion holds for every real `r`, also for `r ≤ 0`. -/
+from the divergence decomposition; the conclusion holds for every real `r` satisfying
+`r * k < 1`, including all `r ≤ 0`. -/
 theorem IsConsistent.eventually_mul_log_le {ν' : ι → ProbabilityMeasure ℝ}
     (hπ : IsConsistent {ν'} π) {E : ℕ → ℝ} {k c C r : ℝ} (hk : 0 ≤ k) (hc : 0 ≤ c)
     (hr : r * k < 1)

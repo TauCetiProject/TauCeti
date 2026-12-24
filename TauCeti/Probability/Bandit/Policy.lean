@@ -499,11 +499,8 @@ theorem deterministic_playsIn_iff [MeasurableSingletonClass ι] {S : ℕ → (�
     simpa [Kernel.deterministic_apply, Measure.dirac_apply, hω] using h.2 n ω
 
 /-- The constant policy at the arm `a`: it plays `a` in every round, whatever the history. -/
-def const (a : ι) : Policy ι where
-  first := Measure.dirac a
-  next _ := Kernel.const _ (Measure.dirac a)
-  isProbabilityMeasure_first := inferInstance
-  isMarkovKernel_next _ := inferInstance
+def const (a : ι) : Policy ι :=
+  deterministic a (fun _ _ ↦ a) fun _ ↦ measurable_const
 
 /-- The law of the first arm of the constant policy at `a` is the point mass at `a`. -/
 @[simp]
@@ -515,9 +512,26 @@ theorem const_next (a : ι) (n : ℕ) : (const a).next n = Kernel.const _ (Measu
 
 /-- The constant policy at `a` plays in the singletons `{a}`. -/
 theorem const_playsIn (a : ι) : (const a).PlaysIn fun _ _ ↦ {a} :=
-  ⟨fun _ ↦ Measure.dirac_apply_of_mem rfl, fun _ _ ↦ Measure.dirac_apply_of_mem rfl⟩
+  deterministic_playsIn (fun _ ↦ rfl) fun _ _ ↦ rfl
 
 end Policy
+
+/-- Under the constant policy at `a`, almost surely every round plays `a`. -/
+theorem ae_forall_arm_eq_const [MeasurableSingletonClass ι] (ρ : ℕ → Kernel ι ℝ)
+    [∀ t, IsMarkovKernel (ρ t)] (a : ι) :
+    ∀ᵐ ω ∂(envLaw ρ (Policy.const a)), ∀ t, (ω t).1 = a := by
+  -- In every round the arm has law `Measure.dirac a`.
+  have hlaw (t : ℕ) : (envLaw ρ (Policy.const a)).map (fun ω ↦ (ω t).1) = Measure.dirac a := by
+    cases t with
+    | zero => simp
+    | succ n =>
+      have h := congrArg Measure.snd (envLaw_map_history_arm_succ ρ (Policy.const a) n)
+      rwa [Measure.snd_map_prodMk (by fun_prop) (by fun_prop), Policy.const_next,
+        Measure.compProd_const, Measure.snd, Measure.map_snd_prod, measure_univ, one_smul] at h
+  refine ae_all_iff.2 fun t ↦ ae_of_ae_map (f := fun ω : ℕ → ι × ℝ ↦ (ω t).1) (p := (· = a))
+    (measurable_fst.comp (measurable_pi_apply t)).aemeasurable ?_
+  rw [hlaw, ae_dirac_eq]
+  exact Filter.eventually_pure.2 rfl
 
 variable [Countable ι] [MeasurableSingletonClass ι]
 
@@ -546,10 +560,5 @@ theorem ae_forall_mem_of_playsIn (ρ : ℕ → Kernel ι ℝ) [∀ t, IsMarkovKe
     rw [← envLaw_map_history_arm_succ ρ π n] at h
     filter_upwards [ae_of_ae_map (by fun_prop) h] with ω hω
     exact hmem (hπ.2 n ω) hω
-
-/-- Under the constant policy at `a`, almost surely every round plays `a`. -/
-theorem ae_forall_arm_eq_const (ρ : ℕ → Kernel ι ℝ) [∀ t, IsMarkovKernel (ρ t)] (a : ι) :
-    ∀ᵐ ω ∂(envLaw ρ (Policy.const a)), ∀ t, (ω t).1 = a :=
-  ae_forall_mem_of_playsIn ρ (Policy.const_playsIn a)
 
 end TauCeti.Bandit

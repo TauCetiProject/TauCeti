@@ -372,10 +372,8 @@ theorem regret_eq_zero_iff (hν : ∀ a, Integrable (fun x ↦ x) (ν a : Measur
 theorem regret_const (hν : ∀ a, Integrable (fun x ↦ x) (ν a : Measure ℝ)) (a : ι) (n : ℕ) :
     regret ν (Policy.const a) n = n * gap ν a := by
   have h (t : ℕ) : ∫ ω, gap ν (ω t).1 ∂banditLaw ν (Policy.const a) = gap ν a := by
-    have h' : (fun ω : ℕ → ι × ℝ ↦ gap ν (ω t).1) =ᵐ[banditLaw ν (Policy.const a)]
-        fun _ ↦ gap ν a :=
-      (ae_forall_arm_eq_const _ a).mono fun ω hω ↦ by simp only [hω t]
-    simp [integral_congr_ae h']
+    rw [banditLaw_def]
+    exact integral_eq_const ((ae_forall_arm_eq_const _ a).mono fun ω hω ↦ by simp only [hω t])
   simp [regret_eq_sum_integral_gap _ hν, h]
 
 end Regret
