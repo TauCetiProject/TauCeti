@@ -14,11 +14,11 @@ import TauCeti.LinearAlgebra.LinearIndependent.Semilinear
 # Algebraic independence and linear independence
 
 A family is algebraically independent if and only if its monomials are linearly independent
-(`algebraicIndependent_iff_linearIndependent_monomial`). Hence criteria for linear independence give
-criteria for algebraic independence. For instance, if `σ` is an endomorphism of a field `E` whose
-fixed elements lie in a subfield `F`, then a family in an `E`-algebra that is fixed by a
-`σ`-semilinear ring endomorphism is algebraically independent over `E` as soon as it is so over `F`
-(`AlgebraicIndependent.extend_scalars_of_semilinear_eq`).
+(`TauCeti.algebraicIndependent_iff_linearIndependent_monomial`). Hence criteria for linear
+independence give criteria for algebraic independence. For instance, if `σ` is an endomorphism of a
+field `E` whose fixed elements lie in a subfield `F`, then a family in an `E`-algebra that is fixed
+by a `σ`-semilinear ring endomorphism is algebraically independent over `E` as soon as it is so over
+`F` (`AlgebraicIndependent.extend_scalars_of_semilinear_eq`).
 
 If the linear combinations `i ↦ ∑ j, C i j • x j` formed from a matrix `C : Matrix ι κ R` in an
 `R`-algebra `A` are algebraically independent over `R`, then the rows of `C` are `R`-linearly
@@ -26,7 +26,7 @@ independent (`AlgebraicIndependent.linearIndependent_row`).
 
 ## Main results
 
-* `algebraicIndependent_iff_linearIndependent_monomial`: algebraic independence is linear
+* `TauCeti.algebraicIndependent_iff_linearIndependent_monomial`: algebraic independence is linear
   independence of the monomials.
 * `AlgebraicIndependent.extend_scalars_of_semilinear_eq`: extension of scalars for families fixed by
   a semilinear endomorphism.
@@ -37,7 +37,7 @@ independent (`AlgebraicIndependent.linearIndependent_row`).
 public section
 
 /-- A family is algebraically independent if and only if its monomials are linearly independent. -/
-theorem algebraicIndependent_iff_linearIndependent_monomial {ι R A : Type*} [CommRing R]
+theorem TauCeti.algebraicIndependent_iff_linearIndependent_monomial {ι R A : Type*} [CommRing R]
     [CommRing A] [Algebra R A] {x : ι → A} : AlgebraicIndependent R x ↔
       LinearIndependent R fun d : ι →₀ ℕ ↦ d.prod fun i n ↦ x i ^ n := by
   have h : ⇑(MvPolynomial.aeval (R := R) x) =
@@ -69,7 +69,7 @@ theorem extend_scalars_of_semilinear_eq {F E A ι : Type*} [CommRing F] [Field E
     (hσ : ∀ x, σ x = x → x ∈ (algebraMap F E).range) {ψ : A →+* A}
     (hψ : ∀ c, ψ (algebraMap E A c) = algebraMap E A (σ c)) {x : ι → A} (hx : ∀ i, ψ (x i) = x i)
     (h : AlgebraicIndependent F x) : AlgebraicIndependent E x := by
-  rw [algebraicIndependent_iff_linearIndependent_monomial] at h ⊢
+  rw [TauCeti.algebraicIndependent_iff_linearIndependent_monomial] at h ⊢
   let P : A →ₛₗ[σ] A :=
     { toFun := ψ, map_add' := map_add ψ, map_smul' := fun c a ↦ by simp [Algebra.smul_def, hψ] }
   refine h.extend_scalars_of_semilinear_eq hσ P .id Function.injective_id fun d ↦ ?_

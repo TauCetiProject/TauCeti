@@ -10,6 +10,7 @@ public import Mathlib.FieldTheory.KrullTopology
 public import Mathlib.RepresentationTheory.Basic
 public import Mathlib.Topology.Algebra.ValuativeRel.ValuativeTopology
 public import Mathlib.Topology.Algebra.Module.ModuleTopology
+import TauCeti.Algebra.Group.Hom.Lift
 import TauCeti.FieldTheory.FrobeniusWeil.Drinfeld
 import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Basic
 import TauCeti.RepresentationTheory.Continuous.StableLattice.OpenNormal
@@ -92,13 +93,8 @@ specialization map to the product of the Weil groups. -/
 theorem existsUnique_comp_toWeilGroup_eq (L : CoordinateLift k F κ Q Ω E)
     (ρ : Representation A (frobeniusWeilGroup k F κ Q Ω) V)
     (hρ : ∀ v, Continuous fun τ : Ω ≃ₐ[Q] Ω ↦ ρ (ofGeometric k F κ Q Ω τ) v) :
-    ∃! ρ' : Representation A (∀ i, weilGroup k (F i) (E i)) V, ρ'.comp (toWeilGroup L) = ρ := by
-  have hsurj := toWeilGroup_surjective L
-  let e := QuotientGroup.quotientKerEquivOfSurjective _ hsurj
-  have h : ((QuotientGroup.lift _ ρ (ker_toWeilGroup_le_ker L ρ hρ)).comp e.symm.toMonoidHom).comp
-      (toWeilGroup L) = ρ := MonoidHom.ext fun σ ↦ by
-    have he : e.symm (toWeilGroup L σ) = QuotientGroup.mk σ := e.symm_apply_eq.2 rfl
-    simp [he]
-  exact ⟨_, h, fun ρ' h' ↦ (MonoidHom.cancel_right hsurj).1 (h'.trans h.symm)⟩
+    ∃! ρ' : Representation A (∀ i, weilGroup k (F i) (E i)) V, ρ'.comp (toWeilGroup L) = ρ :=
+  (MonoidHom.existsUnique_comp_eq_iff_ker_le ρ (toWeilGroup L) (toWeilGroup_surjective L)).2
+    (ker_toWeilGroup_le_ker L ρ hρ)
 
 end TauCeti.frobeniusWeilGroup

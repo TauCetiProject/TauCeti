@@ -22,7 +22,8 @@ import TauCeti.RingTheory.Polynomial.FiniteDescent
 # Membership in intermediate fields obtained by adjoining elements
 
 Linear expressions `a + b * x` with coefficients in an intermediate field `F` belong to
-`F ⊔ K⟮x⟯`, without any algebraic relation on `x`. The image of `K(S)` under a tower map `L → M`
+`F ⊔ K⟮x⟯`, without any algebraic relation on `x`. If a set `W` lies in `F`, then `K(W ∪ T)` lies in
+`F(T)` (`TauCeti.IntermediateField.adjoin_union_subset_adjoin`). The image of `K(S)` under a tower map `L → M`
 is `K(S')` for the image `S'` of `S`; in particular, the image of `K⟮x⟯` is `K⟮x⟯` for the image
 of `x`. An intermediate field `E` carrying a compatible `F`-algebra structure and containing a set
 `s` receives a canonical `F`-algebra embedding from `IntermediateField.adjoin F s`
@@ -81,6 +82,13 @@ theorem adjoin_mul_eq_adjoin_union {s t : Set L} (hs : (1 : L) ∈ s) (ht : ∃ 
       simpa [mul_inv_cancel_right₀ hy₀_ne] using mul_mem hxy (inv_mem hy₀_mem)
     · intro y hy
       exact subset_adjoin K (s * t) ⟨1, hs, y, hy, one_mul y⟩
+
+/-- If a set `W` lies in an intermediate field `F`, then `K(W ∪ T)` lies in `F(T)`. -/
+theorem adjoin_union_subset_adjoin {F : IntermediateField K L} {W T : Set L} (h : W ⊆ F) :
+    (adjoin K (W ∪ T) : Set L) ⊆ adjoin F T :=
+  (adjoin_subset_adjoin_iff K).2 ⟨Set.range_subset_iff.2 fun c ↦
+    (adjoin F T).algebraMap_mem (algebraMap K F c),
+    Set.union_subset (fun w hw ↦ (adjoin F T).algebraMap_mem ⟨w, h hw⟩) (subset_adjoin _ _)⟩
 
 section Tower
 

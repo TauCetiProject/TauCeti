@@ -122,24 +122,6 @@ private theorem smul_mem_of_valuation_le {M : Submodule 𝒪[E] V} {c d : E} (hd
     exact div_le_one_of_le₀ h zero_le
   simpa [smul_smul, div_mul_cancel₀ _ hd] using smul_mem_of_mem_integer hcd hv
 
-omit [TopologicalSpace E] [IsValuativeTopology E] [TopologicalSpace V] [IsModuleTopology E V] in
-private theorem exists_ne_zero_smul_mem {M : Submodule 𝒪[E] V} {v : V}
-    (hv : v ∈ span E (M : Set V)) : ∃ c : E, c ≠ 0 ∧ c • v ∈ M := by
-  induction hv using span_induction with
-  | mem v hv => exact ⟨1, one_ne_zero, by simpa using hv⟩
-  | zero => exact ⟨1, one_ne_zero, by simp⟩
-  | add v w _ _ hv hw =>
-    obtain ⟨c, hc, hv⟩ := hv
-    obtain ⟨d, hd, hw⟩ := hw
-    obtain h | h := le_total (valuation E c) (valuation E d)
-    · exact ⟨c, hc, smul_add c v w ▸ add_mem hv (smul_mem_of_valuation_le hd h hw)⟩
-    · exact ⟨d, hd, smul_add d v w ▸ add_mem (smul_mem_of_valuation_le hc h hv) hw⟩
-  | smul a v _ hv =>
-    obtain ⟨c, hc, hv⟩ := hv
-    obtain rfl | ha := eq_or_ne a 0
-    · exact ⟨1, one_ne_zero, by simp⟩
-    · exact ⟨c / a, div_ne_zero hc ha, by rwa [smul_smul, div_mul_cancel₀ _ ha]⟩
-
 omit [TopologicalSpace V] [IsModuleTopology E V] in
 /-- If an `𝒪[E]`-submodule `M` spans `V` over `E`, then the sets `{v | c • v ∈ M}` for `c ≠ 0` form
 a basis of neighbourhoods of `0` for a module topology on `V`. -/
@@ -176,7 +158,9 @@ private def filterBasisOfSpanEqTop {M : Submodule 𝒪[E] V} (hM : span E (M : S
     · exact ⟨_, ⟨c * x₀, mul_ne_zero hc hx₀, rfl⟩, fun v hv ↦ by simpa [mul_smul] using hv⟩
   smul_right' := by
     rintro v₀ _ ⟨c, -, rfl⟩
-    obtain ⟨d, hd, hv₀⟩ := exists_ne_zero_smul_mem (hM.ge (mem_top (x := v₀)))
+    obtain ⟨d, hd, hv₀⟩ : ∃ d : E, d ≠ 0 ∧ d • v₀ ∈ M := by
+      obtain ⟨d, hd, hv₀⟩ := IsLattice.exists_ne_zero_smul_mem E M hM v₀
+      exact ⟨algebraMap 𝒪[E] E d, by simpa using hd, by rwa [algebraMap_smul]⟩
     have h : ContinuousAt (fun x : E ↦ c * x / d) 0 := by fun_prop
     filter_upwards [h (Valuation.isOpen_integer.mem_nhds (by simp : c * 0 / d ∈ 𝒪[E]))] with x hx
     simpa [smul_smul, div_mul_cancel₀ _ hd] using smul_mem_of_mem_integer hx hv₀

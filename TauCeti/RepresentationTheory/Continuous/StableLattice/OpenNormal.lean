@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RepresentationTheory.Basic
 public import TauCeti.NumberTheory.LocalField.Lattice
+import TauCeti.Topology.Algebra.ValuativeRel.Nonarchimedean
 
 /-!
 # Open subgroups normal in a larger group separate the image of a representation
@@ -20,7 +21,9 @@ continuously. No topology on `G` is involved.
 In general no lattice in `V` is stable under `G`, but the `𝒪[E]`-span `A` of `ρ (j Γ)` in `End V` is
 stable under conjugation by `G`. It is open in its `E`-span, so for `c ≠ 0` in `E` the elements `γ`
 with `ρ (j γ) - 1 ∈ c • A` form an open subgroup of `Γ`, whose image in `G` is normal. Since `Γ` is
-compact, `A` is bounded, so the intersection of the subgroups for all `c` acts trivially.
+compact, `A` is bounded. If the valuation is nontrivial, then the intersection of the subgroups for
+all `c` therefore acts trivially. If the valuation is trivial, then `E` is discrete, and the kernel
+of `ρ ∘ j` is itself an open subgroup with normal image.
 
 So an element of `Γ` acts trivially on `V` as soon as it lies in every open subgroup of `Γ` whose
 image in `G` is normal.
@@ -39,30 +42,6 @@ image in `G` is normal.
 public section
 
 open Module ValuativeRel Set Submodule
-
-/-- A compact subset of a field with the topology of a valuation is bounded. -/
-private theorem exists_ne_zero_forall_valuation_le {E : Type*} [Field E] [ValuativeRel E]
-    [TopologicalSpace E] [IsValuativeTopology E] {C : Set E} (hC : IsCompact C) :
-    ∃ d : E, d ≠ 0 ∧ ∀ y ∈ C, valuation E y ≤ valuation E d := by
-  have : Nonempty {d : E // d ≠ 0} := ⟨⟨1, one_ne_zero⟩⟩
-  let B (d : {d : E // d ≠ 0}) : Set E := {y | valuation E y ≤ valuation E d}
-  have hB (d) : IsOpen (B d) := by
-    have h : B d = (· / (d : E)) ⁻¹' 𝒪[E] := by
-      ext y
-      simp [B, Valuation.mem_integer_iff, div_le_one₀, pos_iff_ne_zero, d.property]
-    exact h ▸ Valuation.isOpen_integer.preimage (by fun_prop)
-  have hCB : C ⊆ ⋃ d, B d := fun y _ ↦ mem_iUnion.2 <| by
-    obtain rfl | hy := eq_or_ne y 0
-    · exact ⟨⟨1, one_ne_zero⟩, by simp [B]⟩
-    · exact ⟨⟨y, hy⟩, le_refl (valuation E y)⟩
-  have hmono {d e : {d : E // d ≠ 0}} (h : valuation E d ≤ valuation E e) : B d ⊆ B e :=
-    fun y hy ↦ by
-      rw [mem_ofPred_eq] at hy ⊢
-      exact hy.trans h
-  obtain ⟨d, hd⟩ := hC.elim_directed_cover B hB hCB fun d e ↦
-    (le_total (valuation E d) (valuation E e)).elim (fun h ↦ ⟨e, hmono h, subset_rfl⟩)
-      fun h ↦ ⟨d, subset_rfl, hmono h⟩
-  exact ⟨d, d.property, fun y hy ↦ hd hy⟩
 
 namespace Representation
 
@@ -142,8 +121,8 @@ theorem apply_eq_one_of_forall_isOpen_normal_map [CompactSpace Γ] {j : Γ →* 
   by_cases hE : ∃ c : E, c ≠ 0 ∧ valuation E c < 1
   · -- a linear form is bounded on the span of the operators of `Γ`, hence zero on `ρ (j γ) - 1`
     refine sub_eq_zero.1 ((forall_dual_apply_eq_zero_iff E _).1 fun φ ↦ ?_)
-    obtain ⟨d, hd, hdφ⟩ := exists_ne_zero_forall_valuation_le
-      (isCompact_range ((IsModuleTopology.continuous_of_linearMap φ).comp hr))
+    obtain ⟨d, hd, hdφ⟩ := (isCompact_range
+      ((IsModuleTopology.continuous_of_linearMap φ).comp hr)).exists_ne_zero_forall_valuation_le
     have hbound (a) (ha : a ∈ span 𝒪[E] (range fun γ ↦ ρ (j γ))) :
         valuation E (φ a) ≤ valuation E d := by
       induction ha using span_induction with
@@ -167,13 +146,10 @@ theorem apply_eq_one_of_forall_isOpen_normal_map [CompactSpace Γ] {j : Γ →* 
     rw [← ha', map_mul]
     exact mul_lt_of_lt_one_left (pos_iff_ne_zero.2 ((valuation E).ne_zero_iff.2 ha0)) he1
   · -- the topology is discrete, so the kernel of `ρ ∘ j` is open
-    have : DiscreteTopology E := by
-      refine discreteTopology_of_isOpen_singleton_zero ?_
-      have h : ({0} : Set E) = {c | (valuation E).restrict c < 1} := by
-        ext c
-        have := not_exists.1 hE c
-        by_cases hc : c = 0 <;> simp_all [Valuation.restrict_lt_one_iff]
-      exact h ▸ Valuation.isOpen_ball 1
+    push Not at hE
+    have : DiscreteTopology E := (valuation E).discreteTopology_of_forall_map_eq_one fun x hx ↦
+      le_antisymm (by simpa [one_le_inv₀, pos_iff_ne_zero, hx] using hE x⁻¹ (inv_ne_zero hx))
+        (hE x hx)
     have : DiscreteTopology (End E V) := .of_continuous_injective
       (IsModuleTopology.continuous_of_linearMap (finBasis E (End E V)).equivFun.toLinearMap)
       (finBasis E (End E V)).equivFun.injective

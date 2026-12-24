@@ -7,9 +7,10 @@ module
 
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.RingTheory.AlgebraicIndependent.Defs
+import Mathlib.Algebra.Ring.Hom.InjSurj
 import Mathlib.LinearAlgebra.Eigenspace.Basic
-import TauCeti.FieldTheory.IsAlgClosed.Automorphism
 import TauCeti.RingTheory.AlgebraicIndependent.Basic
+import TauCeti.RingTheory.AlgebraicIndependent.TranscendenceBasis
 import TauCeti.RingTheory.TensorProduct.IsDomain
 
 /-!
@@ -26,21 +27,20 @@ eigenvalues, hence `R`-linearly independent by `Module.End.eigenvectors_linearIn
 `(yᵢ)` is algebraically independent over `R`
 (`AlgHom.algebraicIndependent_of_algHom_eigenvectors`).
 
-## Gluing automorphisms
+## Linear disjointness
 
-Let `A` and `B` be extensions of a field `k` in an algebraically closed field `Ω`. If the
-multiplication `A ⊗[k] B → Ω` is injective, then automorphisms of `A` and `B` over `k` have a common
-extension to `Ω` (`exists_algEquiv_of_injective_productMap`). When `k` is algebraically closed, the
-multiplication is injective as soon as some transcendence basis of `A` over `k` is algebraically
-independent over `B` (`IsTranscendenceBasis.injective_productMap_of_isAlgClosed`).
+Let `A` and `B` be extensions of an algebraically closed field `k` in a field `Ω`. The
+multiplication `A ⊗[k] B → Ω` is injective as soon as some transcendence basis of `A` over `k` is
+algebraically independent over `B` (`IsTranscendenceBasis.productMap_injective_of_isAlgClosed`). If
+`Ω` is algebraically closed, then automorphisms of `A` and `B` over `k` have a common extension to
+`Ω` (`TauCeti.exists_algEquiv_of_productMap_injective`).
 
 ## Main results
 
 * `AlgHom.algebraicIndependent_of_algHom_eigenvectors`: nonzero `σ`-eigenvectors whose eigenvalues
   have injective monomial products are algebraically independent over `R`.
-* `IsTranscendenceBasis.injective_productMap_of_isAlgClosed`: a criterion for linear disjointness
+* `IsTranscendenceBasis.productMap_injective_of_isAlgClosed`: a criterion for linear disjointness
   over an algebraically closed field.
-* `exists_algEquiv_of_injective_productMap`: automorphisms of linearly disjoint extensions glue.
 -/
 
 public section
@@ -70,12 +70,12 @@ theorem algebraicIndependent_of_algHom_eigenvectors [IsDomain A] [FaithfulSMul R
         ← Finsupp.prod_mul]
       exact Finsupp.prod_congr fun i _ ↦ by rw [map_pow, hσ, mul_pow, map_pow]
     · exact d.prod_ne_zero_iff.2 fun i _ ↦ pow_ne_zero _ (hy0 i)
-  exact algebraicIndependent_iff_linearIndependent_monomial.2 <|
+  exact TauCeti.algebraicIndependent_iff_linearIndependent_monomial.2 <|
     f.eigenvectors_linearIndependent' μ hu v heig
 
 end AlgHom
 
-section Gluing
+section LinearDisjoint
 
 open TensorProduct
 
@@ -85,7 +85,7 @@ variable {k A B Ω : Type*} [Field k] [Field A] [Field B] [Field Ω] [Algebra k 
 /-- Let `A` and `B` be extensions of an algebraically closed field `k` in a field `Ω`. If a
 transcendence basis of `A` over `k` is algebraically independent over `B`, then `A` and `B` are
 linearly disjoint over `k`: the multiplication `A ⊗[k] B → Ω` is injective. -/
-theorem IsTranscendenceBasis.injective_productMap_of_isAlgClosed {ι : Type*} [IsAlgClosed k]
+theorem IsTranscendenceBasis.productMap_injective_of_isAlgClosed {ι : Type*} [IsAlgClosed k]
     {x : ι → A} (hx : IsTranscendenceBasis k x)
     (hB : AlgebraicIndependent B fun i ↦ algebraMap A Ω (x i)) :
     Function.Injective (Algebra.TensorProduct.productMap (IsScalarTower.toAlgHom k A Ω)
@@ -101,10 +101,8 @@ theorem IsTranscendenceBasis.injective_productMap_of_isAlgClosed {ι : Type*} [I
     MvPolynomial.ringHom_ext (fun b ↦ by simp [g, μ]) fun i ↦ by simp [g, μ]
   have hA : Algebra.IsAlgebraic (MvPolynomial ι B) (A ⊗[k] B) := by
     let : Algebra (MvPolynomial ι k) A := (MvPolynomial.aeval (R := k) x).toAlgebra
-    have halg : Algebra.IsAlgebraic (MvPolynomial ι k) A := by
-      have := hx.isAlgebraic
-      exact .of_ringHom_of_comp_eq hx.1.aevalEquiv (RingHom.id A) hx.1.aevalEquiv.surjective
-        Function.injective_id (RingHom.ext fun P ↦ by simp [RingHom.algebraMap_toAlgebra])
+    have halg : Algebra.IsAlgebraic (MvPolynomial ι k) A :=
+      hx.isAlgebraic_mvPolynomial fun P ↦ by simp [RingHom.algebraMap_toAlgebra]
     refine ⟨fun z ↦ ?_⟩
     induction z with
     | add z w hz hw => exact hz.add hw
@@ -129,23 +127,4 @@ theorem IsTranscendenceBasis.injective_productMap_of_isAlgClosed {ι : Type*} [I
   rw [Ideal.under_def, RingHom.algebraMap_toAlgebra, RingHom.comap_ker, hμg]
   exact (RingHom.injective_iff_ker_eq_bot _).1 hB
 
-/-- **Gluing automorphisms.** Let `A` and `B` be extensions of a field `k` in an algebraically
-closed field `Ω` which are linearly disjoint over `k`. Then any two automorphisms of `A` and of `B`
-over `k` are the restrictions of one automorphism of `Ω`. -/
-theorem exists_algEquiv_of_injective_productMap [IsAlgClosed Ω]
-    (h : Function.Injective (Algebra.TensorProduct.productMap (IsScalarTower.toAlgHom k A Ω)
-      (IsScalarTower.toAlgHom k B Ω)))
-    (f : A ≃ₐ[k] A) (g : B ≃ₐ[k] B) :
-    ∃ σ : Ω ≃ₐ[k] Ω, (∀ a : A, σ (algebraMap A Ω a) = algebraMap A Ω (f a)) ∧
-      ∀ b : B, σ (algebraMap B Ω b) = algebraMap B Ω (g b) := by
-  set μ := Algebra.TensorProduct.productMap (IsScalarTower.toAlgHom k A Ω)
-      (IsScalarTower.toAlgHom k B Ω)
-  let : Algebra (A ⊗[k] B) Ω := μ.toRingHom.toAlgebra
-  have : IsScalarTower k (A ⊗[k] B) Ω := .of_algebraMap_eq fun c ↦ (μ.commutes c).symm
-  have : FaithfulSMul (A ⊗[k] B) Ω := (faithfulSMul_iff_algebraMap_injective _ _).2 h
-  obtain ⟨σ, hσ⟩ := (Algebra.TensorProduct.congr f g).exists_algEquiv_apply_algebraMap (Ω := Ω)
-  refine ⟨σ, fun a ↦ ?_, fun b ↦ ?_⟩
-  · simpa [RingHom.algebraMap_toAlgebra, μ] using hσ (a ⊗ₜ 1)
-  · simpa [RingHom.algebraMap_toAlgebra, μ] using hσ (1 ⊗ₜ b)
-
-end Gluing
+end LinearDisjoint
