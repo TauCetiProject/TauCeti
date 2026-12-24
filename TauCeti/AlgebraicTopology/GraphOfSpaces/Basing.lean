@@ -18,8 +18,10 @@ A basing of a graph of spaces `X` over a Serre graph `Γ` chooses a point `x_v` 
 space, a point `y_e` of every edge space and, for every dart `e`, a connecting path `β_e` in
 `X_{tgt e}` from `x_{tgt e}` to `ω_e(y_e)`. The fundamental groups of the pieces at these points,
 with the homomorphisms `c ↦ β_e · ω_e(c) · β_e⁻¹` induced by the attaching maps, form a pre-graph
-of groups `b.π₁Graph`. Its fundamental group is the fundamental group of the total space of `X`
-(the van Kampen theorem for graphs of spaces).
+of groups `b.π₁Graph`. When `Γ` is connected and every vertex and edge space is path connected,
+its fundamental group, taken with respect to a base vertex and a spanning tree of `Γ`, is the
+fundamental group of the total space of `X` (the van Kampen theorem for graphs of spaces, not
+proved here).
 
 Paths are concatenated left to right, while in Mathlib's fundamental group `p * q` runs `q`
 first, so the loop `γ · δ` is the element `δ * γ`.
@@ -106,18 +108,6 @@ vertex and edge groups are definitionally fundamental groups. -/
       (FundamentalGroup.map (X.ω e) (b.edgePoint (Γ.toGeomEdge e)) c) :=
   (rfl)
 
-/-- The base point of a vertex space, transported along an equality of vertices. -/
-theorem cast_vertexPoint {a a' : Γ.V} (h : a = a') :
-    Homeomorph.cast X.vertexSpace h (b.vertexPoint a) = b.vertexPoint a' := by
-  subst h
-  simp
-
-/-- The base point of an edge space, transported along an equality of geometric edges. -/
-theorem cast_edgePoint {y y' : Γ.GeomEdge} (h : y = y') :
-    Homeomorph.cast X.edgeSpace h (b.edgePoint y) = b.edgePoint y' := by
-  subst h
-  simp
-
 /-- The source attaching map of a dart sends the edge base point to the image of the edge base
 point under the terminal attaching map of the reversed dart. -/
 theorem α_edgePoint (e : Γ.E) :
@@ -125,14 +115,24 @@ theorem α_edgePoint (e : Γ.E) :
       Homeomorph.cast X.vertexSpace (Γ.tgt_rev e)
         (X.ω (Γ.rev e) (b.edgePoint (Γ.toGeomEdge (Γ.rev e)))) := by
   rw [X.α_apply, X.edgeCast_apply, ← Homeomorph.cast_apply X.edgeSpace (Γ.toGeomEdge_rev e).symm,
-    b.cast_edgePoint (Γ.toGeomEdge_rev e).symm, Homeomorph.cast_apply]
+    Homeomorph.cast_apply_pi X.edgeSpace b.edgePoint (Γ.toGeomEdge_rev e).symm,
+    Homeomorph.cast_apply]
 
 /-- The connecting path at the source end of a dart `e`: the connecting path `β_{rev e}` of the
 reversed dart, read as a path in `X_{src e}` from `x_{src e}` to `α_e(y_e)`. -/
 noncomputable def srcConnecting (e : Γ.E) :
     Path (b.vertexPoint (Γ.src e)) (X.α e (b.edgePoint (Γ.toGeomEdge e))) :=
   ((b.connecting (Γ.rev e)).map (Homeomorph.cast X.vertexSpace (Γ.tgt_rev e)).continuous).cast
-    (b.cast_vertexPoint (Γ.tgt_rev e)).symm (b.α_edgePoint e)
+    (Homeomorph.cast_apply_pi X.vertexSpace b.vertexPoint (Γ.tgt_rev e)).symm (b.α_edgePoint e)
+
+/-- The connecting path at the source end of `e` is `β_{rev e}` mapped by the cast
+`X_{tgt (rev e)} ≃ₜ X_{src e}`, with its endpoints recast. -/
+theorem srcConnecting_def (e : Γ.E) :
+    b.srcConnecting e =
+      ((b.connecting (Γ.rev e)).map (Homeomorph.cast X.vertexSpace (Γ.tgt_rev e)).continuous).cast
+        (Homeomorph.cast_apply_pi X.vertexSpace b.vertexPoint (Γ.tgt_rev e)).symm
+        (b.α_edgePoint e) :=
+  (rfl)
 
 /-- **The source boundary map of the pre-graph of groups of a basing.** The homomorphism `α_e`
 of `b.π₁Graph` is `c ↦ β_{rev e} · α_e(c) · β_{rev e}⁻¹`, where `β_{rev e}` is the connecting
@@ -158,8 +158,8 @@ path at the source end of `e`. -/
         (Homeomorph.cast X.edgeSpace (Γ.toGeomEdge_rev e).symm).toContinuousMap = X.α e := by
     ext p
     simp [X.α_apply, X.edgeCast_apply, Homeomorph.cast_apply]
-  rw [← mapOfEq_rfl (X.ω _), mapOfEq_comp, mapOfEq_comp, ← mapOfEq_rfl (X.α e),
-    mapOfEq_congr hα _ rfl, srcConnecting, ← Path.map_symm, ← Path.cast_symm]
+  rw [← mapOfEq_rfl (X.ω _), mapOfEq_comp, mapOfEq_mapOfEq_eq_mapOfEq hα _ _ rfl, mapOfEq_rfl,
+    srcConnecting_def, ← Path.map_symm, ← Path.cast_symm]
   -- The two sides differ only in the coercions `⇑h.toContinuousMap` and `⇑h` of the same
   -- homeomorphism `h`, which agree by definition.
   rfl
@@ -176,6 +176,12 @@ noncomputable def twistLoop (e : Γ.E) :
     Path (b'.vertexPoint (Γ.tgt e)) (b'.vertexPoint (Γ.tgt e)) :=
   (b'.connecting e).trans (((η _).map (X.ω e).continuous).symm.trans
     ((b.connecting e).symm.trans (δ _)))
+
+/-- The twisting loop of `e` is `β'_e · ω_e(η_e)⁻¹ · β_e⁻¹ · δ_{tgt e}`. -/
+theorem twistLoop_def (e : Γ.E) :
+    b.twistLoop b' δ η e = (b'.connecting e).trans (((η _).map (X.ω e).continuous).symm.trans
+      ((b.connecting e).symm.trans (δ _))) :=
+  (rfl)
 
 /-- **Change of basing.** Two basings `b`, `b'` joined by paths `δ_v` in the vertex spaces and
 `η_y` in the edge spaces give a twisted isomorphism from `b.π₁Graph` to `b'.π₁Graph`: its
@@ -196,10 +202,10 @@ noncomputable def twistedIso : b.π₁Graph.TwistedIso b'.π₁Graph where
           (b.twistLoop b' δ η e)) := by
       refine Path.Homotopic.Quotient.exact ?_
       open Path.Homotopic.Quotient in
-      simp only [twistLoop, mk_trans, mk_symm, trans_assoc]
+      simp only [twistLoop_def, mk_trans, mk_symm, trans_assoc]
       rw [← trans_assoc (Path.Homotopic.Quotient.mk (b'.connecting e)).symm, symm_trans,
         refl_trans, ← trans_assoc, trans_symm, refl_trans]
-    rw [fundamentalGroupMulEquivOfPath_congr h]
+    rw [h.fundamentalGroupMulEquivOfPath_eq]
 
 @[simp] theorem twistedIso_vertexEquiv (a : Γ.V) :
     (b.twistedIso b' δ η).vertexEquiv a = fundamentalGroupMulEquivOfPath (δ a) :=
@@ -224,7 +230,7 @@ theorem twistedIso_twist_eq_one {e : Γ.E}
   refine congrArg CategoryTheory.End.of ?_
   -- `(δ⁻¹ · β · ω_e(η)) · ω_e(η)⁻¹ · β⁻¹ · δ` cancels to the constant loop.
   open Path.Homotopic.Quotient in
-  simp only [twistLoop, mk_trans, mk_symm, ← Path.Homotopic.Quotient.eq.mpr h, trans_assoc]
+  simp only [twistLoop_def, mk_trans, mk_symm, ← Path.Homotopic.Quotient.eq.mpr h, trans_assoc]
   open Path.Homotopic.Quotient in
   rw [← trans_assoc (Path.Homotopic.Quotient.mk ((η _).map (X.ω e).continuous)), trans_symm,
     refl_trans, ← trans_assoc (Path.Homotopic.Quotient.mk (b.connecting e)), trans_symm,
@@ -233,36 +239,29 @@ theorem twistedIso_twist_eq_one {e : Γ.E}
 /-- **Change of basing without twisting.** If the connecting paths of `b'` are, up to homotopy,
 those of `b` moved along `δ` and `η` (`β'_e ≃ δ_{tgt e}⁻¹ · β_e · ω_e(η_e)` for every dart), the
 basepoint changes along `δ` and `η` form an isomorphism of pre-graphs of groups from `b.π₁Graph`
-to `b'.π₁Graph`. -/
+to `b'.π₁Graph`: the twisted isomorphism `b.twistedIso b' δ η`, whose twisting elements are then
+trivial. -/
 noncomputable def iso
     (h : ∀ e, ((δ _).symm.trans ((b.connecting e).trans ((η _).map (X.ω e).continuous))).Homotopic
       (b'.connecting e)) :
-    b.π₁Graph.Iso b'.π₁Graph where
-  vertexEquiv a := fundamentalGroupMulEquivOfPath (δ a)
-  edgeEquiv y := fundamentalGroupMulEquivOfPath (η y)
-  vertexEquiv_ω e c := by
-    have hω := (b.twistedIso b' δ η).vertexEquiv_ω e c
-    rw [b.twistedIso_twist_eq_one b' δ η (h e), one_mul, inv_one, mul_one] at hω
-    exact hω
+    b.π₁Graph.Iso b'.π₁Graph :=
+  (b.twistedIso b' δ η).toIso fun e => b.twistedIso_twist_eq_one b' δ η (h e)
 
 variable (h : ∀ e, ((δ _).symm.trans ((b.connecting e).trans
   ((η _).map (X.ω e).continuous))).Homotopic (b'.connecting e))
 
 @[simp] theorem iso_vertexEquiv (a : Γ.V) :
-    (b.iso b' δ η h).vertexEquiv a = fundamentalGroupMulEquivOfPath (δ a) :=
-  (rfl)
+    (b.iso b' δ η h).vertexEquiv a = fundamentalGroupMulEquivOfPath (δ a) := by
+  rw [iso, PreGraphOfGroups.TwistedIso.toIso_vertexEquiv, twistedIso_vertexEquiv]
 
 @[simp] theorem iso_edgeEquiv (y : Γ.GeomEdge) :
-    (b.iso b' δ η h).edgeEquiv y = fundamentalGroupMulEquivOfPath (η y) :=
-  (rfl)
+    (b.iso b' δ η h).edgeEquiv y = fundamentalGroupMulEquivOfPath (η y) := by
+  rw [iso, PreGraphOfGroups.TwistedIso.toIso_edgeEquiv, twistedIso_edgeEquiv]
 
 /-- The isomorphism of a change of basing without twisting is the twisted isomorphism of the
 change of basing. -/
-theorem iso_toTwistedIso : (b.iso b' δ η h).toTwistedIso = b.twistedIso b' δ η := by
-  ext e
-  · simp
-  · simp
-  · rw [PreGraphOfGroups.Iso.toTwistedIso_twist, b.twistedIso_twist_eq_one b' δ η (h e)]
+theorem iso_toTwistedIso : (b.iso b' δ η h).toTwistedIso = b.twistedIso b' δ η :=
+  PreGraphOfGroups.TwistedIso.toIso_toTwistedIso _ _
 
 end Basing
 
@@ -272,7 +271,7 @@ variable {X} {Y : GraphOfSpaces.{u, v, w', x'} Γ} {Z : GraphOfSpaces.{u, v, w''
 
 /-- A morphism of based graphs of spaces: a morphism of graphs of spaces sending base points to
 base points and connecting paths to connecting paths up to homotopy. -/
-structure BasedHom (b : X.Basing) (b' : Y.Basing) extends Hom X Y where
+@[ext] structure BasedHom (b : X.Basing) (b' : Y.Basing) extends Hom X Y where
   /-- The vertex maps preserve the vertex base points. -/
   vertexMap_vertexPoint (a : Γ.V) : vertexMap a (b.vertexPoint a) = b'.vertexPoint a
   /-- The edge maps preserve the edge base points. -/
@@ -299,10 +298,9 @@ noncomputable def π₁GraphHom (f : BasedHom b b') :
       rw [f.map_ω, f.edgeMap_edgePoint]
     rw [Basing.π₁Graph_ω_apply, Basing.π₁Graph_ω_apply,
       mapOfEq_fundamentalGroupMulEquivOfPath _ hx₀, ← mapOfEq_rfl (X.ω e), ← mapOfEq_rfl (Y.ω e),
-      mapOfEq_comp, mapOfEq_comp]
-    exact (DFunLike.congr_fun (fundamentalGroupMulEquivOfPath_congr
-      (f.connecting_homotopic e).symm₂) _).trans
-        (congrArg _ (mapOfEq_congr (ContinuousMap.ext (f.map_ω e)) _ _ c))
+      mapOfEq_mapOfEq_eq_mapOfEq_mapOfEq (ContinuousMap.ext (f.map_ω e)) _ _ _ _ c,
+      ← Path.map_symm, Path.cast_symm,
+      (f.connecting_homotopic e).symm₂.fundamentalGroupMulEquivOfPath_eq]
 
 @[simp] theorem π₁GraphHom_vertexHom (f : BasedHom b b') (a : Γ.V) :
     f.π₁GraphHom.vertexHom a = mapOfEq (f.vertexMap a) (f.vertexMap_vertexPoint a) :=
@@ -332,6 +330,19 @@ def comp (g : BasedHom b' b'') (f : BasedHom b b') : BasedHom b b'' :=
 @[simp] theorem comp_toHom (g : BasedHom b' b'') (f : BasedHom b b') :
     (g.comp f).toHom = g.toHom.comp f.toHom := (rfl)
 
+/-- The identity is a left unit for composition of based morphisms. -/
+@[simp] theorem id_comp (f : BasedHom b b') : (BasedHom.id b').comp f = f := by
+  ext <;> simp
+
+/-- The identity is a right unit for composition of based morphisms. -/
+@[simp] theorem comp_id (f : BasedHom b b') : f.comp (BasedHom.id b) = f := by
+  ext <;> simp
+
+/-- Composition of based morphisms is associative. -/
+theorem comp_assoc {W : GraphOfSpaces Γ} {b''' : W.Basing} (h : BasedHom b'' b''')
+    (g : BasedHom b' b'') (f : BasedHom b b') : (h.comp g).comp f = h.comp (g.comp f) := by
+  ext <;> simp
+
 /-- The identity of a based graph of spaces induces the identity of its pre-graph of groups. -/
 @[simp] theorem π₁GraphHom_id : (BasedHom.id b).π₁GraphHom = PreGraphOfGroups.Hom.id _ := by
   ext a g
@@ -346,11 +357,11 @@ morphisms. -/
     (g.comp f).π₁GraphHom = g.π₁GraphHom.comp f.π₁GraphHom := by
   ext a p
   · rw [PreGraphOfGroups.Hom.comp_vertexHom, MonoidHom.comp_apply, π₁GraphHom_vertexHom,
-      π₁GraphHom_vertexHom, π₁GraphHom_vertexHom, mapOfEq_comp]
-    exact mapOfEq_congr (by simp) _ _ p
+      π₁GraphHom_vertexHom, π₁GraphHom_vertexHom]
+    exact (mapOfEq_mapOfEq_eq_mapOfEq (by simp) _ _ _ p).symm
   · rw [PreGraphOfGroups.Hom.comp_edgeHom, MonoidHom.comp_apply, π₁GraphHom_edgeHom,
-      π₁GraphHom_edgeHom, π₁GraphHom_edgeHom, mapOfEq_comp]
-    exact mapOfEq_congr (by simp) _ _ p
+      π₁GraphHom_edgeHom, π₁GraphHom_edgeHom]
+    exact (mapOfEq_mapOfEq_eq_mapOfEq (by simp) _ _ _ p).symm
 
 end BasedHom
 

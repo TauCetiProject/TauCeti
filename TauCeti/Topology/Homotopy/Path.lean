@@ -1339,6 +1339,14 @@ theorem cast_map_comp {X Y Z : Type*} [TopologicalSpace X] [TopologicalSpace Y]
     (hk₁ : z₁ = k x₁) :
     ((γ.map k.continuous).cast hk₀ hk₁).Homotopic γ'' := by
   subst hk hf₀ hf₁ hg₀ hg₁
+  rw [Path.cast_rfl_rfl] at hf hg
+  -- Mapping along `g ∘ f` is mapping along `f` and then along `g`.
+  have hmap : (γ.map (g.comp f).continuous).cast hk₀ hk₁ =
+      (γ.map f.continuous).map g.continuous := by
+    rw [Path.map_map]
+    ext t
+    simp
+  rw [hmap]
   exact (hf.map g).trans hg
 
 end Path.Homotopic
