@@ -103,45 +103,6 @@ theorem _root_.TauCeti.preimage_singleton_zeroSection_subset_of_frame (φ : C(W,
 
 attribute [local instance] MonoidalPreadditive.monoidalLinearInt
 
-/-- The cross product of `a ∈ Hᵖ(W, W ∖ {0})` with `g ∈ H²(ℂ, ℂ ∖ {0})` is the relative cup product
-of the pull-back of `a` with the class of the pair `(W × ℂ, W × (ℂ ∖ {0}))` pulled back from `g`. -/
-private theorem singularRelativeCupPullback_fst_prodThomPairSnd [T1Space W] {p : ℕ}
-    (a : (TopPair.ofSubset (X := TopCat.of W) ({0}ᶜ : Set W)).singularCohomology
-      (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ (ModuleCat.of ℤ (ULift.{0} ℤ)) p)
-    (g : (TopPair.ofSubset (X := TopCat.of ℂ) ({0}ᶜ : Set ℂ)).singularCohomology
-      (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ (ModuleCat.of ℤ (ULift.{0} ℤ)) 2)
-    (hZ : ({0}ᶜ : Set (W × ℂ)) ⊆ (TopCat.ofHom (ContinuousMap.fst : C(W × ℂ, W))) ⁻¹' {0}ᶜ ∪
-      (𝟙 (TopCat.of (W × ℂ))) ⁻¹' {q : W × ℂ | q.2 ≠ 0}) :
-    TopCat.singularRelativeCupPullback ℤ (ModuleCat.uliftTensorSelfIso ℤ).inv
-        (ModuleCat.uliftTensorSelfIso ℤ).hom (TopCat.ofHom (ContinuousMap.fst : C(W × ℂ, W)))
-        (𝟙 (TopCat.of (W × ℂ))) isOpen_compl_singleton
-        (isOpen_ne_fun continuous_snd continuous_const) hZ p 2 (p + 2) rfl a
-        (TopPair.singularCohomologyMap (prodThomPairSnd W ℂ) 2 g) =
-      complZeroPairCross ℤ W ℂ (ModuleCat.uliftTensorSelfIso ℤ).inv
-        (ModuleCat.uliftTensorSelfIso ℤ).hom p 2 (p + 2) rfl a g := by
-  have hsndm : MapsTo (TopCat.ofHom (ContinuousMap.snd : C(W × ℂ, ℂ))) {q : W × ℂ | q.2 ≠ 0}
-      ({0}ᶜ : Set ℂ) := fun _ hq ↦ hq
-  have hsnd : prodThomPairSnd W ℂ = TopPair.ofSubsetMap
-      (TopCat.ofHom (ContinuousMap.snd : C(W × ℂ, ℂ))) hsndm :=
-    TopPair.hom_ext_of_fst _ (TopCat.ext fun q ↦ by
-      rw [prodThomPairSnd_fst_apply, TopPair.ofSubsetMap_fst_apply]
-      rfl)
-  have hid : MapsTo (𝟙 (TopCat.of W)) ({0}ᶜ : Set W) ({0}ᶜ) := fun _ h ↦ h
-  have e (a' : (TopPair.ofSubset (X := TopCat.of W) ({0}ᶜ : Set W)).singularCohomology
-      (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ (ModuleCat.of ℤ (ULift.{0} ℤ)) p) :
-      TopPair.singularCohomologyMap (TopPair.ofSubsetMap (𝟙 (TopCat.of W)) hid) p a' = a' := by
-    rw [TopPair.ofSubsetMap_id, TopPair.singularCohomologyMap_id]
-    rfl
-  conv_lhs => rw [← e a, hsnd]
-  rw [TopCat.singularRelativeCupPullback_singularCohomologyMap ℤ
-    (f₁ := TopCat.ofHom (ContinuousMap.fst : C(W × ℂ, W))) (f₂ := 𝟙 (TopCat.of (W × ℂ)))
-    (g₁ := 𝟙 (TopCat.of W)) (g₂ := TopCat.ofHom (ContinuousMap.snd : C(W × ℂ, ℂ)))
-    (hA₁ := isOpen_compl_singleton) (hA₂ := isOpen_compl_singleton)
-    (hg₁ := hid) (hg₂ := hsndm) (hZ := hZ) (hZ' := compl_zero_prod_subset W ℂ)]
-  rw [complZeroPairCross_def]
-  -- The two sides differ by `pr₁ ≫ 𝟙 = pr₁` in the first map of the cross product.
-  rfl
-
 /-- **The relative cup product with the Thom class, pulled back along a frame.** Let `o` orient the
 plane bundle `E`, let `φ : W → B`, from a connected space with a point `0`, send only `0` to `b`,
 and let `Ψ w : ℂ ≃ E_(φ w)` be a continuous frame along `φ` carrying the complex orientation of `ℂ`
@@ -215,7 +176,7 @@ theorem singularCohomologyMap_frame_singularRelativeCupPullback_thomClass
     (A₂' := {q : W × ℂ | q.2 ≠ 0}) (hA₁' := isOpen_compl_singleton)
     (hA₂' := isOpen_ne_fun continuous_snd continuous_const) (hg₁ := hφm)
     (hg₂ := fun q hq ↦ mem_zeroSectionCompl.2 ((Ψ q.1).map_ne_zero_iff.2 hq)) (hZ := hZ₂), hu]
-  exact singularRelativeCupPullback_fst_prodThomPairSnd _ _ hZ₂
+  exact singularRelativeCupPullback_fst_prodThomPairSnd ℤ W ℂ _ _ p 2 (p + 2) rfl _ _
 
 end Frame
 
