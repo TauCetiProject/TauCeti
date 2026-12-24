@@ -169,6 +169,12 @@ theorem hermitianSum_externalTensor_sectionUncutExternalProductCotangentSymbol_a
           (HermitianSum.toProd p
             ((Φ₀.externalTensor Ψ₀).hermitianSum (Φ₁.externalTensor Ψ₁) g p w))) := by
   refine hermitianSum_externalTensor_apply_toProd_symm Φ₀ Φ₁ Ψ₀ Ψ₁ g p (fun v ↦ ?_) w
+  -- The general lemma is stated for diffeomorphisms `h₁`, `h₂` of the factors. For
+  -- `h₁ = Diffeomorph.constSmul _ ∞ g.1` and `h₂ = Diffeomorph.constSmul _ ∞ g.2`, by definition
+  -- `h₁.symm x` is `g.1⁻¹ • x`, `h₂.symm y` is `g.2⁻¹ • y`, and `h₁.prodCongrProdEuclidean h₂` and
+  -- its inverse are the maps `g • ·` and `g⁻¹ • ·` of `M₁ × M₂`, so that the two `mfderiv`s agree.
+  -- This relies on the exposed bodies of `Diffeomorph.constSmul` and
+  -- `Diffeomorph.prodCongrProdEuclidean`.
   exact prodMap_sectionUncutExternalProductCotangentSymbol_adjoint_prodMap_prodCongrProdEuclidean
     (V₀ := V₀) (V₁ := V₁) (W₀ := W₀) (W₁ := W₁) (a := a) (b := b)
     (Diffeomorph.constSmul 𝓘(ℝ, CoordinateSpace n₁) ∞ g.1)
@@ -223,6 +229,10 @@ theorem hermitianSum_externalTensor_sectionExternalProductCotangentSymbol_adjoin
           (HermitianSum.toProd p
             ((Φ₀.externalTensor Ψ₀).hermitianSum (Φ₁.externalTensor Ψ₁) g p w))) := by
   refine hermitianSum_externalTensor_apply_toProd_symm Φ₀ Φ₁ Ψ₀ Ψ₁ g p (fun v ↦ ?_) w
+  -- As for the uncut product, the diffeomorphisms `Diffeomorph.constSmul _ ∞ g.1` and
+  -- `Diffeomorph.constSmul _ ∞ g.2`, their inverses and their `prodCongrProdEuclidean` reduce to
+  -- the actions of `g.1`, `g.2`, their inverses and `g`, since the bodies of these definitions are
+  -- exposed.
   exact prodMap_sectionExternalProductCotangentSymbol_adjoint_prodMap_prodCongrProdEuclidean
     (V₀ := V₀) (V₁ := V₁) (W₀ := W₀) (W₁ := W₁) χ q₁ q₂ a b
     (Diffeomorph.constSmul 𝓘(ℝ, CoordinateSpace n₁) ∞ g.1)

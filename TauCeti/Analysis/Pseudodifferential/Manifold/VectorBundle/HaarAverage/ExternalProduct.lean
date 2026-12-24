@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.HaarAverage.Invariant
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.PrincipalSymbol.ExternalProduct.Basic
-public import TauCeti.Geometry.Manifold.VectorBundle.EuclideanProd
 public import TauCeti.Geometry.Manifold.VectorBundle.ExternalTensor.IsometricAction
 public import TauCeti.Topology.VectorBundle.IsometricAction.Prod
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.PrincipalSymbol.ExternalProduct.RestrictScalars

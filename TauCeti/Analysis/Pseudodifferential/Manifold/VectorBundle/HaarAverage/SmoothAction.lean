@@ -81,6 +81,10 @@ theorem exists_sectionClassicalPrincipalSymbol_eq_and_apply_eq_of_isContMDiff
   have : ContMDiffConstSMul 𝓘(ℝ, CoordinateSpace n) ∞ G M := ContMDiffSMul.contMDiffConstSMul IG
   -- Move smooth sections of `E` by `g⁻¹`.
   choose σ hσ using fun g u ↦ hΦ.exists_contMDiffSection_apply_eq g⁻¹ u
+  -- The averaging theorem is stated for a homomorphism `ρ` to the diffeomorphism group. For
+  -- `ρ = Diffeomorph.smulMonoidHom _ ∞ G M`, by definition `ρ g` is the map `g • ·` and
+  -- `(ρ g).symm x` is `g⁻¹ • x`, so the hypotheses on the action of `G` have the form it asks for.
+  -- This relies on the exposed bodies of `Diffeomorph.smulMonoidHom` and `Diffeomorph.constSmul`.
   exact exists_sectionClassicalPrincipalSymbol_eq_and_apply_eq (IG := IG)
     (ρ := Diffeomorph.smulMonoidHom 𝓘(ℝ, CoordinateSpace n) ∞ G M)
     (Φ := fun g x ↦ (Ψ g x).toContinuousLinearMap)

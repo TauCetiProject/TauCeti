@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Algebra.SMul.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Prod
 public import TauCeti.Topology.VectorBundle.IsometricAction.HermitianSum
+import TauCeti.Geometry.Manifold.ContMDiff.FiniteDimension
 
 /-!
 # Smooth isometric actions on vector bundles
@@ -137,37 +138,27 @@ theorem IsContMDiff.contMDiff_apply_section [IsScalarTower ℝ 𝕜 F] [FiniteDi
   have hw : ContMDiffAt (IG.prod I) 𝓘(ℝ, F) n w q₀ :=
     (contMDiffAt_totalSpace_iff.1 ((hs _).comp q₀ (hsmul q₀))).2
   have : FiniteDimensional ℝ F := FiniteDimensional.trans ℝ 𝕜 F
-  let b := Module.finBasis ℝ F
   have hU : {p : G × M | p.2 ∈ t'.baseSet ∧ p.1⁻¹ • p.2 ∈ t.baseSet} ∈ nhds q₀ :=
     ((t'.open_baseSet.preimage continuous_snd).inter
       (t.open_baseSet.preimage hsmul.continuous)).mem_nhds
         ⟨mem_baseSet_trivializationAt F E _, mem_baseSet_trivializationAt F E _⟩
-  -- Expand the coordinates in a real basis, on whose vectors the chart expressions are smooth.
-  have key : ContMDiffAt (IG.prod I) 𝓘(ℝ, F) n (fun p : G × M ↦ ∑ i, b.equivFunL (w p) i •
-      t'.continuousLinearMapAt 𝕜 p.2 (Φ p.1 p.2 (t.symmL 𝕜 (p.1⁻¹ • p.2) (b i)))) q₀ := by
-    refine ContMDiffAt.sum fun i _ ↦ ?_
-    have hc : ContMDiffAt (IG.prod I) 𝓘(ℝ) n (fun p ↦ b.equivFunL (w p) i) q₀ :=
-      ((ContinuousLinearMap.proj i).comp
-        b.equivFunL.toContinuousLinearMap).contMDiff.contMDiffAt.comp q₀ hw
-    exact hc.smul ((h t t' (b i)).contMDiffAt hU)
-  refine key.congr_of_eventuallyEq ?_
+  -- The chart expressions of the fibre maps, as real-linear maps, depend smoothly on `(g, x)`
+  -- because their values at each fixed vector do.
+  let X : G × M → F →L[ℝ] F := fun p ↦ (t'.continuousLinearMapAt 𝕜 p.2 ∘L
+    (Φ p.1 p.2).toContinuousLinearMap ∘L t.symmL 𝕜 (p.1⁻¹ • p.2)).restrictScalars ℝ
+  have hXv (p : G × M) (v : F) :
+      X p v = t'.continuousLinearMapAt 𝕜 p.2 (Φ p.1 p.2 (t.symmL 𝕜 (p.1⁻¹ • p.2) v)) := by
+    simp only [X, ContinuousLinearMap.coe_restrictScalars', ContinuousLinearMap.comp_apply,
+      LinearIsometry.coe_toContinuousLinearMap]
+  have hX : ContMDiffAt (IG.prod I) 𝓘(ℝ, F →L[ℝ] F) n X q₀ :=
+    contMDiffAt_clm_apply.2 fun v ↦ by simpa only [hXv] using (h t t' v).contMDiffAt hU
+  refine (hX.clm_apply hw).congr_of_eventuallyEq ?_
   filter_upwards [hU] with p hp
   -- In the chart `t'`, the moved section is the chart expression of the action applied to `w p`.
   have hsw : s (p.1⁻¹ • p.2) = t.symmL 𝕜 (p.1⁻¹ • p.2) (w p) := by
     rw [t.symmL_apply hp.2]
     exact (t.symm_apply_apply_mk hp.2 _).symm
-  rw [← t'.continuousLinearMapAt_apply_of_mem 𝕜 hp.1, hsw]
-  -- That chart expression is `𝕜`-linear, hence real-linear, in the coordinates.
-  let L : F →ₗ[𝕜] F := (t'.continuousLinearMapAt 𝕜 p.2 ∘L (Φ p.1 p.2).toContinuousLinearMap ∘L
-    t.symmL 𝕜 (p.1⁻¹ • p.2)).toLinearMap
-  have hL (v : F) :
-      t'.continuousLinearMapAt 𝕜 p.2 (Φ p.1 p.2 (t.symmL 𝕜 (p.1⁻¹ • p.2) v)) = L v := by
-    simp only [L, ContinuousLinearMap.coe_coe, ContinuousLinearMap.comp_apply,
-      LinearIsometry.coe_toContinuousLinearMap]
-  -- Read both sides through `L`, and the coordinates through `b.equivFun`.
-  simp only [hL, Module.Basis.equivFunL_apply]
-  calc L (w p) = L (∑ i, b.equivFun (w p) i • b i) := by rw [b.sum_equivFun]
-    _ = ∑ i, b.equivFun (w p) i • L (b i) := by simp only [map_sum, L.map_smul_of_tower]
+  rw [← t'.continuousLinearMapAt_apply_of_mem 𝕜 hp.1, hsw, hXv]
 
 /-- A `C^n` isometric action moves continuous sections continuously: for a continuous section `s`,
 the moved section `(g, x) ↦ Φ g x (s (g⁻¹ • x))` is jointly continuous. -/

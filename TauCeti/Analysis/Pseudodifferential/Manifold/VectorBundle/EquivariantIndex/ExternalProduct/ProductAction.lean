@@ -210,6 +210,9 @@ theorem exists_sectionClassicalPrincipalSymbol_eq_and_apply_eq_hermitianSum_exte
         ∀ p, R v p =
           (Φ₁.externalTensor Ψ₀).hermitianSum (Φ₀.externalTensor Ψ₁) g p (R u (g⁻¹ • p)) := by
   -- The symbol, read on the fibres of the orthogonal sums, is smooth and homogeneous.
+  -- `HermitianSum ℂ E₁ E₂` is a copy of `E₁ ×ᵇ E₂` with the same trivializations, and
+  -- `HermitianSum.toProd` is the identity of a fibre, so this is, by definition, the statement for
+  -- the symbol between the direct sums `×ᵇ`.
   have hs : (fun (p : M₁ × M₂) ζ ↦ (HermitianSum.toProd p).symm.toLinearMap ∘ₗ
       sectionExternalProductCotangentSymbol χ q₁ q₂ a (sectionSymbolAdjoint V₀ V₁ a) b
         (sectionSymbolAdjoint W₀ W₁ b) p ζ ∘ₗ (HermitianSum.toProd p).toLinearMap) ∈
