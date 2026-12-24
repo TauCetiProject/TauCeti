@@ -21,7 +21,7 @@ conjugation. Let `f = x t_λ y` be the dominant normal form of `f ∈ N ⋊ W`
 (`RootPairing.Base.finiteFactor`). It appears in the virtual dimension of the affine
 Deligne–Lusztig varieties of `f`, and it is the finite part of a `σ`-conjugate of `f`: the
 `σ`-conjugate of `f` by `σ⁻¹(y)⁻¹` is `η_σ(f) t_λ`
-(`RootPairing.Base.exists_inv_mul_mul_conjWeylGroup_eq_finiteFactor_mul`).
+(`RootPairing.Base.conjWeylGroup_normalFormRight_mul_mul_inv`).
 
 This `σ`-conjugation does not decrease the length, and it preserves the length exactly when
 `ℓ(η_σ(f)) + ℓ(y) = ℓ(x)`
@@ -36,7 +36,7 @@ the finite factor is `x`, and whenever `x` is the longest element of `W`.
 
 * `RootPairing.Base.IsMinimalInFiniteCoset.finiteFactor_eq`: the finite factor computed from any
   factorization `x t_λ y` with `t_λ y` of minimal length in `W t_λ y`.
-* `RootPairing.Base.exists_inv_mul_mul_conjWeylGroup_eq_finiteFactor_mul`: `f` is `σ`-conjugate
+* `RootPairing.Base.conjWeylGroup_normalFormRight_mul_mul_inv`: `f` is `σ`-conjugate
   under `W` to `η_σ(f) t_λ`.
 * `RootPairing.Base.iwahoriWeylLength_le_iwahoriWeylLength_finiteFactor_mul` and
   `RootPairing.Base.iwahoriWeylLength_finiteFactor_mul_eq_iff`: the comparison of the lengths.
@@ -115,21 +115,17 @@ theorem finiteFactor_weylGroupToExtendedAffine (w : P.weylGroup) :
     b.finiteFactor σ (P.weylGroupToExtendedAffine w) = w := by
   simp [finiteFactor_def]
 
-/-- **`f` is `σ`-conjugate under `W` to `η_σ(f) t_λ`**, where `λ` is the cocharacter of its normal
-form. The conjugating element is `u = σ⁻¹(y)⁻¹`, and the action of `σ` on `W` is the restriction of
-its conjugation action on `N ⋊ W` (`RootPairing.weylGroupToExtendedAffine_conjWeylGroup`). -/
-theorem exists_inv_mul_mul_conjWeylGroup_eq_finiteFactor_mul (f : P.extendedAffineWeylGroup) :
-    ∃ u : P.weylGroup, (P.weylGroupToExtendedAffine u)⁻¹ * f *
-        P.weylGroupToExtendedAffine (b.conjWeylGroup σ u) =
+/-- **`f` is `σ`-conjugate under `W` to `η_σ(f) t_λ`**, where `f = x t_λ y` is its normal form:
+`σ⁻¹(y) f y⁻¹ = η_σ(f) t_λ`. The left side is `u⁻¹ f σ(u)` for `u = σ⁻¹(y)⁻¹`, and the action of `σ`
+on `W` is the restriction of its conjugation action on `N ⋊ W`
+(`RootPairing.weylGroupToExtendedAffine_conjWeylGroup`). -/
+theorem conjWeylGroup_normalFormRight_mul_mul_inv (f : P.extendedAffineWeylGroup) :
+    P.weylGroupToExtendedAffine (b.conjWeylGroup σ⁻¹ (b.normalFormRight f)) * f *
+        (P.weylGroupToExtendedAffine (b.normalFormRight f))⁻¹ =
       P.weylGroupToExtendedAffine (b.finiteFactor σ f) *
         P.cocharacterTranslation (.ofAdd (b.normalFormCocharacter f)) := by
-  refine ⟨(b.conjWeylGroup σ⁻¹ (b.normalFormRight f))⁻¹, ?_⟩
-  have hσ : b.conjWeylGroup σ (b.conjWeylGroup σ⁻¹ (b.normalFormRight f)) =
-      b.normalFormRight f := by
-    rw [← MulAut.mul_apply, ← map_mul, mul_inv_cancel, map_one, MulAut.one_apply]
-  rw [map_inv (b.conjWeylGroup σ), hσ, map_inv P.weylGroupToExtendedAffine,
-    map_inv P.weylGroupToExtendedAffine, inv_inv, mul_inv_eq_iff_eq_mul, finiteFactor_def, map_mul,
-    mul_assoc, mul_assoc, normalFormLeft_mul_cocharacterTranslation_mul_normalFormRight]
+  rw [mul_inv_eq_iff_eq_mul, finiteFactor_def, map_mul, mul_assoc, mul_assoc,
+    normalFormLeft_mul_cocharacterTranslation_mul_normalFormRight]
 
 /-! ### Lengths -/
 

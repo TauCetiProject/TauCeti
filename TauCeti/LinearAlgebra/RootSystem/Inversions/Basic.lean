@@ -209,8 +209,7 @@ theorem neg_weylGroupToPerm_mem_inversions_inv_iff (i : ι) :
 
 open scoped symmDiff in
 /-- **The inversion count of a quotient**: `v w⁻¹` has as many inversions as there are positive
-roots inverted by exactly one of `v` and `w`. The bijection sends a positive root `α` to whichever
-of `w α` and `-w α` is positive. -/
+roots inverted by exactly one of `v` and `w`. -/
 theorem ncard_inversions_mul_inv (v w : P.weylGroup) :
     (inversions P b (v * w⁻¹)).ncard = (inversions P b v ∆ inversions P b w).ncard := by
   classical
@@ -221,7 +220,7 @@ theorem ncard_inversions_mul_inv (v w : P.weylGroup) :
   have hv (i : ι) : P.weylGroupToPerm (v * w⁻¹) (P.weylGroupToPerm w i) =
       P.weylGroupToPerm v i := by
     rw [← Equiv.Perm.mul_apply, ← map_mul, inv_mul_cancel_right]
-  -- `w`, followed by negation on the inversions of `w`, is the bijection.
+  -- The bijection sends a positive root `α` to whichever of `w α` and `-w α` is positive.
   refine (ncard_congr (fun i _ ↦ if b.IsPos (P.weylGroupToPerm w i) then P.weylGroupToPerm w i
     else P.weylGroupToPerm w (-i)) (fun i hi ↦ ?_) (fun i j hi hj h ↦ ?_) fun j hj ↦ ?_).symm
   · simp only [mem_symmDiff, mem_inversions] at hi

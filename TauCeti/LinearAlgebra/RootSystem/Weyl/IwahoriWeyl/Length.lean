@@ -336,7 +336,8 @@ theorem iwahoriWeylLength_weylGroupToExtendedAffine (w : P.weylGroup) :
 open scoped symmDiff in
 /-- **The length of `w tₓ` in terms of the inversions prescribed by `x`.** Let `v` be the element of
 the Weyl group whose inversions are the positive roots that are negative on `x`
-(`TauCeti.existsUnique_inversions_eq_setOf_root'_neg`). Then `ℓ(w tₓ) + ℓ(v) = ℓ(w v⁻¹) + ℓ(tₓ)`. -/
+(`TauCeti.existsUnique_inversions_eq_setOf_isPos_and_root'_neg`). Then
+`ℓ(w tₓ) + ℓ(v) = ℓ(w v⁻¹) + ℓ(tₓ)`. -/
 theorem iwahoriWeylLength_weylGroupToExtendedAffine_mul_cocharacterTranslation_add
     {v : P.weylGroup} {x : N} (hv : inversions P b v = {i | b.IsPos i ∧ P.root' i x < 0})
     (w : P.weylGroup) :

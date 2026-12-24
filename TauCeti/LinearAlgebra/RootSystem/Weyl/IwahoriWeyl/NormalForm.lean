@@ -105,7 +105,7 @@ theorem isMinimalInFiniteCoset_mul_cocharacterTranslation_iff {w : P.weylGroup} 
     b.IsMinimalInFiniteCoset
         (P.weylGroupToExtendedAffine w * P.cocharacterTranslation (.ofAdd x)) ↔
       inversions P b w = {i | b.IsPos i ∧ P.root' i x < 0} := by
-  obtain ⟨v, hv, -⟩ := existsUnique_inversions_eq_setOf_root'_neg P b x
+  obtain ⟨v, hv, -⟩ := existsUnique_inversions_eq_setOf_isPos_and_root'_neg P b x
   -- `ℓ(u t_x) + ℓ(v) = ℓ(u v⁻¹) + ℓ(t_x)`, so the length of `u t_x` is minimal only for `u = v`.
   have hlen (u : P.weylGroup) :=
     b.iwahoriWeylLength_weylGroupToExtendedAffine_mul_cocharacterTranslation_add hv u
@@ -121,15 +121,15 @@ theorem isMinimalInFiniteCoset_mul_cocharacterTranslation_iff {w : P.weylGroup} 
       omega
     rwa [mul_inv_eq_one.mp this]
   · obtain rfl : w = v :=
-      (existsUnique_inversions_eq_setOf_root'_neg P b x).unique h hv
+      (existsUnique_inversions_eq_setOf_isPos_and_root'_neg P b x).unique h hv
     have := hlen (u * w)
     rw [← mul_assoc, ← map_mul]
     omega
 
 /-- **Minimality of `t_λ y`**: it has minimal length in `W t_λ y` exactly when `λ` is dominant and
-no inversion of `y⁻¹` is orthogonal to `λ`. The second condition is the criterion of
-`TauCeti.isMinimalCosetRep_iff_forall_mem_inversions_inv_coroot'_smul_ne_zero` for `y` to have
-minimal length in its coset `W_λ y` of the stabilizer of `λ`. -/
+no inversion of `y⁻¹` is orthogonal to `λ`. The second condition says that `y` has minimal length in
+its coset `W_λ y` of the stabilizer of `λ`; the analogue for weights and the cosets `w W_λ` is
+`TauCeti.isMinimalCosetRep_iff_forall_mem_inversions_inv_coroot'_smul_ne_zero`. -/
 theorem isMinimalInFiniteCoset_cocharacterTranslation_mul_iff {lam : N} {y : P.weylGroup} :
     b.IsMinimalInFiniteCoset
         (P.cocharacterTranslation (.ofAdd lam) * P.weylGroupToExtendedAffine y) ↔
@@ -137,7 +137,8 @@ theorem isMinimalInFiniteCoset_cocharacterTranslation_mul_iff {lam : N} {y : P.w
   obtain ⟨x, rfl⟩ := (y : P.Aut).coweightEquiv.symm.surjective lam
   let := P.indexNeg
   rw [← weylGroupToExtendedAffine_mul_cocharacterTranslation,
-    isMinimalInFiniteCoset_mul_cocharacterTranslation_iff, inversions_eq_setOf_root'_neg_iff]
+    isMinimalInFiniteCoset_mul_cocharacterTranslation_iff,
+    inversions_eq_setOf_isPos_and_root'_neg_iff]
   -- `α ↦ -y α` carries the inversions of `y` onto those of `y⁻¹`.
   refine and_congr_right fun _ ↦ _root_.Equiv.forall_congr
     ((P.weylGroupToPerm y).trans (_root_.Equiv.neg ι)) fun i ↦ ?_
@@ -165,9 +166,9 @@ theorem existsUnique_dominantNormalForm (f : P.extendedAffineWeylGroup) :
       P.weylGroupToExtendedAffine z.1 * (P.cocharacterTranslation (.ofAdd z.2.1) *
         P.weylGroupToExtendedAffine z.2.2) = f := by
   obtain ⟨w, x, rfl⟩ := exists_weylGroupToExtendedAffine_mul_cocharacterTranslation_eq f
-  obtain ⟨y, hy, huniq⟩ := existsUnique_inversions_eq_setOf_root'_neg P b x
+  obtain ⟨y, hy, huniq⟩ := existsUnique_inversions_eq_setOf_isPos_and_root'_neg P b x
   refine ⟨(w * y⁻¹, (y : P.Aut).coweightEquiv.symm x, y),
-    ⟨(inversions_eq_setOf_root'_neg_iff.mp hy).1, ?_, ?_⟩, ?_⟩
+    ⟨(inversions_eq_setOf_isPos_and_root'_neg_iff.mp hy).1, ?_, ?_⟩, ?_⟩
   · rw [← weylGroupToExtendedAffine_mul_cocharacterTranslation]
     exact b.isMinimalInFiniteCoset_mul_cocharacterTranslation_iff.mpr hy
   · rw [← weylGroupToExtendedAffine_mul_cocharacterTranslation, ← mul_assoc, ← map_mul,
