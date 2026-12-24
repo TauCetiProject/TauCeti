@@ -234,13 +234,13 @@ theorem sum_placeTateKerWeilPairing_eq_zero
   refine φ.sum_ringEquivCongr_localTateKerWeilPairing_add_sum_infiniteTateKerWeilPairing_eq_zero c d
     (fun v ↦ τ (.inl v)) (fun w ↦ τ (.inr w)) S (fun v hv ↦ ?_) (fun v hv ↦ ?_) (fun w hw ↦ ?_)
     (fun w hw ↦ ?_)
-  · rw [pointRes_kerCoeffIncl]
+  · rw [pointRes_kerSubtype]
     exact (mem_localKummerCondition_iff _ _).mp (hc (.inl v) hv)
-  · rw [pointRes_dualKerCoeffIncl]
+  · rw [pointRes_dualKerSubtype]
     exact (mem_localKummerCondition_iff _ _).mp (hd (.inl v) hv)
-  · rw [pointRes_kerCoeffIncl]
+  · rw [pointRes_kerSubtype]
     exact (mem_localKummerCondition_iff _ _).mp (hc (.inr w) hw)
-  · rw [pointRes_dualKerCoeffIncl]
+  · rw [pointRes_dualKerSubtype]
     exact (mem_localKummerCondition_iff _ _).mp (hd (.inr w) hw)
 
 end TauCeti.Isogeny

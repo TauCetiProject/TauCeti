@@ -22,7 +22,8 @@ functor simplicial sets and on their constant functors.
 * `SSet.constMaps K Z`: the constant maps `Z ⟶ Fun(K, Z)`, and `SSet.evalAt x Z`, evaluation at a
   vertex `x`, which is a retraction of it (`SSet.constMaps_evalAt`). Both are natural in the
   target (`SSet.constMaps_ihom_map`, `SSet.ihom_map_evalAt`, and on vertices
-  `SSet.ihom_map_app_constMaps_app`). The lemma `SSet.curry_evalAt`
+  `SSet.ihom_map_app_constMaps_app`), and evaluation commutes with restriction along a map
+  (`SSet.pre_app_comp_evalAt`). The lemma `SSet.curry_evalAt`
   evaluates curried maps, `SSet.evalAt_app_ihomObj₀Equiv_symm` evaluates the vertex given by a
   map, `SSet.ihomEdgeEquiv_symm_map_evalAt_edge` evaluates the edge defined by
   a homotopy, and `SSet.ihomObj₀Equiv_constMaps_app` identifies the vertices of the constant maps.
@@ -69,6 +70,17 @@ lemma ihom_map_evalAt {X Y : SSet.{u}} (x : K _⦋0⦌) (f : X ⟶ Y) :
   rw [evalAt_eq, evalAt_eq, Category.assoc, ← ihom.ev_naturality,
     lift_whiskerLeft_assoc, comp_lift_assoc]
   simp
+
+variable {K} in
+/-- Restricting along `f : K ⟶ L` and evaluating at a vertex `x` of `K` is evaluation at `f x`. -/
+@[reassoc (attr := simp)]
+lemma pre_app_comp_evalAt {L : SSet.{u}} (f : K ⟶ L) (x : K _⦋0⦌) (Z : SSet.{u}) :
+    (pre f).app Z ≫ evalAt x Z = evalAt (f.app _ x) Z := by
+  -- Move `(pre f).app Z` past the pairing with the vertex; then `ihom.ev` turns it into `f`.
+  have h : (pre f).app Z ≫ lift (const x) (𝟙 _) = lift (const x) (𝟙 _) ≫ K ◁ (pre f).app Z := by
+    ext : 1 <;> simp
+  rw [evalAt_eq, evalAt_eq, reassoc_of% h, id_tensor_pre_app_comp_ev]
+  simp [lift_whiskerRight_assoc]
 
 variable {K} in
 /-- Evaluating a curried map at a vertex `x` of `K` restricts it to `x` on the first factor. -/
