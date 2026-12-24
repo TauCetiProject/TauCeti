@@ -122,7 +122,7 @@ private theorem exists_isGalois_forall_finrank_adicCompletion_eq (K : Type) [Fie
       (MonoidHom.natCard_range_eq_of_forall_pow_eq_one hμ_pow hx₀)
   refine ⟨L, inferInstance, inferInstance, inferInstance, inferInstance, hdeg, fun v hv w _ ↦ ?_⟩
   obtain ⟨x, hx⟩ := hμS v (Finset.mem_insert_of_mem hv)
-  refine (finrank_adicCompletion_eq_of_localArtinAt_ne_one v w (by rwa [hdeg]) (x := x)
+  refine (v.finrank_adicCompletion_eq_of_localArtinAt_ne_one w (by rwa [hdeg]) (x := x)
     fun h ↦ hx ?_).trans hdeg
   refine MonoidHom.mem_ker.1 (hL.le (MonoidHom.mem_ker.2 ?_))
   rw [decompositionRestrict_finiteIdeleArtinMap_unitsOfAdicCompletion, h, inv_one]

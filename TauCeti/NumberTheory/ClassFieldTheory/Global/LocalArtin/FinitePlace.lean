@@ -71,8 +71,9 @@ the ideal-theoretic one at the unramified primes.
   exactly the local norms do.
 * `TauCeti.ClassFieldTheory.range_localArtinAt`: the image of the local Artin symbol is the image
   of the decomposition group.
-* `TauCeti.ClassFieldTheory.finrank_adicCompletion_eq_of_localArtinAt_ne_one`: for `L/K` of prime
-  degree, the local degree at `v` is `[L : K]` if the local Artin symbol at `v` is not trivial.
+* `IsDedekindDomain.HeightOneSpectrum.finrank_adicCompletion_eq_of_localArtinAt_ne_one`: for `L/K`
+  of prime degree, the local degree at `v` is `[L : K]` if the local Artin symbol at `v` is not
+  trivial.
 * `TauCeti.ClassFieldTheory.localArtinAt_eq_of_isArithFrobAt`: at an unramified place, the local
   Artin symbol of `x` is an arithmetic Frobenius raised to the normalized valuation of `x`.
 * `TauCeti.ClassFieldTheory.localArtinAt_eq_artinElement_zpow`: for `L/K` abelian, that
@@ -282,7 +283,8 @@ theorem range_localArtinAt :
 /-- **Full local degree in prime degree.** If `L/K` is Galois of prime degree and some `x ∈ K_vˣ`
 has a nontrivial local Artin symbol at `v`, then `[L_w : K_v] = [L : K]` for the places `w` of `L`
 above `v`: the decomposition group of `w` is not trivial, so it is `Gal(L/K)`. -/
-theorem finrank_adicCompletion_eq_of_localArtinAt_ne_one (hL : (Module.finrank K L).Prime)
+theorem _root_.IsDedekindDomain.HeightOneSpectrum.finrank_adicCompletion_eq_of_localArtinAt_ne_one
+    (hL : (Module.finrank K L).Prime)
     {x : (v.adicCompletion K)ˣ} (hx : localArtinAt K L v x ≠ 1) :
     Module.finrank (v.adicCompletion K) (w.adicCompletion L) = Module.finrank K L := by
   have : Fact (Nat.card Gal(L/K)).Prime := ⟨by rwa [IsGalois.card_aut_eq_finrank]⟩
