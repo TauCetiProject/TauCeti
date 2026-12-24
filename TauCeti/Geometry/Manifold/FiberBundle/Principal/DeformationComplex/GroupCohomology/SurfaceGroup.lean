@@ -47,12 +47,12 @@ formula for `H¹_A` follows from the exact sequence `0 → 𝔤 / ev(H⁰_A) →
   `TauCeti.PrincipalBundle.adCohomologyOne.finiteDimensional_of_fg`: both spaces are
   finite-dimensional when the fundamental group of the base is finitely generated, in particular
   over a surface.
-* `TauCeti.PrincipalBundle.adFramedDeformationSpace.finrank_add_finrank_of_isInvariantForm`,
-  `TauCeti.PrincipalBundle.adFramedDeformationSpace.finrank_add_finrank_of_compactSpace`: the
-  dimension of the framed deformation space.
-* `TauCeti.PrincipalBundle.adCohomologyOne.finrank_add_two_mul_finrank_of_isInvariantForm`,
-  `TauCeti.PrincipalBundle.adCohomologyOne.finrank_add_two_mul_finrank_of_compactSpace`: the Euler
-  formula.
+* `adFramedDeformationSpace.finrank_add_finrank_of_orientable_of_isInvariantForm`,
+  `adFramedDeformationSpace.finrank_add_finrank_of_orientable_of_compactSpace` (in the namespace
+  `TauCeti.PrincipalBundle`): the dimension of the framed deformation space over a surface.
+* `adCohomologyOne.finrank_add_two_mul_finrank_of_orientable_of_isInvariantForm`,
+  `adCohomologyOne.finrank_add_two_mul_finrank_of_orientable_of_compactSpace` (in the namespace
+  `TauCeti.PrincipalBundle`): the Euler formula over a surface.
 
 ## References
 
@@ -111,7 +111,7 @@ include e
 fundamental group of the base is that of the closed orientable surface of genus `g` and the Lie
 algebra `𝔤` carries a nondegenerate `Ad`-invariant bilinear form, then
 `dim T_fr + dim 𝔤 = 2g dim 𝔤 + dim H⁰_A(B; ad P)` for a flat connection `A`. -/
-theorem finrank_add_finrank_of_isInvariantForm
+theorem finrank_add_finrank_of_orientable_of_isInvariantForm
     (hΦ : Representation.IsInvariantForm (Lie.adjointRepresentation ℝ IG G) Φ)
     (hΦ' : Φ.Nondegenerate) (x₀ : ManifoldTotalSpace G P)
     (hx₀ : ManifoldTotalSpace.proj G P x₀ = b₀) :
@@ -135,14 +135,14 @@ theorem finrank_add_finrank_of_isInvariantForm
 /-- **The dimension of the framed deformation space over a surface**, for a compact structure
 group: if the fundamental group of the base is that of the closed orientable surface of genus `g`,
 then `dim T_fr + dim 𝔤 = 2g dim 𝔤 + dim H⁰_A(B; ad P)` for a flat connection `A`. -/
-theorem finrank_add_finrank_of_compactSpace [CompactSpace G] (x₀ : ManifoldTotalSpace G P)
-    (hx₀ : ManifoldTotalSpace.proj G P x₀ = b₀) :
+theorem finrank_add_finrank_of_orientable_of_compactSpace [CompactSpace G]
+    (x₀ : ManifoldTotalSpace G P) (hx₀ : ManifoldTotalSpace.proj G P x₀ = b₀) :
     finrank ℝ (adFramedDeformationSpace hβ hA x₀) + finrank ℝ EG =
       2 * g * finrank ℝ EG + finrank ℝ (LinearMap.ker (adCovariantDeriv hβ hA)) := by
   have : T2Space G := IG.t2Space_of_lieGroup ∞
   obtain ⟨Φ, hΦ, hsymm, -, hsep⟩ :=
     Lie.exists_bilinForm_isInvariantForm_adjointRepresentation (I := IG) (G := G)
-  exact finrank_add_finrank_of_isInvariantForm hβ hA hF e hΦ
+  exact finrank_add_finrank_of_orientable_of_isInvariantForm hβ hA hF e hΦ
     (hsymm.isRefl.nondegenerate_iff_separatingLeft.2 hsep) x₀ hx₀
 
 end adFramedDeformationSpace
@@ -165,7 +165,7 @@ fundamental group of the base is that of the closed orientable surface of genus 
 algebra `𝔤` carries a nondegenerate `Ad`-invariant bilinear form, then
 `dim H¹_A(B; ad P) + 2 dim 𝔤 = 2g dim 𝔤 + 2 dim H⁰_A(B; ad P)`, that is,
 `dim H¹_A = (2g - 2) dim 𝔤 + 2 dim H⁰_A`. -/
-theorem finrank_add_two_mul_finrank_of_isInvariantForm
+theorem finrank_add_two_mul_finrank_of_orientable_of_isInvariantForm
     (hΦ : Representation.IsInvariantForm (Lie.adjointRepresentation ℝ IG G) Φ)
     (hΦ' : Φ.Nondegenerate) :
     finrank ℝ (adCohomologyOne hβ hA) + 2 * finrank ℝ EG =
@@ -175,7 +175,8 @@ theorem finrank_add_two_mul_finrank_of_isInvariantForm
   have : Group.FG (FundamentalGroup B b₀) :=
     Group.fg_of_surjective (f := e.toMonoidHom) e.surjective
   have := finiteDimensional_of_fg hβ hA hF b₀
-  have h := adFramedDeformationSpace.finrank_add_finrank_of_isInvariantForm hβ hA hF e hΦ hΦ' x₀ hx₀
+  have h := adFramedDeformationSpace.finrank_add_finrank_of_orientable_of_isInvariantForm
+    hβ hA hF e hΦ hΦ' x₀ hx₀
   have h' := adFramedDeformationSpace.finrank_add_finrank_ker_adCovariantDeriv_eq hβ hA x₀ hF
   omega
 
@@ -183,13 +184,13 @@ theorem finrank_add_two_mul_finrank_of_isInvariantForm
 the fundamental group of the base is that of the closed orientable surface of genus `g`, then
 `dim H¹_A(B; ad P) + 2 dim 𝔤 = 2g dim 𝔤 + 2 dim H⁰_A(B; ad P)`, that is,
 `dim H¹_A = (2g - 2) dim 𝔤 + 2 dim H⁰_A`. -/
-theorem finrank_add_two_mul_finrank_of_compactSpace [CompactSpace G] :
+theorem finrank_add_two_mul_finrank_of_orientable_of_compactSpace [CompactSpace G] :
     finrank ℝ (adCohomologyOne hβ hA) + 2 * finrank ℝ EG =
       2 * g * finrank ℝ EG + 2 * finrank ℝ (LinearMap.ker (adCovariantDeriv hβ hA)) := by
   have : T2Space G := IG.t2Space_of_lieGroup ∞
   obtain ⟨Φ, hΦ, hsymm, -, hsep⟩ :=
     Lie.exists_bilinForm_isInvariantForm_adjointRepresentation (I := IG) (G := G)
-  exact finrank_add_two_mul_finrank_of_isInvariantForm hβ hA hF e hΦ
+  exact finrank_add_two_mul_finrank_of_orientable_of_isInvariantForm hβ hA hF e hΦ
     (hsymm.isRefl.nondegenerate_iff_separatingLeft.2 hsep)
 
 end adCohomologyOne
