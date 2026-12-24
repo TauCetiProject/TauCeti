@@ -9,6 +9,7 @@ public import TauCeti.Algebra.TypeAHeckeAlgebra.Shuffle.Basic
 public import TauCeti.Algebra.TypeAHeckeAlgebra.Star
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.InnerProductSpace.Symmetric
+import TauCeti.LinearAlgebra.LinearMap.Range
 
 /-!
 # The orthonormal-mask Hilbert carrier of a Hecke shuffle module
@@ -55,6 +56,29 @@ noncomputable def shuffleHilbertRep :
 theorem shuffleHilbertRep_apply (x : TypeAHeckeAlgebra 𝕜 q (k + l))
     (f : PiLp 2 fun _ : ShuffleMask k l => U) (S : ShuffleMask k l) :
     shuffleHilbertRep k ρ x f S = shuffleRep k ρ x (WithLp.ofLp f) S := (rfl)
+
+/-- Equivalent rest modules give shuffle operators with ranges of equal dimension, even when
+only the target rest module carries an inner product. No isometry assumption is required. -/
+theorem finrank_range_shuffleHilbertRep_eq_of_intertwiner
+    {W : Type*} [AddCommGroup W] [Module 𝕜 W]
+    (ρ₀ : TypeAHeckeAlgebra 𝕜 q l →ₐ[𝕜] Module.End 𝕜 W) (D : W ≃ₗ[𝕜] U)
+    (hD : ∀ i, D.toLinearMap ∘ₗ ρ₀ (T q i) = ρ (T q i) ∘ₗ D.toLinearMap)
+    (x : TypeAHeckeAlgebra 𝕜 q (k + l)) :
+    Module.finrank 𝕜 (LinearMap.range (shuffleHilbertRep k ρ x)) =
+      Module.finrank 𝕜 (LinearMap.range (shuffleRep k ρ₀ x)) := by
+  let E : (ShuffleMask k l → W) ≃ₗ[𝕜] PiLp 2 (fun _ : ShuffleMask k l => U) :=
+    (LinearEquiv.piCongrRight fun _ => D).trans (WithLp.linearEquiv 2 𝕜 _).symm
+  have h := compLeft_comp_shuffleRep (k := k) D.toLinearMap hD x
+  have hEf (f) : WithLp.ofLp (E f) = D.toLinearMap.compLeft (ShuffleMask k l) f := by
+    funext S
+    simp [E]
+  have hE : shuffleHilbertRep k ρ x ∘ₗ E.toLinearMap =
+      E.toLinearMap ∘ₗ shuffleRep k ρ₀ x := by
+    refine LinearMap.ext fun f => PiLp.ext fun S => ?_
+    rw [LinearMap.comp_apply, shuffleHilbertRep_apply]
+    simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, hEf] using
+      (congrFun (LinearMap.congr_fun h f) S).symm
+  exact LinearMap.finrank_range_eq_of_comp_eq _ E E.surjective hE
 
 private theorem sum_inner_shuffleRep_T (hq : star (q : 𝕜) = q)
     (hρ : ∀ i, (ρ (T q i)).IsSymmetric) (i : Fin (k + l - 1))

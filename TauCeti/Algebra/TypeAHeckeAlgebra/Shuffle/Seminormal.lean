@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.TypeAHeckeAlgebra.Shuffle.Regular.Projector
 public import TauCeti.Algebra.TypeAHeckeAlgebra.Shuffle.InnerProduct
 public import TauCeti.Algebra.TypeAHeckeAlgebra.Seminormal.Orthogonal
-import TauCeti.LinearAlgebra.LinearMap.Range
 
 /-!
 # Shuffles of simple modules inside the regular shuffle carrier
@@ -173,24 +172,11 @@ theorem finrank_range_shuffleHilbertRep_seminormalOrthogonalBlockRep {q : ℝˣ}
     finrank ℝ (LinearMap.range (shuffleHilbertRep k (seminormalOrthogonalBlockRep q ν) x)) =
       finrank ℝ (LinearMap.range (shuffleRep k (seminormalBlockRep (fun _ hd _ =>
           additiveContent_natCast_ne_zero_of_pos (sq_pos_of_ne_zero q.ne_zero) hd) ν) x)) := by
-  set D := seminormalOrthonormalEquiv (sq_pos_of_ne_zero q.ne_zero) (ofPartition ν)
-  let E : (ShuffleMask k l → StandardYoungTableau (ofPartition ν) → ℝ) ≃ₗ[ℝ]
-      PiLp 2 fun _ : ShuffleMask k l => EuclideanSpace ℝ (StandardYoungTableau (ofPartition ν)) :=
-    (LinearEquiv.piCongrRight fun _ => D).trans (WithLp.linearEquiv 2 ℝ _).symm
-  have h := compLeft_comp_shuffleRep (k := k) D.toLinearMap
-    (fun i => LinearMap.ext fun φ =>
-      (seminormalOrthogonalBlockRep_seminormalOrthonormalEquiv ν _ φ).symm) x
-  have hEf (f) : WithLp.ofLp (E f) = D.toLinearMap.compLeft (ShuffleMask k l) f := by
-    funext S
-    simp [E]
-  have hE : shuffleHilbertRep k (seminormalOrthogonalBlockRep q ν) x ∘ₗ E.toLinearMap =
-      E.toLinearMap ∘ₗ shuffleRep k (seminormalBlockRep (fun _ hd _ =>
-          additiveContent_natCast_ne_zero_of_pos (sq_pos_of_ne_zero q.ne_zero) hd) ν) x := by
-    refine LinearMap.ext fun f => PiLp.ext fun S => ?_
-    rw [LinearMap.comp_apply, shuffleHilbertRep_apply]
-    simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, hEf] using
-      (congrFun (LinearMap.congr_fun h f) S).symm
-  exact LinearMap.finrank_range_eq_of_comp_eq _ E E.surjective hE
+  apply finrank_range_shuffleHilbertRep_eq_of_intertwiner k _ _
+    (seminormalOrthonormalEquiv (sq_pos_of_ne_zero q.ne_zero) (ofPartition ν))
+  intro i
+  exact LinearMap.ext fun φ =>
+    (seminormalOrthogonalBlockRep_seminormalOrthonormalEquiv ν _ φ).symm
 
 end Real
 
