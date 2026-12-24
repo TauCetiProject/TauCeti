@@ -20,7 +20,7 @@ nonzero conductances. Until it leaves `S`, the walk of `N` moves like that of th
 
 * `wired_walk_some_some` and `wired_walk_some_none`: from `x ∈ S`, the wired walk steps to `y ∈ S`
   and to `none` with the probabilities that the walk of `N` steps to `y` and out of `S`.
-* `hitBefore_wired`: from `x ∈ S`, the walk leaves `S` before it enters `A ⊆ S` with the hitting
+* `wired_hitBefore_some`: from `x ∈ S`, the walk leaves `S` before it enters `A ⊆ S` with the hitting
   probability of the wired walk.
 * `markovChainLaw_dirac_hittingAfter_compl_lt_hittingAfter_one_eq_inv_weight_mul_wiredResistance`
   is the probability `1 / (c a * R)`, for `N.wired S` preconnected, of leaving `S` before returning
@@ -92,7 +92,7 @@ private theorem exists_reachable_wired_of_notMem {A : Set S}
   rw [SimpleGraph.reachable_iff_reflTransGen] at hxz
   clear hz
   induction hxz with
-  | refl => exact ⟨x.2, .refl _⟩
+  | refl => exact ⟨x.property, .refl _⟩
   | @tail y z _ hyz ih =>
     obtain ⟨hy, hxy⟩ := ih
     have hyA : (⟨y, hy⟩ : S) ∉ A := fun h => hx _ (.inr ⟨_, h, rfl⟩) hxy
@@ -107,7 +107,8 @@ private theorem exists_reachable_wired_of_notMem {A : Set S}
 /-- **Leaving `S` before entering `A`.** Let every vertex of the finite set `S` outside `A ⊆ S` have
 finitely many nonzero conductances. From `x ∈ S`, the walk of the wired network `N.wired S` reaches
 `none` before `A` with the probability that the walk of `N` leaves `S` before it enters `A`. -/
-theorem hitBefore_wired {A : Set S} (hf : ∀ y : S, y ∉ A → (support (N.cond y)).Finite) (x : S) :
+theorem wired_hitBefore_some {A : Set S} (hf : ∀ y : S, y ∉ A → (support (N.cond y)).Finite)
+    (x : S) :
     (N.wired S).hitBefore {none} (some '' A) (some x) =
       (markovChainLaw (Measure.dirac (x : V)) N.walk).real
         {ω | hittingAfter ω (S : Set V)ᶜ 0 < hittingAfter ω (Subtype.val '' A) 0} := by
@@ -178,7 +179,7 @@ theorem
         markovChainLaw_dirac_hittingAfter_lt_eq_one_of_mem_of_notMem (by simpa) (by grind)]
     refine congrArg _ (lintegral_congr fun | none => ?_ | some y => ?_)
     · exact markovChainLaw_dirac_hittingAfter_lt_eq_one_of_mem_of_notMem (by simp) (by simp)
-    have hy := N.hitBefore_wired (A := {⟨a, ha⟩}) (fun z _ => hf z z.property) y
+    have hy := N.wired_hitBefore_some (A := {⟨a, ha⟩}) (fun z _ => hf z z.property) y
     rwa [Set.image_singleton, Set.image_singleton, hitBefore_def,
       measureReal_eq_measureReal_iff] at hy
   rw [(N.wired S).escapeProb_eq hconn hne, hw, ← N.wiredResistance_of_mem ha] at h
