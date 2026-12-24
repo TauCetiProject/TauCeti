@@ -42,8 +42,6 @@ measure-uniqueness theorem — the uniqueness half of Bochner's theorem — cons
   `charFun ν ((-2π) • (a - b))`.
 * `TauCeti.Measure.ext_of_forall_integral_fourierAtom_eq`: a finite measure is determined by its
   Fourier-convention transform — the uniqueness half of Bochner's theorem.
-* `MeasureTheory.Measure.map_neg_eq_self_of_forall_integral_fourierAtom_neg`: a finite measure
-  with even Fourier-convention transform is symmetric.
 
 ## References
 
@@ -190,16 +188,6 @@ theorem Measure.ext_of_forall_integral_fourierAtom_eq {μ ν : Measure W}
   rwa [integral_fourierAtom_eq_charFun_neg_two_pi_smul,
     integral_fourierAtom_eq_charFun_neg_two_pi_smul, smul_smul,
     mul_inv_cancel₀ neg_two_pi_ne_zero, one_smul] at h'
-
-/-- A finite Borel measure whose Fourier-convention transform is even is symmetric about `0`. -/
-theorem _root_.MeasureTheory.Measure.map_neg_eq_self_of_forall_integral_fourierAtom_neg
-    {μ : Measure W} [IsFiniteMeasure μ]
-    (h : ∀ v, ∫ q, fourierAtom (-v) q ∂μ = ∫ q, fourierAtom v q ∂μ) : μ.map Neg.neg = μ := by
-  refine Measure.ext_of_forall_integral_fourierAtom_eq fun v => ?_
-  rw [integral_map measurable_neg.aemeasurable (continuous_fourierAtom v).aestronglyMeasurable,
-    ← h v]
-  refine integral_congr_ae (.of_forall fun q => ?_)
-  simp only [fourierAtom_eq_fourierChar, inner_neg_left, inner_neg_right]
 
 end Uniqueness
 

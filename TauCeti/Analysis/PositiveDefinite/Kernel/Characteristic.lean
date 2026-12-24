@@ -11,6 +11,7 @@ public import TauCeti.Analysis.PositiveDefinite.Kernel.MaximumMeanDiscrepancy
 import TauCeti.Analysis.Bochner.CharFun.Inversion
 import TauCeti.Analysis.Bochner.Fourier.Convention
 import TauCeti.Analysis.Calculus.BumpFunction.Basic
+import TauCeti.MeasureTheory.Measure.CharacteristicFunction.NegInvariant
 
 /-!
 # Characteristic kernels
@@ -203,15 +204,13 @@ theorem isCharacteristic_iff_isOpenPosMeasure [FiniteDimensional ℝ E] [Nontriv
     TauCeti.exists_contDiff_hasCompactSupport_even_of_isOpen hU hne
   obtain ⟨P, Q, Z, hP, hQ, hZ, hPQ⟩ :=
     TauCeti.exists_isProbabilityMeasure_charFun_sub_eq hψ hψc heven h0
-  have hnegU : Λ (Neg.neg ⁻¹' U) = 0 := by
-    rw [← Measure.map_apply measurable_neg hU.measurableSet,
-      Measure.map_neg_eq_self_of_forall_integral_fourierAtom_neg fun v ↦ ?_, hU0]
-    -- the transform is `v ↦ k v 0`, and `k` is symmetric
-    have h₁ := hΛ v 0
-    have h₂ := hΛ 0 v
-    rw [sub_zero] at h₁
-    rw [zero_sub] at h₂
-    rw [← h₁, ← h₂, ← hk.isHermitian.apply 0 v, star_trivial]
+  have : Λ.IsNegInvariant := by
+    refine isNegInvariant_iff_forall_charFun_im_eq_zero.2 fun t ↦ ?_
+    have ht := hΛ ((-2 * π)⁻¹ • t) 0
+    rw [sub_zero, TauCeti.integral_fourierAtom_eq_charFun_neg_two_pi_smul, smul_smul,
+      mul_inv_cancel₀ TauCeti.neg_two_pi_ne_zero, one_smul] at ht
+    rw [← ht, ofReal_im]
+  have hnegU : Λ (Neg.neg ⁻¹' U) = 0 := (Measure.measure_preimage_neg Λ U).trans hU0
   have hψ0 : ∀ᵐ q ∂Λ, ψ q = 0 := by
     filter_upwards [measure_eq_zero_iff_ae_notMem.1 hU0,
       measure_eq_zero_iff_ae_notMem.1 hnegU] with q hq hnq using hψU q hq hnq

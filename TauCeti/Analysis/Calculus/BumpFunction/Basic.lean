@@ -163,33 +163,21 @@ theorem exists_contDiff_hasCompactSupport_even_of_isOpen {E : Type*} [NormedAddC
     (hne : U.Nonempty) :
     ∃ ψ : E → ℝ, ContDiff ℝ ∞ ψ ∧ HasCompactSupport ψ ∧ (∀ w, ψ (-w) = ψ w) ∧ ψ 0 = 0 ∧
       ψ ≠ 0 ∧ ∀ w, w ∉ U → -w ∉ U → ψ w = 0 := by
-  obtain ⟨x, hx⟩ := hne
-  obtain ⟨r, hr, hrU⟩ := Metric.isOpen_iff.1 hU x hx
-  obtain ⟨c, hc0, hcU⟩ : ∃ c : E, c ≠ 0 ∧ c ∈ U := by
-    by_cases hx0 : x = 0
-    · obtain ⟨c, hc⟩ := exists_norm_eq E (half_pos hr).le
-      refine ⟨c, norm_ne_zero_iff.1 (hc.trans_ne (half_pos hr).ne'), hrU ?_⟩
-      rw [mem_ball, hx0, dist_zero_right, hc]
-      exact half_lt_self hr
-    · exact ⟨x, hx0, hx⟩
-  obtain ⟨ε, hε, hεU⟩ := Metric.isOpen_iff.1 hU c hcU
-  set ρ := min ε (‖c‖ / 2)
-  have hρ : 0 < ρ := lt_min hε (half_pos (norm_pos_iff.2 hc0))
-  let b : ContDiffBump c := ⟨ρ / 2, ρ, half_pos hρ, half_lt_self hρ⟩
+  obtain ⟨c, hc0, hcU⟩ := (dense_compl_singleton (0 : E)).exists_mem_open hU hne
+  obtain ⟨b, hs, hbc, hbd, hr, hcb⟩ := exists_contDiff_tsupport_subset (n := ⊤)
+    ((hU.inter isOpen_compl_singleton).mem_nhds ⟨hcU, hc0⟩)
   have hb (w : E) (hw : w ∉ U) : b w = 0 :=
-    b.zero_of_le_dist (not_lt.1 fun h ↦ hw (hεU (ball_subset_ball (min_le_left _ _) h)))
-  have hb0 : b 0 = 0 := b.zero_of_le_dist (by
-    rw [dist_zero_left]
-    exact (min_le_right _ _).trans (half_le_self (norm_nonneg c)))
+    image_eq_zero_of_notMem_tsupport fun h ↦ hw (hs h).1
+  have hb0 : b 0 = 0 := image_eq_zero_of_notMem_tsupport fun h ↦ (hs h).2 rfl
   have hbneg : HasCompactSupport fun w ↦ b (-w) :=
-    b.hasCompactSupport.comp_homeomorph (Homeomorph.neg E)
-  refine ⟨fun w ↦ b w + b (-w), b.contDiff.add (b.contDiff.comp contDiff_neg),
-    b.hasCompactSupport.add hbneg, fun w ↦ by simp only [neg_neg, add_comm], by simp [hb0], ?_,
+    hbc.comp_homeomorph (Homeomorph.neg E)
+  refine ⟨fun w ↦ b w + b (-w), hbd.add (hbd.comp contDiff_neg),
+    hbc.add hbneg, fun w ↦ by simp only [neg_neg, add_comm], by simp [hb0], ?_,
     fun w hw hnw ↦ by simp only [hb w hw, hb _ hnw, add_zero]⟩
-  refine fun h ↦ (one_pos : (0 : ℝ) < 1).not_ge ?_
+  intro h
   have hc := congrFun h c
-  rw [b.one_of_mem_closedBall (mem_closedBall_self (half_pos hρ).le), Pi.zero_apply] at hc
-  linarith [b.nonneg (x := -c)]
+  rw [hcb, Pi.zero_apply] at hc
+  linarith [(hr (Set.mem_range_self (-c))).1]
 
 end TauCeti
 
