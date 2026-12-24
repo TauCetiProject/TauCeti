@@ -118,6 +118,7 @@ theorem krausMap_apply (V : ι → Matrix n m ℂ) (a : CStarMatrix n n ℂ) :
   rfl
 
 /-- The Kraus map of the single Kraus operator `1` is the identity. -/
+@[simp]
 theorem krausMap_const_one [Unique ι] [DecidableEq n] :
     krausMap (fun _ : ι => (1 : Matrix n n ℂ)) = CompletelyPositiveMap.id _ :=
   DFunLike.ext _ _ fun a => by simp [krausMap_apply]

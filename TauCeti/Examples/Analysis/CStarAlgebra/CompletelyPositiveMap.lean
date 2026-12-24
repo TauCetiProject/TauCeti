@@ -11,22 +11,21 @@ public import TauCeti.Analysis.CStarAlgebra.CStarMatrix
 import TauCeti.Analysis.CStarAlgebra.Matrix.Order
 
 /-!
-# The transpose on `M₂(ℂ)` is positive but not `2`-positive
+# The transpose on `M_m(ℂ)` is positive but not `2`-positive
 
 The transpose on complex square matrices `CStarMatrix m m ℂ` is `1`-positive, that is, positive
-(`isNPositive_one_transpose`). On `M₂(ℂ) = CStarMatrix (Fin 2) (Fin 2) ℂ` it is unital, but it is
-not `2`-positive (`not_isNPositive_two_transpose`): it violates the Kadison–Schwarz inequality
-`φ(a)⋆ φ(a) ≤ φ(a⋆a)` at the matrix unit `E₁₂`. So `1`-positivity does not imply `2`-positivity,
-and `TauCeti.IsNPositive.star_map_mul_map_le_of_map_one` cannot assume positivity in place of
-`2`-positivity.
+(`isNPositive_one_transpose`). It is unital, but as soon as `m` has two distinct indices `i ≠ j`
+it is not `2`-positive (`not_isNPositive_two_transpose`): it violates the Kadison–Schwarz
+inequality `φ(a)⋆ φ(a) ≤ φ(a⋆a)` at the matrix unit `E_ij`. So `1`-positivity does not imply
+`2`-positivity, and `TauCeti.IsNPositive.star_map_mul_map_le_of_map_one` cannot assume positivity
+in place of `2`-positivity.
 
 Choi's criterion gives a second route. The Choi matrix of the transpose on `M_m(ℂ)` is
 `∑ i j, E_ij ⊗ E_ji`, the permutation matrix of the flip `(i, a) ↦ (a, i)`
 (`choiMatrix_transposeₗ`). For `i ≠ j` it has the eigenvector `e_(i,j) - e_(j,i)` with
-eigenvalue `-1` (`permMatrix_prodComm_mulVec_single_sub_single`), so it is not positive
-semidefinite (`not_posSemidef_choiMatrix_transposeₗ`), and the transpose is not
-`card m`-positive (`not_isNPositive_card_transpose`). For `m = Fin 2` this is again
-`not_isNPositive_two_transpose`.
+eigenvalue `-1` (`TauCeti.permMatrix_prodComm_mulVec_single_sub_single`), so it is not positive
+semidefinite (`not_posSemidef_choiMatrix_transposeₗ`), and by Choi's criterion the transpose is
+not `card m`-positive, hence not completely positive (the `example` at the end of the file).
 
 ## References
 
@@ -52,22 +51,24 @@ theorem isNPositive_one_transpose {m : Type*} [Fintype m] :
   refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
   simp [mul_assoc, mul_comm, mul_left_comm]
 
-/-- The transpose on `M₂(ℂ)` is not `2`-positive. -/
-theorem not_isNPositive_two_transpose :
-    ¬ IsNPositive 2 (CStarMatrix.transposeₗ ℂ : CStarMatrix (Fin 2) (Fin 2) ℂ →ₗ[ℂ] _) := by
-  set T : CStarMatrix (Fin 2) (Fin 2) ℂ →ₗ[ℂ] CStarMatrix (Fin 2) (Fin 2) ℂ :=
-    CStarMatrix.transposeₗ ℂ
-  have hT (M : CStarMatrix (Fin 2) (Fin 2) ℂ) (i j : Fin 2) : T M i j = M j i := by
+/-- On `M_m(ℂ)`, with `m` having two distinct indices, the transpose is not `2`-positive. -/
+theorem not_isNPositive_two_transpose {m : Type*} [Fintype m] [Nontrivial m] :
+    ¬ IsNPositive 2 (CStarMatrix.transposeₗ ℂ : CStarMatrix m m ℂ →ₗ[ℂ] _) := by
+  classical
+  obtain ⟨i, j, hij⟩ := exists_pair_ne m
+  set T : CStarMatrix m m ℂ →ₗ[ℂ] CStarMatrix m m ℂ := CStarMatrix.transposeₗ ℂ
+  have hT (M : CStarMatrix m m ℂ) (k l : m) : T M k l = M l k := by
     simp [T]
   intro h
   have h1 : T 1 = 1 := by
-    ext i j
+    ext k l
     simp [hT, CStarMatrix.one_apply, eq_comm]
-  let a : CStarMatrix (Fin 2) (Fin 2) ℂ := CStarMatrix.ofMatrix !![0, 1; 0, 0]
+  -- At `a = E_ij`, the `(i, i)` entry of `T (a⋆a) - (T a)⋆ (T a) = E_jj - E_ii` is `-1`.
+  let a : CStarMatrix m m ℂ := CStarMatrix.ofMatrix (Matrix.single i j 1)
   have hle := sub_nonneg.mpr (h.star_map_mul_map_le_of_map_one h1 a)
-  have := CStarMatrix.diag_nonneg_of_nonneg hle 0
+  have := CStarMatrix.diag_nonneg_of_nonneg hle i
   norm_num [a, hT, CStarMatrix.mul_apply, CStarMatrix.star_apply, CStarMatrix.ofMatrix_apply,
-    Fin.sum_univ_two] at this
+    Matrix.single_apply, hij.symm] at this
 
 section Choi
 
@@ -87,15 +88,6 @@ theorem choiMatrix_transposeₗ {m : Type*} [DecidableEq m] :
       Equiv.Perm.permMatrix ℂ (Equiv.prodComm m m) := by
   rw [ofMatrix_symm_comp_transposeₗ_comp_ofMatrix, choiMatrix_transpose]
 
-/-- The vector `e_(i,j) - e_(j,i)` is an eigenvector of the flip with eigenvalue `-1`. -/
-theorem permMatrix_prodComm_mulVec_single_sub_single {m : Type*} [Fintype m] [DecidableEq m]
-    (i j : m) :
-    Equiv.Perm.permMatrix ℂ (Equiv.prodComm m m) *ᵥ (Pi.single (i, j) 1 - Pi.single (j, i) 1) =
-      -(Pi.single (i, j) 1 - Pi.single (j, i) 1) := by
-  rw [Matrix.permMatrix_mulVec]
-  funext p
-  simp [Pi.single_apply, Prod.swap_eq_iff_eq_swap]
-
 /-- On `M_m(ℂ)`, with `m` having two distinct indices, the Choi matrix of the transpose is not
 positive semidefinite. -/
 theorem not_posSemidef_choiMatrix_transposeₗ {m : Type*} [DecidableEq m] [Nontrivial m] :
@@ -113,9 +105,10 @@ theorem not_posSemidef_choiMatrix_transposeₗ {m : Type*} [DecidableEq m] [Nont
   rw [choiMatrix_transposeₗ, hsub] at this
   norm_num [dotProduct, Fin.sum_univ_two, Complex.le_def] at this
 
-/-- **The transpose is not completely positive, by Choi's criterion.** On `M_m(ℂ)`, with `m` having
-two distinct indices, the transpose is not `card m`-positive. -/
-theorem not_isNPositive_card_transpose {m : Type*} [Fintype m] [Nontrivial m] :
+/- The transpose is not completely positive, by Choi's criterion: on `M_m(ℂ)`, with `m` having two
+distinct indices, it is not `card m`-positive, since its Choi matrix is not positive semidefinite.
+This also follows from `not_isNPositive_two_transpose` by `IsNPositive.mono`. -/
+example {m : Type*} [Fintype m] [Nontrivial m] :
     ¬ IsNPositive (Fintype.card m) (transposeₗ ℂ : CStarMatrix m m ℂ →ₗ[ℂ] _) := by
   classical
   exact fun h =>

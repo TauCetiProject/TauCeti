@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Real.Sqrt
 public import TauCeti.Analysis.CStarAlgebra.CompletelyPositiveMap.Choi
 public import TauCeti.LinearAlgebra.Projectivization.HermitianProjector
 import TauCeti.Analysis.CStarAlgebra.CStarMatrix
+import TauCeti.LinearAlgebra.Matrix.Vec
 
 /-!
 # Checks: Choi matrices of the identity and of the completely depolarising map
@@ -18,7 +19,8 @@ On `M_n(ℂ) = CStarMatrix n n ℂ`, with matrix units `E_ij`:
 * the identity has Choi matrix `∑ i j, E_ij ⊗ E_ij = n • P` (`choiMatrix_id_eq_smul`), where
   `P = TauCeti.rankOneHermitianProjector (vec 1)` is the projection onto the line spanned by
   `vec 1 = ∑ i, e_i ⊗ e_i` (`TauCeti.isStarProjection_rankOneHermitianProjector`), of rank `1`
-  (`rank_rankOneHermitianProjector_vec_one`). The Choi matrix has rank `1`
+  (`TauCeti.rank_rankOneHermitianProjector`, `rank_rankOneHermitianProjector_vec_one`). The Choi
+  matrix has rank `1`
   (`rank_choiMatrix_id`), the number of Kraus operators of the decomposition
   `id = krausMap (fun _ => 1)` of `Matrix.krausMap_const_one`;
 * the completely depolarising map `a ↦ (tr a / n) • 1` is the Kraus map of the `n²` operators
@@ -56,16 +58,6 @@ private theorem ofMatrix_symm_comp_id_comp_ofMatrix :
     ofMatrix.symm ∘ CompletelyPositiveMap.id (CStarMatrix n n ℂ) ∘ ofMatrix = id :=
   funext fun X => by simp
 
-/-- `star (vec 1) ⬝ᵥ vec 1 = n`. -/
-private theorem star_vec_one_dotProduct_vec_one :
-    star (1 : Matrix n n ℂ).vec ⬝ᵥ (1 : Matrix n n ℂ).vec = Fintype.card n := by
-  rw [star_vec_dotProduct_vec, conjTranspose_one, Matrix.mul_one, trace_one]
-
-omit [Fintype n] in
-/-- The vector `vec 1 = ∑ i, e_i ⊗ e_i` has real entries. -/
-private theorem star_vec_one : star (1 : Matrix n n ℂ).vec = (1 : Matrix n n ℂ).vec := by
-  rw [star_vec, Matrix.map_one _ (star_zero ℂ) (star_one ℂ)]
-
 /-- The Choi matrix of the identity of `M_n(ℂ)` is `n • P`, where
 `P = rankOneHermitianProjector (vec 1)` is the projection onto the line spanned by
 `vec 1 = ∑ i, e_i ⊗ e_i`. -/
@@ -90,10 +82,10 @@ theorem rank_choiMatrix_id [Nonempty n] :
 /-- The projection `rankOneHermitianProjector (vec 1)` onto the line spanned by
 `vec 1 = ∑ i, e_i ⊗ e_i` has rank `1`. -/
 theorem rank_rankOneHermitianProjector_vec_one [Nonempty n] :
-    (rankOneHermitianProjector (1 : Matrix n n ℂ).vec).rank = 1 := by
-  have hn : (Fintype.card n : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr Fintype.card_ne_zero
-  rw [← rank_choiMatrix_id (n := n), choiMatrix_id_eq_smul,
-    rank_smul_of_mem_nonZeroDivisors _ (mem_nonZeroDivisors_of_ne_zero hn)]
+    (rankOneHermitianProjector (1 : Matrix n n ℂ).vec).rank = 1 :=
+  rank_rankOneHermitianProjector <| by
+    rw [star_vec_one_dotProduct_vec_one]
+    exact Nat.cast_ne_zero.mpr Fintype.card_ne_zero
 
 /-! ### The completely depolarising map -/
 
@@ -128,6 +120,7 @@ theorem depolarizing_apply (a : CStarMatrix n n ℂ) :
   rw [depolarizing_def, hV, krausMap_single_apply, h]
 
 /-- The completely depolarising map is unital. -/
+@[simp]
 theorem depolarizing_one : depolarizing n 1 = 1 := by
   rcases isEmpty_or_nonempty n with hn | hn
   · ext i
@@ -136,6 +129,7 @@ theorem depolarizing_one : depolarizing n 1 = 1 := by
     inv_mul_cancel₀ (Nat.cast_ne_zero.mpr Fintype.card_ne_zero), one_smul]
 
 /-- The completely depolarising map preserves the trace. -/
+@[simp]
 theorem trace_depolarizing (a : CStarMatrix n n ℂ) :
     (ofMatrix.symm (depolarizing n a)).trace = (ofMatrix.symm a).trace := by
   rcases isEmpty_or_nonempty n with hn | hn

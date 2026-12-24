@@ -28,8 +28,9 @@ positive semidefinite Choi matrices into outer products.
 Three Choi matrices are computed in closed form. The identity has Choi matrix
 `∑ i j, E_ij ⊗ E_ij`, the outer product of `vec 1 = ∑ i, e_i ⊗ e_i` with itself
 (`choiMatrix_id`). The transpose has Choi matrix `∑ i j, E_ij ⊗ E_ji`, the permutation matrix
-of the flip `(i, a) ↦ (a, i)` (`choiMatrix_transpose`). The map `X ↦ trace X • B` has Choi
-matrix `1 ⊗ₖ B` (`choiMatrix_trace_smul`).
+of the flip `(i, a) ↦ (a, i)` (`choiMatrix_transpose`); for `i ≠ j` it has the eigenvector
+`e_(i,j) - e_(j,i)` with eigenvalue `-1` (`permMatrix_prodComm_mulVec_single_sub_single`). The
+map `X ↦ trace X • B` has Choi matrix `1 ⊗ₖ B` (`choiMatrix_trace_smul`).
 
 ## References
 
@@ -162,6 +163,7 @@ theorem choiMatrixAddEquiv_symm_apply_single {m n R : Type*} [Finite n] [Decidab
 
 /-- The Choi matrix of the identity is `∑ i j, E_ij ⊗ E_ij`, the outer product of
 `vec 1 = ∑ i, e_i ⊗ e_i` with itself. -/
+@[simp]
 theorem choiMatrix_id {n R : Type*} [DecidableEq n] [MulZeroOneClass R] :
     choiMatrix (id : Matrix n n R → Matrix n n R) =
       Matrix.vecMulVec (1 : Matrix n n R).vec (1 : Matrix n n R).vec := by
@@ -172,11 +174,22 @@ theorem choiMatrix_id {n R : Type*} [DecidableEq n] [MulZeroOneClass R] :
 
 /-- The Choi matrix of the transpose is `∑ i j, E_ij ⊗ E_ji`, the permutation matrix of the flip
 `(i, a) ↦ (a, i)` of the index pairs. -/
+@[simp]
 theorem choiMatrix_transpose {n R : Type*} [DecidableEq n] [Zero R] [One R] :
     choiMatrix (Matrix.transpose : Matrix n n R → Matrix n n R) =
       Equiv.Perm.permMatrix R (Equiv.prodComm n n) := by
   ext ⟨i, a⟩ ⟨j, b⟩
   simp [PEquiv.toMatrix_apply, Matrix.single_apply, ite_and, eq_comm, and_comm]
+
+/-- The flip sends `e_(i,j) - e_(j,i)` to its negative: for `i ≠ j` this vector is an eigenvector
+with eigenvalue `-1`. -/
+theorem permMatrix_prodComm_mulVec_single_sub_single {n R : Type*} [Fintype n] [DecidableEq n]
+    [Ring R] (i j : n) :
+    Equiv.Perm.permMatrix R (Equiv.prodComm n n) *ᵥ (Pi.single (i, j) 1 - Pi.single (j, i) 1) =
+      -(Pi.single (i, j) 1 - Pi.single (j, i) 1) := by
+  funext p
+  simp [Equiv.Perm.permMatrix, PEquiv.toMatrix_toPEquiv_mulVec, Pi.single_apply,
+    Prod.swap_eq_iff_eq_swap]
 
 /-- The Choi matrix of `X ↦ trace X • B` is the Kronecker product `1 ⊗ₖ B`. -/
 theorem choiMatrix_trace_smul {m n R : Type*} [Fintype n] [DecidableEq n] [NonAssocSemiring R]
