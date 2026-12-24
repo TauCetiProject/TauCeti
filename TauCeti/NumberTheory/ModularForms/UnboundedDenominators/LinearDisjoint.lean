@@ -53,8 +53,8 @@ with rational expansions that are independent over `M₂dN` stay independent ove
 * `TauCeti.ModularForm.map_expand_boundedDenominatorField_inf_congruenceField`:
   `R₂N ∩ M₂dN = M₂N`.
 * `TauCeti.ModularForm.relrank_congruenceField_sup_boundedDenominatorField`,
-  `TauCeti.ModularForm.relfinrank_congruenceField_sup_boundedDenominatorField`: `[R₂N M₂dN : M₂dN] = [R₂N : M₂N]`, as
-  cardinals and as natural numbers.
+  `TauCeti.ModularForm.relfinrank_congruenceField_sup_boundedDenominatorField`:
+  `[R₂N M₂dN : M₂dN] = [R₂N : M₂N]`, as cardinals and as natural numbers.
 
 ## References
 

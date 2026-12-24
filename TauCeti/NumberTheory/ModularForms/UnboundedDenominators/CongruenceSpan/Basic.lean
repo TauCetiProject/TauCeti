@@ -297,8 +297,9 @@ theorem exists_isBoundedDenominatorGenerator_laurentQExpansion_eq_aeval_mul {N :
       TauCeti.UpperHalfPlane.laurentQExpansion (2 * (N : ℕ)) g =
         Polynomial.aeval (TauCeti.UpperHalfPlane.laurentQExpansion (2 * (N : ℕ))
           fun τ ↦ modularLambda τ) q * x i := by
-  refine exists_aeval_mul_mem_of_mem_span_lambdaField N (S := TauCeti.UpperHalfPlane.laurentQExpansion
-      (2 * (N : ℕ)) '' {g | IsBoundedDenominatorGenerator N g})
+  refine exists_aeval_mul_mem_of_mem_span_lambdaField N
+    (S := TauCeti.UpperHalfPlane.laurentQExpansion (2 * (N : ℕ)) ''
+      {g | IsBoundedDenominatorGenerator N g})
     ⟨0, isBoundedDenominatorGenerator_zero N, TauCeti.UpperHalfPlane.laurentQExpansion_zero _⟩
     ?_ ?_ s fun i hi ↦ boundedDenominatorSpan_def N ▸ hx i hi
   · rintro _ ⟨f, hf, rfl⟩ _ ⟨g, hg, rfl⟩
