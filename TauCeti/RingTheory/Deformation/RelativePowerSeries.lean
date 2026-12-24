@@ -72,12 +72,12 @@ variable {R σ} {A B : CompleteLocalAlg Λ k}
 
 theorem map_X_mem_maximalIdeal (f : R.relativePowerSeries σ ⟶ A) (i : σ) :
     f.hom.left.hom (MvPowerSeries.X i) ∈ maximalIdeal A.obj.left := by
-  rw [← augmentation_eq_zero_iff, augmentation_hom_apply f (MvPowerSeries.X i),
-    augmentation_relativePowerSeries_apply]
-  simp
+  exact map_X_mem_of_augmentation_comp
+    ((augmentation_comp f).trans (R.augmentation_relativePowerSeries σ)) i
 
 /-- A morphism out of the relative power series ring is determined by its restriction
 to `R` and the images of all variables. -/
+@[ext]
 theorem relativePowerSeries_hom_ext {f g : R.relativePowerSeries σ ⟶ A}
     (hC : R.relativePowerSeriesC σ ≫ f = R.relativePowerSeriesC σ ≫ g)
     (hX : ∀ i : σ, f.hom.left.hom (MvPowerSeries.X i) = g.hom.left.hom (MvPowerSeries.X i)) :
@@ -93,25 +93,8 @@ theorem relativePowerSeries_hom_ext {f g : R.relativePowerSeries σ ⟶ A}
 private theorem exists_relativePowerSeries_hom (f : R ⟶ A) (x : σ → maximalIdeal A.obj.left) :
     ∃ g : R.relativePowerSeries σ ⟶ A, R.relativePowerSeriesC σ ≫ g = f ∧
       ∀ i, g.hom.left.hom (MvPowerSeries.X i) = x i := by
-  obtain ⟨φ, hC, hX⟩ := MvPowerSeries.exists_ringHom_of_isAdicComplete
-    (I := maximalIdeal A.obj.left) f.hom.left.hom.toRingHom fun i ↦ (x i).property
-  have hc (r : R.obj.left) : φ (MvPowerSeries.C r) = f.hom.left.hom r :=
-    DFunLike.congr_fun hC r
-  let ψ : MvPowerSeries σ R.obj.left →ₐ[Λ] A.obj.left :=
-    { toRingHom := φ
-      commutes' r := by rw [RingHom.toFun_eq_coe, MvPowerSeries.algebraMap_apply, hc,
-        AlgHom.commutes] }
-  have hzero (i : σ) : A.augmentation (φ (MvPowerSeries.X i)) = 0 := by
-    rw [hX, augmentation_eq_zero_iff]
-    exact (x i).property
-  -- The two maps to the residue field agree on constants and kill all variables.
-  have hπ : A.augmentation.comp ψ = (R.relativePowerSeries σ).augmentation := by
-    rw [augmentation_relativePowerSeries]
-    apply AlgHom.toRingHom_injective
-    refine MvPowerSeries.ringHom_ext_of_mem (J := (⊥ : Ideal k))
-      (RingHom.ext fun r ↦ ?_) (fun i ↦ ?_) (fun i ↦ Ideal.mem_bot.mpr (hzero i))
-    · simp [ψ, hc]
-    · simp [ψ, hzero]
+  obtain ⟨ψ, hc, hX, hπ⟩ := exists_mvPowerSeries_algHom f.hom.left.hom (augmentation_comp f) x
+  rw [← augmentation_relativePowerSeries] at hπ
   have hψ := homMk'_hom_left_hom (A := R.relativePowerSeries σ) (B := A) ψ hπ
   refine ⟨homMk' ψ hπ, hom_ext (AlgHom.ext fun r ↦ ?_), fun i ↦ ?_⟩
   · rw [comp_hom_left_hom_apply, hψ, relativePowerSeriesC_apply]
@@ -155,7 +138,11 @@ theorem relativePowerSeriesHomEquiv_symm_apply_X
 theorem relativePowerSeriesHomEquiv_comp (f : R.relativePowerSeries σ ⟶ A) (g : A ⟶ B) :
     relativePowerSeriesHomEquiv (f ≫ g) =
       ((relativePowerSeriesHomEquiv f).1 ≫ g,
-        (maximalIdealFunctor Λ k σ).map g (relativePowerSeriesHomEquiv f).2) :=
-  Prod.ext (Category.assoc _ _ _).symm rfl
+        (maximalIdealFunctor Λ k σ).map g (relativePowerSeriesHomEquiv f).2) := by
+  refine Prod.ext (Category.assoc _ _ _).symm ?_
+  funext i
+  apply Subtype.ext
+  simp only [coe_relativePowerSeriesHomEquiv_snd_apply, coe_maximalIdealFunctor_map_apply]
+  exact comp_hom_left_hom_apply f g (MvPowerSeries.X i)
 
 end TauCeti.Deformation.CompleteLocalAlg

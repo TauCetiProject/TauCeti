@@ -51,16 +51,7 @@ theorem mem_stabilizer_iff_of_isSchur (ρ : Lift ρbar A) (hρ : ρbar.IsSchur)
     a ∈ stabilizer (A.strictKernel n) ρ ↔
       ∃ u : (maximalIdeal A.obj.left).principalUnitGroup,
         GeneralLinearGroup.scalar n u.val = a := by
-  have h : equivContinuousLift (a • ρ) = strictKernelEquivComplete A a •
-      equivContinuousLift ρ := by
-    apply ContinuousLift.ext
-    intro g
-    have he (σ : Lift ρbar A) : equivContinuousLift σ g = σ g :=
-      GeneralLinearGroup.ext fun i j ↦ equivContinuousLift_apply σ g i j
-    -- The Artinian inclusion preserves the carrier, hence also GL multiplication and inversion.
-    rw [he, ContinuousLift.smul_apply, coe_strictKernelEquivComplete, he]
-    exact smul_apply a ρ g
-  rw [mem_stabilizer_iff, ← equivContinuousLift.injective.eq_iff, h,
+  rw [mem_stabilizer_iff, ← equivContinuousLift.injective.eq_iff, equivContinuousLift_smul,
     ← mem_stabilizer_iff]
   have hs := (equivContinuousLift ρ).mem_stabilizer_iff_of_isSchur hρ
     (a := strictKernelEquivComplete A a)

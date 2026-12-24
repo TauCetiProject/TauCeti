@@ -404,16 +404,8 @@ theorem equivContinuousFramedLift_smul (b : A.strictKernel n) (x : FramedLift ρ
     equivContinuousFramedLift (b • x) = strictKernelEquivComplete A b •
       equivContinuousFramedLift x := by
   apply ContinuousFramedLift.ext
-  · apply ContinuousLift.ext
-    intro g
-    apply GeneralLinearGroup.ext
-    intro i j
-    have h : Lift.equivContinuousLift x.toLift g = x.toLift g :=
-      GeneralLinearGroup.ext fun i j ↦ Lift.equivContinuousLift_apply x.toLift g i j
-    simp only [toContinuousLift_equivContinuousFramedLift, toLift_smul,
-      Lift.equivContinuousLift_apply, Lift.smul_apply, ContinuousFramedLift.toContinuousLift_smul,
-      ContinuousLift.smul_apply, coe_strictKernelEquivComplete, h]
-    rfl
+  · rw [toContinuousLift_equivContinuousFramedLift, toLift_smul, Lift.equivContinuousLift_smul,
+      ContinuousFramedLift.toContinuousLift_smul, toContinuousLift_equivContinuousFramedLift]
   · funext t
     exact map_mul _ _ _
 

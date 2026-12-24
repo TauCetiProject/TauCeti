@@ -268,6 +268,19 @@ theorem truncation_restrict (ι : H →ₜ* G) (ρ : ContinuousLift ρbar A) (m 
 
 end ContinuousLift
 
+open ArtinLocalAlg in
+/-- The Artinian comparison intertwines strict conjugation of lifts. -/
+theorem Lift.equivContinuousLift_smul {A : ArtinLocalAlg Λ k} (a : A.strictKernel n)
+    (ρ : Lift ρbar A) :
+    equivContinuousLift (a • ρ) = strictKernelEquivComplete A a • equivContinuousLift ρ := by
+  apply ContinuousLift.ext
+  intro g
+  have he (σ : Lift ρbar A) : equivContinuousLift σ g = σ g :=
+    GeneralLinearGroup.ext fun i j ↦ equivContinuousLift_apply σ g i j
+  -- The Artinian inclusion preserves the carrier, hence also GL multiplication and inversion.
+  rw [he, ContinuousLift.smul_apply, coe_strictKernelEquivComplete, he]
+  exact smul_apply a ρ g
+
 /-- Strict classes of continuous lifts over a complete coefficient algebra. -/
 -- Exposed so downstream quotient constructions can use the orbit relation.
 @[expose] def ContinuousStrictClass (ρbar : G →* GL n k) (A : CompleteLocalAlg Λ k) :=

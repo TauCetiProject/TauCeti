@@ -102,13 +102,21 @@ theorem frameOfCoordinates_apply_self (x : FrameIndex t₀ i₀ → maximalIdeal
     (frameOfCoordinates t₀ i₀ x t₀).val i₀ i₀ = 1 := by
   simp [frameOfCoordinates_apply]
 
+/-- At a free position the entry is the identity matrix entry plus the given coordinate. -/
+@[simp]
+theorem frameOfCoordinates_apply_free (x : FrameIndex t₀ i₀ → maximalIdeal A.obj.left)
+    (p : FrameIndex t₀ i₀) :
+    (frameOfCoordinates t₀ i₀ x p.val.1).val p.val.2.1 p.val.2.2 =
+      (1 : Matrix n n A.obj.left) p.val.2.1 p.val.2.2 + (x p).val := by
+  rw [frameOfCoordinates_apply, dite_eq_left p.property]
+
 theorem frameOfCoordinates_injective :
     Function.Injective (frameOfCoordinates (A := A) t₀ i₀) := by
   intro x y h
-  funext ⟨⟨t, i, j⟩, hp⟩
+  funext p
   apply Subtype.ext
-  have he := congrArg (fun g : A.strictKernel n ↦ g.val i j) (congrFun h t)
-  simpa only [frameOfCoordinates_apply, dite_eq_left hp, add_right_inj] using he
+  have he := congrArg (fun g : A.strictKernel n ↦ g.val p.val.2.1 p.val.2.2) (congrFun h p.val.1)
+  simpa only [frameOfCoordinates_apply_free, add_right_inj] using he
 
 /-- The sole constraint on the family is the normalization of one diagonal entry. -/
 theorem mem_range_frameOfCoordinates_iff (a : T → A.strictKernel n) :
