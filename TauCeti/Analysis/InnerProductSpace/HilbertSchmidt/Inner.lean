@@ -262,7 +262,7 @@ section SymmetricPart
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
 
 /-- The symmetric part of an endomorphism has at most its squared Hilbert–Schmidt norm. -/
-theorem hilbertSchmidtInner_symmetricPart_le (S : E →L[ℝ] E) :
+theorem hilbertSchmidtInner_symmPart_self_le (S : E →L[ℝ] E) :
     ((2 : ℝ)⁻¹ • (S + adjoint S)).hilbertSchmidtInner
       ((2 : ℝ)⁻¹ • (S + adjoint S)) ≤ S.hilbertSchmidtInner S := by
   rw [hilbertSchmidtInner_self_eq_sq_hilbertSchmidtNorm,

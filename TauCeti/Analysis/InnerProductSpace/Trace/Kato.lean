@@ -115,7 +115,7 @@ theorem kato_le_of_codazzi (b : OrthonormalBasis ι ℝ V)
   have h := kato_le_of_codazzi_of_isSymmetric b T D hT hD hDtrace hCodazzi
   simp only [hpair] at h
   have hnorm : T.hilbertSchmidtInner T ≤ S.hilbertSchmidtInner S :=
-    S.hilbertSchmidtInner_symmetricPart_le
+    S.hilbertSchmidtInner_symmPart_self_le
   exact h.trans (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hnorm (Nat.cast_nonneg _))
     D.bilinearHilbertSchmidtEnergy_nonneg)
 
