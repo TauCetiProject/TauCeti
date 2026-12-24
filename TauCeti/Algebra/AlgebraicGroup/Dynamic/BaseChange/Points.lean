@@ -80,6 +80,13 @@ theorem baseChangePointsMulEquiv_constPoint (g : WithConv (H →ₐ[R] A)) :
     (AlgHom.mapValue_baseChangePointsMulEquiv
       (IsScalarTower.toAlgHom S A (LaurentPolynomial A)) g).symm
 
+/-- Constant Laurent-valued points commute with restriction of points to the original coordinate
+algebra. -/
+theorem baseChangePointsMulEquiv_symm_constPoint (g : WithConv (S ⊗[R] H →ₐ[S] A)) :
+    (AlgHom.baseChangePointsMulEquiv (k := R) (K := S) (A := H)).symm (constPoint A g) =
+      constPoint A ((AlgHom.baseChangePointsMulEquiv (k := R) (K := S) (A := H)).symm g) := by
+  rw [MulEquiv.symm_apply_eq, baseChangePointsMulEquiv_constPoint, MulEquiv.apply_symm_apply]
+
 /-- Inclusion of polynomial-valued points commutes with scalar extension. -/
 theorem baseChangePointsMulEquiv_ofPolyPoint (F : WithConv (H →ₐ[R] Polynomial A)) :
     AlgHom.baseChangePointsMulEquiv (k := R) (K := S) (A := H) (ofPolyPoint A F) =

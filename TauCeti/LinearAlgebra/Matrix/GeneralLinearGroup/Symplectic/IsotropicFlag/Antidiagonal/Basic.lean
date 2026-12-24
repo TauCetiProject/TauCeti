@@ -70,7 +70,10 @@ Everything holds over an arbitrary commutative ring, including characteristic `2
   matrix preserves `Q` exactly when its reindexing lies in `Matrix.symplecticGroup`.
 * `TauCeti.GLSymplecticFin.mem_iff_JAntidiag`: membership in `GLSymplecticFin` is preservation of
   `Q` after the flag-order reindexing.
-* `TauCeti.isPerfPair_toBilin'_JAntidiag`: the antidiagonal form is a perfect pairing.
+* `TauCeti.isPerfPair_toBilin'_JAntidiag` and `TauCeti.isAlt_toBilin'_JAntidiag`: the antidiagonal
+  form is a perfect pairing, and it is alternating.
+* `TauCeti.toBilin'_JAntidiag_mul_mul`: rescaling the coordinates of the two arguments changes the
+  antidiagonal form only through the products of the scalars at `k` and `2m - 1 - k`.
 * `TauCeti.diagonal_mul_JAntidiag_mul_transpose_eq_smul_iff`: a diagonal matrix scales `Q` by `c`
   exactly when its entries at `u_i` and `f_i` multiply to `c` for every `i`.
 * `TauCeti.mul_JAntidiag_mul_transpose_eq_smul_iff`: a block diagonal matrix `diag(A, D)` scales
@@ -243,6 +246,38 @@ minus the `u_(rev i)`-coordinate of `y`. -/
 theorem JAntidiag_mulVec_addNat (y : Fin (m + m) → R) (i : Fin m) :
     (JAntidiag m R *ᵥ y) (i.addNat m) = -y (i.rev.castAdd m) := by
   simp [mulVec, dotProduct, Fin.sum_univ_add, Fin.natAdd_eq_addNat, ← Fin.rev_eq_iff]
+
+variable {R} in
+/-- **The antidiagonal form in coordinates**: `Q(x, y) = ∑ᵢ (x_{u_i} y_{f_i} - x_{f_i} y_{u_i})`,
+where `u_i = e_i` and `f_i = e_(2m-1-i)`. -/
+theorem toBilin'_JAntidiag_apply (x y : Fin (m + m) → R) :
+    toBilin' (JAntidiag m R) x y = ∑ i : Fin m,
+      (x (i.castAdd m) * y (i.rev.addNat m) - x (i.rev.addNat m) * y (i.castAdd m)) := by
+  rw [toBilin'_apply', dotProduct, Fin.sum_univ_add, Finset.sum_sub_distrib, sub_eq_add_neg,
+    ← Finset.sum_neg_distrib]
+  congr 1
+  · simp
+  · rw [← Equiv.sum_comp Fin.revPerm]
+    simp [Fin.natAdd_eq_addNat]
+
+/-- The antidiagonal form is alternating, over every commutative ring. -/
+theorem isAlt_toBilin'_JAntidiag : (toBilin' (JAntidiag m R)).IsAlt := fun x ↦ by
+  simp [toBilin'_JAntidiag_apply, mul_comm]
+
+variable {R} in
+/-- **Rescaling the coordinates of the antidiagonal form.** Since `Q` pairs `e_k` only with
+`e_(2m-1-k)`, rescaling the two arguments by `c` and `d` depends only on the products
+`c_k d_(2m-1-k)`. -/
+theorem toBilin'_JAntidiag_mul_mul {c d c' d' : Fin (m + m) → R}
+    (h : ∀ k, c k * d k.rev = c' k * d' k.rev) (x y : Fin (m + m) → R) :
+    toBilin' (JAntidiag m R) (c * x) (d * y) = toBilin' (JAntidiag m R) (c' * x) (d' * y) := by
+  simp only [toBilin'_JAntidiag_apply, Pi.mul_apply]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  have h₁ := h (i.castAdd m)
+  have h₂ := h (i.rev.addNat m)
+  simp only [Fin.rev_castAdd, Fin.rev_addNat, Fin.rev_rev] at h₁ h₂
+  linear_combination x (i.castAdd m) * y (i.rev.addNat m) * h₁ -
+    x (i.rev.addNat m) * y (i.castAdd m) * h₂
 
 /-! ### Comparison of the symplectic groups -/
 
