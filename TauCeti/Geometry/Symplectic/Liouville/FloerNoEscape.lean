@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.JHolomorphic.Line
 public import TauCeti.Geometry.Symplectic.Liouville.RadialHamiltonian
 public import TauCeti.Geometry.Symplectic.Manifold.FloerMaximumPrinciple
 import TauCeti.Analysis.Complex.HorizontalStrip
@@ -83,9 +82,6 @@ homology of `T*Q` to the homology of the free loop space of `Q`.
 * `TauCeti.IsLiouvilleCompletion.liouvilleRadialCoordinate_le_of_tendsto_halfCylinder_end`,
   `liouvilleRadialCoordinate_le_of_tendsto_halfCylinder_end_of_eq_comp` in the same namespace:
   the statements for half-cylinders with boundary circle in `{r ≤ R}`.
-* `TauCeti.mfderiv_comp_equivRealProdCLM_I_eq`: a solution `u : ℝ × ℝ → M` of the Floer equation
-  `∂_s u + J (∂_t u - X) = 0` solves `∂ₜu = J ∂ₛu + X` in the complex coordinate, the form of the
-  equation used here.
 * `TauCeti.IsLiouvilleCompletion.liouvilleRadialCoordinate_le_of_hamiltonianVectorField_eq_smul`:
   the common core, for any Hamiltonians whose vector fields on `{r > R}` along the cylinder are
   multiples `c(w) X_r` with `k ∂ₛ(r ∘ u) ≤ ∂ₛc` for a `k` bounded on bands.
@@ -105,50 +101,6 @@ open Set Complex Filter
 open scoped Manifold Topology
 
 namespace TauCeti
-
-section FloerEquation
-
-variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
-  {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I (⊤ : ℕ∞) M]
-
-/-- **The Floer equation in the complex coordinate.** If `u : ℝ × ℝ → M` solves the Floer equation
-`∂_s u + J (∂_t u - X) = 0` at `(ℜ w, ℑ w)`, for an almost complex structure `J` and a vector field
-`X`, then `u ∘ (ℜ, ℑ)` solves `∂_t u = J ∂_s u + X` at `w`, the form of the Floer equation in the
-no-escape theorems below. Derivatives are those of Mathlib's `mfderiv`, zero where `u` is not
-differentiable. -/
-theorem mfderiv_comp_equivRealProdCLM_I_eq {J : SmoothAlmostComplexStructure I M}
-    {u : ℝ × ℝ → M} {w : ℂ} {X : (y : M) → TangentSpace I y}
-    (hfloer : mfderiv 𝓘(ℝ, ℝ × ℝ) I u (Complex.equivRealProdCLM w) stdComplexLineReal +
-      J (u (Complex.equivRealProdCLM w))
-        (mfderiv 𝓘(ℝ, ℝ × ℝ) I u (Complex.equivRealProdCLM w) stdComplexLineImag -
-          X (u (Complex.equivRealProdCLM w))) = 0) :
-    mfderiv 𝓘(ℝ, ℂ) I (u ∘ Complex.equivRealProdCLM) w (Complex.I : ℂ) =
-      J ((u ∘ Complex.equivRealProdCLM) w)
-          (mfderiv 𝓘(ℝ, ℂ) I (u ∘ Complex.equivRealProdCLM) w (1 : ℂ)) +
-        X ((u ∘ Complex.equivRealProdCLM) w) := by
-  -- The derivative of the composite applies the derivative of `u` to the image of the vector. If
-  -- `u` is not differentiable, neither is the composite, and both derivatives vanish.
-  have hd (v : ℂ) : mfderiv 𝓘(ℝ, ℂ) I (u ∘ Complex.equivRealProdCLM) w v =
-      mfderiv 𝓘(ℝ, ℝ × ℝ) I u (Complex.equivRealProdCLM w) (Complex.equivRealProdCLM v) := by
-    by_cases hu : MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) I u (Complex.equivRealProdCLM w)
-    · exact congrArg (fun L ↦ L v) (hu.hasMFDerivAt.comp w
-        (Complex.equivRealProdCLM : ℂ →L[ℝ] ℝ × ℝ).hasMFDerivAt).mfderiv
-    · have hu' : ¬MDifferentiableAt 𝓘(ℝ, ℂ) I (u ∘ Complex.equivRealProdCLM) w := fun h ↦ by
-        refine hu ?_
-        rw [← Complex.equivRealProdCLM.symm_apply_apply w] at h
-        simpa [Function.comp_def] using h.comp (Complex.equivRealProdCLM w)
-          (Complex.equivRealProdCLM.symm : ℝ × ℝ →L[ℝ] ℂ).mdifferentiableAt
-      rw [mfderiv_zero_of_not_mdifferentiableAt hu, mfderiv_zero_of_not_mdifferentiableAt hu']
-      rfl
-  rw [hd, hd, equivRealProdCLM_one, equivRealProdCLM_I]
-  set A := mfderiv 𝓘(ℝ, ℝ × ℝ) I u (Complex.equivRealProdCLM w) stdComplexLineReal
-  -- Apply `J` to the equation and use `J² = -1`.
-  have h' := congrArg (J.almostComplexStructureAt (u (Complex.equivRealProdCLM w))) hfloer
-  simp only [← J.almostComplexStructureAt_apply] at h' ⊢
-  rw [map_add, AlmostComplexStructure.apply_apply, map_zero, ← sub_eq_add_neg, sub_eq_zero] at h'
-  exact sub_eq_iff_eq_add.1 h'.symm
-
-end FloerEquation
 
 namespace IsLiouvilleCompletion
 
@@ -397,6 +349,17 @@ theorem liouvilleRadialCoordinate_le_of_tendsto_cylinder_ends_of_eq_comp
 
 /-! ### Half-cylinders -/
 
+/-- A continuous retraction `c` of `ℂ` onto the half-plane `ℜ w ≤ σ`, `w ↦ min (ℜ w) σ + i ℑ w`. It
+is the identity near each point with `ℜ w < σ`. -/
+private theorem exists_retraction_re_le (σ : ℝ) :
+    ∃ c : ℂ → ℂ, Continuous c ∧ (∀ w, c w = (min w.re σ : ℝ) + w.im * Complex.I) ∧
+      (∀ w, (c w).re ≤ σ) ∧ (∀ w, w.re ≤ σ → c w = w) ∧ ∀ w : ℂ, w.re < σ → c =ᶠ[𝓝 w] id := by
+  have hc (w : ℂ) (hw : w.re ≤ σ) : ((min w.re σ : ℝ) + w.im * Complex.I : ℂ) = w := by
+    rw [min_eq_left hw, re_add_im]
+  exact ⟨fun w ↦ (min w.re σ : ℝ) + w.im * Complex.I, by fun_prop, fun _ ↦ rfl, fun w ↦ by simp,
+    hc, fun w hw ↦ Filter.mem_of_superset
+      ((isOpen_lt continuous_re continuous_const).mem_nhds hw) fun y hy ↦ hc y (le_of_lt hy)⟩
+
 omit [T2Space M] in
 /-- A continuous half-cylinder `u` on `ℜ z ≤ σ`, whose boundary circle lies in `{r ≤ R}` and whose
 loops converge to `p` as `s → -∞`, extends to a continuous cylinder `v`, constant in `s` on
@@ -413,21 +376,21 @@ private theorem exists_cylinder_extension {r : M → ℝ} {R σ : ℝ} {p : ℝ 
         (atBot ×ˢ 𝓝[Icc 0 1] t) (𝓝 (p t))) ∧
       ∀ t ∈ Icc (0 : ℝ) 1, Tendsto (fun s : ℝ × ℝ ↦ v (s.1 + s.2 * Complex.I))
         (atTop ×ˢ 𝓝[Icc 0 1] t) (𝓝 (u (σ + t * Complex.I))) := by
-  set v : ℂ → M := fun z ↦ u ((min z.re σ : ℝ) + z.im * Complex.I) with hv
-  have hvu (z : ℂ) (hz : z.re ≤ σ) : v z = u z := by simp only [hv, min_eq_left hz, re_add_im]
+  obtain ⟨c, hcc, hc, hcre, hcw, hcev⟩ := exists_retraction_re_le σ
+  set v : ℂ → M := u ∘ c with hv
+  have hvu (z : ℂ) (hz : z.re ≤ σ) : v z = u z := congrArg u (hcw z hz)
   have hvσ (z : ℂ) (hz : σ ≤ z.re) : v z = u (σ + z.im * Complex.I) := by
-    simp only [hv, min_eq_right hz]
-  have hvc : Continuous v := hcont.comp_continuous (by fun_prop) fun z ↦ by simp
+    rw [hv, Function.comp_apply, hc, min_eq_right hz]
+  have hvc : Continuous v := hcont.comp_continuous hcc hcre
   refine ⟨v, hvc, fun z ↦ ?_, hvu, fun z hz ↦ ?_, fun t ht ↦ ?_, fun t _ ↦ ?_⟩
-  · refine Eq.trans ?_ (hper ((min z.re σ : ℝ) + z.im * Complex.I) (by simp))
-    simp only [hv, add_re, I_re, add_zero, add_im, I_im, ofReal_add, ofReal_one]
-    congr 1
-    ring
+  · have hcI : c (z + Complex.I) = c z + Complex.I := by
+      simp only [hc, add_re, I_re, add_zero, add_im, I_im, ofReal_add, ofReal_one]
+      ring
+    simpa only [hv, Function.comp_apply, hcI] using hper (c z) (hcre z)
   · have hlt : z.re < σ := by
       by_contra! hle
       exact hz.not_ge (hvσ z hle ▸ hσ _ (by simp))
-    exact ⟨hlt, hvu z hlt.le ▸ hz, Filter.mem_of_superset
-      ((isOpen_lt continuous_re continuous_const).mem_nhds hlt) fun y hy ↦ hvu y (le_of_lt hy)⟩
+    exact ⟨hlt, hvu z hlt.le ▸ hz, (hcev z hlt).fun_comp u⟩
   · refine (hup t ht).congr' ?_
     filter_upwards [tendsto_fst.eventually (eventually_le_atBot σ)] with s hs
     exact (hvu _ (by simpa using hs)).symm
@@ -441,18 +404,6 @@ private theorem exists_cylinder_extension {r : M → ℝ} {R σ : ℝ} {p : ℝ 
     simp only [Function.comp_apply]
     rw [hvσ _ (by simp), hvσ _ (by simpa using hs)]
     simp
-
-/-- A retraction `c` of `ℂ` onto the half-plane `ℜ w ≤ σ`, such as `w ↦ min (ℜ w) σ + i ℑ w`. It is
-the identity near each point with `ℜ w < σ`. -/
-private theorem exists_retraction_re_le (σ : ℝ) :
-    ∃ c : ℂ → ℂ, (∀ w, (c w).re ≤ σ) ∧ (∀ w, w.re ≤ σ → c w = w) ∧
-      ∀ w : ℂ, w.re < σ → c =ᶠ[𝓝 w] id := by
-  refine ⟨fun w ↦ (min w.re σ : ℝ) + w.im * Complex.I, fun w ↦ by simp, fun w hw ↦ ?_,
-    fun w hw ↦ Filter.mem_of_superset ((isOpen_lt continuous_re continuous_const).mem_nhds hw)
-      fun y hy ↦ ?_⟩
-  · simp only [min_eq_left hw, re_add_im]
-  · simp only [mem_ofPred_eq, id_eq]
-    rw [min_eq_left (le_of_lt hy), re_add_im]
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] in
 /-- The Floer equation at a point only depends on the map near that point. -/
@@ -505,7 +456,7 @@ theorem liouvilleRadialCoordinate_le_of_tendsto_halfCylinder_end (h : IsLiouvill
   -- Extend `u` by its boundary circle to a cylinder, and `J`, `K`, `a`, `b` through a retraction
   -- onto the half-plane; then apply the statement for cylinders.
   obtain ⟨v, hvc, hvper, hvu, hv, hbot, htop⟩ := exists_cylinder_extension hper hcont hσ hup
-  obtain ⟨c, hcre, hcw, hcev⟩ := exists_retraction_re_le σ
+  obtain ⟨c, -, -, hcre, hcw, hcev⟩ := exists_retraction_re_le σ
   rw [← hvu z hz]
   exact liouvilleRadialCoordinate_le_of_tendsto_cylinder_ends (J := J ∘ c) (K := K ∘ c)
     (a := a ∘ c) (b := b ∘ c) h hZ hR (fun w x hx ↦ hK (c w) x (hcre w) hx)
@@ -551,7 +502,7 @@ theorem liouvilleRadialCoordinate_le_of_tendsto_halfCylinder_end_of_eq_comp
   -- Extend `u` by its boundary circle to a cylinder, and `J`, `K`, `b` through a retraction onto
   -- the half-plane; then apply the statement for cylinders.
   obtain ⟨v, hvc, hvper, hvu, hv, hbot, htop⟩ := exists_cylinder_extension hper hcont hσ hup
-  obtain ⟨c, hcre, hcw, -⟩ := exists_retraction_re_le σ
+  obtain ⟨c, -, -, hcre, hcw, -⟩ := exists_retraction_re_le σ
   rw [← hvu z hz]
   exact liouvilleRadialCoordinate_le_of_tendsto_cylinder_ends_of_eq_comp (J := J ∘ c)
     (K := K ∘ c) (b := b ∘ c) h hZ hR hφ (fun w x hx ↦ hK (c w) x (hcre w) hx)

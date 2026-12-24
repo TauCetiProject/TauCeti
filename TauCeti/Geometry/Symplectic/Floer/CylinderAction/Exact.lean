@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.CylinderAction
 import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Path.Convergence
+import TauCeti.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.JointConvergence
 import TauCeti.MeasureTheory.Integral.Lebesgue.Strip
 
@@ -472,9 +473,10 @@ theorem IsNondegenerate.neg_pathIntegral_boundary_sub_integral_le_sub_integral_o
     -pathIntegral α.val (fun t ↦ u (b, t)) 0 1 - ∫ t in 0..1, G (b, t) (u (b, t)) ≤
       A - ∫ z in Iic b ×ˢ Icc 0 1, fderiv ℝ (fun w ↦ G w (u z)) z stdComplexLineReal := by
   -- On each rectangle `[b - n, b] × [0, 1]` the action estimate holds; pass to the limit.
-  refine ge_of_tendsto' ((hbot.comp (tendsto_atBot_add_const_left _ b
-    (tendsto_neg_atTop_atBot.comp tendsto_natCast_atTop_atTop))).sub
-      (tendsto_setIntegral_Icc_sub_prod measurableSet_Icc hint)) fun n ↦ ?_
+  have hb : Tendsto (fun n : ℕ ↦ b - (n : ℝ)) atTop atBot :=
+    tendsto_atBot_add_const_left _ b (tendsto_neg_atTop_atBot.comp tendsto_natCast_atTop_atTop)
+  refine ge_of_tendsto' ((hbot.comp hb).sub
+    (tendsto_setIntegral_Icc_prod_setIntegral_Iic_prod hb measurableSet_Icc hint)) fun n ↦ ?_
   have hsub : Icc (b - n) b ×ˢ Icc (0 : ℝ) 1 ⊆ Iic b ×ˢ Icc 0 1 :=
     prod_mono Icc_subset_Iic_self le_rfl
   simpa [← sub_eq_add_neg] using

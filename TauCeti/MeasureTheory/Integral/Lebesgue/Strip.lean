@@ -15,6 +15,7 @@ import Mathlib.MeasureTheory.Group.MeasurableEquiv
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 import Mathlib.MeasureTheory.Measure.WithDensity
 import Mathlib.Topology.Algebra.InfiniteSum.ENNReal
+import TauCeti.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.MeasureTheory.Integral.Lebesgue.Exhaustion
 
 /-!
@@ -184,18 +185,6 @@ theorem iUnion_Icc_add_prod {β : Type*} (b : ℝ) (T : Set β) :
   obtain ⟨n, hn⟩ := exists_nat_ge (z.1 - b)
   exact mem_iUnion.2 ⟨n, ⟨hz.1, by linarith⟩, hz.2⟩
 
-/-- The integrals of a function `g` integrable on the half-strip `[b, ∞) × T`, for measurable `T`,
-over the rectangles `[b, b + n] × T` converge to its integral over the half-strip. -/
-theorem tendsto_setIntegral_Icc_add_prod {β E : Type*} [MeasurableSpace β]
-    [NormedAddCommGroup E] [NormedSpace ℝ E] {μ : Measure (ℝ × β)} {T : Set β}
-    (hT : MeasurableSet T) {g : ℝ × β → E} {b : ℝ} (hg : IntegrableOn g (Ici b ×ˢ T) μ) :
-    Tendsto (fun n : ℕ ↦ ∫ z in Icc b (b + n) ×ˢ T, g z ∂μ) atTop
-      (𝓝 (∫ z in Ici b ×ˢ T, g z ∂μ)) := by
-  have h := tendsto_setIntegral_of_monotone (μ := μ) (f := g)
-    (fun _ ↦ measurableSet_Icc.prod hT) (monotone_Icc_add_prod b T)
-    (by rwa [iUnion_Icc_add_prod])
-  rwa [iUnion_Icc_add_prod] at h
-
 /-- **Integrals over a half-strip by exhaustion, with a correction term.** If the integral of `f`
 over each rectangle `[b, b + n] × T` is `ENNReal.ofReal (F(b + n) - F(b) - G(n))`, where `F` tends
 to `L` at `∞` and `G(n)` tends to `K`, then the integral of `f` over the half-strip `[b, ∞) × T` is
@@ -238,7 +227,9 @@ theorem setLIntegral_Ici_prod_eq_ofReal_of_tendsto_sub_integral {β : Type*} [Me
       ENNReal.ofReal (F (b + n) - F b - ∫ z in Icc b (b + n) ×ˢ T, g z ∂μ))
     (htop : Tendsto F atTop (𝓝 L)) :
     ∫⁻ z in Ici b ×ˢ T, f z ∂μ = ENNReal.ofReal (L - F b - ∫ z in Ici b ×ˢ T, g z ∂μ) :=
-  setLIntegral_Ici_prod_eq_ofReal_of_tendsto_sub hE htop (tendsto_setIntegral_Icc_add_prod hT hg)
+  setLIntegral_Ici_prod_eq_ofReal_of_tendsto_sub hE htop
+    (tendsto_setIntegral_Icc_prod_setIntegral_Ici_prod
+      (tendsto_atTop_add_const_left _ b tendsto_natCast_atTop_atTop) hT hg)
 
 /-- The rectangles `[b - n, b] × T` increase with `n`. -/
 theorem monotone_Icc_sub_prod {β : Type*} (b : ℝ) (T : Set β) :
@@ -251,18 +242,6 @@ theorem iUnion_Icc_sub_prod {β : Type*} (b : ℝ) (T : Set β) :
   refine (iUnion_subset fun n ↦ Set.prod_mono Icc_subset_Iic_self le_rfl).antisymm fun z hz ↦ ?_
   obtain ⟨n, hn⟩ := exists_nat_ge (b - z.1)
   exact mem_iUnion.2 ⟨n, ⟨by linarith, hz.1⟩, hz.2⟩
-
-/-- The integrals of a function `g` integrable on the half-strip `(-∞, b] × T`, for measurable `T`,
-over the rectangles `[b - n, b] × T` converge to its integral over the half-strip. -/
-theorem tendsto_setIntegral_Icc_sub_prod {β E : Type*} [MeasurableSpace β]
-    [NormedAddCommGroup E] [NormedSpace ℝ E] {μ : Measure (ℝ × β)} {T : Set β}
-    (hT : MeasurableSet T) {g : ℝ × β → E} {b : ℝ} (hg : IntegrableOn g (Iic b ×ˢ T) μ) :
-    Tendsto (fun n : ℕ ↦ ∫ z in Icc (b - n) b ×ˢ T, g z ∂μ) atTop
-      (𝓝 (∫ z in Iic b ×ˢ T, g z ∂μ)) := by
-  have h := tendsto_setIntegral_of_monotone (μ := μ) (f := g)
-    (fun _ ↦ measurableSet_Icc.prod hT) (monotone_Icc_sub_prod b T)
-    (by rwa [iUnion_Icc_sub_prod])
-  rwa [iUnion_Icc_sub_prod] at h
 
 /-- **Integrals over a negative half-strip by exhaustion, with a correction term.** If the integral
 of `f` over each rectangle `[b - n, b] × T` is `ENNReal.ofReal (F(b) - F(b - n) - G(n))`, where `F`
@@ -306,7 +285,9 @@ theorem setLIntegral_Iic_prod_eq_ofReal_of_tendsto_sub_integral {β : Type*} [Me
       ENNReal.ofReal (F b - F (b - n) - ∫ z in Icc (b - n) b ×ˢ T, g z ∂μ))
     (hbot : Tendsto F atBot (𝓝 L)) :
     ∫⁻ z in Iic b ×ˢ T, f z ∂μ = ENNReal.ofReal (F b - L - ∫ z in Iic b ×ˢ T, g z ∂μ) :=
-  setLIntegral_Iic_prod_eq_ofReal_of_tendsto_sub hE hbot (tendsto_setIntegral_Icc_sub_prod hT hg)
+  setLIntegral_Iic_prod_eq_ofReal_of_tendsto_sub hE hbot
+    (tendsto_setIntegral_Icc_prod_setIntegral_Iic_prod (tendsto_atBot_add_const_left _ b
+      (tendsto_neg_atTop_atBot.comp tendsto_natCast_atTop_atTop)) hT hg)
 
 /-- A function on the strip `ℝ × T`, periodic in the first variable with period `c` and with
 finite integral over the strip, has zero integral over each period rectangle `(a, a + c] × T`:

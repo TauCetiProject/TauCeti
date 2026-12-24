@@ -13,6 +13,7 @@ import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Domain
 import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Graph
 import TauCeti.Geometry.Symplectic.Floer.HalfCylinder.ExactLagrangian
 import TauCeti.Geometry.Symplectic.Liouville.FloerNoEscape
+import TauCeti.Geometry.Symplectic.Manifold.FloerMaximumPrinciple
 import TauCeti.Topology.FiberBundle.Separation
 
 /-!
@@ -138,7 +139,11 @@ theorem norm_snd_le_of_tendsto_halfCylinder_end
     simp
   · simpa using hper (Complex.equivRealProdCLM w)
   · exact (hu _).comp w Complex.equivRealProdCLM.contDiff.contMDiff.contMDiffAt
-  · exact mfderiv_comp_equivRealProdCLM_I_eq (hfloer _ (by simpa using hw))
+  · have hF := hfloer (Complex.equivRealProdCLM w) (by simpa using hw)
+    rw [← SmoothAlmostComplexStructure.almostComplexStructureAt_apply] at hF
+    have h := mfderiv_comp_equivRealProdCLM_I_eq hF
+    rw [SmoothAlmostComplexStructure.almostComplexStructureAt_apply] at h
+    exact h
   · obtain ⟨t, ht, hut⟩ := hbper.exists_mem_Ico₀ one_pos w.im
     refine hle ?_
     have h : (u ∘ Complex.equivRealProdCLM) w = u (b, t) := by
