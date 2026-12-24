@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Ramp
-public import TauCeti.Statistics.Learning.Rademacher.Basic
+public import TauCeti.Statistics.Learning.Risk.Basic
 
 /-!
 # Margin error, the ramp loss and the empirical margin loss
@@ -18,7 +18,8 @@ sets up the losses of the margin bound for real-valued classifiers.
 * The margin error `marginError P h = P.real {z | labelSign z.2 * h z.1 ≤ 0}` is the mass of the
   points with a nonpositive margin: ties `h x = 0` count as errors. As for every `Measure.real`,
   an infinite mass is recorded as `0`. Under a finite measure it dominates the error of the sign
-  rule `x ↦ decide (0 < h x)`, which does not count a tie with label `false` as an error.
+  rule `x ↦ decide (0 < h x)`, which does not count a tie with label `false` as an error, and
+  the two agree when ties are null.
 * The ramp loss `rampLoss ρ u = min 1 (max 0 (1 - u / ρ))` of a margin `u` at a margin parameter
   `ρ > 0` is `1` for `u ≤ 0`, `0` for `u ≥ ρ`, and affine in between. It is squeezed between the
   indicators of `u ≤ 0` and of `u ≤ ρ`, it is `|ρ|⁻¹`-Lipschitz, and it decreases as the margin
@@ -28,13 +29,10 @@ sets up the losses of the margin bound for real-valued classifiers.
   sign rule. For `ρ > 0` it is at most the fraction of sample margins at most `ρ`, and it vanishes
   exactly when every sample margin is at least `ρ`.
 
-The Lipschitz bound turns, through Talagrand's contraction inequality, into the comparison
-`TauCeti.empiricalRademacherComplexity_rampLoss_le`: the class of ramp losses of the margins of a
-class `f` of scores has empirical Rademacher complexity at most `|ρ|⁻¹` times that of `f` on the
-features of the sample, the labels being absorbed by the symmetry of the Rademacher signs. With
-`TauCeti.marginError_le_integral_rampLoss`, which bounds the margin error by the expected ramp
-loss, this is how a uniform deviation bound for the ramp losses becomes a margin bound for the
-misclassification risk.
+`TauCeti.marginError_le_integral_rampLoss` bounds the margin error by the expected ramp loss.
+Together with the contraction of the class of ramp losses (in
+`TauCeti.Statistics.Learning.Rademacher.Margin`), this is how a uniform deviation bound for the
+ramp losses becomes a margin bound for the misclassification risk.
 
 ## Main definitions
 
@@ -46,9 +44,12 @@ misclassification risk.
 
 * `TauCeti.classificationError_le_marginError`: the sign rule errs at most on the points of
   nonpositive margin.
+* `TauCeti.classificationError_eq_marginError`: when ties `h x = 0` are null, the margin error is
+  the error of the sign rule.
 * `TauCeti.indicator_Iic_le_rampLoss`, `TauCeti.rampLoss_le_indicator_Iic`: the ramp loss lies
   between the indicators of `u ≤ 0` (for `ρ ≥ 0`) and `u ≤ ρ` (for `ρ > 0`).
-* `TauCeti.rampLoss_eq_zero_iff`: for `ρ > 0` the ramp loss vanishes exactly at margins `≥ ρ`.
+* `TauCeti.rampLoss_eq_zero_iff`, `TauCeti.rampLoss_eq_one_iff`: for `ρ > 0` the ramp loss
+  vanishes exactly at margins `≥ ρ` and is `1` exactly at nonpositive margins.
 * `TauCeti.lipschitzWith_rampLoss`, `TauCeti.antitone_rampLoss`,
   `TauCeti.monotoneOn_rampLoss_left`.
 * `TauCeti.marginError_le_integral_rampLoss`: the margin error is at most the expected ramp loss.
@@ -56,15 +57,12 @@ misclassification risk.
   `TauCeti.empiricalMarginLoss_le_card_filter_div`,
   `TauCeti.empiricalMarginLoss_eq_zero_iff`, `TauCeti.empiricalMarginLoss_eq_zero_of_le`,
   `TauCeti.integral_empiricalMarginLoss`.
-* `TauCeti.empiricalRademacherComplexity_rampLoss_le`: the contraction bound for the class of
-  ramp losses.
 
 ## References
 
 * M. Mohri, A. Rostamizadeh and A. Talwalkar, *Foundations of Machine Learning*, 2nd ed., MIT
   Press, 2018: Def. 5.5 (the margin loss), p. 92, and the proof of Thm. 5.8, pp. 94–95, whose
-  steps `1{u ≤ 0} ≤ Φ_ρ(u)` and the contraction of the class of margin losses are the
-  comparison lemmas here.
+  step `1{u ≤ 0} ≤ Φ_ρ(u)` is the comparison lemma here.
 -/
 
 public section
@@ -117,6 +115,24 @@ theorem classificationError_le_marginError (P : Measure (X × Bool)) [IsFiniteMe
   rw [classificationError_def, marginError_def]
   exact measureReal_mono fun _ hz ↦ labelSign_mul_nonpos_of_decide_ne hz
 
+/-- When ties are null, `P {z | h z.1 = 0} = 0`, the sign rule `x ↦ decide (0 < h x)` of a score
+has error mass equal to the margin error of the score: the two sets of errors differ only at
+ties. -/
+theorem classificationError_eq_marginError (P : Measure (X × Bool)) {h : X → ℝ}
+    (hP : P {z | h z.1 = 0} = 0) :
+    classificationError P (fun x ↦ decide (0 < h x)) = marginError P h := by
+  rw [classificationError_def, marginError_def]
+  refine measureReal_congr ?_
+  filter_upwards [measure_eq_zero_iff_ae_notMem.1 hP] with z hz
+  have hz : h z.1 ≠ 0 := Set.notMem_ofPred_iff.1 hz
+  refine ⟨labelSign_mul_nonpos_of_decide_ne, fun hle hdec ↦ ?_⟩
+  cases hy : z.2
+  · simp only [hy, decide_eq_false_iff_not, not_lt, labelSign_false, neg_mul, one_mul,
+      Left.neg_nonpos_iff] at hdec hle
+    exact hz (le_antisymm hdec hle)
+  · simp only [hy, decide_eq_true_eq, labelSign_true, one_mul] at hdec hle
+    exact hle.not_gt hdec
+
 /-- The set of points of nonpositive margin of a measurable score is measurable. -/
 theorem measurableSet_labelSign_mul_nonpos {h : X → ℝ} (hh : Measurable h) :
     MeasurableSet {z : X × Bool | labelSign z.2 * h z.1 ≤ 0} :=
@@ -141,7 +157,7 @@ theorem rampLoss_def (ρ u : ℝ) : rampLoss ρ u = min 1 (max 0 (1 - u / ρ)) :
   (rfl)
 
 /-- The ramp loss is one minus the ramp `TauCeti.ramp 0 ρ`, which for `ρ > 0` rises from `0` at
-margin `0` to `1` at margin `ρ` (and is the constant `0` for `ρ ≤ 0`). -/
+margin `0` to `1` at margin `ρ` (and is the constant `0` for `ρ = 0`). -/
 theorem rampLoss_eq_one_sub_ramp (ρ u : ℝ) : rampLoss ρ u = 1 - ramp 0 ρ u := by
   rw [rampLoss_def, ramp_def, sub_zero, ← min_sub_sub_left, ← max_sub_sub_left, sub_zero,
     sub_self]
@@ -181,6 +197,11 @@ theorem rampLoss_of_mem_Icc (hu : u ∈ Icc 0 ρ) : rampLoss ρ u = 1 - u / ρ :
 @[simp]
 theorem rampLoss_eq_zero_iff (hρ : 0 < ρ) : rampLoss ρ u = 0 ↔ ρ ≤ u := by
   rw [rampLoss_eq_one_sub_ramp, sub_eq_zero, eq_comm, ramp_eq_one_iff hρ, zero_add]
+
+/-- For a positive margin parameter `ρ`, the ramp loss is `1` exactly at nonpositive margins. -/
+@[simp]
+theorem rampLoss_eq_one_iff (hρ : 0 < ρ) : rampLoss ρ u = 1 ↔ u ≤ 0 := by
+  rw [rampLoss_eq_one_sub_ramp, sub_eq_self, ramp_eq_zero_iff hρ]
 
 /-- With margin parameter `0` the ramp loss is the constant `1`. -/
 @[simp]
@@ -369,21 +390,5 @@ theorem integral_empiricalMarginLoss [NeZero n] (P : Measure (X × Bool))
     (Filter.Eventually.of_forall fun w ↦ rampLoss_mem_Icc ρ _))
 
 end EmpiricalMarginLoss
-
-/-! ### The Rademacher complexity of the ramp losses -/
-
-/-- **Contraction for the margin losses.** For a class `f : T → X → ℝ` of scores and a labelled
-sample `z : Fin n → X × Bool`, the class of ramp losses `rampLoss ρ (labelSign y * f t x)` of the
-margins has empirical Rademacher complexity at most `|ρ|⁻¹` times the complexity of `f` on the
-features `(z i).1` of the sample. -/
-theorem empiricalRademacherComplexity_rampLoss_le {T X : Type*} {n : ℕ} (f : T → X → ℝ) (ρ : ℝ)
-    (z : Fin n → X × Bool) :
-    empiricalRademacherComplexity (fun t w ↦ rampLoss ρ (labelSign w.2 * f t w.1)) z ≤
-      ((|ρ|⁻¹ : ℝ) : EReal) * empiricalRademacherComplexity f fun i ↦ (z i).1 := by
-  have h := empiricalRademacherComplexity_comp_le (fun t (w : X × Bool) ↦ labelSign w.2 * f t w.1)
-    (fun _ ↦ rampLoss ρ) ‖ρ‖₊⁻¹ (fun _ ↦ lipschitzWith_rampLoss ρ) z
-  rwa [empiricalRademacherComplexity_labelSign_mul (fun t (w : X × Bool) ↦ f t w.1) Prod.snd,
-    empiricalRademacherComplexity_comp_right, NNReal.coe_inv, coe_nnNorm,
-    Real.norm_eq_abs] at h
 
 end TauCeti
