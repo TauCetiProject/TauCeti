@@ -15,8 +15,8 @@ import TauCeti.LinearAlgebra.QuadraticForm.Convex
 
 Let `V` be a module over a linearly ordered field `R`, and let
 `C = {x | ∀ j, c j ≤ f j x}` (`TauCeti.polyhedron`) be cut out by finitely many linear functionals
-`f j`. Let `g` be an affine map from `V` to a finite-dimensional space with a positive
-semidefinite quadratic form `Q`. If `C` is nonempty, the function `x ↦ Q (g x)` attains its minimum
+`f j`. Let `g` be an affine map of finite rank from `V` to a space with a positive semidefinite
+quadratic form `Q`. If `C` is nonempty, the function `x ↦ Q (g x)` attains its minimum
 on `C` (`TauCeti.exists_isMinOn_polyhedron`).
 
 Neither compactness of `C` nor completeness of `R` is needed. On an affine subspace the minimum is
@@ -42,11 +42,11 @@ namespace TauCeti
 variable {R V W κ : Type*} [Field R] [LinearOrder R] [IsStrictOrderedRing R]
   [AddCommGroup V] [Module R V] [AddCommGroup W] [Module R W]
 
-/-- **A convex quadratic function attains its minimum on a polyhedron.** Let `g` be an affine map to
-a finite-dimensional space with a positive semidefinite quadratic form `Q`. If the polyhedron
+/-- **A convex quadratic function attains its minimum on a polyhedron.** Let `g` be an affine map
+of finite rank to a space with a positive semidefinite quadratic form `Q`. If the polyhedron
 `C = {x | ∀ j, c j ≤ f j x}` is nonempty, the function `x ↦ Q (g x)` has a minimum on `C`. -/
-theorem exists_isMinOn_polyhedron [FiniteDimensional R W] [Finite κ] {Q : QuadraticForm R W}
-    (hQ : ∀ x, 0 ≤ Q x) (g : V →ᵃ[R] W) {f : κ → Module.Dual R V} {c : κ → R}
+theorem exists_isMinOn_polyhedron [Finite κ] {Q : QuadraticForm R W} (hQ : ∀ x, 0 ≤ Q x)
+    (g : V →ᵃ[R] W) [FiniteDimensional R g.linear.range] {f : κ → Module.Dual R V} {c : κ → R}
     (hC : (polyhedron f c).Nonempty) :
     ∃ p ∈ polyhedron f c, IsMinOn (fun x ↦ Q (g x)) (polyhedron f c) p := by
   simp only [isMinOn_iff]
@@ -65,6 +65,8 @@ theorem exists_isMinOn_polyhedron [FiniteDimensional R W] [Finite κ] {Q : Quadr
     simp only [S, AffineSubspace.mem_mk', vsub_eq_sub, Submodule.mem_iInf, LinearMap.mem_ker,
       map_sub, sub_eq_zero]
     exact forall₂_congr fun k hk ↦ by rw [hxJ k hk]
+  have : FiniteDimensional R (S.map g).direction := Submodule.finiteDimensional_of_le <|
+    (S.map_direction g).trans_le LinearMap.map_le_range
   obtain ⟨_, hmap, hm⟩ := QuadraticMap.exists_isMinOn_affineSubspace hQ (S := S.map g)
     ⟨g x, AffineSubspace.mem_map_of_mem g ((hmem x).mpr hxJ)⟩
   obtain ⟨m, hmS, rfl⟩ := AffineSubspace.mem_map.mp hmap

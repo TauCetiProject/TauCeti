@@ -17,16 +17,15 @@ import TauCeti.LinearAlgebra.QuadraticForm.Basic
 # Convexity of nonnegative quadratic maps
 
 A quadratic map with nonnegative values is convex, since
-`a Q(x) + b Q(y) - Q(a x + b y) = a b Q(x - y)` when `a + b = 1`. On a finite-dimensional space, a
-quadratic form with nonnegative values has a minimum on every nonempty affine subspace, attained by
-orthogonal projection. The form may be degenerate, and the scalars may be any linearly ordered
-field.
+`a Q(x) + b Q(y) - Q(a x + b y) = a b Q(x - y)` when `a + b = 1`. A quadratic form with nonnegative
+values has a minimum on every nonempty finite-dimensional affine subspace, attained by orthogonal
+projection. The form may be degenerate, and the scalars may be any linearly ordered field.
 
 ## Main results
 
 * `QuadraticMap.convexOn_of_nonneg`: a quadratic map with nonnegative values is convex.
 * `QuadraticMap.exists_isMinOn_affineSubspace`: a quadratic form with nonnegative values attains its
-  minimum on an affine subspace.
+  minimum on a finite-dimensional affine subspace.
 -/
 
 public section
@@ -47,12 +46,12 @@ theorem convexOn_of_nonneg {R M N : Type*} [CommRing R] [PartialOrder R] [IsOrde
   rw [← sub_nonneg, h]
   exact smul_nonneg (mul_nonneg ha hb) (hQ _)
 
-/-- **A quadratic form with nonnegative values attains its minimum on an affine subspace** of a
-finite-dimensional space, at the foot of a perpendicular from the origin. -/
+/-- **A quadratic form with nonnegative values attains its minimum on a finite-dimensional affine
+subspace**, at the foot of a perpendicular from the origin. -/
 theorem exists_isMinOn_affineSubspace {K V : Type*} [Field K] [LinearOrder K]
-    [IsStrictOrderedRing K] [AddCommGroup V] [Module K V] [FiniteDimensional K V]
+    [IsStrictOrderedRing K] [AddCommGroup V] [Module K V]
     {Q : QuadraticForm K V} (hQ : ∀ x, 0 ≤ Q x) {S : AffineSubspace K V}
-    (hS : (S : Set V).Nonempty) : ∃ p ∈ S, IsMinOn Q S p := by
+    [FiniteDimensional K S.direction] (hS : (S : Set V).Nonempty) : ∃ p ∈ S, IsMinOn Q S p := by
   obtain ⟨x, hx⟩ := hS
   -- Write `x = u + p` with `u` in the direction of `S` and `p` orthogonal to it.
   have htop := Q.isSymm_polarBilin.sup_orthogonal_eq_top (fun y ↦ by simpa using hQ y) S.direction

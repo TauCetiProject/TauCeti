@@ -78,15 +78,16 @@ theorem corootForm_coweightMap (f : P.Hom Q) (x y : N₂) :
 
 end RootPairing.Hom
 
-/-- The action of an automorphism of a finite root pairing on coweights preserves the canonical
-coroot form. -/
+/-- The inverse of the coweight map of an equivalence of finite root pairings preserves the
+canonical coroot form. For an automorphism, this is its action on coweights. -/
 @[simp]
-theorem RootPairing.Equiv.corootForm_coweightEquiv_symm {ι R M N : Type*} [Fintype ι] [CommRing R]
-    [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N] {P : RootPairing ι R M N}
-    (g : P.Aut) (x y : N) :
-    P.CorootForm (g.coweightEquiv.symm x) (g.coweightEquiv.symm y) = P.CorootForm x y := by
-  simpa using (g.toHom.corootForm_coweightMap (g.coweightEquiv.symm x)
-    (g.coweightEquiv.symm y)).symm
+theorem RootPairing.Equiv.corootForm_coweightEquiv_symm {ι ι₂ R M N M₂ N₂ : Type*} [Fintype ι]
+    [Fintype ι₂] [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
+    [AddCommGroup M₂] [Module R M₂] [AddCommGroup N₂] [Module R N₂] {P : RootPairing ι R M N}
+    {Q : RootPairing ι₂ R M₂ N₂} (e : P.Equiv Q) (x y : N) :
+    Q.CorootForm (e.coweightEquiv.symm x) (e.coweightEquiv.symm y) = P.CorootForm x y := by
+  simpa using (e.toHom.corootForm_coweightMap (e.coweightEquiv.symm x)
+    (e.coweightEquiv.symm y)).symm
 
 namespace RootPairing.InvariantForm
 
