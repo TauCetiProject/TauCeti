@@ -54,8 +54,8 @@ public noncomputable abbrev finiteCoefficientPairing (p q : ℤ) (a b : ℤ → 
   ∑ n ∈ Finset.Icc p (-q), a n ⬝ᵥ b (-n)
 /-- The Möbius derivative cancels weight two, descending `h(τ) dτ` through effective `PSL₂(ℝ)`. -/
 theorem pairedScalar_mul_smulDeriv_SL
-    {Γ : Subgroup SL(2, ℤ)} (F G : ℍ → ι → ℂ) (ρ : Γ → Matrix ι ι ℂ)
-    (k : ℤ) (γ : Γ) (τ : ℍ) (hρ : IsUnit (ρ γ).det)
+    (F G : ℍ → ι → ℂ) (ρ : SL(2, ℤ) → Matrix ι ι ℂ)
+    (k : ℤ) (γ : SL(2, ℤ)) (τ : ℍ) (hρ : IsUnit (ρ γ).det)
     (hF : F (γ • τ) =
       (denom (Matrix.SpecialLinearGroup.mapGL ℝ (γ : SL(2, ℤ))) τ ^ k) •
         (ρ γ *ᵥ F τ))
@@ -80,34 +80,32 @@ theorem pairedScalar_mul_smulDeriv_SL
         (denom (Matrix.SpecialLinearGroup.mapGL ℝ (γ : SL(2, ℤ))) τ ^ 2)⁻¹) *
           (fun y ↦ F y ⬝ᵥ G y) τ := by ring
     _ = (fun y ↦ F y ⬝ᵥ G y) τ := by rw [mul_inv_cancel₀ hd, one_mul]
-/-- The covector identity descends from `Γ ≤ SL₂(ℤ)` to its effective image in `PSL₂(ℝ)`;
+/-- The full modular-group covector identity descends to its effective image in `PSL₂(ℝ)`;
 an image element is lifted only to apply the original transformation laws. -/
 theorem pairedScalar_mul_smulDeriv_effectiveImage
-    {Γ : Subgroup SL(2, ℤ)} (F G : ℍ → ι → ℂ) (ρ : Γ → Matrix ι ι ℂ)
+    (F G : ℍ → ι → ℂ) (ρ : SL(2, ℤ) → Matrix ι ι ℂ)
     (k : ℤ)
-    (hF : ∀ (γ : Γ) (τ : ℍ), F (γ • τ) =
+    (hF : ∀ (γ : SL(2, ℤ)) (τ : ℍ), F (γ • τ) =
       (denom (Matrix.SpecialLinearGroup.mapGL ℝ (γ : SL(2, ℤ))) τ ^ k) •
         (ρ γ *ᵥ F τ))
-    (hG : ∀ (γ : Γ) (τ : ℍ), G (γ • τ) =
+    (hG : ∀ (γ : SL(2, ℤ)) (τ : ℍ), G (γ • τ) =
       (denom (Matrix.SpecialLinearGroup.mapGL ℝ (γ : SL(2, ℤ))) τ ^ (2 - k)) •
         (((ρ γ)⁻¹)ᵀ *ᵥ G τ))
-    (q : Γ.map sl2zToPSL2R) (τ : ℍ) :
+    (q : sl2zToPSL2R.range) (τ : ℍ) :
     (fun y ↦ F y ⬝ᵥ G y) (q • τ) *
       Matrix.ProjectiveSpecialLinearGroup.smulDeriv (q : PSL(2, ℝ)) τ =
         (fun y ↦ F y ⬝ᵥ G y) τ := by
-  obtain ⟨γ, hγ, hmap⟩ := Subgroup.mem_map.mp q.property
-  let γΓ : Γ := ⟨γ, hγ⟩
-  by_cases hunit : IsUnit (ρ γΓ).det
+  obtain ⟨γ, hmap⟩ := q.property
+  by_cases hunit : IsUnit (ρ γ).det
   · -- Expose the image action so the chosen SL₂ lift can replace it.
     change (fun y ↦ F y ⬝ᵥ G y) ((q : PSL(2, ℝ)) • τ) *
         Matrix.ProjectiveSpecialLinearGroup.smulDeriv (q : PSL(2, ℝ)) τ = _
     rw [← hmap, UpperHalfPlane.sl2zToPSL2R_smul]
-    simpa only [γΓ, Subgroup.smul_def] using
-      pairedScalar_mul_smulDeriv_SL F G ρ k γΓ τ hunit (hF γΓ τ) (hG γΓ τ)
+    exact pairedScalar_mul_smulDeriv_SL F G ρ k γ τ hunit (hF γ τ) (hG γ τ)
   · -- A singular inverse is zero; global covariance and invertibility of the group action
     -- therefore force the dual coefficient to vanish everywhere.
     have hGzero (z : ℍ) : G z = 0 := by
-      have h := hG γΓ (γΓ⁻¹ • z)
+      have h := hG γ (γ⁻¹ • z)
       rw [smul_inv_smul, Matrix.nonsing_inv_apply_not_isUnit _ hunit,
         Matrix.transpose_zero, Matrix.zero_mulVec, smul_zero] at h
       exact h
