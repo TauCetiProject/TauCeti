@@ -43,8 +43,7 @@ projection is the trivial group-sheaf morphism. -/
 theorem quotientSubgroupPointsFppfGrpInclusion_comp_fppfQuotientProjection :
     quotientSubgroupPointsFppfGrpInclusion H I ≫ fppfQuotientProjection H I hI = 0 := by
   apply Grp.comp_eq_zero_of_commSq
-  simpa only [CommHopfAlgCat.fppfQuotientTorsorAction_eq_rightTranslationAlong] using
-    (isPullback_fppfQuotientTorsor H I hI).toCommSq
+  exact (isPullback_fppfQuotientTorsor H I hI).toCommSq
 
 /-- The original closed subgroup is the categorical kernel of the fppf quotient
 projection, as a group object in fppf sheaves. -/
@@ -52,7 +51,6 @@ noncomputable def isLimitFppfQuotientKernel :
     IsLimit (KernelFork.ofι (quotientSubgroupPointsFppfGrpInclusion H I)
       (quotientSubgroupPointsFppfGrpInclusion_comp_fppfQuotientProjection H I hI)) := by
   apply Grp.isLimitKernelForkOfIsPullback
-  simpa only [CommHopfAlgCat.fppfQuotientTorsorAction_eq_rightTranslationAlong] using
-    isPullback_fppfQuotientTorsor H I hI
+  exact isPullback_fppfQuotientTorsor H I hI
 
 end TauCeti.CommHopfAlgCat

@@ -9,7 +9,7 @@ public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Degree.Ordered.C
 import TauCeti.AlgebraicGeometry.Morphisms.Separated
 import TauCeti.AlgebraicGeometry.Morphisms.Finite.SurjectiveDescent
 import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation.FiniteFlatDescent
-import TauCeti.AlgebraicGeometry.Morphisms.TensorHom
+import TauCeti.AlgebraicGeometry.Pullback.Over
 import TauCeti.CategoryTheory.Monoidal.Cartesian.Over
 
 /-!

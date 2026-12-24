@@ -10,7 +10,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Finite
 public import Mathlib.AlgebraicGeometry.Sites.Fpqc
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
 import TauCeti.CategoryTheory.EffectiveEpi.Over
-import TauCeti.AlgebraicGeometry.Morphisms.TensorHom
+import TauCeti.AlgebraicGeometry.Pullback.Over
 import TauCeti.AlgebraicGeometry.Quotient.EquivalenceRelation.Relative
 
 /-!
@@ -58,7 +58,7 @@ theorem exists_commGrpObj_of_isKernelPair_rightTranslationAlong_of_flat
     (h : IsKernelPair p (fst G H) (rightTranslationAlong i))
     [Flat p.left] [Surjective p.left] [LocallyOfFinitePresentation p.left] :
     ∃ (_ : GrpObj Q), IsCommMonObj Q ∧ IsMonHom p := by
-  -- the square and the cube of `p` are fppf covers (`flat_tensorHom_left` and its siblings),
+  -- the square and the cube of `p` are fppf covers (`Over.flat_tensorHom_left` and its siblings),
   -- hence effective epimorphisms
   exact exists_commGrpObj_of_isKernelPair_rightTranslationAlong i p h
 

@@ -10,7 +10,7 @@ import TauCeti.CategoryTheory.Monoidal.Grp.Cokernel
 import TauCeti.CategoryTheory.EffectiveEpi.Over
 import TauCeti.CategoryTheory.Monoidal.Grp.KernelPair
 import Mathlib.AlgebraicGeometry.Sites.Fpqc
-import TauCeti.AlgebraicGeometry.Morphisms.TensorHom
+import TauCeti.AlgebraicGeometry.Pullback.Over
 
 /-!
 # Faithfully flat homomorphisms as cokernels
@@ -49,8 +49,8 @@ cokernel of its kernel inclusion. -/
 noncomputable def isColimitKernelCofork :
     IsColimit (CokernelCofork.ofπ f (kernel.condition f)) := by
   have : Epi (f.hom.hom ⊗ₘ f.hom.hom) := by
-    -- the underlying morphism is flat and surjective by `flat_tensorHom_left` and
-    -- `surjective_tensorHom_left`
+    -- the underlying morphism is flat and surjective by `Over.flat_tensorHom_left` and
+    -- `Over.surjective_tensorHom_left`
     have := Flat.epi_of_flat_of_surjective (f.hom.hom ⊗ₘ f.hom.hom).left
     exact Over.epi_of_epi_left _
   apply Grp.isColimitCokernelCoforkOfTorsor

@@ -73,7 +73,6 @@ noncomputable def isColimitFppfQuotientCokernel
     infer_instance
   apply Grp.isColimitCokernelCoforkOfTorsor
     (quotientSubgroupPointsFppfGrpInclusion H I) (fppfQuotientProjection H I hI)
-  simpa only [CommHopfAlgCat.fppfQuotientTorsorAction_eq_rightTranslationAlong] using
-    isPullback_fppfQuotientTorsor H I hI
+  exact isPullback_fppfQuotientTorsor H I hI
 
 end TauCeti.CommHopfAlgCat
