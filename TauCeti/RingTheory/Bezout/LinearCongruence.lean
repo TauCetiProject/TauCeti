@@ -11,6 +11,10 @@ import Mathlib.Tactic.LinearCombination
 /-!
 # Linear congruences modulo the powers of a prime in a Bézout domain
 
+If a prime `q` divides `S` at most as often as it divides `l`, then the congruence
+`i * S + l ≡ 0` has a solution modulo every power of `q`. This solves the coset congruence in
+`Int.eq_two_and_dvd_of_forall_not_dvd`.
+
 ## Main results
 
 * `Prime.exists_pow_dvd_mul_add`: for a prime `q` with `q ^ (j + 1) ∤ S` and `q ^ j ∣ l`, every

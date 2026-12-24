@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumericalAnalysis.FiniteElement.RaviartThomas.Basic
+public import Mathlib.Topology.ContinuousMap.Algebra
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.RingTheory.Finiteness.Prod
 
@@ -15,7 +16,8 @@ import Mathlib.RingTheory.Finiteness.Prod
 On a full-dimensional simplex, arbitrary integrable normal data on the facets and component
 data on the cell determine a unique field in `RT_k` by moment matching. In particular,
 `Affine.Simplex.existsUnique_raviartThomas_interpolant` gives the canonical interpolant of a field
-continuous on the closed cell. Pass `(μ := volume)` for the standard cell moments.
+continuous on the closed cell. For continuous maps, `Affine.Simplex.raviartThomasInterpolant`
+bundles this construction as a linear map. Pass `(μ := volume)` for the standard cell moments.
 The cell measure may be any locally finite measure positive on nonempty open sets.
 
 The facet tests are ambient polynomials, so counting all their coefficients would overcount
@@ -264,5 +266,143 @@ theorem existsUnique_raviartThomas_interpolant (hK : affineSpan ℝ (Set.range K
   · intro l
     exact ((PiLp.continuous_apply 2 _ l).comp_continuousOn hu).integrableOn_compact
       K.isCompact_closedInterior
+
+variable (μ) (hK : affineSpan ℝ (Set.range K.points) = ⊤) (k : ℕ)
+
+private theorem interpolant_add (u v : C(EuclideanSpace ℝ ι, EuclideanSpace ℝ ι)) :
+    (K.existsUnique_raviartThomas_interpolant (μ := μ) hK k
+      (u + v).continuous.continuousOn).exists.choose =
+    (K.existsUnique_raviartThomas_interpolant (μ := μ) hK k
+      u.continuous.continuousOn).exists.choose +
+    (K.existsUnique_raviartThomas_interpolant (μ := μ) hK k
+      v.continuous.continuousOn).exists.choose := by
+  let p (f : C(EuclideanSpace ℝ ι, EuclideanSpace ℝ ι)) :=
+    (K.existsUnique_raviartThomas_interpolant (μ := μ) hK k
+      f.continuous.continuousOn).exists.choose
+  have hp (f : C(EuclideanSpace ℝ ι, EuclideanSpace ℝ ι)) :=
+    (K.existsUnique_raviartThomas_interpolant (μ := μ) hK k
+      f.continuous.continuousOn).exists.choose_spec
+  apply (K.existsUnique_raviartThomas_interpolant (μ := μ) hK k
+    (u + v).continuous.continuousOn).unique (hp (u + v))
+  constructor
+  · intro i q hq
+    have hi {f : EuclideanSpace ℝ ι → ℝ} (hf : Continuous f) :
+        IntegrableOn (fun x ↦ f x * polynomialEvalₗ ι q x)
+          (K.faceOpposite i).closedInterior μHE[d - 1] :=
+      (K.faceOpposite i).integrableOn_euclideanHausdorffMeasure_of_continuousOn_closedInterior
+        (hf.mul (q.contDiff_polynomialEvalₗ (n := 0)).continuous).continuousOn
+    simp only [Submodule.coe_add, normalComp_add, add_apply, inner_add_left, add_mul]
+    rw [integral_add (hi (continuous_normalComp (p u) _)) (hi (continuous_normalComp (p v) _)),
+      integral_add (hi (u.continuous.inner continuous_const))
+        (hi (v.continuous.inner continuous_const)), (hp u).1 i q hq, (hp v).1 i q hq]
+  · intro w hw
+    have hi {f : ι → EuclideanSpace ℝ ι → ℝ} (hf : ∀ l, Continuous (f l)) :
+        IntegrableOn (fun x ↦ ∑ l, f l x * polynomialEvalₗ ι (w l) x) K.closedInterior μ :=
+      (continuous_finsetSum Finset.univ fun l _ ↦
+        (hf l).mul ((w l).contDiff_polynomialEvalₗ (n := 0)).continuous).continuousOn
+          |>.integrableOn_compact (μ := μ) K.isCompact_closedInterior
+    have hv (f : C(EuclideanSpace ℝ ι, EuclideanSpace ℝ ι)) :=
+      hi (f := fun l x ↦ f x l) (fun l ↦ (PiLp.continuous_apply 2 _ l).comp f.continuous)
+    have ht (f : raviartThomas ι ℝ k) :=
+      hi (fun l ↦ ((f.val l).contDiff_polynomialEvalₗ (n := 0)).continuous)
+    simp only [Submodule.coe_add, Pi.add_apply, map_add, add_apply,
+      PiLp.add_apply, add_mul, Finset.sum_add_distrib]
+    rw [integral_add (ht (p u)) (ht (p v)), integral_add (hv u) (hv v),
+      (hp u).2 w hw, (hp v).2 w hw]
+
+/-- Canonical Raviart–Thomas interpolation on a full-dimensional simplex, linear in
+the input field. Use `μ = volume` for the standard cell moments. -/
+def raviartThomasInterpolant :
+    C(EuclideanSpace ℝ ι, EuclideanSpace ℝ ι) →ₗ[ℝ] raviartThomas ι ℝ k where
+  toFun u := (K.existsUnique_raviartThomas_interpolant (μ := μ) hK k
+    u.continuous.continuousOn).exists.choose
+  map_add' := K.interpolant_add μ hK k
+  map_smul' a u := by
+    have h := (K.existsUnique_raviartThomas_interpolant (μ := μ) hK k
+      u.continuous.continuousOn).exists.choose_spec
+    have hs := K.existsUnique_raviartThomas_interpolant (μ := μ) hK k
+      (a • u).continuous.continuousOn
+    apply hs.unique hs.exists.choose_spec
+    constructor
+    · intro i q hq
+      simp only [RingHom.id_apply, Submodule.coe_smul_of_tower, normalComp_smul, smul_apply,
+        real_inner_smul_left, mul_assoc, integral_const_mul, h.1 i q hq]
+    · intro w hw
+      simp only [RingHom.id_apply, Submodule.coe_smul_of_tower, Pi.smul_apply, map_smul,
+        smul_apply, PiLp.smul_apply, smul_eq_mul, mul_assoc, ← Finset.mul_sum,
+        integral_const_mul, h.2 w hw]
+
+/-- The defining moments characterize the canonical interpolant, including at degree
+zero where there are no cell tests. -/
+theorem raviartThomasInterpolant_eq_iff (u : C(EuclideanSpace ℝ ι, EuclideanSpace ℝ ι))
+    (v : raviartThomas ι ℝ k) :
+    K.raviartThomasInterpolant μ hK k u = v ↔
+      (∀ i, ∀ q ∈ restrictTotalDegree ι ℝ k,
+        (∫ x in (K.faceOpposite i).closedInterior,
+          normalComp v (K.facetNormal i) x * polynomialEvalₗ ι q x ∂μHE[d - 1]) =
+        ∫ x in (K.faceOpposite i).closedInterior,
+          ⟪u x, K.facetNormal i⟫ * polynomialEvalₗ ι q x ∂μHE[d - 1]) ∧
+      ∀ w : ι → MvPolynomial ι ℝ, (∀ l, (w l).totalDegree < k) →
+        (∫ x in K.closedInterior,
+          ∑ l, polynomialEvalₗ ι (v.val l) x * polynomialEvalₗ ι (w l) x ∂μ) =
+        ∫ x in K.closedInterior, ∑ l, u x l * polynomialEvalₗ ι (w l) x ∂μ := by
+  have h := K.existsUnique_raviartThomas_interpolant (μ := μ) hK k u.continuous.continuousOn
+  exact ⟨fun he ↦ he ▸ h.exists.choose_spec, h.unique h.exists.choose_spec⟩
+
+/-- Canonical interpolation preserves the facet normal moments through degree `k`. -/
+theorem integral_normalComp_raviartThomasInterpolant
+    (u : C(EuclideanSpace ℝ ι, EuclideanSpace ℝ ι)) (i : Fin (d + 1))
+    (q : MvPolynomial ι ℝ) (hq : q ∈ restrictTotalDegree ι ℝ k) :
+    (∫ x in (K.faceOpposite i).closedInterior,
+      normalComp (K.raviartThomasInterpolant μ hK k u) (K.facetNormal i) x *
+        polynomialEvalₗ ι q x ∂μHE[d - 1]) =
+    ∫ x in (K.faceOpposite i).closedInterior,
+      ⟪u x, K.facetNormal i⟫ * polynomialEvalₗ ι q x ∂μHE[d - 1] :=
+  ((K.raviartThomasInterpolant_eq_iff μ hK k u _).1 rfl).1 i q hq
+
+/-- Canonical interpolation preserves the cell moments against vector polynomials of
+degree strictly below `k`. -/
+theorem integral_raviartThomasInterpolant_mul
+    (u : C(EuclideanSpace ℝ ι, EuclideanSpace ℝ ι)) (w : ι → MvPolynomial ι ℝ)
+    (hw : ∀ l, (w l).totalDegree < k) :
+    (∫ x in K.closedInterior,
+      ∑ l, polynomialEvalₗ ι ((K.raviartThomasInterpolant μ hK k u).val l) x *
+        polynomialEvalₗ ι (w l) x ∂μ) =
+    ∫ x in K.closedInterior, ∑ l, u x l * polynomialEvalₗ ι (w l) x ∂μ :=
+  ((K.raviartThomasInterpolant_eq_iff μ hK k u _).1 rfl).2 w hw
+
+/-- The interpolant depends only on the restriction of its input to the closed cell. -/
+theorem raviartThomasInterpolant_congr {u v : C(EuclideanSpace ℝ ι, EuclideanSpace ℝ ι)}
+    (h : Set.EqOn u v K.closedInterior) :
+    K.raviartThomasInterpolant μ hK k u = K.raviartThomasInterpolant μ hK k v := by
+  apply (K.raviartThomasInterpolant_eq_iff μ hK k u _).2
+  constructor
+  · intro i q hq
+    rw [K.integral_normalComp_raviartThomasInterpolant μ hK k v i q hq]
+    apply setIntegral_congr_fun (K.faceOpposite i).isCompact_closedInterior.measurableSet
+    intro x hx
+    simp only [h (K.closedInterior_faceOpposite_subset_closedInterior i hx)]
+  · intro w hw
+    rw [K.integral_raviartThomasInterpolant_mul μ hK k v w hw]
+    apply setIntegral_congr_fun K.isCompact_closedInterior.measurableSet
+    intro x hx
+    simp only [h hx]
+
+/-- Interpolation reproduces any field represented on the cell by a member of `RT_k`. -/
+theorem raviartThomasInterpolant_eq_of_eqOn (u : C(EuclideanSpace ℝ ι, EuclideanSpace ℝ ι))
+    (v : raviartThomas ι ℝ k)
+    (h : ∀ x ∈ K.closedInterior, ∀ l, u x l = polynomialEvalₗ ι (v.val l) x) :
+    K.raviartThomasInterpolant μ hK k u = v := by
+  apply (K.raviartThomasInterpolant_eq_iff μ hK k u v).2
+  constructor
+  · intro i q _
+    apply setIntegral_congr_fun (K.faceOpposite i).isCompact_closedInterior.measurableSet
+    intro x hx
+    simp only [normalComp_def, PiLp.inner_apply, RCLike.inner_apply, conj_trivial,
+      h x (K.closedInterior_faceOpposite_subset_closedInterior i hx)]
+  · intro w _
+    apply setIntegral_congr_fun K.isCompact_closedInterior.measurableSet
+    intro x hx
+    simp only [h x hx]
 
 end Affine.Simplex

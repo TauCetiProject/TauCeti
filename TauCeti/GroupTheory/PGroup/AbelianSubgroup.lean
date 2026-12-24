@@ -10,12 +10,12 @@ public import Mathlib.GroupTheory.SpecificGroups.Quaternion
 import TauCeti.Algebra.Group.Pow
 import TauCeti.Algebra.Group.Subgroup.Centralizer
 import TauCeti.Algebra.Group.Subgroup.ZPowers
-import TauCeti.Data.Int.LinearCongruence
 import TauCeti.GroupTheory.Nilpotent
 import TauCeti.GroupTheory.OrderOfElement.Basic
 import TauCeti.GroupTheory.PGroup.Basic
 import TauCeti.GroupTheory.SpecificGroups.Quaternion.Basic
 import TauCeti.GroupTheory.Subgroup.Centralizer
+import TauCeti.NumberTheory.Multiplicity
 
 /-!
 # Finite `p`-groups whose abelian subgroups are cyclic
