@@ -301,6 +301,29 @@ theorem extendedAffineSimple_inv (k : Option b.support) :
     (b.extendedAffineSimple k)⁻¹ = b.extendedAffineSimple k := by
   rw [extendedAffineSimple_def, ← map_inv, CoxeterSystem.inv_simple]
 
+omit [Archimedean R] in
+/-- An affine simple reflection squares to the identity. -/
+@[simp]
+theorem extendedAffineSimple_mul_self (k : Option b.support) :
+    b.extendedAffineSimple k * b.extendedAffineSimple k = 1 :=
+  mul_eq_one_iff_eq_inv.mpr (b.extendedAffineSimple_inv k).symm
+
+omit [Archimedean R] in
+/-- Multiplying twice on the left by an affine simple reflection changes nothing. -/
+@[simp]
+theorem extendedAffineSimple_mul_cancel_left (k : Option b.support)
+    (f : P.extendedAffineWeylGroup) :
+    b.extendedAffineSimple k * (b.extendedAffineSimple k * f) = f := by
+  rw [← mul_assoc, extendedAffineSimple_mul_self, one_mul]
+
+omit [Archimedean R] in
+/-- Multiplying twice on the right by an affine simple reflection changes nothing. -/
+@[simp]
+theorem extendedAffineSimple_mul_cancel_right (k : Option b.support)
+    (f : P.extendedAffineWeylGroup) :
+    f * b.extendedAffineSimple k * b.extendedAffineSimple k = f := by
+  rw [mul_assoc, extendedAffineSimple_mul_self, mul_one]
+
 /-- An affine simple reflection has length one. -/
 @[simp]
 theorem extendedAffineLength_extendedAffineSimple (k : Option b.support) :

@@ -82,8 +82,6 @@ module `V` itself and `a = 0`, the stabilizer consists of the maps `e.toAffineEq
   of `0` in `V ≃ᵃ[k] V` is the range of `LinearEquiv.toAffineEquiv`.
 * `AffineEquiv.apply_eq_linear_one_mul_add`: an affine self-equivalence of a commutative ring is
   `x ↦ a * x + b`.
-* `AffineEquiv.linear_mul_apply_one`: the linear coefficients `a` of affine self-equivalences of a
-  commutative ring multiply as the maps compose.
 * `AffineEquiv.eq_homothetyUnitsMulHom_of_linear_one_ne_one`: an affine self-equivalence
   `x ↦ a * x + b` of a field with `a ≠ 1` is a homothety about its fixed point.
 * `TauCeti.AffineEquiv.commutatorElement_homothetyUnitsMulHom`: the commutator of
@@ -152,7 +150,7 @@ def semidirectSubgroup (W : Subgroup (V₁ ≃ₗ[k] V₁)) (L : AddSubgroup V�
   one_mem' := ⟨by rw [← linearHom_apply, map_one]; exact one_mem W, by simp [zero_mem L]⟩
   mul_mem' := by
     rintro f g ⟨hf, hf0⟩ ⟨hg, hg0⟩
-    refine ⟨by rw [← linearHom_apply, map_mul]; exact mul_mem hf hg, ?_⟩
+    refine ⟨by rw [linear_mul]; exact mul_mem hf hg, ?_⟩
     rw [coe_mul, Function.comp_apply, apply_eq_linear_add f (g 0)]
     exact add_mem (hL _ hf _ hg0) hf0
   inv_mem' := by
@@ -427,11 +425,6 @@ theorem isUnit_linear_one (f : R ≃ᵃ[R] R) : IsUnit (f.linear 1) :=
   IsUnit.of_mul_eq_one (f.linear.symm 1) <| by
     rw [← linear_apply_eq_linear_one_mul, LinearEquiv.apply_symm_apply]
 
-/-- The linear coefficients of affine self-equivalences of a commutative ring multiply as the maps
-compose. -/
-theorem linear_mul_apply_one (f g : R ≃ᵃ[R] R) : (f * g).linear 1 = f.linear 1 * g.linear 1 :=
-  linear_apply_eq_linear_one_mul f (g.linear 1)
-
 /-- The homothety with ratio `a` about `c` in a commutative ring is `z ↦ c + a * (z - c)`. -/
 theorem homothetyUnitsMulHom_apply_ring (c : R) (a : Rˣ) (z : R) :
     homothetyUnitsMulHom c a z = c + a * (z - c) := by
@@ -537,9 +530,7 @@ def affineEquivStabilizerMulEquiv (a : P) :
   left_inv g := Subtype.ext <| AffineEquiv.ofLinearEquiv_linear_eq_self_iff.mpr <| by
     simpa only [MulAction.mem_stabilizer_iff, AffineEquiv.smul_def] using g.property
   right_inv e := AffineEquiv.linear_ofLinearEquiv e a a
-  map_mul' g h := by
-    simpa only [Subgroup.coe_mul, AffineEquiv.linearHom_apply] using
-      map_mul AffineEquiv.linearHom (g : P ≃ᵃ[k] P) h
+  map_mul' g h := AffineEquiv.linear_mul (g : P ≃ᵃ[k] P) h
 
 variable {k}
 
