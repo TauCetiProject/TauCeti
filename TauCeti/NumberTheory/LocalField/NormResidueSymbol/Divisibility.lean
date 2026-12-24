@@ -80,8 +80,7 @@ variable {K : Type} [Field K] [ValuativeRel K] [TopologicalSpace K] [IsNonarchim
 /-- **The norm-residue kernel has no `m`-torsion** for `m` invertible in the residue field. -/
 theorem eq_zero_of_mem_normResidueKernel_of_nsmul_eq_zero {m : ℕ} (hm : (m : 𝓀[K]) ≠ 0)
     {x : SymbolGroup K} (hx : x ∈ normResidueKernel K) (hmx : m • x = 0) : x = 0 :=
-  congrArg Subtype.val ((bijective_nsmul_tameKernel K hm).injective
-    (a₁ := ⟨x, normResidueKernel_le_tameKernel K hx⟩) (a₂ := 0) (Subtype.ext (by simpa using hmx)))
+  eq_zero_of_mem_tameKernel_of_nsmul_eq_zero hm (normResidueKernel_le_tameKernel K hx) hmx
 
 /-- **The norm-residue kernel is `m`-divisible** for `m` invertible in the residue field. -/
 theorem exists_mem_normResidueKernel_nsmul_eq {m : ℕ} (hm : (m : 𝓀[K]) ≠ 0)

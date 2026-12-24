@@ -703,12 +703,14 @@ theorem serreMap_eq_zero_iff_milnorResidue_eq_zero [Finite (ResidueField v.valua
   rw [SerreAlgebra.ext_iff, milnorResidue_apply, h, SerreAlgebra.fst_zero, SerreAlgebra.snd_zero,
     and_iff_right rfl]
 
-include t ht hm in
+include hm in
 /-- **The kernel of the tame symbol on `K₂` is uniquely `m`-divisible** if the valuation ring of `v`
-is henselian with finite residue field `k` and `m` is invertible in `k`: multiplication by `m` is
-bijective on the kernel of `∂_v : K₂(F) → kˣ`. -/
-theorem bijective_nsmul_ker_tameSymbolHom [Finite (ResidueField v.valuationSubring)] :
+is henselian with finite residue field `k`, some element has order one, and `m` is invertible in
+`k`: multiplication by `m` is bijective on the kernel of `∂_v : K₂(F) → kˣ`. -/
+theorem bijective_nsmul_ker_tameSymbolHom [Finite (ResidueField v.valuationSubring)]
+    (h : ∃ t : Fˣ, v.ord (t : F) = 1) :
     Function.Bijective fun x : v.tameSymbolHom.ker ↦ m • x := by
+  obtain ⟨t, ht⟩ := h
   have key (x : SymbolGroup F) :
       v.serreMap t ht ((degreeTwoEquiv F).symm x) = 0 ↔ x ∈ v.tameSymbolHom.ker := by
     rw [v.serreMap_eq_zero_iff_milnorResidue_eq_zero t ht le_rfl (Subtype.property _),

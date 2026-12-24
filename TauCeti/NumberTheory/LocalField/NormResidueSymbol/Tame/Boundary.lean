@@ -42,6 +42,8 @@ symbol does not depend on the uniformizer `π`. The section gives a canonical de
 * `TauCeti.SymbolGroup.tameBoundary_symbol_zpow_mul_zpow_mul`: the coordinate formula for `∂`.
 * `TauCeti.SymbolGroup.eq_tameBoundary_iff`: the characterization of `∂` by its values on `{u, w}`
   and `{u, π}`.
+* `TauCeti.SymbolGroup.tameBoundary_def`, `TauCeti.SymbolGroup.tameKernel_eq_ker_tameSymbolHom`: the
+  tame boundary and its kernel in terms of `Valuation.tameSymbolHom`.
 * `TauCeti.SymbolGroup.bijective_nsmul_tameKernel`: the tame kernel is uniquely `m`-divisible for
   `m` invertible in the residue field.
 * `TauCeti.SymbolGroup.tameSection_ofMul`: `tameSection K` sends `a` to `{ω(a), π}` for every
@@ -69,21 +71,19 @@ variable (K : Type*) [Field K] [ValuativeRel K] [TopologicalSpace K] [IsNonarchi
 
 namespace SymbolGroup
 
-/-- The valuation rings of `K` attached to the normalized valuation and to `valuation K` have the
-same elements, so their residue fields are isomorphic. -/
-private def residueFieldEquiv :
-    ResidueField (valuation K).discreteNormalization.valuationSubring ≃+* 𝓀[K] :=
-  ResidueField.mapEquiv <| (RingEquiv.refl K).restrict
-    (valuation K).discreteNormalization.valuationSubring 𝒪[K] fun x ↦ by
-      rw [Valuation.valuationSubring_discreteNormalization, Valuation.mem_valuationSubring_iff,
-        RingEquiv.refl_apply, Valuation.mem_integer_iff]
-
 /-- The **tame boundary** `∂ : K₂(K) → 𝓀[K]ˣ` of a nonarchimedean local field `K`: the tame symbol
 of the normalized valuation on the symbol group of `K`, with values in the residue field of
 `𝒪[K]`. It sends `{u, π}` to the residue of `u`, for a unit `u` of `𝒪[K]` and a uniformizer `π`. -/
 def tameBoundary : SymbolGroup K →+ Additive 𝓀[K]ˣ :=
-  (Units.map (residueFieldEquiv K : _ →* 𝓀[K])).toAdditive.comp
+  (Units.map ((valuation K).residueFieldDiscreteNormalizationEquiv : _ →* 𝓀[K])).toAdditive.comp
     (valuation K).discreteNormalization.tameSymbolHom
+
+/-- The tame boundary is the tame symbol of the normalized valuation, followed by the
+identification of the residue field of its valuation ring with `𝓀[K]`. -/
+theorem tameBoundary_def : tameBoundary K =
+    (Units.map ((valuation K).residueFieldDiscreteNormalizationEquiv : _ →* 𝓀[K])).toAdditive.comp
+      (valuation K).discreteNormalization.tameSymbolHom :=
+  (rfl)
 
 /-- The **tame kernel** of a nonarchimedean local field `K`: the kernel of the tame boundary
 `K₂(K) → 𝓀[K]ˣ`. -/
@@ -101,39 +101,14 @@ theorem mem_tameKernel_iff {x : SymbolGroup K} : x ∈ tameKernel K ↔ tameBoun
 theorem tameKernel_def : tameKernel K = (tameBoundary K).ker :=
   (rfl)
 
-/-- The unit of the valuation ring of the normalized valuation given by a unit of `𝒪[K]`. -/
-private def toUnitGroup (u : 𝒪[K]ˣ) :
-    (valuation K).discreteNormalization.valuationSubring.unitGroup :=
-  ⟨Units.map (algebraMap 𝒪[K] K : 𝒪[K] →* K) u, by
-    rw [Valuation.valuationSubring_discreteNormalization, Valuation.mem_unitGroup_iff]
-    exact Valuation.Integers.valuation_unit (Valuation.integer.integers _) u⟩
-
-private theorem coe_toUnitGroup (u : 𝒪[K]ˣ) :
-    (toUnitGroup u : Kˣ) = Units.map (algebraMap 𝒪[K] K : 𝒪[K] →* K) u :=
-  rfl
-
-private theorem toUnitGroup_surjective : Function.Surjective (toUnitGroup (K := K)) := by
-  rintro ⟨x, hx⟩
-  rw [Valuation.valuationSubring_discreteNormalization, Valuation.mem_unitGroup_iff] at hx
-  have hv := Valuation.integer.integers (valuation K)
-  obtain ⟨y, hy⟩ := hv.exists_of_le_one hx.le
-  obtain ⟨u, rfl⟩ := hv.isUnit_of_one' (hy ▸ hx)
-  exact ⟨u, Subtype.ext (Units.ext hy)⟩
-
-/-- The residue of `toUnitGroup u`, read in `𝓀[K]`, is the residue of `u`. -/
-private theorem unitsMap_residueFieldEquiv (u : 𝒪[K]ˣ) :
-    Units.map (residueFieldEquiv K : _ →* 𝓀[K])
-        ((valuation K).discreteNormalization.valuationSubring.unitGroupToResidueFieldUnits
-          (toUnitGroup u)) =
-      Units.map (residue 𝒪[K] : 𝒪[K] →* 𝓀[K]) u := by
-  ext
-  rw [Units.coe_map, Units.coe_map, MonoidHom.coe_ofClass, MonoidHom.coe_ofClass,
-    ValuationSubring.coe_unitGroupToResidueFieldUnits_apply, ← residue_def]
-  exact ResidueField.map_residue _ _
-
-private theorem ord_eq_one {π : Kˣ} (hπ : IsUniformizer K π) :
-    (valuation K).discreteNormalization.ord (π : K) = 1 := by
-  rw [← toAdd_normalizedValuation_eq_ord, (isUniformizer_def π).1 hπ, toAdd_ofAdd]
+variable (K) in
+/-- The tame kernel is the kernel of the tame symbol of the normalized valuation. -/
+theorem tameKernel_eq_ker_tameSymbolHom :
+    tameKernel K = (valuation K).discreteNormalization.tameSymbolHom.ker := by
+  ext x
+  rw [mem_tameKernel_iff, tameBoundary_def, AddMonoidHom.comp_apply, AddMonoidHom.mem_ker,
+    MonoidHom.toAdditive_apply_apply, ofMul_eq_zero, map_eq_one_iff _ (Units.map_injective
+      (RingEquiv.injective _)), toMul_eq_one]
 
 /-- **The coordinate formula for the tame boundary.** For a uniformizer `π` and units `u`, `w` of
 `𝒪[K]` with residues `a`, `b`, the tame boundary of `{π ^ r u, π ^ s w}` is
@@ -144,10 +119,17 @@ theorem tameBoundary_symbol_zpow_mul_zpow_mul {π : Kˣ} (hπ : IsUniformizer K 
         (π ^ s * Units.map (algebraMap 𝒪[K] K : 𝒪[K] →* K) w)) =
       .ofMul (tameCoordinate r s (Units.map (residue 𝒪[K] : 𝒪[K] →* 𝓀[K]) u)
         (Units.map (residue 𝒪[K] : 𝒪[K] →* 𝓀[K]) w)) := by
-  rw [← coe_toUnitGroup, ← coe_toUnitGroup, tameBoundary, AddMonoidHom.comp_apply,
-    Valuation.tameSymbolHom_symbol, Valuation.tameSymbol_zpow_mul_zpow_mul _ (ord_eq_one hπ),
-    ← unitsMap_residueFieldEquiv, ← unitsMap_residueFieldEquiv]
-  exact congrArg Additive.ofMul (map_tameCoordinate (residueFieldEquiv K).toRingHom r s _ _)
+  rw [← Valuation.coe_unitsIntegerEquivDiscreteNormalization,
+    ← Valuation.coe_unitsIntegerEquivDiscreteNormalization, tameBoundary_def,
+    AddMonoidHom.comp_apply, Valuation.tameSymbolHom_symbol,
+    Valuation.tameSymbol_zpow_mul_zpow_mul _ hπ.ord_discreteNormalization,
+    ← Valuation.unitsMap_residueFieldDiscreteNormalizationEquiv,
+    ← Valuation.unitsMap_residueFieldDiscreteNormalizationEquiv,
+    MonoidHom.toAdditive_apply_apply, toMul_ofMul]
+  -- A ring isomorphism and its ring homomorphism have, by definition, the same underlying monoid
+  -- homomorphism.
+  exact congrArg Additive.ofMul (map_tameCoordinate
+    (valuation K).residueFieldDiscreteNormalizationEquiv.toRingHom r s _ _)
 
 /-- The tame boundary vanishes on the symbol of two units of `𝒪[K]`. -/
 @[simp]
@@ -174,13 +156,11 @@ theorem addMonoidHom_ext_of_isUniformizer {A : Type*} [AddMonoid A] {φ ψ : Sym
         (Units.map (algebraMap 𝒪[K] K : 𝒪[K] →* K) w)))
     (huπ : ∀ u : 𝒪[K]ˣ, φ (symbol (Units.map (algebraMap 𝒪[K] K : 𝒪[K] →* K) u) π) =
       ψ (symbol (Units.map (algebraMap 𝒪[K] K : 𝒪[K] →* K) u) π)) : φ = ψ := by
-  refine (valuation K).discreteNormalization.symbolGroup_hom_ext (ord_eq_one hπ)
+  refine (valuation K).discreteNormalization.symbolGroup_hom_ext hπ.ord_discreteNormalization
     (fun u w ↦ ?_) fun u ↦ ?_
-  · obtain ⟨u, rfl⟩ := toUnitGroup_surjective u
-    obtain ⟨w, rfl⟩ := toUnitGroup_surjective w
-    exact huw u w
-  · obtain ⟨u, rfl⟩ := toUnitGroup_surjective u
-    exact huπ u
+  · simpa using huw ((valuation K).unitsIntegerEquivDiscreteNormalization.symm u)
+      ((valuation K).unitsIntegerEquivDiscreteNormalization.symm w)
+  · simpa using huπ ((valuation K).unitsIntegerEquivDiscreteNormalization.symm u)
 
 /-- **Characterization of the tame boundary.** For a uniformizer `π`, a homomorphism
 `K₂(K) → 𝓀[K]ˣ` is the tame boundary exactly when it kills the symbols `{u, w}` of two units of
@@ -205,15 +185,16 @@ variable (K) in
 invertible in the residue field of `K`, multiplication by `m` is bijective on the tame kernel. -/
 theorem bijective_nsmul_tameKernel {m : ℕ} (hm : (m : 𝓀[K]) ≠ 0) :
     Function.Bijective fun x : tameKernel K ↦ m • x := by
-  obtain ⟨π, hπ⟩ := exists_isUniformizer (K := K)
-  have h : tameKernel K = (valuation K).discreteNormalization.tameSymbolHom.ker := by
-    ext x
-    rw [mem_tameKernel_iff, tameBoundary, AddMonoidHom.comp_apply, AddMonoidHom.mem_ker]
-    refine map_eq_zero_iff (MonoidHom.toAdditive _) (Units.map_injective ?_)
-    exact (residueFieldEquiv K).injective
-  rw [h]
-  exact Valuation.bijective_nsmul_ker_tameSymbolHom _ _ (ord_eq_one hπ)
+  rw [tameKernel_eq_ker_tameSymbolHom]
+  exact Valuation.bijective_nsmul_ker_tameSymbolHom _
     ((valuation K).natCast_residueField_discreteNormalization_ne_zero_iff.2 hm)
+    (valuation K).exists_ord_discreteNormalization_eq_one
+
+/-- The tame kernel has no `m`-torsion for `m` invertible in the residue field. -/
+theorem eq_zero_of_mem_tameKernel_of_nsmul_eq_zero {m : ℕ} (hm : (m : 𝓀[K]) ≠ 0)
+    {x : SymbolGroup K} (hx : x ∈ tameKernel K) (hmx : m • x = 0) : x = 0 :=
+  congrArg Subtype.val ((bijective_nsmul_tameKernel K hm).injective
+    (a₁ := ⟨x, hx⟩) (a₂ := 0) (Subtype.ext (by simpa using hmx)))
 
 /-! ### The canonical section -/
 
@@ -226,9 +207,7 @@ theorem eq_zero_of_tameBoundary_comp_eq_zero {φ : Additive 𝓀[K]ˣ →+ Symbo
     exact neg_ne_zero.2 one_ne_zero
   refine AddMonoidHom.ext fun a ↦ ?_
   have ha : φ a ∈ tameKernel K := mem_tameKernel_iff.2 (DFunLike.congr_fun hφ a)
-  refine congrArg Subtype.val ((bijective_nsmul_tameKernel K hq).injective
-    (a₁ := ⟨φ a, ha⟩) (a₂ := 0) (Subtype.ext ?_))
-  simp only [AddSubgroup.coe_nsmul, smul_zero, ZeroMemClass.coe_zero]
+  refine eq_zero_of_mem_tameKernel_of_nsmul_eq_zero hq ha ?_
   rw [← map_nsmul, ← Nat.card_units, ← ofMul_toMul a, ← ofMul_pow, pow_card_eq_one', ofMul_one,
     map_zero]
 
@@ -241,8 +220,9 @@ private def teichmullerSymbol (x : Kˣ) : Additive 𝓀[K]ˣ →+ SymbolGroup K 
 private theorem tameBoundary_comp_teichmullerSymbol {π : Kˣ} (hπ : IsUniformizer K π) :
     (tameBoundary K).comp (teichmullerSymbol π) = .id _ := by
   refine AddMonoidHom.ext fun a ↦ ?_
-  exact (tameBoundary_symbol_uniformizer hπ _).trans
-    (congrArg Additive.ofMul (unitsMap_residue_teichmuller 𝒪[K] a.toMul))
+  rw [AddMonoidHom.comp_apply, teichmullerSymbol, AddMonoidHom.mk'_apply,
+    tameBoundary_symbol_uniformizer hπ, unitsMap_residue_teichmuller, ofMul_toMul,
+    AddMonoidHom.id_apply]
 
 variable (K) in
 /-- **The canonical section of the tame boundary**: the homomorphism `𝓀[K]ˣ → K₂(K)` sending `a` to
@@ -272,8 +252,9 @@ theorem eq_tameSection_iff {s : Additive 𝓀[K]ˣ →+ SymbolGroup K} :
 /-- The canonical section sends `a` to `{ω(a), π}`, for every uniformizer `π` of `K`. -/
 theorem tameSection_ofMul {π : Kˣ} (hπ : IsUniformizer K π) (a : 𝓀[K]ˣ) :
     tameSection K (.ofMul a) =
-      symbol (Units.map (algebraMap 𝒪[K] K : 𝒪[K] →* K) (teichmuller 𝒪[K] a)) π :=
-  (DFunLike.congr_fun (eq_tameSection_iff.2 (tameBoundary_comp_teichmullerSymbol hπ)) _).symm
+      symbol (Units.map (algebraMap 𝒪[K] K : 𝒪[K] →* K) (teichmuller 𝒪[K] a)) π := by
+  rw [← eq_tameSection_iff.2 (tameBoundary_comp_teichmullerSymbol hπ), teichmullerSymbol,
+    AddMonoidHom.mk'_apply, toMul_ofMul]
 
 variable (K) in
 /-- The tame boundary `K₂(K) → 𝓀[K]ˣ` is surjective. -/

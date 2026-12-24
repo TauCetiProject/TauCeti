@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.LocalField.NormResidueSymbol.SymbolGroup
 public import TauCeti.NumberTheory.LocalField.RootsOfUnity.Torsion
-public import TauCeti.NumberTheory.LocalField.Tame.Boundary
+public import TauCeti.NumberTheory.LocalField.NormResidueSymbol.Tame.Boundary
 import TauCeti.NumberTheory.LocalField.NormResidueSymbol.Steinberg
 import TauCeti.NumberTheory.LocalField.NormResidueSymbol.Tame.Basic
 
@@ -100,17 +100,15 @@ theorem coe_normResidueHom_eq_zpow_neg (hn : ¬ ringChar 𝓀[K] ∣ n) (x : Sym
 
 end Tame
 
-variable (K) in
-private theorem not_ringChar_dvd : ¬ ringChar 𝓀[K] ∣ Nat.card 𝓀[K] - 1 := by
-  simpa using isUnit_natCast_iff_not_dvd.mp (isUnit_natCast_natCard_pow_sub_one K one_ne_zero)
-
 /-- **The norm-residue map of degree `q - 1` is the inverse tame boundary**: it sends `x ∈ K₂(K)`
 to `ω(∂ x)⁻¹`, for `∂` the tame boundary and `ω` the Teichmüller lift. -/
 theorem coe_normResidueHom_natCard_residueField_sub_one (x : SymbolGroup K) :
     ((normResidueHom K (Nat.card 𝓀[K] - 1) x).toMul : Kˣ) =
       (Units.map (algebraMap 𝒪[K] K : 𝒪[K] →* K)
         (teichmuller 𝒪[K] (tameBoundary K x).toMul))⁻¹ := by
-  rw [coe_normResidueHom_eq_zpow_neg (not_ringChar_dvd K),
+  have hq : ¬ ringChar 𝓀[K] ∣ Nat.card 𝓀[K] - 1 := by
+    simpa using isUnit_natCast_iff_not_dvd.mp (isUnit_natCast_natCard_pow_sub_one K one_ne_zero)
+  rw [coe_normResidueHom_eq_zpow_neg hq,
     Nat.div_self (Nat.pos_of_ne_zero (NeZero.ne _)), Nat.cast_one, zpow_neg_one]
 
 private theorem inv_teichmuller_tameBoundary_eq_one_iff {x : SymbolGroup K} :
@@ -135,11 +133,6 @@ theorem normResidueKernel_le_tameKernel : normResidueKernel K ≤ tameKernel K :
   normResidueKernel_le_ker_normResidueHom.trans
     (ker_normResidueHom_natCard_residueField_sub_one K).le
 
-variable (K) in
-private theorem natCard_pPowerRootsOfUnity_ne_zero :
-    Nat.card (pPowerRootsOfUnity (ringChar 𝓀[K]) K) ≠ 0 :=
-  right_ne_zero_of_mul (natCard_torsion_units K ▸ Nat.card_pos.ne')
-
 /-- **The full norm-residue map and the tame boundary.** Let `p` be the residue characteristic and
 let `p ^ a` be the number of roots of unity of `p`-power order in `K`. Then
 `h_K(x) ^ (p ^ a) = ω(∂ x)⁻¹` for the full norm-residue map `h_K : K₂(K) → μ(K)`. -/
@@ -161,8 +154,6 @@ theorem mem_tameKernel_iff_normResidueHom_mem_pPowerRootsOfUnity {x : SymbolGrou
       ((normResidueHom K (Nat.card (CommGroup.torsion Kˣ)) x).toMul : Kˣ) ∈
         pPowerRootsOfUnity (ringChar 𝓀[K]) K := by
   have : Fact (ringChar 𝓀[K]).Prime := ⟨CharP.prime_ringChar 𝓀[K]⟩
-  have : Finite (pPowerRootsOfUnity (ringChar 𝓀[K]) K) :=
-    Nat.finite_of_card_ne_zero (natCard_pPowerRootsOfUnity_ne_zero K)
   rw [← inv_teichmuller_tameBoundary_eq_one_iff,
     ← coe_normResidueHom_pow_natCard_pPowerRootsOfUnity]
   refine ⟨fun h ↦ ?_, fun h ↦ congrArg Subtype.val (pow_card_eq_one' (x := (⟨_, h⟩ :
@@ -198,6 +189,7 @@ theorem relIndex_normResidueKernel_tameKernel :
     (mem_rootsOfUnity _ _).2 <| congrArg Subtype.val <| pow_card_eq_one' (x :=
       (⟨ζ, (torsion_units_eq_rootsOfUnity_sup_pPowerRootsOfUnity K).ge (le_sup_right (a :=
         rootsOfUnity _ K) hζ)⟩ : CommGroup.torsion Kˣ))
+  -- `Subgroup.toAddSubgroup` does not change the underlying set.
   exact Nat.card_congr (Subgroup.subgroupOfEquivOfLe hle).toEquiv
 
 variable (K) in
