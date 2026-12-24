@@ -115,33 +115,14 @@ theorem coe_scalarRationalDivConj (x : Eˣ) :
     GeneralLinearGroup.coe_scalar]
   simp [div_eq_mul_inv]
 
-/-- The standard space has the trivial frame, so its finite rational embedding maps the matrix
-entries into `𝔸_f`. -/
-private theorem coe_finiteRationalEmbedding_standard
-    (γ : unitaryGroupOf (FramedHermitianSpace.standard E ι).gram) :
-    ((FramedHermitianSpace.standard E ι).finiteRationalEmbedding γ : GL ι 𝔸ᶠ[E]) =
-      GeneralLinearGroup.map (algebraMap E 𝔸ᶠ[E]) γ := by
-  rw [FramedHermitianSpace.coe_finiteRationalEmbedding, FramedHermitianSpace.frame_standard,
-    Prod.snd_one, inv_one, one_mul, mul_one]
-
-/-- The standard space has the trivial frame, so its infinite rational embedding maps the matrix
-entries into `E_∞`. -/
-private theorem coe_infiniteRationalEmbedding_standard
-    (γ : unitaryGroupOf (FramedHermitianSpace.standard E ι).gram) :
-    ((FramedHermitianSpace.standard E ι).infiniteRationalEmbedding γ :
-        GL ι (InfiniteAdeleRing E)) =
-      GeneralLinearGroup.map (algebraMap E (InfiniteAdeleRing E)) γ := by
-  rw [FramedHermitianSpace.coe_infiniteRationalEmbedding, FramedHermitianSpace.frame_standard,
-    Prod.fst_one, inv_one, one_mul, mul_one]
-
 /-- On principal finite ideles, `scalarFiniteIdeleDivConj` is the finite rational embedding of the
 scalar `x / star x`. -/
 theorem scalarFiniteIdeleDivConj_unitEmbedding (x : Eˣ) :
     scalarFiniteIdeleDivConj E ι (unitEmbedding (𝓞 E) E x) =
       (FramedHermitianSpace.standard E ι).finiteRationalEmbedding (scalarRationalDivConj ι x) := by
   refine Subtype.ext ?_
-  rw [coe_scalarFiniteIdeleDivConj, coe_finiteRationalEmbedding_standard, star_unitEmbedding,
-    ← map_div, coe_scalarRationalDivConj, GeneralLinearGroup.map_scalar]
+  rw [coe_scalarFiniteIdeleDivConj, FramedHermitianSpace.coe_finiteRationalEmbedding_standard,
+    star_unitEmbedding, ← map_div, coe_scalarRationalDivConj, GeneralLinearGroup.map_scalar]
   exact congrArg _ (Units.ext (unitEmbedding_apply (𝓞 E) _))
 
 end TauCeti.finiteAdelicUnitaryGroup
@@ -165,7 +146,8 @@ theorem det_unitaryAt_scalarRationalDivConj (Φ : CMType E) (τ : InfinitePlace 
         (scalarRationalDivConj (Fin 1) x)) : GL (Fin 1) ℂ) : ℂ) =
       Φ.embedding τ ((x : E) / star (x : E)) := by
     rw [GeneralLinearGroup.val_det_apply, CMType.coe_unitaryAt, ← RingHom.mapMatrix_apply,
-      ← RingHom.map_det, ← GeneralLinearGroup.val_det_apply, coe_infiniteRationalEmbedding_standard,
+      ← RingHom.map_det, ← GeneralLinearGroup.val_det_apply,
+      FramedHermitianSpace.coe_infiniteRationalEmbedding_standard,
       coe_scalarRationalDivConj, GeneralLinearGroup.val_det_map,
       GeneralLinearGroup.det_scalar_of_unique, Φ.infiniteAdeleToComplex_algebraMap,
       Units.val_div_eq_div_val, Units.coe_star]
