@@ -152,6 +152,11 @@ theorem finite_setOfPred_image_frobenius_ne [NoetherianSpace X]
   intro x hx h
   apply hx
   rw [← connectionIso_map_localLattice_eq_iff_image_frobenius_eq]
-  exact SetLike.coe_injective h
+  apply SetLike.coe_injective
+  rw [Submodule.map_coe, LinearMap.coe_restrictScalars]
+  have he : ⇑e = ⇑E.connectionIso.hom.hom.hom :=
+    funext fun v ↦ CategoryTheory.Iso.toLinearEquiv_apply _ v
+  rw [← he]
+  exact h
 
 end TauCeti.AlgebraicGeometry.RationalDifferenceConnection

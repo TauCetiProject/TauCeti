@@ -144,9 +144,22 @@ open scoped Topology
 
 namespace AlgebraicGeometry.Scheme
 
+/-- A spanning set over the function field spans over the stalk subring
+at a point of coheight zero. -/
+theorem span_stalkSubring_eq_top_of_coheight_eq_zero (X : Scheme.{u})
+    [IrreducibleSpace X] {V : Type*} [AddCommMonoid V]
+    [Module X.functionField V] {s : Set V} {x : X} (hx : Order.coheight x = 0)
+    (hs : Submodule.span X.functionField s = ⊤) :
+    Submodule.span (X.stalkSubring x) s = ⊤ := by
+  have ht : X.stalkSubring x = ⊤ :=
+    Scheme.Hom.stalkSubringOver_eq_top_of_coheight_eq_zero (𝟙 X) hx
+  have hsur : Function.Surjective (algebraMap (X.stalkSubring x) X.functionField) :=
+    fun a ↦ ⟨⟨a, ht ▸ Subring.mem_top a⟩, rfl⟩
+  rw [← Submodule.restrictScalars_span _ _ hsur, hs, Submodule.restrictScalars_top]
+
 variable {X : Scheme.{u}} [IrreducibleSpace X]
 
-/-- The locus where a rational function belongs to the local ring is open. -/
+/-- The locus where a generic germ lies in the image of the local ring is open. -/
 theorem isOpen_setOfPred_mem_stalkSubring (f : X.functionField) :
     IsOpen {x : X | f ∈ X.stalkSubring x} := by
   refine isOpen_iff_mem_nhds.mpr fun x hx ↦ ?_

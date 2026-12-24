@@ -16,7 +16,8 @@ On an integral scheme, a rational linear map carries the source lattice into the
 lattice on an open set containing the generic point. A finite generating family of the generic
 fiber spans the local lattice on such an open as well. If the space is Noetherian, the
 exceptional sets in codimension one are finite. Freeness of each local lattice gives
-a pointwise choice of adapted bases agreeing with a given basis off this finite set.
+a pointwise choice of adapted bases agreeing with a given basis at all but finitely many
+codimension-one points.
 -/
 
 public section
@@ -81,8 +82,15 @@ theorem isOpen_setOfPred_image_localLattice_eq
   convert (E.isOpen_setOfPred_mapsTo_localLattice F e.toLinearMap).inter
     (F.isOpen_setOfPred_mapsTo_localLattice E e.symm.toLinearMap) using 1
   ext x
-  exact SetLike.coe_set_eq.trans (Submodule.map_equiv_eq_iff_mapsTo
-    (e.restrictScalars (X.stalkSubring x)) (E.localLattice x) (F.localLattice x))
+  have h := Submodule.map_equiv_eq_iff_mapsTo
+    (e.restrictScalars (X.stalkSubring x)) (E.localLattice x) (F.localLattice x)
+  rw [← SetLike.coe_set_eq, Submodule.map_coe] at h
+  have he : ⇑(e.restrictScalars (X.stalkSubring x)) = ⇑e :=
+    funext fun v ↦ LinearEquiv.restrictScalars_apply _ _ v
+  have hi : ⇑(e.restrictScalars (X.stalkSubring x)).symm = ⇑e.symm :=
+    funext fun v ↦ LinearEquiv.restrictScalars_symm_apply _ _ v
+  simp only [LinearEquiv.coe_toLinearMap, he, hi] at h
+  exact h
 
 /-- A fixed finite family spans the lattice on an open set. -/
 theorem isOpen_setOfPred_localLattice_eq_span {s : Set ((genericFiber X).obj E).obj}
@@ -111,7 +119,8 @@ theorem finite_setOfPred_not_mapsTo_localLattice
     Scheme.isMax_genericPoint)]
   exact fun _ _ ↦ Submodule.mem_top
 
-/-- A rational isomorphism identifies lattices away from finitely many codimension-one points. -/
+/-- A rational isomorphism identifies lattices at all but finitely many
+codimension-one points. -/
 theorem finite_setOfPred_image_localLattice_ne
     (e : ((genericFiber X).obj E).obj ≃ₗ[X.functionField] ((genericFiber X).obj F).obj) :
     {x : CodimensionOnePoint X | e '' ↑(E.localLattice x) ≠ F.localLattice x}.Finite := by
@@ -131,7 +140,7 @@ theorem finite_setOfPred_localLattice_ne_span {s : Set ((genericFiber X).obj E).
     (E.isOpen_setOfPred_localLattice_eq_span hs)
   have h := Order.coheight_eq_zero.mpr (Scheme.isMax_genericPoint (X := X))
   rw [E.localLattice_eq_top_of_coheight_eq_zero h,
-    span_stalkSubring_eq_top_of_coheight_eq_zero h he]
+    X.span_stalkSubring_eq_top_of_coheight_eq_zero h he]
 
 /-- Choose a basis spanning the lattice at every point, equal to the given rational basis
 at all but finitely many codimension-one points. The choices are pointwise. -/
