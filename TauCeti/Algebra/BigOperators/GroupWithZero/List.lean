@@ -7,17 +7,40 @@ module
 
 public import Mathlib.Algebra.BigOperators.Group.List.Basic
 public import Mathlib.Algebra.GroupWithZero.Defs
+import Mathlib.Algebra.GroupWithZero.Basic
 
 /-!
-# Products of sorted lists in monoids with zero
+# Vanishing of products of lists in monoids with zero
 
-The product of a weakly increasing list in a monoid with zero vanishes when an entry whose square
-is zero occurs at least twice (`List.Pairwise.prod_map_eq_zero_of_two_le_count`).
+In a monoid with zero, a nonzero product of a list has no two neighbouring factors with product
+zero. The product of a weakly increasing list vanishes when an entry whose square is zero occurs
+at least twice.
+
+## Main results
+
+* `List.isChain_mul_ne_zero_of_prod_ne_zero`: neighbouring factors of a nonzero product of a list
+  have nonzero product.
+* `List.Pairwise.prod_map_eq_zero_of_two_le_count`: the product of a weakly increasing list with a
+  repeated square-zero entry is zero.
 -/
 
 public section
 
 namespace List
+
+/-- If the product of a list in a monoid with zero is nonzero, then so is the product of any two
+neighbouring factors. -/
+theorem isChain_mul_ne_zero_of_prod_ne_zero {M : Type*} [MonoidWithZero M] {l : List M}
+    (h : l.prod ≠ 0) : l.IsChain fun a b => a * b ≠ 0 := by
+  induction l with
+  | nil => exact .nil
+  | cons a l ih =>
+    cases l with
+    | nil => exact .singleton a
+    | cons b l =>
+      rw [prod_cons] at h
+      refine isChain_cons_cons.2 ⟨fun hab => h ?_, ih (right_ne_zero_of_mul h)⟩
+      rw [prod_cons, ← mul_assoc, hab, zero_mul]
 
 variable {β : Type*} [PartialOrder β] [DecidableEq β]
 

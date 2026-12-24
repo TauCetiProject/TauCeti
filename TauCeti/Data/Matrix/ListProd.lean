@@ -11,7 +11,7 @@ import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Data.Fin.Tuple.Basic
 import Mathlib.Data.List.ChainOfFn
 import Mathlib.Data.Matrix.Basic
-import TauCeti.Algebra.BigOperators.Ring.List
+import TauCeti.Algebra.BigOperators.GroupWithZero.List
 
 /-!
 # Entries of products of matrices as sums over paths

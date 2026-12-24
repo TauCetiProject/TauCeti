@@ -114,6 +114,7 @@ theorem two_mul_card_le_of_isPolynomialIdentity_standardPolynomial [Nontrivial A
 /-- **Which standard polynomials are identities of matrices.** Over a nontrivial commutative
 `R`-algebra `C`, the standard polynomial `S_m` with coefficients in `R` is a polynomial identity of
 the `n × n` matrices if and only if `m ≥ 2n`. -/
+@[simp]
 theorem isPolynomialIdentity_standardPolynomial_iff {C : Type*} [CommRing C] [Algebra R C]
     [Nontrivial C] :
     (standardPolynomial R m).IsPolynomialIdentity (Matrix n n C) ↔ 2 * Fintype.card n ≤ m :=

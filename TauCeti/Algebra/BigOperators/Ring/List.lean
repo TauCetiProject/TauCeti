@@ -39,9 +39,6 @@ covers graded-commutative rings such as Milnor K-theory, where a product with a 
 be nonzero. A factor that anticommutes with all the others and does square to zero, such as a
 generator of an exterior algebra, kills every product in which it occurs twice.
 
-In a monoid with zero, a nonzero product of a list has no two neighbouring factors with product
-zero.
-
 ## Main results
 
 * `List.prod_append_sub_algebraMap_cons`:
@@ -59,8 +56,6 @@ zero.
   member of `l` past the product of `l` costs the sign `(-1) ^ l.length`.
 * `List.prod_mul_eq_zero_of_mem`, `List.prod_mul_prod_eq_zero_of_mem`: a square-zero factor `y`
   anticommuting with the others and occurring twice kills the product.
-* `List.isChain_mul_ne_zero_of_prod_ne_zero`: neighbouring factors of a nonzero product of a list
-  have nonzero product.
 * `TauCeti.sum_pow_eq_sum_prod_ofFn`: in a noncommutative semiring, `(∑ i, f i) ^ n` is the sum
   over all words `w : Fin n → ι` of the ordered products `f (w 0) * ⋯ * f (w (n - 1))`.
 -/
@@ -68,20 +63,6 @@ zero.
 public section
 
 namespace List
-
-/-- If the product of a list in a monoid with zero is nonzero, then so is the product of any two
-neighbouring factors. -/
-theorem isChain_mul_ne_zero_of_prod_ne_zero {M : Type*} [MonoidWithZero M] {l : List M}
-    (h : l.prod ≠ 0) : l.IsChain fun a b => a * b ≠ 0 := by
-  induction l with
-  | nil => exact .nil
-  | cons a l ih =>
-    cases l with
-    | nil => exact .singleton a
-    | cons b l =>
-      rw [prod_cons] at h
-      refine isChain_cons_cons.2 ⟨fun hab => h ?_, ih (right_ne_zero_of_mul h)⟩
-      rw [prod_cons, ← mul_assoc, hab, zero_mul]
 
 section Algebra
 
