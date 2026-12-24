@@ -27,6 +27,8 @@ of the Sobolev realization prove surjectivity for finite exponents.
   (`TauCeti.denseRange_smoothZeroOneSectionsToSobolev`).
 * `TauCeti.IsRealCauchyRiemannOperator.cokerSmoothLEquivSobolevL`: for `1 < p < ∞` the smooth and
   Sobolev cokernels are linearly equivalent, as an instance of `LinearMap.cokerEquivOfRegularity`.
+* `TauCeti.IsRealCauchyRiemannOperator.finiteDimensional_quotient_range_smoothL`: on a compact
+  Hausdorff surface the smooth cokernel is finite-dimensional.
 
 ## References
 
@@ -167,6 +169,17 @@ theorem cokerSmoothLEquivSobolevL_mk (hp : 1 < p) (hp_top : p ≠ ⊤)
     hD.cokerSmoothLEquivSobolevL A hDs hp hp_top (Submodule.Quotient.mk η) =
       Submodule.Quotient.mk (smoothZeroOneSectionsToSobolev A p η) :=
   LinearMap.cokerEquivOfRegularity_mk _ _ _ _ η
+
+include hD hDs in
+/-- **The smooth cokernel is finite-dimensional.** On a closed Riemann surface, the smooth
+`(0,1)`-forms modulo the image of a smooth real Cauchy–Riemann operator on smooth sections form a
+finite-dimensional real vector space. -/
+theorem finiteDimensional_quotient_range_smoothL [CompactSpace M] :
+    FiniteDimensional ℝ (smoothZeroOneSections F V ⧸ (hD.smoothL hDs).range) := by
+  obtain ⟨A⟩ := FiniteBundleAtlas.nonempty (E := ℂ) (M := M) (F := F) (V := V)
+  have := finiteDimensional_quotient_range_sobolevL A hD hDs (p := 2) (by norm_num) (by norm_num)
+  exact (hD.cokerSmoothLEquivSobolevL A hDs (p := 2)
+    (by norm_num) (by norm_num)).symm.finiteDimensional
 
 end IsRealCauchyRiemannOperator
 

@@ -117,6 +117,8 @@ for set and probability integrals.
   function with that of its pointwise minimum or maximum with another integrable function.
 * `integral_mono_of_integral_nonneg` gives `∫ g ≤ ∫ h` for `g ≤ h` almost everywhere,
   with `h` integrable and `∫ h ≥ 0`, without assuming `g` integrable.
+* `MeasureTheory.Integrable.integral_le_integral_max_sub_add` gives `∫ f ≤ ∫ (f - h)⁺ + ∫ h` for
+  `h` integrable with `∫ h ≥ 0`, without assuming `f` integrable.
 * `ofReal_setIntegral_norm_sq_eq` reads the set integral of `‖f‖²` in `ℝ≥0∞` as the lower
   integral of `‖f‖ₑ ^ 2`.
 * `ofReal_integral_norm_mul_eq_lintegral_eNorm_mul` reads the integral of `‖f‖ g` in `ℝ≥0∞`, for
@@ -981,6 +983,17 @@ theorem integral_mono_of_integral_nonneg {α : Type*} [MeasurableSpace α]
   by_cases hg : Integrable g μ
   · exact integral_mono_ae hg hh hgh
   · rwa [integral_undef hg]
+
+/-- `∫ f ≤ ∫ (f - h)⁺ + ∫ h` when `h` is integrable and `∫ h ≥ 0`, also when `f` is not integrable,
+since then `∫ f = 0`. -/
+theorem _root_.MeasureTheory.Integrable.integral_le_integral_max_sub_add {α : Type*}
+    [MeasurableSpace α] {μ : Measure α} {f h : α → ℝ} (hh : Integrable h μ) (h0 : 0 ≤ ∫ x, h x ∂μ) :
+    ∫ x, f x ∂μ ≤ ∫ x, max (f x - h x) 0 ∂μ + ∫ x, h x ∂μ := by
+  by_cases hf : Integrable f μ
+  · exact (integral_mono hf ((hf.sub hh).pos_part.add hh) fun x ↦
+      sub_le_iff_le_add.1 (le_max_left _ _)).trans_eq (integral_add (hf.sub hh).pos_part hh)
+  · rw [integral_undef hf]
+    exact add_nonneg (integral_nonneg fun _ ↦ le_max_right _ _) h0
 
 /-- A probability density `ρ`, almost everywhere nonnegative with `∫ ρ = 1`, has total extended
 mass one: `∫⁻ ofReal (ρ t) dμ = 1`. -/
