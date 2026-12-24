@@ -85,9 +85,10 @@ namespace TauCeti.NumberField.PadicIntegralAlgebra
 
 variable {K : Type*} [Field K] {p : ℕ} [hp : Fact p.Prime] [NumberField K]
 
+omit [NumberField K] in
 /-- **The `p`-th power map detects the next step of the filtration.** If `1 < (p - 1) s` and
 `u ∈ H_s`, then `u ^ p ∈ H_(s+2)` exactly when `u ∈ H_(s+1)`. -/
-theorem pow_mem_principalUnits_add_two_iff {s : ℕ} (hs : 1 < (p - 1) * s)
+theorem pow_mem_principalUnits_add_two_iff [CharZero K] {s : ℕ} (hs : 1 < (p - 1) * s)
     {u : (PadicIntegralAlgebra K p)ˣ} (hu : u ∈ principalUnits K p s) :
     u ^ p ∈ principalUnits K p (s + 2) ↔ u ∈ principalUnits K p (s + 1) := by
   simp only [principalUnits_def] at hu ⊢

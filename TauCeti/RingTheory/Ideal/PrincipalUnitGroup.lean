@@ -13,7 +13,7 @@ public import Mathlib.RingTheory.LocalRing.Defs
 public import Mathlib.Topology.Algebra.Constructions
 public import Mathlib.Topology.Algebra.Group.Defs
 import Mathlib.Algebra.Ring.GeomSum
-import Mathlib.NumberTheory.Multiplicity
+import Mathlib.LinearAlgebra.SModEq.Pow
 import Mathlib.RingTheory.LocalRing.RingHom.Basic
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.NoncommRing
@@ -82,8 +82,10 @@ so `1 + I` is an iterated extension of additive groups.
   in `J`, then `u ^ n ^ m ∈ 1 + J ^ (m + 1)` for every `u ∈ 1 + J`;
   `Ideal.pow_pow_eq_one_of_mem_principalUnitGroup`: hence `u ^ n ^ m = 1` for every `u ∈ 1 + J`
   when `J ^ (m + 1) = 0`, so that for `n > 0` the group `1 + J` has exponent dividing `n ^ m`.
-* `Ideal.pow_mem_principalUnitGroup_span_pow_succ`: in a commutative ring, for `s ≥ 1` the `n`-th
-  power map sends `1 + (n) ^ s` into `1 + (n) ^ (s + 1)`.
+* `Ideal.mem_principalUnitGroup_span_singleton_pow`: in a commutative ring,
+  `u ∈ 1 + (x) ^ s` exactly when `x ^ s ∣ u - 1`.
+* `Ideal.pow_mem_principalUnitGroup_pow_succ`: in a commutative ring, if `(n : R) ∈ I`, then for
+  `s ≥ 1` the `n`-th power map sends `1 + I ^ s` into `1 + I ^ (s + 1)`.
 * `Ideal.pow_mem_principalUnitGroup_span_pow_add_two_iff`: for a prime `p` that is a
   nonzerodivisor and `1 < (p - 1) s`, a unit `u ∈ 1 + (p) ^ s` has `u ^ p ∈ 1 + (p) ^ (s + 2)`
   exactly when `u ∈ 1 + (p) ^ (s + 1)`.
@@ -373,23 +375,16 @@ theorem pow_injective_principalUnitGroup (hI : I ≤ Ring.jacobson R) (hn : IsUn
     exact congrArg (fun w : I.principalUnitGroup ↦ (w.val : R)) huv)
 
 /-- Membership in the principal unit group of a power of a principal ideal. -/
-private theorem mem_principalUnitGroup_span_singleton_pow {x : R} {s : ℕ} {u : Rˣ} :
+theorem mem_principalUnitGroup_span_singleton_pow {x : R} {s : ℕ} {u : Rˣ} :
     u ∈ (span {x} ^ s).principalUnitGroup ↔ x ^ s ∣ (u : R) - 1 := by
   rw [mem_principalUnitGroup, span_singleton_pow, mem_span_singleton]
 
-/-- **The `n`-th power map climbs the `n`-adic filtration.** For `s ≥ 1`, the `n`-th power of a
-principal unit of `(n) ^ s` is a principal unit of `(n) ^ (s + 1)`. -/
-theorem pow_mem_principalUnitGroup_span_pow_succ (n : ℕ) {s : ℕ} (hs : s ≠ 0) {u : Rˣ}
-    (hu : u ∈ (span {(n : R)} ^ s).principalUnitGroup) :
-    u ^ n ∈ (span {(n : R)} ^ (s + 1)).principalUnitGroup := by
-  obtain ⟨a, ha⟩ := mem_principalUnitGroup_span_singleton_pow.mp hu
-  obtain ⟨t, rfl⟩ : ∃ t, s = t + 1 := ⟨s - 1, by omega⟩
-  -- `(1 + x) ^ n - 1 = n x + x² c`, and `x² ∈ (n) ^ (2t + 2) ⊆ (n) ^ (t + 2)`.
-  obtain ⟨c, hc⟩ := sq_dvd_add_pow_sub_sub ((n : R) ^ (t + 1) * a) 1 n
-  refine mem_principalUnitGroup_span_singleton_pow.mpr ⟨a + (n : R) ^ t * a ^ 2 * c, ?_⟩
-  rw [Units.val_pow_eq_pow_val, ← sub_add_cancel (u : R) 1, ha, add_comm _ 1]
-  simp only [one_pow, one_mul] at hc
-  linear_combination hc
+/-- **The `n`-th power map climbs the `I`-adic filtration.** If `(n : R) ∈ I`, then for `s ≥ 1`
+the `n`-th power of a principal unit of `I ^ s` is a principal unit of `I ^ (s + 1)`. -/
+theorem pow_mem_principalUnitGroup_pow_succ (hn : (n : R) ∈ I) {s : ℕ} (hs : s ≠ 0) {u : Rˣ}
+    (hu : u ∈ (I ^ s).principalUnitGroup) : u ^ n ∈ (I ^ (s + 1)).principalUnitGroup := by
+  simpa [mem_principalUnitGroup, SModEq.sub_mem] using
+    SModEq.pow_add_one hn hs (SModEq.sub_mem.mpr (mem_principalUnitGroup.mp hu))
 
 /-- **The binomial expansion at depth `s`.** If `p` is prime and `1 < (p - 1) s`, a unit `u` with
 `u - 1 = pˢ a` has `u ^ p - 1 = pˢ⁺¹ (a + p w)` for some `w`. -/
@@ -415,7 +410,8 @@ theorem pow_mem_principalUnitGroup_span_pow_add_two_iff {p : ℕ} (hp : p.Prime)
     (hu : u ∈ (span {(p : R)} ^ s).principalUnitGroup) :
     u ^ p ∈ (span {(p : R)} ^ (s + 2)).principalUnitGroup ↔
       u ∈ (span {(p : R)} ^ (s + 1)).principalUnitGroup := by
-  refine ⟨fun h ↦ ?_, fun h ↦ pow_mem_principalUnitGroup_span_pow_succ p s.succ_ne_zero h⟩
+  refine ⟨fun h ↦ ?_, fun h ↦
+    pow_mem_principalUnitGroup_pow_succ (mem_span_singleton_self _) s.succ_ne_zero h⟩
   obtain ⟨a, ha⟩ := mem_principalUnitGroup_span_singleton_pow.mp hu
   obtain ⟨w, hw⟩ := exists_pow_sub_one_eq_prime_pow_succ_mul hp hs ha
   obtain ⟨b, hb⟩ := mem_principalUnitGroup_span_singleton_pow.mp h

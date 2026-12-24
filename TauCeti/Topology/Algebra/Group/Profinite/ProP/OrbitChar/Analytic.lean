@@ -33,8 +33,6 @@ homeomorphism `ℤ_pᵈ ≃ A` (`TauCeti.IsUniform.padicPowProdHomeomorph`), and
 
 ## Main results
 
-* `TauCeti.IsProP.eventually_norm_sub_one_lt_amiceRadius_zero`: near `1` the values of a
-  continuous character are within `r_0` of `1`.
 * `TauCeti.IsProP.eval_addCharExpansion_eq_orbitChar`: if `‖χ(a) - 1‖ < r_h`, the orbit character
   is the evaluation of the Amice expansion of `(1 + (χ(a) - 1)) ^ z` at level `h`.
 * `TauCeti.IsProP.exists_eval_eq_orbitChar_of_norm_sub_one_lt`: in that case the orbit character
@@ -61,13 +59,6 @@ public section
 open Filter Topology
 
 namespace TauCeti.IsProP
-
-/-- Near `1` the values of a continuous character are within `r_0` of `1`. -/
-theorem eventually_norm_sub_one_lt_amiceRadius_zero {p : ℕ} [Fact p.Prime] {A : Type*}
-    [Monoid A] [TopologicalSpace A] {R : Type*} [NormedRing R] {χ : A →* R} (hχ : Continuous χ) :
-    ∀ᶠ a in 𝓝 (1 : A), ‖χ a - 1‖ < amiceRadius p 0 :=
-  (continuous_norm.comp (hχ.sub continuous_const)).continuousAt.eventually_lt continuousAt_const
-    (by simpa using amiceRadius_pos 0)
 
 section OneParameter
 
