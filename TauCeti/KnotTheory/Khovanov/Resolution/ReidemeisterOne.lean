@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Homology.HomotopyCofiber
 public import TauCeti.Algebra.Homology.ShortComplex.Splitting
 public import TauCeti.KnotTheory.Khovanov.Resolution.AdjoinCircle
 public import TauCeti.KnotTheory.Khovanov.Resolution.Reindex
+public import TauCeti.KnotTheory.Khovanov.Resolution.SaddleCancellation
 public import TauCeti.KnotTheory.Khovanov.Resolution.Skein
 public import TauCeti.KnotTheory.PDCode.Reidemeister.One.Planar
 public import TauCeti.KnotTheory.PDCode.Reidemeister.One.ResolveCrossing
@@ -155,29 +156,6 @@ private theorem card_circlesAt_kink (A : KinkFaces D) (b : Bool) (S : Finset (Fi
     (cubeState (resolveCrossingVertex (Fin.last n) (!b) S)) (Fin.last n)).card_pos
   omega
 
-/-- The saddle correspondence at the new crossing, from the face `b` to the face `!b`, is
-injective on the circles of `D`: it only merges the extra loop into the other circle
-through that crossing. -/
-private theorem injective_saddleResolvedCircleMap_kinkLoopCircleEquiv_inl (A : KinkFaces D)
-    (hloop : KinkFaces.loopAt D A) (b : Bool) (S : Finset (Fin n))
-    (hst : ∀ j, j ≠ Fin.last n → cubeState (resolveCrossingVertex (Fin.last n) b S) j =
-      cubeState (resolveCrossingVertex (Fin.last n) (!b) S) j)
-    (ht : #((A.code b).circlesAt
-      (cubeState (resolveCrossingVertex (Fin.last n) (!b) S)) (Fin.last n)) = 1) :
-    Function.Injective ((A.code b).saddleResolvedCircleMap hst ht ∘
-      D.kinkLoopCircleEquiv A b S ∘ Sum.inl) := by
-  intro x y hxy
-  set e := D.kinkLoopCircleEquiv A b S
-  refine Sum.inl_injective (e.injective ?_)
-  rcases ((A.code b).saddleResolvedCircleMap_eq_iff hst ht _ _).1 hxy with
-    hxy | ⟨hx, hy⟩
-  · exact hxy
-  have hox : e (.inl x) ≠ e (.inr ()) := e.injective.ne Sum.inl_ne_inr
-  have hoy : e (.inl y) ≠ e (.inr ()) := e.injective.ne Sum.inl_ne_inr
-  rcases hloop b S with ho | ho <;> rw [ho] at hox hoy <;>
-    rcases hx with hx | hx <;> rcases hy with hy | hy <;>
-    first | exact absurd hx hox | exact absurd hy hoy | exact hx.trans hy.symm
-
 /-- The circles of `D` at `S`, carried across the saddle at the new crossing and back. -/
 private def kinkSaddleCircleMap (A : KinkFaces D) (b : Bool) (S : Finset (Fin n))
     (hst : ∀ j, j ≠ Fin.last n → cubeState (resolveCrossingVertex (Fin.last n) b S) j =
@@ -194,9 +172,16 @@ private theorem bijective_kinkSaddleCircleMap (A : KinkFaces D)
       cubeState (resolveCrossingVertex (Fin.last n) (!b) S) j)
     (ht : #((A.code b).circlesAt
       (cubeState (resolveCrossingVertex (Fin.last n) (!b) S)) (Fin.last n)) = 1) :
-    Function.Bijective (D.kinkSaddleCircleMap A b S hst ht) :=
-  Finite.injective_iff_bijective.1 <| (D.kinkCircleEquiv A b S).symm.injective.comp
-    (D.injective_saddleResolvedCircleMap_kinkLoopCircleEquiv_inl A hloop b S hst ht)
+    Function.Bijective (D.kinkSaddleCircleMap A b S hst ht) := by
+  let e := ((A.code b).birthSaddleCircleEquiv hst
+    (cubeState_resolveCrossingVertex_self_ne (Fin.last n) b S)
+    (D.card_circlesAt_kink A b S) (D.kinkLoopCircleEquiv A b S) (hloop b S)).trans
+      (D.kinkCircleEquiv A b S).symm
+  have he : ⇑e = D.kinkSaddleCircleMap A b S hst ht := by
+    funext x
+    simp only [e, Equiv.trans_apply, birthSaddleCircleEquiv_apply]
+    rfl
+  exact he ▸ e.bijective
 
 /-! ### The resolution of the kink which cuts off the loop -/
 

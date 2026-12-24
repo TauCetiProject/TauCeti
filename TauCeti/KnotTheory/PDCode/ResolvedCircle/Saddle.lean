@@ -17,7 +17,9 @@ The only possible collision is between the source circles in slots `0` and `2`. 
 circles are distinct, the correspondence is exactly a merge of two circles, and the total
 circle count decreases by one; along any saddle edge it changes by exactly one
 (`TauCeti.PDCode.card_resolvedCircle_of_saddle`). These facts identify the factors multiplied by
-a resolution saddle on indexed circle tensors.
+a resolution saddle on indexed circle tensors. When one of the two merging circles is
+newly born, the remaining circles are bijective with the target
+(`TauCeti.PDCode.birthSaddleCircleEquiv`), for any finite indexing type of old circles.
 
 More generally, if only one circle of `t` passes through each crossing at which `s` and `t`
 differ, the circle of a half-edge in `s` determines its circle in `t`
@@ -187,6 +189,55 @@ theorem card_resolvedCircle_source_eq_target_add_one (hs : #(D.circlesAt s c) = 
   have h := D.stateLoopCount_add_card_circlesAt hst
   rw [card_resolvedCircle, card_resolvedCircle]
   omega
+
+section BirthCancellation
+
+variable {ι : Type*} [Fintype ι] (E : PDCode n)
+  (hst : ∀ j, j ≠ c → s j = t j) (hc : s c ≠ t c) (hs : #(E.circlesAt s c) = 2)
+  (e : ι ⊕ Unit ≃ E.ResolvedCircle s)
+  (hborn : e (.inr ()) = .inl ⟦E.crossing c 0⟧ ∨ e (.inr ()) = .inl ⟦E.crossing c 2⟧)
+
+/-- The surviving circles of a merge after a birth. Only the born circle is omitted from
+the domain, and the remaining circles map by the native saddle correspondence. -/
+noncomputable def birthSaddleCircleEquiv : ι ≃ E.ResolvedCircle t := by
+  let ht := E.card_circlesAt_eq_one_of_card_circlesAt_eq_two hst hc hs
+  let f := E.saddleResolvedCircleMap hst ht
+  let g : ι → E.ResolvedCircle t := f ∘ e ∘ Sum.inl
+  have hinj : Function.Injective g := by
+    intro x y h
+    rcases (E.saddleResolvedCircleMap_eq_iff hst ht _ _).1 h with hxy | ⟨hx, hy⟩
+    · exact Sum.inl.inj (e.injective hxy)
+    · have hxb : e (.inl x) ≠ e (.inr ()) := e.injective.ne Sum.inl_ne_inr
+      have hyb : e (.inl y) ≠ e (.inr ()) := e.injective.ne Sum.inl_ne_inr
+      rcases hborn with hb | hb
+      · rw [hb] at hxb hyb
+        exact Sum.inl.inj (e.injective ((hx.resolve_left hxb).trans (hy.resolve_left hyb).symm))
+      · rw [hb] at hxb hyb
+        exact Sum.inl.inj (e.injective ((hx.resolve_right hxb).trans (hy.resolve_right hyb).symm))
+  have hcard := Fintype.card_congr e
+  rw [Fintype.card_sum, Fintype.card_unit,
+    E.card_resolvedCircle_source_eq_target_add_one hst ht hs] at hcard
+  exact Equiv.ofBijective g ((Fintype.bijective_iff_injective_and_card g).2
+    ⟨hinj, Nat.add_right_cancel hcard⟩)
+
+/-- The surviving-circle equivalence applies the saddle to the old circle in the merge source. -/
+@[simp]
+theorem birthSaddleCircleEquiv_apply (x : ι) :
+    birthSaddleCircleEquiv E hst hc hs e hborn x =
+      E.saddleResolvedCircleMap hst
+        (E.card_circlesAt_eq_one_of_card_circlesAt_eq_two hst hc hs) (e (.inl x)) := by
+  unfold birthSaddleCircleEquiv
+  rfl
+
+/-- The inverse surviving-circle equivalence recovers an old circle from its saddle image. -/
+@[simp]
+theorem birthSaddleCircleEquiv_symm_apply_saddleResolvedCircleMap (x : ι) :
+    (birthSaddleCircleEquiv E hst hc hs e hborn).symm
+      (E.saddleResolvedCircleMap hst
+        (E.card_circlesAt_eq_one_of_card_circlesAt_eq_two hst hc hs) (e (.inl x))) = x := by
+  rw [Equiv.symm_apply_eq, birthSaddleCircleEquiv_apply]
+
+end BirthCancellation
 
 include hst in
 /-- Along a saddle edge the circle count drops by one if two circles merge, and rises by one if a
