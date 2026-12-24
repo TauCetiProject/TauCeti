@@ -12,6 +12,7 @@ public import Mathlib.Algebra.Ring.Basic
 public import Mathlib.Algebra.Ring.Equiv
 public import Mathlib.Algebra.Ring.GeomSum
 public import Mathlib.Algebra.Module.LinearMap.End
+public import TauCeti.Algebra.Ring.Units
 import Mathlib.Tactic.NoncommRing
 
 /-!
@@ -189,11 +190,6 @@ lemma one_add_mul_add_cayleyParam (hη' : η * j = -(j * η)) (hη : IsUnit (1 +
   rw [mul_add, one_add_mul_cayleyParam hη, add_mul, one_mul, mul_add, mul_one, hη']
   noncomm_ring
 
-/-- A square root of `-1` is a unit. -/
-lemma isUnit_of_mul_self_eq_neg_one {M : Type*} [Monoid M] [HasDistribNeg M] {x : M}
-    (hx : x * x = -1) : IsUnit x :=
-  isUnit_mul_self_iff.mp (hx.symm ▸ isUnit_neg_one)
-
 /-- For a square root `j` of `-1` in a ring in which `2` is a unit, `2 * j` is a unit. -/
 lemma isUnit_two_mul_of_mul_self_eq_neg_one (h2 : IsUnit (2 : A)) (hj : j * j = -1) :
     IsUnit (2 * j) :=
@@ -336,26 +332,20 @@ lemma coe_cayleyEquiv_symm_apply (h2 : IsUnit (2 : A)) (hj : j * j = -1)
     (J : {J : A // J * J = -1 ∧ IsUnit (j + J)}) :
     ((cayleyEquiv j h2 hj).symm J : A) = cayleyCoord j J := (rfl)
 
-/-- For a square root `j` of `-1`, conjugation by `j` exchanges `1 + η` and `1 - η` on the
-`j`-antilinear `η`: `(1 + η) * j = j * (1 - η)`. -/
+/-- For `j`-antilinear `η`, `j` intertwines `1 + η` and `1 - η`: `(1 + η) * j = j * (1 - η)`. -/
 lemma one_add_mul_eq_mul_one_sub (hη' : η * j = -(j * η)) : (1 + η) * j = j * (1 - η) := by
   rw [add_mul, hη', mul_sub]
   noncomm_ring
 
-/-- For a square root `j` of `-1` and `j`-antilinear `η`, `1 + η` is invertible exactly when
-`1 - η` is. -/
-lemma isUnit_one_add_iff_isUnit_one_sub (hj : j * j = -1) (hη' : η * j = -(j * η)) :
+/-- For a unit `j` and `j`-antilinear `η`, `1 + η` is invertible exactly when `1 - η` is. -/
+lemma isUnit_one_add_iff_isUnit_one_sub (hj : IsUnit j) (hη' : η * j = -(j * η)) :
     IsUnit (1 + η) ↔ IsUnit (1 - η) := by
-  have hju : IsUnit j := isUnit_of_mul_self_eq_neg_one hj
-  -- `1 - η = -j (1 + η) j`, since `(1 + η) j = j (1 - η)` and `-j * j = 1`.
-  have h : 1 - η = -j * ((1 + η) * j) := by
-    rw [one_add_mul_eq_mul_one_sub hη', ← mul_assoc, neg_mul, hj, neg_neg, one_mul]
-  rw [h, hju.neg.mul_left_iff, hju.mul_right_iff]
+  rw [← hj.mul_right_iff, one_add_mul_eq_mul_one_sub hη', hj.mul_left_iff]
 
-/-- **The Cayley parametrization is the inverse Cayley transform.** For a square root `j` of `-1`
-and `j`-antilinear `η`, `cayleyParam j η = j * (1 + η) * (1 - η)⁻¹`. Both sides vanish when
-`1 + η`, equivalently `1 - η`, is not invertible. -/
-theorem cayleyParam_eq_mul_mul_inverse (hj : j * j = -1) (hη' : η * j = -(j * η)) :
+/-- **The Cayley parametrization is the inverse Cayley transform.** For a unit `j`, for instance a
+square root of `-1`, and `j`-antilinear `η`, `cayleyParam j η = j * (1 + η) * (1 - η)⁻¹`. Both
+sides vanish when `1 + η`, equivalently `1 - η`, is not invertible. -/
+theorem cayleyParam_eq_mul_mul_inverse (hj : IsUnit j) (hη' : η * j = -(j * η)) :
     cayleyParam j η = j * (1 + η) * Ring.inverse (1 - η) := by
   by_cases hη : IsUnit (1 + η)
   · have hη₁ := (isUnit_one_add_iff_isUnit_one_sub hj hη').1 hη

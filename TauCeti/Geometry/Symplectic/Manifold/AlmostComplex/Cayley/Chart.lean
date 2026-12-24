@@ -403,7 +403,8 @@ private theorem almostComplexStructureAt_cayleyParam {x : M}
   rw [SymplecticForm.Compatible.cayleyEquiv_symm_apply_toLinearMap,
     almostComplexStructureAt_toLinearMap, almostComplexStructureAt_toLinearMap,
     cayleyParam_toEndomorphism_apply, ← cayleyParam_eq_mul_mul_inverse
-      (coe_toEndomorphism_mul_self J₀ x) (by simpa using (SymplecticForm.mem_cayleyBall.1 hC).1)]
+      (isUnit_of_mul_self_eq_neg_one (coe_toEndomorphism_mul_self J₀ x))
+      (by simpa using (SymplecticForm.mem_cayleyBall.1 hC).1)]
   exact ContinuousLinearMap.coe_cayleyParam (V := E) _ _
 
 /-- **Tameness in the Cayley chart.** Let `J₀` be compatible with `σ` at `x`, and `η`

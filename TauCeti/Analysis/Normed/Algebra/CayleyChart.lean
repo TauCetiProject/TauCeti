@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Analytic.Constructions
 public import Mathlib.Analysis.Calculus.FDeriv.Mul
 public import Mathlib.Topology.Algebra.Module.FiniteDimension
 public import TauCeti.Topology.Algebra.Ring.CayleyChart
+import Mathlib.Analysis.Calculus.Deriv.Inverse
 import Mathlib.Analysis.Calculus.LineDeriv.Basic
 import TauCeti.Analysis.Normed.Ring.Units
 import Mathlib.Tactic.NoncommRing
@@ -271,45 +272,7 @@ theorem fderiv_cayleyParam_apply_mul_add_mul (hj : j * j = -1) (η ζ : A) :
     ((hasFDerivAt_const (-1 : A) η).congr_of_eventuallyEq hsq)
   simpa [add_comm] using DFunLike.congr_fun h ζ
 
-/-- If `cayleyParam j` is differentiable at a limit `η` of its domain with `1 + η` not invertible,
-then `j * (1 + η) = 0`, and `j * j * y * (1 + η) = 0` for every `y`, by differentiating
-`(1 + x) * cayleyParam j x = j * (1 + x)` in the directions `y * (1 + η)`. -/
-private theorem mul_one_add_eq_zero_of_mem_closure (hη : ¬IsUnit (1 + η))
-    (hd : DifferentiableAt 𝕜 (cayleyParam j) η)
-    (hcl : η ∈ closure {x : A | IsUnit (1 + x)}) :
-    j * (1 + η) = 0 ∧ ∀ y, j * j * y * (1 + η) = 0 := by
-  set S : Set A := {x | IsUnit (1 + x)}
-  -- `g` vanishes on `S`, so its derivative vanishes on the tangent cone of `S`
-  let g (x : A) : A := (1 + x) * cayleyParam j x - j * (1 + x)
-  have hg : HasFDerivAt g _ η :=
-    (((hasFDerivAt_id (𝕜 := 𝕜) η).const_add 1).mul' hd.hasFDerivAt).sub
-      (((hasFDerivAt_id (𝕜 := 𝕜) η).const_add 1).const_mul j)
-  have hS (x) (hx : x ∈ S) : g x = 0 := sub_eq_zero.2 (one_add_mul_cayleyParam hx)
-  have hη0 : g η = 0 := by
-    have := mem_closure_iff_frequently.1 hcl
-    exact tendsto_nhds_unique_of_frequently_eq hg.continuousAt.tendsto tendsto_const_nhds
-      (this.mono hS)
-  have hj0 : j * (1 + η) = 0 := by simpa [g, hη] using hη0
-  refine ⟨hj0, fun y ↦ ?_⟩
-  have hcone : y * (1 + η) ∈ tangentConeAt 𝕜 S η := by
-    rw [← tangentConeAt_closure]
-    refine mem_tangentConeAt_of_add_smul_mem (l := 𝓝[≠] 0) (c := id) tendsto_id ?_
-    have h0 : ContinuousAt (fun s : 𝕜 ↦ 1 + s • y) 0 := by fun_prop
-    have h1 : ∀ᶠ s in 𝓝 (0 : 𝕜), IsUnit (1 + s • y) :=
-      h0.eventually_mem (Units.isOpen.mem_nhds (by simp))
-    filter_upwards [nhdsWithin_le_nhds h1] with s hs
-    -- left multiplication of `1 + x` by the unit `1 + s • y` preserves `S`
-    have hmaps : Set.MapsTo (fun x ↦ (1 + s • y) * (1 + x) - 1) S S := fun x hx ↦ by
-      simpa [S] using hs.mul hx
-    convert map_mem_closure (by fun_prop) hcl hmaps using 1
-    simp only [id, add_mul, one_mul, smul_mul_assoc]
-    abel
-  have := (hg.hasFDerivWithinAt.unique_on
-    ((hasFDerivWithinAt_const (0 : A) η S).congr hS hη0)) hcone
-  have hder : j * (y * (1 + η)) = (1 + η) * fderiv 𝕜 (cayleyParam j) η (y * (1 + η)) :=
-    (sub_eq_zero.1 (by simpa [hη] using this)).symm
-  rw [mul_assoc, mul_assoc, hder, ← mul_assoc, hj0, zero_mul]
-
+omit [HasSummableGeomSeries A] in
 /-- Where `1 + η` is not invertible, the derivative of `cayleyParam j` vanishes on the multiples
 `j * ζ`. -/
 private theorem fderiv_cayleyParam_apply_mul_of_not_isUnit (hη : ¬IsUnit (1 + η)) (ζ : A) :
@@ -319,48 +282,42 @@ private theorem fderiv_cayleyParam_apply_mul_of_not_isUnit (hη : ¬IsUnit (1 + 
   · simp [fderiv_zero_of_not_differentiableAt hd]
   have hline : HasDerivAt (fun t : 𝕜 ↦ cayleyParam j (η + t • (j * ζ)))
       (fderiv 𝕜 (cayleyParam j) η (j * ζ)) 0 := hd.hasFDerivAt.hasLineDerivAt (j * ζ)
-  -- If the derivative is nonzero, `1 + η + t • (j * ζ)` is a unit for arbitrarily small `t`. The
-  -- limit `t → 0` then gives `j * j = 0`, so `cayleyParam j` vanishes on the whole line.
   by_contra hne
-  have hzero (h : ∀ᶠ t in 𝓝 (0 : 𝕜), cayleyParam j (η + t • (j * ζ)) = 0) : False :=
-    hne (hline.unique ((hasDerivAt_const 0 (0 : A)).congr_of_eventuallyEq h))
-  have hfreq : ∃ᶠ t in 𝓝 (0 : 𝕜), IsUnit (1 + (η + t • (j * ζ))) := fun h ↦
-    hzero (h.mono fun t ht ↦ cayleyParam_of_not_isUnit j ht)
-  have hlim : Tendsto (fun t : 𝕜 ↦ η + t • (j * ζ)) (𝓝 0) (𝓝 η) := by
-    have : Continuous fun t : 𝕜 ↦ η + t • (j * ζ) := by fun_prop
-    simpa using this.tendsto 0
-  obtain ⟨hju, key⟩ :=
-    mul_one_add_eq_zero_of_mem_closure hη hd (mem_closure_of_frequently_of_tendsto hfreq hlim)
-  have hw (y : A) (t : 𝕜) : j * j * y * (1 + (η + t • (j * ζ))) = t • (j * j * y * (j * ζ)) := by
-    rw [← add_assoc, mul_add, key, zero_add, mul_smul_comm]
-  -- Multiply `(1 + x) * cayleyParam j x = j * (1 + x)` on the left by `j * j * y`, where
-  -- `x = η + t • (j * ζ)`, cancel `t` and let `t → 0`.
-  have hv (y : A) : j * j * y * j * (j * ζ) = 0 := by
-    have h1 : Tendsto (fun t : 𝕜 ↦ j * j * y * (j * ζ) * cayleyParam j (η + t • (j * ζ))) (𝓝 0)
-        (𝓝 0) := by
-      simpa [cayleyParam_of_not_isUnit j hη] using
-        hline.continuousAt.tendsto.const_mul (j * j * y * (j * ζ))
-    refine tendsto_nhds_unique_of_frequently_eq tendsto_const_nhds h1 (hfreq.mono fun t ht ↦ ?_)
-    have ht0 : t ≠ 0 := by rintro rfl; exact hη (by simpa using ht)
-    refine smul_right_injective A ht0 ?_
-    calc t • (j * j * y * j * (j * ζ))
-        = j * j * (y * j) * (1 + (η + t • (j * ζ))) := by rw [hw]; simp only [mul_assoc]
-      _ = j * j * y * ((1 + (η + t • (j * ζ))) * cayleyParam j (η + t • (j * ζ))) := by
-        rw [one_add_mul_cayleyParam ht]; simp only [mul_assoc]
-      _ = t • (j * j * y * (j * ζ) * cayleyParam j (η + t • (j * ζ))) := by
-        rw [← mul_assoc, hw, smul_mul_assoc]
-  obtain ⟨t, ht⟩ := hfreq.exists
-  have hj (y : A) : j * j * y * j = 0 := by
-    rw [← ht.mul_left_eq_zero, mul_assoc (j * j), hw, ← mul_assoc (j * j), hv, smul_zero]
-  have hjj : j * j = 0 := by
-    rw [← ht.mul_left_eq_zero, ← mul_one (j * j), hw, ← mul_assoc, hj, zero_mul, smul_zero]
-  refine hzero (.of_forall fun s ↦ ?_)
-  have h0 : j * (1 + (η + s • (j * ζ))) = 0 := by
-    rw [← add_assoc, mul_add, hju, zero_add, mul_smul_comm, ← mul_assoc, hjj, zero_mul, smul_zero]
-  by_cases hs : IsUnit (1 + (η + s • (j * ζ)))
-  · rw [← hs.mul_right_eq_zero, one_add_mul_cayleyParam hs, h0]
-  · exact cayleyParam_of_not_isUnit j hs
+  have h0 : cayleyParam j (η + (0 : 𝕜) • (j * ζ)) = 0 := by
+    simpa using cayleyParam_of_not_isUnit j hη
+  -- A nonzero derivative makes the values nonzero, so `1 + η + t • (j * ζ)` is a unit, for all
+  -- small `t ≠ 0`.
+  have hunit : ∀ᶠ t in 𝓝[≠] (0 : 𝕜), IsUnit (1 + (η + t • (j * ζ))) :=
+    (HasDerivAt.eventually_ne (c := 0) hline hne).mono fun t ht ↦
+      not_imp_comm.1 (cayleyParam_of_not_isUnit j) ht
+  have hlim : Tendsto (fun t : 𝕜 ↦ 1 + (η + t • (j * ζ))) (𝓝[≠] 0) (𝓝 (1 + η)) := by
+    have : Continuous fun t : 𝕜 ↦ 1 + (η + t • (j * ζ)) := by fun_prop
+    simpa using this.continuousWithinAt.tendsto (x := 0) (s := {0}ᶜ)
+  -- Take `t → 0` in `(1 + x) * cayleyParam j x = j * (1 + x)` for `x = η + t • (j * ζ)`,
+  have hj1 : j * (1 + η) = 0 := by
+    have h := hlim.mul (h0 ▸ hline.continuousAt.tendsto.mono_left nhdsWithin_le_nhds)
+    rw [mul_zero] at h
+    exact tendsto_nhds_unique (hlim.const_mul j)
+      (h.congr' (hunit.mono fun t ht ↦ one_add_mul_cayleyParam ht))
+  -- and then in the same identity divided by `t`.
+  have hD : (1 + η) * fderiv 𝕜 (cayleyParam j) η (j * ζ) = j * (j * ζ) := by
+    have h := hlim.mul (hasDerivAt_iff_tendsto_slope_zero.1 hline)
+    refine tendsto_nhds_unique h (tendsto_const_nhds.congr' ?_)
+    filter_upwards [hunit, self_mem_nhdsWithin] with t ht ht0
+    rw [zero_add, h0, sub_zero, mul_smul_comm, one_add_mul_cayleyParam ht, ← add_assoc, mul_add,
+      hj1, zero_add, mul_smul_comm t j, inv_smul_smul₀ ht0]
+  -- Multiplying by `j` gives `j * (j * (j * ζ)) = 0`, hence `j * j = 0`, hence `j = 0`.
+  have hq : j * (j * (j * ζ)) = 0 := by rw [← hD, ← mul_assoc, hj1, zero_mul]
+  obtain ⟨t, ht⟩ := hunit.exists
+  have hjj : j * j = 0 := ht.mul_left_eq_zero.1 <| by
+    rw [← add_assoc, mul_add, mul_assoc, hj1, mul_zero, zero_add, mul_smul_comm,
+      mul_assoc j j (j * ζ), hq, smul_zero]
+  have hj0 : j = 0 := ht.mul_left_eq_zero.1 <| by
+    rw [← add_assoc, mul_add, hj1, zero_add, mul_smul_comm, ← mul_assoc, hjj, zero_mul, smul_zero]
+  have h : cayleyParam (0 : A) = fun _ ↦ 0 := funext fun x ↦ by simp [cayleyParam_def]
+  exact hne (by simp [hj0, h])
 
+omit [HasSummableGeomSeries A] in
 /-- **Holomorphy of the Cayley parametrization.** The derivative of `cayleyParam j` at `η`
 carries `j * ζ` to `cayleyParam j η` times the image of `ζ`, that is, it intertwines left
 multiplication by `j` and by `cayleyParam j η`. When `𝕜 = ℝ`, `j * j = -1` and `1 + η` is
@@ -371,11 +328,29 @@ sides are `0`. -/
 theorem fderiv_cayleyParam_apply_mul_left (j η ζ : A) :
     fderiv 𝕜 (cayleyParam j) η (j * ζ) =
       cayleyParam j η * fderiv 𝕜 (cayleyParam j) η ζ := by
+  rcases eq_or_ne j 0 with rfl | hj0
+  · have h : cayleyParam (0 : A) = fun _ ↦ 0 := funext fun x ↦ by simp [cayleyParam_def]
+    simp [h]
   by_cases hη : IsUnit (1 + η)
   swap
   · rw [fderiv_cayleyParam_apply_mul_of_not_isUnit hη, cayleyParam_of_not_isUnit j hη, zero_mul]
+  by_cases hd : DifferentiableAt 𝕜 (cayleyParam j) η
+  swap
+  · simp [fderiv_zero_of_not_differentiableAt hd]
+  have hne : cayleyParam j η ≠ 0 := fun h ↦ hj0 <| hη.mul_left_eq_zero.1 <| by
+    rw [← one_add_mul_cayleyParam hη, h, mul_zero]
+  -- Differentiate `(1 + x) * cayleyParam j x = j * (1 + x)`, valid for all `x` near `η`.
+  have heq : (fun x ↦ (1 + x) * cayleyParam j x) =ᶠ[𝓝 η] fun x ↦ j * (1 + x) := by
+    filter_upwards [hd.continuousAt.eventually_ne hne] with x hx
+    exact one_add_mul_cayleyParam (not_imp_comm.1 (cayleyParam_of_not_isUnit j) hx)
+  have hadd := (hasFDerivAt_id (𝕜 := 𝕜) η).const_add (1 : A)
+  have h := (hadd.mul' hd.hasFDerivAt).unique ((hadd.const_mul j).congr_of_eventuallyEq heq)
+  have hD (a : A) : fderiv 𝕜 (cayleyParam j) η a =
+      Ring.inverse (1 + η) * (j * a - a * cayleyParam j η) := by
+    refine ((Ring.inverse_mul_eq_iff_eq_mul _ _ _ hη).2 (eq_sub_of_add_eq ?_).symm).symm
+    simpa using DFunLike.congr_fun h a
   have hc := cayleyParam_mul_inverse j η
-  rw [fderiv_cayleyParam_apply hη, fderiv_cayleyParam_apply hη]
+  rw [hD, hD]
   generalize cayleyParam j η = J at hc ⊢
   generalize Ring.inverse (1 + η) = v at hc ⊢
   rw [← mul_assoc J, hc, mul_assoc v j]
