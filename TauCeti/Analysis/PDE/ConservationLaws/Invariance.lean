@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumericalAnalysis.ConservationLaws.RankineHugoniot
 
+import Mathlib.Analysis.Calculus.AddTorsor.AffineMap
 import TauCeti.Analysis.Calculus.FDeriv.Galilean
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.LineDeriv.IntegrationByParts
@@ -81,9 +82,7 @@ theorem IsWeakConservationLaw.galilean (h : IsWeakConservationLaw f u₀ u) (a c
   -- Pull `φ` back along the Galilean transformation `(t, x) ↦ (t, x + a * t + c)`.
   let G := galileanEquiv (.refl ℝ ℝ) a (0, c)
   let ψ : ℝ × ℝ → ℝ := φ ∘ G
-  have hψC : ContDiff ℝ 1 ψ :=
-    hφ.comp ((coe_galileanEquiv (.refl ℝ ℝ) a (0, c)).symm ▸
-      (galileanLinearEquiv (.refl ℝ ℝ) a).contDiff.add contDiff_const)
+  have hψC : ContDiff ℝ 1 ψ := hφ.comp G.toContinuousAffineMap.contDiff
   have hψc : HasCompactSupport ψ := hφc.comp_homeomorph G.toHomeomorph
   have hd₁ (p : ℝ × ℝ) : fderiv ℝ ψ p (1, 0) =
       fderiv ℝ φ (p.1, p.2 + (a * p.1 + c)) (1, 0) +

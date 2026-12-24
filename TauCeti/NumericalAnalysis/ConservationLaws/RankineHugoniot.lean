@@ -11,6 +11,7 @@ public import Mathlib.MeasureTheory.Function.LocallyIntegrable
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 
+import Mathlib.Analysis.Calculus.AddTorsor.AffineMap
 import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.Analysis.Calculus.FDeriv.Galilean
@@ -217,9 +218,7 @@ theorem integral_singleJump_eq [CompleteSpace E] (hφ : ContDiff ℝ 1 φ)
       (∫ t in Ioi 0, φ (t, s * t)) • ((fl - fr) - s • (l - r)) := by
   set G := galileanEquiv (.refl ℝ ℝ) s 0
   set ψ := φ ∘ G
-  have hψ : ContDiff ℝ 1 ψ :=
-    hφ.comp ((coe_galileanEquiv (.refl ℝ ℝ) s 0).symm ▸
-      (galileanLinearEquiv (.refl ℝ ℝ) s).contDiff.add contDiff_const)
+  have hψ : ContDiff ℝ 1 ψ := hφ.comp G.toContinuousAffineMap.contDiff
   have hψs : HasCompactSupport ψ := hφs.comp_homeomorph G.toHomeomorph
   -- Translating `x` by `s t` moves the interface to `x = 0`.
   have htranslate (t : ℝ) :
