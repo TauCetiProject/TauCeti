@@ -68,7 +68,7 @@ theorem add_le_add_of_convexOn_of_add_eq {s : Set 𝕜} {f : 𝕜 → β} (hf : 
 omit [IsOrderedAddMonoid β] in
 /-- Strict convexity strictly decreases the sum of values when both endpoints move
 into the open interval between them while preserving their sum. -/
-theorem add_lt_add_of_strictConvexOn_of_add_eq [AddLeftStrictMono β]
+theorem _root_.StrictConvexOn.add_lt_add_of_add_eq [AddLeftStrictMono β]
     {s : Set 𝕜} {f : 𝕜 → β} (hf : StrictConvexOn 𝕜 s f)
     {a b c d : 𝕜} (hc : c ∈ s) (hd : d ∈ s) (hca : c < a) (had : a < d)
     (hsum : a + b = c + d) : f a + f b < f c + f d := by

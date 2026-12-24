@@ -58,7 +58,7 @@ theorem StrictConvexOn.le_of_isMinOn_hopfLax (hL : StrictConvexOn ℝ univ L)
   have hsum : b + c = a + d := by
     simp only [a, b, c, d, smul_eq_mul]
     ring
-  have hcost := add_lt_add_of_strictConvexOn_of_add_eq hL (mem_univ _) (mem_univ _) hab hbd hsum
+  have hcost := hL.add_lt_add_of_add_eq (mem_univ _) (mem_univ _) hab hbd hsum
   have h₁ : g y + t * L a ≤ g y' + t * L b := isMinOn_univ_iff.mp hy y'
   have h₂ : g y' + t * L d ≤ g y + t * L c := isMinOn_univ_iff.mp hy' y
   linarith [mul_lt_mul_of_pos_left hcost ht]
@@ -145,9 +145,8 @@ theorem StrongConvexOn.invFun_deriv_sub_le_of_isMinOn_hopfLax {θ : ℝ}
   have huv : u - v = (x' - x) / t := add_sub_cancel_left _ _
   calc
     G w - G v ≤ G u - G v := sub_le_sub (hG hwu) le_rfl
-    _ ≤ dist (G u) (G v) := by rw [Real.dist_eq]; exact le_abs_self _
     _ ≤ (Real.toNNReal θ⁻¹ : ℝ) * dist u v :=
-      (hf.lipschitzWith_gradient_legendreTransformToReal hθ).dist_le_mul u v
+      sub_le_iff_le_add'.2 ((hf.lipschitzWith_gradient_legendreTransformToReal hθ).le_add_mul u v)
     _ = (x' - x) / (θ * t) := by
       rw [Real.coe_toNNReal _ (inv_pos.mpr hθ).le, Real.dist_eq, huv,
         abs_of_pos (div_pos (sub_pos.mpr hx) ht), ← div_eq_inv_mul, div_div, mul_comm t]
