@@ -360,20 +360,23 @@ private theorem demazureProd_append_congr_left {ω₁ ω₂ : List B}
   rw [← inv_inj, ← demazureProd_reverse, ← demazureProd_reverse, List.reverse_append,
     List.reverse_append, cs.demazureProd_append_congr_right h']
 
+/-- The Demazure product of the chosen reduced word of `w` is `w`. -/
+private theorem demazureProd_reducedWord (w : W) : cs.demazureProd (cs.reducedWord w) = w :=
+  (cs.demazureProd_eq_wordProd_of_isReduced (cs.isReduced_reducedWord w)).trans
+    (cs.wordProd_reducedWord w)
+
 /-- Every element is the Demazure product of a word, for instance of any reduced word for it. -/
-theorem demazureProd_surjective : Function.Surjective cs.demazureProd := fun w ↦ by
-  obtain ⟨ω, hω, rfl⟩ := cs.exists_isReduced w
-  exact ⟨ω, cs.demazureProd_eq_wordProd_of_isReduced hω⟩
+theorem demazureProd_surjective : Function.Surjective cs.demazureProd := fun w ↦
+  ⟨cs.reducedWord w, cs.demazureProd_reducedWord w⟩
 
 /-- The **Demazure product** `u ⋆ v` of two elements: the Demazure product `δ(ω ++ ω')` of the
-concatenation of words with `δ(ω) = u` and `δ(ω') = v`, for instance of reduced words for `u` and
-`v`. It does not depend on the words (`CoxeterSystem.demazureProd_append`), and it is the greatest
-element, in the Bruhat order,
-among the products `x y` with `x ≤ u` and `y ≤ v`
-(`CoxeterSystem.eq_demazureMul_iff`). It is an associative product with unit `1`, the product of
-the 0-Hecke monoid of `W`. -/
+concatenation of words with `δ(ω) = u` and `δ(ω') = v`; the definition uses the chosen reduced
+words `CoxeterSystem.reducedWord`. It does not depend on the words
+(`CoxeterSystem.demazureProd_append`), and it is the greatest element, in the Bruhat order,
+among the products `x y` with `x ≤ u` and `y ≤ v` (`CoxeterSystem.eq_demazureMul_iff`). It is an
+associative product with unit `1`, the product of the 0-Hecke monoid of `W`. -/
 noncomputable def demazureMul (u v : W) : W :=
-  cs.demazureProd ((cs.demazureProd_surjective u).choose ++ (cs.demazureProd_surjective v).choose)
+  cs.demazureProd (cs.reducedWord u ++ cs.reducedWord v)
 
 /-- **The Demazure product of a concatenation is the Demazure product of the Demazure products of
 its parts**: `δ(ω ++ ω') = δ(ω) ⋆ δ(ω')` for arbitrary words, reduced or not. In other words `δ`
@@ -381,10 +384,8 @@ is a monoid homomorphism from the free monoid on the simple reflections to the D
 product. -/
 theorem demazureProd_append (ω ω' : List B) :
     cs.demazureProd (ω ++ ω') = cs.demazureMul (cs.demazureProd ω) (cs.demazureProd ω') := by
-  rw [eq_comm, demazureMul, cs.demazureProd_append_congr_left
-      (cs.demazureProd_surjective (cs.demazureProd ω)).choose_spec,
-    cs.demazureProd_append_congr_right
-      (cs.demazureProd_surjective (cs.demazureProd ω')).choose_spec]
+  rw [eq_comm, demazureMul, cs.demazureProd_append_congr_left (cs.demazureProd_reducedWord _),
+    cs.demazureProd_append_congr_right (cs.demazureProd_reducedWord _)]
 
 /-- The Demazure product of the elements spelled by two reduced words is the Demazure product of
 the concatenated word. -/
@@ -465,10 +466,8 @@ theorem demazureMul_eq_mul_of_length_mul {u v : W} (h : ℓ (u * v) = ℓ u + �
     cs.demazureMul u v = u * v := by
   obtain ⟨α, hα, rfl⟩ := cs.exists_isReduced u
   obtain ⟨β, hβ, rfl⟩ := cs.exists_isReduced v
-  have hαβ : cs.IsReduced (α ++ β) := by
-    rw [IsReduced, cs.wordProd_append, h, hα.eq, hβ.eq, List.length_append]
-  rw [cs.demazureMul_wordProd_of_isReduced hα hβ, cs.demazureProd_eq_wordProd_of_isReduced hαβ,
-    cs.wordProd_append]
+  rw [cs.demazureMul_wordProd_of_isReduced hα hβ,
+    cs.demazureProd_eq_wordProd_of_isReduced (hα.append_of_length_mul hβ h), cs.wordProd_append]
 
 /-! ### The Demazure product and the Bruhat order -/
 
