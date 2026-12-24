@@ -288,8 +288,7 @@ theorem mem_boundary_iff_extChartAt_eq_of_range_eq {ℓ : E →L[ℝ] ℝ}
   obtain ⟨u, hu⟩ := DFunLike.ne_iff.mp hℓ
   have hsurj : Function.Surjective ℓ := fun t => ⟨(t / ℓ u) • u, by simp [div_mul_cancel₀ _ hu]⟩
   have hfr : frontier (range I) = ℓ ⁻¹' {c} := by
-    rw [hI, show {y | c ≤ ℓ y} = ℓ ⁻¹' Ici c from rfl,
-      ← (ℓ.isOpenMap hsurj).preimage_frontier_eq_frontier_preimage ℓ.continuous (Ici c),
+    rw [hI, show {y | c ≤ ℓ y} = ℓ ⁻¹' Ici c by ext; simp, ℓ.frontier_preimage hsurj,
       frontier_Ici]
   rw [extChartAt_source] at hy
   rw [mem_boundary_iff_mem_frontier_range_of_finiteDimensional hy, hfr,

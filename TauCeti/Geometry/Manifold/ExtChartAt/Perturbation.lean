@@ -67,27 +67,36 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {H : Type*} [Top
   {I : ModelWithCorners ℝ E H} {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
 
 /-- Read `g ∘ f⁻¹` in the extended chart `φ` at `x₀`, on a set `D` of the chart target which `φ⁻¹`
-maps into the image of an inducing map `f`, where `f⁻¹ = invFunOn f univ`. On `D`, `f ∘ f⁻¹` is
-the identity on `φ⁻¹ y`, and the reading `y ↦ φ (g (f⁻¹ (φ⁻¹ y)))` is continuous when `g` is
-continuous and lands in the chart source wherever `f` does. -/
+maps into the image of an inducing map `f`, where `f⁻¹ = invFunOn f univ`. Let `g` be continuous
+and, wherever `f` lands in the chart source, land in the chart source within `ε` of `f` in the
+chart. On `D`, `f ∘ f⁻¹ ∘ φ⁻¹` lands in the chart source and is read by `φ` as the identity, and the
+reading `y ↦ φ (g (f⁻¹ (φ⁻¹ y)))` is continuous and moves no point by more than `ε`. -/
 private theorem continuousOn_extChartAt_comp_invFunOn (x₀ : M) {X : Type*} [TopologicalSpace X]
     [Nonempty X] {f g : X → M} (hf : IsInducing f) (hg : Continuous g) {D : Set E}
-    (hD : D ⊆ (extChartAt I x₀).target ∩ (extChartAt I x₀).symm ⁻¹' range f)
-    (hsrc : ∀ x, f x ∈ (extChartAt I x₀).source → g x ∈ (extChartAt I x₀).source) :
-    (∀ y ∈ D, f (invFunOn f univ ((extChartAt I x₀).symm y)) = (extChartAt I x₀).symm y) ∧
+    (hD : D ⊆ (extChartAt I x₀).target ∩ (extChartAt I x₀).symm ⁻¹' range f) {ε : ℝ}
+    (hclose : ∀ x, f x ∈ (extChartAt I x₀).source → g x ∈ (extChartAt I x₀).source ∧
+      ‖extChartAt I x₀ (g x) - extChartAt I x₀ (f x)‖ ≤ ε) :
+    (∀ y ∈ D, f (invFunOn f univ ((extChartAt I x₀).symm y)) ∈ (extChartAt I x₀).source ∧
+      extChartAt I x₀ (f (invFunOn f univ ((extChartAt I x₀).symm y))) = y) ∧
       ContinuousOn (fun y => extChartAt I x₀ (g (invFunOn f univ ((extChartAt I x₀).symm y))))
-        D := by
+        D ∧
+      ∀ y ∈ D, dist (extChartAt I x₀ (g (invFunOn f univ ((extChartAt I x₀).symm y)))) y ≤ ε := by
   set φ := extChartAt I x₀
   have hmem (y) (hy : y ∈ D) : φ.symm y ∈ f '' univ := by
     rw [image_univ]
     exact (hD hy).2
   have hff (y) (hy : y ∈ D) : f (invFunOn f univ (φ.symm y)) = φ.symm y := invFunOn_eq (hmem y hy)
-  refine ⟨hff, (continuousOn_extChartAt x₀).comp (hg.comp_continuousOn
+  have hsrc (y) (hy : y ∈ D) : f (invFunOn f univ (φ.symm y)) ∈ φ.source := by
+    rw [hff y hy]
+    exact φ.map_target (hD hy).1
+  have hφ (y) (hy : y ∈ D) : φ (f (invFunOn f univ (φ.symm y))) = y := by
+    rw [hff y hy, φ.right_inv (hD hy).1]
+  refine ⟨fun y hy => ⟨hsrc y hy, hφ y hy⟩, (continuousOn_extChartAt x₀).comp (hg.comp_continuousOn
     ((IsInducing.continuousOn_invFunOn (hf.comp IsInducing.subtypeVal)).comp
       ((continuousOn_extChartAt_symm x₀).mono fun y hy => (hD hy).1) hmem))
-    fun y hy => hsrc _ ?_⟩
-  rw [hff y hy]
-  exact φ.map_target (hD hy).1
+    fun y hy => (hclose _ (hsrc y hy)).1, fun y hy => ?_⟩
+  have := (hclose _ (hsrc y hy)).2
+  rwa [hφ y hy, ← dist_eq_norm] at this
 
 /-- **Maps close in a chart cover a ball.** Let `f : X → M` be an inducing map into a charted
 space, and let `φ` be the extended chart at `x₀`. If a closed ball of radius `r` in the
@@ -108,15 +117,9 @@ theorem extChartAt_source_inter_preimage_closedBall_subset_range [FiniteDimensio
   obtain ⟨x₁, -⟩ := (hball hwr).2
   have : Nonempty X := ⟨x₁⟩
   -- Read in the chart, `g ∘ f⁻¹` moves no point of the ball by more than `ε`.
-  obtain ⟨hff, hcont⟩ := continuousOn_extChartAt_comp_invFunOn x₀ hf hg hball
-    fun x hx => (hclose x hx).1
-  have hsrc (z) (hz : z ∈ closedBall c r) : f (invFunOn f univ (φ.symm z)) ∈ φ.source := by
-    rw [hff z hz]
-    exact φ.map_target (hball hz).1
-  obtain ⟨z, hz, hzw⟩ := hcont.surjOn_closedBall_of_dist_le hε (fun z hz => by
-    have := (hclose _ (hsrc z hz)).2
-    rwa [hff z hz, φ.right_inv (hball hz).1, ← dist_eq_norm] at this) hwb
-  exact ⟨invFunOn f univ (φ.symm z), φ.injOn (hclose _ (hsrc z hz)).1 hws hzw⟩
+  obtain ⟨hff, hcont, hdist⟩ := continuousOn_extChartAt_comp_invFunOn x₀ hf hg hball hclose
+  obtain ⟨z, hz, hzw⟩ := hcont.surjOn_closedBall_of_dist_le hε hdist hwb
+  exact ⟨invFunOn f univ (φ.symm z), φ.injOn (hclose _ (hff z hz).1).1 hws hzw⟩
 
 /-- **Maps close in a half-space chart cover a ball.** Let `M` be a charted space whose model has
 range the closed half-space `S = {y | c ≤ ℓ y}`, let `ℓ v = 1`, and write
@@ -156,22 +159,15 @@ theorem extChartAt_source_inter_preimage_closedBall_subset_range_of_range_eq
   obtain ⟨x₁, -⟩ := (hball hwD).2
   have : Nonempty X := ⟨x₁⟩
   -- Read in the chart, `g ∘ f⁻¹` moves no point of `D` by more than `ε` and keeps the hyperplane.
-  obtain ⟨hff, hcont⟩ := continuousOn_extChartAt_comp_invFunOn x₀ hf hg hball
-    fun x hx => (hclose x hx).1
-  have hsrc (y) (hy : y ∈ D) : f (invFunOn f univ (φ.symm y)) ∈ φ.source := by
-    rw [hff y hy]
-    exact φ.map_target (hball hy).1
+  obtain ⟨hff, hcont, hdist⟩ := continuousOn_extChartAt_comp_invFunOn x₀ hf hg hball hclose
   obtain ⟨y, hy, hyw⟩ := hcont.surjOn_closedBall_inter_setOf_le_of_dist_le hv hz
     (fun y _ => hφI _)
     (fun y hy hyc => by
       have hyD : y ∈ D := ⟨hy, hyc.ge⟩
-      refine hbd _ (hsrc y hyD) ?_
-      rw [hff y hyD, φ.right_inv (hball hyD).1, hyc])
-    hε (fun y hy => by
-      have := (hclose _ (hsrc y hy)).2
-      rwa [hff y hy, φ.right_inv (hball hy).1, ← dist_eq_norm] at this)
-    ⟨hwb, hφI w⟩
-  exact ⟨invFunOn f univ (φ.symm y), φ.injOn (hclose _ (hsrc y hy)).1 hws hyw⟩
+      refine hbd _ (hff y hyD).1 ?_
+      rw [(hff y hyD).2, hyc])
+    hε hdist ⟨hwb, hφI w⟩
+  exact ⟨invFunOn f univ (φ.symm y), φ.injOn (hclose _ (hff y hy).1).1 hws hyw⟩
 
 /-- **Local covering for the perturbation theorem.** Let the model of `M` have range the closed
 half-space `{y | c ≤ ℓ y}`, with `ℓ v = 1` unless `ℓ = 0`, and write `κ = 1 + 4 * ‖ℓ‖ * ‖v‖`.
