@@ -32,7 +32,7 @@ The statements are the case of `Breve E` of the general results in
 
 * `TauCeti.MaxUnramifiedCompletion.mk_unitsMap_frobenius_eq_mk_iff`: two elements of `(Breve E)ˣ`
   are `σ`-conjugate if and only if they have the same valuation.
-* `TauCeti.MaxUnramifiedCompletion.twistedConjClassesEquivInt_symm_apply`: the class that
+* `Valuation.IsUniformizer.twistedConjClassesEquivInt_symm_apply`: the class that
   corresponds to `m` is the class of `ϖ ^ m`, for every uniformizer `ϖ` of `Breve E`.
 
 ## References
@@ -59,7 +59,7 @@ theorem mk_unitsMap_frobenius_eq_mk_iff {a b : (Breve E)ˣ} :
     TwistedConjClasses.mk (Units.map (frobenius E : Breve E →* Breve E)) a =
         TwistedConjClasses.mk (Units.map (frobenius E : Breve E →* Breve E)) b ↔
       valuation (Breve E) a = valuation (Breve E) b :=
-  Valuation.mk_unitsMap_eq_mk_iff (frobenius_valuation_eq (E := E))
+  (valuation (Breve E)).mk_unitsMap_eq_mk_iff (frobenius_valuation_eq (E := E))
     fun _ ↦ exists_ne_zero_frobenius_eq_mul (E := E)
 
 variable (E) in
@@ -67,7 +67,7 @@ variable (E) in
 identifies the `σ`-conjugacy classes of `(Breve E)ˣ` with the integers. -/
 def twistedConjClassesEquivInt :
     (Units.map (frobenius E : Breve E →* Breve E)).TwistedConjClasses ≃ ℤ :=
-  Valuation.twistedConjClassesEquivInt frobenius_valuation_eq
+  (valuation (Breve E)).twistedConjClassesEquivInt frobenius_valuation_eq
     fun _ ↦ exists_ne_zero_frobenius_eq_mul
 
 /-- The integer attached to the class of `b` is the normalized order of `b`. -/
@@ -75,26 +75,20 @@ def twistedConjClassesEquivInt :
 theorem twistedConjClassesEquivInt_mk {b : (Breve E)ˣ} :
     twistedConjClassesEquivInt E (TwistedConjClasses.mk _ b) =
       (valuation (Breve E)).discreteNormalization.ord (b : Breve E) :=
-  Valuation.twistedConjClassesEquivInt_mk _ _ b
+  (valuation (Breve E)).twistedConjClassesEquivInt_mk _ _ b
 
 /-- The integer attached to the class of `b` is the normalized valuation of `b`, as an equality in
 `WithTop ℤ`. -/
 theorem coe_twistedConjClassesEquivInt_mk {b : (Breve E)ˣ} :
     (twistedConjClassesEquivInt E (TwistedConjClasses.mk _ b) : WithTop ℤ) =
       (valuation (Breve E)).intAddVal (b : Breve E) :=
-  Valuation.coe_twistedConjClassesEquivInt_mk _ _ b
-
-/-- The class of `a * b` corresponds to the sum of the integers of the classes of `a` and `b`. -/
-theorem twistedConjClassesEquivInt_mk_mul {a b : (Breve E)ˣ} :
-    twistedConjClassesEquivInt E (TwistedConjClasses.mk _ (a * b)) =
-      twistedConjClassesEquivInt E (TwistedConjClasses.mk _ a) +
-        twistedConjClassesEquivInt E (TwistedConjClasses.mk _ b) :=
-  Valuation.twistedConjClassesEquivInt_mk_mul _ _ a b
+  (valuation (Breve E)).coe_twistedConjClassesEquivInt_mk _ _ b
 
 /-- The class that corresponds to `m` is the class of `ϖ ^ m`, for every uniformizer `ϖ`. -/
-theorem twistedConjClassesEquivInt_symm_apply {ϖ : (Breve E)ˣ}
+theorem _root_.Valuation.IsUniformizer.twistedConjClassesEquivInt_symm_apply {ϖ : (Breve E)ˣ}
     (hϖ : (valuation (Breve E)).IsUniformizer (ϖ : Breve E)) (m : ℤ) :
-    (twistedConjClassesEquivInt E).symm m = TwistedConjClasses.mk _ (ϖ ^ m) :=
-  Valuation.twistedConjClassesEquivInt_symm_apply _ _ hϖ m
+    (TauCeti.MaxUnramifiedCompletion.twistedConjClassesEquivInt E).symm m =
+      TwistedConjClasses.mk _ (ϖ ^ m) :=
+  (valuation (Breve E)).twistedConjClassesEquivInt_symm_apply _ _ hϖ m
 
 end TauCeti.MaxUnramifiedCompletion

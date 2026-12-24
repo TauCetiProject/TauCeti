@@ -37,7 +37,7 @@ open MonoidHom
 
 namespace Valuation
 
-variable {L Γ₀ : Type*} [Field L] [LinearOrderedCommGroupWithZero Γ₀] {v : Valuation L Γ₀}
+variable {L Γ₀ : Type*} [Field L] [LinearOrderedCommGroupWithZero Γ₀] (v : Valuation L Γ₀)
   {σ : L →* L}
 
 /-- **The valuation classifies `σ`-conjugacy classes.** Let `σ` preserve the valuation `v`, and
@@ -66,15 +66,6 @@ theorem mk_unitsMap_eq_mk_iff (hv : ∀ x, v (σ x) = v x)
 
 variable [v.IsRankOneDiscrete]
 
-/-- The normalized order of a discrete valuation takes every integer value on units. -/
-private theorem ord_units_surjective :
-    Function.Surjective fun b : Lˣ ↦ v.discreteNormalization.ord (b : L) := by
-  intro m
-  obtain ⟨x, hx⟩ := v.intAddVal_surjective (m : WithTop ℤ)
-  have hx0 : v x ≠ 0 := fun h ↦ WithTop.coe_ne_top (hx.symm.trans (v.intAddVal_eq_top_iff.2 h))
-  exact ⟨Units.mk0 x (v.ne_zero_iff.1 hx0),
-    WithTop.coe_injective ((v.intAddVal_of_map_ne_zero hx0).symm.trans hx)⟩
-
 /-- **The `σ`-conjugacy classes of `Lˣ` for a discrete valuation.** Let `σ` preserve the discrete
 valuation `v` of rank one, and suppose that for every `u` with `v u = 1` the equation `σ z = u z`
 has a nonzero solution. The normalized valuation, with value `1` on uniformizers, identifies the
@@ -84,16 +75,16 @@ def twistedConjClassesEquivInt (hv : ∀ x, v (σ x) = v x)
     (Units.map σ).TwistedConjClasses ≃ ℤ :=
   (Quotient.congrRight fun a b ↦ by
     rw [← Quotient.eq, TwistedConjClasses.quotientMk_eq_mk, TwistedConjClasses.quotientMk_eq_mk,
-      mk_unitsMap_eq_mk_iff hv hu, Setoid.ker_def, v.ord_discreteNormalization_eq_ord_iff
+      v.mk_unitsMap_eq_mk_iff hv hu, Setoid.ker_def, v.ord_discreteNormalization_eq_ord_iff
         (v.ne_zero_iff.2 a.ne_zero) (v.ne_zero_iff.2 b.ne_zero)]).trans
-    (Setoid.quotientKerEquivOfSurjective _ (ord_units_surjective (v := v)))
+    (Setoid.quotientKerEquivOfSurjective _ v.ord_discreteNormalization_units_surjective)
 
 variable (hv : ∀ x, v (σ x) = v x) (hu : ∀ u : L, v u = 1 → ∃ z : L, z ≠ 0 ∧ σ z = u * z)
 
 /-- The integer attached to the class of `b` is the normalized order of `b`. -/
 @[simp]
 theorem twistedConjClassesEquivInt_mk (b : Lˣ) :
-    twistedConjClassesEquivInt hv hu (TwistedConjClasses.mk _ b) =
+    v.twistedConjClassesEquivInt hv hu (TwistedConjClasses.mk _ b) =
       v.discreteNormalization.ord (b : L) := by
   rw [← TwistedConjClasses.quotientMk_eq_mk, twistedConjClassesEquivInt]
   rfl
@@ -101,22 +92,13 @@ theorem twistedConjClassesEquivInt_mk (b : Lˣ) :
 /-- The integer attached to the class of `b` is the normalized valuation of `b`, as an equality in
 `WithTop ℤ`. -/
 theorem coe_twistedConjClassesEquivInt_mk (b : Lˣ) :
-    (twistedConjClassesEquivInt hv hu (TwistedConjClasses.mk _ b) : WithTop ℤ) =
+    (v.twistedConjClassesEquivInt hv hu (TwistedConjClasses.mk _ b) : WithTop ℤ) =
       v.intAddVal (b : L) := by
   rw [twistedConjClassesEquivInt_mk, v.intAddVal_of_map_ne_zero (v.ne_zero_iff.2 b.ne_zero)]
 
-/-- The class of `a * b` corresponds to the sum of the integers of the classes of `a` and `b`. -/
-theorem twistedConjClassesEquivInt_mk_mul (a b : Lˣ) :
-    twistedConjClassesEquivInt hv hu (TwistedConjClasses.mk _ (a * b)) =
-      twistedConjClassesEquivInt hv hu (TwistedConjClasses.mk _ a) +
-        twistedConjClassesEquivInt hv hu (TwistedConjClasses.mk _ b) :=
-  WithTop.coe_injective <| by
-    rw [WithTop.coe_add, coe_twistedConjClassesEquivInt_mk, coe_twistedConjClassesEquivInt_mk,
-      coe_twistedConjClassesEquivInt_mk, Units.val_mul, AddValuation.map_mul]
-
 /-- The class that corresponds to `m` is the class of `ϖ ^ m`, for every uniformizer `ϖ`. -/
 theorem twistedConjClassesEquivInt_symm_apply {ϖ : Lˣ} (hϖ : v.IsUniformizer (ϖ : L)) (m : ℤ) :
-    (twistedConjClassesEquivInt hv hu).symm m = TwistedConjClasses.mk _ (ϖ ^ m) := by
+    (v.twistedConjClassesEquivInt hv hu).symm m = TwistedConjClasses.mk _ (ϖ ^ m) := by
   refine (Equiv.symm_apply_eq _).2 (WithTop.coe_injective ?_)
   rw [coe_twistedConjClassesEquivInt_mk, eq_comm, Valuation.intAddVal_eq_coe_iff,
     Units.val_zpow_eq_zpow_val, map_zpow₀, hϖ.val]

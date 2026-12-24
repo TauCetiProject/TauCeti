@@ -27,8 +27,9 @@ is `WittVector.existsUnique_nonempty_standardOneDimIsocrystal_equiv`.
 
 * `TauCeti.FiniteIsocrystal.nonempty_standardBlock_one_iso_iff`: `D(m, 1)` is isomorphic to `D` if
   and only if some nonzero `w ∈ D` satisfies `Φ w = π ^ m • w`.
-* `TauCeti.FiniteIsocrystal.valuation_eq_of_frobenius_eq_smul`: the valuation of the scalar by
-  which the Frobenius acts on a nonzero vector does not depend on the vector.
+* `TauCeti.FiniteIsocrystal.valuation_eq_of_frobenius_eq_smul`: for a semilinear endomorphism of a
+  vector space of rank one, the valuation of the scalar by which it multiplies a nonzero vector does
+  not depend on the vector.
 * `TauCeti.FiniteIsocrystal.existsUnique_nonempty_standardBlock_one_iso`: if `σ` preserves a
   discrete valuation and every unit `u` has the form `σ(z) / z`, then a finite isocrystal of rank
   one is isomorphic to `D(m, 1)` for a unique `m`.
@@ -67,13 +68,13 @@ theorem nonempty_standardBlock_one_iso_iff (hD : finrank L D = 1) {π : L} {hπ 
     have := isIso_of_hom_simple hf
     exact ⟨asIso (standardBlockLift (hπ := hπ) w hw')⟩
 
-/-- Let `D` be a finite isocrystal of rank one, and let `σ` preserve the valuation `v`. If the
-Frobenius of `D` multiplies nonzero vectors `x` and `y` by `a` and `b`, then `v a = v b`. -/
-theorem valuation_eq_of_frobenius_eq_smul (hD : finrank L D = 1) {Γ₀ : Type*}
-    [LinearOrderedCommGroupWithZero Γ₀] {v : Valuation L Γ₀} (hv : ∀ x, v (σ x) = v x)
-    {a b : L} {x y : D} (hx0 : x ≠ 0) (hy0 : y ≠ 0) (hx : D.frobenius x = a • x)
-    (hy : D.frobenius y = b • y) : v a = v b := by
-  obtain ⟨c, rfl⟩ := exists_smul_eq_of_finrank_eq_one hD hx0 y
+/-- Let `Φ` be a `σ`-semilinear endomorphism of a vector space of rank one, and let `σ` preserve the
+valuation `v`. If `Φ` multiplies nonzero vectors `x` and `y` by `a` and `b`, then `v a = v b`. -/
+theorem valuation_eq_of_frobenius_eq_smul {σ : L →+* L} {V : Type*} [AddCommGroup V] [Module L V]
+    {Φ : V →ₛₗ[σ] V} (hV : finrank L V = 1) {Γ₀ : Type*} [LinearOrderedCommGroupWithZero Γ₀]
+    {v : Valuation L Γ₀} (hv : ∀ x, v (σ x) = v x) {a b : L} {x y : V} (hx0 : x ≠ 0)
+    (hy0 : y ≠ 0) (hx : Φ x = a • x) (hy : Φ y = b • y) : v a = v b := by
+  obtain ⟨c, rfl⟩ := exists_smul_eq_of_finrank_eq_one hV hx0 y
   rw [map_smulₛₗ, hx, smul_smul, smul_smul] at hy
   have h : σ c * a = b * c := smul_left_injective L hx0 hy
   have hvc := congrArg v h

@@ -45,6 +45,8 @@ normalized by giving uniformizers the value `1`.
   powers and uniformizers.
 * `Valuation.discreteNormalization_surjective` and `Valuation.intAddVal_surjective`: surjectivity on
   division rings.
+* `Valuation.ord_discreteNormalization_units_surjective`: surjectivity of the order on the units of
+  a division ring.
 * `Valuation.exists_ord_discreteNormalization_eq_one`: on a field, some unit has order one.
 * `Valuation.henselianRing_discreteNormalization`,
   `Valuation.finite_residueField_discreteNormalization`,
@@ -448,6 +450,16 @@ theorem intAddVal_of_ne_zero {x : F} (hx : x ≠ 0) :
 theorem normalizedRealAddVal_of_ne_zero {x : F} (hx : x ≠ 0) :
     v.normalizedRealAddVal x = ((ord v.discreteNormalization x : ℝ) : WithTop ℝ) :=
   v.normalizedRealAddVal_of_map_ne_zero (v.ne_zero_iff.mpr hx)
+
+/-- On a division ring, the order for `v.discreteNormalization` takes every integer value on
+units. -/
+theorem ord_discreteNormalization_units_surjective :
+    Function.Surjective fun b : Fˣ ↦ v.discreteNormalization.ord (b : F) := by
+  intro m
+  obtain ⟨x, hx⟩ := v.intAddVal_surjective (m : WithTop ℤ)
+  have hx0 : v x ≠ 0 := fun h ↦ WithTop.coe_ne_top (hx.symm.trans (v.intAddVal_eq_top_iff.2 h))
+  exact ⟨Units.mk0 x (v.ne_zero_iff.1 hx0),
+    WithTop.coe_injective ((v.intAddVal_of_map_ne_zero hx0).symm.trans hx)⟩
 
 end DivisionRing
 

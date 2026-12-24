@@ -194,7 +194,7 @@ private theorem IsUniform.ae_restrict_eq_integral_offDiagonalKernel (ha : a.IsUn
   set B := cthickening (δ / 2) s
   have hB : IsCompact B := hs.cthickening
   have hsep : ∀ x ∈ A, ∀ y ∈ B, δ / 2 ≤ dist x y := fun _ hx _ hy ↦
-    hdisj.half_le_dist_of_mem_cthickening hδ hx hy
+    (hdisj.mono_left (self_subset_thickening hδ A)).half_le_dist_of_mem_cthickening hx hy
   obtain ⟨R, hR, -⟩ := ha.exists_integralOperator_truncKernel hA.measurableSet hA.isBounded
     hB.measurableSet hB.isBounded (half_pos hδ) hsep
   -- On `A`, `R g` is given by the kernel for every `g` vanishing outside `B`.
@@ -266,7 +266,7 @@ private theorem IsUniform.adjoint_ae_restrict_eq_integral_offDiagonalKernel (ha 
   set B := cthickening (δ / 2) A
   have hB : IsCompact B := hA.cthickening
   have hsep : ∀ x ∈ s, ∀ y ∈ B, δ / 2 ≤ dist x y := fun _ hx _ hy ↦
-    hdisj.symm.half_le_dist_of_mem_cthickening hδ hx hy
+    (hdisj.symm.mono_left (self_subset_thickening hδ s)).half_le_dist_of_mem_cthickening hx hy
   obtain ⟨R, hR, hR'⟩ := ha.exists_integralOperator_truncKernel hs.measurableSet hs.isBounded
     hB.measurableSet hB.isBounded (half_pos hδ) hsep
   -- `T φ = R φ` on `s` for every `φ` vanishing outside `A`.
