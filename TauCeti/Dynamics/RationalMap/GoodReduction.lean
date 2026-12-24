@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Dynamics.RationalMap.Action
 public import TauCeti.LinearAlgebra.Projectivization.Reduction
+import TauCeti.RingTheory.LocalRing.MvPolynomial
 import TauCeti.RingTheory.Valuation.ValuationSubring
 
 /-!
@@ -178,16 +179,29 @@ theorem eval_specialFiber (F : NormalizedLift R d) (h : IsUnit F.resultant) (y :
     (F.specialFiber h).eval (residue R ∘ y) = residue R ∘ fun i ↦ (F.forms i).eval y :=
   F.eval_specialize _ _ y
 
+/-- A normalized lift with unit resultant sends an integral vector having a unit
+coordinate to another vector having a unit coordinate. -/
+theorem exists_isUnit_eval (F : NormalizedLift R d) (h : IsUnit F.resultant)
+    {y : Fin 2 → R} {i : Fin 2} (hi : IsUnit (y i)) :
+    ∃ j, IsUnit ((F.forms j).eval y) := by
+  have hn := (F.specialFiber h).eval_ne_zero hi.residue_comp_ne_zero
+  rw [F.eval_specialFiber h] at hn
+  obtain ⟨j, hj⟩ := Function.ne_iff.mp hn
+  exact ⟨j, (residue_ne_zero_iff_isUnit _).1 hj⟩
+
+/-- The special fiber of a normalized polynomial lift represents the residue polynomial. -/
+@[simp]
+theorem _root_.Polynomial.mk_specialFiber_toNormalizedLift [IsDomain R] (p : R[X])
+    (h : IsUnit p.toNormalizedLift.resultant) :
+    RationalMap.mk (p.toNormalizedLift.specialFiber h) =
+      RationalMap.ofPolynomial (p.map (residue R)) :=
+  p.mk_specialize_toNormalizedLift _ _
+
 /-- The resultant is a unit exactly when the residue forms have nonzero resultant. -/
 theorem isUnit_resultant_iff (F : NormalizedLift R d) :
     IsUnit F.resultant ↔ (MvPolynomial.map (residue R) (F.forms 0)).binaryResultant
       (MvPolynomial.map (residue R) (F.forms 1)) d d ≠ 0 := by
   rw [binaryResultant_map, ← F.resultant_def, residue_ne_zero_iff_isUnit]
-
-private theorem exists_isUnit_coeff_of_map_residue_ne_zero {σ : Type*} {p : MvPolynomial σ R}
-    (h : MvPolynomial.map (residue R) p ≠ 0) : ∃ m, IsUnit (p.coeff m) := by
-  obtain ⟨m, hm⟩ := MvPolynomial.exists_coeff_ne_zero h
-  exact ⟨m, (residue_ne_zero_iff_isUnit _).1 (by simpa [MvPolynomial.coeff_map] using hm)⟩
 
 /-- In positive degree, an integral homogeneous pair with unit resultant is
 automatically normalized. -/
@@ -240,6 +254,14 @@ theorem _root_.Matrix.GeneralLinearGroup.specialize_toNormalizedLift (γ : GL (F
       HomogeneousLift.ofGL (Matrix.GeneralLinearGroup.map σ γ) := by
   ext i : 2
   simp [Matrix.toMvPolynomial_map, Matrix.GeneralLinearGroup.map]
+
+/-- The special fiber of a normalized matrix lift is the lift of the residue matrix. -/
+@[simp]
+theorem _root_.Matrix.GeneralLinearGroup.specialFiber_toNormalizedLift (γ : GL (Fin 2) R)
+    (h : IsUnit γ.toNormalizedLift.resultant) :
+    γ.toNormalizedLift.specialFiber h =
+      HomogeneousLift.ofGL (Matrix.GeneralLinearGroup.map (residue R) γ) :=
+  γ.specialize_toNormalizedLift _ _
 
 private theorem isUnit_resultant_comp_forms (F : NormalizedLift R d) {e : ℕ}
     (G : NormalizedLift R e) (hF : IsUnit F.resultant) (hG : IsUnit G.resultant) :
@@ -328,7 +350,8 @@ theorem exists_unit_smul_of_smul_genericFiber_eq (F G : NormalizedLift R d)
       algebraMap R K ((G.forms i).coeff m) =
         (c : K) * algebraMap R K ((F.forms i).coeff m) := by
     have h := congrArg (fun H : HomogeneousLift K d ↦ (H.forms i).coeff m) hc
-    simpa [Units.smul_def, MvPolynomial.coeff_map] using h.symm
+    simpa only [HomogeneousLift.forms_smul, AddMonoidAlgebra.coeff_smul, Pi.smul_apply,
+      smul_apply, forms_genericFiber, MvPolynomial.coeff_map, smul_eq_mul] using h.symm
   let y (H : NormalizedLift R d) (j : Fin 2 × (Fin 2 →₀ ℕ)) :=
     (H.forms j.1).coeff j.2
   obtain ⟨i, m, hi⟩ := F.exists_isUnit_coeff
@@ -339,11 +362,14 @@ theorem exists_unit_smul_of_smul_genericFiber_eq (F G : NormalizedLift R d)
   have h : Projectivization.mk K (algebraMap R K ∘ y G) hj'.algebraMap_comp_ne_zero =
       Projectivization.mk K (algebraMap R K ∘ y F) hi'.algebraMap_comp_ne_zero := by
     apply (Projectivization.mk_eq_mk_iff _ _ _ _ _).2
-    exact ⟨c, funext fun l ↦ (heq l.1 l.2).symm⟩
+    refine ⟨c, funext fun l ↦ ?_⟩
+    simpa only [Units.smul_def, Pi.smul_apply, Function.comp_apply, smul_eq_mul, y] using
+      (heq l.1 l.2).symm
   obtain ⟨u, hu⟩ := (Projectivization.mk_algebraMap_comp_eq_mk_iff hj' hi').mp h
   refine ⟨u, fun i ↦ ?_⟩
   ext m
-  exact (congrFun hu (i, m)).symm
+  simpa only [Units.smul_def, AddMonoidAlgebra.coeff_smul, Pi.smul_apply, smul_apply,
+    smul_eq_mul, y] using (congrFun hu (i, m)).symm
 
 /-- Normalized lifts representing the same map have equal degrees and differ by an integral
 unit. -/
@@ -517,9 +543,10 @@ theorem HasGoodReduction.reduction_eq_mk {f : RationalMap K} (h : HasGoodReducti
 omit [IsLocalRing R] in
 /-- A polynomial with integral coefficients has good reduction exactly when its leading
 coefficient is a unit or its degree is zero. -/
-theorem _root_.Polynomial.hasGoodReduction_iff [IsDomain R] (p : R[X]) :
+theorem _root_.Polynomial.hasGoodReduction_iff (p : R[X]) :
     HasGoodReduction R (ofPolynomial (p.map (algebraMap R K))) ↔
       p.natDegree = 0 ∨ IsUnit p.leadingCoeff := by
+  let := IsDomain.of_faithfulSMul R K
   rw [← p.mk_genericFiber_toNormalizedLift, hasGoodReduction_mk_iff,
     Polynomial.resultant_toNormalizedLift]
   rcases eq_or_ne p.natDegree 0 with hd | hd
@@ -528,13 +555,14 @@ theorem _root_.Polynomial.hasGoodReduction_iff [IsDomain R] (p : R[X]) :
 
 /-- The reduction of an integral polynomial map of good reduction is its residue polynomial. -/
 @[simp]
-theorem _root_.Polynomial.reduction_ofPolynomial [IsDomain R] (p : R[X])
+theorem _root_.Polynomial.reduction_ofPolynomial (p : R[X])
     (h : HasGoodReduction R (ofPolynomial (p.map (algebraMap R K)))) :
     h.reduction = ofPolynomial (p.map (residue R)) := by
+  let := IsDomain.of_faithfulSMul R K
   have hgen := p.mk_genericFiber_toNormalizedLift (K := K)
   have hu := (hasGoodReduction_mk_iff p.toNormalizedLift).mp (hgen.symm ▸ h)
   rw [h.reduction_eq_mk p.toNormalizedLift hgen hu]
-  exact p.mk_specialize_toNormalizedLift (residue R) _
+  exact p.mk_specialFiber_toNormalizedLift hu
 
 /-- The linear map attached to an invertible integral matrix has good reduction. -/
 theorem _root_.Matrix.GeneralLinearGroup.hasGoodReduction (γ : GL (Fin 2) R) :
@@ -552,7 +580,7 @@ theorem _root_.Matrix.GeneralLinearGroup.reduction_mk_ofGL (γ : GL (Fin 2) R)
     h.reduction = mk (HomogeneousLift.ofGL (Matrix.GeneralLinearGroup.map (residue R) γ)) := by
   have hu : IsUnit γ.toNormalizedLift.resultant := by simp
   rw [h.reduction_eq_mk γ.toNormalizedLift (congrArg mk γ.genericFiber_toNormalizedLift) hu]
-  exact congrArg mk (γ.specialize_toNormalizedLift (residue R) _)
+  exact congrArg mk (γ.specialFiber_toNormalizedLift hu)
 
 /-- The identity has good reduction. -/
 theorem hasGoodReduction_one : HasGoodReduction R (1 : RationalMap K) := by
@@ -618,10 +646,7 @@ theorem HasGoodReduction.reduction_toEnd [IsDomain R] [ValuationRing R] {f : Rat
     F.eval_genericFiber y
   have hres : (F.specialFiber hu).eval (residue R ∘ y) = residue R ∘ z :=
     F.eval_specialFiber hu y
-  have hz : residue R ∘ z ≠ 0 :=
-    hres ▸ (F.specialFiber hu).eval_ne_zero hi.residue_comp_ne_zero
-  obtain ⟨j, hj⟩ := Function.ne_iff.mp hz
-  have hj' : IsUnit (z j) := (residue_ne_zero_iff_isUnit _).1 hj
+  obtain ⟨j, hj'⟩ : ∃ j, IsUnit (z j) := F.exists_isUnit_eval hu hi
   have hred := HasGoodReduction.reduction_eq_mk
     (show HasGoodReduction R f from ⟨d, F, hF, hu⟩) F hF hu
   rw [hred, ← hF, toEnd_mk, Projectivization.reduction_mk_of_eq _ hj' hgen.symm,

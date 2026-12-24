@@ -26,6 +26,14 @@ public section
 
 open MvPolynomial
 
+/-- A multivariate polynomial with nonzero reduction over a local ring has a unit
+coefficient. -/
+theorem MvPolynomial.exists_isUnit_coeff_of_map_residue_ne_zero
+    {R σ : Type*} [CommRing R] [IsLocalRing R] {p : MvPolynomial σ R}
+    (h : map (IsLocalRing.residue R) p ≠ 0) : ∃ m, IsUnit (p.coeff m) := by
+  obtain ⟨m, hm⟩ := MvPolynomial.exists_coeff_ne_zero h
+  exact ⟨m, (IsLocalRing.residue_ne_zero_iff_isUnit _).1 (by simpa [coeff_map] using hm)⟩
+
 namespace IsLocalRing
 
 /-- **Gauss's lemma over a local ring.** A finite product of multivariate polynomials each having
@@ -41,10 +49,7 @@ theorem exists_isUnit_coeff_prod {O σ B : Type*} [CommRing O] [IsLocalRing O] (
   have hprod : map (residue O) (∏ b ∈ s, G b) ≠ 0 := by
     rw [map_prod]
     exact Finset.prod_ne_zero_iff.2 hmap
-  obtain ⟨t, ht⟩ := support_nonempty.2 hprod
-  refine ⟨t, (residue_ne_zero_iff_isUnit _).1 ?_⟩
-  rw [← coeff_map]
-  exact mem_support_iff.1 ht
+  exact exists_isUnit_coeff_of_map_residue_ne_zero hprod
 
 end IsLocalRing
 
