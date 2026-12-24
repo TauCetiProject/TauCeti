@@ -50,6 +50,16 @@ theorem comap_zeroIdealSheaf_projectiveMap (p : 𝒜 1) :
   exact (zeroIdealSheaf_hom_app ((pullback g).obj T)
     (L.projectiveMapPullbackTwistingSheafIso s c hc) _).symm
 
+/-- The coordinate hyperplane pulls back to the zero scheme of the indexed section. -/
+@[simp]
+theorem comap_zeroIdealSheaf_projectiveMap_coordinate (i : J) :
+    (zeroIdealSheaf ⟨Proj.twistingSheaf 𝒜 1, inferInstance⟩
+      (Proj.polynomialCoordinateSection ⊤ i)).comap (L.projectiveMap s c hc) =
+      L.zeroIdealSheaf (s i) := by
+  rw [Proj.polynomialCoordinateSection_def]
+  simpa only [evalProjectiveLinearForm_X] using L.comap_zeroIdealSheaf_projectiveMap s c hc
+    ⟨MvPolynomial.X i, MvPolynomial.X_mem_homogeneousSubmodule _⟩
+
 end TauCeti.AlgebraicGeometry.InvertibleSheaf
 
 namespace AlgebraicGeometry.Proj
@@ -130,8 +140,7 @@ theorem exists_section_toSpecCoeff_ker_eq_iSup (i : J) :
   have hz (j : J) (hj : j ≠ i) : H j ≤ σ.ker := by
     rw [Scheme.IdealSheafData.le_ker_iff_comap_eq_bot]
     unfold H σ
-    rw [Proj.polynomialCoordinateSection_def, comap_zeroIdealSheaf_projectiveMap,
-      evalProjectiveLinearForm_X, zeroIdealSheaf_eq_bot_iff]
+    rw [comap_zeroIdealSheaf_projectiveMap_coordinate, zeroIdealSheaf_eq_bot_iff]
     exact ite_eq_right hj
   let I := ⨆ j : {j // j ≠ i}, H j.val
   refine ⟨σ, hσ, le_antisymm ?_ (iSup_le fun j ↦ hz j.val j.property)⟩

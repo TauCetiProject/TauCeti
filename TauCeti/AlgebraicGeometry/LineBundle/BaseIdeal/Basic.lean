@@ -274,6 +274,17 @@ theorem notMem_support_zeroIdealSheaf_iff (s : Γ(L.obj, ⊤)) (x : X) :
     Scheme.Hom.pullbackSectionsLE_top]
   exact not_congr hz
 
+/-- Two sections generate together if and only if the second generates on the
+support of the zero scheme of the first. -/
+theorem sup_nonvanishingLocus_eq_top_iff (s z : Γ(L.obj, ⊤)) :
+    L.obj.nonvanishingLocus s ⊔ L.obj.nonvanishingLocus z = ⊤ ↔
+      ((L.zeroIdealSheaf s).support : Set X) ⊆ L.obj.nonvanishingLocus z := by
+  have he : (L.obj.nonvanishingLocus s : Set X)ᶜ = (L.zeroIdealSheaf s).support := by
+    ext x
+    simp only [Set.mem_compl_iff, SetLike.mem_coe, ← L.notMem_support_zeroIdealSheaf_iff, not_not]
+  rw [← he, Set.compl_subset_iff_union, ← SetLike.coe_set_eq]
+  rfl
+
 /-- The complement of the base scheme is the union of the nonvanishing loci. -/
 @[simp]
 theorem compl_support_baseIdeal {ι : Type v} (s : ι → Γ(L.obj, ⊤)) :

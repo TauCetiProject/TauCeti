@@ -74,4 +74,11 @@ theorem le_iff_subschemeι_genericPoint_mem_support (I J : X.IdealSheafData)
   exact ⟨fun h ↦ h (subset_closure (Set.mem_singleton _)), fun h ↦
     closure_minimal (Set.singleton_subset_iff.mpr h) J.support.isClosed⟩
 
+/-- A product vanishes on an integral closed subscheme precisely when one factor does. -/
+theorem mul_le_iff_of_isIntegral (I J K : X.IdealSheafData) [IsIntegral I.subscheme] :
+    J * K ≤ I ↔ J ≤ I ∨ K ≤ I := by
+  rw [le_iff_subschemeι_genericPoint_mem_support, le_iff_subschemeι_genericPoint_mem_support,
+    le_iff_subschemeι_genericPoint_mem_support, support_mul, ← SetLike.mem_coe,
+    TopologicalSpace.Closeds.coe_sup, Set.mem_union, SetLike.mem_coe, SetLike.mem_coe]
+
 end AlgebraicGeometry.Scheme.IdealSheafData

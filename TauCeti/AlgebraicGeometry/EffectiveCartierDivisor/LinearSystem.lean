@@ -37,34 +37,12 @@ theorem exists_pullbackSectionsLE_ne_zero_of_finrank_lt (I : X.IdealSheafData)
     (h : Module.finrank k (Cohomology (𝟙_ X.Modules) 0) < Module.finrank k (Cohomology L.obj 0)) :
     ∃ s : Γ(L.obj, ⊤), I.subschemeι.pullbackSectionsLE L.obj ⊤ ⊤ I.subschemeι.preimage_top.ge s ≠
       0 := by
-  obtain ⟨t⟩ := nonempty_tensor_sheaf_iso_unit I L hI hL
-  have : FiniteDimensional k (Cohomology L.obj 0) :=
-    Module.finite_of_finrank_pos (Nat.zero_le _ |>.trans_lt h)
-  let j := I.tensorSheafι L.obj
-  have := finite_cohomology_zero_of_mono k j
+  obtain ⟨t⟩ := I.nonempty_tensor_sheaf_iso_unit L hI hL
   rw [← finrank_cohomology_congr k t 0] at h
-  by_contra! hz
-  apply h.not_ge
-  apply LinearMap.finrank_le_finrank_of_surjective (f := cohomologyMapBaseLinear k X j 0)
-  intro x
-  let s := cohomologyZeroBaseLinearEquiv k X L.obj x
-  have he := hz s
-  rw [Scheme.Hom.pullbackSectionsLE_top, Scheme.Hom.pullbackSections_apply,
-    ← I.tensorPushforwardSubschemeHom_unit, Scheme.Modules.Hom.comp_app,
-    Scheme.Modules.Hom.comp_app] at he
   let E := (InvertibleSheaf.toFiniteLocallyFree X).obj L
-  have hi := (ConcreteCategory.bijective_of_isIso
-    ((I.tensorPushforwardSubschemeHom E.obj).app ⊤)).injective
-  obtain ⟨a, ha⟩ := (exact_sections (I.shortExact_tensor_toPushforwardSubscheme L.obj)
-    ((ρ_ L.obj).inv.app ⊤ s)).mp (hi (he.trans (map_zero _).symm))
-  refine ⟨(cohomologyZeroBaseLinearEquiv k X _).symm a, ?_⟩
-  apply (cohomologyZeroBaseLinearEquiv k X L.obj).injective
-  rw [cohomologyZeroBaseLinearEquiv_naturality, LinearEquiv.apply_symm_apply]
-  dsimp only [j]
-  rw [I.tensorSheafι_def, Scheme.Modules.Hom.comp_app, ConcreteCategory.comp_apply]
-  change (L.obj ◁ I.sheafι).app ⊤ a = _ at ha
-  rw [ha]
-  exact (ρ_ L.obj).modules_inv_hom_id_app_apply ⊤ s
+  have he : E.obj = L.obj := ObjectProperty.ιOfLE_obj_obj _ L
+  rw [← he] at h ⊢
+  exact I.exists_pullbackSectionsLE_ne_zero_of_finrank_lt k E h
 
 /-- Let L = 𝒪_X(D) for an effective Cartier divisor D. If H⁰(X, L) is finite-dimensional and
 H¹(X, 𝒪_X) vanishes, h⁰(L) is the sum of h⁰(𝒪_X) and the dimension of the space of
@@ -76,7 +54,7 @@ theorem finrank_cohomology_zero_eq_add_of_isEffectiveCartier (I : X.IdealSheafDa
     (hvan : Subsingleton (Cohomology (𝟙_ X.Modules) 1)) :
     Module.finrank k (Cohomology L.obj 0) = Module.finrank k (Cohomology (𝟙_ X.Modules) 0) +
       Module.finrank k (Cohomology ((Scheme.Modules.pullback I.subschemeι).obj L.obj) 0) := by
-  obtain ⟨t⟩ := nonempty_tensor_sheaf_iso_unit I L hI hL
+  obtain ⟨t⟩ := I.nonempty_tensor_sheaf_iso_unit L hI hL
   have ht := (subsingleton_cohomology_congr t 1).mpr hvan
   let E := (InvertibleSheaf.toFiniteLocallyFree X).obj L
   have hE : E.obj = L.obj := ObjectProperty.ιOfLE_obj_obj _ L

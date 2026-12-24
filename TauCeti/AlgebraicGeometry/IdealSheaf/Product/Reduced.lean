@@ -30,13 +30,6 @@ open AlgebraicGeometry
 namespace AlgebraicGeometry.Scheme.IdealSheafData
 variable {X : Scheme} {ι : Type*}
 
-/-- A product vanishes on an integral closed subscheme precisely when one factor does. -/
-theorem mul_le_iff_of_isIntegral (I J K : X.IdealSheafData) [IsIntegral I.subscheme] :
-    J * K ≤ I ↔ J ≤ I ∨ K ≤ I := by
-  rw [le_iff_subschemeι_genericPoint_mem_support, le_iff_subschemeι_genericPoint_mem_support,
-    le_iff_subschemeι_genericPoint_mem_support, support_mul, ← SetLike.mem_coe,
-    TopologicalSpace.Closeds.coe_sup, Set.mem_union, SetLike.mem_coe, SetLike.mem_coe]
-
 /-- The residual to a closed subscheme in an integral scheme is the whole integral scheme
 if the closed subscheme does not contain it. -/
 theorem colon_eq_self_of_not_le (I J : X.IdealSheafData) [IsIntegral I.subscheme]

@@ -71,7 +71,7 @@ theorem exists_comap_ker_eq_prod_of_finrank_lt
   have hc : L.obj.nonvanishingLocus u ⊔ L.obj.nonvanishingLocus z = ⊤ := by
     rw [sup_nonvanishingLocus_eq_top_iff, hu, ← I.range_subschemeι, ← Set.preimage_eq_univ_iff]
     exact congrArg (fun U : I.subscheme.Opens ↦ (U : Set I.subscheme)) ht
-  obtain ⟨s, hs, _, hg, σ, hσ, _, heq⟩ :=
+  obtain ⟨s, hs, _, _, _, hg, σ, hσ, _, heq⟩ :=
     L.exists_projectiveMap_of_sup_eq_top u z hu hc (X ↘ Spec (.of k))
   exact ⟨_, σ, hg, hσ, heq⟩
 

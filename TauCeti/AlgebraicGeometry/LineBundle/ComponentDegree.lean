@@ -25,6 +25,28 @@ universe u v
 
 namespace TauCeti.AlgebraicGeometry.InvertibleSheaf
 
+section
+variable (k : Type u) [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))] [IsIntegral X]
+  [IsProper (X ↘ Spec (.of k))] [RelativeDimensionLE 1 (X ↘ Spec (.of k))]
+  (L : InvertibleSheaf X)
+
+/-- On a proper integral curve a section of a line bundle of nonpositive degree
+vanishes everywhere or nowhere. -/
+theorem nonvanishingLocus_eq_bot_or_eq_top_of_eulerDegree_nonpos
+    (hd : L.eulerDegree k ≤ 0) (s : Γ(L.obj, ⊤)) :
+    L.obj.nonvanishingLocus s = ⊥ ∨ L.obj.nonvanishingLocus s = ⊤ := by
+  have := Scheme.Modules.finiteDimensional_cohomology_trivial_of_topologicalKrullDim_le_one k
+    ((relativeDimensionLE_iff_of_field (X ↘ Spec (.of k))).mp inferInstance)
+  by_cases hs : s = 0
+  · rw [hs, Scheme.Modules.nonvanishingLocus_zero]
+    exact Or.inl rfl
+  have he := hd.antisymm (L.eulerDegree_nonneg_of_ne_zero k s hs)
+  exact nonvanishingLocus_eq_bot_or_eq_top_of_isField_of_mk_eq_one
+    (isField_of_universallyClosed k (X ↘ Spec (.of k)))
+    ((L.eulerDegree_eq_zero_iff_of_ne_zero k s hs).mp he) s
+
+end
+
 variable {X : Scheme.{u}} {ι : Type v} {Y : ι → Scheme.{u}} (f : ∀ i, Y i ⟶ X)
   (L : InvertibleSheaf X)
 
@@ -44,8 +66,6 @@ theorem nonvanishingLocus_eq_top_of_eulerDegree_pullback_nonpos
   refine L.nonvanishingLocus_eq_top_of_isClosed s hs
     (L.isClosed_nonvanishingLocus_of_cover f hc hl hcover s fun i ↦ ?_)
   rw [← (f i).nonvanishingLocus_pullbackSectionsLE_top (M := L.obj) s]
-  have := Scheme.Modules.finiteDimensional_cohomology_trivial_of_topologicalKrullDim_le_one k
-    ((relativeDimensionLE_iff_of_field (Y i ↘ Spec (.of k))).mp inferInstance)
   exact ((pullback (f i)).obj L).nonvanishingLocus_eq_bot_or_eq_top_of_eulerDegree_nonpos k
     (hd i) ((f i).pullbackSectionsLE L.obj ⊤ ⊤ (f i).preimage_top.ge s)
 

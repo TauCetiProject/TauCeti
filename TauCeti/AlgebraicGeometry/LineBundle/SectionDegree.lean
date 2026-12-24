@@ -96,17 +96,4 @@ theorem eulerDegree_eq_zero_iff_of_ne_zero (s : Γ(L.obj, ⊤)) (hs : s ≠ 0) :
   · intro hclass
     rw [← LineBundleClass.eulerDegree_mk, hclass, LineBundleClass.eulerDegree_one]
 
-/-- On a proper integral curve a section of a line bundle of nonpositive degree
-vanishes everywhere or nowhere. -/
-theorem nonvanishingLocus_eq_bot_or_eq_top_of_eulerDegree_nonpos
-    (hd : L.eulerDegree k ≤ 0) (s : Γ(L.obj, ⊤)) :
-    L.obj.nonvanishingLocus s = ⊥ ∨ L.obj.nonvanishingLocus s = ⊤ := by
-  by_cases hs : s = 0
-  · rw [hs, Scheme.Modules.nonvanishingLocus_zero]
-    exact Or.inl rfl
-  have he := hd.antisymm (L.eulerDegree_nonneg_of_ne_zero k s hs)
-  exact nonvanishingLocus_eq_bot_or_eq_top_of_isField_of_mk_eq_one
-    (isField_of_universallyClosed k (X ↘ Spec (.of k)))
-    ((L.eulerDegree_eq_zero_iff_of_ne_zero k s hs).mp he) s
-
 end TauCeti.AlgebraicGeometry.InvertibleSheaf

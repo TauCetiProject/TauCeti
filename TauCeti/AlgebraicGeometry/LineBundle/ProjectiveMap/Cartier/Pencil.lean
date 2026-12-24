@@ -31,17 +31,6 @@ open _root_.AlgebraicGeometry.Scheme.Modules _root_.TauCeti.AlgebraicGeometry.Sc
 
 variable {X : Scheme.{u}} (L : InvertibleSheaf X)
 
-/-- Two sections generate together if and only if the second generates on the
-support of the zero scheme of the first. -/
-theorem sup_nonvanishingLocus_eq_top_iff (s z : Γ(L.obj, ⊤)) :
-    L.obj.nonvanishingLocus s ⊔ L.obj.nonvanishingLocus z = ⊤ ↔
-      ((L.zeroIdealSheaf s).support : Set X) ⊆ L.obj.nonvanishingLocus z := by
-  have he : (L.obj.nonvanishingLocus s : Set X)ᶜ = (L.zeroIdealSheaf s).support := by
-    ext x
-    simp only [Set.mem_compl_iff, SetLike.mem_coe, ← L.notMem_support_zeroIdealSheaf_iff, not_not]
-  rw [← he, Set.compl_subset_iff_union, ← SetLike.coe_set_eq]
-  rfl
-
 /-- A section can be completed to a base-point-free pair precisely when the bundle
 restricts trivially to its zero scheme, assuming vanishing of the lifting obstruction. -/
 theorem mk_pullback_zeroIdealSheaf_eq_one_iff (s : Γ(L.obj, ⊤))
@@ -67,7 +56,7 @@ theorem mk_pullback_eq_one_iff_exists_zeroIdealSheaf_eq_and_sup_eq_top
       ∃ s z : Γ(L.obj, ⊤), L.zeroIdealSheaf s = I ∧
         L.obj.nonvanishingLocus s ⊔ L.obj.nonvanishingLocus z = ⊤ := by
   obtain ⟨s, hs⟩ := L.exists_zeroIdealSheaf_eq hI hL
-  obtain ⟨t⟩ := nonempty_tensor_sheaf_iso_unit I L hI hL
+  obtain ⟨t⟩ := I.nonempty_tensor_sheaf_iso_unit L hI hL
   have ht := (subsingleton_cohomology_congr t 1).mpr hvan
   have pair (u : Γ(L.obj, ⊤)) (hu : L.zeroIdealSheaf u = I) :
       LineBundleClass.mk ((pullback I.subschemeι).obj L) = 1 ↔
@@ -90,7 +79,7 @@ theorem exists_projectiveMap_of_sup_eq_top (u z : Γ(L.obj, ⊤)) (hu : L.zeroId
     {R : Type u} [CommRing R] (f : X ⟶ Spec (.of R)) :
     ∃ (s : ULift.{u} (Fin 2) → Γ(L.obj, ⊤))
       (hc : ⨆ j, L.obj.nonvanishingLocus (s j) = ⊤),
-      L.zeroIdealSheaf (s ⟨0⟩) = I ∧
+      s ⟨0⟩ = u ∧ s ⟨1⟩ = z ∧ L.zeroIdealSheaf (s ⟨0⟩) = I ∧
       L.projectiveMap s ((Scheme.ΓSpecIso (.of R)).inv ≫ f.appTop).hom hc ≫
         Proj.toSpecCoeff (MvPolynomial.homogeneousSubmodule (ULift.{u} (Fin 2)) R) = f ∧
       ∃ σ : Spec (.of R) ⟶ Proj (MvPolynomial.homogeneousSubmodule (ULift.{u} (Fin 2)) R),
@@ -105,7 +94,7 @@ theorem exists_projectiveMap_of_sup_eq_top (u z : Γ(L.obj, ⊤)) (hu : L.zeroId
     refine top_unique (hz.ge.trans (sup_le ?_ ?_))
     · exact le_iSup (fun j ↦ L.obj.nonvanishingLocus (s j)) (ULift.up 0)
     · exact le_iSup (fun j ↦ L.obj.nonvanishingLocus (s j)) (ULift.up 1)
-  refine ⟨s, hc, hu, L.projectiveMap_appTop_toSpecCoeff s hc f, ?_⟩
+  refine ⟨s, hc, rfl, rfl, hu, L.projectiveMap_appTop_toSpecCoeff s hc f, ?_⟩
   obtain ⟨σ, hσ, hk⟩ := Proj.exists_section_toSpecCoeff_ker_eq_iSup
     (R := R) (ULift.up 1 : ULift.{u} (Fin 2))
   let A := MvPolynomial.homogeneousSubmodule (ULift.{u} (Fin 2)) R
@@ -119,12 +108,8 @@ theorem exists_projectiveMap_of_sup_eq_top (u z : Γ(L.obj, ⊤)) (hu : L.zeroId
       · exact (hj rfl).elim
     · exact le_iSup_of_le ⟨⟨0⟩, by decide⟩ le_rfl
   refine ⟨σ, hσ, he, ?_⟩
-  rw [he]
-  rw [Proj.polynomialCoordinateSection_def]
-  have hs0 : s ⟨0⟩ = u := ite_eq_left rfl
-  simpa only [evalProjectiveLinearForm_X, hs0, hu] using
-    L.comap_zeroIdealSheaf_projectiveMap s ((Scheme.ΓSpecIso (.of R)).inv ≫ f.appTop).hom hc
-      ⟨MvPolynomial.X ⟨0⟩, MvPolynomial.X_mem_homogeneousSubmodule _⟩
+  rw [he, comap_zeroIdealSheaf_projectiveMap_coordinate]
+  exact hu
 
 /-- A trivial normal bundle and vanishing first structure-sheaf cohomology yield
 a morphism to the relative projective line pulling the first coordinate hyperplane
@@ -149,6 +134,7 @@ theorem exists_projectiveMap_of_mk_pullback_eq_one
             ((Scheme.ΓSpecIso (.of R)).inv ≫ f.appTop).hom hc) = I := by
   obtain ⟨u, z, hu, hz⟩ :=
     (L.mk_pullback_eq_one_iff_exists_zeroIdealSheaf_eq_and_sup_eq_top hI hL hvan).mp h
-  exact L.exists_projectiveMap_of_sup_eq_top u z hu hz f
+  obtain ⟨s, hc, _, _, h⟩ := L.exists_projectiveMap_of_sup_eq_top u z hu hz f
+  exact ⟨s, hc, h⟩
 
 end TauCeti.AlgebraicGeometry.InvertibleSheaf
