@@ -12,10 +12,9 @@ public import TauCeti.Geometry.RealAlgebraic.Stack.Root.Cells
 
 For a family `P k x` of real polynomials over a base `X`, the *root data* of a member `k` at a
 point `(x, t)` of `X × ℝ` consist of whether `t` belongs to `(P k x).roots.toFinset` and of the
-number of elements of `(P k x).roots.toFinset` below `t`. A nullified member, whose fiber is the
-zero polynomial, has no roots and so imposes no condition. The set `TauCeti.rootDataSet P w` of
-points at which every member has the root data it has at `w` depends only on the fiber over the
-base point of `w`.
+number of elements of `(P k x).roots.toFinset` below `t`. The set `TauCeti.rootDataSet P w` of
+points at which every member has the root data it has at `w` depends on `w` only through the
+height `w.2` and the fibers `P k w.1` over its base point.
 
 For a delineation `D` of `P`, this set is the cell of the stack containing `w`
 (`TauCeti.Delineation.rootDataSet_eq_sectionSet`,

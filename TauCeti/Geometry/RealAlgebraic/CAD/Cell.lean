@@ -23,10 +23,12 @@ root expressions, with no delineation in the statements:
 * each member has the same number of distinct real roots over every point of `S`, so a rank
   certified over one point is valid over all of them;
 * each indexed root expression `x ↦ root(p.map (eval₂Hom φ x), b)` is continuous on `S`;
-* over a connected `S`, the set of points of `ℝⁿ⁺¹` over `S`, distinguished coordinate first, at
-  which every member has the root data it has at a given `(x, t)` is the cell of the stack
-  containing `(x, t)`. It is connected, every member of `F` is sign-invariant on it, and it is
-  semialgebraic when `S` is (`TauCeti.collins_cell`).
+* for `x ∈ S`, the set of points of `ℝⁿ⁺¹` over `S`, distinguished coordinate first, at which
+  every member has the root data it has at a given `(x, t)` is connected, every member of `F` is
+  sign-invariant on it, and it is semialgebraic when `S` is (`TauCeti.collins_cell`). It is the
+  image of a cell of the stack of any delineation of the family over `S`
+  (`TauCeti.Delineation.image_cylinder_rootDataSet_mem_stackCells`), and such a delineation
+  exists by `TauCeti.nonempty_delineation_of_signInvariant_collinsProjection`.
 
 The root data of a member at `(y, s)` are whether `s` is one of its distinct real roots over `y`
 and how many of them lie below `s`; see `TauCeti.rootDataSet`.
@@ -80,14 +82,14 @@ theorem continuous_orderEmbOfFin_roots_toFinset_map_of_signInvariant_collinsProj
   rw [hroot]
   exact (D.continuous_root _).continuousAt
 
-/-- **The cell of a point, Collins form.** Let `S ⊆ ℝⁿ` be connected, with every element of the
+/-- **The cell of a point, Collins form.** Let `S ⊆ ℝⁿ` be preconnected, with every element of the
 Collins projection of `F` sign-invariant on `S` after evaluation along `φ`. For `x ∈ S` and a
 height `t`, the set `E` of points `v` of `ℝⁿ⁺¹` over `S`, distinguished coordinate first, at which
 every member of `F` has the root data it has at `(x, t)` is connected, every member of `F` is
 sign-invariant on it, and it is semialgebraic when `S` is. It is the cell containing `(x, t)` of
 the stack of a delineation of the family over `S`, by
 `TauCeti.Delineation.image_cylinder_rootDataSet_mem_stackCells`. -/
-theorem collins_cell (hS : IsConnected S)
+theorem collins_cell (hS : IsPreconnected S)
     (h : ∀ q ∈ F.collinsProjection, SignInvariant (fun x ↦ MvPolynomial.eval₂ φ x q) S)
     {x : Fin n → ℝ} (hx : x ∈ S) (t : ℝ) :
     let E : Set (Fin (n + 1) → ℝ) := {v | Fin.tail v ∈ S ∧ ∀ p ∈ F,
@@ -100,7 +102,7 @@ theorem collins_cell (hS : IsConnected S)
         (fun v ↦ (p.map (MvPolynomial.eval₂Hom φ (Fin.tail v))).eval (v 0)) E) ∧
       (IsSemialgebraic S → IsSemialgebraic E) := by
   intro E
-  obtain ⟨D⟩ := nonempty_delineation_of_signInvariant_collinsProjection hS.isPreconnected h
+  obtain ⟨D⟩ := nonempty_delineation_of_signInvariant_collinsProjection hS h
   -- `E` is the ambient image of the root data set of `(x, t)`, a cell of the stack
   have hE : E = cylinder S '' rootDataSet
       (fun (p : F) (y : S) ↦ p.val.map (MvPolynomial.eval₂Hom φ y.val)) (⟨x, hx⟩, t) := by
@@ -109,7 +111,7 @@ theorem collins_cell (hS : IsConnected S)
       exists_prop]
   have hcell := D.image_cylinder_rootDataSet_mem_stackCells (⟨x, hx⟩, t)
   rw [← hE] at hcell
-  refine ⟨isConnected_of_mem_stackCells hS D.continuous_root D.strictMono_root hcell,
+  refine ⟨isConnected_of_mem_stackCells ⟨⟨x, hx⟩, hS⟩ D.continuous_root D.strictMono_root hcell,
     fun p hp ↦ D.signInvariant_of_mem_stackCells ⟨p, hp⟩ (fun y s ↦ ?_) hcell,
     fun hSa ↦ (D.isSemialgebraicStack hSa).isSemialgebraic hcell⟩
   simp only [Fin.tail_cons, Fin.cons_zero]
