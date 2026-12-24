@@ -8,7 +8,11 @@ module
 public import TauCeti.NumberTheory.NumberField.RingOfIntegers.Transport
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.Transport
 public import TauCeti.RingTheory.DedekindDomain.HeightOneSpectrumAction
+public import Mathlib.NumberTheory.NumberField.Completion.FinitePlace
 import TauCeti.NumberTheory.NumberField.AutomorphismAction
+import TauCeti.NumberTheory.NumberField.FinitePlace.Basic
+import TauCeti.RingTheory.DedekindDomain.Ideal.Basic
+import TauCeti.RingTheory.Ideal.Norm.AbsNorm
 
 /-!
 # Transporting finite-place valuations along isomorphisms of number fields
@@ -35,6 +39,10 @@ counterpart of `NumberField.InfinitePlace.eq_equivOfRingEquiv_iff`.
   corresponding finite place of `K`.
 * `IsDedekindDomain.HeightOneSpectrum.equivOfRingEquiv_mapRingEquiv_toRingEquiv`: transporting
   a finite place of `L` along `RingOfIntegers.mapRingEquiv σ.toRingEquiv` agrees with `σ • w`.
+* `IsDedekindDomain.HeightOneSpectrum.under_equivOfRingEquiv_mapRingEquiv`: transporting a finite
+  place of `L` along an automorphism of `L` over `K` preserves the place of `K` below it.
+* `IsDedekindDomain.HeightOneSpectrum.norm_adicCompletionCongr`: the isomorphism `K_v ≃+* L_w`
+  of completions extending `e` preserves the norm.
 -/
 
 public section
@@ -98,5 +106,32 @@ theorem equivOfRingEquiv_mapRingEquiv_toRingEquiv (σ : L ≃ₐ[R] L)
     ext x
     exact (NumberField.algebraMap_smul_eq_apply σ x).symm
   rw [he, equivOfRingEquiv_toRingEquiv]
+
+/-- An automorphism of `L` over `K` carries a finite place of `L` to a place over the same finite
+place of `K`. -/
+theorem under_equivOfRingEquiv_mapRingEquiv {K : Type*} [Field K] [Algebra K L] (σ : L ≃ₐ[K] L)
+    (w : HeightOneSpectrum (𝓞 L)) :
+    (equivOfRingEquiv (RingOfIntegers.mapRingEquiv σ.toRingEquiv) w).under (𝓞 K) =
+      w.under (𝓞 K) := by
+  rw [equivOfRingEquiv_mapRingEquiv_toRingEquiv, under_smul]
+
+end IsDedekindDomain.HeightOneSpectrum
+
+namespace IsDedekindDomain.HeightOneSpectrum
+
+variable {K L : Type*} [Field K] [NumberField K] [Field L] [NumberField L]
+
+/-- The isomorphism `K_v ≃+* L_w` of completions of number fields extending `e : K ≃+* L`
+preserves the norm. -/
+@[simp]
+theorem norm_adicCompletionCongr (e : K ≃+* L) {v : HeightOneSpectrum (𝓞 K)}
+    {w : HeightOneSpectrum (𝓞 L)} (hw : ∀ x, w.valuation L (e x) = v.valuation K x)
+    (x : v.adicCompletion K) : ‖adicCompletionCongr v w e hw x‖ = ‖x‖ := by
+  obtain rfl := e.eq_equivOfRingEquiv_iff.mpr hw
+  rcases eq_or_ne x 0 with rfl | hx
+  · rw [map_zero, norm_zero, norm_zero]
+  rw [FinitePlace.norm_adicCompletion_eq_absNorm_zpow _ hx,
+    FinitePlace.norm_adicCompletion_eq_absNorm_zpow _ ((map_ne_zero _).mpr hx),
+    valued_adicCompletionCongr, asIdeal_equivOfRingEquiv, Ideal.absNorm_map_of_ringEquiv]
 
 end IsDedekindDomain.HeightOneSpectrum
