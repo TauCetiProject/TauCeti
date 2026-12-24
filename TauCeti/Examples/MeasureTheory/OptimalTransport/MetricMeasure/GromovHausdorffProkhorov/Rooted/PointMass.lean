@@ -15,12 +15,11 @@ import TauCeti.Topology.UnitInterval.Isometry
 # Rooted intervals with a point mass
 
 On the unit interval with its mass at `0`, the rooted distance separates the two endpoints as roots,
-although the two unrooted spaces are equal. So a correspondence and a coupling of the measures bound
-the rooted distance only if the correspondence contains the pair of roots. The rooted distance
-vanishes between two intervals whose roots and masses are both exchanged by the reflection. From an
-interval of length `4`, with root and mass at one end, to a point, the rooted distance exceeds the
-unrooted one: placing the point at the middle of the interval lowers the Hausdorff term but
-separates the roots.
+although the two unrooted spaces are equal. So the correspondence bound can fail if the
+correspondence does not contain the pair of roots. The rooted distance vanishes between two
+intervals whose roots and masses are both exchanged by the reflection. From an interval of length
+`4`, with root and mass at one end, to a point, the rooted distance exceeds the unrooted one:
+placing the point at the middle of the interval lowers the Hausdorff term but separates the roots.
 -/
 
 open MeasureTheory Set Metric TauCeti

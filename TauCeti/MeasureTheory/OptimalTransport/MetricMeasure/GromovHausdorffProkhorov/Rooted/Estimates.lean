@@ -7,9 +7,9 @@ module
 
 public import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.Rooted.Distance
 public import TauCeti.Topology.MetricSpace.GromovHausdorff.MetricCoupling
-import TauCeti.MeasureTheory.Measure.LevyProkhorovMetric.FiniteNet
 import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.Correspondence
 import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.Parametrization
+import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.TotallyBounded
 
 /-!
 # Estimates for the rooted Gromov–Hausdorff–Prokhorov distance
@@ -66,40 +66,6 @@ section PseudoEMetric
 
 variable [PseudoEMetricSpace X]
 
-/-- If every point of `X` is within `ε` of the nonempty finite set `s`, some probability measure on
-`s` is within Lévy–Prokhorov edistance `ε` of the probability measure `μ` in the disjoint union
-`s ⊕ X`, where each point of `s` is glued to itself. The open sets of `X` need not be measurable. -/
-private theorem _root_.MeasureTheory.Measure.exists_levyProkhorovEDist_map_inl_inr_le
-    (μ : Measure X) [IsProbabilityMeasure μ] {s : Finset X} {ε : ℝ≥0∞}
-    (hε : ∀ x, ∃ y ∈ s, edist x y ≤ ε) (x₀ : s) :
-    ∃ ν : ProbabilityMeasure s,
-      @levyProkhorovEDist (s ⊕ X) _ (IsMetricCoupling.of_isometry (T := ((↑) : s → X))
-        isometry_subtypeVal isometry_id).pseudoEMetricSpace
-        ((ν : Measure s).map Sum.inl) (μ.map Sum.inr) ≤ ε := by
-  classical
-  let := (IsMetricCoupling.of_isometry (T := ((↑) : s → X)) isometry_subtypeVal
-    isometry_id).pseudoEMetricSpace
-  have : IsProbabilityMeasure (μ.map (Sum.inr : X → s ⊕ X)) :=
-    (Measure.isProbabilityMeasure_map_iff measurable_inr.aemeasurable).2 inferInstance
-  -- The copy of `s` is a finite `ε`-net of the disjoint union.
-  let t : Finset (s ⊕ X) := Finset.univ.image Sum.inl
-  have ht (z : s ⊕ X) : ∃ w ∈ t, edist z w ≤ ε := by
-    rcases z with a | x
-    · exact ⟨.inl a, by simp [t], by simp⟩
-    · obtain ⟨y, hy, hxy⟩ := hε x
-      exact ⟨.inl ⟨y, hy⟩, by simp [t], by simpa [edist_comm] using hxy⟩
-  obtain ⟨ν, hν⟩ :=
-    (μ.map (Sum.inr : X → s ⊕ X)).exists_probabilityMeasure_levyProkhorovEDist_map_le ht
-  -- Move the measure from the copy of `s` back to `s`.
-  let g : t → s := Sum.elim id (fun _ ↦ x₀) ∘ Subtype.val
-  have hg : Measurable g := (measurable_id.sumElim measurable_const).comp measurable_subtypeVal
-  have hgt : Sum.inl ∘ g = (Subtype.val : t → s ⊕ X) := by
-    ext ⟨z, hz⟩
-    obtain ⟨a, -, rfl⟩ := Finset.mem_image.1 hz
-    simp [g]
-  refine ⟨ν.map g, ?_⟩
-  rwa [ProbabilityMeasure.toMeasure_map, Measure.map_map measurable_inl hg, hgt]
-
 /-- **Finite nets containing the root.** If every point of `X` is within `ε` of the finite set `s`
 and the root `x₀` belongs to `s`, some probability measure on `s`, rooted at `x₀`, is at distance at
 most `2 * ε` from the probability measure `μ`, rooted at `x₀`. Some points of `s`, possibly the
@@ -107,15 +73,10 @@ root, may receive mass `0`. The open sets of `X` need not be measurable. -/
 theorem _root_.MeasureTheory.Measure.exists_probabilityMeasure_rootedGHPEDist_le (μ : Measure X)
     [IsProbabilityMeasure μ] {s : Finset X} {ε : ℝ≥0∞} (hε : ∀ x, ∃ y ∈ s, edist x y ≤ ε)
     (x₀ : s) : ∃ ν : ProbabilityMeasure s, rootedGHPEDist (ν : Measure s) μ x₀ x₀ ≤ 2 * ε := by
-  obtain ⟨ν, hν⟩ := μ.exists_levyProkhorovEDist_map_inl_inr_le hε x₀
+  obtain ⟨ν, hν⟩ := μ.exists_probabilityMeasure_ghpCost_le hε
   refine ⟨ν, (rootedGHPEDist_le_add_ghpCost (.of_isometry isometry_subtypeVal isometry_id)
     (ν : Measure s) μ x₀ x₀).trans ?_⟩
-  rw [id_eq, edist_self, zero_add, ghpCost_def, two_mul,
-    IsMetricCoupling.hausdorffEDist_range_inl_inr]
-  refine add_le_add (max_le (iSup_le fun a ↦ ?_) (iSup_le fun x ↦ ?_)) hν
-  · exact iInf_le_of_le (a : X) (by simp)
-  · obtain ⟨y, hy, hxy⟩ := hε x
-    exact iInf_le_of_le ⟨y, hy⟩ (by simpa [edist_comm] using hxy)
+  rwa [id_eq, edist_self, zero_add]
 
 end PseudoEMetric
 
