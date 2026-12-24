@@ -31,7 +31,8 @@ condition concerns the brackets of the variables only: in every stage `N`,
 * `TauCeti.LaurentCoordinateAlgebra.continuous_extendPoisson`,
   `TauCeti.LaurentCoordinateAlgebra.extendPoisson_ofMvPolynomial`,
   `TauCeti.LaurentCoordinateAlgebra.eq_extendPoisson`: the extension is jointly continuous,
-  restricts to the given bracket, and is the only bracket with these properties.
+  restricts to the given bracket, and is the only bracket with these properties, even among those
+  continuous only in each variable.
 * `TauCeti.LaurentCoordinateAlgebra.hasPolarDecay_iff_exists`: the condition is necessary.
 
 ## References
@@ -194,27 +195,23 @@ theorem isPoissonHom_ofMvPolynomial :
     PoissonBracket.IsPoissonHom π (extendPoisson hπ) (ofMvPolynomial ι k) :=
   PoissonBracket.isPoissonHom_iff.2 fun f g ↦ (extendPoisson_ofMvPolynomial hπ f g).symm
 
-/-- A jointly continuous Poisson bracket on the coordinate algebra is determined by the brackets
-of the coordinates. -/
+/-- A Poisson bracket on the coordinate algebra which is continuous in each variable is determined by
+the brackets of the coordinates. -/
 theorem poissonBracket_ext {ρ ρ' : PoissonBracket k (LaurentCoordinateAlgebra ι k)}
-    (hρ : Continuous fun p : LaurentCoordinateAlgebra ι k × LaurentCoordinateAlgebra ι k ↦
-      ρ p.1 p.2)
-    (hρ' : Continuous fun p : LaurentCoordinateAlgebra ι k × LaurentCoordinateAlgebra ι k ↦
-      ρ' p.1 p.2)
+    (hρ : ∀ f, Continuous (ρ f)) (hρ' : ∀ f, Continuous (ρ' f))
     (h : ∀ p q : ι × ℤ, ρ (coord p.1 p.2) (coord q.1 q.2) = ρ' (coord p.1 p.2) (coord q.1 q.2)) :
     ρ = ρ' :=
   PoissonBracket.ext_of_dense_adjoin dense_adjoin_range_coord hρ hρ' <| by
     rintro _ ⟨p, rfl⟩ _ ⟨q, rfl⟩
     exact h p q
 
-/-- The extended bracket is the only jointly continuous one with the given brackets of the
-coordinates. -/
+/-- The extended bracket is the only one which is continuous in each variable and has the given
+brackets of the coordinates. -/
 theorem eq_extendPoisson {ρ : PoissonBracket k (LaurentCoordinateAlgebra ι k)}
-    (hρ : Continuous fun p : LaurentCoordinateAlgebra ι k × LaurentCoordinateAlgebra ι k ↦
-      ρ p.1 p.2)
+    (hρ : ∀ f, Continuous (ρ f))
     (h : ∀ p q : ι × ℤ, ρ (coord p.1 p.2) (coord q.1 q.2) =
       ofMvPolynomial ι k (π (X p) (X q))) : ρ = extendPoisson hπ :=
-  poissonBracket_ext hρ (continuous_extendPoisson hπ) fun p q ↦ by
+  poissonBracket_ext hρ (fun f ↦ (continuous_extendPoisson hπ).comp (.prodMk_right f)) fun p q ↦ by
     rw [h, extendPoisson_coord_coord]
 
 /-- A Poisson bracket on the polynomials in the coordinates extends to a jointly continuous Poisson

@@ -87,11 +87,13 @@ open LaurentCoordinateAlgebra
 -- The coefficientwise algebra structure matches the module used by the tensor product.
 attribute [local instance 1100] HahnSeries.instAlgebra
 
-variable {ι k L : Type*} [CommRing k] [LieRing L] [LieAlgebra k L] (b : Basis ι k L)
+variable {ι k L : Type*} [CommRing k]
 
 /-! ### Linear functions -/
 
 section Hamiltonian
+
+variable [LieRing L] [LieAlgebra k L] (b : Basis ι k L)
 
 /-- The basis `t^(-1-j) ⊗ b i` of the polynomial currents, indexed by the coordinates `q_(i,j)` of
 Laurent tuples. The shift of the exponent is the one for which the residue pairing with
@@ -199,15 +201,15 @@ end Hamiltonian
 
 section Bracket
 
-variable (κ : LinearMap.BilinForm k L)
+variable [LieRing L] [LieAlgebra k L] (b : Basis ι k L) (κ : LinearMap.BilinForm k L)
 
 /-- The cocycle `(u, v) ↦ -Res κ(u dv)` on polynomial currents. -/
 private def affineCocycle : LinearMap.BilinForm k (LieAlgebra.loopAlgebra k ℤ L) :=
-  -(residuePairing k L κ).compl₁₂ (ofLoop k L : _ →ₗ[k] _) (ofLoop k L : _ →ₗ[k] _)
+  -LieAlgebra.LoopAlgebra.residuePairing k ℤ L κ
 
 private theorem affineCocycle_apply (u v : LieAlgebra.loopAlgebra k ℤ L) :
-    affineCocycle κ u v = -residuePairing k L κ (ofLoop k L u) (ofLoop k L v) :=
-  (rfl)
+    affineCocycle κ u v = -residuePairing k L κ (ofLoop k L u) (ofLoop k L v) := by
+  rw [affineCocycle, LinearMap.neg_apply, LinearMap.neg_apply, residuePairing_ofLoop]
 
 variable {κ}
 
@@ -306,15 +308,15 @@ theorem affinePoisson_coord_coord (i i' : ι) (j j' : ℤ) :
   congr 2
   split_ifs <;> first | omega | (push_cast; ring)
 
-/-- The affine Poisson bracket is the only jointly continuous Poisson bracket with
-`{H_x, H_y} = H_[x,y] - Res κ(x dy)`. -/
+/-- The affine Poisson bracket is the only Poisson bracket with
+`{H_x, H_y} = H_[x,y] - Res κ(x dy)` which is continuous in each variable. -/
 theorem eq_affinePoisson {ρ : PoissonBracket k (LaurentCoordinateAlgebra ι k)}
-    (hρ : Continuous fun p : LaurentCoordinateAlgebra ι k × LaurentCoordinateAlgebra ι k ↦
-      ρ p.1 p.2)
+    (hρ : ∀ f, Continuous (ρ f))
     (h : ∀ x y, ρ (hamiltonian b x) (hamiltonian b y) =
       hamiltonian b ⁅x, y⁆ - algebraMap k _ (residuePairing k L κ x y)) :
     ρ = affinePoisson b hκ hκs :=
-  poissonBracket_ext hρ (continuous_affinePoisson b hκ hκs) fun p q ↦ by
+  poissonBracket_ext hρ
+    (fun f ↦ (continuous_affinePoisson b hκ hκs).comp (.prodMk_right f)) fun p q ↦ by
     rw [← hamiltonian_single_tmul b, ← hamiltonian_single_tmul b, h,
       affinePoisson_hamiltonian_hamiltonian]
 
@@ -322,9 +324,9 @@ end Bracket
 
 /-! ### Evaluation at connections -/
 
-section Connection
+section Evaluation
 
-variable (κ : LinearMap.BilinForm k L)
+variable [AddCommGroup L] [Module k L] (b : Basis ι k L) (κ : LinearMap.BilinForm k L)
 
 /-- The Laurent coordinates `q_i = κ(A, b i)` of the connection `d + A dt`. -/
 def connectionCoordinates (A : currentAlgebra k L) (i : ι) : k⸨X⸩ :=
@@ -352,7 +354,7 @@ private theorem exists_mem_orderSubmodule_neg (A : currentAlgebra k L) :
   exact ⟨(-M).toNat, orderSubmodule_antitone k L (by omega) hM⟩
 
 /-- **Evaluation at the connection `d + A dt`**, the character of the coordinate algebra with
-`q_(i,j) ↦ κ(A_j, b i)`. No finiteness of the Lie algebra is needed, because the coordinates of a
+`q_(i,j) ↦ κ(A_j, b i)`. No finiteness of `L` is needed, because the coordinates of a
 current have a common pole bound. -/
 def evalConnection (A : currentAlgebra k L) : LaurentCoordinateAlgebra ι k →ₐ[k] k :=
   eval (connectionCoordinates b κ A)
@@ -364,12 +366,84 @@ theorem evalConnection_coord (A : currentAlgebra k L) (i : ι) (j : ℤ) :
   rw [evalConnection, eval_coord, coeff_connectionCoordinates]
 
 /-- Evaluation at a connection is continuous, for any topology on the coefficients. -/
-theorem continuous_evalConnection [tk : TopologicalSpace k] (A : currentAlgebra k L) :
+theorem continuous_evalConnection [TopologicalSpace k] (A : currentAlgebra k L) :
     Continuous (evalConnection b κ A) :=
-  continuous_le_rng (bot_le : ⊥ ≤ tk) <|
-    letI : TopologicalSpace k := ⊥
-    haveI : DiscreteTopology k := ⟨rfl⟩
-    continuous_eval _
+  continuous_eval _
+
+/-- Evaluation at the first-order deformation `d + (A + ε B) dt` of the connection `d + A dt`, with
+values in the dual numbers: the character with `q_(i,j) ↦ κ(A_j, b i) + ε κ(B_j, b i)`. -/
+def evalFirstOrder (A B : currentAlgebra k L) : LaurentCoordinateAlgebra ι k →ₐ[k] DualNumber k :=
+  eval (fun i ↦ (connectionCoordinates b κ A i).map (inlHom k k) +
+      (connectionCoordinates b κ B i).map (inrHom k k)) <| by
+    obtain ⟨M, hM⟩ := exists_mem_orderSubmodule_neg A
+    obtain ⟨N, hN⟩ := exists_mem_orderSubmodule_neg B
+    have hA := ((isPoleBound_connectionCoordinates b κ hM).mono (le_max_left M N)).map (inlHom k k)
+    have hB := ((isPoleBound_connectionCoordinates b κ hN).mono (le_max_right M N)).map (inrHom k k)
+    exact ⟨max M N, isPoleBound_iff.2 fun i j hj ↦ by
+      rw [HahnSeries.coeff_add, isPoleBound_iff.1 hA i j hj, isPoleBound_iff.1 hB i j hj,
+        add_zero]⟩
+
+@[simp]
+theorem evalFirstOrder_coord (A B : currentAlgebra k L) (i : ι) (j : ℤ) :
+    evalFirstOrder b κ A B (coord i j) =
+      inl (κ (coeff k L j A) (b i)) + inr (κ (coeff k L j B) (b i)) := by
+  simp [evalFirstOrder]
+
+/-- Modulo `ε`, evaluation at the first-order deformation `d + (A + ε B) dt` is evaluation at the
+connection `d + A dt`. -/
+@[simp]
+theorem fst_evalFirstOrder (A B : currentAlgebra k L) (f : LaurentCoordinateAlgebra ι k) :
+    (evalFirstOrder b κ A B f).fst = evalConnection b κ A f := by
+  rw [← fstHom_apply k k k, evalFirstOrder, ← AlgHom.comp_apply, ← LaurentCoordinateAlgebra.eval_map,
+    evalConnection]
+  congr 2
+  ext i j
+  simp
+
+/-- Evaluation at a first-order deformation is continuous, for any topology on the dual numbers. -/
+theorem continuous_evalFirstOrder [TopologicalSpace (DualNumber k)]
+    (A B : currentAlgebra k L) : Continuous (evalFirstOrder b κ A B) :=
+  continuous_eval _
+
+variable {κ} in
+/-- **Connections are the continuous characters.** If `κ` identifies `L` with its dual, then
+`A ↦ eval_A` is a bijection from the connections `d + A dt` onto the characters of the coordinate
+algebra which are continuous for the discrete topology on `k`. The hypothesis on `κ` forces `L` to
+have finite rank. -/
+theorem evalConnection_bijective [TopologicalSpace k] [DiscreteTopology k]
+    (hκb : Function.Bijective κ) :
+    Function.Bijective fun A : currentAlgebra k L ↦
+      (⟨evalConnection b κ A, continuous_evalConnection b κ A⟩ :
+        {χ : LaurentCoordinateAlgebra ι k →ₐ[k] k // Continuous χ}) := by
+  classical
+  have : Module.Free k L := .of_basis b
+  rcases subsingleton_or_nontrivial k with hk | hk
+  · have := Module.subsingleton k (currentAlgebra k L)
+    exact ⟨Function.injective_of_subsingleton _,
+      fun χ ↦ ⟨0, Subtype.ext (AlgHom.ext fun _ ↦ Subsingleton.elim _ _)⟩⟩
+  have := b.finite_of_surjective_dual hκb.2
+  have := Fintype.ofFinite ι
+  constructor
+  · intro A B h
+    refine CurrentAlgebra.ext k L fun j ↦ hκb.1 (b.ext fun i ↦ ?_)
+    simpa using AlgHom.congr_fun (Subtype.ext_iff.1 h) (coord i j)
+  · intro χ
+    obtain ⟨q, rfl⟩ := (continuousCharacterEquiv (ι := ι) (k := k) k).surjective χ
+    -- Expand the tuple in the basis dual to `b`.
+    choose c hc using fun i ↦ hκb.2 (b.coord i)
+    refine ⟨∑ i, q i ⊗ₜ c i, Subtype.ext ?_⟩
+    simp only [continuousCharacterEquiv_apply_coe, evalConnection]
+    congr 1
+    ext i j
+    simp [hc, Finsupp.single_apply, Basis.coord_apply]
+
+end Evaluation
+
+/-! ### The bracket at connections -/
+
+section Connection
+
+variable [LieRing L] [LieAlgebra k L] (b : Basis ι k L) (κ : LinearMap.BilinForm k L)
 
 /-- **The value of a linear function at a connection** is the residue pairing:
 `H_x(A) = Res κ(A, x) dt`. -/
@@ -412,46 +486,6 @@ theorem evalConnection_affinePoisson_hamiltonian_hamiltonian (A x y : currentAlg
     AlgHom.commutes, Algebra.algebraMap_self_apply, evalConnection_hamiltonian]
   linear_combination h₁ - h₂ - h₃
 
-variable (κ) in
-/-- Evaluation at the first-order deformation `d + (A + ε B) dt` of the connection `d + A dt`, with
-values in the dual numbers: the character with `q_(i,j) ↦ κ(A_j, b i) + ε κ(B_j, b i)`. -/
-def evalFirstOrder (A B : currentAlgebra k L) : LaurentCoordinateAlgebra ι k →ₐ[k] DualNumber k :=
-  eval (fun i ↦ (connectionCoordinates b κ A i).map (inlHom k k) +
-      (connectionCoordinates b κ B i).map (inrHom k k)) <| by
-    obtain ⟨M, hM⟩ := exists_mem_orderSubmodule_neg A
-    obtain ⟨N, hN⟩ := exists_mem_orderSubmodule_neg B
-    have hA := ((isPoleBound_connectionCoordinates b κ hM).mono (le_max_left M N)).map (inlHom k k)
-    have hB := ((isPoleBound_connectionCoordinates b κ hN).mono (le_max_right M N)).map (inrHom k k)
-    exact ⟨max M N, isPoleBound_iff.2 fun i j hj ↦ by
-      rw [HahnSeries.coeff_add, isPoleBound_iff.1 hA i j hj, isPoleBound_iff.1 hB i j hj,
-        add_zero]⟩
-
-@[simp]
-theorem evalFirstOrder_coord (A B : currentAlgebra k L) (i : ι) (j : ℤ) :
-    evalFirstOrder b κ A B (coord i j) =
-      inl (κ (coeff k L j A) (b i)) + inr (κ (coeff k L j B) (b i)) := by
-  simp [evalFirstOrder]
-
-/-- Modulo `ε`, evaluation at the first-order deformation `d + (A + ε B) dt` is evaluation at the
-connection `d + A dt`. -/
-@[simp]
-theorem fst_evalFirstOrder (A B : currentAlgebra k L) (f : LaurentCoordinateAlgebra ι k) :
-    (evalFirstOrder b κ A B f).fst = evalConnection b κ A f := by
-  rw [← fstHom_apply k k k, evalFirstOrder, ← AlgHom.comp_apply, ← LaurentCoordinateAlgebra.eval_map,
-    evalConnection]
-  congr 2
-  ext i j
-  simp
-
-variable (κ) in
-/-- Evaluation at a first-order deformation is continuous, for any topology on the dual numbers. -/
-theorem continuous_evalFirstOrder [tk : TopologicalSpace (DualNumber k)]
-    (A B : currentAlgebra k L) : Continuous (evalFirstOrder b κ A B) :=
-  continuous_le_rng (bot_le : ⊥ ≤ tk) <|
-    letI : TopologicalSpace (DualNumber k) := ⊥
-    haveI : DiscreteTopology (DualNumber k) := ⟨rfl⟩
-    continuous_eval _
-
 /-- **The Hamiltonian vector field of `H_x` is the covariant derivative of `x`.** For every
 function `f` on connections,
 
@@ -487,45 +521,12 @@ theorem evalFirstOrder_vectorFieldDerivation_add_lie (A x : currentAlgebra k L)
       (f := fun p : k × k ↦ (inl p.1 + inr p.2 : DualNumber k))).comp
         ((continuous_evalConnection b κ A).prodMk ((continuous_evalConnection b κ A).comp
           ((continuous_affinePoisson b hκ hκs).comp (.prodMk_right (hamiltonian b x)))))
-  obtain ⟨M, hM⟩ := (continuous_iff_exists_proj_eq_zero _).1 hψ
-  obtain ⟨N, hN⟩ := (continuous_iff_exists_proj_eq_zero _).1
-    (continuous_evalFirstOrder b κ A (vectorFieldDerivation k L 1 x + ⁅A, x⁆))
-  refine (AlgHom.congr_fun (algHom_ext_of_proj_eq_zero (ψ := ψ) (N := max M N)
-    (fun f hf ↦ hN f (proj_eq_zero_of_le (le_max_right M N) hf))
-    (fun f hf ↦ hM f (proj_eq_zero_of_le (le_max_left M N) hf)) fun i j ↦ ?_) f).trans
+  refine (DFunLike.congr_fun (ContinuousAlgHom.ext_on dense_adjoin_range_coord
+    (f := ⟨evalFirstOrder b κ A _, continuous_evalFirstOrder b κ A _⟩) (g := ⟨ψ, hψ⟩) ?_) f).trans
     (hψ_apply f)
-  rw [evalFirstOrder_coord, ← hx, ← evalConnection_coord, hψ_apply]
-
-/-- **Connections are the continuous characters.** If `κ` identifies `L` with its dual, then
-`A ↦ eval_A` is a bijection from the connections `d + A dt` onto the characters of the coordinate
-algebra which are continuous for the discrete topology on `k`. The hypothesis on `κ` forces `L` to
-have finite rank. -/
-theorem evalConnection_bijective [TopologicalSpace k] [DiscreteTopology k]
-    (hκb : Function.Bijective κ) :
-    Function.Bijective fun A : currentAlgebra k L ↦
-      (⟨evalConnection b κ A, continuous_evalConnection b κ A⟩ :
-        {χ : LaurentCoordinateAlgebra ι k →ₐ[k] k // Continuous χ}) := by
-  classical
-  have : Module.Free k L := .of_basis b
-  rcases subsingleton_or_nontrivial k with hk | hk
-  · have := Module.subsingleton k (currentAlgebra k L)
-    exact ⟨Function.injective_of_subsingleton _,
-      fun χ ↦ ⟨0, Subtype.ext (AlgHom.ext fun _ ↦ Subsingleton.elim _ _)⟩⟩
-  have := b.finite_of_surjective_dual hκb.2
-  have := Fintype.ofFinite ι
-  constructor
-  · intro A B h
-    refine CurrentAlgebra.ext k L fun j ↦ hκb.1 (b.ext fun i ↦ ?_)
-    simpa using AlgHom.congr_fun (Subtype.ext_iff.1 h) (coord i j)
-  · intro χ
-    obtain ⟨q, rfl⟩ := (continuousCharacterEquiv (ι := ι) (k := k) k).surjective χ
-    -- Expand the tuple in the basis dual to `b`.
-    choose c hc using fun i ↦ hκb.2 (b.coord i)
-    refine ⟨∑ i, q i ⊗ₜ c i, Subtype.ext ?_⟩
-    simp only [continuousCharacterEquiv_apply_coe, evalConnection]
-    congr 1
-    ext i j
-    simp [hc, Finsupp.single_apply, Basis.coord_apply]
+  rintro _ ⟨p, rfl⟩
+  simp only [ContinuousAlgHom.coe_mk', evalFirstOrder_coord, ← hx, ← evalConnection_coord b,
+    hψ_apply]
 
 end Connection
 

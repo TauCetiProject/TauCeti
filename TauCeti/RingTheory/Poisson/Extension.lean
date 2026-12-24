@@ -16,7 +16,8 @@ Let `i : P → A` be a homomorphism of commutative `R`-algebras with dense image
 Hausdorff topological ring `A`, and let `P` carry the induced topology. A Poisson bracket `π` on
 `P` for which `(f, g) ↦ i {f, g}` is jointly continuous extends to a Poisson bracket on `A`
 (`TauCeti.PoissonBracket.extend`). The extension is jointly continuous, `i` is a Poisson
-homomorphism, and the extension is the only bracket with these two properties.
+homomorphism, and the extension is the only bracket with these two properties, even among those
+which are continuous only in each variable.
 
 Joint continuity is what makes the values `{a, b}` at arbitrary `a` and `b` in `A` well defined.
 The axioms of a Poisson bracket are closed conditions and pass to the closure.
@@ -30,8 +31,8 @@ The axioms of a Poisson bracket are closed conditions and pass to the closure.
 * `TauCeti.PoissonBracket.isPoissonHom_extend`: the extension restricts to the given bracket.
 * `TauCeti.PoissonBracket.continuous_extend`: the extension is jointly continuous.
 * `TauCeti.PoissonBracket.eq_extend`: uniqueness.
-* `TauCeti.PoissonBracket.ext_of_dense_adjoin`: jointly continuous brackets which agree on
-  topological generators are equal.
+* `TauCeti.PoissonBracket.ext_of_dense_adjoin`: brackets which are continuous in each variable and
+  agree on topological generators are equal.
 
 ## References
 
@@ -45,20 +46,18 @@ namespace TauCeti.PoissonBracket
 
 variable {R P A : Type*} [CommRing R] [CommRing P] [Algebra R P] [CommRing A] [Algebra R A]
 
-/-- Jointly continuous Poisson brackets on a Hausdorff ring `A` which agree on a set of topological
-generators are equal. -/
+/-- Poisson brackets on a Hausdorff ring `A` which are continuous in each variable and agree on a set
+of topological generators are equal. -/
 theorem ext_of_dense_adjoin [TopologicalSpace A] [T2Space A] {s : Set A}
     (hs : Dense (Algebra.adjoin R s : Set A)) {ρ ρ' : PoissonBracket R A}
-    (hρ : Continuous fun p : A × A ↦ ρ p.1 p.2) (hρ' : Continuous fun p : A × A ↦ ρ' p.1 p.2)
+    (hρ : ∀ a, Continuous (ρ a)) (hρ' : ∀ a, Continuous (ρ' a))
     (h : ∀ a ∈ s, ∀ b ∈ s, ρ a b = ρ' a b) : ρ = ρ' := by
-  have h₁ (a : A) (ha : a ∈ s) : Set.EqOn (ρ a) (ρ' a) (Algebra.adjoin R s) :=
-    Derivation.eqOn_adjoin (h a ha)
-  have h₂ (b : A) (hb : b ∈ Algebra.adjoin R s) :
-      Set.EqOn (ρ b) (ρ' b) (Algebra.adjoin R s) :=
-    Derivation.eqOn_adjoin fun a ha ↦ by
-      rw [← apply_skew ρ, ← apply_skew ρ', h₁ a ha hb]
+  -- If `ρ a` and `ρ' a` agree on `s`, they agree on `A`. Exchange the arguments to vary `a`.
+  have hext (a : A) (ha : Set.EqOn (ρ a) (ρ' a) s) (b : A) : ρ a b = ρ' a b :=
+    congrFun ((hρ a).ext_on hs (hρ' a) (Derivation.eqOn_adjoin ha)) b
   ext a b
-  exact congrFun (hρ.ext_on (hs.prod hs) hρ' fun p hp ↦ h₂ p.1 hp.1 hp.2) (a, b)
+  refine hext a (fun c hc ↦ ?_) b
+  rw [← apply_skew ρ, ← apply_skew ρ', hext c (h c hc)]
 
 variable [TopologicalSpace P] [UniformSpace A] [IsUniformAddGroup A] [IsTopologicalRing A]
   [CompleteSpace A] [T2Space A] (π : PoissonBracket R P) {i : P →ₐ[R] A} (hi : IsDenseInducing i)
@@ -154,12 +153,12 @@ theorem extend_apply_apply (f g : P) : extend π hi hπ (i f) (i g) = i (π f g)
 theorem isPoissonHom_extend : IsPoissonHom π (extend π hi hπ) i :=
   isPoissonHom_iff.2 fun f g ↦ (extend_apply_apply π hi hπ f g).symm
 
-/-- The extension is the only jointly continuous Poisson bracket for which the embedding is a
-Poisson homomorphism. -/
-theorem eq_extend {ρ : PoissonBracket R A} (hρ : Continuous fun p : A × A ↦ ρ p.1 p.2)
+/-- The extension is the only Poisson bracket which is continuous in each variable and for which the
+embedding is a Poisson homomorphism. -/
+theorem eq_extend {ρ : PoissonBracket R A} (hρ : ∀ a, Continuous (ρ a))
     (hi' : IsPoissonHom π ρ i) : ρ = extend π hi hπ :=
   ext_of_dense_adjoin (s := Set.range i) (hi.dense.mono Algebra.subset_adjoin) hρ
-    (continuous_extend π hi hπ) <| by
+    (fun a ↦ (continuous_extend π hi hπ).comp (.prodMk_right a)) <| by
       rintro _ ⟨f, rfl⟩ _ ⟨g, rfl⟩
       rw [← hi'.map_apply, extend_apply_apply]
 

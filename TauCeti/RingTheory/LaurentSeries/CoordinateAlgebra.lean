@@ -578,12 +578,16 @@ theorem continuous_iff_exists_proj_eq_zero {G F : Type*} [AddGroup G] [Topologic
 
 end Topology
 
-/-- Evaluation at a tuple of Laurent series with bounded poles is continuous, for a discrete
-coefficient algebra. -/
-theorem continuous_eval {R : Type*} [CommRing R] [Algebra k R] [TopologicalSpace R]
-    [DiscreteTopology R] {q : ι → LaurentSeries R} (hq : ∃ N, IsPoleBound q N) :
-    Continuous (eval (k := k) q hq) :=
-  (continuous_iff_exists_proj_eq_zero _).2 (hq.imp fun _ hN _ ↦ eval_eq_zero_of_proj_eq_zero hq hN)
+/-- Evaluation at a tuple of Laurent series with bounded poles is continuous, for any topology on
+the coefficient algebra. -/
+theorem continuous_eval {R : Type*} [CommRing R] [Algebra k R] [tR : TopologicalSpace R]
+    {q : ι → LaurentSeries R} (hq : ∃ N, IsPoleBound q N) : Continuous (eval (k := k) q hq) := by
+  -- Evaluation is continuous for the discrete topology, hence for any topology.
+  refine continuous_le_rng (bot_le : ⊥ ≤ tR) ?_
+  let _ : TopologicalSpace R := ⊥
+  have : DiscreteTopology R := ⟨rfl⟩
+  exact (continuous_iff_exists_proj_eq_zero _).2
+    (hq.imp fun _ hN _ ↦ eval_eq_zero_of_proj_eq_zero hq hN)
 
 /-- **Tuples of Laurent series are the continuous characters.** For a finite index type and a
 discrete `k`-algebra `R`, evaluation is a bijection from the `ι`-tuples of Laurent series over `R`
