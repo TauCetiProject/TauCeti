@@ -222,16 +222,14 @@ theorem cycMod_mul_eq_one_of_mem_inertiaGroup {A : ValuationSubring Ω} {g : Gal
     have h_fix : unitsAct g (a • u) = a • u := by
       rw [unitsAct_eq_nsmul g hau, hgm, Units.val_one, ← Nat.cast_one,
         val_natCast_nsmul hau, one_nsmul]
-    have h_mem : unitsAct g u - 1 • u ∈ principal A :=
-      sub_nsmul_mem_principal_of_isFrob (k := m * a) (NeZero.ne _)
-        ((A.mem_inertiaGroup_iff _).mp hg) (by rw [hu, toMul_zero, Units.val_one, map_one])
-    have h_pow : (((unitsAct g u - u).toMul : Ωˣ) : Ω) ^ a = 1 := by
-      rw [← Units.val_pow_eq_pow_val, ← toMul_nsmul, nsmul_sub, ← map_nsmul, h_fix, sub_self,
-        toMul_zero, Units.val_one]
-    have h_one := A.valuation.eq_of_pow_eq_one_of_sub_lt_one h_pow (one_pow a) ha
-      (by rwa [one_nsmul, mem_principal] at h_mem)
-    rw [← sub_eq_zero]
-    exact Additive.toMul.injective (Units.ext (by rw [h_one, toMul_zero, Units.val_one]))
+    have hu1 : A.valuation (u.toMul : Ω) = 1 :=
+      A.valuation.map_eq_one_of_pow_eq_one (NeZero.ne (m * a))
+        (by rw [← Units.val_pow_eq_pow_val, ← toMul_nsmul, hu, toMul_zero, Units.val_one])
+    exact Additive.toMul.injective <| Units.ext <|
+      ValuationSubring.smul_eq_of_mem_inertiaGroup_of_smul_pow_eq _ A hg ha hu1 <| by
+        simpa only [AlgEquiv.smul_def, coe_toMul_unitsAct, toMul_nsmul,
+          Units.val_pow_eq_pow_val] using
+            congrArg (fun u : Additive Ωˣ ↦ (u.toMul : Ω)) h_fix
   apply Units.ext
   rw [Units.val_one]
   symm
