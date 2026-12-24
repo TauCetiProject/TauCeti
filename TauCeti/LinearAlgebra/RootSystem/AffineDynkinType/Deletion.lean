@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.RootSystem.AffineDynkinType.Basic
 public import TauCeti.LinearAlgebra.RootSystem.DynkinType
+import TauCeti.LinearAlgebra.Matrix.Cartan.Chain
 
 /-!
 # Deleting the affine node of an affine simply-laced diagram
@@ -317,17 +318,6 @@ private lemma cartanMatrix_a_eq (n : ℕ) (i j : Fin n) :
       if (i : ℕ) + 1 = (j : ℕ) ∨ (j : ℕ) + 1 = (i : ℕ) then -1 else 0 :=
   rfl
 
-/-- The standard Cartan matrix of type `Dₙ`, entry by entry. -/
-private lemma cartanMatrix_d_eq (n : ℕ) (i j : Fin n) :
-    CartanMatrix.D n i j =
-      if i = j then 2 else
-      if n ≤ 2 then 0 else
-      if (i : ℕ) = 2 ∧ (j : ℕ) < 2 then -1 else
-      if (j : ℕ) = 2 ∧ (i : ℕ) < 2 then -1 else
-      if (i : ℕ) + 1 = (j : ℕ) ∧ (i : ℕ) ≥ 2 then -1 else
-      if (j : ℕ) + 1 = (i : ℕ) ∧ (j : ℕ) ≥ 2 then -1 else 0 :=
-  rfl
-
 /-- The standard Cartan matrix of type `E6`, entry by entry, against the edge list of the affine
 diagram read along the relabelling: the two agree node pair by node pair. -/
 private lemma cartanMatrix_e6_eq (a b : Fin 6) :
@@ -415,11 +405,11 @@ private lemma cartanMatrix_submatrix_bourbakiNode_D {n : ℕ} (ht : (D n).Valid)
     exact CartanMatrix.D_diag n i
   · rw [graph_D_adj_bourbakiNode hn] at hA
     rw [finiteType_cartanMatrix_apply_D]
-    refine (cartanMatrix_d_eq n i j).trans ((ite_eq_right hne).trans ?_)
+    refine (cartanMatrix_D_apply i j).trans ((ite_eq_right hne).trans ?_)
     split_ifs <;> omega
   · rw [graph_D_adj_bourbakiNode hn] at hA
     rw [finiteType_cartanMatrix_apply_D]
-    refine (cartanMatrix_d_eq n i j).trans ((ite_eq_right hne).trans ?_)
+    refine (cartanMatrix_D_apply i j).trans ((ite_eq_right hne).trans ?_)
     split_ifs <;> omega
 
 /-- **Deleting the affine node from the generalized Cartan matrix gives the standard Cartan matrix

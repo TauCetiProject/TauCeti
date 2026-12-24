@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.RootSystem.Chamber
 public import TauCeti.LinearAlgebra.RootSystem.Inversions.StrongExchange
+import TauCeti.LinearAlgebra.RootSystem.Indivisible
 import TauCeti.LinearAlgebra.RootSystem.Inversions.Length
 import TauCeti.LinearAlgebra.RootSystem.Reduced
 
@@ -46,8 +47,13 @@ it vanishes: `x` lies on the wall `αᵢ` and `sᵢ` fixes it. So `v` moves `x` 
   in its Weyl orbit.**
 * `TauCeti.existsUnique_mem_orbit_inter_dominantChamber`: every weight has exactly one dominant
   weight in its Weyl orbit, so the closed dominant chamber is a strict fundamental domain.
+* `RootPairing.orbit_weylGroup_induction`: **induction on the Weyl orbit of a dominant weight**,
+  along the simple reflections that raise a weight towards the dominant one.
 * `RootPairing.toLinearMap_smul_apply_lt_of_mem_dominantChamber`: **a dominant weight strictly
   maximizes, over its Weyl orbit, the pairing with a coweight positive on the simple roots.**
+* `RootPairing.exists_toLinearMap_le_reflection_of_mem_orbit_of_ne`: the value of a dominant
+  coweight at a weight `y ≠ x` of the Weyl orbit of a dominant weight `x` is at most its value at
+  `sᵢ x` for some simple reflection `sᵢ` that moves `x`.
 
 ## Implementation notes
 
@@ -216,6 +222,40 @@ theorem subsingleton_orbit_inter_dominantChamber (x : M) :
   rw [h] at hfix
   exact hfix.symm
 
+/-! ### Induction on the Weyl orbit of a dominant weight -/
+
+omit [P.IsReduced] in
+/-- **Induction on the Weyl orbit of a dominant weight.** A property of weights that holds for the
+dominant weight `x`, and that passes from `sᵢ y` to `y` whenever `sᵢ` is a simple reflection with
+`⟨y, αᵢ^∨⟩ < 0`, holds on the whole Weyl orbit of `x`: every weight of the orbit is raised to `x` by
+simple reflections. -/
+@[elab_as_elim]
+theorem _root_.RootPairing.orbit_weylGroup_induction {x : M} (hx : x ∈ dominantChamber P b)
+    {p : M → Prop} (self : p x)
+    (raise : ∀ y ∈ MulAction.orbit P.weylGroup x, ∀ i ∈ b.support, P.coroot' i y < 0 →
+      p (P.reflection i y) → p y) {y : M} (hy : y ∈ MulAction.orbit P.weylGroup x) : p y := by
+  have := b.isReduced
+  have := P.flip_isReduced
+  suffices h : ∀ w : P.weylGroup, p (w⁻¹ • x) by
+    obtain ⟨w, rfl⟩ := hy
+    simpa using h w⁻¹
+  intro w
+  induction w using P.weylGroup_induction_on_mul_ofIdx b with
+  | one => simpa using self
+  | mul_ofIdx v i hi hvpos ih =>
+    -- `v αᵢ` is a positive root, so its coroot is nonnegative on `x`
+    have hnonneg : 0 ≤ P.coroot' i (v⁻¹ • x) := by
+      rw [← RootPairing.coroot'_weylGroupToPerm_smul P v, smul_inv_smul]
+      exact coroot'_nonneg_of_mem_posRoots P b hx ((mem_posRoots P b _).mpr hvpos)
+    have hsmul : (v * RootPairing.weylGroup.ofIdx P i)⁻¹ • x = P.reflection i (v⁻¹ • x) := by
+      rw [mul_inv_rev, inv_eq_of_mul_eq_one_right (RootPairing.weylGroup.ofIdx_mul_self P i),
+        mul_smul, RootPairing.weylGroup.ofIdx_smul, RootPairing.Equiv.reflection_smul]
+    obtain h0 | hpos := hnonneg.eq_or_lt
+    · rwa [hsmul, P.reflection_apply, ← h0, zero_smul, sub_zero]
+    · refine raise _ (MulAction.mem_orbit _ _) i hi ?_ ?_
+      · rwa [hsmul, RootPairing.coroot'_reflection_self, neg_lt_zero]
+      · rwa [hsmul, P.reflection_same]
+
 end PartialOrder
 
 section LinearOrder
@@ -269,6 +309,27 @@ theorem _root_.RootPairing.toLinearMap_smul_apply_lt_of_mem_dominantChamber {x :
       P.reflection_apply, smul_sub, smul_comm v (P.coroot' i x), P.weylGroup_apply_root, map_sub,
       LinearMap.sub_apply, LinearMap.map_smul₂, smul_eq_mul, sub_lt_self_iff]
     exact mul_pos hpos (root'_pos_of_isPos hc hvpos)
+
+omit [P.IsReduced] in
+/-- **Away from a dominant weight, a dominant coweight is largest on its Weyl orbit at a simple
+reflection of the weight**: let `x` be a dominant weight and `c` a dominant coweight. For every
+weight `y ≠ x` in the Weyl orbit of `x`, there is a simple root `αᵢ` with `⟨x, αᵢ^∨⟩ > 0` and
+`⟨y, c⟩ ≤ ⟨sᵢ x, c⟩`. -/
+theorem _root_.RootPairing.exists_toLinearMap_le_reflection_of_mem_orbit_of_ne {x y : M} {c : N}
+    (hx : x ∈ dominantChamber P b) (hc : c ∈ dominantChamber P.flip b.flip)
+    (hy : y ∈ MulAction.orbit P.weylGroup x) (hyx : y ≠ x) :
+    ∃ i ∈ b.support, 0 < P.coroot' i x ∧
+      P.toLinearMap y c ≤ P.toLinearMap (P.reflection i x) c := by
+  revert hyx
+  refine P.orbit_weylGroup_induction b hx (absurd rfl) (fun y _ i hi hneg ih _ ↦ ?_) hy
+  by_cases h : P.reflection i y = x
+  · refine ⟨i, hi, ?_, by rw [← h, P.reflection_same]⟩
+    rwa [← h, RootPairing.coroot'_reflection_self, neg_pos]
+  · obtain ⟨j, hj, hjx, hle⟩ := ih h
+    refine ⟨j, hj, hjx, le_trans ?_ hle⟩
+    rw [P.reflection_apply, map_sub, LinearMap.sub_apply, LinearMap.map_smul₂, smul_eq_mul]
+    exact (le_sub_self_iff _).mpr
+      (mul_nonpos_of_nonpos_of_nonneg hneg.le ((mem_dominantChamber_flip_iff _ _ _).mp hc i hi))
 
 end OrderedRing
 
