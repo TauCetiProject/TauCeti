@@ -88,7 +88,7 @@ theorem Algebra.IsSplittingField.exists_cyclic_generator
   have ho : orderOf g = finrank K L :=
     (orderOf_eq_card_of_forall_mem_zpowers hg).trans (IsGalois.card_aut_eq_finrank K L)
   have : NeZero (finrank K L) := ⟨finrank_pos.ne'⟩
-  obtain ⟨B, hB⟩ := CrossedProduct.exists_basis_apply_eq_pow hg ho fun i hi ↦
+  obtain ⟨B, hB⟩ := CrossedProduct.exists_powBasis_apply_eq_pow hg ho fun i hi ↦
     hbasis i (hi.trans_eq ho.symm)
   refine ⟨a, e.symm.toAlgHom.comp (CrossedProduct.inc _), Units.map (e.symm : _ →* A) u, ⟨e⟩,
     fun x ↦ (Units.mul_inv_eq_iff_eq_mul _).2 ?_, ?_, fun y ↦ ?_⟩

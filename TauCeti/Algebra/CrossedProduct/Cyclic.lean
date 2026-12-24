@@ -54,7 +54,7 @@ product of any cocycle, `u_g ^ orderOf g` commutes with `u_g` and lies in `L`, s
 * `TauCeti.CrossedProduct.exists_cyclic_generator`: if `g` generates `Aut_K(L)` and has finite
   order, the crossed product of the cyclic cocycle of `a` has a unit `u` with `u x = g(x) u`,
   `u ^ orderOf g = a` and `u ^ i = u_{gⁱ}` for `i < orderOf g`, also when `g = 1`.
-* `TauCeti.CrossedProduct.exists_basis_apply_eq_pow`: if `g` generates `Aut_K(L)` and has finite
+* `TauCeti.CrossedProduct.exists_powBasis_apply_eq_pow`: if `g` generates `Aut_K(L)` and has finite
   order `d`, and `u ^ i = u_{gⁱ}` for all `i < d`, then `1, u, …, u ^ (d - 1)` is an `L`-basis.
 * `TauCeti.TwoCocycle.cohomologous_cyclic_of_basis_pow_eq`: a cocycle with
   `u_g ^ orderOf g = b` is cohomologous to the cyclic cocycle of `b`.
@@ -193,7 +193,7 @@ include hg in
 /-- **A basis of powers**: if `g` generates `Aut_K(L)` and has order `d ≠ 0`, and the powers of an
 element `u` below `d` are the basis elements `u_{g ^ i}`, then `1, u, …, u ^ (d - 1)` is an
 `L`-basis of the crossed product. -/
-theorem exists_basis_apply_eq_pow {c : TwoCocycle K L} {d : ℕ} [NeZero d] (ho : orderOf g = d)
+theorem exists_powBasis_apply_eq_pow {c : TwoCocycle K L} {d : ℕ} [NeZero d] (ho : orderOf g = d)
     {u : CrossedProduct c} (hu : ∀ i < d, u ^ i = basis c (g ^ i)) :
     ∃ B : Module.Basis (Fin d) L (CrossedProduct c), ∀ i, B i = u ^ (i : ℕ) :=
   ⟨(basis c).reindex (cyclicPowEquiv g hg ho).symm, fun i ↦ by
