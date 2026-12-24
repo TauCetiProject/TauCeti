@@ -116,17 +116,16 @@ theorem TauCeti.strictMono_of_covBy {β : Type*} [Preorder β] [WellFoundedLT β
 
 /-- The grading of a strongly coatomic order, for instance one whose principal ideals are finite,
 by a function that vanishes on minimal elements and rises by one along every cover. -/
-abbrev GradeMinOrder.ofCovBy (ρ : P → ℕ) (h0 : ∀ a, IsMin a → ρ a = 0)
+@[instance_reducible]
+def GradeMinOrder.ofCovBy (ρ : P → ℕ) (h0 : ∀ a, IsMin a → ρ a = 0)
     (hcov : ∀ a b, a ⋖ b → ρ b = ρ a + 1) : GradeMinOrder ℕ P where
   grade := ρ
   grade_strictMono := TauCeti.strictMono_of_covBy fun a b h => by simp [hcov a b h]
   covBy_grade a b h := Nat.covBy_iff_add_one_eq.2 (hcov a b h).symm
   isMin_grade a ha := isMin_iff_eq_bot.2 (h0 a ha)
 
-/-- The grade function of `GradeMinOrder.ofCovBy ρ` is `ρ`.
-
-This is not a `simp` lemma: `GradeMinOrder.ofCovBy` is reducible, so the left-hand side unifies with
-the grade of every `GradeMinOrder ℕ P`, and `simp` would try the lemma on all of them. -/
+/-- The grade function of `GradeMinOrder.ofCovBy ρ` is `ρ`. -/
+@[simp]
 theorem GradeMinOrder.grade_ofCovBy (ρ : P → ℕ) (h0 : ∀ a, IsMin a → ρ a = 0)
     (hcov : ∀ a b, a ⋖ b → ρ b = ρ a + 1) (a : P) :
     @grade ℕ P _ _ (GradeMinOrder.ofCovBy ρ h0 hcov).toGradeOrder a = ρ a := (rfl)
