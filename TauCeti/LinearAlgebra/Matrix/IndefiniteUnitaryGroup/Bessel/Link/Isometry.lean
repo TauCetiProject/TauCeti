@@ -27,7 +27,8 @@ the norm `-N`. Let `A` be the span of the `e_a`, so that `A^⊥ / A = X₀ ⊥ E
 (class of `t`, class of `γ⁻¹ t`) for `t` orthogonal to `A` and `γ A`.
 
 * **Stability.** For `u`, `u'` in the unipotent Bessel group `U`, the link of `u⁻¹ γ u'` is the link
-  of `γ` (`TauCeti.splitLink_inv_mul_mul_of_mem_besselU`).
+  of `γ` (`TauCeti.splitLink_inv_mul_mul_of_mem_besselU`): elements of `U` preserve `A^⊥` and the
+  classes, so this is `LinearMap.isometryLink_trans_eq`.
 * **Dimension.** For an invertible middle block `T` the link has dimension `|μ|`
   (`TauCeti.finrank_splitLink`); for `diag(1_κ, -N)` with `N ≠ 0` this is `|κ| + 1`
   (`TauCeti.finrank_splitLink_middleGram`).
@@ -84,48 +85,52 @@ theorem splitLink_inv_mul_mul_of_mem_besselU {γ u u' : unitaryGroupOf (splitGra
     (hu : u ∈ besselU ϱ T) (hu' : u' ∈ besselU ϱ T) :
     splitLink T ((u⁻¹ * γ * u' : unitaryGroupOf (splitGram ϱ T)) : GL (BesselIndex ϱ κ) R) =
       splitLink T (γ : GL (BesselIndex ϱ κ) R) := by
-  -- `t ↦ v t` carries the vectors defining one link to those defining the other.
-  have h_le {v w g : unitaryGroupOf (splitGram ϱ T)} (hv : v ∈ besselU ϱ T)
-      (hw : w ∈ besselU ϱ T) :
-      splitLink T (g : GL (BesselIndex ϱ κ) R) ≤
-        splitLink T ((v * g * w⁻¹ : unitaryGroupOf (splitGram ϱ T)) : GL (BesselIndex ϱ κ) R) := by
-    intro p hp
-    rw [mem_splitLink_iff g.property] at hp
-    rw [mem_splitLink_iff (v * g * w⁻¹).property]
-    obtain ⟨x, hx⟩ := hp
-    set t : BesselIndex ϱ κ → R := Sum.elim x (Sum.elim (p ∘ Sum.inr) 0)
-    have ht : ∀ a, t (.inr (.inr a)) = 0 := fun _ ↦ rfl
-    set W : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R := ↑(w : GL (BesselIndex ϱ κ) R)
-    set G : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R := ↑(g : GL (BesselIndex ϱ κ) R)
-    set s := W *ᵥ t
-    refine ⟨fun a ↦ s (.inl a), ?_⟩
-    have hs : Sum.elim (fun a ↦ s (.inl a)) (Sum.elim (p ∘ Sum.inr) 0) = s := by
-      ext (a | m | a)
-      · rfl
-      · exact (mulVec_apply_of_mem_unipotentBelow (i := .inr (.inl m))
-          ((unipotentBelow_eq_besselU le_rfl).ge hw) (fun c _ ↦ ht c) (fun _ _ ↦ by simp)).symm
-      · exact (mulVec_apply_of_mem_unipotentBelow (i := .inr (.inr a))
-          ((unipotentBelow_eq_besselU le_rfl).ge hw) (fun c _ ↦ ht c) (fun _ _ ↦ by simp)).symm
-    rw [hs]
-    have hgt : G *ᵥ t = Sum.elim (fun a ↦ (G *ᵥ t) (.inl a)) (Sum.elim (p ∘ Sum.inl) 0) := by
-      ext (a | m | a)
-      · rfl
-      · exact congrFun hx (.inl m)
-      · exact congrFun hx (.inr a)
-    have hcalc : (((v * g * w⁻¹ : unitaryGroupOf (splitGram ϱ T)) : GL (BesselIndex ϱ κ) R) :
-        Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) *ᵥ s =
-          ((v : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) *ᵥ
-            (G *ᵥ t) := by
-      simp [s, W, G, mulVec_mulVec, Matrix.mul_assoc]
-    rw [hcalc, hgt]
-    ext (m | a)
-    · exact mulVec_apply_of_mem_unipotentBelow
-        ((unipotentBelow_eq_besselU le_rfl).ge hv) (fun _ _ ↦ rfl) (fun _ _ ↦ by simp)
-    · exact mulVec_apply_of_mem_unipotentBelow
-        ((unipotentBelow_eq_besselU le_rfl).ge hv) (fun _ _ ↦ rfl) (fun _ _ ↦ by simp)
-  refine le_antisymm ?_ ?_
-  · simpa [mul_assoc] using h_le (g := u⁻¹ * γ * u') hu hu'
-  · simpa using h_le (g := γ) (inv_mem hu) (inv_mem hu')
+  -- an element of `U` keeps the last two blocks of a vector orthogonal to `A`
+  have hfix {v : unitaryGroupOf (splitGram ϱ T)} (hv : v ∈ besselU ϱ T)
+      {t : BesselIndex ϱ κ → R} (ht : ∀ a, t (.inr (.inr a)) = 0) (i : (κ ⊕ Unit) ⊕ Fin ϱ) :
+      matrixLinearEquiv (v : GL (BesselIndex ϱ κ) R) t (.inr i) = t (.inr i) :=
+    (congrFun (matrixGeneralLinearEquiv_apply _ t) _).trans
+      (mulVec_apply_of_mem_unipotentBelow (i := .inr i) ((unipotentBelow_eq_besselU le_rfl).ge hv)
+        (fun c _ ↦ ht c) (fun _ _ ↦ by simp))
+  have hperp {v : unitaryGroupOf (splitGram ϱ T)} (hv : v ∈ besselU ϱ T)
+      {t : BesselIndex ϱ κ → R} (ht : t ∈ (splitIsotropicFrameSpan R ϱ (κ ⊕ Unit)).orthogonalBilin
+        (toLinearMapₛₗ₂' R (starRingEnd R) (RingHom.id R) (splitGram ϱ T))) :
+      matrixLinearEquiv (v : GL (BesselIndex ϱ κ) R) t ∈
+        (splitIsotropicFrameSpan R ϱ (κ ⊕ Unit)).orthogonalBilin
+          (toLinearMapₛₗ₂' R (starRingEnd R) (RingHom.id R) (splitGram ϱ T)) := by
+    have ht' := mem_orthogonalBilin_splitIsotropicFrameSpan_iff.1 ht
+    exact mem_orthogonalBilin_splitIsotropicFrameSpan_iff.2 fun a ↦
+      (hfix hv ht' (.inr a)).trans (ht' a)
+  have hiff {v : unitaryGroupOf (splitGram ϱ T)} (hv : v ∈ besselU ϱ T) (t : BesselIndex ϱ κ → R) :
+      matrixLinearEquiv (v : GL (BesselIndex ϱ κ) R) t ∈
+          (splitIsotropicFrameSpan R ϱ (κ ⊕ Unit)).orthogonalBilin
+            (toLinearMapₛₗ₂' R (starRingEnd R) (RingHom.id R) (splitGram ϱ T)) ↔
+        t ∈ (splitIsotropicFrameSpan R ϱ (κ ⊕ Unit)).orthogonalBilin
+          (toLinearMapₛₗ₂' R (starRingEnd R) (RingHom.id R) (splitGram ϱ T)) := by
+    refine ⟨fun h ↦ ?_, hperp hv⟩
+    have := hperp (inv_mem hv) h
+    rwa [Subgroup.coe_inv, map_inv, LinearEquiv.coe_inv, LinearEquiv.symm_apply_apply] at this
+  have hcls {v : unitaryGroupOf (splitGram ϱ T)} (hv : v ∈ besselU ϱ T)
+      (x y : (splitIsotropicFrameSpan R ϱ (κ ⊕ Unit)).orthogonalBilin
+        (toLinearMapₛₗ₂' R (starRingEnd R) (RingHom.id R) (splitGram ϱ T)))
+      (hxy : matrixLinearEquiv (v : GL (BesselIndex ϱ κ) R) (x : BesselIndex ϱ κ → R) = y) :
+      splitClass T x = splitClass T y := by
+    ext m
+    rw [splitClass_apply, splitClass_apply, ← hxy]
+    exact (hfix hv (mem_orthogonalBilin_splitIsotropicFrameSpan_iff.1 x.property) (.inl m)).symm
+  -- `(u⁻¹ γ u')⁻¹ = u'⁻¹ γ⁻¹ u` acts as `u`, then `γ⁻¹`, then `u'⁻¹`
+  have hinv : matrixLinearEquiv
+      ((u⁻¹ * γ * u' : unitaryGroupOf (splitGram ϱ T)) : GL (BesselIndex ϱ κ) R)⁻¹ =
+        (matrixLinearEquiv (u : GL (BesselIndex ϱ κ) R)).trans
+          ((matrixLinearEquiv (γ : GL (BesselIndex ϱ κ) R)⁻¹).trans
+            (matrixLinearEquiv ((u'⁻¹ : unitaryGroupOf (splitGram ϱ T)) :
+              GL (BesselIndex ϱ κ) R))) := by
+    ext t
+    simp
+  ext p
+  rw [mem_splitLink_iff_mem_isometryLink, mem_splitLink_iff_mem_isometryLink, hinv,
+    LinearMap.isometryLink_trans_eq _ _ _ _ _ (hiff hu) (hiff (inv_mem hu')) (hcls hu)
+      (hcls (inv_mem hu'))]
 
 end Stable
 
@@ -321,34 +326,19 @@ section Split
 
 variable {μ : Type*} [Fintype μ] [DecidableEq μ] {T : Matrix μ μ K} {γ : GL (SplitIndex ϱ μ) K}
 
-/-- The link of `γ` is the reduced relation of the isometry `γ⁻¹` on `A^⊥ / A`, read through the
-middle coordinates `TauCeti.splitClass`. -/
-theorem mem_splitLink_iff_mem_isometryLink (hγ : γ ∈ unitaryGroupOf (splitGram ϱ T))
-    {p : μ ⊕ μ → K} :
+/-- For an isometry `γ`, the link is the reduced relation of the element `γ⁻¹` of the isometry
+group. -/
+private theorem mem_splitLink_iff_mem_isometryLink_equivIsometryGroup
+    (hγ : γ ∈ unitaryGroupOf (splitGram ϱ T)) {p : μ ⊕ μ → K} :
     p ∈ splitLink T γ ↔
       (p ∘ Sum.inl, p ∘ Sum.inr) ∈
         (toLinearMapₛₗ₂' K (starRingEnd K) (RingHom.id K) (splitGram ϱ T)).isometryLink
           (splitIsotropicFrameSpan K ϱ μ) (splitClass T)
           (unitaryGroupOf.equivIsometryGroup _ ⟨γ⁻¹, inv_mem hγ⟩).val := by
-  rw [splitLink_def, Submodule.mem_map, LinearMap.mem_isometryLink_iff]
-  constructor
-  · rintro ⟨t, ht, rfl⟩
-    obtain ⟨ht₀, ht₁⟩ := (mem_splitIsotropicPerp_iff hγ).1 ht
-    refine ⟨⟨t, mem_orthogonalBilin_splitIsotropicFrameSpan_iff.2 ht₀⟩,
-      ⟨_, mem_orthogonalBilin_splitIsotropicFrameSpan_iff.2 ht₁⟩,
-      unitaryGroupOf.equivIsometryGroup_apply _ _ _, ?_⟩
-    simp only [mulVecLin_apply, splitLinkMatrix_mulVec, Sum.elim_comp_inl, Sum.elim_comp_inr,
-      splitClass_apply]
-  · rintro ⟨x, y, hxy, h⟩
-    have hx := mem_orthogonalBilin_splitIsotropicFrameSpan_iff.1 x.property
-    simp only [unitaryGroupOf.equivIsometryGroup_apply] at hxy
-    refine ⟨x, (mem_splitIsotropicPerp_iff hγ).2 ⟨hx, by
-      rw [hxy]; exact mem_orthogonalBilin_splitIsotropicFrameSpan_iff.1 y.property⟩, ?_⟩
-    simp only [splitClass_apply, Prod.mk.injEq, funext_iff, Function.comp_apply] at h
-    obtain ⟨h₁, h₂⟩ := h
-    rw [mulVecLin_apply, splitLinkMatrix_mulVec, hxy]
-    ext (i | i)
-    exacts [h₁ i, h₂ i]
+  have h : (unitaryGroupOf.equivIsometryGroup _ ⟨γ⁻¹, inv_mem hγ⟩).val = matrixLinearEquiv γ⁻¹ :=
+    LinearEquiv.ext fun v ↦ (unitaryGroupOf.equivIsometryGroup_apply _ _ v).trans
+      (matrixGeneralLinearEquiv_apply _ v).symm
+  rw [mem_splitLink_iff_mem_isometryLink, h]
 
 /-- The link of an isometry `γ` of the split form of an invertible `T` has dimension `|μ|`, the
 dimension of `A^⊥ / A`. -/
@@ -361,7 +351,7 @@ theorem finrank_splitLink (hT : IsUnit T) (hγ : γ ∈ unitaryGroupOf (splitGra
           (LinearEquiv.sumArrowLequivProdArrow μ μ K K).toLinearMap := by
     ext p
     rw [Submodule.mem_comap, LinearEquiv.coe_toLinearMap, LinearEquiv.sumArrowLequivProdArrow_apply]
-    exact mem_splitLink_iff_mem_isometryLink hγ
+    exact mem_splitLink_iff_mem_isometryLink_equivIsometryGroup hγ
   rw [h, Submodule.comap_equiv_eq_map_symm, LinearEquiv.finrank_map_eq]
   refine (LinearMap.finrank_isometryLink (τ := starRingAut) _ _ _
     (separatingLeft_toLinearMapₛₗ₂'_splitGram hT)
@@ -379,7 +369,8 @@ theorem toLinearMapₛₗ₂'_comp_inl_eq_of_mem_splitLink (hγ : γ ∈ unitary
     (unitaryGroupOf.equivIsometryGroup _ ⟨γ⁻¹, inv_mem hγ⟩)
     (C := toLinearMapₛₗ₂' K (starRingEnd K) (RingHom.id K) T)
     (fun x y ↦ (toLinearMapₛₗ₂'_splitGram_eq_splitClass T x y).symm)
-    ((mem_splitLink_iff_mem_isometryLink hγ).1 hq) _ ((mem_splitLink_iff_mem_isometryLink hγ).1 hp)
+    ((mem_splitLink_iff_mem_isometryLink_equivIsometryGroup hγ).1 hq) _
+    ((mem_splitLink_iff_mem_isometryLink_equivIsometryGroup hγ).1 hp)
   rwa [LinearMap.doubled_apply, sub_eq_zero] at h
 
 /-- **The link is a Lagrangian.** For invertible `T`, a pair `p` lies in the link if and only if
@@ -435,7 +426,7 @@ theorem mem_splitLink_iff_besselPairEquiv_mem_isometryLink
         (toLinearMapₛₗ₂' K (starRingEnd K) (RingHom.id K) (splitGram ϱ (middleGram N))).isometryLink
           (splitIsotropicFrameSpan K ϱ (κ ⊕ Unit)) (besselClass K κ)
           (unitaryGroupOf.equivIsometryGroup _ ⟨γ⁻¹, inv_mem hγ⟩).val := by
-  rw [mem_splitLink_iff_mem_isometryLink hγ, LinearMap.mem_isometryLink_iff,
+  rw [mem_splitLink_iff_mem_isometryLink_equivIsometryGroup hγ, LinearMap.mem_isometryLink_iff,
     LinearMap.mem_isometryLink_iff]
   refine exists₂_congr fun x y ↦ and_congr_right fun _ ↦ ?_
   simp only [besselClass_apply, besselPairEquiv_apply, splitClass_apply, Prod.mk.injEq,

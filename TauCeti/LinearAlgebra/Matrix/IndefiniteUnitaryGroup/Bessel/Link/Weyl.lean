@@ -110,7 +110,7 @@ theorem mem_splitLink_splitWeylElement_mul_iff (hσ : σ ∈ floorFixingSubgroup
         (fun a ↦ (p a : R) * y (.inl a)) := by
     ext (i | a) <;>
       simp [mulVec, dotProduct, Fintype.sum_sum_type, diagonal_apply, Matrix.one_apply]
-  rw [mem_splitLink_iff (splitWeylElement ϱ p T * σ).property]
+  rw [mem_splitLink_iff]
   simp only [Subgroup.coe_mul, Units.val_mul, coe_splitWeylElement, ← mulVec_mulVec, hW]
   constructor
   · rintro ⟨x, hx⟩

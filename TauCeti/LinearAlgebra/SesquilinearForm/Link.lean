@@ -20,6 +20,9 @@ the relation on `X` is not the graph of a map. For a middle form with a negative
 exchanging the negative coordinates between the two copies turns this relation into an
 isotropic subspace for the double of the corresponding positive form.
 
+The reduced relation, its invariance under automorphisms acting trivially on `Aᗮ/A` and its
+isotropy hold over any commutative ring; the dimension count and the isometry need a field.
+
 This construction and coordinate exchange are used for Bessel links in lsernau/grh-lean,
 revision `72fead1`, `grh/src/New/Spanning/Unfolding/Link.lean` (`New.Filling.linkIsometry`).
 -/
@@ -30,7 +33,9 @@ open Module Submodule
 
 namespace LinearMap
 
-variable {K V X : Type*} [Field K] [AddCommGroup V] [Module K V] [AddCommGroup X] [Module K X]
+section CommRing
+
+variable {K V X : Type*} [CommRing K] [AddCommGroup V] [Module K V] [AddCommGroup X] [Module K X]
   {σ : K →+* K} {B : V →ₛₗ[σ] V →ₗ[K] K} {A : Submodule K V}
 
 /-- The map sending a vector in both orthogonal complements to the two reduced coordinates. -/
@@ -93,6 +98,12 @@ theorem isometryLink_le_orthogonalBilin_doubled (B : V →ₛₗ[σ] V →ₗ[K]
   obtain ⟨x, y, hxy, rfl⟩ := (B.mem_isometryLink_iff A r g.val).1 hz
   obtain ⟨u, v, huv, rfl⟩ := (B.mem_isometryLink_iff A r g.val).1 hw
   simp only [doubled_apply, hr u x, hr v y, ← hxy, ← huv, B.isometryGroup_map_app, sub_self]
+
+end CommRing
+
+section Field
+
+variable {K V X : Type*} [Field K] [AddCommGroup V] [Module K V] [AddCommGroup X] [Module K X]
 
 /-- For a left-separating form `B` and an isotropic subspace `A`, if `r` realizes `Aᗮ/A`
 as `X`, the link has dimension `finrank K X`. -/
@@ -190,5 +201,7 @@ theorem existsUnique_isometry_of_isometryLink [FiniteDimensional K V] {τ : K �
     obtain ⟨x, rfl⟩ := e.surjective z
     rw [mem_map, hv x.1 x.2]
     exact (mem_graph_iff _ _).trans eq_comm
+
+end Field
 
 end LinearMap
