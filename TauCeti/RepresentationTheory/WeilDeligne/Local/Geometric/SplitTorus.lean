@@ -23,8 +23,9 @@ smooth character `χ_i` of `Kˣ`. The character of `T(K)` attached to `φ` is `�
 
 The parameter `φ` is geometric relative to `q` (`TauCeti.HopfAlgebra.IsGeometricHom`) exactly when
 all values of `χ` are Weil `q`-numbers of integer weights
-(`TauCeti.ClassFieldTheory.isGeometricHom_iff_forall_splitTorusCharacter`). It suffices to test the
-finitely many values of `χ` at a uniformizer in one coordinate
+(`TauCeti.ClassFieldTheory.isGeometricHom_iff_forall_splitTorusCharacter`). For `q > 1` it suffices
+to test, for each coordinate `i`, the value of `χ` at the point whose `i`-th coordinate is a
+uniformizer and whose other coordinates are `1`
 (`TauCeti.ClassFieldTheory.isGeometricHom_iff_splitTorusCharacter_mulSingle`).
 
 ## References
@@ -45,9 +46,9 @@ variable {K : Type} [Field K] [ValuativeRel K] [TopologicalSpace K] [IsNonarchim
   (hφ : IsOpen (φ.ker : Set (WeilGroup K))) [Fintype σ] [Algebra ℚ E] {q : ℝ}
 
 /-- **Geometricity of a parameter of a split torus is tested on the coordinate uniformizers.** For
-`q > 1`, the parameter `φ` is geometric exactly when the attached character of `T(K)` takes, at the
-point with one coordinate a uniformizer `ϖ` and the others `1`, a value which is a Weil `q`-number
-of some integer weight. -/
+`q > 1`, the parameter `φ` is geometric exactly when, for each coordinate `i`, the attached
+character of `T(K)` takes, at the point whose `i`-th coordinate is the uniformizer `ϖ` and whose
+other coordinates are `1`, a value which is a Weil `q`-number of some integer weight. -/
 theorem isGeometricHom_iff_splitTorusCharacter_mulSingle [DecidableEq σ] (hq : 1 < q) {ϖ : Kˣ}
     (hϖ : IsUniformizer K ϖ) :
     IsGeometricHom φ q ↔ ∀ i, ∃ n : ℤ, IsWeilNumber q n

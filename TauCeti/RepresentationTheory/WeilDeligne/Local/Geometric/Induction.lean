@@ -9,7 +9,7 @@ public import TauCeti.RepresentationTheory.WeilDeligne.Geometric.Induction
 public import TauCeti.RepresentationTheory.WeilDeligne.Local.Extension
 
 /-!
-# Geometricity along a finite extension of local fields
+# Geometricity of representations induced along a finite extension of local fields
 
 Let `L/K` be a finite extension of nonarchimedean local fields, embedded in a separable closure of
 `K` by `ι`, with residue fields of cardinalities `q_K` and `q_L = q_K ^ f`. Let `ρ` be a
@@ -22,18 +22,14 @@ characteristic zero. This file specializes `Representation.isGeometric_coind_iff
 * if `w ∈ W_K` and `w' ∈ W_L` have the same degree, then the weights of the induced representation
   at `w`, relative to `q_K`, are those of `ρ(w')`, relative to `q_L`, each repeated `[L : K]` times.
 
-Similarly a representation of `W_K` is geometric relative to `q_K` exactly when its restriction to
-`W_L` is geometric relative to `q_L`. Hence induction and restriction of Weil–Deligne parameters
-along `L/K` preserve and reflect geometricity, each parameter being measured by the residue field of
-its own local field.
+Hence induction of Weil–Deligne parameters along `L/K` preserves and reflects geometricity, each
+parameter being measured by the residue field of its own local field.
 
 ## Main results
 
 * `TauCeti.ClassFieldTheory.isGeometric_coind_weilTransfer_iff`,
-  `TauCeti.ClassFieldTheory.weightMultiset_coind_weilTransfer_apply`: induction.
-* `TauCeti.ClassFieldTheory.isGeometric_comp_weilTransfer_iff`: restriction.
-* `TauCeti.LocalWeilDeligneParameter.isGeometric_ind_r_iff`,
-  `TauCeti.LocalWeilDeligneParameter.isGeometric_restrict_r_iff`: Weil–Deligne parameters.
+  `TauCeti.ClassFieldTheory.weightMultiset_coind_weilTransfer_apply`: representations of `W_L`.
+* `TauCeti.LocalWeilDeligneParameter.isGeometric_ind_r_iff`: Weil–Deligne parameters.
 
 ## References
 
@@ -55,8 +51,6 @@ variable {K L : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K]
   [Module E V] [FiniteDimensional E V]
 
 namespace ClassFieldTheory
-
-section Induction
 
 variable {ρ : Representation E (WeilGroup L) V}
 
@@ -84,18 +78,6 @@ theorem weightMultiset_coind_weilTransfer_apply (hρ : IsOpen (ρ.ker : Set (Wei
     inertiaDegree_pos.ne' (Nat.cast_nonneg _) (by rw [weilDegree_weilTransfer, h]),
     index_range_weilTransfer, natCard_residueField K L, Nat.cast_pow]
 
-end Induction
-
-/-- **Restriction along `L/K` and geometricity.** A representation of `W_K` with open kernel is
-geometric relative to `q_K` exactly when its restriction to `W_L` is geometric relative to `q_L`. -/
-theorem isGeometric_comp_weilTransfer_iff {ρ : Representation E (WeilGroup K) V}
-    (hρ : IsOpen (ρ.ker : Set (WeilGroup K))) :
-    Representation.IsGeometric (ρ.comp (weilTransfer K L ι)) (Nat.card 𝓀[L]) ↔
-      ρ.IsGeometric (Nat.card 𝓀[K]) := by
-  rw [natCard_residueField K L, Nat.cast_pow]
-  exact isGeometric_comp_iff (finite_image_ker_weilDegree ρ hρ) _ inertiaDegree_pos.ne'
-    (Nat.cast_nonneg _) (range_weilDegree_comp_weilTransfer ι)
-
 end ClassFieldTheory
 
 namespace LocalWeilDeligneParameter
@@ -108,14 +90,6 @@ theorem isGeometric_ind_r_iff (hq : (Nat.card 𝓀[K] : E) ≠ 0)
     (ind ι hq D').r.IsGeometric (Nat.card 𝓀[K]) ↔ D'.r.IsGeometric (Nat.card 𝓀[L]) := by
   rw [ind_r]
   exact ClassFieldTheory.isGeometric_coind_weilTransfer_iff ι D'.isOpen_ker
-
-/-- The Weil action of the restriction to `L` of a parameter `D` of `K` is geometric relative to
-`q_L` exactly when that of `D` is geometric relative to `q_K`. -/
-@[simp]
-theorem isGeometric_restrict_r_iff (D : LocalWeilDeligneParameter K E V) :
-    (restrict ι D).r.IsGeometric (Nat.card 𝓀[L]) ↔ D.r.IsGeometric (Nat.card 𝓀[K]) := by
-  rw [← ClassFieldTheory.isGeometric_comp_weilTransfer_iff ι D.isOpen_ker]
-  simp [isGeometric_iff]
 
 end LocalWeilDeligneParameter
 

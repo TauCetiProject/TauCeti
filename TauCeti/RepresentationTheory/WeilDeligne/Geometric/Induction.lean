@@ -11,7 +11,7 @@ public import TauCeti.RepresentationTheory.WeilDeligne.Geometric.Basic
 import TauCeti.RepresentationTheory.Induction.FiniteDimensional.LeftCoset
 
 /-!
-# Geometric representations under induction and restriction
+# Geometric representations under induction
 
 Let `ι : W' →* W` be an injective homomorphism whose image has finite index, for instance the
 inclusion of the Weil group of a finite extension `L/K` of local fields, and let `d` be a
@@ -34,16 +34,11 @@ representation is geometric relative to `q` exactly when `ρ` is geometric relat
 be geometric with weights not divisible by `f`, and then the induced representation has weights
 which are not integers.
 
-The same change of base governs restriction: `ρ` is geometric relative to `q` exactly when its
-restriction along `ι` is geometric relative to `q ^ f` (`Representation.isGeometric_comp_iff`).
-
 ## Main results
 
 * `Representation.isMixed_coind_apply_iff`, `Representation.weightMultiset_coind_apply`: weights
   of an induced representation.
 * `Representation.isGeometric_coind_iff`: induction and geometricity.
-* `Representation.isMixed_apply_iff_of_pow_eq`, `Representation.weightMultiset_apply_eq_of_pow_eq`,
-  `Representation.isGeometric_comp_iff`: the same for restriction.
 
 ## References
 
@@ -59,51 +54,7 @@ namespace Representation
 
 variable {E W W' V N : Type*} [Field E] [Algebra ℚ E] [Group W] [Group W']
   [AddCommGroup V] [Module E V] [FiniteDimensional E V] {q : ℝ} {f : ℕ}
-
-/-! ### Elements whose degrees are related by a power -/
-
-section Restriction
-
-variable {ρ : Representation E W V}
-
-/-- Let `ρ` have finite image on the kernel of `d`, and let `d w ^ f = d w'` with `f ≠ 0`. Then
-`ρ(w)` is mixed relative to `q` exactly when `ρ(w')` is mixed relative to `q ^ f`. -/
-theorem isMixed_apply_iff_of_pow_eq [Monoid N] {d : W →* N}
-    (hd : (ρ '' (d.ker : Set W)).Finite) (hf : f ≠ 0) (hq : 0 ≤ q) {w w' : W}
-    (h : d w ^ f = d w') : IsMixed q (ρ w) ↔ IsMixed (q ^ f) (ρ w') := by
-  rw [← isMixed_pow_iff hf hq, ← map_pow]
-  exact isMixed_apply_iff_of_finite_image_ker hd (by rw [map_pow, h])
-
-/-- Let `ρ` have finite image on the kernel of `d`, and let `d w ^ f = d w'` with `f ≠ 0`. Then the
-weights of `ρ(w)` relative to `q` are those of `ρ(w')` relative to `q ^ f`. -/
-theorem weightMultiset_apply_eq_of_pow_eq [Monoid N] {d : W →* N}
-    (hd : (ρ '' (d.ker : Set W)).Finite) (hf : f ≠ 0) (hq : 0 ≤ q) {w w' : W}
-    (h : d w ^ f = d w') : weightMultiset q (ρ w) = weightMultiset (q ^ f) (ρ w') := by
-  rw [← weightMultiset_pow hf hq, ← map_pow]
-  exact weightMultiset_apply_eq_of_finite_image_ker hd (by rw [map_pow, h])
-
-/-- **Restriction and geometricity.** Let `ρ` have finite image on the kernel of `d`, and let
-`ι : W' →* W` be such that the values of `d` on the image of `ι` are the `f`-th powers of the values
-of `d`, as for the Weil group of a finite extension with residue degree `f`. Then the restriction of
-`ρ` along `ι` is geometric relative to `q ^ f` exactly when `ρ` is geometric relative to `q`. -/
-theorem isGeometric_comp_iff [CommGroup N] {d : W →* N} (hd : (ρ '' (d.ker : Set W)).Finite)
-    (ι : W' →* W) (hf : f ≠ 0) (hq : 0 ≤ q)
-    (h : (d.comp ι).range = (d ^ f).range) :
-    IsGeometric (ρ.comp ι) (q ^ f) ↔ ρ.IsGeometric q := by
-  simp only [isGeometric_iff, MonoidHom.comp_apply]
-  refine ⟨fun hρ w ↦ ?_, fun hρ w' ↦ ?_⟩
-  · obtain ⟨w', hw'⟩ : (d ^ f) w ∈ (d.comp ι).range := h ▸ ⟨w, rfl⟩
-    exact (isMixed_apply_iff_of_pow_eq hd hf hq hw'.symm).mpr (hρ w')
-  · obtain ⟨w, hw⟩ : (d.comp ι) w' ∈ (d ^ f).range := h ▸ ⟨w', rfl⟩
-    exact (isMixed_apply_iff_of_pow_eq hd hf hq hw).mp (hρ w)
-
-end Restriction
-
-/-! ### Induced representations -/
-
-section Induction
-
-variable {ι : W' →* W} [ι.range.FiniteIndex] {ρ : Representation E W' V} [CommGroup N] {d : W →* N}
+  {ι : W' →* W} [ι.range.FiniteIndex] {ρ : Representation E W' V} [CommGroup N] {d : W →* N}
   {w : W} {w' : W'}
 
 omit [Algebra ℚ E] [FiniteDimensional E V] in
@@ -173,7 +124,5 @@ theorem isGeometric_coind_iff (hι : Function.Injective ι)
     exact (isMixed_coind_apply_iff hι hd hf hq hw).mp (hρ w)
   · obtain ⟨w', hw'⟩ : (d ^ f) w ∈ (d.comp ι).range := h ▸ ⟨w, rfl⟩
     exact (isMixed_coind_apply_iff hι hd hf hq hw'.symm).mpr (hρ w')
-
-end Induction
 
 end Representation

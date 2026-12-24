@@ -13,9 +13,9 @@ public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Basic
 
 A point `g` of a diagonalizable group is mixed relative to `q` (`TauCeti.HopfAlgebra.IsMixedPoint`)
 exactly when the values at `g` of all characters are Weil `q`-numbers of integer weights
-(`TauCeti.DiagonalizableGroup.isMixedPoint_iff`). For a split torus with coordinates indexed by a
-finite set, and `q > 1`, it suffices to test the coordinates of `g`, because the Weil `q`-numbers of
-integer weight form a group.
+(`TauCeti.DiagonalizableGroup.isMixedPoint_iff`). For a split torus and `q > 1`, it suffices to
+test the coordinates of `g`, because the Weil `q`-numbers of integer weight form a group. The index
+set of the coordinates may be infinite.
 
 ## Main results
 
@@ -39,8 +39,8 @@ universe u v w
 variable {k : Type u} {K : Type w} [Field k] [Field K] [Algebra k K] [Algebra ℚ K] {q : ℝ}
 
 /-- **Mixed points of a split torus.** For `q > 1`, a point of the split torus with coordinates
-indexed by a finite set is mixed relative to `q` exactly when each of its coordinates is a Weil
-`q`-number of some integer weight. -/
+indexed by an arbitrary set `σ` is mixed relative to `q` exactly when each of its coordinates is a
+Weil `q`-number of some integer weight. -/
 theorem SplitTorus.isMixedPoint_iff {σ : Type v} (hq : 1 < q)
     {g : WithConv (MonoidAlgebra k (Multiplicative (σ →₀ ℤ)) →ₐ[k] K)} :
     IsMixedPoint q g ↔ ∀ i, ∃ n : ℤ, IsWeilNumber q n (pointsMulEquiv g i : K) := by
