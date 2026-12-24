@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import Mathlib.LinearAlgebra.Prod
 public import Mathlib.LinearAlgebra.Semisimple
+public import TauCeti.LinearAlgebra.End.LocallyNilpotent
 public import TauCeti.RingTheory.Nilpotent.Log
 import TauCeti.Algebra.Module.Equiv.Basic
 import TauCeti.LinearAlgebra.Prod
@@ -32,6 +33,8 @@ bijective, it also identifies the two summands of the Fitting decomposition of a
 * `IsNilpotent.prodMap`: a product of nilpotent endomorphisms is nilpotent.
 * `Module.End.isNilpotent_prodMap_iff`: a product of endomorphisms is nilpotent exactly when both
   factors are.
+* `Module.End.wordKer_prodMap`: the vectors killed by all composites of length `d` of the family
+  `(f i).prodMap (g i)` are the product of those for `f` and those for `g`.
 * `Module.End.prodMap_sub_one`: `f.prodMap g - 1` is `(f - 1).prodMap (g - 1)`.
 * `IsNilpotent.exp_prodMap`, `IsNilpotent.log_prodMap`: the exponential of a product of nilpotent
   endomorphisms, and the finite logarithm of a product of unipotent ones, are computed
@@ -92,6 +95,28 @@ theorem _root_.Module.End.isNilpotent_prodMap_iff {f : Module.End K V} {g : Modu
   refine ⟨fun ⟨n, hn⟩ ↦ ?_, fun ⟨hf, hg⟩ ↦ hf.prodMap hg⟩
   rw [Module.End.prodMap_pow, ← LinearMap.prodMap_zero, LinearMap.prodMap_inj] at hn
   exact ⟨⟨n, hn.1⟩, ⟨n, hn.2⟩⟩
+
+/-- The word kernel of the product family `i ↦ (f i).prodMap (g i)` is the product of the word
+kernels of `f` and `g`. -/
+@[simp]
+theorem _root_.Module.End.wordKer_prodMap {ι : Type*} (f : ι → Module.End K V)
+    (g : ι → Module.End K W) (d : ℕ) :
+    Module.End.wordKer (fun i ↦ (f i).prodMap (g i)) d =
+      (Module.End.wordKer f d).prod (Module.End.wordKer g d) := by
+  induction d with
+  | zero => simp
+  | succ d ih =>
+    ext ⟨x, y⟩
+    simp only [Module.End.mem_wordKer_succ, ih, Submodule.mem_prod, LinearMap.prodMap_apply,
+      forall_and]
+
+/-- If all composites of length `d` of the families `f` and `g` vanish, then so do those of the
+family `i ↦ (f i).prodMap (g i)`. -/
+theorem _root_.Module.End.wordKer_prodMap_eq_top {ι : Type*} {f : ι → Module.End K V}
+    {g : ι → Module.End K W} {d : ℕ} (hf : Module.End.wordKer f d = ⊤)
+    (hg : Module.End.wordKer g d = ⊤) :
+    Module.End.wordKer (fun i ↦ (f i).prodMap (g i)) d = ⊤ := by
+  rw [Module.End.wordKer_prodMap, hf, hg, Submodule.prod_top]
 
 end Semiring
 
