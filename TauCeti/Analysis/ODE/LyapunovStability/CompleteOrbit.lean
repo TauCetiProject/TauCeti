@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.ODE.Basic
 public import Mathlib.Topology.EMetricSpace.Lipschitz
+public import TauCeti.Analysis.ODE.InvariantGraph
 public import TauCeti.Analysis.ODE.LyapunovStability.Basic
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import Mathlib.Analysis.ODE.Transform
@@ -26,10 +27,12 @@ solution that stays in `S` starts at `x₀`.
 The set is invariant. A complete integral curve inside `S` lies in `completeOrbitSet f S` at every
 time (`IsIntegralCurve.mem_completeOrbitSet`). More strongly, call a set `T` invariant
 (`TauCeti.IsInvariantSet`) when every solution on an interval of times containing `0` that starts
-in `T` stays in `T`. When `f` is Lipschitz near every point of `S`, solutions are unique and
-`completeOrbitSet f S` is invariant (`TauCeti.isInvariantSet_completeOrbitSet`). For a `C¹` field
-on a Banach space and a compact `S`, an invariant subset of `S` lies in `completeOrbitSet f S`,
-because a solution confined to a compact set exists for all real times
+in `T` stays in `T`. For the graph of a map on a product this is `TauCeti.IsInvariantGraph`
+(`TauCeti.isInvariantGraph_iff_isInvariantSet`). When `f` is Lipschitz near every point of `S`,
+solutions are unique and `completeOrbitSet f S` is invariant
+(`TauCeti.isInvariantSet_completeOrbitSet`). For a `C¹` field on a Banach space and a compact
+`S`, an invariant subset of `S` lies in `completeOrbitSet f S`, because a solution confined to a
+compact set exists for all real times
 (`TauCeti.IsInvariantSet.subset_completeOrbitSet`). So `completeOrbitSet f S` is then the largest
 invariant subset of `S` (`TauCeti.isGreatest_completeOrbitSet`). Compactness is needed there: for
 `f x = x ^ 2` on `ℝ` the whole line is invariant, but every solution other than `0` escapes in
@@ -111,6 +114,20 @@ theorem IsInvariantSet.mapsTo {f : E → E} {T : Set E} (hT : IsInvariantSet f T
     (hJ : J.OrdConnected) (h₀ : 0 ∈ J) {γ : ℝ → E} (hγ : IsIntegralCurveOn γ (fun _ ↦ f) J)
     (hγ₀ : γ 0 ∈ T) : Set.MapsTo γ J T :=
   hT J hJ h₀ γ hγ hγ₀
+
+/-- A graph `y = k x` is invariant under a field `v` on `E × F` in the sense of
+`TauCeti.IsInvariantGraph`, which tests solutions on intervals `[a, b]` with `a ≤ 0 ≤ b`, exactly
+when it is an invariant set: a solution on an interval `J` of times containing `0` stays on the
+graph at each `t ∈ J` because it does so on `[min 0 t, max 0 t] ⊆ J`. -/
+theorem isInvariantGraph_iff_isInvariantSet {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] {v : E × F → E × F} {k : E → F} :
+    IsInvariantGraph v k ↔ IsInvariantSet v {p | p.2 = k p.1} := by
+  rw [isInvariantGraph_def]
+  refine ⟨fun h J hJ h₀ γ hγ hγ₀ t ht ↦ ?_, fun h γ a b ha hb hγ hγ₀ ↦
+    h.mapsTo Set.ordConnected_Icc ⟨ha, hb⟩ hγ hγ₀⟩
+  exact h γ _ _ (min_le_left 0 t) (le_max_left 0 t)
+    (hγ.mono (hJ.out (min_rec' (· ∈ J) h₀ ht) (max_rec' (· ∈ J) h₀ ht))) hγ₀ t
+    ⟨min_le_right 0 t, le_max_right 0 t⟩
 
 /-- **Invariance of the set of complete orbits.** If `f` is Lipschitz near every point of `S`, in
 particular if it is continuously differentiable there, then every solution of `x′ = f x` on an
