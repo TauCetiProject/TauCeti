@@ -20,9 +20,11 @@ For a family of real inner product spaces `E x` over a measure space `B` and sec
 `η X : ∀ x, E x`, this file bounds the integral of the fibre inner product `x ↦ ⟪η x, X x⟫`.
 Against a section `η` of norm at most one almost everywhere, the inner product with a section `X`
 of norm at most one is at most one in absolute value almost everywhere
-(`TauCeti.ae_abs_inner_le_one`). When `X` is moreover supported in a set `W`, the integral is an
-integral over `W` (`TauCeti.setIntegral_inner_eq_integral_of_tsupport_norm_subset`) and is bounded
-by the measure of `W` (`TauCeti.eNorm_integral_inner_le_measure`).
+(`TauCeti.ae_abs_inner_le_one`), and the integral is at most `∫ ‖X‖ dμ` for every section `X`
+(`TauCeti.eNorm_integral_inner_le_lintegral_eNorm`). When `X` has norm at most one and is
+supported in a set `W`, the integral is an integral over `W`
+(`TauCeti.setIntegral_inner_eq_integral_of_tsupport_norm_subset`) and is bounded by the measure of
+`W` (`TauCeti.eNorm_integral_inner_le_measure`).
 
 For a vector bundle with continuous fibre norm, against a measure finite on compact sets and an
 a.e.-strongly measurable section of bounded norm, the fibre inner product with a compactly supported
@@ -45,6 +47,15 @@ theorem ae_abs_inner_le_one (hη : ∀ᵐ x ∂μ, ‖η x‖ ≤ 1) (hX : ∀ x
     ∀ᵐ x ∂μ, |⟪η x, X x⟫| ≤ 1 :=
   hη.mono fun x hx ↦ (abs_real_inner_le_norm _ _).trans
     ((mul_le_mul hx (hX x) (norm_nonneg _) zero_le_one).trans_eq (one_mul 1))
+
+/-- Against a section of norm at most one almost everywhere, the integral of the fibre inner
+product with a section `X` is at most the integral of `‖X‖`. -/
+theorem eNorm_integral_inner_le_lintegral_eNorm (hη : ∀ᵐ x ∂μ, ‖η x‖ ≤ 1) (X : ∀ x, E x) :
+    ‖∫ x, ⟪η x, X x⟫ ∂μ‖ₑ ≤ ∫⁻ x, ‖X x‖ₑ ∂μ := by
+  refine (eNorm_integral_le_lintegral_eNorm _).trans (lintegral_mono_ae (hη.mono fun x hx ↦ ?_))
+  rw [← ofReal_norm, ← ofReal_norm]
+  exact ENNReal.ofReal_le_ofReal ((norm_inner_le_norm _ _).trans
+    (mul_le_of_le_one_left (norm_nonneg _) hx))
 
 variable [TopologicalSpace B]
 

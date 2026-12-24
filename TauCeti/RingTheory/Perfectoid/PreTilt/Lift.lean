@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Perfectoid.FontaineTheta
 public import TauCeti.RingTheory.Perfectoid.PreTilt.Map
 public import TauCeti.RingTheory.WittVector.AdicLift
 
+import TauCeti.Algebra.Algebra.Hom.RingHom
 import TauCeti.RingTheory.Perfectoid.Untilt
 import TauCeti.RingTheory.WittVector.Defs
 import TauCeti.RingTheory.WittVector.Teichmuller.Coeff
@@ -276,11 +277,7 @@ private noncomputable def wittVectorAlgHomEquivOfCharP [CharP k p]
   ((wittVectorHomEquiv p k A).subtypeEquiv
       (q := fun g ↦ g.comp (algebraMap (𝕎 (PreTilt R p)) (𝕎 k)) = algebraMap _ A)
       (fun f ↦ (wittVectorHomEquiv_comp_algebraMap_eq_iff hR hk f).symm) |>.trans
-    { toFun g := ({ g.val with commutes' := RingHom.congr_fun g.property } :
-        𝕎 k →ₐ[𝕎 (PreTilt R p)] A)
-      invFun g := ⟨g, g.comp_algebraMap⟩
-      left_inv _ := rfl
-      right_inv _ := rfl }).trans
+    (AlgHom.equivRingHomSubtype (𝕎 (PreTilt R p)) (𝕎 k) A).symm).trans
     (AlgHom.liftEquiv (𝕎 (PreTilt R p)) R (𝕎 k) A)
 
 /-- `wittVectorAlgHomEquivOfCharP` sends `f` to the map `r ⊗ w ↦ r • θ_A (W(f) w)`. -/
@@ -292,8 +289,8 @@ private theorem wittVectorAlgHomEquivOfCharP_apply_tmul [CharP k p]
     (r : R) (w : 𝕎 k) :
     wittVectorAlgHomEquivOfCharP hR hk f (r ⊗ₜ w) =
       r • fontaineTheta A p (WittVector.map f.val w) := by
-  rw [wittVectorAlgHomEquivOfCharP, Equiv.trans_apply, Equiv.trans_apply, AlgHom.liftEquiv_tmul]
-  -- The middle step only re-bundles `θ_A ∘ W(f)` as a `W(R♭)`-algebra homomorphism.
+  rw [wittVectorAlgHomEquivOfCharP, Equiv.trans_apply, Equiv.trans_apply, AlgHom.liftEquiv_tmul,
+    AlgHom.equivRingHomSubtype_symm_apply, Equiv.subtypeEquiv_apply]
   exact congr(r • $(wittVectorHomEquiv_apply f.val) w)
 
 /-- The inverse of `wittVectorAlgHomEquivOfCharP` sends `g` to the preimage under
@@ -306,8 +303,9 @@ private theorem wittVectorAlgHomEquivOfCharP_symm_apply [CharP k p]
       (((AlgHom.liftEquiv (𝕎 (PreTilt R p)) R (𝕎 k) A).symm g : 𝕎 k →ₐ[𝕎 (PreTilt R p)] A) :
         𝕎 k →+* A) := by
   rw [wittVectorAlgHomEquivOfCharP, Equiv.symm_trans_apply, Equiv.symm_trans_apply,
-    Equiv.subtypeEquiv_symm, Equiv.subtypeEquiv_apply]
-  rfl
+    Equiv.subtypeEquiv_symm, Equiv.subtypeEquiv_apply, Equiv.symm_symm]
+  exact congrArg (wittVectorHomEquiv p k A).symm (AlgHom.coe_equivRingHomSubtype_apply
+    ((AlgHom.liftEquiv (𝕎 (PreTilt R p)) R (𝕎 k) A).symm g))
 
 open Classical in
 variable (p k A R) in
