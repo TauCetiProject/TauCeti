@@ -62,8 +62,12 @@ noncomputable def adicCompletionModuleIso :
       adicCompletion.{u, w} R I ⋙ forget₂ (CommAlgCat.{w} R) (AlgCat.{w} R) ⋙
         forget₂ (AlgCat.{w} R) (ModuleCat.{w} R) :=
   NatIso.ofComponents (fun A ↦ (AdicCompletion.mapAlgebraMapLinearEquiv I A A).toModuleIso)
-    fun f ↦ ModuleCat.hom_ext <| LinearMap.ext fun x ↦
-      AdicCompletion.mapAlgebraMapLinearEquiv_map_algHom I f.hom (x := x)
+    fun f ↦ ModuleCat.hom_ext <| LinearMap.ext fun x ↦ by
+      simp only [Functor.comp_map, ModuleCat.hom_comp, LinearMap.comp_apply, ModuleCat.hom_ofHom,
+        LinearEquiv.toModuleIso_hom, forget₂_algCat_map, AlgCat.forget₂_module_map,
+        AlgCat.hom_ofHom, hom_ofHom, LinearMap.coe_restrictScalars,
+        LinearEquiv.coe_toLinearMap, AlgHom.toLinearMap_apply]
+      exact AdicCompletion.mapAlgebraMapLinearEquiv_map_algHom I f.hom (x := x)
 
 /-- `adicCompletionModuleIso` sends the class of `a` to the class of `a`. -/
 @[simp]
@@ -145,7 +149,9 @@ theorem completedExtendScalarsModuleIso_inv_app_of (A : CommAlgCat.{max v w} R) 
           (s ⊗ₜ[R, algebraMap R S] a)) := by
   rw [← completedExtendScalarsModuleIso_hom_app_of R S I hI, ← ModuleCat.comp_apply,
     Iso.hom_inv_id_app]
-  rfl
+  -- `rw` cannot use `ModuleCat.id_apply` here: the identity is on the composite functor's value at
+  -- `A`, which agrees with the module that the completion class lives in only up to unfolding.
+  exact ModuleCat.id_apply _ _
 
 end CompletedBaseChange
 

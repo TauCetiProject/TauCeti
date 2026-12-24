@@ -70,6 +70,26 @@ private noncomputable abbrev wittVectorTiltModule :
     (AlgCat.{u} (WittVector p (PreTilt R p))) ⋙
     forget₂ (AlgCat.{u} (WittVector p (PreTilt R p))) (ModuleCat.{u} (WittVector p (PreTilt R p)))
 
+variable (p R) in
+/-- The functor `S ↦ W(S♭)` on `p`-adic tests has partitions along `PadicTest.ringFunctor`. -/
+private theorem hasPartitions_wittVectorTilt :
+    HasPartitions (ringFunctor (p := p) (R := R))
+      (wittVectorTiltModule p R ⋙
+        forget₂ (ModuleCat.{u} (WittVector p (PreTilt R p))) AddCommGrpCat) where
+  exists_quotient := (hasPartitions_ringFunctor p R).exists_quotient
+  bijective_prod {A _ _} π₁ π₂ hπ := by
+    -- `W(π)` acts by `WittVector.map (tiltAlgHom π)`, and the forgetful functors keep it.
+    have hmap (x : WittVector p A.TiltRing) :
+        (((CommAlgCat.wittVector p (PreTilt R p)).map (tilt.map π₁)).hom x,
+          ((CommAlgCat.wittVector p (PreTilt R p)).map (tilt.map π₂)).hom x) =
+        (WittVector.map (tiltAlgHom (c := A) π₁).toRingHom x,
+          WittVector.map (tiltAlgHom (c := A) π₂).toRingHom x) :=
+      Prod.ext (CommAlgCat.wittVector_map_hom_apply p (tilt.map π₁) x)
+        (CommAlgCat.wittVector_map_hom_apply p (tilt.map π₂) x)
+    have h := bijective_prod_wittVector_tilt π₁ π₂ hπ
+    rw [← funext hmap] at h
+    exact h
+
 variable (Λ : Type u) [CommRing Λ] [Algebra (WittVector p (PreTilt R p)) Λ]
 
 /-- The period algebra `P_Λ(S♭) = (Λ ⊗_{A_inf} W(S♭))^` of the tilt of a `p`-adic test, as a
@@ -91,28 +111,12 @@ theorem hasPartitions_of_periodCoeff_iso {Ψ : PadicTest p R ⥤ ModuleCat.{u} K
     (e : periodCoeff Λ K ≅ Ψ) :
     HasPartitions (ringFunctor (p := p) (R := R))
       (Ψ ⋙ forget₂ (ModuleCat.{u} K) AddCommGrpCat) := by
-  have hW : HasPartitions (ringFunctor (p := p) (R := R))
-      (wittVectorTiltModule p R ⋙
-        forget₂ (ModuleCat.{u} (WittVector p (PreTilt R p))) AddCommGrpCat) :=
-    { exists_quotient := (hasPartitions_ringFunctor p R).exists_quotient
-      bijective_prod := fun {A _ _} π₁ π₂ hπ ↦ by
-        -- `W(π)` acts by `WittVector.map (tiltAlgHom π)`, and the forgetful functors keep it.
-        have e (x : WittVector p A.TiltRing) :
-            (((CommAlgCat.wittVector p (PreTilt R p)).map (tilt.map π₁)).hom x,
-              ((CommAlgCat.wittVector p (PreTilt R p)).map (tilt.map π₂)).hom x) =
-            (WittVector.map (tiltAlgHom (c := A) π₁).toRingHom x,
-              WittVector.map (tiltAlgHom (c := A) π₂).toRingHom x) :=
-          Prod.ext (CommAlgCat.wittVector_map_hom_apply p (tilt.map π₁) x)
-            (CommAlgCat.wittVector_map_hom_apply p (tilt.map π₂) x)
-        have h := bijective_prod_wittVector_tilt π₁ π₂ hπ
-        rw [← funext e] at h
-        exact h }
   let U := ModuleCat.extendScalars (algebraMap (WittVector p (PreTilt R p)) Λ) ⋙
     ModuleCat.adicCompletion ((Ideal.span {(p : WittVector p (PreTilt R p))}).map
       (algebraMap (WittVector p (PreTilt R p)) Λ)) ⋙
     ModuleCat.extendScalars (algebraMap Λ K)
   -- `U` is additive, so it preserves finite products, in particular binary ones.
-  exact hW.of_moduleCat_comp_iso U <|
+  exact (hasPartitions_wittVectorTilt p R).of_moduleCat_comp_iso U <|
     (Functor.associator _ _ _).symm ≪≫
       Functor.isoWhiskerRight (Functor.isoWhiskerLeft (wittVectorTilt p R)
         (CommAlgCat.completedExtendScalarsModuleIso.{u, u, u} _ Λ _
