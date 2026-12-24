@@ -208,7 +208,8 @@ theorem positiveLoopEvalZero_bijective_of_pointGauge_eq [Algebra ℚ R]
   exact ⟨⟨u'⁻¹ * u, by rw [D.pointGauge_mul, hu, ← hu', D.pointGauge_inv_pointGauge]⟩,
     by simp [hu₀, hu'₀]⟩
 
-/-- **Any two connections on the formal disc are isomorphic**, over a `ℚ`-algebra `R`. -/
+/-- **Any two connections on the formal disc are isomorphic**, over a `ℚ`-algebra `R`. For `k = R`,
+rewriting with `Derivation.restrictScalars_self` gives the statement for `d⁄dX` itself. -/
 theorem isIsomorphic_objEquiv_powerSeries [Algebra ℚ R]
     (A A' : Derivation k H (Bialgebra.CounitAlgebra k H R⟦X⟧)) :
     IsIsomorphic (Derivation.GaugeGroupoid.objEquiv (d⁄dX.restrictScalars k) A)
