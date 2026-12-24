@@ -269,7 +269,9 @@ theorem whiskerLeft_tensorπ_rightModTensorπ_rightModTensorCompIso_inv_app_hom
 
 /-- The comparison for successive relative tensor products satisfies the associativity
 coherence for three bimodules. This is the bicategory pentagon with a right module as
-its first input (Mac Lane, *Categories for the Working Mathematician*, §XII.6, (7)). -/
+its first input (Mac Lane, *Categories for the Working Mathematician*, §XII.6, (7)).
+The proof follows Mathlib's `Bimod.pentagon_bimod`, replacing its coequalizer computations
+with the representative formulas for `rightModTensorCompIso`. -/
 @[reassoc]
 theorem rightModTensorCompIso_hom_pentagon {E : Mon C} (U : Bimod D E) :
     Functor.whiskerRight (rightModTensorCompIso V W).hom (rightModTensor U) ≫
@@ -297,6 +299,10 @@ theorem rightModTensorCompIso_hom_pentagon {E : Mon C} (U : Bimod D E) :
   simp only [comp_whiskerRight, Category.assoc]
   slice_lhs 3 5 =>
     rw [rightModTensorπ_whiskerRight_rightModTensorπ_rightModTensorCompIso_hom_app_hom]
+  -- `tensorπ P Q` lands in `TensorBimod.X P Q`, definitionally equal to
+  -- `(P.tensorBimod Q).X` after unfolding `tensorBimod`. This is why all four affected
+  -- slices below close with `exact` rather than `rw` across the two presentations of
+  -- the same object.
   slice_lhs 2 3 => exact associator_naturality_middle (unmop M.X) (tensorπ V W) U.X
   slice_lhs 5 6 => rw [rightModTensorπ_rightModTensorMap_app_hom]
   slice_lhs 3 5 =>
