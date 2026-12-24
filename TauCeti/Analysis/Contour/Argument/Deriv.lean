@@ -15,7 +15,7 @@ import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 
 If a curve `f : ℝ → ℂ` is differentiable and nonzero at `x`, then every argument `φ` of `f` near `x`
 that is continuous at `x` is differentiable there, with derivative `Im (f'(x) / f(x))`
-(`HasDerivAt.of_eq_norm_mul_cexp`). This is the pointwise counterpart of the integral formula for
+(`HasDerivAt.of_eq_norm_mul_exp`). This is the pointwise counterpart of the integral formula for
 the variation of a continuous argument in `TauCeti.Analysis.Contour.Argument.Variation`.
 -/
 
@@ -27,7 +27,7 @@ open scoped Real
 /-- **The derivative of a continuous argument.** If `f : ℝ → ℂ` is differentiable and nonzero at
 `x`, and `f = |f| e^{iφ}` near `x` with `φ` continuous at `x`, then `φ` is differentiable at `x`
 with derivative `Im (f'(x) / f(x))`. -/
-theorem HasDerivAt.of_eq_norm_mul_cexp {f : ℝ → ℂ} {f' : ℂ} {φ : ℝ → ℝ} {x : ℝ}
+theorem HasDerivAt.of_eq_norm_mul_exp {f : ℝ → ℂ} {f' : ℂ} {φ : ℝ → ℝ} {x : ℝ}
     (hf : HasDerivAt f f' x) (h0 : f x ≠ 0) (hφ : ContinuousAt φ x)
     (h : ∀ᶠ y in 𝓝 x, f y = ‖f y‖ * cexp (I * φ y)) : HasDerivAt φ (f' / f x).im x := by
   -- Near `x`, `φ - φ(x)` is the imaginary part of `log (f / f(x))`.
@@ -41,10 +41,10 @@ theorem HasDerivAt.of_eq_norm_mul_cexp {f : ℝ → ℂ} {f' : ℂ} {φ : ℝ �
   filter_upwards [h, hnear, hf.continuousAt.eventually_ne h0] with y hy hπ hy0
   have hq : f y / f x = (‖f y‖ / ‖f x‖ : ℝ) * cexp ((φ y - φ x : ℝ) * I) := by
     conv_lhs => rw [hy, h.self_of_nhds]
-    have : (‖f x‖ : ℂ) ≠ 0 := by exact_mod_cast norm_ne_zero_iff.2 h0
     push_cast
     rw [mul_div_mul_comm, ← exp_sub]
-    ring_nf
+    congr 2
+    ring
   have hpos : 0 < ‖f y‖ / ‖f x‖ := div_pos (norm_pos_iff.2 hy0) (norm_pos_iff.2 h0)
   rw [hq, log_im, arg_ofReal_mul hpos, arg_exp_mul_I,
     (toIocMod_eq_self Real.two_pi_pos).2 ⟨(abs_lt.1 hπ).1, ?_⟩]
