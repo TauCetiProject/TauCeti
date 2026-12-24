@@ -285,6 +285,24 @@ theorem lipschitzSingularSubcomplex_δ_val {n : ℕ} (i : Fin (n + 2))
     (σ : LipschitzSingularSimplex Y (n + 1)) :
     ((lipschitzSingularSubcomplex Y).toSSet.δ i σ).val = (toSSet.obj (of Y)).δ i σ.val := (rfl)
 
+/-- The boundary of a Lipschitz simplex with coefficient `a` is the alternating sum of its faces
+with coefficient `a`. -/
+theorem lipschitzSingularChainComplex_d_ιChainComplex {n : ℕ}
+    (σ : LipschitzSingularSimplex Y (n + 1)) (a : ℤ) :
+    (lipschitzSingularChainComplex Y).d (n + 1) n
+      ((lipschitzSingularSubcomplex Y).toSSet.ιChainComplex
+        (R := ModuleCat.of ℤ (ULift.{u} ℤ)) σ (ULift.up a)) =
+      ∑ i : Fin (n + 2), (-1 : ℤ) ^ (i : ℕ) •
+        (lipschitzSingularSubcomplex Y).toSSet.ιChainComplex (R := ModuleCat.of ℤ (ULift.{u} ℤ))
+          ((lipschitzSingularSubcomplex Y).toSSet.δ i σ) (ULift.up a) := by
+  have h := congrArg (fun k ↦ k.hom (ULift.up a))
+    ((lipschitzSingularSubcomplex Y).toSSet.ιChainComplex_d
+      (R := ModuleCat.of ℤ (ULift.{u} ℤ)) σ)
+  simp only [ModuleCat.hom_sum, LinearMap.sum_apply, ModuleCat.hom_zsmul] at h
+  -- The remaining difference is the integer action on linear maps, which is pointwise. In `h` it
+  -- comes from `ModuleCat.hom_zsmul`, and `simp` does not rewrite it with `LinearMap.smul_apply`.
+  exact h
+
 /-- The boundary of a Lipschitz one-simplex `σ` with coefficient `a` is
 `a ⟨σ(e₁)⟩ - a ⟨σ(e₀)⟩`, written with the two faces of `σ`. -/
 theorem lipschitzSingularChainComplex_d_ιChainComplex_one (σ : LipschitzSingularSimplex Y 1)
@@ -295,13 +313,8 @@ theorem lipschitzSingularChainComplex_d_ιChainComplex_one (σ : LipschitzSingul
           ((lipschitzSingularSubcomplex Y).toSSet.δ 0 σ) (ULift.up a) -
         (lipschitzSingularSubcomplex Y).toSSet.ιChainComplex (R := ModuleCat.of ℤ (ULift.{u} ℤ))
           ((lipschitzSingularSubcomplex Y).toSSet.δ 1 σ) (ULift.up a) := by
-  let L := (lipschitzSingularSubcomplex Y).toSSet
-  let R := ModuleCat.of ℤ (ULift.{u} ℤ)
-  have hd : L.ιChainComplex σ ≫ (L.chainComplex R).d 1 0 =
-      L.ιChainComplex (L.δ 0 σ) - L.ιChainComplex (L.δ 1 σ) := by
-    rw [SSet.ιChainComplex_d, Fin.sum_univ_two]
-    simp [sub_eq_add_neg]
-  exact congrArg (fun k ↦ (ModuleCat.Hom.hom k) (ULift.up a)) hd
+  rw [lipschitzSingularChainComplex_d_ιChainComplex, Fin.sum_univ_two]
+  simp [sub_eq_add_neg]
 
 /-- Total coefficient of a Lipschitz zero-chain. -/
 def lipschitzZeroChainAugmentation : (lipschitzSingularChainComplex Y).X 0 →ₗ[ℤ] ℤ :=

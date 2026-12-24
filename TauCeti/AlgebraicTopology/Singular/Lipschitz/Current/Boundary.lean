@@ -132,25 +132,9 @@ theorem boundaryCLM_lipschitzSingularChainCurrent
   | zero => simp
   | add a b ha hb => simp only [map_add, ha, hb]
   | single σ a =>
-    let X := (lipschitzSingularSubcomplex M).toSSet
-    let R := ModuleCat.of ℤ (ULift.{u} ℤ)
-    have hd : (lipschitzSingularChainComplex M).d (n + 1) n
-        (X.ιChainComplex (R := R) σ (ULift.up a)) =
-        ∑ i : Fin (n + 2), (-1 : ℤ) ^ (i : ℕ) •
-          X.ιChainComplex (R := R) (X.δ i σ) (ULift.up a) := by
-      have h := ConcreteCategory.congr_hom (X.ιChainComplex_d (R := R) σ) (ULift.up a)
-      rw [ConcreteCategory.comp_apply] at h
-      refine h.trans ?_
-      -- Evaluate the sum of module homomorphisms at the coefficient.
-      change (∑ i : Fin (n + 2),
-        (-1 : ℤ) ^ (i : ℕ) • X.ιChainComplex (R := R) (X.δ i σ)).hom (ULift.up a) = _
-      rw [ModuleCat.hom_sum, LinearMap.sum_apply]
-      -- The scalar action on module homomorphisms is pointwise.
-      simp only [ModuleCat.hom_zsmul]
-      rfl
-    rw [lipschitzSingularChainCoefficients_symm_single, hd, map_sum,
-      lipschitzSingularChainCurrent_ι, map_zsmul, boundaryCLM_lipschitzSimplexCurrent,
-      Finset.smul_sum]
+    rw [lipschitzSingularChainCoefficients_symm_single,
+      lipschitzSingularChainComplex_d_ιChainComplex, map_sum, lipschitzSingularChainCurrent_ι,
+      map_zsmul, boundaryCLM_lipschitzSimplexCurrent, Finset.smul_sum]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     rw [map_zsmul, lipschitzSingularChainCurrent_ι, smul_comm,
       ← Int.cast_smul_eq_zsmul ℝ ((-1 : ℤ) ^ (i : ℕ))]
@@ -188,6 +172,8 @@ def lipschitzSingularChainCurrentChainMap :
     rw [Current.chainComplex_d_apply]
     exact boundaryCLM_lipschitzSingularChainCurrent c
 
+-- This is not a `simp` lemma: `Functor.mapHomologicalComplex_obj_X` and `ModuleCat.forget₂_obj`
+-- rewrite the types in its left-hand side, which is therefore not in `simp` normal form.
 /-- In each degree the chain map to currents is the evaluation of Lipschitz chains. -/
 theorem lipschitzSingularChainCurrentChainMap_f_apply
     (c : (lipschitzSingularChainComplex M).X n) :

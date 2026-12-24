@@ -175,6 +175,13 @@ subdivision with all pieces in preferred charts, and any choice of these charts.
 def lipschitzSimplexCurrent (σ : (lipschitzSingularSubcomplex M).obj (.op ⦋n⦌)) : Current I M n :=
   (exists_eventually_affineChartCurrent_eq (I := I) σ).choose
 
+private theorem eventually_affineChartCurrent_eq_lipschitzSimplexCurrent
+    (σ : (lipschitzSingularSubcomplex M).obj (.op ⦋n⦌)) :
+    ∀ᶠ q in atTop, affineChartCurrent (I := I) σ n
+      ((AffineChain.subdivision _ n)^[q] (AffineChain.simplex n)) =
+        lipschitzSimplexCurrent (I := I) σ :=
+  (exists_eventually_affineChartCurrent_eq (I := I) σ).choose_spec
+
 /-- The current of an affine chain of the parameter simplex `Δᵐ` pushed forward along a Lipschitz
 simplex `σ`: the affine simplex with vertices `v` is sent to the current of `σ` restricted to
 it. -/
@@ -210,6 +217,7 @@ private theorem eventually_affineChartCurrent_eq
     (σ : (lipschitzSingularSubcomplex M).obj (.op ⦋m⦌)) (c : V[n, m] →₀ ℤ) :
     ∀ᶠ q in atTop, affineChartCurrent (I := I) σ n ((AffineChain.subdivision _ n)^[q] c) =
       lipschitzAffineChainCurrent (I := I) σ n c := by
+  -- As a power of a linear map, the iterate is itself linear, so `map_add` and `map_smul` apply.
   simp only [← pow_apply_eq_iterate]
   induction c using Finsupp.induction_linear with
   | zero => simp
@@ -217,15 +225,21 @@ private theorem eventually_affineChartCurrent_eq
     filter_upwards [hc, hd] with q hc hd
     simp only [map_add, hc, hd]
   | single v a =>
-    filter_upwards [(exists_eventually_affineChartCurrent_eq (I := I)
-      (lipschitzSimplexCompAffine σ v)).choose_spec] with q hq
+    filter_upwards [eventually_affineChartCurrent_eq_lipschitzSimplexCurrent (I := I)
+      (lipschitzSimplexCompAffine σ v)] with q hq
     have hmap : Function.Semiconj (AffineChain.map (StdSimplex.affineMapMk (R := ℝ) v) n)
         (AffineChain.subdivision _ n) (AffineChain.subdivision _ n) :=
       fun c ↦ AffineChain.map_subdivision _ c
-    rw [← smul_single_one, map_smul, map_smul, map_smul, lipschitzAffineChainCurrent_single,
-      one_smul, ← AffineChain.map_affineMapMk_simplex v, pow_apply_eq_iterate,
-      ← hmap.iterate_right q (AffineChain.simplex n), affineChartCurrent_map, hq,
-      lipschitzSimplexCurrent]
+    -- The subdivisions of the affine simplex `v` are the images of those of the standard simplex.
+    have hiter : (AffineChain.subdivision _ n)^[q] (single v 1) =
+        AffineChain.map (StdSimplex.affineMapMk (R := ℝ) v) n
+          ((AffineChain.subdivision _ n)^[q] (AffineChain.simplex n)) := by
+      rw [hmap.iterate_right q, AffineChain.map_affineMapMk_simplex]
+    have heval : affineChartCurrent (I := I) σ n ((AffineChain.subdivision _ n)^[q] (single v 1)) =
+        lipschitzSimplexCurrent (I := I) (lipschitzSimplexCompAffine σ v) := by
+      rw [hiter, affineChartCurrent_map, hq]
+    rw [← smul_single_one, map_smul, map_smul, map_smul, pow_apply_eq_iterate, heval,
+      lipschitzAffineChainCurrent_single, one_smul]
 
 /-- **Subdivision invariance.** Barycentric subdivision of an affine chain does not change its
 current. -/

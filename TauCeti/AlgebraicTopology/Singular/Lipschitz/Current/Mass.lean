@@ -136,11 +136,11 @@ of it, the current of the sum has mass zero, and the chain has positive mass. -/
 theorem mass_lipschitzSingularChainCurrent_add_perm_lt
     (σ : (lipschitzSingularSubcomplex M).obj (.op ⦋n⦌)) {τ : Equiv.Perm (Fin (n + 1))}
     (hτ : Equiv.Perm.sign τ = -1) (hσ : lipschitzSimplexVolume σ ≠ 0) :
-    let c := lipschitzSingularChainCoefficients.symm
-      (single σ 1 + single (lipschitzSimplexCompAffine σ (StdSimplex.single ∘ τ)) 1)
-    (lipschitzSingularChainCurrent (I := I) n c).mass < lipschitzSingularChainMass c := by
+    (lipschitzSingularChainCurrent (I := I) n (lipschitzSingularChainCoefficients.symm
+      (single σ 1 + single (lipschitzSimplexCompAffine σ (StdSimplex.single ∘ τ)) 1))).mass <
+    lipschitzSingularChainMass (lipschitzSingularChainCoefficients.symm
+      (single σ 1 + single (lipschitzSimplexCompAffine σ (StdSimplex.single ∘ τ)) 1)) := by
   classical
-  intro c
   rw [lipschitzSingularChainCurrent_add_perm_eq_zero σ hτ, Current.mass_zero,
     lipschitzSingularChainMass_def, LinearEquiv.apply_symm_apply, pos_iff_ne_zero]
   intro h

@@ -20,8 +20,9 @@ overlaps are null for `n`-dimensional Hausdorff measure, the volumes of the piec
 original volume. The formula counts repeated values with their fiber multiplicities and does
 not depend on the orientation signs of the pieces.
 
-The pieces of the barycentric subdivision are of this kind, since distinct pieces meet only in
-points with a vanishing barycentric coordinate. So the volume of a Lipschitz simplex is the sum of
+The pieces of the barycentric subdivision are of this kind, since distinct pieces meet only on
+their own boundary faces: at a common point, one of the last `n` barycentric coordinates with
+respect to the vertices of the piece vanishes. So the volume of a Lipschitz simplex is the sum of
 the volumes of the pieces of its barycentric subdivision.
 -/
 
