@@ -102,9 +102,10 @@ theorem invert_toSemilinearMap_apply (p : R[T;T⁻¹]) :
   rw [RingHom.toSemilinearMap_apply, RingHom.toFun_eq_coe, RingEquiv.toRingHom_eq_coe,
     RingHom.coe_coe, AlgEquiv.coe_toRingEquiv]
 
+/-- Laurent inversion is its own inverse, so it can twist scalars in both directions
+of a semilinear equivalence. -/
 instance : RingHomInvPair (invert (R := R)).toRingEquiv.toRingHom
     (invert (R := R)).toRingEquiv.toRingHom :=
-  -- By `invert_symm`, the inverse of this ring equivalence is definitionally itself.
   RingHomInvPair.of_ringEquiv (invert (R := R)).toRingEquiv
 
 /-- A map of Laurent coefficient algebras maps constant Laurent polynomials coefficientwise. -/

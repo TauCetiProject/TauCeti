@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.Submodule.Relation.Regular.Prod
 public import TauCeti.LinearAlgebra.Submodule.Relation.Regular.Shift
 public import TauCeti.Algebra.Polynomial.Laurent.Basic
 public import Mathlib.LinearAlgebra.GeneralLinearGroup.Basic
+import TauCeti.Algebra.Algebra.Tower
 
 /-!
 # Laurent modules of linear relations
@@ -47,9 +48,10 @@ theorem relRegular_smul_def (p : R[T;T⁻¹]) (x : C.RelRegular) :
     p • x = laurentEval (LinearMap.GeneralLinearGroup.ofLinearEquiv C.relRegularEquiv) p x :=
   (rfl)
 
+/-- Restricting Laurent scalars along `algebraMap` recovers the coefficient-ring action
+on the regular quotient. -/
 instance : IsScalarTower R R[T;T⁻¹] C.RelRegular :=
-  IsScalarTower.of_algebraMap_smul fun r x => by
-    rw [relRegular_smul_def, AlgHom.commutes, Module.algebraMap_end_apply]
+  (laurentEval (LinearMap.GeneralLinearGroup.ofLinearEquiv C.relRegularEquiv)).isScalarTower_compHom
 
 /-- On the regular quotient, multiplication by the variable is the monodromy. -/
 @[simp]
