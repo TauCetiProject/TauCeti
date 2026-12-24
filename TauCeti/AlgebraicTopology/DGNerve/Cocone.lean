@@ -47,9 +47,6 @@ that preserves the last vertex.
 
 ## Main results
 
-* `TauCeti.DGNerve.Simplex.ext_castSucc_last`: a simplex of dimension `n + 1` is determined by its
-  restriction to the first `n + 1` vertices, its last object and its coherences into the last
-  vertex.
 * `TauCeti.DGNerve.Cocone.toSimplex_map`: the simplex of a restricted cocone is the restriction of
   its simplex along `SimplexCategory.joinVertex.map α`.
 * `TauCeti.DGNerve.Cocone.map_id`, `TauCeti.DGNerve.Cocone.map_map`: restriction is functorial.
@@ -163,32 +160,17 @@ private theorem boundary_image_castSucc_last {X : Fin (n + 2) → C} (f : Cohere
     (h₃ : d + #(S.image Fin.castSucc) = 0) :
     boundary R f i.castSucc (Fin.last (n + 1)) (S.image Fin.castSucc) d h₁ h₂ h₃ =
       coconeBoundary (f.comap Fin.strictMono_castSucc) f.lastColumn i S d hS hd := by
-  have hinj := Fin.castSucc_injective (n + 1)
-  have himg (P : Fin (n + 2) → Prop) [DecidablePred P] :
-      {s ∈ S.image Fin.castSucc | P s} = {s ∈ S | P s.castSucc}.image Fin.castSucc :=
-    filter_image
   rw [boundary_def, coconeBoundary_def]
-  symm
-  refine sum_bij (fun t _ ↦ ⟨t.val.castSucc, mem_image_of_mem _ t.property⟩)
-    (fun _ _ ↦ mem_attach _ _)
-    (fun a _ b _ h ↦ Subtype.ext (hinj (congrArg Subtype.val h))) (fun b _ ↦ ?_) fun t _ ↦ ?_
-  · obtain ⟨a, ha, hab⟩ := mem_image.1 b.property
-    exact ⟨⟨a, ha⟩, mem_attach _ _, Subtype.ext hab⟩
-  have hle := himg (t.val.castSucc ≤ ·)
-  have hlt := himg (· < t.val.castSucc)
-  have hgt := himg (t.val.castSucc < ·)
-  simp only [Fin.castSucc_le_castSucc_iff, Fin.castSucc_lt_castSucc_iff] at hle hlt hgt
-  rw [show #{s ∈ S.image Fin.castSucc | t.val.castSucc ≤ s} = #{s ∈ S | t.val ≤ s} by
-    rw [hle, card_image_of_injective _ hinj]]
-  congr 1
-  refine congrArg₂ (· - ·) (Coherences.congr f (image_erase hinj _ _)) ?_
-  congr 1
-  · rw [hlt, hgt, card_image_of_injective _ hinj, card_image_of_injective _ hinj]
-  · rw [Coherences.comap_apply f _ _ _ _ (Fin.castSucc_le_castSucc_iff.2
-      (mem_Ioi.1 (hS t.property)).le)
-      (Fin.strictMono_castSucc.image_subset_Ioo (filter_lt_subset_Ioo_of_subset_Ioi hS))
-      ((add_card_image_eq_zero_iff (Fin.castSucc_injective _)).2 (neg_add_cancel _))]
-    exact Coherences.dgComp_congr f hlt.symm hgt.symm
+  refine sum_attach_image_sign_smul_sub Fin.strictMono_castSucc
+    (fun t ↦ Coherences.congr f (image_erase (Fin.castSucc_injective _) _ _).symm) fun t ↦ ?_
+  rw [Coherences.comap_apply f _ _ _ _ (Fin.castSucc_le_castSucc_iff.2
+    (mem_Ioi.1 (hS t.property)).le)
+    (Fin.strictMono_castSucc.image_subset_Ioo (filter_lt_subset_Ioo_of_subset_Ioi hS))
+    ((add_card_image_eq_zero_iff (Fin.castSucc_injective _)).2 (neg_add_cancel _))]
+  refine Coherences.dgComp_congr f ?_ ?_
+  all_goals
+    rw [filter_image]
+    simp only [Fin.castSucc_lt_castSucc_iff]
 
 /-- Coherences on the first `n + 1` objects of a string together with coherences from them to the
 last object, assembled to coherences on the whole string. -/
@@ -271,36 +253,6 @@ private theorem dgDifferential_snocCoh (i j : Fin (n + 2)) (S : Finset (Fin (n +
     exact hf i j T d hij' hT hd'
 
 end snocCoh
-
-/-- A simplex of dimension `n + 1` is determined by its restriction to the first `n + 1` vertices,
-its last object and its coherences into the last vertex. -/
-theorem Simplex.ext_castSucc_last {y y' : Simplex R C (n + 1)}
-    (h : y.map Fin.castSuccOrderEmb.toOrderHom = y'.map Fin.castSuccOrderEmb.toOrderHom)
-    (hlast : y.obj (Fin.last (n + 1)) = y'.obj (Fin.last (n + 1)))
-    (hcoh : ∀ (i : Fin (n + 1)) S d hij hS hd,
-      y.coh i.castSucc (Fin.last (n + 1)) S d hij hS hd ≍
-        y'.coh i.castSucc (Fin.last (n + 1)) S d hij hS hd) : y = y' := by
-  have hobj : y.obj = y'.obj := by
-    funext i
-    cases i using Fin.lastCases with
-    | last => exact hlast
-    | cast i => exact congrFun (congrArg Simplex.obj h) i
-  refine Simplex.ext hobj fun i j S d hij hS hd ↦ ?_
-  cases j using Fin.lastCases with
-  | last =>
-    cases i using Fin.lastCases with
-    | last =>
-      obtain rfl : S = ∅ := by rwa [Ioo_self, subset_empty] at hS
-      obtain rfl : d = 0 := by simpa using hd
-      rw [y.coh_self, y'.coh_self, hlast]
-    | cast i => exact hcoh i S d hij hS hd
-  | cast j =>
-    obtain ⟨i, T, rfl, rfl, hij', hT⟩ := Fin.exists_image_castSucc_eq_of_subset_Ioo hij hS
-    have hd' : d + #T = 0 := (add_card_image_eq_zero_iff (Fin.castSucc_injective _)).1 hd
-    have key (z : Simplex R C (n + 1)) := z.map_coh_of_strictMono
-      Fin.castSuccOrderEmb.toOrderHom Fin.strictMono_castSucc hij' hT hd' hS
-    exact (heq_of_eq (key y).symm).trans ((congr_arg_heq
-      (fun z : Simplex R C n ↦ z.coh i j T d hij' hT hd') h).trans (heq_of_eq (key y')))
 
 /-! ### Cocones -/
 
@@ -628,11 +580,6 @@ theorem map_cast {x' : Simplex R C n} {Y' : C} (c : Cocone x Y) (hx : x = x') (h
   subst hx hY
   rfl
 
-private theorem image_extendLast (α : Fin (m + 1) →o Fin (n + 1)) (S : Finset (Fin (m + 1))) :
-    (S.image Fin.castSucc).image (extendLast α) = (S.image α).image Fin.castSucc := by
-  rw [image_image, image_image]
-  exact image_congr fun i _ ↦ extendLast_castSucc α i
-
 /-- The condition under which the pullback along the extension of `α` by the last vertex keeps a
 coherence into the last vertex. -/
 private theorem extendLast_condition_iff (α : Fin (m + 1) →o Fin (n + 1)) {i : Fin (m + 1)}
@@ -641,9 +588,9 @@ private theorem extendLast_condition_iff (α : Fin (m + 1) →o Fin (n + 1)) {i 
       (S.image Fin.castSucc).image (extendLast α) ⊆
         Ioo (extendLast α i.castSucc) (extendLast α (Fin.last (m + 1)))) ↔
       #(S.image α) = #S ∧ S.image α ⊆ Ioi (α i) := by
-  have hinj := Fin.castSucc_injective
-  rw [image_extendLast, card_image_of_injective _ (hinj _), card_image_of_injective _ (hinj _),
-    extendLast_castSucc, extendLast_last, Fin.image_castSucc_subset_Ioo_last_iff]
+  rw [Fin.card_image_image_castSucc (extendLast_castSucc α),
+    Fin.image_image_castSucc_subset_Ioo_last_iff (extendLast_castSucc α) (extendLast_last α),
+    card_image_of_injective _ (Fin.castSucc_injective _)]
 
 /-- Where `α` is injective on `S` with image after `α i`, the coherence of the restricted cocone
 from `i` indexed by `S` is the coherence of the images. -/
@@ -657,7 +604,7 @@ theorem map_coh_eq_coh (c : Cocone x Y) (α : Fin (m + 1) →o Fin (n + 1)) {i :
     ((add_card_image_eq_zero_iff (Fin.castSucc_injective _)).2 hd)).trans ?_)
   rw [Simplex.map_coh, Simplex.mapCoh_eq_coh _ _ ((extendLast_condition_iff α).2 h)]
   exact (c.toSimplex.coh_heq (extendLast_castSucc α i) (extendLast_last α)
-    (image_extendLast α S) (h₁' := Fin.le_last _)
+    (image_comm (extendLast_castSucc α)) (h₁' := Fin.le_last _)
     (h₂' := Fin.image_castSucc_subset_Ioo_last_iff.2 h.2)
     (h₃' := (add_card_image_eq_zero_iff (Fin.castSucc_injective _)).2 hd')).trans
       (c.toSimplex_coh_last_heq h.2 hd' _ _ _)
@@ -701,7 +648,8 @@ noncomputable def ofComposableArrows
       (ForgetEnrichment.to (CochainComplex (ModuleCat.{v} R) ℤ) Z) :=
   ofSimplex (Simplex.ofComposableArrows (F.postcomp g))
     ((Simplex.map_ofComposableArrows _ _).trans
-      (congrArg Simplex.ofComposableArrows (F.postcomp_δlast g)))
+      (congrArg Simplex.ofComposableArrows
+        ((F.postcomp g).whiskerLeft_castSuccOrderEmb.trans (F.postcomp_δlast g))))
     (congrArg (ForgetEnrichment.to _) (F.postcomp_obj_last g))
 
 section ofComposableArrows
@@ -755,43 +703,6 @@ theorem lastLeg_ofComposableArrows_val :
   refine (leg_ofComposableArrows_val F g (Fin.last n)).trans (congrArg _ ?_)
   exact (congrArg (· ≫ g) (F.map_id (Fin.last n))).trans (Category.id_comp g)
 
-/-- Reindexing the string `F` followed by `g` along the extension of `α` by the last vertex gives
-the reindexed string followed by the composite of `g` with the morphism from its last object to
-that of `F`. -/
-private theorem postcomp_extendLast (α : Fin (m + 1) →o Fin (n + 1)) :
-    (extendLast α).monotone.functor ⋙ F.postcomp g =
-      ComposableArrows.postcomp (α.monotone.functor ⋙ F)
-        (F.map (homOfLE (Fin.le_last (α (Fin.last m)))) ≫ g) := by
-  have hcongr {a a' b b' : Fin (n + 2)} (ha : a = a') (hb : b = b') (h : a ≤ b) (h' : a' ≤ b') :
-      (F.postcomp g).totalArrow a b h = (F.postcomp g).totalArrow a' b' h' := by
-    subst ha hb
-    rfl
-  refine ComposableArrows.ext_of_totalArrow fun i j hij ↦ ?_
-  refine (ComposableArrows.totalArrow_whiskerLeft (F.postcomp g) _ i j hij).trans ?_
-  cases j using Fin.lastCases with
-  | last =>
-    cases i using Fin.lastCases with
-    | last =>
-      refine (hcongr (extendLast_last α) (extendLast_last α) _ le_rfl).trans ?_
-      rw [ComposableArrows.totalArrow_self, ComposableArrows.totalArrow_self,
-        ComposableArrows.postcomp_obj_last, ComposableArrows.postcomp_obj_last]
-    | cast i =>
-      refine (hcongr (extendLast_castSucc α i) (extendLast_last α) _ (Fin.le_last _)).trans ?_
-      rw [ComposableArrows.totalArrow_postcomp_castSucc_last,
-        ComposableArrows.totalArrow_postcomp_castSucc_last, Functor.comp_map, ← Category.assoc,
-        ← F.map_comp]
-      -- Both sides are now the morphism of `F` from `α i` to the last object followed by `g`, since
-      -- morphisms of the preorder `Fin (n + 1)` are unique.
-      rfl
-  | cast j =>
-    obtain ⟨i, rfl⟩ := Fin.exists_castSucc_eq.2 (hij.trans_lt (Fin.castSucc_lt_last j)).ne
-    have hij' := Fin.castSucc_le_castSucc_iff.1 hij
-    refine (hcongr (extendLast_castSucc α i) (extendLast_castSucc α j) _
-      (Fin.castSucc_le_castSucc_iff.2 (α.monotone hij'))).trans ?_
-    rw [ComposableArrows.totalArrow_postcomp_castSucc F g _ _ (α.monotone hij'),
-      ComposableArrows.totalArrow_postcomp_castSucc _ _ _ _ hij']
-    exact (ComposableArrows.totalArrow_whiskerLeft F α.monotone.functor i j hij').symm
-
 /-- The restriction along `α` of the strict cocone of a string `F` and a morphism `g` to the apex
 is the strict cocone of the restricted string and the composite of `g` with the morphism of `F` from
 the image under `α` of the last vertex to the last object. -/
@@ -802,10 +713,12 @@ theorem map_ofComposableArrows (α : Fin (m + 1) →o Fin (n + 1)) :
           (Simplex.map_ofComposableArrows F α).symm rfl := by
   apply toSimplex_injective
   rw [toSimplex_cast, toSimplex_ofComposableArrows]
+  -- `ComposableArrows.whiskerLeft` is precomposition of functors by definition.
   refine (toSimplex_map _ α).trans ((congrArg (Simplex.map · (extendLast α))
     (toSimplex_ofComposableArrows F g)).trans
       ((Simplex.map_ofComposableArrows _ (extendLast α)).trans
-        (congrArg Simplex.ofComposableArrows (postcomp_extendLast F g α))))
+        (congrArg Simplex.ofComposableArrows (F.whiskerLeft_postcomp g α.monotone.functor
+          (extendLast α).monotone.functor (extendLast_castSucc α) (extendLast_last α)))))
 
 end ofComposableArrows
 

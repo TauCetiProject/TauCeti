@@ -19,6 +19,8 @@ consequences for finsets contained in such intervals.
   `s` lies strictly between `i.castSucc` and the last element exactly when `s` lies above `i`.
 * `Fin.exists_image_castSucc_eq_of_subset_Ioo`: an endpoint `i ≤ j.castSucc` and a finset inside
   `Ioo i j.castSucc` come from `Fin n`.
+* `Fin.card_image_image_castSucc`, `Fin.image_image_castSucc_subset_Ioo_last_iff`: for the extension
+  of a map `Fin m → Fin n` by the last element, the images of finsets of the first `m` elements.
 -/
 
 public section
@@ -31,12 +33,14 @@ variable {n : ℕ}
 
 /-- The image of a finset under `Fin.castSucc` lies strictly between `i.castSucc` and the last
 element exactly when the finset lies above `i`. -/
+@[simp]
 theorem image_castSucc_subset_Ioo_last_iff {i : Fin n} {s : Finset (Fin n)} :
     s.image castSucc ⊆ Ioo i.castSucc (last n) ↔ s ⊆ Ioi i := by
   rw [← finsetImage_castSucc_Ioi, image_subset_image_iff (castSucc_injective n)]
 
 /-- The image of a finset under `Fin.castSuccEmb` lies strictly between `i.castSucc` and the last
 element exactly when the finset lies above `i`. -/
+@[simp]
 theorem map_castSuccEmb_subset_Ioo_last_iff {i : Fin n} {s : Finset (Fin n)} :
     s.map castSuccEmb ⊆ Ioo i.castSucc (last n) ↔ s ⊆ Ioi i := by
   rw [← map_castSuccEmb_Ioi, map_subset_map]
@@ -52,5 +56,25 @@ theorem exists_image_castSucc_eq_of_subset_Ioo {i : Fin (n + 1)} {j : Fin n}
   rw [← finsetImage_castSucc_Ioo] at hs
   obtain ⟨s', hs', rfl⟩ := subset_image_iff.1 hs
   exact ⟨i', s', rfl, rfl, castSucc_le_castSucc_iff.1 hij, hs'⟩
+
+section Extension
+
+variable {m : ℕ} {α : Fin m → Fin n} {α' : Fin (m + 1) → Fin (n + 1)}
+
+/-- If `α'` extends `α` along `Fin.castSucc`, the image under `α'` of a finset of the first `m`
+elements has as many elements as its image under `α`. -/
+theorem card_image_image_castSucc (h : ∀ i, α' i.castSucc = (α i).castSucc) (s : Finset (Fin m)) :
+    #((s.image castSucc).image α') = #(s.image α) := by
+  rw [image_comm h, card_image_of_injective _ (castSucc_injective n)]
+
+/-- If `α'` extends `α` by the last element, the image under `α'` of a finset of the first `m`
+elements lies strictly between the values of `α'` at `i.castSucc` and at the last element exactly
+when the image under `α` lies above `α i`. -/
+theorem image_image_castSucc_subset_Ioo_last_iff (h : ∀ i, α' i.castSucc = (α i).castSucc)
+    (hlast : α' (last m) = last n) {i : Fin m} {s : Finset (Fin m)} :
+    (s.image castSucc).image α' ⊆ Ioo (α' i.castSucc) (α' (last m)) ↔ s.image α ⊆ Ioi (α i) := by
+  rw [image_comm h, h, hlast, image_castSucc_subset_Ioo_last_iff]
+
+end Extension
 
 end Fin
