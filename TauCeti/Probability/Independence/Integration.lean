@@ -596,13 +596,13 @@ theorem norm_integral_fun_prod_comp_le_of_no_singleton_fiber {Ω κ ι β 𝕜 :
 
 /-- A finite sum of members of an independent family belongs to `Lᵖ` exactly when every summand
 does. This includes all exponents below one and infinity, and requires neither symmetry nor
-separability or completeness of the normed additive commutative target, whose σ-algebra need
+separability or completeness of the seminormed additive commutative target, whose σ-algebra need
 only contain the Borel sets. This recovers the individual moment hypotheses of deterministic
 contraction estimates when only the total sum is known to have a finite moment
 (Hytönen–van Neerven–Veraar–Weis, *Analysis in Banach Spaces II*, §6.1). The two-summand case is
 `ProbabilityTheory.IndepFun.memLp_add_iff`. -/
 theorem memLp_sum_iff {Ω ι E : Type*} [MeasurableSpace Ω]
-    [NormedAddCommGroup E] [MeasurableSpace E] [OpensMeasurableSpace E]
+    [SeminormedAddCommGroup E] [MeasurableSpace E] [OpensMeasurableSpace E]
     {μ : Measure Ω} {Z : ι → Ω → E} {p : ℝ≥0∞} (s : Finset ι) (hi : iIndepFun Z μ)
     (hZ : ∀ i ∈ s, AEStronglyMeasurable (Z i) μ) :
     MemLp (fun ω ↦ ∑ i ∈ s, Z i ω) p μ ↔ ∀ i ∈ s, MemLp (Z i) p μ := by
@@ -627,11 +627,11 @@ theorem memLp_sum_iff {Ω ι E : Type*} [MeasurableSpace Ω]
   have hW : iIndepFun W μ := (hi.precomp Subtype.val_injective).comp _ fun _ ↦ hr
   have hsumW : AEStronglyMeasurable (fun ω ↦ ∑ k, W k ω) μ :=
     Finset.aestronglyMeasurable_fun_sum _ fun k _ ↦ (hm k).aestronglyMeasurable
-  have hnorm : (fun ω ↦ ‖∑ k, W k ω‖) =ᵐ[μ] fun ω ↦ ‖∑ i ∈ s, Z i ω‖ := by
+  have hnorm : (fun ω ↦ ‖∑ k, W k ω‖ₑ) =ᵐ[μ] fun ω ↦ ‖∑ i ∈ s, Z i ω‖ₑ := by
     filter_upwards [ae_all_iff.2 heq] with ω hω
-    simp only [← Submodule.norm_coe, Submodule.coe_sum, W, hω]
+    simp only [← ofReal_norm, ← Submodule.norm_coe, Submodule.coe_sum, W, hω]
     rw [Finset.sum_coe_sort s fun i ↦ Z i ω]
-  have hmem := hsum.congr_norm hsumW hnorm.symm
+  have hmem := hsum.congr_eNorm hsumW hnorm.symm
   -- This coordinate is independent of the sum of the remaining coordinates.
   let j : s := ⟨i, hs⟩
   have hind := (hW.indepFun_finsetSum_of_notMem₀ hm
@@ -641,8 +641,9 @@ theorem memLp_sum_iff {Ω ι E : Type*} [MeasurableSpace Ω]
     exact hmem
   have hWj := hind.memLp_left_of_memLp_add (hm j).aestronglyMeasurable
     (Finset.aemeasurable_sum _ fun k _ ↦ hm k).aestronglyMeasurable hadd
-  exact hWj.congr_norm (hZ i hs) ((heq j).mono fun ω hω ↦ by
-    simpa only [Submodule.norm_coe] using congrArg norm hω)
+  exact hWj.congr_eNorm (hZ i hs) ((heq j).mono fun ω hω ↦ by
+    simpa only [← ofReal_norm, Submodule.norm_coe] using
+      congrArg (fun x ↦ ENNReal.ofReal ‖x‖) hω)
 
 end ProbabilityTheory.iIndepFun
 
