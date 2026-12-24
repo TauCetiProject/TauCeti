@@ -284,13 +284,14 @@ theorem comp_ofSections {T' : Scheme.{u}} (g : T' ⟶ T) (s : I → Γ(L.obj, �
 of the trivial line bundle. -/
 def ofCoords (v : I → Γ(T, ⊤)) (hv : ⨆ i, T.basicOpen (v i) = ⊤) :
     T ⟶ projectiveBundle S (QuasicoherentSheaf.free S I).obj :=
-  ofSections f (𝟙_ (InvertibleSheaf T)) v (InvertibleSheaf.iSup_nonvanishingLocus_tensorUnit hv)
+  ofSections f (𝟙_ (InvertibleSheaf T)) v
+    (InvertibleSheaf.iSup_nonvanishingLocus_tensorUnit_eq_top hv)
 
 /-- The point with homogeneous coordinates `v` is the point given by `v` as sections of the
 trivial line bundle. -/
 theorem ofCoords_def (v : I → Γ(T, ⊤)) (hv : ⨆ i, T.basicOpen (v i) = ⊤) :
     ofCoords f v hv = ofSections f (𝟙_ (InvertibleSheaf T)) v
-      (InvertibleSheaf.iSup_nonvanishingLocus_tensorUnit hv) :=
+      (InvertibleSheaf.iSup_nonvanishingLocus_tensorUnit_eq_top hv) :=
   (rfl)
 
 /-- The point with homogeneous coordinates `v` lies over `f`. -/
@@ -308,8 +309,8 @@ theorem ofCoords_eq_ofCoords_iff (v w : I → Γ(T, ⊤)) (hv : ⨆ i, T.basicOp
   let M := (𝟙_ (InvertibleSheaf T)).obj
   have h : ofCoords f v hv = ofCoords f w hw ↔ ∃ e : M ≅ M, ∀ i, e.hom.app ⊤ (v i) = w i :=
     ofSections_eq_ofSections_iff f (𝟙_ (InvertibleSheaf T)) (L' := 𝟙_ (InvertibleSheaf T)) v
-      (InvertibleSheaf.iSup_nonvanishingLocus_tensorUnit hv) w
-      (InvertibleSheaf.iSup_nonvanishingLocus_tensorUnit hw)
+      (InvertibleSheaf.iSup_nonvanishingLocus_tensorUnit_eq_top hv) w
+      (InvertibleSheaf.iSup_nonvanishingLocus_tensorUnit_eq_top hw)
   refine h.trans ?_
   constructor
   · rintro ⟨e, he⟩
@@ -336,13 +337,14 @@ theorem comp_ofCoords {T' : Scheme.{u}} (g : T' ⟶ T) (v : I → Γ(T, ⊤))
     (hv : ⨆ i, T.basicOpen (v i) = ⊤) :
     g ≫ ofCoords f v hv = ofCoords (g ≫ f) (fun i ↦ g.appTop (v i))
       (by simpa only [Scheme.Hom.preimage_basicOpen_top] using g.iSup_preimage_eq_top hv) := by
-  have hv' := InvertibleSheaf.iSup_nonvanishingLocus_tensorUnit hv
+  have hv' := InvertibleSheaf.iSup_nonvanishingLocus_tensorUnit_eq_top hv
   have hgv : ⨆ i, T'.basicOpen (g.appTop (v i)) = ⊤ := by
     simpa only [Scheme.Hom.preimage_basicOpen_top] using g.iSup_preimage_eq_top hv
   refine (comp_ofSections f (𝟙_ (InvertibleSheaf T)) g v hv').trans
     ((ofSections_eq_ofSections_iff (g ≫ f)
       ((InvertibleSheaf.pullback g).obj (𝟙_ (InvertibleSheaf T))) (L' := 𝟙_ (InvertibleSheaf T'))
-      _ _ (fun i ↦ g.appTop (v i)) (InvertibleSheaf.iSup_nonvanishingLocus_tensorUnit hgv)).2
+      _ _ (fun i ↦ g.appTop (v i))
+      (InvertibleSheaf.iSup_nonvanishingLocus_tensorUnit_eq_top hgv)).2
         ⟨Scheme.Modules.pullbackObjUnitIso g, fun i ↦ ?_⟩)
   exact (congrArg ((Scheme.Modules.pullbackObjUnitIso g).hom.app ⊤)
     (g.pullbackSectionsLE_top _ _)).trans (g.pullbackObjUnitIso_hom_app_pullbackSections ⊤ (v i))

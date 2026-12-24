@@ -72,12 +72,19 @@ end IsProjective
 
 namespace ProjectiveBundles.projectiveBundle
 
--- Instance search does not find the instance for `projection S F` above here, as the
--- quasi-coherence of `𝒪_S^I` is the field of `QuasicoherentSheaf.free S I`.
+/-- The projective bundle of the underlying module of a finite-type quasi-coherent sheaf is
+projective over `S`. -/
+instance isProjective_projection_obj (F : QuasicoherentSheaf S) [F.obj.IsFiniteType] :
+    IsProjective (projection S F.obj) :=
+  ⟨⟨F, inferInstance, 𝟙 _, inferInstance, Category.id_comp _⟩⟩
+
+-- Instance search finds neither instance above for `𝒪_S^I`: the module
+-- `(QuasicoherentSheaf.free S I).obj` unfolds to `SheafOfModules.free I`, which does not unify
+-- with `QuasicoherentSheaf.obj ?F`, nor with `?F : S.Modules` under the instance transparency.
 /-- Projective space `P(𝒪_S^I)` over `S` is projective over `S`. -/
 instance isProjective_projection_free (I : Type u) [Finite I] :
     IsProjective (projection S (QuasicoherentSheaf.free S I).obj) :=
-  ⟨⟨QuasicoherentSheaf.free S I, inferInstance, 𝟙 _, inferInstance, Category.id_comp _⟩⟩
+  isProjective_projection_obj (QuasicoherentSheaf.free S I)
 
 end ProjectiveBundles.projectiveBundle
 

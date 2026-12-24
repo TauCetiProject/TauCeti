@@ -39,18 +39,11 @@ variable {T : Type*} [Category* T] (P : MorphismProperty T) {X : T}
 /-- The cone point of a limit binary fan in `Over X` has its structure morphism in every property,
 stable under base change and under composition with morphisms into `X`, that both factors have: it
 is the base change of `Y ⟶ X` along `Z ⟶ X` followed by `Z ⟶ X`. -/
-theorem MorphismProperty.pt_hom_mem_of_isLimit_binaryFan_of_comp [P.IsStableUnderBaseChange]
+theorem MorphismProperty.pt_hom_mem_of_isLimit_binaryFan [P.IsStableUnderBaseChange]
     (hcomp : ∀ {A B : T} (f : A ⟶ B) (g : B ⟶ X), P f → P g → P (f ≫ g)) {Y Z : Over X}
     {c : BinaryFan Y Z} (hc : IsLimit c) (hY : P Y.hom) (hZ : P Z.hom) : P c.pt.hom := by
   have h := hcomp _ _ (P.of_isPullback (Over.isPullback_of_binaryFan_isLimit c hc) hY) hZ
   rwa [CategoryTheory.Over.w] at h
-
-/-- The cone point of a limit binary fan in `Over X` has its structure morphism in every property,
-stable under composition and base change, that both factors have. -/
-theorem MorphismProperty.pt_hom_mem_of_isLimit_binaryFan [P.IsStableUnderComposition]
-    [P.IsStableUnderBaseChange] {Y Z : Over X} {c : BinaryFan Y Z} (hc : IsLimit c)
-    (hY : P Y.hom) (hZ : P Z.hom) : P c.pt.hom :=
-  P.pt_hom_mem_of_isLimit_binaryFan_of_comp (fun f g ↦ P.comp_mem f g) hc hY hZ
 
 /-- If `P` is stable under base change and under composition with morphisms into `X`, then the
 objects of `Over X` whose structure morphism has `P` are closed under binary products. -/
@@ -62,7 +55,7 @@ theorem Over.isClosedUnderBinaryProducts_of_comp [P.IsStableUnderBaseChange]
   rintro _ ⟨F, hF⟩
   have : HasLimit (pair (F.obj ⟨.left⟩) (F.obj ⟨.right⟩)) := hasLimit_of_iso (diagramIsoPair F)
   exact (P.overObj (X := X)).prop_of_iso (HasLimit.isoOfNatIso (diagramIsoPair F)).symm
-    (P.pt_hom_mem_of_isLimit_binaryFan_of_comp hcomp (limit.isLimit _) (hF _) (hF _))
+    (P.pt_hom_mem_of_isLimit_binaryFan hcomp (limit.isLimit _) (hF _) (hF _))
 
 /-- The objects of `Over X` whose structure morphism has `P` are closed under binary products. -/
 instance Over.closedUnderLimitsOfShape_discrete_walkingPair [P.IsStableUnderComposition]

@@ -279,7 +279,7 @@ theorem isGloballyGenerated_iff_nonempty_generatingSections {L : InvertibleSheaf
   simp only [AddCommGrpCat.hom_zero, zero_apply]
 
 /-- Functions without common zero, as sections of the trivial line bundle, have no common zero. -/
-theorem iSup_nonvanishingLocus_tensorUnit {ι : Sort*} {v : ι → Γ(X, ⊤)}
+theorem iSup_nonvanishingLocus_tensorUnit_eq_top {ι : Sort*} {v : ι → Γ(X, ⊤)}
     (hv : ⨆ i, X.basicOpen (v i) = ⊤) :
     ⨆ i, (𝟙_ (InvertibleSheaf X)).obj.nonvanishingLocus (v i) = ⊤ :=
   (iSup_congr fun i ↦ Scheme.Modules.nonvanishingLocus_unit (v i)).trans hv
