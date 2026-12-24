@@ -17,6 +17,7 @@ import TauCeti.AlgebraicGeometry.Birational.RationalMap.ValuationRing
 import TauCeti.AlgebraicGeometry.Scheme.DiscreteValuationStalk
 import TauCeti.AlgebraicGeometry.Scheme.Regular.Scheme
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Factorial
+import TauCeti.AlgebraicGeometry.Pullback.Carrier
 import TauCeti.RingTheory.RegularLocalRing.UniqueFactorization
 
 /-!
@@ -108,12 +109,6 @@ private abbrev divSnd :
   Over.homMk ((pullback.snd sX sX).resLE f.domain (divDomain sX f) inf_le_right ≫ f.hom) <| by
     simp [f.over sX G.hom, Scheme.Hom.resLE_comp_ι_assoc, pullback.condition]
 
-private lemma fst_diagonal_apply (x : X) : pullback.fst sX sX (pullback.diagonal sX x) = x := by
-  rw [← Scheme.Hom.comp_apply, pullback.diagonal_fst]; rfl
-
-private lemma snd_diagonal_apply (x : X) : pullback.snd sX sX (pullback.diagonal sX x) = x := by
-  rw [← Scheme.Hom.comp_apply, pullback.diagonal_snd]; rfl
-
 /-- The difference `(x, y) ↦ f(x) f(y)⁻¹` on `f.domain ×_K f.domain`, over `Spec K`. -/
 private abbrev divOver :
     Over.mk ((divDomain sX f).ι ≫ pullback.fst sX sX ≫ sX) ⟶ G :=
@@ -122,7 +117,7 @@ private abbrev divOver :
 omit [GrpObj G] [f.IsOver sX G.hom] in
 private lemma diagonal_mem_divDomain {x : X} (hx : x ∈ f.domain) :
     pullback.diagonal sX x ∈ divDomain sX f :=
-  ⟨by simpa [fst_diagonal_apply] using hx, by simpa [snd_diagonal_apply] using hx⟩
+  ⟨by simpa using hx, by simpa using hx⟩
 
 /-- The difference partial map `(x, y) ↦ f(x) f(y)⁻¹` on `X ×_K X`. -/
 private def divPartialMap [IrreducibleSpace ↥(pullback sX sX)] :
@@ -175,12 +170,6 @@ private lemma diagonalRes_divOver_left :
   have := congrArg CommaMorphism.left h1
   simpa [Δ, Hom.one_def] using this
 
-private lemma divPartialMap_hom [IrreducibleSpace ↥(pullback sX sX)] :
-    (divPartialMap sX f).hom = (divOver sX f).left := rfl
-
-private lemma divPartialMap_domain [IrreducibleSpace ↥(pullback sX sX)] :
-    (divPartialMap sX f).domain = divDomain sX f := rfl
-
 /-- The difference map sends every diagonal point `(u, u)` to the unit of `G`, the image of the
 point of `Spec K` under the unit section. -/
 private lemma divPartialMap_hom_diagonalRes [IrreducibleSpace ↥(pullback sX sX)]
@@ -188,34 +177,9 @@ private lemma divPartialMap_hom_diagonalRes [IrreducibleSpace ↥(pullback sX sX
     (divPartialMap sX f).hom (diagonalRes sX f u) = (η[G]).left (sX x) := by
   have h : (diagonalRes sX f ≫ (divOver sX f).left) u = (f.domain.ι ≫ sX ≫ (η[G]).left) u := by
     rw [diagonalRes_divOver_left]
+  -- The goal is about `(divPartialMap sX f).hom`, which is `(divOver sX f).left` by definition.
   rwa [Scheme.Hom.comp_apply, Scheme.Hom.comp_apply, Scheme.Hom.comp_apply,
     Subsingleton.elim (sX _) (sX x)] at h
-
-section Corestrict
-
-variable {P Y : Scheme.{u}} [IrreducibleSpace P] (Φ : P.PartialMap Y) (W : Y.Opens)
-
-/-- The corestriction of a partial map `Φ` to an open `W` of the target, defined on the inverse
-image of `W`; the point `p` witnesses that this inverse image is nonempty. -/
-private def corestrict {p : Φ.domain.toScheme} (hp : Φ.hom p ∈ W) : P.PartialMap W where
-  domain := Φ.domain.ι ''ᵁ (Φ.hom ⁻¹ᵁ W)
-  dense_domain := (Φ.domain.ι ''ᵁ (Φ.hom ⁻¹ᵁ W)).isOpen.dense
-    ⟨Φ.domain.ι p, Φ.domain.ι.apply_mem_image_iff.mpr hp⟩
-  hom := (Φ.domain.ι.isoImage _).inv ≫ Φ.hom ∣_ W
-
-private lemma mem_corestrict_domain {p : Φ.domain.toScheme} (hp : Φ.hom p ∈ W)
-    {q : Φ.domain.toScheme} (hq : Φ.hom q ∈ W) : Φ.domain.ι q ∈ (corestrict Φ W hp).domain :=
-  Φ.domain.ι.apply_mem_image_iff.mpr hq
-
-private lemma toRationalMap_corestrict_compHom {p : Φ.domain.toScheme} (hp : Φ.hom p ∈ W) :
-    (corestrict Φ W hp).toRationalMap.compHom W.ι = Φ.toRationalMap := by
-  rw [← RationalMap.compHom_toRationalMap, toRationalMap_eq_iff]
-  refine ⟨(corestrict Φ W hp).domain, (corestrict Φ W hp).dense_domain, le_rfl,
-    Scheme.Opens.ι_image_le _ _, ?_⟩
-  change P.homOfLE le_rfl ≫ ((Φ.domain.ι.isoImage _).inv ≫ Φ.hom ∣_ W) ≫ W.ι =
-    P.homOfLE _ ≫ Φ.hom
-  rw [Scheme.homOfLE_rfl, Category.id_comp, Category.assoc, morphismRestrict_ι,
-    Scheme.Opens.isoImage_ι_inv_ι_assoc]
 
 /-- The corestriction of the difference map to an open `W` of `G` is defined at every diagonal
 point `(u, u)` that the difference map sends into `W`. -/
@@ -226,9 +190,7 @@ private lemma diagonal_mem_corestrict_domain [IrreducibleSpace ↥(pullback sX s
   have h : (diagonalRes sX f ≫ (divDomain sX f).ι) u = (f.domain.ι ≫ pullback.diagonal sX) u := by
     rw [diagonalRes_ι]
   rw [Scheme.Hom.comp_apply, Scheme.Hom.comp_apply] at h
-  exact h ▸ mem_corestrict_domain _ W hp hu
-
-end Corestrict
+  exact h ▸ (mem_corestrict_domain_iff _ W hp).mpr hu
 
 section Descent
 
@@ -239,13 +201,20 @@ variable [IsReduced (pullback sX sX)] [IrreducibleSpace ↥(pullback sX sX)]
 private abbrev descDomain : (pullback sX sX).Opens :=
   g.domain ⊓ pullback.snd sX sX ⁻¹ᵁ f.domain
 
+/-- The morphism `(x, y) ↦ g(x, y)` on `dom g ∩ pr₂⁻¹(dom f)`, over `Spec K`. -/
+private abbrev descFst : Over.mk ((descDomain sX f g).ι ≫ pullback.fst sX sX ≫ sX) ⟶ G :=
+  Over.homMk ((pullback sX sX).homOfLE inf_le_left ≫ g.hom)
+    (by simp [g.over (pullback.fst sX sX ≫ sX) G.hom])
+
+/-- The morphism `(x, y) ↦ f(y)` on `dom g ∩ pr₂⁻¹(dom f)`, over `Spec K`. -/
+private abbrev descSnd : Over.mk ((descDomain sX f g).ι ≫ pullback.fst sX sX ≫ sX) ⟶ G :=
+  Over.homMk ((pullback.snd sX sX).resLE f.domain (descDomain sX f g) inf_le_right ≫ f.hom)
+    (by simp [f.over sX G.hom, Scheme.Hom.resLE_comp_ι_assoc, pullback.condition])
+
 /-- The morphism `(x, y) ↦ g(x, y) f(y)` on `dom g ∩ pr₂⁻¹(dom f)`. When `g` is the difference
 map of `f`, this is `(x, y) ↦ f(x)` wherever both sides are defined. -/
 private abbrev descHom : Over.mk ((descDomain sX f g).ι ≫ pullback.fst sX sX ≫ sX) ⟶ G :=
-  Over.homMk ((pullback sX sX).homOfLE inf_le_left ≫ g.hom)
-      (by simp [g.over (pullback.fst sX sX ≫ sX) G.hom]) *
-    Over.homMk ((pullback.snd sX sX).resLE f.domain (descDomain sX f g) inf_le_right ≫ f.hom)
-      (by simp [f.over sX G.hom, Scheme.Hom.resLE_comp_ι_assoc, pullback.condition])
+  descFst sX f g * descSnd sX f g
 
 /-- If `g` agrees with the difference map of `f`, then `(x, y) ↦ g(x, y) f(y)` is `f(x)` at every
 point where `f(x)` is defined. -/
@@ -281,22 +250,22 @@ private lemma comp_descHom_left (hg : g.equiv (divPartialMap sX f)) {Z : Scheme.
     congr 1
     rw [← cancel_mono f.domain.ι]
     simp [Scheme.Hom.resLE_comp_ι, reassoc_of% hh', hv]
-  have h₂ : H' ≫ divSnd sX f = H ≫ Over.homMk
-      ((pullback.snd sX sX).resLE f.domain (descDomain sX f g) inf_le_right ≫ f.hom)
-      (by simp [f.over sX G.hom, Scheme.Hom.resLE_comp_ι_assoc, pullback.condition]) := by
+  have h₂ : H' ≫ divSnd sX f = H ≫ descSnd sX f g := by
     ext1
     simp only [H', H, Over.comp_left, Over.homMk_left, ← Category.assoc]
     congr 1
     rw [← cancel_mono f.domain.ι]
     simp [Scheme.Hom.resLE_comp_ι, reassoc_of% hh']
-  have h₃ : H ≫ Over.homMk ((pullback sX sX).homOfLE inf_le_left ≫ g.hom)
-      (by simp [g.over (pullback.fst sX sX ≫ sX) G.hom]) = H' ≫ divOver sX f := by
+  have h₃ : H ≫ descFst sX f g = H' ≫ divOver sX f := by
     ext1
     have : h ≫ (pullback sX sX).homOfLE (inf_le_left : descDomain sX f g ≤ g.domain) =
         h' ≫ (pullback sX sX).homOfLE inf_le_left := by
       rw [← cancel_mono g.domain.ι]
       simp [hh']
     simp only [H', H, Over.comp_left, Over.homMk_left, Category.assoc, reassoc_of% this]
+    -- `hgΦ` compares `g` with `(divPartialMap sX f).hom` on
+    -- `g.domain ⊓ (divPartialMap sX f).domain`; by definition of `divPartialMap`, these are
+    -- `(divOver sX f).left` and `g.domain ⊓ divDomain sX f`.
     exact congrArg (h' ≫ ·) hgΦ
   have key : H ≫ descHom sX f g = A := by
     rw [MonObj.comp_mul, h₃, divOver, GrpObj.comp_div, h₁, h₂, div_mul_cancel]
@@ -309,29 +278,22 @@ private def descImage : X.Opens :=
   ⟨Set.range ((descDomain sX f g).ι ≫ pullback.fst sX sX),
     ((descDomain sX f g).ι ≫ pullback.fst sX sX).isOpenMap.isOpen_range⟩
 
-omit [GrpObj G] [f.IsOver sX G.hom] [IsReduced (pullback sX sX)]
-  [IrreducibleSpace ↥(pullback sX sX)] [g.IsOver (pullback.fst sX sX ≫ sX) G.hom] [Smooth sX] in
-private lemma top_le_preimage_descImage :
-    ⊤ ≤ ((descDomain sX f g).ι ≫ pullback.fst sX sX) ⁻¹ᵁ descImage sX f g :=
-  fun d _ ↦ ⟨d, rfl⟩
-
 /-- The first projection `dom g ∩ pr₂⁻¹(dom f) ⟶ descImage`, a smooth surjection. -/
 private def descMap : (descDomain sX f g).toScheme ⟶ (descImage sX f g).toScheme :=
-  (descDomain sX f g).toScheme.topIso.inv ≫
-    ((descDomain sX f g).ι ≫ pullback.fst sX sX).resLE (descImage sX f g) ⊤
-      (top_le_preimage_descImage sX f g)
+  IsOpenImmersion.lift (descImage sX f g).ι ((descDomain sX f g).ι ≫ pullback.fst sX sX)
+    (Scheme.Opens.range_ι (descImage sX f g)).ge
 
 omit [GrpObj G] [f.IsOver sX G.hom] [IsReduced (pullback sX sX)]
   [IrreducibleSpace ↥(pullback sX sX)] [g.IsOver (pullback.fst sX sX ≫ sX) G.hom] [Smooth sX] in
 @[reassoc]
 private lemma descMap_ι :
-    descMap sX f g ≫ (descImage sX f g).ι = (descDomain sX f g).ι ≫ pullback.fst sX sX := by
-  rw [descMap, Category.assoc, Scheme.Hom.resLE_comp_ι, ← Category.assoc, ← Scheme.topIso_hom,
-    Iso.inv_hom_id, Category.id_comp]
+    descMap sX f g ≫ (descImage sX f g).ι = (descDomain sX f g).ι ≫ pullback.fst sX sX :=
+  IsOpenImmersion.lift_fac (descImage sX f g).ι _ _
 
-private instance : Smooth (descMap sX f g) := by
-  rw [descMap]
-  infer_instance
+private instance : Smooth (descMap sX f g) :=
+  -- Instance search does not find this `HasOfPostcompProperty` instance, so it is named.
+  (instHasOfPostcompPropertySchemeIsOpenImmersionOfIsStableUnderBaseChange @Smooth).of_postcomp
+    _ (descImage sX f g).ι inferInstance (by rw [descMap_ι]; infer_instance)
 
 private instance : Surjective (descMap sX f g) := by
   refine ⟨fun y ↦ ?_⟩
@@ -380,7 +342,7 @@ private lemma mem_descImage {x : X} (hx : pullback.diagonal sX x ∈ g.domain) :
   obtain ⟨p, hp₁, hp₂⟩ :=
     Scheme.Pullback.exists_preimage_pullback x y (Subsingleton.elim (sX x) (sX y))
   obtain ⟨d, hd, hdg, hdf⟩ := hirr.2 g.domain (pullback.snd sX sX ⁻¹ᵁ f.domain) g.domain.isOpen
-    (pullback.snd sX sX ⁻¹ᵁ f.domain).isOpen ⟨_, fst_diagonal_apply sX x, hx⟩
+    (pullback.snd sX sX ⁻¹ᵁ f.domain).isOpen ⟨_, Scheme.Pullback.fst_diagonal_apply sX x, hx⟩
     ⟨p, hp₁, by rwa [SetLike.mem_coe, Scheme.Hom.mem_preimage, hp₂]⟩
   exact ⟨⟨d, hdg, hdf⟩, hd⟩
 
@@ -502,11 +464,8 @@ theorem RationalMap.domain_eq_top_of_grpObj [UniversallyClosed G.hom] [LocallyOf
   have : IsIntegral X := isIntegral_of_irreducibleSpace_of_isReduced X
   -- By the valuative criterion, `f` is defined at the codimension-one points of `X`, whose local
   -- rings are discrete valuation rings.
-  refine domain_eq_top_of_forall_codimensionOnePoint_of_grpObj sX f fun y ↦ ?_
-  obtain ⟨g, hy, -, hg⟩ := exists_partialMap_of_valuationRing sX G.hom _
-    (f.fromFunctionField_comp_over sX G.hom) (y : X)
-  exact RationalMap.mem_domain.mpr ⟨g, hy, RationalMap.eq_of_fromFunctionField_eq _ _ <| by
-    rw [fromFunctionField_toRationalMap, hg]⟩
+  exact domain_eq_top_of_forall_codimensionOnePoint_of_grpObj sX f fun y ↦
+    f.domainOver_le_domain sX G.hom (f.mem_domainOver_of_valuationRing (y : X))
 
 end Weil
 

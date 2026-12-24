@@ -15,7 +15,8 @@ General facts about Mathlib's partial and rational maps from an irreducible sche
 the generic point of `X`: the domain of a partial map is nonempty and contains the generic point,
 the morphism `Spec K(X) ⟶ Y` of a rational map commutes with postcomposition by a morphism, and
 for an `S`-rational map it is a morphism over `S`. The rational map of a morphism is defined
-everywhere.
+everywhere. A partial map that meets an open `W` of the target corestricts to a partial map into
+`W`, defined on the inverse image of `W`.
 
 For a reduced source and a separated target, a partial map representing a rational map agrees on
 its domain with the canonical representative `RationalMap.toPartialMap` on the domain of
@@ -26,6 +27,9 @@ definition, and a rational map defined everywhere is the rational map of a morph
 
 * `AlgebraicGeometry.Scheme.RationalMap.toHom`: a rational map from a reduced scheme to a separated
   scheme that is defined everywhere, as a morphism.
+* `AlgebraicGeometry.Scheme.PartialMap.corestrict`: the corestriction of a partial map from an
+  irreducible scheme to an open of the target that it meets, defined on the inverse image of that
+  open.
 
 ## Main results
 
@@ -44,6 +48,10 @@ definition, and a rational map defined everywhere is the rational map of a morph
   `AlgebraicGeometry.Scheme.RationalMap.representative_hom_eq`: for a reduced source and a
   separated target, any partial map representing a rational map, in particular its
   representative, is the restriction of `toPartialMap` on the domain of definition.
+* `AlgebraicGeometry.Scheme.PartialMap.corestrict_hom_ι` and
+  `AlgebraicGeometry.Scheme.PartialMap.toRationalMap_corestrict_compHom`: followed by the
+  inclusion of the open, the corestriction is the restriction of the partial map, and has the
+  same rational map.
 * `AlgebraicGeometry.Scheme.RationalMap.toRationalMap_toHom` and
   `AlgebraicGeometry.Scheme.Hom.toHom_toRationalMap`: `toHom` represents the rational map, and
   recovers a morphism from its rational map.
@@ -124,6 +132,59 @@ theorem RationalMap.representative_hom_eq [IsReduced X] [Y.IsSeparated] (f : X �
     f.representative.hom = X.homOfLE (f.representative_domain_le_domain.trans_eq
       f.toPartialMap_domain.symm) ≫ f.toPartialMap.hom :=
   f.representative.hom_eq_homOfLE_comp_toPartialMap f.toRationalMap_representative _
+
+/-! ### Corestriction to an open of the target -/
+
+section Corestrict
+
+variable [IrreducibleSpace X] (f : X.PartialMap Y) (W : Y.Opens)
+
+/-- The corestriction of a partial map `f` from an irreducible scheme to an open `W` of the
+target, defined on the inverse image of `W`; the point `p` witnesses that this inverse image is
+nonempty, hence dense. -/
+noncomputable def PartialMap.corestrict {p : f.domain.toScheme} (hp : f.hom p ∈ W) :
+    X.PartialMap W where
+  domain := f.domain.ι ''ᵁ (f.hom ⁻¹ᵁ W)
+  dense_domain := (f.domain.ι ''ᵁ (f.hom ⁻¹ᵁ W)).isOpen.dense
+    ⟨f.domain.ι p, f.domain.ι.apply_mem_image_iff.mpr hp⟩
+  hom := (f.domain.ι.isoImage _).inv ≫ f.hom ∣_ W
+
+/-- The corestriction of `f` to `W` is defined on the inverse image of `W` under `f`. -/
+theorem PartialMap.corestrict_domain {p : f.domain.toScheme} (hp : f.hom p ∈ W) :
+    (f.corestrict W hp).domain = f.domain.ι ''ᵁ (f.hom ⁻¹ᵁ W) := (rfl)
+
+/-- A point of the domain of `f` lies in the domain of the corestriction of `f` to `W` exactly
+when `f` sends it into `W`. -/
+@[simp]
+theorem PartialMap.mem_corestrict_domain_iff {p : f.domain.toScheme} (hp : f.hom p ∈ W)
+    {q : f.domain.toScheme} : f.domain.ι q ∈ (f.corestrict W hp).domain ↔ f.hom q ∈ W := by
+  rw [corestrict_domain]
+  exact f.domain.ι.apply_mem_image_iff
+
+/-- The domain of the corestriction of `f` to `W` lies in the domain of `f`. -/
+theorem PartialMap.corestrict_domain_le {p : f.domain.toScheme} (hp : f.hom p ∈ W) :
+    (f.corestrict W hp).domain ≤ f.domain := by
+  rw [corestrict_domain]
+  exact Scheme.Opens.ι_image_le _ _
+
+/-- The corestriction of `f` to `W`, followed by the inclusion of `W`, is the restriction of
+`f`. -/
+@[reassoc]
+theorem PartialMap.corestrict_hom_ι {p : f.domain.toScheme} (hp : f.hom p ∈ W) :
+    (f.corestrict W hp).hom ≫ W.ι = X.homOfLE (f.corestrict_domain_le W hp) ≫ f.hom := by
+  simp only [corestrict]
+  rw [Category.assoc, morphismRestrict_ι, Scheme.Opens.isoImage_ι_inv_ι_assoc]
+
+/-- The corestriction of `f` to `W`, followed by the inclusion of `W`, has the same rational map
+as `f`. -/
+theorem PartialMap.toRationalMap_corestrict_compHom {p : f.domain.toScheme} (hp : f.hom p ∈ W) :
+    (f.corestrict W hp).toRationalMap.compHom W.ι = f.toRationalMap := by
+  rw [← RationalMap.compHom_toRationalMap, toRationalMap_eq_iff]
+  refine ⟨(f.corestrict W hp).domain, (f.corestrict W hp).dense_domain, le_rfl,
+    f.corestrict_domain_le W hp, ?_⟩
+  simp only [restrict_hom, compHom_hom, corestrict_hom_ι, Scheme.homOfLE_homOfLE_assoc]
+
+end Corestrict
 
 /-! ### Rational maps defined everywhere -/
 
