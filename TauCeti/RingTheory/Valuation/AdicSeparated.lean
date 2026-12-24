@@ -26,8 +26,8 @@ of a complete rank-one valued field, this is what identifies flatness with the a
   for the `ϖ`-adic topology, every nonzero element divides a power of `ϖ`.
 * `TauCeti.PreValuationRing.isLocalization_away_of_isFractionRing`: over a `ϖ`-adically separated
   valuation domain with `ϖ ≠ 0`, any fraction ring is the localisation away from `ϖ`.
-* `ValuationSubring.isLocalization_away_natCast`: a field of characteristic zero is the localisation
-  away from `n ≠ 0` of any `n`-adically separated valuation subring.
+* `ValuationSubring.isLocalization_away_natCast`: a field in which `n ≠ 0` is the localisation away
+  from `n` of any `n`-adically separated valuation subring.
 * `IsSMulRegular.of_isHausdorff`: over such a ring, a module on which `ϖ` is regular is
   torsion-free.
 * `IsRegular.noZeroDivisors_of_isHausdorff`: a `PreValuationRing` that is `t`-adically Hausdorff
@@ -65,10 +65,10 @@ theorem TauCeti.PreValuationRing.isLocalization_away_of_isFractionRing {R : Type
         (nonZeroDivisors.ne_zero hx)
       ⟨ϖ ^ n, pow_mem (Submonoid.mem_powers ϖ) n, hn⟩).mpr inferInstance
 
-/-- If a valuation subring `R` of a field `K` of characteristic zero is separated for the `n`-adic
-topology, `n ≠ 0`, then `K = R[1/n]`. -/
-instance ValuationSubring.isLocalization_away_natCast {K : Type*} [Field K] [CharZero K]
-    (R : ValuationSubring K) (n : ℕ) [NeZero n] [IsHausdorff (Ideal.span {(n : R)}) R] :
+/-- If a valuation subring `R` of a field `K` is separated for the `n`-adic topology and `n ≠ 0` in
+`K`, then `K = R[1/n]`. -/
+instance ValuationSubring.isLocalization_away_natCast {K : Type*} [Field K]
+    (R : ValuationSubring K) (n : ℕ) [NeZero (n : K)] [IsHausdorff (Ideal.span {(n : R)}) R] :
     IsLocalization.Away (n : R) K :=
   TauCeti.PreValuationRing.isLocalization_away_of_isFractionRing
     (fun h ↦ NeZero.ne (n : K) (by simpa using congrArg Subtype.val h)) K

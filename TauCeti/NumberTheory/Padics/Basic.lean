@@ -52,10 +52,11 @@ map of a compatible `ℤ_[p]`-algebra), the norm of a natural number in `K` is i
 (`TauCeti.norm_natCast_p`), less than one (`TauCeti.norm_natCast_p_lt_one`), and satisfies
 `(1 : ℝ) < p` (`TauCeti.one_lt_natCast_p`; the powers `p ^ (-m)` tend to zero by
 `TauCeti.tendsto_inv_natCast_p_pow`), any element of `K` is carried into the closed unit
-ball by some power of `p` (`TauCeti.exists_pow_mul_norm_le_one`), and a nonzero integer `n` has norm at least
-`1 / |n|` in `K` (`TauCeti.inv_abs_le_norm_intCast`; so distinct natural numbers below `N` are
-at least `1 / N` apart, `TauCeti.inv_natCast_le_norm_natCast_sub_natCast`; for natural numbers in a
-normed division ring, `TauCeti.norm_inv_natCast_le` states `‖1 / n‖ ≤ n`).
+ball by some power of `p` (`TauCeti.exists_pow_mul_norm_le_one`), and a nonzero integer
+`n` has norm at least `1 / |n|` in `K` (`TauCeti.inv_abs_le_norm_intCast`; so distinct natural
+numbers below `N` are at least `1 / N` apart,
+`TauCeti.inv_natCast_le_norm_natCast_sub_natCast`; for natural numbers in a normed division ring,
+`TauCeti.norm_inv_natCast_le` states `‖1 / n‖ ≤ n`).
 
 In such an algebra a natural number prime to `p` has norm `1`
 (`TauCeti.norm_natCast_eq_one_of_not_dvd`), a nonzero integer `z` has norm `p⁻¹ ^ v_p(z)`
