@@ -93,20 +93,13 @@ theorem sum_pow_card_supportFinset_le {R : Type*} [CommSemiring R] [PartialOrder
     ∑ σ : Perm α, x ^ σ.supportFinset.card ≤ (1 + Fintype.card α * x) ^ Fintype.card α := by
   have hw (i j : α) : 0 ≤ (if j = i then 1 else x : R) := by split_ifs <;> simp [hx]
   have hσ (σ : Perm α) : x ^ σ.supportFinset.card = ∏ i, (if σ i = i then 1 else x) := by
-    have hs : σ.supportFinset = ({i | ¬σ i = i} : Finset α) := by
-      ext i
-      simp [Perm.mem_supportFinset_iff]
-    rw [hs, Finset.prod_ite, Finset.prod_const_one, one_mul, Finset.prod_const]
+    rw [Perm.supportFinset, Finset.prod_ite, Finset.prod_const_one, one_mul, Finset.prod_const]
   -- Each permutation is a function `α → α`, and the sum of the weights
   -- `∏ i, (if f i = i then 1 else x)` over all functions `f` is a product of sums.
   calc ∑ σ : Perm α, x ^ σ.supportFinset.card
-      = ∑ f ∈ Finset.univ.map ⟨fun σ : Perm α ↦ ⇑σ, DFunLike.coe_injective⟩,
-          ∏ i, (if f i = i then 1 else x) := by
-        rw [Finset.sum_map]
-        exact Finset.sum_congr rfl fun σ _ ↦ hσ σ
-    _ ≤ ∑ f : α → α, ∏ i, (if f i = i then 1 else x) :=
-        Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ _) fun f _ _ ↦
-          Finset.prod_nonneg fun i _ ↦ hw i (f i)
+      ≤ ∑ f : α → α, ∏ i, (if f i = i then 1 else x) :=
+        Finset.sum_le_sum_of_injOn (⇑) DFunLike.coe_injective.injOn (Finset.subset_univ _)
+          (fun σ _ ↦ (hσ σ).le) fun f _ _ ↦ Finset.prod_nonneg fun i _ ↦ hw i (f i)
     _ = ∏ i : α, ∑ j : α, (if j = i then 1 else x) :=
         (Fintype.prod_sum fun i j ↦ if j = i then (1 : R) else x).symm
     _ ≤ ∏ _i : α, (1 + Fintype.card α * x) := by

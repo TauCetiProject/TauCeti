@@ -10,6 +10,7 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Combinatorics.SimpleGraph.Maps
 public import Mathlib.Data.Finset.Sym
 public import Mathlib.GroupTheory.Perm.Support.Finset.Basic
+import Mathlib.Analysis.SpecialFunctions.Complex.LogBounds
 import TauCeti.Algebra.BigOperators.Perm
 import TauCeti.Data.Finset.Image
 import TauCeti.GroupTheory.Perm.Sym2
@@ -180,25 +181,21 @@ theorem tendsto_card_nontrivialAut_div_card :
   set r : ℝ := (2 : ℝ) ^ (-(6 : ℝ)⁻¹)
   have hr0 : 0 < r := Real.rpow_pos_of_pos two_pos _
   have hr1 : r < 1 := Real.rpow_lt_one_of_one_lt_of_neg one_lt_two (by norm_num)
-  have hlim : Tendsto (fun n : ℕ ↦ Real.exp ((n : ℝ) * (n * r ^ (n - 3))) - 1) atTop (𝓝 0) := by
+  have hlim : Tendsto (fun n : ℕ ↦ (1 + (n : ℝ) * r ^ (n - 3)) ^ n - 1)
+      atTop (𝓝 0) := by
     have h : Tendsto (fun n : ℕ ↦ (n : ℝ) ^ 2 * r ^ n * (r ^ 3)⁻¹) atTop (𝓝 0) := by
       simpa using (tendsto_pow_const_mul_const_pow_of_abs_lt_one 2
         (by rwa [abs_of_pos hr0])).mul_const (r ^ 3)⁻¹
     have h' : Tendsto (fun n : ℕ ↦ (n : ℝ) * (n * r ^ (n - 3))) atTop (𝓝 0) := by
       refine h.congr' ((eventually_ge_atTop 3).mono fun n hn ↦ ?_)
-      obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hn
       dsimp only
-      rw [Nat.add_sub_cancel_left, pow_add]
-      field_simp
-    simpa using ((Real.continuous_exp.tendsto 0).comp h').sub_const 1
+      rw [pow_sub₀ r hr0.ne' hn, sq, mul_assoc, mul_assoc]
+    simpa using (Real.tendsto_one_add_pow_exp_of_tendsto h').sub_const 1
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hlim
     (fun n ↦ by positivity) fun n ↦ ?_
   have hcard : (0 : ℝ) < Fintype.card (SimpleGraph (Fin n)) := by exact_mod_cast Fintype.card_pos
   have h := card_filter_exists_iso_ne_one_le (Fin n)
   rw [Fintype.card_fin] at h
-  refine (div_le_iff₀' hcard).2 (h.trans (mul_le_mul_of_nonneg_left ?_ hcard.le))
-  gcongr
-  simpa using Real.prod_one_add_le_exp_sum (univ : Finset (Fin n))
-    (f := fun _ ↦ (n : ℝ) * r ^ (n - 3)) fun _ ↦ by positivity
+  exact (div_le_iff₀' hcard).2 h
 
 end SimpleGraph

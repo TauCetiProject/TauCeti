@@ -9,6 +9,7 @@ public import Mathlib.Data.Finset.Sym
 public import Mathlib.GroupTheory.Perm.Support.Finset.Basic
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
+import Mathlib.Data.Sym.Sym2.Card
 
 /-!
 # Unordered pairs moved by a permutation
@@ -44,20 +45,16 @@ theorem card_supportFinset_mul_le_card_moved_sym2 (σ : Perm V) :
     rw [card_univ] at this
     have := card_le_card hsub
     omega
-  refine hO.trans ((card_le_mul_card_image (f := fun p : (_ : V) × V ↦ s(p.1, p.2)) O 2 ?_).trans
-    (Nat.mul_le_mul_left 2 (card_le_card ?_)))
-  · intro a _
-    induction a using Sym2.ind with
-    | _ u v =>
-      refine (card_le_card (t := {⟨u, v⟩, ⟨v, u⟩}) ?_).trans card_le_two
-      rintro ⟨x, y⟩ h
-      simp only [mem_filter, Sym2.eq_iff] at h
-      rcases h.2 with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> simp
-  · intro e he
-    obtain ⟨⟨x, y⟩, hxy, rfl⟩ := mem_image.1 he
+  refine hO.trans (card_le_mul_card_image_of_maps_to
+    (f := fun p : (_ : V) × V ↦ s(p.1, p.2)) ?_ 2 ?_)
+  · rintro ⟨x, y⟩ hxy
     simp only [O, mem_sigma, Perm.mem_supportFinset_iff, mem_filter, mem_univ, true_and] at hxy
     simp only [mem_filter, mem_univ, true_and, Sym2.mk_isDiag_iff, Sym2.map_mk, ne_eq,
       Sym2.eq_iff, not_or, not_and]
     exact ⟨Ne.symm hxy.2.1, fun h ↦ absurd h hxy.1, fun h ↦ absurd h (Ne.symm hxy.2.2.1)⟩
+  · intro e he
+    rw [← Set.ncard_coe_finset, ← Sym2.ncard_mk_fiber_of_not_isDiag (mem_filter.1 he).2.1]
+    exact Set.ncard_le_ncard_of_injOn (Equiv.sigmaEquivProd V V)
+      (fun p hp ↦ (mem_filter.1 hp).2) (Equiv.sigmaEquivProd V V).injective.injOn
 
 end Equiv.Perm
