@@ -217,6 +217,28 @@ theorem lintegral_envLaw_succ (n : ℕ) {f : ((_ : Iic n) → ι × ℝ) → ι 
         lintegral_map hf.lintegral_kernel_prod_right' (measurable_frestrictLe n)
     _ = _ := by simp_rw [hstep]
 
+/-- The form of `lintegral_envLaw_succ` in which the history argument of `f` is the whole
+trajectory, of which `f` may read only the rounds through `n`: a function of these rounds and of
+the arm and reward of round `n + 1` integrates as the reward integral at each arm, averaged over
+the policy's choice at the history through round `n`. -/
+theorem lintegral_envLaw_succ_of_dependsOn (n : ℕ) {f : (ℕ → ι × ℝ) → ι × ℝ → ℝ≥0∞}
+    (hf : Measurable (Function.uncurry f))
+    (hdep : ∀ p, DependsOn (fun ω ↦ f ω p) (Set.Iio (n + 1))) :
+    ∫⁻ ω, f ω (ω (n + 1)) ∂envLaw ρ π =
+      ∫⁻ ω, ∫⁻ a, ∫⁻ x, f ω (a, x) ∂ρ (n + 1) a ∂π.next n (frestrictLe n ω) ∂envLaw ρ π := by
+  obtain ⟨ω₀⟩ := nonempty_of_isProbabilityMeasure (envLaw ρ π)
+  -- Complete each finite history arbitrarily. Predictability makes the completion irrelevant.
+  let F : ((_ : Iic n) → ι × ℝ) → ι × ℝ → ℝ≥0∞ := fun h p ↦
+    f (Function.updateFinset ω₀ (Iic n) h) p
+  have hF : Measurable (Function.uncurry F) :=
+    hf.comp ((measurable_updateFinset.comp measurable_fst).prodMk measurable_snd)
+  have heq (ω : ℕ → ι × ℝ) (p : ι × ℝ) : f ω p = F (frestrictLe n ω) p :=
+    hdep p fun i hi ↦ by
+      have hi' : i ≤ n := Nat.le_of_lt_succ hi
+      simp [Function.updateFinset, hi']
+  simp_rw [heq]
+  exact lintegral_envLaw_succ ρ π n hF
+
 /-- A nonnegative function of the past and the current arm and reward can be averaged
 first over the reward law of the selected arm. The trajectory argument of `f` may only
 read rounds strictly before `t`. -/
@@ -233,26 +255,14 @@ theorem lintegral_envLaw_reward (t : ℕ) {f : (ℕ → ι × ℝ) → ι × ℝ
       ← envLaw_map_arm_zero ρ π, lintegral_map hf.of_uncurry_left.lintegral_kernel_prod_right'
         (by fun_prop)]
   | succ n =>
-    -- Complete each finite history arbitrarily. Predictability makes the completion irrelevant.
-    let F : (((_ : Iic n) → ι × ℝ) × ι) × ℝ → ℝ≥0∞ := fun p ↦
-      f (Function.updateFinset ω₀ (Iic n) p.1.1) (p.1.2, p.2)
-    have hF : Measurable F :=
-      hf.comp ((measurable_updateFinset.comp measurable_fst.fst).prodMk
-        (measurable_fst.snd.prodMk measurable_snd))
-    have heq (ω : ℕ → ι × ℝ) (a : ι) (x : ℝ) :
-        f ω (a, x) = F ((frestrictLe n ω, a), x) := by
-      apply hdep
-      intro i hi
-      have hi' : i ≤ n := Nat.le_of_lt_succ hi
-      simp [Function.updateFinset, hi']
-    have hpair (ω : ℕ → ι × ℝ) :
-        f ω (ω (n + 1)) = F ((frestrictLe n ω, (ω (n + 1)).1), (ω (n + 1)).2) :=
-      heq ω _ _
-    simp_rw [hpair, heq]
-    rw [← lintegral_map hF (by fun_prop), envLaw_map_history_arm_reward_succ,
-      Measure.lintegral_compProd hF,
-      lintegral_map hF.lintegral_kernel_prod_right' (by fun_prop)]
-    simp only [Kernel.prodMkLeft_apply]
+    let g : (ℕ → ι × ℝ) → ι × ℝ → ℝ≥0∞ := fun ω p ↦ ∫⁻ x, f ω (p.1, x) ∂ρ (n + 1) p.1
+    have hg : Measurable (Function.uncurry g) :=
+      (hf.comp (measurable_fst.fst.prodMk (measurable_fst.snd.fst.prodMk measurable_snd))
+        ).lintegral_kernel_prod_right' (κ := (ρ (n + 1)).comap (fun q ↦ q.2.1) (by fun_prop))
+    rw [lintegral_envLaw_succ_of_dependsOn ρ π n hf hdep,
+      lintegral_envLaw_succ_of_dependsOn ρ π n hg
+        fun p _ _ h ↦ lintegral_congr fun x ↦ hdep (p.1, x) h]
+    simp [g]
 
 /-- A product of factors chosen from past rounds and evaluated at the current arm and
 reward has expectation at most one if each factor averages to at most one under the
