@@ -47,8 +47,9 @@ gives `(d + 2) α ^ 2 = 1` when there are `d (d + 1) / 2` vectors, Neumann's the
 
 ## References
 
-* A. E. Brouwer, W. H. Haemers, *Spectra of graphs*, Springer, 2012, Theorem 10.6.4a, and
-  Proposition 10.6.4 for the equality case of the absolute bound.
+* A. E. Brouwer, W. H. Haemers, *Spectra of graphs*, Springer, 2012, Theorem 10.6.4a,
+  p. 158, for Neumann's theorem, and the distinct Proposition 10.6.4, p. 158, for the equality
+  case of the absolute bound.
 * P. W. H. Lemmens, J. J. Seidel, *Equiangular lines*, J. Algebra 24 (1973), 494–512, where the
   theorem is attributed to P. M. Neumann.
 -/

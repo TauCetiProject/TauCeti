@@ -48,8 +48,8 @@ occurs for any other `d` is open.
 ## References
 
 * A. E. Brouwer, W. H. Haemers, *Spectra of graphs*, Springer, 2012, Theorem 10.6.1 and
-  Proposition 10.6.2; the remark before Proposition 10.6.4, and Proposition 10.6.4, for the
-  equality case.
+  Proposition 10.6.2, p. 157; the remark before Proposition 10.6.4, p. 157, and Proposition
+  10.6.4, p. 158, for the equality case.
 * P. W. H. Lemmens, J. J. Seidel, *Equiangular lines*, J. Algebra 24 (1973), 494–512.
 -/
 
