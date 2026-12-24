@@ -299,8 +299,9 @@ theorem monomialRescaleEquiv_apply (σ : Equiv.Perm ι) (e : ι → ℤ) (a q : 
     (monomialRescaleEquiv σ e a q).symm y i =
       rescale (q i)⁻¹ (single (-e i) (↑(a i)⁻¹ : R) * y (σ i)) := by
   obtain ⟨x, rfl⟩ := (monomialRescaleEquiv σ e a q).surjective y
-  rw [LinearEquiv.symm_apply_apply, monomialRescaleEquiv_apply_apply, ← mul_assoc,
-    single_mul_single, neg_add_cancel, Units.inv_mul, single_zero_one, one_mul,
-    map_inv, AlgEquiv.aut_inv, AlgEquiv.symm_apply_apply]
+  have hc : single (-e i) (↑(a i)⁻¹ : R) * single (e i) (↑(a i) : R) = 1 := by
+    rw [single_mul_single, neg_add_cancel, Units.inv_mul, single_zero_one]
+  rw [LinearEquiv.symm_apply_apply, monomialRescaleEquiv_apply_apply, ← mul_assoc, hc,
+    one_mul, map_inv, AlgEquiv.aut_inv, AlgEquiv.symm_apply_apply]
 
 end Equiv.Perm

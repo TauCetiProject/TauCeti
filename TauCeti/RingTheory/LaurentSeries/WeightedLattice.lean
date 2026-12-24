@@ -115,7 +115,12 @@ theorem _root_.Equiv.Perm.bijOn_weightedLattice_of_coeff
     rw [(Equiv.addRight (e i)).surjective.forall]
     apply forall_congr'
     intro k
-    rw [Equiv.coe_addRight, Int.cast_add, add_assoc, hw, ← add_assoc, add_lt_add_iff_right, hu]
+    have bound : ((k + e i : ℤ) : Γ) + w (σ i) < c + d ↔ (k : Γ) + w i < c := by
+      push_cast
+      have shift : (k : Γ) + e i + w (σ i) = (k : Γ) + w i + d :=
+        (add_assoc _ _ _).trans ((congrArg ((k : Γ) + ·) (hw i)).trans (add_assoc _ _ _).symm)
+      rw [shift, add_lt_add_iff_right]
+    rw [Equiv.coe_addRight, bound, hu]
   exact U.bijOn he
 
 end Monoid

@@ -286,7 +286,9 @@ theorem bijOn_one_sub : Set.BijOn ⇑(1 - T) (F 0) (F 0) := by
   · intro x hx y hy he
     have hh : T (x - y) = x - y := by
       simp only [LinearMap.sub_apply, one_apply_eq_self] at he
-      rw [map_sub, eq_comm, ← sub_eq_zero, sub_sub_sub_comm, he, sub_self]
+      rw [map_sub]
+      have hzero := (sub_sub_sub_comm x y (T x) (T y)).trans (sub_eq_zero.mpr he)
+      exact (sub_eq_zero.mp hzero).symm
     apply sub_eq_zero.mp
     apply hF.eq_zero_of_forall_mem
     intro n

@@ -13,6 +13,7 @@ import TauCeti.LinearAlgebra.Monomial
 import TauCeti.Data.ZMod.IntCast
 import TauCeti.RingTheory.LaurentSeries.Basic
 import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.FieldSimp
 
 /-!
 # Formal difference equations between cyclic blocks
@@ -33,6 +34,16 @@ of finite order. Specializing to `q = 1` gives ordinary left and right multiplic
 -/
 
 public section
+
+/-- The whole and fractional parts of a translated cyclic index recover its signed weight. -/
+private theorem ediv_add_val_div {m : ℕ} [NeZero m] (a : ℤ) (i : ZMod m) :
+    (((a + i.val) / m : ℤ) : ℚ) + ((i + a).val : ℚ) / m = (i.val : ℚ) / m + (a : ℚ) / m := by
+  have he := ZMod.val_add_intCast_add_mul_ediv a i
+  have hq := congrArg (Int.cast : ℤ → ℚ) he
+  push_cast at hq
+  have hm : (m : ℚ) ≠ 0 := by exact_mod_cast NeZero.ne m
+  field_simp
+  linarith
 
 open HahnSeries Equiv.Perm
 open scoped LaurentSeries
@@ -93,7 +104,7 @@ theorem bijOn_cyclicBlockShift (a b : ℤ) (u q : ZMod m × ZMod n → Rˣ) (c :
   intro i
   simp only [Int.cast_sub, cyclicWeight, Equiv.prodCongr_apply, Prod.map_fst, Prod.map_snd,
     Equiv.coe_addRight]
-  linarith [ZMod.ediv_add_val_div a i.1, ZMod.ediv_add_val_div b i.2]
+  linarith [ediv_add_val_div a i.1, ediv_add_val_div b i.2]
 
 /-- The difference equation on an array with unequal slopes has a unique solution at
 the indicated cutoffs. -/
