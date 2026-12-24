@@ -350,11 +350,9 @@ theorem toSimplex_map_castSucc (c : Cocone x Y) :
   refine Eq.trans ?_ (x.copy_eq _ hx)
   -- The objects of both sides are `Fin.snoc x.obj Y ∘ Fin.castSucc` by definition.
   refine Simplex.ext rfl fun i j S d hij hS hd ↦ heq_of_eq ?_
-  refine (Simplex.map_coh_of_strictMono c.toSimplex Fin.castSuccOrderEmb.toOrderHom
-    Fin.strictMono_castSucc hij hS hd (Fin.strictMono_castSucc.image_subset_Ioo hS)).trans ?_
-  refine (Coherences.comap_apply c.toSimplex.coh Fin.strictMono_castSucc hij hS hd _ _ _).symm.trans
-    ?_
-  rw [c.toSimplex_coh hx (Fin.snoc_last (α := fun _ ↦ C) Y x.obj).symm]
+  rw [c.toSimplex.map_coh_eq_comap _ Fin.strictMono_castSucc,
+    c.toSimplex_coh hx (Fin.snoc_last (α := fun _ ↦ C) Y x.obj).symm]
+  -- The function underlying `Fin.castSuccOrderEmb` is `Fin.castSucc` by definition.
   exact congrFun₂ (congrFun₂ (congrFun₂ (congrFun (snocCoh_comap _ _) i) j S) d hij) hS hd
 
 /-- The face of the simplex of a cocone of `x` opposite to the last vertex is `x`. -/
@@ -417,13 +415,8 @@ noncomputable def ofSimplex (y : Simplex R C (n + 1))
   Cocone.cast (x := y.map Fin.castSuccOrderEmb.toOrderHom)
     { coh := y.coh.lastColumn
       dgDifferential_coh := fun i S d hS hd ↦ by
-        have hcoh : (y.map Fin.castSuccOrderEmb.toOrderHom).coh =
-            y.coh.comap Fin.strictMono_castSucc := by
-          funext i j S d hij hS hd
-          exact (y.map_coh_of_strictMono Fin.castSuccOrderEmb.toOrderHom Fin.strictMono_castSucc
-            hij hS hd (Fin.strictMono_castSucc.image_subset_Ioo hS)).trans
-              (Coherences.comap_apply _ _ hij hS hd _ _ _).symm
-        rw [hcoh]
+        rw [y.map_coh_eq_comap _ Fin.strictMono_castSucc]
+        -- The function underlying `Fin.castSuccOrderEmb` is `Fin.castSucc` by definition.
         exact (y.dgDifferential_coh _ _ _ d _ _ _).trans
           (boundary_image_castSucc_last y.coh hS hd _ _ _) } hx hY
 
@@ -510,6 +503,12 @@ theorem leg_val (c : Cocone x Y) (i : Fin (n + 1)) :
     (c.leg i).val = c.coh i ∅ 0 (empty_subset _) (by simp) :=
   (rfl)
 
+/-- The legs of a transported cocone are those of the original one. -/
+theorem leg_cast_heq {x' : Simplex R C n} {Y' : C} (c : Cocone x Y) (hx : x = x') (hY : Y = Y')
+    (i : Fin (n + 1)) : (c.cast hx hY).leg i ≍ c.leg i := by
+  subst hx hY
+  rfl
+
 /-- The last leg of a cocone: the closed morphism of degree zero from the last object of the
 simplex to the apex. -/
 abbrev lastLeg (c : Cocone x Y) : dgCycles R (x.obj (Fin.last n)) Y :=
@@ -530,6 +529,21 @@ private theorem extendLast_last (α : Fin (m + 1) →o Fin (n + 1)) :
     extendLast α (Fin.last (m + 1)) = Fin.last (n + 1) :=
   SimplexCategory.joinVertex_map_last (SimplexCategory.Hom.mk α : ⦋m⦌ ⟶ ⦋n⦌)
 
+private theorem extendLast_id : extendLast (OrderHom.id : Fin (n + 1) →o Fin (n + 1)) =
+    OrderHom.id := by
+  refine OrderHom.ext _ _ (funext fun i ↦ ?_)
+  cases i using Fin.lastCases with
+  | last => exact extendLast_last _
+  | cast i => exact extendLast_castSucc _ i
+
+private theorem extendLast_comp {k : ℕ} (α : Fin (m + 1) →o Fin (n + 1))
+    (β : Fin (k + 1) →o Fin (m + 1)) :
+    extendLast (α.comp β) = (extendLast α).comp (extendLast β) := by
+  refine OrderHom.ext _ _ (funext fun i ↦ ?_)
+  cases i using Fin.lastCases with
+  | last => simp only [OrderHom.comp_coe, Function.comp_apply, extendLast_last]
+  | cast i => simp only [OrderHom.comp_coe, Function.comp_apply, extendLast_castSucc]
+
 private theorem extendLast_comp_castSucc (α : Fin (m + 1) →o Fin (n + 1)) :
     (extendLast α).comp Fin.castSuccOrderEmb.toOrderHom =
       Fin.castSuccOrderEmb.toOrderHom.comp α :=
@@ -543,21 +557,24 @@ noncomputable def map (c : Cocone x Y) (α : Fin (m + 1) →o Fin (n + 1)) : Coc
     (by rw [Simplex.map_map, extendLast_comp_castSucc, ← Simplex.map_map, toSimplex_map_castSucc])
     ((congrArg c.toSimplex.obj (extendLast_last α)).trans c.toSimplex_obj_last)
 
+private theorem toSimplex_map_extendLast (c : Cocone x Y) (α : Fin (m + 1) →o Fin (n + 1)) :
+    (c.map α).toSimplex = c.toSimplex.map (extendLast α) :=
+  toSimplex_ofSimplex _ _ _
+
 /-- The simplex of a restricted cocone is the restriction of its simplex along the extension of the
 monotone map by the last vertex. -/
 @[simp]
 theorem toSimplex_map (c : Cocone x Y) (α : Fin (m + 1) →o Fin (n + 1)) :
     (c.map α).toSimplex = c.toSimplex.map
       (SimplexCategory.joinVertex.map (SimplexCategory.Hom.mk α : ⦋m⦌ ⟶ ⦋n⦌)).toOrderHom :=
-  toSimplex_ofSimplex _ _ _
+  -- `extendLast α` is this monotone map by definition.
+  toSimplex_map_extendLast c α
 
 /-- Restriction of a cocone along the identity does nothing. -/
 @[simp]
 theorem map_id (c : Cocone x Y) : c.map OrderHom.id = c.cast x.map_id.symm rfl := by
   apply toSimplex_injective
-  rw [toSimplex_map, toSimplex_cast]
-  exact (congrArg (fun f : ⦋n + 1⦌ ⟶ ⦋n + 1⦌ ↦ c.toSimplex.map f.toOrderHom)
-    (SimplexCategory.joinVertex.map_id ⦋n⦌)).trans c.toSimplex.map_id
+  rw [toSimplex_map_extendLast, extendLast_id, Simplex.map_id, toSimplex_cast]
 
 /-- Restricting a cocone along `α` and then along `β` is restricting it along `α ∘ β`. -/
 @[simp]
@@ -565,12 +582,8 @@ theorem map_map {k : ℕ} (c : Cocone x Y) (α : Fin (m + 1) →o Fin (n + 1))
     (β : Fin (k + 1) →o Fin (m + 1)) :
     (c.map α).map β = (c.map (α.comp β)).cast (x.map_map α β).symm rfl := by
   apply toSimplex_injective
-  rw [toSimplex_cast]
-  refine (toSimplex_map _ β).trans ((congrArg (Simplex.map · (extendLast β))
-    (c.toSimplex_map α)).trans ((Simplex.map_map _ (extendLast α) (extendLast β)).trans ?_))
-  exact ((c.toSimplex_map _).trans (congrArg (fun f : ⦋k + 1⦌ ⟶ ⦋n + 1⦌ ↦
-    c.toSimplex.map f.toOrderHom) (SimplexCategory.joinVertex.map_comp
-      (SimplexCategory.Hom.mk β : ⦋k⦌ ⟶ ⦋m⦌) (SimplexCategory.Hom.mk α : ⦋m⦌ ⟶ ⦋n⦌)))).symm
+  rw [toSimplex_cast, toSimplex_map_extendLast, toSimplex_map_extendLast, toSimplex_map_extendLast,
+    Simplex.map_map, extendLast_comp]
 
 /-- Restricting a transported cocone is transporting the restricted cocone. -/
 @[simp]
@@ -627,7 +640,7 @@ leg is the leg of the cocone at the image of the last vertex. -/
 theorem leg_map (c : Cocone x Y) (α : Fin (m + 1) →o Fin (n + 1)) (i : Fin (m + 1)) :
     (c.map α).leg i = c.leg (α i) := by
   refine Subtype.ext ?_
-  rw [leg_val, c.map_coh_eq_coh α (by simp)]
+  rw [leg_val, leg_val, c.map_coh_eq_coh α (by simp)]
   exact CoconeCoherences.congr _ (image_empty _)
 
 /-- If `α` preserves the last vertex, the last leg of the restriction of a cocone along `α` is the
@@ -695,13 +708,14 @@ the last object with the morphism to the apex. -/
 theorem leg_ofComposableArrows_val (i : Fin (n + 1)) :
     ((ofComposableArrows F g).leg i).val =
       dgClosedHom R (F.map (homOfLE (Fin.le_last i)) ≫ g) :=
-  ofComposableArrows_coh_empty F g i
+  (leg_val _ i).trans (ofComposableArrows_coh_empty F g i)
 
 /-- The last leg of a strict cocone is the morphism to the apex. -/
 theorem lastLeg_ofComposableArrows_val :
     (ofComposableArrows F g).lastLeg.val = dgClosedHom R g := by
   refine (leg_ofComposableArrows_val F g (Fin.last n)).trans (congrArg _ ?_)
-  exact (congrArg (· ≫ g) (F.map_id (Fin.last n))).trans (Category.id_comp g)
+  rw [Subsingleton.elim (homOfLE (Fin.le_last (Fin.last n))) (𝟙 _), F.map_id]
+  exact Category.id_comp g
 
 /-- The restriction along `α` of the strict cocone of a string `F` and a morphism `g` to the apex
 is the strict cocone of the restricted string and the composite of `g` with the morphism of `F` from
@@ -712,13 +726,11 @@ theorem map_ofComposableArrows (α : Fin (m + 1) →o Fin (n + 1)) :
         (F.map (homOfLE (Fin.le_last (α (Fin.last m)))) ≫ g)).cast
           (Simplex.map_ofComposableArrows F α).symm rfl := by
   apply toSimplex_injective
-  rw [toSimplex_cast, toSimplex_ofComposableArrows]
+  rw [toSimplex_cast, toSimplex_ofComposableArrows, toSimplex_map_extendLast,
+    toSimplex_ofComposableArrows, Simplex.map_ofComposableArrows]
   -- `ComposableArrows.whiskerLeft` is precomposition of functors by definition.
-  refine (toSimplex_map _ α).trans ((congrArg (Simplex.map · (extendLast α))
-    (toSimplex_ofComposableArrows F g)).trans
-      ((Simplex.map_ofComposableArrows _ (extendLast α)).trans
-        (congrArg Simplex.ofComposableArrows (F.whiskerLeft_postcomp g α.monotone.functor
-          (extendLast α).monotone.functor (extendLast_castSucc α) (extendLast_last α)))))
+  exact congrArg Simplex.ofComposableArrows (F.whiskerLeft_postcomp g α.monotone.functor
+    (extendLast α).monotone.functor (extendLast_castSucc α) (extendLast_last α))
 
 end ofComposableArrows
 

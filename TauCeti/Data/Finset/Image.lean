@@ -48,6 +48,7 @@ theorem image_univ_update [Fintype α] [DecidableEq α] {f : α → β} (i : α)
 
 /-- The preimage of the image of a finset under an injective map is the finset. This is the version
 of `Finset.preimage_map` for `Finset.image`. -/
+@[simp]
 theorem preimage_image_eq {f : α → β} (s : Finset α) (hf : Function.Injective f) :
     (s.image f).preimage f hf.injOn = s :=
   coe_injective <| by simp only [coe_preimage, coe_image, Set.preimage_image_eq _ hf]

@@ -765,6 +765,12 @@ theorem map_coh_of_strictMono (hα : StrictMono α) {i j : Fin (m + 1)} {S : Fin
   rw [map_coh]
   exact x.mapCoh_eq_coh α ⟨card_image_of_injective _ hα.injective, hsub⟩
 
+/-- The coherences of the pullback along a strictly monotone map are the coherences pulled back
+along it. -/
+theorem map_coh_eq_comap (hα : StrictMono α) : (x.map α).coh = x.coh.comap hα := by
+  funext i j S d hij hS hd
+  rw [x.map_coh_of_strictMono α hα hij hS hd (hα.image_subset_Ioo hS), Coherences.comap_apply]
+
 /-- A simplex of dimension `n + 1` is determined by its restriction to the first `n + 1` vertices,
 its last object and its coherences into the last vertex. -/
 theorem ext_castSucc_last {y y' : Simplex R C (n + 1)}
