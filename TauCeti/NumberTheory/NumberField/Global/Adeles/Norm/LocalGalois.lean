@@ -7,153 +7,55 @@ module
 
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.GaloisAction
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.TameLevel
-public import TauCeti.NumberTheory.NumberField.LocalGlobal.DecompositionGroup
 import TauCeti.Algebra.Order.GroupWithZero.WithZeroInt
 import TauCeti.FieldTheory.Galois.PrimeDegree
 import TauCeti.NumberTheory.NumberField.FinitePlace.Transport
+import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Profinite
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Residue.Level
 import TauCeti.RingTheory.DedekindDomain.HeightOneSpectrumAction.PrimeOrder
 import TauCeti.RingTheory.Hilbert90.Profinite
 
 /-!
-# The local Galois action at a place fixed by an automorphism
+# Local norms of `1`-units at a place fixed by an automorphism
 
-Let `L / K` be a Galois extension of number fields, and let `τ ∈ Gal(L/K)` fix the finite place `u`
-of `L`, that is, `|τ x|_u = |x|_u` for `x ∈ L`. Then `τ` acts on the completion `L_u` by
-`τ_u = adicCompletionCongr u u τ hs`, and this file compares that action with the completion
-`K_w → L_u` at the place `w` of `K` below `u`.
+Let `L / K` be a Galois extension of number fields of prime degree with an integer of trace `1`, and
+let `τ ≠ 1` in `Gal(L/K)` fix the finite place `u` of `L`, that is, `|τ x|_u = |x|_u` for `x ∈ L`.
+Then `τ` acts on the completion `L_u` by `τ_u = adicCompletionCongr u u τ hs`. As `τ` generates
+`Gal(L/K)`, `u` is the only place above the place `w` of `K` below it. This file shows that every
+`x ∈ K_w` with `|x - 1|_u < 1` is a product `∏ i < [L : K], τ_u ^ i y` with `|y - 1|_u < 1`. That
+such products are local norms from `L_u` to `K_w` is
+`IsDedekindDomain.HeightOneSpectrum.adicCompletionExtension_norm_eq_prod`.
 
-* `τ_u` is the action of `τ` through the decomposition group of `u`
-  (`IsDedekindDomain.HeightOneSpectrum.decompositionHom`). So if `τ` generates the decomposition
-  group, the elements of `L_u` fixed by `τ_u` come from `K_w`, as `L_u / K_w` is Galois with group
-  the decomposition group; and the local norm `N_{L_u/K_w}(y)`, mapped into `L_u`, is
-  `∏ i, τ_u ^ i y` over `i < orderOf τ`.
-* If `L / K` has prime degree and an integer of trace `1` and `τ ≠ 1`, then `τ` generates
-  `Gal(L/K)`, so `u` is the only place above `w`, and every `x ∈ K_w` with `|x - 1|_u < 1` is such a
-  product `∏ i < [L : K], τ_u ^ i y` with `|y - 1|_u < 1`. The extension to `L` of the finite adele
-  `x - 1` at `w` is `x - 1` at `u` and `0` elsewhere; `τ` is tame at that level
-  (`exists_isTameAtLevel_integralAdeleEquiv`), and the tame Hilbert 90 of `TauCeti.TameHilbert90`
-  writes `1 + (x - 1)` as an orbit product.
+The extension to `L` of the finite adele `x - 1` at `w` is `x - 1` at `u` and `0` elsewhere; `τ` is
+tame at that level (`exists_isTameAtLevel_integralAdeleEquiv`), and the tame Hilbert 90 of
+`TauCeti.TameHilbert90` writes `1 + (x - 1)` as an orbit product.
 
 ## Main results
 
-* `TauCeti.GlobalNumberFields.mem_range_adicCompletionExtension_of_adicCompletionCongr_eq`: fixed
-  points of the local action of a generator of the decomposition group come from below.
-* `TauCeti.GlobalNumberFields.adicCompletionExtension_norm_eq_prod`: the local norm is the product
-  of the local conjugates under a generator of the decomposition group.
 * `TauCeti.GlobalNumberFields.exists_valuation_sub_one_lt_prod_range_pow_eq`: in prime degree with
-  an integer of trace `1`, at a place fixed by `τ ≠ 1`, local norms of `1`-units reach every
-  `1`-unit of `K_w`.
+  an integer of trace `1`, at a place fixed by `τ ≠ 1`, every `1`-unit of `K_w` is the product of
+  the conjugates of a `1`-unit of `L_u` under the powers of `τ_u`.
 
 ## Provenance
 
-Adapted from `New.exists_local_norm_eq`, `New.mem_range_locMap_of_locMap_eq_self` and
-`New.locMap_localNorm_eq_prod` in `src/Lib/GaloisRep/BaseChange/IwahoriEigenforms.lean` of
+Adapted from `New.exists_local_norm_eq` in `src/Lib/GaloisRep/BaseChange/IwahoriEigenforms.lean` of
 https://github.com/leanprover-community/riemann-hypothesis (commit `bc0e48a9c6`, Apache 2.0,
 descended from https://github.com/lsernau/grh-lean, Copyright 2026 Anthropic, PBC). There `E' / E`
-is a step of CM fields and the places are the source's `FinPlace`; here `L / K` is any Galois
-extension of number fields (of prime degree with an integer of trace `1` for the last result), on
+is a step of CM fields and the places are the source's `FinPlace`; here `L / K` is any extension of
+number fields of prime degree with an integer of trace `1` and a nontrivial automorphism, on
 Tau Ceti's model of completions and finite adeles.
 -/
 
 public section
 
 open IsDedekindDomain NumberField
-open scoped Pointwise AdicCompletionExtension
 
 namespace TauCeti.GlobalNumberFields
 
 variable {L : Type*} [Field L] [NumberField L] {u : HeightOneSpectrum (𝓞 L)}
 
 variable {K : Type*} [Field K] [NumberField K] [Algebra K L]
-
-omit [NumberField K] in
-/-- An automorphism `τ` of `L/K` preserving the `u`-adic valuation fixes the place `u`. -/
-private theorem smul_eq_self_of_valuation_eq {τ : L ≃ₐ[K] L}
-    (hs : ∀ x, u.valuation L (τ x) = u.valuation L x) : τ • u = u := by
-  rw [← HeightOneSpectrum.equivOfRingEquiv_toRingEquiv]
-  exact ((τ.toRingEquiv.eq_equivOfRingEquiv_iff).2 hs).symm
-
-omit [NumberField K] in
-/-- An automorphism `τ` of `L/K` preserving the `u`-adic valuation lies in the decomposition group
-of `u`. -/
-private theorem mem_stabilizer_of_valuation_eq {τ : L ≃ₐ[K] L}
-    (hs : ∀ x, u.valuation L (τ x) = u.valuation L x) :
-    τ ∈ MulAction.stabilizer (L ≃ₐ[K] L) u.asIdeal := by
-  rw [MulAction.mem_stabilizer_iff, ← HeightOneSpectrum.asIdeal_smul,
-    smul_eq_self_of_valuation_eq hs]
-
-/-- The decomposition group of `u` acts on `L_u` through `adicCompletionCongr`. -/
-private theorem decompositionHom_apply_eq_adicCompletionCongr {τ : L ≃ₐ[K] L}
-    (hs : ∀ x, u.valuation L (τ x) = u.valuation L x) (x : u.adicCompletion L) :
-    HeightOneSpectrum.decompositionHom (u.under (𝓞 K)) u ⟨τ, mem_stabilizer_of_valuation_eq hs⟩ x =
-      HeightOneSpectrum.adicCompletionCongr u u τ.toRingEquiv hs x := by
-  have h := HeightOneSpectrum.eq_completionCongr_of_continuous (v := u.under (𝓞 K)) τ
-    (MulAction.mem_stabilizer_iff.1 (mem_stabilizer_of_valuation_eq hs)).symm
-    (f := (HeightOneSpectrum.adicCompletionCongr u u τ.toRingEquiv hs).toRingHom)
-    (HeightOneSpectrum.continuous_adicCompletionCongr (σ := τ.toRingEquiv) (hσ := hs))
-    fun y ↦ by simp
-  rw [HeightOneSpectrum.decompositionHom_apply]
-  exact (DFunLike.congr_fun h x).symm
-
-/-- **Fixed points of the local action come from below.** Let `L/K` be Galois, and let `τ` fix the
-place `u` of `L` and generate its decomposition group. Then every `x ∈ L_u` fixed by the action of
-`τ` on `L_u` lies in the image of the completion `K_w → L_u` at the place `w` below `u`. -/
-theorem mem_range_adicCompletionExtension_of_adicCompletionCongr_eq [IsGalois K L]
-    {τ : L ≃ₐ[K] L}
-    (hτ : ∀ g ∈ MulAction.stabilizer (L ≃ₐ[K] L) u.asIdeal, g ∈ Subgroup.zpowers τ)
-    (hs : ∀ x, u.valuation L (τ x) = u.valuation L x) {x : u.adicCompletion L}
-    (hx : HeightOneSpectrum.adicCompletionCongr u u τ.toRingEquiv hs x = x) :
-    x ∈ (HeightOneSpectrum.adicCompletionExtension K L (u.under (𝓞 K)) u).range := by
-  have := HeightOneSpectrum.isGalois_adicCompletion (u.under (𝓞 K)) u
-  set τ' : MulAction.stabilizer (L ≃ₐ[K] L) u.asIdeal := ⟨τ, mem_stabilizer_of_valuation_eq hs⟩
-  have h1 : HeightOneSpectrum.decompositionHom (u.under (𝓞 K)) u τ' ∈ MulAction.stabilizer _ x :=
-    MulAction.mem_stabilizer_iff.2 (by
-      rw [AlgEquiv.smul_def]
-      exact (decompositionHom_apply_eq_adicCompletionCongr hs x).trans hx)
-  obtain ⟨y, hy⟩ := (IsGalois.mem_range_algebraMap_iff_fixed x).2 fun f ↦ by
-    obtain ⟨g, rfl⟩ := HeightOneSpectrum.decompositionHom_surjective (u.under (𝓞 K)) u f
-    obtain ⟨k, hk⟩ := Subgroup.mem_zpowers_iff.1 (hτ g g.property)
-    obtain rfl : g = τ' ^ k := Subtype.ext (by simp [τ', hk])
-    have h := zpow_mem h1 k
-    rw [← map_zpow] at h
-    exact MulAction.mem_stabilizer_iff.1 h
-  exact ⟨y, by rwa [HeightOneSpectrum.algebraMap_adicCompletionExtensionAlgebra] at hy⟩
-
-/-- **The local norm as a product of conjugates.** Let `L/K` be Galois, and let `τ` fix the place
-`u` of `L` and generate its decomposition group. Then the local norm `N_{L_u/K_w}(y)` of `y ∈ L_u`,
-mapped into `L_u`, is the product of the conjugates of `y` under the powers of the action of `τ` on
-`L_u`. -/
-theorem adicCompletionExtension_norm_eq_prod [IsGalois K L] {τ : L ≃ₐ[K] L}
-    (hτ : ∀ g ∈ MulAction.stabilizer (L ≃ₐ[K] L) u.asIdeal, g ∈ Subgroup.zpowers τ)
-    (hs : ∀ x, u.valuation L (τ x) = u.valuation L x) (y : u.adicCompletion L) :
-    HeightOneSpectrum.adicCompletionExtension K L (u.under (𝓞 K)) u
-        (Algebra.norm ((u.under (𝓞 K)).adicCompletion K) y) =
-      ∏ i ∈ Finset.range (orderOf τ),
-        (HeightOneSpectrum.adicCompletionCongr u u τ.toRingEquiv hs ^ i) y := by
-  have := HeightOneSpectrum.isGalois_adicCompletion (u.under (𝓞 K)) u
-  have hS : Subgroup.zpowers τ = MulAction.stabilizer (L ≃ₐ[K] L) u.asIdeal :=
-    le_antisymm (Subgroup.zpowers_le.2 (mem_stabilizer_of_valuation_eq hs)) hτ
-  -- index the local Galois group by the powers `τ ^ i`, `i < orderOf τ`
-  let e : Fin (orderOf τ) ≃ (u.adicCompletion L ≃ₐ[(u.under (𝓞 K)).adicCompletion K]
-      u.adicCompletion L) :=
-    (finEquivZPowers (isOfFinOrder_of_finite τ)).trans
-      ((MulEquiv.subgroupCongr hS).toEquiv.trans
-        (HeightOneSpectrum.decompositionEquiv (u.under (𝓞 K)) u).toEquiv)
-  rw [← HeightOneSpectrum.algebraMap_adicCompletionExtensionAlgebra,
-    Algebra.norm_eq_prod_automorphisms, ← e.prod_comp, ← Fin.prod_univ_eq_prod_range]
-  refine Fintype.prod_congr _ _ fun i ↦ ?_
-  have he : e i = HeightOneSpectrum.decompositionHom (u.under (𝓞 K)) u
-      (⟨τ, mem_stabilizer_of_valuation_eq hs⟩ ^ (i : ℕ)) := by
-    simp only [e, Equiv.trans_apply, MulEquiv.toEquiv_eq_coe, MulEquiv.coe_toEquiv,
-      HeightOneSpectrum.coe_decompositionEquiv]
-    congr 1
-  have hf : ⇑(HeightOneSpectrum.decompositionHom (u.under (𝓞 K)) u
-      ⟨τ, mem_stabilizer_of_valuation_eq hs⟩) =
-      ⇑(HeightOneSpectrum.adicCompletionCongr u u τ.toRingEquiv hs) :=
-    funext (decompositionHom_apply_eq_adicCompletionCongr hs)
-  rw [he, map_pow, AlgEquiv.coe_pow, RingAut.coe_pow, hf]
 
 /-- The level for `exists_valuation_sub_one_lt_prod_range_pow_eq`: if `u` is the only place above
 `w = u.under (𝓞 K)` and `|x - 1|_u < 1` for `x ∈ K_w`, then there is an integral adele `m` fixed by
@@ -228,7 +130,7 @@ theorem exists_valuation_sub_one_lt_prod_range_pow_eq
   obtain ⟨m, hm_fix, hm_res, h_unit, hm_lt, hm_u⟩ := exists_integralAdeles_level τ
     ((HeightOneSpectrum.smul_eq_self_iff_forall_eq_of_under_eq (A := 𝓞 K)
       (powers_eq_top_of_prime_card (IsGalois.card_aut_eq_finrank K L) hτ)).1
-        (smul_eq_self_of_valuation_eq hs)) x hx
+        ((HeightOneSpectrum.eq_smul_iff_forall_valuation_eq τ).2 hs).symm) x hx
   -- Read the tame orbit product at `u`.
   let θ := (HeightOneSpectrum.adicCompletionCongr u u τ.toRingEquiv hs).toRingHom
   have h_semi : Function.Semiconj (FiniteAdeleRing.integralCompletionProj L u)
