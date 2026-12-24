@@ -337,11 +337,11 @@ section Flatten
 variable (R) (n : Type*) [Fintype n]
 
 private noncomputable def flattenFun : IdempotentMonoid (Matrix n n R) → IdempotentMonoid R :=
-  lift (fun {k} e he ↦ mk (comp (Fin k) (Fin k) n n R e) (isIdempotentElem_comp_iff.2 he))
+  lift (fun {k} e he ↦ mk (comp (Fin k) (Fin k) n n R e) he.matrix_comp)
     fun _ _ _ _ h ↦ mk_eq_mk (idempotentEquivalent_comp_iff.2 h)
 
 private theorem flattenFun_mk {e : Matrix ι ι (Matrix n n R)} (he : IsIdempotentElem e) :
-    flattenFun R n (mk e he) = mk (comp ι ι n n R e) (isIdempotentElem_comp_iff.2 he) :=
+    flattenFun R n (mk e he) = mk (comp ι ι n n R e) he.matrix_comp :=
   lift_mk_eq (hF := fun _ _ _ _ h ↦ mk_eq_mk (idempotentEquivalent_comp_iff.2 h)) e he
     (mk_eq_mk (idempotentEquivalent_comp_iff.2 (idempotentEquivalent_submatrix he _).symm))
 
@@ -366,7 +366,7 @@ variable {R n}
 class of its flattening. -/
 @[simp]
 theorem flatten_mk {e : Matrix ι ι (Matrix n n R)} (he : IsIdempotentElem e) :
-    flatten R n (mk e he) = mk (comp ι ι n n R e) (isIdempotentElem_comp_iff.2 he) :=
+    flatten R n (mk e he) = mk (comp ι ι n n R e) he.matrix_comp :=
   flattenFun_mk R n he
 
 /-- Flattening the class of the `1 × 1` matrix over `Mₙ(B)` with entry `g` gives the class of
