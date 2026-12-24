@@ -41,8 +41,10 @@ followed by the environment (`TauCeti.Bandit.envLaw_map_eval`), which gives the 
 of one round (`TauCeti.Bandit.envLaw_map_reward`) and its expectations
 (`TauCeti.Bandit.integral_ite_arm`, `TauCeti.Bandit.integral_arm_reward`).
 Deterministic policies (`TauCeti.Bandit.Policy.deterministic`)
-play in the sets containing their choices, and under the constant policy at an arm
-(`TauCeti.Bandit.Policy.const`) every round plays that arm almost surely
+play in the sets containing their choices, so that for a nonempty countable type of arms every
+family of nonempty sets determined by the past, with measurable membership events, is played in by
+some deterministic policy (`TauCeti.Bandit.Policy.exists_playsIn`). Under the constant policy at
+an arm (`TauCeti.Bandit.Policy.const`) every round plays that arm almost surely
 (`TauCeti.Bandit.ae_forall_arm_eq_const`).
 
 The policy of a Markov decision process, `TauCeti.HistoryPolicy`, conditions each action on the
