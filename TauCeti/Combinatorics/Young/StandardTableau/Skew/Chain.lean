@@ -234,17 +234,9 @@ private theorem exists_initialDiagram_eq {κ : Fin (outer.card - inner.card + 1)
     rw [← Subtype.coe_lt_coe, he, he] at hcd
     exact hmem.mp ((ha j).mem_of_lt hcd)
   let T := (linearExtensionEquiv hle).symm ⟨e, he_mono⟩
-  refine ⟨T, fun k ↦ YoungDiagram.ext (Finset.ext fun c ↦ ?_)⟩
-  rw [YoungDiagram.mem_cells, YoungDiagram.mem_cells]
-  by_cases hin : c ∈ inner
-  · exact iff_of_true (T.le_initialDiagram k hin) (hmono (Fin.zero_le k) (h₀.ge hin))
-  by_cases hout : c ∈ outer
-  · obtain ⟨i, hi⟩ := e.surjective ⟨c, by simp [hin, hout]⟩
-    obtain rfl : a i = c := (he i).symm.trans (congrArg Subtype.val hi)
-    rw [hmem, ← he, coe_mem_initialDiagram, ← labeling_apply]
-    simp [T]
-  · exact iff_of_false (fun h ↦ hout (T.initialDiagram_le k h))
-      fun h ↦ hout (h₁ ▸ hmono (Fin.le_last k) h)
+  have hT i : (T.labeling.symm i : ℕ × ℕ) = a i := by simp [T, he]
+  refine ⟨T, Fin.induction (T.initialDiagram_zero.trans h₀.symm) fun i ih ↦ ?_⟩
+  rw [Fin.val_succ, ← T.addCell_initialDiagram i, hT, hsucc, ← ih, Fin.val_castSucc]
 
 /-- **Standard skew tableaux are saturated chains in Young's lattice.** The standard tableaux of
 shape `outer / inner` correspond to the chains `inner = κ₀ ⋖ κ₁ ⋖ ⋯ ⋖ κ_N = outer`, where

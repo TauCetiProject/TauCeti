@@ -23,8 +23,6 @@ time, which is how standard tableaux enter.
 * `YoungDiagram.IsAddable.covBy_addCell`: adding an addable cell gives a cover.
 * `YoungDiagram.IsCorner.erase_covBy`: a diagram covers each of its subdiagrams obtained by
   erasing a corner.
-* `YoungDiagram.exists_isAddable_of_not_le`: a diagram not containing `ν` has an addable cell in
-  `ν`.
 * `YoungDiagram.covBy_iff`, `YoungDiagram.covBy_iff_exists_isCorner`: every cover adds one addable
   cell or, read downwards, erases one corner.
 * `YoungDiagram.instGradeMinOrder`: Young's lattice is graded by the number of cells.
@@ -36,8 +34,9 @@ time, which is how standard tableaux enter.
 * Axiom Math, *Stanley's Enumerative Combinatorics formalized in Lean 4*
   (https://github.com/AxiomMath/EnumerativeCombinatorics, commit
   `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa`, Apache-2.0), by Colin Defant, file
-  `EnumerativeCombinatorics/YoungTableau/YoungDiagramCover.lean`. The choice of a minimal cell of
-  `ν` outside `μ` follows its `YoungDiagram.covBy_iff_exists_insert`.
+  `EnumerativeCombinatorics/YoungTableau/YoungDiagramCover.lean`. `YoungDiagram.covBy_iff` is
+  adapted from its `YoungDiagram.covBy_iff_exists_insert`, restated with `YoungDiagram.IsAddable`
+  and `YoungDiagram.addCell`.
 -/
 
 public section
@@ -54,15 +53,6 @@ theorem IsAddable.covBy_addCell {c : ℕ × ℕ} (h : IsAddable μ c) : μ ⋖ a
 /-- Erasing a corner of a Young diagram gives a diagram that it covers in Young's lattice. -/
 theorem IsCorner.erase_covBy {c : ℕ × ℕ} (h : IsCorner μ c) : erase μ c ⋖ μ := by
   simpa [h.addCell_erase] using h.isAddable_erase.covBy_addCell
-
-/-- A Young diagram that does not contain `ν` has an addable cell lying in `ν`. -/
-theorem exists_isAddable_of_not_le (h : ¬ ν ≤ μ) : ∃ c ∈ ν, IsAddable μ c := by
-  obtain ⟨c, hc, hmin⟩ := (ν.cells \ μ.cells).exists_minimal
-    (Finset.sdiff_nonempty.mpr (mt cells_subset_iff.mp h))
-  simp only [Finset.mem_sdiff, mem_cells] at hc hmin
-  refine ⟨c, hc.1, (isAddable_def _ _).mpr ⟨hc.2, fun d hd ↦ ?_⟩⟩
-  by_contra hdμ
-  exact hd.not_ge (hmin ⟨ν.isLowerSet hd.le hc.1, hdμ⟩ hd.le)
 
 /-- **Covers in Young's lattice**: `ν` covers `μ` exactly when `ν` is `μ` with one addable cell
 added. -/
