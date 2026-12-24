@@ -120,6 +120,6 @@ theorem finrank_fieldRange_frobenius_of_isDiscreteValuationRing (R K : Type*) [C
   · have : Fact p.Prime := ⟨hp⟩
     obtain ⟨ϖ, hϖ⟩ := IsDiscreteValuationRing.exists_irreducible R
     simpa using (hϖ.isPBasis_algebraMap (K := K) p).finrank_fieldRange_frobenius
-  · exact finrank_fieldRange_frobenius_one K
+  · exact finrank_fieldRange_frobenius_of_perfectRing 1 K
 
 end TauCeti

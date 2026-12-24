@@ -9,6 +9,9 @@ public import Mathlib.GroupTheory.Torsion
 public import TauCeti.GroupTheory.Divisible.MaxDivisible
 public import TauCeti.NumberTheory.LocalField.NormResidueSymbol.SymbolGroup
 public import TauCeti.RingTheory.MilnorK.Basic
+import Mathlib.Algebra.CharP.Subring
+import TauCeti.Algebra.CharP.Lemmas
+import TauCeti.Algebra.CharP.LocalRing
 import TauCeti.FieldTheory.MilnorK.PDivisible
 import TauCeti.GroupTheory.Divisible.LocalizationAtPrime
 import TauCeti.NumberTheory.LocalField.EqualCharacteristic
@@ -37,12 +40,15 @@ divisible kernel splits off the torsion subgroup of its source.
 
 ## Main results
 
-* `TauCeti.MilnorK.bijective_expChar_nsmul_degree`: `K_nᴹ(K)` is uniquely `p`-divisible for `n ≥ 2`.
-* `TauCeti.MilnorK.bijective_nsmul_degree_of_charP`: `K_nᴹ(K)` is uniquely divisible for `n ≥ 3`.
+* `TauCeti.MilnorK.bijective_expChar_nsmul_degree_of_isNonarchimedeanLocalField`: `K_nᴹ(K)` is
+  uniquely `p`-divisible for `n ≥ 2`.
+* `TauCeti.MilnorK.bijective_nsmul_degree_of_isNonarchimedeanLocalField_of_charP`: `K_nᴹ(K)` is
+  uniquely divisible for `n ≥ 3`.
 * `TauCeti.SymbolGroup.bijective_nsmul_normResidueKernel_of_charP`: `U(K)` is uniquely divisible.
 * `TauCeti.SymbolGroup.isCompl_normResidueKernel_torsion`: `K₂(K) = U(K) ⊕ K₂(K)_tors`.
 * `TauCeti.SymbolGroup.bijective_normResidueHom_comp_subtype_torsion`: `h_K` identifies `K₂(K)_tors`
-  with `μ(K)`; `TauCeti.SymbolGroup.natCard_torsion` deduces that it has `#𝓀[K] - 1` elements.
+  with `μ(K)`; `TauCeti.SymbolGroup.natCard_torsion_of_charP` deduces that it has `#𝓀[K] - 1`
+  elements.
 * `TauCeti.SymbolGroup.maxDivisible_eq_normResidueKernel`,
   `TauCeti.SymbolGroup.divisibleSubgroup_eq_normResidueKernel`,
   `TauCeti.SymbolGroup.range_nsmul_eq_normResidueKernel`: the three descriptions of `U(K)`.
@@ -71,19 +77,21 @@ include p
 omit [Fact p.Prime] [CharP K p] in
 /-- For a nonarchimedean local field `K` of exponential characteristic `p`, multiplication by `p` is
 bijective on `K_nᴹ(K)` for every `n ≥ 2`. -/
-theorem bijective_expChar_nsmul_degree [ExpChar K p] {n : ℕ} (hn : 2 ≤ n) :
+theorem bijective_expChar_nsmul_degree_of_isNonarchimedeanLocalField [ExpChar K p] {n : ℕ}
+    (hn : 2 ≤ n) :
     Function.Bijective fun x : degree K n ↦ p • x :=
   bijective_nsmul_degree_of_rank_le p ((Cardinal.toNat_eq_iff (expChar_ne_zero K p)).1
-    (finrank_fieldRange_frobenius K p)).le hn
+    (IsNonarchimedeanLocalField.finrank_fieldRange_frobenius K p)).le hn
 
 /-- **Unique divisibility of higher Milnor K-groups.** For a nonarchimedean local field `K` of
 characteristic `p` and `n ≥ 3`, multiplication by every `m ≠ 0` is bijective on `K_nᴹ(K)`. -/
-theorem bijective_nsmul_degree_of_charP {n : ℕ} (hn : 3 ≤ n) {m : ℕ} (hm : m ≠ 0) :
+theorem bijective_nsmul_degree_of_isNonarchimedeanLocalField_of_charP {n : ℕ} (hn : 3 ≤ n) {m : ℕ}
+    (hm : m ≠ 0) :
     Function.Bijective fun x : degree K n ↦ m • x :=
   bijective_nsmul_of_bijective_nsmul_prime Fact.out
-    (bijective_expChar_nsmul_degree K p (Nat.le_of_succ_le hn))
+    (bijective_expChar_nsmul_degree_of_isNonarchimedeanLocalField K p (Nat.le_of_succ_le hn))
     (fun _ hl ↦ bijective_nsmul_degree_of_isNonarchimedeanLocalField
-      (natCast_residueField_ne_zero_of_coprime p hl) hn) hm
+      (isUnit_natCast_of_coprime p hl).ne_zero hn) hm
 
 end MilnorK
 
@@ -100,8 +108,8 @@ private theorem bijective_char_nsmul_normResidueKernel :
     Function.Bijective fun x : normResidueKernel K ↦ p • x := by
   have h : Function.Bijective fun x : SymbolGroup K ↦ p • x := by
     let e := MilnorK.degreeTwoEquiv K
-    convert e.bijective.comp ((MilnorK.bijective_expChar_nsmul_degree K p le_rfl).comp
-      e.symm.bijective) using 1
+    have hp := MilnorK.bijective_expChar_nsmul_degree_of_isNonarchimedeanLocalField K p le_rfl
+    convert e.bijective.comp (hp.comp e.symm.bijective) using 1
     ext x
     simp [e]
   refine ⟨fun x y hxy ↦ Subtype.ext (h.1 (congrArg Subtype.val hxy)), fun ⟨x, hx⟩ ↦ ?_⟩
@@ -121,7 +129,7 @@ theorem bijective_nsmul_normResidueKernel_of_charP {m : ℕ} (hm : m ≠ 0) :
     Function.Bijective fun x : normResidueKernel K ↦ m • x :=
   bijective_nsmul_of_bijective_nsmul_prime Fact.out (bijective_char_nsmul_normResidueKernel K p)
     (fun _ hl ↦ bijective_nsmul_normResidueKernel K
-      (natCast_residueField_ne_zero_of_coprime p hl)) hm
+      (isUnit_natCast_of_coprime p hl).ne_zero) hm
 
 /-- In characteristic `p`, the norm-residue kernel `U(K)` is a divisible subgroup of `K₂(K)`. -/
 theorem isDivisible_normResidueKernel : (normResidueKernel K).IsDivisible :=
@@ -154,9 +162,8 @@ theorem bijective_normResidueHom_comp_subtype_torsion :
 
 /-- For a nonarchimedean local field `K` of characteristic `p` with residue field of cardinality
 `q`, the torsion subgroup of `K₂(K)` has order `q - 1`. -/
-theorem natCard_torsion :
+theorem natCard_torsion_of_charP :
     Nat.card (AddCommGroup.torsion (SymbolGroup K)) = Nat.card 𝓀[K] - 1 := by
-  have := charP_residueField_of_charP K p
   rw [Nat.card_eq_of_bijective _ (bijective_normResidueHom_comp_subtype_torsion K p),
     Nat.card_congr Additive.toMul, HasEnoughRootsOfUnity.natCard_rootsOfUnity,
     torsion_units_eq_rootsOfUnity_of_natCast_eq_zero (by

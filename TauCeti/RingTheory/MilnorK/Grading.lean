@@ -254,6 +254,7 @@ theorem map_frobenius_of_mem_degree (p : ℕ) [ExpChar R p] {n : ℕ} {x : Milno
 
 /-- **Frobenius on Milnor K-theory.** For a commutative ring `R` of exponential characteristic `p`,
 the Frobenius endomorphism of `R` induces multiplication by `p ^ n` on `K_nᴹ(R)`. -/
+@[simp]
 theorem degreeMap_frobenius (p : ℕ) [ExpChar R p] (n : ℕ) (x : degree R n) :
     degreeMap (frobenius R p) n x = p ^ n • x :=
   Subtype.ext ((coe_degreeMap _ n x).trans (map_frobenius_of_mem_degree p x.property))
