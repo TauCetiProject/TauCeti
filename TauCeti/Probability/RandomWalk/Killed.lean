@@ -10,6 +10,7 @@ public import TauCeti.Data.Nat.RevPrefix
 public import TauCeti.Probability.IndependentSeries.PartialSum
 public import TauCeti.Probability.MarkovChain.RandomWalk
 public import TauCeti.Probability.Kernel.Composition.Power
+public import TauCeti.Probability.Process.Filtration.Draw
 public import TauCeti.Probability.Process.PathLaw.Shift
 import TauCeti.Probability.Independence.InfinitePi
 import TauCeti.Probability.ProductMeasure
@@ -49,6 +50,8 @@ fluctuation identities for ladder variables.
 * `TauCeti.Probability.RandomWalk.position`, `TauCeti.Probability.RandomWalk.allowed`,
   `TauCeti.Probability.RandomWalk.survives`: positions, the allowed half-line and the
   survival event.
+* `TauCeti.Probability.RandomWalk.pastSteps`, `TauCeti.Probability.RandomWalk.adapted_position`:
+  the filtration of past increments, to which the positions are adapted.
 * `TauCeti.Probability.RandomWalk.splitWindow`: closed survival with a raised barrier after a
   fraction of the horizon and a prescribed final window.
 * `TauCeti.Probability.RandomWalk.mem_survives_succ`: the survival event after the first step.
@@ -130,6 +133,18 @@ theorem measurable_position (n : ℕ) :
 @[fun_prop]
 theorem measurable_position_right (x : ℝ) (n : ℕ) : Measurable (position x n) :=
   (measurable_position n).comp measurable_prodMk_left
+
+/-- The filtration of past increments: at time `n` the increments `w 0, …, w (n - 1)`, which
+determine the positions up to time `n`, are known. -/
+abbrev pastSteps : Filtration ℕ (inferInstance : MeasurableSpace (ℕ → ℝ)) :=
+  drawFiltration (fun i (w : ℕ → ℝ) ↦ w i) measurable_pi_apply
+
+/-- The position at time `n` is known at time `n`. -/
+theorem adapted_position (x : ℝ) : Adapted pastSteps (position x) := by
+  intro n
+  simp only [funext (position_eq_add_sum x n)]
+  exact measurable_const.add (Finset.measurable_sum _ fun i hi ↦
+    measurable_drawFiltration measurable_pi_apply (Finset.mem_range.1 hi))
 
 /-- The half-line in which the walk must stay at positive times: `[0, ∞)` for the closed test
 and `(0, ∞)` for the strict test. -/

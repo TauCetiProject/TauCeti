@@ -55,13 +55,8 @@ private theorem exists_pos_forall_le_measure_exists_lt_position [IsProbabilityMe
   set P := infinitePi fun _ : ℕ ↦ μ
   have hlaw : HasLaw (fun w : ℕ → ℝ ↦ w 0) μ P :=
     (measurePreserving_eval_infinitePi (fun _ : ℕ ↦ μ) 0).hasLaw
-  have hmean : ∫ w, w 0 ∂P = 0 := by
-    rw [← h.integral_eq_zero]
-    exact hlaw.integral_comp (f := fun x : ℝ ↦ x) (by fun_prop)
-  have hL2 : MemLp (fun w : ℕ → ℝ ↦ w 0) 2 P := by
-    have := h.memLp
-    rw [← hlaw.map_eq] at this
-    exact this.comp_of_map hlaw.aemeasurable
+  have hmean : ∫ w, w 0 ∂P = 0 := hlaw.integral_eq.trans h.integral_eq_zero
+  have hL2 : MemLp (fun w : ℕ → ℝ ↦ w 0) 2 P := hlaw.memLp h.memLp
   have hvar : 0 < Var[fun w : ℕ → ℝ ↦ w 0; P] := by
     rw [variance_of_integral_eq_zero hlaw.aemeasurable hmean]
     refine h.integral_sq_pos.trans_eq ?_

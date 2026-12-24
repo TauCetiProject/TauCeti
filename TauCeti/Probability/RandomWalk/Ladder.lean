@@ -7,8 +7,10 @@ module
 
 public import Mathlib.Probability.IdentDistrib
 public import TauCeti.Probability.Moments.CenteredFiniteVariance
-public import TauCeti.Probability.Process.Filtration.Draw
 public import TauCeti.Probability.RandomWalk.Killed
+import Mathlib.Algebra.Order.WithTop.Untop0
+import TauCeti.Probability.HasLaw
+import TauCeti.Probability.Independence.Completion
 import TauCeti.Probability.Independence.Filtration
 import TauCeti.Probability.Independence.Restart
 import TauCeti.Probability.Process.HittingTime.Basic
@@ -34,11 +36,12 @@ is a nonnegative real number, set to zero at an infinite epoch. Ascending ladder
 descending ladders of the reflected walk (`TauCeti.Probability.RandomWalk.position_neg`), so they
 need no separate definition.
 
-The ladder epochs are stopping times for the filtration of past increments. The walk after an
-epoch is therefore a copy of the walk independent of its past, and as soon as the first epoch is
-almost surely finite, so are all of them, and the pairs of successive time and depth increments
-are independent and identically distributed. This is the case when the increments are centered
-with finite positive variance, and makes the depths a renewal process.
+The ladder epochs are stopping times for the filtration of past increments. At an almost surely
+finite epoch the subsequent increments therefore give a copy of the walk started at zero which is
+independent of the past of that epoch. As soon as the first epoch is almost surely finite, so are
+all of them, and the pairs of successive time and depth increments are independent and identically
+distributed. This is the case when the increments are centered with finite positive variance, and
+makes the depths a renewal process.
 
 ## Main declarations
 
@@ -50,6 +53,9 @@ with finite positive variance, and makes the depths a renewal process.
 * `TauCeti.Probability.RandomWalk.isStoppingTime_ladderTime`: the epochs are stopping times.
 * `TauCeti.Probability.RandomWalk.ladderIncrement_eq_ladderIncrement_zero_shift`: each increment
   pair is the first one of the walk restarted at the preceding epoch.
+* `TauCeti.Probability.RandomWalk.ladderTime_add_fst_ladderIncrement`,
+  `TauCeti.Probability.RandomWalk.ladderDepth_add_snd_ladderIncrement`: a finite epoch and its
+  depth are the preceding ones plus the increments.
 * `TauCeti.Probability.RandomWalk.iIndepFun_ladderIncrement`,
   `TauCeti.Probability.RandomWalk.identDistrib_ladderIncrement`: the increment pairs are i.i.d.
 * `MeasureTheory.Measure.CenteredFiniteVariance.ae_forall_ladderTime_ne_top`: for centered
@@ -75,11 +81,6 @@ namespace TauCeti.Probability.RandomWalk
 variable {strict : Bool} {k m n : ℕ} {w : ℕ → ℝ}
 
 /-! ### Ladder epochs -/
-
-/-- The filtration of past increments: at time `n` the increments `w 0, …, w (n - 1)`, which
-determine the positions up to time `n`, are known. -/
-abbrev pastSteps : Filtration ℕ (inferInstance : MeasurableSpace (ℕ → ℝ)) :=
-  drawFiltration (fun i (w : ℕ → ℝ) ↦ w i) measurable_pi_apply
 
 /-- The successive descending ladder epochs of the walk started at zero: the zeroth epoch is `0`,
 and the next one is the first time after the current epoch `m` at which the displacement since
@@ -173,6 +174,10 @@ infinite epoch. -/
 def ladderDepth (strict : Bool) (k : ℕ) (w : ℕ → ℝ) : ℝ≥0 :=
   (-position 0 ((ladderTime strict k w).untopD 0) w).toNNReal
 
+theorem ladderDepth_def (strict : Bool) (k : ℕ) (w : ℕ → ℝ) :
+    ladderDepth strict k w = (-position 0 ((ladderTime strict k w).untopD 0) w).toNNReal :=
+  (rfl)
+
 @[simp]
 theorem ladderDepth_zero (strict : Bool) (w : ℕ → ℝ) : ladderDepth strict 0 w = 0 := by
   simp [ladderDepth]
@@ -206,10 +211,8 @@ theorem ladderDepth_succ_eq_add (h : ladderTime strict k w = m)
     ladderDepth strict (k + 1) w =
       ladderDepth strict k w + ladderDepth strict 1 ((shift ℝ)^[m] w) := by
   have hadd := ladderTime_succ_eq_ladderTime_one_shift_add h
-  obtain ⟨j, hj⟩ : ∃ j : ℕ, ladderTime strict 1 ((shift ℝ)^[m] w) = j := by
-    induction hT : ladderTime strict 1 ((shift ℝ)^[m] w) using WithTop.recTopCoe with
-    | top => simp [hadd, hT] at h'
-    | coe j => exact ⟨j, rfl⟩
+  obtain ⟨j, hj⟩ := WithTop.ne_top_iff_exists.1 (WithTop.add_ne_top.1 (hadd ▸ h')).1
+  replace hj : ladderTime strict 1 ((shift ℝ)^[m] w) = j := hj.symm
   rw [hj, ← Nat.cast_add] at hadd
   rw [← NNReal.coe_inj, NNReal.coe_add, coe_ladderDepth_of_eq_natCast hadd,
     coe_ladderDepth_of_eq_natCast h, coe_ladderDepth_of_eq_natCast hj, add_comm j,
@@ -235,29 +238,41 @@ theorem ladderIncrement_zero (strict : Bool) (w : ℕ → ℝ) :
       ((ladderTime strict 1 w).untopD 0, ladderDepth strict 1 w) := by
   simp [ladderIncrement]
 
-/-- **Each increment pair is a first one.** Between the finite epoch `m` and the next one, also
-finite, the increment pair is the first increment pair of the walk whose increments are those from
-time `m` on. -/
-theorem ladderIncrement_eq_ladderIncrement_zero_shift (h : ladderTime strict k w = m)
-    (h' : ladderTime strict (k + 1) w ≠ ⊤) :
+/-- **Each increment pair is a first one.** From the finite epoch `m` on, the increment pair is the
+first increment pair of the walk whose increments are those from time `m` on. If the next epoch is
+infinite, both pairs are zero. -/
+theorem ladderIncrement_eq_ladderIncrement_zero_shift (h : ladderTime strict k w = m) :
     ladderIncrement strict k w = ladderIncrement strict 0 ((shift ℝ)^[m] w) := by
   have hadd := ladderTime_succ_eq_ladderTime_one_shift_add h
-  rw [ladderIncrement_zero, ladderIncrement_def, ladderDepth_succ_eq_add h h',
-    add_tsub_cancel_left, hadd, h]
-  induction hT : ladderTime strict 1 ((shift ℝ)^[m] w) using WithTop.recTopCoe with
-  | top => simp [hadd, hT] at h'
-  | coe j =>
-    rw [← Nat.cast_withTop, ← Nat.cast_add]
-    simp only [Nat.cast_withTop, WithTop.untopD_coe, Nat.add_sub_cancel]
+  rw [ladderIncrement_zero, ladderIncrement_def]
+  by_cases hT : ladderTime strict 1 ((shift ℝ)^[m] w) = ⊤
+  · rw [hT, WithTop.top_add] at hadd
+    simp [hadd, hT, ladderDepth_of_eq_top]
+  · have h' : ladderTime strict (k + 1) w ≠ ⊤ :=
+      hadd ▸ WithTop.add_ne_top.2 ⟨hT, WithTop.natCast_ne_top m⟩
+    rw [ladderDepth_succ_eq_add h h', add_tsub_cancel_left, hadd, h,
+      WithTop.untopD_add hT (WithTop.natCast_ne_top m), Nat.add_sub_cancel]
+
+/-- A finite epoch is the preceding epoch plus the time increment between them. -/
+theorem ladderTime_add_fst_ladderIncrement (h : ladderTime strict (k + 1) w ≠ ⊤) :
+    ladderTime strict k w + (ladderIncrement strict k w).1 = ladderTime strict (k + 1) w := by
+  have hle : ladderTime strict k w ≤ ladderTime strict (k + 1) w :=
+    monotone_ladderTime strict w k.le_succ
+  obtain ⟨n, hn⟩ := WithTop.ne_top_iff_exists.1 h
+  obtain ⟨m, hm⟩ := WithTop.ne_top_iff_exists.1 (ne_top_of_le_ne_top h hle)
+  rw [← hn, ← hm, WithTop.coe_le_coe] at hle
+  rw [ladderIncrement_def, ← hn, ← hm, WithTop.untopD_coe, WithTop.untopD_coe,
+    Nat.cast_withTop, ← WithTop.coe_add, Nat.add_sub_cancel' hle]
+
+/-- The depth at a finite epoch is the depth at the preceding epoch plus the depth increment
+between them. -/
+theorem ladderDepth_add_snd_ladderIncrement (h : ladderTime strict (k + 1) w ≠ ⊤) :
+    ladderDepth strict k w + (ladderIncrement strict k w).2 = ladderDepth strict (k + 1) w := by
+  obtain ⟨m, hm⟩ := WithTop.ne_top_iff_exists.1
+    (ne_top_of_le_ne_top h (monotone_ladderTime strict w k.le_succ))
+  rw [ladderIncrement_def, ladderDepth_succ_eq_add (m := m) hm.symm h, add_tsub_cancel_left]
 
 /-! ### Measurability -/
-
-/-- The position at time `n` is known at time `n`. -/
-theorem adapted_position (x : ℝ) : Adapted pastSteps (position x) := by
-  intro n
-  simp only [funext (position_eq_add_sum x n)]
-  exact measurable_const.add (Finset.measurable_sum _ fun i hi ↦
-    measurable_drawFiltration measurable_pi_apply (Finset.mem_range.1 hi))
 
 /-- The ladder epochs are stopping times for the filtration of past increments. -/
 theorem isStoppingTime_ladderTime (strict : Bool) (k : ℕ) :
@@ -337,8 +352,7 @@ theorem ae_forall_ladderTime_ne_top
   | zero => simp
   | succ k ih =>
     have hlaw := (isStoppingTime_ladderTime strict k).hasLaw_stoppedValue_shift_iterate ih
-    rw [← hlaw.map_eq] at hfin
-    filter_upwards [ih, ae_of_ae_map hlaw.aemeasurable hfin] with w hw hw'
+    filter_upwards [ih, hlaw.ae hfin] with w hw hw'
     obtain ⟨m, hm⟩ := WithTop.ne_top_iff_exists.1 hw
     rw [stoppedValue_of_eq hm.symm] at hw'
     rw [ladderTime_succ_eq_ladderTime_one_shift_add (m := m) hm.symm]
@@ -353,21 +367,19 @@ private theorem ladderIncrement_ae_eq_comp_stoppedValue_shift
   filter_upwards [ae_forall_ladderTime_ne_top hfin] with w hw
   obtain ⟨m, hm⟩ := WithTop.ne_top_iff_exists.1 (hw k)
   rw [comp_apply, stoppedValue_of_eq hm.symm]
-  exact ladderIncrement_eq_ladderIncrement_zero_shift hm.symm (hw (k + 1))
+  exact ladderIncrement_eq_ladderIncrement_zero_shift hm.symm
 
 /-- If the first ladder epoch is almost surely finite, the pairs of successive time and depth
 increments all have the law of the first epoch and depth. -/
 theorem identDistrib_ladderIncrement
     (hfin : ∀ᵐ w ∂Measure.infinitePi fun _ : ℕ ↦ μ, ladderTime strict 1 w ≠ ⊤) (k : ℕ) :
     IdentDistrib (ladderIncrement strict k) (ladderIncrement strict 0)
-      (Measure.infinitePi fun _ : ℕ ↦ μ) (Measure.infinitePi fun _ : ℕ ↦ μ) where
-  aemeasurable_fst := by fun_prop
-  aemeasurable_snd := by fun_prop
-  map_eq := by
-    have hlaw := (isStoppingTime_ladderTime strict k).hasLaw_stoppedValue_shift_iterate
-      ((ae_forall_ladderTime_ne_top hfin).mono fun w hw ↦ hw k)
-    rw [Measure.map_congr (ladderIncrement_ae_eq_comp_stoppedValue_shift hfin k),
-      ← AEMeasurable.map_map_of_aemeasurable (by fun_prop) hlaw.aemeasurable, hlaw.map_eq]
+      (Measure.infinitePi fun _ : ℕ ↦ μ) (Measure.infinitePi fun _ : ℕ ↦ μ) := by
+  have hlaw := (isStoppingTime_ladderTime strict k).hasLaw_stoppedValue_shift_iterate
+    ((ae_forall_ladderTime_ne_top hfin).mono fun w hw ↦ hw k)
+  exact (IdentDistrib.of_ae_eq (measurable_ladderIncrement strict k).aemeasurable
+    (ladderIncrement_ae_eq_comp_stoppedValue_shift hfin k)).trans
+      ((hlaw.identDistrib HasLaw.id).comp (measurable_ladderIncrement strict 0))
 
 /-- If the first ladder epoch is almost surely finite, each increment pair is independent of the
 events known at the preceding epoch. -/
@@ -378,12 +390,9 @@ theorem indep_comap_ladderIncrement
       (Measure.infinitePi fun _ : ℕ ↦ μ) := by
   have hind := (isStoppingTime_ladderTime strict k).indep_stoppedValue_shift_iterate
     ((ae_forall_ladderTime_ne_top hfin).mono fun w hw ↦ hw k)
-  rw [Indep_iff]
-  rintro _ A ⟨B, hB, rfl⟩ hA
-  have hpre := (ladderIncrement_ae_eq_comp_stoppedValue_shift hfin k).preimage B
-  rw [measure_congr (hpre.inter .rfl), measure_congr hpre]
-  exact (Indep_iff _ _ _).1 hind _ A
-    ⟨_, measurable_ladderIncrement strict 0 hB, rfl⟩ hA
+  exact (indep_of_indep_of_le_left hind (MeasurableSpace.comap_le_comap_of_eq_comp _
+    (measurable_ladderIncrement strict 0) rfl)).comap_congr_left
+      (ladderIncrement_ae_eq_comp_stoppedValue_shift hfin k).symm
 
 /-- **The ladder increments are independent.** If the first ladder epoch is almost surely finite,
 the pairs of successive time and depth increments are mutually independent. By
