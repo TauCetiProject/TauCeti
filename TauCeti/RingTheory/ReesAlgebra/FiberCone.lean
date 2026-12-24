@@ -47,6 +47,17 @@ Its degree `n` part is `Iⁿ / m Iⁿ`. -/
 abbrev FiberCone (I : Ideal R) :=
   reesAlgebra I ⧸ (maximalIdeal R).map (algebraMap R (reesAlgebra I))
 
+/-- The residue field acts on the fibre cone via the quotient by the maximal ideal. -/
+noncomputable instance FiberCone.instAlgebra (I : Ideal R) :
+    Algebra (IsLocalRing.ResidueField R) I.FiberCone :=
+  inferInstanceAs (Algebra (R ⧸ maximalIdeal R) I.FiberCone)
+
+/-- The action of any coefficient ring on the fibre cone factors through the residue field. -/
+instance FiberCone.instIsScalarTower (k : Type*) [CommRing k] [Algebra k R] (I : Ideal R) :
+    IsScalarTower k (IsLocalRing.ResidueField R) I.FiberCone :=
+  -- Both maps send a coefficient to its class in the quotient of the Rees algebra.
+  IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
+
 /-- The fibre cone of any ideal of a local ring is a nontrivial ring. -/
 instance FiberCone.instNontrivial (I : Ideal R) : Nontrivial I.FiberCone := by
   refine Quotient.nontrivial_iff.mpr fun h ↦ ?_
@@ -114,20 +125,17 @@ theorem fiberConeSubalgebra_span (s : Set I) :
   rw [fiberConeSubalgebra_def, he, ← Submodule.map_coe, Submodule.map_span,
     Algebra.adjoin_span]
 
--- Every scalar has the same class in the fibre cone as a coefficient with the same residue.
-private theorem range_algebraMap_fiberCone (I : Ideal R) {k : Type*} [CommRing k] [Algebra k R]
-    (h : Function.Surjective (algebraMap k (IsLocalRing.ResidueField R))) :
-    Set.range (algebraMap R I.FiberCone) = Set.range (algebraMap k I.FiberCone) := by
-  rw [IsScalarTower.algebraMap_eq k R I.FiberCone, RingHom.coe_comp]
-  refine Set.Subset.antisymm ?_ (Set.range_comp_subset_range _ _)
-  rintro _ ⟨r, rfl⟩
-  obtain ⟨a, ha⟩ := h (residue R r)
-  rw [IsScalarTower.algebraMap_apply k R, IsLocalRing.ResidueField.algebraMap_eq,
-    ← sub_eq_zero, ← map_sub, residue_eq_zero_iff] at ha
-  refine ⟨a, ?_⟩
-  rw [Function.comp_apply, ← sub_eq_zero, ← map_sub, ← Quotient.mk_algebraMap,
-    Quotient.eq_zero_iff_mem]
-  exact mem_map_of_mem _ ha
+/-- Adjoining the degree-one classes over the residue field gives the same subalgebra
+as adjoining them over the local ring, since every residue class lifts. -/
+theorem fiberConeSubalgebra_span_eq_restrictScalars_residueField (s : Set I) :
+    I.fiberConeSubalgebra (span (Subtype.val '' s)) =
+      (Algebra.adjoin (IsLocalRing.ResidueField R)
+        (I.fiberConeDegreeOne '' s)).restrictScalars R := by
+  rw [fiberConeSubalgebra_span]
+  ext y
+  rw [Subalgebra.mem_restrictScalars, Algebra.mem_adjoin_iff, Algebra.mem_adjoin_iff,
+    IsScalarTower.algebraMap_eq R (IsLocalRing.ResidueField R) I.FiberCone, RingHom.coe_comp,
+    IsLocalRing.ResidueField.algebraMap_eq, residue_surjective.range_comp]
 
 /-- If the coefficients in `k` represent every residue class of `R`, the degree-one classes
 of a generating set also generate the fibre cone subalgebra over `k`. -/
@@ -135,10 +143,11 @@ theorem fiberConeSubalgebra_span_restrictScalars {k : Type*} [CommRing k] [Algeb
     (h : Function.Surjective (algebraMap k (IsLocalRing.ResidueField R))) (s : Set I) :
     (I.fiberConeSubalgebra (span (Subtype.val '' s))).restrictScalars k =
       Algebra.adjoin k (I.fiberConeDegreeOne '' s) := by
-  rw [fiberConeSubalgebra_span]
+  rw [fiberConeSubalgebra_span_eq_restrictScalars_residueField]
   ext y
-  rw [Subalgebra.mem_restrictScalars, Algebra.mem_adjoin_iff, Algebra.mem_adjoin_iff,
-    range_algebraMap_fiberCone I h]
+  rw [Subalgebra.mem_restrictScalars, Subalgebra.mem_restrictScalars, Algebra.mem_adjoin_iff,
+    Algebra.mem_adjoin_iff, IsScalarTower.algebraMap_eq k (IsLocalRing.ResidueField R) I.FiberCone,
+    RingHom.coe_comp, h.range_comp]
 
 private theorem image_fiberConeDegreeOne_eq_image_grade_one (hJI : J ≤ I)
     (φ : reesAlgebra J →ₐ[R] I.FiberCone)

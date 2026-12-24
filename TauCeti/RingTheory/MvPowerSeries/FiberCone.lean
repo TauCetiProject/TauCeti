@@ -49,7 +49,7 @@ theorem not_isReductionOf_span_X_maximalIdeal [Nontrivial σ] (i : σ) :
 
 /-- The subalgebra from the ideal of one variable is generated over the coefficient
 ring by the class of that variable. -/
-theorem fiberConeSubalgebra_span_X (i : σ) :
+theorem fiberConeSubalgebra_span_X_restrictScalars (i : σ) :
     ((maximalIdeal (MvPowerSeries σ k)).fiberConeSubalgebra
       (Ideal.span {X i})).restrictScalars k =
     Algebra.adjoin k {((maximalIdeal (MvPowerSeries σ k)).fiberConeDegreeOne
@@ -72,7 +72,8 @@ theorem not_finite_fiberCone_span_X [Finite σ] [Nontrivial σ] [IsNoetherianRin
 /-- For finitely many variables over a field, the polynomial algebra identifies with the
 fibre cone of the maximal ideal, sending each indeterminate to the degree-one class of the
 same variable. -/
-theorem exists_fiberConeEquiv_maximalIdeal (σ k : Type*) [Finite σ] [Field k] :
+theorem exists_mvPolynomial_algEquiv_fiberCone_maximalIdeal
+    (σ k : Type*) [Finite σ] [Field k] :
     ∃ e : MvPolynomial σ k ≃ₐ[k] (maximalIdeal (MvPowerSeries σ k)).FiberCone,
       ∀ i : σ, e (MvPolynomial.X i) =
         (maximalIdeal (MvPowerSeries σ k)).fiberConeDegreeOne
@@ -90,12 +91,6 @@ theorem exists_fiberConeEquiv_maximalIdeal (σ k : Type*) [Finite σ] [Field k] 
     AlgEquiv.ofBijective (Algebra.ofId k _) bijective_algebraMap_residueField
   let g := (MvPolynomial.renameEquiv (IsLocalRing.ResidueField R) u).trans
     (TauCeti.IsRegularLocalRing.associatedGradedEquiv hs hn)
-  -- The Rees quotient carries its scalar action through the presentation of the residue
-  -- field as R modulo its maximal ideal. Use this action to compose the two comparisons.
-  let : Algebra (IsLocalRing.ResidueField R) (maximalIdeal R).ReesQuotient :=
-    (inferInstance : Algebra (R ⧸ maximalIdeal R) (maximalIdeal R).ReesQuotient)
-  have : IsScalarTower k (IsLocalRing.ResidueField R) (maximalIdeal R).ReesQuotient :=
-    IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
   let e := g.trans (Ideal.ReesQuotient.equivAssociatedGraded (maximalIdeal R)).symm
   refine ⟨(MvPolynomial.mapAlgEquiv σ c).trans (e.restrictScalars k), fun i ↦ ?_⟩
   rw [AlgEquiv.trans_apply, MvPolynomial.mapAlgEquiv_apply, MvPolynomial.map_X]
