@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
 public import TauCeti.MeasureTheory.Function.L2Space.ToL2
 public import TauCeti.Probability.Malliavin.WickPower
+import TauCeti.Analysis.InnerProductSpace.Projection.Basic
 import TauCeti.Analysis.InnerProductSpace.Projection.Completeness
 import TauCeti.MeasureTheory.Function.L2Space.MeanZero
 import TauCeti.MeasureTheory.Function.Lp.Const
@@ -137,9 +138,7 @@ theorem chaosProj_eq_self_iff {F : Lp ℝ 2 P} : chaosProj W P n F = F ↔ F ∈
 /-- The inner product of `F` with its chaos component `Jₙ F` is `‖Jₙ F‖²`. -/
 theorem inner_chaosProj_self (W : H → Ω → ℝ) (P : Measure Ω) (n : ℕ) (F : Lp ℝ 2 P) :
     ⟪F, chaosProj W P n F⟫ = ‖chaosProj W P n F‖ ^ 2 := by
-  rw [← real_inner_self_eq_norm_sq]
-  conv_rhs => rw [chaosProj_def, Submodule.inner_starProjection_left_eq_right, ← chaosProj_def,
-    chaosProj_eq_self_iff.2 (chaosProj_apply_mem W P n F)]
+  rw [real_inner_comm, chaosProj_def, Submodule.norm_sq_starProjection_eq_inner]
 
 /-- `Jₙ` vanishes exactly on the orthogonal complement of the Wiener chaos of order `n`. -/
 theorem chaosProj_apply_eq_zero_iff {F : Lp ℝ 2 P} :
