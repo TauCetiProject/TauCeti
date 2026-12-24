@@ -213,39 +213,43 @@ theorem isFiniteLerayHirsch_iff (N : C) :
 it holds for `X₁`. -/
 theorem isFiniteLerayHirsch_of_shortExact_left {S : ShortComplex C} (hS : S.ShortExact)
     (h₂ : IsFiniteLerayHirsch Φ θ S.X₂) (h₃ : IsFiniteLerayHirsch Φ θ S.X₃) :
-    IsFiniteLerayHirsch Φ θ S.X₁ :=
-  have := h₂.2
-  have := h₃.2
-  ⟨lerayHirsch_bijective_of_shortExact_left Φ θ hS h₂.1 h₃.1,
-    (TotalExt.exact_triangle hS L).2.1.finite⟩
+    IsFiniteLerayHirsch Φ θ S.X₁ := by
+  obtain ⟨h₂bij, h₂fin⟩ := (isFiniteLerayHirsch_iff Φ θ _).mp h₂
+  obtain ⟨h₃bij, h₃fin⟩ := (isFiniteLerayHirsch_iff Φ θ _).mp h₃
+  exact (isFiniteLerayHirsch_iff Φ θ _).mpr
+    ⟨lerayHirsch_bijective_of_shortExact_left Φ θ hS h₂bij h₃bij,
+      (TotalExt.exact_triangle hS L).2.1.finite⟩
 
 /-- Two-out-of-three on a short exact sequence: if `IsFiniteLerayHirsch` holds for `X₁` and `X₃`,
 it holds for `X₂`. -/
 theorem isFiniteLerayHirsch_of_shortExact_mid {S : ShortComplex C} (hS : S.ShortExact)
     (h₁ : IsFiniteLerayHirsch Φ θ S.X₁) (h₃ : IsFiniteLerayHirsch Φ θ S.X₃) :
-    IsFiniteLerayHirsch Φ θ S.X₂ :=
-  have := h₁.2
-  have := h₃.2
-  ⟨lerayHirsch_bijective_of_shortExact_mid Φ θ hS h₁.1 h₃.1,
-    (TotalExt.exact_triangle hS L).1.finite⟩
+    IsFiniteLerayHirsch Φ θ S.X₂ := by
+  obtain ⟨h₁bij, h₁fin⟩ := (isFiniteLerayHirsch_iff Φ θ _).mp h₁
+  obtain ⟨h₃bij, h₃fin⟩ := (isFiniteLerayHirsch_iff Φ θ _).mp h₃
+  exact (isFiniteLerayHirsch_iff Φ θ _).mpr
+    ⟨lerayHirsch_bijective_of_shortExact_mid Φ θ hS h₁bij h₃bij,
+      (TotalExt.exact_triangle hS L).1.finite⟩
 
 /-- Two-out-of-three on a short exact sequence: if `IsFiniteLerayHirsch` holds for `X₁` and `X₂`,
 it holds for `X₃`. -/
 theorem isFiniteLerayHirsch_of_shortExact_right {S : ShortComplex C} (hS : S.ShortExact)
     (h₁ : IsFiniteLerayHirsch Φ θ S.X₁) (h₂ : IsFiniteLerayHirsch Φ θ S.X₂) :
-    IsFiniteLerayHirsch Φ θ S.X₃ :=
-  have := h₁.2
-  have := h₂.2
-  ⟨lerayHirsch_bijective_of_shortExact_right Φ θ hS h₁.1 h₂.1,
-    (TotalExt.exact_triangle hS L).2.2.finite⟩
+    IsFiniteLerayHirsch Φ θ S.X₃ := by
+  obtain ⟨h₁bij, h₁fin⟩ := (isFiniteLerayHirsch_iff Φ θ _).mp h₁
+  obtain ⟨h₂bij, h₂fin⟩ := (isFiniteLerayHirsch_iff Φ θ _).mp h₂
+  exact (isFiniteLerayHirsch_iff Φ θ _).mpr
+    ⟨lerayHirsch_bijective_of_shortExact_right Φ θ hS h₁bij h₂bij,
+      (TotalExt.exact_triangle hS L).2.2.finite⟩
 
 /-- The objects satisfying `IsFiniteLerayHirsch Φ θ` form a closed class. -/
 instance isClosedClass_isFiniteLerayHirsch :
     ObjectProperty.IsClosedClass (IsFiniteLerayHirsch Φ θ) where
   prop_of_isZero {X} hX := by
     have := TotalExt.subsingleton_of_isZero_left (Y := L) hX
-    exact ⟨ObjectProperty.prop_of_isZero (fun N ↦ Function.Bijective (lerayHirsch Φ θ N)) hX,
-      inferInstance⟩
+    exact (isFiniteLerayHirsch_iff Φ θ X).mpr
+      ⟨ObjectProperty.prop_of_isZero (fun N ↦ Function.Bijective (lerayHirsch Φ θ N)) hX,
+        inferInstance⟩
   prop_X₂_iff_prop_X₃ hS h₁ :=
     ⟨isFiniteLerayHirsch_of_shortExact_right Φ θ hS h₁,
       isFiniteLerayHirsch_of_shortExact_mid Φ θ hS h₁⟩
