@@ -88,6 +88,9 @@ instance : AddCommGroup (WeylCoord N μ) := (equivFun N μ).addCommGroup
 /-- The coordinatewise `ℂ`-module structure of `WeylCoord N μ`. -/
 noncomputable instance : Module ℂ (WeylCoord N μ) := (equivFun N μ).addEquiv.module ℂ
 
+/-- The coordinatewise `ℚ`-module structure of `WeylCoord N μ`. -/
+noncomputable instance : Module ℚ (WeylCoord N μ) := (equivFun N μ).addEquiv.module ℚ
+
 /-- The coordinates of a point of `WeylCoord N μ`, a linear equivalence with the function space
 `(∀ τ, BoundedSSYT (N τ) (μ τ)) → ℂ`. -/
 noncomputable def toCoords : WeylCoord N μ ≃ₗ[ℂ] ((∀ τ, BoundedSSYT (N τ) (μ τ)) → ℂ) :=
@@ -130,6 +133,11 @@ theorem coords_sub (x y : WeylCoord N μ) : (x - y).coords = x.coords - y.coords
 @[simp]
 theorem coords_smul (c : ℂ) (x : WeylCoord N μ) : (c • x).coords = c • x.coords := by
   exact (toCoords N μ).map_smul c x
+
+/-- Coordinates are `ℚ`-linear. -/
+@[simp]
+theorem coords_rat_smul (q : ℚ) (x : WeylCoord N μ) : (q • x).coords = q • x.coords := by
+  simpa using map_rat_smul (toCoords N μ) q x
 
 /-- `WeylCoord N μ` is finite dimensional over `ℂ`. -/
 instance [Finite Φ] : FiniteDimensional ℂ (WeylCoord N μ) :=

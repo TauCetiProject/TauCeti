@@ -110,6 +110,8 @@ infinite.
 * `ENNReal.tsum_le_tsum_mul_sq_of_inj_mem_prod`: when an injective map `ι : I → P × P` lands each
   index `i` in a product `S y ×ˢ S y` with `v i ≤ w y` and `(S y).encard ≤ c y`, then
   `∑' i, v i ≤ ∑' y, w y * (c y) ^ 2`.
+* `ENNReal.tsum_le_mul_tsum_of_pairwise_disjoint`: sums bounded by sums over pairwise disjoint
+  subsets of `T` add up to at most the sum over `T`.
 * `ENNReal.tsum_le_tsum_card_sub_one_mul`: if `c i = 0` and each `c j` is at most the sum of `e B`
   over the finite sets `B ∋ i, j`, then `∑_j c j ≤ ∑_{B ∋ i} (|B| - 1) e B`.
 * `ENNReal.tsum_pow_mul_le_of_le_mul_add`: summing a decay `aₖ₊₁ ≤ q (aₖ + bₖ)` against the
@@ -134,6 +136,10 @@ PBC), `src/New/Spanning/RemainingTerms/Count.lean`: `New.Filling.tsum_le_tsum_mu
 and the pair-over-lattice counting step of `New.Filling.sum_pairDiscriminant_inv_le_tsum`,
 generalized to arbitrary universes, inequality weight bounds `v i ≤ w y`, and variable fibre
 bounds `c : Y → ℝ≥0∞`.
+`ENNReal.tsum_le_mul_tsum_of_pairwise_disjoint` is adapted from
+`New.Filling.tsum_le_of_pair_blocks` in `src/New/Spanning/RemainingTerms/Sum.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+Copyright 2026 Anthropic, PBC), which descends from `grh-lean`.
 -/
 
 public section
@@ -526,6 +532,19 @@ theorem tsum_le_tsum_mul_sq_of_inj_mem_prod {P : Type*} {ι : I → P × P}
       rw [Set.encard_prod, ENat.toENNReal_mul]
     _ ≤ c y * c y := mul_le_mul' (h_card y) (h_card y)
     _ = (c y) ^ 2 := (sq (c y)).symm
+
+open Function in
+/-- **Sums over disjoint blocks.** Let the sets `S i` be pairwise disjoint subsets of `T`. If each
+`g i` is at most `k` times the sum of `w` over `S i`, then `∑' i, g i ≤ k * ∑' x : T, w x`. -/
+theorem tsum_le_mul_tsum_of_pairwise_disjoint {ι β : Type*} {S : ι → Set β} {T : Set β}
+    {g : ι → ℝ≥0∞} {k : ℝ≥0∞} (w : β → ℝ≥0∞) (hS : Pairwise (Disjoint on S))
+    (hST : ∀ i, S i ⊆ T) (bound : ∀ i, g i ≤ k * ∑' x : S i, w x) :
+    ∑' i, g i ≤ k * ∑' x : T, w x :=
+  calc ∑' i, g i ≤ ∑' i, k * ∑' x : S i, w x := tsum_le_tsum bound
+    _ = k * ∑' x : ⋃ i, S i, w x := by rw [ENNReal.tsum_mul_left, tsum_iUnion_eq_tsum w S hS]
+    _ ≤ k * ∑' x : T, w x := by
+      gcongr
+      exact tsum_mono_subtype w (Set.iUnion_subset hST)
 
 /-- **Row sums from bounds by the sets containing a pair of sites.** If `c i = 0` and, for every
 `j ≠ i`, `c j` is at most the sum of `e B` over the sets `B` containing both `i` and `j`, then

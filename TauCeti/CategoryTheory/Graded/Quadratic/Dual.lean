@@ -88,12 +88,29 @@ theorem pairing_injective [∀ x, Module.Free R (Dual R (V i x))] :
   TauCeti.DirectSum.pairing_injective _ fun _ =>
     dualDistrib_injective.comp (TensorProduct.comm R _ _).injective
 
-variable [∀ x, Module.Finite R (V x j)] [∀ x, Projective R (V x j)]
-
-private theorem block_bijective (x : ι) :
+/-- The ordered pairing at a single middle vertex is bijective when the last
+arrow space at that vertex is finite projective. -/
+private theorem block_bijective (x : ι) [Module.Finite R (V x j)] [Projective R (V x j)] :
     Function.Bijective (dualDistrib R (V x j) (V i x) ∘ₗ
       (TensorProduct.comm R (Dual R (V i x)) (Dual R (V x j))).toLinearMap) :=
   dualDistrib_bijective_of_finite_projective_left.comp (TensorProduct.comm R _ _).bijective
+
+/-- A finitely supported functional is represented if the last arrow space is finite
+projective at each vertex where the functional is nonzero. -/
+theorem mem_range_pairing_of_finite_support [DecidableEq ι] (φ : Dual R (Square R V i j))
+    (hs : {x | φ ∘ₗ lof R ι (fun y => V y j ⊗[R] V i y) x ≠ 0}.Finite)
+    (hf : ∀ x, φ ∘ₗ lof R ι (fun y => V y j ⊗[R] V i y) x ≠ 0 →
+      Module.Finite R (V x j) ∧ Projective R (V x j)) :
+    φ ∈ LinearMap.range (pairing R V i j) := by
+  rw [pairing, TauCeti.DirectSum.mem_range_pairing_iff]
+  refine ⟨fun x => ?_, hs⟩
+  by_cases hx : φ ∘ₗ lof R ι (fun y => V y j ⊗[R] V i y) x = 0
+  · rw [hx]
+    exact Submodule.zero_mem _
+  obtain ⟨h₁, h₂⟩ := hf x hx
+  exact (block_bijective (R := R) (V := V) (i := i) (j := j) x).2 _
+
+variable [∀ x, Module.Finite R (V x j)] [∀ x, Projective R (V x j)]
 
 /-- Finite projectivity of the last arrows suffices for injectivity without a support bound. -/
 theorem pairing_injective_of_finite_projective : Function.Injective (pairing R V i j) :=
