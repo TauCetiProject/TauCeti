@@ -36,6 +36,8 @@ inversely proportional to every symmetrizer of the flip `P.flip`.
 
 * `RootPairing.isSymmetrizer_one_of_pairing_comm`: if the pairing of roots and coroots is symmetric,
   then the constant family `1` is a symmetrizer.
+* `RootPairing.Base.exists_isSymmetrizer`: a symmetrizer of the simple roots of a base extends to a
+  symmetrizer of a finite reduced root pairing.
 * `RootPairing.IsSymmetrizer.apply_reflectionPerm`: a symmetrizer is reflection invariant.
 * `RootPairing.IsSymmetrizer.gcd_dvd_gcd_mul_pairingIn`: for every `ℓ`, `gcd(ℓ, dⱼ)` divides
   `gcd(ℓ, dᵢ) ⟨αⱼ, αᵢ^∨⟩`.
@@ -73,6 +75,49 @@ theorem isSymmetrizer_one_of_pairing_comm [CharZero R]
   pos _ := one_pos
   mul_pairingIn i j := congrArg _ <| (algebraMap ℤ R).injective_int <| by
     rw [P.algebraMap_pairingIn, P.algebraMap_pairingIn, h]
+
+/-- **A symmetrizer of the simple roots extends to all roots**: positive integers `dᵢ` for the
+simple roots with `dᵢ ⟨αⱼ, αᵢ^∨⟩ = dⱼ ⟨αᵢ, αⱼ^∨⟩` are the values of a symmetrizer of the root
+pairing. The pairing may be reducible, and the roots need not span `M`. -/
+theorem Base.exists_isSymmetrizer [Finite ι] [CharZero R] [IsDomain R] {P : RootPairing ι R M N}
+    [P.IsCrystallographic] [P.IsReduced] (b : P.Base) {d : ι → ℕ} (hpos : ∀ i ∈ b.support, 0 < d i)
+    (hsymm : ∀ i ∈ b.support, ∀ j ∈ b.support,
+      (d i : ℤ) * P.pairingIn ℤ j i = d j * P.pairingIn ℤ i j) :
+    ∃ e : ι → ℕ, P.IsSymmetrizer e ∧ ∀ i ∈ b.support, e i = d i := by
+  -- `ψ αᵢ = dᵢ αᵢ^∨` defines `ψ` on the span of the roots, `⟨x, ψ y⟩` is symmetric there, and
+  -- along simple reflections every root `β` has an integer `e > 0` with `ψ β = e β^∨`
+  let S := Submodule.span R (Set.range fun i : b.support ↦ P.root i)
+  let B : Module.Basis b.support R S := Module.Basis.span b.linearIndepOn_root.linearIndependent
+  let ψ := B.constr R fun i ↦ (d i : R) • P.coroot i
+  have hB (i : b.support) : (B i : M) = P.root i := Module.Basis.coe_span_apply _ i
+  have hψ (i : b.support) : ψ (B i) = (d i : R) • P.coroot i := B.constr_basis R _ i
+  have hF : (P.toLinearMap.compl₂ ψ).comp (Submodule.subtype _) =
+      ((P.toLinearMap.compl₂ ψ).comp (Submodule.subtype _)).flip :=
+    LinearMap.ext_basis B B fun i j ↦ by
+      have h := congrArg (algebraMap ℤ R) (hsymm i i.property j j.property)
+      simp only [map_mul, map_natCast, algebraMap_pairingIn] at h
+      simp [hB, hψ, h]
+  have hs (x y : S) : P.toLinearMap x (ψ y) = P.toLinearMap y (ψ x) := LinearMap.congr_fun₂ hF x y
+  have hroot (i : ι) : ∃ e : ℕ, 0 < e ∧
+      ∃ x : S, (x : M) = P.root i ∧ ψ x = (e : R) • P.coroot i := by
+    induction i using b.induction_reflect with
+    | h₀ i ih =>
+      obtain ⟨e, he, x, hx, h⟩ := ih
+      exact ⟨e, he, -x, by simp [hx], by simp [h]⟩
+    | h₁ i hi => exact ⟨d i, hpos i hi, B ⟨i, hi⟩, hB _, hψ _⟩
+    | h₂ i j ih hj =>
+      obtain ⟨e, he, x, hx, h⟩ := ih
+      have hxj : (d j : R) * P.pairing i j = e * P.pairing j i := by
+        simpa [hB, hψ, hx, h] using hs x (B ⟨j, hj⟩)
+      refine ⟨e, he, x - P.pairing i j • B ⟨j, hj⟩, by simp [hB, hx, reflection_apply_root], ?_⟩
+      rw [map_sub, map_smul, h, hψ, coroot_reflectionPerm, coreflection_apply_coroot]
+      linear_combination (norm := module) -hxj • P.coroot j
+  choose e he x hx h using hroot
+  refine ⟨e, ⟨he, fun i j ↦ (algebraMap ℤ R).injective_int ?_⟩, fun i hi ↦ ?_⟩
+  · simpa [hx, h, ← P.algebraMap_pairingIn ℤ] using hs (x j) (x i)
+  · have hxi : x i = B ⟨i, hi⟩ := Subtype.ext ((hx i).trans (hB ⟨i, hi⟩).symm)
+    have h2 := congrArg (P.toLinearMap (P.root i)) ((h i).symm.trans (hxi ▸ hψ ⟨i, hi⟩))
+    simpa using h2
 
 namespace IsSymmetrizer
 
