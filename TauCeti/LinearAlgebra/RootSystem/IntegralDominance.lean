@@ -29,9 +29,7 @@ element of the class lies below one of them. Applied to `P.flip` and `b.flip`, t
 dominant coweights in one class modulo the coroot lattice, which index the Schubert varieties in one
 component of an affine Grassmannian.
 
-The results on the shift, on differences of dominant weights and on integral root dominance hold
-over every Archimedean ordered coefficient ring, and are stated there. The results on generators
-concern root pairings over `ℤ`.
+All results are stated over every Archimedean ordered coefficient ring, such as `ℤ` or `ℝ`.
 
 No root-spanning hypothesis is needed: central character directions are retained, and the
 result also applies to a root-free datum. In particular the weight module
@@ -43,7 +41,7 @@ is not replaced by the root lattice or the abstract full weight lattice.
   by the sum of positive roots is dominant.
 * `RootPairing.exists_mem_dominantChamber_sub_eq`: every weight is a difference of dominant
   weights.
-* `RootPairing.span_dominantChamber_eq_top`: dominant weights generate the integral module.
+* `RootPairing.span_dominantChamber_eq_top`: dominant weights generate the weight module.
 * `RootPairing.exists_finset_dominantChamber_span_eq_top`: finitely many dominant weights
   generate a finitely generated weight module.
 * `RootPairing.exists_mem_dominantChamber_rootLE`: every weight lies below a dominant one.
@@ -65,8 +63,6 @@ public section
 namespace RootPairing
 
 open TauCeti
-
-section Archimedean
 
 variable {ι R M N : Type*} [CommRing R] [LinearOrder R] [IsStrictOrderedRing R] [Archimedean R]
   [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N] (P : RootPairing ι R M N)
@@ -133,26 +129,23 @@ theorem directedOn_rootLE_setOf_mem_dominantChamber_mk_eq (q : M ⧸ P.rootSpan 
     ((Submodule.Quotient.eq _).mp hy.symm)
   exact ⟨z, ⟨hz, (Submodule.Quotient.eq _).mpr (P.sub_mem_rootSpan_of_rootLE b hxz)⟩, hxz, hyz⟩
 
-end Archimedean
-
-variable {ι M N : Type*} [AddCommGroup M] [Module ℤ M]
-  [AddCommGroup N] [Module ℤ N] (P : RootPairing ι ℤ M N)
-  [Finite ι] [P.IsReduced] (b : P.Base)
-
-/-- The dominant weights span the entire integral weight module, not merely its root span. -/
+/-- The dominant weights span the entire weight module, not merely its root span, over every ring of
+scalars `S`, such as `ℤ`. -/
 @[simp]
-theorem span_dominantChamber_eq_top :
-    Submodule.span ℤ (dominantChamber P b) = ⊤ := by
+theorem span_dominantChamber_eq_top {S : Type*} [Ring S] [Module S M] :
+    Submodule.span S (dominantChamber P b) = ⊤ := by
   apply top_unique
   intro x _
   obtain ⟨μ, hμ, ν, hν, rfl⟩ := P.exists_mem_dominantChamber_sub_eq b x
   exact Submodule.sub_mem _ (Submodule.subset_span hμ) (Submodule.subset_span hν)
 
-/-- A finitely generated integral weight module has a finite set of dominant generators.
-These may be used as highest weights without losing any central or isogeny-lattice directions. -/
-theorem exists_finset_dominantChamber_span_eq_top [Module.Finite ℤ M] :
-    ∃ s : Finset M, ↑s ⊆ dominantChamber P b ∧ Submodule.span ℤ (s : Set M) = ⊤ := by
-  have hfg : (Submodule.span ℤ (dominantChamber P b)).FG := by
+/-- A weight module finitely generated over a ring `S` has a finite set of dominant generators. For
+`S = ℤ` these may be used as highest weights without losing any central or isogeny-lattice
+directions. -/
+theorem exists_finset_dominantChamber_span_eq_top (S : Type*) [Ring S] [Module S M]
+    [Module.Finite S M] :
+    ∃ s : Finset M, ↑s ⊆ dominantChamber P b ∧ Submodule.span S (s : Set M) = ⊤ := by
+  have hfg : (Submodule.span S (dominantChamber P b)).FG := by
     rw [P.span_dominantChamber_eq_top b]
     exact Module.Finite.fg_top
   obtain ⟨s, hs, hspan⟩ := Submodule.fg_span_iff_fg_span_finset_subset _ |>.mp hfg

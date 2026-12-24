@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.GroupTheory.Coxeter.Restriction
 public import TauCeti.LinearAlgebra.RootSystem.CoweightLattice.Basis
 public import TauCeti.LinearAlgebra.RootSystem.CoweightLattice.Coinvariants
 public import TauCeti.LinearAlgebra.RootSystem.Coxeter.Presentation
@@ -232,15 +233,18 @@ theorem doubleFlat_sub_mem_corootSpan (lam : N) {r : N} (hr : r ∈ P.coweightLa
     b.doubleFlat σ lam r - (lam - r - b.twistedDual σ r) -
       (b.twistedDual σ r + σ.coweightEquiv r) by abel]
 
+variable {σ} in
 /-- **The double-flat coweight and `λ` have the same image in the coinvariants of `P^∨ / Q^∨`**
 under every action `μ` of a monoid `Γ` such that `σ` is the action of an element of `Γ`. For the
 `σ`-coinvariants take the inclusion of `Subgroup.zpowers σ`. -/
 @[simp]
-theorem coweightCoinvariantsMk_doubleFlat {Γ : Type*} [Monoid Γ] (μ : Γ →* P.Aut) (γ : Γ)
-    {lam r : N} (hlam : lam ∈ P.coweightLattice) (hr : r ∈ P.coweightLattice) :
+theorem coweightCoinvariantsMk_doubleFlat {Γ : Type*} [Monoid Γ] {μ : Γ →* P.Aut}
+    (hσ : σ ∈ MonoidHom.mrange μ) {lam r : N} (hlam : lam ∈ P.coweightLattice)
+    (hr : r ∈ P.coweightLattice) :
     P.coweightCoinvariantsMk μ
-        ⟨b.doubleFlat (μ γ) lam r, b.doubleFlat_mem_coweightLattice (μ γ) hlam hr⟩ =
+        ⟨b.doubleFlat σ lam r, b.doubleFlat_mem_coweightLattice σ hlam hr⟩ =
       P.coweightCoinvariantsMk μ ⟨lam, hlam⟩ := by
+  obtain ⟨γ, rfl⟩ := hσ
   let r' : P.coweightLattice := ⟨_, (μ γ).coweightEquiv_apply_mem_coweightLattice hr⟩
   -- The class of `σ⁻¹ r` is that of `r`.
   have hr' : P.coweightCoinvariantsMk μ r' = P.coweightCoinvariantsMk μ ⟨r, hr⟩ := by
@@ -332,16 +336,17 @@ theorem doubleFlatOfWeyl_mem_coweightLattice {lam : N} (hlam : lam ∈ P.coweigh
     b.doubleFlatOfWeyl σ y lam ∈ P.coweightLattice :=
   b.doubleFlat_mem_coweightLattice σ hlam (b.fundamentalCoweightSum_mem_coweightLattice _)
 
+variable {σ} in
 /-- **`λ_w^♭♭` and `λ` have the same image in the coinvariants of `P^∨ / Q^∨`** under every action
 `μ` of a monoid `Γ` such that `σ` is the action of an element of `Γ`. For the `σ`-coinvariants take
 the inclusion of `Subgroup.zpowers σ`. -/
 @[simp]
-theorem coweightCoinvariantsMk_doubleFlatOfWeyl {Γ : Type*} [Monoid Γ] (μ : Γ →* P.Aut) (γ : Γ)
-    {lam : N} (hlam : lam ∈ P.coweightLattice) :
+theorem coweightCoinvariantsMk_doubleFlatOfWeyl {Γ : Type*} [Monoid Γ] {μ : Γ →* P.Aut}
+    (hσ : σ ∈ MonoidHom.mrange μ) {lam : N} (hlam : lam ∈ P.coweightLattice) :
     P.coweightCoinvariantsMk μ
-        ⟨b.doubleFlatOfWeyl (μ γ) y lam, b.doubleFlatOfWeyl_mem_coweightLattice (μ γ) y hlam⟩ =
+        ⟨b.doubleFlatOfWeyl σ y lam, b.doubleFlatOfWeyl_mem_coweightLattice σ y hlam⟩ =
       P.coweightCoinvariantsMk μ ⟨lam, hlam⟩ :=
-  b.coweightCoinvariantsMk_doubleFlat μ γ hlam (b.fundamentalCoweightSum_mem_coweightLattice _)
+  b.coweightCoinvariantsMk_doubleFlat hσ hlam (b.fundamentalCoweightSum_mem_coweightLattice _)
 
 /-- The coweight `λ_w^♭♭` lies above `λ - ρ_J^∨ - η_J^∨`. -/
 @[simp]
@@ -406,8 +411,10 @@ with an action `μ` of `Γ`, when `σ` is the action of an element of `Γ`. The 
 integral pairing is all of `N`, so there is no integrality condition. -/
 @[simp]
 theorem hodgeSharp_doubleFlat {Γ X Y : Type*} [Monoid Γ] [AddCommGroup X] [AddCommGroup Y]
-    {P : RootPairing ι ℤ X Y} [P.flip.IsReduced] (b : P.Base) (μ : Γ →* P.Aut) (γ : Γ)
-    (lam r : Y) : P.hodgeSharp μ (b.doubleFlat (μ γ) lam r) = P.hodgeSharp μ lam := by
+    {P : RootPairing ι ℤ X Y} [P.flip.IsReduced] (b : P.Base) {μ : Γ →* P.Aut} {σ : P.Aut}
+    (hσ : σ ∈ MonoidHom.mrange μ) (lam r : Y) :
+    P.hodgeSharp μ (b.doubleFlat σ lam r) = P.hodgeSharp μ lam := by
+  obtain ⟨γ, rfl⟩ := hσ
   have h := b.doubleFlat_sub_mem_corootSpan (μ γ) lam (r := r) (by simp)
   have hzero {z : Y} (hz : z ∈ P.corootSpan ℤ) : P.hodgeSharp μ z = 0 := by
     rw [hodgeSharp_apply, (Submodule.Quotient.mk_eq_zero _).mpr hz, map_zero]
