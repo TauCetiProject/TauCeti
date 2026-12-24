@@ -10,6 +10,7 @@ public import TauCeti.MeasureTheory.Function.LpSection.StrongContinuity
 public import TauCeti.RepresentationTheory.Compact.GFiniteDensity
 public import TauCeti.RepresentationTheory.Continuous.LpKoopman
 public import TauCeti.Topology.VectorBundle.IsometricAction
+import TauCeti.Analysis.Normed.Operator.Dense
 
 /-!
 # The `Lᵖ`-section representation of a group acting on a vector bundle
@@ -69,6 +70,8 @@ Hermitian metrics, commutes with the actions as well
 * `TauCeti.IsometricBundleAction.continuous_lpSectionRepresentation` and
   `TauCeti.IsometricBundleAction.continuous_lpSectionRepresentation_apply`: joint and strong
   continuity.
+* `TauCeti.IsometricBundleAction.continuous_lpSectionRepresentation_apply_of_contMDiffSection`:
+  strong continuity when the action is only known to be continuous on smooth sections.
 * `TauCeti.IsometricBundleAction.dense_gFiniteSubmodule_lpSectionRepresentation`: density of the
   `G`-finite sections for a compact group.
 * `TauCeti.IsometricBundleAction.formalAdjoint_apply_eq`: the formal adjoint of an equivariant
@@ -283,6 +286,30 @@ theorem lpSectionRepresentation_apply_toLp {g : G} {u v : Cₛ^∞⟮I; F, E⟯}
     Φ.coeFn_lpSectionRepresentation hμ g (ContMDiffSection.toLp p μ u),
     (hμ g⁻¹).quasiMeasurePreserving.ae (ContMDiffSection.coeFn_toLp p μ u)] with y h₁ h₂ h₃
   rw [h₁, h₂, h₃, huv]
+
+variable (I) in
+/-- **Strong continuity from smooth sections.** Let `G` act on a smooth bundle `E` of finite rank
+over a compact manifold, preserving a finite measure, and suppose the action is continuous on smooth
+sections: moving a smooth section `u` gives a continuous family of vectors
+`(g, y) ↦ Φ g y (u (g⁻¹ • y))`. Then for `p < ∞` every orbit `g ↦ π g f` of the `Lᵖ`-section
+representation is continuous. Unlike
+`TauCeti.IsometricBundleAction.continuous_lpSectionRepresentation_apply`, this asks nothing about
+sections that are only continuous. -/
+theorem continuous_lpSectionRepresentation_apply_of_contMDiffSection [FiniteDimensional ℝ EB]
+    [IsManifold I ∞ M] [FiniteDimensional ℂ F] [ContMDiffVectorBundle ∞ F E I] [TopologicalSpace G]
+    (hp : p ≠ ⊤)
+    (hcont : ∀ u : Cₛ^∞⟮I; F, E⟯,
+      Continuous fun q : G × M ↦ TotalSpace.mk' F q.2 (Φ q.1 q.2 (u (q.1⁻¹ • q.2))))
+    (f : LpSection ℂ F E p μ) : Continuous fun g ↦ Φ.lpSectionRepresentation hμ p g f := by
+  -- The operators are isometries, so continuity on the dense set of smooth sections is enough.
+  refine ContinuousLinearMap.continuous_apply_of_dense (C := 1)
+    (ContMDiffSection.denseRange_toLp (I := I) (E := E) p μ hp)
+    (fun g ↦ ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun f ↦ by simp) ?_ f
+  rintro _ ⟨u, rfl⟩
+  refine LpSection.continuous_of_ae_eq (f := fun g y ↦ Φ g y (u (g⁻¹ • y))) (hcont u) fun g ↦ ?_
+  filter_upwards [Φ.coeFn_lpSectionRepresentation hμ g (ContMDiffSection.toLp p μ u),
+    (hμ g⁻¹).quasiMeasurePreserving.ae (ContMDiffSection.coeFn_toLp p μ u)] with y h₁ h₂
+  rw [h₁, h₂]
 
 end TauCeti.IsometricBundleAction
 
