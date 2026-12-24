@@ -24,7 +24,8 @@ as linear maps (`ContMDiffSection.projLinearMap`, `ContMDiffSection.singleLinear
 vector bundles over a field `𝕜'` above the field `𝕜` of the base, and the maps are `𝕜'`-linear and
 commute with multiplication by `𝕜'`-valued functions
 (`ContMDiffSection.projLinearMap_smul_function`, `ContMDiffSection.singleLinearMap_smul_function`).
-They satisfy the identities of a biproduct, so they exhibit `Γ(⊕ E i)` as the direct sum of the
+A section is determined by its components (`ContMDiffSection.pi_ext`). The maps satisfy the
+identities of a biproduct, so they exhibit `Γ(⊕ E i)` as the direct sum of the
 `Γ(E i)` (`ContMDiffSection.isPiDecomposition_singleLinearMap_projLinearMap`).
 
 ## Main definitions
@@ -69,6 +70,12 @@ def projLinearMap (i : ι) :
 theorem projLinearMap_apply (i : ι) (s : Cₛ^n⟮I; ∀ i, F i, fun x ↦ ∀ i, E i x⟯) (x : B) :
     projLinearMap 𝕜' I F n E i s x = s x i :=
   (rfl)
+
+/-- Two sections of a finite direct sum are equal when their components are. -/
+theorem pi_ext {s t : Cₛ^n⟮I; ∀ i, F i, fun x ↦ ∀ i, E i x⟯}
+    (h : ∀ i, projLinearMap 𝕜' I F n E i s = projLinearMap 𝕜' I F n E i t) : s = t := by
+  ext x i
+  exact congr($(h i) x)
 
 variable [DecidableEq ι]
 

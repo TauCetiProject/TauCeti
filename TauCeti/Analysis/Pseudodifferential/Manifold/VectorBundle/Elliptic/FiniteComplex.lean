@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.GradedComplex
-public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Pi
+public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.HermitianPi
 import TauCeti.Algebra.BigOperators.Finset.Range
 
 /-!
@@ -111,6 +111,7 @@ variable {N d d'}
 
 /-- The component of degree `2k + 1`, for `k < N`, of the folded operator is
 `d u_{2k} + d' u_{2k + 2}`. -/
+@[simp]
 theorem projLinearMap_castSucc_foldedOperator (k : Fin N)
     (u : Cₛ^∞⟮I₀; ∀ k : Fin (N + 1), V (2 * k), HermitianPi ℂ fun k : Fin (N + 1) ↦ E (2 * k)⟯) :
     HermitianPi.projLinearMap (fun k : Fin (N + 1) ↦ E (2 * k + 1))
@@ -130,6 +131,7 @@ theorem projLinearMap_castSucc_foldedOperator (k : Fin N)
     exact HermitianPi.projLinearMap_singleLinearMap_self _ _
 
 /-- The component of top degree `2N + 1` of the folded operator is `d u_{2N}`. -/
+@[simp]
 theorem projLinearMap_last_foldedOperator
     (u : Cₛ^∞⟮I₀; ∀ k : Fin (N + 1), V (2 * k), HermitianPi ℂ fun k : Fin (N + 1) ↦ E (2 * k)⟯) :
     HermitianPi.projLinearMap (fun k : Fin (N + 1) ↦ E (2 * k + 1))

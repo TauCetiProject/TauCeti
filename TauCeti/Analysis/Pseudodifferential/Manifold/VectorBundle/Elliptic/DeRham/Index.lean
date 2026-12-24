@@ -92,14 +92,6 @@ private theorem codifferentialOrZero_eq {j l : ℕ} (hkl : j + 1 + l = m) :
   obtain rfl : l = m - (j + 1) := by lia
   rw [codifferentialOrZero, dite_eq_left hkl]
 
-omit [T2Space M] [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
-  [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ (CoordinateSpace n)
-    (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)] in
-/-- `d_ℂ` vanishes from the dimension on. -/
-private theorem complexifyLinearMap_mextDerivSection_eq_zero {j : ℕ} (hj : n ≤ j) :
-    complexifyLinearMap (mextDerivSection I₀ M j) = 0 := by
-  rw [mextDerivSection_eq_zero_of_finrank_le (by simpa using hj), map_zero]
-
 /-- `codifferentialOrZero` is the formal adjoint of `d_ℂ` in every degree. -/
 private theorem integral_inner_codifferentialOrZero [CompactSpace M] [MeasurableSpace M]
     [BorelSpace M] (j : ℕ) :
@@ -207,6 +199,7 @@ omit [T2Space M] in
 /-- **The component of top degree `2⌊n/2⌋ + 1` of the de Rham operator** at an even form
 `u = (u₀, u₂, …)` is `d_ℂ u_{2⌊n/2⌋}`. In even dimension it vanishes, as there are no forms of
 degree `n + 1`. -/
+@[simp]
 theorem projLinearMap_last_evenDeRhamOperator
     (u : Cₛ^∞⟮I₀; ∀ k : Fin (n / 2 + 1),
         Complexification (CoordinateSpace n [⋀^Fin (2 * k)]→L[ℝ] ℝ),

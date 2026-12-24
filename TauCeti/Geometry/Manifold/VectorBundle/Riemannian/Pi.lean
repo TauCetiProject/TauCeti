@@ -33,7 +33,8 @@ fibre metric `Re ⟪·, ·⟫` is smooth when those of the `E i` are
 The projections `Γ(⊕ E i) → Γ(E i)` and the inclusions `Γ(E i) → Γ(⊕ E i)` of smooth sections are
 complex-linear maps (`TauCeti.HermitianPi.projLinearMap`, `TauCeti.HermitianPi.singleLinearMap`),
 those of the plain direct sum (`TauCeti.Geometry.Manifold.VectorBundle.Section.Pi`) for the copy.
-They exhibit `Γ(⊕ E i)` as the direct sum of the `Γ(E i)`
+A section is determined by its components (`TauCeti.HermitianPi.section_ext`), and the maps
+exhibit `Γ(⊕ E i)` as the direct sum of the `Γ(E i)`
 (`TauCeti.HermitianPi.isPiDecomposition_singleLinearMap_projLinearMap`), and they are formal
 adjoints of each other for every measure on `B`
 (`TauCeti.HermitianPi.integral_inner_singleLinearMap`). This is the form in which the bundles
@@ -133,6 +134,11 @@ theorem projLinearMap_smul_function (i : ι) (f : C^k⟮IB, B; 𝓘(ℝ, ℂ), �
     (s : Cₛ^k⟮IB; ∀ i, V i, HermitianPi ℂ E⟯) :
     projLinearMap E V IB k i (f • s) = f • projLinearMap E V IB k i s :=
   ContMDiffSection.projLinearMap_smul_function f i s
+
+/-- Two sections of `HermitianPi ℂ E` are equal when their components are. -/
+theorem section_ext {s t : Cₛ^k⟮IB; ∀ i, V i, HermitianPi ℂ E⟯}
+    (h : ∀ i, projLinearMap E V IB k i s = projLinearMap E V IB k i t) : s = t :=
+  ContMDiffSection.pi_ext h
 
 variable [DecidableEq ι]
 

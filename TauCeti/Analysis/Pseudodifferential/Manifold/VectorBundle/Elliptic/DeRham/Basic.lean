@@ -31,7 +31,8 @@ elliptic complexes, their Laplacians and their Hodge decomposition is developed
   (`TauCeti.complexifyLinearMap_mextDerivSection_mem_differentialOperators_one`), and
   `d_ℂ ∘ d_ℂ = 0`
   (`TauCeti.complexifyLinearMap_mextDerivSection_comp_complexifyLinearMap_mextDerivSection`,
-  `TauCeti.complexifyLinearMap_mextDerivSection_complexifyLinearMap_mextDerivSection`).
+  `TauCeti.complexifyLinearMap_mextDerivSection_complexifyLinearMap_mextDerivSection`). It
+  vanishes from the dimension on (`TauCeti.complexifyLinearMap_mextDerivSection_eq_zero`).
   Its cohomology in degree `k + 1` is `TauCeti.complexifiedDeRhamCohomologySucc`.
 * Its principal symbol at a covector `ξ ∈ T_x*M`, in the Fourier convention where `∂ⱼ` has symbol
   `i ξⱼ`, is `i ξ ∧ ·`: on `z ⊗ α` it is `i z ⊗ (ξ ∧ α)`
@@ -134,6 +135,12 @@ theorem complexifyLinearMap_mextDerivSection_complexifyLinearMap_mextDerivSectio
       (complexifyLinearMap (mextDerivSection I₀ M k) s) = 0 :=
   LinearMap.congr_fun
     (complexifyLinearMap_mextDerivSection_comp_complexifyLinearMap_mextDerivSection M k) s
+
+omit [T2Space M] in
+/-- `d_ℂ` vanishes on forms of degree at least the dimension, where `Λᵏ⁺¹ T*M` is zero. -/
+theorem complexifyLinearMap_mextDerivSection_eq_zero (hk : n ≤ k) :
+    complexifyLinearMap (mextDerivSection I₀ M k) = 0 := by
+  rw [mextDerivSection_eq_zero_of_finrank_le (by simpa using hk), map_zero]
 
 omit [T2Space M] in
 variable (n M k) in
