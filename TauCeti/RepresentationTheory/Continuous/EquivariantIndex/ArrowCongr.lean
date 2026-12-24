@@ -66,12 +66,7 @@ theorem equivariantIndex_graphSndIntertwiningMap_of_eq_arrowCongr (a : π.Equiv 
   have he : (graphSndIntertwiningMap hf').comp e.toContIntertwiningMap =
       c.toContIntertwiningMap.comp (graphSndIntertwiningMap hf) := by
     ext z
-    rw [ContIntertwiningMap.coe_toContinuousLinearMap,
-      ContIntertwiningMap.coe_toContinuousLinearMap, ContIntertwiningMap.comp_apply,
-      ContIntertwiningMap.comp_apply,
-      ContRepresentation.Equiv.coe_toContIntertwiningMap,
-      ContRepresentation.Equiv.coe_toContIntertwiningMap, graphSndIntertwiningMap_apply,
-      graphSndIntertwiningMap_apply, coe_graphSpaceRepresentationArrowCongr_apply, WithLp.toLp_snd]
+    simp [e, ContRepresentation.Equiv.toContinuousLinearEquiv_apply]
   rw [← ContIntertwiningMap.equivariantIndex_comp_equiv _ e hF' hσ hσ' hρ',
     ← ContIntertwiningMap.equivariantIndex_equiv_comp (graphSndIntertwiningMap hf) c hF hσ hρ hρ']
   exact ContIntertwiningMap.equivariantIndex_congr he _ _ _ _

@@ -95,10 +95,9 @@ theorem coe_graphSpaceRepresentationArrowCongr_symm_apply (hf : f.IsEquivariant 
       (c.toContinuousLinearEquiv : F ≃ₗ[𝕜] F')).graphSpace) :
     ((graphSpaceRepresentationArrowCongr hf a c).symm z : WithLp 2 (E × F)) =
       WithLp.toLp 2 (a.symm (z : WithLp 2 (E' × F')).fst, c.symm (z : WithLp 2 (E' × F')).snd) := by
-  rw [graphSpaceRepresentationArrowCongr, ContRepresentation.Equiv.mk_symm,
-    ContRepresentation.Equiv.mk_apply, coe_graphSpaceArrowCongr_symm_apply,
-    ← ContinuousLinearEquiv.coe_symm_toLinearEquiv, ← ContinuousLinearEquiv.coe_symm_toLinearEquiv,
-    ContRepresentation.Equiv.coe_symm, ContRepresentation.Equiv.coe_symm]
+  simp only [graphSpaceRepresentationArrowCongr, ContRepresentation.Equiv.mk_symm,
+    ContRepresentation.Equiv.mk_apply]
+  exact coe_graphSpaceArrowCongr_symm_apply ..
 
 end GraphSpace
 
