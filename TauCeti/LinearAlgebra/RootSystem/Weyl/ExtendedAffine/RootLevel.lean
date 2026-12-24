@@ -20,8 +20,8 @@ root takes values in `(-1, 0)`. For a root `αᵢ` this file studies the set
 (`RootPairing.Base.affineRootLevels`). For `f ∈ W_ext` it is the half-line `{k | m ≤ k}` for an
 integer `m` (`RootPairing.Base.exists_affineRootLevels_eq_Ici`), because `αᵢ` takes its values on
 `f(-A)` strictly between two consecutive integers `-m` and `1 - m`
-(`RootPairing.exists_forall_root'_apply_neg_mem_Ioo_of_mem_extendedAffineWeylGroup`). For `f = 1` the
-integer `m` is `1` for a positive root and `0` for a negative one.
+(`RootPairing.exists_forall_root'_apply_neg_mem_Ioo_of_mem_extendedAffineWeylGroup`). For `f = 1`
+the integer `m` is `1` for a positive root and `0` for a negative one.
 
 These sets describe the intersections of root groups with conjugates of an Iwahori subgroup. Let
 `G` be a split group over a discretely valued field with ring of integers `𝒪` and uniformizer
