@@ -336,8 +336,9 @@ theorem exists_isUnit_pushforwardSpaYPresheafFrobenius_eq_mul (h : (spaYPresheaf
   have ha : Units.map φ.toMonoidHom a = a := Units.ext <| congrArg
     (fun m ↦ (m.app (op (quotientImage hI V))).hom.val c)
     (spaXPresheafι_comp_pushforwardSpaYPresheafFrobenius P hI)
-  have ha' (m : ℤ) : φ ↑(a ^ m) = ↑(a ^ m) :=
-    congrArg Units.val ((map_zpow (Units.map φ.toMonoidHom) a m).trans (by rw [ha]))
+  have ha' (m : ℤ) : φ ↑(a ^ m) = ↑(a ^ m) := by
+    simpa [-map_zpow] using congrArg Units.val ((map_zpow (Units.map φ.toMonoidHom) a m).trans
+      (congrArg (· ^ m) ha))
   obtain ⟨u, hu⟩ := exists_restrictTranslate_eq P hI h hV fun k ↦ r k ↑(a ^ (-k))
   obtain ⟨w, hw⟩ := exists_restrictTranslate_eq P hI h hV fun k ↦ r k ↑(a ^ k)
   have huw : u * w = 1 := restrictTranslate_ext P hI h fun k ↦ by
@@ -487,6 +488,7 @@ theorem spaXRingSheafRestrict_apply (V : Opens (spaY p ϖ))
 
 /-- `spaXRingSheafRestrict` is the inclusion of `𝒪_𝒳` into `q_* 𝒪_𝒴` followed by restriction to
 `V`. -/
+@[simp]
 theorem pushforwardSpaYRingSheafRestrict_spaXRingSheafι (V : Opens (spaY p ϖ))
     (r : (spaXRingSheaf P hI h).obj.obj (op ((IsOpenMap.functor (f := quotientTopHom hI)
       (isOpenQuotientMap_quotientMap hI).isOpenMap).obj V))) :

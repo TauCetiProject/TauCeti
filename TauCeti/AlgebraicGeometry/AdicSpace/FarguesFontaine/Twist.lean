@@ -357,8 +357,8 @@ theorem bijective_twistRestrict (n : ℤ) {V : Opens (spaY p ϖ)}
       smul_eq_mul, mul_one]
   rw [hcomp, funext (spaXRingSheafRestrict_apply P hI h V)]
   have := isIso_spaXPresheafRestrict P hI h hV
-  -- by definition the sections of `spaXRingSheaf` are those of `spaXPresheaf`, and the function of a
-  -- morphism of complete separated topological rings is that of its ring homomorphism
+  -- by definition the sections of `spaXRingSheaf` are those of `spaXPresheaf`, and the function of
+  -- a morphism of complete separated topological rings is that of its ring homomorphism
   exact ConcreteCategory.bijective_of_isIso (spaXPresheafRestrict P hI V)
 
 end TauCeti.FarguesFontaine

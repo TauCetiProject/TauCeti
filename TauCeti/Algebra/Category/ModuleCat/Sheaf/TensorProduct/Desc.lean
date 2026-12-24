@@ -56,6 +56,7 @@ def tensorDesc (f : M.val ⊗ N.val ⟶ P.val) : M ⊗ N ⟶ P :=
 theorem forget_μ_comp_tensorDesc_val (f : M.val ⊗ N.val ⟶ P.val) :
     Functor.LaxMonoidal.μ (_root_.SheafOfModules.forget (ringCatSheaf R)) M N ≫
       (tensorDesc f).val = f := by
+  -- the inclusion into presheaves of modules sends a morphism `ψ` to `ψ.val`
   refine (forget_μ_comp_map (tensorDesc f)).trans ?_
   rw [tensorDesc, Iso.inv_hom_id_assoc, Adjunction.homEquiv_unit]
   exact (congrArg (· ≫ _) (sheafificationForgetAdjunction_unit_app R _)).trans
