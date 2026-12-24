@@ -18,7 +18,7 @@ provides the `R`-module structure on horizontal sections and horizontal maps:
 * `TauCeti.ModuleConnection.horizontalHom c c'`: the `R`-submodule of horizontal `A`-linear maps
   `M →ₗ[A] N`;
 * closure of `IsHorizontal` under `0`, `+`, `-`, `R`-scalar multiplication, and cancellation along
-  injective or surjective horizontal maps.
+  horizontal maps that are surjective, or that remain injective after tensoring with `Ω`.
 
 ## Main definitions
 
@@ -128,17 +128,20 @@ theorem IsHorizontal.of_comp_surjective {c : ModuleConnection d M} {c' : ModuleC
 
 end Semiring
 
-section Ring
+section Neg
 
-variable {R A Ω : Type*} [CommRing R] [CommRing A] [Algebra R A]
-  [AddCommGroup Ω] [Module A Ω] [Module R Ω] {d : Derivation R A Ω}
-  {M N : Type*} [AddCommGroup M] [Module A M] [AddCommGroup N] [Module A N]
+variable {R A Ω : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A]
+  [AddCommMonoid Ω] [Module A Ω] [Module R Ω] {d : Derivation R A Ω}
+  {M N : Type*} [AddCommMonoid M] [Module A M] [AddCommGroup N] [Module A N]
 
 /-- The negation of a horizontal map is horizontal. -/
 theorem IsHorizontal.neg {c : ModuleConnection d M} {c' : ModuleConnection d N}
     {f : M →ₗ[A] N} (hf : c.IsHorizontal c' f) : c.IsHorizontal c' (-f) :=
-  (isHorizontal_iff ..).mpr fun m ↦ by
-    simp only [LinearMap.neg_apply, map_neg, LinearMap.rTensor_neg, (isHorizontal_iff ..).mp hf m]
+  -- Both sides are additive inverses of `c' (f m)`.
+  (isHorizontal_iff ..).mpr fun m ↦ left_neg_eq_right_neg (a := c' (f m))
+    (by rw [← map_add, LinearMap.neg_apply, neg_add_cancel, map_zero])
+    (by rw [(isHorizontal_iff ..).mp hf m, ← LinearMap.add_apply, ← LinearMap.rTensor_add,
+      add_neg_cancel, LinearMap.rTensor_zero, LinearMap.zero_apply])
 
 /-- The difference of two horizontal maps is horizontal. -/
 theorem IsHorizontal.sub {c : ModuleConnection d M} {c' : ModuleConnection d N}
@@ -146,6 +149,6 @@ theorem IsHorizontal.sub {c : ModuleConnection d M} {c' : ModuleConnection d N}
     c.IsHorizontal c' (f - g) := by
   simpa only [sub_eq_add_neg] using hf.add hg.neg
 
-end Ring
+end Neg
 
 end TauCeti.ModuleConnection
