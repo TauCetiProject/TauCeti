@@ -35,6 +35,9 @@ three points. -/
 def section₃ : Perm (Fin 3) →* Perm (Fin 3 ⊕ Fin 2) × Perm (Fin 3) :=
   ((sumCongrHom (Fin 3) (Fin 2)).comp (MonoidHom.inl _ _)).prod (MonoidHom.id _)
 
+theorem section₃_apply (w : Perm (Fin 3)) : section₃ w = (sumCongr w 1, w) :=
+  (rfl)
+
 theorem snd_comp_section₃ : (MonoidHom.snd _ _).comp section₃ = MonoidHom.id (Perm (Fin 3)) :=
   MonoidHom.snd_comp_prod _ _
 
@@ -50,6 +53,9 @@ theorem parameter_apply (p : alternatingGroup (Fin 3)) : parameter p = section�
 /-- The transposition of the two points on which `S₃` acts trivially. -/
 def transposition : Perm (Fin 3 ⊕ Fin 2) :=
   swap (.inr 0) (.inr 1)
+
+theorem transposition_eq_swap : transposition = swap (.inr 0) (.inr 1) :=
+  (rfl)
 
 /-- A permutation commuting with the three-cycle commutes with the transposition. -/
 theorem commute_transposition (h : Perm (Fin 3 ⊕ Fin 2))
@@ -68,7 +74,7 @@ theorem commute_transposition (h : Perm (Fin 3 ⊕ Fin 2))
     exact absurd (h.injective (hi.trans hj.symm)) (by decide)
   have hswap : ∀ i j : Fin 2, i ≠ j →
       swap (Sum.inr i : Fin 3 ⊕ Fin 2) (.inr j) = swap (.inr 0) (.inr 1) := by decide
-  rw [transposition, mul_swap_eq_swap_mul, hi, hj, hswap i j hij]
+  rw [transposition_eq_swap, mul_swap_eq_swap_mul, hi, hj, hswap i j hij]
 
 /-- The section commutes with the transposition. -/
 theorem section₃_mul_transposition (w : Perm (Fin 3)) :
