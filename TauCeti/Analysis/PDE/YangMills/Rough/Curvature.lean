@@ -61,7 +61,10 @@ curvature, and the constant gauge transformation `g` acts by `F[Ad(g) A] = Ad(g)
 * `TauCeti.CompactMatrixStructureGroup.HasCurvatureOn.dilate`,
   `TauCeti.CompactMatrixStructureGroup.HasCurvatureOn.comp_add_right`,
   `TauCeti.CompactMatrixStructureGroup.HasCurvatureOn.Ad`: dilations, translations and constant
-  gauge transformations.
+  gauge transformations. The potentials without a weak curvature are also preserved
+  (`TauCeti.CompactMatrixStructureGroup.exists_hasCurvatureOn_dilate_iff`,
+  `TauCeti.CompactMatrixStructureGroup.exists_hasCurvatureOn_comp_add_right_iff`,
+  `TauCeti.CompactMatrixStructureGroup.exists_hasCurvatureOn_Ad_iff`).
 
 ## References
 
@@ -264,6 +267,40 @@ theorem dilate {c : ℝ} (h : S.HasCurvatureOn Ω A F μ)
 end FiniteDimensional
 
 end HasCurvatureOn
+
+/-- `Ad(g) A` has a weak curvature exactly when `A` does, for a constant gauge transformation
+`g`. -/
+theorem exists_hasCurvatureOn_Ad_iff [OpensMeasurableSpace E] (g : S.group) :
+    (∃ F, S.HasCurvatureOn Ω
+      (fun x => (S.Ad g).toContinuousLinearEquiv.toContinuousLinearMap ∘L A x) F μ) ↔
+      ∃ F, S.HasCurvatureOn Ω A F μ := by
+  refine ⟨fun ⟨F, hF⟩ => ⟨_, (hF.Ad g⁻¹).congr_ae (.of_forall fun x => ?_)⟩,
+    fun ⟨F, hF⟩ => ⟨_, hF.Ad g⟩⟩
+  -- `Ad(g⁻¹) Ad(g) = Ad(g⁻¹ g) = 1`.
+  have hg (y : S.NormedLieAlgebra) : S.Ad g⁻¹ (S.Ad g y) = y := by simp [map_inv]
+  ext1 v
+  simp only [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
+    LinearIsometryEquiv.coe_toContinuousLinearEquiv, hg]
+
+/-- The translate `x ↦ A (x + b)` has a weak curvature on `Ω - b` exactly when `A` has one on
+`Ω`. -/
+theorem exists_hasCurvatureOn_comp_add_right_iff [BorelSpace E] [μ.IsAddHaarMeasure] {b : E}
+    (hΩ : (Ω' : Set E) = (· + b) ⁻¹' Ω) :
+    (∃ F, S.HasCurvatureOn Ω' (fun x => A (x + b)) F μ) ↔ ∃ F, S.HasCurvatureOn Ω A F μ := by
+  refine ⟨fun ⟨F, hF⟩ => ⟨_, (hF.comp_add_right (Ω' := Ω) (b := -b) fun x hx => ?_).congr_ae
+    (.of_forall fun x => ?_)⟩, fun ⟨F, hF⟩ => ⟨_, hF.comp_add_right fun x hx => by rwa [hΩ] at hx⟩⟩
+  · simpa [hΩ] using hx
+  · simp
+
+/-- For `c ≠ 0`, the dilate `A_c(x) = c A(c x)` has a weak curvature on `c⁻¹ Ω` exactly when `A`
+has one on `Ω`. -/
+theorem exists_hasCurvatureOn_dilate_iff [FiniteDimensional ℝ E] [BorelSpace E]
+    [μ.IsAddHaarMeasure] {c : ℝ} (hc : c ≠ 0) (hΩ : (Ω' : Set E) = (c • ·) ⁻¹' Ω) :
+    (∃ F, S.HasCurvatureOn Ω' (fun x => c • A (c • x)) F μ) ↔ ∃ F, S.HasCurvatureOn Ω A F μ := by
+  refine ⟨fun ⟨F, hF⟩ => ⟨_, (hF.dilate (Ω' := Ω) (c := c⁻¹) fun x hx => ?_).congr_ae
+    (.of_forall fun x => ?_)⟩, fun ⟨F, hF⟩ => ⟨_, hF.dilate fun x hx => by rwa [hΩ] at hx⟩⟩
+  · simpa [hΩ, smul_smul, hc] using hx
+  · simp [smul_smul, hc]
 
 /-- **Smooth potentials.** The weak curvature of a potential that is `C¹` on `Ω` is its classical
 curvature, which is `TauCeti.connectionCurvature` read in the matrices
