@@ -36,6 +36,7 @@ over `X` through `F^k` (`AlgebraicGeometry.Scheme.frobeniusTowerOver`).
 
 * B. Bhatt and P. Scholze, *Projectivity of the Witt vector affine Grassmannian*, Invent. Math.
   209 (2017), Section 3.
+* The Stacks Project, Lemma 32.4.7, [Tag 01Z0](https://stacks.math.columbia.edu/tag/01Z0).
 -/
 
 public section

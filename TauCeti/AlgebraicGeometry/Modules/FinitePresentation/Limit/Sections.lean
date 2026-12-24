@@ -32,8 +32,9 @@ schemes in any universe.
 
 ## References
 
-* The Stacks Project, [Tag 01ZR](https://stacks.math.columbia.edu/tag/01ZR), of which this is the
-  case of morphisms out of the structure sheaf.
+* The Stacks Project, Lemma 32.4.7, [Tag 01Z0](https://stacks.math.columbia.edu/tag/01Z0), for the
+  colimit formula. The proof here descends morphisms out of the structure sheaf, as in
+  [Tag 01ZR](https://stacks.math.columbia.edu/tag/01ZR).
 -/
 
 public section
