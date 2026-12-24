@@ -149,7 +149,7 @@ theorem exists_quadraticConeLattice_eq_iff {X : Matrix (Fin 2) (Fin 2) (𝕎 R)}
     (hg : X.map (algebraMap (𝕎 R) (Localization.Away (p : 𝕎 R))) = g) :
     (∃ v : quadraticCone R, quadraticConeLattice p v =
       g • standard (𝕎 R) (Localization.Away (p : 𝕎 R)) (Fin 2)) ↔ teichmullerMinorsIdeal X = ⊤ := by
-  rw [← exists_quadraticConeMatrix_mul_eq_iff_minorsIdeal_eq_top hX, Subtype.exists]
+  rw [← exists_quadraticConeMatrix_mul_eq_iff_teichmullerMinorsIdeal_eq_top hX, Subtype.exists]
   refine exists_congr fun v ↦ (exists_congr fun hv ↦ ?_).trans exists_prop
   obtain ⟨g', hg', h⟩ := exists_quadraticConeLattice_eq_smul (p := p) ⟨v, hv⟩
   rw [h]

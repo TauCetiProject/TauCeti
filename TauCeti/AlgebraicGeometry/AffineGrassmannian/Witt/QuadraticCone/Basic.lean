@@ -34,8 +34,8 @@ the form `A * g` with `g ∈ GL₂(𝕎 R)`.
 Write `X ≡ [X₀] + p [X₁]` modulo `p ^ 2`, entry by entry. Then `X = A * g` for some cone point and
 some `g` exactly when the columns of `X₀` and `X₁` together span `R ^ 2`, that is, when the `2 × 2`
 minors of the `2 × 4` matrix `[X₀ | X₁]` generate the unit ideal
-(`TauCeti.AffineGrassmannian.exists_quadraticConeMatrix_mul_eq_iff_minorsIdeal_eq_top`). This
-ideal commutes with base change, so the condition is open. The cone point is then unique
+(`TauCeti.AffineGrassmannian.exists_quadraticConeMatrix_mul_eq_iff_teichmullerMinorsIdeal_eq_top`).
+This ideal commutes with base change, so the condition is open. The cone point is then unique
 (`TauCeti.AffineGrassmannian.eq_of_quadraticConeMatrix_mul_eq_mul`), but `g` is unique only over
 `𝕎 R`, not over the truncated Witt vectors.
 
@@ -52,14 +52,16 @@ The source assumes `p > 2`. With the entry `-[y]`, rather than `[-y]`, this is n
 
 ## Main declarations
 
-* `TauCeti.AffineGrassmannian.quadraticCone R`: the triples `(x, y, z)` in `R` with `x ^ 2 = y z`.
-* `TauCeti.AffineGrassmannian.quadraticConeMatrix p v`: the matrix `A` attached to `v`.
-* `TauCeti.AffineGrassmannian.teichmullerMinorsIdeal X`: the ideal of `2 × 2` minors of `[X₀ | X₁]`.
-* `TauCeti.AffineGrassmannian.exists_quadraticConeMatrix_mul_eq_iff_minorsIdeal_eq_top`: the
-  characterization of the matrices `A * g`.
-* `TauCeti.AffineGrassmannian.eq_of_quadraticConeMatrix_mul_eq_mul`: uniqueness of the cone point.
-* `TauCeti.AffineGrassmannian.exists_truncate_quadraticConeMatrix_mul_eq_iff_minorsIdeal_eq_top`:
-  the characterization over truncated Witt vectors.
+The names below are in the namespace `TauCeti.AffineGrassmannian`.
+
+* `quadraticCone R`: the triples `(x, y, z)` in `R` with `x ^ 2 = y z`.
+* `quadraticConeMatrix p v`: the matrix `A` attached to `v`.
+* `teichmullerMinorsIdeal X`: the ideal of `2 × 2` minors of `[X₀ | X₁]`.
+* `exists_quadraticConeMatrix_mul_eq_iff_teichmullerMinorsIdeal_eq_top`: the characterization of the
+  matrices `A * g`.
+* `eq_of_quadraticConeMatrix_mul_eq_mul`: uniqueness of the cone point.
+* `exists_truncate_quadraticConeMatrix_mul_eq_iff_teichmullerMinorsIdeal_eq_top`: the
+  characterization over truncated Witt vectors.
 
 ## References
 
@@ -327,7 +329,7 @@ private theorem exists_vecMul_eq_zero_of_teichmullerMinorsIdeal_eq_bot {K : Type
 /-- **Matrices in the quadratic cone chart.** A matrix `X ≡ [X₀] + p [X₁]` over `𝕎 R` whose
 determinant is `p ^ 2` times a unit is of the form `A * g`, with `A` the matrix of a cone point and
 `g` invertible, exactly when the columns of `X₀` and `X₁` span `R ^ 2`. -/
-theorem exists_quadraticConeMatrix_mul_eq_iff_minorsIdeal_eq_top
+theorem exists_quadraticConeMatrix_mul_eq_iff_teichmullerMinorsIdeal_eq_top
     (hX : X ∈ detLocus (Fin 2) (p : 𝕎 R) 2) :
     (∃ v ∈ quadraticCone R, ∃ g : GL (Fin 2) (𝕎 R), quadraticConeMatrix p v * g = X) ↔
       teichmullerMinorsIdeal X = ⊤ := by
@@ -377,14 +379,14 @@ theorem exists_quadraticConeMatrix_mul_eq_iff_truncate {v : Fin 3 → R} (hv : v
 `X ≡ [X₀] + p [X₁]` be a matrix over `𝕎 R` whose image over the truncated Witt vectors of length `n`
 has determinant `p ^ 2` times a unit. This image is of the form `A * g`, with `A` the matrix of a
 cone point and `g` invertible, exactly when the columns of `X₀` and `X₁` span `R ^ 2`. -/
-theorem exists_truncate_quadraticConeMatrix_mul_eq_iff_minorsIdeal_eq_top (hn : 2 < n)
+theorem exists_truncate_quadraticConeMatrix_mul_eq_iff_teichmullerMinorsIdeal_eq_top (hn : 2 < n)
     (hX : X.map (truncate n) ∈ detLocus (Fin 2) (p : TruncatedWittVector p n R) 2) :
     (∃ v ∈ quadraticCone R, ∃ g : GL (Fin 2) (TruncatedWittVector p n R),
       (quadraticConeMatrix p v).map (truncate n) * g = X.map (truncate n)) ↔
         teichmullerMinorsIdeal X = ⊤ := by
   rw [← map_natCast (truncate (p := p) (R := R) n), map_mem_detLocus_iff (truncate_surjective p n R)
     (ker_truncate n).le p_mem_jacobson hn] at hX
-  rw [← exists_quadraticConeMatrix_mul_eq_iff_minorsIdeal_eq_top hX]
+  rw [← exists_quadraticConeMatrix_mul_eq_iff_teichmullerMinorsIdeal_eq_top hX]
   refine exists_congr fun v ↦ and_congr_right fun hv ↦ ⟨fun ⟨g, hg⟩ ↦ ?_, fun ⟨g, hg⟩ ↦ ?_⟩
   · obtain ⟨G, hG⟩ := (exists_quadraticConeMatrix_mul_eq_iff_truncate hv hn.le).mpr ⟨_, hg⟩
     exact ⟨GeneralLinearGroup.mk'' G (isUnit_det_of_mul_mem_detLocus p_mem_nonZeroDivisors
