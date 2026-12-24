@@ -12,8 +12,8 @@ public import TauCeti.Analysis.ODE.LyapunovStability.Basic
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Analysis.Calculus.FDeriv.Bilinear
 import TauCeti.Analysis.Matrix.ContinuousBilinearForm
-import TauCeti.Analysis.Matrix.DotProduct
 import TauCeti.Analysis.Matrix.Exponential.Lyapunov.Criteria
+import TauCeti.Analysis.Normed.Group.Pi
 import TauCeti.Analysis.ODE.LyapunovStability.DirectMethod
 import TauCeti.Data.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.PosDef.CoordinateBound
@@ -74,8 +74,11 @@ private theorem toContinuousLinearMap₂'_add_le {A P : Matrix n n ℝ} (hPA : A
   have hsplit : B w u + B u w = (B w (A *ᵥ w) + B (A *ᵥ w) w) + (B w g + B g w) := by
     simp only [g, hB, mulVec_sub, dotProduct_sub, sub_dotProduct]
     ring
+  have hw : ‖w‖ ^ 2 ≤ w ⬝ᵥ w := by
+    simpa only [dotProduct_self_eq_sum_sq, Real.norm_eq_abs, sq_abs] using
+      Pi.norm_pow_le_sum_norm_pow w two_ne_zero
   rw [hsplit, hlin]
-  nlinarith [norm_sq_le_dotProduct_self w, norm_nonneg w]
+  nlinarith [norm_nonneg w]
 
 /-- **Lyapunov's indirect method for exponential stability.** Let `f : (n → ℝ) → n → ℝ` be
 continuously differentiable with `f x₀ = 0`, and let its derivative at `x₀` be the matrix `A`:
@@ -118,10 +121,9 @@ theorem isExponentiallyStable_of_re_neg {f : (n → ℝ) → n → ℝ} {x₀ : 
     (κ := 1 / (2 * (‖B‖ + 1))) hc (by positivity) (fun x _ ↦ ?_) (fun x _ ↦ hVup x)
     fun x hx ↦ ?_
   · rw [dist_eq_norm]
-    calc c * ‖x - x₀‖ ^ 2 ≤ c * ((x - x₀) ⬝ᵥ (x - x₀)) :=
-          mul_le_mul_of_nonneg_left (norm_sq_le_dotProduct_self _) hc.le
-      _ = c * ∑ i, (x - x₀) i ^ 2 := by rw [dotProduct_self_eq_sum_sq]
-      _ ≤ V x := (hlow _).trans_eq (hB _ _).symm
+    have hw : ‖x - x₀‖ ^ 2 ≤ ∑ i, (x - x₀) i ^ 2 := by
+      simpa only [Real.norm_eq_abs, sq_abs] using Pi.norm_pow_le_sum_norm_pow (x - x₀) two_ne_zero
+    exact (mul_le_mul_of_nonneg_left hw hc.le).trans ((hlow _).trans_eq (hB _ _).symm)
   · -- Near `x₀` the derivative of `V` along `f` is at most `-(‖x - x₀‖ ^ 2 / 2)`.
     have hfd : fderiv ℝ V x (f x) ≤ -(‖x - x₀‖ ^ 2 / 2) := by
       rw [hVderiv]
