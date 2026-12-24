@@ -8,10 +8,11 @@ module
 public import Mathlib.Analysis.Analytic.Order
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
-import Mathlib.Analysis.Calculus.DSlope
 import Mathlib.Analysis.Meromorphic.NormalForm
+import TauCeti.Analysis.Analytic.Order
 import TauCeti.Analysis.Calculus.ContDiff.Matrix
 import TauCeti.Analysis.Calculus.Deriv.Matrix
+import TauCeti.Data.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.Adjugate.Kernel
 
 /-!
@@ -21,8 +22,8 @@ Let `F` be a square matrix of analytic functions of one variable. The *eigenvalu
 zeros of `det F`, and the right and left *eigenvectors* at an eigenvalue `μ` are the nonzero `v`
 and `w` with `F(μ) v = 0` and `wᵀ F(μ) = 0`. Keldysh's theorem describes the poles of `F(z)⁻¹`. At
 an eigenvalue that is a simple zero of `det F` the eigenvectors can be normalized by
-`wᵀ F'(μ) v = 1`, and then `F(z)⁻¹ - (z - μ)⁻¹ v wᵀ` is analytic at `μ`. If all eigenvalues in a
-set `Ω` are simple and they form a finite set `Λ`, then off `Λ`
+`wᵀ F'(μ) v = 1`, and then `F(z)⁻¹ - (z - μ)⁻¹ v wᵀ` extends analytically to `μ`. If all eigenvalues
+in a set `Ω` are simple and they form a finite set `Λ`, then off `Λ`
 
 `F(z)⁻¹ = ∑ μ ∈ Λ, (z - μ)⁻¹ v_μ w_μᵀ + R(z)`
 
@@ -65,25 +66,6 @@ namespace Matrix
 variable {𝕜 n : Type*} [NontriviallyNormedField 𝕜] [Fintype n] [DecidableEq n]
   {F : 𝕜 → Matrix n n 𝕜} {μ : 𝕜}
 
-/-- At a simple zero `μ` of `det F`, the determinant is `(z - μ) g(z)` near `μ` for an analytic `g`
-with `g(μ) = (det F)'(μ) ≠ 0`. -/
-private theorem exists_det_eq_mul (hF : ∀ i j, AnalyticAt 𝕜 (fun z ↦ F z i j) μ)
-    (hdet : analyticOrderAt (fun z ↦ (F z).det) μ = 1) :
-    ∃ g : 𝕜 → 𝕜, AnalyticAt 𝕜 g μ ∧ g μ ≠ 0 ∧ deriv (fun z ↦ (F z).det) μ = g μ ∧
-      ∀ᶠ z in 𝓝 μ, (F z).det = (z - μ) * g z := by
-  obtain ⟨g, hg, hg0, hfg⟩ := ((AnalyticAt.matrix_det hF).analyticOrderAt_eq_natCast (n := 1)).1
-    (by simpa using hdet)
-  simp only [pow_one, smul_eq_mul] at hfg
-  refine ⟨g, hg, hg0, ?_, hfg⟩
-  rw [EventuallyEq.deriv_eq hfg]
-  simpa using (((hasDerivAt_id μ).sub_const μ).fun_mul hg.differentiableAt.hasDerivAt).deriv
-
-/-- **Jacobi's formula** for a matrix of differentiable functions, with entrywise derivatives. -/
-private theorem deriv_det_eq_trace (hF : ∀ i j, DifferentiableAt 𝕜 (fun z ↦ F z i j) μ) :
-    deriv (fun z ↦ (F z).det) μ =
-      ((F μ).adjugate * of fun i j ↦ deriv (fun z ↦ F z i j) μ).trace :=
-  (hasDerivAt_det_of_entries_adjugate fun i j ↦ (hF i j).hasDerivAt).deriv
-
 /-- If `F` is differentiable at `μ`, then the adjugate of `F(μ)` is `(det F)'(μ) v wᵀ` for all right
 and left eigenvectors `v` and `w` at `μ` with `wᵀ F'(μ) v = 1`. -/
 theorem adjugate_eq_deriv_det_smul_vecMulVec
@@ -94,33 +76,32 @@ theorem adjugate_eq_deriv_det_smul_vecMulVec
   have hv0 : v ≠ 0 := by rintro rfl; simp at hvw
   have hw0 : w ≠ 0 := by rintro rfl; simp at hvw
   obtain ⟨t, ht⟩ := exists_adjugate_eq_smul_vecMulVec hv0 hv hw0 hw
-  rw [deriv_det_eq_trace hF, ht, smul_mul, trace_smul, vecMulVec_mul, trace_vecMulVec,
-    dotProduct_comm, ← dotProduct_mulVec, hvw, smul_eq_mul, mul_one]
+  rw [deriv_det_eq_trace hF, ht, smul_mul, trace_smul,
+    ← dotProduct_mulVec_eq_trace_vecMulVec_mul, hvw, smul_eq_mul, mul_one]
 
-/-- **Normalized eigenvectors at a simple eigenvalue.** If `F` is analytic at `μ` and `det F` has a
-simple zero there, then there are `v` and `w` with `F(μ) v = 0`, `wᵀ F(μ) = 0` and
+/-- **Normalized eigenvectors at a simple eigenvalue.** If `F` is differentiable at `μ` and
+`det F` has a simple zero there, then there are `v` and `w` with `F(μ) v = 0`, `wᵀ F(μ) = 0` and
 `wᵀ F'(μ) v = 1`. -/
 theorem exists_eigenvectors_of_analyticOrderAt_det_eq_one
-    (hF : ∀ i j, AnalyticAt 𝕜 (fun z ↦ F z i j) μ)
+    (hF : ∀ i j, DifferentiableAt 𝕜 (fun z ↦ F z i j) μ)
     (hdet : analyticOrderAt (fun z ↦ (F z).det) μ = 1) :
     ∃ v w : n → 𝕜, F μ *ᵥ v = 0 ∧ w ᵥ* F μ = 0 ∧
       w ⬝ᵥ ((of fun i j ↦ deriv (fun z ↦ F z i j) μ) *ᵥ v) = 1 := by
-  obtain ⟨g, -, hg0, hg, hfg⟩ := exists_det_eq_mul hF hdet
+  obtain ⟨g, -, hg0, hg, hfg⟩ := TauCeti.exists_eq_sub_mul_of_analyticOrderAt_eq_one hdet
   have hdet0 : (F μ).det = 0 := by simpa using hfg.self_of_nhds
-  rw [deriv_det_eq_trace fun i j ↦ (hF i j).differentiableAt] at hg
+  rw [deriv_det_eq_trace hF] at hg
   obtain ⟨a, b, hab⟩ : ∃ a b, (F μ).adjugate a b ≠ 0 := by
     by_contra! h
     rw [show (F μ).adjugate = 0 from ext h, Matrix.zero_mul, trace_zero] at hg
     exact hg0 hg.symm
   -- The nonzero column `b` and row `a` of the adjugate are eigenvectors.
   have hv : F μ *ᵥ (F μ).adjugate.col b = 0 := by
-    rw [← col_mul_eq_mulVec_col, mul_adjugate, hdet0, zero_smul]; rfl
+    rw [← col_mul_eq_mulVec_col, mul_adjugate, hdet0, zero_smul, col_zero, Pi.zero_apply]
   have hw : (F μ).adjugate.row a ᵥ* F μ = 0 := by
-    rw [← row_mul_eq_vecMul_row, adjugate_mul, hdet0, zero_smul]; rfl
+    rw [← row_mul_eq_vecMul_row, adjugate_mul, hdet0, zero_smul, row_zero, Pi.zero_apply]
   obtain ⟨t, ht⟩ := exists_adjugate_eq_smul_vecMulVec (fun h ↦ hab (congrFun h a)) hv
     (fun h ↦ hab (congrFun h b)) hw
-  rw [ht, smul_mul, trace_smul, vecMulVec_mul, trace_vecMulVec, dotProduct_comm,
-    ← dotProduct_mulVec, smul_eq_mul] at hg
+  rw [ht, smul_mul, trace_smul, ← dotProduct_mulVec_eq_trace_vecMulVec_mul, smul_eq_mul] at hg
   refine ⟨(g μ)⁻¹ • t • (F μ).adjugate.col b, (F μ).adjugate.row a, ?_, hw, ?_⟩
   · simp only [mulVec_smul, hv, smul_zero]
   · rw [mulVec_smul, mulVec_smul, dotProduct_smul, dotProduct_smul, smul_eq_mul, smul_eq_mul]
@@ -139,7 +120,7 @@ theorem exists_analyticAt_inv_eq_smul_vecMulVec_add
     (hvw : w ⬝ᵥ ((of fun i j ↦ deriv (fun z ↦ F z i j) μ) *ᵥ v) = 1) :
     ∃ R : 𝕜 → Matrix n n 𝕜, (∀ i j, AnalyticAt 𝕜 (fun z ↦ R z i j) μ) ∧
       ∀ᶠ z in 𝓝[≠] μ, (F z)⁻¹ = (z - μ)⁻¹ • vecMulVec v w + R z := by
-  obtain ⟨g, hga, hg0, hg, hfg⟩ := exists_det_eq_mul hF hdet
+  obtain ⟨g, hga, hg0, hg, hfg⟩ := TauCeti.exists_eq_sub_mul_of_analyticOrderAt_eq_one hdet
   have hadj := adjugate_eq_deriv_det_smul_vecMulVec (fun i j ↦ (hF i j).differentiableAt) hv hw hvw
   rw [hg] at hadj
   -- `F⁻¹ = (z - μ)⁻¹ q` with `q = g⁻¹ adj F` analytic at `μ` and `q μ = v wᵀ`.
@@ -223,14 +204,9 @@ theorem exists_inv_eq_sum_smul_vecMulVec_star_add {F : ℂ → Matrix n n ℂ} {
       ∃ R : ℂ → Matrix n n ℂ, (∀ i j, AnalyticOnNhd ℂ (fun z ↦ R z i j) Ω) ∧
         ∀ z ∈ Ω, z ∉ Λ →
           (F z)⁻¹ = ∑ μ ∈ Λ, (z - μ)⁻¹ • vecMulVec (v μ) (star (w μ)) + R z := by
-  have hex (μ : ℂ) : ∃ v w : n → ℂ, μ ∈ Λ → F μ *ᵥ v = 0 ∧ w ᵥ* F μ = 0 ∧
-      w ⬝ᵥ ((of fun i j ↦ deriv (fun z ↦ F z i j) μ) *ᵥ v) = 1 := by
-    by_cases hμ : μ ∈ Λ
-    · obtain ⟨v, w, hvw⟩ := exists_eigenvectors_of_analyticOrderAt_det_eq_one
-        (fun i j ↦ hF i j μ (hΛΩ hμ)) (hsimple μ hμ)
-      exact ⟨v, w, fun _ ↦ hvw⟩
-    · exact ⟨0, 0, fun h ↦ absurd h hμ⟩
-  choose v w hvw using hex
+  choose! v w hvw using fun μ (hμ : μ ∈ Λ) ↦
+    exists_eigenvectors_of_analyticOrderAt_det_eq_one
+      (fun i j ↦ (hF i j μ (hΛΩ hμ)).differentiableAt) (hsimple μ hμ)
   refine ⟨v, fun μ ↦ star (w μ), fun μ hμ ↦ by simpa only [star_star] using hvw μ hμ, ?_⟩
   simpa only [star_star] using exists_analyticOnNhd_inv_eq_sum_smul_vecMulVec_add hF hΛ hsimple
     (fun μ hμ ↦ (hvw μ hμ).1) (fun μ hμ ↦ (hvw μ hμ).2.1) fun μ hμ ↦ (hvw μ hμ).2.2

@@ -10,8 +10,8 @@ public import Mathlib.LinearAlgebra.Matrix.Adjugate
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 
 import Mathlib.LinearAlgebra.Determinant
-import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
 import Mathlib.Tactic.LinearCombination
+import TauCeti.LinearAlgebra.Matrix.Adjugate.UpdateCol
 import TauCeti.LinearAlgebra.Matrix.Determinant.Reindex
 import TauCeti.LinearAlgebra.Matrix.Rank
 
@@ -105,21 +105,20 @@ theorem exists_adjugate_eq_smul_vecMulVec {M : Matrix n n K} {v w : n → K} (hv
     simp [updateRow_mulVec, hx, hxi]
   have hker' : ∀ x, x ᵥ* M = 0 → x j = 0 → x = 0 := fun x hx hxj ↦ by
     refine eq_zero_of_vecMul_eq_zero (M := M.updateCol i (Pi.single j 1)) ?_ ?_
-    · rwa [← det_transpose, ← updateRow_transpose, ← adjugate_apply, ← adjugate_transpose,
-        transpose_apply]
+    · rwa [det_updateCol_single_one]
     · simp [vecMul_updateCol, hx, hxj]
   have hvi : v i ≠ 0 := fun h ↦ hv (hker v hMv h)
   have hwj : w j ≠ 0 := fun h ↦ hw (hker' w hwM h)
   have hcol (a b : n) : M.adjugate a b * v i = v a * M.adjugate i b := by
     have hx : M *ᵥ M.adjugate.col b = 0 := by
-      rw [← col_mul_eq_mulVec_col, mul_adjugate, hdet, zero_smul]; rfl
+      rw [← col_mul_eq_mulVec_col, mul_adjugate, hdet, zero_smul, col_zero, Pi.zero_apply]
     have := congrFun (hker (v i • M.adjugate.col b - M.adjugate i b • v)
       (by simp [mulVec_sub, mulVec_smul, hx, hMv]) (by simp [mul_comm])) a
     simp only [Pi.sub_apply, Pi.smul_apply, col_apply, smul_eq_mul, Pi.zero_apply] at this
     linear_combination this
   have hrow (b : n) : M.adjugate i b * w j = M.adjugate i j * w b := by
     have hx : M.adjugate.row i ᵥ* M = 0 := by
-      rw [← row_mul_eq_vecMul_row, adjugate_mul, hdet, zero_smul]; rfl
+      rw [← row_mul_eq_vecMul_row, adjugate_mul, hdet, zero_smul, row_zero, Pi.zero_apply]
     have := congrFun (hker' (w j • M.adjugate.row i - M.adjugate i j • w)
       (by simp [sub_vecMul, smul_vecMul, hx, hwM]) (by simp [mul_comm])) b
     simp only [Pi.sub_apply, Pi.smul_apply, row_apply, smul_eq_mul, Pi.zero_apply] at this

@@ -252,6 +252,12 @@ theorem hasDerivAt_det_of_entries_adjugate
   hasDerivWithinAt_univ.1 <|
     hasDerivWithinAt_det_of_entries_adjugate fun i j ↦ (hA i j).hasDerivWithinAt
 
+/-- **Jacobi's formula** for a matrix of differentiable functions, with entrywise derivatives. -/
+theorem deriv_det_eq_trace (hA : ∀ i j, DifferentiableAt 𝕜 (fun z ↦ A z i j) t) :
+    deriv (fun z ↦ (A z).det) t =
+      ((A t).adjugate * of fun i j ↦ deriv (fun z ↦ A z i j) t).trace :=
+  (hasDerivAt_det_of_entries_adjugate fun i j ↦ (hA i j).hasDerivAt).deriv
+
 /-- **Jacobi's formula along a curve.** If every entry of a matrix curve `A` has derivative given
 by the corresponding entry of `A'` at `t` within `s`, and `A t` is invertible, then `det A` has
 derivative `det (A t) * trace ((A t)⁻¹ * A')` there. -/
