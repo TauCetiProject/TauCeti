@@ -5,15 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Order.Field.Basic
 public import Mathlib.Algebra.Polynomial.Degree.Lemmas
-public import Mathlib.FieldTheory.IsRealClosed.Basic
 import TauCeti.FieldTheory.RealClosure.AbstractRolle
+import TauCeti.FieldTheory.RealClosure.Basic
 import TauCeti.LinearAlgebra.HermiteInterpolation
 
 /-!
 # Polynomial majorants and minorants of a step function
 
-Let `R` be a real closed field, such as `ℝ`, and let `x 0 < x 1 < ⋯ < x n` be `n + 1` nodes in
+Let `R` be a linearly ordered field, and let `x 0 < x 1 < ⋯ < x n` be `n + 1` nodes in
 `R` and `j` one of them. Hermite interpolation gives
 a polynomial of degree at most `2n` that takes the value `1` at the nodes `x i` with `i ≤ j` and
 `0` at the others, and whose derivative vanishes at every node other than `x j`. This polynomial
@@ -33,8 +34,12 @@ are the zeros of an orthogonal polynomial, and quadrature is exact in degree `2n
 
 ## Implementation notes
 
-The derivative `p'` of the Hermite interpolant has degree at most `2n - 1` and vanishes at the `n`
-nodes other than `x j` and, by Rolle's theorem, at one point `c i` in each of the `n - 1` gaps
+We construct the interpolant over `R` and prove the bound in a real closure of `R`.
+The embedding preserves evaluation and reflects inequalities, so the bound holds over `R`.
+
+For a node other than the last, the derivative `p'` of the Hermite interpolant has degree
+at most `2n - 1` and vanishes at the `n` nodes other than `x j` and, by Rolle's theorem,
+at one point `c i` in each of the `n - 1` gaps
 `(x i, x (i + 1))` with equal values at both ends. These are `2n - 1` distinct roots, so
 `p' = c · (t - x n) · ∏_{i ≠ j} (t - x i) (t - c i)`, and the mean value theorem on the gap where
 the values drop from `1` to `0` makes the leading coefficient positive. The sign of `p'` is then
@@ -52,15 +57,15 @@ The construction follows B. Braams, `lean-DLMF` (<https://github.com/bjbraams/le
   Theorem 5.4.4, p. 254.
 -/
 
-public section
-
 open Set
 
 namespace Polynomial
 
-variable {R : Type*} [Field R] [LinearOrder R] [IsStrictOrderedRing R] [IsRealClosed R]
+variable {R : Type*} [Field R] [LinearOrder R] [IsStrictOrderedRing R]
 
 namespace StepInterpolation
+
+variable [IsRealClosed R]
 
 omit [LinearOrder R] [IsStrictOrderedRing R] [IsRealClosed R] in
 /-- The Hermite interpolant with the step values `if i ≤ j then 1 else 0` at the nodes and with
@@ -334,12 +339,12 @@ private theorem indicator_le_eval_of_mem_gap {n : ℕ} {x : Fin (n + 1) → R} (
     rw [ite_eq_right hcast.not_ge] at hpos
     rwa [ite_eq_right ((hx hcast).trans_le ht.1).not_ge]
 
-/-- The majorant for a node other than the last one. -/
-private theorem exists_majorant_castSucc {n : ℕ} {x : Fin (n + 1) → R} (hx : StrictMono x)
-    (j : Fin n) : ∃ p : R[X], p.natDegree ≤ 2 * n ∧
-      (∀ i, p.eval (x i) = if i ≤ j.castSucc then 1 else 0) ∧
-      ∀ t : R, (if t ≤ x j.castSucc then 1 else 0) ≤ p.eval t := by
-  obtain ⟨p, hdeg, hv, hd⟩ := exists_interpolant hx.injective j.castSucc
+/-- The interpolant majorizes the step function in a real closed field. -/
+private theorem indicator_le_eval_castSucc {n : ℕ} {x : Fin (n + 1) → R} (hx : StrictMono x)
+    (j : Fin n) {p : R[X]} (hdeg : p.natDegree ≤ 2 * n)
+    (hv : ∀ i, p.eval (x i) = if i ≤ j.castSucc then 1 else 0)
+    (hd : ∀ i, i ≠ j.castSucc → p.derivative.eval (x i) = 0)
+    (t : R) : (if t ≤ x j.castSucc then 1 else 0) ≤ p.eval t := by
   -- a Rolle point in every gap other than that of `j`
   have hgap (i : Fin n) :
       ∃ z, i ≠ j → z ∈ Ioo (x i.castSucc) (x i.succ) ∧ p.derivative.eval z = 0 := by
@@ -354,7 +359,6 @@ private theorem exists_majorant_castSucc {n : ℕ} {x : Fin (n + 1) → R} (hx :
   have hfactor := derivative_eval_eq_prod hx hd hdeg hc
   have hmem i hi := (hc i hi).1
   have hlead := leadingCoeff_derivative_pos hx hv hmem hfactor
-  refine ⟨p, hdeg, hv, fun t => ?_⟩
   rcases le_or_gt t (x 0) with hleft | hleft
   · exact (ite_le_one le_rfl zero_le_one).trans
       (one_le_eval_of_le_first hx.monotone hv hmem hfactor hlead hleft)
@@ -379,18 +383,27 @@ open StepInterpolation in
 /-- **A polynomial majorant of a step function.** For `n + 1` increasing nodes `x i` and a node
 `x j`, some polynomial of degree at most `2n` takes the value `1` at the nodes `x i` with `i ≤ j`
 and `0` at the others, and lies above the indicator of `(-∞, x j]` on all of `R`. -/
-theorem exists_step_majorant {n : ℕ} {x : Fin (n + 1) → R} (hx : StrictMono x)
+public theorem exists_step_majorant {n : ℕ} {x : Fin (n + 1) → R} (hx : StrictMono x)
     (j : Fin (n + 1)) : ∃ p : R[X], p.natDegree ≤ 2 * n ∧
       (∀ i, p.eval (x i) = if i ≤ j then 1 else 0) ∧
       ∀ t : R, (if t ≤ x j then 1 else 0) ≤ p.eval t := by
   induction j using Fin.lastCases with
   | last => exact ⟨1, by simp, fun i => by simp [Fin.le_last], fun t => by simp [ite_le_one]⟩
-  | cast k => exact exists_majorant_castSucc hx k
+  | cast k =>
+    obtain ⟨p, hdeg, hv, hd⟩ := exists_interpolant hx.injective k.castSucc
+    refine ⟨p, hdeg, hv, fun t => ?_⟩
+    obtain ⟨K, _, _, _, _, ι, hι, -⟩ := TauCeti.RealClosure.exists_realClosure R
+    have h := indicator_le_eval_castSucc (hι.comp hx) k (p := p.map ι)
+      (natDegree_map_le.trans hdeg)
+      (fun i => by simp [Function.comp_apply, hv, apply_ite ι])
+      (fun i hi => by simp [Function.comp_apply, derivative_map, hd i hi]) (ι t)
+    apply hι.le_iff_le.mp
+    simpa [Function.comp_apply, hι.le_iff_le, apply_ite ι] using h
 
 /-- **A polynomial minorant of a step function.** For `n + 1` increasing nodes `x i` and a node
 `x j`, some polynomial of degree at most `2n` takes the value `1` at the nodes `x i` with `i < j`
 and `0` at the others, and lies below the indicator of `(-∞, x j)` on all of `R`. -/
-theorem exists_step_minorant {n : ℕ} {x : Fin (n + 1) → R} (hx : StrictMono x)
+public theorem exists_step_minorant {n : ℕ} {x : Fin (n + 1) → R} (hx : StrictMono x)
     (j : Fin (n + 1)) : ∃ p : R[X], p.natDegree ≤ 2 * n ∧
       (∀ i, p.eval (x i) = if i < j then 1 else 0) ∧
       ∀ t : R, p.eval t ≤ (if t < x j then 1 else 0) := by
