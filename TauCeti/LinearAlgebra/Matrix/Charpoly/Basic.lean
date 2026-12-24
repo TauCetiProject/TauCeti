@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 import Mathlib.Algebra.Polynomial.Degree.Units
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
+import TauCeti.Algebra.Polynomial.Eval.Mem
 import TauCeti.Algebra.Polynomial.LinearFactor.Basic
 import TauCeti.LinearAlgebra.Matrix.Polynomial.Basic
 
@@ -197,11 +198,11 @@ theorem Matrix.isRoot_one_charpoly_iff (M : Matrix n n R) :
 
 /-- If every coefficient of the characteristic polynomial of a matrix `M` and the scalar `c` lie in
 a subsemiring `A`, then `det (c - M)` lies in `A`. -/
-theorem Matrix.det_scalar_sub_mem_of_charpoly_coeff_mem {A : Subsemiring R} {M : Matrix n n R}
-    {c : R} (hc : c ∈ A) (hM : ∀ i : ℕ, M.charpoly.coeff i ∈ A) :
-    (Matrix.scalar n c - M).det ∈ A := by
-  rw [← Matrix.eval_charpoly, eval_eq_sum_range]
-  exact sum_mem fun i _ ↦ mul_mem (hM i) (pow_mem hc i)
+theorem Matrix.det_scalar_sub_mem_of_charpoly_coeff_mem {S : Type*} [SetLike S R]
+    [SubsemiringClass S R] {A : S} {M : Matrix n n R} {c : R} (hc : c ∈ A)
+    (hM : ∀ i : ℕ, M.charpoly.coeff i ∈ A) : (Matrix.scalar n c - M).det ∈ A := by
+  rw [← Matrix.eval_charpoly]
+  exact eval_mem (fun i _ ↦ hM i) hc
 
 /-- If every coefficient of the characteristic polynomial of a matrix `M` lies in a subsemiring `A`,
 then `(1 - M).det` lies in `A`.
@@ -210,8 +211,9 @@ Adapted from `New.Selmer.exists_det_one_sub_ne_zero` in
 `grh/src/New/Congruences/FirstOrder/DenominatorBound.lean` of
 [grh-lean](https://github.com/lsernau/grh-lean) at revision `72fead1`
 (Apache 2.0, Copyright 2026 Anthropic, PBC). -/
-theorem Matrix.det_one_sub_mem_of_charpoly_coeff_mem {A : Subsemiring R} {M : Matrix n n R}
-    (hM : ∀ i : ℕ, M.charpoly.coeff i ∈ A) : (1 - M).det ∈ A := by
+theorem Matrix.det_one_sub_mem_of_charpoly_coeff_mem {S : Type*} [SetLike S R]
+    [SubsemiringClass S R] {A : S} {M : Matrix n n R} (hM : ∀ i : ℕ, M.charpoly.coeff i ∈ A) :
+    (1 - M).det ∈ A := by
   simpa only [map_one] using Matrix.det_scalar_sub_mem_of_charpoly_coeff_mem (one_mem A) hM
 
 end EvalCharpoly

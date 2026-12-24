@@ -11,7 +11,6 @@ public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Amitsur
-import TauCeti.LinearAlgebra.Matrix.Charpoly.Basic
 
 /-!
 # Characteristic coefficients of families of matrix representations
@@ -49,13 +48,6 @@ the families of the componentwise characteristic polynomials
   `TauCeti.algebraMap_det_linearCombination_sub_one_mem`: the
   families of characteristic coefficients and of determinants of `u_x(w)`, `w` in the monoid
   algebra, lie in `S`.
-* `TauCeti.exists_prod_sub_det_one_sub_eq_zero`: if the determinants `(1 - u x g).det` of a family
-  of matrices indexed by a finite type `Y` lie in a subsemiring `A`, there exist finitely many
-  pairs `(elt i, val i)` with `val i ∈ A \ {0}` whose product
-  `∏ i, (val i - det (1 - u x (elt i)))` vanishes whenever `1` is not a root of the characteristic
-  polynomial of some `u x g` (that is, `(1 - u x g).det ≠ 0`). By
-  `Matrix.det_one_sub_mem_of_charpoly_coeff_mem`, the determinants lie in `A` when the
-  coefficients of the characteristic polynomials do.
 
 ## References
 
@@ -175,40 +167,5 @@ theorem algebraMap_det_linearCombination_sub_one_mem (u : Y → G →* Matrix σ
       simp [hw, det_eq_sign_charpoly_coeff, Algebra.smul_def, IsScalarTower.algebraMap_apply O L B]
   rw [hdet]
   exact Subalgebra.smul_mem S (algebraMap_charpoly_coeff_lift_mem u hS _ 0) _
-
-end TauCeti
-
-namespace TauCeti
-
-/-- Let `u x g` be matrices over a commutative ring `R` indexed by a finite type `Y`, such that the
-determinants `(1 - u x g).det` lie in a subsemiring `A`. Then there exist finitely many `elt i : G`
-and nonzero `val i : A` such that `∏ i, (val i - (1 - u x (elt i)).det) = 0` at every `x : Y` for
-which `1` is not a root of the characteristic polynomial of some `u x g`.
-
-Adapted from `New.Selmer.exists_det_one_sub_ne_zero` and
-`New.Selmer.exists_prod_sub_det_one_sub_eq_zero` in
-`grh/src/New/Congruences/FirstOrder/DenominatorBound.lean` of
-[grh-lean](https://github.com/lsernau/grh-lean) at revision `72fead1`
-(Apache 2.0, Copyright 2026 Anthropic, PBC). -/
-theorem exists_prod_sub_det_one_sub_eq_zero {Y G n R : Type*} [Finite Y] [Fintype n]
-    [DecidableEq n] [CommRing R] {A : Subsemiring R} (u : Y → G → Matrix n n R)
-    (h_det : ∀ (x : Y) (g : G), (1 - u x g).det ∈ A) :
-    ∃ (k : ℕ) (elt : Fin k → G) (val : Fin k → A),
-      (∀ i : Fin k, val i ≠ 0) ∧
-      ∀ x : Y, (∃ g : G, ¬(u x g).charpoly.IsRoot 1) →
-        ∏ i : Fin k, ((val i : R) - (1 - u x (elt i)).det) = 0 := by
-  let Reg := {x : Y // ∃ g : G, ¬(u x g).charpoly.IsRoot 1}
-  obtain ⟨k, ⟨e⟩⟩ := Finite.exists_equiv_fin Reg
-  -- For each regular `x`, choose `g` with `det (1 - u x g) ≠ 0`, and record that determinant.
-  choose elt h_elt using fun x : Reg ↦ x.property
-  let val (x : Reg) : A := ⟨(1 - u x.val (elt x)).det, h_det _ _⟩
-  -- The coercion of the element `⟨d, _⟩` of `A` is `d`.
-  have h_val (x : Reg) : (val x : R) = (1 - u x.val (elt x)).det := rfl
-  refine ⟨k, elt ∘ e.symm, val ∘ e.symm, fun i h_zero ↦ ?_, fun x hx ↦ ?_⟩
-  · refine h_elt (e.symm i) ((Matrix.isRoot_one_charpoly_iff _).2 ?_)
-    rw [← h_val, ZeroMemClass.coe_eq_zero]
-    exact h_zero
-  · refine Finset.prod_eq_zero (Finset.mem_univ (e ⟨x, hx⟩)) ?_
-    simp [h_val, sub_self]
 
 end TauCeti
