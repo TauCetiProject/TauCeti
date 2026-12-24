@@ -134,7 +134,10 @@ theorem mem_range_toSpec_iff (hI : IsAdic I) {f : W ⟶ Spec (.of A)} :
   -- `φ a` vanishes at `x` exactly when `a` lies in the prime `f x`.
   have hφ (a : A) (x : W) :
       a ∈ (f x).asIdeal ↔ W.toLocallyRingedSpace.Γevaluation x (φ a) = 0 := by
-    rw [← f.ker_Γevaluation_residueFieldMap x, Scheme.Γevaluation_naturality, RingHom.mem_ker]
+    rw [← f.ker_Γevaluation_residueFieldMap x, Scheme.Γevaluation_naturality, RingHom.mem_ker,
+      ← Category.assoc, CommRingCat.hom_comp, RingHom.comp_apply]
+    -- `φ` is by definition the ring map of `(Scheme.ΓSpecIso _).inv ≫ f.appTop`; the sides differ
+    -- only in writing `Γ(W, ⊤)` for the global functions of `ofScheme.obj W`.
     rfl
   have hcont : ContinuousOnAffines (ofScheme.obj W) A φ ↔
       Set.range f ⊆ PrimeSpectrum.zeroLocus I :=
@@ -146,9 +149,11 @@ theorem mem_range_toSpec_iff (hI : IsAdic I) {f : W ⟶ Spec (.of A)} :
     refine hcont.1 ?_
     have : φ = sectionsHom g := congrArg CommRingCat.Hom.hom (ΓSpecIso_inv_toSpec_appTop g)
     exact this ▸ continuousOnAffines_sectionsHom g
-  · exact ext_of_isAffine ((cancel_epi (Scheme.ΓSpecIso (.of A)).inv).1
-      ((ΓSpecIso_inv_toSpec_appTop _).trans
-        (congrArg CommRingCat.ofHom (sectionsHom_homOfContinuousOnAffines φ (hcont.2 h)))))
+  · refine ext_of_isAffine ((cancel_epi (Scheme.ΓSpecIso (.of A)).inv).1 ?_)
+    rw [ΓSpecIso_inv_toSpec_appTop, sectionsHom_homOfContinuousOnAffines]
+    -- Again `φ` is by definition the ring map of the right side, and the sides differ only in
+    -- writing `Γ(W, ⊤)` for the global functions of `ofScheme.obj W`.
+    exact CommRingCat.ofHom_hom ((Scheme.ΓSpecIso (.of A)).inv ≫ f.appTop)
 
 /-- Precomposing a morphism `f : W' ⟶ Spf A` with a morphism of schemes `g : W ⟶ W'` precomposes
 the underlying morphism to `Spec A` with `g`. -/

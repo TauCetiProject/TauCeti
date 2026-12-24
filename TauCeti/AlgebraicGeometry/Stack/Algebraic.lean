@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.AlgebraicSpace.EtaleLocal
-public import TauCeti.AlgebraicGeometry.AlgebraicSpace.Surjective
+public import TauCeti.AlgebraicGeometry.AlgebraicSpace.Points.Surjective
 public import TauCeti.AlgebraicGeometry.Stack.Representable.Diagonal
 
 /-!
@@ -39,8 +39,10 @@ No separation or quasi-compactness condition is imposed on the diagonal.
 * `TauCeti.AlgebraicGeometry.StackInGroupoids.smoothAtlas_ofSheafMap_iff`,
   `TauCeti.AlgebraicGeometry.StackInGroupoids.smoothAtlas_ofSheafMap_yoneda_map_iff`: the smooth
   atlases of an algebraic space and of a scheme.
-* `TauCeti.AlgebraicGeometry.RepresentableProperty.smooth_of_comp_eq_comp_mono`: a morphism to a
-  scheme `T` is smooth if its composite with a monomorphism `T ⟶ F` is smooth.
+* `TauCeti.AlgebraicGeometry.RepresentableProperty.smooth_of_comp_eq_comp_mono`: a morphism
+  `j : W ⟶ T` of schemes is smooth if `j ≫ q = i ≫ α` for a monomorphism `q : T ⟶ F`, a smooth
+  morphism of schemes `i` and a morphism `α` to `F` that is representable by algebraic spaces and
+  smooth.
 * `TauCeti.AlgebraicGeometry.IsAlgebraicStack`: algebraic stacks.
 * `TauCeti.AlgebraicGeometry.isAlgebraicStack_iff_forall_isRepresentableBySpaces_and_exists_smoothAtlas`:
   the condition on the diagonal says that the morphisms from schemes are representable by algebraic
@@ -96,7 +98,7 @@ theorem SmoothAtlas.smooth_and_surjective (ha : SmoothAtlas a) {T : Scheme.{u}}
     (hα : φ ≫ twoFiberProduct.fst.{u + 1, u} y a = StackInGroupoids.ofSheafMap α)
     {W : Scheme.{u}} {w : yoneda.obj W ⟶ F.obj} (hw : Spaces.EtaleAtlas w) {h : W ⟶ T}
     (hh : w ≫ α.hom = yoneda.map h) : Smooth h ∧ Surjective h := by
-  refine ⟨?_, (Spaces.SurjectiveOnPoints.iff_surjective_of_comp_eq hw.surjectiveOnPoints hh).1
+  refine ⟨?_, (Spaces.SurjectiveOnPoints.iff_surjective_of_comp_eq hw.ofHom_surjective hh).1
     (ha.surjective.prop y φ α hα)⟩
   exact (ha.smooth.prop y φ α hα).prop hw.etale (Spaces.EtaleAtlas.of_isIso (𝟙 _)).etale
     (by rw [hh, Category.comp_id])
@@ -125,7 +127,7 @@ theorem smoothAtlas_iff_forall_exists :
       (Spaces.EtaleAtlas.of_isIso _).etale, by rw [hh, Category.comp_id], hs⟩⟩
   · obtain ⟨F, φ, α, W, w, h, hF, hφ, hα, hw, hh, -, hs⟩ := H y
     exact ⟨F, φ, α, hF, hφ, hα,
-      (Spaces.SurjectiveOnPoints.iff_surjective_of_comp_eq hw.surjectiveOnPoints hh).2 hs⟩
+      (Spaces.SurjectiveOnPoints.iff_surjective_of_comp_eq hw.ofHom_surjective hh).2 hs⟩
 
 end SmoothAtlas
 
@@ -194,7 +196,8 @@ theorem Spaces.EtaleAtlas.smoothAtlas {F : Sheaf Scheme.fppfTopology.{u} (Type u
       (StackInGroupoids.ofSheafMap a) :=
   have : MorphismProperty.ContainsIdentities @Smooth.{u} := ⟨fun _ ↦ inferInstance⟩
   (StackInGroupoids.smoothAtlas_ofSheafMap_iff ⟨U, a.hom, ha⟩ a).2
-    ⟨.of_etale ha.etale, ha.surjectiveOnPoints⟩
+    ⟨.of_etale ha.etale, Spaces.SurjectiveOnPoints.iff_surjective_map.2
+      ((Spaces.pointSet.map_surjective_iff ha.relativelyRepresentable).2 ha.surjective)⟩
 
 /-- A stack in groupoids `X` over schemes is an *algebraic stack* if its diagonal is representable
 by algebraic spaces and it admits a smooth atlas, that is, a smooth surjective morphism `U ⟶ X` from

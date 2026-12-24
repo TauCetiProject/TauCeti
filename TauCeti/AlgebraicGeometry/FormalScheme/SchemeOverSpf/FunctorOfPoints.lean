@@ -23,7 +23,6 @@ how `Spf A` is regarded as a stack over schemes.
 
 ## Main declarations
 
-* `TauCeti.FormalScheme.schemePoints`: the presheaf on schemes of a formal scheme.
 * `TauCeti.FormalScheme.schemePointsToSpec`: the monomorphism from the presheaf of `Spf A` to the
   functor of points of `Spec A`.
 * `TauCeti.FormalScheme.isSheaf_schemePoints_ofSpf`: the presheaf of `Spf A` is an fpqc sheaf.
@@ -47,21 +46,6 @@ namespace TauCeti.FormalScheme
 
 variable {A : Type u} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A] [IsAdicRing A]
   {J : Ideal A} {W : Scheme.{u}}
-
-/-- The presheaf on schemes of a formal scheme `X`, whose value on a scheme `W` is the set of
-morphisms of formal schemes `W ⟶ X`. -/
-@[expose]
-noncomputable def schemePoints (X : FormalScheme.{u}) : Scheme.{u}ᵒᵖ ⥤ Type u :=
-  (Presheaf.restrictedYoneda ofScheme).obj X
-
-@[simp]
-theorem schemePoints_obj (X : FormalScheme.{u}) (W : Scheme.{u}ᵒᵖ) :
-    X.schemePoints.obj W = (ofScheme.obj W.unop ⟶ X) := (rfl)
-
-/-- Restriction of a morphism `W ⟶ X` along a morphism of schemes is composition. -/
-@[simp]
-theorem schemePoints_map_apply {X : FormalScheme.{u}} {W' : Scheme.{u}} (g : W' ⟶ W)
-    (f : ofScheme.obj W ⟶ X) : X.schemePoints.map g.op f = ofScheme.map g ≫ f := (rfl)
 
 variable (A) in
 /-- The morphism from the presheaf of `Spf A` to the functor of points of `Spec A`, sending a
