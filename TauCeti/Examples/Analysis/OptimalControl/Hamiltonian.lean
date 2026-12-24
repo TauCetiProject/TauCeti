@@ -9,6 +9,8 @@ public import TauCeti.Analysis.OptimalControl.Hamiltonian
 public import TauCeti.Analysis.OptimalControl.ValueFunction
 public import TauCeti.Analysis.PDE.HamiltonJacobi.Viscosity
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
+import TauCeti.Analysis.OptimalControl.Verification
+import TauCeti.Data.Real.Supremum
 
 /-!
 # Examples of Hamiltonians of control problems
@@ -20,13 +22,14 @@ estimate in the state.
 
 * *The sign of `-p(f)`.* For `y' = u` with `U = [0, 1]`, no running cost and the final cost
   `g(x) = x` (`forwardProblem`), every trajectory moves to the right, so the control `0` is
-  optimal and the value function is `v(t, x) = x` for `t ≤ T` (`valueFunction_forwardProblem`).
+  optimal and the value function is `v(t, x) = x` for `t ≤ T` (`valueFunction_forwardProblem`, by
+  the verification theorem `TauCeti.ControlProblem.isLeast_costs_of_hjb`).
   The Hamiltonian is `H(x, p) = max(0, -p(e))` (`hamiltonian_forwardProblem`), so
   `-∂ₜv + H(x, Dₓv) = max(0, -1) = 0` and `v` is a classical, hence a viscosity, solution of the
   Hamilton–Jacobi–Bellman equation (`isHamiltonJacobiViscositySolution_forwardProblem`). With
   `+p(f)` in place of `-p(f)` the left side would be `max(0, 1) = 1`, and `v` is not even a
   viscosity subsolution of that equation
-  (`not_isHamiltonJacobiViscositySubsolution_forwardProblem`).
+  (`not_isHamiltonJacobiViscositySubsolution_sSup_apply_f_sub_L_forwardProblem`).
 * *The factor `1 + ‖p‖`.* For `y' = u sin x` with `U = [-1, 1]`, no running cost and no final cost
   (`sinProblem`), the standing assumptions hold (`assumptions_sinProblem`) and
   `H(x, p) = |p(e)| |sin x|` (`hamiltonian_sinProblem`). The estimate in the state with the factor
@@ -52,11 +55,6 @@ noncomputable section
 namespace TauCeti.ControlHamiltonianExample
 
 open Set ControlProblem
-
-/-- For `a ≤ b`, the supremum of `r c` over `r ∈ [a, b]` is `max(a c, b c)`. -/
-private theorem sSup_image_mul_const_Icc {a b : ℝ} (hab : a ≤ b) (c : ℝ) :
-    sSup ((· * c) '' Icc a b) = max (a * c) (b * c) := by
-  rw [← uIcc_of_le hab, image_mul_const_uIcc, uIcc, csSup_Icc min_le_max]
 
 /-! ### The sign of `-p(f)` in the Hamiltonian -/
 
@@ -99,53 +97,6 @@ theorem isAdmissiblePair_forwardProblem_zero (t : ℝ) (x : EuclideanSpace ℝ (
   ⟨measurable_const, fun _ ↦ ⟨0, ⟨le_rfl, zero_le_one⟩, by simp⟩, continuousOn_const,
     by simp, by simp, fun _ _ ↦ by simp⟩
 
-/-- Every trajectory of `forwardProblem` moves to the right: its coordinate at a time of `[t, T]`
-is at least its initial coordinate. -/
-theorem le_apply_of_isAdmissiblePair_forwardProblem {α y : ℝ → EuclideanSpace ℝ (Fin 1)}
-    (h : (forwardProblem T).IsAdmissiblePair t x α y) {s : ℝ} (hs : s ∈ Icc t T) :
-    x 0 ≤ y s 0 := by
-  rw [← forwardProblem_T (T := T)] at hs
-  have hint := h.intervalIntegrable_f (left_mem_Icc.2 (hs.1.trans hs.2)) hs
-  rw [h.eq_integral s hs, PiLp.add_apply, le_add_iff_nonneg_right]
-  have hcomm := (EuclideanSpace.proj (0 : Fin 1)).intervalIntegral_comp_comm hint
-  simp only [EuclideanSpace.proj, PiLp.proj_apply, forwardProblem_f] at hcomm ⊢
-  rw [← hcomm]
-  exact intervalIntegral.integral_nonneg hs.1 fun r _ ↦
-    (mem_Icc_of_mem_U_forwardProblem (h.mem r)).1
-
-/-- For `t ≤ T` the least cost of `forwardProblem` from `(t, x)` is `x`, attained by the control
-`0`. -/
-theorem isLeast_costs_forwardProblem (ht : t ≤ T) :
-    IsLeast ((forwardProblem T).costs t x) (x 0) := by
-  refine ⟨mem_costs.2 ⟨0, _, isAdmissiblePair_forwardProblem_zero t x, ?_⟩, ?_⟩
-  · simp [cost_def]
-  · intro c hc
-    obtain ⟨α, y, h, rfl⟩ := mem_costs.1 hc
-    simpa [cost_def] using
-      le_apply_of_isAdmissiblePair_forwardProblem h (right_mem_Icc.2 ht)
-
-/-- For `t ≤ T` the value function of `forwardProblem` is `v(t, x) = x`. -/
-theorem valueFunction_forwardProblem (ht : t ≤ T) :
-    (forwardProblem T).valueFunction t x = x 0 := by
-  rw [valueFunction_def]
-  exact (isLeast_costs_forwardProblem ht).csInf_eq
-
-/-- The Hamiltonian of `forwardProblem` is `H(x, p) = max(0, -p(e))`. -/
-theorem hamiltonian_forwardProblem (p : EuclideanSpace ℝ (Fin 1) →L[ℝ] ℝ) :
-    (forwardProblem T).hamiltonian x p = max 0 (-p (EuclideanSpace.single 0 1)) := by
-  simp only [hamiltonian_def, forwardProblem_U, forwardProblem_f, forwardProblem_L, image_image,
-    map_smul, smul_eq_mul, sub_zero, ← mul_neg]
-  simpa using sSup_image_mul_const_Icc zero_le_one (-p (EuclideanSpace.single 0 1))
-
-/-- The supremum `sup_{u ∈ U} (p(f(x, u)) - L(x, u))` for `forwardProblem`, with the sign of `p`
-reversed from the Hamiltonian, is `max(0, p(e))`. -/
-theorem sSup_apply_f_sub_L_forwardProblem (p : EuclideanSpace ℝ (Fin 1) →L[ℝ] ℝ) :
-    sSup ((fun u ↦ p ((forwardProblem T).f x u) - (forwardProblem T).L x u) ''
-      (forwardProblem T).U) = max 0 (p (EuclideanSpace.single 0 1)) := by
-  simp only [forwardProblem_U, forwardProblem_f, forwardProblem_L, image_image, map_smul,
-    smul_eq_mul, sub_zero]
-  simpa using sSup_image_mul_const_Icc zero_le_one (p (EuclideanSpace.single 0 1))
-
 /-- The function `(t, x) ↦ x` on space-time is `C¹`. -/
 private theorem contDiff_apply_snd :
     ContDiff ℝ 1 fun z : ℝ × EuclideanSpace ℝ (Fin 1) ↦ z.2 0 :=
@@ -158,16 +109,52 @@ private theorem fderiv_apply_snd (z : ℝ × EuclideanSpace ℝ (Fin 1)) :
   ((EuclideanSpace.proj 0).comp (ContinuousLinearMap.snd ℝ ℝ _)).hasFDerivAt.fderiv
 
 /-- The function `(t, x) ↦ x` has time derivative `0`. -/
-private theorem timeFDeriv_apply_snd (z : ℝ × EuclideanSpace ℝ (Fin 1)) :
-    timeFDeriv (fun z : ℝ × EuclideanSpace ℝ (Fin 1) ↦ z.2 0) z.1 z.2 = 0 := by
+private theorem timeFDeriv_apply_snd (s : ℝ) (x : EuclideanSpace ℝ (Fin 1)) :
+    timeFDeriv (fun z : ℝ × EuclideanSpace ℝ (Fin 1) ↦ z.2 0) s x = 0 := by
   simp [timeFDeriv_apply, fderiv_apply_snd]
 
 /-- The function `(t, x) ↦ x` has spatial derivative the coordinate form `x ↦ x`. -/
-private theorem spatialFDeriv_apply_snd (z : ℝ × EuclideanSpace ℝ (Fin 1)) :
-    spatialFDeriv (𝕜 := ℝ) (fun z : ℝ × EuclideanSpace ℝ (Fin 1) ↦ z.2 0) z.2 z.1 =
+private theorem spatialFDeriv_apply_snd (s : ℝ) (x : EuclideanSpace ℝ (Fin 1)) :
+    spatialFDeriv (𝕜 := ℝ) (fun z : ℝ × EuclideanSpace ℝ (Fin 1) ↦ z.2 0) x s =
       EuclideanSpace.proj 0 := by
   ext v
   simp [spatialFDeriv_apply, fderiv_apply_snd]
+
+/-- For `t ≤ T` the least cost of `forwardProblem` from `(t, x)` is `x`, attained by the control
+`0`: the function `(t, x) ↦ x` satisfies the verification theorem, since
+`∂ₜv + Dₓv(f(x, u)) + L(x, u) = u ≥ 0`, with equality for `u = 0`. -/
+theorem isLeast_costs_forwardProblem (ht : t ≤ T) :
+    IsLeast ((forwardProblem T).costs t x) (x 0) := by
+  refine (isLeast_costs_of_hjb (w := fun z ↦ z.2 0) contDiff_apply_snd (fun _ ↦ rfl) ht ?_
+    (isAdmissiblePair_forwardProblem_zero t x) ?_).2
+  · intro s _ x' u hu
+    rw [timeFDeriv_apply_snd, spatialFDeriv_apply_snd]
+    simpa using (mem_Icc_of_mem_U_forwardProblem hu).1
+  · exact Filter.Eventually.of_forall fun s _ ↦ by
+      rw [timeFDeriv_apply_snd, spatialFDeriv_apply_snd]
+      simp
+
+/-- For `t ≤ T` the value function of `forwardProblem` is `v(t, x) = x`. -/
+theorem valueFunction_forwardProblem (ht : t ≤ T) :
+    (forwardProblem T).valueFunction t x = x 0 := by
+  rw [valueFunction_def]
+  exact (isLeast_costs_forwardProblem ht).csInf_eq
+
+/-- The Hamiltonian of `forwardProblem` is `H(x, p) = max(0, -p(e))`. -/
+theorem hamiltonian_forwardProblem (p : EuclideanSpace ℝ (Fin 1) →L[ℝ] ℝ) :
+    (forwardProblem T).hamiltonian x p = max 0 (-p (EuclideanSpace.single 0 1)) := by
+  simp only [hamiltonian_def, forwardProblem_U, forwardProblem_f, forwardProblem_L, image_image,
+    map_smul, smul_eq_mul, sub_zero, ← mul_neg]
+  simpa using Real.sSup_image_mul_const_Icc zero_le_one (-p (EuclideanSpace.single 0 1))
+
+/-- The supremum `sup_{u ∈ U} (p(f(x, u)) - L(x, u))` for `forwardProblem`, with the sign of `p`
+reversed from the Hamiltonian, is `max(0, p(e))`. -/
+theorem sSup_apply_f_sub_L_forwardProblem (p : EuclideanSpace ℝ (Fin 1) →L[ℝ] ℝ) :
+    sSup ((fun u ↦ p ((forwardProblem T).f x u) - (forwardProblem T).L x u) ''
+      (forwardProblem T).U) = max 0 (p (EuclideanSpace.single 0 1)) := by
+  simp only [forwardProblem_U, forwardProblem_f, forwardProblem_L, image_image, map_smul,
+    smul_eq_mul, sub_zero]
+  simpa using Real.sSup_image_mul_const_Icc zero_le_one (p (EuclideanSpace.single 0 1))
 
 /-- On every open set, `(t, x) ↦ x`, which is the value function of `forwardProblem` for `t ≤ T`,
 is a viscosity solution of the Hamilton–Jacobi–Bellman equation `-∂ₜv + H(x, Dₓv) = 0`: it is a
@@ -176,13 +163,13 @@ theorem isHamiltonJacobiViscositySolution_forwardProblem {Ω : Set (ℝ × Eucli
     (hΩ : IsOpen Ω) :
     IsHamiltonJacobiViscositySolution (forwardProblem T).hamiltonian Ω fun z ↦ z.2 0 := by
   refine (isHamiltonJacobiViscositySolution_iff_of_contDiff hΩ contDiff_apply_snd).2 fun z _ ↦ ?_
-  rw [timeFDeriv_apply_snd, spatialFDeriv_apply_snd, hamiltonian_forwardProblem]
+  rw [timeFDeriv_apply_snd z.1 z.2, spatialFDeriv_apply_snd z.1 z.2, hamiltonian_forwardProblem]
   simp
 
 /-- With `+p(f)` in place of `-p(f)` in the Hamiltonian, the value function `(t, x) ↦ x` of
 `forwardProblem` is not a viscosity subsolution of the resulting equation on any nonempty set:
 there `-∂ₜv + sup_{u ∈ U} (Dₓv(f(x, u)) - L(x, u)) = max(0, 1) = 1 > 0`. -/
-theorem not_isHamiltonJacobiViscositySubsolution_forwardProblem
+theorem not_isHamiltonJacobiViscositySubsolution_sSup_apply_f_sub_L_forwardProblem
     {Ω : Set (ℝ × EuclideanSpace ℝ (Fin 1))} (hne : Ω.Nonempty) :
     ¬ IsHamiltonJacobiViscositySubsolution
       (fun x p ↦ sSup ((fun u ↦ p ((forwardProblem T).f x u) - (forwardProblem T).L x u) ''
@@ -190,7 +177,8 @@ theorem not_isHamiltonJacobiViscositySubsolution_forwardProblem
   intro h
   obtain ⟨z, hz⟩ := hne
   have := h.neg_timeFDeriv_add_le_zero contDiff_apply_snd hz
-  rw [timeFDeriv_apply_snd, spatialFDeriv_apply_snd, sSup_apply_f_sub_L_forwardProblem] at this
+  rw [timeFDeriv_apply_snd z.1 z.2, spatialFDeriv_apply_snd z.1 z.2,
+    sSup_apply_f_sub_L_forwardProblem] at this
   norm_num at this
 
 /-! ### The factor `1 + ‖p‖` in the estimate in the state -/
@@ -268,7 +256,7 @@ theorem hamiltonian_sinProblem (p : EuclideanSpace ℝ (Fin 1) →L[ℝ] ℝ) :
     simp only [sinProblem_f, sinProblem_L, map_smul, smul_eq_mul]
     ring
   simp only [hamiltonian_def, sinProblem_U, image_image]
-  rw [hfun, sSup_image_mul_const_Icc (by norm_num), mul_comm |_|, ← abs_mul, abs_eq_max_neg]
+  rw [hfun, Real.sSup_image_mul_const_Icc (by norm_num), mul_comm |_|, ← abs_mul, abs_eq_max_neg]
   simp only [neg_one_mul, neg_neg, one_mul]
 
 /-- The Hamiltonian of `sinProblem` satisfies the estimate in the state with the factor

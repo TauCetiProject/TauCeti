@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Order.Archimedean.Real.Basic
+import Mathlib.Algebra.Order.Group.Pointwise.Interval
 import Mathlib.Tactic.Linarith
 
 /-!
@@ -19,6 +20,7 @@ This file collects elementary lemmas about suprema of sets of real numbers:
 * `Real.exists_lt_and_forall_mul_le`: stopping-radius selection via supremum — if `c < f r` for
   some `r ∈ (0, a]` while `f ≤ c` on `(a, b]`, then for any `k > 1` some `r ∈ (0, a]` with
   `c < f r` satisfies `f r' ≤ c` for all `r' ∈ [k * r, b]`.
+* `Real.sSup_image_mul_const_Icc`: the supremum of `r c` over `r ∈ [a, b]` is `max(a c, b c)`.
 -/
 
 public section
@@ -77,5 +79,10 @@ theorem exists_lt_and_forall_mul_le {γ : Type*} [LinearOrder γ] {f : ℝ → �
     exact (not_lt.2 h1)
       (hmax r' ⟨(mul_pos (zero_lt_one.trans hk) hrS.1).trans_le h1, h3, not_le.1 hcon⟩)
   · exact hlarge r' h3 h2
+
+/-- For `a ≤ b`, the supremum of `r c` over `r ∈ [a, b]` is `max(a c, b c)`. -/
+theorem sSup_image_mul_const_Icc {a b : ℝ} (hab : a ≤ b) (c : ℝ) :
+    sSup ((· * c) '' Icc a b) = max (a * c) (b * c) := by
+  rw [← uIcc_of_le hab, image_mul_const_uIcc, uIcc, csSup_Icc min_le_max]
 
 end Real
