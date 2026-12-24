@@ -457,7 +457,8 @@ lemma exists_last_eq_univ_and_sd_map_yonedaEquiv_symm_eq (X : SSet.{u}) {k : ℕ
   · obtain ⟨b', hb'⟩ := SimplexCategory.epi_iff_surjective.1
       (inferInstance : Epi (S.mk x).toNπ) b.down
     rw [SimplexCategory.sd_map_app_obj]
-    exact (NonemptyFiniteChains.mem_map_iff _ _ b).2 ⟨⟨b'⟩, hc ⟨b'⟩, ULift.ext hb'⟩
+    exact (NonemptyFiniteChains.mem_map_iff _ _ b).2
+      ⟨⟨b'⟩, hc ⟨b'⟩, (SimplexCategory.toPartOrd_map_apply π b').trans (ULift.ext hb')⟩
   · -- Both composites send a chain of faces to its image in `sd X`, by naturality of `sdIso`.
     have key {m : ℕ} (g : ⦋d⦌ ⟶ ⦋m⦌) (σ : Δ[m] ⟶ X) :
         SimplexCategory.sd.map g ≫ stdSimplex.sdIso.inv.app ⦋m⦌ ≫ sd.map σ =

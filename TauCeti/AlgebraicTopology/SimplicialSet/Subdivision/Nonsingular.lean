@@ -11,6 +11,7 @@ import TauCeti.AlgebraicTopology.SimplicialSet.Factorization
 import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.Preorder
 import TauCeti.AlgebraicTopology.SimplicialSet.StdSimplex.Face
 import TauCeti.AlgebraicTopology.SimplicialSet.Subcomplex
+import TauCeti.CategoryTheory.MorphismProperty.LiftingProperty
 
 /-!
 # Subdivision of nonsingular simplicial sets
@@ -140,14 +141,10 @@ lemma sdFaceNerveMap_app_obj {n k : ℕ} (σ : Δ[n] ⟶ X)
 lemma sdFaceNerveMap_comp {Y : SSet.{u}} {n : ℕ} (σ : Δ[n] ⟶ X) (f : X ⟶ Y) :
     sdFaceNerveMap (σ ≫ f) =
       sdFaceNerveMap σ ≫ nerveMap (Subcomplex.image_monotone f).functor := by
-  ext ⟨k⟩ : 1
-  induction k using SimplexCategory.rec with | _ k
-  apply ConcreteCategory.hom_ext
-  intro c
-  rw [NatTrans.comp_app, ConcreteCategory.comp_apply]
-  refine nerve.ext_of_isThin (funext fun i ↦ ?_)
-  rw [nerveMap_app_obj, sdFaceNerveMap_app_obj, sdFaceNerveMap_app_obj, Monotone.functor_obj]
-  exact sdFaceOrderHom_comp σ f (c.obj i)
+  refine nerve.hom_ext_of_preorder fun c ↦ ?_
+  rw [NatTrans.comp_app, ConcreteCategory.comp_apply, nerveEquiv, Equiv.coe_fn_mk,
+    nerveMap_app_obj, sdFaceNerveMap_app_obj, sdFaceNerveMap_app_obj, Monotone.functor_obj]
+  exact sdFaceOrderHom_comp σ f (c.obj 0)
 
 /-- The face maps of a simplex and of its precomposition with a map of standard simplices are
 compatible with subdivision. -/
@@ -160,14 +157,10 @@ lemma sd_map_stdSimplex_map_comp_sdFaceNerveMap {n m : ℕ} (f : ⦋n⦌ ⟶ ⦋
   dsimp only [Functor.comp_map] at h
   rw [← Category.assoc, h, Category.assoc]
   congr 1
-  ext ⟨k⟩ : 1
-  induction k using SimplexCategory.rec with | _ k
-  apply ConcreteCategory.hom_ext
-  intro c
-  rw [NatTrans.comp_app, ConcreteCategory.comp_apply]
-  refine nerve.ext_of_isThin (funext fun i ↦ ?_)
-  rw [sdFaceNerveMap_app_obj, sdFaceNerveMap_app_obj, SimplexCategory.sd_map_app_obj]
-  exact (sdFaceOrderHom_stdSimplex_map_comp f σ (c.obj i)).symm
+  refine nerve.hom_ext_of_preorder fun c ↦ ?_
+  rw [NatTrans.comp_app, ConcreteCategory.comp_apply, nerveEquiv, Equiv.coe_fn_mk,
+    sdFaceNerveMap_app_obj, sdFaceNerveMap_app_obj, SimplexCategory.sd_map_app_obj]
+  exact (sdFaceOrderHom_stdSimplex_map_comp f σ (c.obj 0)).symm
 
 end sdFaceNerveMap
 
@@ -240,10 +233,10 @@ instance mono_sdToNerveSubcomplex [X.Nonsingular] : Mono (sdToNerveSubcomplex X)
     ((congrArg (fun z ↦ z.obj (Fin.last k)) hab).trans (hlast t d hd)))
   subst hst
   have := Nonsingular.mono' _ s.nonDegenerate
-  obtain rfl : c = d := nerve.ext_of_isThin (funext fun i ↦ by
-    have hi := congrArg (fun z ↦ z.obj i) hab
-    simp only [sdFaceNerveMap_app_obj] at hi
-    exact sdFaceOrderHom_injective _ hi)
+  have : Mono (sdFaceNerveMap (yonedaEquiv.symm s.simplex)) := by
+    rw [sdFaceNerveMap]
+    exact nerve.mono_nerveMap_of_injective _ (sdFaceOrderHom_injective _)
+  obtain rfl : c = d := injective_of_mono ((sdFaceNerveMap _).app (op ⦋k⦌)) hab
   rfl
 
 /-- The subdivision of a nonsingular simplicial set is nonsingular. -/
@@ -282,19 +275,17 @@ open modelCategoryQuillen MorphismProperty in
 /-- Subdivision preserves monomorphisms. -/
 instance preservesMonomorphisms_sd : sd.{u}.PreservesMonomorphisms where
   preserves {Y Z} f _ := by
-    -- Monomorphisms are the maps lifting against the maps `p` that boundary inclusions lift
-    -- against. The right adjoint `ex` preserves such `p`, as standard simplices are nonsingular.
-    have h : I.rlp.llp (sd.map f) := fun U V p hp ↦ by
-      have hex : (monomorphisms SSet.{u}).rlp (ex.map p) := by
-        rw [rlp_monomorphisms]
-        rintro _ _ _ ⟨n⟩
-        have := mono_sd_map_boundary_ι.{u} n
-        rw [← rlp_monomorphisms] at hp
-        rw [← sdExAdjunction.hasLiftingProperty_iff]
-        exact hp _ (monomorphisms.infer_property _)
-      rw [sdExAdjunction.hasLiftingProperty_iff]
-      exact hex _ (monomorphisms.infer_property f)
-    rwa [llp_rlp_I] at h
+    -- Monomorphisms are the maps lifting against `I.rlp`, where `I` consists of the boundary
+    -- inclusions. The right adjoint `ex` preserves `I.rlp`, as `sd` sends `I` to monomorphisms.
+    have hI : I.strictMap sd ≤ monomorphisms SSet.{u} := by
+      rintro _ _ _ ⟨⟨n⟩⟩
+      exact mono_sd_map_boundary_ι n
+    have hex : I.rlp ≤ I.rlp.inverseImage ex := by
+      rw [← sdExAdjunction.rlp_strictMap, ← rlp_monomorphisms]
+      exact antitone_rlp hI
+    have h := sdExAdjunction.strictMap_llp_le_llp hex
+    rw [llp_rlp_I] at h
+    exact h _ ⟨monomorphisms.infer_property f⟩
 
 /-- Every iterated subdivision preserves monomorphisms. -/
 instance preservesMonomorphisms_sdIter (r : ℕ) :

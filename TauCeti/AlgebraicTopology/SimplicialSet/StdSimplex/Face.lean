@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicTopology.SimplicialSet.StdSimplex
+import TauCeti.AlgebraicTopology.SimplicialSet.StdSimplex
 
 /-!
 # Faces of standard simplices under simplex operators
@@ -19,7 +20,7 @@ public section
 
 universe u
 
-open CategoryTheory Simplicial
+open CategoryTheory Opposite Simplicial
 
 namespace SSet.stdSimplex
 
@@ -31,10 +32,15 @@ lemma image_face {n m : ℕ} (f : ⦋n⦌ ⟶ ⦋m⦌) (S : Finset (Fin (n + 1))
   classical
   ext ⟨k⟩ x
   induction k using SimplexCategory.rec with | _ k
+  have hf (y : Δ[n] _⦋k⦌) (i : Fin (k + 1)) :
+      (stdSimplex.map f).app (op ⦋k⦌) y i = f (y i) := by
+    rw [hom_app_apply, yonedaEquiv_map_apply]
+    -- The coercion of `f` to a function is `f.toOrderHom` by definition.
+    rfl
   simp only [Subcomplex.image_obj, Set.mem_image, mem_face_iff, Finset.mem_image]
   constructor
   · rintro ⟨y, hy, rfl⟩ i
-    exact ⟨y i, hy i, rfl⟩
+    exact ⟨y i, hy i, (hf y i).symm⟩
   · intro hx
     -- Lift the vertices of `x` along a section of `f` over the image of `S`, which is monotone.
     have hx' (i : Fin (k + 1)) : x i ∈ f '' ↑S := (hx i).imp fun _ h ↦ h
@@ -43,8 +49,10 @@ lemma image_face {n m : ℕ} (f : ⦋n⦌ ⟶ ⦋m⦌) (S : Finset (Fin (n + 1))
     have hs : Set.MapsTo s (f '' ↑S) ↑S := (Set.surjOn_image f ↑S).mapsTo_invFunOn
     have hsm : MonotoneOn s (f '' ↑S) :=
       Function.monotoneOn_of_rightInvOn_of_mapsTo (f.toOrderHom.monotone.monotoneOn _) hfs hs
-    exact ⟨objMk ⟨fun i ↦ s (x i), fun i j hij ↦
+    refine ⟨objMk ⟨fun i ↦ s (x i), fun i j hij ↦
         hsm (hx' i) (hx' j) ((objEquiv x).toOrderHom.monotone hij)⟩,
-      fun i ↦ hs (hx' i), stdSimplex.ext _ _ fun i ↦ hfs (hx' i)⟩
+      fun i ↦ hs (hx' i), stdSimplex.ext _ _ fun i ↦ ?_⟩
+    rw [hf, objMk_apply]
+    exact hfs (hx' i)
 
 end SSet.stdSimplex
