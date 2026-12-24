@@ -7,7 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Integral.NormRpow
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Basic
-import TauCeti.MeasureTheory.Integral.SchurTest
+import TauCeti.MeasureTheory.Integral.SchurTest.CountableGroup
 import TauCeti.Topology.Algebra.InfiniteSum.Real
 
 /-!
@@ -165,17 +165,9 @@ theorem tsum_tsum_lintegral_lintegral_mul_mul_le_of_le_rpow_div {G : Type*} [Add
           (ae_of_all _ hrow) (ae_of_all _ fun y ↦ ?_))
     simpa only [norm_sub_rev] using hrow y
   -- Schur's test in the indices, for the kernel `w (j - k) * S`.
-  have h := (measurable_of_countable (Function.uncurry fun j k : G ↦ w (j - k) * S)).aemeasurable
-    |>.lintegral_lintegral_mul_mul_le_mul_eLpNorm_mul_eLpNorm
-      (μ := Measure.count) (ν := Measure.count) (p := p) (q := q) (C := (∑' m, w m) * S)
-      (f := fun j ↦ eLpNorm (f j) p mu) (g := fun k ↦ eLpNorm (g k) q mu)
-      (ae_of_all _ fun j ↦ by
-        rw [lintegral_count, ENNReal.tsum_mul_right]
-        exact mul_le_mul' ((Equiv.subLeft j).tsum_eq w).le le_rfl)
-      (ae_of_all _ fun k ↦ by
-        rw [lintegral_count, ENNReal.tsum_mul_right]
-        exact mul_le_mul' ((Equiv.subRight k).tsum_eq w).le le_rfl)
-  simp only [lintegral_count] at h
+  have h := tsum_tsum_mul_mul_le_mul_eLpNorm_mul_eLpNorm (p := p) (q := q) (fun m ↦ w m * S)
+    (fun j ↦ eLpNorm (f j) p mu) (fun k ↦ eLpNorm (g k) q mu)
+  rw [ENNReal.tsum_mul_right] at h
   exact (tsum_le_tsum fun j ↦ tsum_le_tsum fun k ↦
     (hpair j k).trans_eq (by ring)).trans h
 
