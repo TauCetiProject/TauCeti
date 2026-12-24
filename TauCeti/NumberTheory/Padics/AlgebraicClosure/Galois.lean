@@ -38,6 +38,10 @@ inertia membership for automorphisms fixing `K^{ur}`
 and density of `{φ ^ k * i | k : ℕ, i ∈ K.fixingSubgroup ∩ I}` in `K.fixingSubgroup`
 (`IntermediateField.exists_isFrob_and_fixingSubgroup_subset_closure`).
 
+A *Weil pair* `(s, m)` (`TauCeti.GaloisRep.IsWeilPair`) is an `s ∈ Gal(PadicAlgCl p / ℚ_[p])` whose
+inverse is a Frobenius element for `p ^ m`. Weil pairs multiply (`TauCeti.GaloisRep.IsWeilPair.mul`)
+and exist in every degree (`TauCeti.GaloisRep.exists_isWeilPair`).
+
 ## Provenance
 
 `exists_isFrob_and_fixingSubgroup_subset_closure` and its supporting lemmas are adapted from
@@ -252,5 +256,16 @@ theorem IsWeilPair.pow {s : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p} {m : ℕ}
     (h : IsWeilPair p s m) (n : ℕ) : IsWeilPair p (s ^ n) (n * m) := by
   rw [isWeilPair_iff] at h ⊢
   simpa only [Nat.mul_comm n m, pow_mul, inv_pow] using ValuationSubring.IsFrob.pow h n
+
+variable (p) in
+/-- There are Weil pairs of every degree: powers of the inverse of a lift of Frobenius. -/
+theorem exists_isWeilPair (m : ℕ) : ∃ s, IsWeilPair p s m := by
+  have hf : inertiaDegree ℚ_[p] ℚ_[p] = 1 :=
+    Nat.pow_right_injective (Fact.out : p.Prime).two_le <| by
+      simpa using (natCard_residueField_eq_pow_inertiaDegree p ℚ_[p]).symm.trans
+        (_root_.Padic.natCard_residueField (p := p))
+  have h := PadicAlgCl.isFrob_liftNormal_maximalUnramifiedFrobenius (p := p) (K := ℚ_[p])
+  rw [hf, ← inv_inv (AlgEquiv.liftNormal _ _), ← isWeilPair_iff] at h
+  exact ⟨_, by simpa using h.pow m⟩
 
 end TauCeti.GaloisRep

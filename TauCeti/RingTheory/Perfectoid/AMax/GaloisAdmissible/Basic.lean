@@ -14,7 +14,10 @@ public import TauCeti.RingTheory.Perfectoid.AMax.GaloisAdmissible.Action
 A representation read in the local Galois group through `j` is **`B_max`-admissible** when
 its invariant periods span the tensor product over `B_max`. It is **potentially
 `B_max`-admissible** when the periods fixed by the elements with `j g` near the identity span.
-These auxiliary predicates are the localized period-ring conditions used for the local data.
+These are auxiliary conditions, not definitions of crystalline and potentially crystalline
+representations, which use `B_cris`. Potentially crystalline also asks for one finite extension of
+`ℚ_ℓ`; for finitely generated `V`, potential `B_max`-admissibility provides one
+(`TauCeti.GaloisRep.isPotentiallyMaxAdmissible_iff_exists_finiteDimensional`).
 
 ## Provenance
 
