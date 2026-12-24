@@ -31,18 +31,14 @@ example (w : EuclideanSpace ℝ (Fin 2)) :
     let a : Fin 2 → EuclideanSpace ℝ (Fin 2) := ![!₂[1, 0], !₂[0, 1]]
     (1 ≤ margin a w ∧ IsMinOn (‖·‖) {v | 1 ≤ margin a v} w) ↔ w = !₂[1, 1] := by
   intro a
-  set c : EuclideanSpace ℝ (Fin 2) := !₂[1 / 2, 1 / 2]
-  have hc : c ∈ convexHull ℝ (range a) := by
-    have h := convex_convexHull ℝ (range a) (subset_convexHull ℝ _ (mem_range_self 0))
-      (subset_convexHull ℝ _ (mem_range_self 1)) (by norm_num : (0 : ℝ) ≤ 1 / 2)
-      (by norm_num : (0 : ℝ) ≤ 1 / 2) (by norm_num)
-    convert h using 1
-    ext i
-    fin_cases i <;> simp [a, c]
+  set c := midpoint ℝ (a 0) (a 1)
+  have hc : c ∈ convexHull ℝ (range a) :=
+    (convex_convexHull ℝ (range a)).midpoint_mem (subset_convexHull ℝ _ (mem_range_self 0))
+      (subset_convexHull ℝ _ (mem_range_self 1))
   have hsol : (‖c‖ ^ 2)⁻¹ • c = !₂[1, 1] := by
     rw [EuclideanSpace.real_norm_sq_eq]
     ext i
-    fin_cases i <;> norm_num [c, Fin.sum_univ_two]
+    fin_cases i <;> norm_num [c, a, midpoint_eq_smul_add, Fin.sum_univ_two]
   rw [← hsol]
   refine isMinOn_norm_setOf_one_le_margin_iff a hc ?_
   rw [hsol]
