@@ -428,18 +428,12 @@ theorem exists_isInvertible_iso_twist (c : UnitCocycle f)
     ∃ M : QuasicoherentSheaf S, SheafOfModules.isInvertible S M.obj ∧
       Nonempty ((qcohPseudofunctor.toDescentData f).obj M ≅
         c.twist ((qcohPseudofunctor.toDescentData f).obj (𝟙_ (QuasicoherentSheaf S)))) := by
-  have := Pseudofunctor.isEquivalence_toDescentData qcohPseudofunctor f hf
-  let D := c.twist ((qcohPseudofunctor.toDescentData f).obj (𝟙_ (QuasicoherentSheaf S)))
-  let M := (qcohPseudofunctor.toDescentData f).objPreimage D
-  let e := (qcohPseudofunctor.toDescentData f).objObjPreimageIso D
-  refine ⟨M, ?_, ⟨e⟩⟩
-  have : M.obj.IsQuasicoherent := M.property
-  refine (SheafOfModules.isInvertible_iff_forall_pullback_of_mem_fpqcTopology f hf M.obj).2
-    fun i ↦ ?_
-  -- The pullback of `M` to `X i` is the pullback of the structure sheaf.
-  exact (SheafOfModules.isInvertible (X i)).prop_of_iso
-    ((CategoryTheory.ObjectProperty.ι _).mapIso (DescentData.isoApp e i)).symm
-    (SheafOfModules.isInvertible_pullback (f i) (𝟙_ S.Modules))
+  -- The components of the twist are the pullbacks of the structure sheaf, by `twist_obj` and
+  -- `qcohPseudofunctor_map_toFunctor_obj_obj`.
+  obtain ⟨L, hL⟩ := exists_invertibleSheaf_nonempty_iso_of_mem_fpqcTopology f hf
+    (c.twist ((qcohPseudofunctor.toDescentData f).obj (𝟙_ (QuasicoherentSheaf S))))
+    fun i ↦ SheafOfModules.isInvertible_pullback (f i) (𝟙_ S.Modules)
+  exact ⟨(InvertibleSheaf.toQuasicoherent S).obj L, L.property, hL⟩
 
 end UnitCocycle
 
@@ -652,12 +646,9 @@ lemma exists_units_of_iso_twist {Z : Scheme.{u}} {κ : Type*} {U : κ → Z.Open
         ∃ u : Γ(T, ⊤)ˣ, globalSectionsSmul M u.val = e.hom :=
       ⟨(unitsGlobalSectionsMulEquivAut M).symm (Aut.of e),
         globalSectionsSmul_unitsGlobalSectionsMulEquivAut_symm M (Aut.of e)⟩
-    rw [← Pseudofunctor.DescentData.isoApp_hom ψ a]
-    -- Mapping the chart isomorphism through the inclusion sends its hom to the underlying
-    -- module morphism `(isoApp ψ a).hom.hom`.
-    exact hunit (D.obj a).obj
-      ((CategoryTheory.ObjectProperty.ι (SheafOfModules.isQuasicoherent
-        (U a).toScheme.ringCatSheaf)).mapIso (Pseudofunctor.DescentData.isoApp ψ a))
+    rw [← qcohDescentDataIsoApp_hom ψ a]
+    -- The components of `c.twist D` are those of `D` (`twist_obj`).
+    exact hunit (D.obj a).obj (qcohDescentDataIsoApp ψ a)
   choose u hu_eq using hex
   have hu (a : κ) : qcohSmul (D.obj a) (u a).val = ψ.hom.hom a :=
     ObjectProperty.hom_ext _ (hu_eq a)

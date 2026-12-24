@@ -66,6 +66,8 @@ deeper digits of the factors do not enter.
 * `TauCeti.monic_neg_one_pow_mul_factorialPoly`, `TauCeti.leadingCoeff_factorialPoly`,
   `TauCeti.natDegree_factorialPoly`: `(-1) ^ N P_N` is monic, `P_N` has leading coefficient
   `(-1) ^ N`, and degree `N (N + 1) / 2` over a nontrivial ring.
+* `TauCeti.natDegree_factorialIndex`: the index `(-1) ^ N P_N` has degree `N (N + 1) / 2` over a
+  nontrivial ring.
 * `TauCeti.isSMulRegular_factorialPoly`: `P_N` acts injectively on the polynomial module
   `PolynomialModule R M` of every `R`-module `M`, as its leading coefficient is a unit.
 * `TauCeti.isRegular_factorialPoly`: `P_N` is a nonzerodivisor, as a unit times a monic polynomial.
@@ -329,6 +331,12 @@ noncomputable def factorialIndex (N : ℕ) : cycloIndex R {n | 0 < n} :=
 theorem coe_factorialIndex (N : ℕ) :
     (factorialIndex R N : R[X]) = (-1) ^ N * factorialPoly R N :=
   (rfl)
+
+/-- The index `(-1) ^ N P_N` has degree `N(N+1)/2`, the degree of `P_N`. -/
+theorem natDegree_factorialIndex [Nontrivial R] (N : ℕ) :
+    (factorialIndex R N : R[X]).natDegree = N * (N + 1) / 2 := by
+  rw [coe_factorialIndex]
+  rcases neg_one_pow_eq_or R[X] N with h | h <;> simp [h, natDegree_factorialPoly]
 
 /-- `(-1) ^ 2 P_2 = Φ₁² Φ₂`: the index `factorialIndex R 2` factors into the cyclotomic polynomials
 of its orders. -/

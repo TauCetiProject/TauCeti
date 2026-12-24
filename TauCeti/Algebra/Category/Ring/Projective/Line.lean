@@ -35,8 +35,11 @@ Zariski-locally, also after whiskering along any ring-valued functor `g : C ⥤ 
   `projLinePow_map_apply`.
 * `TauCeti.projLine.unimodularRow`: chosen row `(1 + u * v, v)` of a point, with
   `unimodularRow_def`, `exists_sub_mul_unimodularRow_eq_one`, `exists_unit_smul_unimodularRow`,
-  `eq_and_eq_of_smul_unimodularRow_eq`, and `map_eq_map_iff` (two points agree after a ring map
-  exactly when it kills the determinant of their chosen rows).
+  and `eq_and_eq_of_smul_unimodularRow_eq`.
+* `TauCeti.projLine.rowDet`: the determinant of the chosen rows of two points, with `rowDet_def`,
+  `rowDet_self`, `rowDet_swap`, `map_eq_map_iff` (two points agree after a ring map exactly when
+  it kills their determinant), `rowDet_eq_zero_iff`, and `map_rowDet` (how a ring map rescales the
+  determinant).
 * `TauCeti.projLine.rowUnit`: the transition unit of `unimodularRow` along `f : B ⟶ B'`, with
   `unimodularRow_map`, `fst_unimodularRow_map`, `snd_unimodularRow_map`,
   `eq_rowUnit_of_map_unimodularRow_eq_smul`, `rowUnit_id`, `rowUnit_comp`,
@@ -59,7 +62,11 @@ Copyright 2026 Anthropic, PBC), file `grh/src/Lib/Cohomology/ProjectiveLine/Cher
 `New.Variety.projLine.unimodularRow_map`, `New.Variety.projLine.affinePt`, and
 `New.Variety.projLine.affineChart`); `map_eq_map_iff` is adapted from the separatedness part of
 the proof of `New.Variety.isProperOver_projLinePow` in
-`grh/src/Lib/Cohomology/ProperBaseChange/Theorem.lean`.
+`grh/src/Lib/Cohomology/ProperBaseChange/Theorem.lean`. `rowDet`, `map_rowDet` and
+`rowDet_eq_zero_iff` are adapted from `New.Variety.projLine.rowDet`,
+`New.Variety.projLine.map_rowDet` and `New.Variety.projLine.eq_iff_unimodularRow_fst_mul_snd_eq` in
+`src/Lib/Cohomology/ProjectiveLine/ChernClass.lean` of leanprover-community/riemann-hypothesis at
+`bc0e48a9c6`, which descends from `grh-lean`.
 -/
 
 public section
@@ -170,16 +177,41 @@ theorem eq_and_eq_of_smul_unimodularRow_eq {q q' : projLine.obj B} {a b : Bˣ}
   obtain rfl : q = q' := Quotient.out_equiv_out.mp hrel
   exact ⟨Units.ext (by linear_combination hfst - q.out.fst * hsnd), rfl⟩
 
+/-- The determinant `a v' - v a'` of the chosen rows `(a, v)` and `(a', v')` of two points `q`,
+`q'` of the projective line. -/
+noncomputable def rowDet (q q' : projLine.obj B) : B :=
+  (unimodularRow q).fst * (unimodularRow q').snd - (unimodularRow q).snd * (unimodularRow q').fst
+
+/-- Characterizing equation for `rowDet` in terms of the chosen unimodular rows. -/
+lemma rowDet_def (q q' : projLine.obj B) :
+    rowDet q q' = (unimodularRow q).fst * (unimodularRow q').snd -
+      (unimodularRow q).snd * (unimodularRow q').fst := (rfl)
+
+/-- The determinant of the chosen rows of a point with itself vanishes. -/
+@[simp]
+theorem rowDet_self (q : projLine.obj B) : rowDet q q = 0 := by
+  rw [rowDet_def]
+  ring
+
+/-- Exchanging the two points negates the determinant of their chosen rows. -/
+theorem rowDet_swap (q q' : projLine.obj B) : rowDet q' q = -rowDet q q' := by
+  rw [rowDet_def, rowDet_def]
+  ring
+
 /-- Two points of `projLine` agree after a ring map `f` exactly when `f` kills the determinant
 of their chosen unimodular rows. -/
 theorem map_eq_map_iff (f : B ⟶ B') (q q' : projLine.obj B) :
-    projLine.map f q = projLine.map f q' ↔
-      f.hom ((unimodularRow q).fst * (unimodularRow q').snd -
-        (unimodularRow q).snd * (unimodularRow q').fst) = 0 := by
+    projLine.map f q = projLine.map f q' ↔ f.hom (rowDet q q') = 0 := by
   conv_lhs => rw [← Quotient.out_eq q, ← Quotient.out_eq q', projLine_map_mk, projLine_map_mk]
   refine Quotient.eq.trans ?_
-  simp only [projLineSetoid_r, unimodularRow_def, map_sub, map_mul, map_add, map_one]
+  simp only [projLineSetoid_r, rowDet_def, unimodularRow_def, map_sub, map_mul, map_add, map_one]
   constructor <;> intro h <;> linear_combination h
+
+/-- The determinant of the chosen unimodular rows of two points of the projective line vanishes
+exactly when the points are equal. -/
+@[simp]
+theorem rowDet_eq_zero_iff {q q' : projLine.obj B} : rowDet q q' = 0 ↔ q = q' := by
+  simpa using (map_eq_map_iff (𝟙 B) q q').symm
 
 /-- The unique transition unit `ε ∈ B'ˣ` scaling `unimodularRow (projLine.map f q)` to the image
 of `unimodularRow q` under `f : B ⟶ B'`. -/
@@ -212,6 +244,14 @@ theorem fst_unimodularRow_map (f : B ⟶ B') (q : projLine.obj B) :
 theorem snd_unimodularRow_map (f : B ⟶ B') (q : projLine.obj B) :
     f.hom (unimodularRow q).snd = (rowUnit f q).val * (unimodularRow (projLine.map f q)).snd := by
   simpa using congrArg Prod.snd (unimodularRow_map f q)
+
+/-- A ring map `f` sends the determinant of the rows of `q` and `q'` to the transition units of `q`
+and `q'` times the determinant of the rows of the image points. -/
+theorem map_rowDet (f : B ⟶ B') (q q' : projLine.obj B) :
+    f.hom (rowDet q q') = (rowUnit f q).val * (rowUnit f q').val *
+      rowDet (projLine.map f q) (projLine.map f q') := by
+  simp only [rowDet_def, map_sub, map_mul, fst_unimodularRow_map, snd_unimodularRow_map]
+  ring
 
 /-- Uniqueness of the transition unit `rowUnit f q`. -/
 theorem eq_rowUnit_of_map_unimodularRow_eq_smul {f : B ⟶ B'} {q : projLine.obj B} {ε : B'ˣ}

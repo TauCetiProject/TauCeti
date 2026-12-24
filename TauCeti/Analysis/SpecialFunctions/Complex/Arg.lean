@@ -19,6 +19,7 @@ import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.ExpForm
 import TauCeti.Basic.Complex.Basic
 import TauCeti.Analysis.Complex.Circle.Basic
+import TauCeti.Geometry.Euclidean.Angle.Unoriented.Basic
 
 /-!
 # The argument of a quotient, and rotations onto the nonpositive real axis
@@ -84,6 +85,7 @@ In polar coordinates, `Im (z ^ m) = |z|^m sin(m arg z)` for every integer `m`.
 * `Complex.arg_sub_one_add_arg_add_one_mem_Ioc`: for `0 < re z`,
   `arg (z - 1) + arg (z + 1) ∈ (-π, π]`.
 * `Complex.arg_eq_arctan_of_re_pos`: `arg w = arctan (im w / re w)` in the open right half-plane.
+* `Complex.arg_one_add_I`: `arg (1 + i) = π / 4`.
 * `Complex.norm_mul_exp_arctan_mul_I`: the corresponding polar form in the right half-plane.
 * `Complex.norm_mul_exp_arctan_natCast_add_one_add_mul_I`: the polar form of `n + 1 + iη`.
 * `Complex.arg_eq_pi_div_two_sub_arctan_of_im_pos`: in the open upper half-plane,
@@ -125,6 +127,8 @@ In polar coordinates, `Im (z ^ m) = |z|^m sin(m arg z)` for every integer `m`.
   has a neighborhood in `slitPlane` with norm bounded away from `0` and `∞` and `|arg w| ≤ α' < α`.
 * `Complex.norm_ofReal_mul_exp_mul_I`, `Complex.arg_ofReal_mul_exp_mul_I`: the point `r e^{iθ}`
   has norm `r` for `r ≥ 0`, and argument `θ` for `r > 0` and `-π < θ ≤ π`.
+* `Complex.abs_arg_ofReal_mul_exp_mul_I`: `|arg (r e^{iθ})| = |θ|` for `r > 0` and `|θ| ≤ π`,
+  including the endpoint `θ = -π`.
 * `Complex.one_add_mul_cos_div_two_le_norm_one_add_ofReal_mul_exp_mul_I`,
   `Complex.norm_one_add_ofReal_mul_exp_mul_I_le`,
   `Complex.one_add_ofReal_mul_exp_mul_I_mem_slitPlane`: along polar rays `1 + r e^{iθ}`,
@@ -406,6 +410,11 @@ theorem abs_arg_sub_pi_div_two_lt_iff {w : ℂ} : |w.arg - π / 2| < π / 2 ↔ 
 theorem arg_eq_arctan_of_re_pos {w : ℂ} (hw : 0 < w.re) : arg w = Real.arctan (w.im / w.re) := by
   have h := abs_lt.1 (abs_arg_lt_pi_div_two_iff.2 (Or.inl hw))
   rw [← tan_arg, Real.arctan_tan h.1 h.2]
+
+/-- The argument of `1 + i` is `π / 4`. -/
+theorem arg_one_add_I : arg (1 + I) = π / 4 := by
+  rw [arg_eq_arctan_of_re_pos (by simp)]
+  simp
 
 /-- The polar form on the right half-plane: `w = |w| e^{i arctan(im w / re w)}` for
 `re w > 0`. -/
@@ -751,6 +760,16 @@ theorem arg_ofReal_mul_exp_mul_I {r θ : ℝ} (hr : 0 < r) (hθ : θ ∈ Set.Ioc
     arg (r * exp (θ * I)) = θ := by
   rw [exp_mul_I]
   exact arg_mul_cos_add_sin_mul_I hr hθ
+
+/-- The point `r e^{iθ}` with `r > 0` and `|θ| ≤ π` has `|arg (r e^{iθ})| = |θ|`. At `θ = -π`
+the argument is `π`, not `θ`, but the absolute values agree. -/
+theorem abs_arg_ofReal_mul_exp_mul_I {r θ : ℝ} (hr : 0 < r) (hθ : |θ| ≤ π) :
+    |arg (r * exp (θ * I))| = |θ| := by
+  rw [abs_le] at hθ
+  rcases hθ.1.eq_or_lt with h | h
+  · rw [← h, ofReal_neg, neg_mul, exp_neg_pi_mul_I, mul_neg_one, ← ofReal_neg,
+      arg_ofReal_of_neg (neg_lt_zero.2 hr), abs_neg, abs_of_pos pi_pos]
+  · rw [arg_ofReal_mul_exp_mul_I hr ⟨h, hθ.2⟩]
 
 /-- Rotating `1 + r * exp (θ * I)` by `exp (-(θ / 2) * I)` projects onto the bisecting direction,
 giving `(1 + r) * cos (θ / 2) ≤ ‖1 + r * exp (θ * I)‖` for all real `θ` and `r`. -/
@@ -1169,10 +1188,7 @@ open Complex Metric Set
 /-- The absolute value of the argument, the unoriented angle with `1`, is continuous away from
 `0`, across the negative real axis too, where the argument itself jumps. -/
 theorem continuousAt_abs_arg {w : ℂ} (hw : w ≠ 0) : ContinuousAt (fun z : ℂ => |z.arg|) w := by
-  have hangle : ContinuousAt (fun z : ℂ => InnerProductGeometry.angle z 1) w :=
-    (InnerProductGeometry.continuousAt_angle (x := (w, (1 : ℂ))) hw one_ne_zero).comp
-      (f := fun z : ℂ => (z, (1 : ℂ))) (by fun_prop)
-  refine hangle.congr ?_
+  refine (InnerProductGeometry.continuousAt_angle_left 1 hw).congr ?_
   filter_upwards [isOpen_ne.mem_nhds hw] with z hz
   exact angle_one_right hz
 

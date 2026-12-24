@@ -163,9 +163,8 @@ private def smoothModulesToDiscreteμ (c : Discrete H) (M : (smoothModules.{w} J
     (Y := ((smoothModulesToDiscrete hJr).obj (c ⊙ₗ M)).obj)
     { toFun := fun x ↦ x
       map_add' _ _ := rfl
-      map_smul' x m := (limSmul_restrictScalars (f := ((a c.as).symm : A →+* A))
-        (hb c.as)
-        (symm_toLimQuotients hJr a b hab c.as) M.property
+      map_smul' x m := (limSmul_restrictScalars M.property (f := ((a c.as).symm : A →+* A))
+        (hb c.as) (symm_toLimQuotients hJr a b hab c.as)
         (c ⊙ₗ M).property x m).symm }
 
 /-- The oplax lineator of extension to the completion: the identity map of the underlying module,
@@ -183,9 +182,8 @@ private def smoothModulesToDiscreteδ (c : Discrete H) (M : (smoothModules.{w} J
     (Y := (c ⊙ₗ (smoothModulesToDiscrete hJr).obj M).obj)
     { toFun := fun x ↦ x
       map_add' _ _ := rfl
-      map_smul' x m := limSmul_restrictScalars (f := ((a c.as).symm : A →+* A))
-        (hb c.as)
-        (symm_toLimQuotients hJr a b hab c.as) M.property
+      map_smul' x m := limSmul_restrictScalars M.property (f := ((a c.as).symm : A →+* A))
+        (hb c.as) (symm_toLimQuotients hJr a b hab c.as)
         (c ⊙ₗ M).property x m }
 
 /-- **Extension of smooth modules to the completion is equivariant** for the twisting actions of

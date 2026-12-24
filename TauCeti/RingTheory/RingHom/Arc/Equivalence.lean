@@ -190,8 +190,6 @@ theorem baseChange [Algebra R S] [IsScalarTower A R S] [Algebra R T] [IsScalarTo
     rw [IsScalarTower.algebraMap_apply A R T, ← IsScalarTower.algebraMap_apply R T V]
   have : IsAdicComplete (Ideal.span {algebraMap R V (algebraMap A R t)}) V := by rwa [hRT]
   have hbij := h' V (by rwa [hRT])
-  have : Subsingleton (R →ₐ[R] V) := 
-    ⟨fun a b ↦ AlgHom.ext fun r ↦ (a.commutes r).trans (b.commutes r).symm⟩
   have : Subsingleton (S →ₐ[R] V) := hbij.1.subsingleton
   obtain ⟨k, -⟩ := hbij.2 (Algebra.ofId R V)
   have : Subsingleton (T ⊗[R] S →ₐ[T] V) := (AlgHom.liftEquiv R T S V).symm.subsingleton
