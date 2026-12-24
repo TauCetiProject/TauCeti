@@ -21,9 +21,6 @@ grade, that is, when the Möbius function is the sign twist of the zeta function
 function is the inverse of the zeta function, this says that `∑_{u ∈ [s, t]} (-1)^(ρ u) = 0` for
 all `s < t` (`TauCeti.forall_mu_eq_neg_one_pow_iff`, for any monotone `ρ`). Over `ℤ` this means
 that every interval with more than one element has as many elements of even grade as of odd grade.
-Removing the greatest or the least element from such an interval leaves a sum that is minus the
-sign of the removed element (`TauCeti.sum_Ici_ne_top_neg_one_pow`,
-`TauCeti.sum_Iic_ne_bot_neg_one_pow`).
 
 ## References
 
@@ -134,31 +131,5 @@ theorem forall_mu_eq_neg_one_pow_iff {α : Type*} [PartialOrder α] [LocallyFini
         rw [Finset.Icc_self, Finset.sum_singleton, neg_one_pow_mul_neg_one_pow]
       · rw [h a b (lt_of_le_of_ne hab heq), mul_zero]
     rw [← hmu, incidenceSignTwist_apply_of_le _ _ (hρ hst), zeta_of_le hst, mul_one]
-
-/-- If `∑_{a ≤ x} (-1)^(ρ x) = 0`, then the sum over the elements `x ≥ a` other than `⊤` is
-`-(-1)^(ρ ⊤)`. In an Eulerian poset with grade `ρ`, this applies to every `a ≠ ⊤`. -/
-theorem sum_Ici_ne_top_neg_one_pow {α : Type*} [Preorder α] [OrderTop α] [LocallyFiniteOrderTop α]
-    [DecidablePred fun x : α => x ≠ ⊤] {ρ : α → ℕ} {a : {x : α // x ≠ ⊤}}
-    (h : ∑ x ∈ Finset.Ici (a : α), (-1 : R) ^ ρ x = 0) :
-    ∑ x ∈ Finset.Ici a, (-1 : R) ^ ρ x = -(-1) ^ ρ ⊤ := by
-  classical
-  have he : {x ∈ Finset.Ici (a : α) | x ≠ ⊤} = (Finset.Ici (a : α)).erase ⊤ := by
-    ext x
-    simp [and_comm]
-  rw [Finset.subtype_Ici_eq, Finset.sum_subtype_eq_sum_filter (fun x : α => (-1 : R) ^ ρ x), he,
-    Finset.sum_erase_eq_sub (Finset.mem_Ici.2 le_top), h, zero_sub]
-
-/-- If `∑_{y ≤ b} (-1)^(ρ y) = 0`, then the sum over the elements `y ≤ b` other than `⊥` is
-`-(-1)^(ρ ⊥)`. In an Eulerian poset with grade `ρ`, this applies to every `b ≠ ⊥`. -/
-theorem sum_Iic_ne_bot_neg_one_pow {α : Type*} [Preorder α] [OrderBot α] [LocallyFiniteOrderBot α]
-    [DecidablePred fun y : α => y ≠ ⊥] {ρ : α → ℕ} {b : {y : α // y ≠ ⊥}}
-    (h : ∑ y ∈ Finset.Iic (b : α), (-1 : R) ^ ρ y = 0) :
-    ∑ y ∈ Finset.Iic b, (-1 : R) ^ ρ y = -(-1) ^ ρ ⊥ := by
-  classical
-  have he : {y ∈ Finset.Iic (b : α) | y ≠ ⊥} = (Finset.Iic (b : α)).erase ⊥ := by
-    ext y
-    simp [and_comm]
-  rw [Finset.subtype_Iic_eq, Finset.sum_subtype_eq_sum_filter (fun y : α => (-1 : R) ^ ρ y), he,
-    Finset.sum_erase_eq_sub (Finset.mem_Iic.2 bot_le), h, zero_sub]
 
 end TauCeti

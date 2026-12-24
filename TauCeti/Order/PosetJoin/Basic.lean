@@ -144,11 +144,16 @@ end Carrier
 
 section Order
 
-variable [PartialOrder P] [PartialOrder Q] [Top P] [Bot Q]
+variable [Preorder P] [Preorder Q] [Top P] [Bot Q]
 
 /-- The order of the join: the orders of the two parts, and the first part below the second. -/
-instance : PartialOrder (PosetJoin P Q) :=
-  inferInstanceAs (PartialOrder ({x : P // x ≠ ⊤} ⊕ₗ {y : Q // y ≠ ⊥}))
+instance : Preorder (PosetJoin P Q) :=
+  inferInstanceAs (Preorder ({x : P // x ≠ ⊤} ⊕ₗ {y : Q // y ≠ ⊥}))
+
+/-- The join of two partial orders is a partial order. -/
+instance {P Q : Type*} [PartialOrder P] [PartialOrder Q] [Top P] [Bot Q] :
+    PartialOrder (PosetJoin P Q) where
+  le_antisymm _ _ := le_antisymm (α := {x : P // x ≠ ⊤} ⊕ₗ {y : Q // y ≠ ⊥})
 
 @[simp]
 theorem inl_le_inl {a b : {x : P // x ≠ ⊤}} : (inl a : PosetJoin P Q) ≤ inl b ↔ a ≤ b :=
@@ -213,38 +218,42 @@ end Order
 
 /-! ### Bounds and intervals -/
 
-variable [PartialOrder P] [PartialOrder Q] [OrderTop P] [OrderBot Q]
+section Bounds
 
 /-- If `P` has at least two elements, the least element of `P` is the least element of the join. -/
-instance instOrderBot {P : Type*} [PartialOrder P] [BoundedOrder P] [Nontrivial P] :
+instance instOrderBot [PartialOrder P] [BoundedOrder P] [Nontrivial P] [Preorder Q] [Bot Q] :
     OrderBot (PosetJoin P Q) :=
   letI : OrderBot {x : P // x ≠ ⊤} := Subtype.orderBot bot_ne_top
   inferInstanceAs (OrderBot ({x : P // x ≠ ⊤} ⊕ₗ {y : Q // y ≠ ⊥}))
 
 /-- If `Q` has at least two elements, the greatest element of `Q` is the greatest element of the
 join. -/
-instance instOrderTop {Q : Type*} [PartialOrder Q] [BoundedOrder Q] [Nontrivial Q] :
+instance instOrderTop [Preorder P] [Top P] [PartialOrder Q] [BoundedOrder Q] [Nontrivial Q] :
     OrderTop (PosetJoin P Q) :=
   letI : OrderTop {y : Q // y ≠ ⊥} := Subtype.orderTop top_ne_bot
   inferInstanceAs (OrderTop ({x : P // x ≠ ⊤} ⊕ₗ {y : Q // y ≠ ⊥}))
 
 /-- The join of two bounded posets with at least two elements each is bounded. -/
-instance instBoundedOrder {P Q : Type*} [PartialOrder P] [PartialOrder Q] [BoundedOrder P]
+instance instBoundedOrder [PartialOrder P] [PartialOrder Q] [BoundedOrder P]
     [BoundedOrder Q] [Nontrivial P] [Nontrivial Q] : BoundedOrder (PosetJoin P Q) where
 
-theorem bot_eq_inl {P : Type*} [PartialOrder P] [BoundedOrder P] [Nontrivial P] :
+theorem bot_eq_inl [PartialOrder P] [BoundedOrder P] [Nontrivial P] [Preorder Q] [Bot Q] :
     (⊥ : PosetJoin P Q) = inl ⟨⊥, bot_ne_top⟩ := (rfl)
 
-theorem top_eq_inr {Q : Type*} [PartialOrder Q] [BoundedOrder Q] [Nontrivial Q] :
+theorem top_eq_inr [Preorder P] [Top P] [PartialOrder Q] [BoundedOrder Q] [Nontrivial Q] :
     (⊤ : PosetJoin P Q) = inr ⟨⊤, top_ne_bot⟩ := (rfl)
 
-instance [LocallyFiniteOrder P] [LocallyFiniteOrder Q] [DecidablePred fun x : P => x ≠ ⊤]
-    [DecidablePred fun y : Q => y ≠ ⊥] : LocallyFiniteOrder (PosetJoin P Q) :=
-  inferInstanceAs (LocallyFiniteOrder ({x : P // x ≠ ⊤} ⊕ₗ {y : Q // y ≠ ⊥}))
+end Bounds
 
 section Icc
 
 open Finset
+
+variable [Preorder P] [Preorder Q] [OrderTop P] [OrderBot Q]
+
+instance [LocallyFiniteOrder P] [LocallyFiniteOrder Q] [DecidablePred fun x : P => x ≠ ⊤]
+    [DecidablePred fun y : Q => y ≠ ⊥] : LocallyFiniteOrder (PosetJoin P Q) :=
+  inferInstanceAs (LocallyFiniteOrder ({x : P // x ≠ ⊤} ⊕ₗ {y : Q // y ≠ ⊥}))
 
 variable [LocallyFiniteOrder P] [LocallyFiniteOrder Q] [DecidableEq P] [DecidableEq Q]
 
@@ -272,7 +281,7 @@ end Icc
 
 /-- The covers inside the first part of the join are the covers of `P`. -/
 @[simp]
-theorem inl_covBy_inl {a b : {x : P // x ≠ ⊤}} :
+theorem inl_covBy_inl [Preorder P] [OrderTop P] [Preorder Q] [Bot Q] {a b : {x : P // x ≠ ⊤}} :
     (inl a : PosetJoin P Q) ⋖ inl b ↔ (a : P) ⋖ b := by
   refine ⟨fun h => ⟨inl_lt_inl.1 h.1, fun c hac hcb => ?_⟩, fun h => ⟨inl_lt_inl.2 h.1, ?_⟩⟩
   · exact h.2 (c := inl ⟨c, (hcb.trans_le le_top).ne⟩) (inl_lt_inl.2 hac) (inl_lt_inl.2 hcb)
@@ -283,7 +292,7 @@ theorem inl_covBy_inl {a b : {x : P // x ≠ ⊤}} :
 
 /-- The covers inside the second part of the join are the covers of `Q`. -/
 @[simp]
-theorem inr_covBy_inr {a b : {y : Q // y ≠ ⊥}} :
+theorem inr_covBy_inr [Preorder P] [Top P] [Preorder Q] [OrderBot Q] {a b : {y : Q // y ≠ ⊥}} :
     (inr a : PosetJoin P Q) ⋖ inr b ↔ (a : Q) ⋖ b := by
   refine ⟨fun h => ⟨inr_lt_inr.1 h.1, fun c hac hcb => ?_⟩, fun h => ⟨inr_lt_inr.2 h.1, ?_⟩⟩
   · exact h.2 (c := inr ⟨c, (bot_le.trans_lt hac).ne'⟩) (inr_lt_inr.2 hac) (inr_lt_inr.2 hcb)
@@ -291,6 +300,8 @@ theorem inr_covBy_inr {a b : {y : Q // y ≠ ⊥}} :
     cases c with
     | inl c => exact not_inr_lt_inl _ _ hac
     | inr c => exact h.2 (inr_lt_inr.1 hac) (inr_lt_inr.1 hcb)
+
+variable [PartialOrder P] [PartialOrder Q] [OrderTop P] [OrderBot Q]
 
 /-- An element of the second part covers one of the first exactly when it is an atom of `Q` and
 the other is a coatom of `P`. -/
@@ -363,7 +374,8 @@ theorem grade_inr (b : {y : Q // y ≠ ⊥}) :
 
 end Grade
 
-/-- If `P` has at least two elements, the grading of the join gives minimal elements grade `0`. -/
+/-- If `P` has at least two elements, and the gradings of `P` and `Q` give minimal elements grade
+`0`, then so does the grading of the join. -/
 instance instGradeMinOrder [Nontrivial P] [GradeMinOrder ℕ P] [GradeMinOrder ℕ Q] :
     GradeMinOrder ℕ (PosetJoin P Q) where
   toGradeOrder := instGradeOrder

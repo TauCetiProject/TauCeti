@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Combinatorics.Enumerative.IncidenceAlgebra
 public import TauCeti.Order.PosetJoin.Basic
+import TauCeti.Algebra.BigOperators.Finset.Erase
 import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.SignTwist
 
 /-!
@@ -65,8 +66,10 @@ theorem mu_eq_neg_one_pow
       have hp := grade_strictMono (𝕆 := ℕ) (lt_top_iff_ne_top.2 a.property)
       rw [Icc_inl_inr, sum_union, sum_image inl_injective.injOn, sum_image inr_injective.injOn]
       · simp only [grade_inl, grade_inr, pow_add, ← mul_sum]
-        rw [sum_Ici_ne_top_neg_one_pow (Icc_top (a := (a : P)) ▸ hP a ⊤ a.property.lt_top),
-          sum_Iic_ne_bot_neg_one_pow (Icc_bot (a := (b : Q)) ▸ hQ ⊥ b b.property.bot_lt), h0,
+        rw [eq_neg_of_add_eq_zero_left ((sum_Ici_ne_top_add (fun x => (-1 : R) ^ grade ℕ x) a).trans
+            (Icc_top (a := (a : P)) ▸ hP a ⊤ a.property.lt_top)),
+          eq_neg_of_add_eq_zero_left ((sum_Iic_ne_bot_add (fun y => (-1 : R) ^ grade ℕ y) b).trans
+            (Icc_bot (a := (b : Q)) ▸ hQ ⊥ b b.property.bot_lt)), h0,
           ← Nat.sub_add_cancel (Nat.one_le_of_lt hp)]
         simp [pow_succ]
       · simp [disjoint_left]
