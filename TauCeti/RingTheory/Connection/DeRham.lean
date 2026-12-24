@@ -168,6 +168,7 @@ theorem isGriffithsTransversal_ite (c : ModuleConnection d M) (k : ℤ) :
     rw [hm, map_zero]
     exact zero_mem _
 
+omit [IsScalarTower R A Ω] in
 /-- A descending filtration whose steps are all horizontal satisfies Griffiths transversality. -/
 theorem isGriffithsTransversal_of_horizontal (c : ModuleConnection d M) {F : ℤ → Submodule A M}
     (hF : Antitone F)
