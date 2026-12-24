@@ -22,8 +22,9 @@ timelike or causal curves.
 
 The condition restricts to subintervals and is preserved by gluing at a corner, whatever `C` is. If
 `C` is a cone, that is, closed under multiplication by positive scalars, it is invariant under
-increasing piecewise `C¹` changes of parameter with positive one-sided derivatives. Reversing the
-curve replaces `C` by `-C`.
+increasing piecewise `C¹` changes of parameter with positive one-sided derivatives; translations of
+the parameter, which have derivative `1`, preserve it for every `C`. Reversing the curve replaces
+`C` by `-C`.
 
 ## Main definitions
 
@@ -40,6 +41,8 @@ curve replaces `C` by `-C`.
 * `TauCeti.Manifold.isPiecewiseC1CurveWithVelocityIn_comp_neg_iff`: reversal.
 * `TauCeti.Manifold.isPiecewiseC1CurveWithVelocityIn_comp_iff`: invariance under changes of
   parameter.
+* `TauCeti.Manifold.isPiecewiseC1CurveWithVelocityIn_comp_add_right_iff`: invariance under
+  translations of the parameter, for any `C`.
 * `TauCeti.Manifold.IsPiecewiseC1CurveWithVelocityIn.map`: the image under a `C¹` map whose
   differential maps `C` into `D`.
 -/
@@ -218,6 +221,40 @@ theorem comp (h : IsPiecewiseC1CurveWithVelocityIn C γ (φ c) (φ d))
       (uniqueDiffOn_Icc ht.1 t (right_mem_Icc.2 ht.1.le))]
     exact hC _ _ _ (hφ.derivWithin_Iic_pos t ht) hmem
 
+/-- **Translation of the parameter.** A translation has derivative `1`, so translating the parameter
+of a curve with velocities in `C` gives a curve with velocities in `C`, whatever `C` is. -/
+theorem comp_add_right (h : IsPiecewiseC1CurveWithVelocityIn C γ (a + c) (b + c)) :
+    IsPiecewiseC1CurveWithVelocityIn C (fun t ↦ γ (t + c)) a b := by
+  have hφ : IsPiecewiseC1Reparam (fun t ↦ t + c) a b := by
+    simpa only [one_mul] using IsPiecewiseC1Reparam.const_mul_add_const one_pos c
+      (lt_of_add_lt_add_right h.lt)
+  refine ⟨h.isPiecewiseContMDiffOn.comp_strictMonoOn hφ.isPiecewiseContMDiffOn hφ.strictMonoOn,
+    fun t ht ↦ ?_, fun t ht ↦ ?_⟩
+  · have ht' : t + c ∈ Ico (a + c) (b + c) := ⟨by linarith [ht.1], by linarith [ht.2]⟩
+    have hv : curveVelocityWithin I (fun s ↦ γ (s + c)) (Ici t) t =
+        curveVelocityWithin I γ (Ici (t + c)) (t + c) := by
+      simpa only [one_smul, Function.comp_def] using curveVelocityWithin_comp
+        ((hasDerivAt_id' t).add_const c).hasDerivWithinAt
+        (s := Ici (t + c)) (fun s hs ↦ mem_Ici.2 (by linarith [mem_Ici.1 hs]))
+        (h.isPiecewiseContMDiffOn.mdifferentiableWithinAt_Ici one_ne_zero ht')
+        (uniqueDiffWithinAt_Ici t)
+    have hmem := h.right_mem _ ht'
+    rw [curveVelocityLiftWithin_apply] at hmem
+    rw [curveVelocityLiftWithin_apply, hv]
+    exact hmem
+  · have ht' : t + c ∈ Ioc (a + c) (b + c) := ⟨by linarith [ht.1], by linarith [ht.2]⟩
+    have hv : curveVelocityWithin I (fun s ↦ γ (s + c)) (Iic t) t =
+        curveVelocityWithin I γ (Iic (t + c)) (t + c) := by
+      simpa only [one_smul, Function.comp_def] using curveVelocityWithin_comp
+        ((hasDerivAt_id' t).add_const c).hasDerivWithinAt
+        (s := Iic (t + c)) (fun s hs ↦ mem_Iic.2 (by linarith [mem_Iic.1 hs]))
+        (h.isPiecewiseContMDiffOn.mdifferentiableWithinAt_Iic one_ne_zero ht')
+        (uniqueDiffWithinAt_Iic t)
+    have hmem := h.left_mem _ ht'
+    rw [curveVelocityLiftWithin_apply] at hmem
+    rw [curveVelocityLiftWithin_apply, hv]
+    exact hmem
+
 variable
   {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
   {H' : Type*} [TopologicalSpace H'] {J : ModelWithCorners ℝ E' H'}
@@ -286,5 +323,16 @@ theorem isPiecewiseC1CurveWithVelocityIn_comp_iff (hφ : IsPiecewiseC1Reparam φ
   rw [← hφ.bijOn.image_eq]
   rintro _ ⟨t, ht, rfl⟩
   simp only [Function.comp_apply, hψ ht]
+
+/-- **Invariance under translations of the parameter.** For any set `C` of tangent vectors, the
+curve `t ↦ γ (t + c)` has velocities in `C` on `[a, b]` exactly when `γ` has velocities in `C` on
+`[a + c, b + c]`. -/
+theorem isPiecewiseC1CurveWithVelocityIn_comp_add_right_iff (c : ℝ) :
+    IsPiecewiseC1CurveWithVelocityIn C (fun t ↦ γ (t + c)) a b ↔
+      IsPiecewiseC1CurveWithVelocityIn C γ (a + c) (b + c) := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h.comp_add_right⟩
+  have h' : IsPiecewiseC1CurveWithVelocityIn C (fun t ↦ γ (t + c)) (a + c + -c) (b + c + -c) := by
+    simpa only [add_neg_cancel_right] using h
+  simpa only [neg_add_cancel_right] using h'.comp_add_right
 
 end TauCeti.Manifold

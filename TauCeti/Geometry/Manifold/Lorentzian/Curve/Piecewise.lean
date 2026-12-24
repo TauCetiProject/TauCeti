@@ -286,21 +286,15 @@ theorem isFutureCausalPiecewiseC1Curve_neg_comp_neg_iff :
 /-- **Future-directed timelike curves are invariant under translations of the parameter.** -/
 theorem isFutureTimelikeCurve_comp_add_right_iff (c : ℝ) :
     τ.IsFutureTimelikeCurve (fun t ↦ γ (t + c)) a b ↔
-      τ.IsFutureTimelikeCurve γ (a + c) (b + c) := by
-  rcases lt_or_ge a b with hab | hba
-  · simpa only [one_mul, Function.comp_def] using
-      isFutureTimelikeCurve_comp_iff (γ := γ) (.const_mul_add_const one_pos c hab)
-  · exact iff_of_false (fun h ↦ hba.not_gt h.lt) fun h ↦ hba.not_gt (by linarith [h.lt])
+      τ.IsFutureTimelikeCurve γ (a + c) (b + c) :=
+  isPiecewiseC1CurveWithVelocityIn_comp_add_right_iff c
 
 /-- **Future-directed causal piecewise `C¹` curves are invariant under translations of the
 parameter.** -/
 theorem isFutureCausalPiecewiseC1Curve_comp_add_right_iff (c : ℝ) :
     τ.IsFutureCausalPiecewiseC1Curve (fun t ↦ γ (t + c)) a b ↔
-      τ.IsFutureCausalPiecewiseC1Curve γ (a + c) (b + c) := by
-  rcases lt_or_ge a b with hab | hba
-  · simpa only [one_mul, Function.comp_def] using
-      isFutureCausalPiecewiseC1Curve_comp_iff (γ := γ) (.const_mul_add_const one_pos c hab)
-  · exact iff_of_false (fun h ↦ hba.not_gt h.lt) fun h ↦ hba.not_gt (by linarith [h.lt])
+      τ.IsFutureCausalPiecewiseC1Curve γ (a + c) (b + c) :=
+  isPiecewiseC1CurveWithVelocityIn_comp_add_right_iff c
 
 /-! ### Images under maps preserving the metric -/
 

@@ -27,6 +27,7 @@ The condition restricts to subintervals and is preserved by concatenation. When 
 multiplication by positive scalars, it is invariant under increasing bi-Lipschitz changes of
 parameter (`TauCeti.IsIncreasingBiLipschitzOn`): these preserve null sets and have a positive
 derivative at almost every parameter, so the chain rule scales velocities by positive factors.
+Translations of the parameter preserve it for every `C`.
 
 ## Main definitions
 
@@ -45,6 +46,8 @@ derivative at almost every parameter, so the chain rule scales velocities by pos
   `TauCeti.Manifold.IsLipschitzCurveWithVelocityIn.if_le`: restriction and concatenation.
 * `TauCeti.Manifold.isLipschitzCurveWithVelocityIn_comp_neg_iff`: reversal.
 * `TauCeti.Manifold.isLipschitzCurveWithVelocityIn_comp_iff`: invariance under changes of parameter.
+* `TauCeti.Manifold.isLipschitzCurveWithVelocityIn_comp_add_right_iff`: invariance under
+  translations of the parameter, for any `C`.
 * `TauCeti.Manifold.IsLipschitzCurveWithVelocityIn.map`: images under `C¹` maps.
 -/
 
@@ -159,6 +162,23 @@ theorem comp_neg (h : IsLipschitzCurveWithVelocityIn C γ a b)
   rw [hvel]
   exact hC _ _ hv
 
+/-- **Translation of the parameter.** A translation has derivative `1`, so translating the parameter
+of a curve with velocities in `C` gives a curve with velocities in `C`, whatever `C` is. -/
+theorem comp_add_right (h : IsLipschitzCurveWithVelocityIn C γ (a + c) (b + c)) :
+    IsLipschitzCurveWithVelocityIn C (fun t ↦ γ (t + c)) a b := by
+  have hmaps : MapsTo (fun t : ℝ ↦ t + c) (Icc a b) (Icc (a + c) (b + c)) := fun t ht ↦
+    ⟨by linarith [ht.1], by linarith [ht.2]⟩
+  refine ⟨lt_of_add_lt_add_right h.lt, h.isLocallyLipschitzCurveOn.comp
+    (isometry_add_right c).lipschitzWith.locallyLipschitz.locallyLipschitzOn hmaps, ?_⟩
+  have hae := h.ae_mem
+  rw [ae_restrict_iff' measurableSet_Icc] at hae ⊢
+  have hadd := (measurePreserving_add_right (volume : Measure ℝ) c).quasiMeasurePreserving
+  filter_upwards [hadd.ae hae] with t ht hmem
+  obtain ⟨hd, hv⟩ := ht (hmaps hmem)
+  refine ⟨mdifferentiableAt_comp_add_right_iff.2 hd, ?_⟩
+  rw [curveVelocityLift_apply] at hv ⊢
+  rwa [curveVelocity_comp_add_right]
+
 /-- The image of a curve with velocities in `C` under a `C¹` map whose differential maps `C` into
 `D` has velocities in `D`. -/
 theorem map {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
@@ -219,5 +239,16 @@ theorem isLipschitzCurveWithVelocityIn_comp_iff (hφ : IsIncreasingBiLipschitzOn
   have h' : IsLipschitzCurveWithVelocityIn C (γ ∘ φ) (ψ (φ c)) (ψ (φ d)) := by
     rwa [hleft (left_mem_Icc.2 hφ.lt.le), hleft (right_mem_Icc.2 hφ.lt.le)]
   exact (h'.comp hψ hC).congr fun r hr ↦ by simp only [Function.comp_apply, hright hr]
+
+/-- **Invariance under translations of the parameter.** For any set `C` of tangent vectors, the
+curve `t ↦ γ (t + c)` has velocities in `C` on `[a, b]` exactly when `γ` has velocities in `C` on
+`[a + c, b + c]`. -/
+theorem isLipschitzCurveWithVelocityIn_comp_add_right_iff (c : ℝ) :
+    IsLipschitzCurveWithVelocityIn C (fun t ↦ γ (t + c)) a b ↔
+      IsLipschitzCurveWithVelocityIn C γ (a + c) (b + c) := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h.comp_add_right⟩
+  have h' : IsLipschitzCurveWithVelocityIn C (fun t ↦ γ (t + c)) (a + c + -c) (b + c + -c) := by
+    simpa only [add_neg_cancel_right] using h
+  simpa only [neg_add_cancel_right] using h'.comp_add_right
 
 end TauCeti.Manifold
