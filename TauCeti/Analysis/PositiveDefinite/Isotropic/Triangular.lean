@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PositiveDefinite.Isotropic.Basic
-import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import TauCeti.Analysis.PositiveDefinite.Function.Autocorrelation
+import TauCeti.MeasureTheory.Measure.Lebesgue.Integral
 
 /-!
 # The triangular function is an isotropic correlation on the line only
@@ -52,35 +52,20 @@ namespace TauCeti
 
 /-! ### The line -/
 
-/-- The overlap of two intervals of length `a` with left end points `-x` and `-y`, written as an
-integral of indicators, is `(a - |x - y|)₊`. -/
-private theorem integral_indicator_Ico_mul (a x y : ℝ) :
-    ∫ s, (Ico 0 a).indicator 1 (s + x) * (Ico 0 a).indicator (1 : ℝ → ℝ) (s + y) =
-      max (a - |x - y|) 0 := by
-  have h : (fun s ↦ (Ico 0 a).indicator 1 (s + x) * (Ico 0 a).indicator (1 : ℝ → ℝ) (s + y)) =
-      (Ico (max (-x) (-y)) (min (a - x) (a - y))).indicator 1 := by
-    rw [← Ico_inter_Ico, inter_indicator_one]
-    ext s
-    simp [indicator_apply, neg_le_iff_add_nonneg, lt_sub_iff_add_lt]
-  rw [h, integral_indicator_one measurableSet_Ico, Real.volume_real_Ico, min_sub_sub_left,
-    max_neg_neg, ← max_sub_min_eq_abs, max_comm y x, min_comm y x]
-  congr 1
-  ring
-
 /-- **The triangular function is positive definite on the line**: for `a ≥ 0`,
 `x ↦ (1 - |x| / a)₊` is positive definite on `ℝ`. For `a = 0` it is the constant `1`. -/
 theorem isPositiveDefiniteSub_triangular {a : ℝ} (ha : 0 ≤ a) :
     IsPositiveDefiniteSub fun x : ℝ ↦ ((max (1 - |x| / a) 0 : ℝ) : ℂ) := by
   rcases ha.eq_or_lt with rfl | ha
   · simpa using isPositiveDefiniteSub_const (G := ℝ) zero_le_one
-  have hf : MemLp ((Ico 0 a).indicator (1 : ℝ → ℝ)) 2 (volume : Measure ℝ) :=
-    memLp_indicator_const 2 measurableSet_Ico.nullMeasurableSet (1 : ℝ)
-      (Or.inr measure_Ico_lt_top.ne)
+  have hf : MemLp ((Icc 0 a).indicator (1 : ℝ → ℝ)) 2 (volume : Measure ℝ) :=
+    memLp_indicator_const 2 measurableSet_Icc.nullMeasurableSet (1 : ℝ)
+      (Or.inr measure_Icc_lt_top.ne)
   have h := hf.isPositiveDefiniteSub_convolution_neg.real_smul (inv_nonneg.2 ha.le)
   refine (congrArg IsPositiveDefiniteSub (funext fun x ↦ ?_)).mp h
   have hx := convolution_comp_neg_sub_eq_integral (μ := (volume : Measure ℝ))
-    ((Ico 0 a).indicator 1) x 0
-  rw [integral_indicator_Ico_mul, sub_zero] at hx
+    ((Icc 0 a).indicator 1) x 0
+  rw [integral_indicator_Icc_mul, sub_zero] at hx
   rw [hx, Complex.real_smul, ← Complex.ofReal_mul, mul_max_of_nonneg _ _ (inv_nonneg.2 ha.le),
     mul_zero, mul_sub, inv_mul_cancel₀ ha.ne', div_eq_inv_mul]
 
