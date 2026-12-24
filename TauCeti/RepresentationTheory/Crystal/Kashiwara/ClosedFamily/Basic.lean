@@ -132,24 +132,7 @@ theorem isSome_fWord_tensor_comm (lam mu : D.dominantWeights) (w : List ι) :
 theorem fWord_tensor_of_fWord_eq_some {lam mu : D.dominantWeights} {w : List ι} {x : B lam}
     (h : (c lam).fWord w (b lam) = some x) :
     ((c lam).tensor (c mu)).fWord w (b lam, b mu) = some (x, b mu) :=
-  (hc.isSeminormal lam).fWord_tensor_of_fWord_eq_some (fun i => (hc.ε_eq_zero mu i).le) h
-
-/-- Every element `x` of `B_λ` is `fᵢᵐ f_a b_λ` for some word `a`, with `m = εᵢ x`. -/
-theorem exists_fWord_append_replicate (lam : D.dominantWeights) (i : ι) (x : B lam) :
-    ∃ (a : List ι) (m : ℕ), (c lam).ε i x = m ∧
-      (c lam).fWord (a ++ List.replicate m i) (b lam) = some x := by
-  obtain ⟨m, z, hm, hz⟩ := (hc.isSeminormal lam).exists_fWord_replicate_eq_some i x
-  obtain ⟨a, ha⟩ := hc.exists_fWord_eq_some lam z
-  exact ⟨a, m, hm, by rw [fWord_append, ha, Option.bind_some, hz]⟩
-
-/-- `εᵢ` is at most the depth below the distinguished element. -/
-theorem ε_le_length {lam : D.dominantWeights} {w : List ι} {x : B lam}
-    (h : (c lam).fWord w (b lam) = some x) (i : ι) : (c lam).ε i x ≤ (w.length : WithBot ℤ) := by
-  obtain ⟨a, m, hm, ha⟩ := hc.exists_fWord_append_replicate lam i x
-  have hlen := length_eq_of_fWord_eq_some ha h
-  rw [List.length_append, List.length_replicate] at hlen
-  rw [hm]
-  exact WithBot.coe_le_coe.2 (Int.ofNat_le.2 (by omega))
+  (hc.isSeminormal lam).fWord_tensor_of_fWord_eq_some (fun i _ => (hc.ε_eq_zero mu i).le) h
 
 end IsClosedFamily
 

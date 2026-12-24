@@ -81,9 +81,8 @@ theorem exists_mem_dominantWeights_le_coweight [Finite ι] (i : ι) (N : ℕ) :
     ∃ lam ∈ D.dominantWeights, (N : ℤ) ≤ D.coweight lam i ∧ ∀ j ≠ i, D.coweight lam j = 0 := by
   classical
   obtain ⟨n, hn, lam, hlam⟩ := D.exists_forall_coweight_eq_ite
-  refine ⟨N • lam i, D.mem_dominantWeights.2 (D.isDominant_iff.2 fun j => ?_), ?_, fun j hj => ?_⟩
-  · rw [coweight_nsmul, hlam]
-    exact nsmul_nonneg (by split_ifs <;> simp) N
+  have hdom : D.IsDominant (lam i) := D.isDominant_iff.2 fun j => by rw [hlam]; split_ifs <;> simp
+  refine ⟨N • lam i, D.mem_dominantWeights.2 (hdom.nsmul N), ?_, fun j hj => ?_⟩
   · rw [coweight_nsmul, hlam, ite_eq_left rfl, nsmul_eq_mul]
     exact_mod_cast Nat.le_mul_of_pos_right N hn
   · rw [coweight_nsmul, hlam, ite_eq_right hj.symm, smul_zero]

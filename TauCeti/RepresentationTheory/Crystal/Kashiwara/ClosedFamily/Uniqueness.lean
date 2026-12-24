@@ -19,16 +19,25 @@ closed family of crystals over `D` (`TauCeti.KashiwaraCrystal.IsClosedFamily`): 
 ## The proof
 
 Joseph passes to the limit crystal `B(∞)` of the family. We argue directly with lowering words
-`f_w`. The claim is that `f_v b_λ = f_w b_λ` implies `f_v b'_λ = f_w b'_λ`, for all `λ`, by
-induction on the common length `n + 1` of `v` and `w`; up to length `n` the two families then have
-the same string functions. Write `x = f_v b_λ = f_w b_λ`. If the last letters `i`, `j` of `v`, `w`
-agree, induction applies to the shorter words. Otherwise one of them, say `i`, differs from the
-first letter `k` of `v`. Choose `μ ∈ X⁺` with `⟨μ, hₖ⟩ = 0` and `⟨μ, hᵢ⟩ ≥ n + 1`. Closedness, used
+`f_w`. The claim is that if `f_v b_λ` and `f_w b_λ` are defined and equal, then so are `f_v b'_λ`
+and `f_w b'_λ`, for all `λ`. Words with a common defined value have the same length, and we argue by
+induction on this length `n + 1`; up to length `n` the two families then have the same string
+functions. Write `x = f_v b_λ = f_w b_λ`. If the last letters `i`, `j` of `v`, `w` agree, induction
+applies to the shorter words. Otherwise one of them, say `i`, differs from the first letter `k`
+of `v`. Choose `μ ∈ X⁺` with `⟨μ, hₖ⟩ = 0` and `⟨μ, hᵢ⟩ ≥ n + 1`. Closedness, used
 for `λ + μ` and for `μ + λ`, moves the relation from `b_λ` to `b_λ ⊗ b_μ` and on to `b_μ ⊗ b_λ`,
 where `f_v (b_μ ⊗ b_λ) = f_w (b_μ ⊗ b_λ) = p ⊗ q`. Here `q ≠ b_λ` because the first letter `k` acts
 on `b_λ`, and `p ≠ b_μ` because `eᵢ` does not kill `p ⊗ q` although `εᵢ q ≤ n + 1 ≤ φᵢ b_μ`. So `p`
 and `q` both have depth at most `n`, induction carries them to the second family, and closedness of
 the second family leads back to `b'_λ`.
+
+Words of any lengths agree on `b_λ` if they are both undefined there. This case is treated
+separately: by the claim for both families, the same words are defined on `b_λ` and on `b'_λ`
+(`TauCeti.KashiwaraCrystal.IsClosedFamily.isSome_fWord_iff`).
+
+As the elements `b_λ` and `b'_λ` generate, the isomorphism `B_λ ≅ B'_λ` is then obtained from the
+lowering words
+(`TauCeti.KashiwaraCrystal.IsSeminormal.existsUnique_strictIso_of_forall_fWord_eq_iff`).
 
 ## Main definitions
 
@@ -79,14 +88,10 @@ private theorem ε_le_of_transfers (h : Transfers c b c' b' n) {lam : D.dominant
     {w : List ι} {x : B lam} {x' : B' lam} (hw : w.length ≤ n)
     (hx : (c lam).fWord w (b lam) = some x) (hx' : (c' lam).fWord w (b' lam) = some x') (i : ι) :
     (c lam).ε i x ≤ (c' lam).ε i x' := by
-  obtain ⟨a, m, hm, ha⟩ := hc.exists_fWord_append_replicate lam i x
   obtain ⟨y, hy, hv⟩ := h lam w x hw hx
   obtain rfl : y = x' := Option.some_injective _ (hy.symm.trans hx')
-  have := hv _ ha
-  rw [fWord_append, Option.bind_eq_some_iff] at this
-  obtain ⟨z, -, hz⟩ := this
-  rw [hm]
-  exact (hc'.isSeminormal lam).le_ε_of_fWord_replicate_eq_some hz
+  exact (hc.isSeminormal lam).ε_le_ε_of_forall_fWord_eq_some (hc'.isSeminormal lam)
+    (hc.exists_fWord_eq_some lam) hv i
 
 /-- Where words transfer both ways, the string functions `εᵢ` agree. -/
 private theorem ε_eq_of_transfers (h : Transfers c b c' b' n)
@@ -162,36 +167,6 @@ private theorem exists_fWord_tensor (h : Transfers c b c' b' n)
 
 end Two
 
-section Step
-
-variable (hc : IsClosedFamily c b)
-include hc
-
-/-- If a word starting with `k` is defined on `b_μ ⊗ b_λ`, with value `p ⊗ q`, and
-`⟨μ, hₖ⟩ = 0`, then `q ≠ b_λ`. -/
-private theorem snd_ne_of_coweight_eq_zero {lam mu : D.dominantWeights} {k : ι} {w : List ι}
-    {p : B mu} {q : B lam} (hk : D.coweight (mu : X) k = 0)
-    (h : ((c mu).tensor (c lam)).fWord (k :: w) (b mu, b lam) = some (p, q)) : q ≠ b lam := by
-  rintro rfl
-  rw [fWord_cons, tensor_f_of_le (by rw [hc.φ_eq_coweight, hc.ε_eq_zero, hk]; rfl),
-    Option.bind_eq_some_iff] at h
-  obtain ⟨y, hy, h⟩ := h
-  obtain ⟨q₁, hq₁, rfl⟩ := Option.map_eq_some_iff.1 hy
-  obtain ⟨-, v, -, hv⟩ := exists_fWord_eq_some_of_fWord_tensor_eq_some h
-  have : (c lam).fWord (k :: v) (b lam) = some (b lam) := by
-    rw [fWord_cons, hq₁, Option.bind_some, hv]
-  simpa using length_eq_of_fWord_eq_some this ((c lam).fWord_nil _)
-
-/-- If `eᵢ` does not kill `p ⊗ q` and `εᵢ q ≤ ⟨μ, hᵢ⟩`, then `p ≠ b_μ`. -/
-private theorem fst_ne_of_le_coweight {lam mu : D.dominantWeights} {i : ι} {p : B mu} {q : B lam}
-    (hq : (c lam).ε i q ≤ (D.coweight (mu : X) i : WithBot ℤ))
-    (h : ((c mu).tensor (c lam)).e i (p, q) ≠ none) : p ≠ b mu := by
-  rintro rfl
-  rw [tensor_e_of_le (by rwa [hc.φ_eq_coweight]), hc.e_eq_none] at h
-  exact h rfl
-
-end Step
-
 section Induction
 
 variable (hc : IsClosedFamily c b) (hc' : IsClosedFamily c' b') {n : ℕ}
@@ -266,21 +241,20 @@ private theorem fWord_eq_of_ne_last [Finite ι] (h : Transfers c b c' b' n)
   have hpv := ((hc.fWord_tensor_eq_comm lam mu _ _).1
     ((hc.fWord_tensor_of_fWord_eq_some hvx).trans
       (hc.fWord_tensor_of_fWord_eq_some hx).symm)).trans hpw
-  have hq : q ≠ b lam := hc.snd_ne_of_coweight_eq_zero (hmu0 k hkl) (hk ▸ hpw)
+  have hq : q ≠ b lam := snd_ne_of_fWord_cons_tensor_eq_some
+    (by rw [hc.φ_eq_coweight, hc.ε_eq_zero, hmu0 k hkl]; rfl) (hk ▸ hpw)
   have hp : p ≠ b mu := by
     obtain ⟨_, a, _, _, hlen, -, -, ha, -⟩ := exists_fWord_tensor hc hc' h h' hw.le hpw
-    refine hc.fst_ne_of_le_coweight (i := l) ((hc.ε_le_length ha l).trans
-      (WithBot.coe_le_coe.2 (le_trans (Int.ofNat_le.2 (by omega)) hmul))) ?_
-    have key {u₀ : List ι}
-        (hu : ((c mu).tensor (c lam)).fWord (u₀ ++ [l]) (b mu, b lam) = some (p, q)) :
-        ((c mu).tensor (c lam)).e l (p, q) ≠ none := by
-      rw [fWord_append, Option.bind_eq_some_iff] at hu
-      obtain ⟨r, -, hr⟩ := hu
-      rw [fWord_singleton, f_eq_some_iff] at hr
-      simp [hr]
-    rcases hl with rfl | rfl
-    · exact key hpw
-    · exact key hpv
+    have hle : (c lam).ε l q ≤ (c mu).φ l (b mu) := by
+      rw [hc.φ_eq_coweight]
+      exact ((hc.isSeminormal lam).ε_le_length_of_fWord_eq_some (hc.exists_fWord_eq_some lam) ha
+        l).trans (WithBot.coe_le_coe.2 (le_trans (Int.ofNat_le.2 (by omega)) hmul))
+    have he : ((c mu).tensor (c lam)).e l (p, q) ≠ none := by
+      rcases hl with rfl | rfl
+      · exact e_ne_none_of_fWord_append_singleton_eq_some hpw
+      · exact e_ne_none_of_fWord_append_singleton_eq_some hpv
+    rintro rfl
+    exact he (by rw [tensor_e_of_le hle, hc.e_eq_none, Option.map_none])
   -- Transfer to the second family, and return to `b'_λ`.
   have hT := (hc'.fWord_tensor_eq_comm lam mu _ _).2
     (fWord_tensor_eq_of_ne hc hc' h h' hv hw hpv hpw hp hq)
@@ -362,60 +336,14 @@ theorem fWord_eq_fWord_iff (lam : D.dominantWeights) (v w : List ι) :
       (c' lam).fWord v (b' lam) = (c' lam).fWord w (b' lam) :=
   ⟨hc.fWord_eq_fWord hc', hc'.fWord_eq_fWord hc⟩
 
-/-- In two closed families there is a map `B_λ → B'_λ` with `f_w b_λ ↦ f_w b'_λ` for every
-word `w`. -/
-private theorem exists_map_fWord (lam : D.dominantWeights) :
-    ∃ g : B lam → B' lam, ∀ (w : List ι) (x : B lam),
-      (c lam).fWord w (b lam) = some x → (c' lam).fWord w (b' lam) = some (g x) := by
-  choose W hW using hc.exists_fWord_eq_some lam
-  choose g hg using fun x => Option.isSome_iff_exists.1
-    ((hc.isSome_fWord_iff hc' lam (W x)).1 (by simp [hW x]))
-  exact ⟨g, fun w x h => by rw [← hg x, ← hc.fWord_eq_fWord_iff hc', h, hW]⟩
-
-omit [Finite ι] hc' in
-/-- A map with `f_w b_λ ↦ f_w b'_λ` commutes with the lowering operators where they are defined. -/
-private theorem f_map_eq_some {lam : D.dominantWeights} {g : B lam → B' lam}
-    (hg : ∀ (w : List ι) (x : B lam),
-      (c lam).fWord w (b lam) = some x → (c' lam).fWord w (b' lam) = some (g x))
-    {i : ι} {x y : B lam} (h : (c lam).f i x = some y) : (c' lam).f i (g x) = some (g y) := by
-  obtain ⟨w, hw⟩ := hc.exists_fWord_eq_some lam x
-  have := hg (w ++ [i]) y (by rw [fWord_append, hw, Option.bind_some, fWord_singleton, h])
-  rwa [fWord_append, hg w x hw, Option.bind_some, fWord_singleton] at this
-
 /-- **Joseph's uniqueness theorem**: two closed families of crystals `(B_λ, b_λ)` and
 `(B'_λ, b'_λ)` are isomorphic. For every dominant `λ` there is exactly one strict isomorphism
 `B_λ ≅ B'_λ` carrying `b_λ` to `b'_λ`. -/
 theorem existsUnique_strictIso (lam : D.dominantWeights) :
-    ∃! ψ : StrictIso (c lam) (c' lam), ψ (b lam) = b' lam := by
-  obtain ⟨g, hg⟩ := hc.exists_map_fWord hc' lam
-  obtain ⟨g', hg'⟩ := hc'.exists_map_fWord hc lam
-  have hleft (x : B lam) : g' (g x) = x := by
-    obtain ⟨w, hw⟩ := hc.exists_fWord_eq_some lam x
-    exact Option.some_injective _ ((hg' w _ (hg w x hw)).symm.trans hw)
-  have hright (x : B' lam) : g (g' x) = x := by
-    obtain ⟨w, hw⟩ := hc'.exists_fWord_eq_some lam x
-    exact Option.some_injective _ ((hg w _ (hg' w x hw)).symm.trans hw)
-  have hε (i : ι) (x : B lam) : (c' lam).ε i (g x) = (c lam).ε i x := by
-    obtain ⟨w, hw⟩ := hc.exists_fWord_eq_some lam x
-    have h := transfers hc hc' w.length
-    exact ε_eq_of_transfers hc hc' h.1 h.2 le_rfl hw (hg w x hw) i
-  have hwt (x : B lam) : (c' lam).wt (g x) = (c lam).wt x := by
-    obtain ⟨w, hw⟩ := hc.exists_fWord_eq_some lam x
-    rw [wt_of_fWord_eq_some hw, wt_of_fWord_eq_some (hg w x hw), hc.wt_apply, hc'.wt_apply]
-  have he (i : ι) (x : B lam) : (c' lam).e i (g x) = ((c lam).e i x).map g := by
-    ext y
-    rw [Option.map_eq_some_iff, e_eq_some_iff]
-    constructor
-    · exact fun h => ⟨g' y, by rw [e_eq_some_iff, hc'.f_map_eq_some hg' h, hleft], hright y⟩
-    · rintro ⟨z, hz, rfl⟩
-      exact hc.f_map_eq_some hg ((c lam).e_eq_some_iff.1 hz)
-  refine ⟨⟨⟨g, g', hleft, hright⟩, hwt, hε, he⟩, ?_, fun χ hχ => StrictIso.ext fun x => ?_⟩
-  · have h := hg [] (b lam) (by simp)
-    rw [fWord_nil] at h
-    exact (Option.some_injective _ h).symm
-  · obtain ⟨w, hw⟩ := hc.exists_fWord_eq_some lam x
-    refine Option.some_injective _ (Eq.trans ?_ (hg w x hw))
-    rw [← hχ, χ.fWord_apply, hw, Option.map_some]
+    ∃! ψ : StrictIso (c lam) (c' lam), ψ (b lam) = b' lam :=
+  (hc.isSeminormal lam).existsUnique_strictIso_of_forall_fWord_eq_iff (hc'.isSeminormal lam)
+    (hc.exists_fWord_eq_some lam) (hc'.exists_fWord_eq_some lam)
+    (by rw [hc.wt_apply, hc'.wt_apply]) (hc.fWord_eq_fWord_iff hc' lam)
 
 /-- The strict isomorphism of **Joseph's uniqueness theorem** between the members of weight `λ` of
 two closed families. -/
