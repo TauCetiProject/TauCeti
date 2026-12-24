@@ -20,8 +20,9 @@ and under upper bounds on `(-∞, t]` or `(-∞, T]`. All these identities hold 
 fallback cases match and no càdlàg hypothesis is required. Precomposition by an order isomorphism
 also preserves both one-sided limits, without any separation hypothesis on the target. The file
 also computes limits from the left of functions stopped at a constant and the left limit of a step
-function at its jump, when the jump time is not isolated on the left, and shows that left limits
-persist under precomposition with a monotone function.
+function at its jump, when the jump time is not isolated on the left, and shows that `f ∘ g` has a
+left limit at `t` when `g` is monotone, tends to `a` at `t` from the left with `g s ≤ a` for
+`s < t`, and `f` has a left limit at `a`.
 
 ## Main results
 
@@ -35,8 +36,8 @@ persist under precomposition with a monotone function.
   strict left limit also converges from the right to the same limit.
 * `Filter.Tendsto.comp_min_const_nhdsLT`: the limit from the left of a function stopped at a
   constant.
-* `Monotone.exists_tendsto_comp_nhdsLT`: a function with a left limit still has one after
-  precomposition with a monotone function.
+* `Monotone.exists_tendsto_comp_nhdsLT`: if `g` is monotone with `g s → a` as `s ↑ t` and
+  `g s ≤ a` for `s < t`, and `f` has a left limit at `a`, then `f ∘ g` has a left limit at `t`.
 * `TauCeti.leftLim_ite_le`: the left limit of a step function at its jump is the value before it.
 * `TauCeti.leftLim_le_of_forall_le` and `TauCeti.upperBounds_image_Iic_subset_leftLim`: upper bounds
   on `(-∞, t]` or `(-∞, T]` are preserved by `Function.leftLim` in any preorder with closed lower

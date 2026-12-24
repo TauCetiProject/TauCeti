@@ -143,6 +143,10 @@ truncated subtraction of `ℝ≥0` and the convention `0⁻¹ = 0` cover both ca
 def sinFun (t : ℝ≥0) : ℝ≥0 :=
   Real.toNNReal (1 + (1 - t : ℝ≥0) * Real.sin ((1 - t : ℝ≥0) : ℝ)⁻¹)
 
+/-- The defining formula of `sinFun`. -/
+theorem sinFun_def (t : ℝ≥0) :
+    sinFun t = Real.toNNReal (1 + (1 - t : ℝ≥0) * Real.sin ((1 - t : ℝ≥0) : ℝ)⁻¹) := (rfl)
+
 /-- The function `sinFun` is continuous, also at `1`. -/
 theorem continuous_sinFun : Continuous sinFun :=
   continuous_real_toNNReal.comp <| continuous_const.add <|
@@ -151,16 +155,17 @@ theorem continuous_sinFun : Continuous sinFun :=
 /-- The path `1_{[1, ∞)}` along `sinFun` reads the sign of `sin (1 / (1 - t))`. -/
 theorem unitStep_sinFun (t : ℝ≥0) :
     unitStep 1 (sinFun t) = if 0 ≤ Real.sin ((1 - t : ℝ≥0) : ℝ)⁻¹ then 1 else 0 := by
-  rw [unitStep_apply, sinFun]
+  rw [unitStep_apply, sinFun_def]
   congr 1
   rw [Real.one_le_toNNReal, le_add_iff_nonneg_right, eq_iff_iff]
   rcases (1 - t).coe_nonneg.eq_or_lt with h | h
   · simp [← h]
   · exact mul_nonneg_iff_of_pos_left h
 
-/-- The composition of `1_{[1, ∞)}` with `sinFun` has no left limit at `1`. -/
+/-- The composition of `1_{[1, ∞)}` with `sinFun` is not càdlàg. -/
 theorem not_isCadlag_unitStep_comp_sinFun : ¬IsCadlag (unitStep 1 ∘ sinFun) := by
   intro h
+  -- The composition has no left limit at `1`.
   obtain ⟨L, hL⟩ := h.tendsto_nhdsLT 1
   -- Along `1 - 1 / (c + 2 π n)` the composition is constant, and its value is given by the sign of
   -- `sin c`.
