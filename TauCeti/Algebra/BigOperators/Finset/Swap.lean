@@ -20,10 +20,11 @@ exchanged pairs to the two sides rather than by subtracting them, so that it hol
 without subtraction -- in particular over `ℕ`, where a weighted sum `∑ k ∈ s, f k * g k` is a
 convenient numerical measure of an arrangement of labels.
 
-For indices in `range (k + 1)`, transposing `j` with the last index `k` and keeping the first `k`
-terms leaves out exactly the term at `j`: adding `x j` back gives `∑ i ∈ range (k + 1), x i`
-(`TauCeti.sum_range_swap_add`), and summing over `j`, each term is counted `k` times
-(`TauCeti.sum_sum_range_swap_eq_nsmul`). Both hold in any commutative monoid.
+For a point `k ∉ s` and `j ∈ insert k s`, transposing `j` with `k` and keeping the terms over `s`
+leaves out exactly the term at `j`: adding `x j` back gives `∑ i ∈ insert k s, x i`
+(`TauCeti.sum_swap_add`), and summing over `j`, each term is counted `#s` times
+(`TauCeti.sum_sum_swap_eq_nsmul`). Both hold in any commutative monoid; for `s = range k` they
+describe the leave-one-out sums of `k` of the terms `x 0, …, x k`.
 -/
 
 public section
@@ -53,33 +54,35 @@ theorem sum_swap_apply_add {ι M : Type*} [DecidableEq ι] [AddCommMonoid M] (F 
     Equiv.swap_apply_left, Equiv.swap_apply_right]
   abel
 
-/-- **Leaving one term out by a transposition.** For `j ≤ k`, the first `k` of the terms
-`x 0, …, x k` permuted by the transposition of `j` and `k` are the terms other than `x j`, so adding
-`x j` to their sum gives `∑ i ∈ range (k + 1), x i`. -/
-theorem sum_range_swap_add {M : Type*} [AddCommMonoid M] (x : ℕ → M) {j k : ℕ}
-    (hj : j ∈ Finset.range (k + 1)) :
-    ∑ i ∈ Finset.range k, x (Equiv.swap j k i) + x j = ∑ i ∈ Finset.range (k + 1), x i := by
-  have h := Equiv.Perm.sum_comp (Equiv.swap j k) (Finset.range (k + 1)) x fun a ha ↦ ?_
-  · rwa [Finset.sum_range_succ, Equiv.swap_apply_right] at h
-  · have := (Equiv.swap_apply_ne_self_iff.1 ha).2
-    simp only [Finset.mem_coe, Finset.mem_range] at hj ⊢
-    omega
+/-- **Leaving one term out by a transposition.** For a point `k ∉ s` and `j ∈ insert k s`, the
+terms over `s` permuted by the transposition of `j` and `k` are the terms over `insert k s` other
+than `x j`, so adding `x j` to their sum gives `∑ i ∈ insert k s, x i`. -/
+theorem sum_swap_add {ι M : Type*} [DecidableEq ι] [AddCommMonoid M] {s : Finset ι} {j k : ι}
+    (hk : k ∉ s) (x : ι → M) (hj : j ∈ insert k s) :
+    ∑ i ∈ s, x (Equiv.swap j k i) + x j = ∑ i ∈ insert k s, x i := by
+  have h := Equiv.Perm.sum_comp (Equiv.swap j k) (insert k s) x fun a ha ↦ ?_
+  · rwa [Finset.sum_insert hk, Equiv.swap_apply_right, add_comm] at h
+  · rcases (Equiv.swap_apply_ne_self_iff.1 ha).2 with rfl | rfl
+    · exact hj
+    · exact Finset.mem_insert_self _ _
 
-/-- Summing, over `j ≤ k`, the sums of the `k` of the terms `x 0, …, x k` that leave out `x j`
-counts each `x i` exactly `k` times. -/
-theorem sum_sum_range_swap_eq_nsmul {M : Type*} [AddCommMonoid M] (x : ℕ → M) (k : ℕ) :
-    ∑ j ∈ Finset.range (k + 1), ∑ i ∈ Finset.range k, x (Equiv.swap j k i) =
-      k • ∑ i ∈ Finset.range (k + 1), x i := by
-  -- For fixed `i < k`, the transposition moves `i` to `k` for `j = i` and fixes it otherwise.
-  have h (i : ℕ) (hi : i ∈ Finset.range k) :
-      ∑ j ∈ Finset.range (k + 1), x (Equiv.swap j k i) = x k + k • x i := by
-    have hik : i ≠ k := (Finset.mem_range.1 hi).ne
-    have hi' : i ∈ Finset.range (k + 1) := Finset.range_subset_range.2 k.le_succ hi
+/-- Summing, over `j ∈ insert k s` with `k ∉ s`, the sums over `s` of the terms permuted by the
+transposition of `j` and `k`, that is the sums of the terms over `insert k s` leaving out `x j`,
+counts each `x i` exactly `#s` times. -/
+theorem sum_sum_swap_eq_nsmul {ι M : Type*} [DecidableEq ι] [AddCommMonoid M] {s : Finset ι}
+    {k : ι} (hk : k ∉ s) (x : ι → M) :
+    ∑ j ∈ insert k s, ∑ i ∈ s, x (Equiv.swap j k i) = s.card • ∑ i ∈ insert k s, x i := by
+  -- For fixed `i ∈ s`, the transposition moves `i` to `k` for `j = i` and fixes it otherwise.
+  have h (i : ι) (hi : i ∈ s) :
+      ∑ j ∈ insert k s, x (Equiv.swap j k i) = x k + s.card • x i := by
+    have hik : i ≠ k := ne_of_mem_of_not_mem hi hk
+    have hi' : i ∈ insert k s := Finset.mem_insert_of_mem hi
     rw [← Finset.add_sum_erase _ _ hi', Equiv.swap_apply_left,
       Finset.sum_congr rfl fun j hj ↦ by
         rw [Equiv.swap_apply_of_ne_of_ne (Finset.ne_of_mem_erase hj).symm hik],
-      Finset.sum_const, Finset.card_erase_of_mem hi', Finset.card_range, Nat.add_sub_cancel]
+      Finset.sum_const, Finset.card_erase_of_mem hi', Finset.card_insert_of_notMem hk,
+      Nat.add_sub_cancel]
   rw [Finset.sum_comm, Finset.sum_congr rfl h, Finset.sum_add_distrib, Finset.sum_const,
-    Finset.card_range, Finset.sum_nsmul, Finset.sum_range_succ, nsmul_add, add_comm]
+    Finset.sum_nsmul, Finset.sum_insert hk, nsmul_add]
 
 end TauCeti

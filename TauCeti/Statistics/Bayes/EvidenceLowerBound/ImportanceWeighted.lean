@@ -118,7 +118,7 @@ private theorem iwElbo_le_iwElbo_succ [SigmaFinite p] (hqp : q ≪ p)
   exact integral_mono_ae hF (integrable_log_isEstimator_one hX hlog (k + 1))
     (by
       filter_upwards [ae_forall_isWeight_pos hqp hX] with ω hω
-      exact inv_mul_sum_log_isEstimator_swap_le hk hω)
+      exact inv_mul_sum_log_isEstimator_swap_le hk fun i _ ↦ hω i)
 
 /-- **The importance-weighted bounds increase.** For a σ-finite `p` and a probability measure
 `q ≪ p` with `log (dp/dq)` integrable under `q`, the importance-weighted bound `L_k` is monotone
@@ -143,11 +143,12 @@ private theorem iwElbo_lt_iwElbo_succ [SigmaFinite p] (hqp : q ≪ p)
   rw [hE, iwElbo_def, ← sub_pos, ← integral_sub hG hF]
   refine (integral_pos_iff_support_of_nonneg_ae ?_ (hG.sub hF)).2 ?_
   · filter_upwards [ae_forall_isWeight_pos hqp hX] with ω hω
-    exact sub_nonneg.2 (inv_mul_sum_log_isEstimator_swap_le hk hω)
+    exact sub_nonneg.2 (inv_mul_sum_log_isEstimator_swap_le hk fun i _ ↦ hω i)
   · refine pos_iff_ne_zero.2 fun h0 ↦ infinitePi_setOf_apply_ne_apply_ne_zero
       (measurable_isWeight p q) hw (show 0 ≠ k by omega) (measure_mono_null_ae ?_ h0)
     filter_upwards [ae_forall_isWeight_pos hqp hX] with ω hω hne
-    exact (sub_pos.2 (inv_mul_sum_log_isEstimator_swap_lt hk hω (by simp) (by simp) hne)).ne'
+    exact (sub_pos.2 (inv_mul_sum_log_isEstimator_swap_lt hk (fun i _ ↦ hω i) (by simp) (by simp)
+      hne)).ne'
 
 /-- **The importance-weighted bounds increase strictly when the weight is not constant.** For a
 σ-finite `p` and a probability measure `q ≪ p` with `log (dp/dq)` integrable under `q`, if the
