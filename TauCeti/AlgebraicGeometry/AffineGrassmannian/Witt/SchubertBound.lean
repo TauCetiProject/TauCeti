@@ -15,6 +15,7 @@ import TauCeti.RingTheory.Ideal.TensorProduct
 import TauCeti.RingTheory.Perfect.Basic
 import TauCeti.RingTheory.Perfect.PerfectClosure
 import TauCeti.RingTheory.WittVector.MapEquiv
+import TauCeti.RingTheory.WittVector.Units
 
 /-!
 # The bounded pieces of the functor of Witt vector lattices
@@ -164,8 +165,7 @@ theorem hasQuotientTypeLE_awayNatCastBaseChange_of_demazureFiltration {μ : ι �
   obtain ⟨ν, ⟨f⟩⟩ := exists_linearEquiv_relQuotient_standard (Submonoid.powers (p : 𝕎 K))
     (Λ.awayNatCastBaseChange (WittVector.map ψ))
   -- `W(K)` has no `p`-torsion, so the filtration base changes to `W(K)`.
-  have hreg : IsSMulRegular (𝕎 K) (p : 𝕎 A) := fun x y hxy ↦
-    mul_left_cancel₀ (WittVector.p_ne_zero p K) (by simpa [Algebra.smul_def] using hxy)
+  have hreg : IsSMulRegular (𝕎 K) (p : 𝕎 A) := WittVector.isSMulRegular_p_of_isReduced _
   have F' := F.baseChange (𝕎 K) ((LinearMap.lTensor_inj_iff_rTensor_inj _ _).mpr
     hreg.span_singleton_subtype_rTensor_injective)
   have hI : (Ideal.span {(p : 𝕎 A)}).map (algebraMap (𝕎 A) (𝕎 K)) = maximalIdeal (𝕎 K) := by

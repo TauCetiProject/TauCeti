@@ -8,9 +8,9 @@ module
 public import TauCeti.RingTheory.AdicCompletion.TopologicalBasis
 public import TauCeti.RingTheory.Perfectoid.Chart.Local
 
-import Mathlib.RingTheory.WittVector.Domain
 import TauCeti.RingTheory.Regular.Pair
 import TauCeti.RingTheory.WittVector.Complete
+import TauCeti.RingTheory.WittVector.Units
 
 /-!
 # Topological bases and coordinates of `A_inf` over the ring of a chart
@@ -83,9 +83,8 @@ theorem exists_adicBasis_coord_eq_self (hϖ : c.uniformizer ≠ 0) :
     ∃ (ι : Type u) (d : AdicBasis ι (maximalIdeal c.S) (WittVector p (PreTilt A p))) (i : ι),
       d.b i = 1 ∧ ∀ s : c.S, d.coord i s = s := by
   have : IsAdicComplete (maximalIdeal c.S) c.S := c.maximalIdeal_S ▸ c.isAdicComplete_S
-  have hp_ne := WittVector.p_ne_zero p (PreTilt A p)
-  have hp_reg : IsSMulRegular (WittVector p (PreTilt A p)) (p : c.S) := fun a b hab ↦
-    mul_left_cancel₀ hp_ne (by simpa [Subring.smul_def] using hab)
+  have hp_reg : IsSMulRegular (WittVector p (PreTilt A p)) (p : c.S) :=
+    WittVector.isSMulRegular_p_of_isReduced _
   have hindep : LinearIndepOn (c.S ⧸ maximalIdeal c.S)
       (maximalIdeal c.S • ⊤ : Submodule c.S (WittVector p (PreTilt A p))).mkQ {1} := by
     let : Field (c.S ⧸ maximalIdeal c.S) := Ideal.Quotient.field (maximalIdeal c.S)

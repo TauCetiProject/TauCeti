@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Spectrum.Prime.Topology
 public import TauCeti.RingTheory.WittVector.Truncated.Frobenius
 
 import Mathlib.Algebra.Group.Subgroup.Basic
+import Mathlib.RingTheory.Spectrum.Prime.Homeomorph
 import Mathlib.RingTheory.WittVector.Identities
 import TauCeti.RingTheory.WittVector.Frobenius.Basic
 
@@ -17,6 +19,10 @@ import TauCeti.RingTheory.WittVector.Frobenius.Basic
 The additive Verschiebung inserts a zero at the start of the coordinate list,
 taking length `n` to length `n + 1`. Repeated Verschiebung identifies the kernel
 of restriction with the additive group of the discarded Witt coordinates.
+
+If `p = 0` in `R`, powers of a Verschiebung image are divisible by powers of `p`, so for `n ≠ 0` the
+kernel of the zeroth coordinate `W_n(R) → R` consists of nilpotent elements and `W_n(R) → R` induces
+a homeomorphism of spectra (`TruncatedWittVector.isHomeomorph_comap_constantCoeff`).
 
 ## References
 
@@ -231,5 +237,20 @@ theorem ker_truncate_eq_range_iterateVerschiebung (n k : ℕ) :
     ext i
     simp only [coeff_truncate, coeff_zero]
     exact iterateVerschiebung_coeff_of_lt n k y _ i.isLt
+
+/-- For a ring `R` with `p = 0` and `n ≠ 0`, the zeroth coordinate `W_n(R) → R` induces a
+homeomorphism of spectra: it is surjective, and its kernel consists of nilpotent elements since
+`V(y) ^ (n + 1) = p ^ n * V(y ^ (n + 1))`. The ring `R` need not be perfect. -/
+theorem isHomeomorph_comap_constantCoeff {n : ℕ} [NeZero n] (hR : (p : R) = 0) :
+    IsHomeomorph (PrimeSpectrum.comap (constantCoeff : TruncatedWittVector p n R →+* R)) := by
+  refine PrimeSpectrum.isHomeomorph_comap _ (fun x ↦ ⟨1, one_pos, ?_⟩) fun x hx ↦ ?_
+  · simpa using constantCoeff_surjective (p := p) (n := n) x
+  · obtain ⟨x, rfl⟩ := WittVector.truncate_surjective p n R x
+    rw [RingHom.mem_ker, constantCoeff_wittVector_truncate] at hx
+    obtain ⟨y, rfl⟩ : ∃ y, x = WittVector.verschiebung y :=
+      ⟨_, WittVector.eq_iterate_verschiebung (n := 1) fun i hi ↦ by rwa [Nat.lt_one_iff.1 hi]⟩
+    refine mem_nilradical.2 ⟨n + 1, ?_⟩
+    rw [← map_pow, WittVector.verschiebung_pow_succ, map_mul, map_pow, map_natCast,
+      natCast_pow_eq_zero hR, zero_mul]
 
 end TruncatedWittVector

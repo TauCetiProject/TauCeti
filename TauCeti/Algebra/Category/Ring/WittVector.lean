@@ -267,9 +267,8 @@ private theorem isPushout_truncatedWittVector_map_tensorProduct {A B C : Type u}
       TruncatedWittVector p n (B ⊗[A] C) :=
     { TruncatedWittVector.map n
         (Algebra.TensorProduct.includeRight (R := A) (A := B) (B := C)).toRingHom with
-      commutes' r := (RingHom.congr_fun (TruncatedWittVector.map_comp n _ _) r).symm.trans <|
-        congrArg (TruncatedWittVector.map n · r)
-          Algebra.TensorProduct.includeRight.comp_algebraMap }
+      commutes' r := by
+        simp [RingHom.algebraMap_toAlgebra, ← RingHom.comp_apply, ← TruncatedWittVector.map_comp] }
   have hθ := TruncatedWittVector.bijective_productMap (isPerfectFpAlgebra_iff.1 hA).2 rfl rfl
     (i₁ := i₁) (i₂ := i₂) (fun _ ↦ rfl) (fun _ ↦ rfl)
   -- The square is the pushout square of `Wₙ(B) ⊗[Wₙ(A)] Wₙ(C)`. The two `rfl`s hold because the
@@ -278,11 +277,9 @@ private theorem isPushout_truncatedWittVector_map_tensorProduct {A B C : Type u}
     (TruncatedWittVector p n C)).of_iso (Iso.refl _) (Iso.refl _) (Iso.refl _)
     (RingEquiv.ofBijective _ hθ).toCommRingCatIso (by simp; rfl) (by simp; rfl) ?_ ?_
   · ext x
-    exact (Algebra.TensorProduct.productMap_apply_tmul i₁ i₂ x 1).trans
-      ((congrArg (i₁ x * ·) (map_one i₂)).trans (mul_one (i₁ x)))
+    exact Algebra.TensorProduct.productMap_left_apply i₁ i₂ x
   · ext x
-    exact (Algebra.TensorProduct.productMap_apply_tmul i₁ i₂ 1 x).trans
-      ((congrArg (· * i₂ x) (map_one i₁)).trans (one_mul (i₂ x)))
+    exact Algebra.TensorProduct.productMap_right_apply i₁ i₂ x
 
 /-- **`Wₙ` preserves pushouts of perfect rings in which `p = 0`.** The zero ring is allowed. -/
 theorem isPushout_truncatedWittVector_map {A B C D : CommRingCat.{u}} {f : A ⟶ B} {g : A ⟶ C}

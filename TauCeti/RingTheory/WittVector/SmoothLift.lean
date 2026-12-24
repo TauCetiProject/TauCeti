@@ -12,8 +12,10 @@ public import Mathlib.RingTheory.WittVector.Complete
 import Mathlib.RingTheory.Ideal.Quotient.Operations
 import TauCeti.Algebra.MonoidAlgebra.Basic
 import TauCeti.RingTheory.AdicCompletion.Bijective
+import TauCeti.RingTheory.Perfect.Basic
 import TauCeti.RingTheory.QuotSMulTop
 import TauCeti.RingTheory.TensorProduct.Quotient
+import TauCeti.RingTheory.WittVector.Units
 
 /-!
 # Lifting formally smooth algebras to Witt vectors
@@ -93,13 +95,9 @@ theorem bijective_adicCompletion_map_of_constantCoeff_comp {p : ℕ} [Fact p.Pri
       rw [← h_ker_witt, RingHom.mem_ker, map_sub, sub_eq_zero]
       exact ht
     simpa [Ideal.smul_top_eq_map, Ideal.map_span] using hmem
-  · have hreg : IsSMulRegular (WittVector p B) (p : R) := by
-      intro x y hxy
-      dsimp only at hxy
-      have hmul : (x - y) * (p : WittVector p B) = 0 := by
-        rw [sub_mul, mul_comm x, mul_comm y, ← map_natCast (algebraMap R (WittVector p B)),
-          ← Algebra.smul_def, ← Algebra.smul_def, hxy, sub_self]
-      exact sub_eq_zero.mp (WittVector.eq_zero_of_p_mul_eq_zero _ hmul)
+  · have hreg : IsSMulRegular (WittVector p B) (p : R) :=
+      have := TauCeti.isReduced_of_perfectRing B p
+      WittVector.isSMulRegular_p_of_isReduced _
     have h1 : (((p : R) • ⊤ : Submodule R (WittVector p B)).comap k.toLinearMap) ≤ (p : R) • ⊤ := by
       intro t ht
       have hkt : k t ∈ Ideal.span {(p : WittVector p B)} := by

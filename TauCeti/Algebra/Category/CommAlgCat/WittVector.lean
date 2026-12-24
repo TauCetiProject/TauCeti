@@ -11,7 +11,6 @@ public import Mathlib.RingTheory.WittVector.Basic
 public import TauCeti.Algebra.Category.CommAlgCat.Quotient
 public import TauCeti.Algebra.Category.CommAlgCat.RestrictScalars
 public import TauCeti.RingTheory.WittVector.MapEquiv
-import Mathlib.Algebra.GroupWithZero.Action.Regular
 import Mathlib.RingTheory.WittVector.Complete
 import TauCeti.RingTheory.Ideal.TensorProduct
 import TauCeti.RingTheory.Perfect.Basic
@@ -135,11 +134,10 @@ since `p` is a nonzerodivisor of `W(S)`. -/
 theorem injectiveLTensorSubtype_wittVector {S : CommAlgCat.{w} R} [IsReduced S] :
     (Ideal.span {(p : 𝕎 R)}).injectiveLTensorSubtype ((wittVector p R).obj S) := by
   rw [Ideal.injectiveLTensorSubtype_iff, LinearMap.lTensor_inj_iff_rTensor_inj]
-  refine IsSMulRegular.span_singleton_subtype_rTensor_injective ?_
-  have hp := WittVector.p_mem_nonZeroDivisors_of_isReduced (p := p) (R := S)
-  refine .of_right_eq_zero_of_smul fun x hx ↦ ?_
-  rw [Algebra.smul_def, map_natCast] at hx
-  exact (mem_nonZeroDivisors_iff.1 hp).1 x hx
+  -- By definition `(wittVector p R).obj S` is `W(S)` with this algebra structure over `W(R)`.
+  let := (WittVector.map (p := p) (algebraMap R S)).toAlgebra
+  have hp : IsSMulRegular (𝕎 S) (p : 𝕎 R) := WittVector.isSMulRegular_p_of_isReduced _
+  exact hp.span_singleton_subtype_rTensor_injective
 
 variable (R)
 

@@ -7,17 +7,16 @@ module
 
 public import Mathlib.RingTheory.RingHom.FaithfullyFlat
 public import TauCeti.RingTheory.WittVector.Truncated.Basic
-import Mathlib.RingTheory.Spectrum.Prime.Homeomorph
 import TauCeti.Algebra.CharP.Lemmas
 import TauCeti.RingTheory.Flat.LocalCriterion
+import TauCeti.RingTheory.Perfect.Basic
 import TauCeti.RingTheory.Perfect.TensorProduct
 import TauCeti.RingTheory.QuotSMulTop
 import TauCeti.RingTheory.RingHom.FaithfullyFlat
 import TauCeti.RingTheory.WittVector.BaseChange
-import TauCeti.RingTheory.WittVector.Defs
-import TauCeti.RingTheory.WittVector.Frobenius.Basic
 import TauCeti.RingTheory.WittVector.MapEquiv
-import TauCeti.RingTheory.WittVector.Teichmuller.Coeff
+import TauCeti.RingTheory.WittVector.Truncated.Verschiebung
+import TauCeti.RingTheory.WittVector.Units
 
 /-!
 # Flatness and base change of truncated Witt vectors of perfect rings
@@ -28,19 +27,15 @@ rings.
 
 All results come from the corresponding statements modulo `p` in
 `TauCeti.RingTheory.WittVector.BaseChange`, since `p` is regular on `W(A)` and
-`W_n(A) = W(A) ⧸ (p ^ n)` for perfect `A`. The spectra of `W_n(R)` and `R` agree for `n ≠ 0`, which
-gives surjectivity on spectra.
+`W_n(A) = W(A) ⧸ (p ^ n)` for perfect `A`. The spectra of `W_n(R)` and `R` agree for `n ≠ 0`
+(`TruncatedWittVector.isHomeomorph_comap_constantCoeff`), which gives surjectivity on spectra.
 
 ## Main results
 
-* `TruncatedWittVector.isHomeomorph_comap_constantCoeff`: the zeroth coordinate `W_n(R) → R`
-  induces a homeomorphism of spectra, for every ring `R` with `p = 0` and `n ≠ 0`.
 * `TruncatedWittVector.flat_map`, `TruncatedWittVector.faithfullyFlat_map`: if `R → A` is flat,
   respectively faithfully flat, then so is `W_n(R) → W_n(A)`.
 * `TruncatedWittVector.faithfullyFlat_pi_map`: if `R → ∏ Bᵢ` is faithfully flat for a
   family `R → Bᵢ`, then so is `W_n(R) → ∏ W_n(Bᵢ)`.
-* `TruncatedWittVector.faithfullyFlat_pi_map`: if `R → ∏ Bᵢ` is faithfully flat for a finite
-  family, then so is `W_n(R) → ∏ W_n(Bᵢ)`.
 * `TruncatedWittVector.bijective_productMap`: `W_n(A) ⊗[W_n(R)] W_n(B) → W_n(A ⊗[R] B)` is
   bijective.
 
@@ -58,31 +53,6 @@ namespace TruncatedWittVector
 
 variable {p : ℕ} [Fact p.Prime] {R A B : Type*} [CommRing R] [CommRing A] [CommRing B]
 
-/-- For a ring `R` with `p = 0` and `n ≠ 0`, the zeroth coordinate `W_n(R) → R` induces a
-homeomorphism of spectra: it is surjective, and its kernel consists of nilpotent elements since
-`V(y) ^ (n + 1) = p ^ n * V(y ^ (n + 1))`. The ring `R` need not be perfect. -/
-theorem isHomeomorph_comap_constantCoeff {n : ℕ} [NeZero n] (hR : (p : R) = 0) :
-    IsHomeomorph (PrimeSpectrum.comap (constantCoeff : TruncatedWittVector p n R →+* R)) := by
-  refine PrimeSpectrum.isHomeomorph_comap _ (fun x ↦ ⟨1, one_pos, ?_⟩) fun x hx ↦ ?_
-  · simpa using constantCoeff_surjective (p := p) (n := n) x
-  · obtain ⟨x, rfl⟩ := WittVector.truncate_surjective p n R x
-    rw [RingHom.mem_ker, constantCoeff_wittVector_truncate] at hx
-    obtain ⟨y, rfl⟩ : ∃ y, x = WittVector.verschiebung y :=
-      ⟨_, WittVector.eq_iterate_verschiebung (n := 1) fun i hi ↦ by rwa [Nat.lt_one_iff.1 hi]⟩
-    refine mem_nilradical.2 ⟨n + 1, ?_⟩
-    rw [← map_pow, WittVector.verschiebung_pow_succ, map_mul, map_pow, map_natCast,
-      natCast_pow_eq_zero hR, zero_mul]
-
-/-- For a perfect ring `A` with `p = 0`, possibly zero, `p` is regular on `W(A)`, over any ring
-acting on it. -/
-private theorem isSMulRegular_wittVector [PerfectRing A p] (hA : (p : A) = 0) (S : Type*)
-    [CommRing S] [Algebra S (WittVector p A)] : IsSMulRegular (WittVector p A) (p : S) := by
-  rcases subsingleton_or_nontrivial A with _ | _
-  · exact Function.injective_of_subsingleton _
-  have : CharP A p := (CharP.charP_iff_prime_eq_zero Fact.out).2 hA
-  rw [← isSMulRegular_algebraMap_iff (WittVector p A), map_natCast]
-  exact WittVector.isRegular_natCast.left.isSMulRegular
-
 /-- **Truncated Witt vectors preserve flatness.** If `f : R → A` is a flat map of perfect rings
 with `p = 0`, then `W_n(R) → W_n(A)` is flat. -/
 theorem flat_map (hR : (p : R) = 0) [PerfectRing R p] [PerfectRing A p] {f : R →+* A}
@@ -93,6 +63,7 @@ theorem flat_map (hR : (p : R) = 0) [PerfectRing R p] [PerfectRing A p] {f : R �
   have := f.domain_nontrivial
   have : CharP R p := (CharP.charP_iff_prime_eq_zero Fact.out).2 hR
   have : CharP A p := TauCeti.charP_of_ringHom_of_prime f p
+  have := TauCeti.isReduced_of_perfectRing A p
   algebraize [f, WittVector.map (p := p) f, map (p := p) n f]
   let W := WittVector p R
   let I := Ideal.span {(p : W) ^ n}
@@ -101,7 +72,7 @@ theorem flat_map (hR : (p : R) = 0) [PerfectRing R p] [PerfectRing A p] {f : R �
     WittVector.flat_quotient_span_natCast p (fun _ ↦ rfl) (surjective_frobenius A p)
       (surjective_frobenius R p)
   have hflat := Module.Flat.quotient_span_singleton_pow_smul_top (R := W)
-    (isSMulRegular_wittVector (map_natCast f p ▸ hR ▸ map_zero f) W) n
+    (WittVector.isSMulRegular_p_of_isReduced (p := p) (R := A) W) n
   let e : W ⧸ I ≃+* TruncatedWittVector p n R := WittVector.quotientPPowEquiv n
   let := e.symm.toRingHom.toAlgebra
   let := (map (p := p) n f |>.comp e.toRingHom).toAlgebra
@@ -113,9 +84,7 @@ theorem flat_map (hR : (p : R) = 0) [PerfectRing R p] [PerfectRing A p] {f : R �
   let l : WittVector p A →ₗ[W] TruncatedWittVector p n A :=
     { WittVector.truncate (p := p) (R := A) n with
       map_smul' := fun r x ↦ by
-        rw [Algebra.smul_def, Algebra.smul_def]
-        exact (map_mul _ _ _).trans
-          (congrArg (· * WittVector.truncate n x) (map_wittVector_truncate n f r).symm) }
+        simp [W, Algebra.smul_def, RingHom.algebraMap_toAlgebra] }
   have hl : LinearMap.ker l = I • ⊤ := by
     ext x
     rw [Submodule.ideal_span_singleton_smul]
@@ -135,9 +104,9 @@ theorem faithfullyFlat_map (hR : (p : R) = 0) [PerfectRing R p] [PerfectRing A p
   rw [RingHom.FaithfullyFlat.iff_flat_and_comap_surjective] at hf ⊢
   refine ⟨flat_map hR hf.1 n, fun P ↦ ?_⟩
   rcases eq_or_ne n 0 with rfl | hn
-  · -- In length `0` we have `1 = p ^ 0 = 0`, so there are no primes.
-    exact (P.isPrime.one_notMem (pow_zero (p : TruncatedWittVector p 0 R) ▸
-      natCast_pow_eq_zero hR 0 ▸ P.asIdeal.zero_mem)).elim
+  · -- `W_0(R)` is the zero ring, so there are no primes.
+    have : Subsingleton (TruncatedWittVector p 0 R) := ⟨fun _ _ ↦ ext fun i ↦ i.elim0⟩
+    exact isEmptyElim P
   have : NeZero n := ⟨hn⟩
   obtain ⟨P, rfl⟩ := (isHomeomorph_comap_constantCoeff (p := p) (n := n) hR).surjective P
   obtain ⟨Q, rfl⟩ := hf.2 P
@@ -156,7 +125,8 @@ theorem faithfullyFlat_pi_map {ι : Type*} {B : ι → Type*} [∀ i, CommRing (
       (RingHom.pi fun i ↦ map n (Pi.evalRingHom B i)).comp (map n (RingHom.pi f)) :=
     RingHom.ext fun x ↦ funext fun i ↦
       RingHom.congr_fun (map_comp n (RingHom.pi f) (Pi.evalRingHom B i)) x
-  exact h ▸ (faithfullyFlat_map hR hf n).comp (.of_bijective (bijective_pi_map_evalRingHom n B))
+  rw [h]
+  exact (faithfullyFlat_map hR hf n).comp (.of_bijective (bijective_pi_map_evalRingHom n B))
 
 /-- Let `C` be perfect with `p = 0` and let `θ : T → W(C)` be a map of `S`-algebras which is
 bijective modulo `p ^ n`. If `T'` is a quotient of `T` in which `p ^ n = 0`, then a map
@@ -214,21 +184,18 @@ private theorem exists_surjective_tensorProduct_truncate
   let k₁ : WittVector p A →ₐ[WittVector p R]
       TruncatedWittVector p n A ⊗[TruncatedWittVector p n R] TruncatedWittVector p n B :=
     { Algebra.TensorProduct.includeLeftRingHom.comp (WittVector.truncate n) with
-      commutes' r := (congrArg (Algebra.TensorProduct.includeLeftRingHom <| WittVector.truncate n ·)
-        (hA' r)).trans <| congrArg Algebra.TensorProduct.includeLeftRingHom <|
-          (map_wittVector_truncate n _ r).symm.trans (DFunLike.congr_fun hA _).symm }
+      commutes' r := by
+        simp [hA', hA, ← map_wittVector_truncate, RingHom.algebraMap_toAlgebra] }
   let k₂ : WittVector p B →ₐ[WittVector p R]
       TruncatedWittVector p n A ⊗[TruncatedWittVector p n R] TruncatedWittVector p n B :=
     { (Algebra.TensorProduct.includeRight (R := TruncatedWittVector p n R)
         (A := TruncatedWittVector p n A)).toRingHom.comp (WittVector.truncate n) with
-      commutes' r := (congrArg (Algebra.TensorProduct.includeRight <| WittVector.truncate n ·)
-        (hB' r)).trans <| (congrArg Algebra.TensorProduct.includeRight <|
-          (map_wittVector_truncate n _ r).symm.trans (DFunLike.congr_fun hB _).symm).trans
-            (Algebra.TensorProduct.includeRight.commutes _) }
+      commutes' r := by
+        simp [hB', hB, RingHom.algebraMap_toAlgebra, Algebra.TensorProduct.algebraMap_apply',
+          -Algebra.TensorProduct.algebraMap_apply] }
   have hπ (a : WittVector p A) (b : WittVector p B) : Algebra.TensorProduct.productMap k₁ k₂
-      (a ⊗ₜ b) = WittVector.truncate n a ⊗ₜ WittVector.truncate n b :=
-    (Algebra.TensorProduct.productMap_apply_tmul k₁ k₂ a b).trans <|
-      (Algebra.TensorProduct.tmul_mul_tmul _ _ _ _).trans (by rw [mul_one, one_mul])
+      (a ⊗ₜ b) = WittVector.truncate n a ⊗ₜ WittVector.truncate n b := by
+    simp [k₁, k₂]
   refine ⟨(Algebra.TensorProduct.productMap k₁ k₂).toRingHom, fun u ↦ ?_, hπ⟩
   induction u with
   | add x y hx hy =>
@@ -259,6 +226,7 @@ theorem bijective_productMap :
     rcases subsingleton_or_nontrivial (A ⊗[R] B) with _ | _
     · exact ⟨Function.injective_of_subsingleton _, Function.surjective_to_subsingleton _⟩
     · exact Algebra.TensorProduct.perfectRing p
+  have := TauCeti.isReduced_of_perfectRing (A ⊗[R] B) p
   let W := WittVector p R
   let := (WittVector.map (p := p) (algebraMap R A)).toAlgebra
   let := (WittVector.map (p := p) (algebraMap R B)).toAlgebra
@@ -268,10 +236,12 @@ theorem bijective_productMap :
       commutes' r := (RingHom.congr_fun (WittVector.map_comp _ _) r).symm }
   let j₂ : WittVector p B →ₐ[W] WittVector p (A ⊗[R] B) :=
     { WittVector.map (Algebra.TensorProduct.includeRight (R := R) (A := A) (B := B)).toRingHom with
-      commutes' r := (RingHom.congr_fun (WittVector.map_comp _ _) r).symm.trans <|
-        congrArg (WittVector.map · r) (Algebra.TensorProduct.includeRight.comp_algebraMap) }
+      commutes' r := by
+        simp [W, RingHom.algebraMap_toAlgebra, ← RingHom.comp_apply, ← WittVector.map_comp] }
   -- `W(A) ⊗ W(B) → W(A ⊗ B)` is bijective modulo `p`, hence modulo `p ^ n`
-  have hθ := (isSMulRegular_wittVector hp W).bijective_quotSMulTop_map_pow
+  have hreg : IsSMulRegular (WittVector p (A ⊗[R] B)) (p : W) :=
+    WittVector.isSMulRegular_p_of_isReduced W
+  have hθ := hreg.bijective_quotSMulTop_map_pow
     (WittVector.bijective_quotSMulTop_map_productMap p (i₁ := j₁) (i₂ := j₂) (fun _ ↦ rfl)
       (fun _ ↦ rfl) (surjective_frobenius A p) (surjective_frobenius B p) (fun _ ↦ rfl)
       (fun _ ↦ rfl)) n
