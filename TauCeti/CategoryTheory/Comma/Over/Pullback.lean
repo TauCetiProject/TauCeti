@@ -33,7 +33,9 @@ equalities `f ≫ 𝟙 Y = f`, `𝟙 X ≫ f = f` and `f ≫ g ≫ h = (f ≫ g)
   counit built from `pullbackId` and `pullbackComp` satisfy the triangle identity for
   `pullback e.hom` and `pullback e.inv`;
 * `CategoryTheory.Over.pullbackMapIso`: pullback symmetry identifies the underlying base-change
-  morphism `((Over.pullback t).map f).left` with the corresponding `pullback.map` as arrows.
+  morphism `((Over.pullback t).map f).left` with the corresponding `pullback.map` as arrows;
+* `CategoryTheory.Over.pullback_map_left_eq_whiskerRight_left`: for `R : Over S`, the morphism
+  `((Over.pullback R.hom).map f).left` is `(f ▷ R).left`.
 
 For a commuting square `i' ≫ g = t ≫ i`, the natural isomorphism
 `CategoryTheory.Over.pullbackPullbackIsoOfComm` identifies base change along `g` and then along
@@ -223,6 +225,20 @@ theorem pullback_map_left_eq_pullback_map {S T : C} (t : T ⟶ S) [HasPullbacksA
     ((Over.pullback t).map f).left =
       pullback.map X.hom t Y.hom t f.left (𝟙 T) (𝟙 S) (by simp) (by simp) := by
   apply pullback.hom_ext <;> simp [Over.pullback_map_left]
+
+section Whiskering
+
+open MonoidalCategory
+
+attribute [local instance] Over.cartesianMonoidalCategory
+
+/-- The map on underlying objects of base change along the structure morphism of `R : Over S` is
+right whiskering with `R`. -/
+theorem pullback_map_left_eq_whiskerRight_left [HasPullbacks C] {S : C} (R : Over S) {X Y : Over S}
+    (f : X ⟶ Y) : ((Over.pullback R.hom).map f).left = (f ▷ R).left :=
+  (pullback_map_left_eq_pullback_map R.hom f).trans (whiskerRight_left f).symm
+
+end Whiskering
 
 section LeftOrdered
 

@@ -7,9 +7,10 @@ module
 
 public import TauCeti.RingTheory.LocalRing.RingHom.Basic
 public import TauCeti.RingTheory.StableRange
-public import Mathlib.RingTheory.KrullDimension.Basic
+public import Mathlib.RingTheory.DedekindDomain.Basic
 
 import TauCeti.RingTheory.Ideal.PrimeAvoidance
+import TauCeti.RingTheory.Ideal.Quotient.DedekindDomain
 import TauCeti.RingTheory.KrullDimension.Zero
 import TauCeti.RingTheory.KrullDimension.Regular
 import Mathlib.RingTheory.Ideal.Quotient.Noetherian
@@ -47,6 +48,9 @@ rings, the bounds used for elementary reduction of invertible matrices in algebr
   stable range at most `1`.
 * `TauCeti.hasStableRangeLE_one_of_krullDimLE_zero`: zero-dimensional commutative rings have
   stable range at most `1`.
+* `IsCoprime.exists_isCoprime_add_mul`: if every nonzero prime ideal is maximal, as in a Dedekind
+  domain, the progression `a + k * b` with `a` and `b` coprime contains a term coprime to any
+  nonzero `m`.
 * `TauCeti.hasStableRangeLE_succ_of_forall_exists`: Bass's reduction step.
 * `TauCeti.hasStableRangeLE_succ_of_forall_ne_zero` and
   `TauCeti.hasStableRangeLE_succ_of_forall_notMem_minimalPrimes`: the reduction step through
@@ -230,6 +234,22 @@ theorem hasStableRangeLE_one_of_krullDimLE_zero (R : Type*) [CommRing R]
     (hPrime.mem_or_mem ((P.add_mem_iff_right haP).mp hac)).resolve_right hcP
   exact hP.ne_top (P.eq_top_iff_one.mpr (hab ▸
     P.add_mem (P.mul_mem_right x haP) (P.mul_mem_right y hbP)))
+
+/-- If every nonzero prime ideal of `R` is maximal, as in a Dedekind domain, then the progression
+`a + k * b` with coprime initial term `a` and step `b` contains a term coprime to any nonzero `m`.
+The hypothesis `m ≠ 0` is needed because at `m = 0` coprimality to `m` means being a unit, which
+`3 + k * 5` never is in `ℤ`. -/
+theorem _root_.IsCoprime.exists_isCoprime_add_mul {R : Type*} [CommRing R] [Ring.DimensionLEOne R]
+    {a b m : R} (hab : IsCoprime a b) (hm : m ≠ 0) : ∃ k, IsCoprime (a + k * b) m := by
+  -- The quotient `R ⧸ (m)` is zero-dimensional, so it has stable range one.
+  have : Ring.KrullDimLE 0 (R ⧸ Ideal.span {m}) :=
+    Ideal.krullDimLE_zero_quotient_of_ne_bot _ (by rwa [Ne, Ideal.span_singleton_eq_bot])
+  obtain ⟨x, y, hxy⟩ := hab.map (Ideal.Quotient.mk (Ideal.span {m}))
+  obtain ⟨c, hc⟩ := hasStableRangeLE_one_iff.mp (hasStableRangeLE_one_of_krullDimLE_zero _) _ _ x y
+    (by rwa [mul_comm x, mul_comm y] at hxy)
+  obtain ⟨k, rfl⟩ := Ideal.Quotient.mk_surjective c
+  rw [← map_mul, ← map_add, mul_comm b] at hc
+  exact ⟨k, (Ideal.Quotient.isUnit_mk_span_singleton_iff.mp hc).symm⟩
 
 /-- **Bass's bound** (Bass, Theorem V.3.5). A commutative noetherian ring of Krull dimension at
 most `d` has stable range at most `d + 1`. For instance a Dedekind domain such as `ℤ`, or a ring

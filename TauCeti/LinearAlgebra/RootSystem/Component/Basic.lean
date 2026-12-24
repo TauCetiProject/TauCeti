@@ -54,6 +54,8 @@ root system is irreducible exactly when its graph is connected.
 * `RootPairing.Equiv.componentEquiv_one`, `RootPairing.Equiv.componentEquiv_mul`: automorphisms
   permute the components by a group action, and `RootPairing.Equiv.componentEquiv_pow`: the
   permutation induced by a power is the corresponding power.
+* `RootPairing.Equiv.componentEquiv_apply_of_indexEquiv`: an equivalence intertwining two
+  automorphisms intertwines the permutations of the components they induce.
 * `RootPairing.isIrreducible_iff_connected_nonorthogonalGraph`: irreducibility is connectedness of
   the graph.
 
@@ -510,6 +512,13 @@ theorem Equiv.componentEquiv_pow (σ : P.Aut) (n : ℕ) :
   induction n with
   | zero => simp
   | succ n ih => rw [pow_succ, componentEquiv_mul, ih, pow_succ]
+
+/-- An equivalence of root pairings intertwining `σ` and `τ` on the root indices intertwines the
+permutations of the components induced by `σ` and `τ`. -/
+theorem Equiv.componentEquiv_apply_of_indexEquiv (e : P.Equiv Q) {σ : P.Aut} {τ : Q.Aut}
+    (h : ∀ j, e.indexEquiv (σ.indexEquiv j) = τ.indexEquiv (e.indexEquiv j)) (C : P.Component) :
+    e.componentEquiv (σ.componentEquiv C) = τ.componentEquiv (e.componentEquiv C) :=
+  C.ind fun i ↦ by simp only [componentEquiv_componentOf, h]
 
 end Equiv
 
