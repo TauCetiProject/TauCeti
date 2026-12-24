@@ -49,6 +49,10 @@ contains all of `ℝ` when the `aᵢ` have no real accumulation point.
 * `TauCeti.norm_upperHalfPlaneBlaschkeProduct_le_one`,
   `TauCeti.norm_upperHalfPlaneBlaschkeProduct_ofReal`: `|B| ≤ 1` on the closed upper
   half-plane, and `|B| = 1` on `ℝ`.
+* `TauCeti.upperHalfPlaneBlaschkeProduct_I`: the value of `B` at `i` is the nonnegative number
+  `∏ |aᵢ - i| / |aᵢ + i|`.
+* `TauCeti.hasSum_logDeriv_upperHalfPlaneBlaschkeProduct`: off the zeros and the closure of the
+  points `conj aᵢ`, `B'(z) / B(z) = ∑ (1 / (z - aᵢ) - 1 / (z - conj aᵢ))`.
 * `TauCeti.logDeriv_upperHalfPlaneBlaschkeProduct_ofReal`: at a real point `x` that is not an
   accumulation point of the `aᵢ`,
   `B'(x) / B(x) = i ∑ 2 Im aᵢ / |x - aᵢ|²`. The series converges
@@ -170,23 +174,29 @@ theorem analyticOrderAt_upperHalfPlaneBlaschkeFactor (hl : 0 < l.im) (hz : z ≠
   · exact ha.analyticOrderAt_eq_zero.2 fun h0 ↦
       h ((upperHalfPlaneBlaschkeFactor_eq_zero_iff hl hz).1 h0).symm
 
+/-- The logarithmic derivative of a Blaschke factor, off its zero `l` and its pole `conj l`, is
+`1 / (z - l) - 1 / (z - conj l)`. -/
+theorem logDeriv_upperHalfPlaneBlaschkeFactor (hl : 0 < l.im) (hz : z ≠ l) (hz' : z ≠ conj l) :
+    logDeriv (upperHalfPlaneBlaschkeFactor l) z = (z - l)⁻¹ - (z - conj l)⁻¹ := by
+  have hu : (if l = I then 1 else ‖l ^ 2 + 1‖ / (l ^ 2 + 1) : ℂ) ≠ 0 :=
+    norm_ne_zero_iff.1 (by rw [norm_blaschkeUnit hl]; exact one_ne_zero)
+  have hd : logDeriv (fun w : ℂ ↦ (w - l) / (w - conj l)) z =
+      logDeriv (fun w ↦ w - l) z - logDeriv (fun w ↦ w - conj l) z :=
+    logDeriv_div z (sub_ne_zero.2 hz) (sub_ne_zero.2 hz') (by fun_prop) (by fun_prop)
+  rw [funext (upperHalfPlaneBlaschkeFactor_def l), logDeriv_const_mul _ _ hu, hd]
+  simp [logDeriv_apply]
+
 /-- The logarithmic derivative of a Blaschke factor at a real point `x` is
 `2 i Im l / |x - l|²`. -/
 theorem logDeriv_upperHalfPlaneBlaschkeFactor_ofReal (hl : 0 < l.im) (x : ℝ) :
     logDeriv (upperHalfPlaneBlaschkeFactor l) x = (2 * l.im / ‖(x : ℂ) - l‖ ^ 2 : ℝ) * I := by
   have h1 : (x : ℂ) - conj l ≠ 0 := sub_conj_ne_zero_of_im_nonneg (by simp) hl
   have h2 : (x : ℂ) - l ≠ 0 := fun h ↦ h1 (by simpa using congrArg conj h)
-  have hu : (if l = I then 1 else ‖l ^ 2 + 1‖ / (l ^ 2 + 1) : ℂ) ≠ 0 :=
-    norm_ne_zero_iff.1 (by rw [norm_blaschkeUnit hl]; exact one_ne_zero)
-  have hd : HasDerivAt (fun z : ℂ ↦ (z - l) / (z - conj l))
-      ((1 * ((x : ℂ) - conj l) - (x - l) * 1) / (x - conj l) ^ 2) x :=
-    ((hasDerivAt_id (x : ℂ)).sub_const l).div ((hasDerivAt_id (x : ℂ)).sub_const _) h1
   have h3 : ((‖(x : ℂ) - l‖ : ℂ)) ^ 2 = (x - l) * (x - conj l) := by
     rw [← mul_conj']
     simp
   have h4 : l - conj l = 2 * l.im * I := by rw [sub_conj]; push_cast; ring
-  rw [funext (upperHalfPlaneBlaschkeFactor_def l), logDeriv_const_mul _ _ hu,
-    logDeriv_apply, hd.deriv]
+  rw [logDeriv_upperHalfPlaneBlaschkeFactor hl (sub_ne_zero.1 h2) (sub_ne_zero.1 h1)]
   push_cast
   rw [h3]
   field_simp
@@ -282,6 +292,26 @@ theorem upperHalfPlaneBlaschkeProduct_of_isEmpty [IsEmpty ι] (a : ι → ℂ) :
     upperHalfPlaneBlaschkeProduct a = 1 := by
   ext z
   simp [upperHalfPlaneBlaschkeProduct_def]
+
+/-- **The normalization of a Blaschke product**: its value at `i` is the nonnegative number
+`∏ |aᵢ - i| / |aᵢ + i|`. No Blaschke condition is needed: where the products diverge, both sides
+are `1` by convention. -/
+theorem upperHalfPlaneBlaschkeProduct_I (ha : ∀ i, 0 < (a i).im) :
+    upperHalfPlaneBlaschkeProduct a I = (∏' i, ‖a i - I‖ / ‖a i + I‖ : ℝ) := by
+  rw [upperHalfPlaneBlaschkeProduct_def,
+    tprod_congr fun i ↦ upperHalfPlaneBlaschkeFactor_I (ha i)]
+  exact (isometry_ofReal.isClosedEmbedding.map_tprod _ (g := ofRealHom)).symm
+
+/-- The value of a Blaschke product at `i` is real. -/
+theorem upperHalfPlaneBlaschkeProduct_I_im (ha : ∀ i, 0 < (a i).im) :
+    (upperHalfPlaneBlaschkeProduct a I).im = 0 := by
+  rw [upperHalfPlaneBlaschkeProduct_I ha, ofReal_im]
+
+/-- The value of a Blaschke product at `i` is nonnegative. -/
+theorem upperHalfPlaneBlaschkeProduct_I_re_nonneg (ha : ∀ i, 0 < (a i).im) :
+    0 ≤ (upperHalfPlaneBlaschkeProduct a I).re := by
+  rw [upperHalfPlaneBlaschkeProduct_I ha, ofReal_re]
+  exact tprod_nonneg fun i ↦ by positivity
 
 /-- The closure of the conjugates of points of the closed upper half-plane does not meet the open
 upper half-plane. -/
@@ -408,19 +438,32 @@ theorem upperHalfPlaneBlaschkeProduct_eq_zero_iff
     eq_empty_iff_forall_notMem, not_exists]
   rfl
 
+/-- **The logarithmic derivative of a Blaschke product**: at each `z` off the closure of the poles
+that is not one of the zeros `aᵢ`, the series `∑ (1 / (z - aᵢ) - 1 / (z - conj aᵢ))` converges to
+`B'(z) / B(z)`. -/
+theorem hasSum_logDeriv_upperHalfPlaneBlaschkeProduct
+    (hz : z ∉ closure (range fun i ↦ conj (a i))) (hz' : ∀ i, a i ≠ z) :
+    HasSum (fun i ↦ (z - a i)⁻¹ - (z - conj (a i))⁻¹)
+      (logDeriv (upperHalfPlaneBlaschkeProduct a) z) := by
+  have hp (i : ι) : z ≠ conj (a i) := fun h ↦ hz (subset_closure ⟨i, h.symm⟩)
+  simp only [← fun i ↦ logDeriv_upperHalfPlaneBlaschkeFactor (ha i) (hz' i).symm (hp i)]
+  exact (hasProdLocallyUniformlyOn_upperHalfPlaneBlaschkeProduct ha hs).hasSum_logDeriv
+    isClosed_closure.isOpen_compl
+    (fun i ↦ by simpa using (differentiableOn_factor_sub_one i).add_const 1) hz
+    (fun i ↦ (upperHalfPlaneBlaschkeFactor_eq_zero_iff (ha i) (hp i)).not.2 (hz' i).symm)
+    ((upperHalfPlaneBlaschkeProduct_eq_zero_iff ha hs hz).not.2 (not_exists.2 hz'))
+
 /-- The logarithmic derivative of a Blaschke product at a real point off the closure of the poles
 is the sum of those of its factors. -/
 private theorem hasSum_logDeriv_blaschkeProduct_ofReal {x : ℝ}
     (hx : (x : ℂ) ∉ closure (range fun i ↦ conj (a i))) :
     HasSum (fun i ↦ ((2 * (a i).im / ‖(x : ℂ) - a i‖ ^ 2 : ℝ) : ℂ) * I)
       (logDeriv (upperHalfPlaneBlaschkeProduct a) x) := by
-  simp only [← fun i ↦ logDeriv_upperHalfPlaneBlaschkeFactor_ofReal (ha i) x]
-  refine (hasProdLocallyUniformlyOn_upperHalfPlaneBlaschkeProduct ha hs).hasSum_logDeriv
-    isClosed_closure.isOpen_compl
-    (fun i ↦ by simpa using (differentiableOn_factor_sub_one i).add_const 1) hx
-    (fun i ↦ norm_ne_zero_iff.1 ?_) (norm_ne_zero_iff.1 ?_)
-  · simp [ha i]
-  · simp [ha]
+  have hx' (i : ι) : a i ≠ x := fun h ↦ (ha i).ne' (by simp [h])
+  refine (hasSum_logDeriv_upperHalfPlaneBlaschkeProduct ha hs hx hx').congr_fun fun i ↦ ?_
+  rw [← logDeriv_upperHalfPlaneBlaschkeFactor_ofReal (ha i),
+    logDeriv_upperHalfPlaneBlaschkeFactor (ha i) (hx' i).symm
+      fun h ↦ hx (subset_closure ⟨i, h.symm⟩)]
 
 /-- **Convergence of the series for the logarithmic derivative of a Blaschke product**: at each
 real `x` off the closure of the poles, the series `∑ 2 Im aᵢ / |x - aᵢ|²` converges to the imaginary
