@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.Module.SpanRank
 public import Mathlib.RepresentationTheory.Coinvariants
-public import TauCeti.LinearAlgebra.FixedSubmodule
 public import TauCeti.RingTheory.Ideal.Cotangent.Representation
 public import TauCeti.RingTheory.Invariant.Coinvariant
 import TauCeti.Algebra.Module.SpanRank
@@ -192,7 +191,8 @@ theorem mem_ker_cotangentRepresentation_iff
     obtain ⟨x, rfl⟩ := Ideal.toCotangent_surjective _ v
     simp [hg]
 
-/-- For a faithful tame action, the cotangent representation is faithful. -/
+/-- For a faithful tame action on a Noetherian local ring that is trivial on the residue field, the
+cotangent representation is faithful. -/
 theorem ker_cotangentRepresentation_eq_bot [IsNoetherianRing A] [FaithfulSMul G A]
     (hG : IsUnit (Nat.card G : A))
     (h : ∀ (g : G) (a : A), residue A (g • a) = residue A a) :

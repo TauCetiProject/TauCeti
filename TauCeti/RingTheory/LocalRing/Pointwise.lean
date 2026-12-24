@@ -54,7 +54,7 @@ maximal ideal if and only if the element already lies in it. -/
 
 /-- An automorphism from a group acting on a local ring moves an element into the maximal ideal if
 and only if the element already lies in it. -/
-theorem smul_mem_maximalIdeal_iff (σ : G) {x : S} :
+@[simp] theorem smul_mem_maximalIdeal_iff (σ : G) {x : S} :
     σ • x ∈ maximalIdeal S ↔ x ∈ maximalIdeal S := by
   simpa only [pow_one] using smul_mem_maximalIdeal_pow_iff σ (n := 1)
 
