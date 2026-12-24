@@ -44,8 +44,8 @@ can be negative for a real path.
   `ℝ≥0∞`, if the jumps of `A` are at most `c` on an event `E` and vanish outside `E`, then
   `P(ε ≤ sup_{t ≤ T} X_t) ≤ (η P(Ω) + c P(E)) / ε + P(A_T ≥ η)`.
 * `TauCeti.measure_exists_le_le_add_div_of_dominated_of_continuous`: for real processes, with
-  domination of the positive parts, there is no jump term when `A` is continuous, vanishes at the
-  bottom time, and time is densely ordered:
+  domination of the positive parts, there is no jump term when `A` is continuous, is nonpositive
+  at the bottom time, and time is densely ordered:
   `P(∃ t ≤ T, X_t ≥ ε) ≤ η P(Ω) / ε + P(A_T ≥ η)`.
 * `TauCeti.measure_le_add_div_of_lintegral_stopIndicator_le`: if the expectations of `C_T` stopped
   at `ρ ⊓ σ k` are at most `B` along stopping times `σ k` tending to infinity, then
@@ -275,13 +275,13 @@ theorem measure_exists_le_le_add_div_of_dominated {X A : ι → Ω → ℝ}
 
 /-- **Lenglart's inequality for a continuous dominating process.** Suppose that time is densely
 ordered. Let `X` be an adapted process with right-continuous paths, dominated by an adapted process
-`A` with nondecreasing continuous paths and `A_⊥ = 0`, in the sense that `E[X_τ⁺] ≤ E[A_τ⁺]` for
+`A` with nondecreasing continuous paths and `A_⊥ ≤ 0`, in the sense that `E[X_τ⁺] ≤ E[A_τ⁺]` for
 every stopping time `τ ≤ T`. Then for `ε, η > 0`,
 `P(∃ t ≤ T, X_t ≥ ε) ≤ η P(Ω) / ε + P(A_T ≥ η)`. -/
 theorem measure_exists_le_le_add_div_of_dominated_of_continuous [DenselyOrdered ι]
     {X A : ι → Ω → ℝ} (hX : StronglyAdapted 𝓕 X) (hX_rc : ∀ ω, IsRightContinuous (X · ω))
     (hA : StronglyAdapted 𝓕 A) (hA_mono : ∀ ω, Monotone (A · ω))
-    (hA_cont : ∀ ω, Continuous (A · ω)) (hA_bot : ∀ᵐ ω ∂P, A ⊥ ω = 0) {T : ι}
+    (hA_cont : ∀ ω, Continuous (A · ω)) (hA_bot : ∀ᵐ ω ∂P, A ⊥ ω ≤ 0) {T : ι}
     (h_dom : ∀ τ : Ω → WithTop ι, IsStoppingTime 𝓕 τ → (∀ ω, τ ω ≤ T) →
       ∫⁻ ω, ENNReal.ofReal (stoppedValue X τ ω) ∂P ≤ ∫⁻ ω, ENNReal.ofReal (stoppedValue A τ ω) ∂P)
     {ε η : ℝ} (hε : 0 < ε) (hη : 0 < η) :
