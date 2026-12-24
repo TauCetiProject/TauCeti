@@ -1,0 +1,353 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.KnotTheory.PDCode.Kauffman
+public import TauCeti.KnotTheory.PDCode.Oriented.Component
+public import TauCeti.KnotTheory.PDCode.Planar
+
+/-!
+# Reflecting the plane of a PD-code
+
+A PD-code lists the four half-edges at each crossing counterclockwise. Reflecting the plane of the
+diagram in a line reverses this cyclic order while keeping which strand passes over, so it is
+recorded by reading every crossing clockwise: `TauCeti.PDCode.reflectPlane D` has in slot `k` of
+crossing `i` the half-edge in slot `-k` of `D`. The opposite-slot strands, and so the over-pair
+indicator, are unchanged.
+
+This is a different operation from `TauCeti.PDCode.mirror`, which keeps the plane and changes
+every crossing. Both negate every crossing sign of an oriented code, and for a classical diagram
+they give isotopic links: their composite turns the diagram over, a rotation by `π` about a line in
+the plane. For a code that is not planar, a virtual diagram, the two may differ, because a virtual
+knot cannot in general be turned over (Goussarov--Polyak--Viro, Section 1.5). A based oriented
+Gauss code records over/under data and signs but no plane, and its mirror
+`TauCeti.BasedOrientedGaussCode.mirror`, which keeps the over/under data and negates the signs,
+corresponds to this reflection rather than to the crossing change
+(`TauCeti.BasedOrientedGaussCode.toOrientedPDCode_mirror`).
+
+The reflection inverts the counterclockwise rotation of the slots, so it keeps the faces, the
+connected components of the underlying graph and planarity. It keeps the passage through each
+crossing to the opposite slot, and so the link components. It exchanges the two local smoothings
+at every crossing exactly as the crossing change does, so the Kauffman bracket, read with the unit
+inverted, and with the writhe the normalized bracket, agree with those of the mirror.
+
+## Main definitions
+
+* `TauCeti.PDCode.reflectPlane`: read every crossing of a PD-code clockwise.
+* `TauCeti.OrientedPDCode.reflectPlane`: the same for an oriented PD-code.
+* `TauCeti.OrientedPDCode.reflectPlaneComponentEquiv`: the labelled component bijection across the
+  reflection.
+
+## Main results
+
+* `TauCeti.PDCode.crossingRotation_reflectPlane`: the reflection inverts the crossing rotation.
+* `TauCeti.PDCode.faceCount_reflectPlane` and `TauCeti.PDCode.isPlanar_reflectPlane`: it keeps
+  the number of faces and planarity.
+* `TauCeti.PDCode.componentCount_reflectPlane`: it keeps the number of components.
+* `TauCeti.PDCode.kauffmanBracket_reflectPlane`: it inverts the unit of the Kauffman bracket.
+* `TauCeti.OrientedPDCode.crossingSign_reflectPlane` and
+  `TauCeti.OrientedPDCode.writhe_reflectPlane`: it negates every crossing sign and the writhe.
+* `TauCeti.OrientedPDCode.normalizedKauffmanBracket_reflectPlane`: its normalized bracket is that
+  of the mirror.
+
+## References
+
+* M. Mastin, *Links and Planar Diagram Codes*, Definitions 2-3 (the PD convention, reading each
+  crossing counterclockwise).
+* M. Goussarov, M. Polyak, O. Viro, *Finite type invariants of classical and virtual knots*,
+  Topology 39 (2000), 1045-1068, Section 1.5 (turning a classical diagram over reverses every
+  arrow of its Gauss diagram and keeps the signs; a virtual knot cannot be turned over).
+-/
+
+public section
+
+namespace TauCeti
+
+open Equiv Equiv.Perm
+
+namespace PDCode
+
+variable {n : ℕ}
+
+/-- Reflect the plane of a PD-code: read every crossing clockwise, so that slot `k` of crossing
+`i` holds the half-edge in slot `-k` of `D`. The opposite-slot strands and the over-pair indicators
+are unchanged, so the same strand passes over at every crossing. -/
+def reflectPlane (D : PDCode n) : PDCode n where
+  halfEdge := D.halfEdge * (crossingSlotEquiv n).permCongr (prodCongrRight fun _ ↦ Equiv.neg _)
+  edgePair := D.edgePair
+  crossinglessComponentCount := D.crossinglessComponentCount
+  overPair := D.overPair
+
+section ReflectPlane
+
+variable (D : PDCode n)
+
+/-- Slot `k` of a crossing of the reflected code is slot `-k` of the same crossing of `D`. -/
+@[simp] theorem reflectPlane_halfEdge_apply (i : Fin n) (slot : Fin 4) :
+    D.reflectPlane.halfEdge (crossingSlotEquiv n (i, slot)) =
+      D.halfEdge (crossingSlotEquiv n (i, -slot)) := by
+  simp [reflectPlane, Perm.mul_apply, Equiv.permCongr_apply]
+
+/-- The reflection keeps the arcs. -/
+@[simp] theorem reflectPlane_edgePair : D.reflectPlane.edgePair = D.edgePair := (rfl)
+
+/-- The reflection keeps the crossing-free circles. -/
+@[simp] theorem reflectPlane_crossinglessComponentCount :
+    D.reflectPlane.crossinglessComponentCount = D.crossinglessComponentCount := (rfl)
+
+/-- The reflection keeps the over-pair indicators. -/
+@[simp] theorem reflectPlane_overPair : D.reflectPlane.overPair = D.overPair := (rfl)
+
+/-- Reflecting the plane twice gives the original code. -/
+@[simp] theorem reflectPlane_reflectPlane : D.reflectPlane.reflectPlane = D := by
+  ext1
+  · ext x
+    obtain ⟨⟨i, slot⟩, rfl⟩ := (crossingSlotEquiv n).surjective x
+    simp
+  · rfl
+  · rfl
+  · rfl
+
+/-- Reflecting the plane is an involution on PD-codes. -/
+theorem reflectPlane_involutive : Function.Involutive (reflectPlane (n := n)) :=
+  reflectPlane_reflectPlane
+
+/-- Reflecting the plane commutes with changing every crossing. -/
+@[simp] theorem mirror_reflectPlane : D.reflectPlane.mirror = D.mirror.reflectPlane := by
+  ext1
+  · simp [reflectPlane]
+  · simp
+  · simp
+  · funext i
+    simp
+
+/-- The reflection inverts the counterclockwise rotation of the slots at every crossing. -/
+@[simp] theorem crossingRotation_reflectPlane :
+    D.reflectPlane.crossingRotation = D.crossingRotation⁻¹ := by
+  refine Equiv.ext fun h ↦ ?_
+  obtain ⟨x, rfl⟩ := D.reflectPlane.halfEdge.surjective h
+  obtain ⟨⟨i, slot⟩, rfl⟩ := (crossingSlotEquiv n).surjective x
+  rw [crossingRotation_crossing, crossing_apply, reflectPlane_halfEdge_apply,
+    reflectPlane_halfEdge_apply, eq_comm, Perm.inv_eq_iff_eq, crossingRotation_crossing,
+    crossing_apply, neg_add, neg_add_cancel_right]
+
+/-- The arc matching is its own inverse. -/
+private theorem edgePair_val_inv : D.edgePair.val⁻¹ = D.edgePair.val :=
+  inv_eq_of_mul_eq_one_right (Equiv.ext D.edgePair.apply_apply)
+
+/-- The reflection keeps the number of faces: its face traversal is conjugate to the inverse of
+that of `D`. -/
+@[simp] theorem faceCount_reflectPlane : D.reflectPlane.faceCount = D.faceCount := by
+  rw [faceCount_def, faceCount_def, facePerm_def, facePerm_def, crossingRotation_reflectPlane,
+    reflectPlane_edgePair, ← orbitCount_inv, mul_inv_rev, inv_inv, edgePair_val_inv,
+    orbitCount_mul_comm]
+
+/-- The reflection keeps the monodromy group of the underlying graph, and so its connected
+components. -/
+@[simp] theorem monodromyGroup_toPermutationTriple_reflectPlane :
+    D.reflectPlane.toPermutationTriple.monodromyGroup = D.toPermutationTriple.monodromyGroup := by
+  rw [← PermutationTriple.closure_inv_pair_eq_monodromyGroup (t := D.toPermutationTriple),
+    ← PermutationTriple.closure_pair_eq_monodromyGroup, toPermutationTriple_σ0,
+    toPermutationTriple_σ1, toPermutationTriple_σ0, toPermutationTriple_σ1,
+    crossingRotation_reflectPlane, reflectPlane_edgePair, edgePair_val_inv]
+
+/-- **The reflection keeps planarity.** -/
+@[simp] theorem isPlanar_reflectPlane : D.reflectPlane.IsPlanar ↔ D.IsPlanar := by
+  rw [isPlanar_iff_faceCount_eq, isPlanar_iff_faceCount_eq, faceCount_reflectPlane,
+    PermutationTriple.MonodromyOrbit, PermutationTriple.MonodromyOrbit,
+    monodromyGroup_toPermutationTriple_reflectPlane]
+
+/-- Reading a crossing clockwise commutes with passing to the opposite slot. -/
+theorem neg_oppositeCrossingSlot (slot : Fin 4) :
+    -oppositeCrossingSlot slot = oppositeCrossingSlot (-slot) := by
+  rw [oppositeCrossingSlot_apply, oppositeCrossingSlot_apply]
+  revert slot
+  decide
+
+/-- The reflection keeps the passage through each crossing to the opposite slot. -/
+@[simp] theorem crossingTurn_reflectPlane : D.reflectPlane.crossingTurn = D.crossingTurn := by
+  ext h
+  obtain ⟨x, rfl⟩ := D.reflectPlane.halfEdge.surjective h
+  obtain ⟨⟨i, slot⟩, rfl⟩ := (crossingSlotEquiv n).surjective x
+  rw [crossingTurn_crossing, crossing_apply, reflectPlane_halfEdge_apply,
+    reflectPlane_halfEdge_apply, crossingTurn_crossing, crossing_apply, neg_oppositeCrossingSlot]
+
+/-- The reflection keeps the component traversal. -/
+@[simp] theorem componentPerm_reflectPlane : D.reflectPlane.componentPerm = D.componentPerm := by
+  simp [componentPerm_def]
+
+/-- The reflection keeps the number of components. -/
+@[simp] theorem componentCount_reflectPlane :
+    D.reflectPlane.componentCount = D.componentCount := by
+  simp [componentCount_eq, crossingComponentCount_def]
+
+/-- Reading a crossing clockwise exchanges its two local smoothings. -/
+private theorem neg_slotSmoothing (c : Bool) (slot : Fin 4) :
+    -slotSmoothing c slot = slotSmoothing (!c) (-slot) := by
+  revert slot
+  cases c <;> simp only [Bool.not_false, Bool.not_true, slotSmoothing_true, slotSmoothing_false] <;>
+    decide
+
+/-- Smoothing the reflected code by a family of local smoothings is smoothing `D` by the family
+with the other local smoothing at every crossing. -/
+@[simp] theorem smoothingTurn_reflectPlane (b : Fin n → Bool) :
+    D.reflectPlane.smoothingTurn b = D.smoothingTurn fun i ↦ !(b i) := by
+  ext h
+  obtain ⟨x, rfl⟩ := D.reflectPlane.halfEdge.surjective h
+  obtain ⟨⟨i, slot⟩, rfl⟩ := (crossingSlotEquiv n).surjective x
+  rw [smoothingTurn_crossing, crossing_apply, reflectPlane_halfEdge_apply,
+    reflectPlane_halfEdge_apply, smoothingTurn_crossing, crossing_apply, neg_slotSmoothing]
+
+/-- The reflection exchanges the `A`- and `B`-smoothings, so it acts on states by negation, like
+the crossing change `TauCeti.PDCode.statePerm_mirror`. -/
+@[simp] theorem statePerm_reflectPlane (s : Fin n → Bool) :
+    D.reflectPlane.statePerm s = D.statePerm fun i ↦ !(s i) := by
+  have h : (fun i ↦ !D.reflectPlane.smoothingChoice s i) = D.smoothingChoice fun i ↦ !(s i) := by
+    funext i
+    cases hs : s i <;> simp [hs]
+  rw [statePerm_def, statePerm_def, smoothingTurn_reflectPlane, h, reflectPlane_edgePair]
+
+/-- Every state leaves as many circles in the reflected code as the negated state in `D`. -/
+@[simp] theorem stateLoopCount_reflectPlane (s : Fin n → Bool) :
+    D.reflectPlane.stateLoopCount s = D.stateLoopCount fun i ↦ !(s i) := by
+  simp [stateLoopCount_def]
+
+/-- **The reflection inverts the unit of the Kauffman bracket**, as the crossing change does
+(`TauCeti.PDCode.kauffmanBracket_mirror`). -/
+@[simp] theorem kauffmanBracket_reflectPlane {R : Type*} [CommRing R] (a : Rˣ) :
+    D.reflectPlane.kauffmanBracket a = D.kauffmanBracket a⁻¹ := by
+  rw [← kauffmanBracket_mirror, kauffmanBracket_def, kauffmanBracket_def]
+  simp
+
+end ReflectPlane
+
+end PDCode
+
+namespace OrientedPDCode
+
+variable {n : ℕ}
+
+/-- Reflect the plane of an oriented PD-code: read every crossing clockwise, keeping the
+orientation of every half-edge. -/
+def reflectPlane (D : OrientedPDCode n) : OrientedPDCode n where
+  toPDCode := D.toPDCode.reflectPlane
+  orientation := D.orientation
+  orientation_edgePair := D.orientation_edgePair
+  orientation_oppositeCrossingSlot i slot := by
+    simp only [PDCode.reflectPlane_halfEdge_apply, PDCode.neg_oppositeCrossingSlot]
+    exact D.orientation_oppositeCrossingSlot i (-slot)
+  crossinglessComponents := D.crossinglessComponents
+  card_crossinglessComponents := D.card_crossinglessComponents
+
+section ReflectPlane
+
+variable (D : OrientedPDCode n)
+
+/-- Forgetting orientation after the reflection gives the reflection of the underlying code. -/
+@[simp] theorem toPDCode_reflectPlane : D.reflectPlane.toPDCode = D.toPDCode.reflectPlane := (rfl)
+
+/-- The reflection keeps the orientation of every half-edge. -/
+@[simp] theorem reflectPlane_orientation : D.reflectPlane.orientation = D.orientation := (rfl)
+
+/-- The reflection keeps the oriented crossing-free circles. -/
+@[simp] theorem reflectPlane_crossinglessComponents :
+    D.reflectPlane.crossinglessComponents = D.crossinglessComponents := (rfl)
+
+/-- Reflecting the plane of an oriented code twice gives the original code. -/
+@[simp] theorem reflectPlane_reflectPlane : D.reflectPlane.reflectPlane = D := by
+  apply OrientedPDCode.ext <;> simp
+
+/-- Reflecting the plane is an involution on oriented PD-codes. -/
+theorem reflectPlane_involutive : Function.Involutive (reflectPlane (n := n)) :=
+  reflectPlane_reflectPlane
+
+/-- Reflecting the plane commutes with changing every crossing. -/
+@[simp] theorem mirror_reflectPlane : D.reflectPlane.mirror = D.mirror.reflectPlane := by
+  apply OrientedPDCode.ext <;> simp
+
+/-- Reflecting the plane commutes with reversing every component. -/
+@[simp] theorem reverse_reflectPlane : D.reflectPlane.reverse = D.reverse.reflectPlane := by
+  apply OrientedPDCode.ext
+  · simp
+  · funext x; simp
+  · simp
+
+/-- **The reflection negates every crossing sign.** It keeps the over-strand but reverses the
+cyclic order of the slots, so the orientation parity of slots `0` and `1` flips. -/
+@[simp] theorem crossingSign_reflectPlane (i : Fin n) :
+    D.reflectPlane.crossingSign i = -D.crossingSign i := by
+  have h := D.orientation_oppositeCrossingSlot i 1
+  have h₃ : PDCode.oppositeCrossingSlot 1 = -1 := by
+    rw [PDCode.oppositeCrossingSlot_apply]
+    decide
+  rw [h₃] at h
+  simp only [crossingSign_def, PDCode.crossing_apply, toPDCode_reflectPlane,
+    PDCode.reflectPlane_halfEdge_apply, PDCode.reflectPlane_overPair, reflectPlane_orientation,
+    neg_zero, h]
+  cases D.orientation (D.halfEdge (PDCode.crossingSlotEquiv n (i, 0))) <;>
+    cases D.orientation (D.halfEdge (PDCode.crossingSlotEquiv n (i, 1))) <;>
+    cases D.overPair i <;> simp
+
+/-- The reflection negates the writhe. -/
+@[simp] theorem writhe_reflectPlane : D.reflectPlane.writhe = -D.writhe := by
+  simp [writhe_def]
+
+/-- **The normalized Kauffman bracket of the reflected code is that of the mirror**: both negate
+the writhe and invert the unit of the bracket. -/
+@[simp] theorem normalizedKauffmanBracket_reflectPlane {R : Type*} [CommRing R] (a : Rˣ) :
+    D.reflectPlane.normalizedKauffmanBracket a = D.mirror.normalizedKauffmanBracket a := by
+  simp [normalizedKauffmanBracket_def]
+
+/-- Reflecting the plane preserves outgoing half-edges while keeping every half-edge label
+fixed. -/
+abbrev reflectPlaneOutgoingEquiv :
+    {h : Fin (4 * n) // D.orientation h = true} ≃
+      {h : Fin (4 * n) // D.reflectPlane.orientation h = true} :=
+  Equiv.subtypeEquivRight fun _ ↦ by simp
+
+/-- Reflecting the plane conjugates outgoing component traversal along the identity on half-edge
+labels. -/
+@[simp] theorem componentPermOutgoing_reflectPlane :
+    D.reflectPlane.componentPermOutgoing =
+      D.reflectPlaneOutgoingEquiv.permCongr D.componentPermOutgoing := by
+  ext h
+  simp
+
+noncomputable section
+
+/-- Reflecting the plane preserves every component's outgoing half-edge representatives and every
+crossing-free circle label. -/
+def reflectPlaneComponentEquiv : D.Component ≃ D.reflectPlane.Component :=
+  D.componentEquiv D.reflectPlane D.reflectPlaneOutgoingEquiv D.componentPermOutgoing_reflectPlane
+    (finCongr (by simp))
+
+/-- The reflection preserves the component represented by each outgoing half-edge. -/
+@[simp] theorem reflectPlaneComponentEquiv_componentOfOutgoing
+    (h : {h : Fin (4 * n) // D.orientation h = true}) :
+    D.reflectPlaneComponentEquiv (D.componentOfOutgoing h) =
+      D.reflectPlane.componentOfOutgoing (D.reflectPlaneOutgoingEquiv h) :=
+  D.componentEquiv_componentOfOutgoing _ _ _ _ h
+
+/-- The reflection preserves the component of every half-edge, incoming or outgoing. -/
+@[simp] theorem reflectPlaneComponentEquiv_inl_halfEdge (x : Fin (4 * n)) :
+    D.reflectPlaneComponentEquiv (.inl (D.crossingComponentOfHalfEdge x)) =
+      .inl (D.reflectPlane.crossingComponentOfHalfEdge x) :=
+  D.componentEquiv_inl_crossingComponentOfHalfEdge D.reflectPlane D.reflectPlaneOutgoingEquiv
+    D.componentPermOutgoing_reflectPlane (finCongr (by simp)) id (fun _ ↦ by simp)
+    (fun _ ↦ by simp) x
+
+/-- The reflection fixes every crossing-free component label. -/
+@[simp] theorem reflectPlaneComponentEquiv_inr (j : Fin D.crossinglessComponentCount) :
+    D.reflectPlaneComponentEquiv (.inr j) = .inr (Fin.cast (by simp) j) := by
+  simp [reflectPlaneComponentEquiv]
+
+end
+
+end ReflectPlane
+
+end OrientedPDCode
+
+end TauCeti

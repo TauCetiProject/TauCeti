@@ -71,6 +71,8 @@ is not proved here.
 * `TauCeti.OrientedPDCode.not_reidemeisterEquiv_rightHandedTrefoilPDCode_unknot` and
   `TauCeti.OrientedPDCode.not_reidemeisterEquiv_rightHandedTrefoilPDCode_mirror`: the right-handed
   trefoil is neither Reidemeister equivalent to the unknot nor to its mirror image.
+* `TauCeti.OrientedPDCode.not_reidemeisterEquiv_rightHandedTrefoilPDCode_reflectPlane`: nor to the
+  reflection of the plane of its diagram.
 
 ## References
 
@@ -307,6 +309,15 @@ its mirror image, since mirroring substitutes `t⁻¹` for `t` in its Jones poly
 `t + t³ - t⁴`. -/
 theorem not_reidemeisterEquiv_rightHandedTrefoilPDCode_mirror :
     ¬ ReidemeisterEquiv rightHandedTrefoilPDCode rightHandedTrefoilPDCode.mirror := by
+  intro h
+  have h2 := congrArg (fun f : ℤ[T;T⁻¹] ↦ f.coeff 2) h.jonesPolynomial_eq
+  simp at h2
+
+/-- **The right-handed trefoil is not equivalent to the reflection of its diagram in a line of
+the plane**: reflecting the plane, like the crossing change, substitutes `t⁻¹` for `t` in its
+Jones polynomial `t + t³ - t⁴`. -/
+theorem not_reidemeisterEquiv_rightHandedTrefoilPDCode_reflectPlane :
+    ¬ ReidemeisterEquiv rightHandedTrefoilPDCode rightHandedTrefoilPDCode.reflectPlane := by
   intro h
   have h2 := congrArg (fun f : ℤ[T;T⁻¹] ↦ f.coeff 2) h.jonesPolynomial_eq
   simp at h2
