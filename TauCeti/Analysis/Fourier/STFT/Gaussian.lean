@@ -11,6 +11,7 @@ public import Mathlib.Analysis.Fourier.LpSpace
 import TauCeti.Analysis.Fourier.ChangeOfVariables
 import TauCeti.Analysis.Fourier.Continuous
 import Mathlib.MeasureTheory.Integral.Prod
+import TauCeti.MeasureTheory.Function.Lp.Star
 
 /-!
 # The unit Gaussian window
@@ -56,6 +57,17 @@ variable {E}
 theorem unitGaussian_apply (t : E) :
     unitGaussian E t = ((2 ^ ((finrank ℝ E : ℝ) / 4) * Real.exp (-π * ‖t‖ ^ 2) : ℝ) : ℂ) := by
   simp [unitGaussian, Complex.ofReal_exp]
+
+/-- The Gaussian is real-valued, hence fixed by complex conjugation in every `Lᵖ`. -/
+@[simp] theorem star_toLp_unitGaussian [MeasurableSpace E] [OpensMeasurableSpace E]
+    {μ : Measure E} [μ.HasTemperateGrowth] {p : ENNReal} :
+    star ((unitGaussian E).toLp p μ) = (unitGaussian E).toLp p μ := by
+  by_cases hp : p = 0
+  · subst p
+    rw [SchwartzMap.toLp_zero, star_zero]
+  refine Lp.star_eq_self_of_ae_eq_ofReal
+    (u := fun t ↦ 2 ^ ((finrank ℝ E : ℝ) / 4) * Real.exp (-π * ‖t‖ ^ 2)) ?_
+  exact ((unitGaussian E).coeFn_toLp hp μ).trans (.of_forall unitGaussian_apply)
 
 end Definition
 

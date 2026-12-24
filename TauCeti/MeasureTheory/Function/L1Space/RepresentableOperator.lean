@@ -87,6 +87,14 @@ theorem representableOperatorMap_apply (g : Lp X ∞ μ) (φ : Lp 𝕜 1 μ) :
     representableOperatorMap 𝕜 g φ = ∫ s, φ s • g s ∂μ := by
   simp [representableOperatorMap, ContinuousLinearMap.lpPairing_eq_integral]
 
+/-- Evaluate the operator on an essentially bounded density given as a function. -/
+theorem representableOperatorMap_toLp {g : S → X} (hg : MemLp g ∞ μ) (φ : Lp 𝕜 1 μ) :
+    representableOperatorMap 𝕜 (hg.toLp g) φ = ∫ s, φ s • g s ∂μ := by
+  rw [representableOperatorMap_apply]
+  refine integral_congr_ae ?_
+  filter_upwards [hg.coeFn_toLp] with s hs
+  rw [hs]
+
 /-- The operator represented by `g` sends the indicator `c 𝟙_A` to `c • ∫_A g`. -/
 @[simp]
 theorem representableOperatorMap_indicatorConstLp (g : Lp X ∞ μ) {A : Set S}
