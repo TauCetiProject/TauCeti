@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Complex.Circle
 public import Mathlib.NumberTheory.NumberField.CMField
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Relative
+import TauCeti.Analysis.Complex.Circle.BigOperators
 import TauCeti.Analysis.SpecialFunctions.Complex.Exp.ZpowInjective
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.Norm
 
@@ -139,6 +140,13 @@ theorem normOneWeightCharacter_apply (e : InfinitePlace E → ℤ) (x : U) :
     _ = ev (∏ w, normOneCircleCoord w ^ e w) := (rfl)
     _ = ∏ w, ev (normOneCircleCoord w ^ e w) := map_prod ev _ _
     _ = _ := Finset.prod_congr rfl fun w _ ↦ map_zpow ev _ _
+
+/-- The complex value of the weight character is the product of the coordinates read through the
+default embeddings `w.embedding`, raised to the powers `e w`. -/
+theorem coe_normOneWeightCharacter_apply_eq_prod (e : InfinitePlace E → ℤ) (x : U) :
+    (normOneWeightCharacter e x : ℂ) =
+      ∏ w, extensionEmbedding w (w.ideleInfiniteCoord x.val : w.Completion) ^ e w := by
+  simp only [normOneWeightCharacter_apply, Circle.coe_prod, Circle.coe_zpow, coe_normOneCircleCoord]
 
 /-- Adding two weights multiplies their archimedean characters. -/
 @[simp] theorem normOneWeightCharacter_add (e f : InfinitePlace E → ℤ) :

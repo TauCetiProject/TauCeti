@@ -7,7 +7,6 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMType.InfinitePlace
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Archimedean
-import TauCeti.Analysis.Complex.Circle.BigOperators
 
 /-!
 # Weights on norm-one ideles relative to a CM type
@@ -96,16 +95,6 @@ theorem coe_normOneWeightCharacter_apply (Φ : CMType E) (e : InfinitePlace E �
         simp only [weightToDefault_apply, Φ.completionEmbedding_def, ite_eq_right hw,
           RingHom.comp_apply, Circle.coe_zpow, ← inv_zpow']
         exact congrArg (· ^ e w) hcoord
-
-/-- The complex value of the weight character is the product of the coordinates read through the
-default embeddings `w.embedding`, raised to the powers `Φ.weightToDefault e`. -/
-theorem coe_normOneWeightCharacter_apply_eq_prod_weightToDefault (Φ : CMType E)
-    (e : InfinitePlace E → ℤ) (x : U) :
-    (Φ.normOneWeightCharacter e x : ℂ) =
-      ∏ w, extensionEmbedding w (w.ideleInfiniteCoord x.val : w.Completion) ^
-        Φ.weightToDefault e w := by
-  simp only [normOneWeightCharacter_def, GlobalNumberFields.normOneWeightCharacter_apply,
-    Circle.coe_prod, Circle.coe_zpow, coe_normOneCircleCoord]
 
 /-- The weight character is trivial on a norm-one idele with trivial infinite coordinates. -/
 theorem normOneWeightCharacter_apply_of_ideleInfiniteCoord_eq_one (Φ : CMType E)

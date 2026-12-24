@@ -182,6 +182,6 @@ theorem coe_circleNormOneAutomorphicCharacter_apply_of_toFiniteIdele_eq_one {Φ 
       ∏ w, InfinitePlace.Completion.extensionEmbedding w
         (w.ideleInfiniteCoord x.val : w.Completion) ^ Φ.weightToDefault e w := by
   rw [coe_circleNormOneAutomorphicCharacter_apply, hw x hx,
-    coe_normOneWeightCharacter_apply_eq_prod_weightToDefault]
+    normOneWeightCharacter_def, GlobalNumberFields.coe_normOneWeightCharacter_apply_eq_prod]
 
 end TauCeti.CMType
