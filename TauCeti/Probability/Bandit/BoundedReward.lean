@@ -8,6 +8,9 @@ module
 public import TauCeti.Probability.Bandit.PrefixSum
 public import Mathlib.Probability.Distributions.Bernoulli
 
+import TauCeti.Probability.Distributions.Bernoulli.Basic
+import TauCeti.Probability.Moments.SubGaussian.Basic
+
 /-!
 # Bandits with bounded rewards
 
@@ -22,10 +25,12 @@ families of bounded bandits.
 * The Bernoulli bandit `TauCeti.Bandit.bernoulliBandit p` draws the reward of the arm `a` from
   the Bernoulli law on `{0, 1}` with mean `p a`. It is `1 / 4`-sub-Gaussian.
 
-For an arm with rewards in `[l, u]`, the uniform confidence bounds of
-`TauCeti.Bandit.measureReal_exists_empMean_add_sqrt_lt_le` become Hoeffding's confidence bounds:
-up to time `n`, the empirical mean misses the mean by more than `√((u - l) ^ 2 L / (2 N))`, where
-`N` is the pull count, with probability at most `n * exp (-L)`.
+For an arm with rewards in `[l, u]`, the uniform confidence bounds
+`TauCeti.Bandit.measureReal_exists_empMean_add_sqrt_lt_le` and
+`TauCeti.Bandit.measureReal_exists_lt_empMean_sub_sqrt_le` become Hoeffding's one-sided
+confidence bounds: the probability that at some time up to `n` the empirical mean of the played
+arm falls below the mean by more than `√((u - l) ^ 2 L / (2 N))`, where `N` is the pull count, is
+at most `n * exp (-L)`, and likewise for exceeding the mean by more than that radius.
 
 ## Main definitions
 
@@ -35,6 +40,8 @@ up to time `n`, the empirical mean misses the mean by more than `√((u - l) ^ 2
 
 * `TauCeti.Bandit.hasSubgaussianMGF_sub_mean_of_ae_mem_Icc`: rewards in `[l, u]` give a
   `((u - l) / 2) ^ 2`-sub-Gaussian centred law.
+* `TauCeti.Bandit.hasSubgaussianMGF_sub_mean_of_ae_mem_Icc_zero_one`: rewards in `[0, 1]` give a
+  `1 / 4`-sub-Gaussian centred law.
 * `TauCeti.Bandit.hasSubgaussianMGF_sub_mean_zero_iff`: the centred law of an arm is
   `0`-sub-Gaussian if and only if the arm is the Dirac law at its mean.
 * `TauCeti.Bandit.measureReal_exists_empMean_add_sqrt_lt_le_of_ae_mem_Icc`,
@@ -75,25 +82,31 @@ theorem hasSubgaussianMGF_sub_mean_of_ae_mem_Icc
   rw [mean_def]
   exact hasSubgaussianMGF_of_mem_Icc (X := fun x ↦ x) aemeasurable_id h
 
+/-- **Hoeffding's lemma for an arm with rewards in `[0, 1]`.** If the rewards of the arm `a` lie
+almost surely in `[0, 1]`, then its centred reward law has the variance proxy `1 / 4`. -/
+theorem hasSubgaussianMGF_sub_mean_of_ae_mem_Icc_zero_one
+    (h : ∀ᵐ x ∂(ν a : Measure ℝ), x ∈ Set.Icc (0 : ℝ) 1) :
+    HasSubgaussianMGF (fun x ↦ x - mean ν a) (1 / 4) (ν a : Measure ℝ) := by
+  convert hasSubgaussianMGF_sub_mean_of_ae_mem_Icc h using 1
+  ext
+  norm_num
+
+/-- An arm whose reward law is a Dirac law has a `0`-sub-Gaussian centred law. -/
+theorem hasSubgaussianMGF_sub_mean_of_eq_dirac {r : ℝ}
+    (h : (ν a : Measure ℝ) = Measure.dirac r) :
+    HasSubgaussianMGF (fun x ↦ x - mean ν a) 0 (ν a : Measure ℝ) :=
+  hasSubgaussianMGF_zero_proxy_iff.2 ⟨by simp [h, mean_def], by simp⟩
+
 /-- The centred reward law of the arm `a` is `0`-sub-Gaussian exactly when the arm is
 deterministic, with reward law the Dirac law at its mean. -/
 theorem hasSubgaussianMGF_sub_mean_zero_iff :
     HasSubgaussianMGF (fun x ↦ x - mean ν a) 0 (ν a : Measure ℝ) ↔
       (ν a : Measure ℝ) = Measure.dirac (mean ν a) := by
-  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · have hX : (fun x ↦ x) =ᵐ[(ν a : Measure ℝ)] fun _ ↦ mean ν a := by
-      filter_upwards [h.ae_eq_zero_of_hasSubgaussianMGF_zero] with x hx
-      simpa [sub_eq_zero] using hx
-    simpa using (hasLaw_dirac_of_ae_eq hX).map_eq
-  · simpa using hasSubgaussianMGF_sub_mean_of_ae_mem_Icc (ν := ν) (a := a)
-      (l := mean ν a) (u := mean ν a) (by simp [h])
-
-/-- An arm whose reward law is a Dirac law has a `0`-sub-Gaussian centred law. -/
-theorem hasSubgaussianMGF_sub_mean_of_eq_dirac {r : ℝ}
-    (h : (ν a : Measure ℝ) = Measure.dirac r) :
-    HasSubgaussianMGF (fun x ↦ x - mean ν a) 0 (ν a : Measure ℝ) := by
-  simpa using hasSubgaussianMGF_sub_mean_of_ae_mem_Icc (ν := ν) (a := a) (l := r) (u := r)
-    (by simp [h])
+  refine ⟨fun h ↦ ?_, hasSubgaussianMGF_sub_mean_of_eq_dirac⟩
+  have hX : (fun x ↦ x) =ᵐ[(ν a : Measure ℝ)] fun _ ↦ mean ν a := by
+    filter_upwards [(hasSubgaussianMGF_zero_proxy_iff.1 h).1] with x hx
+    exact sub_eq_zero.1 hx
+  simpa using (hasLaw_dirac_of_ae_eq hX).map_eq
 
 -- The variance proxy of Hoeffding's lemma turns the radius `√(2 c L / N)` of the uniform
 -- confidence bounds into `√((u - l) ^ 2 L / (2 N))`.
@@ -166,8 +179,7 @@ theorem integrable_bernoulliBandit :
 /-- The mean reward of the arm `a` of the Bernoulli bandit with mean vector `p` is `p a`. -/
 @[simp]
 theorem mean_bernoulliBandit : mean (bernoulliBandit p) a = p a := by
-  rw [mean_def, bernoulliBandit_apply, integral_bernoulliMeasure]
-  simp
+  rw [mean_def, bernoulliBandit_apply, Probability.integral_id_bernoulliMeasure]
 
 /-- The gap of the arm `a` of the Bernoulli bandit with mean vector `p` is
 `max_b p b - p a`. -/
@@ -181,10 +193,8 @@ theorem gap_bernoulliBandit [Fintype ι] [Nonempty ι] :
 `1 / 4`-sub-Gaussian moment-generating function. -/
 theorem hasSubgaussianMGF_bernoulliBandit :
     HasSubgaussianMGF (fun x ↦ x - mean (bernoulliBandit p) a) (1 / 4)
-      (bernoulliBandit p a : Measure ℝ) := by
-  convert hasSubgaussianMGF_sub_mean_of_ae_mem_Icc (ae_mem_Icc_bernoulliBandit p a) using 1
-  ext
-  norm_num
+      (bernoulliBandit p a : Measure ℝ) :=
+  hasSubgaussianMGF_sub_mean_of_ae_mem_Icc_zero_one (ae_mem_Icc_bernoulliBandit p a)
 
 end Bernoulli
 
