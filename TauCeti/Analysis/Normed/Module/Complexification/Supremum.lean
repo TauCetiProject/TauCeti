@@ -42,20 +42,13 @@ theorem norm_le_iff_of_norm_le_iff {ι : Type*} (φ : ι → Module.Dual ℝ X)
   refine ⟨fun hz t ↦ ?_, fun h ↦ norm_le_iff.2 fun w ↦ (hφ _ r hr).2 fun t ↦ ?_⟩
   · -- Rotate `c = φ t z.re + i φ t z.im` onto the positive real axis.
     set c : ℂ := ⟨φ t z.re, φ t z.im⟩
-    rcases eq_or_ne c 0 with hc | hc
-    · rw [hc, norm_zero]
-      exact hr
-    let w : Circle := ⟨(starRingEnd ℂ) c / ‖c‖, by
-      simp [Submonoid.unitSphere, hc]⟩
-    have hwc : ((w : ℂ) * c).re = ‖c‖ := by
-      have h : (w : ℂ) * c = ‖c‖ := by
-        simp only [w, div_mul_eq_mul_div, Complex.conj_mul', pow_two]
-        field_simp [norm_ne_zero_iff.2 hc]
-      rw [h, Complex.ofReal_re]
-    calc ‖c‖ = φ t ((w : ℂ) • z).re := by rw [apply_smul_re, hwc]
-      _ ≤ |φ t ((w : ℂ) • z).re| := le_abs_self _
-      _ ≤ ‖((w : ℂ) • z).re‖ := (hφ _ _ (norm_nonneg _)).1 le_rfl t
-      _ ≤ r := (norm_circle_smul_re_le w z).trans hz
+    obtain ⟨w, hw, hwc⟩ := Complex.exists_norm_eq_mul_self c
+    calc ‖c‖ = φ t (w • z).re := by rw [apply_smul_re, ← hwc, Complex.ofReal_re]
+      _ ≤ |φ t (w • z).re| := le_abs_self _
+      _ ≤ ‖(w • z).re‖ := (hφ _ _ (norm_nonneg _)).1 le_rfl t
+      _ ≤ ‖w‖ * ‖z‖ := norm_smul_re_le w z
+      _ = ‖z‖ := by rw [hw, one_mul]
+      _ ≤ r := hz
   · rw [apply_smul_re]
     calc |((w : ℂ) * ⟨φ t z.re, φ t z.im⟩).re| ≤ ‖(w : ℂ) * ⟨φ t z.re, φ t z.im⟩‖ :=
           Complex.abs_re_le_norm _
