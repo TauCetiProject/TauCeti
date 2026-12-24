@@ -163,6 +163,20 @@ theorem resolutionSplitMap_comp_resolutionMergeMap_comm
   · congr 1
     exact D.resolvedCircle_funext (by simp [e]) (by simp) (by simp [e]) (by simp)
 
+/-- On a face whose initial merges join the same two circles, a terminal split on one
+route suffices to compare both unsigned merge–split composites. -/
+theorem resolutionSplitMap_comp_resolutionMergeMap_comm_of_apex_pair_eq
+    (hs : #(D.circlesAt s c) = 2) (hpair : D.circlesAt s c = D.circlesAt s c')
+    (hu : #(D.circlesAt u c') = 2) :
+    ∃ (hs' : #(D.circlesAt s c') = 2) (hu' : #(D.circlesAt u c) = 2),
+      D.resolutionSplitMap ht₁u hc₁' hu R ∘ₗ (D.resolutionMergeMap hst₁ hc₁ hs R).toLinearMap =
+        D.resolutionSplitMap ht₂u hc₂' hu' R ∘ₗ
+          (D.resolutionMergeMap hst₂ hc₂ hs' R).toLinearMap := by
+  have h := (D.card_circlesAt_target_eq_of_apex_pair_eq hst₁ hc₁ hst₂ hc₂ ht₁u ht₂u hs hpair).2.2
+  exact ⟨hpair ▸ hs, h.symm.trans hu, D.resolutionSplitMap_comp_resolutionMergeMap_comm
+    hst₁ hc₁ ht₁u hc₁' hst₂ hc₂ ht₂u hc₂' R hs hu (hpair ▸ hs) (h.symm.trans hu)⟩
+
+
 /-- **Splitting and then merging along both routes.** If both routes around a face split and then
 merge, the two composites agree: after identifying the circles of `s` with those of `u`, both
 multiply by `2X` on the circle of `u` through `c` and `c'`. This is the face of two interleaved
