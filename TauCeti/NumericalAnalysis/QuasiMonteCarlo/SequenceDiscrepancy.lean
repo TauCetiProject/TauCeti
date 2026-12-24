@@ -8,15 +8,15 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import TauCeti.NumericalAnalysis.QuasiMonteCarlo.Discrepancy
 public import TauCeti.NumericalAnalysis.QuasiMonteCarlo.Nets
-import TauCeti.Algebra.BigOperators.Finset.Range
+import TauCeti.Algebra.Order.BigOperators.Sum.BlockBounds
+import TauCeti.Analysis.SpecialFunctions.Log.Base
 import TauCeti.NumericalAnalysis.QuasiMonteCarlo.NetDiscrepancy
 
 /-!
 # The star discrepancy of `(t, s)`-sequences
 
-The first `n` points of a `(t, s)`-sequence in base `b` have star discrepancy
-`O((log n)^s / n)`. More precisely, if `n < b ^ M`, that is, if `n` has at most `M` digits in base
-`b`, then
+The first `n` points of a `(t, s)`-sequence in base `b ≥ 2` have star discrepancy
+`O((log n)^s / n)`. More precisely, if `0 < n < b ^ M`, then
 
   `D*(x₀, …, x_{n-1}) ≤ (b - 1) b^{t+s} M^s / n`.
 
@@ -47,55 +47,6 @@ open Finset TauCeti.NumericalAnalysis
 namespace TauCeti
 
 variable {b t s n : ℕ}
-
-/-- A sum over `q` consecutive blocks of length `B` and a remainder of length `r` is bounded by
-`q` times a common bound for the blocks plus the modulus of the remainder. -/
-private theorem abs_sum_range_mul_add_le {f : ℕ → ℝ} {β : ℝ} {A B q : ℕ} (r : ℕ)
-    (h : ∀ j < q, |∑ i ∈ range B, f (A + j * B + i)| ≤ β) :
-    |∑ i ∈ range (q * B + r), f (A + i)| ≤ q * β + |∑ i ∈ range r, f (A + q * B + i)| := by
-  rw [sum_range_add, mul_comm q B, sum_range_mul_eq_sum_sum]
-  simp only [← add_assoc, mul_comm B]
-  refine (abs_add_le _ _).trans (add_le_add_left ((abs_sum_le_sum_abs _ _).trans ?_) _)
-  simpa using sum_le_card_nsmul _ _ β fun j hj ↦ h j (mem_range.1 hj)
-
-/-- **Splitting along the digits.** If the sums of `f` over the blocks `ℓ b^m ≤ i < (ℓ + 1) b^m`
-are bounded by `β m`, then the sum over the first `n < b^M` indices of such a block for `m = M` is
-bounded by `(b - 1) ∑_{m < M} β m`. -/
-private theorem abs_sum_range_le_of_blocks {f : ℕ → ℝ} {β : ℕ → ℝ} (hβ : ∀ m, 0 ≤ β m)
-    (h : ∀ m ℓ, |∑ i ∈ range (b ^ m), f (ℓ * b ^ m + i)| ≤ β m) (M : ℕ) :
-    ∀ ℓ n, n < b ^ M →
-      |∑ i ∈ range n, f (ℓ * b ^ M + i)| ≤ ((b - 1 : ℕ) : ℝ) * ∑ m ∈ range M, β m := by
-  induction M with
-  | zero =>
-    intro ℓ n hn
-    simp [show n = 0 by simpa using hn]
-  | succ M ih =>
-    intro ℓ n hn
-    have hpos : 0 < b ^ M := Nat.pos_of_ne_zero fun h0 ↦ by simp [pow_succ, h0] at hn
-    have hq : n / b ^ M ≤ b - 1 :=
-      Nat.le_sub_one_of_lt ((Nat.div_lt_iff_lt_mul hpos).2 (by rwa [pow_succ'] at hn))
-    have hstart (j : ℕ) : ℓ * b ^ (M + 1) + j * b ^ M = (ℓ * b + j) * b ^ M := by ring
-    have hsplit := abs_sum_range_mul_add_le (f := f) (β := β M) (A := ℓ * b ^ (M + 1))
-      (B := b ^ M) (q := n / b ^ M) (n % b ^ M) fun j _ ↦ by rw [hstart]; exact h M _
-    rw [Nat.div_add_mod', hstart] at hsplit
-    have hrest := ih (ℓ * b + n / b ^ M) (n % b ^ M) (Nat.mod_lt _ hpos)
-    have hq' : ((n / b ^ M : ℕ) : ℝ) * β M ≤ ((b - 1 : ℕ) : ℝ) * β M := by
-      gcongr
-      exact hβ M
-    rw [sum_range_succ, mul_add]
-    linarith
-
-open Classical in
-/-- `n` times the local discrepancy is the sum over the points of the indicator of the box minus
-its volume. -/
-private theorem natCast_mul_localDiscrepancy (P : Fin n → Fin s → ℝ) (y : Fin s → ℝ) :
-    n * localDiscrepancy P y = ∑ i, ((if P i ∈ Set.Icc 0 y then 1 else 0) - ∏ j, y j) := by
-  rcases Nat.eq_zero_or_pos n with rfl | hn
-  · simp
-  · have hn' : (n : ℝ) ≠ 0 := by positivity
-    rw [localDiscrepancy_eq_card_div_sub_prod, mul_sub, mul_div_cancel₀ _ hn', sum_sub_distrib,
-      sum_boole]
-    simp
 
 /-- A block of `b ^ m` points of a `(t, s)`-sequence starting at a multiple of `b ^ m` has local
 discrepancy at most `(m + 1)^{s-1} b^{t+s} / b ^ m`. -/
@@ -135,19 +86,19 @@ private theorem IsTSSequence.abs_mul_localDiscrepancy_le {x : ℕ → Fin s → 
       ∑ i ∈ range N, f (A + i) := by
     rw [natCast_mul_localDiscrepancy, ← Fin.sum_univ_eq_sum_range fun i ↦ f (A + i)]
   have h := abs_sum_range_le_of_blocks (b := b) (f := f)
-    (β := fun m ↦ ((m : ℝ) + 1) ^ (s - 1) * b ^ (t + s)) (fun m ↦ by positivity)
+    (β := fun m ↦ ((m : ℝ) + 1) ^ (s - 1) * b ^ (t + s))
     (fun m ℓ ↦ by rw [← hf]; exact hx.abs_mul_localDiscrepancy_block_le hb hy m ℓ) M 0 n hM
   rw [← hf] at h
-  simp only [zero_mul, zero_add] at h
+  simp only [zero_mul, zero_add, nsmul_eq_mul] at h
   refine h.trans ?_
   gcongr
   calc
-    _ ≤ ∑ _m ∈ range M, (M : ℝ) ^ (s - 1) * b ^ (t + s) := by
-      refine sum_le_sum fun m hm ↦ ?_
+    _ ≤ (range M).card • ((M : ℝ) ^ (s - 1) * b ^ (t + s)) := by
+      refine sum_le_card_nsmul _ _ _ fun m hm ↦ ?_
       gcongr
       exact_mod_cast mem_range.1 hm
     _ = b ^ (t + s) * M ^ s := by
-      rw [sum_const, card_range, nsmul_eq_mul, ← mul_assoc, mul_pow_sub_one hs, mul_comm]
+      rw [card_range, nsmul_eq_mul, ← mul_assoc, mul_pow_sub_one hs, mul_comm]
 
 /-- **Discrepancy of `(t, s)`-sequences, explicit form.** If `0 < n < b ^ M`, the first `n` points
 of a `(t, s)`-sequence in base `b` have star discrepancy at most `(b - 1) b^{t+s} M^s / n`. -/
@@ -193,11 +144,7 @@ theorem starDiscrepancy_tsSequence_le {b : ℕ} (hb : 2 ≤ b) (t s : ℕ) :
   have hlogn : Real.log 2 ≤ Real.log n := Real.log_le_log two_pos hn'
   -- `n` has at most `log n / log 2 + 1 ≤ 2 log n / log 2` digits.
   have hdigits : ((Nat.log b n + 1 : ℕ) : ℝ) ≤ 2 / Real.log 2 * Real.log n := by
-    have h1 : (Nat.log b n : ℝ) * Real.log 2 ≤ Real.log n := by
-      rw [← Real.log_pow]
-      refine Real.log_le_log (by positivity) ?_
-      calc (2 : ℝ) ^ Nat.log b n ≤ (b : ℝ) ^ Nat.log b n := by gcongr
-        _ ≤ n := by exact_mod_cast Nat.pow_log_le_self b (by omega)
+    have h1 := (le_div_iff₀ hlog2).mp (Real.natLog_le_log_div_log one_lt_two hb' n)
     rw [div_mul_eq_mul_div, le_div_iff₀ hlog2]
     push_cast
     linarith
