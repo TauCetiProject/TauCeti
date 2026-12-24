@@ -20,10 +20,6 @@ everywhere finite. A measurable family of measures whose total masses are almost
 agrees almost everywhere with a kernel of finite measures
 (`TauCeti.ProbabilityTheory.Kernel.exists_isFiniteMeasure_ae_eq`). This allows the parametric
 integration API to apply to random finite measures without artificial deterministic bounds.
-
-An s-finite kernel in turn has, fibre by fibre, the same null sets as a finite kernel
-(`ProbabilityTheory.Kernel.exists_isFiniteKernel_forall_absolutelyContinuous`), so a
-reference kernel may be taken finite whenever only its null sets matter.
 -/
 
 public section
@@ -92,32 +88,6 @@ theorem isSFiniteKernel_of_iUnion_eq_univ (κ : Kernel α β) {s : ℕ → Set �
     exact isSFiniteKernel_of_isFiniteMeasure _
   rw [h_sum]
   infer_instance
-
-/-- Every s-finite kernel has, fibre by fibre, the same null sets as a finite kernel: rescale
-its finite pieces so that their mass bounds are summable. This is the kernel counterpart of
-`MeasureTheory.Measure.toFinite`. -/
-theorem exists_isFiniteKernel_forall_absolutelyContinuous (κ : Kernel α β) [IsSFiniteKernel κ] :
-    ∃ η : Kernel α β, IsFiniteKernel η ∧ ∀ a, κ a ≪ η a ∧ η a ≪ κ a := by
-  obtain ⟨c, hc0, hc⟩ := ENNReal.exists_pos_tsum_mul_lt_of_countable one_ne_zero
-    (fun n ↦ (κ.seq n).bound) fun n ↦ (κ.seq n).bound_ne_top
-  let η := Kernel.sum fun n ↦ (κ.seq n).withDensity fun _ _ ↦ (c n : ℝ≥0∞)
-  have hη (a : α) {s : Set β} (hs : MeasurableSet s) : η a s = ∑' n, c n * κ.seq n a s := by
-    rw [Kernel.sum_apply' _ _ hs]
-    refine tsum_congr fun n ↦ ?_
-    rw [Kernel.withDensity_apply' _ (by fun_prop), MeasureTheory.setLIntegral_const]
-  refine ⟨η, ⟨⟨1, ENNReal.one_lt_top, fun a ↦ ?_⟩⟩, fun a ↦ ⟨.mk fun s hs h ↦ ?_,
-    .mk fun s hs h ↦ ?_⟩⟩
-  · rw [hη a .univ]
-    refine (tsum_le_tsum fun n ↦ ?_).trans hc.le
-    rw [mul_comm]
-    gcongr
-    exact (κ.seq n).measure_le_bound a _
-  · rw [hη a hs, tsum_eq_zero_iff] at h
-    rw [← κ.measure_sum_seq a, Measure.sum_apply _ hs, tsum_eq_zero_iff]
-    exact fun n ↦ (mul_eq_zero.mp (h n)).resolve_left (by simpa using (hc0 n).ne')
-  · rw [← κ.measure_sum_seq a, Measure.sum_apply _ hs, tsum_eq_zero_iff] at h
-    rw [hη a hs, tsum_eq_zero_iff]
-    exact fun n ↦ by rw [h n, mul_zero]
 
 end ProbabilityTheory.Kernel
 

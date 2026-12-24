@@ -12,8 +12,9 @@ public import Mathlib.Probability.Kernel.RadonNikodym
 
 import Mathlib.Probability.Kernel.Composition.AbsolutelyContinuous
 import Mathlib.Probability.Kernel.Composition.RadonNikodym
+import Mathlib.Probability.Kernel.Composition.WithDensity
 import TauCeti.InformationTheory.KullbackLeibler.Basic
-import TauCeti.Probability.Kernel.Disintegration.WithDensity
+import TauCeti.InformationTheory.KullbackLeibler.Projection
 import TauCeti.Probability.Kernel.Composition.MeasureCompProd
 
 /-!
@@ -45,7 +46,9 @@ paths, or of triples, to one over their endpoint couplings.
 
 Against a reference measure `μ ⊗ₘ η` with `η` a Markov kernel, the chain rule needs no hypothesis on
 the measurable spaces: the relative entropy of a finite measure `ρ` on `α × β` is that of its first
-marginal against `μ` plus its relative entropy against `ρ.fst ⊗ₘ η`. When `β` is countably generated
+marginal against `μ` plus its relative entropy against `ρ.fst ⊗ₘ η`. This is the Pythagorean
+identity for the relative-entropy projection of `μ ⊗ₘ η` onto the measures with first marginal
+`ρ.fst`, which is `ρ.fst ⊗ₘ η` when `ρ.fst ≪ μ`. When `β` is countably generated
 (or `α` is countable) and `ρ = ρ.fst ⊗ₘ κ` for a finite kernel `κ`, the second term is the average
 `∫⁻ a, klDiv (κ a) (η a) ∂ρ.fst` by `TauCeti.klDiv_compProd_right`; in general it is left as a
 relative entropy on the product. For a constant kernel the reference measure is a product
@@ -146,24 +149,20 @@ variable {α β : Type*} {mα : MeasurableSpace α} {mβ : MeasurableSpace β} {
 /-- **Chain rule** against a composition-product: for a finite measure `ρ` on `α × β`, a finite
 measure `μ` on `α` and a Markov kernel `η` from `α` to `β`,
 `klDiv ρ (μ ⊗ₘ η) = klDiv ρ.fst μ + klDiv ρ (ρ.fst ⊗ₘ η)`. Unlike
-`TauCeti.klDiv_eq_klDiv_fst_add_lintegral_condKernel`, this holds on arbitrary measurable spaces. -/
+`TauCeti.klDiv_eq_klDiv_fst_add_lintegral_condKernel`, this holds on arbitrary measurable spaces.
+It is the Pythagorean identity `TauCeti.klDiv_eq_klDiv_map_add_klDiv_fitLaw` for the first
+projection: when `ρ.fst ≪ μ`, fitting the first marginal of `μ ⊗ₘ η` to `ρ.fst` gives
+`ρ.fst ⊗ₘ η`. -/
 theorem klDiv_eq_klDiv_fst_add_klDiv_compProd {ρ : Measure (α × β)} [IsFiniteMeasure ρ]
     [IsFiniteMeasure μ] [IsMarkovKernel η] :
     klDiv ρ (μ ⊗ₘ η) = klDiv ρ.fst μ + klDiv ρ (ρ.fst ⊗ₘ η) := by
-  rcases isEmpty_or_nonempty α with _ | ⟨⟨a⟩⟩
-  · simp [Subsingleton.elim ρ 0, Subsingleton.elim μ 0]
-  by_cases hac : ρ ≪ μ ⊗ₘ η
-  · -- Disintegrate `ρ` by a Markov kernel and apply Mathlib's chain rule.
-    have := nonempty_of_isProbabilityMeasure (η a)
-    obtain ⟨κ, _, hκ⟩ :=
-      Measure.exists_isMarkovKernel_compProd_eq_of_absolutelyContinuous_compProd hac
-    have h := klDiv_compProd_eq_add ρ.fst μ κ η
-    rwa [hκ] at h
-  · -- Both sides are infinite: `ρ.fst ≪ μ` and `ρ ≪ ρ.fst ⊗ₘ η` would give `ρ ≪ μ ⊗ₘ η`.
-    rw [klDiv_of_not_ac hac]
-    by_cases hfst : ρ.fst ≪ μ
-    · rw [klDiv_of_not_ac fun h ↦ hac (h.trans (hfst.compProd_left η)), add_top]
-    · rw [klDiv_of_not_ac hfst, top_add]
+  -- This is the Pythagorean identity for the projection of `μ ⊗ₘ η` onto the first marginal of `ρ`.
+  rw [klDiv_eq_klDiv_map_add_klDiv_fitLaw measurable_fst rfl, Measure.fitLaw_def, ← Measure.fst,
+    ← Measure.fst, Measure.fst_compProd]
+  by_cases h : ρ.fst ≪ μ
+  · rw [← Measure.withDensity_compProd (Measure.measurable_rnDeriv _ _),
+      Measure.withDensity_rnDeriv_eq _ _ h]
+  · simp [klDiv_of_not_ac h]
 
 section CompProd
 

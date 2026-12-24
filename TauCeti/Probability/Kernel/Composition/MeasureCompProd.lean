@@ -55,9 +55,6 @@ kernel masses of the vertical sections.
   preserving from `μ ⊗ₘ κ` to `μ` without finiteness or Markov hypotheses.
 * `MeasureTheory.Measure.fst_compProd_of_ae_apply_univ` — the first marginal of `μ ⊗ₘ κ` is `μ`
   as soon as `κ s` has mass one for `μ`-almost every `s`.
-* `MeasureTheory.Measure.AbsolutelyContinuous.fst_compProd` and
-  `MeasureTheory.Measure.AbsolutelyContinuous.fst_prod` — a measure `P ≪ μ ⊗ₘ η` satisfies
-  `P ≪ P.fst ⊗ₘ η`, and a measure `P ≪ μ.prod ν` satisfies `P ≪ P.fst.prod ν`.
 * `MeasureTheory.Measure.measureReal_compProd_singleton` and
   `MeasureTheory.Measure.measureReal_compProd_prod` — on finite spaces, `μ ⊗ₘ κ` gives the pair
   `(x, y)` the mass `μ {x} κ x {y}`, and a rectangle the sum of these masses over its pairs.
@@ -364,59 +361,6 @@ theorem lintegral_map_sumElim_compProd {X ι κ : Type*} [MeasurableSpace X] {μ
     (MeasurableEquiv.sumPiEquivProdPi fun _ : ι ⊕ κ ↦ X).symm.measurable.comp measurable_swap
   rw [lintegral_map hf h_join]
   exact lintegral_compProd (f := fun p ↦ f (Sum.elim p.2 p.1)) (hf.comp h_join)
-
-section AbsolutelyContinuous
-
-variable {μ : Measure W} {ν : Measure Z} {η : Kernel W Z} {P : Measure (W × Z)}
-
-/-- The common core of `AbsolutelyContinuous.fst_compProd` and `AbsolutelyContinuous.fst_prod`: if
-`P` does not charge the measurable sets all of whose sections are `η`-null, it does not charge
-those whose sections are `η`-null for `P.fst`-almost every first coordinate. -/
-private theorem measure_eq_zero_of_ae_fst [IsSFiniteKernel η]
-    (hP : ∀ s, MeasurableSet s → (∀ x, η x (Prod.mk x ⁻¹' s) = 0) → P s = 0)
-    {s : Set (W × Z)} (hs : MeasurableSet s) (h0 : ∀ᵐ x ∂P.fst, η x (Prod.mk x ⁻¹' s) = 0) :
-    P s = 0 := by
-  -- Split `s` along the set `N` of first coordinates whose section of `s` is not null.
-  set N := {x | η x (Prod.mk x ⁻¹' s) ≠ 0}
-  have hN : MeasurableSet N :=
-    (Kernel.measurable_kernel_prodMk_left hs (measurableSet_singleton 0)).compl
-  have hPN : P (Prod.fst ⁻¹' N) = 0 := by
-    rw [← fst_apply hN]
-    exact ae_iff.mp h0
-  have hPs : P (s \ Prod.fst ⁻¹' N) = 0 := by
-    refine hP _ (hs.diff (measurable_fst hN)) fun x ↦ ?_
-    by_cases hx : x ∈ N
-    · exact measure_mono_null (fun y hy ↦ (hy.2 hx).elim) measure_empty
-    · exact measure_mono_null (fun y hy ↦ hy.1) (not_not.mp hx)
-  refine measure_mono_null (fun p hp ↦ ?_) (measure_union_null hPs hPN)
-  by_cases h : p.1 ∈ N <;> simp_all
-
-/-- A measure on `W × Z` absolutely continuous with respect to `μ ⊗ₘ η` is absolutely continuous
-with respect to the composition-product of its own first marginal with `η`. -/
-theorem AbsolutelyContinuous.fst_compProd (hP : P ≪ μ ⊗ₘ η) : P ≪ P.fst ⊗ₘ η := by
-  by_cases hη : IsSFiniteKernel η
-  swap
-  · rw [compProd_of_not_isSFiniteKernel _ _ hη] at hP ⊢
-    exact hP
-  by_cases hμ : SFinite μ
-  swap
-  · rw [compProd_of_not_sfinite _ _ hμ, absolutelyContinuous_zero_iff] at hP
-    exact hP ▸ .zero _
-  have : SFinite P := sfinite_of_absolutelyContinuous hP
-  refine AbsolutelyContinuous.mk fun s hs h0 ↦ measure_eq_zero_of_ae_fst (η := η)
-    (fun t ht h ↦ hP ?_) hs ?_
-  · simp [compProd_apply ht, h]
-  · rw [compProd_apply hs] at h0
-    exact (lintegral_eq_zero_iff (Kernel.measurable_kernel_prodMk_left hs)).mp h0
-
-/-- A measure on `W × Z` absolutely continuous with respect to `μ.prod ν` is absolutely continuous
-with respect to the product of its own first marginal with `ν`. The measure `μ` need not be
-s-finite. -/
-theorem AbsolutelyContinuous.fst_prod [SFinite ν] (hP : P ≪ μ.prod ν) : P ≪ P.fst.prod ν :=
-  .mk fun _ hs h0 ↦ measure_eq_zero_of_ae_fst (η := Kernel.const W ν)
-    (fun _ ht h ↦ hP ((measure_prod_null ht).mpr (ae_of_all _ h))) hs ((measure_prod_null hs).mp h0)
-
-end AbsolutelyContinuous
 
 end MeasureTheory.Measure
 
