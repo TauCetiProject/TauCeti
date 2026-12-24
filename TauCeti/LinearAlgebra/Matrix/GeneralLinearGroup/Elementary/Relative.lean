@@ -257,7 +257,8 @@ theorem map_relativeElementarySubgroupGL_le (f : R →+* S) (h : I ≤ J.comap f
     (relativeElementarySubgroupGL n I).map (Units.map (f.mapMatrix (m := n)).toMonoidHom) ≤
       relativeElementarySubgroupGL n J :=
   map_relativeElementarySubgroupGL_le_of_map_elementarySubgroup_le_normalizer
-    (f.map_elementarySubgroup_le.trans elementarySubgroup_le_normalizer_relativeElementarySubgroupGL)
+    (f.map_elementarySubgroup_le.trans
+      elementarySubgroup_le_normalizer_relativeElementarySubgroupGL)
     fun i j hij x hx ↦ by
       rw [toMonoidHom_eq_coe, unitsMap_mapMatrix_transvectionUnit]
       exact transvectionUnit_mem_relativeElementarySubgroupGL hij ((mem_comap f).1 (h hx))
