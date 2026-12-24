@@ -14,24 +14,27 @@ import Mathlib.Analysis.SpecialFunctions.Sqrt
 /-!
 # Examples of controlled trajectories
 
-Worked cases of the admissible pairs of `TauCeti.ControlProblem`, which show what each clause of
-`TauCeti.ControlProblem.IsAdmissiblePair` and each hypothesis of the existence, uniqueness and
-Grönwall theorems of `TauCeti.Analysis.OptimalControl.Trajectory` is for.
+Worked cases of the admissible pairs of `TauCeti.ControlProblem`, which show why the equation is
+read in integral form, why the running cost has to be integrable, why uniqueness needs the
+Lipschitz condition, and that the Grönwall estimate of
+`TauCeti.ControlProblem.IsAdmissiblePair.norm_sub_le_exp_mul` is sharp.
 
 * *Linear dynamics.* For `y' = a y + u` with controls in the closed unit ball
   (`TauCeti.ControlledTrajectoryExample.linearProblem`), a constant control `c` has the trajectory
-  `y s = e^(a (s - t)) (x + c / a) - c / a` when `a ≠ 0` (`isAdmissiblePair_const`), and
-  `y s = x + (s - t) c` when `a = 0` (`isAdmissiblePair_const_zero`); a bang-bang control, equal to
-  `c` before a switching time and to `-c` after it, follows one and then the other
-  (`isAdmissiblePair_bangBang`). For `y' = u`, the bang-bang control equal to `c` before `1` and to
-  `-c` from `1` on has the trajectory `y s = min(s, 2 - s) c` from `(0, 0)`
-  (`isAdmissiblePair_bangBang_zero`). That trajectory is not differentiable at `1`
+  `y s = e^(a (s - t)) (x + c / a) - c / a` when `a ≠ 0`
+  (`isAdmissiblePair_linearProblem_const`), and `y s = x + (s - t) c` when `a = 0`
+  (`isAdmissiblePair_linearProblem_zero_const`); a bang-bang control, equal to `c` before a
+  switching time and to `-c` after it, follows one and then the other
+  (`isAdmissiblePair_linearProblem_bangBang`). For `y' = u`, the bang-bang control equal to `c`
+  before `1` and to `-c` from `1` on has the trajectory `y s = min(s, 2 - s) c` from `(0, 0)`
+  (`isAdmissiblePair_linearProblem_zero_bangBang`). That trajectory is not differentiable at `1`
   (`not_differentiableAt_min_smul`), and the field `s ↦ f(y, α s)` is not continuous there
   (`not_continuousAt_bangBang`). So trajectories of measurable controls need not be classical
   solutions, and the equation has to be read in integral form.
 * *Sharpness of the Grönwall estimate.* Two trajectories of `y' = a y + u` with a common control
   satisfy `y s - y' s = e^(a (s - t)) (x - x')` (`sub_eq_exp_smul`). For `a = 1` the Grönwall
-  estimate with Lipschitz constant `1` is an equality; for `a = -1` it is strict.
+  estimate with Lipschitz constant `1` is an equality; for `a = -1` it is strict at every
+  `s > t` when `x ≠ x'`.
 * *Uniqueness needs the Lipschitz condition.* The field `f(x, u) = 2 √‖x‖ v`, with `‖v‖ = 1`
   (`TauCeti.ControlledTrajectoryExample.sqrtProblem`), is continuous but not Lipschitz
   (`not_lipschitzWith_sqrtProblem_f`), and both `y = 0` and `y s = (s - t)² v` are trajectories
@@ -39,11 +42,11 @@ Grönwall theorems of `TauCeti.Analysis.OptimalControl.Trajectory` is for.
 * *Admissibility needs the integrable running cost.* For `y' = u` with unconstrained controls and
   running cost `‖u‖² / 2` (`TauCeti.ControlledTrajectoryExample.quadraticProblem`), the control
   `α(s) = s^(-1/2) v` has the trajectory `y s = 2 √s v` from `(0, 0)`: its velocity is
-  integrable and it solves the integral equation (`integrableOn_singularControl`,
-  `singularTrajectory_eq_integral`), but its running cost `‖v‖² / (2 s)` is not integrable
-  (`not_integrableOn_quadraticProblem_L`), so the pair is not admissible
-  (`not_isAdmissiblePair_singular`). Mathlib's integral of a non-integrable function is `0`, so
-  without that clause the pair would be given the finite cost `0` (`cost_singular`).
+  integrable and it solves the integral equation (`integrableOn_invSqrtControl`,
+  `sqrtTrajectory_eq_integral`), but its running cost `‖v‖² / (2 s)` is not integrable
+  (`not_integrableOn_quadraticProblem_L_invSqrtControl`), so the pair is not admissible
+  (`not_isAdmissiblePair_invSqrtControl`). Mathlib's integral of a non-integrable function is `0`,
+  so without that clause the pair would be given the finite cost `0` (`cost_invSqrtControl`).
 
 ## References
 
@@ -88,8 +91,8 @@ def linearProblem (a : ℝ) (g : EuclideanSpace ℝ (Fin n) → ℝ) (T : ℝ) :
 
 /-- For `a ≠ 0`, the constant control `c` has the trajectory
 `y s = e^(a (s - t)) (x + c / a) - c / a` from `(t, x)`. -/
-theorem isAdmissiblePair_const (ha : a ≠ 0) {c : EuclideanSpace ℝ (Fin n)} (hc : ‖c‖ ≤ 1)
-    (t : ℝ) (x : EuclideanSpace ℝ (Fin n)) :
+theorem isAdmissiblePair_linearProblem_const (ha : a ≠ 0) {c : EuclideanSpace ℝ (Fin n)}
+    (hc : ‖c‖ ≤ 1) (t : ℝ) (x : EuclideanSpace ℝ (Fin n)) :
     (linearProblem a g T).IsAdmissiblePair t x (fun _ ↦ c)
       (fun s ↦ exp (a * (s - t)) • (x + a⁻¹ • c) - a⁻¹ • c) := by
   have hd (s : ℝ) : HasDerivAt (fun s ↦ exp (a * (s - t)) • (x + a⁻¹ • c) - a⁻¹ • c)
@@ -98,40 +101,42 @@ theorem isAdmissiblePair_const (ha : a ≠ 0) {c : EuclideanSpace ℝ (Fin n)} (
       (x + a⁻¹ • c)).sub_const (a⁻¹ • c)).congr_deriv ?_
     rw [smul_sub, smul_smul, smul_smul, mul_inv_cancel₀ ha, one_smul, sub_add_cancel, mul_one,
       mul_comm]
-  exact ControlProblem.isAdmissiblePair_of_hasDerivAt measurable_const (by simpa using hc)
-    (by fun_prop) (by simp) (fun s _ ↦ hd s)
+  exact ControlProblem.isAdmissiblePair_of_hasDeriv_right measurable_const (by simpa using hc)
+    (by fun_prop) (by simp)
+    (fun s _ ↦ by simpa only [linearProblem_f] using (hd s).hasDerivWithinAt)
     (Continuous.integrableOn_Icc (by simp only [linearProblem_f]; fun_prop)) (by simp)
 
 /-- For `a = 0`, the constant control `c` has the trajectory `y s = x + (s - t) c` from
 `(t, x)`. -/
-theorem isAdmissiblePair_const_zero {c : EuclideanSpace ℝ (Fin n)} (hc : ‖c‖ ≤ 1) (t : ℝ)
-    (x : EuclideanSpace ℝ (Fin n)) :
+theorem isAdmissiblePair_linearProblem_zero_const {c : EuclideanSpace ℝ (Fin n)} (hc : ‖c‖ ≤ 1)
+    (t : ℝ) (x : EuclideanSpace ℝ (Fin n)) :
     (linearProblem 0 g T).IsAdmissiblePair t x (fun _ ↦ c) (fun s ↦ x + (s - t) • c) := by
   have hd (s : ℝ) : HasDerivAt (fun s ↦ x + (s - t) • c) ((0 : ℝ) • (x + (s - t) • c) + c) s := by
     simpa using (((hasDerivAt_id s).sub_const t).smul_const c).const_add x
-  exact ControlProblem.isAdmissiblePair_of_hasDerivAt measurable_const (by simpa using hc)
-    (by fun_prop) (by simp) (fun s _ ↦ hd s)
+  exact ControlProblem.isAdmissiblePair_of_hasDeriv_right measurable_const (by simpa using hc)
+    (by fun_prop) (by simp)
+    (fun s _ ↦ by simpa only [linearProblem_f] using (hd s).hasDerivWithinAt)
     (Continuous.integrableOn_Icc (by simp only [linearProblem_f]; fun_prop)) (by simp)
 
 /-- For `a ≠ 0`, the bang-bang control equal to `c` before `τ` and to `-c` from `τ` on has, from
 `(t, x)` with `t ≤ τ`, the trajectory that follows the constant control `c` up to `τ` and then the
 constant control `-c` from the state reached at `τ`. -/
-theorem isAdmissiblePair_bangBang (ha : a ≠ 0) {c : EuclideanSpace ℝ (Fin n)} (hc : ‖c‖ ≤ 1)
-    {τ : ℝ} (htτ : t ≤ τ) (x : EuclideanSpace ℝ (Fin n)) :
+theorem isAdmissiblePair_linearProblem_bangBang (ha : a ≠ 0) {c : EuclideanSpace ℝ (Fin n)}
+    (hc : ‖c‖ ≤ 1) {τ : ℝ} (htτ : t ≤ τ) (x : EuclideanSpace ℝ (Fin n)) :
     (linearProblem a g T).IsAdmissiblePair t x ((Iio τ).piecewise (fun _ ↦ c) fun _ ↦ -c)
       ((Iio τ).piecewise (fun s ↦ exp (a * (s - t)) • (x + a⁻¹ • c) - a⁻¹ • c)
         fun s ↦ exp (a * (s - τ)) •
           (exp (a * (τ - t)) • (x + a⁻¹ • c) - a⁻¹ • c + a⁻¹ • -c) - a⁻¹ • -c) :=
-  (isAdmissiblePair_const ha hc t x).piecewise
-    (isAdmissiblePair_const ha (by simpa using hc) τ _) htτ
+  (isAdmissiblePair_linearProblem_const ha hc t x).piecewise
+    (isAdmissiblePair_linearProblem_const ha (by simpa using hc) τ _) htτ
 
 /-- For `y' = u`, the bang-bang control equal to `c` before `1` and to `-c` from `1` on has the
 trajectory `y s = min(s, 2 - s) c` from `(0, 0)`. -/
-theorem isAdmissiblePair_bangBang_zero {c : EuclideanSpace ℝ (Fin n)} (hc : ‖c‖ ≤ 1) :
+theorem isAdmissiblePair_linearProblem_zero_bangBang {c : EuclideanSpace ℝ (Fin n)} (hc : ‖c‖ ≤ 1) :
     (linearProblem 0 g T).IsAdmissiblePair 0 0 ((Iio 1).piecewise (fun _ ↦ c) fun _ ↦ -c)
       (fun s ↦ min s (2 - s) • c) := by
-  have h := (isAdmissiblePair_const_zero (g := g) (T := T) hc 0 0).piecewise
-    (isAdmissiblePair_const_zero (c := -c) (by simpa using hc) 1 _) zero_le_one
+  have h := (isAdmissiblePair_linearProblem_zero_const (g := g) (T := T) hc 0 0).piecewise
+    (isAdmissiblePair_linearProblem_zero_const (c := -c) (by simpa using hc) 1 _) zero_le_one
   convert h using 1
   funext s
   rcases lt_or_ge s 1 with hs | hs
@@ -165,13 +170,15 @@ theorem not_continuousAt_bangBang {c : EuclideanSpace ℝ (Fin n)} (hc : c ≠ 0
       (linearProblem 0 g T).f z ((Iio 1).piecewise (fun _ ↦ c) (fun _ ↦ -c) s)) 1 := by
   intro h
   simp only [linearProblem_f, zero_smul, zero_add] at h
-  -- The control is `c` at `1 - δ / 2` and `-c` at `1`, which are `2 ‖c‖` apart.
-  obtain ⟨δ, hδ, hδ'⟩ := Metric.continuousAt_iff.1 h ‖c‖ (norm_pos_iff.2 hc)
-  have h₁ := hδ' (x := 1 - δ / 2) (by rw [Real.dist_eq, abs_of_neg (by linarith)]; linarith)
-  rw [piecewise_eq_of_mem _ _ _ (show 1 - δ / 2 ∈ Iio (1 : ℝ) by simp [hδ]),
-    piecewise_eq_of_notMem _ _ _ (notMem_Iio.2 le_rfl), dist_eq_norm, sub_neg_eq_add,
-    ← two_smul ℝ, norm_smul, Real.norm_two] at h₁
-  linarith [norm_nonneg c]
+  -- From the left the control tends to `c`, but its value at `1` is `-c`.
+  have hl : Tendsto ((Iio (1 : ℝ)).piecewise (fun _ ↦ c) fun _ ↦ -c) (𝓝[<] 1) (𝓝 c) :=
+    tendsto_const_nhds.congr' <| by
+      filter_upwards [self_mem_nhdsWithin] with s hs
+      rw [piecewise_eq_of_mem _ _ _ hs]
+  refine not_continuousAt_of_tendsto hl nhdsWithin_le_nhds (disjoint_nhds_nhds.2 ?_) h
+  rw [piecewise_eq_of_notMem _ _ _ (notMem_Iio.2 le_rfl)]
+  have : HasUniqueDiv (EuclideanSpace ℝ (Fin n)) := .of_isTorsionFree ℝ _
+  exact fun h ↦ hc (self_eq_neg.1 h.symm)
 
 /-! ### Sharpness of the Grönwall estimate -/
 
@@ -198,14 +205,13 @@ theorem sub_eq_exp_smul {α : ℝ → EuclideanSpace ℝ (Fin n)}
       abel
   -- So is `r ↦ e^(a (r - t)) (x - x')`.
   have he : P.IsAdmissiblePair t (x - x') (fun _ ↦ 0) (fun r ↦ exp (a * (r - t)) • (x - x')) := by
-    refine ControlProblem.isAdmissiblePair_of_hasDerivAt measurable_const (fun _ ↦ hU)
-      (by fun_prop) (by simp) (fun r _ ↦ ?_)
-      (Continuous.integrableOn_Icc (by simp only [P, linearProblem_f]; fun_prop)) (by simp [P])
-    refine ((((hasDerivAt_id' r).sub_const t).const_mul a).exp.smul_const (x - x')).congr_deriv ?_
-    simp [P, smul_smul, mul_comm]
+    rcases eq_or_ne a 0 with rfl | ha
+    · simpa using isAdmissiblePair_linearProblem_zero_const (c := 0) (by simp) t (x - x')
+    · simpa using isAdmissiblePair_linearProblem_const ha (c := 0) (by simp) t (x - x')
   have hK : ∀ u ∈ P.U, LipschitzWith ‖a‖₊ (fun z ↦ P.f z u) := fun u _ ↦ by
     simpa [P] using (lipschitzWith_smul a).add (LipschitzWith.const u)
-  exact ControlProblem.eqOn_of_isAdmissiblePair hK hd he hs
+  exact ControlProblem.eqOn_of_isAdmissiblePair hK hd he
+    (by simpa only [P, linearProblem_T] using hs)
 
 /-- Two trajectories of `y' = a y + u` with a common control satisfy
 `‖y s - y' s‖ = e^(a (s - t)) ‖x - x'‖` on `[t, T]`. -/
@@ -291,8 +297,9 @@ theorem not_lipschitzWith_sqrtProblem_f {v : EuclideanSpace ℝ (Fin n)} (hv : v
 theorem isAdmissiblePair_sqrtProblem_zero (v : EuclideanSpace ℝ (Fin n))
     {α : ℝ → EuclideanSpace ℝ (Fin n)} (hα : Measurable α) (t : ℝ) :
     (sqrtProblem v T).IsAdmissiblePair t 0 α (fun _ ↦ 0) :=
-  ControlProblem.isAdmissiblePair_of_hasDerivAt hα (by simp) continuousOn_const rfl
-    (fun s _ ↦ by simpa using hasDerivAt_const s (0 : EuclideanSpace ℝ (Fin n)))
+  ControlProblem.isAdmissiblePair_of_hasDeriv_right hα (by simp) continuousOn_const rfl
+    (fun s _ ↦ by
+      simpa using hasDerivWithinAt_const s (Ioi s) (0 : EuclideanSpace ℝ (Fin n)))
     (by simp) (by simp)
 
 /-- For `‖v‖ = 1`, the curve `y s = (s - t)² v` is a trajectory of `y' = 2 √‖y‖ v` from `(t, 0)`,
@@ -303,10 +310,11 @@ theorem isAdmissiblePair_sqrtProblem_sq {v : EuclideanSpace ℝ (Fin n)} (hv : �
   have hf (s : ℝ) (hs : t ≤ s) :
       (sqrtProblem v T).f ((s - t) ^ 2 • v) (α s) = (2 * (s - t)) • v := by
     simp [norm_smul, hv, sqrt_sq (sub_nonneg.2 hs)]
-  refine ControlProblem.isAdmissiblePair_of_hasDerivAt hα (by simp) (by fun_prop) (by simp)
+  refine ControlProblem.isAdmissiblePair_of_hasDeriv_right hα (by simp) (by fun_prop) (by simp)
     (fun s hs ↦ ?_) ?_ (by simp)
   · rw [hf s hs.1.le]
-    simpa [mul_comm] using (((hasDerivAt_id s).sub_const t).pow 2).smul_const v
+    simpa [mul_comm] using
+      ((((hasDerivAt_id s).sub_const t).pow 2).smul_const v).hasDerivWithinAt
   · refine (Continuous.integrableOn_Icc (f := fun s ↦ (2 * (s - t)) • v)
       (by fun_prop)).congr_fun (fun s hs ↦ (hf s hs.1).symm) measurableSet_Icc
 
@@ -347,36 +355,38 @@ def quadraticProblem (T : ℝ) : ControlProblem n n where
 @[simp] theorem quadraticProblem_T : (quadraticProblem (n := n) T).T = T := (rfl)
 
 /-- The control `α(s) = s^(-1/2) v`, which is `0` for `s ≤ 0`. -/
-def singularControl (v : EuclideanSpace ℝ (Fin n)) (s : ℝ) : EuclideanSpace ℝ (Fin n) :=
+def invSqrtControl (v : EuclideanSpace ℝ (Fin n)) (s : ℝ) : EuclideanSpace ℝ (Fin n) :=
   (√s)⁻¹ • v
 
-/-- The trajectory `y s = 2 √s v` of the control `singularControl v` from `(0, 0)`. -/
-def singularTrajectory (v : EuclideanSpace ℝ (Fin n)) (s : ℝ) : EuclideanSpace ℝ (Fin n) :=
+/-- The trajectory `y s = 2 √s v` of the control `invSqrtControl v` from `(0, 0)`. -/
+def sqrtTrajectory (v : EuclideanSpace ℝ (Fin n)) (s : ℝ) : EuclideanSpace ℝ (Fin n) :=
   (2 * √s) • v
 
 @[simp]
-theorem singularControl_apply (v : EuclideanSpace ℝ (Fin n)) (s : ℝ) :
-    singularControl v s = (√s)⁻¹ • v :=
+theorem invSqrtControl_apply (v : EuclideanSpace ℝ (Fin n)) (s : ℝ) :
+    invSqrtControl v s = (√s)⁻¹ • v :=
   (rfl)
 
 @[simp]
-theorem singularTrajectory_apply (v : EuclideanSpace ℝ (Fin n)) (s : ℝ) :
-    singularTrajectory v s = (2 * √s) • v :=
+theorem sqrtTrajectory_apply (v : EuclideanSpace ℝ (Fin n)) (s : ℝ) :
+    sqrtTrajectory v s = (2 * √s) • v :=
   (rfl)
 
 /-- The trajectory `s ↦ 2 √s v` is continuous. -/
-theorem continuous_singularTrajectory (v : EuclideanSpace ℝ (Fin n)) :
-    Continuous (singularTrajectory v) :=
-  (continuous_const.mul continuous_sqrt).smul continuous_const
+theorem continuous_sqrtTrajectory (v : EuclideanSpace ℝ (Fin n)) :
+    Continuous (sqrtTrajectory v) := by
+  rw [funext (sqrtTrajectory_apply v)]
+  fun_prop
 
 /-- The control `s ↦ s^(-1/2) v` is measurable. -/
-theorem measurable_singularControl (v : EuclideanSpace ℝ (Fin n)) :
-    Measurable (singularControl v) :=
-  (continuous_sqrt.measurable.inv).smul_const v
+theorem measurable_invSqrtControl (v : EuclideanSpace ℝ (Fin n)) :
+    Measurable (invSqrtControl v) := by
+  rw [funext (invSqrtControl_apply v)]
+  fun_prop
 
 /-- The control `s ↦ s^(-1/2) v` is integrable on `[0, T]`. -/
-theorem integrableOn_singularControl (v : EuclideanSpace ℝ (Fin n)) (T : ℝ) :
-    IntegrableOn (singularControl v) (Icc 0 T) := by
+theorem integrableOn_invSqrtControl (v : EuclideanSpace ℝ (Fin n)) (T : ℝ) :
+    IntegrableOn (invSqrtControl v) (Icc 0 T) := by
   rcases le_or_gt 0 T with hT | hT
   · have hi : IntervalIntegrable (fun s : ℝ ↦ s ^ (-(1 / 2) : ℝ)) volume 0 T :=
       intervalIntegral.intervalIntegrable_rpow' (by norm_num)
@@ -388,30 +398,30 @@ theorem integrableOn_singularControl (v : EuclideanSpace ℝ (Fin n)) (T : ℝ) 
 
 /-- The curve `y s = 2 √s v` solves `y s = ∫ r in 0..s, α r` for `α(r) = r^(-1/2) v`, at every
 `s ≥ 0`. -/
-theorem singularTrajectory_eq_integral (v : EuclideanSpace ℝ (Fin n)) {s : ℝ} (hs : 0 ≤ s) :
-    singularTrajectory v s =
-      0 + ∫ r in 0..s, (quadraticProblem T).f (singularTrajectory v r) (singularControl v r) := by
+theorem sqrtTrajectory_eq_integral (v : EuclideanSpace ℝ (Fin n)) {s : ℝ} (hs : 0 ≤ s) :
+    sqrtTrajectory v s =
+      0 + ∫ r in 0..s, (quadraticProblem T).f (sqrtTrajectory v r) (invSqrtControl v r) := by
   simp only [quadraticProblem_f, zero_add]
-  rw [intervalIntegral.integral_eq_sub_of_hasDerivAt_of_le (f := singularTrajectory v) hs
-    (continuous_singularTrajectory v).continuousOn (fun r hr ↦ ?_)
-    ((intervalIntegrable_iff_integrableOn_Icc_of_le hs).2 (integrableOn_singularControl v s))]
+  rw [intervalIntegral.integral_eq_sub_of_hasDerivAt_of_le (f := sqrtTrajectory v) hs
+    (continuous_sqrtTrajectory v).continuousOn (fun r hr ↦ ?_)
+    ((intervalIntegrable_iff_integrableOn_Icc_of_le hs).2 (integrableOn_invSqrtControl v s))]
   · simp
-  · refine (((hasDerivAt_sqrt hr.1.ne').const_mul 2).smul_const v).congr_deriv ?_
-    rw [singularControl_apply]
+  · rw [funext (sqrtTrajectory_apply v), invSqrtControl_apply]
+    refine (((hasDerivAt_sqrt hr.1.ne').const_mul 2).smul_const v).congr_deriv ?_
     congr 1
     field_simp
 
 /-- The running cost `‖α s‖² / 2 = ‖v‖² / (2 s)` along the control `α(s) = s^(-1/2) v` is not
 integrable on `[0, T]` when `v ≠ 0` and `0 < T`. -/
-theorem not_integrableOn_quadraticProblem_L {v : EuclideanSpace ℝ (Fin n)} (hv : v ≠ 0)
-    (hT : 0 < T) :
-    ¬ IntegrableOn (fun s ↦ (quadraticProblem T).L (singularTrajectory v s) (singularControl v s))
+theorem not_integrableOn_quadraticProblem_L_invSqrtControl {v : EuclideanSpace ℝ (Fin n)}
+    (hv : v ≠ 0) (hT : 0 < T) :
+    ¬ IntegrableOn (fun s ↦ (quadraticProblem T).L (sqrtTrajectory v s) (invSqrtControl v s))
       (Icc 0 T) := by
   intro h
   have hc : ‖v‖ ^ 2 / 2 ≠ 0 := by positivity
-  have hL : EqOn (fun s ↦ (quadraticProblem T).L (singularTrajectory v s) (singularControl v s))
+  have hL : EqOn (fun s ↦ (quadraticProblem T).L (sqrtTrajectory v s) (invSqrtControl v s))
       (fun s ↦ ‖v‖ ^ 2 / 2 * s⁻¹) (Icc 0 T) := fun s hs ↦ by
-    simp only [quadraticProblem_L, singularControl_apply, norm_smul, mul_pow, norm_inv,
+    simp only [quadraticProblem_L, invSqrtControl_apply, norm_smul, mul_pow, norm_inv,
       norm_of_nonneg (sqrt_nonneg s), inv_pow, sq_sqrt hs.1]
     ring
   -- So `s ↦ s⁻¹` would be integrable on `[0, T]`, which it is not.
@@ -423,17 +433,19 @@ theorem not_integrableOn_quadraticProblem_L {v : EuclideanSpace ℝ (Fin n)} (hv
 
 /-- The control `α(s) = s^(-1/2) v` and its trajectory `y s = 2 √s v` do not form an admissible
 pair from `(0, 0)`, when `v ≠ 0` and `0 < T`. -/
-theorem not_isAdmissiblePair_singular {v : EuclideanSpace ℝ (Fin n)} (hv : v ≠ 0) (hT : 0 < T) :
-    ¬ (quadraticProblem T).IsAdmissiblePair 0 0 (singularControl v) (singularTrajectory v) :=
-  fun h ↦ not_integrableOn_quadraticProblem_L hv hT h.integrableOn_L
+theorem not_isAdmissiblePair_invSqrtControl {v : EuclideanSpace ℝ (Fin n)} (hv : v ≠ 0)
+    (hT : 0 < T) :
+    ¬ (quadraticProblem T).IsAdmissiblePair 0 0 (invSqrtControl v) (sqrtTrajectory v) :=
+  fun h ↦ not_integrableOn_quadraticProblem_L_invSqrtControl hv hT <| by
+    simpa only [quadraticProblem_T] using h.integrableOn_L
 
 /-- Mathlib's integral of a non-integrable function is `0`, so the cost of the pair formed by the
 control `α(s) = s^(-1/2) v` and its trajectory `y s = 2 √s v` is the junk value `0` when `v ≠ 0`
 and `0 < T`. -/
-theorem cost_singular {v : EuclideanSpace ℝ (Fin n)} (hv : v ≠ 0) (hT : 0 < T) :
-    (quadraticProblem T).cost 0 (singularControl v) (singularTrajectory v) = 0 := by
+theorem cost_invSqrtControl {v : EuclideanSpace ℝ (Fin n)} (hv : v ≠ 0) (hT : 0 < T) :
+    (quadraticProblem T).cost 0 (invSqrtControl v) (sqrtTrajectory v) = 0 := by
   rw [ControlProblem.cost_def, quadraticProblem_T, intervalIntegral.integral_undef fun h ↦
-    not_integrableOn_quadraticProblem_L hv hT
+    not_integrableOn_quadraticProblem_L_invSqrtControl hv hT
       ((intervalIntegrable_iff_integrableOn_Icc_of_le hT.le).1 h)]
   simp
 
@@ -453,15 +465,20 @@ from `(t, x)`. -/
 example {c : EuclideanSpace ℝ (Fin n)} (hc : ‖c‖ ≤ 1) (t : ℝ) (x : EuclideanSpace ℝ (Fin n)) :
     (linearProblem (-1) g T).IsAdmissiblePair t x (fun _ ↦ c)
       (fun s ↦ c + exp (-(s - t)) • (x - c)) := by
-  convert isAdmissiblePair_const (g := g) (T := T) (a := -1) (by norm_num) hc t x using 1
+  convert isAdmissiblePair_linearProblem_const (g := g) (T := T) (a := -1) (by norm_num) hc t x
+    using 1
   funext s
   simp only [neg_one_mul, inv_neg, inv_one, neg_smul, one_smul]
   module
 
-/-- For `y' = u`, the bang-bang trajectory from `(0, 0)` with `c = 1` in one dimension is
-`min(s, 2 - s)`: it reaches `1` at the switching time and is back at `0` at time `2`. -/
-example {c : EuclideanSpace ℝ (Fin n)} :
-    min (1 : ℝ) (2 - 1) • c = c ∧ min (2 : ℝ) (2 - 2) • c = 0 := by
-  norm_num
+/-- For `y' = u` in one dimension with `T = 2`, the bang-bang control equal to `1` before `1` and
+to `-1` from `1` on has the trajectory `min(s, 2 - s)` from `(0, 0)`: it reaches `1` at the
+switching time and is back at `0` at time `2`. -/
+example {g : EuclideanSpace ℝ (Fin 1) → ℝ} {c : EuclideanSpace ℝ (Fin 1)}
+    (hc : c = EuclideanSpace.single 0 1) :
+    (linearProblem 0 g 2).IsAdmissiblePair 0 0 ((Iio 1).piecewise (fun _ ↦ c) fun _ ↦ -c)
+        (fun s ↦ min s (2 - s) • c) ∧
+      min (1 : ℝ) (2 - 1) • c = c ∧ min (2 : ℝ) (2 - 2) • c = 0 :=
+  ⟨isAdmissiblePair_linearProblem_zero_bangBang (by simp [hc]), by norm_num, by norm_num⟩
 
 end TauCeti.ControlledTrajectoryExample
