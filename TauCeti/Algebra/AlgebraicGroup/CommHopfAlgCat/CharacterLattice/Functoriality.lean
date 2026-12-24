@@ -201,7 +201,7 @@ noncomputable abbrev geometricCharacterRepresentation (H : _root_.CommHopfAlgCat
 
 /-- The integral representation attached to the Galois action on geometric characters is the scalar
 action on additive characters. -/
-theorem ofMulDistribMulAction_apply (H : _root_.CommHopfAlgCat.{u} k)
+theorem ofMulDistribMulAction_geometricCharacterGroup_apply_apply (H : _root_.CommHopfAlgCat.{u} k)
     (sigma : Field.absoluteGaloisGroup k) (x : additiveCharacterGroup H) :
     Representation.ofMulDistribMulAction (Field.absoluteGaloisGroup k)
       (geometricCharacterGroup H) sigma x = sigma • x := by
@@ -212,7 +212,7 @@ characters. -/
 theorem geometricCharacterRepresentation_ρ_apply (H : _root_.CommHopfAlgCat.{u} k)
     (sigma : Field.absoluteGaloisGroup k) (x : additiveCharacterGroup H) :
     (geometricCharacterRepresentation H).ρ sigma x = sigma • x := by
-  exact ofMulDistribMulAction_apply H sigma x
+  exact ofMulDistribMulAction_geometricCharacterGroup_apply_apply H sigma x
 
 /-- The additive character map bundled as an intertwining map between the geometric-character
 representations. -/
@@ -226,7 +226,8 @@ private noncomputable def additiveCharacterIntertwiningMap
   isIntertwining' := fun sigma ↦ by
     apply LinearMap.ext
     intro x
-    simpa only [LinearMap.comp_apply, ofMulDistribMulAction_apply] using
+    simpa only [LinearMap.comp_apply,
+      ofMulDistribMulAction_geometricCharacterGroup_apply_apply] using
       additiveCharacterMap_smul f sigma x
 
 @[simp]

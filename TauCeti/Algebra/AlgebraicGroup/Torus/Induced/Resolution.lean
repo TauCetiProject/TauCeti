@@ -19,9 +19,9 @@ Let `T` be a torus over a field `k`. There is a short exact sequence of tori
 `R` through the quotient by which it acts on the characters of `T`. In this sense `R` is split by
 every extension that splits `T`.
 
-The sequence comes from the lattice of cocharacters `X_*(T)`: a finite Galois-stable set `S` of
-generators gives a surjection `ℤ[S] → X_*(T)` of Galois lattices, whose kernel is a Galois lattice
-as well, and Galois lattices are the cocharacter lattices of tori. No Weil restriction is used.
+The sequence comes from the lattice of cocharacters `X_*(T)`: it is a quotient of a permutation
+lattice (`TauCeti.GaloisLatticeCat.exists_isPermutation_exact`), the kernel is a Galois lattice as
+well, and Galois lattices are the cocharacter lattices of tori. No Weil restriction is used.
 
 ## Main results
 

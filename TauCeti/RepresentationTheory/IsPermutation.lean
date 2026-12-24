@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Dual.Basis
 public import Mathlib.LinearAlgebra.PerfectPairing.Basic
 public import Mathlib.RepresentationTheory.Intertwining
 import Mathlib.GroupTheory.GroupAction.SubMulAction
+import Mathlib.LinearAlgebra.Finsupp.VectorSpace
 import TauCeti.RepresentationTheory.Intertwining
 
 /-!
@@ -30,7 +31,8 @@ representation `R[X]` attached to some `G`-set `X` (`Representation.ofMulAction`
   equivalent to some `R[X]`.
 * `Representation.Equiv.isPermutation_iff`: invariance under equivalence.
 * `Representation.IsPermutation.comp`: restriction along a homomorphism.
-* `Representation.IsPermutation.prod`: the direct sum of two permutation representations.
+* `Representation.IsPermutation.prod`, `Representation.IsPermutation.directSum`: direct sums of two
+  permutation representations, and of any family of them.
 * `Representation.ofMulAction_dual_dualBasis`: the contragredient of `R[X]` permutes the coordinate
   functions.
 * `Representation.IsPermutation.dual`: the contragredient of a permutation representation of finite
@@ -121,6 +123,18 @@ theorem IsPermutation.prod (hρ : ρ.IsPermutation) (hσ : σ.IsPermutation) :
     exact ⟨.inl j, by simp [hj]⟩
   · obtain ⟨j, hj⟩ := hc g i
     exact ⟨.inr j, by simp [hj]⟩
+
+/-- The direct sum of a family of permutation representations is a permutation representation. -/
+theorem IsPermutation.directSum {ι : Type*} {V : ι → Type*} [∀ i, AddCommMonoid (V i)]
+    [∀ i, Module R (V i)] {ρ : ∀ i, Representation R G (V i)} (h : ∀ i, (ρ i).IsPermutation) :
+    (Representation.directSum ρ).IsPermutation := by
+  classical
+  choose κ b hb using fun i ↦ isPermutation_iff.1 (h i)
+  refine .of_basis (DFinsupp.basis b) fun g ⟨i, x⟩ ↦ ?_
+  obtain ⟨y, hy⟩ := hb i g x
+  have hc (z : κ i) : DFinsupp.basis b ⟨i, z⟩ = DirectSum.lof R ι V i (b i z) :=
+    (by simp [DFinsupp.basis] : _ = DFinsupp.single i (b i z)).trans (DirectSum.single_eq_lof R i _)
+  exact ⟨⟨i, y⟩, by rw [hc, hc, hy, directSum_apply, DirectSum.lmap_lof]⟩
 
 /-- A free module on which every element acts as the identity is a permutation representation. -/
 theorem isPermutation_of_forall_eq_one [Module.Free R V] (h : ∀ g, ρ g = 1) : ρ.IsPermutation :=

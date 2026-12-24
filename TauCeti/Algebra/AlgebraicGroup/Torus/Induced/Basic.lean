@@ -84,7 +84,8 @@ theorem isInduced_iff_isPermutation_cocharacterGaloisRepresentation :
             (CommHopfAlgCat.geometricCharacterGroup T.obj.obj) σ x)
           (cocharacterGaloisRepresentation (toMultiplicativeTypeCommHopfAlgCat T) σ y) =
         characterCocharacterPairing (toMultiplicativeTypeCommHopfAlgCat T) x y := by
-    rw [CommHopfAlgCat.ofMulDistribMulAction_apply, characterCocharacterPairing_galois_invariant]
+    rw [CommHopfAlgCat.ofMulDistribMulAction_geometricCharacterGroup_apply_apply,
+      characterCocharacterPairing_galois_invariant]
   exact ⟨fun h ↦ h.of_isPerfPair _ hB,
     fun h ↦ h.of_isPerfPair (characterCocharacterPairing _).flip fun σ y x ↦ hB σ x y⟩
 
@@ -93,7 +94,6 @@ induced. -/
 theorem isInduced_of_forall_smul_eq
     (h : ∀ (σ : Field.absoluteGaloisGroup k)
       (χ : CommHopfAlgCat.geometricCharacterGroup T.obj.obj), σ • χ = χ) : T.IsInduced := by
-  have := additiveCharacterGroup_module_free T
   refine Representation.isPermutation_of_forall_eq_one fun σ ↦ LinearMap.ext fun χ ↦ ?_
   rw [Representation.ofMulDistribMulAction_apply_apply, h, ofMul_toMul, one_apply_eq_self]
 
@@ -103,8 +103,8 @@ theorem IsInduced.of_iso (h : S.IsInduced) (e : S ≅ T) : T.IsInduced := by
   refine Representation.IsPermutation.of_equiv h
     (.mk (CommHopfAlgCat.additiveCharacterLinearEquiv e') fun σ ↦ LinearMap.ext fun x ↦ ?_)
   simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-    CommHopfAlgCat.ofMulDistribMulAction_apply, CommHopfAlgCat.additiveCharacterLinearEquiv_apply,
-    CommHopfAlgCat.additiveCharacterMap_smul]
+    CommHopfAlgCat.ofMulDistribMulAction_geometricCharacterGroup_apply_apply,
+    CommHopfAlgCat.additiveCharacterLinearEquiv_apply, CommHopfAlgCat.additiveCharacterMap_smul]
 
 /-- If `Z` is an induced torus, then `H¹(J, X_*(Z)) = 0` in continuous cohomology for every subgroup
 `J` of the absolute Galois group. -/

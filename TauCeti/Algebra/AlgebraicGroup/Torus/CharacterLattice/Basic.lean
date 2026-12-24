@@ -62,7 +62,7 @@ theorem exists_characterLattice_addEquiv_of_torus (k : Type u) [Field k]
         (Finsupp.domCongr Equiv.ulift))⟩⟩
 
 /-- The geometric character lattice of a torus is a free `ℤ`-module. -/
-theorem TorusCommHopfAlgCat.additiveCharacterGroup_module_free {k : Type u} [Field k]
+instance TorusCommHopfAlgCat.additiveCharacterGroup_module_free {k : Type u} [Field k]
     (T : TorusCommHopfAlgCat k) :
     Module.Free ℤ (CommHopfAlgCat.additiveCharacterGroup T.obj.obj) :=
   CommHopfAlgCat.free_additiveCharacterGroup T.obj.obj

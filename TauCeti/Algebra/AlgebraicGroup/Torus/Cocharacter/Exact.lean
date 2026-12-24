@@ -66,9 +66,6 @@ theorem isShortExact_iff_cocharacterMap (p : T ⟶ T') (i : T' ⟶ Z) :
         Function.Exact (cocharacterMap (toMultiplicativeTypeMap i))
           (cocharacterMap (toMultiplicativeTypeMap p)) ∧
         Function.Surjective (cocharacterMap (toMultiplicativeTypeMap p)) := by
-  have := additiveCharacterGroup_module_free T
-  have := additiveCharacterGroup_module_free T'
-  have := additiveCharacterGroup_module_free Z
   rw [(toMultiplicativeTypeCommHopfAlgCat T).property.isShortExact_iff_additiveCharacterMap
     (toMultiplicativeTypeCommHopfAlgCat T').property
     (toMultiplicativeTypeCommHopfAlgCat Z).property, ← LinearMap.shortExact_dualMap_iff]
