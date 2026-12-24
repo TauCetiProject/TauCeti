@@ -51,8 +51,13 @@ abbrev twist (M : FrobeniusModuleCat σ) (b : Rˣ) : FrobeniusModuleCat σ where
 @[simp] theorem twist_frobenius (M : FrobeniusModuleCat σ) (b : Rˣ) :
     (M.twist b).frobenius = (b : R) • M.frobenius := by
   ext x
-  exact (frobenius_apply (M.twist b) x).trans
-    (congrArg (fun y : M.carrier ↦ (b : R) • y) (frobenius_apply M x).symm)
+  rw [LinearMap.smul_apply, frobenius_apply (M.twist b), frobenius_apply M]
+  change (M.linearization ≪≫ (LinearEquiv.smulOfUnit b).toModuleIso).hom _ = _
+  rw [Iso.trans_hom]
+  refine (ModuleCat.comp_apply _ _ _).trans ?_
+  rw [LinearEquiv.toModuleIso_hom]
+  -- The linear equivalence `smulOfUnit` acts by the underlying scalar of `b`.
+  rfl
 
 /-- Twisting by the identity scalar leaves the module and its Frobenius unchanged. -/
 @[simp] theorem twist_one (M : FrobeniusModuleCat σ) : M.twist 1 = M := by
@@ -116,29 +121,30 @@ theorem twist_linearIterate_of_fixed (M : FrobeniusModuleCat σ) (b : Rˣ)
   simpa only [LinearMap.linearIterate_apply, LinearMap.smul_apply] using
     M.twist_frobenius_iterate_of_fixed b hb d x
 
+private theorem tensorProduct_map_twist_frobenius (M N : FrobeniusModuleCat σ) (b c : Rˣ) :
+    TensorProduct.map (M.twist b).frobenius (N.twist c).frobenius =
+      ((b * c : Rˣ) : R) • TensorProduct.map M.frobenius N.frobenius := by
+  rw [twist_frobenius, twist_frobenius, TensorProduct.map_smul_left, TensorProduct.map_smul_right,
+    smul_smul, Units.val_mul]
+
 /-- A twist of each tensor factor is the twist of the tensor product by the product scalar. -/
 def tensorTwistIso (M N : FrobeniusModuleCat σ) (b c : Rˣ) :
     M.twist b ⊗ N.twist c ≅ (M ⊗ N).twist (b * c) := by
-  refine isoMkOfFrobenius (Iso.refl _) ?_
-  intro x
-  have h : TensorProduct.map ((b : R) • M.frobenius) ((c : R) • N.frobenius) =
-      ((b * c : Rˣ) : R) • TensorProduct.map M.frobenius N.frobenius := by
-    rw [TensorProduct.map_smul_left, TensorProduct.map_smul_right, smul_smul, Units.val_mul]
+  refine isoMkOfFrobenius (Iso.refl _) fun x ↦ ?_
   -- The identity module map acts on the common tensor product carrier.
   change (M.twist b ⊗ N.twist c).frobenius x = ((M ⊗ N).twist (b * c)).frobenius x
-  have hl : TensorProduct.map (M.twist b).frobenius (N.twist c).frobenius x =
-      ((b * c : Rˣ) : R) • TensorProduct.map M.frobenius N.frobenius x := by
-    rw [twist_frobenius, twist_frobenius]
-    exact DFunLike.congr_fun h x
-  have hr : ((M ⊗ N).twist (b * c)).frobenius x =
-      ((b * c : Rˣ) : R) • TensorProduct.map M.frobenius N.frobenius x :=
-    (DFunLike.congr_fun (twist_frobenius (M ⊗ N) (b * c)) x).trans
-      (congrArg (((b * c : Rˣ) : R) • ·) (tensor_frobenius_apply_map M N x))
+  have hl := DFunLike.congr_fun (tensorProduct_map_twist_frobenius M N b c) x
+  have hr := (DFunLike.congr_fun (twist_frobenius (M ⊗ N) (b * c)) x).trans
+    (congrArg (((b * c : Rˣ) : R) • ·) (tensor_frobenius_apply_map M N x))
   exact (tensor_frobenius_apply_map _ _ x).trans (hl.trans hr.symm)
 
 /-- The comparison of tensor twists is the identity on the underlying tensor product. -/
 @[simp] theorem tensorTwistIso_hom_hom_f (M N : FrobeniusModuleCat σ) (b c : Rˣ) :
     (tensorTwistIso M N b c).hom.hom.f = 𝟙 _ := isoMkOfFrobenius_hom_hom_f _ _
+
+/-- The inverse tensor twist comparison is the identity on the underlying tensor product. -/
+@[simp] theorem tensorTwistIso_inv_hom_f (M N : FrobeniusModuleCat σ) (b c : Rˣ) :
+    (tensorTwistIso M N b c).inv.hom.f = 𝟙 _ := isoMkOfFrobenius_inv_hom_f _ _
 
 /-- Coefficient extension commutes with the scalar twist, using the image of its unit. -/
 def extendScalarsTwistIso {S : Type u} [CommRing S] {τ : S →+* S}
@@ -157,8 +163,8 @@ def extendScalarsTwistIso {S : Type u} [CommRing S] {τ : S →+* S}
   have hr := DFunLike.congr_fun
     (twist_frobenius ((extendScalars f hf).obj M) (Units.map f.toMonoidHom b))
     ((1 : S) ⊗ₜ[R,f] x)
-  have hbalance := (ModuleCat.ExtendScalars.one_tmul_smul f M.carrier (b : R)
-    (M.frobenius x)).trans (ModuleCat.ExtendScalars.smul_one_tmul f (f (b : R)) _).symm
+  have hbalance := (ModuleCat.ExtendScalars.oneTmul f M.carrier).map_smulₛₗ (b : R) (M.frobenius x)
+  simp only [ModuleCat.ExtendScalars.oneTmul_apply] at hbalance
   have hbase := congrArg (f (b : R) • ·) (extendScalars_frobenius_one_tmul f hf M x)
   exact hl.trans (hbalance.trans (hbase.symm.trans hr.symm))
 
@@ -167,21 +173,30 @@ def extendScalarsTwistIso {S : Type u} [CommRing S] {τ : S →+* S}
     (f : R →+* S) (hf : f.comp σ = τ.comp f) (M : FrobeniusModuleCat σ) (b : Rˣ) :
     (extendScalarsTwistIso f hf M b).hom.hom.f = 𝟙 _ := isoMkOfFrobenius_hom_hom_f _ _
 
+/-- The inverse coefficient extension comparison is the identity on the scalar-extended carrier. -/
+@[simp] theorem extendScalarsTwistIso_inv_hom_f {S : Type u} [CommRing S] {τ : S →+* S}
+    (f : R →+* S) (hf : f.comp σ = τ.comp f) (M : FrobeniusModuleCat σ) (b : Rˣ) :
+    (extendScalarsTwistIso f hf M b).inv.hom.f = 𝟙 _ := isoMkOfFrobenius_inv_hom_f _ _
+
 /-- The comparison between twisting and extending coefficients is natural in the module. -/
 def extendScalarsTwistNatIso {S : Type u} [CommRing S] {τ : S →+* S}
     (f : R →+* S) (hf : f.comp σ = τ.comp f) (b : Rˣ) :
     twistFunctor b ⋙ extendScalars f hf ≅
       extendScalars f hf ⋙ twistFunctor (Units.map f.toMonoidHom b) :=
   NatIso.ofComponents (fun M ↦ extendScalarsTwistIso f hf M b) (fun g ↦ by
-    apply hom_ext
-    simp only [Functor.comp_map, comp_hom_f, extendScalarsTwistIso_hom_hom_f,
-      twistFunctor_map_hom_f, extendScalars_map_hom_f]
+    apply isoMkOfFrobenius_hom_naturality _ _ _ _ _ _
+    simp only [Functor.comp_map, Iso.refl_hom, twistFunctor_map_hom_f, extendScalars_map_hom_f]
     exact (Category.comp_id _).trans (Category.id_comp _).symm)
 
 /-- The component of the natural comparison at `M` is the canonical scalar-extension map. -/
 @[simp] theorem extendScalarsTwistNatIso_hom_app {S : Type u} [CommRing S] {τ : S →+* S}
     (f : R →+* S) (hf : f.comp σ = τ.comp f) (b : Rˣ) (M : FrobeniusModuleCat σ) :
     (extendScalarsTwistNatIso f hf b).hom.app M = (extendScalarsTwistIso f hf M b).hom := (rfl)
+
+/-- The inverse natural comparison at `M` is the inverse scalar-extension comparison. -/
+@[simp] theorem extendScalarsTwistNatIso_inv_app {S : Type u} [CommRing S] {τ : S →+* S}
+    (f : R →+* S) (hf : f.comp σ = τ.comp f) (b : Rˣ) (M : FrobeniusModuleCat σ) :
+    (extendScalarsTwistNatIso f hf b).inv.app M = (extendScalarsTwistIso f hf M b).inv := (rfl)
 
 /-- If the `d`-fold coefficient Frobenius is the identity, the Frobenius after `d * e` steps
 of a fixed scalar twist is the `e`-th power of the original linear `d`-fold Frobenius,
@@ -216,7 +231,8 @@ def twistTensorUnitIso (M : FrobeniusModuleCat σ) (b : Rˣ) :
   let U := 𝟙_ (FrobeniusModuleCat σ)
   have hmap : TensorProduct.map (U.twist b).frobenius M.frobenius =
       (b : R) • TensorProduct.map U.frobenius M.frobenius := by
-    rw [twist_frobenius, TensorProduct.map_smul_left]
+    simpa only [twist_frobenius, Units.val_one, one_smul, mul_one] using
+      tensorProduct_map_twist_frobenius U M b 1
   have hF : (U.twist b ⊗ M).frobenius x = (b : R) • (U ⊗ M).frobenius x :=
     (tensor_frobenius_apply_map _ _ x).trans ((DFunLike.congr_fun hmap x).trans
       (congrArg ((b : R) • ·) (tensor_frobenius_apply_map U M x).symm))
@@ -230,6 +246,11 @@ def twistTensorUnitIso (M : FrobeniusModuleCat σ) (b : Rˣ) :
     (twistTensorUnitIso M b).hom.hom.f = (λ_ M.carrier).hom :=
   isoMkOfFrobenius_hom_hom_f _ _
 
+/-- The inverse rank-one tensor comparison induces the inverse left unitor. -/
+@[simp] theorem twistTensorUnitIso_inv_hom_f (M : FrobeniusModuleCat σ) (b : Rˣ) :
+    (twistTensorUnitIso M b).inv.hom.f = (λ_ M.carrier).inv :=
+  isoMkOfFrobenius_inv_hom_f _ _
+
 /-- For a chosen square root `c` of the unit `q`, two half Tate twists give the Tate twist.
 This equality uses the positive Tate twist convention, with scalar `q⁻¹`. -/
 theorem twist_inv_twist_inv_of_sq (M : FrobeniusModuleCat σ) {c q : Rˣ} (hc : c ^ 2 = q) :
@@ -241,6 +262,22 @@ def halfTateLineTensorSelfIso {c q : Rˣ} (hc : c ^ 2 = q) :
     (𝟙_ (FrobeniusModuleCat σ)).twist c⁻¹ ⊗ (𝟙_ (FrobeniusModuleCat σ)).twist c⁻¹ ≅
       (𝟙_ (FrobeniusModuleCat σ)).twist q⁻¹ :=
   twistTensorUnitIso _ _ ≪≫ eqToIso (twist_inv_twist_inv_of_sq _ hc)
+
+/-- The half Tate square comparison induces the left unitor on the underlying modules. -/
+@[simp] theorem halfTateLineTensorSelfIso_hom_hom_f {c q : Rˣ} (hc : c ^ 2 = q) :
+    (halfTateLineTensorSelfIso (σ := σ) hc).hom.hom.f =
+      (λ_ (𝟙_ (FrobeniusModuleCat σ)).carrier).hom := by
+  rw [halfTateLineTensorSelfIso, Iso.trans_hom, comp_hom_f, twistTensorUnitIso_hom_hom_f,
+    eqToIso.hom, ← forget_map, eqToHom_map]
+  exact Category.comp_id _
+
+/-- The inverse half Tate square comparison induces the inverse left unitor. -/
+@[simp] theorem halfTateLineTensorSelfIso_inv_hom_f {c q : Rˣ} (hc : c ^ 2 = q) :
+    (halfTateLineTensorSelfIso (σ := σ) hc).inv.hom.f =
+      (λ_ (𝟙_ (FrobeniusModuleCat σ)).carrier).inv := by
+  rw [halfTateLineTensorSelfIso, Iso.trans_inv, comp_hom_f, twistTensorUnitIso_inv_hom_f,
+    eqToIso.inv, ← forget_map, eqToHom_map]
+  exact Category.id_comp _
 
 /-- The trace of the linear iterate of a fixed scalar twist is scaled by the corresponding
 power of the scalar. -/

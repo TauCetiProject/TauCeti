@@ -7,7 +7,6 @@ module
 
 public import TauCeti.NumberTheory.HyperKloosterman.Basic
 public import TauCeti.NumberTheory.AddCharacter.LiftTrace
-import Mathlib.FieldTheory.Finite.Basic
 
 /-!
 # Normalized Kloosterman traces
@@ -30,8 +29,11 @@ open Module
 
 namespace TauCeti
 
-variable (k F : Type*) [Field k] [Field F] [Finite F] [Algebra k F]
-  {K : Type*} [CommRing K]
+variable (k F : Type*) [Field k] [Finite F] {K : Type*} [CommRing K]
+
+section CommRing
+
+variable [CommRing F] [Algebra k F]
 
 /-- The normalized rank-`r` Kloosterman trace over `F/k`, with unit `c` in the coefficient ring
 and additive character `ψ` of `k`. When `c` squares to the cardinality of `k`, this is the
@@ -80,7 +82,7 @@ theorem normalizedHyperKloosterman_ringHomComp {L : Type*} [CommRing L] (f : K �
 
 /-- Over a tower `F/E/k`, the normalization using the lifted character and the root
 `c^[E:k]` gives the same trace as the normalization over `k`. -/
-theorem normalizedHyperKloosterman_tower (E : Type*) [Field E]
+theorem normalizedHyperKloosterman_tower (E : Type*) [Nontrivial F] [Field E]
     [Algebra k E] [Algebra E F] [IsScalarTower k E F] (c : Kˣ) (r : ℕ)
     (ψ : AddChar k K) (a : Fˣ) :
     normalizedHyperKloosterman E F (c ^ finrank k E) r (ψ.liftTrace E) a =
@@ -89,11 +91,9 @@ theorem normalizedHyperKloosterman_tower (E : Type*) [Field E]
   simp only [normalizedHyperKloosterman_def, AddChar.liftTrace_liftTrace, ← inv_pow,
     Units.val_pow_eq_pow_val, ← pow_mul, ← Nat.mul_assoc, Module.finrank_mul_finrank k E F]
 
-/-- The degree power of a chosen square root of the base-field cardinality is a square root of
-the extension-field cardinality. -/
-theorem sq_pow_finrank_eq_card (c : K) (hc : c ^ 2 = Nat.card k) :
-    (c ^ finrank k F) ^ 2 = Nat.card F := by
-  rw [pow_right_comm, hc, ← Nat.cast_pow, Module.natCard_eq_pow_finrank (K := k) (V := F)]
+end CommRing
+
+variable [Field F] [Algebra k F]
 
 /-- Summing normalized traces of positive rank over the nonzero arguments gives minus the
 half-twist scalar to the appropriate power. This follows from additive orthogonality for a
