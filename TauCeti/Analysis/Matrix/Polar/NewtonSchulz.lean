@@ -55,6 +55,9 @@ factor is a question about the scalar orbits of the singular values, which
   the iterates.
 * `Matrix.polarFactor_oddStep_iterate`: the iterates keep the polar factor when `p^[i]` is
   positive at the nonzero singular values.
+* `Matrix.polarFactor_newtonSchulz_iterate`, `Matrix.opNorm_newtonSchulz_iterate_le_one`: over
+  `ℝ`, the iterates of `Matrix.newtonSchulz` keep the polar factor if every singular value is
+  below `√3`, and are contractions after the first step if the operator norm is at most `2`.
 
 ## References
 
@@ -180,5 +183,24 @@ theorem oddStep_cubicCoeffs :
   rw [newtonSchulz_eq_add_half_defect, oddStep_def, Fin.sum_univ_two, TauCeti.cubicCoeffs_def]
   simp [conjTranspose_eq_transpose_of_trivial, Matrix.mul_sub, smul_sub]
   module
+
+/-- **The Newton–Schulz iterates keep the polar factor.** If every singular value of the real
+matrix `A` is below `√3`, every Newton–Schulz iterate of `A` has the same polar factor as `A`. -/
+theorem polarFactor_newtonSchulz_iterate (A : Matrix m n ℝ)
+    (h : ∀ i, (toEuclideanLin A).singularValues i < √3) (k : ℕ) :
+    (newtonSchulz^[k] A).polarFactor = A.polarFactor :=
+  toEuclideanLin.injective <| by
+    rw [toEuclideanLin_polarFactor, ← oddStep_cubicCoeffs, toEuclideanLin_oddStep_iterate,
+      LinearMap.polarFactor_oddStep_cubicCoeffs_iterate _ h, toEuclideanLin_polarFactor]
+
+/-- **The Newton–Schulz iterates are contractions.** If the real matrix `A` has Euclidean operator
+norm at most `2`, then for `k ≥ 1` the `k`-th Newton–Schulz iterate of `A` has Euclidean operator
+norm at most `1`. -/
+theorem opNorm_newtonSchulz_iterate_le_one {A : Matrix m n ℝ}
+    (hA : ‖(toEuclideanLin A).toContinuousLinearMap‖ ≤ 2) {k : ℕ} (hk : k ≠ 0) :
+    ‖(toEuclideanLin (newtonSchulz^[k] A)).toContinuousLinearMap‖ ≤ 1 := by
+  rw [← TauCeti.UnitarilyInvariantSeminorm.opNorm_apply] at hA ⊢
+  rw [← oddStep_cubicCoeffs, toEuclideanLin_oddStep_iterate]
+  exact TauCeti.opNorm_oddStep_cubicCoeffs_iterate_le_one hA hk
 
 end Matrix

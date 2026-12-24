@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Matrix.Polar.NewtonSchulz
 public import TauCeti.Analysis.Matrix.Polar.Stiefel.Basic
 import TauCeti.Analysis.Matrix.EuclideanLin
 import TauCeti.Analysis.Matrix.SingularValues
+import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.EckartYoung
 import TauCeti.Analysis.Real.Sqrt
 import TauCeti.LinearAlgebra.Matrix.Gram.Stiefel
 
@@ -27,9 +28,10 @@ values of `Z`. Since `Ψ` is the odd polynomial step with the cubic coefficients
 * the squared Frobenius distance from `Ψ^[k] (X + Z)` to `R` is `∑ᵢ (1 - g^[k](tᵢ))²`, and the
   operator-norm distance is the largest `|g^[k](tᵢ) - 1|`.
 
-If moreover `‖Z‖_op ≤ √2`, every `tᵢ` lies in `[1, √3]`, which `g` maps into `[0, 1]`. Then
-for `k ≥ 1` the iterate `Ψ^[k] (X + Z)` has operator norm at most `1`, and its errors
-`eₖ(tᵢ) = 1 - g^[k](tᵢ)` against `R` are at most `e₁(tᵢ) ≤ ((2 + √3)/8) sᵢ⁴`. This gives
+If `‖Z‖_op ≤ √3`, then `‖X + Z‖_op ≤ 2` and for `k ≥ 1` the iterate `Ψ^[k] (X + Z)` has operator
+norm at most `1`. If moreover `‖Z‖_op ≤ √2`, every `tᵢ` lies in `[1, √3]`, which `g` maps into
+`[0, 1]`. Then for `k ≥ 1` the errors `eₖ(tᵢ) = 1 - g^[k](tᵢ)` of `Ψ^[k] (X + Z)` against `R` are
+at most `e₁(tᵢ) ≤ ((2 + √3)/8) sᵢ⁴`. This gives
 
 `‖Ψ^[k] (X + Z) - R‖_op ≤ ((2 + √3)/8) ‖Z‖_op⁴` and
 `‖Ψ^[k] (X + Z) - R‖_F ≤ ((2 + √3)/8) ‖Z‖_op² ‖Z‖_F²`.
@@ -90,7 +92,7 @@ private lemma one_sub_cubic_iterate_sqrt_one_add_sq_singularValues_mem_Icc
     ⟨zero_le_one.trans ht.1, ht.2⟩
   refine ⟨sub_nonneg.2 (cubic_iterate_mem_Icc ht' hk).2, ?_⟩
   refine (one_sub_cubic_iterate_le_one_sub_oddScalar ht' hk).trans <|
-    (one_sub_oddScalar_cubicCoeffs_le_mul_sq_sq_sub_one ht).trans ?_
+    (one_sub_oddScalar_cubicCoeffs_le_mul_sq_sq_sub_one ht.1).trans ?_
   rw [Real.sq_sqrt (by positivity), add_sub_cancel_left, mul_assoc]
   have hs := (toEuclideanLin Z).singularValues_nonneg i
   have hsZ := UnitarilyInvariantSeminorm.opNorm_apply (toEuclideanLin Z) ▸
@@ -118,42 +120,35 @@ theorem polarFactor_newtonSchulz_iterate_add_of_tangent
     (hX : Xᵀ * X = 1) (hZ : Xᵀ * Z + Zᵀ * X = 0)
     (hZop : ‖(toEuclideanLin Z).toContinuousLinearMap‖ < √2) (k : ℕ) :
     (newtonSchulz^[k] (X + Z)).polarFactor = (X + Z).polarFactor := by
-  rw [← oddStep_cubicCoeffs]
-  refine polarFactor_oddStep_iterate _ _ _ fun j hj ↦ ?_
-  have hjn : j < Fintype.card n := by
-    by_contra h
-    exact hj ((toEuclideanLin (X + Z)).singularValues_of_finrank_le (by simpa using h))
-  rw [X.singularValues_toEuclideanLin_add_of_tangent hX hZ hjn]
-  have h1 := Real.one_le_sqrt_one_add_sq ((toEuclideanLin Z).singularValues j)
-  rcases eq_or_ne k 0 with rfl | hk
-  · exact zero_lt_one.trans_le h1
-  have hs := (UnitarilyInvariantSeminorm.opNorm_apply (toEuclideanLin Z) ▸
-    (toEuclideanLin Z).singularValues_le_opNorm j).trans_lt hZop
-  have h2 : √2 ^ 2 = 2 := Real.sq_sqrt (by norm_num)
-  have ht : √(1 + (toEuclideanLin Z).singularValues j ^ 2) < √3 :=
-    Real.sqrt_lt_sqrt (by positivity) (by nlinarith [(toEuclideanLin Z).singularValues_nonneg j])
-  -- After the first step, which is positive on `(0, √3)`, the orbit does not decrease.
-  have hpos := (mapsTo_oddScalar_cubicCoeffs_Ioo_zero_sqrt_three ⟨zero_lt_one.trans_le h1, ht⟩).1
-  have hle := one_sub_cubic_iterate_le_one_sub_oddScalar ⟨zero_le_one.trans h1, ht.le⟩ hk
-  linarith
+  refine polarFactor_newtonSchulz_iterate _ (fun j ↦ ?_) k
+  rcases lt_or_ge j (Fintype.card n) with hj | hj
+  · rw [X.singularValues_toEuclideanLin_add_of_tangent hX hZ hj]
+    have hs := (UnitarilyInvariantSeminorm.opNorm_apply (toEuclideanLin Z) ▸
+      (toEuclideanLin Z).singularValues_le_opNorm j).trans_lt hZop
+    have h2 : √2 ^ 2 = 2 := Real.sq_sqrt (by norm_num)
+    exact Real.sqrt_lt_sqrt (by positivity)
+      (by nlinarith [(toEuclideanLin Z).singularValues_nonneg j])
+  · rw [(toEuclideanLin (X + Z)).singularValues_of_finrank_le (by simpa using hj)]
+    positivity
 
 /-- **The Newton–Schulz iterates are contractions.** If `X` has orthonormal columns, `Z` is
-tangent at `X` and `‖Z‖_op ≤ √2`, then for `k ≥ 1` the iterate `Ψ^[k] (X + Z)` has Euclidean
+tangent at `X` and `‖Z‖_op ≤ √3`, then for `k ≥ 1` the iterate `Ψ^[k] (X + Z)` has Euclidean
 operator norm at most `1`. -/
 theorem opNorm_newtonSchulz_iterate_add_le_one_of_tangent
     (hX : Xᵀ * X = 1) (hZ : Xᵀ * Z + Zᵀ * X = 0)
-    (hZop : ‖(toEuclideanLin Z).toContinuousLinearMap‖ ≤ √2) {k : ℕ} (hk : k ≠ 0) :
+    (hZop : ‖(toEuclideanLin Z).toContinuousLinearMap‖ ≤ √3) {k : ℕ} (hk : k ≠ 0) :
     ‖(toEuclideanLin (newtonSchulz^[k] (X + Z))).toContinuousLinearMap‖ ≤ 1 := by
-  rw [← oddStep_cubicCoeffs, toEuclideanLin_oddStep_iterate,
-    ← UnitarilyInvariantSeminorm.opNorm_apply, opNorm_oddStep_iterate]
-  refine Real.iSup_le (fun i ↦ ?_) zero_le_one
-  have hi : i.val < Fintype.card n := by
-    simpa using i.isLt.trans_le (toEuclideanLin (X + Z)).finrank_range_le
-  have ht := sqrt_one_add_sq_singularValues_mem_Icc hZop i
-  rw [X.singularValues_toEuclideanLin_add_of_tangent hX hZ hi]
-  have h := cubic_iterate_mem_Icc ⟨zero_le_one.trans ht.1, ht.2⟩ hk
-  rw [abs_of_nonneg h.1]
-  exact h.2
+  refine opNorm_newtonSchulz_iterate_le_one ?_ hk
+  rw [LinearMap.norm_toContinuousLinearMap_eq_singularValues_zero]
+  rcases Nat.eq_zero_or_pos (Fintype.card n) with hn | hn
+  · rw [(toEuclideanLin (X + Z)).singularValues_of_finrank_le (by simp [hn])]
+    exact zero_le_two
+  · rw [X.singularValues_toEuclideanLin_add_of_tangent hX hZ hn]
+    have hs := (UnitarilyInvariantSeminorm.opNorm_apply (toEuclideanLin Z) ▸
+      (toEuclideanLin Z).singularValues_le_opNorm 0).trans hZop
+    have h3 : √3 ^ 2 = 3 := Real.sq_sqrt (by norm_num)
+    exact Real.sqrt_le_iff.2 ⟨zero_le_two,
+      by nlinarith [(toEuclideanLin Z).singularValues_nonneg 0]⟩
 
 /-- **The Frobenius error of the Newton–Schulz iterates.** If `X` has orthonormal columns and
 `Z` is tangent at `X`, the squared Frobenius distance from `Ψ^[k] (X + Z)` to the polar factor
