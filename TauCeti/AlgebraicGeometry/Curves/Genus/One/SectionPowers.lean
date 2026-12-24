@@ -24,8 +24,8 @@ its global sections have dimension `n`
 (`TauCeti.AlgebraicGeometry.cohomology_pullback_sectionDivisorLineBundle_of_genus_eq_one`).
 
 Over a ring `R`, let a proper smooth family with geometrically connected fibres be covered by two
-affine opens with affine intersection, and suppose that the global sections of `𝒪(n s)` are
-finitely presented and its first cohomology is finite. Then genus one on the closed fibres makes
+affine opens, and suppose that the global sections of `𝒪(n s)` are finitely presented and its first
+cohomology is finite. Then genus one on the closed fibres makes
 the global sections finite projective and the first cohomology zero, and the base change map of
 the global sections is bijective for every algebra over the base
 (`TauCeti.AlgebraicGeometry.cohomology_sectionDivisorLineBundle_of_genus_eq_one_fibers`). The
@@ -92,16 +92,15 @@ variable {R : Type u} [CommRing R]
   {X : Scheme.{u}} [X.Over (Spec (.of R))] [IsProper (X ↘ Spec (.of R))]
   [SmoothOfRelativeDimension 1 (X ↘ Spec (.of R))] [GeometricallyConnected (X ↘ Spec (.of R))]
   {s : Spec (.of R) ⟶ X} (hs : s ≫ (X ↘ Spec (.of R)) = 𝟙 _)
-  {U V : X.Opens} (hU : IsAffineOpen U) (hV : IsAffineOpen V)
-  (hInter : IsAffineOpen (U ⊓ V)) (hUV : U ⊔ V = ⊤)
+  {U V : X.Opens} (hU : IsAffineOpen U) (hV : IsAffineOpen V) (hUV : U ⊔ V = ⊤)
 
-include hU hV hInter hUV in
+include hU hV hUV in
 /-- **Cohomology and base change for `𝒪(n s)` on a genus-one family.** Let `X` be a proper smooth
 curve over `Spec R` with geometrically connected fibres and a section `s`, covered by two affine
-opens with affine intersection, and let `n > 0`. If the global sections of `𝒪(n s)` are finitely
-presented, its first cohomology is finite and the closed fibres have genus one, then the global
-sections of `𝒪(n s)` are finite projective, its first cohomology vanishes, and its global sections
-commute with base change to every `R`-algebra. -/
+opens, and let `n > 0`. If the global sections of `𝒪(n s)` are finitely presented, its first
+cohomology is finite and the closed fibres have genus one, then the global sections of `𝒪(n s)` are
+finite projective, its first cohomology vanishes, and its global sections commute with base change
+to every `R`-algebra. -/
 theorem cohomology_sectionDivisorLineBundle_of_genus_eq_one_fibers (n : ℕ) (hn : 0 < n)
     [Module.FinitePresentation R (Cohomology (sectionDivisorLineBundle hs n).obj 0)]
     [Module.Finite R (Cohomology (sectionDivisorLineBundle hs n).obj 1)]
@@ -119,6 +118,9 @@ theorem cohomology_sectionDivisorLineBundle_of_genus_eq_one_fibers (n : ℕ) (hn
         Function.Bijective
           (cohomologyBaseChange H.toCommSq (sectionDivisorLineBundle hs n).obj 0) := by
   set L := sectionDivisorLineBundle hs n
+  -- `X` is separated, being proper over an affine base, so the intersection is affine.
+  have : X.IsSeparated := Scheme.IsSeparated.of_isSeparated (X ↘ Spec (.of R))
+  have hInter := hU.inf hV
   have hvan (p : PrimeSpectrum R) (hp : p.asIdeal.IsMaximal) :
       Subsingleton (Cohomology ((Scheme.Modules.pullback (pullback.fst (X ↘ Spec (.of R))
         (Spec.map (CommRingCat.ofHom (algebraMap R p.asIdeal.ResidueField))))).obj L.obj) 1) := by

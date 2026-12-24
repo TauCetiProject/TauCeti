@@ -71,23 +71,15 @@ theorem Projective.equation_sectionRatio_of_frame (i : Fin 3) {V : X.Opens}
     (hs : ∀ k, L.obj.presheaf.map V.leTop.op (s k) = P k • e)
     (W' : WeierstrassCurve.Projective Γ(X, V)) (hP : W'.Equation P) :
     W'.Equation ((X.presheaf.map (homOfLE hV).op).hom ∘ L.sectionRatio s i) := by
-  have he : V ≤ L.obj.nonvanishingLocus e := by
+  -- Where `s i = P i • e` generates, both `P i` is invertible and `e` generates.
+  have hle : V ≤ X.basicOpen (P i) ⊓ L.obj.nonvanishingLocus e := by
     have h := congrArg L.obj.nonvanishingLocus (hs i)
     rw [nonvanishingLocus_map, inf_eq_left.mpr hV, nonvanishingLocus_smul] at h
-    exact h.le.trans inf_le_right
+    exact h.le
   let ψ := (X.presheaf.map (homOfLE hV).op).hom
-  have hgen : V ≤ L.obj.nonvanishingLocus (L.obj.presheaf.map V.leTop.op (s i)) := by
-    rw [nonvanishingLocus_map]
-    exact le_inf le_rfl hV
-  have hinj := injective_smul_of_le_nonvanishingLocus he
-  have hunit : IsUnit (P i) := by
-    obtain ⟨v, hv⟩ := surjective_smul_of_le_nonvanishingLocus hgen e
-    have h' : v * P i = 1 := by
-      apply hinj
-      dsimp only
-      rw [mul_smul, ← hs i, one_smul]
-      exact hv
-    exact isUnit_of_dvd_one ⟨v, h'.symm.trans (mul_comm _ _)⟩
+  have hinj := injective_smul_of_le_nonvanishingLocus (hle.trans inf_le_right)
+  have hunit : IsUnit (P i) := X.toRingedSpace.isUnit_of_isUnit_germ V (P i) fun p hp ↦
+    (X.mem_basicOpen _ p hp).mp (hle hp).1
   have hcoeff (k : Fin 3) : ψ (L.sectionRatio s i k) * P i = P k := by
     apply hinj
     dsimp only

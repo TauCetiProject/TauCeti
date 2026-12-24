@@ -153,22 +153,20 @@ theorem mem_basicOpen_of_weierstrassPoleRelation {Z : Scheme.{u}} (L : Invertibl
   have hsc : d ^ 2 = ∑ i, φ (c i) * weierstrassWeightedMonomials a b d i :=
     sq_eq_sum_weierstrassWeightedMonomials_of_frame L z x y c (RingHom.id _) h e a b d
       (hepow 6 (by decide)) ha hb hd
-  let γ := (Z.presheaf.germ U p hp).hom
-  let ρ := (IsLocalRing.residue (Z.presheaf.stalk p)).comp γ
-  have ha0 : ρ a = 0 := (IsLocalRing.residue_eq_zero_iff _).mpr fun hu ↦
-    hpz ((isUnit_germ_iff_mem_nonvanishingLocus j z he ha hp).mp hu)
-  have hdU : IsUnit (ρ d) := ((isUnit_germ_iff_mem_nonvanishingLocus j y
-    (hepow 3 (by decide)) hd hp).mpr hpy).map (IsLocalRing.residue _)
-  -- In the residue field `z` vanishes, so the relation reads `y² = c₅ x³` there.
+  -- In the residue field at `p` the section `z` vanishes, so the relation reads `y² = c₅ x³`.
+  let ρ := (Z.evaluation U p hp).hom
+  have ha0 : ρ a = 0 := (Z.evaluation_eq_zero_iff_notMem_basicOpen p hp a).mpr fun hu ↦
+    hpz ((isUnit_germ_iff_mem_nonvanishingLocus j z he ha hp).mp ((Z.mem_basicOpen a p hp).mp hu))
+  have hd0 : ρ d ≠ 0 := (Z.evaluation_ne_zero_iff_mem_basicOpen p hp d).mpr
+    ((Z.mem_basicOpen d p hp).mpr ((isUnit_germ_iff_mem_nonvanishingLocus j y
+      (hepow 3 (by decide)) hd hp).mpr hpy))
   have hrel : ρ d ^ 2 = ρ (φ (c 5)) * ρ b ^ 3 := by
     rw [← map_pow, hsc, map_sum]
     simp only [map_mul, map_weierstrassWeightedMonomials, ha0]
     exact sum_mul_weierstrassWeightedMonomials_zero_left _ _ fun i ↦ ρ (φ (c i))
-  have hn : ρ (φ (c 5)) ≠ 0 := fun h0 ↦
-    (hdU.pow 2).ne_zero (by rw [hrel, h0, zero_mul])
-  have hu : IsUnit (γ (φ (c 5))) := IsLocalRing.notMem_maximalIdeal.mp
-    ((IsLocalRing.residue_eq_zero_iff _).not.mp hn)
-  have hp' : p ∈ Z.basicOpen (φ (c 5)) := (Z.mem_basicOpen _ p hp).mpr hu
+  have hp' : p ∈ Z.basicOpen (φ (c 5)) :=
+    (Z.evaluation_ne_zero_iff_mem_basicOpen p hp (φ (c 5))).mp fun h0 ↦
+      pow_ne_zero 2 hd0 (by rw [hrel, show ρ (φ (c 5)) = 0 from h0, zero_mul])
   rw [(Z.basicOpen_res _ j.op : Z.basicOpen (φ (c 5)) = U ⊓ Z.basicOpen (c 5))] at hp'
   exact hp'.2
 

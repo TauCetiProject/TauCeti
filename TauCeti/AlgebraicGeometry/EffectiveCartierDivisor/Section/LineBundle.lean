@@ -98,12 +98,8 @@ ideal sheaf of the multiple `n s'` of the base change `s'` of the section. -/
 theorem comap_ker_pow_of_isPullback {π : X ⟶ S} [IsSeparated π] {s : S ⟶ X} (hs : s ≫ π = 𝟙 _)
     (n : ℕ) (H : IsPullback g π' π t) (hs' : s' ≫ π' = 𝟙 _) (hg : s' ≫ g = t ≫ s) :
     (s.ker ^ n).comap g = s'.ker ^ n := by
-  have : IsClosedImmersion (s ≫ π) := hs ▸ inferInstance
-  have : IsClosedImmersion s := .of_comp s π
-  -- `s'` is the base change of `s` along `g`: paste with the square `H`.
-  have hsq : IsPullback s' t g s := IsPullback.of_right
-    (by rw [hs, hs']; exact IsPullback.of_horiz_isIso ⟨by simp⟩) hg H.flip
-  rw [Scheme.IdealSheafData.comap_pow, Scheme.IdealSheafData.ker_eq_comap_of_isPullback s hsq]
+  have := s.isClosedImmersion_of_comp_eq_id hs
+  rw [Scheme.IdealSheafData.comap_pow, H.ker_eq_comap_of_comp_eq_id hs hs' hg]
 
 variable [IsSeparated π'] [SmoothOfRelativeDimension 1 π']
 

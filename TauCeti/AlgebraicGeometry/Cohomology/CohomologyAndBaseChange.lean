@@ -78,8 +78,8 @@ lemma identifies `R' ⊗_R H⁰(X, M)` with `H⁰(Y, g^* M)`
   and `H⁰` is flat over `R_f`.
 * `TauCeti.AlgebraicGeometry.exists_basis_of_cohomology_closedFiber` and
   `TauCeti.AlgebraicGeometry.exists_basis_lifting_cohomology_closedFiber`: over a local ring, when
-  `H⁰` is finite flat and commutes with base change to the residue field, a basis of `H⁰` of the
-  closed fibre lifts to a basis of `H⁰(X, M)`, and any lifts of its members form one.
+  `Hⁿ(X, M)` is finite flat and commutes with base change to the residue field, a basis of `Hⁿ` of
+  the closed fibre lifts to a basis of `Hⁿ(X, M)`, and any lifts of its members form one.
 
 ## References
 
@@ -205,59 +205,66 @@ end Fiber
 section ClosedFiber
 
 variable [IsLocalRing R] {Y : Scheme.{u}} [Y.Over (Spec (.of (IsLocalRing.ResidueField R)))]
-  {g : Y ⟶ X} (H : IsPullback g (Y ↘ Spec (.of (IsLocalRing.ResidueField R))) (X ↘ Spec (.of R))
+  {g : Y ⟶ X} (H : CommSq g (Y ↘ Spec (.of (IsLocalRing.ResidueField R))) (X ↘ Spec (.of R))
     (Spec.map (CommRingCat.ofHom (IsLocalRing.residue R))))
-  (M : X.Modules) [Module.Finite R (Cohomology M 0)] [Module.Flat R (Cohomology M 0)]
-  (h : Function.Bijective (cohomologyBaseChange (R := R) (R' := IsLocalRing.ResidueField R)
-    (g := g) H.toCommSq M 0))
+  (M : X.Modules) (n : ℕ) [Module.Finite R (Cohomology M n)] [Module.Flat R (Cohomology M n)]
 
-include h in
-/-- **A basis of the closed fibre lifts to prescribed classes.** Over a local ring `R`, let
-`H⁰(X, M)` be finite and flat with bijective base change to the residue field `k`. If classes
-`vᵢ ∈ H⁰(X, M)` pull back to a basis of `H⁰` of the closed fibre, they form a basis of
-`H⁰(X, M)`. -/
-theorem exists_basis_of_cohomology_closedFiber {ι : Type*} (v : ι → Cohomology M 0)
+/-- **A basis of the closed fibre lifts to prescribed classes.** Over a local ring `R` with
+residue field `k`, let `Hⁿ(X, M)` be finite and flat with injective base change to `Hⁿ(Y, g^* M)`,
+for a scheme `Y` over `k` with a compatible map `g : Y ⟶ X`, such as the closed fibre. If classes
+`vᵢ ∈ Hⁿ(X, M)` pull back to a basis of `Hⁿ(Y, g^* M)`, they form a basis of `Hⁿ(X, M)`. -/
+theorem exists_basis_of_cohomology_closedFiber
+    (h : Function.Injective (cohomologyBaseChange (R := R) (R' := IsLocalRing.ResidueField R)
+      (g := g) H M n))
+    {ι : Type*} (v : ι → Cohomology M n)
     (b : Module.Basis ι (IsLocalRing.ResidueField R)
-      (Cohomology ((Scheme.Modules.pullback g).obj M) 0))
-    (hv : ∀ i, g.cohomologyPullback M 0 (v i) = b i) :
-    ∃ b' : Module.Basis ι R (Cohomology M 0), ∀ i, b' i = v i := by
-  set e := LinearEquiv.ofBijective _ h with he
-  have ht : (TensorProduct.mk R (IsLocalRing.ResidueField R) (Cohomology M 0) 1) ∘ v =
+      (Cohomology ((Scheme.Modules.pullback g).obj M) n))
+    (hv : ∀ i, g.cohomologyPullback M n (v i) = b i) :
+    ∃ b' : Module.Basis ι R (Cohomology M n), ∀ i, b' i = v i := by
+  have hb (i) : cohomologyBaseChange (R := R) (R' := IsLocalRing.ResidueField R) (g := g) H M n
+      (1 ⊗ₜ v i) = b i :=
+    (cohomologyBaseChange_tmul H M n 1 (v i)).trans ((one_smul _ _).trans (hv i))
+  -- The prescribed classes already hit a basis, so base change is surjective.
+  have hsurj : Function.Surjective (cohomologyBaseChange (R := R)
+      (R' := IsLocalRing.ResidueField R) (g := g) H M n) :=
+    LinearMap.range_eq_top.mp <| top_unique <| b.span_eq.ge.trans <| Submodule.span_le.mpr <|
+      Set.range_subset_iff.mpr fun i ↦ ⟨_, hb i⟩
+  let e := LinearEquiv.ofBijective _ ⟨h, hsurj⟩
+  have ht : (TensorProduct.mk R (IsLocalRing.ResidueField R) (Cohomology M n) 1) ∘ v =
       ⇑(b.map e.symm) := by
     funext i
     rw [Function.comp_apply, TensorProduct.mk_apply, Module.Basis.map_apply,
-      LinearEquiv.eq_symm_apply, he, LinearEquiv.ofBijective_apply, ← hv i]
-    exact (cohomologyBaseChange_tmul H.toCommSq M 0 1 (v i)).trans (one_smul _ _)
-  have hli : LinearIndependent (IsLocalRing.ResidueField R)
-      ((TensorProduct.mk R (IsLocalRing.ResidueField R) (Cohomology M 0) 1) ∘ v) := by
-    rw [ht]
+      LinearEquiv.eq_symm_apply]
+    exact hb i
+  have : Module.Free R (Cohomology M n) := Module.free_of_flat_of_isLocalRing
+  have := Module.finitePresentation_of_projective R (Cohomology M n)
+  apply Module.exists_basis_of_basis_baseChange v
+  · rw [ht]
     exact (b.map e.symm).linearIndependent
-  have : Module.Free R (Cohomology M 0) := Module.free_of_flat_of_isLocalRing
-  have := Module.finitePresentation_of_projective R (Cohomology M 0)
-  apply Module.exists_basis_of_basis_baseChange v hli
   · rw [ht]
     exact (b.map e.symm).span_eq
   · exact Module.Flat.rTensor_preserves_injective_linearMap _ Subtype.val_injective
 
-include h in
-/-- **A basis of the closed fibre lifts.** Over a local ring `R`, let `H⁰(X, M)` be finite and
-flat with bijective base change to the residue field `k`. Then every basis of `H⁰` of the closed
-fibre is the pullback of a basis of `H⁰(X, M)`. -/
-theorem exists_basis_lifting_cohomology_closedFiber {ι : Type*}
-    (b : Module.Basis ι (IsLocalRing.ResidueField R)
-      (Cohomology ((Scheme.Modules.pullback g).obj M) 0)) :
-    ∃ b' : Module.Basis ι R (Cohomology M 0), ∀ i, g.cohomologyPullback M 0 (b' i) = b i := by
+/-- **A basis of the closed fibre lifts.** Over a local ring `R` with residue field `k`, let
+`Hⁿ(X, M)` be finite and flat with bijective base change to `Hⁿ(Y, g^* M)`, for a scheme `Y` over
+`k` with a compatible map `g : Y ⟶ X`, such as the closed fibre. Then every basis of
+`Hⁿ(Y, g^* M)` is the pullback of a basis of `Hⁿ(X, M)`. -/
+theorem exists_basis_lifting_cohomology_closedFiber
+    (h : Function.Bijective (cohomologyBaseChange (R := R) (R' := IsLocalRing.ResidueField R)
+      (g := g) H M n))
+    {ι : Type*} (b : Module.Basis ι (IsLocalRing.ResidueField R)
+      (Cohomology ((Scheme.Modules.pullback g).obj M) n)) :
+    ∃ b' : Module.Basis ι R (Cohomology M n), ∀ i, g.cohomologyPullback M n (b' i) = b i := by
   set e := LinearEquiv.ofBijective _ h with he
-  obtain ⟨v, hv⟩ := (TensorProduct.mk_surjective R (Cohomology M 0) (IsLocalRing.ResidueField R)
+  obtain ⟨v, hv⟩ := (TensorProduct.mk_surjective R (Cohomology M n) (IsLocalRing.ResidueField R)
     IsLocalRing.residue_surjective).comp_left (b.map e.symm)
-  have hp (i) : g.cohomologyPullback M 0 (v i) = b i := by
-    have h' : TensorProduct.mk R (IsLocalRing.ResidueField R) (Cohomology M 0) 1 (v i) =
+  have hp (i) : g.cohomologyPullback M n (v i) = b i := by
+    have h' : TensorProduct.mk R (IsLocalRing.ResidueField R) (Cohomology M n) 1 (v i) =
         b.map e.symm i := congr_fun hv i
     rw [TensorProduct.mk_apply, Module.Basis.map_apply, LinearEquiv.eq_symm_apply, he,
       LinearEquiv.ofBijective_apply] at h'
-    exact ((one_smul _ _).symm.trans
-      (cohomologyBaseChange_tmul H.toCommSq M 0 1 (v i)).symm).trans h'
-  obtain ⟨b', hb⟩ := exists_basis_of_cohomology_closedFiber H M h v b hp
+    exact ((one_smul _ _).symm.trans (cohomologyBaseChange_tmul H M n 1 (v i)).symm).trans h'
+  obtain ⟨b', hb⟩ := exists_basis_of_cohomology_closedFiber H M n h.injective v b hp
   exact ⟨b', fun i ↦ hb i ▸ hp i⟩
 
 end ClosedFiber
