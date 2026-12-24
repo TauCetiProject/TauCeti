@@ -65,7 +65,8 @@ theorem exists_isAffineOpen_finite_compl_basis [IsIntegral X] [IsNoetherian X]
   let D := X.basicOpen a
   have : IsLocalization.Away a Γ(X, D) := hU.isLocalization_basicOpen a
   have := M.isLocalizedModule_basicOpenRestrict hU a
-  refine ⟨D, _, hU.basicOpen a, ?_, hU.finite_compl_basicOpen hX hfin ha,
+  refine ⟨D, _, hU.basicOpen a, ?_, hU.finite_compl_basicOpen hX hfin
+    fun _ hp h ↦ notMem_nonZeroDivisors_of_mem_mem_minimalPrimes h hp ha,
     hb Γ(X, D) Γ(M, D) (M.basicOpenRestrict a)⟩
   -- The nonzero function `a` is a unit in the function field.
   rw [X.mem_basicOpen a _ hηU]

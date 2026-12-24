@@ -71,7 +71,8 @@ theorem exists_isAffineOpen_finite_compl_basis (hX : topologicalKrullDim X ≤ 1
   let D := X.basicOpen a
   have : IsLocalization.Away a Γ(X, D) := hU.isLocalization_basicOpen a
   have := E.obj.obj.isLocalizedModule_basicOpenRestrict hU a
-  exact ⟨D, hU.basicOpen a, hU.finite_compl_basicOpen hX hfin ha,
+  exact ⟨D, hU.basicOpen a, hU.finite_compl_basicOpen hX hfin
+    fun _ hp h ↦ notMem_nonZeroDivisors_of_mem_mem_minimalPrimes h hp ha,
     hb Γ(X, D) Γ(E.obj.obj, D) (E.obj.obj.basicOpenRestrict a)⟩
 
 end TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.FixedRank

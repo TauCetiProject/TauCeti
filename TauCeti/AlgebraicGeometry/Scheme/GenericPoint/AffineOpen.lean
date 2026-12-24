@@ -27,8 +27,9 @@ closed set of closed points, which is finite. This is the starting point for com
 cohomology of a quasi-coherent sheaf on such a scheme from an affine open with finite complement.
 
 On a locally Noetherian scheme of dimension at most one, shrinking such an affine open `U` to the
-basic open of a non-zero-divisor `a` of `Γ(X, U)` removes only finitely many points: they correspond
-to the primes of the Noetherian ring `Γ(X, U)` of dimension at most one containing `a`
+basic open of an element `a` of `Γ(X, U)` lying in no minimal prime, for instance a
+non-zero-divisor, removes only finitely many points: they correspond to the primes of the
+Noetherian ring `Γ(X, U)` of dimension at most one containing `a`
 (`TauCeti.finite_zeroLocus_singleton_of_forall_notMem_minimalPrimes`).
 
 ## Main declarations
@@ -37,8 +38,8 @@ to the primes of the Noetherian ring `Γ(X, U)` of dimension at most one contain
   underlying space is Noetherian of dimension at most one has an affine open containing every
   generic point whose complement is a finite set of closed points.
 * `AlgebraicGeometry.IsAffineOpen.finite_compl_basicOpen`: on a locally Noetherian scheme of
-  dimension at most one, the basic open of a non-zero-divisor of an affine open with finite
-  complement has finite complement.
+  dimension at most one, the basic open of an element lying in no minimal prime of an affine open
+  with finite complement has finite complement.
 -/
 
 public section
@@ -74,21 +75,21 @@ namespace AlgebraicGeometry
 
 variable {X : Scheme.{u}}
 
-/-- **Inverting a non-zero-divisor removes finitely many points.** On a locally Noetherian scheme
-of dimension at most one, let `U` be an affine open with finite complement and `a` a
-non-zero-divisor of `Γ(X, U)`. Then the basic open `X.basicOpen a` also has finite complement. -/
+/-- **Inverting an element outside the minimal primes removes finitely many points.** On a locally
+Noetherian scheme of dimension at most one, let `U` be an affine open with finite complement and
+`a` an element of `Γ(X, U)` lying in no minimal prime of `Γ(X, U)`, for instance a
+non-zero-divisor. Then the basic open `X.basicOpen a` also has finite complement. -/
 theorem IsAffineOpen.finite_compl_basicOpen [IsLocallyNoetherian X] {U : X.Opens}
     (hU : IsAffineOpen U) (hX : topologicalKrullDim X ≤ 1) (hfin : (U : Set X)ᶜ.Finite)
-    {a : Γ(X, U)} (ha : a ∈ nonZeroDivisors Γ(X, U)) :
+    {a : Γ(X, U)} (ha : ∀ p ∈ minimalPrimes Γ(X, U), a ∉ p) :
     ((X.basicOpen a : X.Opens) : Set X)ᶜ.Finite := by
   have : IsNoetherianRing Γ(X, U) := IsLocallyNoetherian.component_noetherian ⟨U, hU⟩
   have hdim : ringKrullDim Γ(X, U) ≤ 1 := by
     rw [← PrimeSpectrum.topologicalKrullDim_eq_ringKrullDim Γ(X, U)]
     exact hU.fromSpec.isOpenEmbedding.isInducing.topologicalKrullDim_le.trans hX
   -- A point outside `X.basicOpen a` lies outside `U` or is the image of a prime containing `a`.
-  have hZ := (TauCeti.finite_zeroLocus_singleton_of_forall_notMem_minimalPrimes hdim fun p hp hap ↦
-    Set.disjoint_left.mp (Ideal.disjoint_nonZeroDivisors_of_mem_minimalPrimes hp) hap ha).image
-    hU.fromSpec
+  have hZ :=
+    (TauCeti.finite_zeroLocus_singleton_of_forall_notMem_minimalPrimes hdim ha).image hU.fromSpec
   rw [hU.fromSpec_image_zeroLocus, X.zeroLocus_singleton] at hZ
   exact (hfin.union hZ).subset fun x hx ↦ (em (x ∈ U)).symm.imp id fun hxU ↦ ⟨hx, hxU⟩
 
