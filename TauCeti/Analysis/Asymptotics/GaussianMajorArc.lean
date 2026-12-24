@@ -12,6 +12,7 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 import TauCeti.Algebra.Order.Field.Basic
 import TauCeti.Analysis.Complex.Basic
+import TauCeti.Analysis.Complex.SlitPlane
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 
@@ -122,7 +123,7 @@ private theorem norm_majorArcKernel_le {β : ℝ} {h : ℂ → ℂ} {t s u M : �
   have hv : |v| ≤ 1 := abs_div_le_one_of_abs_le hu
   have hv2 : v ^ 2 ≤ 1 := by nlinarith [sq_abs v, abs_nonneg v]
   set w : ℂ := 1 + v * I
-  have hw0 : w ≠ 0 := slitPlane_ne_zero (one_add_mul_I_mem_slitPlane v)
+  have hw0 : w ≠ 0 := slitPlane_ne_zero (one_add_ofReal_mul_mem_slitPlane (c := I) (by simp) v)
   have hw1 : 1 ≤ ‖w‖ := by simpa [w] using Complex.re_le_norm w
   -- `‖w^β‖ = ‖w‖^β ≤ 2^|β|`.
   have h1 : ‖w ^ (β : ℂ)‖ ≤ 2 ^ |β| := by
@@ -175,11 +176,13 @@ private theorem continuousOn_majorArcKernel {β : ℝ} {h : ℂ → ℂ}
     (hcont : ContinuousOn h saddleCone) {t s : ℝ} (ht : 0 < t) :
     ContinuousOn (majorArcKernel β h t s) (Set.Icc (-s) s) := by
   have hwc : Continuous fun u : ℝ ↦ (1 + (u / s : ℝ) * I : ℂ) := by fun_prop
+  have hw (v : ℝ) : (1 + v * I : ℂ) ∈ slitPlane :=
+    one_add_ofReal_mul_mem_slitPlane (c := I) (by simp) v
   refine ContinuousOn.mul (ContinuousOn.mul ?_ ?_) ?_
-  · exact fun u _ ↦ ((continuousAt_cpow_const (one_add_mul_I_mem_slitPlane (u / s))).comp
+  · exact fun u _ ↦ ((continuousAt_cpow_const (hw (u / s))).comp
       (f := fun x : ℝ ↦ (1 + (x / s : ℝ) * I : ℂ)) hwc.continuousAt).continuousWithinAt
   · exact (Complex.continuous_exp.comp ((by fun_prop : Continuous fun u : ℝ ↦ -(u : ℂ) ^ 2).div
-      hwc (fun u ↦ slitPlane_ne_zero (one_add_mul_I_mem_slitPlane (u / s))))).continuousOn
+      hwc (fun u ↦ slitPlane_ne_zero (hw (u / s))))).continuousOn
   · refine hcont.comp (by fun_prop : Continuous fun u : ℝ ↦
       (t : ℂ) * (1 + (u / s : ℝ) * I)).continuousOn fun u hu ↦ ?_
     exact ofReal_mul_one_add_mul_I_mem_saddleCone ht (abs_div_le_one_of_abs_le (abs_le.mpr hu))
