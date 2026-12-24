@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import Mathlib.RingTheory.Flat.Localization
 import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
 import TauCeti.Algebra.Homology.ModuleCat.KFlat.RestrictScalars
 
@@ -34,6 +33,6 @@ noncomputable example {A B : Type u} [CommRing A] [CommRing B]
     have : IsLocalization.Away ((1, 0) : A × B) A :=
       IsLocalization.away_of_isIdempotentElem_of_mul (by simp [IsIdempotentElem])
         (fun x y ↦ by simp [RingHom.algebraMap_toAlgebra, Prod.ext_iff]) Prod.fst_surjective
-    exact IsLocalization.flat A (.powers ((1, 0) : A × B))
+    exact RingHom.Flat.holdsForLocalizationAway A ((1, 0) : A × B)
 
 end TauCeti.Examples

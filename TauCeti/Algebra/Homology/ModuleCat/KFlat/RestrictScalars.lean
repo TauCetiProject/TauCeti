@@ -74,6 +74,8 @@ theorem isKFlat_restrictScalars_kFlatResolutionFunctor_obj (hf : f.Flat)
   have (X : ModuleCat.{u} B) : PreservesFiniteLimits (tensorLeft
       ((ModuleCat.restrictScalars.{u} f).obj
         ((forget (ModuleCat.{u} B) ⋙ ModuleCat.free B).obj X))) :=
+    -- The restricted module has the carrier of the free `B`-module. `M` is given so that flatness
+    -- over `B` is found there, and `mS := _` takes the restricted action of `A` from the goal.
     (Module.Flat.iff_preservesFiniteLimits_tensorLeft _).1
       (.of_flat_of_smul_eq (M := (ModuleCat.free B).obj ((forget (ModuleCat.{u} B)).obj X)) f hf
         (mS := _) (ModuleCat.restrictScalars.smul_def (M := (ModuleCat.free B).obj _) f))
