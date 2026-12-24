@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Basic
 public import TauCeti.Analysis.Normed.Group.FirmlyNonexpansive
-import Mathlib.Tactic.TFAE
 
 /-!
 # Firm nonexpansiveness in inner product spaces
