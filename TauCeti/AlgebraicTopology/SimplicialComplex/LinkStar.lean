@@ -49,6 +49,10 @@ the link of a simplex need not contain every vertex even when `K` does.
   cover `K`, i.e. `closedStar K σ ⊔ deletion K σ = K`; at a vertex `w` they meet in the link,
   `closedStar K {w} ⊓ deletion K {w} = link K {w}` (`closedStar_inf_deletion_singleton`).
 * `PreAbstractSimplicialComplex.map_link`: an injective relabeling carries links to links.
+* `PreAbstractSimplicialComplex.singleton_mem_link_iff` and
+  `PreAbstractSimplicialComplex.ncard_setOf_singleton_mem_link`: the vertices of `link K σ` are
+  the `v ∉ σ` with `insert v σ ∈ K`, so they are as many as the faces of `K` containing `σ` with
+  one more vertex.
 * `PreAbstractSimplicialComplex.link_eq_bot_of_notMem`: a nonempty set that is not a face has
   void link.
 * `PreAbstractSimplicialComplex.link_le_deletion_of_nonempty`: for a nonempty `σ`, the
@@ -432,6 +436,34 @@ theorem mem_closedStar_inf_deletion_iff_sdiff (hσ : σ ∈ K) :
   · rintro ⟨hne, hnot, hlink⟩
     have hstar := (mem_closedStar_iff_sdiff hσ).mpr ⟨hne, hlink⟩
     exact ⟨⟨hne, hlink⟩, closedStar_le hstar, hnot⟩
+
+/-- A singleton `{v}` is a face of the link of `σ` exactly when `v ∉ σ` and adding `v` to `σ`
+gives a face of `K`. -/
+theorem singleton_mem_link_iff {v : ι} :
+    ({v} : Finset ι) ∈ link K σ ↔ v ∉ σ ∧ insert v σ ∈ K := by
+  rw [mem_link_nonempty, Finset.singleton_union, Finset.disjoint_singleton_left]
+  exact ⟨fun h => h.2, fun h => ⟨Finset.singleton_nonempty v, h⟩⟩
+
+/-- Adding one link vertex to `σ` gives exactly the faces of `K` that contain `σ` and have one
+more vertex. -/
+theorem image_insert_setOf_singleton_mem_link :
+    (fun v => insert v σ) '' {v | ({v} : Finset ι) ∈ link K σ} =
+      {τ | τ ∈ K ∧ σ ⊆ τ ∧ τ.card = σ.card + 1} := by
+  refine Set.ext fun τ => ⟨?_, ?_⟩
+  · rintro ⟨v, hv, rfl⟩
+    obtain ⟨hvσ, hvK⟩ := singleton_mem_link_iff.mp hv
+    exact ⟨hvK, Finset.subset_insert v σ, Finset.card_insert_of_notMem hvσ⟩
+  · rintro ⟨hτ, hστ, hcard⟩
+    obtain ⟨v, hvσ, rfl⟩ := Finset.exists_eq_insert_iff.mpr ⟨hστ, hcard.symm⟩
+    exact ⟨v, singleton_mem_link_iff.mpr ⟨hvσ, hτ⟩, rfl⟩
+
+/-- The vertices of the link of `σ` are as many as the faces of `K` that contain `σ` and have
+one more vertex. -/
+theorem ncard_setOf_singleton_mem_link :
+    {v | ({v} : Finset ι) ∈ link K σ}.ncard = {τ | τ ∈ K ∧ σ ⊆ τ ∧ τ.card = σ.card + 1}.ncard := by
+  rw [← image_insert_setOf_singleton_mem_link]
+  exact (Set.InjOn.ncard_image fun v hv w _ h =>
+    (Finset.insert_inj (singleton_mem_link_iff.mp hv).1).mp h).symm
 
 /-- A vertex map commutes with taking the closed star when it separates every starred vertex
 from the vertices used by the complex. Vertices outside the starred set may be identified. -/
