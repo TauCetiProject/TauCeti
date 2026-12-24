@@ -7,6 +7,8 @@ module
 
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.MeasureTheory.Measure.Real
+import TauCeti.MeasureTheory.Measure.Restrict
+import TauCeti.Topology.Algebra.InfiniteSum.ENNReal
 
 /-!
 # Elementary real-measure identities and maps
@@ -47,6 +49,8 @@ determines the measure outright.
 * `MeasureTheory.isFiniteMeasure_of_measureReal_univ_ne_zero`,
   `MeasureTheory.eq_zero_or_not_isFiniteMeasure_of_measureReal_univ_eq_zero` — a measure is finite
   when its real total mass is nonzero, and `0` or infinite when it is `0`;
+* `MeasureTheory.hasSum_measureReal_singleton` — on a countable type with measurable singletons,
+  the point masses of a finite measure sum to its total mass;
 * `TauCeti.volume_Ioc_inter_Ioo_of_le_of_le` — the portion of an interval inside a larger open
   interval keeps its full length;
 * `TauCeti.ae_measureReal_preimage_ne_zero` — for a finite measure, almost every point lies in a
@@ -309,6 +313,14 @@ theorem eq_zero_or_not_isFiniteMeasure_of_measureReal_univ_eq_zero (h : μ.real 
   · rw [measureReal_eq_zero_iff, Measure.measure_univ_eq_zero] at h
     exact .inl h
   · exact .inr hfin
+
+omit [Fintype A] in
+/-- On a countable type with measurable singletons, the real masses of the points of a finite
+measure sum to its total real mass. -/
+theorem hasSum_measureReal_singleton [Countable Ω] [MeasurableSingletonClass Ω]
+    (μ : Measure Ω) [IsFiniteMeasure μ] : HasSum (fun x ↦ μ.real {x}) (μ.real univ) := by
+  simpa only [measureReal_def] using
+    (CompleteLattice.summable.hasSum_iff.2 μ.tsum_apply_singleton).toReal (measure_ne_top μ _)
 
 end MeasureTheory
 
