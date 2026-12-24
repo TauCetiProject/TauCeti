@@ -57,6 +57,19 @@ private noncomputable def identityTerm (q : K) (c m j : ℕ) : K :=
   (-1) ^ j * quantumBinomial q (c + j) j * quantumBinomial q (m + c + 1 + j) (c + 1 + j) *
     quantumBinomial q (c + 1 + m) (c + 1 + j)
 
+/-- The products `(Q^(-n); Q)_k` at `Q = q²`, with the power of `q` written without `k(k-1)/2`. -/
+private theorem qPochhammer_sq_inv_pow (hq : IsGenericQuantumParameter q) {n k : ℕ} (h : k ≤ n) :
+    qPochhammer ((q ^ 2) ^ n)⁻¹ (q ^ 2) k = (-1) ^ k * q ^ (k * k) * qPochhammer (q ^ 2) (q ^ 2) n /
+      (q ^ (2 * k * n + k) * qPochhammer (q ^ 2) (q ^ 2) (n - k)) := by
+  have h0 := hq.ne_zero
+  have hP := qPochhammer_sq_self_ne_zero hq (n - k)
+  have he : q ^ (k * k) = (q ^ 2) ^ (k * (k - 1) / 2) * q ^ k := by
+    rw [← pow_mul, Nat.mul_div_cancel' (Nat.even_mul_pred_self k).two_dvd, ← pow_add]
+    cases k <;> simp [Nat.mul_add_one]
+  rw [qPochhammer_inv_pow_eq_div (pow_ne_zero 2 h0) h hP, he]
+  field_simp
+  ring
+
 /-- The summand of the identity, multiplied by the right side of the q-Pfaff–Saalschütz identity at
 `(a, b, c) = (Q^(c+1), Q^(m+c+2), Q^(-m-c-1))` and base `Q = q²`, is the summand of the latter.
 Here `m = j + s`. -/
@@ -70,52 +83,24 @@ private theorem identityTerm_mul (hq : IsGenericQuantumParameter q) (c j s : ℕ
         qPochhammer ((q ^ 2) ^ (c + j + 2)) (q ^ 2) s := by
   have h0 := hq.ne_zero
   have hP := qPochhammer_sq_self_ne_zero hq
-  have hadd (r n : ℕ) : qPochhammer ((q ^ 2) ^ (r + 1)) (q ^ 2) n =
-      qPochhammer (q ^ 2) (q ^ 2) (r + n) / qPochhammer (q ^ 2) (q ^ 2) r := by
-    rw [eq_div_iff (hP r), qPochhammer_add, pow_succ', mul_comm]
-  have hinv (r n : ℕ) : qPochhammer ((q ^ 2) ^ (r + n))⁻¹ (q ^ 2) n =
-      (-1) ^ n * q ^ (n * n) * qPochhammer (q ^ 2) (q ^ 2) (r + n) /
-        (q ^ (2 * n * (r + n) + n) * qPochhammer (q ^ 2) (q ^ 2) r) := by
-    have h := qPochhammer_inv_pow_mul_pow_mul_qPochhammer_self
-      (Units.mk0 (q ^ 2) (pow_ne_zero 2 h0)) r n
-    have he : (q ^ 2) ^ (n * (n - 1) / 2) * q ^ n = q ^ (n * n) := by
-      rw [← pow_mul, Nat.mul_div_cancel' (Nat.even_mul_pred_self n).two_dvd, ← pow_add]
-      cases n <;> simp [Nat.mul_add_one]
-    simp only [Units.val_inv_eq_inv_val, Units.val_mk0, inv_pow] at h
-    rw [eq_div_iff (mul_ne_zero (pow_ne_zero _ h0) (hP r)), ← he]
-    linear_combination q ^ n * h
-  have hgauss (r n : ℕ) : gaussianBinomial (q ^ 2) (r + n) r = qPochhammer (q ^ 2) (q ^ 2) (r + n) /
-      (qPochhammer (q ^ 2) (q ^ 2) r * qPochhammer (q ^ 2) (q ^ 2) n) := by
-    have h := gaussianBinomial_mul_qPochhammer_mul_qPochhammer (q ^ 2) (Nat.le_add_right r n)
-    rw [Nat.add_sub_cancel_left] at h
-    rw [eq_div_iff (mul_ne_zero (hP r) (hP n)), ← mul_assoc, h]
-  have hbinom (r n : ℕ) : quantumBinomial q (r + n) r = qPochhammer (q ^ 2) (q ^ 2) (r + n) /
-      (q ^ (r * n) * (qPochhammer (q ^ 2) (q ^ 2) r * qPochhammer (q ^ 2) (q ^ 2) n)) := by
-    have h := gaussianBinomial_sq h0 (r + n) r
-    rw [Nat.add_sub_cancel_left, hgauss] at h
-    rw [mul_comm (q ^ _), ← div_div, h, mul_div_cancel_left₀ _ (pow_ne_zero _ h0)]
-  have hsign : ((-1 : K) ^ j) * (-1) ^ j = 1 := by rw [← mul_pow]; simp
-  have e₁ := hinv 0 (j + s)
-  have e₂ := hinv (c + 1 + j) s
-  have e₃ := hbinom j c
-  have e₄ := hbinom (c + 1 + j) (j + s)
-  have e₅ := hbinom (c + 1 + j) s
-  have e₆ := hadd (c + 1 + j) s
-  have e₇ := hadd (j + s + c + 1) j
-  have i₁ : c + 1 + j + (j + s) = j + s + c + 1 + j := by omega
-  have i₂ : c + 1 + j + s = j + s + c + 1 := by omega
-  have i₃ : c + 1 + (j + s) = j + s + c + 1 := by omega
-  have i₄ : c + 1 + j + 1 = c + j + 2 := by omega
-  have i₅ : ((q ^ 2) ^ (j + s + c + 1))⁻¹ ^ j = (q ^ (2 * (j + s + c + 1) * j))⁻¹ := by
-    rw [inv_pow, ← pow_mul, ← pow_mul, mul_assoc]
-  rw [zero_add, qPochhammer_zero, mul_one] at e₁
-  rw [i₂] at e₂ e₅ e₆
-  rw [i₁] at e₄
-  rw [i₄] at e₆
-  rw [identityTerm, i₃, e₆, add_comm c j, e₁, e₃, e₄, e₅, hgauss j s,
-    hadd c j, e₇, e₂, pow_add (-1 : K) j s, add_comm c j, i₅]
-  generalize (-1 : K) ^ j = ε at hsign ⊢
-  rcases mul_self_eq_one_iff.mp hsign with rfl | rfl <;> field_simp <;> ring
+  -- Write every factor as a quotient of products `(Q; Q)_n`.
+  simp only [identityTerm,
+    quantumBinomial_eq_qPochhammer_div (Nat.le_add_left j c) (hP _) (hP _),
+    quantumBinomial_eq_qPochhammer_div (show c + 1 + j ≤ j + s + c + 1 + j by omega) (hP _) (hP _),
+    quantumBinomial_eq_qPochhammer_div (show c + 1 + j ≤ c + 1 + (j + s) by omega) (hP _) (hP _),
+    gaussianBinomial_eq_qPochhammer_div (Nat.le_add_right j s) (hP _) (hP _),
+    qPochhammer_pow_succ_eq_div (hP c), qPochhammer_pow_succ_eq_div (hP (j + s + c + 1)),
+    qPochhammer_pow_succ_eq_div (hP (c + j + 1)), qPochhammer_sq_inv_pow hq (le_refl (j + s)),
+    qPochhammer_sq_inv_pow hq (show s ≤ j + s + c + 1 by omega)]
+  -- Bring the indices to a normal form.
+  simp only [Nat.sub_self, qPochhammer_zero, Nat.add_sub_cancel, Nat.add_sub_cancel_left, inv_pow,
+    show c + 1 + (j + s) = j + s + c + 1 by omega, show c + j + 1 = c + 1 + j by omega,
+    show c + 1 + j + s = j + s + c + 1 by omega, show j + s + c + 1 - s = c + 1 + j by omega,
+    show j + s + c + 1 - (c + 1 + j) = s by omega,
+    show j + s + c + 1 + j - (c + 1 + j) = j + s by omega]
+  -- `ring` does not know that `(-1) ^ j * (-1) ^ j = 1`, so treat the two signs separately.
+  rcases neg_one_pow_eq_or K j with hj | hj <;> simp only [pow_add (-1 : K), hj] <;>
+    field_simp [hP] <;> ring
 
 private theorem sum_identityTerm (hq : IsGenericQuantumParameter q) (c m : ℕ) :
     ∑ j ∈ range (m + 1), identityTerm q c m j = 1 := by
