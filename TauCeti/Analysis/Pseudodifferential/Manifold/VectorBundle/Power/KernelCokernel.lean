@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.IdAddComp
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Power.Equivariant
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Power
+import TauCeti.LinearAlgebra.LinearPMap.Basic
 
 /-!
 # Kernels and cokernels of the normalizations of an equivariant elliptic operator
@@ -68,26 +69,6 @@ noncomputable section
 
 open Bundle MeasureTheory LinearPMap
 open scoped NNReal ContDiff Manifold Distributions InnerProductSpace ContRepresentation
-
-/-- The kernel and the cokernel of `T = f ∘ b`, for a closed operator `f` commuting with the actions
-and an injective intertwining map with values `b x` onto the domain of `f`. -/
-private theorem LinearPMap.exists_equiv_ker_coker_of_comp {G X H K : Type*} [Monoid G]
-    [NormedAddCommGroup X] [NormedSpace ℂ X] [CompleteSpace X] [NormedAddCommGroup H]
-    [NormedSpace ℂ H] [CompleteSpace H] [NormedAddCommGroup K] [NormedSpace ℂ K] [CompleteSpace K]
-    {η : ContRepresentation ℂ G X} {θ : ContRepresentation ℂ G H} {ρ : ContRepresentation ℂ G K}
-    {f : H →ₗ.[ℂ] K} (hf : f.IsEquivariant θ ρ) (hcl : f.IsClosed) (B : η →ⁱL θ) {b : X → H}
-    (hB : ∀ x, B x = b x) (hinj : Function.Injective b)
-    (hrange : B.toContinuousLinearMap.range = f.domain) {T : η →ⁱL ρ}
-    (hT : ∀ x, ∃ hx : b x ∈ f.domain, T x = f ⟨b x, hx⟩) :
-    ∃ (K : T.kerRepresentation.Equiv hf.kerRepresentation)
-      (C : T.cokerRepresentation.Equiv (graphSndIntertwiningMap hf).cokerRepresentation),
-      (∀ x, (K x : H) = b x) ∧
-        ∀ w, C (Submodule.Quotient.mk w) = Submodule.Quotient.mk w := by
-  obtain rfl : B = b := funext hB
-  exact ⟨kerRepresentationEquivOfComp hf hcl B hinj hrange hT,
-    cokerRepresentationEquivOfRange hf (range_eq_range_toFun_of_comp hrange hT),
-    coe_kerRepresentationEquivOfComp_apply hf hcl B hinj hrange hT,
-    cokerRepresentationEquivOfRange_apply_mk hf _⟩
 
 namespace TauCeti
 
@@ -183,10 +164,23 @@ theorem IsSectionClassicalElliptic.exists_equiv_ker_coker_comp_negPow
     hφ hχφ hm hP
   have hAπ := hQe.isEquivariant_sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ
     b hψ hρψ hd Φ Φ hμG hQ hΦ hQG
-  refine exists_equiv_ker_coker_of_comp hR hcl (negPowIntertwiningMap hA h hAπ σ)
-    (negPowIntertwiningMap_apply hAπ σ) (negPow_injective hpos hker σ) ?_ hT
-  rw [toContinuousLinearMap_negPowIntertwiningMap]
-  exact hQe.range_negPow_eq_domain_sectionChartSobolevRealization hA h hpos hQ hker hσ
+  let B := negPowIntertwiningMap hA h hAπ σ
+  have hB (f) : B f = (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ
+      Q hd).negPow hA h σ f := negPowIntertwiningMap_apply hAπ σ f
+  have hinj : Function.Injective B := fun x y hxy ↦
+    negPow_injective hpos hker σ (by simpa only [hB] using hxy)
+  have hrange : B.toContinuousLinearMap.range = (sectionChartSobolevRealization hμ he ψ t
+      ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ P hm).domain := by
+    rw [toContinuousLinearMap_negPowIntertwiningMap]
+    exact hQe.range_negPow_eq_domain_sectionChartSobolevRealization hA h hpos hQ hker hσ
+  simp only [← hB] at hT ⊢
+  exact ⟨kerRepresentationEquivOfComp hR hcl B hinj hrange hT,
+    (ContIntertwiningMap.cokerRepresentationCongr (.refl _) <| by
+      rw [ContRepresentation.Equiv.map_toLinearEquiv_refl,
+        toContinuousLinearMap_graphSndIntertwiningMap, range_graphSnd]
+      exact range_eq_range_toFun_of_comp hrange hT),
+    coe_kerRepresentationEquivOfComp_apply hR hcl B hinj hrange hT,
+    ContIntertwiningMap.cokerRepresentationCongr_apply_mk _ _⟩
 
 /-- **The kernel and the cokernel of `P A^{-σ}` on `H^{τ d}(M; E)`.** On a compact manifold, let
 `P : Γ(E) → Γ(F)` be an equivariant elliptic classical pseudodifferential operator of order
@@ -230,16 +224,30 @@ theorem IsSectionClassicalElliptic.exists_equiv_ker_coker_comp_negPow_graphFst
   have hAπ := hQe.isEquivariant_sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ
     b hψ hρψ hd Φ Φ hμG hQ hΦ hQG
   have := (isSelfAdjoint_posPow (hA := hA) (h := h) hpos hker τ).isClosed.completeSpace_graphSpace
-  refine exists_equiv_ker_coker_of_comp hR hcl
-    ((negPowIntertwiningMap hA h hAπ σ).comp (graphFstIntertwiningMap (hAπ.posPow τ)))
-    (fun z ↦ by simp) ((negPow_injective hpos hker σ).comp (graphFst_injective _)) ?_ hT
-  -- The range of `A^{-σ}` on the domain of `A^τ`, the range of `A^{-τ}`, is that of
-  -- `A^{-(σ + τ)}`.
-  rw [← hQe.range_negPow_eq_domain_sectionChartSobolevRealization hA h hpos hQ hker hστ,
-    negPow_add hpos, ContIntertwiningMap.toContinuousLinearMap_comp,
-    toContinuousLinearMap_negPowIntertwiningMap, toContinuousLinearMap_graphFstIntertwiningMap]
-  refine (LinearMap.range_comp _ _).trans (.trans ?_ (LinearMap.range_comp _ _).symm)
-  exact congrArg _ ((range_graphFst _).trans (posPow_domain τ))
+  let B := (negPowIntertwiningMap hA h hAπ σ).comp (graphFstIntertwiningMap
+    (hAπ.posPow (hA := hA) (h := h) τ))
+  have hB (z) : B z = (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ
+      Q hd).negPow hA h σ (graphFst _ z) := by simp [B]
+  have hinj : Function.Injective B := fun x y hxy ↦
+    graphFst_injective _ (negPow_injective hpos hker σ (by simpa only [hB] using hxy))
+  have hrange : B.toContinuousLinearMap.range = (sectionChartSobolevRealization hμ he ψ t
+      ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ P hm).domain := by
+    -- The range of `A^{-σ}` on the domain of `A^τ`, the range of `A^{-τ}`, is that of
+    -- `A^{-(σ + τ)}`.
+    rw [← hQe.range_negPow_eq_domain_sectionChartSobolevRealization hA h hpos hQ hker hστ,
+      negPow_add hpos, ContIntertwiningMap.toContinuousLinearMap_comp,
+      toContinuousLinearMap_negPowIntertwiningMap, toContinuousLinearMap_graphFstIntertwiningMap,
+      ContinuousLinearMap.mul_def, ContinuousLinearMap.toLinearMap_comp,
+      ContinuousLinearMap.toLinearMap_comp, LinearMap.range_comp, LinearMap.range_comp,
+      range_graphFst, posPow_domain]
+  simp only [← hB] at hT ⊢
+  exact ⟨kerRepresentationEquivOfComp hR hcl B hinj hrange hT,
+    (ContIntertwiningMap.cokerRepresentationCongr (.refl _) <| by
+      rw [ContRepresentation.Equiv.map_toLinearEquiv_refl,
+        toContinuousLinearMap_graphSndIntertwiningMap, range_graphSnd]
+      exact range_eq_range_toFun_of_comp hrange hT),
+    coe_kerRepresentationEquivOfComp_apply hR hcl B hinj hrange hT,
+    ContIntertwiningMap.cokerRepresentationCongr_apply_mk _ _⟩
 
 end Power
 
@@ -385,7 +393,7 @@ theorem IsSectionClassicalElliptic.exists_equiv_ker_coker_comp_negPow_id_add_com
       (ContRepresentation.Equiv.refl (Ψ.lpSectionRepresentation hμG 2)).toLinearMap =
         T₀.toContinuousLinearMap.range := by
     rw [ContRepresentation.Equiv.map_toLinearEquiv_refl,
-      ContIntertwiningMap.toContinuousLinearMap_comp]
+      ContIntertwiningMap.toContinuousLinearMap_comp, ContinuousLinearMap.toLinearMap_comp]
     exact (LinearMap.range_comp_of_range_eq_top _
       (LinearMap.range_eq_top.2 e.symm.surjective)).symm
   refine ⟨(T.kerRepresentationCongr e fun v ↦ by simp [T₀]).trans K,

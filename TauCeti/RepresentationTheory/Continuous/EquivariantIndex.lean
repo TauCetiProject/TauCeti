@@ -313,8 +313,10 @@ theorem equivariantIndex_comp_equiv (T : ρ →ⁱL σ) (e : π.Equiv ρ)
   equivariantIndex_eq_of_equiv e (.refl σ)
     (fun v ↦ by
       rw [ContIntertwiningMap.comp_apply, ContRepresentation.Equiv.coe_toContIntertwiningMap])
-    ((ContRepresentation.Equiv.map_toLinearEquiv_refl _).trans
-      (LinearMap.range_comp_of_range_eq_top _ (LinearMap.range_eq_top.mpr e.surjective)))
+    (by
+      rw [ContRepresentation.Equiv.map_toLinearEquiv_refl,
+        ContIntertwiningMap.toContinuousLinearMap_comp, ContinuousLinearMap.toLinearMap_comp]
+      exact LinearMap.range_comp_of_range_eq_top _ (LinearMap.range_eq_top.mpr e.surjective))
     _ hT hπ hσ hρ hσ
 
 /-- **Composing on the left with an equivalence does not change the equivariant index.** For an
@@ -334,7 +336,10 @@ theorem equivariantIndex_equiv_comp (T : π →ⁱL ρ) (e : ρ.Equiv σ)
     (fun v ↦ by
       rw [ContIntertwiningMap.comp_apply, ContRepresentation.Equiv.coe_toContIntertwiningMap,
         ContRepresentation.Equiv.refl_apply, EmbeddingLike.map_eq_zero_iff])
-    (LinearMap.range_comp _ _).symm hT _ hπ hρ hπ hσ).symm
+    (by
+      rw [ContIntertwiningMap.toContinuousLinearMap_comp, ContinuousLinearMap.toLinearMap_comp]
+      exact (LinearMap.range_comp _ _).symm)
+    hT _ hπ hρ hπ hσ).symm
 
 end Composition
 

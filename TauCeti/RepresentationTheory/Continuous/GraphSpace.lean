@@ -79,9 +79,8 @@ The representation of `G` on the `L²` product `WithLp 2 (E × F)` used here is 
   `LinearPMap.graphSndIntertwiningMap` is the restriction of `π` to the kernel of `f`.
 * `LinearPMap.graphSpaceRepresentationEquiv`: an injective intertwining map `B` onto the domain of
   a closed `f` gives an equivalence `x ↦ (B x, f (B x))` onto the graph space representation.
-* `LinearPMap.kerRepresentationEquivOfComp`, `LinearPMap.cokerRepresentationEquivOfRange`: for such
-  a `B`, the kernel and the cokernel of `f ∘ B` are those of `f`, through `B` and through the
-  identity of the target.
+* `LinearPMap.kerRepresentationEquivOfComp`: for such a `B`, the kernel representation of `f ∘ B`
+  is that of `f`, through `B`.
 * `ContinuousLinearMap.domainOperatorGraphSpaceRepresentationEquiv`: equivariant closed operators
   `ι x ↦ A x` and `ι x ↦ A' x` with the same domain `range ι` have equivalent graph space
   representations.
@@ -363,22 +362,6 @@ theorem coe_kerRepresentationGraphSndEquiv_apply
 
 /-! ### Invertible maps onto the domain -/
 
-/-- If a linear map `B` maps onto the domain of a partial linear map `f`, then `T = f ∘ B` has the
-range of `f`. -/
-theorem range_eq_range_toFun_of_comp {R X E F : Type*} [Ring R] [AddCommGroup X] [Module R X]
-    [AddCommGroup E] [Module R E] [AddCommGroup F] [Module R F] {f : E →ₗ.[R] F}
-    {B : X →ₗ[R] E} {T : X →ₗ[R] F} (hrange : LinearMap.range B = f.domain)
-    (hT : ∀ x, ∃ hx : B x ∈ f.domain, T x = f ⟨B x, hx⟩) :
-    LinearMap.range T = LinearMap.range f.toFun := by
-  ext y
-  refine ⟨?_, ?_⟩
-  · rintro ⟨x, rfl⟩
-    obtain ⟨hx, hTx⟩ := hT x
-    exact ⟨⟨B x, hx⟩, hTx.symm⟩
-  · rintro ⟨⟨u, hu⟩, rfl⟩
-    obtain ⟨x, rfl⟩ : u ∈ LinearMap.range B := hrange ▸ hu
-    exact ⟨x, (hT x).choose_spec⟩
-
 section SourceEquiv
 
 variable {X : Type*} [NormedAddCommGroup X] [NormedSpace 𝕜 X] [CompleteSpace X]
@@ -459,32 +442,6 @@ theorem apply_kerRepresentationEquivOfComp_symm (u : f.ker) :
     ContRepresentation.Equiv.apply_symm_apply]
 
 end SourceEquiv
-
-/-- **The cokernel after a change of the source.** An intertwining map `T` with the range of an
-operator `f` commuting with `π` and `ρ`, for instance `T = f ∘ B` for a map `B` onto the domain of
-`f`, has the cokernel representation of `f`: the class of `w` corresponds to the class of `w`. -/
-def cokerRepresentationEquivOfRange {X : Type*} [NormedAddCommGroup X] [NormedSpace 𝕜 X]
-    {η : ContRepresentation 𝕜 G X} {T : η →ⁱL ρ}
-    (hT : T.toContinuousLinearMap.range = LinearMap.range f.toFun) :
-    T.cokerRepresentation.Equiv (graphSndIntertwiningMap hf).cokerRepresentation :=
-  ContIntertwiningMap.cokerRepresentationCongr (.refl ρ) <| by
-    rw [toContinuousLinearMap_graphSndIntertwiningMap, range_graphSnd, ← hT]
-    exact ContRepresentation.Equiv.map_toLinearEquiv_refl _
-
-@[simp]
-theorem cokerRepresentationEquivOfRange_apply_mk {X : Type*} [NormedAddCommGroup X]
-    [NormedSpace 𝕜 X] {η : ContRepresentation 𝕜 G X} {T : η →ⁱL ρ}
-    (hT : T.toContinuousLinearMap.range = LinearMap.range f.toFun) (w : F) :
-    cokerRepresentationEquivOfRange hf hT (Submodule.Quotient.mk w) = Submodule.Quotient.mk w :=
-  ContIntertwiningMap.cokerRepresentationCongr_apply_mk _ _ w
-
-@[simp]
-theorem cokerRepresentationEquivOfRange_symm_apply_mk {X : Type*} [NormedAddCommGroup X]
-    [NormedSpace 𝕜 X] {η : ContRepresentation 𝕜 G X} {T : η →ⁱL ρ}
-    (hT : T.toContinuousLinearMap.range = LinearMap.range f.toFun) (w : F) :
-    (cokerRepresentationEquivOfRange hf hT).symm (Submodule.Quotient.mk w) =
-      Submodule.Quotient.mk w :=
-  ContIntertwiningMap.cokerRepresentationCongr_symm_apply_mk _ _ w
 
 /-- The restriction of a strongly continuous representation to a finite-dimensional kernel is
 continuous for the operator norm. This is
