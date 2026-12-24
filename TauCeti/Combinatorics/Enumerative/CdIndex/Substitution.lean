@@ -223,8 +223,8 @@ theorem map_cdSubst_wordSpan (n : ℕ) :
     simp
   rw [h, Submodule.map_comap_eq]
 
-/-- The polynomials in `a + b` and `ab + ba` that are homogeneous of degree `n` in `a` and `b` form
-a module of rank `Nat.fib (n + 1)`. -/
+/-- Over a nontrivial commutative ring, the polynomials in `a + b` and `ab + ba` that are
+homogeneous of degree `n` in `a` and `b` form a module of rank `Nat.fib (n + 1)`. -/
 theorem finrank_range_cdSubst_inf_wordSpan [Nontrivial R] (n : ℕ) :
     Module.finrank R
         ↥((cdSubst R).toLinearMap.range ⊓ wordSpan R (ι R) (fun _ => 1) n) =

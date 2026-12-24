@@ -18,9 +18,10 @@ import TauCeti.RingTheory.GradedAlgebra.BraidedTensorProduct.Basic
 
 An assignment of degrees to the generators of a free algebra gives a grading whose pieces are
 the spans of words of the corresponding total degree. An element lies in a piece exactly when its
-coefficients on all words of other degrees vanish. The `Module.finrank` of a piece is the `Nat.card`
-of the set of words of its degree; both are zero when there are infinitely many such words. When the
-degrees count occurrences of each generator, every piece is a finite module.
+coefficients on all words of other degrees vanish. Over a commutative semiring satisfying the strong
+rank condition, the `Module.finrank` of a piece is the `Nat.card` of the set of words of its degree;
+both are zero when there are infinitely many such words. When the degrees count occurrences of each
+generator, every piece is a finite module.
 -/
 
 public section
@@ -40,8 +41,7 @@ private theorem wordSpan_ι_eq_span (deg : I → Γ) (n : Γ) :
   rw [wordSpan_def]
   congr 1
   ext a
-  simp only [Set.mem_image, basisFreeMonoid_apply]
-  exact ⟨fun ⟨l, hl⟩ => ⟨.ofList l, hl⟩, fun ⟨w, hw⟩ => ⟨w.toList, hw⟩⟩
+  simp only [Set.mem_ofPred_eq, Set.mem_image, basisFreeMonoid_apply, FreeMonoid.exists]
 
 /-- An element of a free algebra is homogeneous of degree `n` exactly when its coefficients on all
 words of other degrees vanish. -/
@@ -51,8 +51,9 @@ theorem mem_wordSpan_ι_iff {deg : I → Γ} {n : Γ} {f : FreeAlgebra R I} :
   rw [wordSpan_ι_eq_span, Module.Basis.mem_span_image, Finsupp.support_subset_iff]
   simp only [Set.mem_ofPred_eq, ne_eq]
 
-/-- The `Module.finrank` of the piece of degree `n` of a free algebra is the `Nat.card` of the set
-of words of degree `n`. Both are zero when there are infinitely many words of degree `n`. -/
+/-- Over a commutative semiring satisfying the strong rank condition, the `Module.finrank` of the
+piece of degree `n` of a free algebra is the `Nat.card` of the set of words of degree `n`. Both are
+zero when there are infinitely many words of degree `n`. -/
 theorem finrank_wordSpan_ι {S : Type*} [CommSemiring S] [StrongRankCondition S]
     (deg : I → Γ) (n : Γ) :
     Module.finrank S (wordSpan S (ι S) deg n) =
