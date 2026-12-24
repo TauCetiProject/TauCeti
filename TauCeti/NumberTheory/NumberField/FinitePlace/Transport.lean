@@ -8,7 +8,11 @@ module
 public import TauCeti.NumberTheory.NumberField.RingOfIntegers.Transport
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.Transport
 public import TauCeti.RingTheory.DedekindDomain.HeightOneSpectrumAction
+public import Mathlib.NumberTheory.NumberField.Completion.FinitePlace
 import TauCeti.NumberTheory.NumberField.AutomorphismAction
+import TauCeti.NumberTheory.NumberField.FinitePlace.Basic
+import TauCeti.RingTheory.DedekindDomain.Ideal.Basic
+import TauCeti.RingTheory.Ideal.Norm.AbsNorm
 
 /-!
 # Transporting finite-place valuations along isomorphisms of number fields
@@ -40,6 +44,8 @@ counterpart of `NumberField.InfinitePlace.eq_equivOfRingEquiv_iff`.
 * `RingEquiv.liesOver_map_integralClosureRingEquiv`: if a ring automorphism `c` of a field `Ω` over
   `E` restricts to `τ` on `E` and a prime `Q` of `integralClosure (𝓞 E) Ω` lies over `v`, then
   `c(Q)` lies over the place corresponding to `v` under `τ`.
+* `IsDedekindDomain.HeightOneSpectrum.norm_adicCompletionCongr`: the isomorphism `K_v ≃+* L_w`
+  of completions extending `e` preserves the norm.
 -/
 
 public section
@@ -129,3 +135,22 @@ theorem liesOver_map_integralClosureRingEquiv
     ← HeightOneSpectrum.asIdeal_equivOfRingEquiv]
 
 end RingEquiv
+
+namespace IsDedekindDomain.HeightOneSpectrum
+
+variable {K L : Type*} [Field K] [NumberField K] [Field L] [NumberField L]
+
+/-- The isomorphism `K_v ≃+* L_w` of completions of number fields extending `e : K ≃+* L`
+preserves the norm. -/
+@[simp]
+theorem norm_adicCompletionCongr (e : K ≃+* L) {v : HeightOneSpectrum (𝓞 K)}
+    {w : HeightOneSpectrum (𝓞 L)} (hw : ∀ x, w.valuation L (e x) = v.valuation K x)
+    (x : v.adicCompletion K) : ‖adicCompletionCongr v w e hw x‖ = ‖x‖ := by
+  obtain rfl := e.eq_equivOfRingEquiv_iff.mpr hw
+  rcases eq_or_ne x 0 with rfl | hx
+  · rw [map_zero, norm_zero, norm_zero]
+  rw [FinitePlace.norm_adicCompletion_eq_absNorm_zpow _ hx,
+    FinitePlace.norm_adicCompletion_eq_absNorm_zpow _ ((map_ne_zero _).mpr hx),
+    valued_adicCompletionCongr, asIdeal_equivOfRingEquiv, Ideal.absNorm_map_of_ringEquiv]
+
+end IsDedekindDomain.HeightOneSpectrum
