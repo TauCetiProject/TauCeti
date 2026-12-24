@@ -189,7 +189,7 @@ theorem eq_comp_section_of_fiber_eq_on_connectedComponents_of_isIso_app
   have hall := fiber_eq_section_of_fiber_eq_on_connectedComponents hopen f a e ha h
   have hpoint (x : X.left) : f.left x = e.left (X.hom x) :=
     apply_eq_of_fiber_eq_section f e (hall (X.hom x)) rfl
-  rw [TauCeti.AlgebraicGeometry.Over.eq_toUnit_comp_of_factorsThrough hX a f fun x y hxy ↦ by
+  rw [eq_toUnit_comp_of_factorsThrough hX a f fun x y hxy ↦ by
     rw [hpoint, hpoint, hxy], ha]
 
 end CategoryTheory.Over

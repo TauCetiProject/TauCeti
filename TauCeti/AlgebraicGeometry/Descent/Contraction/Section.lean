@@ -18,7 +18,7 @@ Let `π : X ⟶ S` have a section `x₀` and satisfy `𝒪_S ≅ π_*𝒪_X`. Th
 topological quotient map, so `π` is a contraction in the sense of
 `TauCeti.AlgebraicGeometry.Descent.Contraction.Basic`. Hence a morphism over `S` out of `X` whose
 map of points is constant on the fibres of `π` is pulled back from its value at `x₀`
-(`TauCeti.AlgebraicGeometry.Over.eq_toUnit_comp_of_factorsThrough`).
+(`CategoryTheory.Over.eq_toUnit_comp_of_factorsThrough`).
 -/
 
 public section
@@ -27,7 +27,7 @@ open AlgebraicGeometry CategoryTheory MonoidalCategory CartesianMonoidalCategory
 
 universe u
 
-namespace TauCeti.AlgebraicGeometry.Over
+namespace CategoryTheory.Over
 
 variable {S : Scheme.{u}} {X Y : Over S}
 
@@ -53,4 +53,4 @@ theorem eq_toUnit_comp_of_factorsThrough
   apply Over.OverMorphism.ext
   simpa only [Over.comp_left, Over.toUnit_left, hk₀] using hk.symm
 
-end TauCeti.AlgebraicGeometry.Over
+end CategoryTheory.Over
