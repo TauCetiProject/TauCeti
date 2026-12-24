@@ -406,11 +406,12 @@ theorem isEmbedding_orbitTypeStratumMap_of_forall
     simpa only [inv_smul_smul] using h.apply_smul_eq_of_mem_stabilizer
       (Representation.mem_stabilizer.2 (hc g⁻¹)) (h.mem_levelSubMulAction.1 hg)
 
-/-- **The strata are open in the sets of orbits of a given type.** Let a σ-compact Lie group `G` act
-smoothly and properly on a σ-compact manifold `M` with an equivariant moment map `μ`, and let the
-coadjoint orbit `O` of `c` be locally closed in `𝔤*`. Near a point `s` of the orbit-type piece `P`
-of the level `μ⁻¹(c)` with stabilizer `K` and dimension `d`, the orbit of every point of `μ⁻¹(O)`
-whose stabilizer is conjugate to `K` lies in the stratum of `(K, d)`. -/
+/-- **The image of `P / W` is open in the set of orbits of type `(K)`.** Let a σ-compact Lie group
+`G` act smoothly and properly on a σ-compact manifold `M` with an equivariant moment map `μ`, and
+let the coadjoint orbit `O` of `c` be locally closed in `𝔤*`. Near a point `s` of the orbit-type
+piece `P` of the level `μ⁻¹(c)` with stabilizer `K` and dimension `d`, the orbit of every point of
+`μ⁻¹(O)` whose stabilizer is conjugate to `K` lies in the image of `P / W` under the stratum map of
+`(K, d)`. -/
 theorem eventually_mk_mem_range_orbitTypeStratumMap_of_isLocallyClosed [SigmaCompactSpace M]
     [TopologicalSpace (Module.Dual ℝ (GroupLieAlgebra I G))]
     [IsModuleTopology ℝ (Module.Dual ℝ (GroupLieAlgebra I G))] [SigmaCompactSpace G]

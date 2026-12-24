@@ -157,7 +157,7 @@ namespace IsConicalChartAt
 variable {χ : OpenPartialHomeomorph X (B × OpenCone L)}
 
 /-- A conical chart at `x` sends `x` to a point over the apex. -/
-theorem snd_apply_self (hχ : IsConicalChartAt τ x χ) : (χ x).2 = OpenCone.apex L :=
+theorem snd_apply_eq_apex (hχ : IsConicalChartAt τ x χ) : (χ x).2 = OpenCone.apex L :=
   (hχ.snd_apply_eq_apex_iff hχ.mem_source).2 rfl
 
 /-- The points of the source of a conical chart at `x` of another type than `x` form an open set. -/
@@ -192,7 +192,7 @@ private theorem exists_prod_subset [LocallyConnectedSpace B] [CompactSpace L]
     ∃ (D : Set B) (δ : ℝ≥0), IsOpen D ∧ (χ x).1 ∈ D ∧ IsPreconnected D ∧ 0 < δ ∧
       D ×ˢ {c : OpenCone L | c.height < δ} ⊆ χ.target ∩ χ.symm ⁻¹' N := by
   have hN' : χ.target ∩ χ.symm ⁻¹' N ∈ 𝓝 ((χ x).1, OpenCone.apex L) := by
-    rw [← hχ.snd_apply_self]
+    rw [← hχ.snd_apply_eq_apex]
     refine inter_mem (χ.open_target.mem_nhds (χ.map_source hχ.mem_source))
       ((χ.continuousAt_symm (χ.map_source hχ.mem_source)).preimage_mem_nhds ?_)
     rwa [χ.left_inv hχ.mem_source]
@@ -264,7 +264,7 @@ theorem exists_isOpen_subset_of_mem_nhds [LocallyConnectedSpace B] [CompactSpace
   refine ⟨χ.symm '' P, image_subset_iff.2 (hPN.trans inter_subset_right), hW, ?_, ?_, ?_,
     range fun l ↦ χ.symm ((χ x).1, OpenCone.mk l (δ / 2)), ?_, ?_, ?_, ?_⟩
   · refine ⟨((χ x).1, OpenCone.apex L), hapex ⟨hxD, rfl⟩, ?_⟩
-    rw [← hχ.snd_apply_self]
+    rw [← hχ.snd_apply_eq_apex]
     exact χ.left_inv hχ.mem_source
   · have hWs : χ.symm '' P ⊆ χ.source := image_subset_iff.2 fun p hp ↦ χ.map_target (hPt hp)
     rw [← inter_eq_left.2 hWs, inter_sdiff_assoc]

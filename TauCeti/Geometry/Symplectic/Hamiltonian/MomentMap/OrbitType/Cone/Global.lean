@@ -29,13 +29,12 @@ an open subset of `V^H × C(L)`, the product of the vector space `V^H` with the 
 compact space `L`, by a homeomorphism `χ` with `χ (G · p) = (0, apex)`. For `G · x` in its source,
 `χ (G · x)` lies over the apex exactly when the stabilizer `G_x` is conjugate to `H`: `χ` carries
 the orbit-type stratum of `p` onto the part of its image in `V^H × {apex}`. Off the apex, the orbit
-type of `x` depends only on the point of the link `L` under `χ (G · x)`, so `χ` carries the
-decomposition of the reduced space by orbit types to the product of `V^H` with the open cone over a
-decomposition of `L`. The theorem only
-asserts that some compact space `L` exists. The proof takes for `L` the orbit space under `H` of
-the link of the zero level of the normal representation of `H`, cut out by the largest norm along
-orbits (`TauCeti.SymplecticForm.isConeGauge_orbitSupNorm_normalZeroLevel`); a reader who needs
-this identification should use the model-data version below, whose statement names
+type of `x` depends only on the point of the link `L` under `χ (G · x)`: it is pulled back along
+`χ` from a function on `L`, constant along the rays of the cone and in the `V^H` direction. The
+theorem only asserts that some compact space `L` exists. The proof takes for `L` the orbit space
+under `H` of the link of the zero level of the normal representation of `H`, cut out by the largest
+norm along orbits (`TauCeti.SymplecticForm.isConeGauge_orbitSupNorm_normalZeroLevel`); a reader who
+needs this identification should use the model-data version below, whose statement names
 `OpenCone (orbitRel.Quotient K hρ.link)` explicitly.
 
 The conical chart

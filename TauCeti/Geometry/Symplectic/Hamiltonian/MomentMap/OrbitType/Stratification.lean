@@ -148,9 +148,9 @@ theorem orbitType_orbitTypeStratumMap (h : σ.IsEquivariantMomentMap μ) {K : Su
   rw [orbitTypeStratumMap_mk]
   exact (orbitRel.Quotient.orbitType_mk_subMul_eq_mk_iff _).2 ⟨1, by rw [hx]; ext; simp⟩
 
-/-- **The strata are open in the sets of orbits of a given type.** Near an orbit of the stratum of
-`(K, d)`, the orbits of type `(K)` lie in this stratum, provided the coadjoint orbit of `c` is
-locally closed. -/
+/-- **The image of `P / W` is open in the set of orbits of type `(K)`.** Near an orbit in the image
+of the stratum map of `(K, d)`, the orbits of type `(K)` lie in this image, provided the coadjoint
+orbit of `c` is locally closed. -/
 theorem eventually_mem_range_orbitTypeStratumMap [SigmaCompactSpace M]
     (h : σ.IsEquivariantMomentMap μ)
     (hO : IsLocallyClosed (range ((Lie.coadjointRepresentation ℝ I G).orbitMap c)))
