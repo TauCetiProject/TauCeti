@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Extension
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.Transport
+public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.GeneralLinearGroup
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.LocalUnits
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.MulIndicator
 public import TauCeti.RingTheory.DedekindDomain.PrimesAbove
@@ -43,7 +44,9 @@ places `e w` for `w ∈ S` (`TauCeti.GlobalNumberFields.finiteAdeleEquiv_indicat
 with the diagonal embedding of units
 (`TauCeti.GlobalNumberFields.unitsMap_finiteAdeleEquiv_unitEmbedding`), and transports single-place
 finite ideles via `adicCompletionCongr`
-(`TauCeti.GlobalNumberFields.unitsMap_finiteAdeleEquiv_unitsOfAdicCompletion`).
+(`TauCeti.GlobalNumberFields.unitsMap_finiteAdeleEquiv_unitsOfAdicCompletion`), and likewise
+elements of `GL_ι(𝔸ᶠ)` supported at a single place
+(`IsDedekindDomain.FiniteAdeleRing.map_finiteAdeleEquiv_ofAdicCompletionGL`).
 An automorphism of `L` over `K` preserves the place of `K` below a place of `L`
 (`IsDedekindDomain.HeightOneSpectrum.under_equivOfRingEquiv_mapRingEquiv`), so its transport fixes
 the indicator of the places above a set of places of `K`
@@ -724,3 +727,40 @@ instance [TopologicalSpace (L ≃ₐ[K] L)] [DiscreteTopology (L ≃ₐ[K] L)] :
 end Galois
 
 end TauCeti.GlobalNumberFields
+
+namespace IsDedekindDomain.FiniteAdeleRing
+
+open TauCeti.GlobalNumberFields
+
+variable {K L : Type*} [Field K] [Field L] [NumberField K] [NumberField L]
+
+/-- **Transport of an element of `GL_ι(𝔸ᶠ)` supported at one place.** Let `e : K ≃+* L` carry the
+`v`-adic valuation to the `w`-adic valuation. Transporting along `e` the element of `GL_ι(𝔸ᶠ_K)`
+with component `g` at `v` and `1` elsewhere gives the element of `GL_ι(𝔸ᶠ_L)` with component
+`e g` at `w` and `1` elsewhere. -/
+theorem map_finiteAdeleEquiv_ofAdicCompletionGL {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (e : K ≃+* L) {v : HeightOneSpectrum (𝓞 K)} {w : HeightOneSpectrum (𝓞 L)}
+    (hvw : ∀ x, w.valuation L (e x) = v.valuation K x) (g : GL ι (v.adicCompletion K)) :
+    Matrix.GeneralLinearGroup.map
+        (finiteAdeleEquiv K L e : FiniteAdeleRing (𝓞 K) K →+* FiniteAdeleRing (𝓞 L) L)
+        (ofAdicCompletionGL K v g) =
+      ofAdicCompletionGL L w (Matrix.GeneralLinearGroup.map
+        (HeightOneSpectrum.adicCompletionCongr v w e hvw : _ →+* _) g) := by
+  refine generalLinearGroup_ext fun w' ↦ Matrix.GeneralLinearGroup.ext fun i j ↦ ?_
+  simp only [Matrix.GeneralLinearGroup.map_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
+    ContinuousAlgHom.coe_coe, proj_apply]
+  by_cases hw' : w' = w
+  · subst hw'
+    rw [finiteAdeleEquiv_apply_eq_adicCompletionCongr e hvw, apply_eq_map_proj_apply,
+      apply_eq_map_proj_apply, map_proj_ofAdicCompletionGL_self, map_proj_ofAdicCompletionGL_self,
+      Matrix.GeneralLinearGroup.map_apply, RingHom.coe_coe]
+  -- The place `v'` of `K` whose image is `w'` is not `v`, since the image of `v` is `w`.
+  have h' := e.valuation_equivOfRingEquiv_symm w'
+  have hne : (HeightOneSpectrum.equivOfRingEquiv (RingOfIntegers.mapRingEquiv e)).symm w' ≠ v :=
+    fun h ↦ hw' (by rw [e.eq_equivOfRingEquiv_iff.2 hvw, ← h, Equiv.apply_symm_apply])
+  rw [finiteAdeleEquiv_apply_eq_adicCompletionCongr e h', apply_eq_map_proj_apply,
+    apply_eq_map_proj_apply, map_proj_ofAdicCompletionGL_of_ne hne,
+    map_proj_ofAdicCompletionGL_of_ne hw']
+  by_cases hij : i = j <;> simp [hij]
+
+end IsDedekindDomain.FiniteAdeleRing

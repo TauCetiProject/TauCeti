@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.HeckeRing.Commensurated
 public import TauCeti.NumberTheory.HeckeRing.GLn.FractionRing
 public import TauCeti.RingTheory.DedekindDomain.AdicCompletionExtension
+public import TauCeti.RingTheory.DedekindDomain.AdicValuation.Transport
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.Topology.Algebra.Group.DoubleCoset
@@ -31,6 +32,9 @@ subgroup of `GL_n(K_v)`, so that it gives a Hecke triple.
 * `IsDedekindDomain.HeightOneSpectrum.finite_support_indicator_doubleCoset_integralGL`: the
   indicator of any double coset of `GL_ι(𝒪_v)` in `GL_ι(K_v)` is supported on finitely many left
   cosets.
+* `IsDedekindDomain.HeightOneSpectrum.integralGL_eq_comap_map_adicCompletionCongr`: `GL_ι(𝒪_v)` is
+  the preimage of `GL_ι(𝒪_w)` under the isomorphism of completions extending a field isomorphism
+  that carries the `v`-adic valuation to the `w`-adic one.
 * `IsDedekindDomain.HeightOneSpectrum.integralGL_eq_comap_map_adicCompletionExtension`: for `w`
   above `v`, `GL_ι(𝒪_v)` is the preimage of `GL_ι(𝒪_w)` under `GL_ι(K_v) → GL_ι(L_w)`.
 -/
@@ -72,6 +76,28 @@ theorem finite_support_indicator_doubleCoset_integralGL {ι B : Type*} [Fintype 
   QuotientGroup.finite_support_indicator_doubleCoset
     (Valued.isOpen_range_generalLinearGroup_map_valuationSubring _)
     (Valued.isCompact_range_generalLinearGroup_map_valuationSubring _) g
+
+end IsDedekindDomain.HeightOneSpectrum
+
+namespace IsDedekindDomain.HeightOneSpectrum
+
+variable {R R' : Type*} [CommRing R] [IsDedekindDomain R] [CommRing R'] [IsDedekindDomain R']
+  {K K' : Type*} [Field K] [Field K'] [Algebra R K] [IsFractionRing R K] [Algebra R' K']
+  [IsFractionRing R' K'] {v : HeightOneSpectrum R} {w : HeightOneSpectrum R'} {e : K ≃+* K'}
+
+/-- `GL_ι(𝒪_v)` is the preimage of `GL_ι(𝒪_w)` under the isomorphism `K_v ≃+* K'_w` of completions
+extending a field isomorphism `e` that carries the `v`-adic valuation to the `w`-adic one. -/
+theorem integralGL_eq_comap_map_adicCompletionCongr (ι : Type*) [Fintype ι] [DecidableEq ι]
+    (he : ∀ x, w.valuation K' (e x) = v.valuation K x) :
+    HeckeRing.GLn.integralGL (v.adicCompletionIntegers K) (v.adicCompletion K) ι =
+      (HeckeRing.GLn.integralGL (w.adicCompletionIntegers K') (w.adicCompletion K') ι).comap
+        (Matrix.GeneralLinearGroup.map (adicCompletionCongr v w e he : _ →+* _)) := by
+  ext g
+  rw [Subgroup.mem_comap]
+  exact (Matrix.GeneralLinearGroup.map_mem_range_map_subtype_iff
+    (r := (v.adicCompletionIntegers K).toSubring) (s := (w.adicCompletionIntegers K').toSubring)
+    (f := (adicCompletionCongr v w e he : _ →+* _))
+    (fun _ ↦ adicCompletionCongr_mem_adicCompletionIntegers_iff he) (g := g)).symm
 
 end IsDedekindDomain.HeightOneSpectrum
 
