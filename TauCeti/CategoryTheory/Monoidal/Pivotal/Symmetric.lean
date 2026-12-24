@@ -41,8 +41,9 @@ cyclic shift itself is `quantumDim X` (`TauCeti.trace_tensorPowShiftIso_hom`).
   `TauCeti.trace_eq_braiding`: its trace as a braided loop;
 * `TauCeti.trace_eq_braidedTrace` and `TauCeti.quantumDim_eq_braidedDim`: its trace and quantum
   dimension are the trace and dimension of a dualizable object in a braided category;
-* `TauCeti.leftPartialTrace_self_braiding_comp_whiskerLeft`: contracting a symmetric self-braiding
-  with the remaining boundary open;
+* `TauCeti.leftPartialTrace_braiding_self`: closing a symmetric self-braiding leaves the identity;
+* `TauCeti.leftPartialTrace_associator_inv_braiding_whiskerRight_associator_hom_comp_whiskerLeft`:
+  contracting a symmetric self-braiding with the remaining boundary open;
 * `TauCeti.trace_tensorHom_tensorPowMap_comp_tensorPowShiftIso_hom`,
   `TauCeti.trace_tensorPowMap_comp_tensorPowShiftIso_hom`, and
   `TauCeti.trace_tensorPowShiftIso_hom`: the categorical trace of a tensor power composed with the
@@ -138,15 +139,21 @@ theorem quantumDim_eq_braidedDim (X : C) : quantumDim X = braidedDim X Xᘁ := b
   rw [← trace_id, trace_eq_braidedTrace, braidedTrace_id]
 
 /-- In the canonical symmetric pivotal structure, closing the left strand of a self-crossing
+leaves the identity on the remaining strand. -/
+@[simp]
+theorem leftPartialTrace_braiding_self (X : C) : leftPartialTrace (β_ X X).hom = 𝟙 X := by
+  rw [leftPartialTrace_def, pivotalExactPairing_coevaluation_eq_braiding,
+    coevaluation_braiding_comp_braiding_comp_evaluation_assoc, Iso.inv_hom_id]
+
+/-- In the canonical symmetric pivotal structure, closing the left strand of a self-crossing
 followed by a whiskered morphism leaves that morphism, with its input and output still open. -/
-theorem leftPartialTrace_self_braiding_comp_whiskerLeft {X Y Z : C} (h : X ⊗ Y ⟶ Z) :
+theorem leftPartialTrace_associator_inv_braiding_whiskerRight_associator_hom_comp_whiskerLeft
+    {X Y Z : C} (h : X ⊗ Y ⟶ Z) :
     leftPartialTrace
       ((α_ X X Y).inv ≫ (β_ X X).hom ▷ Y ≫ (α_ X X Y).hom ≫ X ◁ h) = h := by
-  have curl : leftPartialTrace (β_ X X).hom = 𝟙 X := by
-    rw [leftPartialTrace_def, pivotalExactPairing_coevaluation_eq_braiding,
-      coevaluation_braiding_comp_braiding_comp_evaluation_assoc, Iso.inv_hom_id]
   rw [← Category.assoc ((β_ X X).hom ▷ Y), ← Category.assoc, leftPartialTrace_comp_whiskerLeft,
-    leftPartialTrace_whiskerRight, curl, id_whiskerRight, Category.id_comp]
+    leftPartialTrace_whiskerRight, leftPartialTrace_braiding_self, id_whiskerRight,
+    Category.id_comp]
 
 /-- The categorical trace contracts a symmetric self-crossing and leaves the trace of the
 remaining endomorphism. -/
@@ -154,7 +161,7 @@ theorem trace_associator_inv_braiding_whiskerRight_associator_hom_comp_whiskerLe
     (h : X ⊗ Z ⟶ X ⊗ Z) :
     trace ((α_ X X Z).inv ≫ (β_ X X).hom ▷ Z ≫ (α_ X X Z).hom ≫ X ◁ h) = trace h := by
   rw [trace_eq_leftTrace, trace_eq_leftTrace, leftTrace_tensorObj,
-    leftPartialTrace_self_braiding_comp_whiskerLeft]
+    leftPartialTrace_associator_inv_braiding_whiskerRight_associator_hom_comp_whiskerLeft]
 
 section CyclicTrace
 
