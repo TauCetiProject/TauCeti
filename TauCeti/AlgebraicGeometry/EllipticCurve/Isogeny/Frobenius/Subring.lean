@@ -14,7 +14,7 @@ import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Frobenius.Charpoly
 -- Proof-only: ordinarity is separability of `π̂`.
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Frobenius.Supersingular
 -- Proof-only: `[n]^*ω = n • ω`.
-import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Hom.Differential
+import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Hom.Differential.Basic
 -- Proof-only: `deg (n • f) = n² deg f`.
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.MulByInt.Hom
 -- Proof-only: the image of an integrally closed ring in `End(W)` is saturated.

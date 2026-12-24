@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.FormalSeries.Differential
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.InvariantDifferential
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Hom.Ring
 public import TauCeti.RingTheory.IntegralClosure.IsIntegral.Basic
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Dual.Degree
@@ -15,8 +15,9 @@ import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Dual.Degree
 
 The differential scalar of a morphism was introduced in `Isogeny/InvariantDifferential.lean` as the
 constant by which it acts on the invariant differential. This file records its compatibility with
-base change, the ring structure on endomorphisms, integer multiplication and integrality, without
-any hypothesis that the base field is `ℚ`.
+the ring structure on endomorphisms, integer multiplication and integrality, without any
+hypothesis that the base field is `ℚ`. Base change compatibility lives in
+`Isogeny/FormalSeries/Differential.lean`.
 
 Over a characteristic-zero field, an endomorphism is multiplication by an integer exactly when its
 differential scalar is that integer
@@ -31,7 +32,6 @@ integer coefficients (Silverman III.6.2).
 
 ## Main results
 
-* `TauCeti.Isogeny.Hom.differentialScalar_map`: base change commutes with the differential scalar.
 * `WeierstrassCurve.Affine.differentialScalarRingHom_apply`: the underlying function of
   `differentialScalarRingHom` is `differentialScalar`.
 * `WeierstrassCurve.Affine.differentialScalar_intCast`: multiplication by `n` has differential
@@ -51,28 +51,6 @@ public section
 open WeierstrassCurve.Affine
 
 namespace TauCeti.Isogeny
-
-namespace Hom
-
-variable {F : Type*} [Field F] {W₁ W₂ : WeierstrassCurve.Affine F}
-
-/-- Base change along a field homomorphism commutes with the differential scalar. -/
-@[simp]
-theorem differentialScalar_map [W₁.IsElliptic] [W₂.IsElliptic] {K : Type*} [Field K]
-    (f : Hom W₁ W₂) (g : F →+* K) :
-    (f.map g).differentialScalar = g f.differentialScalar := by
-  calc
-    (f.map g).differentialScalar
-        = PowerSeries.coeff 1 (f.map g).formalSeries :=
-          differentialScalar_eq_coeff_one_formalSeries (f.map g)
-    _ = PowerSeries.coeff 1 (PowerSeries.map g f.formalSeries) := by
-          rw [formalSeries_map]
-    _ = g (PowerSeries.coeff 1 f.formalSeries) :=
-          PowerSeries.coeff_map g 1 f.formalSeries
-    _ = g f.differentialScalar := by
-          rw [differentialScalar_eq_coeff_one_formalSeries]
-
-end Hom
 
 end TauCeti.Isogeny
 
