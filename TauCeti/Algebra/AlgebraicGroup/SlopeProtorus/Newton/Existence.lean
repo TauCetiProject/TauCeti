@@ -42,8 +42,8 @@ slope decomposition of the regular representation, which is infinite-dimensional
 * `TauCeti.MaxUnramifiedCompletion.newtonHom_one_tmul_of_isGroupLikeElem`: if `χ(b)` has the
   valuation of `π ^ m`, for a character `χ` of `G`, then `χ ∘ ν_b` is the character of slope `m`.
 * `TauCeti.MaxUnramifiedCompletion.newtonHom_mul_mul_mapValue_inv`: `ν_{g b σ(g)⁻¹} = g ν_b g⁻¹`.
-* `TauCeti.MaxUnramifiedCompletion.newtonHom_comp_pointConjugationBialgEquiv_of_mul_mul_mapValue_inv_eq`: an element
-  `g` with `g b σ(g)⁻¹ = b` centralizes `ν_b`.
+* `newtonHom_comp_pointConjugationBialgEquiv_of_mul_mul_mapValue_inv_eq` in the same namespace: an
+  element `g` with `g b σ(g)⁻¹ = b` centralizes `ν_b`.
 
 ## References
 
@@ -122,9 +122,9 @@ theorem eq_newtonHom (hπ : Irreducible π)
   rw [newtonHom_eq_of_irreducible b hπ]
   exact SlopeProtorus.eq_newtonHom _ _ _ hν
 
-/-- **Functoriality of the Newton morphism**, on elements: for a morphism `f` of coordinate rings, that is, a
-homomorphism of affine groups in the opposite direction, the Newton morphism of the image `b ∘ f` of
-`b` is the composite of the Newton morphism of `b` with the scalar extension of `f`. -/
+/-- **Functoriality of the Newton morphism**, on elements: for a morphism `f` of coordinate rings,
+that is, a homomorphism of affine groups in the opposite direction, the Newton morphism of the image
+`b ∘ f` of `b` is the composite of the Newton morphism of `b` with the scalar extension of `f`. -/
 theorem newtonHom_mapDomain_apply {H' : Type*} [Ring H'] [HopfAlgebra E H'] (f : H' →ₐc[E] H)
     (x : Breve E ⊗[E] H') :
     newtonHom (BialgHom.mapDomain (A := Breve E) f b) x =
@@ -176,7 +176,8 @@ theorem newtonHom_mul_mul_mapValue_inv (g : WithConv (H →ₐ[E] Breve E)) :
 
 /-- **The `σ`-centralizer of `b` centralizes the Newton morphism**: if `g b σ(g)⁻¹ = b`, then
 `g ν_b g⁻¹ = ν_b`. -/
-theorem newtonHom_comp_pointConjugationBialgEquiv_of_mul_mul_mapValue_inv_eq {g : WithConv (H →ₐ[E] Breve E)}
+theorem newtonHom_comp_pointConjugationBialgEquiv_of_mul_mul_mapValue_inv_eq
+    {g : WithConv (H →ₐ[E] Breve E)}
     (hg : g * b * (AlgHom.mapValue (frobenius E : Breve E →ₐ[E] Breve E) g)⁻¹ = b) :
     (newtonHom b).comp (HopfAlgebra.pointConjugationBialgEquiv
       (AlgHom.baseChangePointsMulEquiv (K := Breve E) g)).toBialgHom = newtonHom b := by

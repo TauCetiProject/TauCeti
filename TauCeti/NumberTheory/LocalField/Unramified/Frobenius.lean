@@ -381,7 +381,7 @@ theorem exists_frobenius_eq_mul {c : Breve E} (hc : valuation (Breve E) c = 1) :
   have : Fact p.Prime := ⟨hp⟩
   obtain ⟨u, rfl⟩ : ∃ u : 𝒪[Breve E]ˣ, ((u : 𝒪[Breve E]) : Breve E) = c :=
     ⟨((Valuation.integer.integers (valuation (Breve E))).isUnit_iff_valuation_eq_one
-      (x := ⟨c, hc.le⟩)).2 hc |>.unit, rfl⟩
+      (x := ⟨c, hc.le⟩)).2 hc |>.unit, by rw [IsUnit.unit_spec]⟩
   obtain ⟨y, hy⟩ := TauCeti.IsLocalRing.exists_units_map_eq_mul
     (φ := (integerFrobenius E : 𝒪[Breve E] →+* 𝒪[Breve E])) (IsNoetherian.noetherian _) hf hφ u
   exact ⟨((y : 𝒪[Breve E]) : Breve E), by simp, by simpa using congrArg Subtype.val hy⟩

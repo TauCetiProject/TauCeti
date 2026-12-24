@@ -12,6 +12,7 @@ import TauCeti.LinearAlgebra.Basis.LinearMap
 import TauCeti.LinearAlgebra.LinearMap.FixedPoints
 import TauCeti.LinearAlgebra.Matrix.DetDescent
 import TauCeti.LinearAlgebra.Matrix.ToLin
+import TauCeti.RingTheory.Isocrystal.SlopeSpace.Basic
 
 /-!
 # Newton slopes classify semilinear maps with a decent basis
@@ -174,7 +175,7 @@ theorem HasNewtonSlopes.exists_linearEquiv_iff_card_filter_eq (hv : ∀ x, v (σ
     (hπ : π ≠ 0) (hvπ : v π ≠ 1) (hσπ : σ π = π) (hσ : ∀ n ≠ 0, ∃ c, minimalPeriod σ c = n)
     {s : ι → ℚ} {t : κ → ℚ} (hΦ : Φ.HasNewtonSlopes π s) (hΨ : Ψ.HasNewtonSlopes π t) :
     (∃ g : V ≃ₗ[L] W, ∀ x, g (Φ x) = Ψ (g x)) ↔ ∀ q, #{i | s i = q} = #{j | t j = q} := by
-  refine ⟨fun ⟨g, hg⟩ ↦ (hΦ.of_linearEquiv g hg).card_filter_eq hv hπ hvπ hσπ hΨ, fun h ↦ ?_⟩
+  refine ⟨fun ⟨g, hg⟩ ↦ (hΦ.of_linearEquiv g hg).card_filter_eq hv hπ hvπ hΨ, fun h ↦ ?_⟩
   obtain ⟨ε, hε⟩ := exists_equiv_of_occCount_eq (u := s) (v := t) fun q ↦ by
     rw [occCount_eq_card_filter, occCount_eq_card_filter, h q]
   exact hΦ.exists_linearEquiv hπ hσπ hσ (hε ▸ hΨ.comp_equiv ε)
@@ -188,7 +189,7 @@ theorem HasNewtonSlopes.exists_linearEquiv_iff_eq_of_antitone (hv : ∀ x, v (σ
     {n : ℕ} {s t : Fin n → ℚ} (hs : Antitone s) (ht : Antitone t) (hΦ : Φ.HasNewtonSlopes π s)
     (hΨ : Ψ.HasNewtonSlopes π t) :
     (∃ g : V ≃ₗ[L] W, ∀ x, g (Φ x) = Ψ (g x)) ↔ s = t :=
-  ⟨fun ⟨g, hg⟩ ↦ (hΦ.of_linearEquiv g hg).eq_of_antitone hv hπ hvπ hσπ hΨ hs ht,
+  ⟨fun ⟨g, hg⟩ ↦ (hΦ.of_linearEquiv g hg).eq_of_antitone hv hπ hvπ hΨ hs ht,
     fun h ↦ hΦ.exists_linearEquiv hπ hσπ hσ (h ▸ hΨ)⟩
 
 end LinearMap

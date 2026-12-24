@@ -24,15 +24,16 @@ studies the slope spaces of the `σ`-semilinear endomorphism `b ∘ (σ ⊗ id)`
 Every representation is the union of its finite-dimensional subrepresentations, so the slope spaces
 span as soon as they do so in finite dimension. There the Dieudonné–Manin theorem applies if `L` is
 the fraction field of a complete discrete valuation ring with algebraically closed residue field of
-positive characteristic and `σ` lifts a power of the Frobenius, for instance if `L` is the completed
-maximal unramified extension `Breve E` of a nonarchimedean local field `E`, of any characteristic.
+positive characteristic, and `σ` fixes a uniformizer and lifts a nontrivial power of the Frobenius.
+This is so if `L` is the completed maximal unramified extension `Breve E` of a nonarchimedean local
+field `E`, of any characteristic, with its arithmetic Frobenius.
 
 ## Main results
 
 * `TauCeti.Comodule.iSup_slopeSpace_semilinearEndOfPoint_eq_top_of_forall_finite`: the slope spaces
   of a representation span if those of its finite-dimensional subrepresentations do.
 * `TauCeti.Comodule.iSup_slopeSpace_semilinearEndOfPoint_eq_top`: the slope spaces of a
-  representation span, over a complete discretely valued field.
+  representation span, under the assumptions on `L` and `σ` just described.
 * `TauCeti.MaxUnramifiedCompletion.isInternal_slopeSpace_semilinearEndOfPoint`: over `Breve E`, a
   representation is the internal direct sum of its slope spaces.
 

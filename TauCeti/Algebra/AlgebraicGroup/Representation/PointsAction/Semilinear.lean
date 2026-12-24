@@ -78,7 +78,8 @@ theorem semilinearEndOfPoint_tmul (b : WithConv (H →ₐ[R] A)) (a : A) (v : V)
   rw [semilinearEndOfPoint_apply, LinearMap.rTensor_tmul, AlgHom.toLinearMap_apply]
 
 /-- Morphisms of comodules intertwine the semilinear actions of a point. -/
-theorem baseChange_semilinearEndOfPoint (f : Hom R H V W) (b : WithConv (H →ₐ[R] A)) (x : A ⊗[R] V) :
+theorem baseChange_semilinearEndOfPoint (f : Hom R H V W) (b : WithConv (H →ₐ[R] A))
+    (x : A ⊗[R] V) :
     f.toLinearMap.baseChange A (semilinearEndOfPoint V σ b x) =
       semilinearEndOfPoint W σ b (f.toLinearMap.baseChange A x) := by
   rw [semilinearEndOfPoint_apply, semilinearEndOfPoint_apply, ← LinearMap.comp_apply,
@@ -93,24 +94,24 @@ variable {R H A : Type*} [CommSemiring R] [Semiring H] [Bialgebra R H] [CommSemi
 
 /-- The semilinear action of the unit point is `σ ⊗ id`. -/
 @[simp]
-theorem semilinearEndOfPoint_one (x : A ⊗[R] V) :
+theorem semilinearEndOfPoint_convOne (x : A ⊗[R] V) :
     semilinearEndOfPoint V σ (1 : WithConv (H →ₐ[R] A)) x = σ.toLinearMap.rTensor V x := by
   rw [semilinearEndOfPoint_apply, endOfPoint_convOne, LinearMap.id_apply]
 
 /-- The semilinear action of a product `g * b` is that of `b` followed by the action of `g`. -/
-theorem semilinearEndOfPoint_mul (g b : WithConv (H →ₐ[R] A)) (x : A ⊗[R] V) :
+theorem semilinearEndOfPoint_convMul (g b : WithConv (H →ₐ[R] A)) (x : A ⊗[R] V) :
     semilinearEndOfPoint V σ (g * b) x = endOfPoint V g.ofConv (semilinearEndOfPoint V σ b x) := by
   rw [semilinearEndOfPoint_apply, endOfPoint_convMul, LinearMap.comp_apply,
     semilinearEndOfPoint_apply]
 
 /-- The semilinear action of a product `b * σ(g)` is the action of `g` followed by the semilinear
 action of `b`. -/
-theorem semilinearEndOfPoint_mul_mapValue (b g : WithConv (H →ₐ[R] A)) (x : A ⊗[R] V) :
+theorem semilinearEndOfPoint_convMul_mapValue (b g : WithConv (H →ₐ[R] A)) (x : A ⊗[R] V) :
     semilinearEndOfPoint V σ (b * AlgHom.mapValue σ g) x =
       semilinearEndOfPoint V σ b (endOfPoint V g.ofConv x) := by
   have h := LinearMap.congr_fun (rTensor_comp_endOfPoint V σ g.ofConv) x
   simp only [LinearMap.comp_apply, LinearMap.restrictScalars_apply] at h
-  rw [semilinearEndOfPoint_mul, semilinearEndOfPoint_apply, semilinearEndOfPoint_apply, h]
+  rw [semilinearEndOfPoint_convMul, semilinearEndOfPoint_apply, semilinearEndOfPoint_apply, h]
   simp
 
 end Bialgebra
@@ -125,7 +126,7 @@ the `σ`-conjugate `g * b * (σ ∘ g)⁻¹`. -/
 theorem endOfPoint_semilinearEndOfPoint (g b : WithConv (H →ₐ[R] A)) (x : A ⊗[R] V) :
     endOfPoint V g.ofConv (semilinearEndOfPoint V σ b x) =
       semilinearEndOfPoint V σ (g * b * (AlgHom.mapValue σ g)⁻¹) (endOfPoint V g.ofConv x) := by
-  rw [← semilinearEndOfPoint_mul_mapValue, inv_mul_cancel_right, semilinearEndOfPoint_mul]
+  rw [← semilinearEndOfPoint_convMul_mapValue, inv_mul_cancel_right, semilinearEndOfPoint_convMul]
 
 /-- If `σ` is injective and `V` is flat, the semilinear action of a point of a Hopf algebra is
 injective. -/

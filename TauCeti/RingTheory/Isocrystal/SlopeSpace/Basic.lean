@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.DirectSum.Module
 public import Mathlib.RingTheory.Valuation.Basic
 public import TauCeti.RingTheory.Isocrystal.DecentBasis
+import Mathlib.Data.List.Sort
 import TauCeti.Algebra.Module.LinearMap.Iterate
 import TauCeti.GroupTheory.GroupAction.Hom
 import TauCeti.LinearAlgebra.LinearIndependent.SpanEq
@@ -23,10 +24,10 @@ space* `Φ.slopeSpace π q` is the span of the vectors `x` with `Φ ^ r x = π ^
 closed residue field it is the largest subobject which is isoclinic of slope `q`, in the
 normalization in which `Φ = π σ` on `L` has slope `1`.
 
-Slope spaces are functorial. If `σ` fixes `π ≠ 0`, slopes add under bilinear maps compatible with the
-semilinear endomorphisms. In particular, the slope spaces of a multiplicative semilinear
-endomorphism of an algebra are then the pieces of a grading by `ℚ` as soon as they are independent
-and span.
+Slope spaces are functorial. If `σ` fixes `π ≠ 0`, slopes add under bilinear maps compatible with
+the semilinear endomorphisms. In particular, the slope spaces of a multiplicative semilinear
+endomorphism of an algebra which preserves `1` are then the pieces of a grading by `ℚ` as soon as
+they are independent and span.
 
 If `σ` preserves a valuation `v`, and `v π` is neither `0` nor `1`, then the slope spaces are
 independent. For simplicity let `σ` fix `π`. Suppose that `Φ ^ N` multiplies a vector `y` by
@@ -55,6 +56,9 @@ The following assume that `σ` preserves a valuation `v` with `v π` neither `0`
 * `LinearMap.slopeSpace_eq_span_image`: the slope spaces in terms of a decent basis.
 * `LinearMap.HasNewtonSlopes.finrank_slopeSpace`: the dimension of a slope space is the
   multiplicity of the slope.
+* `LinearMap.HasNewtonSlopes.card_filter_eq`: two tuples of Newton slopes of `Φ` have the same
+  multiplicities.
+* `LinearMap.HasNewtonSlopes.eq_of_antitone`: two decreasing tuples of Newton slopes are equal.
 
 ## References
 
@@ -191,8 +195,9 @@ end Bilinear
 
 /-! ### Semilinear ring endomorphisms -/
 
-/-- If `σ` fixes `π ≠ 0`, the slope spaces of a multiplicative `σ`-semilinear endomorphism of an
-`L`-algebra are the pieces of a grading by `ℚ`: slopes add under multiplication. -/
+/-- Let `σ` fix `π ≠ 0`, and let `Φ` be a multiplicative `σ`-semilinear endomorphism of an
+`L`-algebra with `Φ 1 = 1`. Then `1` has slope `0`, and slopes add under multiplication. So the
+slope spaces are the pieces of a grading by `ℚ` if they are also independent and span. -/
 theorem gradedMonoid_slopeSpace {A : Type*} [Semiring A] [Algebra L A] {Φ : A →ₛₗ[σ] A}
     (hσπ : σ π = π) (hπ : π ≠ 0) (hone : Φ 1 = 1) (hmul : ∀ x y, Φ (x * y) = Φ x * Φ y) :
     SetLike.GradedMonoid (Φ.slopeSpace π) where
@@ -333,6 +338,26 @@ theorem HasNewtonSlopes.finrank_slopeSpace [Fintype ι] (hv : ∀ x, v (σ x) = 
   obtain ⟨e, r, a, hr, ha, he⟩ := hasNewtonSlopes_iff.1 h
   rw [slopeSpace_eq_span_image hv hπ hvπ e hr ha he, e.linearIndependent.finrank_span_image,
     ← Set.ncard_coe_finset, Finset.coe_filter_univ]
+
+/-- **Uniqueness of Newton slopes.** If `σ` preserves a valuation `v`, and `v π` is neither `0` nor
+`1`, any two tuples of Newton slopes of `Φ` take every value with the same multiplicity. -/
+theorem HasNewtonSlopes.card_filter_eq [Fintype ι] {κ : Type*} [Fintype κ]
+    (hv : ∀ x, v (σ x) = v x) (hπ : π ≠ 0) (hvπ : v π ≠ 1) {s : ι → ℚ} {t : κ → ℚ}
+    (hs : Φ.HasNewtonSlopes π s) (ht : Φ.HasNewtonSlopes π t) (q : ℚ) :
+    Finset.card {i | s i = q} = Finset.card {j | t j = q} :=
+  (hs.finrank_slopeSpace hv hπ hvπ q).symm.trans (ht.finrank_slopeSpace hv hπ hvπ q)
+
+/-- **Uniqueness of decreasing Newton slopes.** If `σ` preserves a valuation `v`, and `v π` is
+neither `0` nor `1`, then `Φ` has at most one decreasing tuple of Newton slopes. -/
+theorem HasNewtonSlopes.eq_of_antitone (hv : ∀ x, v (σ x) = v x) (hπ : π ≠ 0) (hvπ : v π ≠ 1)
+    {n : ℕ} {s t : Fin n → ℚ} (hs : Φ.HasNewtonSlopes π s) (ht : Φ.HasNewtonSlopes π t)
+    (hs' : Antitone s) (ht' : Antitone t) : s = t := by
+  have hm : Multiset.map s Finset.univ.val = Multiset.map t Finset.univ.val := by
+    ext q
+    simp_rw [Multiset.count_map, eq_comm (a := q)]
+    exact hs.card_filter_eq hv hπ hvπ ht q
+  rw [Fin.univ_val_map, Fin.univ_val_map, Multiset.coe_eq_coe] at hm
+  exact List.ofFn_injective (hm.eq_of_sortedGE hs'.sortedGE_ofFn ht'.sortedGE_ofFn)
 
 end Independence
 

@@ -21,6 +21,7 @@ import TauCeti.LinearAlgebra.LinearMap.Semiconj
 import TauCeti.RingTheory.DiscreteValuationRing.DifferenceEquation
 import TauCeti.RingTheory.DiscreteValuationRing.Valuation
 import TauCeti.RingTheory.Isocrystal.DecentBasis.Eigenvector
+import TauCeti.RingTheory.Isocrystal.SlopeSpace.Basic
 import TauCeti.RingTheory.LocalRing.Frobenius.Lift
 
 /-!
@@ -188,8 +189,8 @@ theorem exists_hasNewtonSlopes [FiniteDimensional L V]
     rw [← mul_prod_erase univ r (mem_univ i)]
     push_cast
     field_simp
-  · rw [← mul_prod_erase univ r (mem_univ i), TauCeti.iterate_mul_apply_eq_pow_smul Φ
-      (by rw [map_zpow₀, hσ, hφπ]) (he i), ← zpow_natCast, ← zpow_mul]
+  · rw [← mul_prod_erase univ r (mem_univ i),
+      iterate_mul_apply_eq_zpow_smul (by rw [hσ, hφπ]) (he i)]
 
 /-- **The Newton vector of an isocrystal.** Let `O` be a complete discrete valuation ring with
 algebraically closed residue field of characteristic `p`, let `φ` be an endomorphism of `O` which
@@ -207,9 +208,8 @@ theorem existsUnique_isNewtonVector_hasNewtonSlopes [FiniteDimensional L V]
   have hv := TauCeti.IsDiscreteValuationRing.valuation_map_eq_of_irreducible hσ
     (hφπ.symm ▸ hπ : Irreducible (φ π))
   have hπv := TauCeti.IsDiscreteValuationRing.isUniformizer_algebraMap_of_irreducible L hπ
-  have hσπ : σ (algebraMap O L π) = algebraMap O L π := by rw [hσ, hφπ]
   exact ⟨_, ⟨hs'.isNewtonVector hv hπv (Tuple.antitone_sortDesc s), hs'⟩, fun t ht =>
-    ht.2.eq_of_antitone hv hπv.ne_zero hπv.val_lt_one.ne hσπ hs' ht.1.antitone
+    ht.2.eq_of_antitone hv hπv.ne_zero hπv.val_lt_one.ne hs' ht.1.antitone
       (Tuple.antitone_sortDesc s)⟩
 
 omit [IsFractionRing O L] in
