@@ -194,6 +194,7 @@ theorem elbo_eq_log_iff [IsProbabilityMeasure r] (hrp : r ≪ p)
 /-- At the posterior `(p Z)⁻¹ • p` of a finite measure `p`, the evidence lower bound is the
 log-evidence `log p(Z)`, since the log-likelihood ratio of `p` against the posterior is almost
 everywhere the constant `log p(Z)`. For `p = 0` both sides are the junk value `0`. -/
+@[simp]
 theorem elbo_inv_smul_self (p : Measure Z) [IsFiniteMeasure p] :
     elbo p ((p Set.univ)⁻¹ • p) = Real.log (p.real Set.univ) := by
   rcases eq_zero_or_neZero p with rfl | _
