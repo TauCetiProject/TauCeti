@@ -47,10 +47,8 @@ local notation "𝒞[" l "]" => 𝓓^{n}(Ω, E [⋀^Fin l]→L[ℝ] ℝ) →L[�
 private def topDegreeBasis : OrthonormalBasis (Fin m) ℝ E :=
   (stdOrthonormalBasis ℝ E).reindex (finCongr (Fact.out : finrank ℝ E = m))
 
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] [Fact (finrank ℝ E = m)] in
-private theorem enorm_signBasis (b : Basis (Fin m) ℝ E) :
-    ‖(o.signBasis b : ℝ)‖ₑ = 1 := by
-  rcases Int.units_eq_one_or (o.signBasis b) with h | h <;> simp [h]
+private theorem enorm_intCast_units (ε : ℤˣ) : ‖((ε : ℤ) : ℝ)‖ₑ = 1 := by
+  rcases Int.units_eq_one_or ε with rfl | rfl <;> simp
 
 /-- Integration of the oriented coefficient of a top-degree form against a scalar weight.
 For a weight locally integrable on `Ω`, its integral interpretation is given by
@@ -185,7 +183,7 @@ theorem mass_weightedIntegrationCurrent {u : E → ℝ}
   have hμ := (Fact.out : finrank ℝ E = m) ▸
     (InnerProductSpace.euclideanHausdorffMeasure_eq_volume (V := E))
   rw [o.weightedIntegrationCurrent_eq_frameCurrent u b, FunLike.coe_smul, mass_smul,
-    o.enorm_signBasis, one_mul, mass_frameCurrent (hμ ▸ hu) measurable_const
+    enorm_intCast_units, one_mul, mass_frameCurrent (hμ ▸ hu) measurable_const
     (fun _ _ ↦ b.orthonormal), hμ]
 
 /-- The weighted current integrates the coefficients in any orthonormal basis, with the
@@ -217,7 +215,7 @@ theorem localMass_weightedIntegrationCurrent {u : E → ℝ}
     (InnerProductSpace.euclideanHausdorffMeasure_eq_volume (V := E))
   let b := topDegreeBasis (E := E) (m := m)
   rw [o.weightedIntegrationCurrent_eq_frameCurrent u b, FunLike.coe_smul, localMass_smul,
-    o.enorm_signBasis, one_mul, localMass_frameCurrent (hμ ▸ hu)
+    enorm_intCast_units, one_mul, localMass_frameCurrent (hμ ▸ hu)
     measurable_const (fun _ _ ↦ OrthonormalBasis.orthonormal _) hU, hμ]
 
 /-- The weighted current has locally finite mass. This includes the weights that are not
@@ -243,7 +241,7 @@ theorem massMeasure_weightedIntegrationCurrent {u : E → ℝ}
   have hμ := (Fact.out : finrank ℝ E = m) ▸
     (InnerProductSpace.euclideanHausdorffMeasure_eq_volume (V := E))
   let b := topDegreeBasis (E := E) (m := m)
-  rw [o.weightedIntegrationCurrent_eq_frameCurrent u b, massMeasure_smul, o.enorm_signBasis,
+  rw [o.weightedIntegrationCurrent_eq_frameCurrent u b, massMeasure_smul, enorm_intCast_units,
     one_smul, massMeasure_frameCurrent (hμ ▸ hu)
     measurable_const (fun _ _ ↦ OrthonormalBasis.orthonormal _), hμ]
 
