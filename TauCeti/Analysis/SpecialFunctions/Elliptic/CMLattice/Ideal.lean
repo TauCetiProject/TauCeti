@@ -41,12 +41,12 @@ a lattice stable under `ω` can have a larger multiplier order, and then it lies
   lattice extends to a family of CM lattices indexed by the classes, one in each class
   (`PeriodPair.exists_forall_isCMLattice_isInIdealClass`).
 
+These are the forms in which the theory of the theta functions of CM elliptic curves walks through
+the class group, along chains of isogenies between CM lattices in the classes `𝒞, 𝔤𝒞, 𝔤²𝒞, …`.
+
 The file also describes the ring of integers of a quadratic field of discriminant `-d`,
 `d ≡ 3 mod 4`: its image under any complex embedding is `ℤ + ℤ ω`
 (`TauCeti.exists_map_ringOfIntegers_eq_iff_cmOmega`).
-
-These are the forms in which the theory of the theta functions of CM elliptic curves walks through
-the class group, along chains of isogenies between CM lattices in the classes `𝒞, 𝔤𝒞, 𝔤²𝒞, …`.
 
 ## References
 
