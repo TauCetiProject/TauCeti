@@ -218,6 +218,12 @@ theorem _root_.MeasureTheory.ProbabilityMeasure.edist_toGHPSpace (μ : Probabili
     edist (toGHPSpace X μ) (toGHPSpace Y ν) = ghpEDist (μ : Measure X) (ν : Measure Y) := by
   rw [edist_dist, μ.dist_toGHPSpace, ofReal_ghpDist (ghpEDist_ne_top (by simp))]
 
+/-- The extended distance of two classes is the Gromov–Hausdorff–Prokhorov distance in `[0, ∞]` of
+their chosen spaces. -/
+theorem GHPSpace.edist_def (p q : GHPSpace) :
+    edist p q = ghpEDist (p.measure : Measure p.Rep) (q.measure : Measure q.Rep) := by
+  rw [edist_dist, dist_def, ofReal_ghpDist (ghpEDist_ne_top (by simp))]
+
 end Presentation
 
 namespace GHPSpace
