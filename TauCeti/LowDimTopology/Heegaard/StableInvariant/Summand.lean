@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Dimension.DirectSum
+public import TauCeti.LinearAlgebra.TensorProduct.Submodule
 public import TauCeti.LowDimTopology.Heegaard.AddBasepoint.Summand
 public import TauCeti.LowDimTopology.Heegaard.LensSpace.Summand
 public import TauCeti.LowDimTopology.Heegaard.Stabilization.Summand
@@ -412,10 +413,8 @@ noncomputable def hatHomologySummandAddBasepointEquiv (c : H.EpsilonClass) :
         (H.hatDifferential_addBasepoint_comp_self_eq_zero hr₀ hd)
         (H.addBasepointEpsilonClassEquiv r₀ c) ≃ₗ[ZMod 2]
       H.hatHomologySummand hd c ⊗[ZMod 2] (ZMod 2 × ZMod 2) :=
-  ((H.hatHomologyAddBasepointEquiv hr₀ hd).ofSubmodules _ _
-      (H.map_hatHomologyAddBasepointEquiv_hatHomologySummand hr₀ hd c)).trans
-    (LinearEquiv.ofInjective _ (Module.Flat.rTensor_preserves_injective_linearMap _
-      (H.hatHomologySummand hd c).injective_subtype)).symm
+  (H.hatHomologyAddBasepointEquiv hr₀ hd).ofSubmodulesRTensor _ _
+    (H.map_hatHomologyAddBasepointEquiv_hatHomologySummand hr₀ hd c)
 
 /-- The identification of summands after adding a basepoint, followed by the inclusion of
 `\widetilde{HF}(H, c) ⊗ W` into `\widetilde{HF}(H) ⊗ W`, is the restriction of
@@ -427,11 +426,8 @@ theorem rTensor_subtype_hatHomologySummandAddBasepointEquiv (c : H.EpsilonClass)
       (H.addBasepointEpsilonClassEquiv r₀ c)) :
     (H.hatHomologySummand hd c).subtype.rTensor (ZMod 2 × ZMod 2)
         (H.hatHomologySummandAddBasepointEquiv hr₀ hd c a) =
-      H.hatHomologyAddBasepointEquiv hr₀ hd a := by
-  rw [hatHomologySummandAddBasepointEquiv, LinearEquiv.trans_apply,
-    ← LinearEquiv.ofInjective_apply (h := Module.Flat.rTensor_preserves_injective_linearMap _
-      (H.hatHomologySummand hd c).injective_subtype), LinearEquiv.apply_symm_apply,
-    LinearEquiv.ofSubmodules_apply]
+      H.hatHomologyAddBasepointEquiv hr₀ hd a :=
+  LinearEquiv.rTensor_subtype_ofSubmodulesRTensor _ _ _ _ a
 
 /-- **Adding a basepoint doubles the dimension of each summand** of the hat homology. -/
 theorem finrank_hatHomologySummand_addBasepoint (c : H.EpsilonClass) :

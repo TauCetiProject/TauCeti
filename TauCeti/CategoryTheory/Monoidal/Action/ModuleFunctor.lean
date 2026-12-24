@@ -16,6 +16,10 @@ The identity and composition retain these structures; `ModuleFunctor.forget` is 
 faithful functor to `M ⥤ N`, and `ModuleFunctor.precompose` acts by an actual module
 functor on objects and by left whiskering on equivariant transformations.
 
+Module endofunctors of `M` form a monoidal category `ModuleFunctor.monoidalCategory` whose
+tensor product is composition, `F ⊗ G = F ∘ G`; `ModuleFunctor.homMk` and `ModuleFunctor.isoMk`
+build its morphisms and isomorphisms from left-linear natural transformations.
+
 These categories and precomposition are used to construct dual tensor categories
 and their actions on categories of module functors.
 
@@ -185,6 +189,156 @@ theorem precompose_obj (F : ModuleFunctor R C L M) (G : ModuleFunctor R C M N) :
     {G H : ModuleFunctor R C M N} (τ : G ⟶ H) :
     ((precompose F).map τ).val =
       Functor.whiskerLeft F.toFunctor τ.val := (rfl)
+
+section Hom
+
+variable {F G : ModuleFunctor R C M N}
+
+/-- The morphism of module functors given by a left-linear natural transformation. -/
+@[expose] def homMk (τ : F.toFunctor ⟶ G.toFunctor) [NatTrans.IsLeftLinear τ C] : F ⟶ G :=
+  ⟨τ, inferInstance⟩
+
+/-- The underlying transformation of `homMk τ` is `τ`. -/
+@[simp] theorem homMk_val (τ : F.toFunctor ⟶ G.toFunctor) [NatTrans.IsLeftLinear τ C] :
+    (homMk τ).val = τ := (rfl)
+
+/-- The underlying transformation of a morphism of module functors is left-linear. -/
+instance (τ : F ⟶ G) : NatTrans.IsLeftLinear τ.val C := τ.property
+
+/-- The isomorphism of module functors given by a natural isomorphism whose forward map is
+left-linear; its inverse is then left-linear as well. -/
+@[expose] def isoMk (e : F.toFunctor ≅ G.toFunctor) (he : NatTrans.IsLeftLinear e.hom C) :
+    F ≅ G where
+  hom := ⟨e.hom, he⟩
+  inv := ⟨e.inv, inferInstance⟩
+  hom_inv_id := hom_ext e.hom_inv_id
+  inv_hom_id := hom_ext e.inv_hom_id
+
+/-- The forward map of `isoMk e` is `e.hom`. -/
+@[simp] theorem isoMk_hom_val (e : F.toFunctor ≅ G.toFunctor)
+    (he : NatTrans.IsLeftLinear e.hom C) : (isoMk e he).hom.val = e.hom := (rfl)
+
+/-- The inverse map of `isoMk e` is `e.inv`. -/
+@[simp] theorem isoMk_inv_val (e : F.toFunctor ≅ G.toFunctor)
+    (he : NatTrans.IsLeftLinear e.hom C) : (isoMk e he).inv.val = e.inv := (rfl)
+
+end Hom
+
+/-! ### The tensor product of module endofunctors
+
+Module endofunctors of `M` form a monoidal category whose tensor product is composition, in the
+order `F ⊗ G = F ∘ G`: the functor `F ⊗ G` first applies `G` and then `F`. This is the order of
+Mathlib's `MonoidalLeftAction.curriedActionMop`, which takes values in the monoidal opposite of
+`M ⥤ M`, and of the dual category `C*_M` of [EGNO, §7.12], in which the regular module gives the
+reverse of `C`. -/
+
+/-- The monoidal structure on module endofunctors with composition `F ⊗ G = G ⋙ F` as tensor
+product and the identity module functor as unit. -/
+instance monoidalCategory : MonoidalCategory (ModuleFunctor R C M M) where
+  tensorObj F G :=
+    { toFunctor := G.toFunctor ⋙ F.toFunctor
+      isAdditive := inferInstance
+      isLinear := inferInstance
+      leftLinear := inferInstance }
+  whiskerLeft F _ _ τ := homMk (Functor.whiskerRight τ.val F.toFunctor)
+  whiskerRight τ G := homMk (Functor.whiskerLeft G.toFunctor τ.val)
+  tensorHom τ σ := homMk (σ.val ◫ τ.val)
+  tensorUnit :=
+    { toFunctor := 𝟭 M
+      isAdditive := inferInstance
+      isLinear := inferInstance
+      leftLinear := inferInstance }
+  associator F G H :=
+    isoMk (Functor.associator H.toFunctor G.toFunctor F.toFunctor).symm
+      (inferInstanceAs (NatTrans.IsLeftLinear
+        (Functor.associator H.toFunctor G.toFunctor F.toFunctor).inv C))
+  leftUnitor F := isoMk F.toFunctor.rightUnitor inferInstance
+  rightUnitor F := isoMk F.toFunctor.leftUnitor inferInstance
+  tensorHom_def _ _ := by ext; simp
+  id_tensorHom_id _ _ := by ext; simp
+  tensorHom_comp_tensorHom _ _ _ _ := by ext; simp
+  whiskerLeft_id _ _ := by ext; simp
+  id_whiskerRight _ _ := by ext; simp
+  associator_naturality _ _ _ := by ext; simp
+  leftUnitor_naturality _ := by ext; simp
+  rightUnitor_naturality _ := by ext; simp
+  pentagon _ _ _ _ := by ext; simp
+  triangle _ _ := by ext; simp
+
+variable (F G : ModuleFunctor R C M M)
+
+/-- The underlying functor of `F ⊗ G` is `G ⋙ F`. -/
+@[simp] theorem tensorObj_toFunctor : (F ⊗ G).toFunctor = G.toFunctor ⋙ F.toFunctor := (rfl)
+
+/-- The tensor product of module endofunctors is their composite as module functors. -/
+theorem tensorObj_eq_comp : F ⊗ G = comp G F := (rfl)
+
+/-- The tensor unit of module endofunctors is the identity module functor. -/
+theorem tensorUnit_eq_id : 𝟙_ (ModuleFunctor R C M M) = id := (rfl)
+
+/-- The underlying functor of the tensor unit is the identity functor. -/
+@[simp] theorem tensorUnit_toFunctor : (𝟙_ (ModuleFunctor R C M M)).toFunctor = 𝟭 M :=
+  id_toFunctor
+
+/-- The lax lineator of the tensor unit is the identity. -/
+@[simp] theorem tensorUnit_μₗ (c : C) (x : M) :
+    Functor.LaxLeftLinear.μₗ (𝟙_ (ModuleFunctor R C M M)).toFunctor c x = 𝟙 (c ⊙ₗ x) :=
+  id_μₗ c x
+
+/-- The oplax lineator of the tensor unit is the identity. -/
+@[simp] theorem tensorUnit_δₗ (c : C) (x : M) :
+    Functor.OplaxLeftLinear.δₗ (𝟙_ (ModuleFunctor R C M M)).toFunctor c x = 𝟙 (c ⊙ₗ x) :=
+  id_δₗ c x
+
+/-- The lax lineator of `F ⊗ G` applies the lineator of `F` and then `F` to that of `G`. -/
+@[simp] theorem tensorObj_μₗ (c : C) (x : M) :
+    Functor.LaxLeftLinear.μₗ (F ⊗ G).toFunctor c x =
+      Functor.LaxLeftLinear.μₗ F.toFunctor c (G.toFunctor.obj x) ≫
+        F.toFunctor.map (Functor.LaxLeftLinear.μₗ G.toFunctor c x) :=
+  comp_μₗ G F c x
+
+/-- The oplax lineator of `F ⊗ G` applies `F` to the lineator of `G` and then that of `F`. -/
+@[simp] theorem tensorObj_δₗ (c : C) (x : M) :
+    Functor.OplaxLeftLinear.δₗ (F ⊗ G).toFunctor c x =
+      F.toFunctor.map (Functor.OplaxLeftLinear.δₗ G.toFunctor c x) ≫
+        Functor.OplaxLeftLinear.δₗ F.toFunctor c (G.toFunctor.obj x) :=
+  comp_δₗ G F c x
+
+variable {F G}
+
+/-- Left whiskering by `F` applies `F` to the components. -/
+@[simp] theorem whiskerLeft_val {G' : ModuleFunctor R C M M} (τ : G ⟶ G') :
+    (F ◁ τ).val = Functor.whiskerRight τ.val F.toFunctor := (rfl)
+
+/-- Right whiskering by `G` evaluates the components at the values of `G`. -/
+@[simp] theorem whiskerRight_val {F' : ModuleFunctor R C M M} (τ : F ⟶ F') :
+    (τ ▷ G).val = Functor.whiskerLeft G.toFunctor τ.val := (rfl)
+
+/-- The tensor product of two morphisms is their horizontal composite, in reverse order. -/
+@[simp] theorem tensorHom_val {F' G' : ModuleFunctor R C M M} (τ : F ⟶ F') (σ : G ⟶ G') :
+    (τ ⊗ₘ σ).val = σ.val ◫ τ.val := (rfl)
+
+variable (F G) (H : ModuleFunctor R C M M)
+
+/-- The associator of module endofunctors has identity components. -/
+@[simp] theorem associator_hom_val :
+    (α_ F G H).hom.val = (Functor.associator H.toFunctor G.toFunctor F.toFunctor).inv := (rfl)
+
+/-- The inverse associator of module endofunctors has identity components. -/
+@[simp] theorem associator_inv_val :
+    (α_ F G H).inv.val = (Functor.associator H.toFunctor G.toFunctor F.toFunctor).hom := (rfl)
+
+/-- The left unitor of module endofunctors has identity components. -/
+@[simp] theorem leftUnitor_hom_val : (λ_ F).hom.val = F.toFunctor.rightUnitor.hom := (rfl)
+
+/-- The inverse left unitor of module endofunctors has identity components. -/
+@[simp] theorem leftUnitor_inv_val : (λ_ F).inv.val = F.toFunctor.rightUnitor.inv := (rfl)
+
+/-- The right unitor of module endofunctors has identity components. -/
+@[simp] theorem rightUnitor_hom_val : (ρ_ F).hom.val = F.toFunctor.leftUnitor.hom := (rfl)
+
+/-- The inverse right unitor of module endofunctors has identity components. -/
+@[simp] theorem rightUnitor_inv_val : (ρ_ F).inv.val = F.toFunctor.leftUnitor.inv := (rfl)
 
 end ModuleFunctor
 end TauCeti

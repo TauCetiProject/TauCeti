@@ -8,8 +8,12 @@ module
 public import Mathlib.LinearAlgebra.TensorProduct.Projective
 public import Mathlib.RingTheory.SimpleModule.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Corestrict.StrongMonoidal
+public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Product
 public import TauCeti.CategoryTheory.Monoidal.Subcategory
+public import TauCeti.CategoryTheory.Monoidal.TensorPow.Basic
 import Mathlib.RingTheory.SimpleModule.InjectiveProjective
+import TauCeti.Algebra.Category.ModuleCat.Biproducts
+import TauCeti.CategoryTheory.ObjectProperty.Biproducts
 
 /-!
 # Finite projective comodules
@@ -31,7 +35,8 @@ excursion data.
 ## Main definitions
 
 * `TauCeti.FGComoduleCat.isProjective`: the property that the underlying module is projective. It is
-  closed under isomorphisms, and it is monoidal over a bialgebra.
+  closed under isomorphisms and retracts, under finite products over a commutative ring, and it is
+  monoidal over a bialgebra.
 * `CoalgHom.corestrictProjective`: corestriction of finite projective comodules.
 
 ## Main results
@@ -40,6 +45,8 @@ excursion data.
   always projective.
 * `TauCeti.FGComoduleCat.isMonoidal_isProjective`: the underlying module of the unit is projective,
   and a tensor product of comodules with projective underlying modules has the same property.
+* `TauCeti.FGComoduleCat.projective_tensorPow`: the tensor powers of a comodule with projective
+  underlying module have the same property.
 * `BialgHom.monoidalCorestrictProjective`: corestriction of finite projective comodules along a
   homomorphism of bialgebras is a monoidal functor.
 
@@ -85,7 +92,35 @@ instance isClosedUnderIsomorphisms_isProjective :
     let e' : M ≃ₗ[R] N := ComoduleCat.isoToLinearEquiv (R := R) (C := C) (incl.mapIso e)
     exact Module.Projective.of_equiv e'
 
+/-- A retract of a finite projective comodule is a finite projective comodule. -/
+instance isStableUnderRetracts_isProjective :
+    (isProjective.{u, v, w} R C).IsStableUnderRetracts where
+  of_retract {M N} r hN := by
+    have : Module.Projective R N := (isProjective_iff N).mp hN
+    exact (isProjective_iff M).mpr <| .of_split r.i.hom.toLinearMap r.r.hom.toLinearMap <| by
+      rw [← toLinearMap_comp, r.retract, toLinearMap_id]
+
 end Coalgebra
+
+/-- Over a commutative ring, projectivity of the underlying module can be checked on the image under
+the forgetful functor to `ModuleCat R`, which has the same carrier by definition. -/
+theorem isProjective_iff_projective_forget₂_obj {R : Type u} [CommRing R] {C : Type v}
+    [AddCommMonoid C] [Module R C] [Coalgebra R C] (M : FGComoduleCat.{u, v, w} R C) :
+    isProjective R C M ↔
+      Module.Projective R ((forget₂ (FGComoduleCat.{u, v, w} R C) (ModuleCat.{w} R)).obj M) :=
+  Iff.rfl
+
+/-- Finite projective comodules over a commutative ring are closed under finite products. -/
+instance isClosedUnderFiniteProducts_isProjective {R : Type u} [CommRing R] {C : Type v}
+    [AddCommMonoid C] [Module R C] [Coalgebra R C] :
+    (isProjective.{u, v, w} R C).IsClosedUnderFiniteProducts :=
+  ObjectProperty.isClosedUnderFiniteProducts_of_prop_biproduct _ fun J _ M hM ↦ by
+    -- The underlying module of the biproduct is the direct sum of the underlying modules.
+    let F := forget₂ (FGComoduleCat.{u, v, w} R C) (ModuleCat.{w} R)
+    have (j : J) : Module.Projective R (F.obj (M j)) :=
+      (isProjective_iff_projective_forget₂_obj (M j)).mp (hM j)
+    exact (isProjective_iff_projective_forget₂_obj _).mpr <| .of_equiv
+      ((F.mapBiproduct M).toLinearEquiv ≪≫ₗ biproductDirectSumEquiv fun j ↦ F.obj (M j)).symm
 
 /-- Over a semisimple commutative ring, for example a field, the underlying module of each finitely
 generated comodule is projective. -/
@@ -104,6 +139,15 @@ instance isMonoidal_isProjective (R : Type u) [CommSemiring R] (C : Type v) [Sem
     have : Module.Projective R M := hM
     have : Module.Projective R N := hN
     exact inferInstanceAs (Module.Projective R (TensorProduct R M N))
+
+/-- The underlying module of a tensor power of a projective comodule is projective. -/
+instance projective_tensorPow {R : Type u} [CommSemiring R] {C : Type v} [Semiring C]
+    [Bialgebra R C] (X : FGComoduleCat.{u, v, u} R C) [hX : Module.Projective R X] (m : ℕ) :
+    Module.Projective R ↥(tensorPow X m) := by
+  rw [← isProjective_iff] at hX ⊢
+  induction m with
+  | zero => exact ObjectProperty.prop_unit _
+  | succ m ih => exact ObjectProperty.prop_tensor (P₁ := isProjective R C) hX ih
 
 end TauCeti.FGComoduleCat
 

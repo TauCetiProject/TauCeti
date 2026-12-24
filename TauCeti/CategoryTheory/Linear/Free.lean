@@ -14,12 +14,15 @@ public import TauCeti.CategoryTheory.Linear.Endomorphism
 
 For a commutative ring `R` and a category `C`, Mathlib's `CategoryTheory.Free R C` has the objects
 of `C` and the formal `R`-linear combinations of morphisms of `C` as morphisms, with `C` embedded
-by `CategoryTheory.Free.embedding R C`. A scalar multiple `r • g` of an embedded morphism `g`
-vanishes only when `r = 0` (`CategoryTheory.Free.smul_embedding_map_eq_zero_iff`), and if `C` has
-no morphisms `X ⟶ Y`, then neither does `Free R C` apart from zero; for a preorder, a nonzero
-morphism `X ⟶ Y` thus forces `X ≤ Y` (`CategoryTheory.Free.le_of_ne_zero`). Over a nontrivial
-ring, no composite of embedded morphisms vanishes, which we record for the transitions of sequence
-functors and their opposites (`CategoryTheory.Free.ofSequence_embedding_map_ne_zero`,
+by `CategoryTheory.Free.embedding R C`. Every morphism of `Free R C` is a linear combination of
+embedded morphisms, so a property closed under linear combinations holds for every morphism once
+it holds for the embedded ones (`CategoryTheory.Free.hom_induction`). A scalar multiple `r • g`
+of an embedded morphism `g` vanishes only when `r = 0`
+(`CategoryTheory.Free.smul_embedding_map_eq_zero_iff`), and if `C` has no morphisms `X ⟶ Y`, then
+neither does `Free R C` apart from zero; for a preorder, a nonzero morphism `X ⟶ Y` thus forces
+`X ≤ Y` (`CategoryTheory.Free.le_of_ne_zero`). Over a nontrivial ring, no composite of embedded
+morphisms vanishes, which we record for the transitions of sequence functors and their opposites
+(`CategoryTheory.Free.ofSequence_embedding_map_ne_zero`,
 `CategoryTheory.Free.ofSequence_op_embedding_map_ne_zero`).
 
 When `C` is thin, for instance a preorder, and `C` has a (unique) morphism `g : X ⟶ Y`, each
@@ -31,6 +34,13 @@ particular the structure map `R → End X` is an isomorphism of `R`-algebras
 epimorphism (`CategoryTheory.Free.mono_embedding_map`, `CategoryTheory.Free.epi_embedding_map`).
 This description of the morphisms computes the radical of `Free k α` for a field `k` and a
 preorder `α` in `TauCeti.CategoryTheory.Preadditive.Radical.Free`.
+
+The *augmentation* `CategoryTheory.Free.augmentation` of a morphism of `Free R C` is the sum of
+its coefficients; it is multiplicative (`CategoryTheory.Free.augmentation_comp`). For a preorder,
+a morphism `a ⟶ b` of `Free R β` is recovered from its augmentation by
+`CategoryTheory.Free.homOfScalar` (`CategoryTheory.Free.homOfScalar_augmentation`), which is
+additive and `R`-linear in the scalar (`CategoryTheory.Free.homOfScalar_add`,
+`CategoryTheory.Free.homOfScalar_smul`).
 -/
 
 public section
@@ -80,12 +90,34 @@ instance subsingleton_hom_of_isEmpty {X Y : C} [IsEmpty (X ⟶ Y)] :
     Subsingleton ((embedding R C).obj X ⟶ (embedding R C).obj Y) :=
   inferInstanceAs (Subsingleton ((X ⟶ Y) →₀ R))
 
+/-- In the linearization of a preorder, the morphisms `X ⟶ Y` vanish unless `X ≤ Y`. -/
+theorem eq_zero_of_not_le {β : Type*} [Preorder β] {X Y : β} (h : ¬X ≤ Y)
+    (f : (embedding R β).obj X ⟶ (embedding R β).obj Y) : f = 0 :=
+  have : IsEmpty (X ⟶ Y) := ⟨fun g ↦ h g.le⟩
+  Subsingleton.elim _ _
+
 /-- A nonzero morphism `X ⟶ Y` of the linearization of a preorder forces `X ≤ Y`. -/
 theorem le_of_ne_zero {β : Type*} [Preorder β] {X Y : β}
-    {f : (embedding R β).obj X ⟶ (embedding R β).obj Y} (hf : f ≠ 0) : X ≤ Y := by
-  by_contra h
-  have : IsEmpty (X ⟶ Y) := ⟨fun g ↦ h g.le⟩
-  exact hf (Subsingleton.elim _ _)
+    {f : (embedding R β).obj X ⟶ (embedding R β).obj Y} (hf : f ≠ 0) : X ≤ Y :=
+  not_not.1 fun h ↦ hf (eq_zero_of_not_le R h f)
+
+variable {R} in
+/-- **Induction on morphisms of `Free R C`.** A property of morphisms of `Free R C` that holds for
+the embedded morphisms of `C` and is closed under `0`, `+` and scalar multiplication holds for every
+morphism. -/
+@[elab_as_elim]
+theorem hom_induction {X Y : C} {P : ((embedding R C).obj X ⟶ (embedding R C).obj Y) → Prop}
+    (zero : P 0) (add : ∀ f g, P f → P g → P (f + g)) (smul : ∀ (r : R) f, P f → P (r • f))
+    (map : ∀ f : X ⟶ Y, P ((embedding R C).map f))
+    (f : (embedding R C).obj X ⟶ (embedding R C).obj Y) : P f := by
+  induction f using Finsupp.induction_linear with
+  | zero => exact zero
+  | add f g hf hg => exact add f g hf hg
+  | single f r =>
+    -- Morphisms of `Free R C` are finitely supported functions on morphisms of `C`, and
+    -- `(embedding R C).map f` is `Finsupp.single f 1`.
+    rw [← Finsupp.smul_single_one]
+    exact smul r _ (map f)
 
 variable [Quiver.IsThin C]
 
@@ -156,5 +188,117 @@ noncomputable def endAlgEquiv (X : C) : R ≃ₐ[R] End ((embedding R C).obj X) 
 @[simp]
 theorem endAlgEquiv_apply (X : C) (r : R) : endAlgEquiv R X r = algebraMap R _ r :=
   (rfl)
+
+end CategoryTheory.Free
+
+/-! ### Finitely many objects and the augmentation -/
+
+namespace CategoryTheory.Free
+
+variable (R : Type*) {C : Type u}
+
+/-- The linearization of a category with finitely many objects has finitely many objects. -/
+instance [Finite C] : Finite (Free R C) :=
+  inferInstanceAs (Finite C)
+
+variable [CommRing R] [Category.{v} C]
+
+/-- The *augmentation* of a morphism of `Free R C`, a finitely supported formal combination of
+morphisms of `C`, is the sum of its coefficients. It sends every embedded morphism to `1`
+(`CategoryTheory.Free.augmentation_embedding_map`) and composites to products
+(`CategoryTheory.Free.augmentation_comp`). -/
+noncomputable def augmentation {X Y : Free R C} : (X ⟶ Y) →ₗ[R] R :=
+  -- The morphisms `X ⟶ Y` of `Free R C` are by definition the finitely supported functions
+  -- `(X ⟶ Y) →₀ R` on the morphisms of `C`.
+  Finsupp.linearCombination R fun _ ↦ (1 : R)
+
+theorem augmentation_embedding_map {X Y : C} (g : X ⟶ Y) :
+    augmentation R ((embedding R C).map g) = 1 := by
+  rw [augmentation, embedding_map]
+  exact (Finsupp.linearCombination_single R 1 g).trans (one_smul R 1)
+
+/-- The augmentation of the morphism of `Free R C` with the single coefficient `r` is `r`. -/
+@[simp]
+theorem augmentation_single {X Y : C} (g : X ⟶ Y) (r : R) :
+    augmentation R (Finsupp.single g r : (embedding R C).obj X ⟶ (embedding R C).obj Y) = r := by
+  rw [augmentation]
+  exact (Finsupp.linearCombination_single R r g).trans (mul_one r)
+
+@[simp]
+theorem augmentation_id (X : Free R C) : augmentation R (𝟙 X) = 1 :=
+  -- The identity of `X` in `Free R C` is the embedded identity of `X` in `C`.
+  augmentation_embedding_map R (@CategoryStruct.id C _ X)
+
+/-- The augmentation is multiplicative: the coefficient sum of a composite is the product of the
+coefficient sums. -/
+@[simp]
+theorem augmentation_comp {X Y Z : Free R C} (f : X ⟶ Y) (g : Y ⟶ Z) :
+    augmentation R (f ≫ g) = augmentation R f * augmentation R g := by
+  -- Both sides are additive in `f` and `g`, so it suffices to treat single coefficients, where
+  -- `Free.single_comp_single` computes the composite.
+  induction f using Finsupp.induction_linear with
+  | zero => simp
+  | add f₁ f₂ h₁ h₂ => rw [Preadditive.add_comp, map_add, map_add, h₁, h₂, add_mul]
+  | single f' r =>
+    induction g using Finsupp.induction_linear with
+    | zero => simp
+    | add g₁ g₂ h₁ h₂ => rw [Preadditive.comp_add, map_add, map_add, h₁, h₂, mul_add]
+    | single g' s =>
+      exact (congrArg (augmentation R) (single_comp_single R C f' g' r s)).trans <|
+        (augmentation_single R (f' ≫ g') (r * s)).trans <|
+          congrArg₂ (· * ·) (augmentation_single R f' r).symm (augmentation_single R g' s).symm
+
+/-! ### Morphisms of the linearization of a preorder from scalars -/
+
+variable {β : Type*} [Preorder β]
+
+/-- The morphism `a ⟶ b` of `Free R β` with augmentation `c`, for `a ≤ b`, and `0` otherwise.
+Every morphism `a ⟶ b` arises this way from its augmentation
+(`CategoryTheory.Free.homOfScalar_augmentation`). -/
+noncomputable def homOfScalar (a b : β) (c : R) :
+    (embedding R β).obj a ⟶ (embedding R β).obj b :=
+  open Classical in
+  if h : a ≤ b then c • (embedding R β).map (homOfLE h) else 0
+
+theorem homOfScalar_of_le {a b : β} (h : a ≤ b) (c : R) :
+    homOfScalar R a b c = c • (embedding R β).map (homOfLE h) :=
+  dite_eq_left h
+
+@[simp]
+theorem homOfScalar_of_not_le {a b : β} (h : ¬a ≤ b) (c : R) : homOfScalar R a b c = 0 :=
+  eq_zero_of_not_le R h _
+
+@[simp]
+theorem homOfScalar_zero (a b : β) : homOfScalar R a b 0 = 0 := by
+  by_cases h : a ≤ b
+  · rw [homOfScalar_of_le R h, zero_smul]
+  · exact homOfScalar_of_not_le R h 0
+
+theorem homOfScalar_add (a b : β) (c d : R) :
+    homOfScalar R a b (c + d) = homOfScalar R a b c + homOfScalar R a b d := by
+  by_cases h : a ≤ b
+  · rw [homOfScalar_of_le R h, homOfScalar_of_le R h, homOfScalar_of_le R h, add_smul]
+  · rw [homOfScalar_of_not_le R h, homOfScalar_of_not_le R h, homOfScalar_of_not_le R h, add_zero]
+
+theorem homOfScalar_smul (a b : β) (r c : R) :
+    homOfScalar R a b (r • c) = r • homOfScalar R a b c := by
+  by_cases h : a ≤ b
+  · rw [homOfScalar_of_le R h, homOfScalar_of_le R h, smul_assoc]
+  · rw [homOfScalar_of_not_le R h, homOfScalar_of_not_le R h, smul_zero]
+
+@[simp]
+theorem augmentation_homOfScalar {a b : β} (h : a ≤ b) (c : R) :
+    augmentation R (homOfScalar R a b c) = c := by
+  rw [homOfScalar_of_le R h, map_smul, augmentation_embedding_map, smul_eq_mul, mul_one]
+
+/-- A morphism `a ⟶ b` of `Free R β` is determined by its augmentation. -/
+@[simp]
+theorem homOfScalar_augmentation (a b : β) (f : (embedding R β).obj a ⟶ (embedding R β).obj b) :
+    homOfScalar R a b (augmentation R f) = f := by
+  by_cases h : a ≤ b
+  · rw [homOfScalar_of_le R h]
+    obtain ⟨r, rfl⟩ := exists_eq_smul_embedding_map R f (homOfLE h)
+    rw [map_smul, augmentation_embedding_map, smul_eq_mul, mul_one]
+  · rw [homOfScalar_of_not_le R h, eq_zero_of_not_le R h f]
 
 end CategoryTheory.Free

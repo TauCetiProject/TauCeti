@@ -56,6 +56,10 @@ orbits of the permutation action, by `Sym.ofFn_eq_ofFn_iff`. Nothing here is top
   infinite type.
 * `Sym.exists_eq_cons_of_coe_le`: an unordered `(n + 1)`-tuple containing an `n`-tuple `s` is
   `w ::ₛ s` for some point `w`.
+* `Sym.mem_oneEquiv` and `Sym.cons_eq_append_oneEquiv`: the one-point tuple `Sym.oneEquiv x`
+  has the single point `x`, and adjoining a point is appending its one-point tuple.
+* `Sym.exists_eq_append_of_coe_le`: an unordered `(n + k)`-tuple containing an `n`-tuple `s` is
+  `s.append r` for some `k`-tuple `r`.
 * `Sym.nodup_of_forall_mem_iff` and `Sym.eq_of_forall_mem_iff`: an unordered `n`-tuple whose
   points are those of a set `t` of `n` points lists each point once, so is determined by `t`.
 * `TauCeti.symFinTwoEquiv`: an unordered `d`-tuple over `Fin 2` is determined by how many of its
@@ -140,6 +144,15 @@ theorem ofFn_cons (a : α) (f : Fin n → α) : ofFn (Fin.cons a f) = a ::ₛ of
 /-- An ordered one-point tuple is the singleton `Sym.oneEquiv` of its entry. -/
 theorem ofFn_eq_oneEquiv (f : Fin 1 → α) : ofFn f = Sym.oneEquiv (f 0) :=
   Sym.coe_injective <| by simp [List.ofFn_succ]
+
+/-- The only point of the one-point tuple `Sym.oneEquiv x` is `x`. -/
+theorem mem_oneEquiv {a x : α} : a ∈ Sym.oneEquiv x ↔ a = x := by
+  simp [Sym.oneEquiv_apply]
+
+/-- Adjoining a point `a` to `s` is appending the one-point tuple `Sym.oneEquiv a`. -/
+theorem cons_eq_append_oneEquiv (a : α) (s : Sym α n) : a ::ₛ s = s.append (Sym.oneEquiv a) :=
+  Sym.coe_injective (by rw [Sym.coe_cons, Sym.coe_append, Sym.oneEquiv_apply, Sym.coe_mk,
+    Multiset.add_comm, Multiset.singleton_add])
 
 /-- Applying a function to every entry of an ordered tuple applies it to every point of the
 unordered one. -/
@@ -301,6 +314,16 @@ theorem exists_eq_cons_of_coe_le {s : Sym α n} {t : Sym α (n + 1)}
       omega)
   refine ⟨w, Sym.coe_injective ?_⟩
   rw [Sym.coe_cons, ← add_tsub_cancel_of_le h, hw, ← Multiset.singleton_add, add_comm]
+
+/-- An unordered `(n + k)`-tuple `t` containing an `n`-tuple `s`, with multiplicity, is obtained
+from `s` by appending a `k`-tuple. -/
+theorem exists_eq_append_of_coe_le {k : ℕ} {s : Sym α n} {t : Sym α (n + k)}
+    (h : (s : Multiset α) ≤ t) : ∃ r : Sym α k, t = s.append r := by
+  classical
+  have hcard : Multiset.card ((t : Multiset α) - (s : Multiset α)) = k := by
+    rw [Multiset.card_sub h, Sym.card_coe, Sym.card_coe, Nat.add_sub_cancel_left]
+  refine ⟨Sym.mk _ hcard, Sym.coe_injective ?_⟩
+  rw [Sym.coe_append, Sym.coe_mk, add_tsub_cancel_of_le h]
 
 /-! ### Unordered tuples listing a set of points -/
 

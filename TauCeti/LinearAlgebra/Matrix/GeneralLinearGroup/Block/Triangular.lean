@@ -12,6 +12,7 @@ public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
 public import TauCeti.LinearAlgebra.Matrix.LDU
 public import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
+public import TauCeti.LinearAlgebra.Matrix.Triangular
 public import TauCeti.Algebra.Module.Submodule.Pointwise
 import TauCeti.LinearAlgebra.Matrix.Diagonal
 public import TauCeti.Data.Set.BoolIndicator
@@ -235,6 +236,11 @@ def leviSubgroup (R : Type*) [CommRing R] : Subgroup (GL n R) :=
 
 @[simp] theorem mem_leviSubgroup {g : GL n R} :
     g ∈ leviSubgroup τ R ↔ ∀ i j : n, τ i ≠ τ j → (g : Matrix n n R) i j = 0 := .rfl
+
+/-- The block-diagonal part of an element of the Levi subgroup is its entire matrix. -/
+theorem blockDiagonalPart_eq_of_mem_leviSubgroup [DecidableEq α] {C : GL n R}
+    (hC : C ∈ leviSubgroup τ R) : C.val.blockDiagonalPart τ = C.val :=
+  Matrix.blockDiagonalPart_eq_self ((mem_leviSubgroup τ).mp hC)
 
 /-- A diagonal matrix constant on each block commutes with the Levi subgroup. -/
 theorem commute_diagonal_of_mem_leviSubgroup {μ : n → α} {C : GL n R}

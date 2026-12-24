@@ -43,9 +43,10 @@ of each piece are those of a sequence of Floer pairs of pants with fixed data on
 the plumbed counterpart of the bubble trees of Floer pairs of pants
 (`exists_pos_forall_exists_isBubbleTree_subseq_off_finset_of_cylindrical`).
 
-The bubble trees at the bubbling points of the chains of Floer cylinders along the neck and the free
-ends, and the energy carried by the necks between the pieces and these levels, are not treated
-here.
+The bubble trees at the bubbling points of the levels along the free ends are in
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.Compactness.Levels`. The bubble trees at
+the bubbling points of the chain of Floer cylinders along the neck, and the energy carried by the
+necks between the pieces and the levels, are not treated here.
 
 ## References
 
