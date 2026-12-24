@@ -165,6 +165,10 @@ satisfies a uniform first-order Taylor remainder bound for nearby points in `C`
 `fderivWithin` when `U ∩ C` has unique derivatives in
 `Convex.exists_pos_norm_image_sub_sub_fderivWithin_le_of_isCompact`).
 
+On a compact convex set, a compact family of maps with a jointly continuous family of
+within-derivatives is Lipschitz with a common constant, the bound of the derivatives
+(`Convex.exists_forall_lipschitzOnWith_of_hasFDerivWithinAt`).
+
 ## Signs from monotonicity on the real line
 
 A real function continuous on `[x, ∞)`, with nonpositive (negative) derivative on `(x, ∞)` and
@@ -962,6 +966,23 @@ theorem Convex.exists_pos_norm_image_sub_sub_fderivWithin_le_of_isCompact
   hC.exists_pos_norm_image_sub_sub_le_of_hasFDerivWithinAt_of_isCompact hU
     (fun _ hz ↦ (hf.differentiableOn one_ne_zero _ hz).hasFDerivWithinAt)
     (hf.continuousOn_fderivWithin hU_uniq le_rfl) hK hKsub hη
+
+open scoped NNReal in
+/-- **A common Lipschitz constant for a compact family of maps.** Let `s` be compact and convex
+and `K` a compact set of parameters. If for every `k ∈ K` the map `x ↦ f x k` has derivative
+`D x k` within `s` at every point of `s`, and `(x, k) ↦ D x k` is continuous on `s ×ˢ K`, then the
+maps `x ↦ f x k`, `k ∈ K`, are Lipschitz on `s` with one constant. -/
+theorem Convex.exists_forall_lipschitzOnWith_of_hasFDerivWithinAt {Λ : Type*}
+    [TopologicalSpace Λ] {s : Set E} {K : Set Λ} (hs : Convex ℝ s) (hsc : IsCompact s)
+    (hK : IsCompact K) {f : E → Λ → F} {D : E → Λ → E →L[ℝ] F}
+    (hf : ∀ k ∈ K, ∀ x ∈ s, HasFDerivWithinAt (fun x ↦ f x k) (D x k) s x)
+    (hD : ContinuousOn (Function.uncurry D) (s ×ˢ K)) :
+    ∃ C : ℝ≥0, ∀ k ∈ K, LipschitzOnWith C (fun x ↦ f x k) s := by
+  obtain ⟨C, hC⟩ := (hsc.prod hK).exists_bound_of_continuousOn hD
+  refine ⟨C.toNNReal, fun k hk ↦ hs.lipschitzOnWith_of_nnNorm_hasFDerivWithin_le (hf k hk)
+    fun x hx ↦ ?_⟩
+  rw [← NNReal.coe_le_coe, coe_nnNorm]
+  exact (hC (x, k) ⟨hx, hk⟩).trans C.le_coe_toNNReal
 
 end OpenInterConvex
 
