@@ -86,7 +86,7 @@ theorem convex_opUnitBall : Convex ℝ (opUnitBall m n) := by
 theorem mem_opUnitBall_of_transpose_mul_self_eq_one {X : Matrix m n ℝ} (hX : Xᵀ * X = 1) :
     X ∈ opUnitBall m n := by
   have hX' : Xᴴ * X = 1 := by rwa [conjTranspose_eq_transpose_of_trivial]
-  refine ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun v ↦ ?_
+  refine mem_opUnitBall.2 (ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun v ↦ ?_)
   rw [LinearMap.coe_toContinuousLinearMap', ← coe_toEuclideanLinearIsometry hX',
     LinearIsometry.norm_map, one_mul]
 
@@ -143,6 +143,8 @@ theorem of_fderiv (hd : ∀ A ∈ opUnitBall m n, DifferentiableAt ℝ f A)
 /-- A cost that is smooth on the operator-norm unit ball is differentiable at its points. -/
 theorem differentiableAt (hf : SmoothOnOpBall f gradf L G) {A : Matrix m n ℝ}
     (hA : A ∈ opUnitBall m n) : DifferentiableAt ℝ f A :=
+  -- the gradient gives differentiability for the Frobenius topology and the goal is for the
+  -- product topology on matrices, which agree by `rfl` (`Matrix.frobeniusTopologicalSpace_eq`)
   (hf.hasGradientAt A hA).differentiableAt
 
 /-- The derivative of `f` at a point of the ball is the trace pairing with the gradient. -/
@@ -170,7 +172,7 @@ theorem apply_polarFactor_add_le_of_tangent (hf : SmoothOnOpBall f gradf L G)
       (X.transpose_polarFactor_add_mul_self_eq_one_of_tangent hX hZ))
   -- the descent lemma on the segment from `X` to `R`
   have hdesc := le_add_fderiv_add_of_lipschitz (f := f) (L := L)
-    (fun y hy ↦ hf.differentiableAt (hseg hy))
+    (fun y hy ↦ (hf.hasGradientAt y (hseg hy)).differentiableAt)
     (fun y hy ↦ by
       rw [(hf.hasGradientAt y (hseg hy)).hasFDerivAt.fderiv,
         (hf.hasGradientAt X hXB).hasFDerivAt.fderiv, ← map_sub, LinearIsometryEquiv.norm_map]
