@@ -113,6 +113,14 @@ noncomputable def mixedRestrictionInnerIso (b c : B)
       (D.val c - E.val b + ⁅b, c⁆) (by rw [h, k, lie_add_innerDerivation]) ≪≫
     mixedRestrictionIso he hf D' E'
 
+-- Transporting a component map across the two compositors preserves its action on M.
+private theorem mixedRestrictionIso_conjugate_apply (D E D' E' : derivationLieAlgebra K B)
+    (M : ModuleCat B) (x : M) {a : B} {y : M}
+    (hy : y = a • (show M from (mixedRestrictionIso he hf D E).inv.app M x)) :
+    (mixedRestrictionIso he hf D' E').hom.app M y = a • x :=
+  (mixedRestrictionIso_hom_app_apply he hf D' E' M y).trans
+    (hy.trans (congrArg (fun z : M => a • z) (mixedRestrictionIso_inv_app_apply he hf D E M x)))
+
 @[simp↓]
 theorem mixedRestrictionInnerIso_hom_app_apply (b c : B)
     (h : D' = D + innerDerivation K b) (k : E' = E + innerDerivation K c)
@@ -120,15 +128,12 @@ theorem mixedRestrictionInnerIso_hom_app_apply (b c : B)
     (mixedRestrictionInnerIso he hf b c h k).hom.app M x =
       (1 + (e * f) • (D.val c - E.val b + ⁅b, c⁆)) • x := by
   simp only [mixedRestrictionInnerIso, Iso.trans_hom, Iso.symm_hom, NatTrans.comp_app]
-  -- Match the component equations on the original carrier M.
+  -- Composition evaluates on the original carrier M. Fix the middle map before transport.
   have hp := firstOrderRestrictionInnerIso_hom_app_apply (e := e * f)
     (by rw [mul_mul_mul_comm, he, zero_mul]) (D.val c - E.val b + ⁅b, c⁆)
     (D := ⁅D, E⁆) (E := ⁅D', E'⁆) (by rw [h, k, lie_add_innerDerivation]) M
     ((mixedRestrictionIso he hf D E).inv.app M x)
-  -- Composition in ModuleCat evaluates by function composition.
-  exact (mixedRestrictionIso_hom_app_apply he hf D' E' M _).trans
-    (hp.trans (congrArg (fun y : M => (1 + (e * f) • (D.val c - E.val b + ⁅b, c⁆)) • y)
-      (mixedRestrictionIso_inv_app_apply he hf D E M x)))
+  exact mixedRestrictionIso_conjugate_apply he hf D E D' E' M x hp
 
 @[simp↓]
 theorem mixedRestrictionInnerIso_inv_app_apply (b c : B)
@@ -137,15 +142,12 @@ theorem mixedRestrictionInnerIso_inv_app_apply (b c : B)
     (mixedRestrictionInnerIso he hf b c h k).inv.app M x =
       (1 - (e * f) • (D.val c - E.val b + ⁅b, c⁆)) • x := by
   simp only [mixedRestrictionInnerIso, Iso.trans_inv, Iso.symm_inv, NatTrans.comp_app]
-  -- Match the component equations on the original carrier M.
+  -- Composition evaluates on the original carrier M. Fix the middle map before transport.
   have hp := firstOrderRestrictionInnerIso_inv_app_apply (e := e * f)
     (by rw [mul_mul_mul_comm, he, zero_mul]) (D.val c - E.val b + ⁅b, c⁆)
     (D := ⁅D, E⁆) (E := ⁅D', E'⁆) (by rw [h, k, lie_add_innerDerivation]) M
     ((mixedRestrictionIso he hf D' E').inv.app M x)
-  -- Composition in ModuleCat evaluates by function composition.
-  exact (mixedRestrictionIso_hom_app_apply he hf D E M _).trans
-    (hp.trans (congrArg (fun y : M => (1 - (e * f) • (D.val c - E.val b + ⁅b, c⁆)) • y)
-      (mixedRestrictionIso_inv_app_apply he hf D' E' M x)))
+  exact mixedRestrictionIso_conjugate_apply he hf D' E' D E M x hp
 
 /-- The bracket comparison is the horizontal composite of the four individual flow cells. -/
 theorem mixedRestrictionInnerIso_eq_hcomp (b c : B)

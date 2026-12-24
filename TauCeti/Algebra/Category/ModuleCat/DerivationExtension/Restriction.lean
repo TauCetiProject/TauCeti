@@ -16,6 +16,8 @@ import TauCeti.Algebra.Ring.SquareZero
 For a square-zero scalar `e`, multiplication by `1 + e • b` compares restrictions along
 the flows of `D` and `D + ad b`. The comparisons compose by addition of witnesses.
 Inverse flows use the negated witness via `firstOrderInverseRestrictionInnerIso`.
+The laws `firstOrderInverseRestrictionInnerIso_zero` and
+`firstOrderInverseRestrictionInnerIso_trans` give the identity and composition comparisons.
 -/
 
 public section
@@ -59,8 +61,8 @@ theorem firstOrderRestrictionInnerIso_hom_app_apply (b : B) (h : E = D + innerDe
     (firstOrderRestrictionInnerIso he b h).hom.app M x = (1 + e • b) • x := by
   -- Reduce the restricted carrier to M to match the additive equivalence.
   simp only [firstOrderRestrictionInnerIso, NatIso.ofComponents_hom_app]
-  erw [RingHom.restrictScalarsIsoOfAddEquiv_hom_apply]
-  rfl
+  erw [RingHom.restrictScalarsIsoOfAddEquiv_hom_apply,
+    DistribMulAction.toAddEquiv_apply, Units.smul_def _ x]
 
 @[simp↓]
 theorem firstOrderRestrictionInnerIso_inv_app_apply (b : B) (h : E = D + innerDerivation K b)
@@ -68,8 +70,8 @@ theorem firstOrderRestrictionInnerIso_inv_app_apply (b : B) (h : E = D + innerDe
     (firstOrderRestrictionInnerIso he b h).inv.app M x = (1 - e • b) • x := by
   -- Reduce the restricted carrier to M to match the additive equivalence.
   simp only [firstOrderRestrictionInnerIso, NatIso.ofComponents_inv_app]
-  erw [RingHom.restrictScalarsIsoOfAddEquiv_inv_apply]
-  rfl
+  erw [RingHom.restrictScalarsIsoOfAddEquiv_inv_apply,
+    DistribMulAction.toAddEquiv_symm_apply, Units.smul_def _ x]
 
 /-- The zero witness gives the identity comparison. -/
 @[simp]
@@ -104,16 +106,17 @@ theorem firstOrderRestrictionInnerIso_trans {F : derivationLieAlgebra K B} (b c 
 noncomputable def firstOrderInverseRestrictionInnerIso (b : B) (h : E = D + innerDerivation K b) :
     restrictScalars.{w} (firstOrderAlgEquiv e he D).symm.toRingHom ≅
       restrictScalars (firstOrderAlgEquiv e he E).symm.toRingHom :=
-  restrictScalarsCongr (by rw [firstOrderAlgEquiv_neg]; rfl) ≪≫
+  restrictScalarsCongr (by rw [firstOrderAlgEquiv_neg, AlgEquiv.aut_inv]) ≪≫
     firstOrderRestrictionInnerIso he (-b) (D := -D) (E := -E)
       (by rw [h, map_neg, neg_add]) ≪≫
-    restrictScalarsCongr (by rw [firstOrderAlgEquiv_neg]; rfl)
+    (restrictScalarsCongr (by rw [firstOrderAlgEquiv_neg, AlgEquiv.aut_inv])).symm
 
 @[simp↓]
 theorem firstOrderInverseRestrictionInnerIso_hom_app_apply (b : B)
     (h : E = D + innerDerivation K b) (M : ModuleCat B) (x : M) :
     (firstOrderInverseRestrictionInnerIso he b h).hom.app M x = (1 - e • b) • x := by
-  simp only [firstOrderInverseRestrictionInnerIso, Iso.trans_hom, NatTrans.comp_app]
+  simp only [firstOrderInverseRestrictionInnerIso, restrictScalarsCongr_symm,
+    Iso.trans_hom, NatTrans.comp_app]
   -- Transport between equal restrictions fixes the underlying elements of M.
   erw [ModuleCat.comp_apply, ModuleCat.comp_apply, restrictScalarsCongr_hom_app,
     firstOrderRestrictionInnerIso_hom_app_apply, restrictScalarsCongr_hom_app]
@@ -129,5 +132,24 @@ theorem firstOrderInverseRestrictionInnerIso_inv_app_apply (b : B)
   rw [Iso.app_hom, Iso.app_inv, firstOrderInverseRestrictionInnerIso_hom_app_apply,
     ← mul_smul, one_sub_mul_one_add_of_mul_self_eq_zero hs, one_smul] at hi
   exact hi
+
+/-- The zero witness gives the identity comparison on inverse flows. -/
+@[simp]
+theorem firstOrderInverseRestrictionInnerIso_zero (D : derivationLieAlgebra K B) :
+    firstOrderInverseRestrictionInnerIso.{w} he 0 (D := D) (E := D) (by simp) = Iso.refl _ := by
+  simp only [firstOrderInverseRestrictionInnerIso, neg_zero, firstOrderRestrictionInnerIso_zero,
+    Iso.refl_trans, Iso.self_symm_id]
+
+/-- Successive inverse-flow comparisons add the witnesses of the original flows. -/
+theorem firstOrderInverseRestrictionInnerIso_trans {F : derivationLieAlgebra K B} (b c : B)
+    (h : E = D + innerDerivation K b) (k : F = E + innerDerivation K c) :
+    firstOrderInverseRestrictionInnerIso.{w} he b h ≪≫
+        firstOrderInverseRestrictionInnerIso he c k =
+      firstOrderInverseRestrictionInnerIso he (b + c) (by rw [k, h, map_add, add_assoc]) := by
+  simp only [firstOrderInverseRestrictionInnerIso, Iso.trans_assoc, Iso.symm_self_id_assoc]
+  rw [← Iso.trans_assoc (firstOrderRestrictionInnerIso _ _ _),
+    firstOrderRestrictionInnerIso_trans]
+  congr 3
+  exact (neg_add b c).symm
 
 end TauCeti.derivationLieAlgebra
