@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Vacuum.GluedTensor
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Vacuum.WeilRep
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.Pair.Basic
 public import TauCeti.RepresentationTheory.Coinduced.KernelLift.Chain
 
@@ -45,7 +46,13 @@ sense of `Representation.CoindKernel.IsJointlyInvariant`.
 * `TauCeti.WeilData.IsChainDatum.add`: the sum of chain data with bounds `B₁`, `B₂` is a chain
   datum with bound `B₁ + B₂`; `TauCeti.WeilData.isChainDatum_zero`,
   `TauCeti.WeilData.IsChainDatum.mono`.
+* `TauCeti.WeilData.ChainTensor.isInvariant_plainVacuum_zero`: at the trivial characters and
+  integral levels, the plain vacuum of the zero translation is jointly invariant.
+* `TauCeti.WeilData.gluedVacuum_empty`, `TauCeti.WeilData.isChainDatum_single_zero`: with no
+  places to glue at, the coefficient `1` at the zero translation is a chain datum.
 * `TauCeti.WeilData.isWeakChainDatum_zero`, `TauCeti.WeilData.IsWeakChainDatum.mono`.
+* `TauCeti.WeilData.IsWeakChainDatum.sum_compUpTo_eq_finsum`: at free levels, the combination of
+  the chains of a weak chain datum is a plain sum over tuples of double-coset classes.
 
 ## Provenance
 
@@ -125,6 +132,19 @@ def ChainTensor.IsInvariant (K : ∀ j, Subgroup (finiteAdelicUnitaryGroup E (X 
   ∀ g : ∀ j, finiteAdelicUnitaryGroup E (X j), (∀ j, g j ∈ K j) → g (2 * p) = 1 →
     W.chainTensorWeilOp σ a b h₄ h₇ g p w = w
 
+/-- At the trivial characters, `ω_j(g_j, g_{j+1})` fixes the integral vacuum of every scale when
+`g_j` and `g_{j+1}` are integral points. -/
+theorem chainWeilOp_one_one_integralVacuum (c : ℂ) {g : ∀ j, finiteAdelicUnitaryGroup E (X j)}
+    {j : ℕ} (hg : g j ∈ integralAdelicUnitaryGroup E (X j))
+    (hg' : g (j + 1) ∈ integralAdelicUnitaryGroup E (X (j + 1))) :
+    W.chainWeilOp σ 1 1 h₄ h₇ g j (W.integralVacuum c (chainSigns σ j)) =
+      W.integralVacuum c (chainSigns σ j) := by
+  simp only [chainWeilOp, pairWeilRep_apply, Pi.one_apply, pairCharacter_one]
+  rw [← ofFinite_finitePart_onHom_ofFinite, integralVacuum_def, map_smul,
+    W.dataWeilRep_ofFinite_dataVacuum_eq_self_of_mem_integralAdelicUnitaryGroup h₄ h₇
+      (finitePart_onHom_ofFinite_mem_integralAdelicUnitaryGroup hg hg')]
+  simp
+
 variable {W σ a b h₄ h₇} {K : ∀ j, Subgroup (finiteAdelicUnitaryGroup E (X j))} {p : ℕ}
   {w w' : W.ChainTensor (chainSigns σ) p}
 
@@ -155,6 +175,17 @@ theorem ChainTensor.isInvariant_of_forall_eq_bot (hK : ∀ j, K j = ⊥) :
     ChainTensor.IsInvariant W σ a b h₄ h₇ K p w := fun g hg _ ↦ by
   obtain rfl : g = 1 := funext fun j ↦ by simpa [hK j] using hg j
   rw [chainTensorWeilOp_one, one_apply_eq_self]
+
+/-- **The plain vacuum of the zero translation is jointly invariant**: at the trivial characters
+and for levels `K_j` inside the integral points, `⨂_i (vac°_{2i} ⊗ vac°_{2i+1})` is jointly
+invariant. -/
+theorem ChainTensor.isInvariant_plainVacuum_zero
+    (hK : ∀ j, K j ≤ integralAdelicUnitaryGroup E (X j)) (c : ℂ) :
+    ChainTensor.IsInvariant W σ 1 1 h₄ h₇ K p (W.plainVacuum c (chainSigns σ) p 0) :=
+  fun g hg _ ↦ by
+    have h (j : ℕ) :=
+      W.chainWeilOp_one_one_integralVacuum σ h₄ h₇ c (hK j (hg j)) (hK (j + 1) (hg (j + 1)))
+    simp only [plainVacuum_zero, chainTensorWeilOp_tprod, TensorProduct.map_tmul, h]
 
 end Invariant
 
@@ -225,6 +256,43 @@ theorem isChainDatum_zero (hB : 0 ≤ B) :
   sum_le _ _ := by simpa using hB
   isInvariant := by rw [map_zero]; exact ChainTensor.isInvariant_zero
 
+/-- With no places to glue at, the glued vacuum of a translation is its plain vacuum. -/
+theorem gluedVacuum_empty (c : ℂ) (s : ∀ j, X (j + 1) × X j → ℤˣ) (last : ∀ i, X (2 * i))
+    (p : ℕ) (x : ChainTranslation E X) :
+    W.gluedVacuum ∅ N c s last p x = W.plainVacuum c s p x := by
+  simp_rw [gluedVacuum_def, plainVacuum_def, doubleLiftGluing_tmul]
+  congr 1
+  funext i
+  rw [Fintype.sum_subsingleton _ 0]
+  have hC : poleColumn ∅ N (last i)
+      (0 : X (2 * i + 1) → (∅ : Finset (HeightOneSpectrum (𝓞 E))) → ZMod N) = 0 :=
+    funext fun q ↦ by simp [poleColumn_apply, residueOverN_zero]
+  have hR : poleRow ∅ N (last ((i : ℕ) + 1))
+      (0 : X (2 * i + 1) → (∅ : Finset (HeightOneSpectrum (𝓞 E))) → ZMod N) = 0 :=
+    funext fun q ↦ by simp [poleRow_apply, residueOverN_zero]
+  rw [hC, hR, finHeisenbergOp_zero, finHeisenbergOp_zero]
+  rfl
+
+/-- **A nonzero chain datum**: with no places to glue at, the trivial characters and levels `K_j`
+inside the integral points, the coefficient `1` at the zero translation is a chain datum for every
+bound `B ≥ 1`. -/
+theorem isChainDatum_single_zero (hK : ∀ j, K j ≤ integralAdelicUnitaryGroup E (X j))
+    (hB : 1 ≤ B) :
+    IsChainDatum W σ 1 1 h₄ h₇ ∅ N c last p K α S S' R Q B (Finsupp.single 0 1) where
+  isAdmissible x hx := (Finsupp.mem_support_single ..).1 hx |>.1 ▸
+    ChainTranslation.isAdmissible_zero
+  isSupportedOn x hx := (Finsupp.mem_support_single ..).1 hx |>.1 ▸
+    ChainTranslation.isSupportedOn_zero
+  mem_subring x := by
+    classical
+    rw [Finsupp.single_apply]
+    split_ifs
+    exacts [one_mem R, zero_mem R]
+  sum_le _ τ := by simpa using hB
+  isInvariant := by
+    rw [gluedTensor_single, one_smul, gluedVacuum_empty]
+    exact ChainTensor.isInvariant_plainVacuum_zero hK c
+
 /-- A chain datum for the bound `B` is one for every larger bound. -/
 theorem IsChainDatum.mono (h : IsChainDatum W σ a b h₄ h₇ P N c last p K α S S' R Q B Ψ)
     {B' : ℝ} (hB : B ≤ B') : IsChainDatum W σ a b h₄ h₇ P N c last p K α S S' R Q B' Ψ :=
@@ -289,6 +357,24 @@ theorem isWeakChainDatum_zero (hB : 0 ≤ B) : IsWeakChainDatum k K m v α S R Q
 theorem IsWeakChainDatum.mono (h : IsWeakChainDatum k K m v α S R Q B Ψ) {B' : ℝ}
     (hB : B ≤ B') : IsWeakChainDatum k K m v α S R Q B' Ψ :=
   { h with sum_le := fun hQ τ ↦ (h.sum_le hQ τ).trans hB }
+
+/-- **A weak chain datum at free levels is a plain sum over tuples of classes.** Let `Ψ` be a weak
+chain datum, let the levels `K_j`, `j < m`, be free and let `f` be fixed by `K_0`. Then
+`∑_y Ψ(y) • (lift_{v_{m-1}(y)} ∘ ⋯ ∘ lift_{v_0(y)}) f (g_m)` is the sum, over the tuples `c` of
+classes in `φ(H_j) \ G_j / K_j`, `j < m`, of `∑_y Ψ(y) • kernelProduct (v y) f q m`, where `q`
+lists representatives of the `c_j` and then the points `g_j`, `j ≥ m`. -/
+theorem IsWeakChainDatum.sum_compUpTo_eq_finsum [∀ j, SeparatelyContinuousMul (G j)]
+    [∀ j, Module ℚ (V j)] (h : IsWeakChainDatum k K m v α S R Q B Ψ)
+    (hK : ∀ j, HasFiniteType (φ j).range (K j))
+    (h_free : ∀ j < m, ∀ g : G j, mackeySubgroup g (K j) (φ j).range = ⊥)
+    {f : (Representation.coind (φ 0) (ρ 0)).smoothVectors.toSubmodule}
+    (hf : K 0 ≤ rightTranslationStabilizer f.val.val) (g : ∀ j, G j) :
+    ∑ y ∈ Ψ.support, Ψ y •
+        (LinearMap.compUpTo (fun j ↦ (k j).lift (hK j) (v y j)) m f).val.val (g m) =
+      ∑ᶠ c : ∀ j : Fin m, DoubleCoset.Quotient ((φ j).range : Set (G j)) (K j),
+        ∑ y ∈ Ψ.support, Ψ y • Representation.CoindKernel.kernelProduct k (v y) f
+          (fun j ↦ if h : j < m then (c ⟨j, h⟩).out else g j) m := by
+  simpa using h.isJointlyInvariant.sum_compUpTo_eq_finsum k hK h_free hf g
 
 end WeakChainDatum
 
