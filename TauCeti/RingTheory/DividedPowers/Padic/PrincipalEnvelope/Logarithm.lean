@@ -58,6 +58,10 @@ principal envelope, evaluated in its ordinary `p`-adic completion. -/
 def logOneAdd (x : periodPDEnvelope.pdIdeal p A ξ) : Dhat :=
   (γ).logOneAdd ι x
 
+/-- The principal logarithm specializes the divided-power logarithm to the completion map. -/
+theorem logOneAdd_eq_dividedPowers_logOneAdd (x : periodPDEnvelope.pdIdeal p A ξ) :
+    logOneAdd p A ξ x = (γ).logOneAdd ι x := (rfl)
+
 /-- The logarithm is the divided-power series for `log(1 + x)`. -/
 theorem logOneAdd_def (x : periodPDEnvelope.pdIdeal p A ξ) :
     logOneAdd p A ξ x =

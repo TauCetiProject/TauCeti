@@ -95,8 +95,8 @@ theorem presentation_logTeichmuller (hξ : kerθ = span {ξ})
     (x : Additive (tateSubgroup O p)) :
     presentation p hξ (logTeichmuller p x) =
       Perfectoid.logTeichmuller p hξ x.toMul.val.val (mem_tateSubgroup.mp x.toMul.property) := by
-  rw [Perfectoid.logTeichmuller_eq_logOneAdd, periodPDEnvelopeCompletion.logOneAdd_def,
-    ← DividedPowers.logOneAdd_def]
+  rw [Perfectoid.logTeichmuller_eq_logOneAdd,
+    periodPDEnvelopeCompletion.logOneAdd_eq_dividedPowers_logOneAdd]
   refine ((γ).map_logOneAdd (RingHom.id D) (isAdic p kerθ) (Fact.out : p.Prime).ne_zero
     (Ideal.mem_span_singleton_self _)
     (RingHom.id (ACris p ξ)) (isDPMorphism_presentation p hξ)
@@ -132,6 +132,36 @@ theorem tateLogarithm_tateModuleEquiv
     (x : Additive (tateSubgroup O p)) :
     tateLogarithm p O (tateModuleEquiv O p x) = logTeichmuller p x := by
   rw [tateLogarithm_apply, AddEquiv.symm_apply_apply]
+
+variable {R : Type*} [CommRing R] [Fact ¬IsUnit (p : R)]
+  [IsAdicComplete (span {(p : R)}) R] (f : O →+* R)
+
+local notation "Wmap" => _root_.WittVector.map (PreTilt.map p f)
+local notation "hmap" => ker_fontaineTheta_le_comap (p := p) f
+
+/-- The Teichmüller logarithm commutes with maps of untilts. -/
+@[simp]
+theorem map_logTeichmuller (x : Additive (tateSubgroup O p)) :
+    Completion.map p Wmap hmap (logTeichmuller p x) =
+      logTeichmuller p (.ofMul ((PreTilt.map p f x.toMul.val.val).toTateSubgroup
+        (by rw [PreTilt.untilt_natural, mem_tateSubgroup.mp x.toMul.property, map_one]))) := by
+  unfold logTeichmuller
+  rw [(γ).map_logOneAdd (RingHom.id D) (isAdic p kerθ) (Fact.out : p.Prime).ne_zero
+    (Ideal.mem_span_singleton_self _) (RingHom.id _) (isDPMorphism_map p Wmap hmap) _
+    (continuous_map p Wmap hmap) rfl]
+  congr 1
+  apply Subtype.ext
+  simp only [muPD, map_algebraMap, toMul_ofMul, _root_.PreTilt.coe_toTateSubgroup,
+    mu_eq, map_sub, map_one, map_teichmuller]
+
+/-- The integral Tate logarithm is natural for maps of untilts, including Galois actions. -/
+@[simp]
+theorem map_tateLogarithm (x : T) :
+    Completion.map p Wmap hmap (tateLogarithm p O x) =
+      tateLogarithm p R (TateModule.map (Units.map f.toMonoidHom).toAdditive x) := by
+  obtain ⟨y, rfl⟩ := (tateModuleEquiv O p).surjective x
+  rw [f.map_tateModuleEquiv, tateLogarithm_tateModuleEquiv, tateLogarithm_tateModuleEquiv,
+    map_logTeichmuller]
 
 /-- Every generator identifies the integral Tate map with the principal one. -/
 @[simp]
