@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.Data.Finsupp.Basic
 public import Mathlib.GroupTheory.Coset.Defs
+import Mathlib.GroupTheory.Coset.Basic
 
 /-!
 # Pushing a finitely supported function forward to the cosets of a subgroup
@@ -31,11 +32,10 @@ theorem mapDomain_quotientGroupMk_apply {G A : Type*} [Group G] [AddCommMonoid A
   classical
   have hinj : Function.Injective fun u : U ↦ g * u :=
     (mul_right_injective g).comp Subtype.val_injective
-  rw [mapDomain_apply_eq_sum, ← finsum_mem_range (f := f) hinj]
-  refine (finsum_mem_eq_sum_of_inter_support_eq f (Set.ext fun x ↦ ?_)).symm
-  have hx : x ∈ Set.range (fun u : U ↦ g * u) ↔ (x : G ⧸ U) = g := by
-    rw [eq_comm, QuotientGroup.eq]
-    exact ⟨by rintro ⟨u, rfl⟩; simp, fun h ↦ ⟨⟨_, h⟩, mul_inv_cancel_left g x⟩⟩
-  simp [-Set.mem_range, hx, and_comm]
+  have hs : Set.range (fun u : U ↦ g * u) = {x : G | (x : G ⧸ U) = g} := by
+    rw [QuotientGroup.eq_class_eq_leftCoset, ← Set.image_smul, Set.image_eq_range]
+    simp only [smul_eq_mul, SetLike.coe_sort_coe]
+  rw [mapDomain_apply_eq_sum, ← finsum_mem_range (f := f) hinj, hs]
+  exact (finsum_cond_eq_sum_of_cond_iff f fun hx ↦ by simp [hx]).symm
 
 end Finsupp

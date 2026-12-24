@@ -8,7 +8,9 @@ module
 public import Mathlib.LinearAlgebra.Basis.Defs
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.TensorMultiplicity
 import Mathlib.Algebra.FiniteSupport.Basic
+import Mathlib.LinearAlgebra.Finsupp.VectorSpace
 import TauCeti.Data.Finsupp.Coset
+import TauCeti.LinearAlgebra.LinearMap.Range
 
 /-!
 # The Kac–Walton formula for a root datum
@@ -326,11 +328,9 @@ private theorem foldedCoeff_weylCharacter (hC : IsFreeDotTransversal P b T C) (�
 
 private theorem surjective_foldedCoeff (hC : IsFreeDotTransversal P b T C) :
     Function.Surjective (foldedCoeff P b T C hC) := by
-  refine fun c ↦ ⟨Finsupp.linearCombination ℤ (fun ν : C ↦
-    ⟨weylCharacter P b ν, isWeylInvariant_weylCharacter P b ν⟩) c, ?_⟩
-  rw [Finsupp.linearCombination_apply, map_finsuppSum]
-  simp only [map_zsmul, foldedCoeff_weylCharacter, Finsupp.smul_single, smul_eq_mul, mul_one,
-    Finsupp.sum_single]
+  refine LinearMap.surjective_of_span_range_eq_top _ Finsupp.basisSingleOne.span_eq fun ν ↦ ?_
+  rw [Finsupp.coe_basisSingleOne]
+  exact ⟨_, foldedCoeff_weylCharacter hC ν⟩
 
 private theorem ker_foldedCoeff (hC : IsFreeDotTransversal P b T C)
     (hT : ∀ (w : P.weylGroup), ∀ t ∈ T, w • t ∈ T) :
