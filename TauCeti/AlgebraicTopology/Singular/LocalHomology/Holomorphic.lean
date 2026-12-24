@@ -57,12 +57,14 @@ structure; such charts fall under the real statement
 `TauCeti.HomologicalOrientation.localIndex_eq_sign_det_mul_of_apply_eq_sub`, once the sign of its
 real Jacobian determinant is known.
 
-The local homology maps of a continuous map with injective complex derivative and the matching
-translation agree in every degree and for every abelian coefficient object. Applied to the normal
-component of a holomorphic coordinate change preserving the zero-normal plane near a point, this
-shows that the induced map on local homology of a normal slice agrees with inclusion. This is the
-normal-slice comparison used for independence of supported classes from the holomorphic normal
-chart.
+Suppose `f` is continuous on a neighborhood `U` of `x`, differentiable at `x` with injective
+complex derivative, and `x` is the only point of `U` mapped to `f x`. Then the local homology maps of
+`f` and the matching translation agree in every degree and for every abelian coefficient object.
+For a holomorphic coordinate change preserving the zero-normal plane near `(a, 0)`, the same
+comparison applies to its normal component on a neighborhood `U` of `0` inside the chart source
+where `0` is the only zero of that component. Under the stated derivative hypotheses, its local
+homology map agrees with inclusion. This is the normal-slice comparison used for independence of
+supported classes from the holomorphic normal chart.
 
 ## Proof
 
@@ -111,12 +113,14 @@ preimages.
   `TauCeti.HomologicalOrientation.localIndex_eq_one_of_apply_eq_sub`: a transverse intersection
   counts `1`.
 
-* `TauCeti.localHomologyMap_domRestrict_eq_translate_of_hasFDerivAt`: a continuous map with
-  injective complex derivative at the base point induces the same local homology map as the
-  translation with the same value there.
-* `OpenPartialHomeomorph.localHomologyMap_normalSlice_eq_localHomologyMap_subtypeVal`: the normal
-  component of a coordinate change satisfying the zero-normal-plane and isolated-zero hypotheses
-  induces the same local homology map as the inclusion of the slice.
+* `TauCeti.localHomologyMap_domRestrict_eq_translate_of_hasFDerivAt`: if `f` is continuous on a
+  neighborhood `U` of `x`, differentiable at `x` with injective complex derivative, and `x` is the
+  only point of `U` mapped to `f x`, then its local homology map agrees with the matching
+  translation.
+* `OpenPartialHomeomorph.localHomologyMap_normalSlice_eq_localHomologyMap_subtypeVal`: if a
+  coordinate change preserves the zero-normal plane near `(a, 0)`, satisfies the stated derivative
+  hypotheses, and its normal component has `0` as its only zero on a neighborhood of `0` in the
+  chart source, then the normal-slice map agrees with inclusion.
 
 The examples in the `Disc` section compute the local intersection numbers of the line `w = 0`
 with the lines `z = 0` and `w = z` (both `1`) and with itself (there is no isolated intersection,
@@ -379,11 +383,13 @@ end TauCeti
 
 /-! ## Complex normal coordinate changes
 
-A continuous map with injective complex derivative at the base point induces the same local
-homology map as translation. Applied to the normal component of a holomorphic coordinate change
-preserving the zero-normal plane near the point, this compares the normal-slice map with inclusion
-and supplies the normal-slice step in the independence of supported classes from the holomorphic
-normal chart.
+If a map is continuous on a neighborhood of its base point, differentiable there with injective
+complex derivative, and the base point is the only point of that neighborhood mapped to its value,
+then its local homology map agrees with translation. For a holomorphic coordinate change preserving
+the zero-normal plane near `(a, 0)`, the normal-slice theorem applies on a neighborhood `U` of `0`
+inside the chart source where `0` is the only zero of the normal component, under the stated
+derivative hypotheses. It compares that slice map with inclusion and supplies the normal-slice step
+in the independence of supported classes from the holomorphic normal chart.
 
 Adapted from [HodgeConjecture, HolomorphicNormalTransition](https://github.com/Paul-Lez/HodgeConjecture/blob/2ead713179628a3c738197d5996f51c8a9c886ac/HodgeConjecture/Lemmas/AlgebraicTopology/LocalHomology/HolomorphicNormalTransition.lean).
 -/
