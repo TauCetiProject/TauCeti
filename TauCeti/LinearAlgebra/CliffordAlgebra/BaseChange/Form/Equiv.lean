@@ -60,11 +60,12 @@ private theorem tensorVector_algebraMap_comp (x : n → R) :
   simp only [Fintype.linearCombination_apply, Function.comp_apply, map_sum, map_smul,
     TensorProduct.tmul_sum, TensorProduct.tmul_smul, algebraMap_smul]
 
-/-- The square of `Σ mᵢ ⊗ ι(eᵢ)` is `q_A(m)`. Both sides are quadratic maps on `A^n`, so it is
-enough to compare them on vectors with coordinates in `R`, where this is `ι(x)² = q(x)`. -/
+/-- The square of `Σ mᵢ ⊗ ι(eᵢ)` is `q_A(m)`. -/
 private theorem tensorVector_mul_self (m : n → A) :
     tensorVector q A m * tensorVector q A m =
       algebraMap A (A ⊗[R] CliffordAlgebra q) (baseChangeForm q A m) := by
+  -- Both sides are quadratic maps on `A^n`, so it is enough to compare them on vectors with
+  -- coordinates in `R`, where this is `ι(x)² = q(x)`.
   have h : LinearMap.BilinMap.toQuadraticMap
         ((LinearMap.mul A (A ⊗[R] CliffordAlgebra q)).compl₁₂ (tensorVector q A)
           (tensorVector q A)) =

@@ -43,10 +43,11 @@ No condition is imposed on `q`.
   `CliffordAlgebra.cliffordGroup` and `CliffordAlgebra.specialCliffordGroup` by
   `TauCeti.CliffordGroup.unitsSubgroupEquiv` and
   `TauCeti.CliffordGroup.specialUnitsSubgroupEquiv`.
-* `TauCeti.CliffordGroup.equations`, `TauCeti.CliffordGroup.specialEquations`: their equations over
-  the coordinate Hopf algebra of `GL(C(q))`, listed by `TauCeti.CliffordGroup.equations_def` and
-  `TauCeti.CliffordGroup.specialEquations_def`. Both sets are finite
-  (`TauCeti.CliffordGroup.finite_equations`, `TauCeti.CliffordGroup.finite_specialEquations`).
+* `TauCeti.CliffordGroup.equations`, `TauCeti.CliffordGroup.specialEquations`: their equations
+  among the left multiplications by units, over the coordinate Hopf algebra of `GL(C(q))`, listed by
+  `TauCeti.CliffordGroup.equations_def` and `TauCeti.CliffordGroup.specialEquations_def`. Both
+  sets are finite (`TauCeti.CliffordGroup.finite_equations`,
+  `TauCeti.CliffordGroup.finite_specialEquations`).
 * `TauCeti.CliffordGroup.cutsOut_equations`, `TauCeti.CliffordGroup.cutsOut_specialEquations`: the
   equations cut out these subgroups over every commutative `R`-algebra.
 -/
@@ -281,26 +282,30 @@ private noncomputable def normalizerEquations :
   Set.range (normalizerEquation (UnitGroup.genericElement b) (UnitGroup.genericInverse b)) ∪
     Set.range (normalizerEquation (UnitGroup.genericInverse b) (UnitGroup.genericElement b))
 
-/-- **The equations of the Clifford group** `GPin(q)` in `GL(C(q))`. Let `u` be the generic element
+/-- **The equations of the Clifford group** `GPin(q)` among the left multiplications by units of
+`C(q)`, over the coordinate Hopf algebra of `GL(C(q))`. Let `u` be the generic element
 `UnitGroup.genericElement b` and `v` the generic inverse `UnitGroup.genericInverse b`, which
 specialize to `x` and `x⁻¹` at a point which is left multiplication by a unit `x`. The equations say
 that `α(u) ι(eₖ) v` and `α(v) ι(eₖ) u` are vectors, for the coordinate vectors `eₖ`, and that the
-coordinates of the even part of `u` annihilate its odd part. -/
+coordinates of the even part of `u` annihilate its odd part. The equations of the left
+multiplications by units are not included: `UnitGroup.unitsIdeal` adds them. -/
 noncomputable def equations :
     Set (GeneralLinear.coordinateHopfAlgebra R N ⊗[R] CliffordAlgebra q) :=
   normalizerEquations b ∪ Set.range (homogeneousEquation b (UnitGroup.genericElement b))
 
-/-- **The equations of the general spin group** `GSpin(q)` in `GL(C(q))`. Let `u` be the generic
-element `UnitGroup.genericElement b` and `v` the generic inverse `UnitGroup.genericInverse b`, which
+/-- **The equations of the general spin group** `GSpin(q)` among the left multiplications by
+units of `C(q)`, over the coordinate Hopf algebra of `GL(C(q))`. Let `u` be the generic element
+`UnitGroup.genericElement b` and `v` the generic inverse `UnitGroup.genericInverse b`, which
 specialize to `x` and `x⁻¹` at a point which is left multiplication by a unit `x`. The equations say
 that `α(u) ι(eₖ) v` and `α(v) ι(eₖ) u` are vectors, for the coordinate vectors `eₖ`, and that the
-odd part of `u` vanishes. -/
+odd part of `u` vanishes. The equations of the left multiplications by units are not included:
+`UnitGroup.unitsIdeal` adds them. -/
 noncomputable def specialEquations :
     Set (GeneralLinear.coordinateHopfAlgebra R N ⊗[R] CliffordAlgebra q) :=
   normalizerEquations b ∪
     {(GradedAlgebra.proj (evenOdd q) 1).baseChange _ (UnitGroup.genericElement b)}
 
-/-- **The equations of `GPin(q)`, explicitly**: with `u` the generic element, `v` the generic
+/-- **The set `equations b`, explicitly**: with `u` the generic element, `v` the generic
 inverse (the value at `1` of the inverse of the generic matrix), `π` the projection of `C(q)` onto a
 complement of the vectors, and `u₀`, `u₁` the even and odd parts of `u`, they are `π(α(u) ι(eₖ) v)`
 and `π(α(v) ι(eₖ) u)` for the coordinate vectors `eₖ`, and `c u₁` for the coordinates `c` of `u₀` in
@@ -319,7 +324,7 @@ theorem equations_def :
           (GradedAlgebra.proj (evenOdd q) 1).baseChange _ (UnitGroup.genericElement b) := by
   simp only [equations, normalizerEquations, Set.range, normalizerEquation, homogeneousEquation]
 
-/-- **The equations of `GSpin(q)`, explicitly**: with `u` the generic element, `v` the generic
+/-- **The set `specialEquations b`, explicitly**: with `u` the generic element, `v` the generic
 inverse (the value at `1` of the inverse of the generic matrix) and `π` the projection of `C(q)`
 onto a complement of the vectors, they are `π(α(u) ι(eₖ) v)` and `π(α(v) ι(eₖ) u)` for the
 coordinate vectors `eₖ`, and the odd part of `u`. -/
@@ -334,12 +339,14 @@ theorem specialEquations_def :
       {(GradedAlgebra.proj (evenOdd q) 1).baseChange _ (UnitGroup.genericElement b)} := by
   simp only [specialEquations, normalizerEquations, Set.range, normalizerEquation]
 
-/-- `GPin(q)` is cut out in `GL(C(q))` by finitely many equations. -/
+/-- The set `equations b` of equations of `GPin(q)` among the left multiplications by units of
+`C(q)` is finite. -/
 theorem finite_equations : (equations b).Finite := by
   rw [equations_def]
   exact ((Set.finite_range _).union (Set.finite_range _)).union (Set.finite_range _)
 
-/-- `GSpin(q)` is cut out in `GL(C(q))` by finitely many equations. -/
+/-- The set `specialEquations b` of equations of `GSpin(q)` among the left multiplications by units
+of `C(q)` is finite. -/
 theorem finite_specialEquations : (specialEquations b).Finite := by
   rw [specialEquations_def]
   exact ((Set.finite_range _).union (Set.finite_range _)).union (Set.finite_singleton _)

@@ -140,8 +140,9 @@ instance instFree [Module.Free R M] : Module.Free R (CliffordAlgebra Q) := by
   exact Module.Free.of_equiv (changeFormEquiv (hB.trans (zero_sub Q).symm)).symm
 
 /-- The Clifford algebra of a projective module is a projective module, over every commutative
-ring: it is a retract of the Clifford algebra of a form on a free module. -/
+ring. -/
 instance instProjective [Module.Projective R M] : Module.Projective R (CliffordAlgebra Q) := by
+  -- It is a retract of the Clifford algebra of a form on a free module.
   obtain ⟨Q', i, s, h⟩ := exists_map_comp_map_eq_id_of_projective Q
   exact .of_split (map i).toLinearMap (map s).toLinearMap
     (by rw [← AlgHom.comp_toLinearMap, h, AlgHom.toLinearMap_id])

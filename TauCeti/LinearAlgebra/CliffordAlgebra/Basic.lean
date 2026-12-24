@@ -310,22 +310,24 @@ section Projective
 variable [Module.Projective R M]
 
 /-- **The Clifford algebra of a form on a projective module is a retract of the Clifford algebra
-of a form on a free module**: `M` is a retract of `M →₀ R`, and pulling `Q` back along the
-retraction makes both maps isometries. -/
+of a form on a free module**, by algebra maps induced by isometries `Q → Q' → Q` for some quadratic
+form `Q'` on `M →₀ R`. -/
 theorem exists_map_comp_map_eq_id_of_projective (Q : QuadraticForm R M) :
     ∃ (Q' : QuadraticForm R (M →₀ R)) (i : Q →qᵢ Q') (s : Q' →qᵢ Q),
       (map s).comp (map i) = AlgHom.id R (CliffordAlgebra Q) := by
+  -- `M` is a retract of `M →₀ R`; pulling `Q` back along the retraction makes both maps isometries.
   obtain ⟨g, hg⟩ := Module.projective_def'.mp ‹Module.Projective R M›
   refine ⟨Q.comp (Finsupp.linearCombination R id),
     ⟨g, fun m ↦ congrArg Q (LinearMap.congr_fun hg m)⟩, ⟨_, fun _ ↦ rfl⟩, ?_⟩
   rw [map_comp_map, ← map_id]
   exact congrArg map (QuadraticMap.Isometry.ext fun m ↦ LinearMap.congr_fun hg m)
 
-/-- **The scalars have a linear left inverse for a projective module**, in every characteristic:
-restrict that of the Clifford algebra of a form on a free module. -/
+/-- For a form `Q` on a projective module, the structure map `R → C(Q)` has an `R`-linear left
+inverse, in every characteristic. -/
 theorem exists_leftInverse_algebraMap_of_projective (Q : QuadraticForm R M) :
     ∃ f : CliffordAlgebra Q →ₗ[R] R,
       Function.LeftInverse f (algebraMap R (CliffordAlgebra Q)) := by
+  -- Restrict a left inverse for the Clifford algebra of a form on a free module.
   obtain ⟨Q', i, -, -⟩ := exists_map_comp_map_eq_id_of_projective Q
   obtain ⟨φ, hφ⟩ := exists_leftInverse_algebraMap_of_free Q'
   exact ⟨φ ∘ₗ (map i).toLinearMap, fun r ↦ by simpa using hφ r⟩
