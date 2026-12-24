@@ -86,9 +86,9 @@ variable [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ
 `(‖⟪x i, x j⟫‖ ^ 2)` of a family of `n` vectors in a real inner product space of dimension `d`
 are linearly independent and `d (d + 1) ≤ 2 n`, so that `2 n = d (d + 1)` by
 `TauCeti.two_mul_card_le_of_linearIndependent_norm_inner_sq`, then the squared norm is a linear
-combination of the squares `⟪x i, ·⟫ ^ 2`. In other words, the quadratic form of the identity
-operator is a linear combination of those of the orthogonal projections onto the lines spanned by
-unit vectors `x i`. -/
+combination of the squares `⟪x i, ·⟫ ^ 2`. When the `x i` are unit vectors, this says that the
+quadratic form of the identity operator is a linear combination of those of the orthogonal
+projections onto the lines `ℝ ∙ x i`. -/
 theorem exists_sum_mul_inner_sq_eq_norm_sq_of_linearIndependent_norm_inner_sq
     (hx : LinearIndependent ℝ fun i j => ‖⟪x i, x j⟫_ℝ‖ ^ 2)
     (hcard : finrank ℝ E * (finrank ℝ E + 1) ≤ 2 * Fintype.card ι) :
@@ -102,10 +102,8 @@ theorem exists_sum_mul_inner_sq_eq_norm_sq_of_linearIndependent_norm_inner_sq
     Sum.elim (fun a y => ⟪b a, y⟫_ℝ ^ 2) fun p y => ⟪b p.val.1, y⟫_ℝ * ⟪b p.val.2, y⟫_ℝ
   have hQ : finrank ℝ (Submodule.span ℝ (Set.range mono)) ≤ Fintype.card ι := by
     refine (finrank_range_le_card mono).trans ?_
-    have h2 := Nat.add_one_mul_choose_eq d 1
-    rw [Nat.choose_succ_succ, Nat.choose_one_right] at h2
-    rw [Fintype.card_sum, card_finStrictUpper, Fintype.card_fin]
-    nlinarith
+    have := two_mul_card_fin_sum_finStrictUpper d
+    omega
   -- The functions `⟪x i, ·⟫ ^ 2` lie in `Q` ...
   let q : ι → E → ℝ := fun i y => ⟪x i, y⟫_ℝ ^ 2
   have hq (i : ι) : q i ∈ Submodule.span ℝ (Set.range mono) := by

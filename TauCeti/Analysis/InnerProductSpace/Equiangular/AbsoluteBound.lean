@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.InnerProductSpace.Equiangular.Basic
 public import TauCeti.Analysis.InnerProductSpace.Gram.NormInnerSq
 import Mathlib.Analysis.InnerProductSpace.PiL2
-import TauCeti.Analysis.InnerProductSpace.Equiangular.Neumann
 
 /-!
 # The absolute bound for equiangular lines
@@ -32,11 +31,10 @@ At equality the squares `⟪x i, ·⟫ ^ 2` span the quadratic forms, so
 (`TauCeti.exists_sum_mul_inner_sq_eq_norm_sq_of_linearIndependent_norm_inner_sq`). Evaluating at
 `y = x j` gives `c j (1 - α ^ 2) + α ^ 2 ∑ i, c i = 1`, and evaluating at an orthonormal basis and
 summing gives `∑ i, c i = d`; together they give equality in the relative bound,
-`n (1 - d α ^ 2) = d (1 - α ^ 2)`, which with `2 n = d (d + 1)` is `(d + 2) α ^ 2 = 1`. With
-Neumann's theorem (`TauCeti.IsEquiangular.exists_odd_mul_eq_one`), which applies when `d ≥ 4`
-because then `n > 2 d`, `d + 2` is the square of the odd integer `1 / α`. The equality cases
-`d = 2, 3, 7` are realised by three lines at `60°` in the plane, the six diagonals of the
-icosahedron and the `28` lines of `ℝ⁷`.
+`n (1 - d α ^ 2) = d (1 - α ^ 2)`, which with `2 n = d (d + 1)` is `(d + 2) α ^ 2 = 1`.
+Equality is known to occur for `d = 2, 3, 7, 23`: three lines at `60°` in the plane, the six
+diagonals of the icosahedron, the `28` lines of `ℝ⁷` and the `276` lines of `ℝ²³`. Whether it
+occurs for any other `d` is open.
 
 ## Main results
 
@@ -45,8 +43,6 @@ icosahedron and the `28` lines of `ℝ⁷`.
   bound gives equality in the relative bound.
 * `TauCeti.IsEquiangular.add_two_mul_sq_eq_one`: equality in the absolute bound forces
   `(d + 2) α ^ 2 = 1`.
-* `TauCeti.IsEquiangular.exists_odd_sq_eq_finrank_add_two`: at equality with `d ≥ 4`, `d + 2` is
-  the square of an odd number.
 * `TauCeti.card_le_sq_of_isEquiangular`: the absolute bound over `ℂ`.
 
 ## References
@@ -130,27 +126,6 @@ theorem IsEquiangular.add_two_mul_sq_eq_one [NormedAddCommGroup E] [InnerProduct
     apply mul_ne_zero <;> linarith
   refine (mul_right_inj' hne).1 ?_
   linear_combination (-2) * h + (1 - finrank ℝ E * α ^ 2) * hcard'
-
-/-- **Equality in the absolute bound in dimension at least `4`.** If an equiangular family of
-`n` unit vectors with angle `α < 1` in a real inner product space of dimension `d ≥ 4` has
-`d (d + 1) ≤ 2 n`, that is exactly `d (d + 1) / 2` members, then `d + 2` is the square of an odd
-natural number. -/
-theorem IsEquiangular.exists_odd_sq_eq_finrank_add_two [NormedAddCommGroup E]
-    [InnerProductSpace ℝ E] {x : ι → E} {α : ℝ} (hx : IsEquiangular ℝ x α) (hα : α < 1)
-    (hd : 4 ≤ finrank ℝ E) (hcard : finrank ℝ E * (finrank ℝ E + 1) ≤ 2 * Fintype.card ι) :
-    ∃ m : ℕ, Odd m ∧ m ^ 2 = finrank ℝ E + 2 := by
-  have : FiniteDimensional ℝ E := Module.finite_of_finrank_pos (by omega)
-  -- There are more than `2 d` vectors, so Neumann's theorem gives `m α = 1` with `m` odd.
-  have hn : 2 * finrank ℝ E < Fintype.card ι := by nlinarith
-  obtain ⟨m, hm, hmα⟩ := hx.exists_odd_mul_eq_one hn
-  refine ⟨m, hm, ?_⟩
-  have h := hx.add_two_mul_sq_eq_one hα (by omega) hcard
-  have hα0 : α ^ 2 ≠ 0 := pow_ne_zero 2 (right_ne_zero_of_mul_eq_one hmα)
-  have : ((m ^ 2 : ℕ) : ℝ) = (finrank ℝ E + 2 : ℕ) := by
-    refine (mul_left_inj' hα0).1 ?_
-    push_cast
-    linear_combination (m * α + 1) * hmα - h
-  exact_mod_cast this
 
 /-- The absolute bound over `ℂ`: an equiangular family of unit vectors with angle `α < 1` in a
 complex inner product space of dimension `d` has at most `d ^ 2` members. -/
