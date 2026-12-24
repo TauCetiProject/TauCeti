@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Probability.Bandit.Stochastic
 public import Mathlib.Probability.UniformOn
-import TauCeti.Probability.UniformSampling
+import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 import Mathlib.MeasureTheory.Measure.DiracProba
 
 /-!
@@ -148,13 +148,6 @@ section Uniform
 
 variable [MeasurableSingletonClass ι] [Fintype ι]
 
-/-- Under the uniform policy, round `t` plays the arm `a` with probability `1 / K`, `K` the number
-of arms. -/
-theorem measureReal_preimage_arm_envLaw_iid_uniformOn [Nonempty ι] (t : ℕ) (a : ι) :
-    (envLaw ρ (Policy.iid (uniformOn Set.univ))).real ((fun ω ↦ (ω t).1) ⁻¹' {a}) =
-      (Fintype.card ι : ℝ)⁻¹ := by
-  rw [measureReal_preimage_arm_envLaw_iid, uniformOn_univ_real_singleton]
-
 /-- Under the uniform policy, the expected number of plays of the arm `a` in the rounds before `n`
 is `n / K`, `K` the number of arms. -/
 theorem integral_pullCount_envLaw_iid_uniformOn [DecidableEq ι] [Nonempty ι] (a : ι) (n : ℕ) :
@@ -198,6 +191,12 @@ private theorem integrable_twoArmed (a : Fin 2) :
 private theorem mean_twoArmed : mean twoArmed = ![1, 0] := by
   ext a
   fin_cases a <;> simp [twoArmed, mean_def, diracProba]
+
+/-- Under the uniform policy on two arms, round `t` plays the arm `a` with probability `1 / 2`. -/
+example (t : ℕ) (a : Fin 2) :
+    (banditLaw twoArmed (Policy.iid (uniformOn Set.univ))).real ((fun ω ↦ (ω t).1) ⁻¹' {a}) =
+      1 / 2 := by
+  simp [banditLaw_def]
 
 /-- Under the uniform policy on `(dirac 1, dirac 0)`, the expected reward of every round is
 `1 / 2`. -/
