@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Homology.HomotopyCategory.MappingCone
 public import TauCeti.Algebra.Homology.HomologicalComplex.Biprod
 public import TauCeti.Algebra.Homology.HomotopyCategory.Coproduct
 import Mathlib.Algebra.Homology.HomotopyCategory.Pretriangulated
+import TauCeti.Algebra.Homology.Contractible
 import TauCeti.CategoryTheory.Linear.Biproduct
 
 /-!
@@ -171,7 +172,7 @@ variable (X : CochainComplex C ℤ) (M : J → CochainComplex C ℤ) (a : J → 
 /-- The inclusion of `X` in the direct sum of `X` and of finitely many mapping cones of identities
 is a homotopy equivalence, with homotopy inverse the projection. -/
 def homotopyEquiv : HomotopyEquiv X (biprodIdCones X M a) :=
-  .biprodInl (nonempty_homotopy_id_zero_biproduct _
+  Homotopy.biprodInl (nonempty_homotopy_id_zero_biproduct _
     fun _ => ⟨mappingCone.homotopyToZeroOfId _⟩).some
 
 @[simp]
