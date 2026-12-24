@@ -136,6 +136,11 @@ lemma mk₀_nsmul (n : ℕ) (f : X ⟶ Y) : mk₀.{w} (n • f) = n • mk₀.{w
 lemma mk₀_neg (f : X ⟶ Y) : mk₀.{w} (-f) = -mk₀.{w} f := by
   rw [mk₀, Ext.mk₀_neg, map_neg]
 
+/-- `TotalExt.mk₀` is additive. -/
+@[simp]
+lemma mk₀_add (f g : X ⟶ Y) : mk₀.{w} (f + g) = mk₀.{w} f + mk₀.{w} g := by
+  rw [mk₀, Ext.mk₀_add, map_add]
+
 /-- The class of the identity is a right unit for the product. -/
 @[simp]
 lemma comp_mk₀_id (x : TotalExt X Y) : comp x (mk₀ (𝟙 Y)) = x := by
@@ -206,7 +211,7 @@ noncomputable def addEquivOfProjective [Projective X] : (X ⟶ Y) ≃+ TotalExt.
     | succ n =>
       rw [of_eq_of_ne 0 (n + 1) _ (Nat.succ_ne_zero n)]
       exact (Ext.eq_zero_of_projective (x (n + 1))).symm
-  map_add' f g := by simp [mk₀, Ext.mk₀_add]
+  map_add' := mk₀_add
 
 /-- `TotalExt.addEquivOfProjective` sends a morphism `f` to `TotalExt.mk₀ f`. -/
 @[simp]

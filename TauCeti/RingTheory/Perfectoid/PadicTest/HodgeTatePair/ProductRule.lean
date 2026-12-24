@@ -27,11 +27,10 @@ class: its Leibniz hypothesis is the Leibniz square of the contraction cocycle
 (`wedgePairing_app_comp_contractionCocycle_component`) read on external products with the Koszul
 sign of `TauCeti.FunctorCocycle.externalProduct_comp_tensor_snd`, and the comparison map from
 Hodge pairs to Hodge–Tate pairs carries cross products to wedge products of external products
-(`CategoryTheory.Functor.totalExtComparison_externalProduct_comp_mk₀`).
+(`CategoryTheory.Functor.totalExtComparison_externalProduct_whiskerRight`).
 
 ## Main results
 
-* `CategoryTheory.Abelian.TotalExt.mk₀_add`: `TotalExt.mk₀` is additive.
 * `TauCeti.PadicTest.HodgeTatePair.externalProduct_comp_wedgePairing_comp_contraction`: the
   contraction class is a graded derivation of the wedge product on external products.
 * `TauCeti.PadicTest.HodgeTatePair.externalProduct_comp_wedgePairing_comp_contractionPow`: the
@@ -55,15 +54,6 @@ public section
 universe t w u
 
 open CategoryTheory Abelian TauCeti.Abelian
-
-namespace CategoryTheory.Abelian.TotalExt
-
-/-- `TotalExt.mk₀` is additive. -/
-lemma mk₀_add {C : Type*} [Category C] [Abelian C] [HasExt.{w} C] {X Y : C} (f g : X ⟶ Y) :
-    mk₀.{w} (f + g) = mk₀.{w} f + mk₀.{w} g := by
-  simp [mk₀, Ext.mk₀_add]
-
-end CategoryTheory.Abelian.TotalExt
 
 namespace TauCeti.PadicTest.HodgeTatePair
 
@@ -196,29 +186,12 @@ private theorem totalExtComparison_hodgeCohomologyCross {q q' n : ℕ} (hq : q +
     fun z ↦ TotalExt.mk₀_id_comp z
   rw [Functor.toExt_hodgeCohomologyCross, ← TotalExt.comp_of_of (Ext.mk₀ _) _ (zero_add n),
     ← TotalExt.externalProduct_of_of_comp_mk₀ _ _ _ hq, he]
-  -- the pull-back along `toSqZero` of the tensor product is the tensor product of the
-  -- pull-backs; the codomain retyping holds by `objectwiseTensor.comp_obj_obj` (`rfl`)
-  have hη : Functor.whiskerRight toSqZero (((objectwiseTensor _).obj N).obj N') =
-      (((objectwiseTensor _).map (Functor.whiskerRight toSqZero N :
-          B ⋙ N ⟶ toHodgePair p R ψ ⋙ (TauCeti.CommAlgCat.HodgePair.sqZeroExt ⋙ N))).app
-          (B ⋙ N') ≫
-        ((objectwiseTensor _).obj
-          (toHodgePair p R ψ ⋙ (TauCeti.CommAlgCat.HodgePair.sqZeroExt ⋙ N))).map
-          (Functor.whiskerRight toSqZero N' :
-            B ⋙ N' ⟶ toHodgePair p R ψ ⋙ (TauCeti.CommAlgCat.HodgePair.sqZeroExt ⋙ N')) :
-        _ ⟶ toHodgePair p R ψ ⋙ ((objectwiseTensor _).obj
-          (TauCeti.CommAlgCat.HodgePair.sqZeroExt ⋙ N)).obj
-          (TauCeti.CommAlgCat.HodgePair.sqZeroExt ⋙ N')) :=
-    objectwiseTensor.whiskerRight_obj_obj toSqZero N N'
-  have h := Functor.totalExtComparison_externalProduct_comp_mk₀ (toHodgePair p R ψ)
+  -- the pull-back along `toSqZero` carries the wedge product of the external product to the
+  -- wedge product of the external product of the pull-backs
+  exact Functor.totalExtComparison_externalProduct_whiskerRight (toHodgePair p R ψ)
     (toHodgePairExteriorHom p R ψ) (toHodgePairExteriorHom p R ψ) (toHodgePairExteriorHom p R ψ)
-    (whiskerLeft_exteriorMulPairing_comp_toHodgePairExteriorHom ψ).symm
-    (Functor.whiskerRight toSqZero N :
-      B ⋙ N ⟶ toHodgePair p R ψ ⋙ (TauCeti.CommAlgCat.HodgePair.sqZeroExt ⋙ N))
-    (Functor.whiskerRight toSqZero N' :
-      B ⋙ N' ⟶ toHodgePair p R ψ ⋙ (TauCeti.CommAlgCat.HodgePair.sqZeroExt ⋙ N'))
+    (whiskerLeft_exteriorMulPairing_comp_toHodgePairExteriorHom ψ).symm toSqZero
     (DirectSum.of _ q (ExtWithAction.toExt _ v)) (DirectSum.of _ q' (ExtWithAction.toExt _ v'))
-  rwa [← hη] at h
 
 /-- **Product rule for the Hodge–Tate map.** For Hodge classes `v` of degree `q` and `v'`,
 `λ_l (v × v') = ∑_{h ≤ l} C(l, h) (-1)^((q + h)(l - h)) μ (λ_h v ⊠ λ_{l-h} v')`, where `×` is the
