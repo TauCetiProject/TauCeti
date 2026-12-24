@@ -26,10 +26,11 @@ nonpositive satisfies
 
 The purpose is to bound the dimension of `T.defectConditions k n a a' ⊥ h` by a volume. There are
 `m ^ (k * N)` residue classes, so by injectivity the packings of families from this space form a
-space of dimension `m ^ (k * N)` times its dimension. The exponents that occur in translates of
-these packings, once divided by `m`, are points of `(1 / m) ℤ ^ (k * N)` in the intersection of the
-defect cone with the degree slab, and for large `m` the number of such points is about
-`m ^ (k * N)` times the volume of the intersection.
+space of dimension `m ^ (k * N)` times its dimension. The exponents with nonpositive intra-block
+defect that occur in two-block Levi translates of these packings, once divided by `m`, are points
+of `(1 / m) ℤ ^ (k * N)` in `T.defectCone a (h + 2 * (k + 1)) ∩ degreeSlab k (fun _ ↦ n + k + 1)`
+(the membership stated precisely in the first paragraph, for `a' = a + 1`), and for large `m` the
+number of such points is about `m ^ (k * N)` times the volume of the intersection.
 
 ## Main definitions
 
@@ -119,14 +120,17 @@ theorem sum_residueExponent_mem_Icc (a : Fin k) {m : ℕ} (u : Fin k × ZMod N �
 def powerPacking (a : Fin k) (n m : ℕ) :
     ((Fin k × ZMod N → Fin m) → Exponent N k n → K) →ₗ[K] MvPolynomial (Fin k × ZMod N) K :=
   ∑ u : Fin k × ZMod N → Fin m, LinearMap.mulRight K (monomial (residueExponent a u) 1) ∘ₗ
-    (expand m).toLinearMap ∘ₗ formToMvPolynomialLinear n ∘ₗ LinearMap.proj u
+    (expand m).toLinearMap ∘ₗ
+    (Fintype.linearCombination K fun β : Exponent N k n ↦ monomial β.val (1 : K)) ∘ₗ
+    LinearMap.proj u
 
 /-- Explicit sum formula for `powerPacking`. -/
 theorem powerPacking_apply (a : Fin k) (n m : ℕ)
     (F : (Fin k × ZMod N → Fin m) → Exponent N k n → K) :
     powerPacking a n m F = ∑ u : Fin k × ZMod N → Fin m,
       expand m (formToMvPolynomial (F u)) * monomial (residueExponent a u) 1 := by
-  simp [powerPacking]
+  simp [powerPacking, Fintype.linearCombination_apply, expand_formToMvPolynomial, smul_monomial,
+    smul_eq_mul, mul_one, Finset.sum_mul, monomial_mul_monomial]
 
 /-- The packed terms do not interfere: the coefficient at `m • β.val + residueExponent a u` is
 `F u β`. -/

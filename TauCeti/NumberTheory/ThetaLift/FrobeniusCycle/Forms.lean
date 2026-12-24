@@ -11,7 +11,7 @@ public import Mathlib.RingTheory.MvPolynomial.WeightedHomogeneous
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Triangular
 public import TauCeti.NumberTheory.ThetaLift.FrobeniusCycle.Parahoric
 public import TauCeti.RingTheory.MvPolynomial.LinearSubst
-import Mathlib.Algebra.CharP.Frobenius
+import Mathlib.Algebra.CharP.Lemmas
 import Mathlib.Data.Finsupp.Multiset
 import Mathlib.Data.Sym.NatCard
 import TauCeti.RingTheory.MvPolynomial.GaussFiltration
@@ -34,9 +34,8 @@ forms are two instances.
 
 * `TauCeti.FrobeniusCycle.twistedAction`: the twisted action of `GL_k(W)` on
   `MvPolynomial (Fin k × ZMod N) R`, as a monoid homomorphism to its algebra endomorphisms.
-* `TauCeti.FrobeniusCycle.Exponent`, `TauCeti.FrobeniusCycle.formToMvPolynomial`,
-  `TauCeti.FrobeniusCycle.formToMvPolynomialLinear`: the exponents of degree `n` in each letter,
-  and the polynomial of a form as a function and linear map.
+* `TauCeti.FrobeniusCycle.Exponent`, `TauCeti.FrobeniusCycle.formToMvPolynomial`: the exponents
+  of degree `n` in each letter, and the polynomial of a form.
 * `TauCeti.FrobeniusCycle.letterDegree`: the degree in each letter, as a weight with values in
   `ZMod N → ℕ`.
 * `TauCeti.FrobeniusCycle.letterRep`: the matrix `ρ_n(g)` of the action on forms of degree `n`
@@ -88,8 +87,7 @@ forms are two instances.
 * The parahoric depth test is used in
   `New.FrobeniusCycle.exists_originFunctions_factorization_det_dvd` in
   `New/UpperBound/ElementaryDivisors/Edges.lean` at the same revision.
-* `TauCeti.FrobeniusCycle.commute_twistedAction_expand`,
-  `TauCeti.FrobeniusCycle.formToMvPolynomialLinear`, and
+* `TauCeti.FrobeniusCycle.commute_twistedAction_expand` and
   `TauCeti.FrobeniusCycle.expand_formToMvPolynomial` are adapted from
   `New.FrobeniusCycle.polyAction_commute_expand` and its helpers in
   `New/UpperBound/ElementaryDivisors/DefectCount.lean` at the same revision (commit `72fead1`,
@@ -363,18 +361,6 @@ theorem eq_formToMvPolynomial_of_isWeightedHomogeneous {φ : MvPolynomial (Fin k
 theorem formToMvPolynomial_injective :
     Function.Injective (formToMvPolynomial : (Exponent N k n → A) → _) := fun F G h ↦
   funext fun β ↦ by rw [← coeff_formToMvPolynomial F β, h, coeff_formToMvPolynomial]
-
-/-- Linear map turning a form of degree `n` in each letter into its polynomial. -/
-noncomputable def formToMvPolynomialLinear (n : ℕ) :
-    (Exponent N k n → A) →ₗ[A] MvPolynomial (Fin k × ZMod N) A :=
-  Fintype.linearCombination A fun β : Exponent N k n ↦ monomial β.val (1 : A)
-
-/-- Evaluating `formToMvPolynomialLinear` gives `formToMvPolynomial`. -/
-@[simp]
-theorem formToMvPolynomialLinear_apply (n : ℕ) (F : Exponent N k n → A) :
-    formToMvPolynomialLinear (N := N) (k := k) (A := A) n F = formToMvPolynomial F := by
-  simp only [formToMvPolynomialLinear, Fintype.linearCombination_apply, formToMvPolynomial,
-    smul_monomial, smul_eq_mul, mul_one]
 
 /-- Expanding a form's polynomial by `m` scales every exponent by `m`. -/
 theorem expand_formToMvPolynomial (n m : ℕ) (G : Exponent N k n → A) :
