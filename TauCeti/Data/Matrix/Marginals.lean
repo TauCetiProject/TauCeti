@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 public import Mathlib.Basic.Finite.Prod
 public import Mathlib.Data.Finsupp.Basic
+public import Mathlib.Data.Matrix.PEquiv
 public import Mathlib.LinearAlgebra.Matrix.Defs
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import TauCeti.Data.Finsupp.EmbDomain
@@ -23,8 +24,9 @@ These sums bound the entries of a nonnegative matrix and determine its cost when
 entry's unit cost splits into a row price and a column price.
 
 Transposing a matrix exchanges its marginals (`Matrix.hasMarginals_transpose`), and relabelling the
-rows and columns relabels them (`Matrix.hasMarginals_submatrix_equiv`). The marginals of a finitely
-supported function on a product, read as a matrix, are its push-forwards along the two projections
+rows and columns relabels them (`Matrix.hasMarginals_submatrix_equiv`). The matrix of a bijection
+has unit marginals (`Equiv.hasMarginals_toMatrix_toPEquiv`). The marginals of a finitely supported
+function on a product, read as a matrix, are its push-forwards along the two projections
 (`Matrix.hasMarginals_of_iff_mapDomain`).
 
 Over a monoid such as `ℕ`, in which nonzero elements do not add up to zero, a finitely supported
@@ -84,6 +86,14 @@ theorem hasMarginals_of_iff_mapDomain [AddCommMonoid R] {P : ι × κ →₀ R} 
       ⇑(P.mapDomain Prod.fst) = a ∧ ⇑(P.mapDomain Prod.snd) = b := by
   simp [funext_iff, Finsupp.mapDomain_fst_apply, Finsupp.mapDomain_snd_apply]
 
+/-- The matrix of a bijection has unit marginals. -/
+@[simp↓]
+theorem _root_.Equiv.hasMarginals_toMatrix_toPEquiv [DecidableEq κ] [AddCommMonoid R] [One R]
+    (σ : ι ≃ κ) : (σ.toPEquiv.toMatrix : Matrix ι κ R).HasMarginals 1 1 := by
+  refine (hasMarginals_def _ _ _).2 ⟨by simp, fun j ↦ ?_⟩
+  rw [← σ.symm.sum_comp]
+  simp
+
 /-- The transport polytope of `a` and `b` consists of the nonnegative matrices with row sums
 `a` and column sums `b`. For real probability marginals, `TauCeti.RealPlans μ ν` describes
 the same set with plans written as functions on `ι × κ`. -/
@@ -115,6 +125,14 @@ theorem HasMarginals.sum_sum_mul_add [NonUnitalNonAssocSemiring R]
   · simp_rw [← Finset.sum_mul, hQ.1]
   · rw [Finset.sum_comm]
     simp_rw [← Finset.sum_mul, hQ.2]
+
+/-- The mirror of `Matrix.HasMarginals.sum_sum_mul_add`, with the split function on the left. -/
+theorem HasMarginals.sum_sum_add_mul [NonUnitalNonAssocSemiring R] {Q : Matrix ι κ R} {a : ι → R}
+    {b : κ → R} (hQ : HasMarginals Q a b) (f : ι → R) (g : κ → R) :
+    ∑ i, ∑ j, (f i + g j) * Q i j = ∑ i, f i * a i + ∑ j, g j * b j := by
+  simp only [add_mul, Finset.sum_add_distrib, ← Finset.mul_sum, hQ.1]
+  rw [Finset.sum_comm]
+  simp only [← Finset.mul_sum, hQ.2]
 
 end Matrix
 
