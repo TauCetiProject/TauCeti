@@ -48,6 +48,14 @@ theorem padicWeightRepOn_apply (ν : {τ // P τ} → YoungDiagram) (e : {τ // 
       (padicComponents p (fun τ : {τ // P τ} ↦ σ τ) g) :=
   (rfl)
 
+/-- The matrices of a `p`-adic weight depend continuously on the point. -/
+theorem continuous_coe_padicWeightRepOn (ν : {τ // P τ} → YoungDiagram) (e : {τ // P τ} → ℤ)
+    [∀ τ, DecidableEq (BoundedSSYT n (ν τ))] :
+    Continuous fun g : finiteAdelicUnitaryGroup E (Fin n) ↦
+      (Φ.padicWeightRepOn p j P ν e g).val := by
+  simp only [padicWeightRepOn_apply]
+  exact (continuous_coe_prodSchurRep _ _).comp (continuous_padicComponents p _)
+
 end TauCeti.CMType
 
 end
@@ -245,7 +253,7 @@ theorem coe_padicWeightRep_extend (ν : {τ // P τ} → YoungDiagram)
     (Φ.padicWeightRep (Function.extend Subtype.val ν μ) e p j g).val =
       ((Φ.padicWeightRepOn p j P ν (fun τ ↦ e τ) g).val ⊗ₖ
         (Φ.padicWeightRepOn p j (fun τ ↦ ¬P τ) (fun τ ↦ μ τ) (fun τ ↦ e τ) g).val).submatrix
-          (combineCoordEquiv P n ν μ) (combineCoordEquiv P n ν μ) := by
+          (combineCoordEquiv P (fun _ ↦ n) ν μ) (combineCoordEquiv P (fun _ ↦ n) ν μ) := by
   rw [coe_padicWeightRep_eq_submatrix Φ _ e p j P]
   have h₁ := coe_prodSchurRep_congr (R := F) (N := fun _ : {τ // P τ} ↦ n)
     (Subtype.val_injective.extend_apply ν μ) (fun τ ↦ e τ)
@@ -276,7 +284,7 @@ def weylCoordOfPadic (φ' : finiteAdelicUnitaryGroup E (Fin n) →
       (∀ τ : {τ // P τ}, BoundedSSYT n (ν τ)) × (∀ τ : {τ // ¬P τ}, BoundedSSYT n (μ τ)) → F)
     (g : finiteAdelicUnitaryGroup E (Fin n)) :
     WeylCoord (fun _ : InfinitePlace E ↦ n) (Function.extend Subtype.val ν μ) :=
-  (WeylCoord.toCoords _ _).symm fun x ↦ j.symm (φ' g (combineCoordEquiv P n ν μ x))
+  (WeylCoord.toCoords _ _).symm fun x ↦ j.symm (φ' g (combineCoordEquiv P (fun _ ↦ n) ν μ x))
 
 /-- The coordinates of `weylCoordOfPadic` recover the original p-adic function after applying
 `j`. -/
@@ -284,7 +292,8 @@ def weylCoordOfPadic (φ' : finiteAdelicUnitaryGroup E (Fin n) →
 theorem coords_weylCoordOfPadic (φ' : finiteAdelicUnitaryGroup E (Fin n) →
       (∀ τ : {τ // P τ}, BoundedSSYT n (ν τ)) × (∀ τ : {τ // ¬P τ}, BoundedSSYT n (μ τ)) → F)
     (g : finiteAdelicUnitaryGroup E (Fin n)) (x) :
-    j ((j.weylCoordOfPadic P ν μ φ' g).coords x) = φ' g (combineCoordEquiv P n ν μ x) := by
+    j ((j.weylCoordOfPadic P ν μ φ' g).coords x) =
+      φ' g (combineCoordEquiv P (fun _ ↦ n) ν μ x) := by
   rw [weylCoordOfPadic, ← WeylCoord.toCoords_apply, LinearEquiv.apply_symm_apply,
     RingEquiv.apply_symm_apply]
 

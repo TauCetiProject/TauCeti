@@ -73,7 +73,7 @@ theorem twistedModel_mem_span_of_forms {K : Subgroup (finiteAdelicUnitaryGroup E
         (Φ.schurWeightRep n (Function.extend Subtype.val ν μ) e) K θ',
       (Φ.padicWeightRepOn p j.toRingHom P ν (fun τ ↦ e τ)).twistedModel
         (Φ.padicWeightRepOn p j.toRingHom (fun τ ↦ ¬P τ) (fun τ ↦ μ τ) (fun τ ↦ e τ)) M
-        (fun g y ↦ j ((ψ.val g).coords ((combineCoordEquiv P n ν μ).symm y))) ∈
+        (fun g y ↦ j ((ψ.val g).coords ((combineCoordEquiv P (fun _ ↦ n) ν μ).symm y))) ∈
         Submodule.span F D)
     (φ' : finiteAdelicUnitaryGroup E (Fin n) →
       (∀ τ : {τ // P τ}, BoundedSSYT n (ν τ)) × (∀ τ : {τ // ¬P τ}, BoundedSSYT n (μ τ)) → F)
@@ -107,14 +107,6 @@ local notation "G" => finiteAdelicUnitaryGroup E (Fin n)
 
 variable {F : Type*} [NormedField F] (p : ℕ) [Fact p.Prime] [NormedAlgebra ℚ_[p] F]
   [DecidableEq (NumberField.InfinitePlace E)] (Φ : CMType E) (j : ℂ →+* F)
-
-/-- The matrices of a `p`-adic weight depend continuously on the point. -/
-theorem CMType.continuous_coe_padicWeightRepOn (Q : InfinitePlace E → Prop) [DecidablePred Q]
-    (ν : {τ // Q τ} → YoungDiagram) (e : {τ // Q τ} → ℤ)
-    [∀ τ, DecidableEq (BoundedSSYT n (ν τ))] :
-    Continuous fun g : G ↦ (Φ.padicWeightRepOn p j Q ν e g).val := by
-  simp only [CMType.padicWeightRepOn_apply]
-  exact (continuous_coe_prodSchurRep _ _).comp (continuous_padicComponents p _)
 
 /-- **The off-factor twist is bounded.** For a compact subgroup `K`, a character `θ'` of `K` trivial
 on an open subgroup `U` and a point `c`, the entries of `j (θ' u) • ρ (c u)⁻¹` for a `p`-adic
@@ -324,7 +316,7 @@ theorem ofFun_twistedModel_splitValues_mem_closure_span
         ((ρ₁ g).val ⊗ₖ (ρ₂ g).val) * M *
           ((Φ.padicWeightRepOn p j.toRingHom P ν (fun τ ↦ e τ) g⁻¹).val ⊗ₖ (ρ₂ g⁻¹).val) = M) →
       (Φ.padicWeightRepOn p j.toRingHom P ν (fun τ ↦ e τ)).twistedModel ρ₂ M
-        (fun g y ↦ j ((ψ.val g).coords ((combineCoordEquiv P n ν μ).symm y))) ∈
+        (fun g y ↦ j ((ψ.val g).coords ((combineCoordEquiv P (fun _ ↦ n) ν μ).symm y))) ∈
         Submodule.span F D) :
     UniformFun.ofFun ((ρ₁).twistedModel ρ₂ 1 (Φ.splitValues μ e j.toRingHom P φ)) ∈
       _root_.closure (UniformFun.ofFun '' (Submodule.span F D : Set (G ×

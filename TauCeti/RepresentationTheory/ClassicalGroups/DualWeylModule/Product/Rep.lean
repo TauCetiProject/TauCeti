@@ -420,9 +420,9 @@ variable {Φ : Type*} (P : Φ → Prop) [DecidablePred P]
 
 /-- The coordinates of the combined diagrams, equal to `ν` at the indices with `P` and to `μ` at the
 others, are pairs of coordinates of `ν` and of `μ`. -/
-def combineCoordEquiv (n : ℕ) (ν : {τ // P τ} → YoungDiagram) (μ : Φ → YoungDiagram) :
-    (∀ τ, BoundedSSYT n (Function.extend Subtype.val ν μ τ)) ≃
-      (∀ τ : {τ // P τ}, BoundedSSYT n (ν τ)) × (∀ τ : {τ // ¬P τ}, BoundedSSYT n (μ τ)) :=
+def combineCoordEquiv (N : Φ → ℕ) (ν : {τ // P τ} → YoungDiagram) (μ : Φ → YoungDiagram) :
+    (∀ τ, BoundedSSYT (N τ) (Function.extend Subtype.val ν μ τ)) ≃
+      (∀ τ : {τ // P τ}, BoundedSSYT (N τ) (ν τ)) × (∀ τ : {τ // ¬P τ}, BoundedSSYT (N τ) (μ τ)) :=
   (Equiv.piEquivPiSubtypeProd P _).trans <| Equiv.prodCongr
     (Equiv.piCongrRight fun τ ↦ Equiv.cast (congrArg _ (Subtype.val_injective.extend_apply ν μ τ)))
     (Equiv.piCongrRight fun τ ↦ Equiv.cast (congrArg _ (Function.extend_val_apply' τ.property)))
@@ -430,8 +430,8 @@ def combineCoordEquiv (n : ℕ) (ν : {τ // P τ} → YoungDiagram) (μ : Φ �
 variable {P}
 
 /-- The coordinate equivalence first splits the indices and then casts the tableaux. -/
-theorem coe_combineCoordEquiv (n : ℕ) (ν : {τ // P τ} → YoungDiagram) (μ : Φ → YoungDiagram) :
-    ⇑(combineCoordEquiv P n ν μ) = Prod.map
+theorem coe_combineCoordEquiv (N : Φ → ℕ) (ν : {τ // P τ} → YoungDiagram) (μ : Φ → YoungDiagram) :
+    ⇑(combineCoordEquiv P N ν μ) = Prod.map
       (Equiv.piCongrRight fun τ ↦
         Equiv.cast (congrArg _ (Subtype.val_injective.extend_apply ν μ τ)))
       (Equiv.piCongrRight fun τ ↦ Equiv.cast (congrArg _ (Function.extend_val_apply' τ.property)))
@@ -441,42 +441,49 @@ theorem coe_combineCoordEquiv (n : ℕ) (ν : {τ // P τ} → YoungDiagram) (μ
 
 /-- The first factor reads the coordinate at an index satisfying `P`. -/
 @[simp]
-theorem combineCoordEquiv_apply_pos {n : ℕ} {ν : {τ // P τ} → YoungDiagram} {μ : Φ → YoungDiagram}
-    (x : ∀ τ, BoundedSSYT n (Function.extend Subtype.val ν μ τ)) (τ : {τ // P τ}) :
-    (combineCoordEquiv P n ν μ x).1 τ =
-      Equiv.cast (congrArg (BoundedSSYT n) (Subtype.val_injective.extend_apply ν μ τ)) (x τ) := by
+theorem combineCoordEquiv_apply_pos {N : Φ → ℕ}
+    {ν : {τ // P τ} → YoungDiagram} {μ : Φ → YoungDiagram}
+    (x : ∀ τ, BoundedSSYT (N τ) (Function.extend Subtype.val ν μ τ)) (τ : {τ // P τ}) :
+    (combineCoordEquiv P N ν μ x).1 τ =
+      Equiv.cast (congrArg (BoundedSSYT (N τ))
+        (Subtype.val_injective.extend_apply ν μ τ)) (x τ) := by
   rw [coe_combineCoordEquiv]
   rfl
 
 /-- The second factor reads the coordinate at an index outside `P`. -/
 @[simp]
-theorem combineCoordEquiv_apply_neg {n : ℕ} {ν : {τ // P τ} → YoungDiagram} {μ : Φ → YoungDiagram}
-    (x : ∀ τ, BoundedSSYT n (Function.extend Subtype.val ν μ τ)) (τ : {τ // ¬P τ}) :
-    (combineCoordEquiv P n ν μ x).2 τ =
-      Equiv.cast (congrArg (BoundedSSYT n) (Function.extend_val_apply' τ.property)) (x τ) := by
+theorem combineCoordEquiv_apply_neg {N : Φ → ℕ}
+    {ν : {τ // P τ} → YoungDiagram} {μ : Φ → YoungDiagram}
+    (x : ∀ τ, BoundedSSYT (N τ) (Function.extend Subtype.val ν μ τ)) (τ : {τ // ¬P τ}) :
+    (combineCoordEquiv P N ν μ x).2 τ =
+      Equiv.cast (congrArg (BoundedSSYT (N τ)) (Function.extend_val_apply' τ.property)) (x τ) := by
   rw [coe_combineCoordEquiv]
   rfl
 
 /-- The inverse reads the first factor at an index satisfying `P`. -/
 @[simp]
-theorem combineCoordEquiv_symm_apply_pos {n : ℕ}
+theorem combineCoordEquiv_symm_apply_pos {N : Φ → ℕ}
     {ν : {τ // P τ} → YoungDiagram} {μ : Φ → YoungDiagram}
-    (y : (∀ τ : {τ // P τ}, BoundedSSYT n (ν τ)) × (∀ τ : {τ // ¬P τ}, BoundedSSYT n (μ τ)))
-    (τ : {τ // P τ}) : (combineCoordEquiv P n ν μ).symm y τ =
-      (Equiv.cast (congrArg (BoundedSSYT n)
+    (y : (∀ τ : {τ // P τ}, BoundedSSYT (N τ) (ν τ)) ×
+      (∀ τ : {τ // ¬P τ}, BoundedSSYT (N τ) (μ τ)))
+    (τ : {τ // P τ}) : (combineCoordEquiv P N ν μ).symm y τ =
+      (Equiv.cast (congrArg (BoundedSSYT (N τ))
         (Subtype.val_injective.extend_apply ν μ τ))).symm (y.1 τ) := by
-  apply (Equiv.cast (congrArg (BoundedSSYT n) (Subtype.val_injective.extend_apply ν μ τ))).injective
+  apply (Equiv.cast (congrArg (BoundedSSYT (N τ))
+    (Subtype.val_injective.extend_apply ν μ τ))).injective
   rw [Equiv.apply_symm_apply, ← combineCoordEquiv_apply_pos, Equiv.apply_symm_apply]
 
 /-- The inverse reads the second factor at an index outside `P`. -/
 @[simp]
-theorem combineCoordEquiv_symm_apply_neg {n : ℕ}
+theorem combineCoordEquiv_symm_apply_neg {N : Φ → ℕ}
     {ν : {τ // P τ} → YoungDiagram} {μ : Φ → YoungDiagram}
-    (y : (∀ τ : {τ // P τ}, BoundedSSYT n (ν τ)) × (∀ τ : {τ // ¬P τ}, BoundedSSYT n (μ τ)))
-    (τ : {τ // ¬P τ}) : (combineCoordEquiv P n ν μ).symm y τ =
-      (Equiv.cast (congrArg (BoundedSSYT n)
+    (y : (∀ τ : {τ // P τ}, BoundedSSYT (N τ) (ν τ)) ×
+      (∀ τ : {τ // ¬P τ}, BoundedSSYT (N τ) (μ τ)))
+    (τ : {τ // ¬P τ}) : (combineCoordEquiv P N ν μ).symm y τ =
+      (Equiv.cast (congrArg (BoundedSSYT (N τ))
         (Function.extend_val_apply' τ.property))).symm (y.2 τ) := by
-  apply (Equiv.cast (congrArg (BoundedSSYT n) (Function.extend_val_apply' τ.property))).injective
+  apply (Equiv.cast (congrArg (BoundedSSYT (N τ))
+    (Function.extend_val_apply' τ.property))).injective
   rw [Equiv.apply_symm_apply, ← combineCoordEquiv_apply_neg, Equiv.apply_symm_apply]
 
 end Combine
