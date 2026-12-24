@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Crystal.Kashiwara.Tensor.Basic
-import TauCeti.Algebra.Order.WithBot.Int
+import TauCeti.Data.Int.WithBot
 import TauCeti.RepresentationTheory.Crystal.Kashiwara.Dual
 
 /-!
