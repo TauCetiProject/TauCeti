@@ -205,8 +205,7 @@ theorem leAddSubgroup_uniformizer_zpow_antitone :
     uniformizer_zpow_anti h
 
 /-- Every compact subset of `K` lies in some fractional ideal `𝓂[K] ^ n`, the closed ball
-`{x | valuation K x ≤ uniformizer K ^ n}`: it is bounded, and every nonzero element has the
-valuation of a power of a uniformizer. -/
+`{x | valuation K x ≤ uniformizer K ^ n}`. -/
 theorem _root_.IsCompact.exists_subset_setOf_valuation_le_uniformizer_zpow {s : Set K}
     (hs : IsCompact s) : ∃ n : ℤ, s ⊆ {x | valuation K x ≤ uniformizer K ^ n} := by
   obtain ⟨d, hd, h⟩ := hs.exists_ne_zero_forall_valuation_le
