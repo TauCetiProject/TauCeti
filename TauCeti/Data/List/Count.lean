@@ -12,12 +12,18 @@ public import Mathlib.Data.List.Basic
 
 A list with at least one entry satisfying a Boolean predicate `p` splits at the first such entry
 (`List.exists_split_of_countP_pos`), and a list with at least two such entries splits at its first
-two matches (`List.exists_two_split_of_two_le_countP`).
+two matches (`List.exists_two_split_of_two_le_countP`). A nonempty list whose last entry satisfies
+`p` has such an entry (`List.countP_pos_of_forall_mem_getLast?`).
 -/
 
 public section
 
 namespace List
+
+/-- A nonempty list whose last entry satisfies `p` has an entry satisfying `p`. -/
+theorem countP_pos_of_forall_mem_getLast? {α : Type*} {p : α → Bool} {l : List α}
+    (hl : ∀ z ∈ l.getLast?, p z = true) (hne : l ≠ []) : 0 < l.countP p :=
+  countP_pos_iff.2 ⟨_, getLast_mem hne, hl _ (getLast_mem_getLast? hne)⟩
 
 /-- A list in which at least one entry satisfies `p` splits at its first matching entry. -/
 theorem exists_split_of_countP_pos {α : Type*} {p : α → Bool} {l : List α} (h : 0 < l.countP p) :
