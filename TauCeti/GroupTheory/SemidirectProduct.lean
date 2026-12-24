@@ -15,6 +15,7 @@ public import TauCeti.Algebra.Group.Prod
 public import TauCeti.Algebra.Group.Hom.TwistedNorm.Basic
 import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 import Mathlib.Algebra.BigOperators.Ring.Finset
+import TauCeti.GroupTheory.SemidirectProduct.Action
 
 /-!
 # Semidirect products and multiplication of normalizing subgroups
@@ -150,6 +151,15 @@ theorem normal_map_inl {N Q : Type*} [Group N] [Group Q] {φ : Q →* MulAut N}
 end Subgroup
 
 namespace SemidirectProduct
+
+open scoped AffineAction in
+/-- The range of the acting factor inclusion consists exactly of the elements with trivial
+normal coordinate. -/
+theorem range_inr_eq_preimage_left {N Q : Type*} [Group N] [Group Q] {φ : Q →* MulAut N} :
+    Set.range (inr : Q → N ⋊[φ] Q) = left ⁻¹' {1} := by
+  rw [← MonoidHom.coe_range, ← stabilizer_one]
+  ext x
+  simp [MulAction.mem_stabilizer_iff, smul_def]
 
 /-- Moving an element of the acting group past an element of the normal factor applies the action
 to the latter: `inr g * inl n = inl (φ g n) * inr g`. This is Mathlib's `SemidirectProduct.inl_aut`
@@ -291,6 +301,16 @@ the join of the two subgroups. -/
 theorem range_monoidHomSubgroup (hLE : K ≤ Subgroup.normalizer (H : Set G)) :
     (monoidHomSubgroup hLE).range = H ⊔ K := by
   rw [monoidHomSubgroup, range_lift, Subgroup.range_subtype, Subgroup.range_subtype]
+
+/-- A semidirect product map fixing the normal factor has kernel equal to the image
+of the acting homomorphism's kernel under the canonical section. -/
+theorem ker_map_id_left {N Q Q' : Type*} [Group N] [Group Q] [Group Q']
+    {φ : Q →* MulAut N} {φ' : Q' →* MulAut N} (f : Q →* Q')
+    (h : ∀ q, (MonoidHom.id N).comp (φ q).toMonoidHom =
+      (φ' (f q)).toMonoidHom.comp (MonoidHom.id N)) :
+    (map (MonoidHom.id N) f h).ker = f.ker.map inr := by
+  ext x
+  simp [MonoidHom.mem_ker, Subgroup.mem_map, SemidirectProduct.ext_iff, eq_comm, and_comm]
 
 /-- The kernel of the projection of a semidirect product to the acting group, together with the
 image of the acting group, generates the semidirect product. -/

@@ -17,6 +17,7 @@ An algebraic set is the common zero set of polynomials in the given
 coordinates. The coordinate map need not be injective. The ideal
 `coordVanishingIdeal` consists of the polynomials that vanish on the set.
 Algebraic sets are closed under intersections and polynomial preimages.
+For coordinates `c ∘ f` they are exactly the preimages under `f` of algebraic sets for `c`.
 The predicate `HasAlgebraicTranslates c` says that each two-sided translation
 pulls back algebraic sets to algebraic sets in the coordinates `c`. This property
 allows the minimal algebraic support argument to translate a minimal set.
@@ -109,6 +110,20 @@ theorem isAlgebraicSet_iff_exists :
   rintro ⟨P, rfl⟩ x hx
   refine mem_affineZeroLocus.mpr fun p ↦ hx p.val fun y hy ↦ ?_
   exact mem_affineZeroLocus.mp hy p
+
+/-- The algebraic sets in the coordinates `c ∘ f` are exactly the preimages
+under `f` of algebraic sets in the coordinates `c`. -/
+theorem isAlgebraicSet_comp_iff {H : Type*} {f : H → G} {A : Set H} :
+    IsAlgebraicSet (c ∘ f) A ↔ ∃ B, IsAlgebraicSet c B ∧ A = f ⁻¹' B := by
+  constructor
+  · intro h
+    obtain ⟨P, rfl⟩ := isAlgebraicSet_iff_exists.mp h
+    rw [preimage_comp]
+    exact ⟨_, isAlgebraicSet_iff_exists.mpr ⟨P, rfl⟩, rfl⟩
+  · rintro ⟨B, hB, rfl⟩
+    obtain ⟨P, rfl⟩ := isAlgebraicSet_iff_exists.mp hB
+    rw [← preimage_comp]
+    exact isAlgebraicSet_iff_exists.mpr ⟨P, rfl⟩
 
 /-- The zero set of one polynomial in the given coordinates is algebraic. -/
 theorem isAlgebraicSet_setOf_eval_eq_zero (c : G → ι → R) (p : MvPolynomial ι R) :

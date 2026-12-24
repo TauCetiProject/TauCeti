@@ -71,6 +71,8 @@ needed.
 * `TauCeti.continuous_trans_symm_of_continuous_frame`: two continuous frames of a finite-rank
   bundle along the same map differ by a continuous family of automorphisms of their common
   source, for instance the model fibre.
+* `TauCeti.continuousOn_trans_symm_of_continuousOn_frame`: the same for frames continuous over a
+  subset of the domain of the map.
 * `TauCeti.continuous_symm_apply_of_continuous_frame`: the coordinates of a continuous family of
   vectors in a continuous frame of a finite-rank bundle are continuous.
 * `TauCeti.exists_continuous_transition_of_continuous_frame`: continuous frames along two
@@ -310,6 +312,25 @@ theorem continuous_trans_symm_of_continuous_frame [CompleteSpace 𝕜] [FiniteDi
       (continuous_const (y := (ι : W →L[𝕜] F)))).congr fun y ↦ ?_
   ext v
   simp
+
+/-- **Two frames continuous over a set differ there by a continuous family of automorphisms.**
+The relative form of `TauCeti.continuous_trans_symm_of_continuous_frame`: if `φ` and `ψ` are
+frames of a finite-rank vector bundle `E` along `f`, with source a normed space `W`, continuous on
+the points of `U ×ˢ univ` for a set `U` of the domain of `f`, the transition
+`y ↦ (ψ y)⁻¹ ∘ φ y` is continuous on `U`. -/
+theorem continuousOn_trans_symm_of_continuousOn_frame [CompleteSpace 𝕜] [FiniteDimensional 𝕜 F]
+    [VectorBundle 𝕜 F E] {W : Type*} [NormedAddCommGroup W] [NormedSpace 𝕜 W] {U : Set B}
+    {φ ψ : ∀ y, W ≃L[𝕜] E (f y)}
+    (hφ : ContinuousOn (fun q : B × W ↦ TotalSpace.mk' F (f q.1) (φ q.1 q.2)) (U ×ˢ univ))
+    (hψ : ContinuousOn (fun q : B × W ↦ TotalSpace.mk' F (f q.1) (ψ q.1 q.2)) (U ×ˢ univ)) :
+    ContinuousOn (fun y ↦ (((φ y).trans (ψ y).symm : W ≃L[𝕜] W) : W →L[𝕜] W)) U := by
+  rw [continuousOn_iff_continuous_domRestrict]
+  exact continuous_trans_symm_of_continuous_frame (f := fun y : U ↦ f y) (φ := fun y ↦ φ y)
+    (ψ := fun y ↦ ψ y)
+    (hφ.comp_continuous (continuous_subtypeVal.prodMap continuous_id) fun q ↦
+      mk_mem_prod q.1.property (mem_univ _))
+    (hψ.comp_continuous (continuous_subtypeVal.prodMap continuous_id) fun q ↦
+      mk_mem_prod q.1.property (mem_univ _))
 
 /-- **Transitions between frames along equal maps.** Let `φ` and `ψ` be continuous frames of a
 finite-rank vector bundle along maps `f` and `g` that agree pointwise. Then `ψ y ∘ A y` is `φ y`,

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.EquivariantIndex
+public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.EquivariantIndex.Average
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.EquivariantIndex.ContinuousHomotopy
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.PrincipalSymbol.ExternalProduct.Basic
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.PrincipalSymbol.ExternalProduct.Uncut
@@ -61,6 +62,21 @@ homogeneous and bijective at nonzero covectors, so the comparison of
 it. This is how classical approximations of the even-to-odd block of `D_P ⊗ 1 + Γ ⊗ D_Q`, whose
 principal symbol is `A`, are compared with the quantized `A_χ`.
 
+The operator approximated need not be pseudodifferential. Let
+`T : H^m(M₁ × M₂; E₀ ⊠ F₀ ⊕ E₁ ⊠ F₁) → L²(E₁ ⊠ F₀ ⊕ E₀ ⊠ F₁, μ)` be bounded, with `[x] ↦ T x`
+closed in `L²`, equivariant and Fredholm on its graph space, so that it has an equivariant index.
+There is a `δ > 0`, depending only on `T` and the action of `G`, with the following property.
+For every cut-off external product `A_χ` of invariant normalized symbols and every classical
+operator `P` within `δ` of `T` in the operator norm `H^m → L²` whose principal symbol is positive
+relative to the uncut `A`, the equivariant index of `T` is that of every equivariant elliptic
+operator `R` with principal symbol `A_χ`; this is
+`TauCeti.exists_pos_equivariantIndex_eq_sectionChartSobolevEquivariantIndex_of_re_inner_uncut_pos`.
+The Haar average of `P` has the equivariant index of `T`
+(`TauCeti.exists_pos_sectionChartSobolevEquivariantIndex_eq_of_norm_sub_lt`) and, by the previous
+result, that of `R`. For the even-to-odd block `D⁺` of `D_P ⊗ 1 + Γ ⊗ D_Q`, read on
+`H¹(M₁ × M₂)`, with its classical approximations `D_ε⁺`, this is the comparison of `D⁺` with the
+equivariant quantization of `A_χ`.
+
 ## Main results
 
 * `TauCeti.sectionChartSobolevEquivariantIndex_eq_of_sectionExternalProductCotangentSymbol`: two
@@ -70,6 +86,10 @@ principal symbol is `A`, are compared with the quantized `A_χ`.
 * `TauCeti.exists_sectionChartSobolevEquivariantIndex_eq_of_re_inner_uncut_pos`: an equivariant
   average of an operator positive relative to the uncut external product `A` has the equivariant
   index of an equivariant operator with principal symbol `A_χ`.
+* `TauCeti.exists_pos_equivariantIndex_eq_sectionChartSobolevEquivariantIndex_of_re_inner_uncut_pos`
+  states that a closed equivariant Fredholm operator `H^m → L²` has the equivariant index of every
+  equivariant operator with principal symbol `A_χ` as soon as it is within some `δ > 0`, depending
+  only on the operator and the action, of a classical operator positive relative to `A`.
 
 ## References
 
@@ -508,6 +528,203 @@ theorem exists_sectionChartSobolevEquivariantIndex_eq_of_re_inner_uncut_pos
     rw [hRA x ζ hζ, ← h1]
     exact re_inner_self_pos.2 fun h ↦
       hv ((hHb 1 (Set.right_mem_Icc.2 zero_le_one) x ζ hζ).1 (h.trans (map_zero _).symm))
+
+/-- **Norm approximations positive relative to the uncut external product compute the equivariant
+index through the quantized cut-off external product.** In the setting of
+`TauCeti.exists_sectionChartSobolevEquivariantIndex_eq_of_re_inner_uncut_pos`, with `G` acting by
+diffeomorphisms `α g` and fibre maps `κE`, `κF` jointly smooth in `g` and the point, and moving
+smooth sections by `σ g` jointly smoothly, let
+`T : H^m(M₁ × M₂; E₀ ⊠ F₀ ⊕ E₁ ⊠ F₁) → L²(E₁ ⊠ F₀ ⊕ E₀ ⊠ F₁, μ)` be a bounded operator such that the
+partial operator `[x] ↦ T x` in `L²`, with domain the image of `H^m`, is closed, commutes with the
+actions of `G` and is Fredholm on its graph space. It need not be pseudodifferential; it has an
+equivariant index `[ker] - [coker]`, read on its graph space
+(`ContIntertwiningMap.equivariantIndex`).
+
+Then there is a `δ > 0`, depending only on `T` and the action of `G`, with the following property.
+Suppose one classical pseudodifferential operator `P` of order `m`, not necessarily equivariant,
+has extension `H^m → H⁰ = L²` within `δ` of `T` in operator norm. Let `A_χ = A_χ(a, a†, b, b†)` be
+a cut-off external product of normalized invariant symbols as in
+`TauCeti.exists_sectionChartSobolevEquivariantIndex_eq_of_re_inner_uncut_pos`, let `R` be an
+equivariant elliptic classical operator of order `m` with principal symbol `A_χ`, and suppose the
+principal symbol of `P` is positive relative to the uncut external product `A = A(a, a†, b, b†)`:
+`0 < re ⟪A(p, ζ) v, σ_m(P)(p, ζ) v⟫` for every nonzero covector `ζ` and every `v ≠ 0`. Then the
+equivariant index of `T` is that of `R`.
+
+For the even-to-odd block `D⁺` of `D_P ⊗ 1 + Γ ⊗ D_Q`, read on `H¹(M₁ × M₂)` and approximated by
+classical operators `D_ε⁺`, this compares `D⁺` with the equivariant quantization of `A_χ`. -/
+theorem exists_pos_equivariantIndex_eq_sectionChartSobolevEquivariantIndex_of_re_inner_uncut_pos
+    [MeasurableSpace G] [BorelSpace G]
+    (hα : ContMDiff (IG.prod 𝓘(ℝ, CoordinateSpace (n₁ + n₂))) 𝓘(ℝ, CoordinateSpace (n₁ + n₂)) ∞
+      fun p : G × (M₁ × M₂) ↦ (α p.1).symm p.2)
+    (hαG : ∀ g x, (α g).symm x = g⁻¹ • x)
+    (hκF : ∀ (T : Trivialization (ProjectiveTensor ℂ V₁ W₀ × ProjectiveTensor ℂ V₀ W₁)
+        (π (ProjectiveTensor ℂ V₁ W₀ × ProjectiveTensor ℂ V₀ W₁)
+          (HermitianSum ℂ (ExternalTensor ℂ E₁ F₀) (ExternalTensor ℂ E₀ F₁))))
+      [MemTrivializationAtlas T]
+      (T' : Trivialization (ProjectiveTensor ℂ V₁ W₀ × ProjectiveTensor ℂ V₀ W₁)
+        (π (ProjectiveTensor ℂ V₁ W₀ × ProjectiveTensor ℂ V₀ W₁)
+          (HermitianSum ℂ (ExternalTensor ℂ E₁ F₀) (ExternalTensor ℂ E₀ F₁))))
+      [MemTrivializationAtlas T'] (w : ProjectiveTensor ℂ V₁ W₀ × ProjectiveTensor ℂ V₀ W₁),
+        ContMDiffOn (IG.prod 𝓘(ℝ, CoordinateSpace (n₁ + n₂)))
+          𝓘(ℝ, ProjectiveTensor ℂ V₁ W₀ × ProjectiveTensor ℂ V₀ W₁) ∞
+          (fun p : G × (M₁ × M₂) ↦ T'.continuousLinearMapAt ℂ p.2
+            (κF p.1 p.2 (T.symmL ℂ ((α p.1).symm p.2) w)))
+          {p | p.2 ∈ T'.baseSet ∧ (α p.1).symm p.2 ∈ T.baseSet})
+    (hκE : ∀ (T : Trivialization (ProjectiveTensor ℂ V₀ W₀ × ProjectiveTensor ℂ V₁ W₁)
+        (π (ProjectiveTensor ℂ V₀ W₀ × ProjectiveTensor ℂ V₁ W₁)
+          (HermitianSum ℂ (ExternalTensor ℂ E₀ F₀) (ExternalTensor ℂ E₁ F₁))))
+      [MemTrivializationAtlas T]
+      (T' : Trivialization (ProjectiveTensor ℂ V₀ W₀ × ProjectiveTensor ℂ V₁ W₁)
+        (π (ProjectiveTensor ℂ V₀ W₀ × ProjectiveTensor ℂ V₁ W₁)
+          (HermitianSum ℂ (ExternalTensor ℂ E₀ F₀) (ExternalTensor ℂ E₁ F₁))))
+      [MemTrivializationAtlas T'] (w : ProjectiveTensor ℂ V₀ W₀ × ProjectiveTensor ℂ V₁ W₁),
+        ContMDiffOn (IG.prod 𝓘(ℝ, CoordinateSpace (n₁ + n₂)))
+          𝓘(ℝ, ProjectiveTensor ℂ V₀ W₀ × ProjectiveTensor ℂ V₁ W₁) ∞
+          (fun p : G × (M₁ × M₂) ↦ T'.continuousLinearMapAt ℂ ((α p.1).symm p.2)
+            (κE p.1 p.2 (T.symmL ℂ p.2 w)))
+          {p | p.2 ∈ T.baseSet ∧ (α p.1).symm p.2 ∈ T'.baseSet})
+    (σ : G → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace (n₁ + n₂));
+        ProjectiveTensor ℂ V₀ W₀ × ProjectiveTensor ℂ V₁ W₁,
+        HermitianSum ℂ (ExternalTensor ℂ E₀ F₀) (ExternalTensor ℂ E₁ F₁)⟯ →
+      Cₛ^∞⟮𝓘(ℝ, CoordinateSpace (n₁ + n₂));
+        ProjectiveTensor ℂ V₀ W₀ × ProjectiveTensor ℂ V₁ W₁,
+        HermitianSum ℂ (ExternalTensor ℂ E₀ F₀) (ExternalTensor ℂ E₁ F₁)⟯)
+    (hσ : ∀ g s y, σ g s ((α g).symm y) = κE g y (s y))
+    (hσs : ∀ s, ContMDiff (IG.prod 𝓘(ℝ, CoordinateSpace (n₁ + n₂)))
+      (𝓘(ℝ, CoordinateSpace (n₁ + n₂)).prod
+        𝓘(ℝ, ProjectiveTensor ℂ V₀ W₀ × ProjectiveTensor ℂ V₁ W₁)) ∞
+      fun z : G × (M₁ × M₂) ↦
+        TotalSpace.mk' (ProjectiveTensor ℂ V₀ W₀ × ProjectiveTensor ℂ V₁ W₁) z.2 (σ z.1 s z.2))
+    (hκFΨ : ∀ g (s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace (n₁ + n₂));
+        ProjectiveTensor ℂ V₁ W₀ × ProjectiveTensor ℂ V₀ W₁,
+        HermitianSum ℂ (ExternalTensor ℂ E₁ F₀) (ExternalTensor ℂ E₀ F₁)⟯) x,
+      κF g x (s ((α g).symm x)) = Ψ g x (s (g⁻¹ • x)))
+    (hσΦ : ∀ g s y, σ g s y = Φ g⁻¹ y (s (g⁻¹⁻¹ • y)))
+    (hcE : ∀ f, Continuous fun g ↦ Φ.lpSectionRepresentation hμG 2 g f)
+    (hcont : ∀ s : ∀ x, HermitianSum ℂ (ExternalTensor ℂ E₁ F₀) (ExternalTensor ℂ E₀ F₁) x,
+      Continuous (fun x ↦ TotalSpace.mk' (ProjectiveTensor ℂ V₁ W₀ × ProjectiveTensor ℂ V₀ W₁)
+        x (s x)) →
+      Continuous fun q : G × (M₁ × M₂) ↦
+        TotalSpace.mk' (ProjectiveTensor ℂ V₁ W₀ × ProjectiveTensor ℂ V₀ W₁) q.2
+          (Ψ q.1 q.2 (s (q.1⁻¹ • q.2))))
+    {m : ℝ} (hm : 0 < m)
+    {T : sectionChartSobolevSpace he ψ t ρ hρ β m →L[ℂ]
+      LpSection ℂ (ProjectiveTensor ℂ V₁ W₀ × ProjectiveTensor ℂ V₀ W₁)
+        (HermitianSum ℂ (ExternalTensor ℂ E₁ F₀) (ExternalTensor ℂ E₀ F₁)) 2 μ}
+    (hTcl :
+      ((sectionChartSobolevToLpSection μ he ψ t ρ hρ β hμ hψ hρψ hm.le).toLinearMap.domainOperator
+        T.toLinearMap (sectionChartSobolevToLpSection_injective he ψ t ρ hρ β hμ hψ hρψ
+          hm.le)).IsClosed)
+    (hTf :
+      ((sectionChartSobolevToLpSection μ he ψ t ρ hρ β hμ hψ hρψ hm.le).toLinearMap.domainOperator
+        T.toLinearMap (sectionChartSobolevToLpSection_injective he ψ t ρ hρ β hμ hψ hρψ
+          hm.le)).IsEquivariant (Φ.lpSectionRepresentation hμG 2) (Ψ.lpSectionRepresentation hμG 2))
+    (hTF : (LinearPMap.graphSndIntertwiningMap hTf).toContinuousLinearMap.IsFredholm) :
+    ∃ δ > 0, ∀ P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace (n₁ + n₂));
+        ProjectiveTensor ℂ V₀ W₀ × ProjectiveTensor ℂ V₁ W₁,
+        HermitianSum ℂ (ExternalTensor ℂ E₀ F₀) (ExternalTensor ℂ E₁ F₁)⟯ →ₗ[ℂ]
+      Cₛ^∞⟮𝓘(ℝ, CoordinateSpace (n₁ + n₂));
+        ProjectiveTensor ℂ V₁ W₀ × ProjectiveTensor ℂ V₀ W₁,
+        HermitianSum ℂ (ExternalTensor ℂ E₁ F₀) (ExternalTensor ℂ E₀ F₁)⟯,
+      P ∈ sectionClassicalPseudodifferentialOperators m →
+      ‖(sectionChartSobolevSpaceZeroEquivLpSection μ he' φ t' θ hθ β' hμ hφ hθφ :
+            sectionChartSobolevSpace he' φ t' θ hθ β' 0 →L[ℂ]
+              LpSection ℂ (ProjectiveTensor ℂ V₁ W₀ × ProjectiveTensor ℂ V₀ W₁)
+                (HermitianSum ℂ (ExternalTensor ℂ E₁ F₀) (ExternalTensor ℂ E₀ F₁)) 2 μ) ∘L
+          sectionChartSobolevExtension he ψ t ρ hρ β he' φ t' θ hθ β' P m 0 - T‖ < δ →
+      ∀ (χ : ConicCutoff) {q₁ : (x : M₁) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₁) x →L[ℝ] ℝ) → ℝ}
+        {q₂ : (y : M₂) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₂) y →L[ℝ] ℝ) → ℝ} {k : ℝ} (hk : 0 < k)
+        (hq₁ : (fun x ξ ↦ (q₁ x ξ : ℂ)) ∈ homogeneousCotangentSymbols n₁ M₁ k)
+        (hq₂ : (fun y η ↦ (q₂ y η : ℂ)) ∈ homogeneousCotangentSymbols n₂ M₂ k)
+        (hq₁pos : ∀ x ξ, ξ ≠ 0 → 0 < q₁ x ξ) (hq₂pos : ∀ y η, η ≠ 0 → 0 < q₂ y η)
+        {a : (x : M₁) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₁) x →L[ℝ] ℝ) → E₀ x →ₗ[ℂ] E₁ x}
+        {b : (y : M₂) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₂) y →L[ℝ] ℝ) → F₀ y →ₗ[ℂ] F₁ y}
+        (ha : a ∈ sectionHomogeneousCotangentSymbols n₁ V₀ E₀ V₁ E₁ m)
+        (hb : b ∈ sectionHomogeneousCotangentSymbols n₂ W₀ F₀ W₁ F₁ m)
+        (ha' : ∀ x ξ, ξ ≠ 0 → Function.Bijective (a x ξ))
+        (hb' : ∀ y η, η ≠ 0 → Function.Bijective (b y η))
+        (hE₀ : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E₀ x)
+          IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n₁) ∞ V₀ E₀)
+        (hE₁ : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E₁ x)
+          IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n₁) ∞ V₁ E₁)
+        (hF₀ : letI := fun y ↦ InnerProductSpace.rclikeToReal ℂ (F₀ y)
+          IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n₂) ∞ W₀ F₀)
+        (hF₁ : letI := fun y ↦ InnerProductSpace.rclikeToReal ℂ (F₁ y)
+          IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n₂) ∞ W₁ F₁)
+        (hAG : ∀ g x (ζ : TangentSpace 𝓘(ℝ, CoordinateSpace (n₁ + n₂)) x →L[ℝ] ℝ)
+          (w : HermitianSum ℂ (ExternalTensor ℂ E₀ F₀) (ExternalTensor ℂ E₁ F₁) x),
+          κF g x ((HermitianSum.toProd _).symm (sectionUncutExternalProductCotangentSymbol a
+            (sectionSymbolAdjoint V₀ V₁ a) b (sectionSymbolAdjoint W₀ W₁ b) ((α g).symm x)
+              (ζ.comp (mfderiv 𝓘(ℝ, CoordinateSpace (n₁ + n₂)) 𝓘(ℝ, CoordinateSpace (n₁ + n₂)) (α g)
+                ((α g).symm x)))
+              (HermitianSum.toProd _ (κE g x w)))) =
+            (HermitianSum.toProd x).symm (sectionUncutExternalProductCotangentSymbol a
+              (sectionSymbolAdjoint V₀ V₁ a) b (sectionSymbolAdjoint W₀ W₁ b) x ζ
+                (HermitianSum.toProd x w)))
+        (hAχG : ∀ g x (ζ : TangentSpace 𝓘(ℝ, CoordinateSpace (n₁ + n₂)) x →L[ℝ] ℝ)
+          (w : HermitianSum ℂ (ExternalTensor ℂ E₀ F₀) (ExternalTensor ℂ E₁ F₁) x),
+          κF g x ((HermitianSum.toProd _).symm (sectionExternalProductCotangentSymbol χ q₁ q₂ a
+            (sectionSymbolAdjoint V₀ V₁ a) b (sectionSymbolAdjoint W₀ W₁ b) ((α g).symm x)
+              (ζ.comp (mfderiv 𝓘(ℝ, CoordinateSpace (n₁ + n₂)) 𝓘(ℝ, CoordinateSpace (n₁ + n₂)) (α g)
+                ((α g).symm x)))
+              (HermitianSum.toProd _ (κE g x w)))) =
+            (HermitianSum.toProd x).symm (sectionExternalProductCotangentSymbol χ q₁ q₂ a
+              (sectionSymbolAdjoint V₀ V₁ a) b (sectionSymbolAdjoint W₀ W₁ b) x ζ
+                (HermitianSum.toProd x w)))
+        {R : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace (n₁ + n₂));
+            ProjectiveTensor ℂ V₀ W₀ × ProjectiveTensor ℂ V₁ W₁,
+            HermitianSum ℂ (ExternalTensor ℂ E₀ F₀) (ExternalTensor ℂ E₁ F₁)⟯ →ₗ[ℂ]
+          Cₛ^∞⟮𝓘(ℝ, CoordinateSpace (n₁ + n₂));
+            ProjectiveTensor ℂ V₁ W₀ × ProjectiveTensor ℂ V₀ W₁,
+            HermitianSum ℂ (ExternalTensor ℂ E₁ F₀) (ExternalTensor ℂ E₀ F₁)⟯}
+        (hR : R ∈ sectionClassicalPseudodifferentialOperators m)
+        (hRe : IsSectionClassicalElliptic m R)
+        (hRG : ∀ (g : G) (u v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace (n₁ + n₂));
+            ProjectiveTensor ℂ V₀ W₀ × ProjectiveTensor ℂ V₁ W₁,
+            HermitianSum ℂ (ExternalTensor ℂ E₀ F₀) (ExternalTensor ℂ E₁ F₁)⟯),
+          (∀ y, v y = Φ g y (u (g⁻¹ • y))) → ∀ y, R v y = Ψ g y (R u (g⁻¹ • y)))
+        (hRA : ∀ x ζ, ζ ≠ 0 → sectionClassicalPrincipalSymbol m R x ζ =
+          (HermitianSum.toProd x).symm.toLinearMap ∘ₗ
+            sectionExternalProductCotangentSymbol χ q₁ q₂ a (sectionSymbolAdjoint V₀ V₁ a) b
+              (sectionSymbolAdjoint W₀ W₁ b) x ζ ∘ₗ (HermitianSum.toProd x).toLinearMap),
+      (∀ x ζ, ζ ≠ 0 →
+        ∀ v : HermitianSum ℂ (ExternalTensor ℂ E₀ F₀) (ExternalTensor ℂ E₁ F₁) x, v ≠ 0 →
+        0 < RCLike.re ⟪(HermitianSum.toProd x).symm (sectionUncutExternalProductCotangentSymbol a
+          (sectionSymbolAdjoint V₀ V₁ a) b (sectionSymbolAdjoint W₀ W₁ b) x ζ
+            (HermitianSum.toProd x v)), sectionClassicalPrincipalSymbol m P x ζ v⟫_ℂ) →
+      (LinearPMap.graphSndIntertwiningMap hTf).equivariantIndex hTF
+          (LinearPMap.continuous_graphSpaceRepresentation_apply hTf hcE
+            (Ψ.continuous_lpSectionRepresentation_apply 𝓘(ℝ, CoordinateSpace (n₁ + n₂)) hμG
+              ENNReal.ofNat_ne_top hcont))
+          (Ψ.continuous_lpSectionRepresentation_apply 𝓘(ℝ, CoordinateSpace (n₁ + n₂)) hμG
+            ENNReal.ofNat_ne_top hcont) =
+        sectionChartSobolevEquivariantIndex hμ he ψ t ρ hρ β hψ hρψ he' φ t' θ hθ β' hφ hθφ hm.le
+          Φ Ψ hμG hR hRe (fun g u ↦ ⟨σ g⁻¹ u, fun y ↦ by rw [hσΦ, inv_inv g]⟩) hRG hcE
+          (Ψ.continuous_lpSectionRepresentation_apply 𝓘(ℝ, CoordinateSpace (n₁ + n₂)) hμG
+            ENNReal.ofNat_ne_top hcont) := by
+  -- Synthesizing these once, outside the applications below, keeps their elaboration cheap.
+  have : MeasurableMul G := inferInstance
+  have hcF := Ψ.continuous_lpSectionRepresentation_apply 𝓘(ℝ, CoordinateSpace (n₁ + n₂)) hμG
+    (p := 2) ENNReal.ofNat_ne_top hcont
+  -- `δ` comes from the comparison of Haar averages of norm approximations with `T`, so it depends
+  -- on neither `P` nor the symbols nor `R`.
+  refine (exists_pos_sectionChartSobolevEquivariantIndex_eq_of_norm_sub_lt hμ he ψ t ρ hρ β hψ hρψ
+    he' φ t' θ hθ β' hφ hθφ hm.le Φ Ψ hμG hTcl hTf hTF hcE hcont hσs hσΦ).imp
+    fun δ hδ ↦ ⟨hδ.1, fun P hP hPT χ {_ _ _} hk hq₁ hq₂ hq₁pos hq₂pos {_ _} ha hb ha' hb' hE₀ hE₁
+      hF₀ hF₁ hAG hAχG {_} hR hRe hRG hRA hPA ↦ ?_⟩
+  -- The Haar average `Q` of `P` is an equivariant classical operator of order `m`.
+  refine
+    (exists_mem_sectionClassicalPseudodifferentialOperators_forall_apply_eq_integral_and_apply_eq
+      (haarProb G) hα hκF hκE σ hσ Φ Ψ hκFΨ hσΦ hP).elim fun Q hQ ↦ ?_
+  -- It is elliptic, with the equivariant index of `R`, since `P` is positive relative to `A`;
+  -- and it has the equivariant index of `T`, since `P` is close to `T`.
+  refine (exists_sectionChartSobolevEquivariantIndex_eq_of_re_inner_uncut_pos
+    (hμ := hμ) (he := he) (ψ := ψ) (t := t) (ρ := ρ) (hρ := hρ) (β := β) (hψ := hψ) (hρψ := hρψ)
+    (he' := he') (φ := φ) (t' := t') (θ := θ) (hθ := hθ) (β' := β') (hφ := hφ) (hθφ := hθφ)
+    hα hαG hκF hκE σ hσ hκFΨ hσΦ (fun g u ↦ ⟨σ g⁻¹ u, fun y ↦ by rw [hσΦ, inv_inv g]⟩) hcE hcF
+    χ hk hq₁ hq₂ hq₁pos hq₂pos hm ha hb ha' hb' hE₀ hE₁ hF₀ hF₁ hAG hAχG (haarProb G) hP hPA
+    hQ.1 (fun s x f ↦ (hQ.2.1 s x f).2) hQ.2.2 hR hRe hRG hRA).elim fun hQe hQR ↦ ?_
+  exact (hδ.2 P Q hP hPT hQ.1 hQe fun s x f ↦ (hQ.2.1 s x f).2).symm.trans hQR
 
 end Uncut
 

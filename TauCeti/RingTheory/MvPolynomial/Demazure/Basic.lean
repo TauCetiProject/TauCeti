@@ -200,6 +200,13 @@ theorem rename_demazure {τ : Type*} [DecidableEq τ] {e : σ → τ} (h : i ≠
   have key := congrArg (rename e) (X_sub_X_mul_demazure h f)
   simpa only [map_mul, map_sub, rename_X, rename_rename, ← he.swap_comp] using key
 
+/-- Divided differences commute with coefficient ring maps. -/
+@[simp]
+theorem demazure_map {S : Type*} [CommRing S] (φ : R →+* S) (h : i ≠ j) (f : MvPolynomial σ R) :
+    demazure S h (map φ f) = map φ (demazure R h f) := by
+  rw [demazure_eq_iff, ← map_rename, ← map_sub, ← X_sub_X_mul_demazure h f]
+  simp
+
 /-- **A divided difference on one block of variables.** If `i` and `j` are renamed along an
 injection `e`, and the variables of `q` are renamed along `g` away from `e i` and `e j`, the
 divided difference in `e i` and `e j` acts on `rename e p * rename g q` through `p` alone. -/

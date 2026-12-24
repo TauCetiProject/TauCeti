@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Copyright (c) 2023 Rémy Degenne, 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: Rémy Degenne, The Tau Ceti contributors
 -/
 module
 
@@ -9,29 +9,58 @@ public import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 public import Mathlib.Probability.Process.Stopping
 public import Mathlib.Probability.Process.Indistinguishable
 public import TauCeti.Topology.Order.Cadlag
+public import TauCeti.Topology.Order.WithTop
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
+import TauCeti.Order.WithBot
 
 /-!
 # Stopping times and stopped paths
 
 A stopping time remains a stopping time for a larger filtration. This transports stopping
-arguments and localizing sequences when augmenting a filtration. Finite suprema preserve
-the stopping-time property, as does gluing two stopping times along an event measurable in both
-stopping σ-algebras (`MeasureTheory.IsStoppingTime.piecewise`); in particular, restricting a
-stopping time to an event known at that time by setting it to `⊤` outside (`piecewise_top`) yields
-a stopping time. When the filtration is trivial at a time `i`, a stopping time is at most `i`
-either everywhere or nowhere (`MeasureTheory.IsStoppingTime.forall_le_or_forall_not_le_of_eq_bot`).
+arguments and localizing sequences when augmenting a filtration. Finite and countable suprema
+preserve the stopping-time property (`MeasureTheory.IsStoppingTime.iSup`, for any filtration), as
+does rounding up to the least point of a finite set of times
+(`MeasureTheory.IsStoppingTime.finset_min_filter_le`), as does gluing two stopping times along an
+event measurable in both stopping σ-algebras (`MeasureTheory.IsStoppingTime.piecewise`); in
+particular, restricting a stopping time to an event known at that time by setting it to `⊤` outside
+(`piecewise_top`) yields a stopping time. When the filtration is trivial at a time `i`, a stopping
+time is at most `i` either everywhere or nowhere
+(`MeasureTheory.IsStoppingTime.forall_le_or_forall_not_le_of_eq_bot`).
+When the time index has a countable cofinal family, the event that a stopping time is finite is
+known at that time (`MeasureTheory.IsStoppingTime.measurableSet_lt_top`); every event of
+`⨆ t, ℱ t` on which it is infinite is known at that time
+(`MeasureTheory.IsStoppingTime.measurableSet_of_disjoint_lt_top`). A variable known at a stopping
+time `τ` is known at time `t` on the event `{τ ≤ t}`
+(`MeasureTheory.IsStoppingTime.stronglyMeasurable_indicator_le`).
+For a right-continuous filtration on a first-countable conditionally complete linear order with a
+bottom element, countable infima of stopping times are stopping times
+(`MeasureTheory.IsStoppingTime.biInf'`, `MeasureTheory.IsStoppingTime.iInf'`). Unlike Mathlib's
+`MeasureTheory.IsStoppingTime.biInf`, this needs no density of the time set and no absence of a
+greatest element, so it covers `ℕ` and closed intervals: at a time `i` isolated from the right
+the event `{inf τ = i}` is `{inf τ < i}ᶜ ∩ ⋃ n, {τ n ≤ i}`.
 For a stopping time with values in `WithTop ℕ`, the events `{τ = t}` and
 `{τ ≤ t}` at a natural time `t` are known at time `t`
 (`MeasureTheory.IsStoppingTime.measurableSet_le_natCast`), and under a probability measure
 `P(τ > t) = 1 - P(τ ≤ t)`.
 
-Stopping preserves path continuity, right continuity at each time, and the càdlàg property globally
-(`IsCadlag.stoppedProcess`), including when the stopping time is infinite. These pathwise facts
-require no measurability or stopping-time hypothesis and let local-martingale, stochastic-integral,
-and optional-ray arguments retain the continuity, right continuity, or càdlàg regularity of stopped
-stages. On a time order with successors, the increment of the stopped process `u^τ` from `i` to
-`Order.succ i` is the increment of `u` on the event `{i < τ}`
+An integrable random variable known at a stopping time `τ` is unchanged on `{τ ≤ σ}` by conditioning
+on the past of a stopping time `σ`
+(`MeasureTheory.condExp_stopping_time_ae_eq_restrict_le_of_stronglyMeasurable`). Consequently
+conditioning a variable known at `τ` on the past of `σ` or on the past of `min σ τ` gives the same
+result (`MeasureTheory.condExp_min_stopping_time_ae_eq_of_stronglyMeasurable`). This second identity
+needs no integrability, since both of its sides vanish for a function which is not integrable. It
+reduces optional sampling of a martingale at two stopping times `σ`, `τ` with `τ` bounded to
+sampling at the ordered times `min σ τ ≤ τ`.
+
+Stopping preserves path continuity, right continuity at each time or globally
+(`IsRightContinuous.stoppedProcess`), monotonicity (`Monotone.stoppedProcess`), and the càdlàg
+property globally (`IsCadlag.stoppedProcess`), including when the stopping time is infinite.
+Before a deterministic time `j`, stopping at `min j τ` is stopping at `τ`
+(`MeasureTheory.stoppedProcess_min_eq_stoppedProcess`). These pathwise facts require no
+measurability or stopping-time hypothesis and let local-martingale, stochastic-integral, and
+optional-ray arguments retain the continuity, right continuity, or càdlàg regularity of stopped
+stages. On a time order with successors, the increment of the stopped
+process `u^τ` from `i` to `Order.succ i` is the increment of `u` on the event `{i < τ}`
 (`MeasureTheory.stoppedProcess_succ_sub_stoppedProcess`), and the increment of the started process
 `u - u^τ` is the increment of `u` on `{τ ≤ i}`
 (`MeasureTheory.sub_stoppedProcess_succ_sub_sub_stoppedProcess`).
@@ -54,6 +83,22 @@ bound `T : ℝ≥0` yields an integrable finite approximation
 the event that its partial sums up to time `j` are at most a `𝒢 j`-measurable threshold lies in
 `𝒢 j` (`TauCeti.MeasureTheory.measurableSet_sum_range_le`), so stopping before these partial sums
 first exceed the threshold is predictable.
+
+## Provenance
+
+The statements of `MeasureTheory.IsStoppingTime.iSup` and
+`MeasureTheory.IsStoppingTime.measurableSet_lt_top` follow brownian-motion
+(https://github.com/RemyDegenne/brownian-motion), commit
+`3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0: file
+`BrownianMotion/Auxiliary/IsStoppingTime.lean` by Rémy Degenne and Kexing Ying. The statements of
+`MeasureTheory.stoppedProcess_min_eq_stoppedProcess`, `Monotone.stoppedProcess`,
+`Monotone.stoppedProcess_indicator` and `IsRightContinuous.stoppedProcess` follow the same commit,
+file `BrownianMotion/Auxiliary/StoppedProcess.lean` by Rémy Degenne and Etienne Marion. No code was
+copied from there; the proofs are written from the mathematics.
+
+The proofs of the two conditional-expectation identities are those of Rémy Degenne in Mathlib's
+`Mathlib.Probability.Martingale.OptionalSampling`, where the random variable is the value at `τ` of
+a martingale indexed by a locally finite order.
 -/
 
 public section
@@ -73,6 +118,53 @@ theorem mono_filtration {ι Ω : Type*} [Preorder ι] {mΩ : MeasurableSpace Ω}
     (hτ : IsStoppingTime ℱ τ) (h : ℱ ≤ 𝒢) : IsStoppingTime 𝒢 τ :=
   fun t => h t _ (hτ.measurableSet_le t)
 
+/-- The supremum of a countable family of stopping times is a stopping time, for any filtration:
+`{⨆ n, τ n ≤ i}` is the countable intersection of the events `{τ n ≤ i}`. -/
+protected theorem iSup {ι Ω κ : Type*} [ConditionallyCompleteLinearOrderBot ι]
+    {mΩ : MeasurableSpace Ω} {ℱ : Filtration ι mΩ} [Countable κ] {τ : κ → Ω → WithTop ι}
+    (hτ : ∀ n, IsStoppingTime ℱ (τ n)) :
+    IsStoppingTime ℱ (fun ω ↦ ⨆ n, τ n ω) := by
+  intro i
+  simp_rw [iSup_le_iff, Set.ofPred_forall]
+  exact MeasurableSet.iInter fun n ↦ hτ n i
+
+/-- Rounding a stopping time up to a finite set `D` of times gives a stopping time: the least point
+of `D` at or above `τ`, equal to `⊤` if there is none, is a stopping time for any filtration on a
+linear order. -/
+theorem finset_min_filter_le {ι Ω : Type*} [LinearOrder ι] {mΩ : MeasurableSpace Ω}
+    {ℱ : Filtration ι mΩ} {τ : Ω → WithTop ι} (hτ : IsStoppingTime ℱ τ) (D : Finset ι) :
+    IsStoppingTime ℱ (fun ω ↦ ({x ∈ D | τ ω ≤ x} : Finset ι).min) := by
+  intro t
+  have heq : {ω | ({x ∈ D | τ ω ≤ x} : Finset ι).min ≤ (t : WithTop ι)} =
+      ⋃ x ∈ D, ⋃ _ : x ≤ t, {ω | τ ω ≤ x} := by
+    ext ω
+    simp only [Set.mem_ofPred_eq, Finset.min, Finset.inf_le_iff (WithTop.coe_lt_top t),
+      Finset.mem_filter, WithTop.coe_le_coe, Set.mem_iUnion, exists_prop]
+    tauto
+  rw [heq]
+  exact Finset.measurableSet_biUnion _ fun x _ ↦ MeasurableSet.iUnion fun hx ↦ ℱ.mono hx _ (hτ x)
+
+/-- The event `{τ < ⊤}` that a stopping time is finite is known at that stopping time, as soon as
+the time index has a countable cofinal family. -/
+protected theorem measurableSet_lt_top {ι Ω : Type*} [LinearOrder ι]
+    [(Filter.atTop : Filter ι).IsCountablyGenerated] {mΩ : MeasurableSpace Ω}
+    {ℱ : Filtration ι mΩ} {τ : Ω → WithTop ι} (hτ : IsStoppingTime ℱ τ) :
+    MeasurableSet[hτ.measurableSpace] {ω | τ ω < ⊤} := by
+  rw [← WithTop.iUnion_setOf_le_coe]
+  exact @MeasurableSet.iUnion_of_monotone _ hτ.measurableSpace _ _ _ _ _
+    (fun _ _ hst _ hω ↦ le_trans hω (WithTop.coe_le_coe.2 hst)) hτ.measurableSet_le'
+
+/-- If `ξ` is known at the stopping time `τ`, then `ξ 1_{τ ≤ t}` is known at time `t`. -/
+theorem stronglyMeasurable_indicator_le {ι Ω E : Type*} [LinearOrder ι] [TopologicalSpace E]
+    [Zero E] {mΩ : MeasurableSpace Ω} {ℱ : Filtration ι mΩ} {τ : Ω → WithTop ι} {ξ : Ω → E}
+    (hτ : IsStoppingTime ℱ τ) (hξ : StronglyMeasurable[hτ.measurableSpace] ξ) (t : ι) :
+    StronglyMeasurable[ℱ t] ({ω | τ ω ≤ t}.indicator ξ) := by
+  have hτt : MeasurableSet[hτ.measurableSpace] {ω | τ ω ≤ t} := hτ.measurableSet_le' t
+  refine (hξ.indicator hτt).stronglyMeasurable_of_measurableSpace_le_on hτt (fun A hA ↦ ?_)
+    fun ω hω ↦ Set.indicator_of_notMem hω ξ
+  have h := ((hτ.measurableSet _).1 hA).2 t
+  rwa [Set.inter_right_comm, Set.inter_self] at h
+
 /-- The stopping σ-algebra of the identically infinite stopping time is `⨆ t, ℱ t`. -/
 @[simp]
 theorem measurableSpace_top {ι Ω : Type*} [Preorder ι] {mΩ : MeasurableSpace Ω}
@@ -80,6 +172,17 @@ theorem measurableSpace_top {ι Ω : Type*} [Preorder ι] {mΩ : MeasurableSpace
     (isStoppingTime_top ℱ).measurableSpace = ⨆ t, ℱ t := by
   ext s
   simp [IsStoppingTime.measurableSet]
+
+/-- An event of `⨆ t, ℱ t` on which the stopping time `τ` is infinite is known at `τ`. -/
+theorem measurableSet_of_disjoint_lt_top {ι Ω : Type*} [Preorder ι] {mΩ : MeasurableSpace Ω}
+    {ℱ : Filtration ι mΩ} {τ : Ω → WithTop ι} (hτ : IsStoppingTime ℱ τ) {A : Set Ω}
+    (hA : MeasurableSet[⨆ t, ℱ t] A) (hd : Disjoint A {ω | τ ω < ⊤}) :
+    MeasurableSet[hτ.measurableSpace] A := by
+  refine (hτ.measurableSet A).2 ⟨hA, fun i ↦ ?_⟩
+  have h : A ∩ {ω | τ ω ≤ i} = ∅ :=
+    (hd.mono_right fun _ hω ↦ lt_of_le_of_lt hω (WithTop.coe_lt_top i)).inter_eq
+  rw [h]
+  exact @MeasurableSet.empty _ (ℱ i)
 
 /-- Gluing two stopping times along an event measurable in both stopping σ-algebras yields a
 stopping time, with no ordering assumption between the two times. -/
@@ -142,7 +245,107 @@ theorem forall_le_or_forall_not_le_of_eq_bot {ι Ω : Type*} [Preorder ι] {mΩ 
   · exact Or.inr (Set.eq_empty_iff_forall_notMem.1 h)
   · exact Or.inl (Set.eq_univ_iff_forall.1 h)
 
+section RightContinuous
+
+open Filter Set
+open scoped Topology
+
+variable {ι Ω κ : Type*} [ConditionallyCompleteLinearOrderBot ι] [TopologicalSpace ι]
+  [OrderTopology ι] [FirstCountableTopology ι] {mΩ : MeasurableSpace Ω} {ℱ : Filtration ι mΩ}
+  [ℱ.IsRightContinuous]
+
+/-- For a right-continuous filtration on a first-countable conditionally complete linear order
+with a bottom element, the infimum of countably many stopping times is a stopping time. Unlike
+Mathlib's `MeasureTheory.IsStoppingTime.biInf`, the time set need not be densely ordered nor
+without a greatest element, so this applies to `ℕ` and to closed intervals. -/
+protected theorem biInf' {τ : κ → Ω → WithTop ι} {s : Set κ} (hs : s.Countable)
+    (hτ : ∀ n ∈ s, IsStoppingTime ℱ (τ n)) :
+    IsStoppingTime ℱ (fun ω ↦ ⨅ n ∈ s, τ n ω) := by
+  have hlt (i : ι) : MeasurableSet[ℱ i] {ω | ⨅ n ∈ s, τ n ω < i} := by
+    refine MeasurableSet.of_compl ?_
+    rw [(_ : {ω | ⨅ n ∈ s, τ n ω < i}ᶜ = ⋂ n ∈ s, {ω | i ≤ τ n ω})]
+    · exact .biInter hs fun n hn ↦ (hτ n hn).measurableSet_ge i
+    · ext ω
+      simp
+  refine isStoppingTime_of_measurableSet_lt_of_isRightContinuous' hlt fun i hi ↦ ?_
+  -- At a time `i` isolated from the right, the infimum is at most `i` iff one of its terms is.
+  have heq : {ω | ⨅ n ∈ s, τ n ω = i} =
+      {ω | ⨅ n ∈ s, τ n ω < i}ᶜ ∩ ⋃ n ∈ s, {ω | τ n ω ≤ i} := by
+    ext ω
+    simp only [mem_ofPred_eq, mem_inter_iff, mem_compl_iff, mem_iUnion, exists_prop, not_lt,
+      ← WithTop.biInf_le_coe_iff_of_nhdsGT_eq_bot hi]
+    exact le_antisymm_iff.trans and_comm
+  rw [heq]
+  exact (hlt i).compl.inter (.biUnion hs fun n hn ↦ hτ n hn i)
+
+/-- For a right-continuous filtration on a first-countable conditionally complete linear order
+with a bottom element, the infimum of a countable family of stopping times is a stopping time.
+Unlike Mathlib's `MeasureTheory.IsStoppingTime.iInf`, the time set need not be densely ordered
+nor without a greatest element. -/
+protected theorem iInf' [Countable κ] {τ : κ → Ω → WithTop ι}
+    (hτ : ∀ n, IsStoppingTime ℱ (τ n)) : IsStoppingTime ℱ (fun ω ↦ ⨅ n, τ n ω) := by
+  simpa using IsStoppingTime.biInf' (s := univ) countable_univ fun n _ ↦ hτ n
+
+end RightContinuous
+
 end IsStoppingTime
+
+section ConditionalExpectation
+
+open Filter Set
+
+variable {Ω ι E : Type*} {m : MeasurableSpace Ω} {μ : Measure Ω}
+  [LinearOrder ι] [TopologicalSpace ι] [OrderTopology ι] [SecondCountableTopology ι]
+  [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+  {ℱ : Filtration ι m} {τ σ : Ω → WithTop ι} {f : Ω → E}
+
+/-- An integrable random variable which is known at the stopping time `τ` is also known at the
+stopping time `σ` on the event `{τ ≤ σ}`: there it agrees with its conditional expectation given
+the past of `σ`. -/
+theorem condExp_stopping_time_ae_eq_restrict_le_of_stronglyMeasurable (hτ : IsStoppingTime ℱ τ)
+    (hσ : IsStoppingTime ℱ σ) [SigmaFinite (μ.trim hσ.measurableSpace_le)]
+    (hf : StronglyMeasurable[hτ.measurableSpace] f) (hint : Integrable f μ) :
+    μ[f | hσ.measurableSpace] =ᵐ[μ.restrict {ω | τ ω ≤ σ ω}] f := by
+  have hA := hτ.measurableSet_le_stopping_time hσ
+  rw [ae_eq_restrict_iff_indicator_ae_eq (hτ.measurableSpace_le _ hA)]
+  refine (condExp_indicator hint (hτ.measurableSet_stopping_time_le hσ)).symm.trans ?_
+  refine (condExp_of_stronglyMeasurable hσ.measurableSpace_le ?_
+    (hint.indicator (hτ.measurableSpace_le _ hA))).eventuallyEq
+  refine StronglyMeasurable.stronglyMeasurable_of_measurableSpace_le_on hA
+    (fun t ht ↦ ?_) (hf.indicator hA) (fun ω hω ↦ indicator_of_notMem hω _)
+  rw [inter_comm, hτ.measurableSet_inter_le_iff hσ,
+    IsStoppingTime.measurableSet_min_iff hτ hσ] at ht
+  simpa only [inter_comm] using ht.2
+
+/-- For a random variable known at the stopping time `τ`, conditioning on the past of a stopping
+time `σ` is the same as conditioning on the past of `min σ τ`. -/
+theorem condExp_min_stopping_time_ae_eq_of_stronglyMeasurable (hσ : IsStoppingTime ℱ σ)
+    (hτ : IsStoppingTime ℱ τ) [SigmaFinite (μ.trim (hσ.min hτ).measurableSpace_le)]
+    (hf : StronglyMeasurable[hτ.measurableSpace] f) :
+    μ[f | (hσ.min hτ).measurableSpace] =ᵐ[μ] μ[f | hσ.measurableSpace] := by
+  by_cases hint : Integrable f μ
+  swap
+  · rw [condExp_of_not_integrable hint, condExp_of_not_integrable hint]
+  have hmin : (hσ.min hτ).measurableSpace = (hτ.min hσ).measurableSpace := by
+    rw [hσ.measurableSpace_min hτ, hτ.measurableSpace_min hσ, inf_comm]
+  have : SigmaFinite (μ.trim (hτ.min hσ).measurableSpace_le) := sigmaFiniteTrim_mono _ hmin.le
+  have : SigmaFinite (μ.trim hσ.measurableSpace_le) :=
+    sigmaFiniteTrim_mono _ (hσ.measurableSpace_min hτ ▸ inf_le_left)
+  have : SigmaFinite (μ.trim hτ.measurableSpace_le) :=
+    sigmaFiniteTrim_mono _ (hτ.measurableSpace_min hσ ▸ inf_le_left)
+  refine ae_of_ae_restrict_of_ae_restrict_compl {ω | σ ω ≤ τ ω}
+    (condExp_min_stopping_time_ae_eq_restrict_le hσ hτ) ?_
+  have hle : μ[f | (hσ.min hτ).measurableSpace] =ᵐ[μ.restrict {ω | τ ω ≤ σ ω}]
+      μ[f | hσ.measurableSpace] := by
+    rw [hmin]
+    refine (condExp_min_stopping_time_ae_eq_restrict_le hτ hσ).trans ?_
+    rw [condExp_of_stronglyMeasurable hτ.measurableSpace_le hf hint]
+    exact (condExp_stopping_time_ae_eq_restrict_le_of_stronglyMeasurable hτ hσ hf hint).symm
+  refine ae_mono (Measure.restrict_mono_set μ fun ω hω ↦ ?_) hle
+  simp only [mem_compl_iff, mem_ofPred_eq, not_le] at hω ⊢
+  exact hω.le
+
+end ConditionalExpectation
 
 end MeasureTheory
 
@@ -230,25 +433,6 @@ theorem stoppedProcess_mem {ι Ω E : Type*} [LinearOrder ι] [Nonempty ι]
   · rw [stoppedProcess_eq_of_ge (le_of_not_ge ht)]
     exact hX _ (by cases τ ω <;> simp)
 
-/-- Evaluate the stopped process restricted to the event that its random time is positive.
-No measurability or stopping-time assumption is needed. -/
-theorem stoppedProcess_indicator_pos_apply {ι Ω E : Type*} [LinearOrder ι] [OrderBot ι]
-    [Zero E] {X : ι → Ω → E} (τ : Ω → WithTop ι) (t : ι) (ω : Ω) :
-    stoppedProcess (fun t ↦ {ω | ⊥ < τ ω}.indicator (X t)) τ t ω =
-      if ⊥ < τ ω then X (min (t : WithTop ι) (τ ω)).untopA ω else 0 := by
-  rw [stoppedProcess_indicator_comm]
-  simp only [Set.indicator_apply, Set.mem_ofPred_eq, stoppedProcess]
-
-/-- Stopping the `{⊥ < τ}`-indicator restriction of a process agrees with stopping the process
-itself when `τ` is everywhere strictly positive. -/
-theorem stoppedProcess_indicator_pos {ι Ω E : Type*} [LinearOrder ι] [OrderBot ι]
-    [Zero E] (X : ι → Ω → E) {τ : Ω → WithTop ι} (hτ : ∀ ω, (⊥ : WithTop ι) < τ ω) :
-    stoppedProcess (fun t ↦ {ω | (⊥ : WithTop ι) < τ ω}.indicator (X t)) τ =
-      stoppedProcess X τ := by
-  ext t ω
-  simp only [stoppedProcess_indicator_comm']
-  exact Set.indicator_of_mem (hτ ω) _
-
 /-- Pointwise evaluation of a stopped process. -/
 theorem stoppedProcess_apply {ι Ω E : Type*} [LinearOrder ι] [Nonempty ι]
     (u : ι → Ω → E) (τ : Ω → WithTop ι) (i : ι) (ω : Ω) :
@@ -264,6 +448,43 @@ theorem stoppedProcess_congr {ι Ω E : Type*} [LinearOrder ι] [Nonempty ι]
   · rw [stoppedProcess_eq_of_le ht, stoppedProcess_eq_of_le ht, h t ht]
   · rw [stoppedProcess_eq_of_ge (le_of_not_ge ht), stoppedProcess_eq_of_ge (le_of_not_ge ht),
       h _ (by cases τ ω <;> simp)]
+
+/-- Before a deterministic time `j`, stopping at `min j τ` is the same as stopping at `τ`. -/
+theorem stoppedProcess_min_eq_stoppedProcess {ι Ω E : Type*} [LinearOrder ι] [Nonempty ι]
+    (X : ι → Ω → E) (τ : Ω → WithTop ι) {i j : ι} (hij : i ≤ j) :
+    stoppedProcess X (fun ω ↦ min (j : WithTop ι) (τ ω)) i = stoppedProcess X τ i := by
+  ext ω
+  simp only [stoppedProcess, ← min_assoc, min_eq_left (WithTop.coe_le_coe.mpr hij)]
+
+end MeasureTheory
+
+/-- Stopping preserves monotonicity of a path, without any measurability or stopping-time
+assumption on the random time. -/
+theorem Monotone.stoppedProcess {ι Ω E : Type*} [LinearOrder ι] [Nonempty ι] [Preorder E]
+    {X : ι → Ω → E} {τ : Ω → WithTop ι} {ω : Ω} (hX : Monotone (X · ω)) :
+    Monotone (MeasureTheory.stoppedProcess X τ · ω) := by
+  simp only [MeasureTheory.stoppedProcess_apply]
+  exact hX.comp (τ ω).monotone_untopA_min_coe
+
+/-- Stopping a process restricted to an event preserves monotonicity of a path whose values are
+ordered with `0`, as the restricted path is either the original one or identically `0`. -/
+theorem Monotone.stoppedProcess_indicator {ι Ω E : Type*} [LinearOrder ι] [Nonempty ι]
+    [Preorder E] [Zero E] {X : ι → Ω → E} {τ : Ω → WithTop ι} {ω : Ω}
+    (hX : Monotone (X · ω)) (s : Set Ω) :
+    Monotone (MeasureTheory.stoppedProcess (fun t ↦ s.indicator (X t)) τ · ω) := by
+  by_cases hω : ω ∈ s
+  · simpa [MeasureTheory.stoppedProcess_indicator_comm, hω] using hX.stoppedProcess (τ := τ)
+  · simp [MeasureTheory.stoppedProcess_indicator_comm, hω, monotone_const]
+
+/-- Stopping preserves right continuity of a path, without any measurability or stopping-time
+assumption on the random time. -/
+theorem IsRightContinuous.stoppedProcess {ι Ω E : Type*} [LinearOrder ι] [Nonempty ι]
+    [TopologicalSpace ι] [OrderTopology ι] [TopologicalSpace E]
+    {X : ι → Ω → E} {τ : Ω → WithTop ι} {ω : Ω} (hX : IsRightContinuous (X · ω)) :
+    IsRightContinuous (MeasureTheory.stoppedProcess X τ · ω) :=
+  fun t ↦ (hX t).stoppedProcess
+
+namespace MeasureTheory
 
 /-- At the initial time, stopping leaves any process unchanged. -/
 @[simp]

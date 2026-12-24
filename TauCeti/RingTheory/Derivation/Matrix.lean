@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Lie.Derivation.Basic
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.LinearAlgebra.Matrix.Trace
@@ -66,6 +67,8 @@ multiplication by `D' s` plus the commutator of the matrix of `s` with `Γ`.
 * `Derivation.matrixGauge`: the left gauge action `g * M * g⁻¹ - g.map D * g⁻¹` of `GL n A` on
   connection matrices `Matrix n n A`.
 * `Derivation.matrixGaugeStabilizer`: the stabilizer subgroup of `M` under `Derivation.matrixGauge`.
+* `Derivation.matrixLieDerivation`: a derivation applied entrywise, as a derivation of the Lie
+  algebra of square matrices.
 * `Derivation.iteratedConnectionMatrix`: the matrix whose columns are the images of the standard
   basis vectors under the `k`-th power of `D + Γ`.
 
@@ -83,6 +86,7 @@ multiplication by `D' s` plus the commutator of the matrix of `s` with `Γ`.
 * `Derivation.matrixGauge_one`, `Derivation.matrixGauge_mul`, `Derivation.matrixGauge_inv`,
   `Derivation.matrixGauge_eq_iff`, `Derivation.map_matrixGauge`: group action, frame dictionary,
   Sylvester differential equation characterization, and functoriality of `Derivation.matrixGauge`.
+* `Derivation.matrixGauge_smul_map`: the gauge action is compatible with a change of variables.
 * `Derivation.iterate_apply_single_one_eq_col`: the columns of `Derivation.iteratedConnectionMatrix`
   are the iterates of `D + Γ` on the standard basis vectors.
 * `Derivation.basis_repr_apply`: the coordinates of `D' x` in a basis, for a derivation `D'`
@@ -346,20 +350,30 @@ theorem matrixGauge_eq_iff {g : Matrix.GeneralLinearGroup n A} {M N : Matrix n n
     rw [matrixGauge_def, h, sub_mul]
     simp [Matrix.mul_assoc]
 
-/-- **Functoriality of `Derivation.matrixGauge`** along any ring homomorphism intertwining two
-derivations. -/
-theorem map_matrixGauge {R' B : Type*} [CommSemiring R'] [CommRing B] [Algebra R' B]
-    (D' : Derivation R' B B) {φ : A →+* B} (hφ : ∀ a, φ (D a) = D' (φ a))
+/-- **Change of variables in the gauge action.** Let `φ : A →+* B` satisfy the chain rule
+`D' (φ a) = v * φ (D a)` for a fixed `v`. Pulling the connection `D + M` back to `D' + v φ(M)`
+intertwines the gauge transformation by `g` with that by `φ(g)`. -/
+theorem matrixGauge_smul_map {R' B : Type*} [CommSemiring R'] [CommRing B] [Algebra R' B]
+    (D' : Derivation R' B B) {φ : A →+* B} {v : B} (hφ : ∀ a, D' (φ a) = v * φ (D a))
     (g : Matrix.GeneralLinearGroup n A) (M : Matrix n n A) :
-    (D.matrixGauge g M).map φ = D'.matrixGauge (g.map φ) (M.map φ) := by
-  have hmap : ((g : Matrix n n A).map D).map φ = ((g.map φ : Matrix.GeneralLinearGroup n B) :
-      Matrix n n B).map D' := by
+    D'.matrixGauge (g.map φ) (v • M.map φ) = v • (D.matrixGauge g M).map φ := by
+  have hmap : ((g.map φ : Matrix.GeneralLinearGroup n B) : Matrix n n B).map D' =
+      v • ((g : Matrix n n A).map D).map φ := by
     ext i j
     simp [hφ]
   have hinv : (↑g⁻¹ : Matrix n n A).map φ = (↑(g.map φ)⁻¹ : Matrix n n B) := by
     rw [← (Matrix.GeneralLinearGroup.map φ).map_inv, Matrix.GeneralLinearGroup.val_map_apply]
   rw [matrixGauge_def, matrixGauge_def, Matrix.map_sub _ (map_sub φ), Matrix.map_mul,
     Matrix.map_mul, Matrix.map_mul, hmap, hinv, Matrix.GeneralLinearGroup.val_map_apply]
+  simp [smul_sub]
+
+/-- **Functoriality of `Derivation.matrixGauge`** along any ring homomorphism intertwining two
+derivations. -/
+theorem map_matrixGauge {R' B : Type*} [CommSemiring R'] [CommRing B] [Algebra R' B]
+    (D' : Derivation R' B B) {φ : A →+* B} (hφ : ∀ a, φ (D a) = D' (φ a))
+    (g : Matrix.GeneralLinearGroup n A) (M : Matrix n n A) :
+    (D.matrixGauge g M).map φ = D'.matrixGauge (g.map φ) (M.map φ) := by
+  simpa using (D.matrixGauge_smul_map D' (v := 1) (fun a ↦ by rw [one_mul, hφ]) g M).symm
 
 /-- **Stabilizer subgroup** of a connection matrix `M` under `Derivation.matrixGauge`. -/
 def matrixGaugeStabilizer (M : Matrix n n A) : Subgroup (Matrix.GeneralLinearGroup n A) where
@@ -374,6 +388,31 @@ theorem mem_matrixGaugeStabilizer_iff {M : Matrix n n A} {g : Matrix.GeneralLine
   Iff.rfl
 
 end Gauge
+
+section LieDerivation
+
+attribute [local instance 100] LieRing.ofAssociativeRing
+
+variable {R A : Type*} [CommRing R] [CommRing A] [Algebra R A] (D : Derivation R A A)
+  {n : Type*} [Fintype n] [DecidableEq n]
+
+variable (n) in
+/-- A derivation `D` of a commutative algebra `A`, applied entrywise, as a derivation of the Lie
+algebra of `n × n` matrices over `A`. -/
+def matrixLieDerivation : LieDerivation R (Matrix n n A) (Matrix n n A) where
+  toLinearMap := (D : A →ₗ[R] A).mapMatrix
+  leibniz' M N := by
+    simp only [Ring.lie_def, LinearMap.mapMatrix_apply, Derivation.coeFn_coe]
+    rw [Matrix.map_sub _ (map_sub D), D.map_matrix_mul, D.map_matrix_mul]
+    abel
+
+/-- `D.matrixLieDerivation n` applies `D` to every entry. -/
+@[simp]
+theorem matrixLieDerivation_apply (M : Matrix n n A) :
+    D.matrixLieDerivation n M = M.map D :=
+  (rfl)
+
+end LieDerivation
 
 section Basis
 

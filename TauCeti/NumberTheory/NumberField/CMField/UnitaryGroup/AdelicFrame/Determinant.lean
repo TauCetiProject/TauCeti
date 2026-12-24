@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Basic
 import TauCeti.LinearAlgebra.Matrix.Congruence
+import TauCeti.NumberTheory.NumberField.Global.Adeles.Haar.Prod
 import TauCeti.NumberTheory.NumberField.Global.Ideles.CM
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.CM
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Galois.Invariance
@@ -21,7 +22,8 @@ The determinant of the frame is the idele `d = (det x_∞, det x_f)`, and it has
 
 ## Main results
 
-* `TauCeti.FramedHermitianSpace.ideleNorm_det_frame`: `|det x|_𝔸 = 1`.
+* `TauCeti.FramedHermitianSpace.ideleNorm_det_frame`,
+  `TauCeti.FramedHermitianSpace.ideleNorm_det_adelicFrame`: `|det x|_𝔸 = 1`.
 
 ## References
 
@@ -96,5 +98,11 @@ theorem ideleNorm_det_frame :
   refine Units.ext ?_
   have h' : (ideleNorm d : ℝ≥0) ^ 2 = 1 := by rw [sq, ← Units.val_mul, h, Units.val_one]
   exact (pow_eq_one_iff_of_nonneg zero_le two_ne_zero).mp h'
+
+/-- The determinant of the frame, as one matrix in `GL_n(𝔸)`, has idele norm `1`. -/
+@[simp]
+theorem ideleNorm_det_adelicFrame : ideleNorm (GeneralLinearGroup.det V.adelicFrame) = 1 := by
+  rw [adelicFrame_def, GeneralLinearGroup.det_prodEquivGL_symm_adeleRing]
+  exact V.ideleNorm_det_frame
 
 end TauCeti.FramedHermitianSpace

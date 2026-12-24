@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Fourier.Periodization
-public import TauCeti.Analysis.Fourier.WindowMethod
+public import TauCeti.Analysis.Fourier.WindowMethod.Adjoint
 public import TauCeti.Analysis.Spline.BSpline.Centered
 import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
@@ -53,6 +53,7 @@ that `s(x)` is a sum of at most `2m + 1` terms.
 * `TauCeti.fourierCoeffOn_periodize_bsplineWindow_ne_zero`: they do not vanish for `|k| < n'`.
 * `TauCeti.tsum_norm_fourierCoeffOn_periodize_bsplineWindow_div_le`: the bound of the aliasing
   ratios `∑_{r ≠ 0} ‖c_{k + rn'}‖ / ‖cₖ‖` for `|k| < n'`.
+* `TauCeti.norm_sub_nfftAdjointApprox_bsplineWindow_le` gives the adjoint error bound on a band.
 * `TauCeti.norm_sub_nfftApprox_bsplineWindow_le`: the error bound of the window method.
 * `TauCeti.card_filter_periodize_bsplineWindow_ne_zero_le`: locality of the window.
 
@@ -291,6 +292,48 @@ theorem norm_sub_nfftApprox_bsplineWindow_le {n n' m : ℕ} (hn : n < n') (hm : 
     (hk.trans_lt (by omega))).trans ?_
   gcongr
   exact div_nonneg (abs_nonneg _) (by linarith)
+
+section
+
+variable {ι : Type*} [Fintype ι]
+
+/-- **Error of the adjoint window method with the B-spline window, at one frequency.** For `m ≥ 1`
+and `|k| < n'`, the adjoint window method with the periodized B-spline window differs from
+`∑ⱼ fⱼ e^{ikxⱼ}` by at most `4 (|k| / (n' - |k|))^{2m} ∑ⱼ ‖fⱼ‖`. -/
+theorem norm_sub_nfftAdjointApprox_bsplineWindow_le_of_abs_lt {n' m : ℕ} (hm : 1 ≤ m) {k : ℤ}
+    (hk : |k| < n') (x : ι → ℝ) (f : ι → ℂ) :
+    ‖(∑ j, f j * cexp (k * x j * I)) -
+        nfftAdjointApprox n' (periodize (2 * π) fun y ↦ (bsplineWindow n' m y : ℂ)) x f k‖ ≤
+      4 * (|(k : ℝ)| / (n' - |(k : ℝ)|)) ^ (2 * m) * ∑ j, ‖f j‖ := by
+  have hn' : 0 < n' := by exact_mod_cast (abs_nonneg k).trans_lt hk
+  refine (norm_sub_nfftAdjointApprox_le hn'
+    (continuous_periodize_bsplineWindow hn'.ne' hm).continuousOn (periodic_periodize _ _)
+    (summable_norm_fourierCoeffOn_periodize_bsplineWindow hn'.ne' hm)
+    (fourierCoeffOn_periodize_bsplineWindow_ne_zero hm hk) x f).trans ?_
+  gcongr
+  exact tsum_norm_fourierCoeffOn_periodize_bsplineWindow_div_le hm hk
+
+/-- **Error of the adjoint window method with the B-spline window.** For `n < n'`, `m ≥ 1` and `k`
+in the band `-n ≤ k < n`, the adjoint window method with the periodized B-spline window
+`φ(x) = M_{2m}(n' x / (2π))` differs from `∑ⱼ fⱼ e^{ikxⱼ}` by at most
+`4 (n / (n' - n))^{2m} ∑ⱼ ‖fⱼ‖`. -/
+theorem norm_sub_nfftAdjointApprox_bsplineWindow_le {n n' m : ℕ} (hn : n < n') (hm : 1 ≤ m)
+    {k : ℤ} (hk : k ∈ band n) (x : ι → ℝ) (f : ι → ℂ) :
+    ‖(∑ j, f j * cexp (k * x j * I)) -
+        nfftAdjointApprox n' (periodize (2 * π) fun y ↦ (bsplineWindow n' m y : ℂ)) x f k‖ ≤
+      4 * ((n : ℝ) / (n' - n)) ^ (2 * m) * ∑ j, ‖f j‖ := by
+  have hkn : |k| ≤ n := by
+    rw [mem_band] at hk
+    rw [abs_le]
+    omega
+  have hkn' : |(k : ℝ)| ≤ n := by exact_mod_cast hkn
+  have hnn : (0 : ℝ) < n' - n := sub_pos.2 (by exact_mod_cast hn)
+  refine (norm_sub_nfftAdjointApprox_bsplineWindow_le_of_abs_lt hm
+    (hkn.trans_lt (by omega)) x f).trans ?_
+  gcongr
+  exact div_nonneg (abs_nonneg _) (by linarith)
+
+end
 
 /-- **Locality of the B-spline window.** For every `x`, at most `2m + 1` of the `n'` grid
 translates `Φ(x - 2πl/n')`, `l < n'`, of the periodized B-spline window are nonzero. -/

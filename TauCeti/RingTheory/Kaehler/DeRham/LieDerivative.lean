@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.ExteriorPower.Pairing
 public import TauCeti.Algebra.Lie.Derivation.Basic
 public import TauCeti.RingTheory.Kaehler.DeRham.Basic
+public import TauCeti.RingTheory.Kaehler.DualDerivation
 public import TauCeti.RingTheory.Kaehler.LieDeriv
 import TauCeti.LinearAlgebra.CliffordAlgebra.Contraction
 import TauCeti.LinearAlgebra.ExteriorAlgebra.AlgebraMapInv
@@ -66,6 +67,8 @@ Whenever `δ` satisfies the Kähler lift condition `∀ r : R, D R S (δ (algebr
   `δ₁.deRhamLieDeriv` and `δ₂.deRhamLieDeriv`.
 * `Derivation.commute_deRhamLieDeriv_of_lie_eq_zero`: commuting derivations of `S` lift to
   commuting Lie derivatives on `ExteriorAlgebra S Ω[S⁄R]`.
+* `Derivation.deRhamLieDeriv_pPow`: in exponential characteristic `p`, the Lie derivative along
+  `δ.pPow p` is the `p`-th power of the Lie derivative along `δ`.
 * `Derivation.evalForm D E`: the `S`-linear form on `ExteriorAlgebra S Ω[S⁄R]` evaluating a
   `2`-form on two `R`-derivations `D` and `E`.
 * `Derivation.evalForm_ι_mul_ι` and `Derivation.pairingDual_ιMulti_two_eq_evalForm`: the value
@@ -73,6 +76,8 @@ Whenever `δ` satisfies the Kähler lift condition `∀ r : R, D R S (δ (algebr
   forms induced by `D` and `E` as the restriction of `D.evalForm E` to `2`-forms.
 * `Derivation.evalForm_extDeriv_ι`: the exterior derivative of a `1`-form `ω` takes the value
   `D (ω E) - E (ω D) - ω ⁅D, E⁆` on two `R`-derivations `D` and `E`.
+* `Module.Basis.dualDerivation_repr_comm`: the coefficients of a closed `1`-form `∑ ωᵢ dsᵢ` satisfy
+  `∂ᵢ ωⱼ = ∂ⱼ ωᵢ`.
 * `Derivation.algebraMap_smul_deRhamLieDeriv`: scaling a derivation by `algebraMap R S r` scales
   its de Rham Lie derivative on `ExteriorAlgebra S Ω[S⁄R]` by `r : R`.
 
@@ -92,6 +97,8 @@ is obtained from `ExteriorAlgebra.liftTwistedDerivation` with untwisted endomorp
 
 * N. Bourbaki, *Algebra*, Chapter III, §10.
 * I. M. Anderson, *The Variational Bicomplex*, Chapter 1.
+* N. M. Katz, *Algebraic solutions of differential equations (`p`-curvature and the Hodge
+  filtration)*, Invent. Math. **18** (1972), 1--118, (3.4.2.3).
 -/
 
 public section
@@ -407,6 +414,29 @@ theorem deRhamLieDeriv_commutator {δ₁ δ₂ : Derivation k S S}
   · simp [hbr, Derivation.commutator_apply]
   · simp [hbr]
 
+/-- **The `p`-th power identity `(L_δ)^p = L_{δ^p}`.** In exponential characteristic `p`, the
+Lie derivative on `ExteriorAlgebra S Ω[S⁄R]` along the `p`-th power `δ.pPow p` of `δ` is the
+`p`-th power of the Lie derivative along `δ` (Katz, (3.4.2.3)). Here `δ` need not vanish on `R`,
+so this also covers the relative Lie derivative of a compatible pair of derivations. -/
+theorem deRhamLieDeriv_pPow (p : ℕ) [ExpChar S p] (δ : Derivation k S S)
+    (hδ : ∀ r : R, KaehlerDifferential.D R S (δ (algebraMap R S r)) = 0) :
+    (δ.pPow p).deRhamLieDeriv (D_pPow_algebraMap_eq_zero p hδ) = δ.deRhamLieDeriv hδ ^ p := by
+  symm
+  refine deRhamLieDeriv_unique _ _ ?_ (fun s ↦ ?_) (fun s ↦ ?_)
+  · rcases expChar_is_prime_or_one S p with hp | rfl
+    · have : CharP S p := (expChar_prime_iff S hp).mp ‹ExpChar S p›
+      have : Fact p.Prime := ⟨hp⟩
+      exact TauCeti.derivationLieAlgebra.pow_mem_of_nsmul_eq_zero
+        ⟨_, δ.deRhamLieDeriv_mem_derivationLieAlgebra hδ⟩
+        (Module.nsmul_eq_zero_of_natCast_eq_zero (CharP.cast_eq_zero S p))
+    · rw [pow_one]
+      exact δ.deRhamLieDeriv_mem_derivationLieAlgebra hδ
+  · rw [pow_apply_eq_iterate, pPow_apply]
+    exact (Function.Semiconj.iterate_right
+      (fun s ↦ (δ.deRhamLieDeriv_algebraMap hδ s).symm) p s).symm
+  · rw [pow_apply_eq_iterate, pow_apply_eq_iterate]
+    exact Function.Semiconj.iterate_right (δ.extDeriv_deRhamLieDeriv hδ) p _
+
 /-- **Commuting derivations lift to commuting Lie derivatives** on the algebraic de Rham complex. -/
 theorem commute_deRhamLieDeriv_of_lie_eq_zero {δ₁ δ₂ : Derivation k S S}
     (h₁ : ∀ r : R, KaehlerDifferential.D R S (δ₁ (algebraMap R S r)) = 0)
@@ -472,6 +502,17 @@ theorem evalForm_extDeriv_ι (D E : Derivation R S S) (ω : Ω[S⁄R]) :
   | add ω ω' ih ih' =>
     simp only [map_add, ih, ih']
     ring
+
+/-- **Cross-derivatives of a closed `1`-form.** If `b` is the basis `ds_i` of exact differentials
+and the `1`-form `ω = ∑ ω_i ds_i` is closed, then `∂_i ω_j = ∂_j ω_i`. -/
+theorem _root_.Module.Basis.dualDerivation_repr_comm {ι : Type*} {b : Module.Basis ι S Ω[S⁄R]}
+    {s : ι → S} (hs : ∀ i, KaehlerDifferential.D R S (s i) = b i) {ω : Ω[S⁄R]}
+    (hω : extDeriv R S (ExteriorAlgebra.ι S ω) = 0) (i j : ι) :
+    b.dualDerivation i (b.repr ω j) = b.dualDerivation j (b.repr ω i) := by
+  have h := (b.dualDerivation i).evalForm_extDeriv_ι (b.dualDerivation j) ω
+  simp only [hω, map_zero, b.lie_dualDerivation_eq_zero hs, liftKaehlerDifferential_zero,
+    LinearMap.zero_apply, sub_zero, b.liftKaehlerDifferential_dualDerivation, b.coord_apply] at h
+  exact sub_eq_zero.mp h.symm
 
 /-- **Cartan commutator.** The commutator of the Lie derivative along `δ` and contraction
 along `ε` is contraction along the commutator `⁅δ, ε⁆`. -/

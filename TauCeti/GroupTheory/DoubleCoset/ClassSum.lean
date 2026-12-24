@@ -10,6 +10,8 @@ public import Mathlib.Algebra.Order.Module.Defs
 public import Mathlib.Topology.Algebra.OpenSubgroup
 public import TauCeti.GroupTheory.DoubleCoset.Mass
 public import TauCeti.RepresentationTheory.Induction.Mackey.Subgroup
+import Mathlib.Data.Rat.BigOperators
+import Mathlib.Tactic.Group
 import TauCeti.Algebra.Module.Rat
 import TauCeti.GroupTheory.DoubleCoset.Finite
 public import TauCeti.Topology.Algebra.Group.LocallyConstant
@@ -40,6 +42,11 @@ index; this is the index formula `TauCeti.orbitSum_comp_map_of_le` transported a
 many classes, a nonnegative function positive at a point with finite stabiliser has positive class
 sum and class integral.
 
+**Additive maps** (`TauCeti.map_doubleCosetClassSum`,
+`TauCeti.map_doubleCosetClassSum_of_injective`): an additive map of the values commutes with class
+sums over finitely many classes, and an injective one with all class sums, since it preserves the
+support of the summand.
+
 **Integrality** (`AddSubmonoid.nsmul_doubleCosetClassSum_mem`): the stabiliser orders `#Γ_g` are
 the only denominators, so if `A` is a common multiple of all of them, then `A • S_{Γ,K}(f)` is a
 sum of natural multiples of values of `f` and lies in every additive submonoid containing those
@@ -51,6 +58,12 @@ type `X` and `ι : H →* G` embeds `H` onto `MulAction.stabilizer G e`, then th
 `orbitMass (K.comap ι) (H ⧸ Γ.comap ι)` of the preimage subgroups in `H` (with
 `TauCeti.doubleCosetClassSum_ncard_orbit_inter_stabilizer` for `H = stabilizer G e`), requiring
 only finiteness of the double cosets in `H` and of the Mackey subgroups at `ι h`.
+
+**Counting transporters** (`TauCeti.finsum_inv_natCard_mackeySubgroup_mul_natCard_eq_relIndex`): if
+`L ≤ K` and `Γ_x` is finite, then the numbers of `γ ∈ Γ` with `x⁻¹ γ y ∈ K`, summed over
+representatives `y` of `Γ \ G / L` with weights `1 / #(Γ ∩ y L y⁻¹)`, give `[K : L]`.
+`TauCeti.sum_inv_natCard_mackeySubgroup_mul_ncard_eq_relIndex` is the version for an injective
+homomorphism into `G`.
 
 For a topological group, the pair `(Γ, K)` has **finite type**
 (`TauCeti.HasFiniteType Γ K`) if `K` is compact and open, `Γ \ G / K` is finite and every `Γ_g`
@@ -93,6 +106,9 @@ class sums without topology or finiteness of `Γ \ G / K`.
 `src/Lib/Adelic/Hecke/ClassSums.lean` of leanprover-community/riemann-hypothesis at bc0e48a9c6
 (Apache 2.0; it descends from https://github.com/lsernau/grh-lean), used there for
 `New.Rows.weylGauge_classSum_le_one` in `src/Lib/Adelic/AutomorphicForms/PAdicGauge.lean`.
+The counts of transporters are adapted from
+`New.Space.sum_inv_card_classAut_mul_card_eq_relIndex` in
+`src/Lib/GaloisRep/BaseChange/TwistedTraceIdentity.lean` of the same repository and commit.
 -/
 
 public section
@@ -237,6 +253,14 @@ theorem map_doubleCosetClassSum [Finite (DoubleCoset.Quotient (Γ : Set G) K)] (
     (f : G → W) : φ (doubleCosetClassSum Γ K f) = doubleCosetClassSum Γ K (φ ∘ f) := by
   simp only [doubleCosetClassSum_def, φ.map_finsum (Set.toFinite _), map_rat_smul,
     Function.comp_apply]
+
+/-- Injective additive maps of the values commute with class sums, with no finiteness hypothesis on
+the classes: `φ` sends the summand to a function with the same support (Mathlib's
+`AddMonoidHom.map_finsum_of_injective`). -/
+theorem map_doubleCosetClassSum_of_injective (φ : W →+ W') (hφ : Function.Injective φ)
+    (f : G → W) : φ (doubleCosetClassSum Γ K f) = doubleCosetClassSum Γ K (φ ∘ f) := by
+  simp only [doubleCosetClassSum_def, Function.comp_apply, ← map_rat_smul φ]
+  exact φ.map_finsum_of_injective hφ _
 
 /-- **Integrality of class sums.** If `A` is a common multiple of the orders of all stabilisers
 `Γ ∩ g K g⁻¹` and every value of `f` lies in an additive submonoid `S`, then `A` times the class
@@ -517,6 +541,124 @@ theorem doubleCosetClassSum_ncard_orbit_inter_stabilizer {X : Type*} [MulAction 
 
 end OrbitClassSum
 
+/-! ### Weighted counts of transporters -/
+
+section Transporter
+
+/-- If `L ≤ K`, the stabilizer `Γ ∩ x K x⁻¹` is finite and `x K` meets finitely many double cosets
+`Γ g L`, then `L` has finite index in `K`. -/
+private theorem isFiniteRelIndex_of_finite_setOf_mk {Γ L K : Subgroup G} (hLK : L ≤ K) (x : G)
+    [Finite (mackeySubgroup x K Γ)]
+    (h : {q : DoubleCoset.Quotient (Γ : Set G) L |
+      ∃ k ∈ K, DoubleCoset.mk Γ L (x * k) = q}.Finite) : L.IsFiniteRelIndex K := by
+  have := h.to_subtype
+  choose r hr hrq using fun q : {q : DoubleCoset.Quotient (Γ : Set G) L |
+    ∃ k ∈ K, DoubleCoset.mk Γ L (x * k) = q} ↦ q.property
+  -- The cosets in `K / L` over one double coset form an orbit of the stabilizer.
+  have hsurj : Function.Surjective fun p : {q : DoubleCoset.Quotient (Γ : Set G) L |
+      ∃ k ∈ K, DoubleCoset.mk Γ L (x * k) = q} × mackeySubgroup x K Γ ↦
+      (QuotientGroup.mk ⟨x⁻¹ * p.2 * x * r p.1,
+        mul_mem (mem_mackeySubgroup_iff.1 p.2.property).2 (hr p.1)⟩ : K ⧸ L.subgroupOf K) := by
+    refine fun c ↦ QuotientGroup.induction_on c fun k ↦ ?_
+    let q : {q : DoubleCoset.Quotient (Γ : Set G) L |
+      ∃ k ∈ K, DoubleCoset.mk Γ L (x * k) = q} := ⟨_, k, k.property, rfl⟩
+    obtain ⟨γ, hγ, l, hl, h_eq⟩ := DoubleCoset.eq.1 (hrq q)
+    have hγx : x⁻¹ * γ * x = k * l⁻¹ * (r q)⁻¹ := by
+      rw [eq_mul_inv_iff_mul_eq, eq_mul_inv_iff_mul_eq, ← inv_mul_cancel_left x (k : G), h_eq]
+      group
+    refine ⟨(q, ⟨γ, mem_mackeySubgroup_iff.2 ⟨hγ, ?_⟩⟩), QuotientGroup.eq.2 ?_⟩
+    · rw [hγx]
+      exact mul_mem (mul_mem k.property (inv_mem (hLK hl))) (inv_mem (hr q))
+    · simpa [Subgroup.mem_subgroupOf, hγx] using hl
+  have := Finite.of_surjective _ hsurj
+  exact ⟨Subgroup.index_ne_zero_of_finite⟩
+
+/-- **A weighted count of transporters.** Let `L ≤ K`, and let the stabilizer `Γ ∩ x K x⁻¹` be
+finite. The sum over representatives `y` of `Γ \ G / L` of the number of `γ ∈ Γ` with
+`x⁻¹ * γ * y ∈ K`, with weights `1 / #(Γ ∩ y L y⁻¹)`, is `[K : L]`. If this index is infinite, the
+sum has infinite support and both sides are `0`. -/
+theorem finsum_inv_natCard_mackeySubgroup_mul_natCard_eq_relIndex {Γ L K : Subgroup G}
+    (hLK : L ≤ K) (x : G) [Finite (mackeySubgroup x K Γ)] :
+    ∑ᶠ q : DoubleCoset.Quotient (Γ : Set G) L, (Nat.card (mackeySubgroup q.out L Γ) : ℚ)⁻¹ *
+      (Nat.card {γ : Γ // x⁻¹ * γ * q.out ∈ K} : ℚ) = L.relIndex K := by
+  classical
+  by_cases hfin : L.IsFiniteRelIndex K
+  · -- The sum is a class sum of level `L`, which is `[K : L]` times the class sum of level `K`. To
+    -- the latter only the class of `x` contributes, with value `1`.
+    let f (y : G) : ℚ := if DoubleCoset.mk Γ K y = DoubleCoset.mk Γ K x then
+      (Nat.card (mackeySubgroup y K Γ) : ℚ) else 0
+    have hf (y : G) : (Nat.card {γ : Γ // x⁻¹ * γ * y ∈ K} : ℚ) = f y := by
+      rw [natCard_inv_mul_mul_mem_eq_ite]
+      by_cases h : DoubleCoset.mk Γ K x = DoubleCoset.mk Γ K y
+      · obtain ⟨i⟩ := nonempty_mulEquiv_mackeySubgroup_of_mk_eq h
+        simp only [f, ite_eq_left h, ite_eq_left h.symm, Nat.card_congr i.toEquiv]
+      · simp only [f, ite_eq_right h, ite_eq_right (Ne.symm h), Nat.cast_zero]
+    have hf_mk {y z : G} (h : DoubleCoset.mk Γ K y = DoubleCoset.mk Γ K z) : f y = f z := by
+      obtain ⟨i⟩ := nonempty_mulEquiv_mackeySubgroup_of_mk_eq h
+      simp only [f, h, Nat.card_congr i.toEquiv]
+    have hl (γ : G) (hγ : γ ∈ Γ) (g : G) : f (γ * g) = f g :=
+      (hf_mk (DoubleCoset.eq.2 ⟨γ, hγ, 1, K.one_mem, by rw [mul_one]⟩)).symm
+    have hr (k : G) (hk : k ∈ K) (g : G) : f (g * k) = f g :=
+      (hf_mk (DoubleCoset.eq.2 ⟨1, Γ.one_mem, k, hk, by rw [one_mul]⟩)).symm
+    have h := doubleCosetClassSum_eq_relIndex_smul_of_le hl hr hLK
+    rw [doubleCosetClassSum_ite_natCard_mackeySubgroup Γ K x, doubleCosetClassSum_def,
+      nsmul_eq_mul, mul_one] at h
+    simpa only [hf, smul_eq_mul] using h
+  · rw [Subgroup.isFiniteRelIndex_iff_relIndex_ne_zero, not_not] at hfin
+    rw [hfin, Nat.cast_zero]
+    refine finsum_of_infinite_support fun hsupp ↦ ?_
+    -- Every double coset which meets `x K` is in the support.
+    refine (isFiniteRelIndex_of_finite_setOf_mk hLK x
+      (hsupp.subset ?_)).relIndex_ne_zero hfin
+    rintro q ⟨k, hk, hq⟩
+    obtain ⟨γ, hγ, l, hl, h_eq⟩ := DoubleCoset.eq.1 (hq.trans (DoubleCoset.out_eq' q).symm)
+    have hK : DoubleCoset.mk Γ K x = DoubleCoset.mk Γ K q.out :=
+      DoubleCoset.eq.2 ⟨γ, hγ, k * l, mul_mem hk (hLK hl), by rw [h_eq]; group⟩
+    obtain ⟨i⟩ := nonempty_mulEquiv_mackeySubgroup_of_mk_eq hK
+    have := Finite.of_equiv _ i.toEquiv
+    have := Finite.of_injective _
+      (Subgroup.inclusion_injective (mackeySubgroup_mono_left (s := q.out) (K := Γ) hLK))
+    rw [Function.mem_support, natCard_inv_mul_mul_mem_eq_ite, ite_eq_left hK]
+    exact mul_ne_zero (inv_ne_zero (Nat.cast_ne_zero.2 Nat.card_pos.ne'))
+      (Nat.cast_ne_zero.2 Nat.card_pos.ne')
+
+variable {Γ : Type*} [Group Γ] {e : Γ →* G}
+
+/-- For injective `e`, the `γ` with `x⁻¹ * e γ * y ∈ K` correspond to the elements of the image of
+`e` with this property. -/
+private noncomputable def transporterEquiv (he : Function.Injective e) (K : Subgroup G) (x y : G) :
+    {γ : Γ // x⁻¹ * e γ * y ∈ K} ≃ {γ : e.range // x⁻¹ * γ * y ∈ K} :=
+  (MonoidHom.ofInjective he).toEquiv.subtypeEquiv fun γ ↦ by simp [MonoidHom.ofInjective_apply]
+
+/-- If the stabilizer `e(Γ) ∩ x K x⁻¹` is finite and `e` is injective, there are finitely many `γ`
+with `x⁻¹ * e γ * y ∈ K`. -/
+theorem finite_setOf_inv_mul_apply_mul_mem (he : Function.Injective e) (K : Subgroup G) (x y : G)
+    [Finite (mackeySubgroup x K e.range)] : {γ : Γ | x⁻¹ * e γ * y ∈ K}.Finite := by
+  have := finite_inv_mul_mul_mem (s := x) (H := K) (K := e.range) y
+  exact Set.finite_coe_iff.1 (Finite.of_equiv _ (transporterEquiv he K x y).symm)
+
+/-- **A weighted count of transporters** for an injective homomorphism `e : Γ →* G`, with values in
+a field of characteristic zero: over representatives `y` of `e(Γ) \ G / L`, the sum of the numbers
+of `γ` with `x⁻¹ * e γ * y ∈ K`, with weights `1 / #(e(Γ) ∩ y L y⁻¹)`, is `[K : L]`. -/
+theorem sum_inv_natCard_mackeySubgroup_mul_ncard_eq_relIndex {A : Type*} [Field A] [CharZero A]
+    (he : Function.Injective e) {L K : Subgroup G} (hLK : L ≤ K)
+    [Fintype (DoubleCoset.Quotient (e.range : Set G) L)] (x : G)
+    [Finite (mackeySubgroup x K e.range)] :
+    ∑ q : DoubleCoset.Quotient (e.range : Set G) L,
+      (Nat.card (mackeySubgroup q.out L e.range) : A)⁻¹ *
+        ({γ : Γ | x⁻¹ * e γ * q.out ∈ K}.ncard : A) = L.relIndex K := by
+  have h := finsum_inv_natCard_mackeySubgroup_mul_natCard_eq_relIndex (Γ := e.range) hLK x
+  rw [finsum_eq_sum_of_fintype] at h
+  have h' := congrArg (Rat.cast : ℚ → A) h
+  push_cast at h'
+  rw [← h']
+  refine Finset.sum_congr rfl fun q _ ↦ ?_
+  rw [← Nat.card_congr (transporterEquiv he K x q.out), ← Nat.card_coe_set_eq]
+  -- Both sides count the subtype of the `γ` with `x⁻¹ * e γ * q.out ∈ K`.
+  rfl
+
+end Transporter
+
 /-! ### Pairs of finite type -/
 
 section FiniteType
@@ -608,6 +750,21 @@ theorem relIndex_smul_classIntegral_smul {R : Type*} [Semiring R] [IsDomain R] [
     ← Nat.cast_smul_eq_nsmul ℚ, smul_smul,
     mul_inv_cancel₀ (Nat.cast_ne_zero.mpr Subgroup.relIndex_ne_zero), one_smul,
     doubleCosetClassSum_smul]
+
+/-- **Scalar multiplication commutes with the class integral**, for a scalar ring without zero
+divisors acting on `W` without torsion. No invariance of `f` is needed: a nonzero scalar does not
+change the stabiliser of `f`. -/
+@[simp]
+theorem classIntegral_smul {R : Type*} [Semiring R] [IsDomain R] [Module R W]
+    [Module.IsTorsionFree R W] (c : R) (f : G → W) :
+    classIntegral Γ K (c • f) = c • classIntegral Γ K f := by
+  obtain rfl | hc := eq_or_ne c 0
+  · simp [classIntegral_def, doubleCosetClassSum_def]
+  have hstab : rightTranslationStabilizer (c • f) = rightTranslationStabilizer f := by
+    ext k
+    simp only [mem_rightTranslationStabilizer, Pi.smul_apply]
+    exact forall_congr' fun g ↦ (smul_right_injective W hc).eq_iff
+  rw [classIntegral_def, classIntegral_def, hstab, doubleCosetClassSum_smul, smul_comm]
 
 /-- If `K` fixes `f`, the class integral is the class sum. -/
 theorem classIntegral_eq_doubleCosetClassSum {f : G → W} (hK : K ≤ rightTranslationStabilizer f) :

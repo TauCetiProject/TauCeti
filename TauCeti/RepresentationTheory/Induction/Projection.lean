@@ -196,6 +196,12 @@ theorem indProjectionEquiv_apply (x : IndV φ (ρ.tprod (τ.comp φ))) :
     indProjectionEquiv φ ρ τ x = indProjectionHom φ ρ τ x :=
   (rfl)
 
+/-- `TauCeti.indProjectionEquiv` is `TauCeti.indProjectionInv` in the backward direction. -/
+@[simp]
+theorem indProjectionEquiv_symm_apply (y : IndV φ ρ ⊗[k] B) :
+    (indProjectionEquiv φ ρ τ).symm y = indProjectionInv φ ρ τ y :=
+  (rfl)
+
 end Linear
 
 section Rep

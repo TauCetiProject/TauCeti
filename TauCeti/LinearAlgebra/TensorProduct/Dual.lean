@@ -20,7 +20,9 @@ Dually to a map `Δ : M → N₁ ⊗ N₂`, tensor duality gives the bilinear cu
 `a ∪ b = (a ⊗ b) ∘ Δ` of linear forms on `N₁` and on `N₂` (`LinearMap.cupProduct`), natural in
 maps intertwining the diagonals (`LinearMap.cupProduct_comp_comp`).
 Without any finiteness, the map is injective as soon as `F*` is free, in particular over a field
-(`TensorProduct.dualDistrib_injective`). For finite projective modules it is Mathlib's equivalence
+(`TensorProduct.dualDistrib_injective`). It is bijective when just the first module is
+finite projective (`TensorProduct.dualDistrib_bijective_of_finite_projective_left`).
+For finite projective modules it is Mathlib's equivalence
 `TensorProduct.dualDistribEquiv`, and for linear isomorphisms `α` and `β` naturality reads:
 pairing with dual factors transported by `α⁻¹` and `β⁻¹` is pairing after `(α ⊗ β)⁻¹`
 (`TensorProduct.dualDistribEquiv_map_symm_dualMap_apply`).
@@ -145,6 +147,17 @@ section Injectivity
 
 variable {R M N : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
   [AddCommMonoid N] [Module R N]
+
+/-- The canonical tensor pairing identifies the tensor product of the duals with the dual of
+the tensor product when only the first factor is finite projective. -/
+theorem dualDistrib_bijective_of_finite_projective_left [Module.Finite R M] [Projective R M] :
+    Function.Bijective (dualDistrib R M N) := by
+  let e := dualTensorHomEquiv R M (Dual R N) ≪≫ₗ TensorProduct.lift.equiv (.id R) M N R
+  have he : dualDistrib R M N = e.toLinearMap := by
+    ext f g a b
+    simp [e, dualDistrib_apply, dualTensorHomEquiv_tmul]
+  rw [he]
+  exact e.bijective
 
 /-- Tensor duality `M^* ⊗ N^* → (M ⊗ N)^*` is injective when `N^*` is free, for instance over a
 field, with no finiteness assumption on `M` or `N`. -/

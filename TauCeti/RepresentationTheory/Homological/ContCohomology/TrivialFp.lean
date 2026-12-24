@@ -339,11 +339,11 @@ theorem trivialFpQuotientToInvariantsIso_hom_comp_quotientToInvariantsι :
 /-- With the quotient-invariants coefficient object identified with trivial coefficients,
 canonical inflation is the usual contravariant map along the quotient homomorphism. -/
 theorem coeffMap_trivialFpQuotientToInvariantsIso_hom_comp_infl (n : ℕ) :
-    TauCeti.ContinuousCohomology.coeffMap
-          (trivialFpQuotientToInvariantsIso p G N).hom n ≫
+    (continuousCohomologyFunctor _ _ n).map
+          (trivialFpQuotientToInvariantsIso p G N).hom ≫
         TauCeti.ContinuousCohomology.infl N (trivialFp p G) n =
       cohomFpMap p (QuotientTopGroup.mk N) n := by
-  rw [TauCeti.ContinuousCohomology.coeffMap_def,
+  rw [continuousCohomologyFunctor_map,
     TauCeti.ContinuousCohomology.infl_def, cohomFpMap_def]
   refine (_root_.ContinuousCohomology.resMap_comp
     (X := trivialFp p (G ⧸ N))

@@ -27,7 +27,10 @@ On a normed algebra with `‖1‖ = 1` we prove:
 * the difference quotient `τ ↦ (‖1 + τ a‖ - 1) / τ` is monotone on `τ > 0`
   (`TauCeti.monotoneOn_norm_one_add_smul_sub_one_div`), so it tends to `μ(a)` as `τ ↓ 0`
   (`TauCeti.tendsto_logNorm`), and `-‖a‖ ≤ μ(a) ≤ ‖a‖` (`TauCeti.neg_norm_le_logNorm`,
-  `TauCeti.logNorm_le_norm`);
+  `TauCeti.logNorm_le_norm`); bounds on `‖1 + τ a‖` of first order from below and of second
+  order from above bound `μ(a)` (`TauCeti.le_logNorm_of_forall_one_add_mul_le`,
+  `TauCeti.logNorm_le_of_forall_norm_one_add_smul_le`), and `μ(a)` depends only on the norms
+  `‖1 + τ a‖` (`TauCeti.logNorm_eq_of_forall_norm_one_add_smul_eq`, also without `‖1‖ = 1`);
 * the calculus of the logarithmic norm: `μ(s + t a) = s + t μ(a)` for real `s` and `t ≥ 0`
   (`TauCeti.logNorm_ofReal_smul_one_add_ofReal_smul`), subadditivity `μ(a + b) ≤ μ(a) + μ(b)`
   (`TauCeti.logNorm_add_le`), and the Lipschitz bound `|μ(a) - μ(b)| ≤ ‖a - b‖`
@@ -67,6 +70,26 @@ noncomputable def logNorm (a : A) : ℝ :=
 theorem logNorm_eq_iInf (a : A) :
     logNorm 𝕜 a = ⨅ τ : Ioi (0 : ℝ), (‖1 + ((τ : ℝ) : 𝕜) • a‖ - 1) / τ := by
   rw [logNorm]
+
+variable {𝕜} in
+/-- Elements of two normed algebras with the same norms `‖1 + τ a‖ = ‖1 + τ b‖` for every `τ > 0`
+have the same logarithmic norm. -/
+theorem logNorm_eq_of_forall_norm_one_add_smul_eq {B : Type*} [SeminormedRing B]
+    [NormedAlgebra 𝕜 B] {a : A} {b : B}
+    (h : ∀ τ : ℝ, 0 < τ → ‖1 + (τ : 𝕜) • a‖ = ‖1 + (τ : 𝕜) • b‖) : logNorm 𝕜 a = logNorm 𝕜 b := by
+  rw [logNorm_eq_iInf, logNorm_eq_iInf]
+  exact iInf_congr fun τ ↦ by rw [h τ τ.property]
+
+variable {𝕜} in
+/-- A first-order lower bound `1 + τ w ≤ ‖1 + τ a‖` for every `τ > 0` gives `w ≤ μ(a)`, also
+without `‖1‖ = 1`. -/
+theorem le_logNorm_of_forall_one_add_mul_le {a : A} {w : ℝ}
+    (h : ∀ τ : ℝ, 0 < τ → 1 + τ * w ≤ ‖1 + (τ : 𝕜) • a‖) : w ≤ logNorm 𝕜 a := by
+  have : Nonempty (Ioi (0 : ℝ)) := ⟨⟨1, one_pos⟩⟩
+  rw [logNorm_eq_iInf]
+  refine le_ciInf fun τ ↦ ?_
+  rw [le_div_iff₀ τ.property]
+  linarith [h τ τ.property]
 
 end Seminormed
 
@@ -133,6 +156,18 @@ theorem neg_norm_le_logNorm : -‖a‖ ≤ logNorm 𝕜 a :=
 /-- The logarithmic norm is bounded above by `‖a‖`. -/
 theorem logNorm_le_norm : logNorm 𝕜 a ≤ ‖a‖ :=
   (logNorm_le_div a one_pos).trans (div_le_norm a one_pos)
+
+/-- A second-order upper bound `‖1 + τ a‖ ≤ 1 + τ w + τ² C` for every `τ > 0`, with any constant
+`C`, gives `μ(a) ≤ w`. -/
+theorem logNorm_le_of_forall_norm_one_add_smul_le {w C : ℝ}
+    (h : ∀ τ : ℝ, 0 < τ → ‖1 + (τ : 𝕜) • a‖ ≤ 1 + τ * w + τ ^ 2 * C) : logNorm 𝕜 a ≤ w := by
+  have hlim : Tendsto (fun τ : ℝ ↦ w + τ * C) (𝓝[>] 0) (𝓝 w) := by
+    simpa using (tendsto_const_nhds.add (tendsto_id.mul_const C)).mono_left
+      (nhdsWithin_le_nhds (a := (0 : ℝ)))
+  refine le_of_tendsto_of_tendsto (tendsto_logNorm a) hlim
+    (eventually_nhdsWithin_of_forall fun τ (hτ : 0 < τ) ↦ ?_)
+  rw [div_le_iff₀ hτ]
+  nlinarith [h τ hτ]
 
 end Quotient
 
