@@ -142,20 +142,8 @@ theorem tendsto_quantile_halfStudentTMeasure_nhdsGT_zero (ν s : ℝ) :
 
 /-- Half-Student t quantiles tend to infinity as the probability level tends to one from below. -/
 theorem tendsto_quantile_halfStudentTMeasure_nhdsLT_one (hν : 0 < ν) (hs : 0 < s) :
-    Tendsto (fun u ↦ ((halfStudentTMeasure ν s).quantile u : EReal)) (𝓝[<] 1) (𝓝 ⊤) := by
-  rw [EReal.tendsto_coe_nhds_top_iff]
-  have harg : Tendsto (fun u : ℝ ↦ (1 + u) / 2) (𝓝[<] 1) (𝓝[<] 1) := by
-    apply tendsto_nhdsWithin_iff.2
-    constructor
-    · have hfun : Continuous (fun u : ℝ ↦ (1 + u) / 2) := by fun_prop
-      simpa using (hfun.tendsto 1).mono_left nhdsWithin_le_nhds
-    · filter_upwards [self_mem_nhdsWithin] with u hu
-      simp only [mem_Iio] at *
-      linarith
-  have hlim := ((EReal.tendsto_coe_nhds_top_iff.1
-    (tendsto_quantile_studentTMeasure_nhdsLT_one hν)).comp harg).const_mul_atTop hs
-  apply hlim.congr'
-  filter_upwards [Ioo_mem_nhdsLT zero_lt_one] with u hu
-  exact (quantile_halfStudentTMeasure hs hu).symm
+    Tendsto (fun u ↦ ((halfStudentTMeasure ν s).quantile u : EReal)) (𝓝[<] 1) (𝓝 ⊤) :=
+  Measure.tendsto_quantile_nhdsLT_one_of_cdf_lt_one _
+    (Measure.cdf_lt_one_of_strictMonoOn_Ici _ (strictMonoOn_cdf_halfStudentTMeasure hν hs))
 
 end TauCeti.Probability
