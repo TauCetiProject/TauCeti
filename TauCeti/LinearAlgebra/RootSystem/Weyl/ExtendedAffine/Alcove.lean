@@ -188,8 +188,9 @@ theorem apply_mem_fundamentalAlcove_of_mem_extendedAffineWeylGroup {f : N ≃ᵃ
     ⟨P.intCast_lt_root'_apply_iff_of_mem_extendedAffineWeylGroup hf (fun j k ↦ (hy' j k).1) j k,
       P.root'_apply_ne_intCast_of_mem_extendedAffineWeylGroup hf (fun j k ↦ (hy' j k).2) j k⟩
 
-/-- **On the image of the base alcove under an element of the extended affine Weyl group, a root
-takes its values strictly between two consecutive integers `-m` and `1 - m`.** -/
+/-- **On the image `f(-A)` under an element `f` of the extended affine Weyl group, where `A` is the
+fundamental alcove, a root takes its values strictly between two consecutive integers `-m` and
+`1 - m`.** -/
 theorem exists_forall_root'_apply_neg_mem_Ioo_of_mem_extendedAffineWeylGroup {f : N ≃ᵃ[R] N}
     (hf : f ∈ P.extendedAffineWeylGroup) (i : ι) :
     ∃ m : ℤ, ∀ x ∈ fundamentalAlcove P b, P.root' i (f (-x)) ∈ Ioo (-m : R) (1 - m) := by
@@ -201,8 +202,8 @@ theorem exists_forall_root'_apply_neg_mem_Ioo_of_mem_extendedAffineWeylGroup {f 
   push_cast
   constructor <;> linarith
 
-/-- An element of the extended affine Weyl group carries the base alcove off all root
-hyperplanes. -/
+/-- An element of the extended affine Weyl group carries `-A`, where `A` is the fundamental alcove,
+off all affine root hyperplanes `α = k` with `k ∈ ℤ`. -/
 theorem root'_apply_neg_ne_intCast_of_mem_extendedAffineWeylGroup {f : N ≃ᵃ[R] N}
     (hf : f ∈ P.extendedAffineWeylGroup) {x : N} (hx : x ∈ fundamentalAlcove P b) (i : ι) (k : ℤ) :
     P.root' i (f (-x)) ≠ k :=

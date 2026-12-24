@@ -137,16 +137,21 @@ noncomputable def basedAutSupportPerm (b : P.Base) : b.basedAut →* Equiv.Perm 
   map_one' := _root_.Equiv.ext fun i ↦ Subtype.ext (by simp)
   map_mul' δ η := _root_.Equiv.ext fun i ↦ Subtype.ext (by simp)
 
+/-- The permutation `b.basedAutSupportPerm δ` is `RootPairing.Base.supportPerm` of `δ`. -/
+theorem basedAutSupportPerm_apply (δ : b.basedAut) :
+    b.basedAutSupportPerm δ =
+      b.supportPerm (mem_basedAut_iff_forall_mem_support.1 δ.property) :=
+  (rfl)
+
 @[simp]
 theorem coe_basedAutSupportPerm_apply (δ : b.basedAut) (i : b.support) :
     (b.basedAutSupportPerm δ i : ι) = (δ : P.Aut).indexEquiv i := by
-  simp [basedAutSupportPerm]
+  rw [basedAutSupportPerm_apply, coe_supportPerm_apply]
 
 @[simp]
-theorem coe_basedAutSupportPerm_inv_apply (δ : b.basedAut) (i : b.support) :
-    ((b.basedAutSupportPerm δ)⁻¹ i : ι) = (δ : P.Aut).indexEquiv.symm i := by
-  rw [← map_inv, coe_basedAutSupportPerm_apply, InvMemClass.coe_inv, Equiv.indexEquiv_inv,
-    Equiv.indexHom_apply, _root_.Equiv.Perm.inv_def]
+theorem coe_basedAutSupportPerm_symm_apply (δ : b.basedAut) (i : b.support) :
+    ((b.basedAutSupportPerm δ).symm i : ι) = (δ : P.Aut).indexEquiv.symm i := by
+  rw [basedAutSupportPerm_apply, coe_supportPerm_symm_apply]
 
 /-- **Based automorphisms are transported along equivalences**: conjugation by an equivalence `e`
 carries the based automorphisms of `b` onto those of the transported base `b.map e`. -/
