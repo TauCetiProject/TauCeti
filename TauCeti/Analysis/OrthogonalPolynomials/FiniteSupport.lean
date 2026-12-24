@@ -43,8 +43,8 @@ For an orthogonality measure (infinite support) these hold in every degree, and 
 * `orthonormal_one`: `q_1 = (x - α_0) / √(h_0 β_1)`.
 * `X_mul_orthonormal_of_lt_encard`, `eval_X_mul_orthonormal_of_mem_support`: the finite
   orthonormal recurrence, and its values on the support.
-* `beta_pos`, `monic_one_eq_X_sub_C_alpha`, `monic_add_two`, `monic_eq_monicThreeTerm`,
-  `X_mul_orthonormal`: the case of an orthogonality measure.
+* `beta_pos`, `monic_add_two`, `monic_eq_monicThreeTerm`, `X_mul_orthonormal`: the case of an
+  orthogonality measure.
 
 ## References
 
@@ -154,9 +154,7 @@ theorem orthonormal_one :
       Real.sqrt_zero, inv_zero, C_0, zero_mul]
   · have h0 : 0 < normSq μ (monic μ) 0 :=
       (normSq_monic_pos_iff hint).2 ((Nat.cast_lt.2 zero_lt_one).trans h)
-    have hm := monic_succ_of_lt_encard hint (n := 0) ((Nat.cast_lt.2 zero_lt_one).trans h)
-    rw [beta_zero, C_0, zero_mul, sub_zero, monic_zero, mul_one] at hm
-    rw [orthonormal_def, hm, beta_succ, mul_div_cancel₀ _ h0.ne']
+    rw [orthonormal_def, monic_one_eq_X_sub_C_alpha, beta_succ, mul_div_cancel₀ _ h0.ne']
 
 /-! ## The finite orthonormal recurrence -/
 
@@ -243,11 +241,6 @@ apply in every degree. -/
 /-- **Positivity of `β_n`** (DLMF 18.2.11_6). For an orthogonality measure, `β_{n+1} > 0`. -/
 theorem beta_pos (hμ : IsOrthogonalityMeasure μ) (n : ℕ) : 0 < beta μ (n + 1) :=
   beta_pos_of_lt_encard hμ.integrable_pow (by simp [hμ.encard_support])
-
-/-- For an orthogonality measure, `p_1 = x - α_0`. -/
-theorem monic_one_eq_X_sub_C_alpha (hμ : IsOrthogonalityMeasure μ) :
-    monic μ 1 = X - C (alpha μ 0) := by
-  simpa using monic_succ_of_lt_encard hμ.integrable_pow (n := 0) (by simp [hμ.encard_support])
 
 /-- **The monic recurrence** (DLMF 18.2.11_5). For an orthogonality measure,
 `p_{n+2} = (x - α_{n+1}) p_{n+1} - β_{n+1} p_n`. -/

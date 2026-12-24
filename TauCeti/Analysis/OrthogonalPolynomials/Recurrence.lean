@@ -311,13 +311,16 @@ theorem sum_recB {n : ℕ} (hn : (n : ℕ∞) < μ.support.encard) :
 
 end FiniteMoments
 
-/-- **Positivity of `a_n c_{n+1}`** (DLMF 18.2.11_2). For an orthogonality measure and nonzero
-`p n`, `p (n + 1)`, `a_n c_{n+1} = a_n² h_{n+1} / h_n > 0`. -/
-theorem recA_mul_recC_pos (hμ : IsOrthogonalityMeasure μ) {n : ℕ} (hn : p n ≠ 0)
-    (hn' : p (n + 1) ≠ 0) : 0 < recA p n * recC μ p (n + 1) := by
+/-- **Positivity of `a_n c_{n+1}`** (DLMF 18.2.11_2). For a measure with finite moments and
+nonzero `p n`, `p (n + 1)` of degrees less than the number of points of the support,
+`a_n c_{n+1} = a_n² h_{n+1} / h_n > 0`. -/
+theorem recA_mul_recC_pos (hint : ∀ n : ℕ, Integrable (fun x : ℝ => x ^ n) μ) {n : ℕ}
+    (hn : p n ≠ 0) (hn' : p (n + 1) ≠ 0) (hdeg : ((p n).natDegree : ℕ∞) < μ.support.encard)
+    (hdeg' : ((p (n + 1)).natDegree : ℕ∞) < μ.support.encard) :
+    0 < recA p n * recC μ p (n + 1) := by
   rw [recC_succ, ← mul_div_assoc, ← mul_assoc]
-  exact div_pos (mul_pos (mul_self_pos.2 (recA_ne_zero hn hn')) (hμ.normSq_pos hn'))
-    (hμ.normSq_pos hn)
+  exact div_pos (mul_pos (mul_self_pos.2 (recA_ne_zero hn hn'))
+    (normSq_pos_of_natDegree_lt hint hn' hdeg')) (normSq_pos_of_natDegree_lt hint hn hdeg)
 
 /-- **The orthonormal criterion.** A sequence of nonzero polynomials has `h_n = 1` for every `n`
 iff `h_0 = 1` and `c_{n+1} = a_n` for every `n`, for every measure. -/

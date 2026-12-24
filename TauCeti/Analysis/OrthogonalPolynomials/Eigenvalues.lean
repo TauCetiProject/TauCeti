@@ -91,30 +91,37 @@ theorem eq_C_leadingCoeff_mul_charpoly_jacobiMatrix
   exact hp.eq_C_leadingCoeff_mul_monicThreeTerm hint hn
 
 /-- **The truncated eigenvector relation** (Gautschi, (1.3.18)). For an orthogonal system `p` of
-an orthogonality measure, its Jacobi matrix `J_{n+1} = jacobiMatrix a b c (n + 1)` and every real
-`x`, the vector `v(x) = (p_0(x), …, p_n(x))` satisfies `J_{n+1} v(x) = x v(x) - a_n p_{n+1}(x) e_n`,
-`e_n` being the last vector of the standard basis. -/
-theorem jacobiMatrix_mulVec_eval (hμ : IsOrthogonalityMeasure μ) (hp : IsOrthogonal μ p)
-    (n : ℕ) (x : ℝ) :
+a measure with finite moments whose support has more than `n` points, its Jacobi matrix
+`J_{n+1} = jacobiMatrix a b c (n + 1)` and every real `x`, the vector
+`v(x) = (p_0(x), …, p_n(x))` satisfies `J_{n+1} v(x) = x v(x) - a_n p_{n+1}(x) e_n`, `e_n` being
+the last vector of the standard basis. -/
+theorem jacobiMatrix_mulVec_eval (hint : ∀ n : ℕ, Integrable (fun x : ℝ => x ^ n) μ)
+    (hp : IsOrthogonal μ p) {n : ℕ} (hn : (n : ℕ∞) < μ.support.encard) (x : ℝ) :
     jacobiMatrix (recA p) (recB μ p) (recC μ p) (n + 1) *ᵥ (fun i ↦ (p i).eval x) =
       x • (fun i : Fin (n + 1) ↦ (p i).eval x) -
         Pi.single (Fin.last n) (recA p n * (p (n + 1)).eval x) := by
   refine jacobiMatrix_mulVec_eq_smul_sub_single (w := fun k ↦ (p k).eval x) _ _ _ ?_
-    (fun m ↦ ?_) n
-  · simpa using congrArg (eval x) (X_mul_eq_recurrence hμ hp 0).1
-  · simpa using congrArg (eval x) (X_mul_eq_recurrence hμ hp m).2
+    (fun m hm ↦ ?_)
+  · simpa using congrArg (eval x)
+      (hp.X_mul_eq_of_lt_encard hint (n := 0) ((Nat.cast_le.2 n.zero_le).trans_lt hn))
+  · simpa using congrArg (eval x)
+      (hp.X_mul_eq_of_lt_encard hint (n := m + 1) ((Nat.cast_le.2 hm).trans_lt hn))
 
 /-- **The zeros of `p_{n+1}` are eigenvalues of `J_{n+1}`** (Gautschi, (1.3.18)). For an
-orthogonal system `p` of an orthogonality measure and a zero `x` of `p_{n+1}`, the vector
-`(p_0(x), …, p_n(x))` is an eigenvector of its Jacobi matrix `J_{n+1}` with eigenvalue `x`. -/
-theorem hasEigenvector_jacobiMatrix (hμ : IsOrthogonalityMeasure μ) (hp : IsOrthogonal μ p)
-    {n : ℕ} {x : ℝ} (hx : (p (n + 1)).IsRoot x) :
+orthogonal system `p` of a measure with finite moments whose support has more than `n` points, and
+a zero `x` of `p_{n+1}`, the vector `(p_0(x), …, p_n(x))` is an eigenvector of its Jacobi matrix
+`J_{n+1}` with eigenvalue `x`. -/
+theorem hasEigenvector_jacobiMatrix (hint : ∀ n : ℕ, Integrable (fun x : ℝ => x ^ n) μ)
+    (hp : IsOrthogonal μ p) {n : ℕ} (hn : (n : ℕ∞) < μ.support.encard) {x : ℝ}
+    (hx : (p (n + 1)).IsRoot x) :
     Module.End.HasEigenvector (jacobiMatrix (recA p) (recB μ p) (recC μ p) (n + 1)).mulVecLin x
       (fun i ↦ (p i).eval x) := by
   refine hasEigenvector_jacobiMatrix_of_recurrence (w := fun k ↦ (p k).eval x) _ _ _ ?_
-    (fun m ↦ ?_) hx.eq_zero ?_
-  · simpa using congrArg (eval x) (X_mul_eq_recurrence hμ hp 0).1
-  · simpa using congrArg (eval x) (X_mul_eq_recurrence hμ hp m).2
+    (fun m hm ↦ ?_) hx.eq_zero ?_
+  · simpa using congrArg (eval x)
+      (hp.X_mul_eq_of_lt_encard hint (n := 0) ((Nat.cast_le.2 n.zero_le).trans_lt hn))
+  · simpa using congrArg (eval x)
+      (hp.X_mul_eq_of_lt_encard hint (n := m + 1) ((Nat.cast_le.2 hm).trans_lt hn))
   · rw [hp.eq_C_leadingCoeff_zero, eval_C]
     exact leadingCoeff_ne_zero.2 (hp.ne_zero 0)
 
@@ -237,7 +244,8 @@ theorem hasEigenvector_orthonormalJacobiMatrix_zeros (hμ : IsOrthogonalityMeasu
   | zero => exact i.elim0
   | succ n =>
   rw [← jacobiMatrix_orthonormal]
-  refine (orthonormal_spec hμ).1.hasEigenvector_jacobiMatrix hμ ?_
+  refine (orthonormal_spec hμ).1.hasEigenvector_jacobiMatrix hμ.integrable_pow
+    (by simp [hμ.encard_support]) ?_
   rw [IsRoot.def, orthonormal_def, eval_mul, hμ.eval_monic_zeros, mul_zero]
 
 end TauCeti.OrthogonalPolynomials

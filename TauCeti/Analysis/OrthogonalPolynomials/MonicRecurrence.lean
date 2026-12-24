@@ -51,6 +51,7 @@ Gram–Schmidt vector of the classes of the monomials, and the class of `orthono
   coefficients `k_n` and recurrence coefficients `a_n`, `b_n`, `c_n`, `p_n / k_n` is the
   recurrence polynomial with coefficients `α_k = b_k` and `β_k = a_{k-1} c_k`, for `n` at most
   the size of the support.
+* `monic_one_eq_X_sub_C_alpha`: `p_1 = x - α_0`.
 * `normSq_monic_eq_mul_prod`: `h_n = h_0 β_1 ⋯ β_n`.
 * `recA_orthonormal`, `recB_orthonormal`, `recC_orthonormal`: the second-form coefficients of the
   orthonormal system are `√β_{n+1}`, `α_n` and `√β_n`.
@@ -131,6 +132,11 @@ theorem beta_succ (μ : Measure ℝ) (n : ℕ) :
   rw [← recC_monic, recC_succ, recA_monic, one_mul]
 
 /-! ## The monic recurrence -/
+
+/-- For every measure, `p_1 = x - α_0`. -/
+theorem monic_one_eq_X_sub_C_alpha (μ : Measure ℝ) : monic μ 1 = X - C (alpha μ 0) := by
+  rw [monic_one, alpha_def, normSqX_def, normSq_def, pairing_def]
+  simp
 
 /-- **The monic form of the recurrence of an orthogonal system.** For an orthogonal system `p` of
 a measure with finite moments whose support has at least `n` points, with leading coefficients
