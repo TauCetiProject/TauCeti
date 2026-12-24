@@ -37,6 +37,10 @@ the ambient group.
   Hopf ideal, or just on a chosen set of ideal generators.
 * `TauCeti.HopfIdeal.lieSubalgebra_antitone`: a smaller closed subgroup has a smaller Lie
   algebra.
+* `TauCeti.HopfIdeal.adDerivation_mem_lieSubalgebra`: the points of a closed subgroup preserve
+  its Lie algebra under the adjoint action.
+* `TauCeti.HopfIdeal.mapValueLinear_mem_lieSubalgebra`: changing coefficients along a linear map
+  preserves the tangent Lie algebra.
 * `TauCeti.HopfIdeal.mem_lieSubalgebra_sup_iff`: a derivation lies in the tangent Lie algebra
   of an intersection of closed subgroups exactly when it lies in both tangent Lie algebras.
 * `TauCeti.HopfIdeal.mem_lieSubalgebra_equalizer_iff`: the Lie algebra of an equalizer is the
@@ -142,6 +146,10 @@ characterized without reference to this range by `mem_lieSubalgebra_iff`. -/
 noncomputable def lieSubalgebra (I : HopfIdeal R H) :
     LieSubalgebra B (Derivation R H (Bialgebra.CounitAlgebra R H B)) :=
   (quotientLieHom (B := B) I).range
+
+/-- The Lie subalgebra cut out by a Hopf ideal is the range of its quotient differential. -/
+theorem lieSubalgebra_eq_range (I : HopfIdeal R H) :
+    I.lieSubalgebra (B := B) = (I.quotientLieHom (B := B)).range := (rfl)
 
 /-- The `R`-linear identification between the two copies of the coefficient ring used by the
 ambient Hopf algebra and its quotient. -/
@@ -254,16 +262,41 @@ theorem mem_lieSubalgebra_iff (I : HopfIdeal R H)
     exact (descendDerivation_mk I d hd x).trans
       (Bialgebra.CounitAlgebra.algEquivSelf_apply R H B (d x))
 
+/-- The Lie algebra of a closed subgroup is stable under the adjoint action of the points of that
+subgroup. For a normal subgroup the point may be an arbitrary point of the ambient group, see
+`TauCeti.HopfIdeal.IsNormal.adDerivation_mem_lieSubalgebra`. -/
+theorem adDerivation_mem_lieSubalgebra (I : HopfIdeal R H)
+    {g : WithConv (H →ₐ[R] Bialgebra.CounitAlgebra R H B)} (hg : ∀ x ∈ I, g.ofConv x = 0)
+    {d : Derivation R H (Bialgebra.CounitAlgebra R H B)} (hd : d ∈ I.lieSubalgebra (B := B)) :
+    Derivation.adDerivation B g d ∈ I.lieSubalgebra (B := B) := by
+  rw [lieSubalgebra_eq_range, LieHom.mem_range] at hd ⊢
+  obtain ⟨d', rfl⟩ := hd
+  obtain ⟨g', rfl⟩ := I.mem_range_mapDomain_mkBialgHom_iff.mpr hg
+  -- The point `g'` has values in the counit algebra of `H`, and `quotientLieHom_adDerivation` takes
+  -- one with values in that of `H ⧸ I`. Both are `B` with the same `R`-algebra structure.
+  exact ⟨Derivation.adDerivation B (A := H ⧸ I.toIdeal) g' d', quotientLieHom_adDerivation I g' d'⟩
+
+/-- Changing coefficients along a linear map preserves the tangent Lie algebra of a closed
+subgroup. For instance a `ℚ`-linear form `ℝ → ℚ` turns a real tangent vector of a closed subgroup
+over `ℚ` into a rational one. -/
+theorem mapValueLinear_mem_lieSubalgebra (I : HopfIdeal R H)
+    {C : Type*} [CommRing C] [Algebra R C] (f : B →ₗ[R] C)
+    {d : Derivation R H (Bialgebra.CounitAlgebra R H B)}
+    (hd : d ∈ I.lieSubalgebra (B := B)) :
+    Derivation.mapValueLinear f d ∈ I.lieSubalgebra (B := C) := by
+  rw [mem_lieSubalgebra_iff] at hd ⊢
+  intro x hx
+  apply (Bialgebra.CounitAlgebra.algEquivSelf R H C).injective
+  rw [Derivation.algEquivSelf_mapValueLinear_apply, hd x hx, map_zero, map_zero, map_zero]
+
 /-- Changing coefficients preserves the tangent Lie algebra of a closed subgroup. -/
 theorem mapValue_mem_lieSubalgebra (I : HopfIdeal R H)
     {C : Type*} [CommRing C] [Algebra R C] (φ : B →ₐ[R] C)
     {d : Derivation R H (Bialgebra.CounitAlgebra R H B)}
     (hd : d ∈ I.lieSubalgebra (B := B)) :
-    Derivation.mapValue φ d ∈ I.lieSubalgebra (B := C) := by
-  rw [mem_lieSubalgebra_iff] at hd ⊢
-  intro x hx
-  rw [Derivation.mapValue_apply, hd x hx]
-  exact map_zero φ
+    Derivation.mapValue φ d ∈ I.lieSubalgebra (B := C) :=
+  Derivation.mapValueLinear_toLinearMap (A := H) φ ▸
+    mapValueLinear_mem_lieSubalgebra I φ.toLinearMap hd
 
 /-- The dual-number point of a tangent vector lies in a closed subgroup exactly when the
 vector lies in that subgroup's Lie algebra. -/

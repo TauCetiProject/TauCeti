@@ -27,7 +27,13 @@ converges.
 * `TauCeti.apply_eq_apply_add_prodMk_zero_of_tendsto_sub`: the same for maps on a product
   translated in the first coordinate.
 * `LipschitzWith.norm_comp`: postcomposing a `K`-Lipschitz map with `‖·‖` is `K`-Lipschitz.
-* `TauCeti.lipschitzWith_sqrt_one_add_norm_sq`: `x ↦ √(1 + ‖x‖²)` is `1`-Lipschitz.
+* `LipschitzOnWith.norm_le_norm_zero_add_mul`: a map `K`-Lipschitz on a set containing `0` is
+  bounded there by `‖f 0‖ + K ‖z‖`; `LipschitzOnWith.norm_le_norm_zero_add_mul_of_mem_closedBall`
+  is the bound `‖f 0‖ + K r` on the closed ball of radius `r`.
+* `LipschitzOnWith.exists_closedBall_subset_and_norm_lt`: a map Lipschitz on a closed ball around
+  `0` with `‖f 0‖ < ε` stays below `ε` on a smaller closed ball.
+* `TauCeti.lipschitzWith_sqrt_add_norm_sq`: for `b ≥ 0`, `x ↦ √(b + ‖x‖²)` is `1`-Lipschitz, and
+  `TauCeti.lipschitzWith_sqrt_one_add_norm_sq` is its case `b = 1`.
 * `TauCeti.continuous_inv_sqrt_one_add_norm_sq`: `x ↦ (√(1 + ‖x‖²))⁻¹` is continuous.
 * `TauCeti.norm_le_sqrt_one_add_norm_sq`: `‖x‖ ≤ √(1 + ‖x‖²)`.
 * `LipschitzWith.fun_prod`, `LipschitzWith.fun_sum`: a finite product (resp. sum) of
@@ -93,12 +99,51 @@ theorem _root_.LipschitzWith.norm_comp {α F : Type*} [PseudoEMetricSpace α]
   simpa only [one_mul, Function.comp_def] using
     (lipschitzWith_one_norm : LipschitzWith 1 (norm : F → ℝ)).comp hu
 
+/-- A map that is `K`-Lipschitz on a set containing `0` is bounded at each point `z` of the set by
+its norm at `0` plus `K ‖z‖`. -/
+theorem _root_.LipschitzOnWith.norm_le_norm_zero_add_mul {E F : Type*}
+    [SeminormedAddCommGroup E] [SeminormedAddCommGroup F] {K : ℝ≥0} {f : E → F} {s : Set E}
+    (hf : LipschitzOnWith K f s) (h0 : 0 ∈ s) {z : E} (hz : z ∈ s) :
+    ‖f z‖ ≤ ‖f 0‖ + K * ‖z‖ := by
+  have h := hf.norm_sub_le hz h0
+  rw [sub_zero] at h
+  calc ‖f z‖ ≤ ‖f z - f 0‖ + ‖f 0‖ := norm_le_norm_sub_add _ _
+    _ ≤ K * ‖z‖ + ‖f 0‖ := by gcongr
+    _ = ‖f 0‖ + K * ‖z‖ := add_comm _ _
+
+/-- A map that is `K`-Lipschitz on the closed ball of radius `r` around `0` is bounded there by its
+norm at `0` plus `K r`. -/
+theorem _root_.LipschitzOnWith.norm_le_norm_zero_add_mul_of_mem_closedBall {E F : Type*}
+    [SeminormedAddCommGroup E] [SeminormedAddCommGroup F] {K : ℝ≥0} {f : E → F} {r : ℝ}
+    (hf : LipschitzOnWith K f (Metric.closedBall 0 r)) {z : E} (hz : z ∈ Metric.closedBall 0 r) :
+    ‖f z‖ ≤ ‖f 0‖ + K * r :=
+  (hf.norm_le_norm_zero_add_mul (Metric.mem_closedBall_self (dist_nonneg.trans hz)) hz).trans
+    (by gcongr; exact mem_closedBall_zero_iff.1 hz)
+
+/-- Shrinking the ball of a Lipschitz map keeps its values small: if `g` is `K`-Lipschitz on the
+closed ball of radius `δ₀ > 0` around `0` and `‖g 0‖ < ε`, then the closed ball of some radius
+`δ > 0` lies in the first ball and `‖g v‖ < ε` on it. -/
+theorem _root_.LipschitzOnWith.exists_closedBall_subset_and_norm_lt {E F : Type*}
+    [SeminormedAddCommGroup E] [SeminormedAddCommGroup F] {K : ℝ≥0} {g : E → F} {δ₀ ε : ℝ}
+    (hg : LipschitzOnWith K g (Metric.closedBall 0 δ₀)) (hδ₀ : 0 < δ₀) (hg₀ : ‖g 0‖ < ε) :
+    ∃ δ > 0, Metric.closedBall (0 : E) δ ⊆ Metric.closedBall 0 δ₀ ∩ {v | ‖g v‖ < ε} :=
+  Metric.nhds_basis_closedBall.mem_iff.1
+    (inter_mem (Metric.closedBall_mem_nhds 0 hδ₀)
+      (((hg.continuousOn.continuousAt (Metric.closedBall_mem_nhds 0 hδ₀)).norm).eventually_lt
+        continuousAt_const hg₀))
+
+/-- For `b ≥ 0`, the regularized norm `x ↦ √(b + ‖x‖²)` on a seminormed group is
+`1`-Lipschitz. -/
+theorem lipschitzWith_sqrt_add_norm_sq {E : Type*} [SeminormedAddGroup E] {b : ℝ} (hb : 0 ≤ b) :
+    LipschitzWith 1 fun x : E ↦ √(b + ‖x‖ ^ 2) := by
+  have h : LipschitzWith 1 fun t : ℝ ↦ √(b + t ^ 2) :=
+    LipschitzWith.mk_one (Real.abs_sqrt_add_sq_sub_sqrt_add_sq_le_abs_sub hb)
+  simpa only [one_mul, Function.comp_def] using h.comp (lipschitzWith_one_norm (E := E))
+
 /-- The function `x ↦ √(1 + ‖x‖²)` on a seminormed group is `1`-Lipschitz. -/
 theorem lipschitzWith_sqrt_one_add_norm_sq {E : Type*} [SeminormedAddGroup E] :
-    LipschitzWith 1 fun x : E ↦ √(1 + ‖x‖ ^ 2) := by
-  have h : LipschitzWith 1 fun t : ℝ ↦ √(1 + t ^ 2) :=
-    LipschitzWith.mk_one (Real.abs_sqrt_add_sq_sub_sqrt_add_sq_le_abs_sub zero_le_one)
-  simpa only [one_mul, Function.comp_def] using h.comp (lipschitzWith_one_norm (E := E))
+    LipschitzWith 1 fun x : E ↦ √(1 + ‖x‖ ^ 2) :=
+  lipschitzWith_sqrt_add_norm_sq zero_le_one
 
 /-- The function `x ↦ (√(1 + ‖x‖²))⁻¹` on a seminormed group is continuous. -/
 theorem continuous_inv_sqrt_one_add_norm_sq {E : Type*} [SeminormedAddGroup E] :

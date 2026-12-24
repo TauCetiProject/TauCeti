@@ -13,6 +13,8 @@ public import TauCeti.LinearAlgebra.Matrix.RaisesDegree
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.NoncommRing
 import TauCeti.Data.Fin.Rev
+import TauCeti.LinearAlgebra.Matrix.ConjTranspose
+import TauCeti.LinearAlgebra.Matrix.PairsOppositeWeights
 
 /-!
 # Graded hermitian forms, the shift and the string map
@@ -90,6 +92,9 @@ pass to vectors with coefficients in any `E`-algebra, such as the finite adeles.
 * `TauCeti.unitaryGroupOf_gradedGram_apply_mid_eq_zero`,
   `TauCeti.unitaryGroupOf_gradedGram_apply_col_mid_eq_zero`: when `star N - N` is left-regular,
   isometries of an odd graded Gram matrix vanish off the diagonal in the middle row and column.
+* `TauCeti.conjTranspose_submatrix_mul_gradedGram_mul_submatrix_eq_zero`: for any isometry `g` of
+  `gradedGram X s N` and `2 * k ≤ s`, the first `k` string columns of `g` form a totally isotropic
+  family.
 * `TauCeti.raisesDegree_gradedShift`, `TauCeti.stringMap_apply_eq_zero_of_ne`: the shift lowers
   the grade by two and the string map by one.
 * `TauCeti.trace_gradedShift_mul_mul`: additivity of the trace against the shift on matrices
@@ -507,23 +512,9 @@ theorem isUnit_gradedGram [CommRing R] {N : R} (hN : IsUnit N) :
 
 /-- The inverse graded Gram matrix has zero entries between grades that are not opposite. -/
 theorem inv_gradedGram_apply_eq_zero_of_add_ne_zero [CommRing R] {N : R} {i k : X ⊕ Fin s}
-    (h : gradedGrade X s i + gradedGrade X s k ≠ 0) : (gradedGram X s N)⁻¹ i k = 0 := by
-  by_cases hJ : IsUnit (gradedGram X s N).det
-  · have hinv := Matrix.mul_nonsing_inv _ hJ
-    cases i with
-    | inl x =>
-      have hne : Sum.inl x ≠ k := by rintro rfl; simp at h
-      simpa [gradedGram_mul_apply_inl, one_apply_ne hne] using congrFun (congrFun hinv (.inl x)) k
-    | inr i =>
-      have hne : Sum.inr i.rev ≠ k := by
-        rintro rfl
-        exact h (by rw [gradedGrade_inr_rev, add_neg_cancel])
-      have hrow j := congrFun (congrFun hinv (.inr i.rev)) j
-      simp only [gradedGram_mul_apply_inr, Fin.rev_rev] at hrow
-      have he := (hrow (.inr i.rev)).trans (one_apply_eq _)
-      have hu := isUnit_of_mul_isUnit_left (he ▸ isUnit_one)
-      exact hu.mul_right_eq_zero.mp ((hrow k).trans (one_apply_ne hne))
-  · simp [nonsing_inv_apply_not_isUnit _ hJ]
+    (h : gradedGrade X s i + gradedGrade X s k ≠ 0) : (gradedGram X s N)⁻¹ i k = 0 :=
+  (PairsOppositeWeights.of_apply_eq_zero fun _ _ ↦
+    gradedGram_apply_eq_zero_of_add_ne_zero N).inv.apply_eq_zero h
 
 /-- Taking the form adjoint for a graded Gram matrix preserves the degree raised. -/
 theorem raisesDegree_formAdjoint_gradedGram [CommRing R] [StarRing R] {N : R} {d : ℤ}
@@ -744,6 +735,14 @@ theorem gradedSplitEquiv_gradedBesselFrameIndex {ϱ : ℕ} (i : Fin (ϱ + 1)) :
   | cast a =>
     simp [gradedBesselFrameIndex_apply, gradedSplitEquiv_inr, a.isLt]
 
+omit [Zero R] [One R] [Neg R] [DecidableEq X] in
+/-- Along `gradedSplitEquiv X ϱ`, a string index `a : Fin (2 * ϱ + 1)` with `a.val ≤ ϱ` maps to
+the split Bessel frame index `besselFrame ⟨a.val, by omega⟩`. -/
+theorem gradedSplitEquiv_inr_eq_besselFrame {ϱ : ℕ} {a : Fin (2 * ϱ + 1)} (ha : a.val ≤ ϱ) :
+    gradedSplitEquiv X ϱ (.inr a) = besselFrame ⟨a.val, by omega⟩ := by
+  simpa [gradedBesselFrameIndex_apply] using
+    gradedSplitEquiv_gradedBesselFrameIndex (X := X) (ϱ := ϱ) ⟨a.val, by omega⟩
+
 end Split
 
 section SplitUnitary
@@ -830,6 +829,22 @@ theorem unitaryGroupOf_gradedGram_apply_col_mid_eq_zero {ϱ : ℕ}
       hpair (.inr b.rev) (by simp [z, Fin.rev_ne_iff.mpr (by rwa [Fin.rev_mid])])
 
 end SplitUnitary
+
+/-- The first `k` string columns of any isometry of `gradedGram X s N` form a totally isotropic
+family for `gradedGram X s N` whenever `2 * k ≤ s`. -/
+theorem conjTranspose_submatrix_mul_gradedGram_mul_submatrix_eq_zero [Ring R] [StarRing R]
+    [Fintype X] [DecidableEq X] {k : ℕ} (hk : 2 * k ≤ s) {N : R}
+    (g : unitaryGroupOf (gradedGram X s N)) :
+    let V := (g : GL (X ⊕ Fin s) R).val.submatrix id (fun a : Fin k ↦ .inr ⟨a, by omega⟩)
+    Vᴴ * gradedGram X s N * V = 0 := by
+  intro V
+  let J := gradedGram X s N
+  have hgram : (g : GL (X ⊕ Fin s) R).valᴴ * J * (g : GL (X ⊕ Fin s) R).val = J := by
+    simpa only [J, Matrix.star_eq_conjTranspose] using mem_unitaryGroupOf_iff.mp g.property
+  rw [Matrix.conjTranspose_submatrix_id_mul_mul_submatrix_id, hgram]
+  ext a b
+  rw [Matrix.submatrix_apply, Matrix.zero_apply]
+  exact gradedGram_apply_eq_zero_of_add_ne_zero N (by simp only [gradedGrade_inr]; omega)
 
 /-! ### Grades -/
 

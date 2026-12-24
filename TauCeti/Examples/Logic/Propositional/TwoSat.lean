@@ -21,7 +21,6 @@ from a downstream module, through public statements only.
 * a set of clauses with three literals each gives no pairs.
 -/
 
-open Std.Sat (Literal)
 open TauCeti.Propositional
 
 variable {V : Type*} [DecidableEq V]

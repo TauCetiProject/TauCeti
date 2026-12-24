@@ -29,7 +29,7 @@ Since `ℍ` is a central `ℝ`-algebra, the centre of `Cl⁺(4,0)`, the discrimi
 of the sum of four squares, is the split algebra `ℝ × ℝ`. A split centre does not split the two
 factors: here they are the division algebra `ℍ`, so `Cl⁺(4,0)` is not `M₂(ℝ) × M₂(ℝ)`. By
 contrast the hyperbolic space `H ⟂ H`, whose centre is also split
-(`TauCeti.hyperbolicFourCenterEvenEquivProd`), has two matrix-algebra factors.
+(`TauCeti.splitEvenProdEquivCenterEven`), has two matrix-algebra factors.
 
 ## Main definitions and results
 

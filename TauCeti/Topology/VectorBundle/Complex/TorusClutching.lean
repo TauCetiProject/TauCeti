@@ -777,16 +777,8 @@ private theorem exists_frames_concat {w w₁ w₂ : C(Fin 2 → I, X)}
     fun s v ↦ (hΨ₂T s v).trans (hΨ₂B s v).symm, hΨ₁, hΨ₂⟩
   -- On the top edge `Ψ` is `Ψ₂` on its top edge, on the bottom edge `Ψ₁` on its bottom edge, and
   -- both are `τ` there.
-  have hmk₁ {y y' : Fin 2 → I} (h : y = y') (v : F) :
-      TotalSpace.mk' F (w₁ y) (Ψ₁ y v) = TotalSpace.mk' F (w₁ y') (Ψ₁ y' v) := by
-    subst h
-    rfl
-  have hmk₂ {y y' : Fin 2 → I} (h : y = y') (v : F) :
-      TotalSpace.mk' F (w₂ y) (Ψ₂ y v) = TotalSpace.mk' F (w₂ y') (Ψ₂ y' v) := by
-    subst h
-    rfl
-  rw [hΨ₂ _ (by norm_num), hΨ₁ _ (by norm_num), hmk₂ (y' := ![s, 1]) (by norm_num),
-    hmk₁ (y' := ![s, 0]) (by norm_num), hΨ₂T, hΨ₁B]
+  rw [hΨ₂ _ (by norm_num), hΨ₁ _ (by norm_num), totalSpaceMk_congr Ψ₂ (y' := ![s, 1]) (by norm_num),
+    totalSpaceMk_congr Ψ₁ (y' := ![s, 0]) (by norm_num), hΨ₂T, hΨ₁B]
   simp [mk_fiberCast]
 
 /-- **Additivity under concatenation.** Let `w₁` and `w₂` be maps of the torus with the same bottom

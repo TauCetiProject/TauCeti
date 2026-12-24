@@ -19,7 +19,8 @@ import Mathlib.Algebra.Polynomial.Div
 `Polynomial.ofFn n` and `Polynomial.toFn n` pass between vectors of length `n` and polynomials.
 Mathlib records that a polynomial of `natDegree` below `n` is recovered from its first `n`
 coefficients; this file states the same recovery in terms of `degree`, so that it also applies
-to the zero polynomial. This file also records evaluation of the coefficient vector, evaluation
+to the zero polynomial, and bounds `natDegree (ofFn n v)` by `n - 1` for every `n`, including
+`n = 0`. This file also records evaluation of the coefficient vector, evaluation
 of `ofFn n c` as the sum `∑ j, c j * t ^ j`, the coefficients of products of such polynomials,
 also after substituting `X ^ s` into the second factor, and reconstruction of a coordinate vector
 as a power of `X`, and characterizes divisibility of `ofFn n f` by `(X - t) ^ r` through the Taylor
@@ -61,7 +62,7 @@ theorem _root_.Polynomial.coeff_ofFn_mul_ofFn {m n : ℕ} (a : Fin m → R) (b :
     (ofFn m a * ofFn n b).coeff j =
       ∑ l : Fin m × Fin n with (l.1 : ℕ) + (l.2 : ℕ) = j, a l.1 * b l.2 := by
   rw [ofFn_eq_sum_monomial, ofFn_eq_sum_monomial, Finset.sum_mul_sum, finsetSum_coeff]
-  simp only [finsetSum_coeff, monomial_mul_monomial, coeff_monomial_apply]
+  simp only [finsetSum_coeff, monomial_mul_monomial, coeff_monomial_apply, @eq_comm ℕ j]
   rw [Finset.sum_filter, Fintype.sum_prod_type]
 
 /-- The coefficients of `v(X) · w(X ^ s)`: coefficient `q` collects the products `v i * w j` with
@@ -72,7 +73,7 @@ theorem _root_.Polynomial.coeff_ofFn_mul_ofFn_comp_X_pow {k l : ℕ} (v : Fin k 
       ∑ j : Fin l, ∑ i : Fin k, if s * j + i = q then v i * w j else 0 := by
   simp only [ofFn_eq_sum_monomial, sum_comp, monomial_comp, Finset.sum_mul_sum, ← pow_mul,
     C_mul_X_pow_eq_monomial, monomial_mul_monomial, finsetSum_coeff, coeff_monomial,
-    Finsupp.single_apply]
+    Finsupp.single_apply, @eq_comm ℕ q]
   rw [Finset.sum_comm]
   refine Finset.sum_congr rfl fun j _ => Finset.sum_congr rfl fun i _ => ?_
   rw [add_comm (i : ℕ)]
@@ -92,6 +93,14 @@ theorem _root_.Polynomial.ofFn_comp_toFn_eq_id_of_degree_lt {n : ℕ} {p : R[X]}
   rcases eq_or_ne p 0 with rfl | hp
   · simp
   · exact ofFn_comp_toFn_eq_id_of_natDegree_lt ((natDegree_lt_iff_degree_lt hp).mpr h)
+
+/-- The polynomial with coefficient vector `v` of length `n` has `natDegree` at most `n - 1`.
+Unlike `Polynomial.ofFn_natDegree_lt`, this also covers the empty vector. -/
+theorem _root_.Polynomial.natDegree_ofFn_le_sub_one {n : ℕ} (v : Fin n → R) :
+    (ofFn n v).natDegree ≤ n - 1 := by
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · simp
+  · exact Nat.le_sub_one_of_lt (ofFn_natDegree_lt hn v)
 
 /-- `(X - t) ^ r` divides the polynomial with coefficient vector `f` if and only if its Taylor
 coefficients of order `< r` at `t` vanish. -/

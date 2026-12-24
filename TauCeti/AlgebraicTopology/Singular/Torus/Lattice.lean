@@ -9,6 +9,9 @@ public import TauCeti.AlgebraicTopology.Homotopy.Hurewicz.One.Naturality
 public import TauCeti.AlgebraicTopology.Singular.Homotopy.Invariance
 public import TauCeti.AlgebraicTopology.Singular.ModuleChains.Basic
 public import TauCeti.AlgebraicTopology.UniversalCover.Torus.Lattice
+public import TauCeti.GroupTheory.GroupAction.Quotient.Basic
+import TauCeti.Topology.Algebra.Group.Quotient.RightRel
+import TauCeti.Topology.Homotopy.Homotopic.Translation
 
 /-!
 # The first homology of a lattice quotient
@@ -27,6 +30,9 @@ any lift `Γ : I → E` of the loop (`AddSubgroup.orbitRelQuotientFirstHomologyE
 natural: a continuous additive map `f : E → E'` carrying `L` into `L'` acts on first homology,
 through any continuous map of quotients induced by `f`, as the restriction of `f` to the lattices
 (`AddSubgroup.orbitRelQuotientFirstHomologyEquiv_singularHomologyMap`).
+The same formula holds for a continuous map with affine lift `v ↦ f v + b`, since the target
+translation is homotopic to the identity
+(`AddSubgroup.orbitRelQuotientFirstHomologyEquiv_singularHomologyMap_of_affine`).
 
 A space `X` given with a homeomorphism `e : E / L ≃ₜ X` inherits the identification
 `H₁(X; ℤ) ≃ₗ[ℤ] L`, transported along `e` (`AddSubgroup.firstHomologyEquivOfHomeomorph`). This
@@ -49,6 +55,10 @@ type in `Type`.
 * `AddSubgroup.orbitRelQuotientFirstHomologyEquiv_loopClass`: the period displacement of a lift.
 * `AddSubgroup.orbitRelQuotientFirstHomologyEquiv_singularHomologyMap`: naturality in
   lattice-preserving maps.
+* `AddSubgroup.orbitRelQuotientFirstHomologyEquiv_singularHomologyMap_of_affine`: the action of a
+  map with an affine lift on first homology.
+* `AddSubgroup.orbitRelQuotientFirstHomologyEquiv_symm_singularHomologyMap`: the same naturality,
+  for the inverse isomorphism.
 * `AddSubgroup.firstHomologyEquivOfHomeomorph`: the isomorphism `H₁(X; ℤ) ≃ₗ[ℤ] L` for a space `X`
   homeomorphic to `E / L`.
 * `AddSubgroup.firstHomologyEquivOfHomeomorph_loopClass`: the period displacement of a loop in `X`
@@ -153,6 +163,57 @@ theorem orbitRelQuotientFirstHomologyEquiv_singularHomologyMap {E' : Type} [AddC
     orbitRelQuotientFirstHomologyEquiv_hurewiczHomologyAddEquiv]
   exact L.orbitRelQuotientFundamentalGroupEquiv_map L' f hf φ hφ x γ
 
+/-- A continuous map `φ : E / L → E' / L'` with affine lift `v ↦ f v + b` acts on first homology
+as the restriction of the continuous additive map `f` to the lattices. -/
+theorem orbitRelQuotientFirstHomologyEquiv_singularHomologyMap_of_affine
+    {E' : Type} [AddCommGroup E'] [TopologicalSpace E'] [IsTopologicalAddGroup E']
+    [SimplyConnectedSpace E'] (L' : AddSubgroup E') [DiscreteTopology L'] (f : E →+ E')
+    (hf : Continuous f) (φ : C(AddAction.orbitRel.Quotient L E, AddAction.orbitRel.Quotient L' E'))
+    (b : E') (hφ : ∀ v, φ (_root_.Quotient.mk _ v) =
+      _root_.Quotient.mk (AddAction.orbitRel L' E') (f v + b))
+    (c : ((singularChains ℤ).obj (TopCat.of (AddAction.orbitRel.Quotient L E))).homology 1) :
+    (L'.orbitRelQuotientFirstHomologyEquiv (ContinuousMap.singularHomologyMap ℤ 1 φ c) : E') =
+      f (L.orbitRelQuotientFirstHomologyEquiv c) := by
+  -- The homeomorphism negates representatives, so translation by `[b]` cancels the shift.
+  let e : AddAction.orbitRel.Quotient L' E' ≃ₜ E' ⧸ L' :=
+    QuotientAddGroup.quotientRightRelHomeomorphQuotientLeftRel L'
+  have he (v : E') : e (_root_.Quotient.mk (AddAction.orbitRel L' E') v) =
+      QuotientAddGroup.mk (-v) :=
+    QuotientAddGroup.quotientRightRelHomeomorphQuotientLeftRel_mk L' v
+  let g := (ContinuousMap.addRight (QuotientAddGroup.mk b)).comp (e.toContinuousMap.comp φ)
+  let ψ := e.symm.toContinuousMap.comp g
+  have hψ (v : E) : ψ (_root_.Quotient.mk _ v) =
+      _root_.Quotient.mk (AddAction.orbitRel L' E') (f v) := e.injective <| by
+    simp only [ψ, g, ContinuousMap.comp_apply, Homeomorph.coe_toContinuousMap,
+      e.apply_symm_apply, ContinuousMap.coe_addRight, hφ, he, ← QuotientAddGroup.mk_add,
+      neg_add_rev, add_right_comm (-b), neg_add_cancel, zero_add]
+  have hb : Joined (0 : E' ⧸ L') (QuotientAddGroup.mk b) := by
+    simpa only [QuotientAddGroup.mk_zero] using
+      (PathConnectedSpace.joined 0 b).map (QuotientAddGroup.continuous_mk (N := L'))
+  have hg : (e.toContinuousMap.comp φ).Homotopic g := by
+    simpa only [ContinuousMap.id_comp] using
+      hb.homotopic_id_addRight.comp (.refl (e.toContinuousMap.comp φ))
+  have h : φ.Homotopic ψ := by
+    simpa only [ψ, ← ContinuousMap.comp_assoc, Homeomorph.symm_comp_toContinuousMap,
+      ContinuousMap.id_comp] using (ContinuousMap.Homotopic.refl e.symm.toContinuousMap).comp hg
+  rw [ContinuousMap.singularHomologyMap_eq_of_homotopic ℤ 1 h]
+  exact L.orbitRelQuotientFirstHomologyEquiv_singularHomologyMap L' f hf ψ hψ c
+
+/-- **Naturality of the inverse.** Let `f : E → E'` be a continuous additive map and
+`φ : E / L → E' / L'` a continuous map induced by `f`. Then `φ` sends the homology class
+corresponding to `l ∈ L` to the class corresponding to `f l ∈ L'`. -/
+theorem orbitRelQuotientFirstHomologyEquiv_symm_singularHomologyMap {E' : Type} [AddCommGroup E']
+    [TopologicalSpace E'] [IsTopologicalAddGroup E'] [SimplyConnectedSpace E']
+    (L' : AddSubgroup E') [DiscreteTopology L'] (f : E →+ E') (hf : Continuous f)
+    (φ : C(AddAction.orbitRel.Quotient L E, AddAction.orbitRel.Quotient L' E'))
+    (hφ : ∀ v, φ (_root_.Quotient.mk _ v) = _root_.Quotient.mk (AddAction.orbitRel L' E') (f v))
+    (l : L) :
+    ContinuousMap.singularHomologyMap ℤ 1 φ (L.orbitRelQuotientFirstHomologyEquiv.symm l) =
+      L'.orbitRelQuotientFirstHomologyEquiv.symm
+        ⟨f l, f.apply_mem_of_orbitRelQuotient_mk φ hφ l.property⟩ := by
+  rw [LinearEquiv.eq_symm_apply]
+  exact Subtype.ext ((L.orbitRelQuotientFirstHomologyEquiv_singularHomologyMap L' f hf φ hφ _).trans
+    (congrArg (fun l : L ↦ f l) (L.orbitRelQuotientFirstHomologyEquiv.apply_symm_apply l)))
 
 /-! ### Spaces homeomorphic to a lattice quotient -/
 

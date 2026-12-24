@@ -93,9 +93,9 @@ theorem exists_int_dual_coeffs_bideterminant (N : ℕ) {n : ℕ} (μ : YoungDiag
       Subtype.ext (by rw [Submodule.projectionOnto_apply_of_mem_left hQ hmem]; exact hιvU)
     simp [Ψ, hcod]
   rw [pi_eq_sum_univ' vU, map_sum] at hΨvU
-  have hT := congrArg (Finsupp.applyAddHom T) hΨvU
-  simp only [map_sum, map_smul, Finsupp.applyAddHom_apply, Finsupp.smul_apply, smul_eq_mul,
-    Finsupp.single_apply, eq_comm (a := U)] at hT
+  have hT := congrArg (FunLike.evalAddMonoidHom _ T) hΨvU
+  simp only [map_sum, map_smul, FunLike.evalAddMonoidHom_apply, smul_apply, smul_eq_mul,
+    Finsupp.single_apply] at hT
   exact (Finset.sum_attach S _).symm.trans <| (Finset.sum_congr rfl fun m _ => by
     simp [vU, m.property, mul_comm]).trans hT
 

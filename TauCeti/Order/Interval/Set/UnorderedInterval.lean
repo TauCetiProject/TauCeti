@@ -13,7 +13,8 @@ public import Mathlib.Order.Interval.Set.Disjoint
 
 In a linear order, a point lies in the open unordered interval `Set.uIoo a b` exactly when it
 lies strictly between `a` and `b` in one of the two orders of the endpoints. This is the
-open-interval form of Mathlib's `Set.mem_uIcc`. A function that maps the unordered interval
+open-interval form of Mathlib's `Set.mem_uIcc`; in particular such a point lies below `a` exactly
+when `b` does (`Set.lt_iff_lt_of_mem_uIoo`). A function that maps the unordered interval
 `uIcc a b` into a set still does so after reflecting the argument about the midpoint
 (`Set.MapsTo.comp_const_sub_uIcc`). The unordered intervals along a chain `a, b, c, d` of four
 points together form the closed interval between the least and the greatest of the four
@@ -21,12 +22,13 @@ points together form the closed interval between the least and the greatest of t
 of closed intervals with disjoint interiors are disjoint
 (`Set.disjoint_uIoc_of_disjoint_Ioo`). In a linearly ordered additive group, two points at the
 same least distance from a point have no point of the set strictly between them
-(`TauCeti.forall_notMem_uIoo_of_abs_sub_eq`).
+(`TauCeti.forall_notMem_uIoo_of_abs_sub_eq`). The symmetric difference of two closed lower rays
+`Iic a` and `Iic b` is the unordered half-open interval `Ι a b` (`TauCeti.Iic_symmDiff_Iic`).
 -/
 
 public section
 
-open scoped Interval
+open scoped Interval symmDiff
 
 namespace Set
 
@@ -40,6 +42,12 @@ instance decidableMemUIoo : Decidable (x ∈ uIoo a b) :=
 `a` and `b`, in either order. -/
 theorem mem_uIoo : x ∈ uIoo a b ↔ a < x ∧ x < b ∨ b < x ∧ x < a := by
   simp [uIoo_eq_union]
+
+/-- A point of the open unordered interval `uIoo a b` lies below `a` exactly when `b` does. -/
+theorem lt_iff_lt_of_mem_uIoo (h : x ∈ uIoo a b) : x < a ↔ b < a := by
+  rcases mem_uIoo.1 h with h | h
+  · exact iff_of_false h.1.not_gt (h.1.trans h.2).not_gt
+  · exact iff_of_true h.2 (h.1.trans h.2)
 
 /-- The unordered intervals along a chain `a, b, c, d` of four points together form the closed
 interval between the least and the greatest of the four. -/
@@ -88,5 +96,13 @@ theorem forall_notMem_uIoo_of_abs_sub_eq {α : Type*} [AddCommGroup α] [LinearO
       exact (sub_lt_sub_left hzlr.1 x).trans_le (le_abs_self _)
   rw [Set.uIoo_eq_union] at hzab
   exact hzab.elim (closer rfl heq) (closer heq rfl)
+
+/-- The symmetric difference of two closed lower rays is the unordered half-open interval between
+their endpoints. -/
+@[simp] theorem Iic_symmDiff_Iic {α : Type*} [LinearOrder α] (a b : α) :
+    Set.Iic a ∆ Set.Iic b = Ι a b := by
+  ext x
+  simp only [Set.mem_symmDiff, Set.mem_Iic, Set.mem_uIoc]
+  grind
 
 end TauCeti

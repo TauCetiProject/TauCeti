@@ -160,7 +160,7 @@ theorem j_eq_1728_iff (z : ℍ) : j z = 1728 ↔ E₆ z = 0 := by
 
 /-! ### The elliptic points -/
 
-open ModularGroup
+open _root_.ModularGroup
 
 /-- `E₄` vanishes at `ρ`. -/
 @[simp]
@@ -172,15 +172,17 @@ theorem E₄_ρ : E₄ ρ = 0 :=
 theorem E₆_I : E₆ I = 0 :=
   apply_I_eq_zero_of_not_dvd (Γ := 𝒮ℒ) ⟨S, rfl⟩ E₆ (by decide)
 
-/-- `E₆` does not vanish at any zero of `E₄` in the upper half-plane. -/
-theorem E₆_ne_zero_of_E₄_eq_zero {z : ℍ} (hz : E₄ z = 0) : E₆ z ≠ 0 := by
-  intro h
-  have hΔ := discriminant_eq_E₄_cube_sub_E₆_sq z
-  simp [hz, h, discriminant_ne_zero] at hΔ
+/-- `E₄` and `E₆` have no common zero, since `E₄³ - E₆² = 1728 Δ` and `Δ` has none: where `E₄`
+vanishes, `E₆` does not. -/
+theorem E₆_ne_zero_of_E₄_eq_zero {τ : ℍ} (h : E₄ τ = 0) : E₆ τ ≠ 0 := by
+  intro h₆
+  have hΔ := discriminant_eq_E₄_cube_sub_E₆_sq τ
+  simp [h, h₆, discriminant_ne_zero] at hΔ
 
-/-- `E₄` does not vanish at any zero of `E₆` in the upper half-plane. -/
-theorem E₄_ne_zero_of_E₆_eq_zero {z : ℍ} (hz : E₆ z = 0) : E₄ z ≠ 0 :=
-  fun h ↦ E₆_ne_zero_of_E₄_eq_zero h hz
+/-- `E₄` and `E₆` have no common zero, since `E₄³ - E₆² = 1728 Δ` and `Δ` has none: where `E₆`
+vanishes, `E₄` does not. -/
+theorem E₄_ne_zero_of_E₆_eq_zero {τ : ℍ} (h : E₆ τ = 0) : E₄ τ ≠ 0 :=
+  fun h₄ ↦ E₆_ne_zero_of_E₄_eq_zero h₄ h
 
 /-- `E₆` does not vanish at `ρ`. -/
 theorem E₆_ρ_ne_zero : E₆ ρ ≠ 0 :=

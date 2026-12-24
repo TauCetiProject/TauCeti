@@ -7,6 +7,8 @@ module
 
 public import TauCeti.NumberTheory.LocalField.RamificationGroup
 public import TauCeti.RingTheory.LocalRing.Herbrand.Basic
+import TauCeti.NumberTheory.LocalField.Henselian
+import TauCeti.RingTheory.Valuation.Henselian
 import TauCeti.Topology.Algebra.ValuativeRel.ContinuousRingHom
 
 /-!
@@ -72,6 +74,11 @@ classical `φ_{L/K}` is instead defined through a Galois closure.
 * `TauCeti.LocalFieldsRamification.herbrand_of_coe_le_zero` and
   `TauCeti.LocalFieldsRamification.inverseHerbrand_of_coe_le_zero`: `φ` and `ψ` are the identity
   on `[-1, 0]`.
+* `TauCeti.LocalFieldsRamification.coe_herbrand_pos_iff` and
+  `TauCeti.LocalFieldsRamification.coe_inverseHerbrand_pos_iff`: `φ` and `ψ` are positive exactly
+  at positive arguments, and `TauCeti.LocalFieldsRamification.coe_herbrand_nonneg_iff` and
+  `TauCeti.LocalFieldsRamification.coe_inverseHerbrand_nonneg_iff`: nonnegative exactly at
+  nonnegative arguments.
 * `TauCeti.LocalFieldsRamification.herbrand_inverseHerbrand` and
   `TauCeti.LocalFieldsRamification.inverseHerbrand_herbrand`: `φ ∘ ψ = id` and `ψ ∘ φ = id`.
 * `TauCeti.LocalFieldsRamification.coe_herbrand_sub_coe_herbrand_of_forall_eq`: `φ` is affine
@@ -94,6 +101,9 @@ classical `φ_{L/K}` is instead defined through a Galois closure.
   `G^{φ(u)} = G_u`, and `G^v = G_{i+1}` on `(φ(i), φ(i + 1)]`.
 * `TauCeti.LocalFieldsRamification.inverseHerbrand_eq_self_of_upperRamificationGroup_eq_top`:
   `ψ(u) = u` when `G^u = Gal(L/K)`.
+* `lowerRamificationGroup_ceil_eq_top_of_upperRamificationGroup_eq_top`, in the namespace
+  `TauCeti.LocalFieldsRamification`:
+  `G_{⌈u⌉₊} = Gal(L/K)` when `G^u = Gal(L/K)` and `u ≥ 0`.
 * `TauCeti.LocalFieldsRamification.upperRamificationGroup_antitone`: the upper filtration
   decreases, and each `G^v` is normal.
 * `TauCeti.LocalFieldsRamification.exists_forall_upperRamificationGroup_natCast_eq_bot`:
@@ -105,6 +115,10 @@ classical `φ_{L/K}` is instead defined through a Galois closure.
   `TauCeti.LocalFieldsRamification.map_autCongr_upperRamificationGroup`: invariance of `φ` and `ψ`
   and transport of the upper filtration along valuation-preserving or base-continuous ring
   equivalences and `K`-algebra equivalences.
+* `upperRamificationGroup_eq_map_upperRamificationGroup_decompositionSubgroup`, in the namespace
+  `TauCeti.LocalFieldsRamification`: the upper ramification groups of `L/K` are those of the
+  decomposition group of any prolongation of the valuation subring of `K`, acting on that
+  prolongation.
 
 ## References
 
@@ -225,6 +239,20 @@ theorem herbrand_of_coe_le_zero {u : RamificationIndexDomain} (hu : (u : ℝ) �
   Subtype.ext <| (coe_herbrand_eq_herbrandFun K L u).trans <|
     TauCeti.IsLocalRing.herbrandFun_eq_self_of_mem_Icc _ _ ⟨u.property, hu⟩
 
+/-- The Herbrand function is positive exactly at positive arguments. -/
+@[simp]
+theorem coe_herbrand_pos_iff {u : RamificationIndexDomain} :
+    0 < (herbrand K L u : ℝ) ↔ 0 < (u : ℝ) := by
+  rw [coe_herbrand_eq_herbrandFun]
+  exact TauCeti.IsLocalRing.herbrandFun_pos_iff _ _
+
+/-- The Herbrand function is nonnegative exactly at nonnegative arguments. -/
+@[simp]
+theorem coe_herbrand_nonneg_iff {u : RamificationIndexDomain} :
+    0 ≤ (herbrand K L u : ℝ) ↔ 0 ≤ (u : ℝ) := by
+  rw [coe_herbrand_eq_herbrandFun]
+  exact TauCeti.IsLocalRing.herbrandFun_nonneg_iff _ _
+
 /-- On an interval `[a, b]` over which the lower ramification filtration is constant, that is
 `G_t = G_b` for every `a < t ≤ b`, the Herbrand function is affine of slope `#G_b / #G_0`:
 `φ(b) - φ(a) = (b - a) · #G_b / #G_0`. -/
@@ -256,6 +284,20 @@ theorem herbrand_eq_self_of_forall_eq {u : RamificationIndexDomain}
 theorem inverseHerbrand_of_coe_le_zero {v : RamificationIndexDomain} (hv : (v : ℝ) ≤ 0) :
     inverseHerbrand K L v = v :=
   (herbrandOrderIso K L).symm_apply_eq.2 (herbrand_of_coe_le_zero K L hv).symm
+
+/-- The inverse Herbrand function is positive exactly at positive arguments. -/
+@[simp]
+theorem coe_inverseHerbrand_pos_iff {v : RamificationIndexDomain} :
+    0 < (inverseHerbrand K L v : ℝ) ↔ 0 < (v : ℝ) := by
+  rw [coe_inverseHerbrand_eq_inverseHerbrandFun]
+  exact TauCeti.IsLocalRing.inverseHerbrandFun_pos_iff _ _
+
+/-- The inverse Herbrand function is nonnegative exactly at nonnegative arguments. -/
+@[simp]
+theorem coe_inverseHerbrand_nonneg_iff {v : RamificationIndexDomain} :
+    0 ≤ (inverseHerbrand K L v : ℝ) ↔ 0 ≤ (v : ℝ) := by
+  rw [coe_inverseHerbrand_eq_inverseHerbrandFun]
+  exact TauCeti.IsLocalRing.inverseHerbrandFun_nonneg_iff _ _
 
 variable {K L} in
 /-- If the inverse Herbrand function sends `u` to `-1`, then `u = -1`. -/
@@ -335,6 +377,15 @@ theorem inverseHerbrand_eq_self_of_upperRamificationGroup_eq_top {u : Ramificati
   rw [herbrand_inverseHerbrand] at h
   exact h.symm
 
+/-- If the upper ramification group at a nonnegative index `u` is the whole Galois group, then
+so is the lower ramification group at `⌈u⌉₊`: the inverse Herbrand function fixes `u`. -/
+theorem lowerRamificationGroup_ceil_eq_top_of_upperRamificationGroup_eq_top
+    {u : RamificationIndexDomain} (hu0 : 0 ≤ (u : ℝ)) (hu : upperRamificationGroup K L u = ⊤) :
+    lowerRamificationGroup K L ⌈(u : ℝ)⌉₊ = ⊤ := by
+  rw [upperRamificationGroup_def, inverseHerbrand_eq_self_of_upperRamificationGroup_eq_top K L hu,
+    lowerRamificationGroupReal_def] at hu
+  rwa [Int.natCast_ceil_eq_ceil hu0]
+
 /-- On `[-1, 0]` the upper and lower numberings agree. -/
 @[simp]
 theorem upperRamificationGroup_of_coe_le_zero {v : RamificationIndexDomain} (hv : (v : ℝ) ≤ 0) :
@@ -410,9 +461,9 @@ unshifted ones. -/
 theorem psiNat_le_iff_le_floor_herbrand {n i : ℕ} :
     psiNat K L n ≤ i ↔
       n ≤ ⌊(herbrand K L ⟨i, Nat.cast_mem_ramificationIndexDomain i⟩ : ℝ)⌋₊ := by
-  rw [psiNat_eq_isLocalRingPsiNat, coe_herbrand_eq_herbrandFun,
-    Nat.le_floor_iff ((TauCeti.IsLocalRing.herbrandFun_nonneg_iff (L ≃ₐ[K] L) 𝒪[L]).2
-      (Nat.cast_nonneg i))]
+  rw [psiNat_eq_isLocalRingPsiNat,
+    Nat.le_floor_iff ((coe_herbrand_nonneg_iff K L).2 (Nat.cast_nonneg i)),
+    coe_herbrand_eq_herbrandFun]
   exact TauCeti.IsLocalRing.psiNat_le_iff (L ≃ₐ[K] L) 𝒪[L]
 
 /-- `ψℕ_{L/K}(v) = v` exactly when `G_v = G_0`, that is when the lower filtration is constant
@@ -679,5 +730,38 @@ theorem upperRamificationGroup_eq_isLocalRing_upperRamificationGroup_integralClo
         ramificationGroup_integerRing_eq_integralClosure K₀ K L i) v
 
 end IntegralClosure
+
+section ValuationSubring
+
+open TauCeti.IsLocalRing
+
+variable {K L} {B : ValuationSubring L}
+
+/-- **The upper filtration through a prolongation of the valuation subring.** Let `L` be a finite
+Galois extension of a nonarchimedean local field `K`, and `B` a valuation subring of `L` lying over
+the valuation subring of `K` (necessarily that of `L`). Then for every `v ≥ -1` the upper
+ramification group `Gal(L/K)^v` is the image of the upper ramification group of the decomposition
+group of `B` (here all of `L ≃ₐ[K] L`) acting on `B`. -/
+theorem upperRamificationGroup_eq_map_upperRamificationGroup_decompositionSubgroup
+    (hB : B.comap (algebraMap K L) = (valuation K).valuationSubring)
+    (v : RamificationIndexDomain) :
+    upperRamificationGroup K L v =
+      (IsLocalRing.upperRamificationGroup (B.decompositionSubgroup K) B v).map
+        (B.decompositionSubgroup K).subtype := by
+  have hφ : Function.Bijective (B.decompositionSubgroup K).subtype := by
+    refine ⟨Subtype.val_injective, fun σ ↦ ⟨⟨σ, ?_⟩, rfl⟩⟩
+    rw [eq_valuationSubring_of_comap_eq hB, decompositionSubgroup_valuationSubring_eq_top]
+    exact Subgroup.mem_top σ
+  -- the lower groups of the decomposition group are the preimages of those of `L / K`
+  have he (i : ℤ) : ramificationGroup (B.decompositionSubgroup K) B i =
+      (ramificationGroup (L ≃ₐ[K] L) 𝒪[L] i).comap (B.decompositionSubgroup K).subtype := by
+    rw [← lowerRamificationGroup_def,
+      lowerRamificationGroup_eq_map_ramificationGroup_decompositionSubgroup hB,
+      Subgroup.comap_map_eq_self_of_injective hφ.1]
+  rw [upperRamificationGroup_eq_isLocalRing_upperRamificationGroup,
+    upperRamificationGroup_eq_comap_of_ramificationGroup_eq_comap hφ he,
+    Subgroup.map_comap_eq_self_of_surjective hφ.2]
+
+end ValuationSubring
 
 end TauCeti.LocalFieldsRamification

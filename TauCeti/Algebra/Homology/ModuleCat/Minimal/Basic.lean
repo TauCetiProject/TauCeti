@@ -5,11 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Homology.Augment
 public import Mathlib.Algebra.Homology.Homotopy
 public import Mathlib.Algebra.Category.ModuleCat.EpiMono
 public import Mathlib.RingTheory.Nakayama
 public import Mathlib.RingTheory.FiniteType
 public import Mathlib.RingTheory.LocalRing.MaximalIdeal.Basic
+import TauCeti.Algebra.Module.LinearMap.EndQuotient
+import TauCeti.CategoryTheory.EpiMono
 
 /-!
 # Minimal complexes of modules
@@ -103,31 +106,22 @@ theorem IsMinimal.sub_mem_of_homotopy (hK : K.IsMinimal) (hL : L.IsMinimal)
 isomorphism. -/
 theorem IsMinimal.isIso_of_homotopy_id (hK : K.IsMinimal) [∀ i, Module.Finite R (K.X i)]
     {f : K ⟶ K} (h : Homotopy f (𝟙 K)) : IsIso f := by
-  have hsurj (i : ι) : Function.Surjective (f.f i).hom := by
-    apply LinearMap.surjective_of_surjective_comp_mkQ _ (Ring.jacobson R) le_rfl
-    intro y
-    obtain ⟨x, rfl⟩ := Submodule.mkQ_surjective (Ring.jacobson R •
-      (⊤ : Submodule R (K.X i))) y
-    refine ⟨x, ?_⟩
-    apply (Submodule.Quotient.eq _).2
+  -- Each component reduces to the identity modulo the radical, so Nakayama's lemma applies.
+  have (i : ι) : IsIso (f.f i) := by
+    refine (ConcreteCategory.isIso_iff_bijective _).2 ((Module.End.isUnit_iff _).1
+      (Ideal.isUnit_of_endMapQ_eq_one_of_le_jacobson _ _ le_rfl ?_))
+    rw [Ideal.endMapQ_eq_one_iff]
+    rintro _ ⟨x, rfl⟩
     simpa using hK.sub_mem_of_homotopy hK h i x
-  have (i : ι) : IsIso (f.f i) :=
-    (ConcreteCategory.isIso_iff_bijective _).2
-      (OrzechProperty.bijective_of_surjective_endomorphism (f.f i).hom (hsurj i))
   exact Hom.isIso_of_components f
 
 /-- A homotopy equivalence between minimal complexes of finite modules is already an
 isomorphism on its forward chain map. -/
 theorem IsMinimal.isIso_hom_of_homotopyEquiv (hK : K.IsMinimal) (hL : L.IsMinimal)
     [∀ i, Module.Finite R (K.X i)] [∀ i, Module.Finite R (L.X i)]
-    (e : HomotopyEquiv K L) : IsIso e.hom := by
-  have := hK.isIso_of_homotopy_id e.homotopyHomInvId
-  have := hL.isIso_of_homotopy_id e.homotopyInvHomId
-  have : Mono e.hom := mono_of_mono e.hom e.inv
-  have : IsSplitEpi e.hom := IsSplitEpi.mk'
-    { section_ := inv (e.inv ≫ e.hom) ≫ e.inv
-      id := by simp }
-  exact isIso_of_mono_of_isSplitEpi e.hom
+    (e : HomotopyEquiv K L) : IsIso e.hom :=
+  IsIso.of_isIso_comp_of_isIso_comp (hL.isIso_of_homotopy_id e.homotopyInvHomId)
+    (hK.isIso_of_homotopy_id e.homotopyHomInvId)
 
 end HomologicalComplex
 
@@ -153,5 +147,10 @@ theorem isMinimal_iff_range_d_succ_le_maximalIdeal_smul {R : Type u} [CommRing R
     ∀ n, LinearMap.range (K.d (n + 1) n).hom ≤
       IsLocalRing.maximalIdeal R • (⊤ : Submodule R (K.X n)) := by
   rw [isMinimal_iff_range_d_succ_le, IsLocalRing.ringJacobson_eq_maximalIdeal]
+
+/-- Dropping the degree-zero term of a minimal chain complex leaves a minimal complex. -/
+theorem _root_.HomologicalComplex.IsMinimal.truncate_obj {R : Type u} [CommRing R]
+    {K : ChainComplex (ModuleCat.{v} R) ℕ} (hK : K.IsMinimal) : (truncate.obj K).IsMinimal :=
+  fun i j ↦ hK (i + 1) (j + 1)
 
 end ChainComplex

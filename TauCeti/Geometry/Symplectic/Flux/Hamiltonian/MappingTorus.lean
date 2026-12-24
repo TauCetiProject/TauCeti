@@ -11,7 +11,6 @@ public import TauCeti.Geometry.Symplectic.Flux.Hamiltonian.Motion
 import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Leibniz
 import TauCeti.Geometry.Manifold.Instances.MappingTorus.Lift
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
-import TauCeti.Geometry.Manifold.Riemannian.Interval.Basic
 
 /-!
 # Fibre forms of mapping tori along a Hamiltonian isotopy of the monodromy

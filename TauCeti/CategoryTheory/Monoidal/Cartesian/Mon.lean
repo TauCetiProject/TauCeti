@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: The Tau Ceti contributors, Axel Delaval, Jie Xu, Shitan Xu
 -/
 module
 
@@ -35,6 +35,8 @@ representing objects with their monoid structures transported by `MonObj.ofRepre
   exactly when it is compatible with the multiplications.
 * `CategoryTheory.homMulEquivToProd`: the points of a product `M ⊗ N` of monoid objects are the
   pairs of points of `M` and `N`, as monoids.
+* `CategoryTheory.Functor.mapSection`: a monoidal functor carries the global sections of `M` to
+  those of `F.obj M`, as a monoid homomorphism.
 * `CategoryTheory.Functor.RepresentableBy.isMonHom_homOfNatTrans`: the morphism of representing
   objects induced by a natural transformation preserves the transported monoid structures.
 -/
@@ -42,6 +44,7 @@ representing objects with their monoid structures transported by `MonObj.ofRepre
 public section
 
 open CategoryTheory MonoidalCategory CartesianMonoidalCategory MonObj
+open Opposite
 open scoped CategoryTheory.MonObj CategoryTheory.AddMonObj
 
 namespace CategoryTheory
@@ -49,6 +52,14 @@ namespace CategoryTheory
 universe w v u
 
 variable {C : Type u} [Category.{v} C] [CartesianMonoidalCategory C]
+
+/-- On points, the monoid-valued Yoneda restriction acts by precomposition. -/
+@[simp↓]
+theorem yonedaMonObj_map_hom_apply (M : C) [MonObj M] {X Y : Cᵒᵖ} (φ : X ⟶ Y)
+    (x : unop X ⟶ M) : ((yonedaMonObj M).map φ).hom x = φ.unop ≫ x := by
+  rw [yonedaMonObj_map]
+  -- The underlying function of `MonCat.ofHom` is the function of the bundled homomorphism.
+  rfl
 
 /-- The unit-valued point from a monoid object to a monoid object is a monoid homomorphism. -/
 instance instIsMonHomOne (X Y : C) [MonObj X] [MonObj Y] : IsMonHom (1 : X ⟶ Y) := by
@@ -121,6 +132,33 @@ theorem fst_comp_lift_mul_snd_comp_lift_eq_id :
   simp [map_mul]
 
 end
+
+section MapSection
+
+open scoped Obj
+
+variable {D : Type*} [Category* D] [CartesianMonoidalCategory D] (F : C ⥤ D) [F.Monoidal]
+  (M : C) [MonObj M]
+
+/-- A monoidal functor `F` carries a global section `s : 𝟙_ C ⟶ M` of a monoid object to the global
+section `ε F ≫ F.map s` of `F.obj M`. This is a homomorphism of monoids. -/
+def Functor.mapSection : (𝟙_ C ⟶ M) →* (𝟙_ D ⟶ F.obj M) where
+  toFun s := LaxMonoidal.ε F ≫ F.map s
+  map_one' := by rw [F.map_one, MonObj.comp_one]
+  map_mul' s t := by rw [F.map_mul, MonObj.comp_mul]
+
+@[simp]
+theorem Functor.mapSection_apply (s : 𝟙_ C ⟶ M) :
+    F.mapSection M s = LaxMonoidal.ε F ≫ F.map s :=
+  (rfl)
+
+/-- The image under `F` of a global section, restricted to `F.obj T`, is the image of the
+restriction to `T`. -/
+theorem Functor.toUnit_comp_mapSection (T : C) (s : 𝟙_ C ⟶ M) :
+    toUnit (F.obj T) ≫ F.mapSection M s = F.map (toUnit T ≫ s) := by
+  rw [mapSection_apply, Monoidal.toUnit_ε_assoc, ← F.map_comp]
+
+end MapSection
 
 /-- A natural transformation of represented monoid presheaves induces a monoid
 homomorphism of the representing objects with their transported monoid structures. -/
