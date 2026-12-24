@@ -252,11 +252,8 @@ private theorem measureReal_le_add_of_tvSteinClass (μ : Measure ℝ) [IsProbabi
   have hμ : μ.real F ≤ ∫ x, h x ∂μ :=
     (hi μ).measureReal_le_integral (ae_of_all _ fun x ↦ (h01 x).1) fun _ hx ↦ (h1 hx).ge
   have hγ : ∫ y, h y ∂gaussianReal 0 v ≤ (gaussianReal 0 v).real U :=
-    integral_le_measureReal (measure_ne_top _ _) (ae_of_all _ fun x ↦ by
-      by_cases hx : x ∈ U
-      · simpa only [indicator_of_mem hx, Pi.one_apply] using (h01 x).2
-      · rw [Set.indicator_of_notMem hx]
-        exact (h0 hx).le)
+    integral_le_measureReal (measure_ne_top _ _)
+      (ae_of_all _ (Set.le_indicator (fun x _ ↦ (h01 x).2) fun _ hx ↦ (h0 hx).le))
   -- turn `ρ X < ρ Y + ε / 2` in `ℝ≥0∞` into a bound on real masses, for `μ` and `γ_v`
   have hreal (ρ : Measure ℝ) [IsProbabilityMeasure ρ] {X Y : Set ℝ}
       (hXY : ρ X < ρ Y + (ε / 2 : ℝ≥0)) : ρ.real X ≤ ρ.real Y + (ε / 2 : ℝ≥0) := by

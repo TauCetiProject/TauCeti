@@ -72,11 +72,8 @@ private theorem exists_small_mass_block (ψ : ℕ → C(X, ℝ) →P[ℝ] ℝ)
   have hρg : ρ g < 3 / 16 := by
     rw [hνrep]
     apply lt_of_le_of_lt _ hOreal
-    exact integral_le_measureReal (measure_ne_top _ _) (ae_of_all _ fun x ↦ by
-      by_cases hx : x ∈ O
-      · simpa only [Set.indicator_of_mem hx, Pi.one_apply] using (hg01 x).2
-      · rw [Set.indicator_of_notMem hx]
-        exact (hg0 hx).le)
+    exact integral_le_measureReal (measure_ne_top _ _)
+      (ae_of_all _ (Set.le_indicator (fun x _ ↦ (hg01 x).2) fun _ hx ↦ (hg0 hx).le))
   -- a block in which the average of `ψ g` is small
   have hev : ∀ᶠ j : ℕ in (hyperfilter ℕ : Filter ℕ),
       (1 / ((j : ℝ) + 1)) * ∑ i ∈ P j, ψ i g < 1 / 4 ∧ 2 * (M + L) + 2 ≤ j :=
@@ -310,7 +307,7 @@ private theorem accumulated_mass_bound (ν : Measure X) (Z D : ℕ → Set X)
       rw [hsucc]
       refine ⟨ih.1.union hc, ?_⟩
       have heq : (1 / 2 : ℝ) ^ (m + 3) = 2 * (1 / 2) ^ (m + 4) := by ring
-      change ν.real (Z m ∪ D m) ≤ 1 / 8 - (1 / 2) ^ (m + 4)
+      rw [show m + 1 + 3 = m + 4 by omega]
       linarith only [ih.2, measureReal_union_le (μ := ν) (Z m) (D m), heq, hm]
   exact fun m ↦ ⟨(inv m).1, (inv m).2.trans (sub_le_self _ (by positivity))⟩
 
