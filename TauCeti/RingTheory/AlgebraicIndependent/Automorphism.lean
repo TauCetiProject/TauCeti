@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.AlgebraicIndependent.Basic
 import Mathlib.Algebra.Ring.Hom.InjSurj
 import Mathlib.LinearAlgebra.Eigenspace.Basic
+import TauCeti.RingTheory.AlgebraicIndependent.Basic
 
 /-!
 # Algebraic independence of eigenvectors of an algebra endomorphism
@@ -54,15 +55,7 @@ theorem algebraicIndependent_of_algHom_eigenvectors [IsDomain A] [FaithfulSMul R
         ← Finsupp.prod_mul]
       exact Finsupp.prod_congr fun i _ ↦ by rw [map_pow, hσ, mul_pow, map_pow]
     · exact d.prod_ne_zero_iff.2 fun i _ ↦ pow_ne_zero _ (hy0 i)
-  have hli : LinearIndependent R v := f.eigenvectors_linearIndependent' μ hu v heig
-  rw [_root_.algebraicIndependent_iff]
-  intro P hP
-  have hsum : ∑ d ∈ P.support, P.coeff d • v d = 0 := by
-    conv at hP => rw [P.as_sum]
-    simpa only [map_sum, MvPolynomial.aeval_monomial, Algebra.smul_def, v] using hP
-  ext d
-  by_cases hd : d ∈ P.support
-  · simpa using linearIndependent_iff'.1 hli P.support P.coeff hsum d hd
-  · simpa using MvPolynomial.notMem_support_iff.1 hd
+  exact TauCeti.algebraicIndependent_iff_linearIndependent_monomial.2 <|
+    f.eigenvectors_linearIndependent' μ hu v heig
 
 end AlgHom

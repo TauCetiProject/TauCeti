@@ -8,11 +8,14 @@ module
 public import Mathlib.FieldTheory.IntermediateField.Algebraic
 
 /-!
-# Finite intermediate fields under inverse images
+# Algebraic and finite extensions of intermediate fields
 
 The inverse image of a finite intermediate field under an algebra map is finite-dimensional.
 This lets finite subextensions be transported between ambient extensions, for example when
 comparing their Krull topologies.
+
+An element that is algebraic over an intermediate field is algebraic over every larger one, also if
+the larger one is taken with respect to another base field (`IsAlgebraic.tower_top_of_subset`).
 -/
 
 public section
@@ -29,3 +32,11 @@ instance finiteDimensional_comap (M : IntermediateField F E) [FiniteDimensional 
     (RingHom.injective _)
 
 end IntermediateField
+
+/-- An element of `E` algebraic over an intermediate field of `E / F` is algebraic over every larger
+intermediate field, also with respect to another base field. -/
+theorem IsAlgebraic.tower_top_of_subset {F F' E : Type*} [Field F] [Field F'] [Field E]
+    [Algebra F E] [Algebra F' E] {A : IntermediateField F E} {A' : IntermediateField F' E}
+    (h : (A : Set E) ⊆ A') {x : E} (hx : IsAlgebraic A x) : IsAlgebraic A' x :=
+  hx.ringHom_of_comp_eq ((algebraMap A E).codRestrict A' fun a ↦ h a.property)
+    (RingHom.id E) (RingHom.injective _) (RingHom.ext fun _ ↦ by simp)
