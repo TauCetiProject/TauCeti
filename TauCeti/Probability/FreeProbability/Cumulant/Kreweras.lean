@@ -209,16 +209,15 @@ theorem IsFreelyIndependent.freeCumulant_mul_eq_sum_partitionCumulant_mul_partit
           π).property, hK π⟩⟩)
     (fun π _ _ => by
       simp only [mem_filter, mem_univ, true_and]
-      exact (NoncrossingPartition.sup_interlacePairs_eq_top_iff (P := π) rfl le_rfl).2 rfl)
+      exact (NoncrossingPartition.sup_interlacePairs_eq_top_iff (P := π) rfl).2 rfl)
     (fun π _ _ π' _ _ hππ' => Subtype.ext (Finpartition.interlace_inj.1
       (congrArg Subtype.val hππ')).1) (fun σ hσ hne => ?_)
     (fun π _ _ => (prod_freeCumulant_interlace a b _ _).symm)
   obtain ⟨P, Q, hPQ⟩ := Finpartition.exists_eq_interlace
     (forall_mem_part_snd_eq_of_prod_ne_zero h hφ hij ha hb hne)
-  obtain ⟨hP, hQ, hQK⟩ := Finpartition.isNoncrossing_interlace_iff.1 (hPQ ▸ σ.property)
+  obtain ⟨hP, hQ, -⟩ := Finpartition.isNoncrossing_interlace_iff.1 (hPQ ▸ σ.property)
   have hQK : (⟨Q, hQ⟩ : NoncrossingPartition s) = NoncrossingPartition.kreweras ⟨P, hP⟩ :=
-    (NoncrossingPartition.sup_interlacePairs_eq_top_iff (P := ⟨P, hP⟩) (Q := ⟨Q, hQ⟩) hPQ
-      (by rwa [← Subtype.coe_le_coe, NoncrossingPartition.coe_kreweras])).1
+    (NoncrossingPartition.sup_interlacePairs_eq_top_iff (P := ⟨P, hP⟩) (Q := ⟨Q, hQ⟩) hPQ).1
       (by simpa only [mem_filter, mem_univ, true_and] using hσ)
   refine ⟨⟨P, hP⟩, mem_univ _, ?_, Subtype.ext ?_⟩
   · rw [← hQK]
