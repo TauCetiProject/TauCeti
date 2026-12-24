@@ -62,7 +62,7 @@ theorem map_det_apply_eq_det_apply_map {m S T : Type*} [Fintype m] [DecidableEq 
     (r (e₁ (Algebra.TensorProduct.map φ (AlgHom.id A R) x)))
   simp only [AlgEquiv.trans_apply, AlgEquiv.symm_apply_apply] at h
   rw [h, Matrix.det_reindexAlgEquiv, he₁]
-  exact φ.toRingHom.map_det (e x)
+  rw [← AlgHom.coe_toRingHom φ, RingHom.map_det, RingHom.mapMatrix_apply]
 
 /-- **The determinant descends along a faithfully flat extension**: if `D` is a faithfully flat
 `S`-algebra and `e` is a splitting of `R` over `D`, then for `x : S ⊗[A] R` the determinant of `x`
@@ -79,11 +79,15 @@ theorem exists_algebraMap_eq_det_apply {S D : Type*} [CommRing S] [Algebra A S] 
   have hp : p₁.comp (IsScalarTower.toAlgHom A S D) = p₂.comp (IsScalarTower.toAlgHom A S D) := by
     apply AlgHom.toRingHom_injective
     exact Algebra.TensorProduct.includeLeftRingHom_comp_algebraMap
+  -- the determinant has the same image under the two maps `D → D ⊗[S] D`
+  have h : p₁ (e (Algebra.TensorProduct.map (IsScalarTower.toAlgHom A S D) (AlgHom.id A R) x)).det =
+      p₂ (e (Algebra.TensorProduct.map (IsScalarTower.toAlgHom A S D) (AlgHom.id A R) x)).det := by
+    rw [e.map_det_apply_eq_det_apply_map e' p₁, e.map_det_apply_eq_det_apply_map e' p₂]
+    simp only [← AlgHom.comp_apply, ← Algebra.TensorProduct.map_comp, hp]
   refine ((Algebra.IsEffective.of_faithfullyFlat S D) _).mp ?_
   rw [Algebra.TensorProduct.includeLeftSubRight_apply, sub_eq_zero]
-  refine (e.map_det_apply_eq_det_apply_map e' p₁ _).trans
-    (Eq.trans ?_ (e.map_det_apply_eq_det_apply_map e' p₂ _).symm)
-  simp only [← AlgHom.comp_apply, ← Algebra.TensorProduct.map_comp, hp]
+  simpa only [p₁, p₂, AlgHom.restrictScalars_apply, Algebra.TensorProduct.includeLeft_apply,
+    Algebra.TensorProduct.includeRight_apply] using h
 
 /-- **A descended determinant agrees with every splitting**: let `C` be a faithfully flat
 `A`-algebra and `e₁` a splitting of `R` over `S ⊗[A] C`. If `s : S` is the determinant of
@@ -105,6 +109,10 @@ theorem apply_eq_det_apply_map_of_includeLeft_eq_det {A R C S T m : Type*} [Comm
     Algebra.TensorProduct.map_comp_includeLeft ψ (AlgHom.id A C)
   obtain ⟨e₂, -⟩ := e.exists_apply_map_eq_map_apply ι
   apply FaithfulSMul.algebraMap_injective T (T ⊗[A] C)
+  have hι : ⇑(algebraMap T (T ⊗[A] C)) = ι := by
+    ext
+    simp [ι]
+  rw [hι]
   calc ι (ψ s) = Θ (Algebra.TensorProduct.includeLeft s) := (DFunLike.congr_fun hΘ s).symm
     _ = (e₂ (Algebra.TensorProduct.map (ι.comp ψ) (AlgHom.id A R) x)).det := by
       rw [hs, e₁.map_det_apply_eq_det_apply_map e₂ Θ]

@@ -5,16 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Norm.Defs
 public import Mathlib.RingTheory.SimpleRing.Matrix
 public import TauCeti.Algebra.CentralSimple.BaseChange
 public import TauCeti.Algebra.Quaternion.NormForm
 public import TauCeti.RingTheory.PolynomialLaw.ReducedNorm
 import TauCeti.Algebra.Quaternion.BaseChange
 import TauCeti.Algebra.Quaternion.SpecialLinear
-import TauCeti.LinearAlgebra.Matrix.Kronecker.MulLeftMulRight
-import TauCeti.RingTheory.Norm.NonZeroDivisors
-import TauCeti.RingTheory.NormTrace.BaseChange
 -- Used only by the worked examples: the centrality of the real quaternions.
 import TauCeti.Algebra.Central.Quaternion
 
@@ -104,15 +100,12 @@ field `K`. -/
 noncomputable def reducedNorm : A →* K :=
   (reducedNormDeterminant K A).toMonoidHom
 
-private theorem coe_reducedNorm : ⇑(reducedNorm K A) = reducedNormDeterminant K A :=
-  Determinant.coe_toMonoidHom _
-
 variable {K A}
 
 /-- The ground map of the reduced norm law is the reduced norm. -/
 @[simp]
 theorem ground_reducedNormLaw (a : A) : (reducedNormLaw K A).ground a = reducedNorm K A a := by
-  rw [coe_reducedNorm, reducedNormDeterminant,
+  rw [reducedNorm, Determinant.coe_toMonoidHom, reducedNormDeterminant,
     PolynomialLaw.IsReducedNormLaw.toDeterminant_apply]
 
 /-- **The reduced norm is the determinant in any splitting.** For every commutative `K`-algebra `L`
@@ -134,12 +127,12 @@ theorem _root_.AlgEquiv.reducedNorm_eq_det {m : Type*} [Fintype m] [DecidableEq 
 @[simp]
 theorem reducedNorm_smul (c : K) (a : A) :
     reducedNorm K A (c • a) = c ^ deg K A * reducedNorm K A a := by
-  simp only [coe_reducedNorm, Determinant.map_smul]
+  simp only [reducedNorm, Determinant.coe_toMonoidHom, Determinant.map_smul]
 
 /-- The reduced norm of a scalar `c` is `c ^ deg K A`. -/
 @[simp]
 theorem reducedNorm_algebraMap (c : K) : reducedNorm K A (algebraMap K A c) = c ^ deg K A := by
-  rw [coe_reducedNorm, Determinant.map_algebraMap]
+  rw [reducedNorm, Determinant.coe_toMonoidHom, Determinant.map_algebraMap]
 
 /-- The reduced norm of `0` is `0`. -/
 @[simp]
@@ -190,23 +183,15 @@ theorem reducedNorm_tmul (L : Type*) [Field L] [Algebra K L] (l : L) (a : A) :
 `a` on `A` is `Nrd(a) ^ deg K A`. -/
 theorem norm_eq_reducedNorm_pow_deg (a : A) :
     _root_.Algebra.norm K a = reducedNorm K A a ^ deg K A := by
-  obtain ⟨e⟩ :=
-    IsSimpleRing.nonempty_algEquiv_matrix_baseChange_of_isSepClosed K (SeparableClosure K) A
-  apply (algebraMap K (SeparableClosure K)).injective
-  have hdet (M : Matrix (Fin (deg K A)) (Fin (deg K A)) (SeparableClosure K)) :
-      _root_.Algebra.norm (SeparableClosure K) M = M.det ^ deg K A := by
-    rw [_root_.Algebra.norm_apply]
-    exact (by simpa using Matrix.det_mulLeft_comp_mulRight M 1 :
-      LinearMap.det (LinearMap.mulLeft (SeparableClosure K) M) = M.det ^ deg K A)
-  rw [← norm_baseChange_tmul, ← _root_.Algebra.norm_eq_of_algEquiv e, hdet, map_pow,
-    e.algebraMap_reducedNorm]
+  rw [← ground_reducedNormLaw]
+  exact (isReducedNormLaw_reducedNormLaw K A).norm_eq_ground_pow
+    (IsSimpleRing.nonempty_algEquiv_matrix_baseChange_of_isSepClosed K (SeparableClosure K) A) a
 
 /-- An element of a central simple algebra is a unit exactly when its reduced norm is nonzero. -/
 theorem isUnit_iff_reducedNorm_ne_zero {a : A} : IsUnit a ↔ reducedNorm K A a ≠ 0 := by
-  refine ⟨fun h ↦ (h.map (reducedNorm K A)).ne_zero, fun h ↦ ?_⟩
-  apply (_root_.Algebra.isUnit_norm_iff (R := K)).mp
-  rw [norm_eq_reducedNorm_pow_deg]
-  exact (pow_ne_zero _ h).isUnit
+  rw [← ground_reducedNormLaw, ← isUnit_iff_ne_zero,
+    (isReducedNormLaw_reducedNormLaw K A).isUnit_ground_iff
+      (IsSimpleRing.nonempty_algEquiv_matrix_baseChange_of_isSepClosed K (SeparableClosure K) A)]
 
 end Def
 

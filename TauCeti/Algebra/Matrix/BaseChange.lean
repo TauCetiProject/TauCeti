@@ -205,9 +205,13 @@ theorem AlgEquiv.exists_apply_map_eq_map_apply {A R C T n : Type*} [CommSemiring
   refine ⟨((TauCeti.Algebra.TensorProduct.baseChangeTowerAlgEquiv A C R T).symm.trans
     (Algebra.TensorProduct.congr (AlgEquiv.refl (R := T) (A₁ := T)) e)).trans
       (TauCeti.Algebra.matrixBaseChangeAlgEquiv C T n), fun x ↦ ?_⟩
-  have hφ : IsScalarTower.toAlgHom A C T = φ := AlgHom.ext fun _ ↦ rfl
+  -- the `C`-algebra structure on `T` is the one given by `φ`
+  have halg : ⇑(algebraMap C T) = φ := by
+    rw [RingHom.algebraMap_toAlgebra, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom]
+  have hφ : IsScalarTower.toAlgHom A C T = φ :=
+    AlgHom.ext fun c ↦ by rw [IsScalarTower.toAlgHom_apply, halg]
   have hx := Algebra.TensorProduct.baseChangeTowerAlgEquiv_symm_rTensor A C R T x
   rw [hφ] at hx
   rw [AlgEquiv.trans_apply, AlgEquiv.trans_apply, hx, Algebra.TensorProduct.congr_apply,
-    Algebra.TensorProduct.map_tmul, TauCeti.Algebra.matrixBaseChangeAlgEquiv_tmul, map_one]
-  exact one_smul T _
+    Algebra.TensorProduct.map_tmul, TauCeti.Algebra.matrixBaseChangeAlgEquiv_tmul, map_one,
+    one_smul, halg, AlgEquiv.coe_toAlgHom]
