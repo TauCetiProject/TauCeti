@@ -186,9 +186,16 @@ theorem extGromovProduct_ofSpace_le_edist (p : X) (a : GromovBordification X) (y
   exact ENNReal.ofReal_le_ofReal (gromovProduct_le_dist_right p (x n) y)
 
 /-- The extended Gromov product with a point of the space is finite. -/
+@[simp]
 theorem extGromovProduct_ofSpace_ne_top (p : X) (a : GromovBordification X) (y : X) :
     extGromovProduct p a (ofSpace y) ≠ ∞ :=
   ne_top_of_le_ne_top (edist_ne_top p y) (extGromovProduct_ofSpace_le_edist p a y)
+
+/-- The extended Gromov product of a point of the space with any point is finite. -/
+@[simp]
+theorem extGromovProduct_ofSpace_left_ne_top (p y : X) (a : GromovBordification X) :
+    extGromovProduct p (ofSpace y) a ≠ ∞ := by
+  simp [extGromovProduct_comm p (ofSpace y)]
 
 /-- The extended Gromov product is `1`-Lipschitz in the base point. -/
 theorem extGromovProduct_le_add_edist_basepoint (p q : X) (a b : GromovBordification X) :
@@ -244,6 +251,7 @@ theorem extGromovProduct_ofBoundary_eq_top_iff (h : IsGromovHyperbolic X) {ξ η
 
 /-- In a Gromov hyperbolic space, the extended Gromov product of a boundary point with itself is
 infinite. -/
+@[simp]
 theorem extGromovProduct_ofBoundary_self (h : IsGromovHyperbolic X) (p : X) (ξ : GromovBoundary X) :
     extGromovProduct p (ofBoundary ξ) (ofBoundary ξ) = ∞ :=
   (extGromovProduct_ofBoundary_eq_top_iff h).2 rfl
@@ -271,7 +279,7 @@ theorem IsGromovHyperbolic.liminf_le_extGromovProduct_self (h : IsGromovHyperbol
     liminf (fun n ↦ ENNReal.ofReal (gromovProduct p (x n) (y n))) atTop ≤
       extGromovProduct p a a := by
   cases a with
-  | ofBoundary ξ => simp [extGromovProduct_ofBoundary_self h]
+  | ofBoundary ξ => simp [h]
   | ofSpace z =>
     have hlim : Tendsto (fun n ↦ ENNReal.ofReal (dist p (x n))) atTop
         (𝓝 (ENNReal.ofReal (dist p z))) :=
