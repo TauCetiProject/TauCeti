@@ -144,6 +144,21 @@ theorem order_map_of_injective [Zero Γ] (x : R⟦Γ⟧) {g : F} (hg : Function.
     (x.map g).order = x.order :=
   order_map_eq x fun _ ↦ (map_eq_zero_iff g hg).mp
 
+/-- A coefficientwise lift can be chosen with support contained in that of the target. -/
+theorem exists_map_eq_of_coeff_mem_range (f : F) (y : HahnSeries Γ S)
+    (h : ∀ i, y.coeff i ∈ Set.range f) :
+    ∃ x : HahnSeries Γ R, x.support ⊆ y.support ∧ x.map f = y := by
+  classical
+  choose v hv using h
+  let c (i : Γ) := if y.coeff i = 0 then 0 else v i
+  have hc : Function.support c ⊆ y.support :=
+    fun i hi e ↦ hi (ite_eq_left e)
+  refine ⟨⟨c, y.isPWO_support.mono hc⟩, hc, ?_⟩
+  ext i
+  rw [map_coeff]
+  change f (c i) = y.coeff i
+  by_cases hi : y.coeff i = 0 <;> simp [c, hi, hv]
+
 end Zero
 
 section NonAssocSemiring

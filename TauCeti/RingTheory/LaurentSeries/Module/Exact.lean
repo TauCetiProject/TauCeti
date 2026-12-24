@@ -7,16 +7,19 @@ module
 
 public import TauCeti.RingTheory.LaurentSeries.Module.CoefficientWindow
 public import TauCeti.Algebra.Exact.Pi
+import TauCeti.RingTheory.HahnSeries.Map
 
 /-!
 # Exactness on Laurent windows and completed lattices
 
-A lift of each coefficient can be chosen to vanish below the original lower bound.
-This proves exactness on completed lattices without interchanging an inverse limit
-and a tensor product. The lift also gives exactness after allowing arbitrary poles.
+A nonempty window detects exactness of the coefficient sequence. The map on lattices
+preserves injections, surjections and exact pairs. A series lifts if and only if all
+its coefficients lift.
 -/
 
 public section
+
+open LinearMap
 
 open HahnModule
 
@@ -46,22 +49,15 @@ theorem mem_range_latticeMap_iff (a : ℤ) (y : powerSeriesLattice R V a) :
     rw [latticeMap_apply, LinearMap.coeff_hahnModuleMap]
     exact Set.mem_range_self _
   · intro h
-    choose v hv using h
-    let c (k : ℤ) := if k < a then 0 else v k
-    have hc : BddBelow (Function.support c) :=
-      ⟨a, fun k hk ↦ le_of_not_gt fun hka ↦ hk (ite_eq_left hka)⟩
-    let x : HahnModule ℤ R U := of R (HahnSeries.ofSuppBddBelow c hc)
-    have hx : x ∈ lattice R U a := (mem_lattice_iff R U).mpr fun k hk ↦ by
-      simp [x, c, hk]
-    refine ⟨⟨x, (mem_powerSeriesLattice R U).mpr hx⟩, Subtype.ext ?_⟩
-    rw [latticeMap_apply]
-    apply (of R).symm.injective
-    ext k
-    rw [LinearMap.coeff_hahnModuleMap]
-    by_cases hk : k < a
-    · rw [(mem_lattice_iff R V).mp ((mem_powerSeriesLattice R V).mp y.property) k hk]
-      simp [x, c, hk]
-    · simp [x, c, hk, hv]
+    obtain ⟨x, hx, he⟩ := HahnSeries.exists_map_eq_of_coeff_mem_range f ((of R).symm y.val) h
+    have hm : of R x ∈ lattice R U a := by
+      refine (mem_lattice_iff R U).mpr fun k hk ↦ ?_
+      rw [Equiv.symm_apply_apply]
+      by_contra hn
+      exact hx hn ((mem_lattice_iff R V).mp ((mem_powerSeriesLattice R V).mp y.property) k hk)
+    refine ⟨⟨of R x, (mem_powerSeriesLattice R U).mpr hm⟩, Subtype.ext ?_⟩
+    rw [latticeMap_apply, hahnModuleMap_apply]
+    simpa using congrArg (of R) he
 
 /-- Passing to a fixed lattice preserves surjections. -/
 theorem latticeMap_surjective (hf : Function.Surjective f) (a : ℤ) :

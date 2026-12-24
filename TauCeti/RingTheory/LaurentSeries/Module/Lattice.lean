@@ -174,6 +174,18 @@ theorem powerSeriesLatticeShift_symm_apply (a k : ℤ)
       single (-k) (1 : R) • (f : HahnModule ℤ R V) :=
   (rfl)
 
+variable (R V)
+
+/-- A common power of the parameter clears the poles of a finite family. -/
+theorem exists_X_pow_smul_mem_powerSeriesLattice {ι : Type*} [Finite ι] (a : ℤ)
+    (x : ι → HahnModule ℤ R V) :
+    ∃ n : ℕ, ∀ i, (PowerSeries.X ^ n : R⟦X⟧) • x i ∈ powerSeriesLattice R V a := by
+  obtain ⟨b, hb⟩ := LaurentSeries.exists_forall_mem_lattice R (fun i ↦ (of R).symm (x i))
+  refine ⟨(a - b).toNat, fun i ↦ powerSeriesLattice_antitone R V
+    (show a ≤ b + ((a - b).toNat : ℤ) by omega) ?_⟩
+  apply (X_pow_smul_mem_powerSeriesLattice_iff _ _ _).mpr
+  simpa using (of_mem_lattice_iff R V).mpr (hb i)
+
 end Semiring
 
 section CommSemiring
@@ -308,15 +320,31 @@ theorem latticeQuotientShift_add_one_eq_zero (a : ℤ) :
 
 end Ring
 
+end TauCeti.HahnModule
+
+namespace LinearMap
+
+open TauCeti.HahnModule HahnModule
+
 variable {R V W : Type*} [Ring R] [AddCommGroup V] [Module R V]
   [AddCommGroup W] [Module R W] (f : V →ₗ[R] W)
 
 /-- Apply a coefficient map on the lattice with lower bound `a`. -/
-noncomputable def latticeMap (a : ℤ) : powerSeriesLattice R V a →ₗ[R] powerSeriesLattice R W a where
+noncomputable def latticeMap (a : ℤ) :
+    powerSeriesLattice R V a →ₗ[R⟦X⟧] powerSeriesLattice R W a where
   toFun x := ⟨f.hahnModuleMap x.val, (mem_powerSeriesLattice R W).mpr
     (f.hahnModuleMap_mem_lattice ((mem_powerSeriesLattice R V).mp x.property))⟩
   map_add' x y := Subtype.ext (map_add f.hahnModuleMap x.val y.val)
-  map_smul' r x := Subtype.ext (map_smul f.hahnModuleMap r x.val)
+  map_smul' r x := by
+    apply Subtype.ext
+    have hs : ((of R).symm (f.hahnModuleMap x.val)).support ⊆ ((of R).symm x.val).support := by
+      rw [hahnModuleMap_apply, Equiv.symm_apply_apply]
+      exact HahnSeries.support_map_subset _ (f : ZeroHom V W)
+    change f.hahnModuleMap (r • x.val) = r • f.hahnModuleMap x.val
+    rw [powerSeries_smul, powerSeries_smul]
+    ext i
+    rw [coeff_smul_right ((of R).symm x.val).isPWO_support hs]
+    simp [coeff_smul, map_sum]
 
 @[simp]
 theorem latticeMap_apply (a : ℤ) (x : powerSeriesLattice R V a) :
@@ -337,4 +365,4 @@ theorem latticeMap_id (a : ℤ) :
   apply Subtype.ext
   simp
 
-end TauCeti.HahnModule
+end LinearMap

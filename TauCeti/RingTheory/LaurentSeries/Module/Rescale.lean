@@ -84,10 +84,12 @@ end HahnModule
 
 namespace TauCeti.HahnModule
 
+open LinearMap
+
 variable {R : Type*} [CommSemiring R] (V : Type*) [AddCommMonoid V] [Module R V]
 
 
-/-- Dilation of any lattice has inverse dilation by the reciprocal unit. -/
+/-- Dilation by a unit q acts on the lattice with lower bound a by substituting qX for X. -/
 def latticeRescale (q : Rˣ) (a : ℤ) :
     powerSeriesLattice R V a ≃ₗ[R] powerSeriesLattice R V a where
   toFun x := ⟨rescale V q x.val, by
@@ -102,6 +104,26 @@ def latticeRescale (q : Rˣ) (a : ℤ) :
 @[simp]
 theorem latticeRescale_apply (q : Rˣ) (a : ℤ) (x : powerSeriesLattice R V a) :
     (latticeRescale V q a x).val = rescale V q x.val := (rfl)
+
+@[simp]
+theorem latticeRescale_symm (q : Rˣ) (a : ℤ) :
+    (latticeRescale V q a).symm = latticeRescale V q⁻¹ a := by
+  apply LinearEquiv.ext
+  intro x
+  rfl
+
+@[simp]
+theorem latticeRescale_one (a : ℤ) :
+    latticeRescale V (1 : Rˣ) a = LinearEquiv.refl R _ := by
+  apply LinearEquiv.ext
+  intro x
+  exact Subtype.ext (rescale_one x.val)
+
+theorem latticeRescale_mul (q r : Rˣ) (a : ℤ) :
+    latticeRescale V (q * r) a = (latticeRescale V r a).trans (latticeRescale V q a) := by
+  apply LinearEquiv.ext
+  intro x
+  exact Subtype.ext (rescale_mul q r x.val)
 
 /-- Restricting semilinearity to the lattice recovers power series substitution. -/
 theorem latticeRescale_smul (q : Rˣ) (a : ℤ) (p : R⟦X⟧) (x : powerSeriesLattice R V a) :
@@ -128,6 +150,33 @@ theorem latticeQuotientEquiv_rescale (q : Sˣ) (a b : ℤ) (x : latticeQuotient 
     latticeQuotientEquiv S W a b (latticeQuotientRescale W q a b x) k =
       (↑(q ^ (k : ℤ)) : S) • latticeQuotientEquiv S W a b x k := by
   simp [latticeQuotientRescale, LinearEquiv.smulOfUnit, Units.smul_def]
+
+@[simp]
+theorem latticeQuotientRescale_one (a b : ℤ) :
+    latticeQuotientRescale W (1 : Sˣ) a b = LinearEquiv.refl S _ := by
+  apply LinearEquiv.ext
+  intro x
+  apply (latticeQuotientEquiv S W a b).injective
+  funext k
+  simp
+
+theorem latticeQuotientRescale_mul (q r : Sˣ) (a b : ℤ) :
+    latticeQuotientRescale W (q * r) a b =
+      (latticeQuotientRescale W r a b).trans (latticeQuotientRescale W q a b) := by
+  apply LinearEquiv.ext
+  intro x
+  apply (latticeQuotientEquiv S W a b).injective
+  funext k
+  simp [mul_zpow, mul_smul]
+
+@[simp]
+theorem latticeQuotientRescale_symm (q : Sˣ) (a b : ℤ) :
+    (latticeQuotientRescale W q a b).symm = latticeQuotientRescale W q⁻¹ a b := by
+  apply LinearEquiv.ext
+  intro x
+  apply (latticeQuotientRescale W q a b).injective
+  rw [LinearEquiv.apply_symm_apply, ← LinearEquiv.trans_apply, ← latticeQuotientRescale_mul,
+    mul_inv_cancel, latticeQuotientRescale_one, LinearEquiv.refl_apply]
 
 /-- Passing to a finite jet intertwines the two dilations. -/
 theorem latticeJet_rescale (q : Sˣ) (a : ℤ) (n : ℕ) (x : powerSeriesLattice S W a) :

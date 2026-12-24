@@ -420,7 +420,11 @@ theorem mk_latticeQuotientShift_eq_zero
 
 end Shift
 
-section Maps
+end TauCeti.HahnModule
+
+namespace LinearMap
+
+open TauCeti.HahnModule
 
 variable {R V W : Type*} [Ring R] [AddCommGroup V] [Module R V]
   [AddCommGroup W] [Module R W] (f : V →ₗ[R] W)
@@ -429,7 +433,7 @@ variable {R V W : Type*} [Ring R] [AddCommGroup V] [Module R V]
 noncomputable def latticeQuotientMap (a b : ℤ) :
     latticeQuotient R V a b →ₗ[R] latticeQuotient R W a b :=
   (latticeQuotientEquiv R W a b).symm.toLinearMap.comp
-    ((LinearMap.pi fun i ↦ f.comp (LinearMap.proj i)).comp
+    ((LinearMap.piMap fun _ : Finset.Ico a b ↦ f).comp
       (latticeQuotientEquiv R V a b).toLinearMap)
 
 @[simp]
@@ -446,7 +450,119 @@ theorem piMap_comp_latticeQuotientEquiv (a b : ℤ) :
   ext x k
   simp
 
-end Maps
+@[simp]
+theorem latticeQuotientMap_id (a b : ℤ) :
+    latticeQuotientMap (LinearMap.id : V →ₗ[R] V) a b = LinearMap.id := by
+  apply LinearMap.ext
+  intro x
+  apply (latticeQuotientEquiv R V a b).injective
+  funext k
+  simp
+
+theorem latticeQuotientMap_comp {U : Type*} [AddCommGroup U] [Module R U]
+    (g : U →ₗ[R] V) (a b : ℤ) :
+    latticeQuotientMap (f.comp g) a b =
+      (latticeQuotientMap f a b).comp (latticeQuotientMap g a b) := by
+  apply LinearMap.ext
+  intro x
+  apply (latticeQuotientEquiv R W a b).injective
+  funext k
+  simp
+
+theorem latticeQuotientProjection_map (a : ℤ) {b c : ℤ} (h : b ≤ c)
+    (x : latticeQuotient R V a c) :
+    latticeQuotientProjection R W a h (latticeQuotientMap f a c x) =
+      latticeQuotientMap f a b (latticeQuotientProjection R V a h x) := by
+  apply (latticeQuotientEquiv R W a b).injective
+  funext k
+  simp only [latticeQuotientEquiv_projection, latticeQuotientEquiv_map]
+
+theorem latticeQuotientInclusion_map {a c : ℤ} (h : c ≤ a) (b : ℤ)
+    (x : latticeQuotient R V a b) :
+    latticeQuotientInclusion R W h b (latticeQuotientMap f a b x) =
+      latticeQuotientMap f c b (latticeQuotientInclusion R V h b x) := by
+  apply (latticeQuotientEquiv R W c b).injective
+  funext k
+  simp only [latticeQuotientEquiv_inclusion, latticeQuotientEquiv_map]
+  split <;> simp
+
+theorem latticeQuotientShift_map (a b : ℤ) (x : latticeQuotient R V a b) :
+    latticeQuotientShift R W a b (latticeQuotientMap f a b x) =
+      latticeQuotientMap f a b (latticeQuotientShift R V a b x) := by
+  apply (latticeQuotientEquiv R W a b).injective
+  funext k
+  simp only [latticeQuotientEquiv_shift, latticeQuotientEquiv_map]
+  split <;> simp
+
+@[simp]
+theorem latticeQuotientMap_mk (a b : ℤ) (x : lattice R V a) :
+    latticeQuotientMap f a b (Submodule.Quotient.mk x) =
+      Submodule.Quotient.mk (⟨f.hahnModuleMap x.val, f.hahnModuleMap_mem_lattice x.property⟩ :
+        lattice R W a) := by
+  apply (latticeQuotientEquiv R W a b).injective
+  funext k
+  rw [latticeQuotientEquiv_map, latticeQuotientEquiv_mk, latticeQuotientEquiv_mk,
+    coeff_hahnModuleMap]
+
+end LinearMap
+
+open LinearMap
+namespace TauCeti.HahnModule
+
+open _root_.HahnModule
+
+section Jets
+
+variable (R V : Type*) [Ring R] [AddCommGroup V] [Module R V]
+
+/-- The window of length `n` starting at `a` of an element of the lattice. -/
+noncomputable def latticeJet (a : ℤ) (n : ℕ) :
+    powerSeriesLattice R V a →ₗ[R⟦X⟧] latticeQuotient R V a (a + n) where
+  toFun x := Submodule.Quotient.mk (⟨x.val,
+    (mem_powerSeriesLattice R V).mp x.property⟩ : lattice R V a)
+  map_add' _ _ := by rfl
+  map_smul' p x := by rw [RingHom.id_apply, smul_latticeQuotient_mk]; rfl
+
+/-- The finite window is represented by the same underlying Laurent series. -/
+theorem latticeJet_apply (a : ℤ) (n : ℕ) (x : powerSeriesLattice R V a) :
+    latticeJet R V a n x = Submodule.Quotient.mk (⟨x.val,
+      (mem_powerSeriesLattice R V).mp x.property⟩ : lattice R V a) := by
+  rfl
+
+/-- Every finite window is represented by a series in the lattice. -/
+theorem latticeJet_surjective (a : ℤ) (n : ℕ) :
+    Function.Surjective (latticeJet R V a n) :=
+  fun q ↦ by
+    induction q using Submodule.Quotient.induction_on with
+    | _ y => exact ⟨⟨y.val, (mem_powerSeriesLattice R V).mpr y.property⟩, rfl⟩
+
+@[simp]
+theorem latticeQuotientProjection_latticeJet (a : ℤ) {m n : ℕ} (h : a + m ≤ a + n)
+    (x : powerSeriesLattice R V a) :
+    latticeQuotientProjection R V a h (latticeJet R V a n x) = latticeJet R V a m x := by
+  rw [latticeJet_apply, latticeJet_apply, latticeQuotientProjection_mk]
+
+/-- Passing to a window respects the full power series action. -/
+theorem latticeJet_smul (a : ℤ) (n : ℕ) (p : R⟦X⟧) (x : powerSeriesLattice R V a) :
+    latticeJet R V a n (p • x) = p • latticeJet R V a n x := by
+  rw [latticeJet_apply, latticeJet_apply, smul_latticeQuotient_mk]
+  rfl
+
+variable {R V}
+
+/-- Passing to a jet commutes with coefficient maps. -/
+theorem latticeJet_map {W : Type*} [AddCommGroup W] [Module R W] (f : V →ₗ[R] W)
+    (a : ℤ) (n : ℕ) (x : powerSeriesLattice R V a) :
+    latticeJet R W a n (latticeMap f a x) =
+      latticeQuotientMap f a (a + n) (latticeJet R V a n x) := by
+  apply (latticeQuotientEquiv R W a (a + n)).injective
+  funext k
+  rw [latticeQuotientEquiv_map, latticeJet_apply, latticeJet_apply,
+    latticeQuotientEquiv_mk, latticeQuotientEquiv_mk]
+  simp only [latticeMap_apply, LinearMap.coeff_hahnModuleMap]
+
+end Jets
+
 
 section BaseChange
 
