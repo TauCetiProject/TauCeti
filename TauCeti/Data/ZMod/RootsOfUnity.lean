@@ -25,11 +25,11 @@ bounds the integers in `[L, U]` whose residue modulo `m` is an `e`-th root of un
 of roots times `(U - L) / m + 1`.
 
 Modulo `p ^ r` with `r ≠ 0`, reduction modulo `p` maps the `(p - 1)`-th roots of unity
-isomorphically onto `(ZMod p)ˣ`. A root of unity reducing to `1` has order dividing both `p - 1`
-and `p ^ (r - 1)`, and the `p ^ (r - 1)`-th power of any lift of a unit modulo `p` is a root of
-unity with the same reduction. This subgroup of order `p - 1` is the tame part of `(ZMod (p ^ r))ˣ`,
-the group through which the Teichmüller character acts at level `p ^ r`; its complement of
-`p`-power order is not split off here.
+isomorphically onto `(ZMod p)ˣ`. A root of unity reducing to `1` is the unique principal
+`(p - 1)`-th root of `1`, since `p - 1` is prime to `p`, and the `p ^ (r - 1)`-th power of any
+lift of a unit modulo `p` is a root of unity with the same reduction. This subgroup of order
+`p - 1` is the tame part of `(ZMod (p ^ r))ˣ`, the group through which the Teichmüller character
+acts at level `p ^ r`; its complement of `p`-power order is not split off here.
 
 ## Main definitions
 
@@ -122,18 +122,6 @@ section PrimePow
 
 variable (p r : ℕ) [hp : Fact p.Prime] [NeZero r]
 
-/-- A `(p - 1)`-th root of unity modulo `p ^ r` reducing to `1` modulo `p` is `1`: its order
-divides both `p - 1` and `p ^ (r - 1)`. -/
-private theorem eq_one_of_mem_rootsOfUnity_of_unitsMap_eq_one {a : (ZMod (p ^ r))ˣ}
-    (ha : a ∈ rootsOfUnity (p - 1) (ZMod (p ^ r)))
-    (h1 : unitsMap (dvd_pow_self p (NeZero.ne r)) a = 1) : a = 1 := by
-  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero (NeZero.ne r)
-  have hpow : a ^ p ^ k = 1 := pow_eq_one_of_unitsMap_eq_one h1
-  have hcop : (p - 1).Coprime (p ^ k) :=
-    Nat.Coprime.pow_right _ <| (Nat.coprime_self_sub_left hp.out.one_le).2 (Nat.coprime_one_left p)
-  exact orderOf_eq_one_iff.1 <| (hcop.coprime_dvd_left (orderOf_dvd_of_pow_eq_one
-    ((mem_rootsOfUnity _ _).1 ha))).eq_one_of_dvd (orderOf_dvd_of_pow_eq_one hpow)
-
 /-- Every unit modulo `p` is the reduction of a `(p - 1)`-th root of unity modulo `p ^ r`: the
 `p ^ (r - 1)`-th power of any lift. -/
 private theorem exists_mem_rootsOfUnity_unitsMap_eq (b : (ZMod p)ˣ) :
@@ -151,8 +139,12 @@ noncomputable def rootsOfUnityPrimePowEquivUnits :
     rootsOfUnity (p - 1) (ZMod (p ^ r)) ≃* (ZMod p)ˣ :=
   MulEquiv.ofBijective
     ((unitsMap (dvd_pow_self p (NeZero.ne r))).comp (rootsOfUnity (p - 1) (ZMod (p ^ r))).subtype)
-    ⟨(injective_iff_map_eq_one _).2 fun a ha ↦
-      Subtype.ext (eq_one_of_mem_rootsOfUnity_of_unitsMap_eq_one p r a.property ha),
+    ⟨(injective_iff_map_eq_one _).2 fun a ha ↦ Subtype.ext <| by
+      -- A root of unity reducing to `1` is the unique principal `(p - 1)`-th root of `1`.
+      obtain ⟨k, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero (NeZero.ne r)
+      exact (existsUnique_pow_eq_of_unitsMap_eq_one hp.out
+        ((Nat.coprime_self_sub_left hp.out.one_le).2 (Nat.coprime_one_left p)) (map_one _)).unique
+        ⟨ha, (mem_rootsOfUnity _ _).1 a.property⟩ ⟨map_one _, one_pow _⟩,
     fun b ↦ (exists_mem_rootsOfUnity_unitsMap_eq p r b).elim fun a ha ↦ ⟨⟨a, ha.1⟩, ha.2⟩⟩
 
 /-- The isomorphism `ZMod.rootsOfUnityPrimePowEquivUnits` is reduction modulo `p`. -/
