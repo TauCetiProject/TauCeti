@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.ModularForms.ModularCovariantDifferentialEquations.SecondOrderFrobenius
 public import TauCeti.NumberTheory.ModularForms.Derivative.Serre.Iterate
 public import Mathlib.NumberTheory.ModularForms.Discriminant
+public import Mathlib.NumberTheory.ModularForms.LevelOne.Basic
 
 /-!
 # Slash covariance of second-order Serre operators
@@ -24,22 +25,27 @@ of `TauCeti.ModularCovariantDifferentialEquations.secondOrderSerreOperator` sati
 So when `B₁` and `B₀` are invariant of weights `2` and `4` under `γ`, the weight-`k` slash by
 `γ` maps solutions of `L F = 0` to solutions.
 
-A constant first coefficient `B₁ = β ≠ 0` is not of weight two: `β ∣[2] S = β τ⁻²`. For such an
-operator, `F` and `F ∣[k] S` both solve `L F = 0` (with `B₀` of weight four under `S`) only when
-`∂_k F = 0`. In weight `12` with `B₀ = 0`, the discriminant `Δ` solves the equation for every `β`
-since `∂₁₂ Δ = 0`, and the holomorphic `F` with `∂₁₂ F = 0` are exactly the multiples of `Δ`.
-Hence, for `β ≠ 0`, the solutions `F` such that `F ∣[12] S` is again a solution are exactly the
-multiples of `Δ`: `S` does not act on the solution space of this equation unless it is a line
-of multiples of `Δ`.
+A constant first coefficient `B₁ = β ≠ 0` is not of weight two: for `γ = [[a, b], [c, d]]`,
+`β ∣[2] γ = β (cτ + d)⁻²`, which equals `β` exactly when `c = 0`, that is, when `γ = ±Tⁿ`. For
+`c ≠ 0`, `F` and `F ∣[k] γ` both solve `L F = 0` (with `B₀` of weight four under `γ`) only when
+`∂_k F = 0`, because `(cτ + d)² ≠ 1` on the upper half-plane. In weight `12` with `B₀ = 0`, the
+discriminant `Δ` solves the equation for every `β` since `∂₁₂ Δ = 0`, and the holomorphic `F` with
+`∂₁₂ F = 0` are exactly the multiples of `Δ`. Hence, for `β ≠ 0` and a holomorphic solution `F`,
+`F ∣[12] γ` is again a solution exactly when `c = 0` or `F` is a multiple of `Δ`. The elements
+with `c ≠ 0`, such as `S`, do not act on the solution space unless it is a line of multiples of
+`Δ`.
 
 ## Main results
 
 * `secondOrderSerreOperator_slash`: slash covariance of the operator.
 * `secondOrderSerreOperator_slash_eq_zero`: invariant coefficients preserve solutions.
-* `serreDerivative_eq_zero_of_slash_S`: the obstruction for a constant `B₁ = β ≠ 0`.
+* `const_slash_eq_of_lowerLeft_eq_zero`: a constant is invariant of weight two under `γ` with
+  `c = 0`.
+* `serreDerivative_eq_zero_of_slash`: the obstruction for a constant `B₁ = β ≠ 0` and `c ≠ 0`.
 * `eq_smul_discriminant_of_serreDerivative_eq_zero`: `∂₁₂ F = 0` forces `F = c Δ`.
-* `secondOrderSerreOperator_const_slash_S_iff`: for `β ≠ 0`, `F` and `F ∣[12] S` both solve
-  the weight-`12` equation with `B₁ = β`, `B₀ = 0` if and only if `F` is a multiple of `Δ`.
+* `secondOrderSerreOperator_const_slash_eq_zero_iff`: for `β ≠ 0` and a holomorphic solution `F`
+  of the weight-`12` equation with `B₁ = β`, `B₀ = 0`, the slash `F ∣[12] γ` is a solution if and
+  only if `c = 0` or `F` is a multiple of `Δ`.
 
 ## References
 
@@ -96,49 +102,60 @@ theorem secondOrderSerreOperator_slash_eq_zero {k : ℤ} {B₁ B₀ F : ℍ → 
   rw [h₁, h₀, hL, SlashAction.zero_slash] at h
   exact h.symm
 
-/-- A function on the upper half-plane whose weight-`k` slash by `S` vanishes is zero. -/
-theorem eq_zero_of_slash_S_eq_zero {k : ℤ} {G : ℍ → ℂ}
-    (hG : G ∣[k] ModularGroup.S = 0) : G = 0 := by
-  ext τ
-  have h := congrFun hG (ModularGroup.S • τ : ℍ)
-  rw [SL_slash_apply, ← mul_smul, ModularGroup.S_mul_S_eq] at h
-  have hd : denom ModularGroup.S ((ModularGroup.S • τ : ℍ) : ℂ) ^ (-k) ≠ 0 :=
-    zpow_ne_zero _ (denom_ne_zero _ _)
-  simpa using (mul_eq_zero.mp h).resolve_right hd
+/-- A function on the upper half-plane whose weight-`k` slash by `γ` vanishes is zero. -/
+theorem eq_zero_of_slash_eq_zero {k : ℤ} {G : ℍ → ℂ} {γ : SL(2, ℤ)} (hG : G ∣[k] γ = 0) :
+    G = 0 := by
+  have h := congrArg (fun f : ℍ → ℂ ↦ f ∣[k] γ⁻¹) hG
+  simpa [← SlashAction.slash_mul] using h
 
-/-- **Obstruction for a constant first coefficient.** Let `β ≠ 0` and let `B₀` be invariant of
-weight `4` under `S`. If a holomorphic `F` and its weight-`k` slash by `S` both solve the
-second-order Serre equation with `B₁ = β`, then `∂_k F = 0`. -/
-theorem serreDerivative_eq_zero_of_slash_S {k : ℤ} {β : ℂ} (hβ : β ≠ 0) {B₀ F : ℍ → ℂ}
-    (hF : MDiff F) (h₀ : B₀ ∣[(4 : ℤ)] ModularGroup.S = B₀)
+/-- A constant function is invariant of weight `2` under every `γ` with lower left entry `0`,
+that is, under `±Tⁿ`. -/
+theorem const_slash_eq_of_lowerLeft_eq_zero (β : ℂ) {γ : SL(2, ℤ)} (hc : γ 1 0 = 0) :
+    (fun _ : ℍ ↦ β) ∣[(2 : ℤ)] γ = fun _ ↦ β := by
+  have had : γ 0 0 * γ 1 1 = 1 := by
+    have h := γ.det_coe
+    rw [Matrix.det_fin_two, hc] at h
+    lia
+  have hd : (γ 1 1 : ℂ) ^ 2 = 1 := by
+    rcases Int.eq_one_or_neg_one_of_mul_eq_one' had with ⟨-, h⟩ | ⟨-, h⟩ <;> simp [h]
+  ext τ
+  rw [SL_slash_apply, ModularGroup.denom_apply, hc]
+  simp [zpow_neg, hd]
+
+/-- **Obstruction for a constant first coefficient.** Let `β ≠ 0`, let `γ ∈ SL(2, ℤ)` have lower
+left entry `c ≠ 0`, and let `B₀` be invariant of weight `4` under `γ`. If a holomorphic `F` and its
+weight-`k` slash by `γ` both solve the second-order Serre equation with `B₁ = β`, then
+`∂_k F = 0`. -/
+theorem serreDerivative_eq_zero_of_slash {k : ℤ} {β : ℂ} (hβ : β ≠ 0) {γ : SL(2, ℤ)}
+    (hc : γ 1 0 ≠ 0) {B₀ F : ℍ → ℂ} (hF : MDiff F) (h₀ : B₀ ∣[(4 : ℤ)] γ = B₀)
     (hL : secondOrderSerreOperator k (fun _ ↦ β) B₀ F = 0)
-    (hS : secondOrderSerreOperator k (fun _ ↦ β) B₀ (F ∣[k] ModularGroup.S) = 0) :
+    (hγ : secondOrderSerreOperator k (fun _ ↦ β) B₀ (F ∣[k] γ) = 0) :
     serreDerivative k F = 0 := by
-  have h := secondOrderSerreOperator_slash (k := k) (B₁ := fun _ ↦ β) (B₀ := B₀) hF ModularGroup.S
+  have h := secondOrderSerreOperator_slash (k := k) (B₁ := fun _ ↦ β) (B₀ := B₀) hF γ
   rw [h₀, hL, SlashAction.zero_slash] at h
-  have hD : serreDerivative k (F ∣[k] ModularGroup.S) = 0 := by
+  have hD : serreDerivative k (F ∣[k] γ) = 0 := by
     ext τ
     have h1 := congrFun h τ
-    have h2 := congrFun hS τ
-    simp only [secondOrderSerreOperator_apply, Pi.zero_apply, SL_slash_apply, ModularGroup.denom_S]
-      at h1 h2
-    have hτ : (τ : ℂ) ^ (-(2 : ℤ)) - 1 ≠ 0 := by
+    have h2 := congrFun hγ τ
+    simp only [secondOrderSerreOperator_apply, Pi.zero_apply, SL_slash_apply] at h1 h2
+    set w := denom γ (τ : ℂ)
+    have hτ : w ^ (-(2 : ℤ)) - 1 ≠ 0 := by
       intro h0
-      have hsq : (τ : ℂ) ^ 2 = 1 := by
+      have hsq : w * w = 1 := by
         rw [zpow_neg, sub_eq_zero, inv_eq_one] at h0
-        exact_mod_cast h0
-      have him : ((τ : ℂ) ^ 2).im = 0 := by rw [hsq, one_im]
-      have hre : ((τ : ℂ) ^ 2).re = 1 := by rw [hsq, one_re]
-      rw [sq, mul_im] at him
-      rw [sq, mul_re] at hre
-      have hpos := τ.im_pos
-      simp only [coe_re, coe_im] at him hre
-      nlinarith
-    have : β * ((τ : ℂ) ^ (-(2 : ℤ)) - 1) * serreDerivative k (F ∣[k] ModularGroup.S) τ = 0 := by
+        rw [← sq]; exact_mod_cast h0
+      have him : w.im = (γ 1 0 : ℝ) * τ.im := by
+        simp [w, ModularGroup.denom_apply]
+      rcases mul_self_eq_one_iff.mp hsq with h | h <;>
+      · rw [h] at him
+        simp only [Complex.one_im, Complex.neg_im, neg_zero] at him
+        have : ((γ 1 0 : ℤ) : ℝ) ≠ 0 := by exact_mod_cast hc
+        exact (mul_ne_zero this τ.im_pos.ne') him.symm
+    have : β * (w ^ (-(2 : ℤ)) - 1) * serreDerivative k (F ∣[k] γ) τ = 0 := by
       linear_combination h1.symm - h2
     exact (mul_eq_zero.mp this).resolve_left (mul_ne_zero hβ hτ)
   rw [← serreDerivative_slash_equivariant hF] at hD
-  exact eq_zero_of_slash_S_eq_zero hD
+  exact eq_zero_of_slash_eq_zero hD
 
 /-- The discriminant solves the weight-`12` second-order Serre equation with `B₀ = 0`, for
 every first coefficient `B₁`. -/
@@ -176,28 +193,29 @@ theorem eq_smul_discriminant_of_serreDerivative_eq_zero {F : ℍ → ℂ} (hF : 
   simp only [Function.comp_apply, ofComplex_apply] at hc
   rw [hFG, Pi.mul_apply, Pi.smul_apply, smul_eq_mul, hc]
 
-/-- **`S`-stable solutions of the constant-coefficient equation.** For `β ≠ 0` and holomorphic
-`F`, both `F` and its weight-`12` slash by `S` solve the second-order Serre equation with
-`B₁ = β`, `B₀ = 0` if and only if `F` is a multiple of the discriminant. -/
-theorem secondOrderSerreOperator_const_slash_S_iff {β : ℂ} (hβ : β ≠ 0) {F : ℍ → ℂ}
-    (hF : MDiff F) :
-    (secondOrderSerreOperator 12 (fun _ ↦ β) 0 F = 0 ∧
-        secondOrderSerreOperator 12 (fun _ ↦ β) 0 (F ∣[(12 : ℤ)] ModularGroup.S) = 0) ↔
-      ∃ c : ℂ, F = c • discriminant := by
+/-- **Which slashes preserve a solution of the constant-coefficient equation.** Let `β ≠ 0` and
+let `F` be a holomorphic solution of the weight-`12` second-order Serre equation with `B₁ = β`,
+`B₀ = 0`. For `γ ∈ SL(2, ℤ)`, `F ∣[12] γ` is again a solution if and only if the lower left entry
+of `γ` vanishes or `F` is a multiple of the discriminant. -/
+theorem secondOrderSerreOperator_const_slash_eq_zero_iff {β : ℂ} (hβ : β ≠ 0) {F : ℍ → ℂ}
+    (hF : MDiff F) (hL : secondOrderSerreOperator 12 (fun _ ↦ β) 0 F = 0) (γ : SL(2, ℤ)) :
+    secondOrderSerreOperator 12 (fun _ ↦ β) 0 (F ∣[(12 : ℤ)] γ) = 0 ↔
+      γ 1 0 = 0 ∨ ∃ c : ℂ, F = c • discriminant := by
   constructor
-  · rintro ⟨hL, hS⟩
-    have h := serreDerivative_eq_zero_of_slash_S (k := 12) hβ hF (SlashAction.zero_slash _ _)
-      (by exact_mod_cast hL) (by exact_mod_cast hS)
-    exact eq_smul_discriminant_of_serreDerivative_eq_zero hF (by exact_mod_cast h)
-  · rintro ⟨c, rfl⟩
-    have h := secondOrderSerreOperator_discriminant (fun _ ↦ β)
-    have hsmul : ∀ G : ℍ → ℂ, secondOrderSerreOperator 12 (fun _ ↦ β) 0 (c • G) =
-        c • secondOrderSerreOperator 12 (fun _ ↦ β) 0 G := fun G ↦ by
-      ext τ
-      simp only [secondOrderSerreOperator_apply, serreDerivative_smul', Pi.smul_apply, smul_eq_mul,
-        Pi.zero_apply]
-      ring
-    rw [SL_smul_slash, discriminant_S_invariant, hsmul, h, smul_zero]
-    exact ⟨rfl, rfl⟩
+  · intro hγ
+    by_cases hc : γ 1 0 = 0
+    · exact Or.inl hc
+    · have h := serreDerivative_eq_zero_of_slash (k := 12) hβ hc hF (SlashAction.zero_slash _ _)
+        (by exact_mod_cast hL) (by exact_mod_cast hγ)
+      exact Or.inr (eq_smul_discriminant_of_serreDerivative_eq_zero hF (by exact_mod_cast h))
+  · rintro (hc | ⟨c, rfl⟩)
+    · exact_mod_cast secondOrderSerreOperator_slash_eq_zero (k := 12) hF
+        (const_slash_eq_of_lowerLeft_eq_zero β hc) (SlashAction.zero_slash _ _)
+        (by exact_mod_cast hL)
+    · have hΔγ : discriminant ∣[(12 : ℤ)] γ = discriminant :=
+        SlashInvariantForm.slash_action_generators_SL2Z discriminant_S_invariant
+          discriminant_T_invariant γ
+      rw [SL_smul_slash, hΔγ]
+      exact hL
 
 end TauCeti.ModularCovariantDifferentialEquations
