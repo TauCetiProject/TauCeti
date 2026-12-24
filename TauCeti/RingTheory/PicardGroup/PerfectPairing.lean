@@ -55,9 +55,7 @@ variable {R S : Type*} [CommSemiring R] [CommSemiring S] {σ : R →+* S} {τ : 
 rings, is invertible. -/
 theorem Module.Invertible.of_semilinearEquiv [Module.Invertible R N] (c : N ≃ₛₗ[σ] N') :
     Module.Invertible S N' := by
-  let e : R ≃ₛₗ[σ] S := .ofLinearMap σ.toSemilinearMap τ.toSemilinearMap
-    (LinearMap.ext fun x ↦ RingHomInvPair.comp_apply_eq₂ (σ := σ) (σ' := τ))
-    (LinearMap.ext fun x ↦ RingHomInvPair.comp_apply_eq (σ := σ) (σ' := τ))
+  let e : R ≃ₛₗ[σ] S := { RingHomInvPair.toRingEquiv σ τ with map_smul' := σ.map_mul }
   let d : Dual R N ≃ₛₗ[σ] Dual S N' := c.arrowCongr e
   -- The contraction of `N'` is that of `N`, transported along `c` and `σ`.
   have h : (contractLeft S N').comp (TensorProduct.congr d c).toLinearMap =
@@ -78,29 +76,14 @@ variable {R : Type*} [CommSemiring R] (N P : Type*) [AddCommMonoid N] [Module R 
 /-- For an invertible module `N`, evaluation `Hom(N, P) ⊗ N → P`, `f ⊗ y ↦ f y`, is bijective. -/
 theorem bijective_lift_id [Module.Invertible R N] :
     Function.Bijective (TensorProduct.lift (LinearMap.id : (N →ₗ[R] P) →ₗ[R] N →ₗ[R] P)) := by
-  obtain ⟨s, hs⟩ := exists_finset_sum_apply_eq_one (R := R) (M := N)
-  constructor
-  · -- `φ y • t = φ (·) • ev t ⊗ y`, since this holds for `t = f ⊗ z`.
-    have key (φ : Dual R N) (y : N) (t : (N →ₗ[R] P) ⊗[R] N) :
-        φ y • t = φ.smulRight (TensorProduct.lift .id t) ⊗ₜ y := by
-      induction t using TensorProduct.inductionOn with
-      | tmul f z =>
-        rw [← TensorProduct.tmul_smul, apply_smul_comm, TensorProduct.tmul_smul,
-          TensorProduct.smul_tmul']
-        congr 1
-        ext x
-        rw [LinearMap.smul_apply, LinearMap.smulRight_apply, TensorProduct.lift.tmul,
-          LinearMap.id_apply, ← map_smul, apply_smul_comm, map_smul]
-      | add t t' h h' =>
-        rw [smul_add, h, h', map_add, ← TensorProduct.add_tmul]
-        congr 1
-        ext x
-        simp
-    intro t t' h
-    rw [← one_smul R t, ← one_smul R t', ← hs, Finset.sum_smul, Finset.sum_smul]
-    exact Finset.sum_congr rfl fun q _ ↦ by rw [key, key, h]
-  · intro w
-    exact ⟨∑ q ∈ s, q.1.smulRight w ⊗ₜ q.2, by simp [← Finset.sum_smul, hs]⟩
+  -- Under `N^* ⊗ P ≃ Hom(N, P)`, evaluation is the cancellation of `N` against its dual.
+  let d := TensorProduct.congr (dualTensorHomEquiv R N P) (.refl R N)
+  have h : (TensorProduct.lift .id).comp d.toLinearMap =
+      (TensorProduct.comm R _ N ≪≫ₗ leftCancelDualEquiv R N P).toLinearMap :=
+    TensorProduct.ext_threefold fun ξ p y ↦ by simp [d]
+  rw [← Function.Bijective.of_comp_iff _ d.bijective, ← LinearEquiv.coe_toLinearMap,
+    ← LinearMap.coe_comp, h]
+  exact LinearEquiv.bijective _
 
 end Module.Invertible
 
@@ -161,12 +144,10 @@ private theorem exists_extendScalars {R : Type*} {S : Type uS} [CommSemiring R] 
         rw [← TensorProduct.smul_tmul, TensorProduct.smul_tmul', Algebra.smul_def,
           RingHom.algebraMap_toAlgebra, smul_eq_mul] }
   refine ⟨S ⊗[R] N, _, _, inferInstance, c, ?_, fun f ↦ ?_⟩
-  · refine eq_top_iff.2 fun z _ ↦ ?_
-    induction z using TensorProduct.inductionOn with
-    | tmul s y =>
-      have h : s ⊗ₜ[R] y = s • c y := by simp [c, TensorProduct.smul_tmul']
-      exact h ▸ Submodule.smul_mem _ s (Submodule.subset_span ⟨y, rfl⟩)
-    | add z z' hz hz' => exact add_mem (hz trivial) (hz' trivial)
+  · have hc : Set.range c = LinearMap.range (TensorProduct.mk R S N 1) := by
+      ext z
+      simp [c]
+    rw [hc, ← Submodule.map_top, ← Submodule.baseChange_eq_span, Submodule.baseChange_top]
   · -- Again by definition of `Module.compHom`, a semilinear map `N → P` is `R`-linear.
     let f' : N →ₗ[R] P := { f with map_smul' r y := f.map_smulₛₗ r y }
     refine ⟨f'.liftBaseChange S, LinearMap.ext fun y ↦ ?_⟩

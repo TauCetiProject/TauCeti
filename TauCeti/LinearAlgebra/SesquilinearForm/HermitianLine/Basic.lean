@@ -132,9 +132,8 @@ theorem form_self_ne_zero [IsDomain R] (X : HermitianLine.{v} ι) {x : X} (hx : 
   have h0 : (φ x * star (φ x)) • x = 0 := X.bijective_form.1 <| LinearMap.ext fun z ↦ by
     rw [LinearMap.map_smul₂, apply_mul_star_smul_form, h, smul_zero, map_zero,
       LinearMap.zero_apply]
-  have h1 := congrArg φ h0
-  rw [map_smul, map_zero, smul_eq_mul] at h1
-  exact mul_ne_zero (mul_ne_zero hφ (star_ne_zero.2 hφ)) hφ h1
+  have := IsReflexive.to_isTorsionFree R X
+  exact smul_ne_zero (mul_ne_zero hφ (star_ne_zero.2 hφ)) hx h0
 
 /-- An *isometry* of hermitian lines: a linear equivalence that preserves the pairings. -/
 @[ext]
