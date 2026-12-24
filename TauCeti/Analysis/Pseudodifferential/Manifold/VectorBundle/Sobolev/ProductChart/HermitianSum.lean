@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Sobolev.
 public import TauCeti.Geometry.Manifold.Measure.SmoothDensity.Prod
 public import TauCeti.MeasureTheory.Function.LpSection.ExternalTensor.ContMDiff
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.PatchedQuantization
+import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.PrincipalSymbol.Adjoint
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Sobolev.ProductChart.BlockApproximation
 
 /-!
@@ -112,22 +113,6 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
   [∀ i, MemTrivializationAtlas (t'₂ i)] {χ₂ : ι'₂ → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯}
   {hχ₂ : ∀ i, tsupport (χ₂ i) ⊆ (t'₂ i).baseSet} {b'₂ : Module.Basis κ'₂ ℂ W₂}
 
-/-- If the extension of `X` is within `δ` of `-A`, then that of `-X` is within `δ` of `A`. -/
-private theorem norm_sub_sectionChartSobolevExtension_neg_lt
-    (hψ₂ : ∀ x, ∑ i, (e₂ i).cutoffPullback (he₂ i) (ψ₂ i) 1 x = 1)
-    (hρψ₂ : ∀ i, ∀ y ∈ tsupport (ψ₂ i), ρ₂ i ((e₂ i).symm y) = 1) {m δ : ℝ}
-    {A : sectionChartSobolevSpace he₂ ψ₂ t₂ ρ₂ hρ₂ b₂ m →L[ℂ]
-      sectionChartSobolevSpace he'₁ φ₁ t'₁ χ₁ hχ₁ b'₁ 0}
-    {X : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V₂, E₂⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W₁, F₁⟯}
-    (hX : -X ∈ sectionClassicalPseudodifferentialOperators m)
-    (h : ‖-A - sectionChartSobolevExtension he₂ ψ₂ t₂ ρ₂ hρ₂ b₂ he'₁ φ₁ t'₁ χ₁ hχ₁ b'₁ X m 0‖ < δ) :
-    ‖A - sectionChartSobolevExtension he₂ ψ₂ t₂ ρ₂ hρ₂ b₂ he'₁ φ₁ t'₁ χ₁ hχ₁ b'₁ (-X) m 0‖ < δ := by
-  rw [← neg_one_smul ℂ X, sectionChartSobolevExtension_smul_of_mem (-1) (neg_mem_iff.1 hX) hψ₂
-    hρψ₂ (sub_self m).ge]
-  have h' (S : sectionChartSobolevSpace he₂ ψ₂ t₂ ρ₂ hρ₂ b₂ m →L[ℂ]
-      sectionChartSobolevSpace he'₁ φ₁ t'₁ χ₁ hχ₁ b'₁ 0) : A - (-1 : ℂ) • S = -(-A - S) := by module
-  exact ((congrArg norm (h' _)).trans (ContinuousLinearMap.opNorm_neg _)).trans_lt h
-
 /-- If the extensions of `X₁₁`, `X₁₂`, `X₂₁` and `X₂₂` are within `δ` of `A₁₁`, `-A₁₂`, `A₂₁` and
 `A₂₂`, then those of the entries of `[[X₁₁, -X₁₂], [X₂₁, X₂₂]]`, read as an operator between
 orthogonal sums, are within `δ` of `A₁₁`, `A₁₂`, `A₂₁` and `A₂₂`. -/
@@ -184,11 +169,15 @@ private theorem norm_sub_sectionChartSobolevExtension_entry_blockLinearMap_lt
   · exact (congrArg (fun Y ↦ ‖A₁₁ - sectionChartSobolevExtension he₁ ψ₁ t₁ ρ₁ hρ₁ b₁
       he'₁ φ₁ t'₁ χ₁ hχ₁ b'₁ Y m 0‖)
       (ContMDiffSection.fstLinearMap_comp_blockLinearMap_comp_inlLinearMap ..)).trans_lt h₁₁
-  · exact (congrArg (fun Y ↦ ‖A₁₂ - sectionChartSobolevExtension he₂ ψ₂ t₂ ρ₂ hρ₂ b₂
+  · refine (congrArg (fun Y ↦ ‖A₁₂ - sectionChartSobolevExtension he₂ ψ₂ t₂ ρ₂ hρ₂ b₂
       he'₁ φ₁ t'₁ χ₁ hχ₁ b'₁ Y m 0‖)
-      (ContMDiffSection.fstLinearMap_comp_blockLinearMap_comp_inrLinearMap ..)).trans_lt
-        (norm_sub_sectionChartSobolevExtension_neg_lt hψ₂ hρψ₂
-          (blockLinearMap_mem_sectionClassicalPseudodifferentialOperators_iff.1 hX).2.1 h₁₂)
+      (ContMDiffSection.fstLinearMap_comp_blockLinearMap_comp_inrLinearMap ..)).trans_lt ?_
+    rw [sectionChartSobolevExtension_neg_of_mem (neg_mem_iff.1
+        (blockLinearMap_mem_sectionClassicalPseudodifferentialOperators_iff.1 hX).2.1) hψ₂ hρψ₂
+        (sub_self m).ge]
+    have h' (S : sectionChartSobolevSpace he₂ ψ₂ t₂ ρ₂ hρ₂ b₂ m →L[ℂ]
+        sectionChartSobolevSpace he'₁ φ₁ t'₁ χ₁ hχ₁ b'₁ 0) : A₁₂ - -S = -(-A₁₂ - S) := by abel
+    exact ((congrArg norm (h' _)).trans (ContinuousLinearMap.opNorm_neg _)).trans_lt h₁₂
   · exact (congrArg (fun Y ↦ ‖A₂₁ - sectionChartSobolevExtension he₁ ψ₁ t₁ ρ₁ hρ₁ b₁
       he'₂ φ₂ t'₂ χ₂ hχ₂ b'₂ Y m 0‖)
       (ContMDiffSection.sndLinearMap_comp_blockLinearMap_comp_inlLinearMap ..)).trans_lt h₂₁
@@ -241,7 +230,8 @@ private theorem inner_toProd_symm_sectionUncutExternalProductCotangentSymbol
           E₀ p.1 ⊗[ℂ] F₁ p.2), (HermitianSum.toProd p w).2⟫_ℂ := by
   rw [HermitianSum.inner_apply, LinearEquiv.apply_symm_apply,
     sectionUncutExternalProductCotangentSymbol_apply, sub_eq_add_neg]
-  rfl
+  simp only [LinearMap.prod_apply, Function.prod_apply, LinearMap.coprod_apply,
+    LinearMap.neg_apply]
 
 section RealStructure
 

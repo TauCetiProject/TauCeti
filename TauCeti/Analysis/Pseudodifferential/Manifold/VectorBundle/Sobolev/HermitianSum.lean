@@ -78,9 +78,11 @@ between the summands, by classical operators between the orthogonal sums reduces
 its entries.
 
 Every bounded operator `T : H^s(M; E₁ ⊕ E₂) → L²(F₁ ⊕ F₂, μ)` is such a block operator
-(`TauCeti.exists_eq_sectionChartSobolevHermitianSumBlock`). Its entries, read as operators
-`Aᵢⱼ : H^s(M; Eⱼ) → H⁰(M; Fᵢ)`, are determined by the values of `T` on classes of smooth sections,
-and a classical operator whose entries are close enough to the `Aᵢⱼ` is close to `T`
+(`TauCeti.exists_eq_sectionChartSobolevHermitianSumBlock`). Hence `T` has entries, read as
+operators `Aᵢⱼ : H^s(M; Eⱼ) → H⁰(M; Fᵢ)`, such that `Aᵢⱼ` sends the class of a smooth section `u`
+of `Eⱼ` to the class of a smooth section `v` of `Fᵢ` whenever the `i`-th component of `T` on the
+class of `inⱼ u` is the class of `v`, and a classical operator whose entries are close enough to
+the `Aᵢⱼ` is close to `T`
 (`TauCeti.exists_entries_forall_norm_comp_sectionChartSobolevExtension_sub_lt`).
 
 ## Main definitions
@@ -645,25 +647,23 @@ theorem exists_eq_sectionChartSobolevHermitianSumBlock
       (T₂₂ : sectionChartSobolevSpace he₂ ψ₂ t₂ ρ₂ hρ₂ b₂ s →L[ℂ] LpSection ℂ W₂ F₂ 2 μ),
       T = sectionChartSobolevHermitianSumBlock he ψ t ρ hρ b he₁ ψ₁ t₁ ρ₁ hρ₁ b₁ he₂ ψ₂ t₂ ρ₂ hρ₂
         b₂ hψ hρψ hψ₁ hρψ₁ hψ₂ hρψ₂ μ T₁₁ T₁₂ T₂₁ T₂₂ := by
-  -- Read `T` as an operator `H^s(M; E₁) × H^s(M; E₂) → L²(F₁, μ) × L²(F₂, μ)`.
+  -- Read `T` as an operator `S : H^s(M; E₁) × H^s(M; E₂) → L²(F₁, μ) × L²(F₂, μ)`.
   set V := sectionChartSobolevSpaceHermitianSumEquiv he ψ t ρ hρ b he₁ ψ₁ t₁ ρ₁ hρ₁ b₁ he₂ ψ₂ t₂
-    ρ₂ hρ₂ b₂ hψ hρψ hψ₁ hρψ₁ hψ₂ hρψ₂ s with hV
-  let S := (WithLp.prodContinuousLinearEquiv 2 ℂ (LpSection ℂ W₁ F₁ 2 μ)
-    (LpSection ℂ W₂ F₂ 2 μ)).toContinuousLinearMap ∘L
-      (LpSection.hermitianSumEquiv (𝕜 := ℂ) (V₁ := W₁) (V₂ := W₂) (E₁ := F₁) (E₂ := F₂)
-        (μ := μ)).toContinuousLinearEquiv.toContinuousLinearMap ∘L T ∘L
-          V.symm.toContinuousLinearMap
-  refine ⟨.fst ℂ _ _ ∘L S ∘L .inl ℂ _ _, .fst ℂ _ _ ∘L S ∘L .inr ℂ _ _,
-    .snd ℂ _ _ ∘L S ∘L .inl ℂ _ _, .snd ℂ _ _ ∘L S ∘L .inr ℂ _ _, ?_⟩
+    ρ₂ hρ₂ b₂ hψ hρψ hψ₁ hρψ₁ hψ₂ hρψ₂ s
+  set L := (LpSection.hermitianSumEquiv (𝕜 := ℂ) (V₁ := W₁) (V₂ := W₂) (E₁ := F₁) (E₂ := F₂)
+    (μ := μ)).toContinuousLinearEquiv.trans
+      (WithLp.prodContinuousLinearEquiv 2 ℂ (LpSection ℂ W₁ F₁ 2 μ) (LpSection ℂ W₂ F₂ 2 μ))
+  set S := L.toContinuousLinearMap ∘L T ∘L V.symm.toContinuousLinearMap
+  refine ⟨(.fst ℂ _ _ ∘L S) ∘L .inl ℂ _ _, (.fst ℂ _ _ ∘L S) ∘L .inr ℂ _ _,
+    (.snd ℂ _ _ ∘L S) ∘L .inl ℂ _ _, (.snd ℂ _ _ ∘L S) ∘L .inr ℂ _ _, ?_⟩
+  -- The four entries of `S` reassemble to `S`.
+  have hS : (((.fst ℂ _ _ ∘L S) ∘L .inl ℂ _ _).coprod ((.fst ℂ _ _ ∘L S) ∘L .inr ℂ _ _)).prod
+      (((.snd ℂ _ _ ∘L S) ∘L .inl ℂ _ _).coprod ((.snd ℂ _ _ ∘L S) ∘L .inr ℂ _ _)) = S := by
+    rw [ContinuousLinearMap.coprod_comp_inl_inr, ContinuousLinearMap.coprod_comp_inl_inr]
+    exact ContinuousLinearMap.ext fun z ↦ by simp
+  rw [sectionChartSobolevHermitianSumBlock, hS]
   ext1 w
-  have hS (z) : S z = (LpSection.hermitianSumEquiv (T (V.symm z))).ofLp := rfl
-  refine LpSection.hermitianSumEquiv.injective ?_
-  rw [hermitianSumEquiv_sectionChartSobolevHermitianSumBlock, ← hV]
-  simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.inl_apply,
-    ContinuousLinearMap.inr_apply, ContinuousLinearMap.coe_fst', ContinuousLinearMap.coe_snd',
-    ← Prod.fst_add, ← Prod.snd_add, Prod.mk.eta, hS]
-  rw [← WithLp.ofLp_add, ← map_add, ← map_add, ← map_add, Prod.mk_add_mk, add_zero, zero_add,
-    Prod.mk.eta, V.symm_apply_apply, WithLp.toLp_ofLp]
+  simp [S, L, V]
 
 /-! ### Classical operators between orthogonal sums as block operators -/
 
@@ -804,7 +804,10 @@ theorem norm_comp_sectionChartSobolevExtension_sub_sectionChartSobolevHermitianS
   exact comp_sectionChartSobolevExtension_eq_sectionChartSobolevHermitianSumBlock he ψ t ρ hρ b he₁
     ψ₁ t₁ ρ₁ hρ₁ b₁ he₂ ψ₂ t₂ ρ₂ hρ₂ b₂ hψ hρψ hψ₁ hρψ₁ hψ₂ hρψ₂ μ hP hm
 
-/-- If `A` and `B` are within `r` of each other, then `J ∘ B` and `J ∘ A` are within `‖J‖ r`. -/
+/-- If `A` and `B` are within `r` of each other, then `J ∘ B` and `J ∘ A` are within `‖J‖ r`. This
+is `ContinuousLinearMap.comp_sub` followed by `ContinuousLinearMap.opNorm_comp_le`, stated
+separately so that the four entry estimates below unify with the goal at this generic type:
+composing the two lemmas inline there exceeds the default heartbeat limit. -/
 private theorem norm_comp_sub_comp_le_of_norm_sub_le {H Y Z : Type*} [NormedAddCommGroup H]
     [NormedSpace ℂ H] [NormedAddCommGroup Y] [NormedSpace ℂ Y] [NormedAddCommGroup Z]
     [NormedSpace ℂ Z] (J : Y →L[ℂ] Z) {A B : H →L[ℂ] Y} {r : ℝ} (h : ‖A - B‖ ≤ r) :
