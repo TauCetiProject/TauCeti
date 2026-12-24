@@ -12,8 +12,8 @@ public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Power
 # Spectral truncation in the domains of the powers of a positive operator
 
 Let `A` be a self-adjoint partial linear map with compact resolvent on a complex Hilbert space
-`H`, and let `b` be a Hilbert basis of eigenvectors of `A`, with `A (b k) = λ k • b k`. For a threshold `Λ`, the spectral
-truncation `Π_Λ = b.projection {k | λ k ≤ Λ}` keeps the coordinates along the eigenvectors with
+`H`, and let `b` be a Hilbert basis of eigenvectors of `A`, with `A (b k) = λ k • b k`. For a
+threshold `Λ`, the spectral truncation `Π_Λ = b.projection {k | λ k ≤ Λ}` keeps the coordinates along the eigenvectors with
 eigenvalues at most `Λ`. This file bounds the remainder `u - Π_Λ u` by the spectral powers `A^s`
 (`LinearPMap.posPow`) for every real `s ≥ 0`: if `ker A = 0`, then for `Λ > 0` and `u` in the
 domain of `A^s`,
@@ -28,9 +28,9 @@ power `A^{-s}` has norm at most `Λ^{-s}`
 For `s = 1/2` the norm `‖A^{1/2} u‖` is the form norm `(re ⟪A u, u⟫)^{1/2}` on the domain of
 `A`, so for strictly positive `A` the estimate extends
 `LinearPMap.IsFormalAdjoint.mul_norm_apply_sub_apply_projection_sq_le_re_inner` from the domain of
-`A` to the whole form domain, the domain of `A^{1/2}`. When `A` is the realization of a strictly positive
-elliptic operator of order `m` on a compact manifold, the domain of `A^s` is the Sobolev space `H^{s m}`,
-so `Π_Λ` approximates the identity from `H^{s m}` to `L²` at the rate `Λ^{-s}`.
+`A` to the whole form domain, the domain of `A^{1/2}`. When `A` is the realization of a strictly
+positive elliptic operator of order `m` on a compact manifold, the domain of `A^s` is the Sobolev
+space `H^{s m}`, so `Π_Λ` approximates the identity from `H^{s m}` to `L²` at the rate `Λ^{-s}`.
 
 ## Main results
 
