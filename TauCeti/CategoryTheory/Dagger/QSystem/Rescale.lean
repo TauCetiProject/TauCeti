@@ -14,7 +14,7 @@ import Mathlib.Tactic.Ring
 
 Rescale the unit of a monoid object `Q` by an invertible scalar `c` and its multiplication by `c⁻¹`.
 This preserves the Frobenius equations. It multiplies `m m†` by `c⁻¹ (c⁻¹)*` and `i†i` by `c c*`,
-and does not change the cap `i†m` when `c` is self-adjoint.
+and does not change the pairing `i†m` when `c` is self-adjoint.
 
 So a dagger Frobenius object with `m m† = c* c`, rescaled by `c`, is a Q-system. For `c = √d` with
 `d > 0` this takes the convention with isometric unit, `i†i = 1` and `m m† = d`, to the separable
@@ -24,7 +24,7 @@ one, `i†i = d` and `m m† = 1`; rescaling by `c⁻¹` goes back. These square
 ## Main declarations
 
 * `TauCeti.DaggerFrobeniusObj.rescale`: the Frobenius equations are preserved.
-* `TauCeti.IsQSystem.rescale`: from `m m† = c* c` to a Q-system.
+* `TauCeti.DaggerFrobeniusObj.isQSystem_rescale`: from `m m† = c* c` to a Q-system.
 * `TauCeti.rescale_inv_one_comp_dagger_eq_id`: from `i†i = c* c` to an isometric unit.
 * `TauCeti.dagger_rescale_mul_comp_rescale_mul`, `TauCeti.rescale_one_comp_dagger_rescale_one`,
   `TauCeti.rescale_mul_comp_dagger_rescale_one`: the effect on `m m†`, `i†i` and `i†m`.
@@ -58,7 +58,7 @@ theorem rescale_one_comp_dagger_rescale_one :
       ((c : R) * star (c : R)) • (η[Q] ≫ dagger η[Q]) := by
   simp [smul_smul, mul_comm]
 
-/-- Rescaling by a self-adjoint scalar does not change the cap `i†m`. -/
+/-- Rescaling by a self-adjoint scalar does not change the pairing `i†m`. -/
 theorem rescale_mul_comp_dagger_rescale_one (hc : star (c : R) = c) :
     (h.rescale c).mul ≫ dagger (h.rescale c).one = μ[Q] ≫ dagger η[Q] := by
   simp [smul_smul, hc]
@@ -79,7 +79,7 @@ theorem dagger_rescale_mul_comp_rescale_mul_eq_id
   simp
 
 /-- A dagger Frobenius object with `m m† = c* c`, rescaled by `c`, is a Q-system. -/
-theorem IsQSystem.rescale [DaggerFrobeniusObj Q]
+theorem DaggerFrobeniusObj.isQSystem_rescale [DaggerFrobeniusObj Q]
     (hc : dagger μ[Q] ≫ μ[Q] = (star (c : R) * c) • 𝟙 Q) :
     @IsQSystem _ _ _ _ Q (h.rescale c) :=
   @IsQSystem.mk _ _ _ _ Q (h.rescale c) (DaggerFrobeniusObj.rescale Q c)
@@ -112,7 +112,7 @@ theorem IsQSystemHom.rescale {P Q : C} [hP : MonObj P] [hQ : MonObj Q] (f : P �
   have hc : star (c : R) * star (↑c⁻¹ : R) = 1 := by rw [← star_mul']; simp
   simp only [MonObj.rescale_one, MonObj.rescale_mul, dagger_smul, Units.val_mul, star_mul',
     MonoidalLinear.whiskerLeft_smul, MonoidalLinear.smul_whiskerRight, Linear.smul_comp,
-    Linear.comp_smul, smul_smul, IsQSystemHom.whiskerRight_comp_cap f]
+    Linear.comp_smul, smul_smul, IsQSystemHom.whiskerRight_comp_pairing f]
   congr 1
   calc
     _ = ((d : R) * ↑d⁻¹) * (star (d : R) * ↑c⁻¹) := by ring

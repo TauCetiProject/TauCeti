@@ -7,7 +7,6 @@ module
 
 public import Mathlib.CategoryTheory.Monoidal.Linear
 public import Mathlib.CategoryTheory.Monoidal.Mon
-import Mathlib.Tactic.Group
 
 /-!
 # Rescaling a monoid object
@@ -69,12 +68,10 @@ theorem IsMonHom.rescale {M N : C} [hM : MonObj M] [hN : MonObj N] (f : M ⟶ N)
     @IsMonHom _ _ _ _ _ (hM.rescale c) (hN.rescale d) ((↑(d * c⁻¹) : R) • f) := by
   refine @IsMonHom.mk _ _ _ _ _ (hM.rescale c) (hN.rescale d) _ ?_ ?_
   · simp [smul_smul, mul_assoc]
-  · simp only [MonObj.rescale_mul, Linear.smul_comp, Linear.comp_smul, IsMonHom.mul_hom,
-      tensorHom_def, MonoidalLinear.whiskerLeft_smul, MonoidalLinear.smul_whiskerRight, smul_smul]
-    simp only [← Units.val_mul]
-    congr 2
-    group
-    rw [mul_comm _ d, mul_assoc, ← zpow_add]
-    rfl
+  · have hcd : d * c⁻¹ * c⁻¹ = d⁻¹ * (d * c⁻¹ * (d * c⁻¹)) := by
+      rw [mul_assoc d c⁻¹ (d * c⁻¹), inv_mul_cancel_left, mul_comm c⁻¹]
+    simp only [MonObj.rescale_mul, Linear.smul_comp, Linear.comp_smul, IsMonHom.mul_hom,
+      tensorHom_def, MonoidalLinear.whiskerLeft_smul, MonoidalLinear.smul_whiskerRight, smul_smul,
+      ← Units.val_mul, hcd]
 
 end CategoryTheory
