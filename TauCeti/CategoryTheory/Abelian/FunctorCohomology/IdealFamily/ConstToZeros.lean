@@ -26,7 +26,7 @@ every coefficient functor with Zariski descent.
 ## Main definitions
 
 * `CategoryTheory.IdealFamily.constToZeros`: the morphism `(ℤ[pt] / ℤ[O]) / n ⟶ LC_{I=0}` induced
-  by `CommRingCat.oneLocallyConstant : ℤ[pt] ⟶ LC`, computed by
+  by `CategoryTheory.Functor.oneLocallyConstant : ℤ[pt] ⟶ LC`, computed by
   `CategoryTheory.IdealFamily.π_π_constToZeros`.
 
 ## Main results
@@ -76,7 +76,7 @@ constant function `1`. -/
 noncomputable def constToZeros :
     cokernel (n • 𝟙 (cokernel (Functor.whiskerRight (I.topLocus.{w}).ι AddCommGrpCat.free))) ⟶
       I.zerosCoeff (ι ⋙ CommRingCat.locallyConstantSpec.{0} (ZMod n)) :=
-  cokernel.desc _ (cokernel.desc _ (CommRingCat.oneLocallyConstant ι n ≫ I.toZerosCoeff _)
+  cokernel.desc _ (cokernel.desc _ (ι.oneLocallyConstant n ≫ I.toZerosCoeff _)
     (AddCommGrpCat.free_natTrans_ext fun c x ↦ by
       simp only [NatTrans.comp_app, ConcreteCategory.comp_apply, NatTrans.app_zero,
         AddCommGrpCat.zero_apply]
@@ -95,12 +95,12 @@ noncomputable def constToZeros :
 
 /-- `I.constToZeros n` sends the class of the generator to the class of the constant function `1`:
 its composite with the two cokernel projections is
-`CommRingCat.oneLocallyConstant ι n ≫ I.toZerosCoeff _`. -/
+`ι.oneLocallyConstant n ≫ I.toZerosCoeff _`. -/
 @[reassoc (attr := simp)]
 theorem π_π_constToZeros :
     cokernel.π (Functor.whiskerRight (I.topLocus.{w}).ι AddCommGrpCat.free) ≫
       cokernel.π (n • 𝟙 (cokernel (Functor.whiskerRight (I.topLocus.{w}).ι AddCommGrpCat.free))) ≫
-        I.constToZeros n = CommRingCat.oneLocallyConstant ι n ≫ I.toZerosCoeff _ := by
+        I.constToZeros n = ι.oneLocallyConstant n ≫ I.toZerosCoeff _ := by
   simp only [constToZeros, cokernel.π_desc]
 
 /-- The class of `k` times the generator in `(ℤ[pt] / ℤ[O]) / n` at the object `c`. -/
@@ -163,7 +163,7 @@ private lemma constToZeros_app_gen (c : C) (k : ℤ) :
   have h := ConcreteCategory.congr_hom (NatTrans.congr_app (I.π_π_constToZeros n) c)
     (k • AddCommGrpCat.freeMk PUnit.unit)
   simp only [NatTrans.comp_app, ConcreteCategory.comp_apply] at h
-  rw [gen, h, map_zsmul, CommRingCat.oneLocallyConstant_app_freeMk]
+  rw [gen, h, map_zsmul, Functor.oneLocallyConstant_app_freeMk]
   congr 1
   -- `simp` does not evaluate `k • f` pointwise here (no `IsSMulApply ℤ` instance is found for
   -- `LocallyConstant _ (ZMod n)`); the action is pointwise by definition
