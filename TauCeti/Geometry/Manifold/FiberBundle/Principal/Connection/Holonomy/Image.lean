@@ -66,6 +66,10 @@ stabilizers on the two sides are compared by
   space is the representation locus.
 * `MonoidHom.conjugacyClass_mem_representationLocus_iff`: the conjugacy class of `ρ` lies in the
   representation locus exactly when `P` is isomorphic to the flat bundle of `ρ`.
+* `TauCeti.PrincipalBundle.image_conjugacyClass_framedRepresentationLocus`: the representation
+  locus is the set of conjugacy classes of the framed representation locus at any `y₀` over `x₀`;
+  the two bijections onto the loci commute with forgetting the framing
+  (`TauCeti.PrincipalBundle.coe_flatModuliHolonomyEquiv_framedFlatModuliQuotientEquiv`).
 
 ## References
 
@@ -244,6 +248,45 @@ theorem flatModuliHolonomy_flatModuliHolonomyEquiv_symm
     (hy₀ : ManifoldTotalSpace.proj G P y₀ = x₀) (c : representationLocus G P IB IG x₀) :
     flatModuliHolonomy IB IG hβ y₀ hy₀ ((flatModuliHolonomyEquiv IB IG hβ y₀ hy₀).symm c) = c := by
   rw [← coe_flatModuliHolonomyEquiv_apply, Equiv.apply_symm_apply]
+
+/-! ### The framed and the unbased representation loci -/
+
+/-- **The two bijections commute with forgetting the framing**: the bijection of the moduli space
+onto the representation locus, applied to the image of a framed class `c`, is the conjugacy class
+of the representation that the framed bijection assigns to `c`. -/
+theorem coe_flatModuliHolonomyEquiv_framedFlatModuliQuotientEquiv
+    (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆) {x₀ : X} {y₀ : ManifoldTotalSpace G P}
+    (hy₀ : ManifoldTotalSpace.proj G P y₀ = x₀) (c : framedFlatModuli IB IG hβ y₀) :
+    (flatModuliHolonomyEquiv IB IG hβ y₀ hy₀
+        (framedFlatModuliQuotientEquiv IB IG hβ y₀ (Quotient.mk'' c)) :
+        MonoidHom.ConjugacyClass (FundamentalGroup X x₀) G) =
+      MonoidHom.conjugacyClass
+        (framedFlatModuliHolonomyEquiv IB IG hβ y₀ hy₀ c : FundamentalGroup X x₀ →* G) := by
+  rw [coe_flatModuliHolonomyEquiv_apply, coe_framedFlatModuliHolonomyEquiv_apply,
+    flatModuliHolonomy_framedFlatModuliQuotientEquiv]
+
+section
+
+attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
+
+/-- **The representation locus is the set of conjugacy classes of the framed representation
+locus**, at any point `y₀` over `x₀`: the conjugacy classes of the representations `ρ` with
+`P ≅ P_ρ` are those of the `ρ` with an isomorphism `P ≅ P_ρ` sending `y₀` to `[e₀, 1]`. -/
+theorem image_conjugacyClass_framedRepresentationLocus {x₀ : X} {y₀ : ManifoldTotalSpace G P}
+    (hy₀ : ManifoldTotalSpace.proj G P y₀ = x₀) :
+    MonoidHom.conjugacyClass '' framedRepresentationLocus IB IG x₀ y₀ =
+      representationLocus G P IB IG x₀ := by
+  -- The two loci are the images of the holonomy maps for the canonical bracket.
+  have hβ := GroupLieAlgebra.bracketCLM_apply IG G
+  rw [← range_framedFlatModuliHolonomy hβ hy₀, ← range_flatModuliHolonomy hβ hy₀, ← Set.range_comp]
+  ext c
+  refine ⟨fun ⟨q, hq⟩ ↦ ⟨_, (flatModuliHolonomy_framedFlatModuliQuotientEquiv hβ hy₀ q).trans hq⟩,
+    fun ⟨m, hm⟩ ↦ ?_⟩
+  obtain ⟨q', rfl⟩ := (framedFlatModuliQuotientEquiv IB IG hβ y₀).surjective m
+  obtain ⟨q, rfl⟩ := Quotient.mk''_surjective q'
+  exact ⟨q, (flatModuliHolonomy_framedFlatModuliQuotientEquiv hβ hy₀ q).symm.trans hm⟩
+
+end
 
 end TauCeti.PrincipalBundle
 

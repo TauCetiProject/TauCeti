@@ -221,7 +221,15 @@ theorem eventually_coadjointRepresentation_eq_of_forall_apply_eq
     have had : Module.End.toContinuousLinearMap E
         ((groupLieAlgebraEquivModelVectorSpace (I := I) (G := G)).conj
           (LieAlgebra.ad ℝ (GroupLieAlgebra I G) (Y g))) = bracketCLM I G (Y g) :=
-      ContinuousLinearMap.ext fun η ↦ (bracketCLM_apply I G (Y g) η).symm
+      ContinuousLinearMap.ext fun η ↦ by
+        refine Eq.trans ?_ (bracketCLM_apply I G (Y g) η).symm
+        -- `Module.End.toContinuousLinearMap` keeps the underlying linear map; Mathlib states no
+        -- apply lemma for it, so this step is by definition.
+        change (groupLieAlgebraEquivModelVectorSpace (I := I) (G := G)).conj
+          (LieAlgebra.ad ℝ (GroupLieAlgebra I G) (Y g)) η = _
+        rw [LinearEquiv.conj_apply_apply]
+        -- `groupLieAlgebraEquivModelVectorSpace` is `LinearEquiv.refl ℝ E`.
+        exact LieAlgebra.ad_apply ℝ (GroupLieAlgebra I G) (Y g) η
     rw [← had]
     exact congrArg ν (tangentAd_mulInvariantExp_apply (I := I) (G := G) _ ξ)
   have hzero : Y g = 0 := hgY (hY𝔠 g) fun η hη ↦ by
