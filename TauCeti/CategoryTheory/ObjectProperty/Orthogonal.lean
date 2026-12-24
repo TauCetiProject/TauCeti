@@ -21,8 +21,10 @@ member. For a subfamily indexed by the complement of a set, this gives a support
 
 In a preadditive category with a shift by `ℤ`, the condition that every map from `X` to every
 shift `Y⟦n⟧` vanishes describes the left orthogonal of the shifts of `Y`
-(`CategoryTheory.ObjectProperty.leftOrthogonal_shiftClosure_singleton_iff`). Symmetrically, the
-right orthogonal of the shifts of the objects satisfying `P` consists of the `Y` such that every
+(`CategoryTheory.ObjectProperty.leftOrthogonal_shiftClosure_singleton_iff`). The condition that
+every map from every shift `X⟦n⟧` to `Y` vanishes describes the right orthogonal of the shifts of
+`X` (`CategoryTheory.ObjectProperty.rightOrthogonal_shiftClosure_singleton_iff`). Symmetrically,
+the right orthogonal of the shifts of the objects satisfying `P` consists of the `Y` such that every
 map from such an object to every shift of `Y` vanishes
 (`CategoryTheory.ObjectProperty.rightOrthogonal_shiftClosure_iff`). In a pretriangulated category
 both are triangulated subcategories, by Mathlib's `CategoryTheory.Triangulated.Orthogonal`, and in
@@ -159,6 +161,16 @@ theorem ObjectProperty.rightOrthogonal_top : (⊤ : ObjectProperty C).rightOrtho
   ext Y
   rw [rightOrthogonal_iff]
   exact ⟨fun h ↦ (IsZero.iff_id_eq_zero Y).mpr (h (𝟙 Y) trivial), fun h X f _ ↦ h.eq_of_tgt f 0⟩
+
+/-- An object lies in the right orthogonal of the shifts of `X` if and only if every map to it from
+every shift of `X` vanishes. -/
+theorem ObjectProperty.rightOrthogonal_shiftClosure_singleton_iff {A : Type*} [AddMonoid A]
+    [HasShift C A] (X Y : C) :
+    ((singleton X).shiftClosure A).rightOrthogonal Y ↔ ∀ (a : A) (φ : X⟦a⟧ ⟶ Y), φ = 0 := by
+  refine ⟨fun h a φ ↦ h φ ⟨X, a, Iso.refl _, by simp⟩, ?_⟩
+  rintro h Z φ ⟨_, a, e, ⟨⟩⟩
+  rw [← cancel_epi e.inv, comp_zero]
+  exact h a _
 
 variable {F : C ⥤ D} {G : D ⥤ C} (adj : F ⊣ G)
 
