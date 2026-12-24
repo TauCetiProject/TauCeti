@@ -12,6 +12,7 @@ public import Mathlib.RingTheory.PowerSeries.PiTopology
 public import Mathlib.RingTheory.PowerSeries.WellKnown
 public import TauCeti.FieldTheory.FunctionField.Divisor.Basic
 import TauCeti.FieldTheory.FunctionField.Place.BoundedDegree
+import TauCeti.FieldTheory.FunctionField.Place.Existence
 import TauCeti.RingTheory.PowerSeries.EulerTransform
 
 /-!
@@ -31,8 +32,10 @@ on coefficients is the recursion `r A_r = ∑_{i = 1}^{r} N_i A_{r - i}`.
 
 Classically, for `r ≥ 1`, `N_r` is the number of rational places of the constant field extension
 of `F` of degree `r`, that is, the number of points of the corresponding curve over the extension
-of `k` of degree `r`. That comparison is not proved here: this file works with `N_r` through its
-defining formula, which Möbius inversion recovers as `r B_r = ∑_{d ∣ r} μ(r / d) N_d`. The counts
+of `k` of degree `r`. This file works with `N_r` through its defining formula, which Möbius
+inversion recovers as `r B_r = ∑_{d ∣ r} μ(r / d) N_d`; the comparison with constant field
+extensions is `TauCeti.placeCount_one_eq_pointCount_of_constantCompositum_eq_top`, in
+`TauCeti.FieldTheory.FunctionField.Zeta.ConstantExtension`. The counts
 for the rational function field are in `TauCeti.FieldTheory.FunctionField.Zeta.RatFunc`.
 
 ## Main definitions
@@ -52,6 +55,7 @@ for the rational function field are in `TauCeti.FieldTheory.FunctionField.Zeta.R
 * `TauCeti.X_mul_derivative_zetaSeries`: `T Z_F' = Z_F ∑_r N_r T ^ r`.
 * `TauCeti.mul_effectiveDivisorCount_eq_sum`: `r A_r = ∑_{i = 1}^{r} N_i A_{r - i}`.
 * `TauCeti.natCast_mul_placeCount`: `r B_r = ∑_{d ∣ r} μ(r / d) N_d`.
+* `TauCeti.pointCount_eq_finsum`: `N_r = ∑_{deg P ∣ r} deg P`, the sum over the places.
 
 ## References
 
@@ -274,5 +278,34 @@ theorem natCast_mul_placeCount (r : ℕ) :
     (g := fun d ↦ (pointCount k F d : ℤ))).mp (fun m _ ↦ by simp [pointCount_def]) r
     (Nat.pos_of_ne_zero hr)
   simpa only [Int.cast_id] using this.symm
+
+/-! ### The point count as a sum over places -/
+
+/-- **The weighted place count as a sum over places**: `N_r = ∑_{deg P ∣ r} deg P`, the sum over
+the places of `F` whose degree divides `r`. At `r = 0` both sides vanish, the right side as a
+`finsum` with infinite support. -/
+theorem pointCount_eq_finsum (hF : IsFunctionField k F) [Finite k] (r : ℕ) :
+    pointCount k F r = ∑ᶠ P ∈ {P : Place k F | P.degree ∣ r}, P.degree := by
+  classical
+  rcases eq_or_ne r 0 with rfl | hr
+  · -- Every place has positive degree, and there are infinitely many places.
+    have := Place.infinite hF
+    refine (finsum_mem_eq_zero_of_infinite ?_).symm
+    convert Set.infinite_univ (α := Place k F)
+    exact Set.eq_univ_of_forall fun P ↦ ⟨dvd_zero _,
+      Nat.one_le_iff_ne_zero.mp (P.one_le_degree_of_isFunctionField hF)⟩
+  have hfin : {P : Place k F | P.degree ∣ r}.Finite :=
+    (Place.finite_setOf_degree_le hF r).subset fun P hP ↦ Nat.le_of_dvd (Nat.pos_of_ne_zero hr) hP
+  rw [finsum_mem_eq_finite_toFinset_sum _ hfin, pointCount_def,
+    ← Finset.sum_fiberwise_of_maps_to (g := Place.degree) (t := r.divisors) fun P hP ↦
+      Nat.mem_divisors.mpr ⟨hfin.mem_toFinset.mp hP, hr⟩]
+  refine Finset.sum_congr rfl fun d hd ↦ ?_
+  -- The places of degree `d ∣ r` are those of the finite set with degree `d`.
+  have hset : {P : Place k F | P.degree = d} = ↑({P ∈ hfin.toFinset | P.degree = d}) := by
+    ext P
+    simp only [Set.mem_ofPred_eq, Finset.coe_filter, Set.Finite.mem_toFinset]
+    exact ⟨fun h ↦ ⟨h ▸ Nat.dvd_of_mem_divisors hd, h⟩, And.right⟩
+  rw [Finset.sum_congr rfl fun P hP ↦ (Finset.mem_filter.mp hP).2, Finset.sum_const, smul_eq_mul,
+    placeCount_def, hset, Set.ncard_coe_finset, mul_comm]
 
 end TauCeti
