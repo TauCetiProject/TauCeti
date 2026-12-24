@@ -19,6 +19,9 @@ The matching numbers `m_k` and the matching polynomials
 `SimpleGraph.matchingCount_eq_card_filter_powersetCard`, which counts the matchings with `k` edges
 as the sets of `k` edges of `G` covering `2 k` vertices.
 
+The polynomials of the graphs with an edge are named theorems, such as
+`matchingPolynomial_petersenGraph`, so that later examples can cite them.
+
 * **Degenerate cases.** The empty vertex type has `μ = 1`, one vertex `x`, three isolated
   vertices `x³`, and one edge `x² - 1` with `m_0 = m_1 = 1`.
 * **Paths, cycles, stars and complete graphs.** The path on three vertices has `μ = x³ - 2x`, the
@@ -88,14 +91,18 @@ example : (List.range 2).map (⊤ : SimpleGraph (Fin 2)).matchingCount = [1, 1] 
   rw [map_range_matchingCount]
   decide +kernel
 
-example : (⊤ : SimpleGraph (Fin 2)).matchingPolynomial = X ^ 2 - 1 := by
+/-- The matching polynomial of one edge is `x² - 1`. -/
+theorem matchingPolynomial_top_fin_two :
+    (⊤ : SimpleGraph (Fin 2)).matchingPolynomial = X ^ 2 - 1 := by
   rw [matchingPolynomial_eq_sum_getD _ 2 (by simp) [1, 1]
     (by rw [map_range_matchingCount]; decide +kernel)]
   simp [sum_range_succ, sub_eq_add_neg]
 
 /-! ### Paths, cycles, stars and complete graphs -/
 
-example : (pathGraph 3).matchingPolynomial = X ^ 3 - 2 * X := by
+/-- The matching polynomial of the path on three vertices is `x³ - 2x`. -/
+theorem matchingPolynomial_pathGraph_three :
+    (pathGraph 3).matchingPolynomial = X ^ 3 - 2 * X := by
   rw [matchingPolynomial_eq_sum_getD _ 3 (by simp) [1, 2]
     (by rw [map_range_matchingCount]; decide +kernel)]
   simp [sum_range_succ]
@@ -105,7 +112,9 @@ example : (List.range 3).map (pathGraph 4).matchingCount = [1, 3, 1] := by
   rw [map_range_matchingCount]
   decide +kernel
 
-example : (pathGraph 4).matchingPolynomial = X ^ 4 - 3 * X ^ 2 + 1 := by
+/-- The matching polynomial of the path on four vertices is `x⁴ - 3x² + 1`. -/
+theorem matchingPolynomial_pathGraph_four :
+    (pathGraph 4).matchingPolynomial = X ^ 4 - 3 * X ^ 2 + 1 := by
   rw [matchingPolynomial_eq_sum_getD _ 4 (by simp) [1, 3, 1]
     (by rw [map_range_matchingCount]; decide +kernel)]
   simp [sum_range_succ]
@@ -115,7 +124,9 @@ example : (List.range 3).map (cycleGraph 4).matchingCount = [1, 4, 2] := by
   rw [map_range_matchingCount]
   decide +kernel
 
-example : (cycleGraph 4).matchingPolynomial = X ^ 4 - 4 * X ^ 2 + 2 := by
+/-- The matching polynomial of the `4`-cycle is `x⁴ - 4x² + 2`. -/
+theorem matchingPolynomial_cycleGraph_four :
+    (cycleGraph 4).matchingPolynomial = X ^ 4 - 4 * X ^ 2 + 2 := by
   rw [matchingPolynomial_eq_sum_getD _ 4 (by simp) [1, 4, 2]
     (by rw [map_range_matchingCount]; decide +kernel)]
   simp [sum_range_succ]
@@ -126,7 +137,9 @@ example : (List.range 2).map (⊤ : SimpleGraph (Fin 3)).matchingCount = [1, 3] 
   refine ⟨by rw [map_range_matchingCount]; decide +kernel, ?_⟩
   exact matchingCount_eq_zero_of_card_lt_two_mul _ (by simp)
 
-example : (⊤ : SimpleGraph (Fin 3)).matchingPolynomial = X ^ 3 - 3 * X := by
+/-- The matching polynomial of the triangle is `x³ - 3x`. -/
+theorem matchingPolynomial_top_fin_three :
+    (⊤ : SimpleGraph (Fin 3)).matchingPolynomial = X ^ 3 - 3 * X := by
   rw [matchingPolynomial_eq_sum_getD _ 3 (by simp) [1, 3]
     (by rw [map_range_matchingCount]; decide +kernel)]
   simp [sum_range_succ]
@@ -136,7 +149,9 @@ example : (List.range 3).map (starGraph (0 : Fin 4)).matchingCount = [1, 3, 0] :
   rw [map_range_matchingCount]
   decide +kernel
 
-example : (starGraph (0 : Fin 4)).matchingPolynomial = X ^ 4 - 3 * X ^ 2 := by
+/-- The matching polynomial of the star `K_(1,3)` is `x⁴ - 3x²`. -/
+theorem matchingPolynomial_starGraph_fin_four :
+    (starGraph (0 : Fin 4)).matchingPolynomial = X ^ 4 - 3 * X ^ 2 := by
   rw [matchingPolynomial_eq_sum_getD _ 4 (by simp) [1, 3, 0]
     (by rw [map_range_matchingCount]; decide +kernel)]
   simp [sum_range_succ]
@@ -146,7 +161,9 @@ example : (List.range 3).map (⊤ : SimpleGraph (Fin 4)).matchingCount = [1, 6, 
   rw [map_range_matchingCount]
   decide +kernel
 
-example : (⊤ : SimpleGraph (Fin 4)).matchingPolynomial = X ^ 4 - 6 * X ^ 2 + 3 := by
+/-- The matching polynomial of `K₄` is `x⁴ - 6x² + 3`. -/
+theorem matchingPolynomial_top_fin_four :
+    (⊤ : SimpleGraph (Fin 4)).matchingPolynomial = X ^ 4 - 6 * X ^ 2 + 3 := by
   rw [matchingPolynomial_eq_sum_getD _ 4 (by simp) [1, 6, 3]
     (by rw [map_range_matchingCount]; decide +kernel)]
   simp [sum_range_succ]
@@ -156,7 +173,9 @@ example : (List.range 3).map (cycleGraph 5).matchingCount = [1, 5, 5] := by
   rw [map_range_matchingCount]
   decide +kernel
 
-example : (cycleGraph 5).matchingPolynomial = X ^ 5 - 5 * X ^ 3 + 5 * X := by
+/-- The matching polynomial of the `5`-cycle is `x⁵ - 5x³ + 5x`. -/
+theorem matchingPolynomial_cycleGraph_five :
+    (cycleGraph 5).matchingPolynomial = X ^ 5 - 5 * X ^ 3 + 5 * X := by
   rw [matchingPolynomial_eq_sum_getD _ 5 (by simp) [1, 5, 5]
     (by rw [map_range_matchingCount]; decide +kernel)]
   simp [sum_range_succ]
@@ -164,15 +183,19 @@ example : (cycleGraph 5).matchingPolynomial = X ^ 5 - 5 * X ^ 3 + 5 * X := by
 
 /-! ### The Petersen graph -/
 
-example : (List.range 6).map petersenGraph.matchingCount = [1, 15, 75, 145, 90, 6] := by
+/-- The matching numbers `m_0, …, m_5` of the Petersen graph are `1, 15, 75, 145, 90, 6`. -/
+theorem map_range_matchingCount_petersenGraph :
+    (List.range 6).map petersenGraph.matchingCount = [1, 15, 75, 145, 90, 6] := by
   rw [map_range_matchingCount]
   decide +kernel
 
-example : petersenGraph.matchingPolynomial =
+/-- The matching polynomial of the Petersen graph is
+`x¹⁰ - 15x⁸ + 75x⁶ - 145x⁴ + 90x² - 6`. -/
+theorem matchingPolynomial_petersenGraph : petersenGraph.matchingPolynomial =
     X ^ 10 - 15 * X ^ 8 + 75 * X ^ 6 - 145 * X ^ 4 + 90 * X ^ 2 - 6 := by
   rw [matchingPolynomial_eq_sum_getD _ 10
     (by rw [Nat.card_eq_fintype_card, petersenGraph_card.1]) [1, 15, 75, 145, 90, 6]
-    (by rw [map_range_matchingCount]; decide +kernel)]
+    map_range_matchingCount_petersenGraph]
   simp [sum_range_succ]
   ring
 
@@ -180,9 +203,8 @@ example : petersenGraph.matchingPolynomial =
 example : {M : petersenGraph.Subgraph | M.IsPerfectMatching}.ncard = 6 := by
   have hn : Nat.card {s : Finset (Fin 5) | s.card = 2} = 10 := by
     rw [Nat.card_eq_fintype_card, petersenGraph_card.1]
-  rw [← matchingCount_card_div_two _ (by rw [hn]; decide), hn,
-    matchingCount_eq_card_filter_powersetCard]
-  decide +kernel
+  rw [← matchingCount_card_div_two _ (by rw [hn]; decide), hn]
+  simpa using congrArg (fun l ↦ l.getD 5 0) map_range_matchingCount_petersenGraph
 
 /-! ### Matchings against other subgraphs -/
 
