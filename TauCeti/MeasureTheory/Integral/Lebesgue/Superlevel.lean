@@ -92,8 +92,9 @@ private theorem lintegral_rpow_le_mul_lintegral_mul_rpow_sub_one {p : ℝ} (hp :
       rw [ENNReal.ofReal_coe_nnreal] at hle
       rw [ENNReal.mul_le_iff_le_inv ht0 ENNReal.coe_ne_top] at hle
       simpa [ENNReal.rpow_neg_one, one_mul, mul_assoc, mul_comm, mul_left_comm] using hle
-  rw [ENNReal.zero_rpow_of_pos hp0, zero_mul, zero_add, one_div, ENNReal.div_one,
-    show (-1 : ℝ) + p = p - 1 by ring] at hmain
+  simp only [ENNReal.zero_rpow_of_pos hp0, zero_mul, zero_add, div_eq_mul_inv, inv_one, mul_one] at hmain
+  rw [show (-1 : ℝ) + p = p - 1 by ring] at hmain
+  rw [← div_eq_mul_inv, mul_comm A] at hmain
   rwa [hwd] at hmain
 
 /-- Core layer-cake and Hölder step for measurable `w` and `v` when `∫⁻ x, w x ^ p ∂μ` is already

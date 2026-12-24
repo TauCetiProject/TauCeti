@@ -56,11 +56,11 @@ theorem eLpNorm_le_rpow_inv_mul_of_measure_lt_le (hf : AEStronglyMeasurable f μ
   have hr := ENNReal.toReal_pos hp₀ hp
   have hint : ∫⁻ x, ‖f x‖ₑ ^ p.toReal ∂μ ≤ C * ∫⁻ x, ‖g x‖ₑ ^ p.toReal ∂ν := by
     have hmain := lintegral_rpow_le_add_of_measure_lt_le_rpow_mul (n := μ) (m := ν)
-      (f := ‖f ·‖ₑ) (g := ‖g ·‖ₑ) hg.eNorm (a := 0) (δ := p.toReal) hr.le (by simpa using hr)
+      (f := (‖f ·‖ₑ)) (g := (‖g ·‖ₑ)) hg.eNorm (a := 0) (δ := p.toReal) hr.le (by simpa using hr)
       (A := C) (c := 1) (t₀ := 0) fun t ht _ ↦ by
         simpa [ENNReal.rpow_zero, one_mul, ← ofReal_norm, ← ENNReal.coe_nnreal_eq t,
           ENNReal.ofReal_coe_nnreal] using h t (by positivity)
-    simpa [ENNReal.zero_rpow_of_pos hr, ENNReal.div_one] using hmain
+    simpa [ENNReal.zero_rpow_of_pos hr, div_self hr.ne', ENNReal.ofReal_one] using hmain
   rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hp₀ hp hf,
     eLpNorm_eq_lintegral_rpow_eNorm_toReal hp₀ hp hg, one_div,
     ← ENNReal.mul_rpow_of_nonneg _ _ (inv_nonneg.2 hr.le)]
