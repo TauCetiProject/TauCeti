@@ -50,6 +50,9 @@ polynomial at a real point gives the cast of the real one.
   least one.
 * `TauCeti.pow_le_norm_ascPochhammer_eval`: in a ring with multiplicative norm, if every factor
   `x + k` of `(x)ₙ` has norm at least `d ≥ 0`, then `dⁿ ≤ ‖(ascPochhammer R n).eval x‖`.
+* `TauCeti.div_pow_mul_pow_le_norm_ascPochhammer_eval` shows that over `ℝ` or `ℂ`, if every
+  factor of `(c)ₘ` has norm at least `δ ≥ 0`, then `(δ / L) ^ (2L) Lᵐ ≤ ‖(c)ₘ‖` for every
+  natural `L ≥ δ`.
 * `TauCeti.norm_ascPochhammer_eval_div_sub_half_pow_mul_le`: a bound on the error in
   approximating `(a)ₛ / (b)ₛ` by `2⁻ˢ` in terms of `‖2a - b‖` and `‖b‖`.
 * `TauCeti.mul_factorial_le_ascPochhammer_eval`: for real `a ≥ 1`,

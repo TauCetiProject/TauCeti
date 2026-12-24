@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Whittaker.M
 import TauCeti.Analysis.Complex.Basic
+import TauCeti.Analysis.InnerProductSpace.CompleteSquare
 import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Basic
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.LargeParameter
 
@@ -53,13 +54,15 @@ theorem exists_norm_mul_norm_whittakerM_sub_cpow_le (κ : ℂ) (R : ℝ) :
       rw [add_re, natCast_re, add_comm (k : ℝ)]
       exact add_le_add_left hbre _
     refine ⟨?_, hre.trans (re_le_norm _)⟩
-    simpa using norm_le_norm_add_ofReal_of_re_nonneg b (zero_le_one.trans hbre)
+    simpa using TauCeti.norm_le_norm_add_smul_of_inner_nonneg (a := b) (u := (1 : ℂ))
+      (by simpa [Complex.inner] using zero_le_one.trans hbre)
       (Nat.cast_nonneg (α := ℝ) k)
   have hμb : ‖μ‖ ≤ ‖b‖ := by
-    have h := norm_le_norm_add_ofReal_of_re_nonneg (2 * μ) hμre zero_le_one
+    have h : ‖2 * μ‖ ≤ ‖2 * μ + 1‖ := by
+      simpa using TauCeti.norm_le_norm_add_smul_of_inner_nonneg (a := 2 * μ) (u := (1 : ℂ))
+        (by simpa [Complex.inner] using hμre) zero_le_one
     rw [norm_mul, Complex.norm_two] at h
     simp only [b, add_comm (1 : ℂ)]
-    push_cast at h
     linarith [norm_nonneg μ]
   have hb0 : ‖b‖ ≠ 0 := (zero_lt_one.trans_le (by simpa using (hb 0).2)).ne'
   have hD := norm_Gamma_mul_regularizedHGFun_sub_exp_le (a := a) hb hz
