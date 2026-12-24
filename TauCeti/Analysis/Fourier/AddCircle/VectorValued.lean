@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Fourier.AddCircle
+import Mathlib.Topology.ContinuousMap.Units
 import TauCeti.Analysis.Convex.PartitionOfUnity
 
 /-!
@@ -21,7 +22,10 @@ no completeness assumption on `E`: a continuous loop is uniformly close to a fin
 A trigonometric polynomial becomes an ordinary polynomial in `z = fourier 1` after multiplication
 by a power of `z`. In this form, density says that the loops `f` for which some `zᴺ • f` is a
 polynomial `∑ zᵏ • aₖ` with coefficients in `E` are dense
-(`AddCircle.dense_setOf_fourier_smul_eq_sum`).
+(`AddCircle.dense_setOf_fourier_smul_eq_sum`). Applied to the Banach algebra of paths in a Banach
+algebra, this gives, for a homotopy of invertible loops, another homotopy of invertible loops with
+the same ends which is polynomial in `z` and `z⁻¹` up to an affine correction
+(`AddCircle.exists_fourier_smul_eq_sum_and_isUnit`).
 
 ## Main statements
 
@@ -29,11 +33,14 @@ polynomial `∑ zᵏ • aₖ` with coefficients in `E` are dense
   in `E` are dense in `C(AddCircle T, E)`.
 * `AddCircle.dense_setOf_fourier_smul_eq_sum`: the same statement for polynomials in `z` and `z⁻¹`,
   written as `z⁻ᴺ` times a polynomial in `z`.
+* `AddCircle.exists_fourier_smul_eq_sum_and_isUnit`: a homotopy of Laurent polynomial loops in a
+  Banach algebra that is invertible once corrected to have the ends of a given homotopy of
+  invertible loops.
 -/
 
 public section
 
-open Submodule Set
+open Submodule Set unitInterval
 
 namespace AddCircle
 
@@ -123,5 +130,45 @@ theorem dense_setOf_fourier_smul_eq_sum :
     obtain ⟨a, ha⟩ := hN M hM
     exact ⟨fun k ↦ c • a k, fun x ↦ by
       simp only [smul_apply, smul_comm _ c, ha, Finset.smul_sum]⟩
+
+/-! ### Homotopies of invertible loops -/
+
+variable {R : Type*} [NormedRing R] [NormedAlgebra ℂ R] [CompleteSpace R]
+
+/-- **Laurent polynomial homotopies with prescribed ends.** For a homotopy `w` of loops of
+invertible elements of a complex Banach algebra there is a homotopy `G` whose values are Laurent
+polynomials in `z = fourier 1`, with coefficients depending continuously on the parameter `s`, such
+that the correction of `G` by the affine homotopy which gives it the ends of `w` has invertible
+values. -/
+theorem exists_fourier_smul_eq_sum_and_isUnit (w : C(AddCircle T, C(I, R)))
+    (hw : ∀ x s, IsUnit (w x s)) :
+    ∃ (G : C(AddCircle T, C(I, R))) (N : ℕ) (a : ℕ → C(I, R)),
+      (∀ x, fourier N x • G x =
+        ∑ k ∈ Finset.range (2 * N + 1), fourier (k : ℤ) x • a k) ∧
+      ∀ (x) (s : I), IsUnit (G x s - (1 - (s : ℝ)) • (G x 0 - w x 0) -
+        (s : ℝ) • (G x 1 - w x 1)) := by
+  let τ : C(I, ℝ) := ⟨fun s ↦ s, by fun_prop⟩
+  let ρ (g : C(I, R)) : C(I, R) :=
+    g - (1 - τ) • ContinuousMap.const I (g 0) - τ • ContinuousMap.const I (g 1)
+  have hρ : Continuous ρ := by
+    refine ContinuousMap.continuous_of_continuous_uncurry _ ?_
+    simp only [ρ, τ, Function.uncurry_def, sub_apply, ContinuousMap.smul_apply',
+      ContinuousMap.const_apply, ContinuousMap.coe_mk, one_apply]
+    fun_prop
+  -- The correction `Φ` is continuous and fixes `w`.
+  let Φ (G : C(AddCircle T, C(I, R))) : C(AddCircle T, C(I, R)) :=
+    (⟨ρ, hρ⟩ : C(C(I, R), C(I, R))).comp G + (w - (⟨ρ, hρ⟩ : C(C(I, R), C(I, R))).comp w)
+  have hΦc : Continuous Φ := (ContinuousMap.continuous_postcomp _).add continuous_const
+  have hΦ (G x) (s : I) : Φ G x s = G x s - (1 - (s : ℝ)) • (G x 0 - w x 0) -
+      (s : ℝ) • (G x 1 - w x 1) := by
+    simp [Φ, ρ, τ]
+    module
+  have hunit (g : C(AddCircle T, C(I, R))) : IsUnit g ↔ ∀ x s, IsUnit (g x s) := by
+    simp only [ContinuousMap.isUnit_iff_forall_isUnit]
+  have hwu : IsUnit (Φ w) := (hunit _).2 fun x s ↦ by simpa [hΦ] using hw x s
+  -- Laurent polynomials are dense and invertible loops are open.
+  obtain ⟨G, hG, N, a, ha⟩ := dense_setOf_fourier_smul_eq_sum.inter_open_nonempty _
+    ((Units.isOpen (R := C(AddCircle T, C(I, R)))).preimage hΦc) ⟨w, hwu⟩
+  exact ⟨G, N, a, ha, fun x s ↦ hΦ G x s ▸ (hunit _).1 hG x s⟩
 
 end AddCircle
