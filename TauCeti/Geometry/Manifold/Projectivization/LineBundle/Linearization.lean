@@ -135,9 +135,8 @@ theorem eq_zero_of_forall_sectionLinearization_homogeneousSection_X {j : Fin (n 
     rcases Fin.eq_self_or_eq_succAbove j k with rfl | ⟨i, rfl⟩
     · simp
     · simp [hw i]
-  have hker : w ∈ (mfderivMk (Pi.single j 1 : Fin (n + 1) → 𝕜)).ker := by
-    rw [ker_mfderivMk hv]
-    exact Submodule.mem_span_singleton.2 ⟨w j, hw'.symm⟩
-  exact hker
+  have hzero : mfderivMk (Pi.single j 1 : Fin (n + 1) → 𝕜) w = 0 := by
+    rw [hw', map_smul, mfderivMk_self, smul_zero]
+  exact hzero
 
 end Projectivization

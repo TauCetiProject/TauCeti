@@ -102,30 +102,6 @@ theorem singularCohomologyMap_degreeTwoCupMultilinear {Y : TopCat.{0}} (f : Y �
       ← singularCup_naturality, ih]
     rfl
 
-/-- The coefficient isomorphism `ULift ℤ ≅ ULift ℤ ⊗ ULift ℤ` is coassociative. -/
-private theorem uliftTensorSelfIso_inv_coassoc :
-    (ModuleCat.uliftTensorSelfIso.{0} ℤ).inv ≫ (ModuleCat.uliftTensorSelfIso ℤ).inv ▷ _ ≫
-        (α_ _ _ _).hom =
-      (ModuleCat.uliftTensorSelfIso ℤ).inv ≫ _ ◁ (ModuleCat.uliftTensorSelfIso ℤ).inv := by
-  ext n
-  rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply, ConcreteCategory.comp_apply,
-    ModuleCat.uliftTensorSelfIso_inv_apply, ModuleCat.MonoidalCategory.whiskerRight_apply,
-    ModuleCat.MonoidalCategory.whiskerLeft_apply, ModuleCat.uliftTensorSelfIso_inv_apply,
-    ModuleCat.uliftTensorSelfIso_inv_apply]
-  exact ModuleCat.MonoidalCategory.associator_hom_apply _ _ _
-
-/-- The multiplication `ULift ℤ ⊗ ULift ℤ ≅ ULift ℤ` of the cochain values is associative. -/
-private theorem uliftTensorSelfIso_hom_assoc :
-    (ModuleCat.uliftTensorSelfIso.{0} ℤ).hom ▷ _ ≫ (ModuleCat.uliftTensorSelfIso ℤ).hom =
-      (α_ _ _ _).hom ≫ _ ◁ (ModuleCat.uliftTensorSelfIso ℤ).hom ≫
-        (ModuleCat.uliftTensorSelfIso ℤ).hom := by
-  refine ModuleCat.MonoidalCategory.tensor_ext₃' fun a b c ↦ ?_
-  rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply, ConcreteCategory.comp_apply,
-    ModuleCat.MonoidalCategory.whiskerRight_apply, ModuleCat.MonoidalCategory.associator_hom_apply,
-    ModuleCat.MonoidalCategory.whiskerLeft_apply, ModuleCat.uliftTensorSelfIso_hom_tmul,
-    ModuleCat.uliftTensorSelfIso_hom_tmul, ModuleCat.uliftTensorSelfIso_hom_tmul,
-    ModuleCat.uliftTensorSelfIso_hom_tmul, mul_assoc]
-
 /-- **An iterated cup product is the cup product of its two parts.** The iterated cup product of
 the `p + q + 2` classes `c₀, …, c_p, d₀, …, d_q` is the cup product of the iterated cup products of
 `c₀, …, c_p` and of `d₀, …, d_q`. -/
@@ -152,20 +128,22 @@ theorem degreeTwoCupMultilinear_append (p q : ℕ)
   | zero =>
     intro r h e hc hd
     obtain rfl : r = q + 1 := by omega
-    rw [degreeTwoCupMultilinear_succ_apply, degreeTwoCupMultilinear_zero_apply, ← hc 0]
+    rw [degreeTwoCupMultilinear_succ_apply, degreeTwoCupMultilinear_zero_apply,
+      show e 0 = c 0 by simpa using hc 0]
     congr 2
     funext j
-    rw [← hd j]
+    rw [← hd j, Fin.tail]
     exact congrArg e (Fin.ext (by simp [add_comm]))
   | succ p ih =>
     intro r h e hc hd
     obtain ⟨r, rfl⟩ : ∃ r', r = r' + 1 := ⟨p + 1 + q, by omega⟩
     rw [degreeTwoCupMultilinear_succ_apply, degreeTwoCupMultilinear_succ_apply,
-      show e 0 = c 0 from hc 0,
-      ih (Fin.tail c) r (by omega) (Fin.tail e) (fun i ↦ hc i.succ) (fun j ↦ ?_),
-      X.singularCup_assoc ℤ uliftTensorSelfIso_inv_coassoc uliftTensorSelfIso_hom_assoc
-        (m' := 2 * r + 2) _ _ (by omega) (by omega)]
-    rw [← hd j]
-    exact congrArg e (Fin.ext (by simp; omega))
+      show e 0 = c 0 by simpa using hc 0,
+      ih (Fin.tail c) r (by omega) (Fin.tail e) (fun i ↦ by simpa [Fin.tail] using hc i.succ)
+        (fun j ↦ ?_),
+      X.singularCup_assoc ℤ (ModuleCat.uliftTensorSelfIso_inv_coassoc ℤ)
+        (ModuleCat.uliftTensorSelfIso_hom_assoc ℤ) (m' := 2 * r + 2) _ _ (by omega) (by omega)]
+    rw [← hd j, Fin.tail]
+    exact congrArg e (Fin.ext (by simp only [Fin.val_succ]; omega))
 
 end TopCat

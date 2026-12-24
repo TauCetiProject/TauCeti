@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Line.Submanifold
+public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Line.Evaluation
 public import TauCeti.Geometry.Manifold.Projectivization.LineBundle.HyperplaneClass
-import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Line.Evaluation
 import TauCeti.Geometry.Manifold.Projectivization.LineBundle.Linearization
 
 /-!
@@ -18,8 +17,8 @@ not containing them in one point. This file gives the count as a value of cohomo
 fundamental class. The compact complex manifold of dimension `2 n + 3` on which it takes place is
 the pointed line incidence correspondence `TauCeti.ComplexProjectiveSpace.pointedLineIncidence`, of
 the planes `W` of `ℂⁿ⁺²` with three points of the line `ℙ(W)`. With `ev₀`, `ev₁`, `ev₂` the
-evaluations at the three points, `x` the hyperplane class of `ℙⁿ⁺¹`
-(`Projectivization.hyperplaneClass`) and the complex orientation,
+evaluations at the three points (`TauCeti.ComplexProjectiveSpace.pointedLineEvalAt`), `x` the
+hyperplane class of `ℙⁿ⁺¹` (`Projectivization.hyperplaneClass`) and the complex orientation,
 `⟨ev₀^* x ⌣ (ev₁^* xⁿ⁺¹ ⌣ ev₂^* xⁿ⁺¹), [M]⟩ = 1`
 (`TauCeti.ComplexProjectiveSpace.evalFundamentalClass_pointedLineIncidence_hyperplaneClass`). The
 class `x` is dual to a hyperplane and `xⁿ⁺¹` to a point.
@@ -37,14 +36,8 @@ sections are transverse there because the evaluation is transverse to `H × {[e�
 The manifold is not the space of three-pointed stable maps of degree one, which is its blow-up along
 the locus where the three points coincide; the comparison of the two is not made here.
 
-## Main definitions
-
-* `TauCeti.ComplexProjectiveSpace.pointedLineEvalAt`: the evaluation of the pointed line incidence
-  correspondence at one of its points, with values in `ℙⁿ⁺¹`.
-
 ## Main results
 
-* `TauCeti.ComplexProjectiveSpace.contMDiff_pointedLineEvalAt`: it is analytic.
 * `TauCeti.ComplexProjectiveSpace.evalFundamentalClass_pointedLineIncidence_hyperplaneClass`: the
   count of the lines through two points marked on a hyperplane is `1`.
 
@@ -66,30 +59,7 @@ namespace TauCeti.ComplexProjectiveSpace
 
 attribute [local instance] MonoidalPreadditive.monoidalLinearInt
 
-variable {n : ℕ} {L : Type*}
-
-/-! ### The evaluation at a marked point -/
-
-/-- **The evaluation at the point labelled `l`** of the pointed line incidence correspondence of
-`CPⁿ⁺¹`, read in `ℙⁿ⁺¹ = ℙ ℂ (Fin (n + 2) → ℂ)` through
-`TauCeti.ComplexProjectiveSpace.homeomorphProjectivization`. -/
-def pointedLineEvalAt (l : L) : C(pointedLineIncidence n L, ℙ ℂ (Fin (n + 1 + 1) → ℂ)) where
-  toFun y := homeomorphProjectivization (n + 1) (y.val.2 l)
-  continuous_toFun := (homeomorphProjectivization (n + 1)).continuous.comp
-    ((continuous_apply l).comp (continuous_snd.comp continuous_subtypeVal))
-
-/-- The evaluation at `l` sends `(W, x)` to the point `x l`. -/
-@[simp]
-theorem pointedLineEvalAt_apply (l : L) (y : pointedLineIncidence n L) :
-    pointedLineEvalAt l y = homeomorphProjectivization (n + 1) (y.val.2 l) :=
-  (rfl)
-
-/-- The evaluation at a marked point is analytic on the incidence manifold. -/
-theorem contMDiff_pointedLineEvalAt [Fintype L] (l : L) (r : ℕ∞ω) :
-    ContMDiff 𝓘(ℂ, Fin (2 * n + Fintype.card L) → ℂ) 𝓘(ℂ, Fin (n + 1) → ℂ) r
-      (pointedLineEvalAt (n := n) l) :=
-  (contMDiff_homeomorphProjectivization (n := n + 1) r).comp (contMDiff_apply.comp
-    (contMDiff_snd.comp (isSmoothEmbedding_subtypeVal_pointedLineIncidence n L r).contMDiff))
+variable {n : ℕ}
 
 /-! ### The configuration -/
 
@@ -141,7 +111,8 @@ private def formSection (k : Fin (n + 1 + n + 1 + 1)) :
 private def evalAt (l : Fin 3) :
     C^1⟮𝓘(ℂ, Fin (2 * n + Fintype.card (Fin 3)) → ℂ), pointedLineIncidence n (Fin 3);
       𝓘(ℂ, Fin (n + 1) → ℂ), ℙ ℂ (Fin (n + 1 + 1) → ℂ)⟯ :=
-  ⟨pointedLineEvalAt l, contMDiff_pointedLineEvalAt l 1⟩
+  ⟨pointedLineEvalAt l, contMDiff_pointedLineEvalAt
+    (isSmoothEmbedding_subtypeVal_pointedLineIncidence n (Fin 3) 1).contMDiff l⟩
 
 /-- The section of the pull-back of `𝒪(1)` along the evaluation at the point of the `k`-th
 condition, whose zeros are the pointed lines satisfying it. -/
@@ -181,7 +152,7 @@ private theorem sectionLinearization_conditionSection (k : Fin (n + 1 + n + 1 + 
   have h₁ := sectionLinearization_pullback (formSection k) (evalAt (conditionLabel n k)) y
   have h₂ := sectionLinearization_comp (F := ℂ) (b := id) (s := formSection (n := n) k)
     (g := evalAt (conditionLabel n k)) (y := y)
-    ((contMDiff_pointedLineEvalAt (n := n) (conditionLabel n k) 1 y).mdifferentiableAt one_ne_zero)
+    (((evalAt (n := n) (conditionLabel n k)).contMDiff y).mdifferentiableAt one_ne_zero)
     ((contMDiffAt_totalSpace_iff.mp
       ((formSection k).contMDiff _)).2.mdifferentiableAt one_ne_zero)
   exact DFunLike.congr_fun (h₁.trans h₂) v
@@ -204,26 +175,6 @@ private theorem mem_map_mfderivMk_ker_hyperplaneForm {x : ℙ ℂ (Fin (n + 1 + 
   refine ⟨w, LinearMap.mem_ker.2 ?_, rfl⟩
   rw [hyperplaneForm_apply]
   simpa [fderiv_fun_add, fderiv_apply, differentiableAt_apply] using h
-
-/-- The evaluation at the three points is the family of evaluations at each of them, so its
-derivative is the family of their derivatives. -/
-private theorem mfderiv_pointedLineEval_apply (y : pointedLineIncidence n (Fin 3))
-    (v : TangentSpace 𝓘(ℂ, Fin (2 * n + Fintype.card (Fin 3)) → ℂ) y) :
-    mfderiv 𝓘(ℂ, Fin (2 * n + Fintype.card (Fin 3)) → ℂ) ((𝓘(ℂ, Fin (n + 1) → ℂ)).prod
-        ((𝓘(ℂ, Fin (n + 1) → ℂ)).prod 𝓘(ℂ, Fin (n + 1) → ℂ))) (pointedLineEval (n := n)) y v =
-      (mfderiv 𝓘(ℂ, Fin (2 * n + Fintype.card (Fin 3)) → ℂ) 𝓘(ℂ, Fin (n + 1) → ℂ)
-          (pointedLineEvalAt 0) y v,
-        mfderiv 𝓘(ℂ, Fin (2 * n + Fintype.card (Fin 3)) → ℂ) 𝓘(ℂ, Fin (n + 1) → ℂ)
-          (pointedLineEvalAt 1) y v,
-        mfderiv 𝓘(ℂ, Fin (2 * n + Fintype.card (Fin 3)) → ℂ) 𝓘(ℂ, Fin (n + 1) → ℂ)
-          (pointedLineEvalAt 2) y v) := by
-  have hd (l : Fin 3) :=
-    (contMDiff_pointedLineEvalAt (n := n) l 1 y).mdifferentiableAt one_ne_zero
-  have h : pointedLineEval (n := n) =
-      fun y ↦ (pointedLineEvalAt 0 y, pointedLineEvalAt 1 y, pointedLineEvalAt 2 y) :=
-    funext pointedLineEval_apply
-  rw [h, mfderiv_prodMk (hd 0) ((hd 1).prodMk (hd 2)), mfderiv_prodMk (hd 1) (hd 2)]
-  rfl
 
 private theorem mk_single_ne :
     Projectivization.mk ℂ (Pi.single 0 1 : Fin (n + 1 + 1) → ℂ) (by simp) ≠
@@ -269,8 +220,10 @@ private theorem eq_zero_of_forall_sectionLinearization_conditionSection
   have hp := mk_single_notMem_projectivization (n := n) (.inl rfl)
   have hq := mk_single_notMem_projectivization (n := n) (.inr rfl)
   obtain ⟨y, hyI⟩ := y
+  have hy' := And.intro h₀ (And.intro h₁ h₂)
+  simp only [pointedLineEvalAt_apply] at hy'
   obtain ⟨v₀, hv₀', hA, hx₀, rfl⟩ := exists_eq_markedLinePoint_of_mem_pointedLineIncidence
-    mk_single_ne hp hq hyI (mem_projectivization_ker_hyperplaneForm_iff.2 h₀) h₁ h₂
+    mk_single_ne hp hq hyI (mem_projectivization_ker_hyperplaneForm_iff.2 hy'.1) hy'.2.1 hy'.2.2
   have hind := linearIndependent_pair_iff_ne.2 (mk_single_ne (n := n))
   rw [Submodule.mem_projectivization_iff_rep_mem, LinearMap.mem_ker] at hp hq
   have hinj := (mk_mem_markedLineSpace_iff hv₀').1 hx₀
@@ -284,7 +237,8 @@ private theorem eq_zero_of_forall_sectionLinearization_conditionSection
   have hbot := comap_mfderiv_pointedLineEval_eq_bot (n := n) (by simp)
     (isSmoothEmbedding_subtypeVal_pointedLineIncidence n (Fin 3) 1) one_ne_zero hind hp hq hv₀' hA
   refine (Submodule.eq_bot_iff _).1 hbot v (Submodule.mem_comap.2 ?_)
-  rw [ContinuousLinearMap.coe_coe, mfderiv_pointedLineEval_apply]
+  rw [ContinuousLinearMap.coe_coe, mfderiv_pointedLineEval_apply
+    (isSmoothEmbedding_subtypeVal_pointedLineIncidence n (Fin 3) 1).contMDiff one_ne_zero]
   exact ⟨mem_map_mfderivMk_ker_hyperplaneForm hu hx h₀ hv₀, Prod.ext hw₁ hw₂⟩
 
 /-- Exactly one pointed line satisfies the conditions. -/
@@ -295,9 +249,11 @@ private theorem exists_setOf_conditionSection_eq_singleton :
       (mk_single_notMem_projectivization (.inr rfl))
   refine ⟨⟨y, hy⟩, Set.ext fun z ↦ (conditionSection_eq_zero_iff z).trans ⟨?_, ?_⟩⟩
   · rintro ⟨hz₀, hz₁, hz₂⟩
+    rw [pointedLineEvalAt_apply] at hz₀ hz₁ hz₂
     exact Subtype.ext (huniq z.val
       ⟨z.property, mem_projectivization_ker_hyperplaneForm_iff.2 hz₀, hz₁, hz₂⟩)
   · rintro rfl
+    simp only [pointedLineEvalAt_apply]
     exact ⟨mem_projectivization_ker_hyperplaneForm_iff.1 h₀, h₁, h₂⟩
 
 /-! ### The count -/

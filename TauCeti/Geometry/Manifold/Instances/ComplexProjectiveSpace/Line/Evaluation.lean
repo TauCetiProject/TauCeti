@@ -20,14 +20,15 @@ The pointed line incidence correspondence `TauCeti.ComplexProjectiveSpace.pointe
 of `CPⁿ⁺¹` is a compact complex submanifold of `Gr(2, n + 2) × (CPⁿ⁺¹)ᴸ`
 (`TauCeti.ComplexProjectiveSpace.isMAnalyticSubmanifold_pointedLineIncidence`), so
 `TauCeti.IsMAnalyticSubmanifold.exists_isSmoothEmbedding` gives it a complex manifold structure for
-which the inclusion is an analytic embedding. For three labels, this file studies its evaluation
-`TauCeti.ComplexProjectiveSpace.pointedLineEval` at the three points, read in
+which the inclusion is an analytic embedding. Its evaluation at the point labelled `l`, read in
 `ℙⁿ⁺¹ = ℙ ℂ (Fin (n + 2) → ℂ)` through the biholomorphism
-`TauCeti.ComplexProjectiveSpace.homeomorphProjectivization`. For every manifold structure on the
-incidence correspondence whose inclusion is a `C^r` embedding with `r ≠ 0`, it proves that the
-evaluation meets `H × {p} × {q}` transversally at the marked line, and that the intersection has
-dimension zero there when the structure has complex dimension `2 n + 3`. That the marked line is
-the only point over `H × {p} × {q}` is
+`TauCeti.ComplexProjectiveSpace.homeomorphProjectivization`, is
+`TauCeti.ComplexProjectiveSpace.pointedLineEvalAt`. For three labels, this file studies the
+evaluation `TauCeti.ComplexProjectiveSpace.pointedLineEval` at the three points. For every manifold
+structure on the incidence correspondence whose inclusion is a `C^r` embedding with `r ≠ 0`, it
+proves that the evaluation meets `H × {p} × {q}` transversally at the marked line, and that the
+intersection has dimension zero there when the structure has complex dimension `2 n + 3`. That the
+marked line is the only point over `H × {p} × {q}` is
 `TauCeti.ComplexProjectiveSpace.existsUnique_mem_pointedLineIncidence`, not proved here.
 
 * **The stratum of three-pointed lines is smooth.** The map
@@ -78,6 +79,13 @@ rather than on its open stratum.
   (`LinearEquiv.map_complexOrientation_eq_prod_prod`): the intersection point counts with sign
   `+1`.
 
+## Main definitions
+
+* `TauCeti.ComplexProjectiveSpace.pointedLineEvalAt`: the evaluation of the pointed line incidence
+  correspondence at one of its points, with values in `ℙⁿ⁺¹`, for any set of labels.
+* `TauCeti.ComplexProjectiveSpace.pointedLineEval`: the evaluation at the three points, for three
+  labels.
+
 ## Main results
 
 * `TauCeti.ComplexProjectiveSpace.contMDiffOn_markedLinePoint`: the point of a three-pointed line
@@ -85,6 +93,10 @@ rather than on its open stratum.
 * `TauCeti.ComplexProjectiveSpace.contMDiff_pointedLineEval`,
   `TauCeti.ComplexProjectiveSpace.pointedLineEval_markedLinePoint`: the evaluation of the incidence
   manifold is smooth, and on the stratum it is the evaluation of marked lines.
+* `TauCeti.ComplexProjectiveSpace.contMDiff_pointedLineEvalAt`,
+  `TauCeti.ComplexProjectiveSpace.mfderiv_pointedLineEval_apply`: the evaluation at one point is
+  smooth, and the derivative of the evaluation at the three points is the family of the derivatives
+  of the evaluations at each of them.
 * `TauCeti.ComplexProjectiveSpace.range_mfderiv_pointedLineEval_sup_eq_top`,
   `TauCeti.ComplexProjectiveSpace.comap_mfderiv_pointedLineEval_eq_bot`: the evaluation meets
   `H × {p} × {q}` transversally, and for a structure of complex dimension `2 n + 3` in a point of
@@ -172,21 +184,32 @@ theorem contMDiffOn_markedLinePoint
 
 /-! ### The evaluation of the incidence correspondence -/
 
+/-- **The evaluation at the point labelled `l`** of the pointed line incidence correspondence of
+`CPⁿ⁺¹`, read in `ℙⁿ⁺¹ = ℙ ℂ (Fin (n + 2) → ℂ)` through
+`TauCeti.ComplexProjectiveSpace.homeomorphProjectivization`. -/
+def pointedLineEvalAt {L : Type*} (l : L) :
+    C(pointedLineIncidence n L, ℙ ℂ (Fin (n + 1 + 1) → ℂ)) where
+  toFun y := homeomorphProjectivization (n + 1) (y.val.2 l)
+  continuous_toFun := (homeomorphProjectivization (n + 1)).continuous.comp
+    ((continuous_apply l).comp (continuous_snd.comp continuous_subtypeVal))
+
+/-- The evaluation at `l` sends `(W, x)` to the point `x l`. -/
+@[simp]
+theorem pointedLineEvalAt_apply {L : Type*} (l : L) (y : pointedLineIncidence n L) :
+    pointedLineEvalAt l y = homeomorphProjectivization (n + 1) (y.val.2 l) :=
+  (rfl)
+
 /-- **The evaluation of the pointed line incidence correspondence** at its three points, read in
 `ℙⁿ⁺¹ = ℙ ℂ (Fin (n + 2) → ℂ)` through `TauCeti.ComplexProjectiveSpace.homeomorphProjectivization`,
 the model in which `TauCeti.markedLineEval` evaluates three-pointed lines. -/
 def pointedLineEval (x : pointedLineIncidence n (Fin 3)) :
     ℙ ℂ (Fin (n + 1 + 1) → ℂ) × ℙ ℂ (Fin (n + 1 + 1) → ℂ) × ℙ ℂ (Fin (n + 1 + 1) → ℂ) :=
-  (homeomorphProjectivization (n + 1) (x.val.2 0), homeomorphProjectivization (n + 1) (x.val.2 1),
-    homeomorphProjectivization (n + 1) (x.val.2 2))
+  (pointedLineEvalAt 0 x, pointedLineEvalAt 1 x, pointedLineEvalAt 2 x)
 
-/-- The evaluation of a point of the incidence correspondence is its three points, read in `ℙⁿ⁺¹`.
--/
+/-- The evaluation at the three points is the family of the evaluations at each of them. -/
 theorem pointedLineEval_apply (x : pointedLineIncidence n (Fin 3)) :
     pointedLineEval x =
-      (homeomorphProjectivization (n + 1) (x.val.2 0),
-        homeomorphProjectivization (n + 1) (x.val.2 1),
-        homeomorphProjectivization (n + 1) (x.val.2 2)) :=
+      (pointedLineEvalAt 0 x, pointedLineEvalAt 1 x, pointedLineEvalAt 2 x) :=
   (rfl)
 
 /-- **On the stratum of three-pointed lines, the evaluation of the incidence correspondence is the
@@ -198,7 +221,21 @@ theorem pointedLineEval_markedLinePoint (x : markedLineSpace ℂ (n + 1)) :
   simp [pointedLineEval_apply]
 
 variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [TopologicalSpace H]
-  {I : ModelWithCorners ℂ E H} [ChartedSpace H (pointedLineIncidence n (Fin 3))] {r : ℕ∞ω}
+  {I : ModelWithCorners ℂ E H} {r : ℕ∞ω}
+
+/-- **The evaluation at a marked point is smooth**: for a manifold structure on the incidence
+correspondence whose inclusion into `Gr(2, n + 2) × (CPⁿ⁺¹)ᴸ` is `C^r`, the evaluation at the point
+labelled `l` is `C^r`. -/
+theorem contMDiff_pointedLineEvalAt {L : Type*} [Fintype L]
+    [ChartedSpace H (pointedLineIncidence n L)]
+    (hs : ContMDiff I ((𝓘(ℂ, Fin 2 → Fin (n + 2 - 2) → ℂ)).prod
+      (ModelWithCorners.pi fun _ : L ↦ 𝓘(ℂ, Fin (n + 1) → ℂ))) r
+      (Subtype.val : pointedLineIncidence n L → _)) (l : L) :
+    ContMDiff I 𝓘(ℂ, Fin (n + 1) → ℂ) r (pointedLineEvalAt (n := n) l) :=
+  (contMDiff_homeomorphProjectivization (n := n + 1) r).comp
+    (contMDiff_apply.comp (contMDiff_snd.comp hs))
+
+variable [ChartedSpace H (pointedLineIncidence n (Fin 3))]
 
 /-- **The evaluation of the incidence manifold is smooth**: for a manifold structure on the
 incidence correspondence whose inclusion into `Gr(2, n + 2) × (CPⁿ⁺¹)³` is `C^r`, the evaluation
@@ -208,12 +245,29 @@ theorem contMDiff_pointedLineEval
       (ModelWithCorners.pi fun _ : Fin 3 ↦ 𝓘(ℂ, Fin (n + 1) → ℂ))) r
       (Subtype.val : pointedLineIncidence n (Fin 3) → _)) :
     ContMDiff I ((𝓘(ℂ, Fin (n + 1) → ℂ)).prod
-      ((𝓘(ℂ, Fin (n + 1) → ℂ)).prod 𝓘(ℂ, Fin (n + 1) → ℂ))) r (pointedLineEval (n := n)) := by
-  have he := contMDiff_homeomorphProjectivization (n := n + 1) r
-  have hp (i : Fin 3) : ContMDiff I 𝓘(ℂ, Fin (n + 1) → ℂ) r
-      fun x : pointedLineIncidence n (Fin 3) ↦ homeomorphProjectivization (n + 1) (x.val.2 i) :=
-    he.comp (contMDiff_apply.comp (contMDiff_snd.comp hs))
-  exact (hp 0).prodMk ((hp 1).prodMk (hp 2))
+      ((𝓘(ℂ, Fin (n + 1) → ℂ)).prod 𝓘(ℂ, Fin (n + 1) → ℂ))) r (pointedLineEval (n := n)) :=
+  (contMDiff_pointedLineEvalAt hs 0).prodMk
+    ((contMDiff_pointedLineEvalAt hs 1).prodMk (contMDiff_pointedLineEvalAt hs 2))
+
+/-- The derivative of the evaluation at the three points is the family of the derivatives of the
+evaluations at each of them. -/
+theorem mfderiv_pointedLineEval_apply
+    (hs : ContMDiff I ((𝓘(ℂ, Fin 2 → Fin (n + 2 - 2) → ℂ)).prod
+      (ModelWithCorners.pi fun _ : Fin 3 ↦ 𝓘(ℂ, Fin (n + 1) → ℂ))) r
+      (Subtype.val : pointedLineIncidence n (Fin 3) → _)) (hr : r ≠ 0)
+    (y : pointedLineIncidence n (Fin 3)) (v : TangentSpace I y) :
+    mfderiv I ((𝓘(ℂ, Fin (n + 1) → ℂ)).prod
+        ((𝓘(ℂ, Fin (n + 1) → ℂ)).prod 𝓘(ℂ, Fin (n + 1) → ℂ))) (pointedLineEval (n := n)) y v =
+      (mfderiv I 𝓘(ℂ, Fin (n + 1) → ℂ) (pointedLineEvalAt 0) y v,
+        mfderiv I 𝓘(ℂ, Fin (n + 1) → ℂ) (pointedLineEvalAt 1) y v,
+        mfderiv I 𝓘(ℂ, Fin (n + 1) → ℂ) (pointedLineEvalAt 2) y v) := by
+  have hd (l : Fin 3) := (contMDiff_pointedLineEvalAt hs l y).mdifferentiableAt hr
+  unfold pointedLineEval
+  rw [mfderiv_prodMk (hd 0) ((hd 1).prodMk (hd 2)), mfderiv_prodMk (hd 1) (hd 2)]
+  -- `rw` cannot use `ContinuousLinearMap.prod_apply` here: the tangent space of the product is the
+  -- product of the tangent spaces only after unfolding `TangentSpace`.
+  exact (ContinuousLinearMap.prod_apply _ _ v).trans
+    (congrArg _ (ContinuousLinearMap.prod_apply _ _ v))
 
 /-- The derivative of the evaluation of marked lines at a three-pointed line `y` factors through
 the derivative of the evaluation of the incidence manifold at the point of `y`: it is that
