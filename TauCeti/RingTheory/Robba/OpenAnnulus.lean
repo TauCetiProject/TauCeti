@@ -178,6 +178,10 @@ theorem coe_ofCoeffs (a : ℤ → R) (ha : a ∈ annularCoeff R r) :
 theorem coeff_mem (f : OpenAnnulusRing R r) : (f : ℤ → R) ∈ annularCoeff R r :=
   mem_annulus.mp f.toAnnulus.property
 
+/-- The coefficients of a chart series tend to zero at `-∞`. -/
+theorem tendsto_coeff_atBot (f : OpenAnnulusRing R r) : Tendsto (f : ℤ → R) atBot (𝓝 0) :=
+  tendsto_atBot_of_mem_robbaCoeff (annularCoeff_le_robbaCoeff r.property f.coeff_mem)
+
 /-- Reconstructing an open-annulus series from its Laurent coefficients recovers the series. -/
 @[simp]
 theorem ofCoeffs_coe (f : OpenAnnulusRing R r) : ofCoeffs (f : ℤ → R) f.coeff_mem = f := (rfl)
@@ -270,6 +274,11 @@ theorem mapCoeff_monomial (n : ℤ) (c : R) :
     mapCoeff σ h (monomial n c) = monomial n (σ c) := by
   ext m
   simp [Pi.single_apply, apply_ite σ]
+
+@[simp]
+theorem mapCoeff_algebraMap (c : R) :
+    mapCoeff σ h (algebraMap R _ c) = algebraMap S _ (σ c) := by
+  rw [← monomial_zero_left, mapCoeff_monomial, monomial_zero_left]
 
 @[simp]
 theorem mapCoeff_id : mapCoeff (r := r) (RingHom.id R) (fun _ ha ↦ ha) =

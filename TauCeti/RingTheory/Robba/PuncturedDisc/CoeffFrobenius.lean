@@ -58,11 +58,6 @@ namespace PuncturedDiscRing
 variable (R : Type*) [NormedCommRing R] [IsUltrametricDist R] [CompleteSpace R]
   (p : ℕ) [ExpChar R p] (m n : ℕ)
 
-variable {R} in
-/-- The coefficients of a series on the punctured open unit disc tend to zero at `-∞`. -/
-theorem tendsto_coeff_atBot (f : PuncturedDiscRing R) : Tendsto (f : ℤ → R) atBot (𝓝 0) :=
-  tendsto_atBot_of_mem_robbaCoeff (annularCoeff_le_robbaCoeff one_pos f.coeff_mem)
-
 /-- **The coefficient Frobenius** `∑ aᵢ tⁱ ↦ ∑ aᵢ ^ p ^ n tⁱ` on the ring of series converging on
 the punctured open unit disc. -/
 def coeffFrobenius : PuncturedDiscRing R →+* PuncturedDiscRing R :=
@@ -84,6 +79,12 @@ theorem coe_coeffFrobenius (f : PuncturedDiscRing R) :
 theorem coeffFrobenius_monomial (i : ℤ) (c : R) :
     coeffFrobenius R p n (monomial i c) = monomial i (c ^ p ^ n) :=
   mapCoeff_monomial i c
+
+/-- The coefficient Frobenius raises constants to the power `p ^ n`. -/
+@[simp]
+theorem coeffFrobenius_algebraMap (c : R) :
+    coeffFrobenius R p n (algebraMap R _ c) = algebraMap R _ (c ^ p ^ n) :=
+  mapCoeff_algebraMap c
 
 variable (R)
 
@@ -126,8 +127,8 @@ theorem mapCoeff_coeffFrobenius {S : Type*} [NormedCommRing S] [IsUltrametricDis
     (mapCoeff σ h (coeffFrobenius R p n f) : PuncturedDiscRing S) =
       coeffFrobenius S p n (mapCoeff σ h f) :=
   ext fun i ↦ by
-    rw [coe_mapCoeff, coe_coeffFrobenius, coe_coeffFrobenius, coe_mapCoeff]
-    exact map_pow σ _ _
+    rw [coe_mapCoeff, coe_coeffFrobenius, coe_coeffFrobenius, coe_mapCoeff, Function.comp_apply,
+      Pi.pow_apply, Pi.pow_apply, Function.comp_apply, map_pow]
 
 section Perfect
 
@@ -143,7 +144,9 @@ noncomputable def coeffFrobeniusEquiv : PuncturedDiscRing R ≃+* PuncturedDiscR
       fun g ↦ by
         have hq : p ^ n ≠ 0 := (expChar_pow_pos R p n).ne'
         have hg : (⇑(iterateFrobeniusEquiv R p n).symm ∘ (g : ℤ → R)) ^ p ^ n = (g : ℤ → R) :=
-          funext fun i ↦ (iterateFrobeniusEquiv R p n).apply_symm_apply _
+          funext fun i ↦ by
+            rw [Pi.pow_apply, Function.comp_apply, ← iterateFrobeniusEquiv_def,
+              RingEquiv.apply_symm_apply]
         refine ⟨ofCoeffs (⇑(iterateFrobeniusEquiv R p n).symm ∘ (g : ℤ → R)) ?_, ext fun i ↦ ?_⟩
         · refine (pow_mem_annularCoeff_iff hR le_rfl hq).1 ?_
           simpa only [hg, zero_pow hq] using g.coeff_mem
