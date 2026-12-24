@@ -7,14 +7,11 @@ module
 
 public import TauCeti.Analysis.Matrix.GeneralLinearGroup.Dynamic
 public import TauCeti.Geometry.Lie.Subgroup.SelfAdjoint.MaximalAbelian
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Orthogonal.Normalizer
-import Mathlib.LinearAlgebra.Eigenspace.Triangularizable
 import TauCeti.Analysis.Matrix.Exponential.Log
-import TauCeti.Analysis.Matrix.Hermitian.Commutator
 import TauCeti.Analysis.Normed.Algebra.Exponential
 import TauCeti.Analysis.Normed.Algebra.MatrixExponential
 import TauCeti.Geometry.Lie.Subgroup.ProductNeighborhood
-import TauCeti.Geometry.Lie.Subgroup.Unitary.Basic
+import TauCeti.Geometry.Lie.Subgroup.SelfAdjoint.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitary
 import TauCeti.LinearAlgebra.Matrix.Symmetric
 
@@ -68,7 +65,15 @@ All in the namespace `Subgroup.IsMaximalAbelianSymmetric`:
 * `isClosed_minimalParabolic`: `P` is closed.
 * `mem_minimalParabolic_inf_map_inverseTranspose`: `P ∩ θ P = M * exp 𝔞`.
 * `unitarySubgroup_inf_minimalParabolic`: `K ∩ P = M`.
+* `mem_linearLieSubalgebra_minimalParabolic_of_nonneg`: for regular `H₀`, the eigenvectors of
+  `ad H₀` in `𝔤` with nonnegative eigenvalue lie in `Lie P`.
 * `linearLieSubalgebra_le_sup_minimalParabolic`, `exists_mul_eq`: `𝔤 ≤ 𝔨 + Lie P` and `G = K * P`.
+* `linearLieSubalgebra_le_sup_dynamicUnipotent_neg`: `𝔤 ≤ Lie N⁻ + Lie P`, for the opposite
+  unipotent group `N⁻ = G.dynamicUnipotent (-H₀)`.
+* `dynamicUnipotent_neg_inf_minimalParabolic`, `eq_and_eq_of_dynamicUnipotent_neg_mul_eq`:
+  `N⁻ ∩ P = 1`, so the factors of `v * p` with `v ∈ N⁻` and `p ∈ P` are unique.
+* `eventually_exists_dynamicUnipotent_neg_mul_eq`: for closed `G`, the elements of `G` near `w ∈ G`
+  lie in `w * N⁻ * P`.
 * `exists_mul_expUnit_eq_iff_forall_commute`: the centralizer of `𝔞` in `G` is `M * exp 𝔞`.
 * `mem_minimalParabolic_of_forall_commute`, `mem_minimalParabolic_of_mem_centralizer`: `P`
   contains the centralizer of `𝔞` in `G`, and the centre of `G`.
@@ -181,6 +186,14 @@ theorem mul_expUnit_mem_dynamicLevi (hH₀ : H₀ ∈ 𝔞) {k : GL m ℝ}
   mem_dynamicLevi.2 ⟨G.mul_mem (mem_orthogonalCentralizer.1 hk).1 (h𝔞.expUnit_mem hH),
     h𝔞.commute_mul_expUnit hk hH hH₀⟩
 
+/-- `M * exp 𝔞` normalizes the dynamic unipotent subgroup of each element of `𝔞`. -/
+theorem mul_expUnit_conj_mem_dynamicUnipotent (hH₀ : H₀ ∈ 𝔞) {k : GL m ℝ}
+    (hk : k ∈ G.orthogonalCentralizer 𝔞) {H : Matrix m m ℝ} (hH : H ∈ 𝔞) {u : GL m ℝ}
+    (hu : u ∈ G.dynamicUnipotent H₀) :
+    k * TauCeti.expUnit H * u * (k * TauCeti.expUnit H)⁻¹ ∈ G.dynamicUnipotent H₀ :=
+  mul_mul_inv_mem_dynamicUnipotent
+    (dynamicLevi_le_dynamicParabolic G H₀ (h𝔞.mul_expUnit_mem_dynamicLevi hH₀ hk hH)) hu
+
 /-- **`P = M * exp 𝔞 * N`**: for any `H₀ ∈ 𝔞`, regular or not, the elements of `P` are the products
 `k * exp H * u` with `k ∈ M`, `H ∈ 𝔞` and `u ∈ N`. -/
 theorem mem_minimalParabolic (hH₀ : H₀ ∈ 𝔞) {g : GL m ℝ} :
@@ -236,6 +249,23 @@ theorem minimalParabolic_le_dynamicParabolic (hH₀ : H₀ ∈ 𝔞) :
 /-- `P` lies in `G`. -/
 theorem minimalParabolic_le (hH₀ : H₀ ∈ 𝔞) : G.minimalParabolic 𝔞 H₀ ≤ G :=
   (h𝔞.minimalParabolic_le_dynamicParabolic hH₀).trans (dynamicParabolic_le G H₀)
+
+/-- **`N⁻ ∩ P = 1`**, for the opposite unipotent group `N⁻ = G.dynamicUnipotent (-H₀)` and any
+`H₀ ∈ 𝔞`. -/
+theorem dynamicUnipotent_neg_inf_minimalParabolic (hH₀ : H₀ ∈ 𝔞) :
+    G.dynamicUnipotent (-H₀) ⊓ G.minimalParabolic 𝔞 H₀ = ⊥ := by
+  rw [eq_bot_iff, ← dynamicParabolic_inf_dynamicUnipotent_neg G H₀, inf_comm]
+  exact inf_le_inf_right _ (h𝔞.minimalParabolic_le_dynamicParabolic hH₀)
+
+/-- The factors of `v * p` with `v ∈ N⁻ = G.dynamicUnipotent (-H₀)` and `p ∈ P` are unique. -/
+theorem eq_and_eq_of_dynamicUnipotent_neg_mul_eq (hH₀ : H₀ ∈ 𝔞) {v v' p p' : GL m ℝ}
+    (hv : v ∈ G.dynamicUnipotent (-H₀)) (hv' : v' ∈ G.dynamicUnipotent (-H₀))
+    (hp : p ∈ G.minimalParabolic 𝔞 H₀) (hp' : p' ∈ G.minimalParabolic 𝔞 H₀)
+    (h : v * p = v' * p') : v = v' ∧ p = p' := by
+  have h1 := mul_injective_of_disjoint
+    (_root_.disjoint_iff.2 (h𝔞.dynamicUnipotent_neg_inf_minimalParabolic hH₀))
+    (a₁ := (⟨v, hv⟩, ⟨p, hp⟩)) (a₂ := (⟨v', hv'⟩, ⟨p', hp'⟩)) h
+  simpa using h1
 
 /-! ### Uniqueness and topology of the Langlands decomposition -/
 
@@ -520,6 +550,39 @@ private theorem smul_add_transpose_mem (hH₀ : G.IsRegularElement 𝔞 H₀) {Z
     fun H hH ↦ ((hcomm H hH).add_left (hcommT H hH)).smul_left _
   rw [IsSymm, transpose_smul, transpose_add, transpose_transpose, add_comm]
 
+/-- For `H₀` regular, an eigenvector of `ad H₀` in the Lie algebra of `G` with eigenvalue `c ≥ 0`
+lies in the Lie algebra of `P`. -/
+theorem mem_linearLieSubalgebra_minimalParabolic_of_nonneg (hstar : ∀ g ∈ G, star g ∈ G)
+    (hH₀ : G.IsRegularElement 𝔞 H₀) {Z : Matrix m m ℝ} (hZ : Z ∈ G.linearLieSubalgebra) {c : ℝ}
+    (hc : 0 ≤ c) (hZc : H₀ * Z - Z * H₀ = c • Z) :
+    Z ∈ (G.minimalParabolic 𝔞 H₀).linearLieSubalgebra := by
+  have hZ' := mem_linearLieSubalgebra_iff.1 hZ
+  rcases hc.eq_or_lt with rfl | hc
+  · -- `Z` commutes with `H₀`, so with `𝔞`; its symmetric part lies in `𝔞`, and its skew part in the
+    -- Lie algebra of `M`.
+    rw [zero_smul, sub_eq_zero] at hZc
+    have hZT := transpose_mem_linearLieSubalgebra_l2_opNorm hstar hZ
+    have hsymm := h𝔞.smul_add_transpose_mem hH₀ hZ hZT hZc.symm
+    have hskew : (2⁻¹ : ℝ) • (Z - Zᵀ) ∈ (G ⊓ unitarySubgroup (GL m ℝ)).linearLieAlgebra :=
+      mem_linearLieSubalgebra_iff.1
+        (SMulMemClass.smul_mem _
+          (sub_transpose_mem_linearLieSubalgebra_inf_unitarySubgroup hstar hZ))
+    rw [show Z = (2⁻¹ : ℝ) • (Z - Zᵀ) + (2⁻¹ : ℝ) • (Z + Zᵀ) by module]
+    refine add_mem ?_ (mem_linearLieSubalgebra_iff_forall_expUnit_smul_mem.2 fun t ↦
+      expUnit_mem_minimalParabolic (𝔞.smul_mem t hsymm))
+    refine mem_linearLieSubalgebra_iff_forall_expUnit_smul_mem.2 fun t ↦
+      orthogonalCentralizer_le_minimalParabolic G 𝔞 H₀ (mem_orthogonalCentralizer.2 ?_)
+    obtain ⟨h1, h2⟩ := mem_inf.1 (mem_linearLieAlgebra_iff.1 hskew t)
+    refine ⟨h1, h2, fun H hH ↦ ?_⟩
+    have hc1 := hH₀.commute_of_commute Z hZ' hZc.symm H hH
+    have hc2 := h𝔞.commute _ hsymm H hH
+    rw [TauCeti.expUnit_coe,
+      show (2⁻¹ : ℝ) • (Z - Zᵀ) = Z - (2⁻¹ : ℝ) • (Z + Zᵀ) by module]
+    exact ((hc1.sub_left hc2).smul_left t).exp_left
+  · exact mem_linearLieSubalgebra_iff_forall_expUnit_smul_mem.2 fun t ↦
+      dynamicUnipotent_le_minimalParabolic G 𝔞 H₀
+        (expUnit_smul_mem_dynamicUnipotent hZ' hc hZc t)
+
 /-- **The Lie algebra of `G` lies in the sum of those of `K = G ∩ O(m)` and of `P`**: for a
 subgroup `G` of `GL m ℝ` stable under transposition, a maximal abelian subspace `𝔞` of the symmetric
 part of its Lie algebra and a regular element `H₀` of `𝔞`, every element of the Lie algebra of `G`
@@ -529,51 +592,54 @@ theorem linearLieSubalgebra_le_sup_minimalParabolic (hstar : ∀ g ∈ G, star g
     G.linearLieSubalgebra.toSubmodule ≤
       (G ⊓ unitarySubgroup (GL m ℝ)).linearLieSubalgebra.toSubmodule ⊔
         (G.minimalParabolic 𝔞 H₀).linearLieSubalgebra.toSubmodule := by
-  set V := G.linearLieSubalgebra.toSubmodule
-  set E := (G ⊓ unitarySubgroup (GL m ℝ)).linearLieSubalgebra.toSubmodule
-  set F := (G.minimalParabolic 𝔞 H₀).linearLieSubalgebra.toSubmodule
-  have hVT (Z) (hZ : Z ∈ V) : Zᵀ ∈ V := by
-    have h := star_mem_linearLieSubalgebra hstar hZ
-    rwa [star_eq_conjTranspose, conjTranspose_eq_transpose_of_trivial] at h
-  have hskew (Z) (hZ : Z ∈ V) (h : Zᵀ = -Z) : Z ∈ E :=
-    mem_linearLieSubalgebra_iff.2 (mem_linearLieAlgebra_inf_unitarySubgroup_iff.2
-      ⟨mem_linearLieSubalgebra_iff.1 hZ,
-        by rw [star_eq_conjTranspose, conjTranspose_eq_transpose_of_trivial, h]⟩)
-  have h𝔞F : 𝔞 ≤ F := fun H hH ↦
-    mem_linearLieSubalgebra_iff_forall_expUnit_smul_mem.2 fun t ↦
-      expUnit_mem_minimalParabolic (𝔞.smul_mem t hH)
-  have hpos (Z) (hZ : Z ∈ V) (c : ℝ) (hc : 0 < c) (h : H₀ * Z - Z * H₀ = c • Z) : Z ∈ F :=
-    mem_linearLieSubalgebra_iff_forall_expUnit_smul_mem.2 fun t ↦
-      dynamicUnipotent_le_minimalParabolic G 𝔞 H₀ (expUnit_smul_mem_dynamicUnipotent
-        (mem_linearLieSubalgebra_iff.1 hZ) hc h t)
-  set D : End ℝ (Matrix m m ℝ) := LinearMap.mulLeft ℝ H₀ - LinearMap.mulRight ℝ H₀
-  have hDV (Z) (hZ : Z ∈ V) : D Z ∈ V :=
-    G.linearLieSubalgebra.lie_mem (mem_linearLieSubalgebra_iff.2
-      (h𝔞.mem_linearLieAlgebra H₀ hH₀.mem)) hZ
-  have hV : V = ⨆ c, V ⊓ D.eigenspace c := by
-    have h := Submodule.inf_iSup_genEigenspace hDV 1
-    rwa [show ⨆ c, D.genEigenspace c 1 = ⊤ from
-      (h𝔞.isHermitian hH₀.mem).iSup_eigenspace_mulLeft_sub_mulRight_eq_top, inf_top_eq] at h
-  -- In an eigenbasis of `ad H₀` on `𝔤`, the eigenvectors with positive eigenvalue lie in the Lie
-  -- algebra of `N`; one with negative eigenvalue is `Z = (Z - Zᵀ) + Zᵀ`; and by regularity the
-  -- centralizer of `H₀` commutes with `𝔞`, so that its symmetric elements lie in `𝔞`.
-  rw [hV]
-  refine iSup_le fun c Z ⟨hZ, hZc⟩ ↦ ?_
-  replace hZc : H₀ * Z - Z * H₀ = c • Z := End.mem_eigenspace_iff.1 hZc
-  rcases lt_trichotomy c 0 with hc | rfl | hc
+  refine linearLieSubalgebra_le_of_forall_eigenvector
+    (mem_linearLieSubalgebra_iff.2 (h𝔞.mem_linearLieAlgebra H₀ hH₀.mem)) (h𝔞.isSymm H₀ hH₀.mem)
+    fun c Z hZ hZc ↦ ?_
+  rcases lt_or_ge c 0 with hc | hc
   · -- `Z = (Z - Zᵀ) + Zᵀ`, and `Zᵀ` is an eigenvector of eigenvalue `-c > 0`.
-    have hZT : H₀ * Zᵀ - Zᵀ * H₀ = (-c) • Zᵀ := by
+    have hZT := transpose_mem_linearLieSubalgebra_l2_opNorm hstar hZ
+    have hZTc : H₀ * Zᵀ - Zᵀ * H₀ = (-c) • Zᵀ := by
       rw [neg_smul, (h𝔞.isSymm H₀ hH₀.mem).mul_transpose_sub_transpose_mul_eq_neg_smul hZc]
-    exact Submodule.mem_sup.2 ⟨Z - Zᵀ, hskew _ (V.sub_mem hZ (hVT Z hZ)) (by simp), Zᵀ,
-      hpos _ (hVT Z hZ) (-c) (neg_pos.2 hc) hZT, sub_add_cancel _ _⟩
-  · -- `Z` commutes with `H₀`, so with `𝔞`; its symmetric part lies in `𝔞`.
-    rw [zero_smul, sub_eq_zero] at hZc
-    have hsymm := h𝔞.smul_add_transpose_mem hH₀ hZ (hVT Z hZ) hZc.symm
-    refine Submodule.mem_sup.2 ⟨(2⁻¹ : ℝ) • (Z - Zᵀ),
-      hskew _ (V.smul_mem _ (V.sub_mem hZ (hVT Z hZ))) ?_, _, h𝔞F hsymm, ?_⟩
-    · rw [transpose_smul, transpose_sub, transpose_transpose, ← smul_neg, neg_sub]
-    · module
-  · exact Submodule.mem_sup_right (hpos Z hZ c hc hZc)
+    exact Submodule.mem_sup.2 ⟨Z - Zᵀ,
+      sub_transpose_mem_linearLieSubalgebra_inf_unitarySubgroup hstar hZ, Zᵀ,
+      h𝔞.mem_linearLieSubalgebra_minimalParabolic_of_nonneg hstar hH₀ hZT (neg_nonneg.2 hc.le) hZTc,
+      sub_add_cancel _ _⟩
+  · exact Submodule.mem_sup_right
+      (h𝔞.mem_linearLieSubalgebra_minimalParabolic_of_nonneg hstar hH₀ hZ hc hZc)
+
+/-- **The Lie algebra of `G` lies in the sum of those of `N⁻` and of `P`**, where
+`N⁻ = G.dynamicUnipotent (-H₀)`: for a subgroup `G` of `GL m ℝ` stable under transposition, a
+maximal abelian subspace `𝔞` of the symmetric part of its Lie algebra and a regular element `H₀` of
+`𝔞`, every element of the Lie algebra of `G` is the sum of one of the Lie algebra of `N⁻` and one of
+the Lie algebra of `P`. -/
+theorem linearLieSubalgebra_le_sup_dynamicUnipotent_neg (hstar : ∀ g ∈ G, star g ∈ G)
+    (hH₀ : G.IsRegularElement 𝔞 H₀) :
+    G.linearLieSubalgebra.toSubmodule ≤
+      (G.dynamicUnipotent (-H₀)).linearLieSubalgebra.toSubmodule ⊔
+        (G.minimalParabolic 𝔞 H₀).linearLieSubalgebra.toSubmodule := by
+  refine linearLieSubalgebra_le_of_forall_eigenvector
+    (mem_linearLieSubalgebra_iff.2 (h𝔞.mem_linearLieAlgebra H₀ hH₀.mem)) (h𝔞.isSymm H₀ hH₀.mem)
+    fun c Z hZ hZc ↦ ?_
+  rcases lt_or_ge c 0 with hc | hc
+  · refine Submodule.mem_sup_left (mem_linearLieSubalgebra_iff_forall_expUnit_smul_mem.2
+      (expUnit_smul_mem_dynamicUnipotent (mem_linearLieSubalgebra_iff.1 hZ) (neg_pos.2 hc) ?_))
+    rw [neg_smul, ← hZc, neg_mul, mul_neg]
+    abel
+  · exact Submodule.mem_sup_right
+      (h𝔞.mem_linearLieSubalgebra_minimalParabolic_of_nonneg hstar hH₀ hZ hc hZc)
+
+/-- Near `w ∈ G`, the elements of a closed transpose-stable `G` lie in `w * N⁻ * P`, where
+`N⁻ = G.dynamicUnipotent (-H₀)`, with factor in `N⁻` in any given neighbourhood `U` of `1`. -/
+theorem eventually_exists_dynamicUnipotent_neg_mul_eq (hG : IsClosed (G : Set (GL m ℝ)))
+    (hstar : ∀ g ∈ G, star g ∈ G) (hH₀ : G.IsRegularElement 𝔞 H₀) {w : GL m ℝ} (hw : w ∈ G)
+    {U : Set (GL m ℝ)} (hU : U ∈ 𝓝 1) :
+    ∀ᶠ g in 𝓝[(G : Set (GL m ℝ))] w, ∃ v ∈ G.dynamicUnipotent (-H₀), v ∈ U ∧
+      ∃ p ∈ G.minimalParabolic 𝔞 H₀, v * p = w⁻¹ * g := by
+  rw [nhdsWithin_eq_map_subtypeVal hw, eventually_map]
+  have h1 : Tendsto (fun g : G ↦ (⟨w, hw⟩ : G)⁻¹ * g) (𝓝 ⟨w, hw⟩) (𝓝 1) :=
+    (continuous_const.mul continuous_id).tendsto' _ _ (inv_mul_cancel _)
+  exact h1.eventually (eventually_exists_mem_mul_eq_of_linearLieSubalgebra_le_sup hG
+    (dynamicUnipotent_le G _) (h𝔞.linearLieSubalgebra_le_sup_dynamicUnipotent_neg hstar hH₀) hU)
 
 /-- **`G = K * P`**: for a closed transpose-stable subgroup `G` of `GL m ℝ` containing the line
 `t ↦ exp (t x)` through every symmetric `x` with `exp x ∈ G` (which holds when `G` has finitely many
