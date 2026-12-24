@@ -15,11 +15,11 @@ Let `b` be a base of a root pairing over `R`, and let `A` be an `R`-module. A fa
 of `A`, indexed by the simple roots, gives the element `H = ∑ᵢ cᵢ ⊗ αᵢ^∨` of the span of the simple
 coroots with coefficients in `A`. For a root datum and a field `A`, this is an element of the Lie
 algebra of the torus, and the differential of a character `χ` takes the value
-`dχ(H) = ∑ᵢ ⟨χ, αᵢ^∨⟩ cᵢ` there. This file defines the map `χ ↦ dχ(H)`.
+`dχ(H) = ∑ᵢ ⟨χ, αᵢ^∨⟩ cᵢ` there. This file defines the map `χ ↦ dχ(H)`, which is linear in `H`.
 
 ## Main definitions
 
-* `RootPairing.Base.cartanDifferential`: the linear map `χ ↦ dχ(H)`.
+* `RootPairing.Base.cartanDifferential`: the linear map `χ ↦ dχ(H)`, as a linear function of `H`.
 
 ## Main results
 
@@ -27,8 +27,8 @@ algebra of the torus, and the differential of a character `χ` takes the value
   the pairing with the coweight `H`.
 * `RootPairing.Base.cartanDifferential_root`: the differentials of the simple roots are given by the
   rows of the Cartan matrix.
-* `RootPairing.Base.cartanDifferential_zero`, `RootPairing.Base.cartanDifferential_add` and
-  `RootPairing.Base.cartanDifferential_smul`: the differential is linear in `H`.
+* `RootPairing.Base.cartanDifferential_smul`: the differential commutes with every action on the
+  coefficients that commutes with the scalars.
 -/
 
 public section
@@ -39,9 +39,10 @@ variable {ι R M N A : Type*} [CommRing R] [AddCommGroup M] [Module R M] [AddCom
   [Module R N] [AddCommGroup A] [Module R A] {P : RootPairing ι R M N} {b : P.Base}
 
 /-- **The differential of characters** at the element `H = ∑ᵢ cᵢ ⊗ αᵢ^∨` of the span of the simple
-coroots with coefficients in `A`: it sends the character `χ` to `dχ(H) = ∑ᵢ ⟨χ, αᵢ^∨⟩ cᵢ`. -/
-def cartanDifferential (b : P.Base) (c : b.support → A) : M →ₗ[R] A :=
-  ∑ i : b.support, (P.coroot' i).smulRight (c i)
+coroots with coefficients in `A`: it sends the character `χ` to `dχ(H) = ∑ᵢ ⟨χ, αᵢ^∨⟩ cᵢ`. It is
+linear in `χ` and in the family `c`. -/
+def cartanDifferential (b : P.Base) : (b.support → A) →ₗ[R] M →ₗ[R] A :=
+  ∑ i : b.support, LinearMap.smulRightₗ (P.coroot' i) ∘ₗ LinearMap.proj i
 
 /-- The defining formula `dχ(H) = ∑ᵢ ⟨χ, αᵢ^∨⟩ cᵢ`. -/
 theorem cartanDifferential_apply (c : b.support → A) (χ : M) :
@@ -58,19 +59,6 @@ theorem cartanDifferential_eq_toLinearMap (x : b.support → R) (χ : M) :
 theorem cartanDifferential_root [P.IsCrystallographic] (c : b.support → A) (i : b.support) :
     b.cartanDifferential c (P.root i) = ∑ j, b.cartanMatrix i j • c j := by
   simp only [cartanDifferential_apply, coroot'_root_eq_cartanMatrix, Int.cast_smul_eq_zsmul]
-
-/-- The differential vanishes at `H = 0`. -/
-@[simp]
-theorem cartanDifferential_zero : b.cartanDifferential (0 : b.support → A) = 0 := by
-  ext
-  simp [cartanDifferential_apply]
-
-/-- The differential is additive in `H`. -/
-@[simp]
-theorem cartanDifferential_add (c c' : b.support → A) :
-    b.cartanDifferential (c + c') = b.cartanDifferential c + b.cartanDifferential c' := by
-  ext
-  simp [cartanDifferential_apply, Finset.sum_add_distrib]
 
 /-- The differential commutes with every action on the coefficients that commutes with the scalars,
 `dχ(u H) = u dχ(H)`. -/

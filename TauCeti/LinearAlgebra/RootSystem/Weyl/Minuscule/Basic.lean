@@ -108,7 +108,8 @@ theorem IsMinuscule.exists_toLinearMap_le_sub_of_mem_orbit_of_ne [Finite ι] (hx
     (hy : y ∈ MulAction.orbit P.weylGroup x) (hyx : y ≠ x) :
     ∃ i ∈ b.support, P.coroot' i x = 1 ∧
       P.toLinearMap y c ≤ P.toLinearMap x c - P.root' i c := by
-  obtain ⟨i, hi, hpos, hle⟩ := P.exists_toLinearMap_le_reflection_of_mem_orbit_of_ne b hdom hc hy hyx
+  obtain ⟨i, hi, hpos, hle⟩ :=
+    P.exists_toLinearMap_le_reflection_of_mem_orbit_of_ne b hdom hc hy hyx
   have hxi : P.coroot' i x = 1 := le_antisymm (abs_le.mp (hx i)).2 hpos
   refine ⟨i, hi, hxi, ?_⟩
   rwa [reflection_apply, hxi, one_smul, map_sub, LinearMap.sub_apply] at hle

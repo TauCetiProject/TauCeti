@@ -26,9 +26,10 @@ directions of `αᵢ^∨` up to the root bound of `-αᵢ`. This file proves tha
 `l_H = min {j_(-αᵢ) : cᵢ ≠ 0}`.
 
 The coefficients `cᵢ` may lie in any abelian group. In types `A`, `B`, `C` and `D^ℝ` there is no
-further hypothesis, so the equality holds over fields of every characteristic. In type `D^ℍ` it is
-required that `2` is injective on the coefficients, and that `lam` vanishes on one of the two simple
-roots at the fork of the diagram. The affine Schubert varieties themselves do not appear.
+further hypothesis, so the equality holds over fields of every characteristic. If `cᵢ ≠ 0` for a
+simple root `αᵢ` at the fork of a block of type `D^ℍ`, it is required that `2` is injective on the
+coefficients, and that `lam` vanishes on one of the two simple roots at this fork. The affine
+Schubert varieties themselves do not appear.
 
 ## Strategy
 
@@ -605,11 +606,12 @@ variable [Finite ι]
 
 /-- **The coefficients that no weight of small gap detects.** Suppose that `dχ(H) = 0` for all
 weights `χ` of gap at most `g`, and that one of these weights pairs to `1` with `α_a^∨`. Then
-`c_a = 0`. The extra hypotheses in type `D^ℍ` are only needed if `a` is itself a test node. -/
+`c_a = 0`. The extra hypotheses in type `D^ℍ` are only needed if `a` is a node of the fork. -/
 private theorem eq_zero_of_forall_cartanDifferential_eq_zero
     (hω : L.IsMinusculeTestFamily ω) (hμ : μ ∈ L.modPAbelianCoweights)
     (hlam : lam ∈ dominantChamber P.flip b.flip) (hle : P.flip.rootLE b.flip lam μ)
-    {i a : b.support} (hD : a ∈ L.testNodes → ∀ k n, L.type k = .DH n →
+    {i a : b.support} (hD : ∀ k n (j : Fin (L.type k).dynkinType.rank), L.type k = .DH n →
+      (j : ℕ) < 2 → a = L.node.symm ⟨k, j⟩ →
       (∀ x : A, 2 • x = 0 → x = 0) ∧ ∃ i : Fin (L.type k).dynkinType.rank,
         (i : ℕ) < 2 ∧ P.root' (L.node.symm ⟨k, i⟩) lam = 0)
     (H : ∀ i ∈ L.testNodes, ∀ χ ∈ orbit P.weylGroup (ω i),
@@ -661,8 +663,7 @@ private theorem eq_zero_of_forall_cartanDifferential_eq_zero
     have hl : ((⟨n - 1, by omega⟩ : Fin (L.type k).dynkinType.rank) : ℕ) + 1 = n := by grind
     exact L.apply_eq_apply_of_sub_le hn (L.node_symm_mem_testNodes.mpr
       ((ModPAbelianType.mem_testNodes_of_eq_DH hn).mpr (.inr hl))) hl hω hμ hxd H hj hjj' hjg
-  · obtain ⟨htwo, f, hf, hflam⟩ := hD (L.node_symm_mem_testNodes.mpr
-      ((ModPAbelianType.mem_testNodes_of_eq_DH hn).mpr (.inl ha2))) k n hn
+  · obtain ⟨htwo, f, hf, hflam⟩ := hD k n a hn ha2 rfl
     have hn4 : 4 ≤ n := by simpa [hn] using L.valid k
     exact ⟨htwo, f, hf,
       L.sum_cartanMatrix_smul_eq_zero_of_fork hn hi hm hn4 hω H hv hvg ha2 ha hf hflam⟩
@@ -701,7 +702,9 @@ theorem testGaps_cartanDifferential_ne_zero_nonempty (hω : L.IsMinusculeTestFam
     obtain ⟨i, hi, v, hv, hva⟩ := testGaps_nonempty_iff.mp
       (hω.testGaps_coroot'_eq_neg_one_nonempty 0 0 (P.reflectionPerm a a))
     exact L.eq_zero_of_forall_cartanDifferential_eq_zero hω (zero_mem _)
-      (zero_mem_dominantChamber _ _) (P.flip.rootLE_refl b.flip 0) (absurd · ha)
+      (zero_mem_dominantChamber _ _) (P.flip.rootLE_refl b.flip 0)
+      (fun k n j hk hj haj ↦ absurd (haj ▸ L.node_symm_mem_testNodes.mpr
+        ((ModPAbelianType.mem_testNodes_of_eq_DH hk).mpr (.inl hj))) ha)
       (fun i hi χ hχ _ ↦ by simpa using h i hi χ hχ) hi hv le_rfl
       (by simpa [coroot'_reflectionPerm] using hva)
 
@@ -752,10 +755,10 @@ theorem exists_rootTangentBound_le_of_mem_testGaps (hω : L.IsMinusculeTestFamil
 
 `l_H = min {j_(-αᵢ) : cᵢ ≠ 0}`.
 
-In types `A`, `B`, `C` and `D^ℝ` this holds for all coefficients. If there is a block of type `D^ℍ`,
-it is required that `2 x = 0` implies `x = 0` for the coefficients, and that `lam` vanishes on one
-of the two simple roots at the fork of each such block (the nodes `n - 1` and `n` in Bourbaki's
-labels, with the indices `0` and `1` in Lean).
+In types `A`, `B`, `C` and `D^ℝ` this holds for all coefficients. If `cᵢ ≠ 0` for one of the two
+simple roots at the fork of a block of type `D^ℍ` (the nodes `n - 1` and `n` in Bourbaki's labels,
+with the indices `0` and `1` in Lean), it is required that `2 x = 0` implies `x = 0` for the
+coefficients, and that `lam` vanishes on one of the two simple roots at this fork.
 
 Neither condition can be dropped. In the usual coordinates of type `D₄`, take `μ = (2, 2, 2, 0)`,
 `lam = 0` and `H = α₃^∨ + α₄^∨` over the field with two elements, or `μ = (3, 3, 3, 0)`,
@@ -764,8 +767,10 @@ Neither condition can be dropped. In the usual coordinates of type `D₄`, take 
 theorem isLeast_image_rootTangentBound (hω : L.IsMinusculeTestFamily ω)
     (hμ : μ ∈ L.modPAbelianCoweights) (hlam : lam ∈ dominantChamber P.flip b.flip)
     (hle : P.flip.rootLE b.flip lam μ)
-    (hD : ∀ k n, L.type k = .DH n → (∀ x : A, 2 • x = 0 → x = 0) ∧
-      ∃ i : Fin (L.type k).dynkinType.rank, (i : ℕ) < 2 ∧ P.root' (L.node.symm ⟨k, i⟩) lam = 0)
+    (hD : ∀ k n, L.type k = .DH n →
+      (∃ i : Fin (L.type k).dynkinType.rank, (i : ℕ) < 2 ∧ c (L.node.symm ⟨k, i⟩) ≠ 0) →
+      (∀ x : A, 2 • x = 0 → x = 0) ∧
+        ∃ i : Fin (L.type k).dynkinType.rank, (i : ℕ) < 2 ∧ P.root' (L.node.symm ⟨k, i⟩) lam = 0)
     (hc : c ≠ 0) :
     IsLeast ((fun i : b.support ↦ L.rootTangentBound ω μ lam (P.reflectionPerm i i)) ''
       {i | c i ≠ 0}) (L.cartanTangentBound ω μ lam c) := by
@@ -777,7 +782,8 @@ theorem isLeast_image_rootTangentBound (hω : L.IsMinusculeTestFamily ω)
     by_contra! hlt
     obtain ⟨i, hi, v, hv, hva, hgap⟩ := mem_testGaps.mp
       (hω.isLeast_rootTangentBound μ lam (P.reflectionPerm a a)).1
-    refine ha (L.eq_zero_of_forall_cartanDifferential_eq_zero hω hμ hlam hle (fun _ ↦ hD)
+    refine ha (L.eq_zero_of_forall_cartanDifferential_eq_zero hω hμ hlam hle
+      (fun k n j hk hj haj ↦ hD k n hk ⟨j, hj, haj ▸ ha⟩)
       (fun i hi χ hχ h ↦ ?_) hi hv hgap.le (by simpa [coroot'_reflectionPerm] using hva))
     by_contra hd
     exact (hlt.trans_le (hleast.2 (mem_testGaps.mpr ⟨i, hi, χ, hχ, hd, rfl⟩))).not_ge h
