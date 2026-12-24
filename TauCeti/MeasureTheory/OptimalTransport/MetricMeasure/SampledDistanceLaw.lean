@@ -117,10 +117,12 @@ of the condition between the measures across a metric coupling. -/
 private theorem sampledDistanceLaw_le_thickening_add {f : X → Y → ℝ≥0∞} (hf : IsMetricCoupling f)
     {μ : ProbabilityMeasure X} {ν : ProbabilityMeasure Y} {δ : ℝ≥0∞}
     (h : ∀ A, MeasurableSet A → (μ : Measure X) A ≤ (ν : Measure Y) {y | ∃ x ∈ A, f x y < δ} + δ)
-    {k : ℕ} {ε : ℝ≥0∞} (hε : ε ≠ ∞) (h₂ : 2 * δ < ε) (hk : k * δ ≤ ε)
+    {k : ℕ} {ε : ℝ≥0∞} (h₂ : 2 * δ < ε) (hk : k * δ ≤ ε)
     (B : Set (Fin k → Fin k → ℝ)) :
     (μ.sampledDistanceLaw k : Measure _) B ≤
       (ν.sampledDistanceLaw k : Measure _) (thickening ε.toReal B) + ε := by
+  rcases eq_or_ne ε ∞ with rfl | hε
+  · simp
   have hX : Measurable (distanceMatrix : (Fin k → X) → _) := continuous_distanceMatrix.measurable
   have hY : Measurable (distanceMatrix : (Fin k → Y) → _) := continuous_distanceMatrix.measurable
   -- enlarge `B` to an open set, so that the product bound applies
@@ -138,17 +140,13 @@ private theorem sampledDistanceLaw_le_thickening_add {f : X → Y → ℝ≥0∞
     _ = _ := Measure.map_apply hX isOpen_thickening.measurableSet
     _ ≤ _ := hpi.trans (add_le_add (measure_mono ?_) (by simpa using hk))
   rintro y ⟨x, hx, hxy⟩
-  rw [mem_preimage, hU, thickening_toReal_eq_setOf_exists_edist_lt hr] at hx
-  rw [mem_preimage, thickening_toReal_eq_setOf_exists_edist_lt hε]
-  obtain ⟨M, hM, hxM⟩ := hx
-  refine ⟨M, hM, ?_⟩
-  calc edist (distanceMatrix y) M
-      ≤ edist (distanceMatrix x) (distanceMatrix y) + edist (distanceMatrix x) M :=
-        edist_triangle_left _ _ _
-    _ < 2 * δ + (ε - 2 * δ) :=
-        have h' := hf.edist_distanceMatrix_le fun i ↦ (hxy i).le
-        ENNReal.add_lt_add_of_le_of_lt (ne_top_of_le_ne_top h₂.ne_top h') h' hxM
-    _ = ε := add_tsub_cancel_of_le h₂.le
+  rw [mem_preimage, hU, mem_thickening_iff_infEDist_lt, ENNReal.ofReal_toReal hr,
+    lt_tsub_iff_left] at hx
+  rw [mem_preimage, mem_thickening_iff_infEDist_lt, ENNReal.ofReal_toReal hε]
+  refine (infEDist_le_edist_add_infEDist (y := distanceMatrix x)).trans_lt (lt_of_le_of_lt ?_ hx)
+  gcongr
+  rw [edist_comm]
+  exact hf.edist_distanceMatrix_le fun i ↦ (hxy i).le
 
 /-- **The law of `k` sampled points is `k`-Lipschitz** from the Gromov–Prokhorov distance to the
 Lévy–Prokhorov distance on matrices with the supremum distance. For `k ≤ 1` the left side is zero,
@@ -158,14 +156,14 @@ theorem levyProkhorovEDist_sampledDistanceLaw_le (k : ℕ) (μ : ProbabilityMeas
     levyProkhorovEDist (μ.sampledDistanceLaw k : Measure (Fin k → Fin k → ℝ))
       (ν.sampledDistanceLaw k) ≤ k * gromovProkhorovEDist (μ : Measure X) (ν : Measure Y) := by
   rcases Nat.lt_or_ge 1 k with hk | hk
-  · refine levyProkhorovEDist_le_of_forall_le _ _ _ fun ε B hε hεt _ ↦ ?_
+  · refine levyProkhorovEDist_le_of_forall_le _ _ _ fun ε B hε _ _ ↦ ?_
     have hk0 : (k : ℝ≥0∞) ≠ 0 := by positivity
     obtain ⟨δ, hδ, hδε⟩ := exists_between
       ((ENNReal.lt_div_iff_mul_lt (.inl hk0) (.inl (by simp))).2 (by rwa [mul_comm]))
     have hkδ : k * δ < ε := ENNReal.mul_lt_of_lt_div' hδε
     have h₂ : 2 * δ < ε := lt_of_le_of_lt (by gcongr; exact_mod_cast hk) hkδ
     obtain ⟨f, hf, h, -⟩ := exists_isMetricCoupling_of_gromovProkhorovEDist_lt hδ
-    exact sampledDistanceLaw_le_thickening_add hf h hεt.ne h₂ hkδ.le B
+    exact sampledDistanceLaw_le_thickening_add hf h h₂ hkδ.le B
   · rw [toMeasure_sampledDistanceLaw_of_le_one hk, toMeasure_sampledDistanceLaw_of_le_one hk,
       levyProkhorovEDist_self]
     exact zero_le
