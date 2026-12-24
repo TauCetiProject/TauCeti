@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Action.Limits
-public import TauCeti.Algebra.AlgebraicGroup.Representation.Power.Pullback
+public import TauCeti.Algebra.AlgebraicGroup.Representation.Power.ExternalTensor
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Preadditive
 public import TauCeti.CategoryTheory.Action.External
 public import TauCeti.CategoryTheory.Action.Monoidal
@@ -33,8 +33,6 @@ representations of `Q^I`. This condition is not part of the structure of this fi
 ## Main definitions
 
 * `TauCeti.PowerRepAction`: the structure.
-* `TauCeti.PowerRep.externalTensor`: the external tensor product of a representation of `G^I` and a
-  representation of `G^J`. `TauCeti.PowerRep.externalTensorMap` is the same for morphisms.
 * `TauCeti.PowerRepAction.externalTensorIso`: the functor for `I ⊕ J` takes the external tensor
   product of `V` and `W` to the external product of the two actions.
 * `TauCeti.PowerRepAction.diagonalFusionIso`: at the pullback of the external tensor product of `V`
@@ -63,43 +61,6 @@ open CategoryTheory MonoidalCategory CommHopfAlgCat Functor.LaxMonoidal Functor.
 universe u v w x
 
 namespace TauCeti
-
-/-- The representations of the power `G^I` on finite projective modules, as comodules over the
-coordinate Hopf algebra `H^{⊗I}`. -/
--- An abbreviation, so that the monoidal, additive and linear structures of `FullSubcategory` apply.
-abbrev PowerRep (R : Type u) [CommRing R] (H : CommHopfAlgCat.{u} R) (I : Type*) [Finite I] :=
-  (FGComoduleCat.isProjective.{u, u, u} R (tensorPower R H I)).FullSubcategory
-
-namespace PowerRep
-
-variable {R : Type u} [CommRing R] {H : CommHopfAlgCat.{u} R} {I J : Type*} [Finite I] [Finite J]
-
-/-- The external tensor product of a representation of `G^I` and a representation of `G^J`, as a
-representation of `G^(I ⊕ J)`: the tensor product of the pullbacks along the two inclusions. -/
--- An abbreviation, so that the lemmas on tensor products apply without unfolding by hand.
-noncomputable abbrev externalTensor (V : PowerRep R H I) (W : PowerRep R H J) :
-    PowerRep R H (I ⊕ J) :=
-  (repPullbackProjective R H Sum.inl).obj V ⊗ (repPullbackProjective R H Sum.inr).obj W
-
-/-- The external tensor product of two morphisms of representations. -/
--- An abbreviation, so that the lemmas on tensor products apply without unfolding by hand.
-noncomputable abbrev externalTensorMap {V V' : PowerRep R H I} {W W' : PowerRep R H J}
-    (a : V ⟶ V') (b : W ⟶ W') : externalTensor V W ⟶ externalTensor V' W' :=
-  (repPullbackProjective R H Sum.inl).map a ⊗ₘ (repPullbackProjective R H Sum.inr).map b
-
-/-- The external tensor product of two identity morphisms is the identity. -/
-theorem externalTensorMap_id (V : PowerRep R H I) (W : PowerRep R H J) :
-    externalTensorMap (𝟙 V) (𝟙 W) = 𝟙 (externalTensor V W) := by
-  simp only [externalTensorMap, CategoryTheory.Functor.map_id, id_tensorHom_id]
-
-/-- The external tensor product of morphisms preserves composition. -/
-@[reassoc]
-theorem externalTensorMap_comp {V V' V'' : PowerRep R H I} {W W' W'' : PowerRep R H J}
-    (a : V ⟶ V') (a' : V' ⟶ V'') (b : W ⟶ W') (b' : W' ⟶ W'') :
-    externalTensorMap (a ≫ a') (b ≫ b') = externalTensorMap a b ≫ externalTensorMap a' b' := by
-  simp only [externalTensorMap, Functor.map_comp, tensorHom_comp_tensorHom]
-
-end PowerRep
 
 /-- A coherent action of the representations of the powers `G^I` on the monoidal category `E`, with
 actions of the powers of the monoid `Γ`.
@@ -151,6 +112,10 @@ variable {R : Type u} [CommRing R] {H : CommHopfAlgCat.{u} R} {Γ : Type v} [Mon
 /-- The monoid `I → Γ` acts trivially on the value at the trivial representation. -/
 @[simp]
 theorem ρ_tensorUnit (γ : I → Γ) : (((T.functor I).obj (𝟙_ _)).ρ γ).asHom = 𝟙 _ := by
+  -- The lemma asks for an action on `(T.functor I ⋙ Action.forget E _).obj V`. By
+  -- `Functor.comp_obj` and `Action.forget_obj` this object is definitionally
+  -- `((T.functor I).obj V).V`, so the family of the `ρ` has the type that the lemma asks for, and
+  -- its conclusion is the statement.
   refine (T.functor I ⋙ Action.forget E (I → Γ)).asHom_ρ_tensorUnit
     (fun V ↦ ((T.functor I).obj V).ρ) (fun g ↦ ?_) γ
   simpa using ((ε (T.functor I)).comm g).symm
@@ -162,6 +127,10 @@ theorem ρ_comp_pullbackIso_hom (f : I → J) (V : PowerRep R H I) (γ : J → �
         ((T.pullbackIso f).hom.app V).hom =
       ((T.pullbackIso f).hom.app V).hom ≫ (((T.functor I).obj V).ρ (γ ∘ f)).asHom := by
   rw [← funLeftMonoidHom_apply Γ f γ]
+  -- `comm` is stated for `(T.functor I ⋙ Action.res E _).obj V`. By `Functor.comp_obj`,
+  -- `Action.res_obj_V` and `Action.res_obj_ρ`, its object is `((T.functor I).obj V).V`, and `γ`
+  -- acts on it through `funLeftMonoidHom Γ f γ`. `MonoidHom.comp_apply` cannot rewrite this,
+  -- because the action has values in the endomorphisms of the restricted object.
   exact ((T.pullbackIso f).hom.app V).comm γ
 
 /-- The inverse comparison for `f : I → J` takes the action of `γ ∘ f` to the action of
@@ -172,6 +141,9 @@ theorem ρ_comp_pullbackIso_inv (f : I → J) (V : PowerRep R H I) (γ : J → �
       ((T.pullbackIso f).inv.app V).hom ≫
         (((T.functor J).obj ((repPullbackProjective R H f).obj V)).ρ γ).asHom := by
   rw [← funLeftMonoidHom_apply Γ f γ]
+  -- As in `ρ_comp_pullbackIso_hom`, `Functor.comp_obj`, `Action.res_obj_V` and `Action.res_obj_ρ`
+  -- identify the source of `comm` with `((T.functor I).obj V).V` and the action of
+  -- `funLeftMonoidHom Γ f γ`.
   exact ((T.pullbackIso f).inv.app V).comm γ
 
 /-- The comparison for `f : I → J` is natural in the representation, as an equation between
@@ -192,6 +164,9 @@ of the two actions. -/
 noncomputable def externalTensorIso (V : PowerRep R H I) (W : PowerRep R H J) :
     (T.functor (I ⊕ J)).obj (PowerRep.externalTensor V W) ≅
       Action.externalProduct ((T.functor I).obj V) ((T.functor J).obj W) :=
+  -- The target of the composite is a tensor product of two values of functors
+  -- `T.functor _ ⋙ Action.res E _`. `Functor.comp_obj` and the definition of
+  -- `Action.externalProduct` identify it with the target of the statement.
   (Functor.Monoidal.μIso (T.functor (I ⊕ J)) _ _).symm ≪≫
     ((T.pullbackIso Sum.inl).app V ⊗ᵢ (T.pullbackIso Sum.inr).app W)
 
@@ -230,7 +205,7 @@ theorem externalTensorIso_hom_naturality {V V' : PowerRep R H I} {W W' : PowerRe
     ((repPullbackProjective R H (Sum.inr : J → I ⊕ J)).map b))
   simp only [Action.comp_hom, Action.tensorHom_hom] at h
   ext
-  simp only [PowerRep.externalTensorMap, Action.comp_hom, externalTensorIso_hom_hom,
+  simp only [PowerRep.externalTensorMap_def, Action.comp_hom, externalTensorIso_hom_hom,
     Action.externalProductHom_hom]
   -- The object of `Action.externalProduct` must unfold to the tensor product of the two objects.
   dsimp only [Action.externalProduct, Action.tensorObj_V, Action.res_obj_V]
@@ -245,6 +220,8 @@ theorem externalTensorIso_hom_naturality {V V' : PowerRep R H I} {W W' : PowerRe
 noncomputable def diagonalFusionIso (V W : PowerRep R H I) :
     (T.functor I).obj ((repPullbackProjective R H (Sum.elim id id)).obj
         (PowerRep.externalTensor V W)) ≅ (T.functor I).obj V ⊗ (T.functor I).obj W :=
+  -- `Functor.comp_obj` identifies the target of the first isomorphism with the source of the
+  -- second.
   (T.pullbackIso (Sum.elim id id)).app _ ≪≫
     (Action.res E (funLeftMonoidHom Γ (Sum.elim id id))).mapIso (T.externalTensorIso V W) ≪≫
       Action.externalProductFoldIso _ _
