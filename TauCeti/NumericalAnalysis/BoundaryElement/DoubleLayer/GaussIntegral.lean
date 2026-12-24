@@ -8,9 +8,9 @@ module
 public import TauCeti.Analysis.Sobolev.Fractional.Boundary
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.C2Domain.Basic
 public import TauCeti.NumericalAnalysis.BoundaryElement.LayerPotential
-import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
 import TauCeti.Analysis.BoundedVariation.LipschitzDomain.C2Domain
 import TauCeti.Analysis.Calculus.BumpFunction.Basic
+import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.PDE.FundamentalSolution.Divergence.Cutoff
 import TauCeti.MeasureTheory.Integral.Bochner.SymmDiff
 import TauCeti.NumericalAnalysis.BoundaryElement.DoubleLayer.Integrable
@@ -88,28 +88,21 @@ private theorem setIntegral_fderiv_apply_divergenceKernel_sub (hΩ : Ω.IsC2Doma
   rw [doubleLayerKernel_def, ← neg_sub y x, divergenceKernel_neg, inner_neg_right,
     real_inner_smul_left, real_inner_comm, mul_neg]
 
-omit [Nontrivial E] [MeasurableSpace E] [BorelSpace E] in
-/-- In every neighbourhood of `x` there is a `C¹` cut-off function equal to `1` near `x`. -/
-private theorem exists_cutoff {s : Set (WithLp 2 (ℝ × E))} (hs : s ∈ 𝓝 x) :
-    ∃ χ : WithLp 2 (ℝ × E) → ℝ, ContDiff ℝ 1 χ ∧ HasCompactSupport χ ∧ χ =ᶠ[𝓝 x] 1 ∧
-      tsupport χ ⊆ s := by
-  obtain ⟨r, hr, hrs⟩ := nhds_basis_closedBall.mem_iff.1 hs
-  let η : ContDiffBump x := ⟨r / 2, r, half_pos hr, half_lt_self hr⟩
-  exact ⟨η, η.contDiff, η.hasCompactSupport, η.eventuallyEq_one, η.tsupport_eq.trans_subset hrs⟩
-
 /-- **Gauss's integral at an exterior point**: outside the closure of a bounded `C²` domain the
 double-layer kernel has integral `0` over the boundary (Kress, Example 6.17). -/
 theorem integral_doubleLayerKernel_of_notMem_closure (hΩ : Ω.IsC2Domain)
     (hb : Bornology.IsBounded Ω) (hx : x ∉ closure Ω) :
     ∫ y, doubleLayerKernel Ω.outerUnitNormal x y ∂boundaryMeasure Ω = 0 := by
-  obtain ⟨χ, hχ, -, hχx, hχs⟩ := exists_cutoff (isClosed_closure.isOpen_compl.mem_nhds hx)
+  obtain ⟨χ, hχ, -, hχx, -, hχs⟩ :=
+    isCompact_singleton.exists_contDiff_cutoff_eventuallyEq_one isClosed_closure.isOpen_compl
+      (singleton_subset_iff.2 hx)
   have hχ0 (y) (hy : y ∈ closure Ω) : y ∉ tsupport χ := fun h ↦ hχs h hy
   calc _ = ∫ y, (1 - χ y) * doubleLayerKernel Ω.outerUnitNormal x y ∂boundaryMeasure Ω := by
         rw [boundaryMeasure_def]
         refine setIntegral_congr_fun isClosed_frontier.measurableSet fun y hy ↦ ?_
         simp [image_eq_zero_of_notMem_tsupport (hχ0 y (frontier_subset_closure hy))]
     _ = _ := by
-        rw [← hΩ.setIntegral_fderiv_apply_divergenceKernel_sub hb hχ hχx]
+        rw [← hΩ.setIntegral_fderiv_apply_divergenceKernel_sub hb (hχ.of_le (by simp)) (hχx x rfl)]
         refine setIntegral_eq_zero_of_forall_eq_zero fun y hy ↦ ?_
         simp [fderiv_of_notMem_tsupport (𝕜 := ℝ) (hχ0 y (subset_closure hy))]
 
@@ -117,7 +110,11 @@ theorem integral_doubleLayerKernel_of_notMem_closure (hΩ : Ω.IsC2Domain)
 has integral `-1` over the boundary (Kress, Example 6.17). -/
 theorem integral_doubleLayerKernel_of_mem (hΩ : Ω.IsC2Domain) (hb : Bornology.IsBounded Ω)
     (hx : x ∈ Ω) : ∫ y, doubleLayerKernel Ω.outerUnitNormal x y ∂boundaryMeasure Ω = -1 := by
-  obtain ⟨χ, hχ, hχc, hχx, hχs⟩ := exists_cutoff (hΩ.isOpen.mem_nhds hx)
+  obtain ⟨χ, hχ, -, hχx, hχc, hχs⟩ :=
+    isCompact_singleton.exists_contDiff_cutoff_eventuallyEq_one hΩ.isOpen
+      (singleton_subset_iff.2 hx)
+  replace hχ : ContDiff ℝ 1 χ := hχ.of_le (by simp)
+  replace hχx : χ =ᶠ[𝓝 x] 1 := hχx x rfl
   calc _ = ∫ y, (1 - χ y) * doubleLayerKernel Ω.outerUnitNormal x y ∂boundaryMeasure Ω := by
         rw [boundaryMeasure_def]
         refine setIntegral_congr_fun isClosed_frontier.measurableSet fun y hy ↦ ?_
