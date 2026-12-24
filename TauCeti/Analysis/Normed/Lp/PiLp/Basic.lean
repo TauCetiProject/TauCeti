@@ -85,6 +85,8 @@ Hilbert spaces this is the orthogonal direct sum of the `T i` on a finite Hilber
 coordinates and its action on coordinate inclusions are computed blockwise
 (`PiLp.proj_comp_piMap`, `PiLp.piMap_comp_singleCLM`), and for `p ≥ 1` its operator norm is at
 most any common bound on the norms of the blocks (`PiLp.norm_piMap_le`).
+Coordinatewise linear isometries induce a linear isometry on finite `Lᵖ` products
+(`LinearIsometry.piLpMap`).
 
 ## Source
 
@@ -886,6 +888,24 @@ theorem norm_piMap_le {T : ∀ i, E i →L[𝕜] F i} {C : ℝ} (hC : 0 ≤ C) (
     _ = C * ‖x‖ := by rw [norm_smul, Real.norm_of_nonneg hC, norm_norm]
 
 end PiLp
+
+namespace LinearIsometry
+
+variable {𝕜 ι : Type*} [Semiring 𝕜] [Fintype ι] {E F : ι → Type*}
+  [∀ i, SeminormedAddCommGroup (E i)] [∀ i, SeminormedAddCommGroup (F i)]
+  [∀ i, Module 𝕜 (E i)] [∀ i, Module 𝕜 (F i)]
+
+/-- Coordinatewise linear isometries induce a linear isometry on finite `Lᵖ` products. -/
+noncomputable def piLpMap (p : ℝ≥0∞) [Fact (1 ≤ p)] (T : ∀ i, E i →ₗᵢ[𝕜] F i) :
+    PiLp p E →ₗᵢ[𝕜] PiLp p F where
+  toLinearMap := LinearMap.withLpMap p (LinearMap.piMap fun i ↦ (T i).toLinearMap)
+  norm_map' x := PiLp.norm_eq_of_forall_norm_eq fun i ↦ (T i).norm_map (x i)
+
+/-- The coordinatewise isometry acts on each coordinate by the chosen isometry. -/
+@[simp] theorem piLpMap_apply (p : ℝ≥0∞) [Fact (1 ≤ p)] (T : ∀ i, E i →ₗᵢ[𝕜] F i)
+    (x : PiLp p E) (i : ι) : piLpMap p T x i = T i (x i) := (rfl)
+
+end LinearIsometry
 
 namespace LinearIsometryEquiv
 
