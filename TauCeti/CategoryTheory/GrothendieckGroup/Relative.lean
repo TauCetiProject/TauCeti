@@ -985,10 +985,12 @@ variable (T) in
 /-- The identity square, with the unitors `T ⋙ 𝟭 D ≅ T ≅ 𝟭 C ⋙ T`, induces the identity functor
 on triples. -/
 def tripleMapId : tripleMap (𝟭 C) (𝟭 D) (T.rightUnitor ≪≫ T.leftUnitor.symm) ≅ 𝟭 (T ⊡ T) :=
-  NatIso.ofComponents
-    (fun x ↦ mkIso (Iso.refl _) (Iso.refl _) (by dsimp only [tripleMap]; simp))
-    fun _ ↦ CategoricalPullback.hom_ext (by dsimp only [tripleMap, mkIso]; simp)
-      (by dsimp only [tripleMap, mkIso]; simp)
+  -- The projections of `tripleMap F G e` are `π₁ T T ⋙ F` and `π₂ T T ⋙ F` by definition.
+  mkNatIso (π₁ T T).rightUnitor (π₂ T T).rightUnitor (by
+    ext
+    dsimp [tripleMap]
+    dsimp only [π₁, π₂, Functor.whiskerRight, Functor.rightUnitor]
+    simp)
 
 @[simp]
 lemma tripleMapId_hom_app_fst (x : T ⊡ T) :
@@ -1018,10 +1020,12 @@ def tripleMapComp :
     tripleMap (F ⋙ F') (G ⋙ G') ((Functor.associator _ _ _).symm ≪≫
       Functor.isoWhiskerRight e G' ≪≫ Functor.associator _ _ _ ≪≫ Functor.isoWhiskerLeft F e' ≪≫
         (Functor.associator _ _ _).symm) ≅ tripleMap F G e ⋙ tripleMap F' G' e' :=
-  NatIso.ofComponents
-    (fun x ↦ mkIso (Iso.refl _) (Iso.refl _) (by dsimp only [tripleMap]; simp))
-    fun _ ↦ CategoricalPullback.hom_ext (by dsimp only [tripleMap, mkIso]; simp)
-      (by dsimp only [tripleMap, mkIso]; simp)
+  -- The projections of `tripleMap F G e` are `π₁ T T ⋙ F` and `π₂ T T ⋙ F` by definition.
+  mkNatIso ((π₁ T T).associator F F').symm ((π₂ T T).associator F F').symm (by
+    ext
+    dsimp [tripleMap]
+    dsimp only [π₁, π₂, Functor.whiskerRight, Functor.associator]
+    simp)
 
 @[simp]
 lemma tripleMapComp_hom_app_fst (x : T ⊡ T) :
@@ -1050,16 +1054,16 @@ variable {F G e} {F' : C ⥤ C'} {G' : D ⥤ D'} {e' : T ⋙ G' ≅ F' ⋙ T'} (
 and `ψ : G ≅ G'` which carry `e : T ⋙ G ≅ F ⋙ T'` to `e' : T ⋙ G' ≅ F' ⋙ T'` give an isomorphism
 whose component at `(P, α, Q)` is `(φ_P, φ_Q)`. -/
 def tripleMapCongr : tripleMap F G e ≅ tripleMap F' G' e' :=
-  NatIso.ofComponents (fun x ↦ mkIso (φ.app x.fst) (φ.app x.snd) (by
+  -- The projections of `tripleMap F G e` are `π₁ T T ⋙ F` and `π₂ T T ⋙ F` by definition.
+  mkNatIso (Functor.isoWhiskerLeft (π₁ T T) φ) (Functor.isoWhiskerLeft (π₂ T T) φ) (by
+    ext x
     have hP : T'.map (φ.hom.app x.fst) ≫ e'.inv.app x.fst =
         e.inv.app x.fst ≫ ψ.hom.app (T.obj x.fst) := by
       rw [← cancel_epi (e.hom.app x.fst), reassoc_of% h x.fst]
       simp
-    dsimp only [tripleMap]
-    simp only [Iso.trans_hom, Iso.symm_hom, Iso.app_hom, Iso.app_inv, Functor.mapIso_hom,
-      Category.assoc, reassoc_of% hP, h x.snd, ψ.hom.naturality_assoc]))
-    fun _ ↦ CategoricalPullback.hom_ext (by dsimp only [tripleMap, mkIso]; simp)
-      (by dsimp only [tripleMap, mkIso]; simp)
+    dsimp [tripleMap]
+    dsimp only [π₁, π₂, Functor.whiskerRight, Functor.whiskerLeft]
+    simp [reassoc_of% hP, h x.snd])
 
 @[simp]
 lemma tripleMapCongr_hom_app_fst (x : T ⊡ T) :
