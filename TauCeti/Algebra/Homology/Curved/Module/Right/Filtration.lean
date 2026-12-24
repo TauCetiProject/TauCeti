@@ -56,16 +56,11 @@ variable {X : ℕ → CurvedDGRightModuleCat.{u, u, u} h}
     ForgetEnrichment.of (CochainComplex (ModuleCat R) ℤ) M}
 
 /-- The transition `M / X_{k+1} ⟶ M / X_k` between the cokernels of the maps `j`. -/
-private noncomputable def cokernelTransition (hsj : ∀ k, s k ≫ j k = j (k + 1)) (k : ℕ) :
+private noncomputable abbrev cokernelTransition (hsj : ∀ k, s k ≫ j k = j (k + 1)) (k : ℕ) :
     ForgetEnrichment.of (CochainComplex (ModuleCat R) ℤ) (cokernelObj (j (k + 1))) ⟶
       ForgetEnrichment.of (CochainComplex (ModuleCat R) ℤ) (cokernelObj (j k)) :=
   cokernelDesc (j (k + 1)) (cokernelπ (j k)) (by
     rw [← hsj, Category.assoc, comp_cokernelπ, Limits.comp_zero])
-
-private theorem cokernelTransition_apply (hsj : ∀ k, s k ≫ j k = j (k + 1)) (k : ℕ) (x : M) :
-    closedHom (cokernelTransition hsj k) (closedHom (cokernelπ (j (k + 1))) x) =
-      closedHom (cokernelπ (j k)) x := by
-  rw [← LinearMap.comp_apply, ← closedHom_comp, cokernelTransition, cokernelπ_cokernelDesc]
 
 /-- A compatible family of homogeneous elements of the cokernels lifts to `M`: beyond a stage at
 which `X` maps to zero in the given degree, the lifts are unique. -/
@@ -80,7 +75,7 @@ private theorem exists_forall_cokernelπ_eq (hsj : ∀ k, s k ≫ j k = j (k + 1
   have hle (k l : ℕ) (hl : l ≤ k) : closedHom (cokernelπ (j l)) (x k) = y l := by
     induction hl using Nat.decreasingInduction with
     | self => exact hxy k
-    | of_succ l _ ih => rw [← cokernelTransition_apply hsj, ih, hyt]
+    | of_succ l _ ih => rw [← hyt l, ← ih, closedHom_cokernelDesc_cokernelπ_apply]
   refine ⟨x n, fun k ↦ ?_⟩
   rcases le_total k n with hk | hk
   · exact hle n k hk
@@ -105,31 +100,16 @@ theorem prop_of_cofiltration [Q.IsClosedUnderLimitsOfShape (Discrete (ULift.{u} 
     (fun k ↦ cokernelπ_cokernelDesc _ _ _) (fun k y ↦ ?_) (fun x hx ↦ ?_)
     (fun p y hy hyt ↦ exists_forall_cokernelπ_eq hsj (hj p) y hy hyt) hX
   · obtain ⟨x, rfl⟩ := closedHom_cokernelπ_surjective (j k) y
-    exact ⟨_, cokernelTransition_apply hsj k x⟩
+    exact ⟨_, closedHom_cokernelDesc_cokernelπ_apply _ _ _ x⟩
   · -- The components of `x` also map to zero in all cokernels, hence vanish.
     rw [← sum_support_decompose M.grading x]
     refine Finset.sum_eq_zero fun p _ ↦ ?_
     obtain ⟨k, hk⟩ := hj p
     refine hk _ (SetLike.coe_mem _) ((closedHom_cokernelπ_eq_zero_iff (j k) _).1 ?_)
-    have := (isHomogeneous_closedHom (cokernelπ (j k))).map_decompose p x
-    rw [LinearMap.restrictScalars_apply, LinearMap.restrictScalars_apply, hx k, decompose_zero,
-      DirectSum.zero_apply, ZeroMemClass.coe_zero] at this
-    exact this
+    rw [closedHom_decompose, hx k]
+    simp
 
 end Cofiltration
-
-/-- For an injective closed map `f`, an isomorphism-closed triangulated subcategory containing the
-totalizations of short exact sequences contains the cone of `f` exactly when it contains its
-cokernel. -/
-theorem prop_cone_iff_prop_cokernelObj {N : CurvedDGRightModuleCat.{u, u, u} h}
-    (hQ : totalizations R h ≤ Q)
-    {f : ForgetEnrichment.of (CochainComplex (ModuleCat R) ℤ) M ⟶
-      ForgetEnrichment.of (CochainComplex (ModuleCat R) ℤ) N}
-    (hf : Function.Injective (closedHom f)) :
-    Q (DGHomotopyCategory.of R (cone f)) ↔ Q (DGHomotopyCategory.of R (cokernelObj f)) :=
-  have : Mono f := ⟨fun a b hab ↦ closedHom_ext fun x ↦ hf <| by
-    rw [← LinearMap.comp_apply, ← closedHom_comp, hab, closedHom_comp, LinearMap.comp_apply]⟩
-  prop_cone_iff_of_shortExact Q hQ (shortExact_cokernelπ f)
 
 section Filtration
 

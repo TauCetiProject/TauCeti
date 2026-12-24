@@ -287,12 +287,12 @@ private theorem milnor_shortExact (hqt : ∀ k, q (k + 1) ≫ t k = q k)
     simp only [milnorLift, milnorDiff, Category.assoc, closedProductLift_π, Preadditive.comp_sub,
       closedProductLift_π_assoc, hqt, sub_self, Limits.zero_comp]
   refine ⟨hz, shortExact_iff.2 ⟨(injective_iff_map_eq_zero _).2 fun x hx ↦ hinj x fun k ↦ ?_,
-    milnorDiff_surjective ht, fun x ↦ ⟨fun hx ↦ ?_, ?_⟩⟩⟩
+    milnorDiff_surjective ht,
+    fun (x : milnorObj X) ↦ ⟨fun (hx : closedHom (milnorDiff t) x = 0) ↦ ?_, ?_⟩⟩⟩
   · exact (milnorEval_milnorLift q x k).symm.trans ((congrArg (milnorEval k) hx).trans
       (milnorEval_zero k))
   · -- The kernel is homogeneous, so it suffices to lift its homogeneous elements.
     classical
-    change milnorObj X at x
     rw [← sum_support_decompose (milnorObj X).grading x]
     refine Submodule.sum_mem (LinearMap.range (closedHom (milnorLift q))) fun p _ ↦ ?_
     obtain ⟨y, hy⟩ : ∃ y : milnorObj X, (decompose (milnorObj X).grading x p : milnorObj X) = y :=
@@ -300,10 +300,8 @@ private theorem milnor_shortExact (hqt : ∀ k, q (k + 1) ≫ t k = q k)
     have hyp : y ∈ (milnorObj X).grading p := hy ▸ SetLike.coe_mem _
     rw [hy]
     have hy0 : closedHom (milnorDiff t) y = 0 := by
-      have := (isHomogeneous_closedHom (milnorDiff t)).map_decompose p x
-      rw [hy, LinearMap.restrictScalars_apply, LinearMap.restrictScalars_apply] at this
-      exact this.trans (by rw [show closedHom (milnorDiff t) x = 0 from hx, decompose_zero,
-        DirectSum.zero_apply, ZeroMemClass.coe_zero])
+      rw [← hy, closedHom_decompose, hx]
+      simp
     obtain ⟨z, hz⟩ := hlift p (fun k ↦ milnorEval k y) (milnorEval_mem hyp) fun k ↦ by
       have := milnorEval_milnorDiff t y k
       rw [hy0, milnorEval_zero] at this

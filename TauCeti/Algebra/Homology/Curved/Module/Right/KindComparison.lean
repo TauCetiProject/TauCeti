@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Homology.Curved.Module.Right.GlobalDimension
 
 import Mathlib.RingTheory.SimpleModule.WedderburnArtin
 import TauCeti.Algebra.Homology.DG.Module.Right.Truncation
+import TauCeti.Algebra.Module.GradedModule.Truncation
 
 /-!
 # Acyclic modules of the first and second kind at curvature zero
@@ -217,105 +218,95 @@ theorem acyclic_ofSubmodule {U : Submodule Aᵐᵒᵖ M} (hU : U.IsHomogeneous M
 is stable under `A⁰`. -/
 private theorem exists_complement_cycles (h𝒜 : 𝒜 1 = ⊥) [IsSemisimpleRing (𝒜 0)]
     (M : CurvedDGRightModuleCat.{u, u, u} h) (k : ℤ) :
-    ∃ C : AddSubgroup M, (∀ a ∈ 𝒜 0, ∀ x ∈ C, op a • x ∈ C) ∧ (∀ x ∈ C, x ∈ M.grading k) ∧
+    ∃ C : Submodule R M, (∀ a ∈ 𝒜 0, ∀ x ∈ C, op a • x ∈ C) ∧ C ≤ M.grading k ∧
       (∀ x ∈ C, M.differential x = 0 → x = 0) ∧
         ∀ x ∈ M.grading k, ∃ c ∈ C, M.differential c = M.differential x := by
   -- Regard `M` as a module over `A⁰` by restriction.
   let φ : (𝒜 0)ᵐᵒᵖ →+* Aᵐᵒᵖ := (SetLike.GradeZero.subring 𝒜).subtype.op
   let : Module (𝒜 0)ᵐᵒᵖ M := Module.compHom M φ
   have hsmul (a : (𝒜 0)ᵐᵒᵖ) (x : M) : a • x = op (a.unop : A) • x := rfl
+  have : IsScalarTower R (𝒜 0)ᵐᵒᵖ M := ⟨fun r a x ↦ by
+    rw [hsmul, hsmul, unop_smul, Submodule.coe_smul, op_smul, smul_assoc]⟩
   let N : Submodule (𝒜 0)ᵐᵒᵖ M :=
     { (M.grading k).toAddSubmonoid with
-      smul_mem' := fun a x hx ↦ by
-        have := op_smul_mem_of_mem_graded a.unop.property (show x ∈ M.grading k from hx)
-        rwa [add_zero] at this }
+      smul_mem' := fun a _ hx ↦ op_smul_mem_of_mem_zero a.unop.property hx }
   let Z : Submodule (𝒜 0)ᵐᵒᵖ M :=
     { (LinearMap.ker M.differential).toAddSubmonoid with
-      smul_mem' := fun a x hx ↦ by
+      smul_mem' := fun a x hx ↦ LinearMap.mem_ker.2 <| by
         have ha : d (a.unop : A) = 0 := by simpa [h𝒜] using h.map_mem a.unop.property
-        have hd := M.isCurvedDGRightModule.leibniz_of_map_eq_zero x ha
-        rw [show M.differential x = 0 from hx, smul_zero, ← hsmul] at hd
-        exact hd }
+        rw [hsmul, M.isCurvedDGRightModule.leibniz_of_map_eq_zero x ha, LinearMap.mem_ker.1 hx,
+          smul_zero] }
+  -- By construction, `N` has the elements of `Mᵏ` and `Z` those of the kernel of the differential.
+  have mem_N {x : M} : x ∈ N ↔ x ∈ M.grading k := Iff.rfl
+  have mem_Z {x : M} : x ∈ Z ↔ M.differential x = 0 := LinearMap.mem_ker
   obtain ⟨C, hC⟩ := exists_isCompl (N ⊓ Z)
-  refine ⟨(N ⊓ C).toAddSubgroup, fun a ha x hx ↦ (N ⊓ C).smul_mem (op ⟨a, ha⟩) hx,
-    fun x hx ↦ hx.1, fun x hx hdx ↦ ?_, fun x hx ↦ ?_⟩
-  · exact (Submodule.mem_bot (𝒜 0)ᵐᵒᵖ).1 (hC.disjoint.le_bot ⟨⟨hx.1, hdx⟩, hx.2⟩)
-  · obtain ⟨z, hz, c, hc, hzc⟩ := Submodule.mem_sup.1
+  refine ⟨(N ⊓ C).restrictScalars R, fun a ha x hx ↦ ?_, fun x hx ↦ ?_, fun x hx hdx ↦ ?_,
+    fun x hx ↦ ?_⟩
+  · exact (N ⊓ C).smul_mem (op ⟨a, ha⟩) hx
+  · exact mem_N.1 (Submodule.mem_inf.1 hx).1
+  · obtain ⟨hxN, hxC⟩ := Submodule.mem_inf.1 hx
+    exact Submodule.disjoint_def.1 hC.disjoint x (Submodule.mem_inf.2 ⟨hxN, mem_Z.2 hdx⟩) hxC
+  · obtain ⟨z, hz, c, hc, rfl⟩ := Submodule.mem_sup.1
       (hC.sup_eq_top ▸ Submodule.mem_top : x ∈ N ⊓ Z ⊔ C)
-    refine ⟨c, ⟨?_, hc⟩, ?_⟩
-    · rw [eq_sub_iff_add_eq'.2 hzc]
-      exact N.sub_mem hx hz.1
-    · rw [← hzc, map_add, show M.differential z = 0 from hz.2, zero_add]
+    obtain ⟨hzN, hzZ⟩ := Submodule.mem_inf.1 hz
+    refine ⟨c, Submodule.mem_inf.2 ⟨(N.add_mem_iff_right hzN).1 (mem_N.2 hx), hc⟩, ?_⟩
+    rw [map_add, mem_Z.1 hzZ, zero_add]
 
 section LowerTruncation
 
-variable {k : ℤ} {C : AddSubgroup M}
+variable {k : ℤ} {C : Submodule R M}
 
-variable (M k C) in
-/-- The elements of `M` whose components below degree `k` vanish and whose component of degree `k`
-lies in `C`. -/
-private def lowerCarrier : AddSubmonoid M where
-  carrier := {x | (∀ p, p < k → (decompose M.grading x p : M) = 0) ∧
-    (decompose M.grading x k : M) ∈ C}
-  add_mem' {x y} hx hy := ⟨fun p hp ↦ by simp [decompose_add, hx.1 p hp, hy.1 p hp], by
-    simpa [decompose_add] using add_mem hx.2 hy.2⟩
-  zero_mem' := ⟨fun _ _ ↦ by simp, by simp⟩
+/-- Over a nonnegatively graded algebra, the elements of `M` whose components below degree `k`
+vanish and whose component of degree `k` lies in `C` form a right submodule, as soon as `C` is
+stable under the degree zero part. -/
+private def lowerTruncation (h𝒜 : ∀ p, p < 0 → 𝒜 p = ⊥)
+    (hC : ∀ a ∈ 𝒜 0, ∀ x ∈ C, op a • x ∈ C) : Submodule Aᵐᵒᵖ M :=
+  (DirectSum.isHomogeneous_truncation M.grading (Set.Ici k) k C).toRightSubmodule 𝒜
+    fun e a ha p x hx hxC ↦ by
+      rw [DirectSum.mem_truncation_iff_of_mem hx, Set.mem_Ici, not_le] at hxC
+      rw [DirectSum.mem_truncation_iff_of_mem (op_smul_mem_of_mem_graded ha hx), Set.mem_Ici,
+        not_le]
+      rcases lt_trichotomy e 0 with he | rfl | he
+      · obtain rfl : a = 0 := by simpa [h𝒜 e he] using ha
+        simp
+      · rw [add_zero]
+        exact ⟨fun hp ↦ by rw [hxC.1 hp, smul_zero], fun hp ↦ hC a ha x (hxC.2 hp)⟩
+      · have hx0 (hp : p + e ≤ k) : op a • x = 0 := by rw [hxC.1 (by omega), smul_zero]
+        exact ⟨fun hp ↦ hx0 hp.le, fun hp ↦ by rw [hx0 hp.le]; exact zero_mem C⟩
 
-/-- A homogeneous element of degree `p` lies in `lowerCarrier M k C` exactly when it vanishes if
+variable {h𝒜 : ∀ p, p < 0 → 𝒜 p = ⊥} {hC : ∀ a ∈ 𝒜 0, ∀ x ∈ C, op a • x ∈ C}
+
+/-- A homogeneous element of degree `p` lies in the lower truncation exactly when it vanishes if
 `p < k` and lies in `C` if `p = k`. -/
-private theorem mem_lowerCarrier_iff {p : ℤ} {x : M} (hx : x ∈ M.grading p) :
-    x ∈ lowerCarrier M k C ↔ (p < k → x = 0) ∧ (p = k → x ∈ C) := by
-  refine ⟨fun hxC ↦ ⟨fun hp ↦ ?_, ?_⟩, fun hxC ↦ ⟨fun q hq ↦ ?_, ?_⟩⟩
-  · simpa [decompose_of_mem_same M.grading hx] using hxC.1 p hp
-  · rintro rfl
-    simpa [decompose_of_mem_same M.grading hx] using hxC.2
-  · rcases eq_or_ne p q with rfl | hpq
-    · simp [hxC.1 hq]
-    · exact decompose_of_mem_ne M.grading hx hpq
-  · rcases eq_or_ne p k with rfl | hpk
-    · simpa [decompose_of_mem_same M.grading hx] using hxC.2 rfl
-    · simp [decompose_of_mem_ne M.grading hx hpk]
+private theorem mem_lowerTruncation_iff_of_mem {p : ℤ} {x : M} (hx : x ∈ M.grading p) :
+    x ∈ lowerTruncation (k := k) h𝒜 hC ↔ (p < k → x = 0) ∧ (p = k → x ∈ C) := by
+  rw [lowerTruncation, Submodule.IsHomogeneous.mem_toRightSubmodule,
+    DirectSum.mem_truncation_iff_of_mem hx, Set.mem_Ici, not_le]
 
-/-- The homogeneous components of an element of `lowerCarrier M k C` lie in it. -/
-private theorem decompose_mem_lowerCarrier {x : M} (hx : x ∈ lowerCarrier M k C) (p : ℤ) :
-    (decompose M.grading x p : M) ∈ lowerCarrier M k C :=
-  (mem_lowerCarrier_iff (SetLike.coe_mem _)).2 ⟨hx.1 p, fun hp ↦ hp ▸ hx.2⟩
+/-- The lower truncation is homogeneous. -/
+private theorem isHomogeneous_lowerTruncation :
+    (lowerTruncation (k := k) h𝒜 hC).IsHomogeneous M.grading := by
+  rw [lowerTruncation]
+  exact Submodule.IsHomogeneous.isHomogeneous_toRightSubmodule _ _ _
 
-/-- `lowerCarrier M k C` is stable under the differential, which raises degrees. -/
-private theorem differential_mem_lowerCarrier {x : M} (hx : x ∈ lowerCarrier M k C) :
-    M.differential x ∈ lowerCarrier M k C := by
+/-- The lower truncations grow when the truncation degree decreases. -/
+private theorem lowerTruncation_le_lowerTruncation {l : ℤ} {D : Submodule R M}
+    {hD : ∀ a ∈ 𝒜 0, ∀ x ∈ D, op a • x ∈ D} (hlk : l < k) :
+    lowerTruncation (k := k) h𝒜 hC ≤ lowerTruncation (k := l) h𝒜 hD := by
+  rw [lowerTruncation, lowerTruncation,
+    Submodule.IsHomogeneous.toRightSubmodule_le_toRightSubmodule]
+  exact DirectSum.truncation_le_truncation (Set.Ici_subset_Ici.2 hlk.le) (by simpa using hlk)
+
+/-- The lower truncation is stable under the differential, which raises degrees. -/
+private theorem differential_mem_lowerTruncation {x : M}
+    (hx : x ∈ lowerTruncation (k := k) h𝒜 hC) :
+    M.differential x ∈ lowerTruncation (k := k) h𝒜 hC := by
+  simp only [lowerTruncation, Submodule.IsHomogeneous.mem_toRightSubmodule,
+    DirectSum.mem_truncation, Set.mem_Ici, not_le] at hx ⊢
   have hzero (p : ℤ) (hp : p ≤ k) : (decompose M.grading (M.differential x) p : M) = 0 := by
     have := M.isCurvedDGRightModule.map_decompose (p - 1) x
     rwa [hx.1 _ (by omega), map_zero, sub_add_cancel, eq_comm] at this
   exact ⟨fun p hp ↦ hzero p hp.le, by rw [hzero k le_rfl]; exact zero_mem C⟩
-
-/-- Over a nonnegatively graded algebra, `lowerCarrier M k C` is a right submodule as soon as `C`
-is stable under the degree zero part. -/
-private def lowerTruncation (h𝒜 : ∀ p, p < 0 → 𝒜 p = ⊥)
-    (hC : ∀ a ∈ 𝒜 0, ∀ x ∈ C, op a • x ∈ C) : Submodule Aᵐᵒᵖ M :=
-  { lowerCarrier M k C with
-    smul_mem' := fun a x hx ↦ by
-      classical
-      -- State the goal for the additive submonoid, whose membership lemmas are used below.
-      change a • x ∈ lowerCarrier M k C
-      rw [← sum_support_decompose M.grading x, Finset.smul_sum]
-      refine sum_mem fun i _ ↦ ?_
-      have hi := (mem_lowerCarrier_iff (SetLike.coe_mem _)).1 (decompose_mem_lowerCarrier hx i)
-      obtain ⟨a, rfl⟩ := op_surjective a
-      induction a using Decomposition.inductionOn 𝒜 with
-      | zero => simp
-      | add a b ha hb => rw [MulOpposite.op_add, add_smul]; exact add_mem ha hb
-      | @homogeneous j a =>
-        rcases lt_trichotomy j 0 with hj | rfl | hj
-        · have ha : (a : A) = 0 := by simpa [h𝒜 j hj] using a.property
-          rw [ha, MulOpposite.op_zero, zero_smul]
-          exact zero_mem _
-        · rw [mem_lowerCarrier_iff (op_smul_mem_of_mem_graded a.property (SetLike.coe_mem _)),
-            add_zero]
-          exact ⟨fun hk ↦ by rw [hi.1 hk, smul_zero], fun hk ↦ hC _ a.property _ (hi.2 hk)⟩
-        · rw [mem_lowerCarrier_iff (op_smul_mem_of_mem_graded a.property (SetLike.coe_mem _))]
-          exact ⟨fun hk ↦ by rw [hi.1 (by omega), smul_zero], fun hk ↦ by
-            rw [hi.1 (by omega), smul_zero]; exact zero_mem C⟩ }
 
 end LowerTruncation
 
@@ -391,16 +382,14 @@ theorem acyclic_le_of_isSemisimpleRing (h𝒜 : ∀ p, p < 0 → 𝒜 p = ⊥) (
   -- The submodules `C k ⊕ ⨁_{i > k} Mⁱ`, which increase with `n = -k`.
   let F (n : ℤ) : Submodule Aᵐᵒᵖ M := lowerTruncation (k := -n) h𝒜 (hC (-n))
   have hmem {n p : ℤ} {x : M} (hx : x ∈ M.grading p) :
-      x ∈ F n ↔ (p < -n → x = 0) ∧ (p = -n → x ∈ C (-n)) := mem_lowerCarrier_iff hx
-  have hF (n : ℤ) : (F n).IsHomogeneous M.grading := fun p _ hx ↦ decompose_mem_lowerCarrier hx p
+      x ∈ F n ↔ (p < -n → x = 0) ∧ (p = -n → x ∈ C (-n)) := mem_lowerTruncation_iff_of_mem hx
+  have hF (n : ℤ) : (F n).IsHomogeneous M.grading := isHomogeneous_lowerTruncation
   have hd (n : ℤ) : ∀ x ∈ F n, M.differential x ∈ F n := fun x hx ↦
-    differential_mem_lowerCarrier hx
-  have hmono : Monotone F := fun a b hab x hx ↦ by
+    differential_mem_lowerTruncation hx
+  have hmono : Monotone F := fun a b hab ↦ by
     rcases hab.eq_or_lt with rfl | hab
-    · exact hx
-    · refine ⟨fun p hp ↦ hx.1 p (by omega), ?_⟩
-      rw [hx.1 (-b) (by omega)]
-      exact zero_mem _
+    · exact le_rfl
+    · exact lowerTruncation_le_lowerTruncation (neg_lt_neg hab)
   refine prop_of_acyclic_filtration Q hQ h𝒜₁ hF hd hmono
     (fun p ↦ ⟨-p - 1, fun x hx hxF ↦ ((hmem hx).1 hxF).1 (by omega)⟩)
     (fun p ↦ ⟨1 - p, fun x hx ↦ (hmem hx).2 ⟨by omega, by omega⟩⟩)
@@ -414,7 +403,7 @@ theorem acyclic_le_of_isSemisimpleRing (h𝒜 : ∀ p, p < 0 → 𝒜 p = ⊥) (
       · -- In degree `-n` replace `y` by its component in the complement of the cycles.
         rw [hpn] at hy
         obtain ⟨c, hc, hcy⟩ := hCd _ y hy
-        exact ⟨c, (hmem (hCk _ c hc)).2 ⟨by omega, fun _ ↦ hc⟩, hcy⟩
+        exact ⟨c, (hmem (hCk _ hc)).2 ⟨by omega, fun _ ↦ hc⟩, hcy⟩
       · exact ⟨y, (hmem hy).2 ⟨by omega, by omega⟩, rfl⟩
   · exact (hmem hx).2 ⟨fun hi ↦ ((hmem hx).1 hxF).1 (by omega), fun hi ↦ absurd hi (by omega)⟩
 
