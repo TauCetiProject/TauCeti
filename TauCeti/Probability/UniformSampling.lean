@@ -96,6 +96,12 @@ theorem uniformOn_toReal {Ω : Type*} [MeasurableSpace Ω] [MeasurableSingletonC
       div_eq_inv_mul]
   · simp [uniformOn_eq_zero.2 (.inl hS), hS.ncard]
 
+/-- The uniform measure on a finite type gives each point mass `1 / n`, `n` the number of points. -/
+theorem uniformOn_univ_real_singleton {Ω : Type*} [MeasurableSpace Ω] [MeasurableSingletonClass Ω]
+    [Fintype Ω] (x : Ω) : (uniformOn (Set.univ : Set Ω)).real {x} = (Fintype.card Ω : ℝ)⁻¹ := by
+  rw [measureReal_def, uniformOn_univ, Measure.count_singleton, ENNReal.toReal_div,
+    ENNReal.toReal_one, ENNReal.toReal_natCast, one_div]
+
 /-- The uniform measure on a set gives its complement zero mass. -/
 @[simp]
 theorem uniformOn_compl_self {Ω : Type*} [MeasurableSpace Ω] [MeasurableSingletonClass Ω]
