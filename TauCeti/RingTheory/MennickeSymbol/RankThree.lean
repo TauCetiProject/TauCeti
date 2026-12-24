@@ -22,9 +22,10 @@ standard form `L(a, y) e₂₀(t) R(b, p)` to `κ a * κ b`; write `f` for this 
 
 The point is that conjugation by the signed transposition `w = e₁₂(1) e₂₁(-1) e₁₂(1)` of the last
 two coordinates preserves `f`. This is the last interchange in rank two,
-`Ideal.transvectionWeylElement_mem_conjStabilizer_fin_three`, which holds for any homomorphism on
-`GL₂(A, I)` satisfying the extension conditions of Bass, Milnor and Serre, and Kubota's homomorphism
-satisfies them.
+`Ideal.transvectionWeylElement_mem_conjStabilizer_fin_three`. It holds over any ring whose nonzero
+primes are maximal, for the homomorphisms on `GL₂(A, I)` that respect the oriented relations and
+are invariant under conjugation by elementary matrices and by `diag(1, -1)`. Kubota's homomorphism
+is one of them.
 
 Restricting the extension to `SL₃(A, I)` recovers `s` as its first-row symbol. So over a Dedekind
 domain the Mennicke symbols are exactly the first-row symbols of the homomorphisms on `SL₃(A, I)`
@@ -98,7 +99,6 @@ theorem transvectionWeylElement_mem_conjStabilizer_kubotaGL :
       conjStabilizer (I.standardFormValue hs.kubotaGL) :=
   transvectionWeylElement_mem_conjStabilizer_fin_three hs.kubotaGL_eq_of_mem
     hs.kubotaGL_conj_elementary (hs.kubotaGL_conj_diagonal _)
-    fun _ ↦ nonempty_standardForm_fin_three
 
 /-- **The elementary subgroup preserves the values**: conjugation by every elementary matrix of
 `GL (Fin 3) A` preserves the values of the value function of Kubota's homomorphism. -/
@@ -107,7 +107,6 @@ theorem elementarySubgroup_le_conjStabilizer_kubotaGL :
   elementarySubgroup_le_conjStabilizer_fin_three hs.kubotaGL_eq_of_mem
     hs.kubotaGL_conj_elementary (hs.kubotaGL_conj_diagonal _)
     (fun x hx ↦ by rw [kubotaGL_unop_transposeMulEquivKerMap, hx, inv_one])
-    fun _ ↦ nonempty_standardForm_fin_three
 
 /-! ### The extension to rank three -/
 

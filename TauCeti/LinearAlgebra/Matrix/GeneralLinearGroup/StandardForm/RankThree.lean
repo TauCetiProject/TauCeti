@@ -20,9 +20,9 @@ ideal of `A` and `κ : GL₂(A, I) → C` a homomorphism satisfying the hypothes
 `Ideal.StandardForm.value_eq_value`. Write `f = Ideal.standardFormValue I κ` for the value function
 on `GL₃(A)`, which sends a matrix with a standard form `L(a, y) e₂₀(t) R(b, p)` to `κ a * κ b`, and
 `w` for the signed transposition `e₁₂(1) e₂₁(-1) e₁₂(1)` of the last two coordinates. This file
-proves that conjugation by `w` preserves `f`, if every matrix of `GL₃(A, I)` has a standard form and
-`κ` is invariant under conjugation by `diag(1, -1)`. The last condition is necessary, since `w²` is
-the diagonal matrix `diag(1, -1, -1)`.
+proves that conjugation by `w` preserves `f`, if `κ` is invariant under conjugation by
+`diag(1, -1)`. This condition is necessary, since `w²` is the diagonal matrix `diag(1, -1, -1)`.
+Every matrix of `GL₃(A, I)` has a standard form, since `A` has stable range at most two.
 
 The general theorem `TauCeti.HasStableRangeLE.transvectionWeylElement_mem_conjStabilizer` proves
 this for matrices of size `n + 2` over a ring of stable range at most `n` for which every vector of
@@ -43,8 +43,8 @@ Since `f` multiplies by `κ b` when a matrix is multiplied on the right by `R(b,
 
 ## Main results
 
-* `Ideal.nonempty_standardForm_fin_three`: over a noetherian ring of Krull dimension at most one,
-  every matrix of `GL₃(A, I)` has a standard form.
+* `Ideal.nonempty_standardForm_fin_three`: over a ring whose nonzero primes are maximal, every
+  matrix of `GL₃(A, I)` has a standard form.
 * `Ideal.transvectionWeylElement_mem_conjStabilizer_fin_three`: conjugation by the signed
   transposition of the last two coordinates preserves the value function.
 * `Ideal.elementarySubgroup_le_conjStabilizer_fin_three`: so does conjugation by every elementary
@@ -64,15 +64,14 @@ namespace Ideal
 
 variable {A : Type*} [CommRing A] {I : Ideal A}
 
-/-- **Existence of standard forms in rank three, in dimension one**: over a commutative noetherian
-ring of Krull dimension at most one, such as a Dedekind domain, every matrix of `GL₃(A, I)` has a
-standard form at level `I`, since the ring has stable range at most two. -/
-theorem nonempty_standardForm_fin_three [IsNoetherianRing A] [Ring.KrullDimLE 1 A]
+/-- **Existence of standard forms in rank three, in dimension one**: over a commutative ring whose
+nonzero primes are maximal, such as a Dedekind domain, every matrix of `GL₃(A, I)` has a standard
+form at level `I`, since the ring has stable range at most two. -/
+theorem nonempty_standardForm_fin_three [Ring.DimensionLEOne A]
     {g : GL (Fin 3) A}
     (hg : g ∈ (GeneralLinearGroup.map (n := Fin 3) (Ideal.Quotient.mk I)).ker) :
     Nonempty (I.StandardForm g) :=
-  (hasStableRangeLE_of_ringKrullDim_le A 1
-    (Ring.krullDimLE_iff.mp inferInstance)).nonempty_standardForm_fin_three hg
+  (hasStableRangeLE_two_of_dimensionLEOne A).nonempty_standardForm_fin_three hg
 
 /-- The matrix identity behind the interchange: for `a = [[x, b], [c, d]]` of determinant `1`, the
 conjugate of `L(a, 0) e₂₀(t)` by the signed transposition of the last two coordinates is
@@ -269,7 +268,7 @@ private theorem standardFormValue_conj_of_apply_one_zero {g : GL (Fin 3) A}
     ((MonoidHom.normal_ker _).conj_mem _ hL _) (fun i ↦ ?_) ?_
   · rw [hw, coe_transvectionWeylElement_mul_mul_inv_apply]
     fin_cases i <;> simp [coe_leftCornerGL_fin_two, ha, hγ₀, hγ₁, h1, Equiv.swap_apply_def]
-  · -- `w²` is `diag(1, -1, -1)`, which conjugates `L(a, 0)` to `L(δ a δ⁻¹, 0)` for `δ = diag(1, -1)`
+  · -- `w² = diag(1, -1, -1)` conjugates `L(a, 0)` to `L(δ a δ⁻¹, 0)` for `δ = diag(1, -1)`
     have hδ := (MonoidHom.normal_ker _).conj_mem _ a.property
       (GeneralLinearGroup.diagonal (Pi.mulSingle (1 : Fin 2) (-1 : Aˣ)))
     have hww : (w * w) * leftCornerGL (a : GL (Fin 2) A) 0 * (w * w)⁻¹ =
@@ -321,14 +320,16 @@ private theorem standardFormValue_transvectionUnit_mul {g : GL (Fin 3) A}
   · rw [hE, standardFormValue_leftCornerGL_mul _ hrel hconj 1
       (fun i ↦ by fin_cases i <;> simp [hr]) (hex _ hg), map_one, one_mul]
 
-include hrel hconj hneg hex in
+include hrel hconj hneg in
 /-- **The last interchange in rank two** (Bass–Milnor–Serre, §10): over a ring whose nonzero primes
-are maximal, if every matrix of `GL₃(A, I)` has a standard form and `κ` is invariant under
-conjugation by `diag(1, -1)`, conjugation by the signed transposition `e₁₂(1) e₂₁(-1) e₁₂(1)` of the
-last two coordinates preserves the values of the value function on `GL (Fin 3) A`. -/
+are maximal, if `κ` satisfies the hypotheses of `Ideal.StandardForm.value_eq_value` and is invariant
+under conjugation by `diag(1, -1)`, conjugation by the signed transposition
+`e₁₂(1) e₂₁(-1) e₁₂(1)` of the last two coordinates preserves the values of the value function on
+`GL (Fin 3) A`. -/
 theorem transvectionWeylElement_mem_conjStabilizer_fin_three [Ring.DimensionLEOne A] :
     transvectionWeylElement (A := A) (by decide : (1 : Fin 3) ≠ 2) ∈
       conjStabilizer (I.standardFormValue κ) := by
+  have hex (g) := nonempty_standardForm_fin_three (I := I) (g := g)
   refine mem_conjStabilizer_standardFormValue_iff.2 fun g hg ↦ ?_
   have h00 : g 0 0 - 1 ∈ I := by
     simpa using (GeneralLinearGroup.mem_ker_map_quotientMk_iff I).1 hg 0 0
@@ -354,9 +355,10 @@ theorem transvectionWeylElement_mem_conjStabilizer_fin_three [Ring.DimensionLEOn
 end Interchange
 
 /-- **The elementary subgroup preserves the values in rank three**: over a ring whose nonzero primes
-are maximal, if every matrix of `GL₃(A, I)` has a standard form and `κ` takes values in a group, is
-invariant under conjugation by `diag(1, -1)` and has a transpose-stable kernel, conjugation by every
-elementary matrix of `GL (Fin 3) A` preserves the values of the value function. -/
+are maximal, if `κ` takes values in a group, satisfies the hypotheses of
+`Ideal.StandardForm.value_eq_value`, is invariant under conjugation by `diag(1, -1)` and has a
+transpose-stable kernel, conjugation by every elementary matrix of `GL (Fin 3) A` preserves the
+values of the value function. -/
 theorem elementarySubgroup_le_conjStabilizer_fin_three [Ring.DimensionLEOne A]
     {C : Type*} [Group C]
     {κ : (GeneralLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk I)).ker →* C}
@@ -370,13 +372,11 @@ theorem elementarySubgroup_le_conjStabilizer_fin_three [Ring.DimensionLEOne A]
       (x' : GL (Fin 2) A) = GeneralLinearGroup.diagonal (Pi.mulSingle (1 : Fin 2) (-1 : Aˣ)) * x *
         (GeneralLinearGroup.diagonal (Pi.mulSingle (1 : Fin 2) (-1 : Aˣ)))⁻¹ → κ x' = κ x)
     (htr : ∀ x, κ x = 1 →
-      κ (GeneralLinearGroup.transposeMulEquivKerMap (Fin 2) (Ideal.Quotient.mk I) x).unop = 1)
-    (hex : ∀ g ∈ (GeneralLinearGroup.map (n := Fin 3) (Ideal.Quotient.mk I)).ker,
-      Nonempty (I.StandardForm g)) :
+      κ (GeneralLinearGroup.transposeMulEquivKerMap (Fin 2) (Ideal.Quotient.mk I) x).unop = 1) :
     elementarySubgroup (Fin 3) A ≤ conjStabilizer (I.standardFormValue κ) := by
   refine (transvectionWeylElement_mem_conjStabilizer_iff hrel hconj (fun x x' hx' ↦ ?_) htr
     (by decide) (by decide : (1 : Fin 3) ≠ Fin.last 2)).1
-      (transvectionWeylElement_mem_conjStabilizer_fin_three hrel hconj hneg hex)
+      (transvectionWeylElement_mem_conjStabilizer_fin_three hrel hconj hneg)
   -- The rotation permutation matrix is the product of a diagonal matrix and a signed Weyl word.
   set w : GL (Fin 2) A := transvectionWeylElement (by decide : (0 : Fin 2) ≠ 1) with hw
   have hP : permutationGL (finRotate 2) =

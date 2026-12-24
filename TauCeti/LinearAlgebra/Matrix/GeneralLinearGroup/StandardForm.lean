@@ -71,7 +71,8 @@ Choosing a standard form gives the value function `Ideal.standardFormValue`, def
   the left and right corner matrices on the right.
 * `Ideal.standardFormValue_comp`, `Ideal.standardFormValue_ofLE`, `Ideal.standardFormValue_map`:
   naturality under postcomposition and, under the hypotheses of
-  `Ideal.StandardForm.value_eq_value` at the target, under enlarging the ideal and under base change.
+  `Ideal.StandardForm.value_eq_value` at the target, under enlarging the ideal and under base
+  change.
 * `Ideal.standardFormValue_mem_mrange`, `Ideal.standardFormValue_mem_range`: the value function
   lands in the image of `κ`.
 * `Ideal.nonempty_standardForm_leftCornerGL_mul_iff`,
@@ -872,9 +873,10 @@ theorem standardFormValue_ofLE {J : Ideal A} (hIJ : I ≤ J)
     ← StandardForm.value_ofLE hIJ]
   exact StandardForm.value_eq_value κ hrel hconj _ _
 
-/-- **The value function is natural under base change**: if `κ` at the image under `f : B → A` of a
-matrix of `GL_n(B, J)` agrees with `κ'` at that matrix, then the value function of `κ` at the image
-of a matrix with a standard form is the value function of `κ'` at that matrix. -/
+/-- **The value function is natural under base change**: let `κ` satisfy the hypotheses of
+`Ideal.StandardForm.value_eq_value` at level `I`. If `κ` at the image under `f : B → A` of a matrix
+of `GL_n(B, J)` agrees with `κ'` at that matrix, then the value function of `κ` at the image of a
+matrix with a standard form is the value function of `κ'` at that matrix. -/
 theorem standardFormValue_map {B : Type*} [CommRing B] {J : Ideal B} (f : B →+* A)
     (h : J ≤ I.comap f)
     {κ : (GeneralLinearGroup.map (n := Fin n) (Ideal.Quotient.mk I)).ker →* C}
