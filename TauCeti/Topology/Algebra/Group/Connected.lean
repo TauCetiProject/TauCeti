@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.GroupTheory.Index
 public import Mathlib.Topology.Algebra.Group.Quotient
 public import Mathlib.Topology.Compactness.SigmaCompact
 public import Mathlib.Topology.Algebra.Group.Subgroup
@@ -28,7 +27,7 @@ a connected group with open range is onto it, and the quotient of `G` by it is t
 Thus a group whose quotient by its identity component is compact is an extension of a profinite
 group by a connected one, and a compact, locally connected group has finitely many components.
 A group with a totally disconnected open subgroup is totally disconnected.
-Eighteen of these results also have additive versions, for the identity component
+Seventeen of these results also have additive versions, for the identity component
 `AddSubgroup.connectedComponentOfZero` of an additive topological group:
 `Subgroup.coe_connectedComponentOfOne`, `Subgroup.mem_connectedComponentOfOne_iff`,
 `Subgroup.normal_connectedComponentOfOne`,
@@ -39,8 +38,7 @@ Eighteen of these results also have additive versions, for the identity componen
 `Subgroup.smul_connectedComponentOfOne`, `Subgroup.connectedComponentOfOne_eq_bot`,
 `Subgroup.connectedSpace_connectedComponentOfOne`, `Subgroup.compactSpace_connectedComponentOfOne`,
 `Subgroup.locallyCompactSpace_connectedComponentOfOne`,
-`Subgroup.finite_quotient_connectedComponentOfOne`,
-`Subgroup.finiteIndex_connectedComponentOfOne`, `Subgroup.map_connectedComponentOfOne_le` and
+`Subgroup.finite_quotient_connectedComponentOfOne`, `Subgroup.map_connectedComponentOfOne_le` and
 `MonoidHom.range_eq_connectedComponentOfOne`.
 Finally, the image of a path connected subgroup under a continuous homomorphism is path connected.
 
@@ -75,8 +73,6 @@ Finally, the image of a path connected subgroup under a continuous homomorphism 
   component.
 * `Subgroup.finite_quotient_connectedComponentOfOne`: a compact, locally connected group has
   finitely many connected components.
-* `Subgroup.finiteIndex_connectedComponentOfOne`: the identity component has finite index when the
-  group has finitely many connected components.
 * `Subgroup.locallyCompactSpace_connectedComponentOfOne`: the identity component of a locally
   compact group is locally compact.
 * `Subgroup.closure_eq_connectedComponentOfOne_of_mem_nhds_one_of_subset`: a neighbourhood of
@@ -622,19 +618,6 @@ instance _root_.QuotientGroup.totallyDisconnectedSpace_connectedComponentOfOne :
   induction y using QuotientGroup.induction_on with | H g => ?_
   rw [← QuotientGroup.mk_one, ← Set.mem_preimage, hpre] at hy
   exact (QuotientGroup.eq_one_iff g).mpr hy
-
-/-- The identity component of a topological group with finitely many connected components has
-finite index. -/
-@[to_additive /-- The identity component of an additive topological group with finitely many
-connected components has finite index. -/]
-instance _root_.Subgroup.finiteIndex_connectedComponentOfOne [Finite (ConnectedComponents G)] :
-    (Subgroup.connectedComponentOfOne G).FiniteIndex := by
-  have hc : Continuous (QuotientGroup.mk : G → G ⧸ Subgroup.connectedComponentOfOne G) :=
-    QuotientGroup.continuous_mk
-  have hs : Function.Surjective hc.connectedComponentsLift := fun q ↦
-    QuotientGroup.induction_on q fun g ↦ ⟨g, hc.connectedComponentsLift_apply_coe g⟩
-  have := Finite.of_surjective _ hs
-  exact Subgroup.finiteIndex_of_finite_quotient
 
 end IdentityComponent
 

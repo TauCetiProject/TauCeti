@@ -17,6 +17,7 @@ import TauCeti.MeasureTheory.Measure.Haar.ContinuousMulEquiv
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 import TauCeti.Topology.Algebra.Group.ContinuousAut.Basic
 import TauCeti.Topology.Algebra.Group.DiscreteSubgroup
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteComponents
 import TauCeti.Topology.Algebra.Group.Strict
 import TauCeti.Topology.Algebra.PointTopology.Separation
 
