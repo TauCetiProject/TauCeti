@@ -322,12 +322,14 @@ end Finite
 /-- **Finiteness of the rigid cylinders of the continuation homotopy.** Let `H₋`, `H₊` be smooth
 Hamiltonians with globally Lipschitz suspended vector fields and `J₋_t(y)`, `J₊_t(y)` smooth
 families of almost complex structures compatible with `ω`, all of period one in `t`, and let the
-one-periodic orbits of `H₋` and `H₊` in the compact set
-`B` be nondegenerate. Consider the solutions of the Floer equation of the continuation homotopies
-from `(J₋, H₋)` to `(J₊, H₊)` with values in `B` and energy at most `E` that run from the orbit `x₋`
-of `H₋` to the orbit `x₊` of `H₊`. If their linearized operators are injective on `W^{1,2}`, and no
-orbit in `B` has action in `(A(x₋), A(x₋) + E]` for `H₋` or in `[A(x₊) - E, A(x₊))` for `H₊`, then
-there are only finitely many of them. These are the cylinders counted by the continuation map. -/
+one-periodic orbits of `H₋` and `H₊` in the compact set `B` be nondegenerate. Consider the solutions
+of the Floer equation of the continuation homotopies from `(J₋, H₋)` to `(J₊, H₊)`, the homotopy of
+almost complex structures being taken relative to an `ω`-compatible base structure `J₀`, with values
+in `B` and energy at most `E` that run from the orbit `x₋` of `H₋` to the orbit `x₊` of `H₊`. If
+their linearized operators are injective on `W^{1,2}`, and no orbit in `B` has action in
+`(A(x₋), A(x₋) + E]` for `H₋` or in `[A(x₊) - E, A(x₊))` for `H₊`, then there are only finitely many
+of them. The continuation map counts such cylinders, once an a priori bound places all of them in
+`B` with energy at most `E`. -/
 theorem finite_setOf_mem_floerCylinderSet_continuationHomotopy_and_tendsto
     {J₀ : AlmostComplexStructure V} (h₀ : ω.Compatible J₀)
     (hJmc : ∀ t x, ω.Compatible (Jm t x)) (hJpc : ∀ t x, ω.Compatible (Jp t x))

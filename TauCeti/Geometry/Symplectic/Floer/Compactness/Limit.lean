@@ -276,18 +276,19 @@ theorem tendstoLocallyUniformlyOn_fderiv_of_floer (ω : SymplecticForm V)
     (fun n z hz ↦ (hfl' (u n) z).1 (hfl n z hz)) hbd hlim
   exact ⟨hv, hconv, fun z hz ↦ (hfl' v z).2 (heq z hz)⟩
 
-/-- **The defect decays where the loops converge to an orbit.** Let `u` be a smooth map with bounded
-derivative that solves the Floer equation of `(Jₑ_t, 0, H_t)` on the windows `|s - s₀| < 1`, for
-`s₀` eventually along a translation-invariant filter `l`. If its loops converge uniformly along `l`
-to a solution `x` of `x' = X_{H_t}(x)`, then the defect `∂t u - X_{H_t}(u)` tends to zero along `l`,
-uniformly in `t ∈ [0, 1]`: the derivatives of the translates of `u` converge to the derivative of
-the stationary cylinder `(s, t) ↦ x(t)`. -/
+/-- **The defect decays where the loops converge to an orbit.** Let `u` be a map that is smooth, has
+derivative bounded by `M` and solves the Floer equation of `(Jₑ_t, 0, H_t)` on the windows
+`|s - s₀| < 1`, for `s₀` eventually along a translation-invariant filter `l`. If its loops converge
+uniformly along `l` to a solution `x` of `x' = X_{H_t}(x)`, then the defect `∂t u - X_{H_t}(u)`
+tends to zero along `l`, uniformly in `t ∈ [0, 1]`: the derivatives of the translates of `u`
+converge to the derivative of the stationary cylinder `(s, t) ↦ x(t)`. -/
 theorem tendstoUniformlyOn_sliceDefect_of_tendstoUniformly {ω : SymplecticForm V}
     {u : ℝ × ℝ → V} {H : ℝ → V → ℝ} {Je : ℝ → V → AlmostComplexStructure V}
     (hH : ContDiff ℝ 2 (uncurry H))
     (hJe : ContDiff ℝ 1 fun p : ℝ × V ↦ (Je p.1 p.2).toLinearMap.toContinuousLinearMap)
-    (hu : ContDiff ℝ (⊤ : ℕ∞) u) {M : ℝ} (hM : ∀ z, ‖fderiv ℝ u z‖ ≤ M) {l : Filter ℝ}
-    [l.IsCountablyGenerated] (hl : ∀ a, Tendsto (· + a) l l)
+    {l : Filter ℝ} [l.IsCountablyGenerated] (hl : ∀ a, Tendsto (· + a) l l)
+    (hu : ∀ᶠ s₀ in l, ContDiffOn ℝ (⊤ : ℕ∞) u (Ioo (s₀ - 1) (s₀ + 1) ×ˢ univ)) {M : ℝ}
+    (hM : ∀ᶠ s₀ in l, ∀ z : ℝ × ℝ, z.1 ∈ Ioo (s₀ - 1) (s₀ + 1) → ‖fderiv ℝ u z‖ ≤ M)
     (hF : ∀ᶠ s₀ in l, ∀ z : ℝ × ℝ, z.1 ∈ Ioo (s₀ - 1) (s₀ + 1) →
       IsComplexLinearMap (AlmostComplexStructure.product ℝ) (Je z.2 (u z))
         (ω.perturbedFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) u z : ℝ × ℝ →ₗ[ℝ] V))
@@ -298,9 +299,13 @@ theorem tendstoUniformlyOn_sliceDefect_of_tendstoUniformly {ω : SymplecticForm 
   refine tendstoUniformlyOn_sliceDefect_of_fderiv
     (ω.contDiff_hamiltonianVectorField_uncurry (n := 0) (hH.of_le one_le_two)).continuous hx
     hlim.tendstoUniformlyOn (tendstoUniformlyOn_iff_seq_tendstoUniformlyOn.2 fun σ hσ ↦ ?_)
-  obtain ⟨N, hN⟩ := eventually_atTop.1 (hσ.eventually hF)
+  obtain ⟨N, hN⟩ := eventually_atTop.1 (hσ.eventually (hF.and (hu.and hM)))
   -- The translates `w_n = u(· + (σ_{n + N}, 0))` solve one equation on the window `|s| < 1`.
   set w : ℕ → ℝ × ℝ → V := fun n z ↦ u (z + (σ (n + N), 0))
+  have hwin (n : ℕ) {z : ℝ × ℝ} (hz : z ∈ Ioo (-1 : ℝ) 1 ×ˢ univ) :
+      (z + (σ (n + N), 0)).1 ∈ Ioo (σ (n + N) - 1) (σ (n + N) + 1) := by
+    simp only [Prod.fst_add, mem_Ioo]
+    exact ⟨by linarith [hz.1.1], by linarith [hz.1.2]⟩
   have hdw (n : ℕ) (z : ℝ × ℝ) : fderiv ℝ (w n) z = fderiv ℝ u (z + (σ (n + N), 0)) :=
     fderiv_comp_add_right _
   have hconv := (ω.tendstoLocallyUniformlyOn_fderiv_of_floer (Ks := fun _ _ ↦ 0)
@@ -309,8 +314,11 @@ theorem tendstoUniformlyOn_sliceDefect_of_tendstoUniformly {ω : SymplecticForm 
     (contDiff_uncurry_cylindrical hH).contDiffOn
     (hJe.comp ((contDiff_snd.comp contDiff_fst).prodMk contDiff_snd)).contDiffOn
     (isOpen_Ioo.prod isOpen_univ) (fun _ _ ↦ mem_univ _)
-    (fun n ↦ (hu.comp (contDiff_id.add contDiff_const)).contDiffOn) (fun n z hz ↦ ?_)
-    (fun C _ _ ↦ ⟨M, fun n z _ ↦ (hdw n z).symm ▸ hM _⟩) fun z _ ↦ ?_).2.1
+    (fun n ↦ (hN (n + N) (Nat.le_add_left N n)).2.1.comp
+      (contDiff_id.add contDiff_const).contDiffOn fun z hz ↦ ⟨hwin n hz, mem_univ _⟩)
+    (fun n z hz ↦ ?_) (fun C _ hC ↦ ⟨M, fun n z hz ↦
+      (hdw n z).symm ▸ (hN (n + N) (Nat.le_add_left N n)).2.2 _ (hwin n (hC hz))⟩)
+    fun z _ ↦ ?_).2.1
   · have h := hconv.tendstoUniformlyOn_slice_right (a := (0 : ℝ)) (K := Icc 0 1) isCompact_Icc
       fun t _ ↦ ⟨by simp, mem_univ t⟩
     intro U hU
@@ -320,9 +328,7 @@ theorem tendstoUniformlyOn_sliceDefect_of_tendstoUniformly {ω : SymplecticForm 
         (fderiv ℝ x t).comp (ContinuousLinearMap.snd ℝ ℝ ℝ) :=
       ((hx t).differentiableAt.hasFDerivAt.comp (0, t) hasFDerivAt_snd).fderiv
     simpa [hdw, hxt] using hn t ht
-  · have hz' := hN (n + N) (Nat.le_add_left N n) (z + (σ (n + N), 0)) (by
-      simp only [Prod.fst_add, mem_Ioo]
-      exact ⟨by linarith [hz.1.1], by linarith [hz.1.2]⟩)
+  · have hz' := (hN (n + N) (Nat.le_add_left N n)).1 (z + (σ (n + N), 0)) (hwin n hz)
     rw [Prod.snd_add, add_zero] at hz'
     rw [← ω.perturbedFDeriv_comp_add_right] at hz'
     simpa using hz'

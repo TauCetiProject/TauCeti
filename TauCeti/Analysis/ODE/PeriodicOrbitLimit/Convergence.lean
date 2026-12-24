@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.ODE.PeriodicOrbitLimit
 import Mathlib.Analysis.Calculus.ContDiff.Deriv
 import Mathlib.Analysis.Calculus.MeanValue
+import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.FDeriv.Strip
 import TauCeti.Analysis.ODE.Regularity
 import Mathlib.Topology.DiscreteSubset
@@ -394,8 +395,8 @@ theorem exists_periodic_hasDerivAt_tendstoUniformly_atBot {K : Set V} {C : ℝ}
   obtain ⟨x, hxper, hx, hux⟩ :=
     exists_periodic_hasDerivAt_tendstoUniformly_atTop (contDiffOn_comp_neg_fst hu)
       (fun s hs ↦ hper (-s) (neg_lt.1 hs)) hK (fun s hs ↦ huK (-s) (neg_lt.1 hs)) hX hXper
-      (by rwa [setLIntegral_norm_sq_sliceDefect_comp_neg_fst]) (norm_fderiv_comp_neg_fst_le hC)
-      hiso
+      (by rwa [setLIntegral_norm_sq_sliceDefect_comp_neg_fst])
+      (fun z hz ↦ norm_fderiv_comp_neg_fst.trans_le (hC _ ⟨neg_lt.1 hz.1, trivial⟩)) hiso
   refine ⟨x, hxper, hx, Metric.tendstoUniformly_iff.2 fun ε hε ↦ ?_⟩
   simpa only [Function.comp_apply, neg_neg] using
     tendsto_neg_atBot_atTop.eventually (Metric.tendstoUniformly_iff.1 hux ε hε)
@@ -416,7 +417,8 @@ theorem tendstoUniformly_atBot_of_tendsto_apply_zero {K : Set V} {C : ℝ}
     TendstoUniformly (fun s t ↦ u (s, t)) x atBot := by
   have h := tendstoUniformly_atTop_of_tendsto_apply_zero (contDiffOn_comp_neg_fst hu)
     (fun s hs ↦ hper (-s) (neg_lt.1 hs)) hK (fun s hs ↦ huK (-s) (neg_lt.1 hs)) hX hXper
-    (by rwa [setLIntegral_norm_sq_sliceDefect_comp_neg_fst]) (norm_fderiv_comp_neg_fst_le hC) huniq
+    (by rwa [setLIntegral_norm_sq_sliceDefect_comp_neg_fst])
+    (fun z hz ↦ norm_fderiv_comp_neg_fst.trans_le (hC _ ⟨neg_lt.1 hz.1, trivial⟩)) huniq
     (hux.comp tendsto_neg_atTop_atBot)
   refine Metric.tendstoUniformly_iff.2 fun ε hε ↦ ?_
   simpa only [Function.comp_apply, neg_neg] using

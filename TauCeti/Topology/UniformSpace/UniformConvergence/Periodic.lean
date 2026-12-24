@@ -31,7 +31,7 @@ to `x t` jointly in `(s, t)` along `l ×ˢ 𝓝 t` (`TauCeti.tendsto_prod_of_ten
 This is how a Floer cylinder `u : ℝ × S¹ → V`, lifted to a map of period one in `t`, converging
 uniformly to periodic orbits at its ends, is seen to converge to them along the ends of the plane.
 
-On the whole plane, maps `w_n : ℝ × ℝ → W` of period one in `t` that converge locally uniformly
+On the whole plane, maps `w_n : ℝ × ℝ → W` of period `c > 0` in `t` that converge locally uniformly
 and are eventually uniformly close to fixed loops near both ends `s → ±∞` converge uniformly
 (`TauCeti.tendstoUniformly_of_forall_exists_eventually_norm_sub_le`). This is how a sequence of
 Floer cylinders that converges locally uniformly, with no breaking at the ends, is seen to converge
@@ -91,15 +91,15 @@ theorem tendsto_prod_of_tendstoUniformlyOn_Icc {α V : Type*} [UniformSpace V] {
       (Periodic.tendstoUniformly_of_tendstoUniformlyOn_Icc (fun s t ↦ hper s t) hxper hc h U hU)
   exact hU.tendsto_comp hx.continuousAt tendsto_snd
 
-/-- Maps `w_n : ℝ × ℝ → W` of period one in `t` that converge locally uniformly along a filter `l`
-to `v`, also of period one in `t`, and that are eventually uniformly close to loops `y₋` and `y₊`
-near the two ends `s → -∞` and `s → ∞`, converge uniformly. -/
+/-- Maps `w_n : ℝ × ℝ → W` of period `c > 0` in `t` that converge locally uniformly along a filter
+`l` to `v`, also of period `c` in `t`, and that are eventually uniformly close to loops `y₋` and
+`y₊` near the two ends `s → -∞` and `s → ∞`, converge uniformly. -/
 theorem tendstoUniformly_of_forall_exists_eventually_norm_sub_le {ι W : Type*}
     [SeminormedAddCommGroup W] {l : Filter ι} {w : ι → ℝ × ℝ → W} {v : ℝ × ℝ → W} {ym yp : ℝ → W}
-    (hlim : TendstoLocallyUniformly w v l) (hwper : ∀ n s t, w n (s, t + 1) = w n (s, t))
-    (hvper : ∀ s t, v (s, t + 1) = v (s, t))
-    (hm : ∀ δ > 0, ∃ T, ∀ᶠ n in l, ∀ s, s ≤ -T → ∀ t ∈ Icc (0 : ℝ) 1, ‖w n (s, t) - ym t‖ ≤ δ)
-    (hp : ∀ δ > 0, ∃ T, ∀ᶠ n in l, ∀ s, T ≤ s → ∀ t ∈ Icc (0 : ℝ) 1, ‖w n (s, t) - yp t‖ ≤ δ) :
+    {c : ℝ} (hc : 0 < c) (hlim : TendstoLocallyUniformly w v l)
+    (hwper : ∀ n s t, w n (s, t + c) = w n (s, t)) (hvper : ∀ s t, v (s, t + c) = v (s, t))
+    (hm : ∀ δ > 0, ∃ T, ∀ᶠ n in l, ∀ s, s ≤ -T → ∀ t ∈ Icc (0 : ℝ) c, ‖w n (s, t) - ym t‖ ≤ δ)
+    (hp : ∀ δ > 0, ∃ T, ∀ᶠ n in l, ∀ s, T ≤ s → ∀ t ∈ Icc (0 : ℝ) c, ‖w n (s, t) - yp t‖ ≤ δ) :
     TendstoUniformly w v l := by
   rcases l.eq_or_neBot with rfl | _
   · exact fun _ _ ↦ eventually_bot
@@ -109,13 +109,13 @@ theorem tendstoUniformly_of_forall_exists_eventually_norm_sub_le {ι W : Type*}
   obtain ⟨Tm, hTm⟩ := hm (ε / 3) (by positivity)
   obtain ⟨Tp, hTp⟩ := hp (ε / 3) (by positivity)
   have hcore := Metric.tendstoUniformlyOn_iff.1 (tendstoLocallyUniformly_iff_forall_isCompact.1 hlim
-    (Icc (-Tm) Tp ×ˢ Icc 0 1) (isCompact_Icc.prod isCompact_Icc)) ε hε
+    (Icc (-Tm) Tp ×ˢ Icc 0 c) (isCompact_Icc.prod isCompact_Icc)) ε hε
   filter_upwards [hTm, hTp, hcore] with n hnm hnp hnc ⟨s, t⟩
-  -- Reduce to `t ∈ [0, 1)` by periodicity.
-  have hper : Periodic (fun t ↦ (v (s, t), w n (s, t))) 1 := fun t ↦ by
+  -- Reduce to `t ∈ [0, c)` by periodicity.
+  have hper : Periodic (fun t ↦ (v (s, t), w n (s, t))) c := fun t ↦ by
     simp only [hvper s t, hwper n s t]
-  obtain ⟨t', ht', heq⟩ := hper.exists_mem_Ico₀ one_pos t
-  have hf : t' ∈ Icc (0 : ℝ) 1 := Ico_subset_Icc_self ht'
+  obtain ⟨t', ht', heq⟩ := hper.exists_mem_Ico₀ hc t
+  have hf : t' ∈ Icc (0 : ℝ) c := Ico_subset_Icc_self ht'
   simp only [Prod.ext_iff] at heq
   rw [heq.1, heq.2]
   -- At the ends both `w_n` and `v` are `ε / 3`-close to the limit loop.

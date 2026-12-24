@@ -13,20 +13,21 @@ import TauCeti.Geometry.Symplectic.Floer.Compactness.Limit
 import TauCeti.Geometry.Symplectic.Floer.ExponentialDecay.SquareIntegrable
 import TauCeti.Geometry.Symplectic.Floer.HalfCylinder.Basic
 import TauCeti.Geometry.Symplectic.Floer.Pregluing.ThinNeck
-import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 import TauCeti.Topology.UniformSpace.UniformConvergence.Periodic
 
 /-!
 # The ends of continuation cylinders and of their limits
 
-Let `(V, ω)` be a finite-dimensional symplectic vector space with Floer data that are cylindrical
-near the ends, with Hamiltonians `H₋` and `H₊` there, and consider the Floer cylinders with values
-in a compact set `B` and energy at most `E` (`TauCeti.SymplecticForm.floerCylinderSet`). Where the
-flows of `H₋` and `H₊` or the nondegeneracy of their orbits are used, their suspended Hamiltonian
-vector fields (`TauCeti.SymplecticForm.timeDependentHamiltonianSuspension`) are assumed globally
-Lipschitz, a restriction on the growth of `H₋` and `H₊`. When moreover the one-periodic orbits of
-`H₋` and `H₊` in `B` are nondegenerate, this file describes the cylinders near the ends, one at a
-time and along a convergent sequence.
+Let `(V, ω)` be a finite-dimensional symplectic vector space with smooth Floer data that are of
+period one in `t` and cylindrical near the ends, with Hamiltonians `H₋` and `H₊` there, and with `J`
+tamed by `ω` on a compact set `B`; the periodicity of `J` is assumed only where it is used. Consider
+the Floer cylinders with values in `B` and energy at most `E`
+(`TauCeti.SymplecticForm.floerCylinderSet`). Where the flows of `H₋` and `H₊` or the nondegeneracy
+of their orbits are used, their suspended Hamiltonian vector fields
+(`TauCeti.SymplecticForm.timeDependentHamiltonianSuspension`) are assumed globally Lipschitz, a
+restriction on the growth of `H₋` and `H₊`. When moreover the one-periodic orbits of `H₋` and `H₊`
+in `B` are nondegenerate, this file describes the cylinders near the ends, one at a time and along a
+convergent sequence.
 
 * **One cylinder.** Its loops converge uniformly to a one-periodic orbit at each end
   (`TauCeti.SymplecticForm.exists_periodic_tendstoUniformly_atTop_of_mem_floerCylinderSet`,
@@ -402,10 +403,12 @@ variable {w : ℕ → ℝ × ℝ → V} (hw : ∀ n, w n ∈ ω.floerCylinderSet
 include hw hv hlim hdlim
 
 omit hJper in
-/-- **The action of the limit orbit at `+∞`.** Let cylinders `w_n` of energy at most `E ≥ 0`,
-all converging to the orbit `x` of `H₊` at `+∞`, converge to the cylinder `v` in `C¹` on compact
-sets, and let `v` converge to the orbit `y` at `+∞`. Then `A(x) - E ≤ A(y) ≤ A(x)`: the energy lost
-at the end is `A(x) - A(y)`. -/
+/-- **The action of the limit orbit at `+∞`.** Let the Floer data be smooth and cylindrical near the
+ends, with `Ks` and `Kt` of period one in `t` and `J` tamed by `ω` on the compact set `B`. Let Floer
+cylinders `w_n` with values in `B` and energy at most `E ≥ 0`, all converging to the orbit `x` of
+`H₊` at `+∞`, converge to the cylinder `v` with values in `B` in `C¹` on compact sets, and let `v`
+converge to the orbit `y` at `+∞`. Then `A(x) - E ≤ A(y) ≤ A(x)`: the energy lost at the end is
+`A(x) - A(y)`. -/
 theorem hamiltonianAction_mem_Icc_of_tendstoLocallyUniformly_atTop {x y : ℝ → V}
     (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (Hp t) (x t)) t)
     (hy : ∀ t, HasDerivAt y (ω.hamiltonianVectorField (Hp t) (y t)) t)
@@ -425,7 +428,8 @@ theorem hamiltonianAction_mem_Icc_of_tendstoLocallyUniformly_atTop {x y : ℝ �
 
 omit hJper in
 /-- **The action of the limit orbit at `-∞`.** The counterpart of
-`TauCeti.SymplecticForm.hamiltonianAction_mem_Icc_of_tendstoLocallyUniformly_atTop`: if the `w_n`
+`TauCeti.SymplecticForm.hamiltonianAction_mem_Icc_of_tendstoLocallyUniformly_atTop`, under the same
+assumptions on the data and on the cylinders `w_n` and `v` with values in `B`: if the `w_n`
 converge to the orbit `x` of `H₋` and their limit `v` to the orbit `y` at `-∞`, then
 `A(x) ≤ A(y) ≤ A(x) + E`, for `E ≥ 0`. -/
 theorem hamiltonianAction_mem_Icc_of_tendstoLocallyUniformly_atBot {x y : ℝ → V}
@@ -579,7 +583,7 @@ theorem eq_and_eq_and_tendstoUniformly_of_hamiltonianAction_eq {Lm Lp : ℝ≥0}
     rw [dist_eq_norm]
     exact le_of_tendsto (((hwp n).tendsto_at 0).sub_const _).norm
       ((eventually_ge_atTop T).mono fun s hs ↦ hn s hs 0 h0)
-  · exact tendstoUniformly_of_forall_exists_eventually_norm_sub_le hlim
+  · exact tendstoUniformly_of_forall_exists_eventually_norm_sub_le one_pos hlim
       (fun n s t ↦ periodic_of_mem_floerCylinderSet (hw n) s t)
       (periodic_of_mem_floerCylinderSet hv)
       (fun δ hδ ↦ hneg hδ) fun δ hδ ↦ hpos hδ
@@ -598,9 +602,11 @@ variable {u₀ : ℝ × ℝ → V} (hcyl : IsCylindricalNearEnds J Ks Kt Jm Jp H
   (hB : IsCompact B) (hJt : ∀ z, ∀ x ∈ B, ω.Tames (J z x))
 include hcyl hKs hKt hJ hKsper hKtper hB hJt
 
-/-- **The defect of a cylinder decays at `+∞`.** If the loops of a Floer cylinder with values in the
-compact set `B` and finite energy converge uniformly to an orbit `x` of `H₊` as `s → ∞`, then
-`∂t u - X_{H₊_t}(u)` tends to zero as `s → ∞`, uniformly in `t ∈ [0, 1]`. -/
+/-- **The defect of a cylinder decays at `+∞`.** Let the Floer data be smooth and cylindrical near
+the ends, with `Ks` and `Kt` of period one in `t` and `J` tamed by `ω` on the compact set `B`. If
+the loops of a Floer cylinder with values in `B` and finite energy converge uniformly to an orbit
+`x` of `H₊` as `s → ∞`, then `∂t u - X_{H₊_t}(u)` tends to zero as `s → ∞`, uniformly in
+`t ∈ [0, 1]`. -/
 theorem tendstoUniformlyOn_sliceDefect_atTop_of_mem_floerCylinderSet
     (hu : u ∈ ω.floerCylinderSet J Ks Kt B E) {x : ℝ → V}
     (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (Hp t) (x t)) t)
@@ -611,13 +617,16 @@ theorem tendstoUniformlyOn_sliceDefect_atTop_of_mem_floerCylinderSet
   obtain ⟨M, hM⟩ := exists_forall_norm_fderiv_le_of_mem_floerCylinderSet hcyl (hKs.of_le (by simp))
     (hKt.of_le (by simp)) (hJ.of_le (by simp)) hKsper hKtper hB hJt E
   exact tendstoUniformlyOn_sliceDefect_of_tendstoUniformly (hH.of_le (by simp))
-    (hJe.of_le (by simp)) (contDiff_of_mem_floerCylinderSet hu)
-    (hM u hu) (fun a ↦ tendsto_atTop_add_const_right _ a tendsto_id)
+    (hJe.of_le (by simp)) (fun a ↦ tendsto_atTop_add_const_right _ a tendsto_id)
+    (.of_forall fun _ ↦ (contDiff_of_mem_floerCylinderSet hu).contDiffOn)
+    (.of_forall fun _ z _ ↦ hM u hu z)
     ((eventually_ge_atTop (R + 1)).mono fun s hs z hz ↦
       (floer_pos hcyl hu (by linarith [hz.1])).1) hx hlim
 
-/-- **The defect of a cylinder decays at `-∞`.** If the loops of a Floer cylinder with values in the
-compact set `B` and finite energy converge uniformly to an orbit `x` of `H₋` as `s → -∞`, then
+/-- **The defect of a cylinder decays at `-∞`.** The counterpart of
+`TauCeti.SymplecticForm.tendstoUniformlyOn_sliceDefect_atTop_of_mem_floerCylinderSet`, under the
+same assumptions on the data: if the loops of a Floer cylinder with values in `B` and finite energy
+converge uniformly to an orbit `x` of `H₋` as `s → -∞`, then
 `∂t u - X_{H₋_t}(u)` tends to zero as `s → -∞`, uniformly in `t ∈ [0, 1]`. -/
 theorem tendstoUniformlyOn_sliceDefect_atBot_of_mem_floerCylinderSet
     (hu : u ∈ ω.floerCylinderSet J Ks Kt B E) {x : ℝ → V}
@@ -629,8 +638,9 @@ theorem tendstoUniformlyOn_sliceDefect_atBot_of_mem_floerCylinderSet
   obtain ⟨M, hM⟩ := exists_forall_norm_fderiv_le_of_mem_floerCylinderSet hcyl (hKs.of_le (by simp))
     (hKt.of_le (by simp)) (hJ.of_le (by simp)) hKsper hKtper hB hJt E
   exact tendstoUniformlyOn_sliceDefect_of_tendstoUniformly (hH.of_le (by simp))
-    (hJe.of_le (by simp)) (contDiff_of_mem_floerCylinderSet hu)
-    (hM u hu) (fun a ↦ tendsto_atBot_add_const_right _ a tendsto_id)
+    (hJe.of_le (by simp)) (fun a ↦ tendsto_atBot_add_const_right _ a tendsto_id)
+    (.of_forall fun _ ↦ (contDiff_of_mem_floerCylinderSet hu).contDiffOn)
+    (.of_forall fun _ z _ ↦ hM u hu z)
     ((eventually_le_atBot (-(R + 1))).mono fun s hs z hz ↦
       (floer_neg hcyl hu (by linarith [hz.2])).1) hx hlim
 
@@ -658,7 +668,8 @@ private theorem exists_integrableOn_norm_sub_sq_pos {L : ℝ≥0}
     ∃ T₀, ∀ T ≥ T₀, IntegrableOn (fun z ↦ ‖u z - x z.2‖ ^ 2) (Ioi T ×ˢ Icc 0 1) := by
   have hH := (hcyl.contDiff_endData_pos hJ hKt).2
   obtain ⟨A, hA, h⟩ := exists_mem_forall_integrableOn_norm_sub_sq (hH.of_le (by simp)) hL
-    (contDiff_of_mem_floerCylinderSet hu) (periodic_of_mem_floerCylinderSet hu) hx hnd hlim
+    isOpen_univ univ_mem (contDiff_of_mem_floerCylinderSet hu).contDiffOn
+    (fun s _ ↦ periodic_of_mem_floerCylinderSet hu s) hx hnd hlim
   obtain ⟨T₁, hT₁⟩ := mem_atTop_sets.1 hA
   refine ⟨max T₁ R, fun T hT ↦ h _ (fun s hs ↦ hT₁ s ?_) measurableSet_Ioi ?_⟩
   · exact (le_max_left _ _).trans (hT.trans (mem_Ioi.1 hs).le)
@@ -675,7 +686,8 @@ private theorem exists_integrableOn_norm_sub_sq_neg {L : ℝ≥0}
     ∃ T₀, ∀ T ≥ T₀, IntegrableOn (fun z ↦ ‖u z - x z.2‖ ^ 2) (Iio (-T) ×ˢ Icc 0 1) := by
   have hH := (hcyl.contDiff_endData_neg hJ hKt).2
   obtain ⟨A, hA, h⟩ := exists_mem_forall_integrableOn_norm_sub_sq (hH.of_le (by simp)) hL
-    (contDiff_of_mem_floerCylinderSet hu) (periodic_of_mem_floerCylinderSet hu) hx hnd hlim
+    isOpen_univ univ_mem (contDiff_of_mem_floerCylinderSet hu).contDiffOn
+    (fun s _ ↦ periodic_of_mem_floerCylinderSet hu s) hx hnd hlim
   obtain ⟨T₁, hT₁⟩ := mem_atBot_sets.1 hA
   refine ⟨max (-T₁) R, fun T hT ↦ h _ (fun s hs ↦ hT₁ s ?_) measurableSet_Iio ?_⟩
   · linarith [mem_Iio.1 hs, (le_max_left (-T₁) R).trans hT]
