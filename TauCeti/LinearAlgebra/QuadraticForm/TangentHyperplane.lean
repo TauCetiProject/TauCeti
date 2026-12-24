@@ -10,8 +10,8 @@ public import Mathlib.LinearAlgebra.Projectivization.Constructions
 public import Mathlib.LinearAlgebra.QuadraticForm.Basic
 import TauCeti.LinearAlgebra.Dual.Lemmas
 import TauCeti.LinearAlgebra.Projectivization.Basic
-import TauCeti.LinearAlgebra.QuadraticForm.Basic
 import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.SingularPoints
+import TauCeti.LinearAlgebra.QuadraticForm.SingularVector
 
 /-!
 # Tangent hyperplanes of a quadric
@@ -23,13 +23,11 @@ characteristic. It fails without `polar Q p ≠ 0`: the only zero of `x² + y²`
 `[0 : 0 : 1]`, and it lies on many lines.
 
 As in `Projectivization.orthogonal`, a hyperplane is given by a normal `t`, and its points are the
-points `x` with `x.orthogonal t`. A vector `v`, or the point `[v]`, is singular if `Q v = 0`.
+points `x` with `x.orthogonal t`. A vector `v`, or the point `[v]`, is singular if `Q v = 0`. The
+proofs use `QuadraticMap.polar_eq_zero_of_forall_mem_span_singleton`, the same fact for a submodule.
 
 ## Main results
 
-* `QuadraticMap.polar_eq_zero_of_forall_mem_span_singleton`: over a reduced commutative ring, a
-  submodule whose singular vectors are multiples of one singular vector `p` of it is orthogonal to
-  `p` for the polar form.
 * `QuadraticMap.eq_mk_dotProductEquiv_symm_polarBilin`: over a field, if `p` is the only singular
   point of `Q` on a hyperplane and `polar Q p` is not zero, then the coefficient vector of
   `polar Q p` is a normal vector of that hyperplane.
@@ -43,27 +41,6 @@ open Matrix
 open scoped LinearAlgebra.Projectivization
 
 namespace QuadraticMap
-
-/-- **Tangency.** Let `Q` be a quadratic form over a reduced commutative ring, `W` a submodule and
-`p ∈ W` a singular vector. If every singular vector of `W` is a multiple of `p`, then `W` is
-orthogonal to `p`. -/
-theorem polar_eq_zero_of_forall_mem_span_singleton {R M : Type*} [CommRing R] [IsReduced R]
-    [AddCommGroup M] [Module R M] {Q : QuadraticForm R M} {W : Submodule R M} {p w : M}
-    (hpW : p ∈ W) (hp : Q p = 0) (h : ∀ x ∈ W, Q x = 0 → x ∈ R ∙ p) (hw : w ∈ W) :
-    polar Q p w = 0 := by
-  -- The vector `polar Q p w • w - Q w • p` of `W` is singular, so `polar Q p w • w` is a multiple
-  -- of `p`, and pairing it with `p` gives `polar Q p w ^ 2 = 0`.
-  obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.1 <|
-    h (polar Q p w • w - Q w • p) (W.sub_mem (W.smul_mem _ hw) (W.smul_mem _ hpW)) <| by
-      rw [apply_sub_smul_of_apply_eq_zero hp, QuadraticMap.map_smul, polar_smul_left,
-        polar_comm Q w p]
-      simp only [smul_eq_mul]
-      ring
-  have hw' : polar Q p w • w = (c + Q w) • p := by rw [add_smul, hc, sub_add_cancel]
-  have h₀ : polar Q p (polar Q p w • w) = 0 := by
-    rw [hw', polar_smul_right, polar_self, hp]
-    simp
-  exact (pow_eq_zero_iff two_ne_zero).1 (by rwa [pow_two, ← smul_eq_mul, ← polar_smul_right])
 
 variable {K n : Type*} [Field K] [Fintype n] {Q : QuadraticForm K (n → K)} {t p : ℙ K (n → K)}
 
