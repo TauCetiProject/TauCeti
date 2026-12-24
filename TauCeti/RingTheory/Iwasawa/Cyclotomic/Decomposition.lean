@@ -7,7 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.LinearMap.QuotientPair
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.SignedControl.Ideal
-public import TauCeti.RingTheory.TensorProduct.CentralBaseChange
+public import TauCeti.RingTheory.TensorProduct.CentralBaseChange.Basic
 public import Mathlib.RingTheory.PowerSeries.WeierstrassPreparation
 import Mathlib.RingTheory.Ideal.Quotient.Index
 import TauCeti.LinearAlgebra.Isomorphisms

@@ -47,6 +47,9 @@ consists of pure tensors.
   `Module.Basis.baseChange_equivFun_symm_algebraMap`, and
   `Module.Basis.baseChange_repr_symm_single`: coordinates of pure tensors and single-coordinate
   inverses in a base-changed basis.
+* `Module.Basis.mem_range_rTensor_iff`: a tensor of `S ⊗[R] M` lies in the image of `N ⊗[R] M`
+  under `f ⊗ id`, for a linear map `f : N → S`, exactly when its coordinates in a base-changed
+  basis lie in the range of `f`.
 * `Module.Basis.baseChange_map_equivFun_baseChange`: coordinates in the base change of `b.map f`
   of the base change of `f`.
 * `Module.Basis.map_baseChange_repr`: applying a scalar map to a coordinate in a base-changed
@@ -352,6 +355,24 @@ theorem exists_one_tmul_eq_of_baseChange_repr_mem_range (b : Basis ι R M) (y : 
   obtain ⟨c, hc⟩ := hr
   refine ⟨b.repr.symm c, (b.baseChange S).repr.injective ?_⟩
   rw [b.baseChange_repr_one_tmul, LinearEquiv.apply_symm_apply, hc]
+
+/-- **Tensors in the image of `N ⊗[R] M`, in coordinates.** For a linear map `f : N → S` and a
+basis `b` of `M`, a tensor of `S ⊗[R] M` lies in the image of `f ⊗ id` exactly when all of its
+coordinates in the base-changed basis `b.baseChange S` lie in the range of `f`. -/
+theorem mem_range_rTensor_iff {N : Type*} [AddCommMonoid N] [Module R N] (b : Basis ι R M)
+    (f : N →ₗ[R] S) {x : S ⊗[R] M} :
+    x ∈ LinearMap.range (f.rTensor M) ↔
+      ∀ i, (b.baseChange S).repr x i ∈ LinearMap.range f := by
+  constructor
+  · rintro ⟨y, rfl⟩ i
+    induction y using TensorProduct.inductionOn with
+    | tmul a m => exact ⟨b.repr m i • a, by simp [Algebra.smul_def, Algebra.commutes]⟩
+    | add y z hy hz => simpa using add_mem hy hz
+  · intro h
+    choose a ha using h
+    rw [← (b.baseChange S).linearCombination_repr x, Finsupp.linearCombination_apply]
+    exact Submodule.finsuppSum_mem _ _ _ _ fun i _ ↦
+      ⟨a i ⊗ₜ b i, by simp [ha, smul_tmul']⟩
 
 /-- In a base-changed basis, the coordinates of `1 ⊗ₜ m` are those of `m`, mapped along
 `algebraMap R S`. -/
