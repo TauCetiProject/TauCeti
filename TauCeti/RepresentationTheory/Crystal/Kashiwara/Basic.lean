@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Order.Monoid.Unbundled.WithTop
-public import Mathlib.Logic.Relation
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Basic
 
 /-!

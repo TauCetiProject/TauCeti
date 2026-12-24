@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Data.Option.Iterate.Length
 public import TauCeti.RepresentationTheory.Crystal.Kashiwara.Basic
+import TauCeti.Data.Int.WithBot
 
 /-!
 # Upper seminormal Kashiwara crystals
@@ -80,12 +81,8 @@ theorem e_eq_none_iff (hc : c.IsUpperSeminormal) (i : ι) (x : B) :
 
 /-- In an upper seminormal crystal the values of `εᵢ` are natural numbers. -/
 theorem exists_natCast_eq_ε (hc : c.IsUpperSeminormal) (i : ι) (x : B) :
-    ∃ n : ℕ, (n : WithBot ℤ) = c.ε i x := by
-  have h0 := hc.zero_le_ε i x
-  obtain ⟨a, ha⟩ := WithBot.ne_bot_iff_exists.1 (ne_bot_of_le_ne_bot WithBot.zero_ne_bot h0)
-  rw [← ha] at h0 ⊢
-  lift a to ℕ using mod_cast h0
-  exact ⟨a, by norm_cast⟩
+    ∃ n : ℕ, (n : WithBot ℤ) = c.ε i x :=
+  ⟨_, mod_cast WithBot.coe_toNat_unbotD (hc.zero_le_ε i x)⟩
 
 /-- In an upper seminormal crystal every `eᵢ`-string stops. -/
 theorem exists_iterate_e_eq_none (hc : c.IsUpperSeminormal) (i : ι) (x : B) :

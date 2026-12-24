@@ -51,18 +51,9 @@ theorem isSome_iterate_iff_le_iterateLength (n : ℕ) (x : α) :
     (iterate g n x).isSome ↔ n ≤ iterateLength g h x := by
   classical
   have h0 : 0 < Nat.find (h x) := (Nat.find_pos _).2 (by simp)
-  constructor
-  · intro hn
-    have h1 : n < Nat.find (h x) := by
-      by_contra hlt
-      have h2 := isSome_iterate_of_le (not_lt.1 hlt) hn
-      rw [Nat.find_spec (h x)] at h2
-      simp at h2
-    unfold iterateLength
-    omega
-  · intro hn
-    unfold iterateLength at hn
-    exact Option.isSome_iff_ne_none.2 (Nat.find_min (h x) (by omega))
+  rw [iterateLength, Nat.le_sub_one_iff_lt h0, Nat.lt_find_iff]
+  exact ⟨fun hn m hmn ↦ isSome_iff_ne_none.1 (isSome_iterate_of_le hmn hn),
+    fun hn ↦ isSome_iff_ne_none.2 (hn n le_rfl)⟩
 
 /-- The length vanishes exactly where the map is undefined. -/
 @[simp]
