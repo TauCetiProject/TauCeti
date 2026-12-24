@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Symplectic.Liouville.Skeleton
 public import TauCeti.Geometry.Symplectic.Manifold.Prod
 import TauCeti.Geometry.Manifold.Flow.NormedSpace
 import TauCeti.Geometry.Manifold.Flow.Prod
+import TauCeti.Geometry.Manifold.IntegralCurve.Prod
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
 import TauCeti.Geometry.Manifold.Morse.CriticalPoints
 import TauCeti.Geometry.Symplectic.Liouville.SlopeHamiltonian
@@ -91,26 +92,30 @@ theorem liouvilleSkeleton_prodVectorField [T2Space N] [IsManifold J 1 N] [Bounda
     [CompleteSpace F] (hX : ContMDiff I I.tangent 1 (T% X)) (hY : ContMDiff J J.tangent 1 (T% Y)) :
     liouvilleSkeleton (Manifold.prodVectorField X Y) =
       liouvilleSkeleton X ×ˢ liouvilleSkeleton Y := by
-  ext p
+  ext ⟨x, y⟩
+  -- Where the trajectory of the product field is defined, it is the pair of the trajectories.
+  have hflow {t : ℝ} (ht : (t, (x, y)) ∈ flowDomain (Manifold.prodVectorField X Y)) :
+      flowOf (Manifold.prodVectorField X Y) t (x, y) = (flowOf X t x, flowOf Y t y) := by
+    simpa only [flowOf_apply] using
+      Manifold.maximalIntegralCurve_prodVectorField hX hY (mem_flowDomain.1 ht)
   constructor
   · intro hp
-    have hflow (t : ℝ) (ht : 0 ≤ t) := Manifold.flowOf_prodVectorField_of_mem hX hY <|
+    have hdom {t : ℝ} (ht : 0 ≤ t) :=
       mem_flowDomain_of_mem_liouvilleSkeleton (Manifold.contMDiff_prodVectorField hX hY) hp ht
     obtain ⟨K, hK, hpK⟩ := mem_liouvilleSkeleton.1 hp
     exact ⟨mem_liouvilleSkeleton.2 ⟨Prod.fst '' K, hK.image continuous_fst, fun t ht ↦
-        ⟨_, hpK t ht, by rw [hflow t ht]⟩⟩,
+        ⟨_, hpK t ht, by rw [hflow (hdom ht)]⟩⟩,
       mem_liouvilleSkeleton.2 ⟨Prod.snd '' K, hK.image continuous_snd, fun t ht ↦
-        ⟨_, hpK t ht, by rw [hflow t ht]⟩⟩⟩
+        ⟨_, hpK t ht, by rw [hflow (hdom ht)]⟩⟩⟩
   · rintro ⟨hx, hy⟩
-    have hflow (t : ℝ) (ht : 0 ≤ t) := Manifold.flowOf_prodVectorField_of_mem hX hY <|
-      Manifold.mem_flowDomain_prodVectorField.2
-        ⟨mem_flowDomain_of_mem_liouvilleSkeleton hX hx ht,
-          mem_flowDomain_of_mem_liouvilleSkeleton hY hy ht⟩
     obtain ⟨K, hK, hxK⟩ := mem_liouvilleSkeleton.1 hx
     obtain ⟨L, hL, hyL⟩ := mem_liouvilleSkeleton.1 hy
-    exact mem_liouvilleSkeleton.2 ⟨K ×ˢ L, hK.prod hL, fun t ht ↦ by
-      rw [hflow t ht]
-      exact ⟨hxK t ht, hyL t ht⟩⟩
+    refine mem_liouvilleSkeleton.2 ⟨K ×ˢ L, hK.prod hL, fun t ht ↦ ?_⟩
+    rw [hflow]
+    · exact ⟨hxK t ht, hyL t ht⟩
+    · rw [mem_flowDomain, Manifold.maximalIntegralCurveInterval_prodVectorField]
+      exact ⟨mem_flowDomain.1 (mem_flowDomain_of_mem_liouvilleSkeleton hX hx ht),
+        mem_flowDomain.1 (mem_flowDomain_of_mem_liouvilleSkeleton hY hy ht)⟩
 
 /-- **The skeleton of a stabilization.** The skeleton of the product of a `C¹` vector field `X`
 with the dilation field `y ↦ c • y`, `c > 0`, of a Banach space is the product of the skeleton of
@@ -222,8 +227,9 @@ theorem prod_setOf_add_le (h : IsLiouvilleCompletion ω α W) (h' : IsLiouvilleC
       obtain ⟨t, hx, hy⟩ :=
         ((h.eventually_flowOf_mem hX p.1).and (h'.eventually_flowOf_mem hY p.2)).exists
       refine ⟨t, ?_⟩
-      rw [hXc.flowOf_prodVectorField hYc (hXs.of_le (by simp)) (hYs.of_le (by simp)), mem_ofPred_eq,
-        hfW _ hx, hgV _ hy, add_zero]
+      rw [flowOf_apply, Manifold.maximalIntegralCurve_prodVectorField (hXs.of_le (by simp))
+        (hYs.of_le (by simp)) (mem_flowDomain.1 ((hXc.prodVectorField hYc).mem_flowDomain t p)),
+        ← flowOf_apply, ← flowOf_apply, mem_ofPred_eq, hfW _ hx, hgV _ hy, add_zero]
       exact hc.le }
 
 /-- **The product of two Liouville manifolds is a Liouville manifold.** If `M` and `N` are
