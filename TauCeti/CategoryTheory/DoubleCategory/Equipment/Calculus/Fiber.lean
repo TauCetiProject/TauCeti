@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.DoubleCategory.Equipment.Calculus.Comp
+public import TauCeti.CategoryTheory.DoubleCategory.Equipment.Calculus.Functor
 public import TauCeti.CategoryTheory.FiberedCategory.Cocleavage
 
 /-!
@@ -13,9 +13,10 @@ public import TauCeti.CategoryTheory.FiberedCategory.Cocleavage
 
 The chosen restriction and extension cells of an equipment determine a cleavage and a
 cocleavage of its source–target functor. Under the equivalence between its fibers and the
-globular hom-categories, their pullback and pushforward actions are the usual restriction
-and extension of loose arrows and globular cells. The composition comparisons are identified
-with `restrictCompIso` and `extendCompIso` on these canonical fiber objects.
+globular hom-categories, their pullback and pushforward actions are naturally isomorphic to the
+usual restriction and extension functors, and their identity and composition comparisons are
+identified with `restrictFunctorIdIso`, `extendFunctorIdIso`, `restrictCompIso`, and
+`extendCompIso` on the canonical fiber objects.
 
 ## References
 
@@ -203,5 +204,105 @@ theorem srcTgtCocleavage_pushforwardComp_app {a c e b d e' : D}
     (θ := vcomp (extendCell f m g) (extendCell h (extend f m g) k) rfl rfl)
     (Category.comp_id _) (Category.comp_id _)).mpr
       (extendCell_vcomp_extendCompIso_hom f h m g k)).symm
+
+/-- Pullback in the restriction cleavage acts on images of globular cells under `looseHomToFiber`
+by `restrictMap`. -/
+theorem srcTgtCleavage_pullback_map_looseHomToFiber {a b c d : D} (f : a ⟶ c) (g : b ⟶ d)
+    {n n' : LooseHom c d} (α : n ⟶ n') :
+    (srcTgtCleavage.pullback (CategoryTheory.Prod.mkHom f g)).map
+        ((looseHomToFiber c d).map α) =
+      (looseHomToFiber a b).map (restrictMap f g α) := by
+  rw [looseHomToFiber_map]
+  -- The `IsHomLift` proof produced by `looseHomToFiber_map` matches `rfl` by proof irrelevance.
+  exact srcTgtCleavage_pullback_map f g α
+
+/-- Pushforward in the extension cocleavage acts on images of globular cells under
+`looseHomToFiber` by `extendMap`. -/
+theorem srcTgtCocleavage_pushforward_map_looseHomToFiber {a b c d : D} (f : a ⟶ c) (g : b ⟶ d)
+    {m m' : LooseHom a b} (α : m ⟶ m') :
+    (srcTgtCocleavage.pushforward (CategoryTheory.Prod.mkHom f g)).map
+        ((looseHomToFiber a b).map α) =
+      (looseHomToFiber c d).map (extendMap f g α) := by
+  rw [looseHomToFiber_map]
+  -- The `IsHomLift` proof produced by `looseHomToFiber_map` matches `rfl` by proof irrelevance.
+  exact srcTgtCocleavage_pushforward_map f g α
+
+/-- Natural isomorphism witnessing that `restrictFunctor` agrees with pullback in the
+restriction cleavage along `looseHomToFiber`. -/
+noncomputable def restrictFunctorLooseHomToFiberIso {a b c d : D} (f : a ⟶ c) (g : b ⟶ d) :
+    restrictFunctor f g ⋙ looseHomToFiber a b ≅
+      looseHomToFiber c d ⋙ srcTgtCleavage.pullback (CategoryTheory.Prod.mkHom f g) :=
+  NatIso.ofComponents (fun _ ↦ Iso.refl _) fun {n n'} α ↦ by
+    simp only [Functor.comp_map, restrictFunctor_map, Iso.refl_hom]
+    exact (Category.comp_id _).trans
+      ((srcTgtCleavage_pullback_map_looseHomToFiber f g α).symm.trans (Category.id_comp _).symm)
+
+@[simp]
+theorem restrictFunctorLooseHomToFiberIso_hom_app {a b c d : D} (f : a ⟶ c) (g : b ⟶ d)
+    (n : LooseHom c d) :
+    (restrictFunctorLooseHomToFiberIso f g).hom.app n = 𝟙 _ := (rfl)
+
+@[simp]
+theorem restrictFunctorLooseHomToFiberIso_inv_app {a b c d : D} (f : a ⟶ c) (g : b ⟶ d)
+    (n : LooseHom c d) :
+    (restrictFunctorLooseHomToFiberIso f g).inv.app n = 𝟙 _ := (rfl)
+
+/-- Natural isomorphism witnessing that `extendFunctor` agrees with pushforward in the
+extension cocleavage along `looseHomToFiber`. -/
+noncomputable def extendFunctorLooseHomToFiberIso {a b c d : D} (f : a ⟶ c) (g : b ⟶ d) :
+    extendFunctor f g ⋙ looseHomToFiber c d ≅
+      looseHomToFiber a b ⋙ srcTgtCocleavage.pushforward (CategoryTheory.Prod.mkHom f g) :=
+  NatIso.ofComponents (fun _ ↦ Iso.refl _) fun {m m'} α ↦ by
+    simp only [Functor.comp_map, extendFunctor_map, Iso.refl_hom]
+    exact (Category.comp_id _).trans
+      ((srcTgtCocleavage_pushforward_map_looseHomToFiber f g α).symm.trans
+        (Category.id_comp _).symm)
+
+@[simp]
+theorem extendFunctorLooseHomToFiberIso_hom_app {a b c d : D} (f : a ⟶ c) (g : b ⟶ d)
+    (m : LooseHom a b) :
+    (extendFunctorLooseHomToFiberIso f g).hom.app m = 𝟙 _ := (rfl)
+
+@[simp]
+theorem extendFunctorLooseHomToFiberIso_inv_app {a b c d : D} (f : a ⟶ c) (g : b ⟶ d)
+    (m : LooseHom a b) :
+    (extendFunctorLooseHomToFiberIso f g).inv.app m = 𝟙 _ := (rfl)
+
+/-- The identity comparison of the restriction cleavage is the image of `restrictFunctorIdIso`
+on canonical fiber objects. -/
+@[simp]
+theorem srcTgtCleavage_pullbackId_app {a b : D} (n : LooseHom a b) :
+    (srcTgtCleavage.pullbackId (a, b)).app ⟨⟨a, b, n⟩, rfl⟩ =
+      (looseHomToFiber a b).mapIso ((restrictFunctorIdIso a b).app n) := by
+  let X : Functor.Fiber (PseudoDoubleCategory.srcTgt D) (a, b) := ⟨⟨a, b, n⟩, rfl⟩
+  apply Iso.ext
+  apply Functor.Fiber.hom_ext
+  refine (Functor.Cleavage.fiberInclusion_map_pullbackId_hom_app srcTgtCleavage (a, b) X).trans ?_
+  -- `srcTgtCleavage.hom (𝟙 (a, b)) X` is `⟨𝟙 a, 𝟙 b, restrictCell (𝟙 a) n (𝟙 b)⟩`, and
+  -- `fiberInclusion.map ((looseHomToFiber a b).map α)` is `⟨𝟙 a, 𝟙 b, α⟩`.
+  exact (congrArg
+    (fun α ↦ (⟨𝟙 a, 𝟙 b, α⟩ : (⟨a, b, restrict (𝟙 a) n (𝟙 b)⟩ : LooseArrow D) ⟶ ⟨a, b, n⟩))
+    (restrictFunctorIdIso_hom_app a b n)).symm
+
+/-- The identity comparison of the extension cocleavage is the image of
+`(extendFunctorIdIso a b).symm` on canonical fiber objects. -/
+@[simp]
+theorem srcTgtCocleavage_pushforwardId_app {a b : D} (m : LooseHom a b) :
+    (srcTgtCocleavage.pushforwardId (a, b)).app ⟨⟨a, b, m⟩, rfl⟩ =
+      (looseHomToFiber a b).mapIso ((extendFunctorIdIso a b).symm.app m) := by
+  let X : Functor.Fiber (PseudoDoubleCategory.srcTgt D) (a, b) := ⟨⟨a, b, m⟩, rfl⟩
+  have hsymm :
+      ((srcTgtCocleavage.pushforwardId (a, b)).app X).symm =
+        ((looseHomToFiber a b).mapIso ((extendFunctorIdIso a b).symm.app m)).symm := by
+    apply Iso.ext
+    apply Functor.Fiber.hom_ext
+    refine (Functor.Cocleavage.fiberInclusion_map_pushforwardId_inv_app
+      srcTgtCocleavage (a, b) X).trans ?_
+    -- `srcTgtCocleavage.hom (𝟙 (a, b)) X` is `⟨𝟙 a, 𝟙 b, extendCell (𝟙 a) m (𝟙 b)⟩`, and
+    -- `fiberInclusion.map ((looseHomToFiber a b).map α)` is `⟨𝟙 a, 𝟙 b, α⟩`.
+    exact (congrArg
+      (fun α ↦ (⟨𝟙 a, 𝟙 b, α⟩ : (⟨a, b, m⟩ : LooseArrow D) ⟶ ⟨a, b, extend (𝟙 a) m (𝟙 b)⟩))
+      (extendFunctorIdIso_hom_app a b m)).symm
+  exact congrArg Iso.symm hsymm
 
 end TauCeti.IsEquipment
