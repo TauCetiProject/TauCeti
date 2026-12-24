@@ -120,21 +120,6 @@ end Faces
 
 variable [Preadditive C] [HasFiniteBiproducts C]
 
-section Congr
-
-variable {κ : Type w} [Fintype κ] [LinearOrder κ] (G : Finset κ ⥤ C)
-
-/-- An edge map followed by the inclusion of its target vertex only depends on the target vertex
-up to equality. -/
-private lemma map_homOfLE_comp_cubeComplexι_congr {r : ℤ} {T U U' : Finset κ} (e : U = U')
-    (h : T ⊆ U) (hU : (#U : ℤ) = r) :
-    G.map (homOfLE h) ≫ G.cubeComplexι ⟨U, hU⟩ =
-      G.map (homOfLE (e ▸ h)) ≫ G.cubeComplexι ⟨U', e ▸ hU⟩ := by
-  subst e
-  rfl
-
-end Congr
-
 variable {ι : Type w} [Fintype ι] [LinearOrder ι] (F : Finset (WithBot ι) ⥤ C)
 
 /-! ### The vertices of the two faces -/
