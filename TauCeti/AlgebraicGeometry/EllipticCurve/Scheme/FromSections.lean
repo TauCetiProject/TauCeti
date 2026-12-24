@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveMap.Basic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Points
 import TauCeti.AlgebraicGeometry.Scheme.Opens
+import TauCeti.Topology.Sets.OpenCover
 
 /-!
 # Morphisms to a Weierstrass cubic defined by sections
@@ -193,17 +194,11 @@ corresponding section generates the line bundle. -/
         PrimeSpectrum.basicOpen (L.sectionRatio s i j) := by
       ext x
       exact W.projModelPoint_mem_basicOpen_iff hi x j
-    rw [← Scheme.Opens.opensRange_ι (L.obj.nonvanishingLocus (s i)),
-      ← Scheme.Hom.image_preimage_eq_opensRange_inf, ← Scheme.Hom.comp_preimage,
-      W.ι_projModelMapOfSections, localProjModelMap_def, Scheme.Hom.comp_preimage, hpt,
+    rw [Scheme.Opens.inf_preimage_eq_ι_image, W.ι_projModelMapOfSections,
+      localProjModelMap_def, Scheme.Hom.comp_preimage, hpt,
       U.toSpecΓ_preimage_basicOpen, Scheme.Hom.image_preimage_eq_opensRange_inf,
       L.basicOpen_sectionRatio, Scheme.Opens.opensRange_ι, inf_left_idem]
-  ext x
-  obtain ⟨i, hi⟩ := Opens.mem_iSup.mp (hcover.ge (Opens.mem_top x))
-  have hx := congrArg (fun U : X.Opens ↦ x ∈ U) (hlocal i)
-  -- Express the extensionality goal in open-set membership before cancelling the chart.
-  change x ∈ (W.projModelMapOfSections L s c h hcover ⁻¹ᵁ Z) ↔ x ∈ L.obj.nonvanishingLocus (s j)
-  simpa only [Opens.mem_inf, hi, true_and] using Iff.of_eq hx
+  exact (IsOpenCover.mk hcover).eq_of_forall_inf_eq hlocal
 
 /-- The morphism defined by the three sections has the prescribed base morphism. -/
 @[reassoc (attr := simp)]

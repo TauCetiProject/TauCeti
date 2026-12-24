@@ -11,7 +11,6 @@ public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Section.LineBund
 public import TauCeti.AlgebraicGeometry.VectorBundle.FiniteLocallyFree
 import TauCeti.AlgebraicGeometry.Cohomology.Semicontinuity
 import TauCeti.AlgebraicGeometry.Geometrically.Connected
-import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Flat.Basic
 import TauCeti.AlgebraicGeometry.VectorBundle.Affine.Basic
 
 /-!
@@ -136,16 +135,11 @@ theorem cohomology_sectionDivisorLineBundle_of_genus_eq_one_fibers (n : ℕ) (hn
     exact (cohomology_pullback_sectionDivisorLineBundle_of_genus_eq_one hs n hn
       p.asIdeal.ResidueField (by rw [Scheme.genus_def]; exact hg p hp) H).1
   have := SmoothOfRelativeDimension.smooth 1 (X ↘ Spec (.of R))
-  -- Sections of the line bundle over affine opens are finite projective, hence flat, over the
-  -- rings of the opens, so they are flat over `R`.
-  have hflat {Z : X.Opens} (hZ : IsAffineOpen Z) :
-      Module.Flat R (((Scheme.Modules.sectionsBasePresheafFunctor R).obj L.obj).obj (op Z)) := by
-    let F := (InvertibleSheaf.toFiniteLocallyFree X).obj L
-    obtain ⟨_, _⟩ := F.obj.isFiniteLocallyFree_iff_forall_isAffineOpen.mp F.property Z hZ
-    exact Scheme.Modules.flat_sectionsBase_of_flat R F.obj hZ
-  have := hflat hU
-  have := hflat hV
-  have := hflat hInter
+  have hL : Scheme.Modules.isFiniteLocallyFree X L.obj :=
+    ((InvertibleSheaf.toFiniteLocallyFree X).obj L).property
+  have := L.obj.flat_sectionsBase_of_isAffineOpen R hL hU
+  have := L.obj.flat_sectionsBase_of_isAffineOpen R hL hV
+  have := L.obj.flat_sectionsBase_of_isAffineOpen R hL hInter
   have := (subsingleton_cohomology_one_iff_forall_isMaximal L.obj hU hV hInter hUV).mpr hvan
   refine ⟨inferInstance, projective_cohomology_zero_of_forall_isMaximal L.obj hU hV hInter hUV hvan,
     inferInstance, fun _ _ _ _ _ _ H ↦ ?_⟩

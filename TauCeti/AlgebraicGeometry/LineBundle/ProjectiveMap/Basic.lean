@@ -13,6 +13,7 @@ import Mathlib.AlgebraicGeometry.Gluing
 import TauCeti.AlgebraicGeometry.Scheme.Opens
 import TauCeti.CategoryTheory.Thin
 import TauCeti.RingTheory.MvPolynomial.HomogeneousLocalization
+import TauCeti.Topology.Sets.OpenCover
 
 /-!
 # Morphisms to projective space defined by sections of a line bundle
@@ -329,22 +330,12 @@ theorem projectiveMap_preimage_basicOpen (j : I) :
         (L.projectiveMap s c hcover ⁻¹ᵁ
           Proj.basicOpen (MvPolynomial.homogeneousSubmodule I R) (MvPolynomial.X j)) =
       L.obj.nonvanishingLocus (s i) ⊓ L.obj.nonvanishingLocus (s j) := by
-    rw [← Scheme.Opens.opensRange_ι (L.obj.nonvanishingLocus (s i)),
-      ← Scheme.Hom.image_preimage_eq_opensRange_inf,
-      ← Scheme.Hom.comp_preimage, L.ι_projectiveMap, localProjectiveMap,
+    rw [Scheme.Opens.inf_preimage_eq_ι_image, L.ι_projectiveMap, localProjectiveMap,
       Proj.fromOfGlobalSections_preimage_basicOpen _ _ _ one_pos
         (MvPolynomial.X_mem_homogeneousSubmodule j)]
     simp only [coordinateRingHom, MvPolynomial.eval₂Hom_X']
     rw [Scheme.Opens.ι_image_basicOpen_topIso_inv, L.basicOpen_sectionRatio]
-    rw [Scheme.Opens.opensRange_ι]
-  ext x
-  obtain ⟨i, hi⟩ := Opens.mem_iSup.mp (hcover.ge (Opens.mem_top x))
-  have h := congrArg (fun U : X.Opens ↦ x ∈ U) (hlocal i)
-  -- Express the extensionality goal in open-set membership before cancelling the chart.
-  change x ∈ (L.projectiveMap s c hcover ⁻¹ᵁ
-      Proj.basicOpen (MvPolynomial.homogeneousSubmodule I R) (MvPolynomial.X j)) ↔
-    x ∈ L.obj.nonvanishingLocus (s j)
-  simpa only [Opens.mem_inf, hi, true_and] using Iff.of_eq h
+  exact (IsOpenCover.mk hcover).eq_of_forall_inf_eq hlocal
 
 /-- On each nonvanishing locus, pullback evaluates a localized projective coordinate at
 the ratios defining the map. -/

@@ -163,8 +163,11 @@ theorem exists_section_nonvanishingLocus_pullback_sectionDivisorLineBundle
   obtain ⟨z, hz⟩ := L.exists_zeroIdealSheaf_eq hD' hL
   have hlocus : L.obj.nonvanishingLocus z = g ⁻¹ᵁ s.ker.support.compl := by
     ext x
-    rw [SetLike.mem_coe, ← L.notMem_support_zeroIdealSheaf_iff, hz, s.ker.support_comap]
-    exact Iff.rfl
+    rw [SetLike.mem_coe, ← L.notMem_support_zeroIdealSheaf_iff, hz, s.ker.support_comap,
+      ← SetLike.mem_coe, TopologicalSpace.Closeds.coe_preimage, Set.mem_preimage,
+      SetLike.mem_coe, SetLike.mem_coe, Scheme.Hom.mem_preimage,
+      ← SetLike.mem_coe (p := s.ker.support.compl), TopologicalSpace.Closeds.coe_compl,
+      Set.mem_compl_iff, SetLike.mem_coe]
   refine ⟨z, fun h ↦ ?_, hlocus⟩
   -- The complement of the divisor is dense, so it is not empty.
   obtain ⟨p, hp⟩ := hD'.dense_support_compl.nonempty
