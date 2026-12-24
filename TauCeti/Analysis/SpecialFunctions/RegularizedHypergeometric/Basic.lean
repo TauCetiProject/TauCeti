@@ -182,42 +182,6 @@ theorem regularizedHGFun_eq_tsum (a b : Multiset ℂ) (z : ℂ) :
     regularizedHGFun a b z = ∑' n, regularizedHGFunCoeff a b n * z ^ n := by
   simp [regularizedHGFun, regularizedHGFunSeries, FormalMultilinearSeries.sum, mul_comm]
 
-/-- At a lower parameter `-n`, the coefficient of degree `k + (n + 1)` is the coefficient
-of degree `k` for the shifted parameters times the upper Pochhammer factors. -/
-theorem regularizedHGFunCoeff_neg_natCast_cons_add (a b : Multiset ℂ) (n k : ℕ) :
-    regularizedHGFunCoeff a (-(n : ℂ) ::ₘ b) (k + (n + 1)) =
-      (a.map (ascPochhammer ℂ (n + 1)).eval).prod *
-        regularizedHGFunCoeff (a.map (· + n + 1)) ((n + 2 : ℂ) ::ₘ b.map (· + n + 1)) k := by
-  have hp (x : ℂ) : (ascPochhammer ℂ (k + (n + 1))).eval x =
-      (ascPochhammer ℂ (n + 1)).eval x * (ascPochhammer ℂ k).eval (x + n + 1) := by
-    rw [add_comm k, TauCeti.ascPochhammer_add_eval]
-    simp [add_assoc]
-  have hl : -(n : ℂ) + ↑(k + (n + 1)) = k + 1 := by push_cast; ring
-  have hr : (n : ℂ) + 2 + k = ↑(k + (n + 1)) + (1 : ℂ) := by push_cast; ring
-  have hb (x : ℂ) : x + ↑(k + (n + 1)) = x + n + 1 + k := by push_cast; ring
-  simp only [regularizedHGFunCoeff, Multiset.map_cons, Multiset.prod_cons, Multiset.map_map,
-    Function.comp_def, hl, hr, Gamma_nat_eq_factorial]
-  have ha : (ascPochhammer ℂ (k + (n + 1))).eval = fun x =>
-      (ascPochhammer ℂ (n + 1)).eval x * (ascPochhammer ℂ k).eval (x + n + 1) := funext hp
-  simp only [ha, Multiset.prod_map_mul, hb, div_eq_mul_inv, mul_inv]
-  ring
-
-/-- At a lower parameter `-n`, the first `n + 1` terms vanish. The remaining series is a
-power times a regularized hypergeometric function with shifted parameters. -/
-theorem regularizedHGFun_neg_natCast_cons (a b : Multiset ℂ) (n : ℕ) (z : ℂ) :
-    regularizedHGFun a (-(n : ℂ) ::ₘ b) z =
-      (a.map (ascPochhammer ℂ (n + 1)).eval).prod * z ^ (n + 1) *
-        regularizedHGFun (a.map (· + n + 1)) ((n + 2 : ℂ) ::ₘ b.map (· + n + 1)) z := by
-  rw [regularizedHGFun_eq_tsum, regularizedHGFun_eq_tsum, ← tsum_mul_left,
-    ← (add_left_injective (n + 1)).tsum_eq]
-  · refine tsum_congr fun k => ?_
-    rw [regularizedHGFunCoeff_neg_natCast_cons_add, pow_add]
-    ring
-  · refine fun k hk => ⟨k - (n + 1), Nat.sub_add_cancel (not_lt.mp fun hkn => hk ?_)⟩
-    dsimp only
-    rw [regularizedHGFunCoeff_eq_zero_right _ _ k (n - k) ?_, zero_mul]
-    exact Multiset.mem_cons.mpr (.inl (by rw [Nat.cast_sub (Nat.lt_succ_iff.mp hkn)]; ring))
-
 /-- If `0` is an upper parameter, all positive-degree terms of the regularized hypergeometric
 series vanish, so `regularizedHGFun a b z = (b.map Gamma).prod⁻¹`. -/
 theorem regularizedHGFun_of_zero_mem {a b : Multiset ℂ} (h : (0 : ℂ) ∈ a) (z : ℂ) :

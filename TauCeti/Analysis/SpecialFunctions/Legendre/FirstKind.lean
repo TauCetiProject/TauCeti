@@ -189,32 +189,18 @@ private theorem regularizedGaussHypergeometric_legendre_of_one_add_notMem_slitPl
   regularizedGaussHypergeometric_of_one_sub_notMem_slitPlane
     (mt one_sub_one_sub_div_two_mem_slitPlane_iff.1 hz)
 
-/-- Along any holomorphic curve `t ↦ (ν(t), μ(t))` of parameters, the hypergeometric factor of
-both functions is holomorphic, at every `z`; off `1 + z ∈ slitPlane` it is identically `0`. -/
-private theorem differentiable_regularizedGaussHypergeometric_legendre_comp (z : ℂ)
-    {g : ℂ → ℂ × ℂ} (hg : Differentiable ℂ g) :
-    Differentiable ℂ fun t =>
-      regularizedGaussHypergeometric ((g t).1 + 1) (-(g t).1) (1 - (g t).2) ((1 - z) / 2) := by
-  by_cases hz : 1 + z ∈ slitPlane
-  · intro t
-    have h : DifferentiableAt ℂ (fun s => ((g s).1, (g s).2, z)) t := by fun_prop
-    exact (analyticAt_regularizedGaussHypergeometric_legendre (ν := (g t).1) (μ := (g t).2)
-      hz).differentiableAt.comp t h
-  · simp only [regularizedGaussHypergeometric_legendre_of_one_add_notMem_slitPlane hz]
-    exact differentiable_const 0
-
 /-- At every `z`, `ferrersP ν μ z` is entire in the degree `ν`. -/
 theorem differentiable_ferrersP_degree (μ z : ℂ) : Differentiable ℂ fun ν => ferrersP ν μ z := by
   simp only [ferrersP_def]
-  exact (differentiable_regularizedGaussHypergeometric_legendre_comp z
-    (g := fun ν => (ν, μ)) (by fun_prop)).const_mul _
+  exact ((differentiable_fun_id.add_const 1).regularizedGaussHypergeometric
+    differentiable_fun_id.neg (differentiable_const (1 - μ)) ((1 - z) / 2)).const_mul _
 
 /-- At every `z`, `P^μ_ν(z)` is entire in the degree `ν`. -/
 theorem differentiable_associatedLegendreP_degree (μ z : ℂ) :
     Differentiable ℂ fun ν => associatedLegendreP ν μ z := by
   simp only [associatedLegendreP_def]
-  exact (differentiable_regularizedGaussHypergeometric_legendre_comp z
-    (g := fun ν => (ν, μ)) (by fun_prop)).const_mul _
+  exact ((differentiable_fun_id.add_const 1).regularizedGaussHypergeometric
+    differentiable_fun_id.neg (differentiable_const (1 - μ)) ((1 - z) / 2)).const_mul _
 
 /-- For a base `b` that is nonzero wherever `1 + z ∈ slitPlane`, the product
 `b^{μ/2} 𝐅(ν + 1, -ν; 1 - μ; (1 - z) / 2)` of both functions is entire in the order `μ`. -/
@@ -224,8 +210,9 @@ private theorem differentiable_cpow_mul_legendre_order (ν : ℂ) {z b : ℂ}
       b ^ (μ / 2) * regularizedGaussHypergeometric (ν + 1) (-ν) (1 - μ) ((1 - z) / 2) := by
   by_cases hz₂ : 1 + z ∈ slitPlane
   · exact ((differentiable_id.div_const 2).const_cpow (Or.inl (hb hz₂))).mul
-      (differentiable_regularizedGaussHypergeometric_legendre_comp z
-        (g := fun μ => (ν, μ)) (by fun_prop))
+      ((differentiable_const (ν + 1)).regularizedGaussHypergeometric
+        (differentiable_const (-ν)) (differentiable_const 1 |>.sub differentiable_fun_id)
+        ((1 - z) / 2))
   · simp only [regularizedGaussHypergeometric_legendre_of_one_add_notMem_slitPlane hz₂, mul_zero]
     exact differentiable_const 0
 

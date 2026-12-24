@@ -52,9 +52,8 @@ theorem tendsto_gaussHypergeometric_neg_natCast_left (hc : ∀ k : ℕ, c ≠ -k
     Tendsto (fun a => gaussHypergeometric a b c z) (𝓝 (-m)) (𝓝 (₂F₁ (-m : ℂ) b c z)) := by
   rw [← gaussHypergeometric_neg_natCast_eq_ordinaryHypergeometric b m hc hz]
   simp only [gaussHypergeometric_def]
-  exact ((differentiable_regularizedGaussHypergeometric z differentiable_fun_id
-    (differentiable_const b)
-    (differentiable_const c)).continuous.const_mul _).tendsto _
+  exact ((differentiable_fun_id.regularizedGaussHypergeometric (differentiable_const b)
+    (differentiable_const c) z).continuous.const_mul _).tendsto _
 
 /-- **The outer limit of DLMF 15.2.5**: `F(-m, b; c; z) → ₂F₁(-m, b; -m - ℓ; z)` as `c → -m - ℓ`,
 for `z` in the cut plane. -/

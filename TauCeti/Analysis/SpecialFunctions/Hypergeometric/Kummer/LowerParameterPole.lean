@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.RegularizedHypergeometric
-import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Basic
+import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Contiguous.Basic
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Transformation
 
 /-!
@@ -50,6 +50,21 @@ open scoped Nat
 
 namespace Complex
 
+/-- The coefficient identity behind DLMF 13.2.5: the `(m + n + 1)`-th coefficient of the series of
+`𝐌(a, -n, ·)` is `(a)ₙ₊₁` times the `m`-th coefficient of the series of `𝐌(a + n + 1, n + 2, ·)`. -/
+private theorem regularizedHGFunCoeff_singleton_neg_natCast_add (a : ℂ) (n m : ℕ) :
+    regularizedHGFunCoeff {a} {-(n : ℂ)} (m + (n + 1)) =
+      (ascPochhammer ℂ (n + 1)).eval a * regularizedHGFunCoeff {a + n + 1} {(n : ℂ) + 2} m := by
+  have hpoch : (ascPochhammer ℂ (m + (n + 1))).eval a =
+      (ascPochhammer ℂ (n + 1)).eval a * (ascPochhammer ℂ m).eval (a + n + 1) := by
+    rw [add_comm m, ← ascPochhammer_mul]
+    simp [add_assoc]
+  have hl : -(n : ℂ) + ((m + (n + 1) : ℕ) : ℂ) = (m : ℂ) + 1 := by push_cast; ring
+  have hr : (n : ℂ) + 2 + (m : ℂ) = ((m + (n + 1) : ℕ) : ℂ) + 1 := by push_cast; ring
+  rw [regularizedHGFunCoeff_singleton, regularizedHGFunCoeff_singleton, hl, hr, hpoch,
+    Gamma_nat_eq_factorial, Gamma_nat_eq_factorial]
+  ring
+
 /-- **DLMF 13.2.5.** At the pole `b = -n` of `Γ(b)`, the regularized Kummer function is
 `𝐌(a, -n, z) = (a)ₙ₊₁ zⁿ⁺¹ 𝐌(a + n + 1, n + 2, z)`, for every natural `n` and all complex `a`
 and `z`. -/
@@ -57,7 +72,21 @@ theorem regularizedHGFun_singleton_neg_natCast_right (a z : ℂ) (n : ℕ) :
     regularizedHGFun {a} {-(n : ℂ)} z =
       (ascPochhammer ℂ (n + 1)).eval a * z ^ (n + 1) *
         regularizedHGFun {a + n + 1} {(n : ℂ) + 2} z := by
-  simpa using regularizedHGFun_neg_natCast_cons {a} 0 n z
+  have h := hasSum_regularizedHGFun (a := {a}) (b := {-(n : ℂ)}) (by simp) z
+  rw [← hasSum_nat_add_iff' (n + 1)] at h
+  -- The first `n + 1` terms vanish, since `Γ(-n + k)` has a pole for `k ≤ n`.
+  have hzero : ∑ k ∈ range (n + 1), regularizedHGFunCoeff {a} {-(n : ℂ)} k * z ^ k = 0 :=
+    sum_eq_zero fun k hk => by
+      rw [regularizedHGFunCoeff_eq_zero_right {a} {-(n : ℂ)} k (n - k)
+        (by
+          rw [Multiset.mem_singleton, Nat.cast_sub (Nat.lt_succ_iff.mp (mem_range.mp hk))]
+          ring), zero_mul]
+  rw [hzero, sub_zero] at h
+  refine h.unique ?_
+  convert (hasSum_regularizedHGFun (a := {a + n + 1}) (b := {(n : ℂ) + 2}) (by simp)
+    z).mul_left ((ascPochhammer ℂ (n + 1)).eval a * z ^ (n + 1)) using 2 with m
+  rw [regularizedHGFunCoeff_singleton_neg_natCast_add, pow_add]
+  ring
 
 /-- The case `a = 1`, `n = 0` of DLMF 13.2.5: `𝐌(1, 0, z) = z e^z`. Here
 `𝐌(1, 0, z) = ∑_{k ≥ 1} zᵏ / (k - 1)!`, whose `k = 0` term vanishes. -/

@@ -300,8 +300,8 @@ theorem analyticAt_regularizedGaussHypergeometric {x : ℂ × ℂ × ℂ × ℂ}
 
 /-- For fixed `z`, the regularized Gauss function is differentiable along any differentiable
 variation of its three parameters, including when `z` is outside the cut plane. -/
-theorem differentiable_regularizedGaussHypergeometric (z : ℂ) {f g h : ℂ → ℂ}
-    (hf : Differentiable ℂ f) (hg : Differentiable ℂ g) (hh : Differentiable ℂ h) :
+theorem _root_.Differentiable.regularizedGaussHypergeometric {f g h : ℂ → ℂ}
+    (hf : Differentiable ℂ f) (hg : Differentiable ℂ g) (hh : Differentiable ℂ h) (z : ℂ) :
     Differentiable ℂ fun s => regularizedGaussHypergeometric (f s) (g s) (h s) z := by
   by_cases hz : 1 - z ∈ slitPlane
   · exact fun s => (analyticAt_regularizedGaussHypergeometric (x := (f s, g s, h s, z))
