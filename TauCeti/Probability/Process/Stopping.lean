@@ -29,9 +29,10 @@ particular, restricting a stopping time to an event known at that time by settin
 time is at most `i` either everywhere or nowhere
 (`MeasureTheory.IsStoppingTime.forall_le_or_forall_not_le_of_eq_bot`).
 The event that a stopping time is finite is known at that time
-(`MeasureTheory.IsStoppingTime.measurableSet_lt_top`). The event that a stopping time lies after a
-time `a` and is followed by a point of a finite set before a time `b` is measurable
-(`MeasureTheory.IsStoppingTime.measurableSet_lt_and_exists_le`).
+(`MeasureTheory.IsStoppingTime.measurableSet_lt_top`), and so is every event of `⨆ t, ℱ t` on which
+it is infinite (`MeasureTheory.IsStoppingTime.measurableSet_of_disjoint_lt_top`). The event that a
+stopping time lies after a time `a` and is followed by a point of a finite set before a time `b` is
+measurable (`MeasureTheory.IsStoppingTime.measurableSet_lt_and_exists_le`).
 For a right-continuous filtration on a first-countable conditionally complete linear order with a
 bottom element, countable infima of stopping times are stopping times
 (`MeasureTheory.IsStoppingTime.biInf'`, `MeasureTheory.IsStoppingTime.iInf'`). Unlike Mathlib's
@@ -170,6 +171,17 @@ theorem measurableSpace_top {ι Ω : Type*} [Preorder ι] {mΩ : MeasurableSpace
     (isStoppingTime_top ℱ).measurableSpace = ⨆ t, ℱ t := by
   ext s
   simp [IsStoppingTime.measurableSet]
+
+/-- An event of `⨆ t, ℱ t` on which the stopping time `τ` is infinite is known at `τ`. -/
+theorem measurableSet_of_disjoint_lt_top {ι Ω : Type*} [Preorder ι] {mΩ : MeasurableSpace Ω}
+    {ℱ : Filtration ι mΩ} {τ : Ω → WithTop ι} (hτ : IsStoppingTime ℱ τ) {A : Set Ω}
+    (hA : MeasurableSet[⨆ t, ℱ t] A) (hd : Disjoint A {ω | τ ω < ⊤}) :
+    MeasurableSet[hτ.measurableSpace] A := by
+  refine (hτ.measurableSet A).2 ⟨hA, fun i ↦ ?_⟩
+  have h : A ∩ {ω | τ ω ≤ i} = ∅ :=
+    (hd.mono_right fun _ hω ↦ lt_of_le_of_lt hω (WithTop.coe_lt_top i)).inter_eq
+  rw [h]
+  exact @MeasurableSet.empty _ (ℱ i)
 
 /-- Gluing two stopping times along an event measurable in both stopping σ-algebras yields a
 stopping time, with no ordering assumption between the two times. -/
