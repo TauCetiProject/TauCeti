@@ -40,6 +40,12 @@ its values lifted to a larger universe.
   (`CategoryTheory.Pseudofunctor.ulift`), and its components are equivalences. Being a gerbe is
   invariant under such transformations and under lifting the fibres.
 
+The construction of `torsorPseudofunctorUlift G` from comparison isomorphisms with the pullbacks
+between slices, and the lemmas on their compatibility with the unit and composition isomorphisms,
+follow that of the strong transformation `CategoryTheory.Sheaf.torsorPseudofunctorMap` induced by
+a homomorphism of sheaves of groups, in
+`TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.PseudofunctorMap`.
+
 ## Main declarations
 
 * `CategoryTheory.Sheaf.Torsor.uliftOverFunctor`: the lift of torsors over the slice at `U`.
