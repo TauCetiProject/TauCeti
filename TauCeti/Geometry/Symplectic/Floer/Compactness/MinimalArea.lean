@@ -15,6 +15,7 @@ import TauCeti.Geometry.Manifold.SmoothEmbedding.Euclidean
 import TauCeti.Geometry.Symplectic.Floer.Compactness.Bubbling
 import TauCeti.Geometry.Symplectic.Floer.Compactness.Closed
 import TauCeti.Geometry.Symplectic.Floer.Compactness.EnergyDensity
+import TauCeti.Geometry.Symplectic.Floer.Manifold.Integral
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Regularity
 import TauCeti.Geometry.Symplectic.Floer.Rescaling.Manifold
 import TauCeti.Geometry.Symplectic.Floer.Tameness
@@ -101,20 +102,6 @@ section Plane
 
 variable {J : P → SmoothAlmostComplexStructure I M} {U C : Set P} {e : M → F} {c : ℝ}
 
-omit [I.Boundaryless] [CompactSpace M] [FiniteDimensional ℝ P] in
-/-- A family of structures which is `C²` in the charts of `M` is so as a family over the parameters
-and the plane which does not depend on the point of the plane. -/
-private theorem contDiffOn_almostComplexInChartAt_uncurry_fst
-    (hJ : ∀ α : M, ContDiffOn ℝ 2 (fun q : P × E ↦ (J q.1).inChart α q.2)
-      (U ×ˢ (extChartAt I α).target)) (α : M) :
-    ContDiffOn ℝ 2 (Floer.almostComplexInChartAt I α
-        (uncurry fun p (_ : ℝ × ℝ) ↦ (J p).almostComplexStructureAt))
-      ((U ×ˢ univ) ×ˢ (extChartAt I α).target) :=
-  Floer.contDiffOn_almostComplexInChartAt_comp (J := fun p ↦ (J p).almostComplexStructureAt)
-    (f := Prod.fst)
-    ((hJ α).congr fun q _ ↦ Floer.almostComplexInChartAt_almostComplexStructureAt J α q)
-    contDiff_fst fun _ hq ↦ ⟨hq.1.1, hq.2⟩
-
 /-- **Compactness of planes with bounded energy density.** Let `wₙ` be `J (p n)`-holomorphic planes
 on an open set `Ω`, with `p n → p₀`, whose energy densities are bounded by a common constant on
 `Ω`. Along a subsequence they converge on `Ω`, locally uniformly through `e` and pointwise, to a
@@ -156,7 +143,10 @@ private theorem IsNondegenerate.exists_strictMono_tendsto_of_floerEnergyDensity_
     hω.contMDiffOn_and_isComplexLinearMap_of_tendstoLocallyUniformlyOn_parametric
       (J := fun p (_ : ℝ × ℝ) ↦ (J p).almostComplexStructureAt) (Ks := fun _ _ _ ↦ 0)
       (Kt := fun _ _ _ ↦ 0) (W := U ×ˢ univ) (hU.prod isOpen_univ) hΩ isCompact_univ
-      (fun α _ ↦ (contDiffOn_almostComplexInChartAt_uncurry_fst hJ α).of_le one_le_two)
+      (fun α _ ↦ Floer.contDiffOn_almostComplexInChartAt_uncurry_fst
+        (((hJ α).congr fun q _ ↦
+          Floer.almostComplexInChartAt_almostComplexStructureAt J α q).of_le one_le_two)
+        fun _ hq ↦ ⟨hq.1.1, hq.2⟩)
       (fun α _ ↦ ω.contDiffOn_hamiltonianVectorFieldInChartAt_zero α)
       (fun α _ ↦ ω.contDiffOn_hamiltonianVectorFieldInChartAt_zero α) hec.continuousOn
       he_inj.injOn hpφ (fun _ _ ↦ ⟨hp₀U, mem_univ _⟩) (fun n _ _ ↦ hJt _ (hpC _))
@@ -388,9 +378,10 @@ private theorem exists_pos_eventually_planeDensity_comp_inversion_le
     linarith [norm_equivRealProdCLM_symm_le_two_mul x]
   have hui := integrable_planeDensity (ω := ω) (hu n)
   have hug := (hu n).comp (contMDiff_const_smul g)
-  have hle := (hJ' n).isNondegenerate.integrableOn_and_setIntegral_le_of_eq_comp_inv (J₀ := J' n)
-    (u := onPlane (u n)) (w := onPlane (u n ∘ (g • ·))) (T := 2 * R)
-    ((hJ' n).isNondegenerate.tames_iff.1 (hJ' n)) isOpen_ball hsub
+  have hωn := (hJ' n).isNondegenerate
+  have hJn := hωn.tames_iff.1 (hJ' n)
+  have hle := hωn.integrableOn_and_setIntegral_le_of_eq_comp_inv (J₀ := J' n)
+    (u := onPlane (u n)) (w := onPlane (u n ∘ (g • ·))) (T := 2 * R) hJn isOpen_ball hsub
     (fun z _ ↦ (contMDiff_onPlane (hu n) z).mdifferentiableAt (by simp))
     (fun z _ ↦ isComplexLinearMap_onPlane (hhol n) z)
     ((hui.congr (ae_of_all _ (ω.floerEnergyDensity_zero _))).integrableOn)
@@ -398,13 +389,14 @@ private theorem exists_pos_eventually_planeDensity_comp_inversion_le
   simp only [← floerEnergyDensity_zero] at hle
   have hsmall : ∫ x in ball y r, ω.planeDensity (u n ∘ (g • ·)) x < δ :=
     calc _ ≤ ∫ x in ball 0 (2 * r), ω.planeDensity (u n ∘ (g • ·)) x :=
-          setIntegral_mono_set (integrable_planeDensity hug).integrableOn
-            (ae_of_all _ (planeDensity_nonneg (hJ' n) ((hhol n).comp_smul g)))
-            (ball_subset_ball' (by linarith [mem_ball.1 hy])).eventuallySubset
+          hωn.setIntegral_floerEnergyDensity_mono_set
+            (ball_subset_ball' (by linarith [mem_ball.1 hy]))
+            (integrable_planeDensity hug).integrableOn (fun _ _ ↦ hJn _)
+            fun z _ ↦ isComplexLinearMap_onPlane ((hhol n).comp_smul g) z
       _ ≤ _ := hle.2
       _ ≤ ∫ x in (ball 0 R)ᶜ, ω.planeDensity (u n) x :=
-          setIntegral_mono_set hui.integrableOn
-            (ae_of_all _ (planeDensity_nonneg (hJ' n) (hhol n))) hfar.eventuallySubset
+          hωn.setIntegral_floerEnergyDensity_mono_set hfar hui.integrableOn (fun _ _ ↦ hJn _)
+            fun z _ ↦ isComplexLinearMap_onPlane (hhol n) z
       _ < δ := hn
   rw [← mul_le_mul_iff_right₀ (pow_pos hr 2), mul_inv_cancel₀ (by positivity)]
   exact hδ n hr hsmall
