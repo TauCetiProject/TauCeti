@@ -24,10 +24,11 @@ is closed.
 * `ContinuousLinearMap.hasGeneralizedInverse_iff_closedComplemented`: between Banach spaces,
   over a nontrivially normed field or a Tate normed ring, `T` has a generalized inverse if and
   only if its kernel and range are closed complemented.
-* `ContinuousLinearMap.hasRightInverse_projectionOntoL_comp_iff`: for a topological complement
-  `p` of `q` in the target, the component of `T` in `p` along `q` has a continuous right inverse
-  if and only if the range of `T` and `q` span the target and the preimage of `q` under `T` is
-  closed complemented. This is linear transversality of `T` to `q` with a split preimage.
+* `ContinuousLinearMap.hasRightInverse_projectionOntoL_comp_iff`: between Banach spaces, for a
+  topological complement `p` of `q` in the target, the component of `T` in `p` along `q` has a
+  continuous right inverse if and only if the range of `T` and `q` span the target and the
+  preimage of `q` under `T` is closed complemented. This is linear transversality of `T` to `q`
+  with a split preimage.
 
 ## References
 

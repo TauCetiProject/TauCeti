@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.NormalForm.Relative
-public import TauCeti.Analysis.Normed.Operator.GeneralizedInverse.Characterization
 public import TauCeti.Examples.Analysis.Calculus.NormalForm.Theorem
 public import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
 
