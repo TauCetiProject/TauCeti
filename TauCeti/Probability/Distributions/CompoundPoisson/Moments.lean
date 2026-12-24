@@ -150,7 +150,7 @@ variable [NormedSpace ℝ E]
 identity against the jump law. When the jump mean exists, this says that the mean of the variable is
 the rate times the jump mean. No integrability is assumed: the Bochner integral of a non-integrable
 function is `0`. -/
-theorem integral_of_hasLaw_compoundPoissonMeasure
+theorem _root_.ProbabilityTheory.HasLaw.integral_compoundPoissonMeasure
     (hX : HasLaw X (compoundPoissonMeasure r μ) P) :
     ∫ ω, X ω ∂P = (r : ℝ) • ∫ x, x ∂μ := by
   rw [hX.integral_eq_of_opensMeasurableSpace, integral_id_compoundPoissonMeasure]

@@ -210,17 +210,10 @@ random variable is not integrable, both sides are `0`. -/
 theorem _root_.ProbabilityTheory.HasLaw.integral_eq_of_opensMeasurableSpace {Ω E : Type*}
     [MeasurableSpace Ω] [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E]
     [OpensMeasurableSpace E] {P : Measure Ω} {μ : Measure E} {X : Ω → E} (hX : HasLaw X μ P) :
-    ∫ ω, X ω ∂P = ∫ x, x ∂μ := by
-  by_cases hm : AEStronglyMeasurable id μ
-  · exact hX.integral_comp hm
-  -- If the identity is not almost everywhere strongly measurable for `μ`, `X` is not integrable.
-  rw [integral_undef (f := fun x : E ↦ x) fun h ↦ hm h.aestronglyMeasurable]
-  refine integral_undef fun h ↦ hm ?_
-  obtain ⟨t, ht, hXt⟩ := h.aestronglyMeasurable.isSeparable_ae_range
-  refine aestronglyMeasurable_id_of_isSeparable ht.closure (ae_iff.1 ?_)
-  rw [← hX.map_eq]
-  exact (ae_map_iff hX.aemeasurable isClosed_closure.measurableSet).2
-    (hXt.mono fun ω hω ↦ subset_closure hω)
+    ∫ ω, X ω ∂P = ∫ x, x ∂μ :=
+  @IdentDistrib.integral_eq Ω E E _ _ (borel E) P μ X id _ _ (@BorelSpace.mk E _ (borel E) rfl)
+    (@IdentDistrib.comp Ω E E E _ _ _ (borel E) P μ X id id
+      (hX.identDistrib HasLaw.id) (measurable_id'' OpensMeasurableSpace.borel_le))
 
 /-- Integrability of a measurable observable under a random variable is equivalent to its
 integrability under the variable's law. -/
