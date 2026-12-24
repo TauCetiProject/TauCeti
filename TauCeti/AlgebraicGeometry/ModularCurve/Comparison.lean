@@ -67,6 +67,9 @@ This file compares the integral Drinfeld moduli problems `[Γ₁(N)]` (`ModuliPr
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.etale_exactOrderScheme_hom`: where `N` is
   invertible on `S`, the exact-order scheme of an elliptic curve over `S` is étale over `S`
   (Katz–Mazur 3.7.1).
+* `TauCeti.AlgebraicGeometry.ModuliProblem.etale_gammaOneRelRepData_rep_hom`: where `N` is
+  invertible on the base of an object of `Ell/B`, the scheme representing `[Γ₁(N)]` over that object
+  is étale over its base.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.hasProperty_etale_gammaOneRelRepData`: where `N` is
   invertible on `B`, `[Γ₁(N)]` is étale over `Ell/B` (Katz–Mazur 3.7.1).
 * `TauCeti.AlgebraicGeometry.ModuliProblem.gammaNaiveAction_hom_comp_gammaNaiveToGamma` and
@@ -406,18 +409,25 @@ namespace ModuliProblem
 
 variable {B : Scheme.{u}}
 
+/-- The scheme representing `[Γ₁(N)]`-structures on base changes of an object `X` of `Ell/B` is
+étale over the base of `X` when `N` is invertible on that base. The level need not be invertible
+on `B`. -/
+theorem etale_gammaOneRelRepData_rep_hom {N : ℕ} (X : EllObj B)
+    (hN : ∀ x : X.base, (N : X.base.residueField x) ≠ 0) :
+    Etale ((gammaOneRelRepData B N).rep X).hom := by
+  rw [gammaOneRelRepData_rep]
+  exact X.curve.etale_exactOrderScheme_hom N hN
+
 variable (B) in
 /-- **The moduli problem `[Γ₁(N)]` is étale over `Ell/B` when `N` is invertible on `B`**
 (Katz–Mazur, 3.7.1): every representing scheme, the exact-order scheme of an elliptic curve `E/S`
 over `B`, is étale over `S` (`EllipticCurveGeom.etale_exactOrderScheme_hom`). Together with
 `ModuliProblem.hasProperty_isFinite_gammaOneRelRepData`, this makes `[Γ₁(N)]` finite étale over
-`Ell/B` for `N ≠ 0`. -/
+`Ell/B`. -/
 theorem hasProperty_etale_gammaOneRelRepData (N : ℕ) (hN : ∀ b : B, (N : B.residueField b) ≠ 0) :
     (gammaOneRelRepData B N).HasProperty @Etale :=
-  (RelRepData.hasProperty_iff _).mpr fun X ↦ by
-    rw [gammaOneRelRepData_rep]
-    exact X.curve.etale_exactOrderScheme_hom N fun _ ↦
-      X.structureMap.natCast_residueField_ne_zero_iff.mpr (hN _)
+  (RelRepData.hasProperty_iff _).mpr fun X ↦ etale_gammaOneRelRepData_rep_hom X fun _ ↦
+    X.structureMap.natCast_residueField_ne_zero_iff.mpr (hN _)
 
 end ModuliProblem
 
