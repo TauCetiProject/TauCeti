@@ -386,8 +386,8 @@ variable [Monoid G] [ContMDiffMul I ∞ G]
 variable (I G D) in
 /-- The restriction of the right regular action to smooth functions of finite level. -/
 def rightTranslate : Representation ℂ (G × D) (adelicSmoothFunctions I G D) :=
-  (Representation.rightRegular ℂ (G × D) ℂ).subrepresentation (adelicSmoothFunctions I G D).toSubmodule
-    (fun y f hf ↦ by
+  (Representation.rightRegular ℂ (G × D) ℂ).subrepresentation
+    (adelicSmoothFunctions I G D).toSubmodule (fun y f hf ↦ by
       rw [Submodule.mem_comap, Representation.rightRegular_eq_funLeft]
       exact comp_mul_right_mem hf y)
 
