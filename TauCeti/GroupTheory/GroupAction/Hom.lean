@@ -67,6 +67,8 @@ extended by its inverse on the orbit of `b` when the orbits differ, and by the i
   preserves stabilizers, and a bijective one carries the fixed points onto the fixed points.
 * `TauCeti.MulAction.orbitRel_apply_iff_of_injective`: an injective equivariant map preserves and
   reflects the orbit relation.
+* `MulActionHom.stabilizer_le_of_apply_eq`: an equivariant map sends a point to a point whose
+  stabilizer contains the stabilizer of the first.
 * `MulActionHom.exists_comp_eq_iff`: an equivariant map lifts along an equivariant map exactly
   when every stabilizer of `X` is contained in the stabilizer of a point over the image.
 * `TauCeti.MulAction.nonempty_mulActionHom_iff`: an equivariant map exists exactly when every
@@ -422,14 +424,19 @@ namespace TauCeti
 
 variable {G X Y : Type*} [Group G] [MulAction G X] [MulAction G Y]
 
+/-- An equivariant map sends a point to a point whose stabilizer contains the stabilizer of the
+first. -/
+theorem _root_.MulActionHom.stabilizer_le_of_apply_eq (f : X →[G] Y) {x : X} {y : Y}
+    (h : f x = y) : stabilizer G x ≤ stabilizer G y :=
+  fun g hg ↦ by rw [mem_stabilizer_iff, ← h, ← map_smul, mem_stabilizer_iff.mp hg]
+
 /-- An equivariant map `f : X →[G] Z` lifts along an equivariant map `π : Y →[G] Z` exactly when
 every point `x` of `X` has a point over `f x` whose stabilizer contains the stabilizer of `x`. -/
 theorem _root_.MulActionHom.exists_comp_eq_iff {Z : Type*} [MulAction G Z] (π : Y →[G] Z)
     (f : X →[G] Z) : (∃ f' : X →[G] Y, π.comp f' = f) ↔
       ∀ x : X, ∃ y : Y, stabilizer G x ≤ stabilizer G y ∧ π y = f x := by
-  refine ⟨fun ⟨f', hf'⟩ x => ⟨f' x, fun g hg => ?_, by rw [← hf', MulActionHom.comp_apply]⟩,
-    fun h => ?_⟩
-  · rw [mem_stabilizer_iff, ← map_smul f', mem_stabilizer_iff.mp hg]
+  refine ⟨fun ⟨f', hf'⟩ x => ⟨f' x, f'.stabilizer_le_of_apply_eq rfl,
+    by rw [← hf', MulActionHom.comp_apply]⟩, fun h => ?_⟩
   choose w hw hπw using h
   let c : orbitRel.Quotient G X → X := Quotient.out
   have hcover : ∀ x : X, ∃ (g : G) (q : orbitRel.Quotient G X), g • c q = x := by
