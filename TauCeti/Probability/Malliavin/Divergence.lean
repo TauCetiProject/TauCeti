@@ -70,10 +70,6 @@ variable {Ω H : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
 def IsDivergence (W : H → Ω → ℝ) (P : Measure Ω) (u : Lp H 2 P) (G : Lp ℝ 2 P) : Prop :=
   ∀ F ∈ sobolev12 W P, ⟪F, G⟫ = ⟪malliavinDeriv W P F, u⟫
 
-theorem isDivergence_iff :
-    IsDivergence W P u G ↔ ∀ F ∈ sobolev12 W P, ⟪F, G⟫ = ⟪malliavinDeriv W P F, u⟫ :=
-  Iff.rfl
-
 namespace IsDivergence
 
 /-- `0` is a divergence of `0`. -/
