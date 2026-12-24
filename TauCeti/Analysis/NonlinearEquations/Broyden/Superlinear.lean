@@ -91,41 +91,15 @@ theorem hilbertSchmidtNorm_broydenUpdate_le [InnerProductSpace 𝕜 F] [Complete
 
 variable [NormedSpace 𝕜 F] {f : E → F} {f' : E → E →L[𝕜] F} {xStar : E} {κ γ : ℝ}
 
-/-- Let `f` have derivative `f' x` at every point of `B(x⋆, κ)`, with
-`‖f' x - f' x⋆‖ ≤ γ ‖x - x⋆‖` there. For a sequence `x_k` in the ball with summable errors and a
-continuous linear map `L`, the quotients `‖L (f(x_(k+1)) - f(x_k) - f' x⋆ s_k)‖ / ‖s_k‖` are
-summable, where `s_k = x_(k+1) - x_k`: by the quadratic mean value inequality they are at most
-`‖L‖ |γ| / 2 (‖x_k - x⋆‖ + ‖x_(k+1) - x⋆‖)`. -/
-private lemma summable_norm_apply_sub_sub_div {G : Type*} [NormedAddCommGroup G]
-    [NormedSpace 𝕜 G] (hf : ∀ x ∈ ball xStar κ, HasFDerivAt f (f' x) x)
-    (hLip : ∀ x ∈ ball xStar κ, ‖f' x - f' xStar‖ ≤ γ * ‖x - xStar‖) (L : F →L[𝕜] G)
-    {x : ℕ → E} (hball : ∀ k, x k ∈ ball xStar κ) (hsum : Summable fun k ↦ ‖x k - xStar‖) :
-    Summable fun k ↦ ‖L (f (x (k + 1)) - f (x k) - f' xStar (x (k + 1) - x k))‖ /
-      ‖x (k + 1) - x k‖ := by
-  refine .of_nonneg_of_le (fun k ↦ by positivity) (fun k ↦ ?_)
-    (((hsum.add ((summable_nat_add_iff 1).2 hsum)).mul_left (‖L‖ * |γ| / 2)))
-  have h := norm_image_sub_sub_le_of_norm_hasFDerivAt_sub_le_ball hf hLip (hball k)
-    (hball (k + 1))
-  refine div_le_of_le_mul₀ (norm_nonneg _) (by positivity) ((L.le_opNorm _).trans ?_)
-  calc ‖L‖ * ‖f (x (k + 1)) - f (x k) - f' xStar (x (k + 1) - x k)‖
-      ≤ ‖L‖ * (γ / 2 * (‖x k - xStar‖ + ‖x (k + 1) - xStar‖) * ‖x (k + 1) - x k‖) := by
-        gcongr
-    _ ≤ ‖L‖ * (|γ| / 2 * (‖x k - xStar‖ + ‖x (k + 1) - xStar‖) * ‖x (k + 1) - x k‖) := by
-        gcongr
-        exact le_abs_self γ
-    _ = _ := by ring
-
 /-- **The Dennis–Moré condition along a Broyden sequence.** Let `E` be finite-dimensional, let `f`
 have derivative `f' x` at every point of `B(x⋆, κ)`, with `‖f' x - f' x⋆‖ ≤ γ ‖x - x⋆‖` there,
-and let `f' x⋆ = A` be a continuous linear equivalence. If the iterates of the Broyden sequence
-from `(x₀, B₀)` stay in `B(x⋆, κ)` and their errors are summable, then
-`‖(B_k - A) s_k‖ / ‖s_k‖ → 0` for the steps `s_k = x_(k+1) - x_k`. The Hilbert–Schmidt norms are
-those of the maps `A⁻¹ (B_k - A)` on `E`. -/
-private lemma tendsto_dennisMore_broydenSeq [FiniteDimensional 𝕜 E] (A : E ≃L[𝕜] F)
+`κ > 0`, and let `f' x⋆ = A` be a continuous linear equivalence. If the errors of the Broyden
+sequence from `(x₀, B₀)` are summable, then `‖(B_k - A) s_k‖ / ‖s_k‖ → 0` for the steps
+`s_k = x_(k+1) - x_k`. The Hilbert–Schmidt norms are those of the maps `A⁻¹ (B_k - A)` on `E`. -/
+private lemma tendsto_dennisMore_broydenSeq [FiniteDimensional 𝕜 E] (A : E ≃L[𝕜] F) (hκ : 0 < κ)
     (hf : ∀ x ∈ ball xStar κ, HasFDerivAt f (f' x) x)
     (hLip : ∀ x ∈ ball xStar κ, ‖f' x - f' xStar‖ ≤ γ * ‖x - xStar‖)
     (hA : f' xStar = (A : E →L[𝕜] F)) {x₀ : E} {B₀ : E →L[𝕜] F}
-    (hball : ∀ k, (broydenSeq f x₀ B₀ k).1 ∈ ball xStar κ)
     (hsum : Summable fun k ↦ ‖(broydenSeq f x₀ B₀ k).1 - xStar‖) :
     Tendsto (fun k ↦ ‖((broydenSeq f x₀ B₀ k).2 - A)
         ((broydenSeq f x₀ B₀ (k + 1)).1 - (broydenSeq f x₀ B₀ k).1)‖ /
@@ -143,8 +117,14 @@ private lemma tendsto_dennisMore_broydenSeq [FiniteDimensional 𝕜 E] (A : E �
     simp only [hx_def, hB_def, hs_def, broydenSeq_succ]
     rw [broydenStep_snd_eq_broydenUpdate]
   -- The norms `‖A⁻¹ z_k‖ / ‖s_k‖` of the rank-one parts are summable.
-  have hc : Summable fun k ↦ ‖L (z k)‖ / ‖s k‖ := by
-    simpa only [z, A', ← hA] using summable_norm_apply_sub_sub_div hf hLip L hball hsum
+  have hz : Summable fun k ↦ ‖z k‖ / ‖s k‖ := by
+    simpa only [z, A', ← hA] using
+      summable_norm_image_sub_sub_div_of_norm_hasFDerivAt_sub_le_ball hκ hf hLip hsum
+        ((summable_nat_add_iff 1).2 hsum)
+  have hc : Summable fun k ↦ ‖L (z k)‖ / ‖s k‖ :=
+    .of_nonneg_of_le (fun k ↦ by positivity)
+      (fun k ↦ (div_le_div_of_nonneg_right (L.le_opNorm _) (norm_nonneg _)).trans_eq
+        (mul_div_assoc _ _ _)) (hz.mul_left ‖L‖)
   -- The Hilbert–Schmidt recursion gives `∑ θ_k² < ∞` for `θ_k = ‖D_k s_k‖ / ‖s_k‖`.
   obtain ⟨_, b, -⟩ := exists_hilbertBasis 𝕜 E
   have hθ2 : Summable fun k ↦ (‖(L ∘L (B k - A')) (s k)‖ / ‖s k‖) ^ 2 := by
@@ -204,17 +184,8 @@ theorem broydenSeq_superlinear_of_summable [FiniteDimensional 𝕜 E] (A : E ≃
     exact broydenSeq_superlinear_of_not_isInvertible hm hsum
   have hlim : Tendsto (fun k ↦ (broydenSeq f x₀ B₀ k).1) atTop (𝓝 xStar) :=
     tendsto_iff_norm_sub_tendsto_zero.2 hsum.tendsto_atTop_zero
-  -- The iterates lie in `B(x⋆, κ)` from some index `m` on; restart the sequence there.
-  obtain ⟨m, hm⟩ := eventually_atTop.1 (hlim.eventually (ball_mem_nhds xStar hκ))
-  have hDM := tendsto_dennisMore_broydenSeq A hf hLip hA (x₀ := (broydenSeq f x₀ B₀ m).1)
-    (B₀ := (broydenSeq f x₀ B₀ m).2) (fun k ↦ by rw [← broydenSeq_add]; exact hm _ (by omega))
-    (by simpa only [← broydenSeq_add] using (summable_nat_add_iff m).2 hsum)
-  simp only [← broydenSeq_add, add_right_comm _ 1 m] at hDM
   -- The Dennis–Moré condition `(B_k - A) s_k = o(s_k)`, in little-o form.
-  replace hDM : Tendsto (fun k ↦ ‖((broydenSeq f x₀ B₀ k).2 - A)
-      ((broydenSeq f x₀ B₀ (k + 1)).1 - (broydenSeq f x₀ B₀ k).1)‖ /
-      ‖(broydenSeq f x₀ B₀ (k + 1)).1 - (broydenSeq f x₀ B₀ k).1‖) atTop (𝓝 0) :=
-    (tendsto_add_atTop_iff_nat m).1 hDM
+  have hDM := tendsto_dennisMore_broydenSeq A hκ hf hLip hA hsum
   rw [← isLittleO_iff_tendsto' (.of_forall fun k h ↦ by
     rw [norm_eq_zero.1 h, map_zero, norm_zero]), isLittleO_norm_norm] at hDM
   -- `f` is strictly differentiable at `x⋆`, since `f'` is continuous there.

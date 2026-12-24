@@ -10,6 +10,8 @@ public import Mathlib.Analysis.Calculus.Deriv.Comp
 public import Mathlib.Analysis.Calculus.Deriv.Pow
 public import Mathlib.Analysis.Calculus.FDeriv.RestrictScalars
 public import Mathlib.Analysis.Calculus.MeanValue
+public import Mathlib.Topology.Algebra.InfiniteSum.Defs
+import Mathlib.Analysis.Normed.Group.InfiniteSum
 
 /-!
 # The quadratic mean value inequality
@@ -59,6 +61,8 @@ the parameter (`IsCompact.exists_pos_forall_norm_sub_sub_fderiv_sub_le_mul`).
 * `Convex.norm_image_sub_sub_le_of_lipschitzOnWith`: its form for a Lipschitz derivative.
 * `TauCeti.norm_image_sub_sub_le_of_norm_hasFDerivAt_sub_le_ball`: its form on a ball around `z`
   with `φ = f' z`, for a normed space over `𝕜 = ℝ` or `ℂ`.
+* `TauCeti.summable_norm_image_sub_sub_div_of_norm_hasFDerivAt_sub_le_ball`: along pairs of
+  points with summable distances to `z`, the remainders divided by `‖y - x‖` are summable.
 
 ## References
 
@@ -262,5 +266,27 @@ theorem norm_image_sub_sub_le_of_norm_hasFDerivAt_sub_le_ball {f : E → G} {f' 
   let : NormedSpace ℝ E := .restrictScalars ℝ 𝕜 E
   exact (convex_ball z r).norm_image_sub_sub_le_of_norm_hasFDerivWithin_sub_le
     (fun w hw ↦ (hf w hw).hasFDerivWithinAt) bound hx hy
+
+/-- **Summable relative remainders.** Let `f` have derivative `f' w` at every `w` of the ball
+`B(z, r)`, `r > 0`, with `‖f' w - f' z‖ ≤ L ‖w - z‖` there. If the distances `‖x i - z‖` and
+`‖y i - z‖` are summable, then so are the quotients
+`‖f (y i) - f (x i) - f' z (y i - x i)‖ / ‖y i - x i‖`: all but finitely many of the points lie in
+the ball, where the quotient is at most `(|L| / 2) (‖x i - z‖ + ‖y i - z‖)`. For an iteration
+`x` with summable errors, take `y k = x (k + 1)`. -/
+theorem summable_norm_image_sub_sub_div_of_norm_hasFDerivAt_sub_le_ball {ι : Type*} {f : E → G}
+    {f' : E → E →L[𝕜] G} {z : E} {r L : ℝ} (hr : 0 < r)
+    (hf : ∀ w ∈ ball z r, HasFDerivAt f (f' w) w)
+    (bound : ∀ w ∈ ball z r, ‖f' w - f' z‖ ≤ L * ‖w - z‖) {x y : ι → E}
+    (hx : Summable fun i ↦ ‖x i - z‖) (hy : Summable fun i ↦ ‖y i - z‖) :
+    Summable fun i ↦ ‖f (y i) - f (x i) - f' z (y i - x i)‖ / ‖y i - x i‖ := by
+  refine .of_norm_bounded_eventually ((hx.add hy).mul_left (|L| / 2)) ?_
+  filter_upwards [hx.tendsto_cofinite_zero.eventually_lt_const hr,
+    hy.tendsto_cofinite_zero.eventually_lt_const hr] with i hxi hyi
+  rw [Real.norm_of_nonneg (by positivity)]
+  refine div_le_of_le_mul₀ (norm_nonneg _) (by positivity)
+    ((norm_image_sub_sub_le_of_norm_hasFDerivAt_sub_le_ball hf bound (mem_ball_iff_norm.2 hxi)
+      (mem_ball_iff_norm.2 hyi)).trans ?_)
+  gcongr
+  exact le_abs_self L
 
 end TauCeti
