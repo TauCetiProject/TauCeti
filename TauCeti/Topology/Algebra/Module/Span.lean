@@ -165,10 +165,11 @@ theorem DenseRange.of_forall_isClosed_submodule_eq_top {R M N F : Type*} [Semiri
   rwa [LinearMap.coe_range, LinearMap.coe_ofClass] at hd
 
 /-- The range of a linear map with dense range and an open submodule span the target. -/
-theorem LinearMap.range_sup_eq_top_of_denseRange {R M N : Type*} [Ring R] [AddCommGroup M]
+theorem LinearMap.range_sup_eq_top_of_denseRange {R M N : Type*} [Semiring R] [AddCommMonoid M]
     [Module R M] [AddCommGroup N] [Module R N] [TopologicalSpace N] [IsTopologicalAddGroup N]
     (f : M →ₗ[R] N) (hf : DenseRange f) {P : Submodule R N} (hP : IsOpen (P : Set N)) :
     LinearMap.range f ⊔ P = ⊤ := by
   refine eq_top_iff.2 fun y _ ↦ ?_
+  -- Over a semiring `P` need not be a subgroup, so `DenseRange.exists_add_eq` does not apply.
   obtain ⟨x, hx⟩ := hf.exists_mem_open (hP.preimage (continuous_sub_left y)) ⟨y, by simp⟩
   exact Submodule.mem_sup.2 ⟨f x, f.mem_range_self x, y - f x, hx, by simp⟩

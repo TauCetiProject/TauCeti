@@ -68,8 +68,8 @@ variable (R V V' W W' : Type*) [CommRing R]
 
 /-- The symmetry of the algebraic tensor product is continuous. -/
 theorem continuous_tensorComm : Continuous (TensorProduct.comm R V W) := by
-  refine (continuous_iff (f := (TensorProduct.comm R V W).toLinearMap)).2 fun P hP ↦ ?_
-  obtain ⟨T, U, hT, hU, hTP, hUP⟩ := isOpen_iff.1 hP
+  refine (continuous_tensorProduct_iff (f := (TensorProduct.comm R V W).toLinearMap)).2 fun P hP ↦ ?_
+  obtain ⟨T, U, hT, hU, hTP, hUP⟩ := isOpen_tensorProduct_iff.1 hP
   exact ⟨U, T, hU, hT, fun u hu w ↦ by simpa using hUP w u hu,
     fun v t ht ↦ by simpa using hTP t ht v⟩
 
@@ -94,6 +94,11 @@ theorem comm_symm : (comm R V W).symm = comm R W V := by
     (f := (comm R V W).symm.toContinuousLinearMap) (g := (comm R W V).toContinuousLinearMap)
     fun w v ↦ ?_)
   simp [ContinuousLinearEquiv.symm_apply_eq]
+
+/-- Applying the symmetry isomorphism twice gives the identity. -/
+@[simp]
+theorem comm_comm (x : TensorCompletion R V W) : comm R W V (comm R V W x) = x := by
+  rw [← comm_symm, ContinuousLinearEquiv.symm_apply_apply]
 
 /-- The symmetry isomorphism is natural in both factors. -/
 theorem comm_comp_map (f : V →L[R] V') (g : W →L[R] W') :
@@ -205,7 +210,7 @@ theorem denseRange_tensorMap
   refine fun x ↦ mem_closure_iff_nhds.2 fun S hS ↦ ?_
   have hS' : (fun y ↦ x + y) ⁻¹' S ∈ 𝓝 0 :=
     (continuous_const_add x).continuousAt.preimage_mem_nhds (by simpa using hS)
-  obtain ⟨⟨U, T⟩, ⟨hU, hT⟩, h⟩ := (hasBasis_nhds_zero R V' W').mem_iff.1 hS'
+  obtain ⟨⟨U, T⟩, ⟨hU, hT⟩, h⟩ := (hasBasis_nhds_zero_tensorProduct R V' W').mem_iff.1 hS'
   obtain ⟨z, hz⟩ := ((TensorProduct.quotientComapEquivOfSupEqTop (f : V →ₗ[R] V')
     (g : W →ₗ[R] W') U T (hf U hU) (hg T hT)).surjective.comp (TensorProduct.map_surjective
       (Submodule.mkQ_surjective _) (Submodule.mkQ_surjective _))) (TensorProduct.map U.mkQ T.mkQ x)
@@ -226,10 +231,10 @@ theorem isInducing_tensorMap
     IsInducing (TensorProduct.map (f : V →ₗ[R] V') (g : W →ₗ[R] W')) := by
   refine IsTopologicalAddGroup.isInducing_iff_nhds_zero.2 (le_antisymm ?_ ?_)
   · simpa using ((continuous_tensorMap f g).tendsto 0).le_comap
-  · refine (hasBasis_nhds_zero R V W).ge_iff.2 fun ⟨U, T⟩ ⟨hU, hT⟩ ↦ ?_
+  · refine (hasBasis_nhds_zero_tensorProduct R V W).ge_iff.2 fun ⟨U, T⟩ ⟨hU, hT⟩ ↦ ?_
     obtain ⟨U', hU', hU'U⟩ := hf' U hU
     obtain ⟨T', hT', hT'T⟩ := hg' T hT
-    refine mem_comap.2 ⟨_, (isOpen_ker_map_mkQ hU' hT').mem_nhds (zero_mem _), fun z hz ↦ ?_⟩
+    refine mem_comap.2 ⟨_, (isOpen_ker_tensorMap_mkQ hU' hT').mem_nhds (zero_mem _), fun z hz ↦ ?_⟩
     refine TensorProduct.ker_map_mkQ_mono hU'U hT'T ?_
     rw [Set.mem_preimage, SetLike.mem_coe, LinearMap.mem_ker,
       ← TensorProduct.quotientComapEquivOfSupEqTop_map_mkQ _ _ _ _ (hf U' hU') (hg T' hT'),
@@ -352,10 +357,10 @@ variable (R V W X : Type*) {V' W' X' : Type*} [CommRing R]
 
 /-- The associativity isomorphism of the algebraic tensor product is continuous. -/
 theorem continuous_tensorAssoc : Continuous (TensorProduct.assoc R V W X) := by
-  refine (continuous_iff (f := (TensorProduct.assoc R V W X).toLinearMap)).2 fun P hP ↦ ?_
-  obtain ⟨U, S, hU, hS, hUP, hSP⟩ := isOpen_iff.1 hP
-  obtain ⟨T, Y, hT, hY, hTS, hYS⟩ := isOpen_iff.1 hS
-  refine ⟨LinearMap.ker (TensorProduct.map U.mkQ T.mkQ), Y, isOpen_ker_map_mkQ hU hT, hY,
+  refine (continuous_tensorProduct_iff (f := (TensorProduct.assoc R V W X).toLinearMap)).2 fun P hP ↦ ?_
+  obtain ⟨U, S, hU, hS, hUP, hSP⟩ := isOpen_tensorProduct_iff.1 hP
+  obtain ⟨T, Y, hT, hY, hTS, hYS⟩ := isOpen_tensorProduct_iff.1 hS
+  refine ⟨LinearMap.ker (TensorProduct.map U.mkQ T.mkQ), Y, isOpen_ker_tensorMap_mkQ hU hT, hY,
     fun z hz x ↦ ?_, fun z y hy ↦ ?_⟩
   · have h : LinearMap.ker (TensorProduct.map U.mkQ T.mkQ) ≤ P.comap
         ((TensorProduct.assoc R V W X).toLinearMap ∘ₗ (TensorProduct.mk R (V ⊗[R] W) X).flip x) :=

@@ -219,16 +219,16 @@ theorem completionOfIsInducing_apply (f : E →L[R] F) (hf : IsInducing f) (hd :
 /-- On the original space, the equivalence of completions given by an inducing map with dense range
 agrees with that map. -/
 @[simp]
-theorem completionOfIsInducing_coe (f : E →L[R] F) (hf : IsInducing f) (hd : DenseRange f)
+theorem completionOfIsInducing_apply_coe (f : E →L[R] F) (hf : IsInducing f) (hd : DenseRange f)
     (x : E) : completionOfIsInducing f hf hd x = f x := by
   simp [completionOfIsInducing_apply]
 
 /-- The inverse of the equivalence of completions given by an inducing map `f` with dense range
 sends `f x` to `x`. -/
 @[simp]
-theorem completionOfIsInducing_symm_coe (f : E →L[R] F) (hf : IsInducing f) (hd : DenseRange f)
+theorem completionOfIsInducing_symm_apply_coe (f : E →L[R] F) (hf : IsInducing f) (hd : DenseRange f)
     (x : E) : (completionOfIsInducing f hf hd).symm (f x : F) = x := by
-  rw [ContinuousLinearEquiv.symm_apply_eq, completionOfIsInducing_coe]
+  rw [ContinuousLinearEquiv.symm_apply_eq, completionOfIsInducing_apply_coe]
 
 end DenseRange
 

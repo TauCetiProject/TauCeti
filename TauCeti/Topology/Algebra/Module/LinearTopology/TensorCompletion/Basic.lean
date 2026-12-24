@@ -52,8 +52,8 @@ The topology on `V ⊗[R] W` and the structure deduced from it are instances sco
 
 ## Main results
 
-* `TauCeti.TensorCompletion.hasBasis_nhds_zero`, `TauCeti.TensorCompletion.isOpen_iff`,
-  `TauCeti.TensorCompletion.continuous_iff`: neighbourhoods of zero, open submodules and
+* `TauCeti.TensorCompletion.hasBasis_nhds_zero_tensorProduct`, `TauCeti.TensorCompletion.isOpen_tensorProduct_iff`,
+  `TauCeti.TensorCompletion.continuous_tensorProduct_iff`: neighbourhoods of zero, open submodules and
   continuous linear maps for the topology of `V ⊗[R] W`.
 * `TauCeti.TensorCompletion.uniformContinuous_iff_continuous_tensorLift`: the linear map defined by a
   bilinear map is continuous exactly when the bilinear map is uniformly continuous.
@@ -86,7 +86,7 @@ variable {R V W V' W' M : Type*} [CommRing R]
 
 /-- The topology on `V ⊗[R] W` in which the kernels of the maps to `(V / U) ⊗ (W / T)`, for `U` and
 `T` open submodules, form a basis of neighbourhoods of zero
-(`TauCeti.TensorCompletion.hasBasis_nhds_zero`): the coarsest topology for which all these maps are
+(`TauCeti.TensorCompletion.hasBasis_nhds_zero_tensorProduct`): the coarsest topology for which all these maps are
 continuous with discrete target. -/
 scoped instance instTopologicalSpace : TopologicalSpace (V ⊗[R] W) :=
   ⨅ p : {p : Submodule R V × Submodule R W // IsOpen (p.1 : Set V) ∧ IsOpen (p.2 : Set W)},
@@ -101,7 +101,7 @@ scoped instance instIsTopologicalAddGroup : IsTopologicalAddGroup (V ⊗[R] W) :
 variable (R V W) in
 /-- The kernels of the maps `V ⊗ W → (V / U) ⊗ (W / T)`, for `U` and `T` open submodules, form a
 basis of neighbourhoods of zero. -/
-theorem hasBasis_nhds_zero : (𝓝 (0 : V ⊗[R] W)).HasBasis
+theorem hasBasis_nhds_zero_tensorProduct : (𝓝 (0 : V ⊗[R] W)).HasBasis
     (fun p : Submodule R V × Submodule R W ↦ IsOpen (p.1 : Set V) ∧ IsOpen (p.2 : Set W))
     fun p ↦ (LinearMap.ker (TensorProduct.map p.1.mkQ p.2.mkQ) : Set (V ⊗[R] W)) := by
   let I := {p : Submodule R V × Submodule R W // IsOpen (p.1 : Set V) ∧ IsOpen (p.2 : Set W)}
@@ -124,46 +124,46 @@ theorem hasBasis_nhds_zero : (𝓝 (0 : V ⊗[R] W)).HasBasis
     fun p hp ↦ ⟨⟨p, hp⟩, trivial, subset_rfl⟩
 
 scoped instance instIsLinearTopology : IsLinearTopology R (V ⊗[R] W) :=
-  .mk_of_hasBasis R (hasBasis_nhds_zero R V W)
+  .mk_of_hasBasis R (hasBasis_nhds_zero_tensorProduct R V W)
 
 scoped instance instContinuousConstSMul : ContinuousConstSMul R (V ⊗[R] W) :=
   IsLinearTopology.continuousConstSMul R _
 
 /-- The kernel of `V ⊗ W → (V / U) ⊗ (W / T)` is open for open submodules `U` and `T`. -/
-theorem isOpen_ker_map_mkQ {U : Submodule R V} {T : Submodule R W} (hU : IsOpen (U : Set V))
+theorem isOpen_ker_tensorMap_mkQ {U : Submodule R V} {T : Submodule R W} (hU : IsOpen (U : Set V))
     (hT : IsOpen (T : Set W)) :
     IsOpen (LinearMap.ker (TensorProduct.map U.mkQ T.mkQ) : Set (V ⊗[R] W)) :=
   (LinearMap.ker _).toAddSubgroup.isOpen_of_mem_nhds
-    ((hasBasis_nhds_zero R V W).mem_of_mem (i := (U, T)) ⟨hU, hT⟩)
+    ((hasBasis_nhds_zero_tensorProduct R V W).mem_of_mem (i := (U, T)) ⟨hU, hT⟩)
 
 /-- A submodule of `V ⊗[R] W` is open exactly when it contains `U ⊗ W` and `V ⊗ T` for some open
 submodules `U` of `V` and `T` of `W`. -/
-theorem isOpen_iff {P : Submodule R (V ⊗[R] W)} : IsOpen (P : Set (V ⊗[R] W)) ↔
+theorem isOpen_tensorProduct_iff {P : Submodule R (V ⊗[R] W)} : IsOpen (P : Set (V ⊗[R] W)) ↔
     ∃ (U : Submodule R V) (T : Submodule R W), IsOpen (U : Set V) ∧ IsOpen (T : Set W) ∧
       (∀ u ∈ U, ∀ w, u ⊗ₜ w ∈ P) ∧ ∀ v, ∀ t ∈ T, v ⊗ₜ t ∈ P := by
   simp_rw [← TensorProduct.ker_map_mkQ_le_iff]
   refine ⟨fun h ↦ ?_, fun ⟨U, T, hU, hT, h⟩ ↦ P.toAddSubgroup.isOpen_of_mem_nhds
-    (mem_of_superset ((isOpen_ker_map_mkQ hU hT).mem_nhds (zero_mem _)) h)⟩
-  obtain ⟨p, hp, h⟩ := (hasBasis_nhds_zero R V W).mem_iff.1 (h.mem_nhds P.zero_mem)
+    (mem_of_superset ((isOpen_ker_tensorMap_mkQ hU hT).mem_nhds (zero_mem _)) h)⟩
+  obtain ⟨p, hp, h⟩ := (hasBasis_nhds_zero_tensorProduct R V W).mem_iff.1 (h.mem_nhds P.zero_mem)
   exact ⟨p.1, p.2, hp.1, hp.2, h⟩
 
 /-- A linear map from `V ⊗[R] W` to a linearly topologized module is continuous exactly when, for
 every open submodule `P` of the target, it maps `U ⊗ W` and `V ⊗ T` into `P` for some open
 submodules `U` and `T`. -/
-theorem continuous_iff [IsTopologicalAddGroup M] [IsLinearTopology R M] {f : V ⊗[R] W →ₗ[R] M} :
+theorem continuous_tensorProduct_iff [IsTopologicalAddGroup M] [IsLinearTopology R M] {f : V ⊗[R] W →ₗ[R] M} :
     Continuous f ↔ ∀ P : Submodule R M, IsOpen (P : Set M) →
       ∃ (U : Submodule R V) (T : Submodule R W), IsOpen (U : Set V) ∧ IsOpen (T : Set W) ∧
         (∀ u ∈ U, ∀ w, f (u ⊗ₜ w) ∈ P) ∧ ∀ v, ∀ t ∈ T, f (v ⊗ₜ t) ∈ P := by
-  refine ⟨fun hf P hP ↦ (isOpen_iff (P := P.comap f)).1 (hP.preimage hf),
+  refine ⟨fun hf P hP ↦ (isOpen_tensorProduct_iff (P := P.comap f)).1 (hP.preimage hf),
     fun h ↦ continuous_of_continuousAt_zero f ?_⟩
   rw [ContinuousAt, map_zero, (IsLinearTopology.hasBasis_open_submodule R).tendsto_right_iff]
-  exact fun P hP ↦ ((isOpen_iff (P := P.comap f)).2 (h P hP)).mem_nhds (zero_mem (P.comap f))
+  exact fun P hP ↦ ((isOpen_tensorProduct_iff (P := P.comap f)).2 (h P hP)).mem_nhds (zero_mem (P.comap f))
 
 /-- The tensor product of two continuous linear maps is continuous. -/
 theorem continuous_tensorMap (f : V →L[R] V') (g : W →L[R] W') :
     Continuous (TensorProduct.map (f : V →ₗ[R] V') (g : W →ₗ[R] W')) := by
-  refine continuous_iff.2 fun P hP ↦ ?_
-  obtain ⟨U, T, hU, hT, hUP, hTP⟩ := isOpen_iff.1 hP
+  refine continuous_tensorProduct_iff.2 fun P hP ↦ ?_
+  obtain ⟨U, T, hU, hT, hUP, hTP⟩ := isOpen_tensorProduct_iff.1 hP
   exact ⟨U.comap (f : V →ₗ[R] V'), T.comap (g : W →ₗ[R] W'), hU.preimage f.continuous,
     hT.preimage g.continuous, fun u hu w ↦ by simpa using hUP _ hu (g w),
     fun v t ht ↦ by simpa using hTP (f v) _ ht⟩
@@ -174,7 +174,7 @@ theorem continuous_tmul_right [IsTopologicalAddGroup V] (w : W) :
     Continuous fun v : V ↦ v ⊗ₜ[R] w := by
   refine (continuous_of_continuousAt_zero ((TensorProduct.mk R V W).flip w) ?_).congr
     fun v ↦ by simp
-  rw [ContinuousAt, map_zero, (hasBasis_nhds_zero R V W).tendsto_right_iff]
+  rw [ContinuousAt, map_zero, (hasBasis_nhds_zero_tensorProduct R V W).tendsto_right_iff]
   exact fun p hp ↦ mem_of_superset (hp.1.mem_nhds p.1.zero_mem) fun v hv ↦ by
     simpa using (TensorProduct.ker_map_mkQ_le_iff.1 le_rfl).1 v hv w
 
@@ -183,21 +183,21 @@ variable (W) in
 theorem continuous_tmul_left [IsTopologicalAddGroup W] (v : V) :
     Continuous fun w : W ↦ v ⊗ₜ[R] w := by
   refine (continuous_of_continuousAt_zero (TensorProduct.mk R V W v) ?_).congr fun w ↦ by simp
-  rw [ContinuousAt, map_zero, (hasBasis_nhds_zero R V W).tendsto_right_iff]
+  rw [ContinuousAt, map_zero, (hasBasis_nhds_zero_tensorProduct R V W).tendsto_right_iff]
   exact fun p hp ↦ mem_of_superset (hp.2.mem_nhds p.2.zero_mem) fun w hw ↦ by
     simpa using (TensorProduct.ker_map_mkQ_le_iff.1 le_rfl).2 v w hw
 
 /-- If zero is an open point of `V` and of `W`, then `V ⊗[R] W` is discrete. -/
-theorem discreteTopology_of_isOpen_singleton_zero (hV : IsOpen ({0} : Set V))
+theorem discreteTopology_tensorProduct_of_isOpen_singleton_zero (hV : IsOpen ({0} : Set V))
     (hW : IsOpen ({0} : Set W)) : DiscreteTopology (V ⊗[R] W) := by
-  refine _root_.discreteTopology_of_isOpen_singleton_zero ?_
-  rw [← Submodule.bot_coe (R := R), isOpen_iff]
+  refine discreteTopology_of_isOpen_singleton_zero ?_
+  rw [← Submodule.bot_coe (R := R), isOpen_tensorProduct_iff]
   exact ⟨⊥, ⊥, by simpa using hV, by simpa using hW, by simp, by simp⟩
 
 /-- The tensor product of two discrete modules is discrete. -/
 scoped instance instDiscreteTopology [DiscreteTopology V] [DiscreteTopology W] :
     DiscreteTopology (V ⊗[R] W) :=
-  discreteTopology_of_isOpen_singleton_zero (isOpen_discrete _) (isOpen_discrete _)
+  discreteTopology_tensorProduct_of_isOpen_singleton_zero (isOpen_discrete _) (isOpen_discrete _)
 
 /-- The additive uniformity of the topology. -/
 scoped instance instUniformSpace : UniformSpace (V ⊗[R] W) :=
@@ -222,7 +222,7 @@ variable (R V W) in
 /-- The map `(v, w) ↦ v ⊗ w` is uniformly continuous. -/
 theorem uniformContinuous_tmul : UniformContinuous fun p : V × W ↦ p.1 ⊗ₜ[R] p.2 := by
   rw [UniformContinuous, uniformity_eq_comap_nhds_zero (V ⊗[R] W), tendsto_comap_iff,
-    (hasBasis_nhds_zero R V W).tendsto_right_iff]
+    (hasBasis_nhds_zero_tensorProduct R V W).tendsto_right_iff]
   rintro ⟨U, T⟩ ⟨hU, hT⟩
   have hd : Tendsto (fun q : (V × W) × V × W ↦ q.2 - q.1) (𝓤 (V × W)) (𝓝 0) := by
     rw [uniformity_eq_comap_nhds_zero]
@@ -239,7 +239,7 @@ omit [IsUniformAddGroup V] [IsUniformAddGroup W] in
 topologized module is continuous. -/
 theorem continuous_tensorLift [IsLinearTopology R M] {B : V →ₗ[R] W →ₗ[R] M}
     (hB : UniformContinuous fun p : V × W ↦ B p.1 p.2) : Continuous (TensorProduct.lift B) := by
-  refine continuous_iff.2 fun P hP ↦ ?_
+  refine continuous_tensorProduct_iff.2 fun P hP ↦ ?_
   -- The submodules `{v | B(v, W) ⊆ P}` and `{w | B(V, w) ⊆ P}` are open.
   have hM : ∀ᶠ q : M × M in 𝓤 M, q.2 - q.1 ∈ P := by
     rw [uniformity_eq_comap_nhds_zero M]
