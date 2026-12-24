@@ -233,9 +233,8 @@ theorem coe_realLieAlgebraLieEquiv_Ad (g : SpecialLinearGroup n ℝ)
     (toGLRealSmoothHom n ℝ g) fun x ↦ by simp) D
   rw [lieMap_comp, ContMDiffMonoidMorphism.lieMap_conj, lieMap_id] at h
   simp only [LieHom.comp_apply, LieEquiv.coe_toLieHom, one_apply_eq_self] at h
-  rw [coe_realLieAlgebraLieEquiv_apply, coe_realLieAlgebraLieEquiv_apply, h,
-    unitsLieAlgebraLieEquiv_apply, unitsLieAlgebraLieEquiv_apply, unitsLieAlgebraEquiv_Ad,
-    toGLRealSmoothHom_apply, ← map_inv, coe_GL_coe_matrix, coe_GL_coe_matrix]
+  simp only [coe_realLieAlgebraLieEquiv_apply, h, unitsLieAlgebraLieEquiv_apply,
+    unitsLieAlgebraEquiv_Ad, toGLRealSmoothHom_apply, coe_GL_coe_matrix, ← map_inv]
 
 /-- The Lie algebra of `SL_n(ℝ)` is semisimple. -/
 instance isSemisimple_leftInvariantDerivation :

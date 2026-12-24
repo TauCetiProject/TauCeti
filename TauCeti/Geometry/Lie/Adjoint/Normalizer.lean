@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Lie.Subgroup.LieAlgebra
 import TauCeti.Geometry.Lie.Adjoint.Exponential.Formula
 import TauCeti.Geometry.Lie.Adjoint.Representation.Basic
 import TauCeti.Geometry.Lie.Subgroup.Commutative
+import TauCeti.LinearAlgebra.FiniteDimensional.Stabilizer
 
 /-!
 # The normalizer in a Lie group of a subspace of its Lie algebra
@@ -57,7 +58,7 @@ noncomputable section
 
 namespace TauCeti.Lie
 
-open scoped ContDiff Manifold
+open scoped ContDiff Manifold Pointwise
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
@@ -70,65 +71,62 @@ attribute [local instance] ContMDiffMul.boundarylessManifold
 /-! ### The normalizer of a subspace -/
 
 /-- **The normalizer in `G` of a subspace `S` of the Lie algebra**: the subgroup
-`N_G(S) = {g ∈ G | Ad_g S = S}`. Like `Subgroup.normalizer`, it is defined by the condition
-`Ad_g Y ∈ S ↔ Y ∈ S` for all `Y`; since `S` is finite-dimensional, `Ad_g S ⊆ S` is enough
+`N_G(S) = {g ∈ G | Ad_g S = S}`, the preimage under `Ad` of the stabilizer of `S` in the group of
+linear automorphisms of `𝔤`. Since `S` is finite-dimensional, `Ad_g S ⊆ S` is enough
 (`TauCeti.Lie.mem_adjointNormalizer_iff_forall_mem`). -/
-def adjointNormalizer (S : Submodule ℝ (LeftInvariantDerivation I G)) : Subgroup G where
-  carrier := {g | ∀ Y, Ad (I := I) g Y ∈ S ↔ Y ∈ S}
-  one_mem' Y := by simp
-  mul_mem' {g h} hg hh Y := by rw [map_mul, mul_apply_eq_comp, hg, hh]
-  inv_mem' {g} hg Y := by
-    rw [← hg, ← mul_apply_eq_comp, ← map_mul, mul_inv_cancel, map_one, one_apply_eq_self]
+def adjointNormalizer (S : Submodule ℝ (LeftInvariantDerivation I G)) : Subgroup G :=
+  (MulAction.stabilizer (LeftInvariantDerivation I G ≃ₗ[ℝ] LeftInvariantDerivation I G) S).comap
+    (LieEquiv.toLinearEquivMonoidHom.comp (Ad (I := I)))
 
 variable {S : Submodule ℝ (LeftInvariantDerivation I G)}
   {𝔮 : LieSubalgebra ℝ (LeftInvariantDerivation I G)} {g : G}
 
-theorem mem_adjointNormalizer_iff : g ∈ adjointNormalizer S ↔ ∀ Y, Ad (I := I) g Y ∈ S ↔ Y ∈ S :=
-  Iff.rfl
-
-/-- `Y ∈ Ad_g S` exactly when `Ad_{g⁻¹} Y ∈ S`. -/
-theorem mem_map_Ad_iff {Y : LeftInvariantDerivation I G} :
-    Y ∈ S.map (Ad (I := I) g).toLinearEquiv.toLinearMap ↔ Ad (I := I) g⁻¹ Y ∈ S := by
-  rw [map_inv, LieEquiv.coe_inv]
-  exact Submodule.mem_map_equiv S (e := (Ad (I := I) g).toLinearEquiv)
+/-- The pointwise action of the linear automorphism `Ad_g` sends a subspace `S` to `Ad_g S`. -/
+private theorem toLinearEquivMonoidHom_Ad_smul (g : G)
+    (S : Submodule ℝ (LeftInvariantDerivation I G)) :
+    LieEquiv.toLinearEquivMonoidHom (Ad (I := I) g) • S =
+      S.map (Ad (I := I) g).toLinearEquiv.toLinearMap := by
+  ext Y
+  simp only [Submodule.mem_smul_pointwise_iff_exists, LieEquiv.toLinearEquivMonoidHom_apply,
+    LinearEquiv.smul_def, Submodule.mem_map, LinearEquiv.coe_toLinearMap]
 
 /-- `g` normalizes `S` exactly when `Ad_g S = S`. -/
 theorem mem_adjointNormalizer_iff_map_eq :
     g ∈ adjointNormalizer S ↔ S.map (Ad (I := I) g).toLinearEquiv.toLinearMap = S := by
-  simp only [← inv_mem_iff (x := g), mem_adjointNormalizer_iff, SetLike.ext_iff, mem_map_Ad_iff]
+  rw [adjointNormalizer, Subgroup.mem_comap, MulAction.mem_stabilizer_iff, MonoidHom.comp_apply,
+    toLinearEquivMonoidHom_Ad_smul]
 
 /-- `g` normalizes `S` as soon as `Ad_g S ⊆ S`: `Ad_g` is injective and `S` is
 finite-dimensional. -/
 theorem mem_adjointNormalizer_iff_forall_mem :
     g ∈ adjointNormalizer S ↔ ∀ Y ∈ S, Ad (I := I) g Y ∈ S := by
-  refine ⟨fun h Y ↦ (h Y).mpr, fun h ↦ mem_adjointNormalizer_iff_map_eq.mpr ?_⟩
   have _ : T2Space G := I.t2Space_of_lieGroup ∞
   have _ : FiniteDimensional ℝ (LeftInvariantDerivation I G) :=
     finiteDimensional_leftInvariantDerivation BoundarylessManifold.isInteriorPoint
-  exact Submodule.eq_of_le_of_finrank_eq (Submodule.map_le_iff_le_comap.mpr h)
-    (LinearEquiv.finrank_map_eq (Ad (I := I) g).toLinearEquiv S)
+  simp only [adjointNormalizer, Subgroup.mem_comap, Submodule.mem_stabilizer_iff_forall_smul_mem,
+    MonoidHom.comp_apply, LieEquiv.toLinearEquivMonoidHom_apply, LinearEquiv.smul_def,
+    LieEquiv.coe_toLinearEquiv]
 
 @[simp]
 theorem adjointNormalizer_top :
-    adjointNormalizer (⊤ : Submodule ℝ (LeftInvariantDerivation I G)) = ⊤ :=
-  eq_top_iff.mpr fun _ _ ↦ mem_adjointNormalizer_iff_forall_mem.mpr fun _ _ ↦ Submodule.mem_top
+    adjointNormalizer (⊤ : Submodule ℝ (LeftInvariantDerivation I G)) = ⊤ := by
+  rw [adjointNormalizer, MulAction.stabilizer_top, Subgroup.comap_top]
 
 @[simp]
 theorem adjointNormalizer_bot :
-    adjointNormalizer (⊥ : Submodule ℝ (LeftInvariantDerivation I G)) = ⊤ :=
-  eq_top_iff.mpr fun _ _ ↦ mem_adjointNormalizer_iff_forall_mem.mpr fun Y hY ↦ by simp_all
+    adjointNormalizer (⊥ : Submodule ℝ (LeftInvariantDerivation I G)) = ⊤ := by
+  rw [adjointNormalizer, MulAction.stabilizer_bot, Subgroup.comap_top]
 
 /-- **The normalizer of a translate is the conjugate of the normalizer**:
 `N_G(Ad_g S) = g N_G(S) g⁻¹`. -/
 theorem adjointNormalizer_map_Ad (g : G) (S : Submodule ℝ (LeftInvariantDerivation I G)) :
     adjointNormalizer (S.map (Ad (I := I) g).toLinearEquiv.toLinearMap) =
       (adjointNormalizer S).map (MulAut.conj g).toMonoidHom := by
+  rw [← toLinearEquivMonoidHom_Ad_smul, adjointNormalizer,
+    MulAction.stabilizer_smul_eq_stabilizer_map_conj]
   ext h
-  rw [Subgroup.mem_map_equiv, MulAut.conj_symm_apply, mem_adjointNormalizer_iff,
-    mem_adjointNormalizer_iff]
-  refine (Ad (I := I) g).surjective.forall.trans (forall_congr' fun Y ↦ ?_)
-  simp only [mem_map_Ad_iff, LieEquiv.coe_coe, ← mul_apply_eq_comp, ← map_mul, inv_mul_cancel,
-    map_one, one_apply_eq_self, mul_assoc]
+  simp only [adjointNormalizer, Subgroup.mem_comap, Subgroup.mem_map_equiv, MulAut.conj_symm_apply,
+    MonoidHom.comp_apply, map_mul, map_inv]
 
 /-- **The normalizer of a subspace of the Lie algebra is a closed subgroup.** -/
 theorem isClosed_adjointNormalizer (S : Submodule ℝ (LeftInvariantDerivation I G)) :

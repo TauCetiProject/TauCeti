@@ -66,12 +66,9 @@ private theorem mem_adjointNormalizer_iff_forall_blockTriangular
   rw [mem_adjointNormalizer_iff_forall_mem]
   refine (realLieAlgebraLieEquiv (Fin (r + 1))).symm.surjective.forall.trans
     (forall_congr' fun X ↦ ?_)
-  rw [LieEquiv.coe_coe, LieSubalgebra.mem_toSubmodule, LieSubalgebra.mem_toSubmodule,
-    LieSubalgebra.mem_comap, LieSubalgebra.mem_comap, LieEquiv.coe_toLieHom,
-    LieEquiv.apply_symm_apply,
-    mem_specialLinearStandardParabolic_iff_blockTriangular (X := realLieAlgebraLieEquiv _ _),
-    SpecialLinearGroup.coe_realLieAlgebraLieEquiv_Ad,
-    LieEquiv.apply_symm_apply, hinv]
+  simp only [LieEquiv.coe_coe, LieSubalgebra.mem_toSubmodule, LieSubalgebra.mem_comap,
+    LieEquiv.apply_symm_apply, mem_specialLinearStandardParabolic_iff_blockTriangular,
+    SpecialLinearGroup.coe_realLieAlgebraLieEquiv_Ad, hinv]
 
 /-- **The normalizer of `𝔮_J` in `SL_{r+1}(ℝ)` is block upper triangular**: the matrix `g`
 normalizes `𝔮_J` exactly when it is block upper triangular for each of the partitions `{i ≤ k}`,
