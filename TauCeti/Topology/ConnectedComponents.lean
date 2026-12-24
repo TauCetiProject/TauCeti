@@ -73,6 +73,9 @@ space by them.
   `IsClosed.frontier_connectedComponentIn_sdiff_subset`: a connected component of `Ω \ K` has its
   frontier in `(interior Ω)ᶜ ∪ closure K` (hence in `closure K`, or in `K` for closed `K`, when
   its frontier lies in `interior Ω`).
+* `TauCeti.exists_mem_closure_connectedComponentIn_compl_inter_frontier`: in a preconnected,
+  locally connected space, the closure of a complementary component of a nonempty set meets it
+  in a frontier point.
 * `IsOpen.exists_subset_forall_connectedComponentIn_inter_nonempty`: in a locally connected
   space, an open set `U ⊇ K` contains an open neighbourhood `U'` of `K` all of whose
   connected components meet `K`.
@@ -570,6 +573,15 @@ theorem nonempty_frontier_connectedComponentIn_compl [PreconnectedSpace X] {A : 
   intro heq
   obtain ⟨a, ha⟩ := hA
   exact connectedComponentIn_subset Aᶜ x (heq.symm ▸ mem_univ a) ha
+
+/-- In a preconnected, locally connected space, the closure of a complementary component of a
+nonempty set `K` meets `K` in a frontier point of `K`. -/
+theorem exists_mem_closure_connectedComponentIn_compl_inter_frontier [LocallyConnectedSpace X]
+    [PreconnectedSpace X] {K : Set X} (hK : K.Nonempty) {y : X} (hy : y ∈ Kᶜ) :
+    ∃ a : X, a ∈ closure (connectedComponentIn Kᶜ y) ∧ a ∈ frontier K := by
+  obtain ⟨a, ha⟩ := nonempty_frontier_connectedComponentIn_compl hK hy
+  exact ⟨a, frontier_subset_closure ha,
+    (frontier_connectedComponentIn_compl_subset_frontier (A := K) y) ha⟩
 
 /-- A component of a larger set contained in a smaller set is a component of the smaller set. -/
 theorem connectedComponentIn_eq_of_mem_of_subset {S T : Set X} {x y : X}

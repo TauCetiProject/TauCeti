@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.LinearAlgebra.Dimension.Basic
-public import TauCeti.Topology.FilledIn
+public import TauCeti.Topology.FilledIn.Basic
 -- Provides `NormedSpace.toLocallyConvexSpace`, hence `LocallyConnectedSpace E`.
 import Mathlib.Analysis.LocallyConvex.WithSeminorms
 import TauCeti.Analysis.Normed.Module.Connected
@@ -16,7 +16,7 @@ import TauCeti.Analysis.Normed.Module.FilledHull
 /-!
 # Normed-space operations on sets filled in an open set
 
-`TauCeti/Topology/FilledIn.lean` defines when a set `K` is filled in an ambient set `Ω`
+`TauCeti/Topology/FilledIn/Basic.lean` defines when a set `K` is filled in an ambient set `Ω`
 (`TauCeti.IsFilledIn K Ω`, meaning no connected component of `Ω \ K` has compact closure inside
 `Ω`) and defines `TauCeti.fillIn Ω K`, the union of `K` with all relatively compact components of
 `Ω \ K` in `Ω`.

@@ -46,13 +46,15 @@ Filled compact exhaustions of open sets in proper real normed spaces are constru
   sets filled in `Ω` (`TauCeti.isClosed_fillIn_iff`), so extensivity, monotonicity, idempotence
   and minimality among filled-in supersets are the generic `ClosureOperator` API (`le_closure`,
   `monotone`, `idempotent`, `closure_min`). See also `TauCeti.isFilledIn_fillIn`,
-  `TauCeti.fillIn_eq_self_iff_isFilledIn`, `TauCeti.fillIn_univ`,
-  `TauCeti.fillIn_subset_filledHull`, and `IsClosed.fillIn`.
-* `TauCeti.mem_fillIn_univ_iff` and `TauCeti.connectedComponentIn_compl_subset_fillIn_univ`:
-  membership in `fillIn univ K` and containment of complementary components, for arbitrary `K`.
-* `IsClosed.isClosed_fillIn_univ` and `IsClosed.frontier_fillIn_univ_subset`: in a locally
-  connected space, the filled hull of a closed set in the whole space is closed and has frontier
-  inside the set.
+  `TauCeti.fillIn_eq_self_iff_isFilledIn`, `TauCeti.fillIn_univ`, and
+  `TauCeti.fillIn_subset_filledHull`.
+* `TauCeti.mem_fillIn_univ_iff` and `TauCeti.fillIn_univ_empty_eq_empty_or_univ`: membership in
+  `fillIn univ K` and the dichotomy for filling the empty set in a preconnected space.
+* `IsClosed.isOpen_fillIn_sdiff`, `IsClosed.frontier_fillIn_subset` and `IsClosed.fillIn`: in a
+  locally connected space, for open `Ω` and closed `K`, the set `fillIn Ω K \ K` is open, the
+  frontier of `fillIn Ω K` lies in `K`, and `fillIn Ω K` is closed.
+* `TauCeti.not_isCompact_closure_connectedComponentIn_compl_fillIn_univ`: every connected component
+  of the complement of `fillIn univ K` has noncompact closure.
 * `Set.fillIn_univ_eq_filledHull_relativelyCompact`: in an R₀ space (in particular a Hausdorff
   space), `fillIn univ K` is `TauCeti.filledHull K` for the bornology of relatively compact sets.
 * `TauCeti.frontier_connectedComponentIn_sdiff_subset` and
@@ -166,49 +168,123 @@ theorem mem_fillIn_univ_iff {K : Set X} {x : X} :
   · simp [hxK, connectedComponentIn_eq_empty (notMem_compl_iff.2 hxK)]
   · simp [hxK, ← compl_eq_univ_sdiff]
 
-/-- A connected component of `Kᶜ` containing a point of `fillIn univ K` lies in `fillIn univ K`. -/
-theorem connectedComponentIn_compl_subset_fillIn_univ {K : Set X} {x : X}
-    (hx : x ∈ fillIn univ K) : connectedComponentIn Kᶜ x ⊆ fillIn univ K := by
-  intro y hy
-  rw [mem_fillIn_univ_iff] at hx ⊢
-  rwa [← connectedComponentIn_eq hy]
+/-- In a preconnected space, filling the empty set in the whole space leaves either the empty set
+or the whole space: every point of `Kᶜ` is in the same component, whose closure is the whole
+space. -/
+theorem fillIn_univ_empty_eq_empty_or_univ [PreconnectedSpace X] :
+    fillIn univ (∅ : Set X) = ∅ ∨ fillIn univ (∅ : Set X) = univ := by
+  by_cases hc : IsCompact (univ : Set X)
+  · right
+    refine subset_antisymm (subset_univ _) fun x _ => ?_
+    rw [mem_fillIn_univ_iff]
+    simpa [connectedComponentIn_univ, PreconnectedSpace.connectedComponent_eq_univ] using hc
+  · left
+    refine eq_empty_iff_forall_notMem.mpr fun x hx => ?_
+    rw [mem_fillIn_univ_iff] at hx
+    exact hc (by
+      simpa [connectedComponentIn_univ, PreconnectedSpace.connectedComponent_eq_univ] using hx)
 
-/-- Outside a closed set `K`, the filled hull `fillIn univ K` is the union of the components of
-`Kᶜ` with compact closure. In a locally connected space this union is open. -/
-theorem _root_.IsClosed.isOpen_fillIn_univ_sdiff [LocallyConnectedSpace X] {K : Set X}
-    (hK : IsClosed K) : IsOpen (fillIn univ K \ K) := by
+/-- Outside a closed set `K`, `fillIn Ω K` is the union of the components of `Ω \ K` with compact
+closure contained in `Ω`. In a locally connected space this union is open. -/
+theorem _root_.IsClosed.isOpen_fillIn_sdiff [LocallyConnectedSpace X] {K Ω : Set X}
+    (hK : IsClosed K) (hΩ : IsOpen Ω) : IsOpen (fillIn Ω K \ K) := by
   rw [isOpen_iff_forall_mem_open]
   intro x hx
-  refine ⟨connectedComponentIn Kᶜ x, ?_, hK.isOpen_compl.connectedComponentIn,
-    mem_connectedComponentIn hx.2⟩
+  rw [mem_sdiff, mem_fillIn_iff] at hx
+  rcases hx.1 with hxK | ⟨hxΩK, hcpt, hsub⟩
+  · exact absurd hxK hx.2
+  refine ⟨connectedComponentIn (Ω \ K) x, ?_, (hΩ.sdiff hK).connectedComponentIn,
+    mem_connectedComponentIn hxΩK⟩
   intro y hy
-  have hyKc : y ∈ Kᶜ := connectedComponentIn_subset Kᶜ x hy
-  exact ⟨connectedComponentIn_compl_subset_fillIn_univ hx.1 hy, hyKc⟩
+  have hyK : y ∈ Ω \ K := connectedComponentIn_subset (Ω \ K) x hy
+  have hy' : connectedComponentIn (Ω \ K) y = connectedComponentIn (Ω \ K) x :=
+    (connectedComponentIn_eq hy).symm
+  refine ⟨mem_fillIn_iff.mpr (Or.inr ⟨hyK, hy' ▸ hcpt, hy' ▸ hsub⟩), hyK.2⟩
 
-/-- In a locally connected space, filling a closed set in the whole space gives a closed set. -/
-theorem _root_.IsClosed.isClosed_fillIn_univ [LocallyConnectedSpace X] {K : Set X}
-    (hK : IsClosed K) : IsClosed (fillIn univ K) := by
-  rw [← isOpen_compl_iff, isOpen_iff_forall_mem_open]
-  intro x hx
-  have hxKc : x ∈ Kᶜ := fun h => hx ((fillIn univ).le_closure K h)
-  refine ⟨connectedComponentIn Kᶜ x, ?_, hK.isOpen_compl.connectedComponentIn,
-    mem_connectedComponentIn hxKc⟩
-  intro y hy hyF
-  have hx' : x ∈ connectedComponentIn Kᶜ y := by
-    rw [← connectedComponentIn_eq hy]
-    exact mem_connectedComponentIn hxKc
-  exact hx (connectedComponentIn_compl_subset_fillIn_univ hyF hx')
-
-/-- In a locally connected space, the frontier of `fillIn univ K` for a closed set `K` lies in
-`K`: filling adds no boundary points outside the set. -/
-theorem _root_.IsClosed.frontier_fillIn_univ_subset [LocallyConnectedSpace X] {K : Set X}
-    (hK : IsClosed K) : frontier (fillIn univ K) ⊆ K := by
-  intro x hx
+/-- A point of `Ω` in the frontier of `fillIn Ω K` lies in `K` when `K` is closed. -/
+private theorem _root_.IsClosed.mem_of_mem_frontier_fillIn_of_mem
+    [LocallyConnectedSpace X] {K Ω : Set X} (hK : IsClosed K) (hΩ : IsOpen Ω) {x : X}
+    (hxΩ : x ∈ Ω) (hx : x ∈ frontier (fillIn Ω K)) : x ∈ K := by
   by_contra hxK
-  have hxopen : x ∈ fillIn univ K \ K := ⟨hK.isClosed_fillIn_univ.closure_eq ▸ hx.1, hxK⟩
-  have hxint : x ∈ interior (fillIn univ K) :=
-    interior_mono sdiff_subset (hK.isOpen_fillIn_univ_sdiff.interior_eq.symm ▸ hxopen)
-  exact hx.2 hxint
+  -- `x` lies in a component of `Ω \ K` that is filled, making `x` interior.
+  have hxΩK : x ∈ Ω \ K := ⟨hxΩ, hxK⟩
+  set C := connectedComponentIn (Ω \ K) x
+  have hCopen : IsOpen C := (hΩ.sdiff hK).connectedComponentIn
+  have hxC : x ∈ C := mem_connectedComponentIn hxΩK
+  obtain ⟨y, hyC, hyF⟩ := mem_closure_iff.mp hx.1 C hCopen hxC
+  have hyCeq : connectedComponentIn (Ω \ K) y = C := (connectedComponentIn_eq hyC).symm
+  rcases mem_fillIn_iff.mp hyF with hyK | ⟨-, hcpt, hsub⟩
+  · exact (connectedComponentIn_subset _ _ hyC).2 hyK
+  have hCsub : C ⊆ fillIn Ω K := by
+    intro z hz
+    have hzK : z ∈ Ω \ K := connectedComponentIn_subset _ _ hz
+    have hzC : connectedComponentIn (Ω \ K) z = C := (connectedComponentIn_eq hz).symm
+    refine mem_fillIn_iff.mpr (Or.inr ⟨hzK, ?_, ?_⟩)
+    · rw [hzC]
+      rwa [← hyCeq]
+    · rw [hzC]
+      rwa [← hyCeq]
+  exact hx.2 (interior_maximal hCsub hCopen hxC)
+
+/-- A point outside `Ω` in the frontier of `fillIn Ω K` lies in `K` when `K` is closed. -/
+private theorem _root_.IsClosed.mem_of_mem_frontier_fillIn_of_notMem
+    [LocallyConnectedSpace X] {K Ω : Set X} (hK : IsClosed K) (hΩ : IsOpen Ω) {x : X}
+    (hxΩ : x ∉ Ω) (hx : x ∈ frontier (fillIn Ω K)) : x ∈ K := by
+  by_contra hxK
+  -- A filled component meeting a connected neighbourhood of `x` inside `Kᶜ` would contain `x`,
+  -- contradicting that `x ∉ Ω`.
+  set U := connectedComponentIn Kᶜ x
+  have hUopen : IsOpen U := hK.isOpen_compl.connectedComponentIn
+  have hxU : x ∈ U := mem_connectedComponentIn hxK
+  have hUpre : IsPreconnected U := isPreconnected_connectedComponentIn
+  have hUK : U ⊆ Kᶜ := connectedComponentIn_subset Kᶜ x
+  obtain ⟨y, hyU, hyF⟩ := mem_closure_iff.mp hx.1 U hUopen hxU
+  have hyK : y ∉ K := fun h => hUK hyU h
+  rcases mem_fillIn_iff.mp hyF with hyK' | ⟨hyΩK, -, hsub⟩
+  · exact absurd hyK' hyK
+  set C := connectedComponentIn (Ω \ K) y
+  have hCopen : IsOpen C := (hΩ.sdiff hK).connectedComponentIn
+  have hyC : y ∈ C := mem_connectedComponentIn hyΩK
+  have hCsubΩ : C ⊆ Ω := fun z hz => (connectedComponentIn_subset (Ω \ K) y hz).1
+  -- `C` is clopen in `U`: it is open, and a point of `closure C ∩ U` lying outside `C` would
+  -- lie in a different component of `Ω \ K` meeting `closure C`.
+  have hCclosedInU : closure C ∩ U ⊆ C := by
+    rintro z ⟨hzcl, hzU⟩
+    by_contra hzC
+    have hzΩK : z ∈ Ω \ K := ⟨hsub (by simpa [C] using hzcl), fun h => hUK hzU h⟩
+    have hDopen : IsOpen (connectedComponentIn (Ω \ K) z) := (hΩ.sdiff hK).connectedComponentIn
+    have hzD : z ∈ connectedComponentIn (Ω \ K) z := mem_connectedComponentIn hzΩK
+    obtain ⟨w, hwD, hwC⟩ := mem_closure_iff.mp hzcl _ hDopen hzD
+    have hDC : connectedComponentIn (Ω \ K) z = C :=
+      (connectedComponentIn_eq hwD).trans (connectedComponentIn_eq hwC).symm
+    exact hzC (hDC ▸ hzD)
+  have hUsubC : U ⊆ C := by
+    have hcover : U ⊆ C ∪ (closure C)ᶜ := by
+      intro z hzU
+      by_cases hzC : z ∈ C
+      · exact Or.inl hzC
+      · exact Or.inr fun hzcl => hzC (hCclosedInU ⟨hzcl, hzU⟩)
+    refine hUpre.subset_left_of_subset_union hCopen isClosed_closure.isOpen_compl ?_ hcover
+      ⟨y, hyU, hyC⟩
+    rw [disjoint_left]
+    intro z hzC hzcl
+    exact hzcl (subset_closure hzC)
+  exact hxΩ (hCsubΩ (hUsubC hxU))
+
+/-- In a locally connected space, the frontier of `fillIn Ω K` for a closed set `K` and an open set
+`Ω` lies in `K`: filling adds no boundary points outside the set. -/
+theorem _root_.IsClosed.frontier_fillIn_subset [LocallyConnectedSpace X] {K Ω : Set X}
+    (hK : IsClosed K) (hΩ : IsOpen Ω) : frontier (fillIn Ω K) ⊆ K := by
+  intro x hx
+  by_cases hxΩ : x ∈ Ω
+  · exact hK.mem_of_mem_frontier_fillIn_of_mem hΩ hxΩ hx
+  · exact hK.mem_of_mem_frontier_fillIn_of_notMem hΩ hxΩ hx
+
+/-- In a locally connected space, for an open set `Ω` and a closed set `K`, `TauCeti.fillIn Ω K`
+is closed. -/
+protected theorem _root_.IsClosed.fillIn [LocallyConnectedSpace X] {K Ω : Set X}
+    (hK : IsClosed K) (hΩ : IsOpen Ω) : IsClosed (fillIn Ω K) :=
+  frontier_subset_iff_isClosed.mp ((hK.frontier_fillIn_subset hΩ).trans ((fillIn Ω).le_closure K))
 
 /-- Every connected component of the complement of `fillIn univ K` has noncompact closure: this is
 the hole-filling property of `fillIn univ` in arbitrary topological spaces. -/
@@ -254,16 +330,22 @@ theorem connectedComponentIn_sdiff_eq_of_closure_subset [LocallyConnectedSpace X
       hΩK (mem_connectedComponentIn hx.2) hx
       fun _ hy => ⟨hsub hy.2, connectedComponentIn_subset _ _ hy.1⟩
 
+/-- In any bornology whose bounded sets are exactly the sets with compact closure, filling a set in
+the whole space is its filled hull. -/
+theorem fillIn_univ_eq_filledHull [Bornology X]
+    (hB : ∀ s : Set X, IsBounded s ↔ IsCompact (closure s)) (K : Set X) :
+    fillIn univ K = filledHull K := by
+  ext z
+  by_cases hzK : z ∈ K
+  · exact ⟨fun _ => subset_filledHull hzK, fun _ => (fillIn univ).le_closure K hzK⟩
+  · rw [mem_fillIn_univ_iff, mem_filledHull_iff, hB]
+
 /-- In an R₀ space (in particular in a Hausdorff space), filling a set in the whole space is the
 filled hull for the bornology of relatively compact sets. -/
 theorem _root_.Set.fillIn_univ_eq_filledHull_relativelyCompact [R0Space X] (K : Set X) :
     fillIn univ K = @filledHull X _ (.relativelyCompact X) K := by
   let : Bornology X := .relativelyCompact X
-  ext z
-  by_cases hzK : z ∈ K
-  · exact ⟨fun _ => subset_filledHull hzK, fun _ => (fillIn univ).le_closure K hzK⟩
-  · rw [mem_fillIn_iff, mem_filledHull_iff, Bornology.relativelyCompact.isBounded_iff]
-    simp [hzK, ← compl_eq_univ_sdiff]
+  exact fillIn_univ_eq_filledHull (fun s => Bornology.relativelyCompact.isBounded_iff) K
 
 end Topology
 
@@ -321,13 +403,8 @@ omit [LocallyConnectedSpace X] in
 `TauCeti.filledHull K`. -/
 @[simp]
 theorem fillIn_univ (K : Set X) : fillIn univ K = filledHull K := by
-  ext z
-  by_cases hzK : z ∈ K
-  · exact ⟨fun _ => subset_filledHull hzK, fun _ => (fillIn univ).le_closure K hzK⟩
-  · simp only [mem_fillIn_iff, ← compl_eq_univ_sdiff, mem_compl_iff, hzK, false_or,
-      not_false_eq_true, true_and, subset_univ, and_true, mem_filledHull_iff]
-    exact ⟨fun hcpt => hcpt.isBounded.subset subset_closure,
-      fun hbdd => isCompact_of_isClosed_isBounded isClosed_closure hbdd.closure⟩
+  exact fillIn_univ_eq_filledHull
+    (fun s => ⟨fun h => h.isCompact_closure, fun h => h.isBounded.subset subset_closure⟩) K
 
 omit [ProperSpace X] in
 /-- When `Ω \ K` is open in a locally connected pseudometric space, `TauCeti.fillIn Ω K` lies
@@ -339,31 +416,6 @@ theorem fillIn_subset_filledHull (hΩK : IsOpen (Ω \ K)) :
   · exact subset_filledHull_of_frontier_subset (hcpt.isBounded.subset subset_closure)
       (frontier_connectedComponentIn_sdiff_subset hΩK hsub)
       (mem_connectedComponentIn hz)
-
-omit [ProperSpace X] in
-/-- For an open set `Ω` and closed `K` in a locally connected pseudometric space,
-`TauCeti.fillIn Ω K` is closed. -/
-protected theorem _root_.IsClosed.fillIn (hK : IsClosed K) (hΩ : IsOpen Ω) :
-    IsClosed (TauCeti.fillIn Ω K) := by
-  rw [← isOpen_compl_iff, isOpen_iff_forall_mem_open]
-  intro z hz
-  by_cases hzF : z ∈ filledHull K
-  · have hzK : z ∉ K := fun h => hz ((fillIn Ω).le_closure K h)
-    refine ⟨connectedComponentIn Kᶜ z, fun w hw hwK' => ?_,
-      hK.isOpen_compl.connectedComponentIn, mem_connectedComponentIn hzK⟩
-    rcases mem_fillIn_iff.mp hwK' with hwK | ⟨hwΩK, hwcpt, hwsub⟩
-    · exact connectedComponentIn_subset Kᶜ z hw hwK
-    · have hD : connectedComponentIn (Ω \ K) w = connectedComponentIn Kᶜ z :=
-        (connectedComponentIn_sdiff_eq_of_closure_subset (hΩ.sdiff hK) hwΩK hwsub).trans
-          (connectedComponentIn_eq hw).symm
-      have hzC : z ∈ connectedComponentIn (Ω \ K) w := hD.symm ▸ mem_connectedComponentIn hzK
-      have hzC_eq : connectedComponentIn (Ω \ K) z = connectedComponentIn (Ω \ K) w :=
-        (connectedComponentIn_eq hzC).symm
-      exact hz (mem_fillIn_iff.mpr
-        (Or.inr ⟨connectedComponentIn_subset _ _ hzC, hzC_eq ▸ hwcpt, hzC_eq ▸ hwsub⟩))
-  · exact ⟨(filledHull K)ᶜ,
-      compl_subset_compl.mpr (fillIn_subset_filledHull (hΩ.sdiff hK)),
-      hK.isClosed_filledHull.isOpen_compl, hzF⟩
 
 end MetricSpace
 

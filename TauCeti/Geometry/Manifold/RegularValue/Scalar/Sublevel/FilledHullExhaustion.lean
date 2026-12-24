@@ -7,13 +7,13 @@ module
 
 public import TauCeti.Geometry.Manifold.RegularValue.Scalar.Sublevel.ConnectedExhaustion
 public import TauCeti.Geometry.Manifold.Topology
-public import TauCeti.Topology.FilledHull.Exhaustion
+public import TauCeti.Topology.FilledIn.Exhaustion
 import TauCeti.Topology.Compactness.Compact
 
 /-!
 # Filled-hull exhaustions of smooth manifolds
 
-This file instantiates the hole-filling construction of `TauCeti.Topology.FilledHull.Exhaustion`
+This file instantiates the hole-filling construction of `TauCeti.Topology.FilledIn.Exhaustion`
 with the connected regular exhaustion of
 `TauCeti.exists_compactExhaustion_isConnected_scalarRegularSublevel`. On a noncompact, connected,
 finite-dimensional smooth manifold without boundary with a base point `p`, it produces:
@@ -28,7 +28,16 @@ finite-dimensional smooth manifold without boundary with a base point `p`, it pr
 
 ## Main results
 
-* `TauCeti.exists_filledHull_compactExhaustion`: the manifold-level hole-filling exhaustion.
+* `TauCeti.exists_compactExhaustion_fillIn_univ_scalarRegularSublevel`: the manifold-level
+  hole-filling exhaustion.
+
+## References
+
+* C. Anghel and R. Stan, *Uniformization of Riemann surfaces revisited*,
+  arXiv:2008.12189v2, §6 (Theorem 12). This file formalizes the first step of their exhaustion
+  proof: enlarging the connected regular sublevel stages `K n` by filling in the relatively compact
+  complementary components, so that each complementary component of the resulting stage
+  `L n = fillIn univ (K n)` has noncompact closure.
 -/
 
 public section
@@ -48,8 +57,8 @@ by connected regular zero sublevels with connected interiors containing `p`, and
 exhaustion `L` by their filled hulls. Each filled hull is connected, contains `p` in its interior
 and has frontier in the corresponding original stage, and every complementary component of a
 filled hull has noncompact closure. -/
-theorem exists_filledHull_compactExhaustion [FiniteDimensional ℝ E] [T2Space M]
-    [SigmaCompactSpace M] [PreconnectedSpace M] [NoncompactSpace M] (p : M) :
+theorem exists_compactExhaustion_fillIn_univ_scalarRegularSublevel [FiniteDimensional ℝ E]
+    [T2Space M] [SigmaCompactSpace M] [PreconnectedSpace M] [NoncompactSpace M] (p : M) :
     ∃ (K L : CompactExhaustion M) (g : ℕ → C^∞⟮I, M; 𝓘(ℝ), ℝ⟯),
       (∀ n, IsRegularValue I 𝓘(ℝ) (g n) 0 ∧ K n = {x | g n x ≤ 0} ∧
         p ∈ interior (K n) ∧ IsConnected (K n) ∧ IsConnected (interior (K n))) ∧
@@ -67,13 +76,13 @@ theorem exists_filledHull_compactExhaustion [FiniteDimensional ℝ E] [T2Space M
   have hLcompact : ∀ n, IsCompact (fillIn univ (K n)) := fun n =>
     isCompact_fillIn_univ hX (K.isCompact n)
   have hLconn : ∀ n, IsConnected (fillIn univ (K n)) := fun n =>
-    isConnected_fillIn_univ (hKclosed n) (hKpre n) (hKne n)
+    (hKclosed n).isConnected_fillIn_univ (hKpre n) (hKne n)
   have hLsub : ∀ n, fillIn univ (K n) ⊆ interior (fillIn univ (K (n + 1))) := fun n =>
     (hKclosed n).fillIn_univ_subset_interior (K.subset_interior_succ n)
   have hpint : ∀ n, p ∈ interior (fillIn univ (K n)) := fun n =>
     interior_mono ((fillIn univ).le_closure (K n)) (hp n)
   have hfront : ∀ n, frontier (fillIn univ (K n)) ⊆ K n := fun n =>
-    (hKclosed n).frontier_fillIn_univ_subset
+    (hKclosed n).frontier_fillIn_subset isOpen_univ
   have hUnion : ⋃ n, fillIn univ (K n) = univ := by
     refine subset_antisymm (subset_univ _) ?_
     calc univ = ⋃ n, K n := K.iUnion_eq.symm

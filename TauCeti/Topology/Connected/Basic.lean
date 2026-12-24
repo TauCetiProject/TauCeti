@@ -19,6 +19,9 @@ A preconnected set covered by a family of pairwise disjoint open sets lies in ea
 family that it meets. This is the form in which connectedness is used to show that a region
 contained in a union of disjoint open cells lies in a single cell.
 
+A union of two preconnected sets is preconnected when one contains a point in the closure of the
+other (`IsPreconnected.union_of_mem_of_mem_closure`).
+
 A preconnected set meeting an open parametrized image lies in that image when it admits
 continuous coordinates which are a left inverse of the parametrization
 (`IsPreconnected.subset_image_of_leftInvOn`).
@@ -536,5 +539,17 @@ theorem sdiff_biUnion_of_isPreconnected_sdiff {ι : Type*} (hS : IsPreconnected 
     simpa only [Finset.set_biUnion_insert, sdiff_sdiff, union_comm] using
       hs.sdiff_of_isPreconnected_sdiff (hK a (by simp)) (hV a (by simp))
         (hKV a (by simp)) hVa (hc a (by simp))
+
+/-- If a preconnected set `A` contains a point `a` in the closure of a preconnected set `B`, then
+`A ∪ B` is preconnected: the two pieces attach at `a`. -/
+theorem union_of_mem_of_mem_closure {A B : Set X} {a : X}
+    (hA : IsPreconnected A) (hB : IsPreconnected B) (haA : a ∈ A) (haB : a ∈ closure B) :
+    IsPreconnected (A ∪ B) := by
+  have hB' : IsPreconnected (insert a B) :=
+    hB.subset_closure (subset_insert a B) (insert_subset haB subset_closure)
+  have hEq : A ∪ insert a B = A ∪ B := by
+    rw [union_insert, insert_eq_of_mem (Or.inl haA)]
+  rw [← hEq]
+  exact hA.union' ⟨a, haA, mem_insert_iff.mpr (Or.inl rfl)⟩ hB'
 
 end IsPreconnected
