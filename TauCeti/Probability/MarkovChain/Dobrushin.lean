@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.MarkovChain.Mixing
+import Mathlib.MeasureTheory.Measure.TotalVariation.Basic
 import TauCeti.MeasureTheory.Measure.TotalVariation.Countable
 import TauCeti.Probability.Kernel.Composition.Power
 
@@ -16,15 +17,13 @@ import TauCeti.Probability.Kernel.Composition.Power
 supremum that is zero for unbounded row distances.
 `Kernel.tvBetweenStarts_one_eq_zero_iff` characterizes finite kernels with identical rows.
 `Kernel.dobrushinCoeff_le_one_sub_sum_iInf` bounds the coefficient by
-one minus the sum of the common singleton masses on a finite state space, and
-`Kernel.dobrushinCoeff_le_one_sub_of_le_measureReal_singleton` by `1 - η` when every row gives
-mass at least `η` to one common state. For a Markov kernel on a nonempty finite state space,
-`Kernel.dobrushinCoeff_eq_one_sub_iInf_sum_min` is the row-overlap formula: the coefficient is one
-minus the least overlap `∑ w, min (κ x {w}) (κ y {w})` of two rows.
+one minus the sum of the common singleton masses on a finite state space.
 `Kernel.dobrushinCoeff_eq_iSup` gives the supremum directly in terms of the one-step rows.
 `Kernel.dobrushinCoeff_comp_le` bounds the coefficient of `η ∘ₖ κ` by the product of their
 coefficients when `κ` is Markov and `η` is finite, on a finite state space with measurable
 singletons. `Kernel.dobrushinCoeff_list_prod_le` extends the bound to lists of Markov kernels.
+On any measurable space, `Kernel.dobrushinCoeff_le_one_sub_of_le_measureReal_singleton` bounds the
+coefficient by `1 - η` when every row gives mass at least `η` to one common state.
 
 **Doeblin's bound** `Kernel.tvToStationary_le_of_minorization`: on a finite state space, if every
 row of `κ ^ N` dominates `ε π` for an invariant probability measure `π`, then the distance to
@@ -35,9 +34,6 @@ stationarity, uniformly in the initial state, when `0 < ε`.
 
 ## References
 
-* D. Mitra, F. Romeo and A. Sangiovanni-Vincentelli, *Convergence and finite-time behavior of
-  simulated annealing*, Memorandum UCB/ERL M85/23, University of California, Berkeley, 1985,
-  Definition 4.2, p. 17; Adv. in Appl. Probab. 18 (1986), 747–771.
 * G. Winkler, *Image Analysis, Random Fields and Markov Chain Monte Carlo Methods*, 2nd ed.,
   Springer, 2003, Lemma 4.3.1, p. 84, and Theorem 4.3.1, p. 85.
 -/
@@ -81,34 +77,28 @@ theorem dobrushinCoeff_le_one_sub_sum_iInf [Fintype α] [MeasurableSingletonClas
     · exact sub_nonneg.mpr ((Finset.sum_le_sum fun z _ ↦ hmin z x).trans (hsum x))
 
 /-- If every row of `κ` gives mass at least `η` to one common state `z`, and each row has mass at
-most one, then the Dobrushin coefficient of `κ` is at most `1 - η`. -/
-theorem dobrushinCoeff_le_one_sub_of_le_measureReal_singleton [Finite α]
-    [MeasurableSingletonClass α] (κ : Kernel α α) (hκ : ∀ x, κ x Set.univ ≤ 1) {z : α} {η : ℝ}
-    (hη : ∀ x, η ≤ (κ x).real {z}) : κ.dobrushinCoeff ≤ 1 - η := by
-  have := Fintype.ofFinite α
+most one, then the Dobrushin coefficient of `κ` is at most `1 - η`. The state space is an arbitrary
+measurable space. -/
+theorem dobrushinCoeff_le_one_sub_of_le_measureReal_singleton (κ : Kernel α α)
+    (hκ : ∀ x, κ x Set.univ ≤ 1) {z : α} {η : ℝ} (hη : ∀ x, η ≤ (κ x).real {z}) :
+    κ.dobrushinCoeff ≤ 1 - η := by
+  have (x : α) : IsFiniteMeasure (κ x) := ⟨(hκ x).trans_lt ENNReal.one_lt_top⟩
   have : Nonempty α := ⟨z⟩
-  have hcol : η ≤ ∑ w : α, ⨅ x : α, (κ x).real {w} :=
-    (le_ciInf hη).trans (Finset.single_le_sum (f := fun w ↦ ⨅ x : α, (κ x).real {w})
-      (fun _ _ ↦ Real.iInf_nonneg fun _ ↦ measureReal_nonneg) (Finset.mem_univ z))
-  linarith [κ.dobrushinCoeff_le_one_sub_sum_iInf hκ]
-
-/-- **The row-overlap formula** (Mitra–Romeo–Sangiovanni-Vincentelli, Definition 4.2). On a
-nonempty finite space with measurable singletons, the Dobrushin coefficient of a Markov kernel is
-one minus the least overlap `∑ w, min (κ x {w}) (κ y {w})` of two of its rows. -/
-theorem dobrushinCoeff_eq_one_sub_iInf_sum_min [Fintype α] [MeasurableSingletonClass α]
-    [Nonempty α] (κ : Kernel α α) [IsMarkovKernel κ] :
-    κ.dobrushinCoeff =
-      1 - ⨅ p : α × α, ∑ w : α, min ((κ p.1).real {w}) ((κ p.2).real {w}) := by
-  have h (p : α × α) : tvDist (κ p.1) (κ p.2) / 2 =
-      1 - ∑ w : α, min ((κ p.1).real {w}) ((κ p.2).real {w}) := by
-    rw [← tsum_fintype (L := SummationFilter.unconditional α),
-      tsum_min_measureReal_singleton_eq_one_sub]
-    ring
   rw [dobrushinCoeff_eq_iSup]
-  simp_rw [h]
-  -- `t ↦ 1 - t` is antitone and continuous, so it turns the infimum into a supremum.
-  exact (Antitone.map_ciInf_of_continuousAt (continuous_sub_left 1).continuousAt
-    (fun _ _ h ↦ sub_le_sub_left h 1) (Set.finite_range _).bddBelow).symm
+  refine ciSup_le fun ⟨x, y⟩ ↦ ?_
+  -- On each side of a Hahn decomposition only one row exceeds the other, and `z` lies on one side.
+  obtain ⟨s, hs⟩ := exists_isHahnDecomposition (κ x) (κ y)
+  have hmass (w : α) : (κ w).real s + (κ w).real sᶜ ≤ 1 := by
+    rw [measureReal_add_measureReal_compl hs.measurableSet]
+    exact ENNReal.toReal_le_of_le_ofReal zero_le_one (by simpa using hκ w)
+  have hz {t : Set α} (ht : z ∈ t) (w : α) : η ≤ (κ w).real t :=
+    (hη w).trans (measureReal_mono (Set.singleton_subset_iff.2 ht))
+  rw [hs.tvDist_eq]
+  by_cases h : z ∈ s
+  · linarith [hmass x, hmass y, hz h x, hz h y,
+      measureReal_nonneg (μ := κ x) (s := sᶜ), measureReal_nonneg (μ := κ y) (s := sᶜ)]
+  · linarith [hmass x, hmass y, hz (Set.mem_compl h) x, hz (Set.mem_compl h) y,
+      measureReal_nonneg (μ := κ x) (s := s), measureReal_nonneg (μ := κ y) (s := s)]
 
 /-- On a finite state space with measurable singletons, the Dobrushin coefficient of the
 product of a list of Markov kernels is at most the product of their coefficients.

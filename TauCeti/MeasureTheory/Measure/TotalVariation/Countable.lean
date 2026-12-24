@@ -36,10 +36,6 @@ probability measures is at most two, not one.
 
 * `MeasureTheory.etvDist_eq_tsum_enorm_singleton`, `MeasureTheory.tvDist_eq_tsum_abs_singleton`:
   extended and real total variation distances as singleton series;
-* `MeasureTheory.tsum_min_measureReal_singleton`: the overlap `∑' x, min (μ {x}) (ν {x})` is
-  half of the total mass of `μ` and `ν` minus their distance, and
-  `MeasureTheory.tsum_min_measureReal_singleton_eq_one_sub` its form `1 - tvDist μ ν / 2` for
-  probability measures;
 * `MeasureTheory.tvDist_le_card_mul_of_forall_abs_sub_le`: on a finite type, the bound of the
   distance by the number of points times a bound on the differences of the point masses;
 * `MeasureTheory.tvDist_sq_le_card_mul_sum_sq`: on a finite type, the Cauchy–Schwarz bound of the
@@ -108,39 +104,6 @@ theorem tvDist_eq_tsum_abs_singleton :
     tvDist μ ν = ∑' x, |μ.real {x} - ν.real {x}| := by
   rw [tvDist, etvDist_eq_tsum_enorm_singleton, ENNReal.tsum_toReal_eq (by simp)]
   simp
-
-/-- **Overlap on a countable space.** For two finite measures on a countable space with
-measurable singletons, the sum of the smaller of the two singleton masses at each point is half
-of the total mass of the two measures minus their total variation distance. -/
-theorem tsum_min_measureReal_singleton :
-    ∑' x, min (μ.real {x}) (ν.real {x}) =
-      (μ.real Set.univ + ν.real Set.univ - tvDist μ ν) / 2 := by
-  -- The singleton masses of a finite measure sum to its total mass.
-  have hsum (ρ : Measure α) [IsFiniteMeasure ρ] :
-      HasSum (fun x ↦ ρ.real {x}) (ρ.real Set.univ) := by
-    have h : ∑' x, ρ {x} = ρ Set.univ := by
-      simpa using Measure.tsum_indicator_apply_singleton ρ Set.univ MeasurableSet.univ
-    have := ENNReal.hasSum_toReal (h ▸ measure_ne_top ρ Set.univ)
-    rwa [← ENNReal.tsum_toReal_eq fun x ↦ measure_ne_top ρ _, h] at this
-  have hd : HasSum (fun x ↦ |μ.real {x} - ν.real {x}|) (tvDist μ ν) :=
-    tvDist_eq_tsum_abs_singleton (μ := μ) (ν := ν) ▸ summable_abs_measureReal_singleton_sub.hasSum
-  -- Pointwise, `min a b = (a + b - |a - b|) / 2`.
-  refine ((((hsum μ).add (hsum ν)).sub hd).div_const 2).congr_fun (fun x ↦ ?_) |>.tsum_eq
-  rcases le_total (μ.real {x}) (ν.real {x}) with h | h
-  · rw [min_eq_left h, abs_of_nonpos (sub_nonpos.2 h)]
-    ring
-  · rw [min_eq_right h, abs_of_nonneg (sub_nonneg.2 h)]
-    ring
-
-omit [IsFiniteMeasure μ] [IsFiniteMeasure ν] in
-/-- **Overlap of two laws on a countable space.** For two probability measures on a countable
-space with measurable singletons, the sum of the smaller of the two singleton masses at each point
-is one minus half their total variation distance. -/
-theorem tsum_min_measureReal_singleton_eq_one_sub [IsProbabilityMeasure μ]
-    [IsProbabilityMeasure ν] :
-    ∑' x, min (μ.real {x}) (ν.real {x}) = 1 - tvDist μ ν / 2 := by
-  rw [tsum_min_measureReal_singleton, probReal_univ, probReal_univ]
-  ring
 
 end TotalVariation
 
