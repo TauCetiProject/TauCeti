@@ -8,15 +8,16 @@ module
 public import Mathlib.Algebra.Module.Projective
 public import Mathlib.RingTheory.Jacobson.Semiprimary
 public import TauCeti.RingTheory.Idempotents.Primitive.Basic
+public import TauCeti.RingTheory.Jacobson.LeftPerfect
 import TauCeti.Algebra.Module.ProjectiveCover.Semiperfect
+import TauCeti.CategoryTheory.Preadditive.LeftPerfect
 import TauCeti.RingTheory.Jacobson.Semiprimary
-import TauCeti.RingTheory.Jacobson.TNilpotent
 
 /-!
 # Primitive idempotents of minimal projective Loewy length
 
-Over a semiprimary ring every nonzero projective module maps onto a primitive principal
-left ideal. Consequently a lower bound on the Loewy lengths of these ideals holds for all
+Over a left perfect ring every nonzero projective module maps onto a primitive principal
+left ideal. In the semiprimary case a lower bound on their Loewy lengths holds for all
 nonzero projectives, even infinitely generated ones. This supplies the minimality step in
 the Dlab–Ringel construction of heredity ideals for global dimension at most two.
 -/
@@ -29,18 +30,19 @@ namespace TauCeti
 
 universe u v
 
-variable {A : Type u} [Ring A] [IsSemiprimaryRing A]
+variable {A : Type u} [Ring A] [IsLeftPerfectRing A]
 
-/-- Every nonzero projective module over a semiprimary ring surjects onto some `Ae` with
+/-- Every nonzero projective module over a left perfect ring surjects onto some `Ae` with
 `e` primitive. The source need not be finitely generated. -/
-theorem exists_surjective_isPrimitiveIdempotent (A : Type u) [Ring A] [IsSemiprimaryRing A]
+theorem exists_surjective_isPrimitiveIdempotent (A : Type u) [Ring A] [IsLeftPerfectRing A]
     (P : Type v) [AddCommGroup P] [Module A P] [Module.Projective A P] [Nontrivial P] :
     ∃ e : A, IsPrimitiveIdempotent e ∧
       ∃ f : P →ₗ[A] (Ideal.span {e} : Ideal A), Function.Surjective f := by
   let N := Ring.jacobson A • (⊤ : Submodule A P)
   have : Nontrivial (P ⧸ N) := Submodule.Quotient.nontrivial_iff.mpr
-    (isSuperfluous_smul_top_of_isNilpotent IsSemiprimaryRing.isNilpotent).ne_top
-  have : IsSemisimpleModule A (P ⧸ N) := isSemisimpleModule_quotient_jacobson_smul_top A P
+    IsLeftPerfectRing.isLeftTNilpotent.isSuperfluous_smul_top.ne_top
+  have : IsSemisimpleModule A (P ⧸ N) :=
+    isSemisimpleModule_quotient_smul_top A (Ring.jacobson A) P
   obtain ⟨K, hK, -⟩ :=
     (eq_top_or_exists_le_coatom (⊥ : Submodule A (P ⧸ N))).resolve_left bot_ne_top
   have := isSimpleModule_iff_isCoatom.mpr hK

@@ -13,7 +13,7 @@ import TauCeti.Algebra.Module.Projective.Endomorphism
 import TauCeti.Algebra.Module.Trace.Idempotent
 import TauCeti.RingTheory.Idempotents.Corner.Jacobson
 import TauCeti.RingTheory.Idempotents.Hom
-import TauCeti.RingTheory.Jacobson.TNilpotent
+import TauCeti.RingTheory.Idempotents.Jacobson
 import TauCeti.RingTheory.TwoSidedIdeal.Idempotent
 
 /-!
@@ -80,7 +80,6 @@ theorem isLeftHeredity_span_of_forall_projective_of_trace_eq_top (he : IsPrimiti
     rw [← coe_spanSingletonGenerator e, ← hw,
       he.isIdempotentElem.coe_unop_endSpanSingletonRingEquiv_symm_apply]
     exact (Ring.jacobson A).mul_mem_left w.val (he.isIdempotentElem.mem_jacobson_corner_iff.mp hc)
-  exact he.ne_zero (he.isIdempotentElem.eq_zero_of_isNilpotent
-    ((IsLeftTNilpotent.of_isNilpotent IsSemiprimaryRing.isNilpotent).isNilpotent hm))
+  exact he.ne_zero (he.isIdempotentElem.eq_zero_of_mem_jacobson hm)
 
 end TauCeti

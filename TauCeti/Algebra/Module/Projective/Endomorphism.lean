@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Module.Projective.Top
-import TauCeti.RingTheory.Jacobson.TNilpotent
 
 /-!
 # Endomorphisms with projective image
@@ -45,10 +44,11 @@ theorem IsIndecomposableModule.bijective_of_projective_range {P : Type*} [AddCom
       (by rw [← LinearMap.coe_comp, hs]; exact Function.injective_id) hb.2
   refine ⟨hi, LinearMap.range_eq_top.mp ?_⟩
   -- A proper image would lie in the radical, making this injection nilpotent.
-  apply (isSuperfluous_smul_top_of_isNilpotent IsSemiprimaryRing.isNilpotent).eq_top_of_sup_eq_top
-  apply hP.isCoatom_jacobson_smul_top.2
-  refine lt_of_le_not_ge le_sup_left fun hsup ↦ ?_
-  have h := le_sup_right.trans hsup
+  by_contra hne
+  have := isIndecomposableModule_iff_isSimpleModule_quotient_jacobson_smul_top.mp hP
+  have h := (isProjectiveCover_mkQ_smul_top_of_isNilpotent
+    (P := P) (IsSemiprimaryRing.isNilpotent (R := A))).le_ker_of_ne_top hne
+  rw [Submodule.ker_mkQ] at h
   obtain ⟨n, hn⟩ := Ideal.isNilpotent_of_mem_ker_endMapQ (Ring.jacobson A) P
     IsSemiprimaryRing.isNilpotent ((Ideal.mem_ker_endMapQ_iff _ _).mpr h)
   have hin : Function.Injective ⇑(f ^ n) := by

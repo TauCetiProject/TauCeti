@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.GlobalDimension
 public import TauCeti.RingTheory.TwoSidedIdeal.Heredity.Primitive
 import TauCeti.Algebra.Module.ProjectiveCover.Loewy
+import TauCeti.CategoryTheory.Preadditive.LeftPerfect
 import TauCeti.RingTheory.Idempotents.Primitive.Loewy
 import TauCeti.RingTheory.Idempotents.Projective
 
