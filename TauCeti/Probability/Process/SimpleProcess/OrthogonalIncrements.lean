@@ -52,9 +52,11 @@ namespace TauCeti.SimpleProcess
 
 variable {ι Ω E H G : Type*} [LinearOrder ι] [OrderBot ι] [TopologicalSpace ι]
   [OrderClosedTopology ι] [MeasurableSpace ι] [OpensMeasurableSpace ι] {mΩ : MeasurableSpace Ω}
-  [NormedAddCommGroup E] [InnerProductSpace ℝ E] [NormedAddCommGroup H] [InnerProductSpace ℝ H]
-  [NormedAddCommGroup G] [InnerProductSpace ℝ G]
-  {𝓕 : Filtration ι mΩ} {B : E →L[ℝ] H →L[ℝ] G} {X : ι → Ω → H} {ω : Ω} {μ : Measure ι}
+  {𝓕 : Filtration ι mΩ} {X : ι → Ω → H} {ω : Ω} {μ : Measure ι}
+
+section Norm
+
+variable [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 omit [TopologicalSpace ι] [OrderClosedTopology ι] [MeasurableSpace ι] [OpensMeasurableSpace ι] in
 /-- On `(⊥, t]`, a simple process is the step function on its intervals truncated at `t`; that step
@@ -72,6 +74,21 @@ private theorem norm_sum_indicator_Ioc_min_sq (V : SimpleProcess E 𝓕) (t s : 
       hs ⟨bot_le.trans_lt h.1, h.2.trans (min_le_right _ _)⟩
     simp [hs, h, -mem_Ioc]
 
+/-- The squared norm of a simple process is integrable on `(⊥, t]` for the measure given by the
+squared norms of the increments of a path. -/
+theorem integrableOn_norm_sq_Ioc_bot [SeminormedAddCommGroup H] (V : SimpleProcess E 𝓕)
+    (hX : ∀ a b, a ≤ b → ‖X b ω - X a ω‖ₑ ^ 2 = μ (Ioc a b)) (t : ι) :
+    IntegrableOn (fun s ↦ ‖V s ω‖ ^ 2) (Ioc ⊥ t) μ := by
+  rw [← integrable_indicator_iff measurableSet_Ioc]
+  simpa only [norm_sum_indicator_Ioc_min_sq] using
+    integrable_norm_sum_indicator_Ioc_sq (x := (X · ω)) hX V.value.support
+      (fun p ↦ min p.1 t) (fun p ↦ min p.2 t) (V.value · ω)
+
+end Norm
+
+variable [NormedAddCommGroup E] [InnerProductSpace ℝ E] [NormedAddCommGroup H]
+  [InnerProductSpace ℝ H] [NormedAddCommGroup G] [InnerProductSpace ℝ G] {B : E →L[ℝ] H →L[ℝ] G}
+
 /-- **Isometry of the elementary integral along a path with orthogonal increments.** If
 `‖X b ω - X a ω‖² = μ (a, b]` for `a ≤ b`, and `B` multiplies inner products, then
 `‖(V ●[B] X) t ω‖² = ∫_{(⊥, t]} ‖V_s(ω)‖² dμ(s)`. -/
@@ -83,17 +100,6 @@ theorem norm_integral_sq_eq_setIntegral (V : SimpleProcess E 𝓕)
     (fun p hp ↦ min_le_min_right t (V.le_of_mem_support_value p hp)) (V.value · ω),
     ← integral_indicator measurableSet_Ioc]
   simp_rw [norm_sum_indicator_Ioc_min_sq]
-
-omit [InnerProductSpace ℝ H] in
-/-- The squared norm of a simple process is integrable on `(⊥, t]` for the measure given by the
-squared norms of the increments of a path. -/
-theorem integrableOn_norm_sq_Ioc_bot (V : SimpleProcess E 𝓕)
-    (hX : ∀ a b, a ≤ b → ‖X b ω - X a ω‖ₑ ^ 2 = μ (Ioc a b)) (t : ι) :
-    IntegrableOn (fun s ↦ ‖V s ω‖ ^ 2) (Ioc ⊥ t) μ := by
-  rw [← integrable_indicator_iff measurableSet_Ioc]
-  simpa only [norm_sum_indicator_Ioc_min_sq] using
-    integrable_norm_sum_indicator_Ioc_sq (x := (X · ω)) hX V.value.support
-      (fun p ↦ min p.1 t) (fun p ↦ min p.2 t) (V.value · ω)
 
 /-- **Isometry of the elementary integral along a path with orthogonal increments**, with extended
 norms and a lower Lebesgue integral. -/

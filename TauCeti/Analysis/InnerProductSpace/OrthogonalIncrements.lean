@@ -56,7 +56,7 @@ open scoped ENNReal InnerProductSpace
 
 namespace TauCeti
 
-variable {ι H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
+variable {ι H : Type*} [SeminormedAddCommGroup H] [InnerProductSpace ℝ H]
 
 section Preorder
 
@@ -145,20 +145,21 @@ section Measure
 
 variable [MeasurableSpace ι] {μ : Measure ι}
 
+omit [InnerProductSpace ℝ H] in
 /-- If the squared norms of the increments of a path are the measures of the intervals, all these
 measures are finite. -/
-theorem measure_Ioc_ne_top_of_enorm_sub_sq_eq {E : Type*} [SeminormedAddCommGroup E] {x : ι → E}
-    (h : ∀ a b, a ≤ b → ‖x b - x a‖ₑ ^ 2 = μ (Ioc a b)) (a b : ι) : μ (Ioc a b) ≠ ∞ := by
+theorem measure_Ioc_ne_top_of_enorm_sub_sq_eq (h : ∀ a b, a ≤ b → ‖x b - x a‖ₑ ^ 2 = μ (Ioc a b))
+    (a b : ι) : μ (Ioc a b) ≠ ∞ := by
   rcases le_total a b with hab | hba
   · rw [← h a b hab]
     simp
   · simp [Ioc_eq_empty hba.not_gt]
 
+omit [InnerProductSpace ℝ H] in
 /-- If the squared norms of the increments of a path are the measures of the intervals, they are
 also the real measures of the intervals. -/
-theorem norm_sub_sq_eq_measureReal {E : Type*} [SeminormedAddCommGroup E] {x : ι → E}
-    (h : ∀ a b, a ≤ b → ‖x b - x a‖ₑ ^ 2 = μ (Ioc a b)) (hab : a ≤ b) :
-    ‖x b - x a‖ ^ 2 = μ.real (Ioc a b) := by
+theorem norm_sub_sq_eq_measureReal (h : ∀ a b, a ≤ b → ‖x b - x a‖ₑ ^ 2 = μ (Ioc a b))
+    (hab : a ≤ b) : ‖x b - x a‖ ^ 2 = μ.real (Ioc a b) := by
   rw [measureReal_def, ← h a b hab]
   simp
 
@@ -187,13 +188,12 @@ theorem inner_sub_sub_eq_measureReal (h : ∀ a b, a ≤ b → ‖x b - x a‖�
 
 /-! ### The isometry for step functions -/
 
-variable {κ E G : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-  [NormedAddCommGroup G] [InnerProductSpace ℝ G]
+variable {κ E G : Type*}
 
-omit [InnerProductSpace ℝ H] [InnerProductSpace ℝ E] in
+omit [InnerProductSpace ℝ H] in
 /-- If the squared norms of the increments of a path are the measures of the intervals, the squared
 norm of a step function on finitely many intervals is integrable. -/
-theorem integrable_norm_sum_indicator_Ioc_sq
+theorem integrable_norm_sum_indicator_Ioc_sq [NormedAddCommGroup E]
     (h : ∀ a b, a ≤ b → ‖x b - x a‖ₑ ^ 2 = μ (Ioc a b)) (S : Finset κ) (l u : κ → ι) (v : κ → E) :
     Integrable (fun s ↦ ‖∑ i ∈ S, (Ioc (l i) (u i)).indicator (fun _ ↦ v i) s‖ ^ 2) μ := by
   refine MemLp.integrable_norm_pow (p := 2) (memLp_finsetSum S fun i _ ↦ ?_) two_ne_zero
@@ -204,7 +204,9 @@ theorem integrable_norm_sum_indicator_Ioc_sq
 and let `B` be a bilinear map which multiplies inner products. The sum of the increments of `x` over
 finitely many intervals, possibly overlapping, paired by `B` with vectors `v i`, has for squared
 norm the integral of the squared norm of the step function `∑ i, 1_{(l i, u i]} v i`. -/
-theorem norm_sum_bilin_sub_sq_eq_integral (h : ∀ a b, a ≤ b → ‖x b - x a‖ₑ ^ 2 = μ (Ioc a b))
+theorem norm_sum_bilin_sub_sq_eq_integral [SeminormedAddCommGroup E] [InnerProductSpace ℝ E]
+    [SeminormedAddCommGroup G] [InnerProductSpace ℝ G]
+    (h : ∀ a b, a ≤ b → ‖x b - x a‖ₑ ^ 2 = μ (Ioc a b))
     {B : E →L[ℝ] H →L[ℝ] G} (hB : ∀ e e' y y', ⟪B e y, B e' y'⟫_ℝ = ⟪e, e'⟫_ℝ * ⟪y, y'⟫_ℝ)
     {S : Finset κ} {l u : κ → ι} (hlu : ∀ i ∈ S, l i ≤ u i) (v : κ → E) :
     ‖∑ i ∈ S, B (v i) (x (u i) - x (l i))‖ ^ 2 =
