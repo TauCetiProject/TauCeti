@@ -20,13 +20,14 @@ on it afterwards means quotienting again, by the monoidal closure of the image
 is the monoidal category obtained by imposing both families at once, the quotient by the monoidal
 closure of the join `r ⊔ s`: the comparison functors in both directions are factorizations of
 quotient functors, so they are strict monoidal, and they are mutually inverse. When `C` is braided,
-both comparison functors are braided, and when `C` is left or right rigid, both preserve the chosen
-duals on the nose.
+both comparison functors are braided. Both preserve on the nose the chosen left or right dual of
+every object whose underlying object of `C` has one.
 
-This is the analogue for monoidal categories of the isomorphism `(R ⧸ I) ⧸ J ≃ R ⧸ (I ⊔ J)`
-for ideals of a ring, Mathlib's `DoubleQuot.quotQuotEquivQuotSup`, whose names are followed here. It
-applies verbatim to monoidal categories presented by generators and relations, such as the
-quotients `TauCeti.TensorSignature.Presented`, `TauCeti.TensorSignature.PresentedBraided` and
+This is the analogue for monoidal categories of the isomorphism
+`(R ⧸ I) ⧸ J.map (Ideal.Quotient.mk I) ≃+* R ⧸ (I ⊔ J)` for ideals `I` and `J` of a commutative
+ring `R`, Mathlib's `DoubleQuot.quotQuotEquivQuotSup`, whose names are followed here. It applies
+verbatim to monoidal categories presented by generators and relations, such as the quotients
+`TauCeti.TensorSignature.Presented`, `TauCeti.TensorSignature.PresentedBraided` and
 `TauCeti.DualitySignature.PresentedRigid` of free monoidal, braided and rigid categories: adding
 relations to a presented category gives the category presented by all the relations.
 
@@ -59,8 +60,10 @@ to the quotient of `C` by `r ⊔ s`, all relations taken up to monoidal closure.
 of the class of a morphism `f` to the class of `f`. -/
 -- The body is exposed, as for `Quotient.lift`, so that the comparison computes on classes: the
 -- statements of its computation rules and monoidal structure only typecheck once its objects
--- `(quotQuotToQuotSup r s).obj X` reduce to classes of objects of `C`.
-@[expose] def quotQuotToQuotSup :
+-- `(quotQuotToQuotSup r s).obj X` reduce to classes of objects of `C`. It is implicitly reducible,
+-- again as for `Quotient.lift`, so that `simp` and `rw` identify the dual of an image object which
+-- instance search finds in a rigid category with the descended dual in the lemmas on duals below.
+@[expose, implicit_reducible] def quotQuotToQuotSup :
     Quotient (MonoidalClosure (s.map (functor (MonoidalClosure r)))) ⥤
       Quotient (MonoidalClosure (r ⊔ s)) :=
   lift _ (lift _ (functor _) fun _ _ _ _ h ↦
@@ -71,8 +74,8 @@ of the class of a morphism `f` to the class of `f`. -/
 /-- The comparison functor from the quotient of `C` by `r ⊔ s` to the quotient of `C` by `r`,
 quotiented again by the image of `s`, all relations taken up to monoidal closure. It sends the
 class of a morphism `f` to the class of the class of `f`. -/
--- The body is exposed for the same reason as that of `quotQuotToQuotSup`.
-@[expose] def liftSupQuotQuotMk :
+-- The body is exposed and implicitly reducible for the same reasons as `quotQuotToQuotSup`.
+@[expose, implicit_reducible] def liftSupQuotQuotMk :
     Quotient (MonoidalClosure (r ⊔ s)) ⥤
       Quotient (MonoidalClosure (s.map (functor (MonoidalClosure r)))) :=
   lift _ (functor _ ⋙ functor _) fun _ _ _ _ h ↦ MonoidalClosure.map_eq (fun _ _ _ _ h ↦ by
@@ -130,15 +133,9 @@ the join, through the comparison functors `quotQuotToQuotSup` and `liftSupQuotQu
       Quotient (MonoidalClosure (r ⊔ s)) where
   functor := quotQuotToQuotSup r s
   inverse := liftSupQuotQuotMk r s
-  unitIso := NatIso.ofComponents (fun _ ↦ Iso.refl _) fun f ↦ by
-    obtain ⟨f, rfl⟩ := (functor _).map_surjective f
-    obtain ⟨f, rfl⟩ := (functor _).map_surjective f
-    exact (Category.comp_id _).trans ((liftSupQuotQuotMk_map r s f).symm.trans
-      (Category.id_comp _).symm)
-  counitIso := NatIso.ofComponents (fun _ ↦ Iso.refl _) fun f ↦ by
-    obtain ⟨f, rfl⟩ := (functor _).map_surjective f
-    exact (Category.comp_id _).trans ((quotQuotToQuotSup_map r s f).trans
-      (Category.id_comp _).symm)
+  -- After precomposing with the quotient functors from `C`, both composites agree by definition.
+  unitIso := natIsoLift _ (natIsoLift _ (Iso.refl _))
+  counitIso := natIsoLift _ (Iso.refl _)
   -- The components of the unit and of the counit are identities, by construction.
   functor_unitIso_comp X := (Category.comp_id _).trans ((quotQuotToQuotSup r s).map_id X)
 
@@ -277,58 +274,55 @@ noncomputable instance : (quotQuotEquivalenceQuotSup r s).inverse.Braided :=
 
 end Braided
 
-/-! ### Chosen duals -/
+/-! ### Chosen duals
 
-section RightRigid
-
-variable [RightRigidCategory C]
+Instance search does not see that the comparison functors send classes to classes, so the statements
+below name the descended dual of the image object explicitly. -/
 
 /-- The comparison functor `quotQuotToQuotSup` preserves chosen right duals on the nose: its
 comparison between the image of a right dual and the right dual of the image is the identity. -/
 @[simp]
 theorem quotQuotToQuotSup_mapRightDualIso
-    (X : Quotient (MonoidalClosure (s.map (functor (MonoidalClosure r))))) :
-    (quotQuotToQuotSup r s).mapRightDualIso X = Iso.refl _ :=
-  (lift_mapRightDualIso _ _ X).trans ((lift_mapRightDualIso _ _ X.as).trans
-    (functor_mapRightDualIso X.as.as))
+    (X : Quotient (MonoidalClosure (s.map (functor (MonoidalClosure r))))) [HasRightDual X.as.as] :
+    (quotQuotToQuotSup r s).mapRightDualIso X (_hFX := instHasRightDualObj X.as.as) = Iso.refl _ :=
+  (lift_mapRightDualIso _ _ X (hFX := _)).trans
+    ((lift_mapRightDualIso _ _ X.as (hFX := _)).trans (functor_mapRightDualIso X.as.as))
 
 /-- The comparison functor `liftSupQuotQuotMk` preserves chosen right duals on the nose: its
 comparison between the image of a right dual and the right dual of the image is the identity. -/
 @[simp]
-theorem liftSupQuotQuotMk_mapRightDualIso (X : Quotient (MonoidalClosure (r ⊔ s))) :
-    (liftSupQuotQuotMk r s).mapRightDualIso X = Iso.refl _ := by
-  refine (lift_mapRightDualIso _ _ X).trans ((Functor.mapRightDualIso_comp _ X.as).trans ?_)
+theorem liftSupQuotQuotMk_mapRightDualIso (X : Quotient (MonoidalClosure (r ⊔ s)))
+    [HasRightDual X.as] :
+    (liftSupQuotQuotMk r s).mapRightDualIso X
+      (_hFX := instHasRightDualObj ((functor _).obj X.as)) = Iso.refl _ := by
+  refine (lift_mapRightDualIso _ _ X (hFX := _)).trans
+    ((Functor.mapRightDualIso_comp _ X.as).trans ?_)
   ext
   simp only [Iso.trans_hom, Functor.mapIso_hom, Iso.refl_hom]
   rw [functor_mapRightDualIso_hom, Functor.map_id, Category.id_comp]
   exact functor_mapRightDualIso_hom ((functor _).obj X.as)
 
-end RightRigid
-
-section LeftRigid
-
-variable [LeftRigidCategory C]
-
 /-- The comparison functor `quotQuotToQuotSup` preserves chosen left duals on the nose: its
 comparison between the image of a left dual and the left dual of the image is the identity. -/
 @[simp]
 theorem quotQuotToQuotSup_mapLeftDualIso
-    (X : Quotient (MonoidalClosure (s.map (functor (MonoidalClosure r))))) :
-    (quotQuotToQuotSup r s).mapLeftDualIso X = Iso.refl _ :=
-  (lift_mapLeftDualIso _ _ X).trans ((lift_mapLeftDualIso _ _ X.as).trans
-    (functor_mapLeftDualIso X.as.as))
+    (X : Quotient (MonoidalClosure (s.map (functor (MonoidalClosure r))))) [HasLeftDual X.as.as] :
+    (quotQuotToQuotSup r s).mapLeftDualIso X (_hFY := instHasLeftDualObj X.as.as) = Iso.refl _ :=
+  (lift_mapLeftDualIso _ _ X (hFX := _)).trans
+    ((lift_mapLeftDualIso _ _ X.as (hFX := _)).trans (functor_mapLeftDualIso X.as.as))
 
 /-- The comparison functor `liftSupQuotQuotMk` preserves chosen left duals on the nose: its
 comparison between the image of a left dual and the left dual of the image is the identity. -/
 @[simp]
-theorem liftSupQuotQuotMk_mapLeftDualIso (X : Quotient (MonoidalClosure (r ⊔ s))) :
-    (liftSupQuotQuotMk r s).mapLeftDualIso X = Iso.refl _ := by
-  refine (lift_mapLeftDualIso _ _ X).trans ((Functor.mapLeftDualIso_comp _ X.as).trans ?_)
+theorem liftSupQuotQuotMk_mapLeftDualIso (X : Quotient (MonoidalClosure (r ⊔ s)))
+    [HasLeftDual X.as] :
+    (liftSupQuotQuotMk r s).mapLeftDualIso X
+      (_hFY := instHasLeftDualObj ((functor _).obj X.as)) = Iso.refl _ := by
+  refine (lift_mapLeftDualIso _ _ X (hFX := _)).trans
+    ((Functor.mapLeftDualIso_comp _ X.as).trans ?_)
   ext
   simp only [Iso.trans_hom, Functor.mapIso_hom, Iso.refl_hom]
   rw [functor_mapLeftDualIso_hom, Functor.map_id, Category.id_comp]
   exact functor_mapLeftDualIso_hom ((functor _).obj X.as)
-
-end LeftRigid
 
 end CategoryTheory.Quotient
