@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.Basic
+import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.Symmetry
 import TauCeti.Analysis.Normed.Operator.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 
@@ -634,36 +635,36 @@ theorem norm_ofInter_le_rpow_mul_rpow {θ : ℝ} (hθ : θ ∈ Icc 0 1) (x : C.i
   le_antisymm ((norm_ofInter_le_rpow_mul_rpow ⟨zero_le_one, le_rfl⟩ x).trans_eq (by simp))
     ((congrArg norm (toSnd_ofInter x)).symm.trans_le (norm_toSnd_le _))
 
-/-- If `X₀ = 0`, then `[X₀, X₁]_θ = 0` for every `θ < 1`: the identity of the couple has endpoint
-bounds `0` and `1`, so it has norm `0 ^ (1 - θ) = 0` on `[X₀, X₁]_θ`. -/
-theorem subsingleton_of_subsingleton_fst [Subsingleton X₀] {θ : ℝ} (hθ : θ < 1) :
+/-- If `X₀ = 0`, then `[X₀, X₁]_θ = 0` for every `θ`. -/
+theorem subsingleton_of_subsingleton_fst [Subsingleton X₀] (θ : ℝ) :
     Subsingleton (C.ComplexMethodSpace θ) := by
   refine subsingleton_of_forall_eq 0 fun u => ?_
-  by_cases hθ₀ : θ ∈ Icc 0 1
-  · have hid (x : C.inter) : C.fstToSum (ContinuousLinearMap.id ℂ X₀ (C.interFst x)) =
-        C.sndToSum (ContinuousLinearMap.id ℂ X₁ (C.interSnd x)) := C.fstToSum_interFst x
-    have h := norm_map_le (ContinuousLinearMap.id ℂ X₀) (ContinuousLinearMap.id ℂ X₁) hid hθ₀
-      le_rfl zero_le_one
-      (fun x => by simp [Subsingleton.elim x 0]) (fun x => by simp) u
-    rw [map_id hid, ContinuousLinearMap.id_apply, Real.zero_rpow (by linarith), zero_mul,
-      zero_mul] at h
+  by_cases hθ : θ ∈ Icc 0 1
+  swap
+  · exact eq_zero_of_notMem hθ u
+  obtain ⟨g, rfl⟩ := mk_surjective u
+  have hF := C.isStripFunction_stripFunction g
+  -- The trace on `re z = 0` vanishes, so by the three-lines bound so does `F` on the open strip,
+  -- and by continuity on the closed strip.
+  have hopen : EqOn (C.stripFunction g) 0 (verticalStrip 0 1) := fun z hz => by
+    have h := hF.norm_le_rpow_mul_rpow (z := z) ⟨hz.1.le, hz.2.le⟩
+    rw [show (g : C₀(ℝ, X₀) × C₀(ℝ, X₁)).1 = 0 from
+        ZeroAtInftyContinuousMap.ext fun _ => Subsingleton.elim _ _, norm_zero,
+      Real.zero_rpow (by linarith [hz.2]), zero_mul] at h
     exact norm_le_zero_iff.1 h
-  · exact eq_zero_of_notMem hθ₀ u
+  have hcl := hopen.of_subset_closure hF.diffContOnCl.continuousOn continuousOn_const
+    subset_closure le_rfl
+  rw [TauCeti.Complex.HadamardThreeLines.closure_verticalStrip zero_lt_one] at hcl
+  apply toSum_injective
+  rw [toSum_mk, map_zero, stripEval_apply]
+  exact hcl (by simpa [verticalClosedStrip] using hθ)
 
-/-- If `X₁ = 0`, then `[X₀, X₁]_θ = 0` for every `θ > 0`: the identity of the couple has endpoint
-bounds `1` and `0`, so it has norm `0 ^ θ = 0` on `[X₀, X₁]_θ`. -/
-theorem subsingleton_of_subsingleton_snd [Subsingleton X₁] {θ : ℝ} (hθ : 0 < θ) :
-    Subsingleton (C.ComplexMethodSpace θ) := by
-  refine subsingleton_of_forall_eq 0 fun u => ?_
-  by_cases hθ₁ : θ ∈ Icc 0 1
-  · have hid (x : C.inter) : C.fstToSum (ContinuousLinearMap.id ℂ X₀ (C.interFst x)) =
-        C.sndToSum (ContinuousLinearMap.id ℂ X₁ (C.interSnd x)) := C.fstToSum_interFst x
-    have h := norm_map_le (ContinuousLinearMap.id ℂ X₀) (ContinuousLinearMap.id ℂ X₁) hid hθ₁
-      zero_le_one le_rfl
-      (fun x => by simp) (fun x => by simp [Subsingleton.elim x 0]) u
-    rw [map_id hid, ContinuousLinearMap.id_apply, Real.zero_rpow hθ.ne', mul_zero, zero_mul] at h
-    exact norm_le_zero_iff.1 h
-  · exact eq_zero_of_notMem hθ₁ u
+/-- If `X₁ = 0`, then `[X₀, X₁]_θ = 0` for every `θ`. -/
+theorem subsingleton_of_subsingleton_snd [Subsingleton X₁] (θ : ℝ) :
+    Subsingleton (C.ComplexMethodSpace θ) :=
+  -- By symmetry, `[X₀, X₁]_θ = [X₁, X₀]_{1 - θ}`.
+  have := subsingleton_of_subsingleton_fst (C := C.swap) (1 - θ)
+  (ComplexMethodSpace.swap C θ).injective.subsingleton
 
 end ComplexMethodSpace
 
