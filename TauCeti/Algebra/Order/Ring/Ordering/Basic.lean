@@ -144,8 +144,7 @@ variable {A : Type*} [CommRing A] {P : Subsemiring A}
 /-- The support of an ordering is prime: a product of elements outside it is outside it. -/
 theorem mul_notMem_support (hP : P.IsOrdering) {a b : A} (ha : a ∉ P.support)
     (hb : b ∉ P.support) : a * b ∉ P.support := fun h ↦
-  hP.isPrime_supportIdeal.mul_notMem (mt (mem_supportIdeal _).mp ha)
-    (mt (mem_supportIdeal _).mp hb) ((mem_supportIdeal _).mpr h)
+  (hP.mem_support_or_mem_support h).elim ha hb
 
 /-- Multiplying by an element that is nonnegative and outside the support does not change
 membership in an ordering: if `d ∈ P` and `-d ∉ P`, then `d * a ∈ P` exactly when `a ∈ P`. -/

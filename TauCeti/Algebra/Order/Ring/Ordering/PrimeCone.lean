@@ -99,20 +99,15 @@ private theorem isOrdering_fractionCone (hπ : ∀ a, π a = 0 ↔ a ∈ P.suppo
     refine (isSpanning_def.mp hP.isSpanning (a * b)).imp (div_mem_fractionCone hπ hb) fun hab ↦ ?_
     rw [← neg_div, ← map_neg]
     exact div_mem_fractionCone hπ hb (by rwa [neg_mul])
-  refine IsPreordering.isOrdering_of_isSpanning
-    { mem_of_isSquare := ?_, neg_one_notMem := fun h ↦ ?_ } hspan
-  · rintro _ ⟨x, rfl⟩
-    obtain ⟨a, b, hb, rfl⟩ := hdiv x
-    rw [div_mul_div_comm, ← map_mul, ← map_mul]
-    exact div_mem_fractionCone hπ (hP.mul_notMem_support hb hb) (by
-      simpa [mul_mul_mul_comm] using hP.isPreordering.mul_self_mem (a * b))
-  · obtain ⟨c, hc, d, hd, h⟩ := (mem_fractionCone hP π).mp h
-    -- `π (c + d ^ 2) = 0`, so `-(d ^ 2) = -(c + d ^ 2) + c ∈ P` and `d ^ 2 ∈ supp P`.
-    have hcd : c + d ^ 2 ∈ P.support := (hπ _).mp (by rw [map_add, h, map_pow]; ring)
-    have hneg : -(d ^ 2) ∈ P := by
-      simpa using P.add_mem (mem_support.mp hcd).2 hc
-    exact hP.mul_notMem_support hd hd
-      (sq d ▸ mem_support.mpr ⟨hP.isPreordering.pow_two_mem d, hneg⟩)
+  refine (IsPreordering.of_isSpanning hspan fun h ↦ ?_).isOrdering_of_isSpanning hspan
+  obtain ⟨c, hc, d, hd, h⟩ :=
+    (mem_fractionCone hP π).mp (h ▸ mem_top (-1 : K))
+  -- `π (c + d ^ 2) = 0`, so `-(d ^ 2) = -(c + d ^ 2) + c ∈ P` and `d ^ 2 ∈ supp P`.
+  have hcd : c + d ^ 2 ∈ P.support := (hπ _).mp (by rw [map_add, h, map_pow]; ring)
+  have hneg : -(d ^ 2) ∈ P := by
+    simpa using P.add_mem (mem_support.mp hcd).2 hc
+  exact hP.mul_notMem_support hd hd
+    (sq d ▸ mem_support.mpr ⟨hP.isPreordering.pow_two_mem d, hneg⟩)
 
 /-- If the kernel of `π` is the support of `P`, the cone pulls back to `P`. -/
 private theorem comap_fractionCone (hπ : ∀ a, π a = 0 ↔ a ∈ P.support) :
