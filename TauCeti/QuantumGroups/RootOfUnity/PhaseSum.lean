@@ -7,7 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.PhaseSum.Orthogonality
 public import TauCeti.QuantumGroups.RootOfUnity.DotOrbit
-import TauCeti.Data.Nat.GCD
+public import TauCeti.QuantumGroups.RootOfUnity.ReductiveAlcove.Basic
 import TauCeti.LinearAlgebra.RootSystem.InvariantForm.Coefficients
 
 /-!
@@ -20,12 +20,14 @@ domain.
 
 The translations of the affine Weyl group of the level-`ℓ` pairing `P_ℓ` are the lattice `M_ℓ`
 spanned by the `ℓ_β β`. Suppose that `M_ℓ` is the whole phase radical of `Λ`, so that no further
-translation of `Λ` preserves the phases. Then the matrix of the Weyl phase sums `B(λ + ρ, μ + ρ)`,
-for `λ, μ` in the set of dominant integral weights `λ` with `λ + ρ` in the fundamental alcove of
-`P_ℓ`, is nonsingular (`RootPairing.Base.det_weylPhaseSum_ne_zero_of_phaseRadical_eq`).
+translation of `Λ` preserves the phases. Then the matrix of the Weyl phase sums `B(λ + ρ, μ + ρ)`
+is nonsingular, for `λ, μ` in the alcove `RootPairing.Base.rootLevelAlcove` of the dominant integral
+weights `λ` with `⟨λ + ρ, β^∨⟩ < ℓ_β` for every positive root `β`
+(`RootPairing.Base.det_weylPhaseSum_rootLevelAlcove_ne_zero`).
 
-For an arbitrary symmetrizer this set can differ from the alcove `C_ℓ`, and nothing is claimed about
-`C_ℓ`. The two sets agree, and the statement holds for `C_ℓ`, in the following cases.
+For an arbitrary symmetrizer this alcove can differ from the alcove `RootPairing.Base.levelAlcove`,
+which is defined by one inequality, and nothing is claimed about the latter. The two agree, and the
+statement holds for `levelAlcove`, in the following cases.
 
 * Every `d_β` is prime to `ℓ`, the lacing number does not divide `ℓ`, and `M_ℓ` is the phase radical
   (`RootPairing.Base.det_weylPhaseSum_levelAlcove_ne_zero_of_coprime`).
@@ -61,7 +63,7 @@ variable {ι K M N A : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
   [CommRing A] {B : P.InvariantForm} {e : AddChar K A}
 
 omit [Fintype ι] [Nonempty ι] [P.IsIrreducible] [LinearOrder K] [IsStrictOrderedRing K]
-  [P.IsReduced] [Invertible (2 : K)] [NeZero ℓ] in
+  [P.IsReduced] [Invertible (2 : K)] in
 /-- The phase radical of the weight lattice is `M_ℓ` if the coordinates `c_j` in the simple roots of
 an integral weight have `c_j ∈ ℓ_j ℤ` as soon as `c_j d_j ∈ ℓ ℤ`. -/
 private theorem phaseRadical_eq_of_forall_repr [CharZero K] [P.IsRootSystem] (b : P.Base)
@@ -100,14 +102,12 @@ private theorem phaseRadical_eq_of_forall_repr [CharZero K] [P.IsRootSystem] (b 
     refine InvariantForm.mem_phaseRadical.mpr ⟨hmem, fun y hy ↦ (he _ hmem y hy).mpr ?_⟩
     obtain ⟨n, hn⟩ : ∃ n : ℤ, P.coroot' i y = n := by
       simpa only [flip_root'] using P.flip.mem_coweightLattice.mp hy i
-    -- `ℓ_i d_i` is a multiple of `ℓ`
-    have hlev : (rootLevel d ℓ i : K) * d i = ℓ * (d i / ℓ.gcd (d i) : ℕ) := by
-      rw [rootLevel_def]
-      exact_mod_cast (Nat.mul_div_gcd_eq_div_gcd_mul ℓ (d i)).symm
-    refine ⟨n * (d i / ℓ.gcd (d i) : ℕ), ?_⟩
-    rw [map_smul, LinearMap.smul_apply, hB, hn, smul_eq_mul, ← mul_assoc, hlev, Int.cast_mul,
-      Int.cast_natCast]
-    ring
+    -- `d_i ℓ_i` is a multiple of `ℓ`
+    obtain ⟨k, hk⟩ := (natCast_rootLevel_dvd_iff (d := d) (ℓ := ℓ) i _).mp dvd_rfl
+    have hk : (d i * rootLevel d ℓ i : K) = ℓ * k := by exact_mod_cast hk
+    refine ⟨n * k, ?_⟩
+    rw [map_smul, LinearMap.smul_apply, hB, hn, smul_eq_mul, Int.cast_mul]
+    linear_combination (n : K) * hk
 
 omit [Fintype ι] [Nonempty ι] [P.IsIrreducible] [LinearOrder K] [IsStrictOrderedRing K]
   [P.IsReduced] [Invertible (2 : K)] in
@@ -148,28 +148,24 @@ theorem phaseRadical_eq_of_le_rootSpan [CharZero K] [P.IsRootSystem] (b : P.Base
     simpa [Finsupp.single_apply] using hs.symm
   rw [hc] at hn ⊢
   have hn : c * d j = n * ℓ := by exact_mod_cast hn
-  have hdvd : ℓ ∣ d j * c.natAbs := by
-    have h := Int.natAbs_dvd_natAbs.mpr (Dvd.intro_left n hn.symm)
-    simpa [Int.natAbs_mul, mul_comm] using h
-  have hlev : rootLevel d ℓ j ∣ c.natAbs := by
-    rw [rootLevel_def]
-    exact (Nat.dvd_mul_left_iff_div_gcd_dvd (NeZero.ne ℓ)).mp hdvd
-  obtain ⟨m, hm⟩ := Int.natCast_dvd.mpr hlev
-  exact ⟨m, by rw [hm]; push_cast; ring⟩
+  have hdvd : (ℓ : ℤ) ∣ d j * c := Dvd.intro_left n (by rw [← hn, mul_comm])
+  obtain ⟨m, rfl⟩ := (natCast_rootLevel_dvd_iff _ _).mpr hdvd
+  exact ⟨m, by push_cast; ring⟩
 
 omit [Fintype ι] in
+include hd in
 /-- **Nonsingularity on the alcove.** If the lattice `M_ℓ` of the level-`ℓ` affine Weyl group is the
 phase radical of the weight lattice, the matrix of the `B(λ + ρ, μ + ρ)` is nonsingular, for `λ`
-and `μ` in a finite set `C` that consists of the dominant integral weights `λ` with `λ + ρ` in the
-fundamental alcove of `P_ℓ`. -/
-theorem det_weylPhaseSum_ne_zero_of_phaseRadical_eq [Finite ι] [Fintype P.weylGroup]
-    [IsDomain A] {C : Set M} [Fintype C] [DecidableEq C]
-    (hC : ∀ y, y ∈ C ↔ (∀ i ∈ b.support, ∃ n : ℕ, P.coroot' i y = n) ∧
-      y + weylVector P b ∈ fundamentalAlcove (P.levelPairing hd ℓ) (b.levelPairing hd ℓ))
+and `μ` in the alcove of the dominant integral weights `λ` with `⟨λ + ρ, β^∨⟩ < ℓ_β` for every
+positive root `β`. -/
+theorem det_weylPhaseSum_rootLevelAlcove_ne_zero [Finite ι] [Fintype P.weylGroup] [IsDomain A]
+    [Fintype (b.rootLevelAlcove d ℓ)] [DecidableEq (b.rootLevelAlcove d ℓ)]
     (hrad : B.phaseRadical e P.flip.coweightLattice.toAddSubgroup =
       (span ℤ (range fun i ↦ (rootLevel d ℓ i : K) • P.root i)).toAddSubgroup) :
-    (Matrix.of fun x y : C ↦
+    (Matrix.of fun x y : b.rootLevelAlcove d ℓ ↦
       weylPhaseSum P b B e (x + weylVector P b) (y + weylVector P b)).det ≠ 0 := by
+  have hC (y : M) := mem_rootLevelAlcove_iff_add_weylVector_mem_fundamentalAlcove hd (ℓ := ℓ)
+    (b := b) (x := y)
   have hfin : (B.phaseRadical e P.flip.coweightLattice.toAddSubgroup).relIndex
       P.flip.coweightLattice.toAddSubgroup ≠ 0 :=
     hrad ▸ b.relIndex_span_rootLevel_smul_root_ne_zero ℓ d
@@ -184,7 +180,7 @@ theorem det_weylPhaseSum_ne_zero_of_phaseRadical_eq [Finite ι] [Fintype P.weylG
     refine P.exists_intCast_eq_coroot'_of_forall_mem_support b fun i hi ↦ ?_
     obtain ⟨n, hn⟩ := hx i hi
     exact ⟨n + 1, by rw [coroot'_add_weylVector P b hi, hn, Int.cast_add, Int.cast_one]⟩
-  refine b.det_weylPhaseSum_ne_zero (σ := fun x : C ↦ (x : M) + ρ) hΛ hfin
+  refine b.det_weylPhaseSum_ne_zero (σ := fun x : b.rootLevelAlcove d ℓ ↦ (x : M) + ρ) hΛ hfin
     (fun x ↦ hint fun i hi ↦ ?_) (fun w w' x y h ↦ ?_) fun y hy ↦ ?_
   · obtain ⟨n, hn⟩ := ((hC x).mp x.property).1 i hi
     exact ⟨n, by rw [hn, Int.cast_natCast]⟩
@@ -218,11 +214,24 @@ theorem det_weylPhaseSum_ne_zero_of_phaseRadical_eq [Finite ι] [Fintype P.weylG
       exact fun x hx ↦ b.weylPhaseSum_eq_zero_of_smul_root_mem_phaseRadical hΛ hx
         (hrad ▸ subset_span (mem_range_self j)) hn
 
+omit [Fintype ι] in
 include hd in
-/-- **The Weyl phase sums on `C_ℓ` form a nonsingular matrix, when the lacing number does not divide
-`ℓ`**, every `d_β` is prime to `ℓ`, and `M_ℓ` is the phase radical of the weight lattice. In types
-`F₄` and `G₂`, `RootPairing.Base.phaseRadical_eq_of_le_rootSpan` gives the last condition for the
-normalized form and a character `e` with `e((x, y)) = 1` exactly when `(x, y) ∈ ℓ ℤ`. -/
+/-- `RootPairing.Base.det_weylPhaseSum_rootLevelAlcove_ne_zero` for a set `C` equal to the alcove,
+to transport the statement to `RootPairing.Base.levelAlcove`. -/
+private theorem det_weylPhaseSum_ne_zero_of_eq [Finite ι] [Fintype P.weylGroup] [IsDomain A]
+    {C : Set M} [Fintype C] [DecidableEq C] (hC : b.rootLevelAlcove d ℓ = C)
+    (hrad : B.phaseRadical e P.flip.coweightLattice.toAddSubgroup =
+      (span ℤ (range fun i ↦ (rootLevel d ℓ i : K) • P.root i)).toAddSubgroup) :
+    (Matrix.of fun x y : C ↦
+      weylPhaseSum P b B e (x + weylVector P b) (y + weylVector P b)).det ≠ 0 := by
+  subst hC
+  exact b.det_weylPhaseSum_rootLevelAlcove_ne_zero hd hrad
+
+include hd in
+/-- **The Weyl phase sums on `levelAlcove` form a nonsingular matrix, when the lacing number does
+not divide `ℓ`**, every `d_β` is prime to `ℓ`, and `M_ℓ` is the phase radical of the weight lattice.
+In types `F₄` and `G₂`, `RootPairing.Base.phaseRadical_eq_of_le_rootSpan` gives the last condition
+for the normalized form and a character `e` with `e((x, y)) = 1` exactly when `(x, y) ∈ ℓ ℤ`. -/
 theorem det_weylPhaseSum_levelAlcove_ne_zero_of_coprime [Fintype P.weylGroup]
     [IsDomain A] [Fintype (b.levelAlcove ℓ)] [DecidableEq (b.levelAlcove ℓ)]
     (hm : ¬b.lacingNumber ∣ (ℓ : ℤ)) (h : ∀ i, ℓ.Coprime (d i))
@@ -230,12 +239,12 @@ theorem det_weylPhaseSum_levelAlcove_ne_zero_of_coprime [Fintype P.weylGroup]
       (span ℤ (range fun i ↦ (rootLevel d ℓ i : K) • P.root i)).toAddSubgroup) :
     (Matrix.of fun x y : b.levelAlcove ℓ ↦
       weylPhaseSum P b B e (x + weylVector P b) (y + weylVector P b)).det ≠ 0 :=
-  b.det_weylPhaseSum_ne_zero_of_phaseRadical_eq hd
-    (fun _ ↦ mem_levelAlcove_iff_add_weylVector_mem_fundamentalAlcove_of_coprime hd hm h) hrad
+  b.det_weylPhaseSum_ne_zero_of_eq hd
+    (rootLevelAlcove_eq_levelAlcove_of_coprime hm fun j _ ↦ h j) hrad
 
 include hd in
-/-- **The Weyl phase sums on `C_ℓ` form a nonsingular matrix, when every `d_β` divides `ℓ`** and
-`d_θ` is the lacing number, and `M_ℓ` is the phase radical of the weight lattice.
+/-- **The Weyl phase sums on `levelAlcove` form a nonsingular matrix, when every `d_β` divides
+`ℓ`**, `d_θ` is the lacing number, and `M_ℓ` is the phase radical of the weight lattice.
 `RootPairing.Base.phaseRadical_eq_of_dvd` gives the last condition for the normalized form and a
 character `e` with `e((x, y)) = 1` exactly when `(x, y) ∈ ℓ ℤ`. -/
 theorem det_weylPhaseSum_levelAlcove_ne_zero_of_dvd [Fintype P.weylGroup] [IsDomain A]
@@ -245,7 +254,6 @@ theorem det_weylPhaseSum_levelAlcove_ne_zero_of_dvd [Fintype P.weylGroup] [IsDom
       (span ℤ (range fun i ↦ (rootLevel d ℓ i : K) • P.root i)).toAddSubgroup) :
     (Matrix.of fun x y : b.levelAlcove ℓ ↦
       weylPhaseSum P b B e (x + weylVector P b) (y + weylVector P b)).det ≠ 0 :=
-  b.det_weylPhaseSum_ne_zero_of_phaseRadical_eq hd
-    (fun _ ↦ mem_levelAlcove_iff_add_weylVector_mem_fundamentalAlcove_of_dvd hd h hθ) hrad
+  b.det_weylPhaseSum_ne_zero_of_eq hd (rootLevelAlcove_eq_levelAlcove_of_dvd hd h hθ) hrad
 
 end RootPairing.Base
