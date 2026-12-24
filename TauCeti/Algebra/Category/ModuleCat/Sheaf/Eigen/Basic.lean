@@ -424,6 +424,7 @@ def unitIsoEigensheafOne (hfix : IsFixedSubsheaf ι φ) :
   have := isIso_unitHomEquiv_symm e fun _ ↦ bijective_smul_eigensheaf_mk hfix isUnit_one .one
   asIso ((eigensheaf ι φ hφ hT 1).unitHomEquiv.symm e)
 
+/-- `unitIsoEigensheafOne` is the morphism `ι : A ⟶ B` on sections. -/
 theorem coe_unitIsoEigensheafOne_hom_app (hfix : IsFixedSubsheaf ι φ) (r : A.obj.obj U) :
     eigensheaf.coe ((unitIsoEigensheafOne hφ hT hfix).hom.val.app U r) = ι.hom.app U r := by
   unfold unitIsoEigensheafOne

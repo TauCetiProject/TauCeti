@@ -78,8 +78,9 @@ valuation on a field.
   `TauCeti.FarguesFontaine.mono_spaXPresheafι_app` records that it is a monomorphism.
 * `TauCeti.FarguesFontaine.isUnit_spaXPresheafι_app_iff` : a section of `𝒪_𝒳` is a unit exactly
   when it is one as a section of `𝒪_𝒴`.
-* `TauCeti.FarguesFontaine.isUnit_natCast_spaY` and `TauCeti.FarguesFontaine.isUnit_natCast_spaX` :
-  `p` is a unit in the sections of `𝒪_𝒴` and `𝒪_𝒳` over every open.
+* `TauCeti.FarguesFontaine.isUnit_natCast_p_spaY` and
+  `TauCeti.FarguesFontaine.isUnit_natCast_p_spaX` : `p` is a unit in the sections of `𝒪_𝒴` and
+  `𝒪_𝒳` over every open.
 * `TauCeti.FarguesFontaine.isSheaf_spaXPresheaf` : `𝒪_𝒳` is a sheaf when `𝒪_𝒴` is.
 
 ## References
@@ -151,7 +152,7 @@ theorem spaYPresheaf_obj (P : PairOfDefinition (WittVector p R)) (ϖ : R)
 
 /-- **`p` is invertible on `𝒴`**: it is a unit in the ring `𝒪_𝒴(V)` for every open `V ⊆ 𝒴`, since no
 point of `𝒴 = D(p) ∩ D([ϖ])` vanishes on `p`. -/
-theorem isUnit_natCast_spaY {P : PairOfDefinition (WittVector p R)} {ϖ : R}
+theorem isUnit_natCast_p_spaY {P : PairOfDefinition (WittVector p R)} {ϖ : R}
     (hI : IsAdic (Ideal.span {(p : WittVector p R), teichmuller p ϖ})) (V : Opens (spaY p ϖ)) :
     IsUnit (p : ((spaYPresheaf P ϖ).obj (op V)).obj) := by
   have := hI.isLinearTopology
@@ -422,11 +423,11 @@ theorem isUnit_spaXPresheafι_app_iff (U : (Opens (spaX hI))ᵒᵖ)
 
 variable {P} in
 /-- **`p` is invertible on `𝒳`**: it is a unit in the ring `𝒪_𝒳(U)` for every open `U ⊆ 𝒳`. -/
-theorem isUnit_natCast_spaX (U : Opens (spaX hI)) :
+theorem isUnit_natCast_p_spaX (U : Opens (spaX hI)) :
     IsUnit (p : ((spaXPresheaf P hI).obj (op U)).obj) := by
   rw [← isUnit_spaXPresheafι_app_iff, map_natCast]
   -- by definition the sections of `q_* 𝒪_𝒴` over `U` are the ring `𝒪_𝒴(q⁻¹U)`
-  exact isUnit_natCast_spaY hI _
+  exact isUnit_natCast_p_spaY hI _
 
 /-- **`𝒪_𝒳` is a sheaf when `𝒪_𝒴` is**: pushforwards and equalizers of sheaves are sheaves. -/
 theorem isSheaf_spaXPresheaf (h : (spaYPresheaf P ϖ).IsSheaf) : (spaXPresheaf P hI).IsSheaf :=
@@ -496,17 +497,17 @@ theorem pushforwardSpaYRingSheafFrobenius_hom_app_apply {U : (Opens (spaX hI))�
 
 variable {P hI h} in
 /-- `p` is a unit in the sections of `𝒪_𝒳`. -/
-theorem isUnit_natCast_spaXRingSheaf (U : (Opens (spaX hI))ᵒᵖ) :
+theorem isUnit_natCast_p_spaXRingSheaf (U : (Opens (spaX hI))ᵒᵖ) :
     IsUnit (p : (spaXRingSheaf P hI h).obj.obj U) :=
   -- by definition the sections of `spaXRingSheaf` are those of `spaXPresheaf`
-  isUnit_natCast_spaX hI U.unop
+  isUnit_natCast_p_spaX hI U.unop
 
 variable {P hI h} in
 /-- `p` is a unit in the sections of `q_* 𝒪_𝒴`. -/
-theorem isUnit_natCast_pushforwardSpaYRingSheaf (U : (Opens (spaX hI))ᵒᵖ) :
+theorem isUnit_natCast_p_pushforwardSpaYRingSheaf (U : (Opens (spaX hI))ᵒᵖ) :
     IsUnit (p : (pushforwardSpaYRingSheaf P hI h).obj.obj U) :=
   -- by definition the sections of `q_* 𝒪_𝒴` over `U` are the ring `𝒪_𝒴(q⁻¹U)`
-  isUnit_natCast_spaY hI ((Opens.map (quotientTopHom hI)).obj U.unop)
+  isUnit_natCast_p_spaY hI ((Opens.map (quotientTopHom hI)).obj U.unop)
 
 end RingSheaf
 
