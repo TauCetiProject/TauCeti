@@ -10,6 +10,7 @@ public import Mathlib.Probability.UniformOn
 public import TauCeti.Combinatorics.Optimization.ListSchedule
 public import TauCeti.Probability.BallsIntoBins.Basic
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
+import TauCeti.Data.Nat.Factorial.NatCast
 import TauCeti.Probability.BallsIntoBins.Tails
 import TauCeti.Probability.BallsIntoBins.UpperThreshold
 
@@ -54,15 +55,14 @@ private theorem tendsto_one_add_half_sub_exp_atBot {b : ℝ} (hb : 0 < b) :
   field_simp
   ring
 
-/-- If `k ≤ a u / log u + 1 ≤ u`, then `k! ≤ u e^(a u)`. -/
+/-- If `1 < u`, `k ≤ a u / log u + 1` and `k ≤ u`, then `k! ≤ u e^(a u)`. -/
 private theorem factorial_le_mul_exp {a u : ℝ} {k : ℕ} (hu : 1 < u)
     (hk : (k : ℝ) ≤ a * (u / log u) + 1) (hku : (k : ℝ) ≤ u) :
     (k.factorial : ℝ) ≤ u * exp (a * u) := by
   have hu0 := zero_lt_one.trans hu
   have hlog := log_pos hu
   calc
-    (k.factorial : ℝ) ≤ (k : ℝ) ^ k := mod_cast k.factorial_le_pow
-    _ ≤ u ^ k := by gcongr
+    (k.factorial : ℝ) ≤ u ^ k := Nat.cast_factorial_le_pow_of_le hku
     _ = exp (k * log u) := by rw [exp_natCast_mul, exp_log hu0]
     _ ≤ exp ((a * (u / log u) + 1) * log u) := by gcongr
     _ = u * exp (a * u) := by
