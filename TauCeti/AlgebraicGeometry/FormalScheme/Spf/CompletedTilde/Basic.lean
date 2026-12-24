@@ -161,7 +161,7 @@ theorem unitApp_smul (U : (Spec (.of A)).Opens) (a : A)
   -- `a` acts on `M~(U)` through its image in `𝒪(U)`, over which the unit is semilinear
   refine (congrArg _ (Scheme.Modules.smul_Spec_def (R := .of A)
     (M := tilde (R := .of A) M) (U := U) a x)).trans
-    ((SheafOfModules.pullbackUnitApp_smul φ G U
+    ((TauCeti.SheafOfModules.pullbackUnitApp_smul φ G U
       ((Spec (.of A)).presheaf.map U.leTop.op s) x).trans ?_)
   -- `φ` is on sections the map `(ofSpfToSpec A).hom.c`, by `toRingCatSheafHom_hom_app`; its source
   -- and target are the same rings regarded in `RingCat`, so the two agree by definition
@@ -182,7 +182,7 @@ theorem res_unitApp {U V : (Spec (.of A)).Opens} (h : U ≤ V)
         (homOfLE h).op x) := by
   rw [SheafOfModules.res_apply, unitApp_apply, unitApp_apply]
   -- the restriction maps of `modulesSpecToSheaf.obj M~` are by definition those of `M~`
-  exact SheafOfModules.map_pullbackUnitApp (toRingCatSheafHom (ofSpfToSpec A)) _
+  exact TauCeti.SheafOfModules.map_pullbackUnitApp (toRingCatSheafHom (ofSpfToSpec A)) _
     (homOfLE h) x
 
 /-- The canonical maps `Γ(U, M~) → Γ(i⁻¹ U, i^* M~)` are natural in `M`. -/

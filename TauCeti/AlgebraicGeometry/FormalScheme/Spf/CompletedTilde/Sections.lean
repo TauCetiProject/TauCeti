@@ -108,7 +108,7 @@ theorem isIso_unit_app_of_primaryComponent_eq_top
     have h3 := (ConcreteCategory.isIso_iff_bijective _).mp h1
     have h4 := bijective_toPullbackStalk_of_primaryComponent_eq_top p M hM
     -- `(M~)_{i(p)} → (i^* M~)_p` is the stalk map of the unit followed by `(i_* F)_{i(p)} → F_p`
-    rw [← funext (SheafOfModules.stalkPushforward_stalkFunctor_map_unit φ G p)] at h4
+    rw [← funext (TauCeti.SheafOfModules.stalkPushforward_stalkFunctor_map_unit φ G p)] at h4
     exact (Function.Bijective.of_comp_iff' h3 _).mp h4
   · -- both stalks vanish
     have h1 := AddCommGrpCat.subsingleton_of_isZero
