@@ -11,7 +11,7 @@ import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 import Mathlib.Geometry.Manifold.Algebra.SMul
 import TauCeti.Analysis.Calculus.ContDiff.Borel
 import TauCeti.Analysis.Calculus.IteratedDeriv.Leibniz
-import TauCeti.Analysis.Calculus.SmoothSeries.Comp
+import TauCeti.Analysis.Calculus.SmoothSeries
 import TauCeti.Geometry.Manifold.ContMDiff.ChartCutoff
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
 import TauCeti.Geometry.Manifold.PartitionOfUnity.ChartCutoffs
@@ -53,31 +53,6 @@ section Chart
 
 variable {e : OpenPartialHomeomorph N E} {ρ : N → ℝ}
 
-/-- A smooth function supported in a compact subset of the domain of a chart is, read in the chart,
-the restriction of a smooth compactly supported function on the model space. -/
-private theorem exists_contDiff_hasCompactSupport_apply_eq_smul
-    (he : ContMDiffOn I 𝓘(ℝ, E) ∞ e e.source) (he' : ContMDiffOn 𝓘(ℝ, E) I ∞ e.symm e.target)
-    (hρ : ContMDiff I 𝓘(ℝ) ∞ ρ) (hρc : IsCompact (tsupport ρ)) (hρe : tsupport ρ ⊆ e.source)
-    {a : N → F} (ha : ContMDiff I 𝓘(ℝ, F) ∞ a) :
-    ∃ b : E → F, ContDiff ℝ ∞ b ∧ HasCompactSupport b ∧ ∀ x ∈ e.source, b (e x) = ρ x • a x := by
-  have hsub : tsupport (fun x ↦ ρ x • a x) ⊆ tsupport ρ := tsupport_smul_subset_left ρ a
-  -- The inverse of the chart, as a partial diffeomorphism from the model space.
-  have he₁ : ContMDiffOn 𝓘(ℝ, E) I ∞ e.symm e.symm.source := he'
-  have he₂ : ContMDiffOn I 𝓘(ℝ, E) ∞ e.symm.symm e.symm.target := by
-    rwa [e.symm_symm, e.symm_target]
-  have hκ := (e.symm.toPartialDiffeomorphOfContMDiffOn he₁ he₂).contMDiff_indicator_comp
-    (hρ.smul ha) (hρc.of_isClosed_subset (isClosed_tsupport _) hsub)
-    (by rw [e.symm.toPartialDiffeomorphOfContMDiffOn_target]; exact hsub.trans hρe)
-  rw [e.symm.toPartialDiffeomorphOfContMDiffOn_source,
-    e.symm.coe_toPartialDiffeomorphOfContMDiffOn] at hκ
-  refine ⟨e.target.indicator ((fun x ↦ ρ x • a x) ∘ e.symm), hκ.contDiff,
-    .intro (hρc.image_of_continuousOn (e.continuousOn.mono hρe)) fun y hy ↦ ?_,
-    fun x hx ↦ by simp [hx]⟩
-  by_cases hyt : y ∈ e.target
-  · have : e.symm y ∉ tsupport ρ := fun h ↦ hy ⟨_, h, e.right_inv hyt⟩
-    simp [hyt, image_eq_zero_of_notMem_tsupport this]
-  · exact indicator_of_notMem hyt _
-
 /-- A function on `ℝ × N` which is smooth when read in a chart, and which vanishes over the
 complement of a closed subset of the domain of the chart, is smooth. -/
 private theorem contMDiff_of_apply_eq_comp_chart (he : ContMDiffOn I 𝓘(ℝ, E) ∞ e e.source)
@@ -108,8 +83,13 @@ private theorem exists_contMDiff_iteratedDeriv_eq_smul [CompleteSpace F]
       ∀ (γ : ℝ → N) (s : ℝ), ContMDiffAt 𝓘(ℝ) I ∞ γ s →
         (∀ m k, iteratedDeriv k (a m ∘ γ) s = 0) →
         ∀ t k, iteratedDeriv k (fun r ↦ g (t, γ r)) s = 0 := by
+  have hsub (m : ℕ) : tsupport (fun x ↦ ρ x • a m x) ⊆ tsupport ρ := tsupport_smul_subset_left ρ _
   choose b hb hbs hbe using fun m ↦
-    exists_contDiff_hasCompactSupport_apply_eq_smul he he' hρ hρc hρe (ha m)
+    (e.toPartialDiffeomorphOfContMDiffOn he he').exists_contDiff_hasCompactSupport_apply_eq
+      (hρ.smul (ha m)) (hρc.of_isClosed_subset (isClosed_tsupport _) (hsub m))
+      (by rw [e.toPartialDiffeomorphOfContMDiffOn_source]; exact (hsub m).trans hρe)
+  simp only [e.toPartialDiffeomorphOfContMDiffOn_source,
+    e.coe_toPartialDiffeomorphOfContMDiffOn, Pi.smul_apply'] at hbe
   obtain ⟨c, hc, hcδ, hcj, hG, hGs⟩ := exists_contDiff_hasSum_iteratedFDeriv_smul hb hbs hδ
   have hle (k : ℕ) : (k : ℕ∞ω) ≤ ∞ := by exact_mod_cast le_top
   -- Along a curve the derivatives of the series are the sums of the derivatives of its terms.

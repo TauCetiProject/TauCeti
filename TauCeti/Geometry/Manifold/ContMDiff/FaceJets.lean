@@ -45,7 +45,11 @@ Banach space `F`, this necessary condition is sufficient.
 * `TauCeti.FaceJetsCompatible.exists_contMDiff_hasFaceJets_eqOn`: the relative version, in which the
   solution is also prescribed over a closed subset of `M`.
 * `TauCeti.HasFaceJets.add`, `TauCeti.HasFaceJets.sub`, `TauCeti.HasFaceJets.const_smul`: face
-  jets are linear in the function.
+  jets are linear in the function. `TauCeti.FaceJetsCompatible.add`,
+  `TauCeti.FaceJetsCompatible.sub` and `TauCeti.FaceJetsCompatible.const_smul`: compatibility is
+  preserved by linear combinations.
+* `TauCeti.HasFaceJets.comp_snd`, `TauCeti.FaceJetsCompatible.comp_snd`: both conditions are
+  preserved by pulling back along a map to `M`.
 * `TauCeti.HasFaceJets.hasFaceJets_zero_sub`, `TauCeti.HasFaceJets.add_of_hasFaceJets_zero`: any two
   solutions differ by a function which is flat along the faces, that is with vanishing face jets,
   and adding such a function to a solution gives another solution.
@@ -163,6 +167,17 @@ theorem FaceJetsCompatible.const_smul (h : FaceJetsCompatible S a) (c : ℝ) :
       (congrArg (c • ·) (h φ hφ ψ hψ hne l m t x hφt hψt)).trans
         (iteratedDeriv_const_smul_field c (fun s ↦ a φ l (update t ψ.1 s, x))).symm
 
+/-- Face jets can be pulled back along any map between the second factors. -/
+theorem HasFaceJets.comp_snd {M' : Type*} (h : HasFaceJets S a f) (g : M' → M) :
+    HasFaceJets S (fun φ m p ↦ a φ m (p.1, g p.2)) fun p ↦ f (p.1, g p.2) :=
+  fun φ hφ m t x ↦ h φ hφ m t (g x)
+
+/-- Compatibility of face jets is preserved by pulling back along any map between the second
+factors. -/
+theorem FaceJetsCompatible.comp_snd {M' : Type*} (h : FaceJetsCompatible S a) (g : M' → M) :
+    FaceJetsCompatible S fun φ m (p : (ι → ℝ) × M') ↦ a φ m (p.1, g p.2) :=
+  fun φ hφ ψ hψ hne l m t x ↦ h φ hφ ψ hψ hne l m t (g x)
+
 /-- Every function has the prescribed face jets along no faces. -/
 @[simp]
 theorem hasFaceJets_empty : HasFaceJets (∅ : Set (ι × ℝ)) a f :=
@@ -226,6 +241,30 @@ theorem HasFaceJets.sub (hf : HasFaceJets S a f) (hg : HasFaceJets S b g)
   exact (iteratedDeriv_sub (contDiffAt_comp_update hfs φ.1 t x m _)
     (contDiffAt_comp_update hgs φ.1 t x m _)).trans
       (congrArg₂ _ (hf φ hφ m t x ht) (hg φ hφ m t x ht))
+
+/-- Sums of compatible smooth face jets are compatible. -/
+theorem FaceJetsCompatible.add (ha : FaceJetsCompatible S a) (hb : FaceJetsCompatible S b)
+    (has : ∀ φ ∈ S, ∀ m, ContMDiff (𝓘(ℝ, ι → ℝ).prod I) 𝓘(ℝ, F) ∞ (a φ m))
+    (hbs : ∀ φ ∈ S, ∀ m, ContMDiff (𝓘(ℝ, ι → ℝ).prod I) 𝓘(ℝ, F) ∞ (b φ m)) :
+    FaceJetsCompatible S (a + b) := by
+  intro φ hφ ψ hψ hne l m t x hφt hψt
+  exact (iteratedDeriv_add (contDiffAt_comp_update (has ψ hψ m) φ.1 t x l _)
+    (contDiffAt_comp_update (hbs ψ hψ m) φ.1 t x l _)).trans <|
+      (congrArg₂ _ (ha φ hφ ψ hψ hne l m t x hφt hψt) (hb φ hφ ψ hψ hne l m t x hφt hψt)).trans
+        (iteratedDeriv_add (contDiffAt_comp_update (has φ hφ l) ψ.1 t x m _)
+          (contDiffAt_comp_update (hbs φ hφ l) ψ.1 t x m _)).symm
+
+/-- Differences of compatible smooth face jets are compatible. -/
+theorem FaceJetsCompatible.sub (ha : FaceJetsCompatible S a) (hb : FaceJetsCompatible S b)
+    (has : ∀ φ ∈ S, ∀ m, ContMDiff (𝓘(ℝ, ι → ℝ).prod I) 𝓘(ℝ, F) ∞ (a φ m))
+    (hbs : ∀ φ ∈ S, ∀ m, ContMDiff (𝓘(ℝ, ι → ℝ).prod I) 𝓘(ℝ, F) ∞ (b φ m)) :
+    FaceJetsCompatible S (a - b) := by
+  intro φ hφ ψ hψ hne l m t x hφt hψt
+  exact (iteratedDeriv_sub (contDiffAt_comp_update (has ψ hψ m) φ.1 t x l _)
+    (contDiffAt_comp_update (hbs ψ hψ m) φ.1 t x l _)).trans <|
+      (congrArg₂ _ (ha φ hφ ψ hψ hne l m t x hφt hψt) (hb φ hφ ψ hψ hne l m t x hφt hψt)).trans
+        (iteratedDeriv_sub (contDiffAt_comp_update (has φ hφ l) ψ.1 t x m _)
+          (contDiffAt_comp_update (hbs φ hφ l) ψ.1 t x m _)).symm
 
 /-- Adding a function with vanishing face jets does not change the face jets. -/
 theorem HasFaceJets.add_of_hasFaceJets_zero (hf : HasFaceJets S a f)

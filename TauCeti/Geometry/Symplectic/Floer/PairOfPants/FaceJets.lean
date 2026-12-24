@@ -69,13 +69,27 @@ private theorem iteratedDeriv_pairOfPantsPerturbation_update [DecidableEq ι]
       ((contDiff_update ∞ t i).contMDiff.prodMk contMDiff_const))
   exact iteratedDeriv_smul_const (h.contDiff.of_le (WithTop.coe_le_coe.2 le_top)).contDiffAt _
 
-/-- The pair of pants as an open subset of the plane. Its coercion to a type,
-`{z // z ∈ pairOfPantsOpens}`, is definitionally `ThricePuncturedSphere = {z : ℂ // z ≠ 0 ∧ z ≠ 1}`,
-and the proofs below pass between the two by this definitional equality. The `Opens` form is
-needed because the manifold structure on an open subset of `ℂ`, which the extension theorem for
-face jets requires, is an instance on the coercions of open sets. -/
+/-- The pair of pants as an open subset of the plane. This form is needed because the manifold
+structure on an open subset of `ℂ`, which the extension theorem for face jets requires, is an
+instance on the coercions of open sets. The proofs below pass between `pairOfPantsOpens` and
+`ThricePuncturedSphere` by the map `toThricePuncturedSphere` and by a retraction of `ℂ` onto
+`pairOfPantsOpens`. -/
 private def pairOfPantsOpens : Opens ℂ :=
   ⟨{z | z ≠ 0 ∧ z ≠ 1}, (isOpen_ne.inter isOpen_ne : IsOpen {z : ℂ | z ≠ 0 ∧ z ≠ 1})⟩
+
+private theorem mem_pairOfPantsOpens {z : ℂ} : z ∈ pairOfPantsOpens ↔ z ≠ 0 ∧ z ≠ 1 :=
+  Iff.rfl
+
+/-- A point of the open subset `pairOfPantsOpens`, as a point of the thrice-punctured sphere. -/
+private def toThricePuncturedSphere (z : pairOfPantsOpens) : ThricePuncturedSphere :=
+  ⟨z, mem_pairOfPantsOpens.1 z.property⟩
+
+private theorem coe_toThricePuncturedSphere (z : pairOfPantsOpens) :
+    (toThricePuncturedSphere z : ℂ) = z :=
+  rfl
+
+private theorem continuous_toThricePuncturedSphere : Continuous toThricePuncturedSphere :=
+  continuous_subtypeVal.subtype_mk _
 
 variable [DecidableEq ι] [I.Boundaryless] [IsManifold I ∞ M] [FiniteDimensional ℝ E] [T2Space M]
   [SigmaCompactSpace M]
@@ -119,48 +133,50 @@ theorem exists_perturbation_hasFaceJets {Φ : Set (ι × ℝ)} (hΦ : Φ.Finite)
       ∀ (t : ι → ℝ) (q : Puncture) (w : ThricePuncturedSphere) (x : M),
         3 ≤ q.endSign * (q.endCoord w).re →
           K t w x = H t q (q.endCoord w).im x • q.endAngularForm w := by
-  -- The data are read on the manifold `(ι → ℝ) × (pairOfPantsOpens × M)`; a point of
-  -- `pairOfPantsOpens` is definitionally a point of `ThricePuncturedSphere`, so the hypotheses
-  -- `ha`, `hcompat` and `hend` apply to it as they stand.
+  -- The data are read on the manifold `(ι → ℝ) × (pairOfPantsOpens × M)`, through the map `e`.
+  let e := toThricePuncturedSphere
   let G : (ι → ℝ) × (pairOfPantsOpens × M) → ℂ →L[ℝ] ℝ :=
-    fun p ↦ pairOfPantsPerturbation (H p.1) p.2.1 p.2.2
+    fun p ↦ pairOfPantsPerturbation (H p.1) (e p.2.1) p.2.2
   have hval : ContMDiff (𝓘(ℝ, ι → ℝ).prod (𝓘(ℝ, ℂ).prod I)) (𝓘(ℝ, ι → ℝ).prod (𝓘(ℝ, ℂ).prod I)) ∞
-      fun p : (ι → ℝ) × (pairOfPantsOpens × M) ↦ (p.1, ((p.2.1 : ℂ), p.2.2)) :=
-    contMDiff_fst.prodMk ((contMDiff_subtypeVal.comp contMDiff_snd.fst).prodMk contMDiff_snd.snd)
+      fun p : (ι → ℝ) × (pairOfPantsOpens × M) ↦ (p.1, ((e p.2.1 : ℂ), p.2.2)) := by
+    simp only [e, coe_toThricePuncturedSphere]
+    exact contMDiff_fst.prodMk
+      ((contMDiff_subtypeVal.comp contMDiff_snd.fst).prodMk contMDiff_snd.snd)
   have hcont (q : Puncture) : Continuous fun p : pairOfPantsOpens × M ↦
-      q.endSign * (q.endCoord (p.1 : ℂ)).re :=
-    q.continuous_endSign_mul_re_endCoord.comp continuous_fst
+      q.endSign * (q.endCoord (e p.1 : ℂ)).re :=
+    q.continuous_endSign_mul_re_endCoord.comp
+      (continuous_toThricePuncturedSphere.comp continuous_fst)
   have : SigmaCompactSpace pairOfPantsOpens :=
     have := pairOfPantsOpens.isOpen.locallyCompactSpace
     inferInstance
-  obtain ⟨K, hK, hKa, hKG⟩ := FaceJetsCompatible.exists_contMDiff_hasFaceJets_eqOn
-    (M := pairOfPantsOpens × M) (I := 𝓘(ℝ, ℂ).prod I) (g := G) hΦ hcompat
-    (A := ⋃ q : Puncture, {p | 3 ≤ q.endSign * (q.endCoord (p.1 : ℂ)).re})
-    (U := ⋃ q : Puncture, {p | 2 < q.endSign * (q.endCoord (p.1 : ℂ)).re})
-    (fun φ hφ m p ↦ (ha φ hφ m p.1 p.2.1 p.2.2).comp p (hval p))
+  obtain ⟨K, hK, hKa, hKG⟩ := (hcompat.comp_snd fun p : pairOfPantsOpens × M ↦
+      (e p.1, p.2)).exists_contMDiff_hasFaceJets_eqOn (I := 𝓘(ℝ, ℂ).prod I) (g := G) hΦ
+    (A := ⋃ q : Puncture, {p | 3 ≤ q.endSign * (q.endCoord (e p.1 : ℂ)).re})
+    (U := ⋃ q : Puncture, {p | 2 < q.endSign * (q.endCoord (e p.1 : ℂ)).re})
+    (fun φ hφ m p ↦ (ha φ hφ m p.1 (e p.2.1) p.2.2).comp p (hval p))
     (isClosed_iUnion_of_finite fun q ↦ isClosed_le continuous_const (hcont q))
     (isOpen_iUnion fun q ↦ isOpen_lt continuous_const (hcont q))
     (iUnion_mono fun q p hp ↦ lt_of_lt_of_le (by norm_num) (mem_ofPred.1 hp))
-    (fun p ↦ (contMDiffAt_pairOfPantsPerturbation_family hH hHs p.1 p.2.1 p.2.2).comp p (hval p))
+    (fun p ↦ (contMDiffAt_pairOfPantsPerturbation_family hH hHs p.1 (e p.2.1) p.2.2).comp p
+      (hval p))
     fun φ hφ m t p hp ht ↦ by
       obtain ⟨q, hq⟩ := mem_iUnion.1 hp
       exact (iteratedDeriv_pairOfPantsPerturbation_update hHs (mem_ofPred.1 hq).le m t p.2 φ.1
-        φ.2).trans (hend φ hφ m t q p.1 p.2 ht hq).symm
+        φ.2).trans (hend φ hφ m t q (e p.1) p.2 ht hq).symm
   -- The solution on the pair of pants is extended to `ℂ` by a retraction onto the pair of pants.
   have := Classical.decPred (· ∈ pairOfPantsOpens)
-  let x₀ : pairOfPantsOpens := ⟨2, two_ne_zero, by norm_num⟩
+  let x₀ : pairOfPantsOpens := ⟨2, mem_pairOfPantsOpens.2 ⟨two_ne_zero, by norm_num⟩⟩
   let ψ : ℂ → pairOfPantsOpens := fun w ↦ if h : w ∈ pairOfPantsOpens then ⟨w, h⟩ else x₀
-  have hψ (w : pairOfPantsOpens) : ψ w = w := dite_eq_left w.property
+  -- On the pair of pants the retraction is the identity.
+  have hψ (w : ThricePuncturedSphere) : e (ψ w) = w := Subtype.ext <| by
+    simp only [e, ψ, coe_toThricePuncturedSphere, dite_eq_left (mem_pairOfPantsOpens.2 w.property)]
   refine ⟨fun t w x ↦ K (t, (ψ w, x)), fun t w x ↦ ?_, ?_, fun t q w x hq ↦ ?_⟩
   · exact hK.contMDiffAt.comp (t, ((w : ℂ), x)) (contMDiffAt_fst.prodMk
-      (((pairOfPantsOpens.contMDiffAt_retraction x₀ w.property).comp (t, ((w : ℂ), x))
-        contMDiffAt_snd.fst).prodMk contMDiffAt_snd.snd))
-  · -- On the pair of pants the retraction is the identity.
-    have h : K = fun p ↦ K (p.1, (ψ p.2.1, p.2.2)) := funext fun p ↦ by rw [hψ]
-    rw [h] at hKa
-    exact hKa
-  · have h := hKG t (w, x) (mem_iUnion.2 ⟨q, hq⟩)
-    refine (congrArg (fun v ↦ K (t, (v, x))) (hψ w)).trans (h.trans ?_)
-    exact pairOfPantsPerturbation_eq_smul_endAngularForm (by linarith) x
+      (((pairOfPantsOpens.contMDiffAt_retraction x₀ (mem_pairOfPantsOpens.2 w.property)).comp
+        (t, ((w : ℂ), x)) contMDiffAt_snd.fst).prodMk contMDiffAt_snd.snd))
+  · simpa only [hψ] using hKa.comp_snd fun p : ThricePuncturedSphere × M ↦ (ψ p.1, p.2)
+  · have h := hKG t (ψ w, x) (mem_iUnion.2 ⟨q, by simpa only [mem_ofPred, hψ] using hq⟩)
+    simp only [G, hψ] at h
+    exact h.trans (pairOfPantsPerturbation_eq_smul_endAngularForm (by linarith) x)
 
 end TauCeti.Floer
