@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.PosDef.Basic
+import Mathlib.Algebra.Order.Chebyshev
 import Mathlib.Algebra.Order.Star.Rat
 import Mathlib.LinearAlgebra.Matrix.Integer
 import TauCeti.Data.Matrix.DotProduct
@@ -40,6 +41,11 @@ isometries can be listed by a finite search.
 * `Matrix.exists_pos_mul_sum_sq_le_dotProduct_mulVec`: uniform positivity,
   `c ∑ᵢ xᵢ² ≤ x ⬝ᵥ S *ᵥ x` for some `c > 0`, for any `S`, symmetric or not, with positive
   quadratic form.
+* `Matrix.sub_card_mul_mul_sum_sq_le_dotProduct_mulVec`: such a bound survives entrywise
+  perturbation, `(c - |m| δ) ∑ᵢ xᵢ² ≤ x ⬝ᵥ T *ᵥ x` when `c ∑ᵢ xᵢ² ≤ x ⬝ᵥ S *ᵥ x` and
+  `|T i j - S i j| ≤ δ`, over any linearly ordered commutative ring; hence
+  `Matrix.exists_pos_mul_sum_sq_le_dotProduct_mulVec_of_abs_sub_lt`: one `c > 0` works for all
+  matrices entrywise close enough to `S`.
 * `Matrix.PosDef.dotProduct_col_self_le_mul_trace_inv` and
   `Matrix.dotProduct_col_self_le_mul_trace_inv_of_posDef_neg`: the column bound
   `vᵢ ⬝ᵥ vᵢ ≤ Q' i i * trace Q⁻¹` for `Pᵀ * Q * P = Q'` with `Q` positive, respectively negative,
@@ -108,6 +114,61 @@ theorem exists_pos_mul_sum_sq_le_dotProduct_mulVec {S : Matrix m m K}
   calc ∑ i, x i ^ 2 = x ⬝ᵥ x := (dotProduct_self_eq_sum_sq x).symm
     _ ≤ _ := h
     _ = _ := by ring
+
+section Perturbation
+
+variable {R : Type*} [CommRing R] [LinearOrder R] [IsStrictOrderedRing R]
+
+omit [DecidableEq m] in
+/-- **A lower bound for a quadratic form survives small entrywise perturbations.** If
+`c ∑ᵢ xᵢ² ≤ x ⬝ᵥ S *ᵥ x` for every `x` and every entry of `T - S` has absolute value at most `δ`,
+then `(c - |m| δ) ∑ᵢ xᵢ² ≤ x ⬝ᵥ T *ᵥ x` for every `x`, where `|m|` is the number of indices. -/
+theorem sub_card_mul_mul_sum_sq_le_dotProduct_mulVec {S T : Matrix m m R} {c δ : R}
+    (hS : ∀ x : m → R, c * ∑ i, x i ^ 2 ≤ x ⬝ᵥ S *ᵥ x) (hST : ∀ i j, |T i j - S i j| ≤ δ)
+    (x : m → R) : (c - Fintype.card m * δ) * ∑ i, x i ^ 2 ≤ x ⬝ᵥ T *ᵥ x := by
+  rcases isEmpty_or_nonempty m with hm | ⟨⟨i₀⟩⟩
+  · simp [dotProduct, Finset.univ_eq_empty]
+  have hδ : 0 ≤ δ := (abs_nonneg _).trans (hST i₀ i₀)
+  -- The perturbation `x ⬝ᵥ (T - S) *ᵥ x` is at most `δ (∑ᵢ |xᵢ|)² ≤ |m| δ ∑ᵢ xᵢ²` in size.
+  have habs : |x ⬝ᵥ (T - S) *ᵥ x| ≤ δ * (∑ i, |x i|) ^ 2 := by
+    calc |x ⬝ᵥ (T - S) *ᵥ x| = |∑ i, ∑ j, x i * ((T - S) i j * x j)| := by
+          simp only [dotProduct, mulVec, Finset.mul_sum]
+      _ ≤ ∑ i, ∑ j, |x i| * (δ * |x j|) := by
+          refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i _ ↦ ?_)
+          refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun j _ ↦ ?_)
+          rw [abs_mul, abs_mul, Matrix.sub_apply]
+          gcongr
+          exact hST i j
+      _ = δ * (∑ i, |x i|) ^ 2 := by
+          simp only [sq, Finset.sum_mul, Finset.mul_sum]
+          exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by ring
+  have hcs : (∑ i, |x i|) ^ 2 ≤ Fintype.card m * ∑ i, x i ^ 2 := by
+    simpa only [sq_abs, Finset.card_univ] using
+      sq_sum_le_card_mul_sum_sq (s := Finset.univ) (f := fun i ↦ |x i|)
+  have hsplit : x ⬝ᵥ T *ᵥ x = x ⬝ᵥ S *ᵥ x + x ⬝ᵥ (T - S) *ᵥ x := by
+    rw [sub_mulVec, dotProduct_sub, add_sub_cancel]
+  rw [hsplit]
+  nlinarith [hS x, neg_abs_le (x ⬝ᵥ (T - S) *ᵥ x), mul_le_mul_of_nonneg_left hcs hδ]
+
+end Perturbation
+
+omit [DecidableEq m] [StarRing K] in
+/-- **Positive quadratic forms are uniformly positive near a given one.** If
+`0 < x ⬝ᵥ S *ᵥ x` for every `x ≠ 0`, then there are `c > 0` and `δ > 0` such that
+`c ∑ᵢ xᵢ² ≤ x ⬝ᵥ T *ᵥ x` for every `x` and every `T` whose entries are within `δ` of those of
+`S`. -/
+theorem exists_pos_mul_sum_sq_le_dotProduct_mulVec_of_abs_sub_lt {S : Matrix m m K}
+    (hS : ∀ x : m → K, x ≠ 0 → 0 < x ⬝ᵥ S *ᵥ x) :
+    ∃ c > 0, ∃ δ > 0, ∀ T : Matrix m m K, (∀ i j, |T i j - S i j| < δ) →
+      ∀ x : m → K, c * ∑ i, x i ^ 2 ≤ x ⬝ᵥ T *ᵥ x := by
+  obtain ⟨c, hc, hY⟩ := exists_pos_mul_sum_sq_le_dotProduct_mulVec hS
+  refine ⟨c / 2, half_pos hc, c / (2 * (Fintype.card m + 1)), by positivity, fun T hT x ↦ ?_⟩
+  have hcoef : c / 2 ≤ c - Fintype.card m * (c / (2 * (Fintype.card m + 1))) := by
+    rw [mul_div_assoc', le_sub_iff_add_le, div_add_div _ _ two_ne_zero (by positivity),
+      div_le_iff₀ (by positivity)]
+    nlinarith
+  exact (mul_le_mul_of_nonneg_right hcoef (by positivity)).trans
+    (sub_card_mul_mul_sum_sq_le_dotProduct_mulVec hY (fun i j ↦ (hT i j).le) x)
 
 /-- **Columns of an isometry into a positive definite form are bounded.** If `Pᵀ * Q * P = Q'`
 with `Q` positive definite, then the `i`-th column `vᵢ` of `P` satisfies
