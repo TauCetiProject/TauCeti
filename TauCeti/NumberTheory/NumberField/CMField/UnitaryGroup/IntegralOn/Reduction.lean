@@ -169,17 +169,6 @@ section Transport
 variable {K L : Type*} [Field K] [NumberField K] [IsCMField K] [Field L] [NumberField L]
   [IsCMField L] {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-/-- Transport along `e : K ≃+* L` carrying `w` to `w'` maps the level `K_{w}` onto `K_{w'}`. -/
-theorem mapEquiv_mem_integralOn_singleton_iff (e : K ≃+* L) {w : HeightOneSpectrum (𝓞 K)}
-    {w' : HeightOneSpectrum (𝓞 L)} (hw : ∀ x, w'.valuation L (e x) = w.valuation K x)
-    {g : finiteAdelicUnitaryGroup K ι} :
-    mapEquiv ι e g ∈ integralOn L ι {w'} ↔ g ∈ integralOn K ι {w} := by
-  simp only [mem_integralOn_iff, Set.mem_singleton_iff, forall_eq, proj_mapEquiv e hw]
-  -- `ValuationSubring.subtype A` is by definition the inclusion of the subring `A.toSubring`
-  exact GeneralLinearGroup.map_mem_range_map_subtype_iff
-    (r := (w.adicCompletionIntegers K).toSubring) (s := (w'.adicCompletionIntegers L).toSubring)
-    fun _ ↦ adicCompletionCongr_mem_adicCompletionIntegers_iff hw
-
 /-- **Reduction under transport** at a single place: if `e : K ≃+* L` carries `w` to `w'`, the
 reduction at `w'` of the transport of `g` is the reduction of `g` at `w` followed by the residue
 isomorphism `k_w ≃ k_{w'}` induced by `e`. -/
@@ -234,10 +223,7 @@ theorem residueOnProj_baseChange (w : HeightOneSpectrum (𝓞 L))
   have hc : (algebraMap ((w.under (𝓞 K)).adicCompletion K) (w.adicCompletion L)).comp
       (algebraMap _ _) = (algebraMap _ _).comp (algebraMap
         ((w.under (𝓞 K)).adicCompletionIntegers K) (w.adicCompletionIntegers L)) :=
-    RingHom.ext fun x ↦ by
-      simp only [RingHom.comp_apply, ValuationSubring.algebraMap_apply,
-        algebraMap_adicCompletionIntegersExtensionAlgebra, coe_adicCompletionIntegersExtension,
-        algebraMap_adicCompletionExtensionAlgebra]
+    (IsScalarTower.algebraMap_eq _ _ _).symm.trans (IsScalarTower.algebraMap_eq _ _ _)
   rw [← integralGLResidue_proj, ← integralGLResidue_proj, ← integralGLResidue_map_of_comp hc]
   congr 2
   rw [proj_baseChange, algebraMap_adicCompletionExtensionAlgebra]

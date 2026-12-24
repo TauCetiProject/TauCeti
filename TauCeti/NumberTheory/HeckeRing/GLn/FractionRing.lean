@@ -243,13 +243,20 @@ variable {R' K' : Type*} [CommRing R'] [CommRing K'] [Algebra R' K'] {φ : R →
   {ψ : K →+* K'} (h : ψ.comp (algebraMap R K) = (algebraMap R' K').comp φ)
 include h
 
+/-- For a ring homomorphism `ψ : K →+* K'` restricting to `φ : R →+* R'`, the image under `ψ` of
+the image of `k ∈ GL_ι(R)` in `GL_ι(K)` is the image in `GL_ι(K')` of `φ(k) ∈ GL_ι(R')`. -/
+theorem map_map_algebraMap_of_comp (k : GL ι R) :
+    GeneralLinearGroup.map ψ (GeneralLinearGroup.map (algebraMap R K) k) =
+      GeneralLinearGroup.map (algebraMap R' K') (GeneralLinearGroup.map φ k) := by
+  rw [← GeneralLinearGroup.map_comp_apply, ← GeneralLinearGroup.map_comp, h,
+    GeneralLinearGroup.map_comp, GeneralLinearGroup.map_comp_apply]
+
 /-- A ring homomorphism `ψ : K →+* K'` restricting to `φ : R →+* R'` maps `GL_ι(R)` into
 `GL_ι(R')`. -/
 theorem map_mem_integralGL {g : GL ι K} (hg : g ∈ integralGL R K ι) :
     GeneralLinearGroup.map ψ g ∈ integralGL R' K' ι := by
   obtain ⟨k, rfl⟩ := hg
-  refine ⟨GeneralLinearGroup.map φ k, GeneralLinearGroup.ext fun i j ↦ ?_⟩
-  simp only [GeneralLinearGroup.map_apply, ← RingHom.comp_apply, h]
+  exact ⟨GeneralLinearGroup.map φ k, (map_map_algebraMap_of_comp h k).symm⟩
 
 /-- **Naturality of the reduction.** For a local homomorphism `φ : R →+* R'` of local rings and
 `ψ : K →+* K'` restricting to it, the reduction in `GL_ι(k')` of the image under `ψ` of
@@ -262,11 +269,10 @@ theorem integralGLResidue_map_of_comp [IsLocalRing R] [FaithfulSMul R K] [IsLoca
   have hk : (⟨GeneralLinearGroup.map ψ (GeneralLinearGroup.map (algebraMap R K) k),
       map_mem_integralGL h ⟨k, rfl⟩⟩ : integralGL R' K' ι) =
       ⟨GeneralLinearGroup.map (algebraMap R' K') (GeneralLinearGroup.map φ k), _, rfl⟩ :=
-    Subtype.ext <| GeneralLinearGroup.ext fun i j ↦ by
-      simp only [GeneralLinearGroup.map_apply, ← RingHom.comp_apply, h]
-  rw [hk, integralGLResidue_map, integralGLResidue_map]
-  refine GeneralLinearGroup.ext fun i j ↦ ?_
-  simp only [GeneralLinearGroup.map_apply, IsLocalRing.ResidueField.map_residue]
+    Subtype.ext (map_map_algebraMap_of_comp h k)
+  rw [hk, integralGLResidue_map, integralGLResidue_map, ← GeneralLinearGroup.map_comp_apply,
+    ← GeneralLinearGroup.map_comp, ← IsLocalRing.ResidueField.map_comp_residue φ,
+    GeneralLinearGroup.map_comp, GeneralLinearGroup.map_comp_apply]
 
 end Map
 
