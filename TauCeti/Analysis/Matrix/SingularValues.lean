@@ -49,7 +49,8 @@ number of nonzero singular values (`Matrix.rank_eq_card_support_singularValues`)
 Frobenius norm is the sum of the squared singular values
 (`Matrix.frobenius_norm_sq_eq_sum_sq_singularValues`), and the singular values of a Hermitian
 matrix are the absolute values of its eigenvalues
-(`Matrix.IsHermitian.singularValues_eq_abs_eigenvalues₀`).
+(`Matrix.IsHermitian.singularValues_eq_abs_eigenvalues₀`). The entries of a matrix expand in its
+singular values and singular vectors (`Matrix.apply_eq_sum_singularValues_mul`).
 
 ## References
 
@@ -396,6 +397,19 @@ theorem singularValues_toEuclideanLin_eq_of_conjTranspose_mul_self_eq {p : Type*
 theorem rank_eq_card_support_singularValues (A : Matrix m n 𝕜) :
     A.rank = (toEuclideanLin A).singularValues.support.card := by
   rw [LinearMap.card_support_singularValues, Matrix.rank_eq_finrank_range_toEuclideanLin]
+
+open scoped ComplexConjugate in
+/-- The singular expansion of the entries of a matrix:
+`A r c = ∑ᵢ sᵢ(A) uᵢ(r) conj (vᵢ(c))`, with the left singular vectors `uᵢ` and the right singular
+basis `vᵢ` of `A.toEuclideanLin`. -/
+theorem apply_eq_sum_singularValues_mul (A : Matrix m n 𝕜) (r : m) (c : n) :
+    A r c = ∑ i : Fin (Module.finrank 𝕜 (EuclideanSpace 𝕜 n)),
+      (A.toEuclideanLin.singularValues i : 𝕜) * (A.toEuclideanLin.leftSingularVector i r *
+        conj (A.toEuclideanLin.rightSingularBasis i c)) := by
+  have h := congr($(A.toEuclideanLin.apply_eq_sum_singularValues_smul
+    (EuclideanSpace.single c 1)) r)
+  simpa [EuclideanSpace.inner_single_right, RCLike.real_smul_eq_coe_mul,
+    mul_comm (conj ((A.toEuclideanLin.rightSingularBasis _) c))] using h
 
 section Frobenius
 
