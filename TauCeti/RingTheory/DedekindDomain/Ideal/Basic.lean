@@ -147,6 +147,22 @@ theorem map_pow_dvd_map_iff_of_ringEquiv (e : R ≃+* R') (p I : Ideal R) (n : �
 
 end CommSemiring
 
+section RingEquiv
+
+variable {R R' : Type*} [CommSemiring R] [CommSemiring R']
+
+/-- The multiplicative equivalence of ideals induced by a ring isomorphism. -/
+def _root_.RingEquiv.idealMapMulEquiv (e : R ≃+* R') : Ideal R ≃* Ideal R' :=
+  { e.idealComapOrderIso.symm.toEquiv with map_mul' := Ideal.map_mul (e : R →+* R') }
+
+@[simp]
+theorem _root_.RingEquiv.idealMapMulEquiv_apply (e : R ≃+* R') (I : Ideal R) :
+    e.idealMapMulEquiv I = I.map (e : R →+* R') := by
+  change e.idealComapOrderIso.symm I = _
+  rw [RingEquiv.idealComapOrderIso_symm_apply]
+
+end RingEquiv
+
 section RingEquivDedekind
 
 variable {R R' : Type*} [CommRing R] [IsDedekindDomain R] [CommRing R'] [IsDedekindDomain R']
@@ -203,14 +219,9 @@ theorem count_normalizedFactors_map_of_ringEquiv [DecidableEq (Ideal R)] [Decida
     (e : R ≃+* R') (p I : Ideal R) :
     (normalizedFactors (I.map (e : R →+* R'))).count (p.map (e : R →+* R')) =
       (normalizedFactors I).count p := by
-  -- `e` induces a multiplicative equivalence of the ideals.
-  have hmap (J : Ideal R) : e.idealComapOrderIso.symm.toEquiv J = J.map (e : R →+* R') := by
-    rw [OrderIso.coe_toEquiv, RingEquiv.idealComapOrderIso_symm_apply]
-  obtain ⟨f, hf⟩ : ∃ f : Ideal R ≃* Ideal R', ∀ J, f J = J.map (e : R →+* R') :=
-    ⟨.mk' e.idealComapOrderIso.symm.toEquiv fun I J ↦ by
-      rw [hmap, hmap, hmap, Ideal.map_mul], hmap⟩
-  rw [← hf I, ← hf p, normalizedFactors_map_mulEquiv fun J ↦ by rw [normalize_eq, normalize_eq],
-    Multiset.count_map_eq_count' f _ f.injective]
+  rw [← e.idealMapMulEquiv_apply I, ← e.idealMapMulEquiv_apply p,
+    normalizedFactors_map_mulEquiv fun J ↦ by rw [normalize_eq, normalize_eq],
+    Multiset.count_map_eq_count' e.idealMapMulEquiv _ e.idealMapMulEquiv.injective]
 
 end RingEquivDedekind
 
