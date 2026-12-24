@@ -35,7 +35,6 @@ that of the matrices of the spin representation (`TauCeti.TemperleyLieb.streamRe
 * `TauCeti.TemperleyLieb.cupAt`, `TauCeti.TemperleyLieb.genAt`: insertion of a cup, and the
   Temperley–Lieb generators.
 * `TauCeti.TemperleyLieb.streamRep`: the action of the Temperley–Lieb algebra on `n` strands.
-* `TauCeti.TemperleyLieb.extendSpins`: a sequence with its first `n` entries overwritten.
 
 ## Main results
 
@@ -371,31 +370,6 @@ section Compare
 
 variable {n : ℕ}
 
-/-- The sequence `p` with its first `n` entries overwritten by the configuration `s` of `n`
-spins. -/
-def extendSpins (p : ℕ → Bool) (s : Fin n → Bool) : ℕ → Bool :=
-  fun k ↦ if h : k < n then s ⟨k, h⟩ else p k
-
-/-- The entries of `extendSpins p s` below `n` are those of `s`. -/
-@[simp]
-theorem extendSpins_of_lt (p : ℕ → Bool) (s : Fin n → Bool) {k : ℕ} (hk : k < n) :
-    extendSpins p s k = s ⟨k, hk⟩ := by simp [extendSpins, hk]
-
-/-- The entries of `extendSpins p s` from `n` on are those of `p`. -/
-@[simp]
-theorem extendSpins_of_le (p : ℕ → Bool) (s : Fin n → Bool) {k : ℕ} (hk : n ≤ k) :
-    extendSpins p s k = p k := by simp [extendSpins, hk.not_gt]
-
-/-- `extendSpins p s` is the extension of `s` along `Fin.val` with the fallback `p`. -/
-theorem extendSpins_eq_extend (p : ℕ → Bool) (s : Fin n → Bool) :
-    extendSpins p s = Function.extend Fin.val s p := by
-  funext k
-  by_cases hk : k < n
-  · rw [extendSpins_of_lt p s hk]
-    exact (Fin.val_injective.extend_apply s p ⟨k, hk⟩).symm
-  · rw [extendSpins_of_le p s (not_lt.1 hk), Function.extend_apply' _ _ _ fun ⟨i, hi⟩ ↦
-      hk (hi ▸ i.isLt)]
-
 /-- The action of a generator in coordinates. -/
 theorem genAt_apply (i : ℕ) (f : SpinFun R) (s : ℕ → Bool) :
     genAt q i f s = spinCup q (s i) (s (i + 1)) * ∑ b, ∑ c, spinCap q b c *
@@ -434,30 +408,31 @@ variable {δ : R} (hδ : δ = -((q : R) + ((q⁻¹ : Rˣ) : R)))
 `k ≥ n` are those of `p`, the Temperley–Lieb algebra on `n` strands acts by the matrices of the spin
 representation. -/
 theorem streamRep_apply (x : TemperleyLieb R δ n) (p : ℕ → Bool) (f : SpinFun R) :
-    (fun s ↦ streamRep q hδ n x f (extendSpins p s)) =
-      (spinRep q hδ x).mulVec fun s ↦ f (extendSpins p s) := by
+    (fun s ↦ streamRep q hδ n x f (Function.extend Fin.val s p)) =
+      (spinRep q hδ x).mulVec fun s ↦ f (Function.extend Fin.val s p) := by
   induction x using TemperleyLieb.induction generalizing f with
   | e i =>
     ext s
     have h := spinGenerator_mul_apply q (j := ⟨i, by omega⟩) (k := ⟨i + 1, by omega⟩)
-      (Matrix.of fun s _ ↦ f (extendSpins p s)) s s
+      (Matrix.of fun s _ ↦ f (Function.extend Fin.val s p)) s s
     simp only [Matrix.mul_apply, Matrix.of_apply] at h
     rw [streamRep_e, spinRep_e, genAt_apply, Matrix.mulVec_apply_eq_sum, h]
     have hi : (i : ℕ) < n := by omega
     have hi' : (i : ℕ) + 1 < n := by omega
     congr! with b _ c _
-    · simp [extendSpins, hi]
-    · simp [extendSpins, hi']
-    · simp only [extendSpins_eq_extend, Fin.val_injective.extend_update]
+    · exact Fin.val_injective.extend_apply s p ⟨i, hi⟩
+    · exact Fin.val_injective.extend_apply s p ⟨i + 1, hi'⟩
+    · simp only [Fin.val_injective.extend_update]
   | algebraMap r =>
     ext s
-    have h : (r • f) (extendSpins p s) = r * f (extendSpins p s) :=
+    have h : (r • f) (Function.extend Fin.val s p) = r * f (Function.extend Fin.val s p) :=
       (Pi.smul_apply r f _).trans (smul_eq_mul _ _)
     simpa [Algebra.algebraMap_eq_smul_one, Matrix.smul_mulVec] using h
   | add x y hx hy =>
     rw [map_add, map_add, Matrix.add_mulVec, ← hx, ← hy]
     exact funext fun s ↦ congrFun
-      (LinearMap.add_apply (streamRep q hδ n x) (streamRep q hδ n y) f) (extendSpins p s)
+      (LinearMap.add_apply (streamRep q hδ n x) (streamRep q hδ n y) f)
+      (Function.extend Fin.val s p)
   | mul x y hx hy =>
     rw [map_mul, map_mul, ← Matrix.mulVec_mulVec, ← hy, ← hx]
     simp only [mul_apply_eq_comp]
@@ -466,9 +441,8 @@ theorem streamRep_apply (x : TemperleyLieb R δ n) (p : ℕ → Bool) (f : SpinF
 theorem streamRep_eq_zero {x : TemperleyLieb R δ n} (hx : spinRep q hδ x = 0) :
     streamRep q hδ n x = 0 := by
   ext f (s : ℕ → Bool)
-  have h : extendSpins s (fun i : Fin n ↦ s i) = s :=
-    (extendSpins_eq_extend _ _).trans
-      (Function.extend_comp_eq_of_forall_notMem_range fun _ _ ↦ rfl)
+  have h : Function.extend Fin.val (fun i : Fin n ↦ s i) s = s :=
+    Function.extend_comp_eq_of_forall_notMem_range fun _ _ ↦ rfl
   have := congrFun (streamRep_apply q hδ x s f) fun i ↦ s i
   rwa [hx, Matrix.zero_mulVec, h] at this
 
