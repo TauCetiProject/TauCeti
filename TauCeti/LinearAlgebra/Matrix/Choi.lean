@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Matrix.Permutation
+public import Mathlib.LinearAlgebra.Matrix.Trace
 public import Mathlib.LinearAlgebra.Matrix.Vec
 import Mathlib.LinearAlgebra.Matrix.StdBasis
 
@@ -23,6 +25,12 @@ and `(Bᵀ).vec`. For a Kraus summand, the second factor is the entrywise conjug
 of the first. This identity relates Kraus decompositions to decompositions of
 positive semidefinite Choi matrices into outer products.
 
+Three Choi matrices are computed in closed form. The identity has Choi matrix
+`∑ i j, E_ij ⊗ E_ij`, the outer product of `vec 1 = ∑ i, e_i ⊗ e_i` with itself
+(`choiMatrix_id`). The transpose has Choi matrix `∑ i j, E_ij ⊗ E_ji`, the permutation matrix
+of the flip `(i, a) ↦ (a, i)` (`choiMatrix_transpose`). The map `X ↦ trace X • B` has Choi
+matrix `1 ⊗ₖ B` (`choiMatrix_trace_smul`).
+
 ## References
 
 * M.-D. Choi, *Completely positive linear maps on complex matrices*, Linear Algebra and
@@ -31,7 +39,7 @@ positive semidefinite Choi matrices into outer products.
 
 public section
 
-open scoped BigOperators Matrix
+open scoped BigOperators Kronecker Matrix
 
 namespace TauCeti
 
@@ -151,6 +159,35 @@ theorem choiMatrixAddEquiv_symm_apply_single {m n R : Type*} [Finite n] [Decidab
   simpa only [choiMatrixAddEquiv_apply, choiMatrix_apply, Matrix.submatrix_apply] using
     congrArg (fun M : Matrix (n × m) (n × m) R => M (i, a) (j, b))
       (choiMatrixAddEquiv.apply_symm_apply C)
+
+/-- The Choi matrix of the identity is `∑ i j, E_ij ⊗ E_ij`, the outer product of
+`vec 1 = ∑ i, e_i ⊗ e_i` with itself. -/
+theorem choiMatrix_id {n R : Type*} [DecidableEq n] [MulZeroOneClass R] :
+    choiMatrix (id : Matrix n n R → Matrix n n R) =
+      Matrix.vecMulVec (1 : Matrix n n R).vec (1 : Matrix n n R).vec := by
+  ext ⟨i, a⟩ ⟨j, b⟩
+  simp only [choiMatrix_apply, id_eq, Matrix.single_apply, Matrix.vecMulVec_apply, Matrix.vec,
+    Matrix.one_apply, ite_and, mul_ite, mul_one, mul_zero, eq_comm]
+  split_ifs <;> rfl
+
+/-- The Choi matrix of the transpose is `∑ i j, E_ij ⊗ E_ji`, the permutation matrix of the flip
+`(i, a) ↦ (a, i)` of the index pairs. -/
+theorem choiMatrix_transpose {n R : Type*} [DecidableEq n] [Zero R] [One R] :
+    choiMatrix (Matrix.transpose : Matrix n n R → Matrix n n R) =
+      Equiv.Perm.permMatrix R (Equiv.prodComm n n) := by
+  ext ⟨i, a⟩ ⟨j, b⟩
+  simp [PEquiv.toMatrix_apply, Matrix.single_apply, ite_and, eq_comm, and_comm]
+
+/-- The Choi matrix of `X ↦ trace X • B` is the Kronecker product `1 ⊗ₖ B`. -/
+theorem choiMatrix_trace_smul {m n R : Type*} [Fintype n] [DecidableEq n] [NonAssocSemiring R]
+    (B : Matrix m m R) :
+    choiMatrix (fun X : Matrix n n R => X.trace • B) =
+      (1 : Matrix n n R) ⊗ₖ B := by
+  ext ⟨i, a⟩ ⟨j, b⟩
+  by_cases h : i = j
+  · subst h
+    simp
+  · simp [h, Matrix.one_apply_ne h]
 
 end TauCeti
 
