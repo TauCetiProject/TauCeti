@@ -34,8 +34,9 @@ derived extension of scalars along the identity of `R` is the identity functor o
 * `TauCeti.unit_derivedExtendScalarsComp_hom_app` and
   `TauCeti.derivedExtendScalarsComp_hom_app_counit`: the same compatibility in rewriting form, with
   the units and with the counits.
-* `TauCeti.unit_derivedExtendScalarsId_hom_app`: the isomorphism for the identity is compatible with
-  the units.
+* `TauCeti.unit_derivedExtendScalarsId_hom_app` and
+  `TauCeti.derivedExtendScalarsId_hom_app_counit`: the isomorphism for the identity is compatible
+  with the units and with the counits.
 -/
 
 public section
@@ -141,6 +142,15 @@ theorem derivedExtendScalarsIdAdj_unit_app (M : DerivedCategory (ModuleCat.{u} R
   rw [derivedExtendScalarsIdAdj, Adjunction.ofNatIsoRight_unit]
   simp
 
+/-- The counit of `derivedExtendScalarsIdAdj` is the comparison of restriction of scalars along the
+identity with the identity. -/
+@[simp, reassoc]
+theorem derivedExtendScalarsIdAdj_counit_app (N : DerivedCategory (ModuleCat.{u} R)) :
+    (derivedExtendScalarsIdAdj R).counit.app N =
+      (restrictScalarsIdMapDerivedCategoryIso R).hom.app N := by
+  rw [derivedExtendScalarsIdAdj, Adjunction.ofNatIsoRight_counit]
+  simp
+
 /-- **Derived extension of scalars along the identity** is the identity functor. -/
 def derivedExtendScalarsId :
     derivedExtendScalars.{u, w₁, w₁} (RingHom.id R) ≅ 𝟭 (DerivedCategory (ModuleCat.{u} R)) :=
@@ -155,6 +165,17 @@ theorem unit_derivedExtendScalarsId_hom_app (M : DerivedCategory (ModuleCat.{u} 
           ((derivedExtendScalarsId R).hom.app M) =
       (derivedExtendScalarsIdAdj R).unit.app M :=
   Adjunction.unit_leftAdjointUniq_hom_app ..
+
+/-- The isomorphism `derivedExtendScalarsId`, followed by the comparison of restriction of scalars
+along the identity with the identity, is the counit along the identity of `R`. -/
+@[reassoc (attr := simp)]
+theorem derivedExtendScalarsId_hom_app_counit (N : DerivedCategory (ModuleCat.{u} R)) :
+    (derivedExtendScalarsId R).hom.app
+          ((ModuleCat.restrictScalars.{u} (RingHom.id R)).mapDerivedCategory.obj N) ≫
+        (restrictScalarsIdMapDerivedCategoryIso R).hom.app N =
+      (derivedExtendScalarsAdj (RingHom.id R)).counit.app N := by
+  rw [← derivedExtendScalarsIdAdj_counit_app]
+  exact Adjunction.leftAdjointUniq_hom_app_counit ..
 
 end Id
 
