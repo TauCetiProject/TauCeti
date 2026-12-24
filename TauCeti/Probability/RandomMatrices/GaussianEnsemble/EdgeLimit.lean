@@ -179,7 +179,7 @@ theorem tendsto_betaGasMeasure_sq_div_two_setOf_exists_lt {β : ℕ} (hβ : β =
   simp only [mem_ofPred_eq, id]
   set hA := isHermitian_gaussianEnsemble β (n + 1) g
   have hle : ⨆ i, hA.eigenvalues i ≤ hA.eigenvalues₀ ⟨0, Fintype.card_pos⟩ :=
-    ciSup_le fun i ↦ hA.eigenvalues₀_antitone (Fin.le_def.2 (Nat.zero_le _))
+    hA.iSup_eigenvalues_eq_eigenvalues₀.le
   exact (by linarith : M - 2 ≤ hA.eigenvalues₀ ⟨0, Fintype.card_pos⟩ - 2).trans (le_abs_self _)
 
 end TauCeti.Probability

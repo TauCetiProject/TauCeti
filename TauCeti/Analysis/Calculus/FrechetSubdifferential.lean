@@ -14,6 +14,7 @@ import Mathlib.Analysis.Calculus.FDeriv.Norm
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.InnerProductSpace.EuclideanDist
 import Mathlib.Analysis.Normed.Module.Convex
+import TauCeti.Analysis.Convex.Subdifferential.Norm
 
 /-!
 # Fréchet superdifferentials and subdifferentials
@@ -527,15 +528,8 @@ theorem _root_.ContinuousOn.subset_closure_setOf_nonempty_frechetSubdifferential
 theorem frechetSubdifferential_norm_zero :
     frechetSubdifferential (fun y : V ↦ ‖y‖) 0 = Metric.closedBall 0 1 := by
   ext p
-  rw [convexOn_univ_norm.mem_frechetSubdifferential_iff univ_mem, mem_closedBall_zero_iff]
-  simp only [norm_zero, sub_zero, zero_add, mem_univ, true_implies]
-  refine ⟨fun h ↦ p.opNorm_le_bound zero_le_one fun y ↦ ?_, fun h y ↦ ?_⟩
-  · have hy := h (-y)
-    rw [map_neg, norm_neg] at hy
-    rw [Real.norm_eq_abs, abs_le, one_mul]
-    constructor <;> linarith [h y]
-  · exact (le_abs_self _).trans <| (Real.norm_eq_abs (p y) ▸ p.le_opNorm y).trans <|
-      mul_le_of_le_one_left (norm_nonneg y) h
+  rw [convexOn_univ_norm.mem_frechetSubdifferential_iff_mem_subdifferential,
+    subdifferential_norm_zero]
 
 /-- On a nontrivial space the superdifferential of the norm at the origin is empty. -/
 @[simp]

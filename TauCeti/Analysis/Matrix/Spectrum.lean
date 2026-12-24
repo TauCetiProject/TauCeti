@@ -127,6 +127,8 @@ symmetric matrix by an orthogonal one: `X = O * diagonal d * O⁻¹` with `O⁻�
   `Fin (Fintype.card ι) ≃ ι` reindexes the sorted eigenvalues `hB.eigenvalues₀` as the
   matrix-indexed eigenvalues `hB.eigenvalues`, so a simple sorted eigenvalue is simple as a
   matrix-indexed one;
+* `Matrix.IsHermitian.iSup_eigenvalues_eq_eigenvalues₀` — the largest matrix-indexed eigenvalue is
+  the first sorted eigenvalue;
 * `Matrix.IsHermitian.eigenvalues₀_mem_spectrum_real` — each sorted eigenvalue belongs to the
   real spectrum;
 * `Matrix.IsHermitian.prod_erase_sub_eigenvalues_ne_zero` — at a simple sorted eigenvalue `λᵢ`,
@@ -717,6 +719,13 @@ theorem eigenvalues₀_equivOfCardEq_symm (hA : A.IsHermitian) (i : ι) :
     hA.eigenvalues₀ ((Fintype.equivOfCardEq (Fintype.card_fin (Fintype.card ι))).symm i) =
       hA.eigenvalues i := by
   rw [← eigenvalues_apply_equivOfCardEq, Equiv.apply_symm_apply]
+
+/-- The largest matrix-indexed eigenvalue is the first sorted eigenvalue. -/
+theorem iSup_eigenvalues_eq_eigenvalues₀ [Nonempty ι] (hA : A.IsHermitian) :
+    ⨆ i, hA.eigenvalues i = hA.eigenvalues₀ ⟨0, Fintype.card_pos⟩ := by
+  refine le_antisymm (ciSup_le fun i ↦ hA.eigenvalues₀_antitone (Fin.le_def.2 (Nat.zero_le _))) ?_
+  rw [← hA.eigenvalues_apply_equivOfCardEq]
+  exact le_ciSup (Set.finite_range hA.eigenvalues).bddAbove _
 
 /-- A product of a function over the matrix-indexed eigenvalues of a Hermitian matrix is its
 product over the sorted eigenvalues. -/

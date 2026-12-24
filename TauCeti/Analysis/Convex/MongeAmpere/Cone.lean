@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Convex.MongeAmpere.Basic
+import TauCeti.Analysis.Convex.Subdifferential.Norm
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 
@@ -26,6 +27,8 @@ radius `r`, while at every other point it is the single gradient `(r / ‖x - a�
 lies on the sphere of radius `r`. In positive dimension spheres are null for a Haar measure, so
 only the vertex carries mass.
 
+The subdifferential of the cone is computed in `TauCeti.Analysis.Convex.Subdifferential.Norm`.
+
 The cone is also the standard example showing that the pointwise Hessian determinant does not
 determine the Aleksandrov measure. The cone is twice differentiable away from its vertex, and there
 its Hessian has determinant `0`, because the gradient is constant along each ray from `a`
@@ -37,9 +40,6 @@ singular with `μ` (`TauCeti.mutuallySingular_mongeAmpereMeasure_mul_norm_sub`).
 
 ## Main statements
 
-* `TauCeti.mem_subdifferential_mul_norm_sub_iff` — the subdifferential of the cone;
-* `TauCeti.subdifferential_mul_norm_sub_self` and `TauCeti.subdifferential_mul_norm_sub_of_ne` —
-  it is the closed ball of radius `r` at the vertex and the gradient elsewhere;
 * `TauCeti.mongeAmpereMeasure_mul_norm_sub` — for `μ` absolutely continuous with respect to a Haar
   measure, the Monge–Ampère measure of the cone is `μ (closedBall 0 r) • δ_a`;
 * `TauCeti.mutuallySingular_mongeAmpereMeasure_mul_norm_sub` — in positive dimension this measure
@@ -67,78 +67,7 @@ namespace TauCeti
 open MeasureTheory Measure Set Filter Metric InnerProductSpace
 open scoped Topology ENNReal Gradient
 
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {r : ℝ} {a x y : E}
-
-section Subdifferential
-
-/-- **The subdifferential of a cone.** For `0 ≤ r`, `y` is a subgradient of `x ↦ r * ‖x - a‖` at
-`x` exactly when `‖y‖ ≤ r` and `⟪x - a, y⟫ = r * ‖x - a‖`. -/
-theorem mem_subdifferential_mul_norm_sub_iff (hr : 0 ≤ r) :
-    y ∈ subdifferential (innerₗ E) (fun x => ((r * ‖x - a‖ : ℝ) : EReal)) x ↔
-      ‖y‖ ≤ r ∧ ⟪x - a, y⟫_ℝ = r * ‖x - a‖ := by
-  rw [mem_subdifferential_coe_iff]
-  simp only [innerₗ_apply_apply]
-  constructor
-  · intro h
-    -- Testing at `x + y` gives `‖y‖ ^ 2 ≤ r * ‖y‖`, and testing at `a` gives
-    -- `r * ‖x - a‖ ≤ ⟪x - a, y⟫`.
-    have hy : ‖y‖ ≤ r := by
-      have h₁ := h (x + y)
-      rw [add_sub_cancel_left, real_inner_self_eq_norm_sq, add_sub_right_comm] at h₁
-      have h₂ := mul_le_mul_of_nonneg_left (norm_add_le (x - a) y) hr
-      nlinarith [norm_nonneg y]
-    have h₁ := h a
-    rw [sub_self, norm_zero, mul_zero] at h₁
-    have h₄ : ⟪a - x, y⟫_ℝ = -⟪x - a, y⟫_ℝ := by rw [← inner_neg_left, neg_sub]
-    have h₂ := real_inner_le_norm (x - a) y
-    have h₃ := mul_le_mul_of_nonneg_left hy (norm_nonneg (x - a))
-    exact ⟨hy, by linarith⟩
-  · rintro ⟨hy, hxy⟩ x'
-    have h₁ := real_inner_le_norm (x' - a) y
-    have h₂ := mul_le_mul_of_nonneg_left hy (norm_nonneg (x' - a))
-    have h₃ : ⟪x' - x, y⟫_ℝ = ⟪x' - a, y⟫_ℝ - ⟪x - a, y⟫_ℝ := by
-      rw [← inner_sub_left, sub_sub_sub_cancel_right]
-    linarith
-
-/-- At its vertex, the subdifferential of the cone `x ↦ r * ‖x - a‖` is the closed ball of radius
-`r`. -/
-theorem subdifferential_mul_norm_sub_self (hr : 0 ≤ r) (a : E) :
-    subdifferential (innerₗ E) (fun x => ((r * ‖x - a‖ : ℝ) : EReal)) a = closedBall 0 r := by
-  ext y
-  rw [mem_subdifferential_mul_norm_sub_iff hr]
-  simp
-
-/-- Away from its vertex, the subdifferential of the cone `x ↦ r * ‖x - a‖` is the single point
-`(r / ‖x - a‖) • (x - a)`. -/
-theorem subdifferential_mul_norm_sub_of_ne (hr : 0 ≤ r) (hx : x ≠ a) :
-    subdifferential (innerₗ E) (fun x => ((r * ‖x - a‖ : ℝ) : EReal)) x =
-      {(r / ‖x - a‖) • (x - a)} := by
-  have hd : 0 < ‖x - a‖ := norm_pos_iff.2 (sub_ne_zero.2 hx)
-  ext y
-  rw [mem_subdifferential_mul_norm_sub_iff hr, mem_singleton_iff]
-  constructor
-  · rintro ⟨hy, hxy⟩
-    -- Equality in the Cauchy–Schwarz inequality `⟪x - a, y⟫ ≤ ‖x - a‖ * ‖y‖ ≤ ‖x - a‖ * r`.
-    have h₁ := real_inner_le_norm (x - a) y
-    have hny : ‖y‖ = r := le_antisymm hy (le_of_mul_le_mul_left (by linarith) hd)
-    have h₂ := inner_eq_norm_mul_iff_real.1 (hxy.trans (by rw [hny, mul_comm]))
-    rw [hny] at h₂
-    rw [div_eq_inv_mul, mul_smul, h₂, smul_smul, inv_mul_cancel₀ hd.ne', one_smul]
-  · rintro rfl
-    rw [norm_smul, Real.norm_of_nonneg (div_nonneg hr hd.le), div_mul_cancel₀ _ hd.ne',
-      real_inner_smul_right, real_inner_self_eq_norm_sq]
-    refine ⟨le_rfl, ?_⟩
-    field_simp
-
-/-- Every subgradient of the cone `x ↦ r * ‖x - a‖` away from its vertex has norm `r`. -/
-theorem norm_eq_of_mem_subdifferential_mul_norm_sub (hr : 0 ≤ r) (hx : x ≠ a)
-    (hy : y ∈ subdifferential (innerₗ E) (fun x => ((r * ‖x - a‖ : ℝ) : EReal)) x) :
-    ‖y‖ = r := by
-  have hd : 0 < ‖x - a‖ := norm_pos_iff.2 (sub_ne_zero.2 hx)
-  rw [subdifferential_mul_norm_sub_of_ne hr hx, mem_singleton_iff] at hy
-  rw [hy, norm_smul, Real.norm_of_nonneg (div_nonneg hr hd.le), div_mul_cancel₀ _ hd.ne']
-
-end Subdifferential
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {r : ℝ} {a x : E}
 
 section Gradient
 

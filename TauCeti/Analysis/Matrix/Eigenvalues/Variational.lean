@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Analysis.InnerProductSpace.KyFan
 import TauCeti.Analysis.InnerProductSpace.PiL2
 import TauCeti.Analysis.Matrix.EuclideanLin
+import TauCeti.Analysis.Matrix.Spectrum
 
 /-!
 # Ky Fan's principles for Hermitian matrices
@@ -37,6 +38,8 @@ operator statement `LinearMap.IsSymmetric.prefixSum_eigenvalues_add_le`.
 ## Main results
 
 * `Matrix.IsHermitian.isGreatest_sum_re_star_dotProduct_mulVec`: Ky Fan's maximum principle.
+* `Matrix.IsHermitian.isGreatest_re_star_dotProduct_mulVec`: the case `k = 1`, for the largest
+  eigenvalue `⨆ i, hA.eigenvalues i`.
 * `Matrix.IsHermitian.isLeast_sum_re_star_dotProduct_mulVec`: Ky Fan's minimum principle.
 * `Matrix.IsHermitian.prefixSum_eigenvalues₀_add_le`: Ky Fan's inequality
   `∑_{i < k} λᵢ(A + B) ≤ ∑_{i < k} λᵢ(A) + ∑_{i < k} λᵢ(B)`.
@@ -90,6 +93,22 @@ theorem IsHermitian.isGreatest_sum_re_star_dotProduct_mulVec (hA : A.IsHermitian
     TauCeti.prefixSum_def, hA.eigenvalues₀_eq_eigenvalues]
   exact (isSymmetric_toEuclideanLin_iff.mpr hA).isGreatest_sum_re_inner_apply_self
     finrank_euclideanSpace hk
+
+/-- **The Rayleigh principle.** The largest eigenvalue of a Hermitian matrix `A` is the largest
+value of `re (v* A v)` over vectors `v` with `v* v = 1`. -/
+theorem IsHermitian.isGreatest_re_star_dotProduct_mulVec [Nonempty ι] (hA : A.IsHermitian) :
+    IsGreatest {t | ∃ v : ι → 𝕜, star v ⬝ᵥ v = 1 ∧ t = RCLike.re (star v ⬝ᵥ A *ᵥ v)}
+      (⨆ i, hA.eigenvalues i) := by
+  have hset : {t | ∃ v : ι → 𝕜, star v ⬝ᵥ v = 1 ∧ t = RCLike.re (star v ⬝ᵥ A *ᵥ v)} =
+      {t | ∃ u : Fin 1 → ι → 𝕜, (∀ a b, star (u a) ⬝ᵥ u b = if a = b then 1 else 0) ∧
+        t = ∑ a, RCLike.re (star (u a) ⬝ᵥ (A *ᵥ u a))} := by
+    ext t
+    simp only [Set.mem_ofPred_eq, (Equiv.funUnique (Fin 1) (ι → 𝕜)).symm.exists_congr_left,
+      Fin.forall_fin_one, Fin.sum_univ_one, ite_true]
+    rfl
+  have h := hA.isGreatest_sum_re_star_dotProduct_mulVec (k := 1) Fintype.card_pos
+  rwa [← hset, Fin.sum_univ_one, ← show _ = hA.eigenvalues₀ (Fin.castLE _ 0) from
+    hA.iSup_eigenvalues_eq_eigenvalues₀] at h
 
 /-- **Ky Fan's minimum principle for Hermitian matrices.** For `k ≤ card ι`, the sum
 `λₙ₋₁ + ⋯ + λₙ₋ₖ` of the `k` smallest eigenvalues of `A` is the least value of
