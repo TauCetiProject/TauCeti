@@ -31,8 +31,9 @@ stopping twice (`MeasureTheory.stopIndicator_stopIndicator`), its commutation wi
 events, with pointwise maps and operations vanishing at `0` (sums, differences, negation and
 scalar multiples among them), the variation of its paths
 (`MeasureTheory.eVariationOn_stopIndicator`), its almost-sure nonnegativity when `X` is nonnegative
-(`MeasureTheory.ae_nonneg_stopIndicator`), and the bound of its extended norm by the supremum of the
-extended norm of the path before `τ`.
+(`MeasureTheory.ae_nonneg_stopIndicator`), its compatibility with indistinguishability
+(`ProbabilityTheory.Indistinguishable.stopIndicator`), and the bound of its extended norm by the
+supremum of the extended norm of the path before `τ`.
 
 ## References
 
@@ -336,6 +337,12 @@ open MeasureTheory
 
 variable {ι Ω E : Type*} {mΩ : MeasurableSpace Ω} [LinearOrder ι] [OrderBot ι] [Zero E]
   {𝓕 : Filtration ι mΩ}
+
+/-- Indistinguishable processes have indistinguishable `stopIndicator τ`, for every random time
+`τ`. -/
+protected theorem Indistinguishable.stopIndicator {P : Measure Ω} {X Y : ι → Ω → E}
+    (h : X ≡ᵐ[P] Y) (τ : Ω → WithTop ι) : stopIndicator τ X ≡ᵐ[P] stopIndicator τ Y := by
+  filter_upwards [h] with ω hω t using stopIndicator_apply_congr rfl fun s _ ↦ hω s
 
 /-- A process has a property locally iff, along some localizing sequence `τ n`, every process
 `stopIndicator (τ n) X` has the property. -/
