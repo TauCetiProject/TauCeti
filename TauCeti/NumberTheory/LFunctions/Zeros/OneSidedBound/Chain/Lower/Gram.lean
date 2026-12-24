@@ -117,7 +117,7 @@ theorem card_lowerChainIndex_le {j : ℕ} (hj : j ≤ m) :
 /-- The terminal lower space `Y_m` has rank one less than the terminal upper space
 `X_m = I_{n_m}`: its rank `r + m t` and the extra last basis vector of `X_m` make up the full
 rank `n_m = r + 1 - m + m (t + 1)`. -/
-theorem card_lowerChainIndex_add_one :
+theorem card_lowerChainIndex_last_add_one :
     Fintype.card (D.LowerChainIndex m) + 1 = r + 1 - m + m * (t + 1) := by
   have hm := D.chainLength_le_rank
   rw [D.card_lowerChainIndex m, Nat.mul_succ]
