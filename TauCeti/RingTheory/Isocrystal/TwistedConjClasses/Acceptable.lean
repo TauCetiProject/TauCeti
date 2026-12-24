@@ -11,18 +11,19 @@ public import TauCeti.RingTheory.Isocrystal.TwistedConjClasses.NewtonSlopes
 /-!
 # Acceptable classes in `GL_n`
 
-Let `σ` be an endomorphism of a field `L` which fixes `π` and preserves a valuation `v` with
-`v π = exp (-1)`. For a cocharacter `μ` of the diagonal torus of `GL_n`, that is a tuple of
-integers, this file defines the set `B(GL_n, {μ})` of *acceptable* `σ`-conjugacy classes: those
-whose Newton slopes are majorized by `μ`. These are Kottwitz's two conditions, that the Newton point
+Let `σ` be an endomorphism of a field `L` which preserves a valuation `v` with `v π = exp (-1)`.
+For a cocharacter `μ` of the diagonal torus of `GL_n`, that is a tuple of integers, this file
+defines the set `B(GL_n, {μ})` of *acceptable* `σ`-conjugacy classes: those whose Newton slopes are
+majorized by `μ`. These are Kottwitz's two conditions, that the Newton point
 is bounded by `μ` and that the Kottwitz invariant is the image of `μ`
 (`TauCeti.GeneralLinear.mem_acceptableClasses_iff_kottwitzInvariant`). Majorization does not depend
 on the order of the coordinates, so the set depends only on the conjugacy class of `μ`, and neither
 `μ` nor the slopes have to be sorted.
 
-If `σ` has elements of every minimal period, the set is finite. It contains exactly one basic class,
-whose slopes are majorized by those of every other member, and the slopes of every member are
-majorized by those of the ordinary class, the class of the diagonal matrix with entries `π ^ μ i`.
+If `σ` fixes `π` and has elements of every minimal period, the set is finite. It
+contains exactly one basic class, whose slopes are majorized by those of every other member, and the
+slopes of every member are majorized by those of the ordinary class, the class of the diagonal
+matrix with entries `π ^ μ i`.
 
 ## Main definitions
 
@@ -98,20 +99,20 @@ variable {Γ₀ : Type*} [LinearOrderedCommGroupWithZero Γ₀] {v : Valuation L
 
 /-- Whether a class is acceptable can be read off from any tuple of its Newton slopes. -/
 theorem mem_acceptableClasses_iff_majorizes (hv : ∀ x, v (σ x) = v x) (hvπ : v π ≠ 1)
-    (hσπ : σ π = π) {s : ι → ℚ} (hs : c.HasNewtonSlopes π s) :
+    {s : ι → ℚ} (hs : c.HasNewtonSlopes π s) :
     c ∈ acceptableClasses σ π μ ↔ Majorizes s fun i ↦ (μ i : ℚ) := by
   refine ⟨fun ⟨t, ht, htμ⟩ ↦ ?_, fun h ↦ ⟨s, hs, h⟩⟩
-  obtain ⟨ε, rfl⟩ := hs.exists_equiv hv hvπ hσπ ht
+  obtain ⟨ε, rfl⟩ := hs.exists_equiv hv hvπ ht
   exact (majorizes_comp_perm_left_iff ε).2 htμ
 
 /-- `B(GL_n, {μ}) ⊆ B(GL_n, {μ'})` exactly when `μ` is majorized by `μ'`. -/
 theorem acceptableClasses_subset_iff (hv : ∀ x, v (σ x) = v x) (hπ : π ≠ 0)
-    (hvπ : v π ≠ 1) (hσπ : σ π = π) :
+    (hvπ : v π ≠ 1) :
     acceptableClasses σ π μ ⊆ acceptableClasses σ π μ' ↔
       Majorizes (fun i ↦ (μ i : ℚ)) fun i ↦ (μ' i : ℚ) := by
   refine ⟨fun h ↦ ?_, acceptableClasses_mono⟩
   let ϖ := Units.mk0 π hπ
-  exact (mem_acceptableClasses_iff_majorizes hv hvπ hσπ
+  exact (mem_acceptableClasses_iff_majorizes hv hvπ
     (hasNewtonSlopes_mk_diagonal_zpow σ ϖ μ)).1 (h (mk_diagonal_zpow_mem_acceptableClasses σ ϖ μ))
 
 end Valuation
@@ -130,10 +131,10 @@ theorem kottwitzInvariant_eq_of_mem_acceptableClasses (hv : ∀ x, v (σ x) = v 
 image of `μ` and its Newton slopes are weakly majorized by `μ`: the largest sums of `k` slopes are
 at most those of `μ`. -/
 theorem mem_acceptableClasses_iff_kottwitzInvariant (hv : ∀ x, v (σ x) = v x)
-    (hvπ : v π = WithZero.exp (-1)) (hσπ : σ π = π) {s : ι → ℚ} (hs : c.HasNewtonSlopes π s) :
+    (hvπ : v π = WithZero.exp (-1)) {s : ι → ℚ} (hs : c.HasNewtonSlopes π s) :
     c ∈ acceptableClasses σ π μ ↔
       kottwitzInvariant hv c = ∑ i, μ i ∧ WeaklyMajorizes s fun i ↦ (μ i : ℚ) := by
-  rw [mem_acceptableClasses_iff_majorizes hv (by simp [hvπ, ← WithZero.exp_zero]) hσπ hs,
+  rw [mem_acceptableClasses_iff_majorizes hv (by simp [hvπ, ← WithZero.exp_zero]) hs,
     majorizes_iff_weaklyMajorizes, and_comm,
     hs.sum_eq_kottwitzInvariant hv hvπ]
   norm_cast
@@ -143,10 +144,10 @@ theorem mem_acceptableClasses_iff_kottwitzInvariant (hv : ∀ x, v (σ x) = v x)
 /-- **The basic class is the smallest.** The slopes of a basic class are majorized by the slopes of
 every class with the same Kottwitz invariant. -/
 theorem _root_.MonoidHom.TwistedConjClasses.IsBasic.majorizes (hv : ∀ x, v (σ x) = v x)
-    (hvπ : v π = WithZero.exp (-1)) (hσπ : σ π = π) (hb : b.IsBasic π)
+    (hvπ : v π = WithZero.exp (-1)) (hb : b.IsBasic π)
     (hκ : kottwitzInvariant hv b = kottwitzInvariant hv c) {s t : ι → ℚ}
     (hs : b.HasNewtonSlopes π s) (ht : c.HasNewtonSlopes π t) : Majorizes s t := by
-  obtain ⟨ε, rfl⟩ := hs.exists_equiv hv (by simp [hvπ, ← WithZero.exp_zero]) hσπ
+  obtain ⟨ε, rfl⟩ := hs.exists_equiv hv (by simp [hvπ, ← WithZero.exp_zero])
     (hb.hasNewtonSlopes hv hvπ)
   rw [hκ, ← ht.sum_eq_kottwitzInvariant hv hvπ]
   exact majorizes_const_sum_div_card t
@@ -172,7 +173,7 @@ theorem existsUnique_isBasic_mem_acceptableClasses {Γ₀ : Type*} [LinearOrdere
   · obtain ⟨q, hq⟩ := isBasic_iff.1 hc
     refine HasNewtonSlopes.eq_of_hasNewtonSlopes hσπ hper hq ?_
     -- The slope `q` is determined by `n * q = ∑ i, μ i`.
-    have hsum := ((mem_acceptableClasses_iff_majorizes hv hvπ hσπ hq).1 hcμ).sum
+    have hsum := ((mem_acceptableClasses_iff_majorizes hv hvπ hq).1 hcμ).sum
     convert hb using 2 with i
     have : Nonempty ι := ⟨i⟩
     rw [Int.cast_sum, ← hsum, Finset.sum_const, Finset.card_univ, nsmul_eq_mul,
@@ -201,11 +202,11 @@ theorem acceptableClasses_const {ϖ : Lˣ} (hσ : σ ϖ = ϖ)
 /-- For decreasing `μ`, a class with the decreasing tuple `ν` of Newton slopes is acceptable exactly
 when `ν` lies in the set `TauCeti.admissibleNewtonVectors μ` of Newton vectors. -/
 theorem mem_acceptableClasses_iff_mem_admissibleNewtonVectors (hv : ∀ x, v (σ x) = v x)
-    (hvπ : v π = WithZero.exp (-1)) (hσπ : σ π = π) {n : ℕ} {μ : Fin n → ℤ} (hμ : Antitone μ)
+    (hvπ : v π = WithZero.exp (-1)) {n : ℕ} {μ : Fin n → ℤ} (hμ : Antitone μ)
     {c : (GeneralLinearGroup.map (n := Fin n) σ).TwistedConjClasses} {ν : Fin n → ℚ}
     (hν : Antitone ν) (hc : c.HasNewtonSlopes π ν) :
     c ∈ acceptableClasses σ π μ ↔ ν ∈ admissibleNewtonVectors μ := by
-  rw [mem_acceptableClasses_iff_majorizes hv (by simp [hvπ, ← WithZero.exp_zero]) hσπ hc,
+  rw [mem_acceptableClasses_iff_majorizes hv (by simp [hvπ, ← WithZero.exp_zero]) hc,
     mem_admissibleNewtonVectors,
     and_iff_right (hc.isNewtonVector hv hvπ hν), dominates_iff_forall_prefixSum_le,
     majorizes_iff_prefixSum_of_antitone hν fun _ _ h ↦ Int.cast_le.2 (hμ h), and_comm, eq_comm]

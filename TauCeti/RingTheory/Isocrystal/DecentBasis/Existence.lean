@@ -205,9 +205,8 @@ theorem existsUnique_isNewtonVector_hasNewtonSlopes [FiniteDimensional L V]
   have hv := TauCeti.IsDiscreteValuationRing.valuation_map_eq_of_irreducible hσ
     (hφπ.symm ▸ hπ : Irreducible (φ π))
   have hπv := TauCeti.IsDiscreteValuationRing.isUniformizer_algebraMap_of_irreducible L hπ
-  have hσπ : σ (algebraMap O L π) = algebraMap O L π := by rw [hσ, hφπ]
   exact ⟨_, ⟨hs'.isNewtonVector hv hπv (Tuple.antitone_sortDesc s), hs'⟩, fun t ht =>
-    ht.2.eq_of_antitone hv hπv.ne_zero hπv.val_lt_one.ne hσπ hs' ht.1.antitone
+    ht.2.eq_of_antitone hv hπv.ne_zero hπv.val_lt_one.ne hs' ht.1.antitone
       (Tuple.antitone_sortDesc s)⟩
 
 omit [IsFractionRing O L] in

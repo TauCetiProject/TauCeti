@@ -26,9 +26,9 @@ required to be sorted, and combines it with the Kottwitz invariant.
 
 A class is *basic* if it has a constant tuple of Newton slopes. When `σ` fixes a uniformizer `π`,
 preserves the valuation and has elements of every minimal period, a class is determined by its
-slopes, and the Kottwitz invariant is a bijection from the basic classes to `ℤ`. These hypotheses
-hold for the Frobenius of the completed maximal unramified extension of a nonarchimedean local field
-and for the Frobenius of `W(k)[1/p]` with `k` algebraically closed.
+slopes, and in positive rank the Kottwitz invariant is a bijection from the basic classes to `ℤ`.
+These hypotheses hold for the Frobenius of the completed maximal unramified extension of a
+nonarchimedean local field and for the Frobenius of `W(k)[1/p]` with `k` algebraically closed.
 
 ## Main definitions
 
@@ -43,8 +43,8 @@ and for the Frobenius of `W(k)[1/p]` with `k` algebraically closed.
   slopes are equal.
 * `MonoidHom.TwistedConjClasses.hasNewtonSlopes_mk_diagonal_zpow`: the class of the diagonal matrix
   with entries `π ^ μ i` has the Newton slopes `μ i`.
-* `MonoidHom.TwistedConjClasses.bijOn_kottwitzInvariant_isBasic`: the Kottwitz invariant is a
-  bijection from the basic classes to `ℤ`.
+* `MonoidHom.TwistedConjClasses.bijOn_kottwitzInvariant_isBasic`: in positive rank the Kottwitz
+  invariant is a bijection from the basic classes to `ℤ`.
 
 ## References
 
@@ -107,9 +107,8 @@ private theorem HasNewtonSlopes.of_zero {s : κ → ℚ} (h : c.HasNewtonSlopes 
     c.HasNewtonSlopes 1 s ∧ s = 0 := by
   obtain ⟨b, rfl⟩ := mk_surjective _ c
   obtain ⟨e, r, a, hr, ha, he⟩ := LinearMap.hasNewtonSlopes_iff.1 (hasNewtonSlopes_mk.1 h)
-  have hinj : Injective ((b : Matrix ι ι L).mulVecSemilinear σ) := fun x y hxy ↦ by
-    simp only [mulVecSemilinear_apply] at hxy
-    exact σ.injective.comp_left (mulVec_injective_of_isUnit b.isUnit hxy)
+  have hinj : Injective ((b : Matrix ι ι L).mulVecSemilinear σ) :=
+    mulVecSemilinear_injective σ.injective (mulVec_injective_of_isUnit b.isUnit)
   have ha0 (i : κ) : a i = 0 := by
     by_contra hi
     have h0 := he i
@@ -170,11 +169,11 @@ theorem hasNewtonSlopes_mk_diagonal_zpow (σ : L →+* L) (ϖ : Lˣ) (μ : ι �
   · simp
   · simp [hj]
 
-/-- **Uniqueness of the Newton slopes of a class.** If `σ` fixes `π` and preserves a valuation
-`v` with `v π ≠ 1`, any two tuples of Newton slopes of a class agree after a reindexing. -/
+/-- **Uniqueness of the Newton slopes of a class.** If `σ` preserves a valuation `v` with
+`v π ≠ 1`, any two tuples of Newton slopes of a class agree after a reindexing. -/
 theorem HasNewtonSlopes.exists_equiv {Γ₀ : Type*} [LinearOrderedCommGroupWithZero Γ₀]
-    {v : Valuation L Γ₀} (hv : ∀ x, v (σ x) = v x) (hvπ : v π ≠ 1) (hσπ : σ π = π) {s : κ → ℚ}
-    {t : κ' → ℚ} (hs : c.HasNewtonSlopes π s) (ht : c.HasNewtonSlopes π t) :
+    {v : Valuation L Γ₀} (hv : ∀ x, v (σ x) = v x) (hvπ : v π ≠ 1) {s : κ → ℚ} {t : κ' → ℚ}
+    (hs : c.HasNewtonSlopes π s) (ht : c.HasNewtonSlopes π t) :
     ∃ ε : κ ≃ κ', t ∘ ε = s := by
   obtain ⟨ε⟩ := hs.nonempty_equiv
   obtain ⟨ε'⟩ := ht.nonempty_equiv
@@ -185,7 +184,7 @@ theorem HasNewtonSlopes.exists_equiv {Γ₀ : Type*} [LinearOrderedCommGroupWith
   obtain ⟨b, rfl⟩ := mk_surjective _ c
   refine exists_equiv_of_occCount_eq fun q ↦ ?_
   rw [occCount_eq_card_filter, occCount_eq_card_filter]
-  exact (hasNewtonSlopes_mk.1 hs).card_filter_eq hv hπ hvπ hσπ (hasNewtonSlopes_mk.1 ht) q
+  exact (hasNewtonSlopes_mk.1 hs).card_filter_eq hv hπ hvπ (hasNewtonSlopes_mk.1 ht) q
 
 variable {v : Valuation L ℤᵐ⁰} (hv : ∀ x, v (σ x) = v x)
 
@@ -222,10 +221,10 @@ theorem isBasic_iff : c.IsBasic π ↔ ∃ q : ℚ, c.HasNewtonSlopes π fun _ :
 
 /-- A class is basic exactly when all its Newton slopes are equal. -/
 theorem HasNewtonSlopes.isBasic_iff {Γ₀ : Type*} [LinearOrderedCommGroupWithZero Γ₀]
-    {v : Valuation L Γ₀} (hv : ∀ x, v (σ x) = v x) (hvπ : v π ≠ 1) (hσπ : σ π = π)
-    {s : ι → ℚ} (h : c.HasNewtonSlopes π s) : c.IsBasic π ↔ ∀ i j, s i = s j := by
+    {v : Valuation L Γ₀} (hv : ∀ x, v (σ x) = v x) (hvπ : v π ≠ 1) {s : ι → ℚ}
+    (h : c.HasNewtonSlopes π s) : c.IsBasic π ↔ ∀ i j, s i = s j := by
   refine ⟨fun ⟨q, hq⟩ i j ↦ ?_, fun hs ↦ ?_⟩
-  · obtain ⟨ε, rfl⟩ := h.exists_equiv hv hvπ hσπ hq
+  · obtain ⟨ε, rfl⟩ := h.exists_equiv hv hvπ hq
     rfl
   · rcases isEmpty_or_nonempty ι with hι | ⟨⟨i⟩⟩
     · exact ⟨0, (funext isEmptyElim : s = fun _ ↦ 0) ▸ h⟩

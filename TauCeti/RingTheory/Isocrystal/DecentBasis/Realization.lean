@@ -168,24 +168,33 @@ theorem exists_hasNewtonSlopes_mulVecSemilinear [DecidableEq ι] {σ : L →+* L
   obtain ⟨e, r, a, hr, ha, he⟩ := LinearMap.hasNewtonSlopes_iff.1 h
   have := RingHomInvPair.of_ringEquiv (RingEquiv.refl F)
   have := RingHomInvPair.of_ringEquiv_symm (RingEquiv.refl F)
-  let b := (LinearEquiv.ofBijective Φ hΦ).toMatrixGLₛₗ (Pi.basisFun F ι)
+  let Φ' := LinearEquiv.ofBijective Φ hΦ
+  let b := Φ'.toMatrixGLₛₗ (Pi.basisFun F ι)
   have hbase := IsBaseChange.finitePow ι (IsBaseChange.linearMap F L)
   refine ⟨Matrix.GeneralLinearGroup.map (algebraMap F L) b, LinearMap.hasNewtonSlopes_iff.2
     ⟨hbase.basis e, r, a, hr, ha, fun i ↦ ?_⟩⟩
+  have hcoe (y : ι → F) : (Algebra.linearMap F L).compLeft ι y = algebraMap F L ∘ y := by
+    ext i
+    rw [LinearMap.compLeft_apply, Algebra.coe_linearMap]
+  -- `σ` fixes the image of `F`, which is its equalizer with the identity
+  have hσF (y : ι → F) : σ ∘ algebraMap F L ∘ y = algebraMap F L ∘ y :=
+    funext fun i ↦ RingHom.mem_eqLocusField.1 (y i).property
+  have hΦb (y : ι → F) : Φ y = (b : Matrix ι ι F).mulVec y := by
+    have hb := LinearEquiv.congr_fun
+      (Matrix.GeneralLinearGroup.mulVecSemilinearEquiv_toMatrixGLₛₗ _ Φ') y
+    have hid : (RingEquiv.refl F : F →+* F) ∘ y = y := by
+      rw [RingEquiv.toRingHom_refl, RingHom.coe_id, id_comp]
+    rw [Matrix.GeneralLinearGroup.mulVecSemilinearEquiv_apply, LinearEquiv.ofBijective_apply,
+      hid] at hb
+    exact hb.symm
   have hsemi : Semiconj ((Algebra.linearMap F L).compLeft ι) Φ
       ((Matrix.GeneralLinearGroup.map (algebraMap F L) b : Matrix ι ι L).mulVecSemilinear σ) := by
     intro x
-    have hb := LinearEquiv.toMatrixGLₛₗ_mulVec_repr (.ofBijective Φ hΦ) (Pi.basisFun F ι) x
-    ext i
-    have hbi := congrArg (algebraMap F L) (congrFun hb i)
-    rw [RingHom.map_mulVec] at hbi
-    refine hbi.symm.trans ?_
-    rw [Matrix.mulVecSemilinear_apply]
-    refine congrArg (fun y ↦ Matrix.mulVec _ y i) (funext fun j ↦ ?_)
-    -- `σ` fixes the coordinates of `x`, which lie in the equalizer `F`.
-    exact (x j).property.symm
-  rw [hbase.basis_apply, ← hsemi.iterate_right r, he, map_smul, ← algebraMap_smul L, map_zpow₀]
-  rfl
+    rw [Matrix.mulVecSemilinear_apply, hcoe, hcoe, hσF, hΦb,
+      Matrix.GeneralLinearGroup.val_map_apply]
+    exact funext fun i ↦ RingHom.map_mulVec _ _ _ i
+  have hϖ : algebraMap F L ϖ = π := Algebra.algebraMap_ofSubsemiring_apply F ϖ
+  rw [hbase.basis_apply, ← hsemi.iterate_right r, he, map_smul, ← algebraMap_smul L, map_zpow₀, hϖ]
 
 /-- **Slope counts of a sum of standard blocks.** Let `σ` fix `π ≠ 0` and preserve a valuation `v`
 with `v π ≠ 1`. Let `Ψ` act coordinatewise on `∏ i, L ^ (r i)` by the standard blocks `D(s i, r i)`.
@@ -203,7 +212,7 @@ theorem _root_.LinearMap.HasNewtonSlopes.card_filter_eq_sum_of_standardBlockFrob
     LinearMap.HasNewtonSlopes.piMap (V := fun i => Fin (r i) → L) (κ := fun i => Fin (r i))
       (s := fun i _ => (s i : ℚ) / r i) (Φ := fun i => standardBlockFrobenius σ π (s i) (r i)) hσπ
       hΨ fun i => hasNewtonSlopes_standardBlockFrobenius hσπ (s i) (r i)
-  rw [← hΨs.card_filter_eq hv hπ hvπ hσπ ht q, Finset.card_filter, Fintype.sum_sigma,
+  rw [← hΨs.card_filter_eq hv hπ hvπ ht q, Finset.card_filter, Fintype.sum_sigma,
     Finset.sum_filter]
   refine Finset.sum_congr rfl fun i _ => ?_
   by_cases hi : (s i : ℚ) / r i = q <;> simp [hi]

@@ -63,7 +63,7 @@ example (hπ : Irreducible π) {b₀ b₁ : GL (Fin 2) (Breve E)}
   · have hmem {ν : Fin 2 → ℚ} (hν : ν ∈ admissibleNewtonVectors ![1, 0])
         (hc : c.HasNewtonSlopes (algebraMap E (Breve E) π) ν) :=
       (GeneralLinear.mem_acceptableClasses_iff_mem_admissibleNewtonVectors
-        (discreteNormalization_frobenius E) hvπ hσπ hanti
+        (discreteNormalization_frobenius E) hvπ hanti
         (mem_admissibleNewtonVectors.1 hν).1.antitone hc).2 hν
     rw [admissibleNewtonVectors_one_zero] at hmem
     rintro (rfl | rfl)

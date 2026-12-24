@@ -8,9 +8,7 @@ module
 public import TauCeti.NumberTheory.LocalField.Unramified.Frobenius
 public import TauCeti.RingTheory.Isocrystal.DecentBasis.LocalField
 public import TauCeti.RingTheory.Isocrystal.TwistedConjClasses.Acceptable
-public import TauCeti.RingTheory.Valuation.Discrete.AddVal
 import TauCeti.NumberTheory.LocalField.Unramified.DiscreteValuation
-import TauCeti.RingTheory.LocalRing.Frobenius.Lift
 
 /-!
 # Acceptable classes in `GL_n` over a nonarchimedean local field
@@ -53,34 +51,6 @@ namespace TauCeti.MaxUnramifiedCompletion
 
 variable {E : Type*} [Field E] [ValuativeRel E] [TopologicalSpace E]
   [IsNonarchimedeanLocalField E]
-
-variable (E) in
-/-- The Frobenius of `Breve E` preserves the normalized discrete valuation. -/
-theorem discreteNormalization_frobenius (x : Breve E) :
-    (valuation (Breve E)).discreteNormalization ((frobenius E : Breve E →+* Breve E) x) =
-      (valuation (Breve E)).discreteNormalization x :=
-  (valuation (Breve E)).isEquiv_discreteNormalization.eq_iff.2 (frobenius_valuation_eq x)
-
-/-- A uniformizer of `E` has normalized valuation `exp (-1)` in `Breve E`. -/
-theorem discreteNormalization_algebraMap_of_irreducible {π : 𝒪[E]} (hπ : Irreducible π) :
-    (valuation (Breve E)).discreteNormalization (algebraMap E (Breve E) π) = WithZero.exp (-1) := by
-  have := breveIsDiscreteValuationRing E
-  have h := hπ.algebraMap_integer_breve.isUniformizer_valuation (K := Breve E)
-  rw [Valuation.HasExtension.val_algebraMap] at h
-  exact h.discreteNormalization_eq_exp_neg_one
-
-variable (E) in
-/-- The Frobenius of `Breve E` has elements of every minimal period `n ≠ 0`. -/
-theorem exists_minimalPeriod_frobenius_eq {n : ℕ} (hn : n ≠ 0) :
-    ∃ x, minimalPeriod (frobenius E : Breve E →+* Breve E) x = n := by
-  have := breveIsAdicComplete E
-  obtain ⟨p, f, hp, _, hf, hφ⟩ := exists_residue_integerFrobenius_eq_pow E
-  have : Fact p.Prime := ⟨hp⟩
-  have : FaithfulSMul 𝒪[Breve E] (Breve E) :=
-    (faithfulSMul_iff_algebraMap_injective _ _).2 Subtype.val_injective
-  exact IsLocalRing.exists_minimalPeriod_eq_of_algebraMap (O := 𝒪[Breve E])
-    (φ := (integerFrobenius E : 𝒪[Breve E] →+* 𝒪[Breve E]))
-    (by simp [Algebra.algebraMap_ofSubsemiring_apply]) hf hφ hn
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
@@ -131,8 +101,7 @@ theorem mem_acceptableClasses_iff_majorizes_newtonVectorEquiv {π : 𝒪[E]} (h�
     c ∈ GeneralLinear.acceptableClasses _ (algebraMap E (Breve E) π) μ ↔
       Majorizes (newtonVectorEquiv hπ n c : Fin n → ℚ) fun i ↦ (μ i : ℚ) :=
   GeneralLinear.mem_acceptableClasses_iff_majorizes (discreteNormalization_frobenius E)
-    (algebraMap_ne_zero_and_ne_one hπ).2 (by simp)
-    (hasNewtonSlopes_newtonVectorEquiv hπ c)
+    (algebraMap_ne_zero_and_ne_one hπ).2 (hasNewtonSlopes_newtonVectorEquiv hπ c)
 
 /-- **Acceptable classes and Newton vectors.** For decreasing `μ` the Newton vector is a bijection
 from `B(GL_n, {μ})` to the set `TauCeti.admissibleNewtonVectors μ` of Newton vectors `ν ≼ μ`. -/
@@ -145,7 +114,7 @@ theorem bijOn_newtonVectorEquiv_acceptableClasses {π : 𝒪[E]} (hπ : Irreduci
       (newtonVectorEquiv hπ n c : Fin n → ℚ) ∈ admissibleNewtonVectors μ :=
     GeneralLinear.mem_acceptableClasses_iff_mem_admissibleNewtonVectors
       (discreteNormalization_frobenius E) (discreteNormalization_algebraMap_of_irreducible hπ)
-      (by simp) hμ (newtonVectorEquiv hπ n c).property.antitone
+      hμ (newtonVectorEquiv hπ n c).property.antitone
       (hasNewtonSlopes_newtonVectorEquiv hπ c)
   refine ⟨fun c ↦ (key c).1, (Subtype.val_injective.comp (Equiv.injective _)).injOn,
     fun ν hν ↦ ?_⟩
