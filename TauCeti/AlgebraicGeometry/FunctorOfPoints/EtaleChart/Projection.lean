@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.FunctorOfPoints.ProjectiveCone
 public import TauCeti.RingTheory.Etale.OverPolynomial
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.EtaleChart
 public import TauCeti.RingTheory.NoetherNormalization.Cone.Projection
+public import TauCeti.RingTheory.Ideal.Span.Basic
 public import Mathlib.FieldTheory.IntermediateField.Basic
 public import Mathlib.Algebra.CharZero.Infinite
 
@@ -51,11 +52,6 @@ namespace TauCeti.FunctorOfPoints
 variable {k : Type u} [Field k] {X : (_root_.CommAlgCat.{u} k)ᵒᵖᵒᵖ ⥤ Type u} {N d : ℕ}
   (i : X ⟶ unopUnop _ ⋙ projSpace.{u} k (Fin (N + 1)))
 
-/-- A tuple with a nonzero entry in a field is unimodular. -/
-theorem span_range_eq_top_of_ne_zero {K : Type*} [Field K] {v : Fin (N + 1) → K} {j : Fin (N + 1)}
-    (hj : v j ≠ 0) : Ideal.span (Set.range v) = ⊤ :=
-  Ideal.eq_top_of_isUnit_mem _ (Ideal.subset_span ⟨j, rfl⟩) hj.isUnit
-
 variable {i}
 
 /-- Let `w` be homogeneous coordinates of the point of an étale chart `c`, and `κ` a map from its
@@ -76,7 +72,7 @@ theorem EtaleChart.apply_mem_of_coords_mem (hi : ∀ A, Function.Injective (i.ap
   -- The coordinates read in `M` lie on the cone and make `P` a unit.
   let v : Fin (N + 1) → _root_.CommAlgCat.of k M := fun j ↦ ⟨κ (w j), hM j⟩
   have hvj : v j ≠ 0 := fun h ↦ hj.ne_zero (congrArg Subtype.val h)
-  have hv := span_range_eq_top_of_ne_zero hvj
+  have hv := span_range_eq_top_of_ne_zero (v := v) fun h ↦ hvj (congrFun h j)
   have hcone : LiesOnCone k (κ'.hom ∘ w) v :=
     (liesOnCone_refl (k := k) (κ'.hom ∘ w)).of_ker (φ := M.val) (AlgHom.id k M) fun r hr ↦
       Subtype.ext hr

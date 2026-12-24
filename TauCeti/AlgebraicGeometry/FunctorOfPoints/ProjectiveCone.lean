@@ -163,8 +163,8 @@ theorem exists_isHomogeneous_mem_of_isOpenSubfunctor
   obtain ⟨b, hbJ, hb⟩ : ∃ b ∈ J, ψ.hom b ≠ 0 := by
     by_contra! h
     have hJψ := (hJ _ ψ).1 (hyx ▸ hxV)
-    refine top_ne_bot (hJψ.symm.trans (le_bot_iff.1 (Ideal.map_le_iff_le_comap.2 fun a ha ↦ ?_)))
-    exact h a ha
+    exact top_ne_bot (hJψ.symm.trans ((Ideal.map_eq_bot_iff_le_ker _).2 fun a ha ↦
+      RingHom.mem_ker.2 (h a ha)))
   obtain ⟨P, n, hP, hPg, hspread⟩ := ConeAffineChart.exists_homogeneous_isUnit_specialize hj
     (b := b) fun h0 ↦ hb (by rw [h0, map_zero])
   refine ⟨P, n, hP, hPg, fun C w hw hcone hPw ↦ ?_⟩

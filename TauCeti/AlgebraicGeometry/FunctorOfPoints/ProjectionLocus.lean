@@ -203,16 +203,8 @@ theorem mem_iff_not_le_ker_of_isField {V : Subfunctor F} {A : _root_.CommAlgCat.
     {K : _root_.CommAlgCat.{u} k} (hK : IsField K) (χ : A ⟶ K) :
     F.map χ.op.op x ∈ V.obj (op (op K)) ↔ ¬ I ≤ RingHom.ker (χ.hom : A →+* K) := by
   let := hK.toField
-  rw [hI]
-  constructor
-  · intro h hle
-    have hbot : I.map (χ.hom : A →+* K) ≤ ⊥ :=
-      Ideal.map_le_iff_le_comap.2 (by rwa [← RingHom.ker_eq_comap_bot])
-    exact top_ne_bot (h.symm.trans (le_bot_iff.1 hbot))
-  · intro h
-    obtain ⟨a, ha, hχa⟩ := not_le_iff_exists_mem_notMem.1 h
-    exact Ideal.eq_top_of_isUnit_mem _ (Ideal.mem_map_of_mem _ ha)
-      (Ne.isUnit fun h0 ↦ hχa (RingHom.mem_ker.2 h0))
+  rw [hI, ← Ideal.map_eq_bot_iff_le_ker]
+  exact ⟨fun h ↦ h ▸ top_ne_bot, (Ideal.eq_bot_or_top _).resolve_left⟩
 
 end FieldPoints
 
@@ -335,14 +327,8 @@ theorem isOverPoint_of_mk_eq {A : _root_.CommAlgCat.{u} k} {v : Fin (N + 1) → 
     {hΛv : Ideal.span (Set.range (linForms Λ v)) = ⊤}
     {hQ : Ideal.span (Set.range (algebraMap k A ∘ Qc)) = ⊤}
     (h : projSpace.mk (R := k) (linForms Λ v) hΛv = projSpace.mk (algebraMap k A ∘ Qc) hQ) :
-    IsOverPoint Λ Qc v := by
-  obtain ⟨u, hu⟩ := projSpace.mk_eq_mk_iff_exists_units.1 h
-  refine isOverPoint_iff.2 fun a b ↦ ?_
-  have ha := congrFun hu a
-  have hb := congrFun hu b
-  simp only [Pi.smul_apply, Units.smul_def, smul_eq_mul, Function.comp_apply] at ha hb
-  rw [← ha, ← hb]
-  ring
+    IsOverPoint Λ Qc v :=
+  isOverPoint_iff.2 (projSpace.mk_eq_mk_iff_forall_mul_eq_mul.1 h)
 
 /-- Being over `Qc` is preserved by maps of algebras. -/
 theorem IsOverPoint.map {A B : Type*} [CommRing A] [Algebra k A] [CommRing B] [Algebra k B]
