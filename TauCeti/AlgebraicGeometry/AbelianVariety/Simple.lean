@@ -9,9 +9,11 @@ public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Coefficient
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Basic
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Product
 import TauCeti.AlgebraicGeometry.AbelianVariety.DimensionZero
+import TauCeti.AlgebraicGeometry.AbelianVariety.End.Matrix
 import TauCeti.AlgebraicGeometry.AbelianVariety.Image
 import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Coefficient
 import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Dimension
+import TauCeti.RingTheory.Nilpotent.Reduced
 import TauCeti.Topology.KrullDimension.Irreducible
 
 /-!
@@ -33,6 +35,13 @@ every nonzero element of the rational endomorphism algebra `End0 A = ℚ ⊗ End
 variety is a unit. In characteristic zero `End0 A` is moreover nontrivial, so its units are exactly
 its nonzero elements and it is a division ring.
 
+In characteristic zero a simple abelian variety has no power `Bⁿ` with at least two factors of a
+positive-dimensional `B` as a retract with rational coefficients, as happens when it is isogenous
+to such a power: the rational endomorphism algebra of `Bⁿ` is an algebra of `n × n` matrices over
+`End0 B`, which has nonzero nilpotent elements, and these would embed into the division algebra
+`End0 A`. In every characteristic, a power with at least two factors is not simple: either it is
+zero-dimensional, or the inclusion of a factor is a closed immersion that is not an isomorphism.
+
 ## Main results
 
 * `AbelianVariety.IsSimple.surjective_of_ne_one`: a nonzero homomorphism into a simple abelian
@@ -50,6 +59,10 @@ its nonzero elements and it is a division ring.
   characteristic zero, its units are exactly its nonzero elements.
 * `AbelianVariety.IsSimple.divisionRingEnd0`: when `End0 A` is nontrivial, as it is in
   characteristic zero, it is a division ring.
+* `AbelianVariety.not_isSimple_of_comp_eq_id_piObj_const`: in characteristic zero, an abelian
+  variety having a power with at least two factors of a positive-dimensional abelian variety as a
+  retract with rational coefficients is not simple.
+* `AbelianVariety.not_isSimple_piObj_const`: a power with at least two factors is not simple.
 
 ## References
 
@@ -267,5 +280,81 @@ noncomputable abbrev IsSimple.divisionRingEnd0 [Nontrivial (End0 A)] (hA : IsSim
       rw [← Algebra.smul_def, ← smul_one_smul ℚ q a, NNRat.smul_def, mul_one]
     qsmul := (· • ·)
     qsmul_def q a := Algebra.smul_def q a }
+
+/-! ### Powers are not simple -/
+
+section Power
+
+open CoefficientHom
+
+/-- **A simple abelian variety has no nontrivial power as a factor up to isogeny.** In
+characteristic zero, let `B` be a positive-dimensional abelian variety and `n` an index type with at
+least two elements. If the power `∏ᶜ fun _ : n ↦ B` is a retract of `A` with rational coefficients,
+through `g : Bⁿ → A` and `f : A → Bⁿ` with `f ∘ g = id`, as happens when `A` and `Bⁿ` are isogenous,
+then `A` is not simple. -/
+theorem not_isSimple_of_comp_eq_id_piObj_const [CharZero K] {n : Type*} [Finite n]
+    (hn : 1 < Nat.card n) (hB : B.dim ≠ 0) {f : CoefficientHom ℚ A (∏ᶜ fun _ : n ↦ B)}
+    {g : CoefficientHom ℚ (∏ᶜ fun _ : n ↦ B) A} (hgf : comp g f = id ℚ _) : ¬ IsSimple A := by
+  classical
+  intro hA
+  have := Fintype.ofFinite n
+  have := nontrivial_end0 hB
+  have := nontrivial_end0 hA.dim_ne_zero
+  let X := ∏ᶜ fun _ : n ↦ B
+  -- Conjugation by `f` carries rational endomorphisms of the power to those of `A`,
+  -- multiplicatively and injectively.
+  let c (y : End0 X) : End0 A := endEquiv ℚ A (comp f (comp ((endEquiv ℚ X).symm y) g))
+  have hc_mul (y z : End0 X) : c y * c z = c (y * z) := by
+    simp only [c, ← endEquiv_comp, endEquiv_symm_mul, comp_assoc]
+    rw [← comp_assoc g f, hgf, id_comp]
+  have hc_ne (y : End0 X) (hy : y ≠ 0) : c y ≠ 0 := by
+    intro h
+    refine hy ((endEquiv ℚ X).symm.injective ?_)
+    have h' : comp f (comp ((endEquiv ℚ X).symm y) g) = 0 :=
+      (endEquiv ℚ A).injective (by rw [map_zero]; exact h)
+    calc (endEquiv ℚ X).symm y = comp g (comp (comp f (comp ((endEquiv ℚ X).symm y) g)) f) := by
+          rw [comp_assoc, comp_assoc, hgf, comp_id, ← comp_assoc, hgf, id_comp]
+      _ = (endEquiv ℚ X).symm 0 := by
+          rw [h', map_zero, LinearMap.zero_apply, map_zero, map_zero]
+  -- Since `End0 A` is a division algebra, `End0 X` has no nonzero nilpotent elements, whereas it
+  -- is a matrix algebra of size at least two over the nontrivial `End0 B`.
+  have hc_sq (y : End0 X) (hy : y * y = 0) : y = 0 := by
+    by_contra h
+    refine hc_ne y h (((hA.isUnit_of_ne_zero (hc_ne y h)).mul_right_eq_zero (M₀ := End0 A)).mp ?_)
+    rw [hc_mul, hy]
+    simp only [c, map_zero, LinearMap.zero_apply]
+  have : IsReduced (End0 X) :=
+    (isReduced_iff_pow_one_lt 2 one_lt_two).mpr fun y hy ↦ hc_sq y ((sq y).symm.trans hy)
+  have : IsReduced (Matrix n n (End0 B)) :=
+    isReduced_of_injective (end0PiAlgEquivMatrix B n).symm (end0PiAlgEquivMatrix B n).symm.injective
+  have := Finite.one_lt_card_iff_nontrivial.mp hn
+  have := Matrix.subsingleton_of_isReduced (m := n) (A := End0 B)
+  exact false_of_nontrivial_of_subsingleton n
+
+/-- A power `∏ᶜ fun _ : n ↦ B` of an abelian variety with at least two factors is not simple. -/
+theorem not_isSimple_piObj_const {n : Type*} [Finite n] (hn : 1 < Nat.card n) :
+    ¬ IsSimple (∏ᶜ fun _ : n ↦ B) := by
+  -- The inclusion of a factor is a closed immersion. If `B` is zero-dimensional, so is the power,
+  -- which is then not simple; otherwise the inclusion is not an isomorphism, by dimension count.
+  classical
+  intro h
+  obtain ⟨j⟩ := (Nat.card_pos_iff.mp (zero_lt_one.trans hn)).1
+  let i := piι (fun _ : n ↦ B) j
+  have : IsClosedImmersion (Hom.toSchemeHom i ≫ Hom.toSchemeHom (Pi.π (fun _ : n ↦ B) j)) := by
+    rw [← Hom.toSchemeHom_comp, piι_π_self, Hom.toSchemeHom_id]
+    infer_instance
+  have hclosed : IsClosedImmersion (Hom.toSchemeHom i) :=
+    IsClosedImmersion.of_comp _ (Hom.toSchemeHom (Pi.π (fun _ : n ↦ B) j))
+  rcases h.dim_eq_zero_or_isIso i hclosed with hB | hi
+  · exact h.dim_ne_zero (by rw [dim_piObj_const, hB, mul_zero])
+  · have hd := dim_eq_of_iso (asIso i)
+    have hB : B.dim ≠ 0 := by rw [hd]; exact h.dim_ne_zero
+    rw [dim_piObj_const, ← finrank_tangentSpace_eq_dim B] at hd
+    rw [← finrank_tangentSpace_eq_dim B] at hB
+    norm_cast at hd hB
+    exact hn.ne' (Nat.eq_of_mul_eq_mul_right (Nat.pos_of_ne_zero hB)
+      (by rw [one_mul]; exact hd.symm))
+
+end Power
 
 end TauCeti.AlgebraicGeometry.AbelianVariety
