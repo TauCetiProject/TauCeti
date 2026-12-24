@@ -25,6 +25,7 @@ open scoped ENNReal
 namespace ENNReal
 
 /-- A factorial cancels its inverse in `ℝ≥0∞`. -/
+@[simp]
 theorem factorial_mul_inv_cancel (n : ℕ) :
     (n.factorial : ℝ≥0∞) * (n.factorial : ℝ≥0∞)⁻¹ = 1 :=
   ENNReal.mul_inv_cancel (Nat.cast_ne_zero.2 n.factorial_ne_zero) (ENNReal.natCast_ne_top _)

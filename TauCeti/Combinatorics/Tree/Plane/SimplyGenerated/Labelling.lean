@@ -12,6 +12,7 @@ public import Mathlib.Probability.UniformOn
 import Mathlib.Data.Fintype.Perm
 import TauCeti.Combinatorics.SimpleGraph.Prufer
 import TauCeti.Data.ENNReal.Factorial
+import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 
 /-!
 # Uniform labellings of simply generated trees
@@ -69,19 +70,19 @@ variable {α V : Type*}
 product weight. A rooted tree is counted once for each order of the children. -/
 private theorem tsum_labelling [Fintype V] (w : ℕ → ℝ≥0∞) (F : V × SimpleGraph V → ℝ≥0∞) :
     ∑' t : {t : PlaneTree Unit // t.size = Fintype.card V},
-        (∑' φ : TreeVertex t.val ≃ V, F (φ default, t.val.graph.map φ)) * t.val.weight w =
+        (∑' ψ : TreeVertex t.val ≃ V, F (ψ default, t.val.graph.map ψ)) * t.val.weight w =
       ∑' x : {x : V × SimpleGraph V // x.2.IsTree}, F x.val *
         ∏ v, (x.val.2.childCount x.val.1 v)! * w (x.val.2.childCount x.val.1 v) := by
   -- A plane tree of another size has no labelling.
   have hsize (t : PlaneTree Unit) (ht : t ∉ {t : PlaneTree Unit | t.size = Fintype.card V}) :
       IsEmpty (TreeVertex t ≃ V) :=
-    ⟨fun φ ↦ ht (by simpa using Fintype.card_congr φ)⟩
+    ⟨fun ψ ↦ ht (by simpa using Fintype.card_congr ψ)⟩
   have hsub : ∑' t : {t : PlaneTree Unit // t.size = Fintype.card V},
-      (∑' φ : TreeVertex t.val ≃ V, F (φ default, t.val.graph.map φ)) * t.val.weight w =
+      (∑' ψ : TreeVertex t.val ≃ V, F (ψ default, t.val.graph.map ψ)) * t.val.weight w =
       ∑' t : PlaneTree Unit,
-        (∑' φ : TreeVertex t ≃ V, F (φ default, t.graph.map φ)) * t.weight w :=
+        (∑' ψ : TreeVertex t ≃ V, F (ψ default, t.graph.map ψ)) * t.weight w :=
     tsum_subtype_eq_of_support_subset (s := {t : PlaneTree Unit | t.size = Fintype.card V})
-      (f := fun t ↦ (∑' φ : TreeVertex t ≃ V, F (φ default, t.graph.map φ)) * t.weight w)
+      (f := fun t ↦ (∑' ψ : TreeVertex t ≃ V, F (ψ default, t.graph.map ψ)) * t.weight w)
       fun t ht ↦ by
         by_contra h
         have := hsize t h
@@ -146,7 +147,7 @@ vertices. -/
 def labelledGraphLaw (V : Type*) [MeasurableSpace V] (t : PlaneTree α) :
     Measure (V × SimpleGraph V) :=
   letI : MeasurableSpace (TreeVertex t ≃ V) := ⊤
-  (uniformOn Set.univ).map fun φ : TreeVertex t ≃ V ↦ (φ default, t.graph.map φ)
+  (uniformOn Set.univ).map fun ψ : TreeVertex t ≃ V ↦ (ψ default, t.graph.map ψ)
 
 variable [MeasurableSpace V]
 
@@ -155,7 +156,7 @@ labellings. -/
 theorem labelledGraphLaw_def (t : PlaneTree α) [m : MeasurableSpace (TreeVertex t ≃ V)]
     [DiscreteMeasurableSpace (TreeVertex t ≃ V)] :
     labelledGraphLaw V t =
-      (uniformOn Set.univ).map fun φ : TreeVertex t ≃ V ↦ (φ default, t.graph.map φ) := by
+      (uniformOn Set.univ).map fun ψ : TreeVertex t ≃ V ↦ (ψ default, t.graph.map ψ) := by
   obtain rfl : m = ⊤ := top_unique fun s _ ↦ .of_discrete
   rfl
 
@@ -164,7 +165,7 @@ theorem labelledGraphLaw_def (t : PlaneTree α) [m : MeasurableSpace (TreeVertex
 theorem labelledGraphLaw_of_size_ne {t : PlaneTree α} (ht : t.size ≠ Nat.card V) :
     labelledGraphLaw V t = 0 := by
   let : MeasurableSpace (TreeVertex t ≃ V) := ⊤
-  have : IsEmpty (TreeVertex t ≃ V) := ⟨fun φ ↦ ht (by simpa using Nat.card_congr φ)⟩
+  have : IsEmpty (TreeVertex t ≃ V) := ⟨fun ψ ↦ ht (by simpa using Nat.card_congr ψ)⟩
   rw [labelledGraphLaw_def, Measure.eq_zero_of_isEmpty (uniformOn _), Measure.map_zero]
 
 /-- The integral against the law of the uniformly labelled tree is the average over the
@@ -172,12 +173,12 @@ labellings. -/
 theorem lintegral_labelledGraphLaw [Fintype V] [MeasurableSingletonClass V] {t : PlaneTree α}
     (ht : t.size = Fintype.card V) (g : V × SimpleGraph V → ℝ≥0∞) :
     ∫⁻ x, g x ∂labelledGraphLaw V t =
-      (∑' φ : TreeVertex t ≃ V, g (φ default, t.graph.map φ)) / (Fintype.card V)! := by
+      (∑' ψ : TreeVertex t ≃ V, g (ψ default, t.graph.map ψ)) / (Fintype.card V)! := by
   classical
   let : MeasurableSpace (TreeVertex t ≃ V) := ⊤
   have e : TreeVertex t ≃ V := Fintype.equivOfCardEq (by simp [ht])
-  have hmass (φ : TreeVertex t ≃ V) :
-      uniformOn (Set.univ : Set (TreeVertex t ≃ V)) {φ} = ((Fintype.card V)! : ℝ≥0∞)⁻¹ := by
+  have hmass (ψ : TreeVertex t ≃ V) :
+      uniformOn (Set.univ : Set (TreeVertex t ≃ V)) {ψ} = ((Fintype.card V)! : ℝ≥0∞)⁻¹ := by
     rw [uniformOn_univ, Measure.count_singleton, Fintype.card_equiv e, card_treeVertex, ht, one_div]
   rw [labelledGraphLaw_def, lintegral_map .of_discrete .of_discrete, lintegral_fintype]
   simp only [hmass]
@@ -217,7 +218,7 @@ theorem lintegral_bind_labelledGraphLaw_simplyGeneratedLaw [Fintype V] [Measurab
   have h (t : {t : PlaneTree Unit // t.size = Fintype.card V}) :
       (∫⁻ x, g x ∂labelledGraphLaw V t.val) * t.val.weight w =
         ((Fintype.card V)! : ℝ≥0∞)⁻¹ *
-          ((∑' φ : TreeVertex t.val ≃ V, g (φ default, t.val.graph.map φ)) * t.val.weight w) := by
+          ((∑' ψ : TreeVertex t.val ≃ V, g (ψ default, t.val.graph.map ψ)) * t.val.weight w) := by
     rw [lintegral_labelledGraphLaw t.property, ENNReal.div_eq_inv_mul, mul_assoc]
   have hinv : ((Fintype.card V)! * partitionFunction w (Fintype.card V))⁻¹ =
       ((Fintype.card V)! : ℝ≥0∞)⁻¹ * (partitionFunction w (Fintype.card V))⁻¹ :=
@@ -258,13 +259,12 @@ theorem bind_labelledGraphLaw_simplyGeneratedLaw_inv_factorial [Fintype V]
   classical
   refine Measure.ext_of_singleton fun ⟨r, G⟩ ↦ ?_
   rw [bind_labelledGraphLaw_simplyGeneratedLaw_singleton, factorial_mul_partitionFunction]
-  simp only [ENNReal.factorial_mul_inv_cancel, Finset.prod_const_one, ENNReal.tsum_one]
-  rw [uniformOn, cond_apply (Set.toFinite _).measurableSet,
-    Measure.count_apply (Set.toFinite _).measurableSet]
-  split_ifs with hG
-  · rw [Set.inter_singleton_of_mem hG]
-    simp only [Set.encard, Set.coe_ofPred, Measure.count_singleton, one_div, mul_one]
-  · rw [Set.inter_singleton_of_notMem hG, measure_empty, mul_zero]
+  have hS : {x : V × SimpleGraph V | x.2.IsTree}.Finite := Set.toFinite _
+  have hcard : Nat.card {x : V × SimpleGraph V // x.2.IsTree} = hS.toFinset.card :=
+    Nat.subtype_card hS.toFinset fun _ ↦ hS.mem_toFinset
+  rw [← hS.coe_toFinset, Finset.uniformOn_coe_finset_apply_singleton]
+  simp only [ENNReal.factorial_mul_inv_cancel, Finset.prod_const_one, ENNReal.tsum_one, one_div,
+    hS.mem_toFinset, Set.mem_ofPred_eq, ENat.card_eq_coe_natCard, ENat.toENNReal_coe, hcard]
 
 /-- For the weights `1 / k!` and `n = |V|`, every rooted tree on `V` has probability
 `1 / n ^ (n - 1)`. -/

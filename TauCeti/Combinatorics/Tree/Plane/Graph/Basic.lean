@@ -28,6 +28,8 @@ trees, whose children are ordered, to trees as graphs.
 
 * `TauCeti.PlaneTree.isArborescence_parent`: following parents leads to the root.
 * `TauCeti.PlaneTree.isTree_graph`: the graph of a plane tree is a tree.
+* `TauCeti.PlaneTree.dist_graph_default`: the distance from the root to a vertex is the length of
+  its address.
 * `TauCeti.PlaneTree.childCount_graph`: the numbers of children in the graph are those in the plane
   tree.
 
@@ -119,6 +121,16 @@ theorem graph_def (t : PlaneTree α) : t.graph = parentGraph default t.parent :=
 /-- The graph of a plane tree is a tree. -/
 theorem isTree_graph (t : PlaneTree α) : t.graph.IsTree :=
   t.isArborescence_parent.isTree_parentGraph
+
+/-- The distance from the root to a vertex in the graph of a plane tree is the length of the address
+of the vertex. -/
+@[simp] theorem dist_graph_default (t : PlaneTree α) (u : TreeVertex t) :
+    t.graph.dist default u = u.val.length := by
+  rw [graph]
+  refine dist_parentGraph_root (r := default) (d := fun u ↦ u.val.length) (by simp)
+    (fun w hw ↦ ?_) u
+  obtain ⟨j, hj⟩ := ne_default_and_parent_eq_iff.1 ⟨hw, rfl⟩
+  rw [hj, List.length_append, List.length_singleton]
 
 /-- The number of children of a vertex in the graph of a plane tree rooted at its root is its degree
 in the plane tree. -/

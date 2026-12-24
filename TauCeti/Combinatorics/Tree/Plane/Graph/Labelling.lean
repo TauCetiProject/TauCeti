@@ -103,8 +103,9 @@ private theorem descend_nil {o : ChildOrder r p} : descend r o [] = r := by
 
 private theorem descend_append_succ {o : ChildOrder r p} {u : List ℕ} {j : ℕ}
     (h : j < Nat.card (Child r p (descend r o u))) :
-    descend r o (u ++ [j + 1]) = (o (descend r o u) ⟨j, h⟩).val :=
-  List.foldl_append.trans (dite_eq_left h)
+    descend r o (u ++ [j + 1]) = (o (descend r o u) ⟨j, h⟩).val := by
+  rw [descend, List.foldl_append, List.foldl_cons, List.foldl_nil, ← descend]
+  simp only [Nat.add_sub_cancel, h, dite_true]
 
 private theorem isAddress_descendDegree_append {o : ChildOrder r p} {u : List ℕ} {j : ℕ} :
     IsAddress (descendDegree r o) (u ++ [j]) ↔ IsAddress (descendDegree r o) u ∧
@@ -220,7 +221,7 @@ private theorem exists_labelling [Finite V] (h : IsArborescence r p)
     rw [Equiv.conj_apply, φ.symm_apply_apply, hφ, hφ]
     obtain ⟨u, hu⟩ := u
     rcases List.eq_nil_or_concat' u with rfl | ⟨u, j, rfl⟩
-    · exact (congrArg φ t.parent_default).trans h.apply_root.symm
+    · simp [descend_nil, h.apply_root]
     · simpa using (descend_append_spec ((hmem _).1 hu)).2.symm
   refine ⟨t, φ, hr, hp, funext fun v ↦ Equiv.ext fun j ↦ Subtype.ext ?_⟩
   obtain ⟨u, rfl⟩ := φ.surjective v
@@ -228,7 +229,9 @@ private theorem exists_labelling [Finite V] (h : IsArborescence r p)
     rw [append_singleton_mem_vertices_iff, degreeAt_eq_natCard_child φ hr hp]
     omega
   rw [val_childOrder φ hr hp (w := ⟨_, hw⟩) j rfl]
-  exact descend_append_succ j.is_lt
+  have hj : j.val < Nat.card (Child r p (descend r o u.val)) := hφ u ▸ j.is_lt
+  rw [hφ, descend_append_succ hj]
+  congr!
 
 /-! ### The number of labelled plane trees -/
 

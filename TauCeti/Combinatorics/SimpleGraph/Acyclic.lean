@@ -75,8 +75,8 @@ its finite subgraphs are.
   tree is at its distance from a root.
 * `SimpleGraph.childCount`: the number of children of a vertex in a rooted graph, that is, of
   neighbours farther from the root.
-* `SimpleGraph.IsTree.childCount_add_one`: a vertex of finite degree in a tree, other than the root,
-  has one more neighbour than it has children.
+* `SimpleGraph.IsAcyclic.childCount_add_one`: in a forest, a vertex of finite degree reachable from
+  the root, other than the root itself, has one more neighbour than it has children.
 * `SimpleGraph.IsTree.sum_degrees_eq`: the degrees of a finite tree sum to `2 (n - 1)`.
 * `SimpleGraph.IsTree.induce_compl_singleton_of_degree_eq_one`: deleting a leaf of a tree leaves a
   tree.
@@ -510,30 +510,33 @@ theorem childCount_self {V : Type*} (G : SimpleGraph V) (r : V) :
   simp only [dist_self, Set.mem_ofPred_eq, mem_neighborSet, and_iff_left_iff_imp]
   exact fun h ↦ h.reachable.pos_dist_of_ne h.ne
 
+/-- An isomorphism of graphs preserves the numbers of children. -/
+theorem Iso.childCount_eq {V W : Type*} {G : SimpleGraph V} {H : SimpleGraph W} (f : G ≃g H)
+    (r v : V) : H.childCount (f r) (f v) = G.childCount r v := by
+  rw [childCount_def, childCount_def, ← Set.ncard_image_of_injective _ f.injective]
+  congr 1
+  ext w
+  obtain ⟨u, rfl⟩ := f.surjective w
+  simp [f.dist_eq, f.map_adj_iff]
+
 /-- Relabelling the vertices by a bijection preserves the numbers of children. -/
 @[simp]
 theorem childCount_map {V W : Type*} (G : SimpleGraph V) (e : V ≃ W) (r v : V) :
-    (G.map e).childCount (e r) (e v) = G.childCount r v := by
-  have hdist (u : V) : (G.map e).dist (e r) (e u) = G.dist r u := (Iso.map e G).dist_eq r u
-  have hadj (u : V) : (G.map e).Adj (e v) (e u) ↔ G.Adj v u := (Iso.map e G).map_adj_iff
-  rw [childCount_def, childCount_def, ← Set.ncard_image_of_injective _ e.injective]
-  congr 1
-  ext w
-  obtain ⟨u, rfl⟩ := e.surjective w
-  simp [hdist, hadj]
+    (G.map e).childCount (e r) (e v) = G.childCount r v :=
+  (Iso.map e G).childCount_eq r v
 
-/-- In a rooted tree, a vertex of finite degree other than the root has one neighbour, its parent,
-besides its children. When the degree is infinite, both numbers of vertices are `0` by convention
-and the equality fails. -/
-theorem IsTree.childCount_add_one {V : Type*} {G : SimpleGraph V} (hG : G.IsTree) {r v : V}
-    [Finite (G.neighborSet v)] (hv : v ≠ r) :
+/-- In a forest, a vertex `v ≠ r` of finite degree that is reachable from the root `r` has one
+neighbour, its parent, besides its children. When the degree is infinite, both numbers of vertices
+are `0` by convention and the equality fails. -/
+theorem IsAcyclic.childCount_add_one {V : Type*} {G : SimpleGraph V} (hG : G.IsAcyclic) {r v : V}
+    [Finite (G.neighborSet v)] (hrv : G.Reachable r v) (hv : v ≠ r) :
     G.childCount r v + 1 = (G.neighborSet v).ncard := by
-  obtain ⟨y, hy, huniq⟩ := hG.isAcyclic.existsUnique_adj_dist_lt (hG.connected r v) hv
+  obtain ⟨y, hy, huniq⟩ := hG.existsUnique_adj_dist_lt hrv hv
   have hnbr : G.neighborSet v = insert y {u | G.Adj v u ∧ G.dist r v < G.dist r u} := by
     ext u
     rw [mem_neighborSet, Set.mem_insert_iff, Set.mem_ofPred_eq]
     refine ⟨fun h ↦ ?_, ?_⟩
-    · rcases (hG.dist_ne_of_adj r h).lt_or_gt with hlt | hlt
+    · rcases (hG.dist_ne_of_adj h hrv).lt_or_gt with hlt | hlt
       exacts [.inr ⟨h, hlt⟩, .inl (huniq u ⟨h, hlt⟩)]
     · rintro (rfl | h)
       exacts [hy.1, h.1]

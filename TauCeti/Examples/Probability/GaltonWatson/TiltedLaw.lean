@@ -54,11 +54,10 @@ theorem offspringMean_tiltedLaw_inv_factorial_eq_one_iff {t : ℝ≥0∞} :
   exact eq_of_offspringMean_tiltedLaw_eq zero_ne_one (by simp) (by simp) (h.trans h1.symm)
     (by simp [h])
 
-/-- All Poisson offspring laws of positive mean have the same size-conditioned trees. -/
-theorem sizeConditionedLaw_poissonMeasure {r : ℝ≥0} (hr : r ≠ 0) (n : ℕ) :
+-- All Poisson offspring laws of positive mean have the same size-conditioned trees.
+example {r : ℝ≥0} (hr : r ≠ 0) (n : ℕ) :
     (poissonMeasure r).sizeConditionedLaw n = (poissonMeasure 1).sizeConditionedLaw n := by
-  rw [Probability.sizeConditionedLaw_poissonMeasure hr,
-    Probability.sizeConditionedLaw_poissonMeasure one_ne_zero]
+  rw [sizeConditionedLaw_poissonMeasure hr, sizeConditionedLaw_poissonMeasure one_ne_zero]
 
 -- For mean `0` the law conditioned on the size `3` is zero.
 example : (poissonMeasure 0).sizeConditionedLaw 3 = 0 :=
