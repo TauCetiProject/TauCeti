@@ -11,6 +11,7 @@ public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Centralizer.Bas
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.FiniteType
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Induced
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Regular
 
 /-!
 # Central diagonalizable subgroups and the derived subgroup
@@ -41,6 +42,10 @@ centralizer ideal `BialgHom.centralizerHopfIdeal π`.
 * `BialgHom.exists_groupLike_map_eq_single_pow_of_weightSpace_ne_bot`: a positive power of each
   occurring weight of a central diagonalizable subgroup extends to a character of the ambient
   group.
+* `BialgHom.exists_groupLike_map_eq_single_pow`: if the central diagonalizable subgroup is closed,
+  every character of it has a positive power extending to the ambient group.
+* `BialgHom.exists_weightSpace_eq_top`: a central diagonalizable subgroup acts on a simple
+  representation through one character.
 * `BialgHom.moduleFinite_quotient_sup_derivedDefiningIdeal`: **a central diagonalizable subgroup
   of an affine group of finite type over a field meets the derived subgroup in a finite
   subgroup.**
@@ -218,6 +223,31 @@ theorem exists_groupLike_map_eq_single_pow_of_weightSpace_ne_bot
       Comodule.isGroupLikeElem_det_coefficientMatrix b⟩, ?_⟩
   simpa using map_det_coefficientMatrix_of_forall_mem_weightSpace π
     (fun n ↦ by simpa using hNQ n.property) b
+
+/-- **Every character of a closed central diagonalizable subgroup has a power extending to the
+ambient group.** If `D(X)` is a closed central subgroup of `G`, then for every character `x` of
+`D(X)` some positive power `x ^ n` is the restriction to `D(X)` of a character of `G`. -/
+theorem exists_groupLike_map_eq_single_pow (π : H →ₐc[k] MonoidAlgebra k X)
+    (hsurj : Function.Surjective π) (hπ : centralizerHopfIdeal π = ⊥) (x : X) :
+    ∃ n, 0 < n ∧ ∃ g : GroupLike k H, π g = MonoidAlgebra.single (x ^ n) 1 :=
+  exists_groupLike_map_eq_single_pow_of_weightSpace_ne_bot π hπ
+    (weightSpace_regular_ne_bot π.toCoalgHom hsurj x)
+
+/-- **A central diagonalizable subgroup acts on a simple representation through one character.** If
+`D(X)` is central in `G`, a simple representation of `G` is equal to one of its weight spaces for
+`D(X)`. -/
+theorem exists_weightSpace_eq_top (π : H →ₐc[k] MonoidAlgebra k X)
+    (hπ : centralizerHopfIdeal π = ⊥) (V : Type*) [AddCommGroup V] [Module k V] [Comodule k H V]
+    [IsSimpleOrder (Subcomodule k H V)] : ∃ x, weightSpace V π.toCoalgHom x = ⊤ := by
+  have := Comodule.nontrivial_of_isSimpleOrder k H V
+  obtain ⟨x, hx⟩ := exists_weightSpace_ne_bot V π.toCoalgHom
+  refine ⟨x, ?_⟩
+  have hcomm := map_comul_eq_comm_map_comul_of_centralizerHopfIdeal_eq_bot π hπ
+  rw [← weightSubcomodule_toSubmodule (hπ := hcomm)] at hx ⊢
+  rcases eq_bot_or_eq_top (weightSubcomodule V π.toCoalgHom hcomm x) with h | h
+  · rw [h, Subcomodule.bot_toSubmodule] at hx
+    exact absurd rfl hx
+  · rw [h, Subcomodule.top_toSubmodule]
 
 /-- **A central diagonalizable subgroup meets the derived subgroup in a finite subgroup**, given
 a finite-dimensional representation whose matrix coefficients generate the coordinate algebra.
