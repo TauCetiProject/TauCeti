@@ -325,6 +325,7 @@ noncomputable def alphaInductionPlusCoreMonoidal : (alphaInductionPlus R B M).Co
     exact (Category.assoc _ _ _).trans (braidingLineator_tensor X Y c m)⟩
   μIso_hom_natural_left {X Y} f X' := by
     ext m
+    simp only [ModuleFunctor.comp_val, ModuleFunctor.whiskerRight_val]
     exact congrArg (fun t => t.unmop.app m)
       (Functor.LaxMonoidal.μ_natural_left (curriedActionMop B M) f X')
   μIso_hom_natural_right {X Y} X' f := by
@@ -340,7 +341,8 @@ noncomputable def alphaInductionPlusCoreMonoidal : (alphaInductionPlus R B M).Co
       (Functor.LaxMonoidal.associativity (curriedActionMop B M) X Y Z)
   left_unitality X := by
     ext m
-    simp only [ModuleFunctor.comp_val, ModuleFunctor.leftUnitor_hom_val]
+    simp only [ModuleFunctor.comp_val, ModuleFunctor.leftUnitor_hom_val,
+      ModuleFunctor.whiskerRight_val]
     exact congrArg (fun t => t.unmop.app m)
       (Functor.LaxMonoidal.left_unitality (curriedActionMop B M) X)
   right_unitality X := by
