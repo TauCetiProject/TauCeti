@@ -126,20 +126,18 @@ theorem parabolicDefiningHopfIdeal_parabolicCocharacter (l : H →ₐc[R] Lauren
   rw [Bialgebra.Quotient.mkBialgHom_apply]
   exact Ideal.Quotient.eq_zero_iff_mem.mpr hh
 
-/-- A function on `P(λ)` which vanishes on the dynamic Levi `Z(λ)` of `G` vanishes on the dynamic
-Levi of `λ` regarded as a cocharacter of `P(λ)`. -/
-theorem mem_leviDefiningHopfIdeal_parabolicCocharacter (l : H →ₐc[R] LaurentPolynomial R)
-    {x : H ⧸ (parabolicDefiningHopfIdeal l).toIdeal}
-    (hx : (CommHopfAlgCat.quotientMapOfLe (.of R H)
-      (parabolicDefiningHopfIdeal_le_leviDefiningHopfIdeal l)).hom x = 0) :
-    x ∈ leviDefiningHopfIdeal l.parabolicCocharacter := by
-  have hs : Function.Surjective
-      (Bialgebra.Quotient.mkBialgHom (R := R) (parabolicDefiningHopfIdeal l).toIdeal) :=
-    Bialgebra.Quotient.mkBialgHom_surjective _
-  obtain ⟨h, rfl⟩ := hs x
-  rw [leviDefiningHopfIdeal_eq_map_of_surjective _ hs, parabolicCocharacter_comp_mkBialgHom,
-    HopfIdeal.mem_map_iff_of_surjective hs]
-  exact ⟨h, Ideal.Quotient.eq_zero_iff_mem.mp
-    ((CommHopfAlgCat.quotientMapOfLe_mk (.of R H) _ h).symm.trans hx), rfl⟩
+/-- A function on `P(λ)` lies in the defining ideal of the dynamic Levi of the restricted
+cocharacter exactly when it vanishes on the ambient dynamic Levi `Z(λ)`. -/
+theorem mem_leviDefiningHopfIdeal_parabolicCocharacter_iff (l : H →ₐc[R] LaurentPolynomial R)
+    {x : H ⧸ (parabolicDefiningHopfIdeal l).toIdeal} :
+    x ∈ leviDefiningHopfIdeal l.parabolicCocharacter ↔
+      (CommHopfAlgCat.quotientMapOfLe (.of R H)
+        (parabolicDefiningHopfIdeal_le_leviDefiningHopfIdeal l)).hom x = 0 := by
+  rw [leviDefiningHopfIdeal_eq_map_of_surjective _ (Bialgebra.Quotient.mkBialgHom_surjective _),
+    parabolicCocharacter_comp_mkBialgHom,
+    ← CommHopfAlgCat.kerOfSurjective_quotientMapOfLe (.of R H)
+      (parabolicDefiningHopfIdeal_le_leviDefiningHopfIdeal l), HopfIdeal.mem_kerOfSurjective,
+    CommHopfAlgCat.quotientMapOfLe, CommHopfAlgCat.hom_liftQuotient]
+  simp only [CommHopfAlgCat.hom_mkQuotient]
 
 end BialgHom

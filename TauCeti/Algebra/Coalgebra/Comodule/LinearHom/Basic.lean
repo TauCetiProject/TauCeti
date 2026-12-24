@@ -80,6 +80,25 @@ theorem linearHom_coact (f : M →ₗ[R] N) :
         (coact (R := R) (C := H) ((dualTensorHomEquiv R M N).symm f)) := by
   simp only [transport_coact_apply, toLinearMap_dualTensorHomEquiv]
 
+/-- The canonical comodule morphism from the tensor product of the dual and the target
+onto the linear Hom comodule. -/
+def Hom.dualTensorToLinearHom : Hom R H (Module.Dual R M ⊗[R] N) (M →ₗ[R] N) :=
+  transportToHom (C := H) (dualTensorHomEquiv R M N)
+
+/-- The canonical morphism to the Hom comodule has underlying map `dualTensorHom`. -/
+@[simp]
+theorem Hom.dualTensorToLinearHom_toLinearMap :
+    (Hom.dualTensorToLinearHom (R := R) (H := H) (M := M) (N := N)).toLinearMap =
+      dualTensorHom R M N :=
+  (transportToHom_toLinearMap _).trans (toLinearMap_dualTensorHomEquiv ..)
+
+/-- Every linear map from a finite projective comodule comes from a dual tensor. -/
+theorem Hom.dualTensorToLinearHom_surjective :
+    Function.Surjective (Hom.dualTensorToLinearHom (R := R) (H := H) (M := M) (N := N)) := by
+  intro f
+  obtain ⟨t, ht⟩ := (dualTensorHomEquiv R M N).surjective f
+  exact ⟨t, (transportToHom_apply _ _).trans ht⟩
+
 variable {A : Type y} [CommSemiring A] [Algebra R A]
 
 /-- Under scalar extension of linear Hom, an algebra-valued point acts by conjugating

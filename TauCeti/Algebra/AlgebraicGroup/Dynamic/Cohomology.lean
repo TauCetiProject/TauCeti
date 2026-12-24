@@ -121,7 +121,7 @@ theorem isZero_cohomology_parabolic_of_weightFiltration_eq_bot
     l.parabolicDefiningHopfIdeal_parabolicCocharacter
     (CommHopfAlgCat.quotientMapOfLe (.of k H)
       (parabolicDefiningHopfIdeal_le_leviDefiningHopfIdeal l)).hom
-    (fun _ ↦ l.mem_leviDefiningHopfIdeal_parabolicCocharacter) hL M n hM
+    (fun _ ↦ l.mem_leviDefiningHopfIdeal_parabolicCocharacter_iff.mpr) hL M n hM
 
 /-- If `Z(λ)` is linearly reductive and `λ` has no positive weight on `M`, then `Hⁿ(P(λ), M) = 0`
 for every `n > 0`. -/

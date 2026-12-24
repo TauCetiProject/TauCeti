@@ -7,8 +7,6 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight
 public import TauCeti.Algebra.Coalgebra.Comodule.LinearHom.Basic
--- Read the defining transport of the Hom comodule when applying its transport morphism.
-import all TauCeti.Algebra.Coalgebra.Comodule.LinearHom.Basic
 import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight.Dual
 import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight.Exact
 import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight.TensorProduct
@@ -39,10 +37,10 @@ open scoped TensorProduct
 
 namespace BialgHom
 
-variable {R H : Type*} [CommRing R] [Ring H] [HopfAlgebra R H]
+variable {R H : Type*} [CommSemiring R] [Semiring H] [HopfAlgebra R H]
   (l : H →ₐc[R] LaurentPolynomial R)
-variable (W V : Type*) [AddCommGroup W] [Module R W] [Comodule R H W] [Module.Finite R W]
-  [Module.Projective R W] [AddCommGroup V] [Module R V] [Comodule R H V]
+variable (W V : Type*) [AddCommMonoid W] [Module R W] [Comodule R H W] [Module.Finite R W]
+  [Module.Projective R W] [AddCommMonoid V] [Module R V] [Comodule R H V]
 
 attribute [local instance] Comodule.dual Comodule.tensor Comodule.linearHom
 
@@ -50,12 +48,8 @@ attribute [local instance] Comodule.dual Comodule.tensor Comodule.linearHom
 weight of `Hom_R(W, V)` is less than `d`. -/
 theorem weightFiltration_linearHom_eq_bot {c d : ℤ} (hW : l.weightFiltration W c = ⊤)
     (hV : l.weightFiltration V (c + d) = ⊥) : l.weightFiltration (W →ₗ[R] V) d = ⊥ := by
-  let f : Hom R H (Module.Dual R W ⊗[R] V) (W →ₗ[R] V) :=
-    transportToHom (C := H) (dualTensorHomEquiv R W V)
-  have hf : Function.Surjective f := by
-    intro g
-    obtain ⟨x, hx⟩ := (dualTensorHomEquiv R W V).surjective g
-    exact ⟨x, (transportToHom_apply _ _).trans hx⟩
+  let f := Hom.dualTensorToLinearHom (R := R) (H := H) (M := W) (N := V)
+  have hf : Function.Surjective f := Hom.dualTensorToLinearHom_surjective
   rw [l.weightFiltration_eq_map_of_surjective f hf, weightFiltration_tensor_eq_iSup,
     ← le_bot_iff, ← Submodule.map_bot f.toLinearMap]
   refine Submodule.map_mono (iSup_le fun i ↦ Submodule.map₂_le.mpr fun φ hφ v hv ↦ ?_)
