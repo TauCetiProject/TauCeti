@@ -22,6 +22,8 @@ that it is continuous and measurable.
 
 ## Main results
 
+* `Finset.appendIncrement_apply_of_mem`, `Finset.appendIncrement_apply_of_notMem`: the values of the
+  extended vector at an index in `I`, and at an index outside `I`.
 * `Finset.appendIncrement_sub`: for a function `z` with `z ⊥ = 0`, appending the increment
   `z a - z (I.sup id)` to the values of `z` on `I` gives the values of `z` on `insert a I`.
 * `Finset.continuous_appendIncrement`, `Finset.measurable_appendIncrement`: regularity of the map.
@@ -41,6 +43,19 @@ def appendIncrement [Zero E] [Add E] (I : Finset T) (a : T) (z : (I → E) × E)
   if hi : i.val ∈ I then z.1 ⟨i, hi⟩ else
     (if hu : I.sup id ∈ I then z.1 ⟨I.sup id, hu⟩ else 0) + z.2
 
+/-- Appending an increment keeps the values on `I`. -/
+@[simp]
+theorem appendIncrement_apply_of_mem [Zero E] [Add E] (I : Finset T) (a : T) (z : (I → E) × E)
+    {i : ↥(insert a I)} (hi : i.val ∈ I) : I.appendIncrement a z i = z.1 ⟨i, hi⟩ :=
+  dite_eq_left hi
+
+/-- At an index outside `I`, which is then the new time `a`, appending the increment `z.2` gives the
+value of `z.1` at the last time `I.sup id` of `I`, or `0` if `I.sup id ∉ I`, plus `z.2`. -/
+theorem appendIncrement_apply_of_notMem [Zero E] [Add E] (I : Finset T) (a : T) (z : (I → E) × E)
+    {i : ↥(insert a I)} (hi : i.val ∉ I) :
+    I.appendIncrement a z i = (if hu : I.sup id ∈ I then z.1 ⟨I.sup id, hu⟩ else 0) + z.2 :=
+  dite_eq_right hi
+
 /-- Appending to the values on `I` of a function `z` with `z ⊥ = 0` its increment from the last time
 of `I` (or from `⊥` if `I` is empty) to `a` gives the values of `z` on `insert a I`. -/
 theorem appendIncrement_sub [AddCommGroup E] (I : Finset T) (a : T) {z : T → E} (hz : z ⊥ = 0) :
@@ -53,8 +68,9 @@ theorem appendIncrement_sub [AddCommGroup E] (I : Finset T) (a : T) {z : T → E
       exact ite_eq_left (hui ▸ hi)
   funext i
   by_cases hi : i.val ∈ I
-  · simp [appendIncrement, hi]
-  · simp [appendIncrement, hzu, (mem_insert.mp i.property).resolve_right hi]
+  · simp [hi]
+  · rw [appendIncrement_apply_of_notMem I a _ hi]
+    simp [hzu, (mem_insert.mp i.property).resolve_right hi]
 
 /-- Appending an increment is continuous in the vector and the increment. -/
 @[fun_prop]
