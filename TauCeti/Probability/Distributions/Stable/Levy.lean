@@ -19,8 +19,9 @@ required by Nolan's `S₀` convention: `m - s` is the location in his `S₁` con
 (`stableS1Location_one_half_one`), and the centering constants in the stability relation are
 `(n - n²) (m - s)` (`stableCentering_one_half_one`). The two densities agree at every point, since
 both are continuous (`stablePDFReal_one_half_one`). Full left skewness gives the reflection of a
-Lévy law with location `-m - s`. The identities connect the stable characteristic-function
-construction with the inverse-gamma construction of the Lévy law.
+Lévy law with location `-m - s` (`stableMeasure_one_half_neg_one`), with the corresponding `S₁`
+location, centering constants and densities. The identities connect the stable
+characteristic-function construction with the inverse-gamma construction of the Lévy law.
 
 ## References
 
@@ -77,6 +78,21 @@ theorem stableCentering_one_half_one (s : ℝ≥0) (m : ℝ) (n : ℕ) :
     stableCentering 2⁻¹ 1 s m n = (n - (n : ℝ) ^ 2) * (m - s) := by
   rw [stableCentering_of_ne_one (by norm_num), stableS1Location_one_half_one, inv_inv, rpow_two]
 
+/-- The `S₁` location of the fully left-skewed stable law of shape one half is `m + s`, the
+reflection of the location `-m - s` of the Lévy law. -/
+@[simp]
+theorem stableS1Location_one_half_neg_one (s : ℝ≥0) (m : ℝ) :
+    stableS1Location 2⁻¹ (-1) s m = m + s := by
+  rw [stableS1Location_of_ne_one (by norm_num), tan_pi_mul_two_inv_div_two]
+  ring
+
+/-- The centering constants of the fully left-skewed stable law of shape one half. They vanish for
+`m = -s`, that is, for the reflected Lévy laws with location `0`. -/
+@[simp]
+theorem stableCentering_one_half_neg_one (s : ℝ≥0) (m : ℝ) (n : ℕ) :
+    stableCentering 2⁻¹ (-1) s m n = (n - (n : ℝ) ^ 2) * (m + s) := by
+  rw [stableCentering_of_ne_one (by norm_num), stableS1Location_one_half_neg_one, inv_inv, rpow_two]
+
 /-- A fully right-skewed stable law of shape one half is a Lévy law. Its location is
 `m - s`, rather than `m`, in Nolan's `S₀` convention. -/
 @[simp]
@@ -105,6 +121,27 @@ theorem stablePDFReal_one_half_one (s : ℝ≥0) (m x : ℝ) :
   rw [← stableMeasure_eq_withDensity_ofReal _ _ hs, stableMeasure_one_half_one hs,
     levyMeasure_eq_withDensity]
   exact congrArg _ (funext fun y ↦ levyPDF_eq_ofReal _ _ y)
+
+/-- The `ℝ≥0∞`-valued density of the fully right-skewed stable law of shape one half is the Lévy
+density. At scale zero both densities vanish. -/
+@[simp]
+theorem stablePDF_one_half_one (s : ℝ≥0) (m x : ℝ) :
+    stablePDF 2⁻¹ 1 s m x = levyPDF (m - s) s x := by
+  rw [stablePDF_eq_ofReal, stablePDFReal_one_half_one, levyPDF_eq_ofReal]
+
+/-- The density of the fully left-skewed stable law of shape one half is a reflected Lévy density.
+At scale zero both densities vanish. -/
+@[simp]
+theorem stablePDFReal_one_half_neg_one (s : ℝ≥0) (m x : ℝ) :
+    stablePDFReal 2⁻¹ (-1) s m x = levyPDFReal (-m - s) s (-x) := by
+  rw [stablePDFReal_neg_skew, stablePDFReal_one_half_one]
+
+/-- The `ℝ≥0∞`-valued density of the fully left-skewed stable law of shape one half is a reflected
+Lévy density. At scale zero both densities vanish. -/
+@[simp]
+theorem stablePDF_one_half_neg_one (s : ℝ≥0) (m x : ℝ) :
+    stablePDF 2⁻¹ (-1) s m x = levyPDF (-m - s) s (-x) := by
+  rw [stablePDF_eq_ofReal, stablePDFReal_one_half_neg_one, levyPDF_eq_ofReal]
 
 /-- A fully left-skewed stable law of shape one half is the reflection of a Lévy law. -/
 @[simp]

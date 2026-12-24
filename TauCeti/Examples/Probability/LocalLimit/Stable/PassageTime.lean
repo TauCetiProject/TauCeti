@@ -94,6 +94,6 @@ example (h : IsSimpleRandomWalk P ξ) (C : ℝ) :
 
 /-- The walk starts at the level `0`, so the passage time to `0` is `0`. -/
 example (ω : Ω) : hittingAfter (partialSum ξ · ω) {((0 : ℕ) : ℤ)} 0 = (0 : ℕ) :=
-  hittingAfter_eq_start (by simp)
+  (hittingAfter_eq_start (by simp)).trans (Nat.cast_withTop 0).symm
 
 end TauCeti.Examples.LocalLimitStablePassageTime

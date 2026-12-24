@@ -142,49 +142,78 @@ theorem measureReal_hittingAfter_natCast_eq_add_two_mul (h : IsSimpleRandomWalk 
     ← measureReal_def, ← measureReal_def, hbin, Nat.cast_add, Nat.cast_mul, Nat.cast_two] at key
   rw [div_mul_eq_mul_div, eq_div_iff (by positivity), mul_comm, key]
 
-/-- **First-step decomposition**: `P(T₁ = m + 1) = (1_{m = 0} + P(T₂ = m)) / 2`. The walk first
-reaches `1` at time `m + 1` by a first step up, when `m = 0`, or by a first step down followed by a
-first passage two levels up in time `m`. -/
-theorem measure_hittingAfter_one_eq_add_one (h : IsSimpleRandomWalk P ξ) (m : ℕ) :
-    P {ω | hittingAfter (partialSum ξ · ω) {(1 : ℤ)} 0 = (m + 1 : ℕ)} =
-      2⁻¹ * ((if m = 0 then 1 else 0) +
-        P {ω | hittingAfter (partialSum ξ · ω) {(2 : ℤ)} 0 = m}) := by
+/-- The passage time to `0` is `0`. -/
+private theorem measure_hittingAfter_zero_eq (h : IsSimpleRandomWalk P ξ) (m : ℕ) :
+    P {ω | hittingAfter (partialSum ξ · ω) {((0 : ℕ) : ℤ)} 0 = m} = if m = 0 then 1 else 0 := by
+  have := (h.hasLaw 0).isProbabilityMeasure
+  have hzero (ω : Ω) : hittingAfter (partialSum ξ · ω) {((0 : ℕ) : ℤ)} 0 = (0 : ℕ) :=
+    (hittingAfter_eq_start (by simp)).trans (Nat.cast_withTop 0).symm
+  simp only [hzero, Nat.cast_inj, eq_comm (a := 0)]
+  split_ifs with hm <;> simp [hm]
+
+/-- The formula for the law of `Tₙ` at `n + 2 (i + 1)` also holds for `n = 0`, where both sides
+vanish. -/
+private theorem measureReal_hittingAfter_natCast_eq_add_two_mul_add_one
+    (h : IsSimpleRandomWalk P ξ) (n i : ℕ) :
+    P.real {ω | hittingAfter (partialSum ξ · ω) {(n : ℤ)} 0 = (n + 2 * (i + 1) : ℕ)} =
+      n / (n + 2 * (i + 1 : ℕ)) *
+        ((n + 2 * (i + 1)).choose (i + 1) / 2 ^ (n + 2 * (i + 1))) := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · rw [measureReal_def, h.measure_hittingAfter_zero_eq, ite_eq_right (by omega)]
+    simp
+  · exact h.measureReal_hittingAfter_natCast_eq_add_two_mul hn (i + 1)
+
+/-- **First-step decomposition**: `P(Tₙ₊₁ = m + 1) = (P(Tₙ = m) + P(Tₙ₊₂ = m)) / 2` for all
+`n, m ∈ ℕ`. The level `n + 1` is `n` levels away after a first step up, and `n + 2` levels away
+after a first step down. For `n = 0` the first term is the indicator of `m = 0`, since `T₀ = 0`. -/
+theorem measure_hittingAfter_add_one_eq_add_one (h : IsSimpleRandomWalk P ξ) (n m : ℕ) :
+    P {ω | hittingAfter (partialSum ξ · ω) {((n + 1 : ℕ) : ℤ)} 0 = (m + 1 : ℕ)} =
+      2⁻¹ * (P {ω | hittingAfter (partialSum ξ · ω) {(n : ℤ)} 0 = m} +
+        P {ω | hittingAfter (partialSum ξ · ω) {((n + 2 : ℕ) : ℤ)} 0 = m}) := by
   have := (h.hasLaw 0).isProbabilityMeasure
   -- Both sides are finite, and they are compared through the binomial formula.
-  rw [← ENNReal.toReal_eq_toReal_iff' (measure_ne_top _ _) (by finiteness)]
-  rw [ENNReal.toReal_mul, ENNReal.toReal_add (by finiteness) (measure_ne_top _ _),
-    ← measureReal_def, ← measureReal_def]
-  obtain ⟨j, rfl⟩ | hodd := em (∃ j, m = 2 * j)
-  · rw [add_comm (2 * j) 1]
-    have h₁ := h.measureReal_hittingAfter_natCast_eq_add_two_mul one_ne_zero j
-    rw [Nat.cast_one] at h₁
+  rw [← ENNReal.toReal_eq_toReal_iff' (measure_ne_top _ _) (by finiteness), ENNReal.toReal_mul,
+    ENNReal.toReal_add (measure_ne_top _ _) (measure_ne_top _ _), ENNReal.toReal_inv,
+    ENNReal.toReal_ofNat]
+  obtain ⟨j, rfl⟩ | hodd := em (∃ j, m = n + 2 * j)
+  · have h₁ := h.measureReal_hittingAfter_natCast_eq_add_two_mul n.succ_ne_zero j
+    rw [measureReal_def, Nat.succ_eq_add_one, show n + 1 + 2 * j = n + 2 * j + 1 by ring] at h₁
     rw [h₁]
     cases j with
     | zero =>
-      have h₂ := h.measure_hittingAfter_natCast_eq_eq_zero (n := 2) (m := 0) (by omega)
-      rw [Nat.cast_two] at h₂
-      simp only [measureReal_def, mul_zero, h₂]
-      norm_num
+      rw [h.measure_hittingAfter_natCast_eq_eq_zero (n := n + 2) (m := n + 2 * 0) (by omega)]
+      rcases eq_or_ne n 0 with rfl | hn
+      · rw [h.measure_hittingAfter_zero_eq]
+        norm_num
+      · have h₀ := h.measureReal_hittingAfter_natCast_eq_add_two_mul hn 0
+        rw [measureReal_def] at h₀
+        rw [h₀]
+        push_cast
+        simp only [mul_zero, add_zero, Nat.choose_zero_right, ENNReal.toReal_zero, pow_succ]
+        field_simp
     | succ i =>
-      have h₂ := h.measureReal_hittingAfter_natCast_eq_add_two_mul two_ne_zero i
-      rw [Nat.cast_two, show 2 + 2 * i = 2 * (i + 1) by ring] at h₂
-      rw [h₂, ite_eq_right (by omega)]
-      have hchoose : ((2 * (i + 1) + 1 : ℕ) : ℝ) * ((2 * (i + 1)).choose i : ℝ) =
-          ((2 * (i + 1) + 1).choose (i + 1) : ℝ) * (i + 1 : ℕ) := by
-        exact_mod_cast Nat.add_one_mul_choose_eq (2 * (i + 1)) i
-      rw [add_comm 1 (2 * (i + 1)), pow_succ]
-      push_cast at hchoose ⊢
+      have h₀ := h.measureReal_hittingAfter_natCast_eq_add_two_mul_add_one n i
+      have h₂ := h.measureReal_hittingAfter_natCast_eq_add_two_mul (n + 1).succ_ne_zero i
+      rw [measureReal_def] at h₀
+      rw [measureReal_def, Nat.succ_eq_add_one, show n + 1 + 1 + 2 * i = n + 2 * (i + 1) by ring,
+        show n + 1 + 1 = n + 2 by ring] at h₂
+      rw [h₀, h₂]
+      -- `A` and `B` are consecutive binomial coefficients, with `(i + 1) B = (n + i + 2) A`.
+      have hAB : ((n + 2 * (i + 1)).choose (i + 1) : ℝ) * (i + 1) =
+          (n + 2 * (i + 1)).choose i * (n + i + 2) := by
+        have := Nat.choose_succ_right_eq (n + 2 * (i + 1)) i
+        rw [show n + 2 * (i + 1) - i = n + i + 2 by omega] at this
+        exact_mod_cast this
+      rw [Nat.choose_succ_succ', pow_succ]
+      push_cast
+      generalize ((n + 2 * (i + 1)).choose (i + 1) : ℝ) = B at *
+      generalize ((n + 2 * (i + 1)).choose i : ℝ) = A at *
       field_simp
-      simp only [ENNReal.toReal_inv, ENNReal.toReal_ofNat, ENNReal.toReal_zero]
-      linarith
-  · have h₁ := h.measure_hittingAfter_natCast_eq_eq_zero (n := 1) (m := m + 1)
-      fun j hj ↦ hodd ⟨j, by omega⟩
-    have h₂ := h.measure_hittingAfter_natCast_eq_eq_zero (n := 2) (m := m)
-      fun j hj ↦ hodd ⟨j + 1, by omega⟩
-    have hm : m ≠ 0 := fun hm ↦ hodd ⟨0, hm⟩
-    rw [Nat.cast_one] at h₁
-    rw [Nat.cast_two] at h₂
-    simp only [measureReal_def, h₁, h₂, hm, ite_false, ENNReal.toReal_zero, add_zero, mul_zero]
+      linear_combination (2 * n + 4 * i + 4 : ℝ) * hAB
+  · rw [h.measure_hittingAfter_natCast_eq_eq_zero fun j hj ↦ hodd ⟨j, by omega⟩,
+      h.measure_hittingAfter_natCast_eq_eq_zero fun j hj ↦ hodd ⟨j, hj⟩,
+      h.measure_hittingAfter_natCast_eq_eq_zero fun j hj ↦ hodd ⟨j + 1, by omega⟩]
+    simp
 
 /-- The first-step decomposition as an identity between laws. -/
 private theorem eq_smul_dirac_add_map (h : IsSimpleRandomWalk P ξ) {ν : Measure ℕ}
@@ -203,7 +232,10 @@ private theorem eq_smul_dirac_add_map (h : IsSimpleRandomWalk P ξ) {ν : Measur
     simp only [h₁, hpre, measure_empty, add_zero]
     simp
   | succ m =>
-    rw [h.measure_hittingAfter_one_eq_add_one, ← hν₂]
+    have hstep := h.measure_hittingAfter_add_one_eq_add_one 0 m
+    rw [h.measure_hittingAfter_zero_eq, zero_add, zero_add, Nat.cast_one, Nat.cast_two,
+      ← hν₂] at hstep
+    rw [hstep]
     have hpre : (· + 1) ⁻¹' {m + 1} = {m} := by ext; simp
     simp [hpre, Set.indicator]
 
@@ -303,7 +335,7 @@ theorem ae_hittingAfter_singleton_ne_top (h : IsSimpleRandomWalk P ξ) (x : ℤ)
     obtain ⟨ν, _, hν⟩ := hζ.exists_law_one
     refine ae_of_ae_map (hζ.aemeasurable_hittingAfter _ 0) (p := fun x ↦ x ≠ ⊤) ?_
     rw [hζ.map_hittingAfter_eq hν, ae_map_iff (by fun_prop) .of_discrete]
-    exact ae_of_all _ fun m ↦ WithTop.coe_ne_top
+    exact ae_of_all _ fun m ↦ WithTop.natCast_ne_top m
   obtain ⟨n, rfl | rfl⟩ := x.eq_nat_or_neg
   · exact hnat h n
   -- The walk visits `-n` when the reflected walk visits `n`.
@@ -323,7 +355,7 @@ private theorem map_untopD_eq (h : IsSimpleRandomWalk P ξ) {ν : Measure ℕ}
   rw [← hcomp, h.map_hittingAfter_eq hν,
     Measure.map_map (WithTop.measurable_untopD 0) (by fun_prop)]
   have hid : (fun x : WithTop ℕ ↦ x.untopD 0) ∘ ((↑) : ℕ → WithTop ℕ) = id :=
-    funext fun m ↦ WithTop.untopD_coe 0 m
+    funext fun m ↦ by rw [Function.comp_apply, Nat.cast_withTop, WithTop.untopD_coe, id]
   rw [hid, Measure.map_id]
 
 /-- The law of the passage time to `n` is the `n`-fold convolution power of the law of the passage

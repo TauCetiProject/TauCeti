@@ -40,8 +40,8 @@ the `m` of the other parity.
 
 ## Main results
 
-* `TauCeti.Probability.IsSimpleRandomWalk.isLittleO_charFun_hittingAfter_sub`: the first-order
-  behaviour of the characteristic function of `T₁` at the origin.
+* `TauCeti.Probability.IsSimpleRandomWalk.isBigO_charFun_hittingAfter_sub`: the characteristic
+  functions of `T₁` and of the Lévy law differ by `O(t)` at the origin.
 * `TauCeti.Probability.IsSimpleRandomWalk.tendstoInDistribution_hittingAfter_div_sq`: `Tₙ / n²`
   converges in distribution to the Lévy law.
 * `TauCeti.Probability.IsSimpleRandomWalk.localLimit_hittingAfter`: the local limit theorem.
@@ -64,11 +64,11 @@ namespace TauCeti.Probability
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {ξ : ℕ → Ω → ℤ}
 
 /-- The characteristic functions of the passage time to `1` and of the Lévy law `levyMeasure 0 1`
-differ by `o(√|t|)` at the origin. -/
-theorem IsSimpleRandomWalk.isLittleO_charFun_hittingAfter_sub (h : IsSimpleRandomWalk P ξ) :
+differ by `O(t)` at the origin. -/
+theorem IsSimpleRandomWalk.isBigO_charFun_hittingAfter_sub (h : IsSimpleRandomWalk P ξ) :
     (fun t ↦ charFun (P.map fun ω ↦
         (((hittingAfter (partialSum ξ · ω) {(1 : ℤ)} 0).untopD 0 : ℕ) : ℝ)) t -
-      charFun (levyMeasure 0 1) t) =o[𝓝 0] fun t ↦ |t| ^ (2⁻¹ : ℝ) := by
+      charFun (levyMeasure 0 1) t) =O[𝓝 0] fun t ↦ t := by
   have hT := h.aemeasurable_untopD_hittingAfter {1} 0 0
   have hφ (t : ℝ) : charFun (P.map fun ω ↦
       (((hittingAfter (partialSum ξ · ω) {(1 : ℤ)} 0).untopD 0 : ℕ) : ℝ)) t =
@@ -83,15 +83,7 @@ theorem IsSimpleRandomWalk.isLittleO_charFun_hittingAfter_sub (h : IsSimpleRando
     have hcont : Continuous fun t : ℝ ↦ (t * Complex.I : ℂ) := by fun_prop
     simpa using hcont.tendsto 0
   have hO := Complex.isBigO_one_sub_sqrt_div_exp_sub_exp_neg_sqrt.comp_tendsto htend
-  have ho : (fun t : ℝ ↦ (t * Complex.I : ℂ)) =o[𝓝 0] fun t ↦ |t| ^ (2⁻¹ : ℝ) := by
-    have hsqrt : Tendsto (fun t : ℝ ↦ √|t|) (𝓝 0) (𝓝 0) := by
-      have hcont : Continuous fun t : ℝ ↦ √|t| := by fun_prop
-      simpa using hcont.tendsto 0
-    have hpow := (isLittleO_pow_pow (𝕜 := ℝ) one_lt_two).comp_tendsto hsqrt
-    refine (IsBigO.of_norm_le fun t ↦ ?_).trans_isLittleO (hpow.congr_right fun t ↦ ?_)
-    · simp
-    · rw [comp_apply, pow_one, Real.sqrt_eq_rpow, one_div]
-  refine (hO.trans_isLittleO ho).congr_left fun t ↦ ?_
+  refine (hO.trans (.of_bound 1 (.of_forall fun t ↦ by simp))).congr_left fun t ↦ ?_
   rw [comp_apply, hφ, charFun_levyMeasure one_pos]
   congr 2
   push_cast
@@ -109,8 +101,8 @@ private theorem exists_iIndepFun_identDistrib (h : IsSimpleRandomWalk P ξ) :
     (P.map fun ω ↦ (hittingAfter (partialSum ξ · ω) {(1 : ℤ)} 0).untopD 0)
   exact ⟨Ω', _, P', X, hX, fun i ↦ (hlaw i).identDistrib ⟨hT, rfl⟩⟩
 
-/-- `isLittleO_charFun_hittingAfter_sub` for a copy of the passage time to `1`, with the Lévy law
-written as a stable law. -/
+/-- The characteristic functions of a copy of the passage time to `1` and of the Lévy law, written
+as a stable law, differ by `o(√|t|)` at the origin. -/
 private theorem isLittleO_charFun_sub_of_identDistrib (h : IsSimpleRandomWalk P ξ) {Ω' : Type*}
     [MeasurableSpace Ω'] {P' : Measure Ω'} {X : Ω' → ℕ}
     (hX : IdentDistrib X (fun ω ↦ (hittingAfter (partialSum ξ · ω) {(1 : ℤ)} 0).untopD 0) P' P) :
@@ -118,7 +110,15 @@ private theorem isLittleO_charFun_sub_of_identDistrib (h : IsSimpleRandomWalk P 
       =o[𝓝 0] fun t ↦ |t| ^ (2⁻¹ : ℝ) := by
   have hmap := (hX.comp (u := (Nat.cast : ℕ → ℝ)) (by fun_prop)).map_eq
   rw [comp_def, comp_def] at hmap
-  simpa [hmap] using h.isLittleO_charFun_hittingAfter_sub
+  have ho : (fun t : ℝ ↦ t) =o[𝓝 0] fun t ↦ |t| ^ (2⁻¹ : ℝ) := by
+    have hsqrt : Tendsto (fun t : ℝ ↦ √|t|) (𝓝 0) (𝓝 0) := by
+      have hcont : Continuous fun t : ℝ ↦ √|t| := by fun_prop
+      simpa using hcont.tendsto 0
+    have hpow := (isLittleO_pow_pow (𝕜 := ℝ) one_lt_two).comp_tendsto hsqrt
+    refine (IsBigO.of_norm_le fun t ↦ ?_).trans_isLittleO (hpow.congr_right fun t ↦ ?_)
+    · simp
+    · rw [comp_apply, pow_one, Real.sqrt_eq_rpow, one_div]
+  simpa [hmap] using h.isBigO_charFun_hittingAfter_sub.trans_isLittleO ho
 
 /-- **The stable limit theorem for passage times.** Let `Tₙ` be the first time at which the simple
 random walk is at the level `n`. Then `Tₙ / n²` converges in distribution to the Lévy law
