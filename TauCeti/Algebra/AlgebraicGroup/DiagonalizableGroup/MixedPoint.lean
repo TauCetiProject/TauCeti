@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Representation.MixedPoint
-public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Basic
 
 import TauCeti.Algebra.Bialgebra.GroupLike.BaseChange
 import TauCeti.Algebra.Bialgebra.MonoidAlgebra.GroupLike
@@ -15,7 +14,7 @@ import TauCeti.Algebra.Coalgebra.Comodule.Weight.PointsAction
 import TauCeti.LinearAlgebra.TensorProduct.Submodule
 
 /-!
-# Mixed points of diagonalizable groups and split tori
+# Mixed points of diagonalizable groups
 
 Let `X` be a commutative group and `D(X)` the diagonalizable group over a field `k` with character
 group `X` and coordinate ring `k[X]`. The eigenvalues of a point `g` of `D(X)` on the
@@ -23,15 +22,10 @@ finite-dimensional representations of `D(X)` are the values `x(g)` of the charac
 is mixed relative to `q` (`TauCeti.HopfAlgebra.IsMixedPoint`) exactly when every `x(g)` is a Weil
 `q`-number of some integer weight.
 
-For the split torus with coordinates indexed by a finite set `σ`, and `q > 1`, it suffices that the
-coordinates of `g` are Weil `q`-numbers, because the Weil `q`-numbers of integer weight form a
-group.
-
 ## Main results
 
 * `TauCeti.DiagonalizableGroup.isMixedPoint_iff`: a point of `D(X)` is mixed exactly when the values
   of all characters at it are Weil `q`-numbers of integer weights.
-* `TauCeti.SplitTorus.isMixedPoint_iff`: for a split torus it suffices to test the coordinates.
 
 ## References
 
@@ -85,21 +79,5 @@ theorem DiagonalizableGroup.isMixedPoint_iff {X : Type v} [CommGroup X]
     obtain ⟨γ, rfl⟩ := (groupLikeBaseChangeEquiv hk).surjective ψ
     obtain ⟨x, rfl⟩ := (MonoidAlgebra.groupLikeEquiv k (H := X)).symm.surjective γ
     simpa [isWeilNumber_map_iff] using hg x
-
-/-- **Mixed points of a split torus.** For `q > 1`, a point of the split torus with coordinates
-indexed by a finite set is mixed relative to `q` exactly when each of its coordinates is a Weil
-`q`-number of some integer weight. -/
-theorem SplitTorus.isMixedPoint_iff {σ : Type v} (hq : 1 < q)
-    {g : WithConv (MonoidAlgebra k (Multiplicative (σ →₀ ℤ)) →ₐ[k] K)} :
-    IsMixedPoint q g ↔ ∀ i, ∃ n : ℤ, IsWeilNumber q n (pointsMulEquiv g i : K) := by
-  rw [DiagonalizableGroup.isMixedPoint_iff]
-  refine ⟨fun h i ↦ ?_, fun h x ↦ ?_⟩
-  · simpa [pointsMulEquiv_eq_freeAbelianCharEquiv] using h (.ofAdd (.single i 1))
-  · refine exists_isWeilNumber_of_mem_closure (S := Set.range (pointsMulEquiv g)) hq
-      (Set.forall_mem_range.mpr h) (u := DiagonalizableGroup.pointsMulEquiv g x) ?_
-    obtain ⟨m, rfl⟩ := Multiplicative.ofAdd.surjective x
-    rw [← freeAbelianCharEquiv.symm_apply_apply (DiagonalizableGroup.pointsMulEquiv g),
-      freeAbelianCharEquiv_symm_apply_ofAdd, ← pointsMulEquiv_eq_freeAbelianCharEquiv]
-    exact prod_mem fun i _ ↦ zpow_mem (Subgroup.subset_closure (Set.mem_range_self i)) _
 
 end TauCeti

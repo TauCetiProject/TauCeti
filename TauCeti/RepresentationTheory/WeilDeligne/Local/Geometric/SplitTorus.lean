@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.MixedPoint
+public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.MixedPoint
 public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Character
 public import TauCeti.RepresentationTheory.WeilDeligne.Geometric.GroupValued
 
@@ -73,6 +73,7 @@ def splitTorusCharacter :
   (∏ i, (artinCharacter (splitTorusComponent φ hφ i)).val.comp (Pi.evalMonoidHom _ i)).comp
     SplitTorus.pointsMulEquiv.toMonoidHom
 
+@[simp]
 theorem splitTorusCharacter_apply
     (t : WithConv (MonoidAlgebra K (Multiplicative (σ →₀ ℤ)) →ₐ[K] K)) :
     splitTorusCharacter φ hφ t =

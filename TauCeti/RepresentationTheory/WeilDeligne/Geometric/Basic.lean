@@ -114,12 +114,14 @@ theorem isGeometric_trivial (hq : 1 < q) : (trivial E W V).IsGeometric q :=
 
 /-- The one-dimensional representation of a character `χ` is mixed at `w` exactly when `χ(w)` is a
 Weil `q`-number of some integer weight. -/
+@[simp]
 theorem isMixed_ofLinearCharacter_apply_iff (χ : W →* Eˣ) (w : W) :
     IsMixed q (ofLinearCharacter χ w) ↔ ∃ n : ℤ, IsWeilNumber q n (χ w : E) := by
   rw [ofLinearCharacter_eq_smul_one, isMixed_smul_one_iff]
 
 /-- The one-dimensional representation of a character `χ` is geometric exactly when every value of
 `χ` is a Weil `q`-number of some integer weight. -/
+@[simp]
 theorem isGeometric_ofLinearCharacter_iff (χ : W →* Eˣ) :
     (ofLinearCharacter χ).IsGeometric q ↔ ∀ w, ∃ n : ℤ, IsWeilNumber q n (χ w : E) := by
   simp only [isGeometric_iff, isMixed_ofLinearCharacter_apply_iff]

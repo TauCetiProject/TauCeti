@@ -102,6 +102,7 @@ namespace LocalWeilDeligneParameter
 
 /-- The Weil action of the parameter of `K` induced from a parameter `D'` of `L` is geometric
 relative to `q_K` exactly when that of `D'` is geometric relative to `q_L`. -/
+-- Not `@[simp]`: the simp lemma `ind_r` rewrites the left-hand side, so `simpNF` rejects the tag.
 theorem isGeometric_ind_r_iff (hq : (Nat.card 𝓀[K] : E) ≠ 0)
     (D' : LocalWeilDeligneParameter L E V) :
     (ind ι hq D').r.IsGeometric (Nat.card 𝓀[K]) ↔ D'.r.IsGeometric (Nat.card 𝓀[L]) := by

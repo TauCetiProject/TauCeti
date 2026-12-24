@@ -17,22 +17,24 @@ Let `L/K` be a finite extension of nonarchimedean local fields with residue fiel
 `q_K` and `q_L = q_K ^ f`. Let `χ : Lˣ → Eˣ` be the smooth character attached by local class field
 theory to a smooth character `ψ` of the Weil group `W_L`
 (`TauCeti.ClassFieldTheory.artinCharacter`), with values in a field `E` of characteristic zero.
-Regarded as a character of the `K`-points of the torus `Res_{L/K} 𝔾ₘ`, its parameter is described
-by the representation of `W_K` induced from `ψ`. This file proves the criterion of Ciubotaru and
-Harris for `χ` to be geometric:
+This file proves the criterion of Ciubotaru and Harris for the representation of `W_K` induced from
+`ψ` to be geometric. That representation stands in for the parameter of `χ` as a character of the
+`K`-points of the torus `Res_{L/K} 𝔾ₘ`; the identification of the two is not formalized here, and
+all results are about the induced representation:
 
 * the induced representation is geometric relative to `q_K` exactly when `χ(ϖ)` is a Weil
   `q_L`-number of some integer weight, for one uniformizer `ϖ` of `L`
   (`TauCeti.ClassFieldTheory.isGeometric_coind_ofLinearCharacter_iff`), and its weights at a
   Frobenius lift are then all equal to that weight
-  (`TauCeti.ClassFieldTheory.weightMultiset_coind_ofLinearCharacter`);
+  (`TauCeti.ClassFieldTheory.weightMultiset_coind_ofLinearCharacter_apply`);
 * in terms of `q_K`, the value `χ(ϖ)` has to be a Weil `q_K`-number whose weight is divisible by the
   residue degree `f` (`TauCeti.ClassFieldTheory.isGeometric_coind_ofLinearCharacter_iff_dvd`);
 * the values of `χ` on the units of `𝒪[L]` are roots of unity, so they are Weil numbers of weight
   `0` and impose no condition
   (`TauCeti.ClassFieldTheory.isWeilNumber_artinCharacter_of_normalizedValuation_eq_one`).
 
-For `L = K`, the character `χ` is geometric exactly when all its values are Weil `q_K`-numbers
+For `L = K`, the one-dimensional representation of `ψ` is geometric exactly when all values of `χ`
+are Weil `q_K`-numbers of integer weights
 (`TauCeti.ClassFieldTheory.isGeometric_ofLinearCharacter_iff_forall_artinCharacter`). This
 all-values condition relative to `q_K` is not sufficient when `f ≠ 1`: if `χ` is unramified with
 `χ(ϖ) ^ 2 = q_K`, all its values are Weil `q_K`-numbers of integer weights, but the weights of the
@@ -55,13 +57,6 @@ open Module Representation
 open _root_.ValuativeRel
 
 namespace TauCeti.ClassFieldTheory
-
-/-- The one-dimensional representation of a character with open kernel has open kernel. -/
-private theorem isOpen_ker_ofLinearCharacter {G E : Type*} [Group G] [TopologicalSpace G]
-    [SeparatelyContinuousMul G] [Field E] (ψ : openKerHom G Eˣ) :
-    IsOpen ((ofLinearCharacter ψ.val).ker : Set G) := by
-  rw [ker_ofLinearCharacter]
-  exact mem_openKerHom.mp ψ.property
 
 section Character
 
@@ -110,10 +105,10 @@ variable {K : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K]
   (ι : L →ₐ[K] SeparableClosure K) {E : Type*} [Field E] [Algebra ℚ E]
   (ψ : openKerHom (WeilGroup L) Eˣ) {ϖ : Lˣ}
 
-/-- **Geometric characters of `Res_{L/K} 𝔾ₘ`.** Let `χ` be the character of `Lˣ` attached to a
-character `ψ` of `W_L`, and let `ϖ` be a uniformizer of `L`. The representation of `W_K` induced
-from `ψ` is geometric relative to `q_K` exactly when `χ(ϖ)` is a Weil `q_L`-number of some integer
-weight. -/
+/-- **Geometricity of the representation induced from a character of `W_L`.** Let `χ` be the
+character of `Lˣ` attached to a character `ψ` of `W_L`, and let `ϖ` be a uniformizer of `L`. The
+representation of `W_K` induced from `ψ` is geometric relative to `q_K` exactly when `χ(ϖ)` is a
+Weil `q_L`-number of some integer weight. -/
 theorem isGeometric_coind_ofLinearCharacter_iff (hϖ : IsUniformizer L ϖ) :
     (Representation.coind (weilTransfer K L ι) (ofLinearCharacter ψ.val)).IsGeometric
         (Nat.card 𝓀[K]) ↔
@@ -129,13 +124,13 @@ theorem isGeometric_coind_ofLinearCharacter_iff_dvd (hϖ : IsUniformizer L ϖ) :
       ∃ n : ℤ, (inertiaDegree K L : ℤ) ∣ n ∧
         IsWeilNumber (Nat.card 𝓀[K]) n ((artinCharacter ψ).val ϖ : E) := by
   rw [isGeometric_coind_ofLinearCharacter_iff ι ψ hϖ, natCard_residueField K L, Nat.cast_pow]
-  simp only [isWeilNumber_pow_left_iff inertiaDegree_pos.ne' (Nat.cast_nonneg _), Dvd.dvd]
-  exact ⟨fun ⟨n, hn⟩ ↦ ⟨_, ⟨n, rfl⟩, hn⟩, fun ⟨_, ⟨n, rfl⟩, hn⟩ ↦ ⟨n, hn⟩⟩
+  simp only [isWeilNumber_pow_left_iff inertiaDegree_pos.ne' (Nat.cast_nonneg _)]
+  exact ⟨fun ⟨n, hn⟩ ↦ ⟨_, dvd_mul_right _ n, hn⟩, fun ⟨_, ⟨n, rfl⟩, hn⟩ ↦ ⟨n, hn⟩⟩
 
-/-- **The weights of the induced parameter.** If `χ(ϖ)` is a Weil `q_L`-number of weight `n`, then
-all `[L : K]` weights of the representation of `W_K` induced from `ψ`, at an element of degree `1`
-and relative to `q_K`, are equal to `n`. -/
-theorem weightMultiset_coind_ofLinearCharacter (hϖ : IsUniformizer L ϖ) {n : ℤ}
+/-- **The weights of the induced representation.** If `χ(ϖ)` is a Weil `q_L`-number of weight
+`n`, then all `[L : K]` weights of the representation of `W_K` induced from `ψ`, at an element of
+degree `1` and relative to `q_K`, are equal to `n`. -/
+theorem weightMultiset_coind_ofLinearCharacter_apply (hϖ : IsUniformizer L ϖ) {n : ℤ}
     (hn : IsWeilNumber (Nat.card 𝓀[L]) n ((artinCharacter ψ).val ϖ : E)) {w : WeilGroup K}
     (hw : weilDegree K w = .ofAdd 1) :
     weightMultiset (Nat.card 𝓀[K])

@@ -296,7 +296,7 @@ generates the image of the degree. -/
 theorem range_weilDegree_eq_zpowers {w : WeilGroup K} (hw : IsUnit (weilDegree K w).toAdd) :
     (weilDegree K).range = Subgroup.zpowers (weilDegree K w) := by
   rw [MonoidHom.range_eq_top.mpr (surjective_weilDegree K), eq_comm,
-    (MulEquiv.refl _).zpowers_eq_top_iff_isUnit_toAdd]
+    (MulEquiv.refl _).zpowers_eq_top_iff_isUnit_toAdd, MulEquiv.refl_apply]
   exact hw
 
 /-- The Weil group contains an arithmetic Frobenius lift: an element of degree `1`. -/

@@ -127,8 +127,7 @@ private theorem exists_conj_coind_pow_eq_piMap (hι : Function.Injective ι)
     simp [pow_mul, h]
   · rw [← map_pow, ← LinearEquiv.conj_trans, LinearEquiv.trans_apply, conj_coind_range_subtype,
       coindVEquivPi_conj_coind_of_mem_normalCore _ _ hmem]
-    -- `ρ.comp e.symm` takes at `x` the value `ρ (e.symm x)` by definition.
-    rfl
+    simp only [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, e]
 
 /-- **The induced representation at an element.** Let `ι : W' →* W` be injective with image of
 finite index, let `d` be a homomorphism from `W` to a commutative group, and let `ρ` have finite

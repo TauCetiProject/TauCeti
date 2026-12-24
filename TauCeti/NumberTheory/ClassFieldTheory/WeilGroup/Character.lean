@@ -7,7 +7,6 @@ module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.ArtinMap
 public import TauCeti.Topology.Algebra.Group.TopologicalAbelianization.OpenKerHom
-import TauCeti.Algebra.Group.Hom.Powers
 
 /-!
 # Smooth characters of the Weil group and of the multiplicative group
@@ -53,22 +52,6 @@ public section
 noncomputable section
 
 namespace TauCeti.ClassFieldTheory
-
-section Finite
-
-variable {K : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K]
-  {M : Type*} [Monoid M]
-
-/-- A homomorphism with open kernel from the Weil group sends every element of degree `0`, that is
-every element of the inertia group, to an element of finite order. -/
-theorem isOfFinOrder_apply_of_weilDegree_eq_one {φ : WeilGroup K →* M}
-    (hφ : IsOpen (φ.ker : Set (WeilGroup K))) {w : WeilGroup K} (hw : weilDegree K w = 1) :
-    IsOfFinOrder (φ w) := by
-  obtain ⟨n, hn, h⟩ := φ.exists_pow_eq_pow_of_finite_image_ker (weilDegree K)
-    (finite_image_ker_weilDegree φ hφ) (hw.trans (map_one _).symm)
-  exact isOfFinOrder_iff_pow_eq_one.mpr ⟨n, Nat.pos_of_ne_zero hn, by simpa using h⟩
-
-end Finite
 
 variable {K : Type} [Field K] [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K]
   {A : Type*} [CommGroup A]
