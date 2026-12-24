@@ -27,8 +27,8 @@ Let `f : X ⟶ Y` be a quasi-compact quasi-separated morphism of schemes. The to
 (`AlgebraicGeometry.Scheme.Hom.preservesColimit_totalDirectImage`): for every family `Lᵢ` of
 complexes with quasi-coherent cohomology, the canonical map `⨁ Rf_* Lᵢ ⟶ Rf_* (⨁ Lᵢ)` is an
 isomorphism. Equivalently, the restriction of `Rf_*` to `D_QCoh(𝒪_X)` preserves coproducts
-(`AlgebraicGeometry.Scheme.Hom.preservesColimitsOfShape_totalDirectImage`). This is
-[Stacks, Lemma 36.4.5](https://stacks.math.columbia.edu/tag/08DZ), the input that Brown
+(`AlgebraicGeometry.Scheme.Hom.preservesColimitsOfShape_discrete_ι_comp_totalDirectImage`).
+This is [Stacks, Lemma 36.4.5](https://stacks.math.columbia.edu/tag/08DZ), the input that Brown
 representability needs to construct the right adjoint of `Rf_*`.
 
 The proof proceeds in the following steps. No boundedness of the complexes is assumed.
@@ -344,7 +344,7 @@ theorem preservesColimit_totalDirectImage {X Y : Scheme.{u}} [HasDerivedCategory
 
 /-- The total direct image along a quasi-compact quasi-separated morphism, restricted to
 `D_QCoh(𝒪_X)`, preserves coproducts. -/
-instance preservesColimitsOfShape_totalDirectImage {X Y : Scheme.{u}}
+instance preservesColimitsOfShape_discrete_ι_comp_totalDirectImage {X Y : Scheme.{u}}
     [HasDerivedCategory.{w} X.Modules] [HasDerivedCategory.{w'} Y.Modules] (f : X ⟶ Y)
     [QuasiCompact f] [QuasiSeparated f] (J : Type w'') [Small.{u} J] :
     PreservesColimitsOfShape (Discrete J) ((DQCoh X).ι ⋙ f.totalDirectImage) := by
