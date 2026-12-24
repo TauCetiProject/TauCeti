@@ -191,6 +191,13 @@ theorem step_waiting (G : SimpleGraph V) :
     (s.step G).waiting = (s.waiting \ s.current) ∪ s.discoveries G :=
   (rfl)
 
+/-- Two successive states determine the discoveries without querying adjacency again. -/
+theorem step_waiting_inter_unseen (s : ExplorationState V) (G : SimpleGraph V) :
+    (s.step G).waiting ∩ s.unseen = s.discoveries G := by
+  ext v
+  simp only [step_waiting, mem_inter, mem_union, mem_sdiff, mem_discoveries, mem_unseen]
+  grind
+
 /-- The number of other waiting vertices is one less than the number of waiting vertices, or
 zero when none is waiting. -/
 theorem slots_eq_card_waiting_sub_one : s.slots = #s.waiting - 1 := by
@@ -333,6 +340,12 @@ theorem processed_explorationState (k : ℕ) :
   | succ k ih => rw [explorationState_succ, ExplorationState.step_processed, ih, range_add_one,
       biUnion_insert, union_comm]
 
+/-- A vertex is processed precisely when it was current at an earlier step. -/
+theorem mem_processed_explorationState_iff {k : ℕ} {v : V} :
+    v ∈ (G.explorationState k).processed ↔ ∃ i < k, v ∈ (G.explorationState i).current := by
+  rw [processed_explorationState, mem_biUnion]
+  simp only [mem_range]
+
 /-- The processed vertices increase along the exploration. -/
 theorem monotone_processed_explorationState :
     Monotone fun k ↦ (G.explorationState k).processed :=
@@ -354,6 +367,14 @@ theorem monotone_processed_union_waiting_explorationState :
 theorem disjoint_current_processed_explorationState (k : ℕ) :
     Disjoint (G.explorationState k).current (G.explorationState k).processed :=
   ExplorationState.disjoint_current_processed (G.disjoint_processed_waiting_explorationState k)
+
+/-- Current sets at distinct times are disjoint, including after completion. -/
+theorem pairwise_disjoint_current_explorationState :
+    Pairwise fun i j ↦ Disjoint (G.explorationState i).current (G.explorationState j).current := by
+  refine Pairwise.of_lt ?_
+  intro i j hij
+  exact (G.disjoint_current_processed_explorationState j).symm.mono_left fun _ hv ↦
+    G.mem_processed_explorationState_iff.mpr ⟨i, hij, hv⟩
 
 /-- Up to the final step `Fintype.card V`, exactly `k` vertices are processed after `k`
 steps. -/
@@ -405,22 +426,14 @@ theorem current_explorationState_of_le {k : ℕ} (hk : Fintype.card V ≤ k) :
 /-- Every vertex is the current vertex at exactly one step of the exploration. -/
 theorem existsUnique_current_explorationState_eq_singleton (v : V) :
     ∃! k, (G.explorationState k).current = {v} := by
-  obtain ⟨i, -, hi⟩ : ∃ i ∈ range (Fintype.card V), v ∈ (G.explorationState i).current := by
-    rw [← mem_biUnion, ← processed_explorationState, G.processed_explorationState_of_le le_rfl]
+  obtain ⟨i, -, hi⟩ : ∃ i < Fintype.card V, v ∈ (G.explorationState i).current := by
+    rw [← G.mem_processed_explorationState_iff, G.processed_explorationState_of_le le_rfl]
     exact mem_univ v
-  -- A vertex current at step `a` is processed from step `a + 1` on, so never current again.
-  have key : ∀ a b, a < b → v ∈ (G.explorationState a).current →
-      v ∉ (G.explorationState b).current := fun a b hab ha hb ↦
-    Finset.disjoint_left.1 (G.disjoint_current_processed_explorationState b) hb
-      (G.monotone_processed_explorationState (Nat.succ_le_of_lt hab)
-        (mem_union_right (G.explorationState a).processed ha))
   refine ⟨i, eq_singleton_iff_unique_mem.2
     ⟨hi, fun x hx ↦ card_le_one_iff.1 ExplorationState.card_current_le_one hx hi⟩, fun j hj ↦ ?_⟩
   have hj' : v ∈ (G.explorationState j).current := hj ▸ mem_singleton_self v
-  rcases lt_trichotomy j i with hji | rfl | hij
-  · exact absurd hi (key j i hji hj')
-  · rfl
-  · exact absurd hj' (key i j hij hi)
+  by_contra hne
+  exact Finset.disjoint_left.1 (G.pairwise_disjoint_current_explorationState hne) hj' hi
 
 @[simp]
 theorem explorationWalk_zero : G.explorationWalk 0 = 0 := by
