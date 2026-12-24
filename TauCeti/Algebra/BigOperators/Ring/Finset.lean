@@ -46,6 +46,9 @@ over all triples, `(#s₀ * #s₁ * #s₂) * (p * q * r)`, as a sum of three one
 
 `TauCeti.sum_mul_const_of_sum_eq_one`: weights of total weight `1` average a constant to itself.
 
+`TauCeti.sum_sum_mul_mul_eq_self`: every element is the sum of its two-sided cuts
+`∑ i ∈ s, ∑ j ∈ s, e i * x * e j` by a finite family summing to `1`.
+
 ## Coefficients of a Cauchy product
 
 `TauCeti.sum_range_mul_pow_mul_mul_pow_sub`: the `n`-th term
@@ -162,6 +165,12 @@ theorem sum_sum_mul_mul_eq {ι κ R : Type*} [NonUnitalSemiring R] (a : ι → R
 theorem sum_mul_const_of_sum_eq_one {ι α : Type*} [NonAssocSemiring α] {s : Finset ι}
     {p : ι → α} (hp : ∑ i ∈ s, p i = 1) (c : α) : ∑ i ∈ s, p i * c = c := by
   rw [← Finset.sum_mul, hp, one_mul]
+
+/-- Every element is the sum of its two-sided cuts by a finite family summing to `1`:
+`∑ i ∈ s, ∑ j ∈ s, e i * x * e j = x`. -/
+theorem sum_sum_mul_mul_eq_self {ι A : Type*} [NonAssocSemiring A] {s : Finset ι} {e : ι → A}
+    (he : ∑ i ∈ s, e i = 1) (x : A) : ∑ i ∈ s, ∑ j ∈ s, e i * x * e j = x := by
+  simp_rw [← Finset.mul_sum, ← Finset.sum_mul, he, one_mul, mul_one]
 
 open Finset in
 /-- The coefficient of `ζⁿ` in the Cauchy product of `∑ uₖ ζᵏ` and `∑ vₖ ζᵏ`, written as `ζⁿ`

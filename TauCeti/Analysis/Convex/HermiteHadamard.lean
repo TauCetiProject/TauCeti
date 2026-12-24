@@ -27,6 +27,7 @@ A convex function on `[a, b]` need not be continuous at the endpoints, but it is
 
 * `TauCeti.hermite_hadamard`: the Hermite–Hadamard inequality.
 * `ConvexOn.sub_mul_le_intervalIntegral_midpoint`: the lower bound without normalization.
+* `ConvexOn.intervalIntegral_le_sub_mul_endpoints`: the upper bound without normalization.
 * `ConvexOn.sum_mul_le_intervalIntegral_midpoint`: the lower bound summed over separated
   centered intervals.
 
@@ -87,6 +88,14 @@ theorem ConvexOn.sub_mul_le_intervalIntegral_midpoint (hφ : ConvexOn ℝ (Icc a
     (hab : a ≤ b) : (b - a) * φ ((a + b) / 2) ≤ ∫ x in a..b, φ x := by
   rcases hab.lt_or_eq with hlt | rfl
   · exact (le_inv_mul_iff₀ (sub_pos.mpr hlt)).mp (TauCeti.hermite_hadamard hlt hφ).1
+  · simp
+
+/-- The integral of a convex function on an ordered interval is at most the width times the mean
+of its values at the endpoints. This is the upper Hermite–Hadamard bound without normalization. -/
+theorem ConvexOn.intervalIntegral_le_sub_mul_endpoints (hφ : ConvexOn ℝ (Icc a b) φ)
+    (hab : a ≤ b) : ∫ x in a..b, φ x ≤ (b - a) * ((φ a + φ b) / 2) := by
+  rcases hab.lt_or_eq with hlt | rfl
+  · exact (inv_mul_le_iff₀ (sub_pos.mpr hlt)).mp (TauCeti.hermite_hadamard hlt hφ).2
   · simp
 
 /-- The weighted sum of midpoint values of a nonnegative convex function over separated centered
