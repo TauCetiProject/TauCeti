@@ -58,9 +58,7 @@ private theorem singleton_naturality_pre :
     exact heq_of_eq (hF.map_singletonPseudofunctor_map f)
   · intro a b f g α
     -- Express the composite prelax `map₂` on both sides as nested `map₂` applications.
-    change F.toStrictDoubleFunctor.mapHorizontalBicategory.map₂
-        (R₁.singletonPseudofunctor.map₂ α) ≍
-      R₂.singletonPseudofunctor.map₂ (hF.generatorPseudofunctor.map₂ α)
+    dsimp only [PrelaxFunctor.comp, PrelaxFunctorStruct.comp]
     refine (F.toStrictDoubleFunctor.mapHorizontalBicategory_map₂_heq_iff ?_ ?_).2 ?_
     · exact hF.map_singletonPseudofunctor_map f
     · exact hF.map_singletonPseudofunctor_map g

@@ -90,12 +90,8 @@ theorem map_repIso_hom {a b : O₁} (p : @Quiver.Path O₁ H₁ a b) :
       rfl (by rw [F.hMap_toPath, hF.map_rep]) (F.vMap_id a).symm (F.vMap_id b).symm := by
   rw [eq_comm, Cell.cast_eq_iff_heq, heq_comm]
   suffices h : F.map (R₁.repIso p).hom.cell ≍
-      (R₂.repIso (@Prefunctor.mapPath O₁ H₁ O₂ H₂ F.hPrefunctor a b p)).hom.cell by
-    have hc : ∀ (q r : @Quiver.Path O₂ H₂ (F.obj a) (F.obj b)), q = r →
-        (R₂.repIso q).hom.cell ≍ (R₂.repIso r).hom.cell := by
-      rintro q r rfl
-      rfl
-    exact h.trans (hc _ _ (F.hMap_eq_mapPath p).symm)
+      (R₂.repIso (@Prefunctor.mapPath O₁ H₁ O₂ H₂ F.hPrefunctor a b p)).hom.cell from
+    h.trans (congr_arg_heq (fun q ↦ (R₂.repIso q).hom.cell) (F.hMap_eq_mapPath p).symm)
   induction p with
   | nil =>
     dsimp only [Prefunctor.mapPath_nil]
@@ -108,12 +104,8 @@ theorem map_repIso_hom {a b : O₁} (p : @Quiver.Path O₁ H₁ a b) :
       rw [HorizontalRepresentation.repIso_cons_nil, HorizontalRepresentation.repIso_cons_nil]
       dsimp only [Iso.refl_hom]
       rw [HorizontalGlobular.id_cell, HorizontalGlobular.id_cell]
-      have hc : ∀ (q r : @Quiver.Path O₂ H₂ (F.obj a) (F.obj c)), q = r →
-          D₂.vId q ≍ D₂.vId r := by
-        rintro q r rfl
-        rfl
       exact (heq_of_eq (F.map_vId _)).trans
-        ((Cell.cast_heq _ _ _ _ _).trans (hc _ _ (F.hMap_toPath f)))
+        ((Cell.cast_heq _ _ _ _ _).trans (congr_arg_heq D₂.vId (F.hMap_toPath f)))
     | cons p g =>
       dsimp only [Prefunctor.mapPath_cons, Prefunctor.mapPath_nil]
       dsimp only [Prefunctor.mapPath_cons] at ih
@@ -132,8 +124,9 @@ theorem map_repIso_hom {a b : O₁} (p : @Quiver.Path O₁ H₁ a b) :
               ((hF.map_rep _).trans (congrArg R₂.rep (F.hMap_eq_mapPath _))))
       dsimp only [Prefunctor.mapPath_cons] at hm
       -- Compose the preserved cells, transporting their vertical identity boundaries in the lemma.
-      erw [Iso.trans_hom, Iso.trans_hom, Functor.mapIso_hom, Functor.mapIso_hom]
-      refine F.toStrictDoubleFunctor.map_horizontalGlobular_comp_cell_heq _ _ _ _ ?_ ?_ ?_ hw hm
+      refine F.toStrictDoubleFunctor.map_horizontalGlobular_comp_cell_heq
+        ((D₁.hWhiskerRight _).map (R₁.repIso _).hom) (R₁.mulIso (R₁.rep _) f).hom
+        ((D₂.hWhiskerRight _).map (R₂.repIso _).hom) (R₂.mulIso (R₂.rep _) _).hom ?_ ?_ ?_ hw hm
       all_goals
         simp [hWhiskerRight_obj, hF.map_rep, hF.map_mul]
 
@@ -328,10 +321,8 @@ theorem map_vertical_repIso_hom (F : RepresentedImplicitDoubleFunctor R₁ R₂)
       ((R₂.vertical.repIso (F.vMap p)).hom.cell).cast
         (F.hMap_id a).symm (F.hMap_id b).symm rfl
         (by rw [F.vMap_toPath, F.vGenerator_rep]) := by
-  have h := F.vertical.map_repIso_hom p
-  dsimp only [ImplicitDoubleFunctor.transpose, StrictDoubleFunctor.transpose] at h
-  erw [DoubleCategoryStruct.transpose_cast] at h
-  exact h
+  exact (F.vertical.map_repIso_hom p).trans
+    (DoubleCategoryStruct.transpose_cast D₂.toDoubleCategoryStruct _ _ _ _ _)
 
 end RepresentedImplicitDoubleFunctor
 
