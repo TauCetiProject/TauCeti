@@ -100,8 +100,8 @@ theorem sum_map_ι_map_π_apply {ι : Type*} [Fintype ι] (f : ι → C) [HasBip
     LinearMap.id_apply] at this
   exact this
 
-/-- For an additive functor to modules, the projections identify the value on a finite biproduct with
-the product of the values on the summands. -/
+/-- For an additive functor to modules, the projections identify the value on a finite biproduct
+with the product of the values on the summands. -/
 theorem bijective_map_biproduct_π {ι : Type*} [Finite ι] (f : ι → C) [HasBiproduct f] :
     Function.Bijective fun (v : F.obj (⨁ f)) j ↦ (F.map (biproduct.π f j)).hom v := by
   have := Fintype.ofFinite ι
