@@ -55,18 +55,18 @@ def exteriorPowerGenericFiberEquiv (n : ℕ) :
     Function.comp_def]
   simp only [genericStalkEquiv_germ]
 
-private theorem genericStalkEquiv_naturality {A B : FiniteLocallyFreeSheaf X} (g : A ⟶ B) :
-    ((genericFiber X).map g).hom.hom ∘ₗ A.genericStalkEquiv.toLinearMap =
-      B.genericStalkEquiv.toLinearMap ∘ₗ
-        PresheafOfModules.stalkMapCommRing (S := X.presheaf) (genericPoint X) g.hom.val := by
-  ext x
-  rw [← Scheme.Modules.Hom.stalkₗ_eq_stalkMapCommRing]
-  -- The second composite is over the stalk at the generic point, definitionally the
-  -- function field. This identification keeps comp_apply from rewriting both sides.
-  change ((genericFiber X).map g).hom.hom (A.genericStalkEquiv x) =
-    B.genericStalkEquiv (g.hom.stalkₗ (genericPoint X) x)
-  rw [genericStalkEquiv_apply, genericStalkEquiv_apply]
-  exact (stalkToGenericFiber_naturality g (genericPoint X) x).symm
+/-- Express naturality at the generic point over the function field. The stalk of the
+structure sheaf there is definitionally the function field. -/
+private theorem exteriorPower_generic_stalk_naturality {E F : FiniteLocallyFreeSheaf X}
+    (f : E ⟶ F) (n : ℕ) :
+    ((F.exteriorPowerStalkEquiv (genericPoint X) n).toLinearMap :
+      _ →ₗ[X.functionField] _) ∘ₗ
+        PresheafOfModules.stalkMapCommRing (S := X.presheaf) (genericPoint X)
+          ((exteriorPower X n).map f).hom.val =
+      _root_.exteriorPower.map (R := X.functionField) n
+        (PresheafOfModules.stalkMapCommRing (S := X.presheaf) (genericPoint X) f.hom.val) ∘ₗ
+          (E.exteriorPowerStalkEquiv (genericPoint X) n).toLinearMap :=
+  exteriorPowerStalkEquiv_naturality f (genericPoint X) n
 
 /-- The generic fiber comparison commutes with the exterior power of a bundle map. -/
 theorem exteriorPowerGenericFiberEquiv_naturality {E F : FiniteLocallyFreeSheaf X}
@@ -79,14 +79,14 @@ theorem exteriorPowerGenericFiberEquiv_naturality {E F : FiniteLocallyFreeSheaf 
   simp only [exteriorPowerGenericFiberEquiv, LinearEquiv.coe_trans,
     LinearEquiv.exteriorPower_toLinearMap, LinearMap.comp_assoc, genericStalkEquiv_naturality,
     LinearEquiv.symm_comp, LinearMap.comp_id]
-  -- At the generic point the stalk of X.sheaf.obj is the function field.
-  -- Use this identification when composing the exterior powers of the stalk maps.
-  conv_rhs => erw [← LinearMap.comp_assoc, ← _root_.exteriorPower.map_comp,
-    genericStalkEquiv_naturality,
-    _root_.exteriorPower.map_comp, LinearMap.comp_assoc]
+  conv_rhs =>
+    rw [← LinearMap.comp_assoc, ← _root_.exteriorPower.map_comp, genericStalkEquiv_naturality]
+    -- The intermediate scalar ring is the stalk at the generic point, hence X.functionField.
+    erw [_root_.exteriorPower.map_comp, LinearMap.comp_assoc]
   erw [← LinearMap.comp_assoc _ _ ((exteriorPower X n).obj F).genericStalkEquiv.symm.toLinearMap,
-    LinearEquiv.symm_comp, LinearMap.id_comp, exteriorPowerStalkEquiv_naturality]
-  rfl
+    LinearEquiv.symm_comp, LinearMap.id_comp]
+  exact congrArg (fun g ↦ _root_.exteriorPower.map n F.genericStalkEquiv.toLinearMap ∘ₗ g)
+    (exteriorPower_generic_stalk_naturality f n)
 
 /-- The exterior power comparison is compatible with every stalk embedding. -/
 @[simp] theorem exteriorPowerGenericFiberEquiv_stalkToGenericFiber (n : ℕ) (x : X)

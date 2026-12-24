@@ -88,6 +88,8 @@ theorem algebraMap_stalkSubringEquiv_symm (x : X) [IsDomain (X.presheaf.stalk x)
     ((X.stalkSubringEquiv (genericPoint X) a : X.stalkSubring _) : X.functionField) = a := by
   rw [coe_stalkSubringEquiv_apply, RingHom.algebraMap_toAlgebra,
     TopCat.Presheaf.stalkSpecializes_refl]
+  -- Under the identification of the generic stalk with X.functionField, the identity
+  -- in CommRingCat acts by the identity ring homomorphism.
   rfl
 
 end

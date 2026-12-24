@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 import TauCeti.AlgebraicGeometry.Modules.GenericSections
-import TauCeti.Algebra.Category.ModuleCat.Presheaf.Stalk
+public import TauCeti.Algebra.Category.ModuleCat.Presheaf.Stalk
 import TauCeti.Algebra.Module.LinearMap.CompHom
 public import Mathlib.Algebra.Module.Lattice.Full
 public import TauCeti.Algebra.Category.ModuleCat.FullSubcategory
@@ -245,6 +245,20 @@ theorem genericStalkEquiv_germ (U : X.Opens) [Nonempty U]
     E.genericStalkEquiv (E.obj.presheaf.germ U _ (Scheme.genericPoint_mem U) s) =
       E.sectionsToGenericFiber U s :=
   by rw [genericStalkEquiv_apply, stalkToGenericFiber_germ]
+
+/-- The generic stalk identification intertwines the stalk and generic fiber maps. -/
+theorem genericStalkEquiv_naturality {A B : FiniteLocallyFreeSheaf X} (g : A ⟶ B) :
+    ((genericFiber X).map g).hom.hom ∘ₗ A.genericStalkEquiv.toLinearMap =
+      B.genericStalkEquiv.toLinearMap ∘ₗ
+        PresheafOfModules.stalkMapCommRing (S := X.presheaf) (genericPoint X) g.hom.val := by
+  ext x
+  rw [← Scheme.Modules.Hom.stalkₗ_eq_stalkMapCommRing]
+  -- The second composite is over the stalk at the generic point, definitionally the
+  -- function field. This identification keeps comp_apply from rewriting both sides.
+  change ((genericFiber X).map g).hom.hom (A.genericStalkEquiv x) =
+    B.genericStalkEquiv (g.hom.stalkₗ (genericPoint X) x)
+  rw [genericStalkEquiv_apply, genericStalkEquiv_apply]
+  exact (stalkToGenericFiber_naturality g (genericPoint X) x).symm
 
 end
 
