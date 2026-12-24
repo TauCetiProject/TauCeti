@@ -10,6 +10,7 @@ public import Mathlib.Dynamics.BirkhoffSum.Basic
 public import TauCeti.Combinatorics.CombinatorialMap.EulerCharacteristic
 public import TauCeti.Combinatorics.CombinatorialMap.Graph
 import Mathlib.Algebra.Field.ZMod
+import TauCeti.Data.ZMod.Two
 import TauCeti.Dynamics.PeriodicPts.Basic
 import TauCeti.Dynamics.PeriodicPts.Bool
 import TauCeti.LinearAlgebra.FixedSubmodule.CycleSum
@@ -167,9 +168,8 @@ theorem IsPlanar.isBipartite_iff [Finite D] (hM : M.IsPlanar) :
     ⟨fun _ ↦ by decide, fun d ↦ by
       rw [birkhoffSum_const, Pi.smul_apply, nsmul_one, ZMod.natCast_eq_zero_iff_even]
       exact h d⟩
-  refine M.isBipartite_iff_exists_vertex_coloring.2 ⟨fun v ↦ decide (c v = 0), fun d hd ↦ ?_⟩
-  have key : ∀ x y : ZMod 2, 1 = x - y → decide (y = 0) ≠ decide (x = 0) := by decide
-  exact key _ _ (hc d) hd
+  refine M.isBipartite_iff_exists_vertex_coloring.2 ⟨boolEquivZModTwo.symm ∘ c, fun d hd ↦ ?_⟩
+  exact one_ne_zero ((hc d).trans (sub_eq_zero.mpr (boolEquivZModTwo.symm.injective hd).symm))
 
 /-! ### Quadrangulations -/
 

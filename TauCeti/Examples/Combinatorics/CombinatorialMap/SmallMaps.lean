@@ -103,7 +103,7 @@ theorem faceDegree_figureEight (d : Fin 4) :
   decide +kernel
 
 /-- The map on the torus with one vertex, two edges and one face, with rotation `(0 2 1 3)`. -/
-@[expose] def torus : CombinatorialMap (Fin 4) := ofFinFour (swap 0 2 * swap 2 1 * swap 1 3)
+def torus : CombinatorialMap (Fin 4) := ofFinFour (swap 0 2 * swap 2 1 * swap 1 3)
 
 /-- The rotation of the torus map is `(0 2 1 3)`. -/
 theorem torus_σ : torus.σ = swap 0 2 * swap 2 1 * swap 1 3 := (rfl)
