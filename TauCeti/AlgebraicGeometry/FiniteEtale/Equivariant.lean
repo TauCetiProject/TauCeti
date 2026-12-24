@@ -78,7 +78,8 @@ instance isIso_act (T : Equivariant φ) [IsIso φ] : IsIso T.act :=
 instance quasiCompact_act (T : Equivariant φ) [QuasiCompact φ] : QuasiCompact T.act :=
   MorphismProperty.of_isPullback T.isPullback.flip ‹_›
 
-/-- The endomorphism of an equivariant scheme is scheme-theoretically dominant if `φ` is. -/
+/-- The endomorphism of an equivariant scheme is scheme-theoretically dominant if `φ` is
+quasi-compact and scheme-theoretically dominant. -/
 instance isSchemeTheoreticallyDominant_act (T : Equivariant φ) [IsSchemeTheoreticallyDominant φ]
     [QuasiCompact φ] : IsSchemeTheoreticallyDominant T.act :=
   .of_isPullback T.isPullback.flip
@@ -121,16 +122,9 @@ equivariant schemes. -/
 def isoMk {T T' : Equivariant φ} (e : T.cover ≅ T'.cover)
     (h : T.act ≫ e.hom.hom.left = e.hom.hom.left ≫ T'.act) : T ≅ T' where
   hom := ⟨e.hom, h⟩
-  inv := ⟨e.inv, by
-    have h₁ : e.hom.hom.left ≫ e.inv.hom.left = 𝟙 _ :=
-      congr(($(e.hom_inv_id)).hom.left)
-    have h₂ : e.inv.hom.left ≫ e.hom.hom.left = 𝟙 _ :=
-      congr(($(e.inv_hom_id)).hom.left)
-    calc T'.act ≫ e.inv.hom.left
-        = (e.inv.hom.left ≫ e.hom.hom.left) ≫ T'.act ≫ e.inv.hom.left := by
-          rw [h₂, Category.id_comp]
-      _ = e.inv.hom.left ≫ T.act := by
-          rw [Category.assoc, ← reassoc_of% h, h₁, Category.comp_id]⟩
+  inv := ⟨e.inv, (CommSq.vert_inv
+    (g := ((finiteEtaleSchemeProperty S).ι ⋙ Over.forget S).mapIso e)
+    (h := ((finiteEtaleSchemeProperty S).ι ⋙ Over.forget S).mapIso e) ⟨h⟩).w⟩
   hom_inv_id := hom_ext e.hom_inv_id
   inv_hom_id := hom_ext e.inv_hom_id
 

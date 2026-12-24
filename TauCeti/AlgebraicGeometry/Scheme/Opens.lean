@@ -55,6 +55,8 @@ This file records general-purpose facts about open subsets of schemes.
 * `AlgebraicGeometry.Scheme.forall_affineOpens_map_of_le`: a condition on the restrictions of a
   section over `V` to all affine opens inside `V` is inherited by its restriction to any smaller
   open.
+* `AlgebraicGeometry.Scheme.Opens.le_iSup_affineOpens`: every open is covered by the affine opens
+  contained in it.
 * `AlgebraicGeometry.Scheme.existsUnique_gluing_affineOpens`: sections over the affine opens,
   compatible with restriction, glue to a unique global section.
 * `AlgebraicGeometry.Scheme.eq_of_forall_affineOpens_map_eq`: global sections are determined by
@@ -378,6 +380,13 @@ theorem _root_.AlgebraicGeometry.Scheme.forall_affineOpens_map_of_le {V V' : X.O
   rw [← ConcreteCategory.comp_apply, ← Functor.map_comp, ← op_comp, homOfLE_comp]
   exact h W (hWV'.trans hV'V)
 
+/-- Every open of a scheme is covered by the affine opens contained in it. -/
+theorem _root_.AlgebraicGeometry.Scheme.Opens.le_iSup_affineOpens (V : X.Opens) :
+    V ≤ ⨆ W : {W : X.affineOpens // W.val ≤ V}, W.val.val := fun x hx ↦ by
+  obtain ⟨_, ⟨W, hW, rfl⟩, hxW, hWV⟩ :=
+    X.isBasis_affineOpens.exists_subset_of_mem_open hx V.isOpen
+  exact Opens.mem_iSup.mpr ⟨⟨⟨W, hW⟩, hWV⟩, hxW⟩
+
 /-- **Sections glue along the affine opens.** A family of sections `s U ∈ Γ(X, U)`, one over each
 affine open `U` of `X`, compatible with restriction from an affine open to a smaller one, consists
 of the restrictions of a unique global section. -/
@@ -385,17 +394,12 @@ theorem _root_.AlgebraicGeometry.Scheme.existsUnique_gluing_affineOpens (X : Sch
     (s : ∀ U : X.affineOpens, Γ(X, U.val))
     (hs : ∀ (U V : X.affineOpens) (h : V.val ≤ U.val), X.presheaf.map (homOfLE h).op (s U) = s V) :
     ∃! t : Γ(X, ⊤), ∀ U : X.affineOpens, X.presheaf.map (homOfLE le_top).op t = s U := by
-  -- every open `V` is covered by the affine opens it contains
-  have hcov (V : X.Opens) : V ≤ ⨆ W : {W : X.affineOpens // W.val ≤ V}, W.val.val := fun x hx ↦ by
-    obtain ⟨_, ⟨W, hW, rfl⟩, hxW, hWV⟩ :=
-      X.isBasis_affineOpens.exists_subset_of_mem_open hx V.isOpen
-    exact Opens.mem_iSup.mpr ⟨⟨⟨W, hW⟩, hWV⟩, hxW⟩
   refine X.sheaf.existsUnique_gluing' (fun U : X.affineOpens ↦ U.val) ⊤ (fun _ ↦ homOfLE le_top)
     (iSup_affineOpens_eq_top X).ge s fun U U' ↦ ?_
   -- on `U ⊓ U'`, the two restrictions agree on every affine open `W ⊆ U ⊓ U'`
   refine X.sheaf.eq_of_locally_eq' (fun W : {W : X.affineOpens // W.val ≤ U.val ⊓ U'.val} ↦
       W.val.val) _
-    (fun W ↦ homOfLE W.property) (hcov _) _ _ fun W ↦ ?_
+    (fun W ↦ homOfLE W.property) (Scheme.Opens.le_iSup_affineOpens _) _ _ fun W ↦ ?_
   -- stated through `X.presheaf`, the underlying presheaf of `X.sheaf`
   have h₁ : X.presheaf.map (homOfLE W.property).op (X.presheaf.map (Opens.infLELeft U.val U'.val).op
       (s U)) =

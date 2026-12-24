@@ -284,10 +284,7 @@ theorem mem_range_relativeCoequalizerπ_appLE (U : S.Opens) {s : Γ(T, π ⁻¹�
     exact congr($(Hom.congr_appLE _ (relativeCoequalizer_condition a b π h) _ _ _ _) x)
   -- Glue the functions obtained over the affine opens contained in `U`.
   let ι := {V : S.affineOpens // V.val ≤ U}
-  have hcov : U ≤ ⨆ V : ι, V.val.val := fun x hx ↦ by
-    obtain ⟨_, ⟨W, hW, rfl⟩, hxW, hWU⟩ :=
-      S.isBasis_affineOpens.exists_subset_of_mem_open hx U.isOpen
-    exact Opens.mem_iSup.mpr ⟨⟨⟨W, hW⟩, hWU⟩, hxW⟩
+  have hcov : U ≤ ⨆ V : ι, V.val.val := Scheme.Opens.le_iSup_affineOpens U
   have hx (V : ι) : T.presheaf.map (homOfLE (Hom.preimage_mono π V.property)).op s ∈
       Set.range (q.appLE (r ⁻¹ᵁ V.val) (π ⁻¹ᵁ V.val) (hqr _)) := by
     refine (mem_range_relativeCoequalizerπ_appLE_of_isAffineOpen a b π h V.val.property).mpr ?_

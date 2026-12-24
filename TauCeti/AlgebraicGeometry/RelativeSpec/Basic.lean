@@ -226,7 +226,9 @@ def relativeGluingDataMap (φ : F ⟶ G) :
   colimMap (Functor.whiskerRight φ.rightOp Scheme.Spec)
 
 /-- On the chart over `U`, the morphism of glued schemes induced by `φ` is `Spec` of `φ`. -/
-@[reassoc (attr := simp)]
+-- Not a `simp` lemma, since `simp` unfolds the chart to a colimit inclusion by
+-- `Cover.RelativeGluingData.cover_f`.
+@[reassoc]
 lemma relativeGluingData_cover_f_relativeGluingDataMap (φ : F ⟶ G) (U : X.AffineZariskiSite) :
     (relativeGluingData H').cover.f U ≫ relativeGluingDataMap H H' φ =
       Spec.map (φ.app (op U)) ≫ (relativeGluingData H).cover.f U :=
