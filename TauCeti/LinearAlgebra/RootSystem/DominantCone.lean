@@ -7,6 +7,7 @@ module
 
 import TauCeti.LinearAlgebra.RootSystem.FiniteType.Bounded
 public import TauCeti.LinearAlgebra.RootSystem.Positive
+import TauCeti.LinearAlgebra.RootSystem.Weyl.Group
 
 /-!
 # The weight cone below a weight is finite once it is stable under the simple reflections
@@ -25,8 +26,7 @@ to a finite set.
   coroot takes integer values and which is carried into itself by every simple reflection is
   finite (`TauCeti.finite_of_forall_reflection_mem_of_sub_mem_posRootCone`). Stability replaces
   dominance: a non-dominant member is raised by a simple reflection to another member strictly
-  closer to `lam`, so it is a Weyl translate of a dominant member. The Weyl group is assumed to be
-  finite, as it is for a finite root system (`RootPairing.finite_weylGroup`).
+  closer to `lam`, so it is a Weyl translate of a dominant member, and the Weyl group is finite.
 
 The second statement is the shape the representation theory needs. The weights of an irreducible
 highest weight module of dominant integral highest weight `lam` lie in `lam - Q⁺`, take integer
@@ -300,15 +300,15 @@ Stability is what replaces dominance in
 `TauCeti.finite_setOf_dominant_sub_mem_posRootCone`: every member is a Weyl translate of a
 dominant member by
 `TauCeti.exists_weylGroup_smul_dominant_of_forall_reflection_mem_of_sub_mem_posRootCone`, and both
-the dominant members and the Weyl group are finite. For a finite root system the Weyl group is
-finite by `RootPairing.finite_weylGroup`. -/
-theorem finite_of_forall_reflection_mem_of_sub_mem_posRootCone [Finite P.weylGroup]
-    {lam : M} {S : Set M}
+the dominant members and the Weyl group are finite. -/
+theorem finite_of_forall_reflection_mem_of_sub_mem_posRootCone {lam : M} {S : Set M}
     (hcone : ∀ mu ∈ S, lam - mu ∈ posRootCone P b)
     (hint : ∀ mu ∈ S, ∀ i ∈ b.support, ∃ z : ℤ, P.coroot' i mu = (z : R))
     (hrefl : ∀ mu ∈ S, ∀ i ∈ b.support, P.reflection i mu ∈ S) :
     S.Finite := by
   classical
+  cases nonempty_fintype ι
+  have : Finite P.weylGroup := P.finite_weylGroup_of_isAnisotropic
   refine Set.Finite.subset (Set.finite_iUnion fun w : P.weylGroup ↦
     (finite_setOf_dominant_sub_mem_posRootCone b lam).image fun x ↦ w⁻¹ • x)
     fun mu hmu ↦ Set.mem_iUnion.mpr ?_
