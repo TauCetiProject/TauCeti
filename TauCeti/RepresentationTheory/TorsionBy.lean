@@ -128,10 +128,10 @@ theorem mem_torsionSubrepresentation {ρ : Representation k G V} {x : V} :
   Iff.rfl
 
 /-- The representation induced by `ρ` on the quotient `V ⧸ Submodule.torsion k V` of `V` by its
-torsion, which every `k`-linear operator `ρ g` preserves. -/
+torsion: the quotient of `ρ` by `Representation.torsionSubrepresentation`. -/
 noncomputable def quotientTorsion (ρ : Representation k G V) :
     Representation k G (V ⧸ Submodule.torsion k V) :=
-  ρ.quotient _ fun g ↦ (ρ g).le_comap_torsion
+  ρ.torsionSubrepresentation.quotient
 
 /-- `ρ.quotientTorsion g` sends the class of `x` to the class of `ρ g x`. -/
 @[simp]

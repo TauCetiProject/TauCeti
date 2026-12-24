@@ -13,7 +13,6 @@ import TauCeti.NumberTheory.Cyclotomic.Aut
 import TauCeti.NumberTheory.NumberField.Cyclotomic.Finrank
 import TauCeti.NumberTheory.NumberField.Cyclotomic.InfinitePlace.PrimitiveRoot
 import TauCeti.RingTheory.RootsOfUnity.Basic
-import TauCeti.RingTheory.RootsOfUnity.PrimitiveRoots
 
 /-!
 # The inverse cyclotomic eigenspace in the units of `F(ζ_p)`

@@ -66,9 +66,9 @@ primitive `n`-th root of unity is conjugate over `F` to its inverse.
   a primitive `n`-th root of unity has a nontrivial Galois group;
   `IsPrimitiveRoot.nontrivial_aut_iff_not_exists_isPrimitiveRoot` is the equivalence for `n`-th
   cyclotomic extensions.
-* `IsPrimitiveRoot.inv_autToPow_eq_autToPow_iff`: when `(ZMod n)ˣ` is cyclic and the base has no
-  primitive `n`-th root of unity, the cyclotomic character is its own inverse exactly for quadratic
-  extensions.
+* `IsPrimitiveRoot.inv_autToPow_eq_autToPow_iff`: for an `n`-th cyclotomic extension whose base has
+  no primitive `n`-th root of unity, with `(ZMod n)ˣ` cyclic, the cyclotomic character is its own
+  inverse exactly when the extension is quadratic.
 
 ## Implementation notes
 

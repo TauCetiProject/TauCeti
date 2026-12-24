@@ -8,10 +8,12 @@ module
 public import Mathlib.NumberTheory.NumberField.InfinitePlace.TotallyRealComplex
 public import TauCeti.NumberTheory.NumberField.InfinitePlace.CharacterMultiplicity
 public import TauCeti.NumberTheory.NumberField.Units.Log.BaseChange
+import Mathlib.FieldTheory.Galois.IsGaloisGroup
+import TauCeti.Algebra.Group.Hom.Defs
 import TauCeti.Algebra.TensorProduct.CommonOverfield
-import TauCeti.NumberTheory.NumberField.Units.Invariants
 import TauCeti.RepresentationTheory.BaseChange.Invariants
 import TauCeti.RepresentationTheory.LinearCharacter.BaseChange
+import TauCeti.RingTheory.Invariant.Units
 
 /-!
 # The multiplicity of a character in the units of a number field
@@ -36,7 +38,7 @@ complex places of `F` (`TauCeti.NumberField.Units.finrank_charEigenspace_units_e
 The hypothesis concerns the actual stabilizers, so no assumption on the roots of unity in the Galois
 closure of `F` is needed. The trivial character has multiplicity `r₁(F) + r₂(F) - 1` instead,
 because the units of `L` fixed by `Gal(L/F)` are the units of `F`
-(`TauCeti.NumberField.Units.invariantsUnitsEquiv`); see
+(`TauCeti.Algebra.IsInvariant.invariantsUnitsEquiv`); see
 `TauCeti.NumberField.Units.finrank_invariants_units`.
 
 ## Main definitions
@@ -119,9 +121,9 @@ theorem finrank_charEigenspace_units (χ : (L ≃ₐ[K] L) →* Rˣ) (hχ : χ �
   let _ : Algebra R E := (d.right.toRingHom.comp (algebraMap R (FractionRing R))).toAlgebra
   have : FaithfulSMul R E := (faithfulSMul_iff_algebraMap_injective R E).2 <|
     d.right.toRingHom.injective.comp (FaithfulSMul.algebraMap_injective R (FractionRing R))
-  have hE : (Units.map (algebraMap R E : R →* E)).comp χ ≠ 1 := fun h ↦ hχ <|
-    MonoidHom.ext fun g ↦ Units.map_injective (FaithfulSMul.algebraMap_injective R E) <| by
-      simpa using DFunLike.congr_fun h g
+  have hE : (Units.map (algebraMap R E : R →* E)).comp χ ≠ 1 :=
+    (MonoidHom.comp_eq_one_iff
+      (Units.map_injective (FaithfulSMul.algebraMap_injective R E))).not.2 hχ
   rw [← finrank_charEigenspace_baseChange_tower (B := E),
     ← finrank_charEigenspace_baseChange (A := E) (ofMulAction R _ _),
     (unitsLogCharEquiv _ hE).finrank_eq,
@@ -163,7 +165,8 @@ theorem finrank_invariants_units [IsGalois F L] :
     finrank R ((ofMulDistribMulAction Gal(L/F) (𝓞 L)ˣ).baseChange R).invariants =
       NumberField.Units.rank F := by
   have : FiniteDimensional F L := Module.Finite.of_restrictScalars_finite ℚ F L
-  rw [finrank_invariants_baseChange, (invariantsUnitsEquiv F L).finrank_eq,
+  rw [finrank_invariants_baseChange,
+    (Algebra.IsInvariant.invariantsUnitsEquiv (𝓞 F) (𝓞 L) Gal(L/F)).finrank_eq,
     NumberField.Units.finrank_eq]
 
 end TauCeti.NumberField.Units
