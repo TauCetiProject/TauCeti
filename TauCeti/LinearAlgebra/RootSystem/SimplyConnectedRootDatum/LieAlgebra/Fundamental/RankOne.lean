@@ -29,10 +29,6 @@ Applying `eᵢ` and `eᵢ fᵢ` to a vector in the rational string detects its t
 that input proves saturation of the integral string. The direct-summand assertion then uses
 the torsion-free quotient criterion for finitely generated modules over `ℤ`.
 
-When the Lie algebra itself has rank one, there is no other lowering generator, so the string is
-the whole fundamental lattice (`fundamentalRankOneEmbedding_surjective_of_rank_eq_one`), which then
-has rank two.
-
 ## References
 
 * R. Steinberg, *Lectures on Chevalley Groups*, Chapter 2, Corollary 1 to Theorem 2,
@@ -43,8 +39,6 @@ has rank two.
 public section
 
 namespace TauCeti.DynkinType
-
-open _root_.TauCeti.UniversalEnvelopingAlgebra
 
 variable (t : DynkinType) (ht : t.Valid)
 
@@ -162,64 +156,5 @@ theorem exists_leftInverse_fundamentalRankOneEmbedding (i : Fin t.rank) :
   intro x
   exact LinearMap.linearProjOfIsCompl_apply_left N (t.fundamentalRankOneEmbedding ht i)
     (t.fundamentalRankOneEmbedding_injective ht i) hN x
-
-/-- The divided powers of `fᵢ` of exponent at least two kill the rank-one string. -/
-private theorem representation_dividedPower_add_two_string (i : Fin t.rank) (k : ℕ) (a b : ℤ) :
-    representation ℚ (t.lieAlgebra ht) (t.fundamentalModule ht i)
-        (Associative.dividedPower (k + 2)
-          (_root_.UniversalEnvelopingAlgebra.ι ℚ ((t.lieBasis ht).f i)))
-        (a • t.fundamentalModuleGenerator ht i +
-          b • ⁅(t.lieBasis ht).f i, t.fundamentalModuleGenerator ht i⁆) = 0 := by
-  have hsq : representation ℚ (t.lieAlgebra ht) (t.fundamentalModule ht i)
-      (_root_.UniversalEnvelopingAlgebra.ι ℚ ((t.lieBasis ht).f i) ^ 2)
-      (a • t.fundamentalModuleGenerator ht i +
-        b • ⁅(t.lieBasis ht).f i, t.fundamentalModuleGenerator ht i⁆) = 0 := by
-    simp [pow_two]
-  rw [Associative.dividedPower_def, pow_add, map_smul, map_mul, LinearMap.smul_apply,
-    mul_apply_eq_comp, hsq, map_zero, smul_zero]
-
-/-- In rank one, every lowering word sends `v⁺ᵢ` to an integral combination of `v⁺ᵢ` and
-`fᵢ v⁺ᵢ`. -/
-private theorem exists_representation_loweringWord_eq_of_rank_eq_one (hrank : t.rank = 1)
-    (i : Fin t.rank) (l : List (Fin t.rank × ℕ)) : ∃ a b : ℤ,
-      representation ℚ (t.lieAlgebra ht) (t.fundamentalModule ht i)
-        ((t.lieBasis ht).loweringWord l) (t.fundamentalModuleGenerator ht i) =
-      a • t.fundamentalModuleGenerator ht i +
-        b • ⁅(t.lieBasis ht).f i, t.fundamentalModuleGenerator ht i⁆ := by
-  have hsub : Subsingleton (Fin t.rank) := by rw [hrank]; infer_instance
-  induction l with
-  | nil => exact ⟨1, 0, by simp⟩
-  | cons p l ih =>
-    obtain ⟨a, b, hab⟩ := ih
-    obtain ⟨j, k⟩ := p
-    obtain rfl := Subsingleton.elim j i
-    rw [LieAlgebra.Basis.loweringWord_cons, map_mul, mul_apply_eq_comp, hab]
-    match k with
-    | 0 => exact ⟨a, b, by simp⟩
-    | 1 => exact ⟨0, a, by simp⟩
-    | k + 2 =>
-      exact ⟨0, 0, by simpa using t.representation_dividedPower_add_two_string ht j k a b⟩
-
-/-- **In rank one the string is the whole fundamental lattice**: every vector of the fundamental
-lattice is an integral combination of `v⁺ᵢ` and `fᵢ v⁺ᵢ`. -/
-theorem fundamentalRankOneEmbedding_surjective_of_rank_eq_one (hrank : t.rank = 1)
-    (i : Fin t.rank) : Function.Surjective (t.fundamentalRankOneEmbedding ht i) := by
-  intro x
-  suffices h : t.fundamentalLattice ht i ≤
-      (t.fundamentalRankOneEmbedding ht i).range.map (t.fundamentalLattice ht i).subtype by
-    obtain ⟨y, hy, hyx⟩ := h x.property
-    rwa [← Subtype.ext hyx]
-  refine (t.fundamentalLattice_eq_span_loweringWord ht i).trans_le (Submodule.span_le.2 ?_)
-  rintro _ ⟨l, rfl⟩
-  obtain ⟨a, b, hab⟩ :=
-    t.exists_representation_loweringWord_eq_of_rank_eq_one ht hrank i l
-  exact ⟨_, ⟨(a, b), rfl⟩, by simpa using hab.symm⟩
-
-/-- **In rank one the fundamental lattice has rank two.** -/
-theorem finrank_fundamentalLattice_of_rank_eq_one (hrank : t.rank = 1) (i : Fin t.rank) :
-    Module.finrank ℤ (t.fundamentalLattice ht i) = 2 := by
-  rw [← (LinearEquiv.ofBijective _ ⟨t.fundamentalRankOneEmbedding_injective ht i,
-    t.fundamentalRankOneEmbedding_surjective_of_rank_eq_one ht hrank i⟩).finrank_eq]
-  simp
 
 end TauCeti.DynkinType

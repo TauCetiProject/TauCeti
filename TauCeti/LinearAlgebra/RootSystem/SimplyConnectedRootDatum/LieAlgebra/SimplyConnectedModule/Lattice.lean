@@ -49,8 +49,6 @@ weight basis is a closed subgroup scheme of `GLₙ`
 * `TauCeti.DynkinType.scLattice_eq_orbitOfRep`: it is the Kostant orbit `U_ℤ · {v⁺ᵢ}` of the
   highest weight vectors of the summands.
 * `TauCeti.DynkinType.instIsFullLatticeScLattice`: it is a full lattice in `V_sc(t)`.
-* `TauCeti.DynkinType.finrank_scLattice`: its rank is the sum of the ranks of the fundamental
-  lattices.
 * `TauCeti.DynkinType.mem_iSup_jointWeightSpace_scModule`: the integral weight spaces span it.
 * `TauCeti.DynkinType.scWeightBasis` and `TauCeti.DynkinType.scWeight`: its numbered weight basis
   and the weights of the basis vectors.
@@ -169,13 +167,6 @@ instance instIsFullLatticeScLattice : (t.scLattice ht).IsFullLattice ℚ :=
 /-- The full-weight lattice is a finite `ℤ`-module. -/
 instance instModuleFiniteScLattice : Module.Finite ℤ (t.scLattice ht) :=
   Submodule.IsLattice.finite ℚ _
-
-/-- The rank of the full-weight lattice is the sum of the ranks of the fundamental lattices. -/
-theorem finrank_scLattice :
-    Module.finrank ℤ (t.scLattice ht) =
-      ∑ i, Module.finrank ℤ (t.fundamentalLattice ht i) := by
-  simp only [Submodule.IsFullLattice.finrank_eq ℚ]
-  exact Module.finrank_directSum _ _
 
 /-- **The integral weight spaces of the Cartan generators span `V_sc(t)`**:
 each component does, and the inclusion of a summand preserves weight vectors

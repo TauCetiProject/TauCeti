@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Elementary
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.LieAlgebra.SimplyConnectedModule.Lattice
-import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.LieAlgebra.SimplyConnectedModule.RankOne
 
 /-!
 # The full-weight Chevalley datum and the simply connected Chevalley group scheme
@@ -49,7 +48,6 @@ point of `G_sc(t)` (`TauCeti.DynkinType.kostantTorusMatrix_mem_chevalleyGroup`).
 ## Main declarations
 
 * `TauCeti.DynkinType.scChevalleyDatum`: the full-weight module as a Chevalley datum.
-* `TauCeti.DynkinType.scChevalleyDatum_A_one_dim`: in type `A₁` the ambient group is `GL₂`.
 * `TauCeti.DynkinType.scChevalleyDatum_weightLattice`: its weights span the full weight lattice.
 * `TauCeti.DynkinType.coe_scChevalleyDatum_weightLatticeBasis`: the lattice basis consists of
   the fundamental weights in their standard coordinates.
@@ -120,13 +118,6 @@ The basis of its weight lattice is the standard basis of fundamental weights. -/
 /-- The dimension of the full-weight datum is the size of its existing weight basis. -/
 theorem scChevalleyDatum_dim : (t.scChevalleyDatum ht).dim = t.scWeightBasisCard ht :=
   (rfl)
-
-/-- **The simply connected Chevalley datum of type `A₁` has dimension two**, so its group scheme is
-a closed subgroup scheme of `GL₂`. -/
-theorem scChevalleyDatum_A_one_dim (ht : (DynkinType.A 1).Valid) :
-    ((DynkinType.A 1).scChevalleyDatum ht).dim = 2 :=
-  ((DynkinType.A 1).scChevalleyDatum_dim ht).trans
-    ((DynkinType.A 1).scWeightBasisCard_of_rank_eq_one ht (rank_A 1))
 
 /-- The representation of the full-weight datum is the natural enveloping-algebra action. -/
 @[simp]
