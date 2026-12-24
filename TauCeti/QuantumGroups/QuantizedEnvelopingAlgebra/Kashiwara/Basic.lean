@@ -8,8 +8,6 @@ module
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Antipode
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Serre.Basic
 
-import Mathlib.Data.Nat.Factorial.Cast
-
 /-!
 # Kashiwara's generators and anti-involutions
 
@@ -20,8 +18,6 @@ products. One fixes the root generators and inverts the torus, while the other e
 the raising and lowering operators and fixes the torus.
 
 * `kashiwaraEquiv` combines `reverseOpEquiv` with `antipodeEquiv` and a sign change.
-* `kashiwaraEquiv_quantumDividedPower_e` and `kashiwaraEquiv_quantumDividedPower_f` give the images
-  of the divided powers `Eᵢ^(n)` and `Fᵢ^(n)`.
 * `kashiwaraEquiv_reverse_chevalleyInvolution_kashiwaraEquiv` is `Φ ∘ τ ∘ Φ = τ` for
   `Φ = kashiwaraEquiv` and the anti-automorphism `τ` that exchanges `Eᵢ` and `Fᵢ` and fixes `K_y`.
 * `kashiwaraStar` and `kashiwaraPhi` are Kashiwara's `*` and `φ`, bundled as algebra
@@ -92,24 +88,6 @@ def kashiwaraEquiv : U ≃ₐ[K] U :=
 @[simp] theorem kashiwaraEquiv_symm_f (i : ι) :
     (kashiwaraEquiv D q).symm (f D q i) = f D q i * simpleKInv D q i := by
   simp [AlgEquiv.symm_apply_eq, normalizedF_def, mul_assoc]
-
-/-- For `Φ = kashiwaraEquiv D q`, `Φ(Eᵢ^(n)) = qᵢ^(n(n - 1)) K_(-n dᵢhᵢ) Eᵢ^(n)`. -/
-theorem kashiwaraEquiv_quantumDividedPower_e (i : ι) (n : ℕ) :
-    kashiwaraEquiv D q (quantumDividedPower (q ^ D.symmetrizer i) (e D q i) n) =
-      (q ^ D.symmetrizer i) ^ ((n : ℤ) * (n - 1)) • (k D q (-(n • D.simpleTorus i)) *
-        quantumDividedPower (q ^ D.symmetrizer i) (e D q i) n) := by
-  rw [map_quantumDividedPower, kashiwaraEquiv_e, quantumDividedPower_normalizedE, simpleKInv_pow,
-    ← Nat.cast_descFactorial_two, zpow_natCast, Nat.descFactorial_succ, Nat.descFactorial_one,
-    mul_comm (n - 1)]
-
-/-- For `Φ = kashiwaraEquiv D q`, `Φ(Fᵢ^(n)) = qᵢ^(-n(n - 1)) Fᵢ^(n) K_(n dᵢhᵢ)`. -/
-theorem kashiwaraEquiv_quantumDividedPower_f (i : ι) (n : ℕ) :
-    kashiwaraEquiv D q (quantumDividedPower (q ^ D.symmetrizer i) (f D q i) n) =
-      (q ^ D.symmetrizer i) ^ (-((n : ℤ) * (n - 1))) •
-        (quantumDividedPower (q ^ D.symmetrizer i) (f D q i) n * k D q (n • D.simpleTorus i)) := by
-  rw [map_quantumDividedPower, kashiwaraEquiv_f, quantumDividedPower_normalizedF, simpleK_pow,
-    ← Nat.cast_descFactorial_two, zpow_neg, zpow_natCast, Nat.descFactorial_succ,
-    Nat.descFactorial_one, mul_comm (n - 1), inv_pow]
 
 /-- Let `τ` be the anti-automorphism `reverse ∘ chevalleyInvolution`, which exchanges `Eᵢ` and `Fᵢ`
 and fixes `K_y`. Then `Φ ∘ τ ∘ Φ = τ` for `Φ = kashiwaraEquiv D q`. -/
