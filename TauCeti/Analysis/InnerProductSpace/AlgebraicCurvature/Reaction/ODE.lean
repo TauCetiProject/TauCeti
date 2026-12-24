@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Convex.Cone.Basic
 public import TauCeti.Analysis.InnerProductSpace.AlgebraicCurvature.Reaction.Basic
 public import TauCeti.Analysis.ODE.ConvexInvariance
 import TauCeti.Analysis.ODE.ExistUnique
@@ -294,6 +295,25 @@ theorem isReactionInvariant_iff_forall_mem_posTangentConeAt {K : Set (FourTensor
     IsReactionInvariant K ↔ ∀ r ∈ K, reactionTensor r ∈ posTangentConeAt K r :=
   (hKc.forall_mem_posTangentConeAt_iff_forall_mapsTo_Icc_of_finiteDimensional hK
     locallyLipschitz_reactionTensor).symm
+
+/-- A proper cone of algebraic curvature tensors which the reaction tensor `Q` maps into itself is
+invariant under `R' = Q(R)`: for `r` in the cone so is `r + Q(r)`, which makes `Q(r)` a positive
+tangent vector of the cone at `r`. -/
+theorem isReactionInvariant_of_forall_reactionTensor_mem
+    {C : ProperCone ℝ (algebraicCurvatureSubmodule V)}
+    (h : ∀ s (_ : s ∈ C), (⟨reactionTensor s.val, reactionTensor_mem _ s.property⟩ :
+      algebraicCurvatureSubmodule V) ∈ C) :
+    IsReactionInvariant (Subtype.val '' (C : Set (algebraicCurvatureSubmodule V))) := by
+  let S := algebraicCurvatureSubmodule V
+  have hconv : Convex ℝ (Subtype.val '' (C : Set S)) := by
+    simpa only [Submodule.coe_subtype] using C.convex.linear_image S.subtype
+  have hclosed : IsClosed (Subtype.val '' (C : Set S)) :=
+    isClosed_algebraicCurvatureSubmodule.isClosedEmbedding_subtypeVal.isClosedMap _ C.isClosed
+  refine (isReactionInvariant_iff_forall_mem_posTangentConeAt hconv hclosed).2 ?_
+  rintro r ⟨s, hs, rfl⟩
+  have hadd : (s.val + reactionTensor s.val) ∈ Subtype.val '' (C : Set S) :=
+    ⟨s + ⟨reactionTensor s.val, reactionTensor_mem _ s.property⟩, C.add_mem hs (h s hs), rfl⟩
+  exact mem_posTangentConeAt_of_segment_subset (hconv.segment_subset ⟨s, hs, rfl⟩ hadd)
 
 /-- The algebraic curvature tensors are invariant under the reaction ODE: a solution which starts
 as an algebraic curvature tensor remains one. -/

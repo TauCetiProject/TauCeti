@@ -17,7 +17,7 @@ his maximum principle for systems, on the corresponding statement for the reacti
 `R' = Q(R)` on algebraic curvature tensors. On the operator side `Q(R) = 2 (R² + R#)`, and both
 summands are nonnegative when `R` is: `R²` because `R` is symmetric, and the sharp product `R#` by
 its expression in an eigenbasis of `R`
-(`FourTensor.IsBivectorSymmetric.inner_curvatureEndomorphism_reactionTensor_nonneg_of_nonneg`).
+(`FourTensor.IsBivectorSymmetric.inner_curvatureEndomorphism_reactionTensor_nonneg`).
 So `Q` maps the cone of nonnegative curvature operators into itself, which puts `Q(r)` in the
 positive tangent cone at every point `r` of the cone, in every dimension.
 
@@ -47,23 +47,11 @@ tensors with nonnegative curvature operator is invariant under the reaction ODE 
 every dimension. -/
 theorem isReactionInvariant_nonnegCurvatureOperatorCone :
     IsReactionInvariant
-      (Subtype.val '' (nonnegCurvatureOperatorCone V : Set (algebraicCurvatureSubmodule V))) := by
-  let C := nonnegCurvatureOperatorCone V
-  let S := algebraicCurvatureSubmodule V
-  have hconv : Convex ℝ (Subtype.val '' (C : Set S)) := by
-    simpa only [Submodule.coe_subtype] using C.convex.linear_image S.subtype
-  have hclosed : IsClosed (Subtype.val '' (C : Set S)) :=
-    isClosed_algebraicCurvatureSubmodule.isClosedEmbedding_subtypeVal.isClosedMap _ C.isClosed
-  refine (isReactionInvariant_iff_forall_mem_posTangentConeAt hconv hclosed).2 ?_
-  rintro r ⟨s, hs, rfl⟩
-  have hAlg := mem_algebraicCurvatureSubmodule.mp s.property
-  let q : S := ⟨reactionTensor s.val, mem_algebraicCurvatureSubmodule.mpr hAlg.reactionTensor⟩
-  have hq : q ∈ C := mem_nonnegCurvatureOperatorCone.mpr
-    (hAlg.isBivectorSymmetric.inner_curvatureEndomorphism_reactionTensor_nonneg_of_nonneg
-      (mem_nonnegCurvatureOperatorCone.mp hs))
-  have hadd : (s.val + reactionTensor s.val) ∈ Subtype.val '' (C : Set S) := by
-    refine ⟨s + q, C.add_mem hs hq, ?_⟩
-    simp only [Submodule.coe_add, q]
-  exact mem_posTangentConeAt_of_segment_subset (hconv.segment_subset ⟨s, hs, rfl⟩ hadd)
+      (Subtype.val '' (nonnegCurvatureOperatorCone V : Set (algebraicCurvatureSubmodule V))) :=
+  isReactionInvariant_of_forall_reactionTensor_mem fun s hs ↦
+    mem_nonnegCurvatureOperatorCone.mpr
+      ((mem_algebraicCurvatureSubmodule.mp s.property).isBivectorSymmetric
+        |>.inner_curvatureEndomorphism_reactionTensor_nonneg
+          (mem_nonnegCurvatureOperatorCone.mp hs))
 
 end TauCeti.FourTensor

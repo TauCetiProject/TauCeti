@@ -46,7 +46,7 @@ tensors.
 * `TauCeti.twoVectorContraction_bivectorAd_ιMulti`: `A_[X, Y] = ⁅A_X, A_Y⁆`.
 * `TauCeti.inner_bivectorAd_ιMulti`: `⟪[X, Y], u ∧ v⟫ = ⟪A_X u, A_Y v⟫ - ⟪A_Y u, A_X v⟫`.
 * `TauCeti.adjoint_bivectorAd_ιMulti`: `ad* (u ∧ v) = ∑ₚ (u ∧ eₚ) ∧ (v ∧ eₚ)`.
-* `TauCeti.inner_bivectorAd_ιMulti_comm_right`: the inner product is invariant under the bracket,
+* `TauCeti.inner_bivectorAd_ιMulti_swap_right`: the inner product is invariant under the bracket,
   `⟪[X, Y], Z⟫ = -⟪[X, Z], Y⟫`.
 
 ## References
@@ -141,23 +141,14 @@ theorem adjoint_bivectorAd_ιMulti {ι : Type*} [Fintype ι] (b : OrthonormalBas
 
 /-- **Invariance of the inner product under the bracket of `so(V)`**:
 `⟪[X, Y], Z⟫ = -⟪[X, Z], Y⟫`. -/
-theorem inner_bivectorAd_ιMulti_comm_right (X Y Z : ⋀[ℝ]^2 V) :
+theorem inner_bivectorAd_ιMulti_swap_right (X Y Z : ⋀[ℝ]^2 V) :
     ⟪bivectorAd (ιMulti ℝ 2 ![X, Y]), Z⟫ = -⟪bivectorAd (ιMulti ℝ 2 ![X, Z]), Y⟫ := by
   have h₁ := trace_twoVectorContraction_mul_twoVectorContraction
     (bivectorAd (ιMulti ℝ 2 ![X, Y])) Z
   have h₂ := trace_twoVectorContraction_mul_twoVectorContraction
     (bivectorAd (ιMulti ℝ 2 ![X, Z])) Y
-  rw [twoVectorContraction_bivectorAd_ιMulti, Ring.lie_def, sub_mul, map_sub] at h₁ h₂
-  have e₁ : LinearMap.trace ℝ V
-      (twoVectorContraction Y * twoVectorContraction X * twoVectorContraction Z) =
-      LinearMap.trace ℝ V
-        (twoVectorContraction X * twoVectorContraction Z * twoVectorContraction Y) := by
-    rw [mul_assoc, LinearMap.trace_mul_comm]
-  have e₂ : LinearMap.trace ℝ V
-      (twoVectorContraction Z * twoVectorContraction X * twoVectorContraction Y) =
-      LinearMap.trace ℝ V
-        (twoVectorContraction X * twoVectorContraction Y * twoVectorContraction Z) := by
-    rw [mul_assoc, LinearMap.trace_mul_comm]
+  rw [twoVectorContraction_bivectorAd_ιMulti, LinearMap.trace_lie_mul_eq] at h₁ h₂
+  rw [← lie_skew (twoVectorContraction Z) (twoVectorContraction Y), mul_neg, map_neg] at h₂
   linarith
 
 end TauCeti
