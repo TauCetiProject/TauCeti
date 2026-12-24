@@ -18,7 +18,8 @@ The bind composition law and the two successor equations support both recursive 
 and concatenation of partial trajectories. This supplies the common iteration used by
 crystal strings and path root operators. A function lowered by one along each step measures the
 lengths of the trajectories exactly when it is nonnegative and vanishes exactly where the map is
-undefined (`Option.isSome_iterate_iff_forall`).
+undefined (`Option.isSome_iterate_iff_forall`). Partial maps that are inverse to each other have
+iterates that are inverse to each other (`Option.iterate_eq_some_iff_iterate_eq_some`).
 
 A property that holds at the start and passes along each step holds at the end of a trajectory
 (`Option.iterate_induction`). So a function that grows by `d` along each step grows by `n • d` along
@@ -62,6 +63,16 @@ theorem iterate_succ' (f : α → Option α) (n : ℕ) (x : α) :
     iterate f (n + 1) x = (iterate f n x).bind f := by
   have hfun : iterate f 1 = f := funext (iterate_one f)
   simpa only [hfun] using iterate_add f n 1 x
+
+/-- If the partial maps `g` and `g'` are inverse to each other, then so are their iterates. -/
+theorem iterate_eq_some_iff_iterate_eq_some {g g' : α → Option α}
+    (h : ∀ x y, g x = some y ↔ g' y = some x) {n : ℕ} {x y : α} :
+    iterate g n x = some y ↔ iterate g' n y = some x := by
+  induction n generalizing x with
+  | zero => simp [eq_comm]
+  | succ n ih =>
+    rw [iterate_succ, iterate_succ', Option.bind_eq_some_iff, Option.bind_eq_some_iff]
+    exact exists_congr fun z => by rw [ih, h, and_comm]
 
 /-- **Induction along a trajectory.** If `p 0` holds at `x`, and `p n y` implies `p (n + 1) z`
 whenever `f` sends `y` to `z`, then `p n` holds at the value of the `n`-th iterate at `x`. -/

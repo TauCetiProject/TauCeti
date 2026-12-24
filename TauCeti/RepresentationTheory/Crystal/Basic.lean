@@ -352,12 +352,8 @@ theorem fIter_eq_none_iff : c.fIter i n x = none ↔ c.φ i x < n := by
   rw [← Option.not_isSome_iff_eq_none, c.isSome_fIter_iff, not_le]
 
 /-- The iterated root operators are partial inverses of each other. -/
-theorem fIter_eq_some_iff : c.fIter i n x = some y ↔ c.eIter i n y = some x := by
-  induction n generalizing x y with
-  | zero => simp [eq_comm]
-  | succ n ih =>
-    simp only [fIter_succ, eIter_succ', Option.bind_eq_some_iff, ih, c.f_eq_some_iff]
-    exact ⟨fun ⟨z, hz, hy⟩ => ⟨z, hy, hz⟩, fun ⟨z, hy, hz⟩ => ⟨z, hz, hy⟩⟩
+theorem fIter_eq_some_iff : c.fIter i n x = some y ↔ c.eIter i n y = some x :=
+  Option.iterate_eq_some_iff_iterate_eq_some fun _ _ => c.f_eq_some_iff
 
 /-- Lowering `n` times subtracts `n` copies of the simple root from the weight. -/
 theorem wt_of_fIter_eq_some (h : c.fIter i n x = some y) : c.wt y = c.wt x - n • P.root i :=

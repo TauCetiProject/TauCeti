@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Basis
 public import Mathlib.RingTheory.IsTensorProduct
+import TauCeti.LinearAlgebra.Basis.Basic
 
 /-!
 # Spans of families in the span of a basis
@@ -15,6 +16,9 @@ Over a coefficient algebra `A` of the scalars, the `A`-span of a family lies in 
 basis `b` exactly when every coordinate of the family in `b` lies in the image of `A`; in
 particular, a linear endomorphism maps the `A`-span of `b` into itself exactly when its matrix in
 `b` has entries in the image of `A`.
+
+The `A`-span of the `b i` with `i` in a set `s` consists of the vectors whose coordinates lie in the
+image of `A` and vanish outside `s`.
 
 Extending scalars from the `A`-span of `b` recovers the original module, even when `A → S`
 is not injective.
@@ -80,6 +84,25 @@ theorem mem_span_range_iff_forall_repr_mem
     dsimp only
     rw [← ha, algebraMap_smul]
     exact Submodule.smul_mem _ a (Submodule.subset_span ⟨i, rfl⟩)
+
+/-- A vector is in the `A`-span of the `b i` with `i ∈ s` if and only if its coordinates are in the
+image of `A` and those outside `s` are `0`. -/
+theorem mem_span_image_iff_forall_repr_mem
+    {A S M ι : Type*} [CommSemiring A] [Semiring S] [AddCommMonoid M]
+    [Algebra A S] [Module S M] [Module A M] [IsScalarTower A S M]
+    (b : Basis ι S M) (s : Set ι) {x : M} :
+    x ∈ Submodule.span A (b '' s) ↔
+      ∀ i, b.repr x i ∈ Set.range (algebraMap A S) ∧ (i ∉ s → b.repr x i = 0) := by
+  rw [forall_and, ← b.mem_span_range_iff_forall_repr_mem, ← b.mem_span_image_iff_repr_eq_zero]
+  refine ⟨fun hx ↦ ⟨Submodule.span_mono (Set.image_subset_range b s) hx,
+    Submodule.span_le_restrictScalars A S _ hx⟩, fun ⟨hA, hs⟩ ↦ ?_⟩
+  rw [mem_span_range_iff_forall_repr_mem] at hA
+  rw [← b.linearCombination_repr x, Finsupp.linearCombination_apply]
+  refine Submodule.sum_mem _ fun i hi ↦ ?_
+  obtain ⟨a, ha⟩ := hA i
+  dsimp only
+  rw [← ha, algebraMap_smul]
+  exact Submodule.smul_mem _ a (Submodule.subset_span ⟨i, b.mem_span_image.1 hs hi, rfl⟩)
 
 /-- The `A`-span of a family `v` lies in the `A`-span of a basis `b` exactly when every
 coordinate of `v` in `b`, that is every entry of the change-of-basis matrix from `b` to `v`, lies

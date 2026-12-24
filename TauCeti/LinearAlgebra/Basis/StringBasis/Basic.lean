@@ -45,6 +45,9 @@ dimension is over a division ring.
 
 * `Module.Basis.IsStringBasis.symm`: the definition is symmetric in `F` and `E`.
 * `Module.Basis.IsStringBasis.F_pow_sub_mem`: the leading term of `Fᵐ (b i)`.
+* `Module.Basis.IsStringBasis.exists_ε_eq_zero_and_iterate_eq_some_of_mem`: if `∑ Fⁿ N` is stable
+  under `E`, for `N` the span of the `b i` with `i` in a set `S`, then `S` contains the upper end of
+  the string of each of its elements.
 * `Module.Basis.IsStringBasis.eq_zero_of_F_pow_eq_zero`: `Fᵐ` is injective on the span of the `b i`
   with `φ i ≥ m`.
 * `Module.Basis.IsStringBasis.rank_iSup_map_pow_le`: the bound for the dimension of `∑ Fⁿ N`.
@@ -170,17 +173,17 @@ theorem exists_iterate_eq_some {m : ℕ} {i : I} (hi : m ≤ φ i) :
 /-- The index `m` steps above a given one is unique. -/
 theorem eq_of_iterate_eq_some {m : ℕ} {i j k : I} (hi : Option.iterate f m i = some k)
     (hj : Option.iterate f m j = some k) : i = j := by
-  induction m generalizing k with
-  | zero =>
-    rw [Option.iterate_zero, Option.some_inj] at hi hj
-    rw [hi, hj]
-  | succ m ih =>
-    rw [Option.iterate_succ', Option.bind_eq_some_iff] at hi hj
-    obtain ⟨i', hi, hik⟩ := hi
-    obtain ⟨j', hj, hjk⟩ := hj
-    rw [h.f_eq_some_iff] at hik hjk
-    rw [hik, Option.some_inj] at hjk
-    exact ih hi (hjk ▸ hj)
+  rw [Option.iterate_eq_some_iff_iterate_eq_some fun _ _ => h.f_eq_some_iff] at hi hj
+  exact Option.some_inj.1 (hi.symm.trans hj)
+
+/-- There are finitely many indices below the elements of a finite set. -/
+theorem finite_setOf_iterate_eq_some {S : Set I} (hS : S.Finite) :
+    {c | ∃ s ∈ S, ∃ n, Option.iterate f n s = some c}.Finite := by
+  refine (hS.biUnion fun s _ => (Set.finite_Iic (φ s)).image fun n =>
+    (Option.iterate f n s).getD s).subset ?_
+  rintro c ⟨s, hs, n, hn⟩
+  have := h.φ_of_iterate_eq_some hn
+  exact Set.mem_biUnion hs ⟨n, Set.mem_Iic.2 (by omega), by simp [hn]⟩
 
 /-- The index `m` steps below `i`, as an element of `I`, for `m ≤ φ i`. -/
 private theorem iterate_eq_some_getD {m : ℕ} {i : I} (hi : m ≤ φ i) :
@@ -220,6 +223,35 @@ theorem F_pow_sub_mem [IsDomain K] (m : ℕ) (i : I) : ∃ c : K, c ≠ 0 ∧
       have h2 := add_mem hF (smul_mem _ c hdF)
       rwa [hk, Option.elim_some, map_sub, map_smul, smul_sub, smul_smul,
         sub_add_sub_cancel] at h2
+
+/-- If the sum of the images under the powers of `F` of the span of the `b s`, `s ∈ S`, is stable
+under `E`, then `S` contains the upper end of the string of each of its elements. -/
+theorem exists_ε_eq_zero_and_iterate_eq_some_of_mem [IsDomain K] {S : Set I}
+    (hE : ∀ x ∈ ⨆ n : ℕ, (span K (b '' S)).map (F ^ n),
+      E x ∈ ⨆ n : ℕ, (span K (b '' S)).map (F ^ n)) {s : I} (hs : s ∈ S) :
+    ∃ t ∈ S, ε t = 0 ∧ ∃ n, Option.iterate f n t = some s := by
+  obtain ⟨t, ht⟩ := h.symm.exists_iterate_eq_some (le_refl (ε s))
+  have hεt : ε t = 0 := by have := h.symm.φ_of_iterate_eq_some ht; omega
+  refine ⟨t, ?_, hεt, ε s,
+    (Option.iterate_eq_some_iff_iterate_eq_some fun _ _ => h.f_eq_some_iff).2 ht⟩
+  -- The coordinate of `E ^ ε s (b s)` at `t` is not zero.
+  obtain ⟨c, hc, h1⟩ := h.symm.F_pow_sub_mem (ε s) s
+  rw [ht, Option.elim_some, ← h.symm.ε_of_iterate_eq_some ht] at h1
+  have h2 : b.repr ((E ^ ε s) (b s)) t = c := by
+    rw [b.repr_apply_of_sub_smul_mem_span_image_apply_lt (fun k => OrderDual.toDual (φ k))
+      (lt_irrefl _) (by simpa only [OrderDual.toDual_lt_toDual] using h1),
+      Finsupp.single_eq_same, mul_one]
+  -- A coordinate of a vector of the sum at an index with `ε = 0` comes from an element of `S`.
+  have h3 : ⨆ n : ℕ, (span K (b '' S)).map (F ^ n) ≤ span K (b '' (S ∪ {k | ε k ≠ 0})) := by
+    rw [← Submodule.sup_map_iSup_map_pow, Set.image_union, span_union]
+    refine sup_le_sup_left ?_ _
+    rintro _ ⟨x, -, rfl⟩
+    exact h.F_apply_mem x
+  have h4 : (E ^ ε s) (b s) ∈ span K (b '' (S ∪ {k | ε k ≠ 0})) :=
+    h3 (pow_apply_mem_of_forall_mem _ hE _
+      (mem_iSup_of_mem 0 ⟨b s, subset_span ⟨s, hs, rfl⟩, by simp⟩))
+  have h5 := b.mem_span_image.1 h4 (Finsupp.mem_support_iff.2 (h2.trans_ne hc))
+  exact h5.resolve_right fun h6 => h6 hεt
 
 /-! ### Injectivity -/
 
