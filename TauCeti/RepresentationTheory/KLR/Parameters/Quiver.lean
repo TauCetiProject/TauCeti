@@ -193,7 +193,7 @@ open Classical in
 theorem quiverParameters_t {i j : I} (h : i ≠ j) :
     (quiverParameters arrow k).t i j h = if arrow i j then -1 else 1 := by
   classical
-  change (-1 : kˣ) ^ (if arrow i j then 1 else 0) = _
+  rw [quiverParameters, quiverParametersOfCounts_t]
   split <;> simp
 
 open Classical in
@@ -207,10 +207,7 @@ theorem quiverParameters_s {i j : I} (h : i ≠ j)
   have hp := p.isLt
   have hq := q.isLt
   simp only [edgeDegree_quiverDatumOfCounts _ h, edgeDegree_quiverDatumOfCounts _ h.symm] at hp hq
-  change (if (p : ℕ) + (q : ℕ) = (if arrow i j then 1 else 0) + (if arrow j i then 1 else 0)
-    then (-1 : k) ^ ((if arrow i j then 1 else 0) + (q : ℕ)) *
-      (((if arrow i j then 1 else 0) + (if arrow j i then 1 else 0)).choose p : k)
-    else 0) = _
+  rw [quiverParameters, quiverParametersOfCounts_s]
   by_cases hij : arrow i j <;> by_cases hji : arrow j i <;> simp_all only [ite_true, ite_false]
   all_goals interval_cases p.val <;> interval_cases q.val <;> norm_num [hij, hji]
 
@@ -230,9 +227,7 @@ theorem Q_quiverParameters_of_ne {i j : I} (h : i ≠ j) :
     (quiverParameters arrow k).Q i j =
       (if arrow i j then X 1 - X 0 else 1) * (if arrow j i then X 0 - X 1 else 1) := by
   classical
-  rw [show quiverParameters arrow k =
-    quiverParametersOfCounts (fun i j => if arrow i j then 1 else 0) k from rfl,
-    Q_quiverParametersOfCounts_of_ne _ k h]
+  rw [quiverParameters, Q_quiverParametersOfCounts_of_ne _ k h]
   by_cases hij : arrow i j <;> by_cases hji : arrow j i
   · simp [hij, hji]
     ring
