@@ -111,7 +111,8 @@ variable (T) in
 theorem semigroup_mono (t : ℝ≥0) : Monotone (T.semigroup t) :=
   (monotone_iff_map_nonneg (T.semigroup t)).2 fun _ ↦ semigroup_nonneg t
 
-/-- The semigroup dominates its action on absolute values: `|P_t u| ≤ P_t |u|`. -/
+/-- The absolute value of `P_t u` is bounded by the action of `P_t` on `|u|`:
+`|P_t u| ≤ P_t |u|`. -/
 theorem abs_semigroup_le (t : ℝ≥0) (u : Lp ℝ 2 T.μ) : |T.semigroup t u| ≤ T.semigroup t |u| :=
   abs_apply_le_apply_abs (T.semigroup t) (semigroup_mono T t) u
 
