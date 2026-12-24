@@ -562,13 +562,13 @@ theorem mk_eq_mk_leechGolayVector_add_of_forall_apply_eq_ite (d e : BinaryGolay.
           leechFrameClass := by
   obtain ⟨u, hu, hmk⟩ := exists_forall_apply_eq_one_and_mk_eq_leechFrameClass
   obtain ⟨a, ha, -⟩ := exists_hammingNorm_eq_four_mul d
-  obtain ⟨n, hn, hn'⟩ := exists_hammingNorm_eq_four_mul e
-  obtain ⟨c, hc, -⟩ := exists_hammingNorm_eq_four_mul (d + e)
-  rw [Submodule.coe_add] at hc
-  -- The supports of `d` and `e` meet in `2 m` coordinates.
-  have hw := hammingNorm_add_add_two_mul_card_support_inter (d : Fin 24 → ZMod 2) e
-  obtain ⟨m, hm⟩ : ∃ m, #{i | (d : Fin 24 → ZMod 2) i ≠ 0 ∧ (e : Fin 24 → ZMod 2) i ≠ 0} =
-      2 * m := ⟨a + n - c, by omega⟩
+  obtain ⟨n, -, hn'⟩ := exists_hammingNorm_eq_four_mul e
+  -- The supports of `d` and `e` meet in `2 m` coordinates, because the Golay code is
+  -- self-orthogonal.
+  obtain ⟨m, hm⟩ : 2 ∣ #{i | (d : Fin 24 → ZMod 2) i ≠ 0 ∧ (e : Fin 24 → ZMod 2) i ≠ 0} := by
+    rw [← ZMod.natCast_eq_zero_iff, ← dotProduct_eq_card_support_inter]
+    exact Submodule.isSelfOrthogonal_iff.mp isDoublyEven_code.isSelfOrthogonal d d.property
+      e e.property
   have hmul : hammingNorm ((d : Fin 24 → ZMod 2) * (e : Fin 24 → ZMod 2)) = 2 * m := by
     rw [← hm]
     simp [hammingNorm]

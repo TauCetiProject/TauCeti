@@ -86,11 +86,13 @@ file.
 * `TauCeti.BinaryGolay.relIndex_conwayMonomialAut_conwayAut`,
   `TauCeti.BinaryGolay.natCard_conwayMonomialAut`: the group has index `8292375` among the
   automorphisms above `Co₁`, and order `2 ^ 35 * |M₂₄|`.
-* `TauCeti.BinaryGolay.orbit_conwayMonomialAut`,
-  `TauCeti.BinaryGolay.index_stabilizer_conwayMonomialAut`,
-  `TauCeti.BinaryGolay.natCard_stabilizer_conwayMonomialAut`: the two elements above the frame
-  class form one orbit, and the stabilizer of either has index two and order `2 ^ 34 * |M₂₄|`.
-* `TauCeti.BinaryGolay.stabilizer_conwayAut_le_subgroupOf_conwayMonomialAut`,
+* `TauCeti.BinaryGolay.orbit_conwayMonomialAut_of_leechModTwoHom_eq_leechFrameClass`,
+  `TauCeti.BinaryGolay.index_stabilizer_conwayMonomialAut_of_leechModTwoHom_eq_leechFrameClass`,
+  `TauCeti.BinaryGolay.natCard_stabilizer_conwayMonomialAut_of_leechModTwoHom_eq_leechFrameClass`:
+  the two elements above the frame class form one orbit, and the stabilizer of either has index
+  two and order `2 ^ 34 * |M₂₄|`.
+* `stabilizer_conwayAut_le_subgroupOf_conwayMonomialAut_of_leechModTwoHom_eq_leechFrameClass`
+  in the namespace `TauCeti.BinaryGolay`,
   `TauCeti.BinaryGolay.map_conwayAutHom_stabilizer_of_leechModTwoHom_eq_leechFrameClass`: an
   automorphism above `Co₁` fixing an element above the frame class is above the monomial
   subgroup, and these automorphisms map onto the image of the monomial subgroup.
@@ -320,7 +322,7 @@ theorem notMem_center_of_leechModTwoHom_eq_leechFrameClass {x : DiagonalExtensio
 monomial subgroup**: for an element `x` of `Q_x` above the frame class, such as the element `x_Ω`
 of the all-ones codeword, the orbit of `x` is `{x, x_{-1} x}`. The two elements are conjugate in
 `Q_x`, because `Q_x` is extraspecial and `x` is not central. -/
-theorem orbit_conwayMonomialAut {x : DiagonalExtension θ}
+theorem orbit_conwayMonomialAut_of_leechModTwoHom_eq_leechFrameClass {x : DiagonalExtension θ}
     (hx : leechModTwoHom θ x = .ofAdd leechFrameClass) :
     MulAction.orbit (conwayMonomialAut θ) x = {x, DiagonalExtension.ofLoop (-1) * x} := by
   ext y
@@ -339,25 +341,27 @@ theorem orbit_conwayMonomialAut {x : DiagonalExtension θ}
 
 /-- **The stabilizer of an element above the frame class has index two** in the group of the
 automorphisms of `Q_x` above the monomial subgroup. -/
-theorem index_stabilizer_conwayMonomialAut {x : DiagonalExtension θ}
-    (hx : leechModTwoHom θ x = .ofAdd leechFrameClass) :
+theorem index_stabilizer_conwayMonomialAut_of_leechModTwoHom_eq_leechFrameClass
+    {x : DiagonalExtension θ} (hx : leechModTwoHom θ x = .ofAdd leechFrameClass) :
     (MulAction.stabilizer (conwayMonomialAut θ) x).index = 2 := by
-  rw [MulAction.index_stabilizer, orbit_conwayMonomialAut hx, Set.ncard_pair]
+  rw [MulAction.index_stabilizer, orbit_conwayMonomialAut_of_leechModTwoHom_eq_leechFrameClass hx,
+    Set.ncard_pair]
   exact (mul_ne_right.mpr DiagonalExtension.ofLoop_neg_one_ne_one).symm
 
 /-- **The stabilizer of an element above the frame class has order `2 ^ 34 * |M₂₄|`**, which is
 `4206027800429199360`, in the group of the automorphisms of `Q_x` above the monomial subgroup. -/
-theorem natCard_stabilizer_conwayMonomialAut {x : DiagonalExtension θ}
-    (hx : leechModTwoHom θ x = .ofAdd leechFrameClass) :
+theorem natCard_stabilizer_conwayMonomialAut_of_leechModTwoHom_eq_leechFrameClass
+    {x : DiagonalExtension θ} (hx : leechModTwoHom θ x = .ofAdd leechFrameClass) :
     Nat.card (MulAction.stabilizer (conwayMonomialAut θ) x) = 4206027800429199360 := by
   have h := (MulAction.stabilizer (conwayMonomialAut θ) x).index_mul_card
-  rw [index_stabilizer_conwayMonomialAut hx, natCard_conwayMonomialAut] at h
+  rw [index_stabilizer_conwayMonomialAut_of_leechModTwoHom_eq_leechFrameClass hx,
+    natCard_conwayMonomialAut] at h
   omega
 
 /-- **An automorphism above `Co₁` that fixes an element above the frame class is above the
 monomial subgroup.** -/
-theorem stabilizer_conwayAut_le_subgroupOf_conwayMonomialAut {x : DiagonalExtension θ}
-    (hx : leechModTwoHom θ x = .ofAdd leechFrameClass) :
+theorem stabilizer_conwayAut_le_subgroupOf_conwayMonomialAut_of_leechModTwoHom_eq_leechFrameClass
+    {x : DiagonalExtension θ} (hx : leechModTwoHom θ x = .ofAdd leechFrameClass) :
     MulAction.stabilizer (conwayAut θ) x ≤ (conwayMonomialAut θ).subgroupOf (conwayAut θ) :=
   fun α hα ↦ Subgroup.mem_subgroupOf.mpr
     ((mem_conwayMonomialAut_iff_apply_eq_or hx).mpr ⟨α.property, .inl hα⟩)
