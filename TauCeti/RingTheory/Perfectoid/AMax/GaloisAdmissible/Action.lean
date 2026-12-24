@@ -88,17 +88,18 @@ theorem smulCommClass_bMaxAction (j : Γ →* (PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] 
       (isPrimitiveRootSystem_periodRootSystem ℓ)) j
 
 variable (ℓ) in
-/-- The action of a local Galois element on `B_max` as an endomorphism over `ℤ_ℓ`. -/
-def bMaxGaloisAlgHom (s : PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl ℓ) : BMax ℓ →ₐ[ℤ_[ℓ]] BMax ℓ where
-  toRingHom := bMaxGaloisAction ℓ s
-  commutes' c := (bMaxGaloisAction_apply ℓ s (algebraMap ℤ_[ℓ] (BMax ℓ) c)).trans
-    (BMaxAwayPeriod.mapMonoidHom_algebraMap_padicInt _ _ s c)
+/-- The action of a local Galois element on `B_max` as an endomorphism over `ℤ_ℓ`: the algebra
+map `MulSemiringAction.toAlgHom` of the action `bMaxAction` through the identity. -/
+def bMaxGaloisAlgHom (s : PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl ℓ) : BMax ℓ →ₐ[ℤ_[ℓ]] BMax ℓ :=
+  letI := bMaxAction (MonoidHom.id (PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl ℓ))
+  haveI := smulCommClass_bMaxAction (MonoidHom.id (PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl ℓ))
+  MulSemiringAction.toAlgHom ℤ_[ℓ] (BMax ℓ) s
 
 /-- Evaluate the scalar-linear Galois action by applying the underlying ring homomorphism. -/
 @[simp]
 theorem bMaxGaloisAlgHom_apply (s : PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl ℓ) (x : BMax ℓ) :
     bMaxGaloisAlgHom ℓ s x = bMaxGaloisAction ℓ s x :=
-  (rfl)
+  bMaxAction_smul_def (MonoidHom.id (PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl ℓ)) s x
 
 variable (ℓ) in
 /-- The `ℤ_ℓ`-algebra endomorphism `φ ^ m ∘ s` of `B_max`, for `s ∈ Gal(ℚ_ℓᵃˡᵍ/ℚ_ℓ)`. -/

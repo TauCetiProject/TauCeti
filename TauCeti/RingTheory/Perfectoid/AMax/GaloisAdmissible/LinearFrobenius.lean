@@ -29,8 +29,8 @@ Weil–Deligne representation.
 
 * `TauCeti.GaloisRep.IsLinearFrob.eq`: there is at most one linear Frobenius of `(s, m)` if `ρ` is
   potentially `B_max`-admissible.
-* `TauCeti.GaloisRep.IsLinearFrob.baseChange_apply`: equivariant maps out of a potentially
-  `B_max`-admissible representation intertwine the linear Frobenius operators.
+* `TauCeti.GaloisRep.IsLinearFrob.baseChange_apply`: maps out of a potentially `B_max`-admissible
+  representation that are equivariant at `s` and near `1` intertwine the linear Frobenius operators.
 * `TauCeti.GaloisRep.isKilledBy_iff_exists`: `IsKilledBy` without the choice of `linearFrob`.
 
 ## References
@@ -98,25 +98,29 @@ private theorem baseChange_map_frobGal_apply (hf : ∀ v, f (ρ s v) = ρ' s (f 
   have h : f ∘ₗ ρ s = ρ' s ∘ₗ f := LinearMap.ext hf
   simp only [LinearMap.baseChange_eq_lTensor, LinearMap.lTensor_map, LinearMap.map_lTensor, h]
 
-/-- An equivariant map `f : V → W` carries potential periods of `V` to potential periods of `W`. -/
-theorem baseChange_mem_potentialPeriods (hf : ∀ g v, f (ρ g v) = ρ' g (f v))
+/-- A map `f : V → W` that is equivariant for the `g` with `j g` near `1` carries potential
+periods of `V` to potential periods of `W`. -/
+theorem baseChange_mem_potentialPeriods
+    (hf : ∀ᶠ g in (𝓝 1).comap j, ∀ v, f (ρ g v) = ρ' g (f v))
     {d : BMax ℓ ⊗[ℤ_[ℓ]] V} (hd : d ∈ potentialPeriods j ρ) :
     f.baseChange (BMax ℓ) d ∈ potentialPeriods j ρ' := by
   rw [mem_potentialPeriods_iff] at hd ⊢
-  exact hd.mono fun g hg ↦
-    (baseChange_map_frobGal_apply (hf g) 0 d).symm.trans (congrArg (f.baseChange (BMax ℓ)) hg)
+  exact (hd.and hf).mono fun g hg ↦
+    (baseChange_map_frobGal_apply hg.2 0 d).symm.trans (congrArg (f.baseChange (BMax ℓ)) hg.1)
 
-/-- **The linear Frobenius is natural**: if `V` is potentially `B_max`-admissible, an equivariant
-map `f : V → W` intertwines a linear Frobenius of `(s, m)` on `V` with one on `W`. -/
+/-- **The linear Frobenius is natural**: if `V` is potentially `B_max`-admissible, a map
+`f : V → W` that is equivariant at `s` and for the `g` with `j g` near `1` intertwines a linear
+Frobenius of `(s, m)` on `V` with one on `W`. -/
 theorem IsLinearFrob.baseChange_apply (hβ : IsLinearFrob j ρ s m β)
     {β' : Module.End (BMax ℓ) (BMax ℓ ⊗[ℤ_[ℓ]] W)} (hβ' : IsLinearFrob j ρ' s m β')
-    (h : IsPotentiallyMaxAdmissible j ρ) (hf : ∀ g v, f (ρ g v) = ρ' g (f v))
-    (x : BMax ℓ ⊗[ℤ_[ℓ]] V) :
+    (h : IsPotentiallyMaxAdmissible j ρ)
+    (hf : ∀ᶠ g in (𝓝 1).comap j, ∀ v, f (ρ g v) = ρ' g (f v))
+    (hfs : ∀ v, f (ρ s v) = ρ' s (f v)) (x : BMax ℓ ⊗[ℤ_[ℓ]] V) :
     f.baseChange (BMax ℓ) (β x) = β' (f.baseChange (BMax ℓ) x) := by
   refine LinearMap.congr_fun (f := f.baseChange (BMax ℓ) ∘ₗ β) (g := β' ∘ₗ f.baseChange (BMax ℓ))
     (LinearMap.ext_on (isPotentiallyMaxAdmissible_iff_span_eq_top.1 h) fun d hd ↦ ?_) x
   rw [LinearMap.comp_apply, LinearMap.comp_apply, hβ d hd,
-    hβ' _ (baseChange_mem_potentialPeriods hf hd), baseChange_map_frobGal_apply (hf s)]
+    hβ' _ (baseChange_mem_potentialPeriods hf hd), baseChange_map_frobGal_apply hfs]
 
 end Naturality
 
@@ -127,7 +131,7 @@ theorem isLinearFrob_one : IsLinearFrob j ρ 1 0 1 := fun d _ ↦ by
   have := smulCommClass_bMaxAction j
   rw [← periodAction_bMaxAction_apply, Representation.periodAction_one_apply, one_apply_eq_self]
 
-variable {R : Type*} [CommRing R] [Algebra ℤ_[ℓ] R] [Module R V] [IsScalarTower ℤ_[ℓ] R V]
+variable {R : Type*} [Semiring R] [Module R V] [SMulCommClass R ℤ_[ℓ] V]
 
 /-- The polynomial `P` over `R` **kills** `(s, m)`: `ρ` is potentially `B_max`-admissible, the
 linear Frobenius exists, and `P`, evaluated at it with coefficients acting through `V`, vanishes on

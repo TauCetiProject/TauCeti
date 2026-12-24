@@ -7,8 +7,6 @@ module
 
 public import TauCeti.RingTheory.Perfectoid.AMax.GaloisAdmissible.Basic
 
-import TauCeti.RepresentationTheory.PeriodRing.Filter.SubgroupBasis
-
 /-!
 # Potential `B_max`-admissibility over one finite extension
 
