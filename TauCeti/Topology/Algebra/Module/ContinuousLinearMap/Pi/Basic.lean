@@ -82,7 +82,8 @@ variable {𝕜 ι Y G : Type*} [NontriviallyNormedField 𝕜] [Finite ι] [Topol
   -- internally, whereas the RHS sum uses the caller's `[Fintype κ]` instance.
   simp only [piRingContinuousLinearEquiv, ContinuousLinearEquiv.symm_trans_apply,
     ContinuousLinearEquiv.piCongrRight_symm_apply, ContinuousLinearEquiv.symm_symm,
-    ContinuousLinearMap.piDomainEquivL_symm_apply]
+    ContinuousLinearMap.piDomainEquivL_symm_apply,
+    ContinuousLinearMap.toSpanSingletonCLE_apply_apply]
   congr!
 
 /-- Over a nontrivially normed field `𝕜` and a finite index type `ι`, a family
