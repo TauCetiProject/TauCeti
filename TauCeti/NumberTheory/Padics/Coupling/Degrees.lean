@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Data.Finsupp.Order
 public import Mathlib.Data.Finsupp.Weight
-public import Mathlib.Logic.Equiv.Basic
 import Mathlib.Data.Fintype.BigOperators
 import TauCeti.Data.Finsupp.Order
 
@@ -118,24 +117,6 @@ theorem mul_sum_le_degree_couplingSourceDegree (src : ι → σ) {p : ℕ} {e : 
   exact Nat.mul_le_mul_left _ (Nat.le_self_pow (he i) p)
 
 end Selected
-
-/-- The value of the source plus partner degree of the couplings `z_τ ^ p * z_(pr τ)` of all
-places, with multiplicities `j`, at `(τ, b)`: `p j τ + j (σ⁻¹ τ)` with `σ = pr`. -/
-theorem couplingDegree_apply_of_bijective {Φ B : Type*} [Fintype Φ] [DecidableEq B]
-    {pr : Φ → Φ} (hbij : Function.Bijective pr) (p : ℕ) (b : B) (j : Φ → ℕ) (x : Φ × B) :
-    (couplingSourceDegree (fun i : (Finset.univ : Finset Φ) ↦ ((i : Φ), b)) (fun _ ↦ p ^ 1)
-        (fun i ↦ j i) +
-      couplingPartnerDegree (fun i : (Finset.univ : Finset Φ) ↦ (pr i, b)) (fun i ↦ j i)) x =
-      if x.2 = b then p * j x.1 + j ((Equiv.ofBijective _ hbij).symm x.1) else 0 := by
-  classical
-  obtain ⟨τ, c⟩ := x
-  have hσ (i : Φ) : τ = pr i ↔ i = (Equiv.ofBijective _ hbij).symm τ := by
-    rw [eq_comm, Equiv.eq_symm_apply, Equiv.ofBijective_apply]
-  by_cases hc : c = b
-  · subst hc
-    simp [couplingSourceDegree_def, couplingPartnerDegree_def, Finsupp.single_apply, hσ,
-      Finset.sum_ite_eq', mul_comm]
-  · simp [couplingSourceDegree_def, couplingPartnerDegree_def, hc]
 
 /-- For disjoint couplings the total multidegree fits exactly when each multiplicity
 fits both its source and its partner. The costs `q i` count degrees at the source. -/

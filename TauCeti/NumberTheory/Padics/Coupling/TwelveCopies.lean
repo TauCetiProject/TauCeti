@@ -47,6 +47,24 @@ namespace TauCeti
 variable {K Φ B : Type*} [NormedField K] [IsUltrametricDist K] [CharZero K]
   [Fintype Φ] [Fintype B] {p : ℕ} [Fact p.Prime] [NormedAlgebra ℚ_[p] K]
 
+/-- The value of the source plus partner degree of the couplings `z_τ ^ p * z_(pr τ)` of all
+places, with multiplicities `j`, at `(τ, b)`: `p j τ + j (σ⁻¹ τ)` with `σ = pr`. -/
+private theorem couplingDegree_apply_of_bijective {Φ B : Type*} [Fintype Φ] [DecidableEq B]
+    {pr : Φ → Φ} (hbij : Function.Bijective pr) (p : ℕ) (b : B) (j : Φ → ℕ) (x : Φ × B) :
+    (couplingSourceDegree (fun i : (Finset.univ : Finset Φ) ↦ ((i : Φ), b)) (fun _ ↦ p ^ 1)
+        (fun i ↦ j i) +
+      couplingPartnerDegree (fun i : (Finset.univ : Finset Φ) ↦ (pr i, b)) (fun i ↦ j i)) x =
+      if x.2 = b then p * j x.1 + j ((Equiv.ofBijective _ hbij).symm x.1) else 0 := by
+  classical
+  obtain ⟨τ, c⟩ := x
+  have hσ (i : Φ) : τ = pr i ↔ i = (Equiv.ofBijective _ hbij).symm τ := by
+    rw [eq_comm, Equiv.eq_symm_apply, Equiv.ofBijective_apply]
+  by_cases hc : c = b
+  · subst hc
+    simp [couplingSourceDegree_def, couplingPartnerDegree_def, Finsupp.single_apply, hσ,
+      Finset.sum_ite_eq', mul_comm]
+  · simp [couplingSourceDegree_def, couplingPartnerDegree_def, hc]
+
 /-- **Witnesses on `n + m` copies from bijective couplings of exponent one.** Inside a normed
 `ℚ_p`-algebra with `p ≠ 2`, let `S` be a set of exponents containing `1` but not `0`, and let
 `Θ(ϖ z) = W exp(ϖ ^ (p + 1) / p Ξ)` with `W` an integral unit, `Ξ` the coupling series over `S`
