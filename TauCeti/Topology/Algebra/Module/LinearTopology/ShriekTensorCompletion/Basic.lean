@@ -37,8 +37,9 @@ completed tensor product" always means `V ⊗^! W`.
 uniformities. For a linearly topologized module `M`, a bilinear map `B : V × W → M` extends to a
 continuous linear map on `V ⊗[R] W` exactly when it is *uniformly* continuous on `V × W`: for
 every open submodule `P` of `M` there must be open submodules `U` and `T` with `B(U, W) ⊆ P` and
-`B(V, T) ⊆ P` (`TauCeti.ShriekTensorCompletion.uniformContinuous_bilinear_iff`). If `M` is moreover complete and Hausdorff, then uniformly continuous bilinear maps
-`V × W → M` are the same as continuous linear maps from the completed tensor product to `M`
+`B(V, T) ⊆ P` (`TauCeti.ShriekTensorCompletion.uniformContinuous_bilinear_iff`). If `M` is moreover
+complete and Hausdorff, then uniformly continuous bilinear maps `V × W → M` are the same as
+continuous linear maps from the completed tensor product to `M`
 (`TauCeti.ShriekTensorCompletion.liftEquiv`). A jointly continuous bilinear map, such as the
 multiplication of Laurent series, need not extend.
 
@@ -312,8 +313,9 @@ namespace ShriekTensorCompletion
 section Instances
 
 /-! The completed tensor product is a complete Hausdorff linearly topologized module. The following
-instances make this available without opening the scope in which `V ⊗[R] W` is topologized; the
-remaining ones are found by unification. -/
+instances make this available without opening the scope in which `V ⊗[R] W` is topologized. The
+uniform structure, the topology, completeness and separation need no instance here: Mathlib's
+instances for `Completion` are found by unification, also outside the scope. -/
 
 variable {R V W : Type*} [CommRing R]
   [AddCommGroup V] [Module R V] [TopologicalSpace V]

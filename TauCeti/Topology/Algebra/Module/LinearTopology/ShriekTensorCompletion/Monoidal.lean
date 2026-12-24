@@ -383,9 +383,9 @@ theorem denseRange_tensorMap
       (Submodule.mkQ_surjective _) (Submodule.mkQ_surjective _))) (TensorProduct.map U.mkQ T.mkQ x)
   exact ⟨_, ⟨z, rfl⟩, h (by simpa [sub_eq_zero] using hz)⟩
 
-/-- If the ranges of `f` and `g` together with any open submodule span the targets, and the preimages
-of the open submodules of the targets are cofinal among the open submodules of the sources, then
-`f ⊗ g` induces the topology of `V ⊗[R] W`. -/
+/-- If the ranges of `f` and `g` together with any open submodule span the targets, and the
+preimages of the open submodules of the targets are cofinal among the open submodules of the
+sources, then `f ⊗ g` induces the topology of `V ⊗[R] W`. -/
 theorem isInducing_tensorMap
     (hf : ∀ U : Submodule R V', IsOpen (U : Set V') → LinearMap.range (f : V →ₗ[R] V') ⊔ U = ⊤)
     (hf' : ∀ U : Submodule R V, IsOpen (U : Set V) →

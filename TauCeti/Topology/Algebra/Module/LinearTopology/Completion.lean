@@ -45,7 +45,7 @@ theorem IsLinearTopology.of_isDenseInducing [ContinuousConstSMul R N] [IsLinearT
   have : IsTopologicalAddGroup N := {}
   have h := (IsLinearTopology.hasBasis_submodule R (M := M)).hasBasis_of_isDenseInducing hf
   rw [map_zero] at h
-  -- The closures of the images of the open submodules of `M` form a basis of neighbourhoods of zero.
+  -- The closures of the images of the open submodules of `M` form a basis at zero.
   exact .mk_of_hasBasis R (s := fun P : Submodule R M ↦ (P.map f).topologicalClosure)
     (h.congr (fun _ ↦ .rfl) fun P _ ↦ by simp)
 
