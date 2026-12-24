@@ -21,7 +21,8 @@ for corepresentable functors.
 When `S` is commutative and `M` is an `S`-module, pushing forward along
 `CategoryTheory.Functor.tensorLeftMk` defines the `S`-linear base change map
 `CategoryTheory.Functor.extBaseChange : M ⊗[S] Extⁿ(N, Φ) →ₗ[S] Extⁿ(N, M ⊗[S] Φ)`,
-which is natural in `N` (`CategoryTheory.Functor.extBaseChange_comp_lTensor_precompLinearMap`).
+which is natural in `N` (`CategoryTheory.Functor.extBaseChange_comp_lTensor_precompLinearMap`, and
+`CategoryTheory.Functor.extBaseChange_comp_lTensor_precompLinearEquiv` for isomorphisms).
 We define `CategoryTheory.Functor.HasFlatBaseChange` (with `hasFlatBaseChange_iff`,
 `HasFlatBaseChange.bijective`, `HasFlatBaseChange.of_iso`, and `hasFlatBaseChange_iff_of_iso`) and
 prove that free abelian functors on corepresentable functors have flat base change
@@ -118,6 +119,20 @@ theorem extBaseChange_lTensor_precompLinearMap_apply (M : Type w) [AddCommGroup 
       ExtWithAction.precompLinearMap _ α h (extBaseChange.{t} M N' Φ n z) :=
   DFunLike.congr_fun (extBaseChange_comp_lTensor_precompLinearMap.{t} M α h) z
 
+/-- `extBaseChange` commutes with precomposition by an isomorphism of the source functors. This is
+the `Ext.mk₀ e.hom` case of `extBaseChange_comp_lTensor_precompLinearMap`, stated with the
+precomposition equivalences. -/
+theorem extBaseChange_comp_lTensor_precompLinearEquiv (M : Type w) [AddCommGroup M] [Module S M]
+    {N N' : C ⥤ AddCommGrpCat.{w}} {Φ : C ⥤ ModuleCat.{w} S} (e : N ≅ N') (n : ℕ) :
+    (extBaseChange.{t} M N Φ n).comp
+        ((ExtWithAction.precompLinearEquiv (moduleScalarAction Φ) e n).lTensor M).toLinearMap =
+      (ExtWithAction.precompLinearEquiv (moduleScalarAction
+        (Φ ⋙ tensorLeft (ModuleCat.of S M))) e n).toLinearMap.comp
+        (extBaseChange.{t} M N' Φ n) := by
+  rw [LinearEquiv.coe_lTensor, ExtWithAction.precompLinearEquiv_toLinearMap,
+    ExtWithAction.precompLinearEquiv_toLinearMap]
+  exact extBaseChange_comp_lTensor_precompLinearMap.{t} M (Ext.mk₀ e.hom) (zero_add n)
+
 /-- A functor `N : C ⥤ AddCommGrpCat` *has flat base change* if `extBaseChange` is bijective in
 every degree for every commutative ring `S`, flat `S`-module `M`, and `Φ : C ⥤ ModuleCat S`. -/
 def HasFlatBaseChange (N : C ⥤ AddCommGrpCat.{w}) : Prop :=
@@ -139,18 +154,10 @@ theorem HasFlatBaseChange.bijective {N : C ⥤ AddCommGrpCat.{w}} (h : HasFlatBa
 
 /-- Flat base change is preserved along isomorphisms of the source functor `N`. -/
 theorem HasFlatBaseChange.of_iso {N N' : C ⥤ AddCommGrpCat.{w}} (e : N ≅ N')
-    (h : HasFlatBaseChange.{t} N) : HasFlatBaseChange.{t} N' := by
-  refine (hasFlatBaseChange_iff.{t} N').2 fun S _ M _ _ _ Φ n ↦ ?_
-  have hcomp : (ExtWithAction.precompLinearEquiv (moduleScalarAction
-        (Φ ⋙ tensorLeft (ModuleCat.of S M))) e n).toLinearMap.comp
-        (extBaseChange.{t} M N' Φ n) =
-      (extBaseChange.{t} M N Φ n).comp
-        ((ExtWithAction.precompLinearEquiv (moduleScalarAction Φ) e n).lTensor M).toLinearMap := by
-    refine TensorProduct.ext' fun m x ↦ (ExtWithAction.toExt _).injective ?_
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.lTensor_tmul,
-      ExtWithAction.toExt_precompLinearEquiv, extBaseChange_tmul]
-    exact (Ext.comp_assoc_of_third_deg_zero _ _ _ _).symm
-  exact (LinearEquiv.bijective_iff_of_comp_eq _ _ hcomp).1 (h.bijective S M Φ n)
+    (h : HasFlatBaseChange.{t} N) : HasFlatBaseChange.{t} N' :=
+  (hasFlatBaseChange_iff.{t} N').2 fun S _ M _ _ _ Φ n ↦
+    (LinearEquiv.bijective_iff_of_comp_eq _ _
+      (extBaseChange_comp_lTensor_precompLinearEquiv.{t} M e n).symm).1 (h.bijective S M Φ n)
 
 /-- Isomorphic functors simultaneously have flat base change. -/
 theorem hasFlatBaseChange_iff_of_iso {N N' : C ⥤ AddCommGrpCat.{w}} (e : N ≅ N') :

@@ -233,6 +233,14 @@ theorem algFunctor_map (f : c ⟶ d) :
     algFunctor.map f = CommAlgCat.ofHom f :=
   rfl
 
+/-- `algFunctor` is full: a map of the underlying algebras is a map of tests. -/
+instance : (algFunctor (p := p) (R := R)).Full :=
+  ⟨fun f ↦ ⟨f.hom, CommAlgCat.hom_ext rfl⟩⟩
+
+/-- `algFunctor` is faithful. -/
+instance : (algFunctor (p := p) (R := R)).Faithful :=
+  ⟨fun h ↦ congrArg CommAlgCat.Hom.hom h⟩
+
 variable {c} in
 /-- A map of tests carries the structure map of the source to that of the target. -/
 theorem toRingHom_comp_structureMap (f : c ⟶ d) :

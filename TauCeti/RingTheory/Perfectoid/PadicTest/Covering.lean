@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Perfectoid.PadicTest.Basic
+public import TauCeti.CategoryTheory.Functor.CoveringPoints
 public import TauCeti.RingTheory.TestRing.SolutionClosed
 
 /-!
@@ -39,6 +40,8 @@ kernel is a cell living in the same universe as `B`. Taking the product of all c
 * `TauCeti.PadicTest.exists_comp_coveringMap`: every `R`-algebra homomorphism `B →ₐ[R] c.ProdRing`
   to a `p`-adic test `c` factors through `coveringMap` via a morphism `coveringTest ⟶ c`.
 * `TauCeti.PadicTest.exists_coveringPoint`: covering-points property for `PadicTest p R`.
+* `TauCeti.PadicTest.hasCoveringPoints_algFunctor`: the same property as
+  `CategoryTheory.Functor.HasCoveringPoints` of the underlying-algebra functor.
 
 ## Provenance
 
@@ -178,6 +181,17 @@ theorem exists_coveringPoint (p : ℕ) [Fact p.Prime] {R B : Type u} [CommRing R
   have hne : Nonempty (CoveringCellIndex p B) :=
     nonempty_coveringCellIndex_of_ringHom ((Pi.evalRingHom c.Cell i).comp φ.toRingHom)
   exact ⟨coveringTest p R hne, coveringMap p R hne, exists_comp_coveringMap p hne⟩
+
+/-- The functor sending a test to its underlying algebra has covering points. -/
+theorem hasCoveringPoints_algFunctor {p : ℕ} [Fact p.Prime] {R : Type u} [CommRing R] :
+    (algFunctor (p := p) (R := R)).HasCoveringPoints := by
+  refine (Functor.hasCoveringPoints_iff _).2 fun A h ↦ ?_
+  obtain ⟨c, y, hy⟩ := exists_coveringPoint p (B := A) <| by
+    obtain ⟨c, ⟨f⟩⟩ := h
+    exact ⟨c, ⟨f.hom⟩⟩
+  refine ⟨c, CommAlgCat.ofHom y, fun d f ↦ ?_⟩
+  obtain ⟨g, hg⟩ := hy d f.hom
+  exact ⟨g, CommAlgCat.hom_ext hg⟩
 
 end PadicTest
 
