@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.DedekindDomain.SInteger.IntegralClosure
 public import TauCeti.RingTheory.DedekindDomain.SInteger.Unit
 public import TauCeti.RingTheory.Norm.IntegralRestrict
+import TauCeti.RingTheory.Localization.FiniteDimensional
 
 /-!
 # Norms of units of rings of S-integers
@@ -71,10 +72,8 @@ fraction field, is the field norm. -/
     [Module.Finite (S.integer K) ((primesAbove R B S).integer L)]
     (x : (primesAbove R B S).integer L) :
     (Algebra.projectiveNorm (S.integer K) x : K) = Algebra.norm K (x : L) := by
-  have : FiniteDimensional K L := by
-    apply Module.finite_of_finrank_pos
-    rw [← finrank_integer_primesAbove (B := B) L S]
-    exact Module.finrank_pos
+  have := TauCeti.IsFractionRing.finiteDimensional_of_finite (S.integer K)
+    ((primesAbove R B S).integer L) K L
   rw [← Algebra.intNorm_eq_projectiveNorm]
   -- The structure maps into the fraction fields are the two subalgebra inclusions.
   exact Algebra.algebraMap_intNorm (A := S.integer K) (K := K) (L := L) x
@@ -82,8 +81,8 @@ fraction field, is the field norm. -/
 /-- Enlarging the support commutes with the determinant norm on the integer rings. -/
 theorem projectiveNorm_inclusion_integer_primesAbove {S S' : Set (HeightOneSpectrum R)}
     [Module.Finite (S.integer K) ((primesAbove R B S).integer L)]
-    [Module.Finite (S'.integer K) ((primesAbove R B S').integer L)]
     (h : S ⊆ S') (x : (primesAbove R B S).integer L) :
+    letI := finite_integer_primesAbove_of_subset (K := K) (B := B) L h
     Algebra.projectiveNorm (S'.integer K)
         (Subalgebra.inclusion (integer_mono L (primesAbove_mono R B h)) x) =
       Subalgebra.inclusion (integer_mono K h) (Algebra.projectiveNorm (S.integer K) x) := by
@@ -116,12 +115,16 @@ theorem unitEquivUnitsInteger_unitNorm
 The inclusion identifies the iterated inverse image of `S` with its direct inverse image. -/
 theorem unitNorm_unitNorm {C : Type*} [CommRing C] [IsDedekindDomain C]
     [Algebra B C] [Algebra R C] [IsScalarTower R B C]
-    [Algebra.IsIntegral B C] [Algebra.IsIntegral R C]
+    [Algebra.IsIntegral B C]
     {M : Type*} [Field M] [Algebra C M] [IsFractionRing C M]
     [Algebra L M] [Algebra K M] [IsScalarTower K L M]
     [Algebra B M] [IsScalarTower B L M] [IsScalarTower B C M]
-    [Algebra R M] [IsScalarTower R K M] [IsScalarTower R C M]
+    [Algebra R M] [IsScalarTower R K M]
     (u : (primesAbove B C (primesAbove R B S)).unit M) :
+    letI : Algebra.IsIntegral R C := Algebra.IsIntegral.trans B
+    letI := IsScalarTower.to₁₃₄ R K L M
+    letI := IsScalarTower.to₁₂₄ R B L M
+    letI := IsScalarTower.to₁₃₄ R B C M
     S.unitNorm K ((primesAbove R B S).unitNorm L u) =
       S.unitNorm K (B := C) (L := M) (Subgroup.inclusion (unit_mono M
         (by intro w; simp [under_under B])) u) := by
@@ -132,7 +135,7 @@ theorem unitNorm_unitNorm {C : Type*} [CommRing C] [IsDedekindDomain C]
 variable (B L) in
 /-- Extending a unit to the upper integer ring and taking its norm raises it to
 the degree of the field extension. -/
-theorem unitNorm_map_algebraMap
+@[simp] theorem unitNorm_map_algebraMap
     (u : (S.integer K)ˣ) :
     S.unitNorm K (((primesAbove R B S).unitEquivUnitsInteger L).symm
       (Units.map (algebraMap (S.integer K) ((primesAbove R B S).integer L)) u)) =
