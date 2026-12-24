@@ -26,7 +26,8 @@ adjoints `L` and `L'`, and suppose that `L` and `L'` are strong monoidal for two
 from `m` to `m'` for which the canonical isomorphism from `L` to `L'` is monoidal
 (`CategoryTheory.Monoidal.Reflective.idMonoidal` and
 `CategoryTheory.Monoidal.Reflective.eq_idMonoidal`). It is braided when `L` and `L'` are
-(`CategoryTheory.Monoidal.Reflective.idBraided`). Since the identity functor is an equivalence,
+(`CategoryTheory.Monoidal.Reflective.idBraided` and
+`CategoryTheory.Monoidal.Reflective.eq_idBraided`). Since the identity functor is an equivalence,
 a monoidal structure on a reflective subcategory for which a reflector is strong monoidal is
 therefore unique up to a unique compatible monoidal equivalence.
 -/
@@ -40,31 +41,28 @@ namespace CategoryTheory.Localization.Monoidal
 variable {C D E : Type*} [Category* C] [Category* D] [Category* E]
   [MonoidalCategory C] [MonoidalCategory D] [MonoidalCategory E]
   (L : C ⥤ D) (W : MorphismProperty C) [L.Monoidal]
-  (F : D ⥤ E) (G : C ⥤ E) [G.Monoidal] [Lifting L W G F]
+  (F : D ⥤ E) (G : C ⥤ E)
 
 /-- If the lifting isomorphism `L ⋙ F ≅ G` is monoidal for a lax monoidal structure on `F`, then
 the tensor comparisons of `F` at objects in the image of `L` are determined by those of `G` and
 `L`. -/
-theorem μ_eq_of_isMonoidal [hF : F.LaxMonoidal] (he : (Lifting.iso L W G F).hom.IsMonoidal)
-    (X Y : C) :
+theorem μ_eq_of_isMonoidal [G.LaxMonoidal] [Lifting L W G F] [hF : F.LaxMonoidal]
+    (he : (Lifting.iso L W G F).hom.IsMonoidal) (X Y : C) :
     μ F (L.obj X) (L.obj Y) =
       ((Lifting.iso L W G F).hom.app X ⊗ₘ (Lifting.iso L W G F).hom.app Y) ≫ μ G X Y ≫
         (Lifting.iso L W G F).inv.app (X ⊗ Y) ≫ F.map (δ L X Y) := by
   rw [← reassoc_of% he.tensor X Y]
   simp
 
-variable [L.IsLocalization W] [W.ContainsIdentities]
+variable [G.Monoidal] [Lifting L W G F] [L.IsLocalization W] [W.ContainsIdentities]
 
 /-- **Uniqueness of the lifted monoidal structure**: `functorMonoidalOfComp L W F G` is the only
 strong monoidal structure on `F` for which the lifting isomorphism `L ⋙ F ≅ G` is monoidal. -/
 theorem eq_functorMonoidalOfComp [h : F.Monoidal] (he : (Lifting.iso L W G F).hom.IsMonoidal) :
     h = functorMonoidalOfComp L W F G := by
   have := Localization.essSurj L W
-  have he' := lifting_isMonoidal L W F G
   exact Functor.Monoidal.toLaxMonoidal_injective F (LaxMonoidal.ext_of_essSurj L fun X Y ↦
-    (μ_eq_of_isMonoidal L W F G he X Y).trans
-      (μ_eq_of_isMonoidal L W F G
-        (hF := (functorMonoidalOfComp L W F G).toLaxMonoidal) he' X Y).symm)
+    (μ_eq_of_isMonoidal L W F G he X Y).trans (functorMonoidalOfComp_μ L W F G X Y).symm)
 
 omit [L.Monoidal] [G.Monoidal] in
 /-- **Uniqueness of the lifted braided structure**: `functorBraidedOfComp L W F G` is the only
@@ -89,8 +87,8 @@ private abbrev lifting (adj : L ⊣ R) (adj' : L' ⊣ R) :
 
 /-- Let `L` and `L'` be left adjoints of a fully faithful functor `R : C ⥤ D`, strong monoidal for
 monoidal structures `m` and `m'` on `C`. Then the identity functor of `C` is strong monoidal from
-`m` to `m'`. Its tensor comparison `X ⊗ Y ⟶ X ⊗' Y` is obtained from the tensor comparisons of
-`L` and `L'`. -/
+`m` to `m'`. Its tensor comparison `μ : X ⊗' Y ⟶ X ⊗ Y`, where `⊗` and `⊗'` are the tensor
+products of `m` and `m'`, is obtained from the tensor comparisons of `L` and `L'`. -/
 @[instance_reducible]
 noncomputable def idMonoidal (adj : L ⊣ R) (adj' : L' ⊣ R) (m m' : MonoidalCategory C)
     [hL : @Functor.Monoidal D _ _ C _ m L] [hL' : @Functor.Monoidal D _ _ C _ m' L'] :
@@ -102,7 +100,7 @@ noncomputable def idMonoidal (adj : L ⊣ R) (adj' : L' ⊣ R) (m m' : MonoidalC
 
 /-- For the strong monoidal structure `idMonoidal` on the identity functor, the canonical
 isomorphism `L ⋙ 𝟭 C ≅ L'` between the two left adjoints of `R` is monoidal. -/
-theorem isMonoidal_idMonoidal (adj : L ⊣ R) (adj' : L' ⊣ R) (m m' : MonoidalCategory C)
+theorem isMonoidal_leftAdjointUniq_hom (adj : L ⊣ R) (adj' : L' ⊣ R) (m m' : MonoidalCategory C)
     [hL : @Functor.Monoidal D _ _ C _ m L] [hL' : @Functor.Monoidal D _ _ C _ m' L'] :
     @NatTrans.IsMonoidal D _ _ C _ m' (L ⋙ 𝟭 C) L'
       (L.rightUnitor ≪≫ adj.leftAdjointUniq adj').hom
@@ -148,5 +146,34 @@ theorem idBraided_toMonoidal [BraidedCategory D] (adj : L ⊣ R) (adj' : L' ⊣ 
     (idBraided adj adj' m m' b b').toMonoidal =
       @idMonoidal C D _ _ _ R _ _ L L' adj adj' m m' hL.toMonoidal hL'.toMonoidal :=
   (rfl)
+
+/-- For the braided monoidal structure `idBraided` on the identity functor, the canonical
+isomorphism `L ⋙ 𝟭 C ≅ L'` between the two left adjoints of `R` is monoidal. -/
+theorem isMonoidal_leftAdjointUniq_hom_idBraided [BraidedCategory D] (adj : L ⊣ R)
+    (adj' : L' ⊣ R) (m m' : MonoidalCategory C) (b : @BraidedCategory C _ m)
+    (b' : @BraidedCategory C _ m') [hL : @Functor.Braided D _ _ _ C _ m b L]
+    [hL' : @Functor.Braided D _ _ _ C _ m' b' L'] :
+    @NatTrans.IsMonoidal D _ _ C _ m' (L ⋙ 𝟭 C) L'
+      (L.rightUnitor ≪≫ adj.leftAdjointUniq adj').hom
+      (@LaxMonoidal.comp D _ _ C _ m C _ m' L (𝟭 C) hL.toLaxMonoidal
+        (idBraided adj adj' m m' b b').toLaxMonoidal) hL'.toLaxMonoidal :=
+  isMonoidal_leftAdjointUniq_hom adj adj' m m'
+
+/-- **Uniqueness of braided structures on a reflective subcategory**: `idBraided` is the only
+braided monoidal structure on the identity functor, from `m` to `m'`, for which the canonical
+isomorphism `L ⋙ 𝟭 C ≅ L'` is monoidal. -/
+theorem eq_idBraided [BraidedCategory D] (adj : L ⊣ R) (adj' : L' ⊣ R)
+    (m m' : MonoidalCategory C) (b : @BraidedCategory C _ m) (b' : @BraidedCategory C _ m')
+    [hL : @Functor.Braided D _ _ _ C _ m b L] [hL' : @Functor.Braided D _ _ _ C _ m' b' L']
+    (h : @Functor.Braided C _ m b C _ m' b' (𝟭 C))
+    (he : @NatTrans.IsMonoidal D _ _ C _ m' (L ⋙ 𝟭 C) L'
+      (L.rightUnitor ≪≫ adj.leftAdjointUniq adj').hom
+      (@LaxMonoidal.comp D _ _ C _ m C _ m' L (𝟭 C) hL.toLaxMonoidal h.toLaxMonoidal)
+      hL'.toLaxMonoidal) :
+    h = idBraided adj adj' m m' b b' :=
+  letI := adj.isLocalization
+  letI := lifting adj adj'
+  @Localization.Monoidal.eq_functorBraidedOfComp D C C _ _ _ _ m m' L
+    ((MorphismProperty.isomorphisms C).inverseImage L) (𝟭 C) L' _ _ _ _ b b' hL hL' h he
 
 end CategoryTheory.Monoidal.Reflective

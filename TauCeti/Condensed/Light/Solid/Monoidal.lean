@@ -32,8 +32,8 @@ product. Its unit is the discrete coefficient ring, and internal Hom is the ambi
 The solid tensor product is the only monoidal structure for which solidification is strong
 monoidal: for any other one, and any reflection that is strong monoidal for it, the identity
 functor carries exactly one strong monoidal structure compatible with the two reflections
-(`TauCeti.isLightSolid_monoidal_reflection_unique`), and this structure is braided when the
-reflection is (`TauCeti.isLightSolid_braided_reflection_unique`).
+(`TauCeti.existsUnique_lightSolid_idMonoidal`), and this structure is braided when the
+reflection is (`TauCeti.existsUnique_lightSolid_idBraided`).
 -/
 
 public section
@@ -179,7 +179,7 @@ modules for which a left adjoint `L` of the inclusion is strong monoidal. Then t
 strong monoidal structure on the identity functor, from the solid tensor product to `m`, for which
 the canonical isomorphism from solidification to `L` is monoidal. In particular the identity is a
 monoidal equivalence between the two structures. -/
-theorem isLightSolid_monoidal_reflection_unique
+theorem existsUnique_lightSolid_idMonoidal
     (m : MonoidalCategory (IsLightSolid (R := R)).FullSubcategory)
     {L : LightCondMod R ⥤ (IsLightSolid (R := R)).FullSubcategory}
     (adj : L ⊣ (IsLightSolid (R := R)).ι) [hL : @Functor.Monoidal _ _ _ _ _ m L] :
@@ -190,7 +190,7 @@ theorem isLightSolid_monoidal_reflection_unique
         (@LaxMonoidal.comp _ _ _ _ _ (isLightSolidMonoidalCategory R) _ _ m _ (𝟭 _)
           inferInstance h.toLaxMonoidal) hL.toLaxMonoidal :=
   let adj₀ := Adjunction.ofIsRightAdjoint (IsLightSolid (R := R)).ι
-  ⟨idMonoidal adj₀ adj _ m, isMonoidal_idMonoidal adj₀ adj _ m,
+  ⟨idMonoidal adj₀ adj _ m, isMonoidal_leftAdjointUniq_hom adj₀ adj _ m,
     fun h he ↦ eq_idMonoidal adj₀ adj _ m h he⟩
 
 /-- **Uniqueness of the solid symmetric monoidal structure.** Let `m` be a monoidal structure on
@@ -198,7 +198,7 @@ light solid modules with a braiding `b`, for which a left adjoint `L` of the inc
 monoidal. Then there is exactly one braided monoidal structure on the identity functor, from the
 solid tensor product to `m`, for which the canonical isomorphism from solidification to `L` is
 monoidal. -/
-theorem isLightSolid_braided_reflection_unique
+theorem existsUnique_lightSolid_idBraided
     (m : MonoidalCategory (IsLightSolid (R := R)).FullSubcategory)
     (b : @BraidedCategory (IsLightSolid (R := R)).FullSubcategory _ m)
     {L : LightCondMod R ⥤ (IsLightSolid (R := R)).FullSubcategory}
@@ -208,15 +208,10 @@ theorem isLightSolid_braided_reflection_unique
         ((IsLightSolid (R := R)).ι.leftAdjoint.rightUnitor ≪≫
           (Adjunction.ofIsRightAdjoint (IsLightSolid (R := R)).ι).leftAdjointUniq adj).hom
         (@LaxMonoidal.comp _ _ _ _ _ (isLightSolidMonoidalCategory R) _ _ m _ (𝟭 _)
-          inferInstance h.toLaxMonoidal) hL.toLaxMonoidal := by
+          inferInstance h.toLaxMonoidal) hL.toLaxMonoidal :=
   let adj₀ := Adjunction.ofIsRightAdjoint (IsLightSolid (R := R)).ι
-  refine ⟨idBraided adj₀ adj _ m _ b, ?_, fun h he ↦ ?_⟩
-  · dsimp only
-    rw [idBraided_toMonoidal]
-    exact isMonoidal_idMonoidal adj₀ adj _ m
-  · exact @Braided.toMonoidal_injective _ _ (isLightSolidMonoidalCategory R) _ _ _ m b (𝟭 _) h _
-      ((eq_idMonoidal adj₀ adj _ m h.toMonoidal he).trans
-        (idBraided_toMonoidal adj₀ adj _ m _ b (hL := isLightSolidLeftAdjointBraided R)).symm)
+  ⟨idBraided adj₀ adj _ m _ b, isMonoidal_leftAdjointUniq_hom_idBraided adj₀ adj _ m _ b,
+    fun h he ↦ eq_idBraided adj₀ adj _ m _ b h he⟩
 
 end Uniqueness
 
