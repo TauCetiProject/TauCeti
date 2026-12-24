@@ -9,9 +9,14 @@ public import Mathlib.Data.Finset.Card
 public import Mathlib.Data.Finset.Image
 public import Mathlib.Data.Fintype.Defs
 import Mathlib.Data.Finset.BooleanAlgebra
+import Mathlib.Data.Finset.Max
+import Mathlib.Data.Finset.Powerset
 
 /-!
-# Images of filtered finsets
+# Images of finsets
+
+* `Finset.exists_subset_disjoint_image`: a fixed-point-free injection on a finset admits a
+  subset of at least a third of its size disjoint from its image.
 
 * `Finset.image_filter_mem_subset`: the image under `f` of the elements of `s` that `f` maps into
   `t` lies in `t`.
@@ -159,5 +164,33 @@ theorem add_mem_union_image_add_iff (hs : ∀ j ∈ s, j ≤ k) (hi : 0 < i) :
   simp
 
 end NatShift
+
+/-- If `f` is injective on `s` and moves every element of `s`, some subset of `s` containing
+at least a third of its elements is disjoint from its image under `f`. -/
+theorem exists_subset_disjoint_image (s : Finset β) {f : β → β} (hf : Set.InjOn f s)
+    (hne : ∀ x ∈ s, f x ≠ x) :
+    ∃ t ⊆ s, Disjoint t (t.image f) ∧ #s ≤ 3 * #t := by
+  classical
+  let C := s.powerset.filter fun t ↦ Disjoint t (t.image f)
+  obtain ⟨t, ht, hmax⟩ := C.exists_max_image card ⟨∅, by simp [C]⟩
+  simp only [C, mem_filter, mem_powerset] at ht hmax
+  refine ⟨t, ht.1, ht.2, ?_⟩
+  let u := s.filter fun x ↦ f x ∈ t
+  have hu : #u ≤ #t := card_le_card_of_injOn f (fun _ hx ↦ (mem_filter.1 hx).2)
+    (hf.mono (filter_subset _ _))
+  have hcov : s ⊆ t ∪ t.image f ∪ u := by
+    intro x hx
+    by_contra h
+    simp only [u, mem_union, mem_filter, hx, true_and, not_or] at h
+    obtain ⟨⟨hxt, hxf⟩, hfx⟩ := h
+    have := hmax (insert x t) ⟨insert_subset hx ht.1, by
+      simp only [image_insert, disjoint_insert_left, disjoint_insert_right, mem_insert, not_or]
+      exact ⟨⟨hne x hx, hfx⟩, hxf, ht.2⟩⟩
+    rw [card_insert_of_notMem hxt] at this
+    omega
+  have := (card_le_card hcov).trans ((card_union_le _ _).trans
+    (Nat.add_le_add (card_union_le _ _) hu))
+  have := card_image_le (s := t) (f := f)
+  omega
 
 end Finset
