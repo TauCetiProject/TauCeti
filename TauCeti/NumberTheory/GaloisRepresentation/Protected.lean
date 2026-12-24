@@ -8,7 +8,7 @@ module
 public import TauCeti.NumberTheory.LocalField.Tame.PrimeExponent
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.CharTwist
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unipotent.Basic
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unipotent.CharP
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unipotent.FinTwo
 import Mathlib.RingTheory.Finiteness.Nilpotent
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
