@@ -764,17 +764,16 @@ variable {μ : Measure α} {S : Set α} {N : ℝ≥0∞} {p : ℝ}
 /-- For countably many levels `c k` and weights `w k`, the weighted sum of the measures of the
 level sets `S ∩ {c k < f}` as an integral over `S`. -/
 theorem tsum_mul_measure_inter_eq_setLIntegral {ι : Type*} [Countable ι] {f : α → ℝ≥0∞}
-    (hf : AEMeasurable f (μ.restrict S)) (c w : ι → ℝ≥0∞) :
+    (c : ι → ℝ≥0∞) (h : ∀ k, NullMeasurableSet {x | c k < f x} (μ.restrict S))
+    (w : ι → ℝ≥0∞) :
     ∑' k, w k * μ (S ∩ {x | c k < f x}) =
       ∫⁻ x in S, ∑' k, {s : ℝ≥0∞ | c k < s}.indicator (fun _ => w k) (f x) ∂μ := by
-  have hmeas : ∀ k, NullMeasurableSet {x | c k < f x} (μ.restrict S) := fun k =>
-    hf.nullMeasurableSet_preimage measurableSet_Ioi
   have hind : ∀ k, (fun x => {s : ℝ≥0∞ | c k < s}.indicator (fun _ => w k) (f x)) =
       {x | c k < f x}.indicator fun _ => w k := fun k =>
     funext fun _ => (indicator_comp_right (s := {s : ℝ≥0∞ | c k < s}) f).symm
-  rw [lintegral_tsum fun k => (hind k).symm ▸ aemeasurable_const.indicator₀ (hmeas k)]
+  rw [lintegral_tsum fun k => (hind k).symm ▸ aemeasurable_const.indicator₀ (h k)]
   refine tsum_congr fun k => ?_
-  rw [hind, lintegral_indicator_const₀ (hmeas k), Measure.restrict_apply₀ (hmeas k), inter_comm]
+  rw [hind, lintegral_indicator_const₀ (h k), Measure.restrict_apply₀ (h k), inter_comm]
 
 /-- **The dyadic layer-cake bound from above.** For `N > 1` and `p > 0`,
 
@@ -786,7 +785,8 @@ theorem setLIntegral_rpow_le_add_mul_tsum {f : α → ℝ≥0∞} (hf : AEMeasur
   have hsum : AEMeasurable (fun x => ∑' k : ℕ,
       {s : ℝ≥0∞ | N ^ k < s}.indicator (fun _ => (N ^ p) ^ k) (f x)) (μ.restrict S) :=
     (Measurable.tsum fun _ => measurable_const.indicator measurableSet_Ioi).comp_aemeasurable hf
-  rw [tsum_mul_measure_inter_eq_setLIntegral hf (fun k : ℕ => N ^ k) fun k => (N ^ p) ^ k,
+  rw [tsum_mul_measure_inter_eq_setLIntegral (fun k : ℕ => N ^ k)
+    (fun k => hf.nullMeasurableSet_preimage measurableSet_Ioi) fun k => (N ^ p) ^ k,
     ← lintegral_const_mul'' _ hsum, ← one_mul (μ S), ← setLIntegral_const,
     ← lintegral_add_left measurable_const]
   exact lintegral_mono fun x => ENNReal.rpow_le_one_add_mul_tsum_indicator hp hN (f x)
@@ -800,7 +800,8 @@ theorem tsum_zpow_mul_measure_inter_le_setLIntegral_rpow {g : α → ℝ≥0∞}
       (1 - (N ^ p)⁻¹)⁻¹ * ∫⁻ x in S, g x ^ p ∂μ := by
   have hK : (1 - (N ^ p)⁻¹)⁻¹ ≠ ⊤ := ENNReal.inv_ne_top.2 (tsub_pos_of_lt
     (ENNReal.inv_lt_one.2 (ENNReal.one_lt_rpow hN hp))).ne'
-  rw [tsum_mul_measure_inter_eq_setLIntegral hg (fun k : ℤ => N ^ k) fun k => (N ^ p) ^ k,
+  rw [tsum_mul_measure_inter_eq_setLIntegral (fun k : ℤ => N ^ k)
+    (fun k => hg.nullMeasurableSet_preimage measurableSet_Ioi) fun k => (N ^ p) ^ k,
     ← lintegral_const_mul' _ _ hK]
   exact lintegral_mono fun x => ENNReal.tsum_zpow_indicator_le_mul_rpow hp hN (g x)
 

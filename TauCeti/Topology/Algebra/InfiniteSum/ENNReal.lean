@@ -312,8 +312,7 @@ theorem ENNReal.rpow_le_one_add_mul_tsum_indicator {N : ℝ≥0∞} {p : ℝ} (h
     _ ≤ _ := le_add_self
 
 /-- For `N > 1` and `p > 0`, the sum of `Nᵏᵖ 1_{Nᵏ < t}` over all integers `k` is at most
-`(1 - N⁻ᵖ)⁻¹ tᵖ`: the terms switched on are those below the last one, which is at most `tᵖ`, and
-they decrease geometrically from it. -/
+`(1 - N⁻ᵖ)⁻¹ tᵖ`. -/
 theorem ENNReal.tsum_zpow_indicator_le_mul_rpow {N : ℝ≥0∞} {p : ℝ} (hp : 0 < p) (hN : 1 < N)
     (t : ℝ≥0∞) :
     ∑' k : ℤ, {s : ℝ≥0∞ | N ^ k < s}.indicator (fun _ => (N ^ p) ^ k) t ≤
