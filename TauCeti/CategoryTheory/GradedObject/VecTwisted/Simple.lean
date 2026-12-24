@@ -73,7 +73,7 @@ instance simple_delta (g : G) : Simple (delta (c := c) g) where
         apply isIso_of_mono_of_ne_zero
         intro he
         apply h
-        refine InducedCategory.hom_ext (funext fun j ↦ ?_)
+        refine ObjectProperty.hom_ext _ (CategoryTheory.GradedObject.hom_ext _ _ fun j ↦ ?_)
         by_cases hj : j = Additive.ofMul g
         · subst j
           rwa [ObjectProperty.zero_hom, TwistedGradedObject.zero_apply]
@@ -103,7 +103,8 @@ theorem existsUnique_nonempty_iso_delta (X : VecTwisted k G c) [Simple X] :
   have hx : ∃ g : G, ∃ x : X.obj (Additive.ofMul g), x ≠ 0 := by
     by_contra! h
     apply id_ne_zero X
-    refine InducedCategory.hom_ext (funext fun i ↦ ModuleCat.hom_ext (LinearMap.ext fun x ↦ ?_))
+    refine ObjectProperty.hom_ext _ (CategoryTheory.GradedObject.hom_ext _ _ fun i ↦
+      ModuleCat.hom_ext (LinearMap.ext fun x ↦ ?_))
     simp only [ObjectProperty.FullSubcategory.id_hom, ObjectProperty.zero_hom,
       TwistedGradedObject.id_apply, TwistedGradedObject.zero_apply,
       ModuleCat.hom_id, ModuleCat.hom_zero, LinearMap.id_apply, LinearMap.zero_apply]
@@ -309,7 +310,7 @@ theorem vecTwistedGradingEquiv_eq_iff_nonempty_iso :
       E'.functor.vecTwistedComponentIso (j l.toMul) X
   refine ⟨NatIso.ofComponents (fun X ↦ ObjectProperty.isoMk _
     (GradedObject.isoMk _ _ (a X))) fun {X Y} φ ↦ ?_⟩
-  refine InducedCategory.hom_ext (funext fun l ↦ ?_)
+  refine ObjectProperty.hom_ext _ (CategoryTheory.GradedObject.hom_ext _ _ fun l ↦ ?_)
   obtain ⟨l, rfl⟩ := Additive.ofMul.surjective l
   rw [ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.FullSubcategory.comp_hom,
     TwistedGradedObject.comp_apply, TwistedGradedObject.comp_apply]
