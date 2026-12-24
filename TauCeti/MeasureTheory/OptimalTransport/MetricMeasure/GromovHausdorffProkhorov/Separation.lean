@@ -28,6 +28,7 @@ converse is the invariance of the distance under a measured isometry.
   whose cross distances tend to zero.
 * `TauCeti.areMeasuredIsometric_of_forall_exists_ghpCost_lt`: separation at the level of costs.
 * `TauCeti.ghpEDist_eq_zero_iff`: separation of the Gromov–Hausdorff–Prokhorov distance.
+* `Filter.Tendsto.areMeasuredIsometric`: limits are unique up to measured isometry.
 
 ## Implementation notes
 
@@ -149,5 +150,21 @@ theorem ghpEDist_eq_zero_iff {X : Type u} {Y : Type v} [MetricSpace X] [CompactS
   · exact fun h ↦ areMeasuredIsometric_of_forall_exists_ghpCost_lt fun ε hε ↦
       ghpEDist_lt_iff.1 (h.trans_lt hε)
   · exact AreMeasuredIsometric.ghpEDist_eq_zero
+
+/-- **Uniqueness of limits.** If measures on spaces with measurable open sets converge in the
+Gromov–Hausdorff–Prokhorov sense to two compact metric spaces, with open sets measurable on the
+first and the second Borel and a finite measure on the first, then the two limits are
+measured-isometric. -/
+theorem _root_.Filter.Tendsto.areMeasuredIsometric {ι : Type*} {l : Filter ι} [l.NeBot]
+    {Z : ι → Type w} [∀ i, PseudoEMetricSpace (Z i)] [∀ i, MeasurableSpace (Z i)]
+    [∀ i, OpensMeasurableSpace (Z i)] {ρ : ∀ i, Measure (Z i)} {X : Type u} {Y : Type v}
+    [MetricSpace X] [CompactSpace X] [MeasurableSpace X] [OpensMeasurableSpace X] [MetricSpace Y]
+    [CompactSpace Y] [MeasurableSpace Y] [BorelSpace Y] {μ : Measure X} {ν : Measure Y}
+    [IsFiniteMeasure μ] (hμ : Tendsto (fun i ↦ ghpEDist (ρ i) μ) l (𝓝 0))
+    (hν : Tendsto (fun i ↦ ghpEDist (ρ i) ν) l (𝓝 0)) : AreMeasuredIsometric μ ν := by
+  refine ghpEDist_eq_zero_iff.1 <| nonpos_iff_eq_zero.1 <|
+    ge_of_tendsto' (by simpa using hμ.add hν) fun i ↦ ?_
+  rw [ghpEDist_comm (ρ i) μ]
+  exact ghpEDist_triangle μ (ρ i) ν
 
 end TauCeti
