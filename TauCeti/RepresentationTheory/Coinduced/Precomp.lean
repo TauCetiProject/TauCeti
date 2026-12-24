@@ -9,6 +9,7 @@ public import Mathlib.RepresentationTheory.Coinduced
 public import Mathlib.RepresentationTheory.Intertwining
 public import TauCeti.GroupTheory.Coset.SubgroupOf
 public import TauCeti.RepresentationTheory.Coinduced
+import TauCeti.RepresentationTheory.EquivariantExtension
 
 /-!
 # Precomposing coinduced functions with a homomorphism
@@ -44,8 +45,8 @@ The representation of `L` is any `τ` that acts through `σ`, rather than the co
   to `τ.coind ψ`.
 * `Representation.coindResOfLE`: for subgroups `K ≤ H` of `G`, restriction to `H` of functions
   coinduced from `K` to `G`.
-* `Representation.coindPrecompEquiv`: if `H` and `K` are groups, `G = φ(K) β(H)` and `L` maps onto
-  the fibre product of `H` and `K` over `G`, precomposition with `β` is an isomorphism of
+* `Representation.coindPrecompEquiv`: if `G`, `H` and `K` are groups, `G = φ(K) β(H)` and `L` maps
+  onto the fibre product of `H` and `K` over `G`, precomposition with `β` is an isomorphism of
   representations of `H`.
 * `Representation.coindPrecompEquivOfSurjective`: the case of a surjective `β : H →* G`, a subgroup
   `R` of `G` and a subgroup of `H` that contains the preimage of `R`.
@@ -107,43 +108,31 @@ end Square
 
 section Group
 
-variable {G H K L : Type*} [Monoid G] [Group H] [Group K] [Monoid L]
+variable {G H K L : Type*} [Group G] [Group H] [Group K] [Monoid L]
   {φ : K →* G} {ψ : L →* H} {α : L →* K} {β : H →* G}
   {σ : Representation A K W} {τ : Representation A L W}
 
-/-- Two decompositions `φ k * β h = φ k' * β h'` give the same value `σ k (f h) = σ k' (f h')` for a
-function `f` on `H` that is covariant under `L`. -/
-private theorem apply_eq_of_mul_eq (hτ : ∀ x, τ x = σ (α x))
-    (hL : ∀ h k, β h = φ k → ∃ l, ψ l = h ∧ α l = k) (f : τ.coindV ψ) {k k' : K} {h h' : H}
-    (hkh : φ k * β h = φ k' * β h') : σ k (f.val h) = σ k' (f.val h') := by
-  -- `h' * h⁻¹` and `k'⁻¹ * k` have the same image in `G`, so they come from one element of `L`.
-  obtain ⟨l, hl, hl'⟩ := hL (h' * h⁻¹) (k'⁻¹ * k) <| calc
-    β (h' * h⁻¹) = φ (k'⁻¹ * k') * β (h' * h⁻¹) := by simp
-    _ = φ k'⁻¹ * (φ k' * β h') * β h⁻¹ := by simp only [map_mul, mul_assoc]
-    _ = φ (k'⁻¹ * k) * β (h * h⁻¹) := by rw [← hkh]; simp only [map_mul, mul_assoc]
-    _ = φ (k'⁻¹ * k) := by simp
-  have hf := f.property l h
-  rw [hl, inv_mul_cancel_right, hτ, hl', map_mul, mul_apply_eq_comp] at hf
-  rw [hf, self_inv_apply]
-
-/-- Let `H` and `K` be groups. If every element of `G` is a product `φ k * β h` and `L` maps onto
-the fibre product of `H` and `K` over `G`, then composition with `β` is a bijection of the coinduced
-modules. -/
+/-- Let `G`, `H` and `K` be groups. If every element of `G` is a product `φ k * β h` and `L` maps
+onto the fibre product of `H` and `K` over `G`, then composition with `β` is a bijection of the
+coinduced modules. -/
 theorem coindPrecomp_bijective (hcomm : φ.comp α = β.comp ψ) (hτ : ∀ x, τ x = σ (α x))
     (hG : ∀ g, ∃ k h, φ k * β h = g) (hL : ∀ h k, β h = φ k → ∃ l, ψ l = h ∧ α l = k) :
     Function.Bijective (coindPrecomp hcomm hτ) := by
   refine ⟨coindPrecomp_injective hcomm hτ hG, fun f ↦ ?_⟩
-  -- Extend by `φ k * β h ↦ σ k (f h)` along a chosen decomposition of each element.
-  choose k h hkh using hG
-  have hF (x : K) (y : H) : σ (k (φ x * β y)) (f.val (h (φ x * β y))) = σ x (f.val y) :=
-    apply_eq_of_mul_eq hτ hL f (hkh _)
-  refine ⟨⟨fun g ↦ σ (k g) (f.val (h g)), fun x g ↦ ?_⟩, Subtype.ext (funext fun y ↦ ?_)⟩
-  · have hg := hF (x * k g) (h g)
-    rwa [map_mul, mul_assoc, hkh, map_mul, mul_apply_eq_comp] at hg
-  · simpa using hF 1 y
+  -- The fibre product condition is the overlap condition of the extension `φ k * β h ↦ σ k (f h)`.
+  have hc : σ.CosetCompatible φ β ⊥ f.val := by
+    refine (σ.cosetCompatible_iff φ β ⊥ f.val).mpr fun k h₁ h₂ hk ↦ ?_
+    rw [Subgroup.mem_bot, mul_assoc, inv_mul_eq_one] at hk
+    obtain ⟨l, hl, hl'⟩ := hL (h₁ * h₂⁻¹) k (by rw [map_mul, hk, map_inv, mul_inv_cancel_right])
+    have hf := f.property l h₂
+    rw [hl, inv_mul_cancel_right, hτ, hl'] at hf
+    exact hf.symm
+  exact ⟨⟨σ.cosetExtension φ β ⊥ f.val, σ.cosetExtension_mul_left φ β ⊥ f.val hc⟩,
+    Subtype.ext (funext fun h ↦ (coindPrecomp_apply hcomm hτ _ h).trans
+      (σ.cosetExtension_apply_map φ β ⊥ f.val hc h))⟩
 
-/-- **Coinduction along a commutative square.** Let `H` and `K` be groups. If every element of `G`
-is a product `φ k * β h` and `L` maps onto the fibre product of `H` and `K` over `G`, then
+/-- **Coinduction along a commutative square.** Let `G`, `H` and `K` be groups. If every element of
+`G` is a product `φ k * β h` and `L` maps onto the fibre product of `H` and `K` over `G`, then
 composition with `β` identifies the coinduction of `σ` along `φ`, restricted along `β`, with the
 coinduction along `ψ` of a representation `τ` acting through `σ` along `α`. -/
 noncomputable def coindPrecompEquiv (hcomm : φ.comp α = β.comp ψ) (hτ : ∀ x, τ x = σ (α x))

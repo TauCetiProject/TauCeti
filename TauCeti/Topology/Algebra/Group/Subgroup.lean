@@ -60,8 +60,6 @@ series of a profinite group.
   the ambient group, and into a larger subgroup, is continuous.
 * `Subgroup.subgroupOfContinuousMulEquivOfLe_smul`: the topological identification of a subgroup
   with its copy inside a larger subgroup respects every restricted ambient action.
-* `Subgroup.coe_comp_subgroupOfContinuousMulEquivOfLe_apply`: this identification keeps the property
-  of a homomorphism to be the restriction of a given one.
 * `Subgroup.continuous_subgroupOf_codRestrict`: the inclusion of `U ⊓ D` into `U`, presented
   using `U.subgroupOf D`, is continuous.
 * `Continuous.subgroupHom`: a homomorphism of subgroups computing a continuous ambient
@@ -217,16 +215,6 @@ theorem subgroupOfContinuousMulEquivOfLe_smul {M : Type*} [SMul G M]
     subgroupOfContinuousMulEquivOfLe hVU x • m = x • m := by
   -- The identification preserves the ambient scalar, through which both subgroup actions factor.
   rfl
-
-/-- If `π : Q →ₜ* R` is the restriction of `φ : P →ₜ* M`, then so is its composite with the
-identification of `Q.subgroupOf P` with `Q`. -/
-theorem coe_comp_subgroupOfContinuousMulEquivOfLe_apply {M : Type*} [Group M] [TopologicalSpace M]
-    {P Q : Subgroup G} {R : Subgroup M} (h : Q ≤ P) {φ : P →ₜ* M} {π : Q →ₜ* R}
-    (hπ : ∀ q, (π q : M) = φ (inclusion h q)) (s : Q.subgroupOf P) :
-    (π.comp (subgroupOfContinuousMulEquivOfLe h).toContinuousMonoidHom s : M) = φ s :=
-  -- The identification keeps the underlying element of `G`, so its composite with `inclusion h`
-  -- sends `s` to `(s : P)` by definition.
-  hπ (subgroupOfContinuousMulEquivOfLe h s)
 
 /-- The center of a Hausdorff group with separately continuous multiplication is closed. -/
 instance isClosed_center [SeparatelyContinuousMul G] [T2Space G] :

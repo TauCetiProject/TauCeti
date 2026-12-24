@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.Group.Basic
+import Mathlib.Topology.Algebra.Group.Pointwise
 
 /-!
 # Open quotients of topological groups
@@ -20,6 +21,8 @@ its target, by Mathlib's `MonoidHom.isOpenQuotientMap_of_isQuotientMap`.
 
 ## Main results
 
+* `MonoidHom.preimage_image_eq_mul_ker`, `AddMonoidHom.preimage_image_eq_add_ker`: the preimage of
+  the image of a set is its product with the kernel.
 * `MonoidHom.isOpenMap_of_isQuotientMap`, `AddMonoidHom.isOpenMap_of_isQuotientMap`: a homomorphism
   which is a quotient map is open, if the multiplication of its domain is separately continuous.
 * `IsOpenQuotientMap.isTopologicalGroup`, `IsOpenQuotientMap.isTopologicalAddGroup`: the target
@@ -33,6 +36,20 @@ public section
 
 open scoped Pointwise
 
+/-- The preimage of the image of a set under a group homomorphism is the product of the set with
+the kernel. -/
+@[to_additive /-- The preimage of the image of a set under a homomorphism of additive groups is the
+sum of the set with the kernel. -/]
+theorem MonoidHom.preimage_image_eq_mul_ker {G H : Type*} [Group G] [Group H] (f : G →* H)
+    (s : Set G) : f ⁻¹' (f '' s) = s * (f.ker : Set G) := by
+  ext x
+  simp only [Set.mem_mul, SetLike.mem_coe, MonoidHom.mem_ker, Set.mem_preimage, Set.mem_image]
+  constructor
+  · rintro ⟨a, ha, hax⟩
+    exact ⟨a, ha, a⁻¹ * x, by rw [map_mul, map_inv, hax, inv_mul_cancel], mul_inv_cancel_left a x⟩
+  · rintro ⟨a, ha, b, hb, rfl⟩
+    exact ⟨a, ha, by rw [map_mul, hb, mul_one]⟩
+
 /-- A homomorphism which is a quotient map is open. Mathlib's
 `MonoidHom.isOpenQuotientMap_of_isQuotientMap` needs a jointly continuous multiplication; here it is
 only separately continuous. -/
@@ -42,17 +59,8 @@ only separately continuous. -/]
 theorem MonoidHom.isOpenMap_of_isQuotientMap {G H : Type*} [Group G] [TopologicalSpace G]
     [SeparatelyContinuousMul G] [Group H] [TopologicalSpace H] {f : G →* H}
     (hf : Topology.IsQuotientMap f) : IsOpenMap f := fun U hU ↦ by
-  -- The preimage of `f '' U` is the union of the translates of `U` by the kernel.
-  have h : f ⁻¹' (f '' U) = ⋃ k ∈ f.ker, (fun x ↦ x * k) ⁻¹' U := by
-    ext x
-    simp only [Set.mem_preimage, Set.mem_image, Set.mem_iUnion, MonoidHom.mem_ker, exists_prop]
-    constructor
-    · rintro ⟨y, hy, hyx⟩
-      exact ⟨x⁻¹ * y, by rw [map_mul, map_inv, hyx, inv_mul_cancel], by rwa [mul_inv_cancel_left]⟩
-    · rintro ⟨k, hk, hxk⟩
-      exact ⟨x * k, hxk, by rw [map_mul, hk, mul_one]⟩
-  rw [← hf.isOpen_preimage, h]
-  exact isOpen_biUnion fun k _ ↦ hU.preimage (continuous_mul_const k)
+  rw [← hf.isOpen_preimage, MonoidHom.preimage_image_eq_mul_ker]
+  exact IsOpen.mul_right hU
 
 /-- **An open quotient of a topological group is a topological group.** If `f : G → H` is a
 homomorphism that is an open quotient map and `G` is a topological group, then multiplication and
@@ -83,13 +91,4 @@ dense. -/]
 theorem IsOpenQuotientMap.dense_mul_ker_iff {G H : Type*} [Group G] [TopologicalSpace G]
     [Group H] [TopologicalSpace H] {f : G →* H} (hf : IsOpenQuotientMap f) (s : Set G) :
     Dense (s * (f.ker : Set G)) ↔ Dense (f '' s) := by
-  have h : s * (f.ker : Set G) = f ⁻¹' (f '' s) := by
-    ext x
-    simp only [Set.mem_mul, SetLike.mem_coe, MonoidHom.mem_ker, Set.mem_preimage, Set.mem_image]
-    constructor
-    · rintro ⟨a, ha, b, hb, rfl⟩
-      exact ⟨a, ha, by rw [map_mul, hb, mul_one]⟩
-    · rintro ⟨a, ha, hax⟩
-      exact ⟨a, ha, a⁻¹ * x, by rw [map_mul, map_inv, hax, inv_mul_cancel],
-        mul_inv_cancel_left a x⟩
-  rw [h, hf.dense_preimage_iff]
+  rw [← MonoidHom.preimage_image_eq_mul_ker, hf.dense_preimage_iff]

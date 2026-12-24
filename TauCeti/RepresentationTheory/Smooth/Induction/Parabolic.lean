@@ -140,7 +140,7 @@ noncomputable def parabolicIndCompIso (h : Q ≤ P) (φ : P →ₜ* M) (hφ : Is
   -- Inflation from `M` to `P` commutes with induction from `R` to `M`.
   Functor.isoWhiskerLeft (resFunctor A ψ) (Functor.isoWhiskerRight
       (indCompResIso.{u, v, v', w} A φ hφ θ
-        (Subgroup.coe_comp_subgroupOfContinuousMulEquivOfLe_apply h hπ)
+        (fun s ↦ hπ (Subgroup.subgroupOfContinuousMulEquivOfLe h s))
         (fun p hp ↦ Subgroup.mem_subgroupOf.2 (hQ p hp)))
       (indFunctor.{u, v, max v' w} A P)) ≪≫
     -- Induction in stages from `Q` to `P` to `G`.
@@ -164,7 +164,7 @@ theorem parabolicIndCompIso_hom_app_hom_hom_apply_val_val (h : Q ≤ P) (φ : P 
   let θ : Q.subgroupOf P →ₜ* R := π.comp e.toContinuousMonoidHom
   let X := (resFunctor.{max v v' w} A ψ).obj W
   let α := (indCompResIso.{u, v, v', w} A φ hφ θ
-    (Subgroup.coe_comp_subgroupOfContinuousMulEquivOfLe_apply h hπ)
+    (fun s ↦ hπ (Subgroup.subgroupOfContinuousMulEquivOfLe h s))
     (fun p hp ↦ Subgroup.mem_subgroupOf.2 (hQ p hp))).hom.app X
   let F' := ((indFunctor.{u, v, max v' w} A P).map α).hom.hom F
   let Y := ((indCompIndIso.{u, v, max v' w} A h).hom.app ((resFunctor A θ).obj X)).hom.hom F'
@@ -188,7 +188,7 @@ theorem parabolicIndCompIso_hom_app_hom_hom_apply_val_val (h : Q ≤ P) (φ : P 
   have h₂ := congrArg (fun x ↦ x.val.val 1)
     (indFunctor_map_hom_hom_apply_val_val.{u, v, max v' w} α F g)
   have h₃ := indCompResIso_hom_app_hom_hom_apply_val_val.{u, v, v', w} A φ hφ θ
-    (Subgroup.coe_comp_subgroupOfContinuousMulEquivOfLe_apply h hπ)
+    (fun s ↦ hπ (Subgroup.subgroupOfContinuousMulEquivOfLe h s))
     (fun p hp ↦ Subgroup.mem_subgroupOf.2 (hQ p hp)) X (F.val.val g) 1
   exact ((hY.trans h₁).trans h₂).trans (h₃.trans (congrArg (F.val.val g).val.val (map_one φ)))
 
