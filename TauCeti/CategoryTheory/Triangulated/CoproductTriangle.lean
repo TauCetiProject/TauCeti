@@ -259,7 +259,8 @@ variable {D : Type*} [Category* D] [HasZeroObject D] [HasShift D ℤ] [Preadditi
 include G in
 /-- The comparison of a triangulated functor with the coproduct of a family of distinguished
 triangles is a morphism of distinguished triangles whose components are the comparison morphisms
-`sigmaComparison`. -/
+`sigmaComparison`. The existential packages the coproduct triangle of the images, whose
+coproduct instances are those of the `G.obj (T j).objᵢ` but are not found by instance search. -/
 private theorem exists_hom_sigmaComparison (hT : ∀ j, T j ∈ distTriang C) :
     ∃ (S₁ S₂ : Triangle D) (φ : S₁ ⟶ S₂), S₁ ∈ distTriang D ∧ S₂ ∈ distTriang D ∧
       (IsIso φ.hom₁ ↔ IsIso (sigmaComparison G fun j ↦ (T j).obj₁)) ∧
@@ -271,9 +272,17 @@ private theorem exists_hom_sigmaComparison (hT : ∀ j, T j ∈ distTriang C) :
     inferInstanceAs (HasCoproduct fun j ↦ G.obj (T j).obj₂)
   have : HasCoproduct fun j ↦ (G.mapTriangle.obj (T j)).obj₃ :=
     inferInstanceAs (HasCoproduct fun j ↦ G.obj (T j).obj₃)
-  exact ⟨_, _, coproductTriangle.desc fun j ↦ G.mapTriangle.map (coproductTriangle.ι T j),
-    coproductTriangle_distinguished fun j ↦ G.map_distinguished _ (hT j),
-    G.map_distinguished _ (coproductTriangle_distinguished hT), Iff.rfl, Iff.rfl, Iff.rfl⟩
+  let φ := coproductTriangle.desc fun j ↦ G.mapTriangle.map (coproductTriangle.ι T j)
+  -- The components of `φ` are the comparison morphisms of `G` with the three coproducts.
+  have h₁ : φ.hom₁ = sigmaComparison G fun j ↦ (T j).obj₁ :=
+    Sigma.hom_ext _ _ fun j ↦ by simp [φ]
+  have h₂ : φ.hom₂ = sigmaComparison G fun j ↦ (T j).obj₂ :=
+    Sigma.hom_ext _ _ fun j ↦ by simp [φ]
+  have h₃ : φ.hom₃ = sigmaComparison G fun j ↦ (T j).obj₃ :=
+    Sigma.hom_ext _ _ fun j ↦ by simp [φ]
+  exact ⟨_, _, φ, coproductTriangle_distinguished fun j ↦ G.map_distinguished _ (hT j),
+    G.map_distinguished _ (coproductTriangle_distinguished hT), by rw [h₁], by rw [h₂],
+    by rw [h₃]⟩
 
 /-- **Two out of three for coproducts.** Let `G` be a triangulated functor and `T j` a family of
 distinguished triangles. If `G` commutes with the coproducts of the second and of the third

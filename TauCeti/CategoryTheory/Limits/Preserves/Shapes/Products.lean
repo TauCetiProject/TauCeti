@@ -76,10 +76,7 @@ lemma sigmaComparison_comp {C D E : Type*} [Category* C] [Category* D] [Category
       sigmaComparison H (fun j ↦ G.obj (X j)) ≫ H.map (sigmaComparison G X) := by
   let : HasCoproduct (fun j ↦ (G ⋙ H).obj (X j)) :=
     ‹HasCoproduct (fun j ↦ H.obj (G.obj (X j)))›
-  refine Sigma.hom_ext _ _ fun j ↦ (ι_comp_sigmaComparison (G ⋙ H) X j).trans ?_
-  change _ = Sigma.ι (fun b ↦ H.obj (G.obj (X b))) j ≫ _ ≫ _
-  rw [ι_comp_sigmaComparison_assoc, ← H.map_comp, ι_comp_sigmaComparison]
-  rfl
+  exact (sigmaComparison_map_desc H _ (G.obj (∐ X)) fun j ↦ G.map (Sigma.ι X j)).symm
 
 /-- A functor preserves all coproducts of shape `Discrete J` once it preserves those that exist:
 a missing coproduct has no colimit cocone to preserve. -/

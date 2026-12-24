@@ -21,6 +21,8 @@ isomorphism from its values on generators.
 Conversely, a natural transformation invertible on a diagram and at the point of a colimit cocone
 transfers preservation of that colimit between its source and target
 (`TauCeti.preservesColimit_iff_of_natTrans`).
+Similarly, a functor `G` preserves the colimit of `K ⋙ H` when `H` and `H ⋙ G` preserve the
+colimit of `K` (`TauCeti.preservesColimit_comp_of_preservesColimit`).
 -/
 
 public section
@@ -52,6 +54,14 @@ theorem preservesColimit_iff_of_natTrans {J : Type*} [Category* J] {K : J ⥤ C}
   exact ⟨fun _ ↦ preservesColimit_of_preserves_colimit_cocone hc (E (isColimitOfPreserves F hc)),
     fun _ ↦ preservesColimit_of_preserves_colimit_cocone hc
       (E.symm (isColimitOfPreserves G hc))⟩
+
+/-- If `H` preserves the colimit of `K` and `H ⋙ G` does, then `G` preserves the colimit of
+`K ⋙ H`. -/
+theorem preservesColimit_comp_of_preservesColimit {E J : Type*} [Category* E] [Category* J]
+    {K : J ⥤ C} (H : C ⥤ D) (G : D ⥤ E) [HasColimit K] [PreservesColimit K H]
+    [PreservesColimit K (H ⋙ G)] : PreservesColimit (K ⋙ H) G :=
+  preservesColimit_of_preserves_colimit_cocone (isColimitOfPreserves H (colimit.isColimit K))
+    (isColimitOfPreserves (H ⋙ G) (colimit.isColimit K))
 
 /-- A natural transformation between functors preserving colimits of shape `WalkingParallelPair`
 (hence cokernels) is an isomorphism if every object is the cokernel of a morphism between objects

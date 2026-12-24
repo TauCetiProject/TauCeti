@@ -76,6 +76,11 @@ This file records general-purpose facts about open subsets of schemes.
 * `AlgebraicGeometry.Scheme.Hom.congr_appLE`: equal scheme morphisms induce equal section maps.
 * `AlgebraicGeometry.Scheme.Hom.resLE_appTop_topIso_inv`: on global sections, the restriction
   `f.resLE U V e` of a morphism to open subschemes is the section map `f.appLE U V e`.
+* `AlgebraicGeometry.Scheme.Hom.compactSpace_of_isCompact_opensRange`,
+  `AlgebraicGeometry.Scheme.Hom.isAffine_of_isAffineOpen_opensRange` and
+  `AlgebraicGeometry.Scheme.Hom.preimage_eq_top_of_opensRange_le`: an open immersion with
+  quasi-compact, respectively affine, image has quasi-compact, respectively affine, source, and
+  pulls back an open containing its image to the whole source.
 * `AlgebraicGeometry.Scheme.opensRange_homOfLE_sup_eq_top`: if `T ≤ V ⊔ W` for opens
   `V, W ≤ T`, the inclusions of `V` and `W` into `T` cover `T`.
 * `CategoryTheory.CommSq.preimage_preimage_eq` and
@@ -822,6 +827,22 @@ theorem Scheme.Hom.congr_appLE {g : X ⟶ Y} (e : f = g) (U : Y.Opens) (V : X.Op
     f.appLE U V hf = g.appLE U V hg := by
   subst e
   rfl
+
+/-- An open immersion with quasi-compact image has quasi-compact source. -/
+theorem Scheme.Hom.compactSpace_of_isCompact_opensRange {T : Scheme.{u}} (j : T ⟶ X)
+    [IsOpenImmersion j] (h : IsCompact (j.opensRange : Set X)) : CompactSpace T :=
+  ⟨j.isOpenEmbedding.isCompact_iff.2 (by rwa [Set.image_univ])⟩
+
+/-- An open immersion with affine image has affine source. -/
+theorem Scheme.Hom.isAffine_of_isAffineOpen_opensRange {T : Scheme.{u}} (j : T ⟶ X)
+    [IsOpenImmersion j] (h : IsAffineOpen j.opensRange) : IsAffine T :=
+  have : IsAffine j.opensRange.toScheme := h
+  IsAffine.of_isIso j.isoOpensRange.hom
+
+/-- The inverse image under an open immersion of an open containing its range is everything. -/
+theorem Scheme.Hom.preimage_eq_top_of_opensRange_le {T : Scheme.{u}} (j : T ⟶ X)
+    [IsOpenImmersion j] {W : X.Opens} (h : j.opensRange ≤ W) : j ⁻¹ᵁ W = ⊤ :=
+  top_le_iff.1 (j.preimage_opensRange.symm.trans_le (j.preimage_mono h))
 
 /-- If `T ≤ V ⊔ W` for opens `V, W ≤ T`, the inclusions of `V` and `W` into `T` cover `T`. -/
 lemma Scheme.opensRange_homOfLE_sup_eq_top {T V W : X.Opens} (hV : V ≤ T) (hW : W ≤ T)
