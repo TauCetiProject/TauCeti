@@ -7,6 +7,7 @@ module
 
 public import TauCeti.GroupTheory.SpecificGroups.Sporadic.Monster.ShortElements.Basic
 public import TauCeti.LinearAlgebra.IntegralLattice.AntipodalPairs.Operator
+import TauCeti.LinearAlgebra.IntegralLattice.Rank24.Leech.InnerProduct
 
 /-!
 # The operators `λ_r ⊗ λ_r` of the short elements of Conway's group `Q_x`
@@ -173,20 +174,6 @@ theorem trace_shortOperator_mul_shortOperator {x y : DiagonalExtension θ} {u w 
     IntegralLattice.trace_normClassOperator_mk_mul_normClassOperator_mk
       four_lt_two_mul_norm_leechLattice hu hw]
 
-/-- The sum and the difference of two minimal vectors `u` and `w` of the Leech lattice have the
-norms `8 + 2 B(u, w)` and `8 - 2 B(u, w)`. -/
-private theorem norm_add_and_norm_sub_of_mem_vectorsOfNorm_four {u w : leechLattice}
-    (hu : u ∈ leechLattice.vectorsOfNorm 4) (hw : w ∈ leechLattice.vectorsOfNorm 4) :
-    leechLattice.norm ((u + w : leechLattice) : Fin 24 → ℚ) =
-        8 + 2 * (leechLattice.integralForm u w : ℚ) ∧
-      leechLattice.norm ((u - w : leechLattice) : Fin 24 → ℚ) =
-        8 - 2 * (leechLattice.integralForm u w : ℚ) := by
-  have hnu : leechLattice.norm (u : Fin 24 → ℚ) = 4 := IntegralLattice.mem_vectorsOfNorm.mp hu
-  have hnw : leechLattice.norm (w : Fin 24 → ℚ) = 4 := IntegralLattice.mem_vectorsOfNorm.mp hw
-  rw [Submodule.coe_add, leechLattice.norm_add, Submodule.coe_sub, leechLattice.norm_sub, hnu,
-    hnw, leechLattice.integralForm_cast]
-  constructor <;> norm_num
-
 /-- The inner product `k` of minimal vectors of the Leech lattice above two short elements `x`
 and `y` of `Q_x`: the trace of the product of the operators of `x` and `y` is `k ^ 2`; the
 elements commute exactly when `k` is even; `k` lies between `-2` and `2` unless `y` is `x` or
@@ -203,7 +190,8 @@ private theorem exists_int_trace_shortOperator_mul_shortOperator_eq_sq {x y : Di
   have hk : (leechLattice.integralForm u w : ℚ) = leechLattice.form (u : Fin 24 → ℚ) w :=
     leechLattice.integralForm_cast u w
   -- The norms of the sum and of the difference of the two minimal vectors.
-  obtain ⟨hadd, hsub⟩ := norm_add_and_norm_sub_of_mem_vectorsOfNorm_four hu hw
+  have hadd := leechLattice_norm_add_of_mem_vectorsOfNorm_four hu hw
+  have hsub := leechLattice_norm_sub_of_mem_vectorsOfNorm_four hu hw
   -- The image of the product is the class of the sum, which is also the class of the difference.
   have hmul : (leechModTwoHom θ (x * y)).toAdd = Submodule.Quotient.mk (u + w) := by
     rw [map_mul, toAdd_mul, ← hxu, ← hyw, Submodule.Quotient.mk_add]
@@ -215,34 +203,34 @@ private theorem exists_int_trace_shortOperator_mul_shortOperator_eq_sq {x y : Di
   · rw [commute_iff_polar_reduceModTwo_leechModTwoHom_eq_zero, ← hxu, ← hyw,
       QuadraticForm.polar_reduceModTwo_mk, IntegralLattice.polar_quadraticForm,
       ZMod.intCast_eq_zero_iff_even]
-  · by_cases h : (Submodule.Quotient.mk u : QuotSMulTop (2 : ℤ) leechLattice) =
-        Submodule.Quotient.mk w
-    · exact Or.inr ((leechModTwoHom_eq_iff θ).mp
-        (Multiplicative.toAdd.injective (hxu.symm.trans (h.trans hyw))))
-    · -- The vectors are neither equal nor opposite, so their sum and difference have norm at
-      -- least `4`.
-      have h1 := four_le_norm_leechLattice (u - w).property fun h0 ↦ h <| by
-        rw [sub_eq_zero.mp (Subtype.ext h0 : u - w = 0)]
-      have h2 := four_le_norm_leechLattice (u + w).property fun h0 ↦ h <| by
-        rw [eq_neg_of_add_eq_zero_left (Subtype.ext h0 : u + w = 0)]
-        simp
-      rw [hsub] at h1
-      rw [hadd] at h2
-      exact Or.inl ⟨by exact_mod_cast (by linarith : (-2 : ℚ) ≤ leechLattice.integralForm u w),
-        by exact_mod_cast (by linarith : (leechLattice.integralForm u w : ℚ) ≤ 2)⟩
+  · -- When the inner product is `4` or `-4`, the difference or the sum of `u` and `w` has norm
+    -- zero, so `u` is `w` or `-w`, and the classes of `u` and `w` agree.
+    have hcls (h : (Submodule.Quotient.mk u : QuotSMulTop (2 : ℤ) leechLattice) =
+        Submodule.Quotient.mk w) : x = y ∨ x = DiagonalExtension.ofLoop (-1) * y :=
+      (leechModTwoHom_eq_iff θ).mp
+        (Multiplicative.toAdd.injective (hxu.symm.trans (h.trans hyw)))
+    have hpos : leechLattice.norm.Anisotropic := by
+      simpa only [leechLattice.norm_def] using isPosDef_leechLattice.anisotropic
+    rcases leechLattice_integralForm_eq_or_of_mem_vectorsOfNorm_four hu hw with h | h | h
+    · have h0 : u = w := Subtype.ext (sub_eq_zero.mp (hpos _ (by rw [hsub, h]; norm_num)))
+      exact Or.inr (hcls (congrArg _ h0))
+    · have h0 : u + w = 0 :=
+        Subtype.ext (hpos _ (by rw [Submodule.coe_add, hadd, h]; norm_num))
+      exact Or.inr (hcls (by simp [eq_neg_of_add_eq_zero_left h0]))
+    · exact Or.inl h
   · rintro (h | h)
     · rw [mem_shortElements_iff, hmul']
       exact leechLattice.mk_mem_normClassesModTwo
-        (IntegralLattice.mem_vectorsOfNorm.mpr (by rw [hsub, h]; norm_num))
+        (IntegralLattice.mem_vectorsOfNorm.mpr (by rw [Submodule.coe_sub, hsub, h]; norm_num))
     · rw [mem_shortElements_iff, hmul]
       exact leechLattice.mk_mem_normClassesModTwo
-        (IntegralLattice.mem_vectorsOfNorm.mpr (by rw [hadd, h]; norm_num))
+        (IntegralLattice.mem_vectorsOfNorm.mpr (by rw [Submodule.coe_add, hadd, h]; norm_num))
   · intro h hxy
     rw [mem_shortElements_iff, hmul] at hxy
     exact Set.disjoint_left.mp
       (disjoint_normClassesModTwo_leechLattice (by norm_num) (by norm_num))
       (leechLattice.mk_mem_normClassesModTwo (x := u + w) (n := 8)
-        (IntegralLattice.mem_vectorsOfNorm.mpr (by rw [hadd, h]; norm_num))) hxy
+        (IntegralLattice.mem_vectorsOfNorm.mpr (by rw [Submodule.coe_add, hadd, h]; norm_num))) hxy
 
 /-- **The trace of the product of the operators of two short elements whose product is short is
 `4`**: minimal vectors above the two elements have inner product `2` or `-2`. -/

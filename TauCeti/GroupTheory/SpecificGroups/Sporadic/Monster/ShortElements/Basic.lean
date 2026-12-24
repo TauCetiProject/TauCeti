@@ -449,6 +449,7 @@ theorem shortRep_conj_apply (y : DiagonalExtension θ) (f : shortModule R θ)
 
 /-- Conjugation by an element of `Q_x` acts on `98280_x` as an involution: it multiplies each
 value of a function by a sign. -/
+@[simp]
 theorem shortRep_conj_apply_shortRep_conj_apply (y : DiagonalExtension θ) (f : shortModule R θ) :
     shortRep R θ ⟨MulAut.conj y, conj_mem_shortAut θ y⟩
       (shortRep R θ ⟨MulAut.conj y, conj_mem_shortAut θ y⟩ f) = f := by

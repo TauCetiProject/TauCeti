@@ -273,6 +273,7 @@ theorem griessEvenMul_griessAxis_shortVector_add_shortVector_mul (r s : shortEle
 
 /-- The product of the axis of a short element `r` with Conway's vector `X_r` is
 `-2 (λ_r ⊗ λ_r) + 8 X_r`. -/
+@[simp]
 theorem griessEvenMul_griessAxis_shortVector_self (r : shortElements θ) :
     griessEvenMul θ (griessAxis θ r) (0, shortVector ℚ θ r) =
       (-2 : ℚ) • ((shortOperator θ r, 0) : GriessEven θ) +
@@ -292,6 +293,7 @@ private theorem griessAxis_ofLoop_neg_one_mul_eq_add (r : shortElements θ) :
   module
 
 /-- **The axes of the short elements `r` and `x_{-1} r` have product zero.** -/
+@[simp]
 theorem griessEvenMul_griessAxis_griessAxis_ofLoop_neg_one_mul (r : shortElements θ) :
     griessEvenMul θ (griessAxis θ r)
       (griessAxis θ ⟨DiagonalExtension.ofLoop (-1) * (r : DiagonalExtension θ),
@@ -301,6 +303,7 @@ theorem griessEvenMul_griessAxis_griessAxis_ofLoop_neg_one_mul (r : shortElement
   module
 
 /-- **The axes of the short elements `r` and `x_{-1} r` are orthogonal.** -/
+@[simp]
 theorem griessEvenForm_griessAxis_griessAxis_ofLoop_neg_one_mul (r : shortElements θ) :
     griessEvenForm θ (griessAxis θ r)
       (griessAxis θ ⟨DiagonalExtension.ofLoop (-1) * (r : DiagonalExtension θ),
