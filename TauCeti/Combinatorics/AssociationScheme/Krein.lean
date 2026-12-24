@@ -232,7 +232,8 @@ theorem kreinParam_eq_zero_iff (h : IsAssocScheme rel) (hE : IsPrimitiveIdempote
       rw [hE.transpose_eq_self h l, (hE.complete.idem l).eq]
     rw [conjTranspose_eq_transpose_of_trivial, ← proj i, ← proj j]
     ext x y
-    exact Matrix.mul_dotProduct_mul (E i x) (E i y) (E j x) (E j y)
+    simpa only [B, Matrix.mul_apply, transpose_apply, of_apply, hadamard_apply, dotProduct] using
+      Matrix.mul_dotProduct_mul (E i x) (E i y) (E j x) (E j y)
   have vanish : E k * B = 0 ↔ kreinParam rel E i j k = 0 := by
     rw [← mul_self_mul_conjTranspose_eq_zero, gram,
       h.mul_comm_of_mem_bmAlgebra (hE.mem_bmAlgebra k)
@@ -244,7 +245,8 @@ theorem kreinParam_eq_zero_iff (h : IsAssocScheme rel) (hE : IsPrimitiveIdempote
   · intro he u v
     have hv : B *ᵥ (fun p ↦ u p.1 * v p.2) = (E i *ᵥ u) * (E j *ᵥ v) := by
       ext x
-      exact Matrix.mul_dotProduct_mul (E i x) u (E j x) v
+      simpa only [B, mulVec, of_apply, Pi.mul_apply, dotProduct] using
+        Matrix.mul_dotProduct_mul (E i x) u (E j x) v
     rw [← hv, mulVec_mulVec, he, zero_mulVec]
   · intro he
     apply Matrix.ext_col
