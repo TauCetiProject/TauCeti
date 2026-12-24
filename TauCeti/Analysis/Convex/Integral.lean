@@ -45,7 +45,9 @@ On an open convex set, equality holds in Jensen's inequality exactly when some s
 function `y ↦ g m + ℓ (y - m)` of `g` at the mean `m = ∫ f` agrees with `g ∘ f` almost everywhere
 (`ConvexOn.map_integral_eq_integral_comp_iff_of_continuousAt`, for `g` continuous at `m`;
 `ConvexOn.map_integral_eq_integral_comp_iff` on the real line, where the slope `ℓ` is
-multiplication by a real number and continuity is automatic).
+multiplication by a real number and continuity is automatic). For a strictly convex function on
+the real line, equality then forces `f` to equal its mean almost everywhere
+(`StrictConvexOn.ae_eq_integral_of_map_integral_eq`).
 
 The file also shows that a real function convex or concave on a compact interval `Icc a b` is
 integrable there for every locally finite measure (`ConvexOn.integrableOn_Icc`,
@@ -96,6 +98,10 @@ semicontinuity through `lowerSemicontinuousOn_iff_isClosed_epigraph` and
 * `ConcaveOn.map_integral_eq_integral_comp_iff_of_continuousAt` and
   `ConcaveOn.map_integral_eq_integral_comp_iff` give the corresponding criteria for concave
   functions using supporting affine functions from above.
+* `StrictConvexOn.ae_eq_integral_of_map_integral_eq`,
+  `StrictConcaveOn.ae_eq_integral_of_map_integral_eq`: for a strictly convex (or concave) function
+  on an open convex subset of `ℝ`, equality in Jensen's inequality forces `f` to be almost
+  everywhere constant.
 * `MeasureTheory.Integrable.integral_mem_closedConvexHull_image`,
   `MeasureTheory.Integrable.average_mem_closedConvexHull_image` and
   `MeasureTheory.IntegrableOn.setAverage_mem_closedConvexHull_image`: an integral against a
@@ -371,6 +377,37 @@ theorem ConcaveOn.map_integral_eq_integral_comp_iff [IsProbabilityMeasure μ] {s
   exact ((Equiv.neg ℝ).exists_congr (by
     intro c
     simp only [Equiv.neg_apply, neg_mul, ← neg_add, neg_le_neg_iff, neg_inj])).symm
+
+/-- **Equality case of Jensen's inequality for a strictly convex function** on an open convex
+subset `s` of the real line. If `μ` is a probability measure, `f` is integrable with values almost
+everywhere in `s`, `φ ∘ f` is integrable and `φ (∫ f) = ∫ φ ∘ f`, then `f` is almost everywhere
+equal to its mean. At a value `f a ≠ ∫ f` on the supporting line at the mean, strict convexity at
+the midpoint would put `φ` below that line. -/
+theorem StrictConvexOn.ae_eq_integral_of_map_integral_eq [IsProbabilityMeasure μ] {s : Set ℝ}
+    {φ : ℝ → ℝ} {f : α → ℝ} (hφ : StrictConvexOn ℝ s φ) (hso : IsOpen s)
+    (hfs : ∀ᵐ a ∂μ, f a ∈ s) (hf : Integrable f μ) (hφf : Integrable (φ ∘ f) μ)
+    (h : φ (∫ a, f a ∂μ) = ∫ a, φ (f a) ∂μ) : f =ᵐ[μ] fun _ ↦ ∫ a, f a ∂μ := by
+  obtain ⟨c, hle, hae⟩ := (hφ.convexOn.map_integral_eq_integral_comp_iff hso hfs hf hφf).1 h
+  have hm : ∫ a, f a ∂μ ∈ s := hφ.1.integral_mem_of_isOpen hso hfs hf
+  filter_upwards [hfs, hae] with x hx he
+  by_contra hne
+  have hlt := hφ.2 hx hm hne (by norm_num : (0 : ℝ) < 1 / 2) (by norm_num : (0 : ℝ) < 1 / 2)
+    (by norm_num)
+  have hmid := hle _ (hφ.1 hx hm (by norm_num : (0 : ℝ) ≤ 1 / 2) (by norm_num : (0 : ℝ) ≤ 1 / 2)
+    (by norm_num))
+  simp only [smul_eq_mul] at hlt hmid
+  linarith
+
+/-- **Equality case of Jensen's inequality for a strictly concave function** on an open convex
+subset `s` of the real line. If `μ` is a probability measure, `f` is integrable with values almost
+everywhere in `s`, `φ ∘ f` is integrable and `φ (∫ f) = ∫ φ ∘ f`, then `f` is almost everywhere
+equal to its mean. -/
+theorem StrictConcaveOn.ae_eq_integral_of_map_integral_eq [IsProbabilityMeasure μ] {s : Set ℝ}
+    {φ : ℝ → ℝ} {f : α → ℝ} (hφ : StrictConcaveOn ℝ s φ) (hso : IsOpen s)
+    (hfs : ∀ᵐ a ∂μ, f a ∈ s) (hf : Integrable f μ) (hφf : Integrable (φ ∘ f) μ)
+    (h : φ (∫ a, f a ∂μ) = ∫ a, φ (f a) ∂μ) : f =ᵐ[μ] fun _ ↦ ∫ a, f a ∂μ :=
+  hφ.neg.ae_eq_integral_of_map_integral_eq hso hfs hf hφf.neg (by
+    simp only [Pi.neg_apply, integral_neg, h])
 
 /-! ### Closed convex hulls of the values -/
 
