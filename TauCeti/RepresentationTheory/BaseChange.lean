@@ -35,8 +35,8 @@ import TauCeti.LinearAlgebra.TensorProduct.Torsion
 import TauCeti.Algebra.Category.FGModuleCat.Basic
 -- Non-public: the bundling lemmas `FDRep.character_of` and `FDRep.character_ρ`, the projection
 -- lemmas `FDRep.hom_hom_hom_comm` and `FDRep.tensorUnit_ρ`, the equivalence `FDRep.tprodEquiv`, and
--- the isomorphism constructor `LinearEquiv.toFDRepIso` are used only inside proofs and definition
--- bodies.
+-- the isomorphism constructors `LinearEquiv.toFDRepIso` and `Representation.Equiv.toFDRepIso` are
+-- used only inside proofs and definition bodies.
 import TauCeti.RepresentationTheory.FDRep.Basic
 -- Non-public: `LinearMap.IsProj.baseChangeEquiv` is used only in the proof of
 -- `Representation.invariantsBaseChangeMap_bijective_of_isProj`.
@@ -1389,8 +1389,9 @@ noncomputable def baseChangeFDRepTensorIso (X Y : FDRep k G) :
       (Representation.baseChangeTprodEquiv k' X.ρ Y.ρ)).trans
       (FDRep.tprodEquiv (FDRep.of (Representation.baseChange k' X.ρ))
         (FDRep.of (Representation.baseChange k' Y.ρ))).symm
-  E.toLinearEquiv.toFDRepIso fun g x => by
-    rw [FDRep.of_ρ']; exact E.isIntertwining _ _ g x
+  -- The target of `E.toFDRepIso` is the tensor product rebundled by `FDRep.of`, which is the tensor
+  -- product itself by `FDRep.of_ρ_eq_self` (`rfl`).
+  E.toFDRepIso
 
 end FDRepBaseChange
 
