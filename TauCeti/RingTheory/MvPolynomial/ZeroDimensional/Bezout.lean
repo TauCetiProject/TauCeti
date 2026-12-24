@@ -127,7 +127,7 @@ private theorem hilbertFunction_span_range_eq_coeff_of_pos
   have hprod : ∏ i, (1 - PowerSeries.X ^ d i : PowerSeries ℤ) =
       (1 - PowerSeries.X) ^ Fintype.card σ *
         ∏ i, ∑ j ∈ Finset.range (d i), PowerSeries.X ^ j := by
-    rw [← hcard, ← Finset.card_univ, ← Finset.prod_const, ← Finset.prod_mul_distrib]
+    rw [← hcard, ← Finset.card_univ, Finset.pow_card_mul_prod]
     exact Finset.prod_congr rfl fun i _ ↦ (mul_neg_geom_sum _ _).symm
   rw [hprod, ← mul_assoc, ← PowerSeries.invOneSubPow_inv_eq_one_sub_pow, Units.val_inv,
     one_mul] at h

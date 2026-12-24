@@ -21,6 +21,7 @@ import TauCeti.Algebra.Order.Antidiag.Finsupp.Equiv
 import TauCeti.RingTheory.MvPolynomial.Initial.Weight
 import TauCeti.Algebra.MvPolynomial.Division
 import TauCeti.Algebra.MvPolynomial.Rename
+import TauCeti.Algebra.MvPolynomial.Units
 import TauCeti.Data.Finsupp.Weight
 import TauCeti.LinearAlgebra.Span.Basic
 
@@ -639,11 +640,10 @@ theorem IsHomogeneous.eq_C_constantCoeff {p : MvPolynomial σ R} (hp : p.IsHomog
 
 /-- Over a field, an ideal containing a nonzero homogeneous polynomial of degree `0` is the unit
 ideal. -/
-theorem IsHomogeneous.eq_top_of_mem {K : Type*} [Semifield K] {I : Ideal (MvPolynomial σ K)}
-    {p : MvPolynomial σ K} (hp : p.IsHomogeneous 0) (hp0 : p ≠ 0) (hpI : p ∈ I) : I = ⊤ := by
-  refine Ideal.eq_top_of_isUnit_mem _ hpI ?_
-  rw [hp.eq_C_constantCoeff] at hp0 ⊢
-  exact (IsUnit.mk0 _ (C_ne_zero.mp hp0)).map C
+theorem IsHomogeneous.eq_top_of_mem {K : Type*} [Field K] {I : Ideal (MvPolynomial σ K)}
+    {p : MvPolynomial σ K} (hp : p.IsHomogeneous 0) (hp0 : p ≠ 0) (hpI : p ∈ I) : I = ⊤ :=
+  Ideal.eq_top_of_isUnit_mem _ hpI
+    ((isUnit_iff_totalDegree_eq_zero hp0).mpr ((totalDegree_zero_iff_isHomogeneous σ).mpr hp))
 
 /-- In a single variable, every homogeneous polynomial of degree `d` is a scalar multiple of the
 unique degree-`d` monomial `monomial (Finsupp.single default d) 1`. -/

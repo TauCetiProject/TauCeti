@@ -9,10 +9,8 @@ public import Mathlib.RingTheory.KrullDimension.Basic
 public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 public import Mathlib.RingTheory.Regular.RegularSequence
 import Mathlib.LinearAlgebra.SymmetricAlgebra.Basis
-import Mathlib.RingTheory.KrullDimension.Field
 import TauCeti.LinearAlgebra.SymmetricAlgebra.BasisComparison
 import TauCeti.LinearAlgebra.SymmetricAlgebra.Regular
-import TauCeti.RingTheory.KrullDimension.Integral
 import TauCeti.RingTheory.Regular.RegularSequence
 
 /-!
@@ -25,7 +23,8 @@ finite-dimensional quotient are a regular sequence. For exactly `n` forms this i
 that a homogeneous system of parameters of a polynomial ring is a regular sequence.
 
 The polynomial ring is the symmetric algebra of `σ →₀ k`, and the results are
-`TauCeti.SymmetricAlgebra.isRegular_of_ringKrullDim_quotient_add_length_le` in coordinates.
+`TauCeti.SymmetricAlgebra.isRegular_of_ringKrullDim_quotient_add_length_le` and
+`TauCeti.SymmetricAlgebra.isRegular_of_finite_quotient` in coordinates.
 
 ## Main results
 
@@ -50,6 +49,36 @@ namespace TauCeti.MvPolynomial
 
 variable {k σ : Type*} [Field k] [Fintype σ] {rs : List (MvPolynomial σ k)}
 
+/-- The coordinate isomorphism `Sym (σ →₀ k) ≃ k[σ]`. -/
+private noncomputable abbrev coordEquiv (k σ : Type*) [Field k] :
+    SymmetricAlgebra k (σ →₀ k) ≃ₐ[k] MvPolynomial σ k :=
+  SymmetricAlgebra.equivMvPolynomial Finsupp.basisSingleOne
+
+omit [Fintype σ] in
+/-- Forms of positive degree are homogeneous of positive degree in the symmetric algebra. -/
+private theorem forall_mem_map_coordEquiv_symm (hrs : ∀ r ∈ rs, ∃ d, 0 < d ∧ r.IsHomogeneous d) :
+    ∀ s ∈ rs.map (coordEquiv k σ).symm,
+      ∃ d, 0 < d ∧ s ∈ TauCeti.SymmetricAlgebra.homogeneousSubmodule k (σ →₀ k) d := by
+  intro s hs
+  obtain ⟨r, hr, rfl⟩ := List.mem_map.mp hs
+  obtain ⟨d, hd, hrd⟩ := hrs r hr
+  exact ⟨d, hd, SymmetricAlgebra.equivMvPolynomial_symm_mem_homogeneousSubmodule _ hrd⟩
+
+omit [Fintype σ] in
+/-- A list of polynomials is a regular sequence if it is one in the symmetric algebra. -/
+private theorem isRegular_of_map_coordEquiv_symm
+    (h : IsRegular (SymmetricAlgebra k (σ →₀ k)) (rs.map (coordEquiv k σ).symm)) :
+    IsRegular (MvPolynomial σ k) rs := by
+  simpa [List.map_map, Function.comp_def] using
+    h.map_of_bijective (f := (coordEquiv k σ : SymmetricAlgebra k (σ →₀ k) →+* MvPolynomial σ k))
+      (coordEquiv k σ).bijective
+
+/-- The quotient by a list of polynomials, computed in the symmetric algebra. -/
+private noncomputable def quotientCoordEquiv (rs : List (MvPolynomial σ k)) :
+    (MvPolynomial σ k ⧸ Ideal.ofList rs) ≃ₐ[k]
+      SymmetricAlgebra k (σ →₀ k) ⧸ Ideal.ofList (rs.map (coordEquiv k σ).symm) :=
+  Ideal.quotientEquivAlg _ _ (coordEquiv k σ).symm (Ideal.map_ofList _ _).symm
+
 /-- **Forms of the expected codimension are a regular sequence.** Over a field, let `r₁, …, rₘ` be
 forms of positive degree in `n` variables whose quotient has Krull dimension at most `n - m`. Then
 `r₁, …, rₘ` is a regular sequence. -/
@@ -57,20 +86,11 @@ theorem isRegular_of_ringKrullDim_quotient_add_length_le
     (hrs : ∀ r ∈ rs, ∃ d, 0 < d ∧ r.IsHomogeneous d)
     (hdim : ringKrullDim (MvPolynomial σ k ⧸ Ideal.ofList rs) + rs.length ≤ Fintype.card σ) :
     IsRegular (MvPolynomial σ k) rs := by
-  -- Transport the statement along `Sym (σ →₀ k) ≃ k[σ]`.
-  let e := SymmetricAlgebra.equivMvPolynomial (Finsupp.basisSingleOne (R := k) (ι := σ))
-  have h : IsRegular (SymmetricAlgebra k (σ →₀ k)) (rs.map e.symm) := by
-    refine TauCeti.SymmetricAlgebra.isRegular_of_ringKrullDim_quotient_add_length_le ?_ ?_
-    · intro s hs
-      obtain ⟨r, hr, rfl⟩ := List.mem_map.mp hs
-      obtain ⟨d, hd, hrd⟩ := hrs r hr
-      exact ⟨d, hd, SymmetricAlgebra.equivMvPolynomial_symm_mem_homogeneousSubmodule _ hrd⟩
-    · rw [List.length_map, Module.finrank_finsupp_self]
-      refine le_of_eq_of_le (congrArg (· + _) ?_) hdim
-      exact (ringKrullDim_eq_of_ringEquiv (Ideal.quotientEquiv _ _ e.symm.toRingEquiv
-        (Ideal.map_ofList _ _).symm)).symm
-  simpa [List.map_map, Function.comp_def] using
-    h.map_of_bijective (f := (e : SymmetricAlgebra k (σ →₀ k) →+* MvPolynomial σ k)) e.bijective
+  refine isRegular_of_map_coordEquiv_symm
+    (TauCeti.SymmetricAlgebra.isRegular_of_ringKrullDim_quotient_add_length_le
+      (forall_mem_map_coordEquiv_symm hrs) ?_)
+  rwa [List.length_map, Module.finrank_finsupp_self,
+    ← ringKrullDim_eq_of_ringEquiv (quotientCoordEquiv rs).toRingEquiv]
 
 /-- **A homogeneous system of parameters is a regular sequence.** Over a field, at most `n` forms of
 positive degree in `n` variables with a finite-dimensional quotient are a regular sequence. -/
@@ -78,12 +98,10 @@ theorem isRegular_of_finite_quotient (hrs : ∀ r ∈ rs, ∃ d, 0 < d ∧ r.IsH
     (hlen : rs.length ≤ Fintype.card σ)
     [Module.Finite k (MvPolynomial σ k ⧸ Ideal.ofList rs)] :
     IsRegular (MvPolynomial σ k) rs := by
-  refine isRegular_of_ringKrullDim_quotient_add_length_le hrs ?_
-  have h : ringKrullDim (MvPolynomial σ k ⧸ Ideal.ofList rs) ≤ 0 :=
-    TauCeti.ringKrullDim_le_of_isIntegral.trans_eq (ringKrullDim_eq_zero_of_field k)
-  calc ringKrullDim (MvPolynomial σ k ⧸ Ideal.ofList rs) + rs.length
-      ≤ 0 + (rs.length : WithBot ℕ∞) := by gcongr
-    _ ≤ Fintype.card σ := by rw [zero_add]; exact_mod_cast hlen
+  have := Module.Finite.equiv (quotientCoordEquiv rs).toLinearEquiv
+  exact isRegular_of_map_coordEquiv_symm
+    (TauCeti.SymmetricAlgebra.isRegular_of_finite_quotient (forall_mem_map_coordEquiv_symm hrs)
+      (by rwa [List.length_map, Module.finrank_finsupp_self]))
 
 /-- **A homogeneous system of parameters is a regular sequence**, for a family of forms: over a
 field, at most `n` forms `gᵢ` of positive degree in `n` variables with a finite-dimensional quotient
