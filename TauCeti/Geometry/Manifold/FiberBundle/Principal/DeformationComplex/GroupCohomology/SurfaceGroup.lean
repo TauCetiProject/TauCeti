@@ -114,7 +114,9 @@ theorem finrank_add_finrank_of_orientable_of_isInvariantForm
     ← hA.finrank_ker_adCovariantDeriv_eq_finrank_invariants hβ hF hp x₀ hx₀,
     ← (groupCohomology.cocycles₁CompEquiv σ e).finrank_eq,
     ← (hA.adFramedDeformationSpaceEquivCocycles₁ hβ hF hp x₀ hx₀).finrank_eq] at h
-  exact h
+  -- The Lie algebra is the tangent space at `1`, which is the model space `EG` by definition.
+  have hdim : finrank ℝ (GroupLieAlgebra IG G) = finrank ℝ EG := rfl
+  rwa [hdim] at h
 
 /-- **The dimension of the framed deformation space over a surface**, for a compact structure
 group: if the fundamental group of the base is that of the closed orientable surface of genus `g`,

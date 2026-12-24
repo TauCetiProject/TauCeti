@@ -67,6 +67,8 @@ universe of the coefficient ring `ℝ`.
 * `TauCeti.PrincipalBundle.IsConnectionForm.horizontalPrimitive`: the primitive on the universal
   cover.
 * `TauCeti.PrincipalBundle.IsConnectionForm.periodCocycle`: the period cocycle.
+* `TauCeti.PrincipalBundle.IsConnectionForm.adFramedDeformationSpaceToCocycles₁`: the injective map
+  `T_fr → Z¹(π₁(B, b₀); 𝔤_(Ad ρ))` induced by the period cocycle.
 * `TauCeti.PrincipalBundle.IsConnectionForm.adFramedDeformationSpaceEquivCocycles₁`: the
   isomorphism `T_fr ≃ Z¹(π₁(B, b₀); 𝔤_(Ad ρ))`.
 
@@ -408,6 +410,43 @@ theorem coe_periodCocycle_mem_coboundaries₁_iff
       adCovariantDeriv_mem_ker_adCovariantExtDeriv hβ hA hF ξ⟩ := Subtype.ext hξb.symm
     exact ⟨_, (coe_periodCocycle_adCovariantDeriv hβ hA hF hp x₀ hx₀ ξ).symm⟩
 
+/-- The submodule quotiented out by the framed deformation space is the kernel of the period
+cocycle. -/
+private theorem comap_map_eq_ker_periodCocycle :
+    ((LinearMap.ker (evalAdTensorialForms IB IG x₀)).map (adCovariantDeriv hβ hA)).comap
+        (LinearMap.ker (adCovariantExtDeriv hβ hA)).subtype =
+      LinearMap.ker (periodCocycle hβ hA hF hp x₀ hx₀) := by
+  ext b
+  rw [LinearMap.mem_ker, periodCocycle_eq_zero_iff, Submodule.mem_comap, Submodule.mem_map]
+  simp only [LinearMap.mem_ker, Submodule.subtype_apply]
+
+/-- The **period cocycle map** `T_fr → Z¹(π₁(B, b₀); 𝔤_(Ad ρ))` induced by the period cocycle on
+the framed deformation space. It is injective
+(`TauCeti.PrincipalBundle.IsConnectionForm.adFramedDeformationSpaceToCocycles₁_injective`), and
+bijective over a σ-compact base
+(`TauCeti.PrincipalBundle.IsConnectionForm.adFramedDeformationSpaceEquivCocycles₁`). -/
+def adFramedDeformationSpaceToCocycles₁ :
+    adFramedDeformationSpace hβ hA x₀ →ₗ[ℝ]
+      groupCohomology.cocycles₁ (adHolonomyRep hp x₀ hx₀) :=
+  Submodule.liftQ _ (periodCocycle hβ hA hF hp x₀ hx₀)
+    (comap_map_eq_ker_periodCocycle hβ hA hF hp x₀ hx₀).le
+
+/-- The cocycle of the class of a form `b` is the period cocycle of `b`. -/
+@[simp]
+theorem adFramedDeformationSpaceToCocycles₁_mk
+    (b : LinearMap.ker (adCovariantExtDeriv hβ hA)) :
+    adFramedDeformationSpaceToCocycles₁ hβ hA hF hp x₀ hx₀
+        (adFramedDeformationSpace.mk hβ hA x₀ b) = periodCocycle hβ hA hF hp x₀ hx₀ b := by
+  rw [adFramedDeformationSpaceToCocycles₁, adFramedDeformationSpace.mk_apply,
+    Submodule.liftQ_apply]
+
+/-- **The period cocycle map is injective**: a class in the framed deformation space is determined
+by its period cocycle. -/
+theorem adFramedDeformationSpaceToCocycles₁_injective :
+    Injective (adFramedDeformationSpaceToCocycles₁ hβ hA hF hp x₀ hx₀) :=
+  LinearMap.ker_eq_bot.1 (Submodule.ker_liftQ_eq_bot _ _ _
+    (comap_map_eq_ker_periodCocycle hβ hA hF hp x₀ hx₀).ge)
+
 variable [SigmaCompactSpace B]
 
 omit [PrincipalBundle G P] [FiniteDimensional ℝ EG] [IB.Boundaryless] [IG.Boundaryless] in
@@ -484,12 +523,10 @@ cocycle induces an isomorphism from the framed deformation space of `A` at `x₀
 def adFramedDeformationSpaceEquivCocycles₁ :
     adFramedDeformationSpace hβ hA x₀ ≃ₗ[ℝ]
       groupCohomology.cocycles₁ (adHolonomyRep hp x₀ hx₀) :=
-  (Submodule.quotEquivOfEq _ (LinearMap.ker (periodCocycle hβ hA hF hp x₀ hx₀)) (by
-    ext b
-    rw [LinearMap.mem_ker, periodCocycle_eq_zero_iff, Submodule.mem_comap, Submodule.mem_map]
-    simp only [LinearMap.mem_ker, Submodule.subtype_apply])).trans
-    ((periodCocycle hβ hA hF hp x₀ hx₀).quotKerEquivOfSurjective
-      (periodCocycle_surjective hβ hA hF hp x₀ hx₀))
+  LinearEquiv.ofBijective (adFramedDeformationSpaceToCocycles₁ hβ hA hF hp x₀ hx₀)
+    ⟨adFramedDeformationSpaceToCocycles₁_injective hβ hA hF hp x₀ hx₀, fun c ↦
+      let ⟨b, hb⟩ := periodCocycle_surjective hβ hA hF hp x₀ hx₀ c
+      ⟨_, (adFramedDeformationSpaceToCocycles₁_mk hβ hA hF hp x₀ hx₀ b).trans hb⟩⟩
 
 /-- The cocycle of the class of a form `b` is the period cocycle of `b`. -/
 @[simp]
@@ -497,9 +534,9 @@ theorem adFramedDeformationSpaceEquivCocycles₁_mk
     (b : LinearMap.ker (adCovariantExtDeriv hβ hA)) :
     adFramedDeformationSpaceEquivCocycles₁ hβ hA hF hp x₀ hx₀
         (adFramedDeformationSpace.mk hβ hA x₀ b) = periodCocycle hβ hA hF hp x₀ hx₀ b := by
-  rw [adFramedDeformationSpaceEquivCocycles₁, LinearEquiv.trans_apply,
-    adFramedDeformationSpace.mk_apply, Submodule.quotEquivOfEq_mk,
-    LinearMap.quotKerEquivOfSurjective_apply_mk]
+  rw [adFramedDeformationSpaceEquivCocycles₁]
+  exact (LinearEquiv.ofBijective_apply _ _).trans
+    (adFramedDeformationSpaceToCocycles₁_mk hβ hA hF hp x₀ hx₀ b)
 
 /-- **The coboundaries correspond**: the coboundary `𝔤 → T_fr` of the framed deformation space
 corresponds to the coboundary `v ↦ (γ ↦ Ad(ρ γ) v - v)` of group cohomology. -/

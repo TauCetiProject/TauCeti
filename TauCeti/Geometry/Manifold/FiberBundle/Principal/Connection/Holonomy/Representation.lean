@@ -8,9 +8,9 @@ module
 public import TauCeti.AlgebraicTopology.UniversalCover.Action
 public import TauCeti.Geometry.Manifold.FiberBundle.GroupCocycle
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.Naturality
+public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.UniversalCover
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.LocalPotential
 public import TauCeti.Topology.Covering.DeckChange
-public import TauCeti.Topology.Homotopy.Monodromy.Functoriality
 
 /-!
 # The flat principal bundle of a representation of the deck group of a covering
@@ -48,11 +48,11 @@ flat (`MonoidHom.gaugeCurvature_flatConnection`), and its total space with the l
 (`MonoidHom.flatBundleLift`) satisfies `[g • e, 1] = [e, 1] · ρ(g)⁻¹`
 (`MonoidHom.flatBundleLift_smul`). Near each point it is a fixed right translate of a horizontal
 preferred section composed with `p`, so it is continuous for the leaf topology
-(`MonoidHom.continuous_flatBundleLift`). For the universal cover, it hence carries the lift of a
-loop `γ` at `x₀`, which runs from the constant-path point `e₀` to `γ⁻¹ • e₀`
-(`TauCeti.UniversalCover.monodromy_basepointLift`), to the horizontal lift of `γ` from `[e₀, 1]`,
-which ends at `[e₀, 1] · ρ(γ)`. So the holonomy of the flat connection based at `[e₀, 1]` is `ρ`
-(`MonoidHom.holonomy_flatConnection`).
+(`MonoidHom.continuous_flatBundleLift`). For the universal cover, it is hence the horizontal lift
+of the universal cover based at `[e₀, 1]`, which sends the deck translate `γ • e₀` of the
+constant-path point `e₀` to `[e₀, 1]` times the inverse of the holonomy of `γ`
+(`TauCeti.PrincipalBundle.WithHorizontalLeafTopology.universalCoverLift_smul_basepointLift`). So the
+holonomy of the flat connection based at `[e₀, 1]` is `ρ` (`MonoidHom.holonomy_flatConnection`).
 
 **Other bundles.** Let `Ψ` be a smooth map from the total space of a principal `G`-bundle `P` over
 `X` to the flat bundle of `ρ`, equivariant for the right actions and preserving the fibres. The
@@ -496,9 +496,11 @@ variable {EB HB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB] [Topologic
 /-- **The holonomy of the flat connection is `ρ`.** For the universal cover of `X` and a
 homomorphism `ρ : π₁(X, x₀) →* G`, the holonomy representation of the flat connection of `ρ`, based
 at the point `[e₀, 1]` of the flat bundle over the constant-path point `e₀` of the universal cover,
-is `ρ`. The map `e ↦ [e, 1]` is a map of coverings of `X`, so it intertwines monodromy
-(`IsCoveringMap.fiberMap_monodromy`): the monodromy along a loop `γ` sends `e₀` to `γ⁻¹ • e₀`, so it
-sends `[e₀, 1]` to `[γ⁻¹ • e₀, 1] = [e₀, 1] · ρ(γ)`. -/
+is `ρ`. The map `e ↦ [e, 1]` is the horizontal lift of the universal cover based at `[e₀, 1]`
+(`TauCeti.PrincipalBundle.WithHorizontalLeafTopology.eq_universalCoverLift`), which sends `γ • e₀`
+to `[e₀, 1]` times the inverse of the holonomy of `γ`
+(`TauCeti.PrincipalBundle.WithHorizontalLeafTopology.universalCoverLift_smul_basepointLift`), and
+`[γ • e₀, 1] = [e₀, 1] · ρ(γ)⁻¹`. -/
 theorem holonomy_flatConnection [IB.Boundaryless]
     (hq : IsQuotientCoveringMap (WithHorizontalLeafTopology.proj :
       WithHorizontalLeafTopology (ρ.flatConnection isQuotientCoveringMap IB IG) → X) Gᵐᵒᵖ) :
@@ -506,24 +508,15 @@ theorem holonomy_flatConnection [IB.Boundaryless]
       (ρ.flatBundleLift isQuotientCoveringMap (basepointLift x₀))
       ((ρ.proj_flatBundleLift _ _).trans (proj_basepointLift x₀)) = ρ := by
   refine MonoidHom.ext fun γ ↦ ?_
-  -- The map `e ↦ [e, 1]` is a map of coverings of `X`, so it intertwines their monodromies, and
-  -- the monodromy of the universal cover along `γ` sends `e₀` to `γ⁻¹ • e₀`.
-  let f : C(UniversalCover x₀,
-      WithHorizontalLeafTopology (ρ.flatConnection isQuotientCoveringMap IB IG)) :=
-    ⟨fun e ↦ ⟨ρ.flatBundleLift isQuotientCoveringMap e⟩,
-      ρ.continuous_flatBundleLift isQuotientCoveringMap IB IG⟩
-  have hf : WithHorizontalLeafTopology.proj ∘ f = proj := funext fun e ↦ by simp [f]
-  have h := congrArg Subtype.val ((isCoveringMap x₀).fiberMap_monodromy hq.isCoveringMap f hf
-    γ.toPath (basepointLift x₀))
-  have he₀ : Function.fiberMap f hf x₀ (basepointLift x₀) =
-      ⟨⟨ρ.flatBundleLift isQuotientCoveringMap (basepointLift x₀)⟩,
-        (WithHorizontalLeafTopology.proj_mk _).trans
-          ((ρ.proj_flatBundleLift _ _).trans (proj_basepointLift x₀))⟩ :=
-    Subtype.ext (Function.fiberMap_apply_coe _ _ _ _)
-  rw [Function.fiberMap_apply_coe, monodromy_basepointLift, he₀] at h
-  rw [WithHorizontalLeafTopology.holonomy_eq_iff_coe_monodromyPerm_eq hq,
-    IsCoveringMap.coe_monodromyPerm, ← h]
-  simp only [f, ContinuousMap.coe_mk, flatBundleLift_smul, map_inv, inv_inv]
+  have hx := (ρ.proj_flatBundleLift isQuotientCoveringMap _).trans (proj_basepointLift x₀)
+  -- The map `e ↦ [e, 1]` is the horizontal lift of the universal cover based at `[e₀, 1]`.
+  have hs := WithHorizontalLeafTopology.eq_universalCoverLift hq _ hx
+    (ρ.continuous_flatBundleLift isQuotientCoveringMap IB IG)
+    (ρ.proj_flatBundleLift isQuotientCoveringMap) rfl
+  have h := (congrFun hs _).trans
+    (WithHorizontalLeafTopology.universalCoverLift_smul_basepointLift hq _ hx γ)
+  rw [flatBundleLift_smul, op_smul_eq_op_smul_iff] at h
+  exact inv_injective h.symm
 
 /-! ### Flat connections with prescribed holonomy on other bundles -/
 

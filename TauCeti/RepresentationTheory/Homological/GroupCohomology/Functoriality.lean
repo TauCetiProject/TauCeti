@@ -66,7 +66,7 @@ if `c` is a biproduct bicone of `A` and `B`, for instance the concrete product
 
 public section
 
-universe u
+universe u v
 
 open CategoryTheory Limits Rep
 
@@ -109,8 +109,11 @@ theorem mapCocycles₂_apply {H : Type u} [Group H] {A : Rep k H} {B : Rep k G}
 
 /-- **Transport of one-cocycles along a group isomorphism**: precomposition with `e : G ≃* H`
 identifies the one-cocycles of `H` with values in a representation `ρ` with the one-cocycles of `G`
-with values in the restriction of `ρ` along `e`. -/
-noncomputable def cocycles₁CompEquiv {H : Type u} [Group H] {V : Type u} [AddCommGroup V]
+with values in the restriction of `ρ` along `e`. The coefficients `V` may live in any universe
+containing the one of `k`, `G` and `H`: Mathlib's `groupCohomology.mapCocycles₁` builds the
+cocycles in the category of `k`-modules in the universe of `V`, which must contain the functions
+`G → V`. -/
+noncomputable def cocycles₁CompEquiv {H : Type u} [Group H] {V : Type (max u v)} [AddCommGroup V]
     [Module k V] (ρ : Representation k H V) (e : G ≃* H) :
     cocycles₁ (Rep.of ρ) ≃ₗ[k] cocycles₁ (Rep.of (ρ.comp (e : G →* H))) :=
   LinearEquiv.ofLinearMap (mapCocycles₁ (e : G →* H) (𝟙 _)).hom
@@ -124,7 +127,7 @@ noncomputable def cocycles₁CompEquiv {H : Type u} [Group H] {V : Type u} [AddC
 
 /-- The transport of a one-cocycle `c` along `e : G ≃* H` takes the value `c (e g)` at `g`. -/
 @[simp]
-theorem cocycles₁CompEquiv_apply {H : Type u} [Group H] {V : Type u} [AddCommGroup V]
+theorem cocycles₁CompEquiv_apply {H : Type u} [Group H] {V : Type (max u v)} [AddCommGroup V]
     [Module k V] (ρ : Representation k H V) (e : G ≃* H)
     (c : cocycles₁ (Rep.of ρ)) (g : G) : cocycles₁CompEquiv ρ e c g = c (e g) :=
   mapCocycles₁_apply (e : G →* H) (𝟙 _) c g
@@ -132,7 +135,7 @@ theorem cocycles₁CompEquiv_apply {H : Type u} [Group H] {V : Type u} [AddCommG
 /-- The inverse transport of a one-cocycle `c` along `e : G ≃* H` takes the value `c (e.symm h)`
 at `h`. -/
 @[simp]
-theorem cocycles₁CompEquiv_symm_apply {H : Type u} [Group H] {V : Type u} [AddCommGroup V]
+theorem cocycles₁CompEquiv_symm_apply {H : Type u} [Group H] {V : Type (max u v)} [AddCommGroup V]
     [Module k V] (ρ : Representation k H V) (e : G ≃* H)
     (c : cocycles₁ (Rep.of (ρ.comp (e : G →* H)))) (h : H) :
     (cocycles₁CompEquiv ρ e).symm c h = c (e.symm h) :=

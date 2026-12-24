@@ -28,8 +28,9 @@ framed deformation space `T_fr` with `Z¹(π₁(B, b₀); 𝔤_(Ad ρ))` and wit
 `T_fr → H¹_A` and `Z¹ → H¹`
 (`TauCeti.PrincipalBundle.IsConnectionForm.adCohomologyOneEquivH1_toCohomologyOne`).
 
-The base and the model space of `𝔤` live in `Type`, because `groupCohomology.H1` takes the group and
-the coefficients in the universe of the coefficient ring `ℝ`.
+For the isomorphism, the base and the model space of `𝔤` live in `Type`, because
+`groupCohomology.H1` takes the group and the coefficients in the universe of the coefficient ring
+`ℝ`. The finite-dimensionality results need only the base in `Type`.
 
 ## Main definitions
 
@@ -126,7 +127,7 @@ variable {B : Type} {G : Type*}
   {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB]
   {HB : Type*} [TopologicalSpace HB] {IB : ModelWithCorners ℝ EB HB}
   [TopologicalSpace B] [ChartedSpace HB B]
-  {EG : Type} [NormedAddCommGroup EG] [NormedSpace ℝ EG]
+  {EG : Type*} [NormedAddCommGroup EG] [NormedSpace ℝ EG]
   {HG : Type*} [TopologicalSpace HG] {IG : ModelWithCorners ℝ EG HG}
   [Group G] [TopologicalSpace G] [ChartedSpace HG G]
   {P : B → Type*} [TopologicalSpace (TotalSpace G P)] [∀ b, TopologicalSpace (P b)]
@@ -134,7 +135,7 @@ variable {B : Type} {G : Type*}
   [IsManifold IB ∞ B] [LieGroup IG ∞ G] [ContMDiffFiberBundle ∞ G P IB IG]
   {β : EG →L[ℝ] EG →L[ℝ] EG} {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1}
   [FiniteDimensional ℝ EB] [FiniteDimensional ℝ EG] [IB.Boundaryless] [IG.Boundaryless]
-  [T2Space B] [PathConnectedSpace B] [SigmaCompactSpace B]
+  [T2Space B] [PathConnectedSpace B]
   (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆)
   (hA : IsConnectionForm A) (hF : gaugeCurvature β A = 0) {b₀ : B}
 
@@ -152,7 +153,8 @@ theorem finiteDimensional_of_fg [Group.FG (FundamentalGroup B b₀)] (x₀ : Man
   have : LocallyPathConnectedSpace B := IB.locallyPathConnectedSpace_of_chartedSpace B
   have : SemilocallySimplyConnectedSpace B := IB.semilocallySimplyConnectedSpace B
   have hp := WithHorizontalLeafTopology.isQuotientCoveringMap_proj hA hF
-  exact Module.Finite.equiv (hA.adFramedDeformationSpaceEquivCocycles₁ hβ hF hp x₀ hx₀).symm
+  exact Module.Finite.of_injective _
+    (hA.adFramedDeformationSpaceToCocycles₁_injective hβ hF hp x₀ hx₀)
 
 end adFramedDeformationSpace
 

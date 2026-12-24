@@ -34,6 +34,8 @@ forms, become objects on `X` which are equivariant under `π₁(B, b₀)`.
 
 ## Main results
 
+* `TauCeti.PrincipalBundle.WithHorizontalLeafTopology.universalCoverLift_smul_basepointLift`: the
+  lift of the deck translate `γ • e₀` is `x₀ · ρ(γ)⁻¹`.
 * `TauCeti.PrincipalBundle.WithHorizontalLeafTopology.universalCoverLift_smul`: equivariance under
   the fundamental group.
 * `WithHorizontalLeafTopology.exists_isHorizontalSectionOn_eventuallyEq_universalCoverLift`, in the
@@ -134,7 +136,7 @@ theorem eq_universalCoverLift {s : UniversalCover b₀ → ManifoldTotalSpace G 
 
 /-- The horizontal lift sends the deck translate of the constant path by `γ` to
 `x₀ · ρ(γ)⁻¹`. -/
-private theorem universalCoverLift_smul_basepointLift (γ : FundamentalGroup B b₀) :
+theorem universalCoverLift_smul_basepointLift (γ : FundamentalGroup B b₀) :
     universalCoverLift hp x₀ hx₀ (γ • (basepointLift b₀ : UniversalCover b₀)) =
       op (holonomy hp x₀ hx₀ γ)⁻¹ • x₀ := by
   -- A map of coverings of `B` intertwines their monodromies.

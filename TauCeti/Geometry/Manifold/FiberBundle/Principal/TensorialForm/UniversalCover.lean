@@ -220,8 +220,11 @@ private theorem roughDescent_apply {ρ : FundamentalGroup B b₀ → G}
       (mfderiv (IB.prod IG) IB (ψ ∘ ManifoldTotalSpace.proj G P) x (v i)) =
         mfderiv (IB.prod IG) IB (ManifoldTotalSpace.proj G P) x (v i) :=
     (mfderiv_comp_apply x (UniversalCover.mdifferentiable_proj b₀ _)
-      ((hψ.comp x hπ).mdifferentiableAt (by simp)) (v i)).symm.trans
-        (by rw [hloc.mfderiv_eq]; rfl)
+      ((hψ.comp x hπ).mdifferentiableAt (by simp)) (v i)).symm.trans (by
+        rw [hloc.mfderiv_eq, ContinuousLinearMap.comp_apply]
+        -- `tangentSpaceCast` is the identity of the model space `EB` between the tangent spaces at
+        -- the two base points, so both sides agree by definition; Mathlib has no lemma for this.
+        rfl)
   have key := (mpullback_apply (F := EG) (I := IB.prod IG) (I' := IB)
     (ψ ∘ ManifoldTotalSpace.proj G P) α.val x v).trans
       (apply_smul_eq (hα γ) hγ fun i ↦ (hd i).trans (hvw i).symm)
@@ -322,6 +325,6 @@ theorem exists_isAdTensorialForm_mpullback_eq {ρ : FundamentalGroup B b₀ → 
     refine (key e 1 (by rw [op_one, one_smul]) fun i ↦
       (mfderiv_proj_mfderiv_lift hs hsp e (v i)).symm).trans ?_
     rw [inv_one, Lie.adjointContinuousLinearMap_one]
-    rfl
+    exact ContinuousLinearMap.id_apply (R₁ := ℝ) (α.val e v)
 
 end TauCeti.PrincipalBundle
