@@ -12,7 +12,7 @@ import Mathlib.Geometry.Manifold.Algebra.Structures
 import Mathlib.Geometry.Manifold.Instances.Icc
 import TauCeti.Geometry.Manifold.Boundary.Collar.Deformation
 import TauCeti.Geometry.Manifold.Boundary.Collar.DepthMotion
-import TauCeti.Geometry.Manifold.ContMDiff.HalfSpaceExtension
+import TauCeti.Geometry.Manifold.ContMDiff.HalfSpaceExtension.Basic
 import TauCeti.Geometry.Manifold.ContMDiff.Prod
 import TauCeti.Geometry.Manifold.ContMDiff.Subtype
 import TauCeti.Geometry.Manifold.Instances.HalfLine

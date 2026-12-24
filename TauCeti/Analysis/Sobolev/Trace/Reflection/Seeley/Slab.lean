@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.Trace.Reflection.Seeley
-import TauCeti.Algebra.Order.Archimedean.Basic
 import TauCeti.Analysis.Calculus.BumpFunction.Basic
 import TauCeti.Analysis.Calculus.ContDiff.Cutoff
 import TauCeti.LinearAlgebra.Pi.Finsum
@@ -101,7 +100,7 @@ theorem _root_.LinearMap.map_seeleySlabExtension (L : V →ₗ[ℝ] W) (f : ℝ 
   rcases le_or_gt 0 t with ht | ht
   · simp [ht]
   simp only [seeleySlabExtension_eq_finsum_proj_of_neg _ ht, smul_smul]
-  rw [LinearMap.finsum_smul_proj_apply, LinearMap.finsum_smul_proj_apply]
+  rw [finsum_smul_proj_apply, finsum_smul_proj_apply]
   split <;> simp [map_sum]
 
 /-- Values on the original slab determine the whole extension up to time `T`. -/

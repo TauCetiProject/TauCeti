@@ -16,13 +16,15 @@ import TauCeti.Algebra.BigOperators.Finprod
 /-!
 # Weighted sums of coordinate projections
 
-`LinearMap.finsum_smul_proj_apply` evaluates a sum of projections using only the support
+`TauCeti.finsum_smul_proj_apply` evaluates a sum of projections using only the support
 of the weights, even when some coordinates coincide.
 -/
 
 public section
 
-namespace LinearMap
+namespace TauCeti
+
+open LinearMap
 
 open scoped Classical in
 /-- A weighted sum of projections evaluates to the corresponding sum of coordinates
@@ -31,10 +33,10 @@ theorem finsum_smul_proj_apply {ι α R V : Type*} [CommSemiring R] [IsDomain R]
     [AddCommMonoid V] [Module R V] [Module.IsTorsionFree R V]
     (a : ι → R) (b : ι → α) (f : α → V) :
     (∑ᶠ k, a k • (proj (b k) : (α → V) →ₗ[R] V)) f =
-      if h : (Function.support a).Finite then ∑ k ∈ h.toFinset, a k • f (b k) else 0 := by
+      if h : Function.HasFiniteSupport a then ∑ k ∈ h.toFinset, a k • f (b k) else 0 := by
   nontriviality V
   split_ifs with h
-  · rw [TauCeti.finsum_smul_eq_sum h, LinearMap.sum_apply]
+  · rw [finsum_smul_eq_sum h, LinearMap.sum_apply]
     simp
   have hs : Function.support (fun k ↦ a k • (proj (b k) : (α → V) →ₗ[R] V)) =
       Function.support a := by
@@ -42,6 +44,6 @@ theorem finsum_smul_proj_apply {ι α R V : Type*} [CommSemiring R] [IsDomain R]
     rw [Function.support_eq_univ (f := fun k ↦ (proj (b k) : (α → V) →ₗ[R] V))
       (fun k ↦ ne_zero_of_surjective (proj_surjective (b k))), Set.inter_univ]
   rw [finsum_of_infinite_support, LinearMap.zero_apply]
-  rwa [hs]
+  simpa only [hs, Set.Infinite, Function.HasFiniteSupport] using h
 
-end LinearMap
+end TauCeti

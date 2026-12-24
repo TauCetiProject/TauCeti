@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Manifold.VectorBundle.Basic
-public import TauCeti.Geometry.Manifold.ContMDiff.Seeley
+public import TauCeti.Geometry.Manifold.ContMDiff.HalfSpaceExtension.Slab
 
 /-!
 # One-sided time extension of sections
@@ -59,7 +59,7 @@ theorem contMDiffOn_seeleySlabExtension_section (hT : 0 < T) (hU : IsOpen U)
   refine (he.mono (t := (Iic T ×ˢ U) ∩ (univ ×ˢ e.baseSet))
     (fun p hp ↦ ⟨hp.1.1, hp.1.2, hp.2.2⟩)).congr fun p hp ↦ ?_
   rw [seeleySlabExtension_apply_apply]
-  simpa [hp.2.2] using
+  simpa only [e.coe_linearMapAt_of_mem hp.2.2] using
     (e.linearMapAt ℝ p.2).map_seeleySlabExtension (T := T) (t := p.1) (fun s ↦ σ s p.2)
 
 end TauCeti.HalfSpaceExtension
