@@ -57,8 +57,8 @@ Kottwitz's formulation, so it is meaningful over nonreduced bases and over finit
 
 * `TauCeti.AlgebraicGeometry.NaiveModelDatum.homEquiv`: the affine points of the naive local model
   are the families satisfying `IsPoint`; `homEquiv_apply_of_comp` is the naturality.
-* `TauCeti.AlgebraicGeometry.NaiveModelDatum.hom_ext`: morphisms into the naive local model are
-  determined by their projections.
+* `TauCeti.AlgebraicGeometry.NaiveModelDatum.hom_ext`: a morphism into the naive local model is
+  determined by its structure map to the base and its projections to the Grassmannians.
 * `TauCeti.AlgebraicGeometry.NaiveModelDatum.isProjectiveOver_scheme`: it is projective over the
   base when `⋀[R]^D.rank M` is a finite module, for instance when `M` is one.
 * `TauCeti.AlgebraicGeometry.NaiveModelDatum.isPoint_iff_of_act_eq_smul_one`: when `O` acts by
@@ -262,7 +262,7 @@ the order, duality, and the determinant condition. -/
 noncomputable def homEquiv :
     (Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R A))) ⟶ D.scheme) ≃
       {N : Fin n → G(D.rank, A ⊗[R] M; A) // D.IsPoint N} :=
-  (Scheme.Hom.idealSheafOfAffinePointsSubschemeOverHomEquiv D.equivariantScheme
+  (Over.idealSheafOfAffinePointsSubschemeHomEquiv D.equivariantScheme
       (fun g ↦ D.pointIdeal g) (fun f _ _ h ↦ D.pointIdeal_map f h)).trans <|
     (pairingSchemeHomEquiv.subtypeEquiv D.pointIdeal_eq_bot_iff).trans <|
       Equiv.subtypeSubtypeEquivSubtype fun {_} hN ↦ ⟨Sum.rec hN.map_trans_le fun p ↦
@@ -275,7 +275,7 @@ theorem pairingSchemeHomEquiv_comp_schemeι
     (g : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R A))) ⟶ D.scheme) :
     (pairingSchemeHomEquiv (g ≫ D.schemeι)).val = (homEquiv g).val :=
   congrArg (fun h ↦ (pairingSchemeHomEquiv h).val)
-    (Scheme.Hom.coe_idealSheafOfAffinePointsSubschemeOverHomEquiv_apply D.equivariantScheme
+    (Over.coe_idealSheafOfAffinePointsSubschemeHomEquiv_apply D.equivariantScheme
       (fun g ↦ D.pointIdeal g) (fun f _ _ h ↦ D.pointIdeal_map f h) g).symm
 
 /-- The `i`th Grassmannian point of an affine point of the naive local model is classified by its

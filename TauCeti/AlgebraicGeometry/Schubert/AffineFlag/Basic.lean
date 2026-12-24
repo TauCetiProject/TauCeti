@@ -360,7 +360,7 @@ noncomputable def transitionSchemeHomEquiv :
     (Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R A))) ⟶ transitionScheme R M q s t α) ≃
       {N : ∀ i, G(q i, A ⊗[R] M; A) //
         ∀ a, (N (s a)).toSubmodule.map ((α a).baseChange A) ≤ (N (t a)).toSubmodule} :=
-  (Scheme.Hom.idealSheafOfAffinePointsSubschemeOverHomEquiv (flagGrassmannianProduct R M q)
+  (Over.idealSheafOfAffinePointsSubschemeHomEquiv (flagGrassmannianProduct R M q)
       (fun g ↦ transitionPointIdeal s t α g) (fun f _ _ h ↦ transitionPointIdeal_map f h)).trans <|
     flagGrassmannianProductHomEquiv.subtypeEquiv transitionPointIdeal_eq_bot_iff
 
@@ -373,7 +373,7 @@ theorem flagGrassmannianProductHomEquiv_comp_transitionSchemeι
     flagGrassmannianProductHomEquiv (g ≫ transitionSchemeι R M q s t α) =
       (transitionSchemeHomEquiv g).val :=
   congrArg flagGrassmannianProductHomEquiv
-    (Scheme.Hom.coe_idealSheafOfAffinePointsSubschemeOverHomEquiv_apply
+    (Over.coe_idealSheafOfAffinePointsSubschemeHomEquiv_apply
       (flagGrassmannianProduct R M q) (fun g ↦ transitionPointIdeal s t α g)
       (fun f _ _ h ↦ transitionPointIdeal_map f h) g).symm
 

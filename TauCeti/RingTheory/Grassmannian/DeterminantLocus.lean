@@ -43,8 +43,8 @@ change.
   base change.
 * `Module.Grassmannian.determinantLocus_le_ker_iff`: the base change of `N` along `f` satisfies the
   determinant condition exactly when `f` kills `determinantLocus`.
-* `Module.Grassmannian.determinantLocus_smul_one`: for a family of scalars the determinant condition
-  only fixes the rank of the quotient.
+* `Module.Grassmannian.determinantLocus_smul_one`: for a family of scalars `c k`, the determinant
+  condition for `(∑ k, c k X k) ^ d` holds at every point of quotient rank `d`.
 
 ## References
 
