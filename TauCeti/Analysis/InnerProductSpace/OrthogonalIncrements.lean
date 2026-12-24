@@ -190,15 +190,13 @@ theorem inner_sub_sub_eq_measureReal (h : ∀ a b, a ≤ b → ‖x b - x a‖�
 
 variable {κ E G : Type*}
 
-omit [InnerProductSpace ℝ H] in
-/-- If the squared norms of the increments of a path are the measures of the intervals, the squared
-norm of a step function on finitely many intervals is integrable. -/
-theorem integrable_norm_sum_indicator_Ioc_sq [NormedAddCommGroup E]
-    (h : ∀ a b, a ≤ b → ‖x b - x a‖ₑ ^ 2 = μ (Ioc a b)) (S : Finset κ) (l u : κ → ι) (v : κ → E) :
+/-- The squared norm of a step function on finitely many intervals of finite measure is
+integrable. -/
+theorem integrable_norm_sum_indicator_Ioc_sq [NormedAddCommGroup E] {S : Finset κ}
+    {l u : κ → ι} (hμ : ∀ i ∈ S, μ (Ioc (l i) (u i)) ≠ ∞) (v : κ → E) :
     Integrable (fun s ↦ ‖∑ i ∈ S, (Ioc (l i) (u i)).indicator (fun _ ↦ v i) s‖ ^ 2) μ := by
-  refine MemLp.integrable_norm_pow (p := 2) (memLp_finsetSum S fun i _ ↦ ?_) two_ne_zero
-  exact memLp_indicator_const 2 measurableSet_Ioc.nullMeasurableSet (v i)
-    (.inr (measure_Ioc_ne_top_of_enorm_sub_sq_eq h _ _))
+  refine MemLp.integrable_norm_pow (p := 2) (memLp_finsetSum S fun i hi ↦ ?_) two_ne_zero
+  exact memLp_indicator_const 2 measurableSet_Ioc.nullMeasurableSet (v i) (.inr (hμ i hi))
 
 /-- **Isometry for step functions.** Let `x` be a path with `‖x b - x a‖² = μ (a, b]` for `a ≤ b`,
 and let `B` be a bilinear map which multiplies inner products. The sum of the increments of `x` over

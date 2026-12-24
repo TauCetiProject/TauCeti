@@ -74,15 +74,16 @@ private theorem norm_sum_indicator_Ioc_min_sq (V : SimpleProcess E 𝓕) (t s : 
       hs ⟨bot_le.trans_lt h.1, h.2.trans (min_le_right _ _)⟩
     simp [hs, h, -mem_Ioc]
 
-/-- The squared norm of a simple process is integrable on `(⊥, t]` for the measure given by the
-squared norms of the increments of a path. -/
-theorem integrableOn_norm_sq_Ioc_bot [SeminormedAddCommGroup H] (V : SimpleProcess E 𝓕)
-    (hX : ∀ a b, a ≤ b → ‖X b ω - X a ω‖ₑ ^ 2 = μ (Ioc a b)) (t : ι) :
-    IntegrableOn (fun s ↦ ‖V s ω‖ ^ 2) (Ioc ⊥ t) μ := by
+/-- The squared norm of a simple process is integrable on `(⊥, t]` for every measure which is finite
+on `(⊥, t]`. -/
+theorem integrableOn_norm_sq_Ioc_bot (V : SimpleProcess E 𝓕) {t : ι} (hμ : μ (Ioc ⊥ t) ≠ ∞)
+    (ω : Ω) : IntegrableOn (fun s ↦ ‖V s ω‖ ^ 2) (Ioc ⊥ t) μ := by
   rw [← integrable_indicator_iff measurableSet_Ioc]
   simpa only [norm_sum_indicator_Ioc_min_sq] using
-    integrable_norm_sum_indicator_Ioc_sq (x := (X · ω)) hX V.value.support
-      (fun p ↦ min p.1 t) (fun p ↦ min p.2 t) (V.value · ω)
+    integrable_norm_sum_indicator_Ioc_sq (S := V.value.support) (l := fun p ↦ min p.1 t)
+      (u := fun p ↦ min p.2 t)
+      (fun _ _ ↦ measure_ne_top_of_subset (Ioc_subset_Ioc bot_le (min_le_right _ _)) hμ)
+      (V.value · ω)
 
 end Norm
 
@@ -107,7 +108,8 @@ theorem enorm_integral_sq_eq_setLIntegral (V : SimpleProcess E 𝓕)
     (hB : ∀ e e' x x', ⟪B e x, B e' x'⟫_ℝ = ⟪e, e'⟫_ℝ * ⟪x, x'⟫_ℝ)
     (hX : ∀ a b, a ≤ b → ‖X b ω - X a ω‖ₑ ^ 2 = μ (Ioc a b)) (t : ι) :
     ‖(V ●[B] X) t ω‖ₑ ^ 2 = ∫⁻ s in Ioc ⊥ t, ‖V s ω‖ₑ ^ 2 ∂μ := by
-  have h := ofReal_integral_eq_lintegral_ofReal (V.integrableOn_norm_sq_Ioc_bot hX t)
+  have hμ := measure_Ioc_ne_top_of_enorm_sub_sq_eq (x := (X · ω)) hX ⊥ t
+  have h := ofReal_integral_eq_lintegral_ofReal (V.integrableOn_norm_sq_Ioc_bot hμ ω)
     (.of_forall fun _ ↦ sq_nonneg _)
   rw [← V.norm_integral_sq_eq_setIntegral hB hX t] at h
   simpa only [ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm] using h
@@ -127,7 +129,7 @@ theorem norm_integral_le_mul_norm_sub (V : SimpleProcess E 𝓕)
   rw [V.norm_integral_sq_eq_setIntegral hB hX t, mul_pow,
     norm_sub_sq_eq_measureReal (x := (X · ω)) hX bot_le, mul_comm]
   calc ∫ s in Ioc ⊥ t, ‖V s ω‖ ^ 2 ∂μ ≤ ∫ _ in Ioc ⊥ t, C ^ 2 ∂μ :=
-        setIntegral_mono_on (V.integrableOn_norm_sq_Ioc_bot hX t) (integrableOn_const hμ)
+        setIntegral_mono_on (V.integrableOn_norm_sq_Ioc_bot hμ ω) (integrableOn_const hμ)
           measurableSet_Ioc fun s hs ↦ by gcongr; exact hV s hs
     _ = μ.real (Ioc ⊥ t) * C ^ 2 := by rw [setIntegral_const, smul_eq_mul]
 
