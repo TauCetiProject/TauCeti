@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.LocalField.QuadraticForm.PadicTwo
 import Mathlib.Tactic.NormNum.IsSquare
+import TauCeti.NumberTheory.HilbertSymbol.Norm.Subgroup
 import TauCeti.NumberTheory.LocalField.QuadraticForm.OddResidue.Padic
 import TauCeti.NumberTheory.Padics.PadicInt.Basic
 import TauCeti.NumberTheory.QuadraticForm.Global.ProductFormula

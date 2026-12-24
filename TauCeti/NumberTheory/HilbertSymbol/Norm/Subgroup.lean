@@ -15,6 +15,7 @@ public import TauCeti.RingTheory.Norm.Units
 
 import Mathlib.RingTheory.QuadraticAlgebra
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.Ring.Int.Units
 
 /-!
 # The quadratic norm subgroup
@@ -30,6 +31,11 @@ nonarchimedean local field. Once the quadratic norm subgroup is known to have in
 sign indicator is multiplicative, which is the group-theoretic step in the
 bimultiplicativity of the local Hilbert symbol, and it takes the value `-1` off the subgroup,
 which is the group-theoretic step in the nondegeneracy of that symbol.
+
+Closure of the subgroup under products and inverses gives that `(a, b) = (a, c)` when
+`(a, b c) = 1` (`TauCeti.hilbertSymbol_eq_of_hilbertSymbol_mul_eq_one`), and hence that
+`(-1, a) = (-1, b)` when `a b` is a sum of two squares
+(`TauCeti.hilbertSymbol_neg_one_eq_of_sq_add_sq_eq_mul`).
 
 The diagonal entry of the symbol, `TauCeti.hilbertSymbol_self`, needs no arithmetic input at
 all: it is the case `b = 1` of `TauCeti.hilbertSymbol_self_mul`.
@@ -230,6 +236,23 @@ theorem quadraticNormSubgroup_eq_of_isSquare_mul {a Δ : Kˣ} (h : IsSquare (a *
 theorem hilbertSymbol_eq_one_iff_mem_quadraticNormSubgroup (a b : Kˣ) :
     hilbertSymbol a b = 1 ↔ b ∈ quadraticNormSubgroup (a : K) := by
   rw [mem_quadraticNormSubgroup_iff, hilbertSymbol_eq_one_iff_exists_unit_norm_eq]
+
+/-- If the Hilbert symbol `(a, b c)` is `1`, then the Hilbert symbols `(a, b)` and `(a, c)` are
+equal. -/
+theorem hilbertSymbol_eq_of_hilbertSymbol_mul_eq_one {a b c : Kˣ}
+    (h : hilbertSymbol a (b * c) = 1) : hilbertSymbol a b = hilbertSymbol a c := by
+  simp only [hilbertSymbol_eq_one_iff_mem_quadraticNormSubgroup] at h
+  refine Int.units_eq_one_iff_eq_one_iff_eq.mp ?_
+  simp only [hilbertSymbol_eq_one_iff_mem_quadraticNormSubgroup]
+  exact ⟨fun hb ↦ (Subgroup.mul_mem_cancel_left _ hb).1 h,
+    fun hc ↦ (Subgroup.mul_mem_cancel_right _ hc).1 h⟩
+
+/-- If the product `a b` of two units is a sum of two squares `y² + z²`, then the Hilbert symbols
+`(-1, a)` and `(-1, b)` are equal. -/
+theorem hilbertSymbol_neg_one_eq_of_sq_add_sq_eq_mul {a b : Kˣ} {y z : K}
+    (h : y ^ 2 + z ^ 2 = a * b) : hilbertSymbol (-1) a = hilbertSymbol (-1) b :=
+  hilbertSymbol_eq_of_hilbertSymbol_mul_eq_one <| (hilbertSymbol_eq_one_iff _ _).2
+    ⟨y, z, by rw [Units.val_mul, ← h, Units.val_neg, Units.val_one]; ring⟩
 
 /-- **The values of the norm form.** The binary form `⟨1, -b⟩`, the norm form of the quadratic
 algebra `K[√b]`, represents a unit `c` exactly when the Hilbert symbol `(b, c)` is `1`. -/

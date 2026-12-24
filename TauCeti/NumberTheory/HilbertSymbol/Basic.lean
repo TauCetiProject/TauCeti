@@ -9,7 +9,6 @@ public import TauCeti.Algebra.Quaternion.SplittingCriterion
 public import TauCeti.FieldTheory.SquareClassGroup.Multiplicative
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Ring.Hom
-import TauCeti.Algebra.Ring.Int.Units
 
 /-!
 # The norm-equation Hilbert symbol
@@ -33,10 +32,6 @@ as expressed by `TauCeti.hilbertSymbol_inv_left` and `TauCeti.hilbertSymbol_inv_
 
 * `TauCeti.hilbertSymbol_eq_one_iff_exists_unit_norm_eq`: `(a, b) = 1` exactly when `b` is the
   norm of a unit of `K[√a]`.
-* `TauCeti.hilbertSymbol_eq_of_hilbertSymbol_mul_eq_one`: if `(a, b c) = 1`, then
-  `(a, b) = (a, c)`.
-* `TauCeti.hilbertSymbol_neg_one_eq_of_sq_add_sq_eq_mul`: if `a b` is a sum of two squares, then
-  `(-1, a) = (-1, b)`.
 * `TauCeti.hilbertSymbol_comm`: the symbol is symmetric when `2` is invertible.
 
 ## References
@@ -237,31 +232,6 @@ theorem hilbertSymbolOnSquareClasses_squareClass (a b : Kˣ) :
   rw [← (squareClass_eq_zero_iff (1 : Kˣ)).mpr IsSquare.one,
     ← squareClass_toMul_out x, hilbertSymbolOnSquareClasses_squareClass]
   exact hilbertSymbol_one_right _
-
-/-- If the Hilbert symbol `(a, b c)` is `1`, then the Hilbert symbols `(a, b)` and `(a, c)` are
-equal. -/
-theorem hilbertSymbol_eq_of_hilbertSymbol_mul_eq_one {a b c : Kˣ}
-    (h : hilbertSymbol a (b * c) = 1) : hilbertSymbol a b = hilbertSymbol a c := by
-  have key : ∀ {b c : Kˣ}, hilbertSymbol a (b * c) = 1 → hilbertSymbol a b = 1 →
-      hilbertSymbol a c = 1 := by
-    intro b c hbc hb
-    rw [hilbertSymbol_eq_one_iff_exists_unit_norm_eq] at hbc hb ⊢
-    obtain ⟨u, hu⟩ := hbc
-    obtain ⟨v, hv⟩ := hb
-    refine ⟨v⁻¹ * u, ?_⟩
-    have hvb : ((v⁻¹ : (QuadraticAlgebra K (a : K) 0)ˣ) : QuadraticAlgebra K (a : K) 0).norm *
-        b = 1 := by
-      rw [← hv, ← map_mul, Units.inv_mul, map_one]
-    rw [Units.val_mul, map_mul, hu, Units.val_mul]
-    linear_combination (c : K) * hvb
-  exact Int.units_eq_one_iff_eq_one_iff_eq.mp ⟨key h, key (by rwa [mul_comm])⟩
-
-/-- If the product `a b` of two units is a sum of two squares `y² + z²`, then the Hilbert symbols
-`(-1, a)` and `(-1, b)` are equal. -/
-theorem hilbertSymbol_neg_one_eq_of_sq_add_sq_eq_mul {a b : Kˣ} {y z : K}
-    (h : y ^ 2 + z ^ 2 = a * b) : hilbertSymbol (-1) a = hilbertSymbol (-1) b :=
-  hilbertSymbol_eq_of_hilbertSymbol_mul_eq_one <| (hilbertSymbol_eq_one_iff _ _).2
-    ⟨y, z, by rw [Units.val_mul, ← h, Units.val_neg, Units.val_one]; ring⟩
 
 variable [Invertible (2 : K)]
 
