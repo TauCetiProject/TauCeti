@@ -35,9 +35,9 @@ hyperspecial subgroup, and the classification is the Cartan decomposition.
 
 The proof is a computation of inversions. Write `f = w t_x` with `w ∈ W` and `x ∈ N`. There is
 exactly one `v ∈ W` whose inversions are the positive roots that are negative on `x`, it carries `x`
-to a dominant cocharacter, and the normal form is `f = (w v⁻¹) t_{v x} v`. Among the elements `u t_x`
-of the coset `W f`, a positive root `α` contributes `|α(x)|` or `|α(x) + 1|` to the length according
-to the sign of `u α`, so the length is minimal exactly for `u = v`, by
+to a dominant cocharacter, and the normal form is `f = (w v⁻¹) t_{v x} v`. Among the elements
+`u t_x` of the coset `W f`, a positive root `α` contributes `|α(x)|` or `|α(x) + 1|` to the length
+according to the sign of `u α`, so the length is minimal exactly for `u = v`, by
 `RootPairing.Base.isMinimalInFiniteCoset_weylGroupToExtendedAffine_mul_cocharacterTranslation_iff`.
 
 ## Main definitions
