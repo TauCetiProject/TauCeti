@@ -72,8 +72,6 @@ which statements about absolute Galois groups transport between isomorphic field
 * `TauCeti.absoluteGaloisGroup_mapOfAlgebra_commutes`: Mathlib's map
   `Field.absoluteGaloisGroup.mapOfAlgebra K L g` is intertwined with `g` by the embedding of
   algebraic closures.
-* `TauCeti.nonempty_algHom_of_forall_absoluteGaloisGroup_map`: for `L` perfect, an intermediate
-  field of `Kᵃˡᵍ/K` that is fixed by the image of `G_L` in `G_K` embeds into `L` over `K`.
 * `TauCeti.algebraMap_algebraicClosure_bijective`: that embedding is bijective when `L` is
   algebraic over `K`, so that the map is conjugation by it
   (`TauCeti.absoluteGaloisGroup_mapOfAlgebra_apply_algebraicClosureAlgEquiv_symm`) and is injective
@@ -88,6 +86,8 @@ which statements about absolute Galois groups transport between isomorphic field
 * `TauCeti.bijective_absoluteGaloisGroup_mapOfAlgebra`: the map is bijective along a purely
   inseparable extension, and `TauCeti.bijective_absoluteGaloisGroup_map` along an isomorphism of
   fields.
+* `TauCeti.nonempty_algHom_of_forall_absoluteGaloisGroup_map`: for `L` perfect, an intermediate
+  field of `Kᵃˡᵍ/K` that is fixed by the image of `G_L` in `G_K` embeds into `L` over `K`.
 -/
 
 public section

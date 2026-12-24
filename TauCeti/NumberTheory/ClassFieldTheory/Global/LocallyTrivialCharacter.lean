@@ -20,9 +20,10 @@ trivial on the decomposition groups at almost all finite places is trivial. In c
 `Sha¹(K, A) = 0` for every discrete abelian group `A` with trivial action of `G_K`, for example for
 `A = ℤ/n`.
 
-The kernel of such a homomorphism `χ` is the group of a finite Galois extension `E/K` with solvable
-Galois group. If `χ` is trivial on the decomposition group at `v`, then `E` embeds into `K_v`, so
-the decomposition groups of `E/K` above `v` are trivial. By
+The kernel of such a homomorphism `χ` is an open normal subgroup of `G_K`. Its fixed field `E` is a
+finite Galois extension of `K` whose Galois group `G_K / ker χ` embeds into the target, so it is
+solvable. If `χ` is trivial on the decomposition group at `v`, then `E` embeds into `K_v`, so the
+decomposition groups of `E/K` above `v` are trivial. By
 `TauCeti.ClassFieldTheory.finrank_eq_one_of_stabilizer_eq_bot`, a solvable extension with this
 property at almost all `v` is trivial. The Chebotarev density theorem is not used.
 
@@ -64,7 +65,8 @@ theorem eq_one_of_forall_absoluteGaloisGroup_map_eq_one {A : Type*} [Group A] [G
     (S : Finset (HeightOneSpectrum (𝓞 K)))
     (hχ : ∀ v ∉ S, ∀ g : Field.absoluteGaloisGroup (v.adicCompletion K),
       χ (Field.absoluteGaloisGroup.map (algebraMap K (v.adicCompletion K)) g) = 1) : χ = 1 := by
-  -- The kernel of `χ` is the group of a finite Galois extension `E/K` with solvable Galois group.
+  -- The kernel of `χ` is an open normal subgroup. Its fixed field `E` is a finite Galois extension
+  -- of `K` whose Galois group `G_K / ker χ` embeds into `A`, so it is solvable.
   let ψ : Gal(AlgebraicClosure K/K) →* A := χ.toMonoidHom
   have hψ : IsOpen (ψ.ker : Set Gal(AlgebraicClosure K/K)) :=
     (isOpen_discrete ({1} : Set A)).preimage χ.continuous_toFun
