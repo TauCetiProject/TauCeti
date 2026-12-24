@@ -7,8 +7,9 @@ module
 
 public import TauCeti.Probability.Bandit.HalvingSchedule
 public import TauCeti.Probability.Bandit.Policy
-public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
+public import Mathlib.MeasureTheory.Measure.DiracProba
 import TauCeti.MeasureTheory.Integral.Bochner.Fintype
+import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Dirac
 import TauCeti.MeasureTheory.Measure.Real
 import TauCeti.Probability.Concentration.SubsetSelection
 
@@ -112,6 +113,11 @@ def mean (ν : ι → ProbabilityMeasure ℝ) (a : ι) : ℝ :=
 /-- Unfolding `TauCeti.Bandit.mean`. -/
 theorem mean_def (ν : ι → ProbabilityMeasure ℝ) (a : ι) : mean ν a = ∫ x, x ∂(ν a : Measure ℝ) :=
   (rfl)
+
+/-- The mean reward of an arm whose reward law is the point mass at `y a` is `y a`. -/
+@[simp]
+theorem mean_diracProba (y : ι → ℝ) (a : ι) : mean (fun b ↦ diracProba (y b)) a = y a := by
+  rw [mean_def, diracProba_toMeasure, integral_dirac]
 
 section Gap
 
