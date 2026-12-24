@@ -168,7 +168,7 @@ theorem isCompleteFiltration_lattice_progression {A : Type*} [Ring A] [Module A 
   ext x
   simp only [mem_lattice_iff, Int.lt_ceil, lt_sub_iff_add_lt, mem_comap, mem_pi, Set.mem_univ,
     forall_const, L, f, LinearMap.pi_apply, coeff.linearMap_apply]
-  exact forall_congr' fun k ↦ by split <;> rename_i h <;> simp [h]
+  exact forall_congr' fun k ↦ by split_ifs with h <;> simp [h]
 
 /-- Any positive arithmetic progression of cutoffs gives a complete filtration. -/
 theorem isCompleteFiltration_weightedLattice {A : Type*} [Ring A] [Module A V]

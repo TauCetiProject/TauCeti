@@ -138,7 +138,7 @@ theorem cyclicMonomialMatrix_apply (a : ℤ) (u : ZMod m → Rˣ) (i j : ZMod m)
     cyclicMonomialMatrix a u i j =
       if i = j + a then single ((a + j.val) / (m : ℤ)) (u j : R) else 0 := by
   rw [cyclicMonomialMatrix, toMatrix'_monomialEquiv, Equiv.coe_addRight]
-  simp [eq_comm, val_unitX_zpow, C_apply, single_mul_single]
+  simp [@eq_comm _ (j + a) i, val_unitX_zpow, C_apply, single_mul_single]
 
 /-- The entry in column `j` at the translated row is the weighted monomial. -/
 @[simp] theorem cyclicMonomialMatrix_apply_add (a : ℤ) (u : ZMod m → Rˣ) (j : ZMod m) :
@@ -166,8 +166,20 @@ theorem of_curry_cyclicBlockShift_mul_cyclicMonomialMatrix
         HahnSeries.single c (r : R) * z := by
     rw [← mul_assoc, single_mul_single]
     simp [mul_left_comm]
-  simpa [Matrix.mul_apply, cyclicMonomialMatrix_apply, cyclicBlockShift_apply_add, mul_comm] using
-    hmul ((a + i.val) / m) ((b + j.val) / n) (u i) (v j) (rescale q (x (i, j)))
+  rw [Matrix.mul_apply, Finset.sum_eq_single (j + b)]
+  · rw [Matrix.mul_apply, Finset.sum_eq_single i]
+    · rw [cyclicMonomialMatrix_apply_add, Equiv.coe_addRight, cyclicMonomialMatrix_apply_add,
+        mul_comm _ (HahnSeries.single _ (v j : R))]
+      simpa only [Matrix.of_apply, Function.curry_apply, Matrix.map_apply,
+        cyclicBlockShift_apply_add, Units.val_mul] using
+        hmul ((a + i.val) / m) ((b + j.val) / n) (u i) (v j) (rescale q (x (i, j)))
+    · intro k _ hk
+      rw [Equiv.coe_addRight, cyclicMonomialMatrix_apply_of_ne _ _
+        (fun h ↦ hk (add_right_cancel h.symm)), zero_mul]
+    · simp
+  · intro k _ hk
+    rw [cyclicMonomialMatrix_apply_of_ne _ _ hk, mul_zero]
+  · simp
 
 /-- A cyclic monomial matrix is invertible over Laurent series over any commutative semiring. -/
 theorem isUnit_cyclicMonomialMatrix (a : ℤ) (u : ZMod m → Rˣ) :
