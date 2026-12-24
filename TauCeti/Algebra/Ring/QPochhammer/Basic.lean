@@ -673,7 +673,7 @@ private theorem qPochhammer_inv_eq_val_mul (x q : Rˣ) (n : ℕ) :
 /-- The inverse-base identity for the finite denominator: for units `a`, `q` and an index `j ≤ 0`,
 the finite product `(a q ^ j; q)_{-j}`, whose inverse is `(a; q)_j`, satisfies
 `(a⁻¹ q⁻¹ ^ j; q⁻¹)_{-j} (-a⁻¹) ^ j q⁻¹ ^ (j (j - 1) / 2) = (a q ^ j; q)_{-j}`. -/
-theorem qPochhammer_inv_mul_zpow_inv (a q : Rˣ) {j : ℤ} (hj : j ≤ 0) :
+theorem qPochhammer_inv_mul_inv_zpow_mul (a q : Rˣ) {j : ℤ} (hj : j ≤ 0) :
     qPochhammer ((↑a⁻¹ : R) * ↑(q⁻¹ ^ j)) ↑q⁻¹ (-j).toNat *
         ↑((-a⁻¹) ^ j * q⁻¹ ^ (j * (j - 1) / 2)) =
       qPochhammer ((a : R) * ↑(q ^ j)) q (-j).toNat := by
@@ -710,7 +710,7 @@ theorem qPochhammerInt_inv (a q : Rˣ) {j : ℤ} (hj : j ∈ qPochhammerIntDomai
     have hj' := mem_qPochhammerIntDomain_inv_iff.mpr hj
     refine (mem_qPochhammerIntDomain_iff_isUnit.mp hj').mul_left_inj.mp ?_
     linear_combination qPochhammerInt_mul_qPochhammer_of_nonpos hj₀.le hj' -
-      qPochhammerInt (a : R) q j hj * qPochhammer_inv_mul_zpow_inv a q hj₀.le -
+      qPochhammerInt (a : R) q j hj * qPochhammer_inv_mul_inv_zpow_mul a q hj₀.le -
       qPochhammerInt_mul_qPochhammer_of_nonpos hj₀.le hj
 
 end Int

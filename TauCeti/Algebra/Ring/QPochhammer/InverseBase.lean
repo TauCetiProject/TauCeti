@@ -73,7 +73,7 @@ private theorem prod_map_qPochhammer_inv_shift (C : List Rˣ) (q : Rˣ) (n : ℕ
         ↑(C.map (invFactor q (-n))).prod⁻¹ := by
   have h (c : Rˣ) : qPochhammer (((c⁻¹ : Rˣ) : R) * (q⁻¹ ^ (-(n : ℤ))).val) q⁻¹.val n =
       qPochhammer (↑c * (q ^ (-(n : ℤ))).val) q.val n * ↑(invFactor q (-n) c)⁻¹ := by
-    have := qPochhammer_inv_mul_zpow_inv c q (j := -n) (by omega)
+    have := qPochhammer_inv_mul_inv_zpow_mul c q (j := -n) (by omega)
     rw [neg_neg, Int.toNat_natCast] at this
     rw [← this, mul_assoc, invFactor, Units.mul_inv, mul_one]
   induction C with
