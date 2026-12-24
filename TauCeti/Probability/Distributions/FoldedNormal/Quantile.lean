@@ -193,17 +193,17 @@ theorem quantile_foldedNormalMeasure_const_mul (hb : 0 ≤ b) (m s : ℝ) :
     simp [foldedNormalMeasure_of_scale_nonpos (not_lt.mp hs),
       foldedNormalMeasure_of_scale_nonpos hbs]
 
-/-- At zero location parameter and positive scale, the interior folded normal quantile is `s` times
-the standard Gaussian quantile at level `(1 + u) / 2`. -/
-theorem quantile_foldedNormalMeasure_zero_loc (hs : 0 < s) (hu : u ∈ Ioo 0 1) :
+/-- At zero location parameter, nonnegative scale and a positive level, the folded normal quantile is
+`s` times the standard Gaussian quantile at level `(1 + u) / 2`. -/
+theorem quantile_foldedNormalMeasure_zero_loc (hs : 0 ≤ s) (hu : 0 < u) :
     (foldedNormalMeasure 0 s).quantile u = s * (gaussianReal 0 1).quantile ((1 + u) / 2) := by
   have : (gaussianReal 0 1).IsNegInvariant :=
     ⟨by simpa only [Measure.neg_def, neg_zero] using (gaussianReal_map_neg (μ := 0) (v := 1))⟩
   have h1 : foldedNormalMeasure 0 1 = (gaussianReal 0 1).map (|·|) := by
     simpa using foldedNormalMeasure_of_scale_pos (m := 0) one_pos
-  have hscale := quantile_foldedNormalMeasure_const_mul hs.le 0 1 (u := u)
+  have hscale := quantile_foldedNormalMeasure_const_mul hs 0 1 (u := u)
   simp only [mul_zero, mul_one] at hscale
-  rw [hscale, h1, Measure.quantile_map_abs _ hu.1]
+  rw [hscale, h1, Measure.quantile_map_abs _ hu]
 
 /-- Interior quantiles of a valid folded normal law are strictly positive. -/
 theorem quantile_foldedNormalMeasure_pos (hs : 0 < s) (hu : u ∈ Ioo 0 1) :
