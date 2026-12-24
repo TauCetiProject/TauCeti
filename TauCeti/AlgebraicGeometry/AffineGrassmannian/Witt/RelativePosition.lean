@@ -154,7 +154,7 @@ variable {n : ℕ} {A : Type u} [CommRing A]
 `Λ` and `Λ'` there is an ideal `I` of `A` such that, for every ring map `ψ` from `A` to a perfect
 field `K` of characteristic `p`, the base changes of `Λ` and `Λ'` along `W(ψ)` are in relative
 position at most `μ` exactly when `ψ` kills `I`. -/
-theorem exists_ideal_hasRelativePositionLE_iff (μ : Fin n → ℤ)
+private theorem exists_ideal_hasRelativePositionLE_iff (μ : Fin n → ℤ)
     (Λ Λ' : ProjectiveLattice (𝕎 A) (Localization.Away (p : 𝕎 A))
       (Fin n → Localization.Away (p : 𝕎 A))) :
     ∃ I : Ideal A, ∀ ⦃K : Type*⦄ [Field K] [CharP K p] [PerfectRing K p] (ψ : A →+* K),

@@ -41,7 +41,8 @@ to the category of perfect `k`-algebras of characteristic `p`.
 ## Main results
 
 * `TauCeti.ADLV.wittSphericalLocus_le_wittBoundedSphericalLocus`: `X_μ(b) ⊆ X_{≤μ}(b)`.
-* `TauCeti.ADLV.wittBoundedSphericalLocus_mono`: `X_{≤μ}(b) ⊆ X_{≤μ'}(b)` when `μ ≤ μ'`.
+* `TauCeti.ADLV.wittBoundedSphericalLocus_mono`: `X_{≤μ}(b) ⊆ X_{≤μ'}(b)` when `μ` is
+  majorized by `μ'`.
 * `TauCeti.ADLV.exists_ideal_map_mem_wittBoundedSphericalLocus_iff`: `X_{≤μ}(b)` is closed in
   the affine Grassmannian: membership of the base change of a point along `S → T` is cut out by an
   ideal of `S`.
@@ -49,7 +50,7 @@ to the category of perfect `k`-algebras of characteristic `p`.
   inside the bounded locus it is cut out by the non-vanishing of an ideal of `S`; together with
   the previous result this makes `X_μ(b)` locally closed.
 * `TauCeti.ADLV.wittBoundedSphericalLocus_obj_field_eq_biUnion`: on perfect field points,
-  `X_{≤μ}(b) = ⋃_{ν ≤ μ} X_ν(b)`.
+  `X_{≤μ}(b)` is the union of the `X_ν(b)` over the `ν` majorized by `μ`.
 * `TauCeti.ADLV.smul_standard_mem_wittSphericalLocus_iff`: on perfect field points, the lattice
   `g Λ₀` lies in `X_μ(b)` if and only if the coset of `g` is an affine Deligne–Lusztig point
   `g⁻¹ b σ(g) ∈ K p^μ K`, comparing with `TauCeti.ADLV.affineDeligneLusztigPoints`.
@@ -65,11 +66,11 @@ to the category of perfect `k`-algebras of characteristic `p`.
 * `TauCeti.ADLV.exists_det_wittMapGL_eq_of_mem_wittBoundedSphericalLocus`: a perfect field point
   of `X_{≤μ}(b)` forces `det b ∈ W(K)ˣ p^{Σ μ}`; for `n = 1`, `μ = 0` and `b = p` the loci therefore
   have no perfect field points.
-* `TauCeti.ADLV.standard_mem_wittBoundedSphericalLocus_diagonal_iff` and
-  `TauCeti.ADLV.standard_mem_wittSphericalLocus_diagonal_iff`: for `b = p^ν` diagonal the
-  standard lattice lies in `X_{≤μ}(b)` exactly when `ν ≤ μ`, and in `X_μ(b)` exactly when `ν` is a
-  permutation of `μ`. For `GL_2`, `b = 1` and `μ = (1, -1)` the standard lattice lies in
-  `X_0(1) ⊆ X_{≤μ}(1)` but not in `X_μ(1)`.
+* `TauCeti.ADLV.standard_mem_wittBoundedSphericalLocus_diagGL_iff` and
+  `TauCeti.ADLV.standard_mem_wittSphericalLocus_diagGL_iff`: for `b = p^ν` diagonal and
+  `S` nonzero the standard lattice lies in `X_{≤μ}(b)` exactly when `ν` is majorized by `μ`, and in
+  `X_μ(b)` exactly when `ν` is a permutation of `μ`. For `GL_2`, `b = 1` and `μ = (1, -1)` the
+  standard lattice lies in `X_0(1) ⊆ X_{≤μ}(1)` but not in `X_μ(1)`.
 
 ## References
 
@@ -343,7 +344,7 @@ theorem mem_wittSphericalLocus_zero_iff :
   rw [mem_wittSphericalLocus, hasWittRelativePosition_zero_iff hS, eq_comm]
 
 /-- For `b = p^ν` diagonal, `bσ` sends the standard lattice to the diagonal lattice `p^ν Λ₀`. -/
-theorem wittFrobeniusTwist_wittMapGL_diagonal_standard (S : Type*) [CommRing S] [IsReduced S]
+theorem wittFrobeniusTwist_wittMapGL_diagGL_standard (S : Type*) [CommRing S] [IsReduced S]
     [Algebra k S] (r : ℕ) (ν : Fin n → ℤ) :
     wittFrobeniusTwist r (wittMapGL S (GeneralLinearGroup.diagonal fun i ↦
       (IsLocalization.Away.algebraMap_isUnit (S := Localization.Away (p : 𝕎 k))
@@ -353,25 +354,25 @@ theorem wittFrobeniusTwist_wittMapGL_diagonal_standard (S : Type*) [CommRing S] 
     map_awayNatCastMap_diagGL _ _ _ (IsLocalization.Away.algebraMap_isUnit (p : 𝕎 S)),
     diagGL_smul_standard]
 
-/-- For `b = p^ν`, the standard lattice lies in `X_{≤μ}(b)` exactly when `ν` is majorized by
-`μ`. -/
-theorem standard_mem_wittBoundedSphericalLocus_diagonal_iff [Nontrivial S.obj] {ν : Fin n → ℤ} :
+/-- For `b = p^ν` and `S` nonzero, the standard lattice lies in `X_{≤μ}(b)` exactly when `ν` is
+majorized by `μ`. -/
+theorem standard_mem_wittBoundedSphericalLocus_diagGL_iff [Nontrivial S.obj] {ν : Fin n → ℤ} :
     standard (𝕎 S.obj) (Localization.Away (p : 𝕎 S.obj)) (Fin n) ∈
         (wittBoundedSphericalLocus r (GeneralLinearGroup.diagonal fun i ↦
           (IsLocalization.Away.algebraMap_isUnit (S := Localization.Away (p : 𝕎 k))
             (p : 𝕎 k)).unit ^ ν i) μ).obj S ↔ Majorizes ν μ := by
-  rw [mem_wittBoundedSphericalLocus, wittFrobeniusTwist_wittMapGL_diagonal_standard,
+  rw [mem_wittBoundedSphericalLocus, wittFrobeniusTwist_wittMapGL_diagGL_standard,
     hasWittRelativePositionLE_standard_diagonal_iff
       (CommAlgCat.isPerfectFpAlgebra_iff.mp S.property).2]
 
-/-- For `b = p^ν`, the standard lattice lies in `X_μ(b)` exactly when `ν` is a permutation of
-`μ`. -/
-theorem standard_mem_wittSphericalLocus_diagonal_iff [Nontrivial S.obj] {ν : Fin n → ℤ} :
+/-- For `b = p^ν` and `S` nonzero, the standard lattice lies in `X_μ(b)` exactly when `ν` is a
+permutation of `μ`. -/
+theorem standard_mem_wittSphericalLocus_diagGL_iff [Nontrivial S.obj] {ν : Fin n → ℤ} :
     standard (𝕎 S.obj) (Localization.Away (p : 𝕎 S.obj)) (Fin n) ∈
         (wittSphericalLocus r (GeneralLinearGroup.diagonal fun i ↦
           (IsLocalization.Away.algebraMap_isUnit (S := Localization.Away (p : 𝕎 k))
             (p : 𝕎 k)).unit ^ ν i) μ).obj S ↔ ∃ σ : Equiv.Perm (Fin n), ν = μ ∘ σ := by
-  rw [mem_wittSphericalLocus, wittFrobeniusTwist_wittMapGL_diagonal_standard,
+  rw [mem_wittSphericalLocus, wittFrobeniusTwist_wittMapGL_diagGL_standard,
     hasWittRelativePosition_standard_diagonal_iff
       (CommAlgCat.isPerfectFpAlgebra_iff.mp S.property).2]
 
@@ -515,14 +516,19 @@ theorem exists_det_wittMapGL_eq_of_mem_wittBoundedSphericalLocus
   rw [wittFrobeniusTwist_smul_standard] at ha
   obtain ⟨u, hu⟩ := ha.exists_det_eq
   rw [map_one, mul_one] at hv
-  refine ⟨u * v / Units.map
-    (((WittVector.frobenius : 𝕎 K →+* 𝕎 K) ^ r : 𝕎 K →+* 𝕎 K) : 𝕎 K →* 𝕎 K) v, ?_⟩
-  rw [map_mul, det_wittFrobeniusGL, hv, map_mul, map_zpow,
+  refine ⟨u * v * (Units.map
+    (((WittVector.frobenius : 𝕎 K →+* 𝕎 K) ^ r : 𝕎 K →+* 𝕎 K) : 𝕎 K →* 𝕎 K) v)⁻¹, ?_⟩
+  simp only [map_mul, det_wittFrobeniusGL, hv, map_zpow,
     Localization.unitsMap_awayNatCastMap_algebraMap,
     Localization.unitsMap_awayNatCastMap_unit _ _ _
-      (IsLocalization.Away.algebraMap_isUnit (p : 𝕎 K)), ← eq_div_iff_mul_eq'] at hu
-  rw [hu, ← haμ.sum, map_div, map_mul, ← mul_assoc, mul_div_mul_right_eq_div,
-    mul_right_comm, mul_div_right_comm]
+      (IsLocalization.Away.algebraMap_isUnit (p : 𝕎 K))] at hu
+  -- What remains is a cancellation, stated in an abstract commutative group to keep `simp` fast.
+  have key {G : Type w} [CommGroup G] {d x y z P Q : G} (h : d * (z * Q) = x * P * (y * Q)) :
+      d = x * y * z⁻¹ * P := by
+    rw [eq_mul_inv_of_mul_eq h]
+    simp [mul_comm, mul_left_comm, mul_assoc]
+  rw [map_mul, map_mul, map_inv, ← haμ.sum]
+  exact key hu
 
 end Field
 
