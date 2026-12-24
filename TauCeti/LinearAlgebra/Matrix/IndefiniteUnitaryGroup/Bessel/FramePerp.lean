@@ -32,7 +32,11 @@ The coordinates of the combinations of the frame and of its image, read through 
 matrix (`TauCeti.besselFrameMatrix_mulVec_apply_besselFrame`,
 `TauCeti.besselFrameMatrix_mulVec_comp_besselFrame`, `TauCeti.frameGram_mulVec_apply`,
 `Matrix.frameGram_mulVec_eq_single_of_mulVec_eq`,
-`TauCeti.star_dotProduct_splitGram_middleGram_mulVec_of_apply_eStar_eq_zero`), are adapted from
+`TauCeti.star_dotProduct_splitGram_middleGram_mulVec_of_apply_eStar_eq_zero`), and the equality
+of the frame discriminants of `γ` and `γ'` when `J γ' = γᴴ J` for self-adjoint `N`
+(`TauCeti.besselFrameDiscriminant_eq_of_splitGram_mul_eq`, a step of
+`New.Filling.HasCellRank.inv` in `src/New/Spanning/RemainingTerms/BorderedDeterminant.lean`), are
+adapted from
 `New.frameImage_one_mulVec`, `New.Filling.frameImage_one_conjTranspose_mulVec_ratGram`,
 `New.Filling.form_frameImage_one` and `New.Filling.frameProducts_mulVec`
 (`src/New/Spanning/Unfolding/BesselLevelStructure.lean`, `src/New/Spanning/Unfolding/Terms.lean`)
@@ -112,6 +116,31 @@ theorem besselFrameMatrix_mulVec_apply_besselFrame {K : Type*} [NonAssocSemiring
     (c : Fin (ϱ + 1) → K) (b : Fin (ϱ + 1)) :
     (besselFrameMatrix (κ := κ) *ᵥ c) (besselFrame b) = c b := by
   induction b using Fin.lastCases <;> simp [BesselIndex.z]
+
+/-- For a matrix `M` acting injectively, a combination `M f x` of the images of the frame vectors
+determines its coefficients `x`. -/
+theorem mulVec_besselFrameMatrix_mulVec_injective {m K : Type*} [NonAssocSemiring K] [Fintype κ]
+    {M : Matrix m (BesselIndex ϱ κ) K} (hM : Function.Injective M.mulVec) :
+    Function.Injective fun x : Fin (ϱ + 1) → K ↦ M *ᵥ (besselFrameMatrix *ᵥ x) := by
+  intro x y hxy
+  funext b
+  rw [← besselFrameMatrix_mulVec_apply_besselFrame (κ := κ) x b, hM hxy,
+    besselFrameMatrix_mulVec_apply_besselFrame]
+
+/-- For a matrix `M` acting injectively, the images `M e₀, …, M e_{ϱ-1}, M z` of the frame vectors
+are linearly independent. -/
+theorem linearIndependent_col_mul_besselFrameMatrix {m K : Type*} [CommSemiring K] [Fintype κ]
+    {M : Matrix m (BesselIndex ϱ κ) K} (hM : Function.Injective M.mulVec) :
+    LinearIndependent K (M * besselFrameMatrix).col :=
+  mulVec_injective_iff.1 <| by
+    simpa only [mulVec_mulVec] using mulVec_besselFrameMatrix_mulVec_injective hM
+
+/-- Restricting the columns of `M` to the frame indices is multiplying by the frame matrix. -/
+theorem submatrix_besselFrame_mulVec {m K : Type*} [Semiring K] [Fintype κ]
+    (M : Matrix m (BesselIndex ϱ κ) K) (x : Fin (ϱ + 1) → K) :
+    M.submatrix id besselFrame *ᵥ x = M *ᵥ (besselFrameMatrix *ᵥ x) := by
+  rw [mulVec_mulVec, besselFrameMatrix_eq_submatrix, mul_submatrix_one]
+  simp only [Equiv.refl_symm, Equiv.coe_refl, Function.id_comp]
 
 /-- A vector without `e*`-coordinates and without coordinates in `X₀` is a combination of the
 frame `f = (e₀, …, e_{ϱ-1}, z)`, with its own frame coordinates as coefficients. -/
@@ -236,6 +265,17 @@ theorem besselFrameDiscriminant_def (N : K)
     let Z := frameGram (middleGram N) γ
     let d := (Z.submatrix Fin.castSucc Fin.castSucc).det
     besselFrameDiscriminant N γ = Z.det * star Z.det - N ^ 2 * (d * star d) := (rfl)
+
+/-- For self-adjoint `N`, if `J γ' = γᴴ J` for the split form `J` of `diag(1_κ, -N)`, the frame
+discriminants of `γ` and `γ'` agree. -/
+theorem besselFrameDiscriminant_eq_of_splitGram_mul_eq {N : K} (hN : star N = N)
+    {γ γ' : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K}
+    (h : splitGram ϱ (middleGram N) * γ' = γᴴ * splitGram ϱ (middleGram N)) :
+    besselFrameDiscriminant N γ' = besselFrameDiscriminant N γ := by
+  simp only [besselFrameDiscriminant_def,
+    frameGram_eq_conjTranspose_of_splitGram_mul_eq (isHermitian_middleGram hN) h,
+    ← conjTranspose_submatrix, det_conjTranspose, star_star]
+  ring
 
 /-- For a translate preserving the split form, the joint Gram determinant is the frame
 discriminant times `(-1) ^ (ϱ + 1)`. -/

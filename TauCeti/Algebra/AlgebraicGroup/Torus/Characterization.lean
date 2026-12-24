@@ -6,9 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.EssentialImage
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.IdentityComponent
 public import TauCeti.Algebra.AlgebraicGroup.Torus.SmoothConnected
 import TauCeti.Algebra.AlgebraicGroup.Connected.BaseChange
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.ClosedSubgroup
 import TauCeti.Algebra.AlgebraicGroup.GeometricallyReduced.BaseChange
+import TauCeti.Algebra.AlgebraicGroup.Smooth.CharZero
 import TauCeti.Algebra.MonoidAlgebra.Torsion
 import TauCeti.RingTheory.Spectrum.Prime.Topology
 import TauCeti.GroupTheory.FiniteAbelian.TorsionFree
@@ -31,6 +34,8 @@ generation then identifies it with a finite-rank free abelian group.
   geometrically connected, and geometrically reduced.
 * `TauCeti.splitTorusCommHopfAlgProperty.of_groupLikeSetSpan_eq_top`: a reduced connected
   diagonalizable group is a split torus.
+* `TauCeti.torusCommHopfAlgProperty_quotient_identityComponent`: in characteristic zero the
+  identity component of a diagonalizable closed subgroup is a torus.
 
 ## References
 
@@ -138,5 +143,22 @@ theorem splitTorusCommHopfAlgProperty.of_groupLikeSetSpan_eq_top {k : Type u} [F
   have _ : IsMulTorsionFree G := isMulTorsionFree_of_isReduced_monoidAlgebra_of_connectedSpace k G
   exact (splitTorusCommHopfAlgProperty k).prop_of_iso i
     (splitTorusCommHopfAlgProperty_coordinateRing k G)
+
+/-- **The identity component of a diagonalizable closed subgroup is a torus** in characteristic
+zero. -/
+theorem torusCommHopfAlgProperty_quotient_identityComponent {k : Type u} [Field k] [CharZero k]
+    {G : FiniteTypeCommHopfAlgCat.{u, u} k} {I : HopfIdeal k G}
+    (hI : DiagonalizableGroup.groupLikeSpannedProperty k (FiniteTypeCommHopfAlgCat.quotient G I)) :
+    torusCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient G I.identityComponent) := by
+  have : ConnectedSpace (PrimeSpectrum (FiniteTypeCommHopfAlgCat.quotient G I.identityComponent)) :=
+    I.geometricallyConnected_identityComponent.connectedSpace
+  have : IsReduced (FiniteTypeCommHopfAlgCat.quotient G I.identityComponent) :=
+    HopfAlgebra.isReduced_of_charZero k _
+  refine splitTorusCommHopfAlgProperty.torus k _
+    (splitTorusCommHopfAlgProperty.of_groupLikeSetSpan_eq_top _ ?_)
+  exact (DiagonalizableGroup.groupLikeSpannedProperty_iff k _).mp
+    (DiagonalizableGroup.groupLikeSpannedProperty.of_surjective k _ _
+      (FiniteTypeCommHopfAlgCat.quotientMapOfLe G I.le_identityComponent)
+      (FiniteTypeCommHopfAlgCat.quotientMapOfLe_surjective G I.le_identityComponent) hI)
 
 end TauCeti

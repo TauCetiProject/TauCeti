@@ -514,7 +514,7 @@ theorem timeDependentFlowOf_add_period_of_mem (hT : Periodic X T)
       timeDependentFlowOf X (s + T) (t + T) x = timeDependentFlowOf X s t x := by
   -- Shifting a `T`-periodic field by `T` does not change it.
   have h' : ((s, t), x) ∈ timeDependentFlowDomain (fun u ↦ X (u + T)) := by rwa [funext hT]
-  exact ⟨(mem_timeDependentFlowDomain_comp_add_right_iff hX T).1 h',
+  exact ⟨(mem_timeDependentFlowDomain_comp_add_right_iff T).1 h',
     congrFun (timeDependentFlowOf_add_period_add_period hX hT s t) x⟩
 
 /-- If the return map of a time-periodic field fixes `x`, so does its `k`-th iterate: the flow
