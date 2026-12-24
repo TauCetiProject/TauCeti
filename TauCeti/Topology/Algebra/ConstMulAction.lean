@@ -32,7 +32,9 @@ cannot otherwise reach, and continuity of maps equal to fixed-element scalar act
 A trivial action, fixing every point, is jointly continuous for any topologies.
 A continuous monoid action on a Hausdorff space has closed fixed sets, both of single elements and
 of the whole monoid, and a group action with continuous orbit maps on a `T₁` space has closed
-point stabilisers. An action of a compact space with continuous orbit maps has compact orbits.
+point stabilisers. For a monoid acting by continuous maps, the closure of an orbit contains the
+closure of the orbit of each of its points.
+An action of a compact space with continuous orbit maps has compact orbits.
 If every orbit of a group action is open, then every orbit is also closed, and if a set meets only
 finitely many orbits, all closed in that set, then every orbit is open and closed in that set.
 Scaling by an element of a group acting by homeomorphisms, or by a nonzero element of a group with
@@ -76,6 +78,8 @@ group, with any topology for which the orbit maps are continuous, to be discrete
   compact.
 * `Continuous.isSigmaCompact_orbit`: every orbit of a σ-compact space with continuous orbit map is
   σ-compact.
+* `MulAction.closure_orbit_subset_closure_orbit`: if `y` lies in the closure of the orbit of `x`,
+  so does the closure of the orbit of `y`.
 * `TauCeti.isClosed_orbit_of_isLocallyClosed_of_forall_mem_closure`: a locally closed orbit is
   closed if its point lies in the closure of the orbit of each point of its closure.
 * `TauCeti.isClosed_stabilizer`: the stabilizer of a point with continuous orbit map in a `T₁`
@@ -197,6 +201,17 @@ theorem orbit_eq_univ_of_forall_isOpen_orbit {G X : Type*} [Group G] [MulAction 
     (x : X) : MulAction.orbit G x = Set.univ :=
   IsClopen.eq_univ ⟨isClosed_orbit_of_forall_isOpen_orbit h x, h x⟩
     (MulAction.nonempty_orbit x)
+
+/-- For a monoid acting by continuous maps, if `y` lies in the closure of the orbit of `x`, then so
+does the closure of the orbit of `y`. -/
+@[to_additive /-- For an additive monoid acting by continuous maps, if `y` lies in the closure of
+the orbit of `x`, then so does the closure of the orbit of `y`. -/]
+theorem _root_.MulAction.closure_orbit_subset_closure_orbit {M X : Type*} [Monoid M]
+    [TopologicalSpace X] [MulAction M X] [ContinuousConstSMul M X] {x y : X}
+    (h : y ∈ closure (MulAction.orbit M x)) :
+    closure (MulAction.orbit M y) ⊆ closure (MulAction.orbit M x) :=
+  closure_minimal (Set.range_subset_iff.2 fun c ↦
+    smul_closure_orbit_subset c x (Set.smul_mem_smul_set h)) isClosed_closure
 
 /-- A locally closed orbit of a group is closed if the closure of the orbit through each point of
 its closure contains the starting point. -/

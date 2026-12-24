@@ -44,6 +44,8 @@ masses `f ω / Σ_{ω' ∈ S} f ω'`.
 ## Main results
 
 * `TauCeti.IsDegenerate.map` — an a.e.-measurable image of a degenerate measure is degenerate.
+* `TauCeti.lintegral_ofReal_sub_sq_eq_zero_iff` — a probability measure on `ℝ` has zero second
+  moment about `c` exactly when it is the Dirac measure at `c`.
 * `MeasureTheory.StronglyMeasurable.integrable_sum_dirac` — summability of weighted norms
   implies integrability against an arbitrarily indexed sum of finite Dirac masses.
 * `MeasureTheory.Measure.dirac_real_Iic` — the cumulative mass of a Dirac measure on a preorder.
@@ -73,6 +75,9 @@ masses `f ω / Σ_{ω' ∈ S} f ω'`.
   avoiding a point is a multiple of its Dirac measure.
 * `MeasureTheory.Measure.eq_dirac_of_measure_singleton_eq_one` — a measure of total mass `0` or
   `1` giving full mass to a point is the Dirac measure at that point.
+* `MeasureTheory.Measure.eq_dirac_of_measure_Iio_eq_zero_of_measure_Ioi_eq_zero` — a probability
+  measure on a linear order that gives no mass to either side of a point is the Dirac measure at
+  that point.
 * `MeasureTheory.Measure.eq_dirac_of_subsingleton` — a probability measure on a subsingleton
   space is the Dirac measure at any point.
 * `TauCeti.eventuallyEmptyOrUniv_ae_dirac` — every null-measurable set is almost empty or almost
@@ -216,6 +221,18 @@ theorem eq_dirac_of_measure_singleton_eq_one {μ : Measure X} [IsZeroOrProbabili
     ⟨le_antisymm prob_le_one (h.symm.le.trans (measure_mono (subset_univ _)))⟩
   exact (eq_of_le_of_isProbabilityMeasure ((dirac_le_iff_one_le_apply_singleton μ x).2 h.ge)).symm
 
+/-- A probability measure on a linear order that gives no mass to the points below `a` and none to
+the points above `a` is the Dirac measure at `a`. No measurability assumption on the order is
+needed. -/
+theorem eq_dirac_of_measure_Iio_eq_zero_of_measure_Ioi_eq_zero [LinearOrder X] {μ : Measure X}
+    [IsProbabilityMeasure μ] {a : X} (hlt : μ (Iio a) = 0) (hgt : μ (Ioi a) = 0) :
+    μ = dirac a := by
+  apply eq_dirac_of_measure_singleton_eq_one
+  have hcompl : μ {a}ᶜ = 0 := by
+    rw [← Iio_union_Ioi]
+    exact measure_union_null hlt hgt
+  rw [measure_of_measure_compl_eq_zero hcompl, measure_univ]
+
 /-- A probability measure on a subsingleton space is the Dirac measure at any point. -/
 theorem eq_dirac_of_subsingleton [Subsingleton X] (μ : Measure X) [IsProbabilityMeasure μ]
     (x : X) : μ = dirac x := by
@@ -297,6 +314,21 @@ theorem IsDegenerate.map {β : Type*} [MeasurableSpace β] {μ : Measure α} (h 
     {f : α → β} (hf : AEMeasurable f μ) : IsDegenerate (μ.map f) := by
   obtain ⟨c, rfl⟩ := h
   exact ⟨f c, Measure.map_dirac_of_aemeasurable hf⟩
+
+/-- A probability measure on `ℝ` has zero second moment about `c` exactly when it is the Dirac
+measure at `c`. -/
+theorem lintegral_ofReal_sub_sq_eq_zero_iff {μ : Measure ℝ} [IsProbabilityMeasure μ] {c : ℝ} :
+    ∫⁻ y, ENNReal.ofReal ((y - c) ^ 2) ∂μ = 0 ↔ μ = Measure.dirac c := by
+  refine ⟨fun h ↦ ?_, fun h ↦ by simp [h]⟩
+  rw [lintegral_eq_zero_iff (by fun_prop)] at h
+  have hc : μ {c}ᶜ = 0 := by
+    rw [← mem_ae_iff]
+    filter_upwards [h] with y hy
+    have hy : (y - c) ^ 2 ≤ 0 := ENNReal.ofReal_eq_zero.1 hy
+    rw [Set.mem_singleton_iff, ← sub_eq_zero]
+    exact (pow_eq_zero_iff two_ne_zero).1 (le_antisymm hy (sq_nonneg _))
+  exact Measure.eq_dirac_of_measure_singleton_eq_one
+    ((prob_compl_eq_zero_iff (measurableSet_singleton c)).1 hc)
 
 end Degenerate
 

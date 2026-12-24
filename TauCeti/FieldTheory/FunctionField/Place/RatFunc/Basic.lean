@@ -130,6 +130,16 @@ theorem valuation_infty [inst : DecidableEq (RatFunc k)] :
 
 variable {k}
 
+/-- **Uniqueness of the valuation ring at infinity.** If a valuation of `k(x)` is trivial on `k` and
+greater than one on `x`, then its valuation ring is that of the place at infinity. -/
+theorem valuationSubring_eq_integers_infty_of_one_lt_valuation_X {Γ : Type*}
+    [LinearOrderedCommGroupWithZero Γ] {w : Valuation (RatFunc k) Γ} [w.IsTrivialOn k]
+    (h : 1 < w RatFunc.X) : w.valuationSubring = (infty k).integers := by
+  classical
+  rw [integers_def, valuation_infty]
+  exact (Valuation.isEquiv_iff_valuationSubring _ _).1
+    (RatFunc.valuation_isEquiv_inftyValuation_of_one_lt_valuation_X h)
+
 theorem valuation_infty_apply {f : RatFunc k} (hf : f ≠ 0) :
     (infty k).valuation f = WithZero.exp f.intDegree := by
   classical

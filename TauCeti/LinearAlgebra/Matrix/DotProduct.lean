@@ -66,6 +66,8 @@ the coordinate `u` makes the form negative.
 * `Matrix.star_smul_dotProduct_smul`: `(c x)* (c y) = c c* (x* y)`.
 * `Matrix.conjTranspose_mul_mul_apply`: an entry of `Aᴴ * M * B` pairs columns of `A` and `B`
   through `M`.
+* `Matrix.conjTranspose_mul_mul_eq_iff_of_unique`: for a single column `X`, the Gram equation
+  `Xᴴ * G * X = B` is the equation `star v ⬝ᵥ G *ᵥ v = b` on the column `v` and entry `b`.
 * `Matrix.star_dotProduct_conjTranspose_mul_mul_mulVec`: the sesquilinear form of `Aᴴ * M * B`
   pulls back to `M` along `A` and `B`.
 * `Matrix.star_dotProduct_submatrix_mulVec`: the form of a principal submatrix along an injection
@@ -92,6 +94,7 @@ the coordinate `u` makes the form negative.
   self-adjoint unit `ρ`, `⟨u, v⟩ - ⟨u', v'⟩ = ρ (⟨D₁, v⟩ + ⟨u', D₂⟩)`.
 * `Matrix.bijective_of_isometry`: a self-map of `n → R` preserving the sesquilinear form of an
   invertible matrix is bijective.
+* `Matrix.isUnit_of_anisotropic`: a matrix with no nonzero isotropic vector is invertible.
 * `Matrix.apply_last_eq_of_dotProduct_eq_zero`: if `w ⬝ᵥ v = 0` and the last coordinate of `w` is
   a unit, then the last coordinate of `v` is determined by its other coordinates.
 * `Module.Dual.apply_prod_eq_dotProduct_add_mul`: a linear functional on `(ι → R) × R` is
@@ -183,6 +186,16 @@ theorem Matrix.conjTranspose_mul_mul_apply {k l m n R : Type*} [Fintype k] [Fint
     _ = star (A.col i) ⬝ᵥ (M *ᵥ B.col j) := by
       rw [Matrix.col_mul_eq_mulVec_col]
       rfl
+
+/-- For a singleton column index type, the Gram equation `Xᴴ * G * X = B` is the equation
+`star v ⬝ᵥ G *ᵥ v = B default default` on the column `v` of `X`. -/
+theorem Matrix.conjTranspose_mul_mul_eq_iff_of_unique {m n R : Type*} [Fintype m] [Unique n]
+    [NonUnitalSemiring R] [Star R] (X : Matrix m n R) (G : Matrix m m R) (B : Matrix n n R) :
+    Xᴴ * G * X = B ↔ star (X.col default) ⬝ᵥ G *ᵥ X.col default = B default default := by
+  rw [← conjTranspose_mul_mul_apply]
+  refine ⟨fun h ↦ by rw [h], fun h ↦ ?_⟩
+  ext i j
+  rwa [Unique.eq_default i, Unique.eq_default j]
 
 /-- The sesquilinear form of a framed matrix `Aᴴ * M * B` pulls back the form of `M` along `A` and
 `B`: `star x ⬝ᵥ (Aᴴ * M * B) *ᵥ y = star (A *ᵥ x) ⬝ᵥ M *ᵥ (B *ᵥ y)`. -/
@@ -322,6 +335,15 @@ theorem Matrix.bijective_of_isometry {n R : Type*} [Fintype n] [DecidableEq n] [
   exact Function.bijective_iff_has_inverse.mpr ⟨M⁻¹.mulVec,
     fun v ↦ by rw [hT, mulVec_mulVec, nonsing_inv_mul _ hdetM.1, one_mulVec],
     fun ζ ↦ by rw [hT, mulVec_mulVec, mul_nonsing_inv _ hdetM.1, one_mulVec]⟩
+
+/-- **An anisotropic form is nondegenerate**: a square matrix `J` over a field with involution such
+that `x* J x = 0` only for `x = 0` is invertible. -/
+theorem Matrix.isUnit_of_anisotropic {K n : Type*} [Field K] [StarRing K] [Fintype n]
+    [DecidableEq n] {J : Matrix n n K} (hJa : ∀ x : n → K, star x ⬝ᵥ J *ᵥ x = 0 → x = 0) :
+    IsUnit J := by
+  -- `J x = J y` makes `x - y` isotropic.
+  refine Matrix.mulVec_injective_iff_isUnit.1 fun x y hxy ↦ sub_eq_zero.1 (hJa _ ?_)
+  rw [Matrix.mulVec_sub, hxy, sub_self, dotProduct_zero]
 
 /-! ### Linear forms, spans, and orthogonality -/
 

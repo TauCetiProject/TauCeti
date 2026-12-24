@@ -593,19 +593,22 @@ theorem IsInvertible.norm_le_norm_inverse_mul_norm {F : Type*} [SeminormedAddCom
 
 /-- The inverse of an invertible operator undoes the operator. -/
 @[simp]
-theorem ringInverse_apply_apply {A : E →L[𝕜] E} (hA : IsUnit A) (x : E) :
+theorem ringInverse_apply_apply {V : Type*} [SeminormedAddCommGroup V] [NormedSpace 𝕜 V]
+    {A : V →L[𝕜] V} (hA : IsUnit A) (x : V) :
     Ring.inverse A (A x) = x := by
   rw [← mul_apply_eq_comp, Ring.inverse_mul_cancel A hA, one_apply_eq_self]
 
 /-- An invertible operator undoes its inverse. -/
 @[simp]
-theorem apply_ringInverse_apply {A : E →L[𝕜] E} (hA : IsUnit A) (y : E) :
+theorem apply_ringInverse_apply {V : Type*} [SeminormedAddCommGroup V] [NormedSpace 𝕜 V]
+    {A : V →L[𝕜] V} (hA : IsUnit A) (y : V) :
     A (Ring.inverse A y) = y := by
   rw [← mul_apply_eq_comp, Ring.mul_inverse_cancel A hA, one_apply_eq_self]
 
 /-- An operator bounded below by `M⁻¹` has an inverse of norm at most `M`. If `A` is not a unit,
 `Ring.inverse A = 0` and the bound is trivial. -/
-theorem norm_ringInverse_le_of_forall_norm_le {A : E →L[𝕜] E} {M : ℝ}
+theorem norm_ringInverse_le_of_forall_norm_le {V : Type*} [SeminormedAddCommGroup V]
+    [NormedSpace 𝕜 V] {A : V →L[𝕜] V} {M : ℝ}
     (hM : 0 ≤ M) (h : ∀ x, ‖x‖ ≤ M * ‖A x‖) : ‖Ring.inverse A‖ ≤ M := by
   by_cases hA : IsUnit A
   · refine opNorm_le_bound _ hM fun y ↦ ?_

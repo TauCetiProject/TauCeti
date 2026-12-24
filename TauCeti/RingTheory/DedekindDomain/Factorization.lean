@@ -23,7 +23,8 @@ the divisors of a nonzero element. All of them hold in an arbitrary Dedekind dom
 
 * `IsDedekindDomain.HeightOneSpectrum.unitOfPrime`: a height-one prime regarded as an invertible
   fractional ideal.
-* `IsDedekindDomain.HeightOneSpectrum.mapEquiv_unitOfPrime`: transport along a ring isomorphism
+* `IsDedekindDomain.HeightOneSpectrum.ringEquivOfRingEquiv_unitOfPrime`: transport along a ring
+  isomorphism
   takes the invertible fractional ideal of `v` to that of the transported prime.
 * `IsDedekindDomain.HeightOneSpectrum.le_count_associates_iff_le_pow`: the multiplicity of `v` in
   a nonzero ideal `J` is at least `k` exactly when `v ^ k` contains `J`. The multiplicity here is
@@ -125,7 +126,7 @@ theorem coe_unitOfPrime (v : HeightOneSpectrum R) (K : Type*) [Field K] [Algebra
 /-- Transport along a ring isomorphism `σ : R ≃+* S` takes the invertible fractional ideal of the
 height one prime `v` to that of the prime `equivOfRingEquiv σ v`. -/
 @[simp]
-theorem mapEquiv_unitOfPrime {S : Type*} [CommRing S] [IsDedekindDomain S]
+theorem ringEquivOfRingEquiv_unitOfPrime {S : Type*} [CommRing S] [IsDedekindDomain S]
     (v : HeightOneSpectrum R) (K : Type*) [Field K] [Algebra R K] [IsFractionRing R K]
     (L : Type*) [Field L] [Algebra S L] [IsFractionRing S L] (σ : R ≃+* S) :
     Units.mapEquiv (FractionalIdeal.ringEquivOfRingEquiv K L σ :

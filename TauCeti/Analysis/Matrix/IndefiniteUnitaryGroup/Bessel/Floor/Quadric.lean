@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.HyperbolicBasis
+public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Quadric
 public import TauCeti.MeasureTheory.Measure.HermitianPlace.Quadric
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 
@@ -17,7 +18,8 @@ Let `A` be a place (`TauCeti.HermitianPlace`) and `h = splitGram ϱ T` the split
 For a hyperbolic basis `F` of the middle block (`TauCeti.HyperbolicBasis`), the **quadric measure
 of floor `b`** (`TauCeti.HyperbolicBasis.floorQuadricMeasure`) with skew parameter `β` is the
 image of the quadric measure `TauCeti.HermitianPlace.quadricMeasure` under the matrix
-`F.floorBasis ϱ b`. It is carried by the quadric `h(y, y) = δ⁻¹β` and, for `b ≤ ϱ`, by `V_b`.
+`F.floorBasis ϱ b`. It is carried by the quadric `h(y, y) = δ⁻¹β` and, for `b ≤ ϱ`, by `V_b`, so
+by the quadric of floor `b` with norm `δ⁻¹β` (`TauCeti.floorQuadric`).
 
 ## Main definitions
 
@@ -28,7 +30,7 @@ image of the quadric measure `TauCeti.HermitianPlace.quadricMeasure` under the m
 * `TauCeti.HyperbolicBasis.ae_floorQuadricMeasure`: the quadric measure of floor `b` is carried
   by its quadric.
 * `TauCeti.HyperbolicBasis.ae_floorQuadricMeasure_apply_eq_zero`: for `b ≤ ϱ` it is carried by
-  `V_b`.
+  `V_b`, and so by the quadric of floor `b` (`TauCeti.HyperbolicBasis.ae_mem_floorQuadric`).
 
 ## Attribution
 
@@ -87,6 +89,14 @@ theorem ae_floorQuadricMeasure_apply_eq_zero [SecondCountableTopology A] [BorelS
   · exact .of_forall fun x _ hi ↦ F.floorBasis_mulVec_apply_eq_zero hb x hi
   · simp only [Set.ofPred_forall]
     exact .iInter fun i ↦ .iInter fun _ ↦ measurable_pi_apply i (measurableSet_singleton 0)
+
+/-- For `b ≤ ϱ` the quadric measure of floor `b` with parameter `β` is carried by the quadric of
+floor `b` with norm `δ⁻¹β`. -/
+theorem ae_mem_floorQuadric [ContinuousStar A] [PolishSpace A] [BorelSpace A] {b : ℕ}
+    (hb : b ≤ ϱ) (β : skewAdjoint A) :
+    ∀ᵐ y ∂F.floorQuadricMeasure P ϱ b β, y ∈ floorQuadric ϱ b T (↑P.δ⁻¹ * β) :=
+  ((F.ae_floorQuadricMeasure_apply_eq_zero P ϱ hb β).and (F.ae_floorQuadricMeasure P ϱ b β)).mono
+    fun _ h ↦ mem_floorQuadric.2 h
 
 end HyperbolicBasis
 

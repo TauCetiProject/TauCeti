@@ -211,11 +211,13 @@ lemma fractionalIdealDivisor_unitOfPrime (v : HeightOneSpectrum R) :
 
 /-- Transport of an invertible fractional ideal along a ring equivalence `σ : R ≃+* S` pushes its
 divisor forward along the induced equivalence of height-one spectra. -/
+@[simp]
 theorem fractionalIdealDivisor_ringEquivOfRingEquiv {S : Type*} [CommRing S] [IsDedekindDomain S]
     (L : Type*) [Field L] [Algebra S L] [IsFractionRing S L] (σ : R ≃+* S)
     (J : (FractionalIdeal R⁰ K)ˣ) :
     fractionalIdealDivisor S L (Additive.ofMul
-        (Units.mapEquiv (FractionalIdeal.ringEquivOfRingEquiv K L σ).toMulEquiv J)) =
+        (Units.mapEquiv (FractionalIdeal.ringEquivOfRingEquiv K L σ :
+          FractionalIdeal R⁰ K ≃* FractionalIdeal S⁰ L) J)) =
       pushforward (HeightOneSpectrum.equivOfRingEquiv σ)
         (fractionalIdealDivisor R K (Additive.ofMul J)) := by
   -- write `J` as the finite product of the powers of its primes
@@ -227,7 +229,7 @@ theorem fractionalIdealDivisor_ringEquivOfRingEquiv {S : Type*} [CommRing S] [Is
       (finprod_eq_prod_of_mulSupport_toFinset_subset _ hs subset_rfl)
   rw [hJ]
   simp only [map_prod, ofMul_prod, map_sum, map_zpow, ofMul_zpow, map_zsmul,
-    RingEquiv.toMulEquiv_eq_coe, mapEquiv_unitOfPrime, fractionalIdealDivisor_unitOfPrime,
+    ringEquivOfRingEquiv_unitOfPrime, fractionalIdealDivisor_unitOfPrime,
     pushforward_ofPoint]
 
 end WeilDivisor

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.LineBundle.Rigidified.Basic
 public import TauCeti.AlgebraicGeometry.LineBundle.Endomorphisms
+import TauCeti.AlgebraicGeometry.Scheme.Basic
 
 /-!
 # Automorphisms and rescalings of rigidified line bundles
@@ -338,11 +339,10 @@ lemma toLineBundleClass_injective_iff :
 on classes: every global unit of `T` is the pullback along `s` of its pullback along `p`. -/
 lemma toLineBundleClass_injective_of_comp_eq_id {p : Y ⟶ T} (h : s ≫ p = 𝟙 T) :
     Function.Injective (toLineBundleClass : RigidifiedLineBundleClass s → LineBundleClass Y) := by
-  refine toLineBundleClass_injective_iff.mpr fun v ↦
-    ⟨Units.map (p.appTop.hom : Γ(T, ⊤) →* Γ(Y, ⊤)) v, Units.ext ?_⟩
-  simp only [Units.coe_map, MonoidHom.coe_ofClass]
-  rw [← CommRingCat.comp_apply, ← Scheme.Hom.comp_appTop, h, Scheme.Hom.id_appTop,
-    CommRingCat.id_apply]
+  have : IsIso (s ≫ p) := by
+    rw [h]
+    infer_instance
+  exact toLineBundleClass_injective_iff.mpr (s.units_map_appTop_surjective_of_isIso_comp p)
 
 /-- A line-bundle class is the class of a rigidified line bundle exactly when its pullback along
 `s` is trivial. -/

@@ -88,7 +88,8 @@ of an ideal on a module, complementing `Mathlib/RingTheory/Ideal/Operations.lean
 * `Module.Basis.mem_smul_top_iff`: for a module with a basis, `I • M` consists of the vectors
   whose coordinates all lie in `I`.
 * `Ideal.mem_smul_top_pi_iff`: in a finite product, `I • ∏ i, N i` consists of the families whose
-  components lie in `I • N i`.
+  components lie in `I • N i`; for `R ^ ι` this says that all entries lie in `I`
+  (`Ideal.mem_smul_top_pi_self_iff`).
 * `Module.Basis.mem_smul_top_linearMap_iff`: for `M` with a finite basis, `I • Hom(M, N)` consists
   of the linear maps whose values on the basis lie in `I • N`.
 * `Ideal.span_insert_eq_top_of_subset`: a generating set `S` may be replaced by a set `S'`, both
@@ -733,6 +734,12 @@ theorem mem_smul_top_pi_iff (I : Ideal R) [Finite ι] {v : ∀ i, N i} :
   · rw [← Finset.univ_sum_single v]
     exact Submodule.sum_mem _ fun i _ ↦
       Submodule.smul_top_le_comap_smul_top I (LinearMap.single R N i) (hv i)
+
+/-- A vector of `R ^ ι`, with `ι` finite, lies in `I • R ^ ι` exactly when all its entries lie in
+the two-sided ideal `I`. -/
+theorem mem_smul_top_pi_self_iff (I : Ideal R) [I.IsTwoSided] [Finite ι] {v : ι → R} :
+    v ∈ I • (⊤ : Submodule R (ι → R)) ↔ ∀ i, v i ∈ I := by
+  simp_rw [mem_smul_top_pi_iff, smul_eq_mul, Ideal.mul_top]
 
 end Ideal
 

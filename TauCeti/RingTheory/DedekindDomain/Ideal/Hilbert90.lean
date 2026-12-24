@@ -52,16 +52,19 @@ variable {R K : Type*} [CommRing R] [IsDedekindDomain R] [CommRing K] [Algebra R
 theorem exists_ringEquivOfRingEquiv_div_eq_of_prod_eq_one (σ : R ≃+* R) {n : ℕ} (hn : n ≠ 0)
     {J : (FractionalIdeal R⁰ K)ˣ}
     (h : ∏ i ∈ Finset.range n,
-      Units.mapEquiv (ringEquivOfRingEquiv K K (σ ^ i)).toMulEquiv J = 1) :
+      Units.mapEquiv (ringEquivOfRingEquiv K K (σ ^ i) :
+          FractionalIdeal R⁰ K ≃* FractionalIdeal R⁰ K) J = 1) :
     ∃ I : (FractionalIdeal R⁰ K)ˣ,
-      Units.mapEquiv (ringEquivOfRingEquiv K K σ).toMulEquiv I / I = J := by
+      Units.mapEquiv (ringEquivOfRingEquiv K K σ :
+          FractionalIdeal R⁰ K ≃* FractionalIdeal R⁰ K) I / I = J := by
   -- the divisor map needs the field structure that a fraction ring of a domain carries
   let : Field K := IsFractionRing.toField R
   -- the divisor of an ideal, as an element of the permutation module on the height-one primes
   let d : Additive (FractionalIdeal R⁰ K)ˣ ≃+ ℤ[HeightOneSpectrum R] :=
     (fractionalIdealDivisorAddEquiv R K).trans (coeffLinearEquiv ℤ).symm.toAddEquiv
   have hd (τ : RingAut R) (I : (FractionalIdeal R⁰ K)ˣ) :
-      d (Additive.ofMul (Units.mapEquiv (ringEquivOfRingEquiv K K τ).toMulEquiv I)) =
+      d (Additive.ofMul (Units.mapEquiv (ringEquivOfRingEquiv K K τ :
+          FractionalIdeal R⁰ K ≃* FractionalIdeal R⁰ K) I)) =
         ofMulAction ℤ (RingAut R) (HeightOneSpectrum R) τ (d (Additive.ofMul I)) := by
     -- in `RingAut R`, the ring automorphism `toRingEquiv _ R τ` of the action is `τ` itself
     have hτ : ⇑(HeightOneSpectrum.equivOfRingEquiv τ) = (τ • · :
@@ -84,22 +87,28 @@ fractional ideal `J` is of the form `σ I / I` if and only if the product of its
 theorem exists_ringEquivOfRingEquiv_div_eq_iff_prod_eq_one (σ : R ≃+* R) {n : ℕ} (hn : n ≠ 0)
     (hσ : σ ^ n = 1) {J : (FractionalIdeal R⁰ K)ˣ} :
     (∃ I : (FractionalIdeal R⁰ K)ˣ,
-      Units.mapEquiv (ringEquivOfRingEquiv K K σ).toMulEquiv I / I = J) ↔
+      Units.mapEquiv (ringEquivOfRingEquiv K K σ :
+          FractionalIdeal R⁰ K ≃* FractionalIdeal R⁰ K) I / I = J) ↔
       ∏ i ∈ Finset.range n,
-        Units.mapEquiv (ringEquivOfRingEquiv K K (σ ^ i)).toMulEquiv J = 1 := by
+        Units.mapEquiv (ringEquivOfRingEquiv K K (σ ^ i) :
+          FractionalIdeal R⁰ K ≃* FractionalIdeal R⁰ K) J = 1 := by
   refine ⟨?_, exists_ringEquivOfRingEquiv_div_eq_of_prod_eq_one σ hn⟩
   rintro ⟨I, rfl⟩
   -- the product telescopes, since `σ ^ i (σ I) = σ ^ (i + 1) I`
-  have hstep (i : ℕ) : Units.mapEquiv (ringEquivOfRingEquiv K K (σ ^ i)).toMulEquiv
-      (Units.mapEquiv (ringEquivOfRingEquiv K K σ).toMulEquiv I) =
-        Units.mapEquiv (ringEquivOfRingEquiv K K (σ ^ (i + 1))).toMulEquiv I := by
+  have hstep (i : ℕ) : Units.mapEquiv (ringEquivOfRingEquiv K K (σ ^ i) :
+          FractionalIdeal R⁰ K ≃* FractionalIdeal R⁰ K)
+      (Units.mapEquiv (ringEquivOfRingEquiv K K σ :
+          FractionalIdeal R⁰ K ≃* FractionalIdeal R⁰ K) I) =
+        Units.mapEquiv (ringEquivOfRingEquiv K K (σ ^ (i + 1)) :
+          FractionalIdeal R⁰ K ≃* FractionalIdeal R⁰ K) I := by
     refine Units.ext ?_
     -- in `RingAut R`, the product `σ ^ i * σ` is `σ.trans (σ ^ i)`
     rw [pow_succ]
     exact (ringEquivOfRingEquiv_trans_apply K K K σ (σ ^ i) _).symm
   simp only [map_div, hstep]
   rw [Finset.prod_range_div
-    (fun i => Units.mapEquiv (ringEquivOfRingEquiv K K (σ ^ i)).toMulEquiv I), hσ, pow_zero,
+    (fun i => Units.mapEquiv (ringEquivOfRingEquiv K K (σ ^ i) :
+          FractionalIdeal R⁰ K ≃* FractionalIdeal R⁰ K) I), hσ, pow_zero,
     div_self']
 
 end RingEquiv
