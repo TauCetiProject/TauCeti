@@ -196,11 +196,12 @@ theorem isTildeLimit_of_isIso_π [IsConnected I] (c : Cone F) [∀ i, IsIso (c.�
   have hF ⦃i j : I⦄ (f : i ⟶ j) : Function.Injective (F.map f).hom.base :=
     have : IsIso (F.map f) := IsIso.of_isIso_fac_left (c.w f)
     (isHomeomorph_hom_base_of_isIso (F.map f)).injective
-  refine ⟨isHomeomorph_iff_isEmbedding_surjective.mpr ⟨?_, fun v ↦ ?_⟩, fun x ↦ ?_⟩
+  refine ⟨isHomeomorph_iff_isEmbedding_surjective.mpr ⟨?_, ?_⟩, fun x ↦ ?_⟩
   · exact .of_comp (pointMap c).continuous
       ((continuous_apply i₀).comp continuous_subtypeVal) (hπ i₀).isEmbedding
-  · obtain ⟨x, hx⟩ := (hπ i₀).surjective (v.val i₀)
-    exact ⟨x, injective_eval_compatiblePoints hF i₀ ((coe_pointMap_apply c x i₀).trans hx)⟩
+  · refine Function.Surjective.of_comp_left (g := pointMap c) ?_
+      (injective_eval_compatiblePoints hF i₀)
+    simpa only [Function.comp_def, coe_pointMap_apply] using (hπ i₀).surjective
   · obtain ⟨d, hd⟩ := CompleteAffinoidOpen.exists_mem_range_hom_base c.pt.property x
     refine ⟨d, hd, dense_univ.mono fun a _ ↦ ?_⟩
     exact range_subset_stageSections (i := i₀) (e := d.comp (c.π.app i₀).hom)

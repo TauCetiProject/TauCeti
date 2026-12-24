@@ -102,12 +102,6 @@ noncomputable abbrev pairComap {X Y : PreAdicSpace.{u}}
   presentationLimitPreAdicSpacePairComap CY.pairOfDefinition CX.pairOfDefinition
     CY.le_plus CX.le_plus CX.isSheaf φ
 
--- Not `@[simp]`: `pairComap` is reducible, so `presentationLimitPreAdicSpacePairComap_id` fires.
-/-- `pairComap` sends the identity of a Huber pair to the identity. -/
-theorem pairComap_id {X : PreAdicSpace.{u}} (C : CompleteAffinoidOpen X) :
-    C.pairComap C (Pair.Hom.id C.pair) = 𝟙 C.space :=
-  presentationLimitPreAdicSpacePairComap_id ..
-
 /-- `pairComap` is contravariantly functorial in Huber-pair morphisms. -/
 theorem pairComap_comp {X Y Z : PreAdicSpace.{u}} (CZ : CompleteAffinoidOpen Z)
     (CY : CompleteAffinoidOpen Y) (CX : CompleteAffinoidOpen X)
