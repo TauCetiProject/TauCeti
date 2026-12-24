@@ -182,11 +182,28 @@ noncomputable def upperModificationQuotientEquiv
     ((L.upperModificationResidue t D).quotKerEquivOfSurjective
       (L.upperModificationResidue_surjective t D hr))
 
+/-- The lower modification inside its original lattice is the preimage under reduction. -/
+theorem lowerModification_submoduleOf :
+    (L.lowerModification t D).submoduleOf L = D.comap (t • (⊤ : Submodule R L)).mkQ := by
+  rw [submoduleOf, lowerModification_def]
+  exact comap_map_eq_of_injective L.subtype_injective _
+
+/-- Reduction of a lower modification recovers the chosen submodule of the fibre. -/
+@[simp] theorem map_mkQ_submoduleOf_lowerModification :
+    ((L.lowerModification t D).submoduleOf L).map (t • (⊤ : Submodule R L)).mkQ = D := by
+  rw [lowerModification_submoduleOf]
+  exact map_comap_eq_of_surjective (mkQ_surjective _) D
+
+/-- The modified lattice determines the submodule used to modify it. -/
+theorem lowerModification_injective : Function.Injective (L.lowerModification t) :=
+  Function.LeftInverse.injective (g := fun N : Submodule R M ↦
+    (N.submoduleOf L).map (t • (⊤ : Submodule R L)).mkQ)
+      (L.map_mkQ_submoduleOf_lowerModification t)
+
 /-- The quotient removed by a lower modification is the complementary quotient of the fibre. -/
 noncomputable def lowerModificationQuotientEquiv :
     (L ⧸ (L.lowerModification t D).submoduleOf L) ≃ₗ[R] (QuotSMulTop t L ⧸ D) :=
-  (quotEquivOfEq ((L.lowerModification t D).submoduleOf L) _
-    (by exact comap_map_eq_of_injective L.subtype_injective _)).trans
+  (quotEquivOfEq _ _ (L.lowerModification_submoduleOf t D)).trans
     ((t • (⊤ : Submodule R L)).mkQ.quotientComapEquivOfSupEqTop D (by simp))
 
 /-- The upper quotient identification takes a representative to its scaled residue. -/
@@ -203,8 +220,7 @@ noncomputable def lowerModificationQuotientEquiv :
 @[simp] theorem lowerModificationQuotientEquiv_mk (x : L) :
     L.lowerModificationQuotientEquiv t D (Quotient.mk x) =
       Quotient.mk (Quotient.mk x : QuotSMulTop t L) := by
-  -- Unfold lowerModification and submoduleOf to match the comap in the quotient equivalence.
-  erw [lowerModificationQuotientEquiv, LinearEquiv.trans_apply, quotEquivOfEq_mk,
+  rw [lowerModificationQuotientEquiv, LinearEquiv.trans_apply, quotEquivOfEq_mk,
     LinearMap.quotientComapEquivOfSupEqTop_mk, mkQ_apply]
 
 /-- Every intermediate lattice between `t • L` and `L` is recovered from its image in the fibre. -/
