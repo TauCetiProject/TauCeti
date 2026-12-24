@@ -61,14 +61,6 @@ private theorem tendsto_log_smul_sub_comp_neg :
   filter_upwards [eventually_ge_atTop (0 : ℝ)] with x hx
   simp only [id, smul_eq_mul, Real.rpow_neg_one, Real.norm_of_nonneg hx, div_eq_mul_inv]
 
-private theorem hasDerivAt_log_smul_sub_comp_neg {x : ℝ} (hx : 0 < x) :
-    HasDerivAt (fun t ↦ Real.log t • (φ t - φ (-t)))
-      (Real.log x • (deriv φ x + deriv φ (-x)) + (φ x - φ (-x)) / x) x := by
-  have hneg := (φ.hasDerivAt (-x)).scomp x (hasDerivAt_id' x).neg
-  have h := (Real.hasDerivAt_log hx.ne').smul ((φ.hasDerivAt x).sub hneg)
-  simpa only [Pi.smul_def', Pi.sub_def, Function.comp_def, neg_smul, one_smul, sub_neg_eq_add,
-    ← Complex.coe_smul, Complex.ofReal_inv, smul_eq_mul, div_eq_mul_inv, mul_comm] using h
-
 /-- The distributional derivative of the locally integrable logarithm is the principal value
 of `1/x`. -/
 theorem derivCLM_ofIntegrableWeighted_log_abs :
@@ -90,12 +82,23 @@ theorem derivCLM_ofIntegrableWeighted_log_abs :
       Real.log x • (deriv φ x + deriv φ (-x)) := by
     simp [SchwartzMap.derivCLM_apply, ← Complex.coe_smul, smul_eq_mul, mul_comm]
   simp only [Pi.add_def, he] at hsum ⊢
-  have h := integral_Ioi_of_hasDerivAt_of_tendsto
-    (continuousAt_log_smul_sub_comp_neg φ).continuousWithinAt
-    (fun _ hx ↦ hasDerivAt_log_smul_sub_comp_neg φ hx)
-    (hsum.add φ.integrableOn_sub_comp_neg_div) (tendsto_log_smul_sub_comp_neg φ)
-  rw [integral_add hsum φ.integrableOn_sub_comp_neg_div] at h
-  rw [neg_eq_iff_add_eq_zero]
-  simpa using h
+  have hv (x : ℝ) :
+      HasDerivAt (fun t ↦ φ t - φ (-t)) (deriv φ x + deriv φ (-x)) x := by
+    have hneg := (φ.hasDerivAt (-x)).scomp x (hasDerivAt_id' x).neg
+    simpa only [Pi.sub_def, Function.comp_def, neg_smul, one_smul, sub_neg_eq_add] using
+      (φ.hasDerivAt x).sub hneg
+  have h := integral_Ioi_mul_deriv_eq_deriv_mul
+    (u := fun x ↦ (Real.log x : ℂ)) (u' := fun x ↦ ((x⁻¹ : ℝ) : ℂ))
+    (fun _ hx ↦ (Real.hasDerivAt_log hx.ne').ofReal_comp) (fun x _ ↦ hv x)
+    (by simpa only [Pi.mul_def, Complex.real_smul] using hsum)
+    (by simpa only [Pi.mul_def, Complex.ofReal_inv, div_eq_mul_inv, mul_comm] using
+      φ.integrableOn_sub_comp_neg_div)
+    (a' := 0) (b' := 0)
+    (by simpa [Pi.mul_def, Complex.real_smul] using
+      (continuousAt_log_smul_sub_comp_neg φ).continuousWithinAt (s := Ioi 0) |>.tendsto)
+    (by simpa only [Pi.mul_def, Complex.real_smul] using tendsto_log_smul_sub_comp_neg φ)
+  rw [neg_eq_iff_eq_neg]
+  simpa only [sub_zero, zero_sub, Complex.ofReal_inv, Complex.real_smul, div_eq_mul_inv,
+    mul_comm] using h
 
 end TemperedDistribution
