@@ -23,7 +23,7 @@ A finitely generated subcomodule of it still maps onto `M`.
 
 ## Main statements
 
-* `TauCeti.Comodule.exists_finite_subcomodule_cofree_surjective`: a finitely generated comodule `M`
+* `LinearMap.exists_finite_subcomodule_cofree_surjective`: a finitely generated comodule `M`
   is a quotient of a finitely generated subcomodule of `F ⊗ C`, for every module `F` with a
   surjection onto `M`.
 
@@ -49,11 +49,13 @@ namespace Comodule
 
 attribute [local instance] cofree
 
+open TauCeti TauCeti.Comodule in
 /-- Let `C` be a flat coalgebra over a noetherian ring, `M` a finitely generated comodule and
 `p : F → M` a surjective linear map. Then there are a finitely generated subcomodule `Q` of the
 cofree comodule `F ⊗ C` and a surjective comodule morphism `f : Q → M`, such that `p ⊗ id` sends
 each `q` in `Q` to the coaction of `f q`. The module `F` need not be finitely generated. -/
-theorem exists_finite_subcomodule_cofree_surjective [IsNoetherianRing R] [Module.Flat R C]
+theorem _root_.LinearMap.exists_finite_subcomodule_cofree_surjective [IsNoetherianRing R]
+    [Module.Flat R C]
     [Module.Finite R M] {F : Type x} [AddCommMonoid F] [Module R F] (p : F →ₗ[R] M)
     (hp : Function.Surjective p) :
     ∃ (Q : Subcomodule R C (F ⊗[R] C)) (f : Hom R C Q M), Module.Finite R Q ∧
@@ -78,8 +80,7 @@ theorem exists_finite_subcomodule_cofree_surjective [IsNoetherianRing R] [Module
   have hNP : N.map P.subtype ≤ P := Subcomodule.map_le_iff.mpr fun x _ ↦ by simp
   refine ⟨N.map P.subtype, g.comp (Subcomodule.inclusion hNP),
     ?_, fun m ↦ ?_, fun q ↦ by simp [hg]⟩
-  · have := Subcomodule.map_finite P.subtype N
-    exact Module.Finite.equiv (N.map P.subtype).toSubmoduleEquiv.symm
+  · exact Subcomodule.map_finite P.subtype N
   obtain ⟨y, rfl⟩ := hφ m
   have hy : (l y : F ⊗[R] C) ∈ N.map P.subtype := by
     simpa using Subcomodule.mem_map_of_mem P.subtype (hlN ⟨y, rfl⟩)

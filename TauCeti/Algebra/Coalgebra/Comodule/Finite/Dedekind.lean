@@ -24,7 +24,7 @@ that every representation on a finitely generated module is a quotient of a repr
 finitely generated projective module.
 
 The cover `P` is a finitely generated subcomodule of a cofree comodule `Rⁿ ⊗ C`, given by
-`TauCeti.Comodule.exists_finite_subcomodule_cofree_surjective`. Over a Dedekind domain, `P` and the
+`LinearMap.exists_finite_subcomodule_cofree_surjective`. Over a Dedekind domain, `P` and the
 kernel are projective because they are finitely generated and torsion-free.
 
 In the same way, a finitely generated submodule of a torsion-free comodule, for example of `C`
@@ -77,17 +77,14 @@ theorem exists_finite_projective_subcomodule_cofree_surjective [IsDedekindDomain
       Module.Finite R P ∧ Module.Projective R P ∧ Function.Surjective f ∧
       Module.Finite R f.ker ∧ Module.Projective R f.ker := by
   obtain ⟨n, p, hp⟩ := Module.Finite.exists_fin' R M
-  obtain ⟨P, f, hP, hf, -⟩ := exists_finite_subcomodule_cofree_surjective (C := C) p hp
-  -- Transport torsion-freeness from the underlying submodules along `toSubmoduleEquiv`.
-  have : Module.IsTorsionFree R P :=
-    P.toSubmoduleEquiv.injective.moduleIsTorsionFree _ (map_smul _)
+  obtain ⟨P, f, hP, hf, -⟩ := p.exists_finite_subcomodule_cofree_surjective (C := C) hp
+  have : Module.IsTorsionFree R P := inferInstanceAs (Module.IsTorsionFree R P.toSubmodule)
   have : Module.IsTorsionFree R f.ker :=
-    f.ker.toSubmoduleEquiv.injective.moduleIsTorsionFree _ (map_smul _)
+    inferInstanceAs (Module.IsTorsionFree R f.ker.toSubmodule)
   -- Finite modules over the noetherian ring `R` are noetherian once `P` is an additive group.
   let : AddCommGroup P := Module.addCommMonoidToAddCommGroup R
   have := f.ker_finite
-  have : Module.Finite R f.ker := Module.Finite.equiv f.ker.toSubmoduleEquiv.symm
-  exact ⟨n, P, f, hP, inferInstance, hf, this, inferInstance⟩
+  exact ⟨n, P, f, hP, inferInstance, hf, inferInstance, inferInstance⟩
 
 end Comodule
 
