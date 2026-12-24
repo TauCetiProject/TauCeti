@@ -76,25 +76,6 @@ include ht in
   obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective b
   rw [completedIdealAddChar_mk, valuation_selfDualAddChar]
 
-omit [IsCMField E] in
-include ht in
-/-- Away from the support of `𝔪` the representative `t` is a local unit, so `y` is integral there
-as soon as `t y` is integral. -/
-private theorem one_sub_indicatorOne_mul_mem_integralAdeles {y : 𝔸ᶠ[E]}
-    (hy : ((t : (𝔸ᶠ[E])ˣ) : 𝔸ᶠ[E]) * y ∈ integralAdeles (𝓞 E) E) :
-    (1 - indicatorOne (K := E) (𝔪.support : Set (HeightOneSpectrum (𝓞 E)))) * y ∈
-      integralAdeles (𝓞 E) E := by
-  rw [one_sub_indicatorOne, indicatorOne_mul_mem_integralAdeles_iff]
-  intro v hv
-  have hu : Valued.v (((t : (𝔸ᶠ[E])ˣ) : 𝔸ᶠ[E]) v) = 1 := by
-    rw [← adicOrd_eq_zero_iff, ← count_coe_toFractionalIdeal, ht, FractionalIdeal.coe_mk0,
-      FractionalIdeal.count_coeIdeal E v 𝔪.finitePart_ne_zero, ← Modulus.exponent_def,
-      Modulus.exponent_eq_zero_of_notMem_support hv, Nat.cast_zero]
-  have h := IsDedekindDomain.FiniteAdeleRing.mem_integralAdeles.1 hy v
-  rw [IsDedekindDomain.FiniteAdeleRing.mul_apply, HeightOneSpectrum.mem_adicCompletionIntegers,
-    map_mul, hu, one_mul] at h
-  exact h
-
 variable [DecidableEq (InfinitePlace E)] (h𝔪 : 𝔪.IsConjFree)
   {ι : Type*} [Fintype ι] [DecidableEq ι] {ε : ι → ℤˣ}
   [DecidableEq (ι → integralAdeles (𝓞 E) E ⧸ completedIdeal E 𝔪.finitePart)]
@@ -128,7 +109,8 @@ theorem exists_finHeisenbergOp_dataVacuum_eq_sum {Γ₀ : Type*} [LinearOrderedC
   set e := indicatorOne (K := E) (𝔪.support : Set (HeightOneSpectrum (𝓞 E)))
   have hw (i : ι) : (1 - star e) * x i ∈ integralAdeles (𝓞 E) E := by
     have h := NumberField.IsCMField.star_mem_integralAdeles_iff.2
-      (one_sub_indicatorOne_mul_mem_integralAdeles ht (hx i))
+      (one_sub_indicatorOne_mul_mem_integralAdeles_of_toFractionalIdeal_eq 𝔪.finitePart_ne_bot ht
+        (fun v hv ↦ Finset.mem_coe.2 ((𝔪.mem_support_iff v).2 hv)) (hx i))
     rwa [star_mul, star_star, star_sub, star_one, mul_comm] at h
   let u : ι → integralAdeles (𝓞 E) E := fun i ↦ ⟨_, hx i⟩
   set z := star (projectPlaces (𝔪.support : Set (HeightOneSpectrum (𝓞 E)))
