@@ -85,8 +85,8 @@ theorem map_top (f : ρ.IntertwiningMap σ) : (⊤ : Subrepresentation ρ).map f
 /-- The image of `S` is contained in `T` exactly when `S` is contained in the inverse image of
 `T`. -/
 theorem map_le_iff_le_comap {f : ρ.IntertwiningMap σ} {S : Subrepresentation ρ}
-    {T : Subrepresentation σ} : S.map f ≤ T ↔ S ≤ T.comap f :=
-  Submodule.map_le_iff_le_comap
+    {T : Subrepresentation σ} : S.map f ≤ T ↔ S ≤ T.comap f := by
+  simp [IsMemLE.le_iff_mem_imp_mem]
 
 /-- Images and inverse images of subrepresentations form a Galois connection. -/
 theorem gc_map_comap (f : ρ.IntertwiningMap σ) : GaloisConnection (map f) (comap f) :=
@@ -108,7 +108,8 @@ Ported from PaperLib's `fdRepShortExact_latticeMaps` in
 google-deepmind/formal-papers (commit `642cfe616ff9cac7357068d0bb3f4043ef4a7be6`), Apache 2.0. -/
 def subrepresentationComap (f : ρ.IntertwiningMap σ) (S : Subrepresentation σ) :
     (S.comap f).toRepresentation.IntertwiningMap S.toRepresentation :=
-  (f.comp (S.comap f).subtype).codRestrict S fun v ↦ Subrepresentation.mem_comap.mp v.property
+  (f.comp (S.comap f).subtype).codRestrict S fun v ↦ by
+    simpa using Subrepresentation.mem_comap.mp (Subrepresentation.mem_toSubmodule.mp v.property)
 
 /-- **Restriction of an intertwining map onto an image.** The restriction of `f` to `S`,
 corestricted to `S.map f`: the counterpart of `LinearMap.submoduleMap`.
@@ -119,19 +120,19 @@ google-deepmind/formal-papers (commit `642cfe616ff9cac7357068d0bb3f4043ef4a7be6`
 def subrepresentationMap (f : ρ.IntertwiningMap σ) (S : Subrepresentation ρ) :
     S.toRepresentation.IntertwiningMap (S.map f).toRepresentation :=
   (f.comp S.subtype).codRestrict (S.map f) fun v ↦
-    Subrepresentation.mem_map.mpr ⟨v, v.property, rfl⟩
+    Subrepresentation.mem_map.mpr ⟨v, v.property, by simp⟩
 
 /-- `f.subrepresentationComap S` sends a vector of the inverse image to its image under `f`. -/
 @[simp]
 theorem subrepresentationComap_apply_coe (f : ρ.IntertwiningMap σ) (S : Subrepresentation σ)
-    (v : (S.comap f).toSubmodule) : (f.subrepresentationComap S v : W) = f v :=
-  codRestrict_apply_coe _ _ _ _
+    (v : (S.comap f).toSubmodule) : (f.subrepresentationComap S v : W) = f v := by
+  simp [subrepresentationComap]
 
 /-- `f.subrepresentationMap S` sends a vector of `S` to its image under `f`. -/
 @[simp]
 theorem subrepresentationMap_apply_coe (f : ρ.IntertwiningMap σ) (S : Subrepresentation ρ)
-    (v : S.toSubmodule) : (f.subrepresentationMap S v : W) = f v :=
-  codRestrict_apply_coe _ _ _ _
+    (v : S.toSubmodule) : (f.subrepresentationMap S v : W) = f v := by
+  simp [subrepresentationMap]
 
 /-- The restriction of an injective intertwining map to an inverse image is injective. -/
 theorem subrepresentationComap_injective {f : ρ.IntertwiningMap σ} (hf : Function.Injective f)

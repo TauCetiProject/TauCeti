@@ -779,12 +779,11 @@ theorem baseChange_bijective_of_comp_eq_smul
   LinearMap.baseChange_bijective_of_comp_eq_smul (LinearMap.ext hgf) (LinearMap.ext hfg) A hr hs
 
 /-- **Base change of a surjective intertwining map is surjective**: if `f` is
-surjective, then `A ⊗ f` is surjective. This is `LinearMap.lTensor_surjective`
+surjective, then `A ⊗ f` is surjective. This is `LinearMap.baseChange_surjective`
 read on the base-changed intertwining map itself. -/
 theorem baseChange_surjective {f : IntertwiningMap ρ σ} (hf : Function.Surjective f)
-    (A : Type*) [Semiring A] [Algebra R A] : Function.Surjective (f.baseChange A) := by
-  rw [coe_baseChange, LinearMap.baseChange_eq_lTensor]
-  exact LinearMap.lTensor_surjective A hf
+    (A : Type*) [Semiring A] [Algebra R A] : Function.Surjective (f.baseChange A) :=
+  LinearMap.baseChange_surjective A hf
 
 end Representation.IntertwiningMap
 
