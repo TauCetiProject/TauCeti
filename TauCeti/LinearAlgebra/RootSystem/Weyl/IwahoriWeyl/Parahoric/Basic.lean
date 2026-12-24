@@ -90,7 +90,7 @@ subgroup of the affine Weyl group. -/
 theorem mem_parahoricWeylGroup_iff {f : P.extendedAffineWeylGroup} :
     f ∈ b.parahoricWeylGroup J ↔ ∃ w ∈ b.componentAffineWeylCoxeterSystem.parabolic J,
       Subgroup.inclusion P.affineWeylGroup_le_extendedAffineWeylGroup w = f :=
-  Iff.rfl
+  Subgroup.mem_map
 
 /-- An element of the affine Weyl group lies in the parahoric Weyl group of `J` exactly when it
 lies in the standard parabolic subgroup of `J`. -/
@@ -114,7 +114,7 @@ theorem parahoricWeylGroup_le_iff {H : Subgroup P.extendedAffineWeylGroup} :
       ∀ s ∈ J, Subgroup.inclusion P.affineWeylGroup_le_extendedAffineWeylGroup
         (b.componentAffineWeylCoxeterSystem.simple s) ∈ H := by
   rw [parahoricWeylGroup, Subgroup.map_le_iff_le_comap, CoxeterSystem.parabolic_le_iff]
-  rfl
+  simp only [Subgroup.mem_comap]
 
 /-- A larger set of nodes has a larger parahoric Weyl group. -/
 theorem parahoricWeylGroup_mono (h : I ⊆ J) : b.parahoricWeylGroup I ≤ b.parahoricWeylGroup J :=
@@ -184,6 +184,9 @@ noncomputable def parahoricDoubleCosetMk (x : P.extendedAffineWeylGroup) :
 
 variable {b I J}
 
+-- `ParahoricDoubleCoset` and `parahoricDoubleCosetMk` are by definition `DoubleCoset.Quotient` and
+-- `DoubleCoset.mk`, so the next four results are those of Mathlib for double cosets.
+
 /-- Two elements have the same double coset exactly when they differ by multiplication on the left
 by an element of `W_I` and on the right by an element of `W_J`. -/
 theorem parahoricDoubleCosetMk_eq_iff {x y : P.extendedAffineWeylGroup} :
@@ -195,7 +198,7 @@ variable (b I J) in
 /-- Every double coset is the double coset of an element. -/
 theorem parahoricDoubleCosetMk_surjective :
     Function.Surjective (b.parahoricDoubleCosetMk I J) :=
-  Quotient.exists_rep
+  Quotient.mk''_surjective
 
 /-- Left multiplication by an element of `W_I` does not change the double coset. -/
 theorem parahoricDoubleCosetMk_mul_left {f : P.extendedAffineWeylGroup}
@@ -312,9 +315,11 @@ theorem IsSpecialParahoric.surjOn (hJ : b.IsSpecialParahoric J) :
 identity. -/
 theorem IsSpecialParahoric.eq_zero_of_cocharacterTranslation_mem (hJ : b.IsSpecialParahoric J)
     {x : N} (hx : P.cocharacterTranslation (.ofAdd x) ∈ b.parahoricWeylGroup J) : x = 0 := by
-  have h := (isSpecialParahoric_iff.mp hJ).injOn hx (one_mem _) (by
-    simpa [← LinearEquiv.one_eq_refl] using (map_one AffineEquiv.linearHom).symm)
-  exact ofAdd_eq_one.mp (P.cocharacterTranslation_injective (h.trans (map_one _).symm))
+  have h1 : P.cocharacterTranslation 1 ∈ b.parahoricWeylGroup J := by
+    rw [map_one]
+    exact one_mem _
+  exact ofAdd_eq_one.mp <| P.cocharacterTranslation_injective <|
+    (isSpecialParahoric_iff.mp hJ).injOn hx h1 (by simp only [linear_cocharacterTranslation])
 
 /-- **A set `J` of nodes is special exactly when `W_J` contains no translation except the identity
 and every element of the finite Weyl group is the linear part of an element of `W_J`.** -/
@@ -325,14 +330,7 @@ theorem isSpecialParahoric_iff_forall_eq_zero_and_surjOn : b.IsSpecialParahoric 
   refine ⟨fun hJ ↦ ⟨fun _ ↦ hJ.eq_zero_of_cocharacterTranslation_mem, hJ.surjOn⟩, fun hJ ↦
     ⟨fun f _ ↦ P.mem_extendedAffineWeylGroup_iff_linear_mem.mp f.property, fun f hf g hg hfg ↦ ?_,
       hJ.2⟩⟩
-  -- Two elements with the same linear part differ by a translation.
-  have h : P.cocharacterTranslation (.ofAdd (f.val 0 - g.val 0)) * g = f :=
-    Subtype.ext <| AffineEquiv.ext fun x ↦ by
-      have hx : f.val.linear x = g.val.linear x := congrArg (· x) hfg
-      simp only [Subgroup.coe_mul, coe_cocharacterTranslation, toAdd_ofAdd, AffineEquiv.coe_mul,
-        Function.comp_apply, AffineEquiv.constVAdd_apply, vadd_eq_add,
-        AffineEquiv.apply_eq_linear_add f.val x, AffineEquiv.apply_eq_linear_add g.val x, hx]
-      abel
+  have h := P.cocharacterTranslation_sub_mul_eq_of_linear_eq hfg
   have h0 := hJ.1 _ (eq_mul_inv_of_mul_eq h ▸ mul_mem hf (inv_mem hg))
   rw [← h, h0, ofAdd_zero, map_one, one_mul]
 
@@ -385,26 +383,33 @@ theorem mem_parahoricWeylGroup_finiteNodes_iff {f : P.extendedAffineWeylGroup} :
   refine ⟨?_, fun hf ↦ ⟨(P.cocharacterSemidirectMulEquiv.symm f).right, ?_⟩⟩
   · rintro ⟨w, rfl⟩
     simp
-  · refine Subtype.ext <| AffineEquiv.ext fun x ↦ ?_
-    simp [AffineEquiv.apply_eq_linear_add f.val x, hf]
-
-/-- Modulo the finite Weyl group on the right, every element `x` of the Iwahori–Weyl group is the
-translation by `x 0`. -/
-theorem parahoricDoubleCosetMk_finiteNodes_eq (x : P.extendedAffineWeylGroup) :
-    b.parahoricDoubleCosetMk I b.finiteNodes x =
-      b.parahoricDoubleCosetMk I b.finiteNodes (P.cocharacterTranslation (.ofAdd (x.val 0))) := by
-  have h : (P.cocharacterTranslation (.ofAdd (x.val 0)))⁻¹ * x ∈
-      b.parahoricWeylGroup b.finiteNodes :=
-    mem_parahoricWeylGroup_finiteNodes_iff.mpr (by simp [← map_inv, ← ofAdd_neg])
-  simpa using parahoricDoubleCosetMk_mul_right (I := I) h
-    (P.cocharacterTranslation (.ofAdd (x.val 0)))
+  · -- Both sides have the same linear part and fix the origin.
+    rw [← P.cocharacterTranslation_sub_mul_eq_of_linear_eq (f := f)
+      (g := P.cocharacterSemidirectMulEquiv (.inr (P.cocharacterSemidirectMulEquiv.symm f).right))
+      (by rw [← coe_cocharacterSemidirectMulEquiv_symm_apply_right,
+        ← coe_cocharacterSemidirectMulEquiv_symm_apply_right, MulEquiv.symm_apply_apply,
+        SemidirectProduct.right_inr])]
+    simp [hf]
 
 variable (b) in
 /-- **The set of the finite nodes is special.** -/
 theorem isSpecialParahoric_finiteNodes : b.IsSpecialParahoric b.finiteNodes := by
   refine isSpecialParahoric_iff_forall_eq_zero_and_surjOn.mpr ⟨fun x hx ↦ ?_, fun w hw ↦ ?_⟩
   · simpa using mem_parahoricWeylGroup_finiteNodes_iff.mp hx
-  · exact ⟨⟨w.toAffineEquiv, P.toAffineEquiv_mem_extendedAffineWeylGroup hw⟩,
+  · -- The linear part of `w.toAffineEquiv` is `w` by definition.
+    exact ⟨⟨w.toAffineEquiv, P.toAffineEquiv_mem_extendedAffineWeylGroup hw⟩,
       mem_parahoricWeylGroup_finiteNodes_iff.mpr (by simp), rfl⟩
+
+/-- Modulo the finite Weyl group on the right, every element `x` of the Iwahori–Weyl group is the
+translation by `x 0`. -/
+theorem parahoricDoubleCosetMk_finiteNodes_eq (x : P.extendedAffineWeylGroup) :
+    b.parahoricDoubleCosetMk I b.finiteNodes x =
+      b.parahoricDoubleCosetMk I b.finiteNodes (P.cocharacterTranslation (.ofAdd (x.val 0))) := by
+  -- An element of `W_J` with the same linear part as `x` fixes the origin.
+  obtain ⟨g, hg, hgx⟩ := b.isSpecialParahoric_finiteNodes.surjOn
+    (P.mem_extendedAffineWeylGroup_iff_linear_mem.mp x.property)
+  have h := P.cocharacterTranslation_sub_mul_eq_of_linear_eq hgx.symm
+  rw [mem_parahoricWeylGroup_finiteNodes_iff.mp hg, sub_zero] at h
+  exact (congrArg _ h).symm.trans (parahoricDoubleCosetMk_mul_right hg _)
 
 end RootPairing.Base

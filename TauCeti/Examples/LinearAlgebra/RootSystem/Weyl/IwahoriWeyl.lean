@@ -174,8 +174,8 @@ private theorem mem_orbit_iff {x : ULift.{0} (Fin 2) → ℤ} (hμ : μ = fun i 
       simp [hμ]
   · rintro (rfl | rfl)
     · exact MulAction.mem_orbit_self _
-    · refine ⟨⟨(diagonalRootDatum 2).coreflection ⟨(.up 0, .up 1), by simp⟩,
-        Subgroup.subset_closure (Set.mem_range_self _)⟩, ?_⟩
+    · refine MulAction.mem_orbit_iff.mpr ⟨⟨(diagonalRootDatum 2).coreflection
+        ⟨(.up 0, .up 1), by simp⟩, Subgroup.subset_closure (Set.mem_range_self _)⟩, ?_⟩
       ext ⟨i⟩
       fin_cases i <;> simp [hμ, Subgroup.smul_def]
 
@@ -194,10 +194,9 @@ example (hμ : μ = fun i ↦ ![1, 0] i.down) :
   suffices h : x.val 0 ∈
       MulAction.orbit (Subgroup.closure (Set.range (diagonalRootDatum 2).coreflection)) μ by
     -- The double coset of `x` is that of the translation by the conjugate `x 0` of `μ`.
-    obtain ⟨⟨w, hw⟩, hw'⟩ := h
-    obtain ⟨f, hf, rfl⟩ := (diagonalRootBase 1).isSpecialParahoric_finiteNodes.surjOn hw
-    rw [Set.mem_singleton_iff, Base.parahoricDoubleCosetMk_finiteNodes_eq, ← hw']
-    exact Base.parahoricDoubleCosetMk_cocharacterTranslation_linear_apply hf μ
+    rw [Set.mem_singleton_iff, Base.parahoricDoubleCosetMk_finiteNodes_eq]
+    exact Base.parahoricDoubleCosetMk_cocharacterTranslation_eq_of_mem_orbit
+      (diagonalRootBase 1).isSpecialParahoric_finiteNodes.surjOn h
   refine (mem_orbit_iff hμ).mpr <| eq_or_eq_of_natAbs_sub_le_two hμ
     ((diagonalRootBase 1).apply_zero_sub_mem_corootSpan_of_mem_admissibleSet hx) ?_
   -- By the length formula, `|x₁ - x₂|` exceeds the length of `x`, which is at most `1`, by at

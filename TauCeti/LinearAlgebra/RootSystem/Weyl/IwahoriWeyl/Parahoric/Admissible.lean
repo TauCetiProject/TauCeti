@@ -89,8 +89,9 @@ variable {b J}
 `J`. -/
 theorem parahoricDoubleCosetMk_mem_parahoricAdmissibleSet {μ : N} {x : P.extendedAffineWeylGroup}
     (hx : x ∈ b.admissibleSet μ) :
-    b.parahoricDoubleCosetMk J J x ∈ b.parahoricAdmissibleSet J μ :=
-  mem_image_of_mem _ hx
+    b.parahoricDoubleCosetMk J J x ∈ b.parahoricAdmissibleSet J μ := by
+  rw [parahoricAdmissibleSet_def]
+  exact mem_image_of_mem _ hx
 
 /-- **The admissible set at level `J` consists of the double cosets below `[t_ν]`** for some Weyl
 conjugate `ν` of `μ`. -/
@@ -98,6 +99,7 @@ theorem mem_parahoricAdmissibleSet_iff {μ : N} {D : b.ParahoricDoubleCoset J J}
     D ∈ b.parahoricAdmissibleSet J μ ↔
       ∃ ν ∈ MulAction.orbit (Subgroup.closure (range P.coreflection)) μ,
         D ≤ b.parahoricDoubleCosetMk J J (P.cocharacterTranslation (.ofAdd ν)) := by
+  rw [parahoricAdmissibleSet_def]
   constructor
   · rintro ⟨x, hx, rfl⟩
     obtain ⟨ν, hν, hx⟩ := b.mem_admissibleSet_iff.mp hx
@@ -109,7 +111,7 @@ theorem mem_parahoricAdmissibleSet_iff {μ : N} {D : b.ParahoricDoubleCoset J J}
 
 /-- The admissible set at level `J` contains the double cosets of the translations by the Weyl
 conjugates of `μ`. -/
-theorem parahoricDoubleCosetMk_cocharacterTranslation_mem {μ ν : N}
+theorem parahoricDoubleCosetMk_cocharacterTranslation_mem_parahoricAdmissibleSet {μ ν : N}
     (hν : ν ∈ MulAction.orbit (Subgroup.closure (range P.coreflection)) μ) :
     b.parahoricDoubleCosetMk J J (P.cocharacterTranslation (.ofAdd ν)) ∈
       b.parahoricAdmissibleSet J μ :=
@@ -119,10 +121,11 @@ variable (b J)
 
 /-- The admissible set at level `J` contains the double coset of the translation by `μ`. -/
 @[simp]
-theorem parahoricDoubleCosetMk_cocharacterTranslation_self_mem (μ : N) :
+theorem parahoricDoubleCosetMk_cocharacterTranslation_self_mem_parahoricAdmissibleSet (μ : N) :
     b.parahoricDoubleCosetMk J J (P.cocharacterTranslation (.ofAdd μ)) ∈
       b.parahoricAdmissibleSet J μ :=
-  parahoricDoubleCosetMk_cocharacterTranslation_mem (MulAction.mem_orbit_self μ)
+  parahoricDoubleCosetMk_cocharacterTranslation_mem_parahoricAdmissibleSet
+    (MulAction.mem_orbit_self μ)
 
 /-- The admissible set at level `J` is a lower set for the Bruhat order. -/
 theorem isLowerSet_parahoricAdmissibleSet (μ : N) : IsLowerSet (b.parahoricAdmissibleSet J μ) := by
@@ -131,14 +134,15 @@ theorem isLowerSet_parahoricAdmissibleSet (μ : N) : IsLowerSet (b.parahoricAdmi
   exact mem_parahoricAdmissibleSet_iff.mpr ⟨ν, hν, h.trans hD⟩
 
 /-- The admissible set at level `J` is finite. -/
-theorem finite_parahoricAdmissibleSet (μ : N) : (b.parahoricAdmissibleSet J μ).Finite :=
-  (b.finite_admissibleSet μ).image _
+theorem finite_parahoricAdmissibleSet (μ : N) : (b.parahoricAdmissibleSet J μ).Finite := by
+  rw [parahoricAdmissibleSet_def]
+  exact (b.finite_admissibleSet μ).image _
 
 /-- The admissible set at level `J` depends only on the Weyl orbit of the cocharacter. -/
 theorem parahoricAdmissibleSet_eq_of_mem_orbit {μ ν : N}
     (hν : ν ∈ MulAction.orbit (Subgroup.closure (range P.coreflection)) μ) :
     b.parahoricAdmissibleSet J ν = b.parahoricAdmissibleSet J μ := by
-  rw [parahoricAdmissibleSet, parahoricAdmissibleSet, b.admissibleSet_eq_of_mem_orbit hν]
+  rw [parahoricAdmissibleSet_def, parahoricAdmissibleSet_def, b.admissibleSet_eq_of_mem_orbit hν]
 
 variable {b J}
 
@@ -180,7 +184,8 @@ theorem exists_eq_of_maximal_mem_parahoricAdmissibleSet {μ : N} {D : b.Parahori
     ∃ ν ∈ MulAction.orbit (Subgroup.closure (range P.coreflection)) μ,
       D = b.parahoricDoubleCosetMk J J (P.cocharacterTranslation (.ofAdd ν)) := by
   obtain ⟨ν, hν, h⟩ := mem_parahoricAdmissibleSet_iff.mp hD.prop
-  exact ⟨ν, hν, hD.eq_of_le (parahoricDoubleCosetMk_cocharacterTranslation_mem hν) h⟩
+  exact ⟨ν, hν, hD.eq_of_le
+    (parahoricDoubleCosetMk_cocharacterTranslation_mem_parahoricAdmissibleSet hν) h⟩
 
 /-- For the empty set of nodes, the Iwahori case, the maximal elements of the admissible set are the
 double cosets of the translations by all Weyl conjugates of `μ`. -/
@@ -190,8 +195,10 @@ theorem maximal_mem_parahoricAdmissibleSet_empty_iff {μ : N} {D : b.ParahoricDo
         D = b.parahoricDoubleCosetMk ∅ ∅ (P.cocharacterTranslation (.ofAdd ν)) := by
   refine ⟨exists_eq_of_maximal_mem_parahoricAdmissibleSet, ?_⟩
   rintro ⟨ν, hν, rfl⟩
-  refine ⟨parahoricDoubleCosetMk_cocharacterTranslation_mem hν, ?_⟩
-  rintro _ ⟨x, hx, rfl⟩ h
+  refine ⟨parahoricDoubleCosetMk_cocharacterTranslation_mem_parahoricAdmissibleSet hν, ?_⟩
+  intro D hD h
+  rw [parahoricAdmissibleSet_def] at hD
+  obtain ⟨x, hx, rfl⟩ := hD
   rw [parahoricDoubleCosetMk_empty_le_iff] at h ⊢
   rw [← iwahoriWeylBruhatPartialOrder_le_iff] at h ⊢
   exact (b.maximal_mem_admissibleSet_iff.mpr ⟨ν, hν, rfl⟩).2 hx h
@@ -206,15 +213,26 @@ variable (hJ : SurjOn (fun f : P.extendedAffineWeylGroup ↦ f.val.linear) (b.pa
   (Subgroup.closure (range P.coreflection)))
 include hJ
 
+/-- At special level, the translations by the Weyl conjugates of `μ` have the same double coset as
+the translation by `μ`. -/
+theorem parahoricDoubleCosetMk_cocharacterTranslation_eq_of_mem_orbit {μ ν : N}
+    (hν : ν ∈ MulAction.orbit (Subgroup.closure (range P.coreflection)) μ) :
+    b.parahoricDoubleCosetMk J J (P.cocharacterTranslation (.ofAdd ν)) =
+      b.parahoricDoubleCosetMk J J (P.cocharacterTranslation (.ofAdd μ)) := by
+  obtain ⟨w, rfl⟩ := MulAction.mem_orbit_iff.mp hν
+  obtain ⟨f, hf, hw⟩ := hJ w.property
+  rw [Subgroup.smul_def, LinearEquiv.smul_def, ← hw]
+  exact parahoricDoubleCosetMk_cocharacterTranslation_linear_apply hf μ
+
 /-- **The greatest element of the admissible set at special level** is the double coset of the
 translation by `μ`. -/
 theorem isGreatest_parahoricAdmissibleSet (μ : N) :
     IsGreatest (b.parahoricAdmissibleSet J μ)
       (b.parahoricDoubleCosetMk J J (P.cocharacterTranslation (.ofAdd μ))) := by
-  refine ⟨b.parahoricDoubleCosetMk_cocharacterTranslation_self_mem J μ, fun D hD ↦ ?_⟩
-  obtain ⟨_, ⟨⟨w, hw⟩, rfl⟩, hD⟩ := mem_parahoricAdmissibleSet_iff.mp hD
-  obtain ⟨f, hf, rfl⟩ := hJ hw
-  exact hD.trans_eq (parahoricDoubleCosetMk_cocharacterTranslation_linear_apply hf μ)
+  refine ⟨b.parahoricDoubleCosetMk_cocharacterTranslation_self_mem_parahoricAdmissibleSet J μ,
+    fun D hD ↦ ?_⟩
+  obtain ⟨ν, hν, hD⟩ := mem_parahoricAdmissibleSet_iff.mp hD
+  exact hD.trans_eq (parahoricDoubleCosetMk_cocharacterTranslation_eq_of_mem_orbit hJ hν)
 
 /-- **The admissible set at special level has a unique maximal element**, the double coset of the
 translation by `μ`. -/
