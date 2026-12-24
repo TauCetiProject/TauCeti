@@ -498,7 +498,7 @@ section Comm
 
 /-- The parity of `dim K + dim S` for a surjective stabilization `D.coprod ι` with stabilized
 kernel `K` is that of `dim ker D + dim coker D`, since `dim K + dim coker D = dim ker D + dim S`. -/
-private theorem even_finrank_ker_coprod_add_iff {E' S' F' : Type*} [AddCommGroup E']
+theorem even_finrank_ker_coprod_add_iff {E' S' F' : Type*} [AddCommGroup E']
     [Module 𝕜 E'] [TopologicalSpace E'] [AddCommGroup S'] [Module 𝕜 S'] [TopologicalSpace S']
     [AddCommGroup F'] [Module 𝕜 F'] [TopologicalSpace F'] [ContinuousAdd F'] {T : E' →L[𝕜] F'}
     {ι : S' →L[𝕜] F'} [FiniteDimensional 𝕜 T.ker] [FiniteDimensional 𝕜 S']
