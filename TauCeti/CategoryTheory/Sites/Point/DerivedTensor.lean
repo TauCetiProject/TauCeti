@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Homology.DerivedCategory.ExactFunctor
 public import TauCeti.Algebra.Homology.ModuleCat.KFlat.DerivabilityStructure
 public import TauCeti.CategoryTheory.Sites.Monoidal.KFlat
 public import TauCeti.CategoryTheory.Sites.Point.Basic
@@ -31,6 +32,8 @@ isomorphism `M_s ⊗ᴸ N_s ≅ (M ⊗ᴸ N)_s`.
 * `CategoryTheory.GrothendieckTopology.Point.derivedSheafFiberTensorIso_left_unitality`,
   `CategoryTheory.GrothendieckTopology.Point.derivedSheafFiberTensorIso_right_unitality`: the unit
   laws.
+* `CategoryTheory.GrothendieckTopology.Point.homologyDerivedTensorSingleSheafFiberIso`: the stalk of
+  `Hⁿ(M ⊗ᴸ F)` is `Hⁿ(M_Φ ⊗ᴸ F_Φ)`, for a sheaf `F` placed in degree `0`.
 
 ## References
 
@@ -111,5 +114,39 @@ theorem derivedSheafFiberTensorIso_right_unitality
     (TauCeti.derivedTensorRightUnitor _).hom.app
       ((Φ.sheafFiber (A := ModuleCat.{w} Λ)).mapDerivedCategory.obj M) :=
   (Φ.sheafFiber (A := ModuleCat.{w} Λ)).mapDerivedTensorComparison_right_unitality M
+
+section Homology
+
+variable {Λ} (K : DerivedCategory (Sheaf J (ModuleCat.{w} Λ))) (F : Sheaf J (ModuleCat.{w} Λ))
+  (n : ℤ)
+
+/-- The stalk of `Hⁿ(K ⊗ᴸ F)` at a point `Φ`, for a sheaf `F` placed in degree `0`, is
+`Hⁿ(K_Φ ⊗ᴸ F_Φ)`. -/
+def homologyDerivedTensorSingleSheafFiberIso :
+    Φ.sheafFiber.obj ((DerivedCategory.homologyFunctor _ n).obj
+        (((TauCeti.derivedTensor _).obj K).obj ((DerivedCategory.singleFunctor _ 0).obj F))) ≅
+      (DerivedCategory.homologyFunctor _ n).obj (((TauCeti.derivedTensor (ModuleCat.{w} Λ)).obj
+        (Φ.sheafFiber.mapDerivedCategory.obj K)).obj
+          ((DerivedCategory.singleFunctor _ 0).obj (Φ.sheafFiber.obj F))) :=
+  ((Φ.sheafFiber.mapDerivedCategoryCompHomologyFunctorIso n).app _).symm ≪≫
+    (DerivedCategory.homologyFunctor _ n).mapIso
+      ((((Φ.derivedSheafFiberTensorIso Λ).app K).app
+          ((DerivedCategory.singleFunctor _ 0).obj F)).symm ≪≫
+        ((TauCeti.derivedTensor _).obj _).mapIso
+          ((Φ.sheafFiber.mapDerivedCategorySingleFunctor 0).app F))
+
+/-- The inverse of `homologyDerivedTensorSingleSheafFiberIso` is induced by the derived tensor
+comparison `K_Φ ⊗ᴸ F_Φ ≅ (K ⊗ᴸ F)_Φ`. -/
+@[simp]
+lemma homologyDerivedTensorSingleSheafFiberIso_inv :
+    (Φ.homologyDerivedTensorSingleSheafFiberIso K F n).inv =
+      (DerivedCategory.homologyFunctor _ n).map
+          (((TauCeti.derivedTensor _).obj _).map
+              ((Φ.sheafFiber.mapDerivedCategorySingleFunctor 0).inv.app F) ≫
+            ((Φ.derivedSheafFiberTensorIso Λ).hom.app K).app _) ≫
+        (Φ.sheafFiber.mapDerivedCategoryCompHomologyFunctorIso n).hom.app _ :=
+  (rfl)
+
+end Homology
 
 end CategoryTheory.GrothendieckTopology.Point

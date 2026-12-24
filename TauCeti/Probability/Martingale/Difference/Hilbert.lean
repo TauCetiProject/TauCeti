@@ -9,6 +9,8 @@ public import Mathlib.Probability.Martingale.Basic
 public import TauCeti.MeasureTheory.Function.ConditionalExpectation.CondexpL2
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.OperatorField
 import TauCeti.MeasureTheory.Function.Holder
+import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
+import TauCeti.Probability.Martingale.Difference.Series
 
 /-!
 # Orthogonality of Hilbert-valued martingale differences
@@ -25,13 +27,23 @@ For a square-integrable martingale with values in a Hilbert space over `𝕜` ea
 `ℱ j`-measurable level `f j` (`MeasureTheory.eLpNorm_add_sq_eq_of_condExp_eq_zero`). Summing the
 resulting Pythagorean identities gives the Hilbert-valued form of the orthogonality of martingale
 differences: the second moment of the terminal value is the second moment of the initial value
-plus the second moments of the differences. The real-valued finite-sum identity is
-`TauCeti.MeasureTheory.integral_sq_sum_range_of_condExp_eq_zero`.
+plus the second moments of the differences. Applied to the partial sums of a sequence of
+martingale differences, it says that the second moment of a finite sum of square-integrable
+martingale differences is the sum of their second moments; the real-valued form of this identity
+is `TauCeti.MeasureTheory.integral_sq_sum_range_of_condExp_eq_zero`. Transforming each difference
+by a deterministic continuous linear map keeps it a martingale difference, which bounds the second
+moment of the transformed sum by the operator norms of the maps.
 
 ## Main results
 
 * `MeasureTheory.Martingale.eLpNorm_sq_eq_add_sum`: orthogonality of the differences of a
   square-integrable Hilbert-valued martingale indexed by `ℕ`.
+* `TauCeti.MeasureTheory.eLpNorm_sum_range_sq_of_condExp_eq_zero`: the second moment of a finite
+  sum of square-integrable Hilbert-valued martingale differences is the sum of their second
+  moments.
+* `TauCeti.MeasureTheory.eLpNorm_sum_range_apply_sq_le`: the second moment of
+  `∑_{s < t} L s (Y s)`, for martingale differences `Y s` and continuous linear maps `L s`, is at
+  most `∑_{s < t} ‖L s‖² ‖Y s‖₂²`.
 
 ## References
 
@@ -93,3 +105,52 @@ theorem Martingale.eLpNorm_sq_eq_add_sum {ℱ : Filtration ℕ m₀} [SigmaFinit
     rw [h, ih fun k hk ↦ hf₂ k (hk.trans n.le_succ), sum_range_succ, add_assoc]
 
 end MeasureTheory
+
+namespace TauCeti.MeasureTheory
+
+open _root_.MeasureTheory
+
+variable {Ω H : Type*} {m₀ : MeasurableSpace Ω} {μ : Measure Ω} {ℱ : Filtration ℕ m₀}
+  (𝕜 : Type*) [RCLike 𝕜] [NormedAddCommGroup H] [InnerProductSpace 𝕜 H] [NormedSpace ℝ H]
+  [CompleteSpace H]
+
+include 𝕜 in
+/-- **Orthogonality of martingale differences.** If each `Y s` is `ℱ (s + 1)`-measurable,
+integrable and square-integrable, with values in a Hilbert space over `𝕜`, and
+`μ[Y s | ℱ s] = 0`, then the second moment of `∑_{s < t} Y s` is the sum of the second moments of
+the `Y s`. The filtration only needs to be σ-finite. -/
+theorem eLpNorm_sum_range_sq_of_condExp_eq_zero [SigmaFiniteFiltration μ ℱ] {Y : ℕ → Ω → H}
+    (hY : ∀ s, StronglyMeasurable[ℱ (s + 1)] (Y s)) (hint : ∀ s, Integrable (Y s) μ)
+    (hY₂ : ∀ s, MemLp (Y s) 2 μ) (hc : ∀ s, μ[Y s | ℱ s] =ᵐ[μ] 0) (t : ℕ) :
+    eLpNorm (fun ω ↦ ∑ s ∈ range t, Y s ω) 2 μ ^ 2 = ∑ s ∈ range t, eLpNorm (Y s) 2 μ ^ 2 := by
+  have h := (martingale_sum_range hY hint hc).eLpNorm_sq_eq_add_sum 𝕜 (n := t)
+    fun k _ ↦ memLp_finsetSum _ fun s _ ↦ hY₂ s
+  have hdiff (j : ℕ) : ((fun ω ↦ ∑ s ∈ range (j + 1), Y s ω) - fun ω ↦ ∑ s ∈ range j, Y s ω) =
+      Y j := by
+    ext ω
+    simp [sum_range_succ]
+  simpa [hdiff] using h
+
+include 𝕜 in
+/-- The second moment of `∑_{s < t} L s (Y s)`, for martingale differences `Y s` with values in a
+Banach space and continuous linear maps `L s` into a Hilbert space over `𝕜`, is at most
+`∑_{s < t} ‖L s‖² ‖Y s‖₂²`. The filtration only needs to be σ-finite. -/
+theorem eLpNorm_sum_range_apply_sq_le [SigmaFiniteFiltration μ ℱ] {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] {Y : ℕ → Ω → E}
+    (hY : ∀ s, StronglyMeasurable[ℱ (s + 1)] (Y s)) (hint : ∀ s, Integrable (Y s) μ)
+    (hY₂ : ∀ s, MemLp (Y s) 2 μ) (hc : ∀ s, μ[Y s | ℱ s] =ᵐ[μ] 0) (L : ℕ → E →L[ℝ] H)
+    (t : ℕ) :
+    eLpNorm (fun ω ↦ ∑ s ∈ range t, L s (Y s ω)) 2 μ ^ 2 ≤
+      ∑ s ∈ range t, ‖L s‖ₑ ^ 2 * eLpNorm (Y s) 2 μ ^ 2 := by
+  have hcL (s : ℕ) : μ[L s ∘ Y s | ℱ s] =ᵐ[μ] 0 := by
+    filter_upwards [((L s).comp_condExp_comm (m := ℱ s) (hint s)).symm, hc s] with ω h₁ h₂
+    simp [h₁, h₂]
+  rw [eLpNorm_sum_range_sq_of_condExp_eq_zero 𝕜
+    (fun s ↦ (L s).continuous.comp_stronglyMeasurable (hY s))
+    (fun s ↦ (L s).integrable_comp (hint s)) (fun s ↦ (L s).comp_memLp' (hY₂ s)) hcL t]
+  gcongr with s
+  rw [← mul_pow]
+  gcongr
+  exact (L s).eLpNorm_comp_le
+
+end TauCeti.MeasureTheory
