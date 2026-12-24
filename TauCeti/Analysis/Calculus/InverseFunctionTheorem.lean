@@ -415,8 +415,8 @@ theorem _root_.ContDiffOn.exists_openPartialHomeomorph_comp_fderiv_eq {G : Type*
 with derivative `A` at `a` having a continuous left inverse. Then `f = Θ ∘ A` for a local
 homeomorphism `Θ` of `E` around `A a`, which is `C^n` at `A a` with derivative the identity there
 and whose inverse is `C^n` at `f a`. Unlike
-`ContDiffOn.exists_openPartialHomeomorph_comp_fderiv_eq`, only regularity at the point is
-assumed, so this also covers `n = ∞`. -/
+`ContDiffOn.exists_openPartialHomeomorph_comp_fderiv_eq`, only `C^n` regularity at `a` is
+assumed, and `Θ` and `Θ⁻¹` are `C^n` at the base points rather than on its source and target. -/
 theorem _root_.ContDiffAt.exists_openPartialHomeomorph_comp_eq {G : Type*}
     [NormedAddCommGroup G] [NormedSpace 𝕂 G] {f : G → E} {a : G} {A : G →L[𝕂] E}
     (hf : ContDiffAt 𝕂 n f a) (hfA : HasFDerivAt f A a) (hA : A.HasLeftInverse) (hn : n ≠ 0) :

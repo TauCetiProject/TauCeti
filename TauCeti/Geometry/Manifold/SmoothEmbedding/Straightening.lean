@@ -16,11 +16,12 @@ import TauCeti.Geometry.Manifold.MFDeriv.Chart.Preferred
 # Straightening an embedded submanifold of a vector space onto its tangent space
 
 Let `ι : N → E` be a topological embedding of a manifold in a finite-dimensional real normed
-space, of class `C^k` near `x₀` with injective differential `D` at `x₀`. This file constructs a
-local `C^k` diffeomorphism `Φ` of `E`, with `Φ 0 = ι x₀` and derivative the identity at `0`, which
-carries the tangent space `D(T N)`, a linear subspace of `E`, onto `ι(N)` near `ι x₀`
-(`TauCeti.exists_openPartialHomeomorph_mem_range_iff`). The tangent space thereby becomes a chart
-of `N`: near `x₀` one has `ι = Φ ∘ a` for a `C^k` map `a` from `N` to the subspace.
+space, of class `C^k` at `x₀` with injective differential `D` at `x₀`. This file constructs a
+local homeomorphism `Φ` of `E`, `C^k` at `0` with inverse `C^k` at `ι x₀`, with `Φ 0 = ι x₀` and
+derivative the identity at `0`, which carries the tangent space `D(T N)`, a linear subspace of `E`,
+onto `ι(N)` near `ι x₀` (`TauCeti.exists_openPartialHomeomorph_mem_range_iff`). The tangent space
+thereby becomes a chart of `N`: near `x₀` one has `ι = Φ ∘ a` for a map `a` from `N` to the
+subspace which is `C^k` at `x₀`.
 
 Since the derivative of `Φ` at `0` is the identity, it commutes with every linear structure on `E`,
 for instance multiplication by `i`. A nonlinear boundary condition `u(∂D) ⊆ ι(N)` for a differential
