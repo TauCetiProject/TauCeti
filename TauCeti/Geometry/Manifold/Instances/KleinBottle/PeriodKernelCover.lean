@@ -57,7 +57,8 @@ deck group `ℤ × ℤ/2` of `C` has torsion while that of the period-kernel cov
 * `TauCeti.KleinBottle.AbelianCover.projLoop`: the loop of `K` traced by a path of `C` from `x` to
   `g +ᵥ x`.
 * `TauCeti.KleinBottle.AbelianCover.sectionLoop`, `TauCeti.KleinBottle.AbelianCover.fiberLoop`:
-  the loops `a` and `b`.
+  the loops `a` and `b`, the projections of the paths
+  `TauCeti.KleinBottle.AbelianCover.sectionPath` and `TauCeti.KleinBottle.AbelianCover.fiberPath`.
 * `TauCeti.KleinBottle.AbelianCover.toPrimitiveSpace`: the map from `C` to the space of local
   primitives of the time form.
 
@@ -69,6 +70,9 @@ deck group `ℤ × ℤ/2` of `C` has torsion while that of the period-kernel cov
 * `TauCeti.KleinBottle.AbelianCover.periodHom_timeForm_sectionLoop`,
   `TauCeti.KleinBottle.AbelianCover.periodHom_timeForm_fiberLoop`: `a` has period `1` and `b`
   period `0`.
+* `TauCeti.KleinBottle.AbelianCover.monodromy_sectionLoop`,
+  `TauCeti.KleinBottle.AbelianCover.monodromy_fiberLoop`: on the fibre of `C`, `a` acts by `A`
+  and `b` by `B`.
 * `TauCeti.KleinBottle.AbelianCover.fiberLoop_mem_range_mapOfEq_proj`: the period-kernel cover
   kills `b`.
 * `TauCeti.KleinBottle.AbelianCover.fiberLoop_notMem_range_mapOfEq`,
@@ -106,14 +110,6 @@ namespace AbelianCover
 -- The unit circle of `ℂ` is a manifold modelled on `EuclideanSpace ℝ (Fin 1)` once `ℂ` is known to
 -- have real dimension `1 + 1`.
 attribute [local instance] finrank_real_complex_fact'
-
-private theorem isSmoothForm_timeForm :
-    IsSmoothForm (𝓘(ℝ).prod (𝓡 1)) 1 (SmoothMappingTorus.timeForm conjCircleDiffeomorph).val :=
-  (SmoothMappingTorus.timeForm conjCircleDiffeomorph).isSmoothForm.of_le (by simp)
-
-private theorem mextDeriv_timeForm :
-    mextDeriv (SmoothMappingTorus.timeForm conjCircleDiffeomorph).val = 0 :=
-  (SmoothForm.isClosed_def _).1 (SmoothMappingTorus.isClosed_timeForm conjCircleDiffeomorph)
 
 /-! ### Loops of the Klein bottle traced by paths of the cover -/
 
@@ -155,24 +151,26 @@ theorem periodHom_timeForm_projLoop {x : AbelianCover} {g : ℤ × ZMod 2} (Γ :
     isLocalDiffeomorph_toKleinBottle.contMDiff.of_le (by simp)
   rw [periodHom_apply, toMul_ofMul, projLoop_toPath, Path.Homotopic.Quotient.mk_cast,
     pathClassIntegral_cast, Path.Homotopic.Quotient.mk_map Γ ⟨toKleinBottle, hp.continuous⟩,
-    ← pathClassIntegral_mpullback hp isSmoothForm_timeForm
-      mextDeriv_timeForm,
-    pathClassIntegral_mk_eq_sub_of_isPrimitiveOn (isSmoothForm_timeForm.mpullback hp)
-      (isSmoothForm_timeForm.mextDeriv_mpullback_eq_zero mextDeriv_timeForm hp)
+    ← pathClassIntegral_mpullback hp (SmoothMappingTorus.isSmoothForm_timeForm _)
+      (SmoothMappingTorus.mextDeriv_timeForm _),
+    pathClassIntegral_mk_eq_sub_of_isPrimitiveOn
+      ((SmoothMappingTorus.isSmoothForm_timeForm _).mpullback hp)
+      ((SmoothMappingTorus.isSmoothForm_timeForm _).mextDeriv_mpullback_eq_zero
+        (SmoothMappingTorus.mextDeriv_timeForm _) hp)
       isPrimitiveOn_height Γ fun _ ↦ mem_univ _, height_vadd]
   ring
 
 /-! ### The section loop and the fibre loop -/
 
 /-- The path `s ↦ (s, 0)` of the cover, from `(0, 0)` to `A (0, 0) = (1, 0)`. -/
-private def sectionPath : Path (ofProd (0, 0)) (((1, 0) : ℤ × ZMod 2) +ᵥ ofProd (0, 0)) where
+def sectionPath : Path (ofProd (0, 0)) (((1, 0) : ℤ × ZMod 2) +ᵥ ofProd (0, 0)) where
   toFun t := ofProd ((t : ℝ), 0)
   continuous_toFun := continuous_ofProd.comp (continuous_subtypeVal.prodMk continuous_const)
   source' := by simp
   target' := by simp
 
 /-- The path `y ↦ (0, y)` of the cover, from `(0, 0)` to `B (0, 0) = (0, 1)`. -/
-private def fiberPath : Path (ofProd (0, 0)) (((0, 1) : ℤ × ZMod 2) +ᵥ ofProd (0, 0)) where
+def fiberPath : Path (ofProd (0, 0)) (((0, 1) : ℤ × ZMod 2) +ᵥ ofProd (0, 0)) where
   toFun t := ofProd (0, ((t : ℝ) : AddCircle (2 : ℝ)))
   continuous_toFun := continuous_ofProd.comp (continuous_const.prodMk
     ((AddCircle.continuous_mk' 2).comp continuous_subtypeVal))
@@ -203,9 +201,16 @@ theorem periodHom_timeForm_fiberLoop :
   rw [fiberLoop, periodHom_timeForm_projLoop]
   simp
 
+/-- The monodromy of the section loop on the fibre of the abelian cover is the deck transformation
+`A`. -/
+theorem monodromy_sectionLoop (y : toKleinBottle ⁻¹' {toKleinBottle (ofProd (0, 0))}) :
+    (isCoveringMap_toKleinBottle.monodromy sectionLoop.toPath y : AbelianCover) =
+      ((1, 0) : ℤ × ZMod 2) +ᵥ (y : AbelianCover) :=
+  monodromy_projLoop sectionPath y
+
 /-- The monodromy of the fibre loop on the fibre of the abelian cover is the deck transformation
 `B`. -/
-private theorem monodromy_fiberLoop (y : toKleinBottle ⁻¹' {toKleinBottle (ofProd (0, 0))}) :
+theorem monodromy_fiberLoop (y : toKleinBottle ⁻¹' {toKleinBottle (ofProd (0, 0))}) :
     (isCoveringMap_toKleinBottle.monodromy fiberLoop.toPath y : AbelianCover) =
       ((0, 1) : ℤ × ZMod 2) +ᵥ (y : AbelianCover) :=
   monodromy_projLoop fiberPath y
@@ -246,12 +251,11 @@ theorem fiberLoop_mem_range_mapOfEq_proj
     (e : PrimitiveSpace.proj (SmoothMappingTorus.timeForm conjCircleDiffeomorph).val ⁻¹'
       {toKleinBottle (ofProd (0, 0))}) :
     fiberLoop ∈ (FundamentalGroup.mapOfEq ⟨PrimitiveSpace.proj _,
-      (PrimitiveSpace.isCoveringMap_proj le_rfl
-        ((SmoothMappingTorus.timeForm conjCircleDiffeomorph).isSmoothForm.of_le (by simp))
-        ((SmoothForm.isClosed_def _).1
-          (SmoothMappingTorus.isClosed_timeForm conjCircleDiffeomorph))).continuous⟩
+      (PrimitiveSpace.isCoveringMap_proj le_rfl (SmoothMappingTorus.isSmoothForm_timeForm _)
+        (SmoothMappingTorus.mextDeriv_timeForm _)).continuous⟩
       e.property).range := by
-  rw [PrimitiveSpace.range_mapOfEq_proj isSmoothForm_timeForm mextDeriv_timeForm,
+  rw [PrimitiveSpace.range_mapOfEq_proj (SmoothMappingTorus.isSmoothForm_timeForm _)
+      (SmoothMappingTorus.mextDeriv_timeForm _),
     MonoidHom.mem_ker, AddMonoidHom.toMultiplicativeRight_apply_apply,
     periodHom_timeForm_fiberLoop, ofAdd_zero]
 
@@ -306,10 +310,6 @@ theorem toPrimitiveSpace_eq_toPrimitiveSpace_iff {x x' : AbelianCover} :
     rw [toPrimitiveSpace_vadd]
     exact PrimitiveSpace.ext (by simp) (by simp)
 
-private theorem pathConnectedSpace_sphere : PathConnectedSpace (Metric.sphere (0 : ℂ) 1) :=
-  isPathConnected_iff_pathConnectedSpace.1
-    (isPathConnected_sphere (by rw [Complex.rank_real_complex]; norm_num) 0 zero_le_one)
-
 /-- **The image of the abelian cover is a component** of the space of local primitives of the time
 form: a copy of the period-kernel cover. -/
 theorem range_toPrimitiveSpace (x : AbelianCover) :
@@ -321,12 +321,11 @@ theorem range_toPrimitiveSpace (x : AbelianCover) :
   obtain ⟨y, hy⟩ := toKleinBottle_surjective (PrimitiveSpace.proj _ e)
   have hye := connectedComponent_eq (hsub (mem_range_self y))
   rw [hye] at he
-  have := pathConnectedSpace_sphere
   obtain ⟨n, hn⟩ : PrimitiveSpace.value _ e - height y ∈ AddSubgroup.zmultiples (1 : ℝ) := by
     rw [← SmoothMappingTorus.range_periodHom_timeForm conjCircleDiffeomorph
       (PrimitiveSpace.proj _ e)]
     simpa using (PrimitiveSpace.mem_connectedComponent_iff_sub_mem_range_periodHom
-      isSmoothForm_timeForm mextDeriv_timeForm
+      (SmoothMappingTorus.isSmoothForm_timeForm _) (SmoothMappingTorus.mextDeriv_timeForm _)
       (⟨toPrimitiveSpace y, by simpa using hy⟩ :
         PrimitiveSpace.proj _ ⁻¹' {PrimitiveSpace.proj _ e})
       ⟨e, mem_preimage.2 (mem_singleton _)⟩).1 he
@@ -339,9 +338,11 @@ theorem range_toPrimitiveSpace (x : AbelianCover) :
 of the time form is a covering map, whose fibres are the orbits of `0 × ℤ/2`
 (`TauCeti.KleinBottle.AbelianCover.toPrimitiveSpace_eq_toPrimitiveSpace_iff`). -/
 theorem isCoveringMap_toPrimitiveSpace : IsCoveringMap toPrimitiveSpace := by
-  have := PrimitiveSpace.locallyPathConnectedSpace isSmoothForm_timeForm mextDeriv_timeForm
+  have := PrimitiveSpace.locallyPathConnectedSpace (SmoothMappingTorus.isSmoothForm_timeForm _)
+    (SmoothMappingTorus.mextDeriv_timeForm conjCircleDiffeomorph)
   exact isCoveringMap_toKleinBottle.of_comp_eq
-    (PrimitiveSpace.isCoveringMap_proj le_rfl isSmoothForm_timeForm mextDeriv_timeForm)
+    (PrimitiveSpace.isCoveringMap_proj le_rfl (SmoothMappingTorus.isSmoothForm_timeForm _)
+      (SmoothMappingTorus.mextDeriv_timeForm _))
     continuous_toPrimitiveSpace (funext proj_toPrimitiveSpace)
 
 end AbelianCover

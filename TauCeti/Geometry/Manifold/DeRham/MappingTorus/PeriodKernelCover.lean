@@ -63,14 +63,6 @@ variable {E H M : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimens
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
   [IsManifold I ∞ M] [T2Space M] [LocallyCompactSpace M] (φ : M ≃ₘ⟮I, I⟯ M)
 
-omit [FiniteDimensional ℝ E] in
-private theorem isSmoothForm_timeForm : IsSmoothForm (𝓘(ℝ).prod I) 1 (timeForm φ).val :=
-  (timeForm φ).isSmoothForm.of_le (by simp)
-
-omit [FiniteDimensional ℝ E] in
-private theorem mextDeriv_timeForm : mextDeriv (timeForm φ).val = 0 :=
-  (SmoothForm.isClosed_def _).1 (isClosed_timeForm φ)
-
 /-- **The periods of the time form are integers.** The period of the time form `dt` along a loop
 of the mapping torus is the time period of its Hurewicz class, an integer. -/
 theorem range_periodHom_timeForm_le (z : SmoothMappingTorus φ) :
@@ -108,6 +100,19 @@ def timeFormComponentDeckEquiv [PathConnectedSpace M] (e : PrimitiveSpace (timeF
     ((AddEquiv.addSubgroupCongr (range_periodHom_timeForm φ _)).trans
       (AddSubgroup.zmultiplesEquivInt one_ne_zero)).toMultiplicative
 
+/-- The integer labelling a deck transformation of the period-kernel cover of the time form is
+the period of the time form that the deck transformation corresponds to. -/
+theorem coe_toAdd_timeFormComponentDeckEquiv_apply [PathConnectedSpace M]
+    (e : PrimitiveSpace (timeForm φ).val)
+    (d : deck (fun y : connectedComponent e ↦ PrimitiveSpace.proj (timeForm φ).val y)) :
+    ((timeFormComponentDeckEquiv φ e d).toAdd : ℝ) =
+      ((PrimitiveSpace.componentDeckEquiv (isSmoothForm_timeForm φ) (mextDeriv_timeForm φ)
+        e).symm d).toAdd := by
+  rw [← zsmul_one, ← AddSubgroup.coe_zmultiplesEquivInt_symm_apply (one_ne_zero (α := ℝ)),
+    timeFormComponentDeckEquiv, MulEquiv.trans_apply, AddEquiv.toMultiplicative_apply_apply,
+    toAdd_ofAdd, AddEquiv.trans_apply, AddEquiv.symm_apply_apply,
+    AddEquiv.addSubgroupCongr_apply]
+
 /-- The deck transformation of the period-kernel cover of the time form labelled by an integer `n`
 adds `n` to the value of the local primitive at every point. -/
 theorem value_deck_apply_eq_add_timeFormComponentDeckEquiv [PathConnectedSpace M]
@@ -117,15 +122,6 @@ theorem value_deck_apply_eq_add_timeFormComponentDeckEquiv [PathConnectedSpace M
     PrimitiveSpace.value (timeForm φ).val (d.val y) =
       PrimitiveSpace.value (timeForm φ).val y + (timeFormComponentDeckEquiv φ e d).toAdd := by
   rw [PrimitiveSpace.value_deck_apply_eq_add_componentDeckEquiv_symm (isSmoothForm_timeForm φ)
-    (mextDeriv_timeForm φ) e d y]
-  congr 1
-  set c := ((PrimitiveSpace.componentDeckEquiv (isSmoothForm_timeForm φ) (mextDeriv_timeForm φ)
-    e).symm d).toAdd with hcd
-  -- `c` is an integer `n`, the image of `n` under the inverse of `zmultiplesEquivInt`.
-  set c' := AddEquiv.addSubgroupCongr (range_periodHom_timeForm φ _) c
-  have hc : (c : ℝ) = c' := (rfl)
-  rw [hc, ← (AddSubgroup.zmultiplesEquivInt (one_ne_zero (α := ℝ))).symm_apply_apply c',
-    AddSubgroup.coe_zmultiplesEquivInt_symm_apply, zsmul_one]
-  simp [timeFormComponentDeckEquiv, c', hcd]
+    (mextDeriv_timeForm φ) e d y, coe_toAdd_timeFormComponentDeckEquiv_apply]
 
 end TauCeti.SmoothMappingTorus
