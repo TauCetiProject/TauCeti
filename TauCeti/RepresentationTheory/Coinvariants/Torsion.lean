@@ -101,6 +101,7 @@ theorem coe_kerNormQuotientEquivTorsionBy_mk (hρ : IsSMulRegular V (Nat.card G 
     (kerNormQuotientEquivTorsionBy ρ hρ (Submodule.Quotient.mk x) : ρ.Coinvariants) =
       mk ρ x := by
   simp only [kerNormQuotientEquivTorsionBy]
+  -- `Coinvariants ρ` is by definition `V ⧸ ker ρ`, and `mk ρ` is `(ker ρ).mkQ`.
   exact Submodule.coe_quotientComapSubtypeEquivMapMkQ_mk _ (ker ρ) x
 
 omit [Fintype G] in
