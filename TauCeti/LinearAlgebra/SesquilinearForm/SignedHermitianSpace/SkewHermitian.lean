@@ -200,13 +200,20 @@ theorem unitsSMul_prod (H₁ : SignedHermitianSpace K V₁ σ ε) (H₂ : Signed
     (H₁.prod H₂).unitsSMul c hc = (H₁.unitsSMul c hc).prod (H₂.unitsSMul c hc) :=
   SignedHermitianSpace.ext <| LinearMap.ext fun x ↦ LinearMap.ext fun y ↦ by simp [mul_add]
 
+/-- Two forms differing pointwise by a unit have the same group of isometries. -/
+theorem isometryGroup_eq_of_form_eq_mul {H : SignedHermitianSpace K V σ ε}
+    {H' : SignedHermitianSpace K V σ ε'} (c : Kˣ)
+    (h : ∀ v w, H'.form v w = c * H.form v w) :
+    H.form.isometryGroup = H'.form.isometryGroup := by
+  have heq : H'.form = (c : K) • H.form := LinearMap.ext fun v ↦ LinearMap.ext (h v)
+  rw [heq, LinearMap.isometryGroup_smul _ c.isUnit]
+
 /-- Rescaling by a unit does not change the unitary group. -/
 @[simp]
 theorem isometryGroup_unitsSMul (H : SignedHermitianSpace K V σ ε) (c : Kˣ)
     (hc : σ c = (ε' * ε) • (c : K)) :
-    (H.unitsSMul c hc).form.isometryGroup = H.form.isometryGroup := by
-  ext e
-  simp
+    (H.unitsSMul c hc).form.isometryGroup = H.form.isometryGroup :=
+  (isometryGroup_eq_of_form_eq_mul c (H.unitsSMul_form_apply c hc)).symm
 
 /-- Rescaling by a unit does not change orthogonal complements. -/
 @[simp]
