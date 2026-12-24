@@ -12,6 +12,7 @@ public import TauCeti.QuantumGroups.QuantumInteger.Basic
 public import TauCeti.QuantumGroups.QuantumInteger.Chebyshev
 
 import Mathlib.Tactic
+import TauCeti.Algebra.Polynomial.Laurent.AlgebraMap
 import TauCeti.RingTheory.Polynomial.Chebyshev.Divisibility
 
 /-!
@@ -210,23 +211,6 @@ theorem _root_.Units.laurentEval_laurentQuantumInteger_mul {A : Type*} [Ring A] 
   · exact RingHom.ext_int _ _
   · simp
 
-/-! ### The image of `v` in a ring -/
-
-section Ring
-
-variable {R : Type*} [Ring R] [Algebra ℤ[T;T⁻¹] R]
-
-/-- Evaluation at `T^d` in `ℤ[v, v⁻¹]`, followed by `ℤ[v, v⁻¹] → R`, is evaluation at the `d`-th
-power of the unit given by the image of `v`. -/
-theorem algebraMap_laurentEval_genericUnit_pow_eq (d : ℕ) (p : ℤ[T;T⁻¹]) :
-    algebraMap ℤ[T;T⁻¹] R (laurentEval (R := ℤ) (genericUnit ℤ ^ d) p) = laurentEval (R := ℤ)
-      (laurentEvalEquiv.symm (algebraMap ℤ[T;T⁻¹] R).toIntAlgHom ^ d) p := by
-  refine (DFunLike.congr_fun (comp_laurentEval (R := ℤ) (algebraMap ℤ[T;T⁻¹] R).toIntAlgHom
-    (genericUnit ℤ ^ d)) p).trans (congrArg (fun u => laurentEval (R := ℤ) u p) ?_)
-  exact (map_pow _ _ _).trans (congrArg (· ^ d) (LaurentPolynomial.map_genericUnit ℤ _))
-
-end Ring
-
 /-! ### The image of `v` in a field -/
 
 section Parameter
@@ -285,8 +269,9 @@ theorem algebraMap_eq_laurentEval_laurentParameter (p : ℤ[T;T⁻¹]) :
 /-- Evaluation at `T^d` in `ℤ[v, v⁻¹]`, followed by `ℤ[v, v⁻¹] → K`, is evaluation at `v^d`. -/
 theorem algebraMap_laurentEval_genericUnit_pow (d : ℕ) (p : ℤ[T;T⁻¹]) :
     algebraMap ℤ[T;T⁻¹] K (laurentEval (R := ℤ) (genericUnit ℤ ^ d) p) =
-      laurentEval (R := ℤ) (laurentParameterUnit K ^ d) p := by
-  rw [algebraMap_laurentEval_genericUnit_pow_eq, laurentEvalEquiv_symm_algebraMap]
+      laurentEval (R := ℤ) (laurentParameterUnit K ^ d) p :=
+  algebraMap_laurentEval_genericUnit_pow_eq _
+    (by rw [val_laurentParameterUnit, laurentParameter_def]) d p
 
 /-- Every `ℤ[v, v⁻¹]`-subalgebra of a `K`-algebra is stable under multiplication by `v^n`. -/
 theorem laurentParameter_zpow_smul_mem {B : Type*} [Semiring B] [Algebra K B]

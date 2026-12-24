@@ -306,12 +306,11 @@ theorem specializedToralValue_eq_laurentEval (μ : X) {q : Rˣ}
           (signedLaurentQuantumBinomial (D.pairing μ (D.coroot p.1)) p.2)) := by
   subst hq
   funext a
-  have h := algebraMap_eq_laurentEval _
-    (laurentEvalEquiv_symm_apply (algebraMap ℤ[T;T⁻¹] R).toIntAlgHom).symm
+  have hT := (laurentEvalEquiv_symm_apply (algebraMap ℤ[T;T⁻¹] R).toIntAlgHom).symm
   rcases a with y | ⟨y, c, n⟩ | ⟨i, n⟩
-  · exact (h _).trans (laurentEval_T _ _)
-  · exact h _
-  · exact algebraMap_laurentEval_genericUnit_pow_eq _ _
+  · exact (algebraMap_eq_laurentEval _ hT _).trans (laurentEval_T _ _)
+  · exact algebraMap_eq_laurentEval _ hT _
+  · exact algebraMap_laurentEval_genericUnit_pow_eq _ hT _ _
 
 /-- The values at the toral generators attached to the weight `μ` over a field, in terms of the
 image `laurentParameter K` of `v`. -/
