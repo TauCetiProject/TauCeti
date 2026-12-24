@@ -211,7 +211,7 @@ noncomputable def diagonalTorusCoordinateMap :
     (GeneralLinear.weightTorusCoordinateMap (diagonalTorusWeight l))
     ((definingHopfIdeal_toIdeal_le_ker_iff R l _).2
       ⟨map_genericMatrix_weightTorusCoordinateMap_preserves R l,
-        GeneralLinear.weightTorusCoordinateMap_determinantGroupLike_eq_one _
+        GeneralLinear.weightTorusCoordinateMap_determinantGroupLike _
           sum_diagonalTorusWeight_eq_zero⟩)
 
 /-- Restricting from `GL_l` to `SO_l^J` and then to the diagonal torus is the general-linear

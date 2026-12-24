@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Centralizer.AdjointWeight
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Adjoint.Classification
-public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.DiagonalTorus.Determinant
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Root.Adjoint
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.SmoothConnected
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Connected
@@ -26,7 +25,8 @@ subgroup of `G`. An `A`-valued point of `T` is a homomorphism `f : X →* Aˣ`, 
   `G`.
 * For `G = GL₂` with the diagonal torus, `Q` consists of the characters with coordinate sum zero and
   `Z` is the group of the scalar matrices. The square of the first coordinate character agrees
-  modulo `Q` with the determinant.
+  modulo `Q` with the product of the two coordinate characters, the character
+  `diag (t₀, t₁) ↦ t₀ t₁`.
 * For `G = SL₂` with the diagonal torus, `Q` consists of the even characters and `Z = μ₂`, which is
   not reduced in characteristic `2`.
 -/
@@ -117,15 +117,8 @@ example {A : Type*} [CommRing A] (f : GLChar.{u} →* Aˣ) :
       · simp [glCoord]; omega
     rw [MonoidHom.mem_ker, hx', map_zpow, map_div, h, div_self', one_zpow]
 
-/-- The determinant of `GL₂` restricts to the product of the two coordinate characters. -/
-example :
-    (GeneralLinear.diagonalTorusCoordinateMap (R := k) (N := 2)).hom
-        (GeneralLinear.determinantGroupLike k 2 : GeneralLinear.coordinateHopfAlgebra k 2) =
-      MonoidAlgebra.single (glCoord 0 * glCoord 1) 1 := by
-  rw [GeneralLinear.diagonalTorusCoordinateMap_determinantGroupLike, Fin.prod_univ_two]
-
-/-- The square of the first coordinate character of `GL₂` agrees with the determinant modulo `Q`:
-the exponent is `2` and the character of `GL₂` is the determinant. -/
+/-- The square of the first coordinate character of `GL₂` agrees modulo `Q` with the product of the
+two coordinate characters, the character `diag (t₀, t₁) ↦ t₀ t₁`. -/
 example : (glCoord 0 ^ 2)⁻¹ * (glCoord 0 * glCoord 1) ∈
     Subgroup.closure (Derivation.nontrivialAdjointWeights
       (GeneralLinear.diagonalTorusCoordinateMap (R := k) (N := 2)).hom) :=

@@ -17,7 +17,6 @@ public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Weight
 public import TauCeti.Algebra.Coalgebra.Comodule.GroupLike
 public import TauCeti.AlgebraicGeometry.GroupScheme.ClosedSubgroup.Basic
 public import TauCeti.LinearAlgebra.Basis.DiagonalTorus.Basic
-import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.DiagonalTorus.Determinant
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RankOne
 
 /-!
@@ -52,8 +51,6 @@ No faithfulness is asserted: an arbitrary weight family may have a common kernel
   coordinate morphism surjective.
 * `TauCeti.GeneralLinear.map_genericMatrix_weightTorusCoordinateMap`: the generic matrix
   restricts along the weight torus to the diagonal matrix of the prescribed weight characters.
-* `TauCeti.GeneralLinear.weightTorusCoordinateMap_determinantGroupLike`: the determinant
-  restricts along the weight torus to the character that is the sum of the weights.
 * `TauCeti.GeneralLinear.weightTorusCoordinateBialgHom`: its direct diagonal-representation form,
   allowing the base ring and torus index to live in different universes.
 * `TauCeti.GeneralLinear.corestrict_standardComodule_weightTorusCoordinateBialgHom_eq_ofWeights`:
@@ -356,36 +353,6 @@ theorem map_genericMatrix_weightTorusCoordinateMap [Fintype κ] (wt : Fin N → 
   simp only [BialgHom.coe_toAlgHom]
   rw [weightTorusCoordinateMap_X, Matrix.diagonal_apply, SplitTorus.weightCharacter_def]
 
-/-- **The determinant of `GL_N` restricts along a weight torus to the character that is the sum of
-the weights.** -/
--- Not `@[simp]`: `determinantGroupLike_val` already simplifies the left-hand side.
-theorem weightTorusCoordinateMap_determinantGroupLike [Finite κ] (wt : Fin N → κ → ℤ) :
-    (weightTorusCoordinateMap (R := R) wt).hom
-        (determinantGroupLike R N : coordinateHopfAlgebra R N) =
-      MonoidAlgebra.single
-        (Multiplicative.ofAdd (Finsupp.equivFunOnFinite.symm (∑ i, wt i))) 1 := by
-  have hsum : ∏ i, Multiplicative.ofAdd (Finsupp.equivFunOnFinite.symm (wt i)) =
-      Multiplicative.ofAdd (Finsupp.equivFunOnFinite.symm (∑ i, wt i)) := by
-    rw [← ofAdd_sum]
-    congr 1
-    ext j
-    simp
-  rw [weightTorusCoordinateMap_apply, diagonalTorusCoordinateMap_determinantGroupLike,
-    MonoidAlgebra.mapDomainBialgHom_single, map_prod]
-  simp_rw [weightCharacterMap_ofAdd_single]
-  rw [hsum]
-
-/-- A represented weight torus has determinant one when the sum of its weights is zero. -/
-theorem weightTorusCoordinateMap_determinantGroupLike_eq_one [Finite κ]
-    (wt : Fin N → κ → ℤ) (hwt : ∑ i, wt i = 0) :
-    (weightTorusCoordinateMap (R := R) wt).hom
-      (determinantGroupLike R N : coordinateHopfAlgebra R N) = 1 := by
-  have hzero : Finsupp.equivFunOnFinite.symm (0 : κ → ℤ) = 0 := by
-    ext j
-    simp
-  rw [weightTorusCoordinateMap_determinantGroupLike, hwt, hzero, ofAdd_zero,
-    MonoidAlgebra.one_def]
-
 /-- The categorical weight-torus coordinate map is the direct diagonal-representation
 bialgebra morphism when the base ring and torus index live in the same universe. -/
 theorem hom_weightTorusCoordinateMap [Finite κ] (wt : Fin N → κ → ℤ) :
@@ -667,6 +634,52 @@ theorem pointsMulEquiv_mapPointsFunctor_weightTorusBaseChangeCoordinateMap [Fint
   funext i
   exact congrArg (fun s : Aˣ ↦ (s : A))
     (SplitTorus.charOfPoint_weightCharacter p (wt i))
+
+/-- A represented weight torus has determinant one when the sum of its weights is zero. -/
+theorem weightTorusCoordinateMap_determinantGroupLike [Finite κ]
+    (wt : Fin N → κ → ℤ) (hwt : ∑ i, wt i = 0) :
+    (weightTorusCoordinateMap (R := R) wt).hom
+      (determinantGroupLike R N : coordinateHopfAlgebra R N) = 1 := by
+  let _ : Fintype κ := Fintype.ofFinite κ
+  let f := weightTorusCoordinateMap (R := R) wt
+  let q : WithConv
+      ((DiagonalizableGroup.coordinateRing R (SplitTorus.characterGroup κ)).obj →ₐ[R]
+        (DiagonalizableGroup.coordinateRing R (SplitTorus.characterGroup κ)).obj) :=
+    toConv (AlgHom.id R
+      (DiagonalizableGroup.coordinateRing R (SplitTorus.characterGroup κ)).obj)
+  have hq : q.ofConv = AlgHom.id R
+      (DiagonalizableGroup.coordinateRing R (SplitTorus.characterGroup κ)).obj :=
+    WithConv.ofConv_toConv _
+  let A := CommAlgCat.of R
+    (DiagonalizableGroup.coordinateRing R (SplitTorus.characterGroup κ)).obj
+  let p : WithConv
+      (coordinateHopfAlgebra R N →ₐ[R]
+        (DiagonalizableGroup.coordinateRing R (SplitTorus.characterGroup κ)).obj) :=
+    (CommHopfAlgCat.Hom.mapPointsFunctor f).app A q
+  have hdet := point_apply_determinantGroupLike (R := R) (n := N) p
+  have hpoint : pointToGeneralLinear N p =
+      Matrix.GeneralLinearGroup.diagonal fun i =>
+        TauCeti.torusCharacter (SplitTorus.pointsMulEquiv q) (wt i) := by
+    calc
+      pointToGeneralLinear N p = pointsMulEquiv N p :=
+        (pointsMulEquiv_apply N p).symm
+      _ = _ := by
+        simpa only [p, f] using
+          (pointsMulEquiv_mapPointsFunctor_weightTorusCoordinateMap
+            (R := R) (N := N) (wt := wt) A q)
+  calc
+    f.hom (determinantGroupLike R N : coordinateHopfAlgebra R N) =
+        Matrix.det (pointToGeneralLinear N p).val := by
+          rw [← hdet]
+          dsimp only [p]
+          rw [CommHopfAlgCat.Hom.mapPointsFunctor_app_apply_apply, hq, AlgHom.id_apply]
+    _ = Matrix.det (Matrix.GeneralLinearGroup.diagonal fun i =>
+        TauCeti.torusCharacter (SplitTorus.pointsMulEquiv q) (wt i)).val := by
+          exact congrArg (fun g => Matrix.det g.val) hpoint
+    _ = 1 := by
+      rw [← Matrix.GeneralLinearGroup.val_det_apply, TauCeti.det_diagGL,
+        ← TauCeti.torusCharacter_sum _ Finset.univ wt, hwt, TauCeti.torusCharacter_zero,
+        Units.val_one]
 
 end PointsFunctor
 
