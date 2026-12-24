@@ -20,11 +20,12 @@ quotient of `P b × H` by
 For a constant family this is the extension of the structure group
 `TauCeti.PrincipalBundle.Extend` (`TauCeti.PrincipalBundle.FiberwiseExtend.extendPrincipalEquiv`).
 A varying family occurs when `G` is a group of maps `u : X → H`, `P` is pulled back to `X × B` from
-a principal `G`-bundle over `B`, and `ρ (x, b) u = u x` is the evaluation at `x`. For the gauge
-group of maps to `U(1)` this is the circle bundle of the universal line over `X` times a quotient by
-gauge transformations. For a non-constant family the action on the fibre depends on the base point,
-so `TauCeti.PrincipalBundle.Extend` and `TauCeti.AssociatedBundle`, which take a single
-homomorphism or action, do not apply directly.
+a principal `G`-bundle over `B`, and `ρ (x, b) u = u x` is the evaluation at `x`; this family is
+jointly continuous when `X` is locally compact (`ContinuousMonoidHom.continuous_evalCharacter`).
+For the gauge group of maps to `U(1)` this is the circle bundle of the universal line over `X`
+times a quotient by gauge transformations. For a non-constant family the action on the fibre
+depends on the base point, so `TauCeti.PrincipalBundle.Extend` and `TauCeti.AssociatedBundle`,
+which take a single homomorphism or action, do not apply directly.
 
 The universal property and the quotient topology are instances of the general facts on principal
 bundles receiving equivariant maps, `TauCeti.PrincipalBundle.Equiv.ofEquivariant` and
@@ -393,9 +394,13 @@ to the class of `(p, h)`. -/
 theorem pullbackPrincipalEquiv_mk (ρ : B → G →* H) (hρ : Continuous fun q : B × G ↦ ρ q.1 q.2)
     (f : C(B', B)) {x : B'} (p : P (f x)) (h : H) :
     (pullbackPrincipalEquiv ρ hρ f).toEquiv x (mk (P := ⇑f *ᵖ P) (fun x ↦ ρ (f x))
-      (hρ.comp (f.continuous.prodMap continuous_id)) p h) = mk ρ hρ p h :=
-  (principalEquivOfEquivariant_mk (P := ⇑f *ᵖ P) (Q := ⇑f *ᵖ (FiberwiseExtend P ρ hρ)) _ _ _ _ _ p
-    h).trans <| (op_smul_mk ρ hρ p 1 h).trans <| by rw [one_mul]
+      (hρ.comp (f.continuous.prodMap continuous_id)) p h) = mk ρ hρ p h := by
+  rw [pullbackPrincipalEquiv]
+  -- The fibre of `f *ᵖ P` over `x` is by definition `P (f x)`, so `rw` cannot rewrite with the
+  -- class formula of the universal property; and the fibre of `f *ᵖ FiberwiseExtend P ρ hρ` over
+  -- `x`, with its `H`-action, is by definition the fibre of `FiberwiseExtend P ρ hρ` over `f x`.
+  exact (principalEquivOfEquivariant_mk (P := ⇑f *ᵖ P) (Q := ⇑f *ᵖ (FiberwiseExtend P ρ hρ)) _ _ _
+    _ _ p h).trans <| (op_smul_mk ρ hρ p 1 h).trans <| by rw [one_mul]
 
 end Pullback
 

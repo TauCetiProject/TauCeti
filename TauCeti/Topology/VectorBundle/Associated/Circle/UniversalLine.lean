@@ -20,15 +20,17 @@ Let `G` be a group of gauge transformations of a space `X`, that is, a topologic
 continuous homomorphism `u : G → C(X, U(1))`, and let `P → B` be a principal `G`-bundle, for
 instance the bundle of irreducible configurations over the space `B` of their gauge equivalence
 classes. The evaluations `ρ x g = u g x` at the points of `X` are characters of `G`
-(`ContinuousMonoidHom.evalCharacter`). They define a complex line bundle
+(`ContinuousMonoidHom.evalCharacter`). If `X` is locally compact, they are jointly continuous in
+`x` and `g` (`ContinuousMonoidHom.continuous_evalCharacter`), and they define a complex line bundle
 `TauCeti.PrincipalBundle.UniversalLine P ρ hρ` over `X × B`, the **universal line of charge one**,
 whose fibre over `(x, b)` is the quotient of `P b × ℂ` by
 
 `(p • g, z) ∼ (p, ρ x g • z)`.
 
 If a gauge transformation `g` acts on the left on `P` by `g • p = p • g⁻¹`, this is the relation
-`(p, x, z) ∼ (g • p, x, u g x • z)`. Only the joint continuity of `(x, g) ↦ ρ x g` is used, so the
-construction takes any such family of characters `ρ x : G →ₜ* U(1)`.
+`(p, x, z) ∼ (g • p, x, u g x • z)`. The construction takes as hypothesis `hρ` the joint continuity
+of `(x, g) ↦ ρ x g` and uses nothing else, so it applies to any family of characters
+`ρ x : G →ₜ* U(1)` with this property, over any space `X`.
 
 For a non-constant family the action of `G` on `ℂ` depends on `x`, so `TauCeti.AssociatedBundle`
 and `TauCeti.PrincipalBundle.Extend`, which take a single action or homomorphism, do not apply
@@ -194,7 +196,9 @@ theorem principalEquivOfEquivariant_mk {Q : X × B → Type*} [TopologicalSpace 
       TotalSpace.mk' Circle (y.1, y.2.proj) (φ y.1 y.2.snd)) (x : X) {b : B} (p : P b) :
     (principalEquivOfEquivariant ρ hρ φ hφ hφc).toEquiv (x, b) (mk ρ hρ x p) = φ x p := by
   have := nonempty_fiber_of_nonempty G P
-  rw [mk_def]
+  rw [mk_def, principalEquivOfEquivariant]
+  -- The fibre of `pr_B^* P` over `(x, b)` is by definition `P b`, so the class formula of the
+  -- fibrewise extension applies to `p`.
   exact (FiberwiseExtend.principalEquivOfEquivariant_mk
     (P := ⇑(ContinuousMap.snd : C(X × B, B)) *ᵖ P) (Q := Q) _ _ (fun q p ↦ φ q.1 p)
     (fun q p g ↦ hφ q.1 p g) _ (b := (x, b)) p 1).trans (one_smul _ _)
@@ -238,9 +242,12 @@ def pullbackPrincipalEquiv [∀ b, Nonempty (P b)] {X' B' : Type*} [TopologicalS
 theorem pullbackPrincipalEquiv_mk [∀ b, Nonempty (P b)] {X' B' : Type*} [TopologicalSpace X']
     [TopologicalSpace B'] (f : C(X', X)) (k : C(B', B)) (x : X') {b : B'} (p : P (k b)) :
     (pullbackPrincipalEquiv ρ hρ f k).toEquiv (x, b) (mk (P := ⇑k *ᵖ P) (fun x ↦ ρ (f x))
-      (hρ.comp (f.continuous.prodMap continuous_id)) x p) = mk ρ hρ (f x) p :=
-  principalEquivOfEquivariant_mk (P := ⇑k *ᵖ P) (Q := ⇑(f.prodMap k) *ᵖ (UniversalCircle P ρ hρ))
-    _ _
+      (hρ.comp (f.continuous.prodMap continuous_id)) x p) = mk ρ hρ (f x) p := by
+  rw [pullbackPrincipalEquiv]
+  -- The fibre of `k *ᵖ P` over `b` is by definition `P (k b)`, and the fibre of the pullback of
+  -- the universal circle bundle along `f × k` over `(x, b)` is that over `(f x, k b)`.
+  exact principalEquivOfEquivariant_mk (P := ⇑k *ᵖ P)
+    (Q := ⇑(f.prodMap k) *ᵖ (UniversalCircle P ρ hρ)) _ _
     (fun x b p ↦ mk (P := P) (b := k b) ρ hρ (f x) p) _ _ x p
 
 /-- The restriction of the universal circle bundle to the slice `{x₀} × B` receives the map
@@ -267,12 +274,17 @@ def slicePrincipalEquiv (x₀ : X) :
 theorem slicePrincipalEquiv_inl (x₀ : X) {b : B} (p : P b) :
     (slicePrincipalEquiv ρ hρ x₀).toEquiv b
       (Extend.inl (ρ x₀ : G →* Circle) (map_continuous (ρ x₀)) p) =
-      mk ρ hρ x₀ p :=
+      mk ρ hρ x₀ p := by
+  rw [slicePrincipalEquiv]
+  -- The fibre of the pullback of the universal circle bundle along `b ↦ (x₀, b)` over `b` is by
+  -- definition the fibre over `(x₀, b)`, which contains `[x₀, p]`. This identification keeps
+  -- `rw` from matching, so the formula for the underlying fibre equivalences is applied by
+  -- congruence instead.
   have h := Extend.principalEquivOfEquivariant_toEquiv
     (Q := ⇑((ContinuousMap.const B x₀).prodMk (ContinuousMap.id B)) *ᵖ (UniversalCircle P ρ hρ))
     (ρ x₀ : G →* Circle) (map_continuous (ρ x₀)) (fun _ p ↦ mk ρ hρ x₀ p)
     (fun _ p g ↦ mk_smul ρ hρ x₀ p g) (continuous_totalSpaceMk_mk_slice ρ hρ x₀)
-  (DFunLike.congr_fun (congrFun h b) _).trans (Extend.equivOfEquivariant_inl
+  exact (DFunLike.congr_fun (congrFun h b) _).trans (Extend.equivOfEquivariant_inl
     (Q := ⇑((ContinuousMap.const B x₀).prodMk (ContinuousMap.id B)) *ᵖ (UniversalCircle P ρ hρ))
     _ _ _ (fun _ p g ↦ mk_smul ρ hρ x₀ p g) p)
 
@@ -565,6 +577,8 @@ theorem twistedSection_eq_zero_iff (x : X) {b : B} (p : P b) :
     twistedSection ρ hρ α (x, b) = 0 ↔ α x p = 0 := by
   rw [twistedSection_eq ρ hρ hα x p]
   have h₁ : mk ρ hρ x p 1 ≠ 0 := (mk_eq_zero_iff ρ hρ x p 1).not.2 one_ne_zero
+  -- The fibre of `pr_X^* E` over `(x, b)` is by definition `E x`, with the same zero, so the
+  -- equations `α x p = 0` in `E x` apply to the left factor of the tensor product.
   exact ⟨fun h ↦ by_contra fun h₀ ↦ tmul_ne_zero h₀ h₁ h, fun h ↦
     (congrArg (· ⊗ₜ[ℂ] mk ρ hρ x p 1) h).trans (TensorProduct.zero_tmul _ _)⟩
 
