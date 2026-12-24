@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.Perfectoid.ACris.TateModule
 public import TauCeti.RingTheory.DividedPowers.Padic.IdealEnvelope.Functoriality
 import TauCeti.NumberTheory.Padics.Module
+import TauCeti.NumberTheory.Padics.PadicInt.Basic
 
 /-!
 # The integral Tate logarithm without a kernel generator
@@ -46,6 +47,13 @@ private def muPD (x : Additive (tateSubgroup O p)) : pdIdeal p kerθ :=
 def logTeichmuller (x : Additive (tateSubgroup O p)) : D :=
   (γ).logOneAdd (RingHom.id D) (muPD p x)
 
+/-- Express the Teichmüller logarithm as the divided-power logarithm of the lift minus one. -/
+theorem logTeichmuller_eq_logOneAdd (x : Additive (tateSubgroup O p)) :
+    logTeichmuller p x = (γ).logOneAdd (RingHom.id D)
+      ⟨algebraMap W D (mu p x.toMul.val.val), algebraMap_mem_pdIdeal p kerθ
+        (RingHom.mem_ker.mpr (x.toMul.val.val.fontaineTheta_mu_eq_zero
+          (mem_tateSubgroup.mp x.toMul.property)))⟩ := (rfl)
+
 /-- The integral series converges for every prime, including two. -/
 theorem hasSum_logTeichmuller (x : Additive (tateSubgroup O p)) :
     HasSum (fun n : ℕ ↦ (n.factorial : D) * ((-1 : D) ^ n *
@@ -56,6 +64,7 @@ theorem hasSum_logTeichmuller (x : Additive (tateSubgroup O p)) :
   simp only [RingHom.id_apply, muPD, mul_assoc, mul_left_comm]
 
 /-- The logarithm takes products of tilt units with untilt one to sums. -/
+@[simp]
 theorem logTeichmuller_add (x y : Additive (tateSubgroup O p)) :
     logTeichmuller p (x + y) = logTeichmuller p x + logTeichmuller p y := by
   unfold logTeichmuller
@@ -66,6 +75,11 @@ theorem logTeichmuller_add (x y : Additive (tateSubgroup O p)) :
   simp only [muPD, toMul_add, Subgroup.coe_mul, Units.val_mul, Submodule.coe_add,
     Submodule.coe_smul, smul_eq_mul, mu_eq, map_sub, map_one, map_mul]
   ring
+
+/-- The tilt unit one has logarithm zero. -/
+@[simp]
+theorem logTeichmuller_zero : logTeichmuller p (0 : Additive (tateSubgroup O p)) = 0 :=
+  map_zero (AddMonoidHom.mk' (logTeichmuller (O := O) p) (logTeichmuller_add p))
 
 /-- The logarithm takes natural multiples of a Tate system to multiples of its logarithm. -/
 @[simp]
@@ -81,7 +95,7 @@ theorem presentation_logTeichmuller (hξ : kerθ = span {ξ})
     (x : Additive (tateSubgroup O p)) :
     presentation p hξ (logTeichmuller p x) =
       Perfectoid.logTeichmuller p hξ x.toMul.val.val (mem_tateSubgroup.mp x.toMul.property) := by
-  rw [logTeichmuller_eq_logOneAdd, periodPDEnvelopeCompletion.logOneAdd_def,
+  rw [Perfectoid.logTeichmuller_eq_logOneAdd, periodPDEnvelopeCompletion.logOneAdd_def,
     ← DividedPowers.logOneAdd_def]
   refine ((γ).map_logOneAdd (RingHom.id D) (isAdic p kerθ) (Fact.out : p.Prime).ne_zero
     (Ideal.mem_span_singleton_self _)
@@ -104,8 +118,8 @@ def tateLogarithm : T →ₗ[ℤ_[p]] D :=
   let f : T →+ D := (AddMonoidHom.mk' (logTeichmuller (O := O) p)
     (logTeichmuller_add p)).comp (tateModuleEquiv O p).symm.toAddMonoidHom
   have : IsHausdorff (IsLocalRing.maximalIdeal ℤ_[p]) D :=
-    IsHausdorff.of_map (J := span {(p : D)}) (by
-      rw [PadicInt.maximalIdeal_eq_span_p, Ideal.map_span, Set.image_singleton, map_natCast])
+    IsHausdorff.of_map (J := span {(p : D)})
+      (PadicInt.map_maximalIdeal_eq_span_p (algebraMap ℤ_[p] D)).le
   { f with map_smul' := PadicInt.map_smul_of_isHausdorff f }
 
 /-- The Tate logarithm is the series for the corresponding tilt unit. -/
@@ -139,18 +153,8 @@ theorem tateLogarithm_injective [IsDomain O] (h : (kerθ).IsPrincipal) :
     intro x y hxy
     apply Perfectoid.tateLogarithm_injective p hker hε hker
     rw [← presentation_tateLogarithm p hker, ← presentation_tateLogarithm p hker, hxy]
-  · -- Without a primitive system every successive root still has untilt one.
-    have hu (x : Additive (tateSubgroup O p)) (n : ℕ) :
-        (((frobeniusEquiv (PreTilt O p) p).symm^[n]) x.toMul.val.val).untilt = 1 := by
-      induction n with
-      | zero => exact mem_tateSubgroup.mp x.toMul.property
-      | succ n ih =>
-        rw [Function.iterate_succ_apply']
-        exact of_not_not fun hn ↦ he ⟨_, ih, hn⟩
-    intro x y _
-    apply (tateModuleEquiv O p).symm.injective
-    exact Additive.toMul.injective <| Subtype.ext <| Units.ext <|
-      PreTilt.ext_untilt_iterate fun n ↦ (hu _ n).trans (hu _ n).symm
+  · have := subsingleton_tateModule_of_not_exists_isPrimitiveRootSystem he
+    exact fun _ _ _ ↦ Subsingleton.elim _ _
 
 local notation "φ" => _root_.WittVector.frobenius (p := p) (R := PreTilt O p)
 local notation "hφ" => _root_.WittVector.isFrobeniusLift_frobenius p (PreTilt O p)

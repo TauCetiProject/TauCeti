@@ -189,6 +189,22 @@ theorem eq_smul_iff_untilt_iterate {x y : TateModule p (Additive Aˣ)} {c : ℤ_
   simp only [untilt_iterate_tateModuleEquiv_symm, ← PadicTateTwist.coe_tateModuleProj_smul]
   exact ⟨by rintro rfl n; rfl, PadicTateTwist.ext_coe_tateModuleProj⟩
 
+/-- Without a primitive root system, every compatible system of roots of unity is trivial. -/
+theorem subsingleton_tateModule_of_not_exists_isPrimitiveRootSystem
+    (he : ¬ ∃ ε : PreTilt A p, IsPrimitiveRootSystem ε) :
+    Subsingleton (TateModule p (Additive Aˣ)) := by
+  have hu (x : Additive (tateSubgroup A p)) (n : ℕ) :
+      (((frobeniusEquiv (PreTilt A p) p).symm^[n]) x.toMul.val.val).untilt = 1 := by
+    induction n with
+    | zero => exact mem_tateSubgroup.mp x.toMul.property
+    | succ n ih =>
+      rw [Function.iterate_succ_apply']
+      exact of_not_not fun hn ↦ he ⟨_, ih, hn⟩
+  refine ⟨fun x y ↦ ?_⟩
+  apply (tateModuleEquiv A p).symm.injective
+  exact Additive.toMul.injective <| Subtype.ext <| Units.ext <|
+    PreTilt.ext_untilt_iterate fun n ↦ (hu _ n).trans (hu _ n).symm
+
 section PrimitiveRootSystem
 
 variable {ε : PreTilt A p}

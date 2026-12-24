@@ -8,6 +8,9 @@ module
 public import Mathlib.RingTheory.DividedPowers.DPMorphism
 public import TauCeti.Topology.Algebra.Nonarchimedean.AdicTopology.Factorial
 import Mathlib.Tactic.LinearCombination
+import TauCeti.RingTheory.DividedPowers.Basic
+import TauCeti.RingTheory.Ideal.PrincipalUnitGroup
+import TauCeti.Topology.Algebra.InfiniteSum.Sigma
 
 /-!
 # The divided-power logarithm in a complete adic ring
@@ -49,7 +52,7 @@ theorem logOneAdd_def (x : I) :
 
 @[simp]
 theorem logOneAdd_zero : γ.logOneAdd ι 0 = 0 := by
-  simp [logOneAdd_def, γ.dpow_eval_zero (Nat.succ_ne_zero _)]
+  simp [logOneAdd_def]
 
 end
 
@@ -57,7 +60,8 @@ variable [UniformSpace Dhat] [IsUniformAddGroup Dhat] [CompleteSpace Dhat]
   {K : Ideal Dhat} (h : IsAdic K) {q : ℕ} (hq : q ≠ 0) (hqK : (q : Dhat) ∈ K)
 
 include h hq hqK in
-/-- The logarithmic series converges in a complete adic target. -/
+/-- The logarithmic series converges in a complete adic target whose defining ideal
+contains the image of a nonzero natural number. -/
 theorem hasSum_logOneAdd (x : I) :
     HasSum (fun n : ℕ ↦ ι ((-1 : D) ^ n * (n.factorial : D) * γ.dpow (n + 1) x))
       (γ.logOneAdd ι x) := by
@@ -121,19 +125,11 @@ private theorem invTerm_succ_left (x : D) (j i : ℕ) :
 private theorem natCast_mul_invTerm_succ {x : D} (hx : x ∈ I)
     (j i : ℕ) :
     ((i + 1 : ℕ) : Dhat) * invTerm γ ι x j (i + 1) = ι x * invTerm γ ι x (j + 1) i := by
-  have h := congrArg ι (γ.mul_dpow (m := 1) (n := i) hx)
-  simp only [γ.dpow_one hx, Nat.choose_one_right, add_comm 1 i, map_mul, map_natCast] at h
+  have h := congrArg ι (γ.mul_dpow_eq_succ_mul hx i)
+  simp only [map_mul, map_add, map_natCast, map_one] at h
   simp only [invTerm, add_right_comm i 1 j, ← add_assoc]
   push_cast at h ⊢
   linear_combination (-((i + j + 1).factorial : Dhat) * (-1) ^ (i + j + 1)) * h
-
-private theorem invTerm_zero_succ {x : D} (hx : x ∈ I) (i : ℕ) :
-    invTerm γ ι x 0 (i + 1) = -ι x * invTerm γ ι x 0 i := by
-  have h := congrArg ι (γ.mul_dpow (m := 1) (n := i) hx)
-  simp only [γ.dpow_one hx, Nat.choose_one_right, add_comm 1 i, map_mul, map_natCast] at h
-  simp only [invTerm, add_zero, Nat.factorial_succ, pow_succ]
-  push_cast at h ⊢
-  linear_combination ((i.factorial : Dhat) * (-1) ^ i) * h
 
 end
 
@@ -149,13 +145,14 @@ private theorem one_add_pow_mul_tsum_invTerm {x : D} (hx : x ∈ I)
     (h.summable_natCast_factorial_add_mul hq hqK j _).hasSum
   induction j with
   | zero =>
-    have h := (hasSum_nat_add_iff' 1).mpr (hs 0)
-    simp only [Finset.range_one, Finset.sum_singleton, invTerm_zero_succ hx] at h
-    have h0 : invTerm γ ι x 0 0 = 1 := by simp [invTerm, γ.dpow_zero hx]
-    rw [h0] at h
-    have := h.unique ((hs 0).mul_left (-ι x))
-    rw [zero_add, pow_one, pow_zero, Nat.factorial_zero, Nat.cast_one, one_mul]
-    linear_combination this
+    have he : invTerm γ ι x 0 = ((-ι x) ^ ·) := by
+      funext i
+      have hi := congrArg ι (γ.factorial_mul_dpow_eq_pow (n := i) hx)
+      rw [map_mul, map_natCast, map_pow] at hi
+      rw [invTerm, add_zero, mul_left_comm, hi, ← mul_pow, neg_one_mul]
+    have h0 := (hs 0).summable
+    rw [he] at h0 ⊢
+    simpa using h0.one_sub_mul_tsum_pow
   | succ j ih =>
     have h := ((hs (j + 1)).neg.sub ((hs j).mul_left ((j + 1 : ℕ) : Dhat)))
     have h' : HasSum (fun i ↦ ((i : ℕ) : Dhat) * invTerm γ ι x j i)
@@ -205,16 +202,11 @@ private theorem hasSum_logDoubleTerm_add {w x : D} (hw : w ∈ I)
     (hx : x ∈ I) :
     HasSum (logDoubleTerm γ ι w x) (logOneAdd γ ι ⟨w + x, add_mem hw hx⟩) := by
   have hF := (summable_logDoubleTerm h hq hqK (γ := γ) (ι := ι) w x).hasSum
-  have h1 : HasSum (logDoubleTerm γ ι w x ∘ Finset.HasAntidiagonal.sigmaAntidiagonalEquivProd)
-      (∑' ji, logDoubleTerm γ ι w x ji) := (Equiv.hasSum_iff _).mpr hF
-  have hsum : HasSum (fun n : ℕ ↦ ∑ c : Finset.antidiagonal n, logDoubleTerm γ ι w x (c : ℕ × ℕ))
-      (∑' ji, logDoubleTerm γ ι w x ji) :=
-    h1.sigma fun n ↦ hasSum_fintype (fun c : Finset.antidiagonal n ↦ logDoubleTerm γ ι w x c)
+  have hsum := hF.sum_antidiagonal
   have he : ∑' ji, logDoubleTerm γ ι w x ji = logOneAdd γ ι ⟨w + x, add_mem hw hx⟩ := by
     have hs := hasSum_logCoeff_mul (γ := γ) (ι := ι) h hq hqK ⟨w + x, add_mem hw hx⟩
     refine hsum.unique (hs.congr_fun fun n ↦ ?_)
-    rw [Finset.sum_coe_sort (Finset.antidiagonal n) (logDoubleTerm γ ι w x),
-      Finset.sum_congr rfl fun c hc ↦ by rw [logDoubleTerm, Finset.mem_antidiagonal.mp hc],
+    rw [Finset.sum_congr rfl fun c hc ↦ by rw [logDoubleTerm, Finset.mem_antidiagonal.mp hc],
       ← Finset.mul_sum, ← map_sum, ← γ.dpow_add hw hx]
   rwa [he] at hF
 
@@ -280,10 +272,8 @@ theorem logOneAdd_eq_nsmul {x z : I} {n : ℕ}
     rw [pow_zero, sub_self] at hzpow
     rw [show z = 0 from Subtype.ext hzpow, logOneAdd_zero, zero_smul]
   | succ n ih =>
-    obtain ⟨c, hc⟩ := sub_one_dvd_pow_sub_one (1 + (x : D)) n
-    have hmem : (1 + (x : D)) ^ n - 1 ∈ I := by
-      rw [hc, add_sub_cancel_left]
-      exact Ideal.mul_mem_right _ _ x.property
+    have hmem : (1 + (x : D)) ^ n - 1 ∈ I :=
+      I.pow_sub_one_mem (a := 1 + (x : D)) (by simp) n
     have hz : z = ⟨_, hmem⟩ + x + ((1 + (x : D)) ^ n - 1) • x := by
       apply Subtype.ext
       simp only [hzpow, Submodule.coe_add, Submodule.coe_smul, smul_eq_mul]

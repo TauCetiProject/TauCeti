@@ -24,8 +24,8 @@ are separate statements.
 
 The logarithm turns products into sums: for `x` and `y` in the divided-power ideal,
 `log ((1 + x) (1 + y)) = log (1 + x) + log (1 + y)`, and consequently
-`log ((1 + x)^n) = n log (1 + x)`. These identities specialize `DividedPowers.logOneAdd` and
-`DividedPowers.logOneAdd_add_add_mul` to the completion map.
+`log ((1 + x)^n) = n log (1 + x)`. These identities specialize
+`DividedPowers.logOneAdd_add_add_mul` and `DividedPowers.logOneAdd_eq_nsmul` to the completion map.
 
 ## Main results
 

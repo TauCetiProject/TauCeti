@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.DividedPowers.Padic.PrincipalEnvelope.Frobenius
 import TauCeti.NumberTheory.Padics.FractionField
 import TauCeti.RingTheory.AdicCompletion.Localization.Subalgebra
 import TauCeti.RingTheory.Ideal.Maps
+import TauCeti.Topology.Algebra.Nonarchimedean.AdicTopology.Basic
 
 /-!
 # Functoriality of completed Fontaine envelopes
@@ -117,9 +118,8 @@ def map (f : A →+* B) (hf : I ≤ J.comap f) : Dhat →+* Ehat :=
 @[fun_prop]
 theorem continuous_mapOfMem (f : A →+* B)
     (h : ∀ x ∈ I, algebraMap B E (f x) ∈ periodPDEnvelopeOfIdeal.pdIdeal p J) :
-    Continuous (mapOfMem p f h) := by
-  apply ((isAdic p I).continuous_iff_exists_pos_pow_map_le (isAdic p J)).mpr
-  exact ⟨1, one_pos, by simp⟩
+    Continuous (mapOfMem p f h) :=
+  (isAdic p I).continuous_of_map_le (isAdic p J) (by simp)
 
 /-- Maps of pairs induce continuous maps on completions. -/
 @[fun_prop]
