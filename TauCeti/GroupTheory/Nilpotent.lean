@@ -101,10 +101,9 @@ theorem _root_.Maximal.centralizer_eq_of_isNilpotent [Group.IsNilpotent G] {A : 
   -- The preimage is a cyclic extension of the central subgroup `A`, hence commutative.
   have hBcomm : IsMulCommutative ((Subgroup.zpowers q).comap (QuotientGroup.mk' A)) := by
     refine MonoidHom.isMulCommutative_of_isCyclic_of_ker_le_center
-      (((QuotientGroup.mk' A).comp (Subgroup.subtype _)).codRestrict (Subgroup.zpowers q)
-        fun b ↦ Subgroup.mem_comap.mp b.property) fun b hb ↦ ?_
-    rw [MonoidHom.ker_codRestrict, MonoidHom.mem_ker, MonoidHom.comp_apply, Subgroup.subtype_apply,
-      QuotientGroup.mk'_apply, QuotientGroup.eq_one_iff] at hb
+      ((QuotientGroup.mk' A).subgroupComap (Subgroup.zpowers q)) fun b hb ↦ ?_
+    replace hb : QuotientGroup.mk' A b.val = 1 := congrArg Subtype.val (MonoidHom.mem_ker.mp hb)
+    rw [QuotientGroup.mk'_apply, QuotientGroup.eq_one_iff] at hb
     exact Subgroup.mem_center_iff.mpr fun g ↦
       Subtype.ext (Subgroup.mem_centralizer_iff.mp (hBC g.property) b hb).symm
   have hBA := hA.le_of_ge ⟨hBnormal, hBcomm⟩ (QuotientGroup.le_comap_mk' A _)

@@ -7,10 +7,9 @@ module
 
 public import Mathlib.GroupTheory.PGroup
 public import Mathlib.GroupTheory.SpecificGroups.Quaternion
-import Mathlib.FieldTheory.Finite.Basic
-import Mathlib.NumberTheory.Multiplicity
 import TauCeti.Algebra.Group.Pow
 import TauCeti.Algebra.Group.Subgroup.Centralizer
+import TauCeti.Algebra.Group.Subgroup.ZPowers
 import TauCeti.Data.Int.LinearCongruence
 import TauCeti.GroupTheory.Nilpotent
 import TauCeti.GroupTheory.OrderOfElement.Basic
@@ -64,69 +63,6 @@ open Subgroup
 
 variable {G : Type*} [Group G] {p : ℕ}
 
-/-! ### The arithmetic of an automorphism of order `p` of a cyclic `p`-group -/
-
-/-- The case `p = 2` of the next lemma, where `k ≡ -1` modulo `4`. -/
-private theorem two_pow_dvd_of_forall_not_dvd {n : ℕ} {k l : ℤ}
-    (hk : (2 : ℤ) ^ (n + 1) ∣ (k + 1) * (k - 1)) (hlk : (2 : ℤ) ^ (n + 1) ∣ l * (k - 1))
-    (hno : ∀ i : ℤ, ¬ (2 : ℤ) ^ (n + 1) ∣ i * (k + 1) + l) (h4 : (2 : ℤ) ^ 2 ∣ k + 1) :
-    (2 : ℤ) ^ (n + 1) ∣ k + 1 ∧ (2 : ℤ) ^ (n + 1) ∣ l - 2 ^ n := by
-  obtain ⟨c, hc⟩ := h4
-  -- `k - 1` is twice an odd number.
-  have key : ∀ x : ℤ, (2 : ℤ) ^ (n + 1) ∣ x * (k - 1) → (2 : ℤ) ^ n ∣ x := by
-    rintro x ⟨d, hd⟩
-    have hcop : IsCoprime ((2 : ℤ) ^ n) (2 * c - 1) := IsCoprime.pow_left ⟨c, -1, by ring⟩
-    refine hcop.dvd_of_dvd_mul_right ⟨d, ?_⟩
-    have hk1 : k - 1 = 2 * (2 * c - 1) := by linear_combination hc
-    rw [hk1, pow_succ] at hd
-    refine mul_left_cancel₀ (two_ne_zero (α := ℤ)) ?_
-    linear_combination hd
-  obtain ⟨e, he⟩ := key _ hk
-  obtain ⟨f, hf⟩ := key _ hlk
-  obtain ⟨u, hu | hu⟩ := Int.even_or_odd' f
-  · exact (hno 0 ⟨u, by rw [hf, hu, pow_succ]; ring⟩).elim
-  obtain ⟨v, hv | hv⟩ := Int.even_or_odd' e
-  · exact ⟨⟨v, by rw [he, hv, pow_succ]; ring⟩, ⟨u, by rw [hf, hu, pow_succ]; ring⟩⟩
-  · exact (hno 1 ⟨u + v + 1, by rw [he, hv, hf, hu, pow_succ]; ring⟩).elim
-
-/-- Let `k ≢ 1` with `k ^ p ≡ 1` and `l * k ≡ l` modulo `p ^ m`. If `i * (1 + k + ⋯ + k ^ (p - 1))`
-is never `-l` modulo `p ^ m`, then `p = 2`, `k ≡ -1` and `l ≡ 2 ^ (m - 1)`. -/
-private theorem eq_two_and_dvd_of_forall_not_dvd [Fact p.Prime] {m : ℕ} {k l : ℤ}
-    (hkp : (p : ℤ) ^ m ∣ k ^ p - 1) (hlk : (p : ℤ) ^ m ∣ l * (k - 1)) (hk : ¬ (p : ℤ) ^ m ∣ k - 1)
-    (hno : ∀ i : ℤ, ¬ (p : ℤ) ^ m ∣ i * ∑ j ∈ Finset.range p, k ^ j + l) :
-    p = 2 ∧ (p : ℤ) ^ m ∣ k + 1 ∧ ∃ n, m = n + 1 ∧ (p : ℤ) ^ m ∣ l - 2 ^ n := by
-  have hp : Prime (p : ℤ) := Nat.prime_iff_prime_int.mp Fact.out
-  obtain ⟨n, rfl⟩ : ∃ n, m = n + 1 := Nat.exists_eq_succ_of_ne_zero (by
-    rintro rfl
-    exact hk (by rw [pow_zero]; exact one_dvd _))
-  have hpl : (p : ℤ) ∣ l := by
-    by_contra h
-    exact hk (hp.pow_dvd_of_dvd_mul_left _ h hlk)
-  have hpk : (p : ℤ) ∣ k - 1 :=
-    ((Int.modEq_iff_dvd.mpr ((dvd_pow_self (p : ℤ) n.succ_ne_zero).trans hkp)).trans
-      (Int.ModEq.pow_prime_eq_self Fact.out k)).dvd
-  have hpS2 : (p : ℤ) ^ 2 ∣ ∑ j ∈ Finset.range p, k ^ j := by
-    by_contra h
-    obtain ⟨i, hi⟩ := Int.exists_pow_dvd_mul_add hp h ((pow_one _).dvd.trans hpl) (n + 1)
-    exact hno i hi
-  rcases (Fact.out : p.Prime).eq_two_or_odd' with rfl | hodd
-  · simp only [geom_sum_two, Nat.cast_ofNat] at hkp hlk hno hpS2
-    have hk2 : (2 : ℤ) ^ (n + 1) ∣ (k + 1) * (k - 1) := by
-      convert hkp using 1
-      ring
-    obtain ⟨h1, h2⟩ := two_pow_dvd_of_forall_not_dvd hk2 hlk hno hpS2
-    exact ⟨rfl, by simpa only [Nat.cast_ofNat] using h1, n, rfl,
-      by simpa only [Nat.cast_ofNat] using h2⟩
-  · -- For odd `p` the sum `1 + k + ⋯ + k ^ (p - 1)` is divisible by `p` exactly once.
-    have hpk' : ¬ (p : ℤ) ∣ k := fun h ↦ hp.not_dvd_one (by
-      have := dvd_sub h hpk
-      rwa [sub_sub_cancel] at this)
-    have h := emultiplicity_geom_sum₂_eq_one (y := 1) hp hodd hpk hpk'
-    simp only [geom_sum₂_with_one] at h
-    refine absurd hpS2 (emultiplicity_lt_iff_not_dvd.mp ?_)
-    rw [h]
-    exact_mod_cast Nat.one_lt_two
-
 /-! ### The relations of a generalized quaternion group -/
 
 /-- **Recognizing the quaternion relations.** Let `⟨r⟩` be a cyclic group of order `p ^ m`, `p`
@@ -150,23 +86,12 @@ theorem eq_two_and_conj_eq_inv_of_forall_zpow_mul_pow_ne_one [Fact p.Prime] {m :
     refine hcoset i ?_
     rw [zpow_mul_pow_of_conj_eq_zpow hk.symm, ← hl, ← zpow_add]
     exact (hone _).mpr hi
-  -- `s ^ p` commutes with `r`: compare the `p`-th powers of `s` and of `r * s * r⁻¹`.
-  have hkp : (p : ℤ) ^ m ∣ k ^ p - 1 := by
-    have h1 : r ^ (1 - k) * s = r * s * r⁻¹ := by
-      rw [zpow_sub, zpow_one, hk]
-      group
-    have h2 := zpow_mul_pow_of_conj_eq_zpow hk.symm (1 - k) p
-    rw [h1, conj_pow, ← hl, ((Commute.refl r).zpow_right l).eq, mul_inv_cancel_right] at h2
-    have h3 := (hone _).mp (right_eq_mul.mp h2)
-    rw [← geom_sum_mul k p, ← dvd_neg]
-    convert h3 using 1
-    ring
   have hlk : (p : ℤ) ^ m ∣ l * (k - 1) := by
     have h1 : r ^ (k * l) = r ^ l := by
       rw [zpow_mul, hk, conj_zpow, hl, ← pow_succ', pow_succ, mul_inv_cancel_right]
     convert (heq _ _).mp h1 using 1
     ring
-  obtain ⟨rfl, h1, n, rfl, h2⟩ := eq_two_and_dvd_of_forall_not_dvd hkp hlk hk1 hno
+  obtain ⟨rfl, h1, n, rfl, h2⟩ := Int.eq_two_and_dvd_of_forall_not_dvd hlk hk1 hno
   refine ⟨rfl, ?_, 2 ^ n, by rw [hr, pow_succ'], ?_⟩
   · rw [← hk, ← zpow_neg_one]
     exact (heq _ _).mpr (by rwa [sub_neg_eq_add])
@@ -190,9 +115,7 @@ private theorem nonempty_mulEquiv_quaternionGroup [Fact p.Prime] (hP : IsPGroup 
     eq_two_and_conj_eq_inv_of_forall_zpow_mul_pow_ne_one hm hsp
       (hN.conj_mem r (mem_zpowers r) s) (mt (hC s) hs)
       fun i hi ↦ hs ((mul_mem_cancel_left (zpow_mem (mem_zpowers r) i)).mp (htorsion _ hi))
-  obtain ⟨x₀, hx₀⟩ : ∃ x, x ∉ zpowers r := by
-    by_contra! H
-    exact htop ((eq_top_iff' _).mpr H)
+  obtain ⟨x₀, hx₀⟩ := SetLike.exists_notMem_of_ne_top (zpowers r) htop
   obtain ⟨s, hs, hsp⟩ : ∃ s, s ∉ zpowers r ∧ s ^ p ∈ zpowers r :=
     (hP.exists_pow_pow_notMem hx₀).elim fun j hj ↦ ⟨_, hj⟩
   obtain ⟨rfl, hinv, n, hn, hsq⟩ := key s hs hsp
@@ -247,8 +170,7 @@ theorem _root_.IsPGroup.exists_mem_center_forall_pow_eq_one_mem_zpowers [Fact p.
     rw [IsCyclic.subgroup_le_iff_card_dvd, Nat.card_zpowers, Nat.card_zpowers, orderOf_mk,
       orderOf_mk, hz]
     exact orderOf_dvd_of_pow_eq_one hx
-  obtain ⟨i, hi⟩ := mem_zpowers_iff.mp (hle (mem_zpowers _))
-  exact mem_zpowers_iff.mpr ⟨i, by simpa using congrArg Subtype.val hi⟩
+  simpa only [Subgroup.zpowers_eq_subgroupOf, Subgroup.mem_subgroupOf] using hle (mem_zpowers _)
 
 /-- **Finite `p`-groups whose abelian subgroups are cyclic.** For a prime `p`, a finite `p`-group in
 which every abelian subgroup is cyclic is cyclic, or `p = 2` and the group is isomorphic to the
@@ -261,7 +183,7 @@ theorem _root_.IsPGroup.isCyclic_or_nonempty_mulEquiv_quaternionGroup [Fact p.Pr
   have := hP.isNilpotent
   obtain ⟨A, -, hA⟩ := Finite.exists_le_maximal
     (p := fun B : Subgroup P ↦ B.Normal ∧ IsMulCommutative B) (a := ⊥)
-    ⟨inferInstance, ⟨⟨fun _ _ ↦ Subsingleton.elim _ _⟩⟩⟩
+    ⟨inferInstance, inferInstance⟩
   have hCA := hA.centralizer_eq_of_isNilpotent
   obtain ⟨hN, hcomm⟩ := hA.prop
   obtain ⟨r, rfl⟩ := A.isCyclic_iff_exists_zpowers_eq.mp (h A hcomm)
