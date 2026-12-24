@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.Matrix.Mul
 public import Mathlib.Topology.MetricSpace.Pseudo.Defs
+public import Mathlib.Topology.MetricSpace.Pseudo.Real
 public import TauCeti.Analysis.SierpinskiGasket.CellSeparation
 public import TauCeti.Analysis.SierpinskiGasket.LevelGraph
 
@@ -15,8 +16,10 @@ public import TauCeti.Analysis.SierpinskiGasket.LevelGraph
 
 A function `g` on the plane *follows the rule* (`FollowsRule`) when in every cell `F_w(T)` of
 every level the value of `g` at the midpoint of each side is `2/5` of the values at the two ends
-of that side plus `1/5` of the value at the opposite corner. These are the functions built level
-by level by harmonic extension of their corner values on the Sierpiński gasket.
+of that side plus `1/5` of the value at the opposite corner. The rule constrains only the values
+on the vertex set `V_*`, so whether `g` follows it depends only on `g` on `V_*`
+(`FollowsRule.congr`). On `V_*` these are the functions built level by level by harmonic extension
+of their corner values on the Sierpiński gasket; values off `V_*` are unconstrained.
 
 On the cell `F_i`, the corners `pᵢ` and `midpoint(pᵢ, pⱼ)`, `j ≠ i`, of the smaller triangle carry
 the values `Aᵢ a` of the rule matrix `ruleMatrix i` applied to the corner values `a` of `g`
@@ -28,9 +31,10 @@ follows the rule:
 
 * the maximum principle on the vertices: on `V_*`, `g` takes values between its least and its
   greatest corner value (`FollowsRule.mapsTo_vertexSet`);
-* oscillation decay: on the corners of a cell of level `m`, `g` oscillates by at most `(3/5)^m`
-  times its oscillation on the corners of the triangle
-  (`FollowsRule.sup'_sub_inf'_comp_wordMap_comp_corner_le`).
+* oscillation decay: on the vertices of `V_*` in a cell of level `m`, `g` oscillates by at most
+  `(3/5)^m` times its oscillation on the corners of the triangle
+  (`FollowsRule.abs_wordMap_sub_wordMap_le`, from the bound on the corners of the cell,
+  `FollowsRule.sup'_sub_inf'_comp_wordMap_comp_corner_le`).
 
 Combined with the separation of cells (`exists_common_corner_of_dist_lt`), two vertices at
 distance less than the altitude `(√3/2) 2^(-m)` of a cell of level `m` take values differing by at
@@ -119,7 +123,8 @@ theorem ruleMatrix_zero_mulVec_single : ruleMatrix 0 *ᵥ Pi.single 0 1 = ![1, 2
 /-- A function `g` *follows the `(2/5, 2/5, 1/5)` rule* when, for every word `w` and every
 corner `i`, its value at the image `F_w(midpoint(pᵢ₊₁, pᵢ₊₂))` of the midpoint of the side
 opposite `pᵢ` is `2/5` of the values at the images of the two ends of that side plus `1/5` of the
-value at the image of `pᵢ`. -/
+value at the image of `pᵢ`. The rule constrains only the values of `g` on `V_*`; values off `V_*`
+are unconstrained. -/
 def FollowsRule (g : Plane → ℝ) : Prop :=
   ∀ (w : List (Fin 3)) (i : Fin 3),
     g (sierpinskiIFS.wordMap w (midpoint ℝ (corner (i + 1)) (corner (i + 2)))) =
@@ -137,13 +142,57 @@ theorem followsRule_iff {g : Plane → ℝ} :
   Iff.rfl
 
 /-- Constant functions follow the rule. -/
+@[simp]
 theorem followsRule_const (c : ℝ) : FollowsRule fun _ ↦ c := by
   intro w i
   ring
 
+/-- The image of a corner under a word is a vertex of `V_*`. -/
+private theorem wordMap_corner_mem_vertexSet (w : List (Fin 3)) (i : Fin 3) :
+    sierpinskiIFS.wordMap w (corner i) ∈ vertexSet :=
+  vertices_subset_vertexSet _ (wordMap_corner_mem_vertices w i)
+
+/-- The image of the midpoint of a side under a word is a vertex of `V_*`: it is the image
+`F_{w ++ [j]}(pₖ)` of a corner under a longer word. -/
+private theorem wordMap_midpoint_mem_vertexSet (w : List (Fin 3)) (j k : Fin 3) :
+    sierpinskiIFS.wordMap w (midpoint ℝ (corner j) (corner k)) ∈ vertexSet := by
+  have h := wordMap_corner_mem_vertexSet (w ++ [j]) k
+  simpa [IFS.wordMap_append, IFS.wordMap_cons, IFS.wordMap_nil] using h
+
 namespace FollowsRule
 
-variable {g : Plane → ℝ}
+variable {f g : Plane → ℝ}
+
+/-- Whether a function follows the rule depends only on its values on `V_*`. -/
+theorem congr (hg : FollowsRule g) (h : Set.EqOn f g vertexSet) : FollowsRule f := by
+  intro w i
+  rw [h (wordMap_midpoint_mem_vertexSet w _ _), h (wordMap_corner_mem_vertexSet w _),
+    h (wordMap_corner_mem_vertexSet w _), h (wordMap_corner_mem_vertexSet w _)]
+  exact hg w i
+
+/-- The sum of two functions following the rule follows the rule. -/
+theorem add (hf : FollowsRule f) (hg : FollowsRule g) : FollowsRule (f + g) := by
+  intro w i
+  simp only [Pi.add_apply]
+  linear_combination hf w i + hg w i
+
+/-- A scalar multiple of a function following the rule follows the rule. -/
+theorem const_smul (hg : FollowsRule g) (c : ℝ) : FollowsRule (c • g) := by
+  intro w i
+  simp only [Pi.smul_apply, smul_eq_mul]
+  linear_combination c * hg w i
+
+/-- The negation of a function following the rule follows the rule. -/
+theorem neg (hg : FollowsRule g) : FollowsRule (-g) := by
+  intro w i
+  simp only [Pi.neg_apply]
+  linear_combination -hg w i
+
+/-- The difference of two functions following the rule follows the rule. -/
+theorem sub (hf : FollowsRule f) (hg : FollowsRule g) : FollowsRule (f - g) := by
+  intro w i
+  simp only [Pi.sub_apply]
+  linear_combination hf w i - hg w i
 
 /-- The restriction `g ∘ F_u` of a function following the rule to a cell follows the rule. -/
 theorem comp_wordMap (hg : FollowsRule g) (u : List (Fin 3)) :
@@ -207,10 +256,8 @@ on the corners. -/
 theorem abs_sub_le (hg : FollowsRule g) {x y : Plane} (hx : x ∈ vertexSet)
     (hy : y ∈ vertexSet) :
     |g x - g y| ≤ univ.sup' univ_nonempty (g ∘ corner) - univ.inf' univ_nonempty (g ∘ corner) := by
-  obtain ⟨hx₁, hx₂⟩ := hg.mapsTo_vertexSet hx
-  obtain ⟨hy₁, hy₂⟩ := hg.mapsTo_vertexSet hy
-  rw [abs_le]
-  constructor <;> linarith
+  simpa only [Real.dist_eq] using
+    Real.dist_le_of_mem_Icc (hg.mapsTo_vertexSet hx) (hg.mapsTo_vertexSet hy)
 
 /-- **Oscillation decay.** On the corners of the cell `F_w` of a word `w`, a function following
 the rule oscillates by at most `(3/5)^|w|` times its oscillation on the corners. -/
@@ -231,6 +278,16 @@ theorem sup'_sub_inf'_comp_wordMap_comp_corner_le (hg : FollowsRule g) (w : List
     rw [List.length_cons, pow_succ, mul_assoc]
     exact mul_le_mul_of_nonneg_left (sup'_sub_inf'_ruleMatrix_mulVec_le i _) (by positivity)
 
+/-- **Oscillation decay on a cell.** At two vertices of `V_*` in the cell `F_w` of a word `w`, the
+values of a function following the rule differ by at most `(3/5)^|w|` times its oscillation on the
+corners. -/
+theorem abs_wordMap_sub_wordMap_le (hg : FollowsRule g) (w : List (Fin 3)) {x y : Plane}
+    (hx : x ∈ vertexSet) (hy : y ∈ vertexSet) :
+    |g (sierpinskiIFS.wordMap w x) - g (sierpinskiIFS.wordMap w y)| ≤
+      (3 / 5) ^ w.length *
+        (univ.sup' univ_nonempty (g ∘ corner) - univ.inf' univ_nonempty (g ∘ corner)) :=
+  ((hg.comp_wordMap w).abs_sub_le hx hy).trans (hg.sup'_sub_inf'_comp_wordMap_comp_corner_le w)
+
 /-- **Vertices close together take close values.** If two vertices of `V_*` are at distance less
 than the altitude `(√3/2) (1/2)^m` of a cell of level `m`, the values of a function following the
 rule at them differ by at most `2 (3/5)^m` times its oscillation on the corners. -/
@@ -242,21 +299,16 @@ theorem abs_sub_le_of_dist_lt (hg : FollowsRule g) {x y : Plane} (hx : x ∈ ver
     obtain ⟨n, hn⟩ := mem_vertexSet.1 hz
     obtain ⟨w, j, rfl⟩ := mem_vertices.1 hn
     exact mapsTo_wordMap_convexHull _ (subset_convexHull ℝ _ (Set.mem_range_self j))
-  -- Both points are vertices of cells of level `m`, which share a corner.
+  -- Both points lie in cells of level `m`, and these two cells share a corner.
   obtain ⟨u, hu, x', hx', rfl⟩ := exists_mem_wordMap_image_vertexSet hx m
   obtain ⟨v, hv, y', hy', rfl⟩ := exists_mem_wordMap_image_vertexSet hy m
   obtain ⟨a, b, hab⟩ := exists_common_corner_of_dist_lt (hu.trans hv.symm)
     (Set.mem_image_of_mem _ (hT hx')) (Set.mem_image_of_mem _ (hT hy')) (hu ▸ hxy)
   -- In each cell, compare the vertex with the shared corner.
-  have hcell (w : List (Fin 3)) (hw : w.length = m) {z : Plane} (hz : z ∈ vertexSet) (c : Fin 3) :
-      |g (sierpinskiIFS.wordMap w z) - g (sierpinskiIFS.wordMap w (corner c))| ≤
-        (3 / 5) ^ m *
-          (univ.sup' univ_nonempty (g ∘ corner) - univ.inf' univ_nonempty (g ∘ corner)) := by
-    have h := (hg.comp_wordMap w).abs_sub_le hz (vertices_subset_vertexSet 0
-      (mem_vertices_zero.2 ⟨c, rfl⟩))
-    exact hw ▸ h.trans (hg.sup'_sub_inf'_comp_wordMap_comp_corner_le w)
-  have h₁ := abs_le.1 (hcell u hu hx' a)
-  have h₂ := abs_le.1 (hcell v hv hy' b)
+  have hc (c : Fin 3) : corner c ∈ vertexSet :=
+    vertices_subset_vertexSet 0 (mem_vertices_zero.2 ⟨c, rfl⟩)
+  have h₁ := abs_le.1 (hu ▸ hg.abs_wordMap_sub_wordMap_le u hx' (hc a))
+  have h₂ := abs_le.1 (hv ▸ hg.abs_wordMap_sub_wordMap_le v hy' (hc b))
   rw [hab] at h₁
   rw [abs_le]
   constructor <;> linarith [h₁.1, h₁.2, h₂.1, h₂.2]

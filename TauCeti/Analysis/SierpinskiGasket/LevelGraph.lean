@@ -284,9 +284,10 @@ theorem vertices_subset_vertexSet (m : ℕ) : (vertices m : Set Plane) ⊆ verte
   subset_iUnion (fun m ↦ (vertices m : Set Plane)) m
 
 /-- Every vertex lies, at each level `m`, in the image of `V_*` under the map of a word of
-length `m`: write it as a vertex of a level at least `m` and split off the first `m` letters. -/
+length `m`. -/
 theorem exists_mem_wordMap_image_vertexSet {x : Plane} (hx : x ∈ vertexSet) (m : ℕ) :
     ∃ u : List (Fin 3), u.length = m ∧ x ∈ sierpinskiIFS.wordMap u '' vertexSet := by
+  -- Write `x` as a vertex of a level at least `m` and split off the first `m` letters.
   obtain ⟨n, hn⟩ := mem_vertexSet.1 hx
   obtain ⟨w, j, rfl⟩ := mem_vertices.1 (monotone_vertices (Nat.le_add_left n m) hn)
   refine ⟨(List.ofFn w).take m, by simp, sierpinskiIFS.wordMap ((List.ofFn w).drop m) (corner j),
