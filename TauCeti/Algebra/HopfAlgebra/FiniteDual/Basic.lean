@@ -432,6 +432,12 @@ private theorem ofConv_mul_apply
       | tmul y z =>
           rw [TensorProduct.map_tmul, LinearMap.mul'_apply, dualDistribEquiv_tmul_apply]
 
+/-- The convolution product of two functionals, evaluated at `x`, is their tensor product evaluated
+at the comultiplication of `x`. -/
+theorem convMul_apply_eq_dualDistribEquiv (phi psi : ConvolutionDual k H) (x : H) :
+    (phi * psi).ofConv x = dualDistribEquiv k H (phi ⊗ₜ[k] psi) (Coalgebra.comul x) := by
+  simpa only [LinearMap.mul'_apply] using ofConv_mul_apply k H (phi ⊗ₜ[k] psi) x
+
 end Convolution
 
 section Bialgebra
