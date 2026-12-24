@@ -47,12 +47,9 @@ theorem covectorExtDerivCLM_apply (φ : 𝓓(Ω, Covector V k)) (x : V) :
 @[simp]
 theorem covectorExtDerivCLM_covectorExtDerivCLM (φ : 𝓓(Ω, Covector V k)) :
     covectorExtDerivCLM (covectorExtDerivCLM φ) = 0 := by
-  have h := ((Covector.ofCovectorL V k).toContinuousLinearMap.contDiff.comp φ.contDiff)
-  ext x : 1
-  simp only [covectorExtDerivCLM_apply, Covector.ofCovector_toCovector]
-  simp only [Function.comp_def, ContinuousLinearEquiv.coe_coe, Covector.ofCovectorL_apply] at h
-  rw [extDeriv_extDeriv h (by simp)]
-  simp
+  simp only [covectorExtDerivCLM, ContinuousLinearMap.comp_apply, ← coe_postcompCLE,
+    ContinuousLinearEquiv.coe_coe, ← postcompCLE_symm, ContinuousLinearEquiv.apply_symm_apply,
+    extDerivCLM_extDerivCLM, map_zero]
 
 /-- Exterior differentiation commutes with extension of test forms to a larger open set. -/
 @[simp]

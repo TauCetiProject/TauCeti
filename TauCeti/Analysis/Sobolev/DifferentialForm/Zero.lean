@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Distribution.TestFunction.Covector
 public import TauCeti.Analysis.Distribution.TestFunction.Lp
 public import TauCeti.Analysis.Sobolev.DifferentialForm.Wp
 public import TauCeti.MeasureTheory.Function.Lp.ExtendByZero
+public import TauCeti.Topology.Algebra.Module.ClosedSubmodule
 import Mathlib.Analysis.Normed.Operator.Extend
 import TauCeti.Analysis.Normed.Lp.ProdLp
 import TauCeti.Analysis.Normed.Operator.LinearIsometry
@@ -154,10 +155,6 @@ variable (μ Ω p k) in
 /-- The graph-norm closure `WᵖΛᵏ₀(Ω)` of smooth compactly supported forms on `Ω`. -/
 abbrev WpForm0 := (wpForm0Submodule μ Ω p k).toSubmodule
 
-/-- The graph space with zero boundary values is complete. -/
-instance : CompleteSpace (WpForm0 μ Ω p k) :=
-  (wpForm0Submodule μ Ω p k).isClosed.completeSpace_coe
-
 variable (μ Ω k) in
 /-- The Hilbert space `HΛᵏ₀(Ω)` of square-integrable forms with square-integrable weak exterior
 derivative and zero boundary values. -/
@@ -192,8 +189,7 @@ theorem extDerivForm_mem (u : WpForm0 μ Ω p k) :
 
 /-- The bounded differential on the zero-boundary graph spaces. -/
 def extDerivForm : WpForm0 μ Ω p k →L[ℝ] WpForm0 μ Ω p (k + 1) :=
-  (WpForm.extDerivForm ∘L (wpForm0Submodule μ Ω p k).toSubmodule.subtypeL).codRestrict
-    (wpForm0Submodule μ Ω p (k + 1)).toSubmodule extDerivForm_mem
+  WpForm.extDerivForm.restrict (fun x hx ↦ extDerivForm_mem ⟨x, hx⟩)
 
 /-- Forgetting the boundary condition commutes with the differential. -/
 @[simp]
@@ -331,7 +327,7 @@ The graph norm reduces to the `Lᵖ` norm because the next degree vanishes. -/
 def valueEquivOfFinrankLE (hk : Module.finrank ℝ V ≤ k) (hp : p ≠ ∞) :
     WpForm0 μ Ω p k ≃ₗᵢ[ℝ] Lp (Covector V k) p (μ.restrict Ω) :=
   let i : WpForm0 μ Ω p k →ₗᵢ[ℝ] Lp (Covector V k) p (μ.restrict Ω) :=
-    { toLinearMap := WpForm.value.toLinearMap.comp (wpForm0Submodule μ Ω p k).toSubmodule.subtype
+    { toLinearMap := WpForm.value.toLinearMap.domRestrict (wpForm0Submodule μ Ω p k).toSubmodule
       norm_map' := fun u ↦ by
         have hd : WpForm.extDeriv (u : WpForm μ Ω p k) = 0 := by
           apply Lp.ext
@@ -342,8 +338,8 @@ def valueEquivOfFinrankLE (hk : Module.finrank ℝ V ≤ k) (hp : p ≠ ∞) :
           exact ContinuousAlternatingMap.eq_zero_of_finrank_lt _
             (by simpa using Nat.lt_succ_of_le hk)
         refine le_antisymm (WpForm.norm_value_le _) ?_
-        simpa only [hd, norm_zero, add_zero, LinearMap.comp_apply,
-          Submodule.subtype_apply, ContinuousLinearMap.coe_coe, Submodule.norm_coe] using
+        simpa only [hd, norm_zero, add_zero, LinearMap.domRestrict_apply,
+          ContinuousLinearMap.coe_coe, Submodule.norm_coe] using
           WpForm.norm_le_norm_value_add_norm_extDeriv (u : WpForm μ Ω p k) }
   LinearIsometry.equivOfDenseRange (E := WpForm0 μ Ω p k)
     (F := Lp (Covector V k) p (μ.restrict Ω)) (σ₁₂ := RingHom.id ℝ) i
