@@ -18,8 +18,9 @@ to `G`, then `F.mapDerivedCategory` is left adjoint to `G.mapDerivedCategory`. N
 necessary, because both functors act on complexes degreewise. The unit and the counit of the derived
 adjunction are the transformations of derived functors induced by those of `F ⊣ G`
 (`CategoryTheory.Adjunction.mapDerivedCategory_unit`,
-`CategoryTheory.Adjunction.mapDerivedCategory_counit`). They are isomorphisms at an object exactly when those of `F ⊣ G` are isomorphisms at all its
-homology objects (`CategoryTheory.Adjunction.isIso_mapDerivedCategory_unit_app_iff`,
+`CategoryTheory.Adjunction.mapDerivedCategory_counit`). They are isomorphisms at an object exactly
+when those of `F ⊣ G` are isomorphisms at all its homology objects
+(`CategoryTheory.Adjunction.isIso_mapDerivedCategory_unit_app_iff`,
 `CategoryTheory.Adjunction.isIso_mapDerivedCategory_counit_app_iff`). In particular
 `G.mapDerivedCategory` is fully faithful if `G` is
 (`CategoryTheory.Adjunction.fullyFaithfulMapDerivedCategory`).
