@@ -87,6 +87,8 @@ surface is connected (`TauCeti.HeegaardRegionSystem.IsSurfaceConnected`) when an
 * `TauCeti.HeegaardRegionSystem.maslovIndex_alphaComponentDomain`: its Maslov index is
   `χ(C) + k(C)`, and `TauCeti.HeegaardRegionSystem.maslovIndex_alphaComponentDomain_eq_two`: it is
   two when `C` is a sphere with holes.
+* `TauCeti.HeegaardRegionSystem.finite_basepoint`: there are finitely many basepoints when they lie
+  in distinct components of `Σ - α`.
 * `TauCeti.HeegaardRegionSystem.isDomainBetween_self_iff_sub_sum_smul_mem_periodicDomains`: a
   domain from `x` to `x` is a periodic domain plus `∑ᵢ n_{zᵢ}(E) A(zᵢ)`.
 * `TauCeti.HeegaardRegionSystem.maslovIndex_one_eq_two_mul_card`: in a balanced diagram the
@@ -503,6 +505,15 @@ end AlphaComponent
 section Balanced
 
 variable {H} [Fintype Basepoint]
+
+omit [Fintype Basepoint] in
+/-- When distinct basepoints lie in distinct components of `Σ - α`, they lie in distinct regions,
+so there are finitely many of them. -/
+theorem finite_basepoint
+    (hz : ∀ z z', H.SameAlphaComponent (H.basepoint z) (H.basepoint z') → z = z') :
+    Finite Basepoint :=
+  have := H.finite_region
+  .of_injective H.basepoint fun z z' h => hz z z' (h ▸ .refl _)
 
 omit [Fintype Basepoint] in
 /-- When the basepoints picked out by `ι` lie in distinct components of `Σ - α`, the combination

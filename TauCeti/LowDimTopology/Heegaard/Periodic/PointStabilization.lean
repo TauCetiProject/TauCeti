@@ -32,9 +32,9 @@ combinatorial form of this equivalence on the incidence data `TauCeti.HeegaardRe
 * The subgroup spanned by the point-stabilization domains is **saturated**: if a nonzero multiple
   `c • P` of a domain is a combination of point-stabilization domains, so is `P`
   (`TauCeti.HeegaardRegionSystem.mem_closure_range_pointStabilizationDomain_of_smul_mem`). Write
-  `c • P = ∑ a_z S(z)` and divide the coefficients by `c` with remainders `0 ≤ r_z < |c|`. On a
-  region in the components of `z` and `z'`, the combination `∑ r_z S(z)` takes the value
-  `r_z - r_{z'}`, which is a multiple of `c` of absolute value less than `|c|`, so it vanishes.
+  `c • P = ∑ a_z S(z)` and divide the coefficients by `c` with remainders `0 ≤ r_z < |c|`. The
+  values of `∑ r_z A(z)` and of `∑ r_z B(z)` are among `0` and the `r_z`, so their difference
+  `∑ r_z S(z)` has absolute value less than `|c|`. It is a multiple of `c`, so it vanishes.
 * The point-stabilization domains span a lattice of rank `b - 1`
   (`TauCeti.HeegaardRegionSystem.finrank_closure_range_pointStabilizationDomain`), since all but
   one of them are linearly independent
@@ -115,18 +115,32 @@ theorem sum_smul_pointStabilizationDomain_apply
   simp only [alphaComponentDomain_swap, swap_basepoint, id_eq] at hαr hβr
   simp only [pointStabilizationDomain_def, smul_sub, sum_sub_distrib, Pi.sub_apply, hαr, hβr]
 
-omit [Fintype Basepoint] in
-/-- **The span of the point-stabilization domains is saturated.** In a balanced diagram, if a
-nonzero multiple `c • P` of a domain is a combination of the point-stabilization domains, then so
-is `P`. -/
-theorem mem_closure_range_pointStabilizationDomain_of_smul_mem [Finite Basepoint]
+/-- When the basepoints lie in distinct components of `Σ - α`, a combination of the domains of
+their components with coefficients in `[0, m)` has its values in `[0, m)`. -/
+private theorem sum_smul_alphaComponentDomain_apply_mem_Ico
     (hα : ∀ z z', H.SameAlphaComponent (H.basepoint z) (H.basepoint z') → z = z')
-    (hαcover : ∀ r, ∃ z, H.SameAlphaComponent r (H.basepoint z))
+    {m : ℤ} (hm : 0 < m) {c : Basepoint → ℤ} (hc : ∀ z, c z ∈ Set.Ico 0 m) (r : Region) :
+    (∑ z, c z • H.alphaComponentDomain (H.basepoint z)) r ∈ Set.Ico 0 m := by
+  by_cases h : ∃ z, H.SameAlphaComponent r (H.basepoint z)
+  · obtain ⟨z, hz⟩ := h
+    rw [sum_smul_alphaComponentDomain_basepoint_apply (ι := fun z => z) hα c hz]
+    exact hc z
+  · rw [Finset.sum_apply, sum_eq_zero fun z _ => by
+      rw [Pi.smul_apply, alphaComponentDomain_of_not_sameAlphaComponent fun hz => h ⟨z, hz⟩,
+        smul_zero]]
+    exact ⟨le_rfl, hm⟩
+
+omit [Fintype Basepoint] in
+/-- **The span of the point-stabilization domains is saturated.** When distinct basepoints lie in
+distinct components of `Σ - α` and of `Σ - β`, if a nonzero multiple `c • P` of a domain is a
+combination of the point-stabilization domains, then so is `P`. -/
+theorem mem_closure_range_pointStabilizationDomain_of_smul_mem
+    (hα : ∀ z z', H.SameAlphaComponent (H.basepoint z) (H.basepoint z') → z = z')
     (hβ : ∀ z z', H.SameBetaComponent (H.basepoint z) (H.basepoint z') → z = z')
-    (hβcover : ∀ r, ∃ z, H.SameBetaComponent r (H.basepoint z))
     {c : ℤ} (hc : c ≠ 0) {P : Region → ℤ}
     (hP : c • P ∈ AddSubgroup.closure (Set.range H.pointStabilizationDomain)) :
     P ∈ AddSubgroup.closure (Set.range H.pointStabilizationDomain) := by
+  have := finite_basepoint hα
   have := Fintype.ofFinite Basepoint
   simp only [← Submodule.span_int_eq_addSubgroupClosure, Submodule.mem_toAddSubgroup,
     Submodule.mem_span_range_iff_exists_fun] at hP ⊢
@@ -141,19 +155,20 @@ theorem mem_closure_range_pointStabilizationDomain_of_smul_mem [Finite Basepoint
     congr 1
     have := Int.mul_ediv_add_emod (a z) c
     omega
-  -- On a region in the components of `z` and `z'`, the value of `R` is `a z % c - a z' % c`, a
-  -- multiple of `c` of absolute value less than `|c|`, so it vanishes.
+  -- The values of `R` are differences of two integers in `[0, |c|)` and multiples of `c`, so they
+  -- vanish.
+  have ha' (z : Basepoint) : a z % c ∈ Set.Ico 0 |c| :=
+    ⟨Int.emod_nonneg _ hc, Int.emod_lt_abs _ hc⟩
   have hR0 : R = 0 := by
     funext r
-    obtain ⟨z, hz⟩ := hαcover r
-    obtain ⟨z', hz'⟩ := hβcover r
-    have hval := congrFun hcR r
-    rw [hR, sum_smul_pointStabilizationDomain_apply hα hβ _ hz hz', Pi.smul_apply,
-      smul_eq_mul] at hval
-    rw [hR, sum_smul_pointStabilizationDomain_apply hα hβ _ hz hz', Pi.zero_apply]
-    refine Int.eq_zero_of_abs_lt_dvd ((abs_dvd _ _).mpr ⟨_, hval.symm⟩) ?_
-    exact abs_sub_lt_of_nonneg_of_lt (Int.emod_nonneg _ hc) (Int.emod_lt_abs _ hc)
-      (Int.emod_nonneg _ hc) (Int.emod_lt_abs _ hc)
+    refine Int.eq_zero_of_abs_lt_dvd ((abs_dvd _ _).mpr ⟨_, (congrFun hcR r).symm⟩) ?_
+    have hA := sum_smul_alphaComponentDomain_apply_mem_Ico hα (abs_pos.2 hc) ha' r
+    -- The components of `Σ - β` are the components of `Σ - α` of the exchanged diagram.
+    have hB := sum_smul_alphaComponentDomain_apply_mem_Ico (H := H.swap) (by simpa using hβ)
+      (abs_pos.2 hc) ha' r
+    simp only [alphaComponentDomain_swap, swap_basepoint] at hB
+    simp only [hR, pointStabilizationDomain_def, smul_sub, sum_sub_distrib, Pi.sub_apply]
+    exact abs_sub_lt_of_nonneg_of_lt hA.1 hA.2 hB.1 hB.2
   rw [hR0, smul_eq_zero, sub_eq_zero] at hcR
   exact (hcR.resolve_left hc).symm
 
@@ -228,7 +243,7 @@ theorem closure_range_pointStabilizationDomain_eq_periodicDomains_iff
   obtain ⟨⟨c, hc⟩, hcP⟩ := @htors (Submodule.Quotient.mk ⟨P, hP⟩)
   rw [Submonoid.smul_def, ← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero,
     Submodule.mem_comap] at hcP
-  refine mem_closure_range_pointStabilizationDomain_of_smul_mem hα hαcover hβ hβcover
+  refine mem_closure_range_pointStabilizationDomain_of_smul_mem hα hβ
     (nonZeroDivisors.ne_zero hc) ?_
   rw [← Submodule.span_int_eq_addSubgroupClosure, Submodule.mem_toAddSubgroup]
   exact hcP
