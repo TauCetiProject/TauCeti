@@ -72,17 +72,9 @@ theorem isConflationExact_tensorFiniteProjective_obj
 generated module is exact. -/
 theorem isConflationExact_tensorFiniteProjective_flip_obj (M : FGModuleCat.{u} H) :
     (finiteProjectiveModulesExactStructure H).IsConflationExact
-      (finiteProjectiveModulesExactStructure H) ((tensorFiniteProjective k H).flip.obj M) where
-  map_conflation {S} hS := by
-    let e : (tensorFiniteProjective k H).flip.obj M ⋙ (finiteProjectiveModules H).ι ≅
-        (finiteProjectiveModules H).ι ⋙ tensorRight (C := HopfModuleCat k H) M.obj :=
-      NatIso.ofComponents fun P ↦ eqToIso (tensorFiniteProjective_obj_obj_obj k H P M)
-    have := Functor.preservesZeroMorphisms_of_iso e
-    exact (finiteProjectiveModulesExactStructure_conflation_iff H _).mpr <|
-      (ShortComplex.shortExact_iff_of_iso (S.mapNatIso e)).mpr <|
-        shortExact_map_tensorRight
-          ((finiteProjectiveModulesExactStructure_conflation_iff H _).mp hS)
-          (M.obj : HopfModuleCat k H)
+      (finiteProjectiveModulesExactStructure H) ((tensorFiniteProjective k H).flip.obj M) := by
+  rw [finiteProjectiveModulesExactStructure_eq_split]
+  exact ExactStructure.isConflationExact_split _
 
 /-- **The action of `G₀(mod H)` on `K₀(proj H)`** for a finite-dimensional Hopf algebra `H` over a
 field `k`: the biadditive map `([P], [M]) ↦ [P ⊗ M]`, where `H` acts on `P ⊗ M` through its
