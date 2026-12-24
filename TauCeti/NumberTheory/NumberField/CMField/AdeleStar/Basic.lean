@@ -109,8 +109,8 @@ infinite adeles only needs `E` to be an algebraic CM field.
   of an infinite adele, and `TauCeti.infiniteAdeleToComplex_star`,
   `Matrix.map_star_infiniteAdeleToComplex`: read in `ℂ` at an infinite place
   (`TauCeti.infiniteAdeleToComplex`), conjugation of infinite adeles and of matrices over them is
-  complex conjugation, and `TauCeti.infiniteAdeleToComplex_algebraMap_maximalRealSubfield`: an
-  element `β` of `E⁺` reads as the real number `Re Φ_w(β)`.
+  complex conjugation, and `TauCeti.star_infiniteAdeleOfReals`: infinite adeles with real
+  components are self-adjoint.
 * `TauCeti.CMType.completionEmbedding_star_apply`,
   `TauCeti.CMType.infiniteAdeleToComplex_algebraMap`, `TauCeti.CMType.infiniteAdeleToComplex_star`,
   `TauCeti.CMType.infiniteAdeleHomeomorphPi`, `TauCeti.CMType.ext_map_infiniteAdeleToComplex`: read
@@ -133,7 +133,7 @@ That complex conjugation preserves `Ô` (`NumberField.IsCMField.star_mem_integra
 `exists_idele_val_mul_star_eq_inv` in `src/Lib/ClassField/Grunwald.lean` of the community Riemann
 Hypothesis repository (https://github.com/leanprover-community/riemann-hypothesis, commit
 `bc0e48a9c6`, Apache 2.0), which descends from grh-lean.
-`TauCeti.infiniteAdeleToComplex_algebraMap_maximalRealSubfield` is a step of
+`TauCeti.star_infiniteAdeleOfReals` is a step of
 `integral_gaussian_fourierCoeff_eq_mul_normDensity` in
 `src/Lib/SiegelWeil/OneVector/SiegelClassSum.lean` of the same repository at that commit.
 -/
@@ -772,16 +772,6 @@ theorem _root_.TauCeti.infiniteAdeleToComplex_star (w : InfinitePlace E) (a : In
   simpa only [TauCeti.infiniteAdeleToComplex_apply, starRingEnd_apply] using
     extensionEmbedding_star_apply a w
 
-/-- At an element `β` of `E⁺`, the component at `w` is the real number `Re Φ_w(β)`. -/
-theorem _root_.TauCeti.infiniteAdeleToComplex_algebraMap_maximalRealSubfield
-    (β : maximalRealSubfield E) (w : InfinitePlace E) :
-    TauCeti.infiniteAdeleToComplex E w (algebraMap E (InfiniteAdeleRing E) β) =
-      ((w.embedding (β : E)).re : ℂ) := by
-  rw [TauCeti.infiniteAdeleToComplex_apply, extensionEmbedding_algebraMap_apply]
-  have h := complexEmbedding_complexConj (K := E) w.embedding β
-  rw [complexConj_apply_eq_self] at h
-  exact ((Complex.conj_eq_iff_re).1 h.symm).symm
-
 variable (E) in
 /-- **Real infinite adeles of a CM field are self-adjoint**: complex conjugation fixes them. -/
 @[simp]
@@ -789,6 +779,15 @@ theorem _root_.TauCeti.star_infiniteAdeleOfReal (a : ℝ) :
     star (TauCeti.infiniteAdeleOfReal E a) = TauCeti.infiniteAdeleOfReal E a := by
   refine TauCeti.eq_infiniteAdeleOfReal_iff.2 fun w ↦ ?_
   rw [TauCeti.infiniteAdeleToComplex_star, TauCeti.infiniteAdeleToComplex_infiniteAdeleOfReal,
+    Complex.star_def, Complex.conj_ofReal]
+
+variable (E) in
+/-- **Infinite adeles with real components are self-adjoint**: complex conjugation fixes them. -/
+@[simp]
+theorem _root_.TauCeti.star_infiniteAdeleOfReals (r : InfinitePlace E → ℝ) :
+    star (TauCeti.infiniteAdeleOfReals E r) = TauCeti.infiniteAdeleOfReals E r := by
+  refine TauCeti.eq_infiniteAdeleOfReals_iff.2 fun w ↦ ?_
+  rw [TauCeti.infiniteAdeleToComplex_star, TauCeti.infiniteAdeleToComplex_infiniteAdeleOfReals,
     Complex.star_def, Complex.conj_ofReal]
 
 /-- Read in `ℂ` at an infinite place, the star (conjugate transpose) of a square matrix over `E_∞`

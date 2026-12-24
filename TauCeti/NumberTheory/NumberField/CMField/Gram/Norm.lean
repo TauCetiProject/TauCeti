@@ -40,8 +40,8 @@ open NumberField
 
 namespace Matrix
 
-variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {n' p : Type*} [Fintype n']
-  [Unique p]
+variable {E : Type*} [Field E] [CharZero E] [Algebra.IsIntegral ℚ E] [IsCMField E] {n' p : Type*}
+  [Fintype n'] [Unique p]
 
 /-- The **norm `ξ* ξ` of an `n′ × 1` matrix** over a CM field, as an element of `E⁺`. -/
 def matrixNorm (ξ : Matrix n' p E) : maximalRealSubfield E :=

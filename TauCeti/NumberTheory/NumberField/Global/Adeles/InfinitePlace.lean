@@ -40,6 +40,9 @@ adele with component `a` at every infinite place (`TauCeti.infiniteAdeleOfReal`)
 * `TauCeti.infiniteAdeleToComplex_comp_algebraMap`: on `K`, the map at `w` is `w.embedding`, with
   the pointwise form `NumberField.InfiniteAdeleRing.extensionEmbedding_algebraMap_apply`.
 * `TauCeti.infiniteAdeleToComplex_invOf_two`: `⅟2` reads as `2⁻¹` at every infinite place.
+* `TauCeti.infiniteAdeleToComplex_algebraMap_maximalRealSubfield`: an element `β` of the maximal
+  real subfield reads as the real number `Re w(β)`.
+* `TauCeti.eq_infiniteAdeleOfReals_iff`: the infinite adeles with prescribed real components.
 * `Matrix.ext_map_infiniteAdeleToComplex`: matrices over `K_∞` are determined by their images in
   `ℂ` at the infinite places.
 * `Matrix.map_infiniteAdeleToComplex_of_infiniteAdeleHomeomorphPi_symm`: the matrix over `K_∞`
@@ -92,6 +95,15 @@ theorem infiniteAdeleToComplex_comp_algebraMap (w : InfinitePlace K) :
   ext x
   rw [RingHom.comp_apply, infiniteAdeleToComplex_apply, InfiniteAdeleRing.algebraMap_apply,
     InfinitePlace.Completion.extensionEmbedding_coe, WithAbs.equiv_apply, WithAbs.ofAbs_toAbs]
+
+/-- At an element `β` of the maximal real subfield, the map at `w` is the real number
+`Re w(β)`. -/
+theorem infiniteAdeleToComplex_algebraMap_maximalRealSubfield (β : maximalRealSubfield K)
+    (w : InfinitePlace K) :
+    infiniteAdeleToComplex K w (algebraMap K (InfiniteAdeleRing K) β) =
+      ((w.embedding (β : K)).re : ℂ) := by
+  rw [← RingHom.comp_apply, infiniteAdeleToComplex_comp_algebraMap]
+  exact (Complex.conj_eq_iff_re.1 ((mem_maximalRealSubfield_iff _).1 β.property w.embedding)).symm
 
 /-- At an infinite place, `⅟2` reads as `2⁻¹`. -/
 theorem infiniteAdeleToComplex_invOf_two [Invertible (2 : K)] (w : InfinitePlace K) :
@@ -175,6 +187,15 @@ theorem infiniteAdeleToComplex_infiniteAdeleOfReals (w : InfinitePlace K)
     (r : InfinitePlace K → ℝ) : infiniteAdeleToComplex K w (infiniteAdeleOfReals K r) = r w := by
   rw [infiniteAdeleToComplex_apply, infiniteAdeleOfReals_apply,
     InfinitePlace.Completion.extensionEmbedding_ofReal]
+
+/-- **An infinite adele has the real components `r`** exactly when each of its components, read
+in `ℂ`, is `r w`. -/
+theorem eq_infiniteAdeleOfReals_iff {z : InfiniteAdeleRing K} {r : InfinitePlace K → ℝ} :
+    z = infiniteAdeleOfReals K r ↔ ∀ w, infiniteAdeleToComplex K w z = r w := by
+  refine ⟨fun h w ↦ by rw [h, infiniteAdeleToComplex_infiniteAdeleOfReals],
+    fun h ↦ funext fun w ↦ ?_⟩
+  rw [infiniteAdeleOfReals_apply, InfinitePlace.Completion.eq_ofReal_iff,
+    ← infiniteAdeleToComplex_apply, h]
 
 /-- The infinite adele with real components `r` depends continuously on `r`. -/
 @[continuity, fun_prop]

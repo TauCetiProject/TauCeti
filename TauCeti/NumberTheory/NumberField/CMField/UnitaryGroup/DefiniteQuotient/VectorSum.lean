@@ -86,23 +86,20 @@ theorem normMatrixSum_mul_left (Φ₀ : (n' × p → 𝔸ᶠ[E]) → ℂ) (α : 
   obtain ⟨γ₀, rfl⟩ := hγ
   classical
   -- reindex by `ξ ↦ γ₀ ξ`
-  let e : Matrix n' p E ≃ Matrix n' p E :=
-    { toFun := fun ξ ↦ ((γ₀ : GL n' E) : Matrix n' n' E) * ξ
-      invFun := fun ξ ↦ (((γ₀ : GL n' E)⁻¹ : GL n' E) : Matrix n' n' E) * ξ
-      left_inv := fun ξ ↦ by simp [← Matrix.mul_assoc]
-      right_inv := fun ξ ↦ by simp [← Matrix.mul_assoc] }
+  let e := MulAction.toPerm (β := Matrix n' p E) (γ₀ : GL n' E)
   rw [normMatrixSum_def, normMatrixSum_def, ← e.tsum_eq]
   refine tsum_congr fun ξ ↦ ?_
   have hn : (e ξ)ᴴ * e ξ = ξᴴ * ξ := by
-    simpa [e, Matrix.mul_assoc] using unitaryGroupOf.conjTranspose_mul_mul_mul_self γ₀ ξ
+    simpa [e, GeneralLinearGroup.smul_def, Matrix.mul_assoc] using
+      unitaryGroupOf.conjTranspose_mul_mul_mul_self γ₀ ξ
   have hX : (((((FramedHermitianSpace.standard E n').finiteRationalEmbedding γ₀ * g :
       finiteAdelicUnitaryGroup E n') : GL n' 𝔸ᶠ[E])⁻¹ : GL n' 𝔸ᶠ[E]) : Matrix n' n' 𝔸ᶠ[E]) *
         (e ξ).map (algebraMap E 𝔸ᶠ[E]) =
       (((g : GL n' 𝔸ᶠ[E])⁻¹ : GL n' 𝔸ᶠ[E]) : Matrix n' n' 𝔸ᶠ[E]) *
         ξ.map (algebraMap E 𝔸ᶠ[E]) := by
-    simp only [e, Equiv.coe_fn_mk, Subgroup.coe_mul, _root_.mul_inv_rev, Units.val_mul,
-      coe_finiteRationalEmbedding, frame_standard, Prod.snd_one, inv_one, one_mul, mul_one,
-      Matrix.map_mul, Matrix.mul_assoc]
+    simp only [e, MulAction.toPerm_apply, GeneralLinearGroup.smul_def, Subgroup.coe_mul,
+      _root_.mul_inv_rev, Units.val_mul, coe_finiteRationalEmbedding, frame_standard, Prod.snd_one,
+      inv_one, one_mul, mul_one, Matrix.map_mul, Matrix.mul_assoc]
     congr 1
     rw [← Matrix.mul_assoc, ← GeneralLinearGroup.val_map_apply, Units.inv_mul, Matrix.one_mul]
   rw [hn, hX]
@@ -161,8 +158,10 @@ theorem normVectorSum_eq_normMatrixSum (Φ₀ : (n' → 𝔸ᶠ[E]) → ℂ) (α
   simp only [he, conjTranspose_replicateCol_mul_replicateCol, smul_left_inj one_ne_zero]
   split_ifs
   · refine congrArg Φ₀ (funext fun i ↦ ?_)
-    rw [mulVec, Matrix.mul_apply]
-    simp [dotProduct]
+    have h := congrFun (col_mul_eq_mulVec_col
+      (M := (((g : GL n' 𝔸ᶠ[E])⁻¹ : GL n' 𝔸ᶠ[E]) : Matrix n' n' 𝔸ᶠ[E]))
+      (N := (replicateCol Unit x).map (algebraMap E 𝔸ᶠ[E])) (i := ())) i
+    simpa only [col_apply, col_map, col_replicateCol, Function.comp_def] using h.symm
   · rfl
 
 /-- The sum over the rational vectors of norm `α` is left invariant under the rational points of

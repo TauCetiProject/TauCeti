@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.AddChar
-public import TauCeti.NumberTheory.NumberField.Global.Adeles.InfinitePlace
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.MulVec.Uncurry
+import TauCeti.LinearAlgebra.Matrix.Trace.Basic
 
 /-!
 # The Gram phase and the norm phase of a self-adjoint adele
@@ -15,9 +15,11 @@ public import TauCeti.NumberTheory.NumberField.Global.Adeles.MulVec.Uncurry
 Let `E` be a CM field with additive character `ψ` of its adeles. A self-adjoint adele
 `z = (z_∞, z_f) ∈ ℝ^{∞} × 𝔸_f⁺`, read as a scalar `p × p` matrix, gives the **Gram phase**
 `X ↦ ψ(½ tr(z X* X))` on adelic `n′ × p` matrices (`TauCeti.gramChar`). It is quadratic in `X`,
-and for fixed `X` an additive character of `z`. Similarly `α ∈ E` gives the **norm phase**
-`x ↦ ψ(z (x* x − α) / 2)` on adelic vectors (`TauCeti.normPhase`). Both are phases of the
-unipotent radical of a complete splitting acting on the Weil representation.
+and for fixed `X` an additive character of `z`; it is the multiplier by which the unipotent
+element `n(0, z)` of a complete splitting acts in the Schrödinger model. For `α ∈ E` the **norm
+phase** `x ↦ ψ(z (x* x − α) / 2)` on adelic vectors (`TauCeti.normPhase`) is the multiplier of
+the action twisted by the Fourier character `z ↦ ψ(-zα/2)`: for `α ∈ E⁺` it is the Gram phase
+times `ψ(-zα/2)` (`TauCeti.normPhase_eq`).
 
 ## Main definitions
 
@@ -29,12 +31,12 @@ unipotent radical of a complete splitting acting on the Weil representation.
 * `TauCeti.infiniteAdeleAddChar_half_trace_smul_one`,
   `TauCeti.finiteAdeleAddChar_half_trace_smul_one`: the archimedean and finite characters at
   `½ tr(c X* X)` for a scalar `c`.
-* `TauCeti.infiniteAdeleAddChar_half_infiniteAdeleOfReals_mul_algebraMap`: for a totally complex
-  field, `ψ_∞(½ r c) = 𝐞(-∑_v r_v Re Φ_v(c))`.
+* `TauCeti.infiniteAdeleToComplex_trace_conjTranspose_mul_self`: at an infinite place, the trace
+  of `X* X` is the sum of the squared norms of the entries of `X`.
 * `TauCeti.gramChar_add`, `TauCeti.gramChar_zero_left`: the Gram phase is a character of `z`.
 * `TauCeti.gramChar_map_algebraMap`: at a rational matrix `ξ` with `tr(ξ* ξ) = c ∈ E⁺`, the Gram
   phase is `z ↦ ψ(zc/2)`.
-* `TauCeti.normPhase_eq`: the norm phase is the Gram phase times `ψ(-zα/2)`.
+* `TauCeti.normPhase_eq`: for `α ∈ E⁺` the norm phase is the Gram phase times `ψ(-zα/2)`.
 
 ## Attribution
 
@@ -57,31 +59,19 @@ open TauCeti.GlobalNumberFields
 
 namespace TauCeti
 
-section TotallyComplex
-
-variable {E : Type*} [Field E] [NumberField E] [IsTotallyComplex E]
-
-/-- `ψ_∞(½ r c) = 𝐞(-∑_v r_v Re Φ_v(c))` for real components `r` and `c ∈ E`. -/
-theorem infiniteAdeleAddChar_half_infiniteAdeleOfReals_mul_algebraMap
-    (r : InfinitePlace E → ℝ) (c : E) :
-    infiniteAdeleAddChar E
-        (⅟2 * (infiniteAdeleOfReals E r * algebraMap E (InfiniteAdeleRing E) c)) =
-      Real.fourierChar (-∑ v, r v * (v.embedding c).re) := by
-  rw [infiniteAdeleAddChar_apply, infiniteAdeleTrace_apply]
-  congr 2
-  refine Finset.sum_congr rfl fun v _ ↦ ?_
-  have hm : ((v.mult : ℕ) : ℝ) = 2 := by
-    rw [IsTotallyComplex.mult_eq, Nat.cast_ofNat]
-  rw [hm, ← infiniteAdeleToComplex_apply, map_mul, map_mul,
-    infiniteAdeleToComplex_invOf_two, infiniteAdeleToComplex_infiniteAdeleOfReals,
-    infiniteAdeleToComplex_apply, InfiniteAdeleRing.extensionEmbedding_algebraMap_apply]
-  simp only [Complex.mul_re, Complex.inv_re, Complex.ofReal_re, Complex.ofReal_im]
-  norm_num
-  ring
-
-end TotallyComplex
-
 variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
+
+/-- At an infinite place, the trace of `X* X` is the sum of the squared norms of the entries of
+`X`. -/
+theorem infiniteAdeleToComplex_trace_conjTranspose_mul_self {n' p : Type*} [Fintype n']
+    [Fintype p] (X : Matrix n' p (InfiniteAdeleRing E)) (v : InfinitePlace E) :
+    infiniteAdeleToComplex E v (Xᴴ * X).trace = ((∑ i, ∑ j, ‖X i j v‖ ^ 2 : ℝ) : ℂ) := by
+  simp only [Matrix.trace, Matrix.diag, Matrix.mul_apply, conjTranspose_apply, map_sum, map_mul,
+    infiniteAdeleToComplex_star]
+  simp only [Complex.star_def, Complex.conj_mul', infiniteAdeleToComplex_apply,
+    InfinitePlace.Completion.norm_extensionEmbedding]
+  push_cast
+  rw [Finset.sum_comm]
 
 /-- **The archimedean character at a real scalar**: for an infinite adele `c` with real
 components `r_v` and an adelic `n′ × p` matrix `X`,
@@ -91,24 +81,19 @@ theorem infiniteAdeleAddChar_half_trace_smul_one {n' p : Type*} [Fintype n'] [Fi
     (hc : ∀ v, infiniteAdeleToComplex E v c = r v) (X : Matrix n' p (InfiniteAdeleRing E)) :
     infiniteAdeleAddChar E (⅟2 * ((c • (1 : Matrix p p _)) * (Xᴴ * X)).trace) =
       Real.fourierChar (-∑ v, r v * ∑ i, ∑ j, ‖X i j v‖ ^ 2) := by
-  have hM : ((c • (1 : Matrix p p _)) * (Xᴴ * X)).trace =
-      c * ∑ j, ∑ i, star (X i j) * X i j := by
-    rw [Matrix.smul_mul, Matrix.one_mul, trace_smul, smul_eq_mul]
-    simp only [Matrix.trace, Matrix.diag, Matrix.mul_apply, conjTranspose_apply]
-  rw [infiniteAdeleAddChar_apply, infiniteAdeleTrace_apply, hM]
+  rw [infiniteAdeleAddChar_apply, infiniteAdeleTrace_apply, Matrix.smul_mul, Matrix.one_mul,
+    trace_smul, smul_eq_mul]
   congr 2
   refine Finset.sum_congr rfl fun v _ ↦ ?_
-  have h : infiniteAdeleToComplex E v (⅟2 * (c * ∑ j, ∑ i, star (X i j) * X i j)) =
-      ((2⁻¹ * (r v * ∑ j, ∑ i, ‖X i j v‖ ^ 2) : ℝ) : ℂ) := by
-    simp only [map_mul, map_sum, infiniteAdeleToComplex_invOf_two, infiniteAdeleToComplex_star,
-      Complex.star_def, Complex.conj_mul', hc]
-    simp only [infiniteAdeleToComplex_apply,
-      (InfinitePlace.Completion.isometry_extensionEmbedding v).norm_map_of_map_zero (map_zero _)]
+  have h : infiniteAdeleToComplex E v (⅟2 * (c * (Xᴴ * X).trace)) =
+      ((2⁻¹ * (r v * ∑ i, ∑ j, ‖X i j v‖ ^ 2) : ℝ) : ℂ) := by
+    rw [map_mul, map_mul, infiniteAdeleToComplex_invOf_two, hc,
+      infiniteAdeleToComplex_trace_conjTranspose_mul_self]
     push_cast
     ring
   have hm : ((v.mult : ℕ) : ℝ) = 2 := by
     rw [IsTotallyComplex.mult_eq, Nat.cast_ofNat]
-  rw [hm, ← infiniteAdeleToComplex_apply, h, Complex.ofReal_re, Finset.sum_comm]
+  rw [hm, ← infiniteAdeleToComplex_apply, h, Complex.ofReal_re]
   ring
 
 /-- **The finite character at a scalar**:
@@ -121,15 +106,6 @@ theorem finiteAdeleAddChar_half_trace_smul_one {n' p : Type*} [Fintype n'] [Fint
     FiniteAdeleRing.invOf_two_eq_algebraMap, invOf_eq_inv, Algebra.smul_def]
   simp only [Matrix.trace, Matrix.diag, Matrix.mul_apply, conjTranspose_apply]
   rw [Finset.sum_comm (γ := p)]
-
-/-- Along an algebra map compatible with the conjugations, the trace of the Gram matrix of a
-rational matrix is the image of the trace of its Gram matrix. -/
-theorem trace_conjTranspose_map_mul_map {n' p : Type*} [Fintype n'] [Fintype p] {R : Type*}
-    [CommRing R] [StarRing R] [Algebra E R] [StarModule E R] (ξ : Matrix n' p E) :
-    ((ξ.map (algebraMap E R))ᴴ * ξ.map (algebraMap E R)).trace =
-      algebraMap E R (ξᴴ * ξ).trace := by
-  rw [← conjTranspose_map _ algebraMap_star_comm, ← Matrix.map_mul]
-  simp only [Matrix.trace, Matrix.diag, Matrix.map_apply, map_sum]
 
 /-- The **Gram phase** `X ↦ ψ(½ tr(z X* X))` of the self-adjoint adele `z`, on adelic
 `n′ × p` matrices, with `z` read as a scalar matrix. It is quadratic in `X` and, for fixed `X`, an
@@ -181,10 +157,10 @@ theorem gramChar_map_algebraMap {n' p : Type*} [Fintype n'] [Fintype p] [Decidab
     {c : maximalRealSubfield E} (hc : (ξᴴ * ξ).trace = (c : E)) :
     gramChar z (ξ.map (algebraMap E (InfiniteAdeleRing E)), ξ.map (algebraMap E 𝔸ᶠ[E])) =
       selfAdjointAdeleAddChar E c z := by
-  rw [gramChar_def, Matrix.smul_mul, Matrix.one_mul, trace_smul, Matrix.smul_mul, Matrix.one_mul,
-    trace_smul, trace_conjTranspose_map_mul_map, trace_conjTranspose_map_mul_map, hc,
-    smul_eq_mul, smul_eq_mul, infiniteAdeleAddChar_half_infiniteAdeleOfReals_mul_algebraMap,
-    selfAdjointAdeleAddChar_apply, FiniteAdeleRing.invOf_two_eq_algebraMap, invOf_eq_inv]
+  simp only [gramChar_def, Matrix.smul_mul, Matrix.one_mul, trace_smul, smul_eq_mul,
+    Matrix.trace_conjTranspose_map_mul_map, hc]
+  rw [infiniteAdeleAddChar_half_infiniteAdeleOfReals_mul_algebraMap, selfAdjointAdeleAddChar_apply,
+    FiniteAdeleRing.invOf_two_eq_algebraMap, invOf_eq_inv]
   congr 3
   rw [map_mul (algebraMap E 𝔸ᶠ[E])]
   ring
@@ -214,7 +190,7 @@ theorem normPhase_zero {ι : Type*} [Fintype ι] (α : E)
     normPhase α 0 x = 1 := by
   simp [normPhase_def]
 
-/-- The norm phase is the Gram phase times `ψ(-zα/2)`. -/
+/-- For `α ∈ E⁺`, the norm phase is the Gram phase times `ψ(-zα/2)`. -/
 theorem normPhase_eq {n' p : Type*} [Fintype n'] [Fintype p] [DecidableEq p]
     (α : maximalRealSubfield E) (z : (InfinitePlace E → ℝ) × selfAdjoint 𝔸ᶠ[E])
     (x : (n' × p → InfiniteAdeleRing E) × (n' × p → 𝔸ᶠ[E])) :

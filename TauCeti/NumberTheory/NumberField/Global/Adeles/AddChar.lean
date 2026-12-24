@@ -10,6 +10,7 @@ public import Mathlib.NumberTheory.NumberField.InfinitePlace.TotallyRealComplex
 public import TauCeti.NumberTheory.NumberField.AddChar.Basic
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Extension
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.GaloisAction
+public import TauCeti.NumberTheory.NumberField.Global.Adeles.InfinitePlace
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.AddChar
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.FractionalIdeal
 
@@ -82,6 +83,9 @@ complex embeddings above `w` identifies `K_w` with `ℂ`.
 * `TauCeti.GlobalNumberFields.continuous_adeleAddChar`: `ψ` is continuous.
 * `TauCeti.GlobalNumberFields.adeleAddChar_apply_of_isTotallyComplex`: the formula for `ψ` over a
   totally complex field.
+* `TauCeti.GlobalNumberFields.infiniteAdeleAddChar_half_infiniteAdeleOfReals_mul_algebraMap`:
+  over a totally complex field, `ψ_∞(½ r c) = 𝐞(-∑_v r_v Re v(c))` for real components `r` and
+  `c ∈ K`.
 
 ## References
 
@@ -98,6 +102,14 @@ complex embeddings above `w` identifies `K_w` with `ℂ`.
   and its density argument; file `grh/src/Lib/Shimura/IntegralModel/PELDataExistence.lean`:
   `algebraMap_mul_mem_integralAdeles_of_mem_differentIdeal` is the direction of
   `New.forall_ψf_mul_eq_one_iff` used there in `New.Variety.map_dualOfIntegral_le_torsionBySet`.
+
+## Attribution
+
+`TauCeti.GlobalNumberFields.infiniteAdeleAddChar_half_infiniteAdeleOfReals_mul_algebraMap` is a
+step of `integral_gaussian_fourierCoeff_eq_mul_normDensity` in
+`src/Lib/SiegelWeil/OneVector/SiegelClassSum.lean` of
+https://github.com/leanprover-community/riemann-hypothesis
+at commit `bc0e48a9c6` (Apache 2.0), which descends from grh-lean.
 -/
 
 public section
@@ -366,6 +378,25 @@ theorem infiniteAdeleAddChar_algebraMap (x : K) :
 @[continuity, fun_prop]
 theorem continuous_infiniteAdeleAddChar : Continuous (infiniteAdeleAddChar K) :=
   Real.continuous_fourierChar.comp continuous_infiniteAdeleTrace.neg
+
+/-- For a totally complex field, `ψ_∞(½ r c) = 𝐞(-∑_v r_v Re v(c))` for real components `r` and
+`c ∈ K`. -/
+theorem infiniteAdeleAddChar_half_infiniteAdeleOfReals_mul_algebraMap [IsTotallyComplex K]
+    (r : InfinitePlace K → ℝ) (c : K) :
+    infiniteAdeleAddChar K
+        (⅟2 * (infiniteAdeleOfReals K r * algebraMap K (InfiniteAdeleRing K) c)) =
+      Real.fourierChar (-∑ v, r v * (v.embedding c).re) := by
+  rw [infiniteAdeleAddChar_apply, infiniteAdeleTrace_apply]
+  congr 2
+  refine Finset.sum_congr rfl fun v _ ↦ ?_
+  have hm : ((v.mult : ℕ) : ℝ) = 2 := by
+    rw [IsTotallyComplex.mult_eq, Nat.cast_ofNat]
+  rw [hm, ← infiniteAdeleToComplex_apply, map_mul, map_mul, infiniteAdeleToComplex_invOf_two,
+    infiniteAdeleToComplex_infiniteAdeleOfReals, infiniteAdeleToComplex_apply,
+    InfiniteAdeleRing.extensionEmbedding_algebraMap_apply]
+  simp only [Complex.mul_re, Complex.inv_re, Complex.ofReal_re, Complex.ofReal_im]
+  norm_num
+  ring
 
 /-! ### The standard character of the adeles -/
 

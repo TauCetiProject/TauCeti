@@ -7,7 +7,6 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.IsotropicSplitting.Lagrangian
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Hom
-import TauCeti.MeasureTheory.Measure.Haar.Basic
 
 /-!
 # Zero terms along Lagrangians
@@ -45,8 +44,9 @@ probability measure.
   same Lagrangian have the same value at `0`.
 * `Matrix.IsLagrangian.zeroTerm_eq_mixedValue_zero`: the zero term along `L` is the value at `0`
   of every complete splitting whose Lagrangian is `L`.
-* `Matrix.CompleteSplitting.hasSum_mixedValue_standard`: for the standard definite space `T`,
-  `θ(f)` is the sum of the values `f[ξ]` over the rational matrices `ξ`.
+* `Matrix.CompleteSplitting.hasSum_mixedValue_standard`: for the standard definite space `T`
+  and values `f[ξ]` taken with an invariant probability measure on the adelic quotient, `θ(f)` is
+  the sum of the values `f[ξ]` over the rational matrices `ξ`.
 
 ## Provenance
 
@@ -114,7 +114,8 @@ section Standard
 variable {θ' : W.spaceOfData (pairSigns (1 : n' → ℤˣ) s) →L[ℂ] ℂ}
 
 /-- **The theta functional is the sum of the values at the rational matrices**, for the standard
-definite space: `θ(f) = ∑_{ξ ∈ E^{n′ × p}} f[ξ]`. -/
+definite space: `θ(f) = ∑_{ξ ∈ E^{n′ × p}} f[ξ]`, where the values `f[ξ]` are taken with a
+right-invariant probability measure `μ` on the adelic quotient `𝔸^{n′ × p} / E^{n′ × p}`. -/
 theorem hasSum_mixedValue_standard [IsProbabilityMeasure μ] [μ.IsAddRightInvariant]
     (hθ' : IsLatticeInvariant (V.hom (FramedHermitianSpace.standard E n')).rationalVectors θ')
     {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ₄ 4) (h₇ : IsPrimitiveRoot ζ₇ 7)

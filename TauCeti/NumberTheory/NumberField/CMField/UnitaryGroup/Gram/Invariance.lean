@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.AddChar.Gram
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Basic
+import TauCeti.LinearAlgebra.Matrix.Trace.Basic
 
 /-!
 # Gram matrices under the adelic unitary group of the standard form
@@ -86,19 +87,13 @@ theorem sum_sum_norm_sq_inv_mul_map_algebraMap [Fintype p]
     Matrix n' n' _) * ξ.map (algebraMap E (InfiniteAdeleRing E))
   have hX : (Xᴴ * X).trace = algebraMap E (InfiniteAdeleRing E) α := by
     rw [(conjTranspose_inv_mul_inv_mul h
-      (ξ.map (algebraMap E _), ξ.map (algebraMap E 𝔸ᶠ[E]))).1, trace_conjTranspose_map_mul_map,
-      hξ]
+      (ξ.map (algebraMap E _), ξ.map (algebraMap E 𝔸ᶠ[E]))).1,
+      Matrix.trace_conjTranspose_map_mul_map, hξ]
   have hv (v : InfinitePlace E) : ∑ i, ∑ j, ‖X i j v‖ ^ 2 = (v.embedding α).re := by
-    have := congrArg (fun a ↦ (infiniteAdeleToComplex E v a).re) hX
-    simp only [Matrix.trace, Matrix.diag, Matrix.mul_apply, conjTranspose_apply, map_sum,
-      map_mul, infiniteAdeleToComplex_star, Complex.star_def, Complex.conj_mul',
-      Complex.re_sum] at this
-    rw [infiniteAdeleToComplex_apply, InfiniteAdeleRing.extensionEmbedding_algebraMap_apply]
-      at this
-    rw [← this, Finset.sum_comm]
-    refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
-    rw [infiniteAdeleToComplex_apply, InfinitePlace.Completion.norm_extensionEmbedding]
-    norm_cast
+    have h := congrArg (infiniteAdeleToComplex E v) hX
+    rw [infiniteAdeleToComplex_trace_conjTranspose_mul_self, infiniteAdeleToComplex_apply,
+      InfiniteAdeleRing.extensionEmbedding_algebraMap_apply] at h
+    rw [← h, Complex.ofReal_re]
   rw [Finset.sum_comm]
   refine Finset.sum_congr rfl fun v _ ↦ ?_
   rw [Fintype.sum_prod_type, hv v]

@@ -175,7 +175,7 @@ theorem im_normDensity_ofReal (μ : Measure 𝔸ᶠ[E]) (Φ₀ : (ι → 𝔸ᶠ
 
 /-- **The density at a norm does not depend on the indexing of the coordinates**: for
 `e : ι ≃ ι'`, the density of `y ↦ Φ₀(y ∘ e)` on `𝔸_f^{ι'}` is that of `Φ₀` on `𝔸_f^ι`. -/
-theorem normDensity_comp_equiv {ι' : Type*} [Fintype ι'] (μ : Measure 𝔸ᶠ[E]) [SigmaFinite μ]
+theorem normDensity_comp_equiv {ι' : Type*} [Fintype ι'] (μ : Measure 𝔸ᶠ[E])
     (e : ι ≃ ι') (Φ₀ : (ι → 𝔸ᶠ[E]) → ℂ) (α : 𝔸ᶠ[E]) :
     normDensity E μ (fun y ↦ Φ₀ (y ∘ e)) α = normDensity E μ Φ₀ α := by
   rw [normDensity_def, normDensity_def]

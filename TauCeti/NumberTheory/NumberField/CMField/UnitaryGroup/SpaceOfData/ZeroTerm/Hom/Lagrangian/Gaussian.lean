@@ -7,7 +7,6 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Hom.Lagrangian
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Adapted.GaussianSlice
-import TauCeti.MeasureTheory.Measure.Haar.Basic
 
 /-!
 # Data with Gaussian values in the model of a complete splitting

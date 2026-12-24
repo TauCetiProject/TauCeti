@@ -37,10 +37,11 @@ representation `ω`.
 ## Main results
 
 * `Matrix.CompleteSplitting.lineLagrangian_injective`, `lineLagrangian_val_ne`,
-  `eq_lineLagrangian_of_ne`: when `p` is nonempty the line Lagrangians are distinct and differ
-  from the Lagrangian of `P`; when `p` has one element they are all the others.
+  `exists_lineLagrangian_eq_of_ne`: when `p` is nonempty the line Lagrangians are distinct and
+  differ from the Lagrangian of `P`; when `p` has one element they are all the others.
 * `Matrix.CompleteSplitting.zeroTerm_twist`: the zero term along `Λ_β` of the twist of `f` at `z`
-  is `∫ f[x] ψ((β + z)(x* x − α)/2) dx`.
+  is `∫ f[x] ψ((β + z)(x* x − α)/2) dx`, where the values `f[x]` are taken with the invariant
+  probability measure on the adelic quotient `𝔸^{n′ × p} / E^{n′ × p}`.
 * `Matrix.CompleteSplitting.continuous_twist`: the twist is continuous in `z`.
 * `TauCeti.IsotropicSplitting.unipotentSlicePhase_smul_one`: the phase of `n(0, β)` along a
   transversal is the Gram phase at the image of `β ∈ E⁺`.
@@ -141,7 +142,8 @@ theorem lineLagrangian_val_ne [Nonempty p] (β : maximalRealSubfield E) :
 
 /-- Every Lagrangian of `V` other than the Lagrangian of `P` is a line Lagrangian, when `p` has
 one element. -/
-theorem eq_lineLagrangian_of_ne [Unique p] {L : {L : Submodule E (n → E) // V.gram.IsLagrangian L}}
+theorem exists_lineLagrangian_eq_of_ne [Unique p]
+    {L : {L : Submodule E (n → E) // V.gram.IsLagrangian L}}
     (hL : L.val ≠ P.lagrangian) : ∃ β, P.lineLagrangian W β = L := by
   rcases P.eq_lagrangian_or_exists_range_l_add_smul_k_eq W.star_j W.j_ne_zero L.property with
     h | ⟨β, hβ, h⟩
@@ -182,11 +184,10 @@ theorem twist_def (α : maximalRealSubfield E) (f : W.spaceOfData (pairSigns (1 
 @[simp]
 theorem twist_zero (α : maximalRealSubfield E) (f : W.spaceOfData (pairSigns (1 : n' → ℤˣ) s)) :
     P.twist W h₄ h₇ α f 0 = f := by
-  rw [twist_def, AddChar.map_zero_eq_one, Circle.coe_one, one_smul, Prod.fst_zero, map_zero,
-    Prod.snd_zero, ZeroMemClass.coe_zero, zero_smul, zero_smul, ← Prod.zero_eq_mk,
-    (P.copy rfl gram_standard).adelicUnipotent_zero_zero (j := Units.mk0 W.j W.j_ne_zero)
-      W.star_j, ← Prod.one_eq_mk, map_one]
-  rfl
+  simp only [twist_def, AddChar.map_zero_eq_one, Circle.coe_one, one_smul, Prod.fst_zero,
+    Prod.snd_zero, map_zero, ZeroMemClass.coe_zero, zero_smul, ← Prod.zero_eq_mk]
+  rw [(P.copy rfl gram_standard).adelicUnipotent_zero_zero (j := Units.mk0 W.j W.j_ne_zero)
+      W.star_j, ← Prod.one_eq_mk, map_one, one_apply_eq_self]
 
 include hθ in
 /-- The values of the twist: `(twist f z)[X] = ψ(-zα/2) ψ(½ tr(z X* X)) f[X]`. -/
@@ -207,7 +208,8 @@ open Classical in
 include hθ in
 /-- **The zero terms of the twist**: along the line Lagrangian `Λ_β` of `β ∈ E⁺`, the zero term of
 the twist of `f` at `z` is `∫ f[x] ψ((β + z)(x* x − α)/2) dx`, for the Haar measure of `𝔸^{n′ × p}`
-in which the rational vectors have covolume one. -/
+in which the rational vectors have covolume one, where the values `f[x]` are taken with a Haar
+probability measure `μ` on the adelic quotient `𝔸^{n′ × p} / E^{n′ × p}`. -/
 theorem zeroTerm_twist [IsProbabilityMeasure μ] [μ.IsAddHaarMeasure] (α : maximalRealSubfield E)
     (f : W.spaceOfData (pairSigns (1 : n' → ℤˣ) s)) (β : maximalRealSubfield E)
     (z : (InfinitePlace E → ℝ) × selfAdjoint 𝔸ᶠ[E]) :
