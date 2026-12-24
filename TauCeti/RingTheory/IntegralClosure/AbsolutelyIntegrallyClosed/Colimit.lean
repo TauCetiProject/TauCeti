@@ -174,6 +174,13 @@ noncomputable def isColimitMapCoconeQuotientFunctor (J : Ideal D) {ι : Type u} 
       ((Ideal.Quotient.eq.mpr (by simpa only [map_sub] using hmem)).trans
         (quotientFunctor_map_mk J (B.monotone him) y).symm)
 
+/-- `locallyConstantFunctor J γ Λ` is `quotientFunctor J γ` followed by
+`CommRingCat.locallyConstantSpec Λ`. -/
+private lemma quotientFunctor_comp_locallyConstantSpec (Λ : Type w) [AddCommGroup Λ]
+    (J : Ideal D) :
+    quotientFunctor J γ ⋙ locallyConstantSpec Λ = locallyConstantFunctor J γ Λ :=
+  rfl
+
 /-- For any ideal `J` of `D` and abelian group `Λ`, `locallyConstantFunctor J γ Λ` sends the
 directed-union cocone `iSupCocone B` to a colimit: the locally constant functions on the spectrum
 of `(⨆ i, B i) / J (⨆ i, B i)` are the colimit of those on the spectra of the `B i / J (B i)`. -/
@@ -181,6 +188,8 @@ noncomputable def isColimitMapCoconeLocallyConstantFunctor (Λ : Type w) [AddCom
     (J : Ideal D) {ι : Type u} [Preorder ι] [IsDirectedOrder ι] [Nonempty ι]
     (B : ι →o absolutelyIntegrallyClosedSubrings γ) :
     IsColimit ((locallyConstantFunctor J γ Λ).mapCocone (iSupCocone B)) :=
-  CommRingCat.isColimitLocallyConstantSpecMapCocone (isColimitMapCoconeQuotientFunctor J B)
+  -- `quotientFunctor J γ ⋙ locallyConstantSpec Λ` is `locallyConstantFunctor J γ Λ` by definition
+  -- (`quotientFunctor_comp_locallyConstantSpec`)
+  isColimitLocallyConstantSpecMapCocone (isColimitMapCoconeQuotientFunctor J B)
 
 end TauCeti.absolutelyIntegrallyClosedSubrings
