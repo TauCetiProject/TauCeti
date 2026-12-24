@@ -66,7 +66,7 @@ theorem IsExponent.map_apply_of_mem_upperUnitriangularGroup (hℓ : ρ.IsExponen
     {u : GL m (Valued.v (R := K)).valuationSubring}
     (hu : u ∈ TauCeti.upperUnitriangularGroup m (Valued.v (R := K)).valuationSubring) (v : V) :
     ℓ (ρ (GeneralLinearGroup.map (algebraMap _ K) u) v) = ℓ v :=
-  hℓ.map_apply_of_mem 
+  hℓ.map_apply_of_mem
     ⟨u, TauCeti.upperUnitriangularGroup_le_upperUnitriangularCongruenceSubgroup hu, rfl⟩ v
 
 /-- Every `k ∈ Iw` with integral unit diagonal `d : m → 𝒪ˣ` acts on an exponent `ℓ` at `I₁` by

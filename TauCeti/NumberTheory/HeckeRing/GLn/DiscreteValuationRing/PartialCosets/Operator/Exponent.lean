@@ -15,15 +15,17 @@ import TauCeti.RingTheory.Valuation.PrincipalMaximalIdeal
 # Exponent evaluation on partial minuscule Hecke sums
 
 For an integral-invariant vector, the partial sum at cutoff `r + 1` is fixed by the two-block
-parahoric subgroup. Evaluating an Iwahori exponent on its translate by
-`diagonal (Pi.mulSingle r π)` gives the torus character in coordinate `r` after multiplication by
-the residue cardinality to the power `n - 1 - r`. This is the shifted-eigenvalue input to the
-staged Satake recursion.
+parahoric subgroup. Let `q` be the residue cardinality and let `ψ` be a pro-`p` Iwahori exponent
+for the normalized torus character `normalizedTorusChar δ θ`, where `q * δ π = 1`. Evaluating `ψ` on
+the translate of this partial sum by `diagonal (Pi.mulSingle r π)` and multiplying by
+`q ^ (n - 1 - r)` gives `θ r π` times the value of `ψ` on the partial sum. This is the
+shifted-eigenvalue input to the staged Satake recursion.
 
 ## Main results
 
 * `Representation.IsExponent.pow_smul_map_apply_diagGL_mulSingle_partialMinusculeOperator`:
-  the residue-cardinality-normalized evaluation of the translated partial sum.
+  evaluation of an exponent for `normalizedTorusChar δ θ` on the translated partial sum, when
+  `q * δ π = 1`.
 
 Adapted from the shifted eigenvalue calculation in `New.IsExponent.apply_partialHecke`,
 `src/Lib/LocalGL/Iwahori/HeckeDegrees.lean` of the community Riemann Hypothesis repository
@@ -51,8 +53,11 @@ variable [IsDiscreteValuationRing 𝒪ᵥ[K]] {ρ : Representation S (GL (Fin n)
   {ξ : (𝒪ᵥ[K]).valuation.dominantDiagSubmonoid (Fin n) →* S} {ψ : V →ₗ[S] W}
   {δ : Kˣ →* Sˣ} {θ : Fin n → Kˣ →* Sˣ} {ϖ : 𝒪ᵥ[K]} {π : Kˣ}
 
-/-- The exponent of a normalized torus character evaluates the shifted partial Hecke sum by the
-corresponding coordinate character once the residue-cardinality factor is included. -/
+/-- Let `q` be the residue cardinality, `π` a uniformizer, and `ψ` a pro-`p` Iwahori exponent for
+`normalizedTorusChar δ θ` with `q * δ π = 1`. Write `T_{r+1, j} x` for the partial minuscule Hecke
+sum at cutoff `r + 1`. If `x` is fixed by the integral matrices `GL_n(𝒪)`, then
+`q ^ (n - 1 - r) • ψ (ρ (diagonal (Pi.mulSingle r π)) (T_{r+1, j} x)) = θ r π • ψ (T_{r+1, j} x)`.
+-/
 theorem IsExponent.pow_smul_map_apply_diagGL_mulSingle_partialMinusculeOperator
     (hψ : ρ.IsExponent I₁[K, n] hI ((𝒪ᵥ[K]).valuation.dominantDiagSubmonoid (Fin n)) ξ ψ)
     (hξ : ∀ t : Fin n → Kˣ, ∀ ht : Monotone (fun i ↦ (𝒪ᵥ[K]).valuation (t i : K)),
