@@ -29,7 +29,7 @@ any subgroup of finite index, by dimension count.
 
 ## Main statements
 
-* `Subrepresentation.surjective_indLift`: the map is onto when the translates of `W` span `V`.
+* `Subrepresentation.indLift_surjective`: the map is onto when the translates of `W` span `V`.
 * `Subrepresentation.nonempty_equiv_ind_of_isCompl_map`: for `H` of index two, `ρ` is induced
   from `W` as soon as `W` is complementary to one of its translates.
 
@@ -56,7 +56,9 @@ noncomputable def indLift (W : Subrepresentation (ρ.comp H.subtype)) :
   isIntertwining' :=
     IndV.lift_comp_ind H.subtype W.toSubmodule.subtype fun _ ↦ LinearMap.ext fun _ ↦ rfl
 
-/-- The map `Ind_H^G W → V` sends the generator `⟦g ⊗ w⟧` to `ρ g⁻¹ w`. -/
+/-- The map `Ind_H^G W → V` sends the generator `⟦g ⊗ w⟧` to `ρ g⁻¹ w`. Not a `simp` lemma:
+`Representation.IndV.mk` is a reducible abbreviation which `simp` unfolds, so this is applied by
+`rw`, like `Representation.IndV.lift_mk`. -/
 theorem indLift_mk (W : Subrepresentation (ρ.comp H.subtype)) (g : G) (w : W.toSubmodule) :
     indLift W (IndV.mk H.subtype W.toRepresentation g w) = ρ g⁻¹ w := by
   simpa only [indLift, IntertwiningMap.coe_mk, Submodule.subtype_apply] using
@@ -64,7 +66,7 @@ theorem indLift_mk (W : Subrepresentation (ρ.comp H.subtype)) (g : G) (w : W.to
       (fun _ ↦ LinearMap.ext fun _ ↦ rfl) g w
 
 /-- The map `Ind_H^G W → V` is onto as soon as the translates of `W` span `V`. -/
-theorem surjective_indLift (W : Subrepresentation (ρ.comp H.subtype))
+theorem indLift_surjective (W : Subrepresentation (ρ.comp H.subtype))
     (hW : ⨆ g, W.toSubmodule.map (ρ g) = ⊤) : Function.Surjective (indLift W) := by
   refine LinearMap.range_eq_top.1 (eq_top_iff.2 (hW ▸ iSup_le fun g ↦ ?_))
   rintro _ ⟨w, hw, rfl⟩
@@ -78,7 +80,7 @@ theorem nonempty_equiv_ind_of_isCompl_map (hH : H.index = 2)
     (hW : IsCompl W.toSubmodule (W.toSubmodule.map (ρ g))) :
     Nonempty (ρ.Equiv (ind H.subtype W.toRepresentation)) := by
   have hsurj : Function.Surjective (indLift W) := by
-    refine surjective_indLift W (eq_top_iff.mpr (hW.sup_eq_top ▸ sup_le ?_ ?_))
+    refine indLift_surjective W (eq_top_iff.mpr (hW.sup_eq_top ▸ sup_le ?_ ?_))
     · simpa [Module.End.one_eq_id] using le_iSup (fun g ↦ W.toSubmodule.map (ρ g)) 1
     · exact le_iSup (fun g ↦ W.toSubmodule.map (ρ g)) g
   have hzero {w₁ w₂ : W.toSubmodule} (h : (w₁ : V) + ρ g w₂ = 0) : w₁ = 0 ∧ w₂ = 0 := by

@@ -62,7 +62,7 @@ theorem finrank_le_index_mul_finrank_of_iSup_map_eq_top [H.FiniteIndex]
   by_cases hV : FiniteDimensional k V
   · rw [← finrank_indV W.toRepresentation]
     exact LinearMap.finrank_le_finrank_of_surjective (f := (indLift W).toLinearMap)
-      (surjective_indLift W hW)
+      (indLift_surjective W hW)
   · rw [finrank_of_not_finite hV]
     exact Nat.zero_le _
 
@@ -72,7 +72,7 @@ theorem nonempty_equiv_ind_of_iSup_map_eq_top [H.FiniteIndex] [FiniteDimensional
     (W : Subrepresentation (ρ.comp H.subtype)) (hW : ⨆ g, W.toSubmodule.map (ρ g) = ⊤)
     (hdim : H.index * finrank k W.toSubmodule ≤ finrank k V) :
     Nonempty (ρ.Equiv (ind H.subtype W.toRepresentation)) := by
-  have hsurj := surjective_indLift W hW
+  have hsurj := indLift_surjective W hW
   have hfin : finrank k (IndV H.subtype W.toRepresentation) = finrank k V := by
     rw [finrank_indV]
     exact le_antisymm hdim (finrank_le_index_mul_finrank_of_iSup_map_eq_top W hW)

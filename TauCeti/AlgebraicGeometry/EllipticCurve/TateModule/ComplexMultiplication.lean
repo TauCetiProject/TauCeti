@@ -15,6 +15,9 @@ public import TauCeti.RepresentationTheory.Induction.Imprimitivity
 import TauCeti.RepresentationTheory.Subrepresentation.GenEigenspace
 -- Proof-only: anti-self-dual endomorphisms and the self-dual endomorphisms.
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Dual.Degree
+-- Proof-only: the determinant of `T_ℓ f` is the degree of `f`.
+import TauCeti.AlgebraicGeometry.EllipticCurve.TateModule.Determinant
+import Mathlib.LinearAlgebra.Charpoly.BaseChange
 -- Proof-only: the Tate module is free of rank two, and stays finite after base change.
 import TauCeti.AlgebraicGeometry.EllipticCurve.TateModule.Basic
 import Mathlib.RingTheory.TensorProduct.Finite
@@ -57,12 +60,13 @@ eigenline (`WeierstrassCurve.exists_nonempty_equiv_ind_of_isTotallyReal`).
 
 * `WeierstrassCurve.isCompl_eigenspace_baseChange_tateModuleMap`: if `μ ≠ 0` in `L` is a square
   root of `-deg u`, the `±μ`-eigenspaces of `T_ℓ u` are complementary.
+* `WeierstrassCurve.finrank_eigenspace_baseChange_tateModuleMap`: over a separably closed field,
+  each of them is a line.
 * `WeierstrassCurve.map_eigenspace_baseChange_tateModuleMap_of_notMem`: the automorphisms outside
   `H` swap the two eigenspaces.
-* `WeierstrassCurve.finrank_tateModuleEigenspaceSubrepresentation` and
-  `WeierstrassCurve.nonempty_equiv_ind_tateModuleEigenspaceSubrepresentation`: when `H` has index
-  two and `μ ≠ 0` in `L` is a square root of `-deg u`, the `μ`-eigenspace of `T_ℓ u` is a line and
-  `V` is induced from the action of `H` on it.
+* `WeierstrassCurve.nonempty_equiv_ind_tateModuleEigenspaceSubrepresentation`: when `H` has index
+  two and `μ ≠ 0` in `L` is a square root of `-deg u`, `V` is induced from the action of `H` on the
+  `μ`-eigenspace of `T_ℓ u`.
 * `WeierstrassCurve.exists_nonempty_equiv_ind_of_isFormallyReal` and
   `WeierstrassCurve.exists_nonempty_equiv_ind_of_isTotallyReal`: over a formally real field, for
   instance a totally real number field, and for `L` algebraically closed, the representation `V` of
@@ -112,6 +116,38 @@ theorem isCompl_eigenspace_baseChange_tateModuleMap (h2 : (2 : L) ≠ 0)
     simp [hμ, Nat.cast_smul_eq_nsmul]
   · rw [sub_neg_eq_add, ← two_mul]
     exact (mul_ne_zero h2 hμ0).isUnit
+
+/-- **The eigenspaces of an anti-self-dual endomorphism are lines**: for an anti-self-dual
+endomorphism `u` of an elliptic curve `W` over a separably closed field in which `ℓ` is invertible,
+and a square root `μ ≠ 0` of `-deg u` in a field `L` of characteristic not two, the `μ`-eigenspace
+of `T_ℓ u` on `L ⊗ T_ℓ W` is a line. -/
+theorem finrank_eigenspace_baseChange_tateModuleMap [IsSepClosed K] (hℓ : (ℓ : K) ≠ 0)
+    (h2 : (2 : L) ≠ 0) {u : Hom W.toAffine W.toAffine} (hu : u.dual = -u) {μ : L}
+    (hμ : μ * μ = -(u.degree : L)) (hμ0 : μ ≠ 0) :
+    finrank L (End.eigenspace ((u.tateModuleMap ℓ).baseChange L) μ) = 1 := by
+  -- The rank of the Tate module is stated with classical decidable equality on `K`.
+  obtain rfl : ‹DecidableEq K› = fun a b ↦ Classical.propDecidable (a = b) := Subsingleton.elim _ _
+  classical
+  have := W.free_tateModule hℓ
+  have := W.finite_tateModule hℓ
+  have h2V : finrank L (TensorProduct ℤ_[ℓ] L (TateModule ℓ W.toAffine.Point)) = 2 := by
+    rw [finrank_baseChange, W.finrank_tateModule hℓ]
+  -- `T_ℓ u` is not a scalar `ν` with `ν² = -deg u`, since its determinant is `deg u ≠ -deg u`
+  have hne {ν : L} (hν : ν * ν = -(u.degree : L)) :
+      End.eigenspace ((u.tateModuleMap ℓ).baseChange L) ν ≠ ⊤ := by
+    intro htop
+    have hdet : (u.tateModuleMap ℓ).baseChange L = ν • LinearMap.id :=
+      LinearMap.ext fun v ↦ End.mem_eigenspace_iff.mp (htop ▸ Submodule.mem_top)
+    replace hdet := congrArg LinearMap.det hdet
+    rw [LinearMap.det_baseChange, Hom.det_tateModuleMap hℓ, LinearMap.det_smul, LinearMap.det_id,
+      h2V, mul_one, sq, hν, map_natCast, eq_neg_iff_add_eq_zero, ← two_mul] at hdet
+    refine hμ0 (mul_self_eq_zero.mp ?_)
+    rw [hμ, (mul_eq_zero.mp hdet).resolve_left h2, neg_zero]
+  have hcompl := isCompl_eigenspace_baseChange_tateModuleMap W ℓ h2 hu hμ hμ0
+  have hadd := Submodule.finrank_add_eq_of_isCompl hcompl
+  have h₁ := Submodule.finrank_lt (hne hμ)
+  have h₂ := Submodule.finrank_lt (hne ((neg_mul_neg μ μ).trans hμ))
+  omega
 
 end Eigenspaces
 
@@ -186,28 +222,12 @@ theorem map_eigenspace_baseChange_tateModuleMap_of_notMem
   exact End.map_genEigenspace_of_anticommute
     (LinearEquiv.ofBijective _ (Representation.apply_bijective _ σ)) h μ 1
 
-/-- If the automorphisms fixing every endomorphism have index two, then for an anti-self-dual
-endomorphism `u` and a square root `μ ≠ 0` of `-deg u`, the `μ`-eigenspace of `T_ℓ u` is
-complementary to one of its Galois translates. -/
-private theorem exists_isCompl_map_tateModuleEigenspaceSubrepresentation (h2 : (2 : L) ≠ 0)
-    (hH : (Hom.galoisAction K W).ker.index = 2) {u : Hom (W⁄K).toAffine (W⁄K).toAffine}
-    (hu : u.dual = -u) {μ : L} (hμ : μ * μ = -(u.degree : L)) (hμ0 : μ ≠ 0) :
-    ∃ σ : K ≃ₐ[F] K, IsCompl (W.tateModuleEigenspaceSubrepresentation ℓ u μ).toSubmodule
-      ((W.tateModuleEigenspaceSubrepresentation ℓ u μ).toSubmodule.map
-        ((W.tateModuleGaloisRepresentation ℓ).baseChange L σ)) := by
-  obtain ⟨σ, hσ⟩ := SetLike.exists_notMem_of_ne_top (Hom.galoisAction K W).ker
-    fun h ↦ by simp [h] at hH
-  refine ⟨σ, ?_⟩
-  rw [toSubmodule_tateModuleEigenspaceSubrepresentation,
-    map_eigenspace_baseChange_tateModuleMap_of_notMem W ℓ hu μ hσ]
-  exact isCompl_eigenspace_baseChange_tateModuleMap (W⁄K) ℓ h2 hu hμ hμ0
-
 /-- **The Tate module of a curve with complex multiplication is induced from an eigenline.** Let
 `H` be the subgroup of automorphisms fixing every endomorphism of `W⁄K`, and suppose it has index
 two. For an anti-self-dual endomorphism `u` and a square root `μ ≠ 0` of `-deg u` in a field `L` of
 characteristic not two, `L ⊗ T_ℓ (W⁄K)` is induced from the action of `H` on the `μ`-eigenspace of
 `T_ℓ u`, which is a line when `K` is separably closed
-(`WeierstrassCurve.finrank_tateModuleEigenspaceSubrepresentation`). -/
+(`WeierstrassCurve.finrank_eigenspace_baseChange_tateModuleMap`). -/
 theorem nonempty_equiv_ind_tateModuleEigenspaceSubrepresentation (h2 : (2 : L) ≠ 0)
     (hH : (Hom.galoisAction K W).ker.index = 2) {u : Hom (W⁄K).toAffine (W⁄K).toAffine}
     (hu : u.dual = -u) {μ : L} (hμ : μ * μ = -(u.degree : L)) (hμ0 : μ ≠ 0) :
@@ -215,31 +235,13 @@ theorem nonempty_equiv_ind_tateModuleEigenspaceSubrepresentation (h2 : (2 : L) �
       (Representation.ind (A := (W.tateModuleEigenspaceSubrepresentation ℓ u μ).toSubmodule)
         (Hom.galoisAction K W).ker.subtype
         (W.tateModuleEigenspaceSubrepresentation ℓ u μ).toRepresentation)) := by
-  obtain ⟨σ, hσ⟩ := exists_isCompl_map_tateModuleEigenspaceSubrepresentation W ℓ h2 hH hu hμ hμ0
-  exact Subrepresentation.nonempty_equiv_ind_of_isCompl_map hH _ hσ
-
-/-- **The eigenspaces of an anti-self-dual endomorphism are lines.** Let `K` be separably closed,
-and suppose that the automorphisms fixing every endomorphism of `W⁄K` form a subgroup of index two.
-For an anti-self-dual endomorphism `u` and a square root `μ ≠ 0` of `-deg u` in a field `L` of
-characteristic not two, the `μ`-eigenspace of `T_ℓ u` on `L ⊗ T_ℓ (W⁄K)` is a line. -/
-theorem finrank_tateModuleEigenspaceSubrepresentation [IsSepClosed K] (h2 : (2 : L) ≠ 0)
-    (hH : (Hom.galoisAction K W).ker.index = 2) {u : Hom (W⁄K).toAffine (W⁄K).toAffine}
-    (hu : u.dual = -u) {μ : L} (hμ : μ * μ = -(u.degree : L)) (hμ0 : μ ≠ 0) :
-    finrank L (W.tateModuleEigenspaceSubrepresentation ℓ u μ).toSubmodule = 1 := by
-  -- The rank of the Tate module is stated with classical decidable equality on `K`.
-  obtain rfl : ‹DecidableEq K› = fun a b ↦ Classical.propDecidable (a = b) := Subsingleton.elim _ _
-  classical
-  have : CharZero K := charZero_of_injective_algebraMap (algebraMap F K).injective
-  have hℓ : (ℓ : K) ≠ 0 := Nat.cast_ne_zero.mpr (Fact.out : ℓ.Prime).ne_zero
-  have := (W⁄K).free_tateModule hℓ
-  have := (W⁄K).finite_tateModule hℓ
-  obtain ⟨σ, hσ⟩ := exists_isCompl_map_tateModuleEigenspaceSubrepresentation W ℓ h2 hH hu hμ hμ0
-  -- the two eigenspaces have the same dimension and together span the plane `L ⊗ T_ℓ (W⁄K)`
-  have hadd := Submodule.finrank_add_eq_of_isCompl hσ
-  rw [← (Submodule.equivMapOfInjective _
-    (Representation.apply_bijective _ σ).injective _).finrank_eq, finrank_baseChange,
-    (W⁄K).finrank_tateModule hℓ] at hadd
-  omega
+  obtain ⟨σ, hσ⟩ := SetLike.exists_notMem_of_ne_top (Hom.galoisAction K W).ker
+    fun h ↦ by simp [h] at hH
+  -- `σ` swaps the two complementary eigenspaces
+  refine Subrepresentation.nonempty_equiv_ind_of_isCompl_map (g := σ) hH _ ?_
+  rw [toSubmodule_tateModuleEigenspaceSubrepresentation,
+    map_eigenspace_baseChange_tateModuleMap_of_notMem W ℓ hu μ hσ]
+  exact isCompl_eigenspace_baseChange_tateModuleMap (W⁄K) ℓ h2 hu hμ hμ0
 
 end CharZero
 
@@ -272,8 +274,12 @@ theorem exists_nonempty_equiv_ind_of_isFormallyReal [IsSepClosed K] [IsGalois F 
     rintro rfl
     rw [mul_zero, zero_eq_neg, Nat.cast_eq_zero, Hom.degree_eq_zero_iff] at hμ
     exact hu0 hμ
-  exact ⟨hH, μ, hμ, finrank_tateModuleEigenspaceSubrepresentation W ℓ two_ne_zero hH hu hμ hμ0,
+  have : CharZero K := charZero_of_injective_algebraMap (algebraMap F K).injective
+  refine ⟨hH, μ, hμ, ?_,
     nonempty_equiv_ind_tateModuleEigenspaceSubrepresentation W ℓ two_ne_zero hH hu hμ hμ0⟩
+  rw [toSubmodule_tateModuleEigenspaceSubrepresentation]
+  exact finrank_eigenspace_baseChange_tateModuleMap (W⁄K) ℓ
+    (Nat.cast_ne_zero.mpr (Fact.out : ℓ.Prime).ne_zero) two_ne_zero hu hμ hμ0
 
 /-- **The Tate module of a CM elliptic curve over a totally real field is induced from an
 eigenline.** Let `W` be an elliptic curve with geometric complex multiplication over a totally real
