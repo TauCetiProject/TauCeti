@@ -95,33 +95,6 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
 
 namespace sectionClassicalPseudodifferentialOperators
 
-/-! ### Matrix entries -/
-
-section Entry
-
-variable (t : Trivialization V (π V E)) [MemTrivializationAtlas t]
-  (ψ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (hψ : tsupport ψ ⊆ t.baseSet) (v : V)
-  (t' : Trivialization W (π W F)) [MemTrivializationAtlas t']
-  (χ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (hχ : tsupport χ ⊆ t'.baseSet) (ℓ : W →L[ℂ] ℂ)
-
-/-- The matrix entry `f ↦ χ ℓ(t' (P (f ψ t⁻¹ v)))` of a classical pseudodifferential operator `P`
-of order `m` between bundles, as a linear map to the classical pseudodifferential operators of order
-`m` on functions. -/
-def entry :
-    sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E) (W := W) (F := F) m
-      →ₗ[ℂ] classicalPseudodifferentialOperators (n := n) (M := M) m :=
-  (sectionEntry t ψ hψ v t' χ hχ ℓ).restrict fun _ hP ↦
-    (mem_sectionClassicalPseudodifferentialOperators_iff.1 hP).2 t ψ hψ v t' χ hχ ℓ
-
-@[simp]
-theorem coe_entry_apply
-    (P : sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E) (W := W) (F := F)
-      m) :
-    (entry t ψ hψ v t' χ hχ ℓ P).val = sectionEntry t ψ hψ v t' χ hχ ℓ P.val :=
-  (rfl)
-
-end Entry
-
 /-! ### The topology -/
 
 /-- The topology of the classical pseudodifferential operators of order `m` between bundles: the
@@ -221,6 +194,7 @@ theorem continuous_toSpanSingleton_comp_comp_cutoffFrameCoeff
     (t'.cutoffFrameCoeff χ hχ ℓ' σ)).comp
       (classicalPseudodifferentialOperators.continuous_comp_mulLeft
         (t.cutoffFrameCoeff ρ hρ ℓ (t₀.cutoffFrameSection ψ hψ v)))).congr fun A ↦ Subtype.ext ?_
+  rw [coe_entry_apply]
   exact (sectionEntry_toSpanSingleton_comp_comp_cutoffFrameCoeff t₀ ψ hψ v t' χ hχ ℓ' A.val t ρ hρ
     ℓ σ).symm
 
