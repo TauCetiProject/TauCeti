@@ -19,19 +19,15 @@ and `y` of `L ^ 3`, and let `p` be a point where `z` vanishes but `x` and `y` do
 in a frame of `L`, the six weight-six monomials `z⁶, x z⁴, y z³, x² z², x y z, x³` are the
 monomials of `weierstrassWeightedMonomials` in a non-unit and two units of the local ring.
 
-* After pullback along a morphism from an integral scheme over a field `k`, the six monomials
-  stay `k`-linearly independent in degree-zero cohomology, provided the pullback of `z` is not
-  zero (`linearIndependent_pullback_weierstrassPoleMonomials`). When that cohomology has
-  dimension six, as for `𝒪(6[0])` on a curve of genus one, they form a basis, so `y²` is a
-  combination `∑ cᵢ mᵢ` with unique coefficients.
-* For any relation `y² = ∑ cᵢ mᵢ` the coefficient `c₅` is a unit at `p`: modulo the maximal
-  ideal every term but `c₅ x³` vanishes, while `y²` does not
-  (`mem_basicOpen_of_weierstrassPoleRelation`).
+After pullback along a morphism from an integral scheme over a field `k`, the six monomials stay
+`k`-linearly independent in degree-zero cohomology, provided the pullback of `z` is not zero
+(`linearIndependent_pullback_weierstrassPoleMonomials`). When that cohomology has dimension six,
+as for `𝒪(6[0])` on a curve of genus one, they form a basis, so `y²` is a combination `∑ cᵢ mᵢ`
+with unique coefficients.
 
 ## Main results
 
 * `TauCeti.AlgebraicGeometry.linearIndependent_pullback_weierstrassPoleMonomials`
-* `TauCeti.AlgebraicGeometry.mem_basicOpen_of_weierstrassPoleRelation`
 
 ## References
 
@@ -137,37 +133,5 @@ theorem linearIndependent_pullback_weierstrassPoleMonomials {Y : Scheme.{u}}
     apply h.symm.trans
     exact congrArg (· • g.pullbackSections M.obj U (tensorPowSection e 6))
       (map_weierstrassWeightedMonomials a b d φ i)
-
-/-- At a zero of `z` where `y` is nonvanishing, the coefficient of `x³` in the weighted
-Weierstrass relation is a unit in the local ring. -/
-theorem mem_basicOpen_of_weierstrassPoleRelation {Z : Scheme.{u}} (L : InvertibleSheaf Z)
-    (p : Z) (z : Γ(L.obj, ⊤)) (x : Γ(tensorPow L.obj 2, ⊤)) (y : Γ(tensorPow L.obj 3, ⊤))
-    (c : Fin 6 → Γ(Z, ⊤))
-    (h : mulTensorPowSections y y = ∑ i, c i • weierstrassPoleMonomials z x y i)
-    (hpz : p ∉ L.obj.nonvanishingLocus z) (hpy : p ∈ (tensorPow L.obj 3).nonvanishingLocus y) :
-    p ∈ Z.basicOpen (c 5) := by
-  obtain ⟨U, e, a, b, d, hp, _, he, hepow, ha, hb, hd⟩ :=
-    exists_weierstrassPole_frame L (W := ⊤) (p := p) trivial z x y
-  let j := U.leTop
-  let φ := (Z.presheaf.map j.op).hom
-  have hsc : d ^ 2 = ∑ i, φ (c i) * weierstrassWeightedMonomials a b d i :=
-    sq_eq_sum_weierstrassWeightedMonomials_of_frame L z x y c (RingHom.id _) h e a b d
-      (hepow 6 (by decide)) ha hb hd
-  -- In the residue field at `p` the section `z` vanishes, so the relation reads `y² = c₅ x³`.
-  let ρ := (Z.evaluation U p hp).hom
-  have ha0 : ρ a = 0 := (Z.evaluation_eq_zero_iff_notMem_basicOpen p hp a).mpr fun hu ↦
-    hpz ((isUnit_germ_iff_mem_nonvanishingLocus j z he ha hp).mp ((Z.mem_basicOpen a p hp).mp hu))
-  have hd0 : ρ d ≠ 0 := (Z.evaluation_ne_zero_iff_mem_basicOpen p hp d).mpr
-    ((Z.mem_basicOpen d p hp).mpr ((isUnit_germ_iff_mem_nonvanishingLocus j y
-      (hepow 3 (by decide)) hd hp).mpr hpy))
-  have hrel : ρ d ^ 2 = ρ (φ (c 5)) * ρ b ^ 3 := by
-    rw [← map_pow, hsc, map_sum]
-    simp only [map_mul, map_weierstrassWeightedMonomials, ha0]
-    exact sum_mul_weierstrassWeightedMonomials_zero_left _ _ fun i ↦ ρ (φ (c i))
-  have hp' : p ∈ Z.basicOpen (φ (c 5)) :=
-    (Z.evaluation_ne_zero_iff_mem_basicOpen p hp (φ (c 5))).mp fun h0 ↦
-      pow_ne_zero 2 hd0 (by rw [hrel, show ρ (φ (c 5)) = 0 from h0, zero_mul])
-  rw [(Z.basicOpen_res _ j.op : Z.basicOpen (φ (c 5)) = U ⊓ Z.basicOpen (c 5))] at hp'
-  exact hp'.2
 
 end TauCeti.AlgebraicGeometry

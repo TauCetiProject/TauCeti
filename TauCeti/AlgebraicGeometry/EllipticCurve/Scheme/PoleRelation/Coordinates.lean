@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.PoleRelation
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.FromSections
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Equation
-import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.PoleRelation.Independence
 import TauCeti.AlgebraicGeometry.Scheme.Opens
 
 /-!

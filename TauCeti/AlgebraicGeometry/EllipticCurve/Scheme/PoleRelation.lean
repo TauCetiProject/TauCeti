@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.EllipticCurve.PoleRelation
 public import TauCeti.AlgebraicGeometry.LineBundle.NonvanishingLocus
 public import TauCeti.AlgebraicGeometry.Modules.Tensor.Sections
+import TauCeti.AlgebraicGeometry.LineBundle.NonvanishingLocus.Germ
 import Mathlib.Data.Fin.VecNotation
 import Mathlib.Tactic.FinCases
 
@@ -31,6 +32,9 @@ corresponding scalar monomial in `a`, `b`, `d` times `e⁶`
 (`TauCeti.AlgebraicGeometry.sq_eq_sum_weierstrassWeightedMonomials_of_frame`), to which the
 algebra of `TauCeti.AlgebraicGeometry.EllipticCurve.PoleRelation` applies: it gives a Weierstrass
 equation, and at a zero of `z` where `x` and `y` do not vanish the coefficients are independent.
+At a zero of `z` where `y` does not vanish, the coefficient `c₅` of `x³` is a unit: there every
+other term of the relation vanishes, while `y²` does not
+(`TauCeti.AlgebraicGeometry.mem_basicOpen_of_weierstrassPoleRelation`).
 
 ## References
 
@@ -191,5 +195,37 @@ theorem sq_eq_sum_weierstrassWeightedMonomials_of_frame {Z : Scheme.{u}} {R : Ty
   refine hres.trans (Finset.sum_congr rfl fun i _ ↦ ?_)
   rw [map_weierstrassPoleMonomials U.leTop z x y i, ← ha, ← hb, ← hd,
     weierstrassPoleMonomials_smul_tensorPowSection, smul_smul]
+
+/-- At a zero of `z` where `y` is nonvanishing, the coefficient of `x³` in the weighted
+Weierstrass relation is a unit in the local ring. -/
+theorem mem_basicOpen_of_weierstrassPoleRelation {Z : Scheme.{u}} (L : InvertibleSheaf Z)
+    (p : Z) (z : Γ(L.obj, ⊤)) (x : Γ(tensorPow L.obj 2, ⊤)) (y : Γ(tensorPow L.obj 3, ⊤))
+    (c : Fin 6 → Γ(Z, ⊤))
+    (h : mulTensorPowSections y y = ∑ i, c i • weierstrassPoleMonomials z x y i)
+    (hpz : p ∉ L.obj.nonvanishingLocus z) (hpy : p ∈ (tensorPow L.obj 3).nonvanishingLocus y) :
+    p ∈ Z.basicOpen (c 5) := by
+  obtain ⟨U, e, a, b, d, hp, _, he, hepow, ha, hb, hd⟩ :=
+    exists_weierstrassPole_frame L (W := ⊤) (p := p) trivial z x y
+  let j := U.leTop
+  let φ := (Z.presheaf.map j.op).hom
+  have hsc : d ^ 2 = ∑ i, φ (c i) * weierstrassWeightedMonomials a b d i :=
+    sq_eq_sum_weierstrassWeightedMonomials_of_frame L z x y c (RingHom.id _) h e a b d
+      (hepow 6 (by decide)) ha hb hd
+  -- In the residue field at `p` the section `z` vanishes, so the relation reads `y² = c₅ x³`.
+  let ρ := (Z.evaluation U p hp).hom
+  have ha0 : ρ a = 0 := (Z.evaluation_eq_zero_iff_notMem_basicOpen p hp a).mpr fun hu ↦
+    hpz ((isUnit_germ_iff_mem_nonvanishingLocus j z he ha hp).mp ((Z.mem_basicOpen a p hp).mp hu))
+  have hd0 : ρ d ≠ 0 := (Z.evaluation_ne_zero_iff_mem_basicOpen p hp d).mpr
+    ((Z.mem_basicOpen d p hp).mpr ((isUnit_germ_iff_mem_nonvanishingLocus j y
+      (hepow 3 (by decide)) hd hp).mpr hpy))
+  have hrel : ρ d ^ 2 = ρ (φ (c 5)) * ρ b ^ 3 := by
+    rw [← map_pow, hsc, map_sum]
+    simp only [map_mul, map_weierstrassWeightedMonomials, ha0]
+    exact sum_mul_weierstrassWeightedMonomials_zero_left _ _ fun i ↦ ρ (φ (c i))
+  have hp' : p ∈ Z.basicOpen (φ (c 5)) :=
+    (Z.evaluation_ne_zero_iff_mem_basicOpen p hp (φ (c 5))).mp fun h0 ↦
+      pow_ne_zero 2 hd0 (by rw [hrel, show ρ (φ (c 5)) = 0 from h0, zero_mul])
+  rw [(Z.basicOpen_res _ j.op : Z.basicOpen (φ (c 5)) = U ⊓ Z.basicOpen (c 5))] at hp'
+  exact hp'.2
 
 end TauCeti.AlgebraicGeometry
