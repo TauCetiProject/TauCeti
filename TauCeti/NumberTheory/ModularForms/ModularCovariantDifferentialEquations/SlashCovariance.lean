@@ -7,8 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.ModularCovariantDifferentialEquations.SecondOrderFrobenius
 public import TauCeti.NumberTheory.ModularForms.Derivative.Serre.Iterate
-public import Mathlib.NumberTheory.ModularForms.Discriminant
-public import Mathlib.NumberTheory.ModularForms.LevelOne.Basic
+public import TauCeti.NumberTheory.ModularForms.MulDiscriminant
 
 /-!
 # Slash covariance of second-order Serre operators
@@ -39,8 +38,8 @@ Following the cusp convention `F_c = F ∣[k] δ` of modular covariant different
 slash by any `γ` transports holomorphic solutions: it is a linear isomorphism from the solution
 space of `L` onto that of the operator with coefficients `B₁ ∣[2] γ`, `B₀ ∣[4] γ`, with inverse the
 slash by `γ⁻¹` (`slashSolutionsEquiv`). For a constant `B₁ = β` and `c ≠ 0` the target operator has
-the nonconstant coefficient `β (cτ + d)⁻²`, so this transport is a map between two different
-solution spaces and not an action on one of them.
+the nonconstant coefficient `β (cτ + d)⁻²`, so the transport relates the solution spaces
+of the original and transformed equations.
 
 ## Main results
 
@@ -87,12 +86,14 @@ theorem secondOrderSerreOperator_slash {k : ℤ} {B₁ B₀ F : ℍ → ℂ} (hF
       secondOrderSerreOperator k (B₁ ∣[(2 : ℤ)] γ) (B₀ ∣[(4 : ℤ)] γ) (F ∣[k] γ) := by
   have h₁ : serreDerivative k F ∣[k + 2] γ = serreDerivative k (F ∣[k] γ) :=
     serreDerivative_slash_equivariant hF
-  have h₂ : serreDerivative ((k + 2 : ℤ) : ℂ) (serreDerivative k F) ∣[k + 2 + 2] γ =
-      serreDerivative ((k + 2 : ℤ) : ℂ) (serreDerivative k F ∣[k + 2] γ) :=
-    serreDerivative_slash_equivariant (serreDerivative_mdifferentiable _ hF)
   have t₁ : serreDerivative ((k + 2 : ℤ) : ℂ) (serreDerivative k F) ∣[k + 4] γ =
       serreDerivative ((k + 2 : ℤ) : ℂ) (serreDerivative k (F ∣[k] γ)) := by
-    rw [show k + 4 = k + 2 + 2 by ring, h₂, h₁]
+    have iter_two (f : ℍ → ℂ) :
+        serreIter k 2 f = serreDerivative ((k + 2 : ℤ) : ℂ) (serreDerivative k f) := by
+      change serreIter k (1 + 1) f = _
+      rw [serreIter_succ, serreIter_one]
+      norm_num
+    simpa [iter_two] using serreIter_slash hF k 2 γ
   have t₂ : (B₁ * serreDerivative k F) ∣[k + 4] γ =
       (B₁ ∣[(2 : ℤ)] γ) * serreDerivative k (F ∣[k] γ) := by
     rw [show k + 4 = 2 + (k + 2) by ring, mul_slash_SL2, h₁]
@@ -175,17 +176,6 @@ theorem coe_slashSolutionsEquiv_apply (k : ℤ) (B₁ B₀ : ℍ → ℂ) (γ : 
     (slashSolutionsEquiv k B₁ B₀ γ F : ℍ → ℂ) = (F : ℍ → ℂ) ∣[k] γ :=
   (rfl)
 
-/-- The weight-`2` slash of a constant: `β ∣[2] γ = β (cτ + d)⁻²`. -/
-theorem const_slash_apply (β : ℂ) (γ : SL(2, ℤ)) (τ : ℍ) :
-    ((fun _ : ℍ ↦ β) ∣[(2 : ℤ)] γ) τ = β * denom γ τ ^ (-(2 : ℤ)) := by
-  rw [SL_slash_apply]
-
-/-- A function on the upper half-plane whose weight-`k` slash by `γ` vanishes is zero. -/
-theorem eq_zero_of_slash_eq_zero {k : ℤ} {G : ℍ → ℂ} {γ : SL(2, ℤ)} (hG : G ∣[k] γ = 0) :
-    G = 0 := by
-  have h := congrArg (fun f : ℍ → ℂ ↦ f ∣[k] γ⁻¹) hG
-  simpa [← SlashAction.slash_mul] using h
-
 /-- A constant function is invariant of weight `2` under every `γ` with lower left entry `0`,
 that is, under `±Tⁿ`. -/
 theorem const_slash_eq_of_lowerLeft_eq_zero (β : ℂ) {γ : SL(2, ℤ)} (hc : γ 1 0 = 0) :
@@ -233,7 +223,7 @@ theorem serreDerivative_eq_zero_of_slash {k : ℤ} {β : ℂ} (hβ : β ≠ 0) {
       linear_combination h1.symm - h2
     exact (mul_eq_zero.mp this).resolve_left (mul_ne_zero hβ hτ)
   rw [← serreDerivative_slash_equivariant hF] at hD
-  exact eq_zero_of_slash_eq_zero hD
+  exact (SlashAction.slash_eq_zero_iff _ _ _).mp hD
 
 /-- The discriminant solves the weight-`12` second-order Serre equation with `B₀ = 0`, for
 every first coefficient `B₁`. -/
@@ -290,10 +280,7 @@ theorem secondOrderSerreOperator_const_slash_eq_zero_iff {β : ℂ} (hβ : β �
     · exact_mod_cast secondOrderSerreOperator_slash_eq_zero (k := 12) hF
         (const_slash_eq_of_lowerLeft_eq_zero β hc) (SlashAction.zero_slash _ _)
         (by exact_mod_cast hL)
-    · have hΔγ : discriminant ∣[(12 : ℤ)] γ = discriminant :=
-        SlashInvariantForm.slash_action_generators_SL2Z discriminant_S_invariant
-          discriminant_T_invariant γ
-      rw [SL_smul_slash, hΔγ]
+    · rw [SL_smul_slash, discriminant_slash]
       exact hL
 
 end TauCeti.ModularCovariantDifferentialEquations
