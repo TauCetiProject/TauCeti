@@ -38,6 +38,9 @@ correspond to modules over `C(X, A)` and `C(Y, A)` glued along `C(S, A)`.
 * `CompHaus.continuousMapPushoutAlgEquiv i j R A`: the `R`-algebra isomorphism of
   `C(pushout i j, A)` with the fibre product `AlgHom.pullback` of the restrictions
   `C(X, A) → C(S, A)` and `C(Y, A) → C(S, A)`.
+* `CompHaus.restrictRingHom A f`: restriction of functions along `f` as a ring homomorphism, and
+  `CompHaus.continuousMapPushoutRingEquiv i j A`: the same identification for the fibre product
+  `RingHom.pullback` of rings.
 
 ## Main results
 
@@ -271,6 +274,80 @@ theorem surjective_compRightAlgHom_of_injective [TietzeExtension.{u} A]
     ((ConcreteCategory.hom i).continuous.isClosedEmbedding hi)
 
 end Algebra
+
+section Ring
+
+variable (A : Type*) [Ring A] [TopologicalSpace A] [IsTopologicalRing A]
+
+/-- Restriction of `A`-valued continuous functions along a map `f : S ⟶ X` of compact Hausdorff
+spaces, as a ring homomorphism `C(X, A) → C(S, A)`. -/
+def restrictRingHom (f : S ⟶ X) : C(X, A) →+* C(S, A) :=
+  (ContinuousMap.compRightAlgHom ℤ A (ConcreteCategory.hom (C := CompHaus.{u}) f)).toRingHom
+
+@[simp]
+theorem restrictRingHom_apply_apply (f : S ⟶ X) (g : C(X, A)) (s : S) :
+    restrictRingHom A f g s = g (f s) :=
+  (rfl)
+
+variable {i j A} in
+/-- A pair of functions lies in the fibre product of the restrictions along `i` and `j` exactly when
+the two functions agree on `S`. -/
+theorem mem_pullback_restrictRingHom_iff {p : C(X, A) × C(Y, A)} :
+    p ∈ (restrictRingHom A i).pullback (restrictRingHom A j) ↔ ∀ s, p.1 (i s) = p.2 (j s) := by
+  simp [ContinuousMap.ext_iff]
+
+/-- Restriction along an injective map of compact Hausdorff spaces is surjective on functions with
+values in a topological ring with the Tietze extension property, such as `ℝ` or `ℂ`. -/
+theorem surjective_restrictRingHom_of_injective {f : S ⟶ X} [TietzeExtension.{u} A]
+    (hf : Function.Injective f) : Function.Surjective (restrictRingHom A f) :=
+  surjective_compRightAlgHom_of_injective f ℤ A hf
+
+/-- **The ring of functions on a pushout of compact Hausdorff spaces** is the fibre product
+`RingHom.pullback` of the restrictions `C(X, A) → C(S, A)` and `C(Y, A) → C(S, A)`. This is
+`CompHaus.continuousMapPushoutAlgEquiv` as an isomorphism of rings, in the form used for Milnor
+squares. -/
+def continuousMapPushoutRingEquiv [T2Space A] :
+    C((pushout i j : CompHaus.{u}), A) ≃+*
+      (restrictRingHom A i).pullback (restrictRingHom A j) :=
+  { toFun f := ⟨continuousMapPushoutAlgEquiv i j ℤ A f, mem_pullback_restrictRingHom_iff.2 <|
+      ContinuousMap.mem_pullback_compRightAlgHom_iff.1 (Subtype.property _)⟩
+    invFun p := (continuousMapPushoutAlgEquiv i j ℤ A).symm ⟨p.val,
+      ContinuousMap.mem_pullback_compRightAlgHom_iff.2
+        (mem_pullback_restrictRingHom_iff.1 p.property)⟩
+    left_inv f := (continuousMapPushoutAlgEquiv i j ℤ A).symm_apply_apply f
+    right_inv p := Subtype.ext <| congrArg Subtype.val <|
+      (continuousMapPushoutAlgEquiv i j ℤ A).apply_symm_apply _
+    map_mul' f g := by ext <;> simp
+    map_add' f g := by ext <;> simp }
+
+/-- `CompHaus.continuousMapPushoutRingEquiv` sends a function to its restrictions to `X` and
+`Y`. -/
+@[simp]
+theorem coe_continuousMapPushoutRingEquiv_apply [T2Space A]
+    (f : C((pushout i j : CompHaus.{u}), A)) :
+    (continuousMapPushoutRingEquiv i j A f : C(X, A) × C(Y, A)) =
+      (restrictRingHom A (pushout.inl i j) f, restrictRingHom A (pushout.inr i j) f) := by
+  ext <;> simp [continuousMapPushoutRingEquiv]
+
+/-- The function glued from a pair in the fibre product restricts to its first member on `X`. -/
+@[simp]
+theorem continuousMapPushoutRingEquiv_symm_apply_inl [T2Space A]
+    (p : (restrictRingHom A i).pullback (restrictRingHom A j)) (x : X) :
+    (continuousMapPushoutRingEquiv i j A).symm p (pushout.inl i j x) =
+      (p : C(X, A) × C(Y, A)).1 x := by
+  obtain ⟨f, rfl⟩ := (continuousMapPushoutRingEquiv i j A).surjective p
+  simp
+
+/-- The function glued from a pair in the fibre product restricts to its second member on `Y`. -/
+@[simp]
+theorem continuousMapPushoutRingEquiv_symm_apply_inr [T2Space A]
+    (p : (restrictRingHom A i).pullback (restrictRingHom A j)) (y : Y) :
+    (continuousMapPushoutRingEquiv i j A).symm p (pushout.inr i j y) =
+      (p : C(X, A) × C(Y, A)).2 y := by
+  obtain ⟨f, rfl⟩ := (continuousMapPushoutRingEquiv i j A).surjective p
+  simp
+
+end Ring
 
 /-- For a normed ring `A`, the identification of `C(pushout i j, A)` with the fibre product is
 isometric for the supremum norm of the product `C(X, A) × C(Y, A)`
