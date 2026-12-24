@@ -240,7 +240,7 @@ private lemma μX_component_mem_selmerGroupFactor_of_exp_neg_one_le {x y : K} (h
       W.selmerGroupFactor R S p := by
   rcases eq_or_ne (W.f.eval x) 0 with hx | hx
   · rw [μX_of_eval_f_eq_zero hx, AdjoinRoot.modPowEquivPiFactors_unit]
-    exact W.mem_selmerGroupFactor_of_eval_f_eq_zero R ha₂ ha₄ ha₆ hx (fun v hv ↦
+    exact W.mem_selmerGroupFactor_of_eval_f_eq_zero R ha₂ ha₄ hx (fun v hv ↦
       W.valuation_deriv_eval_eq_one_of_exp_neg_one_le hx (ha₂ v hv) (ha₄ v hv) (ha₆ v hv)
         (hd v hv)) p
   · rw [μX_of_eval_f_ne_zero hx, AdjoinRoot.modPowEquivPiFactors_unit,

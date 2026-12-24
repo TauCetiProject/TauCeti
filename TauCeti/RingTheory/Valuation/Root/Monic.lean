@@ -15,6 +15,7 @@ import Mathlib.Tactic.ComputeDegree
 import Mathlib.Tactic.IntervalCases
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Polynomial.Eval.Nonarchimedean
+import TauCeti.RingTheory.Valuation.Basic
 
 /-!
 # Valuations of roots of monic polynomials
@@ -59,6 +60,8 @@ coefficients and unit discriminant the derivative is a unit, is stated over a co
 * `Valuation.map_cubic_deriv_eq_one`: at a root of a monic cubic `t³ + at² + bt + c` whose
   discriminant has value `1`, and whose coefficients `a`, `b` (but not necessarily `c`) are
   `ν`-integral, the derivative `3t² + 2at + b` has value `1`.
+* `Valuation.map_three_mul_add_le_one`: if `a` and `b` are `ν`-integral and `3t² + 2at + b` has
+  value at most `1`, then `3t + a` is `ν`-integral.
 
 The cubic bounds apply to the Weierstrass equation: a root of the cubic is integral at every
 prime where its coefficients are integral. The companion estimate, for a polynomial expression
@@ -319,6 +322,18 @@ lemma map_cubic_deriv_eq_one (ha : ν a ≤ 1) (hb : ν b ≤ 1)
       ((a ^ 2 - 3 * b) - (3 * t ^ 2 + 2 * a * t + b)) := by ring
   rw [hmul, map_mul, map_pow]
   exact hd
+
+/-- If `a` and `b` are integral and the derivative `3t² + 2at + b` of the cubic has value at most
+one, then `3t + a` is integral: its square is `3 (3t² + 2at + b) + a² - 3b`. -/
+lemma map_three_mul_add_le_one (ha : ν a ≤ 1) (hb : ν b ≤ 1)
+    (hd : ν (3 * t ^ 2 + 2 * a * t + b) ≤ 1) : ν (3 * t + a) ≤ 1 := by
+  have h3 : ν 3 ≤ 1 := mod_cast ν.map_natCast_le_one 3
+  refine (pow_le_one_iff two_ne_zero).1 ?_
+  rw [← map_pow, show (3 * t + a) ^ 2 = 3 * (3 * t ^ 2 + 2 * a * t + b) + (a ^ 2 - 3 * b) by ring]
+  refine ν.map_add_le (by rw [map_mul]; exact mul_le_one h3 hd)
+    (ν.map_sub_le (by rw [map_pow]; exact pow_le_one ha 2) ?_)
+  rw [map_mul]
+  exact mul_le_one h3 hb
 
 end CubicDerivative
 
