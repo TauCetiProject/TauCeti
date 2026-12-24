@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.SchemeTheoreticImage.Over
 import TauCeti.AlgebraicGeometry.AbelianVariety.DimensionZero
 import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Rigidity
 import TauCeti.AlgebraicGeometry.GroupScheme.Image
+import TauCeti.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
 import TauCeti.AlgebraicGeometry.SchemeTheoreticImage.GeometricallyIntegral
 
 /-!
@@ -26,6 +27,8 @@ underlying morphism factors, and extending the ground field preserves the factor
   the image and its factorization.
 * `AbelianVariety.imageLift`: the inclusion into any abelian subvariety through which
   the homomorphism factors.
+* `AbelianVariety.exists_comp_imageι_eq`: an endomorphism of the target intertwined with `f` by
+  an endomorphism of the source restricts to the image of `f`.
 * `AbelianVariety.imageBaseChangeIso`: the image comparison over a field extension.
 
 ## References
@@ -201,6 +204,21 @@ theorem existsUnique_image_factor (f : A ⟶ B) (i : C ⟶ B)
   apply Hom.ext
   apply (cancel_mono (Hom.toSchemeHom i)).mp
   simpa only [← Hom.toSchemeHom_comp, imageLift_comp f] using congrArg Hom.toSchemeHom hl.2
+
+/-- An endomorphism `d` of the target that an endomorphism `c` of the source intertwines with `f`,
+`c ≫ f = f ≫ d`, restricts to the image of `f`: some endomorphism `e` of the image satisfies
+`e ≫ imageι f = imageι f ≫ d`. -/
+theorem exists_comp_imageι_eq (f : A ⟶ B) {c : A ⟶ A} {d : B ⟶ B} (h : c ≫ f = f ≫ d) :
+    ∃ e : image f ⟶ image f, e ≫ imageι f = imageι f ≫ d := by
+  -- Since `toImage f` is schematically dominant, the composite `imageι f ≫ d` vanishes on the
+  -- ideal of the image, because `toImage f ≫ imageι f ≫ d = c ≫ toImage f ≫ imageι f`.
+  have hi : (Hom.toSchemeHom (imageι f)).ker ≤ (Hom.toSchemeHom (imageι f ≫ d)).ker :=
+    Scheme.Hom.ker_le_ker_of_comp_eq (Hom.toSchemeHom (toImage f)) _
+      (Hom.toSchemeHom (c ≫ toImage f)) _ (by
+        rw [← Hom.toSchemeHom_comp, ← Hom.toSchemeHom_comp, toImage_imageι_assoc, Category.assoc,
+          toImage_imageι, h])
+  exact ⟨toImage (imageι f ≫ d) ≫ imageLift _ (imageι f) hi, by
+    rw [Category.assoc, imageLift_comp, toImage_imageι]⟩
 
 section BaseChange
 
