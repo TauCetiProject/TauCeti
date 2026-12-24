@@ -138,8 +138,8 @@ theorem LinearEquiv.isSemilinearBaseChange {R S : Type*} [CommSemiring R] [CommS
   refine ⟨{ toFun := fun n ↦ g (e.symm n)
             map_add' := by simp
             map_smul' := fun s n ↦ ?_ }, LinearMap.ext fun m ↦ ?_, fun g' hg' ↦ ?_⟩
-  · rw [map_smulₛₗ, map_smul, RingHom.id_apply, ← algebraMap_smul S (σ' s),
-      RingHom.algebraMap_toAlgebra, RingHomInvPair.comp_apply_eq₂]
+  · rw [map_smulₛₗ, g.map_smul, RingHom.id_apply, ← algebraMap_smul S (σ' s) (g (e.symm n))]
+    exact congrArg (· • g (e.symm n)) RingHomInvPair.comp_apply_eq₂
   · exact congrArg g (e.symm_apply_apply m)
   · refine LinearMap.ext fun n ↦ ?_
     obtain ⟨m, rfl⟩ := e.surjective n
