@@ -23,10 +23,13 @@ The **lower Artin conductor** and the **lower Swan conductor** of `ρ` are the r
 `a(ρ) = ∑_{i ≥ 0} (|Gᵢ| / |G₀|) · codim V^{Gᵢ}`, `Sw(ρ) = ∑_{i ≥ 1} (|Gᵢ| / |G₀|) · codim V^{Gᵢ}`,
 
 with codimensions read as finranks of quotients by `Representation.invariants`. For a finite Galois
-extension of complete discretely valued fields with perfect residue field, `G` its Galois group and
-`S` the integers of the top field, these are the Artin and Swan conductors of a representation of
-`G` (Serre, *Corps Locaux*, VI §2); the wild part `Sw(ρ)` is the term that the tame part
-`codim V^{G₀}` misses.
+extension of complete discretely valued fields with perfect residue field of characteristic `p`,
+`G` its Galois group and `S` the integers of the top field, these are the classical Artin and Swan
+conductors when `ρ` is a finite-dimensional representation over a field of characteristic
+different from `p`, such as `ℂ` or an `ℓ`-adic or mod-`ℓ` coefficient field with `ℓ ≠ p` (Serre,
+*Corps Locaux*, VI §2; Ulmer, §4); the wild part `Sw(ρ)` is the term that the tame part
+`codim V^{G₀}` misses. For other coefficient rings `k` the same sums are taken as definitions,
+extending the classical notion.
 
 Over a nontrivial coefficient ring, both sums truncate once `ρ` is trivial on some `Gₙ`
 (`lowerArtinConductor_eq_sum_range_of_le_ker`, `lowerSwanConductor_eq_sum_range_of_le_ker`), which
