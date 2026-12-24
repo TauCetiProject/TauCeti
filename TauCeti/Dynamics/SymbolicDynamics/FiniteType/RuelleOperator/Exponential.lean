@@ -17,8 +17,8 @@ Let the transition matrix of `A` be primitive, let the potential `φ` on `sftOne
 for `d_θ`, `0 ≤ θ < 1`, and let `(r, h, ν)` be the eigentriple of its Ruelle operator `L`
 (`TauCeti.IsRuelleEigentriple`). For `f` Lipschitz for `d_θ`, the functions `r^(-n) L^n f` converge
 to `(∫ f dν) h` exponentially fast, both in the sup norm and in the Lipschitz constant for `d_θ`,
-at a rate `ρ < 1` that depends only on `φ`
-(`TauCeti.IsRuelleEigentriple.exists_exponential_convergence`).
+at a rate `ρ < 1` that depends on `φ` and `θ` but not on `f`
+(`TauCeti.IsRuelleEigentriple.exists_norm_inv_pow_smul_ruelleOperator_pow_sub_le_mul_pow`).
 
 It suffices to treat `f` with `∫ f dν = 0`. The uniform convergence over functions with bounded
 norm and Lipschitz constant makes the sup norm of `r^(-n) L^n f` small, and then the Lasota–Yorke
@@ -215,7 +215,7 @@ private theorem exists_exponential_decay (H : IsRuelleEigentriple φ r h ν)
 primitive, and let the potential be Lipschitz for `d_θ`, `θ < 1`. There are `C` and `ρ < 1` such
 that, for every `f` with norm and Lipschitz constant for `d_θ` at most `M`, the norm and the
 Lipschitz constant of `r^(-n) L^n f - (∫ f dν) h` are at most `C ρ^n M`. -/
-theorem exists_exponential_convergence (H : IsRuelleEigentriple φ r h ν)
+theorem exists_norm_inv_pow_smul_ruelleOperator_pow_sub_le_mul_pow (H : IsRuelleEigentriple φ r h ν)
     (hA : (sftTransitionMatrix ℝ A).IsPrimitive) (hθ₁ : θ < 1) (hφ : φ ∈ sftLipschitz A θ) :
     ∃ C ρ : ℝ, 0 < C ∧ 0 < ρ ∧ ρ < 1 ∧ ∀ (f : C(sftOneSided A, ℝ)) (M : ℝ), ‖f‖ ≤ M →
       (∀ (m : ℕ) (x y : sftOneSided A), (∀ k < m, x.val k = y.val k) → |f x - f y| ≤ M * θ ^ m) →
@@ -233,7 +233,7 @@ theorem exists_exponential_convergence (H : IsRuelleEigentriple φ r h ν)
     obtain ⟨rfl, rfl⟩ := eq_zero_of_abs_sub_le_mul_pow_of_neg hθ₀ hfM hf
     simp
   obtain ⟨C, ρ, hC, hρ₀, hρ₁, hdecay⟩ := H.exists_exponential_decay hA hθ₀ hθ₁ hφ
-  obtain ⟨B, hB⟩ := mem_sftLipschitz_iff.1 (H.mem_sftLipschitz hA hθ₀ hφ)
+  obtain ⟨B, hB⟩ := mem_sftLipschitz_iff.1 (H.eigenfunction_mem_sftLipschitz hA hθ₀ hφ)
   have hB₀ : 0 ≤ B := by
     simpa using hB 0 (Classical.arbitrary _) (Classical.arbitrary _) fun _ _ ↦ rfl
   refine ⟨C * (1 + ‖h‖ + B), ρ, by positivity, hρ₀, hρ₁, fun f M hfM hf n ↦ ?_⟩

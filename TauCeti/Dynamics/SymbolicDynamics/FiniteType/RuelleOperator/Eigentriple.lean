@@ -51,7 +51,8 @@ is, `∫ f dν` for a probability `ν`. It is an eigenmeasure for `r = ∫ L 1 d
 * `TauCeti.IsRuelleEigentriple.eigenvalue_eq_of_forall_pos` and
   `TauCeti.IsRuelleEigentriple.eq_integral_smul_of_ruelleOperator_eq_smul`: `r` is the only
   eigenvalue with a strictly positive eigenfunction, and its eigenspace is spanned by `h`.
-* `TauCeti.IsRuelleEigentriple.mem_sftLipschitz`: the eigenfunction is Lipschitz for `d_θ`.
+* `TauCeti.IsRuelleEigentriple.eigenfunction_mem_sftLipschitz`: the eigenfunction is Lipschitz for
+  `d_θ`.
 * `TauCeti.IsRuelleEigentriple.tendsto_inv_pow_smul_ruelleOperator_pow`: uniform convergence of
   `r^(-n) L^n f` to `(∫ f dν) h`.
 * `TauCeti.IsRuelleEigentriple.exists_norm_inv_pow_smul_ruelleOperator_pow_sub_le`: this convergence
@@ -352,7 +353,7 @@ private theorem exists_abs_ratio_sub_le (hA : (sftTransitionMatrix ℝ A).IsPrim
       (∀ (m : ℕ) (x y : sftOneSided A), (∀ k < m, x.val k = y.val k) → |f x - f y| ≤ M * θ ^ m) →
       ∀ x x', |ratio φ n f x - ratio φ n f x'| ≤ ε * M := by
   obtain ⟨K, hK⟩ := mem_sftLipschitz_iff.1 hφ
-  have hσ := sftShift_surjective_of_isPrimitive hA
+  have hσ := sftShift_surjective_of_isIrreducible hA.isIrreducible
   obtain ⟨N, hN⟩ := exists_forall_exists_sftShift_iterate_eq hA
   set D := 1 + 2 * (K / (1 - θ) * Real.exp (K / (1 - θ)))
   -- Points agreeing on `k` coordinates give nearly the same value of the quotients.
@@ -391,7 +392,7 @@ private theorem exists_abs_ratio_sub_le_of_continuous
     (hA : (sftTransitionMatrix ℝ A).IsPrimitive) (hθ₁ : θ < 1)
     (hφ : φ ∈ sftLipschitz A θ) (f : C(sftOneSided A, ℝ)) {ε : ℝ} (hε : 0 < ε) :
     ∃ n : ℕ, ∀ x x', |ratio φ n f x - ratio φ n f x'| ≤ ε := by
-  have hσ := sftShift_surjective_of_isPrimitive hA
+  have hσ := sftShift_surjective_of_isIrreducible hA.isIrreducible
   -- Approximate `f` by a Lipschitz function `g` for `d_η`, where `η > 0`.
   set η := max θ (1 / 2)
   have hη₀ : 0 < η := lt_max_of_lt_right (by norm_num)
@@ -427,7 +428,7 @@ private theorem exists_isProbabilityMeasure_abs_ratio_sub_le [Nonempty (sftOneSi
       ∀ (n : ℕ) (f : C(sftOneSided A, ℝ)) (s : ℝ),
         (∀ x x', |ratio φ n f x - ratio φ n f x'| ≤ s) →
           ∀ x, |ratio φ n f x - ∫ z, f z ∂ν| ≤ s := by
-  have hσ := sftShift_surjective_of_isPrimitive hA
+  have hσ := sftShift_surjective_of_isIrreducible hA.isIrreducible
   let x₀ : sftOneSided A := Classical.arbitrary _
   have hlim (f : C(sftOneSided A, ℝ)) : ∃ l, Tendsto (fun n ↦ ratio φ n f x₀) atTop (𝓝 l) := by
     refine cauchySeq_tendsto_of_complete (Metric.cauchySeq_iff'.2 fun ε hε ↦ ?_)
@@ -609,7 +610,7 @@ private theorem exists_tendsto_inv_pow_smul_pow_one [Nonempty (sftOneSided A)]
       (∀ x x', |ratio φ n f x - ratio φ n f x'| ≤ s) → ∀ x, |ratio φ n f x - ∫ z, f z ∂ν| ≤ s) :
     ∃ h : C(sftOneSided A, ℝ),
       Tendsto (fun n : ℕ ↦ (r ^ n)⁻¹ • (ruelleOperator A φ ^ n) 1) atTop (𝓝 h) := by
-  have hσ := sftShift_surjective_of_isPrimitive hA
+  have hσ := sftShift_surjective_of_isIrreducible hA.isIrreducible
   obtain ⟨K, hK⟩ := mem_sftLipschitz_iff.1 hφ
   set v : ℕ → C(sftOneSided A, ℝ) := fun n ↦ (r ^ n)⁻¹ • (ruelleOperator A φ ^ n) 1
   have hC₀ : 0 ≤ C := by simpa using (norm_nonneg _).trans (hC 0)
@@ -705,8 +706,8 @@ private theorem exists_isRuelleEigentriple_aux [Nonempty α]
         (∀ (m : ℕ) (x y : sftOneSided A), (∀ k < m, x.val k = y.val k) →
           |f x - f y| ≤ M * θ ^ m) →
         ‖(r ^ n)⁻¹ • (ruelleOperator A φ ^ n) f - (∫ x, f x ∂ν) • h‖ ≤ ε * M := by
-  have := nonempty_sftOneSided_of_isPrimitive hA
-  have hσ := sftShift_surjective_of_isPrimitive hA
+  have := nonempty_sftOneSided_of_isIrreducible hA.isIrreducible
+  have hσ := sftShift_surjective_of_isIrreducible hA.isIrreducible
   obtain ⟨C, hC₀, hC⟩ := exists_norm_ruelleOperator_pow_one_le hA hθ₁ hφ
   obtain ⟨ν, hνP, hν, hosc⟩ := exists_isProbabilityMeasure_abs_ratio_sub_le hA hθ₁ hφ
   set r := ∫ x, ruelleOperator A φ 1 x ∂ν
@@ -846,7 +847,7 @@ theorem unique (H : IsRuelleEigentriple φ r h ν) (H' : IsRuelleEigentriple φ 
 
 /-- The eigenfunction of a potential that is Lipschitz for `d_θ`, `0 ≤ θ`, is Lipschitz for `d_θ`.
 For `θ < 0` this fails: `0` is Lipschitz, but its eigenfunction need not be constant. -/
-theorem mem_sftLipschitz (H : IsRuelleEigentriple φ r h ν)
+theorem eigenfunction_mem_sftLipschitz (H : IsRuelleEigentriple φ r h ν)
     (hA : (sftTransitionMatrix ℝ A).IsPrimitive) (hθ₀ : 0 ≤ θ) (hφ : φ ∈ sftLipschitz A θ) :
     h ∈ sftLipschitz A θ := by
   rcases lt_or_ge θ 1 with hθ₁ | hθ₁

@@ -62,9 +62,10 @@ theorem exists_ruelleOperator_eigen [Nonempty α] [DecidableEq α] [UniformSpace
                 C * ρ ^ n * M * θ ^ m := by
   obtain ⟨r, h, ν, H⟩ := exists_isRuelleEigentriple hA hθ₁ hφ
   have := H.nonempty
-  exact ⟨r, h, ν, H, H.mem_sftLipschitz hA hθ₀ hφ,
+  exact ⟨r, h, ν, H, H.eigenfunction_mem_sftLipschitz hA hθ₀ hφ,
     topologicalPressure_sftShift_eq_log_of_ruelleOperator_eq_smul H.eigenfunction_pos
       H.ruelleOperator_eigenfunction,
-    H.tendsto_inv_pow_smul_ruelleOperator_pow hA hθ₁ hφ, H.exists_exponential_convergence hA hθ₁ hφ⟩
+    H.tendsto_inv_pow_smul_ruelleOperator_pow hA hθ₁ hφ,
+    H.exists_norm_inv_pow_smul_ruelleOperator_pow_sub_le_mul_pow hA hθ₁ hφ⟩
 
 end TauCeti

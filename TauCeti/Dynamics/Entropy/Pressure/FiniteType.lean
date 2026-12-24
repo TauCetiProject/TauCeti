@@ -18,9 +18,10 @@ import TauCeti.Topology.UniformSpace.DiscreteUniformity
 Let `A` be a relation on a finite discrete alphabet and `φ` a continuous potential on
 `sftOneSided A`. If the Ruelle operator `L` of `φ` has a strictly positive eigenfunction for the
 eigenvalue `r`, then the topological pressure of `φ` for the shift is `log r`
-(`TauCeti.topologicalPressure_sftShift_eq_log_of_ruelleOperator_eq_smul`). No further condition is
-imposed on `A` or `φ`; the eigenfunction exists if the transition matrix of `A` is primitive and `φ`
-is Lipschitz (`TauCeti.exists_isRuelleEigentriple`).
+(`TauCeti.topologicalPressure_sftShift_eq_log_of_ruelleOperator_eq_smul`). Apart from
+`sftOneSided A` being nonempty, no further condition is imposed on `A` or `φ`; the eigenfunction
+exists if the transition matrix of `A` is primitive and `φ` is Lipschitz
+(`TauCeti.exists_isRuelleEigentriple`).
 
 By `TauCeti.exists_mul_pow_le_ruelleOperator_pow_one`, `L^n 1` lies between constant multiples of
 `r^n`, and `(L^n 1) x` is the sum of `exp (S_n φ y)` over the fibre of `σ^n` over `x`.
