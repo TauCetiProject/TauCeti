@@ -34,7 +34,7 @@ def restrictOfMapEq (g : Isometry L M) (S : Submodule ℤ L) (T : Submodule ℤ 
   obtain ⟨y, rfl⟩ := (L.restrictCarrierEquiv S).surjective y
   simp only [LinearEquiv.trans_apply, LinearEquiv.symm_apply_apply]
   rw [M.integralForm_restrictCarrierEquiv, L.integralForm_restrictCarrierEquiv]
-  exact g.carrierEquiv_map_integralForm x y
+  simpa only [LinearEquiv.ofSubmodules_apply] using g.carrierEquiv_map_integralForm x y
 
 @[simp] theorem restrictOfMapEq_apply (g : Isometry L M) (S : Submodule ℤ L) (T : Submodule ℤ M)
     (h : S.map g.carrierEquiv.toLinearMap = T) (x : S) :
