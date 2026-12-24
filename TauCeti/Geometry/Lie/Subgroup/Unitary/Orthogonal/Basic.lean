@@ -25,6 +25,9 @@ elements (`Unitary.lieAlgebraEquiv`), followed by the coercion of the skew-adjoi
 
 * `TauCeti.orthogonalLieAlgebraEquiv`: the Lie algebra of `O(V)` is isomorphic to `so(V)` as a Lie
   algebra.
+* `OrthonormalBasis.orthogonalLieAlgebraEnd`: the infinitesimal rotation of a real inner product
+  space given by an element of the Lie algebra of `O(n)`, read through an orthonormal basis; it is
+  skew-adjoint (`OrthonormalBasis.inner_orthogonalLieAlgebraEnd_left`).
 -/
 
 public section
@@ -67,3 +70,44 @@ theorem coe_orthogonalLieAlgebraEquiv_apply
 end Orthogonal
 
 end TauCeti
+
+namespace OrthonormalBasis
+
+open scoped InnerProductSpace
+
+variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] {n : ℕ}
+
+/-- The **infinitesimal rotation** of `V` given by an element `ξ` of the Lie algebra of the
+orthogonal group `O(n)` of `ℝⁿ`: the skew-adjoint endomorphism of `ℝⁿ` attached to `ξ` by
+`Unitary.lieAlgebraEquiv`, read in `V` through the coordinates of the orthonormal basis `b`. -/
+def orthogonalLieAlgebraEnd (b : OrthonormalBasis (Fin n) ℝ V)
+    (ξ : GroupLieAlgebra (Unitary.model (EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n)))
+      (unitary (EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n)))) : V →L[ℝ] V :=
+  (b.repr.symm.toContinuousLinearEquiv : EuclideanSpace ℝ (Fin n) →L[ℝ] V) ∘L
+    (Unitary.lieAlgebraEquiv _ ξ : EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n)) ∘L
+      (b.repr.toContinuousLinearEquiv : V →L[ℝ] EuclideanSpace ℝ (Fin n))
+
+/-- The infinitesimal rotation of `V` given by `ξ` is that of `ℝⁿ`, read in the coordinates of
+`b`. -/
+theorem orthogonalLieAlgebraEnd_apply (b : OrthonormalBasis (Fin n) ℝ V)
+    (ξ : GroupLieAlgebra (Unitary.model (EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n)))
+      (unitary (EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n)))) (v : V) :
+    b.orthogonalLieAlgebraEnd ξ v =
+      b.repr.symm ((Unitary.lieAlgebraEquiv _ ξ :
+        EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n)) (b.repr v)) :=
+  (rfl)
+
+/-- The infinitesimal rotation of `V` given by an element of `o(n)` is skew-adjoint. -/
+theorem inner_orthogonalLieAlgebraEnd_left (b : OrthonormalBasis (Fin n) ℝ V)
+    (ξ : GroupLieAlgebra (Unitary.model (EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n)))
+      (unitary (EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n)))) (p q : V) :
+    ⟪b.orthogonalLieAlgebraEnd ξ p, q⟫_ℝ = -⟪p, b.orthogonalLieAlgebraEnd ξ q⟫_ℝ := by
+  have h := TauCeti.skewAdjoint.mem_lieSubalgebra.mp (Unitary.lieAlgebraEquiv _ ξ).property
+  rw [skewAdjoint.mem_iff, ContinuousLinearMap.star_eq_adjoint] at h
+  rw [← b.repr.inner_map_map (b.orthogonalLieAlgebraEnd ξ p) q, ← b.repr.inner_map_map p,
+    orthogonalLieAlgebraEnd_apply, orthogonalLieAlgebraEnd_apply,
+    LinearIsometryEquiv.apply_symm_apply, LinearIsometryEquiv.apply_symm_apply,
+    ← ContinuousLinearMap.adjoint_inner_right, h]
+  exact inner_neg_right _ _
+
+end OrthonormalBasis
