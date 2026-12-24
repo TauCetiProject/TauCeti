@@ -9,6 +9,7 @@ public import TauCeti.Statistics.Bayes.EvidenceLowerBound.Bool
 public import Mathlib.Probability.Distributions.Bernoulli
 public import Mathlib.Probability.UniformOn
 import TauCeti.InformationTheory.KullbackLeibler.Finite
+import TauCeti.MeasureTheory.Measure.Smul
 
 /-!
 # Evidence lower bounds on a two-point latent space
@@ -105,9 +106,8 @@ private theorem smul_self_posterior {Z : Type*} [MeasurableSpace Z] {q : Measure
     (h0 : c ≠ 0) (htop : c ≠ ∞) {k : ℕ} (hk : k ≠ 0) :
     ((c • q) Set.univ)⁻¹ • c • q = q ∧ iwElbo (c • q) q k = Real.log c.toReal ∧
       Real.log ((c • q).real Set.univ) = Real.log c.toReal := by
-  refine ⟨?_, iwElbo_smul_self q htop hk, ?_⟩
-  · rw [smul_apply, measure_univ, smul_eq_mul, mul_one, smul_smul, ENNReal.inv_mul_cancel h0 htop,
-      one_smul]
+  refine ⟨?_, iwElbo_smul_self q c hk, ?_⟩
+  · rw [inv_measure_univ_smul_smul q h0 htop, inv_measure_univ_smul_eq_self]
   · rw [measureReal_ennreal_smul_apply, probReal_univ, mul_one]
 
 /-- If `a ^ 2 < b` then `2⁻ᵏ log a < 2⁻⁽ᵏ⁺¹⁾ log b`: the comparison of two consecutive bounds of
@@ -150,7 +150,7 @@ theorem isWeight_runningModel_uniformProposal :
   have hne : uniformProposal ≠ runningModel := fun h ↦ by
     have := congrArg (fun μ : Measure Bool ↦ μ.real {true}) h
     norm_num [measureReal_uniformProposal_singleton, measureReal_runningModel_true] at this
-  refine ⟨?_, ?_, probReal_univ, by rw [measure_univ, inv_one, one_smul], hne⟩ <;>
+  refine ⟨?_, ?_, probReal_univ, inv_measure_univ_smul_eq_self, hne⟩ <;>
   · rw [isWeight_eq_measureReal_singleton_div (uniformProposal_singleton_ne_zero _) (by simp),
       measureReal_uniformProposal_singleton]
     norm_num [measureReal_runningModel_false, measureReal_runningModel_true]
@@ -257,7 +257,7 @@ theorem iwElbo_half_smul_uniformProposal :
     iwElbo ((2⁻¹ : ℝ≥0∞) • uniformProposal) uniformProposal 1 = Real.log 2⁻¹ ∧
       iwElbo ((2⁻¹ : ℝ≥0∞) • uniformProposal) uniformProposal 1 <
         iwElbo ((2⁻¹ : ℝ≥0∞) • uniformProposal) uniformProposal 0 := by
-  rw [iwElbo_smul_self _ (by simp) one_ne_zero, iwElbo_zero]
+  rw [iwElbo_smul_self _ _ one_ne_zero, iwElbo_zero]
   refine ⟨by simp, ?_⟩
   simpa using Real.log_neg (by norm_num : (0 : ℝ) < 2⁻¹) (by norm_num)
 
@@ -268,7 +268,7 @@ theorem iwElbo_uniformProposal_self (k : ℕ) :
   rw [probReal_univ, Real.log_one]
   rcases eq_or_ne k 0 with rfl | hk
   · simp
-  · simpa using iwElbo_smul_self uniformProposal ENNReal.one_ne_top hk
+  · simpa using iwElbo_smul_self uniformProposal 1 hk
 
 /-- **The proposal is the posterior: `p = 3 q`.** The posterior of `3 q` is `q`, and every bound
 `L_k` with `k ≥ 1` is `log 3 = log p(Z)`. -/
@@ -358,16 +358,14 @@ theorem elbo_dirac_false_dirac_true :
     elbo (dirac false) (dirac true) = Real.log ((dirac false : Measure Bool).real Set.univ) ∧
       (dirac true : Measure Bool) ≠ ((dirac false : Measure Bool) Set.univ)⁻¹ • dirac false ∧
       klDiv (dirac true) (((dirac false : Measure Bool) Set.univ)⁻¹ • dirac false) = ∞ := by
-  have hpost : ((dirac false : Measure Bool) Set.univ)⁻¹ • dirac false = dirac false := by
-    rw [measure_univ, inv_one, one_smul]
   have hne : ¬ (dirac true : Measure Bool) ≪ dirac false := fun h ↦ by
     simpa using h (s := {true}) (by simp)
   refine ⟨?_, ?_, ?_⟩
   · rw [elbo_def, integral_dirac, isWeight_eq_measureReal_singleton_div (by simp) (by simp)]
     simp
-  · rw [hpost]
+  · rw [inv_measure_univ_smul_eq_self]
     exact fun h ↦ hne (h ▸ AbsolutelyContinuous.rfl)
-  · rw [hpost, klDiv_of_not_ac hne]
+  · rw [inv_measure_univ_smul_eq_self, klDiv_of_not_ac hne]
 
 end Hypotheses
 
