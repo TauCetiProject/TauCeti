@@ -17,8 +17,9 @@ radius `r ^ m`, let `X = (D_z × E) / Λ` be the family over the disc of radius 
 pulled-back periods `z ↦ P (z ^ m)`, and let the group `C_m` of `m`-th roots of unity act on `X` by
 rotating `z` and translating by the multiples of `P (z ^ m) l / m`
 (`TauCeti.logTranslationMulAction`). The orbit space `Q = X / C_m` is the local model of a
-logarithmic transform: its fibre over `0` is the multiple fibre `E / L'`, for the lattice
-`L' = P₀ Λ + ℤ · P₀ l / m`, where `P₀ = P 0`.
+logarithmic transform when the action is free. Its fibre over `0` is the torus `E / L'`, for the
+lattice `L' = P₀ Λ + ℤ · P₀ l / m`, where `P₀ = P 0`. It is called the multiple fibre here for every
+`l`, although it has multiplicity `m` only when the action is free.
 
 This file shows that the multiple fibre is a strong deformation retract of `Q`. The retraction
 contracts the disc radially, and moves the vector `v` by the period parallel transport `T` of the
@@ -37,8 +38,6 @@ fundamental groups (`ContinuousMap.HomotopyEquiv.fundamentalGroup_map_bijective`
 
 ## Main declarations
 
-* `TauCeti.logTranslationQuotient_mk_eq_mk_iff`: when two points of `D_z × E` have the same image
-  in `Q`.
 * `TauCeti.logTranslationQuotientCentralInclusion`: the inclusion `E / L' → Q` of the multiple
   fibre, `[v] ↦ [0, v]`.
 * `TauCeti.logTranslationQuotientRetraction`: the retraction `Q → E / L'`, `[z, v] ↦ [T v]`.
@@ -47,7 +46,8 @@ fundamental groups (`ContinuousMap.HomotopyEquiv.fundamentalGroup_map_bijective`
   exhibit the multiple fibre as a strong deformation retract of `Q`.
 * `TauCeti.logTranslationQuotientHomotopyEquiv`: the homotopy equivalence `Q ≃ₕ E / L'`.
 * `TauCeti.torusFamilyLogMultipleFiberHomotopyEquiv`: the homotopy equivalence `T₀ / C_m ≃ₕ Q`
-  given by the inclusion of the orbit space of the central fibre.
+  given by the inclusion of the orbit space of the central fibre, with homotopy inverse
+  `[[z, v]] ↦ [[T v]]` (`TauCeti.torusFamilyLogMultipleFiberHomotopyEquiv_symm_mk`).
 
 ## References
 
@@ -62,71 +62,6 @@ open MulAction Complex ContinuousMap
 open scoped Real
 
 namespace TauCeti
-
-/-- Rotating by the `k`-th power of `exp (2πi / m)` does not change the `m`-th power. -/
-private theorem powMap_eq_powMap_of_eq_exp_mul {m : ℕ} [NeZero m] {r : ℝ} {k : ℤ}
-    {z z' : rootsOfUnityBall m r} (h : (z' : ℂ) = exp (k * (2 * π * I / m)) * z) :
-    rootsOfUnityBall.powMap m r z' = rootsOfUnityBall.powMap m r z := by
-  refine Subtype.ext ?_
-  rw [rootsOfUnityBall.coe_powMap, rootsOfUnityBall.coe_powMap, h, mul_pow,
-    ← Complex.exp_natCast_mul, show (m : ℂ) * (k * (2 * π * I / m)) = k * (2 * π * I) by
-      field_simp [NeZero.ne (m : ℂ)], exp_int_mul_two_pi_mul_I, one_mul]
-
-section Algebra
-
-variable {m : ℕ} [NeZero m] {r : ℝ} {Λ : Type*} [AddCommGroup Λ] {E : Type*} [AddCommGroup E]
-  [Module ℂ E] (P : Metric.ball (0 : ℂ) (r ^ m) → Λ →ₗ[ℤ] E) (l : Λ)
-
-/-- **The orbit relation of the cyclic quotient.** Two points `(z, v)` and `(z', v')` of `D_z × E`
-have the same image in `Q = X / C_m` exactly when `z'` is the rotation of `z` by the `k`-th power of
-`exp (2πi / m)`, and `v'` differs from `v` by a period at `z ^ m` plus `k · P (z ^ m) l / m`, for
-some integer `k`. -/
-theorem logTranslationQuotient_mk_eq_mk_iff (z z' : rootsOfUnityBall m r) (v v' : E) :
-    letI := periodAddAction (powPullbackPeriod m r P)
-    letI := logTranslationMulAction P l
-    (Quotient.mk _ (Quotient.mk _ (z', v')) : orbitRel.Quotient (rootsOfUnity m ℂ)
-        (AddAction.orbitRel.Quotient Λ (rootsOfUnityBall m r × E))) =
-      Quotient.mk _ (Quotient.mk _ (z, v)) ↔
-    ∃ (k : ℤ) (μ : Λ), (z' : ℂ) = exp (k * (2 * π * I / m)) * z ∧
-      v' = v + powPullbackPeriod m r P z μ + k • ((m : ℂ)⁻¹ • powPullbackPeriod m r P z l) := by
-  let _ := periodAddAction (powPullbackPeriod m r P)
-  let _ := logTranslationMulAction P l
-  have hcoef (k : ℤ) : (k * (2 * π * I / m) / (2 * π * I)) • powPullbackPeriod m r P z l =
-      k • ((m : ℂ)⁻¹ • powPullbackPeriod m r P z l) := by
-    rw [show k * (2 * π * I / m) / (2 * π * I) = k * (m : ℂ)⁻¹ by field_simp [two_pi_I_ne_zero],
-      mul_smul, Int.cast_smul_eq_zsmul]
-  rw [Quotient.eq, orbitRel_apply, mem_orbit_iff]
-  constructor
-  · rintro ⟨ζ, hζ⟩
-    obtain ⟨i, -, hi⟩ := (Complex.mem_rootsOfUnity m _).1 ζ.property
-    have hk : exp ((i : ℤ) * (2 * π * I / m)) = ((ζ : ℂˣ) : ℂ) := by
-      rw [← hi]
-      congr 1
-      push_cast
-      ring
-    generalize (i : ℤ) = k at hk
-    rw [logTranslationMulAction_smul_mk_of_exp_eq P l hk, ← powPullbackPeriod_apply P, hcoef,
-      eq_comm, Quotient.eq, AddAction.orbitRel_apply, mem_orbit_periodAddAction_iff] at hζ
-    obtain ⟨hz, μ, hμ⟩ := hζ
-    refine ⟨k, μ, ?_, ?_⟩
-    · rw [hk, show z' = ζ • z from hz, SubMulAction.val_smul, rootsOfUnity.smul_eq_mul]
-    · simp only [powPullbackPeriod_apply, rootsOfUnityBall.powMap_smul] at hμ ⊢
-      rw [hμ]
-      abel
-  · rintro ⟨k, μ, hz, rfl⟩
-    have hk : exp (k * (2 * π * I / m)) =
-        (((isPrimitiveRoot_exp m (NeZero.ne m)).toRootsOfUnity ^ k : rootsOfUnity m ℂ) : ℂˣ) := by
-      rw [exp_intCast_mul, Subgroup.coe_zpow, Units.val_zpow_eq_zpow_val,
-        IsPrimitiveRoot.val_toRootsOfUnity_coe]
-    refine ⟨(isPrimitiveRoot_exp m (NeZero.ne m)).toRootsOfUnity ^ k, ?_⟩
-    rw [logTranslationMulAction_smul_mk_of_exp_eq P l hk, ← powPullbackPeriod_apply P, hcoef,
-      eq_comm, Quotient.eq, AddAction.orbitRel_apply, mem_orbit_periodAddAction_iff]
-    refine ⟨Subtype.ext ?_, μ, ?_⟩
-    · rw [hz, hk, SubMulAction.val_smul, rootsOfUnity.smul_eq_mul]
-    · simp only [powPullbackPeriod_apply, rootsOfUnityBall.powMap_smul]
-      abel
-
-end Algebra
 
 section Inclusion
 
@@ -189,8 +124,8 @@ theorem torusFamilyParallelTransport_add_powPullbackPeriod (z z' : rootsOfUnityB
   simp only [powPullbackPeriod_apply, map_add, map_zsmul, map_inv_natCast_smul _ ℂ ℂ,
     torusFamilyParallelTransport_period]
 
-/-- The map `(z, v) ↦ [T v]` from `D_z × E` to `E / (P₀ Λ + ℤ · P₀ l / m)`, for the period parallel
-transport `T` from `z ^ m` to the centre. -/
+/-- The map `(z, v) ↦ [T v]` from `D_z × E` to `E / (P₁ Λ + ℤ · P₁ l / m)`, for `P₁ = P (u₀ ^ m)`
+and the period parallel transport `T` from `z ^ m` to `u₀ ^ m`. -/
 private noncomputable def retractionLift (u₀ : rootsOfUnityBall m r) :
     C(rootsOfUnityBall m r × E,
       AddAction.orbitRel.Quotient (LinearMap.range (powPullbackPeriod m r P u₀) ⊔
@@ -214,14 +149,16 @@ private theorem retractionLift_eq_of_mk_eq (u₀ : rootsOfUnityBall m r)
   obtain ⟨z, v⟩ := q
   obtain ⟨k, μ, hz, rfl⟩ := (logTranslationQuotient_mk_eq_mk_iff P l z z' v v').1 h
   simp only [retractionLift, ContinuousMap.coe_mk]
-  rw [powMap_eq_powMap_of_eq_exp_mul hz, torusFamilyParallelTransport_add_powPullbackPeriod,
+  rw [rootsOfUnityBall.powMap_eq_powMap_of_eq_exp_mul hz,
+    torusFamilyParallelTransport_add_powPullbackPeriod,
     Submodule.orbitRelQuotient_mk_eq_mk_iff, add_assoc, add_sub_cancel_left]
   exact Submodule.add_mem_sup ⟨μ, rfl⟩
     (Submodule.smul_mem _ k (Submodule.mem_span_singleton_self _))
 
 /-- **The retraction onto the multiple fibre.** The continuous map `[z, v] ↦ [T v]` from the cyclic
-quotient `Q` to the torus `E / (P₀ Λ + ℤ · P₀ l / m)`, where `T` is the period parallel transport
-from `z ^ m` to `u₀ ^ m`. It is a retraction when `u₀` is the centre of the disc
+quotient `Q` to the torus `E / (P₁ Λ + ℤ · P₁ l / m)`, where `P₁ = P (u₀ ^ m)` and `T` is the period
+parallel transport from `z ^ m` to `u₀ ^ m`. When `u₀` is the centre of the disc, `P₁` is
+`P₀ = P 0`, the target is the multiple fibre, and the map is a retraction onto it
 (`TauCeti.logTranslationQuotientRetraction_comp_centralInclusion`). -/
 noncomputable def logTranslationQuotientRetraction (u₀ : rootsOfUnityBall m r) :
     letI := periodAddAction (powPullbackPeriod m r P)
@@ -232,12 +169,9 @@ noncomputable def logTranslationQuotientRetraction (u₀ : rootsOfUnityBall m r)
         ℤ ∙ ((m : ℂ)⁻¹ • powPullbackPeriod m r P u₀ l) : Submodule ℤ E) E) :=
   letI := periodAddAction (powPullbackPeriod m r P)
   letI := logTranslationMulAction P l
-  ⟨Quotient.lift (Quotient.lift (retractionLift P l hcont hinj u₀)
-      fun _ _ h ↦ retractionLift_eq_of_mk_eq P l hcont hinj u₀
-        (congrArg (Quotient.mk _) (Quotient.sound h))) <| by
-      rintro ⟨p⟩ ⟨q⟩ h
-      exact retractionLift_eq_of_mk_eq P l hcont hinj u₀ (Quotient.sound h),
-    continuous_quot_lift _ <| continuous_quot_lift _ (retractionLift P l hcont hinj u₀).continuous⟩
+  let hq := (isOpenQuotientMap_logTranslationQuotient_mk P l hcont).isQuotientMap
+  hq.lift (f := ⟨_, hq.continuous⟩) (retractionLift P l hcont hinj u₀)
+    (retractionLift_eq_of_mk_eq P l hcont hinj u₀)
 
 /-- The retraction sends `[z, v]` to the class of the transported vector. -/
 @[simp]
@@ -247,17 +181,31 @@ theorem logTranslationQuotientRetraction_mk (u₀ z : rootsOfUnityBall m r) (v :
     logTranslationQuotientRetraction P l hcont hinj u₀ (Quotient.mk _ (Quotient.mk _ (z, v))) =
       Quotient.mk _ (torusFamilyParallelTransport P hinj (rootsOfUnityBall.powMap m r z)
         (rootsOfUnityBall.powMap m r u₀) v) :=
-  (rfl)
+  letI := periodAddAction (powPullbackPeriod m r P)
+  letI := logTranslationMulAction P l
+  let hq := (isOpenQuotientMap_logTranslationQuotient_mk P l hcont).isQuotientMap
+  DFunLike.congr_fun (hq.lift_comp (f := ⟨_, hq.continuous⟩) (retractionLift P l hcont hinj u₀)
+    (retractionLift_eq_of_mk_eq P l hcont hinj u₀)) (z, v)
 
 variable {u₀ : rootsOfUnityBall m r} (hu₀ : (u₀ : ℂ) = 0)
 
 /-- The retraction is the identity on the multiple fibre. -/
+@[simp]
 theorem logTranslationQuotientRetraction_comp_centralInclusion :
     (logTranslationQuotientRetraction P l hcont hinj u₀).comp
       (logTranslationQuotientCentralInclusion P l hu₀) = ContinuousMap.id _ := by
   ext x
   induction x using Quotient.inductionOn with | h v =>
   simp
+
+/-- The retraction fixes each point of the multiple fibre. -/
+@[simp]
+theorem logTranslationQuotientRetraction_centralInclusion
+    (x : AddAction.orbitRel.Quotient (LinearMap.range (powPullbackPeriod m r P u₀) ⊔
+      ℤ ∙ ((m : ℂ)⁻¹ • powPullbackPeriod m r P u₀ l) : Submodule ℤ E) E) :
+    logTranslationQuotientRetraction P l hcont hinj u₀
+      (logTranslationQuotientCentralInclusion P l hu₀ x) = x :=
+  DFunLike.congr_fun (logTranslationQuotientRetraction_comp_centralInclusion P l hcont hinj hu₀) x
 
 include hcont in
 /-- The contraction `(s, z, v) ↦ (s z, T v)` of `D_z × E` is continuous. -/
@@ -297,7 +245,8 @@ private theorem mk_scale_parallelTransport_eq_of_mk_eq (s : unitInterval)
       exp (k * (2 * π * I / m)) * rootsOfUnityBall.scale s z := by
     simp [hz, mul_left_comm]
   refine (logTranslationQuotient_mk_eq_mk_iff P l _ _ _ _).2 ⟨k, μ, hs, ?_⟩
-  rw [powMap_eq_powMap_of_eq_exp_mul hz, powMap_eq_powMap_of_eq_exp_mul hs]
+  rw [rootsOfUnityBall.powMap_eq_powMap_of_eq_exp_mul hz,
+    rootsOfUnityBall.powMap_eq_powMap_of_eq_exp_mul hs]
   exact torusFamilyParallelTransport_add_powPullbackPeriod P l hinj _ _ v μ k
 
 /-- **The multiple fibre is a strong deformation retract of the cyclic quotient.** The retraction of
@@ -425,6 +374,27 @@ theorem coe_torusFamilyLogMultipleFiberHomotopyEquiv :
   exact ((MulActionHom.orbitRelQuotientMap_mk _ _).trans
     (congrArg _ ((congrFun (coe_torusFamilyFiberMulActionHom _ _ _ _ _ _ _ _ _ _) _).trans
       (torusFamilyFiberMap_mk _ _ _)))).symm
+
+/-- The homotopy inverse of `TauCeti.torusFamilyLogMultipleFiberHomotopyEquiv` sends `[[z, v]]` to
+`[[T v]]`, for the period parallel transport `T` from `z ^ m` to the centre. -/
+@[simp]
+theorem torusFamilyLogMultipleFiberHomotopyEquiv_symm_mk (z : rootsOfUnityBall m r) (v : E) :
+    letI := periodAddAction (powPullbackPeriod m r P)
+    letI := logTranslationMulAction P l
+    letI := logTranslationFiberMulAction P l hu₀
+    (torusFamilyLogMultipleFiberHomotopyEquiv P l hcont hinj hu₀).symm
+        (Quotient.mk _ (Quotient.mk _ (z, v))) =
+      Quotient.mk _ (Quotient.mk _ (torusFamilyParallelTransport P hinj
+        (rootsOfUnityBall.powMap m r z) (rootsOfUnityBall.powMap m r u₀) v)) := by
+  let _ := periodAddAction (powPullbackPeriod m r P)
+  let _ := logTranslationMulAction P l
+  let _ := logTranslationFiberMulAction P l hu₀
+  have h (q) : (torusFamilyLogMultipleFiberHomotopyEquiv P l hcont hinj hu₀).symm q =
+      (Submodule.orbitRelQuotientOrbitRelQuotientHomeomorph _ _ (rootsOfUnity m ℂ)
+        (mk_mem_orbit_logTranslationFiberMulAction_iff P l hu₀)).symm
+          (logTranslationQuotientRetraction P l hcont hinj u₀ q) := (rfl)
+  rw [h, logTranslationQuotientRetraction_mk,
+    Submodule.orbitRelQuotientOrbitRelQuotientHomeomorph_symm_mk]
 
 end Retraction
 

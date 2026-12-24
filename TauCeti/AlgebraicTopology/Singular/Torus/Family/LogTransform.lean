@@ -12,15 +12,16 @@ import TauCeti.AlgebraicTopology.FundamentalGroup.Basic
 /-!
 # The first homology of the cyclic quotient of a logarithmic transform
 
-Let `Q = X / C_m` be the local model of a logarithmic transform of multiplicity `m`: the orbit space
-of the family `X` of tori with periods `z ↦ P (z ^ m)` over a disc, under the translation action of
-the `m`-th roots of unity attached to a period `l ∈ Λ` (`TauCeti.logTranslationMulAction`). The
-first integral homology of `Q` is the lattice
+Let `Q = X / C_m` be the orbit space of the family `X` of tori with periods `z ↦ P (z ^ m)` over a
+disc, under the translation action of the `m`-th roots of unity attached to a period `l ∈ Λ`
+(`TauCeti.logTranslationMulAction`). When the action is free, `Q` is the local model of a
+logarithmic transform of multiplicity `m`; the results here hold for every `l`. The first integral
+homology of `Q` is the lattice
 
 `H₁(Q; ℤ) ≃ P₀ Λ + ℤ · P₀ l / m`
 
-of the multiple fibre, where `P₀ = P 0`. The isomorphism comes from the homotopy equivalence of `Q`
-with the multiple fibre, and agrees on the class of a loop with the isomorphism
+of the central fibre of `Q`, where `P₀ = P 0`. The isomorphism comes from the homotopy equivalence
+of `Q` with that fibre, and agrees on the class of a loop with the isomorphism
 `TauCeti.logTranslationQuotientFundamentalGroupEquiv` on fundamental groups. Hence the punctured
 family `Y* ≃ Q* ⊆ Q` sends the homology class of the loop with period `μ` which winds `k` times
 around the puncture to `P₀ μ + k · P₀ l / m`.
@@ -32,6 +33,9 @@ type in `Type`.
 
 * `TauCeti.logTranslationQuotientFirstHomologyEquiv`: the isomorphism
   `H₁(Q; ℤ) ≃ₗ[ℤ] P₀ Λ + ℤ · P₀ l / m`.
+* `TauCeti.logTranslationQuotientFirstHomologyEquiv_apply`,
+  `TauCeti.logTranslationQuotientFirstHomologyEquiv_symm_apply`: the isomorphism and its inverse
+  through the retraction and the inclusion of the central fibre.
 * `TauCeti.logTranslationQuotientFirstHomologyEquiv_loopClass`: its agreement with the
   identification of the fundamental group.
 * `TauCeti.logTranslationQuotientFirstHomologyEquiv_singularHomologyMap_torusFamilyPuncturedLoop`:
@@ -78,6 +82,43 @@ def logTranslationQuotientFirstHomologyEquiv :
       Submodule ℤ E).toAddSubgroup.firstHomologyEquivOfHomotopyEquiv
     (logTranslationQuotientHomotopyEquiv P l hcont hinj hu₀).symm
 
+/-- `TauCeti.logTranslationQuotientFirstHomologyEquiv` moves a class to the multiple fibre along the
+retraction `TauCeti.logTranslationQuotientRetraction`, and applies
+`AddSubgroup.orbitRelQuotientFirstHomologyEquiv` there. -/
+theorem logTranslationQuotientFirstHomologyEquiv_apply
+    (c : letI := periodAddAction (powPullbackPeriod m r P)
+      letI := logTranslationMulAction P l
+      ((singularChains ℤ).obj (TopCat.of (orbitRel.Quotient (rootsOfUnity m ℂ)
+        (AddAction.orbitRel.Quotient Λ (rootsOfUnityBall m r × E))))).homology 1) :
+    logTranslationQuotientFirstHomologyEquiv P l hcont hinj hu₀ c =
+      (LinearMap.range (powPullbackPeriod m r P u₀) ⊔
+        ℤ ∙ ((m : ℂ)⁻¹ • powPullbackPeriod m r P u₀ l) :
+          Submodule ℤ E).toAddSubgroup.orbitRelQuotientFirstHomologyEquiv
+        (ContinuousMap.singularHomologyMap ℤ 1
+          (logTranslationQuotientRetraction P l hcont hinj u₀) c) := by
+  rw [logTranslationQuotientFirstHomologyEquiv,
+    ← logTranslationQuotientHomotopyEquiv_toFun P l hcont hinj hu₀]
+  -- The homotopy inverse of `e.symm` is the forward map of `e`.
+  exact AddSubgroup.firstHomologyEquivOfHomotopyEquiv_apply _ _ c
+
+/-- The inverse of `TauCeti.logTranslationQuotientFirstHomologyEquiv` sends a lattice element to its
+class on the multiple fibre, carried to `Q` by the inclusion
+`TauCeti.logTranslationQuotientCentralInclusion`. -/
+theorem logTranslationQuotientFirstHomologyEquiv_symm_apply
+    (a : (LinearMap.range (powPullbackPeriod m r P u₀) ⊔
+      ℤ ∙ ((m : ℂ)⁻¹ • powPullbackPeriod m r P u₀ l) : Submodule ℤ E)) :
+    (logTranslationQuotientFirstHomologyEquiv P l hcont hinj hu₀).symm a =
+      ContinuousMap.singularHomologyMap ℤ 1 (logTranslationQuotientCentralInclusion P l hu₀)
+        ((LinearMap.range (powPullbackPeriod m r P u₀) ⊔
+          ℤ ∙ ((m : ℂ)⁻¹ • powPullbackPeriod m r P u₀ l) :
+            Submodule ℤ E).toAddSubgroup.orbitRelQuotientFirstHomologyEquiv.symm a) := by
+  rw [logTranslationQuotientFirstHomologyEquiv,
+    ← logTranslationQuotientHomotopyEquiv_invFun P l hcont hinj hu₀]
+  -- The forward map of `e.symm` is the homotopy inverse of `e`.
+  exact AddSubgroup.firstHomologyEquivOfHomotopyEquiv_symm_apply
+    (LinearMap.range (powPullbackPeriod m r P u₀) ⊔
+      ℤ ∙ ((m : ℂ)⁻¹ • powPullbackPeriod m r P u₀ l) : Submodule ℤ E).toAddSubgroup _ a
+
 /-- **The homology class of a loop.** The class in `H₁(Q; ℤ)` of a loop at any point `q` of `Q`
 and its class in `π₁(Q, q)` correspond to the same element of the lattice of the multiple fibre. So
 the formulas for `TauCeti.logTranslationQuotientFundamentalGroupEquiv` on loops, in particular
@@ -107,25 +148,26 @@ theorem logTranslationQuotientFirstHomologyEquiv_loopClass
 
 /-- **The gauge identification on the first homology of the standard loops.** The map induced on
 first homology by `Y* ≃ Q* ⊆ Q` sends the class of the standard loop of the punctured family with
-period `μ` and winding number `k` to `P₀ μ + k · P₀ l / m`. In particular the class of the meridian,
-`μ = 0` and `k = 1`, goes to `P₀ l / m`. -/
+period `μ` and winding number `k` to `P₀ μ + k · P₀ l / m`. In particular the class of the meridian
+of the original family, `μ = 0` and `k = 1`, goes to `P₀ l / m`. -/
 theorem logTranslationQuotientFirstHomologyEquiv_singularHomologyMap_torusFamilyPuncturedLoop
-    (hr : 0 ≤ r) {t₀ : Metric.ball (0 : ℂ) (r ^ m)} {v₀ : E}
+    {t₀ : Metric.ball (0 : ℂ) (r ^ m)} {v₀ : E}
     (hy₀ : letI := periodAddAction P
       ((torusFamilyProjection P (Quotient.mk _ (t₀, v₀)) : Metric.ball (0 : ℂ) (r ^ m)) : ℂ) ≠ 0)
     (μ : Λ) (k : ℤ) :
     letI := periodAddAction P
     (logTranslationQuotientFirstHomologyEquiv P l hcont hinj hu₀
-        (ContinuousMap.singularHomologyMap ℤ 1 (torusFamilyLogGaugeSymmInclusion P l hcont hr)
+        (ContinuousMap.singularHomologyMap ℤ 1
+          (torusFamilyLogGaugeSymmInclusion P l (rootsOfUnityBall.radius_pos u₀).le hcont)
           (H₁AddEquivHomology ℤ
             (TopCat.of {y : AddAction.orbitRel.Quotient Λ (Metric.ball (0 : ℂ) (r ^ m) × E) //
               ((torusFamilyProjection P y : Metric.ball (0 : ℂ) (r ^ m)) : ℂ) ≠ 0})
-            (loopClass ℤ (torusFamilyPuncturedLoop P hcont hy₀ μ k)))) : E) =
+            (loopClass ℤ (torusFamilyPuncturedLoop P hy₀ μ (hcont μ) k)))) : E) =
       powPullbackPeriod m r P u₀ μ + k • ((m : ℂ)⁻¹ • powPullbackPeriod m r P u₀ l) := by
   rw [ContinuousMap.singularHomologyMap_loopClass]
   refine (congrArg Subtype.val
     (logTranslationQuotientFirstHomologyEquiv_loopClass P l hcont hinj hu₀ _)).trans ?_
   rw [← logTranslationQuotientFundamentalGroupEquiv_map_torusFamilyPuncturedLoop P l hcont hinj hu₀
-    hr hy₀ μ k, FundamentalGroup.map_fromPath]
+    hy₀ μ k, FundamentalGroup.map_fromPath]
 
 end TauCeti
