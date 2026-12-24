@@ -80,7 +80,8 @@ theorem isDedekindDomain_intermediateRing (φ : Isogeny W₁ W₂) :
   -- the algebra structures and their towers are the canonical ones built from `φ`
   let _ : Algebra W₂.CoordinateRing W₁.FunctionField := φ.pullback.toRingHom.toAlgebra
   let _ : Algebra W₂.FunctionField W₁.FunctionField := φ.fieldPullback.toRingHom.toAlgebra
-  have h (x) : algebraMap W₂.CoordinateRing W₁.FunctionField x = φ.pullback x := rfl
+  have h (x) : algebraMap W₂.CoordinateRing W₁.FunctionField x = φ.pullback x :=
+    DFunLike.congr_fun (RingHom.algebraMap_toAlgebra φ.pullback.toRingHom) x
   have := φ.isScalarTower_coordinateRing_of_algebraMap_eq_pullback h
   let _ := φ.pullbackToIntermediateRing.toAlgebra
   have := φ.isScalarTower_intermediateRing rfl h

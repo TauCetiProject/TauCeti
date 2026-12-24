@@ -63,6 +63,35 @@ namespace Isogeny
 variable {F : Type*} [Field F] [DecidableEq F] {W₁ W₂ : WeierstrassCurve.Affine F}
   [W₁.IsElliptic] [W₂.IsElliptic] (φ : Isogeny W₁ W₂)
 
+omit [DecidableEq F] in
+/-- A height one prime of the intermediate ring whose valuation is that of the affine point
+`(x, y)` of `W₁` lies over the ideal of the affine point `(x', y')` of `W₂`, when the place of
+`(x, y)` restricts along `φ^*` to the place of `(x', y')`: a function of `W₂` vanishes at
+`(x', y')` exactly when its pullback vanishes at `(x, y)`. -/
+private theorem comap_pullbackToIntermediateRing_asIdeal_of_isEquiv
+    [IsDedekindDomain φ.intermediateRing] {x y x' y' : F} (h : W₁.Equation x y)
+    (h' : W₂.Equation x' y')
+    (hP : (((CoordinateRing.pointPlace h).valuation W₁.FunctionField).comap
+      (φ.fieldPullback : W₂.FunctionField →+* W₁.FunctionField)).IsEquiv
+        ((CoordinateRing.pointPlace h').valuation W₂.FunctionField))
+    (𝔓 : HeightOneSpectrum φ.intermediateRing)
+    (h𝔓 : 𝔓.valuation W₁.FunctionField =
+      (CoordinateRing.pointPlace h).valuation W₁.FunctionField) :
+    𝔓.asIdeal.comap φ.pullbackToIntermediateRing = (CoordinateRing.pointPlace h').asIdeal := by
+  ext r
+  -- the value at `(x, y)` of the pullback of `r`, in the form `valuation_lt_one_iff_mem` produces
+  have hval : (CoordinateRing.pointPlace h).valuation W₁.FunctionField
+      (algebraMap φ.intermediateRing W₁.FunctionField (φ.pullbackToIntermediateRing r)) =
+      (((CoordinateRing.pointPlace h).valuation W₁.FunctionField).comap
+        (φ.fieldPullback : W₂.FunctionField →+* W₁.FunctionField))
+        (algebraMap W₂.CoordinateRing W₂.FunctionField r) := by
+    rw [Valuation.comap_apply, RingHom.coe_coe, fieldPullback_algebraMap,
+      Algebra.algebraMap_ofSubsemiring_apply, coe_pullbackToIntermediateRing]
+  rw [Ideal.mem_comap,
+    ← (CoordinateRing.pointPlace h').valuation_lt_one_iff_mem (K := W₂.FunctionField),
+    ← 𝔓.valuation_lt_one_iff_mem (K := W₁.FunctionField), h𝔓, hval]
+  exact Valuation.isEquiv_iff_val_lt_one.mp hP
+
 /-- **The class-group point map evaluates at affine points, given trivial residue extensions over
 the target point.** If the place of the affine point `(x, y)` of `W₁` restricts along `φ^*` to the
 place of the affine point `(x', y')` of `W₂` — that is, if `φ^* x₂` and `φ^* y₂` take the values
@@ -114,23 +143,10 @@ theorem toPointHom_some_eq_some_of_isEquiv_comap_pointPlace_of_forall_inertiaDeg
   -- the ideal of `P` extends to `𝔓`
   have hmap : (CoordinateRing.XYIdeal W₁ x (C y)).map φ.toIntermediateRing = 𝔓.asIdeal :=
     φ.map_XYIdeal_eq_asIdeal_of_valuation_eq h.1 𝔓 h𝔓
-  -- `𝔓` lies over the ideal of `Q`: a function of `W₂` vanishes at `Q` exactly when its pullback
-  -- vanishes at `P`
-  have hlies : 𝔓.asIdeal.LiesOver (CoordinateRing.pointPlace h'.1).asIdeal := ⟨Ideal.ext fun r ↦ by
-    -- the value at `P` of the pullback of `r`, in the form `valuation_lt_one_iff_mem` produces
-    have hval : (CoordinateRing.pointPlace h.1).valuation W₁.FunctionField
-        (algebraMap φ.intermediateRing W₁.FunctionField
-          (algebraMap W₂.CoordinateRing φ.intermediateRing r)) =
-        (((CoordinateRing.pointPlace h.1).valuation W₁.FunctionField).comap
-          (φ.fieldPullback : W₂.FunctionField →+* W₁.FunctionField))
-          (algebraMap W₂.CoordinateRing W₂.FunctionField r) := by
-      rw [Valuation.comap_apply, RingHom.coe_coe, fieldPullback_algebraMap,
-        RingHom.algebraMap_toAlgebra, Algebra.algebraMap_ofSubsemiring_apply,
-        coe_pullbackToIntermediateRing]
-    rw [Ideal.mem_under,
-      ← (CoordinateRing.pointPlace h'.1).valuation_lt_one_iff_mem (K := W₂.FunctionField),
-      ← 𝔓.valuation_lt_one_iff_mem (K := W₁.FunctionField), h𝔓, hval]
-    exact (Valuation.isEquiv_iff_val_lt_one.mp hP).symm⟩
+  -- `𝔓` lies over the ideal of `Q`
+  have hlies : 𝔓.asIdeal.LiesOver (CoordinateRing.pointPlace h'.1).asIdeal := ⟨by
+    rw [Ideal.under_def, RingHom.algebraMap_toAlgebra]
+    exact (φ.comap_pullbackToIntermediateRing_asIdeal_of_isEquiv h.1 h'.1 hP 𝔓 h𝔓).symm⟩
   -- hence the norm of `𝔓` is the ideal of `Q`
   have hnorm : Ideal.relNorm W₂.CoordinateRing 𝔓.asIdeal =
       (CoordinateRing.pointPlace h'.1).asIdeal :=
