@@ -8,29 +8,35 @@ module
 public import TauCeti.Geometry.Manifold.Boundary.Collar.Global
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Gluing
 public import TauCeti.Geometry.Manifold.Morse.Stable.Broken.TrajectorySpace
+import TauCeti.Geometry.Manifold.Boundary.Collar.Brown
 import TauCeti.Geometry.Manifold.Morse.Gluing.Compactification
+import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Corner.Chart
 import TauCeti.Geometry.Manifold.Morse.Stable.Stratum
 import TauCeti.Topology.Homeomorph.Closure
 
 /-!
-# The collar of the boundary of the index-two trajectory spaces
+# The collar of the boundary of the trajectory spaces
 
-Let `f` be a Morse function on a compact boundaryless manifold `M`, `X` a pseudo-gradient adapted
-to `f` satisfying the Morse–Smale condition, and `p`, `r` critical points with
-`ind p = ind r + 2`. Record the broken trajectories from `p` to `r` on countably many levels `c i`
-that avoid the critical values and are dense between `f r` and `f p`, and let `L(p, r)` be the
-space of these records (`TauCeti.IsAdaptedPseudoGradient.morseBrokenTrajectorySpace`), with its
-boundary `∂L(p, r)` of records that are not unbroken
+Let `f` be a Morse function on a compact boundaryless manifold `M` and `X` a pseudo-gradient
+adapted to `f` satisfying the Morse–Smale condition. Record the broken trajectories from `p` to
+`r`, for critical points `p` and `r`, on countably many levels `c i` that avoid the critical values
+and are dense between them, and let `L(p, r)` be the space of these records
+(`TauCeti.IsAdaptedPseudoGradient.morseBrokenTrajectorySpace`), with its boundary `∂L(p, r)` of
+records that are not unbroken
 (`TauCeti.IsAdaptedPseudoGradient.morseBrokenTrajectorySpaceBoundary`).
 
-This file proves that the boundary is collared
+This file proves that the boundary is collared, in every index difference
 (`IsAdaptedPseudoGradient.IsMorseSmale.isCollared_morseBrokenTrajectorySpaceBoundary`): there is an
 open embedding `∂L(p, r) × [0, 1) → L(p, r)` which is the inclusion at depth `0`. This is the
 collar hypothesis of the existence theorem for representing chain systems of fundamental classes
-(`TauCeti.TwistingChainSystem.exists_isRepresenting_of_subsingleton_units`) in the lowest index
-difference for which that theorem asks for one.
+(`TauCeti.TwistingChainSystem.exists_isRepresenting_of_subsingleton_units`). Near a trajectory
+broken at `k` critical points, `L(p, r)` is a corner of codimension `k`, whose faces are the broken
+trajectories, so the compact boundary has a local collar at each of its points
+(`IsAdaptedPseudoGradient.IsMorseSmale.exists_isCollar_morseBrokenTrajectorySpaceBoundary`), and
+M. Brown's collaring theorem (`TauCeti.IsLocallyCollared.isCollared`) assembles these into a collar.
 
-The proof identifies `L(p, r)` with the compactified space of index-two trajectories of
+In index difference two, `ind p = ind r + 2`, the file also identifies `L(p, r)` with the
+compactified space of index-two trajectories of
 `TauCeti.Geometry.Manifold.Morse.Boundary.Compactification`, which records a trajectory by its
 points on two levels only. A boundary point of `L(p, r)` breaks once, at a critical point `q` with
 `ind p = ind q + 1 = ind r + 2`
@@ -43,39 +49,35 @@ components (`TauCeti.IsAdaptedPseudoGradient.eq_of_apply_eq_of_apply_eq`). Readi
 levels is therefore a continuous injection of the compact space `L(p, r)`, onto the closure of the
 pairs of points of trajectories from `p` to `r` on the two levels, and so a homeomorphism
 (`IsAdaptedPseudoGradient.IsMorseSmale.exists_homeomorph_closure_morseTrajectoryPairs`). It carries
-the boundary of `L(p, r)` onto the broken pairs, whose collar in that closure is
-`IsAdaptedPseudoGradient.IsMorseSmale.isCollared_closure_diff_morseTrajectoryPairs`: the closure is
-a compact space modelled on the half-line, by the gluing of broken trajectories in a Morse box.
-
-In higher index differences the boundary has corners, and its collar needs the gluing of
-trajectories broken several times; this is not treated here.
+the boundary of `L(p, r)` onto the broken pairs.
 
 ## Main results
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale`:
 
+* `isCollared_morseBrokenTrajectorySpaceBoundary`: the boundary of a trajectory space is collared.
+* `isCollared_morseBrokenTrajectorySpaceBoundary_of_le_add_one`: in index difference at most one,
+  the boundary is empty and collared, for any family of levels.
+* `isCollared_morseBrokenTrajectorySpaceBoundary_of_add_one_lt_imp`: the boundary is collared if
+  it is collared in every index difference at least two.
 * `exists_mem_criticalPoints_of_mem_morseBrokenTrajectoryRecords_of_notMem`: in index
   difference two, a broken trajectory that is not unbroken breaks once, at a critical point of
   the intermediate index.
 * `exists_homeomorph_closure_morseTrajectoryPairs`: in index difference two, reading two separating
   levels is a homeomorphism from the trajectory space onto the compactified space of trajectory
   pairs, carrying the boundary onto the broken pairs.
-* `isCollared_morseBrokenTrajectorySpaceBoundary`: in index difference two, the boundary of the
-  trajectory space is collared.
-* `isCollared_morseBrokenTrajectorySpaceBoundary_of_le_add_one`: in index difference at most one,
-  the boundary is empty and collared.
-* `isCollared_morseBrokenTrajectorySpaceBoundary_of_add_one_lt_imp`: the boundary is collared if
-  it is collared in every index difference at least two.
-* `isCollared_morseBrokenTrajectorySpaceBoundary_of_le_add_two`: in index difference at most two,
-  the boundary is collared.
 
 ## References
 
+* M. Brown, *Locally flat imbeddings of topological manifolds*, Ann. of Math. (2) 75 (1962),
+  331–341 (the collaring theorem).
 * M. Audin and M. Damian, *Morse Theory and Floer Homology*, Springer Universitext, 2014,
   Chapter 3 (the compactified spaces of trajectories of index difference two are compact
   one-manifolds whose boundary is the set of once-broken trajectories).
 * J.-F. Barraud, O. Cornea, *Lagrangian intersections and the Serre spectral sequence*, Ann. of
   Math. (2) 166 (2007), 657–722, Appendix A.
+* J.-F. Barraud, M. Damian, V. Humilière, A. Oancea, *Morse homology with differential graded
+  coefficients*, Progress in Mathematics 360, Birkhäuser, 2025, Chapter 5.
 -/
 
 public section
@@ -290,36 +292,29 @@ theorem exists_homeomorph_closure_morseTrajectoryPairs [Countable ι] (h : hX.Is
 
 /-! ### The collar -/
 
-/-- **The boundary of an index-two trajectory space is collared.** Let `X` satisfy the Morse–Smale
-condition, and record the broken trajectories on countably many levels `c i` that avoid the
-critical values and are dense between `f r` and `f p`. If `ind p = ind r + 2`, the boundary of the
-trajectory space `L(p, r)`, its once-broken trajectories, has a collar: an open embedding
-`∂L(p, r) × [0, 1) → L(p, r)` which is the inclusion at depth `0`. This is the collar hypothesis
-of `TauCeti.TwistingChainSystem.exists_isRepresenting_of_subsingleton_units` for the pairs of
-critical points of index difference two. -/
+/-- **The boundary of a trajectory space is collared**, in every index difference. Let `X` satisfy
+the Morse–Smale condition, and record the broken trajectories on countably many levels `c i` that
+avoid the critical values and are dense between them. Then the boundary of the trajectory space
+`L(p, r)`, its trajectories that break, has a collar: an open embedding
+`∂L(p, r) × [0, 1) → L(p, r)` which is the inclusion at depth `0`. This is the collar hypothesis of
+`TauCeti.TwistingChainSystem.exists_isRepresenting_of_subsingleton_units`. -/
 theorem isCollared_morseBrokenTrajectorySpaceBoundary [Countable ι] (h : hX.IsMorseSmale)
     (hf : IsMorse 𝓘(ℝ, E) f) (hc : ∀ i (x : criticalPoints 𝓘(ℝ, E) f), c i ≠ f x)
-    (hdense : Ioo (f r) (f p) ⊆ closure (range c))
-    (hind : manifoldMorseIndex 𝓘(ℝ, E) f p = manifoldMorseIndex 𝓘(ℝ, E) f r + 2) :
+    (hdense : ∀ x y : criticalPoints 𝓘(ℝ, E) f, Ioo (f y) (f x) ⊆ closure (range c))
+    (p r : criticalPoints 𝓘(ℝ, E) f) :
     IsCollared (Subtype.val : hX.morseBrokenTrajectorySpaceBoundary c p r →
       hX.morseBrokenTrajectorySpace c p r) := by
-  rcases le_or_gt (f p) (f r) with hrp | hrp
-  · -- Without a trajectory from `p` to `r`, the trajectory space is empty.
-    have : IsEmpty (hX.morseBrokenTrajectorySpaceBoundary c p r) :=
-      ⟨fun w ↦ (hX.value_lt_of_mem_morseBrokenTrajectorySpace w.val.property).not_ge hrp⟩
-    exact isCollared_of_isEmpty _
-  -- Two levels of the family separating the critical values between `f r` and `f p`.
-  obtain ⟨j₁, j₂, h₂₁, hgap⟩ := hf.exists_lt_forall_mem_Ioo_of_Ioo_subset_closure_range hrp hdense
-  -- Transport the collar of the broken pairs along the reading of these two levels.
-  obtain ⟨Ψ, -, hΨB⟩ := h.exists_homeomorph_closure_morseTrajectoryPairs hf hc hind hgap
-  have hcol := h.isCollared_closure_diff_morseTrajectoryPairs hf hind j₂.property.1 h₂₁
-    j₁.property.2 hgap
-  exact hcol.of_homeomorph Ψ hΨB
+  have := h.compactSpace_morseBrokenTrajectorySpace hf hc p r
+  have : CompactSpace (hX.morseBrokenTrajectorySpaceBoundary c p r) :=
+    isCompact_iff_compactSpace.1
+      (h.isClosed_morseBrokenTrajectorySpaceBoundary hf hc hdense p r).isCompact
+  exact IsLocallyCollared.isCollared (isLocallyCollared_iff.2
+    (h.exists_isCollar_morseBrokenTrajectorySpaceBoundary hf hc hdense)) Subtype.val_injective
 
 /-- **The boundary of a trajectory space of index difference at most one is collared.** For
 critical points `p` and `r` with `ind p ≤ ind r + 1`, no trajectory from `p` to `r` is broken, so
-the boundary of `L(p, r)` is empty and its inclusion is collared by the empty map. With
-`isCollared_morseBrokenTrajectorySpaceBoundary` this covers the index differences at most two. -/
+the boundary of `L(p, r)` is empty and its inclusion is collared by the empty map. Unlike
+`isCollared_morseBrokenTrajectorySpaceBoundary`, this needs no hypothesis on the levels. -/
 theorem isCollared_morseBrokenTrajectorySpaceBoundary_of_le_add_one (h : hX.IsMorseSmale)
     (hf : IsMorse 𝓘(ℝ, E) f) {c : ι → ℝ} {p r : criticalPoints 𝓘(ℝ, E) f}
     (hind : manifoldMorseIndex 𝓘(ℝ, E) f p ≤ manifoldMorseIndex 𝓘(ℝ, E) f r + 1) :
@@ -342,23 +337,6 @@ theorem isCollared_morseBrokenTrajectorySpaceBoundary_of_add_one_lt_imp (h : hX.
       hX.morseBrokenTrajectorySpace c p r) :=
   if hind : manifoldMorseIndex 𝓘(ℝ, E) f r + 1 < manifoldMorseIndex 𝓘(ℝ, E) f p then hcol hind
   else h.isCollared_morseBrokenTrajectorySpaceBoundary_of_le_add_one hf (by omega)
-
-/-- **The boundary of a trajectory space of index difference at most two is collared.** For
-critical points `p` and `r` with `ind p ≤ ind r + 2`, the boundary of `L(p, r)` is empty when
-`ind p ≤ ind r + 1` (`isCollared_morseBrokenTrajectorySpaceBoundary_of_le_add_one`) and made of
-once-broken trajectories with a collar when `ind p = ind r + 2`
-(`isCollared_morseBrokenTrajectorySpaceBoundary`). -/
-theorem isCollared_morseBrokenTrajectorySpaceBoundary_of_le_add_two [Countable ι]
-    (h : hX.IsMorseSmale) (hf : IsMorse 𝓘(ℝ, E) f)
-    (hc : ∀ i (x : criticalPoints 𝓘(ℝ, E) f), c i ≠ f x)
-    (hdense : Ioo (f r) (f p) ⊆ closure (range c))
-    (hind : manifoldMorseIndex 𝓘(ℝ, E) f p ≤ manifoldMorseIndex 𝓘(ℝ, E) f r + 2) :
-    IsCollared (Subtype.val : hX.morseBrokenTrajectorySpaceBoundary c p r →
-      hX.morseBrokenTrajectorySpace c p r) := by
-  rcases (by omega : manifoldMorseIndex 𝓘(ℝ, E) f p ≤ manifoldMorseIndex 𝓘(ℝ, E) f r + 1 ∨
-      manifoldMorseIndex 𝓘(ℝ, E) f p = manifoldMorseIndex 𝓘(ℝ, E) f r + 2) with h₁ | h₂
-  · exact h.isCollared_morseBrokenTrajectorySpaceBoundary_of_le_add_one hf h₁
-  · exact h.isCollared_morseBrokenTrajectorySpaceBoundary hf hc hdense h₂
 
 end IsMorseSmale
 

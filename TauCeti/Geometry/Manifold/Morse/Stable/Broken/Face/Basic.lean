@@ -83,7 +83,7 @@ at most two:
   (`IsMorseSmale.exists_morseBrokenTrajectorySpaceComp_eq_of_le_add_two`), and the boundary is
   discrete (`IsMorseSmale.discreteTopology_morseBrokenTrajectorySpaceBoundary`) and finite
   (`IsMorseSmale.finite_morseBrokenTrajectorySpaceBoundary`);
-* the boundary is collared in index difference two
+* the boundary is collared, in fact in every index difference
   (`IsMorseSmale.isCollared_morseBrokenTrajectorySpaceBoundary`, in
   `TauCeti.Geometry.Manifold.Morse.Stable.Broken.Collar`).
 
@@ -91,9 +91,10 @@ at most two:
 representing chain systems in index difference at most two. In index difference three the boundary
 is still a manifold at its corners, where two faces meet, charted by the collars of the index-two
 spaces (`IsMorseSmale.nonempty_chartedSpace_morseBrokenTrajectorySpaceBoundary`, in
-`TauCeti.Geometry.Manifold.Morse.Stable.Broken.Face.Corner`). The collar of the boundary there, and
-its charts beyond index difference three, come from the gluing of trajectories broken several times
-and are not proved here.
+`TauCeti.Geometry.Manifold.Morse.Stable.Broken.Face.Corner`). Its charts
+beyond index difference three are not proved here. The trajectory space itself has corner charts at
+every trajectory (`IsMorseSmale.exists_homeomorph_cornerBall_morseBrokenTrajectorySpace`, in
+`TauCeti.Geometry.Manifold.Morse.Stable.Broken.Corner.Chart`).
 
 ## Main results
 

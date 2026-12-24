@@ -29,8 +29,8 @@ most two
 (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.exists_isRepresenting_of_subsingleton_units`),
 uniqueness up to homotopy of chain systems representing the same classes in index differences at
 most three (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.nonempty_homotopy_of_isRepresenting`),
-and uniqueness of chain systems representing the fundamental classes in index differences at most
-two (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.nonempty_homotopy_of_subsingleton_units`).
+and uniqueness of chain systems representing the fundamental classes in every index difference
+(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.nonempty_homotopy_of_subsingleton_units`).
 This file treats, in every index difference, the case in which no trajectory breaks: the boundary
 `∂L(x, y)` is empty whenever `ind y < ind x`, as it is when no critical value lies strictly
 between two others
@@ -46,10 +46,9 @@ results `TauCeti.TwistingChainSystem.exists_isRepresenting_of_eq_empty` and
   trajectory space `L(x, y)` with `ind y < ind x` and empty boundary has exactly one fundamental
   class relative to the boundary, the mod `2` fundamental class of the closed manifold `L(x, y)`
   of dimension `ind x - ind y - 1`
-  (`IsMorseSmale.existsUnique_isFundamentalClassRel_of_eq_empty`, in
-  `TauCeti.Geometry.Manifold.Morse.Stable.Broken.Representing`), so, as in index difference one
-  the fundamental class exists in any case, representing chain systems of the fundamental classes
-  exist when the boundary is empty whenever `ind y + 1 < ind x`
+  (`IsMorseSmale.existsUnique_isFundamentalClassRel`, in
+  `TauCeti.Geometry.Manifold.Morse.Stable.Broken.Representing`), so representing chain systems of
+  the fundamental classes exist when the boundary is empty whenever `ind y + 1 < ind x`
   (`IsMorseSmale.exists_isRepresenting_of_subsingleton_units_of_forall_eq_empty`);
 * two twisting chain systems representing the same classes are homotopic
   (`nonempty_homotopy_of_forall_morseBrokenTrajectorySpaceBoundary_eq_empty`),
@@ -59,8 +58,8 @@ results `TauCeti.TwistingChainSystem.exists_isRepresenting_of_eq_empty` and
 
 These are in the namespace `TauCeti.IsAdaptedPseudoGradient`. With broken trajectories,
 `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.existsUnique_isFundamentalClassRel` gives the
-fundamental classes when the boundary is collared (index difference at most two); without them
-there is no boundary to collar. The height function on the sphere, where every trajectory space
+fundamental classes as well, by a collar of the boundary; without them there is no boundary to
+collar. The height function on the sphere, where every trajectory space
 has empty boundary, is treated in `TauCeti.Geometry.Manifold.Morse.DG.Sphere.Basic`.
 
 With integral coefficients the chains in index difference one should moreover be the fundamental
@@ -230,11 +229,10 @@ include h hf hc hdense
 /-- **Representing chain systems of the fundamental classes without broken trajectories.** Let `X`
 satisfy the Morse–Smale condition and record the broken trajectories on countably many levels that
 avoid the critical values and are dense between them. If no trajectory breaks, that is `L(x, y)`
-has empty boundary whenever `ind y + 1 < ind x` (in index difference one the boundary is collared
-in any case), then with coefficients in a commutative ring `k` whose only unit is `1`, such as
-`ZMod 2`, every trajectory space `L(x, y)` with `ind y < ind x` has its fundamental class `μ x y`
-relative to the boundary, and some twisting chain system on the trajectory spaces represents these
-classes, in every index difference. -/
+has empty boundary whenever `ind y + 1 < ind x`, then with coefficients in a commutative ring `k`
+whose only unit is `1`, such as `ZMod 2`, every trajectory space `L(x, y)` with `ind y < ind x` has
+its fundamental class `μ x y` relative to the boundary, and some twisting chain system on the
+trajectory spaces represents these classes, in every index difference. -/
 theorem IsMorseSmale.exists_isRepresenting_of_subsingleton_units_of_forall_eq_empty
     [Fintype (criticalPoints 𝓘(ℝ, E) f)]
     (hb : ∀ x y : criticalPoints 𝓘(ℝ, E) f,
@@ -265,13 +263,8 @@ theorem IsMorseSmale.exists_isRepresenting_of_subsingleton_units_of_forall_eq_em
       manifoldMorseIndex 𝓘(ℝ, E) f y < manifoldMorseIndex 𝓘(ℝ, E) f x →
         IsFundamentalClassRel μ := by
     by_cases hyx : manifoldMorseIndex 𝓘(ℝ, E) f y < manifoldMorseIndex 𝓘(ℝ, E) f x
-    · -- Beyond index difference one the boundary is empty; in index difference one it need not be.
-      by_cases hxy : manifoldMorseIndex 𝓘(ℝ, E) f y + 1 < manifoldMorseIndex 𝓘(ℝ, E) f x
-      · obtain ⟨μ, hμ, -⟩ :=
-          h.existsUnique_isFundamentalClassRel_of_eq_empty hf hc hdense k hyx (hb x y hxy)
-        exact ⟨μ, fun _ ↦ hμ⟩
-      · obtain ⟨μ, hμ, -⟩ := h.existsUnique_isFundamentalClassRel hf hc hdense k hyx (by omega)
-        exact ⟨μ, fun _ ↦ hμ⟩
+    · obtain ⟨μ, hμ, -⟩ := h.existsUnique_isFundamentalClassRel hf hc hdense k hyx
+      exact ⟨μ, fun _ ↦ hμ⟩
     · exact ⟨0, fun h ↦ absurd h hyx⟩
   choose μ hμ using hμ
   exact ⟨μ, hμ, exists_isRepresenting_of_forall_morseBrokenTrajectorySpaceBoundary_eq_empty hc
