@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.PolarDecomposition
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.PrincipalSymbol.ExternalProduct.Basic
 import TauCeti.Analysis.InnerProductSpace.ExternalProductBlock.LinearMap
 import TauCeti.LinearAlgebra.LinearMap.Segment
@@ -28,34 +27,25 @@ products: if `(1 - τ) a₀ + τ a₁` and `(1 - τ) b₀ + τ b₁` are bijecti
 `(1 - τ) A_χ₀(a₀, a₀†, b₀, b₀†) + τ A_χ₁(a₁, a₁†, b₁, b₁†)`
 
 (`TauCeti.bijective_smul_add_smul_sectionExternalProductCotangentSymbol_adjoint`). The two conic
-cutoffs may differ, as may the functions `q₁`, `q₂` their ratios are formed with. For normalized
-factors `a† a = s₁`, `b† b = s₂` and `a₁`, `b₁` positive multiples of `a₀`, `b₀`, this is
-`TauCeti.bijective_smul_add_smul_sectionExternalProductCotangentSymbol`; here the factors need not
-be normalized, and `a₁` need not be proportional to `a₀`.
+cutoffs may differ, as may the functions `q₁`, `q₂` their ratios are formed with. This overlaps
+with `TauCeti.bijective_smul_add_smul_sectionExternalProductCotangentSymbol` without either
+containing the other: that theorem allows any entries `a'`, `b'` with `a' a = a a' = s₁` and
+`b' b = b b' = s₂` for positive `s₁`, `s₂`, and second factors that are positive multiples of the
+first, while here `a' = a†` and `b' = b†` are required, but no normalization is assumed and the
+factors may be joined by any segment of elliptic symbols.
 
 The segment is again a block: it is the block of `(1 - τ) c₁ a₀ + τ c₁' a₁` and
 `(1 - τ) c₂ b₀ + τ c₂' b₁`. These have nonnegative coefficients, and at a nonzero covector one of
 the two is a nonzero combination, since one cutoff of each pair is `1`. A nonzero combination with
 nonnegative coefficients is a positive multiple of a point of the segment between the two factors
-(`LinearMap.bijective_smul_add_smul_of_forall_mem_Icc`), so it is bijective, and a block with one
-bijective factor is bijective.
-
-The main instance is the normalization of an elliptic symbol by its polar factor. If `U` is the
-polar factor of `a`, and `r`, `w` are positive at nonzero covectors, then `r a` and `w U` are
-joined by such a segment
-(`TauCeti.bijective_smul_smul_add_smul_smul_sectionSymbolPolarFactor`). With
-`r = |ξ| ^ (1 - m)` and `w = |ξ|`, this joins a symbol of order `m`, rescaled to order one, to the
-normalized symbol `n = |ξ| U`, which satisfies `n† n = n n† = |ξ| ^ 2`.
+(`LinearMap.bijective_smul_smul_add_smul_smul_of_forall_mem_Icc`), so it is bijective, and a block
+with one bijective factor is bijective.
 
 ## Main results
 
-* `TauCeti.sectionExternalProductCotangentSymbol_adjoint`: `A_χ(a, a†, b, b†)` is the external
-  product block of `c₁ a` and `c₂ b`.
 * `TauCeti.bijective_smul_add_smul_sectionExternalProductCotangentSymbol_adjoint`: the segment
   between two cut-off external products is bijective at nonzero covectors when the segments
   between the factors are.
-* `TauCeti.bijective_smul_smul_add_smul_smul_sectionSymbolPolarFactor`: the segment
-  between positive multiples of a bijective symbol and of its polar factor is bijective.
 
 ## References
 
@@ -72,46 +62,6 @@ open Bundle Function Module Set
 open scoped ContDiff Manifold TensorProduct
 
 namespace TauCeti
-
-/-! ### Normalization by the polar factor -/
-
-/-- If every point of the segment between `f` and `g` is bijective, so is
-`(1 - τ) k f + τ l g` for weights `k, l ≥ 0` with `(1 - τ) k + τ l > 0`. -/
-private theorem bijective_smul_smul_add_smul_smul {X Y : Type*} [AddCommGroup X] [Module ℂ X]
-    [AddCommGroup Y] [Module ℂ Y] {f g : X →ₗ[ℂ] Y}
-    (h : ∀ τ ∈ Icc (0 : ℝ) 1, Bijective ((1 - τ : ℂ) • f + (τ : ℂ) • g)) {τ k l : ℝ}
-    (hτ : τ ∈ Icc (0 : ℝ) 1) (hk : 0 ≤ k) (hl : 0 ≤ l) (hkl : 0 < (1 - τ) * k + τ * l) :
-    Bijective ((1 - τ : ℂ) • (k : ℂ) • f + (τ : ℂ) • (l : ℂ) • g) := by
-  have := LinearMap.bijective_smul_add_smul_of_forall_mem_Icc (𝕜 := ℂ) h
-    (mul_nonneg (sub_nonneg.2 hτ.2) hk) (mul_nonneg hτ.1 hl) hkl
-  -- The real coefficients of the general lemma are cast to `ℂ` through `RCLike.ofReal`.
-  rwa [RCLike.ofReal_eq_complex_ofReal, Complex.ofReal_mul, Complex.ofReal_mul, Complex.ofReal_sub,
-    Complex.ofReal_one, ← smul_smul, ← smul_smul] at this
-
-/-- **A symbol and its polar factor are joined by a segment of elliptic symbols, after positive
-rescalings.** Let `s(x, ξ)` be bijective at a nonzero covector `ξ`, with polar factor `U(x, ξ)`.
-For `r, w > 0` and `0 ≤ τ ≤ 1` the linear map `(1 - τ) r s(x, ξ) + τ w U(x, ξ)` is bijective. For
-`r = 1` this is `TauCeti.bijective_smul_add_smul_smul_sectionSymbolPolarFactor`; the factor `r`
-allows the order of `s` to be changed by a positive homogeneous function. -/
-theorem bijective_smul_smul_add_smul_smul_sectionSymbolPolarFactor {n : ℕ}
-    {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
-    {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [FiniteDimensional ℂ V]
-    {E : M → Type*} [TopologicalSpace (TotalSpace V E)] [∀ x, NormedAddCommGroup (E x)]
-    [∀ x, InnerProductSpace ℂ (E x)] [FiberBundle V E] [VectorBundle ℂ V E]
-    {W : Type*} [NormedAddCommGroup W] [NormedSpace ℂ W] [FiniteDimensional ℂ W]
-    {F : M → Type*} [TopologicalSpace (TotalSpace W F)] [∀ x, NormedAddCommGroup (F x)]
-    [∀ x, InnerProductSpace ℂ (F x)] [FiberBundle W F] [VectorBundle ℂ W F]
-    {s : (x : M) → (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) → E x →ₗ[ℂ] F x} {x : M}
-    {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ} (hξ : ξ ≠ 0) (hs : Bijective (s x ξ))
-    {r w : ℝ} (hr : 0 < r) (hw : 0 < w) {τ : ℝ} (hτ : τ ∈ Icc (0 : ℝ) 1) :
-    Bijective ((1 - τ : ℂ) • ((r : ℂ) • s x ξ) +
-      (τ : ℂ) • ((w : ℂ) • sectionSymbolPolarFactor V W s x ξ)) := by
-  refine bijective_smul_smul_add_smul_smul (fun σ hσ ↦ ?_) hτ hr.le hw.le ?_
-  · simpa only [Complex.ofReal_one, one_smul] using
-      bijective_smul_add_smul_smul_sectionSymbolPolarFactor hξ hs one_pos hσ
-  · rcases hτ.2.eq_or_lt with rfl | h
-    · simpa using hw
-    · exact add_pos_of_pos_of_nonneg (mul_pos (sub_pos.2 h) hr) (mul_nonneg hτ.1 hw.le)
 
 /-! ### The segment between two cut-off external products -/
 
@@ -131,40 +81,6 @@ variable {n₁ n₂ : ℕ} {M₁ M₂ : Type*} [TopologicalSpace M₁] [ChartedS
   {W₁ : Type*} [NormedAddCommGroup W₁] [NormedSpace ℂ W₁] [FiniteDimensional ℂ W₁]
   {F₁ : M₂ → Type*} [TopologicalSpace (TotalSpace W₁ F₁)] [∀ y, NormedAddCommGroup (F₁ y)]
   [∀ y, InnerProductSpace ℂ (F₁ y)] [FiberBundle W₁ F₁] [VectorBundle ℂ W₁ F₁]
-
-/-- The cut-off external product `A_χ(a, a†, b, b†)` is the external product block
-`[[f ⊗ 1, -(1 ⊗ g†)], [1 ⊗ g, f† ⊗ 1]]` of `f = χ(q₁ / (q₁ + q₂)) a(x, ξ)` and
-`g = χ(q₂ / (q₁ + q₂)) b(y, η)`. -/
-theorem sectionExternalProductCotangentSymbol_adjoint (χ : ConicCutoff)
-    (q₁ : (x : M₁) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₁) x →L[ℝ] ℝ) → ℝ)
-    (q₂ : (y : M₂) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₂) y →L[ℝ] ℝ) → ℝ)
-    (a : (x : M₁) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₁) x →L[ℝ] ℝ) → E₀ x →ₗ[ℂ] E₁ x)
-    (b : (y : M₂) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₂) y →L[ℝ] ℝ) → F₀ y →ₗ[ℂ] F₁ y)
-    {p : M₁ × M₂} {ζ : TangentSpace 𝓘(ℝ, CoordinateSpace (n₁ + n₂)) p →L[ℝ] ℝ}
-    [FiniteDimensional ℂ (E₀ p.1)] [FiniteDimensional ℂ (E₁ p.1)] [FiniteDimensional ℂ (F₀ p.2)]
-    [FiniteDimensional ℂ (F₁ p.2)] :
-    sectionExternalProductCotangentSymbol χ q₁ q₂ a (sectionSymbolAdjoint V₀ V₁ a) b
-        (sectionSymbolAdjoint W₀ W₁ b) p ζ =
-      ((((χ (q₁ p.1 (prodCotangentFst p ζ) /
-            (q₁ p.1 (prodCotangentFst p ζ) + q₂ p.2 (prodCotangentSnd p ζ))) : ℂ) •
-              a p.1 (prodCotangentFst p ζ)).rTensor (F₀ p.2)).coprod
-          (-(LinearMap.adjoint ((χ (q₂ p.2 (prodCotangentSnd p ζ) /
-            (q₁ p.1 (prodCotangentFst p ζ) + q₂ p.2 (prodCotangentSnd p ζ))) : ℂ) •
-              b p.2 (prodCotangentSnd p ζ))).lTensor (E₁ p.1))).prod
-        ((((χ (q₂ p.2 (prodCotangentSnd p ζ) /
-            (q₁ p.1 (prodCotangentFst p ζ) + q₂ p.2 (prodCotangentSnd p ζ))) : ℂ) •
-              b p.2 (prodCotangentSnd p ζ)).lTensor (E₀ p.1)).coprod
-          ((LinearMap.adjoint ((χ (q₁ p.1 (prodCotangentFst p ζ) /
-            (q₁ p.1 (prodCotangentFst p ζ) + q₂ p.2 (prodCotangentSnd p ζ))) : ℂ) •
-              a p.1 (prodCotangentFst p ζ))).rTensor (F₁ p.2))) := by
-  refine LinearMap.ext fun w ↦ ?_
-  rw [sectionExternalProductCotangentSymbol_apply]
-  simp only [sectionConicCutoffFstCotangentSymbol_def, sectionConicCutoffSndCotangentSymbol_def,
-    sectionSymbolAdjoint_eq, map_smulₛₗ, Complex.conj_ofReal, LinearMap.lTensor_smul,
-    LinearMap.rTensor_smul, sub_eq_add_neg]
-  -- The sides differ only in whether the fibres are written `ExternalTensor ℂ E F p` or
-  -- `E p.1 ⊗[ℂ] F p.2`, which `rfl` unfolds.
-  rfl
 
 /-- At a nonzero covector `ζ = (ξ, η)`, one of the two conic cutoffs is `1`, and the corresponding
 component of `ζ` is nonzero. -/
@@ -199,8 +115,9 @@ covector and be positive at nonzero covectors. If all points `(1 - τ) a₀ + τ
 `(1 - τ) A_χ(a₀, a₀†, b₀, b₀†) + τ A_χ'(a₁, a₁†, b₁, b₁†)`
 
 of the segment between the two cut-off external products, where the cutoffs of `A_χ` are read with
-`q₁`, `q₂` and those of `A_χ'` with `q₁'`, `q₂'`. The factors need not be normalized; for
-normalized factors and their positive multiples, see
+`q₁`, `q₂` and those of `A_χ'` with `q₁'`, `q₂'`. The factors need not be normalized; for entries
+`a'`, `b'` other than the adjoints, normalized by `a' a = a a' = s₁` and `b' b = b b' = s₂`, and
+positive multiples of the factors, see
 `TauCeti.bijective_smul_add_smul_sectionExternalProductCotangentSymbol`. -/
 theorem bijective_smul_add_smul_sectionExternalProductCotangentSymbol_adjoint
     [IsManifold 𝓘(ℝ, CoordinateSpace n₁) 1 M₁] [IsManifold 𝓘(ℝ, CoordinateSpace n₂) 1 M₂]
@@ -258,9 +175,11 @@ theorem bijective_smul_add_smul_sectionExternalProductCotangentSymbol_adjoint
           (τ : ℂ) • (l₁ : ℂ) • a₁ p.1 ξ)).rTensor (F₁ p.2)))) := by
     rcases hpos with ⟨h, hξ⟩ | ⟨h, hη⟩
     · exact LinearMap.bijective_prod_coprod_rTensor_lTensor_of_left
-        (bijective_smul_smul_add_smul_smul (fun σ hσ ↦ ha σ hσ _ _ hξ) ⟨hτ₀, hτ₁⟩ hk₁ hl₁ h) _
+        (LinearMap.bijective_smul_smul_add_smul_smul_of_forall_mem_Icc (fun σ hσ ↦ ha σ hσ _ _ hξ)
+          ⟨hτ₀, hτ₁⟩ hk₁ hl₁ h) _
     · exact LinearMap.bijective_prod_coprod_rTensor_lTensor_of_right _
-        (bijective_smul_smul_add_smul_smul (fun σ hσ ↦ hb σ hσ _ _ hη) ⟨hτ₀, hτ₁⟩ hk₂ hl₂ h)
+        (LinearMap.bijective_smul_smul_add_smul_smul_of_forall_mem_Icc (fun σ hσ ↦ hb σ hσ _ _ hη)
+          ⟨hτ₀, hτ₁⟩ hk₂ hl₂ h)
   have key := LinearMap.smul_add_smul_prod_coprod_rTensor_lTensor (𝕜 := ℂ) (1 - τ) τ
     ((k₁ : ℂ) • a₀ p.1 ξ) ((l₁ : ℂ) • a₁ p.1 ξ) ((k₂ : ℂ) • b₀ p.2 η) ((l₂ : ℂ) • b₁ p.2 η)
   -- The real coefficients of the general lemma are cast to `ℂ` through `RCLike.ofReal`.

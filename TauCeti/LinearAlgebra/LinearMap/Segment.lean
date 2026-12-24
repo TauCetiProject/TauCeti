@@ -14,7 +14,8 @@ If every point `(1 - τ) f + τ g`, `τ ∈ [0, 1]`, of the segment between two 
 bijective, then so is every combination `r f + s g` with real `r, s ≥ 0` not both zero
 (`LinearMap.bijective_smul_add_smul_of_forall_mem_Icc`): it is `r + s` times the point
 `τ = s / (r + s)` of the segment. So a straight-line homotopy of invertible maps stays one after its
-ends are rescaled by positive numbers, or weighted by cutoffs that do not vanish together.
+ends are rescaled by positive numbers, or weighted by cutoffs that do not vanish together
+(`LinearMap.bijective_smul_smul_add_smul_smul_of_forall_mem_Icc`).
 -/
 
 public section
@@ -41,5 +42,17 @@ theorem bijective_smul_add_smul_of_forall_mem_Icc {𝕜 X Y : Type*} [RCLike �
     ring
   rw [key]
   exact (LinearEquiv.smulOfNeZero 𝕜 Y _ hne).bijective.comp (h _ hτ)
+
+/-- If every point of the segment between `f` and `g` is bijective, so is
+`(1 - τ) k f + τ l g` for `τ ∈ [0, 1]` and real weights `k, l ≥ 0` with `(1 - τ) k + τ l > 0`. -/
+theorem bijective_smul_smul_add_smul_smul_of_forall_mem_Icc {𝕜 X Y : Type*} [RCLike 𝕜]
+    [AddCommGroup X] [Module 𝕜 X] [AddCommGroup Y] [Module 𝕜 Y] {f g : X →ₗ[𝕜] Y}
+    (h : ∀ τ ∈ Icc (0 : ℝ) 1, Bijective ((1 - τ : 𝕜) • f + (τ : 𝕜) • g)) {τ k l : ℝ}
+    (hτ : τ ∈ Icc (0 : ℝ) 1) (hk : 0 ≤ k) (hl : 0 ≤ l) (hkl : 0 < (1 - τ) * k + τ * l) :
+    Bijective ((1 - τ : 𝕜) • (k : 𝕜) • f + (τ : 𝕜) • (l : 𝕜) • g) := by
+  have := bijective_smul_add_smul_of_forall_mem_Icc h (mul_nonneg (sub_nonneg.2 hτ.2) hk)
+    (mul_nonneg hτ.1 hl) hkl
+  rwa [RCLike.ofReal_mul, RCLike.ofReal_mul, RCLike.ofReal_sub, RCLike.ofReal_one, ← smul_smul,
+    ← smul_smul] at this
 
 end LinearMap

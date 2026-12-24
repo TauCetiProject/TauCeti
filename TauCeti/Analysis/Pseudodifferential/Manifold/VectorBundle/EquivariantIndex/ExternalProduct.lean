@@ -55,9 +55,10 @@ consist of symbols bijective at nonzero covectors, then so does the segment from
 `A_{χ₀}(a₀, a₀†, b₀, b₀†)` to `A_{χ₁}(a₁, a₁†, b₁, b₁†)`
 (`TauCeti.bijective_smul_add_smul_sectionExternalProductCotangentSymbol_adjoint`). In particular
 elliptic symbols `a` and `b` may be rescaled by positive functions and replaced by positive
-multiples `w₁ U_a`, `w₂ U_b` of their polar factors, which are normalized. This is the passage from
-the principal symbols of two elliptic operators to those of their normalizations
-`P (1 + P' P)^{-1/2} L^{1/2}` of order one.
+multiples `w₁ U_a`, `w₂ U_b` of their polar factors, which are normalized
+(`TauCeti.bijective_smul_smul_add_smul_smul_sectionSymbolPolarFactor`). For principal symbols
+`a = σ_P` and `b = σ_Q` of orders `m₁` and `m₂`, this passes from `|ξ| ^ (1 - m₁) σ_P` and
+`|η| ^ (1 - m₂) σ_Q`, of order one, to the normalized symbols `|ξ| U_a` and `|η| U_b`.
 
 An operator need not have a cut-off external product as principal symbol to be compared with the
 quantizations of `A_χ`. For Hermitian factors, `a' = a†` and `b' = b†` with `a`, `b` smooth,
