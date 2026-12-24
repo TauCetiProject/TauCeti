@@ -34,6 +34,8 @@ under the module structure `Module.compHom M ρ`, the element `a ∈ R` acts as 
   `σ` when the two homomorphisms induce the same action of the source scalars on the target.
 * `LinearMap.semilinearEquivLinearOfCompHom`: the bundled `K`-linear equivalence
   `(P →ₛₗ[σ] M) ≃ₗ[K] (P →ₗ[R] M)` for any commuting scalar action of `K`.
+* `LinearMap.toLinearMapOfMapAlgebraMap`: a `σ`-semilinear map, for `σ` compatible with the
+  `F`-algebra structures, as an `F`-linear map.
 
 ## Main results
 
@@ -172,6 +174,21 @@ theorem map_smul_of_tower_of_map_algebraMap (f : M →ₛₗ[σ] N)
     (hσ : ∀ a : F, σ (algebraMap F E a) = algebraMap F E₂ a) (a : F) (x : M) :
     f (a • x) = a • f x := by
   rw [← algebraMap_smul E a x, f.map_smulₛₗ, hσ, algebraMap_smul]
+
+/-- A `σ`-semilinear map, for `σ` compatible with the `F`-algebra structures, as an `F`-linear
+map (`LinearMap.map_smul_of_tower_of_map_algebraMap`). -/
+def toLinearMapOfMapAlgebraMap (f : M →ₛₗ[σ] N)
+    (hσ : ∀ a : F, σ (algebraMap F E a) = algebraMap F E₂ a) : M →ₗ[F] N where
+  toFun := f
+  map_add' := map_add f
+  map_smul' := f.map_smul_of_tower_of_map_algebraMap hσ
+
+/-- `f.toLinearMapOfMapAlgebraMap hσ` has the same underlying function as `f`. -/
+@[simp]
+theorem coe_toLinearMapOfMapAlgebraMap (f : M →ₛₗ[σ] N)
+    (hσ : ∀ a : F, σ (algebraMap F E a) = algebraMap F E₂ a) :
+    ⇑(f.toLinearMapOfMapAlgebraMap hσ) = f :=
+  (rfl)
 
 end LinearMap
 
