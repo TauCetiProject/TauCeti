@@ -195,8 +195,8 @@ theorem isPoissonHom_ofMvPolynomial :
     PoissonBracket.IsPoissonHom π (extendPoisson hπ) (ofMvPolynomial ι k) :=
   PoissonBracket.isPoissonHom_iff.2 fun f g ↦ (extendPoisson_ofMvPolynomial hπ f g).symm
 
-/-- A Poisson bracket on the coordinate algebra which is continuous in each variable is determined by
-the brackets of the coordinates. -/
+/-- A Poisson bracket on the coordinate algebra which is continuous in each variable is determined
+by the brackets of the coordinates. -/
 theorem poissonBracket_ext {ρ ρ' : PoissonBracket k (LaurentCoordinateAlgebra ι k)}
     (hρ : ∀ f, Continuous (ρ f)) (hρ' : ∀ f, Continuous (ρ' f))
     (h : ∀ p q : ι × ℤ, ρ (coord p.1 p.2) (coord q.1 q.2) = ρ' (coord p.1 p.2) (coord q.1 q.2)) :

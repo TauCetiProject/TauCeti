@@ -394,8 +394,8 @@ connection `d + A dt`. -/
 @[simp]
 theorem fst_evalFirstOrder (A B : currentAlgebra k L) (f : LaurentCoordinateAlgebra ι k) :
     (evalFirstOrder b κ A B f).fst = evalConnection b κ A f := by
-  rw [← fstHom_apply k k k, evalFirstOrder, ← AlgHom.comp_apply, ← LaurentCoordinateAlgebra.eval_map,
-    evalConnection]
+  rw [← fstHom_apply k k k, evalFirstOrder, ← AlgHom.comp_apply,
+    ← LaurentCoordinateAlgebra.eval_map, evalConnection]
   congr 2
   ext i j
   simp
@@ -450,7 +450,6 @@ variable [LieRing L] [LieAlgebra k L] (b : Basis ι k L) (κ : LinearMap.BilinFo
 @[simp]
 theorem evalConnection_hamiltonian (A x : currentAlgebra k L) :
     evalConnection b κ A (hamiltonian b x) = residueProductPairing k L κ A x := by
-  obtain ⟨N, hN⟩ := exists_mem_orderSubmodule_neg A
   -- On polynomial currents this is the definition of the coordinates.
   have hloop : (evalConnection b κ A).toLinearMap ∘ₗ hamiltonian b ∘ₗ
       (ofLoop k L : LieAlgebra.loopAlgebra k ℤ L →ₗ[k] currentAlgebra k L) =
@@ -460,15 +459,13 @@ theorem evalConnection_hamiltonian (A x : currentAlgebra k L) :
     simp only [LinearMap.comp_apply, LieHom.coe_toLinearMap, AlgHom.toLinearMap_apply,
       hamiltonian_ofLoop, Basis.constr_basis, ofMvPolynomial_X, evalConnection_coord]
     simp [modeBasis_apply, residueProductPairing_single_tmul_right]
-  -- Both sides kill the currents of order at least `N`.
-  have hx := sub_ofLoop_trunc_mem_orderSubmodule k L N x
-  have hx₀ : evalConnection b κ A (hamiltonian b (x - ofLoop k L (trunc k L N x))) = 0 := by
-    rw [evalConnection, eval_eq_zero_of_proj_eq_zero _ (isPoleBound_connectionCoordinates b κ hN)
-      (proj_hamiltonian_eq_zero b hx)]
-  rw [← sub_add_cancel x (ofLoop k L (trunc k L N x)), map_add, map_add, map_add, hx₀,
-    residueProductPairing_eq_zero_of_mem_orderSubmodule k L κ hN hx (by omega), zero_add, zero_add]
-  simpa only [LinearMap.comp_apply, LieHom.coe_toLinearMap, AlgHom.toLinearMap_apply] using
-    LinearMap.congr_fun hloop (trunc k L N x)
+  -- Both sides are continuous in `x`, and the polynomial currents are dense.
+  let _ : TopologicalSpace k := ⊥
+  have : DiscreteTopology k := ⟨rfl⟩
+  exact congrFun ((denseRange_ofLoop k L).equalizer
+    ((continuous_evalConnection b κ A).comp (continuous_hamiltonian b))
+    (isLocallyConstant_residueProductPairing k L κ A).continuous
+    (funext fun u ↦ LinearMap.congr_fun hloop u)) x
 
 variable {κ} (hκ : κ.lieInvariant L) (hκs : κ.IsSymm)
 

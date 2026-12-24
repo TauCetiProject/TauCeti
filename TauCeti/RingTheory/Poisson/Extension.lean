@@ -46,8 +46,8 @@ namespace TauCeti.PoissonBracket
 
 variable {R P A : Type*} [CommRing R] [CommRing P] [Algebra R P] [CommRing A] [Algebra R A]
 
-/-- Poisson brackets on a Hausdorff ring `A` which are continuous in each variable and agree on a set
-of topological generators are equal. -/
+/-- Poisson brackets on a Hausdorff ring `A` which are continuous in each variable and agree on a
+set of topological generators are equal. -/
 theorem ext_of_dense_adjoin [TopologicalSpace A] [T2Space A] {s : Set A}
     (hs : Dense (Algebra.adjoin R s : Set A)) {ρ ρ' : PoissonBracket R A}
     (hρ : ∀ a, Continuous (ρ a)) (hρ' : ∀ a, Continuous (ρ' a))
