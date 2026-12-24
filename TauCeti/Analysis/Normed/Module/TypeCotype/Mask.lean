@@ -192,10 +192,7 @@ theorem doubleNorm_smul_le_maskConst_full_mul_enorm [ν.IsNegInvariant]
       exact (inv_mul_le_one₀ (norm_pos_iff.2 ha)).2 (norm_le_pi_norm a _)
     · simp
   have hscale : doubleNorm ν s (c • x) = ‖a‖ₑ * doubleNorm ν s x := by
-    simp only [doubleNorm_def, Pi.smul_apply]
-    simp_rw [smul_comm _ c, ← Finset.smul_sum]
-    rw [← Pi.smul_def, eLpNorm_const_smul]
-    simp [← ofReal_norm, hc]
+    rw [doubleNorm_smul, ← ofReal_norm, hc, ofReal_norm]
   have h := doubleNorm_smul_le_maskConst_mul (s := s) hν y hb
   have heq : b • y = Function.extend (Prod.map e₁ e₂) (a • x) 0 := by
     ext ij
