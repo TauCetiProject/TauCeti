@@ -181,7 +181,9 @@ private theorem isLocallyConstant_finprod_supLocalHeight :
   filter_upwards [hopen.mem_nhds fun i ↦ by simp] with y hy
   refine finprod_congr fun v ↦ ?_
   have h := supLocalHeight_add_of_norm_le_one (x := fun i ↦ x i v) (u := fun i ↦ y i v - x i v)
-    fun i ↦ Valued.toNormedField.norm_le_one_iff.2 (FiniteAdeleRing.mem_integralAdeles.1 (hy i) v)
+    fun i ↦ by
+      rw [← FiniteAdeleRing.sub_apply]
+      exact Valued.toNormedField.norm_le_one_iff.2 (FiniteAdeleRing.mem_integralAdeles.1 (hy i) v)
   rw [← h]
   congr 1
   ext i
@@ -238,16 +240,19 @@ theorem isCompact_setOf_adelicTupleHeight_le (t : ℝ) :
       Set.univ.pi fun _ ↦ closedAdeleBox K r) :=
     (isCompact_univ_pi fun _ ↦ isCompact_closedAdeleBox K r).image (by fun_prop)
   refine hC.of_isClosed_subset (isClosed_le continuous_adelicTupleHeight continuous_const)
-    fun x hx ↦ ⟨fun i ↦ a * x i, fun i _ ↦ mem_closedAdeleBox.2 ⟨fun w ↦ ?_, hd x hx i⟩, ?_⟩
+    fun x hx ↦ ⟨fun i ↦ a * x i, fun i _ ↦ mem_closedAdeleBox.2 ⟨fun w ↦ ?_, ?_⟩, ?_⟩
   · have hxt : ‖(x i).1 w‖ ≤ t := (norm_apply_le_euclideanLocalHeight (fun i ↦ (x i).1 w) i).trans
       ((euclideanLocalHeight_le_adelicTupleHeight x w).trans hx)
-    have ha : ‖a.1 w‖ = w (d : K) := InfiniteAdeleRing.norm_algebraMap_apply _ w
+    have ha : ‖a.1 w‖ = w (d : K) := by
+      rw [AdeleRing.algebraMap_fst_def, InfiniteAdeleRing.norm_algebraMap_apply]
     rw [AdeleRing.fst_mul, InfiniteAdeleRing.mul_apply, norm_mul, ha, NNReal.coe_mul,
       Real.coe_toNNReal _ (Finset.sum_nonneg fun w _ ↦ apply_nonneg w _),
       Real.coe_toNNReal _ ((norm_nonneg _).trans hxt)]
     exact mul_le_mul (Finset.single_le_sum (f := fun w : InfinitePlace K ↦ w (d : K))
       (fun w _ ↦ apply_nonneg w _) (Finset.mem_univ w)) hxt (norm_nonneg _)
       (Finset.sum_nonneg fun w _ ↦ apply_nonneg w _)
+  · rw [AdeleRing.snd_mul, AdeleRing.algebraMap_snd_def]
+    exact hd x hx i
   · ext1 i
     simp only [← mul_assoc, hba, one_mul]
 
@@ -268,7 +273,8 @@ theorem exists_supLocalHeight_aeval_le {p : κ → MvPolynomial ι K} {N : ℕ}
         supLocalHeight (fun j ↦ aeval x (p j)) ≤ c v * supLocalHeight x ^ N :=
   ⟨fun v ↦ supLocalHeight (algebraMap K (v.adicCompletion K) ∘ coeffFamily p),
     fun _ ↦ one_le_supLocalHeight _,
-    hasFiniteMulSupport_supLocalHeight (algebraMap K 𝔸ᶠ[K] ∘ coeffFamily p),
+    by simpa only [comp_def, FiniteAdeleRing.algebraMap_apply_eq_algebraMap] using
+      hasFiniteMulSupport_supLocalHeight (algebraMap K 𝔸ᶠ[K] ∘ coeffFamily p),
     fun _ x ↦ supLocalHeight_aeval_le hp x⟩
 
 /-- **Polynomial maps on adelic affine space.** If the polynomials `p j` over `K` have total degree

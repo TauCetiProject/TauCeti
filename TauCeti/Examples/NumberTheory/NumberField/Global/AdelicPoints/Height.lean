@@ -94,17 +94,23 @@ theorem dualAugmentedHeight_upperRightHom (t : 𝔸[K]) :
   congr 1
   · refine Finset.prod_congr rfl fun w _ ↦ ?_
     congr 2
-    have h1 : ‖(1 : 𝔸[K]).1 w‖ = 1 := norm_one
-    have h0 : ‖(0 : 𝔸[K]).1 w‖ = 0 := norm_zero
-    have hn : ‖(-t).1 w‖ = ‖t.1 w‖ := norm_neg _
+    have h1 : ‖(1 : 𝔸[K]).1 w‖ = 1 := by
+      rw [← AdeleRing.infiniteProj_apply, map_one, norm_one]
+    have h0 : ‖(0 : 𝔸[K]).1 w‖ = 0 := by
+      rw [← AdeleRing.infiniteProj_apply, map_zero, norm_zero]
+    have hn : ‖(-t).1 w‖ = ‖t.1 w‖ := by
+      rw [← AdeleRing.infiniteProj_apply, map_neg, norm_neg, AdeleRing.infiniteProj_apply]
     simp only [Fintype.sum_sum_type, Fintype.sum_prod_type, Fin.sum_univ_two,
       GeneralLinearGroup.entriesAndInv_inl, GeneralLinearGroup.entriesAndInv_inr, hl, hr,
       of_apply, cons_val', cons_val_zero, cons_val_one, cons_val_fin_one, h1, h0, hn]
     ring
   · refine finprod_congr fun v ↦ ?_
-    have h1 : ‖(1 : 𝔸[K]).2 v‖ = 1 := norm_one
-    have h0 : ‖(0 : 𝔸[K]).2 v‖ = 0 := norm_zero
-    have hn : ‖(-t).2 v‖ = ‖t.2 v‖ := norm_neg _
+    have h1 : ‖(1 : 𝔸[K]).2 v‖ = 1 := by
+      rw [← AdeleRing.proj_apply, map_one, norm_one]
+    have h0 : ‖(0 : 𝔸[K]).2 v‖ = 0 := by
+      rw [← AdeleRing.proj_apply, map_zero, norm_zero]
+    have hn : ‖(-t).2 v‖ = ‖t.2 v‖ := by
+      rw [← AdeleRing.proj_apply, map_neg, norm_neg, AdeleRing.proj_apply]
     have hle (s) := norm_le_pi_norm
       (fun s ↦ ((GeneralLinearGroup.upperRightHom t).entriesAndInv s).2 v) s
     refine le_antisymm ?_ (max_le ?_ ?_)
