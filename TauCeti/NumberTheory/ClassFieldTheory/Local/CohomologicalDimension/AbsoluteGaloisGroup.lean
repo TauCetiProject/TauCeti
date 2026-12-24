@@ -75,7 +75,7 @@ theorem cohomologicalDimensionAt_absoluteGaloisGroup_le_two (hℓ : IsUnit (ℓ 
   refine (hP.isProP.cohomologicalDimensionAt_le_iff_subsingleton_cohomFp 2).2 ?_
   refine (subsingleton_continuousCohomology_iff_subsingleton_cohomFp_of_natCard_eq
     (KummerCoeff K ℓ) (natCard_kummerCoeff hℓ)
-    (smul_kummerCoeff_eq_self_of_isProP hℓ hP.isProP) 3).1 ?_
+    (smul_kummerCoeff_eq_self_of_isProP hP.isProP) 3).1 ?_
   exact subsingleton_h3_kummerCoeff_of_isClosed hℓ P hP.isClosed
 
 /-- **`cd_ℓ Gal(Kˢ/K) ≥ 2`** for a prime `ℓ` invertible in `K`: `H²(G_K, μ_ℓ) ≅ ℤ/ℓ` is nonzero. -/

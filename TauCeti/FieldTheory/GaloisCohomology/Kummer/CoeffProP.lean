@@ -13,7 +13,8 @@ public import TauCeti.Topology.Algebra.Group.Profinite.ProP.Basic
 /-!
 # Pro-`ℓ` subgroups of the absolute Galois group fix the `ℓ`-th roots of unity
 
-Let `K` be a field and `ℓ` a prime invertible in `K`. The absolute Galois group `G_K = Gal(Kˢ/K)`
+Let `K` be a field and `ℓ` a prime. If `ℓ = 0` in `K`, then `μ_ℓ(Kˢ)` is trivial. Suppose that `ℓ`
+is invertible in `K`. The absolute Galois group `G_K = Gal(Kˢ/K)`
 acts on the `ℓ`-th roots of unity `μ_ℓ(Kˢ)`, a group of order `ℓ`, through the cyclotomic
 character `G_K → (ℤ/ℓ)ˣ`. A pro-`ℓ` subgroup `P` of `G_K` has an `ℓ`-group as image in the group
 `(ℤ/ℓ)ˣ` of order `ℓ - 1`, so `P` acts trivially on `μ_ℓ`
@@ -36,13 +37,15 @@ namespace TauCeti
 
 variable {K : Type*} [Field K] {ℓ : ℕ} [Fact ℓ.Prime]
 
-/-- **A pro-`ℓ` subgroup of `G_K` fixes the `ℓ`-th roots of unity**, for a prime `ℓ` invertible in
-`K`: its image under the cyclotomic character `G_K → (ℤ/ℓ)ˣ` is an `ℓ`-group in a group of order
-`ℓ - 1`, hence trivial. -/
-theorem smul_kummerCoeff_eq_self_of_isProP (hℓ : IsUnit (ℓ : K))
-    {P : Subgroup (AbsoluteGaloisGroup K)} (hP : IsProP ℓ P) (g : P) (x : KummerCoeff K ℓ) :
-    g • x = x := by
-  have : NeZero (ℓ : K) := ⟨hℓ.ne_zero⟩
+/-- **A pro-`ℓ` subgroup of `G_K` fixes the `ℓ`-th roots of unity**, for a prime `ℓ`. If `ℓ` is
+invertible in `K`, its image under the cyclotomic character `G_K → (ℤ/ℓ)ˣ` is an `ℓ`-group in a
+group of order `ℓ - 1`, hence trivial; if `ℓ = 0` in `K`, the only `ℓ`-th root of unity is `1`. -/
+theorem smul_kummerCoeff_eq_self_of_isProP {P : Subgroup (AbsoluteGaloisGroup K)}
+    (hP : IsProP ℓ P) (g : P) (x : KummerCoeff K ℓ) : g • x = x := by
+  rcases eq_or_ne (ℓ : K) 0 with h0 | h0
+  · have : CharP K ℓ := (CharP.charP_iff_prime_eq_zero Fact.out).2 h0
+    exact (subsingleton_kummerCoeff_of_charP (K := K) (n := ℓ)).elim _ _
+  have : NeZero (ℓ : K) := ⟨h0⟩
   have hℓ1 : (1 : ZMod ℓ).val = 1 := ZMod.val_one ℓ
   set L := SeparableClosure K
   have hcard := HasEnoughRootsOfUnity.natCard_rootsOfUnity L ℓ
