@@ -99,14 +99,15 @@ namespace TauCeti
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {M : Type*} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M]
   [CompactSpace M] [T2Space M]
-  {N : Type*} [TopologicalSpace N] [ChartedSpace E N] [IsManifold 𝓘(ℝ, E) ∞ N]
+  {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
+  {N : Type*} [TopologicalSpace N] [ChartedSpace E' N] [IsManifold 𝓘(ℝ, E') ∞ N]
   [CompactSpace N] [T2Space N]
   {ES : Type*} [NormedAddCommGroup ES] [NormedSpace ℝ ES] [FiniteDimensional ℝ ES]
   [MeasurableSpace ES] [BorelSpace ES]
   {HS : Type*} [TopologicalSpace HS] {IS : ModelWithCorners ℝ ES HS} [IS.Boundaryless]
   {S : Type*} [TopologicalSpace S] [ChartedSpace HS S] {n : ℕ∞} [IsManifold IS n S]
   {f f₀ f₁ f₂ : M → ℝ} {X X₀ X₁ X₂ : (x : M) → TangentSpace 𝓘(ℝ, E) x}
-  {g : N → ℝ} {Y : (x : N) → TangentSpace 𝓘(ℝ, E) x}
+  {g : N → ℝ} {Y : (x : N) → TangentSpace 𝓘(ℝ, E') x}
   {k : ℕ} {V : Fin k → (x : M) → TangentSpace 𝓘(ℝ, E) x}
 
 namespace IsAdaptedPseudoGradient
@@ -124,8 +125,8 @@ def IsTransverseAlongPair (hX₀ : IsAdaptedPseudoGradient f₀ X₀)
     y ∈ hX₀.flow.unstableSet a ∩ hX₁.flow.stableSet b ∩ φ ⁻¹' hY.flow.stableSet c →
       ((Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E)
           (hX₀.flow.unstableSet a ∩ hX₁.flow.stableSet b) y)).map
-            ((mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) φ y).toLinearMap : E →ₗ[ℝ] E) : Submodule ℝ E) ⊔
-        Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hY.flow.stableSet c) (φ y)) = ⊤
+            ((mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E') φ y).toLinearMap : E →ₗ[ℝ] E') : Submodule ℝ E') ⊔
+        Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E') (hY.flow.stableSet c) (φ y)) = ⊤
 
 /-- Unfolding `TauCeti.IsAdaptedPseudoGradient.IsTransverseAlongPair`. -/
 theorem isTransverseAlongPair_iff {hX₀ : IsAdaptedPseudoGradient f₀ X₀}
@@ -134,8 +135,8 @@ theorem isTransverseAlongPair_iff {hX₀ : IsAdaptedPseudoGradient f₀ X₀}
       y ∈ hX₀.flow.unstableSet a ∩ hX₁.flow.stableSet b ∩ φ ⁻¹' hY.flow.stableSet c →
         ((Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E)
             (hX₀.flow.unstableSet a ∩ hX₁.flow.stableSet b) y)).map
-              ((mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) φ y).toLinearMap : E →ₗ[ℝ] E) : Submodule ℝ E) ⊔
-          Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hY.flow.stableSet c) (φ y)) = ⊤ :=
+              ((mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E') φ y).toLinearMap : E →ₗ[ℝ] E') : Submodule ℝ E') ⊔
+          Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E') (hY.flow.stableSet c) (φ y)) = ⊤ :=
   Iff.rfl
 
 namespace IsMorseSmalePair
@@ -145,7 +146,9 @@ variable {hX₀ : IsAdaptedPseudoGradient f₀ X₀} {hX₁ : IsAdaptedPseudoGra
 /-- For a Morse–Smale pair `(X₀, X₁)`, the triple `(X₀, X₁, σ^* Y)` is Morse–Smale exactly when
 `σ` carries the intersections `W^u_{X₀}(a) ∩ W^s_{X₁}(b)` transversally to the stable manifolds of
 `Y`. -/
-theorem isMorseSmaleTriple_mpullback_iff (h : IsMorseSmalePair hX₀ hX₁)
+theorem isMorseSmaleTriple_mpullback_iff {N : Type*} [TopologicalSpace N] [ChartedSpace E N]
+    [IsManifold 𝓘(ℝ, E) ∞ N] [CompactSpace N] [T2Space N] {g : N → ℝ}
+    {Y : (x : N) → TangentSpace 𝓘(ℝ, E) x} (h : IsMorseSmalePair hX₀ hX₁)
     (hY : IsAdaptedPseudoGradient g Y) (hf₀ : IsMorse 𝓘(ℝ, E) f₀)
     (σ : M ≃ₘ^∞⟮𝓘(ℝ, E), 𝓘(ℝ, E)⟯ N) :
     IsMorseSmaleTriple hX₀ hX₁ (hY.mpullback σ) ↔ IsTransverseAlongPair hX₀ hX₁ hY σ := by
@@ -166,26 +169,26 @@ theorem isMorseSmaleTriple_mpullback_iff (h : IsMorseSmalePair hX₀ hX₁)
     exact (σ.map_span_mtangentConeAt_sup_eq_top_iff (by simp) _ _ y).1 (H ⟨⟨ha, hb⟩, hc⟩)
 
 /-- **Almost every map in a submersive family is transverse along a Morse–Smale pair.** Let `f₀`,
-`f₁` and `g` be Morse functions on compact boundaryless manifolds `M` and `N` modelled on `E`, with
-adapted pseudo-gradients `X₀` and `X₁` on `M` and `Y` on `N`, such that `(X₀, X₁)` is a
+`f₁` and `g` be Morse functions on compact boundaryless manifolds `M` and `N`, modelled on `E` and
+`E'`, with adapted pseudo-gradients `X₀` and `X₁` on `M` and `Y` on `N`, such that `(X₀, X₁)` is a
 Morse–Smale pair. Let `Φ : M × S → N` be a family of maps over a boundaryless finite-dimensional
 manifold `S`, of class `C^n` with `n ≥ dim M + 1`, whose derivative in the parameter is onto at
 every point. Then the parameters `s` for which `Φ (·, s)` does not carry the intersections
 `W^u_{X₀}(a) ∩ W^s_{X₁}(b)` transversally to the stable manifolds of `Y` form a null set of `S`. -/
 theorem isNullSet_setOf_not_isTransverseAlongPair (h : IsMorseSmalePair hX₀ hX₁)
     (hY : IsAdaptedPseudoGradient g Y) (hf₀ : IsMorse 𝓘(ℝ, E) f₀) (hf₁ : IsMorse 𝓘(ℝ, E) f₁)
-    (hg : IsMorse 𝓘(ℝ, E) g) {Φ : M × S → N} (hΦ : ContMDiff (𝓘(ℝ, E).prod IS) 𝓘(ℝ, E) n Φ)
+    (hg : IsMorse 𝓘(ℝ, E') g) {Φ : M × S → N} (hΦ : ContMDiff (𝓘(ℝ, E).prod IS) 𝓘(ℝ, E') n Φ)
     (hn : finrank ℝ E + 1 ≤ n)
-    (hsurj : ∀ x s, Surjective (mfderiv IS 𝓘(ℝ, E) (fun s ↦ Φ (x, s)) s)) :
+    (hsurj : ∀ x s, Surjective (mfderiv IS 𝓘(ℝ, E') (fun s ↦ Φ (x, s)) s)) :
     IsNullSet IS {s | ¬ IsTransverseAlongPair hX₀ hX₁ hY fun x ↦ Φ (x, s)} := by
   -- A failure happens at a triple of critical points, of which there are finitely many.
   refine (IsNullSet.biUnion (s := fun q : M × M × N ↦ {s | ∃ y ∈ hX₀.flow.unstableSet q.1 ∩
       hX₁.flow.stableSet q.2.1 ∩ (fun x ↦ Φ (x, s)) ⁻¹' hY.flow.stableSet q.2.2,
         ((Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E)
             (hX₀.flow.unstableSet q.1 ∩ hX₁.flow.stableSet q.2.1) y)).map
-              ((mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) (fun x ↦ Φ (x, s)) y).toLinearMap : E →ₗ[ℝ] E) :
-                Submodule ℝ E) ⊔
-          Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hY.flow.stableSet q.2.2) (Φ (y, s))) ≠ ⊤})
+              ((mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E') (fun x ↦ Φ (x, s)) y).toLinearMap : E →ₗ[ℝ] E') :
+                Submodule ℝ E') ⊔
+          Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E') (hY.flow.stableSet q.2.2) (Φ (y, s))) ≠ ⊤})
     (hf₀.finite_setOf_mfderiv_eq_zero.prod (hf₁.finite_setOf_mfderiv_eq_zero.prod
       hg.finite_setOf_mfderiv_eq_zero)).countable fun q _ ↦ ?_).mono fun s hs ↦ ?_
   · obtain ⟨a, b, c⟩ := q
@@ -217,7 +220,9 @@ Morse–Smale pair. Let `Ψ s : M → N` be a family of diffeomorphisms over a b
 finite-dimensional manifold `S`, of class `C^n` jointly in `(x, s)` with `n ≥ dim M + 1`, whose
 derivative in the parameter is onto at every point. Then the parameters `s` for which
 `(X₀, X₁, (Ψ s)^* Y)` is not a Morse–Smale triple form a null set of `S`. -/
-theorem isNullSet_setOf_not_isMorseSmaleTriple_mpullback (h : IsMorseSmalePair hX₀ hX₁)
+theorem isNullSet_setOf_not_isMorseSmaleTriple_mpullback {N : Type*} [TopologicalSpace N]
+    [ChartedSpace E N] [IsManifold 𝓘(ℝ, E) ∞ N] [CompactSpace N] [T2Space N] {g : N → ℝ}
+    {Y : (x : N) → TangentSpace 𝓘(ℝ, E) x} (h : IsMorseSmalePair hX₀ hX₁)
     (hY : IsAdaptedPseudoGradient g Y) (hf₀ : IsMorse 𝓘(ℝ, E) f₀) (hf₁ : IsMorse 𝓘(ℝ, E) f₁)
     (hg : IsMorse 𝓘(ℝ, E) g) {Ψ : S → M ≃ₘ^∞⟮𝓘(ℝ, E), 𝓘(ℝ, E)⟯ N}
     (hΨ : ContMDiff (𝓘(ℝ, E).prod IS) 𝓘(ℝ, E) n fun p : M × S ↦ Ψ p.2 p.1)
