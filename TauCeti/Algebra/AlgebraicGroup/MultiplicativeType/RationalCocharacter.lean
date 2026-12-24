@@ -238,8 +238,8 @@ theorem cocharacterCoinvariantsMap_comp {H' H'' : Type*} [CommSemiring H'] [Hopf
     rw [AddMonoidHom.comp_apply, cocharacterCoinvariantsMap_mk, cocharacterCoinvariantsMap_mk,
       cocharacterCoinvariantsMap_mk, cocharacterMap_comp, LinearMap.comp_apply]
 
-/-- The average of a cocharacter `λ` over `L` over the powers of an automorphism `σ` of `L` over `k`:
-the rational cocharacter `(λ + σ λ + ⋯ + σⁿ⁻¹ λ) / n`, for any `n ≠ 0` with `σⁿ λ = λ`
+/-- The average of a cocharacter `λ` over `L` under the powers of an automorphism `σ` of `L` over
+`k`: the rational cocharacter `(λ + σ λ + ⋯ + σⁿ⁻¹ λ) / n`, for any `n ≠ 0` with `σⁿ λ = λ`
 (`TauCeti.MultiplicativeType.cocharacterAverage_eq`). It is `0` when there is no such `n`. -/
 noncomputable def cocharacterAverage (σ : L ≃ₐ[k] L) (l : CocharacterGroup k L H) :
     RationalCocharacterGroup k L H :=
