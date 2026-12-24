@@ -311,7 +311,7 @@ private lemma slice_of_kernel (η : Kernel Z E) [∀ z, IsFiniteMeasure (η z)]
       _ = ∫ q, fderiv ℝ φ (G q) (1, v (G q)) ∂Λ := by
           rw [hν, integral_map measurable_snd.aemeasurable hF.aestronglyMeasurable]
       _ = ∫ q, fderiv ℝ φ (G q) (1, uncurry U q) ∂Λ :=
-          integral_fderiv_apply_comp_eq_of_condExp hG hWint hcv hφ hφc
+          integral_fderiv_apply_comp_eq_of_condExp hG hWint (.of_eq hcv) hφ hφc
       _ = _ := Measure.integral_compProd (integrable_fderiv_apply hφ hφc hG.aestronglyMeasurable
           ((integrable_const 1).prodMk hWint))
 
