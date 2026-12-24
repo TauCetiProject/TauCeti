@@ -226,7 +226,7 @@ def relativeGluingDataMap (φ : F ⟶ G) :
   colimMap (Functor.whiskerRight φ.rightOp Scheme.Spec)
 
 /-- On the chart over `U`, the morphism of glued schemes induced by `φ` is `Spec` of `φ`. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 lemma relativeGluingData_cover_f_relativeGluingDataMap (φ : F ⟶ G) (U : X.AffineZariskiSite) :
     (relativeGluingData H').cover.f U ≫ relativeGluingDataMap H H' φ =
       Spec.map (φ.app (op U)) ≫ (relativeGluingData H).cover.f U :=
@@ -248,7 +248,7 @@ lemma relativeGluingDataMap_toBase {φ : F ⟶ G} (h : α ≫ φ = β) :
     (Spec.map_comp_assoc _ _ _).symm.trans (relativeGluingData_cover_f_toBase H' U).symm
 
 /-- The morphisms of glued schemes induced by morphisms of presheaves of rings compose. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 lemma relativeGluingDataMap_comp (φ : F ⟶ G) (ψ : G ⟶ E) :
     relativeGluingDataMap H' H'' ψ ≫ relativeGluingDataMap H H' φ =
       relativeGluingDataMap H H'' (φ ≫ ψ) := by

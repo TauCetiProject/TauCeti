@@ -41,8 +41,6 @@ Lemma 58.31.1 (0EYD).
 * `AlgebraicGeometry.Scheme.Pullback.range_fst_of_isPullback` and
   `AlgebraicGeometry.Scheme.Pullback.range_snd_of_isPullback`: the topological range of a
   projection in a cartesian square of schemes is the preimage of the opposite morphism's range.
-* `AlgebraicGeometry.Scheme.Pullback.surjective_fst_of_isPullback_of_subsingleton`: the base change
-  of a nonempty scheme over a one-point scheme is surjective.
 * `AlgebraicGeometry.Scheme.natCard_preimage_fst_singleton_of_isPullback`: if the second
   projection of a pullback square is injective, the fibres of the first projection have the same
   cardinality as the corresponding fibres of the opposite map.
@@ -77,15 +75,6 @@ theorem range_snd_of_isPullback {P X Y S : Scheme.{u}} {fst : P ⟶ X} {snd : P 
     {f : X ⟶ S} {g : Y ⟶ S} (h : IsPullback fst snd f g) :
     Set.range snd = g ⁻¹' Set.range f :=
   range_fst_of_isPullback h.flip
-
-/-- The base change of a nonempty scheme over a one-point scheme, for instance over the spectrum of
-a field, is surjective. -/
-theorem surjective_fst_of_isPullback_of_subsingleton {P X Y S : Scheme.{u}} {fst : P ⟶ X}
-    {snd : P ⟶ Y} {f : X ⟶ S} {g : Y ⟶ S} (h : IsPullback fst snd f g) [Subsingleton S]
-    [Nonempty Y] : Surjective fst :=
-  ⟨Set.range_eq_univ.mp (by
-    rw [range_fst_of_isPullback h, (Function.surjective_to_subsingleton g).range_eq,
-      Set.preimage_univ])⟩
 
 variable {X Y S : Scheme.{u}} {f : X ⟶ S} {g : Y ⟶ S}
 

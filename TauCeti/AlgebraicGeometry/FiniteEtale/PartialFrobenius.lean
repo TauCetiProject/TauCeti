@@ -15,7 +15,6 @@ import TauCeti.AlgebraicGeometry.FiniteEtale.MorphismProperty
 import TauCeti.AlgebraicGeometry.Morphisms.Affine.Pullback
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.Descent
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.SchemeTheoreticallyDominant
-import TauCeti.AlgebraicGeometry.Pullback.Carrier
 import TauCeti.AlgebraicGeometry.RelativeSpec.Coequalizer
 import TauCeti.AlgebraicGeometry.Scheme.Opens
 import TauCeti.RingTheory.Etale.PartialFrobenius.Descent
@@ -165,7 +164,7 @@ private theorem isPushout_quotientπ_appLE [IsAffineHom fst] {U : X.Opens} (hU :
   have hP := Scheme.isPullback_partialFrobenius h ha
   have : Flat (Scheme.partialFrobenius h ha) := MorphismProperty.of_isPullback hP.flip inferInstance
   have : Surjective (Scheme.partialFrobenius h ha) :=
-    Scheme.Pullback.surjective_fst_of_isPullback_of_subsingleton hP
+    MorphismProperty.of_isPullback hP.flip inferInstance
   exact CommRingCat.isPushout_iff_isPushout.mpr
     (PartialFrobenius.isPushout_of_forall_mem_range_iff K Ω Γ(S, fst ⁻¹ᵁ U) (φ := φ)
       (fun c ↦ congr($hψ (algebraMap Ω Γ(S, fst ⁻¹ᵁ U) c)).trans congr(T.cover.obj.hom.app _
@@ -250,7 +249,7 @@ private theorem essSurj_pullbackEquivariant :
     have : IsAffineHom fst :=
       MorphismProperty.of_isPullback (P := @IsAffineHom) h.flip inferInstance
     have : Flat fst := MorphismProperty.of_isPullback h.flip inferInstance
-    have : Surjective fst := Scheme.Pullback.surjective_fst_of_isPullback_of_subsingleton h
+    have : Surjective fst := MorphismProperty.of_isPullback h.flip inferInstance
     have hT := isPullback_quotientπ h ha T
     have : IsFinite (quotientToBase h ha T) :=
       MorphismProperty.of_isPullback_of_surjective_of_flat_of_quasiCompact (P := @IsFinite) hT
@@ -286,7 +285,7 @@ theorem isEquivalence_pullbackEquivariant_partialFrobenius :
   have := full_pullbackEquivariant h ha
   have := essSurj_pullbackEquivariant h ha
   have : Flat fst := MorphismProperty.of_isPullback h.flip inferInstance
-  have : Surjective fst := Scheme.Pullback.surjective_fst_of_isPullback_of_subsingleton h
+  have : Surjective fst := MorphismProperty.of_isPullback h.flip inferInstance
   exact {}
 
 end TauCeti.FiniteEtaleScheme

@@ -50,7 +50,7 @@ that the part of `X` over `U` is the base change of this chart.
   relative spectrum of the equalizer by `TauCeti.DescentDatum.descended_left` and
   `TauCeti.DescentDatum.descended_hom`;
 * `TauCeti.DescentDatum.toDescended D`: the quotient map `X ⟶ D.descended` over `S`, with
-  `TauCeti.DescentDatum.act_toDescended`;
+  `TauCeti.DescentDatum.toDescended_def` and `TauCeti.DescentDatum.act_toDescended`;
 * `TauCeti.DescentDatum.toBaseChangeDescended D`: the comparison morphism of descent data from `D`
   to the canonical descent datum on the base change of `D.descended`;
 * `TauCeti.DescentDatum.isIso_toBaseChangeDescended_hom`: for `p` flat, the comparison is an
@@ -134,6 +134,12 @@ instance isAffineHom_descended_hom : IsAffineHom D.descended.hom := by
 /-- The quotient map from `X` to the scheme descended from `D`. -/
 def toDescended : X.left ⟶ D.descended.left :=
   Scheme.Hom.relativeCoequalizerπ D.act (pullback.snd p (X.hom ≫ p)) (X.hom ≫ p) D.act_comp_hom_comp
+
+/-- The quotient map is the projection to the relative coequalizer. -/
+theorem toDescended_def :
+    D.toDescended = Scheme.Hom.relativeCoequalizerπ D.act (pullback.snd p (X.hom ≫ p))
+      (X.hom ≫ p) D.act_comp_hom_comp :=
+  (rfl)
 
 /-- The quotient map lies over `S`. -/
 @[reassoc (attr := simp)]

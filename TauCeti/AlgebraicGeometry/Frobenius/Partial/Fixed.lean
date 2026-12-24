@@ -10,7 +10,6 @@ public import TauCeti.AlgebraicGeometry.Modules.GlobalSections
 public import TauCeti.AlgebraicGeometry.RelativeSpec.Coequalizer
 import TauCeti.AlgebraicGeometry.Morphisms.Affine.Pullback
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.SchemeTheoreticallyDominant
-import TauCeti.AlgebraicGeometry.Pullback.Carrier
 import TauCeti.AlgebraicGeometry.Scheme.Opens
 import TauCeti.RingTheory.Etale.PartialFrobenius.Descent
 
@@ -107,7 +106,7 @@ theorem isIso_relativeCoequalizerToBase_partialFrobenius [ConnectedSpace (PrimeS
     IsIso (Hom.relativeCoequalizerToBase (partialFrobenius h ha) (𝟙 P) fst (by simp)) := by
   have : Nonempty (Spec (.of Ω)) := inferInstanceAs (Nonempty (PrimeSpectrum Ω))
   have : Flat fst := MorphismProperty.of_isPullback h.flip inferInstance
-  have : Surjective fst := Pullback.surjective_fst_of_isPullback_of_subsingleton h
+  have : Surjective fst := MorphismProperty.of_isPullback h.flip inferInstance
   refine isIso_of_forall_isIso_app_preimage _ (𝟙 X) fun U ↦ ?_
   rw [Hom.id_preimage, ConcreteCategory.isIso_iff_bijective]
   have hπ (x) := Hom.relativeCoequalizerToBase_app_comp_relativeCoequalizerπ_appLE_apply
