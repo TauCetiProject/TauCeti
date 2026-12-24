@@ -68,13 +68,16 @@ functions of degree `n` having integer Schur coordinates, the `ℤ`-span of the 
 * `TauCeti.stableFrobeniusCharacteristic_eq_sum_stablePsumPart`: the cycle-type formula
   `ch_n(f) = ∑_ρ (f(ρ) / z_ρ) p_ρ`.
 * `TauCeti.coe_stableSymmetricProj_stableFrobeniusCharacteristic_eq_sum_psumPart`: the ungrouped
-  cycle-type formula, in every alphabet.
+  cycle-type formula, in every alphabet, with the form
+  `TauCeti.stableFrobeniusCharacteristic_eq_inv_factorial_smul_sum` for symmetric functions.
 * `TauCeti.stableFrobeniusCharacteristic_trivial`, `TauCeti.stableFrobeniusCharacteristic_sign`:
   `ch_n(1) = h_n` and `ch_n(sgn) = e_n`, with inverse forms
   `TauCeti.stableFrobeniusCharacteristic_symm_stableHsymm` and
   `TauCeti.stableFrobeniusCharacteristic_symm_stableEsymm`.
 * `TauCeti.mem_virtualCharacters_iff_forall_exists_stableSchurBasis_repr_eq_intCast`: a class
-  function is a virtual character exactly when its characteristic has integral Schur coordinates.
+  function is a virtual character exactly when its characteristic has integral Schur coordinates;
+  equivalently (`TauCeti.mem_virtualCharacters_iff_stableFrobeniusCharacteristic_mem_range`), when
+  its characteristic is the image of a symmetric function with integer coefficients.
 * `TauCeti.stableFrobeniusCharacteristic_eq_sum_stableMsymm`: the monomial expansion
   `ch_n(f) = ∑_ν ⟨ψ^ν, f⟩ m_ν`, with the coordinate form
   `TauCeti.stableMsymmBasis_repr_stableFrobeniusCharacteristic`.
@@ -172,6 +175,19 @@ theorem coe_stableSymmetricProj_stableFrobeniusCharacteristic_eq_sum_psumPart (d
   simp only [stableFrobeniusCharacteristic_apply, map_sum, map_smul, Submodule.coe_sum,
     Submodule.coe_smul, coe_stableSymmetricProj_stableSchur, sum_characterPairing_smul_schurPoly]
 
+/-- **The ungrouped cycle-type formula for the Frobenius characteristic**, without an alphabet:
+`ch_n(f) = (1 / n!) ∑_{π ∈ Sₙ} f(π) p_{ρ(π)}`, where the partition `ρ(π)` of `n` is the cycle
+type of `π`, fixed points included. -/
+theorem stableFrobeniusCharacteristic_eq_inv_factorial_smul_sum
+    (f : ClassFunction ℂ (Perm (Fin n))) :
+    stableFrobeniusCharacteristic n f =
+      (n.factorial : ℂ)⁻¹ • ∑ π : Perm (Fin n), f.val π •
+        stablePsumPart ℂ ((partitionEquivConjClasses n).symm (ConjClasses.mk π)) := by
+  refine stableSymmetricSubmodule_ext fun d => Subtype.ext ?_
+  simp only [coe_stableSymmetricProj_stableFrobeniusCharacteristic_eq_sum_psumPart, map_smul,
+    map_sum, Submodule.coe_smul, Submodule.coe_sum, coe_stableSymmetricProj_stablePsumPart,
+    psumPart_partitionEquivConjClasses_symm_mk]
+
 /-- **The cycle-type formula for the Frobenius characteristic**, `ch_n(f) = ∑_ρ (f(ρ) / z_ρ) p_ρ`:
 the coefficient of the power-sum product `p_ρ` is the value of `f` on the permutations of cycle
 type `ρ` divided by the order `z_ρ` of their centralizer. -/
@@ -189,7 +205,7 @@ theorem stableFrobeniusCharacteristic_eq_sum_stablePsumPart (f : ClassFunction �
   have hg (π : Perm (Fin n)) :
       g.val π = (f : Perm (Fin n) → ℂ) π • psumPart (Fin d) ℂ π.partition := by
     simp only [g, ClassFunction.ofConjClasses_apply, ClassFunction.toConjClasses_mk,
-      psumPart_eq_psumPart_partition ℂ ((partitionEquivConjClasses n).apply_symm_apply _).symm]
+      psumPart_partitionEquivConjClasses_symm_mk]
   rw [coe_stableSymmetricProj_stableFrobeniusCharacteristic_eq_sum_psumPart,
     ← Finset.sum_congr rfl fun π _ => hg π, ClassFunction.sum_eq_sum_conjClasses,
     ← (partitionEquivConjClasses n).sum_comp, Finset.smul_sum]
@@ -292,6 +308,17 @@ theorem mem_virtualCharacters_iff_forall_exists_stableSchurBasis_repr_eq_intCast
   rw [hf]
   exact AddSubgroup.sum_mem _ fun μ _ =>
     AddSubgroup.zsmul_mem _ (character_mem_virtualCharacters (spechtModuleℂ μ)) _
+
+/-- **The virtual characters are the class functions with integral characteristic**: a class
+function `f` of `Sₙ` is an integer combination of characters exactly when `ch_n(f)` is the image of
+a symmetric function of degree `n` with integer coefficients. That symmetric function is unique, by
+`TauCeti.stableSymmetricMap_injective`. -/
+theorem mem_virtualCharacters_iff_stableFrobeniusCharacteristic_mem_range
+    (f : ClassFunction ℂ (Perm (Fin n))) :
+    (f : Perm (Fin n) → ℂ) ∈ virtualCharacters ℂ (Perm (Fin n)) ↔
+      stableFrobeniusCharacteristic n f ∈ Set.range (stableSymmetricMap (Int.castRingHom ℂ) n) := by
+  simp only [mem_virtualCharacters_iff_forall_exists_stableSchurBasis_repr_eq_intCast,
+    mem_range_stableSymmetricMap_iff, RingHom.mem_range, eq_intCast, eq_comm]
 
 /-! ### The monomial expansion and permutation characters -/
 
