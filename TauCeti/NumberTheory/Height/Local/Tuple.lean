@@ -145,12 +145,7 @@ theorem euclideanLocalHeight_zero : euclideanLocalHeight (0 : ι → F) = 1 := b
 @[simp]
 theorem supLocalHeight_comp_equiv (x : ι → F) (e : κ ≃ ι) :
     supLocalHeight (x ∘ e) = supLocalHeight x :=
-  eq_of_forall_ge_iff fun c ↦ by
-    by_cases hc : 1 ≤ c
-    · rw [supLocalHeight_le_iff hc, supLocalHeight_le_iff hc]
-      exact e.forall_congr_left.trans (by simp)
-    · exact iff_of_false (fun h ↦ hc ((one_le_supLocalHeight _).trans h))
-        fun h ↦ hc ((one_le_supLocalHeight _).trans h)
+  congrArg (max 1) (e.surjective.pi_norm_comp x)
 
 /-- The Euclidean local height does not depend on the order of the coordinates. -/
 @[simp]

@@ -30,7 +30,7 @@ at least `2 * card ι` over every seminormed ring, since `g * g⁻¹ = 1`.
   heights are the largest absolute value of an entry of `g` or `g⁻¹`, and the square root of the sum
   of the squares of these absolute values.
 * `Matrix.GeneralLinearGroup.sqrt_two_mul_card_le_euclideanLocalHeight`: the Euclidean local height
-  is at least `√(2 * card ι)`, its value at the identity.
+  is at least `√(2 * card ι)`, which is its value at the identity when `ι` is nonempty.
 
 ## References
 
@@ -165,7 +165,7 @@ theorem euclideanLocalHeight_entriesAndInv (g : GL ι F) :
   have : (1 : ℝ) ≤ Fintype.card ι := mod_cast Fintype.card_pos
   linarith
 
-/-- The Euclidean local height of the identity matrix is `√(2 * card ι)`. -/
+/-- In positive rank, the Euclidean local height of the identity matrix is `√(2 * card ι)`. -/
 @[simp]
 theorem euclideanLocalHeight_entriesAndInv_one :
     euclideanLocalHeight (1 : GL ι F).entriesAndInv = √(2 * Fintype.card ι) := by
