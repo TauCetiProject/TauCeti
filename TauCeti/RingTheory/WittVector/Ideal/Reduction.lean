@@ -8,6 +8,7 @@ module
 public import Mathlib.FieldTheory.Perfect
 public import Mathlib.RingTheory.QuotSMulTop
 public import TauCeti.RingTheory.WittVector.Ideal.Basic
+public import TauCeti.Algebra.Regular.SMul
 
 /-!
 # Reduction modulo `p` of Witt ideals
@@ -16,7 +17,10 @@ For a perfect ring `A` of characteristic `p` and a radical ideal `I` of `A`, res
 Witt coordinate `constantCoeff : W(A) →+* A` to the Witt ideal `W(I) = WittVector.ideal p I` yields
 a surjective additive homomorphism `WittVector.idealConstantCoeff p I : W(I) →+ I` (defined in
 `TauCeti.RingTheory.WittVector.Ideal.Basic`) whose kernel is `p • W(I)`, inducing an additive
-equivalence `W(I) / p W(I) ≃+ I` (`WittVector.idealQuotSMulTopPEquiv`).
+equivalence `W(I) / p W(I) ≃+ I` (`WittVector.idealQuotSMulTopPEquiv`). When `W(A)` acts on `A`
+through the zeroth coordinate, `idealConstantCoeff p I` is `W(A)`-linear
+(`WittVector.idealConstantCoeffLinearMap`) and a reduction modulo `p`
+(`WittVector.isSMulReductionMod_idealConstantCoeffLinearMap`).
 
 ## Main definitions
 
@@ -26,10 +30,15 @@ equivalence `W(I) / p W(I) ≃+ I` (`WittVector.idealQuotSMulTopPEquiv`).
   (`WittVector.idealQuotSMulTopPEquiv_mk`) and `a ∈ I` to the class of its Teichmüller lift
   (`WittVector.idealQuotSMulTopPEquiv_symm_apply`).
 
+* `WittVector.idealConstantCoeffLinearMap`: the zeroth coordinate `W(I) → I` as a `W(A)`-linear
+  map, when `W(A)` acts on `A` through the zeroth coordinate.
+
 ## Main results
 
 * `WittVector.idealConstantCoeff_eq_zero_iff`, `WittVector.ker_idealConstantCoeff`: for perfect
   `A` of characteristic `p` and radical `I`, the kernel of `idealConstantCoeff p I` is `p • W(I)`.
+* `WittVector.isSMulReductionMod_idealConstantCoeffLinearMap`: in that case the zeroth coordinate
+  is a reduction modulo `p` from `W(I)` onto `I`.
 
 ## Provenance
 
@@ -38,6 +47,10 @@ Adapted and generalized from `grh-lean`
 Apache 2.0, Copyright 2026 Anthropic, PBC), file
 `src/Lib/PadicComparison/Primitive/PeriodCoefficients.lean`
 (`New.Variety.exists_isReductionMod_wittOfMaxIdeal`).
+The linear form of the zeroth coordinate and its reduction statement follow the same declaration
+in `src/Lib/PadicComparison/Primitive/PeriodCoefficients.lean` of
+`leanprover-community/riemann-hypothesis` at `bc0e48a9c6` (Apache 2.0, descended from
+`lsernau/grh-lean`).
 -/
 
 public section
@@ -108,5 +121,42 @@ theorem idealQuotSMulTopPEquiv_symm_apply (I : Ideal A) (hI : I.IsRadical) (a : 
   apply (idealQuotSMulTopPEquiv p I hI).injective
   rw [AddEquiv.apply_symm_apply, idealQuotSMulTopPEquiv_mk]
   exact Subtype.ext (by rw [idealConstantCoeff_apply, teichmuller_coeff_zero])
+
+section LinearMap
+
+variable [Algebra (WittVector p A) A]
+
+omit [CharP A p] [PerfectRing A p] in
+/-- The zeroth Witt coordinate on the Witt ideal `W(I)`, as a `W(A)`-linear map onto `I` when
+`W(A)` acts on `A` through the zeroth coordinate. -/
+def idealConstantCoeffLinearMap (I : Ideal A) (hA : algebraMap (𝕎 A) A = constantCoeff) :
+    ideal p I →ₗ[𝕎 A] I where
+  toFun := idealConstantCoeff p I
+  map_add' := map_add (idealConstantCoeff p I)
+  map_smul' a x := Subtype.ext <| by
+    -- `a` acts on `I` through `algebraMap`, which is the zeroth coordinate by `hA`
+    rw [RingHom.id_apply, ← algebraMap_smul A a (idealConstantCoeff p I x),
+      idealConstantCoeff_apply, SetLike.val_smul, SetLike.val_smul, idealConstantCoeff_apply,
+      smul_eq_mul, smul_eq_mul, hA, constantCoeff_apply, mul_coeff_zero]
+
+omit [CharP A p] [PerfectRing A p] in
+@[simp]
+theorem idealConstantCoeffLinearMap_apply (I : Ideal A)
+    (hA : algebraMap (𝕎 A) A = constantCoeff) (x : ideal p I) :
+    idealConstantCoeffLinearMap p I hA x = idealConstantCoeff p I x :=
+  (rfl)
+
+/-- On the Witt ideal of a radical ideal, the zeroth coordinate is a reduction modulo `p`: it is
+onto `I`, and its kernel is `p` times the Witt ideal. -/
+theorem isSMulReductionMod_idealConstantCoeffLinearMap {I : Ideal A} (hI : I.IsRadical)
+    (hA : algebraMap (𝕎 A) A = constantCoeff) :
+    TauCeti.IsSMulReductionMod (p : 𝕎 A) (idealConstantCoeffLinearMap p I hA) := by
+  refine (TauCeti.isSMulReductionMod_iff _ _).2 ⟨idealConstantCoeff_surjective p I, fun x ↦ ?_⟩
+  have hpI : (fun y : ideal p I ↦ (p : 𝕎 A) • y) = (p • ·) :=
+    funext fun y ↦ Nat.cast_smul_eq_nsmul _ p y
+  rw [hpI, idealConstantCoeffLinearMap_apply]
+  exact (idealConstantCoeff_eq_zero_iff p hI x).trans Set.mem_range.symm
+
+end LinearMap
 
 end WittVector
