@@ -18,9 +18,7 @@ A word `r : Fin k → Fin n` of indices is a permutation of the ordered word
 `TauCeti.multiIndexWord (TauCeti.wordMultiIndex r)` of its multi-index
 (`TauCeti.ofFn_perm_ofFn_multiIndexWord`), so at a point where a function is `C^k`, its coordinate
 derivative along `r` is the partial derivative `∂^γ` for the multi-index `γ` of `r`
-(`TauCeti.coordinateDeriv_ofFn_eq_coordinateDeriv_multiIndexWord`). The latter is
-`TauCeti.ofFn_perm_ofFn_multiIndexWord` combined with the invariance of coordinate derivatives of a
-`C^k` function under reordering a word of length `k` (`List.Perm.coordinateDeriv_eq_of_contDiffAt`).
+(`TauCeti.coordinateDeriv_ofFn_eq_coordinateDeriv_multiIndexWord`).
 -/
 
 public section

@@ -61,8 +61,6 @@ symbol calculus. Its first-order case for a pointwise composition of continuous 
 * `TauCeti.CoordinateSpace n`: the Euclidean space `ℝⁿ = EuclideanSpace ℝ (Fin n)`.
 * `TauCeti.coordinateDeriv`: the iterated coordinate derivative along a word of indices.
 * `TauCeti.coordinateDeriv_eq_iteratedFDeriv`: its comparison with `iteratedFDeriv`.
-* `List.Perm.coordinateDeriv_eq_of_contDiffAt`: at a point where the function is `C^k`, a
-  coordinate derivative along a word of length `k` does not depend on the order of the word.
 * `ContDiff.continuous_coordinateDeriv_of_le`,
   `ContDiff.hasDerivAt_coordinateDeriv_add_smul_single`: continuity of the coordinate derivatives
   of a `C^N` function, and their derivatives along the coordinate lines.
@@ -202,14 +200,6 @@ theorem coordinateDeriv_eq_iteratedFDerivAlong (α : List (Fin n)) (f : Coordina
   | cons j α ih =>
     funext x
     rw [coordinateDeriv_cons, ih, List.map_cons, iteratedFDerivAlong_cons_apply]
-
-/-- At a point where `f` is `C^k`, the coordinate derivatives of `f` along two words of length `k`
-that are permutations of each other agree. -/
-theorem _root_.List.Perm.coordinateDeriv_eq_of_contDiffAt {α β : List (Fin n)} (h : α.Perm β)
-    {f : CoordinateSpace n → A} {x : CoordinateSpace n} (hf : ContDiffAt ℝ α.length f x) :
-    coordinateDeriv α f x = coordinateDeriv β f x := by
-  rw [coordinateDeriv_eq_iteratedFDerivAlong, coordinateDeriv_eq_iteratedFDerivAlong]
-  exact (h.map _).iteratedFDerivAlong_eq_of_contDiffAt hf (by simp)
 
 /-- A coordinate derivative along a word of length `k`, at a point where the function is `C^k`, is
 its `k`-th Fréchet derivative, evaluated on the standard basis vectors named by the word, in the

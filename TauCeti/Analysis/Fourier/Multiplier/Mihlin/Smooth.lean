@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Calculus.BumpFunction.LittlewoodPaley.Partition
-public import TauCeti.Analysis.Calculus.CoordinateDeriv
+public import TauCeti.Analysis.Calculus.CoordinateDeriv.MultiIndex
 public import TauCeti.Analysis.Fourier.Multiplier.Mihlin
 import TauCeti.Analysis.Fourier.Multiplier.Mihlin.Glue
 
