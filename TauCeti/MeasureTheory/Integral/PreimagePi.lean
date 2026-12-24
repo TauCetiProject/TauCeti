@@ -60,8 +60,9 @@ theorem measure_preimage_pi_eq {e : G → ∀ i, H i} (he : MeasurableEmbedding 
 
 /-- **Integral of a product.** For a measurable embedding `e : G → ∏ᵢ Hᵢ` with
 `μ.map e = t • Measure.pi ν`, `∫_{e⁻¹(∏ Yᵢ)} ∏ᵢ gᵢ(e(x)ᵢ) dμ(x) = t ∏ᵢ ∫_{Yᵢ} gᵢ dνᵢ`. -/
-theorem setIntegral_preimage_pi_eq {e : G → ∀ i, H i} (he : MeasurableEmbedding e)
-    (ht : μ.map e = t • Measure.pi ν) (g : ∀ i, H i → ℂ) (Y : ∀ i, Set (H i)) :
+theorem setIntegral_preimage_pi_eq {𝕜 : Type*} [RCLike 𝕜] {e : G → ∀ i, H i}
+    (he : MeasurableEmbedding e) (ht : μ.map e = t • Measure.pi ν) (g : ∀ i, H i → 𝕜)
+    (Y : ∀ i, Set (H i)) :
     ∫ x in e ⁻¹' Set.univ.pi Y, ∏ i, g i (e x i) ∂μ = t.toReal • ∏ i, ∫ y in Y i, g i y ∂ν i := by
   rw [← he.setIntegral_map (fun z : ∀ i, H i ↦ ∏ i, g i (z i)), ht, Measure.restrict_smul,
     integral_smul_measure, Measure.restrict_pi_pi, integral_fintype_prod_eq_prod]
@@ -80,7 +81,7 @@ end Measure
 variable {G : Type*} [Group G] [MeasurableSpace G] {ι : Type*} [Fintype ι]
   {H : ι → Type*} [∀ i, Group (H i)] [∀ i, MeasurableSpace (H i)]
   {e : G ≃* ∀ i, H i} {μ : Measure G} {ν : ∀ i, Measure (H i)} [∀ i, SigmaFinite (ν i)]
-  {t : ℝ≥0∞} {f : G → ℂ} {g : ∀ i, H i → ℂ}
+  {t : ℝ≥0∞} {𝕜 : Type*} [RCLike 𝕜] {f : G → 𝕜} {g : ∀ i, H i → 𝕜}
 
 /-- The inner integral of a product:
 `∫_{e⁻¹(∏ Yᵢ)} f(y x y⁻¹) dμ(y) = t ∏ᵢ ∫_{Yᵢ} gᵢ(y xᵢ y⁻¹) dνᵢ(y)`,

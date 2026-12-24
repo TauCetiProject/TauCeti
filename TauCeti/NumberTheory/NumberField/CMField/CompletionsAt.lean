@@ -136,10 +136,8 @@ theorem conjPlace_mem_conjClosure {S : Finset (HeightOneSpectrum (𝓞 E))}
 
 /-- `conjClosure` is monotone. -/
 theorem conjClosure_mono {W S : Finset (HeightOneSpectrum (𝓞 E))} (h : W ⊆ S) :
-    conjClosure W ⊆ conjClosure S := by
-  rintro w (hw | hw)
-  · exact Or.inl (h hw)
-  · exact Or.inr (h hw)
+    conjClosure W ⊆ conjClosure S :=
+  Set.union_subset_union (Finset.coe_subset.2 h) (Set.preimage_mono (Finset.coe_subset.2 h))
 
 variable (E) in
 /-- **The completions of `E` at `S ∪ conj S`**: for a finite set `S` of finite places of a CM
