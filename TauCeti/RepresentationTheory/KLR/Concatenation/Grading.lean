@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.KLR.Concatenation.Basic
 public import TauCeti.RepresentationTheory.KLR.Grading
+public import TauCeti.RingTheory.GradedAlgebra.TensorProduct
 
 /-!
 # Degrees under strand-block placement
@@ -17,7 +18,12 @@ summand has the original degree. Thus block placement is a graded algebra map fo
 parameters. In particular, multiplying the images of two homogeneous elements on disjoint
 blocks adds their degrees, as required by graded induction. The shuffle generators
 `ψ_ω e(i)` have the degree given by the pairs of strands from different source blocks
-that the shuffle reverses.
+that the shuffle reverses. For homogeneous parameters, concatenation `Rₙ ⊗ Rₘ → Rₙ₊ₘ` is
+graded for the unsigned total-degree grading of the tensor product
+(`TauCeti.KLR.QuiverHeckeAlgebra.tensorProductGrading`), never the Koszul-signed one.
+This tensor-product grading, its graded-algebra instance and the proof that concatenation is
+graded follow the nilHecke versions `TauCeti.NilHeckeAlgebra.tensorProductGrading` and
+`TauCeti.NilHeckeAlgebra.concat_mem_gradedPiece`.
 
 ## References
 
@@ -121,5 +127,36 @@ theorem psi_prod_mul_e_mem_gradedPiece_of_isMinimalCosetRep_blockParabolicSet
   rw [← A.permutationDegree_of_isMinimalCosetRep_blockParabolicSet hw i, ← hprod,
     ← A.wordDegree_eq_permutationDegree ω hω]
   exact psi_prod_mul_e_mem_gradedPiece P ω i
+
+section TensorProduct
+
+open scoped TensorProduct
+
+variable [Fact P.IsHomogeneous]
+
+variable (P n m) in
+/-- The unsigned total-degree grading of the parabolic quiver Hecke algebra `Rₙ ⊗ Rₘ`, for
+homogeneous parameters. -/
+abbrev tensorProductGrading :
+    InternalGrading k (QuiverHeckeAlgebra P n ⊗[k] QuiverHeckeAlgebra P m) ℤ :=
+  (InternalGrading.ofDecomposition (gradedPiece P n)).tensorProduct
+    (InternalGrading.ofDecomposition (gradedPiece P m))
+
+/-- The total-degree grading of `Rₙ ⊗ Rₘ` is compatible with its ordinary multiplication. -/
+instance : GradedAlgebra (tensorProductGrading P n m).piece :=
+  tensorProductGradedAlgebra (gradedPiece P n) (gradedPiece P m)
+
+/-- **Concatenation is graded** for the unsigned total-degree grading of `Rₙ ⊗ Rₘ`. -/
+theorem concat_mem_gradedPiece {d : ℤ}
+    {z : QuiverHeckeAlgebra P n ⊗[k] QuiverHeckeAlgebra P m}
+    (hz : z ∈ (tensorProductGrading P n m).piece d) :
+    concat P n m z ∈ gradedPiece P (n + m) d := by
+  refine InternalGrading.tensorProduct_piece_le
+    (C := (gradedPiece P (n + m) d).comap (concat P n m).toLinearMap) _ _
+    (fun p x hx y hy ↦ ?_) hz
+  rw [InternalGrading.ofDecomposition_piece] at hx hy
+  simpa [Submodule.mem_comap] using concat_tmul_mem_gradedPiece hx hy
+
+end TensorProduct
 
 end TauCeti.KLR.QuiverHeckeAlgebra
