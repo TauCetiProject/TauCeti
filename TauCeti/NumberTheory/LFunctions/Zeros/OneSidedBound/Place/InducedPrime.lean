@@ -23,10 +23,19 @@ A `p`-adic embedding of `ℂ` gives a prime of the host at each cyclotomic place
 At an inert prime, multiplication of a label by the class of `−p^j`, for odd `j`,
 gives the complex conjugate of its induced prime (which may coincide with the original).
 This relation is an input to the full-mark argument for separating collisions.
+Conversely, two labels induce the same or conjugate primes only if they differ by a power of the
+class of `−p` (`TauCeti.OneSidedBound.Parameters.hostPadicPrime_eq_or_conjPlace_iff`). So the labels
+inducing a marked prime or its conjugate form one orbit under multiplication by that class, which is
+how `TauCeti.OneSidedBound.AdmissibleData.IsMarked.notMem_bPlaces` shows that they avoid the
+`b`-places.
 
 The induced prime and the signed partner relation are those of `New.Data.inducedPlace`,
 `New.Data.inducedPlace_neg_pow_mul_of_odd` and `New.Data.IsExceptional.hasExceptionalOrbits` in
 `New/UpperBound/Divisibility/MarkedPrimes.lean` of lsernau/grh-lean at `72fead1`.
+The characterization of labels inducing the same or conjugate primes is adapted from
+`New.Data.inducedPlace_eq_or_star_iff` in the same file (`grh/src/` of
+[lsernau/grh-lean](https://github.com/lsernau/grh-lean) at commit
+`72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 public noncomputable section
@@ -120,12 +129,7 @@ theorem hostPadicPrime_mul_placeOfInt_neg_pow_of_odd (P : Parameters) (s : ℕ) 
     AlgEquiv.restrictScalars_apply, σ, E]
 
 /-- At a prime inert in the quadratic base, two cyclotomic labels induce the same prime or
-conjugate primes if and only if they differ by a power of the signed label `u(-p)`.
-
-Provenance: adapted from `New.Data.inducedPlace_eq_or_star_iff` in
-`grh/src/New/UpperBound/Divisibility/MarkedPrimes.lean` of
-[lsernau/grh-lean](https://github.com/lsernau/grh-lean) at commit
-`72fead102f663d5c7a407964a13dc0cf9d977207` (Apache 2.0, Copyright 2026 Anthropic, PBC). -/
+conjugate primes if and only if they differ by a power of the signed label `u(-p)`. -/
 theorem hostPadicPrime_eq_or_conjPlace_iff (P : Parameters) (s : ℕ) (ι : ℂ →+* F)
     (hp : legendreSym P.d p = -1) (σ τ : (ZMod (P.q₁ s))ˣ) :
     P.hostPadicPrime s p ι σ = P.hostPadicPrime s p ι τ ∨
@@ -134,7 +138,11 @@ theorem hostPadicPrime_eq_or_conjPlace_iff (P : Parameters) (s : ℕ) (ι : ℂ 
   let E := P.hostField s
   let e := autEquivPow E (P.irreducible_cyclotomic_baseField s)
   let Q := (P.hostPadicPrime s p ι τ).asIdeal
-  have hconj := P.asIdeal_conjPlace_eq_complexConjugationAt_smul (P.hostPadicPrime s p ι τ)
+  let v := InfinitePlace.mk (P.hostField s).val.toRingHom
+  have hv : v.IsRamified ℚ := InfinitePlace.isRamified_of_isTotallyComplex ℚ v
+  have hconj := congrArg asIdeal
+    ((P.hostPadicPrime s p ι τ).conjPlace_eq_complexConjugationAt_smul v hv)
+  rw [asIdeal_smul] at hconj
   have hshift : (P.hostPadicPrime s p ι σ).asIdeal = e.symm (τ / σ) • Q := by
     have hinv : e.symm (τ / σ) = (e.symm (σ / τ))⁻¹ := by rw [← map_inv, inv_div]
     rw [hinv]
@@ -142,9 +150,7 @@ theorem hostPadicPrime_eq_or_conjPlace_iff (P : Parameters) (s : ℕ) (ι : ℂ 
     rw [Ideal.mem_inv_pointwise_smul_iff, mem_hostPadicPrime_iff]
     simp only [Q, mem_hostPadicPrime_iff, P.hostEmbedding_apply, RingOfIntegers.coe_eq_algebraMap,
       NumberField.algebraMap_smul_eq_apply, ← AlgEquiv.mul_apply, ← map_mul, mul_div_cancel, e, E]
-  have hiff := P.mem_zpowers_placeOfInt_neg_iff Q hp
-    (InfinitePlace.mk (P.hostField s).val.toRingHom)
-    (InfinitePlace.isRamified_of_isTotallyComplex ℚ _) (τ / σ)
+  have hiff := P.mem_zpowers_placeOfInt_neg_iff Q hp v hv (τ / σ)
   constructor
   · intro h
     have hmem : σ / τ ∈ Subgroup.zpowers (P.placeOfInt s (-(p : ℤ))) := by

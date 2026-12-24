@@ -7,9 +7,7 @@ module
 
 public import Mathlib.NumberTheory.Cyclotomic.Gal
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.MarkedPrimeOrder
-public import TauCeti.NumberTheory.NumberField.CMField.FinitePlace
 public import TauCeti.NumberTheory.NumberField.ComplexConjugation.Basic
-import TauCeti.NumberTheory.NumberField.ComplexConjugation.CMField
 import TauCeti.NumberTheory.NumberField.Cyclotomic.PrimeDecomposition
 import TauCeti.GroupTheory.SpecificGroups.Cyclic.Kernel
 import TauCeti.Data.ZMod.Pow
@@ -141,16 +139,5 @@ theorem exists_signedFrobenius_fiber_cycle (P : Parameters) {s p : ℕ}
     · rintro ⟨j, hj⟩
       exact ⟨(j : ZMod (orderOf a)), by
         simpa only [pow_val_natCast ha, div_mul_cancel] using congrArg (· * τ) hj⟩
-
-/-- The conjugate `w.conjPlace` of a finite place of the host is its image under the complex
-conjugation at the inclusion of the host in `ℂ`. -/
-theorem asIdeal_conjPlace_eq_complexConjugationAt_smul (P : Parameters) {s : ℕ}
-    (w : IsDedekindDomain.HeightOneSpectrum (𝓞 (P.hostField s))) :
-    w.conjPlace.asIdeal =
-      complexConjugationAt ℚ (InfinitePlace.mk (P.hostField s).val.toRingHom)
-        (InfinitePlace.isRamified_of_isTotallyComplex ℚ _) • w.asIdeal := by
-  rw [TauCeti.NumberField.complexConjugationAt_eq_restrictScalars_complexConj,
-    IsDedekindDomain.HeightOneSpectrum.conjPlace_eq_restrictScalars_smul,
-    IsDedekindDomain.HeightOneSpectrum.asIdeal_smul]
 
 end TauCeti.OneSidedBound.Parameters

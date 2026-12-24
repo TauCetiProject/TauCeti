@@ -8,12 +8,14 @@ module
 public import Mathlib.NumberTheory.NumberField.CMField
 public import Mathlib.RingTheory.Ideal.Norm.AbsNorm
 public import Mathlib.RingTheory.Ideal.Over
+public import TauCeti.NumberTheory.NumberField.ComplexConjugation.Basic
 public import TauCeti.NumberTheory.NumberField.FinitePlace.Transport
 public import TauCeti.RingTheory.DedekindDomain.HeightOneSpectrumAction
 public import TauCeti.RingTheory.DedekindDomain.PrimesAbove
 import Mathlib.RingTheory.DedekindDomain.Factorization
 import TauCeti.NumberTheory.NumberField.AutomorphismAction
 import TauCeti.NumberTheory.NumberField.CMField.Inertia
+import TauCeti.NumberTheory.NumberField.ComplexConjugation.CMField
 import TauCeti.NumberTheory.NumberField.Ideal.DegreeOne
 import TauCeti.RingTheory.DedekindDomain.Ideal.Basic
 import TauCeti.RingTheory.Ideal.Norm.AbsNorm
@@ -36,7 +38,9 @@ places `w` with `conj w ≠ w` lie above the places of the maximal real subfield
   set of places disjoint from its conjugate set contains no conjugate of its places
   (`IsDedekindDomain.HeightOneSpectrum.conjPlace_notMem_of_disjoint`);
   `IsDedekindDomain.HeightOneSpectrum.conjPlace_eq_restrictScalars_smul` is the same with the
-  scalars of `complexConj E` restricted to `ℚ`.
+  scalars of `complexConj E` restricted to `ℚ`, and
+  `IsDedekindDomain.HeightOneSpectrum.conjPlace_eq_complexConjugationAt_smul` is the same, for `E`
+  Galois over `ℚ`, with the conjugation `complexConjugationAt ℚ v hv` at any infinite place `v`.
 * `IsDedekindDomain.HeightOneSpectrum.valuation_complexConj`: `|conj x|_w = |x|_{conj w}`, and
   `IsDedekindDomain.HeightOneSpectrum.valuation_complexConj_of_conjPlace_eq`: conjugation preserves
   the valuation of a place fixed by conjugation.
@@ -232,6 +236,14 @@ theorem conjPlace_eq_restrictScalars_smul (w : HeightOneSpectrum (𝓞 E)) :
     w.conjPlace = (complexConj E).restrictScalars ℚ • w :=
   HeightOneSpectrum.ext (by
     rw [asIdeal_conjPlace, asIdeal_smul, AlgEquiv.restrictScalars_smul_ideal])
+
+/-- If `E` is Galois over `ℚ`, then `conj w` is the image of `w` under the complex conjugation
+attached to any infinite place `v` of `E`. -/
+theorem conjPlace_eq_complexConjugationAt_smul [IsGalois ℚ E] (w : HeightOneSpectrum (𝓞 E))
+    (v : InfinitePlace E) (hv : v.IsRamified ℚ) :
+    w.conjPlace = TauCeti.NumberField.complexConjugationAt ℚ v hv • w := by
+  rw [TauCeti.NumberField.complexConjugationAt_eq_restrictScalars_complexConj,
+    conjPlace_eq_restrictScalars_smul]
 
 /-- If a set `Q` of finite places is disjoint from its image under `complexConj E`, the conjugate
 of a place of `Q` is not in `Q`. -/
