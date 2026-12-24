@@ -45,9 +45,9 @@ of the strip `ℝ × Y` commuting with the translation by a period `ℓ`, it giv
 period exceeding any prescribed distance. This shows that such maps are onto along horizontal
 lines, and that the inverse of a positive twist lift twists negatively.
 
-In such a group, a function bounded below cannot decrease infinitely often by a fixed positive
-amount. So a nonempty set along which it increases by at least that amount between any two points
-has a least element.
+In such a group, a function bounded below cannot decrease by at least a fixed positive amount at
+every step of an infinite descending chain. So a nonempty set along which it increases by at least
+that amount between any two points has a least element.
 
 ## Main results
 

@@ -126,7 +126,7 @@ variable {ι κ α : Type*} [LinearOrder ι] [TopologicalSpace ι] {l : Filter �
 the right. If `f` is right-continuous at `t`, then the functions are at `t` eventually below every
 value above `f t`. -/
 theorem eventually_lt_of_tendsto_of_monotone [ClosedIicTopology ι] [LinearOrder α]
-    [TopologicalSpace α] [OrderTopology α] (hD : Dense D) (ht : 𝓝[>] t = ⊥ → t ∈ D)
+    [TopologicalSpace α] [ClosedIciTopology α] (hD : Dense D) (ht : 𝓝[>] t = ⊥ → t ∈ D)
     (hb : ∀ᶠ n in l, Monotone (b n)) (hf : ContinuousWithinAt f (Ioi t) t)
     (hbf : ∀ d ∈ D, Tendsto (b · d) l (𝓝 (f d))) {c : α} (hc : f t < c) :
     ∀ᶠ n in l, b n t < c := by
@@ -139,8 +139,9 @@ theorem eventually_lt_of_tendsto_of_monotone [ClosedIicTopology ι] [LinearOrder
 /-- Let monotone functions converge to `f` on a dense set, which contains `s` if `s` is isolated on
 the right. If `f` is right-continuous at `s`, then the functions are at every `t > s` eventually
 above every value below `f s`. -/
-theorem eventually_gt_of_tendsto_of_monotone [OrderTopology ι] [LinearOrder α]
-    [TopologicalSpace α] [OrderTopology α] (hD : Dense D) (hs : 𝓝[>] s = ⊥ → s ∈ D)
+theorem eventually_gt_of_tendsto_of_monotone [ClosedIicTopology ι] [ClosedIciTopology ι]
+    [LinearOrder α] [TopologicalSpace α] [ClosedIicTopology α] (hD : Dense D)
+    (hs : 𝓝[>] s = ⊥ → s ∈ D)
     (hb : ∀ᶠ n in l, Monotone (b n)) (hf : ContinuousWithinAt f (Ioi s) s)
     (hbf : ∀ d ∈ D, Tendsto (b · d) l (𝓝 (f d))) (hst : s < t) {c : α} (hc : c < f s) :
     ∀ᶠ n in l, c < b n t := by
@@ -153,8 +154,9 @@ theorem eventually_gt_of_tendsto_of_monotone [OrderTopology ι] [LinearOrder α]
 /-- Let monotone functions converge to `f` on a dense set, which contains those of the points
 `s < t` that are isolated on the right. If `f` is right-continuous at `s` and at `t`, then the upper
 limit of the functions at `t` lies between `f s` and `f t`. -/
-theorem limsup_mem_Icc_of_tendsto_of_monotone [OrderTopology ι]
-    [ConditionallyCompleteLinearOrder α] [TopologicalSpace α] [OrderTopology α] [l.NeBot]
+theorem limsup_mem_Icc_of_tendsto_of_monotone [ClosedIicTopology ι] [ClosedIciTopology ι]
+    [ConditionallyCompleteLinearOrder α] [TopologicalSpace α] [ClosedIicTopology α]
+    [ClosedIciTopology α] [l.NeBot]
     (hD : Dense D) (hs : 𝓝[>] s = ⊥ → s ∈ D) (ht : 𝓝[>] t = ⊥ → t ∈ D)
     (hb : ∀ᶠ n in l, Monotone (b n)) (hfs : ContinuousWithinAt f (Ioi s) s)
     (hft : ContinuousWithinAt f (Ioi t) t) (hbf : ∀ d ∈ D, Tendsto (b · d) l (𝓝 (f d)))
