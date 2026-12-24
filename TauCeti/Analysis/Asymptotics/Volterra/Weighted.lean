@@ -7,18 +7,20 @@ module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Calculus.Deriv.Basic
-public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
+public import TauCeti.Analysis.Asymptotics.Volterra
+import Mathlib.Analysis.Calculus.ContDiff.Deriv
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
-import Mathlib.Analysis.SpecialFunctions.ExpDeriv
-import Mathlib.Analysis.SpecialFunctions.Log.Deriv
+import Mathlib.Analysis.Calculus.Deriv.Slope
+import Mathlib.Geometry.Manifold.ContMDiff.NormedSpace
 import Mathlib.MeasureTheory.Function.JacobianOneDim
-import TauCeti.Analysis.Asymptotics.Volterra
-import TauCeti.Analysis.ODE.Gronwall.Tail
-import TauCeti.MeasureTheory.Integral.IntegralEqImproper
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Interval
+import TauCeti.Order.Monotone.Basic
+import TauCeti.Topology.Order.OpenInterval
 
 /-!
 # Weighted Volterra equations on an interval
@@ -47,13 +49,19 @@ approximating functions, and may be unbounded near the ends of `I`.
 ## Implementation notes
 
 Both theorems reduce to the half-line theory of `TauCeti.Analysis.Asymptotics.Volterra`, which
-integrates over rays `(s, ∞)`. A decreasing `C¹` bijection `τ` from `(0, ∞)` onto `I` (according
-as `I` is `(a, b)`, `(a, ∞)`, `(-∞, b)` or `ℝ`) carries the ray `(s, ∞)` onto `(a, τ s)`, and the
-change of variables `v = τ t` turns the equation on `I` into one on `(0, ∞)` with coefficients
+integrates over rays `(s, ∞)`. A decreasing `C¹` bijection `τ` from `(0, ∞)` onto `I` carries the
+ray `(s, ∞)` onto `(a, τ s)`; it is the increasing reparametrization of `I` by `(-1, 1)` from
+`TauCeti.OpenInterval.exists_partialDiffeomorph_Ioo`, composed with `s ↦ (1 - s) / (1 + s)`.
+The change of variables `v = τ t` turns the equation on `I` into one on `(0, ∞)` with coefficients
 `|τ'| • φ ∘ τ` and `|τ'| • ψ₀ ∘ τ`. The pulled-back solution `g` gives `h = g ∘ τ⁻¹`.
 The half-line bounds carry the factors `∫ Q * ‖φ • J‖` and `∫ P₀ * Q * ‖ψ₀‖`, which the
-hypotheses on `κ` and `κ₀` reduce to Olver's form. For the sharper bound, Grönwall's inequality
-for tails is applied to `‖g‖ / P₀ ∘ τ + κ / κ₀`.
+hypotheses on `κ` and `κ₀` reduce to Olver's form. The sharper bounds are the half-line theorems
+`TauCeti.norm_volterra_solution_le_mul_exp_sub_one_of_isBigO_ae` and
+`TauCeti.norm_deriv_volterra_solution_le_mul_exp_sub_one_of_isBigO_ae` with the variable weight
+`P₀ ∘ τ`, the dominating function `G = κ₀ * ‖|τ'| • ψ₀ ∘ τ‖` and `c = κ / κ₀`.
+
+The scalars `K`, `φ` and `ψ₀` lie in a normed real algebra `𝕜` acting on the real Banach space
+`E` of `J` and `h`, as in the half-line theory; Olver's setting is `𝕜 = E = ℂ`.
 
 Only the positive part of `Q` enters the half-line theory; where `P₀ ξ > 0` the kernel bound
 itself forces `Q ≥ 0` on `(a, ξ)`.
@@ -87,116 +95,82 @@ private structure VolterraReparam (I : Set ℝ) where
   deriv_neg : ∀ s ∈ Ioi (0 : ℝ), τ' s < 0
   contDiffOn_σ : ContDiffOn ℝ 1 σ I
 
-/-- The reparametrization `τ s = a + (b - a) / (1 + s)` of a bounded interval `(a, b)`. -/
-private theorem nonempty_volterraReparam_Ioo {a b : ℝ} (hab : a < b) :
-    Nonempty (VolterraReparam (Ioo a b)) := by
-  have hab : 0 < b - a := sub_pos.2 hab
-  refine ⟨⟨fun s ↦ a + (b - a) * (1 + s)⁻¹, fun x ↦ (b - a) / (x - a) - 1,
-    fun s ↦ -((b - a) * ((1 + s) ^ 2)⁻¹), fun s (hs : 0 < s) ↦ ⟨?_, ?_⟩,
-    fun x hx ↦ ?_, fun x hx ↦ ?_, fun s hs ↦ ?_, fun s (hs : 0 < s) ↦ ?_, ?_,
-    fun s (hs : 0 < s) ↦ ?_, ?_⟩⟩
-  · have : 0 < (b - a) * (1 + s)⁻¹ := by positivity
+/-- The decreasing involution `s ↦ (1 - s) / (1 + s)` maps `(0, ∞)` into `(-1, 1)`. -/
+private theorem one_sub_div_one_add_mem_Ioo (s : ℝ) (hs : 0 < s) :
+    (1 - s) / (1 + s) ∈ Ioo (-1 : ℝ) 1 := by
+  have : 0 < 1 + s := by linarith
+  constructor
+  · rw [lt_div_iff₀ this]
     linarith
-  · have : (b - a) * (1 + s)⁻¹ < b - a :=
-      mul_lt_of_lt_one_right hab (inv_lt_one_of_one_lt₀ (by linarith))
-    linarith
-  · obtain ⟨h1, h2⟩ := hx
-    simp only [mem_Ioi]
-    rw [sub_pos, one_lt_div (by linarith)]
-    linarith
-  · have : x - a ≠ 0 := by linarith [hx.1]
-    have : b - a ≠ 0 := hab.ne'
-    rw [add_sub_cancel]
-    field_simp
-    ring
-  · have : (1 + s) ≠ 0 := by have : (0 : ℝ) < s := hs; linarith
-    have : b - a ≠ 0 := hab.ne'
-    rw [add_sub_cancel_left]
-    field_simp
-    ring
-  · have hs' : (1 + s) ≠ 0 := by linarith
-    refine (((((hasDerivAt_id s).const_add 1).inv hs').const_mul (b - a)).const_add
-      a).congr_deriv ?_
-    simp only [id]
-    ring
-  · refine ContinuousOn.neg (continuousOn_const.mul ((continuousOn_const.add
-      continuousOn_id).pow 2 |>.inv₀ fun s (hs : 0 < s) ↦ pow_ne_zero 2 ?_))
-    exact (show (0 : ℝ) < 1 + s by linarith).ne'
-  · have : 0 < (b - a) * ((1 + s) ^ 2)⁻¹ := by positivity
-    linarith
-  · refine (contDiffOn_const.div (contDiffOn_id.sub contDiffOn_const) fun x hx ↦ ?_).sub
-      contDiffOn_const
-    have := hx.1
-    simp only [id]
+  · rw [div_lt_one this]
     linarith
 
-/-- The reparametrization `τ s = a + 1 / s` of a half-line `(a, ∞)`. -/
-private theorem nonempty_volterraReparam_Ioi (a : ℝ) : Nonempty (VolterraReparam (Ioi a)) := by
-  refine ⟨⟨fun s ↦ a + s⁻¹, fun x ↦ (x - a)⁻¹, fun s ↦ -(s ^ 2)⁻¹,
-    fun s (hs : 0 < s) ↦ ?_, fun x (hx : a < x) ↦ ?_, fun x _ ↦ ?_, fun s _ ↦ ?_,
-    fun s (hs : 0 < s) ↦ ?_, ?_, fun s (hs : 0 < s) ↦ ?_, ?_⟩⟩
-  · simp only [mem_Ioi]
-    have : 0 < s⁻¹ := by positivity
-    linarith
-  · simp only [mem_Ioi]
-    have : 0 < x - a := by linarith
-    positivity
-  · simp
-  · simp
-  · refine (((hasDerivAt_id s).inv hs.ne').const_add a).congr_deriv ?_
-    simp only [id]
-    ring
-  · exact ((continuousOn_id.pow 2).inv₀ fun s (hs : 0 < s) ↦ pow_ne_zero 2 hs.ne').neg
-  · have : 0 < (s ^ 2)⁻¹ := by positivity
-    linarith
-  · exact (contDiffOn_id.sub contDiffOn_const).inv fun x (hx : a < x) ↦ by
-      simp only [id]
-      linarith
+/-- The map `s ↦ (1 - s) / (1 + s)` is an involution of `(-1, ∞)`. -/
+private theorem one_sub_div_one_add_one_sub_div_one_add (s : ℝ) (hs : 0 < 1 + s) :
+    (1 - (1 - s) / (1 + s)) / (1 + (1 - s) / (1 + s)) = s := by
+  field_simp
+  ring
 
-/-- The reparametrization `τ s = b - s` of a half-line `(-∞, b)`. -/
-private theorem nonempty_volterraReparam_Iio (b : ℝ) : Nonempty (VolterraReparam (Iio b)) :=
-  ⟨⟨fun s ↦ b - s, fun x ↦ b - x, fun _ ↦ -1,
-    fun s (hs : 0 < s) ↦ show b - s < b by linarith,
-    fun x (hx : x < b) ↦ show 0 < b - x by linarith, fun x _ ↦ by simp, fun s _ ↦ by simp,
-    fun s _ ↦ by simpa using (hasDerivAt_id s).const_sub b, continuousOn_const,
-    fun s _ ↦ by norm_num, contDiffOn_const.sub contDiffOn_id⟩⟩
+private theorem hasDerivAt_one_sub_div_one_add (s : ℝ) (hs : 0 < 1 + s) :
+    HasDerivAt (fun s ↦ (1 - s) / (1 + s)) (-(2 / (1 + s) ^ 2)) s := by
+  convert ((hasDerivAt_id' s).const_sub 1).div ((hasDerivAt_id' s).const_add 1) hs.ne' using 1
+  field_simp
+  ring
 
-/-- The reparametrization `τ s = -log s` of the real line. -/
-private theorem nonempty_volterraReparam_univ : Nonempty (VolterraReparam (univ : Set ℝ)) :=
-  ⟨⟨fun s ↦ -Real.log s, fun x ↦ Real.exp (-x), fun s ↦ -s⁻¹, fun _ _ ↦ mem_univ _,
-    fun x _ ↦ Real.exp_pos _, fun x _ ↦ by simp,
-    fun s (hs : 0 < s) ↦ by simp [Real.exp_log hs], fun s (hs : 0 < s) ↦
-      (Real.hasDerivAt_log hs.ne').neg, (continuousOn_id.inv₀ fun s (hs : 0 < s) ↦ hs.ne').neg,
-    fun s (hs : 0 < s) ↦ by simpa using hs, (Real.contDiff_exp.comp contDiff_neg).contDiffOn⟩⟩
-
-/-- Every nonempty open order-connected subset of `ℝ` is `(a, b)`, `(a, ∞)`, `(-∞, b)` or `ℝ`,
-so it has a decreasing `C¹` reparametrization by `(0, ∞)`. -/
+/-- Every nonempty open order-connected `I ⊆ ℝ` has a decreasing `C¹` reparametrization by
+`(0, ∞)`. Compose the increasing reparametrization `Φ` of `I` by `(-1, 1)`
+(`TauCeti.OpenInterval.exists_partialDiffeomorph_Ioo`) with the decreasing involution
+`s ↦ (1 - s) / (1 + s)`, which maps `(0, ∞)` onto `(-1, 1)` and back. -/
 private theorem nonempty_volterraReparam {I : Set ℝ} (hI : IsOpen I) (hI' : I.OrdConnected)
     (hne : I.Nonempty) : Nonempty (VolterraReparam I) := by
-  -- a point lies in `I` exactly when it lies strictly between two points of `I`
-  have hmem : ∀ x, x ∈ I ↔ (∃ y ∈ I, y < x) ∧ ∃ z ∈ I, x < z := by
-    refine fun x ↦ ⟨fun hx ↦ ?_, fun ⟨⟨y, hy, hyx⟩, ⟨z, hz, hxz⟩⟩ ↦
-      hI'.out hy hz ⟨hyx.le, hxz.le⟩⟩
-    have hl : ∀ᶠ y in 𝓝[<] x, y ∈ I := nhdsWithin_le_nhds (hI.mem_nhds hx)
-    have hr : ∀ᶠ y in 𝓝[>] x, y ∈ I := nhdsWithin_le_nhds (hI.mem_nhds hx)
-    exact ⟨(hl.and self_mem_nhdsWithin).exists, (hr.and self_mem_nhdsWithin).exists⟩
-  by_cases hb : BddBelow I <;> by_cases ha : BddAbove I
-  · have hI : I = Ioo (sInf I) (sSup I) := ext fun x ↦ by
-      rw [hmem, mem_Ioo, csInf_lt_iff hb hne, lt_csSup_iff ha hne]
-    obtain ⟨x₀, hx₀⟩ := hne
-    have hx₀' := hI ▸ hx₀
-    exact hI ▸ nonempty_volterraReparam_Ioo (hx₀'.1.trans hx₀'.2)
-  · have hI : I = Ioi (sInf I) := ext fun x ↦ by
-      rw [hmem, mem_Ioi, csInf_lt_iff hb hne]
-      simp [not_bddAbove_iff.1 ha x]
-    exact hI ▸ nonempty_volterraReparam_Ioi _
-  · have hI : I = Iio (sSup I) := ext fun x ↦ by
-      rw [hmem, mem_Iio, lt_csSup_iff ha hne]
-      simp [not_bddBelow_iff.1 hb x]
-    exact hI ▸ nonempty_volterraReparam_Iio _
-  · have hI : I = univ := eq_univ_of_forall fun x ↦
-      (hmem x).2 ⟨not_bddBelow_iff.1 hb x, not_bddAbove_iff.1 ha x⟩
-    exact hI ▸ nonempty_volterraReparam_univ
+  obtain ⟨a, b, hab, hIab⟩ := hI'.exists_ereal_eq_of_isOpen hI hne
+  obtain ⟨Φ, hsrc, htgt, hmono⟩ := OpenInterval.exists_partialDiffeomorph_Ioo 1 hab
+  rw [← hIab] at htgt
+  have hΦ : ContDiffOn ℝ 1 Φ (Ioo (-1) 1) := by
+    rw [← hsrc]
+    exact contMDiffOn_iff_contDiffOn.1 Φ.contMDiffOn
+  have hΦs : ContDiffOn ℝ 1 Φ.symm I := by
+    rw [← htgt]
+    exact contMDiffOn_iff_contDiffOn.1 Φ.symm.contMDiffOn
+  have hΦI : MapsTo Φ (Ioo (-1) 1) I := fun y hy ↦ htgt ▸ Φ.map_source (hsrc ▸ hy)
+  have hΦd (y : ℝ) (hy : y ∈ Ioo (-1 : ℝ) 1) : HasDerivAt Φ (deriv Φ y) y :=
+    ((hΦ.differentiableOn one_ne_zero).differentiableAt (isOpen_Ioo.mem_nhds hy)).hasDerivAt
+  -- `Φ' > 0`: it is nonnegative as `Φ` increases, and nonzero as `Φ⁻¹ ∘ Φ = id` near `y`
+  have hΦpos (y : ℝ) (hy : y ∈ Ioo (-1 : ℝ) 1) : 0 < deriv Φ y := by
+    have hd := ((hΦs.differentiableOn one_ne_zero).differentiableAt
+      (hI.mem_nhds (hΦI hy))).hasDerivAt.comp y (hΦd y hy)
+    have hid : Φ.symm ∘ Φ =ᶠ[𝓝 y] id := by
+      filter_upwards [isOpen_Ioo.mem_nhds hy] with z hz using Φ.symm_apply_apply (hsrc ▸ hz)
+    have h1 := hd.unique ((hasDerivAt_id y).congr_of_eventuallyEq hid)
+    refine lt_of_le_of_ne ?_ fun h ↦ by simp [← h] at h1
+    rw [← derivWithin_of_isOpen isOpen_Ioo hy]
+    exact hmono.monotoneOn.derivWithin_nonneg
+  refine ⟨⟨fun s ↦ Φ ((1 - s) / (1 + s)), fun x ↦ (1 - Φ.symm x) / (1 + Φ.symm x),
+    fun s ↦ deriv Φ ((1 - s) / (1 + s)) * -(2 / (1 + s) ^ 2),
+    fun s hs ↦ hΦI (one_sub_div_one_add_mem_Ioo s hs), fun x hx ↦ ?_, fun x hx ↦ ?_,
+    fun s (hs : 0 < s) ↦ ?_, fun s (hs : 0 < s) ↦ ?_, ?_, fun s (hs : 0 < s) ↦ ?_, ?_⟩⟩
+  · have hy : Φ.symm x ∈ Ioo (-1 : ℝ) 1 := hsrc ▸ Φ.map_target (htgt ▸ hx)
+    exact div_pos (by linarith [hy.2]) (by linarith [hy.1])
+  · have hy : Φ.symm x ∈ Ioo (-1 : ℝ) 1 := hsrc ▸ Φ.map_target (htgt ▸ hx)
+    rw [one_sub_div_one_add_one_sub_div_one_add _ (by linarith [hy.1]),
+      Φ.apply_symm_apply (htgt ▸ hx)]
+  · rw [Φ.symm_apply_apply (hsrc ▸ one_sub_div_one_add_mem_Ioo s hs),
+      one_sub_div_one_add_one_sub_div_one_add s (by linarith)]
+  · exact (hΦd _ (one_sub_div_one_add_mem_Ioo s hs)).comp s
+      (hasDerivAt_one_sub_div_one_add s (by linarith))
+  · have hc : ContinuousOn (fun s : ℝ ↦ (1 - s) / (1 + s)) (Ioi 0) := fun s (hs : 0 < s) ↦
+      (hasDerivAt_one_sub_div_one_add s (by linarith)).continuousAt.continuousWithinAt
+    refine ((hΦ.continuousOn_deriv_of_isOpen isOpen_Ioo le_rfl).comp hc
+      one_sub_div_one_add_mem_Ioo).mul ?_
+    refine (continuousOn_const.div ((continuousOn_const.add continuousOn_id).pow 2) ?_).neg
+    intro s (hs : 0 < s)
+    exact pow_ne_zero 2 (show (1 : ℝ) + s ≠ 0 by linarith)
+  · exact mul_neg_of_pos_of_neg (hΦpos _ (one_sub_div_one_add_mem_Ioo s hs))
+      (neg_neg_of_pos (by positivity))
+  · refine ((contDiffOn_const.sub contDiffOn_id).div (contDiffOn_const.add contDiffOn_id)
+      fun y (hy : y ∈ Ioo (-1 : ℝ) 1) ↦ ?_).comp hΦs fun x hx ↦ hsrc ▸ Φ.map_target (htgt ▸ hx)
+    simp only [id]
+    linarith [hy.1]
 
 namespace VolterraReparam
 
@@ -214,16 +188,15 @@ private theorem strictAntiOn_τ (T : VolterraReparam I) : StrictAntiOn T.τ (Ioi
 /-- `τ` maps the ray `(s, ∞)` onto the region `(a, τ s) = Iio (τ s) ∩ I`. -/
 private theorem image_Ioi (T : VolterraReparam I) {s : ℝ} (hs : 0 < s) :
     T.τ '' Ioi s = Iio (T.τ s) ∩ I := by
-  ext v
-  constructor
-  · rintro ⟨t, ht : s < t, rfl⟩
-    exact ⟨T.strictAntiOn_τ hs (hs.trans ht) ht, T.mapsTo_τ (hs.trans ht)⟩
-  · rintro ⟨hv : v < T.τ s, hvI⟩
-    refine ⟨T.σ v, ?_, T.τ_σ v hvI⟩
-    by_contra hle
-    have := T.strictAntiOn_τ.antitoneOn (T.mapsTo_σ hvI) hs (not_lt.1 hle)
-    rw [T.τ_σ v hvI] at this
-    exact lt_irrefl _ (hv.trans_le this)
+  have hI : T.τ '' Ioi 0 = I :=
+    T.mapsTo_τ.image_subset.antisymm fun x hx ↦ ⟨T.σ x, T.mapsTo_σ hx, T.τ_σ x hx⟩
+  have h := T.strictAntiOn_τ.dual_right.image_Ioi_inter (show s ∈ Ioi (0 : ℝ) from hs)
+  rw [inter_eq_left.2 (Ioi_subset_Ioi hs.le), image_comp, image_comp, hI] at h
+  apply OrderDual.toDual.injective.image_injective
+  rw [h, image_inter OrderDual.toDual.injective]
+  congr 1
+  ext x
+  simp
 
 private theorem mapsTo_Ioi (T : VolterraReparam I) {s : ℝ} (hs : 0 < s) :
     MapsTo T.τ (Ioi s) (Iio (T.τ s) ∩ I) :=
@@ -237,21 +210,21 @@ private theorem setIntegral_comp (T : VolterraReparam I) {F : Type*} [NormedAddC
     (fun t (ht : s < t) ↦ (T.hasDerivAt t (hs.trans ht)).hasDerivWithinAt)
     (T.strictAntiOn_τ.injOn.mono (Ioi_subset_Ioi hs.le))]
 
-/-- A complex coefficient integrable on every region `(a, ξ)` pulls back to a coefficient
-integrable on every ray `(s, ∞)`, `s > 0`. -/
-private theorem integrableOn_coeff (T : VolterraReparam I) {ψ : ℝ → ℂ}
-    (hψ : ∀ ξ ∈ I, IntegrableOn ψ (Iio ξ ∩ I)) {s : ℝ} (hs : 0 < s) :
-    IntegrableOn (fun t ↦ ((|T.τ' t| : ℝ) : ℂ) * ψ (T.τ t)) (Ioi s) := by
+/-- A coefficient integrable on every region `(a, ξ)` pulls back to a coefficient integrable on
+every ray `(s, ∞)`, `s > 0`. -/
+private theorem integrableOn_coeff (T : VolterraReparam I) {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] {ψ : ℝ → F} (hψ : ∀ ξ ∈ I, IntegrableOn ψ (Iio ξ ∩ I)) {s : ℝ}
+    (hs : 0 < s) : IntegrableOn (fun t ↦ |T.τ' t| • ψ (T.τ t)) (Ioi s) := by
   have h := hψ _ (T.mapsTo_τ hs)
   rw [← T.image_Ioi hs] at h
-  simpa only [Complex.real_smul] using (integrableOn_image_iff_integrableOn_abs_deriv_smul
-    measurableSet_Ioi (fun t (ht : s < t) ↦ (T.hasDerivAt t (hs.trans ht)).hasDerivWithinAt)
+  exact (integrableOn_image_iff_integrableOn_abs_deriv_smul measurableSet_Ioi
+    (fun t (ht : s < t) ↦ (T.hasDerivAt t (hs.trans ht)).hasDerivWithinAt)
     (T.strictAntiOn_τ.injOn.mono (Ioi_subset_Ioi hs.le)) ψ).1 h
 
-private theorem aestronglyMeasurable_coeff (T : VolterraReparam I) {ψ : ℝ → ℂ}
+private theorem aestronglyMeasurable_coeff (T : VolterraReparam I) {F : Type*}
+    [NormedAddCommGroup F] [NormedSpace ℝ F] {ψ : ℝ → F}
     (hψ : ∀ ξ ∈ I, IntegrableOn ψ (Iio ξ ∩ I)) :
-    AEStronglyMeasurable (fun t ↦ ((|T.τ' t| : ℝ) : ℂ) * ψ (T.τ t))
-      (volume.restrict (Ioi 0)) :=
+    AEStronglyMeasurable (fun t ↦ |T.τ' t| • ψ (T.τ t)) (volume.restrict (Ioi 0)) :=
   LocallyIntegrableOn.aestronglyMeasurable fun x (hx : 0 < x) ↦
     ⟨Ioi (x / 2), mem_nhdsWithin_of_mem_nhds (Ioi_mem_nhds (half_lt_self hx)),
       T.integrableOn_coeff hψ (half_pos hx)⟩
@@ -260,8 +233,9 @@ private theorem aestronglyMeasurable_coeff (T : VolterraReparam I) {ψ : ℝ →
 
 section Kernel
 
-variable {K K₁ : ℝ → ℝ → ℂ}
+variable {𝕜 : Type*} [NormedRing 𝕜] [NormedAlgebra ℝ 𝕜] {K K₁ : ℝ → ℝ → 𝕜}
 
+omit [NormedAlgebra ℝ 𝕜] in
 private theorem aestronglyMeasurable_kernel (T : VolterraReparam I)
     (hK : ∀ ξ ∈ I, ContinuousOn (K ξ) (Iio ξ ∩ I))
     {s : ℝ} (hs : 0 < s) :
@@ -285,20 +259,19 @@ private theorem tendsto_kernel_diag (T : VolterraReparam I)
 
 private theorem continuousOn_kernel_deriv (T : VolterraReparam I)
     (hK₁ : ∀ v ∈ I, ContinuousOn (fun ξ ↦ K₁ ξ v) (Ioi v ∩ I)) {t : ℝ} (ht : 0 < t) :
-    ContinuousOn (fun y ↦ (T.τ' y : ℂ) * K₁ (T.τ y) (T.τ t)) (Ioo 0 t) :=
-  (Complex.continuous_ofReal.comp_continuousOn
-    (T.continuousOn_deriv.mono Ioo_subset_Ioi_self)).mul ((hK₁ _ (T.mapsTo_τ ht)).comp
-      (T.continuousOn_τ.mono Ioo_subset_Ioi_self)
-      fun _ hy ↦ ⟨(T.mapsTo_Ioi hy.1 hy.2).1, T.mapsTo_τ hy.1⟩)
+    ContinuousOn (fun y ↦ T.τ' y • K₁ (T.τ y) (T.τ t)) (Ioo 0 t) :=
+  (T.continuousOn_deriv.mono Ioo_subset_Ioi_self).smul ((hK₁ _ (T.mapsTo_τ ht)).comp
+    (T.continuousOn_τ.mono Ioo_subset_Ioi_self)
+    fun _ hy ↦ ⟨(T.mapsTo_Ioi hy.1 hy.2).1, T.mapsTo_τ hy.1⟩)
 
 private theorem hasDerivAt_kernel (T : VolterraReparam I)
     (hKderiv : ∀ ξ ∈ I, ∀ v ∈ Iic ξ ∩ I, HasDerivAt (fun ξ ↦ K ξ v) (K₁ ξ v) ξ)
     {t x : ℝ} (hx : x ∈ Ioo 0 t) :
-    HasDerivAt (fun y ↦ K (T.τ y) (T.τ t)) ((T.τ' x : ℂ) * K₁ (T.τ x) (T.τ t)) x := by
-  have h := (hKderiv _ (T.mapsTo_τ hx.1) _ ⟨(T.mapsTo_Ioi hx.1 hx.2).1.le,
+    HasDerivAt (fun y ↦ K (T.τ y) (T.τ t)) (T.τ' x • K₁ (T.τ x) (T.τ t)) x :=
+  (hKderiv _ (T.mapsTo_τ hx.1) _ ⟨(T.mapsTo_Ioi hx.1 hx.2).1.le,
     T.mapsTo_τ (hx.1.trans hx.2)⟩).scomp x (T.hasDerivAt x hx.1)
-  rwa [Complex.real_smul] at h
 
+omit [NormedAlgebra ℝ 𝕜] in
 /-- The pulled-back kernel bound, with `Q` replaced by its positive part. -/
 private theorem norm_kernel_le (T : VolterraReparam I) {P Q : ℝ → ℝ} (hP0 : ∀ ξ ∈ I, 0 ≤ P ξ)
     (hKle : ∀ ξ ∈ I, ∀ v ∈ Iio ξ ∩ I, ‖K ξ v‖ ≤ P ξ * Q v) {s t : ℝ} (hs : 0 < s)
@@ -306,20 +279,20 @@ private theorem norm_kernel_le (T : VolterraReparam I) {P Q : ℝ → ℝ} (hP0 
   (hKle _ (T.mapsTo_τ hs) _ (T.mapsTo_Ioi hs ht)).trans
     (mul_le_mul_of_nonneg_left (le_max_left _ _) (hP0 _ (T.mapsTo_τ hs)))
 
-/-- The bound on the derivative `τ' s * K₁ (τ s) (τ t)` of the pulled-back kernel. -/
+/-- The bound on the derivative `τ' s • K₁ (τ s) (τ t)` of the pulled-back kernel. -/
 private theorem norm_kernel_deriv_le (T : VolterraReparam I) {P Q : ℝ → ℝ}
     (hP0 : ∀ ξ ∈ I, 0 ≤ P ξ) (hK₁le : ∀ ξ ∈ I, ∀ v ∈ Iio ξ ∩ I, ‖K₁ ξ v‖ ≤ P ξ * Q v)
     {s t : ℝ} (hs : 0 < s) (ht : t ∈ Ioi s) :
-    ‖(T.τ' s : ℂ) * K₁ (T.τ s) (T.τ t)‖ ≤ |T.τ' s| * P (T.τ s) * max (Q (T.τ t)) 0 := by
-  rw [norm_mul, Complex.norm_real, Real.norm_eq_abs, mul_assoc]
+    ‖T.τ' s • K₁ (T.τ s) (T.τ t)‖ ≤ |T.τ' s| * P (T.τ s) * max (Q (T.τ t)) 0 := by
+  rw [norm_smul, Real.norm_eq_abs, mul_assoc]
   exact mul_le_mul_of_nonneg_left (T.norm_kernel_le hP0 hK₁le hs ht) (abs_nonneg _)
 
 end Kernel
 
 end VolterraReparam
 
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
-
+variable {𝕜 E : Type*} [NormedRing 𝕜] [NormedAlgebra ℝ 𝕜] [NormedAddCommGroup E]
+  [NormedSpace ℝ E] [Module 𝕜 E] [IsBoundedSMul 𝕜 E] [IsScalarTower ℝ 𝕜 E]
 
 /-- The positive part of a weight `Q` satisfying `Q * ‖J‖ ≤ κ` satisfies the same bound with
 `max κ 0`. -/
@@ -331,13 +304,14 @@ private theorem max_mul_le_max {q j κ : ℝ} (h : q * j ≤ κ) :
   · rw [max_eq_left hq]
     exact h.trans (le_max_left _ _)
 
-/-- The pulled-back forcing term `Q ∘ τ * ‖|τ'| • φ ∘ τ • J ∘ τ‖` is integrable on every ray. -/
+omit [NormedSpace ℝ E] [IsScalarTower ℝ 𝕜 E] in
+/-- The pulled-back forcing term `max (Q ∘ τ) 0 * ‖(|τ'| • φ ∘ τ) • J ∘ τ‖` is integrable on every
+ray. -/
 private theorem integrableOn_pullback_forcing {I : Set ℝ} (T : VolterraReparam I) {J : ℝ → E}
-    {φ : ℝ → ℂ} {Q : ℝ → ℝ} {κ : ℝ} (hJ : ContinuousOn J I) (hQ : ContinuousOn Q I)
+    {φ : ℝ → 𝕜} {Q : ℝ → ℝ} {κ : ℝ} (hJ : ContinuousOn J I) (hQ : ContinuousOn Q I)
     (hφ : ∀ ξ ∈ I, IntegrableOn φ (Iio ξ ∩ I)) (hκ : ∀ v ∈ I, Q v * ‖J v‖ ≤ κ) {s : ℝ}
     (hs : 0 < s) :
-    IntegrableOn (fun t ↦ max (Q (T.τ t)) 0 *
-      ‖(((|T.τ' t| : ℝ) : ℂ) * φ (T.τ t)) • J (T.τ t)‖) (Ioi s) := by
+    IntegrableOn (fun t ↦ max (Q (T.τ t)) 0 * ‖(|T.τ' t| • φ (T.τ t)) • J (T.τ t)‖) (Ioi s) := by
   have hsub : Ioi s ⊆ Ioi 0 := Ioi_subset_Ioi hs.le
   refine Integrable.mono' ((T.integrableOn_coeff hφ hs).norm.const_mul (max κ 0))
     (((((hQ.comp T.continuousOn_τ T.mapsTo_τ).sup continuousOn_const).aestronglyMeasurable
@@ -345,18 +319,23 @@ private theorem integrableOn_pullback_forcing {I : Set ℝ} (T : VolterraReparam
         ((hJ.comp T.continuousOn_τ T.mapsTo_τ).aestronglyMeasurable
           measurableSet_Ioi)).norm).mono_set hsub) ?_
   filter_upwards [ae_restrict_mem measurableSet_Ioi] with t ht
-  rw [Real.norm_of_nonneg (mul_nonneg (le_max_right _ _) (norm_nonneg _)), norm_smul,
-    mul_left_comm, mul_comm (max κ 0)]
-  exact mul_le_mul_of_nonneg_left (max_mul_le_max (hκ _ (T.mapsTo_τ (hsub ht)))) (norm_nonneg _)
+  rw [Real.norm_of_nonneg (mul_nonneg (le_max_right _ _) (norm_nonneg _))]
+  calc max (Q (T.τ t)) 0 * ‖(|T.τ' t| • φ (T.τ t)) • J (T.τ t)‖
+      ≤ ‖|T.τ' t| • φ (T.τ t)‖ * (max (Q (T.τ t)) 0 * ‖J (T.τ t)‖) := by
+        grw [norm_smul_le]
+        exact (mul_left_comm _ _ _).le
+    _ ≤ max κ 0 * ‖|T.τ' t| • φ (T.τ t)‖ := by
+        rw [mul_comm (max κ 0)]
+        exact mul_le_mul_of_nonneg_left (max_mul_le_max (hκ _ (T.mapsTo_τ (hsub ht))))
+          (norm_nonneg _)
 
-/-- The pulled-back coefficient term `P₀ ∘ τ * Q ∘ τ * ‖|τ'| • ψ ∘ τ‖` is integrable on every
-ray. -/
-private theorem integrableOn_pullback_coeff {I : Set ℝ} (T : VolterraReparam I) {ψ : ℝ → ℂ}
+/-- The pulled-back coefficient term `P₀ ∘ τ * max (Q ∘ τ) 0 * ‖|τ'| • ψ ∘ τ‖` is integrable on
+every ray. -/
+private theorem integrableOn_pullback_coeff {I : Set ℝ} (T : VolterraReparam I) {ψ : ℝ → 𝕜}
     {P₀ Q : ℝ → ℝ} {κ₀ : ℝ} (hP₀ : ContinuousOn P₀ I) (hQ : ContinuousOn Q I)
     (hP₀0 : ∀ ξ ∈ I, 0 ≤ P₀ ξ) (hψ : ∀ ξ ∈ I, IntegrableOn ψ (Iio ξ ∩ I))
     (hκ₀ : ∀ v ∈ I, P₀ v * Q v ≤ κ₀) {s : ℝ} (hs : 0 < s) :
-    IntegrableOn (fun t ↦ P₀ (T.τ t) * max (Q (T.τ t)) 0 *
-      ‖((|T.τ' t| : ℝ) : ℂ) * ψ (T.τ t)‖) (Ioi s) := by
+    IntegrableOn (fun t ↦ P₀ (T.τ t) * max (Q (T.τ t)) 0 * ‖|T.τ' t| • ψ (T.τ t)‖) (Ioi s) := by
   have hsub : Ioi s ⊆ Ioi 0 := Ioi_subset_Ioi hs.le
   refine Integrable.mono' ((T.integrableOn_coeff hψ hs).norm.const_mul (max κ₀ 0))
     (((hP₀.comp T.continuousOn_τ T.mapsTo_τ).mul ((hQ.comp T.continuousOn_τ
@@ -369,42 +348,43 @@ private theorem integrableOn_pullback_coeff {I : Set ℝ} (T : VolterraReparam I
   rw [mul_comm]
   exact max_mul_le_max (by rw [mul_comm]; exact hκ₀ _ (T.mapsTo_τ (hsub ht)))
 
-/-- The pulled-back coefficient `Q ∘ τ * ‖|τ'| • ψ ∘ τ‖` is locally integrable on `(0, ∞)`. -/
+/-- The pulled-back coefficient `max (Q ∘ τ) 0 * ‖|τ'| • ψ ∘ τ‖` is locally integrable on
+`(0, ∞)`. -/
 private theorem locallyIntegrableOn_pullback_coeff {I : Set ℝ} (T : VolterraReparam I)
-    {ψ : ℝ → ℂ} {Q : ℝ → ℝ} (hQ : ContinuousOn Q I) (hψ : ∀ ξ ∈ I, IntegrableOn ψ (Iio ξ ∩ I)) :
-    LocallyIntegrableOn (fun t ↦ max (Q (T.τ t)) 0 * ‖((|T.τ' t| : ℝ) : ℂ) * ψ (T.τ t)‖)
-      (Ioi 0) :=
+    {ψ : ℝ → 𝕜} {Q : ℝ → ℝ} (hQ : ContinuousOn Q I) (hψ : ∀ ξ ∈ I, IntegrableOn ψ (Iio ξ ∩ I)) :
+    LocallyIntegrableOn (fun t ↦ max (Q (T.τ t)) 0 * ‖|T.τ' t| • ψ (T.τ t)‖) (Ioi 0) :=
   LocallyIntegrableOn.continuousOn_mul (fun x (hx : 0 < x) ↦
     ⟨Ioi (x / 2), mem_nhdsWithin_of_mem_nhds (Ioi_mem_nhds (half_lt_self hx)),
       (T.integrableOn_coeff hψ (half_pos hx)).norm⟩)
     ((hQ.comp T.continuousOn_τ T.mapsTo_τ).sup continuousOn_const) isOpen_Ioi.isLocallyClosed
 
+omit [IsBoundedSMul 𝕜 E] in
 /-- The integral of the pulled-back forcing term over the ray `(s, ∞)` is the integral of
-`Q * ‖φ • J‖` over `(a, τ s)`. -/
+`max Q 0 * ‖φ • J‖` over `(a, τ s)`. -/
 private theorem setIntegral_pullback_forcing {I : Set ℝ} (T : VolterraReparam I) {J : ℝ → E}
-    {φ : ℝ → ℂ} {Q : ℝ → ℝ} {s : ℝ} (hs : 0 < s) :
-    ∫ t in Ioi s, max (Q (T.τ t)) 0 * ‖(((|T.τ' t| : ℝ) : ℂ) * φ (T.τ t)) • J (T.τ t)‖ =
+    {φ : ℝ → 𝕜} {Q : ℝ → ℝ} {s : ℝ} (hs : 0 < s) :
+    ∫ t in Ioi s, max (Q (T.τ t)) 0 * ‖(|T.τ' t| • φ (T.τ t)) • J (T.τ t)‖ =
       ∫ v in Iio (T.τ s) ∩ I, max (Q v) 0 * ‖φ v • J v‖ := by
   rw [← T.setIntegral_comp hs]
   refine setIntegral_congr_fun measurableSet_Ioi fun t _ ↦ ?_
-  simp only [smul_eq_mul, norm_smul, norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_abs]
+  simp only [smul_assoc, smul_eq_mul, norm_smul, Real.norm_eq_abs, abs_abs]
   ring
 
 /-- The integral of the pulled-back coefficient term over the ray `(s, ∞)` is the integral of
-`P₀ * Q * ‖ψ‖` over `(a, τ s)`. -/
-private theorem setIntegral_pullback_coeff {I : Set ℝ} (T : VolterraReparam I) {ψ : ℝ → ℂ}
+`P₀ * max Q 0 * ‖ψ‖` over `(a, τ s)`. -/
+private theorem setIntegral_pullback_coeff {I : Set ℝ} (T : VolterraReparam I) {ψ : ℝ → 𝕜}
     {P₀ Q : ℝ → ℝ} {s : ℝ} (hs : 0 < s) :
-    ∫ t in Ioi s, P₀ (T.τ t) * max (Q (T.τ t)) 0 * ‖((|T.τ' t| : ℝ) : ℂ) * ψ (T.τ t)‖ =
+    ∫ t in Ioi s, P₀ (T.τ t) * max (Q (T.τ t)) 0 * ‖|T.τ' t| • ψ (T.τ t)‖ =
       ∫ v in Iio (T.τ s) ∩ I, P₀ v * max (Q v) 0 * ‖ψ v‖ := by
   rw [← T.setIntegral_comp hs]
   refine setIntegral_congr_fun measurableSet_Ioi fun t _ ↦ ?_
-  simp only [smul_eq_mul, norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_abs]
+  simp only [smul_eq_mul, norm_smul, Real.norm_eq_abs, abs_abs]
   ring
 
 /-- Pulled back along a reparametrization `τ`, the weighted Volterra equation on `I` becomes a
 Volterra equation on the half-line `(0, ∞)`, which `exists_volterra_solution` solves. -/
 private theorem exists_pullback_solution {I : Set ℝ} (T : VolterraReparam I)
-    {K K₁ : ℝ → ℝ → ℂ} {J : ℝ → E} {φ ψ : ℝ → ℂ} {P₀ P₁ Q : ℝ → ℝ} {κ κ₀ : ℝ}
+    {K K₁ : ℝ → ℝ → 𝕜} {J : ℝ → E} {φ ψ : ℝ → 𝕜} {P₀ P₁ Q : ℝ → ℝ} {κ κ₀ : ℝ}
     (hK : ∀ ξ ∈ I, ContinuousOn (K ξ) (Iio ξ ∩ I))
     (hK₁ : ∀ v ∈ I, ContinuousOn (fun ξ ↦ K₁ ξ v) (Ioi v ∩ I))
     (hKderiv : ∀ ξ ∈ I, ∀ v ∈ Iic ξ ∩ I, HasDerivAt (fun ξ ↦ K ξ v) (K₁ ξ v) ξ)
@@ -417,11 +397,9 @@ private theorem exists_pullback_solution {I : Set ℝ} (T : VolterraReparam I)
     (hκ : ∀ v ∈ I, Q v * ‖J v‖ ≤ κ) (hκ₀ : ∀ v ∈ I, P₀ v * Q v ≤ κ₀) :
     ∃ g : ℝ → E, ContDiffOn ℝ 1 g (Ioi 0) ∧
       (∀ s ∈ Ioi (0 : ℝ), g s = ∫ t in Ioi s, K (T.τ s) (T.τ t) •
-        ((((|T.τ' t| : ℝ) : ℂ) * φ (T.τ t)) • J (T.τ t) +
-          (((|T.τ' t| : ℝ) : ℂ) * ψ (T.τ t)) • g t)) ∧
-      (∀ s ∈ Ioi (0 : ℝ), HasDerivAt g (∫ t in Ioi s, ((T.τ' s : ℂ) * K₁ (T.τ s) (T.τ t)) •
-        ((((|T.τ' t| : ℝ) : ℂ) * φ (T.τ t)) • J (T.τ t) +
-          (((|T.τ' t| : ℝ) : ℂ) * ψ (T.τ t)) • g t)) s) ∧
+        ((|T.τ' t| • φ (T.τ t)) • J (T.τ t) + (|T.τ' t| • ψ (T.τ t)) • g t)) ∧
+      (∀ s ∈ Ioi (0 : ℝ), HasDerivAt g (∫ t in Ioi s, (T.τ' s • K₁ (T.τ s) (T.τ t)) •
+        ((|T.τ' t| • φ (T.τ t)) • J (T.τ t) + (|T.τ' t| • ψ (T.τ t)) • g t)) s) ∧
       ∀ s ∈ Ioi (0 : ℝ),
         ‖g s‖ ≤ P₀ (T.τ s) * (∫ v in Iio (T.τ s) ∩ I, max (Q v) 0 * ‖φ v • J v‖) *
             Real.exp (∫ v in Iio (T.τ s) ∩ I, P₀ v * max (Q v) 0 * ‖ψ v‖) ∧
@@ -432,7 +410,7 @@ private theorem exists_pullback_solution {I : Set ℝ} (T : VolterraReparam I)
     ((hQ.comp T.continuousOn_τ T.mapsTo_τ).sup continuousOn_const).aestronglyMeasurable
       measurableSet_Ioi
   have hψm := T.aestronglyMeasurable_coeff hψ
-  have hJm : AEStronglyMeasurable (fun t ↦ (((|T.τ' t| : ℝ) : ℂ) * φ (T.τ t)) • J (T.τ t))
+  have hJm : AEStronglyMeasurable (fun t ↦ (|T.τ' t| • φ (T.τ t)) • J (T.τ t))
       (volume.restrict (Ioi 0)) := (T.aestronglyMeasurable_coeff hφ).smul
     ((hJ.comp T.continuousOn_τ T.mapsTo_τ).aestronglyMeasurable measurableSet_Ioi)
   have hcoeff := locallyIntegrableOn_pullback_coeff T hQ hψ
@@ -452,10 +430,10 @@ private theorem exists_pullback_solution {I : Set ℝ} (T : VolterraReparam I)
       Tendsto (fun s ↦ K (T.τ s) (T.τ t)) (𝓝[<] t) (𝓝 0) :=
     ae_restrict_of_forall_mem measurableSet_Ioi fun t ht ↦ T.tendsto_kernel_diag hKderiv hdiag ht
   have hK₁c : ∀ᵐ t ∂volume.restrict (Ioi 0),
-      ContinuousOn (fun y ↦ (T.τ' y : ℂ) * K₁ (T.τ y) (T.τ t)) (Ioo 0 t) :=
+      ContinuousOn (fun y ↦ T.τ' y • K₁ (T.τ y) (T.τ t)) (Ioo 0 t) :=
     ae_restrict_of_forall_mem measurableSet_Ioi fun t ht ↦ T.continuousOn_kernel_deriv hK₁ ht
   have hKd : ∀ᵐ t ∂volume.restrict (Ioi 0), ∀ x ∈ Ioo 0 t,
-      HasDerivAt (fun y ↦ K (T.τ y) (T.τ t)) ((T.τ' x : ℂ) * K₁ (T.τ x) (T.τ t)) x :=
+      HasDerivAt (fun y ↦ K (T.τ y) (T.τ t)) (T.τ' x • K₁ (T.τ x) (T.τ t)) x :=
     ae_restrict_of_forall_mem measurableSet_Ioi fun t _ x hx ↦ T.hasDerivAt_kernel hKderiv hx
   have hΦ := fun s (hs : s ∈ Ioi (0 : ℝ)) ↦ integrableOn_pullback_forcing T hJ hQ hφ hκ hs
   have hΨ := fun s (hs : s ∈ Ioi (0 : ℝ)) ↦ integrableOn_pullback_coeff T hP₀ hQ hP₀0 hψ hκ₀ hs
@@ -475,15 +453,15 @@ private theorem exists_pullback_solution {I : Set ℝ} (T : VolterraReparam I)
     exact norm_deriv_volterra_solution_le hKm hJm hψm hQm hcoeff hKle' hΦ hΨ hdiag' hK₁c hKd
       hP₁b hK₁le' hgc hg_eq hgO hs
 
+omit [IsBoundedSMul 𝕜 E] in
 /-- A solution `g` of the pulled-back equation on `(0, ∞)` gives the solution `g ∘ σ` of the
 weighted equation on `I`. Since `g' (s) = τ' (s) • (g ∘ σ)' (τ s)`, a bound
 `‖g' (σ ξ)‖ ≤ |τ' (σ ξ)| * B` gives `‖(g ∘ σ)' ξ‖ ≤ B`. -/
 private theorem transfer_solution {I : Set ℝ} (T : VolterraReparam I)
-    (hI : IsOpen I) {K : ℝ → ℝ → ℂ} {J : ℝ → E} {φ ψ : ℝ → ℂ} {g : ℝ → E}
+    (hI : IsOpen I) {K : ℝ → ℝ → 𝕜} {J : ℝ → E} {φ ψ : ℝ → 𝕜} {g : ℝ → E}
     (hg : ContDiffOn ℝ 1 g (Ioi 0))
     (hg_eq : ∀ s ∈ Ioi (0 : ℝ), g s = ∫ t in Ioi s, K (T.τ s) (T.τ t) •
-        ((((|T.τ' t| : ℝ) : ℂ) * φ (T.τ t)) • J (T.τ t) +
-          (((|T.τ' t| : ℝ) : ℂ) * ψ (T.τ t)) • g t)) :
+        ((|T.τ' t| • φ (T.τ t)) • J (T.τ t) + (|T.τ' t| • ψ (T.τ t)) • g t)) :
     ContDiffOn ℝ 1 (g ∘ T.σ) I ∧
       (∀ ξ ∈ I, (g ∘ T.σ) ξ = ∫ v in Iio ξ ∩ I, K ξ v • (φ v • J v + ψ v • (g ∘ T.σ) v)) ∧
       ∀ ξ ∈ I, ∀ B : ℝ, ‖deriv g (T.σ ξ)‖ ≤ |T.τ' (T.σ ξ)| * B → ‖deriv (g ∘ T.σ) ξ‖ ≤ B := by
@@ -493,8 +471,8 @@ private theorem transfer_solution {I : Set ℝ} (T : VolterraReparam I)
     have hτ := T.τ_σ ξ hξ
     rw [Function.comp_apply, hg_eq _ hs, hτ, ← hτ, ← T.setIntegral_comp hs, hτ]
     refine setIntegral_congr_fun measurableSet_Ioi fun t (ht : T.σ ξ < t) ↦ ?_
-    simp only [Function.comp_apply, T.σ_τ t (hs.trans ht)]
-    module
+    simp only [Function.comp_apply, T.σ_τ t (hs.trans ht), smul_assoc, ← smul_add,
+      smul_comm (K ξ (T.τ t)) |T.τ' t|]
   · have hs : 0 < T.σ ξ := T.mapsTo_σ hξ
     have hd : HasDerivAt (g ∘ T.σ) (deriv (g ∘ T.σ) ξ) (T.τ (T.σ ξ)) := by
       rw [T.τ_σ ξ hξ]
@@ -507,10 +485,12 @@ private theorem transfer_solution {I : Set ℝ} (T : VolterraReparam I)
       Real.norm_eq_abs] at hB
     exact le_of_mul_le_mul_left hB (abs_pos.2 (T.deriv_neg _ hs).ne)
 
+omit [NormedAlgebra ℝ 𝕜] [NormedSpace ℝ E] [IsScalarTower ℝ 𝕜 E] in
 /-- The final estimate: a bound by `X * Φ * exp Ψ` with the pulled-back tails becomes Olver's bound
-`X * κ * ∫ ‖φ‖ * exp (κ₀ * ∫ ‖ψ‖)`. Where `X > 0` the kernel bound makes `Q ≥ 0` on `R ξ`. -/
+`X * κ * ∫ ‖φ‖ * exp (κ₀ * ∫ ‖ψ‖)`. The hypothesis `Q ≥ 0` on `R` is only needed when `X > 0`
+(hypothesis `hQ0`, supplied by the kernel bound in the applications). -/
 private theorem norm_le_weightedVolterra_bound {R : Set ℝ} {I : Set ℝ} (hRm : MeasurableSet R)
-    (hRI : R ⊆ I) {J : ℝ → E} {φ ψ : ℝ → ℂ} {P₀ Q : ℝ → ℝ} {κ κ₀ X y : ℝ}
+    (hRI : R ⊆ I) {J : ℝ → E} {φ ψ : ℝ → 𝕜} {P₀ Q : ℝ → ℝ} {κ κ₀ X y : ℝ}
     (hP₀0 : ∀ ξ ∈ I, 0 ≤ P₀ ξ) (hX : 0 ≤ X) (hQ0 : 0 < X → ∀ v ∈ R, 0 ≤ Q v)
     (hφ : IntegrableOn φ R) (hψ : IntegrableOn ψ R)
     (hκ : ∀ v ∈ I, Q v * ‖J v‖ ≤ κ) (hκ₀ : ∀ v ∈ I, P₀ v * Q v ≤ κ₀)
@@ -524,8 +504,14 @@ private theorem norm_le_weightedVolterra_bound {R : Set ℝ} {I : Set ℝ} (hRm 
     rw [← integral_const_mul]
     refine integral_mono_of_nonneg (ae_of_all _ fun v ↦ by positivity) (hφ.norm.const_mul κ) ?_
     filter_upwards [ae_restrict_mem hRm] with v hv
-    rw [max_eq_left (hQ v hv), norm_smul, mul_left_comm, mul_comm κ]
-    exact mul_le_mul_of_nonneg_left (hκ v (hRI hv)) (norm_nonneg _)
+    rw [max_eq_left (hQ v hv)]
+    calc Q v * ‖φ v • J v‖ ≤ ‖φ v‖ * (Q v * ‖J v‖) := by
+          grw [norm_smul_le]
+          · exact (mul_left_comm _ _ _).le
+          · exact hQ v hv
+      _ ≤ κ * ‖φ v‖ := by
+          rw [mul_comm κ]
+          exact mul_le_mul_of_nonneg_left (hκ v (hRI hv)) (norm_nonneg _)
   have hΨ : ∫ v in R, P₀ v * max (Q v) 0 * ‖ψ v‖ ≤ κ₀ * ∫ v in R, ‖ψ v‖ := by
     rw [← integral_const_mul]
     refine integral_mono_of_nonneg ?_ (hψ.norm.const_mul κ₀) ?_
@@ -543,8 +529,9 @@ private theorem norm_le_weightedVolterra_bound {R : Set ℝ} {I : Set ℝ} (hRm 
         (mul_nonneg hX.le (hΦ0.trans hΦ))
     _ = _ := by ring
 
+omit [NormedAlgebra ℝ 𝕜] in
 /-- A kernel bound `‖k v‖ ≤ X * Q v` with `X > 0` forces `Q v ≥ 0`. -/
-private theorem nonneg_of_norm_le_mul {k : ℝ → ℂ} {Q : ℝ → ℝ} {X : ℝ} {R : Set ℝ}
+private theorem nonneg_of_norm_le_mul {k : ℝ → 𝕜} {Q : ℝ → ℝ} {X : ℝ} {R : Set ℝ}
     (hk : ∀ v ∈ R, ‖k v‖ ≤ X * Q v) (hX : 0 < X) : ∀ v ∈ R, 0 ≤ Q v :=
   fun v hv ↦ (mul_nonneg_iff_of_pos_left hX).1 ((norm_nonneg _).trans (hk v hv))
 
@@ -559,9 +546,11 @@ integrable on every `(a, ξ) = Iio ξ ∩ I`; they may be unbounded near the end
 Then the equation `h ξ = ∫ v in (a, ξ), K ξ v • (φ v • J v + ψ₀ v • h v)` has a solution `h`,
 continuously differentiable on `I`, with
 `‖h ξ‖ ≤ P₀ ξ * κ * Φ ξ * exp (κ₀ * Ψ₀ ξ)` and `‖h' ξ‖ ≤ P₁ ξ * κ * Φ ξ * exp (κ₀ * Ψ₀ ξ)`, where
-`Φ ξ = ∫ v in (a, ξ), ‖φ v‖` and `Ψ₀ ξ = ∫ v in (a, ξ), ‖ψ₀ v‖`. -/
+`Φ ξ = ∫ v in (a, ξ), ‖φ v‖` and `Ψ₀ ξ = ∫ v in (a, ξ), ‖ψ₀ v‖`. The scalars `K`, `φ`, `ψ₀` lie in a
+normed real algebra `𝕜` acting on the real Banach space `E` of `J` and `h`; Olver's setting is
+`𝕜 = E = ℂ`. -/
 theorem exists_weightedVolterra_solution {I : Set ℝ} (hI : IsOpen I) (hI' : I.OrdConnected)
-    {K K₁ : ℝ → ℝ → ℂ} {J : ℝ → E} {φ ψ₀ : ℝ → ℂ} {P₀ P₁ Q : ℝ → ℝ} {κ κ₀ : ℝ}
+    {K K₁ : ℝ → ℝ → 𝕜} {J : ℝ → E} {φ ψ₀ : ℝ → 𝕜} {P₀ P₁ Q : ℝ → ℝ} {κ κ₀ : ℝ}
     (hK : ∀ ξ ∈ I, ContinuousOn (K ξ) (Iio ξ ∩ I))
     (hK₁ : ∀ v ∈ I, ContinuousOn (fun ξ ↦ K₁ ξ v) (Ioi v ∩ I))
     (hKderiv : ∀ ξ ∈ I, ∀ v ∈ Iic ξ ∩ I, HasDerivAt (fun ξ ↦ K ξ v) (K₁ ξ v) ξ)
@@ -597,139 +586,56 @@ theorem exists_weightedVolterra_solution {I : Set ℝ} (hI : IsOpen I) (hI' : I.
     (nonneg_of_norm_le_mul (hK₁le ξ hξ)) (hφ ξ hξ) (hψ₀ ξ hξ) hκ hκ₀
     (hderiv ξ hξ _ (h2.trans_eq (by ring)))⟩
 
-/-! ### The sharpened bound on a half-line -/
+/-- The weight `κ₀ * ‖|τ'| • ψ ∘ τ‖` of the pulled-back equation integrates over the ray `(s, ∞)`
+to `κ₀` times the integral of `‖ψ‖` over `(a, τ s)`. -/
+private theorem setIntegral_pullback_norm {I : Set ℝ} (T : VolterraReparam I) {ψ : ℝ → 𝕜} {s : ℝ}
+    (hs : 0 < s) (κ₀ : ℝ) :
+    ∫ t in Ioi s, κ₀ * ‖|T.τ' t| • ψ (T.τ t)‖ = κ₀ * ∫ v in Iio (T.τ s) ∩ I, ‖ψ v‖ := by
+  rw [integral_const_mul, ← T.setIntegral_comp hs]
+  congr 1
+  refine setIntegral_congr_fun measurableSet_Ioi fun t _ ↦ ?_
+  simp only [norm_smul, Real.norm_eq_abs, abs_abs, smul_eq_mul]
 
-/-- The integrand of a Volterra equation with forcing `w • j` and coefficient `w`, whose kernel is
-bounded by `X * q t`, is bounded by `X * (κ₀ * ‖w t‖ * (‖g t‖ / p t + κ / κ₀))` when
-`q * ‖j‖ ≤ κ` and `p * q ≤ κ₀`. -/
-private theorem norm_kernel_smul_le {k w : ℂ} {j g : E} {X p q κ κ₀ : ℝ} (hX : 0 ≤ X)
-    (hp : 0 < p) (hq : 0 ≤ q) (hκ₀ : 0 < κ₀) (hk : ‖k‖ ≤ X * q) (hj : q * ‖j‖ ≤ κ)
-    (hpq : p * q ≤ κ₀) :
-    ‖k • (w • j + w • g)‖ ≤ X * (κ₀ * ‖w‖ * (‖g‖ / p + κ / κ₀)) := by
-  have hg : q * ‖g‖ ≤ κ₀ * (‖g‖ / p) := by
-    rw [mul_div_assoc', le_div_iff₀ hp]
-    nlinarith [norm_nonneg g]
-  calc ‖k • (w • j + w • g)‖ ≤ X * q * (‖w‖ * (‖j‖ + ‖g‖)) := by
-        rw [← smul_add, norm_smul, norm_smul]
-        gcongr
-        exact norm_add_le _ _
-    _ = X * (‖w‖ * (q * ‖j‖ + q * ‖g‖)) := by ring
-    _ ≤ X * (‖w‖ * (κ + κ₀ * (‖g‖ / p))) := by gcongr
-    _ = X * (κ₀ * ‖w‖ * (‖g‖ / p + κ / κ₀)) := by field_simp; ring
+omit [NormedAlgebra ℝ 𝕜] [NormedSpace ℝ E] [IsScalarTower ℝ 𝕜 E] in
+/-- If `q ≥ 0` and `q * ‖j‖ ≤ κ`, the forcing weight `q * ‖w • j‖` is at most
+`(κ / κ₀) * (κ₀ * ‖w‖)`. -/
+private theorem mul_norm_smul_le_div_mul {q κ κ₀ : ℝ} {w : 𝕜} {j : E} (hq : 0 ≤ q)
+    (hκ₀ : κ₀ ≠ 0) (hj : q * ‖j‖ ≤ κ) : q * ‖w • j‖ ≤ κ / κ₀ * (κ₀ * ‖w‖) := by
+  rw [← mul_assoc, div_mul_cancel₀ _ hκ₀]
+  calc q * ‖w • j‖ ≤ ‖w‖ * (q * ‖j‖) := by
+        grw [norm_smul_le]
+        exact (mul_left_comm _ _ _).le
+    _ ≤ κ * ‖w‖ := by
+        rw [mul_comm κ]
+        exact mul_le_mul_of_nonneg_left hj (norm_nonneg _)
 
-/-- **Olver's sharpened bound on a half-line** (Olver, Chapter 6, Theorem 10.2). Let
-`g y = ∫ t in (y, ∞), k y t • (w t • j t + w t • g t)` for `y > 0`, where `‖k y t‖ ≤ p y * q t` for
-`t > y`, `p > 0`, `q ≥ 0`, `q * ‖j‖ ≤ κ` and `p * q ≤ κ₀` with `κ₀ > 0`, and `w` is integrable on
-every ray `(s, ∞)`, `s > 0`. If `g / p` is bounded on every ray `[s, ∞)`, then
-`‖g s‖ / p s ≤ (κ / κ₀) * (exp (κ₀ * ∫ t in (s, ∞), ‖w t‖) - 1)`. -/
-private theorem norm_div_le_exp_sub_one {k : ℝ → ℝ → ℂ} {w : ℝ → ℂ} {j g : ℝ → E}
-    {p q : ℝ → ℝ} {κ κ₀ : ℝ} (hκ₀ : 0 < κ₀) (hp : ∀ t ∈ Ioi (0 : ℝ), 0 < p t)
-    (hq : ∀ t ∈ Ioi (0 : ℝ), 0 ≤ q t) (hk : ∀ y ∈ Ioi (0 : ℝ), ∀ t ∈ Ioi y, ‖k y t‖ ≤ p y * q t)
-    (hj : ∀ t ∈ Ioi (0 : ℝ), q t * ‖j t‖ ≤ κ) (hpq : ∀ t ∈ Ioi (0 : ℝ), p t * q t ≤ κ₀)
-    (hw : ∀ s ∈ Ioi (0 : ℝ), IntegrableOn w (Ioi s))
-    (hg : ∀ y ∈ Ioi (0 : ℝ), g y = ∫ t in Ioi y, k y t • (w t • j t + w t • g t))
-    (hbdd : ∀ s ∈ Ioi (0 : ℝ), ∃ C, ∀ y ∈ Ici s, ‖g y‖ / p y ≤ C) {s : ℝ} (hs : 0 < s) :
-    ‖g s‖ / p s ≤ κ / κ₀ * (Real.exp (κ₀ * ∫ t in Ioi s, ‖w t‖) - 1) := by
-  obtain ⟨C, hC⟩ := hbdd s hs
-  have hGi : IntegrableOn (fun t ↦ (fun _ ↦ (1 : ℝ)) t * (κ₀ * ‖w t‖)) (Ioi s) := by
-    simpa only [one_mul, IntegrableOn] using (hw s hs).norm.const_mul κ₀
-  -- Grönwall's inequality for `u = ‖g‖ / p + κ / κ₀`, with weight `κ₀ * ‖w‖`
-  have hle := le_mul_exp_integral_Ioi_of_le_mul_add_integral_Ioi
-    (u := fun y ↦ ‖g y‖ / p y + κ / κ₀) (A := κ / κ₀) (C := C + κ / κ₀) hGi
-    (fun y hy ↦ by linarith [hC y hy]) fun y (hy : s ≤ y) b hb hbi ↦ by
-      have hy0 : 0 < y := hs.trans_le hy
-      suffices ‖g y‖ ≤ p y * ∫ t in Ioi y, κ₀ * ‖w t‖ * b t by
-        rw [one_mul, add_comm (κ / κ₀)]
-        gcongr
-        rwa [div_le_iff₀ (hp y hy0), mul_comm]
-      rw [hg y hy0, ← integral_const_mul]
-      refine norm_integral_le_of_norm_le (hbi.const_mul (p y)) ?_
-      filter_upwards [ae_restrict_mem measurableSet_Ioi] with t (ht : y < t)
-      have ht0 : 0 < t := hy0.trans ht
-      refine (norm_kernel_smul_le (hp y hy0).le (hp t ht0) (hq t ht0) hκ₀ (hk y hy0 t ht)
-        (hj t ht0) (hpq t ht0)).trans ?_
-      have := (hp y hy0).le
-      gcongr
-      exact hb t ht
-  simp only [one_mul, integral_const_mul] at hle
-  linarith
-
-/-- The derivative bound accompanying `norm_div_le_exp_sub_one`: if moreover `g` has the
-derivative `∫ t in (s, ∞), k₁ s t • (w t • j t + w t • g t)` at `s`, with
-`‖k₁ s t‖ ≤ p₁ * q t` for `t > s` and `p₁ ≥ 0`, then
-`‖g' s‖ ≤ p₁ * (κ / κ₀) * (exp (κ₀ * ∫ t in (s, ∞), ‖w t‖) - 1)`. -/
-private theorem norm_deriv_le_exp_sub_one {k : ℝ → ℝ → ℂ} {k₁ : ℝ → ℂ} {w : ℝ → ℂ}
-    {j g : ℝ → E} {p q : ℝ → ℝ} {κ κ₀ p₁ : ℝ} (hκ₀ : 0 < κ₀) (hp : ∀ t ∈ Ioi (0 : ℝ), 0 < p t)
-    (hq : ∀ t ∈ Ioi (0 : ℝ), 0 ≤ q t) (hk : ∀ y ∈ Ioi (0 : ℝ), ∀ t ∈ Ioi y, ‖k y t‖ ≤ p y * q t)
-    (hj : ∀ t ∈ Ioi (0 : ℝ), q t * ‖j t‖ ≤ κ) (hpq : ∀ t ∈ Ioi (0 : ℝ), p t * q t ≤ κ₀)
-    (hw : ∀ s ∈ Ioi (0 : ℝ), IntegrableOn w (Ioi s))
-    (hg : ∀ y ∈ Ioi (0 : ℝ), g y = ∫ t in Ioi y, k y t • (w t • j t + w t • g t))
-    (hbdd : ∀ s ∈ Ioi (0 : ℝ), ∃ C, ∀ y ∈ Ici s, ‖g y‖ / p y ≤ C) {s : ℝ} (hs : 0 < s)
-    (hp₁ : 0 ≤ p₁) (hk₁ : ∀ t ∈ Ioi s, ‖k₁ t‖ ≤ p₁ * q t)
-    (hd : HasDerivAt g (∫ t in Ioi s, k₁ t • (w t • j t + w t • g t)) s) :
-    ‖deriv g s‖ ≤ p₁ * (κ / κ₀) * (Real.exp (κ₀ * ∫ t in Ioi s, ‖w t‖) - 1) := by
-  set G : ℝ → ℝ := fun t ↦ κ₀ * ‖w t‖
-  have hGi : IntegrableOn G (Ioi s) := (hw s hs).norm.const_mul κ₀
-  have hint : IntegrableOn (fun t ↦ G t * Real.exp (∫ u in Ioi t, G u)) (Ioi s) :=
-    hGi.mul_comp_integral_Ioi Real.continuous_exp.continuousOn
-  have hexp : ∫ t in Ioi s, p₁ * (κ / κ₀ * (G t * Real.exp (∫ u in Ioi t, G u))) =
-      p₁ * (κ / κ₀) * (Real.exp (κ₀ * ∫ t in Ioi s, ‖w t‖) - 1) := by
-    rw [integral_const_mul, integral_const_mul, hGi.integral_Ioi_mul_exp_integral_Ioi,
-      integral_const_mul, mul_assoc]
-  rw [hd.deriv, ← hexp]
-  refine norm_integral_le_of_norm_le ((hint.const_mul _).const_mul _) ?_
-  filter_upwards [ae_restrict_mem measurableSet_Ioi] with t (ht : s < t)
-  have ht0 : 0 < t := hs.trans ht
-  have hbound := norm_div_le_exp_sub_one hκ₀ hp hq hk hj hpq hw hg hbdd ht0
-  have he : ∫ u in Ioi t, G u = κ₀ * ∫ u in Ioi t, ‖w u‖ := integral_const_mul _ _
-  refine (norm_kernel_smul_le hp₁ (hp t ht0) (hq t ht0) hκ₀ (hk₁ t ht) (hj t ht0)
-    (hpq t ht0)).trans (mul_le_mul_of_nonneg_left ?_ hp₁)
-  rw [he]
-  calc κ₀ * ‖w t‖ * (‖g t‖ / p t + κ / κ₀)
-      ≤ κ₀ * ‖w t‖ * (κ / κ₀ * (Real.exp (κ₀ * ∫ u in Ioi t, ‖w u‖) - 1) + κ / κ₀) := by
-        gcongr
-    _ = κ / κ₀ * (G t * Real.exp (κ₀ * ∫ u in Ioi t, ‖w u‖)) := by ring
-
-/-- A solution of the pulled-back equation with `φ = ψ₀` satisfying the bound of
-`exists_pullback_solution` has `‖g‖ / P₀ ∘ τ` bounded on every ray `[s, ∞)`. -/
-private theorem exists_norm_div_le_of_pullback_bound {I : Set ℝ} (hI : IsOpen I)
-    (T : VolterraReparam I) {K : ℝ → ℝ → ℂ} {J : ℝ → E} {ψ₀ : ℝ → ℂ} {P₀ Q : ℝ → ℝ}
-    {κ κ₀ : ℝ} {g : ℝ → E} (hP₀pos : ∀ ξ ∈ I, 0 < P₀ ξ)
-    (hKle : ∀ ξ ∈ I, ∀ v ∈ Iio ξ ∩ I, ‖K ξ v‖ ≤ P₀ ξ * Q v)
-    (hψ₀ : ∀ ξ ∈ I, IntegrableOn ψ₀ (Iio ξ ∩ I))
-    (hκ : ∀ v ∈ I, Q v * ‖J v‖ ≤ κ) (hκ₀ : ∀ v ∈ I, P₀ v * Q v ≤ κ₀)
+/-- A solution of the pulled-back equation satisfying the bound of `exists_pullback_solution` is
+`O(P₀ ∘ τ)` almost everywhere on every ray `(s, ∞)`, `s > 0`. -/
+private theorem isBigO_pullback_solution {I : Set ℝ} (T : VolterraReparam I) {J : ℝ → E}
+    {φ ψ : ℝ → 𝕜} {P₀ Q : ℝ → ℝ} {κ κ₀ : ℝ} (hJ : ContinuousOn J I) (hP₀ : ContinuousOn P₀ I)
+    (hQ : ContinuousOn Q I) (hP₀0 : ∀ ξ ∈ I, 0 ≤ P₀ ξ) (hφ : ∀ ξ ∈ I, IntegrableOn φ (Iio ξ ∩ I))
+    (hψ : ∀ ξ ∈ I, IntegrableOn ψ (Iio ξ ∩ I)) (hκ : ∀ v ∈ I, Q v * ‖J v‖ ≤ κ)
+    (hκ₀ : ∀ v ∈ I, P₀ v * Q v ≤ κ₀) {g : ℝ → E}
     (hg_le : ∀ s ∈ Ioi (0 : ℝ),
-      ‖g s‖ ≤ P₀ (T.τ s) * (∫ v in Iio (T.τ s) ∩ I, max (Q v) 0 * ‖ψ₀ v • J v‖) *
-        Real.exp (∫ v in Iio (T.τ s) ∩ I, P₀ v * max (Q v) 0 * ‖ψ₀ v‖))
-    {s : ℝ} (hs : 0 < s) : ∃ C, ∀ y ∈ Ici s, ‖g y‖ / P₀ (T.τ y) ≤ C := by
-  have hP₀0 : ∀ ξ ∈ I, 0 ≤ P₀ ξ := fun ξ hξ ↦ (hP₀pos ξ hξ).le
-  -- `κ, κ₀ ≥ 0`, since the kernel bound at `τ s` forces `Q (τ (2 s)) ≥ 0`
-  have hmem : T.τ (2 * s) ∈ Iio (T.τ s) ∩ I := T.mapsTo_Ioi hs (lt_two_mul_self hs)
-  have hQ0 := nonneg_of_norm_le_mul (hKle _ (T.mapsTo_τ hs)) (hP₀pos _ (T.mapsTo_τ hs)) _ hmem
-  have hκ0 : 0 ≤ κ := (mul_nonneg hQ0 (norm_nonneg _)).trans (hκ _ hmem.2)
-  have hκ₀0 : 0 ≤ κ₀ := (mul_nonneg (hP₀0 _ hmem.2) hQ0).trans (hκ₀ _ hmem.2)
-  set B := ∫ v in Iio (T.τ s) ∩ I, ‖ψ₀ v‖
-  refine ⟨κ * B * Real.exp (κ₀ * B), fun y (hy : s ≤ y) ↦ ?_⟩
-  have hy0 : 0 < y := hs.trans_le hy
-  have hyI := T.mapsTo_τ hy0
-  have hsub : Iio (T.τ y) ∩ I ⊆ Iio (T.τ s) ∩ I := by
-    rw [← T.image_Ioi hy0, ← T.image_Ioi hs]
-    exact image_mono (Ioi_subset_Ioi hy)
-  have hB : ∫ v in Iio (T.τ y) ∩ I, ‖ψ₀ v‖ ≤ B :=
-    setIntegral_mono_set (hψ₀ _ (T.mapsTo_τ hs)).norm (ae_of_all _ fun _ ↦ norm_nonneg _)
-      hsub.eventuallySubset
-  have h1 := norm_le_weightedVolterra_bound (measurableSet_Iio.inter hI.measurableSet)
-    inter_subset_right hP₀0 (hP₀0 _ hyI) (nonneg_of_norm_le_mul (hKle _ hyI)) (hψ₀ _ hyI)
-    (hψ₀ _ hyI) hκ hκ₀ (hg_le y hy0)
-  rw [div_le_iff₀ (hP₀pos _ hyI)]
-  refine h1.trans ?_
-  rw [mul_comm _ (P₀ (T.τ y)), mul_assoc, mul_assoc, mul_assoc]
-  gcongr
-  exact hP₀0 _ hyI
+      ‖g s‖ ≤ P₀ (T.τ s) * (∫ v in Iio (T.τ s) ∩ I, max (Q v) 0 * ‖φ v • J v‖) *
+        Real.exp (∫ v in Iio (T.τ s) ∩ I, P₀ v * max (Q v) 0 * ‖ψ v‖))
+    {s : ℝ} (hs : 0 < s) : g =O[ae (volume.restrict (Ioi s))] fun t ↦ P₀ (T.τ t) :=
+  (isBigO_principal_Ici_of_norm_le_volterra_bound (P := fun t ↦ P₀ (T.τ t))
+    (Q := fun t ↦ max (Q (T.τ t)) 0) (J := fun t ↦ (|T.τ' t| • φ (T.τ t)) • J (T.τ t))
+    (ψ := fun t ↦ |T.τ' t| • ψ (T.τ t)) (integrableOn_pullback_forcing T hJ hQ hφ hκ hs)
+    (integrableOn_pullback_coeff T hP₀ hQ hP₀0 hψ hκ₀ hs) fun y (hy : s ≤ y) ↦ by
+      have hy0 : 0 < y := hs.trans_le hy
+      rw [setIntegral_pullback_forcing T hy0, setIntegral_pullback_coeff T hy0]
+      exact hg_le y hy0).mono
+    (le_principal_iff.2 ((ae_restrict_mem measurableSet_Ioi).mono fun _ hv ↦ le_of_lt hv))
 
-/-- `exists_weightedVolterra_solution_of_eq` for `κ₀ > 0`. -/
+/-- `exists_weightedVolterra_solution_of_eq` for `κ₀ > 0`. The pulled-back solution `g` is
+`O(P₀ ∘ τ)` on every ray by the bound of `exists_pullback_solution`, so Olver's sharpened
+half-line bounds `norm_volterra_solution_le_mul_exp_sub_one_of_isBigO_ae` and
+`norm_deriv_volterra_solution_le_mul_exp_sub_one_of_isBigO_ae` apply with weight
+`G = κ₀ * ‖|τ'| • ψ₀ ∘ τ‖` and `c = κ / κ₀`. -/
 private theorem exists_weightedVolterra_solution_of_eq_of_pos {I : Set ℝ} (hI : IsOpen I)
-    (hI' : I.OrdConnected) {K K₁ : ℝ → ℝ → ℂ} {J : ℝ → E} {ψ₀ : ℝ → ℂ} {P₀ P₁ Q : ℝ → ℝ}
+    (hI' : I.OrdConnected) {K K₁ : ℝ → ℝ → 𝕜} {J : ℝ → E} {ψ₀ : ℝ → 𝕜} {P₀ P₁ Q : ℝ → ℝ}
     {κ κ₀ : ℝ} (hK : ∀ ξ ∈ I, ContinuousOn (K ξ) (Iio ξ ∩ I))
     (hK₁ : ∀ v ∈ I, ContinuousOn (fun ξ ↦ K₁ ξ v) (Ioi v ∩ I))
     (hKderiv : ∀ ξ ∈ I, ∀ v ∈ Iic ξ ∩ I, HasDerivAt (fun ξ ↦ K ξ v) (K₁ ξ v) ξ)
@@ -757,34 +663,41 @@ private theorem exists_weightedVolterra_solution_of_eq_of_pos {I : Set ℝ} (hI 
   obtain ⟨g, hg, hg_eq, hg_d, hg_le⟩ := exists_pullback_solution T hK hK₁ hKderiv hdiag hJ hP₀ hP₁
     hQ hP₀0 hP₁0 hKle hK₁le hψ₀ hψ₀ hκ hκ₀
   obtain ⟨hc, heq, hderiv⟩ := transfer_solution T hI hg hg_eq
-  have hbdd := fun s (hs : s ∈ Ioi (0 : ℝ)) ↦ exists_norm_div_le_of_pullback_bound hI T hP₀pos
-    hKle hψ₀ hκ hκ₀ (fun y hy ↦ (hg_le y hy).1) hs
-  -- the integrals over the pulled-back rays are the integrals over the regions `(a, τ s)`
-  have hwint : ∀ s ∈ Ioi (0 : ℝ), ∫ t in Ioi s, ‖((|T.τ' t| : ℝ) : ℂ) * ψ₀ (T.τ t)‖ =
-      ∫ v in Iio (T.τ s) ∩ I, ‖ψ₀ v‖ := fun s (hs : 0 < s) ↦ by
-    rw [← T.setIntegral_comp hs]
-    refine setIntegral_congr_fun measurableSet_Ioi fun t _ ↦ ?_
-    simp only [norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_abs, smul_eq_mul]
   refine ⟨g ∘ T.σ, hc, fun ξ hξ ↦ by simp_rw [heq ξ hξ, smul_add], fun ξ hξ ↦ ?_⟩
   have hs : 0 < T.σ ξ := T.mapsTo_σ hξ
-  have hτ := T.τ_σ ξ hξ
-  have hp : ∀ t ∈ Ioi (0 : ℝ), 0 < P₀ (T.τ t) := fun t ht ↦ hP₀pos _ (hτI t ht)
-  have hk : ∀ y ∈ Ioi (0 : ℝ), ∀ t ∈ Ioi y, ‖K (T.τ y) (T.τ t)‖ ≤ P₀ (T.τ y) * Q (T.τ t) :=
-    fun y hy t ht ↦ hKle _ (hτI y hy) _ (T.mapsTo_Ioi hy ht)
-  have hw := fun s (hs : s ∈ Ioi (0 : ℝ)) ↦ T.integrableOn_coeff hψ₀ hs
-  have h1 := norm_div_le_exp_sub_one (j := fun t ↦ J (T.τ t)) (q := fun t ↦ Q (T.τ t)) hκ₀pos
-    hp hQ0 hk (fun t ht ↦ hκ _ (hτI t ht))
-    (fun t ht ↦ hκ₀ _ (hτI t ht)) hw hg_eq hbdd hs
-  have h2 := norm_deriv_le_exp_sub_one (j := fun t ↦ J (T.τ t)) (q := fun t ↦ Q (T.τ t))
-    (p₁ := |T.τ' (T.σ ξ)| * P₁ (T.τ (T.σ ξ))) hκ₀pos hp hQ0 hk
-    (fun t ht ↦ hκ _ (hτI t ht)) (fun t ht ↦ hκ₀ _ (hτI t ht)) hw hg_eq hbdd hs
-    (mul_nonneg (abs_nonneg _) (hP₁0 _ (hτI _ hs))) (fun t ht ↦ by
-      rw [norm_mul, Complex.norm_real, Real.norm_eq_abs, mul_assoc]
+  set s := T.σ ξ
+  have hτ : T.τ s = ξ := T.τ_σ ξ hξ
+  set w : ℝ → 𝕜 := fun t ↦ |T.τ' t| • ψ₀ (T.τ t)
+  have hgO := isBigO_pullback_solution T hJ hP₀ hQ hP₀0 hψ₀ hψ₀ hκ hκ₀
+    (fun y hy ↦ (hg_le y hy).1) hs
+  have hP : ∀ y ∈ Ici s, 0 < P₀ (T.τ y) := fun y hy ↦ hP₀pos _ (hτI y (hs.trans_le hy))
+  have hKle' : ∀ y, s ≤ y → ∀ᵐ t ∂volume.restrict (Ioi y),
+      ‖K (T.τ y) (T.τ t)‖ ≤ P₀ (T.τ y) * Q (T.τ t) := fun y hy ↦
+    ae_restrict_of_forall_mem measurableSet_Ioi fun t ht ↦
+      hKle _ (hτI y (hs.trans_le hy)) _ (T.mapsTo_Ioi (hs.trans_le hy) ht)
+  have hψG : ∀ᵐ t ∂volume.restrict (Ioi s), P₀ (T.τ t) * Q (T.τ t) * ‖w t‖ ≤ κ₀ * ‖w t‖ :=
+    ae_restrict_of_forall_mem measurableSet_Ioi fun t (ht : s < t) ↦
+      mul_le_mul_of_nonneg_right (hκ₀ _ (hτI t (hs.trans ht))) (norm_nonneg _)
+  have hJG : ∀ᵐ t ∂volume.restrict (Ioi s),
+      Q (T.τ t) * ‖w t • J (T.τ t)‖ ≤ κ / κ₀ * (κ₀ * ‖w t‖) :=
+    ae_restrict_of_forall_mem measurableSet_Ioi fun t (ht : s < t) ↦ mul_norm_smul_le_div_mul
+      (hQ0 t (hs.trans ht)) hκ₀pos.ne' (hκ _ (hτI t (hs.trans ht)))
+  have hG : IntegrableOn (fun t ↦ κ₀ * ‖w t‖) (Ioi s) :=
+    (T.integrableOn_coeff hψ₀ hs).norm.const_mul κ₀
+  have h_eq : ∀ y ∈ Ici s, g y = ∫ t in Ioi y, K (T.τ y) (T.τ t) •
+      (w t • J (T.τ t) + w t • g t) := fun y hy ↦ hg_eq y (hs.trans_le hy)
+  have hwint : ∫ t in Ioi s, κ₀ * ‖w t‖ = κ₀ * ∫ v in Iio ξ ∩ I, ‖ψ₀ v‖ :=
+    hτ ▸ setIntegral_pullback_norm T hs κ₀
+  have h1 := norm_volterra_solution_le_mul_exp_sub_one_of_isBigO_ae hP hKle' hψG hJG hG h_eq hgO
+  have h2 := norm_deriv_volterra_solution_le_mul_exp_sub_one_of_isBigO_ae hP hKle' hψG hJG hG
+    h_eq hgO (P₁ := |T.τ' s| * P₁ ξ) (by have := hP₁0 ξ hξ; positivity)
+    (ae_restrict_of_forall_mem measurableSet_Ioi fun t ht ↦ by
+      rw [norm_smul, Real.norm_eq_abs, mul_assoc, ← hτ]
       exact mul_le_mul_of_nonneg_left (hK₁le _ (hτI _ hs) _ (T.mapsTo_Ioi hs ht))
         (abs_nonneg _)) (hg_d _ hs)
-  rw [hwint _ hs, hτ] at h1 h2
-  rw [div_le_iff₀ (hP₀pos ξ hξ)] at h1
-  exact ⟨by rw [Function.comp_apply]; linarith, hderiv ξ hξ _ (h2.trans_eq (by ring))⟩
+  rw [hwint, hτ] at h1
+  rw [hwint] at h2
+  exact ⟨h1, hderiv ξ hξ _ (h2.trans_eq (by ring))⟩
 
 /-- **Olver's sharpened weighted Volterra theorem** (Olver, Chapter 6, Theorem 10.2). Under the
 hypotheses of `exists_weightedVolterra_solution` with `φ = ψ₀` and `P₀ > 0`, the equation
@@ -793,7 +706,7 @@ on `I`, with `‖h ξ‖ ≤ P₀ ξ * (κ / κ₀) * (exp (κ₀ * Ψ₀ ξ) - 
 `‖h' ξ‖ ≤ P₁ ξ * (κ / κ₀) * (exp (κ₀ * Ψ₀ ξ) - 1)`, where `Ψ₀ ξ = ∫ v in (a, ξ), ‖ψ₀ v‖`.
 If `κ₀ ≤ 0`, the hypotheses force `Q = 0` on `I` and `κ₀ = 0`, and both bounds read `0`. -/
 theorem exists_weightedVolterra_solution_of_eq {I : Set ℝ} (hI : IsOpen I)
-    (hI' : I.OrdConnected) {K K₁ : ℝ → ℝ → ℂ} {J : ℝ → E} {ψ₀ : ℝ → ℂ} {P₀ P₁ Q : ℝ → ℝ}
+    (hI' : I.OrdConnected) {K K₁ : ℝ → ℝ → 𝕜} {J : ℝ → E} {ψ₀ : ℝ → 𝕜} {P₀ P₁ Q : ℝ → ℝ}
     {κ κ₀ : ℝ} (hK : ∀ ξ ∈ I, ContinuousOn (K ξ) (Iio ξ ∩ I))
     (hK₁ : ∀ v ∈ I, ContinuousOn (fun ξ ↦ K₁ ξ v) (Ioi v ∩ I))
     (hKderiv : ∀ ξ ∈ I, ∀ v ∈ Iic ξ ∩ I, HasDerivAt (fun ξ ↦ K ξ v) (K₁ ξ v) ξ)
