@@ -7,9 +7,14 @@ module
 
 public import Mathlib.Topology.Sequences
 public import TauCeti.Topology.Order.Cadlag.OscillationExit
-import Mathlib.Analysis.SpecificLimits.Basic
+import Mathlib.Data.Nat.Cast.Order.Field
 import Mathlib.Order.OrderIsoNat
+import Mathlib.Topology.Instances.ENNReal.Lemmas
+import Mathlib.Topology.MetricSpace.Pseudo.Lemmas
+import Mathlib.Topology.Order.Compact
+import Mathlib.Topology.Order.MonotoneConvergence
 import TauCeti.Topology.EMetricSpace.Truncated
+import TauCeti.Topology.Sequences
 
 /-!
 # Partitions, jumps and relative compactness of càdlàg paths
@@ -278,22 +283,15 @@ theorem closure_image_subset [TopologicalSpace E] [T2Space E] [FrechetUrysohnSpa
   · exact Or.inr ⟨σ, hσ, tendsto_nhds_unique hlim hya'⟩
   · exact Or.inl ⟨σ, hσ, tendsto_nhds_unique hlim hya'⟩
 
-/-- The image of a compact set under a càdlàg function into a pseudometric space has compact
+/-- The image of a compact set under a càdlàg function into a pseudometrizable space has compact
 closure. -/
-theorem isCompact_closure_image [PseudoMetricSpace E] (hf : IsCadlag f) (hs : IsCompact s) :
-    IsCompact (closure (f '' s)) := by
-  refine IsSeqCompact.isCompact fun y hy ↦ ?_
-  -- Approximate each `y n` by a value `f (t n)` with `t n ∈ s`, up to `1 / (n + 1)`.
-  have (n : ℕ) : ∃ t ∈ s, dist (f t) (y n) < 1 / ((n : ℝ) + 1) := by
-    obtain ⟨_, ⟨t, ht, rfl⟩, hd⟩ := Metric.mem_closure_iff.1 (hy n) _ Nat.one_div_pos_of_nat
-    exact ⟨t, ht, dist_comm (y n) (f t) ▸ hd⟩
-  choose t ht hdist using this
+theorem isCompact_closure_image [TopologicalSpace E] [TopologicalSpace.PseudoMetrizableSpace E]
+    (hf : IsCadlag f) (hs : IsCompact s) : IsCompact (closure (f '' s)) := by
+  refine TauCeti.isCompact_closure_of_forall_exists_tendsto_subseq fun u hu ↦ ?_
+  choose t ht htu using hu
+  obtain rfl : f ∘ t = u := funext htu
   obtain ⟨σ, -, φ, hφ, hlim⟩ := hf.tendsto_subseq hs ht
-  obtain ⟨a, ha⟩ : ∃ a, Tendsto (f ∘ t ∘ φ) atTop (𝓝 a) := hlim.elim (⟨_, ·⟩) (⟨_, ·⟩)
-  refine ⟨a, mem_closure_of_tendsto ha (Eventually.of_forall fun n ↦
-    mem_image_of_mem f (ht (φ n))), φ, hφ, ha.congr_dist ?_⟩
-  exact squeeze_zero (fun _ ↦ dist_nonneg) (fun n ↦ (hdist (φ n)).le)
-    (tendsto_one_div_add_atTop_nhds_zero_nat.comp hφ.tendsto_atTop)
+  exact hlim.elim (⟨_, φ, hφ, ·⟩) (⟨_, φ, hφ, ·⟩)
 
 end Compact
 

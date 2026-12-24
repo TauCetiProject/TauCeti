@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.TotallySplit
 public import TauCeti.RingTheory.WeilRestriction.Basic
 public import TauCeti.RingTheory.PiTensorProduct.Map
+public import TauCeti.Algebra.Algebra.Hom.RingHom
 import TauCeti.Algebra.Algebra.Tower
 import TauCeti.RingTheory.TensorProduct.Maps
 
@@ -92,10 +93,7 @@ def conjugateHomEquiv (τ : B →ₐ[K] Ω) :
     letI : IsScalarTower B Ω T := IsScalarTower.of_algebraMap_eq' rfl
     let e : (C →ₐ[B] T) ≃
         {f : C →+* T // f.comp (algebraMap B C) = (algebraMap Ω T).comp (τ : B →+* Ω)} :=
-      { toFun := fun f ↦ ⟨f.toRingHom, RingHom.ext fun b : B ↦ f.commutes b⟩
-        invFun := fun f ↦ { f.val with commutes' := fun b : B ↦ RingHom.congr_fun f.property b }
-        left_inv := fun f ↦ AlgHom.ext fun _ ↦ rfl
-        right_inv := fun f ↦ Subtype.ext rfl }
+      AlgHom.equivRingHomSubtype B C T
     exact id (α := (Conjugate C τ →ₐ[Ω] T) ≃ _)
       ((liftEquivRight B Ω C T).symm.trans e))
 
@@ -104,8 +102,12 @@ variable {C} in
 @[simp]
 theorem conjugateHomEquiv_apply (τ : B →ₐ[K] Ω)
     (f : Conjugate C τ →ₐ[Ω] T) (c : C) :
-    (conjugateHomEquiv C τ f : C →+* T) c = f (conjugateInclude C τ c) :=
-  (rfl)
+    (conjugateHomEquiv C τ f : C →+* T) c = f (conjugateInclude C τ c) := by
+  let := τ.toRingHom.toAlgebra
+  let := ((algebraMap Ω T).comp (τ : B →+* Ω)).toAlgebra
+  have : IsScalarTower B Ω T := IsScalarTower.of_algebraMap_eq' rfl
+  exact RingHom.congr_fun
+    (AlgHom.coe_equivRingHomSubtype_apply ((liftEquivRight B Ω C T).symm f)) c
 
 variable {C} in
 /-- The map induced by `f` from the conjugate agrees with `f` on the copy of `C`. -/

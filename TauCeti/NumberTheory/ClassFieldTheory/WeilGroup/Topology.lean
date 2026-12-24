@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Basic
+import TauCeti.Topology.Algebra.Group.LocallyConstant
+import TauCeti.Topology.LocallyConstant.Compact
 
 /-!
 # The Weil topology on the local Weil group
@@ -44,6 +46,8 @@ topologies; the description used here needs no choice.
 * `TauCeti.ClassFieldTheory.continuous_weilDegree`: the degree `W_K → ℤ` is continuous, so the exact
   sequence `1 → I_K → W_K → ℤ → 1` is one of topological groups.
 * `TauCeti.ClassFieldTheory.isCompact_ker_weilDegree`: the kernel of the degree is compact.
+* `TauCeti.ClassFieldTheory.finite_image_ker_weilDegree`: a homomorphism from `W_K` with open kernel
+  has finite inertia image.
 * `W_K` is a locally compact, totally disconnected Hausdorff group
   (`TauCeti.ClassFieldTheory.instLocallyCompactSpaceWeilGroup`,
   `TauCeti.ClassFieldTheory.instTotallyDisconnectedSpaceWeilGroup`), and it is not compact
@@ -160,6 +164,14 @@ theorem isCompact_ker_weilDegree : IsCompact ((weilDegree K).ker : Set (WeilGrou
     isCompact_iff_compactSpace.1 (isClosed_inertiaSubgroup K).isCompact
   rw [ker_weilDegree, ← range_inertiaToWeil, MonoidHom.coe_range]
   exact isCompact_range (isOpenEmbedding_inertiaToWeil K).continuous
+
+variable {K} in
+/-- A homomorphism from the Weil group of a local field with open kernel has finite inertia image,
+because the inertia group is compact. -/
+theorem finite_image_ker_weilDegree {M : Type*} [MulOneClass M] (φ : WeilGroup K →* M)
+    (hφ : IsOpen (φ.ker : Set (WeilGroup K))) :
+    (φ '' ((weilDegree K).ker : Set (WeilGroup K))).Finite :=
+  (φ.isLocallyConstant_of_isOpen_ker hφ).finite_image_of_isCompact (isCompact_ker_weilDegree K)
 
 /-- **The Weil group is locally compact**: inertia is a compact open neighbourhood of `1`. -/
 instance instLocallyCompactSpaceWeilGroup : LocallyCompactSpace (WeilGroup K) := by

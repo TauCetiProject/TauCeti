@@ -24,6 +24,9 @@ Under `τ = s²` and `γ = α ∘ sqrt`, it equals the regularized action
 `∫ [g(T - s²)(α', α') / 2 + 2s² Scal_(g(T - s²))(α)] ds`.
 This law permits initial square time zero; it uses differentiability only in the open segment.
 
+For the backward action, agreement of the curves on `uIoo a b` gives agreement of the
+densities there, equivalent interval integrability, and equality of their actions.
+
 The kinetic term is half of `regularizedReducedEnergy`, which specializes to the squared
 terminal speed at zero square time and is continuous for a `C¹` curve in the smooth time window.
 The theorem `regularizedReducedActionDensity_eq_regularizedReducedEnergy_div_two_add`
@@ -139,27 +142,28 @@ theorem backwardReducedActionDensity_congr {T s : ℝ} {γ δ : ℝ → M}
   -- Rewrite the base point through the tangent-space type synonym.
   erw [h.eq_of_nhds]
 
-/-- Spatial curves agreeing on the closed interval have the same densities on its interior. -/
-theorem backwardReducedActionDensity_eqOn_uIoo {T a b : ℝ} {γ δ : ℝ → M}
-    (h : EqOn γ δ (uIcc a b)) :
+/-- Spatial curves agreeing on the unordered open interval have equal backward densities there. -/
+theorem _root_.Set.EqOn.backwardReducedActionDensity_eqOn_uIoo {T a b : ℝ} {γ δ : ℝ → M}
+    (h : EqOn γ δ (uIoo a b)) :
     EqOn (backwardReducedActionDensity g T γ) (backwardReducedActionDensity g T δ) (uIoo a b) :=
   fun _ hs ↦ backwardReducedActionDensity_congr g
-    (h.eventuallyEq_of_mem (Icc_mem_nhds hs.1 hs.2))
+    (h.eventuallyEq_of_mem (Ioo_mem_nhds hs.1 hs.2))
 
-/-- Agreement of spatial curves on the closed interval gives equal backward actions. -/
-theorem backwardReducedAction_congr_uIcc {T a b : ℝ} {γ δ : ℝ → M}
-    (h : EqOn γ δ (uIcc a b)) :
+/-- Agreement of spatial curves on the unordered open interval gives equal backward actions. -/
+theorem _root_.Set.EqOn.backwardReducedAction_congr_uIoo {T a b : ℝ} {γ δ : ℝ → M}
+    (h : EqOn γ δ (uIoo a b)) :
     backwardReducedAction I g T γ a b = backwardReducedAction I g T δ a b := by
   simp only [backwardReducedAction_def]
-  exact intervalIntegral.integral_congr_uIoo (backwardReducedActionDensity_eqOn_uIoo h)
+  exact intervalIntegral.integral_congr_uIoo h.backwardReducedActionDensity_eqOn_uIoo
 
-/-- Interval integrability of the backward density transfers to a spatial curve agreeing on
-the closed interval. -/
-theorem _root_.IntervalIntegrable.backwardReducedActionDensity_congr_uIcc {T a b : ℝ} {γ δ : ℝ → M}
-    (hγ : IntervalIntegrable (backwardReducedActionDensity g T γ) volume a b)
-    (h : EqOn γ δ (uIcc a b)) :
-    IntervalIntegrable (backwardReducedActionDensity g T δ) volume a b :=
-  hγ.congr_uIoo (backwardReducedActionDensity_eqOn_uIoo h)
+/-- With respect to a measure with null singletons, interval integrability of the backward density
+transfers to a spatial curve agreeing on the unordered open interval. -/
+theorem _root_.IntervalIntegrable.backwardReducedActionDensity_congr_uIoo {T a b : ℝ} {γ δ : ℝ → M}
+    {μ : Measure ℝ} [NullSingletonClass μ]
+    (hγ : IntervalIntegrable (backwardReducedActionDensity g T γ) μ a b)
+    (h : EqOn γ δ (uIoo a b)) :
+    IntervalIntegrable (backwardReducedActionDensity g T δ) μ a b :=
+  hγ.congr_uIoo h.backwardReducedActionDensity_eqOn_uIoo
 
 variable (g) in
 /-- The kinetic and scalar-curvature integrand of the square-time reduced action. -/
