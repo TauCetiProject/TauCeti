@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.BilinearForm.TensorProduct
 public import TauCeti.LinearAlgebra.QuadraticForm.Signature
 public import TauCeti.LinearAlgebra.QuadraticForm.TotallyIsotropic
+import TauCeti.LinearAlgebra.BilinearForm.BaseChange
 import TauCeti.LinearAlgebra.BilinearForm.Basic
 import TauCeti.LinearAlgebra.QuadraticForm.LightCone
 import TauCeti.LinearAlgebra.TensorProduct.Torsion
@@ -87,7 +88,7 @@ variable {𝕜 H : Type*} [Field 𝕜] [AddCommGroup H] [Module ℤ H] {B : Line
 
 /-- A `ℤ`-valued form on a group spanned modulo torsion by `v` and `t` is symmetric as soon as
 `B v t = B t v`, since it sees each argument only modulo torsion. In particular a form spanned by
-a hyperbolic pair is symmetric, as is its scalar extension `B_𝕜` (`IsSymm.baseChange`). -/
+a hyperbolic pair is symmetric, as is its scalar extension `B_𝕜` (`isSymm_baseChange`). -/
 theorem isSymm_of_isOfFinAddOrder_span (hvt : B v t = B t v)
     (hspan : ∀ x : H, ∃ a c : ℤ, IsOfFinAddOrder (x - (a • v + c • t))) : B.IsSymm := by
   refine ⟨fun x y ↦ ?_⟩
@@ -105,7 +106,7 @@ symmetric as soon as `B v t = B t v`. -/
 theorem isSymm_baseChange_of_isOfFinAddOrder_span (hvt : B v t = B t v)
     (hspan : ∀ x : H, ∃ a c : ℤ, IsOfFinAddOrder (x - (a • v + c • t))) :
     (B.baseChange 𝕜).IsSymm :=
-  isSymm_iff.mpr <| IsSymm.baseChange 𝕜 <| isSymm_iff.mp (isSymm_of_isOfFinAddOrder_span hvt hspan)
+  isSymm_baseChange 𝕜 (isSymm_of_isOfFinAddOrder_span hvt hspan)
 
 /-- For a hyperbolic pair `v, t`, the vector `1 ⊗ t + L (1 ⊗ v)` has square `2L` for `B_𝕜`. -/
 theorem baseChange_apply_tmul_add_smul_tmul_self (hv : B v v = 0) (ht : B t t = 0)

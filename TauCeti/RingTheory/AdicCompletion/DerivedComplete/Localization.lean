@@ -20,7 +20,7 @@ import TauCeti.Algebra.Algebra.Epi
 import TauCeti.Algebra.Category.ModuleCat.Quotient
 import TauCeti.Algebra.Homology.Homotopy
 import TauCeti.Algebra.Homology.DerivedCategory.KInjective.Single
-import TauCeti.Algebra.Homology.HomotopyCategory.MappingCone
+import TauCeti.Algebra.Homology.HomotopyCategory.MappingCone.Basic
 import TauCeti.Algebra.Homology.ModuleCat.KInjective.Flat
 import TauCeti.CategoryTheory.Adjunction.Additive
 import TauCeti.CategoryTheory.Monoidal.Closed.Swap

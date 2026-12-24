@@ -33,6 +33,8 @@ rectangular coefficient-table constructor `Polynomial.Bivariate.ofFn`, which agr
   `Polynomial.Bivariate.natDegree_ofFn_le` and `Polynomial.Bivariate.natDegree_coeff_ofFn_le`.
 * `Polynomial.evalEval_X_pow_sub_C_eq_zero`: `Y ^ n - C f` vanishes at `(a, b)` if `b ^ n = f(a)`.
 * `Polynomial.aevalAeval_eq_eval₂`: `φ(x, y) = eval₂ (aeval x) y φ`.
+* `Polynomial.aevalAeval_algHom_apply_eq_zero_iff`: vanishing at a pair of points is unchanged
+  under injective algebra homomorphisms.
 * `Polynomial.evalEval_eq_zero_iff_exists_eq_of_map_eq_prod`: if `Q(x, Y)` splits into linear
   factors after an injective ring homomorphism `f`, its roots are the `y` with `f y` among the roots
   of the factors.
@@ -204,6 +206,13 @@ theorem aevalAeval_algHom_apply {R A B : Type*} [CommSemiring R] [CommSemiring A
   suffices h : aevalAeval (g x) (g y) = g.comp (aevalAeval x y) from DFunLike.congr_fun h p
   apply (aevalAevalEquiv R B).symm.injective
   simp [aevalAevalEquiv_symm_apply]
+
+/-- Whether a bivariate polynomial vanishes at a pair of points does not change under an injective
+algebra homomorphism. -/
+theorem aevalAeval_algHom_apply_eq_zero_iff {R A B : Type*} [CommSemiring R] [CommSemiring A]
+    [CommSemiring B] [Algebra R A] [Algebra R B] (g : A →ₐ[R] B) (hg : Function.Injective g)
+    (x y : A) (p : R[X][Y]) : aevalAeval (g x) (g y) p = 0 ↔ aevalAeval x y p = 0 := by
+  rw [aevalAeval_algHom_apply, map_eq_zero_iff g hg]
 
 /-- If a specialization `Q(x, Y)` becomes a product of linear factors `Y - r i` after applying an
 injective ring homomorphism `f` to a domain, then `Q(x, y) = 0` exactly when `f y` is one of the

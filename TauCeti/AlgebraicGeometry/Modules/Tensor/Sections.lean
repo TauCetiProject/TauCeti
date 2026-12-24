@@ -290,18 +290,14 @@ section. -/
 theorem tensorWithSection_comp_whiskerLeft {P : X.Modules} (s : Γ(L, ⊤)) (f : L ⟶ P) :
     tensorWithSection F s ≫ F ◁ f = tensorWithSection F (f.app ⊤ s) := by
   let a : 𝟙_ X.Modules ⟶ L := L.unitHomEquivTop.symm s
-  let b : 𝟙_ X.Modules ⟶ P := P.unitHomEquivTop.symm (f.app ⊤ s)
-  have h : a ≫ f = b := by
-    apply P.unitHomEquivTop.injective
-    exact (unitHomEquivTop_comp L a f).trans (by
-      simp only [a, b, Equiv.apply_symm_apply])
   calc
     tensorWithSection F s ≫ F ◁ f = ((ρ_ F).inv ≫ F ◁ a) ≫ F ◁ f := by
       rw [tensorWithSection_def]
     _ = (ρ_ F).inv ≫ F ◁ (a ≫ f) := by rw [whiskerLeft_comp, Category.assoc]
     _ = tensorWithSection F (f.app ⊤ s) := by
       rw [tensorWithSection_def]
-      exact congrArg (fun g : 𝟙_ X.Modules ⟶ P ↦ (ρ_ F).inv ≫ F ◁ g) h
+      exact congrArg (fun g : 𝟙_ X.Modules ⟶ P ↦ (ρ_ F).inv ≫ F ◁ g)
+        (unitHomEquivTop_symm_comp s f)
 
 /-- Tensoring on the right is additive in the section. -/
 theorem tensorWithSection_add (s t : Γ(L, ⊤)) :

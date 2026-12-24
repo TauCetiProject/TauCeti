@@ -21,6 +21,7 @@ import Mathlib.Topology.UniformSpace.CompleteSeparated
 import TauCeti.Algebra.Group.Subgroup.Map
 import TauCeti.Topology.Algebra.Group.DenseRange
 import TauCeti.Topology.Algebra.IsUniformGroup.Defs
+import TauCeti.GroupTheory.Commutator.Basic
 
 /-!
 # Subgroups and topological closure
@@ -465,34 +466,6 @@ theorem normalizer_le_normalizer_topologicalClosure [SeparatelyContinuousMul G] 
     fun x hx ↦ (mem_set_normalizer_iff.mp hg x).mp hx
   exact fun _ hx ↦ h.closure (IsTopologicalGroup.continuous_conj g) hx
 
-/-- Suppose a closed subgroup `H` and the centralizer of `s` generate a dense subgroup.
-If the centralizer normalizes `H`, then `H` is normal and `s` is central modulo `H`. -/
-theorem normal_and_commutator_mem_of_topologicalClosure_sup_centralizer_eq_top
-    {H : Subgroup G} {s : G} (hc : IsClosed (H : Set G))
-    (hn : centralizer {s} ≤ normalizer (H : Set G))
-    (hd : (H ⊔ centralizer {s}).topologicalClosure = ⊤) :
-    H.Normal ∧ ∀ g : G, g * s * g⁻¹ * s⁻¹ ∈ H := by
-  constructor
-  · apply normalizer_eq_top_iff.mp
-    apply top_unique
-    rw [← hd]
-    exact topologicalClosure_minimal _ (sup_le le_normalizer hn) (isClosed_normalizer hc)
-  have hs : s ∈ normalizer (H : Set G) := hn (mem_centralizer_singleton_iff.mpr (Commute.refl s))
-  have h : ((H ⊔ centralizer {s} : Subgroup G) : Set G) ⊆
-      (fun g : G ↦ g * s * g⁻¹ * s⁻¹) ⁻¹' (H : Set G) := by
-    rw [coe_mul_of_right_le_normalizer_left H _ hn]
-    rintro _ ⟨x, hx, y, hy, rfl⟩
-    simp only [Set.mem_preimage, SetLike.mem_coe]
-    rw [mul_assoc x y s, (mem_centralizer_singleton_iff.mp hy).eq, mul_inv_rev]
-    simpa only [mul_assoc, mul_inv_cancel_left] using
-      H.mul_mem hx ((mem_normalizer_iff.mp hs x⁻¹).mp (H.inv_mem hx))
-  intro g
-  have hg : g ∈ _root_.closure ((H ⊔ centralizer {s} : Subgroup G) : Set G) := by
-    rw [← topologicalClosure_coe, hd]
-    exact mem_top g
-  have hcomm := _root_.closure_minimal h (hc.preimage (by fun_prop)) hg
-  rwa [Set.mem_preimage, SetLike.mem_coe] at hcomm
-
 /-- A closed normal subgroup contains the closed normal closure of `s` exactly when it contains
 `s`: the closed normal closure is the least closed normal subgroup containing `s`. -/
 @[simp]
@@ -611,6 +584,31 @@ theorem commutator_topologicalClosure_right_le {A B N : Subgroup G} (hN : IsClos
     fun_prop
   rw [← SetLike.mem_coe, topologicalClosure_coe] at hb
   exact closure_minimal (fun y hy ↦ h a ha y hy) (hN.preimage hcont) hb
+
+/-- Suppose a closed subgroup `H` and the centralizer of `s` generate a dense subgroup.
+If the centralizer normalizes `H`, then `H` is normal and `s` is central modulo `H`. -/
+theorem normal_and_commutator_mem_of_topologicalClosure_sup_centralizer_eq_top
+    {H : Subgroup G} {s : G} (hc : IsClosed (H : Set G))
+    (hn : centralizer {s} ≤ normalizer (H : Set G))
+    (hd : (H ⊔ centralizer {s}).topologicalClosure = ⊤) :
+    H.Normal ∧ ∀ g : G, g * s * g⁻¹ * s⁻¹ ∈ H := by
+  have hH : H.Normal := by
+    apply normalizer_eq_top_iff.mp
+    apply top_unique
+    rw [← hd]
+    exact topologicalClosure_minimal _ (sup_le le_normalizer hn) (isClosed_normalizer hc)
+  refine ⟨hH, ?_⟩
+  have hs : ⁅zpowers s, centralizer {s}⁆ = ⊥ := by
+    refine commutator_eq_bot_iff_le_centralizer.mpr (zpowers_le.mpr ?_)
+    exact mem_centralizer_iff.mpr fun _ hg ↦ (mem_centralizer_singleton_iff.mp hg).eq
+  have h : ⁅zpowers s, H ⊔ centralizer {s}⁆ ≤ H := by
+    rw [sup_comm]
+    refine (commutator_mono (le_sup_left (b := H)) le_rfl).trans ?_
+    simpa only [hs, bot_sup_eq] using
+      commutator_sup_sup_le (N := H) (zpowers s) (centralizer {s})
+  have h' := commutator_topologicalClosure_right_le hc h
+  rw [hd, commutator_comm] at h'
+  exact fun g ↦ commutator_le.mp h' g (mem_top g) s (mem_zpowers s)
 
 /-- **Closing up the factors of a commutator does not change its closure**:
 `closure ⁅closure A, closure B⁆ = closure ⁅A, B⁆`. -/
