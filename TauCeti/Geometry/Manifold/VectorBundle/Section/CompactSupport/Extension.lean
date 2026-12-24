@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Support
 public import TauCeti.Topology.VectorBundle.CompactlySupportedSection
 public import TauCeti.Topology.VectorBundle.Riemannian.Hermitian
+import TauCeti.Algebra.Order.Module.Field
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Approximation
 import TauCeti.Topology.Algebra.Support
 import TauCeti.Topology.Order.OrderClosed
@@ -74,17 +75,6 @@ theorem _root_.ContMDiffSection.coe_toCompactlySupportedSectionsₗ [∀ x, Norm
     (ContMDiffSection.toCompactlySupportedSectionsₗ X : ∀ x, E x) = X :=
   (rfl)
 
-/-- A linear functional that is at most `C` at `c • v` for `c = ±r⁻¹` is at most `C * r` in
-absolute value at `v`. -/
-private theorem abs_apply_le_mul_of_forall_smul_le {V : Type*} [AddCommGroup V] [Module ℝ V]
-    (f : V →ₗ[ℝ] ℝ) {v : V} {C r : ℝ} (hr : 0 < r) (h : ∀ c : ℝ, |c| = r⁻¹ → f (c • v) ≤ C) :
-    |f v| ≤ C * r := by
-  have h1 := h r⁻¹ (abs_of_pos (inv_pos.2 hr))
-  have h2 := h (-r⁻¹) (by rw [abs_neg, abs_of_pos (inv_pos.2 hr)])
-  rw [map_smul, smul_eq_mul, inv_mul_le_iff₀ hr] at h1
-  rw [map_smul, smul_eq_mul, neg_mul, ← mul_neg, inv_mul_le_iff₀ hr] at h2
-  exact abs_le.2 ⟨by linarith, by linarith⟩
-
 variable [∀ x, NormedSpace ℝ (E x)] [FiberBundle F E] [VectorBundle ℝ F E]
   {n : ℕ∞} [ContMDiffVectorBundle n F E I] [FiniteDimensional ℝ EM] [IsManifold I ∞ M]
   [T2Space M] [SigmaCompactSpace M] [ContinuousFiberNorm F E]
@@ -131,7 +121,7 @@ theorem eq_of_forall_apply_contMDiffSection_eq {L₁ L₂ : compactlySupportedSe
         Real.norm_eq_abs, hc, Y', ContMDiffSection.coe_toCompactlySupportedSectionsₗ,
         norm_sub_rev _ (Y x)]
       exact (inv_mul_le_one₀ hε).2 (hYX x).le
-    have hle := abs_apply_le_mul_of_forall_smul_le (L₁ - L₂) (v := X - Y') (C := C₁ + C₂) hε
+    have hle := (L₁ - L₂).abs_apply_le_mul_of_forall_smul_le (v := X - Y') (C := C₁ + C₂) hε
       fun c hc ↦ by
         have h1 := hC₁ (c • (X - Y')) (hsupp c) (hnorm c hc)
         have h2 := hC₂ (-c • (X - Y')) (hsupp (-c)) (hnorm (-c) (by rw [abs_neg, hc]))
@@ -156,7 +146,7 @@ private theorem exists_abs_apply_le {K : Set M} (hK : IsCompact K)
       (∀ x ∉ K, (Y : ∀ x, E x) x = 0) → (∀ x, ‖(Y : ∀ x, E x) x‖ ≤ r) → |T Y| ≤ C * r := by
   obtain ⟨C, hC⟩ := hT
   refine ⟨max C 0, le_max_right _ _, fun Y r hr hYK hY ↦
-    abs_apply_le_mul_of_forall_smul_le T hr fun c hc ↦ ?_⟩
+    T.abs_apply_le_mul_of_forall_smul_le hr fun c hc ↦ ?_⟩
   refine (hC (c • Y) ((ContMDiffSection.tsupport_subset_iff hK.isClosed).2 fun x hx ↦ ?_)
     fun x ↦ ?_).trans (le_max_left _ _)
   · simp [hYK x hx]
