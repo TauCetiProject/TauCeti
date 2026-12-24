@@ -154,21 +154,15 @@ theorem exists_besselFrameMatrix_mulVec_eq_of_frameGram_mulVec_eq_zero
   have he := apply_eStar_eq_zero_of_frameGram_mulVec_eq_single (middleGram N) hZ'
   obtain ⟨w, hw⟩ : ∃ w, γ *ᵥ (besselFrameMatrix *ᵥ y) = w := ⟨_, rfl⟩
   rw [hw] at he
-  -- The last row of `Z y = 0` is `-N w_z = 0`, so `w` has no `z`-coordinate.
-  have hz : w (BesselIndex.z ϱ κ) = 0 := by
-    have hJz (v : BesselIndex ϱ κ → K) :
-        (splitGram ϱ (middleGram N) *ᵥ v) (besselFrame (Fin.last ϱ)) =
-          -(N * v (BesselIndex.z ϱ κ)) := by
-      simp [mulVec, dotProduct, Fintype.sum_sum_type, BesselIndex.z]
-    have h := frameGram_mulVec_apply (middleGram N) γ y (Fin.last ϱ)
-    rw [hZ, Pi.zero_apply, hw, hJz, zero_eq_neg] at h
-    exact isLeftRegular_of_anisotropic_middleGram_neg hpos (h.trans (mul_zero N).symm)
+  -- The rows of `Z y = 0` say that `w` is orthogonal to the frame.
+  have hv (b : Fin (ϱ + 1)) : (splitGram ϱ (middleGram N) *ᵥ w) (besselFrame b) = 0 := by
+    rw [← hw, ← frameGram_mulVec_apply, hZ, Pi.zero_apply]
   -- The norm of `w` is that of `f y`, so `⟨w₀, w₀⟩ + N * star y_z * y_z = 0` and `w₀ = 0`.
   have hnorm : star w ⬝ᵥ splitGram ϱ (middleGram N) *ᵥ w =
       star (besselFrameMatrix (κ := κ) *ᵥ y) ⬝ᵥ splitGram ϱ (middleGram N) *ᵥ
         (besselFrameMatrix *ᵥ y) := by
     rw [← hw, ← star_dotProduct_conjTranspose_mul_mul_mulVec, hγ]
-  rw [star_dotProduct_splitGram_middleGram_mulVec_of_apply_eStar_eq_zero he, hz,
+  rw [star_dotProduct_splitGram_mulVec_of_besselFrame_orthogonal w hv,
     besselFrameMatrix_eq_submatrix, star_mulVec_dotProduct_splitGram_mulVec_besselFrame] at hnorm
   have hw₀ := (eq_zero_of_mul_add_eq_zero hpos (t := y (Fin.last ϱ))
     (by linear_combination N * hnorm)).1

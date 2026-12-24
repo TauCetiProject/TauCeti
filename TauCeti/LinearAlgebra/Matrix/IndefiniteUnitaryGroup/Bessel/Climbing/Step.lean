@@ -92,12 +92,9 @@ theorem sum_mul_besselFrame_succ_eq_of_addChar (hT : IsUnit T)
   have hGW' : G *ᵥ W' = W := GeneralLinearGroup.mulVec_inv_mulVec _ W
   have hW' : star W' ᵥ* splitGram ϱ T = -(t • (m ᵥ* G)) := by
     rw [star_val_inv_mulVec_vecMul_of_mem_unitaryGroupOf γ.property, hW, neg_vecMul, smul_vecMul]
-  set c := -(τ * (star W ⬝ᵥ splitGram ϱ T *ᵥ W))
-  have hself : star (star W ⬝ᵥ splitGram ϱ T *ᵥ W) = star W ⬝ᵥ splitGram ϱ T *ᵥ W :=
-    hJ.star_dotProduct_mulVec_comm W W
-  have hc : c + star c + star W ⬝ᵥ splitGram ϱ T *ᵥ W = 0 := by
-    simp only [c, star_neg, star_mul', hself]
-    linear_combination (-(star W ⬝ᵥ splitGram ϱ T *ᵥ W)) * hτ
+  set c := 0 - τ * (star W ⬝ᵥ splitGram ϱ T *ᵥ W)
+  have hc : c + star c + star W ⬝ᵥ splitGram ϱ T *ᵥ W = 0 :=
+    hJ.sub_mul_norm_add_star_add_norm hτ (by simp) W
   have hc' : c + star c + star W' ⬝ᵥ splitGram ϱ T *ᵥ W' = 0 := by
     have h := mem_unitaryGroupOf_iff_forall_dotProduct.1 γ.property W' W'
     rw [hGW'] at h
