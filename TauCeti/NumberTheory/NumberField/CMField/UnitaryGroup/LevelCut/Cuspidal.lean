@@ -21,8 +21,8 @@ and the removed components lie in `K`, this test function is cuspidal at `v` too
 ## Main results
 
 * `TauCeti.IsCuspidalAt.convIndicator_mapDomain_cut_compl`: cuspidality at `v`.
-* `TauCeti.IsCuspidalAt.convIndicator_mul_mapDomain_cut_pow`: cuspidality at `v` for the product of
-  any element with a power of `a` whose components on `S` are removed.
+* `TauCeti.IsCuspidalAt.convIndicator_mul_mapDomain_cut_compl_pow`: cuspidality at `v` for the
+  product of any element with a power of `a` whose components on `S` are removed.
 
 ## Attribution
 
@@ -72,7 +72,7 @@ conjugation-stable set of places containing `w`, let `v` be a split place with `
 `a ⋆ 1_K` is cuspidal at `v`, so is the test function of level `{k ∈ K | k_w ∈ J}` of `u * a' ^ l`
 for `l ≠ 0` and any `u`, where `a' ^ l` is obtained from `a ^ l` by removing the components on
 `S`. -/
-theorem IsCuspidalAt.convIndicator_mul_mapDomain_cut_pow {R : Type*} [Semiring R]
+theorem IsCuspidalAt.convIndicator_mul_mapDomain_cut_compl_pow {R : Type*} [Semiring R]
     {hv : v.conjPlace ≠ v} {K : OpenSubgroup (finiteAdelicUnitaryGroup E ι)}
     {hK : IsCompact (K : Set (finiteAdelicUnitaryGroup E ι))}
     {a : R[finiteAdelicUnitaryGroup E ι]}

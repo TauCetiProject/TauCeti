@@ -493,7 +493,7 @@ noncomputable def _root_.Subrepresentation.infInvariantsEquiv {H : Type*} [Group
 variable {ρ} in
 /-- `Subrepresentation.infInvariantsEquiv` does not change the underlying vector. -/
 @[simp]
-theorem _root_.Subrepresentation.coe_infInvariantsEquiv {H : Type*} [Group H]
+theorem _root_.Subrepresentation.coe_coe_infInvariantsEquiv_apply {H : Type*} [Group H]
     (S : Subrepresentation ρ) (φ : H →* G) (x : ↥(S.toSubmodule ⊓ invariants (ρ.comp φ))) :
     ((S.infInvariantsEquiv φ x).val : V) = x.val := by
   simp [Subrepresentation.infInvariantsEquiv]
@@ -501,10 +501,10 @@ theorem _root_.Subrepresentation.coe_infInvariantsEquiv {H : Type*} [Group H]
 variable {ρ} in
 /-- The inverse of `Subrepresentation.infInvariantsEquiv` does not change the underlying vector. -/
 @[simp]
-theorem _root_.Subrepresentation.coe_infInvariantsEquiv_symm {H : Type*} [Group H]
+theorem _root_.Subrepresentation.coe_infInvariantsEquiv_symm_apply {H : Type*} [Group H]
     (S : Subrepresentation ρ) (φ : H →* G) (x : invariants (S.toRepresentation.comp φ)) :
     ((S.infInvariantsEquiv φ).symm x).val = (x.val : V) := by
-  rw [← S.coe_infInvariantsEquiv φ, LinearEquiv.apply_symm_apply]
+  rw [← S.coe_coe_infInvariantsEquiv_apply φ, LinearEquiv.apply_symm_apply]
 
 variable {ρ} in
 /-- Let `a` be an element of the monoid algebra of `G`. An operator `T` on the vectors of `S`
@@ -519,8 +519,8 @@ theorem _root_.Subrepresentation.forall_infInvariantsEquiv_conj_apply_iff {H : T
   rw [(S.infInvariantsEquiv φ).surjective.forall]
   refine forall_congr' fun x ↦ ?_
   rw [LinearEquiv.conj_apply_apply, LinearEquiv.symm_apply_apply, Subtype.ext_iff,
-    S.coe_infInvariantsEquiv, Subrepresentation.coe_toRepresentation_asAlgebraHom_apply,
-    S.coe_infInvariantsEquiv]
+    S.coe_coe_infInvariantsEquiv_apply, Subrepresentation.coe_toRepresentation_asAlgebraHom_apply,
+    S.coe_coe_infInvariantsEquiv_apply]
 
 /-- The invariants `V^G` as a subrepresentation. -/
 noncomputable def invariantsSubrepresentation : Subrepresentation ρ where

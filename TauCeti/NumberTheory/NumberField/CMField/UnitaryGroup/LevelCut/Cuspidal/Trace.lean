@@ -205,8 +205,9 @@ theorem trace_eq_of_forall_hasSimpleZero (hn : 2 ≤ Fintype.card ι)
     (fun b hb ↦ h_int b (.inr hb)) ?_ hT hT'
   intro l m hl hm S S' b hS hS'
   exact h_trace K' hK' b v hv
-    (h_cusp.convIndicator_mul_mapDomain_cut_pow (lineOpenSubgroup v i) (preimage_conjPlace_pair v)
-      (Set.mem_insert v _) hvw (fun h ↦ hvw' (by simp [h])) h_cut hl.ne' _)
+    (h_cusp.convIndicator_mul_mapDomain_cut_compl_pow (lineOpenSubgroup v i)
+      (preimage_conjPlace_pair v) (Set.mem_insert v _) hvw (fun h ↦ hvw' (by simp [h])) h_cut
+      hl.ne' _)
     (fun y hy ↦ hasSimpleZero_of_convIndicator_ne_zero (K := K) (i := i) hϖ hπ
       hr.mem_doubleCoset hm.ne' _ hy) S S' hS hS'
 
