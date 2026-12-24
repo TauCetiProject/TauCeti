@@ -316,6 +316,11 @@ theorem forall_mem_support_base_iff {p : P.foldedIndices σ → Prop} :
   exact h j hj
 
 include F in
+/-- If `2 ≠ 0` in `R` and `σ` has an orbit-sum realization, zero is not an orbit sum. -/
+theorem zero_notMem_foldedIndices [NeZero (2 : R)] : 0 ∉ P.foldedIndices σ := fun h ↦
+  F.pairing.ne_zero ⟨0, h⟩ (Submodule.coe_eq_zero.mp (F.coe_root ⟨0, h⟩))
+
+include F in
 /-- In the presence of a realization, the ambient orbit-sum image contains no positive
 integer multiple of one of its members by a factor of at least two. -/
 theorem nsmul_notMem_foldedIndices [CharZero R]
