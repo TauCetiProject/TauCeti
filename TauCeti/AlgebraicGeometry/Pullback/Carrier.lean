@@ -41,6 +41,9 @@ Lemma 58.31.1 (0EYD).
 * `AlgebraicGeometry.Scheme.Pullback.range_fst_of_isPullback` and
   `AlgebraicGeometry.Scheme.Pullback.range_snd_of_isPullback`: the topological range of a
   projection in a cartesian square of schemes is the preimage of the opposite morphism's range.
+* `AlgebraicGeometry.Scheme.Pullback.fst_diagonal_apply` and
+  `AlgebraicGeometry.Scheme.Pullback.snd_diagonal_apply`: both projections send the image of a
+  point under the diagonal back to that point.
 * `AlgebraicGeometry.Scheme.natCard_preimage_fst_singleton_of_isPullback`: if the second
   projection of a pullback square is injective, the fibres of the first projection have the same
   cardinality as the corresponding fibres of the opposite map.
@@ -75,6 +78,20 @@ theorem range_snd_of_isPullback {P X Y S : Scheme.{u}} {fst : P ⟶ X} {snd : P 
     {f : X ⟶ S} {g : Y ⟶ S} (h : IsPullback fst snd f g) :
     Set.range snd = g ⁻¹' Set.range f :=
   range_fst_of_isPullback h.flip
+
+/-- The first projection sends the image of a point under the diagonal back to that point. -/
+@[simp]
+theorem fst_diagonal_apply {X Y : Scheme.{u}} (f : X ⟶ Y) (x : X) :
+    pullback.fst f f (pullback.diagonal f x) = x := by
+  rw [← Scheme.Hom.comp_apply, pullback.diagonal_fst]
+  rfl
+
+/-- The second projection sends the image of a point under the diagonal back to that point. -/
+@[simp]
+theorem snd_diagonal_apply {X Y : Scheme.{u}} (f : X ⟶ Y) (x : X) :
+    pullback.snd f f (pullback.diagonal f x) = x := by
+  rw [← Scheme.Hom.comp_apply, pullback.diagonal_snd]
+  rfl
 
 variable {X Y S : Scheme.{u}} {f : X ⟶ S} {g : Y ⟶ S}
 
