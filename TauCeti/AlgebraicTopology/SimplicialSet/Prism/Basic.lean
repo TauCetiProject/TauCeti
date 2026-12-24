@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicTopology.SimplicialSet.Monoidal
 public import TauCeti.AlgebraicTopology.SimplicialSet.Horn.Boundary
+import TauCeti.CategoryTheory.Monoidal.Mono
 import TauCeti.CategoryTheory.Subfunctor.Pushout
 
 /-!
@@ -115,9 +116,6 @@ lemma isPushout_prismFace :
         rw [Subcomplex.range_comp, Subcomplex.image_le_iff, preimage_unionProd_horn]
         exact (Subfunctor.range_ι _).le))
       (prismFace S i) (homOfLE (unionProd_horn_le_unionProd_boundary S i)) :=
-  have : Mono (P ◁ stdSimplex.{u}.δ i) := ⟨fun f g h ↦
-    CartesianMonoidalCategory.hom_ext _ _ (by simpa using h =≫ fst _ _)
-      ((cancel_mono (stdSimplex.δ i)).1 (by simpa using h =≫ snd _ _))⟩
   Subfunctor.isPushout_of_preimage_eq _
     (fun d ↦ ((mono_iff_injective ((P ◁ stdSimplex.{u}.δ i).app d)).1 inferInstance).injOn)
     (preimage_unionProd_horn S i) (range_whiskerLeft_δ_sup_unionProd_horn S i)

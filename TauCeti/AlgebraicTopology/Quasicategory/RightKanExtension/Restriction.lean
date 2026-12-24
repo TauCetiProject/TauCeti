@@ -13,6 +13,7 @@ import TauCeti.AlgebraicTopology.Quasicategory.RightKanExtension.Prism.Comma
 import TauCeti.AlgebraicTopology.Quasicategory.RightKanExtension.Strict
 import TauCeti.AlgebraicTopology.SimplicialSet.RelativeExtension
 import TauCeti.AlgebraicTopology.SimplicialSet.TrivialFibration.Fiber
+import TauCeti.CategoryTheory.Monoidal.Closed.Basic
 
 /-!
 # The universal property of right Kan extensions in functor quasicategories
@@ -350,10 +351,6 @@ instance rightKanExtensions.isIso_restriction : IsIso (restriction D i) := by
     rw [rightKanExtensions_eq_top_of_isIso]; infer_instance
   have : IsIso (rightKanExtendable D i).ι := by
     rw [rightKanExtendable_eq_top_of_isIso]; infer_instance
-  have : IsIso ((pre i).app D) :=
-    ⟨(pre (inv i)).app D, by
-      rw [← NatTrans.comp_app, ← pre_map, IsIso.inv_hom_id, pre_id, NatTrans.id_app], by
-      rw [← NatTrans.comp_app, ← pre_map, IsIso.hom_inv_id, pre_id, NatTrans.id_app]⟩
   have : IsIso (restriction D i ≫ (rightKanExtendable D i).ι) := by
     rw [restriction_ι]; infer_instance
   exact IsIso.of_isIso_comp_right _ (rightKanExtendable D i).ι
