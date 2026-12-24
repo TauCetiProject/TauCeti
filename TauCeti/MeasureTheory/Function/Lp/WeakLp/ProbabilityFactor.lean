@@ -56,15 +56,15 @@ theorem exists_leftInverse_prod_probability :
   have hP (x : D.inter) : C.fstToSum (P₀ (D.interFst x)) = C.sndToSum (P₁ (D.interSnd x)) :=
     lebesgue_fstToSum_eq_sndToSum P₀ P₁ (fun f g hfg => Lp.coeFn_averageProduct_ae_eq ℝ f g hfg) x
   let P := (D.sumLift (C.fstToSum.comp P₀) (C.sndToSum.comp P₁) hP).toLinearMap
-  let I : C.SumSpace →ₗ[ℝ] D.SumSpace := (lebesgueSumCompMeasurePreserving hfst).toLinearMap
+  let I : C.SumSpace →ₗ[ℝ] D.SumSpace := hfst.lebesgueSumCompMeasurePreserving.toLinearMap
   have hp₀ (x : Lp E 1 (μ.prod ν)) : P (D.fstToSum x) = C.fstToSum (P₀ x) :=
     D.sumLift_fstToSum _ _ hP x
   have hp₁ (x : Lp E ∞ (μ.prod ν)) : P (D.sndToSum x) = C.sndToSum (P₁ x) :=
     D.sumLift_sndToSum _ _ hP x
   have hi₀ (x : Lp E 1 μ) : I (C.fstToSum x) = D.fstToSum (I₀ x) :=
-    lebesgueSumCompMeasurePreserving_fstToSum hfst x
+    hfst.lebesgueSumCompMeasurePreserving_fstToSum x
   have hi₁ (x : Lp E ∞ μ) : I (C.sndToSum x) = D.sndToSum (I₁ x) :=
-    lebesgueSumCompMeasurePreserving_sndToSum hfst x
+    hfst.lebesgueSumCompMeasurePreserving_sndToSum x
   have hPI : Function.LeftInverse P I :=
     leftInverse_of_leftInverse hi₀ hi₁ hp₀ hp₁
       (Lp.averageProduct_compMeasurePreserving_fst ℝ)

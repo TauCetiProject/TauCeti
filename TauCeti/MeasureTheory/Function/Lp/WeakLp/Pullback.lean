@@ -38,40 +38,30 @@ variable {α β E : Type*} [MeasurableSpace α] [MeasurableSpace β]
 namespace MeasureTheory.MeasurePreserving
 
 private def weakLpMap (hT : MeasurePreserving T μ ν) : WeakLp E p ν →L[ℝ] WeakLp E p μ :=
-  KMethodSpace.map (lebesgueSumCompMeasurePreserving hT).toLinearMap
+  KMethodSpace.map hT.lebesgueSumCompMeasurePreserving.toLinearMap
     (T₀ := (Lp.compMeasurePreservingₗᵢ ℝ T hT).toContinuousLinearMap)
     (T₁ := (Lp.compMeasurePreservingₗᵢ ℝ T hT).toContinuousLinearMap)
-    (lebesgueSumCompMeasurePreserving_fstToSum hT) (lebesgueSumCompMeasurePreserving_sndToSum hT)
+    hT.lebesgueSumCompMeasurePreserving_fstToSum hT.lebesgueSumCompMeasurePreserving_sndToSum
 
-private theorem coeFn_weakLpMap (hT : MeasurePreserving T μ ν) (u : WeakLp E p ν) :
-    ⇑(toAEEqFun (hT.weakLpMap u)) =ᵐ[μ] (toAEEqFun u) ∘ T := by
+private theorem toAEEqFun_weakLpMap (hT : MeasurePreserving T μ ν) (u : WeakLp E p ν) :
+    toAEEqFun (hT.weakLpMap u) = (toAEEqFun u).compMeasurePreserving T hT := by
   have hmap : KMethodSpace.toSumₗ (hT.weakLpMap u) =
-      lebesgueSumCompMeasurePreserving hT (KMethodSpace.toSumₗ u) :=
+      hT.lebesgueSumCompMeasurePreserving (KMethodSpace.toSumₗ u) :=
     KMethodSpace.toSumₗ_map _ _ _ u
-  obtain ⟨f, g, hfg⟩ :=
-    (lebesgue ℝ E ν 1 ∞).exists_fstToSum_add_sndToSum_eq (KMethodSpace.toSumₗ u)
-  rw [toAEEqFun_apply, toAEEqFun_apply, hmap, ← hfg, map_add,
-    lebesgueSumCompMeasurePreserving_fstToSum, lebesgueSumCompMeasurePreserving_sndToSum,
-    lebesgue_one_top_sumSpaceEmbed_fstToSum_add_sndToSum,
-    lebesgue_one_top_sumSpaceEmbed_fstToSum_add_sndToSum, map_add, map_add,
-    L1AddLinfty.toAEEqFun_fstToSum, L1AddLinfty.toAEEqFun_sndToSum,
-    L1AddLinfty.toAEEqFun_fstToSum, L1AddLinfty.toAEEqFun_sndToSum]
-  exact (AEEqFun.coeFn_add _ _).trans
-    (((Lp.coeFn_compMeasurePreserving f hT).add (Lp.coeFn_compMeasurePreserving g hT)).trans
-      (hT.quasiMeasurePreserving.ae_eq_comp (AEEqFun.coeFn_add _ _)).symm)
+  rw [toAEEqFun_apply, toAEEqFun_apply, hmap, hT.toAEEqFun_lebesgueSumCompMeasurePreserving]
 
 private theorem norm_weakLpMap (hT : MeasurePreserving T μ ν) (u : WeakLp E p ν) :
     ‖hT.weakLpMap u‖ = ‖u‖ := by
+  have hae : (fun x ↦ ‖toAEEqFun (hT.weakLpMap u) x‖ₑ) =ᵐ[μ] (fun x ↦ ‖toAEEqFun u (T x)‖ₑ) := by
+    rw [toAEEqFun_weakLpMap]
+    exact (AEEqFun.coeFn_compMeasurePreserving _ hT).fun_comp eNorm
+  have hcomp : μ.decreasingRearrangement (fun x ↦ ‖toAEEqFun u (T x)‖ₑ) =
+      ν.decreasingRearrangement (fun y ↦ ‖toAEEqFun u y‖ₑ) :=
+    μ.decreasingRearrangement_comp_measurePreserving hT (toAEEqFun u).aestronglyMeasurable.eNorm
   have he : ‖hT.weakLpMap u‖ₑ = ‖u‖ₑ := by
     simp only [eNorm_eq_iSup_integratedDecreasingRearrangement,
-      Measure.integratedDecreasingRearrangement_apply]
-    have hcomp : μ.decreasingRearrangement (fun x ↦ ‖toAEEqFun u (T x)‖ₑ) =
-        ν.decreasingRearrangement (fun y ↦ ‖toAEEqFun u y‖ₑ) :=
-      μ.decreasingRearrangement_comp_measurePreserving hT
-        (toAEEqFun u).aestronglyMeasurable.eNorm
-    have hae : (fun x ↦ ‖toAEEqFun (hT.weakLpMap u) x‖ₑ) =ᵐ[μ] (fun x ↦ ‖toAEEqFun u (T x)‖ₑ) :=
-      (hT.coeFn_weakLpMap u).fun_comp eNorm
-    rw [μ.decreasingRearrangement_congr_ae hae, hcomp]
+      Measure.integratedDecreasingRearrangement_apply, μ.decreasingRearrangement_congr_ae hae,
+      hcomp]
   simpa using congrArg ENNReal.toReal he
 
 /-- Composition with a measure-preserving map is a linear isometry on weak Lebesgue spaces. -/
@@ -79,18 +69,18 @@ def weakLpCompMeasurePreservingₗᵢ (hT : MeasurePreserving T μ ν) :
     WeakLp E p ν →ₗᵢ[ℝ] WeakLp E p μ :=
   ⟨hT.weakLpMap.toLinearMap, hT.norm_weakLpMap⟩
 
-/-- The isometry induced by `T` is composition with `T` almost everywhere. -/
-theorem coeFn_weakLpCompMeasurePreservingₗᵢ (hT : MeasurePreserving T μ ν) (u : WeakLp E p ν) :
-    ⇑(toAEEqFun (hT.weakLpCompMeasurePreservingₗᵢ u)) =ᵐ[μ] (toAEEqFun u) ∘ T :=
-  hT.coeFn_weakLpMap u
-
 @[simp]
 theorem toAEEqFun_weakLpCompMeasurePreservingₗᵢ (hT : MeasurePreserving T μ ν)
     (u : WeakLp E p ν) :
     toAEEqFun (hT.weakLpCompMeasurePreservingₗᵢ u) =
       (toAEEqFun u).compMeasurePreserving T hT :=
-  AEEqFun.ext ((hT.coeFn_weakLpCompMeasurePreservingₗᵢ u).trans
-    (AEEqFun.coeFn_compMeasurePreserving _ hT).symm)
+  hT.toAEEqFun_weakLpMap u
+
+/-- The isometry induced by `T` is composition with `T` almost everywhere. -/
+theorem coeFn_weakLpCompMeasurePreservingₗᵢ (hT : MeasurePreserving T μ ν) (u : WeakLp E p ν) :
+    ⇑(toAEEqFun (hT.weakLpCompMeasurePreservingₗᵢ u)) =ᵐ[μ] (toAEEqFun u) ∘ T := by
+  rw [toAEEqFun_weakLpCompMeasurePreservingₗᵢ]
+  exact AEEqFun.coeFn_compMeasurePreserving _ hT
 
 /-- If `U ∘ T` is the identity almost everywhere, then composition with `T` is a left inverse of
 composition with `U`. -/
