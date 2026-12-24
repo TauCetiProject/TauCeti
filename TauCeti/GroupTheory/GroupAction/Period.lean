@@ -114,8 +114,12 @@ theorem MulDistribMulAction.exists_forall_pow_smul_eq {G X : Type*} [Group G] [G
     [Group.FG X] [MulDistribMulAction G X] (h : ∀ x : X, (MulAction.orbit G x).Finite) (g : G) :
     ∃ n ≠ 0, ∀ x : X, g ^ n • x = x := by
   obtain ⟨S, hS, hfin⟩ := Group.fg_iff.mp ‹Group.FG X›
-  refine ⟨∏ x ∈ hfin.toFinset, MulAction.period g x, Finset.prod_ne_zero_iff.mpr fun x _ ↦
-    (MulAction.period_pos_of_finite_orbit (h x) g).ne', DFunLike.congr_fun
-      (f := toMonoidHom X _) (g := MonoidHom.id X) (MonoidHom.eq_of_eqOn_dense hS fun y hy ↦ ?_)⟩
-  rw [toMonoidHom_apply, MonoidHom.id_apply, MulAction.pow_smul_eq_iff_period_dvd]
-  exact Finset.dvd_prod_of_mem _ (hfin.mem_toFinset.mpr hy)
+  obtain ⟨n, hn, hdvd⟩ : ∃ n ≠ 0, ∀ x ∈ S, MulAction.period g x ∣ n :=
+    ⟨∏ x ∈ hfin.toFinset, MulAction.period g x, Finset.prod_ne_zero_iff.mpr fun x _ ↦
+      (MulAction.period_pos_of_finite_orbit (h x) g).ne', fun x hx ↦
+      Finset.dvd_prod_of_mem _ (hfin.mem_toFinset.mpr hx)⟩
+  have key : toMonoidHom X (g ^ n) = MonoidHom.id X :=
+    MonoidHom.eq_of_eqOn_dense hS fun x hx ↦ by
+      rw [toMonoidHom_apply, MonoidHom.id_apply,
+        MulAction.pow_smul_eq_iff_period_dvd.mpr (hdvd x hx)]
+  exact ⟨n, hn, fun x ↦ by rw [← toMonoidHom_apply, key, MonoidHom.id_apply]⟩

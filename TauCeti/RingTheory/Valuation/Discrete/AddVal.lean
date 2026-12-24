@@ -504,6 +504,7 @@ theorem toAdd_normalizedValuation_apply (u : Kˣ) :
   simp [normalizedValuation, ord_def]
 
 /-- The normalized valuation of a unit is `0` exactly when its valuation is `1`. -/
+@[simp]
 theorem normalizedValuation_eq_one_iff {u : Kˣ} : v.normalizedValuation u = 1 ↔ v (u : K) = 1 := by
   rw [← Multiplicative.toAdd.injective.eq_iff, toAdd_normalizedValuation_apply, toAdd_one,
     ord_discreteNormalization_eq_iff v (v.ne_zero_iff.mpr u.ne_zero), zpow_zero]

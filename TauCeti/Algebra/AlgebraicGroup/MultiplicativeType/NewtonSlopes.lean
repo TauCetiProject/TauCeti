@@ -170,7 +170,7 @@ theorem IsSlopeCocharacter.exists_hasNewtonSlopes {σ : L ≃ₐ[k] L} {π : L}
     (∀ i, e i ∈ GroupLike.weightSpace (M := L ⊗[k] V) (χ i)) ∧
     (Comodule.endOfPoint V b.ofConv ∘ₛₗ ScalarAut.semilinearMap σ).HasNewtonSlopes π
       fun i ↦ dualTensorHom ℤ _ ℚ ν (.ofMul (χ i)) := by
-  obtain ⟨s, e, χ, r, a, hr, he, ha, hΦ⟩ := h
+  obtain ⟨s, e, χ, r, a, hr, he, ha, hΦ⟩ := (isSlopeCocharacter_iff V).mp h
   exact ⟨s, e, χ, he, LinearMap.hasNewtonSlopes_iff.mpr ⟨e, r, a, hr, ha, hΦ⟩⟩
 
 variable {V} (hsplit : SplitsOver k L H) {σ : L ≃ₐ[k] L} {o : Lˣ →* Multiplicative ℤ}
@@ -208,7 +208,7 @@ theorem isSlopeCocharacter_newtonCocharacter [Group.FG (CharacterGroup k L H)]
       conv_lhs => rw [← rationalCocharacterRepresentation_cocharacterAverage,
         dualTensorHom_rationalCocharacterRepresentation_apply, inv_smul_smul]
     rw [newtonCocharacter_mk, ← hinv, dualTensorHom_cocharacterAverage_apply hn
-        (MulEquiv.isPeriodicPt_intDualAddEquiv _ hσ _),
+        (isPeriodicPt_cocharacterAut hσ _),
       mul_div_cancel₀ _ (Nat.cast_ne_zero.mpr hn)]
     simp only [a, hN, pow_succ, mul_smul]
   · rw [h i _ (hw i), Module.Basis.unitsSMul_apply, Units.smul_def, ScalarAut.smul_smulₛₗ, (he i).2,

@@ -109,7 +109,7 @@ theorem splitPointsMulEquiv_mapDomain {H' : Type*} [CommSemiring H'] [HopfAlgebr
     | add x y hx hy => rw [map_add, map_add, map_add, hx, hy]
     | tmul a h => simp
   rw [val_splitPointsMulEquiv_apply, MonoidHom.comp_apply, val_splitPointsMulEquiv_apply,
-    BialgHom.mapDomain_apply, h, BialgHom.val_mapGroupLike]
+    BialgHom.mapDomain_apply, h, val_characterMap_apply]
 
 end Points
 

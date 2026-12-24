@@ -268,7 +268,7 @@ theorem ker_normalizedValuation_subset_range_commutatorMap_iterate {n : ℕ} (hn
   let ι : 𝒪[Breve E] →* Breve E := 𝒪[Breve E].subtype
   obtain ⟨w, hw⟩ : ∃ w : 𝒪[Breve E]ˣ, ι w = u :=
     ⟨(((Valuation.integer.integers (valuation (Breve E))).isUnit_iff_valuation_eq_one
-      (x := ⟨(u : Breve E), hu1.le⟩)).mpr hu1).unit, rfl⟩
+      (x := ⟨(u : Breve E), hu1.le⟩)).mpr hu1).unit, by simp [ι]⟩
   obtain ⟨p, f, hp, _, hf, hφ⟩ := exists_residue_integerFrobenius_eq_pow E
   have : Fact p.Prime := ⟨hp⟩
   have := breveIsAdicComplete E

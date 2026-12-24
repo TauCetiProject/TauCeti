@@ -80,9 +80,36 @@ variable {k H} {H' H'' : Type*} [CommSemiring H'] [HopfAlgebra k H'] [CommSemiri
 
 /-- The map on characters over `L` induced by a morphism `φ : H →ₐc[k] H'` of coordinate rings, that
 is, by a morphism of affine groups from `Spec H'` to `Spec H`. -/
-noncomputable abbrev characterMap (φ : H →ₐc[k] H') :
+noncomputable def characterMap (φ : H →ₐc[k] H') :
     CharacterGroup k L H →* CharacterGroup k L H' :=
   (Bialgebra.TensorProduct.map (BialgHom.id L L) φ).mapGroupLike
+
+/-- The image of a character `χ` under the map induced by `φ` is the image of the group-like element
+`χ` under the scalar extension of `φ`. -/
+@[simp]
+theorem val_characterMap_apply (φ : H →ₐc[k] H') (χ : CharacterGroup k L H) :
+    (characterMap L φ χ).val = Bialgebra.TensorProduct.map (BialgHom.id L L) φ χ.val := by
+  rw [characterMap, BialgHom.val_mapGroupLike]
+
+variable (k H) in
+/-- The identity of the coordinate ring induces the identity on characters. -/
+@[simp]
+theorem characterMap_id : characterMap L (BialgHom.id k H) = MonoidHom.id _ := by
+  rw [characterMap, Bialgebra.TensorProduct.map_id, BialgHom.mapGroupLike_id]
+
+/-- The map on characters induced by a composite of morphisms of coordinate rings is the composite
+of the induced maps. -/
+theorem characterMap_comp (ψ : H' →ₐc[k] H'') (φ : H →ₐc[k] H') :
+    characterMap L (ψ.comp φ) = (characterMap L ψ).comp (characterMap L φ) := by
+  rw [characterMap, Bialgebra.TensorProduct.map_id_comp, BialgHom.mapGroupLike_comp, characterMap,
+    characterMap]
+
+/-- The map on characters induced by a morphism of coordinate rings is equivariant for the
+automorphisms of `L` over `k`. -/
+@[simp]
+theorem characterMap_smul (φ : H →ₐc[k] H') (σ : L ≃ₐ[k] L) (χ : CharacterGroup k L H) :
+    characterMap L φ (σ • χ) = σ • characterMap L φ χ := by
+  rw [characterMap, BialgHom.mapGroupLike_baseChangeMap_smul]
 
 /-- The map on cocharacters over `L` induced by a morphism `φ : H →ₐc[k] H'` of coordinate rings,
 that is, by a morphism of affine groups from `Spec H'` to `Spec H`: the dual of the map on
@@ -111,8 +138,7 @@ variable (k L H) in
 @[simp]
 theorem cocharacterMap_id : cocharacterMap L (BialgHom.id k H) = LinearMap.id :=
   LinearMap.ext fun l ↦ LinearMap.ext fun x ↦ by
-    rw [← ofMul_toMul x, cocharacterMap_apply_ofMul, characterMap,
-      Bialgebra.TensorProduct.map_id, BialgHom.mapGroupLike_id, MonoidHom.id_apply,
+    rw [← ofMul_toMul x, cocharacterMap_apply_ofMul, characterMap_id, MonoidHom.id_apply,
       LinearMap.id_apply]
 
 /-- The map on cocharacters induced by a composite of morphisms of coordinate rings is the composite
@@ -120,8 +146,7 @@ of the induced maps, in the opposite order. -/
 theorem cocharacterMap_comp (ψ : H' →ₐc[k] H'') (φ : H →ₐc[k] H') :
     cocharacterMap L (ψ.comp φ) = cocharacterMap L φ ∘ₗ cocharacterMap L ψ :=
   LinearMap.ext fun l ↦ LinearMap.ext fun x ↦ by
-    rw [← ofMul_toMul x, cocharacterMap_apply_ofMul, characterMap,
-      Bialgebra.TensorProduct.map_id_comp, BialgHom.mapGroupLike_comp, MonoidHom.comp_apply,
+    rw [← ofMul_toMul x, cocharacterMap_apply_ofMul, characterMap_comp, MonoidHom.comp_apply,
       LinearMap.comp_apply, cocharacterMap_apply_ofMul, cocharacterMap_apply_ofMul]
 
 end Map
