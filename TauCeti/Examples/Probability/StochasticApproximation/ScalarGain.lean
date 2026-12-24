@@ -27,10 +27,11 @@ then the solution of the scalar Lyapunov equation `(c a - 1/2) V + V (c a - 1/2)
 `2 c a ≤ 1` (and `c σ ≠ 0`), the scaled variance tends to infinity instead; for `2 c a < 1` the
 Lyapunov equation still has the solution `V`, which is then negative.
 
-For a stable slope `a > 0`, the averaged iterate of Polyak and Juditsky, run with steps
-decreasing more slowly than `1 / t` or with a small constant step, has asymptotic variance
-`σ ^ 2 / a ^ 2` at the same rate. Whenever `2 c a > 1`, so that `V` is the limit of the scaled
-variance, `V` is never smaller: `V - σ ^ 2 / a ^ 2` equals
+For a stable slope `a > 0`, the averaged iterate of Polyak and Juditsky, run with admissible
+steps, has asymptotic variance `σ ^ 2 / a ^ 2` at the same rate. Admissible means a constant step
+`η` with `0 < η a < 2`, or positive steps `γ t → 0` with `(γ t - γ (t + 1)) / γ t = o(γ t)`, such
+as `(t + 1) ^ (-α)` with `0 < α < 1`. Whenever `2 c a > 1`, so that `V` is the limit of the
+scaled variance, `V` is never smaller: `V - σ ^ 2 / a ^ 2` equals
 `σ ^ 2 (c a - 1) ^ 2 / (a ^ 2 (2 c a - 1))`, which for `σ ≠ 0` vanishes exactly at the gain
 `c = a⁻¹`. In dimension one this is the statement that no gain of the form `c / (t + 1)` beats
 averaging, and that, for nonzero noise, only the gain tuned to the unknown slope `a` matches it.
