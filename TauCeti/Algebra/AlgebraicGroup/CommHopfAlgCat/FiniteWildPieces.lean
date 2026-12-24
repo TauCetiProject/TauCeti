@@ -16,16 +16,20 @@ import TauCeti.Data.Nat.Cast.IsUnit
 # The finite-wild pieces of the scheme of crossed cocycles
 
 Let a topological group `Γ` act on an affine group `Spec H` of finite type over `k`. Let `P` be a
-compact pro-`p` subgroup of `Γ` that acts trivially on `H`, and let `p` be invertible in `k`. For
-the Weil group of a local field of residue characteristic `p`, one takes for `P` the part of wild
-inertia that acts trivially. The open subgroups `N` of `P` that are normal in `Γ` give a filtration
-of the crossed cocycles by the **finite-wild pieces**, the cocycles trivial on `N`. Each piece is
-open and closed in the larger ones, by
+subgroup of `Γ` that acts trivially on `H` and whose pro-order is invertible in `k`
+(`TauCeti.HasUnitProOrder`). By `TauCeti.IsProP.hasUnitProOrder`, a compact pro-`p` group has this
+property if `p` is invertible in `k`. For the Weil group of a local field of residue characteristic
+`p`, one takes for `P` the part of wild inertia that acts trivially.
+
+The open subgroups `N` of `P` that are normal in `Γ` give a filtration of the crossed cocycles by
+the **finite-wild pieces**, the cocycles trivial on `N`. Each piece is open and closed in the larger
+ones, by
 `CategoryTheory.Functor.CorepresentableBy.exists_isIdempotentElem_mem_cocyclesTrivialOn_iff`. If the
 pieces are represented by affine schemes, the results on `TauCeti.AffineClopenFiltration` apply:
-the pieces are open and closed in their union, and the union is the disjoint union of affine strata.
-The stratum of `N` is the locus where the wild cutoff (`TauCeti.CrossedCocycle.wildCutoff`), here
-the subgroup of `P` on which the cocycle is trivial, is equal to `N`.
+the pieces are open and closed in their union, and for compact `P` the union is the disjoint union
+of affine strata. The stratum of `N` is the locus where the wild cutoff
+(`TauCeti.CrossedCocycle.wildCutoff`), here the subgroup of `P` on which the cocycle is trivial, is
+equal to `N`.
 
 The results are stated for the crossed cocycles in a subfunctor `T` of the functor of all crossed
 cocycles. A continuity condition is an example of such a subfunctor, and `T = ⊤` gives all crossed
@@ -59,18 +63,18 @@ namespace TauCeti.CommHopfAlgCat
 
 variable {k : Type u} [CommRing k] {H : _root_.CommHopfAlgCat.{u} k} {Γ : Type u} [Group Γ]
   {ρ : Γ →* Aut H} {T : Subfunctor (cocycleFunctor ρ)} [TopologicalSpace Γ]
-  {P : Subgroup Γ} [SeparatelyContinuousMul P] [CompactSpace P] [Algebra.FiniteType k H]
-  {p : ℕ} {A : P.relOpenNormal → CommAlgCat.{u} k}
+  {P : Subgroup Γ} [SeparatelyContinuousMul P] [Algebra.FiniteType k H]
+  {A : P.relOpenNormal → CommAlgCat.{u} k}
 
 variable (T) in
-/-- **The filtration by the finite-wild pieces.** Let `P` be a compact pro-`p` subgroup of `Γ` that
-acts trivially on `H`, with `p` invertible in `k`, and let `T` be a subfunctor of the crossed
-cocycles. The piece of `N`, an open subgroup of `P` that is normal in `Γ`, consists of the cocycles
-in `T` that are trivial on `N`. The order on the subgroups is reversed, so that a smaller subgroup
-gives a larger piece. -/
+/-- **The filtration by the finite-wild pieces.** Let `P` be a subgroup of `Γ` that acts trivially
+on `H` and whose pro-order is invertible in `k`, for example a compact pro-`p` group with `p`
+invertible in `k`. Let `T` be a subfunctor of the crossed cocycles. The piece of `N`, an open
+subgroup of `P` that is normal in `Γ`, consists of the cocycles in `T` that are trivial on `N`. The
+order on the subgroups is reversed, so that a smaller subgroup gives a larger piece. -/
 -- The body is exposed so that the coordinate ring of the piece of `N` is seen to be `A N`. The
 -- statements of `wildFiltration_corepresentableBy` and of the stratum theorem need this.
-@[expose] noncomputable def wildFiltration (hP : P ≤ ρ.ker) (hp : IsProP p P) (hpk : IsUnit (p : k))
+@[expose] noncomputable def wildFiltration (hP : P ≤ ρ.ker) (hPk : HasUnitProOrder k P)
     (e : ∀ N : P.relOpenNormal, (T ⊓ cocyclesTrivialOn ρ N).toFunctor.CorepresentableBy (A N)) :
     AffineClopenFiltration (cocycleFunctor ρ) (P.relOpenNormal)ᵒᵈ where
   piece := ⟨fun N ↦ T ⊓ cocyclesTrivialOn ρ (N.ofDual : Subgroup Γ), fun _ _ h ↦
@@ -85,8 +89,8 @@ gives a larger piece. -/
     -- The relative index divides the index of `M` in `P`, which is invertible.
     have hMN : (M.ofDual : Subgroup Γ) ≤ N.ofDual := OrderDual.ofDual_le_ofDual.2 h
     have hu : IsUnit ((M.ofDual : Subgroup Γ).relIndex N.ofDual : k) :=
-      ((hp.hasUnitProOrder hpk).isUnit_index
-        (Subgroup.isOpen_subgroupOf_relOpenNormal M.ofDual)).natCast_of_dvd
+      (hPk.isUnit_index_openNormalSubgroup
+        ⟨⟨_, Subgroup.isOpen_subgroupOf_relOpenNormal M.ofDual⟩, inferInstance⟩).natCast_of_dvd
         (Dvd.intro _ (Subgroup.relIndex_mul_relIndex _ _ _ hMN (Subgroup.relOpenNormal_le _)))
     obtain ⟨ε, hε, hg⟩ := (e M.ofDual).exists_isIdempotentElem_mem_cocyclesTrivialOn_iff
       (N' := M.ofDual) (N := N.ofDual) inf_le_right ((Subgroup.relOpenNormal_le _).trans hP) hu
@@ -95,30 +99,30 @@ gives a larger piece. -/
         (mem_inf_cocyclesTrivialOn_iff.1 ((e M.ofDual).homEquiv g).property).1).trans <|
         crossedCocycleFunctor.mem_trivialOn_iff_le.symm.trans (hg g)⟩
 
-variable (hP : P ≤ ρ.ker) (hp : IsProP p P) (hpk : IsUnit (p : k))
+variable (hP : P ≤ ρ.ker) (hPk : HasUnitProOrder k P)
   (e : ∀ N : P.relOpenNormal, (T ⊓ cocyclesTrivialOn ρ N).toFunctor.CorepresentableBy (A N))
 
 /-- The piece of `N` consists of the elements of `T` that are trivial on `N`. -/
 @[simp]
 theorem wildFiltration_piece (N : (P.relOpenNormal)ᵒᵈ) :
-    (wildFiltration T hP hp hpk e).piece N = T ⊓ cocyclesTrivialOn ρ (N.ofDual : Subgroup Γ) :=
+    (wildFiltration T hP hPk e).piece N = T ⊓ cocyclesTrivialOn ρ (N.ofDual : Subgroup Γ) :=
   rfl
 
 /-- The coordinate ring of the piece of `N` is `A N`. -/
 @[simp]
 theorem wildFiltration_coordinateRing (N : (P.relOpenNormal)ᵒᵈ) :
-    (wildFiltration T hP hp hpk e).coordinateRing N = A N.ofDual :=
+    (wildFiltration T hP hPk e).coordinateRing N = A N.ofDual :=
   rfl
 
 /-- The piece of `N` is corepresented as given by `e N`. -/
 theorem wildFiltration_corepresentableBy (N : (P.relOpenNormal)ᵒᵈ) :
-    (wildFiltration T hP hp hpk e).corepresentableBy N = e N.ofDual :=
+    (wildFiltration T hP hPk e).corepresentableBy N = e N.ofDual :=
   rfl
 
 /-- A cocycle lies in the piece of `N` when it lies in `T` and its kernel contains `N`. -/
 theorem mem_wildFiltration_piece_iff {N : (P.relOpenNormal)ᵒᵈ} {B : CommAlgCat.{u} k}
     {c : CrossedCocycle (pointsAction ρ B)} :
-    c ∈ ((wildFiltration T hP hp hpk e).piece N).obj B ↔
+    c ∈ ((wildFiltration T hP hPk e).piece N).obj B ↔
       c ∈ T.obj B ∧ (N.ofDual : Subgroup Γ) ≤ c.ker := by
   rw [wildFiltration_piece, mem_inf_cocyclesTrivialOn_iff]
 
@@ -126,21 +130,21 @@ theorem mem_wildFiltration_piece_iff {N : (P.relOpenNormal)ᵒᵈ} {B : CommAlgC
 `P` that is normal in `Γ`. -/
 theorem mem_iSup_wildFiltration_piece_iff {B : CommAlgCat.{u} k}
     {c : CrossedCocycle (pointsAction ρ B)} :
-    c ∈ (⨆ N, (wildFiltration T hP hp hpk e).piece N).obj B ↔
+    c ∈ (⨆ N, (wildFiltration T hP hPk e).piece N).obj B ↔
       c ∈ T.obj B ∧ ∃ N : P.relOpenNormal, (N : Subgroup Γ) ≤ c.ker := by
-  refine (Set.ext_iff.1 (Subfunctor.iSup_obj (wildFiltration T hP hp hpk e).piece B) c).trans
+  refine (Set.ext_iff.1 (Subfunctor.iSup_obj (wildFiltration T hP hPk e).piece B) c).trans
     (Set.mem_iUnion.trans ?_)
-  exact (exists_congr fun N ↦ mem_wildFiltration_piece_iff hP hp hpk e).trans
+  exact (exists_congr fun N ↦ mem_wildFiltration_piece_iff hP hPk e).trans
     (exists_and_left.trans (and_congr_right' OrderDual.exists))
 
 /-- **The strata are the loci of constant wild cutoff.** A prime `x` of the coordinate ring of the
 piece `N` lies in the stratum of `N` when `N` is the wild cutoff in `P` of the universal cocycle
 modulo `x`. The wild cutoff is taken for the action on points itself, `pointsAction ρ _`, which is
 trivial on `P`. So it is the subgroup of the elements of `P` at which the cocycle is trivial. -/
-theorem ι_mem_range_stratumι_wildFiltration_iff [P.Normal] (N : P.relOpenNormal)
+theorem ι_mem_range_stratumι_wildFiltration_iff [CompactSpace P] [P.Normal] (N : P.relOpenNormal)
     (x : PrimeSpectrum (A N)) :
-    ((wildFiltration T hP hp hpk e).ι (.toDual N)).left x ∈
-        Set.range ((wildFiltration T hP hp hpk e).stratumι (.toDual N)).left ↔
+    ((wildFiltration T hP hPk e).ι (.toDual N)).left x ∈
+        Set.range ((wildFiltration T hP hPk e).stratumι (.toDual N)).left ↔
       ((e N).universalCrossedCocycle.map (α' := (MonoidHom.id _).comp (pointsAction ρ _))
         (AlgHom.mapValue (Ideal.Quotient.mkₐ k x.asIdeal))
         (mapValue_pointsAction ρ _)).wildCutoff P = N := by
@@ -161,17 +165,17 @@ theorem ι_mem_range_stratumι_wildFiltration_iff [P.Normal] (N : P.relOpenNorma
     mem_inf_cocyclesTrivialOn_iff.1
       (hx ▸ ((e N).homEquiv (CommAlgCat.quotientMk x.asIdeal)).property)
   have key (M : (P.relOpenNormal)ᵒᵈ) :
-      (((wildFiltration T hP hp hpk e).corepresentableBy (.toDual N)).homEquiv
+      (((wildFiltration T hP hPk e).corepresentableBy (.toDual N)).homEquiv
           (CommAlgCat.quotientMk x.asIdeal)).val ∈
-        ((wildFiltration T hP hp hpk e).piece M).obj _ ↔
+        ((wildFiltration T hP hPk e).piece M).obj _ ↔
           (M.ofDual : Subgroup Γ) ≤ c.wildCutoff P := by
     rw [hcut, le_inf_iff, and_iff_right (Subgroup.relOpenNormal_le M.ofDual)]
     rw [wildFiltration_corepresentableBy]
     exact (iff_of_eq (congrArg (· ∈ _) hx)).trans <|
-      (mem_wildFiltration_piece_iff hP hp hpk e).trans (and_iff_right hcN.1)
+      (mem_wildFiltration_piece_iff hP hPk e).trans (and_iff_right hcN.1)
   have hNc : (N : Subgroup Γ) ≤ c.wildCutoff P :=
     hcut ▸ le_inf (Subgroup.relOpenNormal_le N) hcN.2
-  refine ((wildFiltration T hP hp hpk e).ι_mem_range_stratumι_iff x).trans <|
+  refine ((wildFiltration T hP hPk e).ι_mem_range_stratumι_iff x).trans <|
     (forall₂_congr fun M _ ↦ not_congr (key M)).trans ⟨fun h ↦ ?_, fun h M hM hMc ↦ ?_⟩
   · by_contra hne
     -- The wild cutoff is open in `P` and normal, so it is a larger element of the lattice.
