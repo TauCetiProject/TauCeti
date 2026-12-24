@@ -195,6 +195,14 @@ theorem trans_generator (T : PeriodicTransport H χ H' χ') (T' : PeriodicTransp
     (T.trans T').generator = T'.generator ∘ T.generator :=
   (rfl)
 
+@[simp]
+theorem trans_refl (T : PeriodicTransport H χ H' χ') : T.trans (refl H' χ') = T :=
+  (rfl)
+
+@[simp]
+theorem refl_trans (T : PeriodicTransport H χ H' χ') : (refl H χ).trans T = T :=
+  (rfl)
+
 end Composition
 
 section Extension
@@ -323,6 +331,25 @@ theorem swap_generator : T.swap.generator = H'.swapGeneratorEquiv ∘ T.generato
 theorem extendedBy_swap : T.ExtendedBy T.swap :=
   extendedBy_iff.2 ⟨id, fun P r => by simp⟩
 
+variable {n'' : ℕ} {Point'' : Type u''} {Region'' : Type v''} {Basepoint'' : Type w''}
+  [Fintype Point''] [Fintype Region''] [DecidableEq Region'']
+  {H'' : HeegaardRegionSystem n'' Point'' Region'' Basepoint''} {χ'' : Region'' → ℤ}
+
+@[simp]
+theorem trans_reverseBeta (T' : PeriodicTransport H' χ' H'' χ'') :
+    T.trans T'.reverseBeta = (T.trans T').reverseBeta :=
+  (rfl)
+
+@[simp]
+theorem trans_reverseAlpha (T' : PeriodicTransport H' χ' H'' χ'') (s : Finset (Fin n'')) :
+    T.trans (T'.reverseAlpha s) = (T.trans T').reverseAlpha s :=
+  (rfl)
+
+@[simp]
+theorem trans_swap (T' : PeriodicTransport H' χ' H'' χ'') :
+    T.trans T'.swap = (T.trans T').swap :=
+  (rfl)
+
 end Reorientation
 
 section FingerMove
@@ -383,6 +410,17 @@ theorem fingerMove_equiv_inr_one_eq_sub_mul {q a : H.periodicDomains →+ ℤ} {
     ((T.fingerMove hF e).equiv P : Region' ⊕ Fin 2 → ℤ) (Sum.inr 1) = q P - (k + 1) * a P := by
   rw [fingerMove_equiv_inr_one, hq, ha]
   ring
+
+variable {n'' : ℕ} {Point'' : Type u''} {Region'' : Type v''} {Basepoint'' : Type w''}
+  [Fintype Point''] [Fintype Region''] [DecidableEq Region'']
+  {H'' : HeegaardRegionSystem n'' Point'' Region'' Basepoint''} {χ'' : Region'' → ℤ}
+
+omit [DecidableEq Point'] in
+@[simp]
+theorem trans_fingerMove [DecidableEq Point''] {F' : FingerPath Point''}
+    (T' : PeriodicTransport H' χ' H'' χ'') (hF' : H''.IsFingerPath F') (e : ℤ) :
+    T.trans (T'.fingerMove hF' e) = (T.trans T').fingerMove hF' e :=
+  (rfl)
 
 end FingerMove
 
@@ -454,6 +492,17 @@ theorem leftFingerMove_equiv_inr_one_eq_sub_mul {q a : H.periodicDomains →+ �
       q P - (k + 1) * a P := by
   rw [leftFingerMove_equiv_inr_one, hq, ha]
   ring
+
+variable {n'' : ℕ} {Point'' : Type u''} {Region'' : Type v''} {Basepoint'' : Type w''}
+  [Fintype Point''] [Fintype Region''] [DecidableEq Region'']
+  {H'' : HeegaardRegionSystem n'' Point'' Region'' Basepoint''} {χ'' : Region'' → ℤ}
+
+omit [DecidableEq Point'] in
+@[simp]
+theorem trans_leftFingerMove [DecidableEq Point''] {F' : FingerPath Point''}
+    (T' : PeriodicTransport H' χ' H'' χ'') (hF' : H''.reverseBeta.IsFingerPath F') (e : ℤ) :
+    T.trans (T'.leftFingerMove hF' e) = (T.trans T').leftFingerMove hF' e :=
+  (rfl)
 
 end LeftFingerMove
 

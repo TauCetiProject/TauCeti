@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LowDimTopology.Heegaard.RegionBoundary
+import TauCeti.GroupTheory.Perm.Cycle.Arc
 
 /-!
 # Existence of finger moves in regions with connected boundary
@@ -34,6 +35,8 @@ boundary of `R`.
 
 ## Main results
 
+* `TauCeti.HeegaardRegionSystem.IsCrossingSign.exists_isFingerPath`: the finger move from an `α`-arc
+  across a `β`-arc on the same boundary walk of the region to its left exists.
 * `TauCeti.HeegaardRegionSystem.HasConnectedRegionBoundaries.exists_isFingerPath`: the finger move
   from an `α`-arc across a `β`-arc on the boundary of the region to its left exists, and it leaves
   the boundary of every region connected.
@@ -54,45 +57,6 @@ namespace HeegaardRegionSystem
 universe u v w
 
 open Function
-
-/-- Two points `b ≠ a` on a cycle of a permutation `f` cut it into two arcs: the arc `C` from `b`
-to `a`, without its ends, is entered only from `b` and left only to `a`. -/
-private theorem exists_cycle_arc {X : Type*} [Finite X] {f : Equiv.Perm X} {a b : X}
-    (h : f.SameCycle b a) (hab : a ≠ b) :
-    ∃ C : Set X, a ∉ C ∧ b ∉ C ∧ (∀ s, s ∈ C ∨ s = b ↔ f s ∈ C ∨ f s = a) ∧
-      ∀ s ∈ C, f.SameCycle b s := by
-  classical
-  have hex : ∃ m : ℕ, (f ^ m) b = a := h.exists_nat_pow_eq
-  set m := Nat.find hex
-  have hm : (f ^ m) b = a := Nat.find_spec hex
-  have hmin (k : ℕ) (hk : k < m) : (f ^ k) b ≠ a := Nat.find_min hex hk
-  have hm0 : 0 < m := Nat.pos_of_ne_zero fun h0 => hab (by simpa [h0] using hm.symm)
-  refine ⟨{s | ∃ k : ℕ, 0 < k ∧ k < m ∧ (f ^ k) b = s}, ?_, ?_, fun s => ⟨?_, ?_⟩, ?_⟩
-  · rintro ⟨k, -, hk, hka⟩
-    exact hmin k hk hka
-  · rintro ⟨k, hk0, hk, hkb⟩
-    refine hmin (m - k) (by omega) ?_
-    rw [← hm, ← Nat.sub_add_cancel hk.le, pow_add, Equiv.Perm.mul_apply, hkb,
-      Nat.sub_add_cancel hk.le]
-  · intro hs
-    obtain ⟨k, hk, rfl⟩ : ∃ k < m, (f ^ k) b = s := by
-      rcases hs with ⟨k, -, hk, hs⟩ | rfl
-      exacts [⟨k, hk, hs⟩, ⟨0, hm0, rfl⟩]
-    rw [← Equiv.Perm.mul_apply, ← pow_succ']
-    rcases (Nat.succ_le_of_lt hk).lt_or_eq with hk | hk
-    · exact Or.inl ⟨k + 1, k.succ_pos, hk, rfl⟩
-    · exact Or.inr (by rw [← hm, ← hk])
-  · intro hs
-    obtain ⟨k, hk0, hk, hks⟩ : ∃ k, 0 < k ∧ k ≤ m ∧ (f ^ k) b = f s := by
-      rcases hs with ⟨k, hk0, hk, hs⟩ | hs
-      exacts [⟨k, hk0, hk.le, hs⟩, ⟨m, hm0, le_rfl, hm.trans hs.symm⟩]
-    obtain ⟨j, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hk0.ne'
-    rw [Nat.succ_eq_add_one, pow_succ', Equiv.Perm.mul_apply, f.injective.eq_iff] at hks
-    rcases j.eq_zero_or_pos with rfl | hj
-    · exact Or.inr (by simpa using hks.symm)
-    · exact Or.inl ⟨j, hj, by omega, hks⟩
-  · rintro s ⟨k, -, -, rfl⟩
-    exact ⟨k, by simp⟩
 
 variable {n : ℕ} {Point : Type u} {Region : Type v} {Basepoint : Type w}
   {H : HeegaardRegionSystem n Point Region Basepoint}
@@ -241,6 +205,31 @@ private theorem IsCut.betaRight_symm (q : Point) :
       rw [fingerMoveBetaRight_inl, startLabel, sideRegion_betaRight]
       classical exact if_congr (by simp [mem_cutPath_betaRightCut, hr]) rfl rfl) q
 
+/-- The new labels at an old crossing `q` are those of a positive crossing if `σ q` is `true`, and
+those of a crossing that is positive after reversing the `β`-curves otherwise. -/
+private theorem IsCut.crossing_labels (q : Point) :
+    let P := cutPath H a b C
+    let p := (H.fingerMoveAlphaNext P).symm (Sum.inl q)
+    let p' := (H.fingerMoveBetaNext P).symm (Sum.inl q)
+    if σ q then
+      H.fingerMoveAlphaLeft P p = H.fingerMoveBetaLeft P (Sum.inl q) ∧
+        H.fingerMoveAlphaRight P p = H.fingerMoveBetaLeft P p' ∧
+          H.fingerMoveAlphaLeft P (Sum.inl q) = H.fingerMoveBetaRight P (Sum.inl q) ∧
+            H.fingerMoveAlphaRight P (Sum.inl q) = H.fingerMoveBetaRight P p'
+    else
+      H.fingerMoveAlphaLeft P p = H.fingerMoveBetaRight P p' ∧
+        H.fingerMoveAlphaRight P p = H.fingerMoveBetaRight P (Sum.inl q) ∧
+          H.fingerMoveAlphaLeft P (Sum.inl q) = H.fingerMoveBetaLeft P p' ∧
+            H.fingerMoveAlphaRight P (Sum.inl q) = H.fingerMoveBetaLeft P (Sum.inl q) := by
+  have h₁ := h.endLabel_eq (.alphaLeft (H.alphaNext.symm q))
+  have h₂ := h.endLabel_eq (.betaLeft (H.betaNext.symm q))
+  have h₃ := h.endLabel_eq (.betaRight q)
+  have h₄ := h.endLabel_eq (.alphaRight q)
+  simp only [fingerMoveAlphaLeft_cutPath_inl, fingerMoveAlphaRight_cutPath_inl,
+    fingerMoveBetaLeft_cutPath_inl, fingerMoveBetaRight_cutPath_inl,
+    h.alphaLeft_symm, h.alphaRight_symm, h.betaLeft_symm, h.betaRight_symm]
+  cases hq : σ q <;> simp_all
+
 /-- The arc `C` of the boundary walk describes a cut of the region of the finger. -/
 private theorem IsCut.isFingerPath : H.IsFingerPath (cutPath H a b C) where
   alphaLeft_alphaStart_eq_betaRight_betaStart := h.region_eq
@@ -260,15 +249,10 @@ private theorem IsCut.isFingerPath : H.IsFingerPath (cutPath H a b C) where
     rcases mem_cutPath_betaRightCut.1 hq with hq | rfl
     exacts [by simpa using h.region_eq_of_mem hq, h.region_eq.symm]
   crossingCompatible q := by
-    have h₁ := h.endLabel_eq (.alphaLeft (H.alphaNext.symm q))
-    have h₂ := h.endLabel_eq (.betaLeft (H.betaNext.symm q))
-    have h₃ := h.endLabel_eq (.betaRight q)
-    have h₄ := h.endLabel_eq (.alphaRight q)
+    have hq := h.crossing_labels q
     rw [isCrossingCompatible_iff]
-    simp only [fingerMoveAlphaLeft_cutPath_inl, fingerMoveAlphaRight_cutPath_inl,
-      fingerMoveBetaLeft_cutPath_inl, fingerMoveBetaRight_cutPath_inl,
-      h.alphaLeft_symm, h.alphaRight_symm, h.betaLeft_symm, h.betaRight_symm]
-    cases hq : σ q <;> simp_all
+    split_ifs at hq
+    exacts [Or.inl hq, Or.inr hq]
 
 /-- The signs of the crossings after the finger move: the old signs, and opposite signs at the two
 new points. -/
@@ -291,22 +275,9 @@ private theorem IsCut.isCrossingSign :
     (H.fingerMove h.isFingerPath).IsCrossingSign (newSign σ) := by
   rw [isCrossingSign_iff]
   rintro (q | k)
-  · have h₁ := h.endLabel_eq (.alphaLeft (H.alphaNext.symm q))
-    have h₂ := h.endLabel_eq (.betaLeft (H.betaNext.symm q))
-    have h₃ := h.endLabel_eq (.betaRight q)
-    have h₄ := h.endLabel_eq (.alphaRight q)
-    rw [newSign_inl]
-    split_ifs with hq
-    on_goal 1 => rw [isPositiveCrossing_iff]
-    on_goal 2 => rw [isPositiveCrossing_reverseBeta_iff]
-    all_goals
-      simp only [fingerMove_alphaLeft, fingerMove_alphaRight, fingerMove_betaLeft,
-        fingerMove_betaRight,
-        fingerMove_alphaNext, fingerMove_betaNext,
-        fingerMoveAlphaLeft_cutPath_inl, fingerMoveAlphaRight_cutPath_inl,
-        fingerMoveBetaLeft_cutPath_inl, fingerMoveBetaRight_cutPath_inl,
-        h.alphaLeft_symm, h.alphaRight_symm, h.betaLeft_symm, h.betaRight_symm]
-      simp_all
+  · rw [newSign_inl, isPositiveCrossing_reverseBeta_iff, isPositiveCrossing_iff]
+    simpa only [fingerMove_alphaLeft, fingerMove_alphaRight, fingerMove_betaLeft,
+      fingerMove_betaRight, fingerMove_alphaNext, fingerMove_betaNext] using h.crossing_labels q
   · have ha := mem_cutPath_alphaLeftCut (H := H) (b := b) (C := C).2 (Or.inr (rfl : a = a))
     have ha' := mt (mem_cutPath_alphaRightCut (H := H) (a := a) (b := b)).1 h.alphaRight_notMem
     have hb := mem_cutPath_betaRightCut (H := H) (a := a) (C := C).2 (Or.inr (rfl : b = b))
@@ -598,6 +569,33 @@ private theorem IsCut.hasConnectedRegionBoundaries
 
 end Cut
 
+/-- Two sides on one boundary walk cut it, so that the arc between them describes a cut of their
+region. -/
+private theorem IsCrossingSign.exists_isCut {σ : Point → Bool} (hσ : H.IsCrossingSign σ)
+    {a b : Point} (hab : (H.boundaryNext σ).SameCycle (.betaRight b) (.alphaLeft a))
+    (ha : H.alphaRight a ≠ H.alphaLeft a) (hb : H.betaLeft b ≠ H.alphaLeft a) :
+    ∃ C, H.IsCut σ a b C := by
+  let _ := H.pointFintype
+  obtain ⟨C, haC, hbC, hC, hbs⟩ := hab.exists_arc (by simp)
+  have hreg {s : ArcSide Point} (hs : (H.boundaryNext σ).SameCycle (.betaRight b) s) :
+      H.sideRegion s = H.betaRight b := by
+    rw [← hs.apply_eq_of_apply_eq hσ.sideRegion_boundaryNext, sideRegion_betaRight]
+  have hR : H.alphaLeft a = H.betaRight b := by simpa using hreg hab
+  exact ⟨C, hσ, hR, ha, hb, haC, hbC, fun hs => (hreg (hbs _ hs)).trans hR.symm, hC⟩
+
+/-- **Finger moves exist between two arcs on the same boundary walk.** Let the left side of the
+`α`-arc starting at `a` and the right side of the `β`-arc starting at `b` lie on the same boundary
+walk, for some signs of the crossings compatible with the labels, and let the regions on the other
+sides of these two arcs be other ones. Then the finger of the `α`-arc can be pushed across the
+`β`-arc. The other boundary walks are arbitrary, also those of the same region. -/
+public theorem IsCrossingSign.exists_isFingerPath [DecidableEq Point] {σ : Point → Bool}
+    (hσ : H.IsCrossingSign σ) {a b : Point}
+    (hab : (H.boundaryNext σ).SameCycle (.betaRight b) (.alphaLeft a))
+    (ha : H.alphaRight a ≠ H.alphaLeft a) (hb : H.betaLeft b ≠ H.alphaLeft a) :
+    ∃ P : FingerPath Point, P.alphaStart = a ∧ P.betaStart = b ∧ H.IsFingerPath P := by
+  obtain ⟨C, hC⟩ := hσ.exists_isCut hab ha hb
+  exact ⟨cutPath H a b C, rfl, rfl, hC.isFingerPath⟩
+
 /-- **Finger moves exist when the boundaries of the regions are connected.** Let the region to the
 left of the `α`-arc starting at `a` be the region to the right of the `β`-arc starting at `b`, and
 let the regions on the other sides of these two arcs be other ones. If the boundary of every region
@@ -608,14 +606,9 @@ public theorem HasConnectedRegionBoundaries.exists_isFingerPath [DecidableEq Poi
     (ha : H.alphaRight a ≠ H.alphaLeft a) (hb : H.betaLeft b ≠ H.alphaLeft a) :
     ∃ P : FingerPath Point, P.alphaStart = a ∧ P.betaStart = b ∧
       ∃ hP : H.IsFingerPath P, (H.fingerMove hP).HasConnectedRegionBoundaries := by
-  let _ := H.pointFintype
   obtain ⟨σ, hσ, hc⟩ := hasConnectedRegionBoundaries_iff.1 h
-  obtain ⟨C, haC, hbC, hC, hbs⟩ := exists_cycle_arc
-    (hc (.betaRight b) (.alphaLeft a) (by simp [hab])) (by simp)
-  have hreg {s : ArcSide Point} (hs : s ∈ C) : H.sideRegion s = H.alphaLeft a := by
-    rw [hab, ← (hbs s hs).apply_eq_of_apply_eq hσ.sideRegion_boundaryNext, sideRegion_betaRight]
-  have hcut : H.IsCut σ a b C := ⟨hσ, hab, ha, hb, haC, hbC, hreg, hC⟩
-  exact ⟨cutPath H a b C, rfl, rfl, hcut.isFingerPath, hcut.hasConnectedRegionBoundaries hc⟩
+  obtain ⟨C, hC⟩ := hσ.exists_isCut (hc (.betaRight b) (.alphaLeft a) (by simp [hab])) ha hb
+  exact ⟨cutPath H a b C, rfl, rfl, hC.isFingerPath, hC.hasConnectedRegionBoundaries hc⟩
 
 end HeegaardRegionSystem
 

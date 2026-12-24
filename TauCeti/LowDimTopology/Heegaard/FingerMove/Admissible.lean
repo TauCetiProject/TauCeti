@@ -50,8 +50,8 @@ The curves are recorded up to orientation, so a sequence of finger moves
 
 ## Main results
 
-* `TauCeti.HeegaardRegionSystem.SameAlphaComponent.fingerMove`: finger moves keep regions in a
-  common component of `Σ - α`.
+* `TauCeti.HeegaardRegionSystem.PeriodicTransport.IsFingerMoveSequence.trans`: sequences of finger
+  moves compose.
 * `TauCeti.HeegaardRegionSystem.PeriodicTransport.IsFingerMoveSequence.extendedBy`: the regions
   persist along a sequence of finger moves, with the multiplicities of the periodic domains.
 * In the namespace `TauCeti.HeegaardRegionSystem.HasConnectedRegionBoundaries`,
@@ -76,87 +76,6 @@ universe u v w
 
 variable {n : ℕ} {Point : Type u} {Region : Type v} {Basepoint : Type w}
   {H : HeegaardRegionSystem n Point Region Basepoint}
-
-public section Component
-
-/-! ### Components of `Σ - α` under reversals and finger moves -/
-
-/-- The components of `Σ - α` do not depend on the orientations of the `α`-curves. -/
-@[simp]
-theorem sameAlphaComponent_reverseAlpha_iff {s : Finset (Fin n)} {r r' : Region} :
-    (H.reverseAlpha s).SameAlphaComponent r r' ↔ H.SameAlphaComponent r r' := by
-  simp only [sameAlphaComponent_iff, reverseAlpha_betaLeft, reverseAlpha_betaRight]
-
-/-- Regions of a common component of `Σ - α` stay so when the `β`-curves are reversed. -/
-theorem SameAlphaComponent.reverseBeta {r r' : Region} (h : H.SameAlphaComponent r r') :
-    H.reverseBeta.SameAlphaComponent r r' := by
-  refine h.map (f := id) fun p => ?_
-  simpa using (H.reverseBeta.sameAlphaComponent_betaLeft_betaRight (H.betaNext p)).symm
-
-/-- The components of `Σ - α` do not depend on the orientations of the `β`-curves. -/
-@[simp]
-theorem sameAlphaComponent_reverseBeta_iff {r r' : Region} :
-    H.reverseBeta.SameAlphaComponent r r' ↔ H.SameAlphaComponent r r' :=
-  ⟨fun h => by simpa using h.reverseBeta, fun h => h.reverseBeta⟩
-
-variable [DecidableEq Point] {P : FingerPath Point} (hP : H.IsFingerPath P)
-
-/-- The piece cut off by a finger lies in the component of `Σ - α` of the rest of its region: they
-are joined around the tip, through the region beyond the `β`-arc. -/
-theorem sameAlphaComponent_fingerMove_inr_zero :
-    (H.fingerMove hP).SameAlphaComponent (Sum.inr 0) (Sum.inl (H.alphaLeft P.alphaStart)) := by
-  have h₁ := (H.fingerMove hP).sameAlphaComponent_betaLeft_betaRight (Sum.inl P.betaStart)
-  have h₂ := (H.fingerMove hP).sameAlphaComponent_betaLeft_betaRight (Sum.inr 1)
-  simp only [fingerMove_betaLeft, fingerMove_betaRight, fingerMoveBetaLeft_inl,
-    fingerMoveBetaRight_inl, hP.betaStart_notMem_betaLeftCut, hP.betaStart_mem_betaRightCut,
-    fingerMoveBetaLeft_inr_one, fingerMoveBetaRight_inr_one, ite_true, ite_false] at h₁ h₂
-  rw [hP.alphaLeft_alphaStart_eq_betaRight_betaStart]
-  exact h₁.symm.trans h₂
-
-/-- The tip of a finger lies in the component of `Σ - α` of the region behind the `α`-arc of the
-finger. -/
-theorem sameAlphaComponent_fingerMove_inr_one :
-    (H.fingerMove hP).SameAlphaComponent (Sum.inr 1) (Sum.inl (H.alphaRight P.alphaStart)) := by
-  simpa using (H.fingerMove hP).sameAlphaComponent_betaLeft_betaRight (Sum.inr 0)
-
-/-- Regions of a common component of `Σ - α` stay so after a finger move. -/
-theorem SameAlphaComponent.fingerMove {r r' : Region} (h : H.SameAlphaComponent r r') :
-    (H.fingerMove hP).SameAlphaComponent (Sum.inl r) (Sum.inl r') := by
-  refine h.map fun p => ?_
-  have hl : (H.fingerMove hP).SameAlphaComponent (Sum.inl (H.betaLeft p))
-      ((H.fingerMove hP).betaLeft (Sum.inl p)) := by
-    rw [fingerMove_betaLeft, fingerMoveBetaLeft_inl]
-    split_ifs with hp
-    · rw [hP.betaLeft_eq_of_mem_betaLeftCut hp]
-      exact (sameAlphaComponent_fingerMove_inr_zero hP).symm
-    · rfl
-  have hr : (H.fingerMove hP).SameAlphaComponent (Sum.inl (H.betaRight p))
-      ((H.fingerMove hP).betaRight (Sum.inl p)) := by
-    rw [fingerMove_betaRight, fingerMoveBetaRight_inl]
-    split_ifs with hp
-    · rw [hP.betaRight_eq_of_mem_betaRightCut hp]
-      exact (sameAlphaComponent_fingerMove_inr_zero hP).symm
-    · rfl
-  exact (hl.trans ((H.fingerMove hP).sameAlphaComponent_betaLeft_betaRight _)).trans hr.symm
-
-/-- If every component of `Σ - α` contains a basepoint, then so does every one after a finger
-move. -/
-theorem exists_sameAlphaComponent_fingerMove_basepoint
-    (h : ∀ r, ∃ z, H.SameAlphaComponent r (H.basepoint z)) (r : Region ⊕ Fin 2) :
-    ∃ z, (H.fingerMove hP).SameAlphaComponent r ((H.fingerMove hP).basepoint z) := by
-  have key (r : Region) :
-      ∃ z, (H.fingerMove hP).SameAlphaComponent (Sum.inl r) ((H.fingerMove hP).basepoint z) := by
-    obtain ⟨z, hz⟩ := h r
-    exact ⟨z, by simpa using hz.fingerMove hP⟩
-  rcases r with r | k
-  · exact key r
-  · fin_cases k
-    · obtain ⟨z, hz⟩ := key (H.alphaLeft P.alphaStart)
-      exact ⟨z, (sameAlphaComponent_fingerMove_inr_zero hP).trans hz⟩
-    · obtain ⟨z, hz⟩ := key (H.alphaRight P.alphaStart)
-      exact ⟨z, (sameAlphaComponent_fingerMove_inr_one hP).trans hz⟩
-
-end Component
 
 section RegionPath
 
@@ -262,6 +181,20 @@ inductive IsFingerMoveSequence : ∀ {Point' : Type u} {Region' : Type v} [Finty
       {T : PeriodicTransport H χ H' χ'} (hT : IsFingerMoveSequence T) {P : FingerPath Point'}
       (hP : H'.IsFingerPath P) : IsFingerMoveSequence (T.fingerMove hP 1)
 
+/-- **Sequences of finger moves compose.** -/
+theorem IsFingerMoveSequence.trans {Point' Point'' : Type u} {Region' Region'' : Type v}
+    [Fintype Point'] [Fintype Region'] [DecidableEq Region'] [Fintype Point''] [Fintype Region'']
+    [DecidableEq Region''] {H' : HeegaardRegionSystem n Point' Region' Basepoint}
+    {χ' : Region' → ℤ} {H'' : HeegaardRegionSystem n Point'' Region'' Basepoint}
+    {χ'' : Region'' → ℤ} {T : PeriodicTransport H χ H' χ'} {T' : PeriodicTransport H' χ' H'' χ''}
+    (hT : T.IsFingerMoveSequence) (hT' : T'.IsFingerMoveSequence) :
+    (T.trans T').IsFingerMoveSequence := by
+  induction hT' with
+  | refl => simpa using hT
+  | reverseBeta _ ih => simpa using ih.reverseBeta
+  | reverseAlpha _ s ih => simpa using ih.reverseAlpha s
+  | fingerMove _ hP ih => simpa using ih.fingerMove hP
+
 /-- Every region of a diagram persists along a sequence of finger moves, with the multiplicities of
 the periodic domains on it. -/
 theorem IsFingerMoveSequence.extendedBy {Point' : Type u} {Region' : Type v} [Fintype Point']
@@ -356,6 +289,17 @@ private def reverseBeta : Stage H χ a where
 private theorem le_reverseBeta : S.Le S.reverseBeta :=
   ⟨S.transport.extendedBy_reverseBeta, fun h r r' => (h r r').reverseBeta⟩
 
+/-- Reversing the `β`-curves keeps the multiplicities of the transported periodic domains. -/
+private theorem coe_transport_reverseBeta (P : H.periodicDomains) (r : S.Region') :
+    (S.reverseBeta.transport.equiv P : S.reverseBeta.Region' → ℤ) r =
+      (S.transport.equiv P : S.Region' → ℤ) r :=
+  congrFun (S.transport.coe_reverseBeta_equiv_apply P) r
+
+/-- Reversing the `β`-curves keeps the `α`-curves of the points. -/
+private theorem diagram_reverseBeta_alpha (p : S.Point') :
+    S.reverseBeta.diagram.alpha p = S.diagram.alpha p := by
+  simp [reverseBeta]
+
 /-- Reversing all the `α`-curves. -/
 private def reverseAlpha : Stage H χ (-a) where
   Point' := S.Point'
@@ -399,14 +343,28 @@ private theorem le_fingerMove [DecidableEq S.Point'] {F : FingerPath S.Point'}
     (hF : S.diagram.IsFingerPath F)
     (hc : (S.diagram.fingerMove hF).HasConnectedRegionBoundaries) : S.Le (S.fingerMove hF hc) := by
   refine ⟨S.transport.extendedBy_fingerMove hF 1, fun h => ?_⟩
-  have key (r : S.Region' ⊕ Fin 2) : ∃ r₀, (S.diagram.fingerMove hF).SameAlphaComponent r
-      (Sum.inl r₀) := by
-    obtain ⟨z, hz⟩ := (S.fingerMove hF hc).cover r
-    exact ⟨S.diagram.basepoint z, by simpa [fingerMove] using hz⟩
   intro r r'
-  obtain ⟨r₀, h₀⟩ := key r
-  obtain ⟨r₁, h₁⟩ := key r'
+  obtain ⟨r₀, h₀⟩ := exists_sameAlphaComponent_fingerMove_inl hF r
+  obtain ⟨r₁, h₁⟩ := exists_sameAlphaComponent_fingerMove_inl hF r'
   exact (h₀.trans ((h r₀ r₁).fingerMove hF)).trans h₁.symm
+
+/-- A finger move keeps the multiplicities of the transported periodic domains on the old
+regions. -/
+private theorem coe_transport_fingerMove_inl [DecidableEq S.Point'] {F : FingerPath S.Point'}
+    (hF : S.diagram.IsFingerPath F) (hc : (S.diagram.fingerMove hF).HasConnectedRegionBoundaries)
+    (P : H.periodicDomains) (r : S.Region') :
+    ((S.fingerMove hF hc).transport.equiv P : (S.fingerMove hF hc).Region' → ℤ) (Sum.inl r) =
+      (S.transport.equiv P : S.Region' → ℤ) r :=
+  (congrFun (S.transport.coe_fingerMove_equiv_apply hF 1 P) (Sum.inl r)).trans
+    (S.diagram.fingerMoveDomain_inl F _ r)
+
+/-- The first new point of a finger move is on the `α`-curve of the finger. -/
+private theorem diagram_fingerMove_alpha_inr_zero [DecidableEq S.Point'] {F : FingerPath S.Point'}
+    (hF : S.diagram.IsFingerPath F)
+    (hc : (S.diagram.fingerMove hF).HasConnectedRegionBoundaries) :
+    (S.fingerMove hF hc).diagram.alpha (Sum.inr 0 : S.Point' ⊕ Fin 2) =
+      S.diagram.alpha F.alphaStart := by
+  simp [fingerMove]
 
 /-- **Pushing a finger along a path of regions** starting to the left of the `α`-arc at `p` gives a
 region on which the transported periodic domains `P` have their multiplicity on the last region of
@@ -439,9 +397,7 @@ private theorem exists_push_of_isRegionPath (k : ℕ) : ∀ (S : Stage H χ a) (
         (hb₁ ▸ hf.ne (Nat.zero_le k))
       obtain ⟨S', hS', h⟩ := ih (S.fingerMove hF hc) (Sum.inr 0) _ (hf.fingerMove hF hb₁)
       refine ⟨S', (S.le_fingerMove hF hc).trans hS', h.congr fun P => ?_⟩
-      have h₁ := congrFun (S.transport.coe_fingerMove_equiv_apply hF 1 P) (Sum.inl (f (k + 1)))
-      rw [fingerMoveDomain_inl] at h₁
-      exact congrArg₂ (· - ·) h₁ (by simp [fingerMove])
+      rw [S.coe_transport_fingerMove_inl hF hc, S.diagram_fingerMove_alpha_inr_zero hF hc]
     obtain ⟨b, ⟨hb₁, hb₀⟩ | ⟨hb₀, hb₁⟩⟩ := hf.exists_arc 0 (by omega)
     · exact step S p f hf hp b hb₁ hb₀
     · -- Across a `β`-arc having the finger on its left, reverse the `β`-curves first.
@@ -449,8 +405,7 @@ private theorem exists_push_of_isRegionPath (k : ℕ) : ∀ (S : Stage H χ a) (
         (S.diagram.betaNext b) (by simpa [reverseBeta] using hb₁)
         (by simpa [reverseBeta] using hb₀)
       refine ⟨S', S.le_reverseBeta.trans hS', h.congr fun P => ?_⟩
-      exact congrArg₂ (· - ·) (congrFun (S.transport.coe_reverseBeta_equiv_apply P) _)
-        (by simp [reverseBeta])
+      rw [S.coe_transport_reverseBeta, S.diagram_reverseBeta_alpha]
 
 /-- Pushing a finger of the `α`-arc at `p` into a region `r` of the component of `Σ - α` to the left
 of this arc. -/

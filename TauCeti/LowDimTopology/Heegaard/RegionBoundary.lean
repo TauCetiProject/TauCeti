@@ -16,8 +16,8 @@ the corners of the region. Walking along the boundary with the region on the lef
 arc having the region on its left forwards and an arc having it on its right backwards, and turns
 at each crossing onto an arc of the other family. This file constructs these walks on the incidence
 data `TauCeti.HeegaardRegionSystem`, as a permutation of the sides of the arcs
-(`TauCeti.HeegaardRegionSystem.boundaryNext`), and singles out the diagrams in which the boundary of
-every region is a single closed walk
+(`TauCeti.HeegaardRegionSystem.boundaryNext`), and singles out the diagrams in which, for some signs
+of the crossings compatible with the labels, the boundary of every region is a single closed walk
 (`TauCeti.HeegaardRegionSystem.HasConnectedRegionBoundaries`).
 
 **Signs.** Which side follows at a crossing depends on the local orientation of the crossing. The
@@ -28,12 +28,18 @@ of these labels coincide, so the walk is defined for a choice of signs of the cr
 
 **Connected boundaries.** A disc region has connected boundary, and so do the regions of every
 diagram whose curves cut the surface into discs. An annular region, such as the one between two
-parallel curves, does not: its boundary consists of two closed walks. Connectedness is what makes a
+parallel curves, does not: its boundary consists of two closed walks. The predicate
+`TauCeti.HeegaardRegionSystem.HasConnectedRegionBoundaries` asks for connected boundaries for some
+compatible signs, so it holds when the regions are discs, and fails for a diagram with an annular
+region when the labels determine the signs. When they do not, it can hold for signs other than the
+geometric ones, even if some region is annular: it is a condition on the incidence data, which is
+all that the constructions on these data use. Connectedness is what makes a
 finger pushed through a region from one arc on its boundary to another one cut the region into two
 pieces, as the finger moves of `TauCeti.LowDimTopology.Heegaard.FingerMove` require. It does not
 depend on the orientations of the curves
 (`TauCeti.HeegaardRegionSystem.HasConnectedRegionBoundaries.reverseBeta`,
-`TauCeti.HeegaardRegionSystem.HasConnectedRegionBoundaries.reverseAlpha`).
+`TauCeti.HeegaardRegionSystem.HasConnectedRegionBoundaries.reverseAlpha`), nor on which family is
+called `α` (`TauCeti.HeegaardRegionSystem.HasConnectedRegionBoundaries.swap`).
 
 ## Main definitions
 
@@ -42,8 +48,8 @@ depend on the orientations of the curves
 * `TauCeti.HeegaardRegionSystem.IsCrossingSign`: a choice of signs of the crossings compatible with
   the labels of the regions.
 * `TauCeti.HeegaardRegionSystem.boundaryNext`: the next side along the boundary of a region.
-* `TauCeti.HeegaardRegionSystem.HasConnectedRegionBoundaries`: the boundary of every region is a
-  single closed walk.
+* `TauCeti.HeegaardRegionSystem.HasConnectedRegionBoundaries`: for some compatible signs of the
+  crossings, the boundary of every region is a single closed walk.
 
 ## Main results
 
@@ -190,6 +196,30 @@ theorem boundaryNext_betaRight (p : Point) :
       bif σ p then .alphaLeft p else .alphaRight (H.alphaNext.symm p) :=
   (rfl)
 
+@[simp]
+theorem boundaryNext_symm_alphaLeft (p : Point) :
+    (H.boundaryNext σ).symm (.alphaLeft p) =
+      bif σ p then .betaRight p else .betaLeft (H.betaNext.symm p) :=
+  (rfl)
+
+@[simp]
+theorem boundaryNext_symm_alphaRight (p : Point) :
+    (H.boundaryNext σ).symm (.alphaRight p) = bif σ (H.alphaNext p) then
+      .betaLeft (H.betaNext.symm (H.alphaNext p)) else .betaRight (H.alphaNext p) :=
+  (rfl)
+
+@[simp]
+theorem boundaryNext_symm_betaLeft (p : Point) :
+    (H.boundaryNext σ).symm (.betaLeft p) =
+      bif σ p then .alphaLeft (H.alphaNext.symm p) else .alphaRight p :=
+  (rfl)
+
+@[simp]
+theorem boundaryNext_symm_betaRight (p : Point) :
+    (H.boundaryNext σ).symm (.betaRight p) = bif σ (H.betaNext p) then
+      .alphaRight (H.betaNext p) else .alphaLeft (H.alphaNext.symm (H.betaNext p)) :=
+  (rfl)
+
 variable {H σ}
 
 /-- **The boundary walk stays on the boundary of one region.** -/
@@ -208,9 +238,13 @@ theorem IsCrossingSign.sideRegion_boundaryNext (hσ : H.IsCrossingSign σ) (s : 
     cases h : σ p <;> simp_all
 
 variable (H) in
-/-- **The boundary of every region is a single closed walk**: for some signs of the crossings
-compatible with the labels, any two sides of arcs on the same region are joined by the boundary
-walk. This holds when the regions are discs, and fails for an annular region. -/
+/-- **The boundary of every region is a single closed walk, for some signs of the crossings** that
+are compatible with the labels: any two sides of arcs on the same region are joined by the boundary
+walk. This holds when the regions are discs. When the labels determine the signs of the crossings,
+it fails for an annular region, whose boundary consists of two closed walks. When some labels at a
+crossing coincide, `σ` need not consist of the geometric signs, and the predicate can hold for a
+diagram with an annular region: it is a condition on the incidence data, not a characterization of
+the regions with connected boundary on the surface. -/
 def HasConnectedRegionBoundaries : Prop :=
   ∃ σ : Point → Bool, H.IsCrossingSign σ ∧
     ∀ s t, H.sideRegion s = H.sideRegion t → (H.boundaryNext σ).SameCycle s t
@@ -303,6 +337,39 @@ theorem HasConnectedRegionBoundaries.reverseAlpha (h : H.HasConnectedRegionBound
 theorem hasConnectedRegionBoundaries_reverseAlpha_iff {s : Finset (Fin n)} :
     (H.reverseAlpha s).HasConnectedRegionBoundaries ↔ H.HasConnectedRegionBoundaries :=
   ⟨fun h => by simpa using h.reverseAlpha s, fun h => h.reverseAlpha s⟩
+
+/-- Connectedness of the boundaries of the regions does not depend on which of the two families of
+curves is called `α`. -/
+theorem HasConnectedRegionBoundaries.swap (h : H.HasConnectedRegionBoundaries) :
+    H.swap.HasConnectedRegionBoundaries := by
+  refine h.of_equiv (fun σ p => !σ p)
+    { toFun
+        | .alphaLeft p => .betaLeft p
+        | .alphaRight p => .betaRight p
+        | .betaLeft p => .alphaLeft p
+        | .betaRight p => .alphaRight p
+      invFun
+        | .alphaLeft p => .betaLeft p
+        | .alphaRight p => .betaRight p
+        | .betaLeft p => .alphaLeft p
+        | .betaRight p => .alphaRight p
+      left_inv := by rintro (p | p | p | p) <;> rfl
+      right_inv := by rintro (p | p | p | p) <;> rfl } ?_ ?_ ?_
+  · intro σ hσ p
+    have := H.isCrossingSign_iff.1 hσ p
+    simp only [isPositiveCrossing_iff] at this ⊢
+    cases h : σ p <;> simp_all
+  · rintro (p | p | p | p) <;> simp
+  · rintro σ (p | p | p | p)
+    · cases h : σ (H.alphaNext p) <;> simp [h]
+    · cases h : σ p <;> simp [h]
+    · cases h : σ (H.betaNext p) <;> simp [h]
+    · cases h : σ p <;> simp [h]
+
+@[simp]
+theorem hasConnectedRegionBoundaries_swap_iff :
+    H.swap.HasConnectedRegionBoundaries ↔ H.HasConnectedRegionBoundaries :=
+  ⟨fun h => by simpa using h.swap, fun h => h.swap⟩
 
 end HeegaardRegionSystem
 
