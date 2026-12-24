@@ -9,8 +9,8 @@ public import Mathlib.FieldTheory.RatFunc.AsPolynomial
 public import TauCeti.NumberTheory.ModularForms.ModularLambda.QExpansion
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Laurent
 public import TauCeti.RingTheory.LaurentSeries.CoeffSubfield
-import Mathlib.FieldTheory.PrimeField
 import TauCeti.Algebra.Field.Subfield.Basic
+import TauCeti.FieldTheory.IntermediateField.Adjoin.SubmoduleRelation
 import TauCeti.FieldTheory.IntermediateField.Adjoin.Transcendental
 import TauCeti.RingTheory.LaurentSeries.Transcendence
 
@@ -60,7 +60,7 @@ Rational constants are the only constants because the field is generated over `�
 public noncomputable section
 
 open Polynomial UpperHalfPlane
-open scoped UpperHalfPlane
+open scoped IntermediateField UpperHalfPlane
 
 namespace TauCeti.ModularForm
 
@@ -217,41 +217,21 @@ theorem exists_aeval_mul_mem_of_mem_span (N : ℕ) {S : Set (LaurentSeries ℂ)}
     (hx : ∀ i ∈ s, x i ∈ Submodule.span (lambdaField N) S) :
     ∃ q : ℚ[X], q ≠ 0 ∧ ∀ i ∈ s, aeval (TauCeti.UpperHalfPlane.laurentQExpansion (2 * N)
       fun τ : ℍ ↦ modularLambda τ) q * x i ∈ S := by
-  classical
   set L := TauCeti.UpperHalfPlane.laurentQExpansion (2 * N) fun τ : ℍ ↦ modularLambda τ
-  have key : ∀ y ∈ Submodule.span (lambdaField N) S, ∃ q : ℚ[X], q ≠ 0 ∧ aeval L q * y ∈ S := by
-    intro y hy
+  have hspan (y) (hy : y ∈ Submodule.span (lambdaField N) S) : y ∈ Submodule.span ℚ⟮L⟯ S := by
     induction hy using Submodule.span_induction with
-    | mem y hy => exact ⟨1, one_ne_zero, by simpa using hy⟩
-    | zero => exact ⟨1, one_ne_zero, by simpa using h0⟩
-    | add y z _ _ hy hz =>
-      obtain ⟨q, hq, hqy⟩ := hy
-      obtain ⟨r, hr, hrz⟩ := hz
-      refine ⟨q * r, mul_ne_zero hq hr, ?_⟩
-      convert hadd _ (hmul r _ hqy) _ (hmul q _ hrz) using 1
-      rw [map_mul]
-      ring
-    | smul c y _ hy =>
-      obtain ⟨q, hq, hqy⟩ := hy
-      obtain ⟨a, b, hb, hc⟩ : ∃ a b : ℚ[X], b ≠ 0 ∧ (c : LaurentSeries ℂ) = aeval L a / aeval L b :=
-        (mem_lambdaField_iff N).mp c.property
-      refine ⟨b * q, mul_ne_zero hb hq, ?_⟩
-      rcases eq_or_ne (aeval L b) 0 with hb' | hb'
-      · simpa [hb'] using h0
-      convert hmul a _ hqy using 1
-      rw [Subfield.smul_def, smul_eq_mul, hc, map_mul]
-      field_simp
-  induction s using Finset.induction_on with
-  | empty => exact ⟨1, one_ne_zero, by simp⟩
-  | insert i s _ ih =>
-    obtain ⟨q, hq, hqx⟩ := ih fun j hj ↦ hx j (Finset.mem_insert_of_mem hj)
-    obtain ⟨r, hr, hrx⟩ := key _ (hx i (Finset.mem_insert_self i s))
-    refine ⟨q * r, mul_ne_zero hq hr, fun j hj ↦ ?_⟩
-    rcases Finset.mem_insert.mp hj with rfl | hj
-    · rw [map_mul, mul_assoc]
-      exact hmul q _ hrx
-    · rw [map_mul, mul_comm (aeval L q), mul_assoc]
-      exact hmul r _ (hqx j hj)
+    | mem y hy => exact Submodule.subset_span hy
+    | zero => exact zero_mem _
+    | add _ _ _ _ hy hz => exact add_mem hy hz
+    | smul c _ _ hy =>
+      have hc : (c : LaurentSeries ℂ) ∈ ℚ⟮L⟯ := by
+        simpa only [lambdaField_eq_toSubfield_adjoin, IntermediateField.mem_toSubfield] using
+          c.property
+      exact Submodule.smul_mem _ (⟨c, hc⟩ : ℚ⟮L⟯) hy
+  obtain ⟨q, hq, hqx⟩ :=
+    TauCeti.IntermediateField.exists_aeval_mul_mem_of_mem_span_adjoin_simple h0 hadd hmul s
+      fun i hi ↦ hspan _ (hx i hi)
+  exact ⟨q, fun h ↦ hq (by rw [h, map_zero]), hqx⟩
 
 /-- **The constants of `ℚ(λ)` are rational.** The constant Laurent series `c` lies in
 `lambdaField N` exactly when `c` is rational. -/
@@ -265,11 +245,8 @@ theorem C_mem_lambdaField_iff (N : ℕ+) {c : ℂ} :
 
 /-- The constants with values in the prime subfield `⊥` of `ℂ` lie in `ℚ(λ)`. -/
 theorem C_mem_lambdaField_of_mem_bot (N : ℕ) {c : ℂ} (hc : c ∈ (⊥ : Subfield ℂ)) :
-    HahnSeries.C c ∈ lambdaField N := by
-  rw [Subfield.bot_eq_of_charZero, RingHom.mem_fieldRange] at hc
-  obtain ⟨r, rfl⟩ := hc
-  rw [eq_ratCast, map_ratCast]
-  exact SubfieldClass.ratCast_mem _ r
+    HahnSeries.C c ∈ lambdaField N :=
+  (bot_le : ⊥ ≤ (lambdaField N).comap HahnSeries.C) hc
 
 /-- **The elements of `ℚ(λ)` have rational coefficients.** -/
 theorem lambdaField_le_coeffSubfield_bot (N : ℕ+) :

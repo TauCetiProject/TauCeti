@@ -8,7 +8,6 @@ module
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.GeometricLevel
 public import TauCeti.NumberTheory.ModularForms.UnboundedDenominators.LambdaField
 public import TauCeti.NumberTheory.ModularForms.WeakForm.Basic
-import TauCeti.Analysis.Complex.UpperHalfPlane.IdentityTheorem
 import TauCeti.NumberTheory.ModularForms.ModularLambda.WeakForm
 import TauCeti.RingTheory.LaurentSeries.Multiplication
 
@@ -188,13 +187,8 @@ theorem eq_of_laurentQExpansion_eq {N : ℕ+} (hf : IsBoundedDenominatorGenerato
       TauCeti.UpperHalfPlane.laurentQExpansion (2 * (N : ℝ)) g) : f = g := by
   obtain ⟨_, _, _, _, hfH, _⟩ := id hf
   obtain ⟨_, _, _, _, hgH, _⟩ := id hg
-  exact TauCeti.UpperHalfPlane.eq_of_eventuallyEq_atImInfty
-    ((UpperHalfPlane.mdifferentiable_iff.mp hfH.mdifferentiable).analyticOnNhd
-      isOpen_upperHalfPlaneSet)
-    ((UpperHalfPlane.mdifferentiable_iff.mp hgH.mdifferentiable).analyticOnNhd
-      isOpen_upperHalfPlaneSet) <|
-    (TauCeti.UpperHalfPlane.laurentQExpansion_eq_laurentQExpansion_iff (by positivity)
-      hf.periodic hg.periodic hf.meromorphicAt_cuspFunction hg.meromorphicAt_cuspFunction).mp h
+  exact TauCeti.UpperHalfPlane.eq_of_laurentQExpansion_eq (by positivity) hfH.mdifferentiable
+    hgH.mdifferentiable hf.meromorphicAt_cuspFunction hg.meromorphicAt_cuspFunction h
 
 /-- Sums of generators are generators, on the intersection of the two subgroups. -/
 theorem add (hf : IsBoundedDenominatorGenerator N f)

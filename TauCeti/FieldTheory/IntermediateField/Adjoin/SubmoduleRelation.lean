@@ -5,12 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.FieldTheory.IntermediateField.Adjoin.Defs
 public import Mathlib.RingTheory.Adjoin.Basic
 
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.FieldTheory.IntermediateField.Adjoin.Algebra
 import Mathlib.LinearAlgebra.Span.Basic
+import Mathlib.RingTheory.Localization.Finiteness
 import Mathlib.RingTheory.Localization.Integer
 
 /-!
@@ -19,10 +21,14 @@ import Mathlib.RingTheory.Localization.Integer
 Given an intermediate field `IntermediateField.adjoin K S` of a field extension `L / K` and a
 `D`-submodule `W` of `L`, this file transfers linear relations `∑ l ∈ s, φ (r l) * v l ∈ W` with
 weights `v l ∈ IntermediateField.adjoin K S` across a map `f : A → A` whenever `f` scales the
-corresponding `Algebra.adjoin K S`-weighted sums by an element of `D`.
+corresponding `Algebra.adjoin K S`-weighted sums by an element of `D`. It also clears denominators
+in the span over a simple extension `K⟮x⟯` of a set that is closed under addition and under
+multiplication by polynomials in `x`.
 
 ## Main results
 
+* `TauCeti.IntermediateField.exists_aeval_mul_mem_of_mem_span_adjoin_simple`: finitely many elements
+  of the `K⟮x⟯`-span of such a set `S` are carried into `S` by one nonzero polynomial in `x`.
 * `TauCeti.IntermediateField.sum_map_mul_mem_of_mem_adjoin`: clearing denominators transfers
   `∑ l ∈ s, φ (r l) * v l ∈ W` to `∑ l ∈ s, φ (f (r l)) * v l ∈ W` for `v l ∈ adjoin K S`.
 * `TauCeti.IntermediateField.sum_map_mul_mem_of_mem_adjoin_submonoid`: generator form for a
@@ -44,11 +50,43 @@ public section
 namespace TauCeti.IntermediateField
 
 open _root_.IntermediateField
-open scoped algebraAdjoinAdjoin
+open scoped algebraAdjoinAdjoin Polynomial
 
 section Adjoin
 
 variable {K L : Type*} [Field K] [Field L] [Algebra K L]
+
+/-- **Clearing denominators over a simple extension.** Let `S` be a subset of `L` that contains `0`
+and is closed under addition and under multiplication by polynomials in `x` over `K`. Finitely many
+elements of the `K⟮x⟯`-span of `S` are carried into `S` by multiplication with one polynomial in `x`
+that is nonzero in `L`. -/
+theorem exists_aeval_mul_mem_of_mem_span_adjoin_simple {x : L} {S : Set L} (h0 : 0 ∈ S)
+    (hadd : ∀ y ∈ S, ∀ z ∈ S, y + z ∈ S)
+    (hmul : ∀ p : K[X], ∀ y ∈ S, Polynomial.aeval x p * y ∈ S) {ι : Type*} (s : Finset ι)
+    {y : ι → L} (hy : ∀ i ∈ s, y i ∈ Submodule.span K⟮x⟯ S) :
+    ∃ q : K[X], Polynomial.aeval x q ≠ 0 ∧ ∀ i ∈ s, Polynomial.aeval x q * y i ∈ S := by
+  classical
+  have haeval (r : Algebra.adjoin K {x}) : ∃ p : K[X], Polynomial.aeval x p = r := by
+    simpa [Algebra.adjoin_singleton_eq_range_aeval] using r.property
+  -- `S` is a submodule over the ring `K[x]`, whose fraction field is `K⟮x⟯`
+  let P : Submodule (Algebra.adjoin K {x}) L :=
+    { carrier := S
+      add_mem' := fun ha hb ↦ hadd _ ha _ hb
+      zero_mem' := h0
+      smul_mem' := fun r z hz ↦ by
+        obtain ⟨p, hp⟩ := haeval r
+        rw [Subalgebra.smul_def, smul_eq_mul, ← hp]
+        exact hmul p z hz }
+  choose t ht using fun i : s ↦ multiple_mem_span_of_mem_localization_span
+    (nonZeroDivisors (Algebra.adjoin K {x})) K⟮x⟯ S (y i) (hy i i.property)
+  -- the product of the denominators `t i` of the `y i` is a common denominator
+  obtain ⟨q, hq⟩ := haeval (∏ i, t i : nonZeroDivisors (Algebra.adjoin K {x}))
+  refine ⟨q, by simpa only [hq, ne_eq, ZeroMemClass.coe_eq_zero] using
+    nonZeroDivisors.coe_ne_zero (∏ i, t i), fun i hi ↦ ?_⟩
+  have h := P.smul_mem (∏ j ∈ Finset.univ.erase ⟨i, hi⟩, t j : nonZeroDivisors _)
+    ((Submodule.span_le (p := P)).mpr subset_rfl (ht ⟨i, hi⟩))
+  rwa [← Submonoid.smul_def, smul_smul, Finset.prod_erase_mul _ _ (Finset.mem_univ _),
+    Submonoid.smul_def, Subalgebra.smul_def, smul_eq_mul, ← hq] at h
 
 /-- If `f : A → A` scales every `Algebra.adjoin K S`-weighted sum `∑ l ∈ s, w l * φ (r l)` by an
 element of `D`, then `∑ l ∈ s, φ (r l) * v l ∈ W` implies `∑ l ∈ s, φ (f (r l)) * v l ∈ W` for any

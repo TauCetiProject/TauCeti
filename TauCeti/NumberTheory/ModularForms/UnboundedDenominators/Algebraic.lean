@@ -101,17 +101,18 @@ elements are those of the span `TauCeti.ModularForm.boundedDenominatorSpan N`
 (`TauCeti.ModularForm.mem_boundedDenominatorField`); it is closed under inversion because they are
 algebraic over `ℚ(λ)`. -/
 def boundedDenominatorField : IntermediateField (lambdaField N) (LaurentSeries ℂ) :=
-  ((boundedDenominatorSpan N).toSubalgebra (one_mem_boundedDenominatorSpan N)
-    fun _ _ ↦ mul_mem_boundedDenominatorSpan).toIntermediateField fun x hx ↦
-      Subalgebra.inv_mem_of_algebraic _ (x := ⟨x, hx⟩)
-        (isAlgebraic_of_mem_boundedDenominatorSpan (Submodule.mem_toSubalgebra.mp hx))
+  Subalgebra.IsAlgebraic.toIntermediateField
+    (S := (boundedDenominatorSpan N).toSubalgebra (one_mem_boundedDenominatorSpan N)
+      fun _ _ ↦ mul_mem_boundedDenominatorSpan)
+    fun _ hx ↦ isAlgebraic_of_mem_boundedDenominatorSpan (Submodule.mem_toSubalgebra.mp hx)
 
 /-- The elements of the field `R₂N` are those of the span `R₂N`. -/
 @[simp]
 theorem mem_boundedDenominatorField {x : LaurentSeries ℂ} :
-    x ∈ boundedDenominatorField N ↔ x ∈ boundedDenominatorSpan N := by
-  rw [← IntermediateField.mem_toSubalgebra, boundedDenominatorField,
-    toSubalgebra_toIntermediateField, Submodule.mem_toSubalgebra]
+    x ∈ boundedDenominatorField N ↔ x ∈ boundedDenominatorSpan N :=
+  -- Mathlib has no membership lemma for `Subalgebra.IsAlgebraic.toIntermediateField`; its elements
+  -- are those of the subalgebra by definition
+  Submodule.mem_toSubalgebra
 
 variable (N) in
 /-- As a `ℚ(λ)`-subspace of the Laurent series, the field `R₂N` is the span `R₂N`. -/

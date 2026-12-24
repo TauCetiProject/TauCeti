@@ -78,14 +78,8 @@ variable (K) in
 /-- **Linear disjointness from the constants**, in the form taken by the lemmas on linearly
 disjoint extensions of constants. -/
 theorem linearDisjoint_fieldRange_coeffIntermediateField :
-    (IsScalarTower.toAlgHom K L L⸨X⸩).fieldRange.LinearDisjoint (coeffIntermediateField K) := by
-  refine .symm' ?_
-  have h : (IsScalarTower.toAlgHom K (coeffIntermediateField K) L⸨X⸩).fieldRange =
-      coeffIntermediateField K := by
-    ext F
-    simp
-  rw [h]
-  exact linearDisjoint_coeffIntermediateField K
+    (IsScalarTower.toAlgHom K L L⸨X⸩).fieldRange.LinearDisjoint (coeffIntermediateField K) :=
+  (linearDisjoint_coeffIntermediateField K).fieldRange_toAlgHom
 
 section Compositum
 
@@ -108,11 +102,13 @@ theorem linearIndependent_adjoin_of_mem_coeffSubfield
         exact hK k k.property
   let v' (i : ι) : coeffIntermediateField K := ⟨v i, hv i⟩
   have hv' : LinearIndependent C' v' := by
-    refine linearIndependent_iff'.mpr fun s g hg i hi ↦ ?_
-    choose c hc using fun j ↦ (g j).property
-    have h := linearIndependent_iff'.mp hli s c (by
-      simpa [Algebra.smul_def, hc] using congrArg Subtype.val hg) i hi
-    exact Subtype.ext (Subtype.ext (by simpa [h] using (hc i).symm))
+    choose c hc using fun x : C' ↦ x.property
+    refine .of_comp (IsScalarTower.toAlgHom C' _ L⸨X⸩).toLinearMap
+      (hli.map_of_injective_injectiveₛ c (.id _) (fun x y h ↦ ?_) Function.injective_id
+        fun x F ↦ ?_)
+    · exact Subtype.ext (Subtype.ext ((hc x).symm.trans ((congrArg _ h).trans (hc y))))
+    · simp [Algebra.smul_def, hc,
+        IsScalarTower.algebraMap_apply C' (coeffIntermediateField K) L⸨X⸩]
   have hrange : Set.range (algebraMap C' L⸨X⸩) = Set.range (algebraMap C L⸨X⸩) := by
     ext x
     refine ⟨fun ⟨y, hy⟩ ↦ hy ▸ y.property, fun ⟨c, hc⟩ ↦ ?_⟩

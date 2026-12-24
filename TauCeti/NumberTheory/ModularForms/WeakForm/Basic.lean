@@ -8,7 +8,6 @@ module
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.StrictLevel
 public import TauCeti.NumberTheory.ModularForms.MulDiscriminant
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Growth
-import TauCeti.Analysis.Complex.UpperHalfPlane.IdentityTheorem
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Wohlfahrt
 
 /-!
@@ -317,14 +316,8 @@ theorem eq_of_laurentQExpansion_eq {N : ℕ} [NeZero N]
     (hf' : IsWeakForm (CongruenceSubgroup.Gamma N) l f')
     (h : UpperHalfPlane.laurentQExpansion N f = UpperHalfPlane.laurentQExpansion N f') :
     f = f' :=
-  UpperHalfPlane.eq_of_eventuallyEq_atImInfty
-    ((UpperHalfPlane.mdifferentiable_iff.mp hf.mdifferentiable).analyticOnNhd
-      isOpen_upperHalfPlaneSet)
-    ((UpperHalfPlane.mdifferentiable_iff.mp hf'.mdifferentiable).analyticOnNhd
-      isOpen_upperHalfPlaneSet) <|
-    (UpperHalfPlane.laurentQExpansion_eq_laurentQExpansion_iff (Nat.cast_pos.mpr (NeZero.pos N))
-      hf.periodic_level hf'.periodic_level hf.meromorphicAt_cuspFunction_level
-      hf'.meromorphicAt_cuspFunction_level).mp h
+  UpperHalfPlane.eq_of_laurentQExpansion_eq (Nat.cast_pos.mpr (NeZero.pos N)) hf.mdifferentiable
+    hf'.mdifferentiable hf.meromorphicAt_cuspFunction_level hf'.meromorphicAt_cuspFunction_level h
 
 /-- The cusp function of a weak form on `Γ(N)` at any multiple `d N` of the period `N` is
 meromorphic at `0`. -/

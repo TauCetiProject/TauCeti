@@ -281,11 +281,11 @@ theorem linearDisjoint_boundedDenominatorField_congruenceField (N d : ℕ+) :
     exact Subtype.ext (LaurentSeries.expand_injective d
       ((congrArg Subtype.val h).trans (map_zero (LaurentSeries.expand ℂ d)).symm))
   have h := linearIndependent_expand d (fun i ↦ mem_boundedDenominatorField.mp (hr i)) hli
-  refine .of_basis_left b (hbr ▸ linearIndependent_iff'.mpr fun s c hc i hi ↦ ?_)
-  have h0 := linearIndependent_iff'.mp h s
-    (fun j ↦ ⟨c j, (Subfield.mem_extendScalars _).mp (c j).property⟩) (by
-      simpa only [IntermediateField.smul_def, smul_eq_mul] using hc) i hi
-  exact Subtype.ext (congrArg Subtype.val h0)
+  exact .of_basis_left b (hbr ▸ h.map_of_injective_injectiveₛ
+    (fun c : Subfield.extendScalars (map_expand_congruenceField_le N d) ↦
+      ⟨c, (Subfield.mem_extendScalars _).mp c.property⟩) (.id _)
+    (fun _ _ hc ↦ Subtype.ext (congrArg Subtype.val hc)) Function.injective_id
+    fun _ _ ↦ by simp only [IntermediateField.smul_def, smul_eq_mul, AddMonoidHom.id_apply])
 
 /-- **`R₂N ∩ M₂dN = M₂N`**, for every `d ≥ 1`, where `M₂N` and `R₂N` are embedded into the Laurent
 series in `exp (2 π i τ / (2 d N))` by the substitution `t ↦ t ^ d`. -/
