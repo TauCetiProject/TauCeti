@@ -424,15 +424,29 @@ theorem modifiedLattice_def (x : X) :
     modifiedLattice g x =
       (F.localLattice x).map (g.inv.hom.hom.restrictScalars (X.stalkSubring x)) := (rfl)
 
+private theorem restrictScalars_inv_eq (x : X) :
+    g.inv.hom.hom.restrictScalars (X.stalkSubring x) =
+      (((finiteProjectiveModules _).ι.mapIso g.symm).toLinearEquiv.restrictScalars
+        (X.stalkSubring x)).toLinearMap := by
+  simp only [LinearEquiv.restrictScalars_toLinearMap, Iso.toLinearMap_toLinearEquiv,
+    Functor.mapIso_hom, Iso.symm_hom, ObjectProperty.ι_map]
+
 @[simp] theorem mem_modifiedLattice_iff (x : X) (v : ((genericFiber X).obj E).obj) :
     v ∈ modifiedLattice g x ↔ g.hom.hom v ∈ F.localLattice x := by
-  let e := ((finiteProjectiveModules _).ι.mapIso g).toLinearEquiv
-  constructor
-  · rintro ⟨w, hw, rfl⟩
-    change e (e.symm w) ∈ F.localLattice x
-    rwa [e.apply_symm_apply]
-  · intro hv
-    exact ⟨e v, hv, e.symm_apply_apply v⟩
+  rw [modifiedLattice_def, restrictScalars_inv_eq, Submodule.mem_map_equiv]
+  simp only [LinearEquiv.restrictScalars_symm_apply, Iso.toLinearEquiv_symm,
+    Iso.toLinearEquiv_apply, Iso.symm_hom, Functor.mapIso_inv, Iso.symm_inv,
+    ObjectProperty.ι_map]
+
+@[simp] theorem modifiedLattice_mapIso (φ : E ≅ F) (x : X) :
+    modifiedLattice ((genericFiber X).mapIso φ) x = E.localLattice x := by
+  rw [modifiedLattice_def, Functor.mapIso_inv]
+  exact map_localLattice_eq_of_iso φ.symm x
+
+theorem modifiedLattice_symm (x : X) :
+    modifiedLattice g.symm x =
+      (E.localLattice x).map (g.hom.hom.hom.restrictScalars (X.stalkSubring x)) := by
+  rw [modifiedLattice_def, Iso.symm_inv]
 
 @[simp] theorem modifiedLattice_refl (E : FiniteLocallyFreeSheaf X) (x : X) :
     modifiedLattice (Iso.refl ((genericFiber X).obj E)) x = E.localLattice x := by
@@ -444,21 +458,21 @@ variable (h : (genericFiber X).obj F ≅ (genericFiber X).obj H)
 theorem modifiedLattice_trans (x : X) :
     modifiedLattice (g ≪≫ h) x =
       (modifiedLattice h x).map (g.inv.hom.hom.restrictScalars (X.stalkSubring x)) := by
-  rw [modifiedLattice_def, modifiedLattice_def, Iso.trans_inv,
-    ObjectProperty.FullSubcategory.comp_hom, ModuleCat.hom_comp, LinearMap.restrictScalars_comp,
-    Submodule.map_comp]
+  simp [modifiedLattice_def, LinearMap.restrictScalars_comp, Submodule.map_comp]
 
 variable (k : (genericFiber X).obj E ≅ (genericFiber X).obj H)
 
 theorem map_localLattice_eq_iff_modifiedLattice_eq (x : X) :
     (F.localLattice x).map ((g.inv ≫ k.hom).hom.hom.restrictScalars (X.stalkSubring x)) =
       H.localLattice x ↔ modifiedLattice g x = modifiedLattice k x := by
-  have hi : Function.Injective (k.inv.hom.hom.restrictScalars (X.stalkSubring x)) :=
-    ((finiteProjectiveModules _).ι.mapIso k.symm).toLinearEquiv.injective
+  have hi : Function.Injective (k.inv.hom.hom.restrictScalars (X.stalkSubring x)) := by
+    rw [restrictScalars_inv_eq]
+    exact LinearEquiv.injective _
   refine (Submodule.map_injective_of_injective hi).eq_iff.symm.trans ?_
-  rw [← Submodule.map_comp, ← LinearMap.restrictScalars_comp, ← ModuleCat.hom_comp,
-    ← ObjectProperty.FullSubcategory.comp_hom, Category.assoc, k.hom_inv_id,
-    Category.comp_id, modifiedLattice_def, modifiedLattice_def]
+  have he := modifiedLattice_trans k (k.symm ≪≫ g) x
+  simp only [Iso.self_symm_id_assoc] at he
+  rw [he, modifiedLattice_def (k.symm ≪≫ g), Iso.trans_inv, Iso.symm_inv,
+    modifiedLattice_def k]
 
 /-- Two modifications are regularly isomorphic via the rational comparison exactly
 when they prescribe the same lattices in the source generic fiber. -/

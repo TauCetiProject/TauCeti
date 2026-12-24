@@ -465,6 +465,20 @@ def WithRationalHom.fiberIso {E F : RationalDifferenceConnection σ}
     (e : (toWithRationalHom σ).obj E ≅ (toWithRationalHom σ).obj F) :
     (WithRationalHom.fiberIso e).inv = WithRationalHom.fiberMap e.inv := (rfl)
 
+@[simp] theorem WithRationalHom.fiberIso_symm {E F : RationalDifferenceConnection σ}
+    (e : (toWithRationalHom σ).obj E ≅ (toWithRationalHom σ).obj F) :
+    WithRationalHom.fiberIso e.symm = (WithRationalHom.fiberIso e).symm := by
+  unfold WithRationalHom.fiberIso
+  apply Functor.mapIso_symm
+
+@[simp] theorem WithRationalHom.fiberIso_trans {E F G : RationalDifferenceConnection σ}
+    (e : (toWithRationalHom σ).obj E ≅ (toWithRationalHom σ).obj F)
+    (d : (toWithRationalHom σ).obj F ≅ (toWithRationalHom σ).obj G) :
+    WithRationalHom.fiberIso (e ≪≫ d) =
+      WithRationalHom.fiberIso e ≪≫ WithRationalHom.fiberIso d := by
+  unfold WithRationalHom.fiberIso
+  apply Functor.mapIso_trans
+
 /-- Test a rationalized morphism on its generic fiber. -/
 theorem toWithRationalHom_map_eq_iff {E F : RationalDifferenceConnection σ}
     (φ : E ⟶ F) (f : (toWithRationalHom σ).obj E ⟶ (toWithRationalHom σ).obj F) :

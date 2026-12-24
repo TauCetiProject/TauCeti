@@ -52,11 +52,14 @@ the connection by the gauge formula `(σ* g) A g⁻¹`. -/
   mk_connectionIso _ _
 
 /-- The modifying map is a rational horizontal isomorphism. -/
-def modifyIso : (toWithRationalHom σ).obj E ≅ (toWithRationalHom σ).obj (E.modify g) := by
-  rw [toWithRationalHom_obj, toWithRationalHom_obj]
-  exact WithRationalHom.isoMk g (by
-    rw [modify_connectionIso]
-    simp)
+def modifyIso : (toWithRationalHom σ).obj E ≅ (toWithRationalHom σ).obj (E.modify g) :=
+  WithRationalHom.isoMk (E := (toWithRationalHom σ).obj E)
+    (F := (toWithRationalHom σ).obj (E.modify g)) g (by
+      -- The rationalization functor preserves both objects definitionally.
+      change E.connectionIso.hom.hom ≫ pullbackGenericMap σ.hom g.hom =
+        g.hom.hom ≫ (E.modify g).connectionIso.hom.hom
+      rw [modify_connectionIso]
+      simp)
 
 /-- Identity transport preserves the original connection. -/
 @[simp] theorem modify_refl : E.modify (Iso.refl _) = E := by
@@ -89,15 +92,16 @@ theorem modify_trans (h : (genericFiber X).obj F ≅ (genericFiber X).obj H) :
     WithRationalHom.fiberMap (E.modifyIso g).inv = g.inv :=
   WithRationalHom.fiberMap_isoMk_inv _ _
 
+@[simp] theorem fiberIso_modifyIso : WithRationalHom.fiberIso (E.modifyIso g) = g := by
+  apply Iso.ext
+  rw [WithRationalHom.fiberIso_hom, fiberMap_modifyIso_hom]
+
 /-- The comparison of modifications has the expected generic isomorphism. -/
 theorem fiberIso_modifyIso_symm_trans
     (h : (genericFiber X).obj E.bundle ≅ (genericFiber X).obj H) :
     WithRationalHom.fiberIso ((E.modifyIso g).symm ≪≫ E.modifyIso h) = g.symm ≪≫ h := by
-  apply Iso.ext
-  simp only [WithRationalHom.fiberIso_hom, Iso.trans_hom, Iso.symm_hom,
-    WithRationalHom.fiberMap_comp, fiberMap_modifyIso_inv, fiberMap_modifyIso_hom]
-  -- Both modified bundles reduce to their prescribed targets F and H.
-  rfl
+  rw [WithRationalHom.fiberIso_trans, WithRationalHom.fiberIso_symm]
+  exact congrArg₂ (fun a b ↦ a.symm ≪≫ b) (E.fiberIso_modifyIso g) (E.fiberIso_modifyIso h)
 
 /-- The rational comparison extends uniquely exactly when the two modifications
 prescribe the same lattices inside the original generic fiber. -/
