@@ -53,6 +53,7 @@ indicator function of `L` matches its pull-back along any map (`Matrix.IsMatchin
 * `Matrix.twistedCocycleSplitsOn_unitaryCuts_of_congruence`: the cocycles of `L` for the entrywise
   action of `σ` split on the support of `ι u`
   (`MonoidHom.TwistedCocycleSplitsOn (Matrix.unitaryCuts hu) (Matrix.unitaryMap σ hσ) p {true} L`).
+* `Matrix.unitaryMap_mem_of_congruence`: `L` is stable under the entrywise action of `σ`.
 * `Matrix.exists_isNormRoot_and_mem_of_congruence`: for `g ∈ L` with a `σ`-fixed characteristic
   polynomial `P` and `D` as above, a norm root for `P` whose unitary root quotients at matrices
   in `L` lie in `L`.
@@ -209,16 +210,12 @@ theorem twistedCocycleSplitsOn_unitaryCuts_of_congruence [IsProfiniteRing O]
           unitaryCuts_unitaryMap hu hσ hσu]
     _ = 1 := by rw [hUt, hst, hUt_inv]; simp
 
-section NormRoot
-
-open Polynomial
-
 omit [StarRing O] [StarModule O R] in
-/-- Let `ι m * v = ι u`, `ι u * v = v` and `u * m = m`, and let `ι = algebraMap O R` carry `τ` to
-`σ`, with `τ m = m`. Then the group `L` of unitary `g` such that `v • (g - 1)` has entries in `O`
-is stable under `σ`: `σ` fixes `v`, and `τ` maps the entries of `Y` with `ι Y = v • (g - 1)` to
-those of the matrix for `σ g`. -/
-private theorem unitaryMap_mem_of_congruence {τ : O →+* O} {m u : O} (hτm : τ m = m)
+/-- **Stability of a congruence level.** Let `ι m * v = ι u`, `ι u * v = v` and `u * m = m`, and
+let `ι = algebraMap O R` carry `τ` to `σ`, which commutes with `star`, with `τ m = m`. Then the
+group `L` of unitary `g` over `R` such that `v • (g - 1)` has entries in `O` is stable under the
+entrywise action of `σ`. -/
+theorem unitaryMap_mem_of_congruence {τ : O →+* O} {m u : O} (hτm : τ m = m)
     (hum : u * m = m) {σ : R →+* R} {hσ : ∀ x, σ (star x) = star (σ x)}
     (hιτ : ∀ x, algebraMap O R (τ x) = σ (algebraMap O R x)) {v : R}
     (hmv : algebraMap O R m * v = algebraMap O R u) (huv : algebraMap O R u * v = v)
@@ -226,6 +223,7 @@ private theorem unitaryMap_mem_of_congruence {τ : O →+* O} {m u : O} (hτm : 
     (hL : ∀ g, g ∈ L ↔
       ∃ Y : Matrix n n O, Y.map (algebraMap O R) = v • ((g : Matrix n n R) - 1))
     {k : unitary (Matrix n n R)} (hk : k ∈ L) : unitaryMap σ hσ k ∈ L := by
+  -- `σ` fixes `v`, so `τ` maps the entries of `v • (k - 1)` to those of `v • (σ k - 1)`
   have hσv := (map_eq_self_and_map_eq_self_of_mul_eq_of_mul_eq hmv huv
     (by rw [← map_mul, hum]) (φ := σ) (by rw [← hιτ, hτm])).2
   obtain ⟨Y, hY⟩ := (hL k).1 hk
@@ -234,6 +232,10 @@ private theorem unitaryMap_mem_of_congruence {τ : O →+* O} {m u : O} (hτm : 
     funext hιτ, ← Matrix.map_map, hY]
   ext i j
   by_cases hij : i = j <;> simp [hij, hσv]
+
+section NormRoot
+
+open Polynomial
 
 /-- The membership step of `Matrix.exists_isNormRoot_and_mem_of_congruence`. Let
 `ι m * v = ι u` and `ι u * v = v` with `star m = m`, and let `A`, `A'` be
