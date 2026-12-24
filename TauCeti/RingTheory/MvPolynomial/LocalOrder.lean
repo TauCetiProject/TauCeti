@@ -54,7 +54,7 @@ its Taylor order there is at least `n`. -/
 theorem mem_pow_vanishingIdeal_singleton_iff (f : MvPolynomial σ k) (a : σ → k) (n : ℕ) :
     f ∈ vanishingIdeal k {a} ^ n ↔ (n : ℕ∞) ≤ f.orderAt a := by
   have hbij : Function.Bijective (taylor a) :=
-    ⟨taylor_injective a, fun g ↦ ⟨taylor (-a) g, by simp [taylor_taylor]⟩⟩
+    ⟨taylor_injective a, fun g ↦ ⟨taylor (-a) g, taylor_taylor_neg a g⟩⟩
   rw [← Ideal.comap_map_of_bijective (RingHomClass.toRingHom (taylor a)) hbij
     (I := vanishingIdeal k {a} ^ n), Ideal.mem_comap, RingHom.coe_coe, Ideal.map_pow,
     map_taylor_vanishingIdeal_singleton,
@@ -76,12 +76,11 @@ theorem taylor_neg_homogeneousComponent_taylor_sub_mem_pow {f : MvPolynomial σ 
     {n : ℕ} (hn : n ≤ f.orderAt a) :
     taylor (-a) (homogeneousComponent n (taylor a f)) - f ∈ vanishingIdeal k {a} ^ (n + 1) := by
   have hP := homogeneousComponent_isHomogeneous n (taylor a f)
-  rw [mem_pow_vanishingIdeal_singleton_iff, succ_le_orderAt_iff_homogeneousComponent_eq_zero,
-    ← mem_pow_vanishingIdeal_singleton_iff]
+  rw [mem_pow_vanishingIdeal_singleton_iff,
+    succ_le_orderAt_iff_le_orderAt_and_homogeneousComponent_eq_zero, ← mem_pow_vanishingIdeal_singleton_iff]
   refine ⟨sub_mem (hP.taylor_neg_mem_pow_vanishingIdeal_singleton a)
     ((mem_pow_vanishingIdeal_singleton_iff f a n).mpr hn), ?_⟩
-  rw [map_sub, taylor_taylor, add_neg_cancel, taylor_zero, map_sub, homogeneousComponent_eq_self hP,
-    sub_self]
+  rw [map_sub, taylor_taylor_neg, map_sub, homogeneousComponent_eq_self hP, sub_self]
 
 end MvPolynomial
 

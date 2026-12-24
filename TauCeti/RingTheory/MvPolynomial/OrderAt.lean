@@ -57,8 +57,8 @@ translation by `-a` of the affine group of `σ → R` (`MvPolynomial.constVAdd_s
 * `MvPolynomial.orderAt_eq_top_iff`: the order is `⊤` exactly for the zero polynomial.
 * `MvPolynomial.orderAt_eq_zero_iff`, `MvPolynomial.orderAt_pos_iff`: the order is positive
   exactly at the zeros of `p`.
-* `MvPolynomial.succ_le_orderAt_iff_homogeneousComponent_eq_zero`: the order exceeds a lower bound
-  `n` exactly when the degree-`n` part of the Taylor shift is zero.
+* `MvPolynomial.succ_le_orderAt_iff_le_orderAt_and_homogeneousComponent_eq_zero`: the order is at least
+  `n + 1` exactly when it is at least `n` and the degree-`n` part of the Taylor shift is zero.
 * `MvPolynomial.homogeneousComponent_mul_of_le_order`: the lowest-degree component of a product is
   the product of the lowest-degree components.
 * `MvPolynomial.orderAt_mul`: over a domain, the order of a product is the sum of the orders.
@@ -381,11 +381,16 @@ variable [CommRing R]
 theorem taylor_neg_taylor (a : σ → R) (p : MvPolynomial σ R) : taylor (-a) (taylor a p) = p := by
   rw [taylor_taylor, neg_add_cancel, taylor_zero]
 
+/-- The Taylor shift at `a` undoes the Taylor shift at `-a`. -/
+@[simp]
+theorem taylor_taylor_neg (a : σ → R) (p : MvPolynomial σ R) : taylor a (taylor (-a) p) = p := by
+  rw [taylor_taylor, add_neg_cancel, taylor_zero]
+
 /-- The Taylor shift `p ↦ p(X + a)` as an algebra automorphism, with inverse the Taylor shift
 at `-a`. -/
 noncomputable def taylorEquiv (a : σ → R) : MvPolynomial σ R ≃ₐ[R] MvPolynomial σ R :=
   AlgEquiv.ofAlgHom (taylor a) (taylor (-a))
-    (AlgHom.ext fun _ ↦ by simp [taylor_taylor]) (AlgHom.ext fun _ ↦ taylor_neg_taylor a _)
+    (AlgHom.ext fun _ ↦ taylor_taylor_neg a _) (AlgHom.ext fun _ ↦ taylor_neg_taylor a _)
 
 /-- The automorphism `taylorEquiv a` acts as the Taylor shift `taylor a`. -/
 @[simp]
@@ -559,7 +564,7 @@ theorem orderAt_le {d : σ →₀ ℕ} (h : (taylor a p).coeff d ≠ 0) : p.orde
 
 /-- `p` has order at least `n + 1` at `a` exactly when it has order at least `n` there and the
 degree-`n` homogeneous component of its Taylor shift is zero. -/
-theorem succ_le_orderAt_iff_homogeneousComponent_eq_zero {n : ℕ} :
+theorem succ_le_orderAt_iff_le_orderAt_and_homogeneousComponent_eq_zero {n : ℕ} :
     ((n + 1 : ℕ) : ℕ∞) ≤ p.orderAt a ↔
       n ≤ p.orderAt a ∧ homogeneousComponent n (taylor a p) = 0 := by
   rw [orderAt_def, ← coe_eq_zero_iff, coe_homogeneousComponent]

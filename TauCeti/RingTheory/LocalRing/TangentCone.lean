@@ -33,13 +33,15 @@ of formal curves.
 
 ## Main declarations
 
-* `IsLocalRing.tangentConePoints`: the `k`-points of the tangent cone, as a set of functionals on
-  `𝔪 ⧸ 𝔪 ^ 2`.
-* `IsLocalRing.mem_tangentConePoints_iff_exists_nilradical_le_ker`: they are the `k`-points of the
-  reduced tangent cone.
-* `IsLocalRing.mem_tangentConePoints_iff_forall_isHomogeneous`: the equations of the tangent cone.
-* `IsLocalRing.zero_mem_tangentConePoints`, `IsLocalRing.smul_mem_tangentConePoints`: the vertex,
-  and stability under scalar multiplication.
+* `TauCeti.IsLocalRing.tangentConePoints`: the `k`-points of the tangent cone, as a set of
+  functionals on `𝔪 ⧸ 𝔪 ^ 2`.
+* `TauCeti.IsLocalRing.mem_tangentConePoints_iff_exists_nilradical_le_ker`: they are the `k`-points
+  of the reduced tangent cone.
+* `TauCeti.IsLocalRing.mem_tangentConePoints_iff_forall_isHomogeneous`: the equations of the tangent
+  cone.
+* `TauCeti.IsLocalRing.zero_mem_tangentConePoints`,
+  `TauCeti.IsLocalRing.smul_mem_tangentConePoints`: the vertex, and stability under scalar
+  multiplication.
 * `AlgHom.dualMap_cotangentSpaceMap_mem_tangentConePoints`: functoriality for local homomorphisms.
 * `AlgHom.curveDerivative_mem_tangentConePoints`: derivatives of formal curves are points of the
   tangent cone.
@@ -52,9 +54,9 @@ of formal curves.
 
 public section
 
-open MvPolynomial Ideal.AssociatedGraded
+open IsLocalRing MvPolynomial Ideal.AssociatedGraded
 
-namespace IsLocalRing
+namespace TauCeti.IsLocalRing
 
 section Functoriality
 
@@ -263,7 +265,7 @@ theorem smul_mem_tangentConePoints (c : k) (hv : v ∈ tangentConePoints k A) :
 
 /-! ### Derivatives of formal curves -/
 
-open PowerSeries in
+open _root_.PowerSeries in
 /-- The derivative of the identity of `k⟦X⟧`, the tangent vector `∂/∂X` of the formal disc, is a
 point of the tangent cone. -/
 private theorem curveDerivative_id_mem_tangentConePoints :
@@ -283,7 +285,7 @@ private theorem curveDerivative_id_mem_tangentConePoints :
       X_pow_dvd_iff] at hmem
     simpa [coeff_X_pow_mul', aeval_eq_eval] using hmem n n.lt_succ_self
 
-open PowerSeries in
+open _root_.PowerSeries in
 /-- **Derivatives of formal curves lie in the tangent cone.** The derivative of a homomorphism
 `φ : A → k⟦X⟧` is a point of the tangent cone of `A`: if `P(a) ∈ 𝔪 ^ (n + 1)` for a homogeneous
 polynomial `P` of degree `n`, then `P` vanishes at the linear coefficients of the series `φ(aᵢ)`. -/
@@ -293,4 +295,4 @@ theorem _root_.AlgHom.curveDerivative_mem_tangentConePoints (φ : A →ₐ[k] k�
     (curveDerivative_id_mem_tangentConePoints (k := k))
   rwa [← AlgHom.curveDerivative_comp, AlgHom.id_comp] at h
 
-end IsLocalRing
+end TauCeti.IsLocalRing

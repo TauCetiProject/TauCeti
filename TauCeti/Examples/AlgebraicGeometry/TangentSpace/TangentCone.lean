@@ -207,7 +207,7 @@ theorem finrank_formalCurveSpan_surface :
     ((Module.eval_apply_eq_zero_iff k _).not.mpr hx)
   rw [finrank_dual_surface] at h
   rw [hker]
-  exact Nat.succ_injective h
+  exact Nat.add_right_cancel (m := 1) h
 
 /-- The surface is reduced. -/
 theorem isReduced_surface : IsReduced (Spec (.of (HypersurfaceRing (surface k)))) := by
@@ -229,6 +229,11 @@ theorem isReduced_surface : IsReduced (Spec (.of (HypersurfaceRing (surface k)))
     (Ideal.isRadical_iff_quotient_reduced _).mp (isRadical_iff_span_singleton.mp hsq.isRadical)
   infer_instance
 
+/-- On the surface the product of the functions `x` and `x + y * z` is zero. -/
+private theorem coord_mul_eq_zero_surface :
+    coord (surface k) 0 * (coord _ 0 + coord _ 1 * coord _ 2) = 0 := by
+  simp only [← map_mul, ← map_add, ← surface_eq_mul, Ideal.Quotient.mk_singleton_self]
+
 /-- The local ring of the surface at the origin is not a domain. -/
 theorem not_isDomain_stalk_surface :
     ¬ IsDomain ((Spec (.of (HypersurfaceRing (surface k)))).presheaf.stalk
@@ -246,8 +251,7 @@ theorem not_isDomain_stalk_surface :
     rw [AlgHom.kernelPointDifferential_apply, Ideal.toCotangent_eq_zero]
     simp [ha, hd]
   refine mul_ne_zero (hg _ (by simp) hx) (hg _ (by simp) hx') ?_
-  rw [← map_mul, coord, coord, coord, ← map_mul, ← map_add, ← map_mul, ← surface_eq_mul,
-    Ideal.Quotient.mk_singleton_self, map_zero]
+  rw [← map_mul, coord_mul_eq_zero_surface, map_zero]
 
 /-- The surface is not irreducible. -/
 theorem not_irreducibleSpace_surface :
