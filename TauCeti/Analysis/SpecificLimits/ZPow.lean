@@ -39,4 +39,10 @@ theorem tendsto_zpow_atBot_nhds_zero_of_one_lt [TopologicalSpace 𝕜] [OrderTop
     tendsto_inv_atTop_zero.comp
       ((tendsto_zpow_atTop_atTop_of_one_lt hb).comp tendsto_neg_atBot_atTop)
 
+/-- For `b > 1`, `b ^ n → 0` from above as `n → -∞` along the integers. -/
+theorem tendsto_zpow_atBot_nhdsGT_zero_of_one_lt [TopologicalSpace 𝕜] [OrderTopology 𝕜]
+    (hb : 1 < b) : Tendsto (fun n : ℤ ↦ b ^ n) atBot (𝓝[>] 0) := by
+  exact tendsto_nhdsWithin_iff.2 ⟨tendsto_zpow_atBot_nhds_zero_of_one_lt hb,
+    .of_forall fun n ↦ zpow_pos (zero_lt_one.trans hb) n⟩
+
 end TauCeti
