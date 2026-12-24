@@ -120,10 +120,10 @@ variable {P : LocallyDiscrete (PrescribedParameters Γ H) ⥤ᵖ Cat.{v₂, w₂
   -- The two iterated pullbacks are pullbacks along the same functor, by
   -- `prescribedParametersPre_comp_wideSubcategoryInclusion`.
   comparison :=
-    (Pseudofunctor.pullbackCompInv (wideSubcategoryInclusion _) (relativeParametersPre K)
-      L.joint).vcomp
-      ((Pseudofunctor.pullbackCompHom (prescribedParametersPre K) (wideSubcategoryInclusion _)
-        L.joint).vcomp ((prescribedParametersPre K).toPseudofunctor.whiskerLeft L.comparison))
+    Pseudofunctor.pullbackCompInv (wideSubcategoryInclusion _) (relativeParametersPre K) L.joint ≫
+      Pseudofunctor.pullbackCompHom (prescribedParametersPre K) (wideSubcategoryInclusion _)
+          L.joint ≫
+        (prescribedParametersPre K).toPseudofunctor.whiskerLeft L.comparison
   isEquivalence_comparison X :=
     L.isEquivalence_comparison ⟨(prescribedParametersPre K).obj X.as⟩
 
@@ -131,6 +131,35 @@ variable {P : LocallyDiscrete (PrescribedParameters Γ H) ⥤ᵖ Cat.{v₂, w₂
 theorem pullback_joint :
     (L.pullback K).joint = (relativeParametersPre K).toPseudofunctor.comp L.joint :=
   rfl
+
+/-- The naturality isomorphisms of the comparison of the restriction are those of `L`. -/
+@[simp]
+theorem pullback_comparison_naturality_hom_app {X Y : PrescribedParameters (K ⋙ Γ) (K ⋙ H)}
+    (φ : X ⟶ Y) (M : (L.pullback K).joint.obj ⟨X.obj⟩) :
+    ((L.pullback K).comparison.naturality φ.toLoc).hom.toNatTrans.app M =
+      (L.comparison.naturality ((prescribedParametersPre K).map φ).toLoc).hom.toNatTrans.app M :=
+  (Pseudofunctor.pullbackCompInv_comp_naturality_hom_app (wideSubcategoryInclusion _)
+    (relativeParametersPre K) L.joint
+    (Pseudofunctor.pullbackCompHom (prescribedParametersPre K) (wideSubcategoryInclusion _)
+      L.joint ≫ (prescribedParametersPre K).toPseudofunctor.whiskerLeft L.comparison)
+    φ.toLoc M).trans
+    (Pseudofunctor.pullbackCompHom_comp_naturality_hom_app (prescribedParametersPre K)
+      (wideSubcategoryInclusion _) L.joint
+      ((prescribedParametersPre K).toPseudofunctor.whiskerLeft L.comparison) φ.toLoc M)
+
+@[simp]
+theorem pullback_comparison_naturality_inv_app {X Y : PrescribedParameters (K ⋙ Γ) (K ⋙ H)}
+    (φ : X ⟶ Y) (M : (L.pullback K).joint.obj ⟨X.obj⟩) :
+    ((L.pullback K).comparison.naturality φ.toLoc).inv.toNatTrans.app M =
+      (L.comparison.naturality ((prescribedParametersPre K).map φ).toLoc).inv.toNatTrans.app M :=
+  (Pseudofunctor.pullbackCompInv_comp_naturality_inv_app (wideSubcategoryInclusion _)
+    (relativeParametersPre K) L.joint
+    (Pseudofunctor.pullbackCompHom (prescribedParametersPre K) (wideSubcategoryInclusion _)
+      L.joint ≫ (prescribedParametersPre K).toPseudofunctor.whiskerLeft L.comparison)
+    φ.toLoc M).trans
+    (Pseudofunctor.pullbackCompHom_comp_naturality_inv_app (prescribedParametersPre K)
+      (wideSubcategoryInclusion _) L.joint
+      ((prescribedParametersPre K).toPseudofunctor.whiskerLeft L.comparison) φ.toLoc M)
 
 @[simp]
 theorem pullback_fiberEquivalence (X : RelativeParameters (K ⋙ Γ) (K ⋙ H)) :
@@ -147,6 +176,8 @@ theorem pullback_total_map {X Y : RelativeParameters (K ⋙ Γ) (K ⋙ H)} (φ :
 @[simp]
 theorem pullback_lift_transport (R : A') {p q : Γ.obj (K.obj R)} (g : p ⟶ q) :
     ((L.pullback K).lift R).transport g = (L.lift (K.obj R)).transport g :=
+  -- Both sides are values of `L.total`, by `lift_transport` and `pullback_total_map`, so it is
+  -- enough to compare the index arrows.
   congrArg (fun φ : (gaugeInclusion (Γ := Γ) (H := H) (K.obj R)).obj p ⟶
       (gaugeInclusion (K.obj R)).obj q ↦ (L.total.map φ.toLoc).toFunctor)
     (relativeParametersPre_map_gaugeInclusion_map K R g)

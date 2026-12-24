@@ -22,6 +22,9 @@ A bifunctor `F` which inverts the components of `η : 𝟭 ⟶ G` in its first v
 `θ : 𝟭 ⟶ H` in its second variable is isomorphic to `(X, Y) ↦ F (G X) (H Y)`
 (`CategoryTheory.Functor.whiskeringLeft₂IsoOfIsIso`), for instance when `G` and `H` are
 localizations.
+
+Squares of functors which paste horizontally still do so after their vertical functors are replaced
+by isomorphic ones (`CategoryTheory.Functor.pasting_conj_app`).
 -/
 
 public section
@@ -91,5 +94,40 @@ theorem whiskeringLeft₂IsoOfIsIso_hom_app_app (X : C) (Y : D) :
   (rfl)
 
 end Bifunctor
+
+/-- Conjugating a square of functors whose horizontal functors are comparable with identities. If
+the square `σ` over the vertical functor `t` is compatible with the comparisons `c` and `d`, then so
+is the square obtained by replacing `t` by an isomorphic functor. -/
+lemma unit_conj_app {X Y : Type*} [Category* X] [Category* Y] {T : X ⥤ X} {S : Y ⥤ Y} {t B : X ⥤ Y}
+    (I : t ≅ B) (σ : T ⋙ t ⟶ t ⋙ S) (c : T ⟶ 𝟭 X) (d : S ⟶ 𝟭 Y) (M : X)
+    (h : σ.app M ≫ d.app (t.obj M) = t.map (c.app M)) :
+    (I.inv.app (T.obj M) ≫ σ.app M ≫ S.map (I.hom.app M)) ≫ d.app (B.obj M) =
+      B.map (c.app M) := by
+  have hd := d.naturality (I.hom.app M)
+  have hI := I.inv.naturality (c.app M)
+  simp only [Functor.id_map] at hd hI
+  simp only [Category.assoc, hd, reassoc_of% h, ← reassoc_of% hI]
+  simp
+
+/-- Conjugating a horizontal pasting of squares of functors. If `σ`, `σ'` are squares over the
+vertical functors `t`, `t'`, `t''` which paste to `σ''` along the comparisons `c` and `d`, then so
+do the squares obtained by replacing the vertical functors by isomorphic ones. -/
+lemma pasting_conj_app {X X' X'' Y Y' Y'' : Type*} [Category* X] [Category* X'] [Category* X'']
+    [Category* Y] [Category* Y'] [Category* Y''] {T : X ⥤ X'} {T' : X' ⥤ X''} {T'' : X ⥤ X''}
+    {S : Y ⥤ Y'} {S' : Y' ⥤ Y''} {S'' : Y ⥤ Y''} {t B : X ⥤ Y} {t' B' : X' ⥤ Y'}
+    {t'' B'' : X'' ⥤ Y''} (I : t ≅ B) (I' : t' ≅ B') (I'' : t'' ≅ B'') (σ : T ⋙ t' ⟶ t ⋙ S)
+    (σ' : T' ⋙ t'' ⟶ t' ⋙ S') (σ'' : T'' ⋙ t'' ⟶ t ⋙ S'') (c : T'' ⟶ T ⋙ T')
+    (d : S'' ⟶ S ⋙ S') (M : X)
+    (h : σ''.app M ≫ d.app (t.obj M) =
+      t''.map (c.app M) ≫ σ'.app (T.obj M) ≫ S'.map (σ.app M)) :
+    (I''.inv.app (T''.obj M) ≫ σ''.app M ≫ S''.map (I.hom.app M)) ≫ d.app (B.obj M) =
+      B''.map (c.app M) ≫
+        (I''.inv.app (T'.obj (T.obj M)) ≫ σ'.app (T.obj M) ≫ S'.map (I'.hom.app (T.obj M))) ≫
+          S'.map (I'.inv.app (T.obj M) ≫ σ.app M ≫ S.map (I.hom.app M)) := by
+  have hd := d.naturality (I.hom.app M)
+  have hI := I''.inv.naturality (c.app M)
+  simp only [Functor.comp_map] at hd hI
+  simp only [Functor.map_comp, Category.assoc, hd, reassoc_of% h, reassoc_of% hI]
+  rw [← S'.map_comp_assoc (I'.hom.app _), Iso.hom_inv_id_app, S'.map_id, Category.id_comp]
 
 end CategoryTheory.Functor

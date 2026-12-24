@@ -36,8 +36,8 @@ attached to the nontrivial arrows of `Γ R`. Such functors are what a relative l
   `Γ`, and the wide subcategory they form;
 * `TauCeti.loopInclusion`, `TauCeti.loopInclusionBaseChange`: the inclusion of `H R` at a
   parameter, and its compatibility with the arrows of `A`;
-* `TauCeti.gaugeInclusion`, `TauCeti.gaugeInclusionBaseChange`: the inclusion of `Γ R`, and its
-  compatibility with the arrows of `A`.
+* `TauCeti.gaugeInclusion`, `TauCeti.gaugeInclusion_map_comp_prescribedTransport_hom`: the
+  inclusion of `Γ R`, and its compatibility with the arrows of `A`.
 
 ## References
 
@@ -131,7 +131,9 @@ variable {Γ H} in
 theorem gaugeTrivial_toTransportOfEq {X Y : RelativeParameters Γ H} (u : X.base ⟶ Y.base)
     (h : ((equivariantParameters Γ H).map u).toFunctor.obj X.fiber = Y.fiber) :
     gaugeTrivial Γ H (Grothendieck.toTransportOfEq u h) :=
-  ⟨congrArg _root_.Prod.fst h, eqToHom_map (gaugeProj Y.base) h⟩
+  ⟨congrArg _root_.Prod.fst h, by
+    rw [Grothendieck.toTransportOfEq_fiber]
+    exact eqToHom_map (gaugeProj Y.base) h⟩
 
 variable {Γ H} in
 /-- Elements of the monoid `H R` have trivial component in `Γ`. -/
@@ -139,6 +141,9 @@ theorem gaugeTrivial_ι_map (R : A) {p : Γ.obj R}
     (a : SingleObj.star (H.obj R) ⟶ SingleObj.star (H.obj R)) :
     gaugeTrivial Γ H ((Grothendieck.ι (equivariantParameters Γ H) R).map (𝟙 p ×ₘ a)) := by
   refine ⟨congrArg (fun F ↦ F.toFunctor.obj p) (Γ.map_id R), ?_⟩
+  -- The fibre component of `(ι _ R).map f` is `eqToHom _ ≫ f`, by definition, and the first
+  -- component of `𝟙 p ×ₘ a` is `𝟙 p`. The objects are written through `equivariantParameters`, so
+  -- the lemmas are applied as terms.
   refine ((gaugeProj (H := H) R).map_comp (eqToHom _) (𝟙 p ×ₘ a)).trans ?_
   exact (Category.comp_id _).trans (eqToHom_map (gaugeProj (H := H) R) _)
 
@@ -206,7 +211,9 @@ arrow over `u` is the transport arrow followed by `u a : H S`. -/
   app _ := prescribedTransport u h
   naturality a b f := WideSubcategory.hom_ext _ (by
     subst h
-    refine ((Grothendieck.ιNatTrans (F := equivariantParameters Γ H) u).naturality
+    -- The components of `ιNatTransOfEq` are the arrows `toTransportOfEq`, and `loopInclusion` is
+    -- `ι` on the arrows `𝟙 p ×ₘ f`, both by definition.
+    refine ((Grothendieck.ιNatTransOfEq (C := equivariantParameters Γ H) u _ rfl).naturality
       (𝟙 p ×ₘ f)).trans (congrArg (_ ≫ (Grothendieck.ι (equivariantParameters Γ H) S).map ·) ?_)
     exact Prod.hom_ext ((Γ.map u).toFunctor.map_id p) rfl)
 
@@ -231,13 +238,19 @@ theorem gaugeInclusion_map (R : A) {p q : Γ.obj R} (g : p ⟶ q) :
   rfl
 
 /-- The transport arrows are natural for the parameter categories: an arrow `g` of `Γ R` followed by
-the transport arrow over `u` is the transport arrow followed by `u g`. -/
--- The body is exposed so that the components unfold to `prescribedTransport`.
-@[expose, simps] def gaugeInclusionBaseChange {R S : A} (u : R ⟶ S) :
-    gaugeInclusion (H := H) R ⟶ (Γ.map u).toFunctor ⋙ gaugeInclusion S where
-  app p := (prescribedTransport u (rfl : (Γ.map u).toFunctor.obj p = _)).hom
-  naturality _ _ g :=
-    ((Grothendieck.ιNatTrans (F := equivariantParameters Γ H) u).naturality
+the transport arrow over `u` is the transport arrow followed by `g'`, if `u g` agrees with `g'` up
+to the equalities of the endpoints. -/
+theorem gaugeInclusion_map_comp_prescribedTransport_hom {R S : A} (u : R ⟶ S) {p p' : Γ.obj R}
+    {q q' : Γ.obj S} (h : (Γ.map u).toFunctor.obj p = q) (h' : (Γ.map u).toFunctor.obj p' = q')
+    (g : p ⟶ p') (g' : q ⟶ q')
+    (hg : (Γ.map u).toFunctor.map g ≫ eqToHom h' = eqToHom h ≫ g') :
+    (gaugeInclusion (H := H) R).map g ≫ (prescribedTransport u h').hom =
+      (prescribedTransport u h).hom ≫ (gaugeInclusion S).map g' := by
+  subst h h'
+  obtain rfl : (Γ.map u).toFunctor.map g = g' := by simpa using hg
+  -- The components of `ιNatTransOfEq` are the arrows `toTransportOfEq`, and `gaugeInclusion` is
+  -- `ι` on the arrows `g ×ₘ 𝟙 _`, both by definition.
+  exact ((Grothendieck.ιNatTransOfEq (C := equivariantParameters Γ H) u _ rfl).naturality
       (g ×ₘ 𝟙 (SingleObj.star (H.obj R)))).trans
     (congrArg (_ ≫ (Grothendieck.ι (equivariantParameters Γ H) S).map ·)
       (Prod.hom_ext rfl ((H.map u).hom.toFunctor.map_id _)))

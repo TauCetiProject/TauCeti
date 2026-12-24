@@ -31,7 +31,8 @@ when `F` is, is `CategoryTheory.Pseudofunctor.isStack_transport_iff`, in
 * `CategoryTheory.Pseudofunctor.transport`: the pseudofunctor with fibres `P b`.
 * `CategoryTheory.Pseudofunctor.transport_obj`: its fibres.
 * `CategoryTheory.Pseudofunctor.transport_map_toFunctor`,
-  `CategoryTheory.Pseudofunctor.transport_mapId_hom_toNatTrans_app` and
+  `CategoryTheory.Pseudofunctor.transport_mapId_hom_toNatTrans_app`,
+  `CategoryTheory.Pseudofunctor.transport_mapId'_hom_toNatTrans_app` and
   `CategoryTheory.Pseudofunctor.transport_mapComp'_hom_toNatTrans_app`: its pullback functors and
   its unit and composition isomorphisms.
 -/
@@ -164,6 +165,18 @@ lemma transport_mapId_hom_toNatTrans_app (b : LocallyDiscrete B₀) (x : (F.tran
         (transport.equivalence F e b).counit.app x := by
   rw [← F.mapId'_eq_mapId]
   rfl
+
+/-- The unit isomorphisms of `F.transport e`, at an arrow equal to an identity, are those of `F`
+conjugated by the equivalences `transport.equivalence`, followed by the counit. -/
+@[simp]
+lemma transport_mapId'_hom_toNatTrans_app {b : LocallyDiscrete B₀} (f : b ⟶ b) (hf : f = 𝟙 b)
+    (x : (F.transport e).obj b) :
+    ((F.transport e).mapId' f hf).hom.toNatTrans.app x =
+      (transport.equivalence F e b).functor.map ((F.mapId' f hf).hom.toNatTrans.app
+        ((transport.equivalence F e b).inverse.obj x)) ≫
+        (transport.equivalence F e b).counit.app x := by
+  subst hf
+  rw [mapId'_eq_mapId, mapId'_eq_mapId, transport_mapId_hom_toNatTrans_app]
 
 /-- The composition isomorphisms of `F.transport e`, at arbitrary factorizations, are those of `F`
 conjugated by the equivalences `transport.equivalence`, followed by the unit of the middle

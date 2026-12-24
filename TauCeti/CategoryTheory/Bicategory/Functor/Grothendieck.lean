@@ -8,7 +8,7 @@ module
 public import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.LocallyDiscrete
 public import TauCeti.CategoryTheory.Grothendieck.Basic
 
-import TauCeti.CategoryTheory.Bicategory.Functor.Cat
+import TauCeti.CategoryTheory.Bicategory.Basic
 
 /-!
 # Pseudofunctors on a Grothendieck construction: base change between the fibres
@@ -26,8 +26,8 @@ functors `F_c φ` and `F_d (G φ)` for the arrows `φ` of the fibre.
 
 Base change is itself coherent in `u`: it has a unit isomorphism `fiberBaseChangeId` at `𝟙 c` and a
 composition isomorphism `fiberBaseChangeComp` at a composite `u ≫ v = w`, both invertible
-modifications. For pseudofunctors into `Cat` the associativity law for three composable arrows and
-the two unit laws are stated on objects. A pseudofunctor on the Grothendieck construction thus
+modifications, which satisfy an associativity law for three composable arrows and two unit laws. A
+pseudofunctor on the Grothendieck construction thus
 unpacks to a family of pseudofunctors `F_c`, with coherent base change along the arrows of `A`.
 
 The functor `G` is a variable, with a proof that it is `C.map u`, because the pullbacks along
@@ -59,23 +59,6 @@ namespace CategoryTheory
 namespace Pseudofunctor
 
 open Bicategory StrongTrans Grothendieck
-
-/-- Adding right unitors to a pasting equation of naturality isomorphisms: if the isomorphisms `s₁`
-and `s₂` of two vertically adjacent squares paste to `s`, along `cl` and `cr`, then the same holds
-for the right-unit corrected isomorphisms, with `s` whiskered as in the naturality isomorphism of a
-composite with a strong transformation with identity components. -/
-private lemma pasting_comp_id {B : Type*} [Bicategory B] {X₁ Y₁ X₂ Y₂ X₃ Y₃ : B}
-    {t : X₁ ⟶ Y₁} {l : X₁ ⟶ X₃} {r : Y₁ ⟶ Y₃} {l₁ : X₁ ⟶ X₂} {l₂ : X₂ ⟶ X₃} {r₁ : Y₁ ⟶ Y₂}
-    {r₂ : Y₂ ⟶ Y₃} {b : X₃ ⟶ Y₃} {m : X₂ ⟶ Y₂} (s : t ≫ r ≅ l ≫ b) (s₁ : t ≫ r₁ ≅ l₁ ≫ m)
-    (s₂ : m ≫ r₂ ≅ l₂ ≫ b) (cl : l ≅ l₁ ≫ l₂) (cr : r ≅ r₁ ≫ r₂)
-    (hs : s.hom ≫ cl.hom ▷ b = t ◁ cr.hom ≫ (α_ _ _ _).inv ≫ s₁.hom ▷ r₂ ≫
-      (α_ _ _ _).hom ≫ l₁ ◁ s₂.hom ≫ (α_ _ _ _).inv) :
-    t ◁ (ρ_ r ≪≫ cr).hom ≫ (α_ _ _ _).inv ≫ s₁.hom ▷ r₂ ≫ (α_ _ _ _).hom ≫
-        l₁ ◁ s₂.hom ≫ (α_ _ _ _).inv =
-      ((α_ _ _ _).inv ≫ s.hom ▷ 𝟙 _ ≫ (α_ _ _ _).hom ≫ l ◁ (ρ_ b ≪≫ (λ_ b).symm).hom ≫
-        (α_ _ _ _).inv) ≫ (ρ_ l ≪≫ cl).hom ▷ b := by
-  simp only [Iso.trans_hom, whiskerLeft_comp, Category.assoc, ← hs]
-  simp
 
 variable {A : Type u₁} [Category.{v₁} A] {C : A ⥤ Cat.{v₂, u₂}}
 
@@ -163,7 +146,7 @@ def fiberBaseChangeComp :
       F.fiberBaseChange u G h ≫ G.toPseudofunctor.whiskerLeft (F.fiberBaseChange v G' h') :=
   StrongTrans.isoMk
     (fun x ↦ ρ_ _ ≪≫ F.mapComp' _ _ _ (ιNatTransOfEq_app_toLoc_comp u v w hw G G' h h' h'' x.as))
-    (fun {x y} φ ↦ pasting_comp_id _ _ _ _ _ <| F.isoMapOfCommSq_hom_whiskerRight_mapComp'
+    (fun {x y} φ ↦ rightUnitor_trans_pasting _ _ _ _ _ <| F.isoMapOfCommSq_hom_whiskerRight_mapComp'
       (CommSq.mk ((ιNatTransOfEq u G h).naturality φ.as)).toLoc
       (CommSq.mk ((ιNatTransOfEq v G' h').naturality (G.map φ.as))).toLoc
       (CommSq.mk ((ιNatTransOfEq w (G ⋙ G') h'').naturality φ.as)).toLoc
@@ -185,26 +168,10 @@ lemma fiberBaseChangeComp_inv_as_app (x : LocallyDiscrete (C.obj c)) :
 
 end Comp
 
-end Bicategory
+/-! ### Coherence of base change
 
-/-! ### Coherence of base change for pseudofunctors into `Cat` -/
-
-section Cat
-
-variable (F : LocallyDiscrete (Grothendieck C) ⥤ᵖ Cat.{v₃, u₃})
-
-/-- The composition isomorphism of base change on objects: the right unitor in
-`fiberBaseChangeComp_hom_as_app` has identity components. -/
-lemma fiberBaseChangeComp_hom_app {c d e : A} (u : c ⟶ d) (v : d ⟶ e) (w : c ⟶ e)
-    (hw : u ≫ v = w) (G : C.obj c ⥤ C.obj d) (G' : C.obj d ⥤ C.obj e)
-    (h : (C.map u).toFunctor = G) (h' : (C.map v).toFunctor = G')
-    (h'' : (C.map w).toFunctor = G ⋙ G') (x : LocallyDiscrete (C.obj c))
-    (X : F.obj ⟨(ι C c).obj x.as⟩) :
-    ((F.fiberBaseChangeComp u v w hw G G' h h' h'').hom.as.app x).toNatTrans.app X =
-      (F.mapComp' _ _ _
-        (ιNatTransOfEq_app_toLoc_comp u v w hw G G' h h' h'' x.as)).hom.toNatTrans.app X := by
-  rw [fiberBaseChangeComp_hom_as_app]
-  exact Category.id_comp _
+The composition isomorphism `fiberBaseChangeComp` starts at `β_w ≫ 𝟙 _`, where `β_w` is the base
+change along `w`, so the laws contain right unitors. -/
 
 /-- **Associativity of base change.** For three composable arrows `u`, `v`, `w`, the two ways of
 comparing base change along `u ≫ v ≫ w` with the three successive base changes agree. -/
@@ -214,46 +181,63 @@ lemma fiberBaseChangeComp_associativity {c d e f : A} (u : c ⟶ d) (v : d ⟶ e
     (G'' : C.obj e ⥤ C.obj f) (h : (C.map u).toFunctor = G) (h' : (C.map v).toFunctor = G')
     (h'' : (C.map w).toFunctor = G'') (h₁ : (C.map uv).toFunctor = G ⋙ G')
     (h₂ : (C.map vw).toFunctor = G' ⋙ G'') (h₃ : (C.map uvw).toFunctor = G ⋙ G' ⋙ G'')
-    (x : LocallyDiscrete (C.obj c)) (X : F.obj ⟨(ι C c).obj x.as⟩) :
-    ((F.fiberBaseChangeComp uv w uvw huvw (G ⋙ G') G'' h₁ h'' h₃).hom.as.app x).toNatTrans.app X ≫
-        ((F.fiberBaseChange w G'' h'').app ⟨G'.obj (G.obj x.as)⟩).toFunctor.map
-          (((F.fiberBaseChangeComp u v uv huv G G' h h' h₁).hom.as.app x).toNatTrans.app X) =
-      ((F.fiberBaseChangeComp u vw uvw (by rw [← hvw, ← Category.assoc, huv, huvw]) G (G' ⋙ G'')
-          h h₂ h₃).hom.as.app x).toNatTrans.app X ≫
-        ((F.fiberBaseChangeComp v w vw hvw G' G'' h' h'' h₂).hom.as.app
-          ⟨G.obj x.as⟩).toNatTrans.app (((F.fiberBaseChange u G h).app x).toFunctor.obj X) := by
-  simp only [fiberBaseChangeComp_hom_app]
-  -- The last factor is taken at an object of `G^* F_d`, so its component formula is applied as a
-  -- term rather than by rewriting.
-  exact (F.mapComp'_hom_app_comp_map_mapComp'_hom_app _ _ _ _ _ _ _ _ _ X).trans
-    (congrArg (_ ≫ ·) (F.fiberBaseChangeComp_hom_app v w vw hvw G' G'' h' h'' h₂
-      ⟨G.obj x.as⟩ _).symm)
+    (x : LocallyDiscrete (C.obj c)) :
+    (F.fiberBaseChangeComp uv w uvw huvw (G ⋙ G') G'' h₁ h'' h₃).hom.as.app x ≫
+        ((ρ_ _).inv ≫ (F.fiberBaseChangeComp u v uv huv G G' h h' h₁).hom.as.app x) ▷
+          (F.fiberBaseChange w G'' h'').app ⟨G'.obj (G.obj x.as)⟩ =
+      (F.fiberBaseChangeComp u vw uvw (by rw [← hvw, ← Category.assoc, huv, huvw]) G (G' ⋙ G'')
+          h h₂ h₃).hom.as.app x ≫
+        (F.fiberBaseChange u G h).app x ◁
+          ((ρ_ _).inv ≫ (F.fiberBaseChangeComp v w vw hvw G' G'' h' h'' h₂).hom.as.app
+            ⟨G.obj x.as⟩) ≫ (α_ _ _ _).inv := by
+  simp only [fiberBaseChangeComp_hom_as_app]
+  -- The unitors cancel. The components of `fiberBaseChange` are values of `F`, by definition, so
+  -- this is applied by unification.
+  have cancel {b₀ b₁ b₂ b₃ : B} {p : b₀ ⟶ b₃} {l : b₀ ⟶ b₁} {m : b₁ ⟶ b₂} {r : b₂ ⟶ b₃}
+      {lm : b₀ ⟶ b₂} {mr : b₁ ⟶ b₃} (s : p ⟶ lm ≫ r) (s' : lm ⟶ l ≫ m) (t : p ⟶ l ≫ mr)
+      (t' : mr ⟶ m ≫ r) (hst : s ≫ s' ▷ r = t ≫ l ◁ t' ≫ (α_ _ _ _).inv) :
+      ((ρ_ p).hom ≫ s) ≫ ((ρ_ lm).inv ≫ (ρ_ lm).hom ≫ s') ▷ r =
+        ((ρ_ p).hom ≫ t) ≫ l ◁ ((ρ_ mr).inv ≫ (ρ_ mr).hom ≫ t') ≫ (α_ _ _ _).inv := by
+    simp [hst]
+  exact cancel _ _ _ _ (F.mapComp'₀₂₃_hom_comp_mapComp'_hom_whiskerRight _ _ _ _ _ _ _ _
+    (ιNatTransOfEq_app_toLoc_comp uv w uvw huvw (G ⋙ G') G'' h₁ h'' h₃ x.as))
 
 /-- **Left unit law of base change.** Splitting off base change along `𝟙 c` before base change
-along `u`, and then removing it with the unit isomorphism, is the identity. -/
+along `u`, and then removing it with the unit isomorphism, is the identity up to unitors. -/
 lemma fiberBaseChangeComp_left_unitality {c d : A} (u : c ⟶ d) (G : C.obj c ⥤ C.obj d)
     (h₀ : (C.map (𝟙 c)).toFunctor = 𝟭 (C.obj c)) (h : (C.map u).toFunctor = G)
-    (x : LocallyDiscrete (C.obj c)) (X : F.obj ⟨(ι C c).obj x.as⟩) :
-    ((F.fiberBaseChangeComp (𝟙 c) u u (Category.id_comp u) (𝟭 (C.obj c)) G h₀ h
-          h).hom.as.app x).toNatTrans.app X ≫
-        ((F.fiberBaseChange u G h).app x).toFunctor.map
-          (((F.fiberBaseChangeId c h₀).hom.as.app x).toNatTrans.app X) = 𝟙 _ := by
-  rw [fiberBaseChangeComp_hom_app, fiberBaseChangeId_hom_as_app]
-  exact F.mapComp'_hom_app_comp_map_mapId'_hom_app _ rfl _ X
+    (x : LocallyDiscrete (C.obj c)) :
+    (F.fiberBaseChangeComp (𝟙 c) u u (Category.id_comp u) (𝟭 (C.obj c)) G h₀ h h).hom.as.app x ≫
+        (F.fiberBaseChangeId c h₀).hom.as.app x ▷ (F.fiberBaseChange u G h).app x =
+      (ρ_ _).hom ≫ (λ_ _).inv := by
+  rw [fiberBaseChangeComp_hom_as_app, fiberBaseChangeId_hom_as_app]
+  -- The left unit law of `F`, at an arrow `e` equal to an identity.
+  have key {X Y : LocallyDiscrete (Grothendieck C)} (e : X ⟶ X) (he : e = 𝟙 X) (f : X ⟶ Y) :
+      (F.mapComp' e f f (by rw [he, Strict.id_comp])).hom ≫ (F.mapId' e he).hom ▷ F.map f =
+        (λ_ _).inv := by
+    subst he
+    simp [mapId'_eq_mapId, mapComp'_id_comp_hom]
+  exact (Category.assoc _ _ _).trans (congrArg (_ ≫ ·) (key _ rfl _))
 
 /-- **Right unit law of base change.** Splitting off base change along `𝟙 d` after base change
 along `u`, and then removing it with the unit isomorphism, is the identity. -/
 lemma fiberBaseChangeComp_right_unitality {c d : A} (u : c ⟶ d) (G : C.obj c ⥤ C.obj d)
     (h₀ : (C.map (𝟙 d)).toFunctor = 𝟭 (C.obj d)) (h : (C.map u).toFunctor = G)
-    (x : LocallyDiscrete (C.obj c)) (X : F.obj ⟨(ι C c).obj x.as⟩) :
-    ((F.fiberBaseChangeComp u (𝟙 d) u (Category.comp_id u) G (𝟭 (C.obj d)) h h₀
-          h).hom.as.app x).toNatTrans.app X ≫
-        ((F.fiberBaseChangeId d h₀).hom.as.app ⟨G.obj x.as⟩).toNatTrans.app
-          (((F.fiberBaseChange u G h).app x).toFunctor.obj X) = 𝟙 _ := by
-  rw [fiberBaseChangeComp_hom_app, fiberBaseChangeId_hom_as_app]
-  exact F.mapComp'_hom_app_comp_mapId'_hom_app _ rfl _ X
+    (x : LocallyDiscrete (C.obj c)) :
+    (F.fiberBaseChangeComp u (𝟙 d) u (Category.comp_id u) G (𝟭 (C.obj d)) h h₀ h).hom.as.app x ≫
+        (F.fiberBaseChange u G h).app x ◁ (F.fiberBaseChangeId d h₀).hom.as.app ⟨G.obj x.as⟩ =
+      𝟙 _ := by
+  rw [fiberBaseChangeComp_hom_as_app, fiberBaseChangeId_hom_as_app]
+  -- The right unit law of `F`, at an arrow `e` equal to an identity.
+  have key {X Y : LocallyDiscrete (Grothendieck C)} (e : Y ⟶ Y) (he : e = 𝟙 Y) (f : X ⟶ Y) :
+      (F.mapComp' f e f (by rw [he, Strict.comp_id])).hom ≫ F.map f ◁ (F.mapId' e he).hom =
+        (ρ_ _).inv := by
+    subst he
+    simp [mapId'_eq_mapId, mapComp'_comp_id_hom]
+  exact (Category.assoc _ _ _).trans
+    ((congrArg (_ ≫ ·) (key _ rfl _)).trans (ρ_ _).hom_inv_id)
 
-end Cat
+end Bicategory
 
 end Pseudofunctor
 

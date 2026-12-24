@@ -11,6 +11,8 @@ public import TauCeti.CategoryTheory.Bicategory.Functor.Grothendieck
 public import TauCeti.CategoryTheory.Bicategory.Functor.LocallyDiscrete.Transport
 public import TauCeti.CategoryTheory.Bicategory.FunctorBicategory.Precomp
 
+import TauCeti.CategoryTheory.Functor.Whiskering
+
 /-!
 # Relative equivariant lifts over a category of coefficients
 
@@ -41,7 +43,8 @@ The rest of the structure is derived.
 * The fibre comparisons identify it with the prescribed `B_u(p)`, compatibly with the actions of
   `H R` and `H S`: `RelativeEquivariantLift.comparisonBaseChange`.
 * The transport functors on the prescribed categories commute with `B_u`, compatibly with
-  composition in `Γ R`: `RelativeEquivariantLift.transportBaseChangeIso` and
+  identities and composition in `Γ R`: `RelativeEquivariantLift.transportBaseChangeIso`,
+  `RelativeEquivariantLift.transportBaseChangeIso_id` and
   `RelativeEquivariantLift.transportBaseChangeIso_comp`.
 
 The base change functors `B_u(p)` are not assumed to be equivalences.
@@ -114,7 +117,8 @@ variable {P : LocallyDiscrete (PrescribedParameters Γ H) ⥤ᵖ Cat.{v₂, w₂
   (L : RelativeEquivariantLift P)
 
 /-- The equivalence of the joint category at `X` with the prescribed category. -/
--- The body is exposed so that `lift_fiberEquivalence` holds by definition.
+-- The body is exposed so that `lift_fiberEquivalence` and, for restricted lifts,
+-- `pullback_fiberEquivalence` hold by definition.
 @[expose] noncomputable def fiberEquivalence (X : RelativeParameters Γ H) :
     CategoryTheory.Equivalence (L.joint.obj ⟨X⟩) (P.obj ⟨⟨X⟩⟩) :=
   letI := L.isEquivalence_comparison ⟨⟨X⟩⟩
@@ -131,6 +135,37 @@ comparisons so that its categories are the prescribed ones. -/
 @[expose] noncomputable def total : LocallyDiscrete (RelativeParameters Γ H) ⥤ᵖ Cat.{v₂, w₂} :=
   L.joint.transport (P := fun X ↦ P.obj ⟨⟨X⟩⟩) L.fiberEquivalence
 
+theorem total_obj (X : LocallyDiscrete (RelativeParameters Γ H)) :
+    L.total.obj X = P.obj ⟨⟨X.as⟩⟩ :=
+  rfl
+
+/-- The functors of the total pseudofunctor are those of the joint pseudofunctor, conjugated by the
+fibre comparisons. -/
+theorem total_map_toFunctor {X Y : RelativeParameters Γ H} (φ : X ⟶ Y) :
+    (L.total.map φ.toLoc).toFunctor = (L.fiberEquivalence X).inverse ⋙
+      (L.joint.map φ.toLoc).toFunctor ⋙ (L.fiberEquivalence Y).functor :=
+  Pseudofunctor.transport_map_toFunctor _
+
+/-- The unit isomorphisms of the total pseudofunctor are the images of those of the joint
+pseudofunctor, followed by the counit of the fibre comparison. -/
+theorem total_mapId'_hom_toNatTrans_app {X : RelativeParameters Γ H} (φ : X ⟶ X)
+    (hφ : φ.toLoc = 𝟙 _) (M : P.obj ⟨⟨X⟩⟩) :
+    (L.total.mapId' φ.toLoc hφ).hom.toNatTrans.app M =
+      (L.fiberEquivalence X).functor.map ((L.joint.mapId' φ.toLoc hφ).hom.toNatTrans.app
+        ((L.fiberEquivalence X).inverse.obj M)) ≫ (L.fiberEquivalence X).counit.app M :=
+  Pseudofunctor.transport_mapId'_hom_toNatTrans_app _ _ _
+
+/-- The composition isomorphisms of the total pseudofunctor are the images of those of the joint
+pseudofunctor, followed by the unit of the middle fibre comparison. -/
+theorem total_mapComp'_hom_toNatTrans_app {X Y Z : RelativeParameters Γ H} (φ : X ⟶ Y) (ψ : Y ⟶ Z)
+    (χ : X ⟶ Z) (h : φ.toLoc ≫ ψ.toLoc = χ.toLoc) (M : P.obj ⟨⟨X⟩⟩) :
+    (L.total.mapComp' φ.toLoc ψ.toLoc χ.toLoc h).hom.toNatTrans.app M =
+      (L.fiberEquivalence Z).functor.map
+        ((L.joint.mapComp' φ.toLoc ψ.toLoc χ.toLoc h).hom.toNatTrans.app
+            ((L.fiberEquivalence X).inverse.obj M) ≫
+          (L.joint.map ψ.toLoc).toFunctor.map ((L.fiberEquivalence Y).unit.app _)) :=
+  Pseudofunctor.transport_mapComp'_hom_toNatTrans_app _ _ _ _ _
+
 /-- **The equivariant lift over a coefficient object `R`**: the restriction of the joint
 pseudofunctor to `Γ R × SingleObj (H R)`, compared with the prescribed categories and their
 actions of `H R`. -/
@@ -142,9 +177,9 @@ actions of `H R`. -/
   -- The two iterated pullbacks to `SingleObj (H R)` are pullbacks along the same functor, by
   -- `loopInclusion_comp_wideSubcategoryInclusion`.
   comparison p :=
-    (Pseudofunctor.pullbackCompInv _ _ L.joint).vcomp
-      ((Pseudofunctor.pullbackCompHom (loopInclusion R p) (wideSubcategoryInclusion _)
-        L.joint).vcomp ((loopInclusion R p).toPseudofunctor.whiskerLeft L.comparison))
+    Pseudofunctor.pullbackCompInv _ _ L.joint ≫
+      Pseudofunctor.pullbackCompHom (loopInclusion R p) (wideSubcategoryInclusion _) L.joint ≫
+        (loopInclusion R p).toPseudofunctor.whiskerLeft L.comparison
   isEquivalence_comparison p := L.isEquivalence_comparison ⟨(loopInclusion R p).obj _⟩
 
 @[simp]
@@ -158,10 +193,56 @@ theorem lift_fiberEquivalence (R : A) (p : Γ.obj R) :
     (L.lift R).fiberEquivalence p = L.fiberEquivalence ⟨R, (p, SingleObj.star _)⟩ :=
   rfl
 
+/-- The compatibility of the fibre comparison over `R` with the action of `a : H R` is the
+naturality isomorphism of `L.comparison` at `a`. -/
+@[simp]
+theorem lift_comparisonNaturality_hom_app (R : A) (p : Γ.obj R)
+    (a : SingleObj.star (H.obj R) ⟶ SingleObj.star (H.obj R)) (Y : (L.lift R).jointFiber p) :
+    ((L.lift R).comparisonNaturality p a).hom.app Y =
+      (L.comparison.naturality ((loopInclusion R p).map a).toLoc).hom.toNatTrans.app Y :=
+  (comparisonNaturality_hom_app ..).trans
+    ((Pseudofunctor.pullbackCompInv_comp_naturality_hom_app (Prod.sectR p (SingleObj (H.obj R)))
+      (Grothendieck.ι (equivariantParameters Γ H) R) L.joint
+      (Pseudofunctor.pullbackCompHom (loopInclusion R p) (wideSubcategoryInclusion _) L.joint ≫
+        (loopInclusion R p).toPseudofunctor.whiskerLeft L.comparison) a.toLoc Y).trans
+      (Pseudofunctor.pullbackCompHom_comp_naturality_hom_app (loopInclusion R p)
+        (wideSubcategoryInclusion _) L.joint
+        ((loopInclusion R p).toPseudofunctor.whiskerLeft L.comparison) a.toLoc Y))
+
+@[simp]
+theorem lift_comparisonNaturality_inv_app (R : A) (p : Γ.obj R)
+    (a : SingleObj.star (H.obj R) ⟶ SingleObj.star (H.obj R)) (Y : (L.lift R).jointFiber p) :
+    ((L.lift R).comparisonNaturality p a).inv.app Y =
+      (L.comparison.naturality ((loopInclusion R p).map a).toLoc).inv.toNatTrans.app Y :=
+  (comparisonNaturality_inv_app ..).trans
+    ((Pseudofunctor.pullbackCompInv_comp_naturality_inv_app (Prod.sectR p (SingleObj (H.obj R)))
+      (Grothendieck.ι (equivariantParameters Γ H) R) L.joint
+      (Pseudofunctor.pullbackCompHom (loopInclusion R p) (wideSubcategoryInclusion _) L.joint ≫
+        (loopInclusion R p).toPseudofunctor.whiskerLeft L.comparison) a.toLoc Y).trans
+      (Pseudofunctor.pullbackCompHom_comp_naturality_inv_app (loopInclusion R p)
+        (wideSubcategoryInclusion _) L.joint
+        ((loopInclusion R p).toPseudofunctor.whiskerLeft L.comparison) a.toLoc Y))
+
 /-- The transport functors of the lift over `R` are the values of the total pseudofunctor. -/
 theorem lift_transport (R : A) {p q : Γ.obj R} (g : p ⟶ q) :
     (L.lift R).transport g = (L.total.map ((gaugeInclusion R).map g).toLoc).toFunctor :=
   rfl
+
+/-- The unit isomorphisms of transport over `R` are those of the total pseudofunctor. -/
+theorem lift_transportId_hom_app (R : A) (p : Γ.obj R) (M : fiber (prescribedAction P R) p) :
+    ((L.lift R).transportId p).hom.app M =
+      (L.total.mapId' ((gaugeInclusion R).map (𝟙 p)).toLoc
+        (congrArg Quiver.Hom.toLoc ((gaugeInclusion R).map_id p))).hom.toNatTrans.app M := by
+  rw [transportId_hom_app, jointMapId_hom_app]
+  refine Eq.trans ?_ (L.total_mapId'_hom_toNatTrans_app _ _ _).symm
+  -- Both sides are images under the fibre comparison of a unit isomorphism of the joint
+  -- pseudofunctor, restricted to the fibre over `R` on the left.
+  let i := Grothendieck.ι (equivariantParameters Γ H) R
+  have key := i.toPseudofunctor.comp_mapId'_eq_mapId' L.joint
+    (𝟙 p ×ₘ 𝟙 (SingleObj.star (H.obj R))).toLoc rfl
+  exact congrArg (fun t ↦ (L.fiberEquivalence ((gaugeInclusion R).obj p)).functor.map t ≫ _)
+    (congrArg (fun t ↦ t.hom.toNatTrans.app
+      ((L.fiberEquivalence ((gaugeInclusion R).obj p)).inverse.obj M)) key)
 
 /-- The composition isomorphisms of transport over `R` are those of the total pseudofunctor. -/
 theorem lift_transportComp_inv_app (R : A) {p q r : Γ.obj R} (g : p ⟶ q) (h : q ⟶ r) (gh : p ⟶ r)
@@ -241,6 +322,8 @@ theorem totalMapIso_hom_app {X Y : PrescribedParameters Γ H} (φ : X ⟶ Y) (M 
           ((L.fiberEquivalence X.obj).inverse.obj M) ≫
         (P.map φ.toLoc).toFunctor.map ((L.fiberEquivalence X.obj).counit.app M) := by
   rw [totalMapIso]
+  -- The first factor is a whiskering of the naturality isomorphism, with these components by
+  -- definition.
   exact congrArg (_ ≫ ·) (Equivalence.invFunIdAssoc_hom_app ..)
 
 @[simp]
@@ -250,84 +333,101 @@ theorem totalMapIso_inv_app {X Y : PrescribedParameters Γ H} (φ : X ⟶ Y) (M 
         (L.comparison.naturality φ.toLoc).inv.toNatTrans.app
           ((L.fiberEquivalence X.obj).inverse.obj M) := by
   rw [totalMapIso]
+  -- The last factor is a whiskering of the naturality isomorphism, with these components by
+  -- definition.
   exact congrArg (· ≫ _) (Equivalence.invFunIdAssoc_inv_app ..)
 
-/-- **Transport commutes with base change**: for `g : p ⟶ p'` in `Γ R` and `u : R ⟶ S`, transport
-along `g` followed by the prescribed base change along `u` is isomorphic to base change followed by
-transport along `u g`. -/
-noncomputable def transportBaseChangeIso {R S : A} (u : R ⟶ S) {p p' : Γ.obj R} (g : p ⟶ p') :
-    (L.lift R).transport g ⋙ prescribedBaseChange P u rfl ≅
-      prescribedBaseChange P u rfl ⋙ (L.lift S).transport ((Γ.map u).toFunctor.map g) :=
-  Functor.isoWhiskerLeft _ (L.totalMapIso (prescribedTransport u rfl)).symm ≪≫
-    Cat.Hom.toNatIso
-      (L.total.isoMapOfCommSq (CommSq.mk ((gaugeInclusionBaseChange u).naturality g)).toLoc) ≪≫
-    Functor.isoWhiskerRight (L.totalMapIso (prescribedTransport u rfl)) _
+section TransportBaseChange
+
+variable {R S : A} (u : R ⟶ S) {p p' p'' : Γ.obj R} {q q' q'' : Γ.obj S}
+
+/-- **Transport commutes with base change**: for `u : R ⟶ S` and an arrow `g : p ⟶ p'` of `Γ R`,
+transport along `g` followed by the prescribed base change along `u` is isomorphic to base change
+followed by transport along `u g`. The image `u g` is given as an arrow `g'` which agrees with it up
+to equalities `h` and `h'` of the endpoints. -/
+noncomputable def transportBaseChangeIso (h : (Γ.map u).toFunctor.obj p = q)
+    (h' : (Γ.map u).toFunctor.obj p' = q') (g : p ⟶ p') (g' : q ⟶ q')
+    (hg : (Γ.map u).toFunctor.map g ≫ eqToHom h' = eqToHom h ≫ g') :
+    (L.lift R).transport g ⋙ prescribedBaseChange P u h' ≅
+      prescribedBaseChange P u h ⋙ (L.lift S).transport g' :=
+  Functor.isoWhiskerLeft _ (L.totalMapIso (prescribedTransport u h')).symm ≪≫
+    Cat.Hom.toNatIso (L.total.isoMapOfCommSq
+      (CommSq.mk (gaugeInclusion_map_comp_prescribedTransport_hom u h h' g g' hg)).toLoc) ≪≫
+    Functor.isoWhiskerRight (L.totalMapIso (prescribedTransport u h)) _
 
 @[simp]
-theorem transportBaseChangeIso_hom_app {R S : A} (u : R ⟶ S) {p p' : Γ.obj R} (g : p ⟶ p')
+theorem transportBaseChangeIso_hom_app (h : (Γ.map u).toFunctor.obj p = q)
+    (h' : (Γ.map u).toFunctor.obj p' = q') (g : p ⟶ p') (g' : q ⟶ q')
+    (hg : (Γ.map u).toFunctor.map g ≫ eqToHom h' = eqToHom h ≫ g')
     (M : fiber (prescribedAction P R) p) :
-    (L.transportBaseChangeIso u g).hom.app M =
-      (L.totalMapIso (prescribedTransport u rfl)).inv.app (((L.lift R).transport g).obj M) ≫
-        (L.total.isoMapOfCommSq
-          (CommSq.mk ((gaugeInclusionBaseChange u).naturality g)).toLoc).hom.toNatTrans.app M ≫
-          ((L.lift S).transport ((Γ.map u).toFunctor.map g)).map
-            ((L.totalMapIso (prescribedTransport u rfl)).hom.app M) :=
+    (L.transportBaseChangeIso u h h' g g' hg).hom.app M =
+      (L.totalMapIso (prescribedTransport u h')).inv.app (((L.lift R).transport g).obj M) ≫
+        (L.total.isoMapOfCommSq (CommSq.mk (gaugeInclusion_map_comp_prescribedTransport_hom u h h'
+          g g' hg)).toLoc).hom.toNatTrans.app M ≫
+          ((L.lift S).transport g').map ((L.totalMapIso (prescribedTransport u h)).hom.app M) :=
   (rfl)
 
 @[simp]
-theorem transportBaseChangeIso_inv_app {R S : A} (u : R ⟶ S) {p p' : Γ.obj R} (g : p ⟶ p')
+theorem transportBaseChangeIso_inv_app (h : (Γ.map u).toFunctor.obj p = q)
+    (h' : (Γ.map u).toFunctor.obj p' = q') (g : p ⟶ p') (g' : q ⟶ q')
+    (hg : (Γ.map u).toFunctor.map g ≫ eqToHom h' = eqToHom h ≫ g')
     (M : fiber (prescribedAction P R) p) :
-    (L.transportBaseChangeIso u g).inv.app M =
-      (((L.lift S).transport ((Γ.map u).toFunctor.map g)).map
-          ((L.totalMapIso (prescribedTransport u rfl)).inv.app M) ≫
-        (L.total.isoMapOfCommSq
-          (CommSq.mk ((gaugeInclusionBaseChange u).naturality g)).toLoc).inv.toNatTrans.app M) ≫
-          (L.totalMapIso (prescribedTransport u rfl)).hom.app (((L.lift R).transport g).obj M) :=
+    (L.transportBaseChangeIso u h h' g g' hg).inv.app M =
+      (((L.lift S).transport g').map ((L.totalMapIso (prescribedTransport u h)).inv.app M) ≫
+        (L.total.isoMapOfCommSq (CommSq.mk (gaugeInclusion_map_comp_prescribedTransport_hom u h h'
+          g g' hg)).toLoc).inv.toNatTrans.app M) ≫
+          (L.totalMapIso (prescribedTransport u h')).hom.app (((L.lift R).transport g).obj M) :=
   (rfl)
 
-/-- Conjugating a horizontal pasting of squares of functors. If `σ`, `σ'` are squares over the
-vertical functors `t`, `t'`, `t''` which paste to `σ''` along the comparisons `c` and `d`, then so
-do the squares obtained by replacing the vertical functors by isomorphic ones. -/
-private lemma paste_conj {X X' X'' Y Y' Y'' : Type*} [Category* X] [Category* X'] [Category* X'']
-    [Category* Y] [Category* Y'] [Category* Y''] {T : X ⥤ X'} {T' : X' ⥤ X''} {T'' : X ⥤ X''}
-    {S : Y ⥤ Y'} {S' : Y' ⥤ Y''} {S'' : Y ⥤ Y''} {t B : X ⥤ Y} {t' B' : X' ⥤ Y'}
-    {t'' B'' : X'' ⥤ Y''} (I : t ≅ B) (I' : t' ≅ B') (I'' : t'' ≅ B'') (σ : T ⋙ t' ⟶ t ⋙ S)
-    (σ' : T' ⋙ t'' ⟶ t' ⋙ S') (σ'' : T'' ⋙ t'' ⟶ t ⋙ S'') (c : T'' ⟶ T ⋙ T')
-    (d : S'' ⟶ S ⋙ S') (M : X)
-    (h : σ''.app M ≫ d.app (t.obj M) =
-      t''.map (c.app M) ≫ σ'.app (T.obj M) ≫ S'.map (σ.app M)) :
-    (I''.inv.app (T''.obj M) ≫ σ''.app M ≫ S''.map (I.hom.app M)) ≫ d.app (B.obj M) =
-      B''.map (c.app M) ≫
-        (I''.inv.app (T'.obj (T.obj M)) ≫ σ'.app (T.obj M) ≫ S'.map (I'.hom.app (T.obj M))) ≫
-          S'.map (I'.inv.app (T.obj M) ≫ σ.app M ≫ S.map (I.hom.app M)) := by
-  have hd := d.naturality (I.hom.app M)
-  have hI := I''.inv.naturality (c.app M)
-  simp only [Functor.comp_map] at hd hI
-  simp only [Functor.map_comp, Category.assoc, hd, reassoc_of% h, reassoc_of% hI]
-  rw [← S'.map_comp_assoc (I'.hom.app _), Iso.hom_inv_id_app, S'.map_id, Category.id_comp]
+/-- The isomorphism of transport with base change is compatible with identities: at `𝟙 p` it is the
+comparison of the unit isomorphisms of transport over `R` and over `S`. -/
+@[reassoc]
+theorem transportBaseChangeIso_id (h : (Γ.map u).toFunctor.obj p = q)
+    (M : fiber (prescribedAction P R) p) :
+    (L.transportBaseChangeIso u h h (𝟙 p) (𝟙 q) (by simp)).hom.app M ≫
+        ((L.lift S).transportId q).hom.app ((prescribedBaseChange P u h).obj M) =
+      (prescribedBaseChange P u h).map (((L.lift R).transportId p).hom.app M) := by
+  have hsq := L.total.isoMapOfCommSq_hom_whiskerLeft_mapId'_app
+    (CommSq.mk (gaugeInclusion_map_comp_prescribedTransport_hom (H := H) u h h (𝟙 p) (𝟙 q)
+      (by simp))).toLoc (congrArg Quiver.Hom.toLoc ((gaugeInclusion R).map_id p))
+    (congrArg Quiver.Hom.toLoc ((gaugeInclusion S).map_id q)) M
+  rw [transportBaseChangeIso_hom_app, lift_transportId_hom_app, lift_transportId_hom_app]
+  -- The transport functors are the functors of `L.total`, by `lift_transport`, and `hsq` is the
+  -- unit equation of the square, written with the 2-cells of `Cat`.
+  exact Functor.unit_conj_app _ _ _ _ _ hsq
 
 /-- The isomorphism of transport with base change is compatible with composition in `Γ R`: at a
-composite `g ≫ h = gh`, it is the pasting of those at `g` and `h`, along the composition
+composite `f ≫ g = fg`, it is the pasting of those at `f` and `g`, along the composition
 isomorphisms of transport over `R` and over `S`. -/
-theorem transportBaseChangeIso_comp {R S : A} (u : R ⟶ S) {p p' p'' : Γ.obj R} (g : p ⟶ p')
-    (h : p' ⟶ p'') (gh : p ⟶ p'') (hgh : g ≫ h = gh) (M : fiber (prescribedAction P R) p) :
-    (L.transportBaseChangeIso u gh).hom.app M ≫
-        ((L.lift S).transportComp ((Γ.map u).toFunctor.map g) ((Γ.map u).toFunctor.map h)
-          ((Γ.map u).toFunctor.map gh) (by rw [← hgh, Functor.map_comp])).inv.app
-          ((prescribedBaseChange P u rfl).obj M) =
-      (prescribedBaseChange P u rfl).map (((L.lift R).transportComp g h gh hgh).inv.app M) ≫
-        (L.transportBaseChangeIso u h).hom.app (((L.lift R).transport g).obj M) ≫
-          ((L.lift S).transport ((Γ.map u).toFunctor.map h)).map
-            ((L.transportBaseChangeIso u g).hom.app M) := by
+@[reassoc]
+theorem transportBaseChangeIso_comp (h : (Γ.map u).toFunctor.obj p = q)
+    (h' : (Γ.map u).toFunctor.obj p' = q') (h'' : (Γ.map u).toFunctor.obj p'' = q'')
+    (f : p ⟶ p') (g : p' ⟶ p'') (fg : p ⟶ p'') (hfg : f ≫ g = fg)
+    (f' : q ⟶ q') (g' : q' ⟶ q'') (fg' : q ⟶ q'') (hfg' : f' ≫ g' = fg')
+    (hf : (Γ.map u).toFunctor.map f ≫ eqToHom h' = eqToHom h ≫ f')
+    (hg : (Γ.map u).toFunctor.map g ≫ eqToHom h'' = eqToHom h' ≫ g')
+    (M : fiber (prescribedAction P R) p) :
+    (L.transportBaseChangeIso u h h'' fg fg' (by
+        rw [← hfg, ← hfg', Functor.map_comp, Category.assoc, hg, reassoc_of% hf])).hom.app M ≫
+        ((L.lift S).transportComp f' g' fg' hfg').inv.app ((prescribedBaseChange P u h).obj M) =
+      (prescribedBaseChange P u h'').map (((L.lift R).transportComp f g fg hfg).inv.app M) ≫
+        (L.transportBaseChangeIso u h' h'' g g' hg).hom.app (((L.lift R).transport f).obj M) ≫
+          ((L.lift S).transport g').map
+            ((L.transportBaseChangeIso u h h' f f' hf).hom.app M) := by
   have hpaste := L.total.isoMapOfCommSq_hom_whiskerLeft_mapComp'_app
-    (CommSq.mk ((gaugeInclusionBaseChange (H := H) u).naturality g)).toLoc
-    (CommSq.mk ((gaugeInclusionBaseChange u).naturality h)).toLoc
-    (CommSq.mk ((gaugeInclusionBaseChange u).naturality gh)).toLoc
-    (by rw [← Quiver.Hom.comp_toLoc, ← Functor.map_comp, hgh])
-    (by simp only [Functor.comp_map, ← Quiver.Hom.comp_toLoc, ← Functor.map_comp, hgh]) M
+    (CommSq.mk (gaugeInclusion_map_comp_prescribedTransport_hom (H := H) u h h' f f' hf)).toLoc
+    (CommSq.mk (gaugeInclusion_map_comp_prescribedTransport_hom u h' h'' g g' hg)).toLoc
+    (CommSq.mk (gaugeInclusion_map_comp_prescribedTransport_hom u h h'' fg fg' (by
+      rw [← hfg, ← hfg', Functor.map_comp, Category.assoc, hg, reassoc_of% hf]))).toLoc
+    (congrArg Quiver.Hom.toLoc (((gaugeInclusion R).map_comp f g).symm.trans (by rw [hfg])))
+    (congrArg Quiver.Hom.toLoc (((gaugeInclusion S).map_comp f' g').symm.trans (by rw [hfg']))) M
   rw [transportBaseChangeIso_hom_app, transportBaseChangeIso_hom_app,
     transportBaseChangeIso_hom_app, lift_transportComp_inv_app, lift_transportComp_inv_app]
-  exact paste_conj _ _ _ _ _ _ _ _ _ hpaste
+  -- The transport functors are the functors of `L.total`, by `lift_transport`, and `hpaste` is the
+  -- pasting equation of their squares, written with the 2-cells of `Cat`.
+  exact Functor.pasting_conj_app _ _ _ _ _ _ _ _ _ hpaste
+
+end TransportBaseChange
 
 /-! ### Linearity -/
 
@@ -356,7 +456,8 @@ end Linear
 
 /-- A pseudofunctor on the total index category is a relative lift of its own restriction to the
 arrows with trivial component in `Γ`, with the identity comparison. -/
--- The body is exposed so that the lemmas generated by `simps` hold by definition.
+-- The body is exposed because the type of `ofJoint_comparison` needs `(ofJoint F).joint` to unfold
+-- to `F`.
 @[expose, simps]
 def ofJoint (F : LocallyDiscrete (RelativeParameters Γ H) ⥤ᵖ Cat.{v₂, w₂}) :
     RelativeEquivariantLift
