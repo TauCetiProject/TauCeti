@@ -208,12 +208,8 @@ real-valued potential make the symmetric `c`-transform avoid `-∞`; on an empty
 theorem cTransformSymm_coe_ne_bot [TopologicalSpace Y] [CompactSpace Y]
     (hc : LowerSemicontinuous fun y => c (x, y)) (hg : UpperSemicontinuous g) :
     cTransformSymm c (fun y => (g y : EReal)) x ≠ ⊥ := by
-  cases isEmpty_or_nonempty Y
-  · rw [cTransformSymm_of_isEmpty]
-    exact top_ne_bot
-  obtain ⟨b, hb⟩ := exists_cTransformSymm_coe_eq_coe hc hg
-  rw [hb]
-  exact EReal.coe_ne_bot b
+  rw [cTransformSymm_eq_cTransform]
+  exact cTransform_coe_ne_bot (c := fun p : Y × X => c (p.2, p.1)) hc hg
 
 /-- On a nonempty compact source, a lower semicontinuous cost section and an upper semicontinuous
 real-valued potential make the `c`-superdifferential meet the vertical fibre over `y`. This is the
