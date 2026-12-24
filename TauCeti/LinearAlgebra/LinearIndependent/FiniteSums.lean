@@ -15,7 +15,8 @@ For a family `v` linearly independent over a semiring of characteristic zero, on
 lists of indices have a given sum of vectors (`LinearIndependent.finite_setOf_sum_map_eq`). Hence,
 for a finite set `W` and a vector `x`, only finitely many lists `l = [i₁, …, iₙ]` have
 `x + (v i₁ + ⋯ + v iₙ)` in `W`, and these sums leave `W` once `l` is long enough. The sum is over
-the list, so an index that is repeated in `l` counts every time. The index type may be infinite.
+the list, so an index that is repeated in `l` counts every time. The index type may be infinite, and
+addition in the module only has to be cancellative.
 
 ## Main results
 
@@ -29,16 +30,15 @@ public section
 
 namespace LinearIndependent
 
-variable {ι R M : Type*} [Semiring R] [CharZero R] [AddCommGroup M] [Module R M] {v : ι → M}
-  {W : Set M}
+variable {ι R M : Type*} [Semiring R] [CharZero R] [AddCommMonoid M]
+  [IsCancelAdd M] [Module R M] {v : ι → M} {W : Set M}
 
 /-- For a family `v` linearly independent over a semiring of characteristic zero, only finitely
 many lists `l` of indices have `x + (l.map v).sum` in a given finite set. The sum is over the list,
 with repetition. -/
 theorem finite_setOf_add_sum_map_mem (hv : LinearIndependent R v) (hW : W.Finite) (x : M) :
     {l : List ι | x + (l.map v).sum ∈ W}.Finite :=
-  hW.preimage' fun y _ => (hv.finite_setOf_sum_map_eq (y - x)).subset fun _ hl =>
-    eq_sub_of_add_eq' hl
+  (hW.preimage (add_right_injective x).injOn).preimage' fun y _ => hv.finite_setOf_sum_map_eq y
 
 /-- For a family `v` linearly independent over a semiring of characteristic zero, the sums
 `x + (l.map v).sum` leave a given finite set once the list `l` is long enough. The sum is over the
