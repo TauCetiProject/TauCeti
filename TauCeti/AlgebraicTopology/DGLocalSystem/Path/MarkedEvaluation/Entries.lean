@@ -30,7 +30,7 @@ properties of its entries.
 * `cubicalChainModuleLinearMap_moorePathHomotopyCocycle_ν`, in the namespace
   `TauCeti.TwistingChainSystem.MarkedHomotopy`: the entries of the continuation cocycle through the
   path chains are natural in the target.
-* `TauCeti.TwistingChainSystem.MarkedHomotopy.augmentation_moorePathHomotopyCocycle_ν`: their
+* `cubicalChainModuleAugmentation_moorePathHomotopyCocycle_ν`, in the same namespace: their
   augmentations form the identity matrix.
 
 ## References
@@ -94,11 +94,14 @@ theorem TwistingChainSystem.MarkedHomotopy.cubicalChainModuleLinearMap_moorePath
 
 end Target
 
+namespace TwistingChainSystem.MarkedHomotopy
+
 /-- **The augmentation of the continuation cocycle through the path chains is the identity
 matrix**, when the spaces `M x y` of the twisting chain system are empty between elements of equal
 index, as the trajectory spaces of a Morse–Smale pair are. -/
-theorem TwistingChainSystem.MarkedHomotopy.augmentation_moorePathHomotopyCocycle_ν [Fintype P]
-    [DecidableEq P] {ind : P → ℤ} {R : Type*} [CommRing R] {S : TwistingChainSystem ind ι R}
+theorem cubicalChainModuleAugmentation_moorePathHomotopyCocycle_ν
+    [Fintype P] [DecidableEq P] {ind : P → ℤ} {R : Type*} [CommRing R]
+    {S : TwistingChainSystem ind ι R}
     (hM : ∀ x y, ind x = ind y → IsEmpty (M x y))
     (T : S.MarkedHomotopy (length_eq_add_of_eq_trans he₀ he₁ he)) (x y : P) :
     cubicalChainModuleAugmentation (MoorePathBetween X x₀ x₁) (MooreLoopSpace X x₁) R
@@ -112,5 +115,7 @@ theorem TwistingChainSystem.MarkedHomotopy.augmentation_moorePathHomotopyCocycle
   · rw [Matrix.one_apply_ne fun h ↦ hxy (congrArg ind h)]
     exact cubicalChainModuleAugmentation_eq_zero_of_mem (by omega)
       ((T.moorePathHomotopyCocycle he₀ he₁ he hθ₀ hθ₁ H).mem_graded x y)
+
+end TwistingChainSystem.MarkedHomotopy
 
 end TauCeti

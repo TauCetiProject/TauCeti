@@ -48,8 +48,8 @@ continuation cocycle of `H` the identity matrix, whatever `H` is.
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
-* `augmentation_barraudCorneaBasepointCocycle_ν`: the augmentations of the continuation cocycle of
-  a homotopy form the identity matrix.
+* `cubicalChainModuleAugmentation_barraudCorneaBasepointCocycle_ν`: the augmentations of the
+  continuation cocycle of a homotopy form the identity matrix.
 * `cubicalChainModuleLinearMap_barraudCorneaBasepointCocycle_ν`: the continuation cocycle is natural
   in the target.
 * `dgMorseComplexPullbackIso_hom_comp_dgMorseComplexBasepointHom`: so is the change of basepoint.
@@ -97,13 +97,14 @@ variable (hX : IsAdaptedPseudoGradient f X) {c : ι → ℝ} (hf : IsMorse 𝓘(
 
 /-- **The augmentation of the continuation cocycle of a homotopy of collapse maps onto different
 points is the identity matrix**, under the Morse–Smale condition. -/
-theorem augmentation_barraudCorneaBasepointCocycle_ν (hMS : hX.IsMorseSmale)
+theorem cubicalChainModuleAugmentation_barraudCorneaBasepointCocycle_ν (hMS : hX.IsMorseSmale)
     (x y : criticalPoints 𝓘(ℝ, E) f) :
     cubicalChainModuleAugmentation (MoorePathBetween Y y₀ y₁) (MooreLoopSpace Y y₁) R
         ((hX.barraudCorneaBasepointCocycle hf hdense hθ₀ hθ₁ hc H T).ν x y) =
       (1 : Matrix (criticalPoints 𝓘(ℝ, E) f) (criticalPoints 𝓘(ℝ, E) f) R) x y := by
   rw [barraudCorneaBasepointCocycle_ν_eq_moorePathHomotopyCocycle_ν]
-  exact TwistingChainSystem.MarkedHomotopy.augmentation_moorePathHomotopyCocycle_ν _ _ _ hθ₀ hθ₁ H
+  exact TwistingChainSystem.MarkedHomotopy.cubicalChainModuleAugmentation_moorePathHomotopyCocycle_ν
+    _ _ _ hθ₀ hθ₁ H
     (fun _ _ hxy ↦ hMS.isEmpty_morseBrokenTrajectorySpace_of_le hf (by exact_mod_cast hxy.le)) T x y
 
 /-! ### Naturality in the target -/
@@ -208,8 +209,8 @@ theorem homologyMap_dgMorseComplexBasepointHom_eq (hMS : hX.IsMorseSmale) {K : T
       homologyMap (hX.dgMorseComplexBasepointHom hf hdense hθ₀ hθ₁ hc H' T' 𝓕) n := by
   rw [dgMorseComplexBasepointHom_def, dgMorseComplexBasepointHom_def]
   exact 𝓜.homologyMap_continuationHom_eq_of_forall_augmentation_eq h𝓜 _ _ (fun x y _ _ ↦ by
-    rw [augmentation_barraudCorneaBasepointCocycle_ν _ _ _ _ _ _ _ _ hMS,
-      augmentation_barraudCorneaBasepointCocycle_ν _ _ _ _ _ _ _ _ hMS]) 𝓕 n
+    rw [cubicalChainModuleAugmentation_barraudCorneaBasepointCocycle_ν _ _ _ _ _ _ _ _ hMS,
+      cubicalChainModuleAugmentation_barraudCorneaBasepointCocycle_ν _ _ _ _ _ _ _ _ hMS]) 𝓕 n
 
 /-- **Changes of basepoint compose in homology.** Under the Morse–Smale condition, and when the
 Barraud–Cornea cocycle for `θ₂` is the cocycle of a Brown model at `y₂`, the change of basepoint
@@ -250,7 +251,8 @@ theorem homologyMap_dgMorseComplexBasepointHom_comp (hMS : hX.IsMorseSmale) {K :
       -- The entries lie in `pathChainBimodule`, whose carrier is the module of chains in which the
       -- lemma is stated, so it is applied as a term.
       refine (cubicalChainModuleAugmentation_pathChainConcat_sum _ _).trans ?_
-      simp only [hX.augmentation_barraudCorneaBasepointCocycle_ν hf hdense _ _ hc _ _ hMS]
+      simp only [hX.cubicalChainModuleAugmentation_barraudCorneaBasepointCocycle_ν hf hdense _ _ hc
+        _ _ hMS]
       rw [← Matrix.mul_apply, one_mul]) 𝓕 n
   rw [dgMorseComplexBasepointHom_def _ _ _ hθ₀ hθ₂]
   -- The second and third maps meet at `(DGLocalSystem.basepointChange R _ _).obj _` and at the

@@ -163,11 +163,12 @@ theorem homologyMap_dgMorseComplexDirectHom_comp_dgMorseComplexBasepointHom {Z :
       rw [ContinuationCocycle.compBimodule_ν, BimoduleContinuationCocycle.compContinuation_ν]
       -- The entries lie in `pathChainBimodule`, whose carrier is the module of chains in which the
       -- two lemmas on augmentations are stated, so these are applied as terms.
-      refine (cubicalChainModuleAugmentation_sum_smul_of_augmentation_eq_one _ _ y fun z ↦
-        hX₁.augmentation_barraudCorneaBasepointCocycle_ν hf₁ hdense₁ hθ hθ' hc₁ K T₁ h₁ z y).trans
-        (Eq.trans ?_ (cubicalChainModuleAugmentation_sum_op_smul_of_augmentation_eq_one _ _ x
-          fun z ↦ hX₀.augmentation_barraudCorneaBasepointCocycle_ν hf₀ hdense₀ _ _ hc₀ K₀' T₀ h₀
-            x z).symm)
+      refine (cubicalChainModuleAugmentation_sum_smul_of_augmentation_eq_one_apply _ _ y fun z ↦
+        hX₁.cubicalChainModuleAugmentation_barraudCorneaBasepointCocycle_ν hf₁ hdense₁ hθ hθ' hc₁
+          K T₁ h₁ z y).trans
+        (Eq.trans ?_ (cubicalChainModuleAugmentation_sum_op_smul_of_augmentation_eq_one_apply _ _ x
+          fun z ↦ hX₀.cubicalChainModuleAugmentation_barraudCorneaBasepointCocycle_ν hf₀ hdense₀ _ _
+            hc₀ K₀' T₀ h₀ x z).symm)
       rw [← loopChainAugmentation_def, ← loopChainAugmentation_def,
         loopChainAugmentation_morseDirectCocycle_ν, loopChainAugmentation_morseDirectCocycle_ν,
         loopChainAugmentation_morseContinuationCocycle_ν,

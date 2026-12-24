@@ -22,7 +22,7 @@ the augmentations.
 
 * `TauCeti.cubicalChainModuleAugmentation_cubicalChainPairing`: `ε(f_*(a × b)) = ε(a) ε(b)`.
 * `TauCeti.cubicalChainModuleAugmentation_op_smul`: `ε(m · a) = ε(m) ε(a)` for a right action.
-* `TauCeti.cubicalChainModuleAugmentation_sum_op_smul_of_augmentation_eq_one`: the
+* `TauCeti.cubicalChainModuleAugmentation_sum_op_smul_of_augmentation_eq_one_apply`: the
   augmentation of a combination, for a right action, of chains whose augmentations form a row of
   the identity matrix.
 * `TauCeti.cubicalChainModuleAugmentation_coefficientPairing`: the augmentation of the pairing of a
@@ -84,9 +84,9 @@ theorem cubicalChainModuleAugmentation_op_smul {G : Type*} [Monoid G] [Topologic
 
 /-- If the augmentations of the chains `σ z` form the row `x` of the identity matrix, the
 augmentation of `Σ_z σ z • u z`, for the right action of the chains of `G`, is that of `u x`. The
-left action is `TauCeti.cubicalChainModuleAugmentation_sum_smul_of_augmentation_eq_one`. -/
-theorem cubicalChainModuleAugmentation_sum_op_smul_of_augmentation_eq_one {G : Type*} [Monoid G]
-    [TopologicalSpace G] [ContinuousMul G] [MulAction Gᵐᵒᵖ Y] [ContinuousSMul Gᵐᵒᵖ Y]
+left action is `TauCeti.cubicalChainModuleAugmentation_sum_smul_of_augmentation_eq_one_apply`. -/
+theorem cubicalChainModuleAugmentation_sum_op_smul_of_augmentation_eq_one_apply {G : Type*}
+    [Monoid G] [TopologicalSpace G] [ContinuousMul G] [MulAction Gᵐᵒᵖ Y] [ContinuousSMul Gᵐᵒᵖ Y]
     {Q : Type*} [Fintype Q] [DecidableEq Q] (u : Q → normalizedCubicalChainAlgebra G R)
     (σ : Q → cubicalChainModule Y G R) (x : Q)
     (hσ : ∀ z, cubicalChainModuleAugmentation Y G R (σ z) = (1 : Matrix Q Q R) x z) :

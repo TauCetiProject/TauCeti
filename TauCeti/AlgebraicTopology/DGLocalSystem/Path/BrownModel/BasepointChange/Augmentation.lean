@@ -72,7 +72,8 @@ variable {B : Type u} [TopologicalSpace B] {a b : B} {H : Type*} {R : Type u} [C
 
 /-- The augmentation of the basepoint-change comparison of a coefficient vector on finitely many
 generators. -/
-private theorem augmentation_basepointChangeComparison (𝓜 : BrownModel B b H R Q indQ)
+private theorem cubicalChainModuleAugmentation_basepointChangeComparison
+    (𝓜 : BrownModel B b H R Q indQ)
     (f : Q → cubicalChainModule (MoorePathBetween B a b) (MooreLoopSpace B b) R) :
     cubicalChainModuleAugmentation (MoorePathFrom B a) H R
         (𝓜.basepointChangeComparison a (Finsupp.equivFunOnFinite.symm f)) =
@@ -200,8 +201,9 @@ theorem nonempty_bimoduleParametrizedCocycle_of_augmentation_eq (𝓜 : BrownMod
     pathFromChainAugmentationHom_eq_of_augmentation_eq
       (𝓜.finiteComparison_mem (ν₁.ν_mem_twistedTotalGrading x))
       (𝓜.finiteComparison_mem (ν₀.ν_mem_twistedTotalGrading x)) fun hx ↦ by
-        rw [finiteComparison_apply, finiteComparison_apply, augmentation_basepointChangeComparison,
-          augmentation_basepointChangeComparison]
+        rw [finiteComparison_apply, finiteComparison_apply,
+          cubicalChainModuleAugmentation_basepointChangeComparison,
+          cubicalChainModuleAugmentation_basepointChangeComparison]
         exact (hε x (neg_eq_zero.1 hx)).symm
   exact BimoduleContinuationCocycle.nonempty_bimoduleParametrizedCocycle_of_homotopy
     (loopChainAugmentation B a R).isDGBimodule.toIsDGLeftModule
