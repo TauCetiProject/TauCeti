@@ -18,6 +18,8 @@ import TauCeti.CategoryTheory.Preadditive.ModCat.SingleObj.Basic
 import TauCeti.CategoryTheory.Preadditive.ModCat.VonNeumannRegular
 import TauCeti.CategoryTheory.Preadditive.Radical.SingleObj
 import TauCeti.CategoryTheory.SingleObj
+import TauCeti.LinearAlgebra.Finsupp.LinearCombination
+import TauCeti.LinearAlgebra.Finsupp.Supported
 import TauCeti.RingTheory.Semisimple.Regular
 
 /-!
@@ -176,28 +178,22 @@ private theorem exists_comp_subtype_eq_id {P : Type v} [AddCommGroup P] [Module 
   classical
   -- `P` is a retract of `P →₀ A`, and `N` lands in the part supported on a finite set `T`.
   obtain ⟨s, hs⟩ := Module.projective_def'.mp ‹Module.Projective A P›
-  obtain ⟨S, rfl⟩ := id hN
-  let T := S.biUnion fun x ↦ (s x).support
-  have hT : Submodule.span A S ≤ (Finsupp.supported A A (T : Set P)).comap s :=
-    Submodule.span_le.mpr fun y hy ↦ (Finsupp.mem_supported A (s y)).mpr
-      (Finset.coe_subset.mpr (Finset.subset_biUnion_of_mem (fun x ↦ (s x).support) hy))
+  have : Module.Finite A N := Module.Finite.iff_fg.mpr hN
+  obtain ⟨T, hT⟩ := (s ∘ₗ N.subtype).exists_finset_support_subset
   let e := T.equivFin
   let σ : P →ₗ[A] Fin T.card → A :=
     LinearMap.pi fun i ↦ FunLike.evalLinearMap A (P →₀ A) (e.symm i : P) ∘ₗ s
   let τ : (Fin T.card → A) →ₗ[A] P := Fintype.linearCombination A fun i ↦ (e.symm i : P)
-  have hστ (x : P) (hx : x ∈ Submodule.span A S) : τ (σ x) = x := by
+  have hστ (x : P) (hx : x ∈ N) : τ (σ x) = x := by
     calc τ (σ x) = ∑ t : T, s x t • (t : P) := by
           simpa [τ, σ, Fintype.linearCombination_apply] using
             e.symm.sum_comp fun t : T ↦ s x t • (t : P)
-      _ = Finsupp.linearCombination A id (s x) := by
-          rw [Finset.sum_coe_sort T fun t ↦ s x t • t, Finsupp.linearCombination_apply,
-            Finsupp.sum_of_support_subset _ (Finset.coe_subset.mp ((Finsupp.mem_supported A _).mp
-              (hT hx))) _ (by simp)]
-          rfl
+      _ = Finsupp.linearCombination A id (s x) :=
+          (Finsupp.linearCombination_eq_sum_coe_of_support_subset (v := id) (hT ⟨x, hx⟩)).symm
       _ = x := LinearMap.congr_fun hs x
   -- Split `N` off `Fin n → A` and carry the retraction back along `σ` and `τ`.
   obtain ⟨ρ, hρ⟩ := exists_comp_subtype_eq_id_aux (hN.map σ)
-  have hτ : ∀ y ∈ (Submodule.span A S).map σ, τ y ∈ Submodule.span A S := by
+  have hτ : ∀ y ∈ N.map σ, τ y ∈ N := by
     rintro _ ⟨x, hx, rfl⟩
     exact (hστ x hx).symm ▸ hx
   refine ⟨τ.restrict hτ ∘ₗ ρ ∘ₗ σ, LinearMap.ext fun x ↦ Subtype.ext ?_⟩

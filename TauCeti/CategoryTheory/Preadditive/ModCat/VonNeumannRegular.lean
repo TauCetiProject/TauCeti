@@ -9,7 +9,6 @@ public import TauCeti.CategoryTheory.Preadditive.ModCat.Flat.Factorization
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Submodule
 public import TauCeti.CategoryTheory.Preadditive.VonNeumannRegular
 
-import Mathlib.CategoryTheory.Abelian.Exact
 import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 import TauCeti.CategoryTheory.Preadditive.ModCat.Proj
 import TauCeti.CategoryTheory.Preadditive.ModCat.Projective.Basic
