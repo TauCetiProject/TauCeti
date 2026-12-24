@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.MorphismProperty.IsInvertedBy
 public import Mathlib.CategoryTheory.MorphismProperty.Limits
+public import Mathlib.CategoryTheory.Limits.Opposites
 public import Mathlib.CategoryTheory.Limits.Preserves.Basic
 
 /-!
@@ -19,7 +20,8 @@ properties of quasi-isomorphisms to be deduced from those of isomorphisms.
 
 For a property stable under coproducts, `sigmaMap_mem` gives closure under coproduct maps
 and `IsInvertedBy.isIso_map_sigmaMap` shows that any functor inverting the property also
-inverts these maps.
+inverts these maps. If a property is stable under products, its opposite is stable under
+coproducts.
 -/
 
 public section
@@ -45,6 +47,19 @@ theorem IsInvertedBy.isIso_map_sigmaMap {C D : Type*} [Category* C] [Category* D
     {f : ∀ j, X j ⟶ Y j} (hf : ∀ j, W (f j)) :
     IsIso (L.map (Limits.Sigma.map f)) :=
   hL _ (W.sigmaMap_mem hf)
+
+/-- If `W` is stable under products indexed by `J`, then `W.op` is stable under coproducts
+indexed by `J`. -/
+instance IsStableUnderCoproductsOfShape.op {C : Type*} [Category* C] (W : MorphismProperty C)
+    (J : Type*) [W.IsStableUnderProductsOfShape J] : W.op.IsStableUnderCoproductsOfShape J where
+  condition _ _ s t hs ht f hf φ hφ :=
+    let e := (Discrete.opposite J).symm
+    IsStableUnderLimitsOfShape.condition (W := W) _ _
+      ((coneLeftOpOfCocone t).whisker e.functor) ((coneLeftOpOfCocone s).whisker e.functor)
+      ((isLimitConeLeftOpOfCocone _ ht).whiskerEquivalence e)
+      ((isLimitConeLeftOpOfCocone _ hs).whiskerEquivalence e)
+      (Functor.whiskerLeft e.functor (NatTrans.leftOp f)) (fun j ↦ hf j) φ.unop
+      (fun j ↦ congrArg Quiver.Hom.unop (hφ j))
 
 variable {C D : Type*} [Category* C] [Category* D] {J : Type*} [Category* J]
 

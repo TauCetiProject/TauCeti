@@ -6,9 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.Grp.AB
-public import Mathlib.Algebra.Category.Grp.ZModuleEquivalence
-public import Mathlib.Algebra.Category.ModuleCat.Projective
-public import Mathlib.Algebra.Homology.DerivedCategory.Ext.EnoughProjectives
 public import Mathlib.Algebra.Homology.DerivedCategory.Ext.ExactSequences
 public import Mathlib.CategoryTheory.Abelian.GrothendieckAxioms.FunctorCategory
 public import TauCeti.Algebra.Category.ModuleCat.Basic
@@ -18,7 +15,6 @@ public import TauCeti.Algebra.Homology.DerivedCategory.Ext.WithAction
 public import TauCeti.Algebra.Homology.Ext.Basic
 public import TauCeti.Algebra.Homology.ShortComplex.FunctorCategory
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Comparison
-public import TauCeti.CategoryTheory.Preadditive.Projective.FunctorCategory
 public import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Module
 
 /-!
@@ -220,17 +216,13 @@ private lemma telescopeNatTrans_comp_proj (f : S) (k : ℕ) :
 `Extⁿ(N, Φ)` is derived `I`-complete: derived completeness of the coefficients passes to
 functor cohomology in every degree. For the principal ideal `I = Ideal.span {a}` this is
 the completeness input that the adic comparison step `IsExtComparisonBijective.of_mod`
-consumes.
-
-The telescope map of `f ∈ I` on sequences in `Extⁿ(N, Φ)` is identified, by
-`CategoryTheory.Abelian.Ext.bijective_comp_mk₀_fan_proj`, with postcomposition by the pointwise
-telescope map on `Extⁿ(N, A ↦ (ℕ → Φ A))`; countable products are exact in
-`C ⥤ AddCommGrpCat`. The pointwise telescope map is an isomorphism because every `Φ A` is
-derived `I`-complete. -/
+consumes. -/
 theorem isDerivedComplete_extWithAction {I : Ideal S}
     (hΦ : ∀ A : C, IsDerivedComplete I (Φ.obj A))
     (N : C ⥤ AddCommGrpCat.{w}) (n : ℕ) :
     IsDerivedComplete I (ExtWithAction (moduleScalarAction Φ) N n) := by
+  -- Since `Ext` commutes with countable products, the telescope map of `f` on sequences in
+  -- `Extⁿ(N, Φ)` is postcomposition with the pointwise telescope map, which is an isomorphism.
   refine isDerivedComplete_iff.2 fun f hf ↦ ?_
   let ρ := moduleScalarAction Φ
   let B : Ext N (seqCoeff Φ) n → (ℕ → ExtWithAction ρ N n) := fun e j ↦
@@ -242,19 +234,12 @@ theorem isDerivedComplete_extWithAction {I : Ideal S}
     (ConcreteCategory.isIso_iff_bijective _).2 ((hΦ A).bijective hf)
   have : IsIso (telescopeNatTrans (Φ := Φ) f) := NatIso.isIso_of_isIso_app _
   let τ := asIso (telescopeNatTrans (Φ := Φ) f)
-  let T : Ext N (seqCoeff Φ) n ≃ Ext N (seqCoeff Φ) n :=
-    { toFun e := e.comp (Ext.mk₀ τ.hom) (add_zero n)
-      invFun e := e.comp (Ext.mk₀ τ.inv) (add_zero n)
-      left_inv e := by
-        dsimp only
-        rw [Ext.comp_assoc_of_second_deg_zero, Ext.mk₀_comp_mk₀, τ.hom_inv_id, Ext.comp_mk₀_id]
-      right_inv e := by
-        dsimp only
-        rw [Ext.comp_assoc_of_second_deg_zero, Ext.mk₀_comp_mk₀, τ.inv_hom_id, Ext.comp_mk₀_id] }
+  let T := extAddEquivOfIso (Iso.refl N) τ n
   have hcomm : telescope _ f ∘ B = B ∘ T := by
     funext e j
     apply (ExtWithAction.toExt ρ).injective
-    simp only [Function.comp_apply, telescope_apply, B, T, ρ, Equiv.coe_fn_mk,
+    simp only [Function.comp_apply, telescope_apply, B, T, ρ, extAddEquivOfIso_apply,
+      Iso.refl_inv, Ext.mk₀_id_comp,
       ExtWithAction.toExt_smul, AddEquiv.apply_symm_apply, Ext.comp_assoc_of_second_deg_zero,
       Ext.mk₀_comp_mk₀, τ, asIso_hom, telescopeNatTrans_comp_proj, sub_eq_add_neg, Ext.mk₀_add,
       Ext.mk₀_neg, Ext.comp_add, Ext.comp_neg, _root_.map_add, _root_.map_neg]

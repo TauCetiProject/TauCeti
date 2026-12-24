@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Homology.DerivedCategory.Ext.Basic
 public import TauCeti.Algebra.Homology.DerivedCategory.Product
 
 /-!
