@@ -126,13 +126,9 @@ theorem mk_cochainsCor1_eq_h1ConjInvariantsNorm (hU : IsOpen (U : Set G))
     simp [inverseConjugationHom_apply, lWord_of_mem_of_normal U t hNU n.property]
   have h := hf.apply_coe ⟨_, mk_lWord_mem_subgroupOf U t ht hNU n.property q⟩
   rw [hf1, zero_add] at h
-  have hc := cocyclesMap1_apply (N.subgroupOf U) M N M
-    (subgroupOfContinuousMulEquivOfLe hNU).symm.toContinuousMonoidHom (AddMonoidHom.id M)
-    continuous_id (fun n m => by simp [Subgroup.smul_def]) c (inverseConjugationHom N (t q) n)
-  refine (congrArg (t q • ·) (h.trans <|
-    (congrArg (c : N.subgroupOf U → M) hn).trans hc.symm)).trans ?_
-  symm
-  exact cocyclesMap1_apply _ _ _ _ _ _ _ _ _ n
+  simp only [cocyclesMap1_apply, ContinuousMulEquiv.coe_toContinuousMonoidHom,
+    AddMonoidHom.id_apply, DistribSMul.toAddMonoidHom_apply]
+  rw [h, hn]
 
 end Lift
 
@@ -160,10 +156,12 @@ private theorem exists_h2QuotientSubgroupOfEquiv_mk_cocycle
   have hsymm (a : U) : e.symm ((QuotientGroup.mk' N).subgroupMap U a) = a :=
     e.symm_apply_eq.2 <| Subtype.ext <| by
       rw [MonoidHom.subgroupMap_apply_coe, he, QuotientGroup.mk'_apply]
-  exact ⟨_, h2QuotientSubgroupOfEquiv_mk G M N hNU e he hf.cocycle, fun a b =>
-    (congrArg Subtype.val (cocyclesMap2_apply _ _ _ _ _ _ _ _ _ _ _)).trans <|
-      (congrArg₂ (fun q r => ((hf.cocycle : _ × _ → FixedPoints.addSubgroup (N.subgroupOf U) M)
-        (q, r) : M)) (hsymm a) (hsymm b)).trans (hf.coe_cocycle_apply_mk a b)⟩
+  refine ⟨_, h2QuotientSubgroupOfEquiv_mk G M N hNU e he hf.cocycle, fun a b => ?_⟩
+  refine (congrArg Subtype.val (cocyclesMap2_apply _ _ _ _ _ _ _ _ _ _ _)).trans ?_
+  simp only [AddEquiv.toAddMonoidHom_eq_coe, AddMonoidHom.coe_ofClass,
+    AddEquiv.addSubgroupCongr_apply, ContinuousMulEquiv.coe_toContinuousMonoidHom]
+  rw [hsymm a, hsymm b]
+  exact hf.coe_cocycle_apply_mk a b
 
 variable {G M N} in
 /-- The corestriction of the class `x` of the descended coboundary of a normalised transgression
@@ -205,6 +203,7 @@ private theorem explicitCor2_mk_cocycle (e : U ⧸ N.subgroupOf U ≃ₜ* U.map 
     (FixedPoints.addSubgroup N M).subtype (fun g m => by simp) s hs Quotient.out Quotient.out_eq hst
     z g h
   rw [hcoe, cochainsCor2_d1] at key
+  simp only [AddSubgroup.subtype_apply, QuotientGroup.mk'_apply] at key
   rw [coe_cocyclesCor2, IsTransgressionLift.coe_cocycle_apply_mk]
   exact key
 

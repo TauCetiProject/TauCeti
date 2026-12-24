@@ -29,6 +29,8 @@ and of the image of `U` in `G ⧸ N`.
 
 * `TauCeti.ContCohomology.h1SubgroupOfEquiv_mk` and
   `TauCeti.ContCohomology.h2QuotientSubgroupOfEquiv_mk`: their values on the class of a cocycle.
+* `TauCeti.ContCohomology.h1SubgroupOfEquiv_symm_mk` and
+  `TauCeti.ContCohomology.h2QuotientSubgroupOfEquiv_symm_mk`: the values of the inverses.
 -/
 
 public section
@@ -62,6 +64,16 @@ theorem h1SubgroupOfEquiv_mk (c : Z1 (N.subgroupOf U) M) :
         (subgroupOfContinuousMulEquivOfLe hNU).symm.toContinuousMonoidHom (AddMonoidHom.id M)
         continuous_id (fun n m => by simp [Subgroup.smul_def]) c : H1 N M) :=
   (explicitMap1Equiv_apply _ _ _ _ _ _ _ _ _ _).trans (explicitMap1_mk _ _ _ _ _ _ _ _ c)
+
+/-- The inverse of `h1SubgroupOfEquiv` sends the class of a cocycle on `N` to the class of its
+pullback to `N.subgroupOf U`. -/
+@[simp]
+theorem h1SubgroupOfEquiv_symm_mk (c : Z1 N M) :
+    (h1SubgroupOfEquiv G M N hNU).symm (c : H1 N M) =
+      (cocyclesMap1 N M (N.subgroupOf U) M
+        (subgroupOfContinuousMulEquivOfLe hNU).toContinuousMonoidHom (AddMonoidHom.id M)
+        continuous_id (fun n m => by simp [Subgroup.smul_def]) c : H1 (N.subgroupOf U) M) :=
+  (explicitMap1Equiv_symm_apply _ _ _ _ _ _ _ _ _ _).trans (explicitMap1_mk _ _ _ _ _ _ _ _ c)
 
 end DegreeOne
 
@@ -112,6 +124,21 @@ theorem h2QuotientSubgroupOfEquiv_mk
         (by exact continuous_subtypeVal.subtype_mk _)
         (addSubgroupCongr_symm_smul G M N hNU e he) z : H2 _ _) :=
   (explicitMap2Equiv_apply _ _ _ _ _ _ _ _ _ _).trans (explicitMap2_mk _ _ _ _ _ _ _ _ z)
+
+/-- The inverse of `h2QuotientSubgroupOfEquiv` sends the class of a cocycle to the class of its
+pullback along `e`, with the same values in `M`. -/
+@[simp]
+theorem h2QuotientSubgroupOfEquiv_symm_mk
+    (z : Z2 (U.map (QuotientGroup.mk' N)) (FixedPoints.addSubgroup N M)) :
+    (h2QuotientSubgroupOfEquiv G M N hNU e he).symm (z : H2 _ _) =
+      (cocyclesMap2 (U.map (QuotientGroup.mk' N)) (FixedPoints.addSubgroup N M)
+        (U ⧸ N.subgroupOf U) (FixedPoints.addSubgroup (N.subgroupOf U) M) e.toContinuousMonoidHom
+        (AddEquiv.addSubgroupCongr (fixedPoints_addSubgroup_subgroupOf M hNU)).symm.toAddMonoidHom
+        (by exact continuous_subtypeVal.subtype_mk _)
+        (AddEquiv.symm_map_smul_of_map_smul_of_rightInverse
+          (AddEquiv.addSubgroupCongr (fixedPoints_addSubgroup_subgroupOf M hNU)) e.symm e
+          e.symm_apply_apply (addSubgroupCongr_symm_smul G M N hNU e he)) z : H2 _ _) :=
+  (explicitMap2Equiv_symm_apply _ _ _ _ _ _ _ _ _ _).trans (explicitMap2_mk _ _ _ _ _ _ _ _ z)
 
 end DegreeTwo
 

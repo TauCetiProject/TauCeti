@@ -18,6 +18,8 @@ translates by representatives of `G ⧸ U`. The subgroup `U` need not be normal.
 
 ## Main definitions
 
+* `TauCeti.ContCohomology.mem_H1ConjInvariants_subgroupOf_iff`: the classes in the domain of the
+  norm are those whose images in `H¹(N, M)` are fixed by `U`.
 * `TauCeti.ContCohomology.h1ConjInvariantsNorm`: the norm `H¹(N, M)^U → H¹(N, M)^G`.
 
 ## Main statements
@@ -39,6 +41,17 @@ variable (G : Type u) [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
 
 attribute [local instance] Subgroup.fintypeQuotientOfFiniteIndex
 
+omit [U.FiniteIndex] in
+/-- A class in `H¹(N.subgroupOf U, M)` is fixed by conjugation by `U` if and only if the class of
+`H¹(N, M)` that corresponds to it is fixed by every element of `U`. -/
+theorem mem_H1ConjInvariants_subgroupOf_iff (x : H1 (N.subgroupOf U) M) :
+    x ∈ H1ConjInvariants U M (N.subgroupOf U) ↔
+      ∀ u : U, (u : G) • h1SubgroupOfEquiv G M N hNU x = h1SubgroupOfEquiv G M N hNU x := by
+  rw [mem_H1ConjInvariants_iff]
+  refine forall_congr' fun u => ?_
+  rw [explicitConj1_apply_eq_smul, ← h1SubgroupOfEquiv_smul (M := M) N hNU u x,
+    (h1SubgroupOfEquiv G M N hNU).injective.eq_iff]
+
 /-- **The norm** `N_{H/H'} : H¹(N, M)^{H'} → H¹(N, M)^H` for `H = G ⧸ N` and the image `H'` of `U`
 in `H`. It sends a class fixed by `U` to the sum of its translates by representatives of `G ⧸ U`
 (`coe_h1ConjInvariantsNorm`), so it is the degree-zero corestriction of the `G`-module
@@ -51,11 +64,8 @@ noncomputable def h1ConjInvariantsNorm :
         exact (FixedPoints.mem_addSubgroup G _ _).1 x.property g).comp <|
     (explicitCor0 G (H1 N M) U).comp <|
       ((h1SubgroupOfEquiv G M N hNU).toAddMonoidHom.comp (AddSubgroup.subtype _)).codRestrict
-        (H0 U (H1 N M)) fun x => (FixedPoints.mem_addSubgroup U _ _).2 fun a => by
-          have hx := (mem_H1ConjInvariants_iff U M _).1 x.property a
-          rw [explicitConj1_apply_eq_smul] at hx
-          exact (h1SubgroupOfEquiv_smul (M := M) N hNU a x).symm.trans
-            (congrArg (h1SubgroupOfEquiv G M N hNU) hx)
+        (H0 U (H1 N M)) fun x => (FixedPoints.mem_addSubgroup U _ _).2 fun u =>
+          (mem_H1ConjInvariants_subgroupOf_iff G M N hNU x).1 x.property u
 
 /-- The norm of a class is the sum of its translates, for every system `t` of representatives of
 `G ⧸ U`. -/
