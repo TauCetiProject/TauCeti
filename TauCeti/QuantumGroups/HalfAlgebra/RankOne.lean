@@ -76,25 +76,26 @@ theorem halfGenerator_pow_ne_zero {i : I} {n : ℕ}
     (h : freePairing χ (ι R i ^ n) (ι R i ^ n) ≠ 0) : halfGenerator χ hχ i ^ n ≠ 0 := fun h0 =>
   h (by simpa [h0] using (halfPairing_generator_pow_aeval χ hχ i n (X ^ n)).symm)
 
-variable [IsDomain R]
-
-/-- Polynomial evaluation at a simple generator is injective when all its powers have
-nonzero norms for Lusztig's form. -/
+/-- Polynomial evaluation at a simple generator is injective when the norms of its powers for
+Lusztig's form are not zero divisors. -/
 theorem aeval_halfGenerator_injective (i : I)
-    (h : ∀ n : ℕ, freePairing χ (ι R i ^ n) (ι R i ^ n) ≠ 0) :
+    (h : ∀ n : ℕ, IsLeftRegular (freePairing χ (ι R i ^ n) (ι R i ^ n))) :
     Function.Injective (aeval (halfGenerator χ hχ i) : Polynomial R →ₐ[R] Half χ hχ) := by
   intro p r hpr
   ext n
-  apply mul_left_cancel₀ (h n)
+  apply h n
   simpa only [halfPairing_generator_pow_aeval] using
     congrArg (halfPairing χ hχ (halfGenerator χ hχ i ^ n)) hpr
+
+variable [IsDomain R]
 
 /-- The powers of a simple generator of Lusztig's half algebra are linearly independent when
 they all have nonzero norm. -/
 theorem linearIndependent_halfGenerator_pow (i : I)
     (h : ∀ n : ℕ, freePairing χ (ι R i ^ n) (ι R i ^ n) ≠ 0) :
     LinearIndependent R fun n : ℕ => halfGenerator χ hχ i ^ n :=
-  (transcendental_iff_injective.mpr (aeval_halfGenerator_injective χ hχ i h)).linearIndependent_pow
+  (transcendental_iff_injective.mpr (aeval_halfGenerator_injective χ hχ i fun n =>
+    (IsRegular.of_ne_zero (h n)).left)).linearIndependent_pow
 
 /-- With at most one simple generator, an algebra map out of the free algebra kills the radical of
 Lusztig's form as soon as it kills every power `θᵢⁿ` of norm zero. This supplies the radical
