@@ -51,6 +51,9 @@ These are statements about points and linear subspaces: the variety of flags and
 * `TauCeti.RepresentationSpace.smul_mem_familyInvariant_iff` and
   `TauCeti.IsFlagOfType.map`: `G_V` acts on flags of type `(c, m)` and on the
   pairs `(x, W)` with `x` stabilizing `W`.
+* `TauCeti.IsFlagOfType.apply_mem_pred` and `TauCeti.IsFlagOfType.pathMap_mem`: over a quiver
+  without loops, a point stabilizing a flag of type `(c, m)` lowers it by one step along every
+  arrow, and by the length of the path along every path.
 * `TauCeti.IsFlagOfType.mem_nilpotentLocus`: over a quiver without loops,
   every point stabilizing a flag of some type is nilpotent.
 
@@ -189,7 +192,7 @@ structure IsFlagOfType (W : ℕ → ∀ i, Submodule k (V i)) (c : Fin n → Q) 
   /-- The `l`-th step has dimension `m l` at the vertex `c l`. -/
   finrank_succ (l : Fin n) : finrank k (W (l + 1) (c l)) = finrank k (W l (c l)) + m l
   /-- The `l`-th step is trivial away from the vertex `c l`. -/
-  succ_of_ne (l : Fin n) (j : Q) : c l ≠ j → W (l + 1) j = W l j
+  apply_succ_of_ne (l : Fin n) (j : Q) : c l ≠ j → W (l + 1) j = W l j
 
 namespace IsFlagOfType
 
@@ -204,7 +207,7 @@ theorem finrank_succ_eq_ite [DecidableEq Q] (hW : IsFlagOfType W c m) (l : Fin n
     finrank k (W (l + 1) j) = finrank k (W l j) + if c l = j then m l else 0 := by
   split_ifs with h
   · exact h ▸ hW.finrank_succ l
-  · rw [hW.succ_of_ne l j h, add_zero]
+  · rw [hW.apply_succ_of_ne l j h, add_zero]
 
 /-- The dimensions of a flag of type `(c, m)`: `dim (W l j) = Σ m l'` over the `l' < l` with
 `c l' = j`. -/
@@ -260,11 +263,48 @@ theorem map (hW : IsFlagOfType W c m) (φ : ∀ i, V i ≃ₗ[k] V' i) :
   apply_zero := funext fun i ↦ by simp [hW.apply_zero]
   apply_eq_top := funext fun i ↦ by simp [hW.apply_eq_top]
   finrank_succ l := by simp only [LinearEquiv.finrank_map_eq, hW.finrank_succ]
-  succ_of_ne l j h := by simp only [hW.succ_of_ne l j h]
+  apply_succ_of_ne l j h := by simp only [hW.apply_succ_of_ne l j h]
 
 section Quiver
 
 variable [Quiver.{w} Q]
+
+/-- **A point stabilizing a flag lowers it by one step.** For a quiver without loops, a point
+stabilizing a flag of type `(c, m)` maps `W l a` into `W (l - 1) b` along every arrow
+`e : a ⟶ b`: the `l`-th step lives at the single vertex `c (l - 1)`, and no arrow starts and ends
+there. -/
+theorem apply_mem_pred [∀ a : Q, IsEmpty (a ⟶ a)] (hW : IsFlagOfType W c m)
+    {x : RepresentationSpace k V} (hx : x ∈ RepresentationSpace.familyInvariant W) {l : ℕ}
+    {a b : Q} (e : a ⟶ b) {v : V a} (hv : v ∈ W l a) : x a b e v ∈ W (l - 1) b := by
+  obtain _ | l := l
+  · rw [hW.apply_zero, Pi.bot_apply] at hv
+    rw [(Submodule.mem_bot k).1 hv, map_zero]
+    exact zero_mem _
+  rcases lt_or_ge l n with hln | hln
+  · have hsucc (j : Q) (hj : c ⟨l, hln⟩ ≠ j) : W (l + 1) j = W l j :=
+      hW.apply_succ_of_ne _ j hj
+    by_cases hc : c ⟨l, hln⟩ = a
+    · have hb : c ⟨l, hln⟩ ≠ b := by
+        rintro rfl
+        subst hc
+        exact isEmptyElim e
+      rw [Nat.add_sub_cancel, ← hsucc b hb]
+      exact RepresentationSpace.mem_familyInvariant.1 hx (l + 1) a b e v hv
+    · rw [hsucc a hc] at hv
+      exact RepresentationSpace.mem_familyInvariant.1 hx l a b e v hv
+  · rw [Nat.add_sub_cancel, hW.apply_eq_top_of_le hln, Pi.top_apply]
+    exact Submodule.mem_top
+
+/-- Along a path `p : a ⟶ ⋯ ⟶ b` of a quiver without loops, a point stabilizing a flag of type
+`(c, m)` maps `W l a` into `W (l - p.length) b`. -/
+theorem pathMap_mem [∀ a : Q, IsEmpty (a ⟶ a)] (hW : IsFlagOfType W c m)
+    {x : RepresentationSpace k V} (hx : x ∈ RepresentationSpace.familyInvariant W) {a b : Q}
+    (p : Quiver.Path a b) {l : ℕ} {v : V a} (hv : v ∈ W l a) :
+    x.pathMap p v ∈ W (l - p.length) b := by
+  induction p with
+  | nil => simpa using hv
+  | cons p e ih =>
+    simpa [Quiver.Path.length_cons, Nat.sub_add_eq] using hW.apply_mem_pred hx e ih
 
 /-- **Points stabilizing a flag are nilpotent.** For a quiver without loops, a point stabilizing a
 flag of some type maps each `W (l + 1)` into `W l`, so every path of length at least `n` acts by
@@ -272,36 +312,9 @@ zero. Hence Lusztig's map `π_(c,m)` takes values in the nilpotent locus. -/
 theorem mem_nilpotentLocus [∀ a : Q, IsEmpty (a ⟶ a)] (hW : IsFlagOfType W c m)
     {x : RepresentationSpace k V} (hx : x ∈ RepresentationSpace.familyInvariant W) :
     x ∈ RepresentationSpace.nilpotentLocus k V := by
-  -- Each arrow lowers the flag by one step, since the `l`-th step lives at the single vertex
-  -- `c l` and no arrow starts and ends there.
-  have hstep (l : ℕ) {a b : Q} (e : a ⟶ b) (v : V a) (hv : v ∈ W l a) :
-      x a b e v ∈ W (l - 1) b := by
-    obtain _ | l := l
-    · rw [hW.apply_zero, Pi.bot_apply] at hv
-      rw [(Submodule.mem_bot k).1 hv, map_zero]
-      exact zero_mem _
-    rcases lt_or_ge l n with hln | hln
-    · have hsucc (j : Q) (hj : c ⟨l, hln⟩ ≠ j) : W (l + 1) j = W l j := hW.succ_of_ne _ j hj
-      by_cases hc : c ⟨l, hln⟩ = a
-      · have hb : c ⟨l, hln⟩ ≠ b := by
-          rintro rfl
-          subst hc
-          exact isEmptyElim e
-        rw [Nat.add_sub_cancel, ← hsucc b hb]
-        exact RepresentationSpace.mem_familyInvariant.1 hx (l + 1) a b e v hv
-      · rw [hsucc a hc] at hv
-        exact RepresentationSpace.mem_familyInvariant.1 hx l a b e v hv
-    · rw [Nat.add_sub_cancel, hW.apply_eq_top_of_le hln, Pi.top_apply]
-      exact Submodule.mem_top
-  -- Along a path, the flag is lowered by the length of the path.
-  have hpath {a b : Q} (p : Quiver.Path a b) (l : ℕ) (v : V a) (hv : v ∈ W l a) :
-      x.pathMap p v ∈ W (l - p.length) b := by
-    induction p with
-    | nil => simpa using hv
-    | cons p e ih =>
-      simpa [Quiver.Path.length_cons, Nat.sub_add_eq] using hstep _ e _ ih
   refine RepresentationSpace.mem_nilpotentLocus_iff.2 ⟨n, fun a b p hp ↦ LinearMap.ext fun v ↦ ?_⟩
-  have hv := hpath p n v (by rw [hW.apply_eq_top, Pi.top_apply]; exact Submodule.mem_top)
+  have hv := hW.pathMap_mem hx p (l := n) (v := v)
+    (by rw [hW.apply_eq_top, Pi.top_apply]; exact Submodule.mem_top)
   rwa [Nat.sub_eq_zero_of_le hp, hW.apply_zero, Pi.bot_apply, Submodule.mem_bot] at hv
 
 variable {k : Type u} [Field k] {V : Q → Type t} [∀ i, AddCommGroup (V i)] [∀ i, Module k (V i)]

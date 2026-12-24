@@ -16,8 +16,10 @@ Let `A` be an increasing flag `0 = A 0 ≤ A 1 ≤ ⋯ ≤ A n = M` and `B` an i
 subspaces of `N`. The linear maps `f : M → N` with `f (A l) ⊆ B l` for every `l` form the subspace
 `⨅ l, (A l).compatibleMaps (B l)` of `M →ₗ N`, an intersection of Mathlib's
 `Submodule.compatibleMaps`. For two flags of one space it is the Lie algebra of the stabilizer of
-the flag `A` (a parabolic subalgebra) when `A = B`, and for representations of a quiver it is the
-fibre, over a flag, of the variety of representations stabilizing that flag.
+the flag `A` (a parabolic subalgebra) when `A = B`. For representations of a quiver, with
+`M = V a` and `N = V b` for an arrow `a ⟶ b`, it is that arrow's factor of the fibre, over a flag,
+of the variety of representations stabilizing that flag: the fibre is the product of these spaces
+over the arrows.
 
 If `b` is a basis of `M` adapted to `A`, with each `A l` spanned by the basis vectors `b i` of
 level `p i ≤ l`, a map is compatible exactly when it sends each `b i` into `B (p i)`, so the space
