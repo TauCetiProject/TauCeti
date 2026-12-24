@@ -16,7 +16,7 @@ Let `Φ` be a CM type of `E` and `ω_∞ = realPairWeil Φ s s′ γ γ′` the 
 `G_∞(s) × G_∞(s′)` on the Fock space of the real coordinates of `Hom(S, T)`, the components being
 read through `Φ`. On an external product `⊗_w v_w` of Fock vectors at the infinite places, the
 element `(x, 1)` acts at each place `w` by the determinant-twisted Weil action
-`ω_w = Fock.pairWeil` of the component `x_w` of `x` (`TauCeti.realPairWeil_mk_one_piTensor`), and
+`ω_w = Fock.pairWeil` of the component `x_w` of `x` (`TauCeti.realPairWeil_piTensor`), and
 likewise `(1, y)`.
 
 So averages of `ω_∞` over functions `x ↦ ∏_w k_w(x_w)` of the components, such as the kernels of
@@ -27,8 +27,6 @@ and the same for the second group.
 
 ## Main results
 
-* `TauCeti.realPairWeil_mk_one_piTensor`, `TauCeti.realPairWeil_one_mk_piTensor`: the action of
-  each group on external products.
 * `TauCeti.integrable_and_integral_prod_smul_realPairWeil_mk_one_piTensor`: averages over the first
   group.
 * `TauCeti.integrable_and_integral_prod_smul_realPairWeil_one_mk_piTensor`: averages over the
@@ -59,32 +57,31 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E] [DecidableEq (Infin
   {n n' : Type*} [Fintype n] [DecidableEq n] [Fintype n'] [DecidableEq n']
   (Φ : CMType E) {s : n → ℤˣ} {s' : n' → ℤˣ} (γ γ' : InfinitePlace E → ℤ)
 
-omit [DecidableEq (InfinitePlace E)] in
-/-- The Fock unitary component at `w` is the component read through `Φ_w`, moved to `U(s)`. -/
-theorem fockUnitaryAt_eq_signMatrixEquiv (w : InfinitePlace E)
-    (x : infiniteAdelicUnitaryGroup E s) :
-    fockUnitaryAt Φ w s x = signMatrixEquiv s (Φ.unitaryAt w s x) :=
-  Subtype.ext (by rw [coe_fockUnitaryAt, coe_signMatrixEquiv])
-
-/-- The real Weil action of `(x, 1)` on an external product acts at each place `w` through the
-component of `x` read through `Φ_w`. -/
-theorem realPairWeil_mk_one_piTensor (x : infiniteAdelicUnitaryGroup E s)
-    (v : InfinitePlace E → FockSpace (pairSigns s' s)) :
-    realPairWeil Φ s s' γ γ' (x, 1) (piTensor _ _ v) =
-      piTensor _ _ fun w ↦
-        pairWeil s' s (γ w) (-γ' w) (1, signMatrixEquiv s (Φ.unitaryAt w s x)) (v w) := by
-  rw [realPairWeil_apply, piPairWeil_piTensor]
-  simp [fockUnitaryAt_eq_signMatrixEquiv]
-
-/-- The real Weil action of `(1, y)` on an external product acts at each place `w` through the
-component of `y` read through `Φ_w`. -/
-theorem realPairWeil_one_mk_piTensor (y : infiniteAdelicUnitaryGroup E s')
-    (v : InfinitePlace E → FockSpace (pairSigns s' s)) :
-    realPairWeil Φ s s' γ γ' (1, y) (piTensor _ _ v) =
-      piTensor _ _ fun w ↦
-        pairWeil s' s (γ w) (-γ' w) (signMatrixEquiv s' (Φ.unitaryAt w s' y), 1) (v w) := by
-  rw [realPairWeil_apply, piPairWeil_piTensor]
-  simp [fockUnitaryAt_eq_signMatrixEquiv]
+/-- **Averages of external products over the components**: if `ν` is carried to the product
+measure `∏_w μ_w` by `Φ.placeEquiv t` and each `F_w` is integrable for `μ_w`, then
+`x ↦ ⊗_w F_w(x_w)` is integrable for `ν`, with integral `⊗_w ∫ F_w dμ_w`. -/
+private theorem integrable_and_integral_piTensor_unitaryAt {ι : Type*} [Fintype ι]
+    [DecidableEq ι] {t : ι → ℤˣ} [MeasurableSpace (infiniteAdelicUnitaryGroup E t)]
+    [BorelSpace (infiniteAdelicUnitaryGroup E t)]
+    [MeasurableSpace (unitaryGroupOf (diagonal fun i ↦ ((t i : ℤ) : ℂ)))]
+    [BorelSpace (unitaryGroupOf (diagonal fun i ↦ ((t i : ℤ) : ℂ)))]
+    {μ : InfinitePlace E → Measure (unitaryGroupOf (diagonal fun i ↦ ((t i : ℤ) : ℂ)))}
+    [∀ w, SigmaFinite (μ w)] {ν : Measure (infiniteAdelicUnitaryGroup E t)}
+    (hν : MeasurePreserving (Φ.placeEquiv t) ν (Measure.pi μ))
+    {F : InfinitePlace E → unitaryGroupOf (diagonal fun i ↦ ((t i : ℤ) : ℂ)) →
+      FockSpace (pairSigns s' s)}
+    (hF : ∀ w, Integrable (F w) (μ w)) :
+    Integrable (fun x ↦ piTensor _ _ fun w ↦ F w (Φ.unitaryAt w t x)) ν ∧
+      ∫ x, piTensor _ _ (fun w ↦ F w (Φ.unitaryAt w t x)) ∂ν =
+        piTensor _ _ fun w ↦ ∫ g, F w g ∂μ w := by
+  have hme := (Φ.placeEquiv t).toHomeomorph.measurableEmbedding
+  have heq : (fun x ↦ piTensor _ _ fun w ↦ F w (Φ.unitaryAt w t x)) =
+      (fun p ↦ piTensor _ _ fun w ↦ F w (p w)) ∘ Φ.placeEquiv t := by
+    funext x
+    simp only [Function.comp_apply, CMType.placeEquiv_apply]
+  rw [heq]
+  exact ⟨(hν.integrable_comp_emb hme).2 ((piTensor _ _).integrable_pi hF),
+    (hν.integral_comp hme _).trans ((piTensor _ _).integral_pi hF)⟩
 
 section First
 
@@ -112,18 +109,15 @@ theorem integrable_and_integral_prod_smul_realPairWeil_mk_one_piTensor
       ∫ x, (∏ w, k w (Φ.unitaryAt w s x)) • realPairWeil Φ s s' γ γ' (x, 1) (piTensor _ _ v) ∂ν =
         piTensor _ _ fun w ↦
           ∫ g, k w g • pairWeil s' s (γ w) (-γ' w) (1, signMatrixEquiv s g) (v w) ∂μ w := by
-  set F : ∀ _, unitaryGroupOf (diagonal fun i ↦ ((s i : ℤ) : ℂ)) → FockSpace (pairSigns s' s) :=
-    fun w g ↦ k w g • pairWeil s' s (γ w) (-γ' w) (1, signMatrixEquiv s g) (v w)
   have heq : (fun x ↦ (∏ w, k w (Φ.unitaryAt w s x)) •
-      realPairWeil Φ s s' γ γ' (x, 1) (piTensor _ _ v)) =
-      (fun p ↦ piTensor _ _ fun w ↦ F w (p w)) ∘ Φ.placeEquiv s := by
+      realPairWeil Φ s s' γ γ' (x, 1) (piTensor _ _ v)) = fun x ↦ piTensor _ _ fun w ↦
+        k w (Φ.unitaryAt w s x) • pairWeil s' s (γ w) (-γ' w)
+          (1, signMatrixEquiv s (Φ.unitaryAt w s x)) (v w) := by
     funext x
-    simp only [Function.comp_apply, CMType.placeEquiv_apply, F, realPairWeil_mk_one_piTensor,
-      ContinuousMultilinearMap.map_smul_univ]
-  have hme := (Φ.placeEquiv s).toHomeomorph.measurableEmbedding
+    simp [fockUnitaryAt_eq_signMatrixEquiv, ContinuousMultilinearMap.map_smul_univ]
   rw [heq]
-  refine ⟨(hν.integrable_comp_emb hme).2 ((piTensor _ _).integrable_pi hint), ?_⟩
-  exact (hν.integral_comp hme _).trans ((piTensor _ _).integral_pi hint)
+  exact integrable_and_integral_piTensor_unitaryAt Φ hν (F := fun w g ↦
+    k w g • pairWeil s' s (γ w) (-γ' w) (1, signMatrixEquiv s g) (v w)) hint
 
 end First
 
@@ -152,18 +146,15 @@ theorem integrable_and_integral_prod_smul_realPairWeil_one_mk_piTensor
       ∫ y, (∏ w, k w (Φ.unitaryAt w s' y)) • realPairWeil Φ s s' γ γ' (1, y) (piTensor _ _ v) ∂ν' =
         piTensor _ _ fun w ↦
           ∫ g, k w g • pairWeil s' s (γ w) (-γ' w) (signMatrixEquiv s' g, 1) (v w) ∂μ' w := by
-  set F : ∀ _, unitaryGroupOf (diagonal fun i ↦ ((s' i : ℤ) : ℂ)) → FockSpace (pairSigns s' s) :=
-    fun w g ↦ k w g • pairWeil s' s (γ w) (-γ' w) (signMatrixEquiv s' g, 1) (v w)
   have heq : (fun y ↦ (∏ w, k w (Φ.unitaryAt w s' y)) •
-      realPairWeil Φ s s' γ γ' (1, y) (piTensor _ _ v)) =
-      (fun p ↦ piTensor _ _ fun w ↦ F w (p w)) ∘ Φ.placeEquiv s' := by
+      realPairWeil Φ s s' γ γ' (1, y) (piTensor _ _ v)) = fun y ↦ piTensor _ _ fun w ↦
+        k w (Φ.unitaryAt w s' y) • pairWeil s' s (γ w) (-γ' w)
+          (signMatrixEquiv s' (Φ.unitaryAt w s' y), 1) (v w) := by
     funext y
-    simp only [Function.comp_apply, CMType.placeEquiv_apply, F, realPairWeil_one_mk_piTensor,
-      ContinuousMultilinearMap.map_smul_univ]
-  have hme := (Φ.placeEquiv s').toHomeomorph.measurableEmbedding
+    simp [fockUnitaryAt_eq_signMatrixEquiv, ContinuousMultilinearMap.map_smul_univ]
   rw [heq]
-  refine ⟨(hν.integrable_comp_emb hme).2 ((piTensor _ _).integrable_pi hint), ?_⟩
-  exact (hν.integral_comp hme _).trans ((piTensor _ _).integral_pi hint)
+  exact integrable_and_integral_piTensor_unitaryAt Φ hν (F := fun w g ↦
+    k w g • pairWeil s' s (γ w) (-γ' w) (signMatrixEquiv s' g, 1) (v w)) hint
 
 end Second
 

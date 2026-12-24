@@ -27,9 +27,10 @@ is not proved here.
 
 ## Main results
 
-* `TauCeti.infiniteAdelicUnitaryGroup.isCuspKernel_prod_of_measurePreserving`: the same for the
-  components read through any place decomposition `P` that preserves the operator norms of the
-  components, such as the one through a CM type.
+* `TauCeti.infiniteAdelicUnitaryGroup.isCuspKernel_prod_of_measurePreserving`: for a place
+  decomposition `P` preserving the operator norms of the components, such as the one through a CM
+  type, `x ↦ ∏_w e_w(P(x)_w)` is a cusp kernel for a measure that `P` carries to the product
+  measure.
 * `TauCeti.infiniteAdelicUnitaryGroup.isCuspKernel_placeKernel_of_measurePreserving`: the place
   kernel is a cusp kernel for a measure that `placeEquiv` carries to the product measure.
 * `TauCeti.infiniteAdelicUnitaryGroup.isCuspKernel_placeKernel`: the same for the transported
@@ -84,10 +85,7 @@ theorem isCuspKernel_prod_of_measurePreserving
     IsCuspKernel ν B fun x ↦ ∏ w, e w (P x w) where
   toIsIdempotentKernel := (IsIdempotentKernel.pi he).comp_continuousMulEquiv P hν
   integrable_mul_size_pow := by
-    have h (x : infiniteAdelicUnitaryGroup E s) (n : ℕ) : ‖∏ w, e w (P x w)‖ * size x ^ n =
-        ∏ w, ‖e w (P x w)‖ * ‖((P x w : GL ι ℂ) : Matrix ι ι ℂ)‖ ^ n := by
-      simp only [size_def, ← hP, norm_prod, ← Finset.prod_pow, ← Finset.prod_mul_distrib]
-    simpa only [Function.comp_def, ← h] using
+    simpa only [Function.comp_def, ← norm_prod_mul_size_pow hP] using
       hν.integrable_comp_of_integrable (Integrable.fintype_prod_dep hint)
   exists_integral_mul_eq := by
     choose α hα using hα
@@ -106,8 +104,8 @@ theorem isCuspKernel_prod_of_measurePreserving
   exists_mul_size_pow_le := by
     choose C hC using hbdd
     refine ⟨∏ w, C w, fun x ↦ ?_⟩
-    rw [size_def, norm_prod, ← Finset.prod_pow, ← Finset.prod_mul_distrib]
-    exact Finset.prod_le_prod₀ (fun w _ ↦ by positivity) fun w _ ↦ hP x w ▸ hC w _
+    rw [norm_prod_mul_size_pow hP]
+    exact Finset.prod_le_prod₀ (fun w _ ↦ by positivity) fun w _ ↦ hC w _
 
 /-- **The place kernel of local cusp kernels is a cusp kernel.** Suppose that at every infinite
 place `w`, for a σ-finite measure `μ_w`, the kernel `e_w` on `U(diag s)(ℂ)` is idempotent,

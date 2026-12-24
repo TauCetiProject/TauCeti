@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AutomorphicFunction.CuspKernel.PlaceKernel
-import TauCeti.Analysis.Matrix.L2OpNorm
 
 /-!
 # Products of local cusp kernels read through a CM type
@@ -16,13 +15,11 @@ adelic unitary group. The component `x_w` of `x ∈ G_∞(s)` at an infinite pla
 through the embedding of `w` (`TauCeti.infiniteAdelicUnitaryGroup.proj`, used by the place kernels
 and by the size) or through `Φ_w` (`TauCeti.CMType.unitaryAt`, used by the real Weil action). The
 two readings differ by entrywise conjugation when the embedding of `w` is not in `Φ`, so they have
-the same operator norm. Hence the size of `x` is also `∏_w ‖Φ.unitaryAt w s x‖`, and the product
-`x ↦ ∏_w e_w(x_w)` of local cusp kernels, with components read through `Φ`, is a cusp kernel.
+the same operator norm (`TauCeti.CMType.norm_unitaryAt`). Hence the product `x ↦ ∏_w e_w(x_w)` of
+local cusp kernels, with components read through `Φ`, is a cusp kernel.
 
 ## Main results
 
-* `TauCeti.CMType.norm_unitaryAt`: the two readings of a component have the same operator norm.
-* `TauCeti.CMType.size_eq_prod_norm_unitaryAt`: the size through the components read through `Φ`.
 * `TauCeti.CMType.isCuspKernel_prod_unitaryAt`: the product of local cusp kernels read through `Φ`
   is a cusp kernel for every measure that `Φ.placeEquiv s` carries to the product measure.
 
@@ -47,32 +44,9 @@ namespace TauCeti.CMType
 
 open infiniteAdelicUnitaryGroup
 
-variable {E : Type*} [Field E] [NumberField E] [IsCMField E] (Φ : CMType E) {ι : Type*}
+variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} {ι : Type*}
   [Fintype ι] [DecidableEq ι] {s : ι → ℤˣ}
-
-/-- The component of `g ∈ G_∞(s)` at `w` read through `Φ_w` has the operator norm of the
-component read through the embedding of `w`: the two differ at most by entrywise conjugation. -/
-theorem norm_unitaryAt (w : InfinitePlace E) (g : infiniteAdelicUnitaryGroup E s) :
-    ‖((Φ.unitaryAt w s g : GL ι ℂ) : Matrix ι ι ℂ)‖ = ‖((proj s w g : GL ι ℂ) : Matrix ι ι ℂ)‖ := by
-  rw [coe_unitaryAt, coe_proj]
-  by_cases h : w.embedding ∈ Φ
-  · congr 2
-    ext a
-    simp [completionEmbedding_def, h]
-  · have : Φ.infiniteAdeleToComplex w =
-        (starRingEnd ℂ).comp (_root_.TauCeti.infiniteAdeleToComplex E w) := by
-      ext a
-      simp [completionEmbedding_def, h]
-    rw [this, RingHom.coe_comp, ← Matrix.map_map]
-    exact Matrix.l2_opNorm_map_star _
-
-/-- The size of `x ∈ G_∞(s)` is the product of the operator norms of its components read through
-`Φ`. -/
-theorem size_eq_prod_norm_unitaryAt (x : infiniteAdelicUnitaryGroup E s) :
-    size x = ∏ w, ‖((Φ.unitaryAt w s x : GL ι ℂ) : Matrix ι ι ℂ)‖ := by
-  simp only [size_def, norm_unitaryAt]
-
-variable {e : InfinitePlace E → unitaryGroupOf (diagonal fun i ↦ ((s i : ℤ) : ℂ)) → ℂ}
+  {e : InfinitePlace E → unitaryGroupOf (diagonal fun i ↦ ((s i : ℤ) : ℂ)) → ℂ}
   [MeasurableSpace (infiniteAdelicUnitaryGroup E s)]
   [BorelSpace (infiniteAdelicUnitaryGroup E s)]
   [MeasurableSpace (unitaryGroupOf (diagonal fun i ↦ ((s i : ℤ) : ℂ)))]
@@ -80,7 +54,6 @@ variable {e : InfinitePlace E → unitaryGroupOf (diagonal fun i ↦ ((s i : ℤ
   {μ : InfinitePlace E → Measure (unitaryGroupOf (diagonal fun i ↦ ((s i : ℤ) : ℂ)))}
   [∀ w, SigmaFinite (μ w)] {B : ℕ} {ν : Measure (infiniteAdelicUnitaryGroup E s)}
 
-variable {Φ} in
 /-- **The product of local cusp kernels read through a CM type is a cusp kernel**: under the local
 conditions of `TauCeti.infiniteAdelicUnitaryGroup.isCuspKernel_prod_of_measurePreserving` on
 the `e_w`, the kernel `x ↦ ∏_w e_w(x_w)`, with `x_w` the component of `x` read through `Φ_w`,
