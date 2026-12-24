@@ -19,8 +19,9 @@ onto the image of one: `Representation.IntertwiningMap.subrepresentationComap` a
 `Representation.IntertwiningMap.subrepresentationMap`, the counterparts of
 `LinearMap.submoduleComap` and `LinearMap.submoduleMap`. For an exact pair `f, g` and a
 subrepresentation `S` of the middle term, the restrictions `S.comap f → S → S.map g` are again an
-exact pair. Applied to a stable lattice in the middle term of a short exact sequence of
-representations, this gives a short exact sequence of stable lattices.
+exact pair. If moreover `f` is injective, then so is its restriction, and `S → S.map g` is always
+surjective: a subrepresentation of the middle term of a short exact sequence of representations
+gives a short exact sequence of subrepresentations.
 
 ## Main definitions
 
