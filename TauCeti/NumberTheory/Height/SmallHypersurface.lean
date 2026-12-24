@@ -11,7 +11,6 @@ import Mathlib.Data.Nat.Choose.Bounds
 import TauCeti.Algebra.MvPolynomial.Funext
 import TauCeti.Data.Finsupp.Weight
 import TauCeti.NumberTheory.Height.Counting
-import TauCeti.NumberTheory.Height.Naive
 import TauCeti.NumberTheory.Height.NumberField
 import TauCeti.RingTheory.MvPolynomial.RestrictTotalDegree
 
@@ -119,38 +118,11 @@ end Relation
 
 section SmallHypersurfaces
 
-/-- For `H ≥ 1` the rationals of height at most `H` form a finite set with at most `exp (6 H)`
-elements. -/
-private theorem finite_and_ncard_setOf_absLogHeight₁_le {H : ℝ} (hH : 1 ≤ H) :
-    {q : ℚ | absLogHeight₁ q ≤ H}.Finite ∧
-      ({q : ℚ | absLogHeight₁ q ≤ H}.ncard : ℝ) ≤ Real.exp (6 * H) := by
-  have hsub : {q : ℚ | absLogHeight₁ q ≤ H} ⊆
-      {z : ℚ | IsAlgebraic ℚ z ∧ (minpoly ℚ z).natDegree ≤ 1 ∧ naiveHeight z ≤ Real.exp H} := by
-    intro q hq
-    have hq' : mulHeight₁ q ≤ Real.exp H := by
-      rw [← Real.log_le_iff_le_exp (mulHeight₁_pos q), ← logHeight₁_eq_log_mulHeight₁]
-      simpa using (absLogHeight₁_ratCast (F := ℚ) q).symm.trans_le hq
-    refine ⟨Algebra.IsAlgebraic.isAlgebraic q, by simp [minpoly.eq_X_sub_C'], ?_⟩
-    simpa using (naiveHeight_ratCast_eq_mulHeight₁ (F := ℚ) q).trans_le hq'
-  obtain ⟨hfin, hcard⟩ := finite_setOf_naiveHeight_le (F := ℚ) 1 (Real.exp H)
-  refine ⟨hfin.subset hsub, ?_⟩
-  have hfl : (⌊Real.exp H⌋₊ : ℝ) ≤ Real.exp H := Nat.floor_le (Real.exp_pos H).le
-  have h1 : 1 ≤ Real.exp H := Real.one_le_exp (by linarith)
-  have h3 : 3 ≤ Real.exp 2 := by linarith [Real.add_one_le_exp 2]
-  have hc : {q : ℚ | absLogHeight₁ q ≤ H}.ncard ≤ (2 * ⌊Real.exp H⌋₊ + 1) ^ 2 := by
-    simpa using (Set.ncard_le_ncard hsub hfin).trans hcard
-  have h2 : 2 * (⌊Real.exp H⌋₊ : ℝ) + 1 ≤ Real.exp 2 * Real.exp H := by nlinarith
-  calc (({q : ℚ | absLogHeight₁ q ≤ H}.ncard : ℕ) : ℝ)
-      ≤ (2 * (⌊Real.exp H⌋₊ : ℝ) + 1) ^ 2 := by exact_mod_cast hc
-    _ ≤ (Real.exp 2 * Real.exp H) ^ 2 := pow_le_pow_left₀ (by positivity) h2 2
-    _ = Real.exp (2 * (2 + H)) := by
-        rw [← Real.exp_add, ← Real.exp_natCast_mul]
-        norm_num
-    _ ≤ Real.exp (6 * H) := Real.exp_le_exp.2 (by linarith)
-
 /-- Over `ℚ`, the nonzero polynomials in finitely many variables `τ`, of total degree at most `κ`
 and with coefficients of height at most `H ≥ 1`, form a finite set with at most
-`exp (6 H) ^ (κ + 1) ^ #τ` elements. -/
+`exp (6 H) ^ (κ + 1) ^ #τ` elements. This specialises the count of polynomials with coefficients
+in a finite set, `MvPolynomial.finite_and_ncard_setOf_totalDegree_le_coeff_mem_le`, to the
+rationals of height at most `H`, of which there are at most `(2⌊exp H⌋ + 1)² ≤ exp (6 H)`. -/
 private theorem finite_and_ncard_setOf_relation_le {τ : Type*} [Fintype τ] (κ : ℕ) {H : ℝ}
     (hH : 1 ≤ H) :
     {P : MvPolynomial τ ℚ | P ≠ 0 ∧ P.totalDegree ≤ κ ∧
@@ -158,41 +130,38 @@ private theorem finite_and_ncard_setOf_relation_le {τ : Type*} [Fintype τ] (κ
       ({P : MvPolynomial τ ℚ | P ≠ 0 ∧ P.totalDegree ≤ κ ∧
           ∀ m ∈ P.support, absLogHeight₁ (P.coeff m) ≤ H}.ncard : ℝ) ≤
         Real.exp (6 * H) ^ (κ + 1) ^ Fintype.card τ := by
-  classical
   set S := {P : MvPolynomial τ ℚ | P ≠ 0 ∧ P.totalDegree ≤ κ ∧
     ∀ m ∈ P.support, absLogHeight₁ (P.coeff m) ≤ H}
   set Q := {q : ℚ | absLogHeight₁ q ≤ H}
-  obtain ⟨hQfin, hQcard⟩ := finite_and_ncard_setOf_absLogHeight₁_le hH
-  have : Finite Q := hQfin.to_subtype
-  have hcoeff (P : MvPolynomial τ ℚ) (hP : P ∈ S) (s : τ →₀ ℕ) : P.coeff s ∈ Q := by
+  obtain ⟨hQfin, hQcard⟩ := finite_and_ncard_setOf_absLogHeight₁_rat_le H
+  have hsub : S ⊆ {P : MvPolynomial τ ℚ | P.totalDegree ≤ κ ∧ ∀ s, P.coeff s ∈ Q} := by
+    refine fun P hP ↦ ⟨hP.2.1, fun s ↦ ?_⟩
     by_cases hs : s ∈ P.support
     · exact hP.2.2 s hs
     · rw [notMem_support_iff.1 hs]
       simp only [Q, Set.mem_ofPred_eq, absLogHeight₁_zero]
       linarith
-  -- A polynomial of `S` is determined by its coefficients at the exponents of degree `≤ κ`.
-  let f : S → ({s : τ →₀ ℕ // s.degree ≤ κ} → Q) :=
-    fun P s ↦ ⟨P.val.coeff s.val, hcoeff P.val P.property s.val⟩
-  have hf : Function.Injective f := by
-    intro P P' h
-    ext s
-    by_cases hs : s.degree ≤ κ
-    · exact congrArg Subtype.val (congrFun h ⟨s, hs⟩)
-    · have hmem (R : S) : R.val ∈ restrictTotalDegree τ ℚ κ :=
-        (mem_restrictTotalDegree _ _ _).2 R.property.2.1
-      rw [coeff_eq_zero_of_mem_restrictTotalDegree (hmem P) (not_le.1 hs),
-        coeff_eq_zero_of_mem_restrictTotalDegree (hmem P') (not_le.1 hs)]
-  refine ⟨Set.finite_coe_iff.1 (Finite.of_injective f hf), ?_⟩
-  have h1 : S.ncard ≤ Q.ncard ^ Nat.card {s : τ →₀ ℕ // s.degree ≤ κ} := by
-    rw [← Nat.card_coe_set_eq, ← Nat.card_coe_set_eq Q, ← Nat.card_fun]
-    exact Nat.card_le_card_of_injective f hf
-  have hM : Nat.card {s : τ →₀ ℕ // s.degree ≤ κ} ≤ (κ + 1) ^ Fintype.card τ :=
+  obtain ⟨hfin, hcard⟩ := finite_and_ncard_setOf_totalDegree_le_coeff_mem_le (σ := τ) κ hQfin
+  refine ⟨hfin.subset hsub, ?_⟩
+  set N := Nat.card {s : τ →₀ ℕ // s.degree ≤ κ}
+  have hQ : (Q.ncard : ℝ) ≤ Real.exp (6 * H) := by
+    have hfl : (⌊Real.exp H⌋₊ : ℝ) ≤ Real.exp H := Nat.floor_le (Real.exp_pos H).le
+    have h3 : 3 ≤ Real.exp 2 := by linarith [Real.add_one_le_exp 2]
+    have h2 : 2 * (⌊Real.exp H⌋₊ : ℝ) + 1 ≤ Real.exp 2 * Real.exp H := by
+      nlinarith [Real.one_le_exp (by linarith : (0 : ℝ) ≤ H)]
+    calc (Q.ncard : ℝ) ≤ (2 * (⌊Real.exp H⌋₊ : ℝ) + 1) ^ 2 := by exact_mod_cast hQcard
+      _ ≤ (Real.exp 2 * Real.exp H) ^ 2 := pow_le_pow_left₀ (by positivity) h2 2
+      _ = Real.exp (2 * (2 + H)) := by
+          rw [← Real.exp_add, ← Real.exp_natCast_mul]
+          norm_num
+      _ ≤ Real.exp (6 * H) := Real.exp_le_exp.2 (by linarith)
+  have hN : N ≤ (κ + 1) ^ Fintype.card τ :=
     (Finsupp.card_degree_le_eq_choose τ κ).trans_le (Nat.choose_add_le_add_one_pow _ _)
-  calc (S.ncard : ℝ) ≤ (Q.ncard : ℝ) ^ Nat.card {s : τ →₀ ℕ // s.degree ≤ κ} := by
-        exact_mod_cast h1
-    _ ≤ Real.exp (6 * H) ^ Nat.card {s : τ →₀ ℕ // s.degree ≤ κ} := by gcongr
+  calc (S.ncard : ℝ) ≤ (Q.ncard : ℝ) ^ N := by
+        exact_mod_cast (Set.ncard_le_ncard hsub hfin).trans hcard
+    _ ≤ Real.exp (6 * H) ^ N := by gcongr
     _ ≤ Real.exp (6 * H) ^ (κ + 1) ^ Fintype.card τ :=
-        pow_le_pow_right₀ (Real.one_le_exp (by linarith)) hM
+        pow_le_pow_right₀ (Real.one_le_exp (by linarith)) hN
 
 /-- **Small hypersurfaces cover no large grid.** Let `τ` be a finite set of variables, `κ` a
 natural number, `H ≥ 1` and `U ⊆ ℚ`. If every `τ`-tuple of elements of `U` is a zero of a nonzero
