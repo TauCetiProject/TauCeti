@@ -7,6 +7,7 @@ module
 
 public import TauCeti.ModelTheory.OMinimal.Basic
 public import TauCeti.Topology.Order.NeighborhoodBasis
+import Mathlib.Topology.Homeomorph.Lemmas
 
 /-!
 # Topology of definable sets
@@ -16,11 +17,13 @@ In the product of the order topology, `OMinimalStructure.Definable.closure`,
 definability is preserved by closure, interior and frontier in every finite power. More generally, a
 neighbourhood quantifier over a point whose coordinates are among the free variables preserves
 definability (`OMinimalStructure.Definable.setOf_frequently_nhds`,
-`OMinimalStructure.Definable.setOf_eventually_nhds`), so the continuity points of a definable
-function form a definable set (`OMinimalStructure.DefinableFunOn.definable_setOf_continuousAt`),
-also with parameters (`OMinimalStructure.DefinableFunOn.definable_setOf_continuousAt_comp`). The
-proof uses `mem_closure_iff_forall_box_meets` to quantify over open boxes using only coordinates in
-the original order.
+`OMinimalStructure.Definable.setOf_eventually_nhds`). So the fibrewise frontier of a definable set
+is definable (`OMinimalStructure.Definable.setOf_mem_frontier_fiber`), and the continuity points of
+a definable function form a definable set
+(`OMinimalStructure.DefinableFunOn.definable_setOf_continuousAt`), also with parameters
+(`OMinimalStructure.DefinableFunOn.definable_setOf_continuousAt_comp`). The proof uses
+`mem_closure_iff_forall_box_meets` to quantify over open boxes using only coordinates in the
+original order.
 -/
 
 open Filter Set
@@ -97,6 +100,22 @@ public theorem Definable.setOf_mem_frontier {P : (Fin m → R) → (Fin n → R)
       (by simpa only [← compl_ofPred] using hP.compl) ι)
   simpa only [frontier_eq_closure_inter_closure, mem_inter_iff, mem_closure_iff_frequently,
     ofPred_and, mem_ofPred_eq, mem_compl_iff] using h
+
+/-- The fibrewise frontier of a definable set is definable: for a definable `s`, the points `z`
+whose coordinate `0` lies on the frontier of the vertical fibre `{t | Fin.cons t (Fin.tail z) ∈ s}`
+form a definable set. -/
+public theorem Definable.setOf_mem_frontier_fiber {s : Set (Fin (n + 1) → R)}
+    (hs : S.Definable (n + 1) s) : S.Definable (n + 1)
+      {z | z 0 ∈ frontier {t : R | (Fin.cons t (Fin.tail z) : Fin (n + 1) → R) ∈ s}} := by
+  have h := Definable.setOf_mem_frontier
+    (P := fun z (y : Fin 1 → R) => (Fin.cons (y 0) (Fin.tail z) : Fin (n + 1) → R) ∈ s)
+    (hs.setOf_cons_comp_mem (Fin.natAdd (n + 1) 0) (Fin.castAdd 1 ∘ Fin.succ)) fun _ => 0
+  convert h using 1
+  ext z
+  have hz := (Homeomorph.funUnique (Fin 1) R).preimage_frontier
+    {t : R | (Fin.cons t (Fin.tail z) : Fin (n + 1) → R) ∈ s}
+  simp only [preimage_ofPred_eq, Homeomorph.funUnique_apply, Fin.default_eq_zero] at hz
+  simp [← hz]
 
 /-- The closure of a definable set in a finite power of an order topology is definable. -/
 public theorem Definable.closure {s : Set (Fin n → R)} (hs : S.Definable n s) :
