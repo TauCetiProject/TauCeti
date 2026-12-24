@@ -44,7 +44,7 @@ integrating by parts `m` times improves this to `q(t) = f(t) + o(t^{-m} e^{ct})`
 * `Filter.Eventually.isLittleO_inverseLaplace_sub_exp_div_pow`: DLMF 2.4.9, the same conclusion
   when the complex derivatives of `Q - F` below order `m` are differentiable at every point of the
   line and those of order at most `m` are integrable there.
-* `TauCeti.isLittleO_exp_div_pow_of_tendsto_inverseLaplace_of_analyticAt`: the holomorphic case
+* `Filter.Eventually.isLittleO_inverseLaplace_sub_exp_div_pow_of_analyticAt`: the holomorphic case
   with integrability stated for the differences of the individual derivatives.
 * `MeasureTheory.LocallyIntegrable.sub_eq_integral_of_tendsto_inverseLaplace`: the absolutely
   convergent integral formula for the difference.
@@ -243,10 +243,6 @@ theorem isLittleO_inverseLaplace_sub_exp_div_pow {Q F : ℂ → ℂ} {q f : ℝ 
   · rw [hl hk]
     simpa only [smul_eq_mul] using (hQF' k hk).const_mul (I ^ k)
 
-end Filter.Eventually
-
-namespace TauCeti
-
 variable {Q F : ℂ → ℂ} {q f : ℝ → ℂ} {c : ℝ}
 
 /-- **Haar's method with `m` derivatives, for holomorphic functions** (DLMF 2.4.9). Let `Q` and `F`
@@ -254,23 +250,19 @@ be holomorphic at every point of the line `Re z = c`, and let the symmetric trun
 Bromwich integrals on this line tend to `q t` and to `f t` for all large `t`. If `Q⁽ʲ⁾ - F⁽ʲ⁾` is
 integrable along the line for every `j ≤ m`, then `q(t) = f(t) + o(t^{-m} e^{ct})` as
 `t → +∞`. -/
-theorem isLittleO_exp_div_pow_of_tendsto_inverseLaplace_of_analyticAt {m : ℕ}
-    (hQ : ∀ y : ℝ, AnalyticAt ℂ Q (c + y * I)) (hF : ∀ y : ℝ, AnalyticAt ℂ F (c + y * I))
-    (hQF : ∀ j ≤ m, Integrable fun y : ℝ ↦
-      iteratedDeriv j Q (c + y * I) - iteratedDeriv j F (c + y * I))
+theorem isLittleO_inverseLaplace_sub_exp_div_pow_of_analyticAt {m : ℕ}
     (hq : ∀ᶠ t : ℝ in atTop, Tendsto (fun η : ℝ ↦ (2 * π * I)⁻¹ *
       ∫ y in -η..η, cexp (t * (c + y * I)) * Q (c + y * I) * I) atTop (𝓝 (q t)))
     (hf : ∀ᶠ t : ℝ in atTop, Tendsto (fun η : ℝ ↦ (2 * π * I)⁻¹ *
-      ∫ y in -η..η, cexp (t * (c + y * I)) * F (c + y * I) * I) atTop (𝓝 (f t))) :
+      ∫ y in -η..η, cexp (t * (c + y * I)) * F (c + y * I) * I) atTop (𝓝 (f t)))
+    (hQ : ∀ y : ℝ, AnalyticAt ℂ Q (c + y * I)) (hF : ∀ y : ℝ, AnalyticAt ℂ F (c + y * I))
+    (hQF : ∀ j ≤ m, Integrable fun y : ℝ ↦
+      iteratedDeriv j Q (c + y * I) - iteratedDeriv j F (c + y * I)) :
     (fun t ↦ q t - f t) =o[atTop] fun t ↦ Real.exp (c * t) / t ^ m := by
-  refine hq.isLittleO_inverseLaplace_sub_exp_div_pow hf (fun j hj y ↦ ?_) fun j hj ↦ ?_
-  · suffices AnalyticAt ℂ (iteratedDeriv j fun z ↦ Q z - F z) (c + y * I) from
-      this.differentiableAt
-    clear hj
-    induction j with
-    | zero => rw [iteratedDeriv_zero]; exact (hQ y).sub (hF y)
-    | succ j ih => rw [iteratedDeriv_succ]; exact ih.deriv
+  refine hq.isLittleO_inverseLaplace_sub_exp_div_pow hf (fun j _ y ↦ ?_) fun j hj ↦ ?_
+  · rw [iteratedDeriv_eq_iterate]
+    exact (((hQ y).fun_sub (hF y)).iterated_deriv j).differentiableAt
   · refine (hQF j hj).congr (.of_forall fun y ↦ ?_)
     exact (iteratedDeriv_sub (hQ y).contDiffAt (hF y).contDiffAt).symm
 
-end TauCeti
+end Filter.Eventually
