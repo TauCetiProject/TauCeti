@@ -24,6 +24,17 @@ for a pair `(A₁, A₂)` in the image of `M`.
   by components.
 * `Matrix.GeneralLinearGroup.exists_isCompact_forall_exists_map_eq`: Minkowski bases by
   components, with compact sets `M₁ ⊆ GL_n(K_∞)` and `M₂ ⊆ GL_n(𝔸_f)` for all pairs `(a, x)`.
+
+## References
+
+* A. Borel, *Some finiteness properties of adele groups over number fields*, Publ. Math. IHÉS 16
+  (1963), 5–30, §§4–5.
+* Adapted from `New.Core.profileBases` in `src/Lib/Adelic/Reduction/MinkowskiTheorems.lean` and
+  from `New.Core.exists_isCompact_profileBases` and the component step of
+  `New.exists_isBoundedDualBasis` in `src/Lib/Adelic/Reduction/FiniteVolume.lean` of
+  https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0;
+  descended from https://github.com/lsernau/grh-lean, Copyright 2026 Anthropic, PBC), stated there
+  for CM fields; here `K` is any number field.
 -/
 
 public section

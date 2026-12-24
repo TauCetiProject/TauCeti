@@ -52,8 +52,16 @@ The results correspond to `New.Variety.finite_isSignedFrame_classes` and the fin
 definite classes in `Lib/Shimura/TraceFormula/DefiniteTrace.lean` of the community repository
 `https://github.com/leanprover-community/riemann-hypothesis` at commit `bc0e48a9c6` (Apache 2.0),
 which descends from `https://github.com/lsernau/grh-lean`, Copyright 2026 Anthropic, PBC. The
-statements for all matrices positive definite at one embedding, and the proof from a Minkowski
-basis, are new here.
+proof from a Minkowski basis is the definite case of the bounded-dual-basis argument of
+`New.exists_isBoundedDualBasis` in `src/Lib/Adelic/Reduction/FiniteVolume.lean` of the same
+repository and commit (adapted in `UnitaryGroup/DualBasis/Bounded.lean`). What is new here is that
+definiteness bounds the profile from below, so no columns are truncated as isotropic, and the
+statements for all matrices positive definite at one embedding.
+
+## References
+
+* A. Borel, *Some finiteness properties of adele groups over number fields*, Publ. Math. IHÉS 16
+  (1963), 5–30, §§4–5.
 -/
 
 public section
