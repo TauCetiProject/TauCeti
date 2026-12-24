@@ -70,7 +70,7 @@ variable {p : ℝ≥0∞} [Fact (1 ≤ p)] {ι κ H K : Type*}
   {P : ι → H →L[ℂ] H} {Q : κ → K →L[ℂ] K}
 
 /-- Off-diagonal blocks weighted by the indicator of the positive half-line at the label
-difference are the blocks of the strict upper triangle. -/
+difference are the blocks kept by the strict triangular truncation. -/
 private theorem ite_ne_indicator_Ioi_smul_eq_ite_lt {M : Type*} [AddCommMonoid M] [Module ℂ M]
     (x y : ℝ) (B : M) :
     (if x ≠ y then (Ioi (0 : ℝ)).indicator (fun _ ↦ (1 : ℂ)) (x - y) • B else 0) =
@@ -81,8 +81,8 @@ private theorem ite_ne_indicator_Ioi_smul_eq_ite_lt {M : Type*} [AddCommMonoid M
   · simp [h.ne, not_lt.2 h.le]
 
 omit [CompleteSpace H] [CompleteSpace K] in
-/-- The weak upper triangle of a two-sided compression is the compression minus the strict
-upper triangle for the negated labels. -/
+/-- The weak truncation (`bⱼ ≤ aᵢ`) of a two-sided compression is the compression minus the
+strict truncation for the negated labels. -/
 private theorem sum_sum_ite_le_comp_comp_eq (s : Finset ι) (t : Finset κ) (a : ι → ℝ)
     (b : κ → ℝ) (A : K →L[ℂ] H) :
     (∑ i ∈ s, ∑ j ∈ t, if b j ≤ a i then P i ∘L A ∘L Q j else 0) =
@@ -135,13 +135,11 @@ theorem FourierMultiplierBound.schattenGauge_sum_sum_ite_le_comp_comp_le {q : �
     schattenGauge p (∑ i ∈ s, ∑ j ∈ t, if b j ≤ a i then P i ∘L A ∘L Q j else 0) ≤
       (2 + C) * schattenGauge p A := by
   -- The weak truncation is the compression minus the strict truncation for the negated labels.
-  rw [sum_sum_ite_le_comp_comp_eq, sub_eq_add_neg,
-    show (2 : ℝ≥0∞) + C = 1 + (1 + C) by ring, add_mul, one_mul]
-  refine (schattenGauge_add_le p _ _).trans (add_le_add ?_ ?_)
+  rw [sum_sum_ite_le_comp_comp_eq, show (2 : ℝ≥0∞) + C = 1 + (1 + C) by ring, add_mul, one_mul]
+  refine (schattenGauge_sub_le p _ _).trans (add_le_add ?_ ?_)
   · rw [finsetSum_comp]
     simpa only [comp_finsetSum] using schattenGauge_sum_sum_comp_comp_le p hP hPo hQ hQo A
-  · rw [← schattenOperatorGauge_apply, OperatorGauge.map_neg, schattenOperatorGauge_apply]
-    exact h.schattenGauge_sum_sum_ite_lt_comp_comp_le hP hPo hQ hQo hq (fun i ↦ -a i)
+  · exact h.schattenGauge_sum_sum_ite_lt_comp_comp_le hP hPo hQ hQo hq (fun i ↦ -a i)
       (fun j ↦ -b j) hA
 
 end Finite
@@ -166,12 +164,15 @@ theorem exists_schattenGauge_le_and_tendsto_schattenGauge_sum_sum_ite_lt_comp_co
       Tendsto (fun st : Finset ι × Finset κ ↦ schattenGauge p
         ((∑ i ∈ st.1, ∑ j ∈ st.2, if b j < a i then P i ∘L A ∘L Q j else 0) - B))
         atTop (𝓝 0) := by
-  have hpos := h.indicator_Ioi_of_hilbert hq
   obtain ⟨B, hB, hlim⟩ :=
-    hpos.exists_schattenGauge_le_and_tendsto_schattenGauge_sum_sum_ite_ne_smul_comp_comp_sub
-      hq (contDiffOn_indicator_Ioi (1 : ℂ) (n := 0)).continuousOn hP hPo hQ hQo a b hA
-  exact ⟨B, hB.trans_eq (by rw [two_mul_coe_add_div_two]),
-    by simpa only [ite_ne_indicator_Ioi_smul_eq_ite_lt] using hlim⟩
+    exists_schattenGauge_le_and_tendsto_schattenGauge_sum_sum_smul_comp_comp_sub p hP hPo hQ hQo
+      (w := fun i j ↦ if b j < a i then (1 : ℂ) else 0) (M := 1 + C)
+      (fun s t X hX ↦ by
+        simpa only [ite_smul, one_smul, zero_smul, ENNReal.coe_add, ENNReal.coe_one] using
+          h.schattenGauge_sum_sum_ite_lt_comp_comp_le (fun i _ ↦ hP i) (hPo.set_pairwise s)
+            (fun j _ ↦ hQ j) (hQo.set_pairwise t) hq a b hX) hA
+  exact ⟨B, by simpa only [ENNReal.coe_add, ENNReal.coe_one] using hB,
+    by simpa only [ite_smul, one_smul, zero_smul] using hlim⟩
 
 /-- **Weak triangular truncation of infinite families.** If the Hilbert transform has a Fourier
 multiplier bound `C` on `L^q(ℝ; S_p(K, H))`, `1 ≤ q ≤ ∞`, let `Pᵢ` and `Qⱼ` be pairwise orthogonal
@@ -187,27 +188,15 @@ theorem exists_schattenGauge_le_and_tendsto_schattenGauge_sum_sum_ite_le_comp_co
       Tendsto (fun st : Finset ι × Finset κ ↦ schattenGauge p
         ((∑ i ∈ st.1, ∑ j ∈ st.2, if b j ≤ a i then P i ∘L A ∘L Q j else 0) - B))
         atTop (𝓝 0) := by
-  -- The limit of the compressions minus the strict truncation for the negated labels.
-  obtain ⟨B₀, hB₀, hlim₀⟩ :=
-    exists_schattenGauge_le_and_tendsto_schattenGauge_sum_comp_comp_sum_sub p hP hPo hQ hQo hA
-  obtain ⟨B₁, hB₁, hlim₁⟩ :=
-    h.exists_schattenGauge_le_and_tendsto_schattenGauge_sum_sum_ite_lt_comp_comp_sub hP hPo hQ hQo
-      hq (fun i ↦ -a i) (fun j ↦ -b j) hA
-  refine ⟨B₀ - B₁, ?_, ?_⟩
-  · rw [sub_eq_add_neg, show (2 : ℝ≥0∞) + C = 1 + (1 + C) by ring, add_mul, one_mul]
-    refine (schattenGauge_add_le p _ _).trans (add_le_add hB₀ ?_)
-    rwa [← schattenOperatorGauge_apply, OperatorGauge.map_neg, schattenOperatorGauge_apply]
-  · have hsub (st : Finset ι × Finset κ) :
-        (∑ i ∈ st.1, ∑ j ∈ st.2, if b j ≤ a i then P i ∘L A ∘L Q j else 0) - (B₀ - B₁) =
-          ((∑ i ∈ st.1, P i) ∘L A ∘L (∑ j ∈ st.2, Q j) - B₀) -
-            ((∑ i ∈ st.1, ∑ j ∈ st.2, if -b j < -a i then P i ∘L A ∘L Q j else 0) - B₁) := by
-      rw [sum_sum_ite_le_comp_comp_eq]
-      abel
-    refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
-      (by simpa only [add_zero] using hlim₀.add hlim₁) (fun _ ↦ zero_le) fun st ↦ ?_
-    rw [hsub, sub_eq_add_neg]
-    refine (schattenGauge_add_le p _ _).trans (add_le_add le_rfl ?_)
-    rw [← schattenOperatorGauge_apply, OperatorGauge.map_neg, schattenOperatorGauge_apply]
+  obtain ⟨B, hB, hlim⟩ :=
+    exists_schattenGauge_le_and_tendsto_schattenGauge_sum_sum_smul_comp_comp_sub p hP hPo hQ hQo
+      (w := fun i j ↦ if b j ≤ a i then (1 : ℂ) else 0) (M := 2 + C)
+      (fun s t X hX ↦ by
+        simpa only [ite_smul, one_smul, zero_smul, ENNReal.coe_add, ENNReal.coe_ofNat] using
+          h.schattenGauge_sum_sum_ite_le_comp_comp_le (fun i _ ↦ hP i) (hPo.set_pairwise s)
+            (fun j _ ↦ hQ j) (hQo.set_pairwise t) hq a b hX) hA
+  exact ⟨B, by simpa only [ENNReal.coe_add, ENNReal.coe_ofNat] using hB,
+    by simpa only [ite_smul, one_smul, zero_smul] using hlim⟩
 
 end FourierMultiplierBound
 

@@ -325,17 +325,9 @@ theorem FourierMultiplierBound.indicator_Ioi_of_hilbert
   rw [hC] at hsum
   refine hsum.congr ?_
   filter_upwards [Measure.ae_ne volume (0 : ℝ)] with ξ hξ
-  simp only [Pi.add_apply, Pi.smul_apply, smul_smul, ← add_smul, rieszSymbol_real]
-  congr 1
-  rcases hξ.lt_or_gt with hξ | hξ
-  · rw [indicator_of_notMem (notMem_Ioi.2 hξ.le), Real.sign_of_neg hξ]
-    push_cast
-    ring_nf
-    simp
-  · rw [indicator_of_mem (mem_Ioi.2 hξ), Real.sign_of_pos hξ]
-    push_cast
-    ring_nf
-    norm_num
+  simp only [Pi.add_apply, Pi.smul_apply, smul_smul, ← add_smul,
+    indicator_Ioi_eq_inv_two_mul_one_add_I_mul_rieszSymbol hξ]
+  ring_nf
 
 /-- A bound for one nondegenerate interval projection controls the Hilbert transform with
 twice that constant. Expanding positive and negative intervals recover the Hilbert symbol. -/
