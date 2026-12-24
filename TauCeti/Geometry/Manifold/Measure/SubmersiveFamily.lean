@@ -105,9 +105,9 @@ theorem frequently_nhds_zero_of_forall_isNullSet
   have hnull := hΦ.measure_setOf_not_inter_ball_eq_zero hε hP
   -- Almost every parameter is good or outside the ball, so such parameters are dense.
   have hae : ∀ᵐ t : κ → ℝ, t ∈ ball 0 ε → P fun x ↦ Φ (x, t) := by
-    refine measure_mono_null (fun t ht ↦ ?_) hnull
-    obtain ⟨htball, htP⟩ := Classical.not_imp.1 ht
-    exact ⟨htP, htball⟩
+    filter_upwards [measure_eq_zero_iff_ae_notMem.1 hnull] with t ht htball
+    by_contra htP
+    exact ht ⟨htP, htball⟩
   exact ((mem_closure_iff_frequently.1 (Measure.dense_of_ae hae 0)).and_eventually
     (ball_mem_nhds 0 hε0)).mono fun t ht ↦ ht.1 ht.2
 

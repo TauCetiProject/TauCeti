@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Measure
 public import TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Manifold
+import TauCeti.Geometry.Manifold.MFDeriv.Basic
 import TauCeti.Geometry.Manifold.Morse.Stable.Tangent
 import TauCeti.Geometry.Manifold.Sard.Transversality.Basic
 
@@ -116,7 +117,7 @@ theorem isNullSet_setOf_exists_not_transverse_stableSet {L : Type*} [NormedAddCo
   -- Only critical points `b` have a nonempty stable manifold.
   by_cases hb : mfderiv 𝓘(ℝ, E') 𝓘(ℝ) f₁ b = 0
   swap
-  · refine (IsNullSet.iUnion (s := fun _ : Empty ↦ ∅) fun i ↦ i.elim).mono ?_
+  · refine isNullSet_empty.mono ?_
     rintro s ⟨y, ⟨-, hyb⟩, -⟩
     exact (hb (hX₁.mfderiv_eq_zero_of_mem_stableSet hyb)).elim
   obtain ⟨Lb, -, ιb, hιb, hrb, -, -⟩ := hX₁.exists_isSmoothEmbedding_stableSet hb
@@ -149,13 +150,10 @@ theorem isNullSet_setOf_exists_not_transverse_stableSet {L : Type*} [NormedAddCo
   refine ⟨(u, z), hz.symm, fun htop ↦ hne (eq_top_iff.2 (htop.symm.le.trans (sup_le_sup ?_ ?_)))⟩
   · -- The slice `Φ (·, s) ∘ ι` has derivative `dΦ (·, s) ∘ dι`, whose range lies in the image of
     -- the tangent space of the range of `ι`.
-    have hcomp := mfderiv_comp u (((hΦ.comp (contMDiff_id.prodMk (contMDiff_const (c := s)))) (ι u)
-      ).mdifferentiableAt hn1) ((hι u).mdifferentiableAt hn1)
-    simp only [Function.comp_def, id_eq] at hcomp
-    dsimp only
-    rw [hcomp, ContinuousLinearMap.toLinearMap_comp, LinearMap.range_comp]
-    exact Submodule.map_mono
-      ((hι u).mdifferentiableAt hn1).hasMFDerivAt.range_le_span_mtangentConeAt_range
+    exact (range_mfderiv_comp (g := fun x ↦ Φ (x, s))
+      (((hΦ.comp (contMDiff_id.prodMk (contMDiff_const (c := s)))) (ι u)).mdifferentiableAt hn1)
+      ((hι u).mdifferentiableAt hn1)).le.trans (Submodule.map_mono
+        ((hι u).mdifferentiableAt hn1).hasMFDerivAt.range_le_span_mtangentConeAt_range)
   · -- The range of `dι_b` lies in the tangent space of `W^s_{X₁}(b)`.
     rintro _ ⟨v, rfl⟩
     have h := ((hιb.contMDiff z).mdifferentiableAt (by simp)).hasMFDerivAt

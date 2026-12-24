@@ -48,12 +48,20 @@ pair, with tangent spaces the intersections of those of `W^u_{X₀}(a)` and `W^s
 `(X₀, X₁, σ^* X₂)` is a Morse–Smale triple exactly when the diffeomorphism `σ` carries each of these
 submanifolds transversally to each stable manifold `W^s_{X₂}(c)`, and almost every map in a family
 submersive in the parameter does so, by the parametric transversality theorem
-(`TauCeti.IsAdaptedPseudoGradient.isNullSet_setOf_exists_not_transverse_stableSet`).
+(`TauCeti.IsAdaptedPseudoGradient.isNullSet_setOf_exists_not_transverse_stableSet`). For any
+submersive family of diffeomorphisms `Ψ s : M → N` and pseudo-gradient `Y` on `N`, the triple
+`(X₀, X₁, (Ψ s)^* Y)` is therefore Morse–Smale for almost every `s`
+(`IsMorseSmalePair.isNullSet_setOf_not_isMorseSmaleTriple_mpullback`); the ordered flows are
+submersive only for small times, which `ContMDiff.measure_setOf_not_inter_ball_eq_zero`
+handles.
 
 ## Main results
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
+* `IsMorseSmalePair.isNullSet_setOf_not_isMorseSmaleTriple_mpullback`: for a Morse–Smale pair
+  `(X₀, X₁)` and a submersive family of diffeomorphisms `Ψ s`, the triple `(X₀, X₁, (Ψ s)^* Y)` is
+  Morse–Smale for almost every `s`.
 * `IsMorseSmalePair.measure_setOf_not_isMorseSmaleTriple_mpullback_inter_ball_eq_zero`: for a
   Morse–Smale pair `(X₀, X₁)`, almost every small time gives a Morse–Smale triple.
 * `IsMorseSmalePair.frequently_isMorseSmaleTriple_mpullback_orderedFlowDiffeomorph`: times
@@ -73,7 +81,7 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
 public section
 
-open Function Set Filter MeasureTheory Metric
+open Function Module Set Filter MeasureTheory Metric
 open scoped ContDiff Manifold Topology
 
 namespace TauCeti
@@ -81,85 +89,115 @@ namespace TauCeti
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {M : Type*} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M]
   [CompactSpace M] [T2Space M]
+  {N : Type*} [TopologicalSpace N] [ChartedSpace E N] [IsManifold 𝓘(ℝ, E) ∞ N]
+  [CompactSpace N] [T2Space N]
+  {ES : Type*} [NormedAddCommGroup ES] [NormedSpace ℝ ES] [FiniteDimensional ℝ ES]
+  [MeasurableSpace ES] [BorelSpace ES]
+  {HS : Type*} [TopologicalSpace HS] {IS : ModelWithCorners ℝ ES HS} [IS.Boundaryless]
+  {S : Type*} [TopologicalSpace S] [ChartedSpace HS S] {n : ℕ∞} [IsManifold IS n S]
   {f f₀ f₁ f₂ : M → ℝ} {X X₀ X₁ X₂ : (x : M) → TangentSpace 𝓘(ℝ, E) x}
+  {g : N → ℝ} {Y : (x : N) → TangentSpace 𝓘(ℝ, E) x}
   {k : ℕ} {V : Fin k → (x : M) → TangentSpace 𝓘(ℝ, E) x}
 
 namespace IsAdaptedPseudoGradient
 
 /-- The map `φ` carries each intersection `W^u_{X₀}(a) ∩ W^s_{X₁}(b)` transversally to each stable
-manifold `W^s_{X₂}(c)`. -/
+manifold `W^s_Y(c)`. -/
 private def IsTransverseAlongPair (hX₀ : IsAdaptedPseudoGradient f₀ X₀)
-    (hX₁ : IsAdaptedPseudoGradient f₁ X₁) (hX₂ : IsAdaptedPseudoGradient f₂ X₂) (φ : M → M) :
+    (hX₁ : IsAdaptedPseudoGradient f₁ X₁) (hY : IsAdaptedPseudoGradient g Y) (φ : M → N) :
     Prop :=
-  ∀ ⦃a b c y : M⦄,
-    y ∈ hX₀.flow.unstableSet a ∩ hX₁.flow.stableSet b ∩ φ ⁻¹' hX₂.flow.stableSet c →
+  ∀ ⦃a b : M⦄ ⦃c : N⦄ ⦃y : M⦄,
+    y ∈ hX₀.flow.unstableSet a ∩ hX₁.flow.stableSet b ∩ φ ⁻¹' hY.flow.stableSet c →
       ((Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E)
           (hX₀.flow.unstableSet a ∩ hX₁.flow.stableSet b) y)).map
             ((mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) φ y).toLinearMap : E →ₗ[ℝ] E) : Submodule ℝ E) ⊔
-        Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₂.flow.stableSet c) (φ y)) = ⊤
+        Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hY.flow.stableSet c) (φ y)) = ⊤
 
 namespace IsMorseSmalePair
 
 variable {hX₀ : IsAdaptedPseudoGradient f₀ X₀} {hX₁ : IsAdaptedPseudoGradient f₁ X₁}
 
-/-- For a Morse–Smale pair `(X₀, X₁)`, the triple `(X₀, X₁, σ^* X₂)` is Morse–Smale exactly when
+/-- For a Morse–Smale pair `(X₀, X₁)`, the triple `(X₀, X₁, σ^* Y)` is Morse–Smale exactly when
 `σ` carries the intersections `W^u_{X₀}(a) ∩ W^s_{X₁}(b)` transversally to the stable manifolds of
-`X₂`. -/
+`Y`. -/
 private theorem isMorseSmaleTriple_mpullback_iff (h : IsMorseSmalePair hX₀ hX₁)
-    (hX₂ : IsAdaptedPseudoGradient f₂ X₂) (hf₀ : IsMorse 𝓘(ℝ, E) f₀)
-    (σ : M ≃ₘ^∞⟮𝓘(ℝ, E), 𝓘(ℝ, E)⟯ M) :
-    IsMorseSmaleTriple hX₀ hX₁ (hX₂.mpullback σ) ↔ IsTransverseAlongPair hX₀ hX₁ hX₂ σ := by
+    (hY : IsAdaptedPseudoGradient g Y) (hf₀ : IsMorse 𝓘(ℝ, E) f₀)
+    (σ : M ≃ₘ^∞⟮𝓘(ℝ, E), 𝓘(ℝ, E)⟯ N) :
+    IsMorseSmaleTriple hX₀ hX₁ (hY.mpullback σ) ↔ IsTransverseAlongPair hX₀ hX₁ hY σ := by
   -- The tangent space of `W^u_{X₀}(a) ∩ W^s_{X₁}(b)` is the intersection of the tangent spaces, and
   -- the differential of `σ` is invertible.
   refine isMorseSmaleTriple_iff.trans ⟨fun H a b c y hy ↦ ?_, fun H a b c y hy ↦ ?_⟩
-  · have hc := stableSet_mpullback hX₂ σ (σ.symm c)
+  · have hc := stableSet_mpullback hY σ (σ.symm c)
     rw [σ.apply_symm_apply] at hc
-    have hy' : y ∈ hX₀.morseYSlice hX₁ (hX₂.mpullback σ) a b (σ.symm c) :=
+    have hy' : y ∈ hX₀.morseYSlice hX₁ (hY.mpullback σ) a b (σ.symm c) :=
       (hX₀.mem_morseYSlice hX₁ _).2 ⟨hy.1.1, hy.1.2, hc ▸ hy.2⟩
     have hT := (H hy').2
     rw [hc, ← h.span_mtangentConeAt_unstableSet_inter_stableSet hf₀ hy.1] at hT
     exact (σ.map_span_mtangentConeAt_sup_eq_top_iff (by simp) _ _ y).2 hT
   · obtain ⟨ha, hb, hc⟩ := (hX₀.mem_morseYSlice hX₁ _).1 hy
-    rw [stableSet_mpullback hX₂ σ] at hc ⊢
+    rw [stableSet_mpullback hY σ] at hc ⊢
     refine ⟨isMorseSmalePair_iff.1 h ⟨ha, hb⟩, ?_⟩
     rw [← h.span_mtangentConeAt_unstableSet_inter_stableSet hf₀ ⟨ha, hb⟩]
     exact (σ.map_span_mtangentConeAt_sup_eq_top_iff (by simp) _ _ y).1 (H ⟨⟨ha, hb⟩, hc⟩)
 
-/-- In a smooth family of maps submersive in the parameter, almost every map carries the
-intersections `W^u_{X₀}(a) ∩ W^s_{X₁}(b)` of a Morse–Smale pair transversally to the stable
-manifolds of `X₂`. -/
+/-- In a `C^n` family of maps submersive in the parameter, `n ≥ dim M + 1`, almost every map
+carries the intersections `W^u_{X₀}(a) ∩ W^s_{X₁}(b)` of a Morse–Smale pair transversally to the
+stable manifolds of `Y`. -/
 private theorem isNullSet_setOf_not_isTransverseAlongPair (h : IsMorseSmalePair hX₀ hX₁)
-    (hX₂ : IsAdaptedPseudoGradient f₂ X₂) (hf₀ : IsMorse 𝓘(ℝ, E) f₀) (hf₁ : IsMorse 𝓘(ℝ, E) f₁)
-    (hf₂ : IsMorse 𝓘(ℝ, E) f₂) {Φ : M × (Fin k → ℝ) → M}
-    (hΦ : ContMDiff (𝓘(ℝ, E).prod 𝓘(ℝ, Fin k → ℝ)) 𝓘(ℝ, E) ∞ Φ)
-    (hsurj : ∀ x s, Surjective (mfderiv 𝓘(ℝ, Fin k → ℝ) 𝓘(ℝ, E) (fun s ↦ Φ (x, s)) s)) :
-    IsNullSet 𝓘(ℝ, Fin k → ℝ) {s | ¬ IsTransverseAlongPair hX₀ hX₁ hX₂ fun x ↦ Φ (x, s)} := by
+    (hY : IsAdaptedPseudoGradient g Y) (hf₀ : IsMorse 𝓘(ℝ, E) f₀) (hf₁ : IsMorse 𝓘(ℝ, E) f₁)
+    (hg : IsMorse 𝓘(ℝ, E) g) {Φ : M × S → N} (hΦ : ContMDiff (𝓘(ℝ, E).prod IS) 𝓘(ℝ, E) n Φ)
+    (hn : finrank ℝ E + 1 ≤ n)
+    (hsurj : ∀ x s, Surjective (mfderiv IS 𝓘(ℝ, E) (fun s ↦ Φ (x, s)) s)) :
+    IsNullSet IS {s | ¬ IsTransverseAlongPair hX₀ hX₁ hY fun x ↦ Φ (x, s)} := by
   -- A failure happens at a triple of critical points, of which there are finitely many.
-  refine (IsNullSet.biUnion (s := fun q : M × M × M ↦ {s | ∃ y ∈ hX₀.flow.unstableSet q.1 ∩
-      hX₁.flow.stableSet q.2.1 ∩ (fun x ↦ Φ (x, s)) ⁻¹' hX₂.flow.stableSet q.2.2,
+  refine (IsNullSet.biUnion (s := fun q : M × M × N ↦ {s | ∃ y ∈ hX₀.flow.unstableSet q.1 ∩
+      hX₁.flow.stableSet q.2.1 ∩ (fun x ↦ Φ (x, s)) ⁻¹' hY.flow.stableSet q.2.2,
         ((Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E)
             (hX₀.flow.unstableSet q.1 ∩ hX₁.flow.stableSet q.2.1) y)).map
               ((mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) (fun x ↦ Φ (x, s)) y).toLinearMap : E →ₗ[ℝ] E) :
                 Submodule ℝ E) ⊔
-          Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₂.flow.stableSet q.2.2) (Φ (y, s))) ≠ ⊤})
+          Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hY.flow.stableSet q.2.2) (Φ (y, s))) ≠ ⊤})
     (hf₀.finite_setOf_mfderiv_eq_zero.prod (hf₁.finite_setOf_mfderiv_eq_zero.prod
-      hf₂.finite_setOf_mfderiv_eq_zero)).countable fun q _ ↦ ?_).mono fun s hs ↦ ?_
+      hg.finite_setOf_mfderiv_eq_zero)).countable fun q _ ↦ ?_).mono fun s hs ↦ ?_
   · obtain ⟨a, b, c⟩ := q
     rcases (hX₀.flow.unstableSet a ∩ hX₁.flow.stableSet b).eq_empty_or_nonempty with he | hne
-    · refine (IsNullSet.iUnion (s := fun _ : Empty ↦ ∅) fun i ↦ i.elim).mono ?_
+    · refine isNullSet_empty.mono ?_
       rintro s ⟨y, ⟨hy, -⟩, -⟩
       exact (he.subset hy).elim
     · -- The intersection is a submanifold; apply parametric transversality to its inclusion.
       obtain ⟨L, -, C, hL, hval⟩ := h.exists_unstableSet_inter_stableSet_isManifold hf₀ hne
       have : SecondCountableTopology M := ChartedSpace.secondCountable_of_sigmaCompact E M
-      have hnull := hX₂.isNullSet_setOf_exists_not_transverse_stableSet (n := ⊤) hval hΦ le_top
+      have hle : ((n : ℕ∞) : ℕ∞ω) ≤ ∞ := by exact_mod_cast le_top
+      have : IsManifold 𝓘(ℝ, L) n ↥(hX₀.flow.unstableSet a ∩ hX₁.flow.stableSet b) :=
+        IsManifold.of_le hle
+      have hnull := hY.isNullSet_setOf_exists_not_transverse_stableSet (hval.of_le hle) hΦ
+        (le_trans (by exact_mod_cast Nat.add_le_add_right (Submodule.finrank_le L) 1) hn)
         (fun u s ↦ hsurj u s) c
       rwa [Subtype.range_coe] at hnull
   · simp only [mem_ofPred_eq, IsTransverseAlongPair, not_forall] at hs
     obtain ⟨a, b, c, y, hy, hne⟩ := hs
     exact mem_biUnion (x := (a, b, c)) ⟨hX₀.mfderiv_eq_zero_of_mem_unstableSet hy.1.1,
-      hX₁.mfderiv_eq_zero_of_mem_stableSet hy.1.2, hX₂.mfderiv_eq_zero_of_mem_stableSet hy.2⟩
+      hX₁.mfderiv_eq_zero_of_mem_stableSet hy.1.2, hY.mfderiv_eq_zero_of_mem_stableSet hy.2⟩
       ⟨y, hy, hne⟩
+
+/-- **Almost every diffeomorphism in a submersive family gives a Morse–Smale triple.** Let `f₀`,
+`f₁` and `g` be Morse functions on compact boundaryless manifolds `M` and `N` modelled on `E`, with
+adapted pseudo-gradients `X₀` and `X₁` on `M` and `Y` on `N`, such that `(X₀, X₁)` is a
+Morse–Smale pair. Let `Ψ s : M → N` be a family of diffeomorphisms over a boundaryless
+finite-dimensional manifold `S`, of class `C^n` jointly in `(x, s)` with `n ≥ dim M + 1`, whose
+derivative in the parameter is onto at every point. Then the parameters `s` for which
+`(X₀, X₁, (Ψ s)^* Y)` is not a Morse–Smale triple form a null set of `S`. -/
+theorem isNullSet_setOf_not_isMorseSmaleTriple_mpullback (h : IsMorseSmalePair hX₀ hX₁)
+    (hY : IsAdaptedPseudoGradient g Y) (hf₀ : IsMorse 𝓘(ℝ, E) f₀) (hf₁ : IsMorse 𝓘(ℝ, E) f₁)
+    (hg : IsMorse 𝓘(ℝ, E) g) {Ψ : S → M ≃ₘ^∞⟮𝓘(ℝ, E), 𝓘(ℝ, E)⟯ N}
+    (hΨ : ContMDiff (𝓘(ℝ, E).prod IS) 𝓘(ℝ, E) n fun p : M × S ↦ Ψ p.2 p.1)
+    (hn : finrank ℝ E + 1 ≤ n)
+    (hsurj : ∀ x s, Surjective (mfderiv IS 𝓘(ℝ, E) (fun s ↦ Ψ s x) s)) :
+    IsNullSet IS {s | ¬ IsMorseSmaleTriple hX₀ hX₁ (hY.mpullback (Ψ s))} := by
+  refine (h.isNullSet_setOf_not_isTransverseAlongPair hY hf₀ hf₁ hg hΨ hn hsurj).mono
+    fun s hs ↦ ?_
+  rw [mem_ofPred_eq, h.isMorseSmaleTriple_mpullback_iff hY hf₀] at hs
+  exact hs
 
 /-- For a Morse–Smale pair `(X₀, X₁)`, the triple `(X₀, X₁, ψ_t^* X₂)` is Morse–Smale exactly when
 the ordered flow `ψ_t` carries the intersections `W^u_{X₀}(a) ∩ W^s_{X₁}(b)` transversally to the
@@ -196,7 +234,8 @@ theorem measure_setOf_not_isMorseSmaleTriple_mpullback_inter_ball_eq_zero
   exact ContMDiff.measure_setOf_not_inter_ball_eq_zero
     (Φ := fun p : M × (Fin k → ℝ) ↦ orderedFlowOf V p.2 p.1)
     ((contMDiff_orderedFlowOf_uncurry le_top hV hc).comp (contMDiff_snd.prodMk contMDiff_fst))
-    hε fun _ ↦ h.isNullSet_setOf_not_isTransverseAlongPair hX₂ hf₀ hf₁ hf₂
+    hε fun _ hΨ ↦
+      h.isNullSet_setOf_not_isTransverseAlongPair hX₂ hf₀ hf₁ hf₂ (n := ⊤) hΨ le_top
 
 /-- **Morse–Smale triples from ordered flows arbitrarily close to the identity.** Let `f₀`, `f₁` and
 `f₂` be Morse functions on a compact boundaryless manifold `M`, with adapted pseudo-gradients `X₀`,
@@ -218,7 +257,8 @@ theorem frequently_isMorseSmaleTriple_mpullback_orderedFlowDiffeomorph
   exact ContMDiff.frequently_nhds_zero_of_forall_isNullSet
     (Φ := fun p : M × (Fin k → ℝ) ↦ orderedFlowOf V p.2 p.1)
     ((contMDiff_orderedFlowOf_uncurry le_top hV hc).comp (contMDiff_snd.prodMk contMDiff_fst))
-    hsurj fun _ ↦ h.isNullSet_setOf_not_isTransverseAlongPair hX₂ hf₀ hf₁ hf₂
+    hsurj fun _ hΨ ↦
+      h.isNullSet_setOf_not_isTransverseAlongPair hX₂ hf₀ hf₁ hf₂ (n := ⊤) hΨ le_top
 
 end IsMorseSmalePair
 
