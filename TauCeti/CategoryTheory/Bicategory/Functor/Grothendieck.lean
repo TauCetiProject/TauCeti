@@ -27,8 +27,8 @@ functors `F_c φ` and `F_d (G φ)` for the arrows `φ` of the fibre.
 Base change is itself coherent in `u`: it has a unit isomorphism `fiberBaseChangeId` at `𝟙 c` and a
 composition isomorphism `fiberBaseChangeComp` at a composite `u ≫ v = w`, both invertible
 modifications, which satisfy an associativity law for three composable arrows and two unit laws. A
-pseudofunctor on the Grothendieck construction thus
-unpacks to a family of pseudofunctors `F_c`, with coherent base change along the arrows of `A`.
+pseudofunctor on the Grothendieck construction thus unpacks to a family of pseudofunctors `F_c`,
+with coherent base change along the arrows of `A`.
 
 The functor `G` is a variable, with a proof that it is `C.map u`, because the pullbacks along
 `C.map (𝟙 c)` and `C.map (u ≫ v)` are not definitionally those along `𝟭` and

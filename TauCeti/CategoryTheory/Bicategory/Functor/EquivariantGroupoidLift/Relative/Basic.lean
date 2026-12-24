@@ -12,7 +12,7 @@ public import TauCeti.CategoryTheory.Bicategory.Functor.LocallyDiscrete.Transpor
 public import TauCeti.CategoryTheory.Bicategory.FunctorBicategory.Precomp
 
 import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Cat
-import TauCeti.CategoryTheory.Functor.Whiskering
+import TauCeti.CategoryTheory.Functor.TwoSquare
 
 /-!
 # Relative equivariant lifts over a category of coefficients
