@@ -12,6 +12,8 @@ public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.Algebra.Group.Action.Sigma
 public import Mathlib.Algebra.Group.Action.Sum
 public import Mathlib.Data.Set.Card
+import Mathlib.Algebra.Group.Pointwise.Set.Card
+import Mathlib.GroupTheory.GroupAction.FixedPoints
 import Mathlib.Logic.Equiv.Sigma
 import TauCeti.GroupTheory.GroupAction.Orbit.Card
 import TauCeti.SetTheory.Cardinal.Finite
@@ -49,6 +51,7 @@ stabilizers of the points of one orbit have orders summing to `|G|`.
 * `TauCeti.card_fixedBy_prod`: the corresponding count.
 * `TauCeti.card_fixedBy_sum` and `TauCeti.card_fixedBy_sigma`: fixed-point counts on
   disjoint unions.
+* `TauCeti.ncard_fixedBy_conj`: conjugate elements have equally many fixed points.
 * `TauCeti.sum_card_fixedBy_mul_card_fixedBy_eq_card_orbits_mul_card_group`: Burnside's lemma
   on `X × Y`.
 * `TauCeti.sum_card_fixedBy_nsmul`: the twisted double count, for any `f`.
@@ -60,7 +63,8 @@ stabilizers of the points of one orbit have orders summing to `|G|`.
 
 ## Implementation notes
 
-Counts are phrased with `Nat.card`, with `Set.ncard` simp forms for disjoint unions.
+Counts are phrased with `Nat.card`, with `Set.ncard` simp forms for disjoint unions and
+conjugation.
 Mathlib's Burnside lemma is stated with `Fintype.card` and
 carries `Fintype` instances for each fixed-point set, which are supplied here from `Finite X` and
 `Finite Y` rather than assumed.
@@ -134,6 +138,14 @@ theorem ncard_fixedBy_sigma {ι : Type*} (X : ι → Type*) [∀ i, MulAction G 
 end Monoid
 
 variable [Group G] [MulAction G X] [MulAction G Y]
+
+variable {X} in
+/-- **Conjugate elements have equally many fixed points**: `h` maps the fixed points of `g` onto
+those of `h * g * h⁻¹`. -/
+@[simp]
+theorem ncard_fixedBy_conj (h g : G) :
+    (fixedBy X (h * g * h⁻¹)).ncard = (fixedBy X g).ncard := by
+  rw [← smul_fixedBy, Set.ncard_smul_set]
 
 /-- **Burnside's lemma on a product.** For a finite group `G` acting on two finite sets `X` and
 `Y`, the sum over `g : G` of the product of the two fixed-point counts is the number of orbits of

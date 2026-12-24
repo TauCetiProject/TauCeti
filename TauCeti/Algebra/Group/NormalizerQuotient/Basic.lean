@@ -29,7 +29,7 @@ their product agrees with the product of their powers modulo the subgroup.
 
 * `Subgroup.normalizerQuotient`: the quotient `N(H) / H`.
 * `Subgroup.normalizerQuotientMk`: the canonical map `N(H) →* N(H) / H`.
-* `Subgroup.mul_mul_inv_mem_of_mem_normalizer` multiplies two congruences.
+* `Subgroup.mul_mul_mul_inv_mem_of_mem_normalizer` multiplies two congruences.
 * `Subgroup.mul_pow_mul_inv_mem_of_commute_mod` splits a power modulo the subgroup.
 * `Subgroup.mul_pow_mul_inv_mem_of_mem_of_mem_normalizer` removes a factor in the subgroup.
 * `Subgroup.normalizerQuotientLift`: the universal property for maps out of
@@ -173,8 +173,8 @@ section
 variable (N : Subgroup G) {a b c d : G}
 
 /-- Multiply two congruences when the leading factor normalizes the subgroup. -/
-theorem mul_mul_inv_mem_of_mem_normalizer (hn : a ∈ normalizer (N : Set G)) (ha : a * b⁻¹ ∈ N)
-    (hc : c * d⁻¹ ∈ N) : a * c * (b * d)⁻¹ ∈ N := by
+theorem mul_mul_mul_inv_mem_of_mem_normalizer (hn : a ∈ normalizer (N : Set G))
+    (ha : a * b⁻¹ ∈ N) (hc : c * d⁻¹ ∈ N) : a * c * (b * d)⁻¹ ∈ N := by
   have h := N.mul_mem ((mem_normalizer_iff.mp hn _).mp hc) ha
   simpa only [mul_inv_rev, mul_assoc, inv_mul_cancel_left] using h
 

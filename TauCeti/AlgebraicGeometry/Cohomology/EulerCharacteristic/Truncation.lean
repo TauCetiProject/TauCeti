@@ -44,14 +44,9 @@ sheaf truncated below any `n ≥ m` equals the one truncated below `m`. -/
 theorem AlgebraicGeometry.Scheme.Modules.eulerCharBelow_eq_of_topologicalKrullDim_lt
     [X.IsProjectiveOver k] (F : X.Modules) [F.IsQuasicoherent] {m n : ℕ}
     (hX : topologicalKrullDim X < m) (hmn : m ≤ n) :
-    eulerCharBelow k X F n = eulerCharBelow k X F m := by
-  induction n, hmn using Nat.le_induction with
-  | base => rfl
-  | succ n hmn ih =>
-    have := subsingleton_cohomology_of_topologicalKrullDim_lt k F
-      (hX.trans_le (by exact_mod_cast hmn))
-    rw [eulerCharBelow_succ, Module.finrank_zero_of_subsingleton, Nat.cast_zero, mul_zero,
-      add_zero, ih]
+    eulerCharBelow k X F n = eulerCharBelow k X F m :=
+  eulerCharBelow_eq_of_subsingleton_cohomology k F hmn fun _ hi _ ↦
+    subsingleton_cohomology_of_topologicalKrullDim_lt k F (hX.trans_le (by exact_mod_cast hi))
 
 namespace TauCeti.AlgebraicGeometry.LineBundleClass
 

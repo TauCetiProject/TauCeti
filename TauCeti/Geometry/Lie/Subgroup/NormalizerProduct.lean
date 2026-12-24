@@ -9,12 +9,12 @@ public import TauCeti.Geometry.Lie.Subgroup.AdjointPeriods
 import TauCeti.LinearAlgebra.Submodule.InfSup
 
 /-!
-# A local product of closed subgroups
+# A local factor for a normalizing subgroup
 
-Suppose `C` normalizes `N` and the Lie algebra of `H` lies in the sum of
-the Lie algebras of `N` and `C`. Near the identity, each element of `H`
-is the product of a small element of `N` and a small element of `C`.
-The second factor can be chosen continuously at the identity.
+Let `H` and `N` be closed subgroups. Suppose `C` normalizes `N` and the Lie algebra of
+`H` lies in the sum of the Lie algebras of `N` and `C`. Near the identity, each element of
+`H` is the product of an element of `N` and an element of `C`. The second factor can be
+chosen continuously at the identity. The subgroup `C` need not be closed.
 -/
 
 public section
@@ -30,9 +30,9 @@ namespace Subgroup
 variable {A : Type*} [NormedRing A] [NormedAlgebra ℝ A] [FiniteDimensional ℝ A]
   {H N C : Subgroup Aˣ}
 
-/-- Suppose `C` normalizes `N` and the Lie algebra of `H` lies in the sum of
-the Lie algebras of `N` and `C`. There is a map `f` into `C` that is continuous at
-the identity and fixes it. For `g ∈ H` near the identity, `g * (f g)⁻¹ ∈ N`. -/
+/-- Let `H` and `N` be closed subgroups. Suppose `C` normalizes `N` and the Lie algebra of
+`H` lies in the sum of the Lie algebras of `N` and `C`. There is a map `f` into `C` that is
+continuous at the identity and fixes it. For `g ∈ H` near the identity, `g * (f g)⁻¹ ∈ N`. -/
 theorem exists_local_factor_of_normalizer (H : Subgroup Aˣ) (hH : IsClosed (H : Set Aˣ))
     (hN : IsClosed (N : Set Aˣ))
     (hn : C ≤ Subgroup.normalizer (N : Set Aˣ))
@@ -60,28 +60,11 @@ theorem exists_local_factor_of_normalizer (H : Subgroup Aˣ) (hH : IsClosed (H :
   filter_upwards [eventually_log_mem_linearLieAlgebra_of_isClosed hH,
     ht.eventually (eventually_exp_log A)] with g hg he
   have hm := expUnit_add_mul_inv_mem_of_normalizer N hN (y := p (log g.val.val))
-    (hd _ (hle (Subgroup.mem_linearLieSubalgebra_iff.mpr hg)))
+    (mem_linearLieSubalgebra_iff.mp (hd _ (hle (mem_linearLieSubalgebra_iff.mpr hg))))
     (fun t ↦ hn (Subgroup.mem_linearLieSubalgebra_iff_forall_expUnit_smul_mem.mp (hp _) t))
   have he' : TauCeti.expUnit (log g.val.val) = g.val := by
     apply Units.ext
     rw [TauCeti.expUnit_coe, he]
   rwa [sub_add_cancel, he'] at hm
-
-/-- If `C` normalizes `N` and their Lie algebras span the directions of `H`,
-each element of `H` near the identity factors into small elements of `N` and `C`. -/
-theorem eventually_exists_mul_of_normalizer (H : Subgroup Aˣ) (hH : IsClosed (H : Set Aˣ))
-    (hN : IsClosed (N : Set Aˣ))
-    (hn : C ≤ Subgroup.normalizer (N : Set Aˣ))
-    (hle : H.linearLieSubalgebra.toSubmodule ≤
-      N.linearLieSubalgebra.toSubmodule ⊔ C.linearLieSubalgebra.toSubmodule)
-    {B : Set Aˣ} (hb : B ∈ 𝓝 1) :
-    ∀ᶠ g in 𝓝[(H : Set Aˣ)] 1, ∃ n ∈ N, ∃ c ∈ C, n ∈ B ∧ c ∈ B ∧ g = n * c := by
-  obtain ⟨f, hf, h1, hc, he⟩ := exists_local_factor_of_normalizer H hH hN hn hle
-  have ht : Tendsto f (𝓝[(H : Set Aˣ)] 1) (𝓝 1) := by
-    simpa only [h1] using hf.tendsto.mono_left (nhdsWithin_le_nhds (s := (H : Set Aˣ)))
-  have ht' : Tendsto (fun g ↦ g * (f g)⁻¹) (𝓝[(H : Set Aˣ)] 1) (𝓝 1) := by
-    simpa using (tendsto_id.mono_left nhdsWithin_le_nhds).mul ht.inv
-  filter_upwards [he, ht hb, ht' hb] with g hg hc' hn'
-  exact ⟨_, hg, _, hc g, hn', hc', (inv_mul_cancel_right _ _).symm⟩
 
 end Subgroup
