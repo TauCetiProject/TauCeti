@@ -75,9 +75,9 @@ variable {σ K : Type*}
 
 /-! ### Polynomials of bounded degree -/
 
-section CommRing
+section CommSemiring
 
-variable [CommRing K]
+variable [CommSemiring K]
 
 variable (K) in
 /-- The polynomials of total degree at most `j`, for an integer `j`. -/
@@ -118,11 +118,13 @@ theorem polyDegreeLE_eq_bot {j : ℤ} (hj : j < 0) : polyDegreeLE (σ := σ) K j
   have := mem_polyDegreeLE.1 hP d (mem_support_iff.2 (Ne.symm hd ∘ Eq.symm))
   omega
 
-instance [Finite σ] [IsNoetherianRing K] {j : ℤ} :
-    Module.Finite K (polyDegreeLE (σ := σ) K j) := by
-  have h := polyDegreeLE_mono (σ := σ) (K := K) (Int.self_le_toNat j)
-  rw [polyDegreeLE_natCast] at h
-  exact Module.Finite.of_injective (Submodule.inclusion h) (Submodule.inclusion_injective h)
+instance [Finite σ] {j : ℤ} : Module.Finite K (polyDegreeLE (σ := σ) K j) := by
+  rcases lt_or_ge j 0 with hj | hj
+  · rw [polyDegreeLE_eq_bot hj]
+    infer_instance
+  · lift j to ℕ using hj
+    rw [polyDegreeLE_natCast]
+    infer_instance
 
 /-- Multiplication by a variable raises the bound on the degree by one. -/
 theorem X_mul_mem_polyDegreeLE {j : ℤ} {P : MvPolynomial σ K}
@@ -150,7 +152,7 @@ theorem pderiv_mem_polyDegreeLE {j : ℤ} {P : MvPolynomial σ K}
   simp only [map_add, Finsupp.degree_single, Nat.cast_add, Nat.cast_one] at this
   omega
 
-end CommRing
+end CommSemiring
 
 /-! ### Orthogonal complements in bounded degree -/
 
