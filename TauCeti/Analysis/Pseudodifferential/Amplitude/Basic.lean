@@ -1165,16 +1165,16 @@ private theorem coordinateDeriv_diagonal_fst (a : Amplitude n V W m) (j : Fin n)
   rw [h.fderiv]
   simp
 
-/-- The derivative of `ξ ↦ a(x, x, ξ)` in the direction `e_j` is `∂_{ξ_j} a` at `(x, x, ξ)`. -/
-private theorem coordinateDeriv_diagonal_snd (a : Amplitude n V W m) (j : Fin n)
-    (x ξ : CoordinateSpace n) :
-    coordinateDeriv [j] (fun η ↦ a.coefficient (x, x, η)) ξ =
-      (frequencyDeriv j a).coefficient (x, x, ξ) := by
-  have hφ : HasFDerivAt (fun η : CoordinateSpace n ↦ (x, x, η))
+/-- The derivative of `ξ ↦ a(x, y, ξ)` in the direction `e_j` is `∂_{ξ_j} a` at `(x, y, ξ)`. -/
+private theorem coordinateDeriv_coefficient_frequency (a : Amplitude n V W m) (j : Fin n)
+    (x y ξ : CoordinateSpace n) :
+    coordinateDeriv [j] (fun η ↦ a.coefficient (x, y, η)) ξ =
+      (frequencyDeriv j a).coefficient (x, y, ξ) := by
+  have hφ : HasFDerivAt (fun η : CoordinateSpace n ↦ (x, y, η))
       ((0 : CoordinateSpace n →L[ℝ] CoordinateSpace n).prod
         ((0 : CoordinateSpace n →L[ℝ] CoordinateSpace n).prod
           (ContinuousLinearMap.id ℝ (CoordinateSpace n)))) ξ :=
-    (hasFDerivAt_const x ξ).prodMk ((hasFDerivAt_const x ξ).prodMk (hasFDerivAt_id ξ))
+    (hasFDerivAt_const x ξ).prodMk ((hasFDerivAt_const y ξ).prodMk (hasFDerivAt_id ξ))
   have h := (a.contDiff_coefficient.differentiable (by simp) _).hasFDerivAt.comp ξ hφ
   rw [coordinateDeriv_cons, coordinateDeriv_nil, coefficient_frequencyDeriv]
   simp only [Function.comp_def] at h
@@ -1193,7 +1193,7 @@ def diagonal (a : Amplitude n V W m) : Symbol n V W m where
       (fun a _ p ↦ a.coefficient (p.1, p.1, p.2))
       (fun a _ ↦ a.contDiff_coefficient.comp (by fun_prop))
       (fun a _ j x ξ ↦ coordinateDeriv_diagonal_fst a j x ξ)
-      (fun a _ j x ξ ↦ coordinateDeriv_diagonal_snd a j x ξ)
+      (fun a _ j x ξ ↦ coordinateDeriv_coefficient_frequency a j x x ξ)
       (fun a _ K hK ↦ by
         obtain ⟨C, hC0, hC⟩ := a.exists_bound (K ×ˢ K) (hK.prod hK) [] [] []
         exact ⟨C, hC0, fun x hx ξ ↦ by
@@ -1221,7 +1221,7 @@ theorem frequencyDeriv_diagonal (j : Fin n) (a : Amplitude n V W m) :
   ext1
   funext ⟨x, ξ⟩
   simp only [Symbol.coefficient_frequencyDeriv, coefficient_diagonal]
-  exact coordinateDeriv_diagonal_snd a j x ξ
+  exact coordinateDeriv_coefficient_frequency a j x x ξ
 
 /-- The amplitude `b(y, ξ)` of the right quantization of a symbol `b` restricts on the diagonal
 to `b`. -/
@@ -1268,14 +1268,8 @@ theorem frequencyDeriv_freezeInput (j : Fin n) (a : Amplitude n V W m) (y : Coor
     Symbol.frequencyDeriv j (a.freezeInput y) = (frequencyDeriv j a).freezeInput y := by
   ext1
   funext ⟨x, ξ⟩
-  have h : HasFDerivAt (fun ξ : CoordinateSpace n ↦ (x, y, ξ))
-      ((0 : CoordinateSpace n →L[ℝ] CoordinateSpace n).prod
-        ((0 : CoordinateSpace n →L[ℝ] CoordinateSpace n).prod (.id ℝ _))) ξ :=
-    (hasFDerivAt_const x ξ).prodMk ((hasFDerivAt_const y ξ).prodMk (hasFDerivAt_id ξ))
-  have hd := ((a.contDiff_coefficient.differentiable (by simp)) (x, y, ξ)).hasFDerivAt.comp ξ h
-  rw [Symbol.coefficient_frequencyDeriv, coefficient_freezeInput, coefficient_frequencyDeriv]
-  simpa [coordinateDeriv_singleton, Function.comp_def] using
-    DFunLike.congr_fun hd.fderiv (EuclideanSpace.single j 1)
+  simp only [Symbol.coefficient_frequencyDeriv, coefficient_freezeInput]
+  exact coordinateDeriv_coefficient_frequency a j x y ξ
 
 end Diagonal
 
