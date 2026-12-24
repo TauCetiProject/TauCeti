@@ -241,7 +241,6 @@ homogeneous pieces. -/
 theorem isInternal_bigradedFullyBlockedHomologyPiece :
     DirectSum.IsInternal G.bigradedFullyBlockedHomologyPiece :=
   DirectSum.isInternal_range_of_sum_eq G.bidegreeSupport
-    G.bigradedFullyBlockedHomologyProjection_apply_self
     (fun _ _ => G.bigradedFullyBlockedHomologyProjection_apply_of_ne)
     G.sum_bigradedFullyBlockedHomologyProjection
 
