@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.AbelianVariety.End.Basic
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.BaseChange
+public import TauCeti.AlgebraicGeometry.AbelianVariety.Product
 import TauCeti.AlgebraicGeometry.Descent.MorphismProperty
 import TauCeti.AlgebraicGeometry.Morphisms.Finite.Basic
 
@@ -28,6 +29,7 @@ a homomorphism.
 * `AbelianVariety.IsIsogeny.comp` composes isogenies;
 * `AbelianVariety.isIsogeny_baseChange_iff` shows that field extension preserves and reflects
   isogenies;
+* `AbelianVariety.IsIsogeny.prodMap` shows that a product of isogenies is an isogeny;
 * `AbelianVariety.isIsogeny_mulBy_neg_one` supplies the multiplication-by-negative-one isogeny.
 
 That multiplication by every nonzero integer `n` is an isogeny requires torsion theory that is
@@ -147,6 +149,22 @@ lemma isIsogeny_baseChange_iff {A B : AbelianVariety K} (f : A ⟶ B)
 lemma IsIsogeny.baseChange {A B : AbelianVariety K} {f : A ⟶ B} (hf : IsIsogeny f)
     (L : Type u) [Field L] [Algebra K L] : IsIsogeny (Hom.baseChange f L) :=
   (isIsogeny_baseChange_iff f L).mpr hf
+
+/-- A product of two isogenies is an isogeny. -/
+theorem IsIsogeny.prodMap {A B A' B' : AbelianVariety K} {f : A ⟶ A'} {g : B ⟶ B'}
+    (hf : IsIsogeny f) (hg : IsIsogeny g) : IsIsogeny (prod.map f g) := by
+  -- On underlying schemes, `prod.map f g` is the map of fibre products over `Spec K` induced by
+  -- `f` and `g`, up to the identifications of the fibre products with the product schemes.
+  have key (P : MorphismProperty Scheme.{u}) [P.IsStableUnderBaseChange]
+      [P.IsMultiplicative] (hf : P (Hom.toSchemeHom f))
+      (hg : P (Hom.toSchemeHom g)) : P (Hom.toSchemeHom (prod.map f g)) := by
+    rw [Hom.toSchemeHom, prod.toOverHom_map, Over.comp_left, Over.comp_left, Over.eqToHom_left,
+      Over.eqToHom_left, P.cancel_left_of_respectsIso, P.cancel_right_of_respectsIso,
+      Over.tensorHom_left]
+    exact MorphismProperty.pullbackMap hf hg (Over.w _).symm (Over.w _).symm
+  rw [isIsogeny_iff] at hf hg ⊢
+  exact ⟨key (@IsFinite : MorphismProperty Scheme) hf.1 hg.1,
+    key (@Surjective : MorphismProperty Scheme) hf.2 hg.2⟩
 
 /-! ### A multiplication isogeny -/
 

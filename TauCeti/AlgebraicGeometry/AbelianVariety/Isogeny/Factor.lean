@@ -71,24 +71,6 @@ variable {K : Type u} [Field K]
 
 open scoped Hom
 
-/-! ### Products of isogenies -/
-
-/-- A product of two isogenies is an isogeny. -/
-theorem IsIsogeny.prodMap {A B A' B' : AbelianVariety K} {f : A ⟶ A'} {g : B ⟶ B'}
-    (hf : IsIsogeny f) (hg : IsIsogeny g) : IsIsogeny (prod.map f g) := by
-  -- On underlying schemes, `prod.map f g` is the map of fibre products over `Spec K` induced by
-  -- `f` and `g`, up to the identifications of the fibre products with the product schemes.
-  have key (P : MorphismProperty Scheme.{u}) [P.IsStableUnderBaseChange]
-      [P.IsMultiplicative] (hf : P (Hom.toSchemeHom f))
-      (hg : P (Hom.toSchemeHom g)) : P (Hom.toSchemeHom (prod.map f g)) := by
-    rw [Hom.toSchemeHom, prod.toOverHom_map, Over.comp_left, Over.comp_left, Over.eqToHom_left,
-      Over.eqToHom_left, P.cancel_left_of_respectsIso, P.cancel_right_of_respectsIso,
-      Over.tensorHom_left]
-    exact MorphismProperty.pullbackMap hf hg (Over.w _).symm (Over.w _).symm
-  rw [isIsogeny_iff] at hf hg ⊢
-  exact ⟨key (@IsFinite : MorphismProperty Scheme) hf.1 hg.1,
-    key (@Surjective : MorphismProperty Scheme) hf.2 hg.2⟩
-
 /-! ### Isogeny factors -/
 
 /-- An abelian variety `B` over `K` is an *isogeny factor* of `A` if there are an abelian variety
@@ -131,11 +113,8 @@ theorem isIsogenyFactor_prod_left (B C : AbelianVariety K) : IsIsogenyFactor B (
   (isIsogeny_id (prod B C)).isIsogenyFactor_of_prod
 
 /-- The second factor of a product is an isogeny factor of the product. -/
-theorem isIsogenyFactor_prod_right (B C : AbelianVariety K) : IsIsogenyFactor C (prod B C) := by
-  -- The exchange of factors `C × B → B × C` is an isomorphism, its own inverse up to order.
-  have : IsIso (prod.lift (prod.snd C B) (prod.fst C B)) :=
-    ⟨prod.lift (prod.snd B C) (prod.fst B C), by ext1 <;> simp, by ext1 <;> simp⟩
-  exact (isIsogeny_of_isIso (prod.lift (prod.snd C B) (prod.fst C B))).isIsogenyFactor_of_prod
+theorem isIsogenyFactor_prod_right (B C : AbelianVariety K) : IsIsogenyFactor C (prod B C) :=
+  (isIsogeny_of_isIso (prod.braid C B).hom).isIsogenyFactor_of_prod
 
 /-- Being an isogeny factor is transitive. -/
 @[trans]

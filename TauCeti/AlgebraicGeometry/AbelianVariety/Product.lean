@@ -28,11 +28,13 @@ abelian variety has zero tangent space.
 
 Homomorphisms act componentwise on products (`TauCeti.AlgebraicGeometry.AbelianVariety.prod.map`),
 and on underlying group schemes this is the induced map of fibre products
-(`TauCeti.AlgebraicGeometry.AbelianVariety.prod.toOverHom_map`). Products are associative up to the
-isomorphism `prod.assoc`, a factor of dimension zero (more generally, a terminal one) can be
-dropped (`prod.isIso_fst_of_isTerminal`, `prod.isIso_snd_of_isTerminal`), and the base change of a
-product along a field extension is the product of the base changes (`prod.baseChangeIso`), since
-the pullback functor preserves binary products.
+(`TauCeti.AlgebraicGeometry.AbelianVariety.prod.toOverHom_map`). The product with its projections
+is a limit cone (`prod.binaryFanIsLimit`), and Mathlib's `BinaryFan` API applied to it shows that
+products are associative up to the isomorphism `prod.assoc`, symmetric up to `prod.braid`, and that
+a factor of dimension zero (more generally, a terminal one) can be dropped
+(`prod.isIso_fst_of_isTerminal`, `prod.isIso_snd_of_isTerminal`). The base change of a product
+along a field extension is the product of the base changes (`prod.baseChangeIso`), since the
+pullback functor preserves binary products.
 
 The automorphism `prod.shearMulRight` of the self-product sends `(x, y)` to `(x, x + y)`,
 with inverse `(x, z) ↦ (x, z - x)`. It uses `prod.lift` and the pointwise group law on
@@ -300,6 +302,31 @@ lemma lift_comp_fst_snd {A B C : AbelianVariety K} (f : C ⟶ prod A B) :
     lift (f ≫ fst A B) (f ≫ snd A B) = f := by
   apply hom_ext <;> simp
 
+/-- The binary fan on `prod A B` given by the two projections. -/
+@[expose] def binaryFan (A B : AbelianVariety K) : BinaryFan A B :=
+  BinaryFan.mk (fst A B) (snd A B)
+
+@[simp]
+lemma binaryFan_fst (A B : AbelianVariety K) : (binaryFan A B).fst = fst A B :=
+  rfl
+
+@[simp]
+lemma binaryFan_snd (A B : AbelianVariety K) : (binaryFan A B).snd = snd A B :=
+  rfl
+
+/-- The product `prod A B` with its two projections is a limit cone, so Mathlib's `BinaryFan`
+constructions (braiding, associator, dropping a terminal factor) apply to it. -/
+def binaryFanIsLimit (A B : AbelianVariety K) :
+    IsLimit (binaryFan A B) :=
+  BinaryFan.IsLimit.mk _
+    (fun f g ↦ lift f g)
+    (fun f g ↦ lift_fst f g)
+    (fun f g ↦ lift_snd f g)
+    (fun f g _ hfst hsnd ↦
+      hom_ext
+        (hfst.trans (lift_fst f g).symm)
+        (hsnd.trans (lift_snd f g).symm))
+
 /-- The product of two homomorphisms, acting componentwise. -/
 def map {A B A' B' : AbelianVariety K} (f : A ⟶ A') (g : B ⟶ B') : prod A B ⟶ prod A' B' :=
   lift (fst A B ≫ f) (snd A B ≫ g)
@@ -316,6 +343,23 @@ lemma map_snd {A B A' B' : AbelianVariety K} (f : A ⟶ A') (g : B ⟶ B') :
     map f g ≫ snd A' B' = snd A B ≫ g :=
   lift_snd _ _
 
+/-- The product of two identities is the identity. -/
+@[simp]
+lemma map_id (A B : AbelianVariety K) : map (𝟙 A) (𝟙 B) = 𝟙 (prod A B) := by
+  apply hom_ext <;> simp
+
+/-- Products of homomorphisms compose componentwise. -/
+@[reassoc]
+lemma map_comp {A B A' B' A'' B'' : AbelianVariety K} (f : A ⟶ A') (g : B ⟶ B') (f' : A' ⟶ A'')
+    (g' : B' ⟶ B'') : map (f ≫ f') (g ≫ g') = map f g ≫ map f' g' := by
+  apply hom_ext <;> simp
+
+/-- Composing a pair of homomorphisms with a product of homomorphisms acts componentwise. -/
+@[reassoc (attr := simp)]
+lemma lift_map {A B A' B' C : AbelianVariety K} (a : C ⟶ A) (b : C ⟶ B) (f : A ⟶ A')
+    (g : B ⟶ B') : lift a b ≫ map f g = lift (a ≫ f) (b ≫ g) := by
+  rw [map, comp_lift, ← Category.assoc, lift_fst, ← Category.assoc, lift_snd]
+
 /-- The morphism over `Spec K` underlying a product of homomorphisms is the tensor product of the
 underlying morphisms of group schemes, that is, the induced map of fibre products. -/
 lemma toOverHom_map {A B A' B' : AbelianVariety K} (f : A ⟶ A') (g : B ⟶ B') :
@@ -330,50 +374,74 @@ lemma toOverHom_map {A B A' B' : AbelianVariety K} (f : A ⟶ A') (g : B ⟶ B')
       Category.assoc, tensorHom_snd]
 
 /-- The associativity isomorphism `(A × B) × C ≅ A × (B × C)` of products of abelian
-varieties. -/
-def assoc (A B C : AbelianVariety K) : prod (prod A B) C ≅ prod A (prod B C) where
-  hom := lift (fst _ _ ≫ fst A B) (lift (fst _ _ ≫ snd A B) (snd _ _))
-  inv := lift (lift (fst _ _) (snd _ _ ≫ fst B C)) (snd _ _ ≫ snd B C)
-  hom_inv_id := by
-    refine hom_ext (hom_ext ?_ ?_) ?_ <;> simp [← Category.assoc]
-  inv_hom_id := by
-    refine hom_ext ?_ (hom_ext ?_ ?_) <;> simp [← Category.assoc]
+varieties, the associator of the limit cones `prod.binaryFanIsLimit`. -/
+def assoc (A B C : AbelianVariety K) : prod (prod A B) C ≅ prod A (prod B C) :=
+  BinaryFan.associator (binaryFanIsLimit A B) (binaryFanIsLimit B C)
+    (binaryFanIsLimit (prod A B) C) (binaryFanIsLimit A (prod B C))
 
 /-- The first component of the associativity isomorphism. -/
 @[reassoc (attr := simp)]
 lemma assoc_hom_fst (A B C : AbelianVariety K) :
     (assoc A B C).hom ≫ fst A (prod B C) = fst (prod A B) C ≫ fst A B :=
-  lift_fst _ _
+  IsLimit.conePointUniqueUpToIso_hom_comp _ _ (⟨.left⟩ : Discrete WalkingPair)
 
 /-- The second component of the associativity isomorphism. -/
 @[reassoc (attr := simp)]
 lemma assoc_hom_snd (A B C : AbelianVariety K) :
     (assoc A B C).hom ≫ snd A (prod B C) = lift (fst (prod A B) C ≫ snd A B) (snd (prod A B) C) :=
-  lift_snd _ _
+  IsLimit.conePointUniqueUpToIso_hom_comp _ _ (⟨.right⟩ : Discrete WalkingPair)
 
 /-- The first component of the inverse of the associativity isomorphism. -/
 @[reassoc (attr := simp)]
 lemma assoc_inv_fst (A B C : AbelianVariety K) :
-    (assoc A B C).inv ≫ fst (prod A B) C = lift (fst A (prod B C)) (snd A (prod B C) ≫ fst B C) :=
-  lift_fst _ _
+    (assoc A B C).inv ≫ fst (prod A B) C =
+      lift (fst A (prod B C)) (snd A (prod B C) ≫ fst B C) := by
+  rw [Iso.inv_comp_eq]
+  apply hom_ext <;> simp
 
 /-- The second component of the inverse of the associativity isomorphism. -/
 @[reassoc (attr := simp)]
 lemma assoc_inv_snd (A B C : AbelianVariety K) :
-    (assoc A B C).inv ≫ snd (prod A B) C = snd A (prod B C) ≫ snd B C :=
-  lift_snd _ _
+    (assoc A B C).inv ≫ snd (prod A B) C = snd A (prod B C) ≫ snd B C := by
+  rw [Iso.inv_comp_eq]
+  simp
+
+/-- The isomorphism `A × B ≅ B × A` exchanging the factors, the braiding of the limit cones
+`prod.binaryFanIsLimit`. -/
+def braid (A B : AbelianVariety K) : prod A B ≅ prod B A :=
+  BinaryFan.braiding (binaryFanIsLimit A B) (binaryFanIsLimit B A)
+
+/-- The first component of the exchange of factors is the second projection. -/
+@[reassoc (attr := simp)]
+lemma braid_hom_fst (A B : AbelianVariety K) : (braid A B).hom ≫ fst B A = snd A B :=
+  BinaryFan.braiding_hom_fst _ _
+
+/-- The second component of the exchange of factors is the first projection. -/
+@[reassoc (attr := simp)]
+lemma braid_hom_snd (A B : AbelianVariety K) : (braid A B).hom ≫ snd B A = fst A B :=
+  BinaryFan.braiding_hom_snd _ _
+
+/-- The first component of the inverse exchange of factors is the second projection. -/
+@[reassoc (attr := simp)]
+lemma braid_inv_fst (A B : AbelianVariety K) : (braid A B).inv ≫ fst A B = snd B A :=
+  BinaryFan.braiding_inv_fst _ _
+
+/-- The second component of the inverse exchange of factors is the first projection. -/
+@[reassoc (attr := simp)]
+lemma braid_inv_snd (A B : AbelianVariety K) : (braid A B).inv ≫ snd A B = fst B A :=
+  BinaryFan.braiding_inv_snd _ _
 
 /-- The first projection from a product with a terminal second factor, such as a
 zero-dimensional abelian variety, is an isomorphism. -/
 lemma isIso_fst_of_isTerminal (A : AbelianVariety K) {B : AbelianVariety K} (hB : IsTerminal B) :
     IsIso (fst A B) :=
-  ⟨lift (𝟙 A) (hB.from A), hom_ext (by simp) (hB.hom_ext _ _), lift_fst _ _⟩
+  (BinaryFan.isLimit_iff_isIso_fst hB (binaryFan A B)).mp ⟨binaryFanIsLimit A B⟩
 
 /-- The second projection from a product with a terminal first factor, such as a
 zero-dimensional abelian variety, is an isomorphism. -/
 lemma isIso_snd_of_isTerminal {A : AbelianVariety K} (hA : IsTerminal A) (B : AbelianVariety K) :
     IsIso (snd A B) :=
-  ⟨lift (hA.from B) (𝟙 B), hom_ext (hA.hom_ext _ _) (by simp), lift_snd _ _⟩
+  (BinaryFan.isLimit_iff_isIso_snd hA (binaryFan A B)).mp ⟨binaryFanIsLimit A B⟩
 
 /-- The comparison homomorphism from the base change of a product of abelian varieties along a
 field extension `L / K` to the product of the base changes, whose components are the base changes
@@ -494,20 +562,6 @@ lemma lift_comp_shearMulRight_hom {A X : AbelianVariety K} (x y : X ⟶ A) :
   apply prod.hom_ext <;> simp
 
 end
-
-private def binaryFan (A B : AbelianVariety K) : BinaryFan A B :=
-  BinaryFan.mk (fst A B) (snd A B)
-
-private def binaryFanIsLimit (A B : AbelianVariety K) :
-    IsLimit (binaryFan A B) :=
-  BinaryFan.IsLimit.mk _
-    (fun f g ↦ lift f g)
-    (fun f g ↦ lift_fst f g)
-    (fun f g ↦ lift_snd f g)
-    (fun f g _ hfst hsnd ↦
-      hom_ext
-        (hfst.trans (lift_fst f g).symm)
-        (hsnd.trans (lift_snd f g).symm))
 
 end prod
 
