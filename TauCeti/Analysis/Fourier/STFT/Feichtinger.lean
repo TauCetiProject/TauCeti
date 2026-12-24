@@ -127,6 +127,9 @@ instance : SMul ℤ (FeichtingerAlgebra E) := ⟨fun n f ↦ ⟨n • f.toL2, zs
 
 @[simp] theorem toL2_zero : (0 : FeichtingerAlgebra E).toL2 = 0 := (rfl)
 
+@[simp] theorem toL2_eq_zero {f : FeichtingerAlgebra E} : f.toL2 = 0 ↔ f = 0 :=
+  ⟨fun h ↦ toL2_injective (h.trans toL2_zero.symm), fun h ↦ h.symm ▸ toL2_zero⟩
+
 @[simp] theorem toL2_add (f g : FeichtingerAlgebra E) : (f + g).toL2 = f.toL2 + g.toL2 := (rfl)
 
 @[simp] theorem toL2_neg (f : FeichtingerAlgebra E) : (-f).toL2 = -f.toL2 := (rfl)
@@ -272,8 +275,12 @@ def unitGaussian : FeichtingerAlgebra E :=
 theorem norm_unitGaussian : ‖unitGaussian E‖ = 2 ^ finrank ℝ E := by
   rw [norm_eq_integral_norm_stft, toL2_unitGaussian, integral_norm_stft_unitGaussian]
 
+variable (E) in
+@[simp] theorem unitGaussian_ne_zero : unitGaussian E ≠ 0 :=
+  fun h ↦ by simpa [norm_unitGaussian] using congrArg norm h
+
 instance : Nontrivial (FeichtingerAlgebra E) :=
-  ⟨⟨unitGaussian E, 0, fun h ↦ by simpa [norm_unitGaussian] using congrArg norm h⟩⟩
+  ⟨⟨unitGaussian E, 0, unitGaussian_ne_zero E⟩⟩
 
 end FeichtingerAlgebra
 
