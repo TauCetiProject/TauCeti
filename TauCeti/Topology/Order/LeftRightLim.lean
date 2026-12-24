@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.Algebra.Group.Order
 public import Mathlib.Topology.Order.LeftRightLim
 import Mathlib.Topology.Order.MonotoneContinuity
+import TauCeti.Topology.Order.LimWithin
 
 /-!
 # One-sided limits under homeomorphisms, reflection, and right convergence
@@ -156,22 +157,8 @@ theorem Filter.Tendsto.leftLim_nhdsGT {X Y : Type*} [LinearOrder X] [Topological
     [OrderTopology X] [TopologicalSpace Y] [RegularSpace Y] {f : X → Y} {x : X} {y : Y}
     (h : Tendsto f (𝓝[>] x) (𝓝 y)) :
     Tendsto f.leftLim (𝓝[>] x) (𝓝 y) := by
-  rcases eq_or_neBot (𝓝[>] x) with hbot | _
-  · simp [hbot]
-  apply (closed_nhds_basis y).tendsto_right_iff.2
-  rintro V ⟨hV_mem, hV_closed⟩
-  obtain ⟨b, hb⟩ : (Ioi x).Nonempty := nonempty_of_mem (self_mem_nhdsWithin (a := x))
-  obtain ⟨u, hxu, hu⟩ : ∃ u, x < u ∧ Ioo x u ⊆ {t | f t ∈ V} := by
-    have hpre := (closed_nhds_basis y).tendsto_right_iff.1 h V ⟨hV_mem, hV_closed⟩
-    simpa using (mem_nhdsGT_iff_exists_Ioo_subset' hb).1 hpre
-  filter_upwards [Ioo_mem_nhdsGT hxu] with r hr
-  rcases eq_or_neBot (𝓝[<] r) with hr_bot | _
-  · simpa [leftLim_eq_of_eq_bot f hr_bot] using hu hr
-  by_cases hr_lim : ∃ l, Tendsto f (𝓝[<] r) (𝓝 l)
-  · apply hV_closed.mem_of_tendsto (tendsto_leftLim_of_tendsto hr_lim)
-    filter_upwards [Ioo_mem_nhdsLT hr.1] with s hs
-    exact hu ⟨hs.1, hs.2.trans hr.2⟩
-  · simpa [leftLim_eq_of_not_tendsto f hr_lim] using hu hr
+  rw [← univ_inter (Ioi x)] at h ⊢
+  simpa only [TauCeti.leftLimWithin_univ] using h.leftLimWithin_nhdsWithin_inter_Ioi
 
 namespace TauCeti
 
