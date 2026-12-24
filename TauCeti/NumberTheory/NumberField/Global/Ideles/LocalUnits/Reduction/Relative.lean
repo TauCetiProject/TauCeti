@@ -35,9 +35,14 @@ theorem unitsMap_integralAdelesToQuotient_toIntegralAdelesUnits
         (Modulus.spanNat K (p ^ n) * 𝔣).finitePart_ne_bot).toMonoidHom
         (toIntegralAdelesUnits (𝓞 K) K p u) =
       IsCoprime.extendResidueUnit (𝔮 := Modulus.spanNat K (p ^ n)) (𝔣 := 𝔣)
-        (by rw [Modulus.spanNat_pow_finitePart]; exact hc.symm.pow_left) (reduction K p n u) := by
-  rw [IsCoprime.eq_extendResidueUnit_iff]
-  constructor <;> apply Units.ext <;>
-    simp [integralAdelesToQuotient_toIntegralAdelesUnits_eq_one_of_isCoprime K p _ hc]
+        (by rw [Modulus.spanNat_pow_finitePart]; exact hc.symm.pow_left)
+        (reduction (𝓞 K) K p n u) := by
+  -- The finite part of the spanNat modulus is definitionally the span used by reduction.
+  apply (IsCoprime.eq_extendResidueUnit_iff _ _ _).mpr
+  constructor <;> apply Units.ext
+  · simpa only [coe_finiteUnitsMap, Units.coe_map, RingHom.toMonoidHom_eq_coe,
+      MonoidHom.coe_ofClass, factor_integralAdelesToQuotient] using!
+      (coe_reduction (𝓞 K) K p n u).symm
+  · simp [integralAdelesToQuotient_toIntegralAdelesUnits_eq_one_of_isCoprime K p _ hc]
 
 end TauCeti.GlobalNumberFields.LocalUnitsAt

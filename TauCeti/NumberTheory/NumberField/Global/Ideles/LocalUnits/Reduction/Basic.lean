@@ -7,27 +7,28 @@ module
 
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.LocalUnits.Basic
 public import TauCeti.NumberTheory.NumberField.Global.RayClass.Residue.Basic
+public import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CompletedIdeal
 public import TauCeti.RingTheory.Ideal.PrincipalUnitGroup
-import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CompletedIdeal.Units
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Divisibility
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Residue.Level
 import TauCeti.Topology.Algebra.Group.Subgroup
-import TauCeti.Topology.Algebra.Group.Profinite.Limit
 
 /-!
 # Reduction of local units above a rational integer
 
-For a number field `K` and a nonzero natural number `p`, extend a tuple of local units by one
-off the primes dividing `p`. Reducing the resulting integral adele by `integralAdelesToQuotient`
-gives compatible surjections onto the residue units modulo `pⁿ`. A tuple reduces to the class
-of an integer precisely when it is congruent to that integer at every prime dividing `p`.
+Let `R` be a Dedekind domain with fraction field `K`, and let `p` be a natural number
+nonzero in `R`. Extend a tuple of local units by one off the primes dividing `p`.
+Reducing the resulting integral adele gives surjections onto the residue units modulo `pⁿ`.
+The residue equals the class of `a : R` exactly when each component above `p` is congruent
+to `a` modulo `pⁿ` in its local ring of integers.
 
-The kernels are preimages of principal unit groups and form a neighbourhood basis at one.
-Thus the images at all finite levels detect membership in the closure of any diagonal
-subgroup of global units, in particular the units congruent to one modulo a fixed base ideal
-in the ray class tower.
+The kernels are preimages of principal unit groups. They decrease with the exponent and
+form a basis of open neighbourhoods at one, so the reductions separate local units.
+Residues at all levels detect membership in the closure of the diagonal image of a subgroup of `Rˣ`.
+For a number field this applies to units congruent to one modulo the base ideal of a ray
+class tower, where reduction commutes with the transition maps `finiteUnitsMap`.
 
 The reduction and congruence arguments are adapted from Tau Ceti PR #65190. Surjectivity
 here follows by restricting a lift given by `units_map_integralAdelesToQuotient_surjective`.
@@ -35,152 +36,166 @@ here follows by restricting a lift given by `units_map_integralAdelesToQuotient_
 
 public noncomputable section
 
-open NumberField IsDedekindDomain FiniteAdeleRing
-open Topology
+open NumberField IsDedekindDomain FiniteAdeleRing Filter Topology
 
-namespace TauCeti.GlobalNumberFields
-
-namespace LocalUnitsAt
+namespace TauCeti.GlobalNumberFields.LocalUnitsAt
 
 section
 
-variable (K : Type*) [Field K] [NumberField K] (p : ℕ) [NeZero p]
+variable (R : Type*) [CommRing R] [IsDedekindDomain R]
+  (K : Type*) [Field K] [Algebra R K] [IsFractionRing R K] (p : ℕ) [NeZero (p : R)]
 
 /-- Reduction modulo `pⁿ` of the local units above `p`. -/
 def reduction (n : ℕ) :
-    LocalUnitsAt (𝓞 K) K p →* (𝓞 K ⧸ (Modulus.spanNat K (p ^ n)).finitePart)ˣ :=
+    LocalUnitsAt R K p →* (R ⧸ Ideal.span {((p ^ n : ℕ) : R)})ˣ :=
   (Units.map (integralAdelesToQuotient K
-    (Modulus.spanNat K (p ^ n)).finitePart_ne_bot).toMonoidHom).comp
-      (toIntegralAdelesUnits (𝓞 K) K p)
+    (N := Ideal.span {((p ^ n : ℕ) : R)}) (by simp [NeZero.ne (p : R)])).toMonoidHom).comp
+      (toIntegralAdelesUnits R K p)
 
-@[simp] theorem coe_reduction (n : ℕ) (u : LocalUnitsAt (𝓞 K) K p) :
-    (reduction K p n u).val = integralAdelesToQuotient K
-      (Modulus.spanNat K (p ^ n)).finitePart_ne_bot (toIntegralAdelesUnits (𝓞 K) K p u).val := by
+/-- The underlying residue is that of the integral adele obtained by extension by one. -/
+@[simp] theorem coe_reduction (n : ℕ) (u : LocalUnitsAt R K p) :
+    (reduction R K p n u).val = integralAdelesToQuotient K
+      (N := Ideal.span {((p ^ n : ℕ) : R)}) (by simp [NeZero.ne (p : R)])
+      (toIntegralAdelesUnits R K p u).val := by
   simp only [reduction, MonoidHom.comp_apply, Units.coe_map, RingHom.toMonoidHom_eq_coe,
     MonoidHom.coe_ofClass]
 
-@[simp] theorem finiteUnitsMap_reduction {m n : ℕ}
-    (h : (Modulus.spanNat K (p ^ m)).finitePart ∣ (Modulus.spanNat K (p ^ n)).finitePart)
-    (u : LocalUnitsAt (𝓞 K) K p) :
-    finiteUnitsMap h (reduction K p n u) = reduction K p m u := by
-  apply Units.ext
-  rw [coe_finiteUnitsMap, coe_reduction, factor_integralAdelesToQuotient, coe_reduction]
-
-/-- Reduction agrees with an integer exactly when each component is congruent to it. -/
-theorem coe_reduction_eq_mk_iff (n : ℕ) (u : LocalUnitsAt (𝓞 K) K p) (a : 𝓞 K) :
-    (reduction K p n u).val = Ideal.Quotient.mk _ a ↔ ∀ v : PrimesDividingNat (𝓞 K) p,
+/-- The residue is the class of `a` iff each component is congruent to `a` modulo `pⁿ`. -/
+theorem coe_reduction_eq_mk_iff (n : ℕ) (u : LocalUnitsAt R K p) (a : R) :
+    (reduction R K p n u).val = Ideal.Quotient.mk _ a ↔ ∀ v : PrimesDividingNat R p,
       (p : v.val.adicCompletionIntegers K) ^ n ∣
-        (u v).val - algebraMap (𝓞 K) (v.val.adicCompletionIntegers K) a := by
+        (u v).val - algebraMap R (v.val.adicCompletionIntegers K) a := by
   rw [coe_reduction, ← integralAdelesToQuotient_algebraMap (K := K)
-    (Modulus.spanNat K (p ^ n)).finitePart_ne_bot, integralAdelesToQuotient_eq_iff]
-  rw [Modulus.spanNat_finitePart, completedIdeal_span_natCast, Ideal.mem_span_singleton,
+    (N := Ideal.span {((p ^ n : ℕ) : R)}) (by simp [NeZero.ne (p : R)]),
+    integralAdelesToQuotient_eq_iff]
+  rw [completedIdeal_span_natCast, Ideal.mem_span_singleton,
     dvd_iff_forall_integralProj_dvd]
   simp only [map_pow, map_natCast, Nat.cast_pow, map_sub, integralProj_algebraMap]
   constructor
   · intro h v
     simpa only [integralProj_toIntegralAdelesUnits_of_dvd _ _ v.property] using h v.val
   intro h v
-  by_cases hv : v.asIdeal ∣ Ideal.span {(p : 𝓞 K)}
+  by_cases hv : v.asIdeal ∣ Ideal.span {(p : R)}
   · rw [integralProj_toIntegralAdelesUnits_of_dvd _ _ hv]
     exact h ⟨v, hv⟩
   · rw [Ideal.dvd_span_singleton] at hv
     exact (((v.isUnit_natCast_adicCompletionIntegers_iff p).mpr hv).pow n).dvd
 
-/-- A tuple agreeing with an integer at all primes over `p` has its residue at every level. -/
-theorem coe_reduction_eq_mk (n : ℕ) (u : LocalUnitsAt (𝓞 K) K p) (a : 𝓞 K)
-    (h : ∀ v, (u v).val = algebraMap (𝓞 K) (v.val.adicCompletionIntegers K) a) :
-    (reduction K p n u).val = Ideal.Quotient.mk _ a := by
+/-- Agreement with an element of `R` at all primes over `p` gives its residue at every level. -/
+theorem coe_reduction_eq_mk (n : ℕ) (u : LocalUnitsAt R K p) (a : R)
+    (h : ∀ v, (u v).val = algebraMap R (v.val.adicCompletionIntegers K) a) :
+    (reduction R K p n u).val = Ideal.Quotient.mk _ a := by
   rw [coe_reduction_eq_mk_iff]
   simp [h]
 
-@[simp] theorem reduction_diagonal (n : ℕ) (u : (𝓞 K)ˣ) :
-    reduction K p n (diagonal (𝓞 K) K p u) =
-      Units.map (Ideal.Quotient.mk (Modulus.spanNat K (p ^ n)).finitePart) u := by
+/-- A diagonal unit reduces to its class modulo `pⁿ`. -/
+@[simp] theorem reduction_diagonal (n : ℕ) (u : Rˣ) :
+    reduction R K p n (diagonal R K p u) =
+      Units.map (Ideal.Quotient.mk (Ideal.span {((p ^ n : ℕ) : R)})) u := by
   rw [Units.ext_iff, Units.coe_map, MonoidHom.coe_ofClass,
-    coe_reduction_eq_mk K p n _ u.val (diagonal_apply u)]
+    coe_reduction_eq_mk R K p n _ u.val (diagonal_apply u)]
 
-@[simp] theorem reduction_neg (n : ℕ) (u : LocalUnitsAt (𝓞 K) K p) :
-    reduction K p n (-u) = -reduction K p n u := by
+/-- Negating every component negates the residue modulo `pⁿ`. -/
+@[simp] theorem reduction_neg (n : ℕ) (u : LocalUnitsAt R K p) :
+    reduction R K p n (-u) = -reduction R K p n u := by
   rw [← neg_one_mul u, ← diagonal_neg_one, map_mul]
   rw [reduction_diagonal, Units.map_neg_one, neg_one_mul]
 
 /-- Every residue unit lifts, including at level zero where the quotient ring is zero. -/
-theorem reduction_surjective (n : ℕ) : Function.Surjective (reduction K p n) := by
+theorem reduction_surjective (n : ℕ) : Function.Surjective (reduction R K p n) := by
   intro u
   obtain ⟨x, hx⟩ := units_map_integralAdelesToQuotient_surjective K
-    (Modulus.spanNat K (p ^ n)).finitePart_ne_bot u
+    (N := Ideal.span {((p ^ n : ℕ) : R)}) (by simp [NeZero.ne (p : R)]) u
   refine ⟨fun v ↦ Units.map (integralProj K v.val).toMonoidHom x, Units.ext ?_⟩
   rw [coe_reduction, ← hx, Units.coe_map, MonoidHom.coe_ofClass]
   refine integralAdelesToQuotient_eq_of_forall_integralProj_eq _ fun v hv ↦ ?_
-  rw [Modulus.spanNat_pow_finitePart] at hv
+  rw [Nat.cast_pow, ← Ideal.span_singleton_pow] at hv
   have hd := Ideal.dvd_iff_le.mpr (Ideal.IsPrime.le_of_pow_le hv)
   rw [integralProj_toIntegralAdelesUnits_of_dvd _ _ hd]
   simp only [Units.coe_map, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass]
 
 /-- The kernel is the preimage of the principal unit group of the completed ideal `(pⁿ)`. -/
 theorem ker_reduction (n : ℕ) :
-    (reduction K p n).ker =
-      (completedIdeal K (Modulus.spanNat K (p ^ n)).finitePart).principalUnitGroup.comap
-        (toIntegralAdelesUnits (𝓞 K) K p) := by
+    (reduction R K p n).ker =
+      (completedIdeal K (Ideal.span {((p ^ n : ℕ) : R)})).principalUnitGroup.comap
+        (toIntegralAdelesUnits R K p) := by
   rw [reduction, ← MonoidHom.comap_ker, ← Ideal.principalUnitGroup_ker,
     ker_integralAdelesToQuotient]
 
 /-- Reduction modulo the unit ideal is trivial. -/
 -- Keep this as a rewrite: simplifying the dependent codomain also rewrites `p ^ 0`.
-theorem reduction_zero (u : LocalUnitsAt (𝓞 K) K p) : reduction K p 0 u = 1 := by
+theorem reduction_zero (u : LocalUnitsAt R K p) : reduction R K p 0 u = 1 := by
   rw [← MonoidHom.mem_ker, ker_reduction]
   simp
 
 /-- Each finite-level congruence kernel is open. -/
 theorem isOpen_ker_reduction (n : ℕ) :
-    IsOpen ((reduction K p n).ker : Set (LocalUnitsAt (𝓞 K) K p)) := by
+    IsOpen ((reduction R K p n).ker : Set (LocalUnitsAt R K p)) := by
   rw [ker_reduction, Subgroup.coe_comap]
   exact (Ideal.isOpen_principalUnitGroup (isOpen_completedIdeal K
-    (Modulus.spanNat K (p ^ n)).finitePart_ne_bot)).preimage continuous_toIntegralAdelesUnits
+    (N := Ideal.span {((p ^ n : ℕ) : R)}) (by simp [NeZero.ne (p : R)]))).preimage
+      continuous_toIntegralAdelesUnits
 
 /-- Congruence kernels decrease as the exponent grows. -/
-theorem antitone_ker_reduction : Antitone fun n ↦ (reduction K p n).ker := by
-  intro m n h u hu
-  have hd : Modulus.spanNat K (p ^ m) ∣ Modulus.spanNat K (p ^ n) :=
-    Modulus.spanNat_dvd_spanNat_iff.mpr (pow_dvd_pow p h)
-  rw [MonoidHom.mem_ker, ← finiteUnitsMap_reduction K p (Modulus.dvd_iff.mp hd).1,
-    MonoidHom.mem_ker.mp hu, map_one]
+theorem ker_reduction_antitone : Antitone fun n ↦ (reduction R K p n).ker := by
+  intro m n h
+  simp only [ker_reduction, ↓completedIdeal_span_natCast, Nat.cast_pow, ← Ideal.span_singleton_pow]
+  exact Subgroup.comap_mono (Ideal.principalUnitGroup_pow_antitone _ h)
+
+/-- Congruence kernels form a neighbourhood basis at one in the product of local units. -/
+theorem hasBasis_nhds_one_ker_reduction :
+    (𝓝 (1 : LocalUnitsAt R K p)).HasBasis (fun _ : ℕ ↦ True)
+      fun n ↦ ((reduction R K p n).ker : Set (LocalUnitsAt R K p)) := by
+  have hb := hasBasis_iInf_principal (SetLike.coe_mono.comp_antitone
+    (ker_reduction_antitone R K p)).directed_ge
+  refine (𝓝 _).basis_sets.to_hasBasis' (hb.le_iff.mp ?_) fun n _ ↦
+    (isOpen_ker_reduction R K p n).mem_nhds (one_mem _)
+  -- Test convergence along the kernel filter in each local ring of integers.
+  refine tendsto_id'.mp (tendsto_pi_nhds.mpr fun v ↦ ?_)
+  have hv := v.val.isAdic_maximalIdeal_adicCompletionIntegers (K := K)
+  have := IsOpenUnits.of_isAdic hv (IsLocalRing.ringJacobson_eq_maximalIdeal _).ge
+  rw [IsOpenUnits.isOpenEmbedding_unitsVal.tendsto_nhds_iff, Pi.one_apply, Units.val_one,
+    ← tendsto_sub_nhds_zero_iff]
+  refine (hb.tendsto_iff hv.hasBasis_nhds_zero).mpr fun n _ ↦ ⟨n, trivial, fun u hu ↦ ?_⟩
+  have hp := Ideal.dvd_span_singleton.mp v.property
+  rw [← v.val.under_maximalIdeal_adicCompletionIntegers (K := K), Ideal.mem_under,
+    map_natCast] at hp
+  refine Ideal.mem_of_dvd _ ?_ (Ideal.pow_mem_pow hp n)
+  simpa only [Function.comp_apply, id_eq, map_one] using (coe_reduction_eq_mk_iff R K p n u 1).mp
+    (by simp [MonoidHom.mem_ker.mp hu]) v
 
 /-- The reductions separate local units. -/
-theorem eq_one_of_forall_reduction_eq_one (u : LocalUnitsAt (𝓞 K) K p)
-    (h : ∀ n, reduction K p n u = 1) : u = 1 := by
-  funext v
-  apply Units.ext
-  have hv : Ideal.span {(p : v.val.adicCompletionIntegers K)} ≠ ⊤ := by
-    rw [Ne, Ideal.span_singleton_eq_top, v.val.isUnit_natCast_adicCompletionIntegers_iff, not_not]
-    exact Ideal.dvd_span_singleton.mp v.property
-  rw [Pi.one_apply, Units.val_one, ← sub_eq_zero, ← Ideal.mem_bot,
-    ← Ideal.iInf_pow_eq_bot_of_isLocalRing _ hv, Submodule.mem_iInf]
-  intro n
-  rw [Ideal.span_singleton_pow, Ideal.mem_span_singleton]
-  simpa only [map_one] using (coe_reduction_eq_mk_iff K p n u 1).mp (by simp [h]) v
+theorem eq_one_of_forall_reduction_eq_one (u : LocalUnitsAt R K p)
+    (h : ∀ n, reduction R K p n u = 1) : u = 1 :=
+  pure_le_nhds_iff.mp <| (hasBasis_nhds_one_ker_reduction R K p).ge_iff.mpr
+    fun n _ ↦ mem_pure.mpr (MonoidHom.mem_ker.mpr (h n))
 
-/-- Congruence kernels give the product topology at the identity. -/
-theorem hasBasis_nhds_one_ker_reduction :
-    (𝓝 (1 : LocalUnitsAt (𝓞 K) K p)).HasBasis (fun _ : ℕ ↦ True)
-      fun n ↦ ((reduction K p n).ker : Set (LocalUnitsAt (𝓞 K) K p)) := by
-  refine (hasAntitoneBasis_nhds_one_of_iInf_eq_bot (antitone_ker_reduction K p)
-    (isOpen_ker_reduction K p) ?_).toHasBasis
-  simp only [Subgroup.eq_bot_iff_forall, Subgroup.mem_iInf, MonoidHom.mem_ker]
-  exact eq_one_of_forall_reduction_eq_one K p
-
-/-- The closure of a diagonal subgroup consists of the tuples lying in its image
-at every finite level. -/
-theorem mem_topologicalClosure_map_diagonal_iff (H : Subgroup (𝓞 K)ˣ) (u : LocalUnitsAt (𝓞 K) K p) :
-    u ∈ (H.map (diagonal (𝓞 K) K p)).topologicalClosure ↔
-      ∀ n, reduction K p n u ∈
-        H.map (Units.map (Ideal.Quotient.mk (Modulus.spanNat K (p ^ n)).finitePart)) := by
+/-- A tuple belongs to the closure of a diagonal subgroup exactly when its residue lies
+in the subgroup's image at every level. -/
+theorem mem_topologicalClosure_map_diagonal_iff (H : Subgroup Rˣ) (u : LocalUnitsAt R K p) :
+    u ∈ (H.map (diagonal R K p)).topologicalClosure ↔
+      ∀ n, reduction R K p n u ∈
+        H.map (Units.map (Ideal.Quotient.mk (Ideal.span {((p ^ n : ℕ) : R)}))) := by
   rw [Subgroup.mem_topologicalClosure_iff_forall_mem_map_of_hasBasis_ker _
-    (hasBasis_nhds_one_ker_reduction K p)]
+    (hasBasis_nhds_one_ker_reduction R K p)]
   simp only [forall_const, Subgroup.map_map, Subgroup.mem_map, MonoidHom.comp_apply,
     reduction_diagonal]
 
 end
+
+variable (K : Type*) [Field K] [NumberField K] (p : ℕ) [NeZero p] in
+/-- For number fields, the transition from residue units modulo `pⁿ` to those modulo `pᵐ`
+sends reduction at level `n` to reduction at level `m`. -/
+@[simp] theorem finiteUnitsMap_reduction {m n : ℕ}
+    (h : (Modulus.spanNat K (p ^ m)).finitePart ∣ (Modulus.spanNat K (p ^ n)).finitePart)
+    (u : LocalUnitsAt (𝓞 K) K p) :
+    finiteUnitsMap h (reduction (𝓞 K) K p n u) = reduction (𝓞 K) K p m u := by
+  apply Units.ext
+  refine (coe_finiteUnitsMap h _).trans ?_
+  rw [coe_reduction, coe_reduction]
+  -- The finite part of each spanNat modulus is definitionally the corresponding span.
+  exact factor_integralAdelesToQuotient (Ideal.le_of_dvd h)
+    (Modulus.spanNat K (p ^ n)).finitePart_ne_bot _
 
 variable {R : Type*} [CommRing R] [IsDedekindDomain R]
   (K : Type*) [Field K] [Algebra R K] [IsFractionRing R K] (p : ℕ)
@@ -196,6 +211,4 @@ theorem integralAdelesToQuotient_toIntegralAdelesUnits_eq_one_of_isCoprime
   exact integralProj_toIntegralAdelesUnits_of_not_dvd _ _ fun h ↦
     v.prime.not_isUnit (hc.isUnit_of_dvd' (Ideal.dvd_iff_le.mpr hv) h)
 
-end LocalUnitsAt
-
-end TauCeti.GlobalNumberFields
+end TauCeti.GlobalNumberFields.LocalUnitsAt
