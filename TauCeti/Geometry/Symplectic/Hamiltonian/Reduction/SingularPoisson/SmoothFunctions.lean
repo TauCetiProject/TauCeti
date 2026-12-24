@@ -33,12 +33,13 @@ whose pullback to `μ⁻¹(O)` is the restriction of a smooth `G`-invariant func
   the bracket of invariant functions is invariant
   (`TauCeti.SmoothTwoForm.poissonBracket_smul_invariant`). The bracket of two smooth functions is
   smooth (`reducedPoissonBracket_mem`).
-* **The Poisson algebra.** The reduced bracket is bilinear, antisymmetric
-  (`neg_reducedPoissonBracket`), a derivation of the product in each argument (the Leibniz rule,
-  `reducedPoissonBracket_mul_left` and `reducedPoissonBracket_mul_right`), and satisfies the Jacobi
-  identity (`reducedPoissonBracket_jacobi`). Thanks to the value `0` off `C^∞(X)`, each law
-  assumes only the smoothness it needs; antisymmetry, homogeneity and the Jacobi identity assume
-  none.
+* **The Poisson algebra.** The reduced bracket is bilinear, alternating
+  (`reducedPoissonBracket_self`) and antisymmetric (`neg_reducedPoissonBracket`), a derivation of
+  the product in each argument (the Leibniz rule, `reducedPoissonBracket_mul_left` and
+  `reducedPoissonBracket_mul_right`), and satisfies the Jacobi identity
+  (`reducedPoissonBracket_jacobi`). Thanks to the value `0` off `C^∞(X)`, each law
+  assumes only the smoothness it needs; the alternating law, antisymmetry, homogeneity and the
+  Jacobi identity assume none.
 * **The quotient description.** Passing to reduced functions identifies `C^∞(X)` with the quotient
   `C^∞(M)^G / I_Z` of the invariant Poisson Lie subalgebra by the vanishing ideal of
   `Z = μ⁻¹(O)` (`TauCeti.SmoothTwoForm.IsMomentMap.levelVanishingLieIdeal`), and the reduced bracket
@@ -67,6 +68,7 @@ All declarations are in the namespace `TauCeti.SmoothTwoForm.IsEquivariantMoment
   `reducedPoissonBracket_smul_left`, `reducedPoissonBracket_smul_right`,
   `neg_reducedPoissonBracket`, `reducedPoissonBracket_mul_left`,
   `reducedPoissonBracket_mul_right`, `reducedPoissonBracket_jacobi`: `C^∞(X)` is a Poisson algebra.
+* `reducedPoissonBracket_self`: the reduced bracket is alternating, `{F, F} = 0`.
 * `reducedPoissonBracket_zero_left`, `reducedPoissonBracket_zero_right`: the bracket with `0`.
 * `levelVanishingLieIdealQuotientEquiv_lie`: the identification with `C^∞(M)^G / I_Z` carries
   the Lie bracket of the quotient to the reduced bracket.
@@ -177,6 +179,17 @@ theorem reducedPoissonBracket_of_notMem_right
     (hF₂ : F₂ ∉ h.reducedSmoothFunctions c) : h.reducedPoissonBracket c F₁ F₂ = 0 :=
   h.reducedPoissonBracket_of_notMem fun hF ↦ hF₂ hF.2
 
+/-- **The reduced bracket is alternating**, `{F, F} = 0`. For smooth `F` both chosen lifts are the
+same function, whose bracket with itself vanishes. -/
+@[simp]
+theorem reducedPoissonBracket_self (F : orbitRel.Quotient G (h.orbitPreimageSubMulAction c) → ℝ) :
+    h.reducedPoissonBracket c F F = 0 := by
+  by_cases hF : F ∈ h.reducedSmoothFunctions c
+  · ext q
+    rw [reducedPoissonBracket, dite_eq_left ⟨hF, hF⟩, Pi.zero_apply]
+    exact poissonBracket_self σ _ (q.out : M)
+  · exact h.reducedPoissonBracket_of_notMem_left hF
+
 variable [BoundarylessManifold I' M]
 
 /-- Two smooth functions agreeing on `μ⁻¹(O)` have the same Poisson bracket there with a smooth
@@ -286,6 +299,7 @@ theorem neg_reducedPoissonBracket (hσ : σ.IsNondegenerate) :
       neg_zero]
 
 /-- The reduced bracket with `0` on the right is `0`. -/
+@[simp]
 theorem reducedPoissonBracket_zero_right (hσ : σ.IsNondegenerate) :
     h.reducedPoissonBracket c F 0 = 0 := by
   by_cases hF : F ∈ h.reducedSmoothFunctions c
@@ -297,6 +311,7 @@ theorem reducedPoissonBracket_zero_right (hσ : σ.IsNondegenerate) :
   · exact h.reducedPoissonBracket_of_notMem_left hF
 
 /-- The reduced bracket with `0` on the left is `0`. -/
+@[simp]
 theorem reducedPoissonBracket_zero_left (hσ : σ.IsNondegenerate) :
     h.reducedPoissonBracket c 0 F = 0 := by
   rw [← h.neg_reducedPoissonBracket hσ, h.reducedPoissonBracket_zero_right hσ, neg_zero]
