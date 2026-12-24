@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Unipotent
 public import TauCeti.Algebra.AlgebraicGroup.Distribution.HopfAlgebra
 import Mathlib.Algebra.Order.Interval.Set.SuccPred
 import TauCeti.Algebra.HopfAlgebra.SymmetricAlgebra.Augmentation
+import TauCeti.Algebra.MonoidAlgebra.Ideal
 
 /-!
 # The algebra of distributions of the additive group
@@ -228,13 +229,6 @@ theorem mem_augmentationIdeal_pow_iff {n : ℕ} {a : SymmetricAlgebra R R} :
     equivPolynomial_ι_one, Polynomial.X_pow_dvd_iff]
   simp_rw [coeff_equivPolynomial]
 
-/-- A function on `𝔾ₐ` differs from its Taylor polynomial of degree less than `n` at the origin
-by an element of the `n`-th power of the augmentation ideal. -/
-theorem sub_sum_coeff_smul_pow_mem_augmentationIdeal_pow (n : ℕ) (a : SymmetricAlgebra R R) :
-    a - ∑ k ∈ Finset.range n, coeff R k a • (ι R R 1 : SymmetricAlgebra R R) ^ k ∈
-      Bialgebra.AugmentationIdeal R (SymmetricAlgebra R R) ^ n :=
-  mem_augmentationIdeal_pow_iff.2 fun k hk ↦ by simp [hk]
-
 /-! ### The order filtration -/
 
 /-- **A functional on the coordinate algebra of `𝔾ₐ` is a distribution of order at most `n`
@@ -338,31 +332,46 @@ theorem finrank_distributions [Nontrivial R] (n : ℕ) :
 
 /-! ### Jets at the origin -/
 
+/-- Under the identification `SymmetricAlgebra.equivPolynomial` of the coordinate algebra of `𝔾ₐ`
+with `R[X] = R[ℕ]`, the `n`-th power of the augmentation ideal corresponds to the ideal spanned by
+the monomials of degree at least `n`. -/
+private theorem span_of'_image_Ici_eq_map_augmentationIdeal_pow (n : ℕ) :
+    Ideal.span (AddMonoidAlgebra.of' R ℕ '' Set.Ici n) =
+      (Bialgebra.AugmentationIdeal R (SymmetricAlgebra R R) ^ n).map
+        (equivPolynomial (R := R) : SymmetricAlgebra R R →+* Polynomial R) := by
+  rw [augmentationIdeal_pow, Ideal.map_span, Set.image_singleton, RingHom.coe_coe, map_pow,
+    equivPolynomial_ι_one]
+  refine Ideal.ext fun p ↦ ?_
+  rw [AddMonoidAlgebra.mem_ideal_span_of'_image_iff fun _ _ ↦ IsUpperSet.Ici _ le_add_self,
+    Ideal.mem_span_singleton, Polynomial.X_pow_dvd_iff]
+  simp_rw [Set.notMem_Ici]
+
 /-- **The monomials `1, x, …, xⁿ` form a basis of the jets of order `n` of `𝔾ₐ` at the origin**,
 the quotient of the coordinate algebra by the `(n + 1)`-st power of the augmentation ideal. -/
 noncomputable def jetBasis (n : ℕ) :
     Basis (Fin (n + 1)) R
       (SymmetricAlgebra R R ⧸ Bialgebra.AugmentationIdeal R (SymmetricAlgebra R R) ^ (n + 1)) :=
-  Basis.mk (v := fun k ↦ Ideal.Quotient.mk _ ((ι R R 1 : SymmetricAlgebra R R) ^ (k : ℕ)))
-    (linearIndependent_iff'.2 fun s c h k hk ↦ by
-      rw [← Ideal.Quotient.mkₐ_eq_mk R] at h
-      simp_rw [← map_smul, ← map_sum] at h
-      rw [Ideal.Quotient.mkₐ_eq_mk, Ideal.Quotient.eq_zero_iff_mem] at h
-      simpa [Fin.val_inj, hk] using mem_augmentationIdeal_pow_iff.1 h k k.is_lt)
-    fun q _ ↦ by
-      obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective q
-      have h := sub_sum_coeff_smul_pow_mem_augmentationIdeal_pow (n + 1) a
-      rw [← Ideal.Quotient.eq, ← Ideal.Quotient.mkₐ_eq_mk R, map_sum] at h
-      rw [← Ideal.Quotient.mkₐ_eq_mk R, h]
-      refine Submodule.sum_mem _ fun k hk ↦ ?_
-      rw [map_smul, Ideal.Quotient.mkₐ_eq_mk]
-      exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨⟨k, Finset.mem_range.1 hk⟩, rfl⟩)
+  .reindex ((AddMonoidAlgebra.quotientSpanOf'ImageBasis R (D := Set.Ici (n + 1))
+      fun _ _ ↦ IsUpperSet.Ici _ le_add_self).map
+      (Ideal.quotientEquivAlg (Bialgebra.AugmentationIdeal R (SymmetricAlgebra R R) ^ (n + 1)) _
+        equivPolynomial (span_of'_image_Ici_eq_map_augmentationIdeal_pow R (n + 1))
+        ).symm.toLinearEquiv)
+    ((Equiv.subtypeEquivRight fun _ ↦ Set.notMem_Ici).trans Fin.equivSubtype.symm)
+
+/-- The coordinates of the jet of order `n` of a function `a` in the basis `1, x, …, xⁿ` are the
+coefficients of `a`. -/
+@[simp]
+theorem jetBasis_repr_mk (n : ℕ) (a : SymmetricAlgebra R R) (k : Fin (n + 1)) :
+    (jetBasis R n).repr (Ideal.Quotient.mk _ a) k = coeff R k a := by
+  simp [jetBasis, coeff_equivPolynomial]
 
 /-- The `k`-th vector of the basis of the jets of order `n` is the class of `xᵏ`. -/
 @[simp]
 theorem jetBasis_apply (n : ℕ) (k : Fin (n + 1)) :
     jetBasis R n k = Ideal.Quotient.mk _ ((ι R R 1 : SymmetricAlgebra R R) ^ (k : ℕ)) := by
-  rw [jetBasis, Basis.mk_apply]
+  refine (jetBasis R n).repr.injective (Finsupp.ext fun j ↦ ?_)
+  rw [Basis.repr_self, jetBasis_repr_mk, coeff_pow, Finsupp.single_apply]
+  simp only [Fin.val_inj, eq_comm]
 
 /-- The jets of `𝔾ₐ` at the origin are free modules. -/
 instance instFreeQuotientAugmentationIdealPow (n : ℕ) : Module.Free R
@@ -391,14 +400,6 @@ theorem distributionsEquivDual_distributionsBasis (n : ℕ) (k : Fin (n + 1)) :
     rw [Basis.dualBasis_apply_self, jetBasis_apply, Bialgebra.distributionsEquivDual_apply_mk,
       coe_distributionsBasis, ofConv_toConv, coeff_pow]
     simp only [Fin.val_inj]
-
-/-- The coordinates of the jet of order `n` of a function `a` in the basis `1, x, …, xⁿ` are the
-coefficients of `a`. -/
-@[simp]
-theorem jetBasis_repr_mk (n : ℕ) (a : SymmetricAlgebra R R) (k : Fin (n + 1)) :
-    (jetBasis R n).repr (Ideal.Quotient.mk _ a) k = coeff R k a := by
-  rw [← Basis.dualBasis_apply, ← distributionsEquivDual_distributionsBasis,
-    Bialgebra.distributionsEquivDual_apply_mk, coe_distributionsBasis, ofConv_toConv]
 
 /-! ### The basis of divided powers -/
 
