@@ -66,6 +66,8 @@ is `TauCeti.unitaryNormalizerPosDiagonal`.
 * `Subgroup.mem_orthogonalCentralizer`, `Subgroup.mem_orthogonalNormalizer`: membership in terms of
   commuting matrices and of `k * H * kᵀ ∈ 𝔞`.
 * `Subgroup.smul_eq_of_mem_orthogonalNormalizer`: an element of `N_K(𝔞)` carries `𝔞` onto itself.
+* `Subgroup.inv_mul_mul_mem_of_mem_orthogonalNormalizer`: `k⁻¹ * H * k ∈ 𝔞` for `k ∈ N_K(𝔞)` and
+  `H ∈ 𝔞`.
 * `Subgroup.orthogonalCentralizer_le_orthogonalNormalizer`: `M ≤ N_K(𝔞)`.
 * `Subgroup.ker_orthogonalNormalizerRepresentation`: the kernel of the action on `𝔞` is `M`.
 * `Subgroup.orthogonalWeylRepresentation_injective`: `N_K(𝔞) / M` acts faithfully on `𝔞`.
@@ -132,6 +134,13 @@ theorem mem_orthogonalNormalizer : k ∈ G.orthogonalNormalizer 𝔞 ↔
 theorem smul_eq_of_mem_orthogonalNormalizer (hk : k ∈ G.orthogonalNormalizer 𝔞) :
     ConjAct.toConjAct k • 𝔞 = 𝔞 :=
   MulAction.mem_stabilizer_iff.1 (mem_comap.1 (mem_inf.1 hk).2)
+
+/-- An element `k` of `N_K(𝔞)` also satisfies `k⁻¹ * H * k ∈ 𝔞` for every `H ∈ 𝔞`. -/
+theorem inv_mul_mul_mem_of_mem_orthogonalNormalizer (hk : k ∈ G.orthogonalNormalizer 𝔞)
+    {H : Matrix m m ℝ} (hH : H ∈ 𝔞) : ((k⁻¹ : GL m ℝ) : Matrix m m ℝ) * H * k ∈ 𝔞 := by
+  have h := Submodule.smul_mem_pointwise_smul H (ConjAct.toConjAct k⁻¹) 𝔞 hH
+  rw [smul_eq_of_mem_orthogonalNormalizer (inv_mem hk)] at h
+  simpa [ConjAct.units_smul_def] using h
 
 /-- `M = Z_K(s)` lies in the orthogonal part `K = G ⊓ unitarySubgroup (GL m ℝ)` of `G`. -/
 theorem orthogonalCentralizer_le (G : Subgroup (GL m ℝ)) (s : Set (Matrix m m ℝ)) :

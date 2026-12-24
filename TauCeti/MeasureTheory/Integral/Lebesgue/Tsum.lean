@@ -5,16 +5,22 @@ Authors: Axel Delaval, Zhiyuan Zhang, Leheng Chen, Rémy Degenne, The Tau Ceti c
 -/
 module
 
+public import Mathlib.MeasureTheory.Function.StronglyMeasurable.AEStronglyMeasurable
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Add
+import Mathlib.Analysis.Normed.Group.InfiniteSum
 import Mathlib.MeasureTheory.Constructions.Polish.Basic
 import Mathlib.MeasureTheory.Integral.Lebesgue.Markov
 import TauCeti.Data.ENNReal.Mul
 
 /-!
-# Lebesgue integrals of sums
+# Lebesgue integrals of countable sums
 
 Sums over arbitrary index types are a.e. measurable and commute with the lower integral when
 all coordinates are a.e. measurable and vanish outside one countable set almost everywhere.
+
+If a countable series of almost everywhere strongly measurable functions `G i` converges
+unconditionally to `g x` for almost every `x`, then the lower integral of `‖g‖ₑ` is at most the
+sum of the lower integrals of the `‖G i‖ₑ`.
 
 The sum of countably many a.e. measurable nonnegative functions is finite almost everywhere as soon
 as their integrals have finite sum, or as soon as their second moments have finite sum against
@@ -22,9 +28,11 @@ weights whose reciprocals are summable.
 
 ## Main statements
 
-* `Set.Countable.aemeasurable_tsum_of_ae_support` and
-  `Set.Countable.lintegral_tsum_of_ae_support`: measurability and Tonelli's theorem for sums with
-  countable support.
+* `Set.Countable.aemeasurable_tsum_of_ae_support`: a.e. measurability of a sum with countable
+  support.
+* `Set.Countable.lintegral_tsum_of_ae_support`: Tonelli's theorem for such a sum.
+* `TauCeti.lintegral_eNorm_le_tsum_lintegral_eNorm_of_ae_hasSum`: the bound
+  `∫⁻ ‖g‖ₑ ≤ ∑' i, ∫⁻ ‖G i‖ₑ` for an a.e. sum of a series.
 * `TauCeti.ae_tsum_ne_top_of_tsum_lintegral_ne_top`: a.e. measurable functions whose integrals have
   finite sum have a pointwise sum which is finite almost everywhere.
 * `TauCeti.ae_tsum_ne_top_of_tsum_mul_lintegral_sq_ne_top`: the same conclusion from a finite sum
@@ -86,6 +94,22 @@ end Set.Countable
 namespace TauCeti
 
 variable {α : Type*} [MeasurableSpace α] {μ : Measure α}
+
+section HasSum
+
+variable {ι ε : Type*} [Countable ι] [TopologicalSpace ε] [ESeminormedAddCommMonoid ε]
+
+/-- If the series `∑ i, G i x` of countably many almost everywhere strongly measurable functions
+converges unconditionally (`HasSum`) to `g x` for almost every `x`, then the lower integral of
+`‖g‖ₑ` is at most the sum of the lower integrals of the `‖G i‖ₑ`. Both sides may be infinite. -/
+theorem lintegral_eNorm_le_tsum_lintegral_eNorm_of_ae_hasSum {G : ι → α → ε} {g : α → ε}
+    (hG : ∀ i, AEStronglyMeasurable (G i) μ) (hg : ∀ᵐ x ∂μ, HasSum (fun i ↦ G i x) (g x)) :
+    ∫⁻ x, ‖g x‖ₑ ∂μ ≤ ∑' i, ∫⁻ x, ‖G i x‖ₑ ∂μ := by
+  calc ∫⁻ x, ‖g x‖ₑ ∂μ ≤ ∫⁻ x, ∑' i, ‖G i x‖ₑ ∂μ := lintegral_mono_ae <|
+        hg.mono fun x hx ↦ hx.eNorm_le_of_bounded CompleteLattice.summable.hasSum fun _ ↦ le_rfl
+    _ = ∑' i, ∫⁻ x, ‖G i x‖ₑ ∂μ := lintegral_tsum fun i ↦ (hG i).eNorm
+
+end HasSum
 
 /-- If the integrals of countably many almost everywhere measurable nonnegative functions have
 finite sum, then the pointwise sum of the functions is finite almost everywhere. -/

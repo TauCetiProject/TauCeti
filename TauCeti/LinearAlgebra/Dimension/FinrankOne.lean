@@ -5,14 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Dimension.Finrank
-public import Mathlib.LinearAlgebra.Dual.Defs
+public import Mathlib.LinearAlgebra.Dimension.Free
 public import Mathlib.LinearAlgebra.Ray
 import Mathlib.LinearAlgebra.Basis.VectorSpace
 import Mathlib.LinearAlgebra.Dimension.Finite
-import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
 import Mathlib.LinearAlgebra.FiniteDimensional.Basic
-import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
 
 /-!
 # Spanning vectors and linear relations in a one-dimensional space
@@ -33,6 +30,10 @@ multiples of each other (`TauCeti.exists_pos_smul_eq_of_apply_pos_of_finrank_eq_
 
 Conversely, a nontrivial space that is not one-dimensional has rank greater than `1`
 (`TauCeti.one_lt_rank_of_finrank_ne_one`).
+
+Over a commutative semiring with the strong rank condition, every linear automorphism of a free
+module of rank one is multiplication by a unit
+(`LinearEquiv.exists_eq_smulOfUnit_of_finrank_eq_one`).
 -/
 
 public section
@@ -135,3 +136,18 @@ theorem one_lt_rank_of_finrank_ne_one {K V : Type*} [DivisionRing K] [AddCommGro
   · exact Cardinal.one_lt_aleph0.trans_le (not_lt.1 (mt Module.rank_lt_aleph0_iff.1 hfin))
 
 end TauCeti
+
+namespace LinearEquiv
+
+/-- Every linear automorphism of a free module of rank one over a commutative semiring with the
+strong rank condition is multiplication by a unit. -/
+theorem exists_eq_smulOfUnit_of_finrank_eq_one {R M : Type*} [CommSemiring R]
+    [StrongRankCondition R] [AddCommMonoid M] [Module R M] [Module.Free R M]
+    (d1 : finrank R M = 1) (f : M ≃ₗ[R] M) : ∃ u : Rˣ, f = smulOfUnit u := by
+  -- `R → Module.End R M`, `c ↦ c • id`, is bijective, hence so is the map on units.
+  obtain ⟨u, hu⟩ := (Units.map_bijective (f := (algebraMap R (Module.End R M)).toMonoidHom)
+    (smul_id_of_finrank_eq_one d1).bijective).2 (LinearMap.GeneralLinearGroup.ofLinearEquiv f)
+  refine ⟨u, LinearEquiv.ext fun x ↦ ?_⟩
+  exact (by simpa using (LinearMap.congr_fun (congrArg Units.val hu) x).symm : f x = (u : R) • x)
+
+end LinearEquiv

@@ -192,6 +192,77 @@ theorem range_frobeniusSubOne_le_comap {N : FrobeniusModuleCat σ} (f : M ⟶ N)
       (LinearMap.range N.frobeniusSubOne).comap (restrictScalarsHom f).hom :=
   Module.End.range_sub_one_le_comap_of_comp_eq_comp (restrictScalarsHom_comp_fixedRingFrobenius f)
 
+section Maps
+
+variable {N P : FrobeniusModuleCat σ}
+
+theorem restrictScalarsHom_apply (f : M ⟶ N) (x : M.carrier) :
+    (restrictScalarsHom f).hom x = f.hom.f x := by
+  rw [restrictScalarsHom, ModuleCat.hom_ofHom, LinearMap.restrictScalars_apply]
+
+/-- Restricting scalars to the fixed ring leaves the underlying function unchanged. -/
+theorem coe_restrictScalarsHom (f : M ⟶ N) :
+    ⇑(restrictScalarsHom f).hom = ⇑f.hom.f :=
+  funext (restrictScalarsHom_apply f)
+
+/-- The map on fixed vectors induced by a Frobenius module morphism. -/
+noncomputable def kerMap (f : M ⟶ N) :
+    LinearMap.ker M.frobeniusSubOne →ₗ[σ.eqLocus (RingHom.id S)] LinearMap.ker N.frobeniusSubOne :=
+  (restrictScalarsHom f).hom.restrict (fun _ hx => ker_frobeniusSubOne_le_comap f hx)
+
+/-- The map on coinvariants induced by a Frobenius module morphism. -/
+noncomputable def cokerMap (f : M ⟶ N) :
+    (M.carrier ⧸ LinearMap.range M.frobeniusSubOne) →ₗ[σ.eqLocus (RingHom.id S)]
+      N.carrier ⧸ LinearMap.range N.frobeniusSubOne :=
+  (LinearMap.range M.frobeniusSubOne).mapQ _ (restrictScalarsHom f).hom
+    (range_frobeniusSubOne_le_comap f)
+
+theorem kerMap_def (f : M ⟶ N) :
+    kerMap f = (restrictScalarsHom f).hom.restrict
+      (fun _ hx ↦ ker_frobeniusSubOne_le_comap f hx) := (rfl)
+
+theorem cokerMap_def (f : M ⟶ N) :
+    cokerMap f = (LinearMap.range M.frobeniusSubOne).mapQ _ (restrictScalarsHom f).hom
+      (range_frobeniusSubOne_le_comap f) := (rfl)
+
+@[simp] theorem kerMap_apply_val (f : M ⟶ N) (x : LinearMap.ker M.frobeniusSubOne) :
+    (kerMap f x).val = f.hom.f x.val := by
+  rw [kerMap_def, LinearMap.restrict_apply, Subtype.coe_mk, restrictScalarsHom_apply]
+
+@[simp] theorem cokerMap_mk (f : M ⟶ N) (x : M.carrier) :
+    cokerMap f (Submodule.Quotient.mk x) = Submodule.Quotient.mk (f.hom.f x) := by
+  rw [cokerMap, Submodule.mapQ_apply, restrictScalarsHom_apply]
+
+@[simp] theorem kerMap_id (X : FrobeniusModuleCat σ) : kerMap (𝟙 X) = LinearMap.id := by
+  apply LinearMap.ext
+  intro x
+  apply Subtype.ext
+  rw [kerMap_apply_val, id_hom_f, ModuleCat.id_apply, LinearMap.id_apply]
+
+@[simp] theorem kerMap_comp (f : M ⟶ N) (g : N ⟶ P) :
+    kerMap (f ≫ g) = (kerMap g).comp (kerMap f) := by
+  apply LinearMap.ext
+  intro x
+  apply Subtype.ext
+  rw [LinearMap.comp_apply, kerMap_apply_val, kerMap_apply_val, kerMap_apply_val,
+    comp_hom_f, ModuleCat.comp_apply]
+
+@[simp] theorem cokerMap_id (X : FrobeniusModuleCat σ) : cokerMap (𝟙 X) = LinearMap.id := by
+  apply LinearMap.ext
+  intro x
+  obtain ⟨y, rfl⟩ := Submodule.Quotient.mk_surjective _ x
+  rw [cokerMap_mk, id_hom_f, ModuleCat.id_apply, LinearMap.id_apply]
+
+@[simp] theorem cokerMap_comp (f : M ⟶ N) (g : N ⟶ P) :
+    cokerMap (f ≫ g) = (cokerMap g).comp (cokerMap f) := by
+  apply LinearMap.ext
+  intro x
+  obtain ⟨y, rfl⟩ := Submodule.Quotient.mk_surjective _ x
+  rw [LinearMap.comp_apply, cokerMap_mk, cokerMap_mk, cokerMap_mk, comp_hom_f,
+    ModuleCat.comp_apply]
+
+end Maps
+
 variable (σ) in
 /-- The Frobenius cohomology complex as a functor from linearized Frobenius modules to cochain
 complexes of `S^{σ = 1}`-modules. -/
@@ -254,17 +325,18 @@ morphism `f` on `H⁰` is the restriction of `f` to the fixed vectors. -/
 theorem homologyZeroIso_hom_naturality {N : FrobeniusModuleCat σ} (f : M ⟶ N) :
     HomologicalComplex.homologyMap (cochainComplexMap f) 0 ≫ N.homologyZeroIso.hom =
       M.homologyZeroIso.hom ≫
-        ModuleCat.ofHom ((restrictScalarsHom f).hom.restrict (ker_frobeniusSubOne_le_comap f)) :=
-  Module.End.subOneComplexHomologyIso₀_hom_naturality _ _ _
+        ModuleCat.ofHom (kerMap f) := by
+  rw [kerMap_def]
+  exact Module.End.subOneComplexHomologyIso₀_hom_naturality _ _ _
 
 variable {M} in
 /-- The identification of `H¹` with `M ⧸ (F - 1) M` is natural: the map induced by a morphism
 `f` on `H¹` is the map of quotients induced by `f`. -/
 theorem homologyOneIso_inv_naturality {N : FrobeniusModuleCat σ} (f : M ⟶ N) :
     M.homologyOneIso.inv ≫ HomologicalComplex.homologyMap (cochainComplexMap f) 1 =
-      ModuleCat.ofHom ((LinearMap.range M.frobeniusSubOne).mapQ _ (restrictScalarsHom f).hom
-        (range_frobeniusSubOne_le_comap f)) ≫ N.homologyOneIso.inv :=
-  Module.End.subOneComplexHomologyIso₁_inv_naturality _ _ _
+      ModuleCat.ofHom (cokerMap f) ≫ N.homologyOneIso.inv := by
+  rw [cokerMap_def]
+  exact Module.End.subOneComplexHomologyIso₁_inv_naturality _ _ _
 
 end Homology
 
@@ -308,6 +380,20 @@ theorem cokerEquivOfIso_mk {M N : FrobeniusModuleCat σ} (e : M ≅ N) (x : M.ca
     cokerEquivOfIso e (Submodule.Quotient.mk x) = Submodule.Quotient.mk (e.hom.hom.f x) := by
   exact (LinearMap.cokerEquivOfComp_mk _ _ (restrictScalarsHom_comp_frobeniusSubOne e.hom) x).trans
     (congrArg Submodule.Quotient.mk (Iso.toLinearEquiv_apply ((forget σ).mapIso e) x))
+
+@[simp] theorem _root_.CategoryTheory.Iso.frobeniusModuleCat_kerEquivOfIso_toLinearMap
+    {M N : FrobeniusModuleCat σ} (e : M ≅ N) :
+    (kerEquivOfIso e).toLinearMap = kerMap e.hom := by
+  apply LinearMap.ext
+  intro x
+  exact Subtype.ext ((kerEquivOfIso_apply_val e x).trans (kerMap_apply_val e.hom x).symm)
+
+@[simp] theorem _root_.CategoryTheory.Iso.frobeniusModuleCat_cokerEquivOfIso_toLinearMap
+    {M N : FrobeniusModuleCat σ} (e : M ≅ N) :
+    (cokerEquivOfIso e).toLinearMap = cokerMap e.hom := by
+  apply Submodule.quot_hom_ext
+  intro y
+  exact (cokerEquivOfIso_mk e y).trans (cokerMap_mk e.hom y).symm
 
 /-- The inverse on kernels applies the inverse bundle map. -/
 @[simp] theorem kerEquivOfIso_symm_apply_val {M N : FrobeniusModuleCat σ} (e : M ≅ N)
