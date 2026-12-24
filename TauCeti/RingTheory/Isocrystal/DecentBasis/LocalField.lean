@@ -75,14 +75,10 @@ private theorem of_integer_breve {P : Prop}
       (∀ x, IsLocalRing.residue 𝒪[Breve E] (φ x) = IsLocalRing.residue 𝒪[Breve E] x ^ p ^ f) →
       (∀ {π : 𝒪[E]}, Irreducible π → ∃ ϖ, Irreducible ϖ ∧ φ ϖ = ϖ ∧
         algebraMap 𝒪[Breve E] (Breve E) ϖ = algebraMap E (Breve E) π) → P) : P := by
-  have := breveIsDiscreteValuationRing E
-  have := breveIsAdicComplete E
-  obtain ⟨p, f, hp, _, hf, hφ⟩ := exists_residue_integerFrobenius_eq_pow E
-  have : Fact p.Prime := ⟨hp⟩
-  refine h (φ := (integerFrobenius E : 𝒪[Breve E] →+* 𝒪[Breve E]))
+  obtain ⟨p, f, _, _, hf, hφ⟩ := exists_residue_integerFrobenius_eq_pow E
+  exact h (φ := (integerFrobenius E : 𝒪[Breve E] →+* 𝒪[Breve E]))
     (by simp [Algebra.algebraMap_ofSubsemiring_apply]) hf hφ
-    fun {π} hπ ↦ ⟨_, hπ.algebraMap_integer_breve, by simp, ?_⟩
-  rw [Algebra.algebraMap_ofSubsemiring_apply, Valuation.HasExtension.val_algebraMap]
+    fun {π} hπ ↦ ⟨_, hπ.algebraMap_integer_breve, by simp, algebraMap_algebraMap_integer_breve π⟩
 
 /-- **The Newton vector of an isocrystal over `Breve E`.** Let `π` be a uniformizer of the
 nonarchimedean local field `E`. For every injective endomorphism `Φ` of a finite-dimensional
