@@ -53,7 +53,7 @@ contribute.
   `continuous_of_forall_apply_eq_finsum` (in the namespace
   `TauCeti.sectionClassicalPseudodifferentialOperators`): scalar operators tensored with cut-off
   frames, and locally finite sums, depend continuously on their terms.
-* `continuous_smul_comp`, `continuous_comp_smul` and `continuous_smul_comp_comp_smul_of_disjoint`
+* `continuous_smul_left`, `continuous_comp_smul` and `continuous_smul_comp_smul_of_disjoint`
   (in the same namespace): multiplication by a smooth function on either side is continuous, and
   the off-diagonal pieces `f P g` of an operator, for `f` and `g` with disjoint supports, depend
   continuously on it in every order.
@@ -225,7 +225,7 @@ theorem continuous_toSpanSingleton_comp_comp_cutoffFrameCoeff
     ℓ σ).symm
 
 /-- Multiplication on the left by a smooth function, `P ↦ g P`, is continuous. -/
-theorem continuous_smul_comp (g : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :
+theorem continuous_smul_left (g : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :
     Continuous fun P : sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E)
         (W := W) (F := F) m ↦
       (⟨_, smul_mem_sectionClassicalPseudodifferentialOperators P.property g⟩ :
@@ -252,9 +252,8 @@ theorem continuous_comp_smul (g : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(
 
 /-- **Off-diagonal pieces are continuous in every order.** If the smooth functions `f` and `g` have
 disjoint supports, then `P ↦ f P g` is continuous from the classical pseudodifferential operators of
-order `m` between bundles to those of any order `m'`. So the topology of the operators of order `m`
-controls these operators of order `-∞` in every order. -/
-theorem continuous_smul_comp_comp_smul_of_disjoint
+order `m` between bundles to those of any order `m'`. -/
+theorem continuous_smul_comp_smul_of_disjoint
     {f g : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯} (hfg : Disjoint (tsupport f) (tsupport g))
     (m' : ℝ) :
     Continuous fun P : sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E)

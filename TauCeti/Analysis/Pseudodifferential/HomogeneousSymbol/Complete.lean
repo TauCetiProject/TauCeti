@@ -95,17 +95,17 @@ order `m`. -/
 theorem isClosed_range_cutoffSymbol :
     IsClosed (Set.range (cutoffSymbol χ :
       HomogeneousSymbol (CoordinateSpace n) (CoordinateSpace n) V W m → Symbol n V W m)) := by
-  have hev (x ξ : CoordinateSpace n) :
-      Continuous fun b : Symbol n V W m ↦ b.coefficient (x, ξ) := by
-    simpa using Symbol.continuous_mixedDeriv (V := V) (W := W) (m := m) [] [] x ξ
   have hrange : Set.range (cutoffSymbol χ :
       HomogeneousSymbol (CoordinateSpace n) (CoordinateSpace n) V W m → Symbol n V W m) =
       {b | ∀ x ξ, b.coefficient (x, ξ) =
         χ ξ • ‖ξ‖ ^ m • (2 : ℝ) ^ (-m) • b.coefficient (x, (2 : ℝ) • ‖ξ‖⁻¹ • ξ)} :=
     Set.ext fun b ↦ mem_range_cutoffSymbol_iff χ
   simp only [hrange, Set.ofPred_forall]
-  exact isClosed_iInter fun x ↦ isClosed_iInter fun ξ ↦ isClosed_eq (hev x ξ)
-    (by fun_prop)
+  exact isClosed_iInter fun x ↦ isClosed_iInter fun ξ ↦
+    isClosed_eq (Symbol.continuous_coefficient_apply (x, ξ)) <| by
+      have := Symbol.continuous_coefficient_apply (V := V) (W := W) (m := m)
+        (x, (2 : ℝ) • ‖ξ‖⁻¹ • ξ)
+      fun_prop
 
 instance instFirstCountableTopology :
     FirstCountableTopology (HomogeneousSymbol (CoordinateSpace n) (CoordinateSpace n) V W m) :=

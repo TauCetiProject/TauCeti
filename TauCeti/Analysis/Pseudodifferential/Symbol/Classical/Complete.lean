@@ -95,18 +95,16 @@ theorem mem_range_termsRemaindersCLM_iff
 /-- The terms and remainders of the classical symbols form a closed subspace. -/
 theorem isClosed_range_termsRemaindersCLM :
     IsClosed (Set.range (termsRemaindersCLM n V W m χ)) := by
-  have hev {m' : ℝ} (q : CoordinateSpace n × CoordinateSpace n) :
-      Continuous fun b : Symbol n V W m' ↦ b.coefficient q := by
-    simpa using Symbol.continuous_mixedDeriv (V := V) (W := W) (m := m') [] [] q.1 q.2
   have hrange : Set.range (termsRemaindersCLM n V W m χ) = {p | ∀ N q, (p.2 N).coefficient q =
       (p.2 0).coefficient q - ∑ j ∈ Finset.range N, (cutoffSymbol χ (p.1 j)).coefficient q} :=
     Set.ext fun p ↦ mem_range_termsRemaindersCLM_iff χ
   simp only [hrange, Set.ofPred_forall]
   refine isClosed_iInter fun N ↦ isClosed_iInter fun q ↦ isClosed_eq
-    ((hev q).comp ((continuous_apply N).comp continuous_snd)) ?_
-  exact Continuous.sub ((hev q).comp ((continuous_apply 0).comp continuous_snd))
-    (continuous_finsetSum _ fun j _ ↦ (hev q).comp ((continuous_cutoffSymbol V W _ χ).comp
-      ((continuous_apply j).comp continuous_fst)))
+    ((Symbol.continuous_coefficient_apply q).comp ((continuous_apply N).comp continuous_snd)) ?_
+  exact Continuous.sub
+    ((Symbol.continuous_coefficient_apply q).comp ((continuous_apply 0).comp continuous_snd))
+    (continuous_finsetSum _ fun j _ ↦ (Symbol.continuous_coefficient_apply q).comp
+      ((continuous_cutoffSymbol V W _ χ).comp ((continuous_apply j).comp continuous_fst)))
 
 instance instFirstCountableTopology : FirstCountableTopology (ClassicalSymbol n V W m) :=
   (isInducing_termsRemaindersCLM (default : FrequencyCutoff (CoordinateSpace n)))
