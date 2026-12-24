@@ -97,7 +97,7 @@ theorem IsFlat.commute_pCurvature (hc : c.IsFlat) (D E : Derivation R A A) :
   -- `ψ(D)` commutes with `∇_E` and `∇_{E^[p]}`, hence with `ψ(E) = (∇_E)^p - ∇_{E^[p]}`.
   have h : Commute ((c.pCurvature p E).restrictScalars R)
       ((c.pCurvature p D).restrictScalars R) := by
-    rw [pCurvature_restrictScalars (D := E)]
+    rw [pCurvature_restrictScalars (p := p) (D := E)]
     exact ((hc.commute_evalDerivation_pCurvature p D E).pow_left p).sub_left
       (hc.commute_evalDerivation_pCurvature p D (E.pPow p))
   apply LinearMap.restrictScalars_injective R
