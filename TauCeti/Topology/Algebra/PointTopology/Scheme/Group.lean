@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.GroupScheme.Points
 public import TauCeti.Topology.Algebra.PointTopology.Scheme.Basic
+public import TauCeti.AlgebraicGeometry.GroupScheme.Reduction
 
 /-!
 # The group of points of a group scheme
@@ -273,20 +274,18 @@ open MonoidalCategory CartesianMonoidalCategory
 
 variable (R A) in
 /-- **Sections are points.** A section of `A` over `Spec k`, that is a morphism from the monoidal
-unit of `Over (Spec k)`, gives an `R`-point of `A` for every `k`-algebra `R`, multiplicatively. -/
+unit of `Over (Spec k)`, gives an `R`-point of `A` for every `k`-algebra `R`, multiplicatively:
+restriction of integral points (`TauCeti.GroupScheme.restrictIntegralPointsHom`) followed by the
+identification of morphisms from `Spec R` with points. -/
 noncomputable def sectionPointHom : (𝟙_ (Over (Spec (.of k))) ⟶ A) →* Points (R := R) A.hom :=
-  (overHomMulEquiv R A).toMonoidHom.comp
-    { toFun s := toUnit _ ≫ s
-      map_one' := MonObj.comp_one _
-      map_mul' _ _ := MonObj.comp_mul _ _ _ }
+  (overHomMulEquiv R A).toMonoidHom.comp (GroupScheme.restrictIntegralPointsHom A R)
 
 /-- The `R`-point of a section is the structure map of `Spec R` followed by the section. -/
 @[simp]
 theorem sectionPointHom_val (s : 𝟙_ (Over (Spec (.of k))) ⟶ A) :
     (sectionPointHom R A s).val = Spec.algebraMap k R ≫ s.left := by
   simp only [sectionPointHom, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
-    coe_overHomMulEquiv, overHomEquiv_apply_val, MonoidHom.coe_mk, OneHom.coe_mk, Over.comp_left,
-    Over.toUnit_left, Over.mk_hom]
+    coe_overHomMulEquiv, overHomEquiv_apply_val, GroupScheme.restrictIntegralPointsHom_apply_left]
 
 /-- The `k`-point of a section is its underlying morphism. -/
 theorem sectionPointHom_self_val (s : 𝟙_ (Over (Spec (.of k))) ⟶ A) :
