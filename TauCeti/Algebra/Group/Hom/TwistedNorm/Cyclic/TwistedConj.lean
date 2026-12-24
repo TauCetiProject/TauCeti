@@ -52,7 +52,7 @@ conjugation on `H`, which can have more classes.
 
 * `TauCeti.familyTwistedProd_succ`, `TauCeti.familyTwistedProd_snoc`: the twisted product, split at
   the first or at the last entry.
-* `TauCeti.familyTwistedProd_const`: for a constant family `σ`, the twisted product is
+* `Monoid.End.familyTwistedProd_const`: for a constant family `σ`, the twisted product is
   `MonoidHom.twistedProd`. The composite is then `σ ^ d` by `Fin.partialProd_const`.
 * `TauCeti.familyTwistedProd_mul_mul_cyclicShift_inv`: the twisted product carries
   `F`-twisted conjugation by `g` to `τ`-twisted conjugation by `g 0`.
@@ -141,8 +141,8 @@ theorem familyTwistedProd_snoc (θ : Fin n → Monoid.End M) (φ : Monoid.End M)
 /-- For a constant family `σ`, the twisted product is `MonoidHom.twistedProd`:
 `b₀ * σ b₁ * ⋯ * σ ^ (n-1) b_{n-1}`. -/
 @[simp]
-theorem familyTwistedProd_const (σ : Monoid.End M) (b : Fin n → M) :
-    familyTwistedProd (fun _ ↦ σ) b = MonoidHom.twistedProd σ b := by
+theorem _root_.Monoid.End.familyTwistedProd_const (σ : Monoid.End M) (b : Fin n → M) :
+    TauCeti.familyTwistedProd (fun _ ↦ σ) b = MonoidHom.twistedProd σ b := by
   simp only [familyTwistedProd_def, Fin.partialProd_const, Monoid.End.coe_pow, Fin.val_castSucc]
   exact (twistedProd_def σ b).symm
 
@@ -152,22 +152,15 @@ theorem familyTwistedProd_mulSingle_zero (θ : Fin (n + 1) → Monoid.End M) (a 
     familyTwistedProd θ (Pi.mulSingle 0 a) = a := by
   simp [familyTwistedProd_def, List.ofFn_succ]
 
-/-- Partial composites of two intertwined families: `κ 0` intertwines the composites of the first
-`j` steps with the homomorphism at the end of these steps. -/
-private theorem apply_partialProd {κ : Fin (n + 1) → M →* N} {θ : Fin (n + 1) → Monoid.End M}
+/-- A cyclic intertwining family, continued by `κ 0` after the last entry, intertwines the two
+families step by step. -/
+private theorem snoc_comp_eq {κ : Fin (n + 1) → M →* N} {θ : Fin (n + 1) → Monoid.End M}
     {θ' : Fin (n + 1) → Monoid.End N}
-    (hκ : ∀ i, (κ i).comp (θ i) = (θ' i).comp (κ (finRotate (n + 1) i))) (j : Fin (n + 2))
-    (x : M) : κ 0 (Fin.partialProd θ j x) =
-      Fin.partialProd θ' j ((Fin.snoc κ (κ 0) : Fin (n + 2) → M →* N) j x) := by
-  induction j using Fin.induction generalizing x with
-  | zero =>
-    rw [Fin.partialProd_zero, Fin.partialProd_zero, Fin.snoc_apply_zero, Monoid.End.coe_one,
-      Monoid.End.coe_one, id_eq, id_eq]
-  | succ i ih =>
-    have h : κ i (θ i x) = θ' i (κ (finRotate (n + 1) i) x) := DFunLike.congr_fun (hκ i) x
-    rw [Fin.partialProd_succ, Fin.partialProd_succ, Monoid.End.coe_mul, Monoid.End.coe_mul,
-      Function.comp_apply, Function.comp_apply, ih, Fin.snoc_castSucc, h, Fin.snoc_self_zero_succ,
-      finRotate_apply]
+    (hκ : ∀ i, (κ i).comp (θ i) = (θ' i).comp (κ (finRotate (n + 1) i))) (i : Fin (n + 1)) :
+    ((Fin.snoc κ (κ 0) : Fin (n + 2) → M →* N) i.castSucc).comp (θ i) =
+      MonoidHom.comp (θ' i) ((Fin.snoc κ (κ 0) : Fin (n + 2) → M →* N) i.succ) := by
+  rw [Fin.snoc_castSucc, Fin.snoc_self_zero_succ, ← finRotate_apply]
+  exact hκ i
 
 /-- If the `κ i` intertwine the endomorphisms `θ i` with the `θ' i` around the cycle, then `κ 0`
 intertwines their composites. -/
@@ -177,8 +170,8 @@ theorem comp_partialProd_last {κ : Fin (n + 1) → M →* N} {θ : Fin (n + 1) 
     (κ 0).comp (Fin.partialProd θ (Fin.last (n + 1)) : Monoid.End M) =
       MonoidHom.comp (Fin.partialProd θ' (Fin.last (n + 1)) : Monoid.End N) (κ 0) :=
   MonoidHom.ext fun x ↦ by
-    have h := apply_partialProd hκ (Fin.last (n + 1)) x
-    rw [Fin.snoc_last] at h
+    have h := Fin.apply_partialProd_of_forall_comp_eq (snoc_comp_eq hκ) (Fin.last (n + 1)) x
+    rw [Fin.snoc_apply_zero, Fin.snoc_last] at h
     -- Both sides of `h` are the values of the two composites at `x`.
     exact h
 
@@ -188,8 +181,12 @@ theorem map_familyTwistedProd {κ : Fin (n + 1) → M →* N} {θ : Fin (n + 1) 
     {θ' : Fin (n + 1) → Monoid.End N}
     (hκ : ∀ i, (κ i).comp (θ i) = (θ' i).comp (κ (finRotate (n + 1) i))) (b : Fin (n + 1) → M) :
     κ 0 (familyTwistedProd θ b) = familyTwistedProd θ' (MonoidHom.piMap κ b) := by
-  simp only [familyTwistedProd_def, map_list_prod, List.map_ofFn, Function.comp_def,
-    apply_partialProd hκ, Fin.snoc_castSucc, piMap_apply]
+  have h (i : Fin (n + 1)) (x : M) : κ 0 (Fin.partialProd θ i.castSucc x) =
+      Fin.partialProd θ' i.castSucc (κ i x) := by
+    have h := Fin.apply_partialProd_of_forall_comp_eq (snoc_comp_eq hκ) i.castSucc x
+    rwa [Fin.snoc_apply_zero, Fin.snoc_castSucc] at h
+  simp only [familyTwistedProd_def, map_list_prod, List.map_ofFn, Function.comp_def, h,
+    piMap_apply]
 
 end TwistedProd
 
@@ -226,15 +223,12 @@ entry is arbitrary. -/
 private theorem existsUnique_mul_mul_map_inv_eq {m : ℕ} (θ : Fin m → Monoid.End H) (b c : Fin m → H)
     (h : H) : ∃! u : Fin (m + 1) → H,
       u (Fin.last m) = h ∧ ∀ i, u i.castSucc * b i * (θ i (u i.succ))⁻¹ = c i := by
-  -- The equation at `i` gives `u i` from `u (i + 1)`.
-  refine ⟨fun j ↦ Fin.reverseInduction (motive := fun _ ↦ H) h
-    (fun i x ↦ c i * θ i x * (b i)⁻¹) j, ⟨by simp, fun i ↦ by simp⟩, fun u ⟨hu, hu'⟩ ↦ ?_⟩
-  funext j
-  induction j using Fin.reverseInduction with
-  | last => simp [hu]
-  | cast i ih =>
-    rw [Fin.reverseInduction_castSucc, ← ih, ← hu' i]
-    simp
+  have key (u : Fin (m + 1) → H) (i : Fin m) :
+      u i.castSucc = c i * θ i (u i.succ) * (b i)⁻¹ ↔
+        u i.castSucc * b i * (θ i (u i.succ))⁻¹ = c i := by
+    rw [eq_mul_inv_iff_mul_eq, ← mul_inv_eq_iff_eq_mul]
+  simpa only [key] using Fin.existsUnique_last_eq_and_forall_castSucc_eq (α := fun _ ↦ H) h
+    fun i x ↦ c i * θ i x * (b i)⁻¹
 
 /-- Let `τ` be the composite of the `θ i` around the cycle, and let `h` conjugate the twisted
 product of `b` to the twisted product of `c`, for conjugation twisted by `τ`. Then there is exactly
