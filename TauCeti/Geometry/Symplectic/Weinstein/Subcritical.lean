@@ -80,19 +80,6 @@ section BoundarylessManifold
 
 variable [BoundarylessManifold I M]
 
-/-- The trajectories of the Liouville field of a Weinstein manifold are the orbits of a flow, whose
-stable and unstable sets are the sets of points with a given forward or backward limit. -/
-private theorem exists_flow_stableSet_eq_unstableSet_eq [Nonempty M] (h : IsWeinstein σ α Z φ) :
-    ∃ ψ : Flow ℝ M, flowOf Z = ψ ∧
-      (∀ a, ψ.stableSet a = {x : M | Tendsto (fun t ↦ flowOf Z t x) atTop (𝓝 a)}) ∧
-        ∀ a, ψ.unstableSet a = {x : M | Tendsto (fun t ↦ flowOf Z t x) atBot (𝓝 a)} := by
-  have := h.isProperMap.weaklyLocallyCompactSpace
-  have := CompleteSpace.of_locallyCompact_manifold M I
-  have hψ := flowOf_eq_globalFlow (h.contMDiff.of_le (by simp)) h.isCompleteVectorField
-  refine ⟨_, hψ, fun a ↦ ?_, fun a ↦ ?_⟩
-  · simp only [hψ, Set.ext_iff, Flow.mem_stableSet, mem_ofPred_eq, implies_true]
-  · simp only [hψ, Set.ext_iff, Flow.mem_unstableSet, mem_ofPred_eq, implies_true]
-
 omit [BoundarylessManifold I M] in
 /-- Every point `q` of a Weinstein manifold has a compact neighbourhood containing no zero of the
 Liouville field other than possibly `q`. -/
@@ -118,27 +105,23 @@ theorem exists_mem_closure_tendsto_atBot_of_mem_closure_of_tendsto_atTop (h : Is
   have := h.isProperMap.sigmaCompactSpace
   have := Manifold.metrizableSpace I M
   let _ : MetricSpace M := TopologicalSpace.metrizableSpaceMetric M
-  obtain ⟨ψ, hψ, hs, hu⟩ := h.exists_flow_stableSet_eq_unstableSet_eq
+  obtain ⟨ψ, hψ, -⟩ := h.exists_flow
   obtain ⟨K, hK, hKc, hiso⟩ := h.exists_mem_nhds_isCompact_forall_eq_zero q
   obtain ⟨r, hr, hrK⟩ := nhds_basis_closedBall.mem_iff.1 hK
   have hball : IsCompact (closedBall q r) := hKc.of_isClosed_subset isClosed_closedBall hrK
   have hfwd (w : M) (hw : ∀ t, 0 ≤ t → ψ t w ∈ closedBall q r) : w ∈ ψ.stableSet q := by
     obtain ⟨z, hzr, hz0, hz⟩ := h.exists_tendsto_flowOf_atTop hball
       ((eventually_ge_atTop 0).mono fun t ht ↦ hψ ▸ hw t ht)
-    rw [hs, ← hiso z (hrK hzr) hz0]
-    exact hz
+    rwa [Flow.mem_stableSet, ← hψ, ← hiso z (hrK hzr) hz0]
   have hbwd (w : M) (hw : ∀ t, t ≤ 0 → ψ t w ∈ closedBall q r) : w ∈ ψ.unstableSet q := by
     obtain ⟨z, hz0, -, hz⟩ := h.exists_tendsto_flowOf_atBot w
-    rw [hu, ← hiso z (hrK (isClosed_closedBall.mem_of_tendsto hz
+    rwa [Flow.mem_unstableSet, ← hψ, ← hiso z (hrK (isClosed_closedBall.mem_of_tendsto hz
       ((eventually_le_atBot 0).mono fun t ht ↦ hψ ▸ hw t ht))) hz0]
-    exact hz
+  simp only [hψ, ← Flow.mem_stableSet, ← Flow.mem_unstableSet, ofPred_mem_eq] at hyp hyq ⊢
   obtain ⟨z, ⟨hzp, hzq⟩, hzr⟩ :=
     ψ.exists_mem_closure_inter_unstableSet_of_mem_closure_inter_stableSet hr
       (hball.of_isClosed_subset isClosed_sphere sphere_subset_closedBall) hfwd hbwd
-      (ψ.isInvariant_stableSet p) (Flow.disjoint_stableSet hpq) (y := y)
-      (by rw [hs, hs]; exact ⟨hyp, hyq⟩)
-  rw [hs] at hzp
-  rw [hu] at hzq
+      (ψ.isInvariant_stableSet p) (Flow.disjoint_stableSet hpq) ⟨hyp, hyq⟩
   exact ⟨z, hzp, dist_pos.1 (hzr ▸ hr), hzq⟩
 
 /-- **The stable set of a zero with closed unstable set is not approached by other stable sets.**
@@ -153,12 +136,11 @@ theorem disjoint_closure_setOf_tendsto (h : IsWeinstein σ α Z φ) (hpq : p ≠
     h.exists_mem_closure_tendsto_atBot_of_mem_closure_of_tendsto_atTop hpq hyp hyq
   -- `z` flows forward to a zero `q'`, which lies in the closed unstable set of `q`, so `q' = q`.
   obtain ⟨q', ⟨hq'0, -⟩, hzq'⟩ := mem_iUnion₂.1 (h.closure_setOf_tendsto_subset p hzp)
-  have : Nonempty M := ⟨q⟩
-  obtain ⟨ψ, hψ, -, hu⟩ := h.exists_flow_stableSet_eq_unstableSet_eq
-  have hzψ : z ∈ ψ.unstableSet q := (hu q).symm ▸ hz
-  have hq'q : q' ∈ ψ.unstableSet q := (hu q ▸ hq).mem_of_tendsto hzq' <|
-    .of_forall fun t ↦ hψ ▸ ψ.isInvariant_unstableSet q t hzψ
-  rw [hu, mem_ofPred_eq] at hq'q
+  obtain ⟨ψ, hψ, -⟩ := h.exists_flow
+  have hq'q : Tendsto (fun t ↦ flowOf Z t q') atBot (𝓝 q) := by
+    refine hq.mem_of_tendsto hzq' (.of_forall fun t ↦ ?_)
+    simp only [hψ, ← Flow.mem_unstableSet, ofPred_mem_eq] at hz ⊢
+    exact ψ.isInvariant_unstableSet q t hz
   simp only [(h.contMDiff.of_le (by simp : (1 : WithTop ℕ∞) ≤ ∞) q').flowOf_eq_self_of_eq_zero
     hq'0, tendsto_const_nhds_iff] at hq'q
   exact hzq (h.eq_of_tendsto_flowOf_atTop_of_tendsto_flowOf_atBot (hq'q ▸ hzq') hz)
