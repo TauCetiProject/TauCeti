@@ -13,6 +13,7 @@ import Mathlib.Analysis.Complex.OperatorNorm
 import Mathlib.Analysis.MellinTransform
 import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
 import TauCeti.Analysis.Distribution.TemperedDistribution.Convolution
+import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.PDE.HeatKernel.Semigroup
 import TauCeti.MeasureTheory.Integral.Bochner.Lp
 
@@ -61,7 +62,8 @@ and its boundedness on `Lᵖ(E; G)` is a multiplier theorem that depends on `G`.
   `TauCeti.coeFn_complexBesselKernelL1`, the norm bound `TauCeti.norm_complexBesselKernelL1_le` and
   holomorphy `TauCeti.differentiableOn_complexBesselKernelL1`.
 * `TauCeti.besselPotentialLp`: the Bessel potential `J^w`, `re w < 0`, on `Lᵖ(E; G)`, with
-  `TauCeti.toTemperedDistribution_besselPotentialLp`, `TauCeti.norm_besselPotentialLp_le` and
+  `TauCeti.toTemperedDistribution_besselPotentialLp`, the composition law
+  `TauCeti.besselPotentialLp_besselPotentialLp_apply`, `TauCeti.norm_besselPotentialLp_le` and
   `TauCeti.differentiableOn_besselPotentialLp`.
 
 ## References
@@ -113,6 +115,12 @@ theorem complexBesselKernel_ofReal (δ : ℝ) (x : E) :
     ← ofReal_cpow ht.le]
   push_cast
   ring
+
+/-- The Bessel kernel of complex order is even. -/
+@[simp]
+theorem complexBesselKernel_neg (z : ℂ) (x : E) :
+    complexBesselKernel z (-x) = complexBesselKernel z x := by
+  simp only [complexBesselKernel_apply, heatKernel_neg]
 
 variable [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
 
@@ -336,6 +344,29 @@ theorem toTemperedDistribution_besselPotentialLp [CompleteSpace G] {w : ℂ} (hw
       (Lp.eLpNorm_ne_top (besselPotentialLp G p w f)) (eLpNorm_congr_ae hK).symm.le
   rw [hu]
   exact congrArg _ (Lp.ext (hK.trans huK.symm))
+
+/-- **The orders of Bessel potentials add on `Lᵖ(E; G)`**: `J^w (J^v f) = J^(v + w) f` for
+`re v < 0` and `re w < 0`. -/
+@[simp]
+theorem besselPotentialLp_besselPotentialLp_apply [CompleteSpace G] {v w : ℂ} (hv : v.re < 0)
+    (hw : w.re < 0) (f : Lp G p (volume : Measure E)) :
+    besselPotentialLp G p w (besselPotentialLp G p v f) = besselPotentialLp G p (v + w) f := by
+  refine Lp.toTemperedDistribution_injective ?_
+  simp only [toTemperedDistribution_besselPotentialLp hw,
+    toTemperedDistribution_besselPotentialLp hv,
+    toTemperedDistribution_besselPotentialLp (show (v + w).re < 0 by rw [add_re]; linarith),
+    TemperedDistribution.fourierMultiplierCLM_fourierMultiplierCLM_apply
+      (hasTemperateGrowth_japaneseBracketCpow v) (hasTemperateGrowth_japaneseBracketCpow w)]
+  congr 2
+  funext ξ
+  rw [Pi.mul_apply, japaneseBracketCpow_add]
+
+/-- **The orders of Bessel potentials add on `Lᵖ(E; G)`**: `J^w ∘ J^v = J^(v + w)` for `re v < 0`
+and `re w < 0`. -/
+theorem besselPotentialLp_comp_besselPotentialLp [CompleteSpace G] {v w : ℂ} (hv : v.re < 0)
+    (hw : w.re < 0) :
+    besselPotentialLp G p (E := E) w ∘L besselPotentialLp G p v = besselPotentialLp G p (v + w) :=
+  ContinuousLinearMap.ext (besselPotentialLp_besselPotentialLp_apply hv hw)
 
 /-- At a negative real order `-δ`, the Bessel potential `TauCeti.besselPotentialLp G p (-δ)` is
 Mathlib's Bessel potential `J^{-δ}` on the tempered distribution of an `Lᵖ` function. -/

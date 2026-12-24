@@ -63,8 +63,8 @@ semigroup is not strongly continuous at `0`.
 * `TauCeti.norm_heatSemigroup_of_nonneg`: it preserves the `L¹` norm of nonnegative functions.
 * `TauCeti.heatSemigroup_realOperator_heatKernel`: the semigroup sends the heat
   kernel `K_s` to `K_{t+s}`.
-* `TauCeti.heatKernelL1`: the heat kernel `K_t` as an element of `L¹`, of norm at most one
-  (`TauCeti.norm_heatKernelL1_le`), depending continuously on `t > 0`
+* `TauCeti.heatKernelL1`: the heat kernel `K_t` as an element of `L¹`, of norm one at positive
+  times (`TauCeti.norm_heatKernelL1`), depending continuously on `t > 0`
   (`TauCeti.continuousOn_heatKernelL1`).
 
 ## References
@@ -304,13 +304,24 @@ theorem coeFn_heatKernelL1 {t : ℝ} (ht : 0 < t) :
   simp only [heatKernelL1, ht, ↓reduceDIte]
   exact Integrable.coeFn_toL1 _
 
-/-- The heat kernel has `L¹` norm at most one (exactly one at positive times, by mass
-conservation). -/
+/-- At nonpositive times `TauCeti.heatKernelL1` is the junk value `0`. -/
+@[simp]
+theorem heatKernelL1_of_nonpos {t : ℝ} (ht : t ≤ 0) : heatKernelL1 (E := E) t = 0 := by
+  simp only [heatKernelL1, not_lt.2 ht, ↓reduceDIte]
+
+/-- **Mass conservation in `L¹`**: at positive times the heat kernel has `L¹` norm one. -/
+@[simp]
+theorem norm_heatKernelL1 {t : ℝ} (ht : 0 < t) : ‖heatKernelL1 (E := E) t‖ = 1 := by
+  rw [L1.norm_eq_integral_norm, integral_congr_ae ((coeFn_heatKernelL1 ht).mono fun x hx ↦ by
+    rw [hx, Real.norm_of_nonneg (heatKernel_pos ht x).le]), integral_heatKernel ht]
+
+/-- The heat kernel has `L¹` norm at most one (exactly one at positive times,
+`TauCeti.norm_heatKernelL1`). -/
 theorem norm_heatKernelL1_le (t : ℝ) : ‖heatKernelL1 (E := E) t‖ ≤ 1 := by
-  by_cases ht : 0 < t
-  · rw [L1.norm_eq_integral_norm, integral_congr_ae ((coeFn_heatKernelL1 ht).mono fun x hx ↦ by
-      rw [hx, Real.norm_of_nonneg (heatKernel_pos ht x).le]), integral_heatKernel ht]
-  · simp only [heatKernelL1, ht, ↓reduceDIte, norm_zero, zero_le_one]
+  rcases lt_or_ge 0 t with ht | ht
+  · rw [norm_heatKernelL1 ht]
+  · rw [heatKernelL1_of_nonpos ht, norm_zero]
+    exact zero_le_one
 
 /-- **The heat kernels form a continuous curve in `L¹` at positive times**: by the
 Chapman–Kolmogorov identity, near `t₀ > 0` the curve is an orbit of the strongly continuous heat
