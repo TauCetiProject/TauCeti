@@ -134,12 +134,13 @@ theorem tendsto_continuousLinearMapAt_comp {Φ : ∀ i, G →L[𝕜] E (x i)} {�
 `Φ i : G → E (x i)` from a finite-dimensional space converge pointwise, in the total space, to an
 invertible map `Φ₀ : G → E x₀`, then they are eventually invertible. -/
 theorem eventually_isInvertible_of_tendsto_mk_apply {Φ : ∀ i, G →L[𝕜] E (x i)}
-    {Φ₀ : G →L[𝕜] E x₀} (hΦ₀ : Φ₀.IsInvertible) (hx : Tendsto x l (𝓝 x₀))
+    {Φ₀ : G →L[𝕜] E x₀} (hΦ₀ : Φ₀.IsInvertible)
     (hΦ : ∀ v, Tendsto (fun i ↦ TotalSpace.mk' F (x i) (Φ i v)) l
       (𝓝 (TotalSpace.mk' F x₀ (Φ₀ v)))) :
     ∀ᶠ i in l, (Φ i).IsInvertible := by
   have h₀ := FiberBundle.mem_baseSet_trivializationAt F E x₀
   have : CompleteSpace G := FiniteDimensional.completeSpace 𝕜 G
+  have hx := (((trivializationAt F E x₀).tendsto_mk_nhds_mk_iff 𝕜 h₀).1 (hΦ 0)).1
   filter_upwards [hx ((trivializationAt F E x₀).open_baseSet.mem_nhds h₀),
     (tendsto_continuousLinearMapAt_comp hΦ).eventually
       (((trivializationAt F E x₀).isInvertible_continuousLinearMapAt_comp_iff h₀).2

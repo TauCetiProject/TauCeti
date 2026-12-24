@@ -149,8 +149,6 @@ theorem tendsto_floerFrameCoeff {F : Type*} [NormedAddCommGroup F] [NormedSpace 
         J t₀ y₀ (Φt v - cov (ω.hamiltonianVectorField (G t₀)) y₀ (Φ₀ v))) :
     Tendsto (fun z ↦ ω.floerFrameCoeff cov (fun w ↦ J w.2) (fun _ _ ↦ 0) (fun w ↦ G w.2) u Φ z) l
       (𝓝 C₀) := by
-  have hy : Tendsto u l (𝓝 y₀) :=
-    ((FiberBundle.continuous_proj E (TangentSpace I : M → Type _)).tendsto _).comp hu
   let b := Module.finBasis ℝ F
   -- On the basis, `Φ z (C z b i) = D_u (Φ b i) z` converges to `Φ₀ (C₀ b i)`.
   have hb (i : Fin (Module.finrank ℝ F)) : Tendsto (fun z ↦ ω.floerFrameCoeff cov (fun w ↦ J w.2)
@@ -159,7 +157,7 @@ theorem tendsto_floerFrameCoeff {F : Type*} [NormedAddCommGroup F] [NormedSpace 
     rw [hC₀]
     refine (ω.tendsto_floerLinearization cov hJ hX hl hu (hΦ (b i)) (hΦs (b i))
       (hΦt (b i))).congr' ?_
-    filter_upwards [eventually_isInvertible_of_tendsto_mk_apply (F := E) hΦ₀ hy hΦ] with z hz
+    filter_upwards [eventually_isInvertible_of_tendsto_mk_apply (F := E) hΦ₀ hΦ] with z hz
     exact congrArg (TotalSpace.mk' E (u z))
       (ω.apply_floerFrameCoeff_finBasis cov _ _ _ u hz i).symm
   refine ContinuousLinearMap.tendsto_pointwise_iff_tendsto_of_finiteDimensional.1 fun v ↦ ?_
