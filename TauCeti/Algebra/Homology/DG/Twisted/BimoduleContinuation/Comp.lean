@@ -65,6 +65,8 @@ the two changes of basepoint followed by the concatenation of path chains in the
 * `TauCeti.BimoduleContinuationCocycle.map_comp_map`: the composition is natural in the bimodules.
 * `TauCeti.BimoduleContinuationCocycle.comp_assoc`: the composition is associative up to the
   reassociation of the bimodules.
+* `TauCeti.DGBimoduleCat.map_sum_tmul`: a morphism out of a tensor product of DG bimodules is
+  additive on finite sums of pure tensors.
 
 ## References
 
@@ -239,7 +241,7 @@ def comp (ν₁ : BimoduleContinuationCocycle mP mQ N₁) (ν₂ : BimoduleConti
 /-- A morphism out of a tensor product of DG bimodules is additive on finite sums of pure tensors.
 This is `map_sum`, read through the underlying modules: on a concrete tensor product, the
 instances found for its carrier differ from the bundled ones up to unfolding. -/
-private theorem map_sum_tmul {X : DGBimoduleCat.{uR, uA, uB, uN} hA hB}
+theorem _root_.TauCeti.DGBimoduleCat.map_sum_tmul {X : DGBimoduleCat.{uR, uA, uB, uN} hA hB}
     {Y : DGBimoduleCat.{uR, uB, uC, uN} hB hC} {Z : DGBimoduleCat.{uR, uA, uC, uN} hA hC}
     (φ : DGBimoduleCat.tensorObj X Y ⟶ Z) {ι : Type*} [Fintype ι] (a : ι → X) (b : ι → Y) :
     φ (∑ i, tmul R B (a i) (b i) : DGBimoduleCat.tensorObj X Y) =
@@ -267,7 +269,7 @@ theorem map_comp_map {N₁' : DGBimoduleCat.{uR, uA, uB, uN} hA hB}
     (ν₁.map g₁).comp (ν₂.map g₂) = (ν₁.comp ν₂).map (DGBimoduleCat.tensorMap g₁ g₂) := by
   ext x y
   rw [comp_ν, map_ν, comp_ν]
-  refine Eq.symm ((map_sum_tmul _ _ _).trans (Finset.sum_congr rfl fun z _ ↦ ?_))
+  refine Eq.symm ((DGBimoduleCat.map_sum_tmul _ _ _).trans (Finset.sum_congr rfl fun z _ ↦ ?_))
   rw [DGBimoduleCat.tensorMap_tmul, map_ν, map_ν]
 
 section Assoc
@@ -291,10 +293,10 @@ theorem comp_assoc {D : Type uD} [Ring D] [Algebra R D] {𝒟 : ℤ → Submodul
         ∑ z, tmul R B (ν₁.ν x z)
           (tmul R C (ν₂.ν z w) (ν₃.ν w y) : DGBimoduleCat.tensorObj N₂ N₃) := by
     rw [comp_ν, sum_tmul]
-    refine (map_sum_tmul _ _ _).trans (Finset.sum_congr rfl fun z _ ↦ ?_)
+    refine (DGBimoduleCat.map_sum_tmul _ _ _).trans (Finset.sum_congr rfl fun z _ ↦ ?_)
     rw [DGBimoduleCat.tensorAssoc_hom_tmul]
   rw [map_ν, comp_ν]
-  refine (map_sum_tmul _ _ _).trans ?_
+  refine (DGBimoduleCat.map_sum_tmul _ _ _).trans ?_
   rw [Finset.sum_congr rfl fun w _ ↦ h w, Finset.sum_comm]
   simp only [comp_ν, tmul_sum]
 
@@ -362,7 +364,7 @@ theorem continuationHom_map_comp (ν₁ : BimoduleContinuationCocycle mP mQ N₁
       ∑ x, ∑ z, tmul R A (g x) (μ (tmul R B (ν₁.ν x z) (ν₂.ν z y))) := by
     simp only [bimoduleContinuationMap_apply, map_ν, comp_ν]
     exact Finset.sum_congr rfl fun x _ ↦
-      (congrArg (tmul R A (g x)) (map_sum_tmul μ _ _)).trans (tmul_sum _ _ _ _ _)
+      (congrArg (tmul R A (g x)) (DGBimoduleCat.map_sum_tmul μ _ _)).trans (tmul_sum _ _ _ _ _)
   exact h
 
 /-- **The continuation map of a composite**: the continuation map of `ν₁.comp ν₂` with
