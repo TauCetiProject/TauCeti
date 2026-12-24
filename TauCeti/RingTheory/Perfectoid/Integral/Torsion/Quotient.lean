@@ -25,7 +25,9 @@ A♭ ⧸ A♭[t^∞] ≃ (A ⧸ A[ϖ^∞])♭.
 ```
 
 The kernel of `A♭ → (A ⧸ A[ϖ^∞])♭` is computed in `TauCeti.RingTheory.Perfectoid.PreTilt.Torsion`
-for reduced `p`-adically complete rings. Only surjectivity uses that `A` is integral perfectoid.
+for reduced `p`-adically complete rings. It therefore needs from `A` only that it is reduced and
+`p`-adically complete, as every integral perfectoid ring is. Surjectivity uses that both `A` and
+`A ⧸ A[ϖ^∞]` are integral perfectoid (`PreTilt.map_surjective`).
 
 ## Main definitions
 
