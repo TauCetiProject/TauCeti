@@ -84,10 +84,9 @@ private theorem Ext.extClass_sign_comm_comp {X Y Z : 𝒜} {a a' b : ℕ} (x : E
     hx', Ext.comp_zsmul, ← Ext.comp_assoc _ _ _ rfl (add_comm 1 a') (by omega), hx, Ext.zsmul_comp,
     Ext.comp_assoc _ _ _ (add_comm 1 a) h (by omega), smul_smul, ← pow_add, add_comm a' a, h]
 
-/-- Sign commutation of `Extᵃ` classes with the `Ext¹` connecting classes of an objectwise short
-exact sequence of functors `S`. No injective or projective objects are needed: a positive-degree
-class is killed by a monomorphism out of its target, so it factors through the class of the
-cokernel sequence. -/
+/-- **Sign commutation in `Ext`.** For an objectwise short exact sequence of functors `S` with
+`S.X₁` and `S.X₃` exact, and `x ∈ Extᵃ(X, Y)` in any abelian category, `S.X₃(x)` followed by
+`(hS Y).extClass` equals `(-1)^a` times `(hS X).extClass` followed by `S.X₁(x)`. -/
 theorem Ext.extClass_sign_comm {X Y : 𝒜} {a : ℕ} (x : Ext.{w} X Y a) :
     (x.mapExactFunctor S.X₃).comp (hS Y).extClass rfl =
       (-1 : ℤ) ^ a • (hS X).extClass.comp (x.mapExactFunctor S.X₁) (add_comm 1 a) := by
@@ -97,13 +96,18 @@ theorem Ext.extClass_sign_comm {X Y : 𝒜} {a : ℕ} (x : Ext.{w} X Y a) :
     rw [pow_zero, one_zsmul]
     exact Ext.extClass_sign_comm_mk₀ S hS f
   | succ n ih =>
+    -- `x` is killed by a monomorphism `i` out of `Y`, so it factors through the connecting class of
+    -- the cokernel sequence of `i`
     obtain ⟨Z, i, _, hi⟩ := x.exists_mono_comp_mk₀_eq_zero
     have hT := TauCeti.cokernelSequence_shortExact i
     obtain ⟨y, rfl⟩ := Ext.covariant_sequence_exact₁ X hT x hi rfl
     exact Ext.extClass_sign_comm_comp S hS y hT.extClass rfl (ih y)
       (Ext.extClass_sign_comm_extClass S hS hT)
 
-/-- Sign commutation in `TotalExt` for `S`. -/
+/-- **Sign commutation in `TotalExt`.** For an objectwise short exact sequence of functors `S` with
+`S.X₁` and `S.X₃` exact, and the class `DirectSum.of _ a x` of `x ∈ Extᵃ(X, Y)`, its image under
+`S.X₃` followed by the degree-one class `(hS Y).extClass` equals `(-1)^a` times the degree-one class
+`(hS X).extClass` followed by its image under `S.X₁`. -/
 theorem TotalExt.extClass_sign_comm {X Y : 𝒜} {a : ℕ} (x : Ext.{w} X Y a) :
     TotalExt.comp (TotalExt.map S.X₃ (DirectSum.of _ a x)) (DirectSum.of _ 1 (hS Y).extClass) =
       (-1 : ℤ) ^ a • TotalExt.comp (DirectSum.of _ 1 (hS X).extClass)
