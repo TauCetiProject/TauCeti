@@ -414,6 +414,7 @@ theorem locallyLipschitzOn_extChartAt [IsRiemannianManifold I M]
   obtain ⟨U, hU, hqU, K, hK⟩ := exists_open_lipschitzOnWith_extChartAt (I := I) q
   let c := extChartAt I q
   have hV : U ∩ c.source ∈ 𝓝 q := inter_mem (hU.mem_nhds hqU) (extChartAt_source_mem_nhds q)
+  -- For `γ := id`, `f ∘ id` reduces to `f` and `extChartAt I q` is `(chartAt H q).extend I`.
   exact (hK.mono inter_subset_left).exists_lipschitzOnWith_comp_of_extend (e := chartAt H q)
     (I := I) (γ := id) (f := extChartAt I x) hq (mem_nhdsWithin_of_mem_nhds hV) (fun _ hy ↦ hy.2)
     (contDiffWithinAt_ext_coord_change x q (c.mem_symm_trans_source (mem_extChartAt_source q) hq))

@@ -10,7 +10,6 @@ public import TauCeti.Geometry.Manifold.PiecewisePath
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import Mathlib.Analysis.Calculus.Rademacher
 import Mathlib.MeasureTheory.Measure.Haar.OfBasis
-import TauCeti.Analysis.Convex.Measure
 import TauCeti.Geometry.Manifold.ExtChartAt.Lipschitz
 import TauCeti.Order.Interval.Set.Piecewise
 import TauCeti.Topology.EMetricSpace.Lipschitz
@@ -27,8 +26,8 @@ locally Lipschitz, at boundary and corner points too.
 
 Locally Lipschitz curves are closed under restriction, concatenation, locally Lipschitz changes of
 parameter and composition with `C¹` maps, and piecewise `C¹` curves are locally Lipschitz. In a
-finite-dimensional manifold they are differentiable at almost every parameter, by Rademacher's
-theorem.
+finite-dimensional manifold they are differentiable within the parameter set at almost every
+parameter in it, by Rademacher's theorem.
 
 ## Main definitions
 
@@ -45,8 +44,7 @@ theorem.
   `TauCeti.Manifold.IsLocallyLipschitzCurveOn.map`: concatenation, changes of parameter and images.
 * `TauCeti.Manifold.IsPiecewiseContMDiffOn.isLocallyLipschitzCurveOn`: piecewise `C¹` curves are
   locally Lipschitz.
-* `TauCeti.Manifold.IsLocallyLipschitzCurveOn.ae_mdifferentiableWithinAt` and
-  `TauCeti.Manifold.IsLocallyLipschitzCurveOn.ae_mdifferentiableAt`: Rademacher's theorem.
+* `TauCeti.Manifold.IsLocallyLipschitzCurveOn.ae_mdifferentiableWithinAt`: Rademacher's theorem.
 -/
 
 public section
@@ -89,42 +87,11 @@ theorem isLocallyLipschitzCurveOn_iff :
   · rintro _ rfl _ rfl
     simp
 
-omit [ChartedSpace H M] in
-/-- A curve that is Lipschitz near `t` in an extended chart is continuous at `t`. -/
-private theorem continuousWithinAt_of_lipschitzOnWith {e : OpenPartialHomeomorph M H}
-    (ht : t ∈ s) {U : Set ℝ} (hU : U ∈ 𝓝[s] t) {K : ℝ≥0}
-    (hmaps : MapsTo γ U (e.extend I).source) (hK : LipschitzOnWith K (e.extend I ∘ γ) U) :
-    ContinuousWithinAt γ s t := by
-  rw [e.extend_source] at hmaps
-  have htU := mem_of_mem_nhdsWithin ht hU
-  apply ContinuousWithinAt.mono_of_mem_nhdsWithin _ hU
-  exact (e.tendsto_extend_comp_iff (I := I) (g := γ)
-    (eventually_mem_nhdsWithin.mono fun _ hr ↦ hmaps hr) (hmaps htU)).mp (hK.continuousOn t htU)
-
 /-- A locally Lipschitz curve is continuous. -/
 theorem IsLocallyLipschitzCurveOn.continuousOn (h : IsLocallyLipschitzCurveOn I γ s) :
     ContinuousOn γ s := fun t ht ↦ by
   obtain ⟨U, hU, K, hmaps, hK⟩ := h t ht
-  exact continuousWithinAt_of_lipschitzOnWith (e := chartAt H (γ t)) ht hU hmaps hK
-
-/-- Lipschitz continuity near a parameter passes between charts of the maximal `C¹` atlas. -/
-private theorem exists_lipschitzOnWith_extend_of_mem_source {e f : OpenPartialHomeomorph M H}
-    (he : e ∈ IsManifold.maximalAtlas I 1 M) (hf : f ∈ IsManifold.maximalAtlas I 1 M)
-    (ht : t ∈ s) (h : ∃ U ∈ 𝓝[s] t, ∃ K : ℝ≥0,
-      MapsTo γ U (e.extend I).source ∧ LipschitzOnWith K (e.extend I ∘ γ) U)
-    (hy : γ t ∈ (f.extend I).source) :
-    ∃ U ∈ 𝓝[s] t, ∃ K : ℝ≥0,
-      MapsTo γ U (f.extend I).source ∧ LipschitzOnWith K (f.extend I ∘ γ) U := by
-  obtain ⟨U, hU, K, hmaps, hK⟩ := h
-  have hx := hmaps (mem_of_mem_nhdsWithin ht hU)
-  have hd : ContDiffWithinAt ℝ 1 (f.extend I ∘ (e.extend I).symm) (range I) (e.extend I (γ t)) :=
-    I.contDiffWithinAt_extendCoordChange' he hf (by rwa [e.extend_source] at hx)
-      (by rwa [f.extend_source] at hy)
-  obtain ⟨L, V, hV, hL⟩ := hK.exists_lipschitzOnWith_comp_of_extend ht hU hmaps hd
-  have hsource : γ ⁻¹' (f.extend I).source ∈ 𝓝[s] t :=
-    continuousWithinAt_of_lipschitzOnWith ht hU hmaps hK (f.isOpen_extend_source.mem_nhds hy)
-  exact ⟨V ∩ γ ⁻¹' (f.extend I).source, inter_mem hV hsource, L, fun _ hr ↦ hr.2,
-    hL.mono inter_subset_left⟩
+  exact hK.continuousWithinAt_of_extend (e := chartAt H (γ t)) ht hU hmaps
 
 open IsManifold in
 /-- It suffices to find one chart in the maximal `C¹` atlas near each parameter. -/
@@ -133,9 +100,9 @@ theorem isLocallyLipschitzCurveOn_iff_exists_mem_maximalAtlas [IsManifold I 1 M]
       ∀ t ∈ s, ∃ e ∈ maximalAtlas I 1 M, ∃ U ∈ 𝓝[s] t, ∃ K : ℝ≥0,
         MapsTo γ U (e.extend I).source ∧ LipschitzOnWith K (e.extend I ∘ γ) U := by
   refine ⟨fun h t ht ↦ ⟨_, chart_mem_maximalAtlas (γ t), h t ht⟩, fun h t ht ↦ ?_⟩
-  obtain ⟨e, he, h⟩ := h t ht
-  exact exists_lipschitzOnWith_extend_of_mem_source he (chart_mem_maximalAtlas (γ t)) ht h
-    (mem_extChartAt_source (γ t))
+  obtain ⟨e, he, U, hU, K, hmaps, hK⟩ := h t ht
+  exact hK.exists_lipschitzOnWith_extend_of_mem_source ht hU hmaps he
+    (chart_mem_maximalAtlas (γ t)) (mem_extChartAt_source (γ t))
 
 open IsManifold in
 /-- In any chart of the maximal `C¹` atlas containing the image, the curve's coordinates are
@@ -145,9 +112,23 @@ theorem IsLocallyLipschitzCurveOn.locallyLipschitzOn_extend [IsManifold I 1 M]
     (he : e ∈ maximalAtlas I 1 M) (hm : MapsTo γ s e.source) :
     LocallyLipschitzOn s (e.extend I ∘ γ) := by
   intro t ht
-  obtain ⟨U, hU, K, -, hK⟩ := exists_lipschitzOnWith_extend_of_mem_source
-    (chart_mem_maximalAtlas (γ t)) he ht (h t ht) (by rw [e.extend_source]; exact hm ht)
-  exact ⟨K, U, hU, hK⟩
+  obtain ⟨U, hU, K, hmaps, hK⟩ := h t ht
+  obtain ⟨V, hV, L, -, hL⟩ := hK.exists_lipschitzOnWith_extend_of_mem_source ht hU hmaps
+    (chart_mem_maximalAtlas (γ t)) he (by rw [e.extend_source]; exact hm ht)
+  exact ⟨L, V, hV, hL⟩
+
+open IsManifold in
+/-- Local Lipschitz continuity can be tested in a single chart of the maximal `C¹` atlas
+whose source contains the image of the curve. -/
+theorem isLocallyLipschitzCurveOn_iff_locallyLipschitzOn_extend [IsManifold I 1 M]
+    {e : OpenPartialHomeomorph M H} (he : e ∈ maximalAtlas I 1 M) (hm : MapsTo γ s e.source) :
+    IsLocallyLipschitzCurveOn I γ s ↔ LocallyLipschitzOn s (e.extend I ∘ γ) := by
+  refine ⟨fun h ↦ h.locallyLipschitzOn_extend he hm, fun h ↦
+    isLocallyLipschitzCurveOn_iff_exists_mem_maximalAtlas.2 fun t ht ↦ ?_⟩
+  obtain ⟨K, U, hU, hK⟩ := h ht
+  rw [← e.extend_source (I := I)] at hm
+  exact ⟨e, he, U ∩ s, inter_mem hU self_mem_nhdsWithin, K, hm.mono_left inter_subset_right,
+    hK.mono inter_subset_left⟩
 
 /-- **Chart independence.** A curve is locally Lipschitz iff it is Lipschitz near each parameter
 `t ∈ s` when read in the extended chart at a point `x t`, where `x t` is any point whose chart
@@ -155,11 +136,12 @@ contains `γ t`. -/
 theorem isLocallyLipschitzCurveOn_iff_extChartAt [IsManifold I 1 M] {x : ℝ → M}
     (hx : ∀ t ∈ s, γ t ∈ (extChartAt I (x t)).source) :
     IsLocallyLipschitzCurveOn I γ s ↔ ∀ t ∈ s, ∃ U ∈ 𝓝[s] t, ∃ K : ℝ≥0,
-      MapsTo γ U (extChartAt I (x t)).source ∧ LipschitzOnWith K (extChartAt I (x t) ∘ γ) U :=
-  ⟨fun h t ht ↦ exists_lipschitzOnWith_extend_of_mem_source
-    (IsManifold.chart_mem_maximalAtlas (γ t)) (IsManifold.chart_mem_maximalAtlas (x t))
-    ht (h t ht) (hx t ht), fun h ↦ isLocallyLipschitzCurveOn_iff_exists_mem_maximalAtlas.2
-      fun t ht ↦ ⟨_, IsManifold.chart_mem_maximalAtlas (x t), h t ht⟩⟩
+      MapsTo γ U (extChartAt I (x t)).source ∧ LipschitzOnWith K (extChartAt I (x t) ∘ γ) U := by
+  refine ⟨fun h t ht ↦ ?_, fun h ↦ isLocallyLipschitzCurveOn_iff_exists_mem_maximalAtlas.2
+    fun t ht ↦ ⟨_, IsManifold.chart_mem_maximalAtlas (x t), h t ht⟩⟩
+  obtain ⟨U, hU, K, hmaps, hK⟩ := h t ht
+  exact hK.exists_lipschitzOnWith_extend_of_mem_source ht hU hmaps
+    (IsManifold.chart_mem_maximalAtlas (γ t)) (IsManifold.chart_mem_maximalAtlas (x t)) (hx t ht)
 
 /-- In a normed space a curve is locally Lipschitz in the sense of manifolds iff it is locally
 Lipschitz. -/
@@ -276,14 +258,6 @@ theorem ae_mdifferentiableWithinAt [FiniteDimensional ℝ E] [IsManifold I 1 M]
     measure_mono_null (fun r hr ↦ ?_) (ae_iff.1 hae)⟩
   obtain ⟨hrs, hrd⟩ := Classical.not_imp.1 hr.2
   exact fun hcon ↦ hrd (hcon ⟨hr.1, hrs⟩)
-
-/-- **Rademacher's theorem for curves** on an interval, possibly open or unbounded. -/
-theorem ae_mdifferentiableAt [FiniteDimensional ℝ E] [IsManifold I 1 M]
-    (h : IsLocallyLipschitzCurveOn I γ s) (hs : s.OrdConnected) :
-    ∀ᵐ t ∂volume.restrict s, MDifferentiableAt 𝓘(ℝ, ℝ) I γ t := by
-  rw [ae_restrict_iff' hs.measurableSet]
-  filter_upwards [h.ae_mdifferentiableWithinAt, hs.convex.ae_mem_interior] with t ht hi hmem
-  exact (ht hmem).mdifferentiableAt (mem_interior_iff_mem_nhds.mp (hi hmem))
 
 end IsLocallyLipschitzCurveOn
 
