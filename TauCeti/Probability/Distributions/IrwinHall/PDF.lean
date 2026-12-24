@@ -261,15 +261,18 @@ theorem pdf_eq_irwinHallPDF_of_hasLaw_irwinHallMeasure {Ω : Type*} [MeasurableS
   exact rnDeriv_irwinHallMeasure n
 
 /-- A nonempty finite sum of independent variables, uniform on `(a, b]`, has the Irwin–Hall density
-of order `s.card`, translated by `s.card * a` and scaled by `b - a`. -/
+of order `s.card`, translated by `s.card * a` and scaled by `b - a`. Only the variables indexed by
+`s` need be independent and uniform. -/
 theorem _root_.ProbabilityTheory.iIndepFun.hasLaw_sum_uniformMeasure {Ω ι : Type*}
-    [MeasurableSpace Ω] {P : Measure Ω} {X : ι → Ω → ℝ} {a b : ℝ} (hindep : iIndepFun X P)
-    (hX : ∀ i, HasLaw (X i) (uniformMeasure a b) P) {s : Finset ι} (hs : s.Nonempty) :
+    [MeasurableSpace Ω] {P : Measure Ω} {X : ι → Ω → ℝ} {a b : ℝ} {s : Finset ι}
+    (hindep : iIndepFun (s.restrict X) P) (hX : ∀ i ∈ s, HasLaw (X i) (uniformMeasure a b) P)
+    (hs : s.Nonempty) :
     HasLaw (fun ω ↦ ∑ i ∈ s, X i ω) (volume.withDensity fun y ↦
       ENNReal.ofReal ((b - a)⁻¹ * irwinHallPDFReal s.card ((y - s.card * a) / (b - a)))) P := by
   have := hindep.isProbabilityMeasure
-  have hba : 0 < b - a := sub_pos.2 (lt_of_hasLaw_uniformMeasure (hX hs.choose))
-  have hsum := hindep.hasLaw_finset_sum_convolutionPower hX s
+  have hba : 0 < b - a := sub_pos.2 (lt_of_hasLaw_uniformMeasure (hX _ hs.choose_spec))
+  have hsum := hindep.hasLaw_sum_convolutionPower fun i ↦ hX i i.property
+  rw [Fintype.card_coe] at hsum
   have hunif : uniformMeasure a b = (uniformMeasure 0 1).map fun x ↦ (b - a) • x + a := by
     simpa [add_comm] using (uniformMeasure_map_affine_pos 0 1 a hba).symm
   rw [hunif, Measure.convolutionPower_map_smul_add, ← irwinHallMeasure_def,
@@ -277,7 +280,8 @@ theorem _root_.ProbabilityTheory.iIndepFun.hasLaw_sum_uniformMeasure {Ω ι : Ty
   have haff := map_affine_withDensity_volume (a := s.card * a) (irwinHallPDF s.card) hba.ne'
   simp only [smul_eq_mul, nsmul_eq_mul, add_comm _ ((s.card : ℝ) * a), haff] at hsum
   convert hsum using 1
-  · exact (Finset.sum_fn s X).symm
+  · ext ω
+    simp only [Finset.sum_apply, Finset.restrict_def, Finset.sum_coe_sort s fun i ↦ X i ω]
   refine congrArg _ (funext fun y ↦ ?_)
   rw [affineDensity_apply, abs_of_pos hba, irwinHallPDF_eq_ofReal,
     ← ENNReal.ofReal_mul (inv_nonneg.2 hba.le)]

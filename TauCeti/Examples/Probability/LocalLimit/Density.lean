@@ -170,8 +170,8 @@ theorem charFunDensity_uniform {a b : ℝ} (hindep : iIndepFun X P)
       fun x ↦ √(n : ℝ) / (b - a) * irwinHallPDFReal n (n / 2 + √(n : ℝ) / (b - a) * x) := by
   have := hindep.isProbabilityMeasure
   have hba : 0 < b - a := sub_pos.2 (lt_of_hasLaw_uniformMeasure (hX 0))
-  have hsum := hindep.hasLaw_sum_uniformMeasure hX (s := Finset.range n)
-    (Finset.nonempty_range_iff.2 (by omega))
+  have hsum := (hindep.precomp Subtype.val_injective).hasLaw_sum_uniformMeasure
+    (s := Finset.range n) (fun i _ ↦ hX i) (Finset.nonempty_range_iff.2 (by omega))
   rw [Finset.card_range] at hsum
   rw [charFunDensity_map_inv_sqrt_mul_sum_sub X hindep (fun i ↦ (hX i).identDistrib (hX 0))
     (ν := 2) (by simpa only [(hX 0).map_eq] using integrable_norm_charFun_uniformMeasure_sq a b)
