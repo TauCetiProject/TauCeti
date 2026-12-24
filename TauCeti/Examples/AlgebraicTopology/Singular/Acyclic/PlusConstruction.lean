@@ -42,25 +42,18 @@ example (x : ℝ) : (ContinuousMap.const ℝ PUnit.unit).IsPlusConstruction x �
 example (x : Circle) : (ContinuousMap.id Circle).IsPlusConstruction x ⊥ :=
   ContinuousMap.isPlusConstruction_id x
 
-private theorem isMulCommutative_fundamentalGroup_circle (x : Circle) :
-    IsMulCommutative (FundamentalGroup Circle x) :=
-  (Circle.fundamentalGroupMulEquiv x).symm.surjective.isMulCommutative
-
 /-- **No map out of the circle is a plus construction relative to the whole fundamental group**: a
 plus construction can only kill a perfect subgroup, and `ℤ` is not perfect. -/
 theorem not_isPlusConstruction_top_circle {Y : Type} [TopologicalSpace Y] (f : C(Circle, Y))
     (x : Circle) : ¬ f.IsPlusConstruction x ⊤ := fun h ↦ by
   have := Group.IsPerfect.top_iff.1 h.isPerfect
   have := Circle.nontrivial_fundamentalGroup x
-  exact Group.IsPerfect.not_isMulCommutative _ (isMulCommutative_fundamentalGroup_circle x)
+  exact Group.IsPerfect.not_isMulCommutative (FundamentalGroup Circle x) inferInstance
 
 /-- **Every acyclic map out of the circle is a weak homotopy equivalence**: the fundamental group of
 the circle is commutative, so it has no nontrivial perfect subgroup. -/
 theorem isWeakHomotopyEquivalence_of_isAcyclicMap_circle {Y : Type} [TopologicalSpace Y]
-    {f : C(Circle, Y)} (hf : f.IsAcyclicMap) : f.IsWeakHomotopyEquivalence := by
-  have := isMulCommutative_fundamentalGroup_circle 1
-  have : Group.IsSolvable (FundamentalGroup Circle 1) :=
-    Group.isSolvable_of_comm mul_comm'
-  exact hf.isWeakHomotopyEquivalence_of_isSolvable 1
+    {f : C(Circle, Y)} (hf : f.IsAcyclicMap) : f.IsWeakHomotopyEquivalence :=
+  hf.isWeakHomotopyEquivalence_of_isSolvable 1
 
 end TauCeti.Examples.PlusConstruction
