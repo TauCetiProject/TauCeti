@@ -7,20 +7,16 @@ module
 
 public import TauCeti.Geometry.Diffeomorphism.Group
 public import TauCeti.Geometry.Manifold.Complex.StructureSheaf.Basic
--- These identify sections with bundled analytic maps and unfold their algebra pullbacks.
-import all TauCeti.Geometry.Manifold.Algebra.SmoothFunctions
-import all TauCeti.Geometry.Manifold.Complex.StructureSheaf.Basic
 
 /-!
 # Algebra homomorphisms of holomorphic sections by precomposition
 
 Precomposition by a complex analytic map `f : X → Y` induces unital `ℂ`-algebra homomorphisms on
 the rings of sections of `TauCeti.holomorphicStructureSheaf` (`precompAlgHom`) and on its global
-sections (`precompTopAlgHom`), upgrading the ring homomorphisms `precomp` and `precompTop`. These
-pullbacks are contravariantly functorial, commute with restriction along inclusions of open sets
-(`restrictAlgHom`) and with germ pullback (`stalkPrecomp`), and intertwine sheaf restriction to an
-open subset `U` with global pullback along `U → X` through the section identification
-`openTopSectionsAlgEquiv`.
+sections (`precompTopAlgHom`), defined in `TauCeti.Geometry.Manifold.Complex.StructureSheaf.Basic`.
+These pullbacks are contravariantly functorial and commute with restriction along inclusions of
+open sets (`restrictAlgHom`). For the inclusion of an open subset, global pullback is identified
+with sheaf restriction in `TauCeti.Geometry.Manifold.Complex.StructureSheaf.Restrict`.
 
 When `e : X ≃ₘ^ω⟮I, J⟯ Y` is a biholomorphism, global precomposition is a `ℂ`-algebra isomorphism
 (`Diffeomorph.holomorphicTopSectionsAlgEquiv`). Sending a self-biholomorphism `e` of `X` to
@@ -47,12 +43,6 @@ and surjectivity of pullback:
 
 ## Main definitions
 
-* `TauCeti.holomorphicStructureSheaf.precompAlgHom`: precomposition of holomorphic sections along
-  an analytic map as a `ℂ`-algebra homomorphism.
-* `TauCeti.holomorphicStructureSheaf.precompTopAlgHom`: precomposition of global holomorphic
-  sections along an analytic map as a `ℂ`-algebra homomorphism.
-* `TauCeti.holomorphicStructureSheaf.openTopSectionsAlgEquiv`: `ℂ`-algebra equivalence between
-  sections of `𝒪_X` over an open subset `U` and global sections of `𝒪_U`.
 * `Diffeomorph.holomorphicTopSectionsAlgEquiv`: `ℂ`-algebra equivalence on global holomorphic
   sections induced by a `C^ω` diffeomorphism.
 * `TauCeti.holomorphicStructureSheaf.holomorphicAutToAlgAut`: group homomorphism `e ↦ (e⁻¹)^*` from
@@ -177,27 +167,6 @@ theorem restrictAlgHom_comp_precompTopAlgHom (f : X → Y) (hf : ContMDiff I J �
   rw [← precompAlgHom_top]
   exact restrictAlgHom_comp_precompAlgHom I X f hf (le_top : V ≤ ⊤)
 
-/-- Taking the germ of a section pulled back by `precompAlgHom` agrees with `stalkPrecomp` on the
-germ. -/
-theorem germ_precompAlgHom (f : X → Y) (hf : ContMDiff I J ω f) (x : X) (U : Opens Y)
-    (hx : f x ∈ U) (g : (holomorphicStructureSheaf J Y).obj.obj (op U)) :
-    ConcreteCategory.hom ((holomorphicStructureSheaf I X).presheaf.germ
-        ((Opens.map (TopCat.ofHom ⟨f, hf.continuous⟩)).obj U) x hx)
-        (precompAlgHom I X f hf (op U) g) =
-      stalkPrecomp I X f hf x
-        (ConcreteCategory.hom ((holomorphicStructureSheaf J Y).presheaf.germ U (f x) hx) g) :=
-  (stalkPrecomp_germ I X f hf x U hx g).symm
-
-/-- Taking the germ of a global section pulled back by `precompTopAlgHom` agrees with
-`stalkPrecomp` on the germ. -/
-theorem germ_precompTopAlgHom (f : X → Y) (hf : ContMDiff I J ω f) (x : X)
-    (g : (holomorphicStructureSheaf J Y).obj.obj (op ⊤)) :
-    ConcreteCategory.hom ((holomorphicStructureSheaf I X).presheaf.germ ⊤ x trivial)
-        (precompTopAlgHom I X f hf g) =
-      stalkPrecomp I X f hf x
-        (ConcreteCategory.hom ((holomorphicStructureSheaf J Y).presheaf.germ ⊤ (f x) trivial) g) :=
-  (stalkPrecomp_germ_top I X f hf x g).symm
-
 variable {E'' : Type*} [NormedAddCommGroup E''] [NormedSpace ℂ E'']
   {H'' : Type*} [TopologicalSpace H''] {K : ModelWithCorners ℂ E'' H''}
   {Z : Type} [TopologicalSpace Z] [ChartedSpace H'' Z]
@@ -228,70 +197,6 @@ theorem precompTopAlgHom_comp (g : Y → Z) (hg : ContMDiff J K ω g)
   rfl
 
 end PrecompAlgHom
-
-section OpenTopSections
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
-  {H : Type*} [TopologicalSpace H] (I : ModelWithCorners ℂ E H)
-  {X : Type} [TopologicalSpace X] [ChartedSpace H X]
-
-/-- Sections of `holomorphicStructureSheaf I X` over an open subset `U` are canonically isomorphic
-as a `ℂ`-algebra to global sections of `holomorphicStructureSheaf I U`. -/
-def openTopSectionsAlgEquiv (U : Opens X) :
-    (holomorphicStructureSheaf I X).obj.obj (op U) ≃ₐ[ℂ]
-      (holomorphicStructureSheaf I U).obj.obj (op ⊤) :=
-  let htop : (⊤ : Opens U) ≤
-      (Opens.map (TopCat.ofHom ⟨Subtype.val, continuous_subtypeVal⟩)).obj U :=
-    SetLike.coe_subset_coe.1 fun y _ ↦ y.property
-  AlgEquiv.ofAlgHom
-    ((restrictAlgHom I htop).comp
-      (precompAlgHom I U Subtype.val contMDiff_subtypeVal (op U)))
-    (ContMDiffMap.compRightAlgHom ℂ ℂ
-      (⟨fun x ↦ ⟨x, trivial⟩,
-        (TauCeti.ContMDiff.subtypeVal_comp_iff (⊤ : Opens U) _).1 contMDiff_id⟩ :
-        C^ω⟮I, U; I, (⊤ : Opens U)⟯))
-    -- Both composites are precomposition with a map that is definitionally the identity.
-    rfl rfl
-
-/-- `openTopSectionsAlgEquiv` evaluates a section on `U` at the underlying point of
-`⊤ : Opens U`. -/
-@[simp]
-theorem openTopSectionsAlgEquiv_apply (U : Opens X)
-    (s : (holomorphicStructureSheaf I X).obj.obj (op U)) (x : ↥(⊤ : Opens U)) :
-    toFun I U (op ⊤) (no_index (openTopSectionsAlgEquiv I U s)) x = toFun I X (op U) s x.val :=
-  (rfl)
-
-/-- `(openTopSectionsAlgEquiv I U).symm` evaluates a global section on `U` at `⟨x, trivial⟩`. -/
-@[simp]
-theorem openTopSectionsAlgEquiv_symm_apply (U : Opens X)
-    (t : (holomorphicStructureSheaf I U).obj.obj (op ⊤)) (x : U) :
-    toFun I X (op U) (no_index ((openTopSectionsAlgEquiv I U).symm t)) x =
-      toFun I U (op ⊤) t ⟨x, trivial⟩ :=
-  (rfl)
-
-/-- `openTopSectionsAlgEquiv` intertwines `restrictAlgHom` along `V ≤ U` with `precompTopAlgHom`
-along `Opens.inclusion`. -/
-theorem openTopSectionsAlgEquiv_comp_restrictAlgHom {U V : Opens X} (h : V ≤ U) :
-    (openTopSectionsAlgEquiv I V).toAlgHom.comp (restrictAlgHom I h) =
-      (precompTopAlgHom I V (Opens.inclusion h) (contMDiff_inclusion h)).comp
-        (openTopSectionsAlgEquiv I U).toAlgHom := by
-  ext s x
-  -- Explicit rewrites bridge the non-reducible section representations that simp cannot match.
-  rw [AlgHom.comp_apply, AlgHom.comp_apply, AlgEquiv.toAlgHom_apply, AlgEquiv.toAlgHom_apply,
-    openTopSectionsAlgEquiv_apply, restrictAlgHom_apply, precompTopAlgHom_apply_apply,
-    openTopSectionsAlgEquiv_apply]
-
-/-- Restricting global sections of `𝒪_X` to an open subset `U` and identifying `𝒪_X(U)` with
-`𝒪_U(⊤)` agrees with global pullback along `Subtype.val : U → X`. -/
-theorem openTopSectionsAlgEquiv_comp_restrictAlgHom_top (U : Opens X) :
-    (openTopSectionsAlgEquiv I U).toAlgHom.comp (restrictAlgHom I (le_top : U ≤ ⊤)) =
-      precompTopAlgHom I U Subtype.val contMDiff_subtypeVal := by
-  ext s x
-  -- Explicit rewrites bridge the non-reducible section representations that simp cannot match.
-  rw [AlgHom.comp_apply, AlgEquiv.toAlgHom_apply, openTopSectionsAlgEquiv_apply,
-    restrictAlgHom_apply, precompTopAlgHom_apply_apply]
-
-end OpenTopSections
 
 end TauCeti.holomorphicStructureSheaf
 

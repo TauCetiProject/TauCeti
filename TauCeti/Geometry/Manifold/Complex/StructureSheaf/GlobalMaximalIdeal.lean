@@ -27,7 +27,8 @@ ideals, `globalVanishingIdeal I X x` corresponds to point evaluation at `x`
 (`algHomEquivIdealFinrankQuotientEqOne_symm_globalVanishingIdeal`,
 `ker_eq_globalVanishingIdeal_iff`). On any complex normed space, and on any finite-dimensional
 boundaryless Stein manifold, the assignment `x ↦ globalVanishingIdeal I X x` is injective
-(`globalVanishingIdeal_modelSpace_injective`, `globalVanishingIdeal_injective`).
+(`globalVanishingIdeal_modelSpace_injective`, `globalVanishingIdeal_injective`). In the Stein case
+this holds because global sections separate points (`exists_apply_ne_of_isSteinManifold`).
 
 Because every nonzero global section is nonzero at some point, the intersection of all
 point-vanishing ideals is zero (`iInf_globalVanishingIdeal`), and hence the Jacobson radical of
@@ -201,23 +202,36 @@ theorem globalVanishingIdeal_modelSpace_injective (E : Type) [NormedAddCommGroup
   evalTopAlgHom_injective ((ker_eq_globalVanishingIdeal_iff 𝓘(ℂ, E) E y _).mp
     ((ker_evalTopAlgHom 𝓘(ℂ, E) E x).trans hxy))
 
+section Stein
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensional ℂ E]
+  {H : Type*} [TopologicalSpace H] (I : ModelWithCorners ℂ E H) [I.Boundaryless]
+
+/-- On a finite-dimensional boundaryless Stein manifold `X`, any two distinct points are separated
+by a global section of `holomorphicStructureSheaf I X`. -/
+theorem exists_apply_ne_of_isSteinManifold {X : Type} [TopologicalSpace X] [ChartedSpace H X]
+    [IsManifold I 1 X] [IsSteinManifold I X] {x y : X} (hxy : x ≠ y) :
+    ∃ s : (holomorphicStructureSheaf I X).obj.obj (op ⊤), s ⟨x, trivial⟩ ≠ s ⟨y, trivial⟩ := by
+  obtain ⟨f, hf, hne⟩ := IsSteinManifold.exists_mdifferentiable_apply_ne (I := I) hxy
+  refine ⟨ofContMDiff (fun z : (⊤ : Opens X) ↦ f z.val) (hf.contMDiff.comp contMDiff_subtypeVal),
+    ?_⟩
+  rwa [ofContMDiff_apply, ofContMDiff_apply]
+
 /-- On a finite-dimensional boundaryless Stein manifold `X`, the map sending `x` to
 `globalVanishingIdeal I X x` is injective. -/
-theorem globalVanishingIdeal_injective {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
-    [FiniteDimensional ℂ E] {H : Type*} [TopologicalSpace H] (I : ModelWithCorners ℂ E H)
-    [I.Boundaryless] (X : Type) [TopologicalSpace X] [ChartedSpace H X] [IsManifold I 1 X]
-    [IsSteinManifold I X] :
+theorem globalVanishingIdeal_injective (X : Type) [TopologicalSpace X] [ChartedSpace H X]
+    [IsManifold I 1 X] [IsSteinManifold I X] :
     Function.Injective (globalVanishingIdeal I X) := by
   intro x y hxy
   by_contra hne
-  obtain ⟨f, hf, hfne⟩ := IsSteinManifold.exists_mdifferentiable_apply_ne (I := I) hne
-  let s : (holomorphicStructureSheaf I X).obj.obj (op ⊤) :=
-    ofContMDiff (fun z : (⊤ : Opens X) ↦ f z.val) (hf.contMDiff.comp contMDiff_subtypeVal)
+  obtain ⟨s, hs⟩ := exists_apply_ne_of_isSteinManifold I hne
   have heval : evalTopAlgHom I X x = evalTopAlgHom I X y :=
     (ker_eq_globalVanishingIdeal_iff I X y _).mp ((ker_evalTopAlgHom I X x).trans hxy)
-  have hs := congrArg (fun φ ↦ φ s) heval
-  rw [evalTopAlgHom_apply, evalTopAlgHom_apply, ofContMDiff_apply, ofContMDiff_apply] at hs
-  exact hfne hs
+  have h := congrArg (fun φ ↦ φ s) heval
+  rw [evalTopAlgHom_apply, evalTopAlgHom_apply] at h
+  exact hs h
+
+end Stein
 
 end Separation
 

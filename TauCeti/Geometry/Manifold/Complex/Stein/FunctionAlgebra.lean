@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Complex.Stein.Basic
 public import TauCeti.Geometry.Manifold.Complex.StructureSheaf.Precomp
+import TauCeti.Geometry.Manifold.Complex.StructureSheaf.GlobalMaximalIdeal
 
 /-!
 # Faithfulness of global holomorphic pullback on Stein manifolds
@@ -35,17 +36,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
   {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℂ E']
   {H' : Type*} [TopologicalSpace H'] (J : ModelWithCorners ℂ E' H')
   {Y : Type} [TopologicalSpace Y] [ChartedSpace H' Y]
-
-/-- On a finite-dimensional boundaryless Stein manifold `Y`, any two distinct points are separated
-by a global section of `holomorphicStructureSheaf J Y`. -/
-theorem exists_apply_ne_of_isSteinManifold [FiniteDimensional ℂ E'] [J.Boundaryless]
-    [IsManifold J 1 Y] [IsSteinManifold J Y] {y₁ y₂ : Y} (hy : y₁ ≠ y₂) :
-    ∃ s : (holomorphicStructureSheaf J Y).obj.obj (op ⊤),
-      s ⟨y₁, trivial⟩ ≠ s ⟨y₂, trivial⟩ := by
-  obtain ⟨h, hh, hne⟩ := IsSteinManifold.exists_mdifferentiable_apply_ne (I := J) hy
-  refine ⟨ofContMDiff (fun y : (⊤ : Opens Y) ↦ h y.val) (hh.contMDiff.comp contMDiff_subtypeVal),
-    ?_⟩
-  rwa [ofContMDiff_apply (I := J), ofContMDiff_apply (I := J)]
 
 variable {I X J} in
 /-- Two `C^ω` maps from an arbitrary charted space `X` into a finite-dimensional boundaryless Stein
