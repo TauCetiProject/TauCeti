@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Product
 public import TauCeti.Algebra.AlgebraicGroup.DeligneTorus.Hodge.Adjoint
-public import TauCeti.Algebra.AlgebraicGroup.FiniteType.Product
+public import TauCeti.Algebra.AlgebraicGroup.Tangent.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Cotangent.Product
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Dominant
 import TauCeti.LinearAlgebra.TensorProduct.Prod
@@ -149,16 +150,18 @@ theorem hasShimuraAdjointHodgeTypes_tensorProduct_iff
 /-- SV1 for a homomorphism to the real extension of a product of rational groups can be checked on
 the two components. -/
 theorem hasShimuraAdjointHodgeTypes_baseChange_tensorProduct_iff
-    {A B : FiniteTypeCommHopfAlgCat.{0, 0} ℚ}
-    {h : CommHopfAlgCat.baseChange (K := ℝ) (FiniteTypeCommHopfAlgCat.tensorProduct A B).obj ⟶
+    {A B : CommHopfAlgCat.{0} ℚ}
+    [Module.Finite ℚ (Bialgebra.CotangentSpace ℚ A)]
+    [Module.Finite ℚ (Bialgebra.CotangentSpace ℚ B)]
+    {h : CommHopfAlgCat.baseChange (K := ℝ) (CommHopfAlgCat.of ℚ (A ⊗[ℚ] B)) ⟶
       CommHopfAlgCat.of ℝ S} :
     HasShimuraAdjointHodgeTypes h ↔
       HasShimuraAdjointHodgeTypes
-          (CommHopfAlgCat.baseChangeMap (CommHopfAlgCat.includeLeft A.obj B.obj) ≫ h) ∧
+          (CommHopfAlgCat.baseChangeMap (CommHopfAlgCat.includeLeft A B) ≫ h) ∧
         HasShimuraAdjointHodgeTypes
-          (CommHopfAlgCat.baseChangeMap (CommHopfAlgCat.includeRight A.obj B.obj) ≫ h) := by
+          (CommHopfAlgCat.baseChangeMap (CommHopfAlgCat.includeRight A B) ≫ h) := by
   rw [← HasShimuraAdjointHodgeTypes.iso_hom_comp_iff
-      (CommHopfAlgCat.baseChangeTensorProductIso ℝ A.obj B.obj).symm,
+      (CommHopfAlgCat.baseChangeTensorProductIso ℝ A B).symm,
     hasShimuraAdjointHodgeTypes_tensorProduct_iff, Iso.symm_hom,
     CommHopfAlgCat.includeLeft_comp_baseChangeTensorProductIso_inv_assoc,
     CommHopfAlgCat.includeRight_comp_baseChangeTensorProductIso_inv_assoc]
