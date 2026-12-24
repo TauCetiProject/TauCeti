@@ -141,6 +141,20 @@ theorem preservesColimitsOfShape_of_presheafToSheaf_comp {A B K : Type*} [Catego
         (isColimitOfPreserves (presheafToSheaf J A ⋙ T) h)
     exact preservesColimit_of_iso_diagram T e
 
+variable {J} in
+/-- If `F` preserves sheafification and colimits of shape `K`, then the induced functor on sheaves
+preserves colimits of shape `K`. Unlike `preservesColimitsOfShape_sheafCompose`, this does not ask
+that colimits of sheaves be computed sectionwise. -/
+theorem preservesColimitsOfShape_sheafCompose_of_preservesSheafification {A B : Type*}
+    [Category* A] [Category* B] [HasWeakSheafify J A] [HasWeakSheafify J B] (F : A ⥤ B)
+    [J.PreservesSheafification F] [J.HasSheafCompose F] (K : Type*) [Category* K]
+    [HasColimitsOfShape K A] [PreservesColimitsOfShape K F] :
+    PreservesColimitsOfShape K (sheafCompose J F) := by
+  have : PreservesColimitsOfShape K (presheafToSheaf J A ⋙ sheafCompose J F) :=
+    preservesColimitsOfShape_of_natIso (sheafComposeNatIso J F
+      (sheafificationAdjunction J A) (sheafificationAdjunction J B))
+  exact preservesColimitsOfShape_of_presheafToSheaf_comp _
+
 section ColimitComparison
 
 variable {J} {I : Type*} [Category* I] {A : Type*} [Category* A] {FA : A → A → Type*}

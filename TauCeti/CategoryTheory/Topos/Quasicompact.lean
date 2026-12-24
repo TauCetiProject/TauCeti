@@ -6,11 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Basic.Finite.Prod
+public import Mathlib.CategoryTheory.Abelian.GrothendieckAxioms.Basic
 public import Mathlib.CategoryTheory.EffectiveEpi.Comp
+public import Mathlib.CategoryTheory.Filtered.Basic
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Basic
 public import Mathlib.CategoryTheory.MorphismProperty.Limits
 public import TauCeti.CategoryTheory.EffectiveEpi.Types
 public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Mono
+import Mathlib.CategoryTheory.Abelian.GrothendieckAxioms.Connected
+import Mathlib.CategoryTheory.Filtered.Connected
+import Mathlib.CategoryTheory.Limits.FunctorCategory.EpiMono
 
 /-!
 # Quasicompact and quasiseparated objects and morphisms of a topos
@@ -45,6 +50,8 @@ an object whose map to it is quasicompact is itself quasicompact
 ## Main results
 
 * `TauCeti.Topos.isQuasicompact_of_isInitial`: an initial object is quasicompact.
+* `TauCeti.Topos.IsQuasicompact.exists_comp_ι_app_eq`: a morphism from a quasicompact object to a
+  filtered colimit of subobjects factors through one of them, when such colimits are exact.
 * Quasicompact morphisms contain the identities and are stable under composition and base change;
   hence so are quasiseparated morphisms, through Mathlib's `MorphismProperty.diagonal`. Every
   monomorphism is quasiseparated (`TauCeti.Topos.monomorphisms_le_quasiseparated`).
@@ -135,6 +142,51 @@ theorem isQuasicompact_of_isInitial {X : C} (hX : IsInitial X) : IsQuasicompact 
   refine ⟨∅, ⟨⟨{ desc := fun _ _ ↦ hX.to _, fac := fun _ _ i ↦ ?_, uniq := ?_ }⟩⟩⟩
   · exact (Finset.notMem_empty _ i.property).elim
   · exact fun _ _ _ _ ↦ hX.hom_ext _ _
+
+/-- A morphism from a quasicompact object to the colimit of a filtered diagram, all of whose
+coprojections are monomorphisms, factors through one of the coprojections, provided that colimits
+of this shape are exact. -/
+theorem IsQuasicompact.exists_comp_ι_app_eq {X : C} (hX : IsQuasicompact X) [HasPullbacks C]
+    {K : Type v} [Category* K] [IsFiltered K] [HasColimitsOfShape K C]
+    [HasExactColimitsOfShape K C] {F : K ⥤ C} {c : Cocone F} (hc : IsColimit c)
+    [∀ k, Mono (c.ι.app k)] (f : X ⟶ c.pt) :
+    ∃ (k : K) (g : X ⟶ F.obj k), g ≫ c.ι.app k = f := by
+  classical
+  have : Mono c.ι := NatTrans.mono_of_mono_app _
+  have := IsFiltered.isConnected K
+  let P := pullback c.ι ((Functor.const K).map f)
+  let π : P ⟶ (Functor.const K).obj X := pullback.snd c.ι ((Functor.const K).map f)
+  have : Mono π := inferInstanceAs (Mono (pullback.snd c.ι ((Functor.const K).map f)))
+  let p (k : K) : P.obj k ⟶ X := π.app k
+  have (k : K) : Mono (p k) := (NatTrans.mono_iff_mono_app π).mp this k
+  have hp {i j : K} (u : i ⟶ j) : P.map u ≫ p j = p i :=
+    (π.naturality u).trans (Category.comp_id _)
+  -- The pullbacks of the coprojections along `f` form a colimit cocone on `X`.
+  have hπ : IsColimit (Cocone.mk X π) := hc.pullbackOfHasExactColimitsOfShape f
+  have hfamily : EffectiveEpiFamily P.obj p :=
+    ⟨⟨{ desc := fun {W} e he ↦ hπ.desc (Cocone.mk W
+          { app := e
+            naturality := fun i j u ↦
+              (he j i (P.map u) (𝟙 _) ((hp u).trans (Category.id_comp _).symm)).trans
+                ((Category.id_comp _).trans (Category.comp_id _).symm) })
+        fac := fun _ _ k ↦ hπ.fac _ k
+        uniq := fun e he m hm ↦ hπ.uniq (Cocone.mk _ { app := e, naturality := _ }) m hm }⟩⟩
+  obtain ⟨s, hs⟩ := hX _ _ hfamily
+  obtain ⟨k, hk⟩ := IsFiltered.sup_objs_exists s
+  let a (i : s) : i.val ⟶ k := (hk i.property).some
+  -- The pullback at an upper bound of the finite subfamily is all of `X`.
+  have compat {Z : C} (i j : s) (g₁ : Z ⟶ P.obj i.val) (g₂ : Z ⟶ P.obj j.val)
+      (h : g₁ ≫ p i.val = g₂ ≫ p j.val) : g₁ ≫ P.map (a i) = g₂ ≫ P.map (a j) := by
+    rwa [← cancel_mono (p k), Category.assoc, Category.assoc, hp, hp]
+  obtain ⟨r, hr⟩ : ∃ r : X ⟶ P.obj k, ∀ i : s, p i.val ≫ r = P.map (a i) :=
+    ⟨_, EffectiveEpiFamily.fac (fun i : s ↦ P.obj i.val) (fun i ↦ p i.val)
+      (fun i ↦ P.map (a i)) compat⟩
+  have hrp : r ≫ p k = 𝟙 X :=
+    EffectiveEpiFamily.hom_ext (fun i : s ↦ P.obj i.val) (fun i ↦ p i.val) _ _ fun i ↦ by
+      rw [← Category.assoc, hr, hp, Category.comp_id]
+  let q : P.obj k ⟶ F.obj k := (pullback.fst c.ι ((Functor.const K).map f)).app k
+  have w : q ≫ c.ι.app k = p k ≫ f := NatTrans.congr_app pullback.condition k
+  exact ⟨k, r ≫ q, by rw [Category.assoc, w, ← Category.assoc, hrp, Category.id_comp]⟩
 
 /-- A subobject of a quasiseparated object is quasiseparated: a fibre product over the subobject
 is also a fibre product over the ambient object. -/
