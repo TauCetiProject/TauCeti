@@ -210,8 +210,9 @@ theorem baseChange_reindex (S : Type u) [CommRing S] [Algebra R S] [FaithfulSMul
 has *lattice action* `φ` and *multipliers* `c` when `P.comapOfIso σ = (P.reindex φ).rescale c`:
 it acts on the characters by `φ`, and it sends the root vector at a simple root `α` to `c α` times
 the root vector at `φ.symm α`, so `c` is indexed by the source root. If `σ` has lattice action `φ`
-and multipliers `c`, and `τ` has lattice action `ψ` and multipliers `d`, then the composite has
-lattice action `ψ.trans φ` and multipliers `(d ∘ φ.symm) * c`. -/
+and multipliers `c`, and `τ` has lattice action `ψ` and multipliers `d`, then the composite
+`τ ≪≫ σ` (the automorphism `τ ∘ σ` of the group) has lattice action `ψ.trans φ` and multipliers
+`(d ∘ φ.symm) * c`. -/
 theorem comapOfIso_trans_eq_rescale_reindex {P : Pinning R H r} {φ ψ} {σ τ : H ≅ H}
     {c d : (ULift.{u} (Fin r) →₀ ℤ) → Rˣ}
     (hσ : P.comapOfIso σ = (P.reindex φ).rescale c)

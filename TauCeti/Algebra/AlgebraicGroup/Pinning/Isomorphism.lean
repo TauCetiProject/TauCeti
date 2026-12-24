@@ -164,9 +164,7 @@ theorem comapOfIso_rootVector (P : Pinning R L r) (e : H ≅ L)
 @[simp]
 theorem comapOfIso_refl (P : Pinning R H r) : P.comapOfIso (Iso.refl H) = P :=
   ext_rootVector
-    (SplitMaximalTorus.ext (by
-      rw [comapOfIso_torus, SplitMaximalTorus.comapOfIso_coordinateMap, Iso.refl_hom,
-        Category.id_comp]))
+    (by rw [comapOfIso_torus, SplitMaximalTorus.comapOfIso_refl])
     (by simp only [comapOfIso_borel, Iso.refl_hom, CommHopfAlgCat.hom_id_eq_bialgHom_id,
       HopfIdeal.comapOfSurjective_id])
     fun α _ _ ↦ by
@@ -180,9 +178,7 @@ theorem comapOfIso_comapOfIso {K : CommHopfAlgCat.{u} R} [Algebra.FiniteType R K
     [Algebra.Smooth R K] (P : Pinning R L r) (e : H ≅ L) (f : K ≅ H) :
     (P.comapOfIso e).comapOfIso f = P.comapOfIso (f ≪≫ e) :=
   ext_rootVector
-    (SplitMaximalTorus.ext (by
-      simp only [comapOfIso_torus, SplitMaximalTorus.comapOfIso_coordinateMap, Iso.trans_hom,
-        Category.assoc]))
+    (by simp only [comapOfIso_torus, SplitMaximalTorus.comapOfIso_comapOfIso])
     (by simp only [comapOfIso_borel, Iso.trans_hom, CommHopfAlgCat.hom_comp,
       HopfIdeal.comapOfSurjective_comapOfSurjective])
     fun α _ _ ↦ by

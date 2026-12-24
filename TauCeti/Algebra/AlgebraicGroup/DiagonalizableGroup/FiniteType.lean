@@ -290,33 +290,27 @@ theorem coordinateRingIso_hom_single (e : G ≃* G') (g : G) (r : R) :
 /-- The identity of the character group gives the identity of the coordinate Hopf algebra. -/
 @[simp]
 theorem coordinateRingIso_refl : coordinateRingIso R (MulEquiv.refl G) = Iso.refl _ := by
-  -- The identity of `G` as a group isomorphism is bundled as the identity isomorphism.
-  change (ObjectProperty.ι _).mapIso ((coordinateRingFunctor R).mapIso (Iso.refl G)) = _
-  rw [Functor.mapIso_refl, Functor.mapIso_refl]
-  rfl
+  refine Iso.ext (CommHopfAlgCat.hom_ext ?_)
+  rw [hom_coordinateRingIso_hom, Iso.refl_hom, CommHopfAlgCat.hom_id_eq_bialgHom_id,
+    MulEquiv.toMonoidHom_refl, MonoidAlgebra.mapDomainBialgHom_id]
 
 /-- Composition of isomorphisms of character groups becomes composition of coordinate
 isomorphisms. -/
 theorem coordinateRingIso_trans (e : G ≃* G') (f : G' ≃* G'') :
     coordinateRingIso R (e.trans f) = coordinateRingIso R e ≪≫ coordinateRingIso R f := by
-  -- The composite of group isomorphisms is bundled as the composite isomorphism.
-  change (ObjectProperty.ι _).mapIso ((coordinateRingFunctor R).mapIso
-    (ObjectProperty.isoMk _ (MulEquiv.toCommGrpIso e) ≪≫
-      ObjectProperty.isoMk _ (MulEquiv.toCommGrpIso f) : G ≅ G'')) = _
-  rw [Functor.mapIso_trans, Functor.mapIso_trans]
-  rfl
+  refine Iso.ext (CommHopfAlgCat.hom_ext ?_)
+  rw [Iso.trans_hom, CommHopfAlgCat.hom_comp, hom_coordinateRingIso_hom,
+    hom_coordinateRingIso_hom, hom_coordinateRingIso_hom, MulEquiv.toMonoidHom_trans,
+    MonoidAlgebra.mapDomainBialgHom_comp]
 
 /-- The inverse of the coordinate isomorphism of `e` is the coordinate isomorphism of the inverse
 of `e`. -/
 @[simp]
 theorem coordinateRingIso_symm (e : G ≃* G') :
     (coordinateRingIso R e).symm = coordinateRingIso R e.symm := by
-  -- The inverse group isomorphism is bundled as the inverse isomorphism.
-  change ((ObjectProperty.ι _).mapIso ((coordinateRingFunctor R).mapIso
-      (ObjectProperty.isoMk _ (MulEquiv.toCommGrpIso e) : G ≅ G'))).symm =
-    (ObjectProperty.ι _).mapIso ((coordinateRingFunctor R).mapIso
-      (ObjectProperty.isoMk _ (MulEquiv.toCommGrpIso e) : G ≅ G').symm)
-  rw [Functor.mapIso_symm, Functor.mapIso_symm]
+  refine Iso.ext (Iso.inv_ext ?_)
+  rw [← Iso.trans_hom, ← coordinateRingIso_trans, MulEquiv.self_trans_symm,
+    coordinateRingIso_refl, Iso.refl_hom]
 
 /-- The inverse of the coordinate isomorphism of `e` sends the monomial of `g` to the monomial of
 `e.symm g`. -/

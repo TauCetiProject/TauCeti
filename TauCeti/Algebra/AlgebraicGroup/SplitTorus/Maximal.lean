@@ -45,6 +45,8 @@ every closed subgroup containing the torus.
   lattice.
 * `TauCeti.SplitMaximalTorus.definingIdeal_reindex`: reparametrization does not change the closed
   subgroup.
+* `TauCeti.SplitMaximalTorus.comapOfIso_refl` and `comapOfIso_comapOfIso`: transport of tori is
+  contravariantly functorial.
 * `TauCeti.SplitMaximalTorus.reindex_refl`, `reindex_reindex` and `comapOfIso_reindex`:
   reparametrization is trivial along the identity, composes, and commutes with transport along
   isomorphisms.
@@ -230,6 +232,19 @@ theorem definingIdeal_comapOfIso (T : SplitMaximalTorus R L r) (e : H ≅ L) :
         (ConcreteCategory.bijective_of_isIso e.hom).2 := by
   ext x
   simp
+
+/-- Transport along the identity does not change a torus. -/
+@[simp]
+theorem comapOfIso_refl (T : SplitMaximalTorus R H r) : T.comapOfIso (Iso.refl H) = T :=
+  ext (by rw [comapOfIso_coordinateMap, Iso.refl_hom, Category.id_comp])
+
+/-- **Transport of tori is contravariantly functorial**: transport along `e : H ≅ L` and then
+along `f : K ≅ H` is transport along the composite `K ≅ L`. -/
+@[simp]
+theorem comapOfIso_comapOfIso {K : CommHopfAlgCat.{u} R} [Algebra.FiniteType R K]
+    (T : SplitMaximalTorus R L r) (e : H ≅ L) (f : K ≅ H) :
+    (T.comapOfIso e).comapOfIso f = T.comapOfIso (f ≪≫ e) :=
+  ext (by simp only [comapOfIso_coordinateMap, Iso.trans_hom, Category.assoc])
 
 end ComapOfIso
 
@@ -438,7 +453,8 @@ theorem baseChange_reindex (T : SplitMaximalTorus R H r)
       (T.coordinateMap ≫ (SplitTorus.characterCoordinateRingIso R φ).hom) =
         CommHopfAlgCat.baseChangeMap (K := S) T.coordinateMap ≫
           CommHopfAlgCat.baseChangeMap (K := S) (SplitTorus.characterCoordinateRingIso R φ).hom :=
-    (CommHopfAlgCat.baseChangeFunctor (K := S)).map_comp _ _
+    by rw [← CommHopfAlgCat.baseChangeFunctor_map, Functor.map_comp,
+      CommHopfAlgCat.baseChangeFunctor_map, CommHopfAlgCat.baseChangeFunctor_map]
   rw [baseChange_coordinateMap, reindex_coordinateMap, reindex_coordinateMap,
     baseChange_coordinateMap, hcomp, SplitTorus.characterCoordinateRingIso_hom,
     SplitTorus.characterCoordinateRingIso_hom, Category.assoc, Category.assoc,

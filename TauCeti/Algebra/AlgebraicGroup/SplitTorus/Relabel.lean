@@ -163,8 +163,9 @@ theorem relabelCoordinateMap_def (τ : Equiv.Perm sigma) :
 /-- Coordinate relabelling is the coordinate map of the relabelling of character groups. -/
 theorem relabelCoordinateMap_eq_coordinateMap (τ : Equiv.Perm sigma) :
     relabelCoordinateMap R τ =
-      (DiagonalizableGroup.coordinateMap R (characterRelabelHom τ)).hom :=
-  characterCoordinateRingIso_hom R _
+      (DiagonalizableGroup.coordinateMap R (characterRelabelHom τ)).hom := by
+  rw [relabelCoordinateMap_def, characterCoordinateRingIso_hom, characterRelabelHom,
+    characterRelabel]
 
 /-- The bialgebra morphism underlying the coordinate relabelling. -/
 theorem hom_relabelCoordinateMap (τ : Equiv.Perm sigma) :
