@@ -56,15 +56,11 @@ variable (l : ℕ → C → SplitK0.{w} C)
   (l_biprod : ∀ n (X Y : C),
     l n (X ⊞ Y) = ∑ p ∈ Finset.antidiagonal n, l p.1 X * l p.2 Y)
 
-include l_zero in
-private theorem isUnit_mk_of_zero_eq_one (X : C) : IsUnit (PowerSeries.mk fun n ↦ l n X) :=
-  isUnit_iff_constantCoeff.2 <| by
-    rw [← coeff_zero_eq_constantCoeff_apply, coeff_mk, l_zero]; exact isUnit_one
-
 /-- The series `∑ₙ (l n X) tⁿ`, as a biproduct-additive invariant with values in the units of
 `K₀⟦t⟧`, written additively. -/
 private def seriesInvariant : AdditiveInvariant C (Additive (SplitK0.{w} C)⟦X⟧ˣ) where
-  obj X := Additive.ofMul (isUnit_mk_of_zero_eq_one l l_zero X).unit
+  obj X := Additive.ofMul (IsUnit.unit (a := PowerSeries.mk fun n ↦ l n X) <|
+    isUnit_iff_constantCoeff.2 <| by simp [← coeff_zero_eq_constantCoeff_apply, l_zero])
   map_iso X Y e := congrArg Additive.ofMul <| Units.ext <| PowerSeries.ext fun n ↦ by
     simp only [IsUnit.unit_spec, coeff_mk, l_iso n e]
   map_biprod X Y := by
