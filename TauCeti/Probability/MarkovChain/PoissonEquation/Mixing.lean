@@ -57,7 +57,7 @@ variable {S : Type*} [MeasurableSpace S] [MeasurableSingletonClass S] [Fintype S
 /-! ### The fundamental matrix as a series -/
 
 /-- `(1 - P + Π) (P ^ t - Π) = (P ^ t - Π) - (P ^ (t + 1) - Π)` for a stationary probability. -/
-private theorem one_sub_add_mul_pow_sub (hπ : κ.Invariant π) (t : ℕ) :
+theorem one_sub_transitionMatrix_add_mul_pow_sub (hπ : κ.Invariant π) (t : ℕ) :
     (1 - κ.transitionMatrix + π.stationaryMatrix) *
         (κ.transitionMatrix ^ t - π.stationaryMatrix) =
       (κ.transitionMatrix ^ t - π.stationaryMatrix) -
@@ -90,7 +90,7 @@ theorem hasSum_transitionMatrix_pow_sub_stationaryMatrix (hπ : κ.Invariant π)
       simpa using (hasSum_nat_add_iff' 1).2 hsum.hasSum
     have h1 : HasSum (fun t ↦ a t - a (t + 1)) (W - (W - a 0)) := hsum.hasSum.sub h0
     have h2 := hsum.hasSum.mul_left A
-    simp only [ha, hA, one_sub_add_mul_pow_sub hπ] at h2
+    simp only [ha, hA, one_sub_transitionMatrix_add_mul_pow_sub hπ] at h2
     rw [h2.unique h1, sub_sub_cancel]
     simp [ha]
   have hAPi : A * π.stationaryMatrix = π.stationaryMatrix := by
