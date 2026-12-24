@@ -8,7 +8,7 @@ module
 public import TauCeti.LinearAlgebra.CliffordAlgebra.Dimension
 public import TauCeti.LinearAlgebra.QuadraticForm.Diagonal.Basic
 -- Public: `ιInv` appears in the coordinate formula for the character.
-public import TauCeti.LinearAlgebra.CliffordAlgebra.Vectors
+public import TauCeti.LinearAlgebra.CliffordAlgebra.Vectors.Basic
 import Mathlib.Tactic.LinearCombination
 import TauCeti.LinearAlgebra.CliffordAlgebra.HyperbolicPair
 
