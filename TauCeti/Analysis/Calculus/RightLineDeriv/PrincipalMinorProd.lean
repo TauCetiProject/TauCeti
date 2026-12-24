@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Calculus.RightLineDeriv.Casimir
 public import TauCeti.Analysis.Matrix.PrincipalMinorProd
+import TauCeti.Analysis.Matrix.Normed
 public import TauCeti.LinearAlgebra.Matrix.PrincipalMinorProd
 import Mathlib.Analysis.Calculus.Deriv.ZPow
 
@@ -99,7 +100,7 @@ theorem rightLineDerivCasimir_inv_principalMinorProd [CompleteSpace 𝕜] {w : �
           (-w)).continuousAt.eventually_ne hYw)
   have h := rightLineDerivCasimir_eq_smul_of_eventually (-w) (fun a ↦ (w a : 𝕜))
     ((analyticAt_principalMinorProd (f := id) (fun a c ↦ analyticAt_apply_apply a c Y) hY
-      (-w)).fun_inv hYw)
+      (-w)).fun_inv hYw).contDiffAt
     (hS.mono fun M ⟨hM, hMw⟩ a b hab ↦ by
       refine rightLineDeriv_single_eq_of_eventually ((analyticAt_principalMinorProd (f := id)
         (fun a c ↦ analyticAt_apply_apply a c M) hM (-w)).fun_inv hMw).differentiableAt w ?_

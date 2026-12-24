@@ -27,7 +27,7 @@ in `E` like Mathlib's `lineDeriv`. On a matrix group these are the left-invarian
   for `F` of class `C²` at `p` (`TauCeti.rightLineDeriv_rightLineDeriv_sub`).
 * `TauCeti.rightLineDeriv_comp_mul_left`, `TauCeti.rightLineDeriv_comp_mul_right`: right derivatives
   commute with left translations, and a right translation by `k` turns `T_X` into `T_{k⁻¹ X k}`;
-  the same for second right derivatives of analytic functions.
+  the same for second right derivatives of `C²` functions.
 
 ## References
 
@@ -69,6 +69,12 @@ theorem analyticAt_rightLineDeriv [CompleteSpace E] (X : A) {F : A → E} {p : A
     (hF : AnalyticAt 𝕜 F p) : AnalyticAt 𝕜 (rightLineDeriv 𝕜 X F) p :=
   ((ContinuousLinearMap.apply 𝕜 E : A →L[𝕜] (A →L[𝕜] E) →L[𝕜] E).analyticAt_bilinear
     (p * X, fderiv 𝕜 F p)).comp₂ (analyticAt_id.mul analyticAt_const) hF.fderiv
+
+/-- `T_X F` is differentiable wherever `F` is `C²`. -/
+theorem differentiableAt_rightLineDeriv (X : A) {F : A → E} {p : A} (hF : ContDiffAt 𝕜 2 F p) :
+    DifferentiableAt 𝕜 (rightLineDeriv 𝕜 X F) p :=
+  ((hF.fderiv_right (m := 1) (by norm_num)).differentiableAt one_ne_zero).clm_apply
+    (differentiableAt_id.mul_const X)
 
 /-- `T_X F` near `p` depends only on `F` near `p`. -/
 theorem rightLineDeriv_eventuallyEq (X : A) {F G : A → E} {p : A} (h : F =ᶠ[𝓝 p] G) :
@@ -185,31 +191,31 @@ theorem rightLineDeriv_comp_mul_right (X : A) {k k' : A} (hk : k * k' = 1) {F : 
   simp [← mul_assoc, mul_assoc p k k', hk]
 
 /-- Second right derivatives commute with left translations. -/
-theorem rightLineDeriv_rightLineDeriv_comp_mul_left [CompleteSpace E] (X Y c : A) {F : A → E}
-    {p : A} (hF : AnalyticAt 𝕜 F (c * p)) :
+theorem rightLineDeriv_rightLineDeriv_comp_mul_left (X Y c : A) {F : A → E} {p : A}
+    (hF : ContDiffAt 𝕜 2 F (c * p)) :
     rightLineDeriv 𝕜 X (rightLineDeriv 𝕜 Y fun q ↦ F (c * q)) p =
       rightLineDeriv 𝕜 X (rightLineDeriv 𝕜 Y F) (c * p) := by
-  have hev : ∀ᶠ q in 𝓝 p, AnalyticAt 𝕜 F (c * q) :=
-    ((ContinuousLinearMap.mul 𝕜 A c).continuous.tendsto p).eventually hF.eventually_analyticAt
+  have hev : ∀ᶠ q in 𝓝 p, ContDiffAt 𝕜 2 F (c * q) :=
+    ((ContinuousLinearMap.mul 𝕜 A c).continuous.tendsto p).eventually (hF.eventually (by simp))
   have h : rightLineDeriv 𝕜 Y (fun q ↦ F (c * q)) =ᶠ[𝓝 p] fun q ↦ rightLineDeriv 𝕜 Y F (c * q) := by
     filter_upwards [hev] with q hq
-    exact rightLineDeriv_comp_mul_left Y c hq.differentiableAt
+    exact rightLineDeriv_comp_mul_left Y c (hq.differentiableAt two_ne_zero)
   rw [rightLineDeriv_def, h.fderiv_eq, ← rightLineDeriv_def,
-    rightLineDeriv_comp_mul_left X c (analyticAt_rightLineDeriv Y hF).differentiableAt]
+    rightLineDeriv_comp_mul_left X c (differentiableAt_rightLineDeriv Y hF)]
 
 /-- Second right derivatives under a right translation by `k`, for `k k' = 1`. -/
-theorem rightLineDeriv_rightLineDeriv_comp_mul_right [CompleteSpace E] (X Y : A) {k k' : A}
-    (hk : k * k' = 1) {F : A → E} {p : A} (hF : AnalyticAt 𝕜 F (p * k)) :
+theorem rightLineDeriv_rightLineDeriv_comp_mul_right (X Y : A) {k k' : A} (hk : k * k' = 1)
+    {F : A → E} {p : A} (hF : ContDiffAt 𝕜 2 F (p * k)) :
     rightLineDeriv 𝕜 X (rightLineDeriv 𝕜 Y fun q ↦ F (q * k)) p =
       rightLineDeriv 𝕜 (k' * X * k) (rightLineDeriv 𝕜 (k' * Y * k) F) (p * k) := by
-  have hev : ∀ᶠ q in 𝓝 p, AnalyticAt 𝕜 F (q * k) :=
+  have hev : ∀ᶠ q in 𝓝 p, ContDiffAt 𝕜 2 F (q * k) :=
     (((ContinuousLinearMap.mul 𝕜 A).flip k).continuous.tendsto p).eventually
-      hF.eventually_analyticAt
+      (hF.eventually (by simp))
   have h : rightLineDeriv 𝕜 Y (fun q ↦ F (q * k)) =ᶠ[𝓝 p]
       fun q ↦ rightLineDeriv 𝕜 (k' * Y * k) F (q * k) := by
     filter_upwards [hev] with q hq
-    exact rightLineDeriv_comp_mul_right Y hk hq.differentiableAt
+    exact rightLineDeriv_comp_mul_right Y hk (hq.differentiableAt two_ne_zero)
   rw [rightLineDeriv_def, h.fderiv_eq, ← rightLineDeriv_def,
-    rightLineDeriv_comp_mul_right X hk (analyticAt_rightLineDeriv _ hF).differentiableAt]
+    rightLineDeriv_comp_mul_right X hk (differentiableAt_rightLineDeriv _ hF)]
 
 end TauCeti

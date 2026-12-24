@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Calculus.VectorField
 public import TauCeti.Algebra.Lie.OnRange
 public import TauCeti.Analysis.Matrix.Exponential.UnitaryGroupOf
 public import TauCeti.Analysis.Calculus.RightLineDeriv.Basic

@@ -7,9 +7,7 @@ module
 
 public import Mathlib.Analysis.Analytic.Constructions
 public import TauCeti.LinearAlgebra.Matrix.PrincipalMinorProd
-public import Mathlib.Analysis.Matrix.Normed
 import TauCeti.Analysis.Calculus.ContDiff.Matrix
-import Mathlib.Topology.Algebra.Module.FiniteDimension
 
 /-!
 # Analyticity of products of principal minors
@@ -20,9 +18,7 @@ map is analytic at every point where the matrix is invertible
 (`Matrix.analyticAt_principalMinorProd`), the analytic counterpart of
 `Matrix.continuous_principalMinorProd`. Likewise, the diagonal character `Matrix.diagChar` is
 analytic wherever the diagonal entries of the map are analytic and nonzero
-(`Matrix.analyticAt_diagChar`). For the identity map these apply with
-`Matrix.analyticAt_apply_apply`: the entries of a matrix are analytic functions of it in the
-operator norm.
+(`Matrix.analyticAt_diagChar`).
 
 ## References
 
@@ -55,14 +51,6 @@ theorem analyticAt_principalMinorProd {f : E → Matrix ι ι 𝕜} {x : E}
   · split_ifs
     · exact hx
     · exact one_ne_zero
-
-omit [DecidableEq ι] in
-open scoped Matrix.Norms.Operator in
-/-- Each entry `N ↦ N a c` of a matrix is an analytic function of the matrix, for the operator
-norm. -/
-theorem analyticAt_apply_apply [CompleteSpace 𝕜] (a c : ι) (M : Matrix ι ι 𝕜) :
-    AnalyticAt 𝕜 (fun N : Matrix ι ι 𝕜 ↦ N a c) M :=
-  (entryLinearMap 𝕜 𝕜 a c).toContinuousLinearMap.analyticAt _
 
 omit [DecidableEq ι] in
 /-- The diagonal character `Matrix.diagChar w` is analytic wherever the diagonal entries of `f`
