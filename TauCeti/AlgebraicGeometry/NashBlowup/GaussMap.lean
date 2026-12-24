@@ -102,6 +102,21 @@ theorem gaussMap_toBase :
       (smoothLocusOfDim R X d).ι ≫ X ↘ Spec (.of R) :=
   Scheme.Modules.Hom.nashGaussMap_toBase _ _ _ _ _
 
+/-- **Functoriality of the Gauss map.** Let `x` and `y` be two families of functions whose
+differentials generate `Ω_{X/R}`, and `φ` an epimorphism of free sheaves on `Spec R` carrying
+`e_j ↦ dx_j` to `e_k ↦ dy_k`, for instance a surjective linear change of coordinates. Then the
+closed immersion of Grassmannians induced by `φ` carries the Gauss map of `y` to that of `x`. -/
+@[reassoc]
+theorem gaussMap_grassmannianComap {κ : Type u} [Finite κ] (y : κ → Γ(X, ⊤))
+    [Epi (coordinateDifferentials R y)]
+    (φ : (FiniteLocallyFreeSheaf.free (Spec (.of R)) ι).obj ⟶
+      (FiniteLocallyFreeSheaf.free (Spec (.of R)) κ).obj) [Epi φ]
+    (h : (Scheme.Modules.pullback (X ↘ Spec (.of R))).map φ ≫
+      pullbackCoordinateDifferentials R y = pullbackCoordinateDifferentials R x) :
+    gaussMap R y d ≫ φ.grassmannianComap d = gaussMap R x d := by
+  rw [gaussMap_def, gaussMap_def]
+  exact (pullbackCoordinateDifferentials R y).nashGaussMap_grassmannianComap d _ _ _ φ _ h
+
 /-- **The Nash blowup is the closure of the graph of the Gauss map**: it is isomorphic to the
 scheme-theoretic image of the graph of `Φ` in the product of `X` with the Grassmannian. -/
 def nashBlowupIsoGraphClosure :

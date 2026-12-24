@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Modules.Differentials.Pullback
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.SectionEvaluation
-public import TauCeti.AlgebraicGeometry.VectorBundle.FiniteLocallyFree
+public import TauCeti.AlgebraicGeometry.VectorBundle.Free.Basic
 public import Mathlib.AlgebraicGeometry.AffineSpace
 public import Mathlib.AlgebraicGeometry.Morphisms.Immersion
 import TauCeti.AlgebraicGeometry.Modules.Differentials.ClosedImmersion
@@ -17,11 +17,12 @@ import TauCeti.RingTheory.Kaehler.Basic
 /-!
 # The differentials of a family of functions
 
-Let `X` be a scheme over `Spec R` and `x : ι → Γ(X, ⊤)` a finite family of functions on `X`, for instance
-the coordinates of a morphism from `X` to an affine space. The differentials `dx_j` define a morphism
-`𝒪_X^ι ⟶ Ω_{X/R}`, `e_j ↦ dx_j` (`TauCeti.AlgebraicGeometry.coordinateDifferentials`). It is
-compatible with pullback: for `f : X ⟶ Y` over `Spec R` and functions `y` on `Y`, the pullback of
-`e_j ↦ dy_j` followed by the cotangent map `f^* Ω_{Y/R} ⟶ Ω_{X/R}` is `e_j ↦ d(f^♯ y_j)`.
+Let `X` be a scheme over `Spec R` and `x : ι → Γ(X, ⊤)` a finite family of functions on `X`, for
+instance the coordinates of a morphism from `X` to an affine space. The differentials `dx_j` define
+a morphism `𝒪_X^ι ⟶ Ω_{X/R}`, `e_j ↦ dx_j`
+(`TauCeti.AlgebraicGeometry.coordinateDifferentials`). It is compatible with pullback: for
+`f : X ⟶ Y` over `Spec R` and functions `y` on `Y`, the pullback of `e_j ↦ dy_j` followed by the
+cotangent map `f^* Ω_{Y/R} ⟶ Ω_{X/R}` is `e_j ↦ d(f^♯ y_j)`.
 
 The differentials `dx_j` generate `Ω_{X/R}` if `X` is affine and the `x_j` generate its ring of
 functions as an `R`-algebra. The differentials of the coordinates of an immersion
@@ -37,6 +38,8 @@ epimorphism.
 
 * `TauCeti.AlgebraicGeometry.pullback_map_coordinateDifferentials_comp_cotangentMap`: compatibility
   with pullback.
+* `TauCeti.AlgebraicGeometry.freeMatrixHom_comp_coordinateDifferentials`: linear changes of
+  coordinates.
 * `TauCeti.AlgebraicGeometry.epi_coordinateDifferentials_of_adjoin_eq_top`: generators of the ring
   of functions of an affine scheme.
 * `TauCeti.AlgebraicGeometry.epi_coordinateDifferentials_of_isImmersion`: coordinates of an
@@ -45,7 +48,7 @@ epimorphism.
 
 public section
 
-open CategoryTheory Opposite AlgebraicGeometry
+open CategoryTheory MonoidalCategory Opposite AlgebraicGeometry
 
 namespace TauCeti.AlgebraicGeometry
 
@@ -68,7 +71,7 @@ theorem coordinateDifferentials_def (x : ι → Γ(X, ⊤)) :
   (rfl)
 
 /-- The morphism `𝒪_X^ι ⟶ Ω_{X/R}` sends the `j`-th generator to `dx_j`. -/
-@[reassoc (attr := simp)]
+@[simp, reassoc]
 theorem ιFree_coordinateDifferentials (x : ι → Γ(X, ⊤)) (j : ι) :
     SheafOfModules.ιFree j ≫ coordinateDifferentials R x =
       (X.relativeDifferentials R).unitHomEquivTop.symm
@@ -92,6 +95,41 @@ theorem pullback_map_coordinateDifferentials_comp_cotangentMap (f : X ⟶ Y)
   refine (Scheme.Modules.sectionEvaluation_comp _ _ _).trans ?_
   rw [coordinateDifferentials_def]
   exact congrArg _ (funext fun j ↦ cotangentMap_app_pullbackSections_d R f ⊤ (y j))
+
+/-- **Linear changes of coordinates.** For a matrix `A` of functions with `dA_{kj} = 0`, for
+instance with entries in `R`, the morphism `𝒪_X^κ' ⟶ 𝒪_X^κ` with matrix `A` followed by
+`e_k ↦ dy_k` is `e_j ↦ d(∑ k, A_{kj} y_k)`. -/
+@[reassoc]
+theorem freeMatrixHom_comp_coordinateDifferentials {κ κ' : Type u} [Fintype κ] [Fintype κ']
+    (A : Matrix κ κ' Γ(X, ⊤)) (hA : ∀ k j, (X.universalDerivation R).d (X := op ⊤) (A k j) = 0)
+    (y : κ → Γ(X, ⊤)) :
+    (FiniteLocallyFreeSheaf.freeMatrixHom A).hom ≫ coordinateDifferentials R y =
+      coordinateDifferentials R fun j ↦ ∑ k, A k j * y k := by
+  let M := X.relativeDifferentials R
+  -- Evaluation at the unit section is additive.
+  let ev : (𝟙_ X.Modules ⟶ M) →+ Γ(M, ⊤) := AddMonoidHom.mk' M.unitHomEquivTop fun f g ↦
+    ((M.unitHomEquivTop_apply _).trans rfl).trans
+      (congrArg₂ (· + ·) (M.unitHomEquivTop_apply f) (M.unitHomEquivTop_apply g)).symm
+  refine FiniteLocallyFreeSheaf.free_obj_hom_ext fun j ↦ ?_
+  refine Eq.trans ?_ (ιFree_coordinateDifferentials R _ j).symm
+  refine (FiniteLocallyFreeSheaf.ιFree_freeMatrixHom_assoc A j _).trans ?_
+  refine (Equiv.eq_symm_apply _).mpr ?_
+  rw [FiniteLocallyFreeSheaf.unitHomFreeEquiv_symm_apply, map_sum]
+  refine (congrArg ev (Preadditive.sum_comp (C := X.Modules) _ _ _)).trans ?_
+  rw [map_sum]
+  refine Finset.sum_congr rfl fun k _ ↦ (Equiv.eq_symm_apply _).mp ?_
+  have hd := ((X.universalDerivation R).d_mul (X := op ⊤) (A k j) (y k)).trans
+    (by rw [hA k j, smul_zero, add_zero])
+  -- Multiplication by `A k j` on the source of `dy_k` is multiplication on its target.
+  have hs : M.unitHomEquivTop.symm (A k j • (X.universalDerivation R).d (X := op ⊤) (y k)) =
+      M.unitHomEquivTop.symm ((X.universalDerivation R).d (X := op ⊤) (y k)) ≫
+        M.globalSectionsSmul (A k j) :=
+    ((M.unitHomEquivTop_symm_comp _ _).trans
+      (congrArg _ (M.globalSectionsSmul_app_top_apply _ _))).symm
+  refine (Category.assoc _ _ _).trans
+    ((congrArg (_ ≫ ·) (ιFree_coordinateDifferentials R y k)).trans ?_)
+  exact (Scheme.Modules.globalSectionsSmul_naturality _ _).trans
+    (hs.symm.trans (congrArg M.unitHomEquivTop.symm hd.symm))
 
 /-- If the differentials of a family of functions on `Y` generate `Ω_{Y/R}`, then the differentials
 of their pullbacks along an immersion `f : X ⟶ Y` generate `Ω_{X/R}`. -/

@@ -67,11 +67,40 @@ def nashGaussMap : U.toScheme ⟶ grassmannian E r :=
     ((Modules.pullbackComp U.ι f).inv.app E ≫ (Modules.pullback U.ι).map p) hr
 
 omit [F.IsQuasicoherent] in
+/-- The Gauss map classifies the quotient `(U ⟶ X ⟶ S)^* E ≅ (f^* E)|_U ⟶ F|_U`. -/
+theorem nashGaussMap_def [Epi ((Modules.pullback U.ι).map p)] :
+    p.nashGaussMap r U hF hr = grassmannianClassifyingHom (g := U.ι ≫ f) (Q := ⟨_, hF⟩)
+      ((Modules.pullbackComp U.ι f).inv.app E ≫ (Modules.pullback U.ι).map p) hr :=
+  (rfl)
+
+omit [F.IsQuasicoherent] in
 /-- The Gauss map lies over the restriction of `f` to `U`. -/
 @[reassoc (attr := simp)]
 theorem nashGaussMap_toBase :
     p.nashGaussMap r U hF hr ≫ grassmannianToBase E r = U.ι ≫ f :=
   grassmannianClassifyingHom_toBase _ _
+
+omit [E.IsQuasicoherent] [F.IsQuasicoherent] in
+/-- For an open `U` of `X`, the restriction to `U` of an epimorphism is an epimorphism. -/
+private theorem epi_pullback_map : Epi ((Modules.pullback U.ι).map p) :=
+  have : (Modules.pullback U.ι).IsLeftAdjoint := (pullbackPushforwardAdjunction _).isLeftAdjoint
+  inferInstance
+
+omit [F.IsQuasicoherent] in
+/-- **The Gauss map along a surjection.** Let `φ : E' ⟶ E` be an epimorphism on `S`. The closed
+immersion `G(r, E) ⟶ G(r, E')` induced by `φ` carries the Gauss map of `p : f^* E ⟶ F` to the Gauss
+map of the composite `f^* E' ⟶ f^* E ⟶ F`. -/
+@[reassoc]
+theorem nashGaussMap_grassmannianComap {E' : S.Modules} [E'.IsQuasicoherent] (φ : E' ⟶ E) [Epi φ]
+    (p' : (Modules.pullback f).obj E' ⟶ F) [Epi p'] (h : (Modules.pullback f).map φ ≫ p = p') :
+    p.nashGaussMap r U hF hr ≫ φ.grassmannianComap r = p'.nashGaussMap r U hF hr := by
+  subst h
+  have := p.epi_pullback_map U
+  have := ((Modules.pullback f).map φ ≫ p).epi_pullback_map U
+  rw [nashGaussMap, nashGaussMap, grassmannianClassifyingHom_grassmannianComap]
+  congr 1
+  rw [Functor.map_comp]
+  exact NatTrans.naturality_assoc (Modules.pullbackComp U.ι f).inv φ _
 
 /-- The morphism `σ_U : U ⟶ G(r, F)` followed by the morphism `G(r, F) ⟶ G(r, E)` induced by `p` is
 the Gauss map of `p`. -/
