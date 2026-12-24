@@ -261,16 +261,16 @@ end FramedHermitianSpace
 The construction `rallisSeriesAutomorphic` and its preservation results are stated here,
 rather than in `Vacuum/Series.lean` with the series itself, because their proofs go through
 results above (`rallisSeries_mul_ofFinite` for the construction's level argument,
-`infiniteConv_rallisSeries` for preservation), and `Vacuum/Series.lean` cannot import this
-file (this file imports it). -/
+`infiniteConv_rallisSeries` for preservation). -/
 
 namespace finiteAdelicUnitaryGroup
 
 variable (hc : Summable fun q : finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι A ↦ ‖c (cosetRep q)‖)
 
 /-- **The series of translates on a bounded automorphic function.** If `‖c(r(q))‖` is summable,
-`c` is bi-invariant under `K₀ ∩ G_f^A` on `G_f^A`, and `F` is a bounded automorphic function on `V`
-fixed by `K₀ ∩ G_f^A`, then `rallisSeries c A F` is a bounded automorphic function on `V`. -/
+`c` is bi-invariant under `K₀ ∩ G_f^{A ∪ conj A}` on `G_f^{A ∪ conj A}`, and `F` is a bounded
+automorphic function on `V` fixed by `K₀ ∩ G_f^{A ∪ conj A}`, then `rallisSeries c A F` is a
+bounded automorphic function on `V`. -/
 def rallisSeriesAutomorphic (V : FramedHermitianSpace E s)
     (hc_left : ∀ k ∈ integralAdelicUnitaryGroup E ι ⊓ supportedOn E ι (A ∪ conjPlace ⁻¹' A),
       ∀ u ∈ supportedOn E ι (A ∪ conjPlace ⁻¹' A), c (k * u) = c u)
@@ -329,8 +329,8 @@ theorem coe_rallisSeriesAutomorphic (V : FramedHermitianSpace E s)
   funext g
   simp [rallisSeriesAutomorphic]
 
-/-- **Preservation of forms of type `e`.** If `F` is a form of type `e` fixed by `K₀ ∩ G_f^A`,
-then `rallisSeriesAutomorphic` produces a form of type `e`. -/
+/-- **Preservation of forms of type `e`.** If `F` is a form of type `e` fixed by
+`K₀ ∩ G_f^{A ∪ conj A}`, then `rallisSeriesAutomorphic` produces a form of type `e`. -/
 theorem rallisSeriesAutomorphic_mem_formsOfType (V : FramedHermitianSpace E s)
     [MeasurableSpace (infiniteAdelicUnitaryGroup E s)]
     [OpensMeasurableSpace (infiniteAdelicUnitaryGroup E s)]
@@ -350,9 +350,9 @@ theorem rallisSeriesAutomorphic_mem_formsOfType (V : FramedHermitianSpace E s)
     F.continuous.measurable he]
   exact congrArg (rallisSeries c A · g) (funext fun x ↦ (V.mem_formsOfType_iff F).1 hF he x)
 
-/-- **Preservation of forms of type `e` and level `J`.** If `K₀ ∩ G_f^A ≤ J ≤ K_A` and `F` is a
-form of type `e` fixed by `J`, then `rallisSeriesAutomorphic` produces a form of type `e` fixed by
-`J`. -/
+/-- **Preservation of forms of type `e` and level `J`.** If `K₀ ∩ G_f^{A ∪ conj A} ≤ J ≤ K_A`
+and `F` is a form of type `e` fixed by `J`, then `rallisSeriesAutomorphic` produces a form of
+type `e` fixed by `J`. -/
 theorem rallisSeriesAutomorphic_mem_formsOfTypeOfLevel (V : FramedHermitianSpace E s)
     [MeasurableSpace (infiniteAdelicUnitaryGroup E s)]
     [OpensMeasurableSpace (infiniteAdelicUnitaryGroup E s)]

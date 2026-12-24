@@ -34,13 +34,12 @@ Beyond the basic properties above, this file establishes two further properties 
   `rallisSeries c (A₁ ∪ A₂) y = rallisSeries c A₁ (rallisSeries c A₂ y)`.
 * **Injectivity** (`eq_zero_of_rallisSeries_eq_zero_of_tsum_lt`, `eq_zero_of_rallisSeries_eq_zero`):
   when `Σ_q ‖c(r(q))‖ < 2 ‖c(r(1))‖`, and hence for arbitrary `A` when `E` contains roots of
-  `X² + X + 1` and `X² + 1`, `2n < M`, `‖c‖ ≤ vacuumCoeffNorm M` on `G_f^A`, `3/4 < ‖c 1‖` and
-  `c` is multiplicative on disjoint supports and right-invariant under `K₀ ∩ G_f^A`,
-  `rallisSeries c A y = 0` forces `y = 0` on bounded functions fixed by `K₀ ∩ G_f^A`.
+  `X² + X + 1` and `X² + 1`, `2n < M`, `‖c‖ ≤ vacuumCoeffNorm M` on `G_f^{A ∪ conj A}`,
+  `3/4 < ‖c 1‖` and `c` is multiplicative on disjoint supports and right-invariant under
+  `K₀ ∩ G_f^{A ∪ conj A}`, `rallisSeries c A y = 0` forces `y = 0` on bounded functions
+  fixed by `K₀ ∩ G_f^{A ∪ conj A}`.
 
-The right invariance of the series (`rallisSeries_mul_ofFinite`) and the automorphic-form
-construction built from it (`rallisSeriesAutomorphic`, with its preservation of forms of
-type `e` and of level `J`) are in `AutomorphicFunction/TranslateSeries.lean`.
+`rallisSeriesAutomorphic` is defined in `AutomorphicFunction/TranslateSeries.lean`.
 
 With `c` the vacuum coefficient `(b(det g)·Δ(g)^M)⁻¹`, whose modulus is `[L : L ∩ g⁻¹L]^{-M/2}`,
 this is the series of translates used in the unramified part of the Rallis inner product formula
@@ -195,7 +194,8 @@ theorem rallisSeries_union {A₁ A₂ : Set (HeightOneSpectrum (𝓞 E))}
     mul_assoc g]
 
 /-- **Small-tail injectivity of the series of translates.** If `Σ_q ‖c(r(q))‖ < 2 ‖c(r(1))‖`,
-`y` is bounded and fixed by `K₀ ∩ G_f^A`, and `rallisSeries c A y = 0`, then `y = 0`. -/
+`y` is bounded and fixed by `K₀ ∩ G_f^{A ∪ conj A}`, and `rallisSeries c A y = 0`, then
+`y = 0`. -/
 theorem eq_zero_of_rallisSeries_eq_zero_of_tsum_lt
     (hc_lt : ∑' q : finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι A, ‖c (cosetRep q)‖ <
       2 * ‖c (cosetRep ((1 : finiteAdelicUnitaryGroup E ι) :
@@ -255,10 +255,11 @@ theorem eq_zero_of_rallisSeries_eq_zero_of_tsum_lt
 
 omit hc hy in
 /-- **Injectivity of the series of translates.** Let `E` contain roots `ω` of `X² + X + 1` and
-`i` of `X² + 1`, and let `2n < M`. Suppose `c` satisfies `‖c u‖ ≤ vacuumCoeffNorm M u` on `G_f^A`,
-`3/4 < ‖c 1‖`, multiplicativity on disjoint-support pairs in `G_f^A`, and right invariance under
-`K₀ ∩ G_f^A` on `G_f^A`. If `y` is bounded and fixed by `K₀ ∩ G_f^A` and `rallisSeries c A y = 0`,
-then `y = 0`. -/
+`i` of `X² + 1`, and let `2n < M`. Suppose `c` satisfies `‖c u‖ ≤ vacuumCoeffNorm M u` on
+`G_f^{A ∪ conj A}`, `3/4 < ‖c 1‖`, multiplicativity on disjoint-support pairs in
+`G_f^{A ∪ conj A}`, and right invariance under `K₀ ∩ G_f^{A ∪ conj A}` on
+`G_f^{A ∪ conj A}`. If `y` is bounded and fixed by `K₀ ∩ G_f^{A ∪ conj A}` and
+`rallisSeries c A y = 0`, then `y = 0`. -/
 theorem eq_zero_of_rallisSeries_eq_zero {ω i : 𝓞 E} (hω : ω ^ 2 + ω + 1 = 0)
     (hi : i ^ 2 + 1 = 0) {M : ℕ} (hM : 2 * Nat.card ι < M)
     (hc_le : ∀ u ∈ supportedOn E ι (A ∪ conjPlace ⁻¹' A), ‖c u‖ ≤ vacuumCoeffNorm M u)
