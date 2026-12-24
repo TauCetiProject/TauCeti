@@ -151,6 +151,15 @@ theorem sheaf_map_val (h : V ≤ U) (s : sections F.obj Γ U) :
     ((sheaf F Γ).obj.map (homOfLE h).op s).val = restrict F.obj h s.val :=
   presheaf_map_val F.obj Γ (homOfLE h).op s
 
+theorem sheaf_map_val_apply (h : V ≤ U) (s : sections F.obj Γ U) (i : Γ) :
+    ((sheaf F Γ).obj.map (homOfLE h).op s).val i = F.obj.map (homOfLE h).op (s.val i) :=
+  (congrFun (sheaf_map_val F h s) i).trans (restrict_apply F.obj h s.val i)
+
+/-- The coefficients of an ordinary Hahn series have locally partially well-ordered support. -/
+theorem coeff_mem_sections (s : HahnSeries Γ (P.obj (op U))) : s.coeff ∈ sections P Γ U :=
+  (mem_sections_iff P _).mpr fun _ hx ↦ ⟨U, le_rfl, hx,
+    by rw [restrict_refl]; exact s.isPWO_support⟩
+
 /-- On a quasi-compact open a section has partially well-ordered support. -/
 theorem isPWO_support (hU : IsCompact (U : Set X)) (s : sections F.obj Γ U) :
     (Function.support s.val).IsPWO := by
@@ -178,8 +187,7 @@ with coefficients in the sections of the original sheaf. -/
 def equiv (hU : IsCompact (U : Set X)) :
     sections F.obj Γ U ≃+ HahnSeries Γ (F.obj.obj (op U)) where
   toFun s := ⟨s.val, isPWO_support F hU s⟩
-  invFun s := ⟨s.coeff, (mem_sections_iff F.obj _).mpr fun _ hx ↦ ⟨U, le_rfl, hx,
-    by rw [restrict_refl]; exact s.isPWO_support⟩⟩
+  invFun s := ⟨s.coeff, coeff_mem_sections F.obj s⟩
   left_inv _ := by rfl
   right_inv _ := by rfl
   map_add' _ _ := by rfl
@@ -200,7 +208,7 @@ theorem equiv_restrict (hU : IsCompact (U : Set X)) (hV : IsCompact (V : Set X))
   ext i
   rw [HahnSeries.map_coeff, equiv_coeff]
   refine (equiv_coeff F hV _ i).trans ?_
-  exact (congrFun (sheaf_map_val F h s) i).trans (restrict_apply F.obj h s.val i)
+  exact sheaf_map_val_apply F h s i
 
 variable {F} {G H : TopCat.Sheaf AddCommGrpCat.{max u w} X}
 

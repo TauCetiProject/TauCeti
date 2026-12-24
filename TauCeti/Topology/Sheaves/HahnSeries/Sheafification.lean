@@ -50,8 +50,7 @@ theorem ordinaryPresheaf_map_coeff {U V : (Opens X)ᵒᵖ} (f : U ⟶ V)
 /-- View an ordinary series as a locally supported family. -/
 def inclusion : ordinaryPresheaf P Γ ⟶ presheaf P Γ where
   app U := AddCommGrpCat.ofHom
-    { toFun := fun s ↦ ⟨s.coeff, (mem_sections_iff P _).mpr fun _ hx ↦ ⟨U.unop, le_rfl, hx,
-        by rw [restrict_refl]; exact s.isPWO_support⟩⟩
+    { toFun := fun s ↦ ⟨s.coeff, coeff_mem_sections P s⟩
       map_zero' := rfl
       map_add' _ _ := rfl }
   naturality U V h := by
@@ -317,7 +316,7 @@ theorem ringSheafAddIso_restrict_coeff {V : Opens X} (h : V ≤ U)
   refine (congrArg (fun z ↦ z.val i) he).trans ?_
   let F := (sheafCompose J forgetRing).obj R
   let s := (ringSheafAddIso Γ R).hom.hom.app (op U) y
-  exact (congrFun (sheaf_map_val F h s) i).trans (restrict_apply F.obj h s.val i)
+  exact sheaf_map_val_apply F h s i
 
 variable (R) in
 /-- The ring equivalence commutes with restriction between quasi-compact opens. -/

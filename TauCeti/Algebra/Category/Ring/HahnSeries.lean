@@ -43,8 +43,6 @@ variable (Γ : Type v) [PartialOrder Γ]
     intro s
     apply HahnSeries.ext
     funext i
-    simp
-    -- The composite applies the two bundled additive homomorphisms in succession.
     rfl
 
 @[simp]
