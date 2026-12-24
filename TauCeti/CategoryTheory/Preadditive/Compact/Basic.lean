@@ -489,11 +489,8 @@ theorem preservesColimitsOfShape_discrete_of_isDetecting [F.Additive] (adj : F �
   let H := preadditiveCoyoneda.obj (op K)
   have : PreservesColimitsOfShape (Discrete J) (G ⋙ H) :=
     preservesColimitsOfShape_of_natIso (adj.compPreadditiveCoyonedaObjIso K).symm
-  have hcomp : sigmaComparison H (fun j ↦ G.obj (Y j)) ≫ H.map (sigmaComparison G Y) =
-      sigmaComparison (G ⋙ H) Y :=
-    sigmaComparison_map_desc H (fun j ↦ G.obj (Y j)) (G.obj (∐ Y)) fun j ↦ G.map (Sigma.ι Y j)
   have : IsIso (sigmaComparison H (fun j ↦ G.obj (Y j)) ≫ H.map (sigmaComparison G Y)) := by
-    rw [hcomp]
+    rw [← sigmaComparison_comp G H Y]
     infer_instance
   have : IsIso (H.map (sigmaComparison G Y)) :=
     IsIso.of_isIso_comp_left (sigmaComparison H fun j ↦ G.obj (Y j)) _
