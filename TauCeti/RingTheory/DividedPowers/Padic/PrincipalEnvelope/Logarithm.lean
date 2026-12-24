@@ -6,7 +6,7 @@ Authors: Codex
 module
 
 public import TauCeti.RingTheory.DividedPowers.Padic.PrincipalEnvelope.Map
-public import TauCeti.RingTheory.DividedPowers.Padic.Logarithm
+public import TauCeti.RingTheory.DividedPowers.Logarithm
 
 /-!
 # The logarithmic series in the completed Fontaine envelope
