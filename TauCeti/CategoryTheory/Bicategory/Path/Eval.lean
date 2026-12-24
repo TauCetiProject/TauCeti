@@ -10,7 +10,6 @@ public import Mathlib.Combinatorics.Quiver.Path
 public import Mathlib.CategoryTheory.PathCategory.Basic
 public import Mathlib.Tactic.CategoryTheory.Bicategory.Basic
 public import Mathlib.CategoryTheory.HomCongr
-public import TauCeti.CategoryTheory.Bicategory.Basic
 
 /-!
 # Coherent evaluation of paths of `1`-morphisms in a bicategory

@@ -88,6 +88,9 @@ private theorem post_emb {f g : a ⟶ b} (η : f ⟶ g) (h : b ⟶ c) :
     (post R a h).map ((emb R a b).map η) = (emb R a c).map (η ▷ h) :=
   Free.liftOfUniverse_map_embedding_map ..
 
+-- In the next five conjugation proofs, the closing rfl unfolds mapIso.hom/mapIso.inv
+-- (and Iso.symm for post_comp), together with the identity or composite functor's map.
+-- Thus the conjugating maps are exactly the embedded unitors or associators displayed above.
 private theorem pre_id {f g : a ⟶ b} (η : (emb R a b).obj f ⟶ (emb R a b).obj g) :
     (pre R b (𝟙 a)).map η = (emb R a b).map (λ_ f).hom ≫ η ≫ (emb R a b).map (λ_ g).inv := by
   refine Free.map_eq_conj_of_embedding R (F := pre R b (𝟙 a)) (G := 𝟭 (Free R (a ⟶ b)))
@@ -218,6 +221,8 @@ instance bicategory : Bicategory.{max w w', v} (Linearization R B) where
 `1`-morphisms and sends a `2`-morphism to the corresponding basis element. -/
 -- The object and arrow maps must compute in the types of `2`-morphisms during simplification.
 -- The pre/post identifications are the definitional ones documented at bicategory.
+-- The coherence fields below also use that the linearization's unitors and associators
+-- are definitionally Free.embedding.mapIso of those of B, and mapId/mapComp are Iso.refl.
 @[expose, implicit_reducible]
 def embedding : StrictPseudofunctor B (Linearization R B) where
   obj a := ⟨a⟩
@@ -229,10 +234,13 @@ def embedding : StrictPseudofunctor B (Linearization R B) where
   mapComp _ _ := Iso.refl _
   map₂_whisker_left f _ _ η := by
     dsimp only [Iso.refl_hom, Iso.refl_inv]
+    -- erw unfolds homCategory: these identities and composites are in Free R (a ⟶ c),
+    -- while the goal presents them through the Linearization hom-category instance.
     erw [Category.id_comp, Category.comp_id]
     exact (pre_emb R f η).symm
   map₂_whisker_right η h := by
     dsimp only [Iso.refl_hom, Iso.refl_inv]
+    -- As above, erw identifies the Free and Linearization hom-category instances.
     erw [Category.id_comp, Category.comp_id]
     exact (post_emb R η h).symm
   map₂_left_unitor {a b} f := by
