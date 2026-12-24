@@ -108,10 +108,10 @@ theorem exists_quadraticConeLattice_eq_smul (v : quadraticCone R) :
 
 /-- The vertex of the cone goes to the lattice `p W(R)²`. -/
 theorem mem_quadraticConeLattice_zero {x : Fin 2 → Localization.Away (p : 𝕎 R)} :
-    x ∈ quadraticConeLattice p (⟨0, by simp⟩ : quadraticCone R) ↔
+    x ∈ quadraticConeLattice p (⟨0, zero_mem_quadraticCone⟩ : quadraticCone R) ↔
       ∃ y ∈ standard (𝕎 R) (Localization.Away (p : 𝕎 R)) (Fin 2), (p : 𝕎 R) • y = x := by
   obtain ⟨g, hg, h⟩ := exists_quadraticConeLattice_eq_smul (p := p)
-    (⟨0, by simp⟩ : quadraticCone R)
+    (⟨0, zero_mem_quadraticCone⟩ : quadraticCone R)
   have hg' (y : Fin 2 → Localization.Away (p : 𝕎 R)) : g.val *ᵥ y = (p : 𝕎 R) • y := by
     rw [← hg, quadraticConeMatrix_zero, Matrix.map_natCast (map_zero _), map_natCast]
     ext i
@@ -179,20 +179,21 @@ isomorphic to `W(k) ⧸ (p ^ 2)`. -/
 theorem eq_quadraticConeLattice_zero_or_nonempty_linearEquiv
     {Λ : ProjectiveLattice (𝕎 k) (Localization.Away (p : 𝕎 k))
       (Fin 2 → Localization.Away (p : 𝕎 k))} (hΛ : Λ.HasDeterminant ((p : 𝕎 k) ^ 2)) :
-    Λ = quadraticConeLattice p ⟨0, by simp⟩ ∨
+    Λ = quadraticConeLattice p ⟨0, zero_mem_quadraticCone⟩ ∨
       Nonempty (RelQuotient (standard (𝕎 k) (Localization.Away (p : 𝕎 k)) (Fin 2)) Λ ≃ₗ[𝕎 k]
         𝕎 k ⧸ Ideal.span {(p : 𝕎 k) ^ 2}) := by
   refine (hΛ.isBoundedBy_or_nonempty_linearEquiv (WittVector.irreducible p)).imp_left fun hb ↦ ?_
   rw [pow_one] at hb
   -- The vertex lattice `p W(k)²` is contained in `Λ` and has the same determinant.
   obtain ⟨g, rfl⟩ := exists_GL_smul_standard_eq (Submonoid.powers (p : 𝕎 k)) Λ
-  have h₀ := hasDeterminant_quadraticConeLattice (p := p) (⟨0, by simp⟩ : quadraticCone k)
-  have hle : quadraticConeLattice p (⟨0, by simp⟩ : quadraticCone k) ≤
+  have h₀ := hasDeterminant_quadraticConeLattice (p := p)
+    (⟨0, zero_mem_quadraticCone⟩ : quadraticCone k)
+  have hle : quadraticConeLattice p (⟨0, zero_mem_quadraticCone⟩ : quadraticCone k) ≤
       g • standard (𝕎 k) (Localization.Away (p : 𝕎 k)) (Fin 2) := fun x hx ↦ by
     obtain ⟨y, hy, rfl⟩ := mem_quadraticConeLattice_zero.mp hx
     exact (isBoundedBy_iff.mp hb).1 y hy
   obtain ⟨g₀, -, hg₀⟩ := exists_quadraticConeLattice_eq_smul (p := p)
-    (⟨0, by simp⟩ : quadraticCone k)
+    (⟨0, zero_mem_quadraticCone⟩ : quadraticCone k)
   rw [hg₀] at h₀ hle ⊢
   exact (h₀.smul_standard_eq_of_le hΛ hle).symm
 
@@ -265,7 +266,8 @@ theorem exists_ideal_map_mem_range_quadraticConeChart_iff
       Module.subsingleton (𝕎 B.obj) _
     have : Subsingleton (ProjectiveLattice (𝕎 B.obj) (Localization.Away (p : 𝕎 B.obj))
       (Fin 2 → Localization.Away (p : 𝕎 B.obj))) := inferInstance
-    exact iff_of_true ⟨(⟨0, by simp⟩ : quadraticCone B.obj), this.elim _ _⟩ (Subsingleton.elim _ _)
+    exact iff_of_true ⟨(⟨0, zero_mem_quadraticCone⟩ : quadraticCone B.obj), this.elim _ _⟩
+      (Subsingleton.elim _ _)
   obtain ⟨_, hA⟩ := isPerfectFpAlgebra_iff.mp A.property
   rcases subsingleton_or_charP_of_natCast_eq_zero Fact.out hA with _ | _
   · exact ⟨⊤, fun {B} f ↦ have := f.hom.hom.codomain_trivial; h₀ f ⊤⟩

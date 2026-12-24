@@ -86,6 +86,10 @@ def quadraticCone : Set (Fin 3 → R) :=
 theorem mem_quadraticCone {v : Fin 3 → R} : v ∈ quadraticCone R ↔ v 0 ^ 2 = v 1 * v 2 :=
   Iff.rfl
 
+/-- The vertex `(0, 0, 0)` lies on the quadratic cone. -/
+theorem zero_mem_quadraticCone : (0 : Fin 3 → R) ∈ quadraticCone R := by
+  simp
+
 /-- A ring homomorphism maps the quadratic cone into the quadratic cone. -/
 theorem comp_mem_quadraticCone (f : R →+* S) {v : Fin 3 → R} (hv : v ∈ quadraticCone R) :
     f ∘ v ∈ quadraticCone S := by
