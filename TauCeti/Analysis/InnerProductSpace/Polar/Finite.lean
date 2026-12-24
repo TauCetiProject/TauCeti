@@ -238,6 +238,17 @@ theorem polarFactor_ofReal_smul {c : ℝ} (hc : 0 < c) (A : E →ₗ[𝕜] F) :
     ((c : 𝕜) • A).polarFactor = A.polarFactor := by
   simp [abs_of_pos hc, hc.ne']
 
+/-- If every singular value of `A` is at most `r`, then `r⁻¹ A` has the same canonical polar
+factor as `A`. -/
+theorem polarFactor_ofReal_inv_smul {r : ℝ} {A : E →ₗ[𝕜] F}
+    (hr : ∀ i, A.singularValues i ≤ r) :
+    (((r⁻¹ : ℝ) : 𝕜) • A).polarFactor = A.polarFactor := by
+  rcases eq_or_ne A 0 with rfl | hA
+  · simp
+  obtain ⟨i, hi⟩ := Finsupp.ne_iff.1 (A.singularValues_eq_zero_iff.not.2 hA)
+  exact A.polarFactor_ofReal_smul (inv_pos.2 (((A.singularValues_nonneg i).lt_of_ne' hi).trans_le
+    (hr i)))
+
 /-- The canonical polar factor of `-A` is the negative of that of `A`. -/
 @[simp]
 theorem polarFactor_neg (A : E →ₗ[𝕜] F) : (-A).polarFactor = -A.polarFactor := by

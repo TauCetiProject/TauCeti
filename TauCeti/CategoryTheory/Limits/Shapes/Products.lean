@@ -97,7 +97,9 @@ many degrees in a residue class, as used by its periodic compression.
 If every summand of a coproduct other than the one indexed by `i` is an initial object, the
 inclusion of the summand `i` is an isomorphism (`Cofan.IsColimit.isIso_inj_of_isInitial`). This
 computes a Day convolution of symmetric sequences with a symmetric sequence concentrated in level
-zero, whose wedge decomposition has a single summand that is not the point.
+zero, whose wedge decomposition has a single summand that is not the point. Dually, if every factor
+of a product other than the one indexed by `i` is terminal, the projection onto the factor `i` is
+an isomorphism (`Fan.IsLimit.isIso_proj_of_isTerminal`).
 
 Reindexing a colimit cofan along an equivalence of index types and summand isomorphisms yields a
 colimit cofan (`Cofan.isColimitOfEquiv`), and a cofan whose summands each decompose as coproducts
@@ -108,7 +110,9 @@ fan whose factors each decompose as products is a limit whenever the resulting s
 a limit (`Fan.isLimitOfIsLimitSigma`).
 Initial summands can be dropped from a coproduct. Restricting a colimit cofan to a set of indices
 outside of which every summand is initial gives a colimit cofan
-(`Cofan.isColimitRestrictOfIsInitial`).
+(`Cofan.isColimitRestrictOfIsInitial`). In particular the coproduct of `X ∘ f`, for an injective
+`f`, is that of `X` when the summands outside the range of `f` are initial
+(`Sigma.compIsoOfInjectiveOfIsInitial`).
 
 A morphism `Sigma.desc F` out of a coproduct is an isomorphism exactly when the morphism out of
 the coproduct of the family reindexed along an equivalence of index types is
@@ -508,6 +512,23 @@ def isLimitOfIsLimitSigma {C : Type*} [Category* C] {α : Type*} {β : α → Ty
       dsimp only [mk_pt, fan_mk_proj]; rw [← Category.assoc, hm]
       exact (Fan.IsLimit.fac htot (fun p : Σ a, β a ↦ t.proj p.1 ≫ π p.1 p.2) ⟨a, b⟩).symm)
 
+namespace IsLimit
+
+/-- If every factor of a product other than the one indexed by `i` is terminal, then the
+projection onto the factor `i` is an isomorphism. This is the dual of
+`CategoryTheory.Limits.Cofan.IsColimit.isIso_inj_of_isInitial`. -/
+lemma isIso_proj_of_isTerminal {C : Type*} [Category* C] {ι : Type*} {X : ι → C} {c : Fan X}
+    (hc : IsLimit c) (i : ι) (h : ∀ j, j ≠ i → IsTerminal (X j)) : IsIso (c.proj i) := by
+  classical
+  refine ⟨lift hc fun j ↦ if hj : j = i then eqToHom (by rw [hj]) else (h j hj).from _,
+    hom_ext hc _ _ fun j ↦ ?_, by simp [fac]⟩
+  by_cases hj : j = i
+  · subst hj
+    simp [fac]
+  · exact (h j hj).hom_ext _ _
+
+end IsLimit
+
 end CategoryTheory.Limits.Fan
 
 namespace CategoryTheory.Limits.Sigma
@@ -544,6 +565,35 @@ lemma ι_subtypeIsoOfIsInitial_inv (a : Subtype p) :
   rw [Iso.comp_inv_eq, ι_subtypeIsoOfIsInitial_hom]
 
 end Subtype
+
+section Injective
+
+variable {C : Type*} [Category* C] {α β : Type*} (X : α → C) {f : β → α}
+  (hf : Function.Injective f) [HasCoproduct X] [HasCoproduct (X ∘ f)]
+  (he : ∀ a, a ∉ Set.range f → IsInitial (X a))
+
+/-- Extending a family along an injective map by initial objects does not change its coproduct:
+the coproduct of `X ∘ f` is that of `X` when every `X a` with `a` outside the range of `f` is
+initial. -/
+noncomputable def compIsoOfInjectiveOfIsInitial : ∐ (X ∘ f) ≅ ∐ X :=
+  haveI : HasCoproduct fun a : Set.range f ↦ X a.val :=
+    hasCoproduct_of_equiv_of_iso (X ∘ f) _ (Equiv.ofInjective f hf).symm fun a ↦
+      eqToIso (by rw [Function.comp_apply, Equiv.apply_ofInjective_symm hf])
+  Sigma.whiskerEquiv (f := X ∘ f) (g := fun a : Set.range f ↦ X a.val) (Equiv.ofInjective f hf)
+      (fun b ↦ eqToIso (by rw [Equiv.ofInjective_apply, Function.comp_apply])) ≪≫
+    subtypeIsoOfIsInitial X (· ∈ Set.range f) he
+
+@[reassoc (attr := simp)]
+lemma ι_compIsoOfInjectiveOfIsInitial_hom (b : β) :
+    Sigma.ι (X ∘ f) b ≫ (compIsoOfInjectiveOfIsInitial X hf he).hom = Sigma.ι X (f b) := by
+  simp [compIsoOfInjectiveOfIsInitial]
+
+@[reassoc (attr := simp)]
+lemma ι_compIsoOfInjectiveOfIsInitial_inv (b : β) :
+    Sigma.ι X (f b) ≫ (compIsoOfInjectiveOfIsInitial X hf he).inv = Sigma.ι (X ∘ f) b := by
+  rw [Iso.comp_inv_eq, ι_compIsoOfInjectiveOfIsInitial_hom]
+
+end Injective
 
 /-- On the summands indexed by `t`, the endomorphism `∑ j ∈ t, π_j ≫ ι_j` of a coproduct in a
 preadditive category is the identity. -/
