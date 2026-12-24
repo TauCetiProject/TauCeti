@@ -80,6 +80,8 @@ and composed with linear coordinate maps, so it is `C^r`.
   `TauCeti.isSmoothEmbedding_subtypeVal_depthStratum_of_range_eq`: the charts of the stratum over a
   region model, and the stratum is a boundaryless `C^r` manifold whose inclusion is a `C^r` smooth
   embedding.
+* `TauCeti.depthStratumChartedSpace_eq`: the quadrant instance is the charted space over the
+  region model `𝓡c n`, so results over region models specialize to it.
 * `TauCeti.depthStratumChartedSpace_atlas`, `TauCeti.depthStratumChartedSpace_chartAt_source` and
   its companions: the atlas of the stratum is the range of its preferred charts, which read the
   ambient preferred charts with the vanishing coordinates deleted.
@@ -694,11 +696,20 @@ opaque; use `TauCeti.depthStratumChartedSpace_atlas`,
     (ModelWithCorners.range_modelWithCornersEuclideanQuadrant_eq n)
 
 variable (M k) in
+/-- The charted space on the depth-`k` stratum of a manifold modelled on the quadrant is the one
+over the region model `𝓡c n`, whose range is cut out by every coordinate. -/
+theorem depthStratumChartedSpace_eq :
+    depthStratumChartedSpace = depthStratumChartedSpaceOfRangeEq k M
+      (ModelWithCorners.range_modelWithCornersEuclideanQuadrant_eq n) := by
+  unfold depthStratumChartedSpace
+  rfl
+
+variable (M k) in
 /-- The atlas of the depth-`k` stratum is the range of its preferred charts. -/
 theorem depthStratumChartedSpace_atlas :
     atlas (EuclideanSpace ℝ (Fin (n - k))) ((𝓡c n).depthStratum M k) =
       range (chartAt (EuclideanSpace ℝ (Fin (n - k)))) := by
-  unfold depthStratumChartedSpace
+  rw [depthStratumChartedSpace_eq]
   exact depthStratumChartedSpaceOfRangeEq_atlas k M _
 
 /-- The source of the preferred chart of the depth-`k` stratum at `p` is the part of the stratum
@@ -709,7 +720,7 @@ theorem depthStratumChartedSpace_chartAt_source (p : (𝓡c n).depthStratum M k)
       Subtype.val ⁻¹' ((chartAt (EuclideanQuadrant n) p.val).source ∩
         {y | ∀ i ∉ ({i | (chartAt (EuclideanQuadrant n) p.val p.val).val i = 0} : Finset (Fin n)),
           0 < (chartAt (EuclideanQuadrant n) p.val y).val i}) := by
-  unfold depthStratumChartedSpace
+  rw [depthStratumChartedSpace_eq]
   rw [depthStratumChartedSpaceOfRangeEq_chartAt_source]
   ext y
   simp [modelWithCornersEuclideanQuadrant_apply]
@@ -722,7 +733,7 @@ theorem depthStratumChartedSpace_chartAt_target (p : (𝓡c n).depthStratum M k)
       {w | (∀ j, 0 < w j) ∧ (𝓡c n).symm ((finsetComplEquivProd ℝ _
         (card_filter_chartAt_eq_of_mem_depthStratum p.prop)).symm (w, 0)) ∈
         (chartAt (EuclideanQuadrant n) p.val).target} := by
-  unfold depthStratumChartedSpace
+  rw [depthStratumChartedSpace_eq]
   rw [depthStratumChartedSpaceOfRangeEq_chartAt_target, finsetComplEquivProd_congr ?_ _
     (card_filter_chartAt_eq_of_mem_depthStratum p.prop)]
   · ext w
@@ -739,7 +750,7 @@ theorem depthStratumChartedSpace_chartAt_apply (p q : (𝓡c n).depthStratum M k
     chartAt (EuclideanSpace ℝ (Fin (n - k))) p q =
       (finsetComplEquivProd ℝ _ (card_filter_chartAt_eq_of_mem_depthStratum p.prop)
         ((𝓡c n) (chartAt (EuclideanQuadrant n) p.val q.val))).1 := by
-  unfold depthStratumChartedSpace
+  rw [depthStratumChartedSpace_eq]
   rw [depthStratumChartedSpaceOfRangeEq_chartAt_apply, finsetComplEquivProd_congr ?_ _
     (card_filter_chartAt_eq_of_mem_depthStratum p.prop)]
   ext i
@@ -755,7 +766,7 @@ theorem depthStratumChartedSpace_chartAt_symm_apply (p : (𝓡c n).depthStratum 
       (chartAt (EuclideanQuadrant n) p.val).symm
         ((𝓡c n).symm ((finsetComplEquivProd ℝ _
           (card_filter_chartAt_eq_of_mem_depthStratum p.prop)).symm (w, 0))) := by
-  unfold depthStratumChartedSpace at hw ⊢
+  rw [depthStratumChartedSpace_eq] at hw ⊢
   rw [depthStratumChartedSpaceOfRangeEq_chartAt_symm_apply _ p hw, finsetComplEquivProd_congr ?_ _
     (card_filter_chartAt_eq_of_mem_depthStratum p.prop)]
   ext i
@@ -766,7 +777,7 @@ is a `C^r` manifold without boundary**, modelled on `ℝⁿ⁻ᵏ`. Both `[IsMan
 `[IsManifold (𝓡c n) r M]` are assumed. -/
 instance isManifold_depthStratum {r : WithTop ℕ∞} [IsManifold (𝓡c n) r M] :
     IsManifold 𝓘(ℝ, EuclideanSpace ℝ (Fin (n - k))) r ((𝓡c n).depthStratum M k) := by
-  unfold depthStratumChartedSpace
+  rw [depthStratumChartedSpace_eq]
   exact isManifold_depthStratum_of_range_eq _
 
 /-- The inclusion of the depth-`k` stratum of a `C^1` manifold modelled on the quadrant `[0, ∞)ⁿ`
@@ -774,7 +785,7 @@ that is `C^r` is a `C^r` immersion. -/
 theorem isImmersion_subtypeVal_depthStratum {r : WithTop ℕ∞} [IsManifold (𝓡c n) r M] :
     Manifold.IsImmersion 𝓘(ℝ, EuclideanSpace ℝ (Fin (n - k))) (𝓡c n) r
       (Subtype.val : (𝓡c n).depthStratum M k → M) := by
-  unfold depthStratumChartedSpace
+  rw [depthStratumChartedSpace_eq]
   exact isImmersion_subtypeVal_depthStratum_of_range_eq _
 
 /-- The inclusion of the depth-`k` stratum of a `C^1` manifold modelled on the quadrant `[0, ∞)ⁿ`
