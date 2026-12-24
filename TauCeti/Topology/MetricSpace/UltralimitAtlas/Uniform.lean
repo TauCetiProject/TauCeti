@@ -98,7 +98,7 @@ theorem eventually_mem_image_param_of_tendstoDistZero {x : A.carrier} {z : ∀ i
     linarith [hmul.le.trans (min_le_left _ _)]
   have hsub : closedBall y (A.const x * δ) ⊆ s :=
     (closedBall_subset_ball (hmul.trans_le (min_le_right _ _))).trans hball
-  exact (A.eventually_mem_image_param x hfit le_rfl z (tendstoDistZero_iff.1 h δ hδ)).mono
+  exact (A.eventually_mem_image_param x hfit z (tendstoDistZero_iff.1 h δ hδ)).mono
     fun _ hi ↦ image_mono hsub hi
 
 /-- If the class of an admissible family is the point of a limit chart with a parameter `y` of

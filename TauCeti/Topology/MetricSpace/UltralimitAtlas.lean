@@ -344,21 +344,22 @@ theorem chart_symm_trans_chart_source (x x' : A.carrier) :
     ((A.chart x).symm.trans (A.chart x')).source =
       ball 0 (A.radius x) ∩ A.limitParam x ⁻¹' (A.limitParam x' '' ball 0 (A.radius x')) := by rfl
 
-/-- A family within distance `δ'` of a chart point admits chart coordinates within
-`C δ'` of its parameter, provided the chart has room for a radius `C δ` with `δ' ≤ δ`. -/
-theorem eventually_mem_image_param (x : A.carrier) {y₀ : V} {δ δ' : ℝ}
-    (hδ : ‖y₀‖ + A.const x * δ ≤ A.radius x) (hδ' : δ' ≤ δ) (z : ∀ i, M i)
-    (hz : ∀ᶠ i in 𝒰, dist (z i) (A.param x i y₀) < δ') :
-    ∀ᶠ i in 𝒰, z i ∈ A.param x i '' closedBall y₀ (A.const x * δ') := by
+/-- A family eventually within distance `δ` of the chart points with parameter `y₀` eventually has
+chart coordinates within `C δ` of `y₀`, provided the ball of radius `C δ` about `y₀` fits in the
+chart ball. -/
+theorem eventually_mem_image_param (x : A.carrier) {y₀ : V} {δ : ℝ}
+    (hδ : ‖y₀‖ + A.const x * δ ≤ A.radius x) (z : ∀ i, M i)
+    (hz : ∀ᶠ i in 𝒰, dist (z i) (A.param x i y₀) < δ) :
+    ∀ᶠ i in 𝒰, z i ∈ A.param x i '' closedBall y₀ (A.const x * δ) := by
   have hC := A.const_pos x
-  have hδ'₀ : 0 < δ' := by
+  have hδ₀ : 0 < δ := by
     obtain ⟨i, hi⟩ := hz.exists
     exact dist_nonneg.trans_lt hi
   have hy₀ : y₀ ∈ ball (0 : V) (A.radius x) := by
     rw [mem_ball_zero_iff]
-    nlinarith [mul_pos hC (hδ'₀.trans_le hδ')]
+    linarith [mul_pos hC hδ₀]
   filter_upwards [A.eventually_isBiLipschitzChartOnBall x, hz] with i hi hzi
-  obtain ⟨w, hw, heq⟩ := hi.ball_subset hδ (mem_ball.2 (hzi.trans_le hδ'))
+  obtain ⟨w, hw, heq⟩ := hi.ball_subset hδ (mem_ball.2 hzi)
   refine ⟨w, ?_, heq⟩
   rw [mem_closedBall, dist_eq_norm]
   have hnorm := hi.norm_sub_le hw hy₀
@@ -383,14 +384,14 @@ theorem exists_proj_eq_limitParam (x : A.carrier) {y₀ : V} {δ δ' : ℝ}
     (hδ : ‖y₀‖ + A.const x * δ ≤ A.radius x) (hδ' : δ' < δ) (z : A.carrier)
     (hz : ∀ᶠ i in 𝒰, dist (z.val i) (A.param x i y₀) < δ') :
     ∃ y ∈ closedBall y₀ (A.const x * δ'), A.proj z = A.limitParam x y := by
-  have hC := A.const_pos x
+  have hfit : ‖y₀‖ + A.const x * δ' < A.radius x := by
+    linarith [mul_lt_mul_of_pos_left hδ' (A.const_pos x)]
   have hsub : closedBall y₀ (A.const x * δ') ⊆ ball 0 (A.radius x) := by
     apply closedBall_subset_ball'
-    rw [dist_zero_right]
-    nlinarith [mul_lt_mul_of_pos_left hδ' hC]
+    rwa [dist_zero_right, add_comm]
   have hcompact := isCompact_closedBall y₀ (A.const x * δ')
   obtain ⟨y, hy, hasym⟩ := hcompact.exists_tendstoDistZero_of_eventually_mem_image
-    (A.eventually_dist_param_le hsub) (A.eventually_mem_image_param x hδ hδ'.le z.val hz)
+    (A.eventually_dist_param_le hsub) (A.eventually_mem_image_param x hfit.le z.val hz)
   refine ⟨y, hy, ?_⟩
   rw [limitParam_eq_proj, proj_eq_proj, point_val (hsub hy)]
   exact hasym
