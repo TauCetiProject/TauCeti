@@ -24,7 +24,8 @@ infinite places of the host. Its `f`-th power is `χ_𝔸(α)⁻¹`. The finite 
 ## Main results
 
 * `TauCeti.OneSidedBound.Parameters.norm_hostWeilData_α`: `‖α‖ = (rd_E / √d)^f`.
-* `TauCeti.OneSidedBound.Parameters.hostVacuumScalar`: the vacuum scalar `s₀`.
+* `TauCeti.OneSidedBound.Parameters.hostVacuumScalar`: the vacuum scalar `s₀`, nonzero by
+  `TauCeti.OneSidedBound.Parameters.hostVacuumScalar_ne_zero`.
 * `TauCeti.OneSidedBound.Parameters.norm_map_hostVacuumScalar_sq`: `|σ s₀|² = rd_E / √d` for
   every ring endomorphism `σ` of `ℂ`.
 
@@ -95,6 +96,14 @@ noncomputable def hostVacuumScalar : ℂ :=
   vacuumRoot ((P.hostWeilData s).υ.finitePart (P.hostWeilData s).α)
     ‖((P.hostWeilData s).α : 𝔸ᶠ[P.hostField s])‖ (Fintype.card (InfinitePlace (P.hostField s)))
 
+/-- The vacuum scalar of the host is `TauCeti.OneSidedBound.vacuumRoot` at `υ(α)`, `‖α‖` and the
+number of infinite places. -/
+theorem hostVacuumScalar_def :
+    P.hostVacuumScalar s =
+      vacuumRoot ((P.hostWeilData s).υ.finitePart (P.hostWeilData s).α)
+        ‖((P.hostWeilData s).α : 𝔸ᶠ[P.hostField s])‖
+        (Fintype.card (InfinitePlace (P.hostField s))) := (rfl)
+
 /-- The `f`-th power of the vacuum scalar is `χ_𝔸(α)⁻¹`. -/
 theorem hostVacuumScalar_pow :
     P.hostVacuumScalar s ^ Fintype.card (InfinitePlace (P.hostField s)) =
@@ -103,13 +112,21 @@ theorem hostVacuumScalar_pow :
     zero_le_one.trans (TauCeti.NumberField.one_le_rootDiscr _)
   have hA : 0 ≤ ‖((P.hostWeilData s).α : 𝔸ᶠ[P.hostField s])‖ := by
     rw [norm_hostWeilData_α]; positivity
-  rw [hostVacuumScalar, vacuumRoot_pow Fintype.card_ne_zero, WeilData.finitePart_adelicChar_apply,
-    mul_inv, div_eq_mul_inv, mul_comm, genIndex_units_eq_inv_norm, Real.inv_rpow hA]
+  rw [hostVacuumScalar_def, vacuumRoot_pow Fintype.card_ne_zero,
+    WeilData.finitePart_adelicChar_apply, mul_inv, div_eq_mul_inv, mul_comm,
+    genIndex_units_eq_inv_norm, Real.inv_rpow hA]
   push_cast
   rw [inv_inv, Real.sqrt_eq_rpow, one_div]
 
-/-- **Div §4.2, the vacuum scalar.** Every conjugate of the vacuum scalar of the host, under any
-ring endomorphism `σ` of `ℂ`, has squared absolute value `rd_E / √d`. -/
+/-- The vacuum scalar of the host is nonzero. -/
+@[simp]
+theorem hostVacuumScalar_ne_zero : P.hostVacuumScalar s ≠ 0 := by
+  refine ne_zero_pow (n := Fintype.card (InfinitePlace (P.hostField s))) Fintype.card_ne_zero ?_
+  rw [hostVacuumScalar_pow]
+  exact inv_ne_zero (Units.ne_zero _)
+
+/-- **The conjugate norms of the vacuum scalar.** Every conjugate of the vacuum scalar of
+the host, under any ring endomorphism `σ` of `ℂ`, has squared absolute value `rd_E / √d`. -/
 theorem norm_map_hostVacuumScalar_sq (σ : ℂ →+* ℂ) :
     ‖σ (P.hostVacuumScalar s)‖ ^ 2 = rootDiscr (P.hostField s) / √(P.d : ℝ) := by
   have hr : 0 ≤ rootDiscr (P.hostField s) :=
