@@ -11,6 +11,8 @@ public import TauCeti.Statistics.Decision.Criteria
 public import TauCeti.Statistics.LinearModel.OneWay
 import TauCeti.Algebra.BigOperators.Finset.SquaredDeviation
 import TauCeti.Data.Fintype.BoolFun
+import TauCeti.MeasureTheory.Integral.Bochner.Set
+import TauCeti.MeasureTheory.Integral.ContinuousMap
 import TauCeti.Probability.Distributions.BetaBinomial.Posterior
 import TauCeti.Probability.Distributions.PoissonBinomial.Count
 import TauCeti.Probability.Moments.Variance
@@ -157,18 +159,6 @@ theorem continuous_integral_sub_sq_binomial (n : ℕ) (δ : ℕ → ℝ) :
     Continuous fun p : I ↦ ∫ k, (δ k - (p : ℝ)) ^ 2 ∂Bin(n, p) :=
   continuous_integral_binomial n fun _ _ ↦ by fun_prop
 
-private theorem integrable_integral_binomial (n : ℕ) {f : I → ℕ → ℝ}
-    (hf : ∀ k ≤ n, Continuous fun p ↦ f p k) (π : Measure I) [IsFiniteMeasure π] :
-    Integrable (fun p : I ↦ ∫ k, f p k ∂Bin(n, p)) π :=
-  (continuous_integral_binomial n hf).integrable_of_hasCompactSupport
-    (HasCompactSupport.of_compactSpace _)
-
-private theorem beta_binomial_weight_pos {a b : ℝ} (ha : 0 < a) (hb : 0 < b) {n k : ℕ}
-    (hk : k ≤ n) :
-    0 < (n.choose k : ℝ) * beta (a + k) (b + (n - k : ℕ)) / beta a b :=
-  div_pos (mul_pos (Nat.cast_pos.2 (Nat.choose_pos hk))
-    (beta_pos (by positivity) (by positivity))) (beta_pos ha hb)
-
 /-- For a single count `k ≤ n`, integrating `Bin(n, p) {k} * (d - p)²` against `Beta(a, b)`
 equals the beta-binomial marginal weight times the posterior variance plus the squared deviation
 from the posterior mean `(k + a) / (n + a + b)`. -/
@@ -191,7 +181,7 @@ private theorem integral_binomial_term_betaMeasure {a b : ℝ} (ha : 0 < a) (hb 
     filter_upwards [ae_mem_Icc_betaMeasure a b] with p hp
     rw [smul_eq_mul, ← measureReal_def, binomial_real_singleton,
       Set.projIcc_of_mem zero_le_one hp]
-  have hpos := beta_binomial_weight_pos ha hb hk
+  have hpos := choose_mul_beta_div_beta_pos ha hb hk
   rw [hint, withDensity_binomial_betaMeasure ha hb n k, integral_smul_measure,
     ENNReal.toReal_ofReal hpos.le, smul_eq_mul]
   congr 1
@@ -243,10 +233,8 @@ theorem integral_binomial_sub_sq_betaMeasure (n : ℕ) {a b : ℝ} (ha : 0 < a) 
     · intro k _
       have hf : Continuous fun p : ℝ ↦ (n.choose k * p ^ k * (1 - p) ^ (n - k)) * (η k - p) ^ 2 :=
         by fun_prop
-      obtain ⟨C, hC⟩ :=
-        isCompact_Icc.exists_bound_of_continuousOn (s := Icc (0 : ℝ) 1) hf.continuousOn
-      exact Integrable.of_bound hf.aestronglyMeasurable C
-        ((ae_mem_Icc_betaMeasure a b).mono fun x hx ↦ hC x hx)
+      exact integrable_of_continuousOn_of_measure_compl_eq_zero isCompact_Icc
+        (mem_ae_iff.mp (ae_mem_Icc_betaMeasure a b)) hf.continuousOn
   rw [hdecom δ, hdecom (fun k ↦ ((k : ℝ) + a) / (n + a + b))]
   simp only [sub_self, sq, mul_zero, add_zero, mul_add, Finset.sum_add_distrib]
 
@@ -261,7 +249,7 @@ theorem isBayesRule_binomial_betaMeasure (n : ℕ) {a b : ℝ} (ha : 0 < a) (hb 
   refine ⟨integrable_integral_binomial n (fun _ _ ↦ by fun_prop) _, fun δ _ ↦ ?_⟩
   rw [integral_binomial_sub_sq_betaMeasure n ha hb δ]
   refine le_add_of_nonneg_right (Finset.sum_nonneg fun k hk ↦ mul_nonneg ?_ (sq_nonneg _))
-  exact (beta_binomial_weight_pos ha hb (Finset.mem_Iic.1 hk)).le
+  exact (choose_mul_beta_div_beta_pos ha hb (Finset.mem_Iic.1 hk)).le
 
 /-- Every Bayes estimator of a binomial proportion under squared-error loss and a `Beta(a, b)`
 prior (`a, b > 0`) agrees with `k ↦ (k + a) / (n + a + b)` on `{0, …, n}`. -/
@@ -277,14 +265,14 @@ theorem eq_add_div_of_isBayesRule_binomial_betaMeasure (n : ℕ) {a b : ℝ} (ha
   have hnonneg : ∀ k ∈ Finset.Iic n,
       0 ≤ (n.choose k * beta (a + k) (b + (n - k : ℕ)) / beta a b) *
         (δ k - ((k : ℝ) + a) / (n + a + b)) ^ 2 := fun k hk ↦
-    mul_nonneg (beta_binomial_weight_pos ha hb (Finset.mem_Iic.1 hk)).le (sq_nonneg _)
+    mul_nonneg (choose_mul_beta_div_beta_pos ha hb (Finset.mem_Iic.1 hk)).le (sq_nonneg _)
   have hsum_zero : ∑ k ∈ Finset.Iic n,
       (n.choose k * beta (a + k) (b + (n - k : ℕ)) / beta a b) *
         (δ k - ((k : ℝ) + a) / (n + a + b)) ^ 2 = 0 :=
     le_antisymm (by linarith) (Finset.sum_nonneg hnonneg)
   intro k hk
   have hk0 := (Finset.sum_eq_zero_iff_of_nonneg hnonneg).1 hsum_zero k (Finset.mem_Iic.2 hk)
-  have hsq0 := (mul_eq_zero.1 hk0).resolve_left (beta_binomial_weight_pos ha hb hk).ne'
+  have hsq0 := (mul_eq_zero.1 hk0).resolve_left (choose_mul_beta_div_beta_pos ha hb hk).ne'
   exact sub_eq_zero.1 (sq_eq_zero_iff.1 hsq0)
 
 /-- For positive shape parameters `a, b > 0`, the Bayes estimator `k ↦ (k + a) / (n + a + b)` is
@@ -555,8 +543,7 @@ private theorem integrable_integral_pi_bernoulliMeasure_sub_sq {ι : Type*} [Fin
     (δ : (ι → Bool) → ℝ) (π : Measure I) [IsFiniteMeasure π] :
     Integrable (fun p : I ↦
       ∫ x, (δ x - (p : ℝ)) ^ 2 ∂(Measure.pi fun _ : ι ↦ Ber(true, false, p))) π :=
-  (continuous_integral_pi_bernoulliMeasure_sub_sq δ).integrable_of_hasCompactSupport
-    (HasCompactSupport.of_compactSpace _)
+  (continuous_integral_pi_bernoulliMeasure_sub_sq δ).integrable_of_compactSpace
 
 private theorem integral_pi_bernoulliMeasure_comp_card {ι : Type*} [Fintype ι]
     (g : ℕ → ℝ) (p : I) :

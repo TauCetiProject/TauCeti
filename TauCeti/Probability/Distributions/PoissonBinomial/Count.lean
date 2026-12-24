@@ -158,9 +158,9 @@ theorem hasLaw_card_filter_mem_pi
   exact (iIndepFun_pi (X := fun _ ↦ id) fun _ ↦ aemeasurable_id).hasLaw_card_filter_mem
     (fun i ↦ (measurePreserving_eval μ i).hasLaw) hs
 
-/-- Under independent identically distributed Bernoulli trials with distinct outcomes `a ≠ b`
-and success probability `p`, the number of coordinates equal to `a` has the binomial law
-`Bin(card ι, p)`. -/
+/-- Under independent identically distributed Bernoulli trials with distinct outcomes `a ≠ b`,
+measurable singleton `{a}`, and success probability `p`, the number of coordinates equal to `a`
+has the binomial law `Bin(card ι, p)`. -/
 theorem hasLaw_card_filter_pi_bernoulliMeasure {ι α : Type*} [Fintype ι] [MeasurableSpace α]
     [DecidableEq α] {a b : α} (hab : a ≠ b) (ha : MeasurableSet {a}) (p : unitInterval) :
     HasLaw (fun x : ι → α ↦ #{i | x i = a}) (binomial (Fintype.card ι) p)
