@@ -194,6 +194,19 @@ theorem diracScatteringA_comp_add_ofReal_eq_sin :
   field_simp
   linear_combination α₂ * conj α₁ * sin (θ₂ - conj θ₁) * hγ
 
+omit hα₁ in
+/-- The reflection numerator of a subinterval in terms of the amplitudes of the trigonometric forms,
+before the relations between the parameters are used. -/
+private theorem diracScatteringB_comp_add_ofReal_eq_resonanceFactor :
+    diracScatteringB (fun u ↦ q (t₁ + u)) (t₂ - t₁) x =
+      -(exp (I * ((t₂ - t₁ : ℝ) * x)) * (α₂ * α₁ * Real.cos Φ *
+        (resonanceFactor θ₁.im * resonanceFactor θ₂.im) * sin (θ₂ - θ₁)) / (√w * √w') /
+          (2 * I)) := by
+  rw [diracScatteringB_comp_add_eq_hermiteBiehler hq ⟨ht₁, ht₁₂⟩, hE₁, hE₁', hE₂, hE₂', ofReal_cos]
+  linear_combination -(exp (I * ((t₂ - t₁ : ℝ) * x)) / (2 * I)) *
+    mul_sin_div_mul_cos_sub_div_sub (α₂ * resonanceFactor θ₂.im) (α₁ * resonanceFactor θ₁.im)
+      √w √w' θ₂ θ₁ Φ
+
 /-- **The reflection numerator of a subinterval in trigonometric form.** Under the hypotheses of
 `TauCeti.diracScatteringA_comp_add_ofReal_eq_sin`,
 `b_{t₁→t₂}(x) = -e^{i(t₂ - t₁)x} α₂ α₁ sin (θ₂ - θ₁) / (i N)` with
@@ -208,8 +221,7 @@ theorem diracScatteringB_comp_add_ofReal_eq_sin :
   obtain ⟨hγ, hN⟩ := resonanceFactor_mul_mul_sqrt hθ₁ hθ₂
   have : (√w : ℂ) ≠ 0 := by exact_mod_cast (Real.sqrt_pos.2 hw).ne'
   have : (√w' : ℂ) ≠ 0 := by exact_mod_cast (Real.sqrt_pos.2 hw').ne'
-  rw [diracScatteringB_comp_add_eq_hermiteBiehler hq ⟨ht₁, ht₁₂⟩, hE₂, hE₁', hE₂', hE₁,
-    ← neg_sub (α₂ * _ * sin θ₂ / _ * _), mul_sin_div_mul_cos_sub_div_sub, ← ofReal_cos, hcos]
+  rw [diracScatteringB_comp_add_ofReal_eq_resonanceFactor hq ht₁ ht₁₂ hE₁ hE₁' hE₂ hE₂', hcos]
   push_cast
   field_simp
   linear_combination -(α₂ * α₁ * sin (θ₂ - θ₁)) * hγ
@@ -257,8 +269,7 @@ theorem norm_diracScatteringA_comp_add_ofReal_sq_eq :
   have hb : ‖diracScatteringB (fun u ↦ q (t₁ + u)) (t₂ - t₁) x‖ ^ 2 =
       (‖α₁‖ ^ 2 * Real.cos Φ) ^ 2 * (resonanceFactor θ₁.im ^ 2 * resonanceFactor θ₂.im ^ 2) *
         ‖sin (θ₂ - θ₁)‖ ^ 2 / ((√w * √w') ^ 2 * 4) := by
-    rw [diracScatteringB_comp_add_eq_hermiteBiehler hq ⟨ht₁, ht₁₂⟩, hE₂, hE₁', hE₂', hE₁,
-      ← neg_sub (α₂ * _ * sin θ₂ / _ * _), mul_sin_div_mul_cos_sub_div_sub, ← ofReal_cos]
+    rw [diracScatteringB_comp_add_ofReal_eq_resonanceFactor hq ht₁ ht₁₂ hE₁ hE₁' hE₂ hE₂']
     simp only [norm_neg, norm_div, norm_mul, norm_exp, hre, Real.exp_zero, hα, norm_I, norm_ofNat,
       Complex.norm_real, Real.norm_eq_abs, div_pow, mul_pow, sq_abs]
     ring
