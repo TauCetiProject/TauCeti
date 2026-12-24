@@ -13,9 +13,9 @@ import TauCeti.RingTheory.Valuation.ValuationSubring
 # Evaluating polynomials at integral points of a valued field
 
 Every multivariate polynomial over a valued field is a scalar multiple of an integral polynomial
-with nonzero reduction (`Valuation.exists_eq_smul_map_valuationSubring`). If the residue field is
-infinite, finitely many multivariate polynomials therefore have a common integral point at which
-the value of each dominates the values of all its coefficients
+with nonzero reduction (`Valuation.exists_eq_smul_map_and_map_residue_ne_zero`). If the residue
+field is infinite, finitely many multivariate polynomials therefore have a common integral point at
+which the value of each dominates the values of all its coefficients
 (`Valuation.exists_val_coeff_le_val_eval`): the Gauss valuations are attained simultaneously on
 the unit polydisc.
 
@@ -46,11 +46,11 @@ open MvPolynomial
 /-- Every multivariate polynomial `q` over a valued field `(K, v)` can be written as
 `q = c • g.map (algebraMap v.valuationSubring K)` for some scalar `c : K` and integral polynomial
 `g : MvPolynomial σ v.valuationSubring` whose reduction to the residue field is nonzero. -/
-theorem exists_eq_smul_map_valuationSubring {K Γ₀ σ : Type*} [Field K]
+theorem exists_eq_smul_map_and_map_residue_ne_zero {K Γ₀ σ : Type*} [Field K]
     [LinearOrderedCommGroupWithZero Γ₀] (v : Valuation K Γ₀) (q : MvPolynomial σ K) :
     ∃ (c : K) (g : MvPolynomial σ v.valuationSubring),
-      MvPolynomial.map (residue v.valuationSubring) g ≠ 0 ∧
-        q = c • g.map (algebraMap v.valuationSubring K) := by
+      q = c • g.map (algebraMap v.valuationSubring K) ∧
+        MvPolynomial.map (residue v.valuationSubring) g ≠ 0 := by
   obtain rfl | hq := eq_or_ne q 0
   · exact ⟨0, 1, by simp, by simp⟩
   obtain ⟨m, hm⟩ := MvPolynomial.ne_zero_iff.mp hq
@@ -65,7 +65,7 @@ theorem exists_eq_smul_map_valuationSubring {K Γ₀ σ : Type*} [Field K]
     exact ⟨⟨_, hdiv d hd'⟩, by simp [div_eq_inv_mul]⟩
   have hgk : g.coeff k = 1 := Subtype.ext <| by
     simpa [coeff_map, hk] using congrArg (·.coeff k) hg
-  refine ⟨q.coeff k, g, ne_of_apply_ne (·.coeff k) (by simp [coeff_map, hgk]), ?_⟩
+  refine ⟨q.coeff k, g, ?_, ne_of_apply_ne (·.coeff k) (by simp [coeff_map, hgk])⟩
   rw [hg, smul_inv_smul₀ hk]
 
 /-- Over a valued field `(K, v)` with infinite residue field, there is an integral point
@@ -82,7 +82,7 @@ theorem exists_val_coeff_le_val_eval {K Γ₀ σ ι : Type*} [Field K]
       ∀ (i : ι) (m : σ →₀ ℕ),
         v ((f i).coeff m) ≤ v (eval (algebraMap v.valuationSubring K ∘ y) (f i)) := by
   have := Fintype.ofFinite ι
-  choose c g hg hfg using fun i ↦ exists_eq_smul_map_valuationSubring v (f i)
+  choose c g hfg hg using fun i ↦ exists_eq_smul_map_and_map_residue_ne_zero v (f i)
   obtain ⟨y, hy⟩ := (exists_isUnit_eval_iff (∏ i, g i)).2
     (by simpa [map_prod, Finset.prod_ne_zero_iff] using hg)
   rw [map_prod, IsUnit.prod_univ_iff] at hy

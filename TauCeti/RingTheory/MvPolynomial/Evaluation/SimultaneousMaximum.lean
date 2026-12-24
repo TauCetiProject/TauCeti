@@ -47,6 +47,11 @@ theorem exists_forall_norm_coeff_le_norm_eval {σ ι : Type*} (s : Finset ι)
   let v := NormedField.valuation (K := K)
   have := TauCeti.isSepClosed_residueField_of_isIntegrallyClosed (R := v.valuationSubring) K
   obtain ⟨y, hy⟩ := v.exists_val_coeff_le_val_eval fun i : s ↦ P i
-  exact ⟨_, fun j ↦ (v.mem_valuationSubring_iff _).1 (y j).property, fun i hi d ↦ hy ⟨i, hi⟩ d⟩
+  have hv (a b : K) : v a ≤ v b ↔ ‖a‖ ≤ ‖b‖ := by
+    rw [NormedField.valuation_apply, NormedField.valuation_apply, ← NNReal.coe_le_coe, coe_nnNorm,
+      coe_nnNorm]
+  refine ⟨algebraMap v.valuationSubring K ∘ y, fun j ↦ ?_, fun i hi d ↦ (hv _ _).1 (hy ⟨i, hi⟩ d)⟩
+  rw [← norm_one (α := K), ← hv, map_one]
+  exact (v.mem_valuationSubring_iff _).1 (y j).property
 
 end Finset
