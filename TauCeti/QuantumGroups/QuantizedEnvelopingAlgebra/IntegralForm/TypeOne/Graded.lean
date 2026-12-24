@@ -37,6 +37,9 @@ modules preserves weight spaces (`SatisfiesWeightLaws.map_mem_piece`,
   type-1 grading.
 * `TauCeti.QuantizedEnvelopingAlgebra.SatisfiesWeightLaws.isHomogeneous`: a `U_k`-linear map
   between type-1 modules is homogeneous of degree `0`.
+* `TauCeti.QuantizedEnvelopingAlgebra.IsTypeOne.submodule`,
+  `TauCeti.QuantizedEnvelopingAlgebra.IsTypeOne.quotient`: submodules and quotients of type-1
+  modules are type-1.
 
 ## References
 
@@ -159,6 +162,32 @@ theorem SatisfiesWeightLaws.isHomogeneous {w : X → Submodule k M} {H : Interna
   LinearMap.isHomogeneous_def.mpr fun _ _ hm => by
     rw [add_zero]
     exact hG.map_mem_piece hH g hm
+
+/-! ### Submodules and quotients of type-1 modules -/
+
+/-- A `U_k`-submodule of a type-1 module is type-1. -/
+theorem IsTypeOne.submodule (h : IsTypeOne D k M)
+    (N : Submodule (IntegralFormBaseChange D k) M) : IsTypeOne D k N := by
+  obtain ⟨G, hG⟩ := isTypeOne_iff.1 h
+  exact (hG.submodule N (hG.isHomogeneous_submodule N)).isTypeOne
+
+/-- A quotient of a type-1 module by a `U_k`-submodule is type-1. -/
+theorem IsTypeOne.quotient (h : IsTypeOne D k M)
+    (N : Submodule (IntegralFormBaseChange D k) M) : IsTypeOne D k (M ⧸ N) := by
+  obtain ⟨G, hG⟩ := isTypeOne_iff.1 h
+  exact (hG.quotient N (hG.isHomogeneous_submodule N)).isTypeOne
+
+/-- A module with an injective `U_k`-linear map to a type-1 module is type-1. -/
+theorem IsTypeOne.of_injective (h : IsTypeOne D k M)
+    (g : M' →ₗ[IntegralFormBaseChange D k] M) (hg : Function.Injective g) :
+    IsTypeOne D k M' :=
+  (h.submodule (LinearMap.range g)).of_linearEquiv (LinearEquiv.ofInjective g hg).symm
+
+/-- A module with a surjective `U_k`-linear map from a type-1 module is type-1. -/
+theorem IsTypeOne.of_surjective (h : IsTypeOne D k M)
+    (g : M →ₗ[IntegralFormBaseChange D k] M') (hg : Function.Surjective g) :
+    IsTypeOne D k M' :=
+  (h.quotient (LinearMap.ker g)).of_linearEquiv (g.quotKerEquivOfSurjective hg)
 
 end QuantizedEnvelopingAlgebra
 
