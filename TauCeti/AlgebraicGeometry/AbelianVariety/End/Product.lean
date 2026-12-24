@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Biproduct
-public import TauCeti.CategoryTheory.Preadditive.Biproducts
+public import TauCeti.CategoryTheory.Preadditive.BiproductEnd
 
 /-!
 # Endomorphism algebras of products with orthogonal factors

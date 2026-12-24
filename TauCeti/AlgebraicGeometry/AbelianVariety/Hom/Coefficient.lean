@@ -486,24 +486,26 @@ as a coefficient homomorphism. -/
 
 /-- The inverse endomorphism algebra comparison sends a pure tensor `r ⊗ α` to the coefficient
 endomorphism `r ⊗ α`. -/
-@[simp] lemma endAlgEquiv_symm_tmul_asHom (A : AbelianVariety K) (r : R) (α : End A) :
-    ((endAlgEquiv (⟨A⟩ : WithCoefficients R K)).symm (r ⊗ₜ α)).asHom =
-      (homLinearEquiv _ _).symm (r ⊗ₜ Additive.ofMul α.toHom) := by
+@[simp] lemma endAlgEquiv_symm_tmul_asHom (A : WithCoefficients R K) (r : R)
+    (α : End A.toAbelianVariety) :
+    ((endAlgEquiv A).symm (r ⊗ₜ α)).asHom =
+      (homLinearEquiv A A).symm (r ⊗ₜ Additive.ofMul α.toHom) := by
   rw [LinearEquiv.eq_symm_apply]
-  apply (CoefficientHom.endEquiv R A).injective
+  apply (CoefficientHom.endEquiv R A.toAbelianVariety).injective
   rw [← endAlgEquiv_apply, AlgEquiv.apply_symm_apply, CoefficientHom.endEquiv_tmul,
     End.ofHom_toHom]
 
-/-- In the coefficient category, the composite of the images of two native homomorphisms is the
-image of their composite. This is the composition law of `AbelianVariety.coefficientFunctor`,
-stated for the objects `⟨A⟩` rather than for the images of the functor. -/
-@[simp] lemma homLinearEquiv_symm_ofHom_comp {A B C : AbelianVariety K} (f : A ⟶ B) (g : B ⟶ C) :
-    (homLinearEquiv ⟨A⟩ ⟨B⟩).symm (CoefficientHom.ofHom R f) ≫
-        (homLinearEquiv ⟨B⟩ ⟨C⟩).symm (CoefficientHom.ofHom R g) =
-      (homLinearEquiv ⟨A⟩ ⟨C⟩).symm (CoefficientHom.ofHom R (f ≫ g)) :=
-  (homLinearEquiv _ _).injective (by
-    rw [homLinearEquiv_comp, LinearEquiv.apply_symm_apply, LinearEquiv.apply_symm_apply,
-      LinearEquiv.apply_symm_apply, CoefficientHom.comp_ofHom])
+/-- Composition in the coefficient category of the morphisms corresponding to two coefficient
+homomorphisms corresponds to their composite. This is the inverse form of
+`AbelianVariety.WithCoefficients.homLinearEquiv_comp`. -/
+@[reassoc (attr := simp)]
+lemma homLinearEquiv_symm_comp {A B C : WithCoefficients R K}
+    (f : CoefficientHom R A.toAbelianVariety B.toAbelianVariety)
+    (g : CoefficientHom R B.toAbelianVariety C.toAbelianVariety) :
+    (homLinearEquiv A B).symm f ≫ (homLinearEquiv B C).symm g =
+      (homLinearEquiv A C).symm (CoefficientHom.comp f g) :=
+  (LinearEquiv.eq_symm_apply _).2 (by
+    rw [homLinearEquiv_comp, LinearEquiv.apply_symm_apply, LinearEquiv.apply_symm_apply])
 
 /-- The coefficient identity corresponds to the identity in the coefficient category. -/
 @[simp] lemma homLinearEquiv_symm_id (A : WithCoefficients R K) :
