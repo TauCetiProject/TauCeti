@@ -95,10 +95,10 @@ two conjugations cancel against the unitarity of `π`, which is the identity tha
 contraction of an invariant tensor an intertwiner. -/
 theorem inner_conjugation_apply_conjCLM (hπ : IsUnitary π) (g : G) (v u : V) :
     ⟪e.conjugation (π g v), e.conjCLM (π g) u⟫_𝕜 = ⟪e.conjugation v, u⟫_𝕜 := by
-  rw [OrthonormalBasis.conjCLM_apply, OrthonormalBasis.inner_conjugation_conjugation,
+  rw [OrthonormalBasis.conjCLM_apply, LinearIsometryEquiv.inner_map_map_eq_flip,
     hπ.inner_map_map]
   conv_rhs => rw [← e.conjugation_conjugation u]
-  rw [OrthonormalBasis.inner_conjugation_conjugation]
+  rw [LinearIsometryEquiv.inner_map_map_eq_flip]
 
 /-- Contracting the tensor square commutes with the action, up to conjugating the argument: the
 contraction of `(π g ⊗ π g) t` at `{}^J(π g) u` is `π g` of the contraction of `t` at `u`. -/

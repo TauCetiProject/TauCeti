@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.Analysis.InnerProductSpace.Completion
 public import TauCeti.Analysis.CStarAlgebra.Trace.Domain
-public import TauCeti.Analysis.InnerProductSpace.Isometry
 public import TauCeti.Analysis.Normed.Operator.Completion
 public import TauCeti.Analysis.RCLike.SesquilinearForm
 
@@ -66,9 +65,8 @@ and its von Neumann algebra `π_τ(B)''` are built.
   `π_τᵒᵖ(bᵒᵖ) Λ_τ(x) = Λ_τ(x b)`.
 * `TauCeti.IsTrace.commute_gnsNonUnitalStarAlgHom_gnsRightNonUnitalStarAlgHom`: `π_τ(B)` and
   `π_τᵒᵖ(Bᵐᵒᵖ)` commute.
-* `TauCeti.IsTrace.gnsConj_apply_toGNS`, `TauCeti.IsTrace.gnsConj_gnsConj`,
-  `TauCeti.IsTrace.inner_gnsConj_gnsConj`: `J_τ Λ_τ(x) = Λ_τ(x⋆)`, `J_τ² = 1` and `J_τ` is
-  antiunitary.
+* `TauCeti.IsTrace.gnsConj_apply_toGNS`, `TauCeti.IsTrace.gnsConj_gnsConj`:
+  `J_τ Λ_τ(x) = Λ_τ(x⋆)` and `J_τ² = 1`.
 * `TauCeti.IsTrace.gnsConj_gnsNonUnitalStarAlgHom_gnsConj`:
   `J_τ π_τ(a) J_τ = π_τᵒᵖ((a⋆)ᵒᵖ)`.
 
@@ -414,12 +412,6 @@ theorem gnsConj_symm (hτ : IsTrace τ) : hτ.gnsConj.symm = hτ.gnsConj := by
 @[simp]
 theorem gnsConj_gnsConj (hτ : IsTrace τ) (ξ : hτ.GNS) : hτ.gnsConj (hτ.gnsConj ξ) = ξ := by
   simpa only [gnsConj_symm] using hτ.gnsConj.apply_symm_apply ξ
-
-/-- The conjugation is antiunitary: `⟪J_τ ξ, J_τ η⟫ = ⟪η, ξ⟫`. -/
--- Not a simp lemma: `LinearIsometryEquiv.inner_map_map_eq_flip` already applies.
-theorem inner_gnsConj_gnsConj (hτ : IsTrace τ) (ξ η : hτ.GNS) :
-    ⟪hτ.gnsConj ξ, hτ.gnsConj η⟫_ℂ = ⟪η, ξ⟫_ℂ :=
-  hτ.gnsConj.inner_map_map_eq_flip ξ η
 
 /-- The conjugation exchanges the two representations: `J_τ π_τ(a) J_τ = π_τᵒᵖ((a⋆)ᵒᵖ)`. -/
 theorem gnsConj_gnsNonUnitalStarAlgHom_gnsConj (hτ : IsTrace τ) (a : B) (ξ : hτ.GNS) :

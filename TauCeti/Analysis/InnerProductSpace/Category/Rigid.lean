@@ -9,6 +9,7 @@ public import TauCeti.Analysis.InnerProductSpace.Category.Antilinear
 public import TauCeti.Analysis.InnerProductSpace.Category.Dimension
 public import TauCeti.Analysis.InnerProductSpace.Dual.InnerProduct
 import TauCeti.Analysis.InnerProductSpace.Dual
+import TauCeti.Analysis.InnerProductSpace.Isometry
 
 /-!
 # Standard duality of finite-dimensional Hilbert spaces
@@ -158,7 +159,7 @@ theorem _root_.OrthonormalBasis.dagger_evaluation_hom_one_eq_sum {ι : Type*} [F
 theorem coevaluation_comp_whiskerRight_comp_dagger_coevaluation (f : X ⟶ X) :
     η_ X (dual X) ≫ f ▷ dual X ≫ dagger (η_ X (dual X)) =
       LinearMap.trace 𝕜 X (f.hom : X →L[𝕜] X).toLinearMap • 𝟙 (𝟙_ (FDHilbertCat.{u, u} 𝕜)) := by
-  rw [coevaluation_eq_cup]
+  rw [coevaluation_eq_cup, ← (toDual 𝕜 X).toLinearIsometry_toLinearMap]
   exact LinearIsometry.cup_comp_whiskerRight_comp_dagger_cup (Y := dual X)
     (toDual 𝕜 X).toLinearIsometry f
 
@@ -178,14 +179,14 @@ theorem isStandard_exactPairing : (exactPairing X).IsStandard :=
 
 /-- The squared norm of the coevaluation is the Hilbert dimension. -/
 theorem norm_coevaluation_sq : ‖η_ X (dual X)‖ ^ 2 = finrank 𝕜 X := by
-  rw [coevaluation_eq_cup]
+  rw [coevaluation_eq_cup, ← (toDual 𝕜 X).toLinearIsometry_toLinearMap]
   exact LinearIsometry.norm_cup_sq (Y := dual X) (toDual 𝕜 X).toLinearIsometry
 
 /-- The squared norm of the evaluation is the Hilbert dimension. -/
 theorem norm_evaluation_sq : ‖ε_ X (dual X)‖ ^ 2 = finrank 𝕜 X := by
-  rw [evaluation_eq_dagger_cup, LinearMap.norm_dagger_cup]
-  exact congrArg (· ^ 2) (toDual 𝕜 X).norm_symm_cupVector |>.trans
-    (toDual 𝕜 X).toLinearIsometry.norm_cupVector_sq
+  rw [evaluation_eq_dagger_cup, LinearMap.norm_dagger_cup, (toDual 𝕜 X).norm_symm_cupVector,
+    ← (toDual 𝕜 X).toLinearIsometry_toLinearMap,
+    (toDual 𝕜 X).toLinearIsometry.norm_cupVector_sq]
 
 /-- The intrinsic dimension of a finite-dimensional complex Hilbert space, the infimum of the norm
 products of the solutions of its conjugate equations, is its Hilbert dimension. -/

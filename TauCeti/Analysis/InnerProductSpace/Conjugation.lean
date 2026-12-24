@@ -27,9 +27,8 @@ of conjugating the matrix of `A` entrywise.
 
 ## Main statements
 
-* `OrthonormalBasis.conjugation_conjugation` and
-  `OrthonormalBasis.inner_conjugation_conjugation`: conjugation is an involution, and reverses
-  the inner product.
+* `OrthonormalBasis.conjugation_conjugation`: conjugation is an involution. It reverses the inner
+  product by `LinearIsometryEquiv.inner_map_map_eq_flip`.
 * `OrthonormalBasis.conjugation_basis`: the basis it is attached to is fixed vector by vector,
   which is what makes it *the* conjugation of that basis.
 * `OrthonormalBasis.inner_conjugation_left_basis`: pairing a conjugate against a basis vector
@@ -103,15 +102,6 @@ theorem conjugation_basis (j : ι) : e.conjugation (e j) = e j := by
   conv_rhs => rw [← e.sum_repr' (e j)]
   simp [conjugation_apply, orthonormal_iff_ite.mp e.orthonormal, apply_ite]
 
-/-- Conjugation reverses the inner product: it is conjugate-linear and isometric. -/
--- Not a simp lemma: `LinearIsometryEquiv.inner_map_map_eq_flip` already applies.
-theorem inner_conjugation_conjugation (x y : V) :
-    ⟪e.conjugation x, e.conjugation y⟫_𝕜 = (starRingEnd 𝕜) ⟪x, y⟫_𝕜 := by
-  rw [← e.sum_inner_mul_inner, ← e.sum_inner_mul_inner, map_sum]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [← inner_conj_symm (e.conjugation x) (e i), inner_conjugation, inner_conjugation, map_mul,
-    inner_conj_symm]
-
 /-- **Pairing a conjugate against a basis vector swaps the arguments.** Conjugation fixes `e j`, so
 the reversal of the inner product turns `⟪J x, e j⟫` into `⟪e j, x⟫`. This is the form in which the
 conjugation is contracted against a coordinate. -/
@@ -119,7 +109,7 @@ conjugation is contracted against a coordinate. -/
 theorem inner_conjugation_left_basis (x : V) (j : ι) :
     ⟪e.conjugation x, e j⟫_𝕜 = ⟪e j, x⟫_𝕜 := by
   conv_lhs => rw [← conjugation_basis e j]
-  rw [inner_conjugation_conjugation, inner_conj_symm]
+  rw [LinearIsometryEquiv.inner_map_map_eq_flip]
 
 end Conjugation
 

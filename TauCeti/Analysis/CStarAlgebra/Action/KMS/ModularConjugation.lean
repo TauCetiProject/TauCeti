@@ -37,7 +37,7 @@ case, `J₀` fixes the cyclic GNS vector `Ω = [1]`
 * `TauCeti.CStarAction.IsKMSState.modularConjugation_apply_toGNS`: `J₀ [a] = [α_{iβ/2}(a⋆)]`.
 * `TauCeti.CStarAction.IsKMSState.modularConjugation_unique`: uniqueness of `J₀`.
 * `TauCeti.CStarAction.IsKMSState.modularConjugation_eq_gnsConj`: `J₀ = gnsConj` at `β = 0`.
-* `TauCeti.CStarAction.IsKMSState.inner_modularConjugation`: `⟪J₀ u, J₀ v⟫ = ⟪v, u⟫`.
+* `TauCeti.CStarAction.IsKMSState.inner_modularConjugation_right`: `⟪u, J₀ v⟫ = ⟪v, J₀ u⟫`.
 * `TauCeti.CStarAction.IsKMSState.conjOperator_modularConjugation_mem_commutant`: `J₀ M J₀ ⊆ M'`.
 
 ## References
@@ -186,25 +186,21 @@ theorem IsKMSState.modularConjugation_unique (hω : α.IsKMSState β ω)
   simpa only [LinearIsometryEquiv.conjOperator_symm, hω.modularConjugation_symm] using
     hω.modularConjugation.conjOperator.symm_apply_apply T
 
-/-- **Antiunitarity of the modular conjugation:** `⟪J₀ u, J₀ v⟫ = ⟪v, u⟫`. -/
-theorem IsKMSState.inner_modularConjugation (hω : α.IsKMSState β ω)
-    (u v : ω.toPositiveLinearMap.GNS) :
-    ⟪hω.modularConjugation u, hω.modularConjugation v⟫_ℂ = ⟪v, u⟫_ℂ :=
-  (hω.modularConjugation.toLinearIsometry.inner_map_map_eq_conj u v).trans (inner_conj_symm v u)
-
 /-- Moving the modular conjugation across an inner product reverses the entries:
 `⟪u, J₀ v⟫ = ⟪v, J₀ u⟫`. -/
 theorem IsKMSState.inner_modularConjugation_right (hω : α.IsKMSState β ω)
     (u v : ω.toPositiveLinearMap.GNS) :
     ⟪u, hω.modularConjugation v⟫_ℂ = ⟪v, hω.modularConjugation u⟫_ℂ := by
-  simpa using hω.inner_modularConjugation (hω.modularConjugation u) v
+  rw [← hω.modularConjugation.inner_map_map_eq_flip (hω.modularConjugation u) v,
+    hω.modularConjugation_modularConjugation]
 
 /-- Moving the modular conjugation across an inner product on the left:
 `⟪J₀ u, v⟫ = ⟪J₀ v, u⟫`. -/
 theorem IsKMSState.inner_modularConjugation_left (hω : α.IsKMSState β ω)
     (u v : ω.toPositiveLinearMap.GNS) :
     ⟪hω.modularConjugation u, v⟫_ℂ = ⟪hω.modularConjugation v, u⟫_ℂ := by
-  simpa using hω.inner_modularConjugation u (hω.modularConjugation v)
+  rw [← hω.modularConjugation.inner_map_map_eq_flip u (hω.modularConjugation v),
+    hω.modularConjugation_modularConjugation]
 
 /-- At `β = 0` (tracial states), the modular conjugation equals the tracial GNS conjugation
 `PositiveLinearMap.gnsConj`. -/

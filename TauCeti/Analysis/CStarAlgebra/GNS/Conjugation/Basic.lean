@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.CStarAlgebra.GNS.Basic
-public import TauCeti.Analysis.InnerProductSpace.Isometry
 public import TauCeti.Analysis.Normed.Operator.Completion
 
 /-!
@@ -28,7 +27,6 @@ GNS representation by `J` gives right multiplication: `J π(a) J [b] = [b a⋆]`
 
 * `PositiveLinearMap.gnsConj_apply_toGNS`, `PositiveLinearMap.gnsConj_apply_coe`: `J [a] = [a⋆]`.
 * `PositiveLinearMap.gnsConj_gnsConj`, `PositiveLinearMap.gnsConj_symm`: `J` is an involution.
-* `PositiveLinearMap.inner_gnsConj_gnsConj`: `⟪J x, J y⟫ = ⟪y, x⟫`.
 * `PositiveLinearMap.gnsConj_apply_gnsVector`: `J Ω = Ω`.
 * `PositiveLinearMap.gnsConj_gnsNonUnitalStarAlgHom_gnsConj_toGNS`: `J π(a) J [b] = [b a⋆]`.
 * `PositiveLinearMap.gnsConj_gnsNonUnitalStarAlgHom_smul_gnsConj`: `a ↦ J π(a) J` is conjugate
@@ -100,12 +98,6 @@ theorem gnsConj_symm : (gnsConj f hf).symm = gnsConj f hf := by
 @[simp]
 theorem gnsConj_gnsConj (x : f.GNS) : gnsConj f hf (gnsConj f hf x) = x := by
   simpa only [gnsConj_symm] using (gnsConj f hf).apply_symm_apply x
-
-/-- The modular conjugation is antiunitary: `⟪J x, J y⟫ = ⟪y, x⟫`. -/
--- Not a simp lemma: `LinearIsometryEquiv.inner_map_map_eq_flip` already applies.
-theorem inner_gnsConj_gnsConj (x y : f.GNS) :
-    inner ℂ (gnsConj f hf x) (gnsConj f hf y) = inner ℂ y x :=
-  (gnsConj f hf).inner_map_map_eq_flip x y
 
 /-- Conjugating the GNS representation by the modular conjugation gives right multiplication by
 the adjoint: `J π(a) J [b] = [b a⋆]`. -/

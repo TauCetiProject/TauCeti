@@ -173,6 +173,13 @@ end LinearIsometry
 
 namespace LinearIsometryEquiv
 
+/-- The linear map underlying `e.toLinearIsometry` is the one underlying `e.toLinearEquiv`. -/
+theorem toLinearIsometry_toLinearMap {R R₂ E E₂ : Type*} [Semiring R] [Semiring R₂]
+    {σ₁₂ : R →+* R₂} {σ₂₁ : R₂ →+* R} [RingHomInvPair σ₁₂ σ₂₁] [RingHomInvPair σ₂₁ σ₁₂]
+    [SeminormedAddCommGroup E] [SeminormedAddCommGroup E₂] [Module R E] [Module R₂ E₂]
+    (e : E ≃ₛₗᵢ[σ₁₂] E₂) : e.toLinearIsometry.toLinearMap = e.toLinearEquiv.toLinearMap :=
+  rfl
+
 open scoped InnerProductSpace
 
 /-- A semilinear isometric equivalence, possibly between inner product spaces over different scalar

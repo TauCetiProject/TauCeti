@@ -179,7 +179,7 @@ theorem gnsConj_apply_apply_gnsVector_of_mem {x : g.GNS →L[ℂ] g.GNS}
       = inner ℂ (gnsConj g hg (gnsConj g hg u)) (gnsConj g hg (x g.gnsVector)) := by
         rw [gnsConj_gnsConj]
     _ = starRingEnd ℂ (inner ℂ (gnsConj g hg u) (x g.gnsVector)) := by
-        rw [inner_gnsConj_gnsConj, inner_conj_symm]
+        rw [LinearIsometryEquiv.inner_map_map_eq_flip, inner_conj_symm]
     _ = inner ℂ (x u) g.gnsVector := by rw [h, inner_conj_symm]
 
 /-- **`J R Ω = R⋆ Ω` on the GNS commutant.** For a tracial positive functional on a unital
@@ -194,7 +194,7 @@ theorem gnsConj_apply_apply_gnsVector_of_mem_commutant {R : g.GNS →L[ℂ] g.GN
       = inner ℂ (gnsConj g hg (gnsConj g hg (g.toGNS a))) (gnsConj g hg (R g.gnsVector)) := by
         rw [gnsConj_gnsConj]
     _ = inner ℂ (R g.gnsVector) (g.toGNS (star a)) := by
-        rw [inner_gnsConj_gnsConj, gnsConj_apply_toGNS]
+        rw [LinearIsometryEquiv.inner_map_map_eq_flip, gnsConj_apply_toGNS]
     _ = inner ℂ g.gnsVector ((star R * ρ (star a)) g.gnsVector) := by
         rw [mul_apply_eq_comp, ContinuousLinearMap.star_eq_adjoint,
           ContinuousLinearMap.adjoint_inner_right]

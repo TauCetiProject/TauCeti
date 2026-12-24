@@ -88,8 +88,8 @@ theorem mpullback_conjugation_fubiniStudyForm :
       -fubiniStudyForm n := by
   have hL (u w : EuclideanSpace ℂ (Fin (n + 1))) :
       (⟪realConj n u, realConj n w⟫_ℂ).im = -1 * (⟪u, w⟫_ℂ).im := by
-    rw [realConj_apply, realConj_apply, OrthonormalBasis.inner_conjugation_conjugation,
-      Complex.conj_im, neg_one_mul]
+    rw [realConj_apply, realConj_apply, LinearIsometryEquiv.inner_map_map_eq_flip,
+      ← inner_conj_symm w u, Complex.conj_im, neg_one_mul]
   refine neg_eq_iff_eq_neg.1 (eq_fubiniStudyForm_iff.2 ?_)
   rw [map_neg, SmoothForm.mpullback_mpullback_of_comp_eq (contMDiff_mk ∞) contMDiff_conjugation
       (contMDiff_const_smul (realConj n)) (contMDiff_mk ∞) (funext conjugation_mk_eq_mk_smul),
