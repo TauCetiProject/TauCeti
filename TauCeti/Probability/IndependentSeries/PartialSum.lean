@@ -28,6 +28,8 @@ about these partial sums.
 * `TauCeti.Probability.partialSum_apply`, `TauCeti.Probability.partialSum_zero`,
   `TauCeti.Probability.partialSum_succ`: its value as a `Finset.range` sum, at `0`, and the
   recursion adding the next term.
+* `TauCeti.Probability.partialSum_eq_sum_fin`: a partial sum up to time `k ≤ n` as a sum over
+  `Fin n`.
 * `TauCeti.Probability.partialSum_add_eq_add_partialSum`: a partial sum over a longer time
   splits at an intermediate time, the second part being a partial sum of the shifted sequence.
 * `TauCeti.Probability.partialSum_add`, `TauCeti.Probability.partialSum_neg`,
@@ -83,6 +85,16 @@ theorem partialSum_zero (X : ℕ → Ω → β) : partialSum X 0 = 0 := by
 theorem partialSum_succ (X : ℕ → Ω → β) (n : ℕ) (ω : Ω) :
     partialSum X (n + 1) ω = partialSum X n ω + X n ω := by
   simp [partialSum_apply, sum_range_succ]
+
+/-- For `k ≤ n`, the `k`-th partial sum is a function of the vector of the first `n` terms: it is
+the sum of its entries with index less than `k`. -/
+theorem partialSum_eq_sum_fin (X : ℕ → Ω → β) {n k : ℕ} (hk : k ≤ n) (ω : Ω) :
+    partialSum X k ω = ∑ j : Fin n with j.val < k, X j ω := by
+  rw [partialSum_apply, sum_filter, Fin.sum_univ_eq_sum_range (fun i ↦ if i < k then X i ω else 0),
+    ← sum_filter]
+  refine sum_congr ?_ fun _ _ ↦ rfl
+  ext i
+  simpa using fun hi : i < k ↦ hi.trans_le hk
 
 /-- The partial sum up to time `a + j` is the partial sum up to time `a` plus the partial sum up
 to time `j` of the sequence shifted by `a`. -/
