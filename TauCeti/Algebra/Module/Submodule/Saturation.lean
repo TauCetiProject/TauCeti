@@ -39,6 +39,8 @@ submonoid `M : Submonoid R`, the saturation `saturation M P` consists of all `x 
 * `Submodule.saturation_le_of_smul_le` and `Submodule.saturation_eq_of_smul_le`: if an element of
   `M` multiplies `P` into `Q`, then `saturation M P ≤ saturation M Q` (and symmetrically for
   equality).
+* `Submodule.FG.exists_smul_mem_of_le_saturation`: if `P` is finitely generated and contained in
+  `saturation M Q`, then a single element of `M` multiplies `P` into `Q`.
 * `Submodule.map_mem_saturation_of_dvd`: a `σ`-semilinear map carrying `P` into `P₂` carries
   `saturation M P` into `saturation M₂ P₂` whenever every `σ r` (`r ∈ M`) divides some element of
   `M₂`.
@@ -148,6 +150,24 @@ theorem saturation_eq_of_smul_le {P Q : Submodule R X} {M : Submonoid R} {r s : 
     (hr : r ∈ M) (hs : s ∈ M) (hPQ : ∀ x ∈ P, r • x ∈ Q) (hQP : ∀ x ∈ Q, s • x ∈ P) :
     saturation M P = saturation M Q :=
   le_antisymm (saturation_le_of_smul_le hr hPQ) (saturation_le_of_smul_le hs hQP)
+
+/-- If a finitely generated submodule `P` lies in the `M`-saturation of `Q`, then a single element
+of `M` multiplies `P` into `Q`. -/
+theorem FG.exists_smul_mem_of_le_saturation {P Q : Submodule R X} {M : Submonoid R} (hP : P.FG)
+    (h : P ≤ saturation M Q) : ∃ r ∈ M, ∀ x ∈ P, r • x ∈ Q := by
+  induction P, hP using fg_induction with
+  | singleton x =>
+    obtain ⟨r, hr, hx⟩ := mem_saturation_iff.mp (h (mem_span_singleton_self x))
+    refine ⟨r, hr, fun y hy ↦ ?_⟩
+    obtain ⟨a, rfl⟩ := mem_span_singleton.mp hy
+    exact smul_comm r a x ▸ Q.smul_mem a hx
+  | sup P₁ P₂ _ _ h₁ h₂ =>
+    obtain ⟨r, hr, hrQ⟩ := h₁ (le_sup_left.trans h)
+    obtain ⟨s, hs, hsQ⟩ := h₂ (le_sup_right.trans h)
+    refine ⟨s * r, M.mul_mem hs hr, fun x hx ↦ ?_⟩
+    obtain ⟨y, hy, z, hz, rfl⟩ := mem_sup.mp hx
+    rw [smul_add, mul_smul, mul_smul, smul_comm s r z]
+    exact Q.add_mem (Q.smul_mem s (hrQ y hy)) (Q.smul_mem r (hsQ z hz))
 
 /-- If a `σ`-semilinear map `f : X →ₛₗ[σ] X₂` maps `P` into `P₂` and every `σ r` with `r ∈ M`
 divides some element of `M₂`, then `f` maps `saturation M P` into `saturation M₂ P₂`. -/
