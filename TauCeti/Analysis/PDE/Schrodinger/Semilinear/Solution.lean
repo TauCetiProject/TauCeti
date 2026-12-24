@@ -164,16 +164,26 @@ theorem two_mul_toReal_inv_ofReal_strichartzExponent_add (hα : 0 ≤ α) :
     ← two_div_strichartzExponent_add (E := E) (α := α) (by positivity)]
   ring
 
-/-- For `α > 0`, `d ≥ 1` and `dα ≤ 4`, both exponents of the Strichartz pair `(q, α + 2)` exceed
-`2`, since `2 < α + 2 ≤ q`. In particular the pair is admissible and not the endpoint. -/
-theorem two_lt_ofReal_add_two_and_two_lt_ofReal_strichartzExponent (hα : 0 < α)
-    (hE : 0 < finrank ℝ E) (hd : finrank ℝ E * α ≤ 4) :
-    2 < ENNReal.ofReal (α + 2) ∧ 2 < ENNReal.ofReal (strichartzExponent E α) := by
-  have hr : 2 < ENNReal.ofReal (α + 2) := by
-    rw [← ENNReal.ofReal_ofNat 2, ENNReal.ofReal_lt_ofReal_iff (by positivity)]
-    linarith
-  exact ⟨hr, hr.trans_le
-    (ENNReal.ofReal_le_ofReal ((add_two_le_strichartzExponent_iff hα hE).2 hd))⟩
+/-- The exponent `α + 2` exceeds `2` for every power `α > 0`. -/
+theorem two_lt_ofReal_add_two (hα : 0 < α) : 2 < ENNReal.ofReal (α + 2) := by
+  rw [← ENNReal.ofReal_ofNat 2, ENNReal.ofReal_lt_ofReal_iff (by positivity)]
+  linarith
+
+/-- For `α > 0`, `d ≥ 1` and `(d - 2)α ≤ 4`, the extended exponent `q` is at least `2`. -/
+theorem two_le_ofReal_strichartzExponent (hα : 0 < α) (hE : 0 < finrank ℝ E)
+    (hαd : ((finrank ℝ E : ℝ) - 2) * α ≤ 4) : 2 ≤ ENNReal.ofReal (strichartzExponent E α) := by
+  rw [← ENNReal.ofReal_ofNat 2]
+  exact ENNReal.ofReal_le_ofReal ((two_le_strichartzExponent_iff hα hE).2 hαd)
+
+/-- At the endpoint `q = 2` the power is `H¹`-critical, `(d - 2)α = 4`, so `d ≥ 3`. -/
+theorem two_lt_finrank_of_ofReal_strichartzExponent_eq_two (hα : 0 < α) (hE : 0 < finrank ℝ E)
+    (hq : ENNReal.ofReal (strichartzExponent E α) = 2) : 2 < finrank ℝ E := by
+  rw [← ENNReal.ofReal_ofNat 2,
+    ENNReal.ofReal_eq_ofReal_iff (strichartzExponent_nonneg hα.le) zero_le_two,
+    strichartzExponent_eq_two_iff hE] at hq
+  have hd : 0 < (finrank ℝ E : ℝ) - 2 :=
+    (mul_pos_iff_of_pos_right hα).1 (hq.symm ▸ (four_pos : (0 : ℝ) < 4))
+  exact_mod_cast sub_pos.1 hd
 
 /-- Outside the range `α > 0`, `d > 0`, one of the exponents `q` and `α + 2` is not positive. -/
 private theorem ofReal_strichartzExponent_eq_zero_or (h : ¬(0 < α ∧ 0 < finrank ℝ E)) :
@@ -207,17 +217,10 @@ theorem exists_eLpNorm_eLpNorm_schrodingerPropagator_strichartzExponent_le
         (ENNReal.ofReal (strichartzExponent E α)) volume ≤ C * ‖f‖ₑ := by
   by_cases h : 0 < α ∧ 0 < finrank ℝ E
   · obtain ⟨hα, hE⟩ := h
-    refine TauCeti.exists_eLpNorm_eLpNorm_schrodingerPropagator_le hE ?_ (fun hq ↦ ?_)
+    exact TauCeti.exists_eLpNorm_eLpNorm_schrodingerPropagator_le hE
+      (two_le_ofReal_strichartzExponent hα hE hαd)
+      (two_lt_finrank_of_ofReal_strichartzExponent_eq_two hα hE)
       (two_mul_toReal_inv_ofReal_strichartzExponent_add hα.le)
-    · rw [← ENNReal.ofReal_ofNat 2]
-      exact ENNReal.ofReal_le_ofReal ((two_le_strichartzExponent_iff hα hE).2 hαd)
-    · -- At the endpoint `q = 2` the power is `H¹`-critical, `(d - 2)α = 4`, so `d ≥ 3`.
-      rw [← ENNReal.ofReal_ofNat 2,
-        ENNReal.ofReal_eq_ofReal_iff (strichartzExponent_nonneg hα.le) zero_le_two,
-        strichartzExponent_eq_two_iff hE] at hq
-      have hd : 0 < (finrank ℝ E : ℝ) - 2 :=
-        (mul_pos_iff_of_pos_right hα).1 (hq.symm ▸ (four_pos : (0 : ℝ) < 4))
-      exact_mod_cast sub_pos.1 hd
   · refine ⟨0, fun f ↦ le_of_eq_of_le ?_ zero_le⟩
     rcases ofReal_strichartzExponent_eq_zero_or h with hq | hr
     · rw [hq]

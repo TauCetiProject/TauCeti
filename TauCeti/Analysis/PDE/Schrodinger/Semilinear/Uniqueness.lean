@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.PDE.Schrodinger.Semilinear.Solution
 import TauCeti.Analysis.PDE.Schrodinger.Semilinear.Duhamel
 import TauCeti.MeasureTheory.Function.Lp.MixedNorm
-import TauCeti.MeasureTheory.Function.LpSeminorm.SmallMeasure
+import TauCeti.MeasureTheory.Function.LpSeminorm.Tendsto
 
 /-!
 # Uniqueness of solutions of the nonlinear Schrödinger equation
@@ -20,10 +20,10 @@ For `α > 0` in dimension `d ≥ 1` with `dα ≤ 4`, two solutions of the nonli
 
 The proof works on the integral equation. Write `r = α + 2`, `q = 4(α + 2)/(dα)`, and let
 `g(z) = μ|z|^α z`. On every `[0, b]` with `b < T`, both solutions are given by Duhamel's formula
-(`TauCeti.isNLSSolution_iff_exists_duhamel_of_mul_le_four`), so their difference is the retarded
-integral of the difference of the two nonlinearities. Suppose that `u = v` on `[0, a]` and put
-`J = (a, b]`. The nonlinearities then agree on `(0, a]`, so the forcing is supported in `J`. The
-retarded Strichartz estimate and the nonlinear estimate of
+(`TauCeti.isNLSSolution_iff_exists_duhamel_of_mul_le_four`), so their difference is `-i` times
+the retarded integral of the difference of the two nonlinearities. Suppose that `u = v` on
+`[0, a]` and put `J = (a, b]`. The nonlinearities then agree on `(0, a]`, so the forcing is
+supported in `J`. The retarded Strichartz estimate and the nonlinear estimate of
 `TauCeti.NLS.eNorm_sub_le_of_ae_eq_powerNonlinearity` give, for `b - a ≤ 1`,
 
 `‖u - v‖_J ≤ C |μ| (α + 1) (‖u‖_J + ‖v‖_J)^α ‖u - v‖_J`,
@@ -31,7 +31,7 @@ retarded Strichartz estimate and the nonlinear estimate of
 where `‖·‖_J` is the norm of `L^q(J; L^r)`.
 
 Since `q` is finite, the norms of `u` and `v` over `J` are small once `J` is short, uniformly in
-the position of `J` (`MeasureTheory.MemLp.exists_pos_eLpNorm_restrict_lt_of_measure_lt`). Then the
+the position of `J` (`MeasureTheory.MemLp.tendsto_eLpNorm_restrict_of_tendsto_measure`). Then the
 factor in front is less than `1`, so `u = v` on `J`. Steps of a fixed length cover every `[0, t]`
 with `t < T`.
 
@@ -64,9 +64,10 @@ local notation "Q" => ENNReal.ofReal (strichartzExponent E α)
 /-- **The nonlinear estimate on an interval past the agreement time.** Let `Φ` and `Ψ` represent
 the nonlinearities `g(u)` and `g(v)` of two solutions in the dual Strichartz space on `(0, b]`. If
 the solutions agree on `[0, a]` and `J = (a, b]`, with `b < T`, has length at most `1`, then
-`Φ - Ψ` is supported in `J` and
 
-`‖Φ - Ψ‖ ≤ |μ| (α + 1) (‖u‖_{L^q(J; L^r)} + ‖v‖_{L^q(J; L^r)})^α ‖u - v‖_{L^q(J; L^r)}`. -/
+`‖Φ - Ψ‖ ≤ |μ| (α + 1) (‖u‖_{L^q(J; L^r)} + ‖v‖_{L^q(J; L^r)})^α ‖u - v‖_{L^q(J; L^r)}`.
+
+Only `J` contributes to the left-hand side, since the nonlinearities agree on `(0, a]`. -/
 private theorem eNorm_sub_le_of_eqOn_Icc (hα : 0 < α) (hE : 0 < finrank ℝ E)
     (hd : finrank ℝ E * α ≤ 4) (hu : IsNLSSolution μ α T u) (hv : IsNLSSolution μ α T v)
     {a b : ℝ} (ha : 0 ≤ a) (hab : b - a ≤ 1) (hbT : b < T) (huv : EqOn u v (Icc 0 a))
@@ -128,13 +129,13 @@ private theorem eNorm_sub_le_of_eqOn_Icc (hα : 0 < α) (hE : 0 < finrank ℝ E)
   grw [htime, mul_one]
 
 /-- **One step of the uniqueness argument.** Let `C` be a constant of the retarded Strichartz
-estimate at the pair `(q, α + 2)`. If two solutions with the same initial value agree on `[0, a]`,
-and `J = (a, b]` with `b < T` has length at most `1` and the Strichartz norms of the solutions over
+estimate at the pair `(q, α + 2)`. If two solutions agree on `[0, a]`, with `a ≥ 0`, and
+`J = (a, b]` with `b < T` has length at most `1` and the Strichartz norms of the solutions over
 `J` are so small that `C |μ| (α + 1) (‖u‖_{L^q(J; L^r)} + ‖v‖_{L^q(J; L^r)})^α < 1`, then the
 solutions agree on `[0, b]`. -/
 private theorem eqOn_Icc_of_eqOn_Icc (hα : 0 < α) (hE : 0 < finrank ℝ E)
     (hd : finrank ℝ E * α ≤ 4) (hu : IsNLSSolution μ α T u) (hv : IsNLSSolution μ α T v)
-    (h0 : u 0 = v 0) {C : ℝ≥0}
+    {C : ℝ≥0}
     (hC : ∀ {I : Set ℝ}, MeasurableSet I →
       ∀ Φ : Lp (Lp ℂ (R).conjExponent (volume : Measure E)) (Q).conjExponent (volume.restrict I),
         eLpNorm (fun t ↦ eLpNorm (schrodingerRetardedL (Q).conjExponent (R).conjExponent I Φ t)
@@ -150,7 +151,7 @@ private theorem eqOn_Icc_of_eqOn_Icc (hα : 0 < α) (hE : 0 < finrank ℝ E)
   obtain ⟨Ψ, hΨ, hΨv⟩ := (isNLSSolution_iff_exists_duhamel_of_mul_le_four hα hE hd).1 hv b hbT
   set W := schrodingerRetardedL (E := E) (Q).conjExponent (R).conjExponent (Ioc 0 b) (Φ - Ψ)
   have hdiff (t : ℝ) (ht : t ∈ Icc 0 b) : u t - v t = -(Complex.I • W t) := by
-    rw [hΦu ht, hΨv ht, h0]
+    rw [hΦu ht, hΨv ht, huv ⟨le_rfl, ha⟩]
     simp only [W, map_sub, FunLike.coe_sub, Pi.sub_apply, smul_sub]
     abel
   -- The nonlinear estimate bounds `‖Φ - Ψ‖` by the norm `X` of `u - v` over `J = (a, b]`, and the
@@ -196,10 +197,14 @@ private theorem IsNLSSolution.exists_pos_eLpNorm_eLpNorm_restrict_lt_of_measure_
       eLpNorm (fun τ ↦ eLpNorm (u τ) R volume) Q ((volume.restrict (Ioc 0 t)).restrict s) < ε := by
   obtain ⟨T', htT', hT'⟩ := exists_between ht
   have hQ0 : Q ≠ 0 := (ENNReal.ofReal_pos.2 (strichartzExponent_pos hα hE)).ne'
-  refine MemLp.exists_pos_eLpNorm_restrict_lt_of_measure_lt
-    ((memLp_iff_eLpNorm_of_ne_zero hQ0).2 ?_) ENNReal.ofReal_ne_top hε
-  exact (eLpNorm_mono_measure _ (Measure.restrict_mono (show Ioc 0 t ⊆ Ico 0 T' from
-    fun τ hτ ↦ ⟨hτ.1.le, hτ.2.trans_lt htT'⟩) le_rfl)).trans_lt (hu.eLpNorm_eLpNorm_lt_top T' hT')
+  have hf : MemLp (fun τ ↦ eLpNorm (u τ) R volume) Q (volume.restrict (Ioc 0 t)) :=
+    (memLp_iff_eLpNorm_of_ne_zero hQ0).2 <| (eLpNorm_mono_measure _
+      (Measure.restrict_mono (show Ioc 0 t ⊆ Ico 0 T' from
+        fun τ hτ ↦ ⟨hτ.1.le, hτ.2.trans_lt htT'⟩) le_rfl)).trans_lt
+      (hu.eLpNorm_eLpNorm_lt_top T' hT')
+  exact (ENNReal.nhds_zero_basis.comap _).eventually_iff.1
+    ((hf.tendsto_eLpNorm_restrict_of_tendsto_measure ENNReal.ofReal_ne_top (s := id)
+      Filter.tendsto_comap).eventually (gt_mem_nhds (pos_iff_ne_zero.2 hε)))
 
 /-- **Uniqueness of solutions of the nonlinear Schrödinger equation up to the mass-critical
 power.** For `α > 0` in dimension `d ≥ 1` with `dα ≤ 4`, and every coupling `μ`, two solutions
@@ -211,7 +216,8 @@ theorem IsNLSSolution.eqOn_of_mul_le_four (hα : 0 < α) (hE : 0 < finrank ℝ E
     (hd : finrank ℝ E * α ≤ 4) (hu : IsNLSSolution μ α T u) (hv : IsNLSSolution μ α T v)
     (h0 : u 0 = v 0) : EqOn u v (Ico 0 T) := by
   intro t ht
-  obtain ⟨C, hC⟩ := exists_eLpNorm_eLpNorm_schrodingerRetardedL_le_of_mul_le_four hα hE hd
+  obtain ⟨C, hC⟩ := exists_eLpNorm_eLpNorm_schrodingerRetardedL_strichartzExponent_le hα hE
+    (by nlinarith)
   -- A bound `ε` on the Strichartz norms over a short interval that makes the step apply.
   set K := (C : ℝ≥0∞) * ENNReal.ofReal (|μ| * (α + 1))
   have hlim : Filter.Tendsto (fun ε : ℝ≥0∞ ↦ K * (ε + ε) ^ α) (𝓝 0) (𝓝 0) := by
@@ -254,7 +260,7 @@ theorem IsNLSSolution.eqOn_of_mul_le_four (hα : 0 < α) (hE : 0 < finrank ℝ E
       have hA := hu' _ (hvol.trans_le ((min_le_left _ _).trans (min_le_left _ _)))
       have hB := hv' _ (hvol.trans_le ((min_le_left _ _).trans (min_le_right _ _)))
       rw [Measure.restrict_restrict_of_subset hsub] at hA hB
-      refine eqOn_Icc_of_eqOn_Icc hα hE hd hu hv h0 hC ha (hab.trans hh1)
+      refine eqOn_Icc_of_eqOn_Icc hα hE hd hu hv hC ha (hab.trans hh1)
         ((min_le_right _ _).trans_lt ht.2) (lt_of_le_of_lt ?_ (hηK hεη)) ih
       gcongr
   obtain ⟨n, hn⟩ := exists_nat_ge (t / h)
