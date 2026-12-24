@@ -8,8 +8,8 @@ module
 public import Mathlib.RingTheory.Noetherian.Defs
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Core
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Finite
-import Mathlib.LinearAlgebra.TensorProduct.Finiteness
 import Mathlib.RingTheory.Noetherian.Basic
+import TauCeti.LinearAlgebra.TensorProduct.Finiteness
 
 /-!
 # Finite subcomodules over a noetherian ring
@@ -90,20 +90,10 @@ theorem exists_finite_coact_mem_range_lTensor [Module.Finite R M] :
     ∃ N : Subcomodule R C C, Module.Finite R N.toSubmodule ∧ ∀ m : M,
       Comodule.coact (R := R) (C := C) (M := M) m ∈
         LinearMap.range (N.toSubmodule.subtype.lTensor M) := by
-  obtain ⟨S, hS⟩ := Module.Finite.fg_top (R := R) (M := M)
-  obtain ⟨Q, hQ, hSQ⟩ := TensorProduct.exists_finite_submodule_right_of_setFinite
-    (Comodule.coact (R := R) (C := C) (M := M) '' (S : Set M)) (S.finite_toSet.image _)
-  obtain ⟨N, hN, hQN⟩ :=
-    exists_finite_subcomodule_of_fg_of_flat (C := C) Q (Module.Finite.iff_fg.mp hQ)
-  refine ⟨N, hN, fun m ↦ ?_⟩
-  have hrange : LinearMap.range (Q.subtype.lTensor M) ≤
-      LinearMap.range (N.toSubmodule.subtype.lTensor M) := by
-    rw [← Submodule.subtype_comp_inclusion Q N.toSubmodule hQN, LinearMap.lTensor_comp]
-    exact LinearMap.range_comp_le_range _ _
-  have hm := Submodule.mem_map_of_mem (f := Comodule.coact (R := R) (C := C) (M := M))
-    (hS.ge (Submodule.mem_top (x := m)))
-  rw [Submodule.map_span] at hm
-  exact hrange (Submodule.span_le.mpr hSQ hm)
+  obtain ⟨Q, hQ, hMQ⟩ :=
+    (Comodule.coact (R := R) (C := C) (M := M)).exists_fg_forall_mem_range_lTensor
+  obtain ⟨N, hN, hQN⟩ := exists_finite_subcomodule_of_fg_of_flat (C := C) Q hQ
+  exact ⟨N, hN, fun m ↦ TensorProduct.range_map_mono le_rfl (by simpa using hQN) (hMQ m)⟩
 
 end Subcomodule
 
