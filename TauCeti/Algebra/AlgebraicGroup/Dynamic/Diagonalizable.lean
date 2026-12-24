@@ -45,8 +45,6 @@ a field, smoothness, reductivity or maximality of the diagonalizable subgroup.
 * `BialgHom.leviDefiningHopfIdeal_cocharacter_le_ker` and
   `BialgHom.parabolicDefiningHopfIdeal_cocharacter_le_ker`: `D(X) → G` factors through `Z_G(λ)`
   and `P_G(λ)`.
-* `BialgHom.weightFiltration_cocharacter`: the weight filtration of a representation for `λ` in
-  terms of its `D(X)`-weight spaces.
 * `BialgHom.mem_nontrivialAdjointWeights_liftBialgHom_parabolicDefiningHopfIdeal_iff`: the
   nontrivial `D(X)`-weights on the Lie algebra of `P_G(λ)` are the nontrivial adjoint weights `χ`
   of `G` with `⟨χ, ψ⟩ ≥ 0`.
@@ -104,19 +102,6 @@ theorem parabolicDefiningHopfIdeal_cocharacter_le_ker (ψ : X →* Multiplicativ
   le_trans (HopfIdeal.toIdeal_le_toIdeal.mpr
       (Cocharacter.parabolicDefiningHopfIdeal_le_leviDefiningHopfIdeal _))
     (π.leviDefiningHopfIdeal_cocharacter_le_ker ψ)
-
-/-- The step at `a` of the weight filtration of a representation for the cocharacter of `ψ` is the
-sum of the `D(X)`-weight spaces of the characters `χ` with `⟨χ, ψ⟩ ≥ a`. -/
-theorem weightFiltration_cocharacter (V : Type*) [AddCommMonoid V] [Module R V] [Comodule R H V]
-    (ψ : X →* Multiplicative ℤ) (a : ℤ) :
-    (π.cocharacter ψ).weightFiltration V a =
-      ⨆ (χ) (_ : a ≤ DiagonalizableGroup.pairing χ ψ),
-        DiagonalizableGroup.weightSpace V π.toCoalgHom χ := by
-  simp_rw [weightFiltration_def, cocharacterWeightSpace_cocharacter]
-  refine le_antisymm (iSup₂_le fun n hn ↦ iSup₂_le fun χ hχ ↦ ?_) (iSup₂_le fun χ hχ ↦ ?_)
-  · exact le_iSup₂_of_le (f := fun χ (_ : a ≤ DiagonalizableGroup.pairing χ ψ) ↦
-      DiagonalizableGroup.weightSpace V π.toCoalgHom χ) χ (hχ ▸ hn) le_rfl
-  · exact le_iSup₂_of_le (DiagonalizableGroup.pairing χ ψ) hχ (le_iSup₂_of_le χ rfl le_rfl)
 
 /-- The points of `D(X)` normalize the dynamic unipotent subgroup `U_G(λ)`, so the subgroup which
 the two generate consists of the products of a point of `D(X)` and a point of `U_G(λ)`. -/
@@ -180,12 +165,8 @@ theorem iSup_adjointWeightSpace_cocharacter (ψ : X →* Multiplicative ℤ) (p 
         ((AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ).toBialgHom.comp (π.cocharacter ψ))
         (Multiplicative.ofAdd n) =
       ⨆ (χ) (_ : p (DiagonalizableGroup.pairing χ ψ)), Derivation.adjointWeightSpace π χ := by
-  simp_rw [adjointWeightSpace_cocharacter]
-  refine le_antisymm (iSup₂_le fun n hn ↦ iSup₂_le fun χ hχ ↦ ?_)
-    (iSup₂_le fun χ hχ ↦ ?_)
-  · exact le_iSup₂_of_le (f := fun χ (_ : p (DiagonalizableGroup.pairing χ ψ)) ↦
-      Derivation.adjointWeightSpace π χ) χ (hχ ▸ hn) le_rfl
-  · exact le_iSup₂_of_le (DiagonalizableGroup.pairing χ ψ) hχ (le_iSup₂_of_le χ rfl le_rfl)
+  simp_rw [adjointWeightSpace_eq_cocharacterWeightSpace, iSup_cocharacterWeightSpace_cocharacter,
+    Derivation.adjointWeightSpace_eq_weightSpace]
 
 /-- The Lie algebra of the dynamic parabolic subgroup of the cocharacter of `ψ` is the sum of the
 `D(X)`-weight spaces of the characters `χ` with `⟨χ, ψ⟩ ≥ 0`. -/

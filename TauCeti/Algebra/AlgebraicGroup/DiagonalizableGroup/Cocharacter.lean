@@ -35,6 +35,11 @@ composite `𝔾ₘ → D(X) → G`. On points it sends a unit `u` to the image i
   cocharacter of `ψ` are the sums of its `D(X)`-weight spaces over the characters with a given
   pairing with `ψ`. In particular a vector of weight `χ` for `D(X)` has weight `⟨χ, ψ⟩` for the
   cocharacter (`BialgHom.weightSpace_le_cocharacterWeightSpace_cocharacter`).
+* `BialgHom.iSup_cocharacterWeightSpace_cocharacter`: the sum of the weight spaces for the
+  cocharacter of `ψ` over a set of weights, in terms of the `D(X)`-weight spaces.
+* `BialgHom.weightFiltration_cocharacter`: the steps of the weight filtration for the cocharacter of
+  `ψ` are the sums of the `D(X)`-weight spaces over the characters whose pairing with `ψ` is bounded
+  below.
 * `BialgHom.pairing_le_pairing_of_forall_weightFiltration_le`: an inclusion between the weight
   filtrations of two cocharacters compares their pairings with the weights of the representation.
 
@@ -234,5 +239,27 @@ theorem pairing_le_pairing_of_forall_weightFiltration_le {V : Type*} [AddCommMon
   rw [mem_weightFiltration_iff] at hmem
   exact hv0 (((π.cocharacter ψ').cocharacterWeightProj_of_mem
     (π.weightSpace_le_cocharacterWeightSpace_cocharacter V ψ' χ hv)).symm.trans (hmem _ hlt))
+
+/-- The sum of the weight spaces of a representation for the cocharacter of `ψ`, over the weights
+satisfying `p`, is the sum of the `D(X)`-weight spaces of the characters `χ` for which `⟨χ, ψ⟩`
+satisfies `p`. -/
+theorem iSup_cocharacterWeightSpace_cocharacter (V : Type*) [AddCommMonoid V] [Module R V]
+    [Comodule R H V] (ψ : X →* Multiplicative ℤ) (p : ℤ → Prop) :
+    ⨆ (n) (_ : p n), (π.cocharacter ψ).cocharacterWeightSpace V n =
+      ⨆ (χ) (_ : p (DiagonalizableGroup.pairing χ ψ)),
+        DiagonalizableGroup.weightSpace V π.toCoalgHom χ := by
+  simp only [cocharacterWeightSpace_cocharacter]
+  exact le_antisymm
+    (iSup₂_le fun n hn ↦ iSup₂_le fun χ hχ ↦ le_iSup₂_of_le χ (hχ ▸ hn) le_rfl)
+    (iSup₂_le fun χ hχ ↦ le_iSup₂_of_le _ hχ (le_iSup₂_of_le χ rfl le_rfl))
+
+/-- The step at `a` of the weight filtration of a representation for the cocharacter of `ψ` is the
+sum of the `D(X)`-weight spaces of the characters `χ` with `a ≤ ⟨χ, ψ⟩`. -/
+theorem weightFiltration_cocharacter (V : Type*) [AddCommMonoid V] [Module R V]
+    [Comodule R H V] (ψ : X →* Multiplicative ℤ) (a : ℤ) :
+    (π.cocharacter ψ).weightFiltration V a =
+      ⨆ (χ) (_ : a ≤ DiagonalizableGroup.pairing χ ψ),
+        DiagonalizableGroup.weightSpace V π.toCoalgHom χ := by
+  rw [weightFiltration_def, iSup_cocharacterWeightSpace_cocharacter π V ψ (a ≤ ·)]
 
 end BialgHom
