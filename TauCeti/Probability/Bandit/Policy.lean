@@ -217,9 +217,10 @@ theorem lintegral_envLaw_succ (n : ℕ) {f : ((_ : Iic n) → ι × ℝ) → ι 
         lintegral_map hf.lintegral_kernel_prod_right' (measurable_frestrictLe n)
     _ = _ := by simp_rw [hstep]
 
-/-- The form of `lintegral_envLaw_succ` for a function of the whole trajectory that reads only the
-rounds through `n`: it integrates as the reward integral at each arm, averaged over the policy's
-choice at the history through round `n`. -/
+/-- The form of `lintegral_envLaw_succ` in which the history argument of `f` is the whole
+trajectory, of which `f` may read only the rounds through `n`: a function of these rounds and of
+the arm and reward of round `n + 1` integrates as the reward integral at each arm, averaged over
+the policy's choice at the history through round `n`. -/
 theorem lintegral_envLaw_succ_of_dependsOn (n : ℕ) {f : (ℕ → ι × ℝ) → ι × ℝ → ℝ≥0∞}
     (hf : Measurable (Function.uncurry f))
     (hdep : ∀ p, DependsOn (fun ω ↦ f ω p) (Set.Iio (n + 1))) :
