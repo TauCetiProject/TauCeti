@@ -460,25 +460,9 @@ theorem bruhatLE_normalizerMonoidHom_componentAlcoveStabilizer_iff
           (Subgroup.inclusion (componentAlcoveStabilizer_le_normalizer_affineWeylGroup b) ω) u)
         (P.affineWeylGroup.normalizerMonoidHom
           (Subgroup.inclusion (componentAlcoveStabilizer_le_normalizer_affineWeylGroup b) ω) w) ↔
-      b.componentAffineWeylCoxeterSystem.BruhatLE u w := by
-  -- One direction for all elements of `Ω` gives the other one by applying it to `ω⁻¹`.
-  have key (τ : P.componentAlcoveStabilizer b) {u w : P.affineWeylGroup}
-      (h : b.componentAffineWeylCoxeterSystem.BruhatLE u w) :
-      b.componentAffineWeylCoxeterSystem.BruhatLE
-        (P.affineWeylGroup.normalizerMonoidHom
-          (Subgroup.inclusion (componentAlcoveStabilizer_le_normalizer_affineWeylGroup b) τ) u)
-        (P.affineWeylGroup.normalizerMonoidHom
-          (Subgroup.inclusion (componentAlcoveStabilizer_le_normalizer_affineWeylGroup b) τ)
-            w) := by
-    rw [CoxeterSystem.bruhatLE_iff_reflTransGen] at h ⊢
-    refine h.lift _ fun x y hxy ↦ ?_
-    obtain ⟨t, ht, rfl, hl⟩ := (CoxeterSystem.bruhatStep_iff _).mp hxy
-    refine (CoxeterSystem.bruhatStep_iff _).mpr ⟨_, b.isReflection_normalizerMonoidHom ht
-      (Subgroup.inclusion (componentAlcoveStabilizer_le_extendedAffineWeylGroup b) τ),
-        map_mul _ _ _, ?_⟩
-    simpa only [length_normalizerMonoidHom_componentAlcoveStabilizer] using hl
-  refine ⟨fun h ↦ ?_, key ω⟩
-  simpa only [map_inv, MulAut.inv_apply_self] using key ω⁻¹ h
+      b.componentAffineWeylCoxeterSystem.BruhatLE u w :=
+  CoxeterSystem.bruhatLE_apply_iff_of_length_eq _ _ _
+    (b.length_normalizerMonoidHom_componentAlcoveStabilizer ω)
 
 /-- **Inversion preserves the Bruhat order.** -/
 theorem IwahoriWeylBruhatLE.inv {b : P.Base} {f g : P.extendedAffineWeylGroup}

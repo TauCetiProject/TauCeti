@@ -521,11 +521,9 @@ their values at `0`. -/
 theorem cocharacterTranslation_sub_mul_eq_of_linear_eq {f g : P.extendedAffineWeylGroup}
     (h : f.val.linear = g.val.linear) :
     P.cocharacterTranslation (.ofAdd (f.val 0 - g.val 0)) * g = f :=
-  Subtype.ext <| AffineEquiv.ext fun x ↦ by
-    rw [AffineEquiv.apply_eq_linear_add f.val x, h, Subgroup.coe_mul, coe_cocharacterTranslation]
-    simp only [toAdd_ofAdd, AffineEquiv.coe_mul, comp_apply, AffineEquiv.constVAdd_apply,
-      vadd_eq_add, AffineEquiv.apply_eq_linear_add g.val x]
-    abel
+  Subtype.ext <| by
+    rw [Subgroup.coe_mul, coe_cocharacterTranslation, toAdd_ofAdd, AffineEquiv.mul_def,
+      ← vsub_eq_sub, AffineEquiv.trans_constVAdd_vsub_eq_of_linear_eq h]
 
 /-- The lattice component of an element of `N ⋊ W` is its value at `0`. -/
 @[simp]
