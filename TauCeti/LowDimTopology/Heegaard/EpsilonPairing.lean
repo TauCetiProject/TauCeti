@@ -109,10 +109,10 @@ def arcPairing : (Region → ℤ) →+ (Point → ℤ) × (Point → ℤ) →+ �
         simp only [Prod.fst_add, map_add, Pi.add_apply, Int.cast_add, add_mul, sum_add_distrib] }
   map_zero' := AddMonoidHom.ext fun c => by
     simp only [AddMonoidHom.coe_mk, ZeroHom.coe_mk, map_zero, Pi.zero_apply, mul_zero,
-      sum_const_zero, AddMonoidHom.zero_apply]
+      sum_const_zero, zero_apply]
   map_add' P Q := AddMonoidHom.ext fun c => by
     simp only [AddMonoidHom.coe_mk, ZeroHom.coe_mk, map_add, Pi.add_apply, mul_add,
-      sum_add_distrib, AddMonoidHom.add_apply]
+      sum_add_distrib, add_apply]
 
 @[simp]
 theorem arcPairing_apply (P : Region → ℤ) (c : (Point → ℤ) × (Point → ℤ)) :
@@ -193,11 +193,11 @@ def CurveHomology.pairing :
   map_zero' := by
     ext c
     simp only [AddMonoidHom.coe_comp, Function.comp_apply, CurveHomology.lift_mk,
-      AddSubgroup.coe_zero, map_zero, AddMonoidHom.zero_apply]
+      AddSubgroup.coe_zero, map_zero, zero_apply]
   map_add' P Q := by
     ext c
     simp only [AddMonoidHom.coe_comp, Function.comp_apply, CurveHomology.lift_mk,
-      AddSubgroup.coe_add, map_add, AddMonoidHom.add_apply]
+      AddSubgroup.coe_add, map_add, add_apply]
 
 @[simp]
 theorem CurveHomology.pairing_mk (P : (H.betaArcBoundary.comp H.betaBoundary).ker)

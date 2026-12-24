@@ -83,7 +83,7 @@ private local instance quotientCenterDistribMulAction :
 everywhere. -/
 private theorem quotientCenter_smul (q : upperUnitriangularGroup (Fin (n + 1)) R ⧸
     Subgroup.center (upperUnitriangularGroup (Fin (n + 1)) R)) (r : R) : q • r = r :=
-  congrArg (fun f : AddMonoid.End R ↦ f r) (MonoidHom.one_apply q)
+  congrArg (fun f : AddMonoid.End R ↦ f r) (one_apply (F := _ →* AddMonoid.End R) q)
 
 /-- `(AddEquiv.additiveMultiplicative R).symm` intertwines the two trivial actions of
 `Uₙ₊₁(R) / Z`, on `R` and on the representation `Additive (Multiplicative R)`. -/

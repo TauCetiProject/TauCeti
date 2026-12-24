@@ -5,6 +5,7 @@ Authors: Axel Delaval, Jie Xu, Shitan Xu
 -/
 module
 
+public import Mathlib.RingTheory.IsTensorProduct
 public import Mathlib.RingTheory.MvPolynomial.Basic
 public import Mathlib.RingTheory.Polynomial.Quotient
 public import Mathlib.RingTheory.TensorProduct.MvPolynomial
@@ -15,7 +16,9 @@ public import Mathlib.RingTheory.TensorProduct.Quotient
 
 Monomials span every polynomial quotient, and a constant factor `C a` acts on a class through
 scalar multiplication by `a`. The canonical tensor-product equivalence identifies
-coefficient extension of a quotient with the quotient by the extended ideal. We also give
+coefficient extension of a quotient with the quotient by the extended ideal.
+`MvPolynomial.isBaseChange_quotientMap_mapAlgHom` expresses this as a base-change property.
+We also give
 simplification lemmas for both directions of the equivalence between polynomials over a
 quotient ring and the polynomial ring modulo the extended coefficient ideal.
 -/
@@ -63,6 +66,21 @@ theorem _root_.Ideal.tensorQuotientMvPolynomialEquiv_tmul
   rw [Ideal.tensorQuotientMvPolynomialEquiv, AlgEquiv.trans_apply,
     Algebra.TensorProduct.tensorQuotientEquiv_apply_tmul, Ideal.quotientEquivAlg_mk,
     algebraTensorAlgEquiv_tmul, ← Ideal.Quotient.mkₐ_eq_mk B, map_smul]
+
+/-- The quotient of a multivariate polynomial ring by an extended ideal realizes base change
+of the original quotient along the coefficient homomorphism. -/
+theorem isBaseChange_quotientMap_mapAlgHom {R S σ : Type*} [CommRing R] [CommRing S]
+    [Algebra R S] (I : Ideal (MvPolynomial σ R)) (J : Ideal (MvPolynomial σ S))
+    (hJ : J = I.map (map (algebraMap R S))) :
+    IsBaseChange S (Ideal.quotientMapₐ (I := I) J (mapAlgHom (Algebra.ofId R S))
+      (by rw [hJ]; exact Ideal.le_comap_map)).toLinearMap := by
+  subst J
+  refine IsBaseChange.of_equiv (I.tensorQuotientMvPolynomialEquiv (B := S)).toLinearEquiv
+    fun x ↦ ?_
+  obtain ⟨p, rfl⟩ := Ideal.Quotient.mk_surjective x
+  rw [AlgEquiv.toLinearEquiv_apply, Ideal.tensorQuotientMvPolynomialEquiv_tmul, one_smul,
+    AlgHom.toLinearMap_apply, Ideal.quotient_map_mkₐ, Ideal.Quotient.mkₐ_eq_mk,
+    mapAlgHom_apply, Algebra.toRingHom_ofId]
 
 end MvPolynomial
 

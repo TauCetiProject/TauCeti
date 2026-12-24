@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Etale.FiniteEtaleSplit.Basic
-import Mathlib.Algebra.Algebra.Shrink
 import Mathlib.RingTheory.Finiteness.ModuleFinitePresentation
 import Mathlib.RingTheory.Finiteness.Prod
 import Mathlib.RingTheory.Finiteness.Small
+import TauCeti.RingTheory.Etale.Basic
 
 /-!
 # Finite étale algebras of constant rank, and splitting after a faithfully flat extension
@@ -84,7 +84,6 @@ theorem exists_faithfullyFlat_etale_algEquiv_pi {R : Type u} {S : Type*} [CommRi
       ⟨default⟩⟩
   have : Small.{u} S := Module.Finite.small R S
   let e : Shrink.{u} S ≃ₐ[R] S := Shrink.algEquiv R S
-  have : Algebra.Etale R (Shrink.{u} S) := .of_equiv e.symm
   have : Module.Finite R (Shrink.{u} S) := .equiv e.symm.toLinearEquiv
   have h' : Module.rankAtStalk (R := R) (Shrink.{u} S) = Nat.card ι :=
     (Module.rankAtStalk_eq_of_equiv e.toLinearEquiv).trans h
