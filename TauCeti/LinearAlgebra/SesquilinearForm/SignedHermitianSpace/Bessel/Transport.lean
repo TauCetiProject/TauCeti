@@ -100,9 +100,6 @@ section Unipotent
 variable (ψ : V ≃ₗ[K] V') (c : Kˣ) (hψ : ∀ x y, HV'.form (ψ x) (ψ y) = c * HV.form x y)
   (ψ' : V' ≃ₗ[K] V'') (d : Kˣ) (hψ' : ∀ x y, HV''.form (ψ' x) (ψ' y) = d * HV'.form x y)
 
--- Adapted from the framed isometry proofs of RelevantFrame.besselUnipotentCongr,
--- unitaryEmbedding_isometryGroupCongr and besselSubgroupCongr in Bessel/Transport.lean
--- at Tau Ceti revision 60d20a3f9e61779462285003ca03dae654693043.
 private theorem mem_spanFlag_iff_symm_mem (hx : ∀ k, ψ (f.x k) = f'.x k) (j : ℕ) (z : V') :
     z ∈ spanFlag K f'.x j ↔ ψ.symm z ∈ spanFlag K f.x j := by
   have h : spanFlag K f'.x j = (spanFlag K f.x j).map ψ.toLinearMap := by
