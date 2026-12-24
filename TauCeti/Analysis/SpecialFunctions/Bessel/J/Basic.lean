@@ -67,7 +67,7 @@ modified-Bessel development in
   `Complex.besselJ_eq_cpow_mul_besselJEntire`, `Complex.measurable_besselJ`
 * `Complex.besselJ_mul_ofReal`, `Complex.two_mul_div_mul_besselJ_const_mul`,
   `HasDerivAt.besselJ_const_mul_sub_one_of_add_one`, `Complex.hasDerivAt_besselJ_const_mul_ofReal`,
-  `Complex.hasDerivAt_besselJ_const_mul_ofReal'`
+  `Complex.hasDerivAt_besselJ_const_mul_ofReal'`, `Complex.hasDerivAt_besselJ_intCast_const_mul`
 * `Complex.integral_exp_I_mul_cos_mul_exp`, `Complex.integral_zero_two_pi_exp_I_mul_cos_mul_exp`,
   `Complex.integral_exp_mul_sub_mul_sin_mul_I`
 * `Complex.integral_exp_mul_cos_mul_I`, `Complex.besselJ_zero_left_eq_integral`
@@ -210,7 +210,7 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [NormedAlgebra 𝕜 ℂ]
 
 /-- For an integer order `n`, the function `w ↦ J_n(aw)` has derivative
 `(a/2) (J_{n−1}(az) − J_{n+1}(az))` at every `z`. -/
-private theorem hasDerivAt_besselJ_intCast_const_mul (n : ℤ) (a : ℂ) (z : 𝕜) :
+theorem hasDerivAt_besselJ_intCast_const_mul (n : ℤ) (a : ℂ) (z : 𝕜) :
     HasDerivAt (fun w => besselJ n (a * algebraMap 𝕜 ℂ w))
       (a / 2 * (besselJ (n - 1) (a * algebraMap 𝕜 ℂ z) -
         besselJ (n + 1) (a * algebraMap 𝕜 ℂ z))) z := by

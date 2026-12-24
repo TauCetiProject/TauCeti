@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Bessel.J.Basic
 import TauCeti.Analysis.SpecialFunctions.Bessel.Basic
+import TauCeti.Analysis.SpecialFunctions.Gamma.Recurrence
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 
@@ -52,6 +53,8 @@ integrable, its integral is `0` by convention.
 * `Complex.intervalIntegrable_pow_mul_besselJ_mul_besselJ`,
   `Complex.tendsto_pow_mul_besselJ_mul_besselJ_nhdsGT_zero`: integrability and the limit as
   `t → 0⁺` of `tⁿ J_μ(at) J_ν(bt)`.
+* `Complex.intervalIntegrable_mul_besselJ_mul_besselJ`: integrability of `t J_ν(at) J_ν(bt)`
+  for `Re ν > −1` or negative integer `ν`.
 * `Complex.sq_sub_sq_mul_integral_mul_besselJ_mul_besselJ`, `Complex.integral_mul_besselJ_sq`:
   Lommel's integrals over `[0, x]`.
 * `Complex.integral_mul_besselJ_mul_besselJ_eq_zero`,
@@ -276,22 +279,16 @@ private theorem continuous_pow_mul_besselJ_int_mul_besselJ_int (n : ℕ) (k l : 
     continuous_iff_continuousAt.2 fun z => (analyticAt_besselJ_int m z).continuousAt
   fun_prop
 
-/-- If `Γ(ν + 1) = 0`, then `ν` is an integer. -/
-private theorem exists_eq_intCast_of_Gamma_add_one_eq_zero {ν : ℂ} (h : Gamma (ν + 1) = 0) :
-    ∃ k : ℤ, ν = k := by
-  obtain ⟨m, hm⟩ := (Gamma_eq_zero_iff _).1 h
-  exact ⟨-(m + 1), by push_cast; linear_combination hm⟩
-
 /-- For `Re ν > −1` or `ν` a negative integer, `t J_ν(at) J_ν(bt)` is integrable on every interval
 with endpoint `0`. -/
-private theorem intervalIntegrable_mul_besselJ_mul_besselJ {ν : ℂ}
+theorem intervalIntegrable_mul_besselJ_mul_besselJ {ν : ℂ}
     (hν : -1 < ν.re ∨ Gamma (ν + 1) = 0) (a b : ℂ) (x : ℝ) :
     IntervalIntegrable (fun t : ℝ => (t : ℂ) * besselJ ν (a * t) * besselJ ν (b * t))
       volume 0 x := by
   rcases hν with hν | hν
   · simpa only [pow_one] using intervalIntegrable_pow_mul_besselJ_mul_besselJ (n := 1) (μ := ν)
       (ν := ν) (by rw [Nat.cast_one]; linarith) a b x
-  · obtain ⟨k, rfl⟩ := exists_eq_intCast_of_Gamma_add_one_eq_zero hν
+  · obtain ⟨k, _, rfl⟩ := (Gamma_add_one_eq_zero_iff _).1 hν
     simpa only [pow_one] using
       (continuous_pow_mul_besselJ_int_mul_besselJ_int 1 k k a b).intervalIntegrable 0 x
 
@@ -305,8 +302,8 @@ private theorem tendsto_pow_mul_besselJ_add_mul_besselJ_add_nhdsGT_zero {ν : �
   rcases hν with hν | hν
   · exact tendsto_pow_mul_besselJ_mul_besselJ_nhdsGT_zero
       (by simp only [add_re, intCast_re]; linarith) a b
-  · obtain ⟨m, rfl⟩ := exists_eq_intCast_of_Gamma_add_one_eq_zero hν
-    have h := ((continuous_pow_mul_besselJ_int_mul_besselJ_int n (m + j) (m + k) a b).tendsto
+  · obtain ⟨l, _, rfl⟩ := (Gamma_add_one_eq_zero_iff _).1 hν
+    have h := ((continuous_pow_mul_besselJ_int_mul_besselJ_int n (l + j) (l + k) a b).tendsto
       0).mono_left (nhdsWithin_le_nhds (s := Ioi 0))
     simpa only [Int.cast_add, ofReal_zero, zero_pow hn, zero_mul] using h
 
@@ -416,9 +413,9 @@ private theorem not_intervalIntegrable_mul_besselJ_mul_besselJ {ν a b : ℂ} {x
 
 /-- **Orthogonality at zeros** (DLMF 10.22.37 for distinct zeros): if `ax` and `bx` are zeros of
 `J_ν`, real or complex, and `a² ≠ b²`, then `∫₀ˣ t J_ν(at) J_ν(bt) dt = 0`. For `Re ν > −1`
-(`Complex.intervalIntegrable_pow_mul_besselJ_mul_besselJ`) and for negative integers `ν` the
-integrand is integrable. For other orders it need not be, and the integral is then `0` by
-convention. -/
+and for negative integers `ν` the integrand is integrable
+(`Complex.intervalIntegrable_mul_besselJ_mul_besselJ`). For other orders it need not be,
+and the integral is then `0` by convention. -/
 theorem integral_mul_besselJ_mul_besselJ_eq_zero {ν a b : ℂ} {x : ℝ}
     (hab : a ^ 2 ≠ b ^ 2) (ha : besselJ ν (a * x) = 0) (hb : besselJ ν (b * x) = 0) :
     ∫ t in (0 : ℝ)..x, (t : ℂ) * besselJ ν (a * t) * besselJ ν (b * t) = 0 := by
