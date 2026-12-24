@@ -110,30 +110,38 @@ private theorem norm_diracScatteringA_add_signedB_le
     (hq : IntegrableOn q (Icc 0 t)) (ht : 0 ≤ t) (hz : 0 ≤ z.im)
     (B : ℂ) (hB : ‖B‖ = ‖diracScatteringB q t z‖) :
     ‖diracScatteringA q t z + B‖ ≤ 2 * ‖diracScatteringA q t z‖ := by
-  have h := one_le_norm_diracScatteringA_sq_sub_norm_diracScatteringB_sq hq ht hz
-  have hBA : ‖B‖ ≤ ‖diracScatteringA q t z‖ := by
-    rw [hB]
-    exact le_of_sq_le_sq (by linarith) (norm_nonneg _)
+  have h := (norm_diracScatteringB_lt_norm_diracScatteringA hq ht hz).le
+  rw [← hB] at h
   exact (norm_add_le _ _).trans (by linarith)
 
 /-- On the closed upper half-plane, `|E(t, z)| ≤ 2 e^{t Im z} |a(t, z)|`. -/
 theorem norm_diracHermiteBiehler_le_two_mul
     (hq : IntegrableOn q (Icc 0 t)) (ht : 0 ≤ t) (hz : 0 ≤ z.im) :
     ‖diracHermiteBiehler q t z‖ ≤ 2 * Real.exp (t * z.im) * ‖diracScatteringA q t z‖ := by
-  rw [diracHermiteBiehler_eq_exp_mul_diracScatteringA_add (uIcc_of_le ht ▸ hq), norm_mul,
-    ← mul_assoc, norm_cexp_neg_I_mul, mul_right_comm, mul_comm]
-  gcongr
-  exact norm_diracScatteringA_add_signedB_le hq ht hz _ rfl
+  have he : ‖exp (-I * (t * z))‖ = Real.exp (t * z.im) := by
+    rw [← mul_assoc, norm_cexp_neg_I_mul]
+  calc ‖diracHermiteBiehler q t z‖
+      = Real.exp (t * z.im) * ‖diracScatteringA q t z + diracScatteringB q t z‖ := by
+        rw [diracHermiteBiehler_eq_exp_mul_diracScatteringA_add (uIcc_of_le ht ▸ hq), norm_mul, he]
+    _ ≤ Real.exp (t * z.im) * (2 * ‖diracScatteringA q t z‖) := by
+        gcongr
+        exact norm_diracScatteringA_add_signedB_le hq ht hz _ rfl
+    _ = 2 * Real.exp (t * z.im) * ‖diracScatteringA q t z‖ := by ring
 
 /-- On the closed upper half-plane, `|E~(t, z)| ≤ 2 e^{t Im z} |a(t, z)|`. -/
 theorem norm_diracHermiteBiehlerDirichlet_le_two_mul
     (hq : IntegrableOn q (Icc 0 t)) (ht : 0 ≤ t) (hz : 0 ≤ z.im) :
     ‖diracHermiteBiehlerDirichlet q t z‖ ≤
       2 * Real.exp (t * z.im) * ‖diracScatteringA q t z‖ := by
-  rw [diracHermiteBiehlerDirichlet_eq_neg_I_mul_exp_mul_diracScatteringA_sub
-    (uIcc_of_le ht ▸ hq), norm_mul, norm_mul, norm_neg, norm_I, one_mul, ← mul_assoc,
-    norm_cexp_neg_I_mul, mul_right_comm, mul_comm, sub_eq_add_neg]
-  gcongr
-  exact norm_diracScatteringA_add_signedB_le hq ht hz _ (norm_neg _)
+  have he : ‖-I * exp (-I * (t * z))‖ = Real.exp (t * z.im) := by
+    rw [norm_mul, norm_neg, norm_I, one_mul, ← mul_assoc, norm_cexp_neg_I_mul]
+  calc ‖diracHermiteBiehlerDirichlet q t z‖
+      = Real.exp (t * z.im) * ‖diracScatteringA q t z + -diracScatteringB q t z‖ := by
+        rw [diracHermiteBiehlerDirichlet_eq_neg_I_mul_exp_mul_diracScatteringA_sub
+          (uIcc_of_le ht ▸ hq), norm_mul, he, sub_eq_add_neg]
+    _ ≤ Real.exp (t * z.im) * (2 * ‖diracScatteringA q t z‖) := by
+        gcongr
+        exact norm_diracScatteringA_add_signedB_le hq ht hz _ (norm_neg _)
+    _ = 2 * Real.exp (t * z.im) * ‖diracScatteringA q t z‖ := by ring
 
 end TauCeti

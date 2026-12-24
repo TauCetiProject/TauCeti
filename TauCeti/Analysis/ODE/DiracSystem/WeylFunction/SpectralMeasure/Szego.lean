@@ -38,11 +38,11 @@ bounds the divergence of `σ` from the limit, and the entropy formula
 * `TauCeti.klDiv_normalizedCircleArcLength_toCircle_diracSpectralMeasure_le`: the entropy bound
   for the Neumann spectral measure.
 * `TauCeti.ae_pos_rnDeriv_diracSpectralMeasure`,
-  `TauCeti.integrable_log_rnDeriv_diracSpectralMeasure`,
+  `TauCeti.integrable_upperHalfPlanePoissonMeasure_log_rnDeriv_diracSpectralMeasure`,
   `TauCeti.le_integral_log_rnDeriv_diracSpectralMeasure`: the Szegő condition for the Neumann
   spectral measure.
 * `TauCeti.ae_pos_rnDeriv_diracDirichletSpectralMeasure`,
-  `TauCeti.integrable_log_rnDeriv_diracDirichletSpectralMeasure`,
+  `TauCeti.integrable_upperHalfPlanePoissonMeasure_log_rnDeriv_diracDirichletSpectralMeasure`,
   `TauCeti.le_integral_log_rnDeriv_diracDirichletSpectralMeasure`: the Szegő condition for the
   Dirichlet spectral measure.
 
@@ -68,7 +68,7 @@ variable {q : ℝ → ℂ} {t : ℝ}
 
 /-- The logarithm of `|E(t, ·)|` on the real axis is bounded, hence integrable against
 `dx / (1 + x²)`. -/
-theorem integrable_log_norm_diracHermiteBiehler_upperHalfPlanePoissonMeasure
+theorem integrable_upperHalfPlanePoissonMeasure_log_norm_diracHermiteBiehler
     (hq : IntegrableOn q (uIcc 0 t)) :
     Integrable (fun x : ℝ ↦ Real.log ‖diracHermiteBiehler q t x‖) upperHalfPlanePoissonMeasure := by
   have h1 := exp_neg_le_norm_diracHermiteBiehler_ofReal hq
@@ -96,7 +96,7 @@ theorem integral_log_norm_diracHermiteBiehler_upperHalfPlanePoissonMeasure_le
       ≤ ∫ x : ℝ, (Real.log 2 + Real.log ‖diracScatteringA q t x‖)
           ∂upperHalfPlanePoissonMeasure := by
         refine integral_mono
-          (integrable_log_norm_diracHermiteBiehler_upperHalfPlanePoissonMeasure hqI')
+          (integrable_upperHalfPlanePoissonMeasure_log_norm_diracHermiteBiehler hqI')
           ((integrable_const _).add haI') fun x ↦ ?_
         have h := norm_diracHermiteBiehler_le_two_mul (z := x) hqI ht (by simp)
         rw [ofReal_im, mul_zero, Real.exp_zero, mul_one] at h
@@ -137,7 +137,7 @@ theorem klDiv_normalizedCircleArcLength_toCircle_diracSpectralMeasure_indicator_
     rw [hx, ENNReal.toReal_ofReal (by positivity), Real.log_inv, Real.log_pow]
     push_cast
     ring
-  have hint := integrable_log_norm_diracHermiteBiehler_upperHalfPlanePoissonMeasure hqI'
+  have hint := integrable_upperHalfPlanePoissonMeasure_log_norm_diracHermiteBiehler hqI'
   rw [klDiv_normalizedCircleArcLength_toCircle _ _
     (hw.mono fun x hx ↦ by
       rw [hx, ENNReal.toReal_ofReal (by positivity)]
@@ -219,7 +219,8 @@ theorem ae_pos_rnDeriv_diracSpectralMeasure (hq : MemLp q 2 (volume.restrict (Ic
 
 /-- **The Szegő condition for the Neumann spectral measure**: for a square-integrable potential, the
 logarithm of the density of the Neumann spectral measure is integrable against `dx / (1 + x²)`. -/
-theorem integrable_log_rnDeriv_diracSpectralMeasure (hq : MemLp q 2 (volume.restrict (Ici 0))) :
+theorem integrable_upperHalfPlanePoissonMeasure_log_rnDeriv_diracSpectralMeasure
+    (hq : MemLp q 2 (volume.restrict (Ici 0))) :
     Integrable (fun x ↦ Real.log ((diracSpectralMeasure q).rnDeriv volume x).toReal)
       upperHalfPlanePoissonMeasure :=
   (szego_diracSpectralMeasure hq).1.2
@@ -243,12 +244,12 @@ theorem ae_pos_rnDeriv_diracDirichletSpectralMeasure
 /-- **The Szegő condition for the Dirichlet spectral measure**: for a square-integrable potential,
 the logarithm of the density of the Dirichlet spectral measure is integrable against
 `dx / (1 + x²)`. -/
-theorem integrable_log_rnDeriv_diracDirichletSpectralMeasure
+theorem integrable_upperHalfPlanePoissonMeasure_log_rnDeriv_diracDirichletSpectralMeasure
     (hq : MemLp q 2 (volume.restrict (Ici 0))) :
     Integrable (fun x ↦ Real.log ((diracDirichletSpectralMeasure q).rnDeriv volume x).toReal)
       upperHalfPlanePoissonMeasure := by
   rw [← diracSpectralMeasure_neg_potential (hq.locallyIntegrableOn one_le_two)]
-  exact integrable_log_rnDeriv_diracSpectralMeasure hq.neg
+  exact integrable_upperHalfPlanePoissonMeasure_log_rnDeriv_diracSpectralMeasure hq.neg
 
 /-- **The quantitative Szegő condition for the Dirichlet spectral measure**: with `w~` the density
 of the Dirichlet spectral measure, `∫ log w~ dx / (1 + x²) ≥ -2π log 2 - π ∫₀^∞ |q|²`. -/

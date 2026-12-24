@@ -78,7 +78,8 @@ exactly where `1 - z²` lies in the slit plane, so it is open and connected; the
 `z ↦ (1 + z) / (1 - z)` sends it bijectively onto the slit plane. On the cut plane
 `ℂ \ (-∞, 1] = {z | z - 1 ∈ slitPlane}`, which is open and star-convex about `2`, the points `z`,
 `z + 1`, `(z + 1) / (z - 1)` and `1 - z⁻²` lie in the slit plane, and so does `z² - 1` in the right
-half-plane. The cut plane `ℂ \ [0, ∞) = {z | -z ∈ slitPlane}` is open and
+half-plane. For real `c` and nonreal `z`, `c² - z²` lies in the slit plane.
+The cut plane `ℂ \ [0, ∞) = {z | -z ∈ slitPlane}` is open and
 star-convex about every negative real, hence connected.
 
 ## Main declarations
@@ -107,7 +108,8 @@ star-convex about every negative real, hence connected.
   `Complex.isConnected_setOf_one_sub_pow_mem_slitPlane`
 * `Complex.eqOn_setOf_one_sub_pow_mem_slitPlane_of_eqOn_ball`: the identity theorem on this
   pullback
-* `Complex.one_sub_sq_mem_slitPlane_iff`, `Complex.one_add_div_one_sub_mem_slitPlane_iff`,
+* `Complex.one_sub_sq_mem_slitPlane_iff`, `Complex.ofReal_sq_sub_sq_mem_slitPlane`,
+  `Complex.one_add_div_one_sub_mem_slitPlane_iff`,
   `Complex.bijOn_one_add_div_one_sub`,
   `Complex.isOpen_setOf_one_sub_mem_slitPlane_and_one_add_mem_slitPlane`,
   `Complex.isConnected_setOf_one_sub_mem_slitPlane_and_one_add_mem_slitPlane`
@@ -854,6 +856,21 @@ theorem one_sub_sq_mem_slitPlane_iff {z : ℂ} :
       intro h
       have : z.re * z.im = 0 := by linarith
       exact (mul_ne_zero hx hy) this
+
+/-- For real `c` and nonreal `z`, the number `c² - z²` lies in the slit plane. -/
+theorem ofReal_sq_sub_sq_mem_slitPlane (c : ℝ) {z : ℂ} (hz : z.im ≠ 0) :
+    (c : ℂ) ^ 2 - z ^ 2 ∈ slitPlane := by
+  have hre : ((c : ℂ) ^ 2 - z ^ 2).re = c ^ 2 - (z.re ^ 2 - z.im ^ 2) := by
+    simp only [sq, sub_re, mul_re, ofReal_re, ofReal_im, mul_zero, sub_zero]
+  have him : ((c : ℂ) ^ 2 - z ^ 2).im = -(2 * (z.re * z.im)) := by
+    simp only [sq, sub_im, mul_im, ofReal_re, ofReal_im]
+    ring
+  rw [mem_slitPlane_iff, hre, him]
+  by_cases h : z.re = 0
+  · left
+    rw [h]
+    linarith [sq_nonneg c, sq_pos_of_ne_zero hz]
+  · exact .inr (neg_ne_zero.2 (mul_ne_zero two_ne_zero (mul_ne_zero h hz)))
 
 /-- The Möbius map `z ↦ (1 + z) / (1 - z)` takes a value in the slit plane exactly on the doubly
 cut plane `ℂ \ ((-∞, -1] ∪ [1, ∞))`. -/
