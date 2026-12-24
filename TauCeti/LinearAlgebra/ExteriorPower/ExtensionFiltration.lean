@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Module.Projective
 public import TauCeti.LinearAlgebra.ExteriorPower.Prod.Basic
 import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 import TauCeti.LinearAlgebra.Alternating.Conormal.Basic
+import TauCeti.LinearAlgebra.ExteriorAlgebra.KoszulFiltration
 import TauCeti.LinearAlgebra.ExteriorPower.WedgePairing
 
 /-!
@@ -265,95 +266,23 @@ section range
 
 open ExteriorAlgebra
 
-/-- A family of submodules of the exterior algebra that contains `1` in index `0`, is stable under
-left multiplication by every vector, and is moved up one index by left multiplication by a vector
-of `N`, contains in index `i` every wedge with at least `i` factors in `N`. -/
-private theorem ιMulti_mem_of_forall_ι_mul_mem (S : ℕ → Submodule R (ExteriorAlgebra R M))
-    (h0 : 1 ∈ S 0) (hall : ∀ (z : M) (i : ℕ), ∀ x ∈ S i, ι R z * x ∈ S i)
-    (hN : ∀ z ∈ N, ∀ (i : ℕ), ∀ x ∈ S i, ι R z * x ∈ S (i + 1)) :
-    ∀ {n : ℕ} (v : Fin n → M) (s : Finset (Fin n)), (∀ k ∈ s, v k ∈ N) →
-      ιMulti R n v ∈ S s.card := by
-  intro n
-  induction n with
-  | zero =>
-    intro v s _
-    rw [Finset.card_eq_zero.mpr (Finset.eq_empty_of_isEmpty s), ιMulti_zero_apply]
-    exact h0
-  | succ n ih =>
-    intro v s hv
-    classical
-    rw [ιMulti_succ_apply]
-    set t : Finset (Fin n) := s.preimage Fin.succ (Fin.succ_injective _).injOn
-    have ht : ∀ k ∈ t, Matrix.vecTail v k ∈ N := fun k hk ↦ hv _ (Finset.mem_preimage.mp hk)
-    have ht' : t = ({k | k.succ ∈ s} : Finset (Fin n)) := by
-      ext k
-      rw [Finset.mem_preimage, Finset.mem_filter, and_iff_right (Finset.mem_univ k)]
-    have hcard : s.card = (if (0 : Fin (n + 1)) ∈ s then 1 else 0) + t.card := by
-      rw [ht', ← Fin.card_filter_univ_succ' (· ∈ s), Finset.filter_mem_eq_inter,
-        Finset.univ_inter]
-    by_cases h0s : (0 : Fin (n + 1)) ∈ s
-    · rw [show s.card = t.card + 1 by simp only [h0s, ite_true] at hcard; omega]
-      exact hN _ (hv 0 h0s) _ _ (ih _ t ht)
-    · rw [show s.card = t.card by simp only [h0s, ite_false] at hcard; omega]
-      exact hall _ _ _ (ih _ t ht)
-
 variable (f : M' →ₗ[R] M)
 
-/-- The submodule `f(⋀ⁱ M') · ⋀ M` of the exterior algebra of `M`. -/
-private abbrev mulTop (i : ℕ) : Submodule R (ExteriorAlgebra R M) :=
-  (⋀[R]^i M').map (ExteriorAlgebra.map f).toLinearMap * ⊤
-
-private theorem one_mem_mulTop : (1 : ExteriorAlgebra R M) ∈ mulTop f 0 := by
-  rw [← mul_one (1 : ExteriorAlgebra R M)]
-  exact mul_mem_mul ⟨1, SetLike.GradedOne.one_mem, by simp⟩ mem_top
-
-/-- `f(⋀ⁱ M') · ⋀ M` lies in a submodule `P` exactly when every product `f a * b` with
-`a ∈ ⋀ⁱ M'` does. -/
-private theorem mulTop_le_iff {i : ℕ} {P : Submodule R (ExteriorAlgebra R M)} :
-    mulTop f i ≤ P ↔ ∀ a ∈ ⋀[R]^i M', ∀ b, ExteriorAlgebra.map f a * b ∈ P := by
-  simp only [mulTop, Submodule.mul_le, mem_map, mem_top, forall_const, forall_exists_index,
-    and_imp, forall_apply_eq_imp_iff₂, AlgHom.toLinearMap_apply]
-
-private theorem ι_mul_mem_mulTop (z : M) (i : ℕ) (x : ExteriorAlgebra R M)
-    (hx : x ∈ mulTop f i) : ι R z * x ∈ mulTop f i := by
-  refine (mulTop_le_iff f (P := (mulTop f i).comap (LinearMap.mulLeft R (ι R z)))).mpr
-    (fun a ha b ↦ ?_) hx
-  rw [mem_comap, LinearMap.mulLeft_apply, ← mul_assoc,
-    TauCeti.ExteriorAlgebra.mul_eq_neg_one_pow_smul_mul_of_mem
-    (TauCeti.ExteriorAlgebra.ι_mem_exteriorPower_one z)
-    (f.exteriorAlgebra_map_mem_exteriorPower ha), smul_mul_assoc, mul_assoc]
-  exact smul_mem _ _ (mul_mem_mul ⟨a, ha, rfl⟩ mem_top)
-
-private theorem ι_mul_mem_mulTop_succ (y : M') (i : ℕ) (x : ExteriorAlgebra R M)
-    (hx : x ∈ mulTop f i) : ι R (f y) * x ∈ mulTop f (i + 1) := by
-  refine (mulTop_le_iff f (P := (mulTop f (i + 1)).comap (LinearMap.mulLeft R (ι R (f y))))).mpr
-    (fun a ha b ↦ ?_) hx
-  rw [mem_comap, LinearMap.mulLeft_apply, ← mul_assoc, ← ExteriorAlgebra.map_apply_ι, ← map_mul]
-  exact mul_mem_mul ⟨_, TauCeti.ExteriorAlgebra.ι_mul_mem_exteriorPower y ha, rfl⟩ mem_top
-
-/-- Every wedge of `n` vectors whose factors indexed by `s` lie in the range of `f` belongs to
-`f(⋀ᵏ M') · ⋀ M` for `k = s.card`. -/
-private theorem ιMulti_mem_mulTop {n : ℕ} (v : Fin n → M) (s : Finset (Fin n))
-    (hv : ∀ k ∈ s, v k ∈ LinearMap.range f) : ιMulti R n v ∈ mulTop f s.card :=
-  ιMulti_mem_of_forall_ι_mul_mem (N := LinearMap.range f) (mulTop f) (one_mem_mulTop f)
-    (ι_mul_mem_mulTop f) (fun _ hz i x hx ↦ by
-      obtain ⟨y, rfl⟩ := hz
-      exact ι_mul_mem_mulTop_succ f y i x hx) v s hv
-
-/-- Every wedge of `n` vectors at least `i` of which lie in the range of `f` belongs to
-`f(⋀ⁱ M') · ⋀ M`. -/
-private theorem ιMulti_mem_mulTop_of_le {n i : ℕ} {v : Fin n → M} {s : Finset (Fin n)}
-    (hs : i ≤ s.card) (hv : ∀ k ∈ s, v k ∈ LinearMap.range f) : ιMulti R n v ∈ mulTop f i := by
-  obtain ⟨t, hts, rfl⟩ := Finset.exists_subset_card_eq hs
-  exact ιMulti_mem_mulTop f v t fun k hk ↦ hv k (hts hk)
+/-- The Koszul filtration step `f(⋀ⁱ M') · ⋀ M` of the range of `f` lies in a submodule `P` exactly
+when every product `f a * b` with `a ∈ ⋀ⁱ M'` does. -/
+private theorem koszulFiltration_range_le_iff {i : ℕ} {P : Submodule R (ExteriorAlgebra R M)} :
+    TauCeti.ExteriorAlgebra.koszulFiltration (LinearMap.range f) i ≤ P ↔
+      ∀ a ∈ ⋀[R]^i M', ∀ b, ExteriorAlgebra.map f a * b ∈ P := by
+  simp only [TauCeti.ExteriorAlgebra.koszulFiltration_range, Submodule.mul_le, mem_map, mem_top,
+    forall_const, forall_exists_index, and_imp, forall_apply_eq_imp_iff₂, AlgHom.toLinearMap_apply]
 
 /-- The degree-`(i + j)` part of an element of `f(⋀ⁱ M') · ⋀ M` is a wedge product `f a ∧ b` with
 `a ∈ ⋀ⁱ M'` and `b ∈ ⋀ʲ M`. -/
-private theorem proj_mem_range_of_mem_mulTop (i j : ℕ) (x : ExteriorAlgebra R M)
-    (hx : x ∈ mulTop f i) :
+private theorem proj_mem_range_of_mem_koszulFiltration (i j : ℕ) (x : ExteriorAlgebra R M)
+    (hx : x ∈ TauCeti.ExteriorAlgebra.koszulFiltration (LinearMap.range f) i) :
     TauCeti.homogeneousProj (fun k ↦ ⋀[R]^k M) (i + j) x ∈
       LinearMap.range (f.exteriorPowerWedge i j) := by
-  refine (mulTop_le_iff f (P := (LinearMap.range (f.exteriorPowerWedge i j)).comap
+  refine (koszulFiltration_range_le_iff f (P := (LinearMap.range (f.exteriorPowerWedge i j)).comap
     (TauCeti.homogeneousProj (fun k ↦ ⋀[R]^k M) (i + j)))).mpr (fun a ha b ↦ ?_) hx
   refine ⟨⟨a, ha⟩ ⊗ₜ TauCeti.homogeneousProj (fun k ↦ ⋀[R]^k M) j b, Subtype.ext ?_⟩
   rw [LinearMap.coe_exteriorPowerWedge_tmul, TauCeti.homogeneousProj_apply,
@@ -386,7 +315,8 @@ theorem exteriorPowerFiltration_range_eq_range (i j : ℕ) :
   apply le_antisymm
   · rw [exteriorPowerFiltration_le_iff]
     intro v s hs hv
-    have := proj_mem_range_of_mem_mulTop f i j _ (ιMulti_mem_mulTop_of_le f hs hv)
+    have := proj_mem_range_of_mem_koszulFiltration f i j _
+      (TauCeti.ExteriorAlgebra.ιMulti_mem_koszulFiltration hs hv)
     rwa [← exteriorPower.ιMulti_apply_coe,
       TauCeti.homogeneousProj_apply_of_mem (fun k ↦ ⋀[R]^k M)
         (exteriorPower.ιMulti R (i + j) v).property] at this
@@ -467,15 +397,17 @@ theorem mem_exteriorPowerFiltration_range_inl_iff {n i : ℕ} {x : ⋀[R]^n (M �
       this hx
     rw [exteriorPowerFiltration_le_iff]
     intro v s hs hv
-    have hmem := Submodule.ιMulti_mem_mulTop_of_le (LinearMap.inl R M N) hs hv
+    have hmem := ExteriorAlgebra.ιMulti_mem_koszulFiltration hs hv
     rw [LinearMap.mem_ker, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
       ← DirectSum.apply_eq_component, prodEquivTensor_apply, _root_.exteriorPower.ιMulti_apply_coe]
-    have key : Submodule.mulTop (LinearMap.inl R M N) i ≤ LinearMap.ker
+    have key : ExteriorAlgebra.koszulFiltration (LinearMap.range (LinearMap.inl R M N)) i ≤
+        LinearMap.ker
         (TensorProduct.map (homogeneousProj (fun i ↦ ⋀[R]^i M) k)
             (homogeneousProj (fun i ↦ ⋀[R]^i N) (n - k)) ∘ₗ
           (GradedTensorProduct.of R (fun i ↦ ⋀[R]^i M) (fun i ↦ ⋀[R]^i N)).symm.toLinearMap ∘ₗ
           (ExteriorAlgebra.prodEquivTensor R M N).toLinearMap) :=
-      (Submodule.mulTop_le_iff _).mpr fun a ha b ↦ map_proj_prodEquivTensor_map_inl_mul hk _ ha b
+      (Submodule.koszulFiltration_range_le_iff _).mpr fun a ha b ↦
+        map_proj_prodEquivTensor_map_inl_mul hk _ ha b
     simpa only [LinearMap.mem_ker, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
       AlgEquiv.toLinearMap_apply] using key hmem
   · intro hx

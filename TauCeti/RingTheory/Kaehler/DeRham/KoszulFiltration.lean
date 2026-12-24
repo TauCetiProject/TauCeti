@@ -120,7 +120,9 @@ theorem extDeriv_ι_mem_koszulFiltration_one {ω : Ω[S⁄k]}
       rw [tmul_add, map_add, map_add, map_add]
       exact Submodule.add_mem _ ih₁ ih₂
     · intro r η₁ _ ih₁
-      rw [← smul_tmul, Algebra.smul_def, ← smul_eq_mul, ← smul_tmul', _root_.map_smul]
+      have hsmul : (1 : S) ⊗ₜ[R] (r • η₁) = algebraMap R S r • ((1 : S) ⊗ₜ[R] η₁) := by
+        rw [algebraMap_smul, tmul_smul]
+      rw [hsmul, _root_.map_smul]
       exact extDeriv_ι_smul_mem_koszulFiltration_one k R S ⟨(1 : S) ⊗ₜ[R] η₁, rfl⟩
         (algebraMap R S r) ih₁
   | add t₁ t₂ ih₁ ih₂ =>
