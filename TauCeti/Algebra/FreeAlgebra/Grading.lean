@@ -18,8 +18,9 @@ import TauCeti.RingTheory.GradedAlgebra.BraidedTensorProduct.Basic
 
 An assignment of degrees to the generators of a free algebra gives a grading whose pieces are
 the spans of words of the corresponding total degree. An element lies in a piece exactly when its
-coefficients on all words of other degrees vanish, and the rank of a piece is the number of words
-of its degree. When the degrees count occurrences of each generator, every piece is a finite module.
+coefficients on all words of other degrees vanish. The `Module.finrank` of a piece is the `Nat.card`
+of the set of words of its degree; both are zero when there are infinitely many such words. When the
+degrees count occurrences of each generator, every piece is a finite module.
 -/
 
 public section
@@ -47,10 +48,11 @@ words of other degrees vanish. -/
 theorem mem_wordSpan_ι_iff {deg : I → Γ} {n : Γ} {f : FreeAlgebra R I} :
     f ∈ wordSpan R (ι R) deg n ↔
       ∀ w : FreeMonoid I, (w.toList.map deg).sum ≠ n → (basisFreeMonoid R I).repr f w = 0 := by
-  rw [wordSpan_ι_eq_span, Module.Basis.mem_span_image]
-  exact forall_congr' fun w => by simp [not_imp_comm]
+  rw [wordSpan_ι_eq_span, Module.Basis.mem_span_image, Finsupp.support_subset_iff]
+  simp only [Set.mem_ofPred_eq, ne_eq]
 
-/-- The rank of the piece of degree `n` of a free algebra is the number of words of degree `n`. -/
+/-- The `Module.finrank` of the piece of degree `n` of a free algebra is the `Nat.card` of the set
+of words of degree `n`. Both are zero when there are infinitely many words of degree `n`. -/
 theorem finrank_wordSpan_ι {S : Type*} [CommSemiring S] [StrongRankCondition S]
     (deg : I → Γ) (n : Γ) :
     Module.finrank S (wordSpan S (ι S) deg n) =

@@ -22,12 +22,12 @@ For an Eulerian poset it can be written as a noncommutative polynomial in `c = a
 `d ↦ ab + ba`, as an algebra endomorphism `TauCeti.cdSubst` of the free algebra on two letters. The
 letters `a` and `c` are `ι 0`, and the letters `b` and `d` are `ι 1`.
 
-The substitution is injective, so a polynomial in `a` and `b` has at most one expression in `c` and
-`d`; this makes the cd-index well defined. It is also graded, when `c` has weight `1` and `d` has
-weight `2`: the image of `f` is homogeneous of degree `n` in `a` and `b` exactly when `f` is
-homogeneous of weight `n`. There are `Nat.fib (n + 1)` words of weight `n` in `c` and `d`, so the
-polynomials in `c` and `d` that are homogeneous of degree `n` in `a` and `b` form a module of that
-rank.
+Over a commutative ring the substitution is injective, so a polynomial in `a` and `b` has at most
+one expression in `c` and `d`; this makes the cd-index well defined. Over a commutative ring it is
+also graded, when `c` has weight `1` and `d` has weight `2`: the image of `f` is homogeneous of
+degree `n` in `a` and `b` exactly when `f` is homogeneous of weight `n`. There are `Nat.fib (n + 1)`
+words of weight `n` in `c` and `d`, so over a nontrivial commutative ring the polynomials in `c` and
+`d` that are homogeneous of degree `n` in `a` and `b` form a module of that rank.
 
 ## Main declarations
 
@@ -35,10 +35,12 @@ rank.
 * `TauCeti.basisFreeMonoid_repr_mem_of_cdSubst`: an additive subgroup containing the coefficients
   of the image of `f` on the words of length `n` contains the coefficients of `f` on the words of
   weight `n`.
-* `TauCeti.cdSubst_injective`: the substitution is injective.
-* `TauCeti.cdSubst_mem_wordSpan_iff`: the substitution preserves and reflects homogeneity.
+* `TauCeti.cdSubst_injective`: over a commutative ring, the substitution is injective.
+* `TauCeti.cdSubst_mem_wordSpan_iff`: over a commutative ring, the substitution preserves and
+  reflects homogeneity.
 * `TauCeti.natCard_cdWord`: the number of words of weight `n` in `c` and `d` is a Fibonacci number.
-* `TauCeti.finrank_range_cdSubst_inf_wordSpan`: the rank of the degree-`n` part of the image.
+* `TauCeti.finrank_range_cdSubst_inf_wordSpan`: the rank of the degree-`n` part of the image, over
+  a nontrivial commutative ring.
 
 ## References
 
@@ -201,10 +203,8 @@ theorem natCard_cdWord (n : ℕ) :
       · simp
       · fin_cases x <;> simp <;> omega
     have hdisj : Disjoint (List.cons (0 : Fin 2) '' {l | (l.map ![1, 2]).sum = n + 1})
-        (List.cons 1 '' {l | (l.map ![1, 2]).sum = n}) := by
-      rw [Set.disjoint_left]
-      rintro _ ⟨v, -, rfl⟩ ⟨w, -, hw⟩
-      simp at hw
+        (List.cons 1 '' {l | (l.map ![1, 2]).sum = n}) :=
+      Set.disjoint_image_image fun _ _ _ _ => by simp
     rw [h, Set.ncard_union_eq hdisj ((hfin _).image _) ((hfin _).image _),
       Set.ncard_image_of_injective _ List.cons_injective,
       Set.ncard_image_of_injective _ List.cons_injective, ih₀, ih₁,
