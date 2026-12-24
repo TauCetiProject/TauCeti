@@ -25,7 +25,8 @@ the Laplace–Stieltjes transform of `Φ`, then `‖r‖_W` is the best Lipschit
 ## Main results
 
 * `TauCeti.widderNorm_def`, `TauCeti.ofReal_le_widderNorm`, `TauCeti.widderNorm_le_coe_iff`,
-  `TauCeti.widderNorm_congr`, `TauCeti.widderNorm_zero`: basic properties.
+  `TauCeti.widderNorm_congr`, `TauCeti.widderNorm_zero`, `TauCeti.widderNorm_eq_zero_iff`:
+  basic properties.
 * `TauCeti.widderNorm_const_smul`, `TauCeti.widderNorm_neg`, `TauCeti.widderNorm_add_le`:
   homogeneity, invariance under negation and the triangle inequality.
 * `TauCeti.widderNorm_le_of_lipschitzOnWith`: if `Φ` is `K`-Lipschitz on `[0, ∞)` and `Φ 0 = 0`,
@@ -94,6 +95,16 @@ theorem widderNorm_congr {r₁ r₂ : ℝ → E} (h : EqOn r₁ r₂ (Ioi 0)) :
 @[simp]
 theorem widderNorm_zero : widderNorm (0 : ℝ → E) = 0 := by
   simp [widderNorm_def]
+
+/-- The Widder norm vanishes exactly when the function vanishes on `(0, ∞)`. -/
+@[simp]
+theorem widderNorm_eq_zero_iff {r : ℝ → E} : widderNorm r = 0 ↔ EqOn r 0 (Ioi 0) := by
+  refine ⟨fun h x hx ↦ ?_, fun h ↦ (widderNorm_congr h).trans widderNorm_zero⟩
+  have h₀ : x * ‖r x‖ ≤ 0 := by
+    simpa [h] using ofReal_le_widderNorm r hx 0
+  change r x = 0
+  by_contra hne
+  exact (mul_pos hx (norm_pos_iff.mpr hne)).not_ge h₀
 
 /-- The Widder norm is homogeneous: `‖c • r‖_W = ‖c‖ₑ * ‖r‖_W`. -/
 theorem widderNorm_const_smul {𝕜 : Type*} [NormedField 𝕜] [NormedSpace 𝕜 E]
