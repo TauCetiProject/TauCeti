@@ -13,7 +13,6 @@ import TauCeti.Algebra.BigOperators.Multiset.DivStable
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import TauCeti.Algebra.Polynomial.Reverse
 import TauCeti.Algebra.Polynomial.Splits
-import TauCeti.Analysis.Complex.Polynomial.Conjugation
 
 /-!
 # Reciprocal roots of Weil and symmetric polynomials
@@ -36,8 +35,6 @@ Newton slopes in `TauCeti.NumberTheory.WeilPolynomial.NewtonSlopes`.
 
 ## Main statements
 
-* `TauCeti.IsWeilPolynomial.aroots_map_div`: the complex roots of a Weil `q`-polynomial are
-  stable under `α ↦ q / α`, counted with multiplicity.
 * `TauCeti.IsWeilPolynomial.C_coeff_zero_mul_reverse`: every Weil `q`-polynomial satisfies
   `P(0) * reverse P (T) = P(q T)`.
 * `TauCeti.IsWeilSymmetric.reflect_comp_C_mul_X`: for `P` symmetric of genus `g`,
@@ -64,24 +61,6 @@ namespace TauCeti
 open Polynomial
 
 variable {q g : ℕ} {P : ℤ[X]}
-
-/-- The complex roots of a Weil `q`-polynomial are stable under `α ↦ q / α`, counted with
-multiplicity: for `0 < q`, `q / α` is the complex conjugate of `α`, and complex conjugation permutes
-the roots; for `q = 0` every root is `0 = 0 / 0`. -/
-theorem IsWeilPolynomial.aroots_map_div (hP : IsWeilPolynomial q P) :
-    (P.aroots ℂ).map ((q : ℂ) / ·) = P.aroots ℂ := by
-  rcases Nat.eq_zero_or_pos q with rfl | hq
-  · obtain ⟨n, rfl⟩ := isWeilPolynomial_zero_iff_exists_eq_X_pow.1 hP
-    simp [Multiset.map_nsmul]
-  have hconj : (P.aroots ℂ).map ((q : ℂ) / ·) = (P.aroots ℂ).map (starRingEnd ℂ) := by
-    refine Multiset.map_congr rfl fun z hz ↦ ?_
-    have hz0 : z ≠ 0 := hP.ne_zero_of_mem_aroots hq hz
-    rw [div_eq_iff hz0, mul_comm, Complex.mul_conj', hP.norm_eq_of_mem_aroots hz]
-    norm_cast
-    exact (Real.sq_sqrt (Nat.cast_nonneg q)).symm
-  have h := map_conj_aroots (P.map (algebraMap ℤ ℝ))
-  rw [aroots_map] at h
-  rw [hconj, h]
 
 /-- The functional equation of a Weil `q`-polynomial up to the constant term:
 `P(0) * reverse P (T) = P(q T)`. It needs no parity or symmetry hypothesis, so it also holds for
