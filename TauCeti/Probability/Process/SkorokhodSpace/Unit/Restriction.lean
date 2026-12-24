@@ -45,6 +45,8 @@ Convergence on the half-line is convergence of all restrictions at continuity ti
 * `TauCeti.Cadlag.continuousAt_restrictUnit_concat`: joint continuity of the restriction of a
   concatenation at the end of the interval.
 * `TauCeti.Cadlag.continuous_extendUnit`: continuity of the extension.
+* `TauCeti.Cadlag.exists_continuous_comp_restrictUnit_eq_stop`: the stopped path is a continuous
+  function of the restriction.
 * `TauCeti.Cadlag.tendsto_iff_tendsto_restrictUnit`: J1 convergence through restrictions.
 
 ## References
@@ -97,6 +99,12 @@ value. -/
 @[simp] theorem restrictUnit_zero (x : Cadlag E) : restrictUnit 0 x = .const (x 0) := by
   ext s
   simp
+
+/-- Two paths which agree on `[0, t]` have the same rescaled restriction to `[0, t]`. -/
+theorem restrictUnit_congr {t : ℝ≥0} {x y : Cadlag E} (h : ∀ s ≤ t, x s = y s) :
+    restrictUnit t x = restrictUnit t y := by
+  ext s
+  simpa using h _ (mul_le_of_le_one_right' (unitInterval.toNNReal_le_one s))
 
 /-- The restriction to `[0, t]` depends only on the path up to time `t`. -/
 @[simp] theorem restrictUnit_stop (t : ℝ≥0) (x : Cadlag E) :
@@ -242,17 +250,24 @@ theorem continuous_extendUnit : Continuous (extendUnit (E := E)) := by
     rw [extendUnit_apply, extendUnit_apply, hproj]
     exact le_iSup (fun s ↦ edist (id g (r g s)) (f s)) _
 
+/-- The path stopped at `t` is a J1 continuous function of the rescaled restriction to `[0, t]`. -/
+theorem exists_continuous_comp_restrictUnit_eq_stop (t : ℝ≥0) :
+    ∃ c : CadlagUnit E → Cadlag E, Continuous c ∧ c ∘ restrictUnit t = stop t := by
+  rcases eq_zero_or_pos t with rfl | ht
+  · exact ⟨extendUnit, continuous_extendUnit, funext fun x ↦ by simp⟩
+  exact ⟨fun f ↦ (extendUnit f).timeChange (OrderIso.mulLeft₀ t⁻¹ (inv_pos.2 ht)),
+    (continuous_timeChange (OrderIso.mulLeft₀ t⁻¹ (inv_pos.2 ht))).comp continuous_extendUnit,
+    funext (timeChange_extendUnit_restrictUnit ht)⟩
+
 /-- J1 convergence follows from that of the rescaled restrictions to `[0, t]` for arbitrarily
 large times `t`. -/
 theorem tendsto_of_frequently_tendsto_restrictUnit {ι : Type*} {l : Filter ι} {x : ι → Cadlag E}
     {y : Cadlag E}
     (h : ∃ᶠ t in atTop, Tendsto (fun i ↦ restrictUnit t (x i)) l (𝓝 (restrictUnit t y))) :
     Tendsto x l (𝓝 y) := by
-  refine tendsto_of_frequently_tendsto_stop
-    ((h.and_eventually (eventually_gt_atTop 0)).mono fun t ⟨ht, ht0⟩ ↦ ?_)
-  simpa only [Function.comp_def, timeChange_extendUnit_restrictUnit ht0] using
-    (((continuous_timeChange (OrderIso.mulLeft₀ t⁻¹ (inv_pos.2 ht0))).comp
-      continuous_extendUnit).tendsto _).comp ht
+  refine tendsto_of_frequently_tendsto_stop (h.mono fun t ht ↦ ?_)
+  obtain ⟨c, hc, hct⟩ := exists_continuous_comp_restrictUnit_eq_stop (E := E) t
+  simpa only [← hct, Function.comp_def] using (hc.tendsto _).comp ht
 
 /-- **J1 convergence through restrictions.** Paths converge on the half-line exactly when their
 rescaled restrictions to `[0, t]` converge, for every time `t > 0` at which the limit is
