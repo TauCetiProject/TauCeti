@@ -121,11 +121,9 @@ theorem isInvariantSet_completeOrbitSet {f : E → E} {S : Set E}
   intro J hJ h₀ γ hγ hx t ht
   obtain ⟨η, hη₀, hη, hS⟩ := mem_completeOrbitSet_iff.mp hx
   -- By uniqueness, `γ` follows the complete curve `η` inside `S` through its initial point.
-  have heq : Set.EqOn η γ J := by
-    refine hJ.isPreconnected.ode_eqOn (V := fun p ↦ f p.2) (fun s _ ↦ ?_) h₀ hη₀
-      (hη.isIntegralCurveOn J) hγ
-    obtain ⟨K, U, hU, hK⟩ := hf (η s) (hS s)
-    exact ⟨K, Set.univ ×ˢ U, prod_mem_nhds Filter.univ_mem hU, fun _ ↦ hK.mono fun _ hy ↦ hy.2⟩
+  have heq : Set.EqOn η γ J :=
+    (hη.isIntegralCurveOn J).eqOn_of_lipschitzOnWith hγ hJ.isPreconnected
+      (fun s _ ↦ hf _ (hS s)) h₀ hη₀
   rw [← heq ht]
   exact hη.mem_completeOrbitSet hS t
 
