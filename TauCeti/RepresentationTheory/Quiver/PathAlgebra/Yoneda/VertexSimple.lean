@@ -304,7 +304,7 @@ theorem finrank_ext_one_toModuleCat_gradedVertexSimple (i j : Q) [Finite ((l : Q
   Module.finrank_eq_nat_card_basis (extVertexSimpleBasis.{max (u + 1) (v + 1) (w + 1)} k i j)
 
 /-- `Ext¹(Sᵢ, Sⱼ)` is finite-dimensional, for the underlying modules of the vertex simples. -/
-theorem finiteDimensional_ext_one_toModuleCat_gradedVertexSimple (i j : Q)
+instance finiteDimensional_ext_one_toModuleCat_gradedVertexSimple (i j : Q)
     [Finite ((l : Q) × (i ⟶ l))] :
     FiniteDimensional k (Ext.{t'} (GradedModuleCat.toModuleCat.obj (gradedVertexSimple k Q i))
       (GradedModuleCat.toModuleCat.obj (gradedVertexSimple k Q j)) 1) :=
