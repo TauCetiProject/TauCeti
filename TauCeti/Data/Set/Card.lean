@@ -83,8 +83,9 @@ indexed by `ℕ`, such as the zeros of an analytic function ordered by modulus.
 
 A set contained in a finset `F` is finite, with at most `#F` elements
 (`Set.finite_and_ncard_le_of_subset_finset`), and the number of its elements is the sum over `F` of
-the indicator of membership (`Set.ncard_eq_sum_ite_of_subset`). A set covered by finitely many finite sets `C i` is
-finite, with at most `∑ i, |C i|` elements (`Set.finite_and_ncard_le_sum_of_subset_biUnion`).
+the indicator of membership (`Set.ncard_eq_sum_ite_of_subset`). A set covered by finitely many
+finite sets `C i` is finite, with at most `∑ i, |C i|` elements
+(`Set.finite_and_ncard_le_sum_of_subset_biUnion`).
 Over a finite index type, the triples `(i, a, b)` with `a ∈ A i` and `b ∈ B i` are counted
 fibrewise by `∑ i, |A i| * |B i|`
 (`Set.ncard_setOf_and_and_mem_and_mem`); this is the count behind the coefficients of a composite

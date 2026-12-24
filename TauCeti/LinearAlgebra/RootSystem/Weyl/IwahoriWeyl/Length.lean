@@ -329,7 +329,8 @@ theorem iwahoriWeylLength_weylGroupToExtendedAffine (w : P.weylGroup) :
   have h := b.iwahoriWeylLength_weylGroupToExtendedAffine_mul_cocharacterTranslation w 0
   rw [ofAdd_zero, map_one, mul_one] at h
   have hsub : inversions P b w ⊆ posRootsFinset P b :=
-    coe_inversionsFinset P b w ▸ Finset.coe_subset.mpr (inversionsFinset_subset_posRootsFinset P b w)
+    coe_inversionsFinset P b w ▸
+      Finset.coe_subset.mpr (inversionsFinset_subset_posRootsFinset P b w)
   rw [h, ncard_eq_sum_ite_of_subset hsub]
   refine Finset.sum_congr rfl fun i hi ↦ ?_
   have hi : b.IsPos i := by simpa using hi
@@ -350,7 +351,8 @@ theorem iwahoriWeylLength_weylGroupToExtendedAffine_mul_cocharacterTranslation_a
         b.iwahoriWeylLength (P.cocharacterTranslation (.ofAdd x)) := by
   classical
   have hsub (u : P.weylGroup) : inversions P b u ⊆ posRootsFinset P b :=
-    coe_inversionsFinset P b u ▸ Finset.coe_subset.mpr (inversionsFinset_subset_posRootsFinset P b u)
+    coe_inversionsFinset P b u ▸
+      Finset.coe_subset.mpr (inversionsFinset_subset_posRootsFinset P b u)
   -- By `TauCeti.ncard_inversions_mul_inv` both sides are sums over the positive roots.
   rw [iwahoriWeylLength_cocharacterTranslation_eq_sum_natAbs,
     iwahoriWeylLength_weylGroupToExtendedAffine_mul_cocharacterTranslation,

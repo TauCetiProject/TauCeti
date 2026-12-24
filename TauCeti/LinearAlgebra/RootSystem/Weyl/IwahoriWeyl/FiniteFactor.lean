@@ -107,10 +107,9 @@ theorem finiteFactor_weylGroupToExtendedAffine_mul_cocharacterTranslation {lam :
 
 /-- For the trivial automorphism the finite factor of every translation is trivial: in the normal
 form `x t_λ y` of a translation, dominant or not, `x` is the inverse of `y`. -/
-@[simp high]
 theorem finiteFactor_one_cocharacterTranslation (x : N) :
     b.finiteFactor 1 (P.cocharacterTranslation (.ofAdd x)) = 1 := by
-  rw [finiteFactor_one, mul_eq_one_comm, normalFormLeft_mul_normalFormRight_cocharacterTranslation]
+  simp
 
 /-- The finite factor of an element of `W` is the element itself. -/
 @[simp]

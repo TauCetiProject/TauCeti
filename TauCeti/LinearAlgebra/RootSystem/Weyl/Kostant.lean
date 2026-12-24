@@ -9,7 +9,6 @@ public import TauCeti.GroupTheory.Coxeter.Parabolic.RightCoset
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Chamber
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Levi
 import TauCeti.LinearAlgebra.RootSystem.Base.SimplePairing
-import TauCeti.LinearAlgebra.RootSystem.Reduced
 import TauCeti.LinearAlgebra.RootSystem.Weyl.MinimalCosetRep
 
 /-!
@@ -104,7 +103,7 @@ theorem biUnion_weylChamber_eq_leviDominantChamber :
       weylChamber P b w = P.leviDominantChamber b J := by
   refine subset_antisymm
     (iUnion₂_subset fun w hw ↦ weylChamber_subset_leviDominantChamber_iff.mpr hw) fun x hx ↦ ?_
-  -- The positive roots pairing negatively with `x` are the inversions of `u`, and `u x` is dominant.
+  -- The positive roots pairing negatively with `x` are the inversions of `u`; `u x` is dominant.
   obtain ⟨u, hu, -⟩ := existsUnique_inversions_eq_setOf_isPos_and_coroot'_neg P b x
   refine mem_iUnion₂.mpr ⟨u⁻¹, isMinimalCosetRep_iff_forall_mem_isPos.mpr fun j hj ↦ ?_, ?_⟩
   · -- A simple root of `J` pairs nonnegatively with `x`, so it is not an inversion of `u`.
