@@ -321,29 +321,15 @@ private abbrev descendComparison : (extendScalars (algebraMap K L) h).obj (D.des
     (fun _ hv ↦ D.frobenius_mem_invariants hv)
     (fun _ hv ↦ D.frobeniusEquiv_symm_mem_invariants hv)
 
+open scoped ModuleCat.Algebra in
 private theorem isIso_restrictToSubmoduleComparison_invariants : IsIso (D.descendComparison h) := by
-  let c := D.descendComparison h
-  let d : ((extendScalars (algebraMap K L) h).obj (D.descend h)).carrier ⟶ M.carrier :=
-    (ModuleCat.extendScalarsAlgebraMapIso (D.descend h).carrier).hom ≫
-      ModuleCat.ofHom (D.representation.invariants.subtype.liftBaseChange L)
-  have hc : c.hom.f = d := ModuleCat.ExtendScalars.hom_ext fun v ↦ by
-    have ht : c.hom.f ((1 : L) ⊗ₜ[K, algebraMap K L] v) = (1 : L) • v.val :=
-      M.restrictToSubmoduleComparison_tmul (algebraMap K L) h D.representation.invariants
-        (fun _ hv ↦ D.frobenius_mem_invariants hv)
-        (fun _ hv ↦ D.frobeniusEquiv_symm_mem_invariants hv) 1 v
-    unfold d
-    -- The tensor is typed on the underlying module of the Frobenius scalar extension.
-    erw [ht, ModuleCat.comp_apply, ModuleCat.ofHom_apply,
-      ModuleCat.extendScalarsAlgebraMapIso_hom_tmul, LinearMap.liftBaseChange_tmul,
-      Submodule.coe_subtype]
-  have : IsIso ((forget (τ : L →+* L)).map c) := by
-    rw [forget_map, hc]
-    exact (ConcreteCategory.isIso_iff_bijective d).mpr
-      ((GaloisDescent.liftBaseChange_invariants_bijective_of_isGaloisGroup D.map_smul).comp
-        ((ConcreteCategory.isIso_iff_bijective
-          (ModuleCat.extendScalarsAlgebraMapIso (S := L) (D.descend h).carrier).hom).mp
-          inferInstance))
-  exact isIso_of_reflects_iso c (forget (τ : L →+* L))
+  unfold descendComparison
+  let W : Submodule K M.carrier := D.representation.invariants
+  exact (M.isIso_restrictToSubmoduleComparison_iff h W
+    (fun _ hv ↦ D.frobenius_mem_invariants hv)
+    (fun _ hv ↦ D.frobeniusEquiv_symm_mem_invariants hv)).mpr
+    (IsBaseChange.iff_liftBaseChange_bijective.mpr
+      (GaloisDescent.liftBaseChange_invariants_bijective_of_isGaloisGroup D.map_smul))
 
 /-- Extending scalars on the invariant difference module recovers the original module. -/
 def descendIso : (extendScalars (algebraMap K L) h).obj (D.descend h) ≅ M :=

@@ -39,7 +39,7 @@ cyclic of order `n` with a distinguished generator, the one of invariant `1 / n`
 * `AddCircle.coe_eq_zero_iff_mem_one`: vanishing in `AddCircle (1 : ℚ)` is membership in
   `(1 : Submodule ℤ ℚ)`.
 * `AddCircle.coe_eq_zero_iff_den_eq_one`: vanishing in `AddCircle (1 : ℚ)` is having denominator
-  `1`.
+  `1`; in particular `AddCircle.coe_one_div_two_ne_zero`: the class of `1 / 2` is not zero.
 * `AddCircle.zsmul_coe_eq_zero`: an integer multiple of a rational number vanishes in
   `AddCircle (1 : ℚ)` once that multiple is an integer.
 * `AddCircle.coe_add_intCast`: adding an integer does not change a class in
@@ -143,6 +143,11 @@ theorem coe_eq_zero_iff_den_eq_one (q : ℚ) : (q : AddCircle (1 : ℚ)) = 0 ↔
     rw [zsmul_one] at hn
     rw [← hn, Rat.num_intCast]
   · exact fun h ↦ ⟨q.num, by rw [zsmul_one, h]⟩
+
+/-- The class of `1/2` in `ℚ/ℤ` is not zero. -/
+theorem coe_one_div_two_ne_zero : ((1 / 2 : ℚ) : AddCircle (1 : ℚ)) ≠ 0 := by
+  rw [Ne, coe_eq_zero_iff_den_eq_one]
+  norm_num
 
 /-- The multiple `k • x` of a rational number vanishes in `ℚ/ℤ` as soon as it is the integer `c`.
 

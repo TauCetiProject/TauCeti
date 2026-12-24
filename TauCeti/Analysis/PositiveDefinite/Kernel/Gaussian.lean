@@ -11,6 +11,8 @@ public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import TauCeti.Analysis.Bochner.Gaussian.Basic
 public import TauCeti.Analysis.PositiveDefinite.Kernel.MeanEmbedding
 import TauCeti.Analysis.Bochner.Gaussian.Measure
+import TauCeti.Analysis.CompletelyMonotone.Power
+import TauCeti.Analysis.PositiveDefinite.CompletelyMonotone
 import TauCeti.Probability.Moments.LaplaceDeterminacy.InnerProduct
 
 /-!
@@ -27,10 +29,12 @@ In the parameter ranges of the literature, `σ ≠ 0` for the Gaussian kernel, `
 Laplace kernel, and `c ≠ 0` and `β > 0` for the inverse multiquadric kernel, all three are scale
 mixtures `∫ exp (-t ‖x - y‖²) dρ(t)` of Gaussians, which is how one proves that they are positive
 semidefinite and characteristic (Wendland, Theorems 7.13–7.15). This file does not prove these
-facts for the Laplace and inverse multiquadric kernels. It proves the positive semidefiniteness of
-the Gaussian kernel, for every `σ`, as the real part of the complex Gaussian kernel of
-`TauCeti.posSemidef_cexp_neg_mul_sq_norm`, its strict positive definiteness for `σ ≠ 0`, from
-`TauCeti.posDef_exp_neg_mul_sq_norm`, and records the elementary properties of all three kernels.
+facts for the Laplace kernel, nor that the inverse multiquadric kernel is characteristic. It proves
+the positive semidefiniteness of the Gaussian kernel, for every `σ`, as the real part of the complex
+Gaussian kernel of `TauCeti.posSemidef_cexp_neg_mul_sq_norm`, its strict positive definiteness for
+`σ ≠ 0`, from `TauCeti.posDef_exp_neg_mul_sq_norm`, and the strict positive definiteness of the
+inverse multiquadric kernel for `c ≠ 0` and `β > 0`, from the complete monotonicity of
+`t ↦ (c² + t) ^ (-β)`, and records the elementary properties of all three kernels.
 It also proves that the Gaussian kernels `exp (-c ‖x - y‖²)` with `c > 0` are characteristic, on
 every second-countable real inner product space and not only on `ℝᵈ`: their mean embeddings are
 injective on finite Borel measures (`TauCeti.kernelMeanEmbedding_exp_neg_mul_sq_norm_inj`).
@@ -50,6 +54,8 @@ kernel `(c² + ‖x - y‖²) ^ |β|`, which is `imqKernel c β` for `β < 0`; a
 
 * `TauCeti.posSemidef_gaussianKernel`: the Gaussian kernel is positive semidefinite.
 * `TauCeti.posDef_gaussianKernel`: for `σ ≠ 0` the Gaussian kernel is strictly positive definite.
+* `TauCeti.posDef_imqKernel`: for `c ≠ 0` and `β > 0` the inverse multiquadric kernel is strictly
+  positive definite.
 * `TauCeti.integrable_kolmogorovFeature_exp_neg_mul_sq_norm` and
   `TauCeti.kernelMeanEmbedding_exp_neg_mul_sq_norm_inj` give integrability and injectivity of
   Gaussian mean embeddings for finite measures on second-countable real inner product spaces.
@@ -232,5 +238,19 @@ theorem continuous_imqKernel {c : ℝ} (hc : c ≠ 0) (β : ℝ) :
       imqKernel c β p.1 p.2 := by
   simp only [imqKernel_def]
   exact Continuous.rpow_const (by fun_prop) fun _ ↦ Or.inl (by positivity)
+
+/-- **The inverse multiquadric kernel is strictly positive definite** for `c ≠ 0` and `β > 0`
+(Wendland, Theorem 7.15). For `β = 0` it is the constant kernel `1`, which is not strictly positive
+definite for `d ≥ 1`, and `imqKernel 0 β` vanishes on the diagonal for `β ≠ 0`. -/
+theorem posDef_imqKernel {c β : ℝ} (hc : c ≠ 0) (hβ : 0 < β) :
+    Matrix.PosDef (imqKernel (d := d) c β) := by
+  have hc2 : 0 < c ^ 2 := by positivity
+  have hcm : IsContinuousCompletelyMonotoneOnIoi fun t ↦ (t + c ^ 2) ^ (-β) :=
+    .of_isCompletelyMonotone
+      ((isCompletelyMonotoneOnIoi_rpow_neg hβ.le).isCompletelyMonotone_comp_add_const hc2)
+  have hne : (1 + c ^ 2) ^ (-β) ≠ (0 + c ^ 2) ^ (-β) :=
+    (Real.rpow_lt_rpow_of_neg (by positivity) (by linarith) (neg_neg_of_pos hβ)).ne
+  simpa only [← imqKernel_def, add_comm] using
+    hcm.posDef_sq_norm (V := EuclideanSpace ℝ (Fin d)) ⟨1, zero_le_one, hne⟩
 
 end TauCeti

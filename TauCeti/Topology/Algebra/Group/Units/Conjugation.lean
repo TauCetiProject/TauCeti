@@ -6,15 +6,18 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Group.Units.Conjugation
-public import TauCeti.Algebra.Algebra.Unipotent
 public import TauCeti.Topology.Algebra.Group.Units
 public import Mathlib.Topology.Algebra.Ring.Basic
+import TauCeti.Topology.Algebra.ConstMulAction
 
 /-!
 # Continuity and closed kernels of conjugation actions
 
 For a closed subgroup of the units of a topological ring, the condition that
 conjugation fixes each element of `V` modulo a closed submodule `W` is closed.
+
+`Submodule.isClosed_conjStabilizer` shows that the conjugation stabilizer of a closed
+submodule is closed when multiplication is continuous.
 
 At a fixed element, conjugation and each power of conjugation minus the identity
 depend continuously on the unit. This lets the proof in `Subgroup.Radical.Powers`
@@ -64,3 +67,27 @@ theorem TauCeti.continuous_pow_conjLinear_sub_one (R : Type*) {A : Type*}
   | succ n ih =>
     simp only [pow_succ', mul_apply_eq_comp, LinearMap.sub_apply, one_apply_eq_self]
     exact (Continuous.conjLinear_apply R continuous_id ih).sub ih
+
+open scoped Pointwise
+
+/-- The stabilizer of a closed subspace under conjugation is closed. -/
+theorem Submodule.isClosed_conjStabilizer {R E : Type*} [CommSemiring R] [Semiring E]
+    [Algebra R E] [TopologicalSpace E] [ContinuousMul E] (D : Submodule R E)
+    (hD : IsClosed (D : Set E)) : IsClosed (D.conjStabilizer : Set Eˣ) := by
+  -- Transport the topology and continuous inversion through the conjugation type synonym.
+  let : TopologicalSpace (ConjAct Eˣ) := inferInstanceAs (TopologicalSpace Eˣ)
+  let : ContinuousInv (ConjAct Eˣ) := inferInstanceAs (ContinuousInv Eˣ)
+  have ht : Continuous (ConjAct.toConjAct : Eˣ → ConjAct Eˣ) := continuous_id
+  have ho : Continuous (ConjAct.ofConjAct : ConjAct Eˣ → Eˣ) := continuous_id
+  have hc (y : E) (_ : y ∈ (D : Set E)) :
+      Continuous fun g : ConjAct Eˣ ↦ g • y := by
+    simpa only [Units.conjLinear_eq_smul, ConjAct.toConjAct_ofConjAct] using
+      ho.conjLinear_apply R (continuous_const (y := y))
+  have h := hD.stabilizer hc
+  rw [← Submodule.stabilizer_coe] at h
+  have he : (D.conjStabilizer : Set Eˣ) =
+      ConjAct.toConjAct ⁻¹' (MulAction.stabilizer (ConjAct Eˣ) D : Set (ConjAct Eˣ)) := by
+    ext g
+    exact Submodule.mem_conjStabilizer_iff_toConjAct
+  rw [he]
+  exact h.preimage ht
