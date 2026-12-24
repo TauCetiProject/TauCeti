@@ -80,6 +80,31 @@ theorem linearHom_coact (f : M →ₗ[R] N) :
         (coact (R := R) (C := H) ((dualTensorHomEquiv R M N).symm f)) := by
   simp only [transport_coact_apply, toLinearMap_dualTensorHomEquiv]
 
+/-- The canonical comodule morphism from the tensor product of the dual and the target
+onto the linear Hom comodule. -/
+def Hom.dualTensorToLinearHom : Hom R H (Module.Dual R M ⊗[R] N) (M →ₗ[R] N) :=
+  transportToHom (C := H) (dualTensorHomEquiv R M N)
+
+/-- The canonical morphism to the Hom comodule has underlying map `dualTensorHom`. -/
+@[simp]
+theorem Hom.dualTensorToLinearHom_toLinearMap :
+    (Hom.dualTensorToLinearHom (R := R) (H := H) (M := M) (N := N)).toLinearMap =
+      dualTensorHom R M N :=
+  (transportToHom_toLinearMap _).trans (toLinearMap_dualTensorHomEquiv ..)
+
+/-- The canonical morphism to the Hom comodule acts by `dualTensorHom`. -/
+@[simp]
+theorem Hom.dualTensorToLinearHom_apply (t : Module.Dual R M ⊗[R] N) :
+    Hom.dualTensorToLinearHom (R := R) (H := H) t = dualTensorHom R M N t :=
+  LinearMap.congr_fun Hom.dualTensorToLinearHom_toLinearMap t
+
+/-- Every linear map from a finite projective comodule comes from a dual tensor. -/
+theorem Hom.dualTensorToLinearHom_surjective :
+    Function.Surjective (Hom.dualTensorToLinearHom (R := R) (H := H) (M := M) (N := N)) := by
+  intro f
+  obtain ⟨t, ht⟩ := (dualTensorHomEquiv R M N).surjective f
+  exact ⟨t, (transportToHom_apply _ _).trans ht⟩
+
 variable {A : Type y} [CommSemiring A] [Algebra R A]
 
 /-- Under scalar extension of linear Hom, an algebra-valued point acts by conjugating
@@ -92,16 +117,14 @@ theorem tensorProduct_endOfPoint_linearHom
       endOfPoint N g.ofConv ∘ₗ LinearMap.tensorProduct R A M N f ∘ₗ
         endOfPoint M (g⁻¹).ofConv := by
   let e := dualTensorHomEquiv R M N
-  let q := transportToHom (C := H) e
   have hsurj : Function.Surjective ((dualTensorHom R M N).baseChange A) := by
     simpa only [← LinearEquiv.coe_toLinearMap, LinearEquiv.coe_baseChange, e,
       toLinearMap_dualTensorHomEquiv] using
       (e.baseChange R A _ _).surjective
   obtain ⟨t, rfl⟩ := hsurj f
-  have hn := baseChange_comp_endOfPoint q g.ofConv
-  have hq : q.toLinearMap = dualTensorHom R M N :=
-    (transportToHom_toLinearMap e).trans (toLinearMap_dualTensorHomEquiv ..)
-  simp only [hq] at hn
+  have hn := baseChange_comp_endOfPoint
+    (Hom.dualTensorToLinearHom (R := R) (H := H) (M := M) (N := N)) g.ofConv
+  simp only [Hom.dualTensorToLinearHom_toLinearMap] at hn
   have hn' := LinearMap.congr_fun hn t
   simp only [LinearMap.comp_apply] at hn'
   rw [← hn']

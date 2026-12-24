@@ -205,6 +205,18 @@ theorem cocharacterWeightProj_apply (n : ℤ) (v : V) :
   simp [AddMonoidAlgebra.coeff_toMultiplicativeBialgEquiv_apply,
     Finsupp.mapDomain_apply_of_injective Multiplicative.ofAdd.injective]
 
+omit [Comodule R H V] in
+/-- The counit of the weight-`n` component of a function `h` is the coefficient of `Tⁿ` in the
+restriction of `h` to the cocharacter. -/
+theorem counit_comp_cocharacterWeightProj_self (n : ℤ) :
+    Coalgebra.counit ∘ₗ l.cocharacterWeightProj H n =
+      (FunLike.evalLinearMap R (ℤ →₀ R) n ∘ₗ
+        (AddMonoidAlgebra.coeffLinearEquiv R).toLinearMap) ∘ₗ l.toLinearMap := by
+  ext h
+  rw [LinearMap.comp_apply, cocharacterWeightProj_apply, LinearMap.tensorComponent_map,
+    LinearMap.id_apply, ← Comodule.coactComponent_apply, ← LinearMap.apply_matrixCoefficient,
+    Comodule.matrixCoefficient_counit_self]
+
 /-- The weight-`a` projection takes values in the weight-`a` space. -/
 theorem cocharacterWeightProj_mem (a : ℤ) (v : V) :
     l.cocharacterWeightProj V a v ∈ l.cocharacterWeightSpace V a := by
