@@ -45,6 +45,9 @@ multiplication by a scalar power series preserves membership of coefficients in 
 `MvPowerSeries.coeff_mul_mem_of_degree_lt` that the coefficient of `f * g` at `n` lies in a
 subsemiring if `f` has no constant term and the coefficients of `f` up to `n` and those of `g` in
 degrees less than the degree of `n` do.
+`MvPowerSeries.map_injective` and `MvPowerSeries.mem_range_map_iff` say that a change of
+coefficients along an injective homomorphism is injective, and that its range consists of the power
+series whose coefficients all come from the smaller semiring.
 The instances `MvPowerSeries.instCharP` and `MvPowerSeries.instExpChar` give `R⟦X_σ⟧` the
 characteristic and the exponential characteristic of `R`, since the constants embed.
 -/
@@ -187,6 +190,24 @@ theorem support_neg {σ M : Type*} [AddGroup M] (f : MvPowerSeries σ M) :
 theorem support_sub {σ M : Type*} [AddGroup M] (f g : MvPowerSeries σ M) :
     (f - g).support ⊆ f.support ∪ g.support :=
   Function.support_sub f g
+
+/-- A change of coefficients along an injective ring homomorphism is injective. This is the
+multivariate analogue of `PowerSeries.map_injective`. -/
+theorem map_injective {σ S : Type*} [Semiring S] (φ : R →+* S) (hφ : Function.Injective φ) :
+    Function.Injective (map (σ := σ) φ) := fun f g h ↦
+  MvPowerSeries.ext fun n ↦ hφ (by simpa only [coeff_map] using congrArg (coeff n) h)
+
+/-- A power series arises by a change of coefficients along `φ` exactly when all its coefficients
+are values of `φ`. -/
+theorem mem_range_map_iff {σ S : Type*} [Semiring S] {φ : R →+* S} {f : MvPowerSeries σ S} :
+    f ∈ Set.range (map (σ := σ) φ) ↔ ∀ n, coeff n f ∈ Set.range φ := by
+  refine ⟨?_, fun h ↦ ?_⟩
+  · rintro ⟨g, rfl⟩ n
+    exact ⟨coeff n g, (coeff_map φ n g).symm⟩
+  · choose u hu using h
+    let g : MvPowerSeries σ R := u
+    have hg (n : σ →₀ ℕ) : coeff n g = u n := coeff_apply g n
+    exact ⟨g, MvPowerSeries.ext fun n ↦ by rw [coeff_map, hg, hu]⟩
 
 /-- Left multiplication by a scalar power series `MvPowerSeries.map (algebraMap R A) D` preserves
 membership of all coefficients in an `R`-submodule `E` of `A`. -/

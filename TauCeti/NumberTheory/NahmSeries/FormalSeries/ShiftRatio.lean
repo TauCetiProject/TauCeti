@@ -13,6 +13,7 @@ import TauCeti.Algebra.Group.Pow
 import TauCeti.Algebra.Group.Units.Basic
 import TauCeti.Algebra.Polynomial.Laurent.FractionRing
 import TauCeti.Data.Nat.Choose.Basic
+import TauCeti.RingTheory.MvPowerSeries.Basic
 import TauCeti.RingTheory.RootsOfUnity.PrimitiveRoots
 
 /-!
@@ -118,9 +119,8 @@ private theorem exists_shiftRatio [Finite ι] {A : Matrix ι ι ℤ} (hA : A.IsS
   have hneg (k : ℤ) : φ (((-LaurentPolynomial.genericUnit ℤ) ^ k : ℤ[T;T⁻¹]ˣ) : ℤ[T;T⁻¹]) =
       (((-q) ^ k : Kˣ) : K) :=
     Units.map_val_zpow (by rw [Units.val_neg, map_neg, hq, Units.val_neg]) k
-  have hφ : Function.Injective (MvPowerSeries.map (σ := ι) φ) := fun f g h ↦
-    MvPowerSeries.ext fun n ↦ IsFractionRing.injective ℤ[T;T⁻¹] K
-      (by simpa only [coeff_map] using congrArg (coeff n) h)
+  have hφ : Function.Injective (MvPowerSeries.map (σ := ι) φ) :=
+    MvPowerSeries.map_injective φ (IsFractionRing.injective ℤ[T;T⁻¹] K)
   obtain ⟨h₁, h₂, h₃⟩ := quotient_system hA (q := q)
     (fun n ↦ LaurentPolynomial.isUnit_one_sub_fractionGenericUnit_pow n.succ_ne_zero)
     (mul_invOfUnit (formalNahmSeries A q) 1 (by simp))
@@ -135,10 +135,7 @@ private theorem exists_shiftRatio [Finite ι] {A : Matrix ι ι ℤ} (hA : A.IsS
       (by simp) (fun j n ↦ by
         rw [coeff_C_mul, coeff_X, ← hneg]
         exact mul_mem (RingHom.mem_range_self _ _) (by split_ifs <;> simp)) h₁ h₂ h₃ a
-    choose u hu using fun n ↦ RingHom.mem_range.1 (hmem n)
-    let f : MvPowerSeries ι ℤ[T;T⁻¹] := u
-    have hf (n : ι →₀ ℕ) : coeff n f = u n := coeff_apply f n
-    exact ⟨f, MvPowerSeries.ext fun n ↦ by rw [coeff_map, hf, hu]⟩
+    exact mem_range_map_iff.2 fun n ↦ RingHom.mem_range.1 (hmem n)
   choose U hU using hex
   refine ⟨U, fun a b ↦ hφ ?_, hφ ?_, fun {inst} j ↦ hφ ?_⟩
   · rw [map_mul, map_torusScale, hqmap, hU, hU, hU, h₁]
