@@ -129,18 +129,18 @@ theorem IsAmple.intersectionNumber_pos {a : LineBundleClass X} (ha : a.IsAmple)
 
 /-- **Ample classes are positive along nonconstant curves.** Let `i : C ⟶ Y` be a morphism over `k`
 from a proper curve to a `k`-scheme, whose scheme-theoretic image has more than one point. Then
-every ample class on `Y` has positive degree along `i`. No affineness hypothesis on `i` is needed:
-`Y` is separated because it carries an ample class, so `i` is proper, and a proper morphism from a
-curve onto its image curve is finite. -/
+every ample class on `Y` has positive degree along `i`. Unlike `IsAmple.intersectionNumber_pos`, no
+separate affineness hypothesis on `i` is required. -/
 theorem IsAmple.intersectionNumber_pos_of_not_subsingleton_image {C Y : Scheme.{u}}
     [C.Over (Spec (.of k))] [C.IsCurveOver k] [Y.Over (Spec (.of k))]
     {a : LineBundleClass Y} (ha : a.IsAmple) (i : C ⟶ Y) [i.IsOver (Spec (.of k))]
     (hi : ¬ Subsingleton i.image) : 0 < intersectionNumber k i a := by
+  -- `Y` is separated because it carries an ample class.
   have := ha.isSeparated
   have hC := Scheme.IsCurveOver.topologicalKrullDim_eq_one (X := C) k
   have : IsNoetherian C := Scheme.IsCurveOver.isNoetherian k C
   have : Nontrivial i.image := not_subsingleton_iff_nontrivial.mp hi
-  -- `i` is proper, and so is its corestriction to the image, which is then finite.
+  -- Hence `i` is proper, and so is its corestriction to the image curve, which is then finite.
   have : IsProper (i ≫ Y ↘ Spec (.of k)) := by rw [comp_over]; infer_instance
   have : IsProper i := .of_comp i (Y ↘ Spec (.of k))
   have : IsProper (i.toImage ≫ i.imageι) := by rwa [i.toImage_imageι]
