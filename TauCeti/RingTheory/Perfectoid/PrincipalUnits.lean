@@ -31,9 +31,9 @@ finds a pseudouniformiser `b` with `b ^ (2 * p) ∣ p` in `A°`. For `x ∈ A°`
 
 ## Main results
 
-* `TauCeti.Perfectoid.isPerfectoidTateRing_of_isPowMul`: a complete normed Tate ring with
-  power-multiplicative norm and `‖p‖ < 1`, in which every element at distance less than `1` from `1`
-  is a `p`-th power, is a perfectoid Tate ring at `p`.
+* `TauCeti.Perfectoid.isPerfectoidTateRing_of_isPowMul_of_forall_exists_pow_eq`: a complete normed
+  Tate ring with power-multiplicative norm and `‖p‖ < 1`, in which every element at distance less
+  than `1` from `1` is a `p`-th power, is a perfectoid Tate ring at `p`.
 
 ## References
 
@@ -141,9 +141,10 @@ end Root
 ring with power-multiplicative norm which is a Tate ring and in which `‖p‖ < 1`. If every element of
 `A` at distance less than `1` from `1` is a `p`-th power, then `A` is a perfectoid Tate ring at
 `p`. -/
-theorem isPerfectoidTateRing_of_isPowMul {A : Type*} [NormedCommRing A] [CompleteSpace A]
-    [IsTateRing A] (hA : IsPowMul (‖·‖ : A → ℝ)) {p : ℕ} [Fact p.Prime] (hpA : ‖(p : A)‖ < 1)
-    (hroot : ∀ x : A, ‖x - 1‖ < 1 → ∃ y, y ^ p = x) : IsPerfectoidTateRing p A := by
+theorem isPerfectoidTateRing_of_isPowMul_of_forall_exists_pow_eq {A : Type*} [NormedCommRing A]
+    [CompleteSpace A] [IsTateRing A] (hA : IsPowMul (‖·‖ : A → ℝ)) {p : ℕ} [Fact p.Prime]
+    (hpA : ‖(p : A)‖ < 1) (hroot : ∀ x : A, ‖x - 1‖ < 1 → ∃ y, y ^ p = x) :
+    IsPerfectoidTateRing p A := by
   rcases subsingleton_or_nontrivial A with _ | _
   · exact isPerfectoidTateRing_of_subsingleton p A
   have := hA.normOneClass
@@ -153,7 +154,8 @@ theorem isPerfectoidTateRing_of_isPowMul {A : Type*} [NormedCommRing A] [Complet
     mem_powerBoundedSubring.trans (hϖ.isPowerBounded_iff_norm_le_one hA)
   -- The natural numbers are power-bounded, so their norms are at most `1` and `A` is ultrametric.
   have := IsUltrametricDist.isUltrametricDist_of_isNonarchimedean_norm <|
-    (normRingSeminorm A).isNonarchimedean_of_isPowMul hA fun n ↦ (hO _).mp (natCast_mem _ n)
+    (normRingSeminorm A).isNonarchimedean_of_isPowMul_of_forall_natCast_le_one hA fun n ↦
+      (hO _).mp (natCast_mem _ n)
   -- `ϖ` divides a power of `p`, so some pseudouniformiser divides `p`; take `p`-th roots twice.
   have hϖ1 : ‖ϖ‖ < 1 :=
     (isTopologicallyNilpotent_iff_norm_lt_one_of_isPowMul hA).mp hϖ.isTopologicallyNilpotent

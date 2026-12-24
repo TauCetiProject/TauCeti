@@ -19,6 +19,7 @@ public import TauCeti.RingTheory.Huber.Normed
 public import TauCeti.RingTheory.Huber.ValuedField
 public import TauCeti.RingTheory.WittVector.PadicInt
 
+import TauCeti.NumberTheory.Padics.RingHoms
 import TauCeti.RingTheory.AdicCompletion.Algebra
 import TauCeti.RingTheory.Ideal.RegularPrincipal
 
@@ -48,7 +49,8 @@ The argument uses a regular generator of the integral Fontaine kernel; no choice
 cyclotomic roots is needed.
 
 The plus carrier and its localization `B_dR` are `ℚ_p`-algebras, through `ℤ_p = W(𝔽_p) → W(R♭)`
-(`bDeRhamPlusPadicAlgebra`, `bDeRhamPadicAlgebra`). A nonzerodivisor `ξ` generating the kernel of
+(`bDeRhamPlusPadicAlgebra`, `bDeRhamPadicAlgebra`), and `bDeRhamPlusResidue` is `ℚ_p`-linear
+(`bDeRhamPlusResidue_comp_algebraMap_padic`). A nonzerodivisor `ξ` generating the kernel of
 `θ : W(R♭) → R` stays a nonzerodivisor in the plus carrier (`isRegular_toBDeRhamPlus`), and then
 `B_dR⁺ → B_dR` is injective (`algebraMap_bDeRhamPlus_injective_of_isRegular`). Over a nonzero
 integral perfectoid ring every generator of the kernel of `θ` on the plus carrier is a
@@ -371,6 +373,20 @@ theorem algebraMap_bDeRhamPlus_padicInt (x : ℤ_[p]) :
     algebraMap ℚ_[p] (BDeRhamPlus R p) x =
       toBDeRhamPlus R p (TauCeti.WittVector.padicIntHom p (PreTilt R p) x) :=
   IsLocalization.lift_eq (S := ℚ_[p]) (M := nonZeroDivisors ℤ_[p]) _ x
+
+/-- **Fontaine's map to `C = R[1/p]` is `ℚ_p`-linear**: it is `c` on `ℚ_p`, for any ring
+homomorphism `c : ℚ_p → C` which carries `ℤ_p` into `R`. -/
+theorem bDeRhamPlusResidue_comp_algebraMap_padic {C : Type*} [CommRing C] [Algebra R C]
+    [IsLocalization.Away (p : R) C] {c : ℚ_[p] →+* C} {c₀ : ℤ_[p] →+* R}
+    (h : (algebraMap R C).comp c₀ = c.comp (algebraMap ℤ_[p] ℚ_[p])) :
+    (bDeRhamPlusResidue R p C).comp (algebraMap ℚ_[p] (BDeRhamPlus R p)) = c := by
+  -- Ring homomorphisms from `ℤ_p` to the `p`-adically separated ring `R` are unique.
+  have h₀ := PadicInt.ringHom_eq_of_isHausdorff
+    ((fontaineTheta R p).comp (TauCeti.WittVector.padicIntHom p (PreTilt R p))) c₀
+  refine IsLocalization.ringHom_ext (nonZeroDivisors ℤ_[p]) <| h ▸ RingHom.ext fun y ↦ ?_
+  simp only [RingHom.comp_apply, PadicInt.algebraMap_apply, algebraMap_bDeRhamPlus_padicInt,
+    bDeRhamPlusResidue_toBDeRhamPlus]
+  exact congr(algebraMap R C ($h₀ y))
 
 /-- The native de Rham plus ring is a rational algebra, through its `ℚ_p`-algebra structure. -/
 noncomputable instance bDeRhamPlusRatAlgebra : Algebra ℚ (BDeRhamPlus R p) :=

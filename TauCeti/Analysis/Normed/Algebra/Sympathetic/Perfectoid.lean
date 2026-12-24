@@ -9,12 +9,12 @@ public import Mathlib.NumberTheory.Padics.PadicNumbers
 public import TauCeti.Analysis.Normed.Algebra.Sympathetic.Basic
 public import TauCeti.RingTheory.Huber.Normed
 public import TauCeti.RingTheory.Huber.OpenIdeal
+public import TauCeti.RingTheory.Huber.Padic.Field
 public import TauCeti.RingTheory.Perfectoid.Pair
 
 import Mathlib.Analysis.Normed.Algebra.Ultra
 import TauCeti.Analysis.Normed.Unbundled.RingSeminorm
 import TauCeti.RingTheory.Perfectoid.PrincipalUnits
-import TauCeti.Topology.Algebra.Ring.Subring
 
 /-!
 # Sympathetic algebras are perfectoid
@@ -26,15 +26,16 @@ sympathetic algebras restricts to the subrings `Λ°`.
 
 These results apply to every normed extension `C` of `ℚ_p`, over which `p` is a pseudouniformiser of
 `Λ`. Since every element of `Λ` at distance less than `1` from `1` is a `p`-th power, `Λ` is then a
-perfectoid Tate ring at `p` (`TauCeti.Perfectoid.isPerfectoidTateRing_of_isPowMul`), and hence `Λ°`
-is an integral perfectoid ring with `Λ°[1/p] = Λ`. The restriction to `Λ°` is stated for algebras
+perfectoid Tate ring at `p`
+(`TauCeti.Perfectoid.isPerfectoidTateRing_of_isPowMul_of_forall_exists_pow_eq`), and hence `Λ°` is
+an integral perfectoid ring with `Λ°[1/p] = Λ`. The restriction to `Λ°` is stated for algebras
 which are ultrametric Tate rings, and so covers both kinds of base field.
 
 ## Main definitions
 
-* `TauCeti.SympatheticAlgebra.integersMap`: the ring homomorphism `Λ° →+* Λ'°` induced by a morphism
-  `Λ ⟶ Λ'` of sympathetic algebras.
-* `TauCeti.SympatheticAlgebra.integersAlgebraMap`: the structure map `C° →+* Λ°`.
+* `TauCeti.SympatheticAlgebra.powerBoundedMap`: the ring homomorphism `Λ° →+* Λ'°` induced by a
+  morphism `Λ ⟶ Λ'` of sympathetic algebras.
+* `TauCeti.SympatheticAlgebra.powerBoundedAlgebraMap`: the structure map `C° →+* Λ°`.
 
 ## Main results
 
@@ -73,7 +74,8 @@ variable {C : Type u} [NormedField C]
 instance isUltrametricDist [IsUltrametricDist C] (Λ : SympatheticAlgebra.{u, v} p C) :
     IsUltrametricDist Λ :=
   IsUltrametricDist.isUltrametricDist_of_isNonarchimedean_norm <|
-    (normRingSeminorm Λ).isNonarchimedean_of_isPowMul Λ.isSympathetic.isPowMul_norm fun n ↦ by
+    (normRingSeminorm Λ).isNonarchimedean_of_isPowMul_of_forall_natCast_le_one
+      Λ.isSympathetic.isPowMul_norm fun n ↦ by
       rw [normRingSeminorm_apply, ← map_natCast (algebraMap C Λ), norm_algebraMap']
       exact IsUltrametricDist.norm_natCast_le_one C n
 
@@ -91,22 +93,22 @@ variable {Λ Λ' Λ'' : SympatheticAlgebra.{u, v} p C} [IsUltrametricDist Λ] [I
 
 /-- The ring homomorphism `Λ° →+* Λ'°` between the closed unit balls induced by a morphism
 `Λ ⟶ Λ'` of sympathetic algebras. -/
-noncomputable def integersMap (f : Λ ⟶ Λ') :
+noncomputable def powerBoundedMap (f : Λ ⟶ Λ') :
     powerBoundedSubring Λ →+* powerBoundedSubring Λ' :=
   (f.hom : Λ →+* Λ').powerBoundedSubringMap f.hom.continuous
 
 @[simp]
-theorem coe_integersMap (f : Λ ⟶ Λ') (x : powerBoundedSubring Λ) :
-    (integersMap f x : Λ') = f.hom x :=
+theorem coe_powerBoundedMap (f : Λ ⟶ Λ') (x : powerBoundedSubring Λ) :
+    (powerBoundedMap f x : Λ') = f.hom x :=
   RingHom.coe_powerBoundedSubringMap _ _ x
 
 @[simp]
-theorem integersMap_id : integersMap (𝟙 Λ) = RingHom.id (powerBoundedSubring Λ) :=
+theorem powerBoundedMap_id : powerBoundedMap (𝟙 Λ) = RingHom.id (powerBoundedSubring Λ) :=
   RingHom.ext fun x ↦ Subtype.ext (by simp)
 
-/-- `integersMap` respects composition. -/
-theorem integersMap_comp [IsTateRing Λ'] [IsUltrametricDist Λ''] (f : Λ ⟶ Λ') (g : Λ' ⟶ Λ'') :
-    integersMap (f ≫ g) = (integersMap g).comp (integersMap f) :=
+/-- `powerBoundedMap` respects composition. -/
+theorem powerBoundedMap_comp [IsTateRing Λ'] [IsUltrametricDist Λ''] (f : Λ ⟶ Λ') (g : Λ' ⟶ Λ'') :
+    powerBoundedMap (f ≫ g) = (powerBoundedMap g).comp (powerBoundedMap f) :=
   RingHom.ext fun x ↦ Subtype.ext (by simp)
 
 end Map
@@ -123,19 +125,19 @@ instance isTateRing : IsTateRing Λ := .of_normedAlgebra C Λ
 
 /-- The structure map `C° →+* Λ°` from the ring of integers of `C` to the closed unit ball of a
 sympathetic algebra. -/
-noncomputable def integersAlgebraMap : powerBoundedSubring C →+* powerBoundedSubring Λ :=
+noncomputable def powerBoundedAlgebraMap : powerBoundedSubring C →+* powerBoundedSubring Λ :=
   (algebraMap C Λ).powerBoundedSubringMap (continuous_algebraMap C Λ)
 
 @[simp]
-theorem coe_integersAlgebraMap (x : powerBoundedSubring C) :
-    (integersAlgebraMap Λ x : Λ) = algebraMap C Λ x :=
+theorem coe_powerBoundedAlgebraMap (x : powerBoundedSubring C) :
+    (powerBoundedAlgebraMap Λ x : Λ) = algebraMap C Λ x :=
   RingHom.coe_powerBoundedSubringMap _ _ x
 
 variable {Λ} in
 /-- Morphisms of sympathetic algebras are compatible with the structure maps `C° →+* Λ°`. -/
 @[simp]
-theorem integersMap_comp_integersAlgebraMap (f : Λ ⟶ Λ') :
-    (integersMap f).comp (integersAlgebraMap Λ) = integersAlgebraMap Λ' :=
+theorem powerBoundedMap_comp_powerBoundedAlgebraMap (f : Λ ⟶ Λ') :
+    (powerBoundedMap f).comp (powerBoundedAlgebraMap Λ) = powerBoundedAlgebraMap Λ' :=
   RingHom.ext fun x ↦ Subtype.ext (by simpa using AlgHomClass.commutes f.hom (x : C))
 
 end NontriviallyNormedField
@@ -150,36 +152,26 @@ instance isUltrametricDist_of_normedAlgebra_padic : IsUltrametricDist Λ :=
   have : IsUltrametricDist C := .of_normedAlgebra ℚ_[p]
   isUltrametricDist Λ
 
-/-- `‖p‖ < 1` in a sympathetic algebra over a normed extension of `ℚ_p`. -/
-theorem norm_natCast_prime_lt_one : ‖(p : Λ)‖ < 1 := by
-  rw [← map_natCast (algebraMap C Λ), ← map_natCast (algebraMap ℚ_[p] C), norm_algebraMap',
-    norm_algebraMap']
-  exact Padic.norm_p_lt_one
-
-/-- `p` is a unit of a sympathetic algebra over a normed extension of `ℚ_p`. -/
-theorem isUnit_natCast_prime : IsUnit (p : Λ) := by
-  rw [← map_natCast (algebraMap C Λ), ← map_natCast (algebraMap ℚ_[p] C)]
-  exact ((isUnit_iff_ne_zero.mpr (Nat.cast_ne_zero.mpr (NeZero.ne p))).map _).map _
+/-- Sympathetic algebras over a normed extension of `ℚ_p` are Tate rings. -/
+instance isTateRing_of_normedAlgebra_padic : IsTateRing Λ :=
+  letI := NormedAlgebra.restrictScalars ℚ_[p] C Λ
+  .of_normedAlgebra ℚ_[p] Λ
 
 /-- `p` is a pseudouniformiser of a sympathetic algebra over a normed extension of `ℚ_p`. -/
 theorem isPseudoUniformizer_natCast : IsPseudoUniformizer (p : Λ) :=
-  .of_norm_lt_one (isUnit_natCast_prime Λ) (norm_natCast_prime_lt_one Λ)
-
-/-- Sympathetic algebras over a normed extension of `ℚ_p` are Tate rings, with pseudouniformiser
-`p`. -/
-instance isTateRing_of_normedAlgebra_padic : IsTateRing Λ :=
-  .of_isUnit_norm_lt_one (isUnit_natCast_prime Λ) (norm_natCast_prime_lt_one Λ)
+  letI := NormedAlgebra.restrictScalars ℚ_[p] C Λ
+  Padic.isPseudoUniformizer_natCast Λ
 
 /-- A sympathetic algebra over a normed extension of `ℚ_p` is recovered from its closed unit ball
 `Λ°` by inverting `p`. -/
 instance isLocalization_away_natCast : IsLocalization.Away (p : powerBoundedSubring Λ) Λ :=
-  (powerBoundedSubring Λ).isLocalizationAway_of_isOpen (isOpen_powerBoundedSubring _) _
-    (by simpa using (isPseudoUniformizer_natCast Λ).isTopologicallyNilpotent)
-    (by simpa using isUnit_natCast_prime Λ)
+  letI := NormedAlgebra.restrictScalars ℚ_[p] C Λ
+  Padic.isLocalization_away_natCast_powerBoundedSubring Λ
 
 /-- **Sympathetic algebras over a normed extension of `ℚ_p` are perfectoid Tate rings at `p`.** -/
 instance isPerfectoidTateRing : IsPerfectoidTateRing p Λ :=
-  isPerfectoidTateRing_of_isPowMul Λ.isSympathetic.isPowMul_norm (norm_natCast_prime_lt_one Λ)
+  isPerfectoidTateRing_of_isPowMul_of_forall_exists_pow_eq Λ.isSympathetic.isPowMul_norm
+    (letI := NormedAlgebra.restrictScalars ℚ_[p] C Λ; Padic.norm_natCast_lt_one Λ)
     Λ.isSympathetic.exists_pow_eq
 
 end Padic
