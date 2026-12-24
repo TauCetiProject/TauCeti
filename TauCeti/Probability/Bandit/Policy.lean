@@ -39,9 +39,9 @@ that the law depends on the kernels of the policy only almost everywhere
 followed by the environment (`TauCeti.Bandit.envLaw_map_eval`), which gives the expectations of
 the reward of one round (`TauCeti.Bandit.integral_ite_arm`, `TauCeti.Bandit.integral_arm_reward`).
 Deterministic policies (`TauCeti.Bandit.Policy.deterministic`)
-play in the sets containing their choices, so that for countably many arms every family of
-nonempty sets determined by the past, with measurable membership events, is played in by some
-policy (`TauCeti.Bandit.Policy.exists_playsIn`).
+play in the sets containing their choices, so that for a nonempty countable type of arms every
+family of nonempty sets determined by the past, with measurable membership events, is played in by
+some deterministic policy (`TauCeti.Bandit.Policy.exists_playsIn`).
 
 The policy of a Markov decision process, `TauCeti.HistoryPolicy`, conditions each action on the
 current state; a bandit has no state, and its reward is drawn after the arm, so its trajectory
@@ -498,48 +498,36 @@ theorem deterministic_playsIn_iff [MeasurableSingletonClass ι] {S : ℕ → (�
   · by_contra hω
     simpa [Kernel.deterministic_apply, Measure.dirac_apply, hω] using h.2 n ω
 
-/-- For countably many arms, some deterministic policy plays in the sets `S` if every `S t ω` is
-nonempty, is determined by the rounds before `t`, and has measurable events `{ω | a ∈ S t ω}`: in
-every round it plays the first arm of `S t ω` in an enumeration of the arms. -/
+/-- For a nonempty countable type of arms, some deterministic policy plays in the sets `S` if
+every `S t ω` is nonempty, is determined by the rounds before `t`, and has measurable events
+`{ω | a ∈ S t ω}`. -/
 theorem exists_playsIn [Countable ι] [Nonempty ι] {S : ℕ → (ℕ → ι × ℝ) → Set ι}
     (hne : ∀ t ω, (S t ω).Nonempty) (hdep : ∀ t, DependsOn (S t) (Set.Iio t))
     (hmeas : ∀ t a, MeasurableSet {ω | a ∈ S t ω}) :
-    ∃ π : Policy ι, π.PlaysIn S := by
-  obtain ⟨e, he⟩ := Countable.exists_injective_nat ι
-  have hwf : WellFounded fun a b : ι ↦ e a < e b := InvImage.wf e wellFounded_lt
-  -- `g t ω` is the arm of `S t ω` that comes first in the enumeration `e`.
-  let g (t : ℕ) (ω : ℕ → ι × ℝ) : ι := hwf.min (S t ω) (hne t ω)
-  have hg_mem (t : ℕ) (ω : ℕ → ι × ℝ) : g t ω ∈ S t ω := hwf.min_mem _ _
-  have hg_eq_iff (t : ℕ) (ω : ℕ → ι × ℝ) (a : ι) :
-      g t ω = a ↔ a ∈ S t ω ∧ ∀ b ∈ S t ω, ¬e b < e a := by
-    refine ⟨fun h ↦ h ▸ ⟨hg_mem t ω, fun b hb ↦ hwf.not_lt_min _ hb⟩, fun ⟨ha, hmin⟩ ↦ ?_⟩
-    exact he (le_antisymm (not_lt.1 (hwf.not_lt_min _ ha)) (not_lt.1 (hmin _ (hg_mem t ω))))
-  have hg_dep (t : ℕ) : DependsOn (g t) (Set.Iio t) := fun ω ω' h ↦ by
-    rw [hg_eq_iff, hdep t h]
-    exact (hg_eq_iff t ω' _).1 rfl
-  have hg_meas (t : ℕ) : Measurable (g t) := by
-    refine measurable_to_countable' fun a ↦ ?_
-    have : g t ⁻¹' {a} = {ω | a ∈ S t ω} ∩ ⋂ (b) (_ : e b < e a), {ω | b ∈ S t ω}ᶜ := by
-      ext ω
-      simp only [Set.mem_preimage, Set.mem_singleton_iff, hg_eq_iff, Set.mem_inter_iff,
-        Set.mem_iInter, Set.mem_compl_iff, Set.mem_ofPred_eq]
-      exact and_congr_right fun _ ↦ forall_congr' fun b ↦ by tauto
-    rw [this]
-    exact (hmeas t a).inter (.iInter fun b ↦ .iInter fun _ ↦ (hmeas t b).compl)
+    ∃ (a₀ : ι) (f : (n : ℕ) → ((_ : Iic n) → ι × ℝ) → ι) (hf : ∀ n, Measurable (f n)),
+      (deterministic a₀ f hf).PlaysIn S := by
+  classical
+  -- In every round the policy plays the first arm of `S t ω` in an enumeration `e` of the arms.
+  obtain ⟨e, he⟩ := exists_surjective_nat ι
+  have hex (t : ℕ) (ω : ℕ → ι × ℝ) : ∃ k, e k ∈ S t ω := by
+    obtain ⟨a, ha⟩ := hne t ω
+    obtain ⟨k, rfl⟩ := he a
+    exact ⟨k, ha⟩
+  let g (t : ℕ) (ω : ℕ → ι × ℝ) : ι := e (Nat.find (hex t ω))
+  have hg_mem (t : ℕ) (ω : ℕ → ι × ℝ) : g t ω ∈ S t ω := Nat.find_spec (hex t ω)
+  have hg_dep (t : ℕ) : DependsOn (g t) (Set.Iio t) := fun ω ω' h ↦
+    congrArg e (Nat.find_congr' fun {k} ↦ by rw [hdep t h])
+  have hg_meas (t : ℕ) : Measurable (g t) :=
+    Measurable.find (f := fun k _ ↦ e k) (fun _ ↦ measurable_const) (fun k ↦ hmeas t (e k))
+      (hex t)
   -- A history through round `n` is extended to a trajectory by a fixed arm and reward.
-  let x₀ : ι × ℝ := (Classical.arbitrary ι, 0)
-  let ext (n : ℕ) (h : (_ : Iic n) → ι × ℝ) (s : ℕ) : ι × ℝ :=
-    if hs : s ≤ n then h ⟨s, mem_Iic.2 hs⟩ else x₀
-  have hext_meas (n : ℕ) : Measurable (ext n) := by
-    refine Measurable.of_eval fun s ↦ ?_
-    by_cases hs : s ≤ n
-    · simpa only [ext, hs, dite_true] using measurable_pi_apply _
-    · simpa only [ext, hs, dite_false] using measurable_const
-  have hext (n : ℕ) (ω : ℕ → ι × ℝ) : g (n + 1) (ext n (frestrictLe n ω)) = g (n + 1) ω :=
+  let x₀ : ι × ℝ := (e 0, 0)
+  have hext (n : ℕ) (ω : ℕ → ι × ℝ) :
+      g (n + 1) (Function.updateFinset (fun _ ↦ x₀) (Iic n) (frestrictLe n ω)) = g (n + 1) ω :=
     hg_dep (n + 1) fun s hs ↦ by
-      simp [ext, Nat.lt_succ_iff.1 (Set.mem_Iio.1 hs)]
-  refine ⟨deterministic (g 0 fun _ ↦ x₀) (fun n h ↦ g (n + 1) (ext n h))
-    (fun n ↦ (hg_meas (n + 1)).comp (hext_meas n)), deterministic_playsIn (fun ω ↦ ?_)
+      simp [Function.updateFinset_def, Nat.lt_succ_iff.1 (Set.mem_Iio.1 hs)]
+  refine ⟨g 0 fun _ ↦ x₀, fun n h ↦ g (n + 1) (Function.updateFinset (fun _ ↦ x₀) (Iic n) h),
+    fun n ↦ (hg_meas (n + 1)).comp measurable_updateFinset, deterministic_playsIn (fun ω ↦ ?_)
     (fun n ω ↦ ?_)⟩
   · rw [(hg_dep 0).mono (by simp) |>.empty _ ω]
     exact hg_mem 0 ω

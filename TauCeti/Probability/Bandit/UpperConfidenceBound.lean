@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Bandit.PrefixSum
-public import Mathlib.MeasureTheory.Constructions.BorelSpace.Real
 import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Probability.Moments.SubGamma
 
@@ -25,12 +24,14 @@ count. A UCB policy plays, in every round, an arm of largest index, with ties br
 
 ## Main statements
 
-* `TauCeti.Bandit.exists_isUCB`: for finitely many arms, a UCB policy exists.
+* `TauCeti.Bandit.exists_isUCB`: for a finite nonempty type of arms with measurable singletons,
+  a deterministic UCB policy exists.
 * `TauCeti.Bandit.IsUCB.integral_pullCount_le`: for a UCB policy with `δ = 1 / n²`, if the
   centred reward laws of an arm `a` of gap `Δ_a > 0` and of an optimal arm are `c`-sub-Gaussian,
   the expected number of plays of `a` in the first `n` rounds is at most `3 + 16 c log n / Δ_a²`.
-* `TauCeti.Bandit.IsUCB.regret_le`: if all centred reward laws are `c`-sub-Gaussian, the regret
-  after `n` rounds is at most `3 ∑ₐ Δ_a + ∑_{Δ_a > 0} 16 c log n / Δ_a`.
+* `TauCeti.Bandit.IsUCB.regret_le`: for a UCB policy with `δ = 1 / n²`, if all centred reward
+  laws are `c`-sub-Gaussian, the regret after `n` rounds is at most
+  `3 ∑ₐ Δ_a + ∑_{Δ_a > 0} 16 c log n / Δ_a`.
 
 The concentration inputs are the union bound
 `TauCeti.Bandit.measureReal_exists_empMean_add_sqrt_lt_le` for an optimal arm and the strict
@@ -120,11 +121,11 @@ theorem isUCB_iff {c : ℝ≥0} {δ : ℝ} {π : Policy ι} :
     IsUCB c δ π ↔ π.PlaysIn fun t ω ↦ {a | ∀ b, ucbIndex c δ b t ω ≤ ucbIndex c δ a t ω} :=
   Iff.rfl
 
-/-- For finitely many arms with measurable singletons a UCB policy exists, for every variance
-proxy and confidence level: the policy that plays the first arm of largest index in an enumeration
-of the arms. -/
+/-- For a finite nonempty type of arms with measurable singletons, a deterministic UCB policy
+exists for every variance proxy and confidence level. -/
 theorem exists_isUCB [MeasurableSingletonClass ι] [Finite ι] [Nonempty ι] (c : ℝ≥0) (δ : ℝ) :
-    ∃ π : Policy ι, IsUCB c δ π := by
+    ∃ (a₀ : ι) (f : (n : ℕ) → ((_ : Iic n) → ι × ℝ) → ι) (hf : ∀ n, Measurable (f n)),
+      IsUCB c δ (Policy.deterministic a₀ f hf) := by
   refine Policy.exists_playsIn (fun t ω ↦ ?_) (fun t ω ω' h ↦ ?_) (fun t a ↦ ?_)
   · exact Finite.exists_max fun a ↦ ucbIndex c δ a t ω
   · simp only [dependsOn_ucbIndex c δ _ t h]
@@ -184,10 +185,9 @@ private lemma measureReal_mean_le_prefixSum_div_add_sqrt_le {a b : ι}
     refine (Real.sqrt_lt' (by positivity)).2 ?_
     rw [div_lt_iff₀ hu']
     nlinarith
-  have hsq : √(2 * (c * u) * L) = u * s := by
-    rw [mul_assoc, mul_comm (c : ℝ), mul_assoc, ← mul_assoc, mul_comm _ (u : ℝ),
-      ← Real.sqrt_mul_eq_mul_sqrt_div _ hu'.le]
-    ring_nf
+  have hsq : √(2 * (c * u) * L) = u * s :=
+    calc √(2 * (c * u) * L) = √(2 * c * L * u) := by congr 1; ring
+      _ = u * s := Real.sqrt_mul_eq_mul_sqrt_div _ hu'.le
   refine (measureReal_mono ?_).trans
     ((hasSubgaussianMGF_prefixNoise ν π a hνa u n).hasSubgammaMGF.measureReal_gt_sqrt_add_le L)
   rintro ω ⟨hn, hω⟩
