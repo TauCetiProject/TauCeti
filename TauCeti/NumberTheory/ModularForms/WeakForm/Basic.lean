@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.StrictLevel
 public import TauCeti.NumberTheory.ModularForms.MulDiscriminant
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Growth
+public import Mathlib.Algebra.GradedMonoid
 
 /-!
 # Weak forms on subgroups of `SL₂(ℤ)`
@@ -195,6 +196,26 @@ theorem pow (hf : IsWeakForm Γ k f) (n : ℕ) : IsWeakForm Γ (n * k) (f ^ n) :
     ring
 
 end IsWeakForm
+
+/-! ### The graded weak-form carrier -/
+
+/-- The submodule of scalar weak forms of integral weight on Γ. -/
+def weakFormCarrier (Γ : Subgroup SL(2, ℤ)) (k : ℤ) : Submodule ℂ (ℍ → ℂ) where
+  carrier := {f | IsWeakForm Γ k f}
+  zero_mem' := isWeakForm_zero
+  add_mem' hf hg := hf.add hg
+  smul_mem' c _ hf := hf.smul c
+
+/-- Membership is precisely the existing weak-form predicate. -/
+@[simp]
+theorem mem_weakFormCarrier_iff (Γ : Subgroup SL(2, ℤ)) (k : ℤ) (f : ℍ → ℂ) :
+    f ∈ weakFormCarrier Γ k ↔ IsWeakForm Γ k f := Iff.rfl
+
+/-- The homogeneous weak-form submodules contain one and multiply according to their weights. -/
+instance (Γ : Subgroup SL(2, ℤ)) : SetLike.GradedMonoid (weakFormCarrier Γ) where
+  one_mem := (mem_weakFormCarrier_iff Γ 0 1).2 (isWeakForm_const 1)
+  mul_mem i j f g hf hg := (mem_weakFormCarrier_iff Γ (i + j) (f * g)).2
+    (((mem_weakFormCarrier_iff Γ i f).1 hf).mul ((mem_weakFormCarrier_iff Γ j g).1 hg))
 
 /-! ### Translates by `SL₂(ℤ)` and periodicity -/
 
