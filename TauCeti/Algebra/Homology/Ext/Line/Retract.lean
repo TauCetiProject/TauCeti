@@ -66,24 +66,21 @@ bijective if and only if the line-formula map `(a, b) ↦ Φ(a) + Φ(b) · η` i
 theorem bijective_lerayHirsch_iff_bijective_lineMap
     {θ : Bool → TotalExt.{w'} (Φ.obj M) (Φ.obj M)} (hθ : θ true = mk₀ (𝟙 _)) (S : C) :
     Function.Bijective (lerayHirsch Φ θ S) ↔ Function.Bijective (lineMap Φ (θ false) S) := by
-  let e : (⨁ _ : Bool, TotalExt.{w} S M) ≃ TotalExt.{w} S M × TotalExt.{w} S M :=
-    (DirectSum.addEquivProd fun _ : Bool ↦ TotalExt.{w} S M).toEquiv.trans
-      ((Equiv.boolArrowEquivProd _).trans (Equiv.prodComm _ _))
-  have he : lerayHirsch Φ θ S = lineMap Φ (θ false) S ∘ e := by
-    refine funext fun x ↦ ?_
-    induction x using DirectSum.induction_on with
-    | zero =>
-      have : e 0 = 0 := rfl
-      simp [this]
-    | of i x =>
-      have : e (DirectSum.of _ i x) = (if i then x else 0, if i then 0 else x) := by
-        cases i <;> rfl
-      cases i <;> simp [this, hθ]
-    | add x y hx hy =>
-      have : e (x + y) = e x + e y := rfl
-      rw [Function.comp_apply] at hx hy ⊢
-      rw [this, map_add, map_add, hx, hy]
-  rw [he, Function.Bijective.of_comp_iff _ e.bijective]
+  classical
+  -- the additive equivalence `w ↦ (w true, w false)`
+  let e : (⨁ _ : Bool, TotalExt.{w} S M) ≃+ TotalExt.{w} S M × TotalExt.{w} S M :=
+    { toFun x := (x true, x false)
+      invFun p := DirectSum.of _ true p.1 + DirectSum.of _ false p.2
+      left_inv x := DirectSum.ext fun i ↦ by cases i <;> simp [DirectSum.of_apply]
+      right_inv p := by simp [DirectSum.of_apply]
+      map_add' x y := by simp }
+  -- `e` evaluates by its definition
+  have he_apply (x : ⨁ _ : Bool, TotalExt.{w} S M) : e x = (x true, x false) := rfl
+  have he : lerayHirsch Φ θ S = (lineMap Φ (θ false) S).comp e.toAddMonoidHom := by
+    refine DirectSum.addHom_ext fun i x ↦ ?_
+    cases i <;> simp [he_apply, lerayHirsch_of, hθ, DirectSum.of_apply]
+  rw [he, AddMonoidHom.coe_comp]
+  exact Function.Bijective.of_comp_iff _ e.bijective
 
 end Bool
 

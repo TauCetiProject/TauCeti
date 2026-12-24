@@ -46,7 +46,8 @@ Zariski-locally, also after whiskering along any ring-valued functor `g : C ⥤ 
   `affinePt_mem_affineChart`, `mem_affineChart_iff_exists_affinePt`, and
   `affinePt_mem_inftyChart_iff`.
 * `TauCeti.projLine.basePt`: the constant point `affinePt 0` as a natural transformation from the
-  constant functor `PUnit` to `h ⋙ projLine`, with `basePt_app_apply`.
+  constant functor `PUnit` to `h ⋙ projLine`, with `basePt_app_apply` and its restriction
+  `whiskerLeft_basePt`.
 * `TauCeti.projLine.affineChart`, `TauCeti.projLine.inftyChart`: the two standard charts of
   `projLine`, with `mem_affineChart_iff`, `mem_inftyChart_iff`, and
   `exists_notMem_mem_whiskerLeft_affineChart_sup_inftyChart`.
@@ -363,6 +364,13 @@ theorem basePt_app_apply {E : Type*} [Category* E] (h : E ⥤ CommRingCat.{u}) (
     (x : PUnit.{u + 1}) :
     (show PUnit.{u + 1} ⟶ projLine.obj (h.obj e) from (basePt h).app e) x = affinePt 0 := by
   rfl
+
+/-- Restricting `TauCeti.projLine.basePt` along `ψ : E' ⥤ E` gives the base point of `ψ ⋙ h`. -/
+@[simp]
+theorem whiskerLeft_basePt {E E' : Type*} [Category* E] [Category* E'] (ψ : E' ⥤ E)
+    (h : E ⥤ CommRingCat.{u}) : ψ.whiskerLeft (basePt h) = basePt (ψ ⋙ h) := by
+  ext e x
+  exact (basePt_app_apply h (ψ.obj e) x).trans (basePt_app_apply (ψ ⋙ h) e x).symm
 
 /-- For any ring-valued functor `g : C ⥤ CommRingCat.{u}`, any point `q ∈ (g ⋙ projLine).obj A`,
 and any proper ideal `m ≠ ⊤` of `g.obj A`, there is `a ∉ m` such that `q` maps into the whiskered
