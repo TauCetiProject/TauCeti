@@ -13,8 +13,7 @@ public import TauCeti.CategoryTheory.Filtration.FiniteFlag.Ordered
 
 In the abelian setting, first-extension vanishing gives the splitting hypothesis
 for retract closure of flags with ordered factors. For an upper set of labels,
-first-extension vanishing alone separates the flag into two parts, and Hom vanishing
-alone makes the separation functorial.
+first-extension vanishing alone separates the flag into two parts.
 -/
 
 public section
@@ -51,22 +50,6 @@ theorem exists_shortExact_of_isUpperSet [HasExt.{t} C] (Θ : I → C)
   rintro @⟨A, M, B, a, b, w⟩ hS ⟨i⟩ ⟨j⟩
   exact ((abelian_conflation _).mp hS).nonempty_splitting_of_ext_eq_zero
     (he i j fun hij ↦ j.property (hs hij i.property))
-
-/-- Suppose maps from `Θ i` to `Θ j` vanish unless `i ≤ j`. If the first term of `S` is
-filtered by an upper set of labels and the last term of `T` by its complement, every map
-of middle terms extends uniquely to a morphism of short exact sequences from `S` to `T`. -/
-theorem existsUnique_hom_of_isUpperSet (Θ : I → C)
-    (ho : ∀ i j, ¬ i ≤ j → ∀ f : Θ i ⟶ Θ j, f = 0)
-    {s : Set I} (hs : IsUpperSet s) {S T : ShortComplex C}
-    (hS : S.ShortExact) (hT : T.ShortExact)
-    (h₁ : (ExactStructure.abelian C).hasFiniteFlag (ObjectProperty.ofObj
-      (fun j : s ↦ Θ j)) S.X₁)
-    (h₃ : (ExactStructure.abelian C).hasFiniteFlag (ObjectProperty.ofObj
-      (fun j : ↥sᶜ ↦ Θ j)) T.X₃) (f : S.X₂ ⟶ T.X₂) : ∃! φ : S ⟶ T, φ.τ₂ = f := by
-  refine existsUnique_hom_of_hasFiniteFlag ((abelian_conflation _).mpr hS)
-    ((abelian_conflation _).mpr hT) h₁ h₃ ?_ f
-  rintro _ _ ⟨i⟩ ⟨j⟩
-  exact ho i j fun hij ↦ j.property (hs hij i.property)
 
 /-- Objects filtered by `Θ` are closed under retracts if the factors have local
 endomorphism rings and nonzero maps and first extensions respect the weak and strict
