@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Ramp
 public import TauCeti.Statistics.Learning.Risk.Basic
+import TauCeti.Algebra.Order.BigOperators.Expect
 
 /-!
 # Margin error, the ramp loss and the empirical margin loss
@@ -323,11 +324,8 @@ theorem empiricalMarginLoss_nonneg (ρ : ℝ) (h : X → ℝ) (z : Fin n → X �
 @[simp]
 theorem empiricalMarginLoss_le_one (ρ : ℝ) (h : X → ℝ) (z : Fin n → X × Bool) :
     empiricalMarginLoss ρ h z ≤ 1 := by
-  rw [empiricalMarginLoss_def]
-  refine div_le_one_of_le₀ ?_ n.cast_nonneg
-  calc ∑ i, rampLoss ρ (labelSign (z i).2 * h (z i).1) ≤ ∑ _i : Fin n, (1 : ℝ) :=
-        sum_le_sum fun i _ ↦ rampLoss_le_one _ _
-    _ = n := by simp
+  rw [empiricalMarginLoss_eq_empiricalMean, empiricalMean_eq_expect]
+  exact expect_le_of_nonneg zero_le_one fun i _ ↦ rampLoss_le_one _ _
 
 /-- On a fixed sample, the empirical margin loss increases with the margin parameter `ρ > 0`. -/
 theorem monotoneOn_empiricalMarginLoss_left (h : X → ℝ) (z : Fin n → X × Bool) :
