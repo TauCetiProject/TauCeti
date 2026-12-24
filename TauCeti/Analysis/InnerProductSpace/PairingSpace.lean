@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
 public import TauCeti.Analysis.InnerProductSpace.SesquilinearForm
+import TauCeti.Analysis.InnerProductSpace.OrthogonalSpanSingleton
 
 /-!
 # The inner product space of a positive definite sesquilinear form
@@ -113,11 +114,11 @@ theorem inner_def (x y : W) : ⟪equiv P x, equiv P y⟫_𝕜 = P x y :=
 theorem inner_starProjection (Θ Ξ Ξ' : W) :
     ⟪(𝕜 ∙ equiv P Θ).starProjection (equiv P Ξ), (𝕜 ∙ equiv P Θ).starProjection (equiv P Ξ')⟫_𝕜 =
       linePairing P Θ Ξ Ξ' := by
-  rw [linePairing_def, ← inner_def, ← inner_def, ← inner_def,
-    Submodule.inner_starProjection_left_eq_right,
-    Submodule.starProjection_eq_self_iff.2 (Submodule.starProjection_apply_mem ..),
-    Submodule.starProjection_singleton, inner_smul_right, inner_self_eq_norm_sq_to_K]
-  simp [field]
+  rw [linePairing_def, ← inner_def, ← inner_def, ← inner_def]
+  by_cases h : equiv P Θ = 0
+  · simp [h]
+  rw [TauCeti.inner_mul_inner_eq_inner_self_mul_inner_starProjection,
+    mul_div_cancel_left₀ _ (inner_self_ne_zero.2 h)]
 
 /-- A linear map of `W` preserving `P` is a linear isometry of the pairing space. -/
 def linearIsometry (f : W →ₗ[𝕜] W) (hf : ∀ x y, P (f x) (f y) = P x y) :
