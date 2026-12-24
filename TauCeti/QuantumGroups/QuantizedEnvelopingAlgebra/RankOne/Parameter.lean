@@ -104,7 +104,7 @@ theorem exists_algHom_uqSl2_self_iff (hq : IsGenericQuantumParameter q) {i : ι}
     (∃ φ : UqSl2 q →ₐ[ℂ] QuantizedEnvelopingAlgebra D q,
       φ (UqSl2.e q) = e D q i ∧ φ (UqSl2.f q) = f D q i ∧ φ (UqSl2.k q) = simpleK D q i) ↔
       D.symmetrizer i = 1 := by
-  rw [exists_algHom_uqSl2_iff hq.ne_zero ((hq.pow (D.symmetrizer_pos i)).pow_ne_one two_pos)]
+  rw [exists_algHom_uqSl2_iff hq.ne_zero (hq.pow_symmetrizer_sq_ne_one i)]
   exact ⟨fun h => (hq.pow_injective (by simpa using h)).symm, fun h => by rw [h, pow_one]⟩
 
 /-- **The long simple root of a double bond.** Let `aᵢⱼ = -2` and `aⱼᵢ = -1`, so that `αᵢ` is the

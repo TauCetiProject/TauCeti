@@ -13,6 +13,7 @@ public import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
 import TauCeti.Algebra.Module.LinearMap.Semilinear.Tower
 import TauCeti.LinearAlgebra.Eigenspace.DiagonalBasis
 import TauCeti.Algebra.Module.Submodule.ISupRange
+import TauCeti.LinearAlgebra.Submodule.EqOn
 
 /-!
 # Type-1 weight modules and integrable modules
@@ -61,7 +62,8 @@ direct sums, and under submodules.
   in the `Fᵢ`, or in their divided powers, lowers the weight by the weight of the word.
 * `TauCeti.QuantizedEnvelopingAlgebra.e_smul_f_pow_succ_smul`: `EᵢFᵢⁿ⁺¹` on `M_λ`.
 * `TauCeti.QuantizedEnvelopingAlgebra.iSupIndep_weightSpace`: for generic `q` the weight spaces
-  are independent.
+  are independent; `IsTypeOneWeightModule.isInternal_weightSpace`: a type-1 weight module is their
+  direct sum.
 * `TauCeti.QuantizedEnvelopingAlgebra.toralBinomial_smul_mem_weightSpace`: the toral binomials
   preserve the weight spaces.
 * `TauCeti.QuantizedEnvelopingAlgebra.eq_weightSpace_of_iSup_eq_top`: for generic `q`, spanning
@@ -73,6 +75,9 @@ direct sums, and under submodules.
 * `TauCeti.QuantizedEnvelopingAlgebra.list_prod_e_smul_mem_weightSpace`,
   `TauCeti.QuantizedEnvelopingAlgebra.list_prod_f_smul_mem_weightSpace`: words in the `Eᵢ` raise,
   and words in the `Fᵢ` lower, weights by the sum of the corresponding simple roots.
+* `TauCeti.QuantizedEnvelopingAlgebra.IsTypeOneWeightModule.map_smul_of_generators`: a `K`-linear
+  map out of a type-1 weight module is `U`-linear if it commutes with the generators on weight
+  vectors.
 * `TauCeti.QuantizedEnvelopingAlgebra.IsTypeOneWeightModule.exists_forall_list_prod_smul_eq_zero`:
   if long words in a family of elements of `U` kill every weight vector of a type-1 weight module,
   they kill every vector of it.
@@ -373,6 +378,13 @@ theorem eq_weightSpace_of_iSup_eq_top (hq : IsGenericQuantumParameter q) {G : X 
   rw [← weightSpace_eq_iInf_eigenspace]
   exact fun m hm => mem_weightSpace.mpr fun y => hk mu y m hm
 
+/-- For a generic parameter `q`, a type-1 weight module is the direct sum of its weight spaces. -/
+theorem IsTypeOneWeightModule.isInternal_weightSpace [DecidableEq X]
+    (h : IsTypeOneWeightModule D q M) (hq : IsGenericQuantumParameter q) :
+    DirectSum.IsInternal (weightSpace D q M) :=
+  DirectSum.isInternal_submodule_of_iSupIndep_of_iSup_eq_top (iSupIndep_weightSpace hq)
+    (isTypeOneWeightModule_iff.mp h)
+
 /-- A `U`-submodule `S` meets the sum of the type-1 weight spaces in the sum of its intersections
 with them, for every `q`. -/
 theorem inf_iSup_weightSpace (S : Submodule (QuantizedEnvelopingAlgebra D q) M) :
@@ -549,6 +561,27 @@ theorem IsTypeOneWeightModule.exists_forall_list_prod_smul_eq_zero
     obtain ⟨l', hl'⟩ := hn
     exact ⟨max l l', fun w hw => by
       rw [smul_add, hl w (le_of_max_le_left hw), hl' w (le_of_max_le_right hw), add_zero]⟩
+
+/-- A `K`-linear map from a type-1 weight module to a `U`-module is `U`-linear if it commutes with
+the generators on weight vectors. -/
+theorem IsTypeOneWeightModule.map_smul_of_generators (hM : IsTypeOneWeightModule D q M)
+    {T : M →ₗ[K] N}
+    (hk : ∀ lam, ∀ m ∈ weightSpace D q M lam, ∀ y, T (k D q y • m) = k D q y • T m)
+    (he : ∀ lam, ∀ m ∈ weightSpace D q M lam, ∀ i, T (e D q i • m) = e D q i • T m)
+    (hf : ∀ lam, ∀ m ∈ weightSpace D q M lam, ∀ i, T (f D q i • m) = f D q i • T m)
+    (u : QuantizedEnvelopingAlgebra D q) (m : M) : T (u • m) = u • T m := by
+  have key (u : QuantizedEnvelopingAlgebra D q)
+      (h : ∀ lam, ∀ m ∈ weightSpace D q M lam, T (u • m) = u • T m) (m : M) :
+      T (u • m) = u • T m :=
+    LinearMap.congr_fun (Submodule.hom_ext_of_iSup_eq_top (isTypeOneWeightModule_iff.mp hM)
+      (f := T ∘ₗ DistribSMul.toLinearMap K M u) (g := DistribSMul.toLinearMap K N u ∘ₗ T) h) m
+  induction u using QuantizedEnvelopingAlgebra.induction generalizing m with
+  | algebraMap' c => simp only [algebraMap_smul, map_smul]
+  | e i => exact key _ (fun lam m hm => he lam m hm i) m
+  | f i => exact key _ (fun lam m hm => hf lam m hm i) m
+  | k y => exact key _ (fun lam m hm => hk lam m hm y) m
+  | add a b ha hb => rw [add_smul, map_add, ha, hb, add_smul]
+  | mul a b ha hb => rw [mul_smul, ha, hb, mul_smul]
 
 variable {α : Type*} {P : α → Type*} [∀ a, AddCommGroup (P a)] [∀ a, Module K (P a)]
   [∀ a, Module (QuantizedEnvelopingAlgebra D q) (P a)]
