@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.PrincipalSymbol.ExternalProduct.Uncut
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Sobolev.ProductChart.BlockApproximation
-import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.PatchedQuantization
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Symbol.Adjoint.FormalAdjoint
 
 /-!
@@ -25,10 +24,12 @@ of `D_P ⊗ 1 + Γ ⊗ D_Q` are in general not pseudodifferential on `M × N`.
 `TauCeti.exists_blockLinearMap_mem_sectionClassicalPseudodifferentialOperators_norm_sub_lt`
 approximates bounded extensions `H^m → H⁰` of these entries by the entries of a classical operator
 with principal symbol positive relative to the uncut external product of the symbols, starting from
-decompositions of `P`, `P'`, `Q` and `Q'` into chart quantizations. This file supplies these
-decompositions: a classical operator and its formal adjoint are sums of chart quantizations over
-the same charts with the same weights, modulo operators of order `-∞`, with principal symbols
-`θᵢ σ_m(P)` and `θᵢ σ_m(P)†`. So the approximation holds for every pair of elliptic operators, with
+decompositions of `P`, `P'`, `Q` and `Q'` into chart quantizations. These exist for a classical
+operator and its formal adjoint, over the same charts with the same weights, modulo operators of
+order `-∞`, with principal symbols `θᵢ σ_m(P)` and `θᵢ σ_m(P)†`
+(`exists_sub_sum_mem_sectionSmoothingPseudodifferentialOperators_of_forall_integral_inner_eq`, in
+the namespace `TauCeti`).
+So the approximation holds for every pair of elliptic operators, with
 the uncut external product `A(σ_P, σ_P†, σ_Q, σ_Q†)`
 (`TauCeti.sectionUncutExternalProductCotangentSymbol`).
 
@@ -49,92 +50,12 @@ public section
 
 noncomputable section
 
-open Bundle Function MeasureTheory Set
+open Bundle MeasureTheory
 open scoped ContDiff Manifold TensorProduct Distributions InnerProductSpace
 
 namespace TauCeti
 
 attribute [local instance] prodEuclideanChartedSpace isManifold_prodEuclideanChartedSpace
-
-/-! ### Chart decompositions of an operator and its formal adjoint -/
-
-section Decomposition
-
-variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
-  [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [CompactSpace M]
-  [MeasurableSpace M] [OpensMeasurableSpace M] {μ : Measure M} [IsFiniteMeasureOnCompacts μ]
-  {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [FiniteDimensional ℂ V]
-  {E : M → Type*} [TopologicalSpace (TotalSpace V E)] [∀ x, NormedAddCommGroup (E x)]
-  [∀ x, InnerProductSpace ℂ (E x)] [FiberBundle V E] [VectorBundle ℝ V E] [VectorBundle ℂ V E]
-  [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)]
-  {W : Type*} [NormedAddCommGroup W] [NormedSpace ℂ W] [FiniteDimensional ℂ W]
-  {F : M → Type*} [TopologicalSpace (TotalSpace W F)] [∀ x, NormedAddCommGroup (F x)]
-  [∀ x, InnerProductSpace ℂ (F x)] [FiberBundle W F] [VectorBundle ℝ W F] [VectorBundle ℂ W F]
-  [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)]
-  {P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
-  {P' : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯} {m : ℝ}
-
-/-- **Chart decompositions of an operator and its formal adjoint over the same charts.** On a
-compact manifold, a classical operator `P` of order `m` between bundles with smooth Hermitian
-metrics and a formal adjoint `P'` of `P` are, modulo operators of order `-∞`, sums of chart
-quantizations over the same finite family of charts, with principal symbols `θᵢ σ_m(P)` and
-`θᵢ σ_m(P)†` for the same weights `θᵢ ≥ 0` adding up to `1`. -/
-private theorem exists_sub_sum_sectionChartQuantization_mem_of_forall_integral_inner_eq
-    (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ)
-    (hE : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
-      IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V E)
-    (hF : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (F x)
-      IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ W F)
-    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
-    (hPP' : ∀ u v, ∫ x, ⟪P u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, P' v x⟫_ℂ ∂μ) :
-    ∃ (s : Finset M) (e : s → OpenPartialHomeomorph M (CoordinateSpace n))
-      (he : ∀ i, e i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
-      (hE : ∀ i, (e i).source ⊆ (trivializationAt V E (i : M)).baseSet)
-      (hF : ∀ i, (e i).source ⊆ (trivializationAt W F (i : M)).baseSet)
-      (φ ψ θ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ))
-      (a : s → ClassicalSymbol n V W m) (a' : s → ClassicalSymbol n W V m),
-      (∀ i x, 0 ≤ (e i).cutoffPullback (he i) (θ i) 1 x) ∧
-      (∀ x, ∑ i, (e i).cutoffPullback (he i) (θ i) 1 x = 1) ∧
-      (∀ i, EqOn (φ i) 1 (support (θ i))) ∧
-      P - ∑ i, (e i).sectionChartQuantization (he i) (trivializationAt V E (i : M))
-          (trivializationAt W F (i : M)) (φ i) (ψ i)
-          (((e i).symm_image_tsupport_subset_source (φ i)).trans (hF i))
-          (((e i).symm_image_tsupport_subset_source (ψ i)).trans (hE i)) (a i) ∈
-        sectionSmoothingPseudodifferentialOperators ∧
-      P' - ∑ i, (e i).sectionChartQuantization (he i) (trivializationAt W F (i : M))
-          (trivializationAt V E (i : M)) (φ i) (ψ i)
-          (((e i).symm_image_tsupport_subset_source (φ i)).trans (hE i))
-          (((e i).symm_image_tsupport_subset_source (ψ i)).trans (hF i)) (a' i) ∈
-        sectionSmoothingPseudodifferentialOperators ∧
-      (∀ i x ξ, sectionClassicalPrincipalSymbol m ((e i).sectionChartQuantization (he i)
-          (trivializationAt V E (i : M)) (trivializationAt W F (i : M)) (φ i) (ψ i)
-          (((e i).symm_image_tsupport_subset_source (φ i)).trans (hF i))
-          (((e i).symm_image_tsupport_subset_source (ψ i)).trans (hE i)) (a i)) x ξ =
-        ((e i).cutoffPullback (he i) (θ i) 1 x : ℂ) • sectionClassicalPrincipalSymbol m P x ξ) ∧
-      ∀ i x ξ, sectionClassicalPrincipalSymbol m ((e i).sectionChartQuantization (he i)
-          (trivializationAt W F (i : M)) (trivializationAt V E (i : M)) (φ i) (ψ i)
-          (((e i).symm_image_tsupport_subset_source (φ i)).trans (hE i))
-          (((e i).symm_image_tsupport_subset_source (ψ i)).trans (hF i)) (a' i)) x ξ =
-        ((e i).cutoffPullback (he i) (θ i) 1 x : ℂ) •
-          sectionSymbolAdjoint V W (sectionClassicalPrincipalSymbol m P) x ξ := by
-  obtain ⟨s, e, he, hE', hF', φ, ψ, θ, hθ₀, hθ, hφθ, hdP, hdP'⟩ :=
-    exists_sub_sum_sectionChartQuantization_mem_sectionSmoothingPseudodifferentialOperators
-      (n := n) (M := M) (V := V) (E := E) (W := W) (F := F)
-  obtain ⟨a, haP, ha⟩ := hdP m P hP
-  obtain ⟨a', haP', ha'⟩ := hdP' m P'
-    (mem_sectionClassicalPseudodifferentialOperators_of_forall_integral_inner_eq hμ hE hF hP hPP')
-  rw [← Finset.sum_coe_sort] at haP haP'
-  exact ⟨s, fun i ↦ e i, fun i ↦ he i, fun i ↦ hE' i, fun i ↦ hF' i, fun i ↦ φ i, fun i ↦ ψ i,
-    fun i ↦ θ i, fun i ↦ a i, fun i ↦ a' i, fun i ↦ hθ₀ i, fun x ↦
-      (Finset.sum_coe_sort s fun i ↦ (e i).cutoffPullback (he i) (θ i) 1 x).trans (hθ x),
-    fun i z hz ↦ hφθ i z (subset_tsupport _ hz), haP, haP', fun i ↦ ha i, fun i x ξ ↦
-      (ha' i x ξ).trans (congrArg _
-        (sectionClassicalPrincipalSymbol_eq_sectionSymbolAdjoint_of_forall_integral_inner_eq hμ hE
-          hF hP hPP' x ξ))⟩
-
-end Decomposition
-
-section Entries
 
 variable {n n' : ℕ} {M N : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
   [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [CompactSpace M]
@@ -348,9 +269,11 @@ theorem IsSectionClassicalElliptic.exists_blockLinearMap_norm_sub_lt_and_re_inne
                 (HermitianSum.toProd p w))⟫_ℂ := by
   -- Finite chart decompositions of `P` and `P'` on `M` and of `Q` and `Q'` on `N`.
   choose s e he hE₀ hE₁ φ ψ θ a a' hθ₀ hθ hφθ haP haP' ha ha' using
-    exists_sub_sum_sectionChartQuantization_mem_of_forall_integral_inner_eq hμ hgE₀ hgE₁ hP hPP'
+    exists_sub_sum_mem_sectionSmoothingPseudodifferentialOperators_of_forall_integral_inner_eq
+      hμ hgE₀ hgE₁ hP hPP'
   choose s' e' he' hF₀ hF₁ φ' ψ' ϑ b b' hϑ₀ hϑ hφϑ hbQ hbQ' hb hb' using
-    exists_sub_sum_sectionChartQuantization_mem_of_forall_integral_inner_eq hν hgF₀ hgF₁ hQ hQQ'
+    exists_sub_sum_mem_sectionSmoothingPseudodifferentialOperators_of_forall_integral_inner_eq
+      hν hgF₀ hgF₁ hQ hQQ'
   intro A₁₁ A₁₂ A₂₁ A₂₂ hA₁₁ hA₁₂ hA₂₁ hA₂₂ δ hδ
   -- Apply the approximation of the unsigned entries to `-A₁₂`, and negate the approximant `X₁₂`.
   -- (`choose` is used since destructuring with `obtain` exceeds the heartbeat budget.)
@@ -373,7 +296,5 @@ theorem IsSectionClassicalElliptic.exists_blockLinearMap_norm_sub_lt_and_re_inne
     rw [HermitianSum.inner_apply, LinearEquiv.apply_symm_apply, LinearEquiv.apply_symm_apply,
       sectionUncutExternalProductCotangentSymbol_apply, sub_eq_add_neg]
     exact hpos p ζ hζ (HermitianSum.toProd p w) ((HermitianSum.toProd p).map_ne_zero_iff.2 hw)
-
-end Entries
 
 end TauCeti
