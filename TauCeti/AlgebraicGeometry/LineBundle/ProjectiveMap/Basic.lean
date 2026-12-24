@@ -169,6 +169,26 @@ theorem coordinateRingHom_C (i : I) (r : R) :
         (X.presheaf.map (homOfLE le_top).op (c r)) := by
   simp [coordinateRingHom]
 
+/-- On a chart whose coordinate homomorphism is surjective, every function is a polynomial in the
+section ratios, with coefficients pulled back from `R`. -/
+theorem exists_eq_eval₂_sectionRatio {j : I}
+    (hj : Function.Surjective (L.coordinateRingHom s c j))
+    (f : Γ(X, L.obj.nonvanishingLocus (s j))) :
+    ∃ P : MvPolynomial I R,
+      f = P.eval₂ ((X.presheaf.map (homOfLE le_top).op).hom.comp c) (L.sectionRatio s j) := by
+  obtain ⟨P, hP⟩ := hj ((L.obj.nonvanishingLocus (s j)).topIso.inv f)
+  refine ⟨P, ?_⟩
+  have := congrArg (L.obj.nonvanishingLocus (s j)).topIso.hom hP
+  rw [Iso.inv_hom_id_apply] at this
+  rw [← this, coordinateRingHom_def, MvPolynomial.coe_eval₂Hom,
+    MvPolynomial.hom_eval₂ P _ (L.obj.nonvanishingLocus (s j)).topIso.hom.hom]
+  congr 1
+  · ext a
+    simp only [RingHom.comp_apply]
+    exact Iso.inv_hom_id_apply _ _
+  · funext l
+    exact Iso.inv_hom_id_apply _ _
+
 /-- The irrelevant ideal generates the unit ideal under evaluation at the section ratios,
 so the coordinates have no common zero on the chart. -/
 theorem map_irrelevant_coordinateRingHom_eq_top (i : I) :

@@ -14,7 +14,7 @@ public import TauCeti.Algebra.Ring.SquareZero
 import Mathlib.Algebra.Module.NatInt
 
 /-!
-# Powers of a sum of commuting square-zero elements
+# Powers of a sum of square-zero elements
 
 Let `x i` be pairwise commuting elements of a semiring with `x i * x i = 0`. In the multinomial
 expansion of `(∑ i ∈ s, x i) ^ n` every monomial with a repeated factor vanishes, and each
@@ -28,6 +28,9 @@ symmetric sum is a divided power `(∑ i ∈ s, x i) ^ n / n !` over any base, i
 These elementary symmetric sums `e k = ∑_{t ⊆ s, #t = k} ∏_{i ∈ t} x i` multiply like divided
 powers, `e m * e n = (m + n).choose m • e (m + n)`, again with no division by factorials.
 
+For two elements `x` and `y` that need not commute, `(x + y) ^ n` has no terms of degree two or more
+in `y` if `y * x ^ s * y = 0` for all `s + 1 < n`.
+
 ## Main results
 
 * `Finset.sum_pow_of_commute_of_mul_self_eq_zero`: the displayed formula, with the product over
@@ -38,6 +41,8 @@ powers, `e m * e n = (m + n).choose m • e (m + n)`, again with no division by 
   `e m * e n = (m + n).choose m • e (m + n)`, and
   `Finset.sum_noncommProd_powersetCard_mul_of_pairwise_commute_of_mul_self_eq_zero`, the same
   identity as sums over `powersetCard` for a family commuting pairwise everywhere.
+* `TauCeti.add_pow_eq_pow_add_sum_of_mul_pow_mul_eq_zero`: if `y * x ^ s * y = 0` for all
+  `s + 1 < n`, then only the terms of degree at most one in `y` survive in `(x + y) ^ n`.
 -/
 
 public section
@@ -157,3 +162,26 @@ theorem sum_noncommProd_powersetCard_mul_of_commute_of_mul_self_eq_zero (s : Fin
     hc.pairwise_commute_indicator (fun i hi ↦ by rw [Set.indicator_of_mem hi, hx i hi]) m n
 
 end Finset
+
+namespace TauCeti
+
+/-- If `y * x ^ s * y = 0` for all `s + 1 < n`, then the words with two or more factors `y` do not
+contribute to `(x + y) ^ n`. The elements `x` and `y` need not commute. -/
+theorem add_pow_eq_pow_add_sum_of_mul_pow_mul_eq_zero {x y : R} {n : ℕ}
+    (h : ∀ s, s + 1 < n → y * x ^ s * y = 0) :
+    (x + y) ^ n = x ^ n + ∑ s ∈ Finset.range n, x ^ (n - 1 - s) * y * x ^ s := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    have h0 : (∑ s ∈ Finset.range n, x ^ (n - 1 - s) * y * x ^ s) * y = 0 := by
+      rw [Finset.sum_mul]
+      refine Finset.sum_eq_zero fun s hs ↦ ?_
+      rw [mul_assoc (x ^ _), mul_assoc, h s (by grind), mul_zero]
+    rw [pow_succ, ih fun s hs ↦ h s (by lia), mul_add, add_mul, add_mul, h0, add_zero,
+      Finset.sum_range_succ', Finset.sum_mul, ← pow_succ, add_assoc]
+    simp only [Nat.sub_zero, pow_zero, mul_one]
+    congr 2
+    refine Finset.sum_congr rfl fun s _ ↦ ?_
+    rw [mul_assoc _ _ x, ← pow_succ, Nat.sub_sub, add_comm 1 s, Nat.add_sub_cancel]
+
+end TauCeti
