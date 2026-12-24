@@ -155,16 +155,32 @@ theorem add_right_hom_apply (f g : E ⟶ E') (v : E.right) :
     (f + g).right.hom v = f.right.hom v + g.right.hom v := by simp
 
 /-- An isomorphism of stalk families followed by its inverse, on the stalk at a place. -/
-theorem inv_left_hom_left_apply (e : E ≅ E') (P : Place k F) (x : E.left P) :
+@[simp]
+theorem hom_inv_id_left_apply (e : E ≅ E') (P : Place k F) (x : E.left P) :
     (e.inv.left P).hom ((e.hom.left P).hom x) = x := by
   rw [← comp_left_hom_apply, e.hom_inv_id]
   simp
 
 /-- An isomorphism of stalk families followed by its inverse, on the generic stalk. -/
-theorem inv_right_hom_right_apply (e : E ≅ E') (v : E.right) :
+@[simp]
+theorem hom_inv_id_right_apply (e : E ≅ E') (v : E.right) :
     e.inv.right.hom (e.hom.right.hom v) = v := by
   rw [← comp_right_hom_apply, e.hom_inv_id]
   simp
+
+/-- The inverse of an isomorphism of stalk families followed by the isomorphism, on the stalk at a
+place. -/
+@[simp]
+theorem inv_hom_id_left_apply (e : E ≅ E') (P : Place k F) (x : E'.left P) :
+    (e.hom.left P).hom ((e.inv.left P).hom x) = x :=
+  hom_inv_id_left_apply e.symm P x
+
+/-- The inverse of an isomorphism of stalk families followed by the isomorphism, on the generic
+stalk. -/
+@[simp]
+theorem inv_hom_id_right_apply (e : E ≅ E') (v : E'.right) :
+    e.hom.right.hom (e.inv.right.hom v) = v :=
+  hom_inv_id_right_apply e.symm v
 
 end
 
@@ -585,15 +601,15 @@ namespace StalkFamily
 /-- The rank and degree of the torsion-free quotient are invariant under isomorphism. -/
 theorem HasLatticeDegree.of_iso {E E' : StalkFamily k F} (h : E.HasLatticeDegree r d)
     (e : E ≅ E') : E'.HasLatticeDegree r d :=
-  h.of_hom e.hom (bijective_iff_has_inverse.mpr ⟨e.inv.right.hom, inv_right_hom_right_apply e,
-    inv_right_hom_right_apply e.symm⟩) fun P y ↦
-      ⟨(e.inv.left P).hom y, congrArg _ (inv_left_hom_left_apply e.symm P y)⟩
+  h.of_hom e.hom (bijective_iff_has_inverse.mpr ⟨e.inv.right.hom, hom_inv_id_right_apply e,
+    inv_hom_id_right_apply e⟩) fun P y ↦
+      ⟨(e.inv.left P).hom y, congrArg _ (inv_hom_id_left_apply e P y)⟩
 
 end StalkFamily
 
 instance : (vectorBundleOfDegree k F r d).IsClosedUnderIsomorphisms where
   of_iso e h := ⟨fun P x y hxy ↦
-    (LeftInverse.injective (StalkFamily.inv_left_hom_left_apply e.symm P))
+    (LeftInverse.injective (StalkFamily.inv_hom_id_left_apply e P))
     (h.1 P ((StalkFamily.right_toGeneric e.inv x).symm.trans
       ((congrArg _ hxy).trans (StalkFamily.right_toGeneric e.inv y)))), h.2.of_iso e⟩
 
