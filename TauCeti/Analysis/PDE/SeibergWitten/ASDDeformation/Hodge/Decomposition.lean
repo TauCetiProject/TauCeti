@@ -57,8 +57,9 @@ Hence `(f, γ) = δ₀(-b + δ₀*(0, β)) + (h₀, h⁺)`, and `(h₀, h⁺)` i
 * `TauCeti.SeibergWitten.isCompl_range_asdDeformationOperator_prod_harmonicForms`: these harmonic
   forms complement the range of `δ₀`.
 * `TauCeti.SeibergWitten.finiteDimensional_ker_asdDeformationOperator`,
-  `TauCeti.SeibergWitten.finiteDimensional_ker_asdDeformationFormalAdjoint`: the kernels of `δ₀`
-  and `δ₀*` are finite-dimensional.
+  `TauCeti.SeibergWitten.finiteDimensional_ker_asdDeformationFormalAdjoint`,
+  `TauCeti.SeibergWitten.finiteDimensional_quotient_range_asdDeformationOperator`: the kernels of
+  `δ₀` and `δ₀*` and the cokernel of `δ₀` are finite-dimensional.
 
 ## References
 
@@ -177,5 +178,14 @@ theorem finiteDimensional_ker_asdDeformationFormalAdjoint :
     finiteDimensional_comap_subtype_selfDualForms_harmonicForms (k := 1) o
   rw [ker_asdDeformationFormalAdjoint_eq_prod_harmonicForms]
   exact Module.Finite.equiv (Submodule.prodEquiv _ _).symm
+
+/-- **The cokernel of `δ₀` is finite-dimensional.** On a closed oriented Riemannian four-manifold,
+the kernel of `δ₀*`, a finite-dimensional space, complements the range of `δ₀ = (-d*, √2 d⁺)`. -/
+theorem finiteDimensional_quotient_range_asdDeformationOperator :
+    FiniteDimensional ℝ ((SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ 0 × SmoothForm.selfDualForms o) ⧸
+      range (asdDeformationOperator o)) :=
+  have := finiteDimensional_ker_asdDeformationFormalAdjoint o
+  Module.Finite.equiv (Submodule.quotientEquivOfIsCompl _ _
+    (isCompl_range_asdDeformationOperator_ker_asdDeformationFormalAdjoint o)).symm
 
 end TauCeti.SeibergWitten
