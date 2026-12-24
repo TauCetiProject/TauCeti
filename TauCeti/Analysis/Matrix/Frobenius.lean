@@ -363,6 +363,11 @@ theorem frobenius_inner_eq_trace_conjTranspose_mul (A B : Matrix m n 𝕜) :
     RCLike.star_def]
   exact Finset.sum_comm
 
+/-- The Frobenius inner product of real matrices is the trace of `Aᵀ * B`. -/
+theorem frobenius_real_inner_eq_trace_transpose_mul (A B : Matrix m n ℝ) :
+    ⟪A, B⟫_ℝ = (Aᵀ * B).trace := by
+  rw [frobenius_inner_eq_trace_conjTranspose_mul, conjTranspose_eq_transpose_of_trivial]
+
 /-- **Matrices with orthogonal rows.** If every row of `X` is orthogonal to every row of `Y`, that
 is `X * Yᴴ = 0`, then `‖X + Y‖² = ‖X‖² + ‖Y‖²` in the Frobenius norm. -/
 theorem frobenius_norm_add_sq_of_mul_conjTranspose_eq_zero {X Y : Matrix m n 𝕜}
