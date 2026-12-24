@@ -80,7 +80,7 @@ quotients by all compact open subgroups**, provided that it is T0. -/
 noncomputable def isLimitLevelTowerConeCompactOpen [TopologicalSpace G] [NonarchimedeanGroup G]
     [WeaklyLocallyCompactSpace G] [ContinuousSMul G X] [T0Space X] :
     IsLimit (levelTowerCone X (H := fun K : CompactOpenSubgroup G ↦ K.toSubgroup)
-      fun _ _ h ↦ h) :=
+      fun _ _ h ↦ (CompactOpenSubgroup.toSubgroup_le _ _).2 h) :=
   isLimitLevelTowerCone X _ (fun K ↦ K.isOpen)
     (Classical.arbitrary (CompactOpenSubgroup G)).isCompact fun _ hs ↦
     let ⟨K, _, hK⟩ := CompactOpenSubgroup.nhds_one_hasBasis.mem_iff.1 hs

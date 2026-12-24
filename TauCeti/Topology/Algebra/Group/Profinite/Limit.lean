@@ -85,7 +85,8 @@ theorem existsUnique_forall_mk_eq (x : ∀ U : OpenNormalSubgroup G, G ⧸ (U : 
   simp only [QuotientGroup.mk'_apply] at hcompat ⊢
   have hopen (U : OpenNormalSubgroup G) : IsOpen ((U : Subgroup G) : Set G) := U.isOpen'
   obtain ⟨g, hg⟩ := exists_forall_quotientGroupMk_eq
-    (H := fun U : OpenNormalSubgroup G ↦ (U : Subgroup G)) (fun _ _ h ↦ h) hopen
+    (H := fun U : OpenNormalSubgroup G ↦ (U : Subgroup G))
+    (fun _ _ h ↦ OpenNormalSubgroup.toSubgroup_le.2 h) hopen
     ((Subgroup.isClosed_of_isOpen _ (hopen (Classical.arbitrary _))).isCompact) x hcompat
   exact ⟨g, hg, fun g' hg' ↦ eq_of_forall_mk_eq fun U ↦ (hg' U).trans (hg U).symm⟩
 

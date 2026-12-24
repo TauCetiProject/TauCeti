@@ -19,11 +19,15 @@ defines the tower as a functor to `TopCat`, with the cone on it given by the pro
 `X → X ⧸ H i`. An element `g` of `G` gives an isomorphism from the tower of the levels `H i` to that
 of the levels `g (H i) g⁻¹`.
 
-The cone is a limit cone when the levels are small enough
-(`TauCeti.isLimitLevelTowerCone`, in `TauCeti.Topology.Algebra.GroupAction.LevelTower.Limit`), and
-the transition maps are finite covers for suitable levels
-(`TauCeti.isFiniteCover_levelTower_map`, in
-`TauCeti.Topology.Algebra.GroupAction.LevelTower.Covering`).
+Two results on the tower need further hypotheses, which are stated there:
+
+* `TauCeti.isLimitLevelTowerCone`, in `TauCeti.Topology.Algebra.GroupAction.LevelTower.Limit`: the
+  cone is a limit cone if the action is continuous, `X` is T0, and the levels are a codirected
+  family of open subgroups, one of them compact, which is a neighbourhood basis of `1`.
+* `TauCeti.isFiniteCover_levelTower_map`, in
+  `TauCeti.Topology.Algebra.GroupAction.LevelTower.Covering`: a transition map `X ⧸ H i → X ⧸ H j`
+  is a finite cover if `X` is Hausdorff, `H j` is compact and acts continuously, and `H i` is open
+  in `H j` and contains the stabilizers in `H j` of all points.
 
 ## Main definitions
 
@@ -180,15 +184,17 @@ theorem levelTowerConjIso_one (hH : ∀ i, ConjAct.toConjAct (1 : G) • H i = H
     (hmono : Monotone H) : levelTowerConjIso X 1 hH hmono = Iso.refl _ := by
   ext i q
   rw [Iso.refl_hom, NatTrans.id_app, ConcreteCategory.id_apply]
-  obtain ⟨x, rfl⟩ := Quotient.mk''_surjective (s₁ := MulAction.orbitRel (H i) X) q
-  rw [levelTowerConjIso_hom_app_apply, MulAction.orbitRelQuotientSMulEquiv_mk, one_smul]
+  -- The points of the level `i` are orbits, by `levelTower_obj`.
+  change MulAction.orbitRel.Quotient (H i) X at q
+  rw [levelTowerConjIso_hom_app_apply, MulAction.orbitRelQuotientSMulEquiv_one, Equiv.refl_apply]
 
 /-- The inverse of translation by `g`, as an isomorphism of towers, is translation by `g⁻¹`. -/
 theorem levelTowerConjIso_symm (g : G) (hHK : ∀ i, ConjAct.toConjAct g • H i = K i)
     (hKH : ∀ i, ConjAct.toConjAct g⁻¹ • K i = H i) (hmono : Monotone H) (hmono' : Monotone K) :
     (levelTowerConjIso X g hHK hmono).symm = levelTowerConjIso X g⁻¹ hKH hmono' := by
   ext i q
-  obtain ⟨x, rfl⟩ := Quotient.mk''_surjective (s₁ := MulAction.orbitRel (K i) X) q
+  -- The points of the level `i` are orbits, by `levelTower_obj`.
+  change MulAction.orbitRel.Quotient (K i) X at q
   rw [Iso.symm_hom, levelTowerConjIso_inv_app_apply, levelTowerConjIso_hom_app_apply,
     MulAction.orbitRelQuotientSMulEquiv_symm g (hHK i) (hKH i)]
 
@@ -202,7 +208,8 @@ theorem levelTowerConjIso_trans (g k : G) (hHK : ∀ i, ConjAct.toConjAct g • 
       levelTowerConjIso X (k * g) hHL hmono := by
   ext i q
   rw [Iso.trans_hom, NatTrans.comp_app, ConcreteCategory.comp_apply]
-  obtain ⟨x, rfl⟩ := Quotient.mk''_surjective (s₁ := MulAction.orbitRel (H i) X) q
+  -- The points of the level `i` are orbits, by `levelTower_obj`.
+  change MulAction.orbitRel.Quotient (H i) X at q
   rw [levelTowerConjIso_hom_app_apply, levelTowerConjIso_hom_app_apply,
     levelTowerConjIso_hom_app_apply, ← Equiv.trans_apply,
     MulAction.orbitRelQuotientSMulEquiv_trans g k (hHK i) (hKL i) (hHL i)]

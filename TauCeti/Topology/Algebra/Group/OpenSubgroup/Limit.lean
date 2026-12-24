@@ -137,8 +137,8 @@ theorem exists_forall_mk_eq_openSubgroup {K₀ : OpenSubgroup G} (hK₀ : IsComp
     (hx : ∀ K K' : OpenSubgroup G, K ≤ K' → ∀ g : G,
       (g : G ⧸ K.toSubgroup) = x K → (g : G ⧸ K'.toSubgroup) = x K') :
     ∃ g : G, ∀ K : OpenSubgroup G, (g : G ⧸ K.toSubgroup) = x K :=
-  exists_forall_quotientGroupMk_eq (H := OpenSubgroup.toSubgroup) (fun _ _ h ↦ h)
-    (fun K ↦ K.isOpen) hK₀ x hx
+  exists_forall_quotientGroupMk_eq (H := OpenSubgroup.toSubgroup)
+    (fun _ _ h ↦ OpenSubgroup.toSubgroup_le.2 h) (fun K ↦ K.isOpen) hK₀ x hx
 
 omit [SeparatelyContinuousMul G] in
 /-- **Uniqueness and existence.** In a T₀ group whose open subgroups form a basis of
