@@ -269,10 +269,8 @@ theorem norm_sum_sq_div_totient_le_sum_units {q : ℕ} [NeZero q] (a : ℤ → �
       ∑ u : (ZMod q)ˣ, ‖∑ m ∈ s, a m * stdAddChar ((u : ZMod q) * (m : ZMod q))‖ ^ 2 := by
   refine le_of_eq_of_le ?_ (prod_card_div_mul_norm_sum_sq_le_sum_units a s hq (fun p ↦ {r p})
     fun p hp m hm hmr ↦ ha p hp m hm (mem_singleton.mp hmr))
-  have hφ : (φ q : ℝ) = ∏ p ∈ q.primeFactors, ((p : ℝ) - 1) := by
-    rw [Nat.totient_eq_prod_primeFactors_sub_one hq, Nat.cast_prod]
-    exact prod_congr rfl fun p hp ↦ Nat.cast_pred (Nat.pos_of_mem_primeFactors hp)
-  simp only [card_singleton, Nat.cast_one, prod_div_distrib, prod_const_one, hφ]
+  simp only [card_singleton, Nat.cast_one, prod_div_distrib, prod_const_one,
+    Nat.cast_totient_eq_prod_primeFactors_sub_one hq]
   ring
 
 end Squarefree

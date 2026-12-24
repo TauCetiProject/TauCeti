@@ -68,11 +68,8 @@ theorem weightedSieveDiagonal_mul_norm_sum_sq_le {k Q : ℕ} (N : ℕ) (a : ℤ 
     · have hcard (p : ℕ) (hp : p ∈ q.primeFactors) : #(Ω p) = 1 := by
         simp only [Ω, ite_eq_left (hcop.of_dvd_left (Nat.dvd_of_mem_primeFactors hp)),
           card_singleton]
-      have hφ : (Nat.totient q : ℝ) = ∏ p ∈ q.primeFactors, ((p : ℝ) - 1) := by
-        rw [Nat.totient_eq_prod_primeFactors_sub_one hsq, Nat.cast_prod]
-        exact prod_congr rfl fun p hp ↦ Nat.cast_pred (Nat.pos_of_mem_primeFactors hp)
       rw [ite_eq_left hcop, ← Int.cast_pow, moebius_sq_eq_one_of_squarefree hsq, Int.cast_one,
-        mul_comm, hφ]
+        mul_comm, Nat.cast_totient_eq_prod_primeFactors_sub_one hsq]
       congr 1
       simp +contextual only [hcard, Nat.cast_one, prod_div_distrib, prod_const_one]
     · obtain ⟨p, hp, hpq, hpk⟩ := Nat.Prime.not_coprime_iff_dvd.mp hcop
