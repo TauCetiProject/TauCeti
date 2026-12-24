@@ -92,6 +92,7 @@ elements of `H_{a+1}` when `IsUnit T`) commute with it under convolution when `�
 * `TauCeti.HermitianPlace.floorHeisenbergMeasure_def`,
   `TauCeti.HermitianPlace.sFinite_floorHeisenbergMeasure`,
   `TauCeti.HermitianPlace.sigmaFinite_floorHeisenbergMeasure`,
+  `TauCeti.HermitianPlace.floorHeisenbergMeasure_ne_zero`,
   `TauCeti.HermitianPlace.floorHeisenbergMeasure_mconv_dirac_param`,
   `TauCeti.HermitianPlace.dirac_mconv_floorHeisenbergMeasure_param`,
   `TauCeti.HermitianPlace.ae_floorHeisenbergMeasure_mem_floorUnipotent`,
@@ -100,8 +101,8 @@ elements of `H_{a+1}` when `IsUnit T`) commute with it under convolution when `�
   `TauCeti.HermitianPlace.dirac_mconv_floorHeisenbergMeasure`,
   `TauCeti.HermitianPlace.dirac_mconv_floorHeisenbergMeasure_comm_of_det_mem_unitary`,
   `TauCeti.HermitianPlace.dirac_mconv_floorHeisenbergMeasure_comm`: unfolding, s-finiteness and
-  σ-finiteness, support on `TauCeti.floorUnipotent`, two-sided translation invariance without
-  assuming `IsUnit T` (arbitrary `μ` for parametrized elements, `μ = κ ⊕ Unit` for
+  σ-finiteness, nonvanishing, support on `TauCeti.floorUnipotent`, two-sided translation invariance
+  without assuming `IsUnit T` (arbitrary `μ` for parametrized elements, `μ = κ ⊕ Unit` for
   `TauCeti.floorUnipotent`, under `[ContinuousStar A] [PolishSpace A] [BorelSpace A]`), and
   `H_{a+1}`-conjugation commutation for unitary determinant (in particular `IsUnit T`, for
   `μ = κ ⊕ Unit`, under `[ContinuousStar A] [PolishSpace A] [BorelSpace A]`) at a place `P`.
@@ -109,6 +110,7 @@ elements of `H_{a+1}` when `IsUnit T`) commute with it under convolution when `�
   `TauCeti.HermitianPlace.floorHeisenbergMeasureAt_of_ge`,
   `TauCeti.HermitianPlace.sFinite_floorHeisenbergMeasureAt`,
   `TauCeti.HermitianPlace.sigmaFinite_floorHeisenbergMeasureAt`,
+  `TauCeti.HermitianPlace.floorHeisenbergMeasureAt_ne_zero`,
   `TauCeti.HermitianPlace.ae_floorHeisenbergMeasureAt_mem_floorUnipotent`,
   `TauCeti.HermitianPlace.floorHeisenbergMeasureAt_mconv_dirac`,
   `TauCeti.HermitianPlace.dirac_mconv_floorHeisenbergMeasureAt`,
@@ -358,6 +360,15 @@ instance sigmaFinite_floorHeisenbergMeasure [ContinuousStar A] [PolishSpace A] [
   have : (volume : Measure A).IsAddHaarMeasure := P.isAddHaarMeasure_volume
   exact (P.measurableEmbedding_floorHeisenbergParam hT a).sigmaFinite_map
 
+/-- The floor Heisenberg measure at a Polish Borel place `P` with continuous involution is
+nonzero. -/
+@[simp]
+theorem floorHeisenbergMeasure_ne_zero [ContinuousStar A] [PolishSpace A] [BorelSpace A]
+    (hT : T.IsHermitian) (a : Fin ϱ) : P.floorHeisenbergMeasure hT a ≠ 0 := by
+  have := P.isAddHaarMeasure_volume
+  rw [floorHeisenbergMeasure_def]
+  exact (Measure.map_ne_zero_iff (by fun_prop)).2 (NeZero.ne _)
+
 private lemma map_floorHeisenbergMeasure_eq_of_semiconj [ContinuousStar A] [PolishSpace A]
     [BorelSpace A] (hT : T.IsHermitian) (a : Fin ϱ)
     {f : unitaryGroupOf (splitGram ϱ T) → unitaryGroupOf (splitGram ϱ T)} (hf : Measurable f)
@@ -438,6 +449,17 @@ instance sigmaFinite_floorHeisenbergMeasureAt [ContinuousStar A] [PolishSpace A]
     SigmaFinite (P.floorHeisenbergMeasureAt ϱ hT l) := by
   unfold floorHeisenbergMeasureAt
   split_ifs <;> infer_instance
+
+/-- Each `TauCeti.HermitianPlace.floorHeisenbergMeasureAt` at a Polish Borel place with continuous
+involution is nonzero. -/
+@[simp]
+theorem floorHeisenbergMeasureAt_ne_zero [ContinuousStar A] [PolishSpace A] [BorelSpace A]
+    (ϱ : ℕ) (hT : T.IsHermitian) (l : ℕ) : P.floorHeisenbergMeasureAt ϱ hT l ≠ 0 := by
+  by_cases hl : l < ϱ
+  · rw [P.floorHeisenbergMeasureAt_of_lt ϱ hT hl]
+    exact P.floorHeisenbergMeasure_ne_zero hT ⟨l, hl⟩
+  · rw [P.floorHeisenbergMeasureAt_of_ge ϱ hT (not_lt.1 hl)]
+    exact Measure.dirac_ne_zero
 
 end Param
 

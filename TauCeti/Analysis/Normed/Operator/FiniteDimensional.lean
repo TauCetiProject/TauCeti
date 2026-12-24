@@ -12,6 +12,7 @@ import Mathlib.Analysis.Normed.Operator.Banach
 import Mathlib.Analysis.Normed.Operator.BoundedLinearMaps
 import Mathlib.Analysis.Normed.Ring.Units
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
+import TauCeti.Topology.Algebra.Module.FiniteDimension
 
 /-!
 # Bounded operators on a finite-dimensional space
@@ -38,6 +39,8 @@ dense range. On a finite-dimensional domain over a locally compact field, such a
 * `ContinuousLinearMap.IsInvertible.det_ne_zero`,
   `ContinuousLinearMap.isInvertible_iff_det_ne_zero`: an invertible endomorphism of a
   finite-dimensional space has nonzero determinant, and over a complete field the converse holds.
+* `ContinuousLinearMap.IsInvertible.flip`: over a complete field, the flip of an invertible map from
+  a normed space onto the dual of a finite-dimensional space is invertible.
 * `ContinuousLinearMap.opNorm_eq_norm_apply_of_finrank_eq_one`: on a space of dimension one, the
   operator norm is the norm of the value at a unit vector.
 * `ContinuousLinearMap.opNorm_lt_iff`: a strict norm bound can be checked on
@@ -203,6 +206,21 @@ theorem isInvertible_iff_det_ne_zero {A : V →L[𝕜] V} : A.IsInvertible ↔ A
   have := FiniteDimensional.completeSpace 𝕜 V
   exact isInvertible_iff_isUnit.2 <| isUnit_iff_isUnit_toLinearMap.2 <|
     (LinearMap.isUnit_iff_isUnit_det _).2 (isUnit_iff_ne_zero.2 h)
+
+/-- **The flip of an invertible pairing is invertible.** Let `V` be a finite-dimensional normed
+space over a complete nontrivially normed field `𝕜`. If `B : W →L[𝕜] StrongDual 𝕜 V` is invertible,
+then so is the transposed map `B.flip : V →L[𝕜] StrongDual 𝕜 W`. -/
+theorem IsInvertible.flip {W : Type*} [NormedAddCommGroup W] [NormedSpace 𝕜 W]
+    {B : W →L[𝕜] StrongDual 𝕜 V} (hB : B.IsInvertible) : B.flip.IsInvertible := by
+  obtain ⟨L, rfl⟩ := hB
+  have : FiniteDimensional 𝕜 W := L.symm.toLinearEquiv.finiteDimensional
+  have hdim : Module.finrank 𝕜 V = Module.finrank 𝕜 (StrongDual 𝕜 W) := by
+    rw [dual_finrank_eq, L.toLinearEquiv.finrank_eq, dual_finrank_eq]
+  -- The transpose of the algebraic pairing `W ≃ₗ[𝕜] Module.Dual 𝕜 V` is injective.
+  have hflip := LinearMap.flip_injective_iff₂.2
+    (L.toLinearEquiv.trans (LinearMap.toContinuousLinearMap (𝕜 := 𝕜) (E := V)).symm).surjective
+  exact (isInvertible_iff_injective_of_finrank_eq hdim).2 fun x y hxy ↦
+    hflip (LinearMap.ext fun w ↦ by simpa using DFunLike.congr_fun hxy w)
 
 /-- On continuous linear maps out of a finite-dimensional space, postcomposition with a
 continuous linear map of dense range has dense range: each `T : V →L[𝕜] E` is approximated in

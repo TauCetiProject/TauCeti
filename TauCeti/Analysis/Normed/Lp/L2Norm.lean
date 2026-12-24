@@ -26,11 +26,16 @@ norm properties and the Cauchy–Schwarz inequality for the pairing `∑' x, f x
 * `TauCeti.l2Norm_neg`, `TauCeti.l2Norm_smul`: `‖-f‖₂ = ‖f‖₂` and `‖c • f‖₂ = |c| ‖f‖₂`.
 * `TauCeti.l2Norm_eq_zero_iff`, `TauCeti.l2Norm_pos_iff`: for square-summable `f`, `‖f‖₂ = 0`
   exactly when `f = 0`.
+* `Finsupp.summable_sq`: a finitely supported `f` is square summable.
 * `TauCeti.l2Norm_finsupp_pos`: a nonzero finitely supported `f` has `0 < ‖f‖₂`.
 * `TauCeti.summable_mul_of_summable_sq`: the pairing `∑' x, f x * h x` of square-summable
   functions is over a summable family.
 * `TauCeti.abs_tsum_mul_le_l2Norm_mul_l2Norm`: the Cauchy–Schwarz inequality
   `|∑' x, f x * h x| ≤ ‖f‖₂ ‖h‖₂`.
+* `TauCeti.sq_tsum_mul_tsum_abs_mul_abs_le`: the Cauchy–Schwarz inequality for iterated sums
+  weighted by a nonnegative `μ`,
+  `(∑ᵢ μ(i) ∑ₓ |u(i, x)| |v(i, x)|)² ≤ (∑ᵢ μ(i) ∑ₓ u(i, x)²) (∑ᵢ μ(i) ∑ₓ v(i, x)²)`.
+* `TauCeti.parallelogram_law_with_l2Norm`: `‖f + h‖₂² + ‖f - h‖₂² = 2 (‖f‖₂² + ‖h‖₂²)`.
 * `TauCeti.l2Norm_add_le`: the triangle inequality `‖f + h‖₂ ≤ ‖f‖₂ + ‖h‖₂`.
 * `TauCeti.abs_le_l2Norm`: each value of a square-summable `f` is at most `‖f‖₂` in absolute
   value.
@@ -101,11 +106,14 @@ theorem l2Norm_pos_iff {f : α → ℝ} (hf : Summable fun x ↦ f x ^ 2) :
     0 < l2Norm f ↔ f ≠ 0 := by
   rw [(l2Norm_nonneg f).lt_iff_ne', Ne, l2Norm_eq_zero_iff hf]
 
+/-- A finitely supported real function is square summable. -/
+theorem _root_.Finsupp.summable_sq (f : α →₀ ℝ) : Summable fun x ↦ f x ^ 2 :=
+  summable_of_ne_finset_zero (s := f.support) fun _ hx ↦ by
+    simp [Finsupp.notMem_support_iff.1 hx]
+
 /-- A nonzero finitely supported real function has positive `ℓ²` norm. -/
 theorem l2Norm_finsupp_pos {f : α →₀ ℝ} (hf : f ≠ 0) : 0 < l2Norm ⇑f :=
-  (l2Norm_pos_iff (summable_of_ne_finset_zero (s := f.support) fun _ hx ↦ by
-    simp [Finsupp.notMem_support_iff.1 hx])).2
-    (FunLike.coe_zero_iff.not.2 hf)
+  (l2Norm_pos_iff f.summable_sq).2 (FunLike.coe_zero_iff.not.2 hf)
 
 /-- The pointwise product of two square-summable real functions is summable, since
 `|f x * h x| ≤ f x ^ 2 + h x ^ 2`. -/
@@ -123,6 +131,60 @@ theorem abs_tsum_mul_le_l2Norm_mul_l2Norm {f h : α → ℝ} (hf : Summable fun 
   refine le_of_eq_of_le ?_ (abs_real_inner_le_norm _ _)
   rw [lp.inner_eq_tsum]
   simp [mul_comm]
+
+/-- **Cauchy–Schwarz inequality** for iterated sums weighted by a nonnegative `μ`:
+`(∑ᵢ μ(i) ∑ₓ |u(i, x)| |v(i, x)|)² ≤ (∑ᵢ μ(i) ∑ₓ u(i, x)²) (∑ᵢ μ(i) ∑ₓ v(i, x)²)`, when the
+inner sums of squares and their weighted sums converge. -/
+theorem sq_tsum_mul_tsum_abs_mul_abs_le {ι : Type*} {μ : ι → ℝ} (h0 : ∀ i, 0 ≤ μ i)
+    {u v : ι → α → ℝ} (hu : ∀ i, Summable fun x ↦ u i x ^ 2)
+    (hv : ∀ i, Summable fun x ↦ v i x ^ 2) (hU : Summable fun i ↦ μ i * ∑' x, u i x ^ 2)
+    (hV : Summable fun i ↦ μ i * ∑' x, v i x ^ 2) :
+    (∑' i, μ i * ∑' x, |u i x| * |v i x|) ^ 2 ≤
+      (∑' i, μ i * ∑' x, u i x ^ 2) * ∑' i, μ i * ∑' x, v i x ^ 2 := by
+  -- inner Cauchy–Schwarz: `∑ₓ |u(i, x)| |v(i, x)| ≤ ‖u(i, ·)‖₂ ‖v(i, ·)‖₂`
+  have hin (i : ι) : ∑' x, |u i x| * |v i x| ≤ l2Norm (u i) * l2Norm (v i) := by
+    have hu' : Summable fun x ↦ |u i x| ^ 2 := by simpa only [sq_abs] using hu i
+    have hv' : Summable fun x ↦ |v i x| ^ 2 := by simpa only [sq_abs] using hv i
+    have h := (le_abs_self _).trans (abs_tsum_mul_le_l2Norm_mul_l2Norm hu' hv')
+    simpa only [l2Norm_def, sq_abs] using h
+  -- outer Cauchy–Schwarz for `a(i) = √μ(i) ‖u(i, ·)‖₂` and `b(i) = √μ(i) ‖v(i, ·)‖₂`
+  set a : ι → ℝ := fun i ↦ √(μ i) * l2Norm (u i)
+  set b : ι → ℝ := fun i ↦ √(μ i) * l2Norm (v i)
+  have ha (i : ι) : a i ^ 2 = μ i * ∑' x, u i x ^ 2 := by
+    simp only [a, mul_pow, Real.sq_sqrt (h0 i), sq_l2Norm]
+  have hb (i : ι) : b i ^ 2 = μ i * ∑' x, v i x ^ 2 := by
+    simp only [b, mul_pow, Real.sq_sqrt (h0 i), sq_l2Norm]
+  have haS : Summable fun i ↦ a i ^ 2 := by simpa only [ha] using hU
+  have hbS : Summable fun i ↦ b i ^ 2 := by simpa only [hb] using hV
+  have hab (i : ι) : a i * b i = μ i * (l2Norm (u i) * l2Norm (v i)) := by
+    simp only [a, b]
+    rw [mul_mul_mul_comm, Real.mul_self_sqrt (h0 i)]
+  have hle (i : ι) : μ i * ∑' x, |u i x| * |v i x| ≤ a i * b i :=
+    (hab i).symm ▸ mul_le_mul_of_nonneg_left (hin i) (h0 i)
+  have hnn (i : ι) : 0 ≤ μ i * ∑' x, |u i x| * |v i x| :=
+    mul_nonneg (h0 i) (tsum_nonneg fun _ ↦ mul_nonneg (abs_nonneg _) (abs_nonneg _))
+  have hsab := summable_mul_of_summable_sq haS hbS
+  have h1 : ∑' i, μ i * ∑' x, |u i x| * |v i x| ≤ l2Norm a * l2Norm b :=
+    ((hsab.of_nonneg_of_le hnn hle).tsum_le_tsum hle hsab).trans
+      ((le_abs_self _).trans (abs_tsum_mul_le_l2Norm_mul_l2Norm haS hbS))
+  calc (∑' i, μ i * ∑' x, |u i x| * |v i x|) ^ 2 ≤ (l2Norm a * l2Norm b) ^ 2 :=
+        pow_le_pow_left₀ (tsum_nonneg hnn) h1 2
+    _ = (∑' i, μ i * ∑' x, u i x ^ 2) * ∑' i, μ i * ∑' x, v i x ^ 2 := by
+        rw [mul_pow, sq_l2Norm, sq_l2Norm]
+        simp only [ha, hb]
+
+/-- The **parallelogram law** for the `ℓ²` norm of square-summable real functions:
+`‖f + h‖₂² + ‖f - h‖₂² = 2 (‖f‖₂² + ‖h‖₂²)`. -/
+theorem parallelogram_law_with_l2Norm {f h : α → ℝ} (hf : Summable fun x ↦ f x ^ 2)
+    (hh : Summable fun x ↦ h x ^ 2) :
+    l2Norm (f + h) ^ 2 + l2Norm (f - h) ^ 2 = 2 * (l2Norm f ^ 2 + l2Norm h ^ 2) := by
+  have hadd : Summable fun x ↦ (f + h) x ^ 2 := memℓp_two_iff_summable_sq.1
+    ((memℓp_two_iff_summable_sq.2 hf).add (memℓp_two_iff_summable_sq.2 hh))
+  have hsub : Summable fun x ↦ (f - h) x ^ 2 := memℓp_two_iff_summable_sq.1
+    ((memℓp_two_iff_summable_sq.2 hf).sub (memℓp_two_iff_summable_sq.2 hh))
+  rw [sq_l2Norm, sq_l2Norm, sq_l2Norm, sq_l2Norm, ← hadd.tsum_add hsub, ← hf.tsum_add hh,
+    ← tsum_mul_left]
+  exact tsum_congr fun x ↦ by simp only [Pi.add_apply, Pi.sub_apply]; ring
 
 /-- The **triangle inequality** for the `ℓ²` norm of square-summable real functions. -/
 theorem l2Norm_add_le {f h : α → ℝ} (hf : Summable fun x ↦ f x ^ 2)
