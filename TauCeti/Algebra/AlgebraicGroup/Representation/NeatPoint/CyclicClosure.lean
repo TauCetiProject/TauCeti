@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Vanishing
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Representation.NeatPoint.EigenvalueGroup
 public import TauCeti.Algebra.AlgebraicGroup.Representation.SemisimplePoint.Basic
+public import Mathlib.RingTheory.Bialgebra.MonoidAlgebra
 import Mathlib.LinearAlgebra.Eigenspace.Semisimple
 import TauCeti.Algebra.AlgebraicGroup.Connected.AlgebraicallyClosed
 import TauCeti.Algebra.Coalgebra.Comodule.Finite.MatrixCoefficient
@@ -18,6 +19,7 @@ import TauCeti.Algebra.MonoidAlgebra.Torsion
 import TauCeti.LinearAlgebra.LinearIndependent.MonoidHom
 import TauCeti.RepresentationTheory.Basic
 import TauCeti.RingTheory.Spectrum.Prime.Topology
+import TauCeti.RingTheory.TensorProduct.PointSeparation
 
 /-!
 # The Zariski closure of the powers of a point
@@ -36,14 +38,14 @@ characters of `S`. By `TauCeti.Algebra.AlgebraicGroup.Representation.NeatPoint.E
 and `γ` is neat exactly when `Λ_γ` is torsion free
 (`TauCeti.HopfAlgebra.isNeatPoint_iff_isMulTorsionFree_eigenvalueSubgroup`).
 
-Sending `z ∈ Λ_γ` to the class of a function realizing it defines an injective algebra map
-`k[Λ_γ] → O(S)` (`TauCeti.HopfAlgebra.eigenvalueSubgroupAlgHom`): distinct characters `n ↦ zⁿ`
+Sending `z ∈ Λ_γ` to the class of a function realizing it defines an injective bialgebra map
+`k[Λ_γ] → O(S)` (`TauCeti.HopfAlgebra.eigenvalueSubgroupBialgHom`): distinct characters `n ↦ zⁿ`
 of `ℤ` are linearly independent. When `k` is algebraically closed and `γ` is semisimple, `γ` acts
 diagonalizably on every finite-dimensional representation, so every function on `S` is a linear
 combination of such characters and the map is an isomorphism
-`k[Λ_γ] ≃ O(S)` (`TauCeti.HopfAlgebra.eigenvalueSubgroupAlgEquiv`). This file only proves that this
-is an isomorphism of algebras; its compatibility with the Hopf structures, which would identify `S`
-with the diagonalizable group with character group `Λ_γ`, is not formalized here.
+`k[Λ_γ] ≃ O(S)` (`TauCeti.HopfAlgebra.eigenvalueSubgroupBialgEquiv`). It is compatible with the
+comultiplications, because pairs of powers of `γ` are dense in `S × S`, so `S` is the diagonalizable
+group with character group `Λ_γ`.
 
 The consequence is the characterization of neat semisimple points by their cyclic closures
 (`TauCeti.HopfAlgebra.geometricallyConnected_quotient_vanishingIdeal_zpowers_iff_isNeatPoint`):
@@ -65,9 +67,10 @@ eigenvalue group but closure `𝔾ₐ`, so `k[Λ_γ] → O(S)` is not surjective
 
 ## Main declarations
 
-* `TauCeti.HopfAlgebra.eigenvalueSubgroupAlgHom`: the injective algebra map `k[Λ_γ] → O(S)`.
-* `TauCeti.HopfAlgebra.eigenvalueSubgroupAlgEquiv`: for semisimple `γ` over an algebraically closed
-  field, `k[Λ_γ] ≃ O(S)`.
+* `TauCeti.HopfAlgebra.eigenvalueSubgroupBialgHom`: the injective bialgebra map
+  `k[Λ_γ] → O(S)`.
+* `TauCeti.HopfAlgebra.eigenvalueSubgroupBialgEquiv`: for semisimple `γ` over an algebraically
+  closed field, `k[Λ_γ] ≃ O(S)`.
 * `TauCeti.HopfAlgebra.isNeatPoint_of_connectedSpace`: if `S` is connected, then `γ` is neat.
 * `TauCeti.HopfAlgebra.geometricallyConnected_quotient_vanishingIdeal_zpowers`: for neat
   semisimple `γ` over an algebraically closed field, `S` is geometrically connected.
@@ -148,48 +151,83 @@ private theorem eigenvalueSubgroupMonoidHom_apply (γ : WithConv (H →ₐ[k] k)
       Ideal.Quotient.mk _ (mem_eigenvalueSubgroup_iff.mp z.property).choose :=
   rfl
 
-/-- The algebra map `k[Λ_γ] → O(S)` from the group algebra of the eigenvalue group of `γ` to the
+/-- The class in `O(S)` of a function realizing an element of the eigenvalue group is group-like:
+it is a character of `S`. -/
+private theorem isGroupLikeElem_eigenvalueSubgroupMonoidHom (γ : WithConv (H →ₐ[k] k))
+    (z : eigenvalueSubgroup γ) : IsGroupLikeElem k (eigenvalueSubgroupMonoidHom γ z) where
+  counit_eq_one := by
+    rw [eigenvalueSubgroupMonoidHom_apply]
+    -- The counit is evaluation at the point `γ⁰`.
+    simpa [AlgHom.convOne_apply] using ofConv_zpow_choose z 0
+  comul_eq_tmul_self := by
+    set I := HopfIdeal.vanishingIdeal (Subgroup.zpowers γ)
+    let ev (n : ℤ) := (CommHopfAlgCat.liftQuotientPoint (CommHopfAlgCat.of k H) I
+      (CommAlgCat.of k k) (γ ^ n) fun f hf ↦ (HopfIdeal.mem_vanishingIdeal_zpowers_iff γ f).mp hf n)
+    have hsep (x : CommHopfAlgCat.quotient (CommHopfAlgCat.of k H) I)
+        (hx : ∀ n, (ev n).ofConv x = 0) : x = 0 :=
+      eq_of_forall_liftQuotientPoint_zpow_apply_eq fun n ↦ (hx n).trans (map_zero _).symm
+    -- Pairs of powers of `γ` separate the points of `S × S`.
+    refine sub_eq_zero.mp (tensor_eq_zero_of_forall_productMap_eq_zero
+      (fun n ↦ (ev n).ofConv) (fun n ↦ (ev n).ofConv) hsep hsep _ fun m n ↦ ?_)
+    have hval (n : ℤ) :
+        (ev n).ofConv (eigenvalueSubgroupMonoidHom γ z) = (((z : kˣ) ^ n : kˣ) : k) := by
+      rw [eigenvalueSubgroupMonoidHom_apply, CommHopfAlgCat.liftQuotientPoint_mk,
+        ofConv_zpow_choose]
+    have hev (n : ℤ) : CommHopfAlgCat.quotientPointsHom (CommHopfAlgCat.of k H) I
+        (CommAlgCat.of k k) (ev n) = γ ^ n :=
+      CommHopfAlgCat.quotientPointsHom_liftQuotientPoint _ _ _ _ _
+    have hmul : ev m * ev n = ev (m + n) :=
+      CommHopfAlgCat.quotientPointsHom_injective _ _ _ <| by
+        rw [map_mul, hev, hev, hev, zpow_add]
+    rw [map_sub, sub_eq_zero]
+    refine (AlgHom.convMul_apply (ev m) (ev n) _).symm.trans ?_
+    rw [hmul, hval, Algebra.TensorProduct.productMap_apply_tmul, hval, hval, zpow_add,
+      Units.val_mul]
+
+/-- The bialgebra map `k[Λ_γ] → O(S)` from the group algebra of the eigenvalue group of `γ` to the
 coordinate ring of the Zariski closure `S` of the powers of `γ`, sending `z` to the class of any
-function `f` with `f(γⁿ) = zⁿ` (`TauCeti.HopfAlgebra.eigenvalueSubgroupAlgHom_single_one`). It is
-injective (`TauCeti.HopfAlgebra.eigenvalueSubgroupAlgHom_injective`), and bijective for semisimple
+function `f` with `f(γⁿ) = zⁿ` (`TauCeti.HopfAlgebra.eigenvalueSubgroupBialgHom_single_one`). It is
+injective (`TauCeti.HopfAlgebra.eigenvalueSubgroupBialgHom_injective`), and bijective for semisimple
 `γ` over an algebraically closed field
-(`TauCeti.HopfAlgebra.eigenvalueSubgroupAlgHom_surjective`). -/
-noncomputable def eigenvalueSubgroupAlgHom (γ : WithConv (H →ₐ[k] k)) :
-    MonoidAlgebra k (eigenvalueSubgroup γ) →ₐ[k]
+(`TauCeti.HopfAlgebra.eigenvalueSubgroupBialgHom_surjective`). -/
+noncomputable def eigenvalueSubgroupBialgHom (γ : WithConv (H →ₐ[k] k)) :
+    MonoidAlgebra k (eigenvalueSubgroup γ) →ₐc[k]
       CommHopfAlgCat.quotient (CommHopfAlgCat.of k H)
         (HopfIdeal.vanishingIdeal (Subgroup.zpowers γ)) :=
-  MonoidAlgebra.lift k _ (eigenvalueSubgroup γ) (eigenvalueSubgroupMonoidHom γ)
+  .ofAlgHom (MonoidAlgebra.lift k _ (eigenvalueSubgroup γ) (eigenvalueSubgroupMonoidHom γ))
+    (by ext z; simp [(isGroupLikeElem_eigenvalueSubgroupMonoidHom γ z).counit_eq_one])
+    (by ext z; simp [(isGroupLikeElem_eigenvalueSubgroupMonoidHom γ z).comul_eq_tmul_self])
 
-/-- The algebra map `k[Λ_γ] → O(S)` sends `z ∈ Λ_γ` to the class of any function `f` with
+/-- The bialgebra map `k[Λ_γ] → O(S)` sends `z ∈ Λ_γ` to the class of any function `f` with
 `f(γⁿ) = zⁿ` for every `n`. -/
-theorem eigenvalueSubgroupAlgHom_single_one {γ : WithConv (H →ₐ[k] k)}
+theorem eigenvalueSubgroupBialgHom_single_one {γ : WithConv (H →ₐ[k] k)}
     (z : eigenvalueSubgroup γ) {f : H}
     (hf : ∀ n : ℤ, (γ ^ n).ofConv f = (((z : kˣ) ^ n : kˣ) : k)) :
-    eigenvalueSubgroupAlgHom γ (MonoidAlgebra.single z 1) =
+    eigenvalueSubgroupBialgHom γ (MonoidAlgebra.single z 1) =
       Ideal.Quotient.mk (HopfIdeal.vanishingIdeal (Subgroup.zpowers γ)).toIdeal f := by
-  rw [eigenvalueSubgroupAlgHom, MonoidAlgebra.lift_single, one_smul,
+  rw [eigenvalueSubgroupBialgHom, BialgHom.ofAlgHom_apply, MonoidAlgebra.lift_single, one_smul,
     eigenvalueSubgroupMonoidHom_apply]
   refine eq_of_forall_liftQuotientPoint_zpow_apply_eq fun n ↦ ?_
   rw [CommHopfAlgCat.liftQuotientPoint_mk, CommHopfAlgCat.liftQuotientPoint_mk,
     ofConv_zpow_choose, hf]
 
 /-- Evaluating the image of `p ∈ k[Λ_γ]` at `γⁿ` gives `∑ p(z) zⁿ`. -/
-private theorem liftQuotientPoint_eigenvalueSubgroupAlgHom (γ : WithConv (H →ₐ[k] k))
+private theorem liftQuotientPoint_eigenvalueSubgroupBialgHom (γ : WithConv (H →ₐ[k] k))
     (p : MonoidAlgebra k (eigenvalueSubgroup γ)) (n : ℤ) :
     (CommHopfAlgCat.liftQuotientPoint (CommHopfAlgCat.of k H)
         (HopfIdeal.vanishingIdeal (Subgroup.zpowers γ)) (CommAlgCat.of k k) (γ ^ n)
         fun f hf ↦ (HopfIdeal.mem_vanishingIdeal_zpowers_iff γ f).mp hf n).ofConv
-        (eigenvalueSubgroupAlgHom γ p) =
+        (eigenvalueSubgroupBialgHom γ p) =
       p.coeff.sum fun z c ↦ c * (((z : kˣ) ^ n : kˣ) : k) := by
-  rw [eigenvalueSubgroupAlgHom, MonoidAlgebra.lift_apply, map_finsuppSum]
+  rw [eigenvalueSubgroupBialgHom, BialgHom.ofAlgHom_apply, MonoidAlgebra.lift_apply, map_finsuppSum]
   refine Finsupp.sum_congr fun z _ ↦ ?_
   rw [map_smul, smul_eq_mul, eigenvalueSubgroupMonoidHom_apply,
     CommHopfAlgCat.liftQuotientPoint_mk, ofConv_zpow_choose]
 
-/-- **The characters of the closure are linearly independent.** The algebra map `k[Λ_γ] → O(S)` is
+/-- **The characters of the closure are linearly independent.** The bialgebra map `k[Λ_γ] → O(S)` is
 injective. -/
-theorem eigenvalueSubgroupAlgHom_injective (γ : WithConv (H →ₐ[k] k)) :
-    Function.Injective (eigenvalueSubgroupAlgHom γ) := by
+theorem eigenvalueSubgroupBialgHom_injective (γ : WithConv (H →ₐ[k] k)) :
+    Function.Injective (eigenvalueSubgroupBialgHom γ) := by
   rw [injective_iff_map_eq_zero]
   intro p hp
   -- The geometric sequences `n ↦ zⁿ` attached to distinct `z` are linearly independent.
@@ -201,7 +239,7 @@ theorem eigenvalueSubgroupAlgHom_injective (γ : WithConv (H →ₐ[k] k)) :
     (HopfIdeal.vanishingIdeal (Subgroup.zpowers γ)) (CommAlgCat.of k k)
     (γ ^ (n : ℤ)) fun f hf ↦
       (HopfIdeal.mem_vanishingIdeal_zpowers_iff γ f).mp hf _).ofConv hp
-  rw [liftQuotientPoint_eigenvalueSubgroupAlgHom, map_zero] at h
+  rw [liftQuotientPoint_eigenvalueSubgroupBialgHom, map_zero] at h
   simpa [Finsupp.linearCombination_apply, Finsupp.sum] using h
 
 end Closure
@@ -213,7 +251,7 @@ variable {k H : Type u} [Field k] [CommRing H] [_root_.HopfAlgebra k H]
 /-- For a semisimple point over an algebraically closed field, every function on the closure of
 its powers is, on those powers, a linear combination of characters `n ↦ zⁿ` with `z` in the
 eigenvalue group. -/
-private theorem exists_eigenvalueSubgroupAlgHom_eq [IsAlgClosed k]
+private theorem exists_eigenvalueSubgroupBialgHom_eq [IsAlgClosed k]
     {γ : WithConv (H →ₐ[k] k)} (hγ : IsSemisimplePoint γ) (f : H) :
     ∃ p : MonoidAlgebra k (eigenvalueSubgroup γ),
       ∀ n : ℤ, (p.coeff.sum fun z c ↦ c * (((z : kˣ) ^ n : kˣ) : k)) = (γ ^ n).ofConv f := by
@@ -249,33 +287,34 @@ private theorem exists_eigenvalueSubgroupAlgHom_eq [IsAlgClosed k]
   exact ⟨p, fun n ↦ by rw [hp, Comodule.apply_matrixCoefficient]⟩
 
 /-- **Functions on the closure of a semisimple point are spanned by characters.** Over an
-algebraically closed field, for semisimple `γ` the algebra map `k[Λ_γ] → O(S)` is surjective. -/
-theorem eigenvalueSubgroupAlgHom_surjective [IsAlgClosed k] {γ : WithConv (H →ₐ[k] k)}
-    (hγ : IsSemisimplePoint γ) : Function.Surjective (eigenvalueSubgroupAlgHom γ) := by
+algebraically closed field, for semisimple `γ` the bialgebra map `k[Λ_γ] → O(S)` is surjective. -/
+theorem eigenvalueSubgroupBialgHom_surjective [IsAlgClosed k] {γ : WithConv (H →ₐ[k] k)}
+    (hγ : IsSemisimplePoint γ) : Function.Surjective (eigenvalueSubgroupBialgHom γ) := by
   intro x
   obtain ⟨f, rfl⟩ := Ideal.Quotient.mk_surjective x
-  obtain ⟨p, hp⟩ := exists_eigenvalueSubgroupAlgHom_eq hγ f
+  obtain ⟨p, hp⟩ := exists_eigenvalueSubgroupBialgHom_eq hγ f
   refine ⟨p, eq_of_forall_liftQuotientPoint_zpow_apply_eq fun n ↦ ?_⟩
-  rw [liftQuotientPoint_eigenvalueSubgroupAlgHom, hp, CommHopfAlgCat.liftQuotientPoint_mk]
+  rw [liftQuotientPoint_eigenvalueSubgroupBialgHom, hp, CommHopfAlgCat.liftQuotientPoint_mk]
 
 /-- **The coordinate ring of the closure of the powers of a semisimple point.** Over an
 algebraically closed field, the Zariski closure `S` of the powers of a semisimple point `γ` has
-coordinate ring `O(S) ≃ k[Λ_γ]`, the group algebra of the eigenvalue group of `γ`. -/
-noncomputable def eigenvalueSubgroupAlgEquiv [IsAlgClosed k] {γ : WithConv (H →ₐ[k] k)}
+coordinate ring `O(S) ≃ k[Λ_γ]`, the group algebra of the eigenvalue group of `γ`, as a bialgebra:
+`S` is the diagonalizable group with character group `Λ_γ`. -/
+noncomputable def eigenvalueSubgroupBialgEquiv [IsAlgClosed k] {γ : WithConv (H →ₐ[k] k)}
     (hγ : IsSemisimplePoint γ) :
-    MonoidAlgebra k (eigenvalueSubgroup γ) ≃ₐ[k]
+    MonoidAlgebra k (eigenvalueSubgroup γ) ≃ₐc[k]
       CommHopfAlgCat.quotient (CommHopfAlgCat.of k H)
         (HopfIdeal.vanishingIdeal (Subgroup.zpowers γ)) :=
-  AlgEquiv.ofBijective (eigenvalueSubgroupAlgHom γ)
-    ⟨eigenvalueSubgroupAlgHom_injective γ, eigenvalueSubgroupAlgHom_surjective hγ⟩
+  BialgEquiv.ofBijective (eigenvalueSubgroupBialgHom γ)
+    ⟨eigenvalueSubgroupBialgHom_injective γ, eigenvalueSubgroupBialgHom_surjective hγ⟩
 
-/-- The equivalence `k[Λ_γ] ≃ O(S)` is the algebra map
-`TauCeti.HopfAlgebra.eigenvalueSubgroupAlgHom`. -/
+/-- The equivalence `k[Λ_γ] ≃ O(S)` is the bialgebra map
+`TauCeti.HopfAlgebra.eigenvalueSubgroupBialgHom`. -/
 @[simp]
-theorem coe_eigenvalueSubgroupAlgEquiv [IsAlgClosed k] {γ : WithConv (H →ₐ[k] k)}
+theorem coe_eigenvalueSubgroupBialgEquiv [IsAlgClosed k] {γ : WithConv (H →ₐ[k] k)}
     (hγ : IsSemisimplePoint γ) :
-    ⇑(eigenvalueSubgroupAlgEquiv hγ) = eigenvalueSubgroupAlgHom γ :=
-  AlgEquiv.coe_ofBijective _ _
+    ⇑(eigenvalueSubgroupBialgEquiv hγ) = eigenvalueSubgroupBialgHom γ :=
+  BialgEquiv.coe_ofBijective _ _
 
 end Connected
 
@@ -291,11 +330,11 @@ theorem isNeatPoint_of_connectedSpace {γ : WithConv (H →ₐ[k] k)}
     IsNeatPoint γ := by
   -- A torsion element of the eigenvalue group would give a nontrivial idempotent of `k[Λ_γ]`,
   -- which embeds in the reduced coordinate ring of the closure.
-  have hinj := eigenvalueSubgroupAlgHom_injective γ
+  have hinj := eigenvalueSubgroupBialgHom_injective γ
   have : ConnectedSpace (PrimeSpectrum (MonoidAlgebra k (eigenvalueSubgroup γ))) :=
-    (eigenvalueSubgroupAlgHom γ).toRingHom.connectedSpace_primeSpectrum_of_injective hinj
+    (eigenvalueSubgroupBialgHom γ).toAlgHom.toRingHom.connectedSpace_primeSpectrum_of_injective hinj
   have : IsReduced (MonoidAlgebra k (eigenvalueSubgroup γ)) :=
-    isReduced_of_injective (eigenvalueSubgroupAlgHom γ) hinj
+    isReduced_of_injective (eigenvalueSubgroupBialgHom γ) hinj
   exact isNeatPoint_of_isMulTorsionFree_eigenvalueSubgroup
     (isMulTorsionFree_of_isReduced_monoidAlgebra_of_connectedSpace k _)
 
@@ -318,7 +357,8 @@ theorem geometricallyConnected_quotient_vanishingIdeal_zpowers [IsAlgClosed k]
     (isNeatPoint_iff_isMulTorsionFree_eigenvalueSubgroup γ).mp hneat
   rw [geometricallyConnectedCommHopfAlgProperty_iff_connectedSpace]
   exact (PrimeSpectrum.homeomorphOfRingEquiv
-    (eigenvalueSubgroupAlgEquiv hγ).symm.toRingEquiv).connectedSpace_iff.mpr inferInstance
+    (eigenvalueSubgroupBialgEquiv hγ).toAlgEquiv.symm.toRingEquiv).connectedSpace_iff.mpr
+      inferInstance
 
 /-- **Neat semisimple points are those with connected cyclic closure.** Over an algebraically
 closed field, the Zariski closure of the powers of a semisimple point `γ` is geometrically

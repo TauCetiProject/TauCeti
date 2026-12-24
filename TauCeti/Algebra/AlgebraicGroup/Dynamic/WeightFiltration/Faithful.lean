@@ -8,7 +8,9 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Parabolic
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Faithful.Basic
+public import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Basic
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.WeightFiltration.Subcomodule
+import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Subcomodule
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Submodule
 import TauCeti.Algebra.Polynomial.Laurent.Polynomial
 import TauCeti.RingTheory.OrzechProperty
@@ -52,6 +54,8 @@ intersection of the parabolics of `l` and of its opposite.
 * `TauCeti.Comodule.IsFaithful.mem_parabolic_iff_mapsTo_baseChange_weightFiltration` and
   `TauCeti.Comodule.IsFaithful.mem_levi_iff_mapsTo_baseChange_cocharacterWeightSpace`: the criteria
   for a faithful representation.
+* `TauCeti.Comodule.IsFaithful.mem_parabolic_iff_mapsTo_basePointsRepresentation_weightFiltration`:
+  the criterion for the parabolic and a base-valued point, on the representation itself.
 
 ## References
 
@@ -215,6 +219,16 @@ theorem mem_parabolic_iff_mapsTo_baseChange_weightFiltration
   have := hV.finite
   exact l.mem_parabolic_iff_mapsTo_baseChange_weightFiltration_of_finite
     hV.matrixCoefficientSubalgebra_sup_antipode_eq_top
+
+/-- A base-valued point lies in `P(l)` exactly when it maps every step of the weight filtration of a
+faithful representation into itself. -/
+theorem mem_parabolic_iff_mapsTo_basePointsRepresentation_weightFiltration
+    (hV : IsFaithful (k := R) (H := H) (V := V)) (l : H →ₐc[R] LaurentPolynomial R)
+    {g : WithConv (H →ₐ[R] R)} :
+    g ∈ parabolic R l ↔ ∀ a, Set.MapsTo (basePointsRepresentation (H := H) V g)
+      (l.weightFiltration V a) (l.weightFiltration V a) := by
+  rw [hV.mem_parabolic_iff_mapsTo_baseChange_weightFiltration l]
+  exact forall_congr' fun a ↦ mapsTo_endOfPoint_baseChange_iff_basePointsRepresentation g _
 
 /-- **The dynamic Levi in a faithful representation.** A point lies in `Z(l)` exactly when it maps
 the scalar extension of every weight space of a faithful representation into itself. -/

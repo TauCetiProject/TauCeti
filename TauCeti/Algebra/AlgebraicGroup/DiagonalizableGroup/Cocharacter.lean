@@ -31,6 +31,9 @@ composite `𝔾ₘ → D(X) → G`. On points it sends a unit `u` to the image i
   cocharacter of `ψ` are the sums of its `D(X)`-weight spaces over the characters with a given
   pairing with `ψ`. In particular a vector of weight `χ` for `D(X)` has weight `⟨χ, ψ⟩` for the
   cocharacter (`BialgHom.weightSpace_le_cocharacterWeightSpace_cocharacter`).
+* `BialgHom.weightFiltration_cocharacter`: the steps of the weight filtration for the cocharacter of
+  `ψ` are the sums of the `D(X)`-weight spaces over the characters whose pairing with `ψ` is bounded
+  below.
 
 ## References
 
@@ -186,5 +189,16 @@ theorem weightSpace_le_cocharacterWeightSpace_cocharacter (V : Type*) [AddCommMo
   rw [cocharacterWeightSpace_cocharacter]
   exact le_iSup₂ (f := fun χ' (_ : DiagonalizableGroup.pairing χ' ψ =
     DiagonalizableGroup.pairing χ ψ) ↦ DiagonalizableGroup.weightSpace V π.toCoalgHom χ') χ rfl
+
+/-- The step at `a` of the weight filtration of a representation for the cocharacter of `ψ` is the
+sum of the `D(X)`-weight spaces of the characters `χ` with `a ≤ ⟨χ, ψ⟩`. -/
+theorem weightFiltration_cocharacter (V : Type*) [AddCommMonoid V] [Module R V]
+    [Comodule R H V] (ψ : X →* Multiplicative ℤ) (a : ℤ) :
+    (π.cocharacter ψ).weightFiltration V a =
+      ⨆ (χ) (_ : a ≤ DiagonalizableGroup.pairing χ ψ),
+        DiagonalizableGroup.weightSpace V π.toCoalgHom χ := by
+  simp only [weightFiltration_def, cocharacterWeightSpace_cocharacter]
+  refine le_antisymm (iSup₂_le fun n hn ↦ iSup₂_le fun χ hχ ↦ le_iSup₂_of_le χ (hχ ▸ hn) le_rfl)
+    (iSup₂_le fun χ hχ ↦ le_iSup₂_of_le _ hχ (le_iSup₂_of_le χ rfl le_rfl))
 
 end BialgHom
