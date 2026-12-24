@@ -8,7 +8,9 @@ module
 public import Mathlib.InformationTheory.KullbackLeibler.Basic
 public import Mathlib.Probability.ProductMeasure
 public import TauCeti.Probability.ImportanceSampling.Basic
+import TauCeti.Analysis.SpecialFunctions.Log.PosLog
 import TauCeti.InformationTheory.KullbackLeibler.Basic
+import TauCeti.MeasureTheory.Integral.Pi
 import TauCeti.MeasureTheory.Measure.LogLikelihoodRatio
 import TauCeti.Probability.HasLaw
 import TauCeti.Probability.ProductMeasure
@@ -174,27 +176,23 @@ theorem iwElbo_eq_integral_pi (p q : Measure Z) [IsProbabilityMeasure q] (k : �
   -- The first `k` coordinates of the infinite product have law `qᵏ`.
   have hmp := Measure.infinitePi_eq_pi (μ := fun _ : Fin k ↦ q) ▸
     measurePreserving_infinitePi_comp_of_injective (fun _ : ℕ ↦ q) Fin.val_injective
-  rw [iwElbo_def, ← hmp.map_eq, integral_map hmp.measurable.aemeasurable
-    (Measurable.aestronglyMeasurable (by fun_prop))]
+  rw [iwElbo_def, ← hmp.hasLaw.integral_comp (Measurable.aestronglyMeasurable (by fun_prop))]
   refine integral_congr_ae (ae_of_all _ fun ω ↦ ?_)
-  simp only [isEstimator_one, Fin.sum_univ_eq_sum_range (fun i ↦ isWeight p q (ω i))]
-
-/-- **Integrability over `k` samples.** For a probability measure `q` with `log (dp/dq)` integrable
-under `q`, the logarithm of the average of the weights of `k` points is integrable against the
-finite product `qᵏ`, so the integral of `iwElbo_eq_integral_pi` is not a junk value. -/
-theorem integrable_log_inv_mul_sum_isWeight {p q : Measure Z} [IsProbabilityMeasure q]
-    (hlog : Integrable (fun z ↦ Real.log (isWeight p q z)) q) (k : ℕ) :
-    Integrable (fun y : Fin k → Z ↦ Real.log ((k : ℝ)⁻¹ * ∑ i, isWeight p q (y i)))
-      (Measure.pi fun _ : Fin k ↦ q) := by
-  -- The first `k` coordinates of the infinite product have law `qᵏ`.
-  have hmp := Measure.infinitePi_eq_pi (μ := fun _ : Fin k ↦ q) ▸
-    measurePreserving_infinitePi_comp_of_injective (fun _ : ℕ ↦ q) Fin.val_injective
-  refine (hmp.integrable_comp (Measurable.aestronglyMeasurable (by fun_prop))).1 <|
-    (integrable_log_isEstimator_one
-      (fun i ↦ (measurePreserving_eval_infinitePi (fun _ : ℕ ↦ q) i).hasLaw) hlog k).congr
-      (ae_of_all _ fun ω ↦ ?_)
   simp only [isEstimator_one, Function.comp_apply,
     Fin.sum_univ_eq_sum_range (fun i ↦ isWeight p q (ω i))]
+
+/-- **Integrability over `k` samples.** For a finite measure `q` with `log (dp/dq)` integrable
+under `q`, the logarithm of the average of the weights of `k` points is integrable against the
+finite product `qᵏ`: its absolute value is at most `∑_i |log w(y i)| + log k`. -/
+theorem _root_.MeasureTheory.Integrable.log_inv_mul_sum_isWeight {p q : Measure Z}
+    [IsFiniteMeasure q] (hlog : Integrable (fun z ↦ Real.log (isWeight p q z)) q) (k : ℕ) :
+    Integrable (fun y : Fin k → Z ↦ Real.log ((k : ℝ)⁻¹ * ∑ i, isWeight p q (y i)))
+      (Measure.pi fun _ : Fin k ↦ q) := by
+  refine ((integrable_finsetSum univ fun i _ ↦ (integrable_comp_eval (i := i) hlog).abs).add
+    (integrable_const (Real.log k))).mono' (Measurable.aestronglyMeasurable (by fun_prop))
+    (ae_of_all _ fun y ↦ ?_)
+  simpa only [Real.norm_eq_abs, Pi.add_apply, Finset.sum_apply, card_univ, Fintype.card_fin] using
+    Real.abs_log_inv_mul_sum_le univ fun i _ ↦ isWeight_nonneg p q (y i)
 
 /-- Splitting off the first of `n + 1` points turns the logarithm of the average of their weights
 into the function `(z, z') ↦ log ((n + 1)⁻¹ (w(z) + ∑_i w(z' i)))` on `Z × (Fin n → Z)`. -/
@@ -212,22 +210,20 @@ theorem iwElbo_add_one_eq_integral_prod (p q : Measure Z) [IsProbabilityMeasure 
     iwElbo p q (n + 1) =
       ∫ x, Real.log (((n : ℝ) + 1)⁻¹ * (isWeight p q x.1 + ∑ i, isWeight p q (x.2 i)))
         ∂q.prod (Measure.pi fun _ : Fin n ↦ q) := by
-  rw [iwElbo_eq_integral_pi, ← ((measurePreserving_piFinSuccAbove (fun _ ↦ q) 0).symm
-    _).integral_comp']
+  rw [iwElbo_eq_integral_pi, integral_pi_succ]
   simp only [log_inv_mul_sum_isWeight_symm_piFinSuccAbove]
 
-/-- **Integrability with one sample split off.** For a probability measure `q` with `log (dp/dq)`
+/-- **Integrability with one sample split off.** For a finite measure `q` with `log (dp/dq)`
 integrable under `q`, the function `(z, z') ↦ log ((n + 1)⁻¹ (w(z) + ∑_i w(z' i)))` is integrable
 against `q ⊗ qⁿ`. -/
-theorem integrable_log_inv_mul_add_sum_isWeight {p q : Measure Z} [IsProbabilityMeasure q]
-    (hlog : Integrable (fun z ↦ Real.log (isWeight p q z)) q) (n : ℕ) :
+theorem _root_.MeasureTheory.Integrable.log_inv_mul_add_sum_isWeight {p q : Measure Z}
+    [IsFiniteMeasure q] (hlog : Integrable (fun z ↦ Real.log (isWeight p q z)) q) (n : ℕ) :
     Integrable
       (fun x : Z × (Fin n → Z) ↦
         Real.log (((n : ℝ) + 1)⁻¹ * (isWeight p q x.1 + ∑ i, isWeight p q (x.2 i))))
       (q.prod (Measure.pi fun _ : Fin n ↦ q)) := by
-  have h := ((measurePreserving_piFinSuccAbove (fun _ ↦ q) 0).symm _).integrable_comp_emb
-    (MeasurableEquiv.measurableEmbedding _) |>.2 (integrable_log_inv_mul_sum_isWeight hlog (n + 1))
-  simpa only [Function.comp_def, log_inv_mul_sum_isWeight_symm_piFinSuccAbove] using h
+  simpa only [log_inv_mul_sum_isWeight_symm_piFinSuccAbove] using
+    integrable_pi_succ (fun _ ↦ q) (hlog.log_inv_mul_sum_isWeight (n + 1))
 
 end FiniteSample
 
