@@ -17,16 +17,17 @@ Over an arbitrary base `S`, the translation-invariant rigidified Picard functor 
 monoid scheme `G` with geometrically integral fibres is defined by triviality of the Mumford class
 on the geometric fibres. Over a field, the Mumford class of a class `c` is trivial exactly when `c`
 is invariant under translation by every geometric point
-(`TauCeti.GroupScheme.mumfordClass_eq_one_iff_forall_pullback_mul_eq`). Applied to the geometric
-fibres, this says that a rigidified class lies in `Pic⁰(T)` exactly when its restriction to every
-geometric fibre is invariant under translation by all geometric points of that fibre. For an
-abelian scheme this is the description of `Pic⁰` by translation invariance on geometric fibres.
+(`TauCeti.GroupScheme.mumfordClass_eq_one_iff_forall_geometricPoint_pullback_mul_eq`). Applied to
+the geometric fibres, this says that a rigidified class lies in `Pic⁰(T)` exactly when its
+restriction to every geometric fibre is invariant under translation by all geometric points of that
+fibre. For an abelian scheme this is the description of `Pic⁰` by translation invariance on
+geometric fibres.
 
 ## Main results
 
-* `TauCeti.GroupScheme.mem_rigidifiedPicardZeroSubgroup_iff_forall_pullback_mul_eq`: over any base,
-  `Pic⁰` consists of the rigidified classes invariant under geometric translations on every
-  geometric fibre.
+* `TauCeti.GroupScheme.mem_rigidifiedPicardZeroSubgroup_iff_forall_geometricPoint_pullback_mul_eq`:
+  over any base, `Pic⁰` consists of the rigidified classes invariant under geometric translations
+  on every geometric fibre.
 
 ## References
 
@@ -55,7 +56,7 @@ variable {S : Scheme.{u}} {G : Over S} [MonObj G] [IsProper G.hom] [Geometricall
 geometric point of `G_t`: for every algebraically closed field `Ω'` over `Ω` and every `Ω'`-point
 `b` of `G_t`, the translation `(ω, x) ↦ (ω, b(ω) x)` of `Spec Ω' ×_Ω G_t` fixes the pullback of
 `ξ_t`. -/
-theorem mem_rigidifiedPicardZeroSubgroup_iff_forall_pullback_mul_eq {T : Over S}
+theorem mem_rigidifiedPicardZeroSubgroup_iff_forall_geometricPoint_pullback_mul_eq {T : Over S}
     {ξ : RigidifiedLineBundleClass
       (baseChangeSection G.hom η[G].left (η[G].w.trans Over.tensorUnit_hom) T)} :
     ξ ∈ rigidifiedPicardZeroSubgroup G T ↔
@@ -75,6 +76,6 @@ theorem mem_rigidifiedPicardZeroSubgroup_iff_forall_pullback_mul_eq {T : Over S}
     inferInstanceAs (IsProper (pullback.fst (t ≫ T.hom) G.hom))
   have : GeometricallyIntegral (Over.mk (pullback.fst (t ≫ T.hom) G.hom)).hom :=
     inferInstanceAs (GeometricallyIntegral (pullback.fst (t ≫ T.hom) G.hom))
-  exact mumfordClass_eq_one_iff_forall_pullback_mul_eq
+  exact mumfordClass_eq_one_iff_forall_geometricPoint_pullback_mul_eq
 
 end TauCeti.GroupScheme

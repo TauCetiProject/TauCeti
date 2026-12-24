@@ -10,7 +10,7 @@ public import Mathlib.AlgebraicGeometry.Geometrically.Integral
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 import TauCeti.AlgebraicGeometry.GroupScheme.Mumford.Kernel
-import TauCeti.AlgebraicGeometry.GroupScheme.Mumford.Translation.Basic
+import TauCeti.AlgebraicGeometry.GroupScheme.Mumford.ResidueFiber
 import TauCeti.AlgebraicGeometry.LineBundle.FieldExtension
 import TauCeti.AlgebraicGeometry.LineBundle.LocalRing
 import TauCeti.CategoryTheory.Monoidal.Cartesian.Over
@@ -25,9 +25,9 @@ Mumford correspondence `mumfordClass G`, the classes with `m^*c = p₁^*c · p�
 file proves that the two agree once translations by all geometric points are allowed: the Mumford
 class of `c` is trivial exactly when, for every algebraically closed field `Ω` and every `Ω`-point
 `a` of `G`, the translation `(ω, x) ↦ (ω, a(ω) x)` of `Spec Ω ×_K G` fixes the pullback of `c`
-(`TauCeti.GroupScheme.mumfordClass_eq_one_iff_forall_pullback_mul_eq`). On a group scheme this says
-that the kernel `K(c)` of the Mumford map contains every geometric point exactly when it contains
-every point over every test scheme
+(`TauCeti.GroupScheme.mumfordClass_eq_one_iff_forall_geometricPoint_pullback_mul_eq`). On a
+group scheme this says that the kernel `K(c)` of the Mumford map contains every geometric point
+exactly when it contains every point over every test scheme
 (`TauCeti.GroupScheme.mumfordClass_eq_one_iff_forall_geometricPoint_mem_pairingKernel`). Over an
 algebraically closed field `K`, the `K`-points alone suffice
 (`TauCeti.GroupScheme.mumfordClass_eq_one_iff_forall_pullback_mulLeft`).
@@ -45,8 +45,9 @@ restriction along `x ↦ (x, 1)`, which is trivial.
 
 ## Main results
 
-* `TauCeti.GroupScheme.mumfordClass_eq_one_iff_forall_pullback_mul_eq`: the Mumford class of `c`
-  is trivial exactly when `c` is invariant under translation by every geometric point.
+* `TauCeti.GroupScheme.mumfordClass_eq_one_iff_forall_geometricPoint_pullback_mul_eq`: the
+  Mumford class of `c` is trivial exactly when `c` is invariant under translation by every
+  geometric point.
 * `TauCeti.GroupScheme.mumfordClass_eq_one_iff_forall_geometricPoint_mem_pairingKernel`: on a
   group scheme, the Mumford class of `c` is trivial exactly when every geometric point lies in
   `K(c)`.
@@ -95,7 +96,7 @@ class `m^*c · π^*e^*c · (p₁^*c · p₂^*c)⁻¹` of a line-bundle class `c`
 when `c` is invariant under translation by every geometric point: for every algebraically closed
 field `Ω` over `K` and every `Ω`-point `a` of `G`, the translation `(ω, x) ↦ (ω, a(ω) x)` of
 `Spec Ω ×_K G` pulls the pullback of `c` back to itself. -/
-theorem mumfordClass_eq_one_iff_forall_pullback_mul_eq [IsProper G.hom]
+theorem mumfordClass_eq_one_iff_forall_geometricPoint_pullback_mul_eq [IsProper G.hom]
     [GeometricallyIntegral G.hom] {c : LineBundleClass G.left} :
     mumfordClass G c = 1 ↔ ∀ (Ω : Type u) [Field Ω] [IsAlgClosed Ω]
       (t : Spec (.of Ω) ⟶ Spec (.of K)) (a : Over.mk t ⟶ G),
@@ -129,7 +130,7 @@ theorem mumfordClass_eq_one_iff_forall_geometricPoint_mem_pairingKernel {G : Ove
     mumfordClass G c = 1 ↔ ∀ (Ω : Type u) [Field Ω] [IsAlgClosed Ω]
       (t : Spec (.of Ω) ⟶ Spec (.of K)) (a : Over.mk t ⟶ G),
       a ∈ LineBundleClass.pairingKernel c (Over.mk t) := by
-  refine mumfordClass_eq_one_iff_forall_pullback_mul_eq.trans
+  refine mumfordClass_eq_one_iff_forall_geometricPoint_pullback_mul_eq.trans
     (forall_congr' fun Ω ↦ forall_congr' fun _ ↦ forall_congr' fun _ ↦ forall_congr' fun t ↦
       forall_congr' fun a ↦ ?_)
   have : Subsingleton (LineBundleClass (Over.mk t).left) :=

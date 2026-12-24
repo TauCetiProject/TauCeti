@@ -9,10 +9,10 @@ public import Mathlib.AlgebraicGeometry.Geometrically.Integral
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import TauCeti.AlgebraicGeometry.GroupScheme.Mumford.Class
+import TauCeti.AlgebraicGeometry.GroupScheme.Mumford.ResidueFiber
 import Mathlib.AlgebraicGeometry.AlgClosed.Basic
 import TauCeti.AlgebraicGeometry.LineBundle.FieldExtension
 import TauCeti.AlgebraicGeometry.LineBundle.TranslationLift
-import TauCeti.AlgebraicGeometry.LineBundle.TrivialLocus
 import TauCeti.AlgebraicGeometry.RationalPoint.Over
 import TauCeti.CategoryTheory.Monoidal.Cartesian.Over
 
@@ -40,9 +40,6 @@ suffice: on an elliptic curve `E` over `K` whose only `K`-point is its origin `0
 
 ## Main results
 
-* `TauCeti.GroupScheme.mumfordClass_eq_one_of_dense_setOf_pullback_fiberι_eq_one`: over any
-  field, the Mumford class is trivial once it is trivial on the fibres of the first projection over
-  a dense set of points.
 * `TauCeti.GroupScheme.mumfordClass_eq_one_iff_forall_mem_pairingKernel`: the Mumford class of
   `c` is trivial exactly when every `K`-point lies in the kernel `K(c)(K)` of the pairing.
 * `TauCeti.GroupScheme.mumfordClass_eq_one_iff_forall_pullback_mulLeft`: the Mumford
@@ -64,42 +61,6 @@ open AlgebraicGeometry TauCeti.AlgebraicGeometry LineBundleClass
 universe u
 
 namespace TauCeti.GroupScheme
-
-section Seesaw
-
-variable {K : Type u} [Field K] {G : Over (Spec (.of K))} [MonObj G] [IsProper G.hom]
-  [GeometricallyIntegral G.hom]
-
-/-- **Seesaw for the Mumford class.** Let `G` be a proper geometrically integral monoid scheme over
-a field `K`. If the Mumford class of a line-bundle class `c` on `G` is trivial on the fibres of the
-first projection `G ×_K G ⟶ G` over a dense set of points of `G`, then it is trivial. -/
-theorem mumfordClass_eq_one_of_dense_setOf_pullback_fiberι_eq_one {c : LineBundleClass G.left}
-    (hD : Dense {s : G.left |
-      pullback ((pullback.fst G.hom G.hom).fiberι s) (mumfordClass G c) = 1}) :
-    mumfordClass G c = 1 := by
-  -- The seesaw principle is stated for schemes over `Spec K`; give `G.left` the structure
-  -- morphism of `G`.
-  let : G.left.Over (Spec (.of K)) := ⟨G.hom⟩
-  have : IsProper (G.left ↘ Spec (.of K)) := inferInstanceAs (IsProper G.hom)
-  have : GeometricallyIntegral (G.left ↘ Spec (.of K)) :=
-    inferInstanceAs (GeometricallyIntegral G.hom)
-  have : IsIntegral G.left := GeometricallyIntegral.isIntegral_of_subsingleton G.hom
-  have : IsLocallyNoetherian G.left := LocallyOfFiniteType.isLocallyNoetherian G.hom
-  have he₀ : η[G].left ≫ (G.left ↘ Spec (.of K)) = 𝟙 (Spec (.of K)) :=
-    η[G].w.trans Over.tensorUnit_hom
-  -- The section `x ↦ (x, e)` of the seesaw principle is the underlying morphism of
-  -- `lift (𝟙 G) (toUnit G ≫ η[G])`, along which the Mumford class is trivial.
-  have he : pullback.lift (f := G.left ↘ Spec (.of K)) (g := G.left ↘ Spec (.of K)) (𝟙 G.left)
-      ((G.left ↘ Spec (.of K)) ≫ η[G].left)
-      (by rw [Category.assoc, he₀, Category.comp_id, Category.id_comp]) =
-        (lift (𝟙 G) (toUnit G ≫ η[G])).left :=
-    (Over.lift_left (𝟙 G) (toUnit G ≫ η[G])).symm
-  refine eq_one_of_dense_setOf_pullback_fiberι_eq_one he₀ _ hD ?_
-  -- `(G ⊗ G).left` is the fibre product `G ×_K G`, so the restriction is the trivial one.
-  rw [he]
-  exact pullback_lift_id_unit_mumfordClass G c
-
-end Seesaw
 
 variable {K : Type u} [Field K] [IsAlgClosed K] {G : Over (Spec (.of K))} [GrpObj G]
   [IsProper G.hom] [GeometricallyIntegral G.hom]

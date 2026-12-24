@@ -28,7 +28,7 @@ Mumford's definition of `Pic⁰` by `T_x^*L ≅ L` for all closed points `x`, wh
 equivalent to zero (Mumford, §8). Over a general field the condition on `K`-points does not
 suffice, but translations by all geometric points do: `c ∈ Pic⁰(A)` exactly when `c` is invariant
 under translation by every point of `A` with values in an algebraically closed field
-(`TauCeti.GroupScheme.mumfordClass_eq_one_iff_forall_pullback_mul_eq`).
+(`TauCeti.GroupScheme.mumfordClass_eq_one_iff_forall_geometricPoint_pullback_mul_eq`).
 
 The Néron–Severi group `AbelianVariety.NeronSeveri A` is the quotient `Pic(A) / Pic⁰(A)`, that is,
 `TauCeti.GroupScheme.MumfordQuotient A.toOver`. Its API (the class map, the criterion for two
