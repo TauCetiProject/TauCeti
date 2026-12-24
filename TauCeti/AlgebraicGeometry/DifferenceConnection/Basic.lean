@@ -116,6 +116,11 @@ theorem mk_connectionIso (bundle : FiniteLocallyFreeSheaf X)
     (mk bundle connectionIso).connectionIso = connectionIso :=
   Iso.ext rfl
 
+@[simp] theorem mk_bundle_connectionIso (E : RationalDifferenceConnection σ) :
+    mk E.bundle E.connectionIso = E := by
+  apply ObjectProperty.FullSubcategory.ext
+  simp [mk]
+
 /-- Construct an isomorphism of rational difference connections from an isomorphism of underlying
 bundles satisfying the horizontal compatibility condition. -/
 def isoMk {E F : RationalDifferenceConnection σ} (e : E.bundle ≅ F.bundle)
@@ -459,6 +464,25 @@ def WithRationalHom.fiberIso {E F : RationalDifferenceConnection σ}
 @[simp] theorem WithRationalHom.fiberIso_inv {E F : RationalDifferenceConnection σ}
     (e : (toWithRationalHom σ).obj E ≅ (toWithRationalHom σ).obj F) :
     (WithRationalHom.fiberIso e).inv = WithRationalHom.fiberMap e.inv := (rfl)
+
+@[simp] theorem WithRationalHom.fiberIso_refl (E : RationalDifferenceConnection σ) :
+    WithRationalHom.fiberIso (Iso.refl ((toWithRationalHom σ).obj E)) = Iso.refl _ := by
+  unfold WithRationalHom.fiberIso
+  apply Functor.mapIso_refl
+
+@[simp] theorem WithRationalHom.fiberIso_symm {E F : RationalDifferenceConnection σ}
+    (e : (toWithRationalHom σ).obj E ≅ (toWithRationalHom σ).obj F) :
+    WithRationalHom.fiberIso e.symm = (WithRationalHom.fiberIso e).symm := by
+  unfold WithRationalHom.fiberIso
+  apply Functor.mapIso_symm
+
+@[simp] theorem WithRationalHom.fiberIso_trans {E F G : RationalDifferenceConnection σ}
+    (e : (toWithRationalHom σ).obj E ≅ (toWithRationalHom σ).obj F)
+    (d : (toWithRationalHom σ).obj F ≅ (toWithRationalHom σ).obj G) :
+    WithRationalHom.fiberIso (e ≪≫ d) =
+      WithRationalHom.fiberIso e ≪≫ WithRationalHom.fiberIso d := by
+  unfold WithRationalHom.fiberIso
+  apply Functor.mapIso_trans
 
 /-- Test a rationalized morphism on its generic fiber. -/
 theorem toWithRationalHom_map_eq_iff {E F : RationalDifferenceConnection σ}
