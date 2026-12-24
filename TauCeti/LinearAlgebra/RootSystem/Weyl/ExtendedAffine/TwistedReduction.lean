@@ -9,6 +9,7 @@ public import TauCeti.GroupTheory.TwistedConjClasses.Reduction
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.ExtendedAffine.Length
 import TauCeti.LinearAlgebra.AffineSpace.AffineEquiv
 import TauCeti.LinearAlgebra.AffineSpace.Displacement
+import TauCeti.LinearAlgebra.RootSystem.Basic
 import TauCeti.LinearAlgebra.RootSystem.InvariantForm.Hom
 import TauCeti.LinearAlgebra.RootSystem.InvariantForm.UniqueScale
 import TauCeti.LinearAlgebra.RootSystem.Weyl.CorootForm
@@ -75,9 +76,13 @@ theorem nsmul_apply_sub_eq_of_twistedNorm_eq_constVAdd {g : P.extendedAffineWeyl
     (τ := (P.conjExtendedAffineWeylGroup δ).toMonoidHom) (f := P.extendedAffineWeylGroup.subtype)
     (d := P.coweightAffineHom δ) (fun _ ↦ by simp) g n
   rw [← map_pow, hn, map_one, mul_one, Subgroup.subtype_apply, Subgroup.subtype_apply, hx] at hpow
-  have h := pow_apply_eq_add_nsmul_of_linear_apply_sub_eq hp n
-  rw [hpow, AffineEquiv.constVAdd_apply, vadd_eq_add, add_comm x] at h
-  exact (add_left_cancel h).symm
+  have h := iterate_apply_eq_nsmul_vadd_of_linear_apply_vsub_eq
+    (h := (g.val * P.coweightAffineHom δ).toAffineMap) (p := p) (by
+      simpa only [AffineEquiv.linear_toAffineMap, AffineEquiv.coe_toAffineMap,
+        LinearEquiv.coe_toLinearMap, vsub_eq_sub] using hp) n
+  rw [AffineEquiv.coe_toAffineMap, ← hom_coe_pow _ AffineEquiv.coe_one AffineEquiv.coe_mul, hpow,
+    AffineEquiv.constVAdd_apply] at h
+  exact (vadd_right_cancel p h).symm
 
 end NewtonPoint
 
@@ -158,8 +163,7 @@ theorem exists_twistedReduces_linear_apply_sub_eq (hδ : δ ∈ b.basedAut)
       ∃ p ∈ closedFundamentalAlcove P b, (g.val * P.coweightAffineHom δ).linear
         ((g.val * P.coweightAffineHom δ) p - p) = (g.val * P.coweightAffineHom δ) p - p := by
   have := Fintype.ofFinite ι
-  have : FiniteDimensional R N := ⟨IsRootSystem.span_coroot_eq_top (P := P) ▸
-    Submodule.fg_span (finite_range P.coroot)⟩
+  have : FiniteDimensional R N := P.flip.finite_weight_of_isRootSystem
   set σ := (P.conjExtendedAffineWeylGroup δ).toMonoidHom
   let X : Set (N ≃ᵃ[R] N) := (fun g ↦ g.val * P.coweightAffineHom δ) ''
     {g | σ.TwistedReduces b.extendedAffineLength b.extendedAffineSimple f g}
@@ -214,7 +218,7 @@ theorem exists_isStraight_linear_apply_sub_eq (hδ : δ ∈ b.basedAut) {f : P.e
       ∃ p ∈ closedFundamentalAlcove P b, (g.val * P.coweightAffineHom δ).linear
         ((g.val * P.coweightAffineHom δ) p - p) = (g.val * P.coweightAffineHom δ) p - p := by
   obtain ⟨g, hfg, hg⟩ := b.exists_twistedReduces_linear_apply_sub_eq hδ f
-  have hσ := b.extendedAffineLength_conjExtendedAffineWeylGroup hδ
+  have hσ f := (b.extendedAffineLength_conjExtendedAffineWeylGroup hδ f).le
   exact ⟨g, hfg, hf.length_eq_of_twistedReduces b.extendedAffineLength_mul_le hσ hfg,
     hf.of_twistedReduces b.extendedAffineLength_mul_le hσ hfg, hg⟩
 

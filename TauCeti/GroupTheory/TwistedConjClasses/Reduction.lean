@@ -118,14 +118,14 @@ namespace IsStraight
 
 /-- **A reduction of a straight element preserves the length**, so that every step of it does. -/
 theorem length_eq_of_twistedReduces (hf : τ.IsStraight ℓ f) (hmul : ∀ x y, ℓ (x * y) ≤ ℓ x + ℓ y)
-    (hτ : ∀ x, ℓ (τ x) = ℓ x) (hfg : τ.TwistedReduces ℓ s f g) :
+    (hτ : ∀ x, ℓ (τ x) ≤ ℓ x) (hfg : τ.TwistedReduces ℓ s f g) :
     ℓ g = ℓ f := by
   obtain ⟨x, _, rfl⟩ := hfg.exists_mem_closure
   exact hfg.length_le.antisymm (hf.length_le hmul hτ x)
 
 /-- **A straight element reduces only to straight elements.** -/
 theorem of_twistedReduces (hf : τ.IsStraight ℓ f) (hmul : ∀ x y, ℓ (x * y) ≤ ℓ x + ℓ y)
-    (hτ : ∀ x, ℓ (τ x) = ℓ x) (hfg : τ.TwistedReduces ℓ s f g) :
+    (hτ : ∀ x, ℓ (τ x) ≤ ℓ x) (hfg : τ.TwistedReduces ℓ s f g) :
     τ.IsStraight ℓ g := by
   obtain ⟨x, _, rfl⟩ := hfg.exists_mem_closure
   exact hf.of_length_le hmul hτ hfg.length_le

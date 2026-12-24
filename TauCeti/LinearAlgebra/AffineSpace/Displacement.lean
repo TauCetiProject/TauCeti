@@ -14,11 +14,12 @@ import TauCeti.LinearAlgebra.QuadraticForm.Basic
 /-!
 # Points of minimal displacement of an affine isometry
 
-Let `h` be an affine automorphism of a module `V` whose linear part `L` preserves a positive
-definite quadratic form `Q`. The *displacement* of a point `p` is `h p - p`. If `L` fixes the
+Let `h` be an affine map from a space to itself whose linear part `L` preserves a positive definite
+quadratic form `Q`. The *displacement* of a point `p` is the vector `h p - p`. If `L` fixes the
 displacement of `p`, then `Q (h x - x)` is minimal at `x = p`
-(`TauCeti.apply_sub_self_le_of_linear_apply_sub_eq`), and the powers of `h` move `p` along a line,
-`hⁿ p = p + n (h p - p)` (`TauCeti.pow_apply_eq_add_nsmul_of_linear_apply_sub_eq`).
+(`TauCeti.apply_vsub_self_le_of_linear_apply_vsub_eq`), and the iterates of `h` move `p` along a
+line, `hⁿ p = p + n (h p - p)`
+(`TauCeti.iterate_apply_eq_nsmul_vadd_of_linear_apply_vsub_eq`).
 
 The main result finds such a point in a prescribed polyhedron `C`, after conjugating `h` by the
 reflections in the walls of `C`. The conjugations that are used satisfy a condition on signs. For
@@ -51,37 +52,38 @@ public section
 
 namespace TauCeti
 
-/-- If the linear part of `h` fixes the displacement `h p - p`, the powers of `h` move `p` along a
-line: `hⁿ p = p + n (h p - p)`. -/
-theorem pow_apply_eq_add_nsmul_of_linear_apply_sub_eq {R V : Type*} [Ring R] [AddCommGroup V]
-    [Module R V] {h : V ≃ᵃ[R] V} {p : V} (hp : h.linear (h p - p) = h p - p) (n : ℕ) :
-    (h ^ n) p = p + n • (h p - p) := by
+/-- If the linear part of `h` fixes the displacement `h p -ᵥ p`, the iterates of `h` move `p` along
+a line: `hⁿ p = n (h p -ᵥ p) +ᵥ p`. -/
+theorem iterate_apply_eq_nsmul_vadd_of_linear_apply_vsub_eq {R V P : Type*} [Ring R]
+    [AddCommGroup V] [Module R V] [AddTorsor V P] {h : P →ᵃ[R] P} {p : P}
+    (hp : h.linear (h p -ᵥ p) = h p -ᵥ p) (n : ℕ) :
+    h^[n] p = n • (h p -ᵥ p) +ᵥ p := by
   induction n with
   | zero => simp
   | succ n ih =>
-    rw [pow_succ', AffineEquiv.coe_mul, Function.comp_apply, ih, h.map_add_eq_add_linear,
-      map_nsmul, hp, succ_nsmul]
-    abel
+    rw [Function.iterate_succ_apply', ih, h.map_vadd, map_nsmul, hp, succ_nsmul, add_vadd,
+      vsub_vadd]
 
 variable {R V κ : Type*} [Field R] [LinearOrder R] [IsStrictOrderedRing R] [AddCommGroup V]
   [Module R V] {B : LinearMap.BilinForm R V}
 
 /-- **If the linear part of an affine isometry `h` fixes the displacement of `p`, then `p` has
 minimal displacement.** -/
-theorem apply_sub_self_le_of_linear_apply_sub_eq {Q : QuadraticForm R V} (hQ : ∀ x, 0 ≤ Q x)
-    {h : V ≃ᵃ[R] V} (hh : ∀ x, Q (h.linear x) = Q x) {p : V}
-    (hp : h.linear (h p - p) = h p - p) (x : V) : Q (h p - p) ≤ Q (h x - x) := by
+theorem apply_vsub_self_le_of_linear_apply_vsub_eq {P : Type*} [AddTorsor V P]
+    {Q : QuadraticForm R V} (hQ : ∀ x, 0 ≤ Q x) {h : P →ᵃ[R] P} (hh : ∀ x, Q (h.linear x) = Q x)
+    {p : P} (hp : h.linear (h p -ᵥ p) = h p -ᵥ p) (x : P) : Q (h p -ᵥ p) ≤ Q (h x -ᵥ x) := by
   obtain ⟨B, hB, rfl⟩ := Q.exists_isSymm_toQuadraticMap_eq two_ne_zero.isUnit
   simp only [LinearMap.BilinMap.toQuadraticMap_apply] at hQ hh ⊢
-  have hx : h x - x = (h p - p) + (h.linear (x - p) - (x - p)) := by
-    rw [← add_sub_add_comm, ← h.map_add_eq_add_linear, add_sub_cancel]
+  have hx : h x -ᵥ x = (h p -ᵥ p) + (h.linear (x -ᵥ p) - (x -ᵥ p)) := by
+    rw [h.linear_apply_vsub, ← add_sub_assoc, add_comm, vsub_add_vsub_cancel,
+      vsub_sub_vsub_cancel_right]
   have hiso : B.IsOrthogonal h.linear := LinearMap.isOrthogonal_of_forall_apply_same _
     (IsRegular.of_ne_zero two_ne_zero).left hB hh
-  have hperp : B (h p - p) (h.linear (x - p) - (x - p)) = 0 := by
-    rw [map_sub, ← hiso (h p - p) (x - p), hp, sub_self]
+  have hperp : B (h p -ᵥ p) (h.linear (x -ᵥ p) - (x -ᵥ p)) = 0 := by
+    rw [map_sub, ← hiso (h p -ᵥ p) (x -ᵥ p), hp, sub_self]
   rw [hx]
-  generalize h.linear (x - p) - (x - p) = y at hperp ⊢
-  generalize h p - p = d at hperp ⊢
+  generalize h.linear (x -ᵥ p) - (x -ᵥ p) = y at hperp ⊢
+  generalize h p -ᵥ p = d at hperp ⊢
   have hsymm : B y d = B d y := by simpa using hB.eq y d
   simpa [hsymm, hperp] using hQ y
 
@@ -116,7 +118,7 @@ private lemma eq_zero_of_isMinOn [Finite κ] (hB : LinearMap.IsSymm B)
   have hde : B (h p - p) e = -B w w :=
     calc B (h p - p) e
       _ = B (h.linear (p - h⁻¹ p)) (h.linear w) - B (h p - p) w := by
-        rw [he, map_sub, h.linear_sub_inv_apply]
+        rw [he, map_sub, ← vsub_eq_sub p, h.linear_vsub_inv_apply, vsub_eq_sub]
       _ = B ((h p - p) - w) w - B (h p - p) w := by rw [hh, hdw]
       _ = -B w w := by rw [map_sub, LinearMap.sub_apply, sub_sub_cancel_left]
   -- Take a step `s` in the direction `w` that is short enough.
@@ -199,6 +201,6 @@ theorem exists_mem_polyhedron_linear_apply_sub_eq [FiniteDimensional R V] [Finit
     (IsRegular.of_ne_zero two_ne_zero).left hB (hiso h hhX)) hpC hmin hact
   have hd : h p - p = p - h⁻¹ p := by rw [← sub_eq_zero, ← hw]; abel
   conv_lhs => rw [hd]
-  exact h.linear_sub_inv_apply p
+  exact h.linear_vsub_inv_apply p
 
 end TauCeti

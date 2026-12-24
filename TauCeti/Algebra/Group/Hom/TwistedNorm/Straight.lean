@@ -6,13 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Group.Hom.TwistedNorm.Basic
+import Mathlib.Order.Iterate
 import Mathlib.Tactic.Linarith
 
 /-!
 # Straight elements for a length function
 
 Let `τ` be an endomorphism of a group `G` and let `ℓ : G → ℕ` be subadditive, `ℓ (x y) ≤ ℓ x + ℓ y`,
-like a length. If `ℓ` is invariant under `τ`, the twisted norms `N_n(w) = w · τ w ⋯ τ^(n-1) w`
+like a length. If `ℓ (τ x) ≤ ℓ x` for every `x`, the twisted norms `N_n(w) = w · τ w ⋯ τ^(n-1) w`
 satisfy `ℓ (N_n(w)) ≤ n ℓ w`. The element `w` is **`τ`-straight** when equality holds for every `n`
 (`MonoidHom.IsStraight`). When `τ` is the identity, this says that `ℓ (wⁿ) = n ℓ w`.
 
@@ -69,18 +70,23 @@ theorem isStraight_id_iff : (MonoidHom.id G).IsStraight ℓ w ↔ ∀ n, ℓ (w 
 theorem isStraight_one (h : ℓ 1 = 0) : τ.IsStraight ℓ 1 := fun n ↦ by
   rw [twistedNorm_one, h, mul_zero]
 
+/-- If `τ` does not increase the length, neither do its iterates. -/
+theorem length_iterate_le (hτ : ∀ x, ℓ (τ x) ≤ ℓ x) (n : ℕ) (x : G) :
+    ℓ ((⇑τ)^[n] x) ≤ ℓ x := by
+  simpa using monotone_id.le_iterate_comp_of_le (h := ℓ) (g := ⇑τ) (fun y ↦ by simpa using hτ y) n x
+
 /-- The length of the `n`-th twisted norm of `w` is at most `n ℓ w`. -/
 theorem length_twistedNorm_le (h1 : ℓ 1 = 0) (hmul : ∀ x y, ℓ (x * y) ≤ ℓ x + ℓ y)
-    (hτ : ∀ x, ℓ (τ x) = ℓ x) (w : G) (n : ℕ) : ℓ (τ.twistedNorm n w) ≤ n * ℓ w := by
+    (hτ : ∀ x, ℓ (τ x) ≤ ℓ x) (w : G) (n : ℕ) : ℓ (τ.twistedNorm n w) ≤ n * ℓ w := by
   induction n with
   | zero => simp [h1]
   | succ n ih =>
     rw [twistedNorm_succ, Nat.succ_mul, Nat.add_comm]
-    exact (hmul _ _).trans (by simpa [hτ] using ih)
+    exact (hmul _ _).trans (Nat.add_le_add_left ((hτ _).trans ih) _)
 
-/-- **An element of length zero is straight**, for a `τ`-invariant length. -/
+/-- **An element of length zero is straight**, if `τ` does not increase the length. -/
 theorem isStraight_of_length_eq_zero (h1 : ℓ 1 = 0) (hmul : ∀ x y, ℓ (x * y) ≤ ℓ x + ℓ y)
-    (hτ : ∀ x, ℓ (τ x) = ℓ x) (hw : ℓ w = 0) : τ.IsStraight ℓ w := fun n ↦
+    (hτ : ∀ x, ℓ (τ x) ≤ ℓ x) (hw : ℓ w = 0) : τ.IsStraight ℓ w := fun n ↦
   (length_twistedNorm_le h1 hmul hτ w n).antisymm (by simp [hw])
 
 end Monoid
@@ -89,7 +95,7 @@ variable {G : Type*} [Group G] {τ : G →* G} {ℓ : G → ℕ} {w : G}
 
 /-- A `τ`-conjugation by `g` lowers the lengths of all twisted norms by at most `ℓ g⁻¹ + ℓ g`. -/
 theorem length_twistedNorm_le_length_twistedNorm_twistedConj_add
-    (hmul : ∀ x y, ℓ (x * y) ≤ ℓ x + ℓ y) (hτ : ∀ x, ℓ (τ x) = ℓ x) (g w : G) (n : ℕ) :
+    (hmul : ∀ x y, ℓ (x * y) ≤ ℓ x + ℓ y) (hτ : ∀ x, ℓ (τ x) ≤ ℓ x) (g w : G) (n : ℕ) :
     ℓ (τ.twistedNorm n w) ≤ ℓ (τ.twistedNorm n (g * w * (τ g)⁻¹)) + (ℓ g⁻¹ + ℓ g) := by
   have h : τ.twistedNorm n w =
       g⁻¹ * τ.twistedNorm n (g * w * (τ g)⁻¹) * (⇑τ)^[n] g := by
@@ -98,17 +104,14 @@ theorem length_twistedNorm_le_length_twistedNorm_twistedConj_add
   rw [h]
   have h1 := hmul (g⁻¹ * τ.twistedNorm n (g * w * (τ g)⁻¹)) ((⇑τ)^[n] g)
   have h2 := hmul g⁻¹ (τ.twistedNorm n (g * w * (τ g)⁻¹))
-  have hcomp : ℓ ∘ ⇑τ = ℓ := by
-    ext x
-    rw [Function.comp_apply, hτ]
-  rw [← Function.comp_apply (f := ℓ) (g := (⇑τ)^[n]), Function.iterate_invariant hcomp] at h1
+  have h3 := length_iterate_le hτ n g
   omega
 
 namespace IsStraight
 
 /-- **A straight element has minimal length in its `τ`-conjugacy class.** -/
 theorem length_le (hw : τ.IsStraight ℓ w) (hmul : ∀ x y, ℓ (x * y) ≤ ℓ x + ℓ y)
-    (hτ : ∀ x, ℓ (τ x) = ℓ x) (g : G) :
+    (hτ : ∀ x, ℓ (τ x) ≤ ℓ x) (g : G) :
     ℓ w ≤ ℓ (g * w * (τ g)⁻¹) := by
   have h1 : ℓ 1 = 0 := by simpa using hw 0
   by_contra! hlt
@@ -121,12 +124,9 @@ theorem length_le (hw : τ.IsStraight ℓ w) (hmul : ∀ x y, ℓ (x * y) ≤ �
 /-- **An element of the `τ`-conjugacy class of a straight element `w` is straight if it is not
 longer than `w`.** -/
 theorem of_length_le (hw : τ.IsStraight ℓ w) (hmul : ∀ x y, ℓ (x * y) ≤ ℓ x + ℓ y)
-    (hτ : ∀ x, ℓ (τ x) = ℓ x) {g : G}
+    (hτ : ∀ x, ℓ (τ x) ≤ ℓ x) {g : G}
     (hg : ℓ (g * w * (τ g)⁻¹) ≤ ℓ w) : τ.IsStraight ℓ (g * w * (τ g)⁻¹) := by
   have h1 : ℓ 1 = 0 := by simpa using hw 0
-  have hcomp : ℓ ∘ ⇑τ = ℓ := by
-    ext x
-    rw [Function.comp_apply, hτ]
   set v := g * w * (τ g)⁻¹ with hv
   refine fun n ↦ (length_twistedNorm_le h1 hmul hτ v n).antisymm ?_
   by_contra! hlt
@@ -138,8 +138,7 @@ theorem of_length_le (hw : τ.IsStraight ℓ w) (hmul : ∀ x y, ℓ (x * y) ≤
     | succ r ih =>
       rw [Nat.mul_succ, twistedNorm_add]
       have := hmul (τ.twistedNorm (n * r) v) ((⇑τ)^[n * r] (τ.twistedNorm n v))
-      rw [← Function.comp_apply (f := ℓ) (g := (⇑τ)^[n * r]),
-        Function.iterate_invariant hcomp] at this
+      have hiter := length_iterate_le hτ (n * r) (τ.twistedNorm n v)
       nlinarith
   have h := length_twistedNorm_le_length_twistedNorm_twistedConj_add hmul hτ g w
     (n * (ℓ g⁻¹ + ℓ g + 1))
