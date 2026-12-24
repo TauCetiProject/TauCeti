@@ -110,14 +110,6 @@ theorem _root_.Module.End.wordKer_prodMap {ι : Type*} (f : ι → Module.End K 
     simp only [Module.End.mem_wordKer_succ, ih, Submodule.mem_prod, LinearMap.prodMap_apply,
       forall_and]
 
-/-- If all composites of length `d` of the families `f` and `g` vanish, then so do those of the
-family `i ↦ (f i).prodMap (g i)`. -/
-theorem _root_.Module.End.wordKer_prodMap_eq_top {ι : Type*} {f : ι → Module.End K V}
-    {g : ι → Module.End K W} {d : ℕ} (hf : Module.End.wordKer f d = ⊤)
-    (hg : Module.End.wordKer g d = ⊤) :
-    Module.End.wordKer (fun i ↦ (f i).prodMap (g i)) d = ⊤ := by
-  rw [Module.End.wordKer_prodMap, hf, hg, Submodule.prod_top]
-
 end Semiring
 
 section AddCommGroup
