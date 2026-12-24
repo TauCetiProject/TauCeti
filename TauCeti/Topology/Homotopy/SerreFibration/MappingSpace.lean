@@ -69,10 +69,18 @@ variable {E B : _root_.TopCat.{u}} {p : E ⟶ B}
 and a topological simplex `Δⁿ`, postcomposition with `p` is a Serre fibration
 `C(Δⁿ, E) ⟶ C(Δⁿ, B)`. -/
 theorem mem_serreFibrations_mappingSpace_map (hp : serreFibrations p) (n : SimplexCategory) :
-    serreFibrations ((_root_.TopCat.mappingSpace (SimplexCategory.toTop.{u}.obj n)).map p) :=
-  mem_serreFibrations_iff_cube.2 fun m ↦
-    ((hasHomotopyLiftingProperty_cube_prod_stdSimplex hp m (Fin (n.len + 1))).of_homeomorph
-      ((Homeomorph.refl _).prodCongr Homeomorph.ulift)).postcomp
+    serreFibrations ((_root_.TopCat.mappingSpace (SimplexCategory.toTop.{u}.obj n)).map p) := by
+  refine mem_serreFibrations_iff_cube.2 fun m ↦ ?_
+  have hmap : ⇑((_root_.TopCat.mappingSpace (SimplexCategory.toTop.{u}.obj n)).map p) =
+      p.hom.comp :=
+    funext (_root_.TopCat.mappingSpace_map_hom_apply _ p)
+  rw [hmap]
+  -- By definition `toTop.obj n` is `uliftFunctor.obj (toTop₀.obj n)`, and the carrier of
+  -- `toTop₀.obj n` is `StdSimplex ℝ (Fin (n.len + 1))`.
+  let e : SimplexCategory.toTop.{u}.obj n ≃ₜ Convexity.StdSimplex ℝ (Fin (n.len + 1)) :=
+    (SimplexCategory.toTop₀.obj n).uliftFunctorObjHomeo.symm
+  exact ((hasHomotopyLiftingProperty_cube_prod_stdSimplex hp m (Fin (n.len + 1))).of_homeomorph
+    ((Homeomorph.refl _).prodCongr e)).postcomp
 
 end TauCeti.TopCat
 
