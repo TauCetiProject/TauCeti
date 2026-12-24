@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Link.Basic
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.SplitWeyl
+import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Unipotent
 
 /-!
 # Links of Weyl translates
@@ -99,12 +100,6 @@ theorem mem_splitLink_splitWeylElement_mul_iff (hσ : σ ∈ floorFixingSubgroup
     rw [Finset.sum_eq_zero fun b _ ↦ by
       rw [(mem_floorFixingSubgroup ϱ T).1 hσ _ (.inl b) (by simp)]; simp, zero_add]
     simp only [splitMiddleBlock_apply, Function.comp_apply]
-  have hinl (y : BesselIndex ϱ κ → R) (a : Fin ϱ) :
-      (((σ : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) *ᵥ y)
-        (.inl a) = y (.inl a) := by
-    simp only [mulVec, dotProduct]
-    rw [Finset.sum_congr rfl fun k _ ↦ by rw [apply_inl_row_of_mem_floorFixingSubgroup hσ a.isLt]]
-    simp [Matrix.one_apply]
   have hW (y : BesselIndex ϱ κ → R) :
       (splitWeylMatrix ϱ ϱ p *ᵥ y) ∘ Sum.inr = Sum.elim (fun i ↦ y (.inr (.inl i)))
         (fun a ↦ (p a : R) * y (.inl a)) := by
@@ -120,7 +115,7 @@ theorem mem_splitLink_splitWeylElement_mul_iff (hσ : σ ∈ floorFixingSubgroup
     refine ⟨0, ?_⟩
     ext (i | a)
     · simpa [hmid] using congrFun h i
-    · rw [Sum.elim_inr, hinl]
+    · rw [Sum.elim_inr, mulVec_apply_inl_of_mem_floorFixingSubgroup hσ a.isLt]
       simp
 
 /-- **The link of `w_p σ` determines `σ`.** For `σ, τ ∈ H_ϱ` and Weyl elements `w_p`, `w_q` of all
