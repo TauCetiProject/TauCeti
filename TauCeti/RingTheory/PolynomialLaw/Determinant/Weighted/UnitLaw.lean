@@ -519,11 +519,11 @@ private theorem dvd_eval_one_sub (hf : MonoidAlgebra.mapRingHom G (evalRingHom 0
     (hf' : MonoidAlgebra.mapRingHom G (evalRingHom 0) f' = 1) {c : S} {y : MonoidAlgebra S[X] G}
     (h : f = f' + C c • y) :
     c ∣ (D.weightedUnitLaw M m f).eval 1 - (D.weightedUnitLaw M m f').eval 1 := by
-  let π : S →ₐ[R] S ⧸ Ideal.span {c} := Ideal.Quotient.mkₐ R (Ideal.span {c})
-  have hc : π c = 0 := Ideal.Quotient.eq_zero_iff_mem.2 (Ideal.mem_span_singleton_self c)
-  rw [← Ideal.mem_span_singleton, ← Ideal.Quotient.eq]
-  refine (hD.map_eval_one_weightedUnitLaw π hf).trans
-    (Eq.trans ?_ (hD.map_eval_one_weightedUnitLaw π hf').symm)
+  have hc : Ideal.Quotient.mkₐ R (Ideal.span {c}) c = 0 := by
+    rw [Ideal.Quotient.mkₐ_eq_mk]
+    exact Ideal.Quotient.eq_zero_iff_mem.2 (Ideal.mem_span_singleton_self c)
+  rw [← Ideal.mem_span_singleton, ← Ideal.Quotient.eq, ← Ideal.Quotient.mkₐ_eq_mk R,
+    hD.map_eval_one_weightedUnitLaw _ hf, hD.map_eval_one_weightedUnitLaw _ hf']
   simp [h, MonoidAlgebra.mapRingHom_smul, hc]
 
 /-- The pairs of elements of `1 + U S[U][G]` with the same evaluated unit law. -/
@@ -666,12 +666,11 @@ def factorLaw (m : ℤ) : MonoidAlgebra R G →ₚₗ[R] R where
     simp only [Function.comp_apply, LinearMap.rTensor_tmul, AlgHom.toLinearMap_apply,
       MonoidAlgebra.tensorCommAlgEquivL_rTensor, hD.map_lineValue φ]
 
-/-- The evaluated law at `x ∈ S ⊗ R[G]`, for a commutative `R`-algebra `S` in any universe: it is
-the value at `U = 1` of the weighted unit law at `1 + U (x - 1)`, where `x` is viewed in `S[G]`. -/
-theorem factorLaw_toFun (S : Type*) [CommRing S] [Algebra R S] (x : S ⊗[R] MonoidAlgebra R G) :
+/-- The evaluated law in terms of `lineValue`, over an `R`-algebra in any universe. -/
+private theorem factorLaw_toFun_eq_lineValue (S : Type*) [CommRing S] [Algebra R S]
+    (x : S ⊗[R] MonoidAlgebra R G) :
     (hD.factorLaw m).toFun S x =
-      (D.weightedUnitLaw M m (1 + (X : S[X]) • (MonoidAlgebra.mapRingHom G C
-        (MonoidAlgebra.tensorCommAlgEquivL R S G x) - 1))).eval 1 ⊗ₜ 1 := by
+      lineValue D M m (MonoidAlgebra.tensorCommAlgEquivL R S G x) ⊗ₜ 1 := by
   obtain ⟨n, ψ, p, rfl⟩ := PolynomialLaw.exists_lift x
   rw [← PolynomialLaw.isCompat_apply, ← PolynomialLaw.toFun'_eq_toFun,
     MonoidAlgebra.tensorCommAlgEquivL_rTensor]
@@ -679,6 +678,14 @@ theorem factorLaw_toFun (S : Type*) [CommRing S] [Algebra R S] (x : S ⊗[R] Mon
   let : CommRing (MvPolynomial (Fin n) R) := (algebraMap R _).commSemiringToCommRing
   exact congrArg (· ⊗ₜ[R] (1 : R))
     (hD.map_lineValue (m := m) ψ (MonoidAlgebra.tensorCommAlgEquivL R _ G p))
+
+/-- The evaluated law at `x ∈ S ⊗ R[G]`, for a commutative `R`-algebra `S` in any universe: it is
+the value at `U = 1` of the weighted unit law at `1 + U (x - 1)`, where `x` is viewed in `S[G]`. -/
+theorem factorLaw_toFun (S : Type*) [CommRing S] [Algebra R S] (x : S ⊗[R] MonoidAlgebra R G) :
+    (hD.factorLaw m).toFun S x =
+      (D.weightedUnitLaw M m (1 + (X : S[X]) • (MonoidAlgebra.mapRingHom G C
+        (MonoidAlgebra.tensorCommAlgEquivL R S G x) - 1))).eval 1 ⊗ₜ 1 := by
+  rw [factorLaw_toFun_eq_lineValue, lineValue]
 
 /-- The evaluated law is multiplicative. -/
 theorem isMultiplicative_factorLaw : (hD.factorLaw m).IsMultiplicative where
@@ -689,20 +696,18 @@ theorem isMultiplicative_factorLaw : (hD.factorLaw m).IsMultiplicative where
   toFun'_mul {S} _ _ x y := by
     let : CommRing S := (algebraMap R S).commSemiringToCommRing
     simp only [PolynomialLaw.toFun'_eq_toFun]
-    refine (hD.factorLaw_toFun S (x * y)).trans (Eq.trans ?_
-      (congrArg₂ (· * ·) (hD.factorLaw_toFun S x) (hD.factorLaw_toFun S y)).symm)
-    rw [Algebra.TensorProduct.tmul_mul_tmul, mul_one, _root_.map_mul]
-    exact congrArg (· ⊗ₜ[R] (1 : R)) (hD.lineValue_mul _ _)
+    refine (hD.factorLaw_toFun_eq_lineValue S (x * y)).trans (Eq.trans ?_
+      (congrArg₂ (· * ·) (hD.factorLaw_toFun_eq_lineValue S x)
+        (hD.factorLaw_toFun_eq_lineValue S y)).symm)
+    rw [Algebra.TensorProduct.tmul_mul_tmul, mul_one, _root_.map_mul, hD.lineValue_mul]
 
 /-- The evaluated law of weight `m ∈ M` at `1 - s g` is `P_{m,g}(s)`. -/
 theorem factorLaw_toFun_one_sub_tmul_single (hm : m ∈ M) {S : Type*} [CommRing S] [Algebra R S]
     (s : S) (g : G) :
     (hD.factorLaw m).toFun S (1 - s ⊗ₜ MonoidAlgebra.single g 1) = aeval s (P m g) ⊗ₜ 1 := by
-  rw [factorLaw_toFun]
-  congr 1
-  refine (hD.lineValue_eq (f := 1 - MonoidAlgebra.single g (C s * X ^ 1)) (by simp)
-    (by simp)).trans ?_
-  rw [hD.weightedUnitLaw_one_sub_single hm g s Nat.one_pos]
+  rw [factorLaw_toFun_eq_lineValue,
+    hD.lineValue_eq (f := 1 - MonoidAlgebra.single g (C s * X ^ 1)) (by simp) (by simp),
+    hD.weightedUnitLaw_one_sub_single hm g s Nat.one_pos]
   simp [eval_comp]
 
 end HasWeightFactors

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.MonoidAlgebra.SumTmul
 public import TauCeti.RingTheory.PolynomialLaw.Determinant.CharpolyRev
+public import TauCeti.RingTheory.TensorProduct.MonoidAlgebra
 import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!
@@ -17,12 +18,17 @@ multiplicative map. The law `D` has a value at each element of `B ⊗ R` for eve
 `A`-algebra `B`, so it assigns to a finite sum `∑ b_g g ∈ B[Γ]` the element `D(∑ b_g ⊗ m g)` of
 `B ⊗ A = B`. This is a multiplicative map `B[Γ] → B`, natural in `B`. When `R = A[Γ]` and `m` is
 the inclusion `MonoidAlgebra.of A Γ` of `Γ`, the sums `∑ b_g ⊗ g` are all the elements of `B ⊗ R`,
-so these maps give the whole law, with no tensor products.
+so these maps give the whole law, with no tensor products
+(`TauCeti.Determinant.evalMonoidAlgebra_of_tensorCommAlgEquivL`), and determine the determinant
+(`TauCeti.Determinant.ext_evalMonoidAlgebra`).
 
 ## Main declarations
 
 * `TauCeti.Determinant.evalMonoidAlgebra D m B`: the monoid homomorphism `B[Γ] →* B`.
 * `TauCeti.Determinant.map_evalMonoidAlgebra`: it is natural in the `A`-algebra `B`.
+* `TauCeti.Determinant.evalMonoidAlgebra_of_tensorCommAlgEquivL`: for `R = A[Γ]` it is the law of
+  `D`, under the identification of `B ⊗ A[Γ]` with `B[Γ]`.
+* `TauCeti.Determinant.ext_evalMonoidAlgebra`: a determinant on `A[Γ]` is determined by these maps.
 * `TauCeti.Determinant.evalMonoidAlgebra_one_sub_single`: its value at `1 - b g` is the value at
   `b` of the reverse characteristic polynomial of `m g`.
 * `TauCeti.Determinant.evalMonoidAlgebra_sub_mem`: it preserves congruences modulo an ideal.
@@ -73,9 +79,33 @@ theorem evalMonoidAlgebra_sub_mem {B : Type*} [CommRing B] [Algebra A B] {I : Id
     {x y : MonoidAlgebra B Γ} (h : MonoidAlgebra.mapRingHom Γ (Ideal.Quotient.mk I) x =
       MonoidAlgebra.mapRingHom Γ (Ideal.Quotient.mk I) y) :
     D.evalMonoidAlgebra m B x - D.evalMonoidAlgebra m B y ∈ I := by
-  rw [← Ideal.Quotient.eq]
-  exact (D.map_evalMonoidAlgebra m (Ideal.Quotient.mkₐ A I) x).trans
-    ((congrArg _ h).trans (D.map_evalMonoidAlgebra m (Ideal.Quotient.mkₐ A I) y).symm)
+  have hI : (Ideal.Quotient.mkₐ A I : B →+* B ⧸ I) = Ideal.Quotient.mk I :=
+    Ideal.Quotient.mkₐ_toRingHom A I
+  rw [← Ideal.Quotient.eq, ← Ideal.Quotient.mkₐ_eq_mk A I, map_evalMonoidAlgebra,
+    map_evalMonoidAlgebra, hI, h]
+
+/-- For a determinant on `A[Γ]`, the evaluation along the inclusion of `Γ` is the scalar-extended
+law, under the identification of `B ⊗ A[Γ]` with `B[Γ]`. -/
+@[simp]
+theorem evalMonoidAlgebra_of_tensorCommAlgEquivL (D : Determinant A (MonoidAlgebra A Γ) d)
+    (x : B ⊗[A] MonoidAlgebra A Γ) :
+    D.evalMonoidAlgebra (MonoidAlgebra.of A Γ) B (MonoidAlgebra.tensorCommAlgEquivL A B Γ x) =
+      Algebra.TensorProduct.rid A A B (D.toLaw.toFun B x) := by
+  rw [evalMonoidAlgebra_apply]
+  congr 2
+  apply (MonoidAlgebra.tensorCommAlgEquivL A B Γ).injective
+  rw [MonoidAlgebra.tensorCommAlgEquivL_sumTmul_of, MonoidAlgebra.mapRingHom_id, RingHom.id_apply]
+
+/-- Two determinants on `A[Γ]` are equal if their evaluations along the inclusion of `Γ` agree over
+every commutative `A`-algebra. -/
+theorem ext_evalMonoidAlgebra {D E : Determinant A (MonoidAlgebra A Γ) d}
+    (h : ∀ (B : Type u) [CommSemiring B] [Algebra A B] (x : MonoidAlgebra B Γ),
+      D.evalMonoidAlgebra (MonoidAlgebra.of A Γ) B x =
+        E.evalMonoidAlgebra (MonoidAlgebra.of A Γ) B x) : D = E := by
+  ext B _ _ x
+  apply (Algebra.TensorProduct.rid A A B).injective
+  rw [PolynomialLaw.toFun'_eq_toFun, PolynomialLaw.toFun'_eq_toFun,
+    ← evalMonoidAlgebra_of_tensorCommAlgEquivL, ← evalMonoidAlgebra_of_tensorCommAlgEquivL, h]
 
 end CommSemiring
 

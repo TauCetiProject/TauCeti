@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.PolynomialLaw.Determinant
+public import TauCeti.RingTheory.PolynomialLaw.Determinant.Comap
+public import TauCeti.RingTheory.PolynomialLaw.Determinant.Mul
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 import TauCeti.RingTheory.TensorProduct.Maps
 
@@ -29,6 +30,8 @@ characteristic polynomial can be compared with a product of polynomials with con
 * `TauCeti.Determinant.aeval_charpolyRev`: its value at `s` is `D(1 - s x)`.
 * `TauCeti.Determinant.charpolyRev_eq_iff_charpoly_eq`: it determines, and is determined by, the
   characteristic polynomial.
+* `TauCeti.Determinant.charpolyRev_comap`, `TauCeti.Determinant.charpolyRev_mul`: its values for
+  the restriction of a determinant along an algebra map and for a product of determinants.
 * `AlgHom.charpolyRev_algHomDet`: for the determinant of a matrix representation it is the reverse
   characteristic polynomial of the matrix.
 
@@ -107,6 +110,22 @@ theorem charpolyRev_eq_iff_charpoly_eq {R' : Type*} [Semiring R'] [Algebra A R']
   · rw [← coeff_charpolyRev, h, coeff_charpolyRev]
   · ext i
     rw [coeff_charpolyRev, coeff_charpolyRev, h]
+
+/-- The reverse characteristic polynomial of a restriction: that of `D ∘ φ` at `x` is that of `D`
+at `φ x`. -/
+@[simp]
+theorem charpolyRev_comap {R' : Type*} [Semiring R'] [Algebra A R'] (φ : R' →ₐ[A] R) (x : R') :
+    (D.comap φ).charpolyRev x = D.charpolyRev (φ x) := by
+  ext i
+  rw [coeff_charpolyRev, coeff_charpolyRev, charCoeff_comap]
+
+/-- The reverse characteristic polynomial of a product of determinants is the product of their
+reverse characteristic polynomials. -/
+@[simp]
+theorem charpolyRev_mul {d' : ℕ} (E : Determinant A R d') (x : R) :
+    (D.mul E).charpolyRev x = D.charpolyRev x * E.charpolyRev x := by
+  rw [charpolyRev_def, charpolyRev_def, charpolyRev_def, toLaw_mul, PolynomialLaw.mul_toFun',
+    _root_.map_mul]
 
 /-- The reverse characteristic polynomial of the determinant of a matrix representation is that of
 the matrix, `det (1 - X M)`. -/

@@ -62,8 +62,9 @@ variable {R : Type u} [CommRing R] {G : Type*} [Monoid G] {M : Finset ℤ} {n : 
 
 /-- If each `P_{m,1}` has degree at most `n_m` and the dimension of `D` is `∑_{m ∈ M} n_m`, then the
 coefficient of `P_{m,1}` in degree `n_m` is a unit. -/
-theorem isUnit_coeff_one (hD : D.HasWeightFactors M P) (hP : ∀ m ∈ M, (P m 1).natDegree ≤ n m)
-    {m : ℤ} (hm : m ∈ M) : IsUnit ((P m 1).coeff (n m)) := by
+theorem isUnit_coeff_dim_apply_one (hD : D.HasWeightFactors M P)
+    (hP : ∀ m ∈ M, (P m 1).natDegree ≤ n m) {m : ℤ} (hm : m ∈ M) :
+    IsUnit ((P m 1).coeff (n m)) := by
   let V : MonoidAlgebra R[T;T⁻¹] (G × Multiplicative ℤ) :=
     MonoidAlgebra.single (1, Multiplicative.ofAdd ((1 : ℕ) : ℤ)) 1
   -- The top coefficient of `D(1 - X V)` is `± D(V)`, and `V` is a unit.
@@ -91,7 +92,7 @@ def factor (hD : D.HasWeightFactors M P) (hP : ∀ m ∈ M, (P m 1).natDegree �
       (p := P m 1)
       (by rw [PolynomialLaw.toFun'_eq_toFun, MonoidAlgebra.one_def,
         hD.factorLaw_toFun_one_sub_tmul_single hm, aeval_X_left_apply])
-      (hP m hm) (hD.isUnit_coeff_one hP hm)
+      (hP m hm) (hD.isUnit_coeff_dim_apply_one hP hm)
   isMultiplicative := hD.isMultiplicative_factorLaw
 
 /-- The law of the weight factor is the evaluated law of weight `m`. -/

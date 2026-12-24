@@ -18,7 +18,8 @@ with an element of `N` to any given `t`-adic order.
 
 The error is removed one order at a time, and in each order one generator at a time: for `w ∈ I`,
 the product `(1 + t w) (1 + t ^ (r + 1) e)` is `1 + t w + t ^ (r + 1) e` up to an element of
-`t ^ (r + 2) I`. No inverses are used, so `B` need not be complete.
+`t ^ (r + 2) I`. No inverses are used, so `B` need not be complete. When `t` is nilpotent the
+approximation is exact: see `Submonoid.one_add_smul_mem_of_isNilpotent_of_span_eq_top`.
 
 ## Main result
 
