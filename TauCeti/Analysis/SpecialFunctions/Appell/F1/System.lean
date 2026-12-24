@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.SpecialFunctions.Appell.F1.Derivative
 import TauCeti.Analysis.Complex.DoublePowerSeries
 import TauCeti.Analysis.SpecialFunctions.Appell.Convergence
-import TauCeti.RingTheory.Polynomial.Pochhammer
 
 /-!
 # The differential system of the Appell function `F₁`
@@ -23,22 +22,24 @@ y(1 − y) ∂ᵧ²F + x(1 − y) ∂ₓ∂ᵧF + (γ − (α + β′ + 1)y) ∂
 (x − y) ∂ₓ∂ᵧF − β′ ∂ₓF + β ∂ᵧF = 0
 ```
 
-(DLMF 16.14.1). Each equation is linear and homogeneous, so it holds for `F₁ = Γ(γ) 𝐅₁` as well.
-The third equation follows from the first two when `α + 1 − γ ≠ 0`, but not in general
-(Matsumoto, Remark 3.5.5(1)), so it is proved separately.
+The first two are DLMF 16.14.1; the third is in Matsumoto, Def. 3.5.1 and Table 3.1. Each
+equation is linear and homogeneous, so it holds for `F₁ = Γ(γ) 𝐅₁` as well. The third equation
+follows from the first two when `α + 1 − γ ≠ 0`, but not in general (Matsumoto,
+Remark 3.5.5(1)), so it is proved separately.
 
 With the Euler operators `ϑₓ = x ∂ₓ` and `ϑᵧ = y ∂ᵧ`, the first equation reads
 `(γ + ϑₓ + ϑᵧ) ∂ₓF = (α + ϑₓ + ϑᵧ)(β + ϑₓ) F` and the third `(β + ϑₓ) ∂ᵧF = (β′ + ϑᵧ) ∂ₓF`. On
 the bidisc `F` is a double power series, and the equality of the coefficients of both sides is the
 recurrence `(m + 1)(γ + m + n) c_{m+1,n} = (α + m + n)(β + m) c_{m,n}`
 (`Complex.appellF1Coeff_recurrence_left`), respectively
-`(β + m) β′ c_{m,n}(α; β, β′ + 1; γ) = (β′ + n) β c_{m,n}(α; β + 1, β′; γ)`. The termwise Euler
-operators of `TauCeti.Analysis.Complex.DoublePowerSeries` (`Complex.eq_tsum_of_eq_affine_mul`)
-turn these into the equations on the bidisc. On `appellDomain1` the derivatives of `F` are shifted
-copies of `F` (`Complex.deriv_regularizedAppellF1_left`), so the left side of each equation is an
-analytic function on `appellDomain1` that vanishes on the simplex, hence everywhere by uniqueness
-of continuation (`Complex.IsAppellContinuation.eqOn_appellDomain1`). The second equation is the
-first after exchanging the variables (`Complex.regularizedAppellF1_swap`).
+`(n + 1)(β + m) c_{m,n+1} = (m + 1)(β′ + n) c_{m+1,n}`
+(`Complex.appellF1Coeff_recurrence_mixed`). The termwise Euler operators of
+`TauCeti.Analysis.Complex.DoublePowerSeries` (`Complex.eq_tsum_of_eq_affine_mul`) turn these
+into the equations on the bidisc. On `appellDomain1` the derivatives of `F` are shifted copies of
+`F` (`Complex.deriv_regularizedAppellF1_left`), so the left side of each equation is an analytic
+function on `appellDomain1` that vanishes on the simplex, hence everywhere by uniqueness of
+continuation (`Complex.IsAppellContinuation.eqOn_appellDomain1`). The second equation is the first
+after exchanging the variables (`Complex.regularizedAppellF1_swap`).
 
 The proof on the bidisc follows the pattern of
 `TauCeti.Analysis.SpecialFunctions.Appell.F4.System`. The first two equations, for the classical
@@ -63,24 +64,7 @@ series on the bidisc, are also formalized in B. Braams, `lean-DLMF`
 
 public section
 
-open scoped Nat
-
 namespace Complex
-
-/-! ### The coefficient identity of the third equation -/
-
-/-- The coefficient identity behind `(β + ϑₓ) ∂ᵧF = (β′ + ϑᵧ) ∂ₓF`, for all parameters:
-`(β + m) β′ c_{m,n}(α; β, β′ + 1; γ) = (β′ + n) β c_{m,n}(α; β + 1, β′; γ)`. Both sides are
-`(α)_{m+n} (β)_{m+1} (β′)_{n+1} Γ(γ + m + n)⁻¹ / (m! n!)`. -/
-private theorem appellF1Coeff_mixed (a b b' c : ℂ) (m n : ℕ) :
-    (b + m) * b' * appellF1Coeff a b (b' + 1) c m n =
-      (b' + n) * b * appellF1Coeff a (b + 1) b' c m n := by
-  have e := (ascPochhammer_succ_eval m b).symm.trans (TauCeti.ascPochhammer_succ_eval_left m b)
-  have e' := (TauCeti.ascPochhammer_succ_eval_left n b').symm.trans (ascPochhammer_succ_eval n b')
-  rw [appellF1Coeff_def, appellF1Coeff_def]
-  linear_combination (ascPochhammer ℂ (m + n)).eval a * (Gamma (c + (m + n : ℕ)))⁻¹ /
-      (m ! * n ! : ℂ) * (b' * (ascPochhammer ℂ n).eval (b' + 1) * e +
-        b * (ascPochhammer ℂ m).eval (b + 1) * e')
 
 /-! ### Second derivatives -/
 
@@ -202,7 +186,12 @@ private theorem regularizedAppellF1_euler_mixed (a b b' c : ℂ) {x y : ℂ}
   simp only [one_mul, zero_mul, add_zero] at h₁ h₂
   rw [h₁, h₂]
   refine tsum_congr fun p => ?_
-  linear_combination a * x ^ p.1 * y ^ p.2 * appellF1Coeff_mixed (a + 1) b b' (c + 1) p.1 p.2
+  -- The coefficients of `∂ₓF`, and those of `∂ᵧF` by exchanging the variables.
+  have hl := add_one_mul_appellF1Coeff_add_one_left a b b' c p.1 p.2
+  have hr := add_one_mul_appellF1Coeff_add_one_left a b' b c p.2 p.1
+  rw [appellF1Coeff_swap a b' b, appellF1Coeff_swap (a + 1) (b' + 1) b] at hr
+  linear_combination x ^ p.1 * y ^ p.2 * (appellF1Coeff_recurrence_mixed a b b' c p.1 p.2 -
+    (b + p.1) * hr + (b' + p.2) * hl)
 
 /-! ### Extension to the principal domain -/
 
@@ -263,9 +252,9 @@ theorem regularizedAppellF1_pde_fst (a b b' c : ℂ) {x y : ℂ} (h : (x, y) ∈
   simp only [Pi.zero_apply]
   linear_combination key
 
-/-- The third equation of the system of `𝐅₁` (DLMF 16.14.1), on `appellDomain1` and for all
-parameters: `(x − y) ∂ₓ∂ᵧF − β′ ∂ₓF + β ∂ᵧF = 0`. It does not follow from the first two equations
-in general (Matsumoto, Remark 3.5.5(1)). -/
+/-- The third equation of the system of `𝐅₁` (Matsumoto, Def. 3.5.1 and Table 3.1), on
+`appellDomain1` and for all parameters: `(x − y) ∂ₓ∂ᵧF − β′ ∂ₓF + β ∂ᵧF = 0`. It does not follow
+from the first two equations in general (Matsumoto, Remark 3.5.5(1)). -/
 theorem regularizedAppellF1_pde_mixed (a b b' c : ℂ) {x y : ℂ} (h : (x, y) ∈ appellDomain1) :
     let F := regularizedAppellF1 a b b' c
     (x - y) * deriv (fun s => deriv (fun t => F s t) y) x - b' * deriv (fun s => F s y) x +
@@ -341,8 +330,8 @@ theorem appellF1_pde_snd (a b b' c : ℂ) {x y : ℂ} (h : (x, y) ∈ appellDoma
   simp only [appellF1_def, deriv_const_mul_field'] at key ⊢
   linear_combination Gamma c * key
 
-/-- The third equation of the system of `F₁` (DLMF 16.14.1), on `appellDomain1` and for all
-parameters: `(x − y) ∂ₓ∂ᵧF − β′ ∂ₓF + β ∂ᵧF = 0`. -/
+/-- The third equation of the system of `F₁` (Matsumoto, Def. 3.5.1 and Table 3.1), on
+`appellDomain1` and for all parameters: `(x − y) ∂ₓ∂ᵧF − β′ ∂ₓF + β ∂ᵧF = 0`. -/
 theorem appellF1_pde_mixed (a b b' c : ℂ) {x y : ℂ} (h : (x, y) ∈ appellDomain1) :
     let F := appellF1 a b b' c
     (x - y) * deriv (fun s => deriv (fun t => F s t) y) x - b' * deriv (fun s => F s y) x +
