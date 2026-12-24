@@ -90,6 +90,11 @@ theorem _root_.IsSelfAdjoint.spectrum_subset_im_eq_zero (hA : IsSelfAdjoint A) :
   by_contra him
   exact (A.mem_spectrum_iff z).mp hz (hA.mem_continuousResolventSet_of_im_ne_zero him)
 
+/-- Every point of the spectrum of a self-adjoint partial linear map is a real number. -/
+theorem _root_.IsSelfAdjoint.spectrum_subset_range_ofReal (hA : IsSelfAdjoint A) :
+    A.spectrum ⊆ Set.range ((↑) : ℝ → 𝕜) := fun z hz ↦
+  ⟨RCLike.re z, RCLike.ext (by simp) (by simpa using (hA.spectrum_subset_im_eq_zero hz).symm)⟩
+
 /-- The spectrum of a self-adjoint partial linear map is the image of any set of reals that has the
 same real points. -/
 theorem _root_.IsSelfAdjoint.spectrum_eq_image_of_forall_ofReal_mem_iff (hA : IsSelfAdjoint A)

@@ -9,6 +9,7 @@ public import Mathlib.RepresentationTheory.Homological.GroupCohomology.LowDegree
 public import TauCeti.RepresentationTheory.OfGL
 
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Basic
+import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.MapGL
 
 /-!
 # The trace-zero adjoint representation of the special linear group
@@ -48,6 +49,13 @@ contains them, such as `SL(2, 𝔽₅)` acting on trace-zero matrices over an ex
   non-zero-divisor, the trace-zero matrices fixed by `u` are the multiples of `e`.
 * `TauCeti.invariants_adZeroRepresentation_eq_bot`: if `U` and `Uᵀ` lie in the image of `ρ` and
   `2` is a non-zero-divisor, `ad⁰ ρ` has no nonzero invariants.
+* `TauCeti.invariants_adZeroRepresentation_eq_bot_of_innerAut_map`: the same conclusion when, after
+  an injective change of coefficients to a ring in which `2` is a non-zero-divisor, conjugation by
+  a single matrix `Q` carries two elements of the image of `ρ` to `U` and `Uᵀ`.
+* `TauCeti.invariants_adZeroRepresentation_eq_bot_of_range_mapGL_le`: `ad⁰ ρ` has no nonzero
+  invariants if, after such a change of coefficients to an `R`-algebra, a conjugate of the image
+  of `ρ` contains that of `SL(2, R)`. For instance, the image of `ρ` may be conjugate to
+  `SL(2, 𝔽_p)` over an algebraic closure, for `p` odd.
 * `TauCeti.invariants_adZeroRepresentation_toGL_eq_bot_iff`: `ad⁰` of `SL(2, A)` has no nonzero
   invariants exactly when `2` is a non-zero-divisor of `A`.
 * `TauCeti.subsingleton_H0_adZeroRepresentation_toGL`: `H⁰(SL(2, A), ad⁰) = 0` when `2` is a
@@ -143,6 +151,41 @@ theorem invariants_adZeroRepresentation_eq_bot {G : Type*} [Group G] (ρ : G →
   ext i j
   fin_cases i <;> fin_cases j <;> simp
 
+/-- Let `f : A →+* B` be injective and `Q ∈ GL(2, B)`. If conjugation by `Q` carries the images
+under `f` of `ρ u` and `ρ v` to `[[1, 1], [0, 1]]` and `[[1, 0], [1, 1]]`, and `2` is a
+non-zero-divisor of `B`, then `ad⁰ ρ` has no nonzero invariants. -/
+theorem invariants_adZeroRepresentation_eq_bot_of_innerAut_map {B : Type*} [CommRing B]
+    {G : Type*} [Group G] (ρ : G →* GL (Fin 2) A) {f : A →+* B} (hf : Function.Injective f)
+    (Q : GL (Fin 2) B) {u v : G}
+    (hu : GeneralLinearGroup.innerAut Q ((ρ u : Matrix (Fin 2) (Fin 2) A).map f) =
+      !![1, 1; 0, 1])
+    (hv : GeneralLinearGroup.innerAut Q ((ρ v : Matrix (Fin 2) (Fin 2) A).map f) =
+      !![1, 0; 1, 1])
+    (h2 : (2 : B) ∈ B⁰) : (adZeroRepresentation ρ).invariants = ⊥ := by
+  -- Transport to `g ↦ Q f(ρ g) Q⁻¹`, whose image contains `U` and `Uᵀ`.
+  let φ : Matrix (Fin 2) (Fin 2) A →+* Matrix (Fin 2) (Fin 2) B :=
+    (GeneralLinearGroup.innerAut Q : Matrix (Fin 2) (Fin 2) B →+* Matrix (Fin 2) (Fin 2) B).comp
+      f.mapMatrix
+  let ρ' : G →* GL (Fin 2) B := (MulAut.conj Q).toMonoidHom.comp ((GeneralLinearGroup.map f).comp ρ)
+  have hρ' (g : G) : (ρ' g : Matrix (Fin 2) (Fin 2) B) = φ (ρ g) := by
+    simp [ρ', φ, GeneralLinearGroup.innerAut_apply]
+  have hbot := invariants_adZeroRepresentation_eq_bot ρ' ((hρ' u).trans hu) ((hρ' v).trans hv) h2
+  refine (Submodule.eq_bot_iff _).2 fun X hX ↦ ?_
+  rw [mem_invariants] at hX
+  have hY : trace (φ X) = 0 := by
+    have hX0 : trace (X : Matrix (Fin 2) (Fin 2) A) = 0 := X.property
+    rw [RingHom.comp_apply, RingHom.mapMatrix_apply, RingHom.coe_coe,
+      GeneralLinearGroup.trace_innerAut, ← AddMonoidHom.map_trace, hX0, map_zero]
+  have hmem : (⟨φ X, hY⟩ : LinearMap.ker (traceLinearMap (Fin 2) B B)) ∈
+      (adZeroRepresentation ρ').invariants := by
+    refine (mem_invariants _ _).2 fun g ↦ (adZeroRepresentation_apply_eq_self_iff _ _ _).2 ?_
+    rw [hρ']
+    exact ((adZeroRepresentation_apply_eq_self_iff ρ g X).1 (hX g)).map φ
+  rw [hbot, Submodule.mem_bot, Subtype.ext_iff] at hmem
+  have hφ : Function.Injective φ :=
+    (GeneralLinearGroup.innerAut Q).injective.comp (Matrix.map_injective hf)
+  exact Subtype.ext (hφ (by simpa using hmem))
+
 /-- The trace-zero adjoint representation of `SL(2, A)` has no nonzero invariants exactly when
 `2` is a non-zero-divisor of `A`. In particular `H⁰(SL(2, k), ad⁰) = 0` for every field `k` of
 characteristic other than two, while in characteristic two the identity matrix is a nonzero
@@ -173,5 +216,30 @@ theorem subsingleton_H0_adZeroRepresentation_toGL (h2 : (2 : A) ∈ A⁰) :
   infer_instance
 
 end RankTwo
+
+section RangeMapGLLE
+
+/-! ### Representations whose image contains a conjugate of `SL(2, R)` -/
+
+/-- **An image containing a conjugate of `SL(2, R)` fixes no nonzero trace-zero matrix.** Let `K` be
+an `R`-algebra in which `2` is a non-zero-divisor. If `f : k →+* K` is injective and the image of
+`ρ`, after `f` and conjugation by `Q`, contains that of `SL(2, R)`, then `ad⁰ ρ` has no nonzero
+invariants. -/
+theorem invariants_adZeroRepresentation_eq_bot_of_range_mapGL_le {R K k G : Type*} [CommRing R]
+    [CommRing K] [Algebra R K] [CommRing k] [Group G] (h2 : (2 : K) ∈ K⁰)
+    {ρ : G →* GL (Fin 2) k} {f : k →+* K} (hf : Function.Injective f) {Q : GL (Fin 2) K}
+    (hρ : (SpecialLinearGroup.mapGL K : SL(2, R) →* GL (Fin 2) K).range ≤
+      ((MulAut.conj Q).toMonoidHom.comp ((GeneralLinearGroup.map f).comp ρ)).range) :
+    (adZeroRepresentation ρ).invariants = ⊥ := by
+  -- The conjugated image contains `U = [[1, 1], [0, 1]]` and its transpose.
+  obtain ⟨u, hu⟩ :=
+    SpecialLinearGroup.exists_innerAut_map_eq_of_range_mapGL_le hρ ⟨!![1, 1; 0, 1], by simp⟩
+  obtain ⟨v, hv⟩ :=
+    SpecialLinearGroup.exists_innerAut_map_eq_of_range_mapGL_le hρ ⟨!![1, 0; 1, 1], by simp⟩
+  exact invariants_adZeroRepresentation_eq_bot_of_innerAut_map ρ hf Q
+    (hu.trans (by ext i j; fin_cases i <;> fin_cases j <;> simp))
+    (hv.trans (by ext i j; fin_cases i <;> fin_cases j <;> simp)) h2
+
+end RangeMapGLLE
 
 end TauCeti

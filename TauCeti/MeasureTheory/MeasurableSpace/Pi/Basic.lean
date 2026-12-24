@@ -48,7 +48,8 @@ These are general measurable product constructions, independent of any measure o
 process.
 The coordinate disagreement event is measurable when singletons in that coordinate are measurable
 (`TauCeti.measurableSet_apply_ne`), and the pointwise complement on `ι → Bool` is measurable
-(`TauCeti.measurable_pi_not`).
+(`TauCeti.measurable_pi_not`). Prescribing the coordinates at countably many places is a measurable
+condition as well (`TauCeti.measurableSet_setOf_forall_eq`).
 For a countable index type and a codomain with a measurable diagonal, the event that a measurable
 family of functions is constant is measurable (`TauCeti.measurableSet_forall_apply_eq`).
 
@@ -74,6 +75,13 @@ theorem measurableSet_apply_ne {ι : Type*} {β : ι → Type*} [∀ i, Measurab
     (j : ι) [MeasurableSingletonClass (β j)] (b : β j) :
     MeasurableSet {ω : ∀ i, β i | ω j ≠ b} :=
   (measurableSet_singleton b).compl.preimage (measurable_pi_apply j)
+
+/-- Prescribing the coordinates at countably many places is a measurable condition. -/
+theorem measurableSet_setOf_forall_eq {ι κ : Type*} [Countable κ] {X : ι → Type*}
+    [∀ i, MeasurableSpace (X i)] (e : κ → ι) [∀ a, MeasurableSingletonClass (X (e a))]
+    (y : ∀ a, X (e a)) : MeasurableSet {x : ∀ i, X i | ∀ a, x (e a) = y a} := by
+  rw [Set.ofPred_forall]
+  exact .iInter fun a ↦ measurable_pi_apply (e a) (measurableSet_singleton (y a))
 
 /-- For a countable index type and a codomain with a measurable diagonal, the event that a
 measurable family of functions is constant is measurable. -/
@@ -128,6 +136,7 @@ theorem measurable_blockRestriction (m n : ℕ) (r : Fin n) :
 /-- Extending a family `g : ι → α` along a map `f : ι → κ`, with the fixed default `e` off the
 range of `f`, is measurable in `g`. For `f = Subtype.val` this is extension of a subfamily by a
 default value. -/
+@[fun_prop]
 theorem measurable_extend {ι κ : Type*} (f : ι → κ) (e : κ → α) :
     Measurable fun g : ι → α ↦ Function.extend f g e := by
   refine Measurable.of_eval fun k ↦ ?_
