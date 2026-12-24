@@ -124,7 +124,8 @@ theorem Parameters.linearIndependent_contentPolynomialCrossingWordTerm [LinearOr
     Sigma.map (fun i : Seq ν => (i : Fin ν.degree → I)) fun _ => id
   have hinj : Function.Injective idx :=
     Subtype.val_injective.sigma_map fun _ => Function.injective_id
-  have h := (P.linearIndependent_polynomialCrossingWordTerm ω' hred hval).comp idx hinj
+  have h := (P.linearIndependent_polynomialCrossingWordTerm P.crossingFactor
+    (fun i j _ => P.crossingFactor_mul_rename_swap i j) ω' hred hval).comp idx hinj
   apply LinearIndependent.of_comp extendContentOperator
   convert h using 1
   funext b
