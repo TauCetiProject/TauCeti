@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecificLimits.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
 import Mathlib.Data.Nat.Log
+import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 
 /-!
 # Power savings for multiplicatively submultiplicative sequences
@@ -28,11 +29,6 @@ public section
 open scoped ENNReal
 
 namespace TauCeti
-
-/-- Natural and real powers commute on `ℝ≥0∞`, as `Real.rpow_pow_comm` does on `ℝ`. -/
-private theorem ennreal_rpow_pow_comm (x : ℝ≥0∞) (y : ℝ) (n : ℕ) :
-    (x ^ y) ^ n = (x ^ n) ^ y := by
-  rw [← ENNReal.rpow_mul_natCast, ← ENNReal.rpow_natCast_mul, mul_comm]
 
 private theorem rounded_power_bound {m r i N δ : ℝ} (hm : 0 ≤ m) (hr : 0 < r)
     (hi : 0 < i) (hN : 0 < N) (hδ : 0 ≤ δ)
@@ -56,7 +52,7 @@ private theorem rounded_power_bound {m r i N δ : ℝ} (hm : 0 ≤ m) (hr : 0 < 
 /-- A nondecreasing, multiplicatively submultiplicative sequence bounded by `√i` has a
 uniform power saving whenever it has that saving at a single length `N ≥ 2`.
 The estimate is asserted only at positive indices. -/
-theorem le_sqrt_two_mul_rpow_of_map_mul_le_mul {f : ℕ → ℝ≥0∞}
+theorem _root_.Monotone.le_sqrt_two_mul_rpow_of_map_mul_le_mul {f : ℕ → ℝ≥0∞}
     (hf : Monotone f) (hs : ∀ i j, f (i * j) ≤ f i * f j)
     (hb : ∀ i : ℕ, 0 < i → f i ≤ ENNReal.ofReal (Real.sqrt i))
     {N : ℕ} (hN : 2 ≤ N) {δ : ℝ} (hδ : 0 ≤ δ)
@@ -92,7 +88,7 @@ theorem le_sqrt_two_mul_rpow_of_map_mul_le_mul {f : ℕ → ℝ≥0∞}
     _ ≤ ENNReal.ofReal (Real.sqrt m) * ((N : ℝ≥0∞) ^ (1 / 2 - δ)) ^ k :=
       mul_le_mul' (hb m hm₀) (hp k)
     _ = ENNReal.ofReal (Real.sqrt m * (r : ℝ) ^ (1 / 2 - δ)) := by
-      rw [ennreal_rpow_pow_comm, ← Nat.cast_pow, ← ENNReal.ofReal_natCast,
+      rw [← ENNReal.pow_rpow_comm, ← Nat.cast_pow, ← ENNReal.ofReal_natCast,
         ENNReal.ofReal_rpow_of_pos (by positivity), ← ENNReal.ofReal_mul (Real.sqrt_nonneg _)]
     _ ≤ _ := ENNReal.ofReal_le_ofReal (rounded_power_bound (by positivity) (by positivity)
       (by positivity) (by positivity) hδ hmri (by exact_mod_cast hiNr.le))
@@ -114,7 +110,7 @@ theorem tsum_dyadic_rpow_le_of_le_mul_rpow {f : ℕ → ℝ≥0∞} {C : ℝ≥0
           rw [ENNReal.rpow_add _ _ (by positivity) (by finiteness)]
           ac_rfl
         _ = _ := by
-          rw [ENNReal.mul_rpow_of_nonneg _ _ hb, ← ENNReal.rpow_mul, ← ennreal_rpow_pow_comm]
+          rw [ENNReal.mul_rpow_of_nonneg _ _ hb, ← ENNReal.rpow_mul, ENNReal.pow_rpow_comm]
     _ = _ := by rw [ENNReal.tsum_mul_left, ENNReal.tsum_geometric]
 
 private theorem saving_dyadic_majorant {f : ℕ → ℝ≥0∞}
@@ -130,7 +126,7 @@ private theorem saving_dyadic_majorant {f : ℕ → ℝ≥0∞}
     ring
   rw [← hexp]
   refine tsum_dyadic_rpow_le_of_le_mul_rpow hb₀.le fun k ↦ ?_
-  have h := le_sqrt_two_mul_rpow_of_map_mul_le_mul hf hs hb hN hδ hgain
+  have h := hf.le_sqrt_two_mul_rpow_of_map_mul_le_mul hs hb hN hδ hgain
     (pow_pos (by omega : 0 < 2) k)
   have hpower : ENNReal.ofReal (((2 : ℝ) ^ k) ^ (1 / 2 - δ)) =
       ((2 : ℝ≥0∞) ^ k) ^ (1 / 2 - δ) := by
@@ -142,7 +138,7 @@ private theorem saving_dyadic_majorant {f : ℕ → ℝ≥0∞}
 /-- A saving `δ > 0` at one length gives a finite weighted dyadic `ℓᵇ` norm for every
 `b > 1 / δ`. This is the summability needed to pass from finite-length random-sum bounds
 to uniform type and cotype bounds. -/
-theorem tsum_dyadic_rpow_rpow_lt_top_of_map_mul_le_mul {f : ℕ → ℝ≥0∞}
+theorem _root_.Monotone.tsum_dyadic_rpow_rpow_lt_top_of_map_mul_le_mul {f : ℕ → ℝ≥0∞}
     (hf : Monotone f) (hs : ∀ i j, f (i * j) ≤ f i * f j)
     (hb : ∀ i : ℕ, 0 < i → f i ≤ ENNReal.ofReal (Real.sqrt i))
     {N : ℕ} (hN : 2 ≤ N) {δ b : ℝ} (hδ : 0 < δ)
@@ -161,7 +157,7 @@ theorem tsum_dyadic_rpow_rpow_lt_top_of_map_mul_le_mul {f : ℕ → ℝ≥0∞}
 
 /-- If `0 < δ ≤ 1` is a power saving at length `N ≥ 2`, the weighted dyadic `ℓᵇ` norm
 is at most `2 * N ^ δ` for every `b ≥ 2 / δ`. -/
-theorem tsum_dyadic_rpow_rpow_le_two_mul_rpow_of_map_mul_le_mul {f : ℕ → ℝ≥0∞}
+theorem _root_.Monotone.tsum_dyadic_rpow_rpow_le_two_mul_rpow_of_map_mul_le_mul {f : ℕ → ℝ≥0∞}
     (hf : Monotone f) (hs : ∀ i j, f (i * j) ≤ f i * f j)
     (hb : ∀ i : ℕ, 0 < i → f i ≤ ENNReal.ofReal (Real.sqrt i))
     {N : ℕ} (hN : 2 ≤ N) {δ b : ℝ} (hδ : 0 < δ) (hδ' : δ ≤ 1)
