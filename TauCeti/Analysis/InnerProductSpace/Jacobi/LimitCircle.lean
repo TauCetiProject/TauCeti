@@ -24,16 +24,16 @@ assumption is on both sequences: at a real `w` it cannot be weakened to `p_w` al
 `p_w` is square summable whenever `w` is an atom of a solution of the moment problem, whether or
 not the problem is determinate.
 
-The theorems assume no entry to be nonzero; for vanishing off-diagonal entries they are statements
+The entries are unrestricted. For vanishing off-diagonal entries they are statements
 about the sequences `p_z` and `q_z` as defined, with no limit circle interpretation. If some `aₘ`
 vanishes, then `pₙ = qₙ = 0` for all `n > m`, and all these sequences are finitely supported.
 
 The step from `w` to `z` is the variation of constants formula, through
-`TauCeti.memℓp_two_of_variation_of_constants`.
+`Memℓp.two_of_variation_of_constants`.
 
 ## Main results
 
-* `TauCeti.JacobiMatrix.memℓp_kindSeq`: if `p_w, q_w ∈ ℓ²` for one complex `w`, then
+* `Memℓp.jacobiMatrix_kindSeq`: if `p_w, q_w ∈ ℓ²` for one complex `w`, then
   `p_z, q_z ∈ ℓ²` for every complex `z`.
 * `TauCeti.JacobiMatrix.exists_memℓp_kindSeq_iff_forall`: the same as an equivalence.
 
@@ -49,13 +49,13 @@ namespace TauCeti.JacobiMatrix
 
 /-- If the sequences `p_w` and `q_w` of both kinds are square summable for one complex number `w`,
 then `p_z` and `q_z` are square summable for every complex `z` (Schmüdgen 2017, Theorem 6.16). -/
-theorem memℓp_kindSeq {a b : ℕ → ℝ} {w : ℂ} (hp : Memℓp (firstKindSeq a b w) 2)
+theorem _root_.Memℓp.jacobiMatrix_kindSeq {a b : ℕ → ℝ} {w : ℂ} (hp : Memℓp (firstKindSeq a b w) 2)
     (hq : Memℓp (secondKindSeq a b w) 2) (z : ℂ) :
     Memℓp (firstKindSeq a b z) 2 ∧ Memℓp (secondKindSeq a b z) 2 :=
-  ⟨memℓp_two_of_variation_of_constants hp hq
+  ⟨hp.two_of_variation_of_constants hq
       (fun n ↦ firstKindSeq_succ_eq_nevDPoly_mul_sub a b n z w)
       (fun n ↦ nevDPoly_succ a b n z w) (fun n ↦ nevBPoly_succ a b n z w),
-    memℓp_two_of_variation_of_constants hp hq
+    hp.two_of_variation_of_constants hq
       (fun n ↦ secondKindSeq_succ_eq_nevCPoly_mul_sub a b n z w)
       (fun n ↦ nevCPoly_succ a b n z w) (fun n ↦ nevAPoly_succ a b n z w)⟩
 
@@ -64,6 +64,6 @@ at every complex number. -/
 theorem exists_memℓp_kindSeq_iff_forall {a b : ℕ → ℝ} :
     (∃ z : ℂ, Memℓp (firstKindSeq a b z) 2 ∧ Memℓp (secondKindSeq a b z) 2) ↔
       ∀ z : ℂ, Memℓp (firstKindSeq a b z) 2 ∧ Memℓp (secondKindSeq a b z) 2 :=
-  ⟨fun ⟨_, hp, hq⟩ ↦ memℓp_kindSeq hp hq, fun h ↦ ⟨0, h 0⟩⟩
+  ⟨fun ⟨_, hp, hq⟩ ↦ hp.jacobiMatrix_kindSeq hq, fun h ↦ ⟨0, h 0⟩⟩
 
 end TauCeti.JacobiMatrix

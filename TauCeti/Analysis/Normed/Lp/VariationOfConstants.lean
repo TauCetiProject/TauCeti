@@ -13,7 +13,7 @@ import TauCeti.Analysis.Normed.Lp.Reindex
 /-!
 # Square summability by variation of constants
 
-Let `p` and `q` be square summable sequences in a normed division ring. A sequence of the form
+Let `p, q` be square summable sequences in a possibly nonunital normed ring. A sequence of the form
 `uₙ₊₁ = sₙ qₙ₊₁ - tₙ pₙ₊₁`, whose coefficients change by `sₙ₊₁ - sₙ = c uₙ₊₁ pₙ₊₁` and
 `tₙ₊₁ - tₙ = c uₙ₊₁ qₙ₊₁`, is again square summable. This is the shape of the variation of
 constants formula for a second order linear recurrence with the fundamental solutions `p` and `q`:
@@ -22,7 +22,7 @@ the coefficients satisfy a discrete Grönwall inequality with the summable rates
 
 ## Main results
 
-* `TauCeti.memℓp_two_of_variation_of_constants`: `u ∈ ℓ²`.
+* `Memℓp.two_of_variation_of_constants`: `u ∈ ℓ²`.
 
 ## References
 
@@ -32,15 +32,15 @@ the coefficients satisfy a discrete Grönwall inequality with the summable rates
 
 public section
 
-open Finset
+open Finset TauCeti
 
-namespace TauCeti
+namespace Memℓp
 
-variable {𝕜 : Type*} [NormedDivisionRing 𝕜]
+variable {𝕜 : Type*} [NonUnitalNormedRing 𝕜]
 
 /-- Let `p, q ∈ ℓ²` and let `uₙ₊₁ = sₙ qₙ₊₁ - tₙ pₙ₊₁`, where the increments of the coefficients
 `s` and `t` are `c uₙ₊₁ pₙ₊₁` and `c uₙ₊₁ qₙ₊₁`. Then `u ∈ ℓ²`. -/
-theorem memℓp_two_of_variation_of_constants {p q u s t : ℕ → 𝕜} {c : 𝕜} (hp : Memℓp p 2)
+theorem two_of_variation_of_constants {p q u s t : ℕ → 𝕜} {c : 𝕜} (hp : Memℓp p 2)
     (hq : Memℓp q 2) (hu : ∀ n, u (n + 1) = s n * q (n + 1) - t n * p (n + 1))
     (hs : ∀ n, s (n + 1) = s n + c * (u (n + 1) * p (n + 1)))
     (ht : ∀ n, t (n + 1) = t n + c * (u (n + 1) * q (n + 1))) : Memℓp u 2 := by
@@ -53,7 +53,7 @@ theorem memℓp_two_of_variation_of_constants {p q u s t : ℕ → 𝕜} {c : �
     have h := (memℓp_nat_add_iff 1).2 (hp.norm.add hq.norm)
     exact funext hv ▸ h
   have huX (n : ℕ) : ‖u (n + 1)‖ ≤ X n * v n := by
-    grw [hu, norm_sub_le, norm_mul, norm_mul, hX, hv]
+    grw [hu, norm_sub_le, norm_mul_le, norm_mul_le, hX, hv]
     nlinarith [mul_nonneg (norm_nonneg (s n)) (norm_nonneg (p (n + 1))),
       mul_nonneg (norm_nonneg (t n)) (norm_nonneg (q (n + 1)))]
   -- Grönwall's inequality for `X` has the summable rates `‖c‖ v²`, so `X` is bounded.
@@ -61,8 +61,8 @@ theorem memℓp_two_of_variation_of_constants {p q u s t : ℕ → 𝕜} {c : �
     calc X (n + 1) ≤ X n + ‖c‖ * (‖u (n + 1)‖ * v n) := by
           have h₁ := norm_add_le (s n) (c * (u (n + 1) * p (n + 1)))
           have h₂ := norm_add_le (t n) (c * (u (n + 1) * q (n + 1)))
-          rw [← hs, norm_mul, norm_mul] at h₁
-          rw [← ht, norm_mul, norm_mul] at h₂
+          grw [← hs, norm_mul_le, norm_mul_le] at h₁
+          grw [← ht, norm_mul_le, norm_mul_le] at h₂
           rw [hX n, hX (n + 1), hv n]
           linarith
       _ ≤ X n + ‖c‖ * (X n * v n * v n) := by gcongr; exacts [hv₀ n, huX n]
@@ -80,4 +80,4 @@ theorem memℓp_two_of_variation_of_constants {p q u s t : ℕ → 𝕜} {c : �
   gcongr
   exacts [hv₀ n, hbound n]
 
-end TauCeti
+end Memℓp
