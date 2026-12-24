@@ -375,9 +375,10 @@ theorem wittFrobeniusTwist_wittMapGL_diagGL_standard (S : Type*) [CommRing S] [I
       (IsLocalization.Away.algebraMap_isUnit (S := Localization.Away (p : 𝕎 k))
         (p : 𝕎 k)).unit ^ ν i)) (standard (𝕎 S) (Localization.Away (p : 𝕎 S)) ι) =
       diagonal ν (IsLocalization.Away.algebraMap_isUnit (p : 𝕎 S)) := by
-  rw [wittFrobeniusTwist, awayNatCastBaseChange_standard, wittMapGL,
-    map_awayNatCastMap_diagGL _ _ _ (IsLocalization.Away.algebraMap_isUnit (p : 𝕎 S)),
-    diagGL_smul_standard]
+  rw [wittFrobeniusTwist, awayNatCastBaseChange_standard, wittMapGL, map_diagGL,
+    ← diagGL_smul_standard]
+  simp only [map_zpow, Localization.unitsMap_awayNatCastMap_unit _ _ _
+    (IsLocalization.Away.algebraMap_isUnit (p : 𝕎 S))]
 
 /-- For `b = p^ν` and `S` nonzero, the standard lattice lies in `X_{≤μ}(b)` exactly when `ν` is
 majorized by `μ`. -/
@@ -484,7 +485,8 @@ theorem mem_wittSphericalLocus_field_iff
   mem_wittSphericalLocus.trans hasWittRelativePosition_iff_hasRelativePosition
 
 /-- On a perfect field point, `X_{≤μ}(b)` is the union of the exact loci `X_ν(b)` over the `ν`
-majorized by `μ`. -/
+majorized by `μ`. By `TauCeti.ADLV.smul_standard_mem_wittSphericalLocus_iff` these are the lattices
+`g Λ₀` with `g⁻¹ b σ(g)` in the union of the double cosets `GL_n(W(K)) p^ν GL_n(W(K))`. -/
 theorem wittBoundedSphericalLocus_obj_field_eq_biUnion :
     (wittBoundedSphericalLocus r b μ).obj ⟨CommAlgCat.of k K, hK⟩ =
       ⋃ (ν : Fin n → ℤ) (_ : Majorizes ν μ),

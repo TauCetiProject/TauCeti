@@ -53,8 +53,7 @@ orbits of the positive loop group by the dominant coweights. Moreover, the latti
 * `TauCeti.ProjectiveLattice.diagonal_const_natCast_le_iff`: `ξ^m Bⁿ ⊆ Λ` exactly when `ξ ^ m`
   multiplies the standard lattice into `Λ`.
 * `TauCeti.ProjectiveLattice.awayNatCastBaseChange_diagonal`: over `B[1/m]`, base change along ring
-  maps preserves the lattices `diag(m^k) Bⁿ`; for the matrices `diag(m^k)` this is
-  `TauCeti.map_awayNatCastMap_diagGL`.
+  maps preserves the lattices `diag(m^k) Bⁿ`.
 * `TauCeti.ProjectiveLattice.map_smul_diagonal_mem_Icc_iff`: `g diag(ξ^a) Bⁿ` for `g ∈ GLₙ(B)`
   lies between `ξ^N Bⁿ` and `ξ^{-N} Bⁿ` exactly when every `|a_i| ≤ N`.
 * `TauCeti.ProjectiveLattice.existsUnique_monotone_map_smul_diagonal_eq`: over a discrete
@@ -74,20 +73,7 @@ public section
 
 open Matrix DoubleCoset
 
-namespace TauCeti
-
-/-- For a ring map `f : B →+* B'`, the induced map `B[1/m] → B'[1/m]` carries the matrix `diag(m^k)`
-to `diag(m^k)`. -/
-theorem map_awayNatCastMap_diagGL {B B' : Type*} [CommRing B] [CommRing B'] {m : ℕ}
-    {n : Type*} [Fintype n] [DecidableEq n]
-    (f : B →+* B') (k : n → ℤ) (hB : IsUnit (algebraMap B (Localization.Away (m : B)) m))
-    (hB' : IsUnit (algebraMap B' (Localization.Away (m : B')) m)) :
-    GeneralLinearGroup.map (Localization.awayNatCastMap m f)
-      (GeneralLinearGroup.diagonal fun i ↦ hB.unit ^ k i) =
-        GeneralLinearGroup.diagonal fun i ↦ hB'.unit ^ k i := by
-  simp only [map_diagGL, map_zpow, Localization.unitsMap_awayNatCastMap_unit m f hB hB']
-
-namespace ProjectiveLattice
+namespace TauCeti.ProjectiveLattice
 
 section Diagonal
 
@@ -243,7 +229,8 @@ theorem awayNatCastBaseChange_diagonal {B B' : Type*} [CommRing B] [CommRing B']
     (hB' : IsUnit (algebraMap B' (Localization.Away (m : B')) m)) :
     (diagonal k hB).awayNatCastBaseChange f = diagonal k hB' := by
   rw [← diagGL_smul_standard, awayNatCastBaseChange_GL_smul, awayNatCastBaseChange_standard,
-    ← diagGL_smul_standard, map_awayNatCastMap_diagGL f k hB hB']
+    ← diagGL_smul_standard, map_diagGL]
+  simp only [map_zpow, Localization.unitsMap_awayNatCastMap_unit m f hB hB']
 
 /-- If `ξ` is not a unit of `B`, a diagonal lattice determines its exponent vector. -/
 @[simp]
@@ -399,6 +386,4 @@ theorem existsUnique_monotone_map_smul_diagonal_eq (hϖ : Irreducible ϖ)
 
 end DiscreteValuationRing
 
-end ProjectiveLattice
-
-end TauCeti
+end TauCeti.ProjectiveLattice

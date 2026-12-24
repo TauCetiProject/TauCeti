@@ -30,8 +30,6 @@ Noetherian ring of dimension at most one the quotient has finite length.
   quotient of the base changes of `Λ'` and `Λ`.
 * `TauCeti.ProjectiveLattice.relQuotientAwayNatCastBaseChangeEquiv`: the same for lattices in
   `B[1/n]^ι` and the base change along a ring map `B → B'`.
-* `TauCeti.ProjectiveLattice.relQuotientMapEquiv`: a `K`-linear isomorphism `V ≃ W` carries
-  `Λ' ⧸ Λ` isomorphically onto the quotient of the image lattices.
 * `TauCeti.ProjectiveLattice.isFiniteLength_relQuotient`: over a Noetherian ring of dimension at
   most one, the quotient of two lattices has finite length.
 * `TauCeti.ProjectiveLattice.length_relQuotient_eq_add`: lengths of quotients add up in a chain
@@ -76,30 +74,6 @@ private theorem relQuotientEquivOfEq_mk {Λ₁ Λ₁' Λ₂ Λ₂' : ProjectiveL
       Submodule.Quotient.mk ⟨x, h' ▸ x.property⟩ := by
   subst h' h
   simp [relQuotientEquivOfEq]
-
-section Map
-
-variable {W : Type*} [AddCommGroup W] [Module B W] [Module K W] [IsScalarTower B K W]
-
-/-- A `K`-linear isomorphism `e : V ≃ W` induces an isomorphism of the quotient `Λ' ⧸ (Λ ∩ Λ')` with
-the quotient of the images of `Λ'` and `Λ` under `e`. -/
-noncomputable def relQuotientMapEquiv (e : V ≃ₗ[K] W) (Λ' Λ : ProjectiveLattice B K V) :
-    RelQuotient Λ' Λ ≃ₗ[B] RelQuotient (Λ'.map e) (Λ.map e) :=
-  Submodule.Quotient.equiv _ _
-    (((e.restrictScalars B).submoduleMap Λ'.toSubmodule).trans
-      (LinearEquiv.ofEq _ _ (toSubmodule_map e Λ').symm)) <| by
-    ext y
-    simp [Submodule.mem_map_equiv, ← LinearEquiv.eq_symm_apply]
-
-/-- The isomorphism sends the class of `x` to the class of `e x`. -/
-@[simp]
-theorem relQuotientMapEquiv_mk (e : V ≃ₗ[K] W) (Λ' Λ : ProjectiveLattice B K V)
-    (x : Λ'.toSubmodule) :
-    relQuotientMapEquiv e Λ' Λ (Submodule.Quotient.mk x) =
-      Submodule.Quotient.mk ⟨e x, mem_map.mpr (by simp)⟩ :=
-  (rfl)
-
-end Map
 
 section FiniteLength
 

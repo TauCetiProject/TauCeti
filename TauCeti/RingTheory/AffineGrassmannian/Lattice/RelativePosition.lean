@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.AffineGrassmannian.Lattice.QuotientType
 public import TauCeti.Algebra.Module.Lattice.ElementaryDivisors
 import TauCeti.Algebra.BigOperators.ZPow
 import TauCeti.Algebra.Group.Pi.Lemmas
+import TauCeti.Algebra.Module.Submodule.Quotient.Basic
 import TauCeti.Data.Fintype.Fiber
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Normalizer
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.DoubleCoset
@@ -225,8 +226,10 @@ theorem HasRelativePosition.nonempty_relQuotient_equiv {a : n → ℕ}
     (h : HasRelativePosition hξ (fun i ↦ (a i : ℤ)) Λ Λ') :
     Nonempty (RelQuotient Λ Λ' ≃ₗ[B] ∀ i, B ⧸ Ideal.span {ξ ^ a i}) := by
   obtain ⟨g, rfl, rfl⟩ := h
-  rw [GL_smul_def, GL_smul_def]
-  exact ⟨(relQuotientMapEquiv _ _ _).symm.trans (relQuotientDiagonalEquiv a hξ)⟩
+  unfold RelQuotient
+  rw [GL_smul_def, GL_smul_def, toSubmodule_map, toSubmodule_map]
+  exact ⟨(LinearMap.mapSubquotientEquivOfInjective _ (LinearEquiv.injective _) _ _).trans
+    (relQuotientDiagonalEquiv a hξ)⟩
 
 /-- Base change of lattices in `B[1/m]ⁿ` along a ring map `f : B → B'` preserves the relative
 position. -/
