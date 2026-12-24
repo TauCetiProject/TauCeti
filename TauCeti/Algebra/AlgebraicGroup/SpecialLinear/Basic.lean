@@ -46,6 +46,9 @@ reductivity, or base-change theorem is asserted here.
 * `TauCeti.SpecialLinear.definingHopfIdeal_toIdeal_le_ker_iff`: a ring homomorphism kills the
   defining ideal of `SLₙ` exactly when it sends the generic determinant to one.
 * `TauCeti.SpecialLinear.coordinateHopfAlgebra`: the determinant-one quotient Hopf algebra.
+* `TauCeti.SpecialLinear.finiteTypeCoordinateHopfAlgebra`: the same Hopf algebra bundled with its
+  finite-type property, which is `FiniteTypeCommHopfAlgCat.of` of `coordinateHopfAlgebra`
+  (`TauCeti.SpecialLinear.finiteTypeCoordinateHopfAlgebra_eq_of`).
 * `TauCeti.SpecialLinear.det_map_genericMatrix_coordinateMap` and
   `TauCeti.SpecialLinear.adjoin_range_map_genericMatrix`: the generic matrix of `SLₙ` has
   determinant one, and its entries generate `O(SLₙ)`.
@@ -195,6 +198,14 @@ quotient. -/
 @[simp]
 theorem finiteTypeCoordinateHopfAlgebra_obj :
     (finiteTypeCoordinateHopfAlgebra R n).obj = coordinateHopfAlgebra R n :=
+  (rfl)
+
+/-- The finite-type object is `coordinateHopfAlgebra R n`, bundled by
+`FiniteTypeCommHopfAlgCat.of`. The points of that object are those of `coordinateHopfAlgebra R n`,
+so rewriting with this equation gives access to `pointsMulEquiv`. -/
+theorem finiteTypeCoordinateHopfAlgebra_eq_of :
+    finiteTypeCoordinateHopfAlgebra R n =
+      FiniteTypeCommHopfAlgCat.of R (coordinateHopfAlgebra R n) :=
   (rfl)
 
 /-! ### Algebra-valued points -/
