@@ -280,10 +280,8 @@ theorem cartanExponents_gaugeLocalFrames (G A : LocalFrames k F n) (P : Place k 
   rw [← cartanExponents_transportLocalFrames_apply σ G P] at ht
   rw [gaugeLocalFrames, RestrictedProduct.mul_apply, RestrictedProduct.mul_apply,
     RestrictedProduct.inv_apply]
-  rw [cartanExponents_mul_of_cartanExponents_eq_zero_right _ (by
-    ext i
-    rw [cartanExponents_inv, hs]
-    simp),
+  rw [cartanExponents_mul_of_cartanExponents_eq_zero_right _
+      ((cartanExponents_inv_eq_zero_iff _).mpr hs),
     cartanExponents_mul_of_cartanExponents_eq_zero_left ht]
 
 /-- A gauge regular at both ends of a step preserves singularity at that step. -/

@@ -25,12 +25,12 @@ namespace TauCeti.Place
 
 variable {K : Type*} [Field K]
 
-local notation "P" a => adicOfIrreducible (irreducible_X_sub_C a)
+local notation "Pa" a => adicOfIrreducible (irreducible_X_sub_C a)
 
 /-- The inverse dilation transports the place at `a` to the place at `q * a`. -/
 @[simp]
 theorem map_adicOfIrreducible_X_sub_C_rescale_symm (q : Kˣ) (a : K) :
-    (P a).map (RatFunc.rescale q).symm = P (q * a) := by
+    (Pa a).map (RatFunc.rescale q).symm = Pa (q * a) := by
   refine ord_X_sub_C_pos_iff.mp ?_
   rw [ord_map, AlgEquiv.symm_symm, map_sub, RatFunc.rescale_X, RatFunc.rescale_C,
     map_mul, ← mul_sub]
@@ -41,14 +41,12 @@ theorem map_adicOfIrreducible_X_sub_C_rescale_symm (q : Kˣ) (a : K) :
 /-- Substitution by a dilation pulls back the order at a finite rational point. -/
 @[simp]
 theorem ord_adicOfIrreducible_X_sub_C_rescale (q : Kˣ) (a : K) (f : RatFunc K) :
-    (P a).ord (RatFunc.rescale q f) = (P (q * a)).ord f := by
+    (Pa a).ord (RatFunc.rescale q f) = (Pa (q * a)).ord f := by
   rw [← map_adicOfIrreducible_X_sub_C_rescale_symm, ord_map, AlgEquiv.symm_symm]
 
-end TauCeti.Place
+open TauCeti.RatFunc
 
-namespace TauCeti.RatFunc
-
-variable {K : Type*} [Field K] (q : Kˣ) (a : K) (m : ℤ)
+variable (q : Kˣ) (a : K) (m : ℤ)
 
 local notation "U" => polyUnit (_root_.Polynomial.X - _root_.Polynomial.C a)
   (_root_.Polynomial.X_sub_C_ne_zero a)
@@ -65,4 +63,4 @@ theorem ord_rescale_polyUnit_X_sub_C_zpow (P : Place K (RatFunc K)) :
   simp only [map_zpow, Units.val_zpow_eq_zpow_val, P.ord_zpow, he,
     P.ord_mul hq (X_sub_C_ne_zero _), P.ord_algebraMap, zero_add]
 
-end TauCeti.RatFunc
+end TauCeti.Place

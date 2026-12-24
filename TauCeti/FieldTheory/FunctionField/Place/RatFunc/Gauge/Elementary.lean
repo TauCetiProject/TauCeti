@@ -22,7 +22,7 @@ condition from the determinant order and integrality of the divided column and t
 
 ## References
 
-* A. Knizel, *Moduli spaces of q-connections and gap probabilities*, IMRN **2016** (2016).
+* A. Knizel, *Moduli spaces of q-connections and gap probabilities*, IMRN **2016**, 6921–6954.
 -/
 
 public noncomputable section
@@ -77,12 +77,13 @@ theorem cartanExponents_adicOfIrreducible_elementaryGaugeTransform_eq_zero_and_e
     rw [← h]
     simp [hm, hB]
   rw [elementaryGaugeTransform_eq_diagGL_mul_mul_inv]
-  refine cartanExponents_diagGL_mulSingle_mul_mul_inv_eq_zero_and_eq _ _ _ _ _ _ _ ?_ ?_ ?_ hA hB
+  refine ⟨cartanExponents_diagGL_mulSingle_mul_mul_inv_eq_zero i ?_ hA,
+    cartanExponents_diagGL_mulSingle_mul_mul_inv_eq i ?_ ?_ hA hB⟩
+  · rw [ord_rescale_polyUnit_X_sub_C_zpow, ord_X_sub_C_eq_zero_of_ne _ h
+      (adicOfIrreducible_ne_infty _), mul_zero]
   · rw [ord_polyUnit_X_sub_C_zpow,
       ord_X_sub_C_eq_zero_of_ne _
       (Ne.symm h) (adicOfIrreducible_ne_infty _), mul_zero]
-  · rw [ord_rescale_polyUnit_X_sub_C_zpow, ord_X_sub_C_eq_zero_of_ne _ h
-      (adicOfIrreducible_ne_infty _), mul_zero]
   · rw [ord_rescale_polyUnit_X_sub_C_zpow, ord_polyUnit_X_sub_C_zpow,
       ord_adicOfIrreducible_X_sub_C_self, ord_adicOfIrreducible_X_sub_C_self]
 

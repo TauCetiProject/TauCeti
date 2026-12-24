@@ -285,6 +285,17 @@ theorem cartanExponents_nonneg_iff (g : GL (Fin n) K) :
       ⟨fun _ _ hj ↦ neg_le_neg (monotone_cartanExponents g (Fin.rev_le_rev.mpr hj)), htarget⟩
   exact congrFun hvec i
 
+/-- Inversion preserves trivial Cartan type. -/
+@[simp] theorem cartanExponents_inv_eq_zero_iff (g : GL (Fin n) K) :
+    g⁻¹.cartanExponents R = 0 ↔ g.cartanExponents R = 0 := by
+  constructor
+  · intro h
+    funext i
+    simpa using congrFun h i.rev
+  · intro h
+    ext i
+    simp [h]
+
 /-- The determinant of `g` is a unit of `R` times `π^(∑ i, g.cartanExponents R i)`. -/
 theorem exists_unit_det_eq_mul_zpow_sum_cartanExponents (hϖ : Irreducible ϖ)
     (hπ : algebraMap R K ϖ = π) (g : GL (Fin n) K) :

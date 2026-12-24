@@ -50,7 +50,8 @@ theorem elementaryGaugeTransform_eq_gauge_matrix :
       (MatrixDifferenceSystem.gauge
         (σ := (rescale q).toRingHom) ⟨n, A⟩ (D (Pi.mulSingle i (U ^ m)))).matrix := by rfl
 
-/-- The two diagonal factors of the elementary gauge in the chosen coordinate. -/
+/-- The elementary transform is `G(qX) * A * G(X)⁻¹`, where the two diagonal matrices
+have entries `(qX - a)^m` and `(X - a)^m` at `i` and ones elsewhere. -/
 theorem elementaryGaugeTransform_eq_diagGL_mul_mul_inv :
     elementaryGaugeTransform i q a m A =
       D (Pi.mulSingle i (Units.map (rescale q : RatFunc K →* RatFunc K) (U ^ m))) * A *
@@ -81,9 +82,8 @@ theorem det_elementaryGaugeTransform :
     (elementaryGaugeTransform i q a m A).val.det =
       ((_root_.RatFunc.C (q : K) * _root_.RatFunc.X - _root_.RatFunc.C a) /
         (_root_.RatFunc.X - _root_.RatFunc.C a)) ^ m * A.val.det := by
-  -- The size of the gauged system reduces to the original matrix size.
-  erw [elementaryGaugeTransform_eq_gauge_matrix, ← val_det_apply, ← val_det_apply,
-    MatrixDifferenceSystem.det_gauge_matrix, det_diagGL_mulSingle, div_zpow]
+  rw [elementaryGaugeTransform_eq_diagGL_mul_mul_inv, ← val_det_apply, map_mul, map_mul,
+    map_inv, det_diagGL_mulSingle, det_diagGL_mulSingle, div_zpow]
   simp [Units.coe_map, coe_polyUnit, _root_.RatFunc.algebraMap_X, _root_.RatFunc.algebraMap_C,
     div_eq_mul_inv, val_det_apply]
   ring

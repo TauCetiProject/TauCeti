@@ -15,15 +15,16 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ValuationSubring
 /-!
 # Cartan exponents at a place
 
-A one-coordinate diagonal factor contributes one signed exponent. If division of one column
-gives an integral isomorphism,
-a change of basis transfers the Smith type to a second place where the matrix is unimodular.
-
 A rational invertible matrix is integral with integral inverse at almost every place.
 The determinant records the sum of the Cartan exponents. For an integral matrix, order zero
 of the determinant forces every exponent to vanish. An order-preserving embedding of fields
 preserves the ordered Cartan exponents. In particular, they are unchanged by simultaneous
 transport of a matrix and its place along a field equivalence.
+
+A one-coordinate diagonal factor contributes one signed exponent. Suppose dividing column
+`j` by `x` gives an integral isomorphism at `P`. Multiplying row `i` by `y` then moves the
+Smith type to a place `Q` where the original matrix was an integral isomorphism, provided
+`P.ord x = Q.ord y`, `Q.ord x = 0` and `P.ord y = 0`.
 -/
 
 public noncomputable section
@@ -237,31 +238,36 @@ theorem cartanExponents_diagGL_mulSingle_mul_mul_inv_of_ord_eq_zero
       A.cartanExponents P.integers := by
   have hi := P.cartanExponents_diagGL_mulSingle_of_ord_eq_zero j x hx
   have hj := P.cartanExponents_diagGL_mulSingle_of_ord_eq_zero i y hy
-  rw [cartanExponents_mul_of_cartanExponents_eq_zero_right _ (by ext; simp [hi]),
+  rw [cartanExponents_mul_of_cartanExponents_eq_zero_right _
+      ((cartanExponents_inv_eq_zero_iff _).mpr hi),
     cartanExponents_mul_of_cartanExponents_eq_zero_left hj]
 
-/-- Suppose dividing column `j` by `x` gives an integral isomorphism at `P`.
-The Smith type moves along row `i` to `Q` when `y` has the same order there.
-Assume the factors are units at the opposite places and the original matrix is regular
-and invertible at `Q`. -/
-theorem cartanExponents_diagGL_mulSingle_mul_mul_inv_eq_zero_and_eq
-    (hx : Q.ord x = 0) (hy : P.ord y = 0)
-    (he : P.ord x = Q.ord y)
+variable {P x j Q y A} in
+/-- Multiplication of row `i` by a local unit preserves the trivial type obtained by
+dividing column `j` by `x`. -/
+theorem cartanExponents_diagGL_mulSingle_mul_mul_inv_eq_zero
+    (hy : P.ord y = 0)
+    (hP : (A * (D (Pi.mulSingle j x))⁻¹).cartanExponents P.integers = 0) :
+    (D (Pi.mulSingle i y) * A * (D (Pi.mulSingle j x))⁻¹).cartanExponents P.integers = 0 := by
+  have hj := P.cartanExponents_diagGL_mulSingle_of_ord_eq_zero i y hy
+  rw [mul_assoc, cartanExponents_mul_of_cartanExponents_eq_zero_left hj, hP]
+
+variable {P x j Q y A} in
+/-- The modified matrix at `Q` has the original Smith type at `P` if the row factor
+at `Q` has the order of the removed column factor at `P`. -/
+theorem cartanExponents_diagGL_mulSingle_mul_mul_inv_eq
+    (hx : Q.ord x = 0) (he : P.ord x = Q.ord y)
     (hP : (A * (D (Pi.mulSingle j x))⁻¹).cartanExponents P.integers = 0)
     (hQ : A.cartanExponents Q.integers = 0) :
-    let B := D (Pi.mulSingle i y) * A * (D (Pi.mulSingle j x))⁻¹
-    B.cartanExponents P.integers = 0 ∧
-      B.cartanExponents Q.integers = A.cartanExponents P.integers := by
+    (D (Pi.mulSingle i y) * A * (D (Pi.mulSingle j x))⁻¹).cartanExponents Q.integers =
+      A.cartanExponents P.integers := by
   have hi := Q.cartanExponents_diagGL_mulSingle_of_ord_eq_zero j x hx
-  have hj := P.cartanExponents_diagGL_mulSingle_of_ord_eq_zero i y hy
-  dsimp only
-  constructor
-  · rw [mul_assoc, cartanExponents_mul_of_cartanExponents_eq_zero_left hj, hP]
-  · have hA := cartanExponents_mul_of_cartanExponents_eq_zero_left hP (D (Pi.mulSingle j x))
-    rw [inv_mul_cancel_right] at hA
-    rw [hA, cartanExponents_mul_of_cartanExponents_eq_zero_right _ (by ext; simp [hi]),
-      cartanExponents_mul_of_cartanExponents_eq_zero_right _ hQ,
-      Q.cartanExponents_diagGL_mulSingle, P.cartanExponents_diagGL_mulSingle, he]
+  have hA := cartanExponents_mul_of_cartanExponents_eq_zero_left hP (D (Pi.mulSingle j x))
+  rw [inv_mul_cancel_right] at hA
+  rw [hA, cartanExponents_mul_of_cartanExponents_eq_zero_right _
+      ((cartanExponents_inv_eq_zero_iff _).mpr hi),
+    cartanExponents_mul_of_cartanExponents_eq_zero_right _ hQ,
+    Q.cartanExponents_diagGL_mulSingle, P.cartanExponents_diagGL_mulSingle, he]
 
 /-- Dividing the distinguished column by `x` gives an integral isomorphism if the resulting
 entries are integral and the determinant of the original matrix has the order of `x`. -/
