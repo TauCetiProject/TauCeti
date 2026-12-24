@@ -59,7 +59,9 @@ The coefficients lie in an arbitrary semiring and the alphabet is arbitrary.
   `EnumerativeCombinatorics.NCPowerSeries.isRecognizable_ofLetter`,
   `EnumerativeCombinatorics.NCPowerSeries.IsRecognizable.smul_add_smul` and
   `EnumerativeCombinatorics.NCPowerSeries.IsRecognizable.mul`. The block matrices for sums and
-  products are adapted from there.
+  products are adapted from there. `TauCeti.WordSeries.isRecognizable_of_forall_one_lt_length`
+  generalizes `EnumerativeCombinatorics.NCPowerSeries.isRecognizable_sum_letters` of
+  `EnumerativeCombinatorics/NoncommutativeSeries/InfiniteAlphabet.lean` in the same commit.
 -/
 
 public section
@@ -116,32 +118,30 @@ theorem coeff_toSeries_eq_sum (w : FreeMonoid ι) :
     coeff w L.toSeries = ∑ s, L.row s * coeff w (L.stateSeries s) := by
   simp [dotProduct]
 
-/-- Deleting the first letter of the words turns a state series into a left linear combination of
-the state series. -/
-theorem coeff_of_mul_stateSeries (i : ι) (w : FreeMonoid ι) (s : σ) :
-    coeff (.of i * w) (L.stateSeries s) =
-      ∑ t, L.μ (.of i) s t * coeff w (L.stateSeries t) := by
+/-- Deleting a prefix `u` of the words turns a state series into a left linear combination of the
+state series. -/
+theorem coeff_mul_stateSeries (u w : FreeMonoid ι) (s : σ) :
+    coeff (u * w) (L.stateSeries s) = ∑ t, L.μ u s t * coeff w (L.stateSeries t) := by
   rw [coeff_stateSeries, map_mul, ← mulVec_mulVec]
   simp [mulVec_apply_eq_sum]
 
-/-- Deleting the first letter of the words turns the series of a representation into a left linear
+/-- Deleting a prefix `u` of the words turns the series of a representation into a left linear
 combination of the state series. -/
-theorem coeff_of_mul_toSeries (i : ι) (w : FreeMonoid ι) :
-    coeff (.of i * w) L.toSeries =
-      ∑ t, (L.row ᵥ* L.μ (.of i)) t * coeff w (L.stateSeries t) := by
+theorem coeff_mul_toSeries (u w : FreeMonoid ι) :
+    coeff (u * w) L.toSeries = ∑ t, (L.row ᵥ* L.μ u) t * coeff w (L.stateSeries t) := by
   rw [coeff_toSeries, map_mul, ← mulVec_mulVec, dotProduct_mulVec]
   simp [dotProduct]
 
 /-- The state series are the only family of series whose constant coefficients are the entries of
 the final vector and which satisfies the recurrence
-`TauCeti.WordSeries.LinearRepresentation.coeff_of_mul_stateSeries`. -/
+`TauCeti.WordSeries.LinearRepresentation.coeff_mul_stateSeries` for one-letter prefixes. -/
 theorem stateSeries_unique {F : σ → WordSeries ι R} (h₁ : ∀ s, constantCoeff (F s) = L.col s)
     (h : ∀ i w s, coeff (.of i * w) (F s) = ∑ t, L.μ (.of i) s t * coeff w (F t)) :
     L.stateSeries = F := by
   ext s w
   induction w using FreeMonoid.inductionOn' generalizing s with
   | one => simp only [← constantCoeff_apply, constantCoeff_stateSeries, h₁]
-  | of_mul i w ih => simp only [coeff_of_mul_stateSeries, h, ih]
+  | of_mul i w ih => simp only [coeff_mul_stateSeries, h, ih]
 
 end LinearRepresentation
 
@@ -181,8 +181,14 @@ theorem isRecognizable_of_forall_coeff_of_mul [Fintype σ] (F : σ → WordSerie
 /-- The series of a linear representation is recognizable, whatever the universe of its states. -/
 @[simp] theorem LinearRepresentation.isRecognizable_toSeries [Fintype σ] [DecidableEq σ]
     (L : LinearRepresentation ι R σ) : IsRecognizable L.toSeries :=
-  isRecognizable_of_forall_coeff_of_mul L.stateSeries _ L.coeff_of_mul_stateSeries L.row
-    L.coeff_toSeries_eq_sum
+  isRecognizable_of_forall_coeff_of_mul L.stateSeries _ (fun i => L.coeff_mul_stateSeries (.of i))
+    L.row L.coeff_toSeries_eq_sum
+
+/-- The series of each state of a linear representation is recognizable. -/
+@[simp] theorem LinearRepresentation.isRecognizable_stateSeries [Fintype σ] [DecidableEq σ]
+    (L : LinearRepresentation ι R σ) (s : σ) : IsRecognizable (L.stateSeries s) :=
+  isRecognizable_of_forall_coeff_of_mul L.stateSeries _ (fun i => L.coeff_mul_stateSeries (.of i))
+    (Pi.single s 1) (by simp [Pi.single_apply])
 
 /-- Recognizability only depends on the coefficients of the nonempty words. -/
 theorem isRecognizable_congr (h : ∀ w ≠ 1, coeff w f = coeff w g) :
@@ -195,8 +201,8 @@ theorem isRecognizable_congr (h : ∀ w ≠ 1, coeff w f = coeff w g) :
     (fun i => fromBlocks (L.μ (.of i)) 0 (replicateRow Unit (L.row ᵥ* L.μ (.of i))) 0)
     (fun i w s => ?_) (Sum.elim 0 1) (by simp)
   cases s with
-  | inl s => simpa using L.coeff_of_mul_stateSeries i w s
-  | inr s => simpa [h (.of i * w)] using L.coeff_of_mul_toSeries i w
+  | inl s => simpa using L.coeff_mul_stateSeries (.of i) w s
+  | inr s => simpa [h (.of i * w)] using L.coeff_mul_toSeries (.of i) w
 
 /-- A series is recognizable if and only if some linear representation gives its coefficients at
 the nonempty words. -/
@@ -242,13 +248,6 @@ theorem isRecognizable_of_forall_one_lt_length (hf : ∀ w, 1 < w.toList.length 
     have h : w ≠ .of i := by rintro rfl; simp at hw
     simp [h]
 
-/-- Multiplying a left linear combination of series on the right multiplies each of its terms. -/
-private theorem coeff_mul_eq_sum [Fintype σ] {F : σ → WordSeries ι R} {a : σ → R}
-    (hf : ∀ w, coeff w f = ∑ s, a s * coeff w (F s)) (g : WordSeries ι R) (w : FreeMonoid ι) :
-    coeff w (f * g) = ∑ s, a s * coeff w (F s * g) := by
-  simp only [coeff_mul, hf, Finset.sum_mul, Finset.mul_sum, mul_assoc]
-  exact Finset.sum_comm
-
 namespace IsRecognizable
 
 /-- Sums of recognizable series are recognizable. -/
@@ -259,8 +258,8 @@ theorem add (hf : IsRecognizable f) (hg : IsRecognizable g) : IsRecognizable (f 
     (fun i => fromBlocks (L.μ (.of i)) 0 0 (L'.μ (.of i))) (fun i w s => ?_)
     (Sum.elim L.row L'.row) (by simp [L.coeff_toSeries_eq_sum, L'.coeff_toSeries_eq_sum])
   cases s with
-  | inl s => simpa using L.coeff_of_mul_stateSeries i w s
-  | inr t => simpa using L'.coeff_of_mul_stateSeries i w t
+  | inl s => simpa using L.coeff_mul_stateSeries (.of i) w s
+  | inr t => simpa using L'.coeff_mul_stateSeries (.of i) w t
 
 /-- Finite sums of recognizable series are recognizable. -/
 theorem sum {κ : Type*} {s : Finset κ} {F : κ → WordSeries ι R}
@@ -278,14 +277,15 @@ theorem mul (hf : IsRecognizable f) (hg : IsRecognizable g) : IsRecognizable (f 
     (fun i w s => ?_) (Sum.elim L.row 0) (fun w => ?_)
   · cases s with
     | inl s =>
-      have h := coeff_mul_eq_sum (f := WordSeries.mk fun u => coeff (.of i * u) (L.stateSeries s))
-        (fun u => (coeff_mk ..).trans (L.coeff_of_mul_stateSeries i u s)) L'.toSeries w
+      have h := coeff_mul_eq_sum_of_coeff_eq_sum
+        (f := WordSeries.mk fun u => coeff (.of i * u) (L.stateSeries s))
+        (fun u => (coeff_mk ..).trans (L.coeff_mul_stateSeries (.of i) u s)) L'.toSeries w
       simp only [coeff_mul _ (WordSeries.mk _), coeff_mk] at h
       rw [Sum.elim_inl, coeff_mul, FreeMonoid.sum_mulAntidiagonal_of_mul, h,
-        L'.coeff_of_mul_toSeries, add_comm]
+        L'.coeff_mul_toSeries, add_comm]
       simp [Finset.mul_sum, mul_assoc, vecMulVec_apply]
-    | inr t => simpa using L'.coeff_of_mul_stateSeries i w t
-  · simpa using coeff_mul_eq_sum L.coeff_toSeries_eq_sum L'.toSeries w
+    | inr t => simpa using L'.coeff_mul_stateSeries (.of i) w t
+  · simpa using coeff_mul_eq_sum_of_coeff_eq_sum L.coeff_toSeries_eq_sum L'.toSeries w
 
 /-- Powers of recognizable series are recognizable. -/
 theorem pow (hf : IsRecognizable f) (n : ℕ) : IsRecognizable (f ^ n) := by
@@ -310,5 +310,12 @@ theorem sub {R : Type*} [Ring R] {f g : WordSeries ι R} (hf : IsRecognizable f)
   sub_eq_add_neg f g ▸ hf.add hg.neg
 
 end IsRecognizable
+
+/-- Series supported on one word are recognizable. -/
+@[simp] theorem isRecognizable_monomial (w : FreeMonoid ι) (r : R) :
+    IsRecognizable (monomial w r) := by
+  have h : monomial w r = C r * (w.toList.map X).prod := by ext; simp [list_prod_X]
+  exact h ▸ (isRecognizable_C r).mul
+    (List.prod_induction _ (fun _ _ => .mul) isRecognizable_one (by simp))
 
 end TauCeti.WordSeries
