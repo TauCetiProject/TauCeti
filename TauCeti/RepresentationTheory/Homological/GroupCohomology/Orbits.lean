@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RepresentationTheory.Augmentation.Basic
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Permutation.Basic
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Products
 public import TauCeti.RepresentationTheory.Rep.Permutation.Product
@@ -21,10 +22,20 @@ The component at `i` is the map that the inclusion of the stabilizer and `F ↦ 
 number of orbits can be infinite. The case of one orbit is Shapiro's lemma for a transitive
 permutation representation, `TauCeti.groupCohomology.ihomOfMulActionStabilizerIso`.
 
+The constant cochains `M ⟶ Hom(k[X], M)` (`TauCeti.constCochain`) induce, through this
+equivalence, the restrictions `Hⁿ(G, M) → ∏ i, Hⁿ(Stab (x i), M)` to the stabilizers
+(`Rep.resStabilizers`). In degree zero these restrictions are injective whenever the family is
+nonempty.
+
 ## Main definitions and results
 
 * `Rep.groupCohomologyIhomOfMulActionEquiv`: the equivalence above.
 * `Rep.groupCohomologyIhomOfMulActionEquiv_apply`: its components.
+* `Rep.resStabilizers`: the restrictions to the stabilizers of a family of points.
+* `Rep.groupCohomologyIhomOfMulActionEquiv_map_constCochain`: the constant cochains induce the
+  restrictions to the stabilizers.
+* `Rep.resStabilizers_zero_injective`: restriction to the stabilizers is injective in degree
+  zero.
 
 ## References
 
@@ -112,5 +123,64 @@ theorem _root_.Rep.groupCohomologyIhomOfMulActionEquiv_symm_eval
     map (stabilizer G (x i)).subtype (stabilizerEvalHom (x i) M) n
       ((M.groupCohomologyIhomOfMulActionEquiv hx n).symm z) = z i := by
   rw [← M.groupCohomologyIhomOfMulActionEquiv_apply hx n, LinearEquiv.apply_symm_apply]
+
+end TauCeti.groupCohomology
+
+namespace TauCeti.groupCohomology
+
+open _root_.groupCohomology
+
+universe u
+
+variable {k G : Type u} [CommRing k] [Group G] {X : Type u} [MulAction G X]
+  {ι : Type u} (M : Rep.{u} k G) (x : ι → X) (n : ℕ)
+
+/-- The restrictions `Hⁿ(G, M) → ∏ᵢ Hⁿ(G_{x i}, M)` to the stabilizers of a family of points. -/
+def _root_.Rep.resStabilizers :
+    groupCohomology M n →ₗ[k] ∀ i, groupCohomology (res (stabilizer G (x i)).subtype M) n :=
+  LinearMap.pi fun i ↦
+    (map (stabilizer G (x i)).subtype (𝟙 (res (stabilizer G (x i)).subtype M)) n).hom
+
+@[simp]
+theorem _root_.Rep.resStabilizers_apply (c : groupCohomology M n) (i : ι) :
+    M.resStabilizers x n c i =
+      map (stabilizer G (x i)).subtype (𝟙 (res (stabilizer G (x i)).subtype M)) n c :=
+  (rfl)
+
+/-- In degree zero, restriction to the stabilizers of a nonempty family of points is injective:
+it is the inclusion of the invariants of `G` into the invariants of a stabilizer. -/
+theorem _root_.Rep.resStabilizers_zero_injective [Nonempty ι] :
+    Function.Injective (M.resStabilizers x 0) := by
+  let i : ι := Classical.arbitrary ι
+  let φ := map (stabilizer G (x i)).subtype (𝟙 (res (stabilizer G (x i)).subtype M)) 0
+  -- Read on invariants, restriction in degree zero is the identity of the underlying module.
+  have hφ : Mono (φ ≫ (H0Iso _).hom ≫ (shortComplexH0 _).f) := by
+    rw [map_H0Iso_hom_f]
+    infer_instance
+  have : Mono φ := mono_of_mono _ ((H0Iso _).hom ≫ (shortComplexH0 _).f)
+  exact fun c c' h ↦ (ModuleCat.mono_iff_injective φ).1 this (congr_fun h i)
+
+variable {x} (hx : Function.Bijective fun i ↦ (Quotient.mk'' (x i) : orbitRel.Quotient G X))
+
+include hx in
+/-- Through Shapiro's lemma on the orbits, the constant cochains induce the restrictions to the
+stabilizers of the orbit representatives. -/
+theorem _root_.Rep.groupCohomologyIhomOfMulActionEquiv_map_constCochain
+    (c : groupCohomology M n) :
+    M.groupCohomologyIhomOfMulActionEquiv hx n (map (MonoidHom.id G) (constCochain k X M) n c) =
+      M.resStabilizers x n c := by
+  funext i
+  rw [Rep.groupCohomologyIhomOfMulActionEquiv_apply, Rep.resStabilizers_apply]
+  have hc : map (MonoidHom.id G) (constCochain k X M) n ≫
+      map (stabilizer G (x i)).subtype (stabilizerEvalHom (x i) M) n =
+        map (stabilizer G (x i)).subtype (𝟙 (res (stabilizer G (x i)).subtype M)) n := by
+    rw [← map_comp]
+    refine map_congr (MonoidHom.id_comp _) (LinearMap.ext fun (m : M) ↦ ?_) n
+    -- The composite of coefficient maps, read at `m` as an element of `M`.
+    change (stabilizerEvalHom (x i) M).hom ((constCochain k X M).hom m) = m
+    refine (stabilizerEvalHom_hom_apply (x i) M ((constCochain k X M).hom m)).trans ?_
+    refine (constCochain_hom_apply k X M m (MonoidAlgebra.single (x i) 1)).trans ?_
+    simp
+  exact congrArg (fun f ↦ f.hom c) hc
 
 end TauCeti.groupCohomology

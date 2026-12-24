@@ -25,7 +25,9 @@ representation on `k`: every coordinate of a vector in the line is its scalar co
 
 Over a ring, the coefficient sum is a morphism from the permutation representation to the
 trivial representation. When `X` is nonempty its kernel inclusion gives the short exact sequence
-`0 → ker(sum) → k[X] → k → 0`, whether or not it splits equivariantly.
+`0 → ker(sum) → k[X] → k → 0`, whether or not it splits equivariantly. Over a commutative ring
+and for a group action, multiplying by the coefficient sum gives the constant cochains
+`M ⟶ Homₖ(k[X], M)` of any representation `M`.
 
 The augmentation subrepresentation is free over any ring. For finite `X` over a ring satisfying
 the strong rank condition, it has rank `|X| - 1`.
@@ -46,6 +48,7 @@ These constructions underlie the standard representation of the symmetric group.
 * `TauCeti.permutationAugmentation`: the coefficient sum as a representation morphism.
 * `TauCeti.permutationAugmentationSequence_shortExact`: the augmentation sequence is short exact
   when the permutation set is nonempty.
+* `TauCeti.constCochain`: the constant cochains `M ⟶ Homₖ(k[X], M)`, `m ↦ (x ↦ ε(x) • m)`.
 * `TauCeti.permutationSum` and `TauCeti.invariantLine`: the sum of the standard basis and its span.
 * `TauCeti.invariantLineEquivTrivial`: the invariant line as the trivial representation on `k`.
 * `TauCeti.isCompl_invariantLine_augmentationSubrepresentation_iff`: the two subrepresentations
@@ -309,6 +312,35 @@ theorem permutationAugmentationSequence_shortExact [Nonempty X] :
   simpa only [Subrepresentation.coe_subtype, Set.mem_range, Submodule.coe_subtype] using h
 
 end Sequence
+
+/-! ### Constant cochains -/
+
+section ConstCochain
+
+universe u
+
+variable (k : Type u) [CommRing k] {G : Type u} [Group G] (X : Type u) [MulAction G X]
+
+/-- The constant cochains `M ⟶ Homₖ(k[X], M)`, sending `m` to `x ↦ ε(x) • m` where `ε` is the
+augmentation; on basis vectors, `m` goes to the cochain with value `m` at every point. -/
+noncomputable def constCochain (M : Rep.{u} k G) :
+    M ⟶ (Rep.ihom (Rep.ofMulAction k G X)).obj M :=
+  Rep.ofHom <| LinearMap.intertwiningMap_of_isIntertwiningMap _ _
+    (LinearMap.smulRightₗ (MonoidAlgebra.basis X k).sumCoords) fun g m ↦ by
+      refine LinearMap.ext fun x ↦ ?_
+      -- Evaluate both sides of the intertwining identity at `x`, through the action of `G` on
+      -- the internal hom by conjugation.
+      change (MonoidAlgebra.basis X k).sumCoords x • M.ρ g m =
+        M.ρ g ((MonoidAlgebra.basis X k).sumCoords (Representation.ofMulAction k G X g⁻¹ x) • m)
+      rw [sumCoords_basis_ofMulAction, map_smul]
+
+@[simp]
+theorem constCochain_hom_apply (M : Rep.{u} k G) (m : M) (x : MonoidAlgebra k X) :
+    DFunLike.coe (F := MonoidAlgebra k X →ₗ[k] M) ((constCochain k X M).hom m) x =
+      (MonoidAlgebra.basis X k).sumCoords x • m :=
+  (rfl)
+
+end ConstCochain
 
 /-! ### The invariant line -/
 
