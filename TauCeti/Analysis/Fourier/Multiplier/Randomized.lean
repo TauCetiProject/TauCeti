@@ -16,6 +16,7 @@ import TauCeti.Analysis.Fourier.FinsetSum
 import TauCeti.Analysis.Fourier.Mollifier
 import TauCeti.Analysis.Distribution.SchwartzSpace.Cutoff
 import TauCeti.MeasureTheory.Covering.DensityTheorem
+import TauCeti.MeasureTheory.Measure.Haar.Basic
 
 /-!
 # Randomized tests for Fourier multiplier symbols
@@ -363,8 +364,6 @@ theorem FourierMultiplierBound.radBound {p : ℝ}
   -- Test with product Haar probability on the circle, whose phase sums have the Steinhaus
   -- moments of their coefficients.
   let ν := Measure.haarMeasure (⊤ : TopologicalSpace.PositiveCompacts Circle)
-  have : IsProbabilityMeasure ν := ⟨by
-    simpa [ν] using Measure.haarMeasure_self (K₀ := (⊤ : TopologicalSpace.PositiveCompacts Circle))⟩
   have hb := h.eLpNorm_sum_symbol_le_of_tendsto_average_norm_sub (ν := ν) hloc a T ha x
   rw [(independentPhases_pi ν).eLpNorm_sum_smul_eq_ofReal_steinhausMoment (Equiv.refl _),
     (independentPhases_pi ν).eLpNorm_sum_smul_eq_ofReal_steinhausMoment (Equiv.refl _),
