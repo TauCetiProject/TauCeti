@@ -22,8 +22,10 @@ the component inherit the smooth structure of the ambient Lie groupoid.
 The source map is a submersion, so near each unit the arrow manifold has open neighbourhoods
 meeting every source fibre in a preconnected set
 (`Manifold.IsSubmersionAt.exists_isOpen_subset_isPreconnected_inter_preimage`); the source map is
-open. These are the two hypotheses of the topological criterion
-`TauCeti.IsTopologicalGroupoid.isOpen_setOf_mem_sourceComponent`.
+open. By `TauCeti.IsTopologicalGroupoid.setOf_mem_sourceComponent_mem_nhds_unit`, the first fact
+makes the arrows in the source component of their source a neighbourhood of every unit; with the
+second, the topological criterion `TauCeti.IsTopologicalGroupoid.isOpen_setOf_mem_sourceComponent`
+applies.
 
 ## References
 
@@ -60,7 +62,7 @@ theorem isOpen_setOf_mem_sourceComponent :
     IsOpen {a : Quiver.Total C | a ∈ sourceComponent C a.left} := by
   have := isTopologicalGroupoid I J C
   refine IsTopologicalGroupoid.isOpen_setOf_mem_sourceComponent C (isOpenMap_source I J C)
-    fun x ↦ ?_
+    (IsTopologicalGroupoid.setOf_mem_sourceComponent_mem_nhds_unit C fun x ↦ ?_)
   obtain ⟨W, -, hW, hxW, hWc⟩ := ((isSubmersion_source (I := I) (J := J) (C := C)).isSubmersionAt
     _).exists_isOpen_subset_isPreconnected_inter_preimage Filter.univ_mem
   exact ⟨W, hW.mem_nhds hxW, hWc⟩

@@ -22,10 +22,12 @@ the largest subgroupoid with connected source slices. Continuous functors preser
 These constructions use connected components of the source fibres, rather than components of
 the total arrow space.
 
-When the source map is open and every unit has a neighbourhood meeting each source fibre in a
-preconnected set, the arrows lying in the source component of their source form an open subset of
-the total arrow space (`TauCeti.IsTopologicalGroupoid.isOpen_setOf_mem_sourceComponent`). Then
-the source-connected component is an open subgroupoid. Both hypotheses hold for Lie groupoids.
+The arrows lying in the source component of their source form a neighbourhood of every unit
+when each unit has a neighbourhood meeting every source fibre in a preconnected set
+(`TauCeti.IsTopologicalGroupoid.setOf_mem_sourceComponent_mem_nhds_unit`). If they form a
+neighbourhood of every unit and the source map is open, they form an open subset of the total
+arrow space (`TauCeti.IsTopologicalGroupoid.isOpen_setOf_mem_sourceComponent`). Then the
+source-connected component is an open subgroupoid. These hypotheses hold for Lie groupoids.
 -/
 
 public section
@@ -151,16 +153,14 @@ theorem setOf_mem_sourceComponent_mem_nhds_unit
   exact (hWc a.left).subset_connectedComponentIn ⟨hua, rfl⟩ inter_subset_right ⟨ha, rfl⟩
 
 /-- **The source-connected component is open.** In a topological groupoid with open source map,
-suppose that the unit at every object has a neighbourhood meeting each source fibre in a
-preconnected set. Then the arrows lying in the source component of their source form an open
-subset of the total arrow space. -/
+suppose that the arrows lying in the source component of their source form a neighbourhood of
+every unit. Then they form an open subset of the total arrow space. -/
 theorem isOpen_setOf_mem_sourceComponent
     (hs : IsOpenMap (Quiver.Total.left : Quiver.Total C → C))
-    (hW : ∀ x : C, ∃ W ∈ 𝓝 (⟨x, x, 𝟙 x⟩ : Quiver.Total C),
-      ∀ y : C, IsPreconnected (W ∩ {a | a.left = y})) :
+    (hunit : ∀ x : C,
+      {a : Quiver.Total C | a ∈ sourceComponent C a.left} ∈ 𝓝 ⟨x, x, 𝟙 x⟩) :
     IsOpen {a : Quiver.Total C | a ∈ sourceComponent C a.left} := by
   set S := {a : Quiver.Total C | a ∈ sourceComponent C a.left}
-  have hunit := setOf_mem_sourceComponent_mem_nhds_unit C hW
   refine isOpen_iff_mem_nhds.2 fun a ha ↦ ?_
   -- Inside the source fibre over `a.left`, the arrows at which `S` is a neighbourhood form an
   -- open set containing the unit and closed in the component of the unit, so they contain it.
