@@ -31,11 +31,21 @@ identity to an endomorphism `s` over `P`. Off the augmentation, `s` is given by 
 the contraction with the differentials of `F` and `G`; these lower the degree in `F` or `G`, so `s`
 is locally nilpotent there, and `HomotopyEquiv.ofHomotopyId` applies.
 
+If `F` is contractible, the mixed cone also compares to a mixed complex on `G`. This comparison is a
+split epimorphism on cyclic complexes, so a map out of the cyclic complex on `G` is a homotopy
+equivalence if its composite with the comparison is, by `HomotopyEquiv.ofHomotopyRetract`.
+
 ## Main definitions
 
 * `TauCeti.MixedComplex.cyclicCofiberDesc`: the map `CC(cofiber φ ν) ⟶ P` induced by `π`.
 * `TauCeti.MixedComplex.cyclicCofiberHomotopyEquiv`: it is a homotopy equivalence when the augmented
   rows are contractible in each degree.
+
+## Main results
+
+* `TauCeti.MixedComplex.isSplitEpi_cyclicMap_cofiberToOfContraction`: on cyclic complexes, the
+  comparison from the mixed cone to the mixed complex on `G` given by a contraction of `F` is a
+  split epimorphism.
 
 ## References
 
@@ -71,6 +81,13 @@ noncomputable def cyclicCofiberDesc : (cofiber φ ν hφν hνφ).cyclic ⟶ P :
     by_cases hij : i + 1 = j
     · rw [cofiber_B _ _ _ _ hij]; simp
     · rw [shape_B _ _ _ hij, zero_comp]
+
+/-- In each degree, `cyclicCofiberDesc` is the projection onto the `u ^ 0`-column followed by the
+map out of the mapping cone induced by `π`. -/
+lemma cyclicCofiberDesc_f (n : ℤ) :
+    (cyclicCofiberDesc hφν hνφ hπ).f n =
+      cyclicπZero _ n ≫ (homotopyCofiber.desc φ π (.ofEq hπ)).f n :=
+  cyclicDescOfB_f ..
 
 /-- On the `u ^ 0`-column, `cyclicCofiberDesc` is the map out of the mapping cone induced by `π`. -/
 @[reassoc (attr := simp)]
@@ -115,6 +132,117 @@ lemma cyclicMap_cofiberToOfContraction_cyclicDescOfB (s : Homotopy (𝟙 F) 0) :
   congr 1
   ext n : 1
   exact ext_from_X φ (n - 1) n (sub_add_cancel n 1) (by simp [h]) (by simp)
+
+/-! ### The mixed complex obtained by contracting `F` -/
+
+section OfContraction
+
+variable (s : Homotopy (𝟙 F) 0)
+
+omit [HasCoproductsOfShape ℕ C] [HasHomotopyCofiber φ] in
+/-- The contraction identity of `F`, solved for `s d`. -/
+@[reassoc]
+private lemma contraction_comp_d (i' i k : ℤ) (h : i' + 1 = i) (h' : i + 1 = k) :
+    s.hom i k ≫ F.d k i = 𝟙 _ - F.d i i' ≫ s.hom i' i := by
+  have hs := s.comm i
+  rw [dNext_eq s.hom (show (ComplexShape.down ℤ).Rel i i' from h),
+    prevD_eq s.hom (show (ComplexShape.down ℤ).Rel k i from h'), zero_f, add_zero, id_f] at hs
+  rw [hs]; abel
+
+variable (φ ν) in
+/-- The term which corrects the inclusion of `G` in the cone for its failure to commute with `B`: it
+sends `y` to `(w, - φ (s w))` with `w = s (ν y)`, which the comparison map to `G` kills. -/
+private noncomputable def sectionCorrection (i k : ℤ) : G.X i ⟶ homotopyCofiber.X φ k :=
+  ν.f i ≫ s.hom i (k - 1) ≫
+    (inlX φ (k - 1) k (sub_add_cancel k 1) - s.hom (k - 1) k ≫ φ.f k ≫ inrX φ k)
+
+omit [HasCoproductsOfShape ℕ C] in
+@[reassoc]
+private lemma sectionCorrection_d (i' i j k : ℤ) (h : i' + 1 = i) (h' : i + 1 = j)
+    (h'' : j + 1 = k) :
+    sectionCorrection φ ν s i k ≫ (cofiber φ ν hφν hνφ).complex.d k j =
+      G.d i i' ≫ sectionCorrection φ ν s i' j +
+        ν.f i ≫ s.hom i j ≫ φ.f j ≫ inrX φ j - ν.f i ≫ inlX φ i j h' := by
+  obtain rfl : j = k - 1 := by lia
+  obtain rfl : i = k - 1 - 1 := by lia
+  have h₁ := inlX_d φ k (k - 1) (k - 1 - 1) h'' h'
+  simp only [sectionCorrection, Category.assoc, Preadditive.sub_comp, Preadditive.comp_sub, h₁,
+    cofiber_complex, homotopyCofiber_d, inrX_d, Hom.comm_assoc,
+    contraction_comp_d_assoc s _ _ k h' h'', contraction_comp_d_assoc s i' _ _ h h',
+    Preadditive.comp_add, Preadditive.comp_neg, Category.id_comp]
+  abel
+
+omit [HasCoproductsOfShape ℕ C] in
+@[reassoc]
+private lemma sectionCorrection_B (i k l : ℤ) (h' : k + 1 = l) :
+    sectionCorrection φ ν s i k ≫ (cofiber φ ν hφν hνφ).B k l = 0 := by
+  have h₀ : φ.f k ≫ ν.f k = 0 := by rw [← comp_f, hφν, zero_f]
+  simp [sectionCorrection, inlX_cofiber_B φ ν hφν hνφ, inrX_cofiber_B φ ν hφν hνφ h',
+    reassoc_of% h₀]
+
+omit [HasCoproductsOfShape ℕ C] in
+include hφν in
+@[reassoc]
+private lemma f_sectionCorrection (i k : ℤ) : φ.f i ≫ sectionCorrection φ ν s i k = 0 := by
+  rw [sectionCorrection, ← comp_f_assoc, hφν, zero_f, zero_comp]
+
+/-- The section of the comparison on cyclic complexes, on the column of `u ^ (-i)`: the inclusion of
+`G` in the same column, plus the correction term in the column of `u ^ (-(i - 1))`. -/
+private noncomputable def cyclicSectionCoeff (n : ℤ) :
+    ∀ i : ℕ, G.X (n - 2 * i) ⟶ (cofiber φ ν hφν hνφ).cyclic.X n
+  | 0 => inrX φ _ ≫ (cofiber φ ν hφν hνφ).cyclicι n 0
+  | k + 1 => inrX φ _ ≫ (cofiber φ ν hφν hνφ).cyclicι n (k + 1) +
+      sectionCorrection φ ν s _ _ ≫ (cofiber φ ν hφν hνφ).cyclicι n k
+
+/-- The section, as a chain map. -/
+private noncomputable def cyclicSection :
+    (ofContraction φ ν hφν hνφ s).cyclic ⟶ (cofiber φ ν hφν hνφ).cyclic where
+  f n := cyclicDesc _ n (cyclicSectionCoeff hφν hνφ s n)
+  comm' n m h := by
+    have h : m + 1 = n := h
+    refine cyclic_hom_ext _ fun i ↦ ?_
+    rw [cyclicι_cyclicDesc_assoc]
+    rcases i with _ | i
+    · rw [cyclicι_d_zero_assoc, cyclicι_cyclicDesc]
+      simp only [cyclicSectionCoeff, Category.assoc, cyclicι_d_zero]
+      exact inrX_d_assoc ..
+    · have h₁ := sectionCorrection_d hφν hνφ s (m - 2 * (i + 1 : ℕ)) (n - 2 * (i + 1 : ℕ))
+        (m - 2 * i) (n - 2 * i) (by lia) (by push_cast; lia) (by lia)
+      have h₂ : inrX φ _ ≫ (cofiber φ ν hφν hνφ).complex.d (n - 2 * (i + 1 : ℕ))
+        (m - 2 * (i + 1 : ℕ)) = G.d _ _ ≫ inrX φ _ := inrX_d ..
+      have h₃ : n - 2 * (i + 1 : ℕ) + 1 = m - 2 * i := by push_cast; lia
+      rcases i with _ | i
+      · simp only [cyclicSectionCoeff, Category.assoc, cyclicι_d_zero, cyclicι_d_succ,
+          cyclicι_d_succ_assoc, cyclicι_cyclicDesc, Preadditive.add_comp, Preadditive.sub_comp,
+          Preadditive.comp_add, reassoc_of% h₁, reassoc_of% h₂, ofContraction_B,
+          inrX_cofiber_B_assoc φ ν hφν hνφ h₃, ofContraction_complex]
+        abel
+      · simp only [cyclicSectionCoeff, Category.assoc, cyclicι_d_succ, cyclicι_d_succ_assoc,
+          cyclicι_cyclicDesc, Preadditive.add_comp, Preadditive.sub_comp, Preadditive.comp_add,
+          reassoc_of% h₁, reassoc_of% h₂, ofContraction_B, inrX_cofiber_B_assoc φ ν hφν hνφ h₃,
+          f_sectionCorrection_assoc hφν, ofContraction_complex, zero_comp, comp_zero,
+          sectionCorrection_B_assoc hφν hνφ s _ (n - 2 * (i + 1 : ℕ)) (m - 2 * i)
+            (by push_cast; lia)]
+        abel
+
+private lemma cyclicSection_comp :
+    cyclicSection hφν hνφ s ≫ cyclicMap (cofiberToOfContraction φ ν hφν hνφ s) = 𝟙 _ := by
+  ext n : 1
+  refine cyclic_hom_ext _ fun i ↦ ?_
+  rw [comp_f, cyclicSection, cyclicι_cyclicDesc_assoc]
+  rcases i with _ | i
+  · simp [cyclicSectionCoeff, -Nat.cast_zero, cyclicι_cyclicMap_f]
+  · simp [cyclicSectionCoeff, sectionCorrection, -Nat.cast_add, cyclicι_cyclicMap_f]
+
+/-- Let `F` be contractible. On cyclic complexes, the comparison from the mixed cone to the mixed
+complex on `G` with `B = φ ∘ s ∘ ν` has a section which is a chain map. The inclusion of `G` in the
+cone does not commute with `B`, so the section also has a component from each column to the
+previous one. -/
+instance isSplitEpi_cyclicMap_cofiberToOfContraction :
+    IsSplitEpi (cyclicMap (cofiberToOfContraction φ ν hφν hνφ s)) :=
+  .mk' ⟨cyclicSection hφν hνφ s, cyclicSection_comp hφν hνφ s⟩
+
+end OfContraction
 
 /-! ### The columns of the double complex
 
@@ -204,24 +332,24 @@ private lemma inG_zero_desc (n j : ℤ) (h : n - 2 * (0 : ℕ) = j) (h' : n = j)
     inG hφν hνφ n 0 j h ≫ (cyclicCofiberDesc hφν hνφ hπ).f n =
       π.f j ≫ (P.XIsoOfEq h'.symm).hom := by
   subst h
-  rw [inG, cyclicCofiberDesc, Category.assoc, Category.assoc, cyclicDescOfB_f,
+  rw [inG, Category.assoc, Category.assoc, cyclicCofiberDesc_f,
     cyclicι_cyclicπZero_zero_assoc, ← XIsoOfEq_hom_naturality]
   simp [-Nat.cast_zero]
 
 @[reassoc]
 private lemma inG_succ_desc (n : ℤ) (i : ℕ) (j : ℤ) (h : n - 2 * (i + 1 : ℕ) = j) :
     inG hφν hνφ n (i + 1) j h ≫ (cyclicCofiberDesc hφν hνφ hπ).f n = 0 := by
-  rw [inG, cyclicCofiberDesc, Category.assoc, Category.assoc, cyclicDescOfB_f,
+  rw [inG, Category.assoc, Category.assoc, cyclicCofiberDesc_f,
     cyclicι_cyclicπZero_succ_assoc, zero_comp, comp_zero, comp_zero]
 
 @[reassoc]
 private lemma inF_desc (n : ℤ) (i : ℕ) (j : ℤ) (h : j + 1 = n - 2 * i) :
     inF hφν hνφ n i j h ≫ (cyclicCofiberDesc hφν hνφ hπ).f n = 0 := by
   rcases i with _ | i
-  · rw [inF, cyclicCofiberDesc, Category.assoc, cyclicDescOfB_f, cyclicι_cyclicπZero_zero_assoc,
+  · rw [inF, Category.assoc, cyclicCofiberDesc_f, cyclicι_cyclicπZero_zero_assoc,
       ← XIsoOfEq_hom_naturality]
     simp [-Nat.cast_zero]
-  · rw [inF, cyclicCofiberDesc, Category.assoc, cyclicDescOfB_f, cyclicι_cyclicπZero_succ_assoc,
+  · rw [inF, Category.assoc, cyclicCofiberDesc_f, cyclicι_cyclicπZero_succ_assoc,
       zero_comp, comp_zero]
 
 variable (α β) in
