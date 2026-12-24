@@ -191,6 +191,7 @@ theorem coeff_succ_algebraMap_mul (hπ : algebraMap O A π = 0) (x : W A) (n : �
     coeff_frobenius_of_algebraMap_eq_zero hπ]
 
 /-- If `A` is reduced, then `W_π(A)` has no `π`-torsion. -/
+@[simp]
 theorem algebraMap_mul_eq_zero_iff [IsReduced A] {x : W A} :
     algebraMap O (W A) π * x = 0 ↔ x = 0 := by
   refine ⟨fun h ↦ RamifiedWittVector.ext (funext fun n ↦ ?_), fun h ↦ by rw [h, mul_zero]⟩

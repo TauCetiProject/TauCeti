@@ -163,12 +163,14 @@ variable (hπ : algebraMap O A π = 0)
 include hπ
 
 /-- If `π` vanishes in `A`, the Frobenius preserves and reflects distinguished elements. -/
+@[simp]
 theorem isDistinguished_frobenius_iff {ξ : W A} :
     (frobenius ξ).IsDistinguished ↔ ξ.IsDistinguished := by
   rw [isDistinguished_iff, isDistinguished_iff, coeff_frobenius_of_algebraMap_eq_zero hπ,
     isUnit_pow_iff Nat.card_pos.ne']
 
 /-- If `π` vanishes in `A`, then `[a] + π u` is distinguished exactly when `u_0` is a unit. -/
+@[simp]
 theorem isDistinguished_teichmuller_add_algebraMap_mul_iff (a : A) (u : W A) :
     (teichmuller a + algebraMap O (W A) π * u).IsDistinguished ↔ IsUnit (u.coeff 0) := by
   rw [isDistinguished_iff, add_coeff_one_of_coeff_zero_eq_zero _ (by simp [hπ]),
