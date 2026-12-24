@@ -212,7 +212,7 @@ theorem isZero_iff_isEmpty (h : IsOrthogonalSum v) (hs : ∀ i, ¬ IsZero (s i))
   · rw [IsZero.iff_id_eq_zero, ← h.comp_dagger_self i, hX.eq_of_tgt (v i) 0, zero_comp]
   · rw [IsZero.iff_id_eq_zero, ← h.sum_dagger_comp, Finset.univ_eq_empty, Finset.sum_empty]
 
-/-- Composing the arrows of an orthogonal sum decomposition of `Z` with an arrow `w : Z ⟶ X` gives
+/-- Composing the arrows of an orthogonal sum decomposition of `X` with an arrow `w : X ⟶ Y` gives
 arrows whose range projections sum to `dagger w ≫ w`. If `w` is an isometry, these arrows are again
 isometries with orthogonal ranges, by `TauCeti.comp_comp_dagger_comp_of_isometry`. -/
 theorem sum_dagger_comp_comp (h : IsOrthogonalSum v) {Y : C} (w : X ⟶ Y) :
