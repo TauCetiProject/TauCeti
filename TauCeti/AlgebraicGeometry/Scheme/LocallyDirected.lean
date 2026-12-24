@@ -97,7 +97,8 @@ namespace IsLocallyDirected
 
 section Directed
 
-variable {J : Type*} [Preorder J] [IsDirectedOrder J] [Nonempty J] [Small.{u} J] (F : J ⥤ Scheme.{u})
+variable {J : Type*} [Preorder J] [IsDirectedOrder J] [Nonempty J] [Small.{u} J]
+  (F : J ⥤ Scheme.{u})
   [∀ {i j} (f : i ⟶ j), IsOpenImmersion (F.map f)] [(F ⋙ Scheme.forget).IsLocallyDirected]
 
 /-- **A morphism from a quasi-compact scheme to a directed union of open subschemes factors through
