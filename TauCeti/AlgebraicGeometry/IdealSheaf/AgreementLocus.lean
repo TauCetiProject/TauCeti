@@ -57,8 +57,9 @@ the origin, which is not closed.
 * `AlgebraicGeometry.Scheme.IdealSheafData.isWeilRestriction_agreementLocus`: the agreement locus
   is represented for an affine `f` with projective sections over the affine opens of `S`.
 * `AlgebraicGeometry.Scheme.IdealSheafData.agreementLocus_le_ker_iff_of_isPullback` and
-  `agreementLocus_le_ker_iff`: for finite locally free `f`, the base map of a pullback square
-  factors through the agreement locus exactly when `a` and `b` agree on the base change.
+  `agreementLocus_le_ker_iff`: for finite locally free `f` and `a`, `b` agreeing after a separated
+  morphism, the base map of a pullback square factors through the agreement locus exactly when
+  `a` and `b` agree on the base change.
 * `AlgebraicGeometry.Scheme.IdealSheafData.agreementLocus_eq_bot_iff`: for finite locally free `f`
   and `a`, `b` agreeing after a separated morphism, the agreement locus is all of `S` exactly when
   `a = b`.
