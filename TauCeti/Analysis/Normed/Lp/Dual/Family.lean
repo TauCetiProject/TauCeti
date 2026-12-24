@@ -50,6 +50,28 @@ noncomputable section
 open Filter
 open scoped ENNReal Topology
 
+namespace PiLp
+
+variable {𝕜 ι : Type*} [NontriviallyNormedField 𝕜] {E : ι → Type*}
+  [∀ i, NormedAddCommGroup (E i)] [∀ i, NormedSpace 𝕜 (E i)] [Fintype ι]
+  {p q : ℝ≥0∞} [p.HolderConjugate q]
+
+/-- **Hölder's inequality** for the pairing of a finite family of functionals with a family of
+vectors: it is bounded by the product of their norms in conjugate `PiLp` spaces, including
+the exponents `1` and `∞`, over any nontrivially normed field. -/
+theorem norm_sum_apply_le (f : ∀ i, StrongDual 𝕜 (E i)) (x : ∀ i, E i) :
+    ‖∑ i, f i (x i)‖ ≤ ‖WithLp.toLp q f‖ * ‖WithLp.toLp p x‖ := by
+  have : Fact (1 ≤ p) := ⟨ENNReal.HolderConjugate.one_le p q⟩
+  have : Fact (1 ≤ q) := ⟨ENNReal.HolderConjugate.one_le q p⟩
+  have h := lp.sum_norm_mul_norm_le
+    ((lpPiLpₗᵢ (fun i ↦ StrongDual 𝕜 (E i)) 𝕜).symm (WithLp.toLp q f))
+    ((lpPiLpₗᵢ E 𝕜).symm (WithLp.toLp p x)) Finset.univ
+  rw [LinearIsometryEquiv.norm_map, LinearIsometryEquiv.norm_map] at h
+  refine (norm_sum_le _ _).trans ((Finset.sum_le_sum fun i _ ↦ (f i).le_opNorm (x i)).trans ?_)
+  simpa only [coe_lpPiLpₗᵢ_symm, PiLp.toLp_apply] using h
+
+end PiLp
+
 variable {𝕜 ι : Type*} [RCLike 𝕜] {E : ι → Type*}
   [∀ i, NormedAddCommGroup (E i)] [∀ i, NormedSpace 𝕜 (E i)]
 
@@ -250,20 +272,6 @@ end ContinuousLinearMap
 namespace PiLp
 
 variable [Fintype ι] {p q : ℝ≥0∞} [p.HolderConjugate q]
-
-/-- **Hölder's inequality** for the pairing of a finite family of functionals with a family of
-vectors: it is bounded by the product of their norms in conjugate `PiLp` spaces, including
-the exponents `1` and `∞`. -/
-theorem norm_sum_apply_le (f : ∀ i, StrongDual 𝕜 (E i)) (x : ∀ i, E i) :
-    ‖∑ i, f i (x i)‖ ≤ ‖WithLp.toLp q f‖ * ‖WithLp.toLp p x‖ := by
-  have : Fact (1 ≤ p) := ⟨ENNReal.HolderConjugate.one_le p q⟩
-  have : Fact (1 ≤ q) := ⟨ENNReal.HolderConjugate.one_le q p⟩
-  have h := lp.sum_norm_mul_norm_le
-    ((lpPiLpₗᵢ (fun i ↦ StrongDual 𝕜 (E i)) 𝕜).symm (WithLp.toLp q f))
-    ((lpPiLpₗᵢ E 𝕜).symm (WithLp.toLp p x)) Finset.univ
-  rw [LinearIsometryEquiv.norm_map, LinearIsometryEquiv.norm_map] at h
-  refine (norm_sum_le _ _).trans ((Finset.sum_le_sum fun i _ ↦ (f i).le_opNorm (x i)).trans ?_)
-  simpa only [coe_lpPiLpₗᵢ_symm, PiLp.toLp_apply] using h
 
 /-- A bound on the pairings of a finite family of functionals with every vector bounds the
 family's norm in the conjugate `PiLp` space. The bound may be infinite. -/

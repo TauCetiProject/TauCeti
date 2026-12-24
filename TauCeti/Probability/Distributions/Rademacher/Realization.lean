@@ -21,7 +21,9 @@ measurable-space structure on the target. They allow finite-average moment estim
 be applied directly to random sums on an arbitrary probability space. In the language of
 coefficient laws, `MeasureTheory.Measure.lawNorm_rademacherMeasure` says that the random norm
 `rademacherMeasure.lawNorm` is the Rademacher moment; at exponent two it is the Rademacher
-second moment (`MeasureTheory.Measure.lawNorm_rademacherMeasure_two`).
+second moment (`MeasureTheory.Measure.lawNorm_rademacherMeasure_two`). At every exponent,
+including `∞`, the product law may be replaced by the uniform cube of integer signs
+(`TauCeti.eLpNorm_sum_smul_pi_rademacherMeasure_eq_eLpNorm_units`).
 
 The product-law calculation uses the uniform law on sign vectors from
 `TauCeti.Probability.Distributions.Rademacher.Int`, and the cube moment identity from
@@ -40,6 +42,24 @@ open TauCeti.Probability
 
 namespace TauCeti
 
+/-- The extended seminorm of a sum with coefficients drawn from the product of real Rademacher
+laws equals that of the same sum over the uniform cube of integer signs, at every exponent,
+including `∞`. -/
+theorem eLpNorm_sum_smul_pi_rademacherMeasure_eq_eLpNorm_units
+    {ι E : Type*} [Fintype ι] [SeminormedAddCommGroup E] [NormedSpace ℝ E]
+    (p : ENNReal) (x : ι → E) :
+    eLpNorm (fun z : ι → ℝ ↦ ∑ i, z i • x i) p (Measure.pi fun _ : ι ↦ rademacherMeasure) =
+      eLpNorm (fun ε : ι → ℤˣ ↦ ∑ i, ((ε i : ℤ) : ℝ) • x i) p (uniformOn Set.univ) := by
+  classical
+  have hmap : (uniformOn (Set.univ : Set (ι → ℤˣ))).map (fun ε i ↦ ((ε i : ℤ) : ℝ)) =
+      Measure.pi (fun _ : ι ↦ rademacherMeasure) := by
+    simpa only [← Finset.coe_univ, Finset.uniformOn_coe_finset_eq_uniformOfFinset] using
+      uniformOfFinset_univ_map_pi_val_eq_pi_rademacherMeasure (ι := ι)
+  have hsum : Continuous (fun z : ι → ℝ ↦ ∑ i, z i • x i) := by fun_prop
+  rw [← hmap]
+  simpa only [Function.comp_def] using
+    eLpNorm_map_measure hsum.aestronglyMeasurable Measurable.of_discrete.aemeasurable
+
 /-- The extended seminorm on the product of real Rademacher laws is the finite-average
 Rademacher moment at every positive finite exponent, including those below one. -/
 theorem eLpNorm_sum_smul_pi_rademacherMeasure_eq
@@ -49,20 +69,9 @@ theorem eLpNorm_sum_smul_pi_rademacherMeasure_eq
     eLpNorm (fun z : ι → ℝ ↦ ∑ i, z i • x i) (.ofReal p)
       (Measure.pi fun _ : ι ↦ rademacherMeasure) =
         ENNReal.ofReal (rademacherMoment p x) := by
-  let U := uniformOn (Set.univ : Set (ι → ℤˣ))
-  have hmap : U.map (fun ε i ↦ ((ε i : ℤ) : ℝ)) =
-      Measure.pi (fun _ : ι ↦ rademacherMeasure) := by
-    simpa only [U, ← Finset.coe_univ, Finset.uniformOn_coe_finset_eq_uniformOfFinset] using
-      uniformOfFinset_univ_map_pi_val_eq_pi_rademacherMeasure (ι := ι)
-  have hsum : Continuous (fun z : ι → ℝ ↦ ∑ i, z i • x i) := by fun_prop
-  calc
-    _ = eLpNorm (fun ε : ι → ℤˣ ↦ ∑ i, ((ε i : ℤ) : ℝ) • x i) (.ofReal p) U := by
-      rw [← hmap]
-      simpa only [Function.comp_def] using
-        eLpNorm_map_measure hsum.aestronglyMeasurable Measurable.of_discrete.aemeasurable
-    _ = _ := by
-      simpa only [Int.cast_smul_eq_zsmul, Units.smul_def, U] using
-        eLpNorm_sum_units_smul_eq_ofReal_rademacherMoment hp x
+  rw [eLpNorm_sum_smul_pi_rademacherMeasure_eq_eLpNorm_units]
+  simpa only [Int.cast_smul_eq_zsmul, Units.smul_def] using
+    eLpNorm_sum_units_smul_eq_ofReal_rademacherMoment hp x
 
 /-- The second moment of a sum with independent real Rademacher coefficients is the
 finite-average Rademacher second moment. -/

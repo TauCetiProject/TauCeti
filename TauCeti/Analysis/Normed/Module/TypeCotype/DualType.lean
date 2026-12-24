@@ -11,8 +11,7 @@ public import TauCeti.Probability.Distributions.Rademacher.Basic
 import TauCeti.Analysis.Normed.Lp.Dual.Family
 import TauCeti.Analysis.Normed.Module.TypeCotype.Endpoints
 import TauCeti.MeasureTheory.Function.Lp.BochnerDual
-import TauCeti.MeasureTheory.Group.Arithmetic
-import TauCeti.Probability.Distributions.Rademacher.Int
+import TauCeti.Probability.Distributions.Rademacher.Walsh
 import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 
 /-!
@@ -29,7 +28,8 @@ needed.
 
 The random norms use real Rademacher coefficients through `rademacherMeasure`. On the uniform
 Boolean cube they are realized by the coordinate characters `walsh {i}`, at every exponent
-(`MeasureTheory.Measure.lawNorm_rademacherMeasure_eq_eLpNorm_sum_walsh_smul`).
+(`MeasureTheory.Measure.lawNorm_rademacherMeasure_eq_eLpNorm_sum_walsh_smul` in
+`TauCeti.Probability.Distributions.Rademacher.Walsh`).
 
 ## Main results
 
@@ -56,33 +56,6 @@ public noncomputable section
 open MeasureTheory ProbabilityTheory TauCeti.Probability Finset
 open scoped ENNReal BigOperators
 
-namespace MeasureTheory.Measure
-
-/-- The coordinate characters of the uniform Boolean cube realize the random norm with
-independent real Rademacher coefficients, at every exponent, including `∞`. -/
-theorem lawNorm_rademacherMeasure_eq_eLpNorm_sum_walsh_smul
-    {ι E : Type*} [Fintype ι] [SeminormedAddCommGroup E] [NormedSpace ℝ E]
-    (p : ℝ≥0∞) (x : ι → E) :
-    rademacherMeasure.lawNorm p x =
-      eLpNorm (fun b : ι → ZMod 2 ↦ ∑ i, TauCeti.walsh {i} b • x i) p (uniformOn Set.univ) := by
-  classical
-  have hmap : (uniformOn (Set.univ : Set (ι → ℤˣ))).map (fun ε i ↦ ((ε i : ℤ) : ℝ)) =
-      Measure.pi (fun _ : ι ↦ rademacherMeasure) := by
-    simpa only [← Finset.coe_univ, Finset.uniformOn_coe_finset_eq_uniformOfFinset] using
-      uniformOfFinset_univ_map_pi_val_eq_pi_rademacherMeasure (ι := ι)
-  have hsum : Continuous (fun z : ι → ℝ ↦ ∑ i, z i • x i) := by fun_prop
-  have hcube := eLpNorm_comp_measurePreserving (p := p)
-    (.of_discrete : AEStronglyMeasurable
-      (fun b : ι → ZMod 2 ↦ ∑ i, TauCeti.walsh {i} b • x i) (uniformOn Set.univ))
-    ((TauCeti.signCubeEquiv ι).measurePreserving_uniformOn_univ .of_discrete)
-  rw [lawNorm_def, ← hmap, eLpNorm_map_measure hsum.aestronglyMeasurable
-    Measurable.of_discrete.aemeasurable, ← hcube]
-  congr 1
-  ext ε
-  simp only [Function.comp_apply, TauCeti.walsh_singleton_signCubeEquiv]
-
-end MeasureTheory.Measure
-
 namespace TauCeti.TypeCotype
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {p q r s K : ℝ≥0∞}
@@ -107,7 +80,7 @@ theorem typeAt_dual_le_mul_cotypeAt [p.HolderConjugate q] [r.HolderConjugate s] 
   -- Pairing the dual random sum with `g` leaves the singleton Walsh coefficients of `g`.
   have hpair : (∫ b, (∑ i, walsh {i} b • y i) (g b) ∂uniformOn Set.univ) = ∑ i, y i (c i) := by
     have h (i : Fin n) : y i (c i) = 𝔼 b, walsh {i} b * y i (g b) := by
-      rw [show y i (c i) = (y i).toLinearMap (c i) from rfl, LinearMap.map_walshCoeff,
+      rw [← ContinuousLinearMap.coe_coe (y i), LinearMap.map_walshCoeff,
         walshCoeff_eq_expect_mul_walsh]
       simp only [ContinuousLinearMap.coe_coe, mul_comm]
     simp only [_root_.sum_apply, _root_.smul_apply, smul_eq_mul,
@@ -130,7 +103,7 @@ theorem typeAt_dual_le_mul_cotypeAt [p.HolderConjugate q] [r.HolderConjugate s] 
     _ ≤ ENNReal.ofReal ‖WithLp.toLp p y‖ *
         (cotypeAt E rademacherMeasure q s n * (K * eLpNorm g s (uniformOn Set.univ))) := by
       have hc := ofReal_norm_toLp_le_cotypeAt_card_mul_of_ae_norm_eq_one
-        HasLaw.id.ae_norm_eq_one_of_rademacherMeasure (ENNReal.HolderConjugate.one_le s r)
+        HasLaw.id.ae_norm_eq_one_of_rademacherMeasure (ENNReal.HolderConjugate.ne_zero s r)
         (q := q) c
       rw [Fintype.card_fin] at hc
       refine mul_le_mul' le_rfl (hc.trans (mul_le_mul' le_rfl ?_))
