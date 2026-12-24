@@ -440,10 +440,10 @@ theorem toDoubleQuotient_doubleQuotientStructureMap [IsAffine V.base] [IsFinite 
 
 /-! ### Universality for affine targets -/
 
-/-- Two morphisms from the quotient to an affine scheme are equal if they agree after composition
+/-- Two morphisms from the quotient to a separated scheme are equal if they agree after composition
 with the classifying morphism of every `𝒫`-structure. `𝒫` need not be rigid. If they are only known
 to agree after the projection `doubleQuotientπ`, use `Scheme.Hom.affineCoequalizer_hom_ext`. -/
-theorem doubleQuotient_hom_ext {T : Scheme.{u}} [IsAffine T] {k l : D.doubleQuotient R ⟶ T}
+theorem doubleQuotient_hom_ext {T : Scheme.{u}} [T.IsSeparated] {k l : D.doubleQuotient R ⟶ T}
     (h : ∀ (X : EllObj B) (a : P.obj (op X)),
       D.toDoubleQuotient R hf hl hs a ≫ k = D.toDoubleQuotient R hf hl hs a ≫ l) : k = l := by
   apply Scheme.Hom.affineCoequalizer_hom_ext

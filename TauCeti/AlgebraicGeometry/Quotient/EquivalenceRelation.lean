@@ -208,9 +208,9 @@ theorem affineCoequalizerπ_appTop_eq :
 
 variable {p₁ p₂}
 
-/-- Two morphisms from the affine coequalizer to an affine scheme are equal if they agree after
+/-- Two morphisms from the affine coequalizer to a separated scheme are equal if they agree after
 composition with the projection. No hypothesis is placed on `p₁` and `p₂`. -/
-theorem affineCoequalizer_hom_ext {T : Scheme.{u}} [IsAffine T]
+theorem affineCoequalizer_hom_ext {T : Scheme.{u}} [T.IsSeparated]
     {k l : p₁.affineCoequalizer p₂ ⟶ T}
     (h : p₁.affineCoequalizerπ p₂ ≫ k = p₁.affineCoequalizerπ p₂ ≫ l) : k = l := by
   -- on global sections the projection is the inclusion of an equalizer, so it is a monomorphism
@@ -219,8 +219,15 @@ theorem affineCoequalizer_hom_ext {T : Scheme.{u}} [IsAffine T]
   have : Mono (p₁.affineCoequalizerπ p₂).appTop := by
     rw [(Iso.inv_comp_eq _).mp (p₁.affineCoequalizerπ_appTop_eq p₂)]
     infer_instance
-  apply ext_of_isAffine
-  rw [← cancel_mono (p₁.affineCoequalizerπ p₂).appTop, ← comp_appTop, ← comp_appTop, h]
+  -- the projection factors through the closed subscheme on which `k` and `l` agree, so no nonzero
+  -- global section vanishes on that subscheme, which is therefore everything
+  have hι : Mono (equalizer.ι k l).appTop := by
+    have : Mono ((equalizer.ι k l).appTop ≫ (equalizer.lift _ h).appTop) := by
+      rwa [← comp_appTop, equalizer.lift_ι]
+    exact mono_of_mono _ (equalizer.lift _ h).appTop
+  have : IsIso (equalizer.ι k l) := IsClosedImmersion.isIso_of_injective_of_isAffine
+    ((ConcreteCategory.mono_iff_injective_of_preservesPullback _).mp hι)
+  exact (cancel_epi (equalizer.ι k l)).mp (equalizer.condition k l)
 
 /-- **Descent to the affine coequalizer.** The morphism from the affine coequalizer of
 `p₁ p₂ : R ⟶ X` to an affine scheme `T` induced by a morphism `t : X ⟶ T` that agrees on `p₁` and
