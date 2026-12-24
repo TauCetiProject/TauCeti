@@ -20,6 +20,9 @@ public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Congruence.Level.Index.Local
 import TauCeti.Algebra.Module.Submodule.Pointwise
 import TauCeti.RingTheory.DiscreteValuationRing.Basic
+-- Non-public: which invertible matrices over `K` come from `A`.
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Subalgebra
 
 /-!
 # The standard order `O₀(I)` and the lattices of `K₀(I)`
@@ -68,6 +71,10 @@ the neighbours of `A²` in the tree of homothety classes of lattices.
 * `TauCeti.M2O0.index_toAddSubgroup`: `[M₂(A) : O₀(I)] = #(A ⧸ I)` as additive groups, and
   `TauCeti.M2O0.index_toAddSubgroup_maximalIdeal_pow`: `[M₂(A) : O₀(𝔭ᵉ)] = qᵉ` over a discrete
   valuation ring.
+* `TauCeti.units_toSubmonoid_map_M2O0`: for `A → K` injective, the unit group of the image of
+  `O₀(I)` in `M₂(K)` is the image of `K₀(I)`, and `TauCeti.relIndex_units_map_M2O0_bot_matrix`:
+  `[M₂(A)ˣ : O₀(I)ˣ] = [GL₂(A) : K₀(I)]`, which is `qᵉ⁻¹ (q + 1)` for `I = 𝔭ᵉ` with `e ≥ 1` over
+  a discrete valuation ring (`TauCeti.relIndex_units_map_M2O0_maximalIdeal_pow_bot_matrix`).
 * `TauCeti.GL2K0.stabilizer_lattice`: over every commutative ring, `K₀(I)` is the stabilizer of
   `A ⊕ I` in `GL₂(A)`.
 * `TauCeti.GL2K0.mem_orbit_lattice_iff`: over a local ring, the translates of `A ⊕ I` are exactly
@@ -166,6 +173,65 @@ theorem M2O0.index_toAddSubgroup_maximalIdeal_pow [IsDomain A] [IsDiscreteValuat
       Nat.card (IsLocalRing.ResidueField A) ^ e := by
   rw [M2O0.index_toAddSubgroup,
     TauCeti.IsDiscreteValuationRing.natCard_quotient_maximalIdeal_pow]
+
+/-! ### Unit groups inside `M₂(K)` -/
+
+section Units
+
+variable {K : Type*} [CommRing K] [Algebra A K] [FaithfulSMul A K]
+
+variable {I} in
+/-- An invertible matrix over `A` lies in the image of `O₀(I)` in `M₂(K)` exactly when it lies in
+`K₀(I)`, for `A → K` injective. -/
+private theorem coe_map_mem_map_M2O0_iff (g : GL (Fin 2) A) :
+    (Matrix.GeneralLinearGroup.map (algebraMap A K) g : Matrix (Fin 2) (Fin 2) K) ∈
+        (M2O0 I).map (Algebra.ofId A K).mapMatrix ↔ g ∈ GL2K0 I := by
+  rw [mem_map_M2O0_iff, GL2K0.mem_iff, Matrix.GeneralLinearGroup.map_apply]
+  refine ⟨fun ⟨_, c, hc, hcx⟩ ↦ ?_, fun h ↦ ⟨fun i j ↦ ?_, _, h, rfl⟩⟩
+  · rwa [← FaithfulSMul.algebraMap_injective A K hcx]
+  · rw [Matrix.GeneralLinearGroup.map_apply]
+    exact Subalgebra.algebraMap_mem _ _
+
+/-- **The units of `O₀(I)` in `GL₂(K)`**: when `A → K` is injective, the invertible matrices of
+`M₂(K)` that lie with their inverses in the image of `O₀(I)` are the image of the congruence level
+`K₀(I) ⊆ GL₂(A)`. -/
+theorem units_toSubmonoid_map_M2O0 :
+    ((M2O0 I).map (Algebra.ofId A K).mapMatrix).toSubmonoid.units =
+      (GL2K0 I).map (Matrix.GeneralLinearGroup.map (algebraMap A K)) := by
+  ext h
+  constructor
+  · intro hh
+    have hb : h ∈ ((⊥ : Subalgebra A K).matrix (n := Fin 2)).toSubmonoid.units :=
+      Submonoid.units_mono (fun x hx ↦ (mem_map_M2O0_iff.1 hx).1) hh
+    rw [Matrix.GeneralLinearGroup.units_toSubmonoid_bot_matrix] at hb
+    obtain ⟨g, rfl⟩ := hb
+    exact ⟨g, (coe_map_mem_map_M2O0_iff g).1 ((Submonoid.mem_units_iff _ _).1 hh).1, rfl⟩
+  · rintro ⟨g, hg, rfl⟩
+    refine (Submonoid.mem_units_iff _ _).2 ⟨(coe_map_mem_map_M2O0_iff g).2 hg, ?_⟩
+    rw [← map_inv]
+    exact (coe_map_mem_map_M2O0_iff _).2 (inv_mem hg)
+
+/-- **The unit index of `O₀(I)` in `M₂(A)`** is the index of the congruence level `K₀(I)` in
+`GL₂(A)`, when `A → K` is injective: `[M₂(A)ˣ : O₀(I)ˣ] = [GL₂(A) : K₀(I)]`. -/
+theorem relIndex_units_map_M2O0_bot_matrix :
+    ((M2O0 I).map (Algebra.ofId A K).mapMatrix).toSubmonoid.units.relIndex
+        ((⊥ : Subalgebra A K).matrix (n := Fin 2)).toSubmonoid.units = (GL2K0 I).index := by
+  rw [units_toSubmonoid_map_M2O0, Matrix.GeneralLinearGroup.units_toSubmonoid_bot_matrix,
+    MonoidHom.range_eq_map, Subgroup.relIndex_map_map_of_injective _ _
+      (Matrix.GeneralLinearGroup.map_injective (FaithfulSMul.algebraMap_injective A K)),
+    Subgroup.relIndex_top_right]
+
+open _root_.IsLocalRing in
+/-- **`[M₂(A)ˣ : O₀(𝔭ᵉ)ˣ] = qᵉ⁻¹ (q + 1)`** for a discrete valuation ring `A` with residue field
+of size `q`, inside `M₂(K)` for `A → K` injective, and `e ≥ 1`. -/
+theorem relIndex_units_map_M2O0_maximalIdeal_pow_bot_matrix [IsDomain A]
+    [IsDiscreteValuationRing A] [Finite (ResidueField A)] {e : ℕ} (he : e ≠ 0) :
+    ((M2O0 (maximalIdeal A ^ e)).map (Algebra.ofId A K).mapMatrix).toSubmonoid.units.relIndex
+        ((⊥ : Subalgebra A K).matrix (n := Fin 2)).toSubmonoid.units =
+      Nat.card (ResidueField A) ^ (e - 1) * (Nat.card (ResidueField A) + 1) := by
+  rw [relIndex_units_map_M2O0_bot_matrix, GL2K0.index_maximalIdeal_pow he]
+
+end Units
 
 /-! ### The lattice `A ⊕ I` and its stabilizer -/
 
