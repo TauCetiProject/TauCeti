@@ -77,17 +77,6 @@ open Filter
 
 namespace TauCeti
 
-open scoped Topology in
-/-- The sequence `a ^ n * x` tends to zero exactly when `|a| < 1` or `x = 0`. -/
-theorem tendsto_pow_mul_nhds_zero_iff {𝕜 : Type*} [Field 𝕜] [LinearOrder 𝕜]
-    [IsStrictOrderedRing 𝕜] [Archimedean 𝕜] [TopologicalSpace 𝕜] [OrderTopology 𝕜] (a x : 𝕜) :
-    Tendsto (fun n : ℕ ↦ a ^ n * x) atTop (𝓝 0) ↔ (1 ≤ |a| → x = 0) := by
-  by_cases hx : x = 0
-  · simp [hx]
-  simpa only [smul_eq_mul, zero_mul, mul_comm x, tendsto_pow_atTop_nhds_zero_iff,
-    hx, imp_false, not_le] using
-    (tendsto_const_smul_iff₀ (f := fun n : ℕ ↦ a ^ n) (l := atTop) (a := (0 : 𝕜)) hx)
-
 /-- A sequence of natural numbers asymptotic to `l` is eventually less than `2 l`. -/
 theorem eventually_natCast_lt_two_mul {k : ℕ → ℕ}
     (hk : Tendsto (fun l ↦ (k l : ℝ) / l) atTop (nhds 1)) :

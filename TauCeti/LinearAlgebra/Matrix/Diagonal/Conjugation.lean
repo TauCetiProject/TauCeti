@@ -30,8 +30,24 @@ namespace Module.End.PositiveEigenbasis
 variable {s : (Matrix ι ι ℝ)ˣ} (b : Basis ι ℝ (ι → ℝ)) {d : ι → ℝ} (hd : ∀ i, 0 < d i)
   (he : ∀ i, (s : Matrix ι ι ℝ) *ᵥ b i = d i • b i)
 
-/-- Conjugation by a split matrix acts diagonally on the matrix algebra. -/
-noncomputable def ofMatrix (b : Basis ι ℝ (ι → ℝ)) (hd : ∀ i, 0 < d i)
+include he in
+private theorem toMatrix_eq_diagonal_and_inv :
+    LinearMap.toMatrix b b (Matrix.toLin' s.val) = Matrix.diagonal d ∧
+    LinearMap.toMatrix b b (Matrix.toLin' s.inv) = Matrix.diagonal d⁻¹ := by
+  let φ := Matrix.toLinAlgEquiv'.trans (LinearMap.toMatrixAlgEquiv b)
+  have hs : LinearMap.toMatrix b b (Matrix.toLin' s.val) = Matrix.diagonal d := by
+    rw [b.toMatrix_eq_diagonal_iff]
+    exact he
+  refine ⟨hs, ?_⟩
+  have hu : (Units.map (φ : Matrix ι ι ℝ →* Matrix ι ι ℝ) s : Matrix ι ι ℝ) =
+      Matrix.diagonal d := by
+    exact hs
+  exact TauCeti.coe_inv_of_coe_eq_diagonal hu
+
+/-- If `b` is an eigenbasis of `s` with positive eigenvalues `d`, the conjugation action
+`Units.conjLinear ℝ s` has positive eigenbasis `b.matrixBasis` with eigenvalue
+`d i / d j` at `(i, j)`. -/
+noncomputable def ofMatrixConj (b : Basis ι ℝ (ι → ℝ)) (hd : ∀ i, 0 < d i)
     (he : ∀ i, (s : Matrix ι ι ℝ) *ᵥ b i = d i • b i) :
     PositiveEigenbasis (Units.conjLinear ℝ s) (ι × ι) where
   b := b.matrixBasis
@@ -39,30 +55,18 @@ noncomputable def ofMatrix (b : Basis ι ℝ (ι → ℝ)) (hd : ∀ i, 0 < d i)
   eigenvalue_pos ij := div_pos (hd _) (hd _)
   apply_basis a := by
     let φ := Matrix.toLinAlgEquiv'.trans (LinearMap.toMatrixAlgEquiv b)
-    have hs : φ s.val = Matrix.diagonal d := by
-      unfold φ
-      rw [AlgEquiv.trans_apply, LinearMap.toMatrixAlgEquiv_eq_toMatrix, b.toMatrix_eq_diagonal_iff]
-      intro i
-      rw [Matrix.toLinAlgEquiv'_apply, he]
-    have hi : φ s.inv = Matrix.diagonal d⁻¹ := by
-      have hu : (Units.map (φ : Matrix ι ι ℝ →* Matrix ι ι ℝ) s : Matrix ι ι ℝ) =
-          Matrix.diagonal d := by
-        simpa only [Units.coe_map, MonoidHom.coe_ofClass] using hs
-      have h := TauCeti.coe_inv_of_coe_eq_diagonal hu
-      simpa only [Units.coe_map_inv, MonoidHom.coe_ofClass, Units.inv_eq_val_inv] using h
-    have hb (ij : ι × ι) : φ (b.matrixBasis ij) = Matrix.stdBasis ℝ ι ι ij := by
-      unfold φ
-      rw [Basis.matrixBasis_apply, AlgEquiv.trans_apply, AlgEquiv.apply_symm_apply,
-        LinearMap.toMatrixAlgEquiv_eq_toMatrix, Basis.end_apply, LinearMap.toMatrix_toLin]
+    obtain ⟨hs, hi⟩ := toMatrix_eq_diagonal_and_inv b he
     obtain ⟨i, j⟩ := a
     apply φ.injective
-    rw [Units.conjLinear_apply, map_mul, map_mul, hs, hi, map_smul, hb,
-      Matrix.stdBasis_eq_single, TauCeti.diagonal_mul_single_mul_diagonal, Matrix.smul_single]
-    simp only [mul_one, Pi.inv_apply, smul_eq_mul, div_eq_mul_inv]
+    rw [Units.conjLinear_apply, map_mul, map_mul, map_smul]
+    have hφ (M : Matrix ι ι ℝ) : φ M = LinearMap.toMatrix b b (Matrix.toLin' M) := rfl
+    simp only [hφ, hs, hi, Basis.toMatrix_toLin'_matrixBasis,
+      TauCeti.diagonal_mul_single_mul_diagonal, Matrix.smul_single, mul_one, Pi.inv_apply,
+      smul_eq_mul, div_eq_mul_inv]
 
-@[simp] theorem ofMatrix_b : (ofMatrix b hd he).b = b.matrixBasis := (rfl)
+@[simp] theorem ofMatrixConj_b : (ofMatrixConj b hd he).b = b.matrixBasis := (rfl)
 
-@[simp] theorem ofMatrix_eigenvalue (a : ι × ι) :
-    (ofMatrix b hd he).eigenvalue a = d a.1 / d a.2 := (rfl)
+@[simp] theorem ofMatrixConj_eigenvalue (a : ι × ι) :
+    (ofMatrixConj b hd he).eigenvalue a = d a.1 / d a.2 := (rfl)
 
 end Module.End.PositiveEigenbasis

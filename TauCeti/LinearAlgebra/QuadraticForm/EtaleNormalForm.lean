@@ -56,6 +56,8 @@ The proof has three steps.
   `TauCeti.QuadraticOrthogonal.dicksonMap` and the group scheme
   `TauCeti.QuadraticOrthogonal.dicksonKernelGroupScheme` of `SO(q)` are defined for every
   nondegenerate form of rank `2n ≥ 2`.
+* `QuadraticForm.IsFlatLocallySplit.of_coefficientMatrix_map`: a form whose coefficients are the
+  images of those of a flat-locally split form is flat-locally split.
 * `QuadraticForm.isFlatLocallySplit_iff_isUnit_discrim`: the case of binary forms.
 
 ## References
@@ -329,6 +331,16 @@ theorem isFlatLocallySplit_iff_isDiscrNondegenerate :
   obtain ⟨T, _, _, P, _, hP⟩ := isFlatLocallySplit_iff.mp h
   exact .of_baseChangeForm T <| (isDiscrNondegenerate_splitForm_two_mul T n).of_equivalent
     (exists_isSplitting_iff_equivalent.mp ⟨P, hP⟩).symm
+
+/-- **Being flat-locally split passes to a form with the same coefficients** over any `R`-algebra
+`S`, in any universe: if the coefficients of `q` map to those of `q'` and `q` is flat-locally split,
+so is `q'`. -/
+theorem IsFlatLocallySplit.of_coefficientMatrix_map {S : Type*} [CommRing S] [Algebra R S]
+    {q' : QuadraticForm S (Fin (2 * n) → S)} (hq : IsFlatLocallySplit q)
+    (h : (coefficientMatrix q (Pi.basisFun R (Fin (2 * n)))).map (algebraMap R S) =
+      coefficientMatrix q' (Pi.basisFun S (Fin (2 * n)))) : IsFlatLocallySplit q' := by
+  rw [eq_baseChangeForm_of_coefficientMatrix_map h]
+  exact ((isFlatLocallySplit_iff_isDiscrNondegenerate.mp hq).baseChangeForm S).isFlatLocallySplit
 
 /-- **A binary form is flat-locally split exactly when its discriminant is a unit**: the form
 `a x² + b x y + c y²` splits over a faithfully flat algebra if and only if `b² - 4 a c` is a unit.

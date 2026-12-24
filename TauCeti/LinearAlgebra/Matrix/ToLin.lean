@@ -181,6 +181,16 @@ noncomputable def matrixBasis (b : Module.Basis ι R (ι → R)) :
     b.matrixBasis a = Matrix.toLinAlgEquiv'.symm (b.end a) := by
   rw [matrixBasis, Module.Basis.map_apply, AlgEquiv.toLinearEquiv_apply]
 
+/-- In the basis `b`, the endomorphism corresponding to the matrix basis element
+at `(i, j)` has a single nonzero entry, equal to one at `(i, j)`. -/
+theorem toMatrix_toLin'_matrixBasis (b : Module.Basis ι R (ι → R)) (i j : ι) :
+    LinearMap.toMatrix b b (Matrix.toLin' (b.matrixBasis (i, j))) = Matrix.single i j 1 := by
+  rw [matrixBasis_apply]
+  change LinearMap.toMatrix b b
+    (Matrix.toLinAlgEquiv' (Matrix.toLinAlgEquiv'.symm (b.end (i, j)))) = _
+  rw [AlgEquiv.apply_symm_apply,
+    Module.Basis.end_apply, LinearMap.toMatrix_toLin, Matrix.stdBasis_eq_single]
+
 end
 
 /-- A finite basis identifies invertible matrices with linear automorphisms of its module. -/

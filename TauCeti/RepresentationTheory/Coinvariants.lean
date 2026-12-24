@@ -53,6 +53,9 @@ For a normal subgroup `S` of a group `G`, Mathlib's functor `Rep.quotientToCoinv
 taking `S`-coinvariants is additive, so it maps short complexes of representations of `G` to short
 complexes of representations of `G ⧸ S`.
 
+Coinvariants are also functorial in the monoid: for `f : G →* H` and a representation `B` of `H`,
+the identity of `B` induces the natural map `Rep.coinvariantsCoresNatTrans f : (res f B)_G ⟶ B_H`.
+
 ## Main results
 
 * `Representation.coinvariantsKer_eq_map_ker_augmentation_smul_top`: the coinvariant kernel is
@@ -95,11 +98,16 @@ complexes of representations of `G ⧸ S`.
   `ρ g - 1` if and only if its coefficient sums along the orbits of `⟨g⟩` vanish.
 * `MonoidAlgebra.coeff_mapDomainLinearMap_orbitRel_sum_single`: the orbit sums of
   `∑ x ∈ s, single x r` are all equal to `r` when the finset `s` is a set of orbit representatives.
+* `Rep.quotientToCoinvariantsFunctor_map_hom_mk`: the functor of `S`-coinvariants sends `f` to
+  `[v] ↦ [f v]`.
 * `Rep.toCoinvariants_hom_ext`, `Rep.toCoinvariantsHomEquiv`,
   `Rep.quotientToCoinvariantsHomEquiv`, and `Rep.quotientToCoinvariantsAdjunction`: universal
   property of `S`-coinvariants for morphisms out of `X` into a representation trivial on `S` (or
   inflated from `G ⧸ S`), together with the adjunction
   `Rep.quotientToCoinvariantsFunctor k S ⊣ Rep.resFunctor (QuotientGroup.mk' S)`.
+* `Rep.coinvariantsCoresNatTrans`, with `Rep.coinvariantsCoresNatTrans_id_app` and
+  `Rep.coinvariantsCoresNatTrans_comp_app`: change of groups on coinvariants, compatible with
+  identities and composites.
 
 ## Implementation notes
 
@@ -676,6 +684,13 @@ theorem toCoinvariantsHomEquiv_comp {X Y Y' : Rep k G}
     toCoinvariantsHomEquiv S (f ≫ g) = toCoinvariantsHomEquiv S f ≫ g := by
   simp [toCoinvariantsHomEquiv_apply]
 
+/-- On the class of `v`, the functor of coinvariants applies the underlying map of `f` to `v`. -/
+theorem quotientToCoinvariantsFunctor_map_hom_mk {V W : Rep k G} (f : V ⟶ W) (v : V) :
+    ((quotientToCoinvariantsFunctor k S).map f).hom (Coinvariants.mk (V.ρ.comp S.subtype) v) =
+      Coinvariants.mk (W.ρ.comp S.subtype) (f.hom v) :=
+  -- By definition, the functor applies `Coinvariants.map` to the restriction of `f` to `S`.
+  (DFunLike.congr_fun (hom_ofHom _) _).trans (Coinvariants.map_mk (resMap S.subtype f).hom v)
+
 /-- Naturality of `(Rep.toCoinvariantsHomEquiv).symm` in the source representation `X`. -/
 theorem toCoinvariantsHomEquiv_symm_comp {X' X Y : Rep k G}
     [Representation.IsTrivial (Y.ρ.comp S.subtype)] (f : X' ⟶ X) (g : X ⟶ Y) :
@@ -846,5 +861,59 @@ theorem quotientToCoinvariantsAdjunction_counit_app_hom_mk (Z : Rep k (G ⧸ S))
     (𝟙 _) z).trans (by simp)
 
 end CoinvariantsHomEquiv
+
+section ChangeOfGroups
+
+universe w u v v' v''
+
+variable {k : Type u} {G : Type v} {H : Type v'} {K : Type v''} [CommRing k] [Monoid G] [Monoid H]
+  [Monoid K]
+
+/-- Change of groups on coinvariants: for a monoid homomorphism `f : G →* H` and a representation
+`B` of `H`, the natural map `(res f B)_G ⟶ B_H`, the identity on representatives. -/
+noncomputable def coinvariantsCoresNatTrans (f : G →* H) :
+    resFunctor.{w} (k := k) f ⋙ coinvariantsFunctor k G ⟶ coinvariantsFunctor k H where
+  app B := ModuleCat.ofHom <|
+    Representation.Coinvariants.lift _ (Representation.Coinvariants.mk B.ρ) fun g ↦
+      LinearMap.ext fun b ↦ Representation.Coinvariants.mk_self_apply B.ρ (f g) b
+  naturality B B' b := by
+    refine ModuleCat.hom_ext (Representation.Coinvariants.hom_ext (LinearMap.ext fun x ↦ ?_))
+    simp
+
+/-- Change of groups on coinvariants sends the class of `b` to the class of `b`. -/
+-- Not a simp lemma: the coercion on the left-hand side is that of the composite functor
+-- `resFunctor f ⋙ coinvariantsFunctor k G`, which `simp` does not see through.
+lemma coinvariantsCoresNatTrans_app_mk (f : G →* H) (B : Rep.{w} k H) (b : B) :
+    ((coinvariantsCoresNatTrans f).app B).hom (Representation.Coinvariants.mk (B.ρ.comp f) b) =
+      Representation.Coinvariants.mk B.ρ b :=
+  (rfl)
+
+/-- Change of groups on coinvariants commutes with the quotient maps from `B` to `(res f B)_G` and
+`B_H`. -/
+@[reassoc (attr := simp)]
+lemma coinvariantsMk_app_comp_coinvariantsCoresNatTrans_app (f : G →* H) (B : Rep.{w} k H) :
+    (coinvariantsMk k G).app (res f B) ≫ (coinvariantsCoresNatTrans f).app B =
+      (coinvariantsMk k H).app B :=
+  ModuleCat.hom_ext (LinearMap.ext fun b ↦ coinvariantsCoresNatTrans_app_mk f B b)
+
+/-- Change of groups on coinvariants along the identity homomorphism is the identity. -/
+@[simp]
+lemma coinvariantsCoresNatTrans_id_app (A : Rep.{w} k G) :
+    (coinvariantsCoresNatTrans (MonoidHom.id G)).app A = 𝟙 ((coinvariantsFunctor k G).obj A) :=
+  ModuleCat.hom_ext (Representation.Coinvariants.hom_ext (LinearMap.ext fun a ↦
+    coinvariantsCoresNatTrans_app_mk (MonoidHom.id G) A a))
+
+/-- Change of groups on coinvariants along a composite is the composite of the changes of groups. -/
+lemma coinvariantsCoresNatTrans_comp_app (f : G →* H) (g : H →* K) (B : Rep.{w} k K) :
+    (coinvariantsCoresNatTrans (g.comp f)).app B =
+      (coinvariantsCoresNatTrans f).app (res g B) ≫ (coinvariantsCoresNatTrans g).app B := by
+  rw [← cancel_epi ((coinvariantsMk k G).app (res (g.comp f) B)),
+    coinvariantsMk_app_comp_coinvariantsCoresNatTrans_app]
+  -- `res (g.comp f) B` is `res f (res g B)` by definition.
+  exact (by simp : (coinvariantsMk k G).app (res f (res g B)) ≫
+    (coinvariantsCoresNatTrans f).app (res g B) ≫ (coinvariantsCoresNatTrans g).app B =
+      (coinvariantsMk k K).app B).symm
+
+end ChangeOfGroups
 
 end Rep
