@@ -16,15 +16,18 @@ import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 /-!
 # Hölder's inequality and its norming form for finite `Lᵖ` sums
 
-For Hölder conjugate exponents `p` and `q` and finitely many scalars, the pairing
-`∑ i, x i * y i` of `x : PiLp p` and `y : PiLp q` is bounded by `‖x‖ * ‖y‖`
-(`PiLp.norm_sum_mul_le`). Conversely the unit ball of `PiLp q` norms `PiLp p`: every `x` is
-paired to its norm by some `y` of norm at most one (`PiLp.exists_sum_mul_eq_norm`). Both
-statements include the endpoint exponents `1` and `∞`.
+For Hölder conjugate exponents `p` and `q` and finite families in a seminormed ring, the pairing
+`∑ i, x i * y i` of `x : PiLp p` and `y : PiLp q` has norm at most `‖x‖ * ‖y‖`
+(`PiLp.norm_sum_mul_le`). For `p = q = 2` this is the Cauchy–Schwarz inequality for the dot
+product (`PiLp.norm_dotProduct_le`). Conversely, over `ℝ` or `ℂ` the unit ball of `PiLp q` norms
+`PiLp p`: every `x` is paired to its norm by some `y` of norm at most one
+(`PiLp.exists_sum_mul_eq_norm`). Hölder's inequality and its converse include the endpoint
+exponents `1` and `∞`.
 
 These are the finite forms of the isometric duality between sequence spaces. The proofs
 transfer to `lp` along `lpPiLpₗᵢ`: the bound is the finite Hölder inequality
-`lp.sum_norm_mul_norm_le` for `lp`, and the norming statement combines the Hahn–Banach theorem
+`lp.sum_norm_mul_norm_le` for the real families of coordinate norms, and the norming statement
+combines the Hahn–Banach theorem
 with the bound `ContinuousLinearMap.norm_le_opNorm_of_forall_eq_lp_single` on the coordinates of
 a functional on `lp`.
 -/
@@ -39,17 +42,28 @@ namespace PiLp
 
 variable {𝕜 ι : Type*} [RCLike 𝕜] [Fintype ι] {p q : ℝ≥0∞} [hpq : p.HolderConjugate q]
 
-/-- **Hölder's inequality** for finite sums of scalars, at Hölder conjugate exponents `p` and
-`q`, including `p = 1` and `p = ∞`. -/
-theorem norm_sum_mul_le (x : PiLp p fun _ : ι ↦ 𝕜) (y : PiLp q fun _ : ι ↦ 𝕜) :
-    ‖∑ i, x i * y i‖ ≤ ‖x‖ * ‖y‖ := by
+/-- **Hölder's inequality** for finite sums of products in a seminormed ring, not necessarily
+unital, at Hölder conjugate exponents `p` and `q`, including `p = 1` and `p = ∞`. -/
+theorem norm_sum_mul_le {R : Type*} [NonUnitalSeminormedRing R] (x : PiLp p fun _ : ι ↦ R)
+    (y : PiLp q fun _ : ι ↦ R) : ‖∑ i, x i * y i‖ ≤ ‖x‖ * ‖y‖ := by
   have : Fact (1 ≤ p) := ⟨ENNReal.HolderConjugate.one_le p q⟩
   have : Fact (1 ≤ q) := ⟨ENNReal.HolderConjugate.one_le q p⟩
-  have h := lp.sum_norm_mul_norm_le ((lpPiLpₗᵢ (fun _ : ι ↦ 𝕜) 𝕜).symm x)
-    ((lpPiLpₗᵢ (fun _ : ι ↦ 𝕜) 𝕜).symm y) Finset.univ
-  rw [LinearIsometryEquiv.norm_map, LinearIsometryEquiv.norm_map] at h
-  calc ‖∑ i, x i * y i‖ ≤ ∑ i, ‖x i‖ * ‖y i‖ := (norm_sum_le _ _).trans_eq (by simp_rw [norm_mul])
-    _ ≤ ‖x‖ * ‖y‖ := h
+  have h := lp.sum_norm_mul_norm_le
+    ((lpPiLpₗᵢ (fun _ : ι ↦ ℝ) ℝ).symm (WithLp.toLp p fun i ↦ ‖x i‖))
+    ((lpPiLpₗᵢ (fun _ : ι ↦ ℝ) ℝ).symm (WithLp.toLp q fun i ↦ ‖y i‖)) Finset.univ
+  rw [LinearIsometryEquiv.norm_map, LinearIsometryEquiv.norm_map, PiLp.norm_norm x,
+    PiLp.norm_norm y] at h
+  calc ‖∑ i, x i * y i‖ ≤ ∑ i, ‖x i‖ * ‖y i‖ :=
+        norm_sum_le_of_le _ fun i _ ↦ norm_mul_le (x i) (y i)
+    _ ≤ ‖x‖ * ‖y‖ := by
+        simpa only [coe_lpPiLpₗᵢ_symm, WithLp.ofLp_toLp, _root_.norm_norm] using h
+
+/-- **Cauchy–Schwarz inequality for the dot product.** Over a seminormed ring, not necessarily
+unital, the norm of `x ⬝ᵥ y` is at most the product of the `L²` norms of `x` and `y`. -/
+theorem norm_dotProduct_le {R : Type*} [NonUnitalSeminormedRing R] (x y : ι → R) :
+    ‖x ⬝ᵥ y‖ ≤ ‖WithLp.toLp 2 x‖ * ‖WithLp.toLp 2 y‖ := by
+  simpa only [dotProduct, WithLp.ofLp_toLp] using
+    norm_sum_mul_le (WithLp.toLp 2 x) (WithLp.toLp 2 y)
 
 /-- The unit ball of `PiLp q` norms `PiLp p` for Hölder conjugate exponents `p` and `q`:
 every `x` is paired to its norm by some `y` of norm at most one. -/

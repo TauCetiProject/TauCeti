@@ -65,6 +65,14 @@ theorem EuclideanSpace.star_dotProduct_self_eq_norm_sq {ι 𝕜 : Type*} [Fintyp
   rw [dotProduct_comm, ← inner_eq_star_dotProduct, inner_self_eq_norm_sq_to_K]
   norm_cast
 
+open WithLp in
+/-- The norm of the self pairing of a coordinate vector is its squared Euclidean norm. -/
+theorem EuclideanSpace.norm_star_dotProduct_self {ι 𝕜 : Type*} [Fintype ι] [RCLike 𝕜]
+    (x : ι → 𝕜) : ‖star x ⬝ᵥ x‖ = ‖toLp 2 x‖ ^ 2 := by
+  have h := EuclideanSpace.star_dotProduct_self_eq_norm_sq (toLp 2 x)
+  rw [ofLp_toLp] at h
+  rw [h, RCLike.norm_ofReal, abs_of_nonneg (sq_nonneg _)]
+
 namespace TauCeti
 
 /-- Two distinct points of `EuclideanSpace 𝕜 (Fin n)` force the dimension to be positive. -/

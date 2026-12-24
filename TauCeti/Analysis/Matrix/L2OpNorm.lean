@@ -14,6 +14,7 @@ import Mathlib.Algebra.Order.Star.Real
 import TauCeti.Analysis.InnerProductSpace.QuadraticForm.OpNorm
 import TauCeti.Analysis.InnerProductSpace.Trace.OpNorm
 import TauCeti.Analysis.Matrix.Frobenius
+import TauCeti.Analysis.Normed.Module.Basic
 import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.EckartYoung
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.PosSemidef.LDL
@@ -87,7 +88,9 @@ rather than restricting scalars, so that no algebra diamond arises.
   `Matrix.l2_opNorm_sq_le_sum_sum_norm_sq`: the operator norm is at most the Frobenius norm.
 * `Matrix.l2_opNorm_vecMulVec`: the rank-one matrix `u vᵀ` has operator norm `‖u‖₂ ‖v‖₂`. So
   `Matrix.l2_opNorm_replicateRow` and `Matrix.l2_opNorm_replicateCol`: a matrix with a single row
-  or a single column `v` has operator norm the Euclidean norm of `v`.
+  or a single column `v` has operator norm the Euclidean norm of `v`. Dividing `y xᴴ` by
+  `‖x‖₂ ‖y‖₂` gives a matrix in the closed unit ball
+  (`Matrix.l2_opNorm_inv_smul_vecMulVec_star_le_one`).
 * `Matrix.l2_opNorm_sub_diagonal_diag_le`: zeroing the diagonal of a square matrix at most doubles
   its `ℓ²` operator norm.
 * `Matrix.l2_opNorm_map_ofReal`: a real, possibly rectangular, matrix has the same `ℓ²` operator
@@ -671,6 +674,15 @@ theorem l2_opNorm_vecMulVec {m : Type*} [Fintype m] (u : m → 𝕜) (v : n → 
 theorem l2_opNNNorm_vecMulVec {m : Type*} [Fintype m] (u : m → 𝕜) (v : n → 𝕜) :
     ‖vecMulVec u v‖₊ = ‖WithLp.toLp 2 u‖₊ * ‖WithLp.toLp 2 v‖₊ :=
   NNReal.eq <| l2_opNorm_vecMulVec u v
+
+/-- The outer product `y xᴴ` divided by `‖x‖₂ ‖y‖₂` lies in the closed unit ball of the `ℓ²`
+operator norm. It is zero when either vector vanishes. -/
+theorem l2_opNorm_inv_smul_vecMulVec_star_le_one {m : Type*} [Fintype m] (x : n → 𝕜)
+    (y : m → 𝕜) :
+    ‖(‖WithLp.toLp 2 x‖ * ‖WithLp.toLp 2 y‖)⁻¹ • vecMulVec y (star x)‖ ≤ 1 := by
+  let := Matrix.l2OpNormedSpaceReal (𝕜 := 𝕜) (m := m) (n := n)
+  simpa only [l2_opNorm_vecMulVec, PiLp.norm_toLp_star, mul_comm ‖WithLp.toLp 2 y‖] using
+    TauCeti.norm_inv_norm_smul_le_one (vecMulVec y (star x))
 
 /-- The `ℓ²` operator norm of a matrix with a single row `v` is the Euclidean norm of `v`: the
 functional `x ↦ v ⬝ᵥ x` on Euclidean space has dual norm `‖v‖₂`. -/
