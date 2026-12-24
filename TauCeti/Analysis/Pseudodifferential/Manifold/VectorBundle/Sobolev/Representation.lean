@@ -363,7 +363,7 @@ theorem sectionChartSobolevToLpSection_sectionChartSobolevRepresentation
       sectionChartSobolevToLpSection μ he ψ t ρ hρ b hμ hψ hρψ hs) fun u ↦ by
     simp [Φ.lpSectionRepresentation_apply_toLp hμG (hσΦ g u)]) x
 
-include hμ he ψ t ρ hρ hσ hψ hρψ in
+include hμ hσ in
 /-- **Strong continuity on `L²`.** Let a locally compact group `G`, which is also a manifold, act
 on `M`, preserving a finite measure `μ` with a smooth positive density, and on `E` by fibrewise
 linear isometries `Φ`, and let `(σ g u)(y) = Φ g y (u (g⁻¹ • y))` for smooth sections `u`, where
@@ -377,7 +377,13 @@ theorem continuous_lpSectionRepresentation_apply_of_contMDiff {EG HG : Type*}
       (𝓘(ℝ, CoordinateSpace n).prod 𝓘(ℝ, V)) ∞ fun z : G × M ↦ TotalSpace.mk' V z.2 (σ z.1 u z.2))
     (hσΦ : ∀ g u y, σ g u y = Φ g y (u (g⁻¹ • y))) (f : LpSection ℂ V E 2 μ) :
     Continuous fun g ↦ Φ.lpSectionRepresentation hμG 2 g f := by
-  -- Go through `H⁰(M; E) ≃ L²(E, μ)`, for any frame of `V`.
+  -- Go through `H⁰(M; E) ≃ L²(E, μ)`, for any chart and frame data.
+  obtain ⟨N, c, ψ, ρ, hψ, hρ, hρψ⟩ :=
+    exists_sum_cutoffPullback_eq_one_and_baseSet_cutoff (EM := CoordinateSpace n) (M := M)
+      (F := V) (V := E)
+  have he (i : Fin N) := IsManifold.chart_mem_maximalAtlas (I := 𝓘(ℝ, CoordinateSpace n))
+    (n := ∞) (c i)
+  let t (i : Fin N) := trivializationAt V E (c i)
   let b := Module.finBasis ℂ V
   set Z := sectionChartSobolevSpaceZeroEquivLpSection μ he ψ t ρ hρ b hμ hψ hρψ
   obtain ⟨x, rfl⟩ := Z.surjective f

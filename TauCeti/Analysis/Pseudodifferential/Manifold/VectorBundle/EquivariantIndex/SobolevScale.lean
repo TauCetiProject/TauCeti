@@ -368,10 +368,9 @@ theorem sectionChartSobolevScaleEquivariantIndex_eq_sectionChartSobolevEquivaria
           (hPG g u _ (hσΦ g u) y).trans (hτΨ g (P u) y).symm) s =
       sectionChartSobolevEquivariantIndex hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ hm Φ Ψ hμG
         hP hPe (fun g u ↦ ⟨σ g u, hσΦ g u⟩) hPG
-        (Representation.continuous_lpSectionRepresentation_apply_of_contMDiff hμ he ψ t ρ hρ hσ hψ
-          hρψ Φ hμG hσs hσΦ)
-        (Representation.continuous_lpSectionRepresentation_apply_of_contMDiff hμ he' φ t' χ hχ hτ hφ
-          hχφ Ψ hμG hτs hτΨ) := by
+        (Representation.continuous_lpSectionRepresentation_apply_of_contMDiff hμ hσ Φ hμG hσs hσΦ)
+        (Representation.continuous_lpSectionRepresentation_apply_of_contMDiff hμ hτ Ψ hμG hτs
+          hτΨ) := by
   have hPG' (g : G) (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) : P (σ g u) = τ g (P u) :=
     ContMDiffSection.ext fun y ↦ (hPG g u _ (hσΦ g u) y).trans (hτΨ g (P u) y).symm
   obtain ⟨hcl, hf, hF, h⟩ :=
