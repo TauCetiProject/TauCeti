@@ -235,13 +235,15 @@ variable (μ) in
 /-- **The Demazure resolution is an isomorphism over the exact type.** On perfect rings, the natural
 map from the preimage of `Gr_μ` in the Demazure resolution to `Gr_μ` is an isomorphism. The
 restriction to perfect rings is expressed by precomposing with an arbitrary functor `F` whose values
-are perfect rings. -/
+are perfect rings, such as the inclusion of the perfect rings with `p = 0` that defines
+`TauCeti.AffineGrassmannian.perfectWittLatticeFunctor`. -/
 theorem isIso_whiskerLeft_fromPreimage_schubertCellWittLatticeSubfunctor {C : Type*} [Category* C]
-    (F : C ⥤ (isReducedFpAlgebra.{u} p).FullSubcategory) [∀ X, PerfectRing (F.obj X).obj p] :
+    (F : C ⥤ (isReducedFpAlgebra.{u} p).FullSubcategory) (hF : ∀ X, PerfectRing (F.obj X).obj p) :
     IsIso (Functor.whiskerLeft F ((schubertCellWittLatticeSubfunctor p n μ).fromPreimage
       (wittDemazureResolutionToLattice p n μ))) := by
   rw [NatTrans.isIso_iff_isIso_app]
   intro X
+  have := hF X
   -- The map sends a point to its lattice.
   have key (x) : (((schubertCellWittLatticeSubfunctor p n μ).fromPreimage
       (wittDemazureResolutionToLattice p n μ)).app (F.obj X) x).val = x.val.lattice :=

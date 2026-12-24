@@ -208,24 +208,15 @@ theorem N_eq_pow_smul_top_of_forall_baseChange (F : I.DemazureFiltration μ M) {
     rw [← Submodule.Quotient.mk_smul, show a • y = 0 from Subtype.ext hy,
       Submodule.Quotient.mk_zero]
   obtain ⟨x, Q, rfl⟩ := Set.mem_iUnion.1 (hX hIq)
-  -- The base change of `C` to `A' x` is zero, since `A' x ⊗ I ^ i M → A' x ⊗ N i` is surjective.
+  -- The base change of `C` to `A' x` is the quotient of the span of `N i` by the span of `I ^ i M`,
+  -- and these spans agree.
   have hC : Subsingleton (A' x ⊗[A] C) := by
-    refine subsingleton_of_forall_eq 0 fun c ↦ ?_
-    obtain ⟨t, rfl⟩ := LinearMap.lTensor_surjective (A' x) (Submodule.mkQ_surjective _) c
-    have ht : (F.N i).subtype.baseChange (A' x) t ∈
-        (I ^ i • ⊤ : Submodule A M).baseChange (A' x) := by
-      rw [Submodule.baseChange_pow_smul_top, ← h]
-      exact ⟨t, rfl⟩
-    obtain ⟨w, hw⟩ := ht
-    obtain rfl : (Submodule.inclusion (F.pow_smul_top_le i)).lTensor (A' x) w = t :=
-      F.lTensor_subtype_N_injective (hI x) i <| by
-        rw [← LinearMap.lTensor_comp_apply, Submodule.subtype_comp_inclusion,
-          ← LinearMap.baseChange_eq_lTensor, ← LinearMap.baseChange_eq_lTensor]
-        exact hw
-    have h0 : Submodule.mkQ ((I ^ i • ⊤ : Submodule A M).comap (F.N i).subtype) ∘ₗ
-        Submodule.inclusion (F.pow_smul_top_le i) = 0 :=
-      LinearMap.ext fun y ↦ (Submodule.Quotient.mk_eq_zero _).2 y.property
-    rw [← LinearMap.lTensor_comp_apply, h0, LinearMap.lTensor_zero, LinearMap.zero_apply]
+    have : Subsingleton (((F.N i).baseChange (A' x)).Subquotient
+        ((I ^ i • ⊤ : Submodule A M).baseChange (A' x))) :=
+      Submodule.Quotient.subsingleton_iff.2 <| Submodule.comap_subtype_eq_top.2 <| by
+        rw [Submodule.baseChange_pow_smul_top, h]
+    exact (Submodule.baseChangeSubquotientEquiv (F.lTensor_subtype_N_injective (hI x) i)
+      (.inl (F.pow_smul_top_le i))).toEquiv.subsingleton
   let q := PrimeSpectrum.comap (algebraMap A (A' x)) Q
   have hfib : finrank q.asIdeal.ResidueField (q.asIdeal.Fiber C) = 0 :=
     (Q.asIdeal.finrank_fiber_baseChange (R := A) (M := C)).symm.trans finrank_zero_of_subsingleton
