@@ -282,9 +282,10 @@ end Tensor
 
 section Biproduct
 
-/-- Above the intrinsic dimension of a dualizable object there is a solution of the conjugate
-equations with the chosen right dual whose two cups have equal norms. -/
-theorem TauCeti.exists_exactPairing_rightDual_norm_eq_lt [HasRightDual X] {r : ℝ}
+/-- For any `r` above the intrinsic dimension of `X`, there is a pairing with its chosen right
+dual whose coevaluation and evaluation have equal norms and whose norm product is less than `r`. -/
+theorem TauCeti.exists_rightDual_norm_coevaluation_eq_norm_evaluation_and_mul_lt
+    [HasRightDual X] {r : ℝ}
     (hr : intrinsicDimension X < r) :
     ∃ P : ExactPairing X Xᘁ,
       ‖@ExactPairing.coevaluation C _ _ X Xᘁ P‖ = ‖@ExactPairing.evaluation C _ _ X Xᘁ P‖ ∧
@@ -351,8 +352,9 @@ theorem TauCeti.intrinsicDimension_biproduct_le (X : ι → C) [HasBiproduct X]
     intrinsicDimension (⨁ X) ≤ ∑ i, intrinsicDimension (X i) := by
   refine le_of_forall_pos_le_add fun δ hδ ↦ ?_
   obtain ⟨ε, hε, hδε⟩ := exists_pos_mul_lt hδ (Fintype.card ι : ℝ)
-  choose P hPeq hPlt using fun i ↦ exists_exactPairing_rightDual_norm_eq_lt (X := X i)
-    (r := intrinsicDimension (X i) + ε) (lt_add_of_pos_right _ hε)
+  choose P hPeq hPlt using fun i ↦
+    exists_rightDual_norm_coevaluation_eq_norm_evaluation_and_mul_lt (X := X i)
+      (r := intrinsicDimension (X i) + ε) (lt_add_of_pos_right _ hε)
   refine ((biproduct.isBilimit X).intrinsicDimension_pt_le (P := P)).trans ?_
   rw [Finset.sum_div]
   have hsum : (∑ i, (‖@ExactPairing.coevaluation C _ _ _ _ (P i)‖ ^ 2 +

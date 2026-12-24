@@ -166,11 +166,11 @@ noncomputable def _root_.CategoryTheory.Limits.Bicone.IsBilimit.rightDual [Finit
     (hc : c.IsBilimit) : c.rightDual.IsBilimit :=
   let _ : Fintype ι := Fintype.ofFinite ι
   isBilimitOfTotal _ <| by
-    -- The total identity of the bicone is the mate of the total identity of `c`.
-    have h : ∑ i, (c.ι i)ᘁ ≫ (c.π i)ᘁ = 𝟙 c.ptᘁ := by
-      rw [Finset.sum_congr rfl fun i _ ↦ comp_rightAdjointMate.symm, ← rightAdjointMate_sum,
-        IsBilimit.total hc, rightAdjointMate_id]
-    exact h
+    -- Unfold `Bicone.rightDual` with `change` so the sum is re-elaborated at `c.ptᘁ`.
+    -- Projection rewrites alone leave the additive instance on `c.rightDual.pt`.
+    change ∑ i, (c.ι i)ᘁ ≫ (c.π i)ᘁ = 𝟙 c.ptᘁ
+    rw [Finset.sum_congr rfl fun i _ ↦ comp_rightAdjointMate.symm, ← rightAdjointMate_sum,
+      IsBilimit.total hc, rightAdjointMate_id]
 
 end RightDualBilimit
 
