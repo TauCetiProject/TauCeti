@@ -13,12 +13,11 @@ import TauCeti.Analysis.SpecialFunctions.Pow.Scaling
 /-!
 # Riesz extension potentials of finite measures
 
-For a finite measure on the trace plane, both partial derivatives of the extended
-potential are integrals of the corresponding point-kernel derivatives. This identifies
+Let the source be a finite measure on the trace plane. At each point off that plane
+where the extended potential converges absolutely, both partial derivatives are integrals
+of the corresponding point-kernel derivatives, and both derivative kernels are integrable.
+These formulas hold for every real exponent, including the logarithmic case. They identify
 the gradient in the weak Caffarelli–Silvestre equation for a distributed source.
-Off the trace plane, absolute convergence of the potential at a point gives integrability
-of both derivative kernels there. The formulas hold for any real exponent, including
-the logarithmic case.
 
 ## References
 
