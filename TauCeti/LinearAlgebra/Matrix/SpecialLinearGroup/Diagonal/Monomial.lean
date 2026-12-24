@@ -25,6 +25,8 @@ centralize the torus, and for `c ≠ 0` they are not monomial. This is what happ
 
 ## Main declarations
 
+* `Matrix.SpecialLinearGroup.toGL_mem_monomialGL_two_iff`: a matrix of `SL₂` is monomial exactly
+  when it is diagonal or antidiagonal.
 * `Matrix.SpecialLinearGroup.comap_monomialGL_le_normalizer_diagonalTorus`: determinant-one
   monomial matrices normalize the diagonal torus.
 * `Matrix.SpecialLinearGroup.transvection_mem_centralizer_diagonalTorus`: a transvection at two
@@ -50,6 +52,12 @@ namespace Matrix.SpecialLinearGroup
 universe u
 
 variable {k : Type u} {n : ℕ} [CommRing k]
+
+/-- A matrix of `SL₂` over a commutative ring lies in the monomial group exactly when it is
+diagonal or antidiagonal. -/
+theorem toGL_mem_monomialGL_two_iff {g : SpecialLinearGroup (Fin 2) k} :
+    toGL g ∈ monomialGL k 2 ↔ (g 0 1 = 0 ∧ g 1 0 = 0) ∨ (g 0 0 = 0 ∧ g 1 1 = 0) := by
+  rw [mem_monomialGL_two_iff, coe_GL_coe_matrix]
 
 /-- The determinant-one monomial matrices normalize the diagonal torus of `SLₙ(k)`. -/
 theorem comap_monomialGL_le_normalizer_diagonalTorus :

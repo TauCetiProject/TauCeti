@@ -348,6 +348,15 @@ theorem pointsMulEquiv_mapValue (phi : A →ₐ[R] B)
   rw [GeneralLinear.pointsMulEquiv_mapValue, pointsMulEquiv_toGL,
     Matrix.SpecialLinearGroup.toGL_map, AlgHom.toRingHom_eq_coe]
 
+/-- Extending scalars along `φ` applies `φ` to the matrix entries of a point of `SLₙ`. -/
+theorem pointsMulEquiv_mapValue_apply (φ : A →ₐ[R] B)
+    (g : HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra R n) (CommAlgCat.of R A))
+    (i j : Fin n) :
+    pointsMulEquiv (R := R) (A := B) n (AlgHom.mapValue φ g) i j =
+      φ (pointsMulEquiv (R := R) (A := A) n g i j) := by
+  rw [pointsMulEquiv_mapValue, Matrix.SpecialLinearGroup.map_apply_coe, Matrix.map_apply,
+    AlgHom.toRingHom_eq_coe, RingHom.coe_coe]
+
 /-- Specializing the universal `SLₙ` point at the coordinate homomorphism of a matrix
 recovers that matrix. The universal point corresponds to the identity coordinate map. -/
 theorem map_pointsMulEquiv_id (g : Matrix.SpecialLinearGroup (Fin n) A) :

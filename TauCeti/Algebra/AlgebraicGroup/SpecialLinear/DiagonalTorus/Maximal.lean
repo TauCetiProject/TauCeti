@@ -35,6 +35,8 @@ an arbitrary field descends from an algebraic closure.
   diagonal torus are the range of the diagonal-torus point morphism.
 * `TauCeti.SpecialLinear.mem_quotientPointsSubgroup_diagonalTorusDefiningIdeal_iff`: a point lies
   in the diagonal torus exactly when its matrix is diagonal.
+* `TauCeti.SpecialLinear.mem_quotientPointsSubgroup_diagonalTorusDefiningIdeal_one_iff`: for `SL₂`,
+  this means that the two off-diagonal entries vanish.
 * `TauCeti.SpecialLinear.map_quotientPointsSubgroup_diagonalTorusDefiningIdeal`: over every value
   algebra `A`, the points of the diagonal torus are the diagonal torus of `SL_{r+1}(A)`.
 * `TauCeti.SpecialLinear.eq_diagonalTorusDefiningIdeal_of_le_of_isCocomm`: over an algebraically
@@ -107,6 +109,19 @@ theorem mem_quotientPointsSubgroup_diagonalTorusDefiningIdeal_iff (A : Type w) [
     rw [torusCharacter_diagonalTorusWeight]
     exact SlStd.torusCharacter_partialProd r t hprod l
 
+/-- A point of `SL₂` lies in the diagonal torus exactly when the two off-diagonal entries of its
+matrix vanish. -/
+theorem mem_quotientPointsSubgroup_diagonalTorusDefiningIdeal_one_iff {A : Type w} [CommRing A]
+    [Algebra R A]
+    (g : HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra R 2) (CommAlgCat.of R A)) :
+    g ∈ CommHopfAlgCat.quotientPointsSubgroup (coordinateHopfAlgebra R 2)
+        (diagonalTorusDefiningIdeal 1 R) (CommAlgCat.of R A) ↔
+      pointsMulEquiv (R := R) (A := A) 2 g 0 1 = 0 ∧
+        pointsMulEquiv (R := R) (A := A) 2 g 1 0 = 0 := by
+  rw [mem_quotientPointsSubgroup_diagonalTorusDefiningIdeal_iff,
+    Matrix.SpecialLinearGroup.coe_GL_coe_matrix, ← Matrix.SpecialLinearGroup.mem_diagonalTorus_iff,
+    Matrix.SpecialLinearGroup.mem_diagonalTorus_two_iff]
+
 /-- Under `pointsMulEquiv`, the points cut out by `diagonalTorusDefiningIdeal` over any value
 algebra `A` are the diagonal torus of `SL_{r+1}(A)`. -/
 theorem map_quotientPointsSubgroup_diagonalTorusDefiningIdeal (A : Type w) [CommRing A]
@@ -168,9 +183,6 @@ theorem eq_diagonalTorusDefiningIdeal_of_le_of_isCocomm
   rw [SlStd.range_weightTorusPoints_eq_diagonalPoints] at hP
   have hpoints : GI = GD :=
     le_antisymm (fun g hg ↦ (hmem g).mpr (hP ▸ Subgroup.mem_map_of_mem φ hg)) hDG
-  let _ : IsReduced (CommHopfAlgCat.quotient H D) := by
-    rw [show D = _ from diagonalTorusDefiningIdeal_eq_ker r k]
-    exact HopfIdeal.isReduced_quotient_kerOfSurjective _ _
   exact HopfIdeal.eq_of_quotientPointsSubgroup_eq hpoints
 
 /-- The diagonal torus of `SL_{r+1}` is a maximal torus over an algebraically closed field. -/
