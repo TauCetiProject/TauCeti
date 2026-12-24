@@ -95,16 +95,6 @@ variable {E M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSp
   [ChartedSpace E M] (s : HeegaardSplitting M) (hE : finrank ℝ E = 3)
   (φ : s.left ≃ₜ handlebody s.genus) (ψ : s.right ≃ₜ handlebody s.genus)
 
-include hE in
-private theorem coe_mem_inter_iff_left (p : s.left) :
-    (p : M) ∈ s.left ∩ s.right ↔ (φ p : ℂ × ℝ) ∈ frontier (handlebody s.genus) :=
-  (and_iff_right p.property).trans (s.coe_mem_right_iff hE φ p)
-
-include hE in
-private theorem coe_mem_inter_iff_right (p : s.right) :
-    (p : M) ∈ s.left ∩ s.right ↔ (ψ p : ℂ × ℝ) ∈ frontier (handlebody s.genus) :=
-  (and_iff_left p.property).trans (s.coe_mem_left_iff hE ψ p)
-
 /-- **The `α` curves of a Heegaard splitting.** For a homeomorphism `φ` of the first handlebody onto
 the standard handlebody, the `k`-th attaching curve `θ ↦ φ⁻¹ (m k θ)` on the Heegaard surface
 `H₁ ∩ H₂`, where `m k` is the meridian `TauCeti.handlebodyMeridian` of the `k`-th hole. It bounds
