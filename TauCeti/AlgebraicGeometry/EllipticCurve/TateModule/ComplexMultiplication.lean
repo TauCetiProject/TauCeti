@@ -49,7 +49,8 @@ with `T_ℓ u` and swaps the two eigenspaces. Hence each eigenspace is a line, a
 the action of `H` on either of them
 (`WeierstrassCurve.nonempty_equiv_ind_tateModuleEigenspaceSubrepresentation`). In particular, the
 Galois representation of a CM elliptic curve over a totally real field is induced from such an
-eigenline (`WeierstrassCurve.exists_nonempty_equiv_ind_of_isTotallyReal`).
+eigenline
+(`WeierstrassCurve.HasGeometricCM.exists_nonempty_equiv_ind_tateModuleEigenspaceSubrepresentation`).
 
 ## Main definitions
 
@@ -67,11 +68,12 @@ eigenline (`WeierstrassCurve.exists_nonempty_equiv_ind_of_isTotallyReal`).
 * `WeierstrassCurve.nonempty_equiv_ind_tateModuleEigenspaceSubrepresentation`: when `H` has index
   two and `μ ≠ 0` in `L` is a square root of `-deg u`, `V` is induced from the action of `H` on the
   `μ`-eigenspace of `T_ℓ u`.
-* `WeierstrassCurve.exists_nonempty_equiv_ind_of_isFormallyReal` and
-  `WeierstrassCurve.exists_nonempty_equiv_ind_of_isTotallyReal`: over a formally real field, for
-  instance a totally real number field, and for `L` algebraically closed, the representation `V` of
-  a curve with geometric complex multiplication is induced from an eigenline of `T_ℓ (f - f̂)`, for
-  an endomorphism `f` which is not an integer.
+* Over a formally real field and for `L` algebraically closed of characteristic zero, `V` is induced
+  from an eigenline of `T_ℓ (f - f̂)`, for every endomorphism `f` which is not an integer:
+`WeierstrassCurve.exists_nonempty_equiv_ind_tateModuleEigenspaceSubrepresentation_of_isFormallyReal`
+* In particular, `V` is induced from such an eigenline for a curve with geometric complex
+  multiplication over a totally real number field:
+  `WeierstrassCurve.HasGeometricCM.exists_nonempty_equiv_ind_tateModuleEigenspaceSubrepresentation`
 
 ## References
 
@@ -252,8 +254,9 @@ integer. Then the automorphisms fixing every endomorphism form a subgroup `H` of
 every algebraically closed field `L` of characteristic zero over `ℤ_ℓ` there is a square root `μ`
 of `-deg (f - f̂)` in `L` such that the `μ`-eigenspace of `T_ℓ (f - f̂)` on `L ⊗ T_ℓ (W⁄K)` is a
 line and `L ⊗ T_ℓ (W⁄K)` is induced from the action of `H` on it. -/
-theorem exists_nonempty_equiv_ind_of_isFormallyReal [IsSepClosed K] [IsGalois F K]
-    [IsFormallyReal F] [CharZero L] [IsAlgClosed L] {f : Hom (W⁄K).toAffine (W⁄K).toAffine}
+theorem exists_nonempty_equiv_ind_tateModuleEigenspaceSubrepresentation_of_isFormallyReal
+    [IsSepClosed K] [IsGalois F K] [IsFormallyReal F] [CharZero L] [IsAlgClosed L]
+    {f : Hom (W⁄K).toAffine (W⁄K).toAffine}
     (hf : f ∉ Set.range ((↑) : ℤ → Hom (W⁄K).toAffine (W⁄K).toAffine)) :
     (Hom.galoisAction K W).ker.index = 2 ∧
       ∃ μ : L, μ * μ = -((f - f.dual).degree : L) ∧
@@ -281,6 +284,7 @@ theorem exists_nonempty_equiv_ind_of_isFormallyReal [IsSepClosed K] [IsGalois F 
   exact finrank_eigenspace_baseChange_tateModuleMap (W⁄K) ℓ
     (Nat.cast_ne_zero.mpr (Fact.out : ℓ.Prime).ne_zero) two_ne_zero hu hμ hμ0
 
+variable {W} in
 /-- **The Tate module of a CM elliptic curve over a totally real field is induced from an
 eigenline.** Let `W` be an elliptic curve with geometric complex multiplication over a totally real
 number field `F`, and `L` an algebraically closed field of characteristic zero over `ℤ_ℓ`. The
@@ -288,11 +292,13 @@ automorphisms of the separable closure fixing every geometric endomorphism form 
 index two, and there are a geometric endomorphism `f` which is not an integer and a square root `μ`
 of `-deg (f - f̂)` in `L` such that the `μ`-eigenspace of `T_ℓ (f - f̂)` on `L ⊗ T_ℓ W` is a line
 and `L ⊗ T_ℓ W` is induced from the action of `H` on it. By
-`WeierstrassCurve.exists_nonempty_equiv_ind_of_isFormallyReal`, any `f` which is not an integer will
-do. Compare Le Hung, §5, where the character of `H` on the line is moreover identified with the
-realisation of an algebraic Hecke character; that is not proved here. -/
-theorem exists_nonempty_equiv_ind_of_isTotallyReal [NumberField F] [NumberField.IsTotallyReal F]
-    [DecidableEq (SeparableClosure F)] [CharZero L] [IsAlgClosed L] (hW : W.HasGeometricCM) :
+`WeierstrassCurve.exists_nonempty_equiv_ind_tateModuleEigenspaceSubrepresentation_of_isFormallyReal`
+any `f` which is not an integer will do. Compare Le Hung, §5, where the character of `H` on the line
+is moreover identified with the realisation of an algebraic Hecke character; that is not proved
+here. -/
+theorem HasGeometricCM.exists_nonempty_equiv_ind_tateModuleEigenspaceSubrepresentation
+    [NumberField F] [NumberField.IsTotallyReal F] [DecidableEq (SeparableClosure F)]
+    [CharZero L] [IsAlgClosed L] (hW : W.HasGeometricCM) :
     (Hom.galoisAction (SeparableClosure F) W).ker.index = 2 ∧
       ∃ f : W.GeometricEnd, f ∉ Set.range ((↑) : ℤ → W.GeometricEnd) ∧
         ∃ μ : L, μ * μ = -((f - f.dual).degree : L) ∧
@@ -303,7 +309,7 @@ theorem exists_nonempty_equiv_ind_of_isTotallyReal [NumberField F] [NumberField.
               (Hom.galoisAction (SeparableClosure F) W).ker.subtype
               (W.tateModuleEigenspaceSubrepresentation ℓ (f - f.dual) μ).toRepresentation)) := by
   obtain ⟨f, hf⟩ := hasGeometricCM_iff.mp hW
-  obtain ⟨hH, h⟩ := exists_nonempty_equiv_ind_of_isFormallyReal (L := L) W ℓ hf
-  exact ⟨hH, f, hf, h⟩
+  exact (exists_nonempty_equiv_ind_tateModuleEigenspaceSubrepresentation_of_isFormallyReal
+    (L := L) W ℓ hf).imp_right fun h ↦ ⟨f, hf, h⟩
 
 end WeierstrassCurve
