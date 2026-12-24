@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.Coxeter.Bruhat.Basic
-public import TauCeti.GroupTheory.Coxeter.DiagramAutomorphism.Length
+public import TauCeti.GroupTheory.Coxeter.DiagramAutomorphism
 public import TauCeti.GroupTheory.Coxeter.Matsumoto
+public import TauCeti.GroupTheory.Coxeter.Restriction
 
 /-!
 # The Demazure product of words and of elements
@@ -43,9 +44,10 @@ element, in the Bruhat order, among the products `x y` with `x ≤ u` and `y ≤
 monotone in both factors. It is a length-additive multiple of each factor, `u ⋆ v = u y` with
 `y ≤ v` and `ℓ(u y) = ℓ u + ℓ y`, so `ℓ(u ⋆ v) = ℓ u + ℓ(u⁻¹ (u ⋆ v))`. A standard parabolic
 subgroup contains `u ⋆ v` exactly when it contains `u` and `v`, which says that the support of
-`u ⋆ v` is the union of the supports of `u` and `v`, and diagram automorphisms preserve the
-product. These are the properties of the Demazure product used by He to factor elements of
-Iwahori–Weyl groups in the study of affine Deligne–Lusztig varieties.
+`u ⋆ v` is the union of the supports of `u` and `v`, and the homomorphisms induced by maps of
+index types, such as inclusions of standard parabolic subgroups and diagram automorphisms,
+preserve the product. These are the properties of the Demazure product used by He to factor
+elements of Iwahori–Weyl groups in the study of affine Deligne–Lusztig varieties.
 
 ## Main definitions
 
@@ -83,7 +85,10 @@ Iwahori–Weyl groups in the study of affine Deligne–Lusztig varieties.
   `ℓ(u ⋆ v) = ℓ u + ℓ(u⁻¹ (u ⋆ v))`.
 * `CoxeterSystem.demazureMul_mem_parabolic_iff`: **the support of `u ⋆ v` is the union of the
   supports of `u` and `v`**.
-* `CoxeterSystem.diagramAut_demazureMul`: diagram automorphisms preserve the Demazure product.
+* `CoxeterSystem.parabolicHom_demazureMul`: the homomorphisms `CoxeterSystem.parabolicHom`
+  induced by maps of index types, among them the inclusions of standard parabolic subgroups,
+  preserve the Demazure product; in particular so do diagram automorphisms
+  (`CoxeterSystem.diagramAut_demazureMul`).
 
 ## References
 
@@ -577,7 +582,7 @@ theorem demazureMul_eq_mul_iff {u v : W} :
   obtain ⟨y, -, hyu, hℓ⟩ := cs.exists_bruhatLE_demazureMul_eq_mul_right u v
   rwa [mul_left_cancel (hyu.symm.trans h)] at hℓ
 
-/-! ### Parabolic subgroups and diagram automorphisms -/
+/-! ### Parabolic subgroups and homomorphisms induced by maps of index types -/
 
 /-- **The support of a Demazure product is the union of the supports of the factors**: `u ⋆ v`
 lies in the standard parabolic subgroup `W_J` exactly when `u` and `v` both do. -/
@@ -589,6 +594,45 @@ theorem demazureMul_mem_parabolic_iff {J : Set B} {u v : W} :
   obtain ⟨y, hy, hyu, -⟩ := cs.exists_bruhatLE_demazureMul_eq_mul_right u v
   exact hyu ▸ mul_mem hu (hy.mem_parabolic hv)
 
+section ParabolicHom
+
+variable {B' W' : Type*} [Group W'] {M' : CoxeterMatrix B'} {cs' : CoxeterSystem M' W'}
+  {f : B → B'} (hf : ∀ i j, M i j = M' (f i) (f j))
+
+/-- The homomorphism `CoxeterSystem.parabolicHom` induced by a map `f` of index types sends the
+Demazure product of a word to the Demazure product of its image under `f`. -/
+@[simp]
+theorem parabolicHom_demazureProd (ω : List B) :
+    cs.parabolicHom cs' hf (cs.demazureProd ω) = cs'.demazureProd (ω.map f) := by
+  have hd (w : W) (i : B) :
+      cs'.IsLeftDescent (cs.parabolicHom cs' hf w) (f i) ↔ cs.IsLeftDescent w i := by
+    rw [IsLeftDescent, IsLeftDescent, ← parabolicHom_simple cs hf, ← map_mul,
+      length_parabolicHom, length_parabolicHom]
+  induction ω with
+  | nil => simp
+  | cons i ω ih =>
+    rw [List.map_cons]
+    by_cases h : cs.IsLeftDescent (cs.demazureProd ω) i
+    · have h' : cs'.IsLeftDescent (cs'.demazureProd (ω.map f)) (f i) := by rwa [← ih, hd]
+      rw [cs.demazureProd_cons_of_isLeftDescent h, cs'.demazureProd_cons_of_isLeftDescent h', ih]
+    · have h' : ¬cs'.IsLeftDescent (cs'.demazureProd (ω.map f)) (f i) := by rwa [← ih, hd]
+      rw [cs.demazureProd_cons_of_not_isLeftDescent h,
+        cs'.demazureProd_cons_of_not_isLeftDescent h', map_mul, parabolicHom_simple, ih]
+
+/-- **The homomorphism `CoxeterSystem.parabolicHom` preserves the Demazure product**:
+`φ(u ⋆ v) = φ(u) ⋆ φ(v)`. It covers the inclusion of a standard parabolic subgroup, such as the
+finite Weyl group in an affine Weyl group, and isomorphisms between Coxeter systems. -/
+@[simp]
+theorem parabolicHom_demazureMul (u v : W) :
+    cs.parabolicHom cs' hf (cs.demazureMul u v) =
+      cs'.demazureMul (cs.parabolicHom cs' hf u) (cs.parabolicHom cs' hf v) := by
+  obtain ⟨α, rfl⟩ := cs.demazureProd_surjective u
+  obtain ⟨β, rfl⟩ := cs.demazureProd_surjective v
+  rw [← demazureProd_append, parabolicHom_demazureProd, List.map_append, demazureProd_append,
+    parabolicHom_demazureProd, parabolicHom_demazureProd]
+
+end ParabolicHom
+
 section DiagramAut
 
 variable (e : B ≃ B) (he : ∀ i i', M (e i) (e i') = M i i')
@@ -598,28 +642,14 @@ the Demazure product of the word with its letters permuted by `e`. -/
 @[simp]
 theorem diagramAut_demazureProd (ω : List B) :
     cs.diagramAut e he (cs.demazureProd ω) = cs.demazureProd (ω.map e) := by
-  induction ω with
-  | nil => simp
-  | cons i ω ih =>
-    rw [List.map_cons]
-    by_cases hd : cs.IsLeftDescent (cs.demazureProd ω) i
-    · have hd' : cs.IsLeftDescent (cs.demazureProd (ω.map e)) (e i) := by
-        rwa [← ih, isLeftDescent_diagramAut_iff]
-      rw [cs.demazureProd_cons_of_isLeftDescent hd, cs.demazureProd_cons_of_isLeftDescent hd', ih]
-    · have hd' : ¬cs.IsLeftDescent (cs.demazureProd (ω.map e)) (e i) := by
-        rwa [← ih, isLeftDescent_diagramAut_iff]
-      rw [cs.demazureProd_cons_of_not_isLeftDescent hd,
-        cs.demazureProd_cons_of_not_isLeftDescent hd', map_mul, diagramAut_simple, ih]
+  rw [diagramAut_apply, parabolicHom_demazureProd]
 
 /-- **Diagram automorphisms preserve the Demazure product**: `e(u ⋆ v) = e(u) ⋆ e(v)`. -/
 @[simp]
 theorem diagramAut_demazureMul (u v : W) :
     cs.diagramAut e he (cs.demazureMul u v) =
       cs.demazureMul (cs.diagramAut e he u) (cs.diagramAut e he v) := by
-  obtain ⟨α, rfl⟩ := cs.demazureProd_surjective u
-  obtain ⟨β, rfl⟩ := cs.demazureProd_surjective v
-  rw [← demazureProd_append, diagramAut_demazureProd, List.map_append, demazureProd_append,
-    diagramAut_demazureProd, diagramAut_demazureProd]
+  simp only [diagramAut_apply, parabolicHom_demazureMul]
 
 end DiagramAut
 
