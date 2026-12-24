@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
-public import TauCeti.Algebra.Lie.Derivation.FirstOrder
+public import TauCeti.Algebra.Category.ModuleCat.DerivationExtension.Restriction
 
 /-!
 # Mixed infinitesimal twists of modules
@@ -21,6 +20,8 @@ of the bracket. It uses `commutatorElement_firstOrderAlgEquiv` and Mathlib's
 The comparison `mixedRestrictionInnerIso` for changes by `ad b, ad c` acts by
 `1 + ef (D c - E b + [b,c])`. The identity and composition laws retain actual witnesses,
 including the central ambiguity in lifting an inner derivation.
+The theorem `mixedRestrictionInnerIso_eq_hcomp` identifies this comparison with the
+horizontal composite of the four individual comparisons.
 
 The formulas work over any commutative coefficient ring, in particular over the ring
 of two independent dual numbers. No flatness of the module is required.
@@ -47,6 +48,7 @@ noncomputable abbrev mixedRestriction : ModuleCat.{w} B ⥤ ModuleCat.{w} B :=
     restrictScalars (firstOrderAlgEquiv f hf E).symm.toRingHom
 
 /-- The four restrictions act through the positive mixed bracket on the original module. -/
+@[simp↓]
 theorem mixedRestriction_smul (M : ModuleCat B) (a : B) (x : M) :
     a • (show (mixedRestriction he hf D E).obj M from x) =
       (a + (e * f) • (⁅D, E⁆ : derivationLieAlgebra K B).val a) • x := by
@@ -71,79 +73,34 @@ noncomputable def mixedRestrictionIso :
 
 @[simp↓]
 theorem mixedRestrictionIso_hom_app_apply (M : ModuleCat B) (x : M) :
-    (mixedRestrictionIso he hf D E).hom.app M x = x := (rfl)
+    (mixedRestrictionIso he hf D E).hom.app M x = x := by
+  simp only [mixedRestrictionIso, restrictScalarsComp, Iso.trans_hom, NatTrans.comp_app,
+    Functor.isoWhiskerLeft_hom, Functor.whiskerLeft_app, restrictScalarsComp'_hom_app]
+  -- All three restricted carriers reduce to M.
+  erw [ModuleCat.comp_apply, ModuleCat.comp_apply, restrictScalarsComp'App_hom_apply,
+    restrictScalarsComp'App_hom_apply, restrictScalarsComp'App_hom_apply]
 
 @[simp↓]
 theorem mixedRestrictionIso_inv_app_apply (M : ModuleCat B) (x : M) :
-    (mixedRestrictionIso he hf D E).inv.app M x = x := (rfl)
+    (mixedRestrictionIso he hf D E).inv.app M x = x := by
+  have h := ModuleCat.inv_hom_apply ((mixedRestrictionIso he hf D E).app M) x
+  rw [Iso.app_hom, Iso.app_inv, mixedRestrictionIso_hom_app_apply] at h
+  exact h
+
+private theorem mixedInner_product (b c : B) :
+    (1 + e • b) * firstOrderAlgEquiv e he D ((1 + f • c) *
+      firstOrderAlgEquiv f hf E ((1 - e • b) * (firstOrderAlgEquiv e he D).symm (1 - f • c))) =
+      1 + (e * f) • (D.val c - E.val b + ⁅b, c⁆) := by
+  have heef : e * (e * f) = 0 := by rw [← mul_assoc, he, zero_mul]
+  -- Push the flows onto the witnesses before expanding their first-order formulas.
+  simp only [map_mul, map_add, map_sub, map_one, map_smul]
+  simp only [firstOrderAlgEquiv_apply, firstOrderAlgEquiv_symm_apply, map_add, map_sub,
+    map_smul, Ring.lie_def, smul_add, smul_sub, add_mul, sub_mul, mul_add, mul_sub,
+    one_mul, mul_one, smul_mul_assoc, mul_smul_comm, smul_smul, mul_assoc,
+    mul_comm f e, mul_left_comm f e, he, hf, heef, mul_zero, zero_smul, add_zero]
+  abel
 
 variable {D E}
-
-/-- The natural comparison indexed by the actual element `b`, so that central changes
-of the witness are retained even when the two derivations agree. -/
-noncomputable def firstOrderRestrictionInnerIso (b : B) (h : E = D + innerDerivation K b) :
-    restrictScalars.{w} (firstOrderAlgEquiv e he D).toRingHom ≅
-      restrictScalars (firstOrderAlgEquiv e he E).toRingHom :=
-  NatIso.ofComponents (fun M => LinearEquiv.toModuleIso
-    (X₁ := (restrictScalars (firstOrderAlgEquiv e he D).toRingHom).obj M)
-    (X₂ := (restrictScalars (firstOrderAlgEquiv e he E).toRingHom).obj M)
-    (m₁ := ((restrictScalars (firstOrderAlgEquiv e he D).toRingHom).obj M).isModule)
-    (m₂ := ((restrictScalars (firstOrderAlgEquiv e he E).toRingHom).obj M).isModule)
-    { toFun := fun (x : M) => (1 + e • b) • x
-      invFun := fun (x : M) => (1 - e • b) • x
-      -- Restriction preserves the carrier. State the two inverse laws using the
-      -- original action on M, where multiplication of scalars computes composition.
-      left_inv := fun (x : M) => by
-        change (1 - e • b) • (1 + e • b) • x = x
-        rw [← mul_smul, one_sub_mul, mul_add, mul_one, smul_mul_smul_comm, he]
-        simp
-      right_inv := fun (x : M) => by
-        change (1 + e • b) • (1 - e • b) • x = x
-        rw [← mul_smul, mul_one_sub, add_mul, one_mul, smul_mul_smul_comm, he]
-        simp
-      map_add' := fun (x y : M) => smul_add _ x y
-      map_smul' := fun a (x : M) => by
-        -- The two module structures are pulled back along the respective automorphisms.
-        change (1 + e • b) • firstOrderAlgEquiv e he D a • x =
-          firstOrderAlgEquiv e he E a • (1 + e • b) • x
-        exact (mul_smul _ _ x).symm.trans
-          ((congrArg (· • x) (firstOrderAlgEquiv_intertwine he b h a)).trans (mul_smul _ _ x)) })
-    (fun {M N} u => by
-      ext x
-      exact (u.hom.map_smul (1 + e • b) x).symm)
-
-@[simp↓]
-theorem firstOrderRestrictionInnerIso_hom_app_apply (b : B) (h : E = D + innerDerivation K b)
-    (M : ModuleCat B) (x : M) :
-    (firstOrderRestrictionInnerIso he b h).hom.app M x = (1 + e • b) • x := (rfl)
-
-@[simp↓]
-theorem firstOrderRestrictionInnerIso_inv_app_apply (b : B) (h : E = D + innerDerivation K b)
-    (M : ModuleCat B) (x : M) :
-    (firstOrderRestrictionInnerIso he b h).inv.app M x = (1 - e • b) • x := (rfl)
-
-/-- The zero witness gives the identity comparison. -/
-@[simp]
-theorem firstOrderRestrictionInnerIso_zero (D : derivationLieAlgebra K B) :
-    firstOrderRestrictionInnerIso.{w} he 0 (D := D) (E := D) (by simp) = Iso.refl _ := by
-  ext M x
-  -- Evaluate on the original carrier, before restriction changes the scalar action.
-  have hx (y : M) : (1 + e • (0 : B)) • y = y := by
-    simp
-  exact hx x
-
-/-- Composition adds the actual witnesses, before passing to inner derivations. -/
-theorem firstOrderRestrictionInnerIso_trans {F : derivationLieAlgebra K B} (b c : B)
-    (h : E = D + innerDerivation K b) (k : F = E + innerDerivation K c) :
-    firstOrderRestrictionInnerIso.{w} he b h ≪≫ firstOrderRestrictionInnerIso he c k =
-      firstOrderRestrictionInnerIso he (b + c) (by rw [k, h, map_add, add_assoc]) := by
-  ext M x
-  -- The two component maps act on the same underlying element of M.
-  have aux (y : M) : (1 + e • c) • (1 + e • b) • y = (1 + e • (b + c)) • y := by
-    rw [← mul_smul, one_add_mul, mul_add, mul_one, smul_mul_smul_comm]
-    simp [he, smul_add, add_assoc]
-  exact aux x
-
 variable {D' E' D'' E'' : derivationLieAlgebra K B}
 
 /-- Compare the four twists for two choices of representatives, through the bracket
@@ -161,14 +118,66 @@ theorem mixedRestrictionInnerIso_hom_app_apply (b c : B)
     (h : D' = D + innerDerivation K b) (k : E' = E + innerDerivation K c)
     (M : ModuleCat B) (x : M) :
     (mixedRestrictionInnerIso he hf b c h k).hom.app M x =
-      (1 + (e * f) • (D.val c - E.val b + ⁅b, c⁆)) • x := (rfl)
+      (1 + (e * f) • (D.val c - E.val b + ⁅b, c⁆)) • x := by
+  simp only [mixedRestrictionInnerIso, Iso.trans_hom, Iso.symm_hom, NatTrans.comp_app]
+  -- Match the component equations on the original carrier M.
+  have hp := firstOrderRestrictionInnerIso_hom_app_apply (e := e * f)
+    (by rw [mul_mul_mul_comm, he, zero_mul]) (D.val c - E.val b + ⁅b, c⁆)
+    (D := ⁅D, E⁆) (E := ⁅D', E'⁆) (by rw [h, k, lie_add_innerDerivation]) M
+    ((mixedRestrictionIso he hf D E).inv.app M x)
+  -- Composition in ModuleCat evaluates by function composition.
+  exact (mixedRestrictionIso_hom_app_apply he hf D' E' M _).trans
+    (hp.trans (congrArg (fun y : M => (1 + (e * f) • (D.val c - E.val b + ⁅b, c⁆)) • y)
+      (mixedRestrictionIso_inv_app_apply he hf D E M x)))
 
 @[simp↓]
 theorem mixedRestrictionInnerIso_inv_app_apply (b c : B)
     (h : D' = D + innerDerivation K b) (k : E' = E + innerDerivation K c)
     (M : ModuleCat B) (x : M) :
     (mixedRestrictionInnerIso he hf b c h k).inv.app M x =
-      (1 - (e * f) • (D.val c - E.val b + ⁅b, c⁆)) • x := (rfl)
+      (1 - (e * f) • (D.val c - E.val b + ⁅b, c⁆)) • x := by
+  simp only [mixedRestrictionInnerIso, Iso.trans_inv, Iso.symm_inv, NatTrans.comp_app]
+  -- Match the component equations on the original carrier M.
+  have hp := firstOrderRestrictionInnerIso_inv_app_apply (e := e * f)
+    (by rw [mul_mul_mul_comm, he, zero_mul]) (D.val c - E.val b + ⁅b, c⁆)
+    (D := ⁅D, E⁆) (E := ⁅D', E'⁆) (by rw [h, k, lie_add_innerDerivation]) M
+    ((mixedRestrictionIso he hf D' E').inv.app M x)
+  -- Composition in ModuleCat evaluates by function composition.
+  exact (mixedRestrictionIso_hom_app_apply he hf D E M _).trans
+    (hp.trans (congrArg (fun y : M => (1 - (e * f) • (D.val c - E.val b + ⁅b, c⁆)) • y)
+      (mixedRestrictionIso_inv_app_apply he hf D' E' M x)))
+
+/-- The bracket comparison is the horizontal composite of the four individual flow cells. -/
+theorem mixedRestrictionInnerIso_eq_hcomp (b c : B)
+    (h : D' = D + innerDerivation K b) (k : E' = E + innerDerivation K c) :
+    mixedRestrictionInnerIso.{w} he hf b c h k =
+      NatIso.hcomp (firstOrderRestrictionInnerIso he b h)
+        (NatIso.hcomp (firstOrderRestrictionInnerIso hf c k)
+          (NatIso.hcomp (firstOrderInverseRestrictionInnerIso he b h)
+            (firstOrderInverseRestrictionInnerIso hf c k))) := by
+  ext M : 3
+  apply ConcreteCategory.hom_ext
+  intro x
+  simp only [NatIso.hcomp_hom, NatTrans.hcomp_app, Functor.comp_map, Functor.comp_obj]
+  -- Restriction preserves the carrier and maps. Peel off one horizontal factor at a time.
+  erw [mixedRestrictionInnerIso_hom_app_apply, ModuleCat.comp_apply,
+    restrictScalars.map_apply, restrictScalars.map_apply, restrictScalars.map_apply,
+    firstOrderRestrictionInnerIso_hom_app_apply]
+  erw [ModuleCat.comp_apply, restrictScalars.map_apply, restrictScalars.map_apply,
+    firstOrderRestrictionInnerIso_hom_app_apply]
+  erw [ModuleCat.comp_apply, restrictScalars.map_apply,
+    firstOrderInverseRestrictionInnerIso_hom_app_apply,
+    firstOrderInverseRestrictionInnerIso_hom_app_apply]
+  -- Read each successive scalar action in the preceding restricted module.
+  have aux (y : M) :
+      (1 + (e * f) • (D.val c - E.val b + ⁅b, c⁆)) • y =
+        (1 + e • b) • firstOrderAlgEquiv e he D (1 + f • c) •
+          firstOrderAlgEquiv e he D (firstOrderAlgEquiv f hf E (1 - e • b)) •
+          firstOrderAlgEquiv e he D (firstOrderAlgEquiv f hf E
+            ((firstOrderAlgEquiv e he D).symm (1 - f • c))) • y := by
+    rw [← mixedInner_product he hf D E]
+    simp only [map_mul, mul_smul]
+  exact aux x
 
 /-- The comparison square with the bracket compositor commutes. -/
 theorem mixedRestrictionIso_trans_innerIso (b c : B)
@@ -184,8 +193,11 @@ theorem mixedRestrictionIso_trans_innerIso (b c : B)
 theorem mixedRestrictionInnerIso_zero (D E : derivationLieAlgebra K B) :
     mixedRestrictionInnerIso.{w} he hf 0 0 (D := D) (E := E) (D' := D) (E' := E)
       (by simp) (by simp) = Iso.refl _ := by
-  ext M x
-  -- Evaluate on the original carrier, before restriction changes the scalar action.
+  ext M : 3
+  apply ConcreteCategory.hom_ext
+  intro x
+  -- The four restrictions preserve the underlying carrier of M.
+  erw [mixedRestrictionInnerIso_hom_app_apply]
   have hx (y : M) : (1 + (e * f) • (D.val 0 - E.val 0 + ⁅(0 : B), (0 : B)⁆)) • y = y := by
     simp
   exact hx x
