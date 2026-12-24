@@ -20,9 +20,6 @@ Mathlib's `multivariateGaussian` on `EuclideanSpace ℝ ι` in coordinates, as t
 ## Main definitions
 
 * `TauCeti.Probability.gaussianLaw μ S` — the Gaussian law `N(μ, S)` on `ι → ℝ`.
-* `TauCeti.Probability.gaussianDensity μ S` — the `ℝ≥0`-valued multivariate Gaussian density
-  expression on `ι → ℝ`, which is the Lebesgue density of `N(μ, S)` when `S` is positive
-  definite.
 
 ## Main results
 
@@ -37,14 +34,10 @@ Mathlib's `multivariateGaussian` on `EuclideanSpace ℝ ι` in coordinates, as t
   and their centered version;
 * `TauCeti.Probability.gaussianLaw_of_not_posSemidef` and
   `TauCeti.Probability.gaussianLaw_inv_of_not_posDef` — degenerate laws are point masses;
+* `TauCeti.Probability.multivariateGaussianPDFReal_toLp` — the Gaussian density expression read
+  in coordinates;
 * `TauCeti.Probability.gaussianLaw_eq_withDensity` — the density of `N(μ, S)` on `ι → ℝ` for
   positive definite `S`;
-* `TauCeti.Probability.coe_gaussianDensity_eq` and
-  `TauCeti.Probability.coe_gaussianDensity_inv` — explicit coordinate formulas for
-  `TauCeti.Probability.gaussianDensity`;
-* `TauCeti.Probability.withDensity_gaussianDensity` and
-  `TauCeti.Probability.lintegral_gaussianDensity_eq_one` — the measure presentation and unit mass
-  of `gaussianDensity μ S` for positive definite `S`;
 * `TauCeti.Probability.map_affine_gaussianLaw` and `ProbabilityTheory.HasLaw.affine_gaussianLaw` —
   the image of `N(μ, S)` under `x ↦ A x + c` is `N(A μ + c, A S Aᵀ)`;
 * `TauCeti.Probability.map_mulVec_gaussianLaw` and `ProbabilityTheory.HasLaw.mulVec_gaussianLaw` —
@@ -58,7 +51,7 @@ public section
 noncomputable section
 
 open MeasureTheory ProbabilityTheory Real
-open scoped ENNReal NNReal Matrix RealInnerProductSpace
+open scoped ENNReal Matrix RealInnerProductSpace
 
 namespace TauCeti.Probability
 
@@ -107,6 +100,19 @@ theorem covariance_eval_gaussianLaw (μ : ι → ℝ) {S : Matrix ι ι ℝ} (hS
 theorem gaussianLaw_zero_right (μ : ι → ℝ) : gaussianLaw μ 0 = Measure.dirac μ := by
   rw [gaussianLaw_def, multivariateGaussian_zero_right, Measure.map_dirac' (by fun_prop)]
 
+/-- The Gaussian density expression at a point of coordinate space, read in coordinates:
+`(2π)^{-n/2} (det S)^{-1/2} exp(-(x - μ)ᵀ S⁻¹ (x - μ) / 2)`, where `n = card ι`. No hypothesis on
+`S` is needed; it is a density of `N(μ, S)` only for positive definite `S`. -/
+theorem multivariateGaussianPDFReal_toLp (μ : ι → ℝ) (S : Matrix ι ι ℝ) (x : ι → ℝ) :
+    multivariateGaussianPDFReal (WithLp.toLp 2 μ) S (WithLp.toLp 2 x) =
+      (2 * π) ^ (-(Fintype.card ι : ℝ) / 2) * S.det ^ (-(1 : ℝ) / 2) *
+        exp (-((x - μ) ⬝ᵥ S⁻¹ *ᵥ (x - μ)) / 2) := by
+  have hinner : ⟪WithLp.toLp 2 x - WithLp.toLp 2 μ,
+      S⁻¹.toEuclideanLin (WithLp.toLp 2 x - WithLp.toLp 2 μ)⟫ = (x - μ) ⬝ᵥ S⁻¹ *ᵥ (x - μ) := by
+    rw [← WithLp.toLp_sub, ← Matrix.coe_toEuclideanCLM_eq_toEuclideanLin,
+      ContinuousLinearMap.coe_coe, Matrix.inner_toEuclideanCLM, WithLp.ofLp_toLp]
+  simp only [multivariateGaussianPDFReal_def, hinner]
+
 /-- **The density of a nondegenerate Gaussian law on `ι → ℝ`.** For positive definite `S`,
 `N(μ, S)` is Lebesgue measure with density
 `(2π)^{-n/2} (det S)^{-1/2} exp(-(x - μ)ᵀ S⁻¹ (x - μ) / 2)`, where `n = card ι`. -/
@@ -121,96 +127,8 @@ theorem gaussianLaw_eq_withDensity (μ : ι → ℝ) {S : Matrix ι ι ℝ} (hS 
     MeasurableEquiv.map_withDensity, hvol]
   congr 1
   funext x
-  have hinner : ⟪WithLp.toLp 2 x - WithLp.toLp 2 μ,
-      S⁻¹.toEuclideanLin (WithLp.toLp 2 x - WithLp.toLp 2 μ)⟫ = (x - μ) ⬝ᵥ S⁻¹ *ᵥ (x - μ) := by
-    rw [← WithLp.toLp_sub, EuclideanSpace.inner_eq_star_dotProduct]
-    simp [Matrix.toLpLin_apply, dotProduct_comm]
   simp only [MeasurableEquiv.symm_symm, MeasurableEquiv.toLp_apply, multivariateGaussianPDF_def,
-    multivariateGaussianPDFReal_def, hinner]
-
-/-! ### Coordinate multivariate Gaussian density -/
-
-/-- The `ℝ≥0`-valued multivariate Gaussian density expression on `ι → ℝ`, obtained from
-`TauCeti.Probability.multivariateGaussianPDFReal` in coordinates. When `S` is positive definite,
-it is the Lebesgue density of `TauCeti.Probability.gaussianLaw μ S`
-(`TauCeti.Probability.withDensity_gaussianDensity`); for other `S`, it is only the value of the
-formula. -/
-def gaussianDensity (μ : ι → ℝ) (S : Matrix ι ι ℝ) (x : ι → ℝ) : ℝ≥0 :=
-  (multivariateGaussianPDFReal (WithLp.toLp 2 μ) S (WithLp.toLp 2 x)).toNNReal
-
-/-- Unfolding formula for `TauCeti.Probability.gaussianDensity`. -/
-theorem gaussianDensity_def (μ : ι → ℝ) (S : Matrix ι ι ℝ) (x : ι → ℝ) :
-    gaussianDensity μ S x =
-      (multivariateGaussianPDFReal (WithLp.toLp 2 μ) S (WithLp.toLp 2 x)).toNNReal :=
-  (rfl)
-
-/-- Coercion of `TauCeti.Probability.gaussianDensity` to `ℝ` recovers
-`TauCeti.Probability.multivariateGaussianPDFReal`. -/
-@[simp]
-theorem coe_gaussianDensity (μ : ι → ℝ) (S : Matrix ι ι ℝ) (x : ι → ℝ) :
-    (gaussianDensity μ S x : ℝ) =
-      multivariateGaussianPDFReal (WithLp.toLp 2 μ) S (WithLp.toLp 2 x) :=
-  Real.coe_toNNReal _ (multivariateGaussianPDFReal_nonneg _ _ _)
-
-/-- Explicit coordinate formula for `TauCeti.Probability.gaussianDensity`. -/
-theorem coe_gaussianDensity_eq (μ : ι → ℝ) (S : Matrix ι ι ℝ) (x : ι → ℝ) :
-    (gaussianDensity μ S x : ℝ) =
-      (2 * π) ^ (-(Fintype.card ι : ℝ) / 2) * S.det ^ (-(1 : ℝ) / 2) *
-        exp (-((x - μ) ⬝ᵥ S⁻¹ *ᵥ (x - μ)) / 2) := by
-  have hinner : ⟪WithLp.toLp 2 x - WithLp.toLp 2 μ,
-      S⁻¹.toEuclideanLin (WithLp.toLp 2 x - WithLp.toLp 2 μ)⟫ = (x - μ) ⬝ᵥ S⁻¹ *ᵥ (x - μ) := by
-    rw [← WithLp.toLp_sub, EuclideanSpace.inner_eq_star_dotProduct]
-    simp [Matrix.toLpLin_apply, dotProduct_comm]
-  rw [coe_gaussianDensity, multivariateGaussianPDFReal_def]
-  simp only [hinner]
-
-/-- Explicit coordinate formula for `TauCeti.Probability.gaussianDensity` at an inverse matrix
-`Q⁻¹` with nonzero determinant. -/
-theorem coe_gaussianDensity_inv (μ : ι → ℝ) {Q : Matrix ι ι ℝ} (hQ : Q.det ≠ 0) (x : ι → ℝ) :
-    (gaussianDensity μ Q⁻¹ x : ℝ) =
-      (2 * π) ^ (-(Fintype.card ι : ℝ) / 2) * Q⁻¹.det ^ (-(1 : ℝ) / 2) *
-        exp (-((x - μ) ⬝ᵥ Q *ᵥ (x - μ)) / 2) := by
-  rw [coe_gaussianDensity_eq, Matrix.nonsing_inv_nonsing_inv Q hQ.isUnit]
-
-/-- Coercion of `TauCeti.Probability.gaussianDensity` to `ℝ≥0∞` recovers
-`TauCeti.Probability.multivariateGaussianPDF`. -/
-theorem coe_gaussianDensity_ennreal (μ : ι → ℝ) (S : Matrix ι ι ℝ) (x : ι → ℝ) :
-    (gaussianDensity μ S x : ℝ≥0∞) =
-      multivariateGaussianPDF (WithLp.toLp 2 μ) S (WithLp.toLp 2 x) := by
-  rw [gaussianDensity_def, ENNReal.ofNNReal_toNNReal, multivariateGaussianPDF_def]
-
-/-- `TauCeti.Probability.gaussianDensity` is strictly positive whenever `S.det > 0`. -/
-theorem gaussianDensity_pos {S : Matrix ι ι ℝ} (hdet : 0 < S.det) (μ x : ι → ℝ) :
-    0 < gaussianDensity μ S x :=
-  Real.toNNReal_pos.mpr (multivariateGaussianPDFReal_pos hdet _ _)
-
-/-- `TauCeti.Probability.gaussianDensity` is measurable in the configuration. -/
-@[fun_prop]
-theorem measurable_gaussianDensity (μ : ι → ℝ) (S : Matrix ι ι ℝ) :
-    Measurable (gaussianDensity μ S) := by
-  have hdef : gaussianDensity μ S = fun x ↦
-      (multivariateGaussianPDFReal (WithLp.toLp 2 μ) S (WithLp.toLp 2 x)).toNNReal :=
-    funext (gaussianDensity_def μ S)
-  rw [hdef]
-  exact ((measurable_multivariateGaussianPDFReal _ _).comp
-    (MeasurableEquiv.toLp 2 (ι → ℝ)).measurable).real_toNNReal
-
-/-- For positive definite `S`, Lebesgue measure weighted by `gaussianDensity μ S` is the
-coordinate Gaussian law `gaussianLaw μ S`. -/
-theorem withDensity_gaussianDensity {S : Matrix ι ι ℝ} (hS : S.PosDef) (μ : ι → ℝ) :
-    (volume : Measure (ι → ℝ)).withDensity (fun x ↦ (gaussianDensity μ S x : ℝ≥0∞)) =
-      gaussianLaw μ S := by
-  rw [gaussianLaw_eq_withDensity μ hS]
-  refine withDensity_congr_ae (.of_forall fun x ↦ ?_)
-  dsimp only
-  rw [← coe_gaussianDensity_eq μ S x, ENNReal.ofReal_coe_nnreal]
-
-/-- For positive definite `S`, `gaussianDensity μ S` has unit Lebesgue integral. -/
-@[simp]
-theorem lintegral_gaussianDensity_eq_one {S : Matrix ι ι ℝ} (hS : S.PosDef) (μ : ι → ℝ) :
-    ∫⁻ x, (gaussianDensity μ S x : ℝ≥0∞) = 1 := by
-  rw [← setLIntegral_univ, ← withDensity_apply _ MeasurableSet.univ,
-    withDensity_gaussianDensity hS μ, measure_univ]
+    multivariateGaussianPDFReal_toLp]
 
 /-- Under `gaussianLaw μ S`, passing to Euclidean space gives a random vector with law
 `multivariateGaussian (toLp μ) S`. -/

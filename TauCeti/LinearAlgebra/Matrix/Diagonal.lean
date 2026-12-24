@@ -7,11 +7,13 @@ module
 
 public import Mathlib.Data.Matrix.Basis
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
+public import Mathlib.LinearAlgebra.Matrix.Hermitian
 public import Mathlib.LinearAlgebra.Matrix.IsDiag
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 import Mathlib.Algebra.Ring.Int.Units
 import TauCeti.Algebra.BigOperators.Finset.Pairs
 import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
+import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 
 /-!
 # Diagonal matrices: products with matrix units, and commutation
@@ -57,6 +59,10 @@ basis vector maps to the corresponding scalar multiple of the target basis vecto
   `s : n → ℤˣ` is a unit over any ring.
 * `TauCeti.diagonal_intCast_units_mul_self`: the diagonal sign matrix
   `J = diagonal (fun i ↦ (ε i : R))` satisfies `J * J = 1`.
+* `TauCeti.isUnit_of_star_mul_map_mul_eq_diagonal`,
+  `TauCeti.isHermitian_of_star_mul_map_mul_eq_diagonal`: a matrix `J` over a field with
+  `X* J X = diag(s)` over a nontrivial commutative ring is invertible, and hermitian when the map
+  commutes with `star`.
 * `TauCeti.diagonal_vec2_one_mul_mul_diagonal_vec2_one_inv`: conjugating a `2 × 2` matrix by
   `diag(1, c⁻¹)` multiplies its upper right entry by `c⁻¹` and its lower left entry by `c`.
 * `Matrix.range_mulVecLin_mul_diagonal_mul`: for `V` invertible, the image of `U * diagonal d * V`
@@ -67,6 +73,10 @@ basis vector maps to the corresponding scalar multiple of the target basis vecto
   `v i` is a unit.
 * `Matrix.inv_inv_diagonal_mul`: `((diagonal v)⁻¹ * A)⁻¹ = A⁻¹ * diagonal v` when every `v i` is
   a unit.
+* `Matrix.isSymm_inv_diagonal_mul`: over a field, if `κ` is nowhere zero and
+  `A i j * κ j = A j i * κ i` for `i ≠ j`, then `(diagonal κ)⁻¹ * A` is symmetric.
+* `Matrix.sum_inv_diagonal_mul_transpose_mul`: over a field, row `i` of `D⁻¹ Qᵀ D` for
+  `D = diagonal p` sums to `(p ᵥ* Q) i / p i` if `p i = 0` or all entries of `p` are nonzero.
 * `TauCeti.apply_eq_zero_of_mul_diagonal_eq_diagonal_mul`,
   `TauCeti.mul_diagonal_eq_diagonal_mul_of_apply_eq_zero`,
   `TauCeti.mul_diagonal_eq_diagonal_mul_iff`: a possibly rectangular `g` satisfies
@@ -114,7 +124,7 @@ theorem diagonal_zpow_mul_diagonal_zpow_neg (f : m → K) (μ : m → ℤ) (h : 
   rw [Matrix.diagonal_mul_diagonal, ← Matrix.diagonal_one]
   congr 1
   funext i
-  simpa only [neg_neg] using zpow_neg_mul_zpow_self (-μ i) (h i)
+  simpa only [neg_neg] using _root_.zpow_neg_mul_zpow_self (-μ i) (h i)
 
 /-- The same cancellation with the negative powers on the left. -/
 theorem diagonal_zpow_neg_mul_diagonal_zpow (f : m → K) (μ : m → ℤ) (h : ∀ i, f i ≠ 0) :
@@ -122,7 +132,7 @@ theorem diagonal_zpow_neg_mul_diagonal_zpow (f : m → K) (μ : m → ℤ) (h : 
   rw [Matrix.diagonal_mul_diagonal, ← Matrix.diagonal_one]
   congr 1
   funext i
-  exact zpow_neg_mul_zpow_self _ (h i)
+  exact _root_.zpow_neg_mul_zpow_self _ (h i)
 
 /-- Solve an intertwining identity by right multiplication by the inverse diagonal. -/
 theorem eq_diagonal_zpow_mul_mul_diagonal_zpow_neg {μ : m → ℤ}
@@ -204,6 +214,29 @@ theorem diagonal_intCast_units_mul_self {R : Type*} [NonAssocRing R] (ε : n →
   congr 1
   ext i
   rw [← Int.cast_mul, Int.isUnit_mul_self (ε i).isUnit, Int.cast_one]
+
+/-- **A matrix pulled back to a sign matrix is invertible.** If `X* J X = diag(s)` over `R` for a
+square matrix `J` over a field `K`, a ring homomorphism `f : K → R` to a nontrivial commutative
+ring and a sign vector `s`, then `J` is invertible. -/
+theorem isUnit_of_star_mul_map_mul_eq_diagonal {K R : Type*} [Field K] [CommRing R] [StarRing R]
+    [Nontrivial R] (f : K →+* R) {J : Matrix m m K} {X : Matrix m m R} (s : m → ℤˣ)
+    (h : star X * J.map f * X = diagonal fun i ↦ ((s i : ℤ) : R)) : IsUnit J := by
+  have hu := isUnit_diagonal_intCast_units (R := R) s
+  rw [← h, isUnit_iff_isUnit_det, det_mul, det_mul] at hu
+  exact (Matrix.isUnit_map_iff f J).1
+    ((isUnit_iff_isUnit_det _).2 (IsUnit.mul_iff.1 (IsUnit.mul_iff.1 hu).1).2)
+
+/-- **A matrix pulled back to a sign matrix is hermitian.** If `X* J X = diag(s)` over `R` for a
+square matrix `J` over a star field `K`, a ring homomorphism `f : K → R` to a nontrivial
+commutative star ring that commutes with `star`, and a sign vector `s`, then `J` is hermitian. -/
+theorem isHermitian_of_star_mul_map_mul_eq_diagonal {K R : Type*} [Field K] [StarRing K]
+    [CommRing R] [StarRing R] [Nontrivial R] (f : K →+* R) (hf : ∀ k, f (star k) = star (f k))
+    {J : Matrix m m K} {X : Matrix m m R} (s : m → ℤˣ)
+    (h : star X * J.map f * X = diagonal fun i ↦ ((s i : ℤ) : R)) : J.IsHermitian := by
+  have hX : IsUnit X := isUnit_of_mul_isUnit_right (h ▸ isUnit_diagonal_intCast_units s)
+  refine (isHermitian_map_iff hf f.injective).1 (hX.isSelfAdjoint_conjugate_iff'.1 ?_)
+  rw [h]
+  exact isHermitian_diagonal_of_self_adjoint _ (funext fun _ ↦ star_intCast _)
 
 /-- Conjugating a `2 × 2` matrix by `diag(1, c⁻¹)` multiplies its upper right entry by `c⁻¹` and
 its lower left entry by `c`. -/
@@ -363,6 +396,36 @@ theorem inv_inv_diagonal_mul {n R : Type*} [Fintype n] [DecidableEq n] [CommRing
     {v : n → R} (hv : ∀ i, IsUnit (v i)) (A : Matrix n n R) :
     ((diagonal v)⁻¹ * A)⁻¹ = A⁻¹ * diagonal v := by
   rw [mul_inv_rev, nonsing_inv_nonsing_inv _ (isUnit_det_diagonal_iff.2 hv)]
+
+/-- Over a field, if every entry of `κ` is nonzero and `A i j * κ j = A j i * κ i` for all
+`i ≠ j`, then `(diagonal κ)⁻¹ * A` is symmetric. -/
+theorem isSymm_inv_diagonal_mul {n K : Type*} [Fintype n] [DecidableEq n] [Field K]
+    {A : Matrix n n K} {κ : n → K} (hκ : ∀ i, κ i ≠ 0)
+    (hsymm : ∀ i j, i ≠ j → A i j * κ j = A j i * κ i) :
+    ((diagonal κ)⁻¹ * A).IsSymm := by
+  refine IsSymm.ext fun i j ↦ ?_
+  rw [inv_diagonal_of_ne_zero hκ, diagonal_mul, diagonal_mul]
+  rcases eq_or_ne i j with rfl | hij
+  · rfl
+  · rw [Pi.inv_apply, Pi.inv_apply]
+    calc (κ j)⁻¹ * A j i
+        = (κ j)⁻¹ * ((A j i * κ i) * (κ i)⁻¹) := by rw [mul_inv_cancel_right₀ (hκ i)]
+      _ = (κ j)⁻¹ * ((A i j * κ j) * (κ i)⁻¹) := by rw [(hsymm i j hij).symm]
+      _ = (κ i)⁻¹ * A i j := by
+          rw [mul_comm (A i j), mul_assoc, inv_mul_cancel_left₀ (hκ j), mul_comm]
+
+/-- For `D = diagonal p` with all diagonal entries nonzero, row `i` of `D⁻¹ Qᵀ D` sums to
+`(p ᵥ* Q) i / p i`. If `p i = 0`, both sides vanish regardless of the other entries. -/
+theorem sum_inv_diagonal_mul_transpose_mul {S R : Type*} [Fintype S] [DecidableEq S] [Field R]
+    (Q : Matrix S S R) {p : S → R} (i : S) (hp : p i ≠ 0 → ∀ j, p j ≠ 0) :
+    ∑ j, ((diagonal p)⁻¹ * Qᵀ * diagonal p) i j = (p ᵥ* Q) i / p i := by
+  by_cases hi : p i = 0
+  · have h : ¬ IsUnit (diagonal p).det := fun hu ↦
+      (isUnit_det_diagonal_iff.mp hu i).ne_zero hi
+    simp [nonsing_inv_apply_not_isUnit _ h, hi]
+  rw [inv_diagonal_of_ne_zero (hp hi), Matrix.mul_assoc]
+  simp only [diagonal_mul, mul_diagonal, transpose_apply, Pi.inv_apply, ← Finset.mul_sum,
+    vecMul_apply_eq_sum, div_eq_inv_mul, mul_comm (Q _ _)]
 
 /-- For invertible `V`, the image of `U * diagonal d * V` is spanned by the columns of `U`
 scaled by the entries of `d`. The matrix `U` may be rectangular and singular.

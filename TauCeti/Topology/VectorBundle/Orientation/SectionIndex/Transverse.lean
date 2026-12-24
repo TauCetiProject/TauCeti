@@ -61,7 +61,7 @@ variable {M E' : Type} [TopologicalSpace M] [T2Space M] [NormedAddCommGroup E']
   (o : VectorBundleOrientation F E (Fin (n + 1))) (hF : finrank ℝ F = n + 1)
   (oM : HomologicalOrientation M E' (n + 1)) {s : ∀ x, E x}
   (hs : Continuous fun x ↦ TotalSpace.mk' F x (s x))
-  (e : Trivialization F (π F E)) [MemTrivializationAtlas e] [e.IsLinear ℝ]
+  (e : Trivialization F (π F E)) [e.IsLinear ℝ]
 
 /-- **The local index at a transverse zero is `±1`.** Let `e` be a linear trivialization of `E`
 and `φ` a chart of `M` with values in the model fibre `F`, both at a zero `z` of `s`. If the

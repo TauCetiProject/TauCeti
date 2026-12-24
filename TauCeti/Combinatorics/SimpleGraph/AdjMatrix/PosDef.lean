@@ -11,6 +11,7 @@ import Mathlib.LinearAlgebra.Eigenspace.Matrix
 import Mathlib.LinearAlgebra.Matrix.Gershgorin
 import TauCeti.Analysis.Matrix.PosDef
 import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Basic
+import TauCeti.LinearAlgebra.Matrix.Diagonal
 import TauCeti.LinearAlgebra.Matrix.PosDef.Basic
 
 /-!
@@ -100,12 +101,15 @@ theorem posDef_of_abs_mul_degree_lt_one {V : Type*} [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) [DecidableRel G.Adj] {φ : ℝ} {κ : V → ℝ} (hκ : ∀ i, 0 < κ i)
     (hκG : ∀ i j, G.Adj i j → κ i = κ j) (hdeg : ∀ i, |φ| * G.degree i < 1) :
     ((diagonal κ)⁻¹ * (1 - φ • G.adjMatrix ℝ)).PosDef := by
-  have hH : ((diagonal κ)⁻¹ * (1 - φ • G.adjMatrix ℝ)).IsHermitian :=
-    isHermitian_inv_diagonal_mul (fun i ↦ (hκ i).ne') fun i j hij ↦ by
-      by_cases hadj : G.Adj i j
-      · simp [one_apply_ne hij, one_apply_ne hij.symm, adjMatrix_apply, hadj, hadj.symm,
-          hκG i j hadj]
-      · simp [one_apply_ne hij, one_apply_ne hij.symm, adjMatrix_apply, hadj, G.adj_comm j i]
+  have hH : ((diagonal κ)⁻¹ * (1 - φ • G.adjMatrix ℝ)).IsHermitian := by
+    refine IsHermitian.ext fun i j ↦ ?_
+    rw [inv_diagonal_of_ne_zero fun i ↦ (hκ i).ne', diagonal_mul, diagonal_mul, star_trivial]
+    rcases eq_or_ne i j with rfl | hij
+    · rfl
+    by_cases hadj : G.Adj i j
+    · simp [one_apply_ne hij, one_apply_ne hij.symm, adjMatrix_apply, hadj, hadj.symm,
+        hκG i j hadj]
+    · simp [one_apply_ne hij, one_apply_ne hij.symm, adjMatrix_apply, hadj, G.adj_comm j i]
   have hrow : ∀ k, ∑ j ∈ univ.erase k, ‖(1 - φ • G.adjMatrix ℝ) k j‖ = |φ| * G.degree k := by
     intro k
     have hentry : ∀ j ∈ univ.erase k,

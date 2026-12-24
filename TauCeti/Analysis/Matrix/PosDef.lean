@@ -80,12 +80,6 @@ bound. These inverse-segment arguments are adapted from the
 * `Matrix.posDef_diagonal_inv_mul_iff_forall_mem_spectrum_pos` — for a positive vector `κ` and a
   real matrix `A` with `diag(κ)⁻¹ A` symmetric, `diag(κ)⁻¹ A` is positive definite exactly when
   the real spectrum of `A` is positive.
-* `Matrix.isHermitian_inv_diagonal_mul` — if `κ` is nowhere zero and `A i j * κ j = A j i * κ i`
-  for `i ≠ j`, then `diag(κ)⁻¹ * A` is symmetric (Hermitian).
-* `Matrix.ne_zero_of_posDef_inv_diagonal_mul` — if `diag(κ)⁻¹ * A` is positive definite, then
-  every entry of `κ` is nonzero.
-* `Matrix.posDef_inv_diagonal_mul_iff` — `diag(κ)⁻¹ * A` is positive definite if and only if
-  `A⁻¹ * diag(κ)` is positive definite.
 -/
 
 public section
@@ -480,54 +474,3 @@ theorem Matrix.posDef_diagonal_inv_mul_iff_forall_mem_spectrum_pos {n : Type*} [
         u.isUnit).symm
   rw [hQS, hS.posDef_iff_eigenvalues_pos, hspec, hS.spectrum_real_eq_range_eigenvalues,
     Set.forall_mem_range]
-
-/-- If `κ` is nowhere zero and `A i j * κ j = A j i * κ i` for all `i ≠ j`, then
-`diag(κ)⁻¹ * A` is symmetric (Hermitian). -/
-theorem Matrix.isHermitian_inv_diagonal_mul {n : Type*} [Fintype n] [DecidableEq n]
-    {A : Matrix n n ℝ} {κ : n → ℝ} (hκ : ∀ i, κ i ≠ 0)
-    (hsymm : ∀ i j, i ≠ j → A i j * κ j = A j i * κ i) :
-    ((Matrix.diagonal κ)⁻¹ * A).IsHermitian := by
-  refine Matrix.IsHermitian.ext fun i j ↦ ?_
-  rw [Matrix.inv_diagonal_of_ne_zero hκ, Matrix.diagonal_mul, Matrix.diagonal_mul,
-    star_trivial]
-  rcases eq_or_ne i j with rfl | hij
-  · rfl
-  · rw [Pi.inv_apply, Pi.inv_apply]
-    have h := hsymm i j hij
-    have hi := hκ i
-    have hj := hκ j
-    field_simp
-    linarith
-
-/-- If `diag(κ)⁻¹ * A` is positive definite, then every entry of `κ` is nonzero. -/
-theorem Matrix.ne_zero_of_posDef_inv_diagonal_mul {n K : Type*} [Fintype n] [DecidableEq n]
-    [Field K] [PartialOrder K] [StarRing K] {A : Matrix n n K} {κ : n → K}
-    (hQ : ((Matrix.diagonal κ)⁻¹ * A).PosDef) (i : n) : κ i ≠ 0 := by
-  intro h0
-  have : Nonempty n := ⟨i⟩
-  have hdet : (Matrix.diagonal κ).det = 0 := by
-    rw [Matrix.det_diagonal]
-    exact Finset.prod_eq_zero (Finset.mem_univ i) h0
-  have hinv : (Matrix.diagonal κ)⁻¹ = 0 :=
-    Matrix.nonsing_inv_apply_not_isUnit _ (by simp [hdet])
-  have hunit := (Matrix.isUnit_iff_isUnit_det _).1 hQ.isUnit
-  rw [hinv, zero_mul, Matrix.det_zero] at hunit
-  exact not_isUnit_zero hunit
-
-/-- `diag(κ)⁻¹ * A` is positive definite if and only if `A⁻¹ * diag(κ)` is positive
-definite. -/
-theorem Matrix.posDef_inv_diagonal_mul_iff {n K : Type*} [Fintype n] [DecidableEq n]
-    [Field K] [PartialOrder K] [StarRing K] {A : Matrix n n K} {κ : n → K} :
-    ((Matrix.diagonal κ)⁻¹ * A).PosDef ↔ (A⁻¹ * Matrix.diagonal κ).PosDef := by
-  refine ⟨fun hQ ↦ ?_, fun hV ↦ ?_⟩
-  · rw [← Matrix.inv_inv_diagonal_mul
-      fun i ↦ (Matrix.ne_zero_of_posDef_inv_diagonal_mul hQ i).isUnit]
-    exact hQ.inv
-  · have hdet : IsUnit (A⁻¹ * Matrix.diagonal κ).det :=
-      (Matrix.isUnit_iff_isUnit_det _).1 hV.isUnit
-    rw [Matrix.det_mul] at hdet
-    have hA : IsUnit A.det :=
-      Matrix.isUnit_nonsing_inv_det_iff.1 (isUnit_of_mul_isUnit_left hdet)
-    have hinv : (A⁻¹ * Matrix.diagonal κ)⁻¹ = (Matrix.diagonal κ)⁻¹ * A := by
-      rw [Matrix.mul_inv_rev, Matrix.nonsing_inv_nonsing_inv _ hA]
-    exact hinv ▸ hV.inv
