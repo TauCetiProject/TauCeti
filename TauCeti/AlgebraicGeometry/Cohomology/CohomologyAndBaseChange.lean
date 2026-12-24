@@ -70,6 +70,9 @@ lemma identifies `R' ⊗_R H⁰(X, M)` with `H⁰(Y, g^* M)`
   `H¹(X, M) = 0`, the dimension of `H⁰` on the fibre at `p` is the dimension of `κ(p) ⊗_R H⁰(X, M)`.
 * `TauCeti.AlgebraicGeometry.flat_cohomology_zero_of_forall_isMaximal`: if `H¹` vanishes on
   every closed fibre, then `H¹(X, M) = 0` and `H⁰(X, M)` is flat.
+* `TauCeti.AlgebraicGeometry.rankAtStalk_cohomology_zero_of_forall_isMaximal`: if `H¹` vanishes on
+  every closed fibre and `H⁰` has dimension `d` on all of them, then a finite module `H⁰(X, M)` has
+  rank `d` at every prime.
 * `TauCeti.AlgebraicGeometry.finitePresentation_cohomology_zero_of_forall_isMaximal`: if `H¹`
   vanishes on every closed fibre and the dimension of `H⁰` is the same on all of them, then a
   finite module `H⁰(X, M)` is finitely presented.
@@ -300,6 +303,31 @@ theorem flat_cohomology_zero_of_forall_isMaximal
   flat_cohomology_zero_of_subsingleton_cohomology_one M U V hUV
 
 include hU hV hInter hUV in
+/-- **The rank of `H⁰` from the closed fibres.** Let `X` be a scheme over `R` covered by affine
+opens `U` and `V` with affine intersection, and let `M` be a quasi-coherent sheaf on `X` whose
+sections over `U`, `V` and `U ∩ V` are flat over `R`, with `H⁰(X, M)` and `H¹(X, M)` finite
+`R`-modules. If at every maximal ideal `p` of `R` the fibre `X ×_R κ(p)` has vanishing `H¹` of `M`
+and `H⁰` of `M` of the same dimension `d`, then `H⁰(X, M)` has rank `d` at every prime of `R`. -/
+theorem rankAtStalk_cohomology_zero_of_forall_isMaximal
+    [Module.Finite R (Cohomology M 0)] (d : ℕ)
+    (h : ∀ p : PrimeSpectrum R, p.asIdeal.IsMaximal →
+      Subsingleton (Cohomology ((Scheme.Modules.pullback (pullback.fst (X ↘ Spec (.of R))
+        (Spec.map (CommRingCat.ofHom (algebraMap R p.asIdeal.ResidueField))))).obj M) 1))
+    (hd : ∀ p : PrimeSpectrum R, p.asIdeal.IsMaximal → Module.finrank p.asIdeal.ResidueField
+      (Cohomology ((Scheme.Modules.pullback (pullback.fst (X ↘ Spec (.of R))
+        (Spec.map (CommRingCat.ofHom (algebraMap R p.asIdeal.ResidueField))))).obj M) 0) = d) :
+    Module.rankAtStalk (R := R) (Cohomology M 0) = fun _ ↦ d := by
+  have := (subsingleton_cohomology_one_iff_forall_isMaximal M hU hV hInter hUV).mpr h
+  have := flat_cohomology_zero_of_forall_isMaximal M hU hV hInter hUV h
+  funext p
+  obtain ⟨I, hI, hpI⟩ := p.asIdeal.exists_le_maximal p.isPrime.ne_top
+  let q : PrimeSpectrum R := ⟨I, hI.isPrime⟩
+  rw [Module.rankAtStalk_eq_of_le_of_finite_of_flat (Cohomology M 0) (show p ≤ q from hpI),
+    ← Ideal.finrank_fiber_eq_rankAtStalk]
+  exact (finrank_cohomology_zero_pullback_eq_finrank_fiber q (IsPullback.of_hasPullback _ _) M hU
+    hV hInter hUV).symm.trans (hd q hI)
+
+include hU hV hInter hUV in
 /-- **A finite `H⁰` of constant fibre dimension is finitely presented.** Let `X` be a scheme over
 `R` covered by affine opens `U` and `V` with affine intersection, and let `M` be a quasi-coherent
 sheaf on `X` whose sections over `U`, `V` and `U ∩ V` are flat over `R`, with `H¹(X, M)` a finite
@@ -315,12 +343,9 @@ theorem finitePresentation_cohomology_zero_of_forall_isMaximal
       (Cohomology ((Scheme.Modules.pullback (pullback.fst (X ↘ Spec (.of R))
         (Spec.map (CommRingCat.ofHom (algebraMap R p.asIdeal.ResidueField))))).obj M) 0) = d) :
     Module.FinitePresentation R (Cohomology M 0) := by
-  have := (subsingleton_cohomology_one_iff_forall_isMaximal M hU hV hInter hUV).mpr h
   have := flat_cohomology_zero_of_forall_isMaximal M hU hV hInter hUV h
-  refine .of_finite_of_flat_of_rankAtStalk_constant d fun p hp ↦ ?_
-  rw [← Ideal.finrank_fiber_eq_rankAtStalk]
-  exact (finrank_cohomology_zero_pullback_eq_finrank_fiber ⟨p, inferInstance⟩
-    (IsPullback.of_hasPullback _ _) M hU hV hInter hUV).symm.trans (hd ⟨p, inferInstance⟩ hp)
+  exact .of_finite_of_flat_of_rankAtStalk_constant d fun _ _ ↦
+    congrFun (rankAtStalk_cohomology_zero_of_forall_isMaximal M hU hV hInter hUV d h hd) _
 
 include hU hV hInter hUV in
 /-- **`H⁰` is locally free when `H¹` vanishes on the closed fibres.** Let `X` be a scheme over

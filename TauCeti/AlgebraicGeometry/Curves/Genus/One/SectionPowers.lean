@@ -5,13 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Curves.Cohomology.HighDegree.Basic
-public import TauCeti.AlgebraicGeometry.Cohomology.CohomologyAndBaseChange
+public import TauCeti.AlgebraicGeometry.Curves.Genus.One.PositiveDegree
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Section.LineBundle
-public import TauCeti.AlgebraicGeometry.VectorBundle.FiniteLocallyFree
-import TauCeti.AlgebraicGeometry.Cohomology.Semicontinuity
 import TauCeti.AlgebraicGeometry.Geometrically.Connected
-import TauCeti.AlgebraicGeometry.VectorBundle.Affine.Basic
 
 /-!
 # Linear systems of positive multiples of a section of a genus-one family
@@ -25,13 +21,15 @@ its global sections have dimension `n`
 
 Over a ring `R`, let a proper smooth family with geometrically connected fibres be covered by two
 affine opens, and suppose that the global sections and the first cohomology of `𝒪(n s)` are finite
-modules. Then genus one on the closed fibres makes the global sections finite projective and the
-first cohomology zero, and the base change map of the global sections is bijective for every algebra
-over the base
+modules. Then genus one on the closed fibres makes the global sections projective of rank `n` and
+the first cohomology zero, and the base change map of the global sections is bijective for every
+algebra over the base
 (`TauCeti.AlgebraicGeometry.cohomology_sectionDivisorLineBundle_of_genus_eq_one_fibers`). The
-proof combines Riemann–Roch on the closed fibres with cohomology and base change
-(`TauCeti.AlgebraicGeometry.Cohomology.CohomologyAndBaseChange`). The result concerns global
-sections over an affine base and holds under the cover and finiteness hypotheses above.
+result concerns global sections over an affine base and holds under the cover and finiteness
+hypotheses above.
+
+Both are the cases `𝒪(n s)` of the results for line bundles of positive degree in
+`TauCeti.AlgebraicGeometry.Curves.Genus.One.PositiveDegree`.
 
 ## References
 
@@ -73,18 +71,13 @@ theorem cohomology_pullback_sectionDivisorLineBundle_of_genus_eq_one (hn : 0 < n
   -- connected.
   have : GeometricallyConnected (Y ↘ Spec (.of k)) := geometricallyConnected_of_section
     (H.lift_snd (t ≫ s) (𝟙 _) (by rw [Category.assoc, hs, Category.comp_id, Category.id_comp]))
-  set M := (InvertibleSheaf.pullback g).obj (sectionDivisorLineBundle hs n)
+  let M := (InvertibleSheaf.pullback g).obj (sectionDivisorLineBundle hs n)
   have hdeg : M.eulerDegree k = n :=
     eulerDegree_pullback_sectionDivisorLineBundle_of_isPullback hs n k H
+  have hM : 0 < M.eulerDegree k := by rw [hdeg]; exact_mod_cast hn
   rw [Scheme.genus_def] at hg
-  have hlt : 2 * (finrank k (Cohomology (InvertibleSheaf.trivial Y).obj 1) : ℤ) - 2 <
-      M.eulerDegree k := by
-    rw [hdeg, hg]
-    omega
-  refine ⟨M.subsingleton_cohomology_one_of_smooth_of_two_mul_genus_sub_two_lt_eulerDegree hlt, ?_⟩
-  have h := M.finrank_cohomology_zero_eq_eulerDegree_add_one_sub_genus_of_smooth hlt
-  rw [hdeg, hg] at h
-  omega
+  exact ⟨M.subsingleton_cohomology_one_of_genus_eq_one hg hM,
+    by exact_mod_cast (M.finrank_cohomology_zero_of_genus_eq_one hg hM).trans hdeg⟩
 
 end Fibers
 
@@ -98,62 +91,32 @@ include hU hV hUV in
 /-- **Cohomology and base change for `𝒪(n s)` on a genus-one family.** Let `X` be a proper smooth
 curve over `Spec R` with geometrically connected fibres and a section `s`, covered by two affine
 opens, and let `n > 0`. If the global sections and the first cohomology of `𝒪(n s)` are finite
-`R`-modules and the closed fibres have genus one, then the global sections of `𝒪(n s)` are finite
-projective, its first cohomology vanishes, and its global sections commute with base change to every
-`R`-algebra. -/
+`R`-modules and the closed fibres have genus one, then the global sections of `𝒪(n s)` are
+projective of rank `n`, its first cohomology vanishes, and its global sections commute with base
+change to every `R`-algebra. -/
 theorem cohomology_sectionDivisorLineBundle_of_genus_eq_one_fibers (n : ℕ) (hn : 0 < n)
     [Module.Finite R (Cohomology (sectionDivisorLineBundle hs n).obj 0)]
     [Module.Finite R (Cohomology (sectionDivisorLineBundle hs n).obj 1)]
-    (hg : ∀ (p : PrimeSpectrum R), p.asIdeal.IsMaximal →
-      let t := Spec.map (CommRingCat.ofHom (algebraMap R p.asIdeal.ResidueField))
-      let Y := pullback (X ↘ Spec (.of R)) t
-      let : Y.Over (Spec (.of p.asIdeal.ResidueField)) := ⟨pullback.snd _ _⟩
-      finrank p.asIdeal.ResidueField (Cohomology (InvertibleSheaf.trivial Y).obj 1) = 1) :
-    Module.Finite R (Cohomology (sectionDivisorLineBundle hs n).obj 0) ∧
-      Module.Projective R (Cohomology (sectionDivisorLineBundle hs n).obj 0) ∧
+    (hg : ∀ p : PrimeSpectrum R, p.asIdeal.IsMaximal → finrank p.asIdeal.ResidueField
+      (Cohomology (InvertibleSheaf.trivial (pullback (X ↘ Spec (.of R))
+        (Spec.algebraMap R p.asIdeal.ResidueField))).obj 1) = 1) :
+    Module.Projective R (Cohomology (sectionDivisorLineBundle hs n).obj 0) ∧
+      Module.rankAtStalk (R := R) (Cohomology (sectionDivisorLineBundle hs n).obj 0) =
+        (fun _ ↦ n) ∧
       Subsingleton (Cohomology (sectionDivisorLineBundle hs n).obj 1) ∧
       ∀ (R' : Type u) [CommRing R'] [Algebra R R'] (Y : Scheme.{u}) [Y.Over (Spec (.of R'))]
         (g : Y ⟶ X) (H : IsPullback g (Y ↘ Spec (.of R')) (X ↘ Spec (.of R))
           (Spec.map (CommRingCat.ofHom (algebraMap R R')))),
         Function.Bijective
           (cohomologyBaseChange H.toCommSq (sectionDivisorLineBundle hs n).obj 0) := by
-  set L := sectionDivisorLineBundle hs n
-  -- `X` is separated, being proper over an affine base, so the intersection is affine.
-  have : X.IsSeparated := Scheme.IsSeparated.of_isSeparated (X ↘ Spec (.of R))
-  have hInter := hU.inf hV
-  have hfib (p : PrimeSpectrum R) (hp : p.asIdeal.IsMaximal) :
-      Subsingleton (Cohomology ((Scheme.Modules.pullback (pullback.fst (X ↘ Spec (.of R))
-        (Spec.map (CommRingCat.ofHom (algebraMap R p.asIdeal.ResidueField))))).obj L.obj) 1) ∧
-      finrank p.asIdeal.ResidueField (Cohomology ((Scheme.Modules.pullback
-        (pullback.fst (X ↘ Spec (.of R)) (Spec.map (CommRingCat.ofHom
-          (algebraMap R p.asIdeal.ResidueField))))).obj L.obj) 0) = n := by
-    let t := Spec.map (CommRingCat.ofHom (algebraMap R p.asIdeal.ResidueField))
-    let Y := pullback (X ↘ Spec (.of R)) t
-    let : Y.Over (Spec (.of p.asIdeal.ResidueField)) := ⟨pullback.snd _ _⟩
-    have H : IsPullback (pullback.fst _ _) (Y ↘ Spec (.of p.asIdeal.ResidueField))
-        (X ↘ Spec (.of R)) t := IsPullback.of_hasPullback _ _
-    have : IsProper (Y ↘ Spec (.of p.asIdeal.ResidueField)) :=
-      MorphismProperty.of_isPullback (P := @IsProper) H inferInstance
-    have : SmoothOfRelativeDimension 1 (Y ↘ Spec (.of p.asIdeal.ResidueField)) :=
-      MorphismProperty.of_isPullback (P := @SmoothOfRelativeDimension 1) H inferInstance
-    have : GeometricallyConnected (Y ↘ Spec (.of p.asIdeal.ResidueField)) :=
-      MorphismProperty.of_isPullback (P := @GeometricallyConnected) H inferInstance
-    have := GeometricallyConnected.connectedSpace_of_subsingleton
-      (Y ↘ Spec (.of p.asIdeal.ResidueField))
-    exact cohomology_pullback_sectionDivisorLineBundle_of_genus_eq_one hs n hn
-      p.asIdeal.ResidueField (by rw [Scheme.genus_def]; exact hg p hp) H
-  have hvan p hp := (hfib p hp).1
-  have := SmoothOfRelativeDimension.smooth 1 (X ↘ Spec (.of R))
-  have hL : Scheme.Modules.isFiniteLocallyFree X L.obj :=
-    ((InvertibleSheaf.toFiniteLocallyFree X).obj L).property
-  have := L.obj.flat_sectionsBase_of_isAffineOpen R hL hU
-  have := L.obj.flat_sectionsBase_of_isAffineOpen R hL hV
-  have := L.obj.flat_sectionsBase_of_isAffineOpen R hL hInter
-  have := (subsingleton_cohomology_one_iff_forall_isMaximal L.obj hU hV hInter hUV).mpr hvan
-  have := finitePresentation_cohomology_zero_of_forall_isMaximal L.obj hU hV hInter hUV n hvan
-    fun p hp ↦ (hfib p hp).2
-  refine ⟨inferInstance, projective_cohomology_zero_of_forall_isMaximal L.obj hU hV hInter hUV hvan,
-    inferInstance, fun _ _ _ _ _ _ H ↦ ?_⟩
-  exact bijective_cohomologyBaseChange_zero_of_subsingleton_cohomology_one H L.obj hU hV hInter hUV
+  refine (sectionDivisorLineBundle hs n).cohomology_of_genus_eq_one_fibers hU hV hUV hn hg
+    fun p _ ↦ ?_
+  let K := p.asIdeal.ResidueField
+  let Y := pullback (X ↘ Spec (.of R)) (Spec.algebraMap R K)
+  have H : IsPullback (pullback.fst _ _) (Y ↘ Spec (.of K)) (X ↘ Spec (.of R))
+      (Spec.algebraMap R K) := IsPullback.of_hasPullback _ _
+  have : IsProper (Y ↘ Spec (.of K)) := MorphismProperty.of_isPullback H inferInstance
+  rw [InvertibleSheaf.residueFiber_def]
+  exact eulerDegree_pullback_sectionDivisorLineBundle_of_isPullback hs n K H
 
 end TauCeti.AlgebraicGeometry
