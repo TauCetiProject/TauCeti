@@ -29,12 +29,13 @@ the identity functor. Compatibility of the tensor product with the shifts makes 
 the shifts (`TauCeti.commShift_scalarRightRingHom`), so the general facts of
 `TauCeti.CategoryTheory.Triangulated.Center` about central elements acting nilpotently apply.
 
-As a consequence, for a thick tensor ideal `P` the scalars whose cones lie in `P` behave like the
-complement of a prime ideal: the cone of `r * t` lies in `P` exactly when the cones of `r` and `t`
-do, and the tensor product of the cones of `r` and `t` lies in `P` when the cone of `r + t` does.
-When `P` is a prime, these statements show that the scalars whose cones lie outside `P` form a prime
-ideal of the central ring. This ideal is the value at `P` of the comparison map from the Balmer
-spectrum to the Zariski spectrum of `End (𝟙_ C)` (Balmer 2010, Theorem 5.3).
+As a consequence, for a thick tensor ideal `P` the scalars whose cones lie in `P` form a
+multiplicative set closed under factors: the cone of `r * t` lies in `P` exactly when the cones of
+`r` and `t` do. In a braided category, the tensor product of the cones of `r` and `t` lies in `P`
+when the cone of `r + t` does. When `P` is a prime, these statements show that the scalars whose
+cones lie outside `P` form a prime ideal of the central ring. This ideal is the value at `P` of the
+comparison map from the Balmer spectrum to the Zariski spectrum of `End (𝟙_ C)` (Balmer 2010,
+Theorem 5.3).
 
 The nonzero tensor powers of the cone of `r` generate the same thick tensor ideal as the cone, so
 `r` is invertible exactly when its cone is tensor-nilpotent.
@@ -170,7 +171,8 @@ theorem prop_tensorPow_iff_of_distTriang {P : ObjectProperty C} [P.IsThickTensor
   | zero => exact (hn rfl).elim
   | succ n ih =>
     obtain rfl | hn' := eq_or_ne n 0
-    · exact P.prop_of_iso (ρ_ Z) hP
+    · rw [tensorPow_succ, tensorPow_zero] at hP
+      exact P.prop_of_iso (ρ_ Z) hP
     · exact ih hn' (prop_of_prop_tensor_of_distTriang hT
         (ObjectProperty.prop_tensorPow _ (isNilpotentOn_scalarRightRingHom_of_distTriang hT) hn')
         (P.prop_of_iso (tensorPowSuccIso Z n).symm hP))
@@ -196,12 +198,12 @@ theorem isUnit_iff_exists_isZero_tensorPow {r : End (𝟙_ C)} {Z : C} {g : 𝟙
   refine (Triangle.isZero₃_iff_isIso₁ _ hT).symm.trans
     ⟨fun hZ ↦ ⟨1, ObjectProperty.prop_tensorPow _ hZ one_ne_zero⟩, fun ⟨n, hn⟩ ↦ ?_⟩
   obtain rfl | hn₀ := eq_or_ne n 0
-  · exact (ObjectProperty.eq_top_of_prop_unit _ hn).ge Z trivial
+  · rw [tensorPow_zero] at hn
+    exact (ObjectProperty.eq_top_of_prop_unit _ hn).ge Z trivial
   · exact (prop_tensorPow_iff_of_distTriang hT hn₀).1 hn
 
 /-- A thick tensor ideal contains the cone of a product `r * t` of scalars exactly when it contains
-the cones of `r` and `t`. This holds in every pretriangulated category: the octahedral axiom is not
-assumed. -/
+the cones of `r` and `t`. The octahedral axiom (`IsTriangulated C`) is not assumed. -/
 theorem trW_mul_iff {P : ObjectProperty C} [P.IsThickTensorIdeal] {r t : End (𝟙_ C)} :
     P.trW (r * t).asHom ↔ P.trW r.asHom ∧ P.trW t.asHom := by
   have of_mul {r t : End (𝟙_ C)} (h : P.trW (r * t).asHom) : P.trW r.asHom := by

@@ -69,9 +69,9 @@ def comparisonMap (P : Spc C) : PrimeSpectrum (End (𝟙_ C)) where
         obtain ⟨Y, f', g', hY⟩ := distinguished_cocone_triangle t.asHom
         exact (IsPrimeThickTensorIdeal.prop_or_prop (prop_tensor_of_trW_add h hX hY)).elim
           (fun h ↦ hr (trW.mk _ hX h)) (fun h ↦ ht (trW.mk _ hY h))
-      smul_mem' := fun _ _ hr h ↦ hr (trW_mul_iff.1 h).2 }
+      smul_mem' := fun s r hr h ↦ hr (trW_mul_iff.1 (smul_eq_mul s r ▸ h)).2 }
   isPrime := Ideal.isPrime_iff.2
-    ⟨(Ideal.ne_top_iff_one _).2 fun h ↦ h (P.asIdeal.trW.id_mem _),
+    ⟨(Ideal.ne_top_iff_one _).2 fun h ↦ h (End.one_asHom (𝟙_ C) ▸ P.asIdeal.trW.id_mem _),
       fun h ↦ not_and_or.1 (mt trW_mul_iff.2 h)⟩
 
 /-- A scalar lies in the image of a prime under the comparison map exactly when its cone does not
@@ -141,9 +141,8 @@ theorem comparisonMap_comap (F : C ⥤ D) [F.Monoidal] [F.CommShift ℤ] [F.IsTr
     (P : Spc D) :
     comparisonMap (comap F P) = PrimeSpectrum.comap F.mapEndTensorUnit (comparisonMap P) := by
   ext r
-  rw [PrimeSpectrum.comap_asIdeal, Ideal.mem_comap, mem_comparisonMap_iff, mem_comparisonMap_iff,
-    comap_asIdeal, inverseImage_trW_iff, Functor.mapEndTensorUnit_apply_asHom,
-    P.asIdeal.trW.cancel_left_of_respectsIso, P.asIdeal.trW.cancel_right_of_respectsIso]
+  simp [inverseImage_trW_iff, MorphismProperty.cancel_left_of_respectsIso,
+    MorphismProperty.cancel_right_of_respectsIso]
 
 end Naturality
 
@@ -180,6 +179,7 @@ closed point of the spectrum of the central ring. -/
 theorem comparisonMap_eq_closedPoint [IsLocalRing (End (𝟙_ C))] {M : Spc C}
     (hM : ∀ P : Spc C, P ⤳ M) : comparisonMap M = IsLocalRing.closedPoint (End (𝟙_ C)) := by
   ext r
-  exact mem_comparisonMap_iff_not_isUnit hM
+  rw [mem_comparisonMap_iff_not_isUnit hM, IsLocalRing.closedPoint, IsLocalRing.mem_maximalIdeal,
+    mem_nonunits_iff]
 
 end TauCeti.Spc
