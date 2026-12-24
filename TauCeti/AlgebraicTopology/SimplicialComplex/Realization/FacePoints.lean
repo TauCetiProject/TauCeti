@@ -108,25 +108,28 @@ open TauCeti
 
 variable {ι : Type*}
 
+open scoped Classical in
 /-- The realization of a complex `K` on `ι` is homeomorphic to the set of points of `K` in the
 realization of the full simplex, with the same barycentric coordinates. -/
-def realizationHomeomorphFacePoints [DecidableEq ι] (K : AbstractSimplicialComplex ι) :
+def realizationHomeomorphFacePoints (K : AbstractSimplicialComplex ι) :
     Realization K ≃ₜ facePoints K.toPreAbstractSimplicialComplex :=
   K.toPreAbstractSimplicialComplex.realizationRelabelingHomeomorph (Function.Embedding.refl ι)
     (by rw [Function.Embedding.coe_refl]; exact PreAbstractSimplicialComplex.map_id) rfl
     (PreAbstractSimplicialComplex.le_top _)
 
 @[simp]
-theorem realizationHomeomorphFacePoints_val [DecidableEq ι] (K : AbstractSimplicialComplex ι)
+theorem realizationHomeomorphFacePoints_val (K : AbstractSimplicialComplex ι)
     (x : Realization K) : (realizationHomeomorphFacePoints K x).val.val = x.val := by
+  classical
   rw [realizationHomeomorphFacePoints]
   exact (PreAbstractSimplicialComplex.realizationRelabelingHomeomorph_val ..).trans
     Finsupp.mapDomain_id
 
 @[simp]
-theorem realizationHomeomorphFacePoints_symm_val [DecidableEq ι] (K : AbstractSimplicialComplex ι)
+theorem realizationHomeomorphFacePoints_symm_val (K : AbstractSimplicialComplex ι)
     (y : facePoints K.toPreAbstractSimplicialComplex) :
     (K.realizationHomeomorphFacePoints.symm y).val = y.val.val := by
+  classical
   rw [realizationHomeomorphFacePoints]
   refine (PreAbstractSimplicialComplex.realizationRelabelingHomeomorph_symm_val ..).trans ?_
   ext
