@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.MaassForms.FourierMode
+public import TauCeti.NumberTheory.MaassForms.Fourier.Mode
 public import TauCeti.NumberTheory.MaassForms.SpectralParameter
 import TauCeti.Analysis.Complex.Fuchsian.Cusp.Finite
 import TauCeti.Analysis.Complex.UpperHalfPlane.Measure
