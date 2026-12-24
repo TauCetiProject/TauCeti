@@ -42,41 +42,35 @@ variable {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X] [CompleteSpace X
 
 omit [CompleteSpace X] in
 /-- The odd difference defining the radial Hilbert integrand is integrable between
-any two positive radii for locally integrable inputs. -/
-theorem intervalIntegrable_hilbertKernel_sub (hf : LocallyIntegrable f) (x : ℝ)
-    {a b : ℝ} (ha : 0 < a) (hb : 0 < b) :
-    IntervalIntegrable (fun t ↦ (Real.pi * t)⁻¹ • (f (x - t) - f (x + t))) volume a b := by
-  have hsub := (hf.comp_sub_left x).integrableOn_isCompact (isCompact_uIcc (a := a) (b := b))
-  have hadd : IntervalIntegrable (fun t ↦ f (x + t)) volume a b := by
-    have hi := (hf.integrableOn_isCompact
-      (isCompact_uIcc (a := x + a) (b := x + b))).intervalIntegrable
-    simpa only [add_sub_cancel_left] using hi.comp_add_left x
-  apply (hsub.intervalIntegrable.sub hadd).continuousOn_smul
+positive radii whenever the input and its reflection are integrable there. -/
+theorem intervalIntegrable_hilbertKernel_smul_sub {a b : ℝ} (ha : 0 < a) (hb : 0 < b)
+    {g : ℝ → X} (hg : IntervalIntegrable g volume a b)
+    (hg' : IntervalIntegrable (fun t ↦ g (-t)) volume a b) :
+    IntervalIntegrable (fun t ↦ (Real.pi * t)⁻¹ • (g t - g (-t))) volume a b := by
+  apply (hg.sub hg').continuousOn_smul
   apply ContinuousOn.inv₀ (by fun_prop)
   intro t ht
   exact mul_ne_zero Real.pi_ne_zero (ne_of_gt ((lt_min ha hb).trans_le ht.1))
 
 omit [CompleteSpace X] in
-/-- Fold an annular Hilbert integral onto the positive half-line. The two translated
-values enter with opposite signs because the Hilbert kernel is odd. -/
-theorem integral_hilbertKernel_eq_integral_sub (hf : LocallyIntegrable f) (x : ℝ)
-    {a b : ℝ} (ha : 0 < a) (hab : a ≤ b) :
-    (∫ t in {t : ℝ | a ≤ |t| ∧ |t| ≤ b}, (Real.pi * t)⁻¹ • f (x - t)) =
-      ∫ t in a..b, (Real.pi * t)⁻¹ • (f (x - t) - f (x + t)) := by
+/-- Fold an annular Hilbert integral onto the positive half-line. The input and its
+reflection enter with opposite signs because the Hilbert kernel is odd. -/
+theorem integral_hilbertKernel_eq_integral_sub {a b : ℝ} (ha : 0 < a) (hab : a ≤ b)
+    {g : ℝ → X} (hg : IntegrableOn g {t : ℝ | a ≤ |t| ∧ |t| ≤ b}) :
+    (∫ t in {t : ℝ | a ≤ |t| ∧ |t| ≤ b}, (Real.pi * t)⁻¹ • g t) =
+      ∫ t in a..b, (Real.pi * t)⁻¹ • (g t - g (-t)) := by
   let S := {t : ℝ | a ≤ |t| ∧ |t| ≤ b}
-  let g := S.indicator (fun t ↦ (Real.pi * t)⁻¹ • f (x - t))
+  let h := S.indicator (fun t ↦ (Real.pi * t)⁻¹ • g t)
   have hS : MeasurableSet S := by measurability
-  have hi : Integrable g := (integrableOn_hilbertKernel_smul ha
-    (((hf.comp_sub_left x).integrableOn_isCompact (isCompact_Icc (a := -b) (b := b))).mono_set
-      (fun t ht ↦ abs_le.mp ht.2))).integrable_indicator hS
+  have hi : Integrable h := (integrableOn_hilbertKernel_smul ha hg).integrable_indicator hS
   rw [← integral_indicator hS, integral_eq_setIntegral_Ioi_add_comp_neg hi,
     intervalIntegral.integral_of_le hab, ← integral_Icc_eq_integral_Ioc]
-  have heq : (fun t ↦ g t + g (-t)) =ᵐ[volume.restrict (Ioi 0)]
-      (Icc a b).indicator (fun t ↦ (Real.pi * t)⁻¹ • (f (x - t) - f (x + t))) := by
+  have heq : (fun t ↦ h t + h (-t)) =ᵐ[volume.restrict (Ioi 0)]
+      (Icc a b).indicator (fun t ↦ (Real.pi * t)⁻¹ • (g t - g (-t))) := by
     apply ae_restrict_of_forall_mem measurableSet_Ioi
     intro t ht
-    simp only [g, S, indicator_apply, mem_ofPred_eq, abs_neg, abs_of_pos ht,
-      mem_Icc, mul_neg, inv_neg, sub_neg_eq_add, neg_smul, smul_sub]
+    simp only [h, S, indicator_apply, mem_ofPred_eq, abs_neg, abs_of_pos ht,
+      mem_Icc, mul_neg, inv_neg, neg_smul, smul_sub]
     split_ifs <;> simp [sub_eq_add_neg]
   rw [integral_congr_ae heq, setIntegral_indicator measurableSet_Icc,
     inter_eq_right.mpr (show Icc a b ⊆ Ioi 0 from fun _ ht ↦ ha.trans_le ht.1)]
@@ -95,18 +89,22 @@ theorem tendsto_integral_hilbertKernel_iff_geometric_cutoffs
   let g := fun t ↦ (Real.pi * t)⁻¹ • (f (x - t) - f (x + t))
   have hloc := hf.locallyIntegrable hp
   have hq0 : 0 < q := zero_lt_one.trans hq
+  have hfold {a b : ℝ} (ha : 0 < a) (hab : a ≤ b) :=
+    integral_hilbertKernel_eq_integral_sub ha hab
+      (((hloc.comp_sub_left x).integrableOn_isCompact (isCompact_Icc (a := -b) (b := b))).mono_set
+        (fun t ht ↦ abs_le.mp ht.2))
   have heq : (fun u : ℝ × ℝ ↦ ∫ t in {t : ℝ | u.1 ≤ |t| ∧ |t| ≤ u.2},
       (Real.pi * t)⁻¹ • f (x - t)) =ᶠ[𝓝[>] 0 ×ˢ atTop]
       fun u ↦ ∫ t in u.1..u.2, g t := by
     filter_upwards [prod_mem_prod (Ioo_mem_nhdsGT zero_lt_one)
       (eventually_ge_atTop (1 : ℝ))] with u hu
-    exact integral_hilbertKernel_eq_integral_sub hloc x hu.1.1 (hu.1.2.le.trans hu.2)
+    simpa only [sub_neg_eq_add] using hfold hu.1.1 (hu.1.2.le.trans hu.2)
   have heqGrid : (fun u : ℤ × ℤ ↦ ∫ t in {t : ℝ | q ^ u.1 ≤ |t| ∧ |t| ≤ q ^ u.2},
       (Real.pi * t)⁻¹ • f (x - t)) =ᶠ[atBot ×ˢ atTop]
       fun u ↦ ∫ t in q ^ u.1..q ^ u.2, g t := by
     filter_upwards [prod_mem_prod (eventually_le_atBot (0 : ℤ))
       (eventually_ge_atTop (0 : ℤ))] with u hu
-    exact integral_hilbertKernel_eq_integral_sub hloc x (zpow_pos hq0 _)
+    simpa only [sub_neg_eq_add] using hfold (zpow_pos hq0 _)
       (zpow_le_zpow_right₀ hq.le (hu.1.trans hu.2))
   have hshort {l : Filter ℝ} (hpos : ∀ᶠ a in l, 0 < a)
       (h : TendstoUniformlyOn (fun a c : ℝ ↦
@@ -115,10 +113,16 @@ theorem tendsto_integral_hilbertKernel_iff_geometric_cutoffs
       TendstoUniformlyOn (fun a c ↦ ∫ t in a..c * a, g t) (fun _ ↦ 0) l (Icc 1 q) := by
     apply h.congr
     filter_upwards [hpos] with a ha c hc
-    exact integral_hilbertKernel_eq_integral_sub hloc x ha (le_mul_of_one_le_left ha.le hc.1)
+    simpa only [sub_neg_eq_add] using hfold ha (le_mul_of_one_le_left ha.le hc.1)
   rw [tendsto_congr' heq, tendsto_congr' heqGrid]
-  exact intervalIntegral.tendsto_integral_iff_geometric_cutoffs hq
-    (fun _ _ ha hb ↦ intervalIntegrable_hilbertKernel_sub hloc x ha hb)
+  exact intervalIntegral.tendsto_integral_iff_geometric_cutoffs (f := g) hq
+    (fun a b ha hb ↦ by
+      simpa only [sub_neg_eq_add] using intervalIntegrable_hilbertKernel_smul_sub ha hb
+        ((hloc.comp_sub_left x).integrableOn_isCompact
+          (isCompact_uIcc (a := a) (b := b))).intervalIntegrable (by
+          have hi := (hloc.integrableOn_isCompact
+            (isCompact_uIcc (a := x + a) (b := x + b))).intervalIntegrable
+          simpa only [sub_neg_eq_add, add_sub_cancel_left] using hi.comp_add_left x))
     (hshort self_mem_nhdsWithin (by simpa only [Real.coe_toNNReal q hq0.le] using
       tendstoUniformlyOn_integral_hilbertKernel_nhdsGT_zero x (hloc x) hx q.toNNReal))
     (hshort (eventually_gt_atTop 0) (by simpa only [Real.coe_toNNReal q hq0.le] using
