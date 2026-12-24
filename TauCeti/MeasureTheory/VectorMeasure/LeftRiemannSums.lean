@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Topology.Order.Cadlag
 public import TauCeti.MeasureTheory.Measure.Stieltjes.Gaps
-public import TauCeti.MeasureTheory.VectorMeasure.BoundedVariation
+public import TauCeti.MeasureTheory.VectorMeasure.BoundedVariation.Basic
 import Mathlib.MeasureTheory.Integral.IntegrableOn
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.Basic
 import TauCeti.Order.Interval.Set.Subdivision
