@@ -6,10 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Log.Base
-public import Mathlib.Analysis.SpecialFunctions.Sqrt
 public import Mathlib.MeasureTheory.Measure.Real
-public import Mathlib.MeasureTheory.Measure.Typeclasses.Probability
-import Mathlib.Analysis.PSeries
+import TauCeti.Analysis.PSeries.Shifted
 import TauCeti.Analysis.Real.Sqrt
 
 /-!
@@ -24,8 +22,8 @@ where `F i` is a risk, `L ρ i` an empirical margin loss, nondecreasing in `ρ`,
 `c ≥ 0`, a
 complexity term. Such a bound cannot be applied at a margin read off the sample, since the
 exceptional event depends on `ρ`. This file proves the version uniform in the margin
-(`TauCeti.measureReal_exists_margin_lt_le`): outside a single event of probability at most `δ`,
-every member and every margin `ρ ∈ (0, r]` satisfy
+(`MeasureTheory.Measure.measureReal_exists_margin_lt_le`): outside a single event of probability
+at most `δ`, every member and every margin `ρ ∈ (0, r]` satisfy
 
   `F i ≤ L ρ i + 2 c / ρ + √(log (log₂ (2 r / ρ)) / n) + √(log (2 / δ) / (2 n))`.
 
@@ -43,7 +41,8 @@ classifiers of norm at most one.
 
 ## Main results
 
-* `TauCeti.measureReal_exists_margin_lt_le`: the margin bound uniform over `ρ ∈ (0, r]`.
+* `MeasureTheory.Measure.measureReal_exists_margin_lt_le`: the margin bound uniform over
+  `ρ ∈ (0, r]`.
 
 ## References
 
@@ -98,23 +97,9 @@ private theorem div_add_sqrt_le_of_le {r ρ c δ : ℝ} {k n : ℕ} (hc : 0 ≤ 
     exact Real.sqrt_le_sqrt (div_le_div_of_nonneg_right (Real.log_le_log hK hk) n.cast_nonneg)
   linarith
 
-/-- The confidences `δ / (2 (k + 1)²)` of the grid points add up to at most `δ`. -/
-private theorem tsum_ofReal_div_two_mul_sq_le {δ : ℝ} (hδ : 0 ≤ δ) :
-    ∑' k : ℕ, ENNReal.ofReal (δ / (2 * ((k : ℝ) + 1) ^ 2)) ≤ ENNReal.ofReal δ := by
-  refine ENNReal.tsum_le_of_sum_range_le fun m ↦ ?_
-  rw [← ENNReal.ofReal_sum_of_nonneg fun k _ ↦ by positivity]
-  refine ENNReal.ofReal_le_ofReal ?_
-  have hsum : ∑ k ∈ Finset.range m, (((k : ℝ) + 1) ^ 2)⁻¹ ≤ 2 := by
-    have h := sum_Ioo_inv_sq_le (α := ℝ) 0 (m + 1)
-    rw [← Finset.Ico_add_one_left_eq_Ioo, Finset.sum_Ico_eq_sum_range] at h
-    simpa [add_comm] using h
-  calc ∑ k ∈ Finset.range m, δ / (2 * ((k : ℝ) + 1) ^ 2)
-      = δ / 2 * ∑ k ∈ Finset.range m, (((k : ℝ) + 1) ^ 2)⁻¹ := by
-        rw [Finset.mul_sum]
-        refine Finset.sum_congr rfl fun k _ ↦ ?_
-        field_simp
-    _ ≤ δ / 2 * 2 := by gcongr
-    _ = δ := by ring
+end TauCeti
+
+namespace MeasureTheory.Measure
 
 /-- **Margin bounds uniform in the margin.** Let `F i` and `L ρ i` be random quantities indexed
 by the members `i` of a class, with `L ρ i` nondecreasing in the margin `ρ ∈ (0, r]`, let
@@ -150,7 +135,7 @@ theorem measureReal_exists_margin_lt_le {Ω ι : Type*} [MeasurableSpace Ω] (μ
     obtain ⟨k, hk1, hk2⟩ := exists_nat_pow_near ((one_le_div hρ).2 hρr) (one_lt_two (α := ℝ))
     have hmono : L (r / 2 ^ (k + 1)) i ω ≤ L ρ i ω :=
       hL i ω (hρk k) ⟨hρ, hρr⟩ ((div_le_iff₀ (by positivity)).2 ((div_lt_iff₀' hρ).1 hk2).le)
-    have hdet := div_add_sqrt_le_of_le (n := n) hc hρ hδ ((le_div_iff₀ hρ).1 hk1)
+    have hdet := TauCeti.div_add_sqrt_le_of_le (n := n) hc hρ hδ ((le_div_iff₀ hρ).1 hk1)
     exact mem_iUnion.2 ⟨k, i, by linarith⟩
   have hEk : ∀ k : ℕ, μ (E k) ≤ ENNReal.ofReal (δ / (2 * ((k : ℝ) + 1) ^ 2)) := by
     intro k
@@ -163,6 +148,6 @@ theorem measureReal_exists_margin_lt_le {Ω ι : Type*} [MeasurableSpace Ω] (μ
   calc μ _ ≤ μ (⋃ k, E k) := measure_mono hsub
     _ ≤ ∑' k, μ (E k) := measure_iUnion_le E
     _ ≤ ∑' k : ℕ, ENNReal.ofReal (δ / (2 * ((k : ℝ) + 1) ^ 2)) := tsum_le_tsum hEk
-    _ ≤ ENNReal.ofReal δ := tsum_ofReal_div_two_mul_sq_le hδ.le
+    _ ≤ ENNReal.ofReal δ := TauCeti.tsum_ofReal_div_two_mul_natCast_add_one_sq_le hδ.le
 
-end TauCeti
+end MeasureTheory.Measure
