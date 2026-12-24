@@ -34,8 +34,8 @@ perturbation lemma for complete filtered contractions, where the series need not
 
 ## Main results
 
-* `TauCeti.IsCompleteFiltration.bijOn_one_sub`: if `T` raises the filtration, then
-  `1 - T` is bijective on its initial submodule, which may be proper.
+* `TauCeti.IsCompleteFiltration.bijOn_one_sub`: if `T` raises a complete separated filtration,
+  then `1 - T` is bijective on its initial submodule, which may be proper.
 
 * `Module.End.mem_of_one_add_apply_mem`: if `T` raises a decreasing filtration with `F 0 = ⊤`,
   then `(1 + T) u ∈ F k` forces `u ∈ F k`.
@@ -275,8 +275,8 @@ variable {F : ℕ → Submodule R M} (hF : IsCompleteFiltration F) (hF0 : F 0 = 
   {T : Module.End R M} (hT : ∀ n, (F n).map T ≤ F (n + 1))
 include hF hT
 
-/-- Subtracting a filtration-raising operator from the identity gives a bijection on
-the initial submodule, even when the filtration does not start at the whole space. -/
+/-- If `T` raises a complete separated filtration, then `1 - T` is bijective on `F 0`,
+even when this initial submodule is proper. -/
 theorem bijOn_one_sub : Set.BijOn ⇑(1 - T) (F 0) (F 0) := by
   have hle (n : ℕ) : (F n).map (1 - T) ≤ F n := by
     rintro _ ⟨x, hx, rfl⟩

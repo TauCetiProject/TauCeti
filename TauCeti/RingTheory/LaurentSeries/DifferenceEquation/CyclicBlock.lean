@@ -13,7 +13,6 @@ import TauCeti.LinearAlgebra.Monomial
 import TauCeti.Data.ZMod.IntCast
 import TauCeti.RingTheory.LaurentSeries.Basic
 import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.FieldSimp
 
 /-!
 # Formal difference equations between cyclic blocks
@@ -248,12 +247,19 @@ theorem bijOn_sub_cyclicMonomialMatrix_mul_map_rescale_mul_inv (a b : ℤ)
         (cyclicMatrixLattice R (V := R) m n (c + min 0 ((a : ℚ) / m - (b : ℚ) / n))) := by
   let e := curryMatrixLinearEquiv R (V := R⸨X⸩) (ZMod m) (ZMod n)
   have he (z : ℚ) : Set.BijOn e.symm.toEquiv (cyclicMatrixLattice R (V := R) m n z)
-      (weightedLattice R (V := R) (cyclicWeight m n) z) :=
-    e.symm.toEquiv.bijective.bijOn_preimage
+      (weightedLattice R (V := R) (cyclicWeight m n) z) := by
+    have hpre : (cyclicMatrixLattice R (V := R) m n z : Set _) =
+        e.symm ⁻¹' (weightedLattice R (V := R) (cyclicWeight m n) z : Set _) := by
+      ext X
+      simp only [SetLike.mem_coe, Set.mem_preimage, mem_cyclicMatrixLattice_iff_uncurry,
+        e, curryMatrixLinearEquiv_symm_apply]
+    rw [hpre, LinearEquiv.coe_toEquiv]
+    exact e.symm.bijective.bijOn_preimage
   have ht := bijOn_one_sub_cyclicBlockShift a b (fun i ↦ u i.1 * (v i.2)⁻¹)
     (fun _ ↦ q) hne c
   rw [← transport_shift a b u v q]
-  exact (he _).equiv_symm.comp (ht.comp (he c))
+  simpa only [LinearEquiv.coe_symm_toEquiv, LinearEquiv.symm_symm, LinearEquiv.coe_toEquiv]
+    using (he (c + min 0 ((a : ℚ) / m - (b : ℚ) / n))).equiv_symm.comp (ht.comp (he c))
 
 /-- Formal kernel and cokernel vanish for the difference between unequal-slope cyclic blocks. -/
 theorem sub_cyclicMonomialMatrix_mul_map_rescale_mul_inv_bijective
