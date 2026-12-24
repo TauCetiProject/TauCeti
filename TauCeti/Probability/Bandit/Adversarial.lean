@@ -19,7 +19,7 @@ policy against it compares the expected sum of its rewards with the best single 
 ## Main definitions
 
 * `TauCeti.Bandit.advEnv x`: the environment of the oblivious adversary with reward table `x`, the
-  deterministic kernel of `x t` in round `t`, for countable `ι` with measurable singletons.
+  deterministic kernel of `x t` in round `t`, for a discrete measurable space `ι` of arms.
 * `TauCeti.Bandit.advRegret x π n`: the largest total reward `∑ t < n, x t a` of a single arm minus
   the expected sum of the rewards of the rounds `t < n` of the interaction of `π` with `advEnv x`,
   for finite nonempty `ι`.
@@ -49,19 +49,19 @@ open Finset MeasureTheory ProbabilityTheory
 
 namespace TauCeti.Bandit
 
-variable {ι : Type*} [MeasurableSpace ι] [Countable ι] [MeasurableSingletonClass ι]
+variable {ι : Type*} [MeasurableSpace ι] [DiscreteMeasurableSpace ι]
 
 section Env
 
 /-- The environment of the oblivious adversary with reward table `x`: the reward of round `t` at
 the arm `a` is `x t a`, given by the deterministic kernel of `x t`. -/
 def advEnv (x : ℕ → ι → ℝ) (t : ℕ) : Kernel ι ℝ :=
-  Kernel.deterministic (x t) (measurable_of_countable _)
+  Kernel.deterministic (x t) .of_discrete
 
 variable (x : ℕ → ι → ℝ)
 
 /-- Unfolding `TauCeti.Bandit.advEnv`. -/
-theorem advEnv_def (t : ℕ) : advEnv x t = Kernel.deterministic (x t) (measurable_of_countable _) :=
+theorem advEnv_def (t : ℕ) : advEnv x t = Kernel.deterministic (x t) .of_discrete :=
   (rfl)
 
 /-- The reward law of the arm `a` in round `t` against the table `x` is the point mass at
@@ -88,7 +88,7 @@ arm `a` played in round `t`. -/
 theorem ae_reward_eq_advEnv : ∀ᵐ ω ∂envLaw (advEnv x) π, ∀ t, (ω t).2 = x t (ω t).1 := by
   refine ae_all_iff.2 fun t ↦ ?_
   have hs : MeasurableSet {p : ι × ℝ | p.2 = x t p.1} :=
-    measurableSet_eq_fun measurable_snd ((measurable_of_countable (x t)).comp measurable_fst)
+    measurableSet_eq_fun measurable_snd (Measurable.of_discrete.comp measurable_fst)
   have h : ∀ᵐ p ∂(envLaw (advEnv x) π).map (fun ω ↦ ω t), p.2 = x t p.1 := by
     rw [envLaw_advEnv_map_eval, ae_map_iff (by fun_prop) hs]
     exact ae_of_all _ fun _ ↦ rfl
@@ -96,7 +96,7 @@ theorem ae_reward_eq_advEnv : ∀ᵐ ω ∂envLaw (advEnv x) π, ∀ t, (ω t).2
 
 /-- Against a reward table `y` that does not depend on the round, the environment of the
 oblivious adversary is the reward kernel of the stochastic bandit of point masses at `y`. -/
-theorem advEnv_const (y : ι → ℝ) :
+theorem advEnv_const [Countable ι] (y : ι → ℝ) :
     advEnv (fun _ ↦ y) = fun _ ↦ rewardKernel (fun a ↦ diracProba (y a)) := by
   funext t
   ext1 a
@@ -104,7 +104,7 @@ theorem advEnv_const (y : ι → ℝ) :
 
 /-- Against a reward table `y` that does not depend on the round, the law of the interaction is
 the law of the stochastic bandit of point masses at `y`. -/
-theorem envLaw_advEnv_const (y : ι → ℝ) :
+theorem envLaw_advEnv_const [Countable ι] (y : ι → ℝ) :
     envLaw (advEnv fun _ ↦ y) π = banditLaw (fun a ↦ diracProba (y a)) π := by
   simp only [advEnv_const, banditLaw_def]
 
