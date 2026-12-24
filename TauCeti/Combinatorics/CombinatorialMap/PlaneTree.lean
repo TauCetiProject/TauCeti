@@ -91,7 +91,9 @@ noncomputable def rootedClassEquiv : {t : PlaneTree Unit // t.size = n + 1} ≃
       obtain ⟨⟨τ, t⟩, ⟨hτ, ht⟩, -⟩ :=
         T.property.existsUnique_isContourMap_transport (edgeCount_fin _) 0
       exact ⟨⟨t, ht.size_eq⟩, (RootedClass.mk_eq_mk_iff.2
-        ⟨τ, hτ, (isContourMap_iff_eq_contourMap ht.size_eq).1 ht⟩).symm⟩
+        ⟨τ, hτ, by
+          simpa only [smul_eq_transport] using
+            (isContourMap_iff_eq_contourMap ht.size_eq).1 ht⟩).symm⟩
 
 /-- The equivalence sends a plane tree to the class of its contour map. -/
 @[simp]
