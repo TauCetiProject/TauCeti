@@ -73,7 +73,7 @@ classes. -/
 theorem groupoidEMass_eq_tsum_out :
     groupoidEMass C = ∑' c : _root_.Quotient (isIsomorphicSetoid C),
       (ENat.card (Aut c.out) : ℝ≥0∞)⁻¹ :=
-  groupoidEMass_eq_tsum Quotient.out (mk_out_bijective C)
+  groupoidEMass_eq_tsum Quotient.out (isIsomorphicSetoid_mk_out_bijective C)
 
 /-- For a category with finitely many isomorphism classes, the extended mass is the mass. -/
 theorem groupoidEMass_eq_ofReal [Finite (_root_.Quotient (isIsomorphicSetoid C))] :

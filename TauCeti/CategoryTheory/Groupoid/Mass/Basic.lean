@@ -103,7 +103,7 @@ classes. -/
 theorem groupoidMass_eq_finsum_out :
     groupoidMass C = ∑ᶠ c : _root_.Quotient (isIsomorphicSetoid C),
       ((Nat.card (Aut c.out) : ℚ))⁻¹ :=
-  groupoidMass_eq_finsum Quotient.out (mk_out_bijective C)
+  groupoidMass_eq_finsum Quotient.out (isIsomorphicSetoid_mk_out_bijective C)
 
 /-- A nonempty category in which any two objects are isomorphic in exactly one way, such as the
 category of zero objects of a category, has mass `1`. -/

@@ -27,7 +27,7 @@ disjoint union `C ⊕ D` with the disjoint union of the classes
 (`CategoryTheory.Equivalence.isomorphismClassesEquiv`).
 
 The chosen representatives of the classes, and their images under an equivalence, meet every class
-exactly once (`CategoryTheory.mk_out_bijective`,
+exactly once (`TauCeti.isIsomorphicSetoid_mk_out_bijective`,
 `CategoryTheory.Equivalence.mk_functor_obj_out_bijective`).
 -/
 
@@ -100,7 +100,7 @@ variable {C : Type u₁} [Category.{v₁} C] {D : Type u₂} [Category.{v₂} D]
 variable (C) in
 /-- The chosen representatives of the isomorphism classes meet every isomorphism class exactly
 once. -/
-theorem CategoryTheory.mk_out_bijective :
+theorem TauCeti.isIsomorphicSetoid_mk_out_bijective :
     Function.Bijective fun c : Quotient (isIsomorphicSetoid C) ↦
       (⟦c.out⟧ : Quotient (isIsomorphicSetoid C)) := by
   simp only [Quotient.out_eq]
