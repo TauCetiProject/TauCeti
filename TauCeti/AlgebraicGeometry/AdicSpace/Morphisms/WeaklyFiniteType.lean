@@ -565,9 +565,7 @@ theorem LocallyOfWeaklyFiniteType.exists_openImmersion_over_rationalLocalization
     (fun hα hβ ↦ by rw [Pair.Hom.toRingHom_comp]; exact hβ.comp hα)
     (fun C T s hT ↦ (isTopologicallyFiniteType_toRationalLocalizationHom
       C.pairOfDefinition C.le_plus C.isSheaf C.hom T s hT).isTopologicallyFiniteType_toRingHom)
-    (fun h ↦ by
-      rw [Pair.Hom.toRingHom_comp] at h
-      exact h.of_comp (Pair.Hom.continuous_toRingHom _) (Pair.Hom.continuous_toRingHom _))
+    (fun h ↦ Pair.Hom.isTopologicallyFiniteType_toRingHom_of_comp h)
     ((locallyOfWeaklyFiniteType_iff_chartLocally f).mp hf) CY x ha₀
 
 end CompleteChart

@@ -949,8 +949,7 @@ private theorem isCompact_preimage_inter_preimage_of_isCompact
     exact isCompact_preimage_inter_preimage_of_mem_stablySheafyAffinoidOpens hs hg CS CX φ hφ hsq
       hW ((hWw.trans_subset (htK w hw)).trans hKV)
   convert t.isCompact_biUnion hpiece using 1
-  rw [hK, Set.sUnion_image, Set.preimage_iUnion₂, Set.inter_iUnion₂]
-  rfl
+  rw [hK, Set.sUnion_image, Set.preimage_iUnion₂, Set.inter_iUnion₂, Finset.set_biUnion_coe]
 
 /-- **Quasi-compactness of base changes over an affinoid chart**: in a pullback square
 `IsPullback p q f g` with `f` quasi-compact and locally of weakly finite type, `g` adic and `Y`
