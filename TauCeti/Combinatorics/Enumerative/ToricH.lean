@@ -12,8 +12,10 @@ public import Mathlib.Data.Finset.Grade
 public import Mathlib.Data.Finset.Interval
 import Mathlib.Algebra.Polynomial.Degree.IsMonicOfDegree
 import Mathlib.Algebra.Ring.GeomSum
+import Mathlib.Tactic.ComputeDegree
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Polynomial.Reverse.Truncation
+import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra
 
 /-!
 # The toric h-polynomial of an Eulerian poset
@@ -23,7 +25,7 @@ Let `P` be a locally finite poset with a least element, graded by `ℕ`, with gr
 defined together by recursion on `t`. Both are `1` at `t = ⊥`, and for `t ≠ ⊥`
 
 * `h(t) = ∑_{s < t} g(s) (x - 1) ^ (ρ(t) - 1 - ρ(s))`,
-* `g(t)` consists of the terms of `(1 - x) h(t)` of degree less than `ρ(t) / 2`.
+* `g(t)` consists of the terms of `(1 - x) h(t)` in the degrees `i` with `2 i < ρ(t)`.
 
 For the face lattice of a polytope with rational vertices, the coefficients of `h(⊤)` are the
 intersection cohomology Betti numbers of a projective toric variety, whence the name. For the
@@ -71,7 +73,7 @@ section Defs
 
 open scoped Classical in
 /-- The **toric g-polynomial** of the interval `[⊥, t]`. It is `1` for `t = ⊥`. For `t ≠ ⊥` it
-consists of the terms of `(1 - X) * toricH t` of degree less than `grade ℕ t / 2`; see
+consists of the terms of `(1 - X) * toricH t` in the degrees `i` with `2 * i < grade ℕ t`; see
 `TauCeti.toricG_of_ne_bot` and `TauCeti.coeff_toricG`. -/
 noncomputable def toricG (t : P) : ℤ[X] :=
   if t = ⊥ then 1 else
@@ -106,7 +108,7 @@ theorem toricG_of_ne_bot {t : P} (ht : t ≠ ⊥) :
     sum_attach (Ico ⊥ t) fun s => toricG s * (X - 1) ^ (grade ℕ t - 1 - grade ℕ s)]
 
 /-- For `t ≠ ⊥`, the coefficients of the toric g-polynomial are those of `(1 - X) * toricH t` in
-degrees less than `grade ℕ t / 2`, and `0` in all other degrees. -/
+the degrees `i` with `2 * i < grade ℕ t`, and `0` in all other degrees. -/
 theorem coeff_toricG {t : P} (ht : t ≠ ⊥) (i : ℕ) :
     (toricG t).coeff i = if 2 * i < grade ℕ t then ((1 - X) * toricH t).coeff i else 0 := by
   rw [toricG_of_ne_bot ht, coeff_modByMonic_X_pow_half]
@@ -119,8 +121,8 @@ theorem coeff_zero_toricG (t : P) : (toricG t).coeff 0 = (toricH t).coeff 0 := b
   · have : 0 < grade ℕ t := Nat.pos_of_ne_zero (mt grade_eq_bot_iff.1 ht)
     simp [coeff_toricG ht, sub_mul, this]
 
-/-- In positive degrees less than `grade ℕ t / 2`, the coefficients of the toric g-polynomial are
-the differences of consecutive coefficients of the toric h-polynomial. -/
+/-- In the positive degrees `j` with `2 * j < grade ℕ t`, the coefficients of the toric g-polynomial
+are the differences of consecutive coefficients of the toric h-polynomial. -/
 theorem coeff_succ_toricG {t : P} {i : ℕ} (hi : 2 * (i + 1) < grade ℕ t) :
     (toricG t).coeff (i + 1) = (toricH t).coeff (i + 1) - (toricH t).coeff i := by
   have ht : t ≠ ⊥ := by
@@ -132,22 +134,18 @@ end Defs
 
 section Degree
 
-/-- For `t ≠ ⊥`, the toric g-polynomial has degree less than `grade ℕ t / 2`. -/
+/-- For `t ≠ ⊥`, twice the degree of the toric g-polynomial is less than `grade ℕ t`. -/
 theorem two_mul_natDegree_toricG_lt {t : P} (ht : t ≠ ⊥) :
     2 * (toricG t).natDegree < grade ℕ t := by
   rw [toricG_of_ne_bot ht]
   exact two_mul_natDegree_modByMonic_X_pow_half_lt _
     (Nat.pos_of_ne_zero (mt grade_eq_bot_iff.1 ht))
 
-/-- The toric g-polynomial has degree at most `grade ℕ t / 2`, with equality for `t = ⊥`. -/
+/-- Twice the degree of the toric g-polynomial is at most `grade ℕ t`, with equality for `t = ⊥`. -/
 theorem two_mul_natDegree_toricG_le (t : P) : 2 * (toricG t).natDegree ≤ grade ℕ t := by
   by_cases ht : t = ⊥
   · simp [ht]
   · exact (two_mul_natDegree_toricG_lt ht).le
-
-private theorem isMonicOfDegree_X_sub_one_pow (k : ℕ) :
-    IsMonicOfDegree ((X - 1 : ℤ[X]) ^ k) k := by
-  simpa using (isMonicOfDegree_X_sub_one (1 : ℤ)).pow k
 
 /-- The toric h-polynomial of `[⊥, t]` is monic of degree `ρ(t) - 1`: for `t ≠ ⊥`, the summand of
 `⊥` in the recursion is `(X - 1) ^ (ρ(t) - 1)`, and all other summands have a smaller degree. -/
@@ -156,7 +154,9 @@ private theorem isMonicOfDegree_toricH (t : P) :
   classical
   by_cases ht : t = ⊥
   · simp [ht]
-  have hpow := isMonicOfDegree_X_sub_one_pow (grade ℕ t - 1)
+  have hX (k : ℕ) : IsMonicOfDegree ((X - 1 : ℤ[X]) ^ k) k := by
+    simpa using (isMonicOfDegree_X_sub_one (1 : ℤ)).pow k
+  have hpow := hX (grade ℕ t - 1)
   rw [toricH_of_ne_bot ht, ← add_sum_erase _ _ (left_mem_Ico.2 (bot_lt_iff_ne_bot.2 ht)),
     toricG_bot, one_mul, grade_bot, Nat.bot_eq_zero, Nat.sub_zero]
   have hdeg : (∑ s ∈ (Ico ⊥ t).erase ⊥, toricG s * (X - 1) ^ (grade ℕ t - 1 - grade ℕ s)).degree <
@@ -168,7 +168,7 @@ private theorem isMonicOfDegree_toricH (t : P) :
     have h1 : grade ℕ s < grade ℕ t := grade_strictMono (mem_Ico.1 hst).2
     have h2 := two_mul_natDegree_toricG_lt hs0
     refine degree_le_natDegree.trans_lt (WithBot.coe_lt_coe.2 (natDegree_mul_le.trans_lt ?_))
-    rw [(isMonicOfDegree_X_sub_one_pow _).natDegree_eq, Nat.cast_id]
+    rw [(hX _).natDegree_eq, Nat.cast_id]
     omega
   exact ⟨by rw [natDegree_add_eq_left_of_degree_lt hdeg, hpow.natDegree_eq],
     hpow.monic.add_of_left hdeg⟩
@@ -204,10 +204,6 @@ theorem toricG_add_X_sub_one_mul_toricH {t : P} (ht : t ≠ ⊥) :
   rw [← insert_right_Ico bot_le, sum_insert right_notMem_Ico, Nat.sub_self, pow_zero, mul_one,
     X_sub_one_mul_toricH ht]
 
-private theorem reflect_X_sub_one_pow (k : ℕ) :
-    ((X - 1 : ℤ[X]) ^ k).reflect k = (-(X - 1)) ^ k := by
-  rw [neg_sub, ← reverse_X_sub_one_pow, reverse, (isMonicOfDegree_X_sub_one_pow _).natDegree_eq]
-
 /-- Reflecting the recursion for `toricH t` termwise. -/
 private theorem reflect_toricH_eq_sum {t : P} (ht : t ≠ ⊥) :
     (toricH t).reflect (grade ℕ t - 1) = ∑ s ∈ Ico ⊥ t,
@@ -221,8 +217,8 @@ private theorem reflect_toricH_eq_sum {t : P} (ht : t ≠ ⊥) :
         refine sum_congr rfl fun s hs => ?_
         have hst : grade ℕ s < grade ℕ t := grade_strictMono (mem_Ico.1 hs).2
         have hdeg := two_mul_natDegree_toricG_le s
-        rw [← reflect_X_sub_one_pow,
-          ← reflect_mul _ _ (by omega) (isMonicOfDegree_X_sub_one_pow _).natDegree_eq.le,
+        rw [neg_sub, ← reflect_X_sub_one_pow,
+          ← reflect_mul _ _ (by omega) (by compute_degree),
           show grade ℕ s + (grade ℕ t - 1 - grade ℕ s) = grade ℕ t - 1 by omega]
 
 /-- If the coefficients of `toricH t` are symmetric, then adding `(X - 1) * toricH t` to `toricG t`
@@ -231,10 +227,10 @@ theorem toricG_add_X_sub_one_mul_toricH_eq_reflect {t : P} (ht : t ≠ ⊥)
     (h : (toricH t).reflect (grade ℕ t - 1) = toricH t) :
     toricG t + (X - 1) * toricH t = (toricG t).reflect (grade ℕ t) := by
   have hanti : ((X - 1) * toricH t).reflect (grade ℕ t) = -((X - 1) * toricH t) := by
-    have := reflect_mul ((X - 1) ^ 1) (toricH t) (isMonicOfDegree_X_sub_one_pow 1).natDegree_eq.le
+    have := reflect_mul ((X - 1) ^ 1) (toricH t) (F := 1) (by compute_degree)
       (natDegree_toricH t).le
     rwa [Nat.add_sub_cancel' (Nat.one_le_iff_ne_zero.2 (mt grade_eq_bot_iff.1 ht)), h,
-      reflect_X_sub_one_pow, pow_one, pow_one, neg_mul] at this
+      reflect_X_sub_one_pow, pow_one, pow_one, ← neg_sub (X : ℤ[X]), neg_mul] at this
   have hg : toricG t = -(((X - 1) * toricH t) %ₘ X ^ ((grade ℕ t + 1) / 2)) := by
     rw [← neg_modByMonic, ← neg_mul, neg_sub, toricG_of_ne_bot ht]
   rw [hg]
@@ -250,27 +246,17 @@ private theorem sum_Icc_sum_Icc_mul_neg_pow
     {A : Type*} [CommRing A] (a : A) (G : P → A) (t : P) :
     ∑ u ∈ Icc ⊥ t, (∑ s ∈ Icc ⊥ u, G s * a ^ (grade ℕ u - grade ℕ s)) *
       (-a) ^ (grade ℕ t - grade ℕ u) = G t := by
-  calc _ = ∑ u ∈ Icc ⊥ t, ∑ s ∈ Icc ⊥ u,
-        G s * a ^ (grade ℕ t - grade ℕ s) * ((mu ℤ u t : ℤ) : A) := by
-        refine sum_congr rfl fun u hu => ?_
-        rw [sum_mul]
-        refine sum_congr rfl fun s hs => ?_
-        have hsu : grade ℕ s ≤ grade ℕ u := grade_mono (mem_Icc.1 hs).2
-        have hut : grade ℕ u ≤ grade ℕ t := grade_mono (mem_Icc.1 hu).2
-        rw [hP u t (mem_Icc.1 hu).2, neg_pow a, show grade ℕ t - grade ℕ s =
-          (grade ℕ u - grade ℕ s) + (grade ℕ t - grade ℕ u) by omega, pow_add]
-        push_cast
-        ring
-    _ = ∑ s ∈ Icc ⊥ t, ∑ u ∈ Icc s t,
-        G s * a ^ (grade ℕ t - grade ℕ s) * ((mu ℤ u t : ℤ) : A) :=
-        sum_comm' fun u s => by
-          simp only [mem_Icc, bot_le, true_and]
-          exact ⟨fun h => ⟨⟨h.2, h.1⟩, h.2.trans h.1⟩, fun h => ⟨h.1.2, h.1.1⟩⟩
-    _ = ∑ s ∈ Icc ⊥ t, if s = t then G s * a ^ (grade ℕ t - grade ℕ s) else 0 := by
-        refine sum_congr rfl fun s _ => ?_
-        rw [← mul_sum, ← Int.cast_sum, sum_Icc_mu_left]
-        split_ifs <;> simp
-    _ = _ := by simp
+  have h := moebius_inversion_bot (fun s => G s * a ^ (grade ℕ t - grade ℕ s)) _ (fun _ => rfl) t
+  rw [Nat.sub_self, pow_zero, mul_one] at h
+  rw [h, Icc_bot]
+  refine sum_congr rfl fun u hu => ?_
+  have hut : grade ℕ u ≤ grade ℕ t := grade_mono (mem_Iic.1 hu)
+  rw [← map_mu (Int.castRingHom A) (map_one _), hP u t (mem_Iic.1 hu), Icc_bot, sum_mul, mul_sum]
+  refine sum_congr rfl fun s hs => ?_
+  have hsu : grade ℕ s ≤ grade ℕ u := grade_mono (mem_Iic.1 hs)
+  rw [neg_pow a, show grade ℕ t - grade ℕ s =
+    (grade ℕ u - grade ℕ s) + (grade ℕ t - grade ℕ u) by omega, pow_add, map_pow, map_neg, map_one]
+  ring
 
 /-- **Symmetry of the toric h-polynomial** (Stanley). In an Eulerian poset,
 `h(t) = x ^ (ρ(t) - 1) h(t)(1 / x)`, where `h(t) = toricH t` and `ρ = grade ℕ`. -/
