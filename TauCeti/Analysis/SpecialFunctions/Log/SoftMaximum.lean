@@ -26,7 +26,7 @@ give a nonnegative contraction under the entry condition in
 `TauCeti.sum_sum_mul_iteratedFDeriv_two_softMaximum_single_nonneg`. The finite
 log-sum-exp shift identities bound its error as an approximation to the coordinate maximum.
 At positive scale it lies above its tangent hyperplanes
-(`TauCeti.sum_softWeight_mul_sub_le_softMaximum_sub`), by Jensen's inequality for `exp`.
+(`TauCeti.sum_softWeight_mul_sub_le_softMaximum_sub`).
 The normalized exponential weights `TauCeti.softWeight` are the softmax of the scaled coordinates
 (`TauCeti.softWeight_eq_softmax`).
 
@@ -320,8 +320,8 @@ lemma sum_softWeight_mul_sub_le_softMaximum_sub {β : ℝ} (hβ : 0 < β) (x y :
     rw [Real.le_log_iff_exp_le hSpos, Finset.mul_sum]
     simpa only [mul_left_comm β] using hJ
   rw [softMaximum_def, softMaximum_def, hy, Real.log_mul hZ.ne' hSpos.ne', ← sub_div,
-    add_sub_cancel_left, le_div_iff₀ hβ, mul_comm]
-  exact hlog
+    le_div_iff₀ hβ]
+  linarith only [hlog]
 
 /-- The operator norm of the soft-maximum Hessian is bounded by `2 * β` for `0 ≤ β`. -/
 lemma norm_iteratedFDeriv_two_softMaximum_le {β : ℝ} (hβ : 0 ≤ β)

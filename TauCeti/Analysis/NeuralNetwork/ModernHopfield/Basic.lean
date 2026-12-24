@@ -33,11 +33,6 @@ similarities `TauCeti.patternScores X ξ`, and the weights `p j` are its soft we
 * `TauCeti.modernEnergy_modernUpdate_add_le`: for `β > 0` one update lowers the energy by at
   least `‖f ξ - ξ‖² / 2`.
 
-The descent inequality comes from the tangent-plane bound for the convex log-sum-exp term
-(`TauCeti.sum_softWeight_mul_sub_le_softMaximum_sub`, Jensen's inequality for `exp`), with no
-smoothness bound on the energy: the energy need not have a `1`-Lipschitz gradient, so this is not
-an instance of the sufficient decrease of a gradient step.
-
 ## References
 
 * H. Ramsauer et al., *Hopfield Networks is All You Need*, ICLR 2021, arXiv:2008.02217v3:
@@ -66,33 +61,14 @@ variable {ι E : Type*}
 
 section Radius
 
-variable [NormedAddCommGroup E] (X : ι → E)
+variable [NormedAddCommGroup E] [Fintype ι] (X : ι → E)
 
-/-- The pattern radius is the largest norm of a pattern, and `0` when there are no patterns. -/
+/-- The pattern radius is the largest norm of a pattern, and `0` when there are no patterns: the
+sup norm `‖X‖` of the family of patterns. -/
 def patternRadius : ℝ :=
-  ⨆ j, ‖X j‖
+  ‖X‖
 
-lemma patternRadius_def : patternRadius X = ⨆ j, ‖X j‖ := (rfl)
-
-/-- Every pattern has norm at most the pattern radius. -/
-lemma norm_le_patternRadius [Finite ι] (j : ι) : ‖X j‖ ≤ patternRadius X := by
-  rw [patternRadius_def]
-  exact le_ciSup (Set.finite_range fun j ↦ ‖X j‖).bddAbove j
-
-/-- The pattern radius is nonnegative. -/
-lemma patternRadius_nonneg : 0 ≤ patternRadius X := by
-  rw [patternRadius_def]
-  exact Real.iSup_nonneg fun j ↦ norm_nonneg (X j)
-
-/-- The pattern radius is at most every nonnegative bound on the pattern norms. -/
-lemma patternRadius_le {M : ℝ} (hM : 0 ≤ M) (h : ∀ j, ‖X j‖ ≤ M) : patternRadius X ≤ M := by
-  rw [patternRadius_def]
-  exact Real.iSup_le h hM
-
-/-- With no patterns the pattern radius is `0`. -/
-@[simp] lemma patternRadius_of_isEmpty [IsEmpty ι] : patternRadius X = 0 := by
-  rw [patternRadius_def]
-  exact Real.iSup_of_isEmpty _
+lemma patternRadius_def : patternRadius X = ‖X‖ := (rfl)
 
 end Radius
 
@@ -169,14 +145,14 @@ lemma softMaximum_patternScores_le (ξ : E) :
     softMaximum β (patternScores X ξ) ≤
       patternRadius X * ‖ξ‖ + Real.log (Fintype.card ι) / β := by
   rcases isEmpty_or_nonempty ι with h | h
-  · simp
+  · simpa [patternRadius_def] using mul_nonneg (norm_nonneg X) (norm_nonneg ξ)
   rcases eq_or_ne β 0 with rfl | hβ
-  · simpa using mul_nonneg (patternRadius_nonneg X) (norm_nonneg ξ)
+  · simpa [patternRadius_def] using mul_nonneg (norm_nonneg X) (norm_nonneg ξ)
   refine (softMaximum_le_sup'_add_log_card_div hβ _).trans (add_le_add_left ?_ _)
   refine Finset.sup'_le _ _ fun j _ ↦ ?_
   rw [patternScores_apply]
   exact (real_inner_le_norm _ _).trans
-    (mul_le_mul_of_nonneg_right (norm_le_patternRadius X j) (norm_nonneg ξ))
+    (mul_le_mul_of_nonneg_right (norm_le_pi_norm X j) (norm_nonneg ξ))
 
 /-- The energy is at least `(‖ξ‖ - M)² / 2`, with `M` the pattern radius. -/
 theorem sq_norm_sub_patternRadius_div_two_le_modernEnergy (ξ : E) :
