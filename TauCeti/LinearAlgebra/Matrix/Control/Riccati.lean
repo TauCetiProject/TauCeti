@@ -42,6 +42,8 @@ and positive semidefiniteness and monotonicity of the updates follow. The inform
 
 ## Main results
 
+* `Matrix.kalmanGain_mul_mul_transpose` and `Matrix.measurementUpdate_mul_mul_transpose`: the gain
+  and the update of a linear image `L z` of a state `z`, from those of `z`.
 * `Matrix.joseph_eq_measurementUpdate_add`: the completion of the square, and
   `Matrix.joseph_kalmanGain`: the Joseph form of the Kalman gain is the measurement update.
 * `Matrix.joseph_sub_measurementUpdate_posSemidef` and `Matrix.joseph_eq_measurementUpdate_iff`:
@@ -168,6 +170,31 @@ theorem kalmanGain_zero_right : kalmanGain C R (0 : Matrix ι ι ℝ) = 0 := by
 @[simp]
 theorem measurementUpdate_zero_right : measurementUpdate C R (0 : Matrix ι ι ℝ) = 0 := by
   simp [measurementUpdate_def]
+
+omit [Fintype κ] [DecidableEq κ] in
+/-- The innovation covariance of the prior covariance `L P Lᵀ` of a linear image `x = L z` is that
+of `z` observed through `C L`. -/
+theorem innovationCov_mul_mul_transpose {ν : Type*} [Fintype ν] (C : Matrix κ ι ℝ)
+    (R : Matrix κ κ ℝ) (L : Matrix ι ν ℝ) (P : Matrix ν ν ℝ) :
+    innovationCov C R (L * P * Lᵀ) = innovationCov (C * L) R P := by
+  simp only [innovationCov_def, transpose_mul, Matrix.mul_assoc]
+
+/-- The Kalman gain of a linear image `x = L z` of a state `z` with covariance `P` is `L` times the
+gain of `z` observed through `C L`. -/
+theorem kalmanGain_mul_mul_transpose {ν : Type*} [Fintype ν] (C : Matrix κ ι ℝ)
+    (R : Matrix κ κ ℝ) (L : Matrix ι ν ℝ) (P : Matrix ν ν ℝ) :
+    kalmanGain C R (L * P * Lᵀ) = L * kalmanGain (C * L) R P := by
+  rw [kalmanGain_def, innovationCov_mul_mul_transpose, kalmanGain_def, transpose_mul]
+  simp only [Matrix.mul_assoc]
+
+/-- The measurement update commutes with linear images: for a state `x = L z`, where `z` has
+covariance `P`, it is the image under `L` of the update of `z` observed through `C L`. -/
+theorem measurementUpdate_mul_mul_transpose {ν : Type*} [Fintype ν] (C : Matrix κ ι ℝ)
+    (R : Matrix κ κ ℝ) (L : Matrix ι ν ℝ) (P : Matrix ν ν ℝ) :
+    measurementUpdate C R (L * P * Lᵀ) = L * measurementUpdate (C * L) R P * Lᵀ := by
+  rw [measurementUpdate_def, kalmanGain_mul_mul_transpose, measurementUpdate_def, Matrix.mul_sub,
+    Matrix.sub_mul]
+  simp only [Matrix.mul_assoc]
 
 /-- From the prior covariance `0` the Riccati map returns the process noise `Q`. -/
 @[simp]
