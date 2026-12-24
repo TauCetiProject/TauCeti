@@ -32,7 +32,8 @@ matrix `y = (1, P⁻¹)`, under the real linear map that multiplies the coordina
 `c j v` and conjugates it when `φ_v` is the conjugate of `v.embedding`. This map scales volumes by
 `∏_{j, v} |c j v|²`, and the covolume of `mixedLattice y` is
 `|det y|_𝔸⁻¹ · (2^{-r₂} √|d_K|) ^ n = ‖det P‖ · (2^{-r₂} √|d_K|) ^ n`
-(`Matrix.GeneralLinearGroup.ideleNorm_det_mul_covolume_mixedLattice`).
+(`Matrix.GeneralLinearGroup.ideleNorm_det_mul_covolume_mixedLattice`). The fundamental domain is
+the image of the parallelepiped of a basis of `mixedLattice y` (`ZSpan.map_fundamentalDomain`).
 
 ## Main results
 
@@ -106,44 +107,6 @@ private theorem exists_ite_conj_embedding_eq {φ : K →+* ℂ} {v : InfinitePla
   · exact ⟨false, fun x ↦ by simp [h]⟩
   · exact ⟨true, fun x ↦ by simp [← h, ComplexEmbedding.conjugate_coe_eq]⟩
 
-/-! ### Strict fundamental domains of lattices -/
-
-/-- A full lattice `L` of a finite-dimensional real space with an additive Haar measure `μ` has a
-measurable strict fundamental domain of measure the covolume of `L`. -/
-private theorem exists_fundamentalDomain_zLattice {V : Type*} [NormedAddCommGroup V]
-    [NormedSpace ℝ V] [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V] (μ : Measure V)
-    [μ.IsAddHaarMeasure] (L : Submodule ℤ V) [DiscreteTopology L] [IsZLattice ℝ L] :
-    ∃ F : Set V, MeasurableSet F ∧ μ F = ENNReal.ofReal (ZLattice.covolume L μ) ∧
-      ∀ x, ∃! l : L, (l : V) + x ∈ F := by
-  let b := (Module.Free.chooseBasis ℤ L).ofZLatticeBasis ℝ L
-  have hspan : Submodule.span ℤ (Set.range b) = L :=
-    (Module.Free.chooseBasis ℤ L).ofZLatticeBasis_span ℝ L
-  refine ⟨ZSpan.fundamentalDomain b, ZSpan.fundamentalDomain_measurableSet b, ?_, fun x ↦ ?_⟩
-  · rw [ZLattice.covolume_eq_measure_fundamentalDomain L μ
-      (ZLattice.isAddFundamentalDomain (Module.Free.chooseBasis ℤ L) μ)]
-    exact (ofReal_measureReal (ZSpan.fundamentalDomain_isBounded b).measure_lt_top.ne).symm
-  · have h := ZSpan.exist_unique_vadd_mem_fundamentalDomain b x
-    rw [hspan] at h
-    simpa only [Submodule.vadd_def, vadd_eq_add] using h
-
-/-- The image under a linear equivalence `T` of a strict fundamental domain of `L` is a strict
-fundamental domain of the points `l` with `T⁻¹ l ∈ L`. -/
-private theorem existsUnique_add_mem_image {V W : Type*} [AddCommGroup V] [Module ℝ V]
-    [AddCommGroup W] [Module ℝ W] (T : V ≃ₗ[ℝ] W) {L : Submodule ℤ V} {p : W → Prop}
-    (hp : ∀ l, p l ↔ T.symm l ∈ L) {F : Set V} (hF : ∀ x, ∃! l : L, (l : V) + x ∈ F) (z : W) :
-    ∃! l : {l // p l}, l.val + z ∈ T '' F := by
-  obtain ⟨⟨v, hv⟩, hvF, huniq⟩ := hF (T.symm z)
-  refine ⟨⟨T v, (hp _).2 (by rwa [LinearEquiv.symm_apply_apply])⟩, ⟨v + T.symm z, hvF, ?_⟩, ?_⟩
-  · rw [map_add, LinearEquiv.apply_symm_apply]
-  · rintro ⟨l, hl⟩ ⟨w, hw, hwl⟩
-    have h : T.symm l + T.symm z = w := by
-      rw [← map_add, ← hwl, LinearEquiv.symm_apply_apply]
-    have h1 := huniq ⟨T.symm l, (hp l).1 hl⟩ (show T.symm l + T.symm z ∈ F by rw [h]; exact hw)
-    refine Subtype.ext ?_
-    have h2 : T.symm l = v := congrArg Subtype.val h1
-    change l = T v
-    rw [← h2, LinearEquiv.apply_symm_apply]
-
 /-! ### The adelic matrix `(1, P⁻¹)` -/
 
 variable [Fintype ι] [DecidableEq ι]
@@ -171,9 +134,8 @@ private theorem mixedCoord_finiteFrame (P : GL ι 𝔸ᶠ[K]) (ξ : ι → K) :
   rw [← mixedMulVec_mixedCoord (finiteFrame P) ξ, mixedMulVec_apply]
   have h1 : (finiteFrame P : Matrix ι ι 𝔸[K]).map (fun a ↦ ringEquiv_mixedSpace K a.1) = 1 := by
     have h := congrArg (fun M ↦ M.map (ringEquiv_mixedSpace K)) (map_fst_finiteFrame P)
-    simp only [Matrix.map_map] at h
-    rw [show (fun a : 𝔸[K] ↦ ringEquiv_mixedSpace K a.1) =
-      (ringEquiv_mixedSpace K) ∘ (RingHom.fst K∞ 𝔸ᶠ[K]) from rfl, h]
+    simp only [Matrix.map_map, RingHom.coe_fst, Function.comp_def] at h
+    rw [h]
     exact Matrix.map_one _ (map_zero _) (map_one _)
   rw [h1, Matrix.one_mulVec]
 
@@ -190,13 +152,10 @@ private theorem mem_mixedLattice_finiteFrame_iff (P : GL ι 𝔸ᶠ[K]) {z : ι 
 private theorem det_finiteFrame (P : GL ι 𝔸ᶠ[K]) :
     det (finiteFrame P) = IdeleGroup.ofFiniteIdele (𝓞 K) K (det P⁻¹) := by
   refine Units.ext (Prod.ext ?_ ?_)
-  · rw [IdeleGroup.coe_ofFiniteIdele, val_det_apply]
-    change RingHom.fst _ _ (finiteFrame P : Matrix ι ι 𝔸[K]).det = 1
-    rw [RingHom.map_det, RingHom.mapMatrix_apply, map_fst_finiteFrame, Matrix.det_one]
-  · rw [IdeleGroup.coe_ofFiniteIdele, val_det_apply, val_det_apply]
-    change RingHom.snd _ _ (finiteFrame P : Matrix ι ι 𝔸[K]).det = _
-    rw [RingHom.map_det, RingHom.mapMatrix_apply, ← map_snd_finiteFrame P]
-    rfl
+  · rw [IdeleGroup.coe_ofFiniteIdele, val_det_apply, ← RingHom.coe_fst, RingHom.map_det,
+      RingHom.mapMatrix_apply, map_fst_finiteFrame, Matrix.det_one, RingHom.coe_fst]
+  · rw [IdeleGroup.coe_ofFiniteIdele, ← map_snd_finiteFrame P, GeneralLinearGroup.map_det,
+      Units.coe_map, MonoidHom.coe_ofClass, RingHom.coe_snd]
 
 open scoped Classical in
 /-- The covolume of the lattice of infinite components of `(1, P⁻¹)`. -/
@@ -210,6 +169,25 @@ private theorem covolume_mixedLattice_finiteFrame (P : GL ι 𝔸ᶠ[K]) :
     rw [← coe_ideleNorm_ofFiniteIdele]
     exact coe_ideleNorm_pos _
   rw [← h_norm, ← mul_assoc, mul_inv_cancel₀ hpos.ne', one_mul]
+
+open scoped Classical in
+/-- The image under a linear equivalence `T` of the span of a basis of
+`mixedLattice (finiteFrame P)` consists of the images of the mixed embeddings of the rational
+vectors `ξ` with `P ξ` integral. -/
+private theorem mem_span_map_ofZLatticeBasis_iff {W : Type*} [AddCommGroup W] [Module ℝ W]
+    (P : GL ι 𝔸ᶠ[K]) (T : (ι → mixedSpace K) ≃ₗ[ℝ] W) (l : W) :
+    l ∈ Submodule.span ℤ (Set.range (((Module.Free.chooseBasis ℤ
+      (mixedLattice (finiteFrame P))).ofZLatticeBasis ℝ _).map T)) ↔
+      ∃ ξ : ι → K, (∀ i, ((P : Matrix ι ι 𝔸ᶠ[K]) *ᵥ fun j ↦ algebraMap K 𝔸ᶠ[K] (ξ j)) i ∈
+        FiniteAdeleRing.integralAdeles (𝓞 K) K) ∧ l = T fun j ↦ mixedEmbedding K (ξ j) := by
+  rw [← ZSpan.map, Module.Basis.ofZLatticeBasis_span, Submodule.mem_map]
+  simp only [mem_mixedLattice_finiteFrame_iff, LinearEquiv.coe_toLinearMap,
+    LinearEquiv.restrictScalars_apply]
+  constructor
+  · rintro ⟨_, ⟨ξ, hξ, rfl⟩, rfl⟩
+    exact ⟨ξ, hξ, rfl⟩
+  · rintro ⟨ξ, hξ, rfl⟩
+    exact ⟨_, ⟨ξ, hξ, rfl⟩, rfl⟩
 
 /-! ### The rescaled lattice -/
 
@@ -232,35 +210,45 @@ theorem exists_fundamentalDomain_mul_embedding_of_mulVec_mem_integralAdeles [IsT
           l = fun j v ↦ c j v * φ v (ξ j)}, l.val + z ∈ F := by
   -- the measure preserving identification of the mixed spaces, and the rescaling
   obtain ⟨e₀, he₀, he₀_apply⟩ := IsTotallyComplex.exists_measurePreserving_mixedSpace (K := K)
-  choose b hb using fun v ↦ exists_ite_conj_embedding_eq (hφ v)
+  choose σ hσ using fun v ↦ exists_ite_conj_embedding_eq (hφ v)
   let e : (ι → mixedSpace K) ≃ₗ[ℝ] (ι → InfinitePlace K → ℂ) := .piCongrRight fun _ ↦ e₀
   let eM := e.toContinuousLinearEquiv.toHomeomorph.toMeasurableEquiv
+  -- `eM` is `e`, which applies `e₀` to each coordinate
   have heM : MeasurePreserving eM := volume_preserving_pi fun _ ↦ he₀
-  have hdet : LinearMap.det (scaleConjPi b c) ≠ 0 := by
+  have hdet : LinearMap.det (scaleConjPi σ c) ≠ 0 := by
     rw [← abs_ne_zero, abs_det_scaleConjPi]
     exact Finset.prod_ne_zero_iff.2 fun j _ ↦ Finset.prod_ne_zero_iff.2 fun v _ ↦
       pow_ne_zero 2 (norm_ne_zero_iff.2 (hc j v))
-  let T := e.trans ((scaleConjPi b c).equivOfDetNeZero hdet)
+  let T := e.trans ((scaleConjPi σ c).equivOfDetNeZero hdet)
+  have hTe : (T : _ → _) = scaleConjPi σ c ∘ eM := by
+    funext x
+    simp only [T, LinearEquiv.trans_apply, LinearEquiv.ofIsUnitDet_apply, Function.comp_apply,
+      eM, Homeomorph.toMeasurableEquiv_coe, ContinuousLinearEquiv.coe_toHomeomorph,
+      LinearEquiv.coe_toContinuousLinearEquiv']
   have hT (ξ : ι → K) : T (fun j ↦ mixedEmbedding K (ξ j)) = fun j v ↦ c j v * φ v (ξ j) := by
     funext j v
-    change scaleConjPi b c (fun j ↦ e₀ (mixedEmbedding K (ξ j))) j v = _
-    rw [scaleConjPi_apply, he₀_apply, scaleConj_apply, hb]
-  -- the image of a fundamental domain of `mixedLattice (1, P⁻¹)`
-  obtain ⟨F₀, hF₀, hvol, hF⟩ := exists_fundamentalDomain_zLattice volume
-    (mixedLattice (finiteFrame P))
-  refine ⟨T '' F₀, ?_, ?_, existsUnique_add_mem_image T (fun l ↦ ?_) hF⟩
-  · rw [LinearEquiv.image_eq_preimage_symm]
-    exact (LinearEquiv.toContinuousLinearEquiv T.symm).continuous.measurable hF₀
-  · have : (volume : Measure (ι → InfinitePlace K → ℂ)).IsAddHaarMeasure :=
-      Measure.pi.isAddHaarMeasure _
-    have hvol_e : volume (eM '' F₀) = volume F₀ := by
-      rw [MeasurableEquiv.image_eq_preimage_symm]
-      exact (MeasurePreserving.symm eM heM).measure_preimage_equiv F₀
-    rw [show (T : _ → _) '' F₀ = scaleConjPi b c '' (eM '' F₀) by rw [Set.image_image]; rfl,
-      Measure.addHaar_image_linearMap, abs_det_scaleConjPi, hvol_e, hvol,
-      covolume_mixedLattice_finiteFrame, ← ENNReal.ofReal_mul (by positivity), mul_assoc]
-  · rw [mem_mixedLattice_finiteFrame_iff]
-    refine exists_congr fun ξ ↦ and_congr_right fun _ ↦ ?_
-    rw [← hT, eq_comm, LinearEquiv.eq_symm_apply]
+    rw [hTe, Function.comp_apply, scaleConjPi_apply]
+    simp only [eM, Homeomorph.toMeasurableEquiv_coe, ContinuousLinearEquiv.coe_toHomeomorph,
+      LinearEquiv.coe_toContinuousLinearEquiv', e, LinearEquiv.piCongrRight_apply, he₀_apply,
+      scaleConj_apply, hσ]
+  -- the image under `T` of the fundamental domain of a basis of `mixedLattice (1, P⁻¹)`
+  let L := mixedLattice (finiteFrame P)
+  let b₀ := (Module.Free.chooseBasis ℤ L).ofZLatticeBasis ℝ L
+  have hmem (l : ι → InfinitePlace K → ℂ) := mem_span_map_ofZLatticeBasis_iff P T l
+  simp only [hT] at hmem
+  refine ⟨ZSpan.fundamentalDomain (b₀.map T), ZSpan.fundamentalDomain_measurableSet _, ?_,
+    fun z ↦ (Equiv.subtypeEquivRight hmem).existsUnique_congr_right.1
+      (ZSpan.exist_unique_vadd_mem_fundamentalDomain (b₀.map T) z)⟩
+  have : (volume : Measure (ι → InfinitePlace K → ℂ)).IsAddHaarMeasure :=
+    Measure.pi.isAddHaarMeasure _
+  have hvol : volume (eM '' ZSpan.fundamentalDomain b₀) = ENNReal.ofReal (ZLattice.covolume L) := by
+    rw [MeasurableEquiv.image_eq_preimage_symm,
+      (MeasurePreserving.symm eM heM).measure_preimage_equiv,
+      ZLattice.covolume_eq_measure_fundamentalDomain L volume
+        (ZLattice.isAddFundamentalDomain (Module.Free.chooseBasis ℤ L) volume)]
+    exact (ofReal_measureReal (ZSpan.fundamentalDomain_isBounded b₀).measure_lt_top.ne).symm
+  rw [← ZSpan.map_fundamentalDomain, hTe, Set.image_comp, Measure.addHaar_image_linearMap,
+    abs_det_scaleConjPi, hvol, covolume_mixedLattice_finiteFrame,
+    ← ENNReal.ofReal_mul (by positivity), mul_assoc]
 
 end Matrix.GeneralLinearGroup
