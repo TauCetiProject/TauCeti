@@ -360,26 +360,16 @@ theorem BruhatLE.rtPolynomial_eq_X {u w : W} (h : cs.BruhatLE u w)
 theorem rtPolynomial_one_simple_mul_simple_mul_simple {i j : B}
     (hlen : cs.length (cs.simple i * cs.simple j * cs.simple i) = 3) :
     cs.rtPolynomial 1 (cs.simple i * cs.simple j * cs.simple i) = X ^ 3 + X := by
-  have hst : cs.length (cs.simple i * cs.simple j) = 2 := by
-    have hred : cs.IsReduced [i, j, i] := by
-      simpa [IsReduced, wordProd_cons, mul_assoc] using hlen
-    simpa [wordProd_cons] using (hred.take 2).eq
-  have hi : cs.IsRightDescent (cs.simple i * cs.simple j * cs.simple i) i := by
-    simp [IsRightDescent, hst, hlen]
-  have hj : cs.IsRightDescent (cs.simple i * cs.simple j) j := by
-    simp [IsRightDescent, hst]
+  have hst := cs.length_simple_mul_simple_of_length_three hlen
+  have hi := cs.isRightDescent_simple_mul_simple_mul_simple hlen
+  have hj := cs.isRightDescent_simple_mul_simple hst
+  have hji := cs.not_bruhatLE_simple_of_length_mul_eq_two hst
   have hs : cs.BruhatLE (cs.simple i) (cs.simple i * cs.simple j) :=
     (cs.bruhatStep_mul_simple j (by simp [hst])).bruhatLE
   have h₁ := hs.rtPolynomial_eq_X (by simp [hst])
-  have h₂ : ¬cs.BruhatLE (cs.simple j) (cs.simple i) := by
-    intro h
-    have hne : cs.simple j ≠ cs.simple i := by
-      intro he
-      simp [he] at hst
-    simpa using h.length_lt_of_ne hne
   rw [rtPolynomial_eq_of_not_isRightDescent hi (cs.not_isRightDescent_one i), one_mul,
     simple_mul_simple_cancel_right, h₁,
     rtPolynomial_eq_of_not_isRightDescent hj (cs.not_isRightDescent_one j)]
-  simp [h₂, pow_succ, add_comm, mul_assoc]
+  simp [hji, pow_succ, add_comm, mul_assoc]
 
 end CoxeterSystem

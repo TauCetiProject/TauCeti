@@ -269,20 +269,10 @@ theorem rPolynomial_one_simple_mul_simple_mul_simple {i j : B}
     (hlen : cs.length (cs.simple i * cs.simple j * cs.simple i) = 3) :
     cs.rPolynomial 1 (cs.simple i * cs.simple j * cs.simple i) =
       X ^ 3 - 2 * X ^ 2 + 2 * X - 1 := by
-  have hst : cs.length (cs.simple i * cs.simple j) = 2 := by
-    have hred : cs.IsReduced [i, j, i] := by
-      simpa [IsReduced, wordProd_cons, mul_assoc] using hlen
-    simpa [wordProd_cons] using (hred.take 2).eq
-  have hi : cs.IsRightDescent (cs.simple i * cs.simple j * cs.simple i) i := by
-    simp [IsRightDescent, hst, hlen]
-  have hj : cs.IsRightDescent (cs.simple i * cs.simple j) j := by
-    simp [IsRightDescent, hst]
-  have hji : ¬cs.BruhatLE (cs.simple j) (cs.simple i) := by
-    intro h
-    have hne : cs.simple j ≠ cs.simple i := by
-      intro he
-      simp [he] at hst
-    simpa using h.length_lt_of_ne hne
+  have hst := cs.length_simple_mul_simple_of_length_three hlen
+  have hi := cs.isRightDescent_simple_mul_simple_mul_simple hlen
+  have hj := cs.isRightDescent_simple_mul_simple hst
+  have hji := cs.not_bruhatLE_simple_of_length_mul_eq_two hst
   have hstne : ¬cs.BruhatLE (cs.simple i * cs.simple j) (cs.simple i) := by
     intro h
     have := h.length_le

@@ -191,9 +191,8 @@ theorem isPos_weylGroupToPerm_iff_typeAWeylGroupEquiv (w : P.weylGroup) (i : b.s
   have hne : σ (e i).castSucc ≠ σ (e i).succ := σ.injective.ne Fin.castSucc_lt_succ.ne
   rw [← not_iff_not, ← hdesc, not_lt]
   -- The two letters of the transposition are the strands it crosses.
-  have hs : BraidGroup.strand (n := n + 1) (e i) = (e i).castSucc := Fin.ext (by simp)
-  have hs' : BraidGroup.strandSucc (n := n + 1) (e i) = (e i).succ := Fin.ext (by simp)
-  rw [hs, hs', le_iff_lt_or_eq, or_iff_left hne.symm]
+  rw [BraidGroup.strand_eq_castSucc, BraidGroup.strandSucc_eq_succ,
+    le_iff_lt_or_eq, or_iff_left hne.symm]
 
 /-- **The marked isomorphism identifies the Bruhat order on the Weyl group with the Bruhat order
 on permutations.** -/

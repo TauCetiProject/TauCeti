@@ -41,31 +41,31 @@ open Polynomial
 
 namespace TauCeti
 
+private theorem simple_zero_mul_simple_one_mul_simple_zero :
+    (permCoxeterSystem 3).simple 0 * (permCoxeterSystem 3).simple 1 *
+      (permCoxeterSystem 3).simple 0 = Fin.revPerm := by
+  simp only [permCoxeterSystem_simple, BraidGroup.transposition_eq_swap_castSucc_succ]
+  decide
+
+private theorem length_revPerm_three : (permCoxeterSystem 3).length Fin.revPerm = 3 := by
+  rw [permCoxeterSystem_length_revPerm]
+  decide
+
 /-- In the symmetric group on three letters, the tilde-R polynomial from the identity
 to the reverse permutation is `q³ + q`. -/
 @[simp↓] theorem rtPolynomial_one_revPerm_three :
     (permCoxeterSystem 3).rtPolynomial 1 Fin.revPerm = X ^ 3 + X := by
-  have hw : (permCoxeterSystem 3).simple 0 * (permCoxeterSystem 3).simple 1 *
-      (permCoxeterSystem 3).simple 0 = Fin.revPerm := by
-    simp only [permCoxeterSystem_simple, BraidGroup.transposition_eq_swap_castSucc_succ]
-    decide
-  rw [← hw]
+  rw [← simple_zero_mul_simple_one_mul_simple_zero]
   apply CoxeterSystem.rtPolynomial_one_simple_mul_simple_mul_simple
-  rw [hw, permCoxeterSystem_length_revPerm]
-  decide
+  rw [simple_zero_mul_simple_one_mul_simple_zero, length_revPerm_three]
 
 /-- In the symmetric group on three letters, the R-polynomial from the identity
 to the reverse permutation is `q³ - 2q² + 2q - 1`. -/
 @[simp↓] theorem rPolynomial_one_revPerm_three :
     (permCoxeterSystem 3).rPolynomial 1 Fin.revPerm = X ^ 3 - 2 * X ^ 2 + 2 * X - 1 := by
-  have hw : (permCoxeterSystem 3).simple 0 * (permCoxeterSystem 3).simple 1 *
-      (permCoxeterSystem 3).simple 0 = Fin.revPerm := by
-    simp only [permCoxeterSystem_simple, BraidGroup.transposition_eq_swap_castSucc_succ]
-    decide
-  rw [← hw]
+  rw [← simple_zero_mul_simple_one_mul_simple_zero]
   apply CoxeterSystem.rPolynomial_one_simple_mul_simple_mul_simple
-  rw [hw, permCoxeterSystem_length_revPerm]
-  decide
+  rw [simple_zero_mul_simple_one_mul_simple_zero, length_revPerm_three]
 
 local notation "π₄" => CoxeterSystem.wordProd (permCoxeterSystem 4)
 
@@ -100,14 +100,9 @@ local macro "decide_perm_word" : tactic =>
 
 private theorem pPolynomial_one_revPerm_three :
     (permCoxeterSystem 3).pPolynomial 1 Fin.revPerm = 1 := by
-  have hw : (permCoxeterSystem 3).simple 0 * (permCoxeterSystem 3).simple 1 *
-      (permCoxeterSystem 3).simple 0 = Fin.revPerm := by
-    simp only [permCoxeterSystem_simple, BraidGroup.transposition_eq_swap_castSucc_succ]
-    decide
-  rw [← hw]
+  rw [← simple_zero_mul_simple_one_mul_simple_zero]
   apply CoxeterSystem.pPolynomial_one_simple_mul_simple_mul_simple
-  rw [hw, permCoxeterSystem_length_revPerm]
-  decide
+  rw [simple_zero_mul_simple_one_mul_simple_zero, length_revPerm_three]
 
 /-- All Kazhdan–Lusztig polynomials on comparable pairs in the symmetric group on three
 letters are one. -/
@@ -118,9 +113,7 @@ theorem pPolynomial_eq_one_of_bruhatLE_three {u v : Equiv.Perm (Fin 3)}
   · exact h.pPolynomial_eq_one_of_length_sub_le_two hlen
   have hlong := isLongest_permCoxeterSystem_revPerm 3
   have hv : cs.length v ≤ cs.length Fin.revPerm := hlong.length_le v
-  have hrev : cs.length Fin.revPerm = 3 := by
-    rw [permCoxeterSystem_length_revPerm]
-    decide
+  have hrev : cs.length Fin.revPerm = 3 := length_revPerm_three
   rw [hrev] at hv
   have hu : u = 1 := cs.length_eq_zero_iff.mp (by omega)
   have heq : v = Fin.revPerm := by
@@ -134,7 +127,7 @@ three letters are one. -/
 theorem qPolynomial_eq_one_of_bruhatLE_three {u v : Equiv.Perm (Fin 3)}
     (h : (permCoxeterSystem 3).BruhatLE u v) : (permCoxeterSystem 3).qPolynomial u v = 1 := by
   exact (permCoxeterSystem 3).qPolynomial_eq_one_of_forall_pPolynomial_eq_one
-    (fun _ _ => pPolynomial_eq_one_of_bruhatLE_three) h
+    h (fun _ _ _ hab _ => pPolynomial_eq_one_of_bruhatLE_three hab)
 
 local notation "cs₄" => permCoxeterSystem 4
 
@@ -185,8 +178,11 @@ private theorem pPolynomial_2134_4213 :
   simp
 
 /-- The Kazhdan–Lusztig polynomial from `2134` to `4231` in one-line notation is `1 + q`. -/
-theorem pPolynomial_2134_4231 :
-    (cs₄).pPolynomial (π₄ [0]) (π₄ [2, 1, 0, 1, 2]) = 1 + X := by
+@[simp] theorem pPolynomial_2134_4231 :
+    (cs₄).pPolynomial (Equiv.swap 0 1) (Equiv.swap 0 3) = 1 + X := by
+  have huword : π₄ [0] = Equiv.swap 0 1 := by decide_perm_word
+  have hvword : π₄ [2, 1, 0, 1, 2] = Equiv.swap 0 3 := by decide_perm_word
+  rw [← huword, ← hvword]
   classical
   have hred : (cs₄).IsReduced [2, 1, 0, 1] := by decide_perm_word
   have hv : (cs₄).IsRightDescent (π₄ [2, 1, 0, 1, 2]) 2 := by decide_perm_word
@@ -216,7 +212,11 @@ theorem pPolynomial_2134_4231 :
   simp [add_comm]
 
 /-- The Kazhdan–Lusztig polynomial from `1324` to `3412` in one-line notation is `1 + q`. -/
-theorem pPolynomial_1324_3412 : (cs₄).pPolynomial (π₄ [1]) (π₄ [1, 2, 0, 1]) = 1 + X := by
+@[simp] theorem pPolynomial_1324_3412 :
+    (cs₄).pPolynomial (Equiv.swap 1 2) (Equiv.swap 0 2 * Equiv.swap 1 3) = 1 + X := by
+  have huword : π₄ [1] = Equiv.swap 1 2 := by decide_perm_word
+  have hvword : π₄ [1, 2, 0, 1] = Equiv.swap 0 2 * Equiv.swap 1 3 := by decide_perm_word
+  rw [← huword, ← hvword]
   classical
   have hred : (cs₄).IsReduced [1, 2, 0] := by decide_perm_word
   have hv : (cs₄).IsRightDescent (π₄ [1, 2, 0, 1]) 1 := by decide_perm_word

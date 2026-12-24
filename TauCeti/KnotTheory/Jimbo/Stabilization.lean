@@ -55,8 +55,6 @@ private theorem stabilized_diagonal (q : Rˣ) (b : BraidGroup (n + 1))
       (jimboGenerator q (0 : Fin 2) 1 (single ![w (Fin.last n), c] 1))
         ![w (Fin.last n), c] := by
   classical
-  have hj : BraidGroup.strand (Fin.last n) = (Fin.last n).castSucc := Fin.ext (by simp)
-  have hk : BraidGroup.strandSucc (Fin.last n) = Fin.last (n + 1) := Fin.ext (by simp)
   have hswap : Fin.snoc w c ∘ Equiv.swap (Fin.last n).castSucc (Fin.last (n + 1)) =
       Fin.snoc (update w (Fin.last n) c) (w (Fin.last n)) := by
     rw [Equiv.comp_swap_eq_update]
@@ -65,7 +63,9 @@ private theorem stabilized_diagonal (q : Rˣ) (b : BraidGroup (n + 1))
       ![c, w (Fin.last n)] := by
     ext i; fin_cases i <;> simp
   simp only [map_mul, Units.val_mul, mul_apply_eq_comp, jimbo_sigma, jimboUnit_val,
-    hj, hk, jimboGenerator_single_one, Fin.snoc_castSucc, Fin.snoc_last,
+    BraidGroup.strand_eq_castSucc, BraidGroup.strandSucc_eq_succ, Fin.succ_last,
+    jimboGenerator_single_one,
+    Fin.snoc_castSucc, Fin.snoc_last,
     Matrix.cons_val_zero, Matrix.cons_val_one]
   have hpair : (![w (Fin.last n), c] : Fin 2 → Fin N) = ![c, w (Fin.last n)] ↔
       w (Fin.last n) = c := by

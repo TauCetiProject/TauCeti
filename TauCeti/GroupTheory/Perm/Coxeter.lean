@@ -295,9 +295,7 @@ theorem isRightDescent_permCoxeterSystem_iff {σ : Equiv.Perm (Fin n)} {i : Fin 
 theorem isRightDescent_permCoxeterSystem_succ_iff {m : ℕ}
     {z : Equiv.Perm (Fin (m + 1))} {i : Fin m} :
     (permCoxeterSystem (m + 1)).IsRightDescent z i ↔ z i.succ < z i.castSucc := by
-  have h₁ : strand (n := m + 1) i = i.castSucc := Fin.ext (by simp)
-  have h₂ : strandSucc (n := m + 1) i = i.succ := Fin.ext (by simp)
-  rw [isRightDescent_permCoxeterSystem_iff, h₁, h₂]
+  rw [isRightDescent_permCoxeterSystem_iff, strand_eq_castSucc, strandSucc_eq_succ]
 
 /-- **Left descents of a permutation.** The simple reflection `s i` is a left descent of `σ`
 exactly when `σ⁻¹` reverses the order of the letters `i` and `i + 1`. -/

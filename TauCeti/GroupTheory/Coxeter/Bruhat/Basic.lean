@@ -531,6 +531,36 @@ theorem bruhatLE_wordProd_iff_mem {w : W} {ω : List B} (hω : cs.IsReduced ω) 
   rw [cs.bruhatLE_iff_exists_sublist_wordProd_eq hω]
   simp only [List.mem_map, List.mem_sublists]
 
+/-- The first two letters of a reduced word `s t s` have length two. -/
+theorem length_simple_mul_simple_of_length_three {i j : B}
+    (hlen : cs.length (cs.simple i * cs.simple j * cs.simple i) = 3) :
+    cs.length (cs.simple i * cs.simple j) = 2 := by
+  have hred : cs.IsReduced [i, j, i] := by
+    simpa [IsReduced, wordProd_cons, mul_assoc] using hlen
+  simpa [wordProd_cons] using (hred.take 2).eq
+
+/-- The last letter of a reduced word `s t s` is a right descent. -/
+theorem isRightDescent_simple_mul_simple_mul_simple {i j : B}
+    (hlen : cs.length (cs.simple i * cs.simple j * cs.simple i) = 3) :
+    cs.IsRightDescent (cs.simple i * cs.simple j * cs.simple i) i := by
+  simp [IsRightDescent, cs.length_simple_mul_simple_of_length_three hlen, hlen]
+
+/-- The last letter of a reduced word `s t` is a right descent. -/
+theorem isRightDescent_simple_mul_simple {i j : B}
+    (hlen : cs.length (cs.simple i * cs.simple j) = 2) :
+    cs.IsRightDescent (cs.simple i * cs.simple j) j := by
+  simp [IsRightDescent, hlen]
+
+/-- The letters of a reduced two-letter word are incomparable in Bruhat order. -/
+theorem not_bruhatLE_simple_of_length_mul_eq_two {i j : B}
+    (hlen : cs.length (cs.simple i * cs.simple j) = 2) :
+    ¬cs.BruhatLE (cs.simple j) (cs.simple i) := by
+  intro h
+  have hne : cs.simple j ≠ cs.simple i := by
+    intro he
+    simp [he] at hlen
+  simpa using h.length_lt_of_ne hne
+
 /-- Pushing a Coxeter system through a group isomorphism preserves the Bruhat order. -/
 @[simp]
 theorem bruhatLE_map_iff {H : Type*} [Group H] (e : W ≃* H) {u w : W} :

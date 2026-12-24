@@ -241,10 +241,12 @@ theorem qPolynomial_eq_zero_iff {u v : W} :
     simp [hz] at h
   · exact cs.qPolynomial_eq_zero_of_not_bruhatLE
 
-/-- If every comparable KL polynomial is one, so is every comparable inverse KL polynomial. -/
+/-- If every KL polynomial on subintervals of `[u, v]` is one, then its inverse KL polynomial
+is one. -/
 theorem qPolynomial_eq_one_of_forall_pPolynomial_eq_one
-    (hP : ∀ a b, cs.BruhatLE a b → cs.pPolynomial a b = 1) {u v : W}
-    (huv : cs.BruhatLE u v) : cs.qPolynomial u v = 1 := by
+    {u v : W} (huv : cs.BruhatLE u v)
+    (hP : ∀ a b, cs.BruhatLE u a → cs.BruhatLE a b → cs.BruhatLE b v →
+      cs.pPolynomial a b = 1) : cs.qPolynomial u v = 1 := by
   classical
   induction hn : cs.length v - cs.length u using Nat.strong_induction_on generalizing u v with
   | ind n ih =>
@@ -263,7 +265,9 @@ theorem qPolynomial_eq_one_of_forall_pPolynomial_eq_one
       obtain ⟨hux, hxv⟩ := (Set.Finite.mem_toFinset _).mp hx
       have hlt := hux.length_lt_of_ne hxu.symm
       have hle := hxv.length_le
-      rw [hP u x hux, ih _ (by omega) hxv rfl, mul_one, mul_one]
+      rw [hP u x (cs.bruhatLE_refl u) hux hxv,
+        ih _ (by omega) hxv (fun a b hxa hab hbv => hP a b (hux.trans hxa) hab hbv) rfl,
+        mul_one, mul_one]
     rw [hsum]
     have hs := congrArg (C : ℤ →+* ℤ[X])
       (cs.sum_neg_one_pow_length_sub_erase_eq_neg_one huv hne)
