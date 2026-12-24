@@ -13,7 +13,7 @@ import Mathlib.Topology.MetricSpace.ProperSpace
 import Mathlib.Topology.Order.Compact
 import Mathlib.Topology.UniformSpace.HeineCantor
 import TauCeti.Analysis.PDE.Viscosity.Doubling
-import TauCeti.Topology.Algebra.Order.Field
+import TauCeti.Topology.Algebra.Order.Group
 import TauCeti.Topology.MetricSpace.Pseudo.Prod
 
 /-!

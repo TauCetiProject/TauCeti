@@ -32,8 +32,6 @@ eventually at most any fixed positive multiple of `κ`. Finally,
 it records the one-sided bound `x ^ n < 1`, for `n ≠ 0`, for `x` sufficiently close to `1` from
 below. A strict bound `c < a` persists for `C ^ n * c` for some `C > 1` in a densely ordered
 topological monoid.
-A bound `|f i| ≤ ω (d i)` by a function `ω` tending to `0` at `0⁺`, such as a modulus of
-continuity, gives a uniform estimate: `|f i|` is small wherever `d i ≥ 0` is small.
 
 ## Main results
 
@@ -60,9 +58,6 @@ continuity, gives a uniform estimate: `|f i|` is small wherever `d i ≥ 0` is s
   positive, then `K ε ≤ r κ` eventually, for any `K` and any `r > 0`.
 * `TauCeti.exists_one_lt_pow_mul_lt` — a strict bound persists after multiplication by a fixed
   natural power of a factor greater than one.
-* `TauCeti.exists_pos_forall_abs_lt_of_tendsto_nhdsGT_zero` — a bound `|f i| ≤ ω (d i)` by a
-  function `ω` tending to `0` at `0⁺` makes `|f i|` uniformly small where `d i ≥ 0` is small,
-  provided `f i = 0` wherever `d i = 0`.
 
 ## Implementation notes
 
@@ -210,21 +205,5 @@ theorem eventually_mul_le_mul_of_tendsto_div {𝕜 ι : Type*} [Field 𝕜] [Lin
     (by rwa [mul_zero]), hκ] with n hn hκn
   calc K * ε n = K * (ε n / κ n) * κ n := by field_simp
     _ ≤ r * κ n := mul_le_mul_of_nonneg_right hn hκn.le
-
-/-- **Uniform estimates from a modulus.** A bound `|f i| ≤ ω (d i)` by a function `ω` tending to
-`0` as its argument tends to `0` from above, with `d i ≥ 0` and `f i = 0` wherever `d i = 0`, makes
-`|f i|` uniformly small wherever `d i` is small: for every `θ > 0` some `r > 0` gives `|f i| < θ`
-whenever `d i < r`. The value `ω 0` is never used. -/
-theorem exists_pos_forall_abs_lt_of_tendsto_nhdsGT_zero {𝕜 ι : Type*} [AddCommGroup 𝕜]
-    [LinearOrder 𝕜] [IsOrderedAddMonoid 𝕜] [TopologicalSpace 𝕜] [OrderTopology 𝕜] {ω : 𝕜 → 𝕜}
-    (hω : Tendsto ω (𝓝[>] 0) (𝓝 0)) {f d : ι → 𝕜} (hf : ∀ i, |f i| ≤ ω (d i))
-    (hd : ∀ i, 0 ≤ d i) (hd₀ : ∀ i, d i = 0 → f i = 0) {θ : 𝕜} (hθ : 0 < θ) :
-    ∃ r > 0, ∀ i, d i < r → |f i| < θ := by
-  obtain ⟨r, hr, hsub⟩ :=
-    (mem_nhdsGT_iff_exists_Ioo_subset' hθ).1 (hω.eventually (gt_mem_nhds hθ))
-  refine ⟨r, hr, fun i hi ↦ ?_⟩
-  rcases (hd i).eq_or_lt with h₀ | hpos
-  · simpa [hd₀ i h₀.symm] using hθ
-  · exact (hf i).trans_lt (hsub ⟨hpos, hi⟩)
 
 end TauCeti
