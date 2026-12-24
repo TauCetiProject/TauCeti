@@ -201,7 +201,7 @@ def pureNormalFormZeroKerEquiv (h : ¬ IsOfFinOrder p) :
       (LinearEquiv.piCongrLeft' 𝕜 (fun _ ↦ 𝕜) (zeroSlopeScalarResonanceEquiv Unit p c h))
 
 /-- The kernel coordinates are Laurent coefficients in the ramified variable. -/
-@[simp↓]
+@[simp low]
 theorem pureNormalFormZeroKerEquiv_apply (h : ¬ IsOfFinOrder p)
     (x : LinearMap.ker (rescaleFrobeniusSubOne q (pureNormalForm q r p hp 0 c)))
     (m : {m : ℤ // p ^ m = c}) :
@@ -213,7 +213,7 @@ theorem pureNormalFormZeroKerEquiv_apply (h : ¬ IsOfFinOrder p)
     LinearMap.coe_kerEquivOfComp_apply, vec_apply, zeroSlopeScalarResonanceEquiv_symm_apply_val]
 
 /-- The horizontal germ is the sum of the resonant monomials. -/
-@[simp↓]
+@[simp high]
 theorem pureNormalFormZeroKerEquiv_symm_val (h : ¬ IsOfFinOrder p)
     (v : {m : ℤ // p ^ m = c} → 𝕜) :
     pureNormalFormGermEquiv q r p hp 0 c

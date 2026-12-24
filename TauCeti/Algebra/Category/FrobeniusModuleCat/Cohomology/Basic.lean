@@ -164,10 +164,10 @@ include e in
 theorem frobeniusSubOneOfAlgebra_injective_iff_of_iso :
     Function.Injective (M.frobeniusSubOneOfAlgebra hσ) ↔
       Function.Injective (N.frobeniusSubOneOfAlgebra hσ) := by
-  rw [injective_iff_map_eq_zero, injective_iff_map_eq_zero, ← LinearMap.ker_eq_bot',
-    ← LinearMap.ker_eq_bot',
-    ← Submodule.subsingleton_iff_eq_bot, ← Submodule.subsingleton_iff_eq_bot]
-  exact (kerEquivOfIsoOfAlgebra hσ e).toEquiv.subsingleton_congr
+  let v : M.carrier ≃ₗ[S] N.carrier := ((forget σ).mapIso e).toLinearEquiv
+  let u := v.restrictScalars k
+  exact (LinearEquiv.injective_iff_of_comp_eq u u
+    (restrictScalars_comp_frobeniusSubOneOfAlgebra hσ e.hom)).symm
 
 include e in
 /-- Surjectivity of `frobeniusSubOneOfAlgebra` is preserved by horizontal isomorphisms. -/
