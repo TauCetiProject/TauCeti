@@ -273,7 +273,8 @@ theorem mul_eq_zero_of_castHom_eq_zero (hmk : m ∣ k) {x y : ZMod n}
 
 /-- For `n = m * k` and `k ≠ 0`, every fibre of the reduction `ZMod n → ZMod k` has `Set.ncard`
 equal to `m`: it is a translate of the kernel. For `m ≠ 0` it therefore has exactly `m` elements;
-for `m = 0` it is infinite and both sides are `0`. -/
+for `m = 0` it is infinite and both sides are `0`. Its `Finset` form, for nonzero
+moduli, is `ZMod.card_filter_castHom_eq`. -/
 theorem ncard_setOf_castHom_eq (hk : k ≠ 0) (y : ZMod k) :
     {x : ZMod n | castHom (Dvd.intro_left m h) (ZMod k) x = y}.ncard = m := by
   obtain ⟨x₀, hx₀⟩ := ZMod.ringHom_surjective (castHom (Dvd.intro_left m h) (ZMod k)) y

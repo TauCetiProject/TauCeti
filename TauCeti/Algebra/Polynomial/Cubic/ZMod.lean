@@ -45,14 +45,6 @@ theorem map_intCast_zmod_eq_zero_iff (P : Cubic ℤ) (n : ℕ) :
       ((ZMod.intCast_zmod_eq_zero_iff_dvd P.c n).and
         (ZMod.intCast_zmod_eq_zero_iff_dvd P.d n)))
 
-/-- If `m ∣ n`, two integral cubics with the same reduction modulo `n` have the same reduction
-modulo `m`. -/
-theorem map_intCast_zmod_eq_of_dvd {m n : ℕ} (hmn : m ∣ n) {P Q : Cubic ℤ}
-    (h : P.map (Int.castRingHom (ZMod n)) = Q.map (Int.castRingHom (ZMod n))) :
-    P.map (Int.castRingHom (ZMod m)) = Q.map (Int.castRingHom (ZMod m)) := by
-  rw [← RingHom.ext_int ((ZMod.castHom hmn (ZMod m)).comp (Int.castRingHom (ZMod n)))
-    (Int.castRingHom (ZMod m)), ← map_map, h, map_map]
-
 /-- Reducing an integral cubic modulo `n` and then modulo `m ∣ n` reduces it modulo `m`. The
 priority puts this simplification before `Cubic.map_map`, which would leave a composite
 homomorphism. -/
@@ -61,6 +53,13 @@ theorem map_castHom_map_intCast {m n : ℕ} (hmn : m ∣ n) (P : Cubic ℤ) :
     (P.map (Int.castRingHom (ZMod n))).map (ZMod.castHom hmn (ZMod m)) =
       P.map (Int.castRingHom (ZMod m)) := by
   rw [map_map, RingHom.ext_int ((ZMod.castHom hmn (ZMod m)).comp _) (Int.castRingHom _)]
+
+/-- If `m ∣ n`, two integral cubics with the same reduction modulo `n` have the same reduction
+modulo `m`. -/
+theorem map_intCast_zmod_eq_of_dvd {m n : ℕ} (hmn : m ∣ n) {P Q : Cubic ℤ}
+    (h : P.map (Int.castRingHom (ZMod n)) = Q.map (Int.castRingHom (ZMod n))) :
+    P.map (Int.castRingHom (ZMod m)) = Q.map (Int.castRingHom (ZMod m)) := by
+  rw [← map_castHom_map_intCast hmn P, h, map_castHom_map_intCast]
 
 /-- Lifts of a cubic `Q` from `ZMod k` to `ZMod n`, for `n = m * k` and `k ≠ 0`, whose leading
 coefficient lies in a prescribed set `A` of lifts of `Q.a`: the other three coefficients
@@ -95,7 +94,8 @@ theorem ncard_setOf_map_castHom_eq {m n k : ℕ} (h : m * k = n) (hk : k ≠ 0)
   rw [← hc]
   congr 1
   ext P
-  exact ⟨fun hP ↦ ⟨hP, congrArg Cubic.a hP⟩, fun hP ↦ hP.1⟩
+  simp only [Set.mem_ofPred_eq]
+  exact ⟨fun hP ↦ ⟨hP, by rw [← map_a, hP]⟩, fun hP ↦ hP.1⟩
 
 /-- For `n = m * k` and `k ≠ 0`, the set of cubics modulo `n` with a nonzero leading coefficient
 that reduce to a given cubic modulo `k` with leading coefficient zero has `Set.ncard` equal to
@@ -114,6 +114,6 @@ theorem ncard_setOf_map_castHom_eq_and_a_ne_zero {m n k : ℕ} (h : m * k = n)
   congr 1
   ext P
   simp only [Set.mem_ofPred_eq, Set.mem_sdiff, Set.mem_singleton_iff]
-  exact ⟨fun ⟨hP, ha⟩ ↦ ⟨hP, (congrArg Cubic.a hP).trans hQ, ha⟩, fun ⟨hP, _, ha⟩ ↦ ⟨hP, ha⟩⟩
+  exact ⟨fun ⟨hP, ha⟩ ↦ ⟨hP, by rw [← map_a, hP, hQ], ha⟩, fun ⟨hP, _, ha⟩ ↦ ⟨hP, ha⟩⟩
 
 end Cubic
