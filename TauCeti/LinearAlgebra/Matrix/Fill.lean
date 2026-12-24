@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.Matrix.Cholesky.Basic
 public import TauCeti.LinearAlgebra.Matrix.GaussianElimination
 public import TauCeti.LinearAlgebra.Matrix.SparsityGraph
 import Mathlib.Combinatorics.SimpleGraph.LapMatrix
+import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Basic
 import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Basic
 import TauCeti.Analysis.Matrix.LDL
 import TauCeti.LinearAlgebra.Matrix.PosDef.Sylvester
@@ -28,9 +29,10 @@ reduced matrices: a stage with a zero pivot changes nothing.
 
 The inclusion is not an equality for every matrix, since terms may cancel: the matrix
 `[[1, 1, 1], [1, 2, 1], [1, 1, 2]]` has a complete filled graph while its LU factor has
-`L 2 1 = 0`. It is an equality when the entries off the diagonal are nonpositive and the pivots
-positive, as for `I + L(G)` with `L(G)` the Laplacian of a graph `G`: every entry created by
-elimination is then a sum of terms of one sign. Hence every graph is the graph of a positive
+`L 2 1 = 0`. Equality holds when the off-diagonal nonzero pattern is symmetric, the
+off-diagonal entries are nonpositive and the pivots are positive. For example, in `I + L(G)`
+with `L(G)` the Laplacian of a graph `G`, elimination creates entries by adding terms of one sign.
+Hence every graph is the graph of a positive
 definite matrix whose Cholesky factor has a nonzero below the diagonal exactly at the edges of
 the filled graph.
 
@@ -51,13 +53,15 @@ the filled graph.
   separate `i` from `j` in `G`, then the Cholesky factor of `A` vanishes at `(j, i)`.
 * `TauCeti.cholesky_eq_zero_of_bandwidth`: **the Cholesky factor keeps the bandwidth** of a
   positive definite matrix.
-* `Matrix.gaussReduced_apply_nonpos`, `Matrix.gaussReduced_apply_ne_zero_iff`: with nonpositive
-  entries off the diagonal and positive pivots, elimination never cancels: after `k` stages the
-  entries off the diagonal in the rows not yet eliminated (`k ≤ i`) are nonpositive, and nonzero
-  exactly at the edges of the `k`-th elimination graph.
+* `Matrix.gaussReduced_apply_nonpos`: with positive pivots, elimination preserves nonpositivity
+  off the diagonal.
+* `Matrix.gaussReduced_apply_ne_zero_iff`: if the off-diagonal entries are nonpositive and
+  nonzero exactly at the edges of a graph `G`, and the pivots are positive, then after `k` stages
+  the off-diagonal entries in rows not yet eliminated (`k ≤ i`) are nonzero exactly at the edges
+  of the `k`-th elimination graph of `G`.
 * `Matrix.PosDef.gaussLower_eq_ldlLower`, `Matrix.PosDef.gaussReduced_eq_ldlDiag_mul`,
-  `Matrix.PosDef.gaussPivot_pos`: on a positive-definite matrix, elimination computes the LDL
-  decomposition, with positive pivots.
+  `Matrix.PosDef.gaussPivot_eq_ldlDiagEntries`, `Matrix.PosDef.gaussPivot_pos`: on a
+  positive-definite matrix, elimination computes the LDL decomposition, with positive pivots.
 * `TauCeti.exists_posDefMatrix_cholesky_pattern`: **the filled graph is attained** by the
   Cholesky pattern of a positive-definite matrix with the given graph.
 
@@ -141,57 +145,29 @@ theorem IsLU.adj_filledGraph [CommRing K] [IsDomain K] {A L U : Matrix (Fin n) (
     exact (map_ne_zero_iff f hf).2 (hA k hk)
   · simpa only [map_apply, map_ne_zero_iff f hf] using hLU
 
-/-- The two statements of `gaussReduced_apply_nonpos` and `gaussReduced_apply_ne_zero_iff`,
-proved together by induction on `k`. -/
-private theorem gaussReduced_apply_nonpos_and_ne_zero_iff [DivisionRing K] [LinearOrder K]
-    [IsStrictOrderedRing K] {A : Matrix (Fin n) (Fin n) K} {G : SimpleGraph (Fin n)}
-    (hA : ∀ i j, i ≠ j → A i j ≤ 0) (hG : ∀ i j, i ≠ j → (A i j ≠ 0 ↔ G.Adj i j)) {k : ℕ}
-    (hp : ∀ v : Fin n, (v : ℕ) < k → 0 < gaussPivot A v) {i j : Fin n} (hij : i ≠ j)
-    (hi : k ≤ i) :
-    gaussReduced A k i j ≤ 0 ∧ (gaussReduced A k i j ≠ 0 ↔ (G.eliminationGraph k).Adj i j) := by
-  induction k generalizing i j with
-  | zero =>
-    rw [gaussReduced_zero, eliminationGraph_zero]
-    exact ⟨hA i j hij, hG i j hij⟩
-  | succ k ih =>
-    have hk : k < n := by have := i.isLt; omega
-    have hp' (w : Fin n) (hw : (w : ℕ) < k) : 0 < gaussPivot A w := hp w (by omega)
-    rcases Nat.lt_or_ge (j : ℕ) (k + 1) with hj | hj
-    · -- the column `j` is cleared below the diagonal, and `j` is isolated after its elimination
-      rw [gaussReduced_apply_eq_zero A (Fin.lt_def.2 (by omega)) hj (hp j hj).ne']
-      exact ⟨le_rfl, iff_of_false (not_not.2 rfl)
-        fun h ↦ (le_of_eliminationGraph_adj h.symm).not_gt hj⟩
-    set v : Fin n := ⟨k, hk⟩
-    have hvi : v < i := Fin.lt_def.2 (by simp only [v]; omega)
-    have hvj : v < j := Fin.lt_def.2 (by simp only [v]; omega)
-    obtain ⟨hij₀, hij₁⟩ := ih hp' hij (by omega)
-    obtain ⟨hiv₀, hiv₁⟩ := ih hp' hvi.ne' (by omega)
-    obtain ⟨hvj₀, hvj₁⟩ := ih hp' hvj.ne le_rfl
-    have hpv : 0 < gaussReduced A k v v := by
-      simpa only [gaussPivot_def, v] using hp v (by simp only [v]; omega)
-    rw [gaussReduced_succ A hk, gaussStep_apply_of_lt_of_le _ hvi hvj.le,
-      eliminationGraph_succ_of_lt _ hk, eliminateVertex_adj, ← hij₁, ← hiv₁, ← hvj₁]
-    -- the subtracted term is a product of two nonpositive entries divided by a positive pivot
-    have ht : 0 ≤ gaussReduced A k i v / gaussReduced A k v v * gaussReduced A k v j :=
-      mul_nonneg_of_nonpos_of_nonpos (div_nonpos_of_nonpos_of_nonneg hiv₀ hpv.le) hvj₀
-    refine ⟨sub_nonpos_of_le (hij₀.trans ht), ?_⟩
-    -- an entry `≤ 0` equals a term `≥ 0` only when both vanish
-    have hat {a t : K} (ha : a ≤ 0) (ht : 0 ≤ t) : a = t ↔ a = 0 ∧ t = 0 :=
-      ⟨fun h ↦ ⟨le_antisymm ha (h ▸ ht), le_antisymm (h ▸ ha) ht⟩, fun h ↦ h.1.trans h.2.symm⟩
-    simp only [ne_eq, sub_eq_zero, hat hij₀ ht, mul_eq_zero, div_eq_zero_iff, hpv.ne', or_false,
-      hij, not_false_eq_true, true_and]
-    exact ⟨fun h ↦ ⟨hvi.ne', hvj.ne', by tauto⟩, fun h ↦ by tauto⟩
-
-/-- **No cancellation under nonpositive off-diagonal entries: signs.** Let the entries of `A` off
-the diagonal be nonpositive, nonzero exactly at the edges of a graph `G`, and let the pivots of the
-first `k` stages of elimination be positive. Then after `k` stages, the entries `(i, j)`, `i ≠ j`,
-in the rows not yet eliminated (`k ≤ i`) are nonpositive. -/
+/-- Elimination with positive pivots preserves nonpositivity off the diagonal. -/
 theorem gaussReduced_apply_nonpos [DivisionRing K] [LinearOrder K] [IsStrictOrderedRing K]
-    {A : Matrix (Fin n) (Fin n) K} {G : SimpleGraph (Fin n)} (hA : ∀ i j, i ≠ j → A i j ≤ 0)
-    (hG : ∀ i j, i ≠ j → (A i j ≠ 0 ↔ G.Adj i j)) {k : ℕ}
-    (hp : ∀ v : Fin n, (v : ℕ) < k → 0 < gaussPivot A v) {i j : Fin n} (hij : i ≠ j)
-    (hi : k ≤ i) : gaussReduced A k i j ≤ 0 :=
-  (gaussReduced_apply_nonpos_and_ne_zero_iff hA hG hp hij hi).1
+    {A : Matrix (Fin n) (Fin n) K} (hA : ∀ i j, i ≠ j → A i j ≤ 0) {k : ℕ}
+    (hp : ∀ v : Fin n, (v : ℕ) < k → 0 < gaussPivot A v) {i j : Fin n} (hij : i ≠ j) :
+    gaussReduced A k i j ≤ 0 := by
+  induction k generalizing i j with
+  | zero => simpa only [gaussReduced_zero] using hA i j hij
+  | succ k ih =>
+    have hp' (w : Fin n) (hw : (w : ℕ) < k) : 0 < gaussPivot A w := hp w (by omega)
+    rcases le_or_gt (i : ℕ) k with hi | hi
+    · rw [gaussReduced_succ_apply_of_le A hi]
+      exact ih hp' hij
+    rcases Nat.lt_or_ge (j : ℕ) (k + 1) with hj | hj
+    · rw [gaussReduced_apply_eq_zero A (Fin.lt_def.2 (by omega)) hj (hp j hj).ne']
+    have hk := hi.trans i.isLt
+    let v : Fin n := ⟨k, hk⟩
+    have hvi : v < i := Fin.lt_def.2 hi
+    have hvj : v < j := Fin.lt_def.2 hj
+    have hpv : 0 < gaussReduced A k v v := by
+      simpa only [gaussPivot_def, v] using hp v (Nat.lt_succ_self k)
+    rw [gaussReduced_succ A hk, gaussStep_apply_of_lt_of_le _ hvi hvj.le]
+    exact sub_nonpos_of_le ((ih hp' hij).trans (mul_nonneg_of_nonpos_of_nonpos
+      (div_nonpos_of_nonpos_of_nonneg (ih hp' hvi.ne') hpv.le) (ih hp' hvj.ne)))
 
 /-- **No cancellation under nonpositive off-diagonal entries: support.** Let the entries of `A`
 off the diagonal be nonpositive, nonzero exactly at the edges of a graph `G`, and let the pivots of
@@ -202,8 +178,41 @@ theorem gaussReduced_apply_ne_zero_iff [DivisionRing K] [LinearOrder K] [IsStric
     {A : Matrix (Fin n) (Fin n) K} {G : SimpleGraph (Fin n)} (hA : ∀ i j, i ≠ j → A i j ≤ 0)
     (hG : ∀ i j, i ≠ j → (A i j ≠ 0 ↔ G.Adj i j)) {k : ℕ}
     (hp : ∀ v : Fin n, (v : ℕ) < k → 0 < gaussPivot A v) {i j : Fin n} (hij : i ≠ j)
-    (hi : k ≤ i) : gaussReduced A k i j ≠ 0 ↔ (G.eliminationGraph k).Adj i j :=
-  (gaussReduced_apply_nonpos_and_ne_zero_iff hA hG hp hij hi).2
+    (hi : k ≤ i) : gaussReduced A k i j ≠ 0 ↔ (G.eliminationGraph k).Adj i j := by
+  induction k generalizing i j with
+  | zero =>
+    rw [gaussReduced_zero, eliminationGraph_zero]
+    exact hG i j hij
+  | succ k ih =>
+    have hk : k < n := by have := i.isLt; omega
+    have hp' (w : Fin n) (hw : (w : ℕ) < k) : 0 < gaussPivot A w := hp w (by omega)
+    rcases Nat.lt_or_ge (j : ℕ) (k + 1) with hj | hj
+    · -- the column `j` is cleared below the diagonal, and `j` is isolated after its elimination
+      rw [gaussReduced_apply_eq_zero A (Fin.lt_def.2 (by omega)) hj (hp j hj).ne']
+      exact iff_of_false (not_not.2 rfl)
+        fun h ↦ (le_of_eliminationGraph_adj h.symm).not_gt hj
+    set v : Fin n := ⟨k, hk⟩
+    have hvi : v < i := Fin.lt_def.2 (by simp only [v]; omega)
+    have hvj : v < j := Fin.lt_def.2 (by simp only [v]; omega)
+    have hij₀ := gaussReduced_apply_nonpos hA hp' hij
+    have hij₁ := ih hp' hij (by omega)
+    have hiv₀ := gaussReduced_apply_nonpos hA hp' hvi.ne'
+    have hiv₁ := ih hp' hvi.ne' (by omega)
+    have hvj₀ := gaussReduced_apply_nonpos hA hp' hvj.ne
+    have hvj₁ := ih hp' hvj.ne le_rfl
+    have hpv : 0 < gaussReduced A k v v := by
+      simpa only [gaussPivot_def, v] using hp v (by simp only [v]; omega)
+    rw [gaussReduced_succ A hk, gaussStep_apply_of_lt_of_le _ hvi hvj.le,
+      eliminationGraph_succ_of_lt _ hk, eliminateVertex_adj, ← hij₁, ← hiv₁, ← hvj₁]
+    -- the subtracted term is a product of two nonpositive entries divided by a positive pivot
+    have ht : 0 ≤ gaussReduced A k i v / gaussReduced A k v v * gaussReduced A k v j :=
+      mul_nonneg_of_nonpos_of_nonpos (div_nonpos_of_nonpos_of_nonneg hiv₀ hpv.le) hvj₀
+    -- an entry `≤ 0` equals a term `≥ 0` only when both vanish
+    have hat {a t : K} (ha : a ≤ 0) (ht : 0 ≤ t) : a = t ↔ a = 0 ∧ t = 0 :=
+      ⟨fun h ↦ ⟨le_antisymm ha (h ▸ ht), le_antisymm (h ▸ ha) ht⟩, fun h ↦ h.1.trans h.2.symm⟩
+    simp only [ne_eq, sub_eq_zero, hat hij₀ ht, mul_eq_zero, div_eq_zero_iff, hpv.ne', or_false,
+      hij, not_false_eq_true, true_and]
+    exact ⟨fun h ↦ ⟨hvi.ne', hvj.ne', by tauto⟩, fun h ↦ by tauto⟩
 
 end Matrix
 
@@ -233,10 +242,16 @@ theorem gaussReduced_eq_ldlDiag_mul (hA : A.PosDef) :
     gaussReduced A n = LDL.diag hA * (LDL.lower hA)ᴴ :=
   (gaussLower_eq_and_gaussReduced_eq hA).2
 
-/-- The pivots of elimination without pivoting on a positive-definite matrix are positive. -/
-theorem gaussPivot_pos (hA : A.PosDef) (k : Fin n) : 0 < gaussPivot A k := by
+/-- The pivots of elimination on a positive-definite matrix are the diagonal entries of
+the factor `D` in its LDL decomposition. -/
+theorem gaussPivot_eq_ldlDiagEntries (hA : A.PosDef) (k : Fin n) :
+    gaussPivot A k = LDL.diagEntries hA k := by
   rw [← gaussReduced_apply_self A k.isLt.le, gaussReduced_eq_ldlDiag_mul hA, LDL.diag,
     diagonal_mul, conjTranspose_apply, LDL.lower_apply_diag, star_one, mul_one]
+
+/-- The pivots of elimination without pivoting on a positive-definite matrix are positive. -/
+theorem gaussPivot_pos (hA : A.PosDef) (k : Fin n) : 0 < gaussPivot A k := by
+  rw [hA.gaussPivot_eq_ldlDiagEntries]
   exact LDL.diagEntries_pos hA k
 
 end Matrix.PosDef
@@ -324,7 +339,7 @@ theorem exists_posDefMatrix_cholesky_pattern {n : ℕ} (G : SimpleGraph (Fin n))
   simp only [(hpiv j).ne', ne_eq, not_false_eq_true, and_true,
     Real.sqrt_ne_zero'.2 (LDL.diagEntries_pos _ j)]
   exact Matrix.gaussReduced_apply_ne_zero_iff
-    (fun i j hij ↦ by rw [hoff i j hij, adjMatrix_apply]; split_ifs <;> norm_num) hG
+    (fun i j hij ↦ (hoff i j hij).trans_le (neg_nonpos.2 (G.adjMatrix_apply_nonneg i j))) hG
     (fun v _ ↦ hpiv v) hji.ne' (Fin.le_def.1 hji.le)
 
 end TauCeti
