@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Convex.Strong.InnerProductSpace
 public import Mathlib.Analysis.InnerProductSpace.LinearMap
 import TauCeti.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.Convex.Strong
+import TauCeti.Analysis.Normed.Module.Dual.Basic
 
 /-!
 # Cocoercive gradients and the Lipschitz bound for the gradient step
@@ -216,16 +217,14 @@ theorem norm_sub_smul_sub_le (hU : StrongConvexOn univ m U)
   · simp
   -- For `x ≠ y`, strong monotonicity and the Lipschitz bound give `m ≤ L`, and then the constant
   -- of `StrongConvexOn.norm_sub_smul_sub_le_max` is `1 - h * m`.
-  have hd : 0 < ‖x - y‖ ^ 2 := by positivity [sub_ne_zero.2 hxy]
-  have hmono : m * ‖x - y‖ ^ 2 ≤ ⟪g x - g y, x - y⟫_ℝ := by
-    have := hU.le_sub_apply_of_hasFDerivWithinAt (mem_univ x) (mem_univ y)
-      (hUg x).hasFDerivWithinAt (hUg y).hasFDerivWithinAt
-    rwa [← map_sub, innerSL_apply_apply] at this
-  have hlip : ⟪g x - g y, x - y⟫_ℝ ≤ L * ‖x - y‖ ^ 2 := by
-    have hgd : ‖g x - g y‖ ≤ L * ‖x - y‖ := by
-      simpa only [dist_eq_norm] using hg.dist_le_mul x y
-    nlinarith [real_inner_le_norm (g x - g y) (x - y), norm_nonneg (x - y)]
-  have hmL : m ≤ L := le_of_mul_le_mul_right (hmono.trans hlip) hd
+  have hmono := hU.le_sub_apply_of_hasFDerivWithinAt (mem_univ x) (mem_univ y)
+    (hUg x).hasFDerivWithinAt (hUg y).hasFDerivWithinAt
+  rw [← map_sub] at hmono
+  have hmL : m ≤ L := by
+    refine le_of_mul_le_mul_right ?_ (norm_pos_iff.2 (sub_ne_zero.2 hxy))
+    calc m * ‖x - y‖ ≤ ‖innerSL ℝ (g x - g y)‖ :=
+          ContinuousLinearMap.mul_norm_le_norm_of_mul_sq_le hmono
+      _ ≤ L * ‖x - y‖ := by rw [innerSL_apply_norm]; exact hg.norm_sub_le x y
   have hq : max |1 - h * m| |1 - h * L| = 1 - h * m := by
     have hhm : h * m ≤ h * L := mul_le_mul_of_nonneg_left hmL hh
     rw [abs_of_nonneg (by nlinarith), max_eq_left (abs_le.2 ⟨by linarith, by linarith⟩)]
