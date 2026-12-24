@@ -210,7 +210,7 @@ end Pullback
 -- The coefficient ring may be larger than the base ring of the period tensor product.
 section FiniteOverCoefficients
 
-variable {F R G V : Type*} (B E : Type*) [CommSemiring F] [CommSemiring R] [Algebra F R]
+variable {F R G V : Type*} (B E : Type*) [CommSemiring F] [Semiring R] [Algebra F R]
   [CommSemiring B] [Algebra F B] [AddCommMonoid V] [Module F V] [Module R V] [IsScalarTower F R V]
   [Monoid G] [MulSemiringAction G B] [SMulCommClass G F B]
   [CommSemiring E] [Algebra E B] [SMulCommClass F E B] [SMulCommClass G E B]

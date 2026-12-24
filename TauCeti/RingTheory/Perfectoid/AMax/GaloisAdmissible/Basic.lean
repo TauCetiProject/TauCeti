@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RingTheory.Perfectoid.AMax.AwayPeriod.Admissible
 public import TauCeti.RingTheory.Perfectoid.AMax.GaloisAdmissible.Action
-public import TauCeti.RepresentationTheory.RestrictScalars
 
 /-!
 # Admissibility over the localized period ring

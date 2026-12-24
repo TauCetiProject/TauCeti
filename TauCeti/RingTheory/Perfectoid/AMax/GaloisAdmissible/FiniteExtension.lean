@@ -11,7 +11,7 @@ public import TauCeti.RingTheory.Perfectoid.AMax.GaloisAdmissible.Basic
 # Potential `B_max`-admissibility over one finite extension
 
 Let `ρ` be an `R`-linear representation of `Γ` on `V`, read in `Gal(ℚ_ℓᵃˡᵍ/ℚ_ℓ)` through `j`, where
-`R` is a commutative `ℤ_ℓ`-algebra. Potential `B_max`-admissibility
+`R` is a `ℤ_ℓ`-algebra. Potential `B_max`-admissibility
 (`TauCeti.GaloisRep.IsPotentiallyMaxAdmissible`) asks that the elements of `B_max ⊗ V` fixed near
 `1` span; for a general `V` the neighbourhoods need not have a common member. If `V` is finitely
 generated over `R`, for example finite-dimensional over `ℚ_ℓᵃˡᵍ`, they do: the periods are stable
@@ -36,7 +36,7 @@ open scoped TauCeti.Perfectoid.ACris
 
 variable {ℓ : ℕ} [Fact ℓ.Prime] {Γ V : Type*} [Group Γ] [AddCommGroup V] [Module ℤ_[ℓ] V]
 
-variable {R : Type*} [CommRing R] [Algebra ℤ_[ℓ] R] [Module R V] [IsScalarTower ℤ_[ℓ] R V]
+variable {R : Type*} [Semiring R] [Algebra ℤ_[ℓ] R] [Module R V] [IsScalarTower ℤ_[ℓ] R V]
 
 /-- **One finite extension.** Let `V` be finitely generated over a ring `R` of scalars commuting
 with the action, for example a finite-dimensional representation over `ℚ_ℓᵃˡᵍ`. Then `ρ` is
