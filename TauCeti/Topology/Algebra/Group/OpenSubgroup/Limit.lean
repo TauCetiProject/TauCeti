@@ -27,10 +27,10 @@ The second statement holds for any monotone codirected family `H i` of open subg
 compact. If the family is moreover a neighbourhood basis of `1` and `G` is T₀, then compatible
 continuous maps `S → G ⧸ H i` are the same as a continuous map `S → G`.
 
-The coset space `G ⧸ K` is the orbit space of the right translation action of `K` on `G`, so these
-statements are the case `X = G` of `TauCeti.MulAction.isInducing_pi_mk`,
-`TauCeti.MulAction.exists_forall_mk_eq` and
-`TauCeti.MulAction.existsUnique_continuousMap_forall_mk_eq`, for a group acting on a space `X`.
+The coset space `G ⧸ K` is the orbit space of the right translation action of `K` on `G`, so the
+topology of `G` and the existence of an element above a compatible family are the case `X = G` of
+`TauCeti.MulAction.isInducing_pi_mk` and `TauCeti.MulAction.exists_forall_mk_eq`, for a group acting
+on a space `X`. The statement on continuous maps follows from these two.
 
 ## Main results
 
@@ -88,33 +88,12 @@ section Family
 
 variable {ι : Type*} [Preorder ι] [IsCodirectedOrder ι] {H : ι → Subgroup G}
 
-/-- **The universal property of the tower of coset spaces.** Let `H` be a monotone codirected
-family of open subgroups of a T0 group `G`, at least one of them compact, such that every
-neighbourhood of `1` contains one. Then every compatible family of continuous maps
-`φ i : S → G ⧸ H i` comes from a unique continuous map `S → G`. -/
-theorem existsUnique_continuousMap_forall_quotientGroupMk_eq [ContinuousMul G] [T0Space G]
-    (hmono : Monotone H) (hopen : ∀ i, IsOpen (H i : Set G)) {i₀ : ι}
-    (hcomp : IsCompact (H i₀ : Set G)) (hbasis : ∀ s ∈ 𝓝 (1 : G), ∃ i, (H i : Set G) ⊆ s)
-    {S : Type*} [TopologicalSpace S] (φ : ∀ i, C(S, G ⧸ H i))
-    (hφ : ∀ ⦃i j⦄ (hij : i ≤ j) (s : S), Subgroup.quotientMapOfLE (hmono hij) (φ i s) = φ j s) :
-    ∃! f : C(S, G), ∀ i s, (f s : G ⧸ H i) = φ i s := by
-  simp only [Subgroup.quotientMapOfLE_eq_map_of_le] at hφ
-  -- `G ⧸ H i` is by definition the orbit space of the right translation action of `H i` on `G`.
-  refine MulAction.existsUnique_continuousMap_forall_mk_eq (G := Gᵐᵒᵖ) (H := fun i ↦ (H i).op)
-    (fun i j hij ↦ Subgroup.op_le_op_iff.2 (hmono hij))
-    (fun i ↦ (hopen i).preimage MulOpposite.continuous_unop)
-    (MulOpposite.opHomeomorph.symm.isCompact_preimage.2 hcomp) (fun s hs ↦ ?_) φ hφ
-  obtain ⟨i, hi⟩ := hbasis _ (MulOpposite.continuous_op.continuousAt.preimage_mem_nhds hs)
-  exact ⟨i, fun g hg ↦ hi hg⟩
-
-variable [SeparatelyContinuousMul G]
-
 /-- **Compatible cosets come from a group element.** Let `H` be a monotone codirected family of open
 subgroups of `G`, at least one of them compact. Then a family of cosets `x i ∈ G ⧸ H i`, such that a
 representative of `x i` represents `x j` whenever `i ≤ j`, is realized by an element of `G`. Neither
 compactness of `G` nor normality of the subgroups is assumed. -/
-theorem exists_forall_quotientGroupMk_eq (hmono : Monotone H) (hopen : ∀ i, IsOpen (H i : Set G))
-    {i₀ : ι} (hcomp : IsCompact (H i₀ : Set G)) (x : ∀ i, G ⧸ H i)
+theorem exists_forall_quotientGroupMk_eq [SeparatelyContinuousMul G] (hmono : Monotone H)
+    (hopen : ∀ i, IsOpen (H i : Set G)) {i₀ : ι} (hcomp : IsCompact (H i₀ : Set G)) (x : ∀ i, G ⧸ H i)
     (hx : ∀ ⦃i j⦄, i ≤ j → ∀ g : G, (g : G ⧸ H i) = x i → (g : G ⧸ H j) = x j) :
     ∃ g : G, ∀ i, (g : G ⧸ H i) = x i := by
   -- `G ⧸ H i` is by definition the orbit space of the right translation action of `H i` on `G`.
@@ -126,6 +105,23 @@ theorem exists_forall_quotientGroupMk_eq (hmono : Monotone H) (hopen : ∀ i, Is
   -- The projection of orbit spaces sends the class of `g` to the class of `g`.
   rw [← hg]
   exact (Setoid.map_of_le_mk _ g).trans (hx hij g hg)
+
+/-- **The universal property of the tower of coset spaces.** Let `H` be a monotone codirected
+family of open subgroups of a T0 group `G`, at least one of them compact, such that every
+neighbourhood of `1` contains one. Then every compatible family of continuous maps
+`φ i : S → G ⧸ H i` comes from a unique continuous map `S → G`. -/
+theorem existsUnique_continuousMap_forall_quotientGroupMk_eq [ContinuousMul G] [T0Space G]
+    (hmono : Monotone H) (hopen : ∀ i, IsOpen (H i : Set G)) {i₀ : ι}
+    (hcomp : IsCompact (H i₀ : Set G)) (hbasis : ∀ s ∈ 𝓝 (1 : G), ∃ i, (H i : Set G) ⊆ s)
+    {S : Type*} [TopologicalSpace S] (φ : ∀ i, C(S, G ⧸ H i))
+    (hφ : ∀ ⦃i j⦄ (hij : i ≤ j) (s : S), Subgroup.quotientMapOfLE (hmono hij) (φ i s) = φ j s) :
+    ∃! f : C(S, G), ∀ i s, (f s : G ⧸ H i) = φ i s := by
+  have hemb := (isInducing_pi_quotientGroupMk hbasis).isEmbedding
+  choose f hf using fun s ↦ exists_forall_quotientGroupMk_eq hmono hopen hcomp (φ · s)
+    fun i j hij g hg ↦ by rw [← hφ hij, ← hg, Subgroup.quotientMapOfLE_apply_mk]
+  refine ⟨⟨f, hemb.continuous_iff.2 (continuous_pi fun i ↦ ?_)⟩, fun i s ↦ hf s i, fun f' hf' ↦
+    ContinuousMap.ext fun s ↦ hemb.injective (funext fun i ↦ (hf' i s).trans (hf s i).symm)⟩
+  simpa only [Function.comp_def, hf] using (φ i).continuous
 
 end Family
 

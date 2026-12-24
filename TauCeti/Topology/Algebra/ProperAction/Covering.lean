@@ -49,8 +49,8 @@ namespace TauCeti
 
 section Subgroup
 
-variable {G : Type*} (X : Type*) [Group G] [TopologicalSpace G] [SeparatelyContinuousMul G]
-  [TopologicalSpace X] [MulAction G X] [ProperSMul G X]
+variable {G : Type*} (X : Type*) [Group G] [TopologicalSpace G] [TopologicalSpace X] [MulAction G X]
+  [ProperSMul G X]
 
 /-- **The quotient by a normal subgroup is a torsor over the full quotient.** Let `G` act properly
 on `X`, and let `N` be an open normal subgroup containing the stabilizers of all points. Then the
@@ -107,7 +107,7 @@ section Levels
 
 variable {G X : Type*} [Group G] [MulAction G X] [TopologicalSpace X] {H K : Subgroup G}
 
-variable [TopologicalSpace G] [SeparatelyContinuousMul G] [ProperSMul K X]
+variable [TopologicalSpace G] [ProperSMul K X]
 
 /-- **The projection to the orbit space of a larger subgroup is a torsor for a normal subgroup.**
 Let `H ≤ K` be subgroups of `G`, with `H` normal and open in `K`. If `K` acts properly on `X` and
@@ -121,7 +121,6 @@ theorem isQuotientCoveringMap_map_of_le_orbitRel [(H.subgroupOf K).Normal] (hHK 
     IsQuotientCoveringMap
       (Setoid.map_of_le (MulAction.orbitRel_le_of_subgroup_le (X := X) hHK))
       (K ⧸ H.subgroupOf K) := by
-  have := K.toSubmonoid.separatelyContinuousMul
   let e := MulAction.orbitRelQuotientSubgroupOfHomeomorph (X := X) hHK
   -- The action of `K ⧸ H` on `X ⧸ H` is the one transported along `e` from the orbit space of
   -- `H.subgroupOf K`: both translate representatives.
@@ -132,9 +131,9 @@ theorem isQuotientCoveringMap_map_of_le_orbitRel [(H.subgroupOf K).Normal] (hHK 
     induction q using Quotient.inductionOn with | h x => ?_
     refine (MulAction.orbitRelQuotientSubgroupOf_smul_mk hHK k x).trans (.symm ?_)
     refine (Equiv.smul_def e.symm.toEquiv (k : K ⧸ H.subgroupOf K) (Quotient.mk'' x)).trans ?_
-    rw [Homeomorph.coe_toEquiv, Homeomorph.coe_symm_toEquiv, Homeomorph.symm_symm,
-      MulAction.orbitRelQuotientSubgroupOfHomeomorph_symm_mk, MulAction.orbitRel.Quotient.mk_smul_mk,
-      MulAction.orbitRelQuotientSubgroupOfHomeomorph_mk]
+    simp only [e, Homeomorph.coe_toEquiv, Homeomorph.coe_symm_toEquiv, Homeomorph.symm_symm,
+      MulAction.orbitRelQuotientSubgroupOfHomeomorph_symm_mk,
+      MulAction.orbitRelQuotientSubgroupOfHomeomorph_mk, MulAction.orbitRel.Quotient.mk_smul_mk]
   rw [hact, ← MulAction.map_of_le_comp_orbitRelQuotientSubgroupOfEquiv_symm hHK,
     ← MulAction.coe_orbitRelQuotientSubgroupOfHomeomorph_symm]
   exact (isQuotientCoveringMap_map_of_le_orbitRel_subgroup_le X hH hstab).comp_homeomorph e.symm
@@ -143,11 +142,11 @@ theorem isQuotientCoveringMap_map_of_le_orbitRel [(H.subgroupOf K).Normal] (hHK 
 subgroups of `G`, with `H` open and of finite index in `K`. If `K` acts properly on `X` and `H`
 contains the stabilizers in `K` of all points, then the projection `X ⧸ H → X ⧸ K` is a finite
 cover. -/
-theorem isFiniteCover_map_of_le_orbitRel [H.IsFiniteRelIndex K] (hHK : H ≤ K)
-    (hH : IsOpen (H.subgroupOf K : Set K)) (hstab : ∀ x : X, stabilizer K x ≤ H.subgroupOf K) :
+theorem isFiniteCover_map_of_le_orbitRel [SeparatelyContinuousMul K] [H.IsFiniteRelIndex K]
+    (hHK : H ≤ K) (hH : IsOpen (H.subgroupOf K : Set K))
+    (hstab : ∀ x : X, stabilizer K x ≤ H.subgroupOf K) :
     IsFiniteCover (Setoid.map_of_le (MulAction.orbitRel_le_of_subgroup_le (X := X) hHK)) where
   isCoveringMap := by
-    have := K.toSubmonoid.separatelyContinuousMul
     rw [← MulAction.map_of_le_comp_orbitRelQuotientSubgroupOfEquiv_symm hHK,
       ← MulAction.coe_orbitRelQuotientSubgroupOfHomeomorph_symm]
     exact (isCoveringMap_map_of_le_orbitRel_subgroup_le X

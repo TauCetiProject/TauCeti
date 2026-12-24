@@ -107,6 +107,8 @@ quotient manifold is read off from a compact fundamental domain upstairs.
   `TauCeti.MulAction.compactSpace_orbitRelQuotient_iff_exists_isCompact` to the right action of a
   subgroup `Γ`: in a weakly locally compact group with separately continuous multiplication,
   `G ⧸ Γ` is compact exactly when `K * Γ = G` for a compact set `K`.
+* `MulAction.orbitRel.Quotient.continuousConstSMul_quotientGroup`: if `G` acts on `X` by
+  homeomorphisms and `N` is a normal subgroup, then `G ⧸ N` acts on `X ⧸ N` by homeomorphisms.
 * `MulAction.orbitRel.Quotient.continuousSMul_quotientGroup`: if `G` acts continuously on `X` and
   `N` is a normal subgroup, the residual action of `G ⧸ N` on `X ⧸ N`, `[g] • [x] = [g • x]`, is
   continuous: both projections are open quotient maps, so their product is a quotient map, and on
@@ -905,6 +907,20 @@ namespace MulAction.orbitRel.Quotient
 
 variable {G X : Type*} [Group G] [TopologicalSpace G] [TopologicalSpace X] [MulAction G X]
   (N : Subgroup G) [N.Normal]
+
+omit [TopologicalSpace G] in
+/-- **The residual action is by homeomorphisms.** If a group `G` acts on `X` by homeomorphisms, then
+for a normal subgroup `N` so does the quotient group `G ⧸ N` on the orbit space `X ⧸ N`, by
+`[g] • [x] = [g • x]`. No topology on `G` is involved. -/
+@[to_additive /-- **The residual action is by homeomorphisms.** If an additive group `G` acts on `X`
+by homeomorphisms, then for a normal subgroup `N` so does the quotient group `G ⧸ N` on the orbit
+space `X ⧸ N`, by `[g] +ᵥ [x] = [g +ᵥ x]`. No topology on `G` is involved. -/]
+instance continuousConstSMul_quotientGroup [ContinuousConstSMul G X] :
+    ContinuousConstSMul (G ⧸ N) (orbitRel.Quotient N X) where
+  continuous_const_smul γ := by
+    obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective γ
+    exact isQuotientMap_quot_mk.continuous_iff.2 <|
+      (continuous_quot_mk.comp (continuous_const_smul g)).congr fun x ↦ (mk_smul_mk N g x).symm
 
 /-- **The residual action is continuous.** If a group `G` with separately continuous
 multiplication acts continuously on `X`, then for a normal subgroup `N` the quotient group `G ⧸ N`

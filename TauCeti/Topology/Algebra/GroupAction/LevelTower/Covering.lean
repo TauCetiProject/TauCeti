@@ -82,8 +82,8 @@ theorem isFiniteCover_levelTower_map [TopologicalSpace G] [SeparatelyContinuousM
 Hausdorff space, to a compact level `H j` from a level `H i` which is open and normal in `H j` and
 contains the stabilizers in `H j` of all points. The group is `H j ⧸ H i`, which acts on `X ⧸ H i`
 by translating representatives (`TauCeti.MulAction.orbitRelQuotientSubgroupOf_smul_mk`). -/
-theorem isQuotientCoveringMap_levelTower_map [TopologicalSpace G] [SeparatelyContinuousMul G]
-    [ContinuousSMul G X] [T2Space X] (hmono : Monotone H) {i j : ι} (f : i ⟶ j)
+theorem isQuotientCoveringMap_levelTower_map [TopologicalSpace G] [ContinuousSMul G X]
+    [T2Space X] (hmono : Monotone H) {i j : ι} (f : i ⟶ j)
     [((H i).subgroupOf (H j)).Normal] (hopen : IsOpen ((H i).subgroupOf (H j) : Set (H j)))
     (hcomp : IsCompact (H j : Set G))
     (hstab : ∀ x : X, stabilizer (H j) x ≤ (H i).subgroupOf (H j)) :
