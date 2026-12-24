@@ -10,6 +10,7 @@ public import Mathlib.FieldTheory.Minpoly.Field
 public import TauCeti.FieldTheory.Minpoly.BaseChange
 import TauCeti.Data.Nat.GCD
 import TauCeti.FieldTheory.Finite.Minpoly.Orbit
+import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
 
 /-!
 # Base change of irreducible polynomials over finite fields
@@ -24,6 +25,10 @@ Over `k'`, the minimal polynomial of `x` has degree `m / d`
 `P.map (algebraMap k k')` (`Irreducible.map_eq_C_leadingCoeff_mul_prod_minpoly_pow_card_pow`,
 and `Irreducible.map_eq_prod_minpoly_pow_card_pow` for monic `P`), and each generates a field of
 cardinality `|k'| ^ (m / d) = |k| ^ lcm(m, l)` (`Irreducible.card_pow_natDegree_minpoly`).
+
+Applied to the minimal polynomial of a primitive element, this gives the degree of a compositum
+over a finite field: if `K` is generated over the image of an extension `E / k` by the image of
+`k'`, then `[K : k'] = [E : k] / gcd([E : k], l)`.
 
 ## Main results
 
@@ -46,6 +51,8 @@ cardinality `|k'| ^ (m / d) = |k| ^ lcm(m, l)` (`Irreducible.card_pow_natDegree_
   `l * f = m * s`, the powers `F ^ (a j + m * i)` (`i < s`) of the Frobenius `F` of `k'/k`
   exhaust `Gal(k'/k)`, once each when `g * f = m`. They are used to compare the irreducible
   factors of `P` over `k'` with the cosets of `⟨F ^ m⟩` in `Gal(k'/k)`.
+* `TauCeti.FiniteField.finrank_eq_div_gcd_of_adjoin_range_eq_top`: if `K` is generated over `E`
+  by the image of `k'`, then `[K : k'] = [E : k] / gcd([E : k], [k' : k])`.
 
 ## References
 
@@ -270,3 +277,48 @@ theorem bijective_frobeniusAlgEquivOfAlgebraic_pow_of_roots {P : k[X]} (hP : Irr
 end FrobeniusCoset
 
 end Irreducible
+
+namespace TauCeti.FiniteField
+
+variable {k k' E K : Type*} [Field k] [Field k'] [Finite k'] [Field E] [Field K]
+  [Algebra k k'] [Algebra k E] [Algebra k K] [Algebra k' K] [Algebra E K]
+  [IsScalarTower k k' K] [IsScalarTower k E K]
+
+/-- **The degree of a compositum of finite fields**: if a field `K` is generated over the image
+of an extension `E` of a finite field `k` by the image of a finite extension `k'` of `k`, then
+`[K : k'] = [E : k] / gcd([E : k], [k' : k])`, so that `[K : k] = lcm([E : k], [k' : k])`. When
+`E / k` is infinite both sides are `0`. -/
+theorem finrank_eq_div_gcd_of_adjoin_range_eq_top
+    (h : IntermediateField.adjoin E (Set.range (algebraMap k' K)) = ⊤) :
+    Module.finrank k' K =
+      Module.finrank k E / Nat.gcd (Module.finrank k E) (Module.finrank k k') := by
+  have : Finite k := Finite.of_injective _ (algebraMap k k').injective
+  have : Module.Finite k k' := Module.Finite.of_finite
+  by_cases hE : FiniteDimensional k E
+  swap
+  · -- `E` embeds into `K`, so `K` is infinite over `k` and hence over `k'`.
+    have hK : ¬FiniteDimensional k' K := fun _ ↦ hE <|
+      have : Module.Finite k K := Module.Finite.trans k' K
+      Module.Finite.of_injective (IsScalarTower.toAlgHom k E K).toLinearMap
+        (algebraMap E K).injective
+    rw [Module.finrank_of_not_finite hE, Module.finrank_of_not_finite hK, Nat.zero_div]
+  obtain ⟨α, hα⟩ := Field.exists_primitive_element k E
+  have hαi : IsIntegral k α := .of_finite k α
+  set x := algebraMap E K α
+  have hx : aeval x (minpoly k α) = 0 := by
+    rw [aeval_algebraMap_apply, minpoly.aeval, map_zero]
+  have hxi : IsIntegral k' x :=
+    ((hαi.map (IsScalarTower.toAlgHom k E K)).tower_top : IsIntegral k' x)
+  -- `K` is generated over `k'` by the single element `x`, the image of a primitive element of `E`.
+  have htop : IntermediateField.adjoin k' {x} = ⊤ := by
+    -- Swap the roles of `E` and `k'` through the compositum `E ⊔ k' = K`, then cut the
+    -- generators of `E / k` down to `α`.
+    have h' := (AlgHom.adjoin_range_eq_top_iff_fieldRange_sup_fieldRange_eq_top (E := E)
+      (IsScalarTower.toAlgHom k k' K)).mp h
+    rwa [sup_comm, ← AlgHom.adjoin_range_eq_top_iff_fieldRange_sup_fieldRange_eq_top,
+      (IsScalarTower.toAlgHom k E K).adjoin_range_eq_adjoin_image hα, Set.image_singleton] at h'
+  rw [← IntermediateField.finrank_top', ← htop, IntermediateField.adjoin.finrank hxi,
+    (minpoly.irreducible hαi).natDegree_minpoly_baseChange hx,
+    ← IntermediateField.adjoin.finrank hαi, hα, IntermediateField.finrank_top']
+
+end TauCeti.FiniteField
