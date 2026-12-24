@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.SpecialFunctions.Hypergeometric.PrincipalBranch.Basic
 import Mathlib.Analysis.Complex.AbsMax
 import Mathlib.Topology.Algebra.Module.Cardinality
+import TauCeti.Analysis.Complex.NormSq
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.SpecialFunctions.Gamma.Reciprocal.Reflection
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.EulerIntegral.EulerTransformation
@@ -108,17 +109,14 @@ theorem regularizedGaussHypergeometric_pfaff (a b c : ℂ) {z : ℂ} (hz : 1 - z
         (f := fun w => w / (w - 1)) (analyticAt_id.div (analyticAt_id.sub analyticAt_const) hw₁))
   refine (analyticOnNhd_regularizedGaussHypergeometric a b c).eqOn_of_preconnected_of_eventuallyEq
     hg isPreconnected_setOf_one_sub_mem_slitPlane (z₀ := 0) (by simp) ?_ hz
-  have h₁ : ∀ᶠ w : ℂ in 𝓝 0, ‖w / (w - 1)‖ < 1 := by
-    have h : ContinuousAt (fun w : ℂ => ‖w / (w - 1)‖) 0 :=
-      (continuousAt_id.div (continuousAt_id.sub continuousAt_const) (by simp)).norm
-    exact h.eventually_lt_const (by simp)
-  have h₂ : ∀ᶠ w : ℂ in 𝓝 0, w.re < 1 / 2 :=
+  have hre : ∀ᶠ w : ℂ in 𝓝 0, w.re < 1 / 2 :=
     continuous_re.continuousAt.eventually_lt_const (by simp)
-  filter_upwards [h₁, h₂, Metric.ball_mem_nhds (0 : ℂ) one_pos] with w hw₁ hw₂ hw
+  filter_upwards [hre, Metric.ball_mem_nhds (0 : ℂ) one_pos] with w hwre hw
   have hw' := mem_ball_zero_iff.mp hw
   rw [regularizedGaussHypergeometric_eq_regularizedGaussHGFun _ _ _ hw',
-    regularizedGaussHypergeometric_eq_regularizedGaussHGFun _ _ _ hw₁]
-  exact regularizedGaussHGFun_pfaff_of_re_lt_half a b c hw' hw₂
+    regularizedGaussHypergeometric_eq_regularizedGaussHGFun _ _ _
+      (norm_div_sub_one_lt_one_of_re_lt_half hwre)]
+  exact regularizedGaussHGFun_pfaff_of_re_lt_half a b c hw' hwre
 
 /-! ### The connection formula at `1` on the unit disks -/
 
