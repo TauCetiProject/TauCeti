@@ -22,8 +22,9 @@ locally constant function on `Spec R`, and `Y` has no cohomology in positive deg
 test ring this holds as soon as `q` is bijective at every test ring
 (`isAcyclicOver_of_bijective`), by the additive Yoneda lemma: on test rings `Hom(R, -)` is then
 corepresented by `R` (`locallyConstantFreeHom_eq`). The ring `R` need not be a test ring in the
-definition; proper base change (COH 4.3) uses it for the rings `B / J B` of all absolutely
-integrally closed subrings `B` of a field, of which only the valuation rings give test rings.
+definition, so that acyclicity can be stated for quotients `B / J B` of arbitrary absolutely
+integrally closed subrings `B` of a field: `B / J B` is a test ring when `B` is a valuation ring
+and `J` a radical ideal of an absolutely integrally closed ring `D`, but need not be one in general.
 
 ## Main definitions and results
 
@@ -54,13 +55,12 @@ namespace TauCeti.TestRingCat
 variable (Λ : Type w) [AddCommGroup Λ]
 
 /-- The corepresentation of the functor `Hom(R, -)` on rings by `R`. -/
-abbrev uliftCoyonedaCorepresentableBy (R : CommRingCat.{u}) :
+private abbrev uliftCoyonedaCorepresentableBy (R : CommRingCat.{u}) :
     (uliftCoyoneda.{w}.obj (op R)).CorepresentableBy R :=
   Functor.corepresentableByUliftFunctorEquiv.{w}.symm (Functor.CorepresentableBy.coyoneda (op R))
 
 /-- The map `ℤ[Hom(R, -)|_Test] ⟶ LC_Λ` of a locally constant function `g` on `Spec R`: it sends
 the generator of `φ : R ⟶ A` to the pull-back of `g` along `Spec A → Spec R`. -/
-@[expose]
 def locallyConstantFreeHom (R : CommRingCat.{u}) :
     LocallyConstant (PrimeSpectrum R) Λ →+
       ((CommRingCat.isTestRing.ι ⋙ uliftCoyoneda.{w}.obj (op R)) ⋙ AddCommGrpCat.free ⟶
@@ -101,7 +101,6 @@ variable [HasExt.{t} (TestRingCat.{u} ⥤ AddCommGrpCat.{max w u})]
 /-- For a map `q : Y ⟶ Hom(R, -)` of functors on rings, the class in `H⁰_Λ(Y)` of a locally
 constant function `g` on `Spec R`: the pull-back along `q` of the class of
 `locallyConstantFreeHom Λ R g`. -/
-@[expose]
 def locallyConstantClass {Y : CommRingCat.{u} ⥤ Type (max w u)} {R : CommRingCat.{u}}
     (q : Y ⟶ uliftCoyoneda.{w}.obj (op R)) :
     LocallyConstant (PrimeSpectrum R) Λ →+ cohomology.{t} Λ Y 0 :=
@@ -111,7 +110,7 @@ def locallyConstantClass {Y : CommRingCat.{u} ⥤ Type (max w u)} {R : CommRingC
 theorem locallyConstantClass_apply {Y : CommRingCat.{u} ⥤ Type (max w u)} {R : CommRingCat.{u}}
     (q : Y ⟶ uliftCoyoneda.{w}.obj (op R)) (g : LocallyConstant (PrimeSpectrum R) Λ) :
     locallyConstantClass.{t} Λ q g = cohomologyMap Λ q 0 (Ext.mk₀ (locallyConstantFreeHom Λ R g)) :=
-  rfl
+  (rfl)
 
 /-- **Naturality of `locallyConstantClass`.** If `e : Y' ⟶ Y` lies over `φ : R ⟶ R'`, then `e`
 pulls the class of `g` back to the class of the pull-back of `g` along `Spec R' → Spec R`. -/
@@ -126,6 +125,9 @@ theorem cohomologyMap_locallyConstantClass {Y Y' : CommRingCat.{u} ⥤ Type (max
   congr 1
   rw [cohomologyMap_apply, Ext.mk₀_comp_mk₀]
   congr 1
+  -- unfold `locallyConstantFreeHom` on both sides, and merge the whiskering by `ι` of `F` with the
+  -- composite `whiskerLeft ι (whiskerRight _ free) ≫ whiskerLeft ι _`; both hold by definition, and
+  -- no rewrite lemma for the non-exposed `locallyConstantFreeHom` reaches inside the whiskering
   change Functor.whiskerLeft CommRingCat.isTestRing.ι
       (Functor.whiskerRight (uliftCoyoneda.{w}.map φ.op) AddCommGrpCat.free ≫
         ((uliftCoyonedaCorepresentableBy R).freeHomAddEquiv
@@ -138,6 +140,8 @@ theorem cohomologyMap_locallyConstantClass {Y Y' : CommRingCat.{u} ⥤ Type (max
   rw [AddEquiv.apply_symm_apply, Functor.CorepresentableBy.freeHomAddEquiv_whiskerRight_comp
     (uliftCoyonedaCorepresentableBy R) (uliftCoyonedaCorepresentableBy R'),
     AddEquiv.apply_symm_apply]
+  -- the left side is the map of `homEquiv.symm (Hom(φ, -) (homEquiv (𝟙 R')))`, which is
+  -- `φ ≫ 𝟙 R'`, that is `φ`, by the definition of the corepresentation by `ULift.up`
   rfl
 
 /-- A map `q : Y ⟶ Hom(R, -)` is *acyclic* for `Λ` if the classes of the locally constant
@@ -166,3 +170,4 @@ theorem isAcyclicOver_of_bijective {Y : CommRingCat.{u} ⥤ Type (max w u)} (B :
   rw [locallyConstantClass_apply, locallyConstantFreeHom_eq]
 
 end TauCeti.TestRingCat
+

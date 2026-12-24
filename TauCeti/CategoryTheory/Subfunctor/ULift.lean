@@ -55,3 +55,4 @@ theorem ulift_sup (U V : Subfunctor F) : (U ⊔ V).ulift.{w} = U.ulift ⊔ V.uli
   rfl
 
 end CategoryTheory.Subfunctor
+
