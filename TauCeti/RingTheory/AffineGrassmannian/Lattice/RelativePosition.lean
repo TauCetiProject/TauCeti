@@ -13,6 +13,7 @@ import TauCeti.Algebra.BigOperators.ZPow
 import TauCeti.Algebra.Group.Pi.Lemmas
 import TauCeti.Data.Fintype.Fiber
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Normalizer
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.DoubleCoset
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 
 /-!
@@ -414,13 +415,15 @@ theorem exists_hasRelativePosition (hϖ : Irreducible ϖ) :
   let e := Fintype.equivFin ι
   obtain ⟨a, -, h⟩ := exists_monotone_mem_doubleCoset_diagGL_zpow hϖ hξ.unit_spec.symm
     (GeneralLinearGroup.reindex K e (g⁻¹ * g'))
-  obtain ⟨_, ⟨x, rfl⟩, _, ⟨y, rfl⟩, h⟩ := mem_doubleCoset.mp h
-  refine ⟨a ∘ e, hasRelativePosition_smul_standard_iff.mpr (mem_doubleCoset.mpr
-    ⟨_, ⟨GeneralLinearGroup.reindex R e.symm x, rfl⟩, _,
-      ⟨GeneralLinearGroup.reindex R e.symm y, rfl⟩,
-      (GeneralLinearGroup.reindex K e).injective (h.trans ?_)⟩)⟩
-  rw [map_mul, map_mul]
-  congr 2 <;> ext i j <;> simp [GeneralLinearGroup.reindex, diagonal_apply]
+  have hdiag : GeneralLinearGroup.reindex K e.symm
+      (GeneralLinearGroup.diagonal fun i ↦ hξ.unit ^ a i) =
+        GeneralLinearGroup.diagonal fun i ↦ hξ.unit ^ (a ∘ e) i := by
+    ext i j
+    simp [diagonal_apply]
+  have h := GeneralLinearGroup.reindex_mem_doubleCoset_map_range e.symm (algebraMap R K) h
+  rw [← GeneralLinearGroup.symm_reindex, MulEquiv.symm_apply_apply,
+    GeneralLinearGroup.symm_reindex, hdiag] at h
+  exact ⟨a ∘ e, hasRelativePosition_smul_standard_iff.mpr h⟩
 
 /-- Over a discrete valuation ring with uniformizer `ϖ`, two lattices are in relative position `a`
 exactly when their elementary divisors are the entries of `a`. -/
