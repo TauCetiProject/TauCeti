@@ -59,14 +59,10 @@ theorem isLocallyConstantIn_smallEtalePullback_iSup_ι_iff {ι : Type*} (U : ι 
     (((⨆ i, U i).ι.smallEtalePullback A).obj F).IsLocallyConstantIn (smallEtaleTopology _) P ↔
       ∀ i, (((U i).ι.smallEtalePullback A).obj F).IsLocallyConstantIn (smallEtaleTopology _) P := by
   refine ⟨fun h i ↦ h.smallEtalePullback_ι_of_le (le_iSup U i), fun h ↦ ?_⟩
-  refine (isLocallyConstantIn_smallEtaleTopology_iff_of_etaleCover _ P
-    (fun i ↦ X.homOfLE (le_iSup U i)) (Set.eq_univ_of_forall fun x ↦ ?_)).2 fun i ↦
+  exact (isLocallyConstantIn_smallEtaleTopology_iff_of_openCover _ P
+    (Scheme.Opens.iSupOpenCover U)).2 fun i ↦
       (h i).of_iso (((Hom.smallEtalePullbackCongr (X.homOfLE_ι (le_iSup U i)) A).app F).symm ≪≫
         (Hom.smallEtalePullbackComp (X.homOfLE (le_iSup U i)) (⨆ i, U i).ι A).app F)
-  obtain ⟨i, hi⟩ := TopologicalSpace.Opens.mem_iSup.1 x.property
-  refine Set.mem_iUnion.2 ⟨i, ?_⟩
-  rw [← Hom.coe_opensRange, Scheme.opensRange_homOfLE]
-  exact hi
 
 /-- If the inverse image of `F` along an immersion `f : Z ⟶ X` is locally constant, then `F` is
 locally constant on every open of `X` contained in the image of `f`. -/

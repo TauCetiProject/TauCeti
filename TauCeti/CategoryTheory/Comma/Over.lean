@@ -55,6 +55,8 @@ for instance when it is a strong epimorphism and `i` is a monomorphism (Mathlib'
   to `Z`.
 * `CategoryTheory.Over.pullbackRightPullbackFstIso_inv_comp_pullback_map`: the identification
   `T ×_S X ≅ T ×_{S'} (S' ×_S X)` is natural in `T` over `S'`.
+* `CategoryTheory.Over.pullbackRightPullbackFstIso_inv_snd`: under this identification, the
+  projection to `S' ×_S X` is the base change of the structure morphism `T ⟶ S'`.
 * `CategoryTheory.Over.mapSection`: a section of a presheaf on `Over S` over `T` restricts to a
   section of its restriction along `Over.map T.hom`.
 * `CategoryTheory.isPullback_overPost_iff`: for `F : C ⥤ D` and `X : C`, a square in
@@ -172,6 +174,18 @@ theorem pullbackRightPullbackFstIso_inv_comp_pullback_map {C : Type u} [Category
   · apply pullback.hom_ext
     · simp
     · simp
+
+/-- Under the identification `T ×_S X ≅ T ×_{S'} (S' ×_S X)` of the two base changes of `f : X ⟶ S`
+to an object `T` over `S'`, the projection to `S' ×_S X` is the base change along `f` of the
+structure morphism `T ⟶ S'`. -/
+@[reassoc]
+theorem pullbackRightPullbackFstIso_inv_snd {C : Type u} [Category.{v} C]
+    {S S' X : C} (f : X ⟶ S) (g : S' ⟶ S) (T : Over S') [HasPullback g f]
+    [HasPullback T.hom (pullback.fst g f)] [HasPullback (T.hom ≫ g) f] :
+    (pullbackRightPullbackFstIso g f T.hom).inv ≫ pullback.snd T.hom (pullback.fst g f) =
+      pullback.lift (pullback.fst (T.hom ≫ g) f ≫ T.hom) (pullback.snd (T.hom ≫ g) f)
+        (by simp [pullback.condition]) := by
+  apply pullback.hom_ext <;> simp
 
 /-- A morphism `f : Z ⟶ Y` over `S` factors through `i : X ⟶ Y` if and only if its base change
 along `p` does, provided the projection `Z ×_S S' ⟶ Z` has the left lifting property against
