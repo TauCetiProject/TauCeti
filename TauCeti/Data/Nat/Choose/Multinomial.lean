@@ -6,11 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Fin
+public import Mathlib.Data.Nat.Choose.Central
 public import Mathlib.Data.Nat.Choose.Multinomial
 public import Mathlib.Data.Nat.Factorization.Defs
 public import Mathlib.Data.Nat.Log
 public import Mathlib.SetTheory.Cardinal.Finite
+import Mathlib.Data.Fin.Tuple.NatAntidiagonal
 import Mathlib.Data.Nat.Choose.Factorization
+import Mathlib.Data.Nat.Choose.Vandermonde
 import Mathlib.RingTheory.MvPolynomial.Basic
 import TauCeti.Algebra.BigOperators.Finset.Fiber.Basic
 import TauCeti.Data.Fintype.Fiber
@@ -46,6 +49,11 @@ import TauCeti.Data.Fintype.Fiber
   coefficient (`Nat.multinomial_univ_comp_fst`). For two copies this is the count
   `centralBinom n * multinomial(m)²` of closed lattice paths with `mⱼ` steps each way along the
   `j`-th axis.
+* For two parts, `multinomial(m₀, m₁) = C(m₀ + m₁, m₀)`, so Vandermonde's identity
+  `∑ₖ C(n, k)² = C(2n, n)` says that the squares of the multinomial coefficients over the
+  `m : Fin 2 → ℕ` with `m₀ + m₁ = n` add up to `centralBinom n`
+  (`Nat.sum_piAntidiag_fin_two_multinomial_sq`). With the previous item, it counts the closed
+  paths of length `2n` in the plane `ℤ²` as `centralBinom n ^ 2`.
 -/
 
 public section
@@ -180,6 +188,19 @@ theorem multinomial_univ_comp_fst {ι κ : Type*} [Fintype ι] [Fintype κ] (f :
     (Finset.prod_pos (s := univ) fun (c : ι × κ) _ ↦ (f c.1).factorial_pos) ?_
   rw [multinomial_spec, hsum, ← hconst, hfac, ← multinomial_spec univ f]
   ring
+
+/-- **Vandermonde's identity for two-part multinomial coefficients.** The squares of the
+multinomial coefficients `multinomial(m₀, m₁) = C(n, m₀)` over the `m : Fin 2 → ℕ` with
+`m₀ + m₁ = n` add up to the central binomial coefficient `C(2n, n)`. -/
+theorem sum_piAntidiag_fin_two_multinomial_sq (n : ℕ) :
+    ∑ m ∈ (univ : Finset (Fin 2)).piAntidiag n, multinomial univ m ^ 2 = n.centralBinom := by
+  rw [piAntidiag_univ_fin_eq_antidiagonalTuple, Nat.antidiagonalTuple_two, sum_map,
+    centralBinom_eq_two_mul_choose, ← sum_range_choose_sq,
+    ← Nat.sum_antidiagonal_eq_sum_range_succ (fun i _ ↦ n.choose i ^ 2)]
+  refine sum_congr rfl fun ⟨a, b⟩ hab ↦ ?_
+  simp only [mem_antidiagonal] at hab
+  rw [← hab, choose_symm_add, add_choose]
+  simp [multinomial]
 
 end Nat
 
