@@ -134,13 +134,7 @@ private lemma isIso_sheafification_map_tensorPresheafHom :
       (𝟙 X.ringCatSheaf.obj)).map (tensorPresheafHom I J)) := by
   have := isLocallySurjective_tensorPresheafHom I J
   have := isLocallyInjective_tensorPresheafHom I hJ
-  -- Mathlib identifies local bijectivity with the inverse image of isomorphisms under
-  -- sheafification; the two sides have different categorical wrappers.
-  change ((MorphismProperty.isomorphisms _).inverseImage
-    (PresheafOfModules.sheafification (R := X.ringCatSheaf) (𝟙 X.ringCatSheaf.obj)))
-      (tensorPresheafHom I J)
-  rw [← PresheafOfModules.inverseImage_W_toPresheaf_eq_inverseImage_isomorphisms]
-  exact (Opens.grothendieckTopology X).W_of_isLocallyBijective _
+  exact PresheafOfModules.isIso_sheafification_map_of_isLocallyBijective _ _
 
 /-- **The ideal sheaf of a sum of divisors.** If `J` is the ideal sheaf of an effective Cartier
 divisor, multiplication of local functions is an isomorphism `I ⊗ J ≅ I * J` for every ideal
