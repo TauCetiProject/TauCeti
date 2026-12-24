@@ -20,7 +20,8 @@ coefficient map `φ : A ⟶ Res_f B`, this file forms the quotient complex `C_*(
 this convention and shows that the involution `[g₁|…|gₙ] ⊗ x ↦ [gₙ⁻¹|…|g₁⁻¹] ⊗ x` descends to an
 isomorphism with the quotient complex `TauCeti.relativeGroupHomology.quotientChains` in Mathlib's
 convention. For injective `f` and `φ`, its homology is therefore the relative group homology
-`H_n(H, G; B, A)`, compatibly with the long exact sequences and with maps of pairs.
+`H_n(H, G; B, A)`, compatibly with the long exact sequences. The quotient complex is functorial in
+commutative squares of groups and coefficients, and its connecting map is natural in them.
 
 ## Main definitions
 
@@ -155,34 +156,10 @@ def leftQuotientShortComplex : ShortComplex (ChainComplex (ModuleCat k) ℕ) whe
 
 /-- The comparison isomorphisms with Mathlib's inverse-action convention form an isomorphism of the
 short complexes of chains of a pair. -/
-def leftQuotientShortComplexIso : leftQuotientShortComplex f φ ≅ quotientShortComplex f φ :=
+private def leftQuotientShortComplexIso : leftQuotientShortComplex f φ ≅ quotientShortComplex f φ :=
   ShortComplex.isoMk (leftInhomogeneousChainsIso A) (leftInhomogeneousChainsIso B)
     (leftQuotientChainsIso f φ) (leftChainsMap_comp_leftInhomogeneousChainsIso_hom f φ).symm
     (leftQuotientπ_comp_leftQuotientChainsIso_hom f φ).symm
-
-@[simp]
-lemma leftQuotientShortComplexIso_hom_τ₁ :
-    (leftQuotientShortComplexIso f φ).hom.τ₁ = (leftInhomogeneousChainsIso A).hom := (rfl)
-
-@[simp]
-lemma leftQuotientShortComplexIso_hom_τ₂ :
-    (leftQuotientShortComplexIso f φ).hom.τ₂ = (leftInhomogeneousChainsIso B).hom := (rfl)
-
-@[simp]
-lemma leftQuotientShortComplexIso_hom_τ₃ :
-    (leftQuotientShortComplexIso f φ).hom.τ₃ = (leftQuotientChainsIso f φ).hom := (rfl)
-
-@[simp]
-lemma leftQuotientShortComplexIso_inv_τ₁ :
-    (leftQuotientShortComplexIso f φ).inv.τ₁ = (leftInhomogeneousChainsIso A).inv := (rfl)
-
-@[simp]
-lemma leftQuotientShortComplexIso_inv_τ₂ :
-    (leftQuotientShortComplexIso f φ).inv.τ₂ = (leftInhomogeneousChainsIso B).inv := (rfl)
-
-@[simp]
-lemma leftQuotientShortComplexIso_inv_τ₃ :
-    (leftQuotientShortComplexIso f φ).inv.τ₃ = (leftQuotientChainsIso f φ).inv := (rfl)
 
 variable {f} in
 theorem leftQuotientShortComplex_shortExact (hf : Function.Injective f) [Mono φ] :
@@ -228,6 +205,7 @@ theorem leftQuotientδ_comp_homologyLeftInhomogeneousChainsIso_hom (hf : Functio
     leftQuotientδ φ hf n ≫ (homologyLeftInhomogeneousChainsIso A n).hom =
       homologyMap (leftQuotientChainsIso f φ).hom (n + 1) ≫ quotientδ φ hf n := by
   rw [homologyLeftInhomogeneousChainsIso_hom, leftQuotientδ_eq, quotientδ_eq]
+  -- The outer components of `leftQuotientShortComplexIso` are the two comparisons by definition.
   exact HomologySequence.δ_naturality (leftQuotientShortComplexIso f φ).hom _ _ _ _ _
 
 variable {f} in
