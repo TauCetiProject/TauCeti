@@ -21,8 +21,9 @@ bounded operators `T : E → F` and `S : F → G` between Hilbert spaces,
 
 for the extended Schatten gauges, with constant one
 (`TauCeti.schattenGauge_comp_le_schattenGauge_mul_schattenGauge`). Both sides may be infinite. In
-particular the product of an operator of `S_p` with one of `S_q` lies in `S_r`; for instance, for
-every `r ≥ 1`, the pairing `(A, B) ↦ A† B` of `S_{2r} × S_{2r}` into `S_r` has norm at most one.
+particular the product of an operator of `S_p` with one of `S_q` lies in `S_r`; for instance,
+combined with `TauCeti.schattenGauge_adjoint`, it gives `‖A† B‖_r ≤ ‖A‖_{2r} ‖B‖_{2r}` for every
+`r ≥ 1`.
 
 For finite `p` and `q` the inequality combines Horn's inequality for approximation numbers,
 `∑_{n < k} aₙ(S T)^r ≤ ∑_{n < k} (aₙ(S) aₙ(T))^r`
