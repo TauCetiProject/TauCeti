@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Measure
 public import TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Manifold
 import TauCeti.Geometry.Manifold.MFDeriv.Basic
+import TauCeti.Geometry.Manifold.MFDeriv.Prod
 import TauCeti.Geometry.Manifold.Morse.Stable.Tangent
 import TauCeti.Geometry.Manifold.Sard.Transversality.Basic
 
@@ -98,17 +99,19 @@ omit [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] 
 /-- **Almost every map in a submersive family is transverse along a submanifold to a stable
 manifold.** Let `ι : N → M` be a `C^n` map from a Lindelöf manifold without boundary, for instance
 the inclusion of an embedded submanifold, and let `Φ : M × S → M'` be a `C^n` family of maps over a
-boundaryless finite-dimensional manifold `S`, with `n ≥ dim N + 1`, whose derivative in the
-parameter is onto at the points `ι u`. Then the parameters `s` for which the derivative of
-`Φ (·, s)` at some point `y` of `ι(N) ∩ Φ (·, s)⁻¹ W^s_{X₁}(b)` carries the tangent space of `ι(N)`
-onto a subspace not spanning the tangent space of `M'` together with that of `W^s_{X₁}(b)` form a
-null set of `S`. -/
+boundaryless finite-dimensional manifold `S`, with `n ≥ dim N - ind b + 1`, whose derivative in the
+parameter is onto at the points `ι u` that it sends into `W^s_{X₁}(b)`. Then the parameters `s` for
+which the derivative of `Φ (·, s)` at some point `y` of `ι(N) ∩ Φ (·, s)⁻¹ W^s_{X₁}(b)` carries
+the tangent space of `ι(N)` onto a subspace not spanning the tangent space of `M'` together with
+that of `W^s_{X₁}(b)` form a null set of `S`. -/
 theorem isNullSet_setOf_exists_not_transverse_stableSet {L : Type*} [NormedAddCommGroup L]
     [NormedSpace ℝ L] [FiniteDimensional ℝ L] {N : Type*} [TopologicalSpace N] [ChartedSpace L N]
     [IsManifold 𝓘(ℝ, L) n N] [LindelofSpace N] (hX₁ : IsAdaptedPseudoGradient f₁ X₁) {ι : N → M}
     (hι : ContMDiff 𝓘(ℝ, L) 𝓘(ℝ, E) n ι) {Φ : M × S → M'}
-    (hΦ : ContMDiff (𝓘(ℝ, E).prod IS) 𝓘(ℝ, E') n Φ) (hn : finrank ℝ L + 1 ≤ n)
-    (hsurj : ∀ u s, Surjective (mfderiv IS 𝓘(ℝ, E') (fun s ↦ Φ (ι u, s)) s)) (b : M') :
+    (hΦ : ContMDiff (𝓘(ℝ, E).prod IS) 𝓘(ℝ, E') n Φ) (b : M')
+    (hn : ((finrank ℝ L - manifoldMorseIndex 𝓘(ℝ, E') f₁ b + 1 : ℕ) : ℕ∞) ≤ n)
+    (hsurj : ∀ u s, Φ (ι u, s) ∈ hX₁.flow.stableSet b →
+      Surjective (mfderiv IS 𝓘(ℝ, E') (fun s ↦ Φ (ι u, s)) s)) :
     IsNullSet IS {s | ∃ y ∈ range ι ∩ (fun x ↦ Φ (x, s)) ⁻¹' hX₁.flow.stableSet b,
       ((Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (range ι) y)).map
           ((mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E') (fun x ↦ Φ (x, s)) y).toLinearMap : E →ₗ[ℝ] E') :
@@ -120,7 +123,7 @@ theorem isNullSet_setOf_exists_not_transverse_stableSet {L : Type*} [NormedAddCo
   · refine isNullSet_empty.mono ?_
     rintro s ⟨y, ⟨-, hyb⟩, -⟩
     exact (hb (hX₁.mfderiv_eq_zero_of_mem_stableSet hyb)).elim
-  obtain ⟨Lb, -, ιb, hιb, hrb, -, -⟩ := hX₁.exists_isSmoothEmbedding_stableSet hb
+  obtain ⟨Lb, hdim, ιb, hιb, hrb, -, -⟩ := hX₁.exists_isSmoothEmbedding_stableSet hb
   have hle : ((n : ℕ∞) : ℕ∞ω) ≤ ∞ := by exact_mod_cast le_top
   have hn1 : (n : ℕ∞ω) ≠ 0 := by
     have : n ≠ 0 := ne_of_gt (lt_of_lt_of_le (by simp) hn)
@@ -129,22 +132,20 @@ theorem isNullSet_setOf_exists_not_transverse_stableSet {L : Type*} [NormedAddCo
   -- The family `F (u, s) = Φ (ι u, s)` on `N × S`.
   have hF : ContMDiff (𝓘(ℝ, L).prod IS) 𝓘(ℝ, E') n fun p : N × S ↦ Φ (ι p.1, p.2) :=
     hΦ.comp (hι.prodMap contMDiff_id)
-  -- The derivative of `F (u, ·)` is that of `Φ (ι u, ·)`, which is onto, so `F` is a submersion.
-  have hFsurj (p : N × S) : (mfderiv (𝓘(ℝ, L).prod IS) 𝓘(ℝ, E')
-      (fun p : N × S ↦ Φ (ι p.1, p.2)) p).range = ⊤ := by
+  -- The derivative of `F (u, ·)` is that of `Φ (ι u, ·)`, which is onto where `F` meets
+  -- `W^s_{X₁}(b)`, so `F` is a submersion there.
+  have hFsurj (p : N × S) (hp : Φ (ι p.1, p.2) ∈ hX₁.flow.stableSet b) :
+      (mfderiv (𝓘(ℝ, L).prod IS) 𝓘(ℝ, E') (fun p : N × S ↦ Φ (ι p.1, p.2)) p).range = ⊤ := by
     refine eq_top_iff.2 fun v _ ↦ ?_
-    obtain ⟨w, rfl⟩ := hsurj p.1 p.2 v
-    have h := mfderiv_comp p.2 ((hF p).mdifferentiableAt hn1)
-      (mdifferentiableAt_const.prodMk mdifferentiableAt_id)
-    simp only [Function.comp_def, id_eq, mfderiv_prod_right] at h
-    rw [h]
-    exact ⟨_, rfl⟩
-  have hk : ((finrank ℝ L + finrank ℝ Lb - finrank ℝ E' + 1 : ℕ) : ℕ∞ω) ≤ n := by
-    have h₂ := Submodule.finrank_le Lb
-    refine le_trans ?_ (show ((finrank ℝ L + 1 : ℕ) : ℕ∞ω) ≤ n by exact_mod_cast hn)
-    exact_mod_cast (by omega : finrank ℝ L + finrank ℝ Lb - finrank ℝ E' + 1 ≤ finrank ℝ L + 1)
+    obtain ⟨w, rfl⟩ := hsurj p.1 p.2 hp v
+    exact ⟨(0, w), ((hF p).mdifferentiableAt hn1).mfderiv_uncurry_apply_zero_mk
+      (f := fun u s ↦ Φ (ι u, s)) w⟩
+  -- `dim W^s_{X₁}(b) = dim M' - ind b`, so the regularity needed is `dim N - ind b + 1`.
+  have hk : ((finrank ℝ L + finrank ℝ Lb - finrank ℝ E' + 1 : ℕ) : ℕ∞ω) ≤ n :=
+    WithTop.coe_le_coe.2 (le_trans (Nat.cast_le.2 (by omega)) hn)
   refine (hF.isNullSet_setOf_exists_not_transverse (hιb.contMDiff.of_le hle)
-    hιb.isEmbedding hk fun p _ ↦ by rw [hFsurj, top_sup_eq]).mono ?_
+    hιb.isEmbedding hk fun p hp ↦ by
+      rw [hFsurj p.1 (hrb ▸ hp ▸ mem_range_self p.2), top_sup_eq]).mono ?_
   rintro s ⟨y, ⟨⟨u, rfl⟩, hyb⟩, hne⟩
   obtain ⟨z, hz⟩ : Φ (ι u, s) ∈ range ιb := hrb ▸ hyb
   refine ⟨(u, z), hz.symm, fun htop ↦ hne (eq_top_iff.2 (htop.symm.le.trans (sup_le_sup ?_ ?_)))⟩
@@ -186,9 +187,10 @@ theorem isNullSet_setOf_not_isMorseSmaleMap (hX₀ : IsAdaptedPseudoGradient f�
     obtain ⟨La, -, ιa, hιa, hra, -, -⟩ := hX₀.exists_isSmoothEmbedding_unstableSet hf₀ hp.1
     rw [← hra]
     exact hX₁.isNullSet_setOf_exists_not_transverse_stableSet
-      (hιa.contMDiff.of_le (by exact_mod_cast le_top)) hΦ
-      (le_trans (by exact_mod_cast Nat.add_le_add_right (Submodule.finrank_le La) 1) hn)
-      (fun u s ↦ hsurj (ιa u) s) p.2
+      (hιa.contMDiff.of_le (by exact_mod_cast le_top)) hΦ p.2
+      (le_trans (Nat.cast_le.2 (Nat.add_le_add_right
+        ((Nat.sub_le _ _).trans (Submodule.finrank_le La)) 1)) (by exact_mod_cast hn))
+      (fun u s _ ↦ hsurj (ιa u) s)
   simp only [mem_ofPred_eq, isMorseSmaleMap_iff, not_forall] at hs
   obtain ⟨a, b, y, hy, hne⟩ := hs
   exact mem_biUnion (x := (a, b))

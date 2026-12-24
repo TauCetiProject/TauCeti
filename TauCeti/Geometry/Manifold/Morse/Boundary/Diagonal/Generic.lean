@@ -46,7 +46,8 @@ Morse–Smale pair and then `X₂`
 For the proof, `W^u_{X₀}(a) ∩ W^s_{X₁}(b)` is a submanifold of `M` when `(X₀, X₁)` is a Morse–Smale
 pair, with tangent spaces the intersections of those of `W^u_{X₀}(a)` and `W^s_{X₁}(b)`. So
 `(X₀, X₁, σ^* X₂)` is a Morse–Smale triple exactly when the diffeomorphism `σ` carries each of these
-submanifolds transversally to each stable manifold `W^s_{X₂}(c)`, and almost every map in a family
+submanifolds transversally to each stable manifold `W^s_{X₂}(c)`
+(`IsMorseSmalePair.isMorseSmaleTriple_mpullback_iff`), and almost every map in a family
 submersive in the parameter does so, by the parametric transversality theorem
 (`TauCeti.IsAdaptedPseudoGradient.isNullSet_setOf_exists_not_transverse_stableSet`). For any
 submersive family of diffeomorphisms `Ψ s : M → N` and pseudo-gradient `Y` on `N`, the triple
@@ -59,6 +60,11 @@ handles.
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
+* `IsTransverseAlongPair`: a map carries the intersections `W^u_{X₀}(a) ∩ W^s_{X₁}(b)`
+  transversally to the stable manifolds of `Y`.
+* `IsMorseSmalePair.isMorseSmaleTriple_mpullback_iff`: for a Morse–Smale pair `(X₀, X₁)` and a
+  diffeomorphism `σ`, the triple `(X₀, X₁, σ^* Y)` is Morse–Smale exactly when `σ` has this
+  property.
 * `IsMorseSmalePair.isNullSet_setOf_not_isMorseSmaleTriple_mpullback`: for a Morse–Smale pair
   `(X₀, X₁)` and a submersive family of diffeomorphisms `Ψ s`, the triple `(X₀, X₁, (Ψ s)^* Y)` is
   Morse–Smale for almost every `s`.
@@ -102,8 +108,12 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 namespace IsAdaptedPseudoGradient
 
 /-- The map `φ` carries each intersection `W^u_{X₀}(a) ∩ W^s_{X₁}(b)` transversally to each stable
-manifold `W^s_Y(c)`. -/
-private def IsTransverseAlongPair (hX₀ : IsAdaptedPseudoGradient f₀ X₀)
+manifold `W^s_Y(c)`: at each point `y` of `W^u_{X₀}(a) ∩ W^s_{X₁}(b) ∩ φ⁻¹ W^s_Y(c)`, the image
+under `dφ_y` of the tangent space of the intersection spans `T_{φ y} N` together with the tangent
+space of `W^s_Y(c)`. For a Morse–Smale pair `(X₀, X₁)` and a diffeomorphism `σ`, this is the
+condition that `(X₀, X₁, σ^* Y)` is a Morse–Smale triple
+(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmalePair.isMorseSmaleTriple_mpullback_iff`). -/
+def IsTransverseAlongPair (hX₀ : IsAdaptedPseudoGradient f₀ X₀)
     (hX₁ : IsAdaptedPseudoGradient f₁ X₁) (hY : IsAdaptedPseudoGradient g Y) (φ : M → N) :
     Prop :=
   ∀ ⦃a b : M⦄ ⦃c : N⦄ ⦃y : M⦄,
@@ -120,7 +130,7 @@ variable {hX₀ : IsAdaptedPseudoGradient f₀ X₀} {hX₁ : IsAdaptedPseudoGra
 /-- For a Morse–Smale pair `(X₀, X₁)`, the triple `(X₀, X₁, σ^* Y)` is Morse–Smale exactly when
 `σ` carries the intersections `W^u_{X₀}(a) ∩ W^s_{X₁}(b)` transversally to the stable manifolds of
 `Y`. -/
-private theorem isMorseSmaleTriple_mpullback_iff (h : IsMorseSmalePair hX₀ hX₁)
+theorem isMorseSmaleTriple_mpullback_iff (h : IsMorseSmalePair hX₀ hX₁)
     (hY : IsAdaptedPseudoGradient g Y) (hf₀ : IsMorse 𝓘(ℝ, E) f₀)
     (σ : M ≃ₘ^∞⟮𝓘(ℝ, E), 𝓘(ℝ, E)⟯ N) :
     IsMorseSmaleTriple hX₀ hX₁ (hY.mpullback σ) ↔ IsTransverseAlongPair hX₀ hX₁ hY σ := by
@@ -170,9 +180,10 @@ private theorem isNullSet_setOf_not_isTransverseAlongPair (h : IsMorseSmalePair 
       have hle : ((n : ℕ∞) : ℕ∞ω) ≤ ∞ := by exact_mod_cast le_top
       have : IsManifold 𝓘(ℝ, L) n ↥(hX₀.flow.unstableSet a ∩ hX₁.flow.stableSet b) :=
         IsManifold.of_le hle
-      have hnull := hY.isNullSet_setOf_exists_not_transverse_stableSet (hval.of_le hle) hΦ
-        (le_trans (by exact_mod_cast Nat.add_le_add_right (Submodule.finrank_le L) 1) hn)
-        (fun u s ↦ hsurj u s) c
+      have hnull := hY.isNullSet_setOf_exists_not_transverse_stableSet (hval.of_le hle) hΦ c
+        (le_trans (Nat.cast_le.2 (Nat.add_le_add_right
+          ((Nat.sub_le _ _).trans (Submodule.finrank_le L)) 1)) (by exact_mod_cast hn))
+        (fun u s _ ↦ hsurj u s)
       rwa [Subtype.range_coe] at hnull
   · simp only [mem_ofPred_eq, IsTransverseAlongPair, not_forall] at hs
     obtain ⟨a, b, c, y, hy, hne⟩ := hs
