@@ -14,6 +14,7 @@ import TauCeti.Geometry.Lie.FundamentalVectorField
 import TauCeti.Geometry.Lie.Subgroup.Conjugate
 import TauCeti.Geometry.Lie.Subgroup.DescendingChain
 import TauCeti.Geometry.Lie.Subgroup.Stabilizer.Compact
+import TauCeti.GroupTheory.GroupAction.Stabilizer.Basic
 import TauCeti.RepresentationTheory.Stabilizer
 import TauCeti.Topology.Instances.RealVectorSpace
 
@@ -144,13 +145,8 @@ theorem _root_.ProperSMul.eventually_mem_fixedPoints_of_mem_principalPoints {x :
       stabilizer G (ψ z) = (stabilizer (stabilizer G x) z).map (stabilizer G x).subtype) :
     ∀ᶠ z in l, z ∈ fixedPoints (stabilizer G x) Z := by
   filter_upwards [hst, hψ.eventually ((ProperSMul.mem_principalPoints_iff I I').1 hx)]
-    with z hz hlt k
-  have hle : stabilizer G (ψ z) ≤ stabilizer G x := hz ▸ Subgroup.map_subtype_le _
-  have hk : (k : G) ∈ (stabilizer (stabilizer G x) z).map (stabilizer G x).subtype := by
-    rw [← hz, hle.lt_or_eq.resolve_left hlt]
-    exact k.property
-  obtain ⟨k', hk', hkk'⟩ := Subgroup.mem_map.1 hk
-  exact Subtype.ext hkk' ▸ hk'
+    with z hz hlt
+  exact not_exists_not.1 fun h ↦ hlt (hz.trans_lt (Subgroup.map_subtype_stabilizer_lt_self_iff.2 h))
 
 include I I' in
 /-- **The stabilizer of a principal point acts trivially on the normal space of its orbit.** For a
