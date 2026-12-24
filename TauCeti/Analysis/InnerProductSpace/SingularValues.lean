@@ -784,6 +784,20 @@ theorem singularValues_smul (c : 𝕜) (A : E →ₗ[𝕜] F) :
     (fun x ↦ by simp [norm_smul, inv_mul_cancel_left₀ hc'.ne']) i
   rwa [le_inv_mul_iff₀ hc'] at h
 
+/-- Scaling a map by `r⁻¹` for a real `r ≥ 0` divides its singular values by `r`. -/
+theorem singularValues_ofReal_inv_smul {r : ℝ} (hr : 0 ≤ r) (A : E →ₗ[𝕜] F) (i : ℕ) :
+    (((r⁻¹ : ℝ) : 𝕜) • A).singularValues i = A.singularValues i / r := by
+  rw [singularValues_smul, smul_apply, smul_eq_mul, RCLike.norm_ofReal,
+    abs_of_nonneg (inv_nonneg.2 hr), inv_mul_eq_div]
+
+/-- If every singular value of `A` is at most `r`, then the singular values of `r⁻¹ A` are at
+most `1`. -/
+theorem singularValues_ofReal_inv_smul_le_one {r : ℝ} {A : E →ₗ[𝕜] F}
+    (hr : ∀ i, A.singularValues i ≤ r) (i : ℕ) :
+    (((r⁻¹ : ℝ) : 𝕜) • A).singularValues i ≤ 1 := by
+  rw [singularValues_ofReal_inv_smul ((A.singularValues_nonneg 0).trans (hr 0))]
+  exact div_le_one_of_le₀ (hr i) ((A.singularValues_nonneg 0).trans (hr 0))
+
 /-- Lifting a pointwise singular-value bound `σᵢ(A) ≤ c * σᵢ(B)` (with `0 ≤ c`) to the rooted
 singular-value `Lᵖ` sums for any `0 < p` (including `0 < p < 1`). -/
 theorem singularValues_rpow_sum_le_mul {p : ℝ} (hp : 0 < p) (A : E →ₗ[𝕜] F) (B : E →ₗ[𝕜] G)

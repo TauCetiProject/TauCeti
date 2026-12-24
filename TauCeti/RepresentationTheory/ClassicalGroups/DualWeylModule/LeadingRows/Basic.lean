@@ -433,10 +433,9 @@ theorem exists_prodTensorEmbedding_mulVec_eq [Fintype Φ] [DecidableEq Φ]
   refine ⟨kroneckerPi (fun τ ↦
       (leadingWedgeMatrix R (q τ) (M τ) (μ τ) *
         tensorEmbedding R (M τ) ((μ τ).dropRows (q τ))).submatrix ofBoundedSSYT id) *ᵥ ζ, ?_⟩
-  rw [Matrix.mulVec_mulVec, Matrix.mulVec_mulVec, ← kroneckerPi_mul, ← kroneckerPi_mul]
-  congr 2
-  funext τ
-  exact tensorEmbedding_mul_submatrix_leadingWedgeMatrix
+  rw [Matrix.mulVec_mulVec, Matrix.mulVec_mulVec,
+    kroneckerPi_mul_kroneckerPi_eq_of_forall fun _ ↦
+      tensorEmbedding_mul_submatrix_leadingWedgeMatrix]
 
 end MultiPlace
 

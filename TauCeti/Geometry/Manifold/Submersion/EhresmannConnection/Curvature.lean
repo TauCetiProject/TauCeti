@@ -212,8 +212,7 @@ theorem coe_curvature_eq_mlieBracket_horizontalLiftField_sub [IsManifold J 2 B] 
   have : CompleteSpace 𝕜 := by let := IsRCLikeNormedField.rclike 𝕜; infer_instance
   have hXh := hD.mdifferentiableAt_horizontalLiftField (hf.of_le hm) hn hX
   have hYh := hD.mdifferentiableAt_horizontalLiftField (hf.of_le hm) hn hY
-  have := hD.finiteDimensional x
-  have : FiniteDimensional 𝕜 F := (hD.horizontalLift x).symm.finiteDimensional
+  have := hD.finiteDimensional_model x
   have : CompleteSpace F := FiniteDimensional.completeSpace 𝕜 F
   have : IsManifold I (minSmoothness 𝕜 2) P := by
     rw [minSmoothness_of_isRCLikeNormedField]; infer_instance

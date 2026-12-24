@@ -113,7 +113,7 @@ theorem exists_ae_norm_gradient_sub_le_mul_meshSize (σ : ℝ) (hk : 0 < k) :
   let u := Wkp.ofTestFunctionₗ (mu := volume) (p := ∞) 2 φ
   have herror := hCK M hM u (φ : EuclideanSpace ℝ (Fin d) → ℝ) v
     φ.continuous.continuousOn (Wkp.value_ofTestFunctionₗ_ae 2 φ) hv hn
-  rw [M.restrict_domainOpens, M.restrict_domain, Measure.ae_sum_iff]
+  rw [M.ae_restrict_domainOpens_iff]
   intro i
   let K := M.cell i
   obtain ⟨e, he, heb⟩ := herror i

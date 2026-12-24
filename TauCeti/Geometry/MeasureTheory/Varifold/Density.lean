@@ -46,6 +46,8 @@ The analogous statement for a smooth profile `φ` in place of the indicator of t
 * `Euclidean.monotoneOn_exp_mul_densityRatio`: the monotonicity of `e^{Λρ} ρ⁻ᵏ ‖V‖(B_ρ(x))`.
 * `Euclidean.hasDensity_upperDensity`, `Euclidean.upperDensity_lt_top`: the density of the weight
   exists and is finite at a point of `W` where `‖δV‖ ≤ Λ ‖V‖` on all small balls.
+* `Euclidean.tendsto_ofReal_zpow_mul_firstVariationMass_ball`: at such a point
+  `ρ^{1-k} ‖δV‖(B_ρ(x)) → 0` as `ρ ↓ 0`.
 * `Euclidean.IsStationary.hasDensity_upperDensity`: the density of a stationary varifold exists
   at every point of `W`.
 * `Euclidean.IsStationary.upperDensity_le_densityRatio`: the density of a stationary varifold is
@@ -219,6 +221,41 @@ theorem upperDensity_lt_top [IsFiniteMeasureOnCompacts V] (hx : x ∈ W)
   refine (upperDensity_le_exp_mul_densityRatio hW hδ hρ).trans_lt ?_
   rw [ofReal_exp_mul_densityRatio_eq hρ.1 ((closedBall_subset_ball hρ.2).trans hW)]
   exact ENNReal.div_lt_top ENNReal.ofReal_ne_top (TauCeti.unitBallVolume_ne_zero k)
+
+open TauCeti in
+/-- The decay `ρ^{1-k} ‖δV‖(B_ρ(x)) → 0` holds at every point of `W` near which the total first
+variation is bounded by a multiple of the weight, as it is when the generalized mean curvature is
+bounded and there is no boundary part. -/
+theorem tendsto_ofReal_zpow_mul_firstVariationMass_ball [IsFiniteMeasureOnCompacts V]
+    (hx : x ∈ W) (hδ : ∀ᶠ ρ in 𝓝[>] 0, firstVariationMass V (ball x ρ) ≤ Λ * weight V (ball x ρ)) :
+    Tendsto (fun ρ : ℝ ↦ ENNReal.ofReal (ρ ^ (1 - k : ℤ)) * firstVariationMass V (ball x ρ))
+      (𝓝[>] 0) (𝓝 0) := by
+  obtain ⟨c, hc, hc'⟩ := exists_between (upperDensity_lt_top hx hδ)
+  rw [Measure.upperDensity_def] at hc
+  have hlim : Tendsto (fun ρ : ℝ ↦ Λ * (c * unitBallVolume k) * ENNReal.ofReal ρ) (𝓝[>] 0)
+      (𝓝 0) := by
+    have : Λ * (c * unitBallVolume k) ≠ ∞ :=
+      ENNReal.mul_ne_top ENNReal.coe_ne_top (ENNReal.mul_ne_top hc'.ne (unitBallVolume_ne_top k))
+    simpa [Function.comp_def] using
+      (((ENNReal.continuous_const_mul this).comp ENNReal.continuous_ofReal).tendsto 0).mono_left
+        (nhdsWithin_le_nhds (s := Ioi 0))
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hlim
+    (.of_forall fun _ ↦ zero_le) ?_
+  filter_upwards [hδ, eventually_lt_of_limsup_lt hc, self_mem_nhdsWithin] with ρ hρδ hρc
+    (hρ : 0 < ρ)
+  calc ENNReal.ofReal (ρ ^ (1 - k : ℤ)) * firstVariationMass V (ball x ρ)
+      ≤ ENNReal.ofReal (ρ ^ (1 - k : ℤ)) *
+          (Λ * (c * (unitBallVolume k * ENNReal.ofReal ρ ^ k))) := by
+        gcongr
+        refine hρδ.trans ?_
+        rw [← Measure.densityRatio_mul_unitBallVolume_mul_pow _ k x ρ]
+        gcongr
+    _ = Λ * (c * unitBallVolume k) *
+          (ENNReal.ofReal (ρ ^ (1 - k : ℤ)) * ENNReal.ofReal ρ ^ k) := by ring
+    _ = Λ * (c * unitBallVolume k) * ENNReal.ofReal ρ := by
+        rw [← ENNReal.ofReal_pow hρ.le, ← ENNReal.ofReal_mul (zpow_nonneg hρ.le _), ← zpow_natCast,
+          ← zpow_add₀ hρ.ne']
+        simp
 
 /-! ### Stationary varifolds -/
 
