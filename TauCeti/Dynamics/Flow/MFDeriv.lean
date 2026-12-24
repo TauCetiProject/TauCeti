@@ -12,10 +12,13 @@ import Mathlib.Geometry.Manifold.MFDeriv.SpecificFunctions
 /-!
 # The derivative of the time maps of a flow on a manifold
 
+The time maps of a flow that is jointly differentiable in time and space are differentiable
+(`Flow.mdifferentiable_time`).
+
 The group law `ϕ^(s+t) = ϕ^s ∘ ϕ^t` of a flow on a manifold differentiates to the chain rule
 `Dϕ^(s+t)(x) = Dϕ^s(ϕ^t x) ∘ Dϕ^t(x)` (`Flow.mfderiv_add`, and `Flow.tangentMap_add` on the tangent
-bundle). So `Dϕ^(-t)(ϕ^t x)` is a left inverse of `Dϕ^t(x)` (`Flow.mfderiv_neg_comp`). Only the
-differentiability of the two time maps at the points concerned is assumed.
+bundle). So `Dϕ^(-t)(ϕ^t x)` is a left inverse of `Dϕ^t(x)` (`Flow.mfderiv_neg_comp`). These
+statements only assume that the two time maps are differentiable at the points concerned.
 
 For flows on a normed space the same statements for `fderiv` are `Flow.fderiv_add` and
 `Flow.fderiv_neg_comp`.
@@ -23,7 +26,7 @@ For flows on a normed space the same statements for `fderiv` are `Flow.fderiv_ad
 
 public section
 
-open Bundle
+open Bundle Function
 open scoped Manifold
 
 namespace Flow
@@ -35,6 +38,13 @@ variable {𝕜 τ E H M : Type*} [NontriviallyNormedField 𝕜] [TopologicalSpac
 section AddMonoid
 
 variable [AddMonoid τ] {ϕ : Flow τ M} {s t : τ}
+
+/-- The time maps of a jointly differentiable flow are differentiable. -/
+theorem mdifferentiable_time {F G : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+    [TopologicalSpace G] {J : ModelWithCorners 𝕜 F G} [ChartedSpace G τ]
+    (hϕ : MDifferentiable (J.prod I) I (uncurry ϕ.toFun)) (t : τ) :
+    MDifferentiable I I (ϕ t) :=
+  hϕ.comp (mdifferentiable_const.prodMk mdifferentiable_id)
 
 /-- **The chain rule for the group law of a flow on a manifold**:
 `Dϕ^(s+t)(x) = Dϕ^s(ϕ^t x) ∘ Dϕ^t(x)`. -/

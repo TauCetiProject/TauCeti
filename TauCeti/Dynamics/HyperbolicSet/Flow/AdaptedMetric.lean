@@ -177,18 +177,17 @@ private theorem timeInner_self_nonneg (φ : Flow ℝ M) (c : ℝ) {T : ℝ} (hT 
   rw [timeInner_self]
   exact intervalIntegral.integral_nonneg hT fun s _ ↦ by positivity
 
-omit [RiemannianBundle (TangentSpace I : M → Type _)] in
-/-- The time maps of a `C¹` flow are differentiable. -/
-private theorem mdifferentiable_time (hφ : ContMDiff (𝓘(ℝ).prod I) I 1 (uncurry φ.toFun)) (t : ℝ) :
-    MDifferentiable I I (φ t) :=
-  (hφ.comp (contMDiff_const.prodMk contMDiff_id)).mdifferentiable one_ne_zero
-
 /-- The derivative of `φ^(s+t)` is that of `φ^s` after that of `φ^t`, in norm. -/
 private theorem norm_mfderiv_mfderiv (hφ : ContMDiff (𝓘(ℝ).prod I) I 1 (uncurry φ.toFun))
     (s t : ℝ) (x : M) (v : TangentSpace I x) :
-    ‖mfderiv I I (φ s) (φ t x) (mfderiv I I (φ t) x v)‖ = ‖mfderiv I I (φ (s + t)) x v‖ :=
-  (congrArg (fun w : TangentBundle I M ↦ ‖w.snd‖) (Flow.tangentMap_add (v := ⟨x, v⟩)
-    (mdifferentiable_time hφ s _) (mdifferentiable_time hφ t x))).symm
+    ‖mfderiv I I (φ s) (φ t x) (mfderiv I I (φ t) x v)‖ = ‖mfderiv I I (φ (s + t)) x v‖ := by
+  have hd := hφ.mdifferentiable one_ne_zero
+  -- The two norms are at the points `φ s (φ t x)` and `φ (s + t) x`, so the chain rule is used for
+  -- the vectors of the tangent bundle.
+  have h := congrArg (fun w : TangentBundle I M ↦ ‖w.snd‖) (Flow.tangentMap_add (v := ⟨x, v⟩)
+    (Flow.mdifferentiable_time hd s _) (Flow.mdifferentiable_time hd t x))
+  simp only [tangentMap] at h
+  exact h.symm
 
 end TimeAverage
 
@@ -236,8 +235,9 @@ private theorem timeInner_self_pos (hT : 0 < T) {x : M} {v : TangentSpace I x} (
   have hd (s : ℝ) : 0 < ‖mfderiv I I (φ s) x v‖ := by
     -- `Dφ^(−s)` maps `Dφ^s v` to `v`, so `Dφ^s v` is not zero.
     refine norm_pos_iff.2 fun h0 ↦ hv ?_
-    have h := DFunLike.congr_fun (Flow.mfderiv_neg_comp (mdifferentiable_time hφ (-s) (φ s x))
-      (mdifferentiable_time hφ s x)) v
+    have hm := hφ.mdifferentiable one_ne_zero
+    have h := DFunLike.congr_fun (Flow.mfderiv_neg_comp
+      (Flow.mdifferentiable_time hm (-s) (φ s x)) (Flow.mdifferentiable_time hm s x)) v
     rw [ContinuousLinearMap.comp_apply, h0, map_zero] at h
     exact h.symm
   have h := continuous_timeInner_integrand_time hφ c v v
