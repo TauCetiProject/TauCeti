@@ -10,6 +10,7 @@ import Mathlib.Algebra.CharZero.Infinite
 import Mathlib.Algebra.Module.Submodule.Union
 import TauCeti.Algebra.Lie.Basic
 import TauCeti.Algebra.Lie.Submodule.Finrank
+import TauCeti.LinearAlgebra.Eigenspace.Intertwining
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
 import TauCeti.LinearAlgebra.Dimension.DirectSum
 
@@ -32,6 +33,9 @@ weight-space theory. The transport and finrank identities hold over any commutat
   weight space with the intersection of the target weight space and its range.
 * `LieModule.map_weightSpace_eq`: a Lie-module equivalence maps each weight space onto the
   corresponding weight space.
+* `LieModule.map_weightSpace_eq_of_surjective_of_iSup_weightSpace_eq_top`: over a field, a
+  surjective Lie-module homomorphism out of a module spanned by its weight spaces maps each weight
+  space onto the corresponding weight space.
 * `LieModule.chainBotCoeff_eq_zero_of_genWeightSpace_sub_eq_bot`: a weight string has no lower
   part as soon as one step down from its base is not a weight.
 * `LieModule.isTriangularizable_of_iSup_genWeightSpace_eq_top`: a module spanned by its
@@ -204,17 +208,10 @@ surjective Lie-module homomorphism is triangularizable. -/
 theorem _root_.LieModuleHom.isTriangularizable_of_surjective {M₂ : Type*} [AddCommGroup M₂]
     [Module R M₂] [LieRingModule L M₂] [LieModule R L M₂] [IsTriangularizable R L M]
     (f : M →ₗ⁅R,L⁆ M₂) (hf : Function.Surjective f) : IsTriangularizable R L M₂ := by
-  refine ⟨fun x ↦ top_unique fun p _ ↦ ?_⟩
-  obtain ⟨n, rfl⟩ := hf p
-  have hn : n ∈ ⨆ φ, (toEnd R L M x).maxGenEigenspace φ := by
-    rw [IsTriangularizable.maxGenEigenspace_eq_top]; trivial
-  have hle : (⨆ φ, (toEnd R L M x).maxGenEigenspace φ).map f.toLinearMap ≤
-      ⨆ φ, (toEnd R L M₂ x).maxGenEigenspace φ := by
-    rw [Submodule.map_iSup]
-    refine iSup_mono fun φ ↦ ?_
-    exact Module.End.map_genEigenspace_le f.toLinearMap
-      (LinearMap.ext fun m ↦ (f.map_lie x m).symm) φ ⊤
-  exact hle (Submodule.mem_map_of_mem hn)
+  refine ⟨fun x ↦ ?_⟩
+  simpa using Module.End.biSup_maxGenEigenspace_eq_top_of_surjective_of_comp_eq (S := Set.univ)
+    (X := f.toLinearMap) hf (LinearMap.ext fun m ↦ (f.map_lie x m).symm)
+    (by simpa using IsTriangularizable.maxGenEigenspace_eq_top x)
 
 end Triangularizable
 
@@ -401,6 +398,34 @@ theorem inf_iSup_weightSpace (N : LieSubmodule K L M) :
   exact N.toSubmodule.inf_iSup_iInf_eigenspace (f := toEnd K L M) (fun _ _ hm ↦ N.lie_mem hm) id
 
 end LieSubmodule
+
+namespace LieModule
+
+variable {K L M M₂ : Type*} [Field K] [LieRing L] [LieAlgebra K L]
+  [AddCommGroup M] [Module K M] [LieRingModule L M] [LieModule K L M]
+  [AddCommGroup M₂] [Module K M₂] [LieRingModule L M₂] [LieModule K L M₂]
+
+/-- **A surjection out of a module spanned by its weight spaces maps weight spaces onto weight
+spaces.** If `M` is the sum of its weight spaces and `f : M → M₂` is surjective, the image of the
+weight space of `M` of weight `χ` is the weight space of `M₂` of weight `χ`. The images of the
+weight spaces lie in the weight spaces of `M₂`, which are independent, and they span `M₂`, so
+each is the whole weight space. Compare `LieModule.map_weightSpace_eq_of_injective`. -/
+theorem map_weightSpace_eq_of_surjective_of_iSup_weightSpace_eq_top (f : M →ₗ⁅K,L⁆ M₂)
+    (hf : Function.Surjective f) (hM : ⨆ χ : L → K, weightSpace M χ = ⊤) (χ : L → K) :
+    (weightSpace M χ).map f = weightSpace M₂ χ := by
+  -- the weight spaces of `M₂`, as joint eigenspaces, are independent
+  have hind : iSupIndep fun ν : L → K ↦ (weightSpace M₂ ν).toSubmodule := by
+    simpa only [toSubmodule_weightSpace] using TauCeti.iSupIndep_iInf_eigenspace (toEnd K L M₂)
+  have hle : (fun ν ↦ ((weightSpace M ν).map f).toSubmodule) ≤
+      fun ν ↦ (weightSpace M₂ ν).toSubmodule :=
+    fun ν ↦ map_weightSpace_le f ν
+  have htop : ⨆ ν, ((weightSpace M ν).map f).toSubmodule = ⊤ := by
+    rw [← LieSubmodule.iSup_toSubmodule, ← LieSubmodule.map_iSup, hM, LieModuleHom.map_top,
+      f.range_eq_top.mpr hf, LieSubmodule.top_toSubmodule]
+  exact LieSubmodule.toSubmodule_injective <| congrFun
+    (hind.le_iff_eq_of_iSup_eq_top htop |>.mp hle) χ
+
+end LieModule
 
 namespace LieModule.Weight
 

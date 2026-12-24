@@ -24,9 +24,14 @@ extensions of those of `V`:
 * the weight space of weight `a` is the image of `S ⊗[R] Vₐ`
   (`BialgHom.cocharacterWeightSpace_baseChange`);
 * the filtration step at `a` is the image of `S ⊗[R] Fᵃ V`
-  (`BialgHom.weightFiltration_baseChange`).
+  (`BialgHom.weightFiltration_baseChange`). It consists of the elements whose components of
+  weights below `a` vanish (`BialgHom.mem_baseChange_weightFiltration_iff`).
 
-The results hold over commutative semirings. Neither flatness of `S` over `R` nor finiteness of
+If `S` is a ring, two elements of the filtration step at `a` in `S ⊗[R] V` agree modulo the next
+step exactly when `id ⊗ pₐ` takes the same value on them
+(`BialgHom.sub_mem_baseChange_weightFiltration_iff`).
+
+The base may be a commutative semiring. Neither flatness of `S` over `R` nor finiteness of
 `V` is needed.
 
 ## References
@@ -81,5 +86,30 @@ theorem weightFiltration_baseChange (a : ℤ) :
       (l.weightFiltration V a).baseChange S := by
   let _ := Comodule.baseChange (R := R) (H := H) (M := V) S
   simp only [weightFiltration_def, Submodule.baseChange_iSup, cocharacterWeightSpace_baseChange]
+
+variable {S V} in
+/-- An element of `S ⊗[R] V` belongs to the scalar extension of the filtration step at `a` exactly
+when its components of weights below `a` vanish. -/
+theorem mem_baseChange_weightFiltration_iff {a : ℤ} {x : S ⊗[R] V} :
+    x ∈ (l.weightFiltration V a).baseChange S ↔
+      ∀ i < a, (l.cocharacterWeightProj V i).baseChange S x = 0 := by
+  let _ := Comodule.baseChange (R := R) (H := H) (M := V) S
+  rw [← weightFiltration_baseChange, mem_weightFiltration_iff]
+  simp only [cocharacterWeightProj_baseChange]
+
+variable {V} in
+/-- Two elements of the filtration step at `a` in `S ⊗[R] V` agree modulo the next step exactly
+when they have the same component of weight `a`. -/
+theorem sub_mem_baseChange_weightFiltration_iff {S : Type*} [CommRing S] [Algebra R S] {a : ℤ}
+    {x y : S ⊗[R] V} (hx : x ∈ (l.weightFiltration V a).baseChange S)
+    (hy : y ∈ (l.weightFiltration V a).baseChange S) :
+    x - y ∈ (l.weightFiltration V (a + 1)).baseChange S ↔
+      (l.cocharacterWeightProj V a).baseChange S x =
+        (l.cocharacterWeightProj V a).baseChange S y := by
+  let _ := Comodule.baseChange (R := R) (H := H) (M := V) S
+  have hxy := Submodule.sub_mem _ hx hy
+  rw [← l.weightFiltration_baseChange] at hxy ⊢
+  rw [← cocharacterWeightProj_eq_zero_iff_of_mem_weightFiltration _ hxy,
+    l.cocharacterWeightProj_baseChange, map_sub, sub_eq_zero]
 
 end BialgHom

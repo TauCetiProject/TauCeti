@@ -69,9 +69,9 @@ returns modulo the same subgroup. -/
 theorem HasCompactReturn.conj [SeparatelyContinuousMul G] {c : G}
     (h : HasCompactReturn P x) (hc : c ∈ Subgroup.normalizer (P : Set G)) :
     HasCompactReturn P (fun n ↦ c * x n * c⁻¹) := by
-  have ht := h.map (ρ := (MulAut.conj c).toMonoidHom) (IsTopologicalGroup.continuous_conj c)
-  rw [show P.map (MulAut.conj c).toMonoidHom = P from mem_normalizer_iff_map_conj_eq.mp hc] at ht
-  exact ht
+  have ht := h.map (ρ := (MulAut.conj c : G →* G)) (IsTopologicalGroup.continuous_conj c)
+  rw [mem_normalizer_iff_map_conj_eq.mp hc] at ht
+  simpa only [Function.comp_def, MonoidHom.coe_ofClass, MulAut.conj_apply] using ht
 
 /-- A compact return is equivalent to convergence of a subsequence with
 right factors in the subgroup. -/
