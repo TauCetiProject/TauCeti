@@ -105,10 +105,7 @@ theorem exists_isTestForm_le_norm_pairing_of_mul_eq (IsTest : X → Prop) (Θ : 
   refine ⟨Ξ, hT, ?_⟩
   rcases le_or_gt B 0 with hB0 | hB0
   · exact (mul_nonpos_of_nonneg_of_nonpos (norm_nonneg _) hB0).trans (norm_nonneg _)
-  have hιc : 0 < ‖ι c‖ := by
-    refine (norm_nonneg _).lt_of_ne fun h0 ↦ ?_
-    rw [← h0, zero_mul] at hc
-    exact hB0.not_ge hc
+  have hιc : 0 < ‖ι c‖ := pos_of_mul_pos_left (hB0.trans_le hc) (norm_nonneg _)
   set M := ‖ι (κ * a * (Fintype.card (G ⧸ H) : ℂ) * L)‖
   refine le_of_mul_le_mul_left ?_ hιc
   calc ‖ι c‖ * (‖ι (c₀ * L * ρ)‖ * B) = ‖ι (m : ℂ)‖ * (M * B) := by
