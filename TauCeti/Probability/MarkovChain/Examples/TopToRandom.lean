@@ -298,9 +298,8 @@ variable {n : ℕ} [MeasurableSpace (Perm (Fin n))] [MeasurableSingletonClass (P
 /-- The law of the deck when the cards at the positions smaller than `d.1` are those of `d.2`, and
 the others are those of `d.2` in uniform random order. -/
 private noncomputable def deckLink (n : ℕ) [MeasurableSpace (Perm (Fin n))]
-    [MeasurableSingletonClass (Perm (Fin n))] : Kernel (ℕ × Perm (Fin n)) (Perm (Fin n)) where
-  toFun d := (uniformOn (fixBelow n d.1)).map (d.2 * ·)
-  measurable' := .of_discrete
+    [MeasurableSingletonClass (Perm (Fin n))] : Kernel (ℕ × Perm (Fin n)) (Perm (Fin n)) :=
+  Kernel.ofFunOfCountable fun d ↦ (uniformOn (fixBelow n d.1)).map (d.2 * ·)
 
 private theorem deckLink_apply (r : ℕ) (σ : Perm (Fin n)) :
     deckLink n (r, σ) = (uniformOn (fixBelow n r)).map (σ * ·) := rfl

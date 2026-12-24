@@ -163,16 +163,11 @@ theorem randomizedChain_update_apply_of_forall_ne {x : ∀ i, T i} {u : ℕ → 
 /-- The law of the state once the coordinates in `D` have been picked, for the starting point
 `x`. -/
 private noncomputable def refreshLink (π : ∀ i, Measure (T i)) (x : ∀ i, T i) :
-    Kernel (Finset ι) (∀ i, T i) where
-  toFun D := Measure.pi fun i ↦ if i ∈ D then π i else Measure.dirac (x i)
-  measurable' := .of_discrete
+    Kernel (Finset ι) (∀ i, T i) :=
+  Kernel.ofFunOfCountable fun D ↦ Measure.pi fun i ↦ if i ∈ D then π i else Measure.dirac (x i)
 
 private theorem refreshLink_apply (π : ∀ i, Measure (T i)) (x : ∀ i, T i) (D : Finset ι) :
     refreshLink π x D = Measure.pi fun i ↦ if i ∈ D then π i else Measure.dirac (x i) := rfl
-
-private instance (x : ∀ i, T i) (D : Finset ι) [∀ i, IsProbabilityMeasure (π i)] (i : ι) :
-    IsProbabilityMeasure (if i ∈ D then π i else Measure.dirac (x i)) := by
-  split_ifs <;> infer_instance
 
 private instance (x : ∀ i, T i) [∀ i, IsProbabilityMeasure (π i)] :
     IsMarkovKernel (refreshLink π x) :=
@@ -206,8 +201,7 @@ private theorem map_prod_refreshLaw_eq [∀ i, IsProbabilityMeasure (π i)] (x :
     have hlink : refreshLink π x (insert i D) = Measure.pi
         (update (fun j ↦ if j ∈ D then π j else Measure.dirac (x j)) i (π i)) := by
       rw [refreshLink_apply]
-      congr 1 with j : 1
-      rcases eq_or_ne j i with rfl | hj <;> simp [*]
+      exact congrArg Measure.pi (D.piecewise_insert π (fun j ↦ Measure.dirac (x j)) i)
     calc ((refreshLink π x D).prod ((w i : ℝ≥0∞) • (π i).map (Sigma.mk i))).map
           (fun p ↦ update p.1 p.2.1 p.2.2)
         = (w i : ℝ≥0∞) • ((refreshLink π x D).prod (π i)).map (fun p ↦ update p.1 i p.2) := by
