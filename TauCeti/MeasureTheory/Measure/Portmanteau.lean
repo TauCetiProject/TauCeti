@@ -12,6 +12,7 @@ public import Mathlib.MeasureTheory.Measure.Support
 
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Calculus.BumpFunction.DerivativeApproximation
+import TauCeti.MeasureTheory.Integral.Lebesgue.Encard
 import TauCeti.MeasureTheory.Measure.FiniteMeasure.Basic
 import TauCeti.MeasureTheory.Measure.SmallPartition
 import TauCeti.Topology.Instances.ENNReal
@@ -224,18 +225,14 @@ private theorem lintegral_natCeil_sub_one_mul {X : Type*} [MeasurableSpace X] (�
   rcases le_or_gt d 0 with hd | hd
   · simp [ENNReal.ofReal_of_nonpos hd,
       ENNReal.ofReal_of_nonpos (mul_nonpos_of_nonneg_of_nonpos (Nat.cast_nonneg _) hd)]
-  have hmeas (k : ℕ) : MeasurableSet {x | (k + 1) * d < f x} :=
-    measurableSet_lt measurable_const hf
-  simp_rw [← lintegral_indicator_const (hmeas _)]
-  rw [← lintegral_tsum fun k ↦ (measurable_const.indicator (hmeas k)).aemeasurable]
-  refine lintegral_congr fun x ↦ ?_
-  have hmem (k : ℕ) : (k + 1) * d < f x ↔ k < ⌈f x / d⌉₊ - 1 := by
+  have hmem (k : ℕ) (x : X) : (k + 1) * d < f x ↔ k < ⌈f x / d⌉₊ - 1 := by
     rw [Nat.lt_sub_iff_add_lt, Nat.lt_ceil, lt_div_iff₀ hd, Nat.cast_add_one]
-  rw [tsum_eq_sum (s := Finset.range (⌈f x / d⌉₊ - 1)) fun k hk ↦
-      indicator_of_notMem (by simpa [hmem] using hk) _,
-    Finset.sum_congr rfl fun k hk ↦ indicator_of_mem (by simpa [hmem] using hk) _,
-    Finset.sum_const, Finset.card_range, nsmul_eq_mul, ENNReal.ofReal_mul (by positivity),
-    ENNReal.ofReal_natCast]
+  have htail := lintegral_enat_eq_tsum ν (f := fun x ↦ ((⌈f x / d⌉₊ - 1 : ℕ) : ℕ∞)) fun k ↦ by
+    simpa only [Nat.cast_lt, ← hmem] using measurableSet_lt measurable_const hf
+  simp only [ENat.toENNReal_coe, Nat.cast_lt, ← hmem] at htail
+  simp_rw [mul_comm _ d, ENNReal.ofReal_mul hd.le, ENNReal.ofReal_natCast]
+  rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, htail, ENNReal.tsum_mul_left]
+  simp_rw [mul_comm d]
 
 section OpenLowerBound
 
