@@ -64,8 +64,10 @@ theorem isSplitSimpleFamily_binaryForms :
     refine Algebra.finrank_eq_one_iff_bijective_algebraMap.mpr
       ⟨(algebraMap k _).injective, fun f ↦ ?_⟩
     obtain ⟨c, hc⟩ := exists_eq_smul_id_of_isSimpleOrder (k := k) (L := binaryForms k d) f.asHom.hom
-    refine ⟨c, End.ext ?_⟩
-    rw [End.algebraMap_asHom]
-    exact ObjectProperty.hom_ext _ hc.symm
+    refine ⟨c, End.ext (ObjectProperty.hom_ext _ ?_)⟩
+    -- The identity of the object is by definition the bundled `Comodule.Hom.id`, see
+    -- `FGComoduleCat.ofHom_id`.
+    rw [End.algebraMap_asHom, FGComoduleCat.hom_smul]
+    exact hc.symm
 
 end TauCeti.SpecialLinear

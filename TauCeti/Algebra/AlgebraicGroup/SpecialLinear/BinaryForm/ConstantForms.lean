@@ -47,6 +47,7 @@ private noncomputable def constantPolynomial :
 private theorem constantPolynomial_apply (c : R) :
     letI := Comodule.trivial (R := R) (C := coordinateHopfAlgebra R 2) (M := R)
     constantPolynomial R c = MvPolynomial.C c :=
+  -- The function of `constantPolynomial R` is by definition `c ↦ c • 1`.
   (MvPolynomial.C_eq_smul_one (σ := Fin 2)).symm
 
 /-- The constant forms, as a morphism from the trivial comodule. -/
@@ -93,7 +94,10 @@ variable {R}
 theorem coe_unitIsoConstantForms_hom_apply (c : R) :
     (((unitIsoConstantForms R).hom c : binaryForms R 0) : MvPolynomial (Fin 2) R) =
       MvPolynomial.C c := by
+  let _ := Comodule.trivial (R := R) (C := coordinateHopfAlgebra R 2) (M := R)
   rw [unitIsoConstantForms, FGComoduleCat.isoOfBijective_hom]
-  exact coe_constantForm R c
+  -- The unit object is by definition `R` with the trivial coaction, as in `unitIsoConstantForms`.
+  exact (congrArg Subtype.val (FGComoduleCat.ofHom_apply (constantForm R) c)).trans
+    (coe_constantForm R c)
 
 end TauCeti.SpecialLinear
