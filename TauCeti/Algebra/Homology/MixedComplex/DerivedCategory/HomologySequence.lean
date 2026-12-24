@@ -200,12 +200,7 @@ noncomputable def negativeCyclicHomologyU :
 projection onto the `u ^ 0`-coefficient. -/
 noncomputable def negativeCyclicHomologyP :
     negativeCyclicHomologyFunctor.{w, v} R n ⟶ homologyFunctor (ModuleCat.{v} R) n :=
-  homologyFunctorOfMap
-    { app M := HomologicalComplex.homologyMap M.fromNegativeCyclic n
-      naturality _ _ f := by
-        simp only [← fromNegativeCyclicNatTrans_app]
-        exact (Functor.whiskerRight (fromNegativeCyclicNatTrans _)
-          (HomologicalComplex.homologyFunctor _ _ n)).naturality f }
+  homologyFunctorOfMap (Functor.whiskerRight (fromNegativeCyclicNatTrans _) _)
 
 /-- The map `u : HP_n ⟶ HP_{n - 2}` on the derived category of mixed complexes of modules. -/
 noncomputable def periodicCyclicHomologyU :
@@ -241,7 +236,8 @@ lemma negativeCyclicHomologyP_app_Q_obj (M : MixedComplex (ModuleCat.{v} R)) :
       (homologyFunctorOfFactors (negativeCyclicLocalizerMorphism R) n).hom.app M ≫
         HomologicalComplex.homologyMap M.fromNegativeCyclic n ≫
           (homologyFunctorOfFactors (forgetLocalizerMorphism _) n).inv.app M :=
-  homologyFunctorOfMap_app_Q_obj _ M
+  (homologyFunctorOfMap_app_Q_obj _ M).trans (congrArg (fun f ↦ _ ≫ f ≫ _)
+    (whiskerRight_fromNegativeCyclicNatTrans_homologyFunctor_app M n))
 
 /-- On mixed complexes, `u : HP_n ⟶ HP_{n - 2}` is induced by multiplication by `u`. -/
 @[simp, reassoc]
@@ -271,13 +267,17 @@ lemma negativeCyclicHomologyB_app_negativeCyclicHomologyU_app :
 lemma negativeCyclicHomologyU_app_negativeCyclicHomologyP_app :
     (negativeCyclicHomologyU R n).app X ≫ (negativeCyclicHomologyP R (n - 2)).app X = 0 :=
   homologyFunctorOfMap_app_comp_homologyFunctorOfMap_app_eq_zero _ _
-    (fun M ↦ M.negativeCyclicHomologyU_homologyMap_fromNegativeCyclic n) X
+    (fun M ↦ by
+      rw [whiskerRight_fromNegativeCyclicNatTrans_homologyFunctor_app]
+      exact M.negativeCyclicHomologyU_homologyMap_fromNegativeCyclic n) X
 
 @[reassoc (attr := simp)]
 lemma negativeCyclicHomologyP_app_negativeCyclicHomologyB_app :
     (negativeCyclicHomologyP R (n - 1)).app X ≫ (negativeCyclicHomologyB R n).app X = 0 :=
   homologyFunctorOfMap_app_comp_homologyFunctorOfMap_app_eq_zero _ _
-    (fun M ↦ M.homologyMap_fromNegativeCyclic_negativeCyclicHomologyB n) X
+    (fun M ↦ by
+      rw [whiskerRight_fromNegativeCyclicNatTrans_homologyFunctor_app]
+      exact M.homologyMap_fromNegativeCyclic_negativeCyclicHomologyB n) X
 
 /-- The sequence for negative cyclic homology is exact at `HC⁻_n`. -/
 lemma exact_negativeCyclicHomologyB_negativeCyclicHomologyU :
@@ -290,15 +290,23 @@ lemma exact_negativeCyclicHomologyB_negativeCyclicHomologyU :
 lemma exact_negativeCyclicHomologyU_negativeCyclicHomologyP :
     (ShortComplex.mk _ _ (negativeCyclicHomologyU_app_negativeCyclicHomologyP_app n X)).Exact :=
   exact_homologyFunctorOfMap_app _ _
-    (fun M ↦ M.negativeCyclicHomologyU_homologyMap_fromNegativeCyclic n)
-    (fun M ↦ M.exact_negativeCyclicHomologyU_homologyMap_fromNegativeCyclic n) X
+    (fun M ↦ by
+      rw [whiskerRight_fromNegativeCyclicNatTrans_homologyFunctor_app]
+      exact M.negativeCyclicHomologyU_homologyMap_fromNegativeCyclic n)
+    (fun M ↦ by
+      simp only [whiskerRight_fromNegativeCyclicNatTrans_homologyFunctor_app]
+      exact M.exact_negativeCyclicHomologyU_homologyMap_fromNegativeCyclic n) X
 
 /-- The sequence for negative cyclic homology is exact at `HH_{n - 1}`. -/
 lemma exact_negativeCyclicHomologyP_negativeCyclicHomologyB :
     (ShortComplex.mk _ _ (negativeCyclicHomologyP_app_negativeCyclicHomologyB_app n X)).Exact :=
   exact_homologyFunctorOfMap_app _ _
-    (fun M ↦ M.homologyMap_fromNegativeCyclic_negativeCyclicHomologyB n)
-    (fun M ↦ M.exact_homologyMap_fromNegativeCyclic_negativeCyclicHomologyB n) X
+    (fun M ↦ by
+      rw [whiskerRight_fromNegativeCyclicNatTrans_homologyFunctor_app]
+      exact M.homologyMap_fromNegativeCyclic_negativeCyclicHomologyB n)
+    (fun M ↦ by
+      simp only [whiskerRight_fromNegativeCyclicNatTrans_homologyFunctor_app]
+      exact M.exact_homologyMap_fromNegativeCyclic_negativeCyclicHomologyB n) X
 
 end Module
 

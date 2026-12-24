@@ -13,7 +13,9 @@ import Mathlib.CategoryTheory.Localization.Opposite
 # Complements on localization functors
 
 This file recognizes localization functors up to isomorphism, and shows that they preserve initial,
-terminal and zero objects.
+terminal and zero objects. It also records that the natural transformation induced on the localized
+category by a natural isomorphism is an isomorphism, for transformations which are not given as the
+morphism of an `Iso` (compare `CategoryTheory.Localization.liftNatIso`).
 
 Mathlib characterizes a localization functor `L : C ⥤ D` with respect to `W` by the strict
 universal property of `W.Localization` (`CategoryTheory.Functor.IsLocalization.mk'`). Here a
@@ -74,6 +76,12 @@ variable {C D : Type*} [Category* C] [Category* D] (L : C ⥤ D) (W : MorphismPr
   [L.IsLocalization W]
 
 include W
+
+/-- The natural transformation induced on a localized category by a natural isomorphism is an
+isomorphism. -/
+instance {E : Type*} [Category* E] (F₁ F₂ : C ⥤ E) (F₁' F₂' : D ⥤ E) [Lifting L W F₁ F₁']
+    [Lifting L W F₂ F₂'] (τ : F₁ ⟶ F₂) [IsIso τ] : IsIso (liftNatTrans L W F₁ F₂ F₁' F₂' τ) :=
+  (liftNatIso L W F₁ F₂ F₁' F₂' (asIso τ)).isIso_hom
 
 /-- A localization functor sends a terminal object to a terminal object. -/
 noncomputable def isTerminalObj {X : C} (hX : IsTerminal X) : IsTerminal (L.obj X) :=

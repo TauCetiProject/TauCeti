@@ -186,8 +186,7 @@ lemma homologyFunctorOfMap_comp :
   (Localization.comp_liftNatTrans (Q C) (quasiIso C) _ _ _ _ _ _ τ σ).symm
 
 instance [IsIso τ] : IsIso (homologyFunctorOfMap τ) :=
-  (Localization.liftNatIso (Q C) (quasiIso C) _ _ (homologyFunctorOf Φ n) (homologyFunctorOf Ψ m)
-    (asIso τ)).isIso_hom
+  inferInstanceAs (IsIso (Localization.liftNatTrans (Q C) (quasiIso C) _ _ _ _ τ))
 
 /-- If `τ` followed by `σ` is zero on mixed complexes, it is zero on the derived category. -/
 lemma homologyFunctorOfMap_app_comp_homologyFunctorOfMap_app_eq_zero

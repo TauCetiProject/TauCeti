@@ -59,7 +59,7 @@ noncomputable def connesMixedComplex : TauCeti.MixedComplex (ModuleCat.{0} k) wh
   B := twoTermBFamily k 0
   shape_B := twoTermBFamily_shape k 0
   B_B := twoTermBFamily_comp_twoTermBFamily k 0
-  d_B_add_B_d i := by simp [twoTermComplex_zero_d]
+  d_B_add_B_d i := by simp
 
 lemma connesMixedComplex_complex : (connesMixedComplex k).complex = twoTermComplex k 0 := (rfl)
 
@@ -74,7 +74,7 @@ lemma connesMixedComplex_B (i j : ℤ) :
 
 @[simp]
 lemma connesMixedComplex_d (i j : ℤ) : (connesMixedComplex k).complex.d i j = 0 := by
-  rw [connesMixedComplex_complex, twoTermComplex_zero_d]
+  rw [connesMixedComplex_complex, HomologicalComplex.double_zero_d]
 
 lemma isZero_connesMixedComplex_X {i : ℤ} (h₀ : i ≠ 0) (h₁ : i ≠ 1) :
     IsZero ((connesMixedComplex k).complex.X i) := by
@@ -135,7 +135,8 @@ theorem not_isZero_negativeCyclic_homology_zero_ofComplex [Nontrivial k] :
       HomologicalComplex.homologyMap_comp, h.eq_of_tgt (HomologicalComplex.homologyMap _ 0) 0,
       zero_comp]
   exact not_isZero_twoTermComplex_X_zero k 0 (hM.of_iso (M.complex.XIsoHomologyOfDEqZero 0
-    (twoTermComplex_zero_d k _ _) (twoTermComplex_zero_d k _ _)))
+    (HomologicalComplex.double_zero_d (by simp) _ _)
+      (HomologicalComplex.double_zero_d (by simp) _ _)))
 
 /-- The two mixed complexes have the same underlying `b`-complex. -/
 example : (connesMixedComplex k).complex = ((ofComplex _).obj (twoTermComplex k 0)).complex :=

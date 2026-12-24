@@ -310,6 +310,14 @@ section Homology
 variable {C : Type u} [Category.{v} C] [Preadditive C] [CategoryWithHomology C]
   [HasProductsOfShape ℕ C] (M : MixedComplex C)
 
+/-- The transformation `HC⁻_n ⟶ HH_n` induced by `fromNegativeCyclicNatTrans` is, at a mixed
+complex `M`, the map induced by the projection of `CC⁻(M)` onto the `u ^ 0`-coefficient. -/
+lemma whiskerRight_fromNegativeCyclicNatTrans_homologyFunctor_app (n : ℤ) :
+    (Functor.whiskerRight (fromNegativeCyclicNatTrans C)
+      (HomologicalComplex.homologyFunctor C _ n)).app M =
+        HomologicalComplex.homologyMap M.fromNegativeCyclic n :=
+  congrArg (HomologicalComplex.homologyMap · n) (fromNegativeCyclicNatTrans_app M)
+
 /-- The map `u : HC⁻_n(M) ⟶ HC⁻_{n - 2}(M)` induced by multiplication by `u`, through the
 identification of `HC⁻_n(M)` with the homology of `CC⁻(M)[-2]` in degree `n - 2`. -/
 noncomputable def negativeCyclicHomologyU (n : ℤ) :

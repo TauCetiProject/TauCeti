@@ -73,14 +73,6 @@ lemma not_isZero_twoTermComplex_X_zero [Nontrivial k] : ¬ IsZero ((twoTermCompl
   fun h ↦ not_subsingleton k (ModuleCat.isZero_iff_subsingleton.1
     (h.of_iso (HomologicalComplex.doubleXIso₁ _ _ (by simp)).symm))
 
-lemma twoTermComplex_zero_d (i j : ℤ) : (twoTermComplex k 0).d i j = 0 := by
-  by_cases h : i = 1 ∧ j = 0
-  · obtain ⟨rfl, rfl⟩ := h
-    simp [HomologicalComplex.double_d]
-  · obtain h | h := not_and_or.1 h
-    · exact HomologicalComplex.double_d_eq_zero₀ _ _ _ _ h
-    · exact HomologicalComplex.double_d_eq_zero₁ _ _ _ _ h
-
 /-- The identity `M₀ ⟶ M₁` of the two-term complex. -/
 noncomputable def twoTermB : (twoTermComplex k b).X 0 ⟶ (twoTermComplex k b).X 1 :=
   (HomologicalComplex.doubleXIso₁ _ _ (by simp)).hom ≫ (HomologicalComplex.doubleXIso₀ _ _).inv
