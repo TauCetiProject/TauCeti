@@ -80,7 +80,7 @@ weights. -/
 theorem bijective_localizedModule_map_fixedPoints_of_contMDiffSMul (φ : G → K)
     (hφ : ∀ (g : G) (x : N), g • x = φ g • x)
     (hfix : MulAction.fixedPoints G N ⊆ MulAction.fixedPoints K N) :
-    Function.Bijective (LocalizedModule.map (nonzeroWeights G k)
+    Function.Bijective (LocalizedModule.map (nonzeroWeightSubmonoid G k)
       (map k (SubMulAction.fixedPoints G N).subtype continuous_subtypeVal).toLinearMap) := by
   -- A compact manifold is second countable.
   have := I.secondCountableTopology

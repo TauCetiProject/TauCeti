@@ -235,40 +235,40 @@ variable (k) in
 /-- **The equivariant cohomology of a trivial action** is the cohomology ring of `BG × X`, through
 the homeomorphism `EG ×_G X ≃ₜ BG × X`. -/
 def equivProdOfTrivial (hX : ∀ (g : G) (x : X), g • x = x) :
-    (⨁ n, ((TopCat.of (MilnorClassifyingSpace G × X)).singularCohomology
-      (𝟙_ (ModuleCat.{u} k)) k (𝟙_ (ModuleCat.{u} k)) n : Type u)) ≃ₐ[k]
-      EquivariantCohomology G X k :=
+    EquivariantCohomology G X k ≃ₐ[k]
+      (⨁ n, ((TopCat.of (MilnorClassifyingSpace G × X)).singularCohomology
+        (𝟙_ (ModuleCat.{u} k)) k (𝟙_ (ModuleCat.{u} k)) n : Type u)) :=
   let e := TopCat.isoOfHomeo (prodHomeomorphOfTrivial (MilnorBundleFiber G) hX)
-  (AlgEquiv.ofAlgHom (TopCat.singularCohomologyAlgHom e.hom) (TopCat.singularCohomologyAlgHom e.inv)
-    (by rw [← TopCat.singularCohomologyAlgHom_comp, e.hom_inv_id,
-      TopCat.singularCohomologyAlgHom_id])
+  (equivBorel G X k).trans (AlgEquiv.ofAlgHom
+    (TopCat.singularCohomologyAlgHom e.inv) (TopCat.singularCohomologyAlgHom e.hom)
     (by rw [← TopCat.singularCohomologyAlgHom_comp, e.inv_hom_id,
-      TopCat.singularCohomologyAlgHom_id])).trans (equivBorel G X k).symm
+      TopCat.singularCohomologyAlgHom_id])
+    (by rw [← TopCat.singularCohomologyAlgHom_comp, e.hom_inv_id,
+      TopCat.singularCohomologyAlgHom_id]))
 
-/-- The isomorphism of `TauCeti.EquivariantCohomology.equivProdOfTrivial` is the pullback along the
-homeomorphism `EG ×_G X ≃ₜ BG × X`. -/
+/-- The inverse of the isomorphism `TauCeti.EquivariantCohomology.equivProdOfTrivial` is the
+pullback along the homeomorphism `EG ×_G X ≃ₜ BG × X`. -/
 @[simp]
-theorem equivBorel_equivProdOfTrivial (hX : ∀ (g : G) (x : X), g • x = x)
+theorem equivBorel_equivProdOfTrivial_symm (hX : ∀ (g : G) (x : X), g • x = x)
     (y : ⨁ n, ((TopCat.of (MilnorClassifyingSpace G × X)).singularCohomology
       (𝟙_ (ModuleCat.{u} k)) k (𝟙_ (ModuleCat.{u} k)) n : Type u)) :
-    equivBorel G X k (equivProdOfTrivial k hX y) = TopCat.singularCohomologyAlgHom
+    equivBorel G X k ((equivProdOfTrivial k hX).symm y) = TopCat.singularCohomologyAlgHom
       (TopCat.isoOfHomeo (prodHomeomorphOfTrivial (MilnorBundleFiber G) hX)).hom y :=
   (equivBorel G X k).apply_symm_apply _
 
 /-- For a trivial action, the even cohomology ring of `BG` acts on `H_G^*(X; k) = H^*(BG × X; k)`
 through the pullback along the first projection. -/
-theorem equivProdOfTrivial_fst (hX : ∀ (g : G) (x : X), g • x = x)
+theorem equivProdOfTrivial_algebraMap (hX : ∀ (g : G) (x : X), g • x = x)
     (c : EvenClassifyingCohomology G k) :
-    equivProdOfTrivial k hX (TopCat.singularCohomologyAlgHom
-        (TopCat.ofHom (ContinuousMap.fst : C(MilnorClassifyingSpace G × X, _)))
-        ((TopCat.of (MilnorClassifyingSpace G)).evenSingularCohomologyInclusion c)) =
-      algebraMap _ _ c := by
-  refine (equivBorel G X k).injective ?_
+    equivProdOfTrivial k hX (algebraMap _ _ c) = TopCat.singularCohomologyAlgHom
+      (TopCat.ofHom (ContinuousMap.fst : C(MilnorClassifyingSpace G × X, _)))
+      ((TopCat.of (MilnorClassifyingSpace G)).evenSingularCohomologyInclusion c) := by
+  refine ((equivProdOfTrivial k hX).symm.injective ((equivBorel G X k).injective ?_)).symm
   have h : (TopCat.isoOfHomeo (prodHomeomorphOfTrivial (MilnorBundleFiber G) hX)).hom ≫
       TopCat.ofHom (ContinuousMap.fst : C(MilnorClassifyingSpace G × X, _)) =
       projHom G (MilnorBundleFiber G) X := TopCat.ext fun z ↦ fst_prodHomeomorphOfTrivial hX z
-  rw [equivBorel_equivProdOfTrivial, equivBorel_algebraMap, ← AlgHom.comp_apply,
-    ← TopCat.singularCohomologyAlgHom_comp, h]
+  rw [AlgEquiv.symm_apply_apply, equivBorel_equivProdOfTrivial_symm, equivBorel_algebraMap,
+    ← AlgHom.comp_apply, ← TopCat.singularCohomologyAlgHom_comp, h]
 
 end Trivial
 

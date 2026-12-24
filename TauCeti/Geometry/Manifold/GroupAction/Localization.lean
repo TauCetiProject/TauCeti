@@ -146,13 +146,10 @@ exists_forall_ne_zero_mul_eq_zero_and_exists_singularCohomologyAlgHom_eq_fst_mul
   obtain ⟨V, hFV, r, hr, hV, hri, D, hD⟩ :=
     TauCeti.exists_subMulAction_homotopy_fixedPoints_of_compactSpace I IK (N := N) φ hφ hfix
   -- The topological theorem for `F = N^T`, whose inclusion into `N` factors through `V`.
-  have hsub : V.subtype.comp (SubMulAction.inclusionOfLE hFV) =
-      (SubMulAction.fixedPoints (ι → sphere (0 : ℂ) 1) N).subtype :=
-    MulActionHom.ext fun x ↦ by simp
   obtain ⟨l, hl, h⟩ :=
     exists_forall_ne_zero_mul_eq_zero_and_exists_singularCohomologyAlgHom_eq_fst_mul V hV
       (fun x hx ↦ hFV (SubMulAction.mem_fixedPoints.mpr hx)) SubMulAction.fixedPoints.smul_eq_self
       (SubMulAction.inclusionOfLE hFV) r (SubMulAction.continuous_inclusionOfLE hFV) hr hri D hD
-  exact ⟨l, hl, by simpa only [hsub] using h⟩
+  exact ⟨l, hl, by simpa only [SubMulAction.subtype_comp_inclusionOfLE] using h⟩
 
 end TauCeti.ComplexProjectiveSpace
