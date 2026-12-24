@@ -67,8 +67,6 @@ product (`TauCeti.RestrictedTensor.finiteEquiv`).
   containing the places where the family differs from the references.
 * `TauCeti.RestrictedTensor.hom_ext_tprod`: linear maps out of a restricted tensor product agree if
   they agree on pure tensors.
-* `TauCeti.RestrictedTensor.subsingleton_of_infinite_setOf_ref_eq_zero`: a restricted tensor product
-  with infinitely many zero references is zero.
 * `TauCeti.RestrictedTensor.exists_forall_ne_zero` and
   `TauCeti.RestrictedTensor.eventually_ref_ne_zero`: a nonzero product admits a family of nonzero
   entries agreeing with the references off a finite set.
@@ -392,15 +390,6 @@ theorem tprod_coord_zero (f : ∀ i, W i) (hf : {i | f i ≠ w i}.Finite) (j : �
   rw [tprod_eq_ofFinite f hf (insert j hf.toFinset) fun i hi ↦ ?_,
     MultilinearMap.map_coord_zero _ ⟨j, Finset.mem_insert_self j _⟩ hj, map_zero]
   simpa using (not_or.mp (Finset.mem_insert.not.mp hi)).2
-
-/-- If infinitely many references vanish, then the restricted tensor product is zero. -/
-theorem subsingleton_of_infinite_setOf_ref_eq_zero (h : {i | w i = 0}.Infinite) :
-    Subsingleton (RestrictedTensor R W w) := by
-  suffices h0 : (LinearMap.id : RestrictedTensor R W w →ₗ[R] _) = 0 from
-    ⟨fun x y ↦ (LinearMap.congr_fun h0 x).trans (LinearMap.congr_fun h0 y).symm⟩
-  refine hom_ext_tprod fun f hf ↦ ?_
-  obtain ⟨i, hi, hif⟩ := h.exists_notMem_finite hf
-  exact tprod_coord_zero f hf i ((not_not.1 hif).trans hi)
 
 variable (R) in
 /-- If the restricted tensor product is nontrivial, there is a family of nonzero

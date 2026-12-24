@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Category.ModuleCat.Basic
 public import TauCeti.Algebra.Category.Ring.LocallyConstant
 public import TauCeti.Algebra.Category.Ring.TestRing
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Zariski.Descent
+public import TauCeti.Algebra.Homology.DerivedCategory.Ext.WithAction
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Zariski.PartitionDescent
 
 import TauCeti.CategoryTheory.Types.Basic
@@ -53,6 +55,10 @@ every map `Hom(B', -) ⟶ Hom(B, -)` is a `Λ`-equivalence.
   `TauCeti.TestRingCat.cohomologyMap Λ u n` the pull-back along `u : X ⟶ Y`.
 * `TauCeti.TestRingCat.IsCohomologyEquiv Λ u`: `u` is a `Λ`-equivalence.
 * `TauCeti.TestRingCat.HasDenseImage Λ u`: `u` has dense image for `Λ`.
+* `TauCeti.TestRingCat.moduleCohomology Φ Y n`: for a ring `S` and a coefficient functor
+  `Φ : TestRingCat ⥤ ModuleCat S`, the `S`-module `Hⁿ(Y, Φ) = Extⁿ(ℤ[Y|_Test], Φ)`, with the
+  pull-back `TauCeti.TestRingCat.moduleCohomologyMap Φ f n` along `f : X ⟶ Y` and the functor
+  `TauCeti.TestRingCat.moduleCohomologyFunctor Φ n`.
 
 ## Main results
 
@@ -93,7 +99,7 @@ public section
 
 open CategoryTheory Abelian Opposite
 
-universe t t' w u
+universe t t' w u v
 
 namespace TauCeti.TestRingCat
 
@@ -136,7 +142,7 @@ theorem hasPartitions_locallyConstant :
 corepresented by `B`: maps of test rings are the ring maps between them. -/
 noncomputable def corepresentableByUliftCoyoneda (B : TestRingCat.{u}) :
     (CommRingCat.isTestRing.ι ⋙ uliftCoyoneda.{w}.obj (op B.obj)).CorepresentableBy B :=
-  ((Functor.CorepresentableBy.equivUliftCoyonedaIso _ _).symm (Iso.refl _)).whiskerLeft
+  (Functor.CorepresentableBy.uliftCoyoneda (op B.obj)).whiskerLeft
     CommRingCat.isTestRing.fullyFaithfulι
 
 /-- The corepresentation of `Hom(B, -)|_Test` by `B` sends a map of test rings to the underlying
@@ -148,8 +154,7 @@ lemma corepresentableByUliftCoyoneda_homEquiv (B : TestRingCat.{u}) {C : TestRin
     DFunLike.coe (F := (B ⟶ C) ≃ ULift.{w} (B.obj ⟶ C.obj))
       (corepresentableByUliftCoyoneda.{w} B).homEquiv f = ULift.up f.hom := by
   rw [corepresentableByUliftCoyoneda, Functor.CorepresentableBy.whiskerLeft_homEquiv]
-  -- The corepresentation of `Hom(B, -)` by `B` itself classifies a ring map by itself.
-  rfl
+  exact Functor.CorepresentableBy.uliftCoyoneda_homEquiv_apply _ _
 
 /-- The functor `Hom(B, -)` on rings represented by a test ring `B`, restricted to test rings, is
 corepresentable. -/
@@ -360,5 +365,74 @@ theorem hasZariskiDescent_locallyConstant (Λ : Type (max (u + 1) w)) [AddCommGr
       have : IsTestRing (CommRingCat.isTestRing.ι.obj A) :=
         (CommRingCat.isTestRing_iff _).1 A.property
       simpa using IsTestRing.exists_isIdempotentElem_dvd_mul a b
+
+section ModuleCohomology
+
+open TauCeti.Abelian
+
+variable {S : Type*} [Ring S] (Φ : TestRingCat.{u} ⥤ ModuleCat.{v} S)
+  [HasExt.{t} (TestRingCat.{u} ⥤ AddCommGrpCat.{v})]
+
+/-- The cohomology `Hⁿ(Y, Φ) = Extⁿ(ℤ[Y|_Test], Φ)` of a functor on rings `Y` with coefficients in a
+module-valued functor `Φ` on test rings, an `S`-module through the action of `S` on `Φ`. -/
+abbrev moduleCohomology (Y : CommRingCat.{u} ⥤ Type v) (n : ℕ) : Type t :=
+  ExtWithAction (Functor.moduleScalarAction Φ)
+    ((CommRingCat.isTestRing.ι ⋙ Y) ⋙ AddCommGrpCat.free) n
+
+variable {X Y Z : CommRingCat.{u} ⥤ Type v}
+
+/-- The pull-back `f* : Hⁿ(Y, Φ) →ₗ[S] Hⁿ(X, Φ)` along a map `f : X ⟶ Y` of functors on rings:
+precomposition with the map `ℤ[X|_Test] ⟶ ℤ[Y|_Test]` induced by `f`. -/
+noncomputable def moduleCohomologyMap (f : X ⟶ Y) (n : ℕ) :
+    moduleCohomology.{t} Φ Y n →ₗ[S] moduleCohomology.{t} Φ X n :=
+  ExtWithAction.precompLinearMap _
+    (Ext.mk₀ (Functor.whiskerRight (CommRingCat.isTestRing.ι.whiskerLeft f) AddCommGrpCat.free))
+    (zero_add n)
+
+/-- The pull-back along `f` composes the underlying `Ext` class with the class of degree `0` of
+the map `ℤ[X|_Test] ⟶ ℤ[Y|_Test]` induced by `f`. -/
+@[simp]
+lemma toExt_moduleCohomologyMap (f : X ⟶ Y) (n : ℕ) (x : moduleCohomology.{t} Φ Y n) :
+    ExtWithAction.toExt _ (moduleCohomologyMap Φ f n x) =
+      (Ext.mk₀ (Functor.whiskerRight (CommRingCat.isTestRing.ι.whiskerLeft f)
+        AddCommGrpCat.free)).comp (ExtWithAction.toExt _ x) (zero_add n) :=
+  ExtWithAction.toExt_precompLinearMap _ _ _ x
+
+/-- Pulling back along the identity is the identity. -/
+@[simp]
+lemma moduleCohomologyMap_id (Y : CommRingCat.{u} ⥤ Type v) (n : ℕ) :
+    moduleCohomologyMap.{t} Φ (𝟙 Y) n = LinearMap.id := by
+  rw [moduleCohomologyMap, Functor.whiskerLeft_id', Functor.whiskerRight_id',
+    ExtWithAction.precompLinearMap_mk₀_id]
+
+/-- Pulling back along `f ≫ g` is pulling back along `g`, then along `f`. -/
+lemma moduleCohomologyMap_comp (f : X ⟶ Y) (g : Y ⟶ Z) (n : ℕ) :
+    moduleCohomologyMap.{t} Φ (f ≫ g) n =
+      (moduleCohomologyMap Φ f n).comp (moduleCohomologyMap Φ g n) := by
+  unfold moduleCohomologyMap
+  rw [Functor.whiskerLeft_comp, Functor.whiskerRight_comp,
+    ExtWithAction.precompLinearMap_mk₀_comp]
+
+/-- Pulling back along `g`, then along `f`, is pulling back along `f ≫ g`. -/
+lemma moduleCohomologyMap_moduleCohomologyMap (f : X ⟶ Y) (g : Y ⟶ Z) (n : ℕ)
+    (x : moduleCohomology.{t} Φ Z n) :
+    moduleCohomologyMap Φ f n (moduleCohomologyMap Φ g n x) =
+      moduleCohomologyMap Φ (f ≫ g) n x := by
+  rw [moduleCohomologyMap_comp, LinearMap.comp_apply]
+
+/-- The cohomology `Y ↦ Hⁿ(Y, Φ)` as a functor on the opposite category of functors on rings. -/
+@[expose, simps]
+noncomputable def moduleCohomologyFunctor (n : ℕ) :
+    (CommRingCat.{u} ⥤ Type v)ᵒᵖ ⥤ ModuleCat.{t} S where
+  obj Y := ModuleCat.of S (moduleCohomology.{t} Φ Y.unop n)
+  map f := ModuleCat.ofHom (moduleCohomologyMap Φ f.unop n)
+  map_id Y := by
+    ext : 1
+    exact moduleCohomologyMap_id Φ Y.unop n
+  map_comp f g := by
+    ext : 1
+    exact moduleCohomologyMap_comp Φ g.unop f.unop n
+
+end ModuleCohomology
 
 end TauCeti.TestRingCat

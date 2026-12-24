@@ -64,29 +64,32 @@ theorem restrictedTensorFactor_apply (f : ∀ i, W i) (hf : {i | f i ≠ w i}.Fi
     restrictedTensorFactor hw f hf j x = tprodUpdate R f hf j x :=
   (rfl)
 
-/-- The local intertwiner embeds the factor if the other entries are nonzero. -/
-theorem injective_restrictedTensorFactor [IsCancelMulZero R] [∀ i, Module.Projective R (W i)]
+/-- For projective modules over a commutative semiring with cancellation away from zero,
+the local intertwiner embeds the factor if the other entries are nonzero. -/
+theorem restrictedTensorFactor_injective [IsCancelMulZero R] [∀ i, Module.Projective R (W i)]
     (f : ∀ i, W i) (hf : {i | f i ≠ w i}.Finite) (j : ι) (hn : ∀ i ≠ j, f i ≠ 0) :
     Function.Injective (restrictedTensorFactor hw f hf j) := by
   rw [← IntertwiningMap.coe_toLinearMap, restrictedTensorFactor_toLinearMap]
   exact tprodUpdate_injective f hf j hn
 
-/-- Each specified local representation embeds in the restriction to its group when the
-restricted tensor product is nontrivial. This allows finitely many zero references. -/
-theorem exists_injective_restrictedTensorFactor [IsCancelMulZero R]
+/-- For projective modules over a commutative semiring with cancellation away from zero,
+each factor of a nonzero restricted tensor product embeds in its restriction to the local group.
+This allows finitely many zero references. -/
+theorem exists_injective_intertwiningMap_restrictedTensor_comp_mulSingle [IsCancelMulZero R]
     [∀ i, Module.Projective R (W i)] [Nontrivial (RestrictedTensor R W w)] (j : ι) :
     ∃ T : IntertwiningMap (ρ j)
       ((restrictedTensor ρ w hw).comp (RestrictedProduct.mulSingleMonoidHom K j)),
       Function.Injective T := by
   obtain ⟨f, hf, hn⟩ := exists_forall_ne_zero R (w := w)
-  exact ⟨_, injective_restrictedTensorFactor hw f hf j fun i _ ↦ hn i⟩
+  exact ⟨_, restrictedTensorFactor_injective hw f hf j fun i _ ↦ hn i⟩
 
 variable {hw} in
-/-- Every factor of a nonzero smooth restricted tensor product is smooth. -/
+/-- For projective modules over a commutative semiring with cancellation away from zero,
+every factor of a nonzero smooth restricted tensor product is smooth. -/
 theorem IsSmooth.of_restrictedTensor [∀ i, TopologicalSpace (G i)] [IsCancelMulZero R]
     [∀ i, Module.Projective R (W i)] [Nontrivial (RestrictedTensor R W w)]
     [IsSmooth (restrictedTensor ρ w hw)] (j : ι) : IsSmooth (ρ j) := by
-  obtain ⟨T, hT⟩ := exists_injective_restrictedTensorFactor hw j
+  obtain ⟨T, hT⟩ := exists_injective_intertwiningMap_restrictedTensor_comp_mulSingle hw j
   have := IsSmooth.comp (ρ := restrictedTensor ρ w hw)
     (φ := RestrictedProduct.mulSingleMonoidHom K j) (continuous_restrictedProduct_mulSingle K j)
   exact IsSmooth.of_injective T hT
