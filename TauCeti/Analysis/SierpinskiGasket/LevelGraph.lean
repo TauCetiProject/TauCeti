@@ -201,22 +201,20 @@ theorem mem_vertices_of_mem_edges {m : ℕ} {e : Sym2 Plane} (he : e ∈ edges m
   · exact mem_vertices.2 ⟨w, i + 1, rfl⟩
 
 open Classical in
-/-- A sum over the neighbours `y` of a vertex `x` in the level-`m` graph is a sum over the edges
-of level `m` through `x`: the edge `s(x, y)` contributes `g x + g y - g x = g y`. -/
-theorem sum_neighbors_eq_sum_edges {M : Type*} [AddCommGroup M] {m : ℕ} (x : ↥(vertices m))
-    (g : Plane → M) :
-    ∑ y : ↥(vertices m) with s(x.val, y.val) ∈ edges m, g y.val =
-      ∑ e ∈ edges m with x.val ∈ e,
-        Sym2.lift ⟨fun a b ↦ g a + g b - g x.val, fun a b ↦ by simp only [add_comm (g a)]⟩ e := by
+/-- A sum over the neighbours `y` of a vertex `x` in the level-`m` graph of a function of the edge
+`s(x, y)` is the sum of that function over the edges of level `m` through `x`. -/
+theorem sum_neighbors_eq_sum_edges {M : Type*} [AddCommMonoid M] {m : ℕ} (x : ↥(vertices m))
+    (f : Sym2 Plane → M) :
+    ∑ y : ↥(vertices m) with s(x.val, y.val) ∈ edges m, f s(x.val, y.val) =
+      ∑ e ∈ edges m with x.val ∈ e, f e := by
   refine Finset.sum_bij (fun y _ ↦ s(x.val, y.val)) (fun y hy ↦ ?_) (fun y _ z _ h ↦ ?_)
-    (fun e he ↦ ?_) (fun y _ ↦ ?_)
+    (fun e he ↦ ?_) (fun y _ ↦ rfl)
   · exact Finset.mem_filter.2 ⟨(Finset.mem_filter.1 hy).2, Sym2.mem_mk_left _ _⟩
   · exact Subtype.ext (Sym2.congr_right.1 h)
   · obtain ⟨he, hx⟩ := Finset.mem_filter.1 he
     obtain ⟨b, rfl⟩ := Sym2.mem_iff_exists.1 hx
     exact ⟨⟨b, mem_vertices_of_mem_edges he (Sym2.mem_mk_right _ _)⟩,
       Finset.mem_filter.2 ⟨Finset.mem_univ _, he⟩, rfl⟩
-  · simp
 
 /-- No side of a cell degenerates to a loop. -/
 theorem not_isDiag_of_mem_edges {m : ℕ} {e : Sym2 Plane} (he : e ∈ edges m) : ¬e.IsDiag := by

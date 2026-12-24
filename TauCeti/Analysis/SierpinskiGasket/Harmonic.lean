@@ -234,7 +234,10 @@ theorem not_isHarmonic_coord_zero : ¬IsHarmonic fun x : Plane ↦ x 0 := by
     rcases (midpoint_corner_one_two_eq_iff i i).1 (hi.symm.trans (midpoint_self ℝ _).symm) with
       ⟨rfl, h⟩ | ⟨rfl, h⟩ <;> simp at h
   have hsum := harmonicAt_levelNetwork_iff.1 (h 1 ⟨q, hq₁⟩ hq₀)
-  rw [sum_neighbors_eq_sum_edges ⟨q, hq₁⟩ fun y ↦ y 0 - q 0, Finset.sum_filter] at hsum
+  have hnbr := sum_neighbors_eq_sum_edges ⟨q, hq₁⟩
+    (Sym2.lift ⟨fun a b ↦ a 0 + b 0 - q 0 - q 0, fun a b ↦ by simp only [add_comm (a 0)]⟩)
+  simp only [Sym2.lift_mk, add_sub_cancel_left] at hnbr
+  rw [hnbr, Finset.sum_filter] at hsum
   simp only [sum_edges_succ, sum_edges_zero] at hsum
   simp only [Fin.sum_univ_three, Sym2.map_mk, Sym2.mem_iff, cellMap_apply, hq,
     midpoint_corner_one_two_eq_iff, Sym2.lift_mk, Fin.isValue] at hsum
