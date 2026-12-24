@@ -207,6 +207,14 @@ theorem wittMapGL_apply (S : Type*) [CommRing S] [Algebra k S]
       Localization.awayNatCastMap p (WittVector.map (algebraMap k S)) (g i j) :=
   GeneralLinearGroup.map_apply _ _ _ _
 
+/-- Base change along `k → S` commutes with the determinant. -/
+theorem det_wittMapGL (S : Type*) [CommRing S] [Algebra k S]
+    (g : GL ι (Localization.Away (p : 𝕎 k))) :
+    GeneralLinearGroup.det (wittMapGL S g) =
+      Units.map (Localization.awayNatCastMap p (WittVector.map (p := p) (algebraMap k S)) : _ →* _)
+        (GeneralLinearGroup.det g) :=
+  GeneralLinearGroup.map_det _ _
+
 /-- Base change along the identity of `k` does nothing. -/
 @[simp]
 theorem wittMapGL_self (g : GL ι (Localization.Away (p : 𝕎 k))) : wittMapGL k g = g := by

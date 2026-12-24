@@ -245,7 +245,8 @@ theorem HasRelativePosition.awayNatCastBaseChange {B B' : Type*} [CommRing B] [C
 
 /-- **Bounded relative position.** For `μ : n → ℤ`, the lattices `Λ` and `Λ'` are in relative
 position at most `μ` when they are in relative position `a` for some `a` majorized by `μ`. For
-monotone `a` and `μ` this is the dominance order `a ≤ μ`. -/
+antitone (dominant) `a` and `μ` on `Fin n`, majorization is the dominance order
+`TauCeti.Dominates a μ`. -/
 def HasRelativePositionLE (hξ : IsUnit (algebraMap B K ξ)) (μ : n → ℤ)
     (Λ Λ' : ProjectiveLattice B K (n → K)) : Prop :=
   ∃ a, HasRelativePosition hξ a Λ Λ' ∧ Majorizes a μ
