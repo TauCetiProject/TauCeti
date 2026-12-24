@@ -19,8 +19,8 @@ import TauCeti.Topology.Algebra.InfiniteSum.Real
 For coefficients with summable `(1 + |n|) * ‖a n‖`, the quotients
 `(f - P_exp(-t) f) / t` converge uniformly, as `t` decreases to zero, to the Fourier
 series with coefficients `|n| * a n`. The limit can therefore be taken inside a
-pairing with any integrable function. This identifies the generator in the energy
-inequalities for Poisson dilation, including at the boundary time zero.
+pairing with any integrable function, including real-valued pairings. This identifies the
+generator in the energy inequalities for Poisson dilation, including at the boundary time zero.
 
 ## References
 
@@ -190,3 +190,42 @@ theorem _root_.ContinuousMap.tendsto_integral_sub_poissonDilation_div_mul_conj
   simpa only [henergy] using hlim
 
 end TauCeti
+
+namespace ContinuousMap
+
+/-- Pairing the real Poisson difference quotients with an integrable real function
+converges to the Fourier pairing with the positive generator. -/
+theorem tendsto_integral_sub_poissonDilation_div_mul_real
+    (f : C(UnitAddCircle, ℝ))
+    (hf : Summable (fun n : ℤ ↦ (1 + (n.natAbs : ℝ)) *
+      ‖AddCircle.fourierCoeff (fun x ↦ (f x : ℂ)) n‖))
+    {g : UnitAddCircle → ℝ} (hg : Integrable g AddCircle.haarAddCircle) :
+    Tendsto (fun t : ℝ ↦ ∫ x, (t⁻¹ * (f x - TauCeti.poissonDilation (Real.exp (-t)) f x)) *
+      g x ∂AddCircle.haarAddCircle) (𝓝[>] 0)
+      (𝓝 ((∑' n : ℤ, (n.natAbs : ℂ) *
+        AddCircle.fourierCoeff (fun x ↦ (f x : ℂ)) n *
+        AddCircle.fourierCoeff (fun x ↦ (g x : ℂ)) (-n)).re)) := by
+  let F : C(UnitAddCircle, ℂ) := ⟨fun x ↦ (f x : ℂ), f.continuous.ofReal⟩
+  have hf0 : Summable (AddCircle.fourierCoeff F) := by
+    exact hf.of_norm_bounded fun n ↦
+      le_mul_of_one_le_left (norm_nonneg _) (le_add_of_nonneg_right (Nat.cast_nonneg _))
+  have heq (x : UnitAddCircle) :
+      (∑' n, AddCircle.fourierCoeff F n * AddCircle.fourier n x) = F x := by
+    simpa only [smul_eq_mul] using
+      (AddCircle.hasSum_fourier_series_apply_of_summable hf0 x).tsum_eq
+  dsimp only [F, coe_mk] at heq
+  have hlim := hf.tendsto_integral_sub_poissonDilation_div_mul
+    (g := fun x ↦ (g x : ℂ)) hg.ofReal
+  simp only [heq] at hlim
+  have hcomm (t : ℝ) (ht : 0 < t) :
+      TauCeti.poissonDilation (Real.exp (-t)) F =
+        fun x ↦ ((TauCeti.poissonDilation (Real.exp (-t)) f x : ℝ) : ℂ) :=
+    Complex.ofRealCLM.poissonDilation_comp (Real.exp_pos _).le
+      (Real.exp_le_one_iff.mpr (by linarith)) (f.integrable _)
+  dsimp only [F, coe_mk] at hcomm
+  apply (Complex.continuous_re.tendsto _ |>.comp hlim).congr'
+  filter_upwards [self_mem_nhdsWithin] with t ht
+  simp only [Function.comp_apply, hcomm t ht, Complex.real_smul,
+    ← Complex.ofReal_sub, ← Complex.ofReal_mul, integral_complex_ofReal, Complex.ofReal_re]
+
+end ContinuousMap
