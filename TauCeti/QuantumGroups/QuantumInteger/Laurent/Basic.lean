@@ -12,7 +12,7 @@ public import TauCeti.QuantumGroups.QuantumInteger.Basic
 public import TauCeti.QuantumGroups.QuantumInteger.Chebyshev
 
 import Mathlib.Tactic
-import TauCeti.Algebra.Polynomial.Laurent.Units
+import TauCeti.Algebra.Polynomial.Laurent.AlgebraMap
 import TauCeti.RingTheory.Polynomial.Chebyshev.Divisibility
 
 /-!
@@ -189,16 +189,11 @@ theorem algebraMap_laurentEval_laurentQuantumInteger_eq_zero {R : Type*} [Ring R
     [Algebra ℤ[T;T⁻¹] R] (hq : algebraMap ℤ[T;T⁻¹] R (T 1) ^ 2 = 1) (d : ℕ) {m : ℤ}
     (hm : (m : R) = 0) :
     algebraMap ℤ[T;T⁻¹] R (laurentEval (genericUnit ℤ ^ d) (laurentQuantumInteger m)) = 0 := by
-  let u : Rˣ := Units.map ((algebraMap ℤ[T;T⁻¹] R).toIntAlgHom : ℤ[T;T⁻¹] →* R) (genericUnit ℤ)
-  have hu : u ^ 2 = 1 := by
-    refine Units.ext ?_
-    rw [Units.val_pow_eq_pow_val, Units.val_one]
-    exact (congrArg (fun a => algebraMap ℤ[T;T⁻¹] R a ^ 2) (genericUnit_val ℤ)).trans hq
-  -- `algebraMap ℤ[T;T⁻¹] R` after the evaluation at `v^d` is the evaluation at `u^d`.
-  refine (DFunLike.congr_fun (comp_laurentEval (R := ℤ) (algebraMap ℤ[T;T⁻¹] R).toIntAlgHom
-    (genericUnit ℤ ^ d)) (laurentQuantumInteger m)).trans ?_
-  rw [map_pow, laurentEval_laurentQuantumInteger_of_sq_eq_one
-    (by rw [← pow_mul, mul_comm, pow_mul, hu, one_pow]), hm, mul_zero]
+  obtain ⟨u, hu⟩ := (isUnit_T (R := ℤ) 1).map (algebraMap ℤ[T;T⁻¹] R)
+  have hu2 : u ^ 2 = 1 := Units.ext (by simpa [hu] using hq)
+  rw [algebraMap_laurentEval_genericUnit_pow_eq u hu.symm,
+    laurentEval_laurentQuantumInteger_of_sq_eq_one
+      (by rw [← pow_mul, mul_comm, pow_mul, hu2, one_pow]), hm, mul_zero]
 
 /-- At a unit of a commutative ring, the quantum integer at loop parameter `q + q⁻¹`
 is the sum of the corresponding integer powers of `q`. -/
@@ -297,8 +292,8 @@ theorem algebraMap_eq_laurentEval_laurentParameter (p : ℤ[T;T⁻¹]) :
 theorem algebraMap_laurentEval_genericUnit_pow (d : ℕ) (p : ℤ[T;T⁻¹]) :
     algebraMap ℤ[T;T⁻¹] K (laurentEval (R := ℤ) (genericUnit ℤ ^ d) p) =
       laurentEval (R := ℤ) (laurentParameterUnit K ^ d) p :=
-  (algebraMap_eq_laurentEval_laurentParameter _).trans
-    (Units.laurentEval_laurentEval_genericUnit_pow _ d p)
+  algebraMap_laurentEval_genericUnit_pow_eq _
+    (by rw [val_laurentParameterUnit, laurentParameter_def]) d p
 
 /-- Every `ℤ[v, v⁻¹]`-subalgebra of a `K`-algebra is stable under multiplication by `v^n`. -/
 theorem laurentParameter_zpow_smul_mem {B : Type*} [Semiring B] [Algebra K B]
