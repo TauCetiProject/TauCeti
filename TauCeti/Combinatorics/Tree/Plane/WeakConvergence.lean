@@ -29,13 +29,12 @@ lower bound.
 ## Main statements
 
 * `TauCeti.LocallyFiniteTree.tendsto_iff_forall_tendsto_truncate`: bundled probability measures
-  converge weakly along a countably generated filter exactly when every `ℝ≥0`-valued truncation
-  cylinder probability converges.
-* `TauCeti.tendsto_integral_iff_truncate`: for raw probability laws indexed by a countably
-  generated filter, convergence of integrals of all bounded continuous real functions is
-  equivalent to convergence of every `ℝ≥0∞`-valued truncation-cylinder probability. Specializing
-  to `atTop` gives the sequence statement.
-
+  converge weakly along a filter exactly when every `ℝ≥0`-valued truncation cylinder probability
+  converges.
+* `TauCeti.tendsto_integral_iff_truncate`: for raw probability laws, convergence along a filter of
+  the integrals of all bounded continuous real functions is equivalent to convergence of every
+  `ℝ≥0∞`-valued truncation-cylinder probability. Specializing to `atTop` gives the sequence
+  statement.
 * `TauCeti.tendsto_integral_of_le_liminf_graftSet`: **the grafting criterion**. If the limit law is
   carried by the trees with at most one ray, the laws converge in distribution as soon as the mass
   of every finite tree converges and the lower limit of the masses of every `𝕋(t, x)` is at least
@@ -43,6 +42,9 @@ lower bound.
 * `TauCeti.tendsto_integral_iff_graftSet`: under the same assumption on the limit law, convergence
   in distribution is equivalent to convergence of the masses of all finite trees and of all
   `𝕋(t, x)`.
+
+No countability assumption is made on the filters: there are only countably many truncation
+cylinders, so the convergence of their masses is itself described by a countably generated filter.
 
 The raw and bundled criteria are connected by the general measure bridges in
 `TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Basic`.
@@ -63,12 +65,12 @@ open scoped ENNReal NNReal Topology BoundedContinuousFunction
 namespace LocallyFiniteTree
 
 /-- **Truncation criterion for weak convergence of bundled probability laws**: bundled
-probability measures on locally finite plane trees converge weakly along a countably generated
-filter exactly when the probabilities of every truncation cylinder `{T | T.truncate h = t}`
-converge. These bundled probabilities take values in `ℝ≥0`; use
+probability measures on locally finite plane trees converge weakly along a filter exactly when the
+probabilities of every truncation cylinder `{T | T.truncate h = t}` converge. These bundled
+probabilities take values in `ℝ≥0`; use
 `MeasureTheory.Measure.tendsto_toProbabilityMeasure_apply_iff` to translate a raw law's values in
 `ℝ≥0∞`. The filter `atTop` recovers the sequence formulation. -/
-theorem tendsto_iff_forall_tendsto_truncate {ι : Type*} {l : Filter ι} [l.IsCountablyGenerated]
+theorem tendsto_iff_forall_tendsto_truncate {ι : Type*} {l : Filter ι}
     {μ : ι → ProbabilityMeasure LocallyFiniteTree} {ν : ProbabilityMeasure LocallyFiniteTree} :
     Tendsto μ l (𝓝 ν) ↔
       ∀ (h : ℕ) (t : PlaneTree Unit),
@@ -79,6 +81,13 @@ theorem tendsto_iff_forall_tendsto_truncate {ι : Type*} {l : Filter ι} [l.IsCo
     exact ProbabilityMeasure.tendsto_measure_of_isClopen_of_tendsto h
       (isClopen_setOf_truncate_eq height t)
   · intro h
+    -- `L` is the coarsest filter along which the mass of every truncation cylinder tends to that
+    -- of `ν`. It is countably generated, so the π-system criterion shows that it converges to `ν`.
+    let L := ⨅ p : ℕ × PlaneTree Unit,
+      comap (fun m : ProbabilityMeasure LocallyFiniteTree ↦ m {T | T.truncate p.1 = p.2})
+        (𝓝 (ν {T | T.truncate p.1 = p.2}))
+    suffices hL : Tendsto id L (𝓝 ν) from
+      hL.comp (tendsto_iInf.2 fun p ↦ tendsto_comap_iff.2 (h p.1 p.2))
     apply isPiSystem_range_setOf_truncate_eq.tendsto_probabilityMeasure_of_tendsto_of_mem
     · rintro _ ⟨⟨height, t⟩, rfl⟩
       exact measurableSet_setOf_truncate_eq height t
@@ -86,27 +95,35 @@ theorem tendsto_iff_forall_tendsto_truncate {ι : Type*} {l : Filter ι} [l.IsCo
       have hb := countable_and_isTopologicalBasis_range_setOf_truncate_eq.2
       obtain ⟨s, hs, hTs, hsu⟩ := hb.isOpen_iff.1 hu T hT
       exact ⟨s, hs, (hb.isOpen hs).mem_nhds hTs, hsu⟩
-    · rintro _ ⟨⟨height, t⟩, rfl⟩
-      exact h height t
+    · rintro _ ⟨p, rfl⟩
+      exact tendsto_iInf' p tendsto_comap
 
 end LocallyFiniteTree
 
 /-- **Convergence in distribution through truncations** (Abraham–Delmas, (21)–(22)): raw
-probability measures on locally finite plane trees converge in distribution exactly when the
-probabilities of every truncation cylinder `{T | T.truncate h = t}` converge along a countably
-generated filter.
+probability measures `μ i` on locally finite plane trees converge in distribution to `μ₀` along a
+filter exactly when the mass of every truncation cylinder `{T | T.truncate h = t}` converges to its
+mass for `μ₀`. Along a nontrivial filter, either side forces `μ₀` to be a probability measure.
 The test-integral and raw cylinder forms are translated through the bundled-law theorem
 `LocallyFiniteTree.tendsto_iff_forall_tendsto_truncate`; unlike bundled probabilities in `ℝ≥0`, raw
 cylinder values lie in `ℝ≥0∞`. The filter `atTop` recovers the sequence formulation. -/
-theorem tendsto_integral_iff_truncate {ι : Type*} {l : Filter ι} [l.IsCountablyGenerated]
+theorem tendsto_integral_iff_truncate {ι : Type*} {l : Filter ι}
     (μ : ι → Measure LocallyFiniteTree) (μ₀ : Measure LocallyFiniteTree)
-    [∀ i : ι, IsProbabilityMeasure (μ i)]
-    [IsProbabilityMeasure μ₀] :
+    [∀ i : ι, IsProbabilityMeasure (μ i)] :
     (∀ g : LocallyFiniteTree →ᵇ ℝ,
         Tendsto (fun i : ι ↦ ∫ T, g T ∂(μ i)) l (𝓝 (∫ T, g T ∂μ₀))) ↔
       ∀ (h : ℕ) (t : PlaneTree Unit),
         Tendsto (fun i : ι ↦ μ i {T : LocallyFiniteTree | T.truncate h = t}) l
           (𝓝 (μ₀ {T : LocallyFiniteTree | T.truncate h = t})) := by
+  rcases l.eq_or_neBot with rfl | _
+  · simp
+  by_cases hμ₀ : IsProbabilityMeasure μ₀
+  swap
+  · -- the cylinder at height `0` is the whole space, so both sides force `μ₀` to have mass `1`
+    refine iff_of_false (fun h ↦ hμ₀ ⟨?_⟩) fun h ↦ hμ₀ ⟨?_⟩
+    · have h1 : μ₀.real Set.univ = 1 := by simpa [eq_comm] using h (.const _ 1)
+      rwa [measureReal_def, ENNReal.toReal_eq_one_iff] at h1
+    · simpa [eq_comm] using h 0 (.leaf ())
   rw [← Measure.tendsto_toProbabilityMeasure_iff_forall_integral_tendsto,
     LocallyFiniteTree.tendsto_iff_forall_tendsto_truncate]
   simp only [Measure.tendsto_toProbabilityMeasure_apply_iff]
@@ -205,7 +222,7 @@ finite tree `t` and every leaf `x` of `t`, the lower limit of the masses of the 
 trees obtained by grafting a tree on `t` at `x` is at least its mass for `μ₀`.
 
 Nothing is assumed on the trees that carry the laws `μ i`. -/
-theorem tendsto_integral_of_le_liminf_graftSet {ι : Type*} {l : Filter ι} [l.IsCountablyGenerated]
+theorem tendsto_integral_of_le_liminf_graftSet {ι : Type*} {l : Filter ι}
     (μ : ι → Measure LocallyFiniteTree) (μ₀ : Measure LocallyFiniteTree)
     [∀ i, IsProbabilityMeasure (μ i)] [IsProbabilityMeasure μ₀]
     (hray : ∀ᵐ T ∂μ₀, {r | T.IsRay r}.Subsingleton)
@@ -243,8 +260,7 @@ theorem tendsto_integral_iff_graftSet {ι : Type*} {l : Filter ι}
   swap
   · -- the total masses converge on both sides, which forces `μ₀` to be a probability measure
     refine iff_of_false (fun h ↦ hμ₀ ⟨?_⟩) fun h ↦ hμ₀ ⟨?_⟩
-    · have h1 : μ₀.real Set.univ = 1 := by simpa [eq_comm] using h (.const _ 1)
-      rwa [measureReal_def, ENNReal.toReal_eq_one_iff] at h1
+    · simpa [eq_comm] using (tendsto_integral_iff_truncate μ μ₀).1 h 0 (.leaf ())
     · simpa [eq_comm] using h.2 (.leaf ()) [] (by simp) (by simp)
   constructor
   · intro h
@@ -256,19 +272,8 @@ theorem tendsto_integral_iff_graftSet {ι : Type*} {l : Filter ι}
     exact ⟨fun t ↦ hclopen (LocallyFiniteTree.isClopen_singleton_toLocallyFinite t),
       fun t x _ _ ↦ hclopen (LocallyFiniteTree.isClopen_graftSet
         (t.isFinite_toLocallyFinite.finite_setOf_isVertex_not_prefix x))⟩
-  · rintro ⟨hfin, hgraft⟩ g
-    -- these countably many limits hold along a countably generated filter `l'` above `l`
-    let l' : Filter ι := (⨅ t : PlaneTree Unit,
-        comap (fun i ↦ μ i {t.toLocallyFinite}) (𝓝 (μ₀ {t.toLocallyFinite}))) ⊓
-      ⨅ p : {p : PlaneTree Unit × List ℕ // p.2 ∈ p.1.vertices ∧ p.1.degreeAt p.2 = 0},
-        comap (fun i ↦ μ i (p.val.1.toLocallyFinite.graftSet p.val.2))
-          (𝓝 (μ₀ (p.val.1.toLocallyFinite.graftSet p.val.2)))
-    have hl : l ≤ l' := le_inf (le_iInf fun t ↦ (hfin t).le_comap)
-      (le_iInf fun p ↦ (hgraft _ _ p.property.1 p.property.2).le_comap)
-    refine (tendsto_integral_of_le_liminf_graftSet (l := l') μ μ₀ hray (fun t ↦ ?_)
-      (fun t x hx hx0 ↦ ?_) g).mono_left hl
-    · exact tendsto_comap.mono_left (inf_le_left.trans (iInf_le _ t))
-    · exact (le_liminf_iff).2 (tendsto_order.1 (tendsto_comap.mono_left
-        (inf_le_right.trans (iInf_le_of_le ⟨(t, x), hx, hx0⟩ le_rfl)))).1
+  · rintro ⟨hfin, hgraft⟩
+    exact tendsto_integral_of_le_liminf_graftSet μ μ₀ hray hfin fun t x hx hx0 ↦
+      (le_liminf_iff).2 (tendsto_order.1 (hgraft t x hx hx0)).1
 
 end TauCeti
