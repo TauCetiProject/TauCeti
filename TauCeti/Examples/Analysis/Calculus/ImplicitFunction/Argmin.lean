@@ -11,7 +11,7 @@ public import Mathlib.Analysis.Convex.Strong.Basic
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.LocalExtr.Basic
 import Mathlib.Analysis.Convex.Deriv
-import Mathlib.Analysis.SpecialFunctions.Pow.Real
+import Mathlib.FieldTheory.IsRealClosed.Real
 
 /-!
 # Examples: a strictly convex inner problem with a nondifferentiable minimizer
@@ -69,20 +69,6 @@ theorem isMinOn_quartic_iff {l v : ℝ} : IsMinOn (q l) univ v ↔ v ^ 3 = l := 
     have : 0 ≤ (u - v) ^ 2 * ((u + v) ^ 2 + 2 * v ^ 2) / 4 := by positivity
     linarith
 
-/-- Every real number has a real cube root. -/
-private theorem exists_pow_three_eq (l : ℝ) : ∃ v : ℝ, v ^ 3 = l := by
-  rcases le_total 0 l with hl | hl
-  · refine ⟨l ^ (3⁻¹ : ℝ), ?_⟩
-    rw [← Real.rpow_natCast, ← Real.rpow_mul hl]
-    norm_num
-  · refine ⟨-(-l) ^ (3⁻¹ : ℝ), ?_⟩
-    rw [Odd.neg_pow (by decide), ← Real.rpow_natCast, ← Real.rpow_mul (neg_nonneg.2 hl)]
-    norm_num
-
-/-- Cubing is injective on `ℝ`. -/
-private theorem pow_three_injective : Function.Injective fun v : ℝ ↦ v ^ 3 :=
-  (Odd.strictMono_pow (by decide)).injective
-
 /-! ### Smoothness and convexity -/
 
 /-- The quartic family is `C²`, as the derivative formula for minimizers requires. -/
@@ -110,15 +96,11 @@ example (l : ℝ) {μ : ℝ} (hμ : 0 < μ) : ¬StrongConvexOn univ μ (q l) := 
 
 /-! ### The minimizers -/
 
-/-- A point minimizes the slice of the quartic family exactly when it is a cube root of `l`. -/
-example (l v : ℝ) : IsMinOn (q l) univ v ↔ v ^ 3 = l :=
-  isMinOn_quartic_iff
-
 /-- Every slice of the quartic family has a unique minimizer. -/
 example (l : ℝ) : ∃! v : ℝ, IsMinOn (q l) univ v := by
-  obtain ⟨v, hv⟩ := exists_pow_three_eq l
-  exact ⟨v, isMinOn_quartic_iff.2 hv, fun u hu ↦
-    pow_three_injective ((isMinOn_quartic_iff.1 hu).trans hv.symm)⟩
+  obtain ⟨v, hv⟩ := IsRealClosed.exists_eq_pow_of_odd l (n := 3) (by decide)
+  exact ⟨v, isMinOn_quartic_iff.2 hv.symm, fun u hu ↦
+    Odd.pow_injective (n := 3) (by decide) ((isMinOn_quartic_iff.1 hu).trans hv)⟩
 
 /-- For a map of minimizers `w` of the quartic family, the difference quotients at `0` along
 `l = (1 / 8) ^ k` are `4 ^ k`; for `k = 1, 2, 3` they are `4, 16, 64`. -/
@@ -129,7 +111,7 @@ example (w : ℝ → ℝ) (hw : ∀ l, IsMinOn (q l) univ (w l)) (k : ℕ) :
     rw [← pow_mul, mul_comm, pow_mul]
     norm_num
   have hk : w ((1 / 8) ^ k) = (1 / 2) ^ k :=
-    pow_three_injective ((isMinOn_quartic_iff.1 (hw _)).trans h8.symm)
+    Odd.pow_injective (n := 3) (by decide) ((isMinOn_quartic_iff.1 (hw _)).trans h8.symm)
   rw [h0, hk, sub_zero, sub_zero, div_eq_iff (by positivity), ← mul_pow]
   norm_num
 
@@ -145,10 +127,6 @@ theorem not_differentiableAt_of_isMinOn_quartic (w : ℝ → ℝ) (hw : ∀ l, I
   rw [hcube, h0] at h
   have := h.unique (hasDerivAt_id 0)
   norm_num at this
-
-/-- A map of minimizers of the quartic family is not differentiable at `0`. -/
-example (w : ℝ → ℝ) (hw : ∀ l, IsMinOn (q l) univ (w l)) : ¬DifferentiableAt ℝ w 0 :=
-  not_differentiableAt_of_isMinOn_quartic w hw
 
 /-- The derivative of a map of minimizers of the quartic family at `0` is the junk value `0`. -/
 example (w : ℝ → ℝ) (hw : ∀ l, IsMinOn (q l) univ (w l)) : fderiv ℝ w 0 = 0 :=
