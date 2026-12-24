@@ -44,6 +44,8 @@ separation all of its subgradients lie in `K`.
   `f⋆⋆ = f` for a pairing representing the continuous dual of `E`, and
   `TauCeti.fenchelConjugate_flip_fenchelConjugate_eq_iff`, its converse for a compatible
   topology;
+* `TauCeti.exists_fenchelConjugate_ne_top` — for a pairing representing the continuous dual of `E`,
+  the conjugate of a convex lower semicontinuous function that is never `⊥` is not identically `⊤`;
 * `TauCeti.exists_innerₗ_eq` — the inner product pairing of a complete real inner product space
   represents every continuous linear functional, and
   `TauCeti.fenchelConjugate_innerₗ_fenchelConjugate_innerₗ` — the Fenchel–Moreau theorem on such
@@ -218,6 +220,16 @@ theorem fenchelConjugate_flip_fenchelConjugate_eq (hB : ∀ ℓ : E →L[ℝ] �
   obtain ⟨y, hy⟩ := hB ℓ
   rw [← hx₀, ← hy]
   exact coe_add_le_fenchelConjugate_flip_fenchelConjugate B (fun x => (hy x).symm ▸ hle x) x₀
+
+/-- For a pairing `B` that represents every continuous linear functional on `E`, the conjugate of a
+convex lower semicontinuous function that is never `⊥` is not identically `⊤`. -/
+theorem exists_fenchelConjugate_ne_top (hB : ∀ ℓ : E →L[ℝ] ℝ, ∃ y, ∀ x, B x y = ℓ x)
+    (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2}) (hlsc : LowerSemicontinuous f)
+    (hbot : ∀ x, f x ≠ ⊥) : ∃ y, fenchelConjugate B f y ≠ ⊤ := by
+  by_contra! h
+  refine hbot 0 ?_
+  rw [← fenchelConjugate_flip_fenchelConjugate_eq hB hf hlsc hbot,
+    show fenchelConjugate B f = ⊤ from funext h, fenchelConjugate_top]
 
 /-- **The Fenchel–Moreau theorem, with its converse.** For a pairing `B` that represents every
 continuous linear functional on `E` and makes every functional `x ↦ B x y` continuous, a function
