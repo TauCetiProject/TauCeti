@@ -44,6 +44,10 @@ Gaussian field and in the continuity criteria derived from it.
   `ε > 0`, the entropy integral up to every `δ > 0` is `⊤`.
 * `TauCeti.exists_cover_card_eq_canonicalCoveringNumber`: a finite covering number is attained
   by a cover.
+* `TauCeti.canonicalCoveringNumber_le_card_of_isCover`: on a subset of a pseudometric space where
+  the canonical distance is controlled at distance `r`, an `r`-cover bounds `N(ε)`.
+* `TauCeti.IsSecondOrderField.canonicalDiam_lt_top_of_canonicalCoveringNumber_lt_top`: for a
+  second-order field, a finite covering number at one radius forces a finite diameter.
 * `TauCeti.IsSecondOrderField.canonicalDiam_lt_top_of_entropyIntegral_lt_top`: for a
   second-order field, a finite entropy integral up to `diam T / 2` forces a finite diameter.
 * `TauCeti.entropyIntegral_eq_of_canonicalDiam_le`: the entropy integral does not grow beyond
@@ -191,6 +195,38 @@ theorem IsSecondOrderField.canonicalDiam_le_of_canonicalCoveringNumber_le_one
   obtain ⟨c', hc', htc⟩ := hC t
   obtain rfl : c = c' := Finset.card_le_one.mp hC1 c hc c' hc'
   linarith [hf.canonicalDist_triangle s c t, canonicalDist_comm f P c t]
+
+/-- A metric cover controls the canonical covering number: if `S` is a subset of a pseudometric
+space and points of `S` at distance at most `r` are at canonical distance at most `ε`, then a
+finite `r`-cover of `S` by points of `S` bounds the covering number `N(ε)` of `S` by its
+cardinality. -/
+theorem canonicalCoveringNumber_le_card_of_isCover {X : Type*} [PseudoMetricSpace X]
+    {f : X → Ω → ℝ} {S : Set X} {ε : ℝ} {r : ℝ≥0} {N : Finset X} (hNS : (N : Set X) ⊆ S)
+    (hN : Metric.IsCover r S N)
+    (h : ∀ s ∈ S, ∀ t ∈ S, dist s t ≤ r → canonicalDist f P s t ≤ ε) :
+    canonicalCoveringNumber (fun t : S ↦ f t) P ε ≤ N.card := by
+  classical
+  refine (canonicalCoveringNumber_le_card (C := N.subtype (· ∈ S)) fun t ↦ ?_).trans ?_
+  · obtain ⟨c, hcN, hc⟩ :=
+      mem_iUnion₂.mp (Metric.isCover_iff_subset_iUnion_closedBall.mp hN t.property)
+    refine ⟨⟨c, hNS hcN⟩, Finset.mem_subtype.mpr hcN, ?_⟩
+    rw [canonicalDist_def, ← canonicalDist_def f]
+    exact h t t.property c (hNS hcN) (Metric.mem_closedBall.mp hc)
+  · exact_mod_cast (Finset.card_subtype _ _).trans_le (Finset.card_filter_le _ _)
+
+/-- For a second-order field, a finite covering number at a single radius forces a finite
+diameter: `T` is a finite union of closed balls for the canonical pseudometric. -/
+theorem IsSecondOrderField.canonicalDiam_lt_top_of_canonicalCoveringNumber_lt_top
+    (hf : IsSecondOrderField f P) {ε : ℝ} (h : canonicalCoveringNumber f P ε < ⊤) :
+    canonicalDiam f P < ⊤ := by
+  let := hf.canonicalPseudoMetricSpace
+  obtain ⟨C, hC⟩ := canonicalCoveringNumber_lt_top_iff.mp h
+  have hb : Bornology.IsBounded (univ : Set T) :=
+    ((Bornology.isBounded_biUnion_finset C).mpr fun c _ ↦ Metric.isBounded_closedBall (x := c)
+      (r := ε)).subset fun t _ ↦ mem_iUnion₂.mpr ((hC t).imp fun _ hc ↦
+        ⟨hc.1, Metric.mem_closedBall.mpr hc.2⟩)
+  rw [hf.canonicalDiam_eq_ediam, lt_top_iff_ne_top]
+  exact Metric.isBounded_iff_ediam_ne_top.mp hb
 
 /-! ### The square root of the metric entropy -/
 
