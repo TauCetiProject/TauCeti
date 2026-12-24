@@ -1,0 +1,66 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
+public import Mathlib.Topology.Instances.Matrix
+
+/-!
+# The entries of an invertible matrix and of its inverse
+
+For `g ∈ GL_ι(A)` this file defines the tuple `Matrix.GeneralLinearGroup.entriesAndInv g` of the
+entries of `g` followed by the entries of `g⁻¹`. Up to zeros and the order of the coordinates, these
+are the entries of the block matrix `diag(g, (g⁻¹)ᵀ)`, the direct sum of the standard representation
+and its dual.
+
+## Main definitions
+
+* `Matrix.GeneralLinearGroup.entriesAndInv`: the entries of an invertible matrix and of its inverse.
+-/
+
+public section
+
+namespace Matrix.GeneralLinearGroup
+
+variable {ι : Type*} [Fintype ι] [DecidableEq ι]
+variable {A B : Type*} [CommRing A] [CommRing B]
+
+/-- The entries of an invertible matrix, followed by the entries of its inverse. -/
+def entriesAndInv (g : GL ι A) : (ι × ι) ⊕ (ι × ι) → A :=
+  Sum.elim (fun p ↦ (g : Matrix ι ι A) p.1 p.2) fun p ↦ (↑g⁻¹ : Matrix ι ι A) p.1 p.2
+
+@[simp]
+theorem entriesAndInv_inl (g : GL ι A) (p : ι × ι) :
+    g.entriesAndInv (.inl p) = (g : Matrix ι ι A) p.1 p.2 := (rfl)
+
+@[simp]
+theorem entriesAndInv_inr (g : GL ι A) (p : ι × ι) :
+    g.entriesAndInv (.inr p) = (↑g⁻¹ : Matrix ι ι A) p.1 p.2 := (rfl)
+
+/-- Inverting the matrix exchanges the two halves of the tuple of entries. -/
+theorem entriesAndInv_inv (g : GL ι A) :
+    g⁻¹.entriesAndInv = g.entriesAndInv ∘ Equiv.sumComm (ι × ι) (ι × ι) := by
+  ext (p | p)
+  · rfl
+  · simp only [entriesAndInv_inr, inv_inv, Function.comp_apply, Equiv.sumComm_apply, Sum.swap_inr,
+      entriesAndInv_inl]
+
+/-- The tuple of entries is natural in the ring. -/
+theorem entriesAndInv_map (f : A →+* B) (g : GL ι A) :
+    (map f g).entriesAndInv = f ∘ g.entriesAndInv := by
+  ext (p | p)
+  · rfl
+  · rw [entriesAndInv_inr, ← map_inv]
+    rfl
+
+@[fun_prop]
+theorem continuous_entriesAndInv [TopologicalSpace A] :
+    Continuous (entriesAndInv : GL ι A → (ι × ι) ⊕ (ι × ι) → A) :=
+  continuous_pi fun
+    | .inl p => Units.continuous_val.matrix_elem p.1 p.2
+    | .inr p => Units.continuous_coe_inv.matrix_elem p.1 p.2
+
+end Matrix.GeneralLinearGroup
