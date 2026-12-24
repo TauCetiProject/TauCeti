@@ -14,6 +14,7 @@ import TauCeti.AlgebraicGeometry.Schubert.AffineFlag.Forget
 import TauCeti.AlgebraicGeometry.SpecialFiber.Flat
 import TauCeti.Data.ZMod.Basic
 import TauCeti.KnotTheory.Grid.CyclicInterval.Rotate
+import TauCeti.LinearAlgebra.Matrix.WeightSupport.CyclicBlock
 import TauCeti.LinearAlgebra.Matrix.WeightSupport.CyclicLift
 import TauCeti.RingTheory.LocalRing.Localization
 import TauCeti.RingTheory.LocalRing.Module
@@ -163,7 +164,7 @@ private theorem cyclicBlockMatrix_pow_mulVec (hs : ∀ i k, k ∈ standardChainS
   refine mulVec_congr_of_mem_weightSubmodule
     (pow_mem_weightSubmodule_natCast (cyclicBlockMatrix_mem_weightSubmodule C) _) fun ⟨j, z⟩ hj ↦ ?_
   obtain rfl : j = s k := ZMod.natCast_fin_val_injective <| by
-    simp only [cyclicBlockDegree] at hj
+    simp only [cyclicBlockDegree_apply] at hj
     beta_reduce
     rw [← Grid.natCast_add_card_cIco i (s k), ← hj]
     ring
@@ -192,7 +193,7 @@ private theorem cyclicBlockMatrix_pow (hs : ∀ i k, k ∈ standardChainStep a i
       (pow_mem_weightSubmodule_natCast (cyclicBlockMatrix_mem_weightSubmodule C) r)
       fun ⟨j, z⟩ hj ↦ ?_
     obtain rfl : i = j := ZMod.natCast_fin_val_injective <| by
-      rw [ZMod.natCast_self, sub_eq_zero, cyclicBlockDegree, cyclicBlockDegree, neg_inj] at hj
+      simp only [ZMod.natCast_self, sub_eq_zero, cyclicBlockDegree_apply, neg_inj] at hj
       exact hj
     exact hv z
   rw [hvw, smul_mulVec, one_mulVec, Pi.smul_apply, ← congr_fun hc x, mulVec_sum]
