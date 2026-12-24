@@ -66,7 +66,7 @@ which a subgroup integral at `w` and `conj w` acts through a character.
 * `Representation.weightSpace_le_splitSphericalVectors_of_sphericalSubgroup_le_of_apply_eq_one`,
   `Representation.weightSpace_le_splitSphericalVectors_of_sphericalSubgroup_le`: vectors of a
   level containing `K_w`, with a character trivial on `K_w`, are spherical at `w`.
-* `Representation.character_ofSplitPlace_scalar_eq_one`: a character by which `G_f` acts on a
+* `Representation.linearCharacter_ofSplitPlace_scalar_eq_one`: a character by which `G_f` acts on a
   nonzero vector fixed by `K_w` is trivial on the unit scalars `ι_w(ξ)`.
 * `Representation.splitHeckeOperator_eq`, `Representation.exists_splitHeckeOperator_eq`:
   `T_{w,j}` for any uniformizer and existence of a realizing uniformizer.
@@ -549,11 +549,11 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {ι : Type*} [Finty
 
 /-- A character `χ` by which `G_f` acts on a nonzero vector fixed by `K_w` is trivial on the unit
 scalars at the split place `w`. -/
-theorem character_ofSplitPlace_scalar_eq_one (hm : m ≠ 0) (hχ : ∀ g, τ g m = (χ g : B) • m)
+theorem linearCharacter_ofSplitPlace_scalar_eq_one (hm : m ≠ 0) (hχ : ∀ g, τ g m = (χ g : B) • m)
     (hK : ∀ x ∈ sphericalSubgroup E ι w hw, τ x m = m) {ξ : (w.adicCompletion E)ˣ}
     (hξ : Valued.v (ξ : w.adicCompletion E) = 1) :
     χ (ofSplitPlace E ι w hw (Matrix.GeneralLinearGroup.scalar ι ξ)) = 1 :=
-  character_eq_one_of_apply_eq_self hm (hχ _) <| hK _ <| by
+  linearCharacter_eq_one_of_apply_eq_self hm (hχ _) <| hK _ <| by
     rw [sphericalSubgroup_eq hw]
     exact ⟨ofSplitPlace_scalar_mem_integralAdelicUnitaryGroup hw hξ,
       ofSplitPlace_mem_supportedOn hw _⟩

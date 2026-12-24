@@ -25,7 +25,6 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unique
 import TauCeti.NumberTheory.AlgebraicWeight.Representation
 import TauCeti.RepresentationTheory.WeightSpace
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
-import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 
 /-!
 # The Hecke character of a rank-one eigenform
@@ -128,8 +127,8 @@ theorem isHeckeOfType_comp_scalarFiniteIdeleDivConj {η : finiteAdelicUnitaryGro
     refine Subgroup.isOpen_mono (H₁ := ((coindRep Φ e).stabilizer f).comap
       (scalarFiniteIdeleDivConj E (Fin 1))) (fun y hy ↦ MonoidHom.mem_ker.2 ?_)
       (hf.preimage continuous_scalarFiniteIdeleDivConj)
-    exact character_eq_one_of_apply_eq_self (g := scalarFiniteIdeleDivConj E (Fin 1) y) hf0 (hη _)
-      (Representation.mem_stabilizer.1 (Subgroup.mem_comap.1 hy))
+    exact linearCharacter_eq_one_of_apply_eq_self (g := scalarFiniteIdeleDivConj E (Fin 1) y) hf0
+      (hη _) (Representation.mem_stabilizer.1 (Subgroup.mem_comap.1 hy))
   map_unitEmbedding_mul_prod_eq_one x := by
     rw [MonoidHom.comp_apply, scalarFiniteIdeleDivConj_unitEmbedding,
       character_finiteRationalEmbedding_eq_prod hf0 hη]
@@ -140,25 +139,6 @@ theorem isHeckeOfType_comp_scalarFiniteIdeleDivConj {η : finiteAdelicUnitaryGro
     have hne : Φ.embedding τ ((x : E) / star (x : E)) ≠ 0 :=
       (map_ne_zero _).2 (div_ne_zero x.ne_zero (star_ne_zero.2 x.ne_zero))
     rw [_root_.inv_zpow', ← zpow_add₀ hne, neg_add_cancel, zpow_zero]
-
-section HeckeCharacter
-
-variable {η : finiteAdelicUnitaryGroup E (Fin 1) →* ℂˣ}
-  (hT : (η.comp (scalarFiniteIdeleDivConj E (Fin 1))).IsHeckeOfType
-    fun w ↦ 2 * Φ.weightToDefault e w)
-
-/-- The Hecke character of `η ∘ scalarFiniteIdeleDivConj` has the infinity type
-`normOneInfinityType (Φ.weightToDefault e)`, that is `σ ↦ ± e σ` with `+` on `Φ`. -/
-theorem infinityType_toHeckeCharacter :
-    hT.toHeckeCharacter.infinityType =
-      (HeckeCharacter.normOneInfinityType (Φ.weightToDefault e)).toContinuous :=
-  hT.infinityType_toHeckeCharacter _ (fun u ↦ IsTotallyComplex.isComplex u)
-    (fun u ↦ HeckeCharacter.normOneInfinityType_add_conjugate _ _) fun u ↦ by
-      rw [HeckeCharacter.normOneInfinityType_embedding,
-        HeckeCharacter.normOneInfinityType_conjugate]
-      ring
-
-end HeckeCharacter
 
 open TauCeti.GlobalNumberFields.HeckeCharacter Filter Representation in
 open scoped Classical in
@@ -207,7 +187,7 @@ theorem exists_isSplitHeckeEigenform_heckeCharacter (e : InfinitePlace E → ℤ
   have h1 : ∀ u (hu : u.conjPlace ≠ u), u ≠ v → u.conjPlace ≠ v →
       ∀ ξ : (u.adicCompletion E)ˣ, Valued.v (ξ : u.adicCompletion E) = 1 →
         η (ofSplitPlace E (Fin 1) u hu (Matrix.GeneralLinearGroup.scalar (Fin 1) ξ)) = 1 :=
-    fun u hu huv hucv ξ hξ ↦ Representation.character_ofSplitPlace_scalar_eq_one hf0 hη
+    fun u hu huv hucv ξ hξ ↦ Representation.linearCharacter_ofSplitPlace_scalar_eq_one hf0 hη
       ((mem_splitSphericalVectors_iff hu).1
         (hS.hasSplitHeckePolynomialAt hu huv hucv).mem_splitSphericalVectors) hξ
   have hpoly : ∀ u (hu : u.conjPlace ≠ u), u ≠ v → u.conjPlace ≠ v →
@@ -226,7 +206,7 @@ theorem exists_isSplitHeckeEigenform_heckeCharacter (e : InfinitePlace E → ℤ
     ⟨fun h ↦ hf0 (congrArg Subtype.val h), hfix,
       fun u hu huS hucS ↦ hpoly u hu huS hucS (ϖs u) (hϖs u)⟩
   refine ⟨φ, P', θ₁, hS'.isSplitHeckeEigenform (Set.finite_singleton v), ?_,
-    infinityType_toHeckeCharacter hT,
+    hT.infinityType_toHeckeCharacter_eq_normOneInfinityType,
     conductorExponent_toHeckeCharacter_eq_zero hT hw (h1 w hw (Ne.symm hvw) (Ne.symm hvcw)),
     hpoly w hw (Ne.symm hvw) (Ne.symm hvcw), ?_⟩
   · exact fun g hg ↦ (mem_splitSphericalVectors_iff hw).1

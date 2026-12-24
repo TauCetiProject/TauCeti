@@ -7,6 +7,7 @@ module
 
 public import Mathlib.NumberTheory.NumberField.InfinitePlace.Basic
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.InfinityType
+public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.InfinityType
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.Radial
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Restriction
 public import TauCeti.NumberTheory.NumberField.Global.InfinityType.Basic
@@ -46,7 +47,8 @@ its ideal character converges for `Re s > 1`.
   (`shift_toHeckeCharacter`), radial triviality
   (`toHeckeCharacter_apply_ideleClassNormSection`), complex infinity type
   (`complexComponent_toHeckeCharacter`, `complexAngularFrequency_toHeckeCharacter`), algebraic
-  infinity type on a totally complex field (`infinityType_toHeckeCharacter`), power
+  infinity type on a totally complex field (`infinityType_toHeckeCharacter`), and on a CM field
+  for angular type `2 k` (`infinityType_toHeckeCharacter_eq_normOneInfinityType`), power
   compatibility (`toHeckeCharacter_pow`), and nontriviality (`pow_ne_one_of_isComplex`,
   `ne_one_of_isComplex`, `exists_toHeckeCharacter_normOne_ne_one`).
 
@@ -323,6 +325,20 @@ theorem infinityType_toHeckeCharacter {ψ : (FiniteAdeleRing (𝓞 K) K)ˣ →* 
     exact_mod_cast (ha w.val).symm
   · simp only [AlgebraicInfinityType.toContinuous_complexAngularFrequency]
     exact (hn w.val).symm
+
+/-- On a CM field, the Hecke character of a finite-idele character of angular type `2 k` has the
+infinity type `normOneInfinityType k`. -/
+theorem infinityType_toHeckeCharacter_eq_normOneInfinityType {E : Type} [Field E] [NumberField E]
+    [IsCMField E] {ψ : (FiniteAdeleRing (𝓞 E) E)ˣ →* ℂˣ} {k : InfinitePlace E → ℤ}
+    (hψ : ψ.IsHeckeOfType fun w ↦ 2 * k w) :
+    hψ.toHeckeCharacter.infinityType =
+      (TauCeti.GlobalNumberFields.HeckeCharacter.normOneInfinityType k).toContinuous :=
+  hψ.infinityType_toHeckeCharacter _ (fun u ↦ IsTotallyComplex.isComplex u)
+    (fun u ↦ TauCeti.GlobalNumberFields.HeckeCharacter.normOneInfinityType_add_conjugate _ _)
+    fun u ↦ by
+      rw [TauCeti.GlobalNumberFields.HeckeCharacter.normOneInfinityType_embedding,
+        TauCeti.GlobalNumberFields.HeckeCharacter.normOneInfinityType_conjugate]
+      ring
 
 /-- `toHeckeCharacter` commutes with natural-number powers. -/
 @[simp]

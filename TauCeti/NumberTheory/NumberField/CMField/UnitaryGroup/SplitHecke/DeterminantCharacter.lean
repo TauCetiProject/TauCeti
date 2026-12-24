@@ -9,7 +9,6 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitHecke.P
 import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unique
 import TauCeti.NumberTheory.HeckeRing.GLn.HeckePolynomial.GaussianBinomial
-import TauCeti.RepresentationTheory.WeightSpace
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
 import TauCeti.RingTheory.DiscreteValuationRing.FractionRing
 import TauCeti.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
@@ -179,7 +178,7 @@ theorem exists_hasSplitHeckePolynomialAt_of_character
   · exact ⟨_, τ.hasSplitHeckePolynomialAt_of_fixed fun g ↦ by simp⟩
   obtain ⟨π, hπ⟩ := w.exists_unit_valued_eq_exp E (-1)
   exact ⟨_, hasSplitHeckePolynomialAt_of_character hχ
-    (fun _ hξ ↦ character_ofSplitPlace_scalar_eq_one hm hχ hK hξ) π hπ⟩
+    (fun _ hξ ↦ linearCharacter_ofSplitPlace_scalar_eq_one hm hχ hK hξ) π hπ⟩
 
 end RankOne
 

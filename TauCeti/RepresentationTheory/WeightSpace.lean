@@ -67,8 +67,8 @@ provided each element of its image lifts through `red`. The resulting representa
   and reflects weight vectors.
 * `Representation.map_mem_weightSpace_of_commute`: a linear map commuting with every `ρ g`
   preserves `ρ.weightSpace c`.
-* `Representation.character_eq_one_of_apply_eq_self`: an element fixing a nonzero vector on which
-  it acts through a character lies in the kernel of the character.
+* `Representation.linearCharacter_eq_one_of_apply_eq_self`: an element fixing a nonzero vector on
+  which it acts through a linear character lies in the kernel of that character.
 * `Representation.weightSpace_comp_map_subtype`: the weight space of `ρ` restricted to `K.map f`
   equals the weight space of `ρ.comp f` restricted to `K`.
 * `Representation.mem_weightSpace_comp_subtype_one_iff`: a vector is fixed by a submonoid `K`
@@ -194,7 +194,7 @@ theorem map_mem_weightSpace_of_commute {ρ : Representation k G V} {c : G →* k
 
 /-- An element fixing a nonzero vector on which it acts by the value of a character lies in the
 kernel of the character. -/
-theorem character_eq_one_of_apply_eq_self {B M : Type*} [CommRing B] [IsDomain B]
+theorem linearCharacter_eq_one_of_apply_eq_self {B M : Type*} [CommRing B] [IsDomain B]
     [AddCommGroup M] [Module B M] [Module.IsTorsionFree B M] {τ : Representation B G M}
     {χ : G →* Bˣ} {m : M} (hm : m ≠ 0) {g : G} (hχ : τ g m = (χ g : B) • m) (hg : τ g m = m) :
     χ g = 1 :=
