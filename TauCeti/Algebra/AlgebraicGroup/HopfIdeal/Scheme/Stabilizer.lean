@@ -248,8 +248,8 @@ theorem smoothCommHopfAlgProperty_quotient_stabilizerHopfIdeal_iff
       smoothCommHopfAlgProperty R
         (_root_.CommHopfAlgCat.quotient H (stabilizerHopfIdeal H x)) := by
   obtain ⟨g, hg⟩ := exists_conjugate_stabilizerHopfIdeal_eq H y hy
-  exact (smoothCommHopfAlgProperty R).prop_iff_of_iso
-    (_root_.CommHopfAlgCat.isoMk (HopfIdeal.quotientConjugationEquiv _ _ g hg.symm))
+  rw [← hg]
+  exact HopfIdeal.prop_quotient_conjugate_iff (H := .of R H) (smoothCommHopfAlgProperty R) _ g
 
 end SchemeAction
 
