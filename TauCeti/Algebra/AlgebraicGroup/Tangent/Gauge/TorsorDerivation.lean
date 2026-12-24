@@ -63,6 +63,7 @@ theorem torsorDerivation_tmul_one (b : B) : D.torsorDerivation A (b ⊗ₜ 1) = 
   simp
 
 /-- On the coordinates of the group, `torsorDerivation D A` is the left-invariant field of `A`. -/
+@[simp]
 theorem torsorDerivation_one_tmul (h : H) :
     D.torsorDerivation A (1 ⊗ₜ h) =
       Bialgebra.leftInvariantDerivation (tangentBaseChangeLieEquiv A) (1 ⊗ₜ h) := by
