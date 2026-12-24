@@ -47,9 +47,11 @@ private theorem chains (h : IsQuasihereditary D)
   obtain ⟨d, hd, hd₀, hf⟩ := hs.exists_strictMono_of_ext_ne_zero hy
   exact ⟨p, LTSeries.mk b d hd, hd₀.symm, hi, hab, hf⟩
 
-/-- Finite-length standards suffice even when the ring is not small in the
-module universe and enough injectives are unavailable. -/
-theorem exists_chains_of_ext_ne_zero_of_finiteLength (h : IsQuasihereditary D)
+/-- If all standards have finite length, a nonzero degree-`n` extension from `D.L i`
+to `N` gives two strict chains of total length `n` with the same first label. One ends at
+`i` and the other at a label whose standard maps nontrivially to `N`. This requires
+neither semiprimaryness nor enough injectives. -/
+theorem exists_chains_of_isFiniteLength_of_ext_ne_zero (h : IsQuasihereditary D)
     (hf : ∀ i, IsFiniteLength R (standardQuotient D.P i))
     {x : Ext.{t} (D.L i) N n} (hx : x ≠ 0) :
     ∃ p q : LTSeries I, p.head = q.head ∧ p.last = i ∧ p.length + q.length = n ∧

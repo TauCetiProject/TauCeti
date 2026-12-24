@@ -16,6 +16,14 @@ import TauCeti.CategoryTheory.Abelian.Projective.Dimension.Basic
 
 A projective dimension bound on the simples passes to all modules by detection
 on radical layers. The converse follows by taking the simple modules themselves.
+
+`globalDimension_eq_iSup_simple` is the labelled-simple form of Auslander's theorem
+`TauCeti.globalDimension_eq_projectiveDimension_quotient_jacobson`.
+
+## References
+
+* M. Auslander, *On the dimension of modules and algebras III. Global dimension*, Nagoya Math.
+  J. 9 (1955), 67–77, Corollary 11 (b), p. 73.
 -/
 
 public section

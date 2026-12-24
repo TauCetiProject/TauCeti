@@ -42,8 +42,8 @@ section Semiprimary
 
 variable [IsSemiprimaryRing R] [EnoughInjectives (ModuleCat.{v} R)]
 
-/-- The order-sensitive bound for the global dimension. Both sides are bottom
-for the empty labelling of the zero ring. -/
+/-- The global dimension is at most `Order.krullDim I + Order.krullDim I`.
+Both sides are bottom for the empty labelling of the zero ring. -/
 theorem IsQuasihereditary.globalDimension_le_krullDim_add_krullDim
     (h : IsQuasihereditary D) :
     globalDimension.{v} R ≤ Order.krullDim I + Order.krullDim I := by
@@ -51,8 +51,8 @@ theorem IsQuasihereditary.globalDimension_le_krullDim_add_krullDim
   exact iSup_le fun i ↦ (h.projectiveDimension_simple_le i).trans
     (add_le_add (Order.height_le_krullDim i) le_rfl)
 
-/-- A bound on the number of strict steps in chains gives a numerical
-global dimension bound, including when there are no labels. -/
+/-- If every chain of labels has at most `d` strict steps, the global dimension
+is at most `2 * d`, including when there are no labels. -/
 theorem IsQuasihereditary.globalDimension_le_of_length_le
     (h : IsQuasihereditary D) {d : ℕ} (hd : ∀ p : LTSeries I, p.length ≤ d) :
     globalDimension.{v} R ≤ ((2 * d : ℕ) : WithBot ℕ∞) := by
@@ -61,8 +61,8 @@ theorem IsQuasihereditary.globalDimension_le_of_length_le
   rw [two_mul, Nat.cast_add]
   exact h.globalDimension_le_krullDim_add_krullDim.trans (add_le_add hb hb)
 
-/-- The number of simple classes gives a uniform bound without any choice
-of enumeration of the labels. -/
+/-- The global dimension is at most `2 * Nat.card I - 2`. Subtraction takes place
+in the natural numbers, so the bound is zero for the empty labelling. -/
 theorem IsQuasihereditary.globalDimension_le_two_mul_natCard_sub_two (h : IsQuasihereditary D) :
     globalDimension.{v} R ≤ ((2 * Nat.card I - 2 : ℕ) : WithBot ℕ∞) := by
   have := D.finite

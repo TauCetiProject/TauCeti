@@ -53,7 +53,7 @@ theorem ext_eq_zero_of_no_common_lower_bound (h : IsQuasihereditary D)
 
 /-- A nonzero extension from an arbitrary module forces chains of total
 length equal to its degree, ending inside the respective supports. -/
-theorem exists_chains_of_supportedOn
+theorem exists_chains_of_supportedOn_of_ext_ne_zero
     (h : IsQuasihereditary D)
     (hM : D.supportedOn s M) (hN : D.supportedOn r N)
     {x : Ext.{t} M N n} (hx : x ≠ 0) :
@@ -72,7 +72,7 @@ theorem ext_eq_zero_of_height_lt
     {a b : ℕ∞} (hs : ∀ i ∈ s, Order.height i ≤ a) (hr : ∀ j ∈ r, Order.height j ≤ b)
     (hn : a + b < n) (x : Ext.{t} M N n) : x = 0 := by
   by_contra hx
-  obtain ⟨p, q, -, hi, hj, rfl⟩ := h.exists_chains_of_supportedOn hM hN hx
+  obtain ⟨p, q, -, hi, hj, rfl⟩ := h.exists_chains_of_supportedOn_of_ext_ne_zero hM hN hx
   rw [Nat.cast_add] at hn
   exact hn.not_ge (add_le_add (Order.length_le_height_last.trans (hs _ hi))
     (Order.length_le_height_last.trans (hr _ hj)))
