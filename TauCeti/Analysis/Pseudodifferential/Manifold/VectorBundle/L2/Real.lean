@@ -17,7 +17,7 @@ import TauCeti.Analysis.InnerProductSpace.LinearPMap.RealForm
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.SelfAdjoint
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.Spectral.Cutoff
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Spectrum
-import TauCeti.LinearAlgebra.LinearPMap.Comap
+import TauCeti.Topology.Algebra.Module.LinearPMap.Comap
 
 /-!
 # Self-adjoint realizations of real elliptic operators
@@ -858,9 +858,10 @@ theorem greenOperator_complexifiedRealization_oneTmulLp
 
 The operator that the realization `A` of `P_ℂ` induces on the real space `L²(V, μ)` is the
 pullback of `A` along `1 ⊗ ·` (`LinearPMap.comap`): its graph consists of the pairs `(u, w)` with
-`(1 ⊗ u, 1 ⊗ w)` on the graph of `A`. It is self-adjoint by elliptic regularity, the weak solutions
-of `P u = w` being exactly the points of its graph, and it has compact resolvent because `A` does.
-So the results above apply to it, with `T` this operator. -/
+`(1 ⊗ u, 1 ⊗ w)` on the graph of `A`. If `P` is formally self-adjoint, it is self-adjoint by
+elliptic regularity, the weak solutions of `P u = w` being exactly the points of its graph, and
+for `m > 0` it has compact resolvent because `A` does. So the results above apply to it, with `T`
+this operator. -/
 
 variable (P) in
 /-- **The realization of a real elliptic operator on real sections.** For a real operator
@@ -905,9 +906,8 @@ theorem _root_.Bundle.ContMDiffRiemannianMetric.intertwines_realRealization :
       ((g.complexifiedRealization hμ he ψ t ρ hρ b hψ hρψ P hm).restrictScalars ℝ)
       (g.oneTmulLp μ 2).toContinuousLinearMap := by
   hermitian_fibres g F V
-  refine LinearPMap.intertwines_iff_forall_mem_graph.2 fun p hp ↦ ?_
-  rw [LinearPMap.restrictScalars_graph, Submodule.restrictScalars_mem]
-  exact (g.mem_graph_realRealization_iff hμ he ψ t ρ hρ b hψ hρψ P hm).1 hp
+  exact LinearPMap.intertwines_comap (X := (g.oneTmulLp μ 2).toContinuousLinearMap) _
+    (g.oneTmulLp μ 2).injective
 
 /-- **The graph of the realization on real sections, by weak equations.** Let `P` and `Q` be real
 operators on the sections of `V`, formally adjoint to each other for `μ` and `g`, whose
@@ -954,6 +954,28 @@ theorem _root_.Bundle.ContMDiffRiemannianMetric.toLp_mem_graph_realRealization
     exact g.toLp_mem_domain_complexifiedRealization hμ he ψ t ρ hρ b hψ hρψ P hm _
   exact (LinearPMap.image_iff hs).1
     (g.complexifiedRealization_oneTmulLp_toLp hμ he ψ t ρ hρ b hψ hρψ hm hP s hs).symm
+
+/-- **Smooth sections lie in the domain of the realization on real sections.** For every smooth
+section `s` of `V`, its class lies in the domain of the realization of `P` on real sections. -/
+theorem _root_.Bundle.ContMDiffRiemannianMetric.toLp_mem_domain_realRealization
+    (hP : complexifyLinearMap P ∈ sectionClassicalPseudodifferentialOperators m)
+    (s : Cₛ^∞⟮I₀; F, V⟯) :
+    WithFiberMetric.toLp μ 2 g.toContinuousRiemannianMetric s ∈
+      (g.realRealization hμ he ψ t ρ hρ b hψ hρψ P hm).domain :=
+  LinearPMap.mem_domain_of_mem_graph
+    (g.toLp_mem_graph_realRealization hμ he ψ t ρ hρ b hψ hρψ hm hP s)
+
+/-- **On smooth sections the realization on real sections is `P`.** It sends the class of a
+smooth section `s` of `V` to the class of `P s`. -/
+theorem _root_.Bundle.ContMDiffRiemannianMetric.realRealization_toLp
+    (hP : complexifyLinearMap P ∈ sectionClassicalPseudodifferentialOperators m)
+    (s : Cₛ^∞⟮I₀; F, V⟯)
+    (hs : WithFiberMetric.toLp μ 2 g.toContinuousRiemannianMetric s ∈
+      (g.realRealization hμ he ψ t ρ hρ b hψ hρψ P hm).domain) :
+    g.realRealization hμ he ψ t ρ hρ b hψ hρψ P hm ⟨_, hs⟩ =
+      WithFiberMetric.toLp μ 2 g.toContinuousRiemannianMetric (P s) :=
+  ((LinearPMap.image_iff hs).2
+    (g.toLp_mem_graph_realRealization hμ he ψ t ρ hρ b hψ hρψ hm hP s)).symm
 
 /-- **The realization on real sections is self-adjoint.** If `P` is formally self-adjoint for `μ`
 and `g` and its complexification `P_ℂ` is an elliptic classical pseudodifferential operator of
@@ -1062,7 +1084,7 @@ theorem _root_.Bundle.ContMDiffRiemannianMetric.hasCompactResolvent_realRealizat
 
 /-- **Eigenvectors of the realization on real sections are smooth eigensections.** If `P_ℂ` is an
 elliptic classical pseudodifferential operator of order `m > 0` and an element `f` of the domain
-of the realization of `P` on real sections satisfies `P f = r f` for a real `r`, then `f` is the
+of the realization `T` of `P` on real sections satisfies `T f = r f` for a real `r`, then `f` is the
 class of a smooth section `u` of `V` with `P u = r u`. -/
 theorem _root_.Bundle.ContMDiffRiemannianMetric.exists_toLp_eq_of_realRealization_eq_smul
     (hP : complexifyLinearMap P ∈ sectionClassicalPseudodifferentialOperators m)
