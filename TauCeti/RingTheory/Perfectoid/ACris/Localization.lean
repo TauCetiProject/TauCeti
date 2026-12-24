@@ -198,29 +198,16 @@ theorem smul_algebraMap_unramifiedConstants (g : G) (hg : ∀ w, g • ι w = ι
   have h : (_root_.MulSemiringAction.toRingHom G O g).comp ι = ι := RingHom.ext hg
   rw [smul_algebraMap, galoisAction_apply, map_unramifiedConstants, h]
 
-/-- The unramified scalar structure on the localization determined by the Cohen inclusion. -/
-@[instance_reducible]
-def localizedUnramifiedAlgebra : Algebra K(p, k) B :=
-  ((algebraMap (BCrisPlus p ξ) B).comp (unramifiedConstants p ξ ι)).toAlgebra
-
-/-- The unramified structure map factors through the crystalline plus ring. -/
-@[simp]
-theorem localizedUnramifiedAlgebra_algebraMap_apply (x : K(p, k)) :
-    let _ := localizedUnramifiedAlgebra hξ ι
-    algebraMap K(p, k) B x = algebraMap (BCrisPlus p ξ) B (unramifiedConstants p ξ ι x) := by
-  dsimp only
-  rw [localizedUnramifiedAlgebra, RingHom.algebraMap_toAlgebra, RingHom.comp_apply]
-
 /-- If every group element fixes the Cohen inclusion `ι` pointwise, the action commutes
 with the unramified scalar action on the Tate-period localization. -/
 theorem smulCommClass_unramifiedConstants (hι : ∀ (g : G) w, g • ι w = ι w) :
-    let _ := localizedUnramifiedAlgebra hξ ι
+    let _ := Algebra.compHom B (unramifiedConstants p ξ ι)
     SMulCommClass G K(p, k) B := by
-  let _ := localizedUnramifiedAlgebra hξ ι
+  let _ := Algebra.compHom B (unramifiedConstants p ξ ι)
   constructor
   intro g a x
   rw [Algebra.smul_def a x, Algebra.smul_def a (g • x),
-    localizedUnramifiedAlgebra_algebraMap_apply, smul_mul',
+    Algebra.compHom_algebraMap_apply, smul_mul',
     smul_algebraMap_unramifiedConstants hξ ι g (hι g)]
 
 end TauCeti.Perfectoid.BCrisPlus
