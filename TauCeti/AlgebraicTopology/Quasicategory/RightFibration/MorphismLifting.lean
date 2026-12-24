@@ -17,8 +17,9 @@ Let `q : D ⟶ C` be a map of simplicial sets, and let `h(q)` be the functor
 `SSet.mapHomotopyCategory q` between the homotopy categories.
 
 * If `q` is a Cartesian fibration, for example a right fibration, then every morphism
-  `W ⟶ h(q) T` is the image of a morphism into `T`, up to an isomorphism of its source: the functor
-  from objects over `T` to objects over `h(q) T` is essentially surjective
+  `W ⟶ h(q) T` is the image of a morphism into `T` whose source lies strictly over `W`
+  (`SSet.CartesianFibration.exists_map_eq`). In particular the functor from objects over `T` to
+  objects over `h(q) T` is essentially surjective
   (`SSet.CartesianFibration.essSurj_overPost_mapHomotopyCategory`).
 * Suppose that `q` is a right fibration and `C` is a quasicategory, and let `e` be a vertex of `D`
   whose image is a terminal vertex of `C`. For two objects over the class of `e`, the morphisms
@@ -55,15 +56,15 @@ namespace CartesianFibration
 
 variable [CartesianFibration q]
 
-/-- A morphism of the homotopy category with target `h(q) T` is the image of a morphism with
-target `T`. -/
-private lemma exists_map_eq {a b : C.HomotopyCategory} (f : a ⟶ b) :
-    ∀ (T : D.HomotopyCategory) (hT : (mapHomotopyCategory q).obj T = b),
-      ∃ (W : D.HomotopyCategory) (hW : (mapHomotopyCategory q).obj W = a) (g : W ⟶ T),
-        (mapHomotopyCategory q).map g = eqToHom hW ≫ f ≫ eqToHom hT.symm := by
-  induction f using HomotopyCategory.hom_rec with
+/-- A Cartesian fibration lifts morphisms of homotopy categories with prescribed target: a morphism
+`f : a ⟶ b` is the image of a morphism into any object `T` with image `b`. The image of the source
+of the lift is equal to `a`, not only isomorphic to it. -/
+lemma exists_map_eq {a b : C.HomotopyCategory} (f : a ⟶ b)
+    (T : D.HomotopyCategory) (hT : (mapHomotopyCategory q).obj T = b) :
+    ∃ (W : D.HomotopyCategory) (hW : (mapHomotopyCategory q).obj W = a) (g : W ⟶ T),
+      (mapHomotopyCategory q).map g = eqToHom hW ≫ f ≫ eqToHom hT.symm := by
+  induction f using HomotopyCategory.hom_rec generalizing T with
   | @homMk x y e =>
-    intro T hT
     induction T with | mk t
     obtain rfl : q.app _ t = y := HomotopyCategory.objEquiv.symm.injective hT
     obtain ⟨w, e', -, he'⟩ := CartesianFibration.exists_isCartesian_lift (p := q) e
@@ -74,7 +75,6 @@ private lemma exists_map_eq {a b : C.HomotopyCategory} (f : a ⟶ b) :
     rw [mapHomotopyCategory_map_homMk]
     exact ((Category.id_comp _).trans (Category.comp_id _)).symm
   | comp f g hf hg =>
-    intro T hT
     obtain ⟨V, rfl, g', hg'⟩ := hg T hT
     obtain ⟨W, rfl, f', hf'⟩ := hf V rfl
     exact ⟨W, rfl, f' ≫ g', by simp [hf', hg']⟩
@@ -93,15 +93,15 @@ namespace CoCartesianFibration
 
 variable [CoCartesianFibration q]
 
-/-- A morphism of the homotopy category with source `h(q) T` is the image of a morphism with
-source `T`. -/
-private lemma exists_map_eq {a b : C.HomotopyCategory} (f : a ⟶ b) :
-    ∀ (T : D.HomotopyCategory) (hT : (mapHomotopyCategory q).obj T = a),
-      ∃ (W : D.HomotopyCategory) (hW : (mapHomotopyCategory q).obj W = b) (g : T ⟶ W),
-        (mapHomotopyCategory q).map g = eqToHom hT ≫ f ≫ eqToHom hW.symm := by
-  induction f using HomotopyCategory.hom_rec with
+/-- A coCartesian fibration lifts morphisms of homotopy categories with prescribed source: a
+morphism `f : a ⟶ b` is the image of a morphism out of any object `T` with image `a`. The image of
+the target of the lift is equal to `b`, not only isomorphic to it. -/
+lemma exists_map_eq {a b : C.HomotopyCategory} (f : a ⟶ b)
+    (T : D.HomotopyCategory) (hT : (mapHomotopyCategory q).obj T = a) :
+    ∃ (W : D.HomotopyCategory) (hW : (mapHomotopyCategory q).obj W = b) (g : T ⟶ W),
+      (mapHomotopyCategory q).map g = eqToHom hT ≫ f ≫ eqToHom hW.symm := by
+  induction f using HomotopyCategory.hom_rec generalizing T with
   | @homMk x y e =>
-    intro T hT
     induction T with | mk t
     obtain rfl : q.app _ t = x := HomotopyCategory.objEquiv.symm.injective hT
     obtain ⟨w, e', -, he'⟩ := CoCartesianFibration.exists_isCoCartesian_lift (p := q) e
@@ -112,7 +112,6 @@ private lemma exists_map_eq {a b : C.HomotopyCategory} (f : a ⟶ b) :
     rw [mapHomotopyCategory_map_homMk]
     exact ((Category.id_comp _).trans (Category.comp_id _)).symm
   | comp f g hf hg =>
-    intro T hT
     obtain ⟨V, rfl, f', hf'⟩ := hf T hT
     obtain ⟨W, rfl, g', hg'⟩ := hg V rfl
     exact ⟨W, rfl, f' ≫ g', by simp [hf', hg']⟩
