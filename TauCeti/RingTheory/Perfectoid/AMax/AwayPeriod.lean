@@ -125,6 +125,7 @@ noncomputable def frobeniusAlgHom (ε : S) : BMaxAwayPeriod p ε →ₐ[ℤ_[p]]
   commutes' := frobenius_algebraMap_padicInt p ε
 
 /-- Evaluate the scalar-linear Frobenius by applying the underlying ring homomorphism. -/
+@[simp]
 theorem frobeniusAlgHom_apply (ε : S) (x : BMaxAwayPeriod p ε) :
     frobeniusAlgHom p ε x = frobenius p ε x :=
   (rfl)

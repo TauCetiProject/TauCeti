@@ -102,6 +102,7 @@ def bMaxGaloisAlgHom (s : PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl ℓ) : BMa
     (BMaxAwayPeriod.mapMonoidHom_algebraMap_padicInt _ _ s c)
 
 /-- Evaluate the scalar-linear Galois action by applying the underlying ring homomorphism. -/
+@[simp]
 theorem bMaxGaloisAlgHom_apply (s : PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl ℓ) (x : BMax ℓ) :
     bMaxGaloisAlgHom ℓ s x = bMaxGaloisAction ℓ s x :=
   (rfl)
