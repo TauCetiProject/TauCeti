@@ -22,10 +22,10 @@ import Mathlib.Algebra.Module.SpanRankOperations
 import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
 import Mathlib.LinearAlgebra.TensorProduct.Lift
 import TauCeti.Algebra.Module.Projective.Schanuel
+import TauCeti.LinearAlgebra.Pi.Map
 import TauCeti.LinearAlgebra.Span.Pi
 import TauCeti.RingTheory.Ideal.IsPrincipal
 import TauCeti.RingTheory.Ideal.Operations
-import TauCeti.RingTheory.LocalRing.RingHom.Basic
 
 /-!
 # Generators of modules over a local ring
@@ -65,6 +65,8 @@ Splitting off these summands one at a time shows that `M` is free.
 * `TauCeti.IsLocalRing.exists_basis_of_linearIndependent_residue_coord`: a family of `n`
   elements of a free module of rank `n` whose coordinates have linearly independent residues is a
   basis.
+* `RingHom.span_range_eq_top_of_span_range_comp_eq_top`: for a surjective ring homomorphism `R → S`
+  that reflects units, vectors of `R ^ κ`, `κ` finite, span if their images span `S ^ κ`.
 * `TauCeti.IsLocalRing.span_eq_top_iff_span_image_residue_eq_top`: a set of vectors of `R ^ ι`,
   `ι` finite, spans exactly when its reduction spans over the residue field.
 * `TauCeti.IsLocalRing.exists_surjective_ker_le_maximalIdeal_smul`: a finite module over a local
@@ -103,6 +105,37 @@ Splitting off these summands one at a time shows that `M` is free.
 public section
 
 open scoped TensorProduct
+
+open Matrix in
+/-- Let `f : R → S` be a surjective homomorphism of commutative rings that reflects units, for
+instance a surjection between local rings. If the images of vectors `U i` of `R^κ`, for a finite
+type `κ`, span `S^κ`, then the `U i` span `R^κ`. -/
+theorem RingHom.span_range_eq_top_of_span_range_comp_eq_top {R S ι κ : Type*} [CommRing R]
+    [CommRing S] [_root_.Finite κ] (f : R →+* S) [IsLocalHom f] (hf : Function.Surjective f)
+    {U : ι → κ → R} (h : Submodule.span S (Set.range fun i ↦ f ∘ U i) = ⊤) :
+    Submodule.span R (Set.range U) = ⊤ := by
+  classical
+  have := Fintype.ofFinite κ
+  have : RingHomSurjective f := ⟨hf⟩
+  let F := f.toSemilinearMap.compLeftSemilinear κ
+  have hFv (v : κ → R) : F v = f ∘ v := by ext; simp [F]
+  have hF : (Submodule.span R (Set.range U)).map F = ⊤ := by
+    rw [Submodule.map_span, ← Set.range_comp, ← h]
+    simp only [Function.comp_def F, hFv]
+  -- lift the standard basis to the span of the `U i`; the matrix of the lifts has unit determinant
+  have hM (j : κ) : ∃ v ∈ Submodule.span R (Set.range U), f ∘ v = Pi.single j 1 := by
+    simp only [← hFv]
+    exact Submodule.mem_map.1 (hF ▸ Submodule.mem_top)
+  choose M hMU hM using hM
+  have hdet : IsUnit (of M).det := by
+    refine isUnit_of_map_unit f _ ?_
+    rw [RingHom.map_det, RingHom.mapMatrix_apply,
+      show (of M).map f = 1 from Matrix.ext fun j l ↦ (congr_fun (hM j) l).trans
+        one_eq_pi_single.symm, det_one]
+    exact isUnit_one
+  refine eq_top_iff.2 fun x _ ↦ ?_
+  rw [← vecMul_one x, ← nonsing_inv_mul _ hdet, ← vecMul_vecMul, vecMul_eq_sum]
+  exact Submodule.sum_mem _ fun j _ ↦ Submodule.smul_mem _ _ (hMU j)
 
 namespace TauCeti.IsLocalRing
 

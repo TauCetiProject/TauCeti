@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.LocalModel.StandardChain.Basic
-public import TauCeti.RingTheory.Grassmannian.Chart.Columns
+public import TauCeti.RingTheory.Grassmannian.Columns
+import TauCeti.RingTheory.Grassmannian.Chart.Locus
 
 /-!
 # Points of the standard chain incidence scheme given by columns

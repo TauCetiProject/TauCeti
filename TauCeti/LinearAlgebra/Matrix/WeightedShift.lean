@@ -17,6 +17,10 @@ The forward shift with wrap entry `v` has `s`-th power equal to the scalar matri
 including over a noncommutative semiring. For positive `s` over a nontrivial commutative ring,
 the forward shift itself represents multiplication by the root of `X ^ s - C v` in its
 power basis. For the weights of the coordinates in `ℤ/s`, the forward shift has weight `1`.
+
+If a matrix `T` satisfies `T ^ s = v`, it acts as the forward shift on the first `s` vectors of the
+orbit of a basis vector (`Matrix.mul_of_pow_apply`) and on the corresponding linear forms
+(`Matrix.of_pow_apply_mul`).
 -/
 
 public section
@@ -102,6 +106,49 @@ theorem single_mul_weightedShift {A : Type*} [Semiring A] (s : ℕ)
       simp [Matrix.single, Ne.symm hl, Ne.symm hl']
   · rw [Matrix.single_mul_apply_of_ne _ _ _ _ _ hk]
     simp [Matrix.single, Ne.symm hk]
+
+/-- If `T ^ s = v`, then `T` acts on the vectors `x, T x, …, T ^ (s - 1) x`, where `x` is a basis
+vector, as the weighted shift. -/
+theorem mul_of_pow_apply {A J : Type*} [Semiring A] [Fintype J] [DecidableEq J] {s : ℕ} {v : A}
+    {T : Matrix J J A} (hT : T ^ s = v • 1) (x : J) :
+    (T * of fun z (i : Fin s) ↦ (T ^ (i : ℕ)) z x) =
+      (of fun z (i : Fin s) ↦ (T ^ (i : ℕ)) z x) * weightedShift s v := by
+  ext z i
+  have : NeZero s := ⟨i.pos.ne'⟩
+  have h1 : (T * of fun z (i : Fin s) ↦ (T ^ (i : ℕ)) z x) z i = (T ^ (i + 1 : ℕ)) z x := by
+    simp only [pow_succ', Matrix.mul_apply, of_apply]
+  simp only [h1, Matrix.mul_apply (M := of _) (N := weightedShift s v), of_apply,
+    weightedShift_apply]
+  rcases Nat.lt_or_eq_of_le (show (i : ℕ) + 1 ≤ s from i.isLt) with hs | hs
+  · rw [Finset.sum_eq_single ⟨i + 1, hs⟩ (fun t _ ht ↦ ?_) (by simp)]
+    · simp
+    · simp [show (t : ℕ) ≠ i + 1 from fun h ↦ ht (Fin.ext h), hs.ne]
+  · rw [Finset.sum_eq_single 0 (fun t _ ht ↦ ?_) (by simp)]
+    · rw [hs, hT]
+      by_cases h : z = x <;> simp [h, (NeZero.ne s).symm]
+    · simp [show (t : ℕ) ≠ i + 1 by lia, ht]
+
+/-- If `T ^ s = v`, then `T` acts on the linear forms `y T ^ (s - 1), …, y T, y`, where `y` is a
+coordinate form, as the weighted shift. -/
+theorem of_pow_apply_mul {A J : Type*} [Semiring A] [Fintype J] [DecidableEq J] {s : ℕ} {v : A}
+    {T : Matrix J J A} (hT : T ^ s = v • 1) (y : J) :
+    (of fun (i : Fin s) z ↦ (T ^ (s - 1 - i : ℕ)) y z) * T =
+      weightedShift s v * of fun (i : Fin s) z ↦ (T ^ (s - 1 - i : ℕ)) y z := by
+  ext i z
+  have : NeZero s := ⟨i.pos.ne'⟩
+  have h1 : ((of fun (i : Fin s) z ↦ (T ^ (s - 1 - i : ℕ)) y z) * T) i z =
+      (T ^ (s - i : ℕ)) y z := by
+    rw [show s - (i : ℕ) = s - 1 - i + 1 by lia, pow_succ]
+    simp only [Matrix.mul_apply, of_apply]
+  simp only [h1, Matrix.mul_apply (M := weightedShift s v), of_apply, weightedShift_apply]
+  rcases Nat.eq_zero_or_pos (i : ℕ) with hi | hi
+  · rw [Finset.sum_eq_single ⟨s - 1, by lia⟩ (fun t _ ht ↦ ?_) (by simp)]
+    · simp [hi, hT, Nat.sub_add_cancel (NeZero.one_le : 1 ≤ s), (NeZero.ne s).symm]
+    · have : (t : ℕ) + 1 ≠ s := fun h ↦ ht (Fin.ext (by simp; lia))
+      simp [hi, this]
+  · rw [Finset.sum_eq_single ⟨i - 1, by lia⟩ (fun t _ ht ↦ ?_) (by simp)]
+    · simp [Nat.sub_add_cancel hi, show s - 1 - (i - 1 : ℕ) = s - i by lia]
+    · simp [show (i : ℕ) ≠ t + 1 from fun h ↦ ht (Fin.ext (by simp [h])), hi.ne']
 
 /-- Powers before the wrap send the zeroth diagonal unit to the corresponding column unit. -/
 theorem weightedShift_pow_mul_single_zero {A : Type*} [Semiring A] (s : ℕ) [NeZero s]

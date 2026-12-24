@@ -77,45 +77,6 @@ section Split
 variable {k : Type*} [Field k] {J : Type v} [Fintype J] [DecidableEq J] {r : ℕ} {d : J → ZMod r}
   {T : Matrix J J k}
 
-/-- If `T ^ r = c`, then `T` acts on the vectors `x, T x, …, T ^ (r - 1) x`, where `x` is a basis
-vector, as the weighted shift. -/
-private theorem mul_of_pow_apply [NeZero r] {c : k} (hTr : T ^ r = c • 1) (x : J) :
-    (T * of fun z (s : Fin r) ↦ (T ^ (s : ℕ)) z x) =
-      (of fun z (s : Fin r) ↦ (T ^ (s : ℕ)) z x) * weightedShift r c := by
-  ext z s
-  have h1 : (T * of fun z (s : Fin r) ↦ (T ^ (s : ℕ)) z x) z s = (T ^ (s + 1 : ℕ)) z x := by
-    simp only [pow_succ', Matrix.mul_apply, of_apply]
-  simp only [h1, Matrix.mul_apply (M := of _) (N := weightedShift r c), of_apply,
-    weightedShift_apply]
-  rcases Nat.lt_or_eq_of_le (show (s : ℕ) + 1 ≤ r from s.isLt) with hs | hs
-  · rw [Finset.sum_eq_single ⟨s + 1, hs⟩ (fun t _ ht ↦ ?_) (by simp)]
-    · simp
-    · simp [show (t : ℕ) ≠ s + 1 from fun h ↦ ht (Fin.ext h), hs.ne]
-  · rw [Finset.sum_eq_single 0 (fun t _ ht ↦ ?_) (by simp)]
-    · rw [hs, hTr]
-      simp [mul_comm, (NeZero.ne r).symm]
-    · simp [show (t : ℕ) ≠ s + 1 by lia, ht]
-
-/-- If `T ^ r = c`, then `T` acts on the linear forms `y T ^ (r - 1), …, y T, y`, where `y` is a
-coordinate form, as the weighted shift. -/
-private theorem of_pow_apply_mul [NeZero r] {c : k} (hTr : T ^ r = c • 1) (y : J) :
-    (of fun (s : Fin r) z ↦ (T ^ (r - 1 - s : ℕ)) y z) * T =
-      weightedShift r c * of fun (s : Fin r) z ↦ (T ^ (r - 1 - s : ℕ)) y z := by
-  ext s z
-  have h1 : ((of fun (s : Fin r) z ↦ (T ^ (r - 1 - s : ℕ)) y z) * T) s z =
-      (T ^ (r - s : ℕ)) y z := by
-    rw [show r - (s : ℕ) = r - 1 - s + 1 by lia, pow_succ]
-    simp only [Matrix.mul_apply, of_apply]
-  simp only [h1, Matrix.mul_apply (M := weightedShift r c), of_apply, weightedShift_apply]
-  rcases Nat.eq_zero_or_pos (s : ℕ) with hs | hs
-  · rw [Finset.sum_eq_single ⟨r - 1, by lia⟩ (fun t _ ht ↦ ?_) (by simp)]
-    · simp [hs, hTr, Nat.sub_add_cancel (NeZero.one_le : 1 ≤ r), (NeZero.ne r).symm]
-    · have : (t : ℕ) + 1 ≠ r := fun h ↦ ht (Fin.ext (by simp; lia))
-      simp [hs, this]
-  · rw [Finset.sum_eq_single ⟨s - 1, by lia⟩ (fun t _ ht ↦ ?_) (by simp)]
-    · simp [Nat.sub_add_cancel hs, show r - 1 - (s - 1 : ℕ) = r - s by lia]
-    · simp [show (s : ℕ) ≠ t + 1 from fun h ↦ ht (Fin.ext (by simp [h])), hs.ne']
-
 /-- If `T ^ r = c` and `T ^ (r - 1) ≠ 0`, there are homogeneous vectors `V` and linear forms `Ψ`,
 dual to each other, on which `T` acts as the weighted shift. -/
 private theorem exists_cycle [NeZero r] (hT : T ∈ weightSubmodule k d 1) {c : k}
@@ -340,9 +301,11 @@ private theorem exists_deformation_of_mulVec_ne_zero (hT : T ∈ weightSubmodule
         mulVec_zero]
   obtain ⟨f, hf, hfr⟩ := Submodule.exists_dual_map_eq_bot_of_notMem hmem inferInstance
   obtain ⟨φ, rfl⟩ := (dotProductEquiv k J).surjective f
+  rw [dotProductEquiv_apply_apply] at hf
   have hφT : φ ᵥ* T ^ (t + 1) = 0 := dotProduct_eq_zero _ fun w ↦ by
-    rw [← dotProduct_mulVec]
-    exact (Submodule.eq_bot_iff _).1 hfr _ ⟨_, ⟨w, rfl⟩, rfl⟩
+    have h := (Submodule.eq_bot_iff _).1 hfr _
+      (Submodule.mem_map_of_mem (LinearMap.mem_range_self _ w))
+    rwa [dotProductEquiv_apply_apply, mulVecLin_apply, dotProduct_mulVec] at h
   have hdt : d z + t + 1 = d x := by
     have h1 : ((l + 1 + t + 1 : ℕ) : ZMod r) = 0 := by
       rw [show l + 1 + t + 1 = r by lia, ZMod.natCast_self]

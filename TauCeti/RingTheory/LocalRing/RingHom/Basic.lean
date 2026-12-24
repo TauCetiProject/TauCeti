@@ -10,12 +10,10 @@ public import Mathlib.RingTheory.Nilpotent.Basic
 public import Mathlib.RingTheory.Spectrum.Maximal.Defs
 
 import Mathlib.Algebra.Group.Submonoid.Operations
-import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import Mathlib.RingTheory.Ideal.Operations
 import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 import Mathlib.Tactic.LinearCombination
 import TauCeti.GroupTheory.Coset.Fiber
-import TauCeti.LinearAlgebra.Pi.Map
 import TauCeti.RingTheory.Jacobson.Basic
 
 /-!
@@ -53,9 +51,6 @@ for `A' → A''` exactly when it holds for `A → A''`
 A homomorphism of local rings that reaches every residue class of its target is local
 (`IsLocalHom.of_forall_exists_sub_mem_maximalIdeal`): its composite with the residue map is a
 surjection onto a field, whose kernel can only be the maximal ideal.
-
-A surjective unit-reflecting map `R → S` detects whether a family of vectors spans `R^n`: this
-holds as soon as their images span `S^n` (`RingHom.span_range_eq_top_of_span_range_comp_eq_top`).
 -/
 
 public section
@@ -206,34 +201,3 @@ theorem IsLocalHom.of_forall_exists_sub_mem_maximalIdeal {R S : Type*} [CommRing
     refine ⟨r, (sub_eq_zero.1 ?_).symm⟩
     rwa [RingHom.comp_apply, ← map_sub, IsLocalRing.residue_eq_zero_iff]
   exact isLocalHom_of_comp f (IsLocalRing.residue S)
-
-open Matrix in
-/-- Let `f : R → S` be a surjective homomorphism of commutative rings that reflects units, for
-instance a surjection between local rings. If the images of vectors `U i` of `R^κ`, for a finite
-type `κ`, span `S^κ`, then the `U i` span `R^κ`. -/
-theorem RingHom.span_range_eq_top_of_span_range_comp_eq_top {R S ι κ : Type*} [CommRing R]
-    [CommRing S] [_root_.Finite κ] (f : R →+* S) [IsLocalHom f] (hf : Function.Surjective f)
-    {U : ι → κ → R} (h : Submodule.span S (Set.range fun i ↦ f ∘ U i) = ⊤) :
-    Submodule.span R (Set.range U) = ⊤ := by
-  classical
-  have := Fintype.ofFinite κ
-  have : RingHomSurjective f := ⟨hf⟩
-  let F := f.toSemilinearMap.compLeftSemilinear κ
-  have hFv (v : κ → R) : F v = f ∘ v := by ext; simp [F]
-  have hF : (Submodule.span R (Set.range U)).map F = ⊤ := by
-    rw [Submodule.map_span, ← Set.range_comp, ← h]
-    simp only [Function.comp_def F, hFv]
-  -- lift the standard basis to the span of the `U i`; the matrix of the lifts has unit determinant
-  have hM (j : κ) : ∃ v ∈ Submodule.span R (Set.range U), f ∘ v = Pi.single j 1 := by
-    simp only [← hFv]
-    exact Submodule.mem_map.1 (hF ▸ Submodule.mem_top)
-  choose M hMU hM using hM
-  have hdet : IsUnit (of M).det := by
-    refine isUnit_of_map_unit f _ ?_
-    rw [RingHom.map_det, RingHom.mapMatrix_apply,
-      show (of M).map f = 1 from Matrix.ext fun j l ↦ (congr_fun (hM j) l).trans
-        one_eq_pi_single.symm, det_one]
-    exact isUnit_one
-  refine eq_top_iff.2 fun x _ ↦ ?_
-  rw [← vecMul_one x, ← nonsing_inv_mul _ hdet, ← vecMul_vecMul, vecMul_eq_sum]
-  exact Submodule.sum_mem _ fun j _ ↦ Submodule.smul_mem _ _ (hMU j)

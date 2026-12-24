@@ -17,7 +17,7 @@ import TauCeti.Data.ZMod.FinEquiv
 import TauCeti.KnotTheory.Grid.CyclicInterval.Rotate
 import TauCeti.LinearAlgebra.Matrix.WeightSupport.CyclicLift
 import TauCeti.RingTheory.LocalRing.Localization
-import TauCeti.RingTheory.LocalRing.RingHom.Basic
+import TauCeti.RingTheory.LocalRing.Module
 import TauCeti.Topology.Sober
 
 /-!
@@ -238,8 +238,8 @@ private theorem cyclicMatrix_pow (hs : ∀ i k, k ∈ standardChainStep a i ↔ 
     have hw : w (i, z) = ∑ k, (c k • cyclicMatrix C ^ (Grid.cIco i (s k)).card *ᵥ
         fun p ↦ U p.1 k p.2) (i, z) := Finset.sum_apply _ _ _
     rw [← congr_fun hc z, hw, Finset.sum_apply]
-    exact Finset.sum_congr rfl fun k _ ↦
-      congrArg (c k * ·) (congr_fun (chainColumn_cyclicMatrix π hs hU i k) z).symm
+    exact Finset.sum_congr rfl fun k _ ↦ by
+      rw [Pi.smul_apply, Pi.smul_apply, ← chainColumn_cyclicMatrix π hs hU i k, chainColumn]
   have hvw : (cyclicMatrix C ^ r *ᵥ v) (i, x) = (cyclicMatrix C ^ r *ᵥ w) (i, x) := by
     refine mulVec_congr_of_mem_weightSubmodule
       (pow_mem_weightSubmodule_natCast (cyclicMatrix_mem C) r) fun ⟨j, z⟩ hj ↦ ?_
