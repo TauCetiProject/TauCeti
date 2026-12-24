@@ -37,7 +37,8 @@ Gaussian elimination produces splittings. If a morphism `φ` out of a biproduct 
 to an isomorphism on `P`, then `φ` is a split epimorphism whose kernel is `Q`; dually, if a
 morphism into `P ⊞ Q` has an isomorphism as its component in `Q`, then it is a split monomorphism
 whose cokernel is `P`. For complexes, the mapping cones of such maps are then homotopy equivalent
-to `Q` shifted by one and to `P` (see `TauCeti.Algebra.Homology.HomotopyCategory.MappingCone` and
+to `Q` shifted by one and to `P` (see
+`TauCeti.Algebra.Homology.HomotopyCategory.MappingCone.Basic` and
 `TauCeti.Algebra.Homology.HomotopyCofiber`).
 
 ## Main results

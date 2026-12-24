@@ -17,7 +17,8 @@ that is determined by the draws before it, on an event `A` determined in the sam
 draws from the time `T` on form again an independent sequence of law `ρ`, independent of the event
 `A` (`Measurable.infinitePi_inter_preimage_shift_time_eq_mul`). This is the strong Markov property
 of the sequence, for a time with values in `ℕ` whose value off `A` is irrelevant; in particular `T`
-may have a default value where it should be infinite.
+may have a default value where it should be infinite. For stopping times of the filtration of the
+draws, possibly infinite, see `TauCeti.Probability.Independence.DrawShift`.
 
 Such a shift `θ u = (u (T u), u (T u + 1), …)` can be iterated. If `θ` is any transformation
 preserving a probability measure and `X` is independent of `θ`, then `X, X ∘ θ, X ∘ θ ∘ θ, …` are

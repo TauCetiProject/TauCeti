@@ -13,6 +13,7 @@ import TauCeti.MeasureTheory.Integral.Lebesgue.Encard
 import TauCeti.MeasureTheory.Measure.Restrict
 import TauCeti.Probability.GaltonWatson.CriticalPGF
 import TauCeti.Probability.GaltonWatson.Forest
+import TauCeti.Probability.GaltonWatson.Regeneration
 import TauCeti.Probability.Independence.Regeneration
 import TauCeti.Probability.Process.PathLaw.Filtration
 import TauCeti.Probability.ProductMeasure
@@ -67,31 +68,27 @@ namespace TauCeti
 /-! ### Measurability -/
 
 @[fun_prop]
-theorem measurable_forestWalk (k : ℕ) : Measurable fun x : ℕ → ℕ ↦ forestWalk x k := by
-  simp only [forestWalk_eq_sum]
-  fun_prop
-
-@[fun_prop]
 theorem measurable_forestWalkInf (k : ℕ) : Measurable fun x : ℕ → ℕ ↦ forestWalkInf x k := by
   induction k with
   | zero => simp
   | succ k ih =>
     simp only [forestWalkInf_succ]
-    exact ih.min (measurable_forestWalk (k + 1))
+    exact ih.min (by fun_prop)
 
 @[fun_prop]
 theorem measurable_forestLadderTime : Measurable forestLadderTime := by
   rw [funext forestLadderTime_def]
   exact (measurable_of_countable fun n : WithTop ℕ ↦ n.untopD 0).comp
     ((TauCeti.Probability.measurable_hittingAfter_coord measurableSet_Ici 1).comp
-      (measurable_pi_iff.2 measurable_forestWalk))
+      measurable_forestWalk)
 
 /-- The height of the walk at its first weak record is measurable. -/
 @[fun_prop]
 theorem measurable_forestWalk_forestLadderTime :
     Measurable fun x ↦ forestWalk x (forestLadderTime x) :=
   (measurable_from_prod_countable_left (f := fun p : (ℕ → ℕ) × ℕ ↦ forestWalk p.1 p.2)
-    measurable_forestWalk).comp (measurable_id.prodMk measurable_forestLadderTime)
+    fun n ↦ (measurable_pi_apply n).comp measurable_forestWalk).comp
+      (measurable_id.prodMk measurable_forestLadderTime)
 
 private theorem measurable_toNat_forestWalk_forestLadderTime :
     Measurable fun x ↦ (forestWalk x (forestLadderTime x)).toNat :=
@@ -110,7 +107,7 @@ theorem measurable_partialSups_forestWalk (k : ℕ) :
     Measurable fun x ↦ partialSups (forestWalk x) k := by
   simp only [← Pi.partialSups_apply (fun j x ↦ forestWalk x j) k]
   exact (stronglyMeasurable_partialSups fun j _ ↦
-    (measurable_forestWalk j).stronglyMeasurable).measurable
+    ((measurable_pi_apply j).comp measurable_forestWalk).stronglyMeasurable).measurable
 
 @[fun_prop]
 theorem measurable_weakRecordCount_forestWalk (k : ℕ) :
@@ -121,11 +118,6 @@ theorem measurable_weakRecordCount_forestWalk (k : ℕ) :
     simp only [weakRecordCount_succ]
     exact ih.add (Measurable.ite (measurableSet_setOfPred.2 (by fun_prop)) measurable_const
       measurable_const)
-
-@[fun_prop]
-theorem measurable_forestHeight (k : ℕ) : Measurable fun x : ℕ → ℕ ↦ forestHeight x k := by
-  simp only [forestHeight_eq_weakRecordCount]
-  exact (measurable_weakRecordCount_forestWalk k).comp (measurable_reversePrefix k)
 
 end TauCeti
 
@@ -145,9 +137,9 @@ private theorem infinitePi_forestWalk_forestLadderTime_and_eq [IsProbabilityMeas
         forestWalk x n = -i} * ν {i + j + 1} := by
   set F : Set (ℕ → ℕ) := {x | (∀ m < n, -(i : ℤ) < forestWalk x m) ∧ forestWalk x n = -i}
   have hF : ∀ u v : ℕ → ℕ, (∀ k < n, u k = v k) → (u ∈ F ↔ v ∈ F) := fun u v huv ↦ by
-    simp only [F, Set.mem_ofPred_eq, forestWalk_congr huv]
-    exact and_congr_left' (forall₂_congr fun m hm ↦ by
-      rw [forestWalk_congr fun k hk ↦ huv k (hk.trans hm)])
+    have h {m : ℕ} (hm : m ≤ n) : forestWalk u m = forestWalk v m := dependsOn_forestWalk hm huv
+    simp only [F, Set.mem_ofPred_eq, h le_rfl]
+    exact and_congr_left' (forall₂_congr fun m hm ↦ by rw [h hm.le])
   have hset : {x | forestLadderTime x = n + 1 ∧ forestWalk x (n + 1) = j ∧ forestWalk x n = -i} =
       n.reversePrefix ⁻¹' (F ∩ (fun u k ↦ u (n + k)) ⁻¹' {v | v 0 = i + j + 1}) := by
     ext x
@@ -410,7 +402,9 @@ private theorem infinitePi_forestWalk_forestLadderTime_inter_forestLadderShift
   refine measurable_forestLadderTime.infinitePi_inter_preimage_shift_time_eq_mul
     (fun u hu v huv ↦ ?_) B
   have hT := forestLadderTime_congr hu.1 huv
-  exact ⟨⟨hT ▸ hu.1, by rw [hT, ← forestWalk_congr huv]; exact hu.2⟩, hT⟩
+  have hS : forestWalk u (forestLadderTime u) = forestWalk v (forestLadderTime u) :=
+    dependsOn_forestWalk le_rfl huv
+  exact ⟨⟨hT ▸ hu.1, by rw [hT, ← hS]; exact hu.2⟩, hT⟩
 
 /-- For an offspring law `ν` of mean at least `1`, the sequence after the first weak record is again
 an independent sequence of law `ν`. -/
