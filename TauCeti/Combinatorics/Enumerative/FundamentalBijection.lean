@@ -104,7 +104,8 @@ theorem length_standardForm : σ.standardForm.length = orbitCount σ := by
 /-- Every element occurs in the standard form. -/
 theorem mem_flatten_standardForm (x : α) : x ∈ σ.standardForm.flatten :=
   List.mem_flatten.2 ⟨_, σ.mem_standardForm_iff.2 ⟨_, σ.isCycleMax_cycleMax x, rfl⟩,
-    mem_map_iterate_range_minimalPeriod_iff.2 (σ.sameCycle_cycleMax x).symm⟩
+    (mem_map_iterate_range_minimalPeriod_iff (σ.injective.mem_periodicPts _)).2
+      (σ.sameCycle_cycleMax x).symm⟩
 
 /-- If a letter `x` comes before a letter `y` in the standard form, then `x ≠ y`, and `y` is not the
 largest element of the cycle of `x`, which is at most the largest element of the cycle of `y`. -/
@@ -114,7 +115,8 @@ private theorem pairwise_flatten_standardForm :
   -- the letters of the cycle written from `m` have cycle maximum `m`
   have hmax {m x : α} (hm : σ.IsCycleMax m)
       (hx : x ∈ (List.range (minimalPeriod σ m)).map fun k => σ^[k] m) : σ.cycleMax x = m :=
-    cycleMax_eq_of_sameCycle_of_isCycleMax (mem_map_iterate_range_minimalPeriod_iff.1 hx).symm hm
+    cycleMax_eq_of_sameCycle_of_isCycleMax
+      ((mem_map_iterate_range_minimalPeriod_iff (σ.injective.mem_periodicPts m)).1 hx).symm hm
   refine List.pairwise_flatten.2 ⟨fun l hl => ?_, ?_⟩
   · obtain ⟨m, hm, rfl⟩ := σ.mem_standardForm_iff.1 hl
     refine List.pairwise_map.2 (List.pairwise_lt_range.imp_of_mem fun {i j} hi hj hij => ?_)

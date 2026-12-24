@@ -305,7 +305,8 @@ theorem faceOf_facePerm_symm (d : D) : M.faceOf (M.facePerm.symm d) = M.faceOf d
 under the face permutation `φ`. -/
 theorem faceOf_eq_faceOf_iff_mem_periodicOrbit [Finite D] {d d' : D} :
     M.faceOf d' = M.faceOf d ↔ d' ∈ periodicOrbit M.facePerm d := by
-  rw [Perm.mem_periodicOrbit_iff_sameCycle, faceOf_eq_faceOf_iff, Perm.sameCycle_comm]
+  rw [Perm.mem_periodicOrbit_iff_sameCycle (M.facePerm.injective.mem_periodicPts d),
+    faceOf_eq_faceOf_iff, Perm.sameCycle_comm]
 
 /-! ### Counts and degrees -/
 
@@ -434,21 +435,9 @@ sides. -/
 theorem faceDegree_add_mul_faceCount [Finite D] {k : ℕ} {r : D}
     (h : ∀ d, M.faceOf d ≠ M.faceOf r → M.faceDegree d = k) :
     M.faceDegree r + k * M.faceCount = 2 * M.edgeCount + k := by
-  classical
-  have := Fintype.ofFinite D
-  have := Fintype.ofFinite M.Face
-  have hother : ∀ f ∈ ({M.faceOf r} : Finset M.Face)ᶜ, M.faceDegree f.out = k := fun f hf ↦
-    h _ (by simpa using hf)
-  have hroot : M.faceDegree (M.faceOf r).out = M.faceDegree r :=
-    M.faceDegree_eq_of_faceOf_eq (M.faceOf_out _)
-  have hcard : ({M.faceOf r} : Finset M.Face)ᶜ.card + 1 = M.faceCount := by
-    rw [← natCard_face, Nat.card_eq_fintype_card, ← Finset.card_compl_add_card {M.faceOf r},
-      Finset.card_singleton]
-  have hsum : Nat.card D = M.faceDegree r + ({M.faceOf r} : Finset M.Face)ᶜ.card * k := by
-    rw [Nat.card_eq_fintype_card, ← M.sum_faceDegree,
-      Fintype.sum_eq_add_sum_compl (M.faceOf r), hroot, Finset.sum_const_nat hother]
-  rw [two_mul_edgeCount, hsum, ← hcard]
-  ring
+  rw [two_mul_edgeCount, faceCount_def, faceDegree_def]
+  exact Perm.minimalPeriod_add_mul_orbitCount fun d hd ↦
+    (M.faceDegree_def d).symm.trans (h d (mt M.faceOf_eq_faceOf_iff.1 hd))
 
 /-! ### The underlying multigraph -/
 

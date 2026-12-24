@@ -16,17 +16,18 @@ import TauCeti.GroupTheory.Perm.Basic
 
 For a self-map `f` and a point `a`, Mathlib's `Function.periodicOrbit f a` is the cycle
 `[a, f a, …, f^(k - 1) a]`, where `k` is the minimal period `Function.minimalPeriod f a` of `a`.
-For a permutation `σ` of a finite type every point is periodic, and
+If `a` is a periodic point of a permutation `σ`, then
 `Equiv.Perm.mem_periodicOrbit_iff_sameCycle` identifies the points of this cycle with the points
 `x` such that `σ.SameCycle a x`. This gives an enumeration without repetitions of the cycle of `a`
-by the iterates of `a` below its minimal period.
+by the iterates of `a` below its minimal period. For a permutation of a finite type every point is
+periodic, by `Function.Injective.mem_periodicPts`.
 
 ## Main results
 
-* `Equiv.Perm.mem_periodicOrbit_iff_sameCycle`: the periodic orbit of `a` under a permutation of
-  a finite type consists of the points on the cycle of `a`.
-* `Equiv.Perm.mem_map_iterate_range_minimalPeriod_iff`: for a permutation `σ` of a finite type,
-  the members of the list `[a, σ a, …, σ^(k - 1) a]` are the points on the cycle of `a`.
+* `Equiv.Perm.mem_periodicOrbit_iff_sameCycle`: the periodic orbit of a periodic point `a` of a
+  permutation consists of the points on the cycle of `a`.
+* `Equiv.Perm.mem_map_iterate_range_minimalPeriod_iff`: for a periodic point `a` of a permutation
+  `σ`, the members of the list `[a, σ a, …, σ^(k - 1) a]` are the points on the cycle of `a`.
 * `Equiv.Perm.image_iterate_Iio_minimalPeriod`: for a permutation of any type and a periodic point
   `a`, the points `a, σ a, …, σ^(k - 1) a` are those on the cycle of `a`, which is therefore finite
   (`Equiv.Perm.finite_setOf_sameCycle_of_mem_periodicPts`).
@@ -83,26 +84,25 @@ theorem image_iterate_Iio_minimalPeriod {α : Type*} {σ : Perm α} {a : α}
     simpa only [Set.mem_ofPred_eq, iterate_eq_pow] using (SameCycle.refl σ a).pow_right
   · rw [ncard_setOf_sameCycle, iterate_injOn_Iio_minimalPeriod.ncard_image, Set.ncard_Iio_nat]
 
-variable {α : Type*} [Finite α] {σ : Perm α} {a x : α}
-
-/-- For a permutation `σ` of a finite type, the periodic orbit of `a` consists of the points on
-the cycle of `a`. -/
-theorem mem_periodicOrbit_iff_sameCycle : x ∈ periodicOrbit σ a ↔ σ.SameCycle a x := by
-  rw [mem_periodicOrbit_iff (σ.injective.mem_periodicPts a)]
-  exact ⟨fun ⟨n, hn⟩ => hn ▸ (SameCycle.refl σ a).pow_right, fun h => h.exists_nat_pow_eq⟩
-
-/-- For a permutation `σ` of a finite type, the iterates of `a` below its minimal period are the
-points on the cycle of `a`. -/
-theorem mem_map_iterate_range_minimalPeriod_iff :
+/-- For a periodic point `a` of a permutation `σ`, the members of the list of the iterates of `a`
+below its minimal period are the points on the cycle of `a`. The type can be infinite. -/
+theorem mem_map_iterate_range_minimalPeriod_iff {α : Type*} {σ : Perm α} {a x : α}
+    (ha : a ∈ periodicPts σ) :
     x ∈ (List.range (minimalPeriod σ a)).map (fun i => (⇑σ)^[i] a) ↔ σ.SameCycle a x := by
-  rw [← mem_periodicOrbit_iff_sameCycle, periodicOrbit_def, Cycle.mem_coe_iff]
+  simpa using Set.ext_iff.1 (image_iterate_Iio_minimalPeriod ha) x
+
+/-- The periodic orbit of a periodic point `a` of a permutation `σ` consists of the points on the
+cycle of `a`. The type can be infinite. -/
+theorem mem_periodicOrbit_iff_sameCycle {α : Type*} {σ : Perm α} {a x : α}
+    (ha : a ∈ periodicPts σ) : x ∈ periodicOrbit σ a ↔ σ.SameCycle a x := by
+  rw [← mem_map_iterate_range_minimalPeriod_iff ha, periodicOrbit_def, Cycle.mem_coe_iff]
 
 /-- **Enumeration of the cycles meeting a stable set.** Let `σ` be a permutation of a finite type
 and `s` a set mapped into itself by `σ`. There is a list of lists `L` whose concatenation
 enumerates the elements of `s` without repetitions and each of whose members enumerates the cycle
 of `σ` through one of its elements. -/
-theorem exists_nodup_flatten_forall_mem_iff_sameCycle (σ : Perm α) {s : Set α}
-    (hs : ∀ a ∈ s, σ a ∈ s) :
+theorem exists_nodup_flatten_forall_mem_iff_sameCycle {α : Type*} [Finite α] (σ : Perm α)
+    {s : Set α} (hs : ∀ a ∈ s, σ a ∈ s) :
     ∃ L : List (List α), L.flatten.Nodup ∧ (∀ a, a ∈ L.flatten ↔ a ∈ s) ∧
       ∀ l ∈ L, ∃ a ∈ s, ∀ b, b ∈ l ↔ σ.SameCycle a b := by
   classical
