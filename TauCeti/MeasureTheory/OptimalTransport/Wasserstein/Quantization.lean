@@ -98,33 +98,50 @@ theorem wassersteinEDist_map_eq_eLpNorm_infEDist
   · simpa only [hTd] using wassersteinEDist_map_le hd hT p
   · exact (ae_map_iff hT hs).2 (.of_forall hTs)
 
-variable [MeasurableSingletonClass X]
-
 /-- **The Voronoi quantizer.** For a nonempty finite set `s`, pushing `μ` forward along a
 measurable nearest-point projection `T` onto `s` gives the law carried by `s` closest to `μ`: its
 Wasserstein distance to `μ` is exactly the `L^p (μ)` seminorm of the distance to `s`, the lower
-bound `TauCeti.eLpNorm_infEDist_le_wassersteinEDist` for every law carried by `s`. -/
-theorem exists_map_wassersteinEDist_eq_eLpNorm_infEDist
-    (hd : Measurable fun z : X × X ↦ edist z.1 z.2) {s : Finset X} (hs : s.Nonempty)
+bound `TauCeti.eLpNorm_infEDist_le_wassersteinEDist` for every law carried by `s`. The ground
+distance need not be jointly measurable, nor the points of `s` measurable. -/
+theorem exists_map_wassersteinEDist_eq_eLpNorm_infEDist {s : Finset X} (hs : s.Nonempty)
     (μ : Measure X) (p : ℝ≥0∞) :
     ∃ T : X → X, Measurable T ∧ (∀ x, T x ∈ s) ∧
       wassersteinEDist p μ (μ.map T) = eLpNorm (fun x ↦ infEDist x s) p μ := by
   obtain ⟨T, hT, hTs, hTd⟩ := exists_measurable_edist_eq_infEDist hs
-  exact ⟨T, hT, hTs, wassersteinEDist_map_eq_eLpNorm_infEDist hd hT.aemeasurable
-    s.measurableSet hTs hTd p⟩
+  have hcl (a : X) : MeasurableSet (closure {a}) := isClosed_closure.measurableSet
+  -- `(x, T x)` lies in finitely many rectangles, on which the distance is that from `x` to `s`.
+  have hmeas : AEStronglyMeasurable (fun z : X × X ↦ edist z.1 z.2) (μ.map fun x ↦ (x, T x)) := by
+    refine ⟨fun z ↦ infEDist z.1 s,
+      (continuous_infEDist.measurable.comp measurable_fst).stronglyMeasurable, ?_⟩
+    have hG : ∀ᵐ z ∂μ.map fun x ↦ (x, T x),
+        z ∈ ⋃ a ∈ s, (T ⁻¹' closure {a}) ×ˢ closure {a} := by
+      refine (ae_map_iff (measurable_id.prodMk hT).aemeasurable
+        (s.measurableSet_biUnion fun a _ ↦ (hT (hcl a)).prod (hcl a))).2 (.of_forall fun x ↦ ?_)
+      exact mem_biUnion (hTs x) ⟨subset_closure rfl, subset_closure rfl⟩
+    filter_upwards [hG] with ⟨x, y⟩ hxy
+    obtain ⟨a, -, hx, hy⟩ := mem_iUnion₂.1 hxy
+    simp only [mem_preimage, mem_closure_iff_infEDist_zero, infEDist_singleton] at hx hy
+    rw [← hTd x, edist_congr_left hy, edist_congr_left hx]
+  refine ⟨T, hT, hTs, le_antisymm ?_ ?_⟩
+  · refine (wassersteinEDist_le (isCoupling_graphPlan_map hT.aemeasurable) p).trans_eq ?_
+    rw [graphPlan_def, eLpNorm_map_measure hmeas (measurable_id.prodMk hT).aemeasurable]
+    exact eLpNorm_congr_ae (.of_forall hTd)
+  · -- The law of `T` is carried by the closure of `s`, which is measurable.
+    simpa only [infEDist_closure] using eLpNorm_infEDist_le_wassersteinEDist (s := closure ↑s)
+      ((ae_map_iff hT.aemeasurable isClosed_closure.measurableSet).2
+        (.of_forall fun x ↦ subset_closure (hTs x))) p
 
 /-- **The quantization error as a problem on finite sets.** For a probability measure `μ`, the
 `N`-point quantization error is the infimum, over the nonempty sets `s` of at most `N` points, of
 the `L^p (μ)` seminorm of the distance to `s`. -/
-theorem wassersteinQuantizationError_eq_iInf_eLpNorm_infEDist
-    (hd : Measurable fun z : X × X ↦ edist z.1 z.2) [IsProbabilityMeasure μ] (p : ℝ≥0∞)
-    (N : ℕ) :
+theorem wassersteinQuantizationError_eq_iInf_eLpNorm_infEDist [MeasurableSingletonClass X]
+    [IsProbabilityMeasure μ] (p : ℝ≥0∞) (N : ℕ) :
     wassersteinQuantizationError p N μ =
       ⨅ (s : Finset X) (_ : s.Nonempty) (_ : s.card ≤ N),
         eLpNorm (fun x ↦ infEDist x s) p μ := by
   refine le_antisymm (le_iInf₂ fun s hs ↦ le_iInf fun hsN ↦ ?_)
     (le_wassersteinQuantizationError fun ν hν hcarrier ↦ ?_)
-  · obtain ⟨T, hT, hTs, hTeq⟩ := exists_map_wassersteinEDist_eq_eLpNorm_infEDist hd hs μ p
+  · obtain ⟨T, hT, hTs, hTeq⟩ := exists_map_wassersteinEDist_eq_eLpNorm_infEDist hs μ p
     refine (wassersteinQuantizationError_le inferInstance ⟨s, hsN, mem_ae_iff.1 ?_⟩).trans hTeq.le
     exact (ae_map_iff hT.aemeasurable s.measurableSet).2 (.of_forall hTs)
   · obtain ⟨s, hsN, hνs⟩ := hcarrier
@@ -260,10 +277,9 @@ theorem exists_map_wassersteinEDist_eq_wassersteinQuantizationError (hp_top : p 
       wassersteinEDist p μ (μ.map T) = wassersteinQuantizationError p N μ := by
   have : Nonempty X := nonempty_of_isProbabilityMeasure μ
   obtain ⟨s, hs, hsN, hmin⟩ := exists_forall_eLpNorm_infEDist_le hp_top hN μ
-  obtain ⟨T, hT, hTs, hTeq⟩ :=
-    exists_map_wassersteinEDist_eq_eLpNorm_infEDist measurable_edist hs μ p
+  obtain ⟨T, hT, hTs, hTeq⟩ := exists_map_wassersteinEDist_eq_eLpNorm_infEDist hs μ p
   refine ⟨s, T, hsN, hT, hTs, hTeq.trans ?_⟩
-  rw [wassersteinQuantizationError_eq_iInf_eLpNorm_infEDist measurable_edist]
+  rw [wassersteinQuantizationError_eq_iInf_eLpNorm_infEDist]
   exact le_antisymm (le_iInf₂ fun t ht ↦ le_iInf fun htN ↦ hmin t ht htN)
     (iInf₂_le_of_le s hs (iInf_le _ hsN))
 
