@@ -33,7 +33,8 @@ function: the weak topology on measures is defined by pairing with exactly these
 * `TauCeti.lscApproxAux`: the truncated inf-convolution, a real-valued function bounded by `n` and
   Lipschitz with constant `n`.
 * `TauCeti.iSup_ofReal_lscApproxAux`: at a point where `f` is lower semicontinuous, the
-  approximations increase to the value of `f`.
+  approximations increase to the value of `f`; `TauCeti.tendsto_lscApproxAux` is the resulting
+  convergence of real numbers where `f` is finite.
 * `TauCeti.lscApprox`: the same sequence bundled as bounded continuous `ℝ≥0`-valued functions.
 * `LowerSemicontinuous.exists_boundedContinuous_monotone_iSup_eq`: the resulting interface,
   stating only that some monotone sequence of bounded continuous functions has pointwise
@@ -42,6 +43,9 @@ function: the weak topology on measures is defined by pairing with exactly these
   semicontinuous `u` with values in `EReal`, bounded above by a real constant `C`: it is the
   pointwise infimum of a decreasing sequence of continuous real majorants, obtained by applying
   the previous result to `C - u`.
+* `UpperSemicontinuousOn.exists_continuousOn_antitone_tendsto`: the same on a set, for a real
+  function upper semicontinuous and bounded above on it, with majorants continuous on the set and
+  converging to the function there.
 
 ## Implementation notes
 
@@ -54,8 +58,8 @@ are the intended target. The construction is the one used for `LipschitzOnWith.e
 
 public section
 
-open Metric Set
-open scoped BoundedContinuousFunction ENNReal NNReal
+open Filter Metric Set
+open scoped BoundedContinuousFunction ENNReal NNReal Topology
 
 namespace TauCeti
 
@@ -153,6 +157,16 @@ theorem iSup_ofReal_lscApproxAux (hf : LowerSemicontinuousAt f x) :
   · have : (n : ℝ) * ε ≤ n * dist x y := by gcongr
     linarith [ENNReal.toReal_nonneg (a := f y ⊓ (n : ℝ≥0∞))]
 
+/-- At a point where `f : Ω → ℝ≥0∞` is lower semicontinuous and finite, its truncated
+inf-convolutions converge to the value of `f`. -/
+theorem tendsto_lscApproxAux (hf : LowerSemicontinuousAt f x) (hx : f x ≠ ∞) :
+    Tendsto (fun n ↦ lscApproxAux f n x) atTop (𝓝 (f x).toReal) := by
+  have hmono : Monotone fun n ↦ ENNReal.ofReal (lscApproxAux f n x) :=
+    fun _ _ hmn ↦ ENNReal.ofReal_le_ofReal (monotone_lscApproxAux f x hmn)
+  have h := (ENNReal.tendsto_toReal hx).comp
+    (iSup_ofReal_lscApproxAux hf ▸ tendsto_atTop_iSup hmono)
+  simpa only [Function.comp_def, ENNReal.toReal_ofReal (lscApproxAux_nonneg f _ x)] using h
+
 /-- The truncated inf-convolution of `f : Ω → ℝ≥0∞`, bundled as a bounded continuous
 `ℝ≥0`-valued function: the nonnegative part of `TauCeti.lscApproxAux f n`, which is bounded
 by `n`. -/
@@ -234,5 +248,39 @@ theorem _root_.UpperSemicontinuous.exists_continuous_antitone_iInf_eq {u : Ω �
     simp_rw [ContinuousMap.coe_mk, hval]
     rw [← hanti, ← hsup, hv_sup x, hCu, sub_eq_add_neg (C : EReal) (u x),
       EReal.sub_add_cancel_left, neg_neg]
+
+/-- On a pseudometric space, a real function `u` that is upper semicontinuous and bounded above on
+a set `s` is, on `s`, the pointwise limit of a decreasing sequence of functions continuous on `s`
+and lying above `u` there. -/
+theorem _root_.UpperSemicontinuousOn.exists_continuousOn_antitone_tendsto {s : Set Ω} {u : Ω → ℝ}
+    (hu : UpperSemicontinuousOn u s) (hb : BddAbove (u '' s)) :
+    ∃ g : ℕ → Ω → ℝ, (∀ n, ContinuousOn (g n) s) ∧ (∀ n, ∀ x ∈ s, u x ≤ g n x) ∧
+      (∀ x ∈ s, Antitone fun n ↦ g n x) ∧ ∀ x ∈ s, Tendsto (fun n ↦ g n x) atTop (𝓝 (u x)) := by
+  classical
+  obtain ⟨B, hB⟩ := hb
+  -- Approximate the restriction of `u` to `s`, then extend the approximations by `0` off `s`.
+  have hres : UpperSemicontinuous fun x : s ↦ ((u x : ℝ) : EReal) :=
+    continuous_coe_real_ereal.comp_upperSemicontinuous (upperSemicontinuous_restrict_iff.2 hu)
+      fun _ _ h ↦ EReal.coe_le_coe_iff.2 h
+  obtain ⟨g, hanti, hle, hinf⟩ := hres.exists_continuous_antitone_iInf_eq (C := B)
+    fun x ↦ EReal.coe_le_coe_iff.2 (hB ⟨x, x.property, rfl⟩)
+  set G : ℕ → Ω → ℝ := fun n y ↦ if hy : y ∈ s then g n ⟨y, hy⟩ else 0
+  have hg (n : ℕ) {x : Ω} (hx : x ∈ s) : G n x = g n ⟨x, hx⟩ :=
+    dite_eq_left hx
+  refine ⟨G, fun n ↦ ?_, fun n x hx ↦ ?_, fun x hx m n hmn ↦ ?_, fun x hx ↦ ?_⟩
+  · rw [continuousOn_iff_continuous_domRestrict]
+    convert (g n).continuous using 1
+    ext ⟨x, hx⟩
+    exact hg n hx
+  · rw [hg n hx]
+    exact EReal.coe_le_coe_iff.1 (hle n ⟨x, hx⟩)
+  · simp only [hg _ hx]
+    exact hanti hmn ⟨x, hx⟩
+  · -- The decreasing approximations converge to their infimum, which is `u x`.
+    have h := tendsto_atTop_iInf (f := fun n ↦ ((g n ⟨x, hx⟩ : ℝ) : EReal))
+      fun m n hmn ↦ EReal.coe_le_coe_iff.2 (hanti hmn ⟨x, hx⟩)
+    rw [hinf ⟨x, hx⟩] at h
+    simp only [hg _ hx]
+    exact EReal.tendsto_coe.1 h
 
 end TauCeti

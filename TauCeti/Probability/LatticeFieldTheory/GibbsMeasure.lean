@@ -9,6 +9,7 @@ public import TauCeti.Probability.LatticeFieldTheory.Admissible
 
 import TauCeti.Algebra.BigOperators.Sym
 import TauCeti.MeasureTheory.Constructions.Pi
+import TauCeti.MeasureTheory.Group.Measure
 import TauCeti.MeasureTheory.Measure.Tilted
 import TauCeti.MeasureTheory.Measure.WithDensity
 
@@ -36,7 +37,9 @@ admissible single-site measure makes every coupling stable, with
 
 * `TauCeti.LatticeFieldTheory.hamiltonian J φ`: the pair Hamiltonian, a sum over the
   non-diagonal unordered pairs; `hamiltonian_eq_sum_sum` writes it as minus one half of the sum
-  over ordered pairs of distinct sites.
+  over ordered pairs of distinct sites. The Hamiltonian, the partition function and the Gibbs
+  measure depend only on the coupling between distinct sites (`hamiltonian_congr`,
+  `partitionFunction_congr`, `gibbsMeasure_congr`).
 * `TauCeti.LatticeFieldTheory.partitionFunction J ρ`: the partition function, in `ℝ≥0∞`.
   It is positive for a nonzero σ-finite `ρ` (`partitionFunction_pos`), finite exactly when
   `exp (-H)` is integrable (`partitionFunction_ne_top_iff`), and its real part is the Bochner
@@ -54,6 +57,8 @@ admissible single-site measure makes every coupling stable, with
 * Relabelling: for a bijection `e : W ≃ V`, the image of `μ_{V,J,ρ}` under `φ ↦ φ ∘ e` is the
   Gibbs measure on `W` of the coupling `J ∘ Sym2.map e` (`gibbsMeasure_map_comp_equiv`), with the
   same partition function (`partitionFunction_comp_equiv`).
+* Spin flip: for an even `ρ`, the Gibbs measure is invariant under `φ ↦ -φ`
+  (`isNegInvariant_gibbsMeasure`).
 * Diagonal terms: for admissible `ρ`, tilting `ρ` by `φ ↦ a φ²` tilts the Gibbs measure by
   `φ ↦ a ∑_x φ_x²` (`IsAdmissible.gibbsMeasure_tilted_mul_sq`).
 * Decoupling: if `J` vanishes between `V₁` and `V₂`, the Gibbs measure on `V₁ ⊕ V₂` is the product
@@ -101,6 +106,17 @@ theorem hamiltonian_eq_sum_sum (J : Sym2 V → ℝ) (φ : V → ℝ) :
   rw [hamiltonian_def, h]
   ring
 
+/-- The Hamiltonian depends only on the coupling between distinct sites. -/
+theorem hamiltonian_congr {J J' : Sym2 V → ℝ} (h : ∀ x y, x ≠ y → J s(x, y) = J' s(x, y)) :
+    hamiltonian J = hamiltonian J' := by
+  ext φ
+  simp_rw [hamiltonian_eq_sum_sum]
+  congr 2
+  refine sum_congr rfl fun x _ ↦ sum_congr rfl fun y _ ↦ ?_
+  split_ifs with hxy
+  · rfl
+  · rw [h x y hxy]
+
 /-- Without coupling, the Hamiltonian vanishes. -/
 @[simp]
 theorem hamiltonian_zero_left (φ : V → ℝ) : hamiltonian 0 φ = 0 := by
@@ -111,6 +127,11 @@ theorem hamiltonian_zero_left (φ : V → ℝ) : hamiltonian 0 φ = 0 := by
 theorem hamiltonian_of_subsingleton [Subsingleton V] (J : Sym2 V → ℝ) (φ : V → ℝ) :
     hamiltonian J φ = 0 := by
   simp [hamiltonian_eq_sum_sum, eq_iff_true_of_subsingleton]
+
+/-- The Hamiltonian is even. -/
+@[simp]
+theorem hamiltonian_neg (J : Sym2 V → ℝ) (φ : V → ℝ) : hamiltonian J (-φ) = hamiltonian J φ := by
+  simp [hamiltonian_eq_sum_sum]
 
 /-- The Hamiltonian is a quadratic polynomial in the field, hence continuous. -/
 @[fun_prop]
@@ -278,6 +299,11 @@ theorem partitionFunction_of_isEmpty [IsEmpty V] (J : Sym2 V → ℝ) (ρ : Meas
     partitionFunction J ρ = 1 := by
   simp [partitionFunction_def]
 
+/-- The partition function depends only on the coupling between distinct sites. -/
+theorem partitionFunction_congr {J J' : Sym2 V → ℝ} (h : ∀ x y, x ≠ y → J s(x, y) = J' s(x, y)) :
+    partitionFunction J ρ = partitionFunction J' ρ := by
+  rw [partitionFunction_def, partitionFunction_def, hamiltonian_congr h]
+
 /-- Relabelling the sites along a bijection `e : W ≃ V` does not change the partition function. -/
 theorem partitionFunction_comp_equiv (e : W ≃ V) (J : Sym2 V → ℝ) :
     partitionFunction (J ∘ Sym2.map e) ρ = partitionFunction J ρ := by
@@ -314,6 +340,11 @@ theorem gibbsMeasure_eq_withDensity (J : Sym2 V → ℝ) (ρ : Measure ℝ) :
   rw [gibbsMeasure_def, Measure.tilted, ← toReal_partitionFunction]
   congr with φ
   rw [ENNReal.ofReal_div_of_pos (ENNReal.toReal_pos hZ0 hZ), ENNReal.ofReal_toReal hZ]
+
+/-- The Gibbs measure depends only on the coupling between distinct sites. -/
+theorem gibbsMeasure_congr {J J' : Sym2 V → ℝ} (h : ∀ x y, x ≠ y → J s(x, y) = J' s(x, y)) :
+    gibbsMeasure J ρ = gibbsMeasure J' ρ := by
+  rw [gibbsMeasure_def, gibbsMeasure_def, hamiltonian_congr h]
 
 /-- The mass of a measurable set under the Gibbs measure. -/
 theorem gibbsMeasure_apply (J : Sym2 V → ℝ) (ρ : Measure ℝ) {s : Set (V → ℝ)}
@@ -360,7 +391,7 @@ theorem IsAdmissible.gibbsMeasure_tilted_mul_sq (hρ : IsAdmissible ρ) (J : Sym
     gibbsMeasure J (ρ.tilted fun φ ↦ a * φ ^ 2) =
       (gibbsMeasure J ρ).tilted fun φ ↦ a * ∑ x, φ x ^ 2 := by
   have := hρ.isFiniteMeasure
-  rw [gibbsMeasure_def, gibbsMeasure_def, Measure.pi_tilted _ fun _ ↦ by fun_prop,
+  rw [gibbsMeasure_def, gibbsMeasure_def, Measure.pi_tilted,
     tilted_tilted (by simpa [mul_sum] using hρ.integrable_exp_mul_sum_sq a),
     tilted_tilted (partitionFunction_ne_top_iff.mp (hρ.partitionFunction_ne_top J))]
   congr 1
@@ -401,6 +432,13 @@ theorem gibbsMeasure_map_comp_equiv (e : W ≃ V) (J : Sym2 V → ℝ) :
   congr 2
   funext φ
   simp [hamiltonian_comp_equiv]
+
+/-- **Spin flip.** For an even single-site measure, every Gibbs measure is invariant under
+`φ ↦ -φ`. -/
+instance isNegInvariant_gibbsMeasure [SigmaFinite ρ] [ρ.IsNegInvariant] (J : Sym2 V → ℝ) :
+    (gibbsMeasure J ρ).IsNegInvariant := by
+  rw [gibbsMeasure_eq_withDensity]
+  exact Measure.isNegInvariant_withDensity fun φ ↦ by rw [hamiltonian_neg]
 
 /-! ### Decoupling -/
 

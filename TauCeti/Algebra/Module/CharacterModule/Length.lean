@@ -1,0 +1,81 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Algebra.Module.CharacterModule
+public import Mathlib.RingTheory.Length
+import Mathlib.Order.KrullDimension
+import TauCeti.Algebra.Module.CharacterModule
+import TauCeti.Algebra.Module.CharacterModule.Range
+
+/-!
+# Lengths of character modules
+
+For a module `M` over a commutative ring `A`, sending a submodule `N` to the characters of `M`
+that vanish on `N` reverses inclusions strictly, since a character of `M ⧸ N'` that does not
+vanish at the class of `m ∉ N'` separates `N'` from `m`. So `M` is no longer than its character
+module `CharacterModule M = Hom_ℤ(M, ℚ/ℤ)` (`TauCeti.length_le_length_characterModule`). When `M`
+is finite, evaluation identifies `M` with its double character module
+(`TauCeti.CharacterModule.evalLinearEquiv`, in `TauCeti/Algebra/Module/CharacterModule.lean`), so
+`M` and `CharacterModule M` have the same length (`TauCeti.length_characterModule`).
+
+## Main results
+
+* `TauCeti.length_le_length_characterModule`: `length M ≤ length (CharacterModule M)`.
+* `TauCeti.length_characterModule`: equality for finite `M`.
+
+## Provenance
+
+Adapted from leanprover-community/riemann-hypothesis at bc0e48a9c6 (Apache 2.0; descends from
+lsernau/grh-lean, Copyright 2026 Anthropic, PBC),
+`src/New/Congruences/Selmer/SelmerData.lean`: `New.Selmer.length_torsionBy_characterModule_eq`,
+which compares the `ε`-torsion of a finite module and of its character module over a ring of
+`ℓ`-adic integers by counting elements. Here the comparison is of the whole modules, over any
+commutative ring, through the lattices of submodules.
+-/
+
+public section
+
+namespace TauCeti
+
+variable (A M : Type*) [CommRing A] [AddCommGroup M] [Module A M]
+
+/-- **A module is no longer than its character module.** -/
+theorem length_le_length_characterModule :
+    Module.length A M ≤ Module.length A (CharacterModule M) := by
+  -- The characters vanishing on a submodule reverse strict inclusions of submodules.
+  have hmem (N : Submodule A M) (y : CharacterModule M) :
+      y ∈ LinearMap.ker (CharacterModule.dual N.subtype) ↔ ∀ x ∈ N, y x = 0 := by
+    rw [LinearMap.mem_ker]
+    exact ⟨fun h x hx ↦ DFunLike.congr_fun h ⟨x, hx⟩,
+      fun h ↦ DFunLike.ext (F := CharacterModule N) _ _ fun x ↦ h x x.property⟩
+  -- Characters detect membership in `N'`.
+  have key {N N' : Submodule A M} (h : LinearMap.ker (CharacterModule.dual N.subtype) =
+      LinearMap.ker (CharacterModule.dual N'.subtype)) : N ≤ N' := by
+    intro m hm
+    have hm' := (N'.toAddSubgroup.subtype.mem_range_iff_forall_characterModule m).2 fun y hy ↦
+      (hmem N y).1 (by rw [h]; exact (hmem N' y).2 fun x hx ↦ hy ⟨x, hx⟩) m hm
+    simpa using hm'
+  let φ : Submodule A M → (Submodule A (CharacterModule M))ᵒᵈ :=
+    fun N ↦ OrderDual.toDual (LinearMap.ker (CharacterModule.dual N.subtype))
+  have hφ : StrictMono φ := by
+    refine Monotone.strictMono_of_injective (fun N N' hNN' ↦ ?_)
+      fun N N' h ↦ le_antisymm (key h) (key h.symm)
+    refine OrderDual.toDual_le_toDual.2 fun y hy ↦ ?_
+    exact (hmem N y).2 fun x hx ↦ (hmem N' y).1 hy x (hNN' hx)
+  rw [← WithBot.coe_le_coe, Module.coe_length, Module.coe_length]
+  simpa only [Order.krullDim_orderDual] using Order.krullDim_le_of_strictMono φ hφ
+
+/-- **Lengths of character modules.** A finite module and its character module have the same
+length. -/
+@[simp]
+theorem length_characterModule [Finite M] :
+    Module.length A (CharacterModule M) = Module.length A M := by
+  refine le_antisymm ?_ (length_le_length_characterModule A M)
+  rw [(CharacterModule.evalLinearEquiv A M).length_eq]
+  exact length_le_length_characterModule A (CharacterModule M)
+
+end TauCeti

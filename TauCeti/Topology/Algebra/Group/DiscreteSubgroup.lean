@@ -5,10 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Subgroup.ZPowers.Basic
+public import Mathlib.Data.Set.Card
 public import Mathlib.Topology.Algebra.Group.Basic
 public import Mathlib.Topology.LocalAtTarget
 public import Mathlib.Topology.LocallyFinite
 import Mathlib.Topology.Algebra.OpenSubgroup
+import TauCeti.Topology.Algebra.ConstMulAction.Support
 
 /-!
 # Discrete subgroups and their traces
@@ -17,7 +20,9 @@ The trace `Γ ∩ N` of a discrete subgroup `Γ` on a subgroup `N`, presented as
 discrete in `N` (`Subgroup.discreteTopology_subgroupOf`). This is registered as an instance, so that
 instance search finds discreteness of `Γ ∩ N` for statements about the action of `Γ ∩ N` on `N`.
 The points of a discrete subgroup of a topological group form a locally finite family
-(`Subgroup.locallyFinite_singleton`), so a compact set meets only finitely many of them.
+(`Subgroup.locallyFinite_singleton`), so a compact set meets only finitely many of them
+(`Subgroup.finite_preimage_coe_of_isCompact`), and it contains boundedly many points of each coset
+(`Subgroup.exists_forall_encard_smul_mem_le`).
 In a σ-compact `T₁` topological group, every discrete subgroup is countable
 (`Subgroup.countable_of_discreteTopology`).
 
@@ -34,8 +39,15 @@ image.
 public section
 
 open Topology
+open scoped Pointwise
 
 namespace Subgroup
+
+/-- Inverting the generator preserves discreteness of the cyclic subgroup. -/
+instance instDiscreteTopologyZPowersInv {G : Type*} [Group G] [TopologicalSpace G]
+    (q : G) [DiscreteTopology (zpowers q)] : DiscreteTopology (zpowers q⁻¹) := by
+  rw [zpowers_inv]
+  infer_instance
 
 section Trace
 
@@ -59,7 +71,26 @@ theorem locallyFinite_singleton [IsTopologicalGroup G] :
   exact inv_mul_eq_one.mp (hsep _ (Γ.mul_mem (Γ.inv_mem a.property) b.property)
     ⟨x⁻¹ * b, ⟨x⁻¹ * a, ha, by simp [mul_assoc]⟩, hb⟩)
 
+/-- A discrete subgroup meets every compact set in a finite set. -/
+@[to_additive /-- A discrete additive subgroup meets every compact set in a finite set. -/]
+theorem finite_preimage_coe_of_isCompact [IsTopologicalGroup G] {K : Set G} (hK : IsCompact K) :
+    ((↑) ⁻¹' K : Set Γ).Finite :=
+  tendsto_cofinite_cocompact_iff.mp
+    (Γ.tendsto_coe_cofinite_of_isDiscrete (isDiscrete_iff_discreteTopology.mpr ‹_›)) K hK
+
+/-- A compact subset of a topological group contains boundedly many points of each right coset of a
+discrete subgroup. -/
+@[to_additive /-- A compact subset of a topological additive group contains boundedly many points of
+each right coset of a discrete subgroup. -/]
+theorem exists_forall_encard_smul_mem_le [IsTopologicalGroup G] {K : Set G} (hK : IsCompact K) :
+    ∃ N : ℕ, ∀ x : G, {g : Γ | g • x ∈ K}.encard ≤ N := by
+  have := Γ.properlyDiscontinuousSMul_of_tendsto_cofinite
+    (Γ.tendsto_coe_cofinite_of_isDiscrete (isDiscrete_iff_discreteTopology.mpr ‹_›))
+  exact MulAction.exists_forall_encard_smul_mem_le hK
+
 /-- A discrete subgroup of a σ-compact `T₁` topological group is countable. -/
+@[to_additive /-- A discrete additive subgroup of a σ-compact `T₁` topological additive group is
+countable. -/]
 theorem countable_of_discreteTopology [IsTopologicalGroup G] [SigmaCompactSpace G] [T1Space G] :
     Countable Γ :=
   have : SigmaCompactSpace Γ := Γ.isClosed_of_discreteTopology.sigmaCompactSpace

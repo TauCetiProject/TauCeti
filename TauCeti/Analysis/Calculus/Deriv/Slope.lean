@@ -45,6 +45,12 @@ that they do not separate linearly: their distance is `o(s - t)` at parameter `s
 
 A negative right derivative at `x` forces nearby values to the right to lie strictly below `f x`.
 
+A curve `c : 𝕜 → X` in a topological vector space whose difference quotients converge at `t` is
+continuous at `t`, since `c s - c t = (s - t) • slope c t s` and `s - t → 0`. In a normed space
+this is `HasDerivAt.continuousAt`; the statement here needs no norm on `X`, and applies for
+instance to curves in spaces of smooth functions or sections with the topology of compact
+convergence of all derivatives.
+
 By the mean value inequality, if the derivative of `f` on a convex set stays within `C` of a
 vector `v`, then so does every slope of `f` between two distinct points of the set. Applied
 uniformly in a parameter, this shows that the difference quotients of a family `f t r` in `t`
@@ -64,11 +70,15 @@ at `x`.
 * `HasDerivWithinAt.eventually_nhdsGT_lt_of_pos`,
   `HasDerivWithinAt.eventually_nhdsLT_lt_of_pos`: a positive right (left) derivative at `a`
   makes `f` larger (smaller) than `f a` just to the right (left) of `a`.
+* `HasDerivWithinAt.eventually_nhdsLT_lt_of_neg`: a negative left derivative at `a` makes `f` larger
+  than `f a` just to the left of `a`.
 * `HasDerivWithinAt.sub_le_of_chord_le`: a function above its chord over `[0, 1]` has right
   derivative at `0` at least the slope of the chord.
 * `HasDerivWithinAt.nonpos_of_mul_le_norm_sub`: two curves with the same right derivative at a
   common point do not separate linearly.
 * `HasDerivWithinAt.eventually_lt_of_neg`: `f t < f x` eventually for `t` to the right of `x`.
+* `TauCeti.continuousAt_of_tendsto_slope`: a curve in a topological vector space whose
+  difference quotients converge is continuous, without a norm.
 * `TauCeti.hasDerivWithinAt_zero_iff_tendsto_div`: for `f 0 = 0`, the derivative at `0` within
   `s` is the limit of `f(t) / t` within `s \ {0}`.
 * `TauCeti.lt_and_lt_of_hasDerivAt_of_mul_pos`: if `f` is continuous on an interval and `b f'` is
@@ -138,6 +148,12 @@ theorem HasDerivWithinAt.eventually_nhdsLT_lt_of_pos {f : ℝ → ℝ} {f' a : �
     (lt_mem_nhds hf'), self_mem_nhdsWithin] with x hx hxa
   exact (slope_pos_iff_gt hxa).mp hx
 
+/-- If `f : ℝ → ℝ` has negative left derivative at `a`, then `f a < f x` for every `x < a`
+close to `a`. -/
+theorem HasDerivWithinAt.eventually_nhdsLT_lt_of_neg {f : ℝ → ℝ} {f' a : ℝ}
+    (hf : HasDerivWithinAt f f' (Iio a) a) (hf' : f' < 0) : ∀ᶠ x in 𝓝[<] a, f a < f x := by
+  simpa using hf.neg.eventually_nhdsLT_lt_of_pos (neg_pos.2 hf')
+
 /-- If `g : ℝ → ℝ` lies above its chord over `[0, 1]`, that is, `(1 - t) g(0) + t A ≤ g(t)` for
 `t ∈ (0, 1)`, then its right derivative at `0` is at least the slope `A - g(0)` of the chord. -/
 theorem HasDerivWithinAt.sub_le_of_chord_le {g : ℝ → ℝ} {g' A : ℝ}
@@ -162,6 +178,19 @@ theorem HasDerivWithinAt.nonpos_of_mul_le_norm_sub {E : Type*} [NormedAddCommGro
     le_inv_mul_iff₀ (sub_pos.2 hst)] using hs
 
 namespace TauCeti
+
+/-- A curve in a topological vector space whose difference quotients at `t` converge is
+continuous at `t`. -/
+theorem continuousAt_of_tendsto_slope {𝕜 X : Type*} [NormedField 𝕜] [AddCommGroup X]
+    [Module 𝕜 X] [TopologicalSpace X] [IsTopologicalAddGroup X] [ContinuousSMul 𝕜 X]
+    {c : 𝕜 → X} {c' : X} {t : 𝕜}
+    (h : Tendsto (slope c t) (𝓝[≠] t) (𝓝 c')) : ContinuousAt c t := by
+  rw [← continuousWithinAt_compl_self, ContinuousWithinAt]
+  have hsub : Tendsto (fun s : 𝕜 ↦ s - t) (𝓝[≠] t) (𝓝 (t - t)) :=
+    tendsto_nhdsWithin_of_tendsto_nhds ((continuous_id.sub continuous_const).tendsto t)
+  have h' := (tendsto_const_nhds (x := c t)).add (hsub.smul h)
+  simp only [sub_self, zero_smul, add_zero, sub_smul_slope, vsub_eq_sub, add_sub_cancel] at h'
+  exact h'
 
 /-- A function vanishing at `0` has derivative `a` at `0` within `s` if and only if `f(t) / t → a`
 as `t → 0` within `s \ {0}`. -/

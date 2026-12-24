@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.ParametricIntervalIntegral
-import Mathlib.Analysis.Calculus.ContDiff.Deriv
 import Mathlib.Analysis.Calculus.FDeriv.Partial
 import Mathlib.Analysis.Calculus.TangentCone.Prod
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
@@ -35,10 +34,6 @@ variable interval `[a₀, b]` to the fixed interval `[0, 1]`. The global stateme
 Continuity up to the boundary needs no structure on the parameter space: if `f : X → ℝ → E` is
 continuous on `s × t`, with `t` convex and `a₀ ∈ t`, then so is the primitive
 (`intervalIntegral.continuousOn_parametric_primitive_of_continuousOn`).
-
-Without a parameter one derivative is gained: the primitive `b ↦ ∫ t in a₀..b, f t` of a `C^n`
-function `f : ℝ → E` is `C^{n+1}` (`intervalIntegral.contDiff_primitive_of_contDiff`), by the
-fundamental theorem of calculus.
 
 The file also differentiates parametric primitives when the integrand is only continuous, with a
 jointly continuous derivative in the parameter
@@ -69,6 +64,19 @@ namespace intervalIntegral
 
 variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup H]
   [NormedSpace ℝ H]
+
+/-- Averaging a parametric integrand along the segment from zero to the time variable preserves
+its regularity on an open product when the time set is convex and contains zero. -/
+theorem _root_.ContDiffOn.parametric_intervalIntegral_comp_mul_right
+    {n : ℕ∞} {s : Set H} {t : Set ℝ}
+    {f : H × ℝ → E} (hf : ContDiffOn ℝ n f (s ×ˢ t)) (hs : IsOpen s) (ht : IsOpen t)
+    (hconv : Convex ℝ t) (h0 : 0 ∈ t) :
+    ContDiffOn ℝ n (fun p : H × ℝ ↦ ∫ r in (0 : ℝ)..1, f (p.1, r * p.2)) (s ×ˢ t) := by
+  apply ContDiffOn.parametric_intervalIntegral (hs.prod ht)
+  refine hf.comp
+    (by fun_prop : ContDiff ℝ n (fun q : (H × ℝ) × ℝ ↦ (q.1.1, q.2 * q.1.2))).contDiffOn ?_
+  intro q hq
+  exact ⟨hq.1.1, hconv.smul_mem_of_zero_mem h0 hq.1.2 (uIcc_of_le (α := ℝ) zero_le_one ▸ hq.2)⟩
 
 /-- **Smoothness of a parametric primitive up to the boundary.** If `f` is `C^n` on `s × t`, where
 `s` is convex with unique derivatives, `t` is convex and `a ∈ t`, then the primitive
@@ -180,22 +188,6 @@ theorem _root_.IsOpen.hasDerivAt_parametric_primitive_comp_of_hasDerivAt_integra
   have h := hU.hasFDerivAt_parametric_primitive_comp_of_hasFDerivAt_integral
     hf hbU hi hc.hasFDerivAt hcx hd.hasFDerivAt
   simpa using h.hasDerivAt
-
-/-- **Smoothness of a primitive.** If `f : ℝ → E` is `C^n`, then its primitive
-`b ↦ ∫ t in a₀..b, f t` is `C^{n+1}`. -/
-theorem contDiff_primitive_of_contDiff [CompleteSpace E] {f : ℝ → E} {n : ℕ∞}
-    (hf : ContDiff ℝ n f) (a₀ : ℝ) : ContDiff ℝ (n + 1) fun b ↦ ∫ t in a₀..b, f t := by
-  have hd : deriv (fun b ↦ ∫ t in a₀..b, f t) = f :=
-    funext (hf.continuous.deriv_integral f a₀)
-  exact contDiff_succ_iff_deriv.2
-    ⟨differentiable_integral_of_continuous hf.continuous, by simp, by rwa [hd]⟩
-
-/-- **The primitive of a continuous function is `C¹`.** If `f : ℝ → E` is continuous, then its
-primitive `b ↦ ∫ t in a₀..b, f t` is `C¹`. This is the case `n = 0` of
-`intervalIntegral.contDiff_primitive_of_contDiff`. -/
-theorem _root_.Continuous.contDiff_primitive [CompleteSpace E] {f : ℝ → E} (hf : Continuous f)
-    (a₀ : ℝ) : ContDiff ℝ 1 fun b ↦ ∫ t in a₀..b, f t := by
-  simpa using contDiff_primitive_of_contDiff (n := 0) (contDiff_zero.2 hf) a₀
 
 /-- **Differentiation of a parametric primitive.** Let `f : H → ℝ → E` be jointly continuous and
 differentiable in its first variable, with derivative `f' x t` jointly continuous in `(x, t)`. Then

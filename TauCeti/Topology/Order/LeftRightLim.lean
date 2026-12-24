@@ -12,14 +12,15 @@ import Mathlib.Topology.Order.MonotoneContinuity
 /-!
 # One-sided limits under homeomorphisms, reflection, and right convergence
 
-Mathlib's `Function.leftLim f a` is the limit of `f` strictly to the left of `a`, with the
-fallback value `f a` when `a` is isolated on the left or no such limit exists, and
-`Function.rightLim` is its mirror image. This file records how both behave under post-composition
-with a homeomorphism, under the reflection `t ↦ -t` of an ordered additive group, along a right
-limit in a regular space, and under upper bounds on `(-∞, t]` or `(-∞, T]`. All identities hold
-unconditionally: the fallback cases match and no càdlàg hypothesis is required. Precomposition by an
-order isomorphism also preserves both one-sided limits, without any separation hypothesis on the
-target.
+Mathlib's `Function.leftLim f a` is the limit of `f` strictly to the left of `a`, with the fallback
+value `f a` when `a` is isolated on the left or no such limit exists, and `Function.rightLim` is
+its mirror image. This file records how both behave under post-composition with a homeomorphism,
+under the reflection `t ↦ -t` of an ordered additive group, along a right limit in a regular space,
+and under upper bounds on `(-∞, t]` or `(-∞, T]`. All these identities hold unconditionally: the
+fallback cases match and no càdlàg hypothesis is required. Precomposition by an order isomorphism
+also preserves both one-sided limits, without any separation hypothesis on the target. The file
+also computes limits from the left of functions stopped at a constant and the left limit of a step
+function at its jump, when the jump time is not isolated on the left.
 
 ## Main results
 
@@ -31,6 +32,10 @@ target.
   the left and right limits.
 * `Filter.Tendsto.leftLim_nhdsGT`: if `f` converges from the right at `x` in a regular space, its
   strict left limit also converges from the right to the same limit.
+* `Filter.Tendsto.comp_min_const_nhdsLT`: the limit from the left of a function stopped at a
+  constant.
+* `TauCeti.leftLim_ite_le`: the left limit of a step function at its jump is the value before it.
+* `TauCeti.leftLim_congr`: the strict left limit at `t` reads the function on `(-∞, t]` only.
 * `TauCeti.leftLim_le_of_forall_le` and `TauCeti.upperBounds_image_Iic_subset_leftLim`: upper bounds
   on `(-∞, t]` or `(-∞, T]` are preserved by `Function.leftLim` in any preorder with closed lower
   rays.
@@ -170,6 +175,18 @@ theorem Filter.Tendsto.leftLim_nhdsGT {X Y : Type*} [LinearOrder X] [Topological
 
 namespace TauCeti
 
+/-- The strict left limit at `t` reads the function on `(-∞, t]` only: two functions that agree
+there have the same left limit at `t`, including in the fallback cases. -/
+theorem leftLim_congr {X Y : Type*} [LinearOrder X] [TopologicalSpace Y] {f g : X → Y} {t : X}
+    (h : EqOn f g (Iic t)) : f.leftLim t = g.leftLim t := by
+  -- `Function.leftLim` is defined through the order topology `Preorder.topology X`.
+  let _ : TopologicalSpace X := Preorder.topology X
+  have hmap : map f (𝓝[<] t) = map g (𝓝[<] t) :=
+    map_congr (eventuallyEq_of_mem self_mem_nhdsWithin fun _ hu ↦ h (le_of_lt hu))
+  have hft : f t = g t := h (mem_Iic.2 le_rfl)
+  simp only [leftLim, Tendsto, limUnder]
+  split_ifs <;> simp_all
+
 /-- An upper bound on `g` over `(-∞, t]` is preserved by its strict left limit at `t`, in any
 preorder with closed lower rays. No càdlàg hypothesis is required. -/
 theorem leftLim_le_of_forall_le {X α : Type*} [LinearOrder X] [TopologicalSpace X]
@@ -191,3 +208,25 @@ theorem upperBounds_image_Iic_subset_leftLim {X α : Type*} [LinearOrder X] [Top
 end TauCeti
 
 end RightConvergence
+
+/-- Along times increasing strictly to `t`, a path stopped at the constant time `u` tends to the
+value `f u` if `u < t`, and to the left limit `l` of `f` at `t` if `t ≤ u`. -/
+theorem Filter.Tendsto.comp_min_const_nhdsLT {X Y : Type*} [LinearOrder X] [TopologicalSpace X]
+    [ClosedIicTopology X] [TopologicalSpace Y] {f : X → Y} {t : X} {l : Y}
+    (hf : Tendsto f (𝓝[<] t) (𝓝 l)) (u : X) :
+    Tendsto (fun s ↦ f (min s u)) (𝓝[<] t) (𝓝 (if t ≤ u then l else f u)) := by
+  split_ifs with htu
+  · refine hf.congr' ?_
+    filter_upwards [self_mem_nhdsWithin] with s hs
+    rw [min_eq_left (le_of_lt (lt_of_lt_of_le hs htu))]
+  · refine tendsto_const_nhds.congr' ?_
+    filter_upwards [Ioo_mem_nhdsLT (lt_of_not_ge htu)] with s hs
+    rw [min_eq_right hs.1.le]
+
+/-- The left limit of a single step at its jump time is the value before the step. -/
+@[simp] theorem TauCeti.leftLim_ite_le {ι E : Type*} [LinearOrder ι] [TopologicalSpace ι]
+    [OrderTopology ι] [TopologicalSpace E] [T2Space E] (a : ι) [(𝓝[<] a).NeBot] (x y : E) :
+    leftLim (fun t ↦ if a ≤ t then x else y) a = y := by
+  refine leftLim_eq_of_tendsto (tendsto_const_nhds.congr' ?_)
+  filter_upwards [self_mem_nhdsWithin] with s hs
+  exact (ite_eq_right (not_le.2 hs)).symm

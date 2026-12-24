@@ -10,13 +10,13 @@ public import Mathlib.Analysis.Fourier.AddCircle
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Topology.MetricSpace.Holder
 import Mathlib.Analysis.SpecialFunctions.Complex.Arg
-import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 import TauCeti.Analysis.Complex.Circle.Rotation
 import TauCeti.Analysis.Complex.PowerSeries.FourierCoeff
 import TauCeti.Analysis.Fourier.FourierCoeffOn
 import TauCeti.Analysis.Holder.MeanValue
+import TauCeti.Analysis.SpecialFunctions.Integrals.AddAbsRpow
 import TauCeti.Topology.Circle.Metric
 import TauCeti.Topology.MetricSpace.Holder
 
@@ -133,29 +133,6 @@ private theorem continuous_abs_add_rpow {ε : ℝ} (hε : 0 < ε) (p : ℝ) :
     Continuous fun s : ℝ ↦ (|s| + ε) ^ p :=
   (continuous_abs.add continuous_const).rpow_const fun s ↦
     Or.inl (add_pos_of_nonneg_of_pos (abs_nonneg s) hε).ne'
-
-/-- The integral of `(|s| + ε)^(α - 2)` over `[-π, π]`, for `ε > 0` and `α < 1`, is at most
-`2 ε^(α - 1) / (1 - α)`. -/
-private theorem integral_abs_add_rpow_le {ε α : ℝ} (hε : 0 < ε) (hα : α < 1) :
-    ∫ s in -π..π, (|s| + ε) ^ (α - 2) ≤ 2 * (ε ^ (α - 1) / (1 - α)) := by
-  have hcont := continuous_abs_add_rpow hε (α - 2)
-  -- The integral over `[0, π]`, by the power rule after translating by `ε`.
-  have hright : ∫ s in (0 : ℝ)..π, (|s| + ε) ^ (α - 2) ≤ ε ^ (α - 1) / (1 - α) := by
-    rw [intervalIntegral.integral_congr (g := fun s ↦ (s + ε) ^ (α - 2)) fun s hs ↦ by
-      rw [uIcc_of_le Real.pi_pos.le] at hs; simp only [abs_of_nonneg hs.1]]
-    rw [intervalIntegral.integral_comp_add_right (fun x ↦ x ^ (α - 2)), zero_add,
-      integral_rpow (Or.inr ⟨by linarith, by
-        rw [uIcc_of_le (by linarith [Real.pi_pos])]; exact fun h ↦ by linarith [h.1]⟩)]
-    have h2 : 0 ≤ (π + ε) ^ (α - 1) := Real.rpow_nonneg (by positivity) _
-    rw [show α - 2 + 1 = α - 1 by ring, ← neg_div_neg_eq, neg_sub, neg_sub]
-    exact div_le_div_of_nonneg_right (by linarith) (by linarith)
-  -- The integral over `[-π, 0]` is the same, by the reflection `s ↦ -s`.
-  have hleft : ∫ s in -π..0, (|s| + ε) ^ (α - 2) = ∫ s in (0 : ℝ)..π, (|s| + ε) ^ (α - 2) := by
-    simpa using (intervalIntegral.integral_comp_neg (a := 0) (b := π)
-      (fun s ↦ (|s| + ε) ^ (α - 2))).symm
-  rw [← intervalIntegral.integral_add_adjacent_intervals (b := 0)
-    (hcont.intervalIntegrable _ _) (hcont.intervalIntegrable _ _), hleft]
-  linarith
 
 /-- The pointwise bound on the kernel: if `ε ≤ a`, `b ≤ a + ε` and `t / 2 ≤ b`, for `ε > 0`,
 `t ≥ 0` and `0 ≤ α ≤ 1`, then `b^α / a² ≤ 72 (t + ε)^(α - 2)`. Here `a = |w - z|`,
@@ -289,7 +266,12 @@ theorem norm_deriv_circleIntegral_sub_inv_smul_le [CompleteSpace E] {φ : ℂ �
       norm_zpow_smul_sub_le hα1'.le hφ hzn (abs_le.2 ⟨hs.1.le, hs.2⟩)
   · -- The integral of the bound.
     rw [intervalIntegral.integral_const_mul]
-    have := integral_abs_add_rpow_le hε hα1'
+    have : ∫ s in -π..π, (|s| + (1 - ‖z‖)) ^ ((α : ℝ) - 2) ≤
+        2 * ((1 - ‖z‖) ^ ((α : ℝ) - 1) / (1 - α)) := by
+      have h := integral_add_abs_rpow_le_of_lt_neg_one hε
+        (by linarith : (α : ℝ) - 2 < -1) (-π) π
+      rw [show (α : ℝ) - 2 + 1 = α - 1 by ring, neg_sub] at h
+      simpa only [add_comm (1 - ‖z‖)] using h
     calc 72 * (K : ℝ) * ∫ s in -π..π, (|s| + (1 - ‖z‖)) ^ ((α : ℝ) - 2)
         ≤ 72 * K * (2 * ((1 - ‖z‖) ^ ((α : ℝ) - 1) / (1 - α))) := by gcongr
       _ = 144 / (1 - α) * K * (1 - ‖z‖) ^ ((α : ℝ) - 1) := by ring

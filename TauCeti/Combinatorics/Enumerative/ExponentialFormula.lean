@@ -8,14 +8,18 @@ module
 public import Mathlib.Order.Partition.Finpartition
 public import Mathlib.RingTheory.PowerSeries.Derivative
 public import Mathlib.RingTheory.PowerSeries.Exp
+public import Mathlib.RingTheory.PowerSeries.Log
 public import Mathlib.RingTheory.PowerSeries.Substitution
 public import Mathlib.RingTheory.PowerSeries.WellKnown
 public import TauCeti.RingTheory.PowerSeries.Borel
 import Mathlib.Algebra.BigOperators.Fin
-import Mathlib.RingTheory.PowerSeries.Order
+import Mathlib.Data.Nat.Choose.Sum
 import TauCeti.Data.Nat.Factorial.Field
+import TauCeti.Order.Partition.Finpartition
+import TauCeti.Order.Partition.MarkedPart
 import TauCeti.Order.Partition.Surjection
 import TauCeti.RingTheory.Derivation.Basic
+import TauCeti.RingTheory.PowerSeries.Substitution
 import TauCeti.RingTheory.PowerSeries.Trigonometric
 
 /-!
@@ -41,6 +45,16 @@ Leibniz rule, since differentiating `egf a` shifts `a`. When `c 0 = 0`, only sur
 contribute, and a surjection onto `Fin k` is a partition into `k` blocks with one of its `k!`
 labellings (`Finpartition.factorial_mul_sum_prod_parts_eq_sum_prod_fiber`).
 
+Weighting a partition also by a function `f` of its number of blocks gives the compositional
+formula: the sums of `f #P.parts * ∏ B ∈ P.parts, c #B` have the exponential generating function
+`(egf f)(egf c)`. The exponential formula is the case `f = 1`.
+
+The derivative form `n h(n) = ∑ₖ (n choose k) k c(k) h(n - k)` of the exponential formula, for
+`h = blockProductSum c`, holds over every commutative semiring and is proved combinatorially:
+weighting each block `B` of a partition by `#B` and splitting it off leaves a partition of the
+complement of `B` (`Finset.sum_finpartition_sum_parts`), and the sum over the partitions of a
+finite set depends only on its size (`Finset.sum_finpartition_prod_eq_blockProductSum`).
+
 ## Main declarations
 
 * `TauCeti.egf`: the exponential generating function of a sequence. It is linear
@@ -50,23 +64,53 @@ labellings (`Finpartition.factorial_mul_sum_prod_parts_eq_sum_prod_fiber`).
   of two sequences to the product of their exponential generating functions
   (`TauCeti.egf_mul_egf`); in particular `egf b = egf a * exp` exactly when
   `b n = ∑ₖ (n choose k) a k` for all `n` (`TauCeti.egf_eq_egf_mul_exp_iff`).
-  It also expresses `PowerSeries.cos` (`TauCeti.cos_eq_egf`) and `exp X + exp (-X)`
-  (`TauCeti.exp_add_rescale_neg_one_exp_eq_egf`) as exponential generating functions.
+  It also expresses `PowerSeries.cos` (`TauCeti.cos_eq_egf`), `exp X + exp (-X)`
+  (`TauCeti.exp_add_rescale_neg_one_exp_eq_egf`) and `PowerSeries.log` (`TauCeti.log_eq_egf`) as
+  exponential generating functions.
 * `TauCeti.blockProductSum`: the sum over the set partitions of `Fin n` of the products of the
   weights of the block sizes.
 * `TauCeti.factorial_mul_coeff_prod_egf`: `n! [Xⁿ] ∏ᵢ egf (cᵢ)` is the sum over the maps
   `f : Fin n → ι` of `∏ᵢ cᵢ #(f⁻¹ {i})`.
 * `TauCeti.factorial_mul_coeff_egf_pow`: if `c 0 = 0`, then `n! [Xⁿ] (egf c)^k` is `k!` times the
   sum over the partitions of `Fin n` into `k` blocks of `∏ B, c #B`.
-* `TauCeti.egf_blockProductSum`: the exponential formula
+* `Finset.factorial_card_mul_coeff_egf_pow`: the same on a finite set `s`: if `c 0 = 0`, then
+  `(#s)! [X^#s] (egf c)^k` is `k!` times the sum over the partitions of `s` into `k` blocks of
+  `∏ B, c #B`.
+* `Finset.sum_finpartition_prod_eq_of_smul_egf_eq_pow`: if `c 0 = 0` and `k! egf a = (egf c)^k`,
+  then the sum over the partitions of `s` into `k` blocks of `∏ B, c #B` is `a #s`.
+* `Finset.sum_finpartition_prod_eq_blockProductSum`: on a finite set `s`, the sum over the
+  partitions of `s` of `∏ B, c #B` is `blockProductSum c #s`.
+* `Finset.sum_finpartition_mul_prod_eq_factorial_mul_coeff_subst`,
+  `TauCeti.egf_sum_finpartition_eq_subst`: the compositional formula. If `g 0 = 0`, the sums over
+  the partitions `P` of an `n`-element set of `f #P.parts * ∏ B, g #B` have the exponential
+  generating function `(egf f)(egf g)`.
+* `TauCeti.egf_blockProductSum`: the exponential formula, its case `f = 1`:
   `egf (blockProductSum c) = exp (egf c)` for `c 0 = 0`.
+* `TauCeti.mul_blockProductSum`: the derivative form of the exponential formula,
+  `n h(n) = ∑ₖ (n choose k) k c(k) h(n - k)` for `h = blockProductSum c`.
+* `TauCeti.factorial_smul_egf_eq_pow`: the recurrence `a(n+1, k+1) = a(n, k) + c n a(n, k+1)`
+  with unit initial entry and zero remaining boundary gives column series `Lᵏ / k!` when
+  `L(0) = 0` and `(1 - c X) L' = 1`.
+* `TauCeti.egf_sum_mul_pow_eq_exp`: from columns to rows. If `L` has no constant term and
+  `k! ∑ₙ a(n, k) Xⁿ / n! = Lᵏ` for every `k`, then
+  `∑ₙ (∑_{k ≤ n} a(n, k) yᵏ) Xⁿ / n! = exp (y L)`.
 
 ## References
 
 * Philippe Flajolet and Robert Sedgewick, *Analytic Combinatorics*, Cambridge University Press,
   2009, Theorem II.1, pp. 100–104.
 * Herbert S. Wilf, *generatingfunctionology*, second edition, Academic Press, 1994,
-  Theorem 3.4.1, p. 81.
+  Theorem 3.4.1, p. 81, and Theorem 3.10.1, p. 87.
+* R. P. Stanley, *Enumerative Combinatorics*, vol. 2, Cambridge University Press, 1999,
+  Theorem 5.1.4 and its proof, p. 3.
+* C. Defant, AxiomMath/EnumerativeCombinatorics (Apache-2.0),
+  <https://github.com/AxiomMath/EnumerativeCombinatorics>, commit
+  `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa`, file
+  `EnumerativeCombinatorics/ExponentialFormula/CompositionalFormula.lean`, from which the
+  compositional formula `TauCeti.egf_sum_finpartition_eq_subst` is adapted.
+* B. Braams, `lean-COMB`, file `COMB/Stirling/GeneratingFunction.lean`,
+  <https://github.com/bjbraams/lean-COMB>, from which `TauCeti.egf_sum_mul_pow_eq_exp` and
+  the unsigned case of `TauCeti.factorial_smul_egf_eq_pow` are adapted.
 -/
 
 public section
@@ -189,6 +233,21 @@ theorem exp_add_rescale_neg_one_exp_eq_egf [CommRing R] [Algebra ℚ R] :
   · simp [coeff_rescale, hn.neg_one_pow, hn, ← two_mul, mul_comm]
   · simp [coeff_rescale, hn.neg_one_pow, ← Nat.not_odd_iff_even, hn]
 
+/-- The series `log (1 + X)` is the exponential generating function of `0, 1, -1, 2, -6, …`, the
+sequence with the value `(-1) ^ (n - 1) (n - 1)!` at `n ≥ 1`. -/
+theorem log_eq_egf [CommRing R] [Algebra ℚ R] :
+    log R = egf fun n => if n = 0 then 0 else (-1) ^ (n - 1) * ((n - 1)! : R) := by
+  ext (_ | n)
+  · simp
+  · have h : ((-1) ^ (n + 1 + 1) / (n + 1 : ℕ) : ℚ) = 1 / (n + 1)! * ((-1) ^ n * n !) := by
+      rw [Nat.factorial_succ]
+      push_cast
+      field_simp
+      ring
+    simp only [coeff_log, coeff_egf, Nat.add_eq_zero_iff, one_ne_zero, and_false, ite_false,
+      Nat.add_sub_cancel, h]
+    simp
+
 section CommSemiring
 
 variable [CommSemiring R] [Algebra ℚ R]
@@ -243,6 +302,32 @@ theorem factorial_mul_coeff_egf_pow (c : ℕ → R) (hc : c 0 = 0) (n k : ℕ) :
   rw [Fintype.card_fin] at h
   rw [h, ← factorial_mul_coeff_prod_egf, prod_const, card_univ, Fintype.card_fin]
 
+/-- **The exponential formula with `k` blocks, on a finite set.** If `c 0 = 0`, then for every
+finite set `s`, `(#s)!` times the coefficient of `X^#s` in `(egf c)^k` is `k!` times the sum,
+over the partitions `P` of `s` into exactly `k` blocks, of `∏ B ∈ P.parts, c #B`. -/
+theorem _root_.Finset.factorial_card_mul_coeff_egf_pow {α : Type*} [DecidableEq α] (s : Finset α)
+    (c : ℕ → R) (hc : c 0 = 0) (k : ℕ) :
+    ((#s)! : R) * coeff #s (egf c ^ k) =
+      k ! * ∑ P : Finpartition s with #P.parts = k, ∏ B ∈ P.parts, c #B := by
+  -- Relabel the partitions of `s` as partitions of `Fin #s`; the block sizes are preserved.
+  have h := sum_finpartition_eq_of_card_eq (s := s) (t := (univ : Finset (Fin #s))) (by simp)
+    fun m => if Multiset.card m = k then (m.map c).prod else 0
+  simp only [Multiset.card_map, card_val, Multiset.map_map, Function.comp_def,
+    ← prod_eq_multiset_prod, ← sum_filter] at h
+  rw [h, factorial_mul_coeff_egf_pow c hc]
+
+/-- **Reading off a count from the exponential formula with `k` blocks.** If `c 0 = 0` and the
+sequence `a` satisfies `k! egf a = (egf c)^k`, then for every finite set `s` the sum, over the
+partitions `P` of `s` into exactly `k` blocks, of `∏ B ∈ P.parts, c #B` is `a #s`. -/
+theorem _root_.Finset.sum_finpartition_prod_eq_of_smul_egf_eq_pow {α : Type*} [DecidableEq α]
+    (s : Finset α) {a c : ℕ → R} {k : ℕ} (hc : c 0 = 0) (h : (k ! : ℚ) • egf a = egf c ^ k) :
+    ∑ P : Finpartition s with #P.parts = k, ∏ B ∈ P.parts, c #B = a #s := by
+  have hk : IsUnit (k ! : R) :=
+    .of_mul_eq_one _ (Nat.natCast_factorial_mul_algebraMap_one_div (K := ℚ) k)
+  refine hk.mul_left_cancel ?_
+  rw [← factorial_card_mul_coeff_egf_pow s c hc, ← h, coeff_smul, mul_smul_comm,
+    factorial_mul_coeff_egf, Nat.cast_smul_eq_nsmul, nsmul_eq_mul]
+
 end CommSemiring
 
 /-- The block-product sum of a weight sequence `c`: the sum, over all set partitions `P` of
@@ -263,33 +348,154 @@ theorem blockProductSum_zero [CommSemiring R] (c : ℕ → R) : blockProductSum 
     Finpartition.default_eq_empty]
   simp
 
+/-- **Relabelling the block-product sum.** For every finite set `s`, the sum over the partitions
+`P` of `s` of `∏ B ∈ P.parts, c #B` is the block-product sum `blockProductSum c #s`. -/
+theorem _root_.Finset.sum_finpartition_prod_eq_blockProductSum [CommSemiring R] {α : Type*}
+    [DecidableEq α] (s : Finset α) (c : ℕ → R) :
+    ∑ P : Finpartition s, ∏ B ∈ P.parts, c #B = blockProductSum c #s := by
+  have h := sum_finpartition_eq_of_card_eq (s := s) (t := (univ : Finset (Fin #s))) (by simp)
+    fun m => (m.map c).prod
+  simp only [Multiset.map_map, Function.comp_def, ← prod_eq_multiset_prod] at h
+  rw [h, blockProductSum]
+
+/-- A ring homomorphism maps the block-product sum of a weight sequence to that of the image
+sequence. -/
+theorem map_blockProductSum [CommSemiring R] {F S : Type*} [CommSemiring S] [FunLike F R S]
+    [RingHomClass F R S] (f : F) (c : ℕ → R) (n : ℕ) :
+    f (blockProductSum c n) = blockProductSum (f ∘ c) n := by
+  simp [blockProductSum_def]
+
+/-- A ring homomorphism maps the block-product sums of a weight sequence, as a sequence, to those of
+the image sequence. -/
+theorem comp_blockProductSum [CommSemiring R] {F S : Type*} [CommSemiring S] [FunLike F R S]
+    [RingHomClass F R S] (f : F) (c : ℕ → R) :
+    f ∘ blockProductSum c = blockProductSum (f ∘ c) :=
+  funext (map_blockProductSum f c)
+
+/-- **The compositional formula on a finite set.** If `g 0 = 0`, then for every finite set `s` the
+sum, over the partitions `P` of `s`, of `f #P.parts * ∏ B ∈ P.parts, g #B` is `(#s)!` times the
+coefficient of `X^#s` in the composite `(egf f)(egf g)`. -/
+theorem _root_.Finset.sum_finpartition_mul_prod_eq_factorial_mul_coeff_subst [CommRing R]
+    [Algebra ℚ R] {α : Type*} [DecidableEq α] (s : Finset α) (f g : ℕ → R) (hg : g 0 = 0) :
+    ∑ P : Finpartition s, f #P.parts * ∏ B ∈ P.parts, g #B =
+      (#s)! * coeff #s ((egf f).subst (egf g)) := by
+  rw [sum_finpartition_eq_sum_range_card_parts, coeff_subst_eq_sum_range _ (by simp [hg]), mul_sum]
+  refine sum_congr rfl fun k _ => ?_
+  calc ∑ P : Finpartition s with #P.parts = k, f #P.parts * ∏ B ∈ P.parts, g #B
+      = f k * ∑ P : Finpartition s with #P.parts = k, ∏ B ∈ P.parts, g #B := by
+        rw [mul_sum]
+        exact sum_congr rfl fun P hP => by rw [(mem_filter.1 hP).2]
+    _ = algebraMap ℚ R (1 / k !) * k ! *
+          (f k * ∑ P : Finpartition s with #P.parts = k, ∏ B ∈ P.parts, g #B) := by
+        rw [Nat.algebraMap_one_div_mul_natCast_factorial, one_mul]
+    _ = algebraMap ℚ R (1 / k !) * f k * ((#s)! * coeff #s (egf g ^ k)) := by
+        rw [factorial_card_mul_coeff_egf_pow s g hg]
+        ring
+    _ = (#s)! * (coeff k (egf f) • coeff #s (egf g ^ k)) := by
+        rw [coeff_egf, smul_eq_mul]
+        ring
+
+/-- **The compositional formula** (Stanley, *Enumerative Combinatorics*, vol. 2, Theorem 5.1.4). If
+`g 0 = 0`, the exponential generating function of the sums, over the set partitions `P` of `Fin n`,
+of `f #P.parts * ∏ B ∈ P.parts, g #B` is the composite `(egf f)(egf g)`. -/
+theorem egf_sum_finpartition_eq_subst [CommRing R] [Algebra ℚ R] (f g : ℕ → R) (hg : g 0 = 0) :
+    egf (fun n => ∑ P : Finpartition (univ : Finset (Fin n)),
+      f #P.parts * ∏ B ∈ P.parts, g #B) = (egf f).subst (egf g) := by
+  ext n
+  rw [coeff_egf, sum_finpartition_mul_prod_eq_factorial_mul_coeff_subst _ f g hg, card_univ,
+    Fintype.card_fin, ← mul_assoc, Nat.algebraMap_one_div_mul_natCast_factorial, one_mul]
+
 /-- **The exponential formula** (Flajolet–Sedgewick, Theorem II.1; Wilf, Theorem 3.4.1). If
 `c 0 = 0`, the exponential generating function of the block-product sum of `c` is the
 exponential of the exponential generating function of `c`. -/
 theorem egf_blockProductSum [CommRing R] [Algebra ℚ R] (c : ℕ → R) (hc : c 0 = 0) :
     egf (blockProductSum c) = (exp R).subst (egf c) := by
-  have hC : constantCoeff (egf c) = 0 := by simp [hc]
+  rw [← egf_one, ← egf_sum_finpartition_eq_subst 1 c hc]
+  simp [funext_iff, blockProductSum_def]
+
+/-- **The derivative form of the exponential formula** (Wilf, Theorem 3.10.1). For every weight
+sequence `c` and every `n`, writing `h = blockProductSum c`,
+`n h(n) = ∑_{k ≤ n} (n choose k) k c(k) h(n - k)`. No hypothesis on `c 0` is needed, since the
+term `k = 0` carries the factor `k`. -/
+theorem mul_blockProductSum [CommSemiring R] (c : ℕ → R) (n : ℕ) :
+    (n : R) * blockProductSum c n =
+      ∑ k ∈ range (n + 1), (n.choose k : R) * k * c k * blockProductSum c (n - k) := by
+  -- Weight each block `B` of a partition by `#B`; these weights add up to `n`.
+  have hmark : (n : R) * blockProductSum c n = ∑ P : Finpartition (univ : Finset (Fin n)),
+      ∑ B ∈ P.parts, (#B : R) * c #B * ∏ B' ∈ P.parts.erase B, c #B' := by
+    rw [blockProductSum, mul_sum]
+    refine sum_congr rfl fun P _ => ?_
+    have hn : (n : R) = ∑ B ∈ P.parts, (#B : R) := by
+      rw [← Nat.cast_sum, P.sum_card_parts, card_univ, Fintype.card_fin]
+    rw [hn, sum_mul]
+    exact sum_congr rfl fun B hB => by rw [mul_assoc, mul_prod_erase _ (fun B' => c #B') hB]
+  -- Split off the marked block `B`; the other blocks partition its complement.
+  rw [hmark, sum_finpartition_sum_parts univ fun B Q => (#B : R) * c #B * ∏ B' ∈ Q, c #B']
+  simp_rw [← mul_sum, sum_finpartition_prod_eq_blockProductSum]
+  -- Group the marked blocks by size; an empty block would carry the factor `#∅ = 0`.
+  have hsize (B : Finset (Fin n)) :
+      (if B.Nonempty then (#B : R) * c #B * blockProductSum c #(univ \ B) else 0) =
+        (#B : R) * c #B * blockProductSum c (n - #B) := by
+    split_ifs with hB
+    · rw [card_univ_sdiff, Fintype.card_fin]
+    · simp [not_nonempty_iff_eq_empty.1 hB]
+  rw [sum_filter]
+  simp_rw [hsize]
+  rw [sum_powerset_apply_card (fun k => (k : R) * c k * blockProductSum c (n - k)), card_univ,
+    Fintype.card_fin]
+  simp only [nsmul_eq_mul, mul_assoc]
+
+/-- The column series of a triangle with the recurrence
+`a (n + 1) (k + 1) = a n k + c n a n (k + 1)` and the boundary values `a 0 0 = 1`, `a (n + 1) 0 = 0`
+and `a 0 (k + 1) = 0` are the powers `Lᵏ / k!` of the series `L` with `L(0) = 0` and
+`(1 - c X) L' = 1`. -/
+theorem factorial_smul_egf_eq_pow [CommRing R] [Algebra ℚ R]
+    (a : ℕ → ℕ → R) (c : R) (L : R⟦X⟧)
+    (hL : constantCoeff L = 0) (hdL : d⁄dX L * (1 - C c * X) = 1) (h00 : a 0 0 = 1)
+    (hn0 : ∀ n, a (n + 1) 0 = 0) (h0k : ∀ k, a 0 (k + 1) = 0)
+    (hrec : ∀ n k, a (n + 1) (k + 1) = a n k + c * n * a n (k + 1)) (k : ℕ) :
+    (k ! : ℚ) • egf (fun n ↦ a n k) = L ^ k := by
+  have : HasUniqueDiv R := .of_module_rat R
+  induction k with
+  | zero =>
+    ext n
+    cases n <;> simp [h00, hn0, coeff_one]
+  | succ k ih =>
+    -- The recurrence of the triangle as a differential equation.
+    have hcol : d⁄dX (egf fun n ↦ a n (k + 1)) * (1 - C c * X) = egf fun n ↦ a n k := by
+      have hX : d⁄dX (egf fun n ↦ a n (k + 1)) * X = egf fun n ↦ n * a n (k + 1) := by
+        ext (_ | n)
+        · simp
+        · rw [coeff_succ_mul_X, coeff_derivative, coeff_egf, coeff_egf]
+          push_cast
+          ring
+      rw [mul_sub, mul_one, mul_left_comm, hX, derivative_egf]
+      ext n
+      simp only [map_sub, coeff_C_mul, coeff_egf, hrec]
+      ring
+    -- `(k + 1)! Fₖ₊₁` has the derivative `(k + 1) k! Fₖ₊₁'`.
+    have hder : d⁄dX (((k + 1) ! : ℚ) • egf fun n ↦ a n (k + 1)) =
+        ((k + 1 : ℕ) : R⟦X⟧) * ((k ! : ℚ) • d⁄dX (egf fun n ↦ a n (k + 1))) := by
+      simp [Nat.factorial_succ, Algebra.smul_def]
+      ring
+    have hunit : IsUnit (1 - C c * X : R⟦X⟧) := .of_mul_eq_one_right _ hdL
+    refine derivative.ext (hunit.mul_right_cancel ?_) (by simp [hL, h0k])
+    rw [hder, mul_assoc, smul_mul_assoc, hcol, ih, derivative_pow, add_tsub_cancel_right]
+    linear_combination (-((k + 1 : ℕ) : R⟦X⟧) * L ^ k) * hdL
+
+/-- **From columns to rows.** Let `L` be a power series without constant term such that
+`k! ∑ₙ a(n, k) Xⁿ / n! = Lᵏ` for every `k`. Then `∑ₙ (∑_{k ≤ n} a(n, k) yᵏ) Xⁿ / n! = exp (y L)`
+for every `y`. -/
+theorem egf_sum_mul_pow_eq_exp [CommRing R] [Algebra ℚ R] (a : ℕ → ℕ → R) (L : R⟦X⟧)
+    (hL : constantCoeff L = 0) (h : ∀ k, (k ! : ℚ) • egf (fun n ↦ a n k) = L ^ k) (y : R) :
+    egf (fun n ↦ ∑ k ∈ range (n + 1), a n k * y ^ k) = (exp R).subst (y • L) := by
   ext n
-  -- Only the powers `(egf c)^k` with `k ≤ n` contribute to the coefficient of `Xⁿ`.
-  have hsupp : Function.support (fun k => coeff k (exp R) • coeff n (egf c ^ k)) ⊆
-      range (n + 1) := fun k hk => by
-    rw [coe_range, Set.mem_Iio, Nat.lt_succ_iff]
-    by_contra hnk
-    refine hk ?_
-    simp only [coeff_of_lt_order n ((Nat.cast_lt.2 (not_le.1 hnk)).trans_le
-      (le_order_pow_of_constantCoeff_eq_zero k hC)), smul_zero]
-  rw [coeff_subst' (HasSubst.of_constantCoeff_zero' hC), finsum_eq_sum_of_support_subset _ hsupp,
-    coeff_egf]
-  simp_rw [coeff_exp, smul_eq_mul]
-  -- Group the partitions of `Fin n` by their number of blocks, which is at most `n`.
-  have key : blockProductSum c n =
-      n ! * ∑ k ∈ range (n + 1), algebraMap ℚ R (1 / k !) * coeff n (egf c ^ k) := by
-    rw [mul_sum, blockProductSum, ← sum_fiberwise_of_maps_to (g := fun P => #P.parts)
-      (t := range (n + 1)) fun P _ => mem_range.2 (Nat.lt_succ_of_le (by
-        simpa using P.card_parts_le_card))]
-    refine sum_congr rfl fun k _ => ?_
-    rw [mul_left_comm, factorial_mul_coeff_egf_pow c hc, ← mul_assoc,
-      Nat.algebraMap_one_div_mul_natCast_factorial, one_mul]
-  rw [key, ← mul_assoc, Nat.algebraMap_one_div_mul_natCast_factorial, one_mul]
+  rw [coeff_subst_eq_sum_range (exp R) (g := y • L) (by simp [hL]), coeff_egf, mul_sum]
+  refine sum_congr rfl fun k _ ↦ ?_
+  rw [smul_pow, ← h k, coeff_smul, coeff_smul, coeff_egf, coeff_exp]
+  -- Only scalar bookkeeping is left: write both scalar actions as products in `R`.
+  simp only [smul_eq_mul, Algebra.smul_def, map_natCast]
+  linear_combination (-(algebraMap ℚ R (1 / n !) * a n k * y ^ k)) *
+    Nat.algebraMap_one_div_mul_natCast_factorial (K := ℚ) (A := R) k
 
 end TauCeti

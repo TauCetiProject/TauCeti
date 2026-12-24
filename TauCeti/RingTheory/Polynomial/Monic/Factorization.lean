@@ -111,12 +111,6 @@ theorem _root_.Polynomial.natDegree_eq_sum_mul_count_normalizedFactors [Decidabl
   · rw [Multiset.count_eq_zero.2 fun h ↦ hg (Multiset.mem_toFinset.2 h), zero_smul]
   · rw [smul_eq_mul, mul_comm]
 
-/-- The integral case: a monic integral polynomial with nonzero discriminant is the product of
-distinct monic irreducible integral polynomials. -/
-example {f : ℤ[X]} (hf : f.Monic) (hd : f.discr ≠ 0) :
-    ∃ s : Finset ℤ[X], (∀ g ∈ s, g.Monic ∧ Irreducible g) ∧ ∏ g ∈ s, g = f :=
-  hf.exists_finset_prod_eq_of_discr_ne_zero hd
-
 end Polynomial.Monic
 
 namespace TauCeti.Polynomial
@@ -210,9 +204,7 @@ theorem coe_finsuppMonicFactorization_apply_multiset (s : MonicIrreducible K →
 @[simp]
 theorem coe_finsuppMonicFactorization_apply (s : MonicIrreducible K →₀ ℕ) :
     (finsuppMonicFactorization K s).val = s.prod (fun q n ↦ q.val ^ n) := by
-  classical
-  rw [coe_finsuppMonicFactorization_apply_multiset, Finsupp.toMultiset_map, Finsupp.prod_toMultiset]
-  exact Finsupp.prod_mapDomain_index (fun _ ↦ pow_zero _) (fun _ _ _ ↦ pow_add _ _ _)
+  rw [coe_finsuppMonicFactorization_apply_multiset, Finsupp.prod_map_toMultiset]
 
 /-- The product associated to finite multiplicities has degree given by their weighted sum. -/
 @[simp]

@@ -54,6 +54,9 @@ injective.
 * `LinearMap.ofConv_one_eq_counit`: the convolution dual's `1` is the counit.
 * `LinearMap.convMul_eq_comp_tensorComponent`: convolution-dual multiplication as contraction.
 * `LinearMap.tensorComponent_lTensor_comul`: successive contractions on the right tensor factor.
+* `LinearMap.id_mul_algebraLinearMap_comp`: the convolution of the identity with a functional is
+  the contraction of the comultiplication with that functional.
+* `LinearMap.algebraLinearMap_comp_mul_id`: the mirror statement, contracting on the left.
 * `IsGroupLikeElem.ofConv_convMul_apply`: at a group-like element, a convolution product is the
   product of the values.
 * `IsGroupLikeElem.evalConv`: evaluation at a group-like element, as a homomorphism of
@@ -64,16 +67,26 @@ injective.
   algebra-hom points of a commutative bialgebra.
 * `AlgHom.toConv_comp_comulAlgHom`: the functorial form of the previous identity, after
   post-composing with an arbitrary algebra map out of the tensor square.
+* `AlgHom.toConv_mul_toConv`: the convolution product of two algebra-map points `f` and `g` is
+  the point `μ ∘ (f ⊗ g) ∘ Δ`.
+* `AlgHom.convMul_comp_bialgHom_distrib'`: pre-composition with a morphism of bialgebras
+  distributes over the convolution product of algebra maps, for a source that need not be
+  commutative.
 * `TauCeti.Bialgebra.ofConv_one_eq_counitAlgHom` and `TauCeti.Bialgebra.toConv_counitAlgHom`
   identify the counit with the identity base-valued point.
 * `AlgHom.map_comp_comulAlgHom_of_mul`: an algebra map into a commutative bialgebra respects
   the comultiplications when pre-composition with it is multiplicative on points.
+* `AlgHom.translatedAlgHom`: the algebra map of `(x, g) ↦ f(x) * g` for a point `f`, with
+  `AlgHom.toConv_translatedAlgHom`: it is the product of `f` and the projection as points.
 * `WithConv.mulTensor`: the exterior convolution product, with its
   normalization rules, `WithConv.mulTensor_convMul` and `WithConv.mulTensor_one_one`; its
   products with the convolution unit on opposite sides commute
   (`WithConv.commute_mulTensor_one_mulTensor_one`).
 * `WithConv.mulTensorAlgHom`: the exterior product as an algebra map from the tensor product
   of convolution algebras.
+* `WithConv.ofConv_mul'_map_apply`: multiplying the legs of a tensor of convolution functionals
+  after precomposing them with linear maps evaluates its exterior product on the transformed
+  comultiplication.
 * `NonUnitalAlgHom.toConv_coe_comp_mul'`: a non-unital algebra map composed with
   multiplication is its own exterior square, with the algebra-map form
   `AlgHom.toConv_toLinearMap_comp_mul'`; conversely, `AlgHom.ofConvMul` builds an algebra map
@@ -124,6 +137,32 @@ theorem tensorComponent_lTensor_comul {M : Type*} [AddCommMonoid M] [Module R M]
         ((tensorComponent g.ofConv).lTensor M (Coalgebra.comul.lTensor M x)) =
       tensorComponent (f * g).ofConv x := by
   simp [lTensor_def, convMul_eq_comp_tensorComponent, comp_assoc]
+
+/-- Convolving the identity of an algebra carrying a comultiplication with a functional, viewed
+as an algebra-valued map, is the contraction of the comultiplication with that functional:
+`c ↦ ∑ c₁ φ(c₂)`. -/
+theorem id_mul_algebraLinearMap_comp {A : Type*} [Semiring A] [Algebra R A]
+    [CoalgebraStruct R A] (φ : A →ₗ[R] R) :
+    (toConv (LinearMap.id : A →ₗ[R] A) * toConv (Algebra.linearMap R A ∘ₗ φ)).ofConv =
+      tensorComponent φ ∘ₗ Coalgebra.comul := by
+  ext a
+  simp only [convMul_apply, coe_comp, Function.comp_apply]
+  induction (Coalgebra.comul (R := R) a : A ⊗[R] A) using TensorProduct.inductionOn with
+  | add x y hx hy => simp only [map_add, hx, hy]
+  | tmul b c => simp [Algebra.smul_def, Algebra.commutes]
+
+/-- Convolving a functional, viewed as an algebra-valued map, with the identity of an algebra
+carrying a comultiplication is the contraction of the comultiplication with that functional on
+the left: `c ↦ ∑ φ(c₁) c₂`. -/
+theorem algebraLinearMap_comp_mul_id {A : Type*} [Semiring A] [Algebra R A]
+    [CoalgebraStruct R A] (φ : A →ₗ[R] R) :
+    (toConv (Algebra.linearMap R A ∘ₗ φ) * toConv (LinearMap.id : A →ₗ[R] A)).ofConv =
+      (TensorProduct.lid R A).toLinearMap ∘ₗ φ.rTensor A ∘ₗ Coalgebra.comul := by
+  ext a
+  simp only [convMul_apply, coe_comp, Function.comp_apply]
+  induction (Coalgebra.comul (R := R) a : A ⊗[R] A) using TensorProduct.inductionOn with
+  | add x y hx hy => simp only [map_add, hx, hy]
+  | tmul b c => simp [Algebra.smul_def]
 
 end LinearMap
 
@@ -224,6 +263,30 @@ theorem _root_.AlgHom.toConv_comp_comulAlgHom {A : Type*} [CommSemiring A] [Alge
     LinearMap.algHom_comp_convMul_distrib, toConv_ofConv]
   simp only [AlgHom.comp_toLinearMap]
 
+/-- **The convolution product of two points** `f g : H →ₐ[R] A` with values in a commutative
+algebra is `μ ∘ (f ⊗ g) ∘ Δ`, written as the point of `H ⊗[R] H` that `f` and `g` induce composed
+with the comultiplication. Together with `AlgHom.convOne_def`, this turns `f * g = 1` into the
+identity `μ ∘ (f ⊗ g) ∘ Δ = η ∘ ε` of algebra maps. -/
+theorem _root_.AlgHom.toConv_mul_toConv {A : Type*} [CommSemiring A] [Algebra R A]
+    (f g : H →ₐ[R] A) :
+    toConv f * toConv g = toConv ((Algebra.TensorProduct.lift f g fun _ _ ↦ .all _ _).comp
+      (Bialgebra.comulAlgHom R H)) := by
+  rw [AlgHom.toConv_comp_comulAlgHom, Algebra.TensorProduct.lift_comp_includeLeft,
+    Algebra.TensorProduct.lift_comp_includeRight']
+
+/-- **Pre-composition with a morphism of bialgebras distributes over convolution**:
+`(f * g) ∘ h = (f ∘ h) * (g ∘ h)` for algebra maps `f g : H →ₐ[R] A` into a commutative algebra and
+a morphism of bialgebras `h : B →ₐc[R] H`.
+
+Mathlib's `AlgHom.convMul_comp_bialgHom_distrib` asks `B` to be commutative; here `B` need only be
+a semiring. -/
+theorem _root_.AlgHom.convMul_comp_bialgHom_distrib' {A B : Type*} [CommSemiring A] [Algebra R A]
+    [Semiring B] [_root_.Bialgebra R B] (f g : WithConv (H →ₐ[R] A)) (h : B →ₐc[R] H) :
+    (f * g).ofConv.comp (h : B →ₐ[R] H) =
+      ofConv (toConv (f.ofConv.comp h) * toConv (g.ofConv.comp h)) := by
+  simp only [AlgHom.convMul_def, ofConv_toConv, AlgHom.comp_assoc, BialgHom.map_comp_comulAlgHom,
+    Algebra.TensorProduct.map_comp]
+
 /-- The identity of the convolution monoid of base-valued points `H →ₐ[R] R` is the counit. -/
 theorem ofConv_one_eq_counitAlgHom :
     (1 : WithConv (H →ₐ[R] R)).ofConv = Bialgebra.counitAlgHom R H := by
@@ -271,6 +334,49 @@ theorem _root_.AlgHom.map_comp_comulAlgHom_of_mul {A B : Type*} [Semiring A] [Co
 end Bialgebra
 
 end TauCeti
+
+/-! ### Translated points
+
+Let `f : H →ₐ[R] B` be a point of the affine monoid `G = Spec H`, that is, a morphism `X → G` for
+`X = Spec B`. The translated morphism is `X × G → G`, `(x, g) ↦ f(x) * g`. -/
+
+namespace AlgHom
+
+open Algebra.TensorProduct WithConv
+open scoped TensorProduct
+
+section Semiring
+
+variable {R H B : Type*} [CommSemiring R] [Semiring H] [Bialgebra R H]
+
+/-- The algebra map `H → B ⊗ H` of the morphism `(x, g) ↦ f(x) * g`. It sends `h` to
+`∑ f(h₁) ⊗ h₂`. -/
+noncomputable def translatedAlgHom [Semiring B] [Algebra R B] (f : H →ₐ[R] B) : H →ₐ[R] B ⊗[R] H :=
+  (Algebra.TensorProduct.map f (AlgHom.id R H)).comp (Bialgebra.comulAlgHom R H)
+
+/-- The value of the algebra map of the translated morphism. -/
+theorem translatedAlgHom_apply [Semiring B] [Algebra R B] (f : H →ₐ[R] B) (h : H) :
+    f.translatedAlgHom h = Algebra.TensorProduct.map f (AlgHom.id R H) (Coalgebra.comul h) := by
+  simp only [translatedAlgHom, AlgHom.comp_apply, Bialgebra.comulAlgHom_apply]
+
+/-- For the identity morphism of `G`, the translated morphism is the multiplication of `G`. -/
+@[simp]
+theorem translatedAlgHom_id :
+    (AlgHom.id R H).translatedAlgHom = Bialgebra.comulAlgHom R H := by
+  rw [translatedAlgHom, Algebra.TensorProduct.map_id, AlgHom.id_comp]
+
+end Semiring
+
+/-- The translated morphism is the product of `f` and the projection to `G`, as points of `G` with
+values in `B ⊗ H`. -/
+theorem toConv_translatedAlgHom {R H B : Type*} [CommSemiring R] [CommSemiring H] [Bialgebra R H]
+    [CommSemiring B] [Algebra R B] (f : H →ₐ[R] B) : toConv f.translatedAlgHom =
+    toConv ((includeLeft : B →ₐ[R] B ⊗[R] H).comp f) *
+      toConv (includeRight : H →ₐ[R] B ⊗[R] H) := by
+  rw [translatedAlgHom, AlgHom.toConv_comp_comulAlgHom, map_comp_includeLeft,
+    map_comp_includeRight, AlgHom.comp_id]
+
+end AlgHom
 
 section ExteriorProduct
 
@@ -488,6 +594,28 @@ noncomputable def mulTensorAlgHom :
 theorem mulTensorAlgHom_apply_tmul (f : WithConv (M →ₗ[R] C)) (g : WithConv (N →ₗ[R] C)) :
     mulTensorAlgHom (f ⊗ₜ[R] g) = mulTensor f g := by
   simp [mulTensorAlgHom, Algebra.TensorProduct.algHomOfLinearMapTensorProduct]
+
+/-- Let `f₁` and `f₂` be linear endomorphisms of a subalgebra `D` of the convolution algebra
+`WithConv (M →ₗ[R] C)` given by precomposition with linear endomorphisms `g₁` and `g₂` of `M`.
+Multiplying the legs of a tensor `t` of `D ⊗ D` after applying `f₁ ⊗ f₂` evaluates at `x` as the
+exterior product of `t` at `(g₁ ⊗ g₂) (Δ x)`. -/
+theorem ofConv_mul'_map_apply {D : Subalgebra R (WithConv (M →ₗ[R] C))} {f₁ f₂ : D →ₗ[R] D}
+    {g₁ g₂ : M →ₗ[R] M}
+    (hf₁ : ∀ d : D, ((f₁ d : D) : WithConv (M →ₗ[R] C)).ofConv =
+      (d : WithConv (M →ₗ[R] C)).ofConv ∘ₗ g₁)
+    (hf₂ : ∀ d : D, ((f₂ d : D) : WithConv (M →ₗ[R] C)).ofConv =
+      (d : WithConv (M →ₗ[R] C)).ofConv ∘ₗ g₂)
+    (t : D ⊗[R] D) (x : M) :
+    ((LinearMap.mul' R D (TensorProduct.map f₁ f₂ t) : D) : WithConv (M →ₗ[R] C)).ofConv x =
+      (mulTensorAlgHom (Algebra.TensorProduct.map D.val D.val t)).ofConv
+        (TensorProduct.map g₁ g₂ (Coalgebra.comul (R := R) x)) := by
+  induction t using TensorProduct.inductionOn with
+  | tmul c d =>
+    simp only [TensorProduct.map_tmul, LinearMap.mul'_apply, Subalgebra.coe_mul,
+      LinearMap.convMul_apply, hf₁, hf₂, Algebra.TensorProduct.map_tmul, Subalgebra.coe_val,
+      mulTensorAlgHom_apply_tmul, mulTensor, ofConv_toConv, TensorProduct.map_comp,
+      LinearMap.comp_apply]
+  | add s t hs ht => simp_all
 
 end WithConv
 

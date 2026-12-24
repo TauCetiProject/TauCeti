@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Calculus.Gradient.Matrix
+public import TauCeti.Analysis.PDE.EnergyForm.Sobolev
 public import TauCeti.Analysis.Sobolev.W1p.Zero
+import Mathlib.MeasureTheory.SpecificCodomains.WithLp
 import TauCeti.Analysis.Distribution.TestFunction.Pi
 import TauCeti.MeasureTheory.Integral.Bochner.Finset
 
@@ -43,12 +45,19 @@ of the system `−∂_α(A^{αβ}_{ij} ∂_β u^j) + b^β_{ij} ∂_β u^j + c_{i
   terms, `B(u, v) = ∑_{p, q} A p q ∫_Ω ∂_{p.2} v^{p.1} ∂_{q.2} u^{q.1}`, a finite combination of
   such pairings, so that `B` is jointly continuous in `u` and `v`
   (`TauCeti.PDE.continuous_systemEnergyForm_const_zero_zero`).
-* `TauCeti.PDE.setIntegral_sum_sq_gradMatrix`: `∫_Ω |∇u|² = ∑_i ‖∇u^i‖²_{L²(Ω)}`.
+* `TauCeti.PDE.setIntegral_sum_sq_gradMatrix`: `∫_Ω |∇u|² = ∑_i ‖∇u^i‖²_{L²(Ω)}`, and
+  `TauCeti.PDE.setIntegral_sum_sq_valueVec`: `∫_Ω |u|² = ∑_i ‖u^i‖²_{L²(Ω)}`.
 * `TauCeti.PDE.gradMatrix_ofTestFunctionₗ_ae`: for a family of test functions on `Ω` the gradient
   matrix is almost everywhere the classical one, so that the energy form and `∑_i ‖∇u^i‖²` of such
   a family are the corresponding classical integrals over the whole space
   (`TauCeti.PDE.systemEnergyForm_const_zero_zero_ofTestFunctionₗ`,
   `TauCeti.PDE.sum_norm_gradient_ofTestFunctionₗ_sq`).
+* `TauCeti.PDE.systemEnergyForm_eq_sum_energyFormH1`: for entrywise essentially bounded
+  coefficients the system form is the sum of the scalar energy forms
+  (`TauCeti.PDE.energyFormH1`) of its coefficient blocks, one for each ordered pair of test and
+  trial components. Identities for scalar coefficients thus apply separately to each block, even
+  when the full coefficient matrix has no symmetry. The same decomposition gives the continuous
+  bilinear map `TauCeti.PDE.systemEnergyFormL` from the scalar `TauCeti.PDE.energyFormH1L`.
 
 ## References
 
@@ -326,6 +335,14 @@ theorem setIntegral_sum_sq_gradMatrix (u : κ → W1p mu Omega 2) :
     two_ne_zero]
   exact Finset.sum_congr rfl fun i _ => W1p.integral_norm_gradient_sq_eq_norm_gradient_sq (u i)
 
+/-- `∫_Ω |u|² = ∑_i ‖u^i‖²_{L²(Ω)}`, the squared Euclidean norm of the value vector integrated
+over `Ω`. -/
+theorem setIntegral_sum_sq_valueVec (u : κ → W1p mu Omega 2) :
+    ∫ x in Omega, ∑ i, valueVec u x i ^ 2 ∂mu = ∑ i, ‖W1p.value (u i)‖ ^ 2 := by
+  simp only [valueVec_apply]
+  rw [integral_finsetSum _ fun i _ => (Lp.memLp (W1p.value (u i))).integrable_sq]
+  exact Finset.sum_congr rfl fun i _ => W1p.integral_value_sq_eq_norm_value_sq (u i)
+
 open scoped Distributions in
 /-- For families `ψ, ψ'` of test functions on `Ω`, embedded in `H¹(Ω)`, the constant-coefficient
 energy form is the integral `∫ A∇φ : ∇φ'` over the whole space of the classical gradient matrices
@@ -361,5 +378,122 @@ theorem sum_norm_gradient_ofTestFunctionₗ_sq (ψ : κ → 𝓓(Omega, ℝ)) :
   refine integral_congr_ae ?_
   filter_upwards [gradMatrix_ofTestFunctionₗ_ae (mu := mu) (p := 2) ψ] with x hx
   rw [hx]
+
+section Blocks
+
+open Matrix
+open scoped ENNReal
+
+/-- The weak gradient matrix belongs to `Lᵖ` as a field of arrays. -/
+theorem memLp_gradMatrix (u : κ → W1p mu Omega p) : MemLp (gradMatrix u) p (mu.restrict Omega) :=
+  MemLp.of_eval fun q ↦ by
+    simp only [gradMatrix_apply]
+    exact (Lp.memLp (W1p.gradient (u q.1))).eval_piLp q.2
+
+/-- The value vector belongs to `Lᵖ`. -/
+theorem memLp_valueVec (u : κ → W1p mu Omega p) : MemLp (valueVec u) p (mu.restrict Omega) :=
+  MemLp.of_eval fun i ↦ by
+    simp only [valueVec_apply]
+    exact Lp.memLp _
+
+variable (A : EuclideanSpace ℝ ι → Matrix (κ × ι) (κ × ι) ℝ)
+  (b : EuclideanSpace ℝ ι → Matrix κ (κ × ι) ℝ) (c : EuclideanSpace ℝ ι → Matrix κ κ ℝ)
+
+/-- The energy density is the sum of the scalar densities indexed by the test and trial
+components, in that order. -/
+theorem systemEnergyForm_integrand_eq_sum {q : ℝ≥0∞} [Fact (1 ≤ q)]
+    (u : κ → W1p mu Omega p) (v : κ → W1p mu Omega q) (x : EuclideanSpace ℝ ι) :
+    gradMatrix v x ⬝ᵥ (A x *ᵥ gradMatrix u x) + valueVec v x ⬝ᵥ (b x *ᵥ gradMatrix u x) +
+        valueVec v x ⬝ᵥ (c x *ᵥ valueVec u x) =
+      ∑ i, ∑ j, energyIntegrand ((A x).submatrix (Prod.mk i) (Prod.mk j))
+        (WithLp.toLp 2 fun β ↦ b x i (j, β)) (c x i j) (jetField (u j) x) (jetField (v i) x) := by
+  simp only [energyIntegrand_apply, matrixBilinearForm_apply, driftForm_apply, massForm_apply,
+    jetField_apply, EuclideanSpace.inner_eq_star_dotProduct, star_trivial, dotProduct, mulVec,
+    Fintype.sum_prod_type, submatrix_apply, gradMatrix_apply, valueVec_apply,
+    Finset.sum_add_distrib, Finset.mul_sum, Finset.sum_mul]
+  refine congrArg₂ (· + ·) (congrArg₂ (· + ·) ?_ ?_) ?_
+  · exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_comm
+  · refine Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦
+      Finset.sum_congr rfl fun _ _ ↦ ?_
+    rw [mul_comm, mul_comm (b x _ _)]
+  · refine Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ ?_
+    rw [mul_comm]
+
+variable {A b c}
+
+/-- The form is independent of the choice of representatives for its coefficient fields. -/
+theorem systemEnergyForm_congr_ae
+    {A' : EuclideanSpace ℝ ι → Matrix (κ × ι) (κ × ι) ℝ}
+    {b' : EuclideanSpace ℝ ι → Matrix κ (κ × ι) ℝ} {c' : EuclideanSpace ℝ ι → Matrix κ κ ℝ}
+    (hA : A =ᵐ[mu.restrict Omega] A') (hb : b =ᵐ[mu.restrict Omega] b')
+    (hc : c =ᵐ[mu.restrict Omega] c') (u v : κ → W1p mu Omega 2) :
+    systemEnergyForm A b c u v = systemEnergyForm A' b' c' u v := by
+  rw [systemEnergyForm_def, systemEnergyForm_def]
+  refine integral_congr_ae ?_
+  filter_upwards [hA, hb, hc] with x hx hy hz
+  rw [hx, hy, hz]
+
+omit [mu.IsAddHaarMeasure] [Fintype κ] in
+private theorem memLp_block_energyIntegrand
+    (hA : ∀ r s, MemLp (fun x ↦ A x r s) ⊤ (mu.restrict Omega))
+    (hb : ∀ i s, MemLp (fun x ↦ b x i s) ⊤ (mu.restrict Omega))
+    (hc : ∀ i j, MemLp (fun x ↦ c x i j) ⊤ (mu.restrict Omega)) (i j : κ) :
+    MemLp (fun x ↦ energyIntegrand ((A x).submatrix (Prod.mk i) (Prod.mk j))
+      (WithLp.toLp 2 fun β ↦ b x i (j, β)) (c x i j)) ⊤ (mu.restrict Omega) :=
+  memLp_energyIntegrand_of_forall_memLp_top
+    (aemeasurable_pi_iff.2 fun α ↦ aemeasurable_pi_iff.2 fun β ↦
+      (hA (i, α) (j, β)).aestronglyMeasurable.aemeasurable).aestronglyMeasurable
+    (fun α β ↦ hA (i, α) (j, β)) (MemLp.of_eval_piLp fun β ↦ hb i (j, β)) (hc i j)
+
+/-- Entrywise essentially bounded coefficients give an integrable energy density. -/
+theorem integrable_systemEnergyForm_integrand
+    (hA : ∀ r s, MemLp (fun x ↦ A x r s) ⊤ (mu.restrict Omega))
+    (hb : ∀ i s, MemLp (fun x ↦ b x i s) ⊤ (mu.restrict Omega))
+    (hc : ∀ i j, MemLp (fun x ↦ c x i j) ⊤ (mu.restrict Omega)) (u v : κ → W1p mu Omega 2) :
+    Integrable (fun x ↦ gradMatrix v x ⬝ᵥ (A x *ᵥ gradMatrix u x) +
+      valueVec v x ⬝ᵥ (b x *ᵥ gradMatrix u x) + valueVec v x ⬝ᵥ (c x *ᵥ valueVec u x))
+      (mu.restrict Omega) := by
+  simp_rw [systemEnergyForm_integrand_eq_sum]
+  exact integrable_finsetSum _ fun i _ ↦ integrable_finsetSum _ fun j _ ↦
+    integrable_energyIntegrand_jetField (memLp_block_energyIntegrand hA hb hc i j) (u j) (v i)
+
+/-- The system form is the sum of the scalar forms of its coefficient blocks. -/
+theorem systemEnergyForm_eq_sum_energyFormH1
+    (hA : ∀ r s, MemLp (fun x ↦ A x r s) ⊤ (mu.restrict Omega))
+    (hb : ∀ i s, MemLp (fun x ↦ b x i s) ⊤ (mu.restrict Omega))
+    (hc : ∀ i j, MemLp (fun x ↦ c x i j) ⊤ (mu.restrict Omega)) (u v : κ → W1p mu Omega 2) :
+    systemEnergyForm A b c u v =
+      ∑ i, ∑ j, energyFormH1 (fun x ↦ (A x).submatrix (Prod.mk i) (Prod.mk j))
+        (fun x ↦ WithLp.toLp 2 fun β ↦ b x i (j, β)) (fun x ↦ c x i j) (u j) (v i) := by
+  have hint i j := integrable_energyIntegrand_jetField
+    (memLp_block_energyIntegrand hA hb hc i j) (u j) (v i)
+  simp_rw [systemEnergyForm_def, systemEnergyForm_integrand_eq_sum, energyFormH1_def]
+  rw [integral_finsetSum _ fun i _ ↦ integrable_finsetSum _ fun j _ ↦ hint i j]
+  exact Finset.sum_congr rfl fun i _ ↦ integral_finsetSum _ fun j _ ↦ hint i j
+
+/-- The system form bundled as a continuous bilinear map on families of `H¹` functions. -/
+def systemEnergyFormL
+    (hA : ∀ r s, MemLp (fun x ↦ A x r s) ⊤ (mu.restrict Omega))
+    (hb : ∀ i s, MemLp (fun x ↦ b x i s) ⊤ (mu.restrict Omega))
+    (hc : ∀ i j, MemLp (fun x ↦ c x i j) ⊤ (mu.restrict Omega)) :
+    (κ → W1p mu Omega 2) →L[ℝ] (κ → W1p mu Omega 2) →L[ℝ] ℝ :=
+  -- Cache the product instances for elaboration of the nested sum of bilinear maps.
+  letI : NormedAddCommGroup (κ → W1p mu Omega 2) := inferInstance
+  letI : NormedSpace ℝ (κ → W1p mu Omega 2) := inferInstance
+  ∑ i, ∑ j, (energyFormH1L (memLp_block_energyIntegrand hA hb hc i j)).bilinearComp
+    (ContinuousLinearMap.proj j) (ContinuousLinearMap.proj i)
+
+/-- Evaluation of the bundled system form. -/
+@[simp]
+theorem systemEnergyFormL_apply
+    (hA : ∀ r s, MemLp (fun x ↦ A x r s) ⊤ (mu.restrict Omega))
+    (hb : ∀ i s, MemLp (fun x ↦ b x i s) ⊤ (mu.restrict Omega))
+    (hc : ∀ i j, MemLp (fun x ↦ c x i j) ⊤ (mu.restrict Omega)) (u v : κ → W1p mu Omega 2) :
+    systemEnergyFormL hA hb hc u v = systemEnergyForm A b c u v := by
+  simp only [systemEnergyFormL, FunLike.coe_sum, Finset.sum_apply,
+    ContinuousLinearMap.bilinearComp_apply, ContinuousLinearMap.proj_apply, energyFormH1L_apply,
+    systemEnergyForm_eq_sum_energyFormH1 hA hb hc]
+
+end Blocks
 
 end TauCeti.PDE
