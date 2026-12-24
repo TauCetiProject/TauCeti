@@ -332,7 +332,7 @@ private theorem orientedJacobianAlong_eq_det_inCoordinates_mul (σ : Fin (finran
         (modelEquiv σ σ').toLinearEquiv),
     volumeForm_map_linearEquivAt_symm, map_trans_modelEquiv_symm _ σ σ',
     volumeForm_map_linearEquivAt_symm]
-  -- It remains to read the determinant of the coordinate expression through the linear equivalences.
+  -- What remains is the coordinate expression, read through the two linear equivalences.
   rw [ContinuousLinearMap.det, ContinuousLinearMap.toLinearMap_comp,
     ContinuousLinearMap.coe_inCoordinates_eq hx' hy', LinearEquiv.coe_trans,
     ContinuousLinearEquiv.toLinearMap_toContinuousLinearMap, LinearMap.comp_assoc]
