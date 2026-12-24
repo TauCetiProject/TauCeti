@@ -7,7 +7,8 @@ module
 
 public import Mathlib.Dynamics.PeriodicPts.Defs
 public import TauCeti.GroupTheory.Perm.OrbitCount.Basic
-import Mathlib.Data.ZMod.QuotientGroup
+import TauCeti.Data.Multiset.Bind
+import TauCeti.Dynamics.PeriodicPts.Basic
 
 /-!
 # Cycles of permutations intertwined by a map
@@ -15,13 +16,15 @@ import Mathlib.Data.ZMod.QuotientGroup
 Let `f : α → β` intertwine a permutation `σ` of `α` with a permutation `τ` of `β`, that is
 `f (σ x) = τ (f x)` for every `x` (`Function.Semiconj f σ τ`). Then `f` carries the cycle of `x`
 onto the cycle of `f x`, going round it a whole number of times. This file records the resulting
-relations between the cycle data of `σ` and of `τ`:
+relations between the cycle data of `σ` and of `τ`. The length of the cycle of `f x` divides the
+length of the cycle of `x` (`Function.Semiconj.minimalPeriod_dvd`), and moreover:
 
-* `Function.Semiconj.minimalPeriod_dvd`: the length of the cycle of `f x` divides the length of
-  the cycle of `x`.
-* `Function.Semiconj.ncard_sameCycle_and_eq_mul_minimalPeriod`: more precisely, the length of the
+* `Function.Semiconj.ncard_sameCycle_and_eq_mul_minimalPeriod`: the length of the
   cycle of `x` is the length of the cycle of `f x` times the number of points of the cycle of `x`
   that lie in the fibre of `f` through `x`.
+* `Function.Semiconj.fullCycleType_eq_sum`: the cycle type of `σ`, fixed points included, is
+  assembled from the cycles of `τ`. A cycle of `τ` of length `k` through `y` contributes `k` times
+  the cycle lengths of `σ ^ k` on the fibre of `f` over `y`.
 * `TauCeti.orbitCount_le_mul_orbitCount_of_semiconj`: if every fibre of `f` has at most `s`
   points, then `σ` has at most `s` times as many cycles as `τ`.
 
@@ -39,15 +42,7 @@ variable {α β : Type*}
 
 namespace Function.Semiconj
 
-variable {f : α → β} {fa : α → α} {fb : β → β}
-
-/-- If `f` intertwines `fa` with `fb`, the minimal period of `f x` under `fb` divides the
-minimal period of `x` under `fa`. When `x` is not periodic the right side is `0`. -/
-theorem minimalPeriod_dvd (h : Semiconj f fa fb) (x : α) :
-    minimalPeriod fb (f x) ∣ minimalPeriod fa x :=
-  ((isPeriodicPt_minimalPeriod fa x).map h).minimalPeriod_dvd
-
-variable {σ : Perm α} {τ : Perm β}
+variable {f : α → β} {σ : Perm α} {τ : Perm β}
 
 /-- If `f` intertwines the permutations `σ` and `τ`, the points of the cycle of `x` that `f`
 sends to `f x` form a single cycle of `σ ^ k`, where `k` is the length of the cycle of `f x`. -/
@@ -76,20 +71,95 @@ theorem setOf_sameCycle_and_eq (h : Semiconj f σ τ) (x : α) :
     exact (hk _).2 (dvd_mul_right _ _)
 
 /-- **The cycle of a point wraps round the cycle of its image.** If `f` intertwines the
-permutations `σ` and `τ` of finite types, the length of the cycle of `x` is the length of the
-cycle of `f x` times the number of points of the cycle of `x` lying in the fibre of `f`
-through `x`. -/
-theorem ncard_sameCycle_and_eq_mul_minimalPeriod [Finite α] (h : Semiconj f σ τ) (x : α) :
+permutations `σ` and `τ`, the length of the cycle of `x` is the length of the cycle of `f x` times
+the number of points of the cycle of `x` lying in the fibre of `f` through `x`. An infinite cycle
+counts as having length `0`, and an infinite set of points as having `0` elements. -/
+theorem ncard_sameCycle_and_eq_mul_minimalPeriod (h : Semiconj f σ τ) (x : α) :
     {y | σ.SameCycle x y ∧ f y = f x}.ncard * minimalPeriod τ (f x) = minimalPeriod σ x := by
-  classical
-  have := Fintype.ofFinite α
-  set k := minimalPeriod τ (f x)
-  have hσx : IsPeriodicPt σ (orderOf σ) x := by
-    rw [IsPeriodicPt, IsFixedPt, ← coe_pow, pow_orderOf_eq_one, Equiv.Perm.one_apply]
-  have hk : 0 < k := (hσx.map h).minimalPeriod_pos (orderOf_pos σ)
   rw [h.setOf_sameCycle_and_eq, ncard_setOf_sameCycle, coe_pow,
-    minimalPeriod_iterate_eq_div_gcd hk.ne', Nat.gcd_eq_right (h.minimalPeriod_dvd x)]
-  exact Nat.div_mul_cancel (h.minimalPeriod_dvd x)
+    h.minimalPeriod_iterate_mul_minimalPeriod]
+
+/-- If `f` intertwines the permutations `σ` and `τ` and `k` is the length of the cycle of `y`, then
+`σ ^ k` preserves the fibre of `f` over `y`. -/
+theorem apply_pow_minimalPeriod_eq_iff (h : Semiconj f σ τ) (y : β) (x : α) :
+    f ((σ ^ minimalPeriod τ y) x) = y ↔ f x = y := by
+  have hy : (τ ^ minimalPeriod τ y) y = y := by
+    rw [coe_pow, iterate_minimalPeriod]
+  rw [coe_pow, h.iterate_right _ x, ← coe_pow, (τ ^ minimalPeriod τ y).injective.eq_iff' hy]
+
+/-- The return map of `σ` to the fibre of `f` over `y`: the restriction of `σ ^ k`, for `k` the
+length of the cycle of `y` under `τ`. -/
+private noncomputable abbrev fibrePerm (h : Semiconj f σ τ) (y : β) : Perm {x // f x = y} :=
+  (σ ^ minimalPeriod τ y).subtypePerm (h.apply_pow_minimalPeriod_eq_iff y)
+
+/-- Two points of one fibre lie on one cycle of `σ` exactly when they lie on one cycle of the
+return map. -/
+private theorem sameCycle_fibrePerm_iff (h : Semiconj f σ τ) {y : β} {x x' : {x // f x = y}} :
+    (h.fibrePerm y).SameCycle x x' ↔ σ.SameCycle x.val x'.val := by
+  have hset := Set.ext_iff.mp (h.setOf_sameCycle_and_eq x.val) x'.val
+  simp only [Set.mem_ofPred_eq, x.property, x'.property, and_true] at hset
+  rw [sameCycle_subtypePerm, hset]
+
+/-- The length of a cycle of `σ` is its length under the return map times the length of the cycle
+below. -/
+private theorem minimalPeriod_fibrePerm_mul (h : Semiconj f σ τ) {y : β} (x : {x // f x = y}) :
+    minimalPeriod (h.fibrePerm y) x * minimalPeriod τ y = minimalPeriod σ x.val := by
+  have hval : Semiconj Subtype.val (h.fibrePerm y) ⇑(σ ^ minimalPeriod τ y) := fun _ ↦ by
+    rw [subtypePerm_apply]
+  rw [← hval.minimalPeriod_eq_of_injective Subtype.val_injective, coe_pow,
+    ← h.minimalPeriod_iterate_mul_minimalPeriod x.val, x.property]
+
+/-- The cycles of `σ` are the cycles of the return maps to the fibres over one representative of
+each cycle of `τ`. -/
+private theorem exists_equiv_sigma_quotient_fibrePerm (h : Semiconj f σ τ) :
+    ∃ e : (Σ q : orbitRel.Quotient (Subgroup.zpowers τ) β,
+        Quotient (SameCycle.setoid (h.fibrePerm q.out))) ≃ Quotient (SameCycle.setoid σ),
+      ∀ q x, e ⟨q, Quotient.mk _ x⟩ = Quotient.mk _ x.val := by
+  refine ⟨Equiv.ofBijective (fun p ↦ Quotient.map Subtype.val
+    (fun _ _ ↦ h.sameCycle_fibrePerm_iff.mp) p.2) ⟨?_, ?_⟩, fun _ _ ↦ rfl⟩
+  · rintro ⟨q, ⟨x⟩⟩ ⟨r, ⟨y⟩⟩ hxy
+    -- `SameCycle.setoid σ` relates two points when they are on the same cycle of `σ`.
+    have hσ : σ.SameCycle x.val y.val := Quotient.exact hxy
+    obtain rfl : q = r := (τ.existsUnique_sameCycle_orbitRel_out r.out).unique
+      (by simpa only [x.property, y.property] using hσ.map h) (SameCycle.refl τ _)
+    exact congrArg (Sigma.mk q) (Quotient.sound (h.sameCycle_fibrePerm_iff.mpr hσ))
+  · rintro ⟨x⟩
+    obtain ⟨q, hq, -⟩ := τ.existsUnique_sameCycle_orbitRel_out (f x)
+    obtain ⟨i, hi⟩ := hq.symm
+    have hx : f ((σ ^ i) x) = q.out := by rw [h.perm_zpow_right, hi]
+    exact ⟨⟨q, Quotient.mk _ ⟨_, hx⟩⟩, Quotient.sound (SameCycle.symm ⟨i, rfl⟩)⟩
+
+/-- **The cycle type of a permutation lying over another.** If `f` intertwines the permutations
+`σ` and `τ`, a cycle of `τ` of length `k` through `y` contributes to the cycle type of `σ`, fixed
+points included, the parts `a * k`, for `a` running over the parts of the cycle type of `σ ^ k` on
+the fibre of `f` over `y`. -/
+theorem fullCycleType_eq_sum [Fintype α] [DecidableEq α] [DecidableEq β]
+    [Fintype (orbitRel.Quotient (Subgroup.zpowers τ) β)] (h : Semiconj f σ τ) :
+    σ.fullCycleType = ∑ q : orbitRel.Quotient (Subgroup.zpowers τ) β,
+      ((σ ^ minimalPeriod τ q.out).subtypePerm (p := fun x ↦ f x = q.out)
+        (h.apply_pow_minimalPeriod_eq_iff q.out)).fullCycleType.map
+          (· * minimalPeriod τ q.out) := by
+  classical
+  obtain ⟨e, he⟩ := h.exists_equiv_sigma_quotient_fibrePerm
+  have hout (y) (x : {x // f x = y}) :
+      minimalPeriod (h.fibrePerm y) (Quotient.mk (SameCycle.setoid (h.fibrePerm y)) x).out =
+        minimalPeriod (h.fibrePerm y) x :=
+    SameCycle.minimalPeriod_eq (Quotient.mk_out (s := SameCycle.setoid (h.fibrePerm y)) x)
+  -- The cycle lengths of `σ`, listed over the cycles of the return maps.
+  have hσ : σ.fullCycleType = Finset.univ.val.map
+      fun p : Σ q : orbitRel.Quotient (Subgroup.zpowers τ) β,
+        Quotient (SameCycle.setoid (h.fibrePerm q.out)) ↦
+      minimalPeriod (h.fibrePerm p.1.out) p.2.out * minimalPeriod τ p.1.out := by
+    refine fullCycleType_eq_map_univ σ e.symm fun x ↦ ?_
+    obtain ⟨⟨q, ⟨y⟩⟩, hy⟩ := e.surjective (Quotient.mk _ x)
+    rw [← hy, e.symm_apply_apply]
+    exact (congrArg (· * _) (hout q.out y)).trans ((h.minimalPeriod_fibrePerm_mul y).trans
+      (SameCycle.minimalPeriod_eq (Quotient.exact ((he q y).symm.trans hy))))
+  have hfibre (y) : (h.fibrePerm y).fullCycleType = Finset.univ.val.map
+      fun c : Quotient (SameCycle.setoid (h.fibrePerm y)) ↦ minimalPeriod (h.fibrePerm y) c.out :=
+    fullCycleType_eq_map_univ (h.fibrePerm y) (Equiv.refl _) (hout y)
+  simp only [hσ, hfibre, Multiset.map_map, comp_def, ← Finset.univ_sigma_univ, Finset.sigma,
+    Multiset.map_sigma, Multiset.bind, Multiset.join, Finset.sum_eq_multiset_sum]
 
 end Function.Semiconj
 

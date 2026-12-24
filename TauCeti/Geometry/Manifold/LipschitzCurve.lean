@@ -263,6 +263,21 @@ theorem ae_mdifferentiableAt_Icc [FiniteDimensional ℝ E] [IsManifold I 1 M]
 
 end IsLocallyLipschitzCurveOn
 
+/-- A piecewise `C^n` curve on `[a, b]`, `n ≠ 0`, is differentiable at almost every parameter: at
+all but the finitely many breakpoints. -/
+theorem IsPiecewiseContMDiffOn.ae_mdifferentiableAt {n : ℕ∞ω}
+    (h : IsPiecewiseContMDiffOn I n γ a b) (hn : n ≠ 0) :
+    ∀ᵐ t ∂volume.restrict (Icc a b), MDifferentiableAt 𝓘(ℝ, ℝ) I γ t := by
+  refine h.induction_on
+    (P := fun u v ↦ ∀ᵐ t ∂volume.restrict (Icc u v), MDifferentiableAt 𝓘(ℝ, ℝ) I γ t)
+    (fun u v _ hγ ↦ ?_) fun u v w huv hvw h₁ h₂ ↦ ?_
+  · rw [← restrict_Ioo_eq_restrict_Icc]
+    filter_upwards [ae_restrict_mem measurableSet_Ioo] with t ht
+    exact (hγ.mdifferentiableOn hn t (Ioo_subset_Icc_self ht)).mdifferentiableAt
+      (Icc_mem_nhds ht.1 ht.2)
+  · rw [← Icc_union_Icc_eq_Icc huv.le hvw.le, ae_restrict_union_iff]
+    exact ⟨h₁, h₂⟩
+
 /-- **Piecewise `C¹` curves are locally Lipschitz.** -/
 theorem IsPiecewiseContMDiffOn.isLocallyLipschitzCurveOn (h : IsPiecewiseContMDiffOn I 1 γ a b) :
     IsLocallyLipschitzCurveOn I γ (Icc a b) :=

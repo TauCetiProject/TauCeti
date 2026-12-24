@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Algebra.Exact.Basic
 public import Mathlib.Algebra.Module.Equiv.Basic
+public import Mathlib.RingTheory.Finiteness.Defs
+import Mathlib.RingTheory.Finiteness.Cardinality
 
 /-!
 # Exact pairs for group homomorphisms and semilinear equivalences
@@ -22,6 +24,11 @@ semilinear equivalence over a ring isomorphism (`Function.Exact.conj_semilinearE
 transports resolutions from one ring to an isomorphic one. Over a single ring, the conjugated pair
 is exact exactly when the original one is (`LinearEquiv.symm_comp_comp_exact_iff_exact`).
 
+A short exact sequence of modules with finitely generated middle term is isomorphic to one of the
+form `0 → N → P → P ⧸ N → 0` with `P` in the universe of the ring
+(`Function.Exact.exists_submodule_equiv`). This reduces statements about modules in arbitrary
+universes to a single category of modules.
+
 The restrictions `p₁ → p₂ → p₃` of linear maps `f`, `g` to submodules they preserve form an exact
 pair exactly when `f p₁ = p₂ ∩ ker g` (`LinearMap.exact_restrict_iff`), and the restriction of `g`
 is surjective exactly when `g p₂ = p₃` (`LinearMap.surjective_restrict_iff`). These test exactness
@@ -29,6 +36,8 @@ of a sequence of lattices inside an exact sequence of vector spaces.
 -/
 
 public section
+
+universe u
 
 namespace MonoidHom
 
@@ -92,6 +101,32 @@ theorem symm_comp_comp_exact_iff_exact (e₁ : M₁ ≃ₗ[R] N₁) (e₂ : M₂
     postcomp_exact_iff_exact]
 
 end LinearEquiv
+
+/-- Every short exact sequence `0 → M₁ → M → M₂ → 0` with `M` finitely generated is isomorphic to
+`0 → N → P → P ⧸ N → 0` for a submodule `N` of a module `P` in the universe of the ring: there are
+linear equivalences between the terms that commute with the maps of the two sequences. -/
+theorem Function.Exact.exists_submodule_equiv {R : Type u} [Ring R] {M M₁ M₂ : Type*}
+    [AddCommGroup M] [Module R M] [AddCommGroup M₁] [Module R M₁] [AddCommGroup M₂] [Module R M₂]
+    [Module.Finite R M] {f : M₁ →ₗ[R] M} {g : M →ₗ[R] M₂} (hfg : Function.Exact f g)
+    (hf : Function.Injective f) (hg : Function.Surjective g) :
+    ∃ (P : Type u) (_ : AddCommGroup P) (_ : Module R P) (N : Submodule R P)
+      (e₁ : N ≃ₗ[R] M₁) (e : P ≃ₗ[R] M) (e₂ : (P ⧸ N) ≃ₗ[R] M₂),
+      f ∘ₗ e₁.toLinearMap = e.toLinearMap ∘ₗ N.subtype ∧
+        g ∘ₗ e.toLinearMap = e₂.toLinearMap ∘ₗ N.mkQ := by
+  -- Take for `P` a quotient of a finite free module, and for `N` the submodule of `P`
+  -- corresponding to `ker g`.
+  obtain ⟨k, π, hπ⟩ := Module.Finite.exists_fin' R M
+  let e : ((Fin k → R) ⧸ LinearMap.ker π) ≃ₗ[R] M := π.quotKerEquivOfSurjective hπ
+  have hmap : ((LinearMap.ker g).comap e.toLinearMap).map e.toLinearMap = LinearMap.ker g :=
+    Submodule.map_comap_eq_of_surjective e.surjective _
+  let e₁ := (e.ofSubmodules _ _ hmap).trans
+    ((LinearEquiv.ofEq _ _ (LinearMap.exact_iff.mp hfg)).trans (LinearEquiv.ofInjective f hf).symm)
+  refine ⟨_, _, _, (LinearMap.ker g).comap e.toLinearMap, e₁, e,
+    (Submodule.Quotient.equiv _ _ e hmap).trans (g.quotKerEquivOfSurjective hg), ?_, ?_⟩
+  · ext x
+    simp [e₁]
+  · ext x
+    simp
 
 namespace LinearMap
 

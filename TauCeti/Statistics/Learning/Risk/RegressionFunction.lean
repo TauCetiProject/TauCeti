@@ -162,6 +162,36 @@ theorem IsRegressionFunction.classificationError_eq_integral (hη : IsRegression
         simpa only [A, Set.mem_compl_iff, Set.mem_preimage, Set.mem_singleton_iff] using hx
       exact (ite_eq_right hnot).symm
 
+/-- Splitting a lower integral over features and labels by the label: against a finite joint
+measure with a regression function `η`, the integral of a measurable `f` is the integral over the
+feature marginal of `η x f(x, true) + (1 - η x) f(x, false)`. -/
+theorem IsRegressionFunction.lintegral_eq (hη : IsRegressionFunction P η)
+    {f : X × Bool → ENNReal} (hf : Measurable f) :
+    ∫⁻ z, f z ∂P = ∫⁻ x, (ENNReal.ofReal (η x) * f (x, true) +
+      ENNReal.ofReal (1 - η x) * f (x, false)) ∂(P.map Prod.fst) := by
+  -- The integral over the slice of label `b` is an integral against the weighted marginal.
+  have hslice : ∀ b : Bool, ∫⁻ z in univ ×ˢ {b}, f z ∂P =
+      ∫⁻ x, ENNReal.ofReal (if b then η x else 1 - η x) * f (x, b) ∂(P.map Prod.fst) := by
+    intro b
+    have hfb : Measurable fun x ↦ f (x, b) := hf.comp measurable_prodMk_right
+    have hdens : Measurable fun x ↦ ENNReal.ofReal (if b then η x else 1 - η x) := by
+      cases b
+      · exact (measurable_const.sub hη.measurable).ennreal_ofReal
+      · exact hη.measurable.ennreal_ofReal
+    rw [setLIntegral_congr_fun (MeasurableSet.univ.prod (measurableSet_singleton b))
+        (g := fun z ↦ f (z.1, b)) fun z hz ↦ by rw [← (mem_singleton_iff.mp hz.2)],
+      ← lintegral_map hfb measurable_fst, hη.map_restrict_prod_eq_withDensity b,
+      lintegral_withDensity_eq_lintegral_mul _ hdens hfb]
+    rfl
+  have hcompl : ((univ : Set X) ×ˢ ({true} : Set Bool))ᶜ = univ ×ˢ {false} := by
+    ext ⟨x, b⟩
+    cases b <;> simp
+  have hmeas : Measurable fun x ↦ ENNReal.ofReal (η x) * f (x, true) :=
+    hη.measurable.ennreal_ofReal.mul (hf.comp measurable_prodMk_right)
+  rw [← lintegral_add_compl f (MeasurableSet.univ.prod (measurableSet_singleton true)), hcompl,
+    hslice, hslice, lintegral_add_left hmeas]
+  simp only [ite_true, Bool.false_eq_true, ite_false]
+
 end TauCeti
 
 namespace MeasureTheory.Measure

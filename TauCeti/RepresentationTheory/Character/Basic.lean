@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.Trace.Basic
 public import TauCeti.RepresentationTheory.FDRep.Basic
 public import TauCeti.RepresentationTheory.Invariants
 import TauCeti.RepresentationTheory.AsAlgebraHom
+import TauCeti.RepresentationTheory.LinHom.Basic
 -- Non-public: a space of linear maps is finite-dimensional only when both spaces are.
 import TauCeti.LinearAlgebra.FiniteDimensional.LinearMap
 
@@ -85,7 +86,7 @@ namespace Representation
 
 /-- The trace of the action of a monoid-algebra element `a` after `ρ x` is the sum of the
 character values at `x * g` weighted by the coefficients of `a` at `g`. -/
-theorem trace_mul_asAlgebraHom_eq_sum {k G V : Type*} [Field k] [Monoid G] [Fintype G]
+theorem trace_mul_asAlgebraHom_eq_sum {k G V : Type*} [CommRing k] [Monoid G] [Fintype G]
     [AddCommGroup V] [Module k V] (ρ : Representation k G V) (a : MonoidAlgebra k G) (x : G) :
     LinearMap.trace k V (ρ x * ρ.asAlgebraHom a) =
       ∑ g : G, a.coeff g • ρ.character (x * g) := by
@@ -188,11 +189,8 @@ theorem character_linHom {k G V W : Type*} [Field k] [Group G] [AddCommGroup V] 
 @[simp]
 theorem character_dual {k G V : Type*} [Field k] [Group G] [AddCommGroup V] [Module k V]
     (ρ : Representation k G V) (g : G) : ρ.dual.character g = ρ.character g⁻¹ := by
-  have hdual : ρ.dual = linHom ρ (trivial k G k) := by
-    ext x f v
-    simp only [dual_apply, Module.Dual.transpose_apply, linHom_apply, LinearMap.comp_apply,
-      trivial_apply]
-  rw [hdual, character_linHom, char_trivial, Module.finrank_self, Nat.cast_one, mul_one]
+  rw [← linHom_trivial_eq_dual, character_linHom, char_trivial, Module.finrank_self, Nat.cast_one,
+    mul_one]
 
 /-- **A coset sum of characters is a trace.** Let `χ` and `χ'` be the characters of `ρ` and `ρ'`,
 let `σ = Representation.linHom ρ' ρ` be the action of `G` on `W →ₗ[k] V` by conjugation, and let

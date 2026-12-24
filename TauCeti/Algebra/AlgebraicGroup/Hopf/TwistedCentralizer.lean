@@ -93,7 +93,8 @@ noncomputable abbrev twistedCentralizer (σ : A →ₐ[R] A) (b : WithConv (H �
 theorem mem_twistedCentralizer_iff {σ : A →ₐ[R] A} {b g : WithConv (H →ₐ[R] A)} :
     g ∈ twistedCentralizer σ b ↔ g * b = b * mapValue σ g :=
   -- The group is given explicitly, for the reason stated in `twistedCentralizerCongr`.
-  MonoidHom.mem_fixedSubgroup_conj_comp_iff_mul_eq (G := WithConv (H →ₐ[R] A)) (mapValue σ) b g
+  (MonoidHom.mem_fixedSubgroup_conj_comp_iff_mul_eq_mul (G := WithConv (H →ₐ[R] A))
+    (mapValue σ) b g).trans eq_comm
 
 /-- The twisted centralizer of the identity is the group of points fixed by `σ`. -/
 theorem twistedCentralizer_one (σ : A →ₐ[R] A) :

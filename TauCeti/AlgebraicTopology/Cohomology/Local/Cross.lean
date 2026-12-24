@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.Cohomology.Cup.Relative
 public import Mathlib.Topology.Algebra.Module.Equiv.Prod
 public import TauCeti.Topology.Category.TopPair.ContinuousLinearEquiv
+public import TauCeti.AlgebraicTopology.Singular.ProdThomPair
 
 /-!
 # The cross product of local classes at the origin
@@ -19,7 +20,10 @@ spaces, a vector of `V₁ × V₂` is nonzero only if one of its components is, 
 
 `Hᵖ(V₁, V₁ ∖ {0}) × H^q(V₂, V₂ ∖ {0}) ⟶ Hᵖ⁺^q(V₁ × V₂, (V₁ × V₂) ∖ {0})`
 
-(`TauCeti.complZeroPairCross`). It is natural under products of continuous linear equivalences
+(`TauCeti.complZeroPairCross`). Pulling the second class back to the Thom pair
+`(V₁ × V₂, V₁ × (V₂ ∖ {0}))` of the product bundle instead, along `TauCeti.prodThomPairSnd`, gives
+the same product (`TauCeti.singularRelativeCupPullback_fst_prodThomPairSnd`). The product is
+natural under products of continuous linear equivalences
 (`TauCeti.complZeroPairCross_singularCohomologyMap_complZeroPairIso_hom`) and along injective
 continuous maps (`TauCeti.complZeroPairCross_singularCohomologyMap_ofSubsetMap`). On fibres of
 vector bundles it is the fibre value of the product of Thom pair classes. For finite-dimensional
@@ -107,6 +111,41 @@ theorem complZeroPairCross_def (V₁ V₂ : Type w) [TopologicalSpace V₁] [Zer
         (TopCat.ofHom (ContinuousMap.snd : C(V₁ × V₂, V₂))) isOpen_compl_singleton
         isOpen_compl_singleton (compl_zero_prod_subset V₁ V₂) p q n h :=
   (rfl)
+
+/-- The product of `a ∈ Hᵖ(V₁, V₁ ∖ {0})` with `g ∈ H^q(V₂, V₂ ∖ {0})` is the relative cup product
+of the pull-back of `a` along the first projection with the pull-back of `g` to the Thom pair
+`(V₁ × V₂, V₁ × (V₂ ∖ {0}))` of the product bundle (`TauCeti.prodThomPairSnd`). -/
+theorem singularRelativeCupPullback_fst_prodThomPairSnd (V₁ V₂ : Type w) [TopologicalSpace V₁]
+    [Zero V₁] [T1Space V₁] [TopologicalSpace V₂] [Zero V₂] [T1Space V₂] (u : T ⟶ R ⊗ S)
+    (μ : M ⊗ N ⟶ L) (p q n : ℕ) (h : p + q = n)
+    (a : (TopPair.ofSubset (X := TopCat.of V₁) ({0}ᶜ : Set V₁)).singularCohomology R k M p)
+    (g : (TopPair.ofSubset (X := TopCat.of V₂) ({0}ᶜ : Set V₂)).singularCohomology S k N q) :
+    TopCat.singularRelativeCupPullback k u μ (TopCat.ofHom (ContinuousMap.fst : C(V₁ × V₂, V₁)))
+        (𝟙 (TopCat.of (V₁ × V₂))) (A₂ := {z | z.2 ≠ 0}) isOpen_compl_singleton
+        (isOpen_compl_singleton.preimage continuous_snd) (compl_zero_prod_subset V₁ V₂) p q n h a
+        (TopPair.singularCohomologyMap (prodThomPairSnd V₁ V₂) q g) =
+      complZeroPairCross k V₁ V₂ u μ p q n h a g := by
+  have hsndm : MapsTo (TopCat.ofHom (ContinuousMap.snd : C(V₁ × V₂, V₂)))
+      {z : V₁ × V₂ | z.2 ≠ 0} ({0}ᶜ : Set V₂) := fun _ hz ↦ hz
+  have hsnd : prodThomPairSnd V₁ V₂ = TopPair.ofSubsetMap
+      (TopCat.ofHom (ContinuousMap.snd : C(V₁ × V₂, V₂))) hsndm :=
+    TopPair.hom_ext_of_fst _ (TopCat.ext fun z ↦ by
+      rw [prodThomPairSnd_fst_apply, TopPair.ofSubsetMap_fst_apply]
+      rfl)
+  have hid : MapsTo (𝟙 (TopCat.of V₁)) ({0}ᶜ : Set V₁) ({0}ᶜ) := fun _ h ↦ h
+  have e : TopPair.singularCohomologyMap (TopPair.ofSubsetMap (𝟙 (TopCat.of V₁)) hid) p a = a := by
+    rw [TopPair.ofSubsetMap_id, TopPair.singularCohomologyMap_id]
+    rfl
+  conv_lhs => rw [← e, hsnd]
+  rw [TopCat.singularRelativeCupPullback_singularCohomologyMap k
+    (f₁ := TopCat.ofHom (ContinuousMap.fst : C(V₁ × V₂, V₁))) (f₂ := 𝟙 (TopCat.of (V₁ × V₂)))
+    (g₁ := 𝟙 (TopCat.of V₁)) (g₂ := TopCat.ofHom (ContinuousMap.snd : C(V₁ × V₂, V₂)))
+    (A₂' := {z | z.2 ≠ 0}) (hA₁ := isOpen_compl_singleton) (hA₂ := isOpen_compl_singleton)
+    (hA₂' := isOpen_compl_singleton.preimage continuous_snd) (hg₁ := hid) (hg₂ := hsndm)
+    (hZ := compl_zero_prod_subset V₁ V₂) (hZ' := compl_zero_prod_subset V₁ V₂)]
+  rw [complZeroPairCross_def]
+  -- The two sides differ by `pr₁ ≫ 𝟙 = pr₁` in the first map of the cross product.
+  rfl
 
 end ComplZeroPairCross
 

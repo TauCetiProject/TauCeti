@@ -151,8 +151,8 @@ noncomputable def frobeniusTensorAut :
 theorem mem_frobeniusTensorAut_iff_mul_eq
     {η : Aut (FGComoduleCat.scalarExtensionMonoidalFunctor R H A)} :
     η ∈ frobeniusTensorAut σ θ ↔ η * θ = θ * tensorAutMapValue R H A A σ η :=
-  (MonoidHom.mem_fixedSubgroup_conj_comp_iff_mul_eq _ θ η).trans
-    (by rw [tensorAutMapValueHom_apply])
+  (MonoidHom.mem_fixedSubgroup_conj_comp_iff_mul_eq_mul _ θ η).trans
+    (by rw [eq_comm, tensorAutMapValueHom_apply])
 
 /-- The elements of `TauCeti.Tannaka.frobeniusTensorAut` are the tensor automorphisms whose
 components commute with the semilinear operators. -/

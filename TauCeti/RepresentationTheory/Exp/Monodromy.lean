@@ -7,7 +7,9 @@ module
 
 public import Mathlib.RepresentationTheory.Basic
 public import Mathlib.Topology.Algebra.Group.Basic
+public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import TauCeti.RingTheory.Nilpotent.Exp.Basic
+import TauCeti.LinearAlgebra.End.Exp
 import TauCeti.LinearAlgebra.End.Log
 import Mathlib.Tactic.LinearCombination
 
@@ -34,6 +36,9 @@ with a Frobenius element are special cases.
 
 ## Main results
 
+* `Representation.hasExpMonodromy_iff_exists_isOpen_sum`: on a finite-dimensional vector space,
+  exponential monodromy `N` is the formula `ρ w = ∑_{i < dim V} (τ w) ^ i / i! • N ^ i` on an open
+  subgroup.
 * `Representation.HasExpMonodromy.comp_eq_smul_comp`: naturality along a continuous homomorphism
   of groups that scales `τ` by `c`; the operator `N` goes to `c • N'`.
 * `Representation.HasExpMonodromy.comp_eq_comp`: naturality for one group.
@@ -132,5 +137,16 @@ theorem mul_eq_smul_mul (h : ρ.HasExpMonodromy τ N)
 end Conjugation
 
 end HasExpMonodromy
+
+/-- On a finite-dimensional vector space `V`, a representation `ρ` has exponential monodromy `N` for
+`τ`, with `N` nilpotent, if and only if `ρ w = ∑_{i < dim V} (τ w) ^ i / i! • N ^ i` on an open
+subgroup. -/
+theorem hasExpMonodromy_iff_exists_isOpen_sum {K V : Type*} [Field K] [AddCommGroup V] [Module K V]
+    [FiniteDimensional K V] [Module ℚ V] {ρ : Representation K W V} {τ : W → K}
+    {N : Module.End K V} (hN : IsNilpotent N) :
+    ρ.HasExpMonodromy τ N ↔ ∃ U : Subgroup W, IsOpen (U : Set W) ∧ ∀ w ∈ U,
+      ρ w = ∑ i ∈ Finset.range (Module.finrank K V), (τ w ^ i / (i.factorial : K)) • N ^ i := by
+  simp only [← hN.exp_smul_eq_sum_range_finrank]
+  exact ⟨fun h ↦ h.exists_isOpen, fun h ↦ ⟨hN, h⟩⟩
 
 end Representation
