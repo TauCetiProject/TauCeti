@@ -875,6 +875,30 @@ theorem exists_relative_boundary_of_comp {P : Type*} [AddCommGroup P] [Module R 
 
 end RelativeBoundary
 
+namespace InternalGrading
+
+section Semiring
+
+variable {k : Type u} [Semiring k] {A : Type v} [Semiring A] [Module k A]
+  {M : Type w} [AddCommMonoid M] [Module k M] [Module A M]
+  (𝒜 : ℤ → Submodule k A) [DirectSum.Decomposition 𝒜]
+  {G : InternalGrading k M ℤ} [SetLike.GradedSMul 𝒜 G.piece]
+
+/-- Over a scalar semiring graded with a lower bound, an internally graded module finitely generated
+over `A` has grading bounded below: all homogeneous pieces strictly below some degree vanish. -/
+theorem exists_piece_eq_bot_of_lt_of_moduleFinite [Module.Finite A M]
+    {b : ℤ} (h𝒜 : ∀ i < b, 𝒜 i = ⊥) :
+    ∃ b : ℤ, ∀ p < b, G.piece p = ⊥ := by
+  obtain ⟨b, hb⟩ := GradedModule.exists_forall_lt_forall_mem_piece_eq_zero 𝒜 G.piece id
+    (fun i hi ↦ (Submodule.eq_bot_iff _).mp (h𝒜 i hi)) fun i j a ha x hx ↦ by
+      rw [id_eq, add_comm]
+      exact SetLike.GradedSMul.smul_mem ha hx
+  exact ⟨b, fun p hp ↦ (Submodule.eq_bot_iff _).mpr (hb p hp)⟩
+
+end Semiring
+
+end InternalGrading
+
 section FiniteSupport
 
 variable {ι : Type*} [DecidableEq ι]
