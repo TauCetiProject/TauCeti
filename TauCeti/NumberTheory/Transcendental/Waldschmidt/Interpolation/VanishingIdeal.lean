@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Nullstellensatz
 public import TauCeti.NumberTheory.Transcendental.Waldschmidt.Interpolation.HilbertFunction
 import Mathlib.FieldTheory.Separable
 import Mathlib.RingTheory.Polynomial.UniqueFactorization
+import TauCeti.Algebra.Squarefree
 
 /-!
 # The coset ideals are vanishing ideals
@@ -132,9 +133,8 @@ theorem isRadical_waldschmidtCosetIdeal (h : N ≤ 1 ∨ (N : K) ≠ 0 ∧ a ≠
   have he : optionEquivLeft K _ (X none ^ N - C (a ^ N)) =
       Polynomial.X ^ N - Polynomial.C (C (a ^ N) : R) := by
     simp [optionEquivLeft_X_none, optionEquivLeft_C]
-  intro x hx
-  refine (isUnit_map_iff (optionEquivLeft K (Fin (finrank K U))) x).1 (hsep.squarefree _ ?_)
-  simpa [he] using map_dvd (optionEquivLeft K (Fin (finrank K U))) hx
+  rw [← TauCeti.squarefree_map_iff (optionEquivLeft K (Fin (finrank K U))), he]
+  exact hsep.squarefree
 
 variable [IsAlgClosed K]
 
