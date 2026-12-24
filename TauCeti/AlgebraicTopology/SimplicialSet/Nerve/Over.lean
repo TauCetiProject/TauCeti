@@ -99,6 +99,13 @@ private lemma toOverObj_comp_map {k n : ℕ} (s : ComposableArrows B n) {i j : F
   exact key (w := fun _ ↦ (Category.assoc _ _ _).symm.trans
     ((s.map_comp _ _).symm =≫ s.map (homOfLE h))) fun _ ↦ (s.map_comp _ _).symm
 
+/-- Equal operators give equal reindexed strings of objects over the `j`-th object. -/
+private lemma toOverObj_congr {k n : ℕ} (s : ComposableArrows B n) (j : Fin (n + 1))
+    {g g' : ⦋k⦌ ⟶ ⦋n⦌} (h : g = g') (hg : ∀ i, g.toOrderHom i ≤ j) :
+    toOverObj s j g hg = toOverObj s j g' (h ▸ hg) := by
+  subst h
+  rfl
+
 /-- The front face `b₀ ⟶ ⋯ ⟶ b_j` of a string `b₀ ⟶ ⋯ ⟶ bₙ`, as a string of objects over `b_j`: the
 structure map of `b_i` is the arrow `b_i ⟶ b_j` of the string. -/
 -- The object map must reduce, so that the structure maps have their stated types.
@@ -153,31 +160,42 @@ lemma frontOver_whiskerLeft {m n : ℕ} (s : ComposableArrows B n) (f : ⦋m⦌ 
     (j : Fin (m + 1)) :
     (s.whiskerLeft (SimplexCategory.toCat.map f).toFunctor).frontOver j =
       (s.frontOver (f.toOrderHom j)).whiskerLeft
-        (SimplexCategory.toCat.map (f.restrictFront j)).toFunctor := by
-  have key {k : ℕ} {l : Fin (n + 1)} {g g' : ⦋k⦌ ⟶ ⦋n⦌} (h : g = g') (hg) :
-      toOverObj s l g hg = toOverObj s l g' (h ▸ hg) := by
-    subst h
-    rfl
-  exact key (SimplexCategory.Hom.restrictFront_comp_subinterval f j).symm
+        (SimplexCategory.toCat.map (f.restrictFront j)).toFunctor :=
+  toOverObj_congr s _ (SimplexCategory.Hom.restrictFront_comp_subinterval f j).symm
     fun i ↦ f.toOrderHom.monotone (Fin.le_def.2 (Nat.le_of_lt_succ i.isLt))
+
+/-- The front face of a string at its last object is the string itself, with its arrows to the last
+object as structure maps. -/
+private lemma frontOver_last {n : ℕ} (s : ComposableArrows B n) :
+    s.frontOver (Fin.last n) =
+      Functor.toOver s (s.obj (Fin.last n)) (fun i ↦ s.map (homOfLE i.le_last))
+        (fun _ ↦ (s.map_comp _ _).symm) :=
+  -- The front face of full length is the identity operator. The remaining `rfl` is reindexing along
+  -- the identity, which is composition with an identity functor.
+  (toOverObj_congr s _ (TauCeti.SimplexCategory.subinterval_zero_eq_id _) fun i ↦ i.le_last).trans
+    rfl
 
 /-- The front face of a string at its last object is the string itself, as a string of objects over
 its last object: forgetting the structure maps gives back the string. -/
 -- High priority, as `frontOver_comp_forget` also applies, and leaves a reindexing of `s`.
 @[simp high]
 lemma frontOver_last_comp_forget {n : ℕ} (s : ComposableArrows B n) :
-    s.frontOver (Fin.last n) ⋙ Over.forget (s.obj (Fin.last n)) = s :=
-  Functor.toOver_comp_forget s _ _ fun _ ↦ (s.map_comp _ _).symm
+    s.frontOver (Fin.last n) ⋙ Over.forget (s.obj (Fin.last n)) = s := by
+  rw [frontOver_last]
+  exact Functor.toOver_comp_forget s _ _ fun _ ↦ (s.map_comp _ _).symm
 
 /-- A string `t` of objects over `b` is determined by its underlying string and the structure map
 `t_n ⟶ b` of its last object: composing the arrows to the last object with this structure map gives
 the structure maps of `t`. -/
-@[simp]
+-- Tried before subterms, as `simp` would first rewrite the object `(t ⋙ Over.forget b).obj _` in
+-- the types on the left side, which then no longer matches.
+@[simp↓]
 lemma frontOver_last_comp_map {n : ℕ} {b : B} (t : ComposableArrows (Over b) n) :
-    frontOver (t ⋙ Over.forget b) (Fin.last n) ⋙ Over.map (t.obj (Fin.last n)).hom = t :=
+    frontOver (t ⋙ Over.forget b) (Fin.last n) ⋙ Over.map (t.obj (Fin.last n)).hom = t := by
+  rw [frontOver_last]
   -- Both ends are functors given by the underlying string of `t` and a family of structure maps,
-  -- by definition of `frontOver`, `Over.map` and `Functor.toOver`; the two families agree since the
-  -- arrows of `t` are arrows over `b`.
+  -- by definition of `Over.map` and `Functor.toOver`; the two families agree since the arrows of
+  -- `t` are arrows over `b`.
   calc
     _ = Functor.toOver (t ⋙ Over.forget b) b
         (fun i ↦ (t.map (homOfLE i.le_last)).left ≫ (t.obj (Fin.last n)).hom)
