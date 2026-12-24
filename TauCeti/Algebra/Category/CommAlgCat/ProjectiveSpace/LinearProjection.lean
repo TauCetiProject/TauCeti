@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Category.CommAlgCat.ProjectiveSpace
 public import TauCeti.RingTheory.NoetherNormalization.Cone.Basic
 
+import TauCeti.LinearAlgebra.Unimodular
 import TauCeti.RingTheory.Ideal.Maps
 
 /-!
@@ -25,7 +26,8 @@ projective space `projSpace k ι`, with `ι` finite.
   to `projSpace k κ` (`linearProjection_app_of_val_eq`); the class `[Λ v]` does not depend on the
   coordinates `v` (`mk_evalForms_eq_of_mk_eq`).
 * `TauCeti.IsOverPoint Λ Qc v`: all `2 × 2` minors of `(Λ v, Qc)` vanish; for unimodular tuples
-  this says `[Λ v] = [Qc]` (`TauCeti.isOverPoint_iff_mk_eq`).
+  this says `[Λ v] = [Qc]` (`TauCeti.isOverPoint_iff_mk_eq`), so `v` has a unit multiple at which
+  the values of `Λ` are `Qc` (`TauCeti.exists_units_smul_of_isOverPoint`).
 -/
 
 public section
@@ -164,33 +166,23 @@ theorem IsOverPoint.map {Λ : κ → ι → k} {Qc : κ → k} {A B : Type*} [Co
   simpa only [Function.comp_apply, map_mul, AlgHom.commutes] using
     congrArg f (isOverPoint_iff.1 h a b)
 
-/-- Over `(1, q)`, with `Λ_0(v) = 1`, the other values of `Λ` at `v` are `q`. -/
-theorem evalForms_succ_of_isOverPoint {n : ℕ} {Λ : Fin (n + 1) → ι → k} {A : Type*} [CommRing A]
-    [Algebra k A] {q : Fin n → k} {v : ι → A} (h : IsOverPoint Λ (Fin.cons 1 q) v)
-    (h0 : evalForms Λ v 0 = 1) (l : Fin n) : evalForms Λ v l.succ = algebraMap k A (q l) := by
-  have := isOverPoint_iff.1 h l.succ 0
-  simpa [h0] using this
+/-- If `Qc a₀ = 1` and `Λ_{a₀}(v) = 1`, then the values of `Λ` at a tuple `v` over `Qc` are `Qc`. -/
+theorem evalForms_eq_of_isOverPoint {Λ : κ → ι → k} {Qc : κ → k} {A : Type*} [CommRing A]
+    [Algebra k A] {v : ι → A} (h : IsOverPoint Λ Qc v) {a₀ : κ} (hQ : Qc a₀ = 1)
+    (h0 : evalForms Λ v a₀ = 1) : evalForms Λ v = algebraMap k A ∘ Qc := by
+  funext a
+  simpa [hQ, h0] using isOverPoint_iff.1 h a a₀
 
-/-- A tuple `v` over `(1, q)` with unimodular values of `Λ` has a unit multiple with `Λ_0 = 1` and
-`Λ_{l+1} = q_l`. -/
-theorem exists_units_smul_of_isOverPoint {n : ℕ} {Λ : Fin (n + 1) → ι → k} {K : Type*}
-    [CommRing K] [Algebra k K] {q : Fin n → k} {v : ι → K}
-    (hΛv : Ideal.span (Set.range (evalForms Λ v)) = ⊤) (hov : IsOverPoint Λ (Fin.cons 1 q) v) :
-    ∃ u : Kˣ, evalForms Λ (u • v) 0 = 1 ∧
-      ∀ l, evalForms Λ (u • v) l.succ = algebraMap k K (q l) := by
-  have hL (a : Fin (n + 1)) : evalForms Λ v a =
-      algebraMap k K ((Fin.cons 1 q : Fin (n + 1) → k) a) * evalForms Λ v 0 := by
-    simpa using isOverPoint_iff.1 hov a 0
-  have h0 : IsUnit (evalForms Λ v 0) := by
-    rw [← Ideal.span_singleton_eq_top, eq_top_iff, ← hΛv, Ideal.span_le]
-    rintro _ ⟨a, rfl⟩
-    rw [hL a]
-    exact Ideal.mul_mem_left _ _ (Ideal.mem_span_singleton_self _)
-  let u : Kˣ := h0.unit⁻¹
-  have hu0 : evalForms Λ (u • v) 0 = 1 := by
-    rw [Units.smul_def, evalForms_smul, Pi.smul_apply, smul_eq_mul]
-    exact h0.val_inv_mul
-  exact ⟨u, hu0, evalForms_succ_of_isOverPoint ((isOverPoint_units_smul_iff u v).2 hov) hu0⟩
+/-- A tuple `v` over `Qc`, with `Λ v` and `Qc` unimodular, has a unit multiple at which the values
+of `Λ` are `Qc`. -/
+theorem exists_units_smul_of_isOverPoint {Λ : κ → ι → k} {Qc : κ → k} {K : Type*} [CommRing K]
+    [Algebra k K] {v : ι → K} (hΛv : Ideal.span (Set.range (evalForms Λ v)) = ⊤)
+    (hQ : Ideal.span (Set.range (algebraMap k K ∘ Qc)) = ⊤) (h : IsOverPoint Λ Qc v) :
+    ∃ u : Kˣ, evalForms Λ (u • v) = algebraMap k K ∘ Qc := by
+  obtain ⟨c, hc⟩ := (forall_mul_eq_mul_iff_exists_units hΛv hQ).1 fun a b ↦
+    (mul_comm _ _).trans (isOverPoint_iff.1 h b a)
+  refine ⟨c, funext fun a ↦ ?_⟩
+  rw [Units.smul_def, evalForms_smul, Pi.smul_apply, smul_eq_mul, hc a]
 
 end OverPoint
 

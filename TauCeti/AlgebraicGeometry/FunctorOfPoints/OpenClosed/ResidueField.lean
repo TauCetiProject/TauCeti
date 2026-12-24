@@ -95,9 +95,9 @@ theorem mem_iff_forall_map_toPrimeResidueField_mem (hG : IsOpenSubfunctor G)
   obtain ⟨m, hm, hIm⟩ := Ideal.exists_le_maximal I hne
   exact (map_toPrimeResidueField_eq_top_iff I ⟨m, hm.isPrime⟩).1 (h ⟨m, hm.isPrime⟩) hIm
 
-/-- A subfunctor is open if, at every point `x ∈ F(A)`, some ideal `I` of `A` decides membership at
-field points: `F(φ)(x)` lies in it exactly when no map from `B` to a field kills the image of `I`.
--/
+/-- A subfunctor `H` of `F` is open if for every point `x ∈ F(A)` there is an ideal `I` of `A` such
+that, for every map `φ : A ⟶ B` of algebras, `F(φ)(x)` lies in `H(B)` exactly when no map from `B`
+to a field kills the image of `I`. -/
 theorem isOpenSubfunctor_of_forall_isField {H : Subfunctor F}
     (hH : ∀ (A : CommAlgCat.{u} R) (x : F.obj (op (op A))), ∃ I : Ideal A,
       ∀ (B : CommAlgCat.{u} R) (φ : A ⟶ B), F.map φ.op.op x ∈ H.obj (op (op B)) ↔
