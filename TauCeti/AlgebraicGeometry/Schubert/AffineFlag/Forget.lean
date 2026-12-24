@@ -46,6 +46,8 @@ proper.
 * `TauCeti.AlgebraicGeometry.flagSchemeForget_comp` and
   `IsBaseChange.flagSchemeHom_comp_flagSchemeForget` describe how forgetting steps commutes
   with composition and base change.
+* `TauCeti.AlgebraicGeometry.isProper_transitionScheme_hom`: the transition schemes of a finite
+  module are proper over the base.
 * `TauCeti.AlgebraicGeometry.isProper_flagScheme_hom`: the flag scheme of a finite module is
   proper over the base.
 
@@ -228,10 +230,17 @@ instance isProper_flagGrassmannianProduct_hom [Module.Finite R M] :
   exact (MorphismProperty.overObj @IsProper).prop_product fun i ↦
     inferInstanceAs (IsProper (toSpec R M (q i)))
 
+/-- The transition scheme of a finite module is proper over the base: it is a closed subscheme of a
+finite product of proper Grassmannians. -/
+instance isProper_transitionScheme_hom [Module.Finite R M] {ι : Type*} {s t : ι → Fin n}
+    {α : ι → Module.End R M} : IsProper (transitionScheme R M q s t α).hom := by
+  rw [← Over.w (transitionSchemeι R M q s t α)]
+  infer_instance
+
 /-- **The flag scheme of a finite module is proper** over the base: it is a closed subscheme of
 a finite product of proper Grassmannians. -/
 instance isProper_flagScheme_hom [Module.Finite R M] : IsProper (flagScheme R M q).hom := by
-  rw [← Over.w (flagSchemeι R M q)]
+  rw [flagScheme_def]
   infer_instance
 
 /-- The forgetful morphisms of flag schemes of a finite module are proper. -/

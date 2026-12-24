@@ -13,6 +13,7 @@ import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.Data.ZMod.Basic
 import Mathlib.LinearAlgebra.Matrix.Adjugate
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
+import Mathlib.LinearAlgebra.Matrix.InvariantBasisNumber
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Positivity
 import TauCeti.Algebra.Ring.Idempotent.Basic
@@ -41,6 +42,9 @@ changes the system matrix to `σ.mapMatrix G * A * G⁻¹`. Its determinant is m
 
 * `Matrix.exists_perm_forall_ne_zero_of_det_ne_zero`: a square matrix with nonzero determinant has
   a permutation diagonal of nonzero entries.
+* `Matrix.exists_equiv_forall_ne_zero_of_mul_eq_one`: an invertible rectangular matrix over
+  a nontrivial commutative ring has nonzero entries along some bijection between its columns and its
+  rows.
 * `Matrix.det_eq_prod_diag_of_forall_ne_zero_le`: a square matrix whose nonzero entries move
   weakly down from left to right has the product of its diagonal entries as determinant.
 * `Matrix.exists_det_submatrix_succAbove_ne_zero_of_det_ne_zero`: a square matrix with nonzero
@@ -122,6 +126,18 @@ theorem exists_perm_forall_ne_zero_of_det_ne_zero {n R : Type*} [Fintype n] [Dec
   obtain ⟨σ, -, hσ⟩ := Finset.exists_ne_zero_of_sum_ne_zero h
   exact ⟨σ, fun i hi => hσ (by
     rw [Finset.prod_eq_zero (f := fun i => A (σ i) i) (Finset.mem_univ i) hi, smul_zero])⟩
+
+/-- If `B` and `C` are mutually inverse rectangular matrices over a nontrivial commutative ring,
+some bijection `e` between the columns and the rows of `B` has `B (e i) i ≠ 0` for every `i`. -/
+theorem exists_equiv_forall_ne_zero_of_mul_eq_one {m n R : Type*} [Fintype m] [Fintype n]
+    [DecidableEq m] [DecidableEq n] [CommRing R] [Nontrivial R] {B : Matrix m n R}
+    {C : Matrix n m R} (hBC : B * C = 1) (hCB : C * B = 1) : ∃ e : n ≃ m, ∀ i, B (e i) i ≠ 0 := by
+  let e : n ≃ m := Fintype.equivOfCardEq (square_of_invertible _ _ hCB hBC)
+  have h : B.submatrix e id * C.submatrix id e = 1 := by
+    rw [← submatrix_mul _ _ _ _ _ Function.bijective_id, hBC, submatrix_one_equiv]
+  obtain ⟨σ, hσ⟩ :=
+    exists_perm_forall_ne_zero_of_det_ne_zero (isUnit_det_of_right_inverse h).ne_zero
+  exact ⟨σ.trans e, hσ⟩
 
 /-- A square matrix whose nonzero entries move weakly down from left to right, in the sense that a
 nonzero entry in column `j` lies in no lower row than a nonzero entry in a later column `j'`, has
