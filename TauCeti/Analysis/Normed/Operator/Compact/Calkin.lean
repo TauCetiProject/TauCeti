@@ -9,6 +9,7 @@ public import Mathlib.Analysis.CStarAlgebra.ContinuousLinearMap
 public import Mathlib.Analysis.Normed.Operator.Compact.FiniteDimension
 public import TauCeti.Analysis.CStarAlgebra.Quotient
 public import TauCeti.Analysis.Normed.Operator.Compact.Basic
+import TauCeti.Analysis.Normed.Operator.Compact.Finite.Rank
 
 /-!
 # The Calkin algebra
@@ -106,10 +107,9 @@ an element of the ideal of compact operators. -/
 noncomputable def _root_.Submodule.compactStarProjection {𝕜 E : Type*} [RCLike 𝕜]
     [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] (V : Submodule 𝕜 E)
     (hV : FiniteDimensional 𝕜 V) : compactOperatorIdeal 𝕜 E :=
-  ⟨V.starProjection, mem_compactOperatorIdeal.2 <| by
-    have : ProperSpace V := FiniteDimensional.proper 𝕜 V
-    exact (isCompactOperator_of_locallyCompactSpace_rng V.subtypeL).comp_clm
-      V.orthogonalProjectionOnto⟩
+  ⟨V.starProjection, mem_compactOperatorIdeal.2 <| LinearMap.HasFiniteRange.isCompactOperator <| by
+    rw [LinearMap.HasFiniteRange, V.range_starProjection]
+    exact Module.Finite.iff_fg.1 hV⟩
 
 @[simp]
 theorem _root_.Submodule.coe_compactStarProjection {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E]
@@ -322,7 +322,9 @@ is exact. -/
 theorem exact_starAlgHom_mkStarAlgHom :
     Function.Exact (compactOperatorIdeal ℂ H).starAlgHom
       (mkStarAlgHom H).toNonUnitalStarAlgHom := fun T ↦ by
-  simp [mk_eq_zero_iff]
+  rw [StarAlgHom.coe_toNonUnitalStarAlgHom, coe_mkStarAlgHom, mk_apply,
+    ← TwoSidedIdeal.Quotient.mkStarAlgHom_apply]
+  exact TwoSidedIdeal.Quotient.exact_starAlgHom_mkStarAlgHom _ T
 
 variable (H) in
 /-- The quotient map from the bounded operators to the Calkin algebra is surjective, as a
