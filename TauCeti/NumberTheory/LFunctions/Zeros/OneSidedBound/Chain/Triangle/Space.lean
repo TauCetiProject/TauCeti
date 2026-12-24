@@ -7,13 +7,13 @@ module
 
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Chain.Grid
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Chain.Lower.Space
+public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Descent.Space
+public import TauCeti.NumberTheory.NumberField.CMField.IntegralAdeleNorm
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.Neg
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.OrthogonalSum
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SignedSpace
 import TauCeti.Data.Fintype.Fiber
-import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Descent.Space
 import TauCeti.NumberTheory.ModularForms.ThetaLift.Grid.Signature
-import TauCeti.NumberTheory.NumberField.CMField.IntegralAdeleNorm
 
 /-!
 # The spaces of the nodes of the two grids of the theta chain
@@ -22,18 +22,20 @@ The grid `Y` (`z = false`) and the enlarged grid (`z = true`) have at each offse
 `(i, j)` the signs `gridSign z o i j` on the index type `GridIndex z i j`. This file attaches a
 hermitian space with an adelic frame of these signs to every node (`gridSpace`):
 
-* on the first column of `Y`, the lower space `Y_j` (`lowerChainSpace`), reindexed along a
-  bijection `LowerChainIndex j ≃ GridIndex false 0 j` carrying the signs of `Y_j` to those of the
-  node (`lowerChainGridEquiv`): both have `3 ^ e'` indices and the same number of signs `-1`;
-* at the corner of the enlarged grid, `Y_0` plus one positive line, reindexed in the same way
-  (`lowerChainCornerEquiv`);
+* at offset `0`, on the first column `(0, j)` of `Y`, the lower space `Y_j` (`lowerChainSpace`),
+  reindexed along a bijection `LowerChainIndex j ≃ GridIndex false 0 j` carrying the signs of
+  `Y_j` to those of the node (`lowerChainGridEquiv`): both have `3 ^ e'` indices and the same
+  number of signs `-1`;
+* at offset `0`, at the corner of the enlarged grid, `Y_0` plus one positive line, reindexed in
+  the same way (`lowerChainCornerEquiv`);
 * at the corner `(0, 0)` at offset `o + 1`, the negative (`FramedHermitianSpace.neg`) of the space
   at offset `o`, since the next offset negates every sign there (`gridSign_succ_zero_zero`);
-* at every other node, the diagonal space of its signs (`FramedHermitianSpace.signed`).
+* at every other node, the diagonal space of its signs (`FramedHermitianSpace.signed`); for
+  `o ≥ 1` these are all nodes other than `(0, 0)`.
 
-The negative coordinates use one finite adele `ν` with `conj ν · ν = -1` (`gridFrameUnit`), the
-image of an integral one, which exists since the host field contains primitive fourth and seventh
-roots of unity (`Parameters.exists_integralIdele_star_mul_self_eq_neg_one`).
+The negative coordinates use one finite adele `ν` with `conj ν · ν = -1`, the image of the integral
+idele `Parameters.frameUnit` of the descent spaces, which exists since the host field contains
+primitive fourth and seventh roots of unity.
 
 The Weil data `W` (through the lower spaces) is a parameter, not a canonical choice.
 
@@ -41,13 +43,15 @@ The Weil data `W` (through the lower spaces) is a parameter, not a canonical cho
 
 * `TauCeti.OneSidedBound.AdmissibleData.lowerChainGridEquiv`,
   `TauCeti.OneSidedBound.AdmissibleData.lowerChainCornerEquiv`: the bijections of index types.
-* `TauCeti.OneSidedBound.AdmissibleData.gridFrameUnit`: the finite adele `ν`.
 * `TauCeti.OneSidedBound.AdmissibleData.gridSpace`: the space of a node.
 
 ## Main results
 
-* `TauCeti.OneSidedBound.AdmissibleData.gridSpace_zero_false_zero`: on the first column of `Y` the
-  space is `Y_j`.
+* `TauCeti.OneSidedBound.AdmissibleData.gridSpace_zero_false_zero`,
+  `TauCeti.OneSidedBound.AdmissibleData.gridSpace_zero_true_zero_zero`: at offset `0`, on the first
+  column of `Y` the space is `Y_j`, and at the corner of the enlarged grid it is `Y_0` plus a line.
+* `TauCeti.OneSidedBound.AdmissibleData.gridSpace_eq_signed`: at the other nodes it is the diagonal
+  space of the signs.
 * `TauCeti.OneSidedBound.AdmissibleData.gridSpace_succ_zero_zero`: at the corner, the space at
   offset `o + 1` is the negative of the space at offset `o`.
 
@@ -73,11 +77,6 @@ variable {P : Parameters} {vacuumBound : ℝ≥0} {x : ℕ} (D : AdmissibleData 
 local notation "m" => (2 ^ D.e : ℕ)
 local notation "E" => P.hostField (22 * D.e)
 
-/-- The base rank of the grids is the rank `3 ^ e'` of the target space. -/
-theorem gridBaseRank_eq : 3 ^ D.e' + 1 - 2 ^ D.e - 1 + 2 ^ D.e = 3 ^ D.e' := by
-  have := D.chainLength_le_rank
-  omega
-
 /-- The lower space `Y_j` and the node `(0, j)` of the grid `Y` have the same number of signs
 `-1`, so a bijection of their index types carries the signs of one to those of the other. -/
 theorem exists_lowerChainGridEquiv (j : ℕ) :
@@ -85,7 +84,7 @@ theorem exists_lowerChainGridEquiv (j : ℕ) :
       D.gridSign false 0 0 j ∘ σ = D.lowerChainSign j := by
   refine Function.exists_equiv_of_card_eq_of_occCount_neg_one_eq ?_ ?_
   · rw [Nat.card_eq_fintype_card, Nat.card_eq_fintype_card, card_lowerChainIndex]
-    simp [D.gridBaseRank_eq]
+    simp [D.three_pow_add_one_sub_two_pow_sub_one_add_two_pow]
   · rw [ThetaLift.occCount_gridSign_neg_one, Function.occCount_eq_card_filter,
       card_filter_lowerChainSign_eq_neg_one]
     have := D.chainLength_le_rank
@@ -112,7 +111,7 @@ theorem exists_lowerChainCornerEquiv :
   refine Function.exists_equiv_of_card_eq_of_occCount_neg_one_eq ?_ ?_
   · rw [Nat.card_eq_fintype_card, Nat.card_eq_fintype_card, Fintype.card_sum,
       card_lowerChainIndex]
-    simp [D.gridBaseRank_eq]
+    simp [D.three_pow_add_one_sub_two_pow_sub_one_add_two_pow]
   · rw [ThetaLift.occCount_gridSign_neg_one, Function.occCount_eq_card_filter]
     have hfilter :
         (Finset.univ.filter fun i ↦ Sum.elim (D.lowerChainSign 0) (1 : Unit → ℤˣ) i = -1) =
@@ -138,29 +137,18 @@ theorem sumElim_comp_symm_lowerChainCornerEquiv :
   ext i
   simp [lowerChainCornerEquiv]
 
-/-- At the corner `(0, 0)` the next offset negates every sign. -/
+/-- At the corner `(0, 0)` the next offset negates every sign
+(`ThetaLift.gridSign_succ_zero_zero`). -/
 theorem gridSign_succ_zero_zero (z : Bool) (o : ℕ) :
-    D.gridSign z (o + 1) 0 0 = -D.gridSign z o 0 0 := by
-  ext (n | (⟨i, _⟩ | ⟨i, _⟩))
-  · simp only [gridSign, ThetaLift.gridSign_inl, Pi.neg_apply, min_zero, add_zero]
-    rw [add_right_comm o 1]
-    split_ifs with h₁ h₂ h₂ <;> simp_all [Nat.odd_add_one]
-  · exact i.elim0
-  · exact i.elim0
-
-/-- A finite adele `ν` with `conj ν * ν = -1`, for the negative coordinates of the signed
-spaces and the negated spaces of the grids. -/
-noncomputable def gridFrameUnit : 𝔸ᶠ[E] :=
-  (((P.exists_integralIdele_star_mul_self_eq_neg_one (22 * D.e)).choose : _) : 𝔸ᶠ[E])
-
-/-- `conj ν * ν = -1` for `ν = gridFrameUnit`. -/
-theorem star_gridFrameUnit_mul_self : star D.gridFrameUnit * D.gridFrameUnit = -1 :=
-  coe_star_mul_self_eq_neg_one (P.exists_integralIdele_star_mul_self_eq_neg_one _).choose_spec
+    D.gridSign z (o + 1) 0 0 = -D.gridSign z o 0 0 :=
+  ThetaLift.gridSign_succ_zero_zero _ o
 
 /-- **The space of a node** of the grid `Y` (`z = false`) or of the enlarged grid (`z = true`) at
-offset `o`: the lower space `Y_j` on the first column of `Y`, `Y_0` plus a positive line at the
-corner of the enlarged grid, negated once per offset at the corner `(0, 0)`, and the diagonal
-space of its signs elsewhere. -/
+offset `o`. At offset `0`: the lower space `Y_j` on the first column `(0, j)` of `Y`, and `Y_0` plus
+a positive line at the corner of the enlarged grid. At the corner `(0, 0)` at offset `o + 1`: the
+negative of the space at offset `o`. At every other node, in particular at every node other than
+`(0, 0)` for `o ≥ 1`: the diagonal space of its signs, with the finite frame `ν = P.frameUnit` on
+the negative coordinates. -/
 noncomputable def gridSpace (W : WeilData (P.hostCMType (22 * D.e))) :
     ∀ (o : ℕ) (z : Bool) (i j : ℕ), FramedHermitianSpace E (D.gridSign z o i j)
   | 0, true, 0, 0 =>
@@ -170,27 +158,48 @@ noncomputable def gridSpace (W : WeilData (P.hostCMType (22 * D.e))) :
     ((D.lowerChainSpace W j).reindex (D.lowerChainGridEquiv j)).castSigns
       (D.lowerChainSign_comp_symm_lowerChainGridEquiv j)
   | o + 1, z, 0, 0 =>
-    ((gridSpace W o z 0 0).neg D.star_gridFrameUnit_mul_self).castSigns
+    ((gridSpace W o z 0 0).neg
+      (coe_star_mul_self_eq_neg_one (P.star_frameUnit_mul_self (22 * D.e)))).castSigns
       (D.gridSign_succ_zero_zero z o).symm
   | o, z, i, j =>
-    FramedHermitianSpace.signed E (D.gridFrameUnit) D.star_gridFrameUnit_mul_self
-      (D.gridSign z o i j)
+    FramedHermitianSpace.signed E ((P.frameUnit (22 * D.e) : _) : 𝔸ᶠ[E])
+      (coe_star_mul_self_eq_neg_one (P.star_frameUnit_mul_self (22 * D.e))) (D.gridSign z o i j)
 
-/-- On the first column of the triangle `false`, the space is the lower space `Y_j` reindexed
-along `lowerChainGridEquiv j`. -/
+/-- At offset `0`, on the first column `(0, j)` of the grid `Y` (row `0` of the triangle `false`),
+the space is the lower space `Y_j` reindexed along `lowerChainGridEquiv j`. -/
 theorem gridSpace_zero_false_zero (W : WeilData (P.hostCMType (22 * D.e))) (j : ℕ) :
     D.gridSpace W 0 false 0 j =
       ((D.lowerChainSpace W j).reindex (D.lowerChainGridEquiv j)).castSigns
         (D.lowerChainSign_comp_symm_lowerChainGridEquiv j) := by
   cases j <;> rfl
 
-/-- At the corner `(0, 0)`, the space at offset `o + 1` is the negation of the space at offset
+/-- At offset `0`, at the corner of the enlarged grid, the space is `Y_0` plus a positive line,
+reindexed along `lowerChainCornerEquiv`. -/
+theorem gridSpace_zero_true_zero_zero (W : WeilData (P.hostCMType (22 * D.e))) :
+    D.gridSpace W 0 true 0 0 =
+      (((D.lowerChainSpace W 0).sum (FramedHermitianSpace.standard E Unit)).reindex
+        D.lowerChainCornerEquiv).castSigns D.sumElim_comp_symm_lowerChainCornerEquiv :=
+  (rfl)
+
+/-- At the corner `(0, 0)`, the space at offset `o + 1` is the negative of the space at offset
 `o`. -/
 theorem gridSpace_succ_zero_zero (W : WeilData (P.hostCMType (22 * D.e))) (z : Bool) (o : ℕ) :
     D.gridSpace W (o + 1) z 0 0 =
-      ((D.gridSpace W o z 0 0).neg D.star_gridFrameUnit_mul_self).castSigns
+      ((D.gridSpace W o z 0 0).neg
+        (coe_star_mul_self_eq_neg_one (P.star_frameUnit_mul_self (22 * D.e)))).castSigns
         (D.gridSign_succ_zero_zero z o).symm := by
   cases z <;> rfl
+
+/-- At a node off the first row `i = 0`, or at a node `(0, j)` with `j ≠ 0` other than those of the
+grid `Y` at offset `0`, the space is the diagonal space of its signs. -/
+theorem gridSpace_eq_signed (W : WeilData (P.hostCMType (22 * D.e))) {o : ℕ} {z : Bool}
+    {i j : ℕ} (h : i ≠ 0 ∨ j ≠ 0 ∧ (o ≠ 0 ∨ z = true)) :
+    D.gridSpace W o z i j =
+      FramedHermitianSpace.signed E ((P.frameUnit (22 * D.e) : _) : 𝔸ᶠ[E])
+        (coe_star_mul_self_eq_neg_one (P.star_frameUnit_mul_self (22 * D.e)))
+        (D.gridSign z o i j) := by
+  rcases o with _ | o <;> rcases z with _ | _ <;> rcases i with _ | i <;> rcases j with _ | j <;>
+    first | rfl | simp at h
 
 end OneSidedBound.AdmissibleData
 

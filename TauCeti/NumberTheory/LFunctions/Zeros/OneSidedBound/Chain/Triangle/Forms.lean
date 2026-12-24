@@ -106,6 +106,20 @@ def columnKernel (e₀ : ∀ z, infiniteAdelicUnitaryGroup E (D.gridSign z 0 0 0
     (fun i k ↦ k ∘ (infiniteAdelicUnitaryGroup.negEquivOfEq (D.gridSign_succ_zero_zero z i)).symm)
     i
 
+/-- At row `0` the column kernel is the corner kernel `e₀ z`. -/
+@[simp]
+theorem columnKernel_zero (e₀ : ∀ z, infiniteAdelicUnitaryGroup E (D.gridSign z 0 0 0) → ℂ)
+    (z : Bool) : D.columnKernel e₀ z 0 = e₀ z :=
+  (rfl)
+
+/-- The column kernel of row `i + 1` is that of row `i` carried along the negation. -/
+@[simp]
+theorem columnKernel_succ (e₀ : ∀ z, infiniteAdelicUnitaryGroup E (D.gridSign z 0 0 0) → ℂ)
+    (z : Bool) (i : ℕ) :
+    D.columnKernel e₀ z (i + 1) = D.columnKernel e₀ z i ∘
+      (infiniteAdelicUnitaryGroup.negEquivOfEq (D.gridSign_succ_zero_zero z i)).symm :=
+  (rfl)
+
 /-- **Types of the triangle with the product Haar measure**: `placeHaar` at every node, the kernels
 `e₀` at the corners carried down the column `0` (`columnKernel`), and arbitrary kernels `e` off the
 column `0`. The compatibility of the measures is `map_negEquivOfEq_placeHaar`. -/
@@ -118,6 +132,33 @@ def TriangleTypes.ofPlaceHaar (e₀ : ∀ z, infiniteAdelicUnitaryGroup E (D.gri
   map_neg _ _ := (infiniteAdelicUnitaryGroup.map_negEquivOfEq_placeHaar _).symm
   comp_neg _ _ := rfl
   isHaarMeasure _ _ _ := inferInstance
+
+/-- The measures of `TriangleTypes.ofPlaceHaar` are `placeHaar`. -/
+@[simp]
+theorem TriangleTypes.ofPlaceHaar_μ
+    (e₀ : ∀ z, infiniteAdelicUnitaryGroup E (D.gridSign z 0 0 0) → ℂ)
+    (e : ∀ z i n, infiniteAdelicUnitaryGroup E (D.gridSign z i 0 (n + 1)) → ℂ) (z : Bool)
+    (i n : ℕ) :
+    (TriangleTypes.ofPlaceHaar D e₀ e).μ z i n = infiniteAdelicUnitaryGroup.placeHaar E _ :=
+  (rfl)
+
+/-- The kernels of `TriangleTypes.ofPlaceHaar` on the column `0` are the column kernels. -/
+@[simp]
+theorem TriangleTypes.ofPlaceHaar_e_zero
+    (e₀ : ∀ z, infiniteAdelicUnitaryGroup E (D.gridSign z 0 0 0) → ℂ)
+    (e : ∀ z i n, infiniteAdelicUnitaryGroup E (D.gridSign z i 0 (n + 1)) → ℂ) (z : Bool)
+    (i : ℕ) :
+    (TriangleTypes.ofPlaceHaar D e₀ e).e z i 0 = D.columnKernel e₀ z i :=
+  (rfl)
+
+/-- The kernels of `TriangleTypes.ofPlaceHaar` off the column `0` are the given ones. -/
+@[simp]
+theorem TriangleTypes.ofPlaceHaar_e_succ
+    (e₀ : ∀ z, infiniteAdelicUnitaryGroup E (D.gridSign z 0 0 0) → ℂ)
+    (e : ∀ z i n, infiniteAdelicUnitaryGroup E (D.gridSign z i 0 (n + 1)) → ℂ) (z : Bool)
+    (i n : ℕ) :
+    (TriangleTypes.ofPlaceHaar D e₀ e).e z i (n + 1) = e z i n :=
+  (rfl)
 
 variable {D} (T : D.TriangleTypes)
 
@@ -142,6 +183,23 @@ def triangleNegStep (z : Bool) (i : ℕ) :
     (D.negEquivOfEq_mem_rationalPoints_gridSpace_succ_iff W z i) (T.μ z i 0) (T.e z i 0)
     (T.map_neg z i) (T.comp_neg z i)
 
+/-- The form `triangleNegStep F` takes at `g⁻` the value of `F` at `g`. -/
+@[simp]
+theorem triangleNegStep_apply (z : Bool) (i : ℕ) (F : TriangleForm W T z i 0)
+    (g : adelicUnitaryGroup E (D.gridSign z i 0 0)) :
+    (triangleNegStep W T z i F).val
+        (adelicUnitaryGroup.negEquivOfEq (D.gridSign_succ_zero_zero z i) g) = F.val g :=
+  FramedHermitianSpace.formsOfTypeNegEquivOfEq_apply _ _ _ _ _ _ F g
+
+/-- The inverse of `triangleNegStep` takes `F` to the form whose value at `g` is that of `F` at
+`g⁻`. -/
+@[simp]
+theorem triangleNegStep_symm_apply (z : Bool) (i : ℕ) (F : TriangleForm W T z (i + 1) 0)
+    (g : adelicUnitaryGroup E (D.gridSign z i 0 0)) :
+    ((triangleNegStep W T z i).symm F).val g =
+      F.val (adelicUnitaryGroup.negEquivOfEq (D.gridSign_succ_zero_zero z i) g) := by
+  rw [← triangleNegStep_apply W T z i, LinearEquiv.apply_symm_apply]
+
 /-- **The negations of the triangle**: the linear isomorphism from the forms at `(0, 0)` to those
 at `(i, 0)`, composed of `i` negations `triangleNegStep`. -/
 def triangleNegEquiv (z : Bool) (i : ℕ) :
@@ -161,6 +219,15 @@ theorem triangleNegEquiv_succ (z : Bool) (i : ℕ) :
       (triangleNegEquiv W T z i).trans (triangleNegStep W T z i) :=
   (rfl)
 
+/-- The copy in row `i + 1` of a form `y` at the corner takes at `g⁻` the value of its copy in
+row `i` at `g`. -/
+theorem triangleNegEquiv_succ_apply (z : Bool) (i : ℕ) (y : TriangleForm W T z 0 0)
+    (g : adelicUnitaryGroup E (D.gridSign z i 0 0)) :
+    (triangleNegEquiv W T z (i + 1) y).val
+        (adelicUnitaryGroup.negEquivOfEq (D.gridSign_succ_zero_zero z i) g) =
+      (triangleNegEquiv W T z i y).val g := by
+  rw [triangleNegEquiv_succ, LinearEquiv.trans_apply, triangleNegStep_apply]
+
 variable (D) in
 /-- The level at the corner of the triangle: the level of the auxiliary places, trivial residues,
 for `z = false`, and the principal level of `ϖ ^ b` for `z = true`. -/
@@ -171,16 +238,26 @@ def triangleBaseLevel : ∀ z : Bool, Subgroup (finiteAdelicUnitaryGroup E (D.Gr
 variable (D) in
 /-- The base level of the triangle `false` is the level of the auxiliary places with trivial
 residues. -/
+@[simp]
 theorem triangleBaseLevel_false :
     D.triangleBaseLevel false = residueLevel E _ (fun w : D.auxiliaryPrimePlaces ↦ w.val) ⊥ :=
+  (rfl)
+
+variable (D) in
+/-- The base level of the triangle `true` is the principal level of `ϖ ^ b`. -/
+@[simp]
+theorem triangleBaseLevel_true :
+    D.triangleBaseLevel true = principalUnitaryLevel E _ (span {D.auxiliaryLevelFactor} ^ D.b) :=
   (rfl)
 
 /-- The base level consists of integral points. -/
 theorem triangleBaseLevel_le_integralAdelicUnitaryGroup (z : Bool) :
     D.triangleBaseLevel z ≤ integralAdelicUnitaryGroup E (D.GridIndex z 0 0) := by
   cases z
-  · exact residueLevel_le_integralAdelicUnitaryGroup _ _ (fun w : D.auxiliaryPrimePlaces ↦ w.val) ⊥
-  · exact principalUnitaryLevel_le_integralAdelicUnitaryGroup E _ _
+  · rw [triangleBaseLevel_false]
+    exact residueLevel_le_integralAdelicUnitaryGroup _ _ (fun w : D.auxiliaryPrimePlaces ↦ w.val) ⊥
+  · rw [triangleBaseLevel_true]
+    exact principalUnitaryLevel_le_integralAdelicUnitaryGroup E _ _
 
 variable (D) in
 /-- The principal level of the triangle modulus is contained in the base level. -/
@@ -190,11 +267,11 @@ theorem principalUnitaryLevel_triangleModulus_le_triangleBaseLevel {m : ℕ} (z 
       D.triangleBaseLevel z := by
   classical
   cases z
-  · exact principalUnitaryLevel_le_residueLevel (w := fun w : D.auxiliaryPrimePlaces ↦ w.val)
+  · rw [triangleBaseLevel_false]
+    exact principalUnitaryLevel_le_residueLevel (w := fun w : D.auxiliaryPrimePlaces ↦ w.val)
       fun w ↦ (triangleModulus_false (D := D) ξ).symm ▸
         (D.twistModulus_le_asIdeal_iff ξ one_ne_zero w.val).mpr (Finset.mem_union_left _ w.prop)
-  · change _ ≤ principalUnitaryLevel E _ (span {D.auxiliaryLevelFactor} ^ D.b)
-    rw [triangleModulus_true]
+  · rw [triangleBaseLevel_true, triangleModulus_true]
 
 /-- The forms at the corner `(0, 0)` of the triangle `z` fixed by `triangleBaseLevel z`. -/
 def triangleBase (z : Bool) : Submodule ℂ (TriangleForm W T z 0 0) :=
@@ -208,19 +285,8 @@ theorem mem_triangleBase_iff (z : Bool) (v : TriangleForm W T z 0 0) :
       ∀ k : finiteAdelicUnitaryGroup E (D.GridIndex z 0 0), k ∈ D.triangleBaseLevel z →
       (((D.gridSpace W 0 z 0 0).formsOfType (T.μ z 0 0) (T.e z 0 0)).toRepresentation k v) =
         v := by
-  change v.val ∈ (D.gridSpace W 0 z 0 0).formsOfTypeOfLevel (T.μ z 0 0) (T.e z 0 0)
-    (D.triangleBaseLevel z) ↔ _
-  rw [FramedHermitianSpace.mem_formsOfTypeOfLevel_iff]
-  refine ⟨fun hv k hk ↦ Subtype.ext (FramedHermitianSpace.BoundedAutomorphicFunction.ext
-    fun g ↦ ?_), fun h ↦ ⟨v.prop, fun k hk g ↦ ?_⟩⟩
-  · rw [Subrepresentation.coe_toRepresentation_apply,
-      FramedHermitianSpace.boundedAutomorphicRepresentation_apply]
-    exact hv.2 k hk g
-  · have := congrArg (fun F ↦ (F.val : (D.gridSpace W 0 z 0 0).BoundedAutomorphicFunction) g)
-      (h k hk)
-    simp only [Subrepresentation.coe_toRepresentation_apply,
-      FramedHermitianSpace.boundedAutomorphicRepresentation_apply] at this
-    exact this
+  unfold triangleBase
+  exact Submodule.mem_comap.trans (FramedHermitianSpace.val_mem_formsOfTypeOfLevel_iff _ v)
 
 /-- The negations of the triangle commute with right translation by `G_f`. -/
 theorem triangleNegEquiv_toRepresentation (z : Bool)

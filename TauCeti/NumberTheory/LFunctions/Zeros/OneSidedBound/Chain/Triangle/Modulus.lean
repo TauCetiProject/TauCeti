@@ -14,19 +14,20 @@ import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Auxiliary.Nonem
 
 The triangle `z` of the theta chain is twisted by the ideal `triangleModulus z ξ`: the twist
 modulus `𝔪_c(ξ')` with `(ξ', c) = (ξ, 1)` for `z = false` and `(1, b)` for `z = true`
-(`triangleModulus_eq_twistModulus`). It is nonzero, so it is the finite part of a modulus with
-empty infinite part (`triangleModulusM`), whose places are the auxiliary prime places and the
-places of `ξ'`. No two of these places are conjugate, so this modulus is conjugation-free
-(`isConjFree_triangleModulusM`).
+(`triangleModulus_eq_twistModulus`). It is nonzero, so it is the finite part of a ray class modulus
+with empty infinite part (`triangleRayModulus`), whose places are the auxiliary prime places and
+the places of `ξ'`. No two of these places are conjugate, so this modulus is conjugation-free
+(`isConjFree_triangleRayModulus`). Both facts hold for every twist modulus
+(`mem_support_ofIdeal_twistModulus_iff`, `isConjFree_ofIdeal_twistModulus`).
 
 ## Main definitions
 
-* `TauCeti.OneSidedBound.AdmissibleData.triangleModulusM`: the modulus of the triangle.
+* `TauCeti.OneSidedBound.AdmissibleData.triangleRayModulus`: the ray class modulus of the triangle.
 
 ## Main results
 
-* `TauCeti.OneSidedBound.AdmissibleData.mem_support_triangleModulusM_iff`: its places.
-* `TauCeti.OneSidedBound.AdmissibleData.isConjFree_triangleModulusM`: it is conjugation-free.
+* `TauCeti.OneSidedBound.AdmissibleData.mem_support_triangleRayModulus_iff`: its places.
+* `TauCeti.OneSidedBound.AdmissibleData.isConjFree_triangleRayModulus`: it is conjugation-free.
 -/
 
 public section
@@ -51,61 +52,48 @@ theorem triangleModulus_eq_twistModulus {m : ℕ} (z : Bool)
     D.triangleModulus z ξ = D.twistModulus (bif z then 1 else ξ) (bif z then D.b else 1) := by
   cases z <;> simp
 
-/-- The triangle modulus is nonzero: it contains the norm of the modulus of the twist times a power
-of `p₀ p₁`. -/
+/-- The triangle modulus is nonzero (`twistModulus_ne_bot`). -/
 theorem triangleModulus_ne_bot {m : ℕ} (z : Bool) (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) m) :
     D.triangleModulus z ξ ≠ ⊥ := by
-  intro h
-  have hmem := D.modulusNorm_mul_auxiliaryLevel_pow_mem_twistModulus (bif z then 1 else ξ)
-    (bif z then D.b else 1)
-  rw [← triangleModulus_eq_twistModulus, h, Submodule.mem_bot, Nat.cast_eq_zero] at hmem
-  exact (Nat.mul_pos (MFoldTwist.modulusNorm_pos _)
-    (pow_pos (Nat.mul_pos D.prime_p₀.pos D.prime_p₁.pos) _)).ne' hmem
+  rw [triangleModulus_eq_twistModulus]
+  exact D.twistModulus_ne_bot _ _
 
-/-- The triangle modulus as a modulus with empty infinite part. -/
-def triangleModulusM {m : ℕ} (z : Bool) (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) m) : Modulus E where
-  finitePart := D.triangleModulus z ξ
-  finitePart_ne_bot := D.triangleModulus_ne_bot z ξ
-  infinitePart := ∅
+/-- The triangle modulus as a ray class modulus: finite part `triangleModulus z ξ` and empty
+infinite part. -/
+def triangleRayModulus {m : ℕ} (z : Bool) (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) m) :
+    Modulus E :=
+  Modulus.ofIdeal (D.triangleModulus z ξ) (D.triangleModulus_ne_bot z ξ)
 
-/-- The finite part of the triangle modulus is `triangleModulus z ξ`. -/
+/-- The finite part of the triangle ray modulus is `triangleModulus z ξ`. -/
 @[simp]
-theorem triangleModulusM_finitePart {m : ℕ} (z : Bool) (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) m) :
-    (D.triangleModulusM z ξ).finitePart = D.triangleModulus z ξ :=
+theorem triangleRayModulus_finitePart {m : ℕ} (z : Bool)
+    (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) m) :
+    (D.triangleRayModulus z ξ).finitePart = D.triangleModulus z ξ :=
   (rfl)
 
-/-- The places of the triangle modulus are the auxiliary prime places and the places of the twist
-`ξ'`, with `ξ' = ξ` in the grid `false` and `ξ' = 1` in the grid `true`. -/
-theorem mem_support_triangleModulusM_iff {m : ℕ} (z : Bool)
+/-- The places of the triangle ray modulus are the auxiliary prime places and the places of the
+twist `ξ'`, with `ξ' = ξ` in the grid `false` and `ξ' = 1` in the grid `true`
+(`mem_support_ofIdeal_twistModulus_iff`). -/
+theorem mem_support_triangleRayModulus_iff {m : ℕ} (z : Bool)
     (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) m) (w : HeightOneSpectrum (𝓞 E)) :
-    w ∈ (D.triangleModulusM z ξ).support ↔
+    w ∈ (D.triangleRayModulus z ξ).support ↔
       w ∈ D.auxiliaryPrimePlaces ∨ w ∈ (bif z then 1 else ξ).modulus := by
   classical
-  rw [← Finset.mem_union]
   have hc : (bif z then D.b else 1) ≠ 0 := by cases z <;> simp [D.b_pos.ne']
-  rw [Modulus.mem_support_iff, Ideal.dvd_iff_le]
-  change D.triangleModulus z ξ ≤ _ ↔ _
-  rw [triangleModulus_eq_twistModulus]
-  exact D.twistModulus_le_asIdeal_iff _ hc w
+  rw [← Finset.mem_union, ← D.mem_support_ofIdeal_twistModulus_iff _ hc, Modulus.mem_support_iff,
+    Modulus.mem_support_iff, triangleRayModulus_finitePart, Modulus.ofIdeal_finitePart,
+    triangleModulus_eq_twistModulus]
 
-/-- The triangle modulus has a place: every auxiliary prime place divides it. -/
-theorem support_triangleModulusM_nonempty {m : ℕ} (z : Bool)
-    (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) m) : (D.triangleModulusM z ξ).support.Nonempty := by
+/-- The triangle ray modulus has a place: every auxiliary prime place divides it. -/
+theorem support_triangleRayModulus_nonempty {m : ℕ} (z : Bool)
+    (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) m) : (D.triangleRayModulus z ξ).support.Nonempty := by
   obtain ⟨w, hw⟩ := D.auxiliaryPrimePlaces_nonempty
-  exact ⟨w, (D.mem_support_triangleModulusM_iff z ξ w).mpr (.inl hw)⟩
+  exact ⟨w, (D.mem_support_triangleRayModulus_iff z ξ w).mpr (.inl hw)⟩
 
-/-- The triangle modulus is conjugation-free: the auxiliary prime places and the places of a twist
-contain no conjugate pair (`disjoint_union_complexConj_auxiliaryPrimePlaces`). -/
-theorem isConjFree_triangleModulusM {m : ℕ} (z : Bool) (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) m) :
-    (D.triangleModulusM z ξ).IsConjFree := by
-  classical
-  rw [Modulus.isConjFree_def]
-  intro w hw hcw
-  rw [mem_support_triangleModulusM_iff, ← Finset.mem_union, ← Finset.mem_coe,
-    Finset.coe_union] at hw hcw
-  refine Set.disjoint_left.mp
-    (D.disjoint_union_complexConj_auxiliaryPrimePlaces (bif z then 1 else ξ)) hcw ?_
-  rw [HeightOneSpectrum.conjPlace_eq_smul]
-  exact Set.smul_mem_smul_set hw
+/-- The triangle ray modulus is conjugation-free (`isConjFree_ofIdeal_twistModulus`). -/
+theorem isConjFree_triangleRayModulus {m : ℕ} (z : Bool)
+    (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) m) : (D.triangleRayModulus z ξ).IsConjFree :=
+  (D.isConjFree_ofIdeal_twistModulus _ _).of_finitePart_le (by
+    rw [triangleRayModulus_finitePart, Modulus.ofIdeal_finitePart, triangleModulus_eq_twistModulus])
 
 end TauCeti.OneSidedBound.AdmissibleData

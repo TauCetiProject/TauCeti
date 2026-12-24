@@ -29,20 +29,19 @@ types `T.e z i n` and `T.e z i (n + 1)`, with
 * the kernel `triangleKernel`: the pair theta kernel `W.pairThetaKernel` of the edge characters
   `gridChar υ ξ (!z) (n + i)` at the ranks of the two nodes, read as automorphic characters of
   `U(1)` (`gridAutChar`), for a lattice invariant functional `θ`;
-* the datum `triangleDatum`: the datum modulo the triangle modulus (`triangleModulusM`) whose
-  finite part is the point datum of the embedding `gridColumnEmbedding` of the node `(0, n)` into
-  `(0, n + 1)` and whose real part is the polynomial vector of the harmonic `gridHarmonic`.
+* the datum `triangleDatum`: the datum modulo the triangle modulus (`triangleRayModulus`) whose
+  finite part is the point datum of the embedding `ThetaLift.GridIndex.castSucc` of the node
+  `(0, n)` into `(0, n + 1)` and whose real part is the polynomial vector of the harmonic
+  `gridHarmonic`.
 
-When the datum is an arrow, the lift is the lift of forms `IsArrow.formLift`
-(`triangleLift_of_isArrow`).
+The lift is the lift of forms `IsArrow.formLift` when the datum is an arrow for these types
+(`triangleLift_of_isArrow`), and `0` otherwise; this file does not show that it is an arrow.
 
 The section `HostInstances` provides instances over the host field `E = P.hostField (22 e)`
 directly, since searching for them through the generic instances exceeds the default size bound.
 
 ## Main definitions
 
-* `TauCeti.OneSidedBound.AdmissibleData.gridColumnEmbedding`: the embedding of the node `(0, n)`
-  into `(0, n + 1)`.
 * `TauCeti.OneSidedBound.AdmissibleData.gridAutChar`: the edge character as an automorphic
   character.
 * `TauCeti.OneSidedBound.AdmissibleData.triangleMeasure`,
@@ -113,28 +112,7 @@ instance instIsFiniteMeasureCutoffMeasureHost {ι : Type*} [Fintype ι] [Decidab
     [IsFiniteMeasureOnCompacts μ] : IsFiniteMeasure (V.rationalPoints.cutoffMeasure μ) :=
   FramedHermitianSpace.isFiniteMeasure_cutoffMeasure_rationalPoints V μ
 
-/-- Short-circuit for instance search on the index types of the grid. -/
-instance instDecidableEqGridIndex (z : Bool) (i j : ℕ) : DecidableEq (D.GridIndex z i j) :=
-  inferInstanceAs (DecidableEq (ThetaLift.GridIndex z _ _ i j))
-
-/-- Short-circuit for instance search on the index types of the grid. -/
-instance instFintypeGridIndex (z : Bool) (i j : ℕ) : Fintype (D.GridIndex z i j) :=
-  inferInstanceAs (Fintype (ThetaLift.GridIndex z _ _ i j))
-
 end HostInstances
-
-/-- The embedding of the node `(0, n)` of a grid into the node `(0, n + 1)`: the identity on the
-base and on the first `n` blocks of the second kind. -/
-def gridColumnEmbedding (z : Bool) (n : ℕ) : D.GridIndex z 0 n ↪ D.GridIndex z 0 (n + 1) where
-  toFun := Sum.map id (Sum.map id (Prod.map Fin.castSucc id))
-  inj' := Function.injective_id.sumMap <| Function.injective_id.sumMap <|
-    (Fin.castSucc_injective _).prodMap Function.injective_id
-
-omit [IsCMField (P.hostField (22 * D.e))] in
-/-- Unfolding lemma for `gridColumnEmbedding`. -/
-theorem gridColumnEmbedding_apply (z : Bool) (n : ℕ) (a : D.GridIndex z 0 n) :
-    D.gridColumnEmbedding z n a = Sum.map id (Sum.map id (Prod.map Fin.castSucc id)) a :=
-  (rfl)
 
 /-- The edge character `gridChar` read as an automorphic character of `U(1)`, given that it is
 trivial on the principal norm-one ideles. -/
@@ -166,11 +144,12 @@ abbrev triangleMeasure (z : Bool) (i n : ℕ) :
 
 /-- The datum of the lift of the triangle from the node `(i, n)` to `(i, n + 1)` of the triangle
 `z`, for the twist `ξ`: the datum modulo the triangle modulus whose finite part is the point datum
-of `gridColumnEmbedding` and whose real part is the polynomial vector of `gridHarmonic`. -/
+of `ThetaLift.GridIndex.castSucc` and whose real part is the polynomial vector of `gridHarmonic`.
+-/
 abbrev triangleDatum {m : ℕ} (z : Bool) (i n : ℕ) (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) m) :
     W.spaceOfData (pairSigns (D.gridSign z i 0 (n + 1)) (D.gridSign z i 0 n)) :=
-  W.modDatum (D.isConjFree_triangleModulusM z ξ)
-    (ThetaLift.pointDatum _ (D.gridColumnEmbedding z n))
+  W.modDatum (D.isConjFree_triangleRayModulus z ξ)
+    (ThetaLift.pointDatum _ (ThetaLift.GridIndex.castSucc z _ _ 0 n))
     (Fock.polyVector _ (D.gridHarmonic i false (!z) (n + i) z 0 n 0 (n + 1)))
 
 /-- The theta kernel of the lift of the triangle from the node `(i, n)` to `(i, n + 1)` of the
@@ -189,7 +168,8 @@ abbrev triangleKernel {m : ℕ} (z : Bool) (i n : ℕ) (υ : U →ₜ* Circle)
 /-- **The lift of the triangle** from the node `(i, n)` to `(i, n + 1)` of the triangle `z`, for the
 twist `ξ`, the splitting character `υ` and a lattice invariant functional `θ` of the pair: the lift
 `arrowLift` by the kernel `triangleKernel` of the datum `triangleDatum`, with the quotient measure
-`triangleMeasure` on the source. -/
+`triangleMeasure` on the source. It is `IsArrow.formLift` when the datum is an arrow for these
+types (`triangleLift_of_isArrow`), and `0` otherwise. -/
 def triangleLift {m : ℕ} (z : Bool) (i n : ℕ) (υ : U →ₜ* Circle)
     (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) m)
     (hχ : ∀ r, ∀ x : normOneIdeles (maximalRealSubfield E) E,
