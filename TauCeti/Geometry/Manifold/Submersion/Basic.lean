@@ -695,12 +695,13 @@ variable {E : Type u} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- **Preconnected fibre slices of a real submersion.** If `f` is a submersion at `x` with
 complement `F`, every neighbourhood `U` of `x` contains an open neighbourhood `W` of `x` meeting
-every fibre of `f` in a preconnected set. In the extended normal-form chart, `W` is the trace of a
-ball on the convex range of the model, and its fibre slices are the slices of that convex set by the
-affine subspaces parallel to `F`. -/
+every fibre of `f` in a preconnected set. -/
 theorem IsSubmersionAtOfComplement.exists_isOpen_subset_isPreconnected_inter_preimage
     (h : IsSubmersionAtOfComplement F I J n f x) {U : Set M} (hU : U ∈ 𝓝 x) :
     ∃ W ⊆ U, IsOpen W ∧ x ∈ W ∧ ∀ y : N, IsPreconnected (W ∩ f ⁻¹' {y}) := by
+  -- In the extended normal-form chart, `W` is the trace of a ball on the convex range of the
+  -- model, and its fibre slices are the slices of that convex set by the affine subspaces
+  -- parallel to `F`.
   set φ := h.domChart.extend I
   have hxφ : x ∈ h.domChart.source := h.mem_domChart_source
   have hφs : φ.source = h.domChart.source := h.domChart.extend_source
