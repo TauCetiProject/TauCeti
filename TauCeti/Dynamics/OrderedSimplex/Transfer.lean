@@ -14,6 +14,7 @@ import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import Mathlib.Analysis.Normed.Ring.InfiniteSum
 import Mathlib.Analysis.PSeries
+import TauCeti.Analysis.SpecificLimits.ReciprocalSeries
 
 /-!
 # The countable transfer operator on continuous functions
@@ -48,16 +49,18 @@ spectral gap on vertical lines govern the renewal count `TauCeti.wordCount`.
 * `TauCeti.transferOp_nonneg`, `TauCeti.transferOp_ofReal`: at a real parameter the operator maps
   nonnegative functions to nonnegative functions and real functions to real functions.
 * `TauCeti.transferOp_congr`, `TauCeti.transferOp_add`, `TauCeti.transferOp_smul`: on `Δ` the
-  operator depends only on the values on `Δ`, and it is linear on bounded functions.
+  operator depends only on the values on `Δ`; for `1 < Re s` it is additive there on functions
+  bounded on `Δ`, and it is homogeneous for every `s`.
 * `TauCeti.transferOp_iterate_apply`, `TauCeti.norm_transferOp_iterate_le_of_bound`: powers are
   word sums, `L_s^m f (w) = ∑_{|u| = m} exp (-s T_u (w)) f (F_u w)` over the words of length `m`
   read chronologically, with the geometric bound on their norms.
 * `TauCeti.continuousOn_transferOp`: for `1 < Re s` the operator maps functions continuous on `Δ`
   to functions continuous on `Δ`, by the Weierstrass M-test.
-* `TauCeti.transferOpCLM_apply`, `TauCeti.transferOpCLM_pow_apply`,
-  `TauCeti.norm_transferOpCLM_le`: the bundled operator on `C(Δ, ℂ)` and its powers evaluate to
-  `TauCeti.transferOp` and its iterates on every extension of the argument, and the operator norm
-  is at most `2^{Re s} d ∑_{A ≥ 0} (A + 3)^{-Re s}`.
+* `TauCeti.transferOpCLM_apply`, `TauCeti.transferOpCLM_pow_apply`: for `1 < Re s` the bundled
+  operator on `C(Δ, ℂ)` and its powers evaluate to `TauCeti.transferOp` and its iterates on every
+  extension of the argument.
+* `TauCeti.norm_transferOpCLM_le`: for every `s` the operator norm of the bundled operator is at
+  most `2^{Re s} d ∑_{A ≥ 0} (A + 3)^{-Re s}`.
 * `TauCeti.transferOp_inv_one_sub_apply_half`: for `n = 3` and `s = 2` the function `1 / w₂` is
   fixed by `L_2` at the point `(1/2, 1/2)`, an explicit evaluation of the series.
 
@@ -388,9 +391,12 @@ private noncomputable def transferOpCont (d : ℕ) (s : ℂ) (hs : 1 < s.re)
   ⟨fun x => transferOp d s (extendSimplex f) x,
     (continuousOn_transferOp hs (continuousOn_extendSimplex f)).domRestrict⟩
 
-private theorem transferOpCont_apply {s : ℂ} (hs : 1 < s.re) (f : C(orderedSimplex d, ℂ))
-    (x : orderedSimplex d) : transferOpCont d s hs f x = transferOp d s (extendSimplex f) x :=
-  (rfl)
+/-- The value of `transferOpCont` at `f` is the pointwise transfer operator of any function `g`
+on the chart extending `f`. -/
+private theorem transferOpCont_apply_of_eq {s : ℂ} (hs : 1 < s.re) (f : C(orderedSimplex d, ℂ))
+    {g : (Fin d → ℝ) → ℂ} (hfg : ∀ x : orderedSimplex d, g x = f x) (x : orderedSimplex d) :
+    transferOpCont d s hs f x = transferOp d s g x :=
+  transferOp_congr s (fun y hy => (extendSimplex_apply f ⟨y, hy⟩).trans (hfg ⟨y, hy⟩).symm) x.prop
 
 /-- The transfer operator on `C(Δ, ℂ)`, for `1 < Re s`, as a linear map. -/
 private noncomputable def transferOpLinear (d : ℕ) (s : ℂ) (hs : 1 < s.re) :
@@ -398,26 +404,24 @@ private noncomputable def transferOpLinear (d : ℕ) (s : ℂ) (hs : 1 < s.re) :
   toFun := transferOpCont d s hs
   map_add' f g := by
     ext x
-    rw [add_apply, transferOpCont_apply, transferOpCont_apply, transferOpCont_apply,
-      ← transferOp_add hs (norm_extendSimplex_le f) (norm_extendSimplex_le g) x.prop]
-    refine transferOp_congr s (fun y hy => ?_) x.prop
-    rw [Pi.add_apply, extendSimplex_apply _ ⟨y, hy⟩, extendSimplex_apply f ⟨y, hy⟩,
-      extendSimplex_apply g ⟨y, hy⟩, add_apply]
+    rw [transferOpCont_apply_of_eq hs (f + g) (g := extendSimplex f + extendSimplex g)
+        (by simp [extendSimplex_apply]),
+      transferOp_add hs (norm_extendSimplex_le f) (norm_extendSimplex_le g) x.prop]
+    simp [transferOpCont_apply_of_eq hs _ (extendSimplex_apply _)]
   map_smul' c f := by
     ext x
-    rw [smul_apply, transferOpCont_apply, transferOpCont_apply, RingHom.id_apply,
-      ← Pi.smul_apply c (transferOp d s (extendSimplex f)) (x : Fin d → ℝ), ← transferOp_smul]
-    refine transferOp_congr s (fun y hy => ?_) x.prop
-    rw [Pi.smul_apply, extendSimplex_apply _ ⟨y, hy⟩, extendSimplex_apply f ⟨y, hy⟩,
-      smul_apply]
+    rw [transferOpCont_apply_of_eq hs (c • f) (g := c • extendSimplex f)
+        (by simp [extendSimplex_apply]), transferOp_smul]
+    simp [transferOpCont_apply_of_eq hs _ (extendSimplex_apply _)]
 
 private theorem transferOpLinear_apply {s : ℂ} (hs : 1 < s.re) (f : C(orderedSimplex d, ℂ)) :
     transferOpLinear d s hs f = transferOpCont d s hs f :=
   (rfl)
 
 /-- The transfer operator `L_s` as a bounded complex-linear operator on `C(Δ, ℂ)` for `1 < Re s`
-(Gamburd–Magee–Ronan, Lemma 35); for `Re s ≤ 1` it is `0` by convention. Its value at `f` is
-`TauCeti.transferOp d s g` for every extension `g` of `f` (`TauCeti.transferOpCLM_apply`). -/
+(Gamburd–Magee–Ronan, Lemma 35); for `Re s ≤ 1` it is `0` by convention. For `1 < Re s` its value
+at `f` is `TauCeti.transferOp d s g` for every extension `g` of `f`
+(`TauCeti.transferOpCLM_apply`). -/
 noncomputable def transferOpCLM (d : ℕ) (s : ℂ) :
     C(orderedSimplex d, ℂ) →L[ℂ] C(orderedSimplex d, ℂ) :=
   if hs : 1 < s.re then
@@ -431,18 +435,16 @@ function `g` on the chart extending `f`. -/
 theorem transferOpCLM_apply {s : ℂ} (hs : 1 < s.re) (f : C(orderedSimplex d, ℂ))
     {g : (Fin d → ℝ) → ℂ} (hfg : ∀ x : orderedSimplex d, g x = f x) (x : orderedSimplex d) :
     transferOpCLM d s f x = transferOp d s g x := by
-  rw [transferOpCLM, dite_eq_left hs, LinearMap.mkContinuous_apply, transferOpLinear_apply,
-    transferOpCont_apply]
-  refine transferOp_congr s (fun y hy => ?_) x.prop
-  rw [extendSimplex_apply f ⟨y, hy⟩, hfg ⟨y, hy⟩]
+  rw [transferOpCLM, dite_eq_left hs, LinearMap.mkContinuous_apply, transferOpLinear_apply]
+  exact transferOpCont_apply_of_eq hs f hfg x
 
 /-- For `1 < Re s`, the bundled operator applied to the restriction of a continuous function `g`
 on the chart is the pointwise transfer operator of `g`. -/
 @[simp]
-theorem transferOpCLM_restrict {s : ℂ} (hs : 1 < s.re) (g : C(Fin d → ℝ, ℂ))
+theorem transferOpCLM_restrict_apply {s : ℂ} (hs : 1 < s.re) (g : C(Fin d → ℝ, ℂ))
     (x : orderedSimplex d) :
     transferOpCLM d s (g.restrict (orderedSimplex d)) x = transferOp d s g x :=
-  transferOpCLM_apply hs _ (fun _ => rfl) x
+  transferOpCLM_apply hs _ (fun y => (ContinuousMap.restrict_apply g _ y).symm) x
 
 /-- For `1 < Re s`, the powers of the bundled operator evaluate to the iterates of the pointwise
 transfer operator on any function `g` on the chart extending `f`. -/
@@ -457,7 +459,7 @@ theorem transferOpCLM_pow_apply {s : ℂ} (hs : 1 < s.re) (f : C(orderedSimplex 
     exact transferOpCLM_apply hs _ (fun y => (ih y).symm) x
 
 /-- For `Re s ≤ 1` the bundled operator is `0` by convention. -/
-theorem transferOpCLM_of_re_le_one {s : ℂ} (hs : s.re ≤ 1) : transferOpCLM d s = 0 := by
+theorem transferOpCLM_eq_zero_of_re_le_one {s : ℂ} (hs : s.re ≤ 1) : transferOpCLM d s = 0 := by
   rw [transferOpCLM, dite_eq_right hs.not_gt]
 
 /-- **Operator norm bound.** `‖L_s‖_{C(Δ, ℂ)} ≤ 2^{Re s} d ∑_{A ≥ 0} (A + 3)^{-Re s}`. For
@@ -469,12 +471,20 @@ theorem norm_transferOpCLM_le (s : ℂ) :
   by_cases hs : 1 < s.re
   · rw [transferOpCLM, dite_eq_left hs]
     exact LinearMap.mkContinuous_norm_le _ h0 _
-  · rw [transferOpCLM_of_re_le_one (not_lt.1 hs), norm_zero]
+  · rw [transferOpCLM_eq_zero_of_re_le_one (not_lt.1 hs), norm_zero]
     exact h0
 
 /-! ### An explicit value for `n = 3` -/
 
-open Filter Topology in
+/-- The reciprocal differences `(A + 2)⁻¹ - (A + 3)⁻¹` telescope to a series with sum `1 / 2`. -/
+private theorem hasSum_inv_add_two_sub_inv_add_three :
+    HasSum (fun A : ℕ => ((A : ℝ) + 2)⁻¹ - ((A : ℝ) + 3)⁻¹) (1 / 2) := by
+  convert (hasSum_nat_add_iff' 1).2 hasSum_inv_add_one_sub_inv_add_two using 1
+  · ext A
+    push_cast
+    ring
+  · norm_num
+
 /-- For `n = 3` (`d = 1`), `s = 2` and `h (w) = 1 / w₂ = 1 / (1 - w₁)`, at the point
 `w = (1/2, 1/2)` the transfer operator gives `L_2 h (w) = ∑_A 4 / ((A + 2) (A + 3)) = 2 = h (w)`:
 here `q_A (w) = (A + 3) / 2` and `F_A (w) = 1 / (A + 3)`. -/
@@ -503,23 +513,7 @@ theorem transferOp_inv_one_sub_apply_half :
     field_simp
     ring
   have hsum : HasSum (fun A : ℕ => 4 * (((A : ℝ) + 2)⁻¹ - ((A : ℝ) + 3)⁻¹)) 2 := by
-    have htel : HasSum (fun A : ℕ => ((A : ℝ) + 2)⁻¹ - ((A : ℝ) + 3)⁻¹) (1 / 2) := by
-      rw [hasSum_iff_tendsto_nat_of_nonneg]
-      · have hpart (n : ℕ) : ∑ i ∈ Finset.range n, (((i : ℝ) + 2)⁻¹ - ((i : ℝ) + 3)⁻¹) =
-            2⁻¹ - ((n : ℝ) + 2)⁻¹ := by
-          have := Finset.sum_range_sub' (fun i : ℕ => ((i : ℝ) + 2)⁻¹) n
-          simp only [Nat.cast_add, Nat.cast_one, Nat.cast_zero, zero_add] at this
-          rw [← this]
-          refine Finset.sum_congr rfl fun i _ => ?_
-          ring_nf
-        simp only [hpart]
-        have h0 : Tendsto (fun n : ℕ => ((n : ℝ) + 2)⁻¹) atTop (𝓝 0) :=
-          (tendsto_atTop_add_const_right _ 2 tendsto_natCast_atTop_atTop).inv_tendsto_atTop
-        simpa using (tendsto_const_nhds (x := (2 : ℝ)⁻¹)).sub h0
-      · intro i
-        have : ((i : ℝ) + 3)⁻¹ ≤ ((i : ℝ) + 2)⁻¹ := by gcongr; linarith
-        linarith
-    convert htel.mul_left 4 using 1
+    convert hasSum_inv_add_two_sub_inv_add_three.mul_left 4 using 1
     norm_num
   have hprod : HasSum (fun a : ℕ × Fin 1 => 4 * (((a.1 : ℝ) + 2)⁻¹ - ((a.1 : ℝ) + 3)⁻¹)) 2 :=
     (Equiv.prodUnique ℕ (Fin 1)).hasSum_iff.2 hsum
