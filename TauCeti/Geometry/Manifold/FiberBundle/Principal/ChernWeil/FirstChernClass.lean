@@ -20,7 +20,7 @@ import TauCeti.Geometry.Manifold.SmoothSingular.DeRham.PrescribedPeriods
 import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.HermitianLine.FirstChernClass
 
 /-!
-# Rank-one Chern–Weil: the first Chern class is the class of the curvature
+# Rank-one Chern–Weil: the integrals of the curvature form are the values of the first Chern class
 
 Let `P → M` be a smooth principal `G`-bundle over a compact manifold, `χ : G → U(1)` a continuous
 character, and `A` a connection form on `P`. The central curvature form

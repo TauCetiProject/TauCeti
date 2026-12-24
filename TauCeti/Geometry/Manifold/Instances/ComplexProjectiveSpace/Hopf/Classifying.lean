@@ -17,8 +17,8 @@ Let `P → M` be a smooth principal circle bundle over a compact manifold. This 
 smooth map `Φ` from the total space of `P` to that of a Hopf bundle `S²ⁿ⁺¹ → CPⁿ`, equivariant for
 the right circle actions, covering a smooth map `f : M → CPⁿ`
 (`TauCeti.ComplexProjectiveSpace.exists_contMDiff_equivariant_hopf`). So `P` is the pullback of the
-Hopf bundle along `f`, a classifying map of `P`; and connections and characteristic classes of `P`
-are pulled back from those of the Hopf bundle.
+Hopf bundle along `f`, a classifying map of `P`: a connection on the Hopf bundle pulls back along
+`Φ` to a connection on `P`, and characteristic classes of `P` are pulled back along `f`.
 
 Choose finitely many trivializations of `P`, with fibre coordinates `tᵢ`, and smooth functions `gᵢ`
 on `M` supported in their base sets with `∑ gᵢ² = 1`. The functions `wᵢ = (gᵢ ∘ π) tᵢ` on the total
