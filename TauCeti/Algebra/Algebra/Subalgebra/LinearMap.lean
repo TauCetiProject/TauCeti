@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Algebra.Subalgebra.Basic
-public import Mathlib.Algebra.Algebra.Subalgebra.MulOpposite
 
 /-!
 # Linear maps and subalgebras
@@ -15,15 +14,13 @@ A linear map preserving a subalgebra restricts to its underlying submodule.
 The coercion formula identifies its value with the ambient linear map.
 
 Let `ψ : B → N` be an `S`-linear map on an `S`-algebra. The elements `x` of `B` for which there is a
-scalar `a` with `ψ (x u) = a ψ u` for all `u` form a subalgebra of `B`, and so do those with
-`ψ (u x) = a ψ u` for all `u`. In other words, `ψ` is an eigenvector of the operators
-`ψ ↦ ψ (x ·)`, respectively `ψ ↦ ψ (· x)`. To check that a linear map is multiplicative up to
+scalar `a` with `ψ (x u) = a ψ u` for all `u` form a subalgebra of `B`. In other words, `ψ` is an
+eigenvector of the operators `ψ ↦ ψ (x ·)`. To check that a linear map is multiplicative up to
 scalars on a subalgebra, it is therefore enough to check generators.
 
 ## Main definitions
 
 * `TauCeti.leftEigenSubalgebra`: the `x` with `ψ (x u) = a ψ u` for a scalar `a`.
-* `TauCeti.rightEigenSubalgebra`: the `x` with `ψ (u x) = a ψ u` for a scalar `a`.
 -/
 
 public section
@@ -60,16 +57,5 @@ def leftEigenSubalgebra (ψ : B →ₗ[S] N) : Subalgebra S B where
 theorem mem_leftEigenSubalgebra_iff {ψ : B →ₗ[S] N} {x : B} :
     x ∈ leftEigenSubalgebra ψ ↔ ∃ a : S, ∀ u, ψ (x * u) = a • ψ u :=
   (Iff.rfl)
-
-/-- The subalgebra of the elements `x` of an `S`-algebra for which `ψ (u x)` is a multiple of `ψ u`
-by a scalar of `S` independent of `u`, for an `S`-linear map `ψ`. It is `leftEigenSubalgebra` for
-the opposite algebra. -/
-def rightEigenSubalgebra (ψ : B →ₗ[S] N) : Subalgebra S B :=
-  (leftEigenSubalgebra (ψ ∘ₗ (MulOpposite.opLinearEquiv S).symm.toLinearMap)).unop
-
-theorem mem_rightEigenSubalgebra_iff {ψ : B →ₗ[S] N} {x : B} :
-    x ∈ rightEigenSubalgebra ψ ↔ ∃ a : S, ∀ u, ψ (u * x) = a • ψ u := by
-  rw [rightEigenSubalgebra, Subalgebra.mem_unop, mem_leftEigenSubalgebra_iff]
-  exact exists_congr fun a => MulOpposite.opEquiv.symm.forall_congr_left
 
 end TauCeti

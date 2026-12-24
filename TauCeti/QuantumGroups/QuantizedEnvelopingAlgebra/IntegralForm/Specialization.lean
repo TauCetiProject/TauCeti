@@ -41,9 +41,6 @@ before they are specialized.
 * `specializedK_eq_sub`: `K_y` in terms of the binomials `[K_y; c choose 1]`.
 * `specializedToralValue_eq_laurentEval`, `specializedToralValue_eq`: `specializedToralValue` in
   terms of the image `q` of `v`, over a commutative ring and over a field.
-
-## Main results
-
 * `isGenericQuantumParameter_laurentParameter_pow_symmetrizer`: `vᵢ` is generic in every field into
   which `A` embeds.
 * `one_tmul_eq_sum_smul`: a linear relation over `A` between elements of `U_A`, checked in `U_v`,

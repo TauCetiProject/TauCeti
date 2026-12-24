@@ -11,6 +11,7 @@ import Mathlib.Algebra.Algebra.Subalgebra.Pointwise
 import TauCeti.Algebra.Algebra.Subalgebra.LinearMap
 import TauCeti.LinearAlgebra.Dual.BaseChange
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Triangular
+import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.IntegralForm
 
 /-!
 # The characters of the Borel subalgebra of a specialized integral form
@@ -118,15 +119,6 @@ private theorem quantumDividedPower_f_mem_leftEigenSubalgebra (i : ι) (n : ℕ)
       rw [LinearMap.restrictScalars_apply, weightFunctional_quantumDividedPower_f_mul D _ μ _ i hn,
         zero_smul]⟩
 
-private theorem quantumDividedPower_e_mem_rightEigenSubalgebra (i : ι) (n : ℕ) :
-    quantumDividedPower (v ^ D.symmetrizer i) (e D v i) n ∈ rightEigenSubalgebra ψA := by
-  rcases eq_or_ne n 0 with rfl | hn
-  · rw [quantumDividedPower_zero]
-    exact one_mem _
-  · exact mem_rightEigenSubalgebra_iff.2 ⟨0, fun u => by
-      rw [LinearMap.restrictScalars_apply, weightFunctional_mul_quantumDividedPower_e D _ μ _ i hn,
-        zero_smul]⟩
-
 private theorem integralFormTorus_le_leftEigenSubalgebra
     (hv : IsGenericQuantumParameter (laurentParameter K)) :
     integralFormTorus D K ≤ leftEigenSubalgebra ψA := by
@@ -148,11 +140,21 @@ theorem weightFunctional_mem_range (hv : IsGenericQuantumParameter (laurentParam
       sup_le (integralFormNegative_le_iff.2 (quantumDividedPower_f_mem_leftEigenSubalgebra D μ))
         (integralFormTorus_le_leftEigenSubalgebra D μ hv)
     obtain ⟨a, ha⟩ := mem_leftEigenSubalgebra_iff.1 (hle (Subalgebra.mul_toSubmodule_le _ _ hb))
-    obtain ⟨c, hc⟩ := mem_rightEigenSubalgebra_iff.1 (integralFormPositive_le_iff.2
-      (quantumDividedPower_e_mem_rightEigenSubalgebra D μ) hz)
+    -- `z` acts by a scalar `c` on the highest vector of the Verma module, so `z - c` is in the
+    -- Verma ideal, and `φ` kills its left multiples.
+    obtain ⟨c, hc⟩ := exists_smul_eq_of_mem_integralFormPositive (m := vermaVector D v μ)
+      e_smul_vermaVector hz
+    have hzc : z - algebraMap K U (algebraMap ℤ[T;T⁻¹] K c) ∈
+        Submodule.span U (vermaRelations D v μ) := by
+      rw [← Submodule.Quotient.mk_eq_zero, mk_eq_smul_vermaVector, sub_smul, algebraMap_smul, hc,
+        sub_self]
+    have h0 : φ (b * (z - algebraMap K U (algebraMap ℤ[T;T⁻¹] K c))) = 0 := by
+      rw [weightFunctional_apply, highestProj_mul_eq_zero _ hzc, map_zero]
     refine ⟨c * a, ?_⟩
     have h1 : φ b = a • (1 : K) := by simpa using ha 1
-    have h2 : φ (b * z) = c • φ b := hc b
+    have h2 : φ (b * z) = c • φ b := by
+      rw [mul_sub, map_sub, sub_eq_zero] at h0
+      rw [h0, ← Algebra.commutes, ← Algebra.smul_def, map_smul, algebraMap_smul]
     rw [h2, h1, smul_smul, Algebra.linearMap_apply, Algebra.algebraMap_eq_smul_one]
   | add x _ y _ hx hy =>
     rw [map_add]
@@ -224,8 +226,7 @@ private theorem specializedWeightFunctional_tmul_mul {x : integralForm D 𝕂} {
   | tmul c u =>
     have hu : integralWeightFunctional D μ (x * u) = a * integralWeightFunctional D μ u :=
       integralWeightFunctional_eq_of D μ (by
-        rw [map_mul, algebraMap_integralWeightFunctional]
-        exact (h u).trans (Algebra.smul_def _ _))
+        rw [map_mul, algebraMap_integralWeightFunctional, Subalgebra.coe_mul, h, Algebra.smul_def])
     rw [Algebra.TensorProduct.tmul_mul_tmul, one_mul, specializedWeightFunctional_tmul,
       specializedWeightFunctional_tmul, hu, map_mul, mul_assoc]
 
@@ -299,8 +300,8 @@ theorem specializedWeightFunctional_mul_dividedE (i : ι) {n : ℕ} (hn : n ≠ 
   | tmul c u =>
     have h : integralWeightFunctional D μ
         (u * ⟨_, quantumDividedPower_e_mem_integralForm (D := D) (K := 𝕂) i n⟩) = 0 :=
-      (LinearMap.restrictScalarsRange_apply_eq_zero_iff ..).2
-        (weightFunctional_mul_quantumDividedPower_e D _ μ _ i hn _)
+      integralWeightFunctional_eq_of D μ (by
+        rw [Subalgebra.coe_mul, weightFunctional_mul_quantumDividedPower_e D _ μ _ i hn, map_zero])
     rw [specializedDividedE_def, Algebra.TensorProduct.tmul_mul_tmul,
       specializedWeightFunctional_tmul, h, map_zero, zero_mul]
 
@@ -422,16 +423,18 @@ theorem eq_specializedNegativeBorelCharacter {χ : specializedNegativeBorel D k 
       (AlgHom.equalizer χ (specializedNegativeBorelCharacter D μ k)).map
         (specializedNegativeBorel D k).val := by
     refine specializedNegativeBorel_le_iff.2 ⟨fun i n => ?_,
-      specializedToral_mem_of_toralBinomial_mem fun y c n => ⟨_, (ht y c n).trans
-        (specializedNegativeBorelCharacter_toralBinomial D μ k y c n).symm, rfl⟩⟩
+      specializedToral_mem_of_toralBinomial_mem fun y c n => ⟨_,
+        (AlgHom.mem_equalizer _ _ _).2 ((ht y c n).trans
+          (specializedNegativeBorelCharacter_toralBinomial D μ k y c n).symm), rfl⟩⟩
     rcases eq_or_ne n 0 with rfl | hn
     · rw [specializedDividedF_zero]
       exact one_mem _
-    · exact ⟨_, (apply_dividedF_eq_zero ht i hn).trans
-        (specializedNegativeBorelCharacter_dividedF D μ k i hn).symm, rfl⟩
+    · exact ⟨_, (AlgHom.mem_equalizer _ _ _).2 ((apply_dividedF_eq_zero ht i hn).trans
+        (specializedNegativeBorelCharacter_dividedF D μ k i hn).symm), rfl⟩
   refine AlgHom.ext fun b => ?_
   obtain ⟨b', hb', h⟩ := hle b.property
-  exact (Subtype.ext h : b' = b) ▸ hb'
+  rw [← show b' = b from Subtype.ext h]
+  exact (AlgHom.mem_equalizer _ _ _).1 hb'
 
 end Specialization
 
