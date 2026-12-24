@@ -23,6 +23,7 @@ follow from it.
 
 ## Main declarations
 
+* `CategoryTheory.Sheaf.H.map_nsmul_apply`, the action of a multiple of a sheaf map;
 * `CategoryTheory.Sheaf.H.map_injective`, the injectivity of `H⁰(F₁) →+ H⁰(F₂)`, which is where
   the sequence starts;
 * `CategoryTheory.Sheaf.H.map_bijective_of_isIso`, the bijectivity of `Hⁿ(f)` for an
@@ -79,6 +80,15 @@ lemma ofHom_map_id (F : Sheaf J AddCommGrpCat.{w}) (n : ℕ) :
     AddCommGrpCat.ofHom (map (𝟙 F) n) = 𝟙 (AddCommGrpCat.of (H F n)) := by
   ext x
   exact map_id_apply x
+
+/-- A natural multiple of a sheaf map acts by the same multiple in every degree. -/
+@[simp]
+lemma map_nsmul_apply {F G : Sheaf J AddCommGrpCat.{w}} (n : ℕ) (f : F ⟶ G) {q : ℕ}
+    (x : H F q) : map (n • f) q x = n • map f q x := by
+  have h := congrArg AddCommGrpCat.Hom.hom ((functorH J q).map_nsmul (f := f) (n := n))
+  rw [AddCommGrpCat.hom_nsmul] at h
+  -- The map of `functorH` is `ofHom (map f q)`, whose underlying homomorphism is `map f q`.
+  exact (DFunLike.congr_fun h x).trans (smul_apply ..)
 
 /-- A monomorphism of abelian sheaves is injective on cohomology in degree zero. -/
 theorem map_injective {F G : Sheaf J AddCommGrpCat.{w}} (f : F ⟶ G) [Mono f] :

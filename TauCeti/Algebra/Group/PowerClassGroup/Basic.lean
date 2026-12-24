@@ -5,7 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Exact.Basic
 public import TauCeti.Algebra.Group.PowMonoidHom
+import TauCeti.Algebra.Exact.Basic
+import TauCeti.Algebra.Group.Subgroup.Ker
 import TauCeti.GroupTheory.QuotientGroup.PowMonoidHom
 
 /-!
@@ -28,6 +31,11 @@ the subgroup is Mathlib's `Subgroup.square G`, by `TauCeti.square_eq_range_powMo
   roots in the underlying monoid, and `Units.powerClassHom_eq_of_mul_pow_eq` compares the power
   classes of two units of a commutative group with zero that agree up to `k`th powers.
 * `Subgroup.powerSubgroup_index_le`: a subgroup of index `m` contains `Gᵐ`.
+* `TauCeti.powerClassLift`: the map `G ⧸ Gⁿ → M` induced by a homomorphism `G →* M` that kills
+  `n`th powers.
+* `Function.MulExact.powerClassLift_shortExact`: an exact sequence `A → A → C → B → B` with
+  outer maps given by `n`th powers yields `1 → A/Aⁿ → C → B[n] → 1`, where `B[n]` is the kernel
+  of the `n`th power map on `B`.
 * `TauCeti.powerClassMap`: the map `G ⧸ Gⁿ → H ⧸ Hⁿ` induced by a homomorphism `G →* H`, which
   carries `n`th powers to `n`th powers. It is functorial (`TauCeti.powerClassMap_id`,
   `TauCeti.powerClassMap_comp`); for a field extension `L/K` and `f` the map `Kˣ →* Lˣ` it is the
@@ -122,6 +130,46 @@ theorem _root_.Subgroup.powerSubgroup_index_le (H : Subgroup G) :
   obtain ⟨g, rfl⟩ := (mem_powerSubgroup_iff _).1 hx
   exact H.pow_index_mem g
 
+/-! ### The universal property -/
+
+section Lift
+
+variable {n}
+
+/-- A homomorphism that kills `n`th powers descends to the group of `n`th power classes. -/
+def powerClassLift {M : Type*} [Monoid M] (f : G →* M) (h : ∀ x, f (x ^ n) = 1) :
+    powerClassQuotient G n →* M :=
+  QuotientGroup.lift (powerSubgroup G n) f fun _ hx ↦ by
+    obtain ⟨x, rfl⟩ := (mem_powerSubgroup_iff n).1 hx
+    exact h x
+
+/-- On the class of `x` the descended homomorphism has the value at `x`. -/
+@[simp]
+theorem powerClassLift_mk {M : Type*} [Monoid M] {f : G →* M} (h : ∀ x, f (x ^ n) = 1) (x : G) :
+    powerClassLift f h (QuotientGroup.mk x) = f x := by
+  rw [powerClassLift, QuotientGroup.lift_mk']
+
+/-- The descended homomorphism factors the original one through the power classes. -/
+@[simp]
+theorem powerClassLift_comp_powerClassHom {M : Type*} [Monoid M] {f : G →* M}
+    (h : ∀ x, f (x ^ n) = 1) : (powerClassLift f h).comp (powerClassHom G n) = f := by
+  rw [powerClassLift, powerClassHom, QuotientGroup.lift_comp_mk']
+
+/-- The descended homomorphism is injective exactly when only `n`th powers are killed. -/
+theorem powerClassLift_injective_iff {M : Type*} [Monoid M] {f : G →* M}
+    (h : ∀ x, f (x ^ n) = 1) :
+    Function.Injective (powerClassLift f h) ↔ f.ker = powerSubgroup G n := by
+  rw [powerClassLift, QuotientGroup.injective_lift_iff, eq_comm]
+
+/-- Descending to power classes does not change the range. -/
+@[simp]
+theorem range_powerClassLift {M : Type*} [Group M] {f : G →* M} (h : ∀ x, f (x ^ n) = 1) :
+    (powerClassLift f h).range = f.range := by
+  rw [← MonoidHom.range_comp_of_surjective _ _ (powerClassHom_surjective G n),
+    powerClassLift_comp_powerClassHom]
+
+end Lift
+
 /-! ### Functoriality -/
 
 variable {H : Type*} [CommGroup H]
@@ -188,3 +236,30 @@ theorem powerClassMap_comp {P : Type*} [CommGroup P] (f : G →* H) (f' : H →*
   simp
 
 end TauCeti
+
+namespace Function.MulExact
+
+open TauCeti
+
+variable {A B C : Type*} [CommGroup A] [CommGroup B] [Group C] {n : ℕ} {δ : A →* C} {p : C →* B}
+
+/-- If the `n`th powers are the kernel of `δ`, then `δ` is injective on `n`th power classes. -/
+theorem injective_powerClassLift (hδ : MulExact (powMonoidHom n) δ) :
+    Injective (powerClassLift δ hδ.apply_apply_eq_one) := by
+  refine (powerClassLift_injective_iff hδ.apply_apply_eq_one).2 ?_
+  rw [powerSubgroup_eq_range_powMonoidHom, hδ.monoidHom_ker_eq]
+
+/-- **The Kummer step.** If `A → A → C → B → B` is exact and its outer maps are `n`th powers, then
+`1 → A/Aⁿ → C → B[n] → 1` is exact. -/
+theorem powerClassLift_shortExact (hδ : MulExact (powMonoidHom n) δ)
+    (hδp : MulExact δ p) (hp : MulExact p (powMonoidHom n)) :
+    Injective (powerClassLift δ hδ.apply_apply_eq_one) ∧
+      MulExact (powerClassLift δ hδ.apply_apply_eq_one)
+        (p.codRestrict (powMonoidHom (α := B) n).ker
+          fun x ↦ MonoidHom.mem_ker.2 (hp.apply_apply_eq_one x)) ∧
+      Surjective (p.codRestrict (powMonoidHom (α := B) n).ker
+        fun x ↦ MonoidHom.mem_ker.2 (hp.apply_apply_eq_one x)) :=
+  -- The quotient is by the range of `powMonoidHom n`, and `powerClassLift` is `QuotientGroup.lift`.
+  hδ.quotientLift_shortExact hδp hp
+
+end Function.MulExact
