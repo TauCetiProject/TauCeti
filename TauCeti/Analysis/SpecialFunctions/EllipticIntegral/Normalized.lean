@@ -21,8 +21,9 @@ kind are the Gauss hypergeometric functions
   `K₀(x) = ₂F₁(1/2, 1/2; 1; 16 x) = ∑ₙ C(2n, n)² xⁿ`  and  `E₀(x) = ₂F₁(-1/2, 1/2; 1; 16 x)`,
 
 so that `(2/π) K(k) = K₀(k²/16)` and `(2/π) E(k) = E₀(k²/16)` (DLMF 19.5.1, 19.5.2). Both are
-defined through Mathlib's `ordinaryHypergeometric`; all statements are made on the disc of
-convergence `‖16 x‖ < 1`, where they are sums of their series rather than junk values.
+defined through Mathlib's `ordinaryHypergeometric`; the series and analytic identities below
+are proved on `‖16 x‖ < 1`. DLMF 19.5 uses the modulus `k`, with `|k| < 1`; the
+hypergeometric parameter is `k² = 16 x`. No continuation across a branch cut is asserted here.
 
 On that disc, Gauss's equation for `K₀` gives the primitive
 `∫₀ˣ K₀ = x (1 - 16 x) K₀′(x) / 4`. Equivalently, this is
@@ -46,10 +47,15 @@ the integral being taken along the straight segment from `0` to `x`.
 ## References
 
 * F. Calegari, V. Dimitrov and Y. Tang, *The unbounded denominators conjecture*,
-  J. Amer. Math. Soc. 38 (2025), no. 3, 627–702, §7.4.2 (arXiv:2109.09040v4, §7.4.2). There the
-  relation between `E` and the integral of `K` is printed as
+  J. Amer. Math. Soc. 38 (2025), no. 3, 627–702, §7.4.2 (arXiv:2109.09040v4, §7.4.2).
+  The arXiv HTML uses
+  parameter notation, defining `(2/π) E(λ) = ₂F₁(1/2, -1/2; 1; λ)`, rather than DLMF's
+  modulus notation. Its parameter is `16 x`, not the modulus `k`. In that HTML the relation
+  between `E` and the integral of `K` is printed as
   `(2/π) E(16x) = (16x - 1) (2/π) K(16x) - 8 ∫₀ˣ (2/π) K(16t) dt`, whose right-hand side is
-  `-1` at `x = 0`; the sign of the whole right-hand side is reversed here.
+  `-1` at `x = 0`, whereas its normalized `E` has value `1`; the sign of the whole right-hand
+  side is reversed here. This verifies the versioned HTML formula, not a PDF printed page or
+  an endpoint extension of the integral identity.
 * NIST *Digital Library of Mathematical Functions*, 15.5.20, 19.5.1 and 19.5.2.
 -/
 

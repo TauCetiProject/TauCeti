@@ -21,6 +21,11 @@ this becomes (DLMF 20.13.1)
 
   `∂θⱼ/∂τ (z|τ) = -(iπ/4) ∂²θⱼ/∂z² (z|τ)`,  `j = 1, 2, 3, 4`.
 
+DLMF 20.13.1 lists `z` as a real variable and `τ` as a lattice parameter; that page does not
+state a separate domain or branch condition for this equation. The complex-`z` development
+and the negative-half-plane totalization below are native extensions, not additional claims
+about the domain stated on the DLMF page.
+
 The functions `θ₁` and `θ₂` carry the multiplier `e^{iz + iπτ/4}` and the shift `τ/2` in the
 argument; both are instances of `e^{2ibz + iπb²τ} θ(z/π + c + bτ, τ)`, which satisfies the same
 equation for all complex `b` and `c` (`TauCeti.hasDerivAt_cexp_mul_jacobiTheta₂_snd`).
