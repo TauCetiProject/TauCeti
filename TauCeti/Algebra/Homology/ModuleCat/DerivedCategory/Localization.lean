@@ -65,6 +65,16 @@ noncomputable def fullyFaithfulMapDerivedCategoryRestrictScalars [Module.Flat A 
     (restrictScalars.{u} (algebraMap A B)).mapDerivedCategory.FullyFaithful :=
   (extendRestrictScalarsAdj.{u, u, u} (algebraMap A B)).fullyFaithfulMapDerivedCategory
 
+/-- Derived restriction of scalars to the base ring of a flat epi algebra is full. -/
+instance full_mapDerivedCategory_restrictScalars [Module.Flat A B] [Algebra.IsEpi A B] :
+    (restrictScalars.{u} (algebraMap A B)).mapDerivedCategory.Full :=
+  (fullyFaithfulMapDerivedCategoryRestrictScalars.{w, w'} A B).full
+
+/-- Derived restriction of scalars to the base ring of a flat epi algebra is faithful. -/
+instance faithful_mapDerivedCategory_restrictScalars [Module.Flat A B] [Algebra.IsEpi A B] :
+    (restrictScalars.{u} (algebraMap A B)).mapDerivedCategory.Faithful :=
+  (fullyFaithfulMapDerivedCategoryRestrictScalars.{w, w'} A B).faithful
+
 /-- **The essential image of the derived category of a localization.** Let `B` be the localization
 of `A` at `U`. An object of `D(A)` is the restriction of an object of `D(B)` if and only if every
 element of `U` acts invertibly on it. -/
@@ -74,9 +84,6 @@ theorem essImage_mapDerivedCategory_restrictScalars_iff (U : Submonoid A) [IsLoc
       ∀ s ∈ U, IsIso (s • 𝟙 M) := by
   have := IsLocalization.flat B U
   have := IsLocalization.isEpi U B
-  have hff := fullyFaithfulMapDerivedCategoryRestrictScalars.{w, w'} A B
-  have := hff.full
-  have := hff.faithful
   let adj := extendRestrictScalarsAdj.{u, u, u} (algebraMap A B)
   rw [← adj.mapDerivedCategory.isIso_unit_app_iff_mem_essImage,
     adj.isIso_mapDerivedCategory_unit_app_iff]

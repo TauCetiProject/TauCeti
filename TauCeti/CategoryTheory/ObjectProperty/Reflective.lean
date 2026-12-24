@@ -239,23 +239,14 @@ theorem reflectiveAdjunction_counit_app (Y : Q.FullSubcategory) :
     P.fullyFaithfulι (Functor.FullyFaithful.id _) (L := P.ι ⋙ F ⋙ L')
     (R := P.lift (Q.ι ⋙ G) fun Y ↦ h Y.obj Y.property) (Functor.rightUnitor _).symm (Iso.refl _) Y
 
-include adj adjQ h in
-/-- Let `F ⊣ G` be an adjunction such that `G` sends objects satisfying `Q` to objects satisfying
-`P`. Then `F` followed by the reflection onto `Q` inverts the unit of the reflection onto `P`. -/
-theorem isIso_map_map_unit_app (X : C) : IsIso (L'.map (F.map (adjP.unit.app X))) := by
-  refine isIso_of_coyoneda_map_bijective _ fun Y ↦ ?_
-  -- Maps from `L' (F X)` to `Y` are maps from `X` to `G Y`, which satisfies `P`.
-  refine (Function.Bijective.of_comp_iff' ((adj.comp adjQ).homEquiv X Y).bijective _).1 ?_
-  exact (congrArg Function.Bijective (funext fun φ ↦
-    (adj.comp adjQ).homEquiv_naturality_left (adjP.unit.app X) φ)).mpr
-      ((bijective_unit_app_comp adjP X (h Y.obj Y.property)).comp
-        ((adj.comp adjQ).homEquiv _ Y).bijective)
-
 /-- Let `F ⊣ G` be an adjunction such that `G` sends objects satisfying `Q` to objects satisfying
 `P`. Then `F` followed by the reflection `L'` onto `Q` takes the same value on `X` and on the
 reflection of `X` onto `P`, naturally in `X`. -/
 noncomputable def reflectorCompIso : F ⋙ L' ≅ L ⋙ P.ι ⋙ F ⋙ L' :=
-  haveI := fun X ↦ isIso_map_map_unit_app adj adjP adjQ h X
+  -- `F ⋙ L'` is left adjoint to a functor that factors through the objects satisfying `P`.
+  haveI (X : C) : IsIso (L'.map (F.map (adjP.unit.app X))) :=
+    adjP.isIso_map_unit_of_isLeftAdjoint_comp
+      ((adj.comp adjQ).ofNatIsoRight (P.liftCompιIso (Q.ι ⋙ G) fun Y ↦ h Y.obj Y.property).symm)
   NatIso.ofComponents (fun X ↦ asIso (L'.map (F.map (adjP.unit.app X)))) fun f ↦ by
     simp only [Functor.comp_map, asIso_hom, ← Functor.map_comp]
     exact congrArg (fun g ↦ L'.map (F.map g)) (adjP.unit.naturality f)

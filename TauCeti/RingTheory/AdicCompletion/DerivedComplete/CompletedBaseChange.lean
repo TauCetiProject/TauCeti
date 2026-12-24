@@ -210,9 +210,6 @@ theorem isEquivalence_restrictScalarsDerivedCompleteAt :
     (restrictScalarsDerivedCompleteAt.{w, w'} (algebraMap A B) h).IsEquivalence := by
   have := IsLocalization.flat B U
   have := IsLocalization.isEpi U B
-  have hff := fullyFaithfulMapDerivedCategoryRestrictScalars.{w, w'} A B
-  have := hff.full
-  have := hff.faithful
   have : (restrictScalarsDerivedCompleteAt.{w, w'} (algebraMap A B) h).EssSurj := ⟨fun M ↦ by
     obtain ⟨N, ⟨e⟩⟩ := (essImage_mapDerivedCategory_restrictScalars_iff.{w, w'} (B := B) U M.obj).2
       (hU M.obj M.property)

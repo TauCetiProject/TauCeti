@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Adjunction.Unique
+public import TauCeti.Algebra.Homology.ModuleCat.DerivedCategory.RestrictScalars
 public import TauCeti.Algebra.Homology.ModuleCat.KFlat.BaseChange
 public import TauCeti.Algebra.Homology.DerivedCategory.Functoriality
 
@@ -129,16 +130,14 @@ of `R`. -/
 def derivedExtendScalarsIdAdj :
     𝟭 (DerivedCategory (ModuleCat.{u} R)) ⊣
       (ModuleCat.restrictScalars.{u} (RingHom.id R)).mapDerivedCategory :=
-  Adjunction.id.ofNatIsoRight ((Functor.mapDerivedCategoryIdIso _).symm ≪≫
-    NatIso.mapDerivedCategory (ModuleCat.restrictScalarsId.{u} R).symm)
+  Adjunction.id.ofNatIsoRight (restrictScalarsIdMapDerivedCategoryIso R).symm
 
 /-- The unit of `derivedExtendScalarsIdAdj` is the comparison of the identity with restriction of
 scalars along the identity. -/
 @[simp, reassoc]
 theorem derivedExtendScalarsIdAdj_unit_app (M : DerivedCategory (ModuleCat.{u} R)) :
     (derivedExtendScalarsIdAdj R).unit.app M =
-      (Functor.mapDerivedCategoryIdIso _).inv.app M ≫
-        (NatTrans.mapDerivedCategory (ModuleCat.restrictScalarsId.{u} R).inv).app M := by
+      (restrictScalarsIdMapDerivedCategoryIso R).inv.app M := by
   rw [derivedExtendScalarsIdAdj, Adjunction.ofNatIsoRight_unit]
   simp
 

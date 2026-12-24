@@ -17,6 +17,7 @@ import TauCeti.Algebra.Homology.DerivedCategory.HomFromProjective.Telescope
 import TauCeti.Algebra.Homology.DerivedCategory.Linear
 import TauCeti.Algebra.Homology.DerivedCategory.TStructure
 import TauCeti.Algebra.Homology.ModuleCat.DerivedCategory.Localization
+import TauCeti.CategoryTheory.Linear.Endomorphism
 import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Sequence
 import TauCeti.RingTheory.Coprime.Lemmas
 import TauCeti.RingTheory.QuotSMulTop
@@ -105,8 +106,9 @@ maps `M ⟶ M/P_N`. So `M` is Habiro-complete if and only if it is the derived l
 * `TauCeti.isLocal_singleFunctor_map_of_isLocalizedModule_powers_X`: a module and its localization
   at the powers of `X` have the same maps to Habiro-complete objects, hence the same Habiro
   completion.
-* `TauCeti.IsHabiroComplete.bijective_X_smul`, `TauCeti.isIso_X_smul_id_of_habiroComplete`: the
-  variable acts invertibly on Habiro-complete modules and objects.
+* `TauCeti.IsHabiroComplete.bijective_X_smul`, `TauCeti.isIso_X_smul_id_of_habiroComplete`,
+  `TauCeti.isIso_smul_id_of_mem_powers_X_of_habiroComplete`: the variable acts invertibly on
+  Habiro-complete modules and objects, and so do its powers on objects.
 * `Reflective (TauCeti.habiroComplete R).ι`: the Habiro completion, the reflection of `D(R[X])` onto
   the Habiro-complete objects; as an endofunctor of `D(R[X])` it is
   `TauCeti.derivedCompletionAt (TauCeti.xPowSubOneSubmonoid R)`.
@@ -399,6 +401,14 @@ theorem isIso_X_smul_id_of_habiroComplete (hM : habiroComplete R M) :
     IsIso ((X : R[X]) • 𝟙 M) :=
   (DerivedCategory.isIso_smul_id_iff_bijective_homology _ _).2 fun n ↦
     (habiroComplete_iff_isHabiroComplete_homology.1 hM n).bijective_X_smul
+
+/-- Every power of the variable `X` acts invertibly on every Habiro-complete object of
+`D(R[X])`. -/
+theorem isIso_smul_id_of_mem_powers_X_of_habiroComplete (hM : habiroComplete R M) {s : R[X]}
+    (hs : s ∈ Submonoid.powers (X : R[X])) : IsIso (s • 𝟙 M) := by
+  rw [Submonoid.powers_eq_closure] at hs
+  exact Linear.isIso_smul_id_of_mem_closure
+    (Set.forall_mem_singleton.2 (isIso_X_smul_id_of_habiroComplete hM)) hs
 
 section DerivedLimit
 
