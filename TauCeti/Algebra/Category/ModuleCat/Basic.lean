@@ -36,6 +36,8 @@ The underlying abelian-group functor of a module-valued coefficient functor `Φ`
 coefficient map `CategoryTheory.Functor.moduleCoeffMap β`, whose components are the underlying
 additive maps of the components of `β` (`moduleCoeffMap_app`, `moduleCoeffMap_app_apply`) and
 which commutes with the scalar actions (`whiskerLeft_moduleScalarAction_comp_moduleCoeffMap`).
+Applying a functor of modules `Q` to `β` first gives the coefficient map
+`CategoryTheory.Functor.whiskerModuleCoeff Q β`.
 Conversely, an isomorphism of coefficient functors whose components commute with the scalar
 actions lifts to an isomorphism of module-valued functors with the same underlying maps
 (`CategoryTheory.Functor.isoOfModuleCoeffIso`). When `Φ` and `Φ'` are `S`-linear functors on an
@@ -177,6 +179,14 @@ lemma moduleCoeffMap_app_apply {C : Type u} [Category.{v} C] {C' : Type u'} [Cat
     {φ : C' ⥤ C} (β : φ ⋙ Φ ⟶ Φ') (A : C') (x : (φ ⋙ moduleCoeff Φ).obj A) :
     (moduleCoeffMap β).app A x = (β.app A).hom x :=
   rfl
+
+/-- The coefficient map obtained by applying a functor of modules `Q` to `β : φ ⋙ Φ ⟶ Φ'` and
+then forgetting to abelian groups. -/
+abbrev whiskerModuleCoeff {C : Type u} [Category.{v} C] {C' : Type u'} [Category.{v'} C']
+    {R S : Type*} [Ring R] [Ring S] {Φ : C ⥤ ModuleCat.{w} R} {Φ' : C' ⥤ ModuleCat.{w} R}
+    {φ : C' ⥤ C} (Q : ModuleCat.{w} R ⥤ ModuleCat.{w} S) (β : φ ⋙ Φ ⟶ Φ') :
+    φ ⋙ moduleCoeff (Φ ⋙ Q) ⟶ moduleCoeff (Φ' ⋙ Q) :=
+  moduleCoeffMap ((Functor.associator φ Φ Q).inv ≫ Functor.whiskerRight β Q)
 
 /-- The coefficient map induced by `β` commutes with the scalar endomorphisms: `β` is a map
 of module-valued functors, so each of its components is `S`-linear. -/
