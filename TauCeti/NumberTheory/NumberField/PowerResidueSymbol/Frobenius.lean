@@ -44,21 +44,17 @@ theorem apply_eq_powerResidueSymbol_mul {P : Ideal (𝓞 K)} [P.IsMaximal]
     (hβ : β ^ n = algebraMap (𝓞 K) (𝓞 L) a) :
     σ (β : L) =
       algebraMap (𝓞 K) L (powerResidueSymbol P n (Ideal.Quotient.mk P a)) * (β : L) := by
-  have hβL : (β : L) ^ n = algebraMap (𝓞 K) L a := by
+  have hβK : (β : L) ^ n = algebraMap K L (a : K) := by
     simpa [RingOfIntegers.coe_eq_algebraMap, ← IsScalarTower.algebraMap_apply] using
       congrArg (algebraMap (𝓞 L) L) hβ
-  have hβ0 : (β : L) ≠ 0 := by
-    intro h
-    rw [h, zero_pow (NeZero.ne n), eq_comm,
-      FaithfulSMul.algebraMap_eq_zero_iff (𝓞 K) L] at hβL
-    exact ha (hβL ▸ P.zero_mem)
+  have ha0 : a ≠ 0 := fun h ↦ ha (h ▸ P.zero_mem)
+  have hβ0 := TauCeti.ne_zero_of_pow_eq_algebraMap
+    (a := Units.mk0 (a : K) (RingOfIntegers.coe_ne_zero_iff.mpr ha0)) hβK
   -- The radical moves by a root of unity from the base field.
   let : HasEnoughRootsOfUnity K n := HasEnoughRootsOfUnity.of_injective
     (n := n) (FaithfulSMul.algebraMap_injective (𝓞 K) K)
   let e := rootsOfUnityEquivOfPrimitiveRoots (FaithfulSMul.algebraMap_injective (𝓞 K) L)
     (HasEnoughRootsOfUnity.primitiveRoots_nonempty (𝓞 K) n)
-  have hβK : (β : L) ^ n = algebraMap K L (a : K) := by
-    rw [hβL, IsScalarTower.algebraMap_apply (𝓞 K) K L, ← RingOfIntegers.coe_eq_algebraMap]
   let u := e.symm (TauCeti.kummerCharacterOfPowEq hβ0 hβK σ)
   have huPow : ((u : (𝓞 K)ˣ) : 𝓞 K) ^ n = 1 := (mem_rootsOfUnity' n _).mp u.property
   have hu : σ (β : L) = algebraMap (𝓞 K) L (u : (𝓞 K)ˣ) * (β : L) := by

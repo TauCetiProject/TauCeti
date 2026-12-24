@@ -16,7 +16,6 @@ import TauCeti.NumberTheory.ClassFieldTheory.Global.AdmissibleModulus.Reciprocit
 import TauCeti.NumberTheory.NumberField.Kummer.Ramification
 import TauCeti.NumberTheory.NumberField.Global.RayClass.Product
 import TauCeti.RingTheory.Ideal.Norm.AbsNorm
-import TauCeti.RingTheory.Ideal.Quotient.Coprime
 
 /-!
 # Fixed-numerator power residue characters
@@ -101,10 +100,8 @@ theorem _root_.RingHom.exists_rayClassCharacter_of_pow_eq [IsAbelianGalois K L]
   have hβL : (β : L) ^ n = algebraMap K L (a : K) := by
     simpa [RingOfIntegers.coe_eq_algebraMap, ← IsScalarTower.algebraMap_apply] using
       congrArg (algebraMap (𝓞 L) L) hβ
-  have hβ0 : (β : L) ≠ 0 := by
-    intro h
-    rw [h, zero_pow (NeZero.ne n), eq_comm, map_eq_zero] at hβL
-    exact ha (Subtype.ext hβL)
+  have hβ0 := ne_zero_of_pow_eq_algebraMap
+    (a := Units.mk0 (a : K) (RingOfIntegers.coe_ne_zero_iff.mpr ha)) hβL
   let e := rootsOfUnityEquivOfPrimitiveRoots (FaithfulSMul.algebraMap_injective (𝓞 K) L)
     (HasEnoughRootsOfUnity.primitiveRoots_nonempty (𝓞 K) n)
   let : HasEnoughRootsOfUnity K n := HasEnoughRootsOfUnity.of_injective
@@ -123,10 +120,9 @@ theorem _root_.RingHom.exists_rayClassCharacter_of_pow_eq [IsAbelianGalois K L]
     let P := v.asIdeal
     have : P.IsMaximal := v.isPrime.isMaximal v.ne_bot
     have hP : (absNorm P).Coprime n := absNorm_coprime_of_isCoprime_span_natCast <| by
-      rw [isCoprime_comm, isCoprime_iff_sup_eq, ← Ideal.Quotient.isUnit_mk_iff]
-      let := Ideal.Quotient.field P
-      have hq : Ideal.Quotient.mk P (n : 𝓞 K) ≠ 0 := Ideal.Quotient.eq_zero_iff_mem.not.mpr hn
-      exact hq.isUnit
+      rw [Ideal.isCoprime_iff_codisjoint, ← (inferInstance : P.IsMaximal).out.not_le_iff_codisjoint,
+        Ideal.span_singleton_le_iff_mem]
+      exact hn
     obtain ⟨Q, hQ, hQP⟩ := (inferInstance : Nonempty (P.primesOver (𝓞 L)))
     have hσ := isArithFrobAt_rayClassArtinMap_idealClass hm ⟨v.asIdeal, h⟩ Q
     have hval := hσ.apply_eq_powerResidueSymbol_mul hP ha' hβ
