@@ -18,7 +18,7 @@ writing `minpoly k x = P * Q`, invertibility of `P(x)` would force `Q(x) = 0` wi
 `deg Q < deg (minpoly k x)`. Applied to an endomorphism `g` of a finite-dimensional vector space and
 an irreducible factor `P` of its minimal polynomial, this says that `P(g)` has a nonzero kernel.
 
-Over an integrally closed domain, a monic irreducible polynomial is the minimal polynomial
+Over an integrally closed domain `R`, a monic irreducible polynomial is the minimal polynomial
 of any of its roots in a faithful `R`-algebra, which need not embed into an algebra over a field.
 It follows from `Polynomial.Monic.dvd_of_aeval_eq_zero`.
 
