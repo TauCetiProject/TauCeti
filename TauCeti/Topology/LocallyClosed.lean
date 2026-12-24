@@ -20,10 +20,13 @@ A set is locally closed exactly when it is a difference of two open sets
 
 A locally closed set is nowhere dense exactly when its interior is empty
 (`IsLocallyClosed.isNowhereDense_iff`). Since finite unions of nowhere dense sets are nowhere dense,
-a nonempty space covered by finitely many locally closed sets has one of them with nonempty
-interior (`TauCeti.nonempty_interior_of_iUnion_of_isLocallyClosed`). This is the finite analogue
-of the Baire category argument `nonempty_interior_of_iUnion_of_closed`, valid in every
-topological space.
+the interiors of finitely many locally closed sets covering a space have dense union
+(`TauCeti.dense_iUnion_interior_of_isLocallyClosed`), and if the space is nonempty one of them is
+nonempty (`TauCeti.nonempty_interior_of_iUnion_of_isLocallyClosed`). More generally, the interiors
+of finitely many locally closed sets covering an open set are dense in it
+(`TauCeti.subset_closure_iUnion_interior_of_isLocallyClosed`). These are the finite analogues of the
+Baire category arguments `dense_iUnion_interior_of_closed` and
+`nonempty_interior_of_iUnion_of_closed`, valid in every topological space.
 
 A set with empty interior need not be nowhere dense: the rationals have empty interior and are
 dense in the real line. They are not locally closed.
@@ -83,16 +86,37 @@ theorem isLocallyClosed_of_locallyCompactSpace [T2Space X] [LocallyCompactSpace 
   obtain ⟨z, -, rfl⟩ := closure_minimal h1 hKcl (isOpen_interior.inter_closure hy)
   exact z.property
 
-/-- **Finite covers by locally closed sets.** If a nonempty space is the union of finitely many
-locally closed sets, one of them has nonempty interior. -/
+/-- **Finite covers by locally closed sets.** If finitely many locally closed sets cover an open set
+`W`, then the union of their interiors is dense in `W`. -/
+theorem subset_closure_iUnion_interior_of_isLocallyClosed [Finite ι] {f : ι → Set X}
+    (hf : ∀ i, IsLocallyClosed (f i)) {W : Set X} (hW : IsOpen W) (hWf : W ⊆ ⋃ i, f i) :
+    W ⊆ closure (⋃ i, interior (f i)) := by
+  -- The part of `W` outside the closure is open, and covered by the nowhere dense sets
+  -- `f i \ interior (f i)`.
+  have hnd : IsNowhereDense (⋃ i, f i \ interior (f i)) := .iUnion fun i ↦ by
+    refine ((hf i).inter isOpen_interior.isClosed_compl.isLocallyClosed).isNowhereDense_iff.2 ?_
+    rw [interior_inter, interior_compl]
+    exact (disjoint_compl_right.mono_right (compl_subset_compl.2 subset_closure)).inter_eq
+  rw [← sdiff_eq_empty, ← (hW.sdiff isClosed_closure).interior_eq]
+  refine subset_empty_iff.1 ((interior_mono fun x hx ↦ subset_closure ?_).trans
+    (Eq.subset (hnd : interior (closure _) = ∅)))
+  obtain ⟨i, hi⟩ := mem_iUnion.1 (hWf hx.1)
+  exact mem_iUnion.2 ⟨i, hi, fun h ↦ hx.2 (subset_closure (mem_iUnion.2 ⟨i, h⟩))⟩
+
+/-- If a space is the union of finitely many locally closed sets, the union of their interiors is
+dense. This is the finite analogue of `dense_iUnion_interior_of_closed`, valid in every topological
+space. -/
+theorem dense_iUnion_interior_of_isLocallyClosed [Finite ι] {f : ι → Set X}
+    (hf : ∀ i, IsLocallyClosed (f i)) (hU : ⋃ i, f i = univ) :
+    Dense (⋃ i, interior (f i)) :=
+  fun x ↦ subset_closure_iUnion_interior_of_isLocallyClosed hf isOpen_univ hU.ge (mem_univ x)
+
+/-- If a nonempty space is the union of finitely many locally closed sets, one of them has nonempty
+interior. -/
 theorem nonempty_interior_of_iUnion_of_isLocallyClosed [Nonempty X] [Finite ι] {f : ι → Set X}
     (hf : ∀ i, IsLocallyClosed (f i)) (hU : ⋃ i, f i = univ) :
-    ∃ i, (interior (f i)).Nonempty := by
-  by_contra! h
-  have hnd : IsNowhereDense (⋃ i, f i) :=
-    IsNowhereDense.iUnion fun i ↦ (hf i).isNowhereDense_iff.2 (h i)
-  rw [hU, IsNowhereDense, closure_univ, interior_univ] at hnd
-  exact univ_nonempty.ne_empty hnd
+    ∃ i, (interior (f i)).Nonempty :=
+  nonempty_iUnion.1 (dense_iUnion_interior_of_isLocallyClosed hf hU).nonempty
 
 end TauCeti
 
