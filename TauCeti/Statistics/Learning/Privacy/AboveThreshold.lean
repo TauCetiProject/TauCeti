@@ -7,6 +7,9 @@ module
 
 public import TauCeti.Statistics.Learning.Privacy.Basic
 public import TauCeti.Probability.Distributions.Laplace.Basic
+import TauCeti.Analysis.SpecialFunctions.Log.Bounds
+import TauCeti.Data.Fin.Basic
+import TauCeti.MeasureTheory.Measure.Real
 import TauCeti.Statistics.Learning.Privacy.Mechanisms
 
 /-!
@@ -73,13 +76,19 @@ def aboveThresholdIndex (q ν : Fin k → ℝ) (t : ℝ) : ℕ :=
   open scoped Classical in
   if h : ∃ i : ℕ, ∃ hi : i < k, t ≤ q ⟨i, hi⟩ + ν ⟨i, hi⟩ then Nat.find h else k
 
+open scoped Classical in
+/-- The halting index is the least crossing index, with `k` as the fallback. -/
+theorem aboveThresholdIndex_def (q ν : Fin k → ℝ) (t : ℝ) :
+    aboveThresholdIndex q ν t =
+      if h : ∃ i : ℕ, ∃ hi : i < k, t ≤ q ⟨i, hi⟩ + ν ⟨i, hi⟩ then Nat.find h else k := (rfl)
+
 /-- **Characterization of the halting index**: it is `j` exactly when `j ≤ k`, all noisy query
 values before `j` are below the threshold, and the `j`-th one is not if `j < k`. -/
 theorem aboveThresholdIndex_eq_iff {q ν : Fin k → ℝ} {t : ℝ} {j : ℕ} :
     aboveThresholdIndex q ν t = j ↔ j ≤ k ∧ (∀ i : Fin k, (i : ℕ) < j → q i + ν i < t) ∧
       ∀ h : j < k, t ≤ q ⟨j, h⟩ + ν ⟨j, h⟩ := by
   classical
-  rw [aboveThresholdIndex]
+  rw [aboveThresholdIndex_def]
   split_ifs with h
   · rw [Nat.find_eq_iff]
     constructor
@@ -99,7 +108,7 @@ theorem aboveThresholdIndex_eq_iff {q ν : Fin k → ℝ} {t : ℝ} {j : ℕ} :
       exact (hj.eq_of_not_lt fun hjk ↦ (h j hjk).not_ge (hjt hjk)).symm
 
 /-- The halting index is at most the number of queries. -/
-theorem aboveThresholdIndex_le (q ν : Fin k → ℝ) (t : ℝ) : aboveThresholdIndex q ν t ≤ k :=
+@[simp] theorem aboveThresholdIndex_le (q ν : Fin k → ℝ) (t : ℝ) : aboveThresholdIndex q ν t ≤ k :=
   (aboveThresholdIndex_eq_iff.1 rfl).1
 
 /-- The halting index is a measurable function of the threshold and the query noise. -/
@@ -126,7 +135,8 @@ theorem aboveThreshold_def (f : ℕ → α → ℝ) (T ε : ℝ) (k : ℕ) (D : 
   (rfl)
 
 /-- For `ε ≤ 0`, where the Laplace laws of the noise are zero, AboveThreshold is zero. -/
-theorem aboveThreshold_of_nonpos (f : ℕ → α → ℝ) (T : ℝ) {ε : ℝ} (hε : ε ≤ 0) (k : ℕ) (D : α) :
+@[simp] theorem aboveThreshold_of_nonpos (f : ℕ → α → ℝ) (T : ℝ) {ε : ℝ} (hε : ε ≤ 0)
+    (k : ℕ) (D : α) :
     aboveThreshold f T ε k D = 0 := by
   rw [aboveThreshold_def, Probability.laplaceMeasure_of_nonpos (b := 2 / ε)
     (div_nonpos_of_nonneg_of_nonpos zero_le_two hε), Measure.zero_prod, Measure.map_zero]
@@ -169,12 +179,9 @@ private theorem map_shift_noise_le (T ε : ℝ) (k j : ℕ) :
   · simp [div_nonpos_of_nonneg_of_nonpos zero_le_two hε]
   set s : Fin k → ℝ := fun i ↦ if (i : ℕ) = j then 2 else 0
   have hs : ∑ i, |s i - 0| ≤ 2 := by
-    simp only [s, sub_zero]
-    rcases lt_or_ge j k with hj | hj
-    · rw [Finset.sum_eq_single ⟨j, hj⟩ (by simp +contextual [Fin.ext_iff]) (by simp)]
-      simp
-    · rw [Finset.sum_eq_zero fun i _ ↦ by simp [(i.isLt.trans_le hj).ne]]
-      exact zero_le_two
+    simp only [s, sub_zero, abs_ite, abs_zero, abs_of_pos (zero_lt_two : (0 : ℝ) < 2)]
+    rw [sum_ite_val_eq (fun _ : Fin k ↦ (2 : ℝ)) j]
+    split <;> simp
   have h₁ : laplaceMeasure (T + 1) (2 / ε) ≤
       ENNReal.ofReal (Real.exp (ε / 2)) • laplaceMeasure T (2 / ε) := by
     refine (Probability.laplaceMeasure_le_smul (T + 1) T (2 / ε)).trans_eq ?_
@@ -270,8 +277,9 @@ private theorem measureReal_noise_le (T ε a : ℝ) (k : ℕ) :
     refine (measurePreserving_fst.measureReal_preimage (s := {x | a / 2 < |x - T|})
       (measurableSet_lt (by fun_prop) (by fun_prop)).nullMeasurableSet).trans_le ?_
     rw [Probability.measureReal_lt_abs_sub_laplaceMeasure (by positivity) T (by positivity),
-      Real.exp_le_exp, neg_div, neg_le_neg_iff, div_div_eq_mul_div, div_mul_eq_mul_div, div_div]
-    exact div_le_div_of_nonneg_left (by positivity) (by norm_num) (by norm_num)
+      Real.exp_le_exp]
+    field_simp
+    nlinarith [mul_nonneg ha hε.le]
   have hν (i : Fin k) : P.real {p | a / 2 < |p.2 i|} = Real.exp (-(a * ε / 8)) := by
     refine (((measurePreserving_eval (fun _ : Fin k ↦ laplaceMeasure 0 (4 / ε)) i).comp
       measurePreserving_snd).measureReal_preimage (s := {x | a / 2 < |x|})
@@ -279,32 +287,19 @@ private theorem measureReal_noise_le (T ε a : ℝ) (k : ℕ) :
     have h := Probability.measureReal_lt_abs_sub_laplaceMeasure (b := 4 / ε) (by positivity) 0
       (t := a / 2) (by positivity)
     simp only [sub_zero] at h
-    rw [h, neg_div, div_div_eq_mul_div, div_mul_eq_mul_div, div_div]
-    norm_num
+    rw [h]
+    congr 1
+    field_simp
+    ring
   have hset : {p : ℝ × (Fin k → ℝ) | ¬ (|p.1 - T| ≤ a / 2 ∧ ∀ i, |p.2 i| ≤ a / 2)} =
       {p | a / 2 < |p.1 - T|} ∪ ⋃ i, {p | a / 2 < |p.2 i|} := by
     ext p
     simp only [Set.mem_ofPred_eq, Set.mem_union, Set.mem_iUnion, not_and_or, not_forall, not_le]
-  calc P.real _ ≤ Real.exp (-(a * ε / 8)) + ∑ _i : Fin k, Real.exp (-(a * ε / 8)) := by
-        rw [hset]
-        refine (measureReal_union_le _ _).trans (add_le_add ht ?_)
-        exact (measureReal_iUnion_fintype_le _).trans_eq (Finset.sum_congr rfl fun i _ ↦ hν i)
-    _ = (k + 1) * Real.exp (-(a * ε / 8)) := by
-        rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
-        ring
-
-/-- The choice of the error in AboveThreshold: `(k + 1) exp (-(log k + log (2 / β))) ≤ β`. For
-`k ≥ 1` the exponential is `β / (2 k)`. -/
-private theorem add_one_mul_exp_neg_log_add_log_le {β : ℝ} (hβ : 0 < β) (k : ℕ) :
-    (k + 1) * Real.exp (-(Real.log k + Real.log (2 / β))) ≤ β := by
-  rcases Nat.eq_zero_or_pos k with rfl | hk
-  · rw [Nat.cast_zero, Real.log_zero, zero_add, zero_add, one_mul, ← Real.log_inv,
-      Real.exp_log (by positivity), inv_div]
-    linarith
-  have hk' : (1 : ℝ) ≤ k := by exact_mod_cast hk
-  rw [← Real.log_mul (by positivity) (by positivity), ← Real.log_inv, Real.exp_log (by positivity),
-    ← div_eq_mul_inv, div_le_iff₀ (by positivity), mul_div_assoc', mul_div_cancel₀ _ hβ.ne']
-  linarith
+  rw [hset]
+  refine (measureReal_union_le _ _).trans ((add_le_add ht
+    (P.measureReal_iUnion_fintype_le_card_mul fun i ↦ (hν i).le)).trans_eq ?_)
+  rw [Fintype.card_fin]
+  ring
 
 /-- **Accuracy of AboveThreshold** (Dwork–Roth, Thm 3.24). Let `β > 0` and
 `α = 8 (log k + log (2 / β)) / ε`. If among the first `k` queries only the last can have value at
