@@ -214,8 +214,15 @@ theorem closedSubspaceι_c_app_eq_zero_iff {U : Opens X} {s : X.presheaf.obj (op
         CommRingCat.{u} (X.supportι 𝒥) 𝒥.quotient U ⟨x, hx⟩ hxU (𝒥.toQuotient.hom.app (op U) s)
       have h0 := congrArg (((TopCat.Sheaf.pullback CommRingCat.{u} (X.supportι 𝒥)).obj
         𝒥.quotient).presheaf.germ ((Opens.map (X.supportι 𝒥)).obj U) ⟨x, hx⟩ hxU) h
+      -- `h0` is about the germ of `(X.closedSubspaceι 𝒥).c.app (op U) s`, which by
+      -- `closedSubspaceι_c`, `NatTrans.comp_app` and `comp_apply` is by definition the unit applied
+      -- to the class of `s`, the left side of `hg`. These cannot be rewritten in `h` or `h0` (nor
+      -- can `map_zero`): the codomain of the composite is only definitionally the direct image of
+      -- the inverse image, so the rewritten term is not type-correct. So `trans` matches the two
+      -- up to definitional equality.
+      have h1 := hg.symm.trans (h0.trans (map_zero _))
       exact (X.closedSubspaceStalkIso 𝒥 ⟨x, hx⟩).commRingCatIsoToRingEquiv.injective
-        ((hg.symm.trans (h0.trans (map_zero _))).trans (map_zero _).symm)
+        (h1.trans (map_zero _).symm)
     · have := not_nontrivial_iff_subsingleton.mp (mt (nontrivial_stalk_quotient_iff x).mp hx)
       exact Subsingleton.elim _ _
   · rw [closedSubspaceι_c, NatTrans.comp_app]
