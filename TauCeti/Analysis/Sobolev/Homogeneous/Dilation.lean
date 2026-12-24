@@ -161,6 +161,7 @@ theorem rieszDeriv_dilationEquivOfBump_ae_eq (he : ∀ x, e x = c • x) (hc : 0
 /-- **The dilation law, for two bump functions.** For all `s ∈ ℝ` and `1 ≤ p ≤ ∞`,
 `‖u (c ·)‖ = c^{s - n/p} ‖u‖`, where the left norm is that of `\dot W^{s,p}` for `φ`, the right one
 that for `φ (c ·)`, `n` is the dimension of `E` and `n/∞ = 0`. -/
+@[simp]
 theorem norm_dilationEquivOfBump (he : ∀ x, e x = c • x) (hc : 0 < c)
     (hφ : ∀ ξ, φ' ξ = φ (c • ξ)) (u : HomogeneousSobolevSpace F φ' s p) :
     ‖dilationEquivOfBump F s p he hc hφ u‖ = c ^ (s - finrank ℝ E / p.toReal) * ‖u‖ :=
@@ -203,10 +204,11 @@ theorem rieszDeriv_dilationEquiv_ae_eq (he : ∀ x, e x = c • x) (hc : 0 < c)
 
 /-- **The dilation law of `\dot W^{s,p}`.** For `p < ∞` and `s < n/p`, where `n` is the dimension
 of `E`, and every `c > 0`, `‖u (c ·)‖_{\dot W^{s,p}} = c^{s - n/p} ‖u‖_{\dot W^{s,p}}`. -/
+@[simp]
 theorem norm_dilationEquiv (he : ∀ x, e x = c • x) (hc : 0 < c) (hp : p ≠ ∞)
     (hs : s < finrank ℝ E * p.toReal⁻¹) (u : HomogeneousSobolevSpace F φ s p) :
     ‖dilationEquiv F φ he hc hp hs u‖ = c ^ (s - finrank ℝ E / p.toReal) * ‖u‖ := by
-  simp [dilationEquiv, norm_dilationEquivOfBump]
+  simp [dilationEquiv]
 
 /-- The inverse of the dilation by `c` is the dilation by `c⁻¹`. -/
 @[simp]
@@ -246,11 +248,12 @@ theorem rieszDeriv_dyadicDilationEquiv_ae_eq {k : ℤ} (he : ∀ x, e x = (2 : �
 /-- **The dyadic dilation law of `\dot W^{s,p}`.** For all `s ∈ ℝ`, `1 ≤ p ≤ ∞` and `k ∈ ℤ`,
 `‖u (2^k ·)‖_{\dot W^{s,p}} = (2^k)^{s - n/p} ‖u‖_{\dot W^{s,p}}`, where `n` is the dimension of `E`
 and `n/∞ = 0`. -/
+@[simp]
 theorem norm_dyadicDilationEquiv {k : ℤ} (he : ∀ x, e x = (2 : ℝ) ^ k • x)
     (u : HomogeneousSobolevSpace F φ s p) :
     ‖dyadicDilationEquiv F φ s p he u‖ =
       ((2 : ℝ) ^ k) ^ (s - finrank ℝ E / p.toReal) * ‖u‖ := by
-  simp [dyadicDilationEquiv, norm_dilationEquivOfBump]
+  simp [dyadicDilationEquiv]
 
 /-- The inverse of the dilation by `2^k` is the dilation by `2^{-k}`. -/
 @[simp]
