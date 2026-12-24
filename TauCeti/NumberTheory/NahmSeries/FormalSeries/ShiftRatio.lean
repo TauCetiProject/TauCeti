@@ -199,6 +199,7 @@ theorem eq_nahmShiftRatio_iff [DecidableEq ι] {G : (ι → ℤ) → MvPowerSeri
 
 /-- The shift ratios commute with ring homomorphisms. With `q` the variable of `ℤ[T;T⁻¹]` this
 specializes the shift ratios to every unit of every commutative ring. -/
+@[simp]
 theorem map_nahmShiftRatio (φ : R →+* S) (a : ι → ℤ) :
     MvPowerSeries.map φ (hA.nahmShiftRatio q a) =
       hA.nahmShiftRatio (Units.map (φ : R →* S) q) a := by
