@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.AtiyahBundle.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.Adjoint
 import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
+import TauCeti.Topology.VectorBundle.Trivialization
 
 /-!
 # The Atiyah sequence of a principal bundle
@@ -88,14 +89,6 @@ private theorem anchor_def (b : B) (c : EB × AdjointModule IG G) :
   -- The fibre is a type synonym of the model fibre `EB × 𝔤`, so this unfolds `anchor`.
   rfl
 
-omit [FiniteDimensional ℝ EB] in
-/-- The inverse of the preferred tangent chart at `b` is bijective on the fibre over `b`. -/
-private theorem bijective_symmL_trivializationAt (b : B) :
-    Bijective ((trivializationAt EB (TangentSpace IB) b).symmL ℝ b) := by
-  rw [← Trivialization.symm_continuousLinearEquivAt_eq _
-    (mem_baseSet_trivializationAt EB (TangentSpace IB) b)]
-  exact ContinuousLinearEquiv.bijective _
-
 /-- The anchor sends the class of a tangent vector `v` to `dπ v`. -/
 @[simp]
 theorem anchor_mk (x : ManifoldTotalSpace G P) (v : TangentSpace (IB.prod IG) x) :
@@ -130,7 +123,8 @@ theorem contMDiff_anchor :
 theorem anchor_surjective (b : B) :
     Surjective (anchor b : AtiyahBundle IB IG G P b → TangentSpace IB b) := by
   -- By `anchor_def`, the anchor is the first projection followed by the inverse of a chart.
-  exact (bijective_symmL_trivializationAt b).surjective.comp
+  exact (Trivialization.symmL_bijective ℝ _
+    (mem_baseSet_trivializationAt EB (TangentSpace IB) b)).surjective.comp
     (LinearMap.fst_surjective (R := ℝ) (M := EB) (M₂ := AdjointModule IG G))
 
 /-! ### The inclusion of the adjoint bundle -/
@@ -212,7 +206,8 @@ theorem exact_adjointInclusion_anchor (b : B) :
   -- `anchor b` is the first projection followed by the inverse of a chart.
   exact (Injective.comp_exact_iff_exact
     (i := ((trivializationAt EB (TangentSpace IB) b).symmL ℝ b).toLinearMap)
-    (bijective_symmL_trivializationAt b).injective).2 h
+    (Trivialization.symmL_bijective ℝ _
+      (mem_baseSet_trivializationAt EB (TangentSpace IB) b)).injective).2 h
 
 /-- The anchor vanishes on the adjoint bundle. -/
 @[simp]
