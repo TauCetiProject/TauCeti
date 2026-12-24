@@ -12,8 +12,12 @@ public import Mathlib.Topology.Algebra.InfiniteSum.Defs
 import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.Analysis.SpecialFunctions.Log.Summable
+import Mathlib.Topology.Algebra.InfiniteSum.Field
 import Mathlib.Topology.Algebra.InfiniteSum.TsumUniformlyOn
+import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Complex.InfiniteProd
+import TauCeti.Analysis.Complex.UpperHalfPlane.Cayley
+import TauCeti.Analysis.Complex.UpperHalfPlane.DiscCoordinate
 
 /-!
 # Blaschke products of the upper half-plane
@@ -70,16 +74,6 @@ variable {l z : ℂ}
 theorem upperHalfPlaneBlaschkeFactor_def (l z : ℂ) : upperHalfPlaneBlaschkeFactor l z =
     (if l = I then 1 else ‖l ^ 2 + 1‖ / (l ^ 2 + 1)) * ((z - l) / (z - conj l)) := (rfl)
 
-private theorem add_I_ne_zero (hl : 0 < l.im) : l + I ≠ 0 := fun h ↦ by
-  have := congrArg im h
-  simp at this
-  linarith
-
-private theorem sub_conj_ne_zero (hl : 0 < l.im) (hz : 0 ≤ z.im) : z - conj l ≠ 0 := fun h ↦ by
-  have := congrArg im h
-  simp at this
-  linarith
-
 /-- The normalizing constant has modulus `1`. -/
 private theorem norm_blaschkeUnit (hl : 0 < l.im) :
     ‖(if l = I then 1 else ‖l ^ 2 + 1‖ / (l ^ 2 + 1) : ℂ)‖ = 1 := by
@@ -87,7 +81,7 @@ private theorem norm_blaschkeUnit (hl : 0 < l.im) :
   · exact norm_one
   · have h0 : l ^ 2 + 1 ≠ 0 := by
       rw [show l ^ 2 + 1 = (l - I) * (l + I) by linear_combination I_sq]
-      exact mul_ne_zero (sub_ne_zero.2 h) (add_I_ne_zero hl)
+      exact mul_ne_zero (sub_ne_zero.2 h) (add_I_ne_zero_of_im_nonneg hl.le)
     rw [norm_div, norm_real, norm_norm, div_self (norm_ne_zero_iff.2 h0)]
 
 /-- The modulus of a Blaschke factor does not see the normalizing constant. -/
@@ -98,20 +92,15 @@ theorem norm_upperHalfPlaneBlaschkeFactor (hl : 0 < l.im) (z : ℂ) :
 /-- A Blaschke factor has modulus `1` on the real line. -/
 theorem norm_upperHalfPlaneBlaschkeFactor_ofReal (hl : 0 < l.im) (x : ℝ) :
     ‖upperHalfPlaneBlaschkeFactor l x‖ = 1 := by
-  have h : ‖(x : ℂ) - l‖ = ‖(x : ℂ) - conj l‖ := by
-    rw [← RCLike.norm_conj, map_sub, conj_ofReal]
-  rw [norm_upperHalfPlaneBlaschkeFactor hl, h, div_self
-    (norm_ne_zero_iff.2 (sub_conj_ne_zero hl (by simp)))]
+  rw [norm_upperHalfPlaneBlaschkeFactor hl, ← norm_div]
+  exact norm_sub_div_sub_conj_of_im_eq_zero (ofReal_im x) hl.ne'
 
 /-- A Blaschke factor has modulus less than `1` on the upper half-plane. -/
 theorem norm_upperHalfPlaneBlaschkeFactor_lt_one (hl : 0 < l.im) (hz : 0 < z.im) :
     ‖upperHalfPlaneBlaschkeFactor l z‖ < 1 := by
-  rw [norm_upperHalfPlaneBlaschkeFactor hl,
-    div_lt_one (norm_pos_iff.2 (sub_conj_ne_zero hl hz.le)),
-    ← sq_lt_sq₀ (norm_nonneg _) (norm_nonneg _), ← normSq_eq_norm_sq, ← normSq_eq_norm_sq,
-    normSq_apply, normSq_apply]
-  simp only [sub_re, sub_im, conj_re, conj_im]
-  nlinarith [mul_pos hl hz]
+  rw [norm_upperHalfPlaneBlaschkeFactor hl, ← norm_div]
+  simpa only [UpperHalfPlane.discCoordinate_def] using
+    UpperHalfPlane.norm_discCoordinate_lt_one ⟨l, hl⟩ ⟨z, hz⟩
 
 /-- The value of a normalized Blaschke factor at `i` is the nonnegative number
 `|l - i| / |l + i|`. -/
@@ -120,7 +109,7 @@ theorem upperHalfPlaneBlaschkeFactor_I (hl : 0 < l.im) :
   rw [upperHalfPlaneBlaschkeFactor_def]
   split_ifs with h
   · simp [h]
-  · have h1 := add_I_ne_zero hl
+  · have h1 := add_I_ne_zero_of_im_nonneg hl.le
     have h2 : l - I ≠ 0 := sub_ne_zero.2 h
     have h3 : I - conj l = -conj (l + I) := by simp [sub_eq_add_neg]
     have h4 : conj (l + I) ≠ 0 := (map_ne_zero _).2 h1
@@ -172,7 +161,7 @@ theorem analyticOrderAt_upperHalfPlaneBlaschkeFactor (hl : 0 < l.im) (hz : z ≠
 `2 i Im l / |x - l|²`. -/
 theorem logDeriv_upperHalfPlaneBlaschkeFactor_ofReal (hl : 0 < l.im) (x : ℝ) :
     logDeriv (upperHalfPlaneBlaschkeFactor l) x = (2 * l.im / ‖(x : ℂ) - l‖ ^ 2 : ℝ) * I := by
-  have h1 : (x : ℂ) - conj l ≠ 0 := sub_conj_ne_zero hl (by simp)
+  have h1 : (x : ℂ) - conj l ≠ 0 := sub_conj_ne_zero_of_im_nonneg (by simp) hl
   have h2 : (x : ℂ) - l ≠ 0 := fun h ↦ h1 (by simpa using congrArg conj h)
   have hu : (if l = I then 1 else ‖l ^ 2 + 1‖ / (l ^ 2 + 1) : ℂ) ≠ 0 :=
     norm_ne_zero_iff.1 (by rw [norm_blaschkeUnit hl]; exact one_ne_zero)
@@ -195,21 +184,14 @@ private theorem norm_I_sub_conj (l : ℂ) : ‖I - conj l‖ = ‖l + I‖ := by
   congr 1
   ring
 
-private theorem norm_add_I_sq (l : ℂ) : ‖l + I‖ ^ 2 = 1 + ‖l‖ ^ 2 + 2 * l.im := by
-  simp only [← normSq_eq_norm_sq, normSq_apply, add_re, add_im, I_re, I_im]
-  ring
-
 /-- The distance of a normalized Blaschke factor from `1` at the point `i`. -/
 private theorem norm_one_sub_blaschkeFactor_I_le (hl : 0 < l.im) :
     ‖1 - upperHalfPlaneBlaschkeFactor l I‖ ≤ 4 * (l.im / ‖l + I‖ ^ 2) := by
-  have h1 := add_I_ne_zero hl
-  have hsq' : ‖l - I‖ ^ 2 = 1 + ‖l‖ ^ 2 - 2 * l.im := by
-    simp only [← normSq_eq_norm_sq, normSq_apply, sub_re, sub_im, I_re, I_im]
-    ring
+  have h1 := add_I_ne_zero_of_im_nonneg hl.le
   set t := ‖l - I‖ / ‖l + I‖ with ht
   have ht0 : 0 ≤ t := by positivity
   have ht2 : 1 - t ^ 2 = 4 * (l.im / ‖l + I‖ ^ 2) := by
-    rw [ht, div_pow, hsq']
+    rw [ht, div_pow]
     field_simp
     linarith [norm_add_I_sq l]
   have hq : 0 < l.im / ‖l + I‖ ^ 2 := by positivity
@@ -224,10 +206,10 @@ private theorem norm_blaschkeFactor_I_sub_le (hl : 0 < l.im) {δ r : ℝ} (hδ :
     ‖upperHalfPlaneBlaschkeFactor l I - upperHalfPlaneBlaschkeFactor l z‖ ≤
       2 * r * (1 + r / δ) * (l.im / ‖l + I‖ ^ 2) := by
   have hr0 : 0 ≤ r := (norm_nonneg _).trans hr
-  have h1 := add_I_ne_zero hl
+  have h1 := add_I_ne_zero_of_im_nonneg hl.le
   have hz0 : 0 < ‖z - conj l‖ := hδ.trans_le hz
   have hz1 : z - conj l ≠ 0 := norm_pos_iff.1 hz0
-  have hI1 : I - conj l ≠ 0 := sub_conj_ne_zero hl (by simp)
+  have hI1 : I - conj l ≠ 0 := sub_conj_ne_zero_of_im_nonneg (by simp) hl
   have hid : (I - l) / (I - conj l) - (z - l) / (z - conj l) =
       2 * l.im * I * (I - z) / ((I - conj l) * (z - conj l)) := by
     have h4 : l - conj l = 2 * l.im * I := by rw [sub_conj]; push_cast; ring
@@ -260,7 +242,9 @@ theorem norm_one_sub_upperHalfPlaneBlaschkeFactor_le (hl : 0 < l.im) {δ r : ℝ
       (4 + 2 * r * (1 + r / δ)) * (l.im / (1 + ‖l‖ ^ 2)) := by
   have hr0 : 0 ≤ r := (norm_nonneg _).trans hr
   have hA : l.im / ‖l + I‖ ^ 2 ≤ l.im / (1 + ‖l‖ ^ 2) := by
-    rw [norm_add_I_sq]
+    have h : ‖l + I‖ ^ 2 = 1 + ‖l‖ ^ 2 + 2 * l.im := by
+      simp only [← normSq_eq_norm_sq, normSq_apply, add_re, add_im, I_re, I_im]
+      ring
     exact div_le_div_of_nonneg_left hl.le (by positivity) (by linarith)
   calc ‖1 - upperHalfPlaneBlaschkeFactor l z‖
       ≤ 4 * (l.im / ‖l + I‖ ^ 2) + 2 * r * (1 + r / δ) * (l.im / ‖l + I‖ ^ 2) := by
@@ -307,10 +291,9 @@ theorem norm_upperHalfPlaneBlaschkeProduct_le_one (ha : ∀ i, 0 < (a i).im) (hz
     ‖upperHalfPlaneBlaschkeProduct a z‖ ≤ 1 := by
   rw [upperHalfPlaneBlaschkeProduct_def]
   by_cases hm : Multipliable fun i ↦ upperHalfPlaneBlaschkeFactor (a i) z
-  · refine le_of_tendsto hm.hasProd.norm (.of_forall fun s ↦ ?_)
-    rw [norm_prod]
-    exact Finset.prod_le_one₀ (fun _ _ ↦ norm_nonneg _) fun i _ ↦
-      (norm_upperHalfPlaneBlaschkeFactor_lt_one (ha i) hz).le
+  · exact le_of_tendsto hm.hasProd.norm (.of_forall fun s ↦
+      Finset.prod_le_one₀ (fun _ _ ↦ norm_nonneg _) fun i _ ↦
+        (norm_upperHalfPlaneBlaschkeFactor_lt_one (ha i) hz).le)
   · rw [tprod_eq_one_of_not_multipliable hm, norm_one]
 
 /-- **A Blaschke product has modulus `1` on the real line.** No Blaschke condition is needed: where
@@ -319,9 +302,8 @@ theorem norm_upperHalfPlaneBlaschkeProduct_ofReal (ha : ∀ i, 0 < (a i).im) (x 
     ‖upperHalfPlaneBlaschkeProduct a x‖ = 1 := by
   rw [upperHalfPlaneBlaschkeProduct_def]
   by_cases hm : Multipliable fun i ↦ upperHalfPlaneBlaschkeFactor (a i) x
-  · refine tendsto_nhds_unique hm.hasProd.norm (tendsto_const_nhds.congr fun s ↦ ?_)
-    rw [norm_prod]
-    exact (Finset.prod_eq_one fun i _ ↦ norm_upperHalfPlaneBlaschkeFactor_ofReal (ha i) x).symm
+  · rw [hm.norm_tprod, tprod_congr fun i ↦ norm_upperHalfPlaneBlaschkeFactor_ofReal (ha i) x,
+      tprod_one]
   · rw [tprod_eq_one_of_not_multipliable hm, norm_one]
 
 section Convergence
