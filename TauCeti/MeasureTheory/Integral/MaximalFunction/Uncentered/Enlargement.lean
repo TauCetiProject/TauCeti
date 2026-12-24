@@ -63,7 +63,7 @@ theorem mem_maximalEnlargement {x : X} :
 
 /-- The maximal enlargement is monotone in the set. -/
 theorem maximalEnlargement_mono (h : s ⊆ t) :
-    maximalEnlargement μ s ⊆ maximalEnlargement μ t := fun x hx =>
+    maximalEnlargement μ s ⊆ maximalEnlargement μ t := fun _ hx =>
   mem_maximalEnlargement.2 <| (mem_maximalEnlargement.1 hx).trans_le <|
     uncenteredMaximalFunction_mono_ae <| .of_forall fun y => eNorm_indicator_le_of_subset h _ y
 
