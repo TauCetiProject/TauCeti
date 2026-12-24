@@ -55,15 +55,9 @@ ring of characteristic `p`, the trivial subgroup is a defect group of `e` exactl
 `e = Tr_1^G(a) = ∑_g g a g⁻¹` for some `a ∈ R[G]`. -/
 theorem isDefectGroup_bot_iff (hb : IsBlockIdempotent b) :
     IsDefectGroup R p (b : MonoidAlgebra R G) ⊥ ↔
-      ∃ a : MonoidAlgebra R G, ∑ g : G, conjRepresentation R G g a = b := by
-  rw [hb.isDefectGroup_iff_minimal]
-  refine ⟨fun h => ?_, fun ⟨a, ha⟩ => ⟨⟨⟨a, ?_⟩, ?_⟩, fun _ _ _ => bot_le⟩⟩
-  · obtain ⟨a, ha⟩ := h.prop
-    exact ⟨a, by rw [← ha, coe_relTrace_bot_top]⟩
-  · rw [conjInvariants_bot]
-    exact Algebra.mem_top
-  · rw [coe_relTrace_bot_top]
-    exact ha
+      ∃ a : MonoidAlgebra R G, ∑ g : G, conjRepresentation R G g a = b :=
+  (TauCeti.isDefectGroup_iff_minimal hb.isPrimitiveIdempotent_conjInvariants).trans <|
+    Iff.trans ⟨fun h => h.prop, fun h => ⟨h, fun _ _ _ => bot_le⟩⟩ mem_relTraceIdeal_bot_top_iff
 
 end DefectGroup
 
