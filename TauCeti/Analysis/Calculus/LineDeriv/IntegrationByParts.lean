@@ -11,10 +11,11 @@ public import Mathlib.Topology.Algebra.Module.FiniteDimensionBilinear
 import Mathlib.Analysis.Calculus.ContDiff.Comp
 import Mathlib.Analysis.Calculus.Rademacher
 import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
+import TauCeti.Analysis.Calculus.FDeriv.Integrable.Basic
 import TauCeti.Analysis.Calculus.SecondDerivative
 import TauCeti.Analysis.Calculus.LineDeriv.Basic
 import TauCeti.Topology.Algebra.Support
-import Mathlib.MeasureTheory.Function.LocallyIntegrable
+import TauCeti.MeasureTheory.Function.LocallyIntegrable
 
 /-!
 # Integration by parts for directional derivatives
@@ -94,6 +95,9 @@ Lipschitz test function.
   vectors.
 * `TauCeti.integral_lineDeriv_mul_eq_neg_of_contDiffOn`: integration by parts between a function
   `C¹` on an open set and a Lipschitz function with compact support in it.
+* `TauCeti.integral_smul_sum_fderiv_eq_neg`:
+  integration by parts for finitely many vector-valued directional fluxes
+  against a scalar compactly supported `C¹` test.
 
 ## References
 
@@ -162,6 +166,32 @@ theorem integral_bilinear_fderiv_right_eq_neg_left_of_hasCompactSupport {V' : Ty
     (integrable_bilinear_of_forall_notMem_tsupport_eq_zero B hsupp hF.continuous hg.continuous
       hg0)
     (fun x _ ↦ hF.differentiable one_ne_zero x) fun x _ ↦ hg.differentiable one_ne_zero x
+
+/-- Integration by parts for finitely many vector-valued directional fluxes against a compactly
+supported scalar test. The fluxes need to be differentiable on the test support, with integrable
+directional derivatives there. -/
+theorem integral_smul_sum_fderiv_eq_neg {ι : Type*} [Fintype ι] {g : E → ℝ}
+    (hg : ContDiff ℝ 1 g) (hgc : HasCompactSupport g) (q : ι → E → V)
+    (hq : ∀ i, ∀ x ∈ tsupport g, DifferentiableAt ℝ (q i) x) (v : ι → E)
+    (hd : ∀ i, IntegrableOn (fun x ↦ fderiv ℝ (q i) x (v i)) (tsupport g) μ) :
+    (∫ x, g x • ∑ i, fderiv ℝ (q i) x (v i) ∂μ) =
+      -(∫ x, ∑ i, fderiv ℝ g x (v i) • q i x ∂μ) := by
+  classical
+  have hsmul {f : E → V} (hf : IntegrableOn f (tsupport g) μ) :
+      Integrable (fun x ↦ g x • f x) μ :=
+    hf.locallyIntegrableOn.integrable_smul_left_of_hasCompactSupport
+      hg.continuous.continuousOn hgc subset_rfl
+  have hqi (i : ι) : IntegrableOn (q i) (tsupport g) μ :=
+    ContinuousOn.integrableOn_compact hgc fun x hx ↦ (hq i x hx).continuousAt.continuousWithinAt
+  have hl (i : ι) : Integrable (fun x ↦ g x • fderiv ℝ (q i) x (v i)) μ := hsmul (hd i)
+  have hr (i : ι) : Integrable (fun x ↦ fderiv ℝ g x (v i) • q i x) μ :=
+    (hqi i).integrable_fderiv_smul_of_tsupport hg hgc (v i)
+  have hibp (i : ι) : (∫ x, g x • fderiv ℝ (q i) x (v i) ∂μ) =
+      -(∫ x, fderiv ℝ g x (v i) • q i x ∂μ) := by
+    exact integral_smul_fderiv_eq_neg_fderiv_smul_of_integrable (μ := μ) (hr i) (hl i)
+      (hsmul (hqi i)) (fun x _ ↦ hg.differentiable one_ne_zero x) (hq i)
+  simp only [Finset.smul_sum, integral_finsetSum _ (fun i _ ↦ hl i),
+    integral_finsetSum _ (fun i _ ↦ hr i), hibp, Finset.sum_neg_distrib]
 
 /-- **Integration by parts against a directional derivative.** For a continuous bilinear map `B`,
 a compactly supported `C¹` map `g` and a map `f` that is `C²` at every point of the support of

@@ -115,7 +115,7 @@ theorem _root_.ContDiff.hardy_log_remainder_of_forall_norm_ne_abs {R : ℝ} {u :
     have hu₂ : Continuous (fun x ↦ u x ^ 2) := hu.continuous.pow 2
     exact hu₂.integrable_mul_of_continuousOn
       (hc.comp_left (g := fun t : ℝ ↦ t ^ 2) (by simp))
-      (tsupport_comp_subset (g := fun t : ℝ ↦ t ^ 2) (by simp) u) (hg.inv₀ hg₀)
+      (tsupport_pow_subset u two_ne_zero) (hg.inv₀ hg₀)
   have hi : Integrable (fun x ↦ u x ^ 2 / ‖x‖ ^ 2) μ :=
     hint (continuous_norm.continuousOn.pow 2) fun x hx ↦ pow_ne_zero 2 (hr x hx)
   have hlog : ContinuousOn (fun x : E ↦ Real.log (R / ‖x‖)) (tsupport u) :=

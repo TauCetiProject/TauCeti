@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Calculus.LineDeriv.Divergence
 import Mathlib.Analysis.Calculus.FDeriv.Pow
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.Topology.Algebra.Module.Trace
+import TauCeti.Topology.Algebra.Support
 
 /-!
 # Vector field form of Hardy's inequality
@@ -35,7 +36,7 @@ theorem ContDiff.hardy_vectorField_le {u : E → ℝ} {F : E → E} (hu : ContDi
   have hu₂ : ContDiff ℝ 1 (fun x ↦ u x ^ 2) := hu.pow 2
   have hc₂ := hc.comp_left (g := fun t : ℝ ↦ t ^ 2) (by simp)
   have hs : tsupport (fun x ↦ u x ^ 2) ⊆ tsupport u :=
-    tsupport_comp_subset (g := fun t : ℝ ↦ t ^ 2) (by simp) u
+    tsupport_pow_subset u two_ne_zero
   have hFc : ContinuousOn F (tsupport u) := fun x hx ↦ (hF x hx).continuousAt.continuousWithinAt
   have hDF : ContinuousOn (fderiv ℝ F) (tsupport u) :=
     fun x hx ↦ ((hF x hx).continuousAt_fderiv one_ne_zero).continuousWithinAt

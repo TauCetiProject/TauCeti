@@ -106,7 +106,7 @@ theorem groundState_identity {u : E → ℝ} (hu : ContDiff ℝ 1 u) (hc : HasCo
   have hne {x : E} (hx : x ∈ tsupport u) : x ≠ 0 := fun h ↦ h0 (h ▸ hx)
   have hdu := hu.differentiable one_ne_zero
   have hsub : tsupport (fun y ↦ u y ^ 2) ⊆ tsupport u :=
-    tsupport_comp_subset (g := fun t : ℝ ↦ t ^ 2) (by simp) u
+    tsupport_pow_subset u two_ne_zero
   have hpt (x : E) : ‖x‖ ^ (2 - n) * ‖fderiv ℝ (fun y ↦ ‖y‖ ^ b * u y) x‖ ^ 2 =
       ‖fderiv ℝ u x‖ ^ 2 + b * (‖x‖ ^ (-2 : ℝ) * fderiv ℝ (fun y ↦ u y ^ 2) x x) +
         b ^ 2 * (‖x‖ ^ (-2 : ℝ) * u x ^ 2) := by
