@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
-import Mathlib.MeasureTheory.Function.LpSeminorm.SMul
+import TauCeti.Analysis.Normed.Group.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Integral
+import TauCeti.MeasureTheory.Function.LpSeminorm.TriangleInequality
+import TauCeti.MeasureTheory.Integral.LayerCake
 
 /-!
 # Moment comparison for tails that cross once
@@ -155,10 +157,6 @@ theorem lintegral_rpow_le_lintegral_rpow_of_single_crossing {μ : Measure α} {�
         μ {x | ENNReal.ofReal t < u x} ≤ ν {y | ENNReal.ofReal t < v y}) :
     ∫⁻ y, v y ^ p ∂ν ≤ ∫⁻ x, u x ^ p ∂μ := by
   have hq₀ : 0 < q := hp.trans_le hpq
-  have hF : Antitone fun t : ℝ ↦ μ {x | ENNReal.ofReal t < u x} :=
-    fun _ _ hst ↦ measure_mono fun _ hx ↦ (ENNReal.ofReal_le_ofReal hst).trans_lt hx
-  have hG : Antitone fun t : ℝ ↦ ν {y | ENNReal.ofReal t < v y} :=
-    fun _ _ hst ↦ measure_mono fun _ hy ↦ (ENNReal.ofReal_le_ofReal hst).trans_lt hy
   rw [lintegral_rpow_eq_lintegral_meas_ofReal_lt_mul μ hu hq₀,
     lintegral_rpow_eq_lintegral_meas_ofReal_lt_mul ν hv hq₀] at hq
   rw [lintegral_rpow_eq_lintegral_meas_ofReal_lt_mul μ hu hq₀] at hfin
@@ -172,21 +170,17 @@ theorem lintegral_rpow_le_lintegral_rpow_of_single_crossing {μ : Measure α} {�
   by_cases hS : S.Nonempty
   · -- The tails cross at the infimum `t₀` of the points where `F < G`.
     have hbdd : BddBelow S := ⟨0, fun _ hs ↦ hs.1.le⟩
-    refine setLIntegral_mul_rpow_le_of_crossing hF.measurable hG.measurable hpq
+    refine setLIntegral_mul_rpow_le_of_crossing (μ.measurable_measure_ofReal_lt u)
+      (ν.measurable_measure_ofReal_lt v) hpq
       (le_csInf hS fun _ hs ↦ hs.1.le) (fun t ht ↦ ?_) (fun t ht ↦ ?_) hq hfin
     · exact not_lt.1 fun h ↦ (csInf_le hbdd ⟨ht.1, h⟩).not_gt ht.2
     · obtain ⟨s, hs, hst⟩ := exists_lt_of_csInf_lt hS ht
       exact hcross s t hs.1 hst.le hs.2
   · -- The tails never cross: `G ≤ F` everywhere on `(0, ∞)`.
     simp only [S, Set.Nonempty, mem_ofPred_eq, not_exists, not_and, not_lt] at hS
-    exact setLIntegral_mono (hF.measurable.mul (by fun_prop)) fun t ht ↦ by
+    exact setLIntegral_mono ((μ.measurable_measure_ofReal_lt u).mul (by fun_prop)) fun t ht ↦ by
       gcongr
       exact hS t ht
-
-/-- Above a nonnegative threshold, the extended norm and the norm have the same superlevel set. -/
-private theorem setOf_ofReal_lt_eNorm {γ G : Type*} [NormedAddCommGroup G] {h : γ → G} {s : ℝ}
-    (hs : 0 ≤ s) : {y | ENNReal.ofReal s < ‖h y‖ₑ} = {y | s < ‖h y‖} := by
-  simp_rw [← ofReal_norm, ENNReal.ofReal_lt_ofReal_iff_of_nonneg hs]
 
 /-- **Moment comparison for tails that cross once**, for `eLpNorm`. If the tails of `‖f‖` and
 `‖g‖` cross at most once, from above (whenever `μ {‖f‖ > s} < ν {‖g‖ > s}` for some `s > 0`, also
@@ -215,8 +209,8 @@ theorem eLpNorm_le_eLpNorm_of_single_crossing {E F : Type*} [NormedAddCommGroup 
   refine lintegral_rpow_le_lintegral_rpow_of_single_crossing hf.eNorm hg.eNorm hpr
     (ENNReal.toReal_mono hq hpq) hgq hfq fun s t hs hst h ↦ ?_
   -- The tails of the extended norms are the tails of the norms.
-  rw [setOf_ofReal_lt_eNorm hs.le, setOf_ofReal_lt_eNorm hs.le] at h
-  rw [setOf_ofReal_lt_eNorm (hs.trans_le hst).le, setOf_ofReal_lt_eNorm (hs.trans_le hst).le]
+  simp_rw [ofReal_lt_eNorm_iff hs.le] at h
+  simp_rw [ofReal_lt_eNorm_iff (hs.trans_le hst).le]
   exact hcross s t hs hst h
 
 /-- **Moment ratios against a scaled reference law.** Suppose the tails of `‖f‖` cross the tails
@@ -254,22 +248,17 @@ theorem eLpNorm_mul_eLpNorm_le_of_single_crossing {E F : Type*} [NormedAddCommGr
     ENNReal.ofReal_toReal (ENNReal.div_ne_top hfq hg₀)
   have hc₀ : 0 < c :=
     ENNReal.toReal_pos (ENNReal.div_pos hf₀ hgtop).ne' (ENNReal.div_ne_top hfq hg₀)
-  have hscale (r : ℝ≥0∞) :
-      eLpNorm (fun y ↦ c * ‖g y‖) r ν = ENNReal.ofReal c * eLpNorm g r ν := by
-    have h := eLpNorm_const_smul c (fun y ↦ ‖g y‖) r ν
-    simp only [Pi.smul_def, smul_eq_mul] at h
-    rw [h, eLpNorm_norm _ hg, Real.eNorm_eq_ofReal hc₀.le]
   have hmatch : eLpNorm (fun y ↦ c * ‖g y‖) q ν = eLpNorm f q μ := by
-    rw [hscale, hc, ENNReal.div_mul_cancel hg₀ hgtop]
+    rw [eLpNorm_const_mul_norm hc₀.le hg, hc, ENNReal.div_mul_cancel hg₀ hgtop]
   have hnorm (y : β) : ‖c * ‖g y‖‖ = c * ‖g y‖ := Real.norm_of_nonneg (by positivity)
   have key := eLpNorm_le_eLpNorm_of_single_crossing hf (hg.norm.const_mul c) hp hpq hq
     hmatch.le hfq fun s t hs hst h ↦ by
       simp only [hnorm] at h ⊢
       exact hcross c hc₀ s t hs hst h
-  rw [hscale] at key
+  rw [eLpNorm_const_mul_norm hc₀.le hg] at key
   calc eLpNorm g p ν * eLpNorm f q μ
       = eLpNorm g q ν * (ENNReal.ofReal c * eLpNorm g p ν) := by
-        rw [← hmatch, hscale]
+        rw [← hmatch, eLpNorm_const_mul_norm hc₀.le hg]
         ring
     _ ≤ eLpNorm g q ν * eLpNorm f p μ := by gcongr
 
