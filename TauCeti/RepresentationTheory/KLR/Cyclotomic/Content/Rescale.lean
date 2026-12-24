@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Content.Grading
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Content.Restrict
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Rescale.Grading
+import TauCeti.RepresentationTheory.KLR.Cyclotomic.Rescale.Restrict
 
 /-!
 # Rescaling fixed-content cyclotomic quiver Hecke algebras
@@ -16,6 +17,7 @@ Rescaling commutes with restricting the parameters to the finite support of a co
 Consequently Rouquier's change of normalization on the dots and crossings induces an algebra
 isomorphism on the cyclotomic block for arbitrary colour types. It preserves and reflects
 the word-degree pieces, giving a degree-preserving isomorphism for homogeneous parameters.
+It is compatible with computing the block on any finite set of colours containing the support.
 
 ## References
 
@@ -38,6 +40,7 @@ variable {I k : Type*} [CommRing k] [Fintype I] [DecidableEq I] {A : Symmetrizab
 
 /-- Rescaling fixes the content projector in the quotient, because it fixes every sequence
 idempotent. -/
+@[simp high]
 theorem rescaleAlgEquiv_mkAlgHom_contentIdempotent (ν : I →₀ ℕ) :
     rescaleAlgEquiv (Λ := Λ) hP (mkAlgHom (contentIdempotent (n := n) ν)) =
       mkAlgHom (contentIdempotent ν) := by
@@ -78,7 +81,23 @@ theorem contentRescaleAlgEquiv_symm (ν : I →₀ ℕ) :
   simp only [contentRescaleAlgEquiv, IsIdempotentElem.val_cornerAlgEquiv_symm_apply,
     IsIdempotentElem.val_cornerAlgEquiv_apply, rescaleAlgEquiv_symm]
 
+/-- Rescaling a block undoes the rescaling by the inverse units. -/
+@[simp]
+theorem contentRescaleAlgEquiv_contentRescaleAlgEquiv_inv (ν : I →₀ ℕ)
+    (x : (isIdempotentElem_mkAlgHom_contentIdempotent (P := P) (n := n) (Λ := Λ) ν).Corner) :
+    contentRescaleAlgEquiv hP ν
+      (contentRescaleAlgEquiv (Parameters.rescale_inv_of_rescale_eq hP) ν x) = x := by
+  rw [← contentRescaleAlgEquiv_symm hP, AlgEquiv.apply_symm_apply]
+
+/-- Rescaling a block by the inverse units undoes the rescaling. -/
+theorem contentRescaleAlgEquiv_inv_contentRescaleAlgEquiv (ν : I →₀ ℕ)
+    (x : (isIdempotentElem_mkAlgHom_contentIdempotent (P := P') (n := n) (Λ := Λ) ν).Corner) :
+    contentRescaleAlgEquiv (Parameters.rescale_inv_of_rescale_eq hP) ν
+      (contentRescaleAlgEquiv hP ν x) = x := by
+  rw [← contentRescaleAlgEquiv_symm hP, AlgEquiv.symm_apply_apply]
+
 /-- Rescaling a cyclotomic block preserves and reflects its word-degree spans. -/
+@[simp high]
 theorem contentRescaleAlgEquiv_mem_contentGradedPiece_iff (ν : I →₀ ℕ) {d : ℤ}
     {x : (isIdempotentElem_mkAlgHom_contentIdempotent (P := P') (n := n) (Λ := Λ) ν).Corner} :
     contentRescaleAlgEquiv hP ν x ∈ contentGradedPiece P Λ ν d ↔
@@ -120,7 +139,17 @@ theorem contentRescaleGradedAlgHom_comp_inv (ν : I →₀ ℕ) :
   apply GradedAlgHom.ext
   intro x
   simp only [GradedAlgHom.comp_apply, contentRescaleGradedAlgHom_apply,
-    ← contentRescaleAlgEquiv_symm hP ν, AlgEquiv.apply_symm_apply, GradedAlgHom.id_apply]
+    contentRescaleAlgEquiv_contentRescaleAlgEquiv_inv, GradedAlgHom.id_apply]
+
+/-- Block rescaling followed by the inverse-unit rescaling is the identity graded map. -/
+theorem contentRescaleGradedAlgHom_inv_comp (ν : I →₀ ℕ) :
+    (contentRescaleGradedAlgHom (n := n) (Λ := Λ)
+        (Parameters.rescale_inv_of_rescale_eq hP) ν).comp (contentRescaleGradedAlgHom hP ν) =
+      GradedAlgHom.id k (contentGradedPiece P' Λ (n := n) ν) := by
+  apply GradedAlgHom.ext
+  intro x
+  simp only [GradedAlgHom.comp_apply, contentRescaleGradedAlgHom_apply,
+    contentRescaleAlgEquiv_inv_contentRescaleAlgEquiv, GradedAlgHom.id_apply]
 
 end Homogeneous
 
@@ -179,7 +208,51 @@ theorem rescaleAlgEquiv_symm :
       rescaleAlgEquiv (Parameters.rescale_inv_of_rescale_eq hP) ν := by
   rw [rescaleAlgEquiv_def, contentRescaleAlgEquiv_symm, rescaleAlgEquiv_def]
 
+/-- Fixed-content rescaling undoes the rescaling by the inverse units. -/
+@[simp]
+theorem rescaleAlgEquiv_rescaleAlgEquiv_inv (x : ContentCyclotomicQuiverHeckeAlgebra P Λ ν) :
+    rescaleAlgEquiv hP ν (rescaleAlgEquiv (Parameters.rescale_inv_of_rescale_eq hP) ν x) = x := by
+  rw [← rescaleAlgEquiv_symm hP, AlgEquiv.apply_symm_apply]
+
+/-- Fixed-content rescaling by the inverse units undoes the rescaling. -/
+theorem rescaleAlgEquiv_inv_rescaleAlgEquiv (x : ContentCyclotomicQuiverHeckeAlgebra P' Λ ν) :
+    rescaleAlgEquiv (Parameters.rescale_inv_of_rescale_eq hP) ν (rescaleAlgEquiv hP ν x) = x := by
+  rw [← rescaleAlgEquiv_symm hP, AlgEquiv.symm_apply_apply]
+
+/-- Fixed-content rescaling is computed on any finite set of colours containing the support: the
+comparison along `f : J ↪ I` carries it to the rescaling of the corner over `J`, when the scales
+on `J` are those on `I` pulled back along `f`. -/
+theorem algEquivOfEmbedding_rescaleAlgEquiv {J : Type*} [Fintype J] [DecidableEq J]
+    {B : SymmetrizableDatum J} {R R' : Parameters B k} {Λ' : J → ℕ} {μ' : J → kˣ}
+    {κ' : ∀ i j : J, i ≠ j → kˣ} {ρ : J →₀ ℕ} (f : J ↪ I)
+    (hQ : ∀ i j, P.Q (f i) (f j) = R.Q i j) (hQ' : ∀ i j, P'.Q (f i) (f j) = R'.Q i j)
+    (hΛ : ∀ j, Λ (f j) = Λ' j) (hρ : ρ.embDomain f = ν) (hR : R.rescale μ' κ' = R')
+    (hμ : ∀ j, μ (f j) = μ' j) (hκ : ∀ i j h, κ (f i) (f j) (f.injective.ne h) = κ' i j h)
+    (x : ContentCyclotomicQuiverHeckeAlgebra P' Λ ν) :
+    algEquivOfEmbedding f hQ hΛ hρ (rescaleAlgEquiv hP ν x) =
+      contentRescaleAlgEquiv hR ρ (algEquivOfEmbedding f hQ' hΛ hρ x) := by
+  obtain ⟨z, rfl⟩ := (algEquivOfEmbedding f hQ' hΛ hρ).symm.surjective x
+  rw [AlgEquiv.apply_symm_apply, ← AlgEquiv.eq_symm_apply]
+  apply Subtype.ext
+  rw [val_rescaleAlgEquiv_apply, val_algEquivOfEmbedding_symm_apply,
+    val_algEquivOfEmbedding_symm_apply, val_contentRescaleAlgEquiv_apply]
+  refine (restrictColors_rescaleAlgEquiv _ _ _ _ hR _ (fun b ↦ ?_) (fun b c h ↦ ?_) z.val).symm
+  · simp [← hμ]
+  · simp [← hκ]
+
+/-- For finitely many colours, the corner comparison carries fixed-content rescaling to the
+rescaling of the corner by the original units. -/
+@[simp]
+theorem algEquivCorner_rescaleAlgEquiv [Fintype I]
+    (x : ContentCyclotomicQuiverHeckeAlgebra P' Λ ν) :
+    algEquivCorner P Λ ν (rescaleAlgEquiv hP ν x) =
+      contentRescaleAlgEquiv hP ν (algEquivCorner P' Λ ν x) := by
+  rw [algEquivCorner_def, algEquivCorner_def]
+  exact algEquivOfEmbedding_rescaleAlgEquiv hP ν (Function.Embedding.refl I) _ _ _ _ hP
+    (fun _ ↦ rfl) (fun _ _ _ ↦ rfl) x
+
 /-- Rescaling identifies the word-degree pieces of the fixed-content block. -/
+@[simp high]
 theorem rescaleAlgEquiv_mem_contentGradedPiece_iff {d : ℤ}
     {x : ContentCyclotomicQuiverHeckeAlgebra P' Λ ν} :
     rescaleAlgEquiv hP ν x ∈ contentGradedPiece (P.restrict (Function.Embedding.subtype
@@ -222,7 +295,18 @@ theorem rescaleGradedAlgHom_comp_inv :
         (· ∈ ν.support))) (fun c ↦ Λ c) (n := ν.degree) (ν.subtypeDomain (· ∈ ν.support))) := by
   apply GradedAlgHom.ext
   intro x
-  simp only [GradedAlgHom.comp_apply, rescaleGradedAlgHom_apply, ← rescaleAlgEquiv_symm hP ν,
-    AlgEquiv.apply_symm_apply, GradedAlgHom.id_apply]
+  simp only [GradedAlgHom.comp_apply, rescaleGradedAlgHom_apply,
+    rescaleAlgEquiv_rescaleAlgEquiv_inv, GradedAlgHom.id_apply]
+
+/-- Rescaling followed by the inverse-unit rescaling is the identity graded map. -/
+theorem rescaleGradedAlgHom_inv_comp :
+    (rescaleGradedAlgHom (Λ := Λ) (Parameters.rescale_inv_of_rescale_eq hP) ν).comp
+        (rescaleGradedAlgHom hP ν) =
+      GradedAlgHom.id k (contentGradedPiece (P'.restrict (Function.Embedding.subtype
+        (· ∈ ν.support))) (fun c ↦ Λ c) (n := ν.degree) (ν.subtypeDomain (· ∈ ν.support))) := by
+  apply GradedAlgHom.ext
+  intro x
+  simp only [GradedAlgHom.comp_apply, rescaleGradedAlgHom_apply,
+    rescaleAlgEquiv_inv_rescaleAlgEquiv, GradedAlgHom.id_apply]
 
 end TauCeti.KLR.ContentCyclotomicQuiverHeckeAlgebra

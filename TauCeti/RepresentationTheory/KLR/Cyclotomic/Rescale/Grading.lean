@@ -41,6 +41,7 @@ theorem rescaleAlgEquiv_mem_gradedPiece {d : ℤ} {x : CyclotomicQuiverHeckeAlge
   exact mkAlgHom_mem_gradedPiece (QuiverHeckeAlgebra.rescaleAlgHom_mem_gradedPiece hP ha)
 
 /-- Cyclotomic rescaling also reflects membership in word-degree spans. -/
+@[simp high]
 theorem rescaleAlgEquiv_mem_gradedPiece_iff {d : ℤ} {x : CyclotomicQuiverHeckeAlgebra P' n Λ} :
     rescaleAlgEquiv hP x ∈ gradedPiece P n Λ d ↔ x ∈ gradedPiece P' n Λ d := by
   refine ⟨fun hx ↦ ?_, rescaleAlgEquiv_mem_gradedPiece hP⟩
