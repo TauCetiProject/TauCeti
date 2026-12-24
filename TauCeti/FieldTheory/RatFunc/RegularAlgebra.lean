@@ -25,6 +25,9 @@ at `T = ∞`. Both are `K`-algebras, `T` is a uniformizer of `A₀` and `T⁻¹`
 
 * `TauCeti.exists_eq_algebraMap_add_X_mul` and `TauCeti.exists_eq_algebraMap_add_X_inv_mul`: the
   decompositions `A₀ = K + T A₀` and `A_∞ = K + T⁻¹ A_∞`.
+* `Submodule.ratFunc_X_smul_mem_of_regularSubring_zero` and
+  `Submodule.ratFunc_X_inv_smul_mem_of_integers_infty`: modules over `A₀` are stable under `T`, and
+  modules over `A_∞` under `T⁻¹`.
 -/
 
 public section
@@ -72,6 +75,18 @@ theorem zeroUniformizer_smul (x : V) : zeroUniformizer K • x = (RatFunc.X : Ra
 theorem inftyUniformizer_smul (x : V) :
     inftyUniformizer K • x = (RatFunc.X : RatFunc K)⁻¹ • x := by
   rw [← algebraMap_smul (RatFunc K), ValuationSubring.algebraMap_apply, coe_inftyUniformizer]
+
+/-- A module over the functions regular at `T = 0` is stable under `T`. -/
+theorem _root_.Submodule.ratFunc_X_smul_mem_of_regularSubring_zero
+    (L : Submodule (regularSubring (0 : K)) V) {x : V} (hx : x ∈ L) :
+    (RatFunc.X : RatFunc K) • x ∈ L := by
+  simpa only [zeroUniformizer_smul] using L.smul_mem (zeroUniformizer K) hx
+
+/-- A module over the functions regular at `T = ∞` is stable under `T⁻¹`. -/
+theorem _root_.Submodule.ratFunc_X_inv_smul_mem_of_integers_infty
+    (L : Submodule (Place.infty K).integers V) {x : V} (hx : x ∈ L) :
+    (RatFunc.X : RatFunc K)⁻¹ • x ∈ L := by
+  simpa only [inftyUniformizer_smul] using L.smul_mem (inftyUniformizer K) hx
 
 end SMul
 

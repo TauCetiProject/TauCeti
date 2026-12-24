@@ -304,41 +304,23 @@ private theorem iterate_mulX_symm (n : ℕ) (x : V) :
   rw [show ⇑(mulX K V).symm = ((RatFunc.X : RatFunc K)⁻¹ • ·) from funext mulX_symm_apply,
     smul_iterate_apply]
 
-omit [Module K V] [IsScalarTower K (RatFunc K) V] in
-/-- A module over the Laurent polynomials is stable under `T`. -/
-theorem _root_.Submodule.ratFunc_X_smul_mem_form {x : V} (hx : x ∈ Q) :
-    (RatFunc.X : RatFunc K) • x ∈ Q := by
-  simpa only [Subalgebra.smul_def, laurentToRatFunc_T, zpow_one] using
-    Q.smul_mem ⟨laurentToRatFunc K (LaurentPolynomial.T 1), AlgHom.mem_range_self _ _⟩ hx
+private theorem mulX_mem (Q : Submodule (laurentToRatFunc K).range V) {x : V} (hx : x ∈ Q) :
+    mulX K V x ∈ Q := by
+  simpa [mulX_apply] using Q.ratFunc_X_zpow_smul_mem_of_range_laurentToRatFunc 1 hx
 
-omit [Module K V] [IsScalarTower K (RatFunc K) V] in
-/-- A module over the Laurent polynomials is stable under `T⁻¹`. -/
-theorem _root_.Submodule.ratFunc_X_inv_smul_mem_form {x : V} (hx : x ∈ Q) :
-    (RatFunc.X : RatFunc K)⁻¹ • x ∈ Q := by
-  simpa only [Subalgebra.smul_def, laurentToRatFunc_T, zpow_neg_one] using
-    Q.smul_mem ⟨laurentToRatFunc K (LaurentPolynomial.T (-1)), AlgHom.mem_range_self _ _⟩ hx
-
-omit [Module K V] [IsScalarTower K (RatFunc K) V] in
-/-- A module over the functions regular at `T = 0` is stable under `T`. -/
-theorem _root_.Submodule.ratFunc_X_smul_mem_zeroLattice {x : V} (hx : x ∈ L₀) :
-    (RatFunc.X : RatFunc K) • x ∈ L₀ := by
-  simpa only [zeroUniformizer_smul] using L₀.smul_mem (zeroUniformizer K) hx
-
-omit [Module K V] [IsScalarTower K (RatFunc K) V] in
-/-- A module over the functions regular at `T = ∞` is stable under `T⁻¹`. -/
-theorem _root_.Submodule.ratFunc_X_inv_smul_mem_inftyLattice {x : V} (hx : x ∈ L_inf) :
-    (RatFunc.X : RatFunc K)⁻¹ • x ∈ L_inf := by
-  simpa only [inftyUniformizer_smul] using L_inf.smul_mem (inftyUniformizer K) hx
+private theorem mulX_symm_mem (Q : Submodule (laurentToRatFunc K).range V) {x : V} (hx : x ∈ Q) :
+    (mulX K V).symm x ∈ Q := by
+  simpa [mulX_symm_apply] using Q.ratFunc_X_zpow_smul_mem_of_range_laurentToRatFunc (-1) hx
 
 private theorem isLatticePair (hQ : Submodule.span (RatFunc K) (Q : Set V) = ⊤)
     (h₀ : Submodule.span (RatFunc K) (L₀ : Set V) = ⊤)
     (h_inf : Submodule.span (RatFunc K) (L_inf : Set V) = ⊤) :
     IsLatticePair (mulX K V) (Q.restrictScalars K) (L₀.restrictScalars K)
       (L_inf.restrictScalars K) where
-  form _ hx := by rw [mulX_apply]; exact Submodule.ratFunc_X_smul_mem_form hx
-  form_symm _ hx := by rw [mulX_symm_apply]; exact Submodule.ratFunc_X_inv_smul_mem_form hx
-  zero _ hx := by rw [mulX_apply]; exact Submodule.ratFunc_X_smul_mem_zeroLattice hx
-  infty _ hx := by rw [mulX_symm_apply]; exact Submodule.ratFunc_X_inv_smul_mem_inftyLattice hx
+  form _ := mulX_mem Q
+  form_symm _ := mulX_symm_mem Q
+  zero _ hx := by rw [mulX_apply]; exact L₀.ratFunc_X_smul_mem_of_regularSubring_zero hx
+  infty _ hx := by rw [mulX_symm_apply]; exact L_inf.ratFunc_X_inv_smul_mem_of_integers_infty hx
   exists_zero x _ := by
     simpa only [iterate_mulX, Submodule.restrictScalars_mem] using
       L₀.exists_ratFunc_X_pow_smul_mem h₀ x
@@ -460,8 +442,7 @@ theorem IsBalancedTriple.span_latticeSections_eq_form (h : IsBalancedTriple Q L�
     (isLatticePair h.span_form_eq_top h.span_zeroLattice_eq_top h.span_inftyLattice_eq_top)
     (S := (Submodule.span (laurentToRatFunc K).range
       (latticeSections Q L₀ L_inf : Set V)).restrictScalars K)
-    (fun x hx => by rw [mulX_apply]; exact Submodule.ratFunc_X_smul_mem_form hx)
-    (fun x hx => by rw [mulX_symm_apply]; exact Submodule.ratFunc_X_inv_smul_mem_form hx)
+    (fun _ => mulX_mem _) (fun _ => mulX_symm_mem _)
     fun x hx hx₀ hx' => Submodule.subset_span (mem_latticeSections.2 ⟨hx, hx₀, hx'⟩)
 
 /-! ### The global basis map -/
