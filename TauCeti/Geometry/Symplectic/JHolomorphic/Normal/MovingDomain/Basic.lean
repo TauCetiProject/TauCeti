@@ -306,7 +306,7 @@ private theorem exists_rightInverse_normalClassSection :
 
 /-- Every smooth section of the normal bundle is the normal class of a smooth section of
 `f^*(TX, J)`. -/
-theorem clmApplyLinearMap_normalClassSection_surjective :
+theorem normalClassSection_clmApplyLinearMap_surjective :
     letI := f.normalSpaceFiberBundle hn hdim
     letI := f.normalSpaceVectorBundle hn hdim
     letI := VectorBundle.restrictScalars ℝ ℂ G (JN).Fiber
@@ -378,7 +378,7 @@ def cokerMovingDomainLinearizationEquiv :
   (Submodule.quotEquivOfEq _ _ (by rw [movingDomainLinearization_def])).trans
     ((f.exact_differentialZeroOneSectionsMap_normalClassZeroOneSectionsMap G G' hn hdim hJ
         hf).cokerCoprodEquiv
-      (f.clmApplyLinearMap_normalClassSection_surjective G G' J hn hdim hJ)
+      (f.normalClassSection_clmApplyLinearMap_surjective G G' J hn hdim hJ)
       (f.normalClassZeroOneSectionsMap_surjective G G' hn hdim hJ)
       (f.normalClassZeroOneSectionsMap_comp_linearizedCauchyRiemannSmoothL G G' hn hdim hJ hf))
 
@@ -410,7 +410,7 @@ theorem movingDomainLinearization_surjective_iff :
   rw [movingDomainLinearization_def]
   exact (f.exact_differentialZeroOneSectionsMap_normalClassZeroOneSectionsMap G G' hn hdim hJ
       hf).coprod_surjective_iff
-    (f.clmApplyLinearMap_normalClassSection_surjective G G' J hn hdim hJ)
+    (f.normalClassSection_clmApplyLinearMap_surjective G G' J hn hdim hJ)
     (f.normalClassZeroOneSectionsMap_surjective G G' hn hdim hJ)
     (f.normalClassZeroOneSectionsMap_comp_linearizedCauchyRiemannSmoothL G G' hn hdim hJ hf)
 
@@ -480,7 +480,7 @@ theorem kerMovingDomainLinearizationToKer_surjective :
   rw [kerMovingDomainLinearizationToKer, LinearMap.coe_comp]
   exact ((f.exact_differentialZeroOneSectionsMap_normalClassZeroOneSectionsMap G G' hn hdim hJ
       hf).kerCoprodToKer_surjective
-    (f.clmApplyLinearMap_normalClassSection_surjective G G' J hn hdim hJ) _).comp
+    (f.normalClassSection_clmApplyLinearMap_surjective G G' J hn hdim hJ) _).comp
     (LinearEquiv.surjective _)
 
 end Metric
