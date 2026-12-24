@@ -66,6 +66,8 @@ rather than restricting scalars, so that no algebra diamond arises.
 * `Matrix.l2_opNorm_submatrix_le` and `Matrix.l2_opNorm_submatrix_one_le`: restricting rows and
   columns along injective maps does not increase the operator norm; in particular, a submatrix of
   the identity along injective maps has operator norm at most one.
+* `Matrix.l2_opNorm_submatrix_equiv`: reindexing rows and columns along equivalences keeps the
+  operator norm.
 * `Matrix.l2_opNorm_fromBlocks_zero₁₁_zero₂₂_le`: a block matrix with zero diagonal blocks has
   operator norm at most the sum of the norms of its off-diagonal blocks;
   `Matrix.l2_opNorm_fromBlocks_zero₁₂_zero₂₁_zero₂₂`: zero-padding into the top-left block keeps
@@ -325,6 +327,13 @@ theorem l2_opNorm_submatrix_le {l m o : Type*} [Fintype l] [Fintype m] [Fintype 
       exacts [l2_opNorm_submatrix_one_le he Function.injective_id,
         l2_opNorm_submatrix_one_le hf Function.injective_id]
     _ = ‖A‖ := by ring
+
+/-- Reindexing the rows and columns of a matrix along equivalences keeps its `ℓ²` operator norm. -/
+@[simp]
+theorem l2_opNorm_submatrix_equiv {l m o : Type*} [Fintype l] [Fintype m] [Fintype o]
+    [DecidableEq o] (A : Matrix m n 𝕜) (e : l ≃ m) (f : o ≃ n) : ‖A.submatrix e f‖ = ‖A‖ :=
+  le_antisymm (l2_opNorm_submatrix_le A e.injective f.injective) <| by
+    simpa using l2_opNorm_submatrix_le (A.submatrix e f) e.symm.injective f.symm.injective
 
 /-- A square block matrix with zero diagonal blocks has operator norm at most the sum of the
 norms of its off-diagonal blocks: it is the sum of the two blocks, each placed by partial
