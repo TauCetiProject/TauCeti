@@ -169,8 +169,8 @@ theorem ker_upperModificationResidue (ht : (LinearMap.lsmul R M t).ker ≤ L) :
     rw [← e]
     exact Submodule.mem_comap
   rw [LinearMap.mem_ker, Subtype.ext_iff, coe_upperModificationResidue_apply,
-    Submodule.coe_zero, Submodule.Quotient.mk_eq_zero, hm]
-  change t • (x : M) ∈ t • L ↔ (x : M) ∈ L
+    Submodule.coe_zero, Submodule.Quotient.mk_eq_zero, hm, mem_submoduleOf,
+    Subtype.coe_mk]
   rw [← map_lsmul_eq_smul, ← LinearMap.lsmul_apply (R := R), ← mem_comap, comap_map_eq_self ht]
 
 /-- The quotient added by an upper modification is the chosen part of the fibre. -/
