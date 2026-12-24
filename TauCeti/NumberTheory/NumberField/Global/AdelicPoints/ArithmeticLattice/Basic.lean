@@ -36,8 +36,9 @@ group `G⁰` as the quotient of `𝐇(ℝ)⁰` by a compact normal subgroup, and
 `TauCeti.RationalSemisimplePresentation.image`. The definition only uses the topological group
 structure of `G`, so it is stated for topological groups. For a real Lie group `G`, and more
 generally when `G` is Hausdorff and `G⁰` is a Baire space, `G⁰` also has the quotient topology,
-since `p` is then a proper map (`TauCeti.RationalSemisimplePresentation.isProperMap_hom`). Arithmetic subgroups of `𝐇(ℚ)` are the
-`∅`-arithmetic subgroups of `TauCeti.AdelicPoints.IsSArithmetic` for the Dedekind domain `ℤ`.
+since `p` is then a proper map (`TauCeti.RationalSemisimplePresentation.isProperMap_hom`).
+Arithmetic subgroups of `𝐇(ℚ)` are the `∅`-arithmetic subgroups of
+`TauCeti.AdelicPoints.IsSArithmetic` for the Dedekind domain `ℤ`.
 
 The condition does not depend on the choice of `Λ`, and depends only on the commensurability class
 of `Γ`; it is preserved by isomorphisms of topological groups, in particular by automorphisms of
