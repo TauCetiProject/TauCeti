@@ -7,11 +7,11 @@ module
 
 public import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.Space
 import TauCeti.Data.Set.Image
-import TauCeti.MeasureTheory.Measure.LevyProkhorovMetric.FiniteNet
 import TauCeti.MeasureTheory.Measure.LevyProkhorovMetric.TotalVariation
 import TauCeti.MeasureTheory.Measure.OpenPos
 import TauCeti.MeasureTheory.Measure.TotalVariation.Countable
 import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.RoundUp
+import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.TotallyBounded
 
 /-!
 # The Gromov–Hausdorff–Prokhorov space is separable
@@ -60,7 +60,7 @@ public section
 
 noncomputable section
 
-open MeasureTheory Set Metric
+open MeasureTheory Set
 open scoped ENNReal
 
 universe u v
@@ -186,7 +186,7 @@ private theorem exists_finite_rational_edist_toGHPSpace_lt [CompactSpace X] [Non
   have hs (x : X) : ∃ y ∈ s, edist x y ≤ ENNReal.ofReal δ := by
     obtain ⟨y, hy, hxy⟩ := mem_iUnion₂.1 (hcover (mem_univ x))
     exact ⟨y, hy, (edist_lt_ofReal.2 hxy).le⟩
-  obtain ⟨ν₀, hν₀⟩ := (μ : Measure X).exists_probabilityMeasure_levyProkhorovEDist_map_le hs
+  obtain ⟨ν₀, hν₀⟩ := (μ : Measure X).exists_probabilityMeasure_ghpEDist_le hs
   have : Nonempty s := nonempty_of_isProbabilityMeasure (ν₀ : Measure s)
   -- Rational weights `ν` on `s`, and rational distances.
   obtain ⟨ν, hν, hνq, hνδ⟩ := (ν₀ : Measure s).exists_rat_tvDist_lt hδ
@@ -194,14 +194,8 @@ private theorem exists_finite_rational_edist_toGHPSpace_lt [CompactSpace X] [Non
     ⟨ν.toProbabilityMeasure, ν.coe_toProbabilityMeasure⟩
   obtain ⟨h, hh, hhδ⟩ := exists_rat_btwn hδ
   obtain ⟨p, hp, hνp⟩ := exists_finite_rational_edist_toGHPSpace_le ν hνq hh
-  have hμν₀ : edist (toGHPSpace X μ) (toGHPSpace s ν₀) ≤
-      ENNReal.ofReal δ + ENNReal.ofReal δ := by
-    rw [edist_comm, ν₀.edist_toGHPSpace]
-    refine (ghpEDist_le_of_isometry (S := id) isometry_subtypeVal isometry_id
-      measurable_subtypeVal.aemeasurable aemeasurable_id).trans (add_le_add ?_ ?_)
-    · rw [Subtype.range_coe]
-      exact hausdorffEDist_le_of_mem_edist (fun x _ ↦ ⟨x, ⟨x, rfl⟩, by simp⟩) fun x _ ↦ hs x
-    · rwa [Measure.map_id]
+  have hμν₀ : edist (toGHPSpace X μ) (toGHPSpace s ν₀) ≤ 2 * ENNReal.ofReal δ := by
+    rwa [edist_comm, ν₀.edist_toGHPSpace]
   have hν₀ν : edist (toGHPSpace s ν₀) (toGHPSpace s ν) ≤ ENNReal.ofReal δ := by
     rw [ν₀.edist_toGHPSpace]
     refine (ghpEDist_le_levyProkhorovEDist _ _).trans
@@ -213,7 +207,7 @@ private theorem exists_finite_rational_edist_toGHPSpace_lt [CompactSpace X] [Non
       ≤ edist (toGHPSpace X μ) (toGHPSpace s ν₀) +
           edist (toGHPSpace s ν₀) (toGHPSpace s ν) + edist (toGHPSpace s ν) p :=
         edist_triangle4 _ _ _ _
-    _ ≤ ENNReal.ofReal δ + ENNReal.ofReal δ + ENNReal.ofReal δ + ENNReal.ofReal δ := by
+    _ ≤ 2 * ENNReal.ofReal δ + ENNReal.ofReal δ + ENNReal.ofReal δ := by
         gcongr
         exact hνp.trans (ENNReal.ofReal_le_ofReal hhδ.le)
     _ = 4 * ENNReal.ofReal δ := by ring
