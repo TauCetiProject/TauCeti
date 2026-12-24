@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.ODE.RungeKutta.Order.Basic
 public import TauCeti.Analysis.ODE.RungeKutta.TreeConditions
-import TauCeti.Combinatorics.ButcherTree.Finite
 import TauCeti.Combinatorics.ButcherTree.Ordering
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.Deriv.Mul
@@ -63,17 +62,8 @@ variable (τ : OrderedTree)
 The children of such a tree are again such trees. -/
 private abbrev TestIndex : Type := {σ : OrderedTree // σ.order ≤ τ.order}
 
-/-- There are finitely many ordered trees with at most `|τ|` vertices: finitely many rooted trees,
-each with finitely many orderings. -/
-private theorem finite_testIndex : Finite (TestIndex τ) := by
-  have h := (ButcherTree.finite_setOf_order_le τ.order).preimage' (f := ButcherTree.mk)
-    fun t _ ↦ Set.finite_coe_iff.1 (ButcherTree.finite_mk_eq t)
-  simp only [Set.preimage_ofPred_eq, ButcherTree.order_mk] at h
-  exact h.to_subtype
-
 private noncomputable instance : Fintype (TestIndex τ) :=
-  have := finite_testIndex τ
-  Fintype.ofFinite _
+  (finite_setOf_order_le τ.order).fintype
 
 /-- The coordinate at `σ = [σ₁, …, σ_m]` of the test field of `τ`: the product of the
 coordinates at the children `σ_k`. -/
