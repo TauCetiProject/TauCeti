@@ -49,11 +49,17 @@ Choosing a standard form gives the value function `Ideal.standardFormValue`, def
 
 ## Main results
 
-* `Ideal.StandardForm.apply_last_zero`: the parameter `t` is the lower left entry.
+* `Ideal.StandardForm.apply_last_zero`: the parameter `t` is the lower left entry, and
+  `Ideal.StandardForm.apply_castSucc_zero`: the rest of the first column is `a e₀ + y t`.
 * `Ideal.StandardForm.value_eq_value`: any two standard forms of a matrix have the same value.
+* `Ideal.map_eq_one_of_coe_eq_leftCornerGL_one`: under the hypotheses of
+  `Ideal.StandardForm.value_eq_value`, `κ` kills the left corner matrices `L(1, y)` at level `I`.
+* `TauCeti.HasStableRangeLE.exists_mem_ker_mulVec_single_eq`: under stable range at most `n`, the
+  completion hypothesis in rank `n` implies the completion hypothesis in rank `n + 1`.
 * `TauCeti.HasStableRangeLE.nonempty_standardForm`: existence of standard forms under the stable
-  range and completion hypotheses, and `TauCeti.HasStableRangeLE.nonempty_standardForm_fin_three`:
-  existence in `GL 3` over a ring of stable range at most two.
+  range and completion hypotheses, `TauCeti.HasStableRangeLE.nonempty_standardForm_succ`: the same
+  one rank higher, and `TauCeti.HasStableRangeLE.nonempty_standardForm_fin_three`: existence in
+  `GL 3` over a ring of stable range at most two.
 * `Ideal.standardFormValue_eq_value`, `Ideal.standardFormValue_one`,
   `Ideal.standardFormValue_leftCornerGL`, `Ideal.standardFormValue_rightCornerGL`: under the
   hypotheses of `Ideal.StandardForm.value_eq_value`, the value function is computed by any
@@ -170,6 +176,62 @@ end Compare
 
 end TauCeti
 
+/-! ## Elementary invariance and the left corner matrices `L(1, y)` -/
+
+namespace Ideal
+
+open TauCeti
+
+section LeftCorner
+
+variable {C : Type*} [MulOneClass C] {n : ℕ} {I : Ideal A}
+  {κ : (GeneralLinearGroup.map (n := Fin (n + 1)) (Ideal.Quotient.mk I)).ker →* C}
+  (hrel : ∀ t ∈ I, ∀ x x' : (GeneralLinearGroup.map (n := Fin (n + 1)) (Ideal.Quotient.mk I)).ker,
+    I.OrientedRel 0 t ((x : GL (Fin (n + 1)) A) : Matrix (Fin (n + 1)) (Fin (n + 1)) A)
+      ((x' : GL (Fin (n + 1)) A) : Matrix (Fin (n + 1)) (Fin (n + 1)) A) → κ x = κ x')
+  (hconj : ∀ e ∈ elementarySubgroup (Fin (n + 1)) A,
+    ∀ x x' : (GeneralLinearGroup.map (n := Fin (n + 1)) (Ideal.Quotient.mk I)).ker,
+      (x' : GL (Fin (n + 1)) A) = e * x * e⁻¹ → κ x' = κ x)
+
+include hrel hconj in
+/-- `κ` kills the left corner matrices `L(1, y) = [[1, y], [0, 1]]` at level `I`: such a matrix is
+the product of the last-column elementary matrices `e_{i,n}(yᵢ)`, each killed by `κ`. -/
+theorem map_eq_one_of_coe_eq_leftCornerGL_one {y : Fin n → A}
+    (x : (GeneralLinearGroup.map (n := Fin (n + 1)) (Ideal.Quotient.mk I)).ker)
+    (hx : (x : GL (Fin (n + 1)) A) = leftCornerGL 1 y) : κ x = 1 := by
+  have hy : ∀ i, y i ∈ I := ((leftCornerGL_mem_ker_map_quotientMk_iff I 1 y).1 (hx ▸ x.property)).2
+  suffices h : ∀ s : Finset (Fin n),
+      ∀ x : (GeneralLinearGroup.map (n := Fin (n + 1)) (Ideal.Quotient.mk I)).ker,
+        (x : GL (Fin (n + 1)) A) = leftCornerGL 1 (∑ i ∈ s, Pi.single i (y i)) → κ x = 1 from
+    h Finset.univ x (by rw [hx, Finset.univ_sum_single])
+  intro s
+  induction s using Finset.induction_on with
+  | empty =>
+    intro x hx
+    rw [Finset.sum_empty, leftCornerGL_one_zero] at hx
+    rw [show x = 1 from Subtype.ext hx, map_one]
+  | insert i s hi ih =>
+    intro x hx
+    have hv (j : Fin n) : (∑ i ∈ s, Pi.single i (y i) : Fin n → A) j ∈ I := by
+      rw [Finset.sum_apply]
+      refine I.sum_mem fun k _ ↦ ?_
+      rcases eq_or_ne j k with rfl | h
+      · rw [Pi.single_eq_same]
+        exact hy j
+      · rw [Pi.single_eq_of_ne h]
+        exact I.zero_mem
+    have h₁ := (leftCornerGL_mem_ker_map_quotientMk_iff I 1 _).2 ⟨one_mem _, hv⟩
+    have h₂ := transvectionUnit_mem_ker_map_quotientMk (Fin.castSucc_ne_last i) (hy i)
+    have hx' : x = ⟨_, h₁⟩ * ⟨_, h₂⟩ := Subtype.ext <| by
+      rw [hx, Finset.sum_insert hi, Subgroup.coe_mul, Subgroup.coe_mk, Subgroup.coe_mk,
+        transvectionUnit_castSucc_last_eq_leftCornerGL, leftCornerGL_mul_leftCornerGL, one_mul,
+        Units.val_one, one_mulVec]
+    rw [hx', map_mul, ih _ rfl, map_eq_one_of_coe_eq_transvectionUnit hrel hconj _ _ rfl, one_mul]
+
+end LeftCorner
+
+end Ideal
+
 /-! ## Standard forms -/
 
 namespace Ideal
@@ -214,6 +276,16 @@ theorem apply_last_zero (s : I.StandardForm g) :
   have h := coe_leftCornerGL_mul_transvectionUnit_mul_rightCornerGL_last_zero (s.a : GL (Fin n) A)
     s.y Fin.last_pos'.ne' s.t s.b s.p
   rwa [s.mul_eq] at h
+
+/-- Above its last entry, the first column of a matrix with a standard form is `a e₀ + y t`. -/
+theorem apply_castSucc_zero (s : I.StandardForm g) (i : Fin n) :
+    (g : Matrix (Fin (n + 1)) (Fin (n + 1)) A) i.castSucc 0 =
+      ((s.a : GL (Fin n) A) : Matrix (Fin n) (Fin n) A) i 0 + s.y i * s.t := by
+  have h := coe_mul_rightCornerGL_apply_zero
+    ((leftCornerGL (s.a : GL (Fin n) A) s.y * transvectionUnit Fin.last_pos'.ne' s.t :
+      GL (Fin (n + 1)) A) : Matrix (Fin (n + 1)) (Fin (n + 1)) A) (s.b : GL (Fin n) A) s.p
+    i.castSucc
+  rwa [← Units.val_mul, s.mul_eq, coe_leftCornerGL_mul_transvectionUnit_castSucc_zero] at h
 
 /-- Two standard forms of a matrix are equal as soon as their left corner matrices `L(a, y)`
 agree: the parameter `t` of both is the lower left entry of the matrix, and then
@@ -791,6 +863,54 @@ namespace TauCeti
 
 variable {n : ℕ} [NeZero n] {I : Ideal A}
 
+/-- **First column of a unimodular vector under stable range**, the first step of
+Bass–Milnor–Serre Lemma 8.9: if `A` has stable range at most `n` and every vector of `Um(A, I)` of
+length `n` is the first column of a matrix of `GL_n(A, I)`, then every vector `v` of `Um(A, I)` of
+length `n + 1` is the first column of `L(a, y) e_{n,0}(vₙ)` for some `a ∈ GL_n(A, I)` and some `y`
+with entries in `I`; moreover `vₙ` lies in `I`. -/
+theorem HasStableRangeLE.exists_leftCornerGL_mul_transvectionUnit_apply_zero_eq
+    (hA : HasStableRangeLE A n)
+    (htrans : ∀ v ∈ I.relUnimodular (0 : Fin n),
+      ∃ a ∈ (GeneralLinearGroup.map (n := Fin n) (Ideal.Quotient.mk I)).ker,
+        (a : Matrix (Fin n) (Fin n) A) *ᵥ Pi.single 0 1 = v)
+    {v : Fin (n + 1) → A} (hv : v ∈ I.relUnimodular 0) :
+    ∃ a ∈ (GeneralLinearGroup.map (n := Fin n) (Ideal.Quotient.mk I)).ker,
+      ∃ y : Fin n → A, (∀ i, y i ∈ I) ∧ v (Fin.last n) ∈ I ∧ ∀ i,
+        ((leftCornerGL a y * transvectionUnit Fin.last_pos'.ne' (v (Fin.last n)) :
+          GL (Fin (n + 1)) A) : Matrix (Fin (n + 1)) (Fin (n + 1)) A) i 0 = v i := by
+  -- shorten `v` to `w`, then carry `e₀` to `w` by `a`
+  obtain ⟨c, hcI, hc⟩ := hA.exists_add_mul_mem_relUnimodular le_rfl hv
+  obtain ⟨a, ha, hac⟩ := htrans _ hc
+  refine ⟨a, ha, -c, fun i ↦ I.neg_mem (hcI i), ?_, fun i ↦ ?_⟩
+  · simpa [Pi.single_apply, Fin.last_eq_zero_iff, NeZero.ne n] using
+      (Ideal.mem_relUnimodular_iff.1 hv).2 (Fin.last n)
+  induction i using Fin.lastCases with
+  | last =>
+    rw [Units.val_mul, coe_leftCornerGL_mul_apply_last]
+    simp
+  | cast k =>
+    have hk := congrFun hac k
+    simp only [Matrix.mulVec_single_one, Matrix.col_apply] at hk
+    rw [coe_leftCornerGL_mul_transvectionUnit_castSucc_zero, hk, Pi.neg_apply]
+    ring
+
+/-- **Relative transitivity lifts by one rank** under stable range: if `A` has stable range at
+most `n` and every vector of `Um(A, I)` of length `n` is the first column of a matrix of
+`GL_n(A, I)`, then so is every vector of `Um(A, I)` of length `n + 1`, for `GL_{n+1}(A, I)`. -/
+theorem HasStableRangeLE.exists_mem_ker_mulVec_single_eq (hA : HasStableRangeLE A n)
+    (htrans : ∀ v ∈ I.relUnimodular (0 : Fin n),
+      ∃ a ∈ (GeneralLinearGroup.map (n := Fin n) (Ideal.Quotient.mk I)).ker,
+        (a : Matrix (Fin n) (Fin n) A) *ᵥ Pi.single 0 1 = v)
+    {v : Fin (n + 1) → A} (hv : v ∈ I.relUnimodular 0) :
+    ∃ a ∈ (GeneralLinearGroup.map (n := Fin (n + 1)) (Ideal.Quotient.mk I)).ker,
+      (a : Matrix (Fin (n + 1)) (Fin (n + 1)) A) *ᵥ Pi.single 0 1 = v := by
+  obtain ⟨a, ha, y, hy, hlast, hcol⟩ :=
+    hA.exists_leftCornerGL_mul_transvectionUnit_apply_zero_eq htrans hv
+  refine ⟨leftCornerGL a y * transvectionUnit Fin.last_pos'.ne' (v (Fin.last n)),
+    (leftCornerGL_mul_transvectionUnit_mem_ker_map_quotientMk_iff I _ _ _ _).2 ⟨ha, hy, hlast⟩,
+    funext fun i ↦ ?_⟩
+  rw [Matrix.mulVec_single_one, Matrix.col_apply, hcol]
+
 /-- **Existence of standard forms** (Bass–Milnor–Serre Lemma 8.9): if `A` has stable range at most
 `n` and every vector of `Um(A, I)` of length `n` is the first column of a matrix of `GL_n(A, I)`,
 then every matrix of `GL_{n+1}(A, I)` has a standard form at level `I`. -/
@@ -801,46 +921,32 @@ theorem HasStableRangeLE.nonempty_standardForm (hA : HasStableRangeLE A n)
     {g : GL (Fin (n + 1)) A}
     (hg : g ∈ (GeneralLinearGroup.map (n := Fin (n + 1)) (Ideal.Quotient.mk I)).ker) :
     Nonempty (I.StandardForm g) := by
-  -- shorten the first column `v` of `g` to `w`, then carry `e₀` to `w` by `a`
+  -- the first column of `g` is the first column of some `M = L(a, y) e_{n,0}(t)`
   have hv : (g : Matrix (Fin (n + 1)) (Fin (n + 1)) A) *ᵥ Pi.single 0 1 ∈ I.relUnimodular 0 := by
     simpa only [Units.smul_def, smul_eq_mulVec] using Ideal.smul_mem_relUnimodular
       (MonoidHom.mem_ker.1 hg) (Ideal.single_mem_relUnimodular (i₀ := (0 : Fin (n + 1))))
-  obtain ⟨c, hcI, hc⟩ := hA.exists_add_mul_mem_relUnimodular le_rfl hv
-  obtain ⟨a, ha, hac⟩ := htrans _ hc
-  obtain ⟨t, ht⟩ : ∃ t, (g : Matrix (Fin (n + 1)) (Fin (n + 1)) A) (Fin.last n) 0 = t := ⟨_, rfl⟩
-  have htI : t ∈ I := by
-    simpa [ht, Pi.single_eq_of_ne (Fin.last_pos'.ne' : Fin.last n ≠ 0)] using
-      (Ideal.mem_relUnimodular_iff.1 hv).2 (Fin.last n)
-  -- `M = L(a, -c) e_{n,0}(t)` has the same first column as `g`
-  have hcol (i : Fin (n + 1)) :
-      ((leftCornerGL (a : GL (Fin n) A) (-c) * transvectionUnit Fin.last_pos'.ne' t :
-        GL (Fin (n + 1)) A) : Matrix (Fin (n + 1)) (Fin (n + 1)) A) i 0 =
-        (g : Matrix (Fin (n + 1)) (Fin (n + 1)) A) i 0 := by
-    induction i using Fin.lastCases with
-    | last =>
-      rw [ht, Units.val_mul, coe_leftCornerGL_mul_apply_last]
-      simp
-    | cast k =>
-      have hk : (a : Matrix (Fin n) (Fin n) A) k 0 =
-          (g : Matrix (Fin (n + 1)) (Fin (n + 1)) A) k.castSucc 0 + t * c k := by
-        simpa [ht] using congrFun hac k
-      rw [coe_leftCornerGL_mul_transvectionUnit_castSucc_zero, hk, Pi.neg_apply]
-      ring
-  -- so `M⁻¹ g = R(b, p)`, and `R(b, p)` is congruent to the identity
-  obtain ⟨⟨b, p⟩, hbp⟩ := inv_mul_mem_range_uncurry_rightCornerGL_iff.2 hcol
-  rw [Function.uncurry_apply_pair] at hbp
-  have hcI' (i : Fin n) : (-c) i ∈ I := by
-    rw [Pi.neg_apply]
-    exact I.neg_mem (hcI i)
-  have hR : rightCornerGL b p ∈
-      (GeneralLinearGroup.map (n := Fin (n + 1)) (Ideal.Quotient.mk I)).ker := by
-    rw [hbp]
-    exact mul_mem
-      (inv_mem ((leftCornerGL_mul_transvectionUnit_mem_ker_map_quotientMk_iff I _ _ _ _).2
-        ⟨ha, hcI', htI⟩)) hg
-  obtain ⟨hb, hp⟩ := (rightCornerGL_mem_ker_map_quotientMk_iff I b p).1 hR
-  refine ⟨⟨⟨a, ha⟩, -c, t, ⟨b, hb⟩, p, hcI', htI, hp, ?_⟩⟩
-  rw [Subgroup.coe_mk, Subgroup.coe_mk, hbp, mul_inv_cancel_left]
+  obtain ⟨a, ha, y, hy, htI, hcol⟩ :=
+    hA.exists_leftCornerGL_mul_transvectionUnit_apply_zero_eq htrans hv
+  -- so `g = M R(b, p)` with `R(b, p)` congruent to the identity
+  obtain ⟨b, hb, p, hp, hgeq⟩ := exists_eq_mul_rightCornerGL_of_apply_zero_eq I
+    ((leftCornerGL_mul_transvectionUnit_mem_ker_map_quotientMk_iff I _ _ _ _).2 ⟨ha, hy, htI⟩) hg
+    fun i ↦ by rw [hcol, Matrix.mulVec_single_one, Matrix.col_apply]
+  exact ⟨⟨⟨a, ha⟩, y, _, ⟨b, hb⟩, p, hy, htI, hp, hgeq.symm⟩⟩
+
+/-- **Existence of standard forms one rank higher**: if `A` has stable range at most `n` and every
+vector of `Um(A, I)` of length `n` is the first column of a matrix of `GL_n(A, I)`, then every
+matrix of `GL_{n+2}(A, I)` has a standard form at level `I`. The transitivity hypothesis of
+`TauCeti.HasStableRangeLE.nonempty_standardForm` in rank `n + 1` is
+`TauCeti.HasStableRangeLE.exists_mem_ker_mulVec_single_eq`. -/
+theorem HasStableRangeLE.nonempty_standardForm_succ (hA : HasStableRangeLE A n)
+    (htrans : ∀ v ∈ I.relUnimodular (0 : Fin n),
+      ∃ a ∈ (GeneralLinearGroup.map (n := Fin n) (Ideal.Quotient.mk I)).ker,
+        (a : Matrix (Fin n) (Fin n) A) *ᵥ Pi.single 0 1 = v)
+    {g : GL (Fin (n + 1 + 1)) A}
+    (hg : g ∈ (GeneralLinearGroup.map (n := Fin (n + 1 + 1)) (Ideal.Quotient.mk I)).ker) :
+    Nonempty (I.StandardForm g) :=
+  (hA.mono n.le_succ).nonempty_standardForm
+    (fun _ hv ↦ hA.exists_mem_ker_mulVec_single_eq htrans hv) hg
 
 /-- **Existence of standard forms in rank three**: over a commutative ring of stable range at most
 two, every matrix of `GL_3(A, I)` has a standard form at level `I`. The transitivity hypothesis of

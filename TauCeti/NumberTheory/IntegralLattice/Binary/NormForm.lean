@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.BinaryQuadraticForm.Content
 public import TauCeti.LinearAlgebra.IntegralLattice.Scaling
 public import TauCeti.LinearAlgebra.IntegralLattice.Ideals
 import TauCeti.Algebra.QuadraticDiscriminant
+import TauCeti.LinearAlgebra.Basis.Expansion
 
 /-!
 # Binary norm forms of integral lattices
@@ -76,9 +77,7 @@ theorem norm_eq_binaryNormForm (z : V) :
         (b.extendOfIsFullLattice ℚ).repr z 1 +
       ((L.binaryNormForm b).c : ℚ) * ((b.extendOfIsFullLattice ℚ).repr z 1) ^ 2 := by
   let e := b.extendOfIsFullLattice ℚ
-  have hz : e.repr z 0 • e 0 + e.repr z 1 • e 1 = z := by
-    simpa only [Fin.sum_univ_two] using e.sum_repr z
-  conv_lhs => rw [← hz, norm_add, norm_smul, norm_smul]
+  conv_lhs => rw [← e.repr_smul_add_repr_smul zero_ne_one z, norm_add, norm_smul, norm_smul]
   simp only [map_smul, LinearMap.smul_apply, smul_eq_mul, e, Basis.extendOfIsFullLattice_apply,
     binaryNormForm_a, binaryNormForm_b, binaryNormForm_c, intCast_gramMatrix_apply,
     norm_apply, Int.cast_mul, Int.cast_ofNat]
@@ -101,9 +100,7 @@ theorem dvd_content_binaryNormForm_iff (n : ℕ) :
   rw [BinaryQuadraticForm.dvd_content_iff_forall_eval]
   constructor
   · intro h z
-    have hz : b.repr z 0 • b 0 + b.repr z 1 • b 1 = z := by
-      simpa only [Fin.sum_univ_two] using b.sum_repr z
-    rw [← hz, ← eval_binaryNormForm]
+    rw [← b.repr_smul_add_repr_smul zero_ne_one z, ← eval_binaryNormForm]
     exact h _ _
   · intro h x y
     rw [eval_binaryNormForm]
