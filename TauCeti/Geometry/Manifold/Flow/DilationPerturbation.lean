@@ -17,6 +17,7 @@ import TauCeti.Geometry.Manifold.Flow.RestPoint
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Manifold.VectorField.Chart.PartialDiffeomorph
 import TauCeti.Topology.Algebra.Module.AddSMul
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.RankOneUpdate
 
 /-!
 # Making every cover of a closed orbit nondegenerate by a flow-box dilation
@@ -245,15 +246,6 @@ private theorem axis_add_smul_cutoff [CompleteSpace E] {ℓ : StrongDual ℝ E} 
       (hseg ⟨hσ, le_rfl⟩)
     rwa [zero_add, zero_smul, hΨ₁ σ hs₁, hΨ₀ 0 hs₀, mul_one, mul_zero, sub_zero] at h
 
-omit [FiniteDimensional ℝ E] in
-/-- The transverse dilation `1 + (c - 1) • (1 - ℓ.smulRight u)` differs from multiplication by `c`
-by a multiple of `u`. -/
-private theorem dilation_apply_sub_smul (ℓ : StrongDual ℝ E) (c : ℝ) (ζ : E) :
-    (1 + (c - 1) • (1 - ℓ.smulRight u) : E →L[ℝ] E) ζ - c • ζ = ((1 - c) * ℓ ζ) • u := by
-  simp only [add_apply, smul_apply, sub_apply, ContinuousLinearMap.smulRight_apply,
-    one_apply_eq_self]
-  module
-
 /-- **The flow-box dilation of a closed orbit.** Let `v` be a `C¹` field on `E` with a closed
 orbit through `0` of least period `T₀ > 0`, equal to a constant field `u` near `0`. For every
 neighbourhood `N` of `0` there is a smooth compactly supported field `W`, supported in `N` and
@@ -316,21 +308,12 @@ theorem exists_contDiff_returnDerivative_add_smul_eq_exp_smul
     ((hw_axis σ hσσ).2.trans (hv_axis σ hσσ).2.symm)
     -- The dilation acts as `exp a` modulo the flow line `ℝ ∙ u`.
     (fun ξ ↦ Submodule.mem_span_singleton.2 ⟨(1 - Real.exp a) * ℓ ξ, by
-      rw [hv0]; exact (dilation_apply_sub_smul ℓ (Real.exp a) ξ).symm⟩)
+      rw [hv0]; exact (ℓ.dilation_apply_sub_smul u (Real.exp a) ξ).symm⟩)
     -- The tangent spaces of `E` are definitionally `E`, so the two derivatives agree by `rfl`.
     (fun ξ ↦ by rw [hw_deriv.hasMFDerivAt.mfderiv, hv_deriv.hasMFDerivAt.mfderiv]; rfl)
     (isClosed_tsupport W) (fun z hz ↦ (by simp [image_eq_zero_of_notMem_tsupport hz] :
       (v + a • W) z = v z))
     fun t ht hW ↦ hχR t (by rwa [uIcc_of_le hσT.le] at ht) (htsW hW)
-
-/-- If `R a = exp a • R₀` for every `a`, only countably many `a` give a positive power of `R a` the
-eigenvalue `1`. -/
-private theorem countable_setOf_hasEigenvalue_one_pow_of_eq_exp_smul {V : Type*}
-    [AddCommGroup V] [Module ℝ V] [FiniteDimensional ℝ V] {R : ℝ → Module.End ℝ V}
-    (R₀ : Module.End ℝ V) (hR : ∀ a, R a = Real.exp a • R₀) :
-    {a : ℝ | ∃ m ≠ 0, (R a ^ m).HasEigenvalue 1}.Countable :=
-  ((Module.End.countable_setOf_exists_hasEigenvalue_one_pow_smul R₀).preimage
-    Real.exp_injective).mono fun a ha ↦ by rwa [Set.mem_ofPred_eq, hR] at ha
 
 /-- **Every cover of a closed orbit becomes nondegenerate under a flow-box dilation.** Let `v` be
 a `C¹` field on `E` with a closed orbit through `0` of least period `T₀ > 0`, equal to a constant
@@ -357,20 +340,10 @@ theorem exists_contDiff_countable_setOf_hasEigenvalue_one_pow
   obtain ⟨W, hW, hWc, hWN, hWorb, hWa⟩ :=
     exists_contDiff_returnDerivative_add_smul_eq_exp_smul hv hT₀ hP hp hmin hvu hN
   refine ⟨W, hW, hWc, hWN, hWorb, fun a ↦ ⟨(hWa a).1, (hWa a).2.1⟩, fun g hg hgv ↦ ?_⟩
-  exact countable_setOf_hasEigenvalue_one_pow_of_eq_exp_smul _ fun a ↦ (hWa a).2.2 g hg hgv
+  exact Module.End.countable_setOf_exists_hasEigenvalue_one_pow_of_eq_smul _
+    Real.exp_injective fun a ↦ (hWa a).2.2 g hg hgv
 
 section Manifold
-
-omit [FiniteDimensional ℝ E] in
-/-- Conjugating the transverse dilation `1 + (c - 1) • (1 - ℓ.smulRight u)` by an isomorphism `A`
-with `A x = u` gives a map acting as multiplication by `c` modulo the line `ℝ ∙ x`. -/
-private theorem inverse_dilation_sub_smul_mem_span {X : Type*} [AddCommGroup X] [Module ℝ X]
-    [TopologicalSpace X] {A : X →L[ℝ] E} (hA : A.IsInvertible) {x : X} (hx : A x = u)
-    (ℓ : StrongDual ℝ E) (c : ℝ) (ξ : X) :
-    A.inverse ((1 + (c - 1) • (1 - ℓ.smulRight u)) (A ξ)) - c • ξ ∈ ℝ ∙ x := by
-  refine Submodule.mem_span_singleton.2 ⟨(1 - c) * ℓ (A ξ), hA.injective ?_⟩
-  rw [map_smul, hx, map_sub, map_smul, hA.self_apply_inverse]
-  exact (dilation_apply_sub_smul ℓ c (A ξ)).symm
 
 variable {H M : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   [TopologicalSpace M] [ChartedSpace H M] [T2Space M]
@@ -479,13 +452,16 @@ theorem exists_contMDiff_returnDerivative_add_smul_eq_exp_smul {v : (x : M) → 
     rfl) hσ.le (fun t ht ↦ (hrO (hball t ht)).1) hF_axis hF_deriv
   let A : TangentSpace I p →L[ℝ] E := mfderiv I 𝓘(ℝ, E) φ p
   have hA : A.IsInvertible := φ.isInvertible_mfderiv hn hpφ
+  -- The tangent space of `E` at `φ p` is definitionally `E`, so `hφv p hpφ` gives `A (v p) = u`.
+  have hAu : A.inverse u = v p := hA.inverse_apply_eq.mpr (hφv p hpφ).symm
   simpa only [add_sub_cancel] using returnDerivative_eq_smul_of_eqOn_compl hv1 hP hp
-    (hv_axis σ hσσ).1 hw
-    (hw_axis σ hσσ).1 ((hw_axis σ hσσ).2.trans (hv_axis σ hσσ).2.symm)
-    (inverse_dilation_sub_smul_mem_span hA (hφv p hpφ) ℓ (Real.exp a)) (fun ξ ↦ (hw_deriv ξ).trans
+    (hv_axis σ hσσ).1 hw (hw_axis σ hσσ).1 ((hw_axis σ hσσ).2.trans (hv_axis σ hσσ).2.symm)
+    (fun ξ ↦ Submodule.mem_span_singleton.2 ⟨_, by
+      rw [← hAu]
+      exact (hA.inverse_dilation_apply_sub_smul ℓ u (Real.exp a) ξ).symm⟩)
+    (fun ξ ↦ (hw_deriv ξ).trans
       ((congrArg _ (hA.self_apply_inverse _).symm).trans (hv_deriv _).symm)) hK.isClosed
-    (fun x hx ↦ (by simp only [Pi.add_apply, Pi.smul_apply, hWK x hx, smul_zero, add_zero] :
-      (v + a • W) x = v x))
+    (fun x hx ↦ (by simp [hWK x hx] : (v + a • W) x = v x))
     fun t ht hK' ↦ hKR _ hK' ⟨t, by rwa [uIcc_of_le hσT.le] at ht, rfl⟩
 
 /-- **Every cover of a closed orbit on a manifold becomes nondegenerate under a flow-box
@@ -511,7 +487,8 @@ theorem exists_contMDiff_countable_setOf_hasEigenvalue_one_pow {v : (x : M) → 
   obtain ⟨W, hW, hWK, hWorb, hWa⟩ :=
     exists_contMDiff_returnDerivative_add_smul_eq_exp_smul hv hT₀ hP hp hmin hN
   refine ⟨W, hW, hWK, hWorb, fun a ↦ ⟨(hWa a).1, (hWa a).2.1⟩, fun g hg hgv ↦ ?_⟩
-  exact countable_setOf_hasEigenvalue_one_pow_of_eq_exp_smul _ fun a ↦ (hWa a).2.2 g hg hgv
+  exact Module.End.countable_setOf_exists_hasEigenvalue_one_pow_of_eq_smul _
+    Real.exp_injective fun a ↦ (hWa a).2.2 g hg hgv
 
 end Manifold
 

@@ -21,7 +21,10 @@ category is available.
 `TauCeti.FusionRules.fuse_assoc_iff` characterizes its associativity by nonzero fusion channels.
 
 `TauCeti.PreFSymbols.PentagonAt` expresses the pentagon at five fixed outer indices, with every
-internal channel quantified. `TauCeti.PreFSymbols.ext` says that the forward matrices determine
+internal channel quantified. `TauCeti.PreFSymbols.pentagonAt_unit_fourth` and
+`TauCeti.PreFSymbols.pentagonAt_unit_first` give the pentagons with the unit in the fourth,
+respectively first, slot when the F-matrices with the unit in the third, respectively first, slot
+are identity matrices. `TauCeti.PreFSymbols.ext` says that the forward matrices determine
 all the data, because their two-sided inverses are unique.
 
 ## References
@@ -248,6 +251,40 @@ theorem Finv_triangle (P : PreFSymbols R N) (a c d : ι) (l j : Fin (N.N a c d))
     Fintype.sum_prod_type,
     Fintype.sum_eq_single (N.unitRight a) fun i hi ↦ absurd (Subsingleton.elim i _) hi] at h
   simpa [P.triangle, Matrix.one_apply] using h
+
+/-- If the F-matrices with the unit in the third slot are identity matrices, for the canonical
+identification of their rows and columns, then the pentagon equations with the unit in the fourth
+slot hold. -/
+theorem pentagonAt_unit_fourth (P : PreFSymbols R N)
+    (h : ∀ (a b d : ι) (i l : Fin (N.N a b d)),
+      P.F a b N.unit d ⟨d, i, N.unitRight d⟩ ⟨b, N.unitRight b, l⟩ = if i = l then 1 else 0)
+    (A B C E : ι) : P.PentagonAt A B C N.unit E := by
+  rw [pentagonAt_iff]
+  intro p q r s i₁ i₂ i₃ k m n
+  obtain rfl := N.eq_of_unit_right i₃
+  obtain rfl := N.eq_of_unit_right k
+  rw [Subsingleton.elim i₃ (N.unitRight _), Subsingleton.elim k (N.unitRight _)]
+  rw [Fintype.sum_eq_single s fun t ht ↦ Fintype.sum_eq_zero _ fun _ ↦ Fintype.sum_eq_zero _
+    fun _ ↦ Fintype.sum_eq_zero _ fun z ↦ absurd (N.eq_of_unit_right z) ht]
+  have hd (a : ι) : (default : Fin (N.N a N.unit a)) = N.unitRight a := Subsingleton.elim _ _
+  simp [hd, h]
+
+/-- If the F-matrices with the unit in the first slot are identity matrices, for the canonical
+identification of their rows and columns, then the pentagon equations with the unit in the first
+slot hold. -/
+theorem pentagonAt_unit_first (P : PreFSymbols R N)
+    (h : ∀ (b c d : ι) (j k : Fin (N.N b c d)),
+      P.F N.unit b c d ⟨b, N.unitLeft b, j⟩ ⟨d, k, N.unitLeft d⟩ = if j = k then 1 else 0)
+    (B C D E : ι) : P.PentagonAt N.unit B C D E := by
+  rw [pentagonAt_iff]
+  intro p q r s i₁ i₂ i₃ k m n
+  obtain rfl := N.eq_of_unit_left i₁
+  obtain rfl := N.eq_of_unit_left n
+  rw [Subsingleton.elim i₁ (N.unitLeft _), Subsingleton.elim n (N.unitLeft _)]
+  rw [Fintype.sum_eq_single q fun t ht ↦ Fintype.sum_eq_zero _ fun _ ↦ Fintype.sum_eq_zero _
+    fun y ↦ absurd (N.eq_of_unit_left y) ht]
+  have hd (a : ι) : (default : Fin (N.N N.unit a a)) = N.unitLeft a := Subsingleton.elim _ _
+  simp [hd, h]
 
 /-- The inverse F-matrix is the only left inverse of the F-matrix. -/
 theorem Finv_eq_of_mul_eq_one (P : PreFSymbols R N) {a b c d : ι}

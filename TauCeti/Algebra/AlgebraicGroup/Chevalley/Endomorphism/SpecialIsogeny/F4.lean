@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Frobenius.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.SimplyConnected
+public import TauCeti.Algebra.Lie.F4.ShortRoot.PrimeField.QuotientSpecialIsogeny
 public import TauCeti.Algebra.Lie.F4.ShortRoot.Quotient.Pinning.Basic
 public import TauCeti.LinearAlgebra.Basis.DiagonalTorus.CharacterMap
 public import TauCeti.LinearAlgebra.RootSystem.Isogeny.Special
@@ -53,10 +54,16 @@ into the points of the short-root datum, matching root subgroups. Composing with
 realization `TauCeti.F4ShortRoot.chevalleyDatumPointsEquiv` embeds `E(K)` into `GL₂₆(K)`, and
 the image lies in the carrier because the simple root subgroups do. The carrier endomorphism
 sends each signed simple root subgroup into the image, hence preserves the image of `E(K)`, and
-`τ` is its restriction.
+`τ` is its restriction. The embedding `TauCeti.DynkinType.f4ShortRootComparison` of `E(K)` into
+the carrier is exposed with its equations on the signed simple root subgroups and on the torus,
+and it intertwines `τ` with the carrier's exceptional endomorphism. This relates `τ` to the
+explicit carriers of the Ree groups `²F₄(2^(2m+1))`, whose Steinberg endomorphisms are the odd
+iterates of that carrier endomorphism.
 
 ## Main definitions
 
+* `TauCeti.DynkinType.f4ShortRootComparison`: the injective comparison of `E(K)` with the
+  short-root carrier over `𝔽₂`.
 * `TauCeti.DynkinType.f4ChevalleySpecialIsogeny`: the exceptional isogeny `τ` of `E(K)`.
 
 ## Main results
@@ -68,11 +75,21 @@ sends each signed simple root subgroup into the image, hence preserves the image
   `TauCeti.DynkinType.f4ChevalleySpecialIsogeny_rootSubgroupPoints_reflectionPerm_simpleIndex`:
   the same equations with `σ i` written as the reversed node `i.rev` and `e_i` as
   `TauCeti.F4ShortRoot.isogenyExponent`, with no hypothesis on a node permutation.
-* `TauCeti.DynkinType.f4ChevalleySpecialIsogeny_torusPoints`: `τ` acts on the torus through the
-  weight map of `TauCeti.DynkinType.f4SpecialIsogeny`.
+* `TauCeti.DynkinType.f4ChevalleySpecialIsogeny_torusPoints` and
+  `TauCeti.DynkinType.isCharacterMap_f4ChevalleySpecialIsogeny`: `τ` acts on the torus through the
+  weight map of `TauCeti.DynkinType.f4SpecialIsogeny`, that is, it pulls characters back by that
+  weight map.
 * `TauCeti.DynkinType.f4ChevalleySpecialIsogeny_apply_apply`: `τ ∘ τ` is the Frobenius.
 * `TauCeti.DynkinType.f4ChevalleySpecialIsogeny_bijective`: `τ` is bijective over a perfect
   field.
+* `TauCeti.DynkinType.f4ShortRootComparison_injective`,
+  `TauCeti.DynkinType.f4ShortRootComparison_rootSubgroupPoints_simpleIndex`,
+  `TauCeti.DynkinType.f4ShortRootComparison_rootSubgroupPoints_reflectionPerm_simpleIndex`,
+  `TauCeti.DynkinType.f4ShortRootComparison_torusPoints` and
+  `TauCeti.DynkinType.f4ShortRootComparison_scElementaryTorusPoints`: the comparison is injective
+  and matches the signed simple root elements and the torus points with the same parameters.
+* `TauCeti.DynkinType.f4ShortRootComparison_f4ChevalleySpecialIsogeny`: the comparison carries
+  `τ` to the carrier's exceptional endomorphism `TauCeti.F4ShortRoot.PrimeField.specialIsogeny`.
 
 ## Implementation notes
 
@@ -188,24 +205,45 @@ private theorem f4ShortRootMatrix_mem (g : (F4.scChevalleyDatum ht).elementarySu
   exact Subgroup.mem_comap.mp (h.ge (Subgroup.mem_top g))
 
 variable (ht K) in
-/-- The embedding of `E(K)` into the carrier over `𝔽₂`. -/
-private def f4ShortRootPoints :
+/-- **The comparison of `E(K)` with the short-root carrier over `𝔽₂`.** This is the injective
+homomorphism from the elementary subgroup of `G_sc(F₄)` over a field `K` with an `𝔽₂`-algebra
+structure into the points over `K` of the twenty-six-dimensional short-root carrier
+`TauCeti.F4ShortRoot.PrimeField.points`, given by Chevalley's comparison with the short-root
+datum followed by its matrix realization. It sends each signed simple root element
+`x_{±α_i}(u)` to the carrier's signed simple root element at the same node with the same
+parameter, and each torus point to the carrier's weight torus point with the same
+fundamental-weight coordinates. -/
+def f4ShortRootComparison :
     (F4.scChevalleyDatum ht).elementarySubgroup K →* F4ShortRoot.PrimeField.points K :=
   (f4ShortRootMatrix ht K).codRestrict _ f4ShortRootMatrix_mem
 
-private theorem f4ShortRootPoints_injective : Function.Injective (f4ShortRootPoints ht K) :=
+/-- **The comparison of `E(K)` with the short-root carrier is injective**, since both data have the
+full weight lattice as character lattice. -/
+theorem f4ShortRootComparison_injective : Function.Injective (f4ShortRootComparison ht K) :=
   (MonoidHom.injective_codRestrict _ _ _).mpr f4ShortRootMatrix_injective
 
-private theorem f4ShortRootPoints_simpleIndex (i : Fin 4) (u : Multiplicative K) :
-    f4ShortRootPoints ht K
+-- A pre-simplification lemma: simp rewrites `F4.simpleIndex ht i` inside the left-hand side, by
+-- `simpleIndex_F4`, so the equation must fire before its arguments are simplified.
+/-- **The comparison on a positive simple root element**: `x_{α_i}(u)` goes to the carrier's
+positive simple root element at the same node with the same parameter. -/
+@[simp↓]
+theorem f4ShortRootComparison_rootSubgroupPoints_simpleIndex (i : Fin 4)
+    (u : Multiplicative K) :
+    f4ShortRootComparison ht K
         ⟨(F4.scChevalleyDatum ht).rootSubgroupPoints (F4.simpleIndex ht i) K u,
           (F4.scChevalleyDatum ht).rootSubgroupPoints_mem_elementarySubgroup K _ u⟩ =
       F4ShortRoot.PrimeField.rootSubgroupPoints (.inl i) K u :=
   Subtype.ext (f4ShortRootMatrix_simpleIndex i u)
 
-private theorem f4ShortRootPoints_reflectionPerm_simpleIndex (i : Fin 4)
+-- A pre-simplification lemma: simp rewrites `F4.simplyConnectedRootDatum ht` inside the left-hand
+-- side, by `simplyConnectedRootDatum_F4`, so the equation must fire before its arguments are
+-- simplified.
+/-- **The comparison on a negative simple root element**: `x_{-α_i}(u)` goes to the carrier's
+negative simple root element at the same node with the same parameter. -/
+@[simp↓]
+theorem f4ShortRootComparison_rootSubgroupPoints_reflectionPerm_simpleIndex (i : Fin 4)
     (u : Multiplicative K) :
-    f4ShortRootPoints ht K
+    f4ShortRootComparison ht K
         ⟨(F4.scChevalleyDatum ht).rootSubgroupPoints
             ((F4.simplyConnectedRootDatum ht).reflectionPerm (F4.simpleIndex ht i)
               (F4.simpleIndex ht i)) K u,
@@ -213,30 +251,49 @@ private theorem f4ShortRootPoints_reflectionPerm_simpleIndex (i : Fin 4)
       F4ShortRoot.PrimeField.rootSubgroupPoints (.inr i) K u :=
   Subtype.ext (f4ShortRootMatrix_reflectionPerm_simpleIndex i u)
 
-private theorem f4ShortRootPoints_torusPoints (s : Fin F4.rank → Kˣ) :
-    f4ShortRootPoints ht K
+-- A pre-simplification lemma: simp rewrites the index type `Fin F4.rank` of the torus coordinates
+-- inside the left-hand side, by `rank_F4`, so the equation must fire before its arguments are
+-- simplified.
+/-- **The comparison on the torus**: the torus point of `G_sc(F₄)` with fundamental-weight
+coordinates `s` goes to the carrier's weight torus point with the same coordinates. -/
+@[simp↓]
+theorem f4ShortRootComparison_torusPoints (s : Fin F4.rank → Kˣ) :
+    f4ShortRootComparison ht K
         ⟨(F4.scChevalleyDatum ht).torusPoints K s,
           scChevalleyDatum_torusPoints_mem_elementarySubgroup F4 ht K s⟩ =
       F4ShortRoot.PrimeField.weightTorusPoints K s :=
   Subtype.ext (f4ShortRootMatrix_torusPoints s)
 
+-- A pre-simplification lemma, for the same reason as `f4ShortRootComparison_torusPoints`.
+/-- **The comparison on the torus of `E(K)`**: the point of the torus
+`TauCeti.DynkinType.scElementaryTorusPoints` with fundamental-weight coordinates `s` goes to the
+carrier's weight torus point with the same coordinates. -/
+@[simp↓]
+theorem f4ShortRootComparison_scElementaryTorusPoints (s : Fin F4.rank → Kˣ) :
+    f4ShortRootComparison ht K (F4.scElementaryTorusPoints ht K s) =
+      F4ShortRoot.PrimeField.weightTorusPoints K s := by
+  rw [← f4ShortRootComparison_torusPoints]
+  exact congrArg _ (Subtype.ext (F4.coe_scElementaryTorusPoints ht K s))
+
 /-- The carrier's exceptional endomorphism preserves the image of `E(K)`: it carries each signed
 simple root subgroup to a signed simple root subgroup. -/
-private theorem specialIsogeny_f4ShortRootPoints_mem_range
+private theorem specialIsogeny_f4ShortRootComparison_mem_range
     (g : (F4.scChevalleyDatum ht).elementarySubgroup K) :
-    F4ShortRoot.PrimeField.specialIsogeny K (f4ShortRootPoints ht K g) ∈
-      (f4ShortRootPoints ht K).range := by
-  have h : ((f4ShortRootPoints ht K).range.comap
-      ((F4ShortRoot.PrimeField.specialIsogeny K).comp (f4ShortRootPoints ht K))) = ⊤ := by
+    F4ShortRoot.PrimeField.specialIsogeny K (f4ShortRootComparison ht K g) ∈
+      (f4ShortRootComparison ht K).range := by
+  have h : ((f4ShortRootComparison ht K).range.comap
+      ((F4ShortRoot.PrimeField.specialIsogeny K).comp (f4ShortRootComparison ht K))) = ⊤ := by
     refine (F4.scChevalleyDatum ht).eq_top_of_rootSubgroupPoints_mem K
       (fun (i : Fin 4) u => ?_) (fun (i : Fin 4) u => ?_)
-    · rw [Subgroup.mem_comap, MonoidHom.comp_apply, f4ShortRootPoints_simpleIndex,
-        F4ShortRoot.PrimeField.specialIsogeny_rootSubgroupPoints,
-        F4ShortRoot.isogenyReverse_inl, ← f4ShortRootPoints_simpleIndex (ht := ht)]
+    · rw [Subgroup.mem_comap, MonoidHom.comp_apply,
+        f4ShortRootComparison_rootSubgroupPoints_simpleIndex,
+        F4ShortRoot.PrimeField.specialIsogeny_rootSubgroupPoints, F4ShortRoot.isogenyReverse_inl,
+        ← f4ShortRootComparison_rootSubgroupPoints_simpleIndex (ht := ht)]
       exact ⟨_, rfl⟩
-    · rw [Subgroup.mem_comap, MonoidHom.comp_apply, f4ShortRootPoints_reflectionPerm_simpleIndex,
-        F4ShortRoot.PrimeField.specialIsogeny_rootSubgroupPoints,
-        F4ShortRoot.isogenyReverse_inr, ← f4ShortRootPoints_reflectionPerm_simpleIndex (ht := ht)]
+    · rw [Subgroup.mem_comap, MonoidHom.comp_apply,
+        f4ShortRootComparison_rootSubgroupPoints_reflectionPerm_simpleIndex,
+        F4ShortRoot.PrimeField.specialIsogeny_rootSubgroupPoints, F4ShortRoot.isogenyReverse_inr,
+        ← f4ShortRootComparison_rootSubgroupPoints_reflectionPerm_simpleIndex (ht := ht)]
       exact ⟨_, rfl⟩
   exact Subgroup.mem_comap.mp (h.ge (Subgroup.mem_top g))
 
@@ -246,15 +303,15 @@ chosen `𝔽₂`-algebra structure. -/
 private def f4SpecialIsogenyAux :
     (F4.scChevalleyDatum ht).elementarySubgroup K →*
       (F4.scChevalleyDatum ht).elementarySubgroup K :=
-  (MonoidHom.ofInjective f4ShortRootPoints_injective).symm.toMonoidHom.comp
-    (((F4ShortRoot.PrimeField.specialIsogeny K).comp (f4ShortRootPoints ht K)).codRestrict _
-      specialIsogeny_f4ShortRootPoints_mem_range)
+  (MonoidHom.ofInjective f4ShortRootComparison_injective).symm.toMonoidHom.comp
+    (((F4ShortRoot.PrimeField.specialIsogeny K).comp (f4ShortRootComparison ht K)).codRestrict _
+      specialIsogeny_f4ShortRootComparison_mem_range)
 
-private theorem f4ShortRootPoints_f4SpecialIsogenyAux
+private theorem f4ShortRootComparison_f4SpecialIsogenyAux
     (g : (F4.scChevalleyDatum ht).elementarySubgroup K) :
-    f4ShortRootPoints ht K (f4SpecialIsogenyAux ht K g) =
-      F4ShortRoot.PrimeField.specialIsogeny K (f4ShortRootPoints ht K g) :=
-  MonoidHom.apply_ofInjective_symm f4ShortRootPoints_injective _
+    f4ShortRootComparison ht K (f4SpecialIsogenyAux ht K g) =
+      F4ShortRoot.PrimeField.specialIsogeny K (f4ShortRootComparison ht K g) :=
+  MonoidHom.apply_ofInjective_symm f4ShortRootComparison_injective _
 
 private theorem f4SpecialIsogenyAux_simpleIndex (i : Fin 4) (u : K) :
     f4SpecialIsogenyAux ht K
@@ -263,9 +320,11 @@ private theorem f4SpecialIsogenyAux_simpleIndex (i : Fin 4) (u : K) :
       ⟨(F4.scChevalleyDatum ht).rootSubgroupPoints (F4.simpleIndex ht i.rev) K
           (ofAdd (u ^ F4ShortRoot.isogenyExponent (.inl i))),
         (F4.scChevalleyDatum ht).rootSubgroupPoints_mem_elementarySubgroup K _ _⟩ := by
-  apply f4ShortRootPoints_injective
-  rw [f4ShortRootPoints_f4SpecialIsogenyAux, f4ShortRootPoints_simpleIndex,
-    f4ShortRootPoints_simpleIndex, F4ShortRoot.PrimeField.specialIsogeny_rootSubgroupPoints,
+  apply f4ShortRootComparison_injective
+  rw [f4ShortRootComparison_f4SpecialIsogenyAux,
+    f4ShortRootComparison_rootSubgroupPoints_simpleIndex,
+    f4ShortRootComparison_rootSubgroupPoints_simpleIndex,
+    F4ShortRoot.PrimeField.specialIsogeny_rootSubgroupPoints,
     F4ShortRoot.isogenyReverse_inl, toAdd_ofAdd]
 
 private theorem f4SpecialIsogenyAux_reflectionPerm_simpleIndex (i : Fin 4) (u : K) :
@@ -279,9 +338,10 @@ private theorem f4SpecialIsogenyAux_reflectionPerm_simpleIndex (i : Fin 4) (u : 
               (F4.simpleIndex ht i.rev)) K
           (ofAdd (u ^ F4ShortRoot.isogenyExponent (.inl i))),
         (F4.scChevalleyDatum ht).rootSubgroupPoints_mem_elementarySubgroup K _ _⟩ := by
-  apply f4ShortRootPoints_injective
-  rw [f4ShortRootPoints_f4SpecialIsogenyAux, f4ShortRootPoints_reflectionPerm_simpleIndex,
-    f4ShortRootPoints_reflectionPerm_simpleIndex,
+  apply f4ShortRootComparison_injective
+  rw [f4ShortRootComparison_f4SpecialIsogenyAux,
+    f4ShortRootComparison_rootSubgroupPoints_reflectionPerm_simpleIndex,
+    f4ShortRootComparison_rootSubgroupPoints_reflectionPerm_simpleIndex,
     F4ShortRoot.PrimeField.specialIsogeny_rootSubgroupPoints, F4ShortRoot.isogenyReverse_inr,
     F4ShortRoot.isogenyExponent_inr, toAdd_ofAdd]
 
@@ -291,10 +351,10 @@ private theorem f4SpecialIsogenyAux_torusPoints (s : Fin F4.rank → Kˣ) :
           scChevalleyDatum_torusPoints_mem_elementarySubgroup F4 ht K s⟩ =
       ⟨(F4.scChevalleyDatum ht).torusPoints K (torusPointMap f4SpecialIsogeny.weightMap s),
         scChevalleyDatum_torusPoints_mem_elementarySubgroup F4 ht K _⟩ := by
-  apply f4ShortRootPoints_injective
-  rw [f4ShortRootPoints_f4SpecialIsogenyAux, f4ShortRootPoints_torusPoints]
+  apply f4ShortRootComparison_injective
+  rw [f4ShortRootComparison_f4SpecialIsogenyAux, f4ShortRootComparison_torusPoints]
   exact ((isCharacterMap_iff.mp (F4ShortRoot.PrimeField.isCharacterMap_specialIsogeny K)) s).trans
-    (f4ShortRootPoints_torusPoints _).symm
+    (f4ShortRootComparison_torusPoints _).symm
 
 end Embedding
 
@@ -417,6 +477,21 @@ theorem f4ChevalleySpecialIsogeny_torusPoints (s : Fin F4.rank → Kˣ) :
   let := ZMod.algebra K 2
   rw [f4ChevalleySpecialIsogeny, f4SpecialIsogenyAux_torusPoints]
 
+/-- **The character map of the exceptional isogeny of type `F₄`.** On the torus of `G_sc(F₄)` in
+its elementary subgroup, `τ` pulls characters back by the weight map of the special isogeny
+`TauCeti.DynkinType.f4SpecialIsogeny` of the root datum, which sends a character `χ` to the
+character with coordinates `(χ₃, χ₂, 2 χ₁, 2 χ₀)` in fundamental-weight coordinates. -/
+theorem isCharacterMap_f4ChevalleySpecialIsogeny :
+    IsCharacterMap (F4.scElementaryTorusPoints ht K) (f4ChevalleySpecialIsogeny ht K)
+      f4SpecialIsogeny.weightMap :=
+  isCharacterMap_iff.mpr fun s => by
+    have hT : ∀ s', F4.scElementaryTorusPoints ht K s' =
+        ⟨(F4.scChevalleyDatum ht).torusPoints K s',
+          scChevalleyDatum_torusPoints_mem_elementarySubgroup F4 ht K s'⟩ :=
+      fun s' => Subtype.ext (F4.coe_scElementaryTorusPoints ht K s')
+    rw [hT, hT]
+    exact f4ChevalleySpecialIsogeny_torusPoints ht K s
+
 /-- **The square of the exceptional isogeny is the Frobenius**: `τ (τ g)` is the image of `g` under
 the Frobenius `x ↦ x ^ 2` of the matrix entries. -/
 @[simp]
@@ -449,6 +524,28 @@ theorem f4ChevalleySpecialIsogeny_bijective [PerfectRing K 2] :
   ChevalleyDatum.bijective_of_apply_apply_eq_frobenius (f4ChevalleySpecialIsogeny_apply_apply ht K)
 
 end Isogeny
+
+/-! ### The exceptional isogeny on the short-root carrier -/
+
+section Comparison
+
+variable {ht : F4.Valid} {K : Type} [Field K] [CharP K 2] [Algebra (ZMod 2) K]
+
+/-- **The comparison with the short-root carrier intertwines the exceptional isogenies**: the
+image of `τ g` in the carrier over `𝔽₂` is the image of `g` under the carrier's exceptional
+endomorphism `TauCeti.F4ShortRoot.PrimeField.specialIsogeny`. -/
+@[simp]
+theorem f4ShortRootComparison_f4ChevalleySpecialIsogeny
+    (g : (F4.scChevalleyDatum ht).elementarySubgroup K) :
+    f4ShortRootComparison ht K (f4ChevalleySpecialIsogeny ht K g) =
+      F4ShortRoot.PrimeField.specialIsogeny K (f4ShortRootComparison ht K g) := by
+  -- Any two `𝔽₂`-algebra structures on `K` agree; `τ` is defined with `ZMod.algebra K 2`.
+  obtain rfl : ‹Algebra (ZMod 2) K› = ZMod.algebra K 2 := Subsingleton.elim _ _
+  let := ZMod.algebra K 2
+  rw [f4ChevalleySpecialIsogeny]
+  exact f4ShortRootComparison_f4SpecialIsogenyAux g
+
+end Comparison
 
 end
 

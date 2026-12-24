@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Category.Ring.Basic
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Basic
+public import Mathlib.CategoryTheory.MorphismProperty.Representable
 public import Mathlib.CategoryTheory.Yoneda
 public import Mathlib.RingTheory.Ideal.Maps
 
@@ -39,7 +40,9 @@ closed subscheme where the two points agree, the preimage of the diagonal.
   separated functors is separated.
 * `CategoryTheory.Functor.IsSeparated.exists_map_eq_and_factor`: for a separated functor `W` on
   `CommRingCat` and points `w₁ ∈ W(P)` and `w₂ ∈ W(Q)`, constructs a ring `R` with maps from `P`
-  and `Q` equalizing `w₁` and `w₂` through which every equalizing pair `(f, l)` factors.
+  and `Q` equalizing `w₁` and `w₂` through which every equalizing pair `(f, l)` factors uniquely.
+* `CategoryTheory.Functor.IsSeparated.relativelyRepresentable_uliftCoyonedaEquiv_symm`: a point
+  `a ∈ W(T)` of a separated functor `W` on `CommRingCat` is an affine map `Hom(T, -) ⟶ W`.
 * `CategoryTheory.Functor.CorepresentableBy.isSeparated`: a corepresentable functor is separated
   when `ι` is faithful.
 
@@ -56,11 +59,17 @@ closed subscheme where the two points agree, the preimage of the diagonal.
   from the separated-functor part of its `OpenSubfunctor.lean`. The remaining lemmas
   (`IsSeparated.map_injective_of_injective`, `IsSeparated.of_isPullback`, and
   `IsSeparated.exists_map_eq_and_factor`) are new here.
+* `riemann-hypothesis`, https://github.com/leanprover-community/riemann-hypothesis at commit
+  `bc0e48a9c6`, file `src/Lib/Cohomology/Etale/ProperFunctors.lean`
+  (`New.Variety.IsProperOver.isRelAffine_pointMap`); Apache 2.0, descended from `grh-lean`,
+  Copyright 2026 Anthropic, PBC. `IsSeparated.relativelyRepresentable_uliftCoyonedaEquiv_symm`
+  states its conclusion for separated functors; the proof here represents the pull-back by a
+  quotient of the coproduct instead of passing through the diagonal.
 -/
 
 public section
 
-open CategoryTheory
+open CategoryTheory Opposite
 
 universe w v u v' u' w'
 
@@ -128,16 +137,17 @@ lemma of_isPullback {V Z Y W : C ⥤ Type w} {q : V ⟶ Z} {v : V ⟶ Y} {u : Z 
     NatTrans.naturality_apply, NatTrans.naturality_apply, hI f, hI' f, sup_le_iff]
 
 /-- For a functor `W` on `CommRingCat` with a closed diagonal and points `w₁ ∈ W(P)` and
-`w₂ ∈ W(Q)`, there is a ring `R` (a quotient of the coproduct of `P` and `Q`) with maps
-`φP : P ⟶ R` and `φQ : Q ⟶ R` equalizing `w₁` and `w₂` in `W(R)` such that every pair of maps
-`f : P ⟶ O`, `l : Q ⟶ O` equalizing `w₁` and `w₂` in `W(O)` factors through `(φP, φQ)`. -/
+`w₂ ∈ W(Q)`, there is a ring `R` with maps `φP : P ⟶ R` and `φQ : Q ⟶ R` equalizing `w₁` and `w₂`
+in `W(R)` through which every pair of maps `f : P ⟶ O`, `l : Q ⟶ O` equalizing `w₁` and `w₂` in
+`W(O)` factors uniquely. The construction takes for `R` the quotient of the coproduct of `P` and
+`Q` by the ideal that the closed diagonal attaches to the images of `w₁` and `w₂`. -/
 lemma exists_map_eq_and_factor {W : CommRingCat.{u} ⥤ Type w}
     (hW : W.IsSeparated (𝟭 CommRingCat.{u})) {P Q : CommRingCat.{u}}
     (w₁ : W.obj P) (w₂ : W.obj Q) :
     ∃ (R : CommRingCat.{u}) (φP : P ⟶ R) (φQ : Q ⟶ R),
       W.map φP w₁ = W.map φQ w₂ ∧
       ∀ ⦃O : CommRingCat.{u}⦄ (f : P ⟶ O) (l : Q ⟶ O),
-        W.map f w₁ = W.map l w₂ → ∃ k : R ⟶ O, φP ≫ k = f ∧ φQ ≫ k = l := by
+        W.map f w₁ = W.map l w₂ → ∃! k : R ⟶ O, φP ≫ k = f ∧ φQ ≫ k = l := by
   let cocone := CommRingCat.coproductCocone P Q
   let hcolim := CommRingCat.coproductCoconeIsColimit P Q
   obtain ⟨I, hI⟩ := (isSeparated_iff.1 hW) (W.map cocone.inl w₁) (W.map cocone.inr w₂)
@@ -154,7 +164,49 @@ lemma exists_map_eq_and_factor {W : CommRingCat.{u} ⥤ Type w}
     let k : R ⟶ O := CommRingCat.ofHom (Ideal.Quotient.lift I h.hom hI_ker)
     have hπk : π ≫ k = h := CommRingCat.hom_ext
       ((CommRingCat.hom_comp π k).trans (Ideal.Quotient.lift_comp_mk I h.hom hI_ker))
-    exact ⟨k, by rw [Category.assoc, hπk, h_inl], by rw [Category.assoc, hπk, h_inr]⟩
+    refine ⟨k, ⟨by rw [Category.assoc, hπk, h_inl], by rw [Category.assoc, hπk, h_inr]⟩,
+      fun k' ⟨h₁, h₂⟩ ↦ ?_⟩
+    -- maps out of `R` are determined by their composites with `π`, and those by the two
+    -- composites with the coproduct inclusions
+    have : π ≫ k' = π ≫ k := Limits.BinaryCofan.IsColimit.hom_ext hcolim
+      (by rw [← Category.assoc, h₁, hπk, h_inl]) (by rw [← Category.assoc, h₂, hπk, h_inr])
+    exact CommRingCat.hom_ext (Ideal.Quotient.ringHom_ext (congrArg CommRingCat.Hom.hom this))
+
+/-- A point `a ∈ W(T)` of a functor `W` on rings with a closed diagonal is an affine map
+`Hom(T, -) ⟶ W`: its pull-back along any map `Hom(B, -) ⟶ W`, that is, along any point
+`y ∈ W(B)`, is representable by a ring. The construction uses the ring of
+`exists_map_eq_and_factor` for `a` and `y`. -/
+theorem relativelyRepresentable_uliftCoyonedaEquiv_symm {W : CommRingCat.{u} ⥤ Type (max w u)}
+    (hW : W.IsSeparated (𝟭 CommRingCat.{u})) {T : CommRingCat.{u}} (a : W.obj T) :
+    uliftCoyoneda.{w}.relativelyRepresentable
+      (uliftCoyonedaEquiv.symm a : uliftCoyoneda.{w}.obj (op T) ⟶ W) := by
+  intro B g
+  obtain ⟨y, rfl⟩ := uliftCoyonedaEquiv.symm.surjective g
+  obtain ⟨R, φT, φB, hR, hfac⟩ := hW.exists_map_eq_and_factor a y
+  -- a map `k : R ⟶ C` read in `Hom(T, -)` is its composite with `φT`
+  have hmap {X : CommRingCat.{u}} (φ : X ⟶ R) {C : CommRingCat.{u}} (k : R ⟶ C) :
+      (uliftCoyoneda.{w}.map φ.op).app C (ULift.up k) = ULift.up (φ ≫ k) := rfl
+  have happ {X : CommRingCat.{u}} (x : W.obj X) {C : CommRingCat.{u}} (f : X ⟶ C) :
+      (uliftCoyonedaEquiv.{w}.symm x).app C (ULift.up f) = W.map f x := by
+    rw [uliftCoyonedaEquiv_symm_apply_app, TypeCat.ofHom_apply]
+  have hsq : uliftCoyoneda.{w}.map φT.op ≫ uliftCoyonedaEquiv.symm a =
+      uliftCoyoneda.{w}.map φB.op ≫ uliftCoyonedaEquiv.symm y := by
+    rw [← uliftCoyonedaEquiv_symm_map, ← uliftCoyonedaEquiv_symm_map, hR]
+  refine ⟨op R, φB.op, uliftCoyoneda.map φT.op,
+    IsPullback.of_forall_isPullback_app fun C ↦ (Limits.Types.isPullback_iff _ _ _ _).2
+      ⟨NatTrans.congr_app hsq C, ?_, ?_⟩⟩
+  · -- maps out of `R` are determined by their composites with `φT` and `φB`
+    rintro ⟨k⟩ ⟨k'⟩ ⟨h₁, h₂⟩
+    rw [hmap, hmap] at h₁ h₂
+    have hk : W.map (φT ≫ k) a = W.map (φB ≫ k) y := by
+      rw [Functor.map_comp_apply, Functor.map_comp_apply, hR]
+    exact congrArg ULift.up ((hfac _ _ hk).unique ⟨rfl, rfl⟩
+      ⟨(ULift.up_inj.1 h₁).symm, (ULift.up_inj.1 h₂).symm⟩)
+  · -- a pair of maps equalizing `a` and `y` factors through `R`
+    rintro ⟨f⟩ ⟨l⟩ hfl
+    rw [happ, happ] at hfl
+    obtain ⟨k, ⟨hk₁, hk₂⟩, -⟩ := hfac f l hfl
+    exact ⟨ULift.up k, by rw [hmap, hk₁], by rw [hmap, hk₂]⟩
 
 end IsSeparated
 

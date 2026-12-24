@@ -7,8 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.KLR.Basis
 public import TauCeti.RepresentationTheory.KLR.Content.Spanning
-public import TauCeti.RepresentationTheory.KLR.Content.Restrict.Basic
-public import TauCeti.RepresentationTheory.KLR.Content.Scalars
+public import TauCeti.RepresentationTheory.KLR.Content.Restrict.Scalars
 
 /-!
 # Bases of fixed-content quiver Hecke algebras
@@ -21,9 +20,13 @@ For an arbitrary colour set, `ContentQuiverHeckeAlgebra P ν` is defined using t
 support of `ν`. Its basis is indexed by permutations, exponent vectors and `Seq ν`,
 so the basis theorem holds without a finiteness assumption on the colour set.
 
-Grouping the basis by crossing word, `contentCrossingPolynomialFamilyEquiv` writes every
-element of `R(ν)` uniquely as `∑_w ψ_(ω w) f_w(y)` for fixed-content polynomial families `f_w`,
-linearly over the invariant fixed-content families.
+Grouping this basis by crossing word,
+`TauCeti.KLR.ContentQuiverHeckeAlgebra.crossingPolynomialFamilyEquiv` writes every element of
+`R(ν)` uniquely as `∑_w ψ_(ω w) f_w(y)` for fixed-content polynomial families `f_w`, linearly
+over the invariant fixed-content families. Both this expansion and its all-sequence version
+`TauCeti.KLR.QuiverHeckeAlgebra.crossingPolynomialFamilyEquiv` of
+`TauCeti.RepresentationTheory.KLR.Basis` are read off from their basis theorems by
+`MvPolynomial.bijective_of_apply_single_monomial`.
 
 ## References
 
@@ -105,91 +108,6 @@ instance : Module.Free k
   .of_basis (contentBasisOfReducedWords P n ν (permCoxeterSystem n).reducedWord
     (permCoxeterSystem n).isReduced_reducedWord (permCoxeterSystem n).wordProd_reducedWord)
 
-variable {P} {ν}
-
-/-- The map sending a family `f` of fixed-content polynomial families indexed by permutations
-to `∑_w ψ_(ω w) f_w(y)` in `R(ν)`, linear over the invariant fixed-content families. -/
-private def contentCrossingPolynomialFamilyMap
-    (ω : Equiv.Perm (Fin ν.degree) → List (Fin (ν.degree - 1))) :
-    (Equiv.Perm (Fin ν.degree) → Seq ν → MvPolynomial (Fin ν.degree) k) →ₗ[
-      contentPolynomialInvariants ν k]
-      (isIdempotentElem_contentIdempotent (P := P) (n := ν.degree) ν).Corner :=
-  let φ : (Seq ν → MvPolynomial (Fin ν.degree) k) →ₐ[contentPolynomialInvariants ν k]
-      (isIdempotentElem_contentIdempotent (P := P) (n := ν.degree) ν).Corner :=
-    { (contentPolynomialFamilyMap P ν).toRingHom with
-      commutes' := fun f => by
-        simp [algebraMap_contentPolynomialInvariants_apply, Subalgebra.algebraMap_apply] }
-  LinearMap.lsum (contentPolynomialInvariants ν k) _ (contentPolynomialInvariants ν k) fun w =>
-    LinearMap.mulLeft _ ((isIdempotentElem_contentIdempotent ν).compressAlgHom k
-      (isMulCentral_contentIdempotent ν) ((ω w).map psi).prod) ∘ₗ φ.toLinearMap
-
-private theorem contentCrossingPolynomialFamilyMap_apply
-    (ω : Equiv.Perm (Fin ν.degree) → List (Fin (ν.degree - 1)))
-    (f : Equiv.Perm (Fin ν.degree) → Seq ν → MvPolynomial (Fin ν.degree) k) :
-    contentCrossingPolynomialFamilyMap (P := P) ω f =
-      ∑ w, (isIdempotentElem_contentIdempotent ν).compressAlgHom k
-        (isMulCentral_contentIdempotent ν) ((ω w).map psi).prod *
-          contentPolynomialFamilyMap P ν (f w) := by
-  simp [contentCrossingPolynomialFamilyMap, LinearMap.sum_apply]
-
-private theorem contentCrossingPolynomialFamilyMap_bijective
-    (ω : Equiv.Perm (Fin ν.degree) → List (Fin (ν.degree - 1)))
-    (hω : ∀ w, (permCoxeterSystem ν.degree).IsReduced (ω w))
-    (hprod : ∀ w, (permCoxeterSystem ν.degree).wordProd (ω w) = w) :
-    Function.Bijective (contentCrossingPolynomialFamilyMap (P := P) ω) := by
-  classical
-  -- The map sends the product of the monomial bases to the fixed-content basis.
-  let b := Pi.basis fun _ : Equiv.Perm (Fin ν.degree) =>
-    Pi.basis fun _ : Seq ν => MvPolynomial.basisMonomials (Fin ν.degree) k
-  let e : (Σ _ : Equiv.Perm (Fin ν.degree), Σ _ : Seq ν, Fin ν.degree →₀ ℕ) ≃
-      Equiv.Perm (Fin ν.degree) × (Fin ν.degree →₀ ℕ) ×
-        {i : Fin ν.degree → I // content i = ν} :=
-    (Equiv.sigmaEquivProd _ _).trans <| Equiv.prodCongr (.refl _) <|
-      ((Equiv.sigmaEquivProd _ _).trans (Equiv.prodComm _ _)).trans
-        (Equiv.prodCongr (.refl _) Seq.equivSubtypeContent)
-  have h : (contentCrossingPolynomialFamilyMap (P := P) ω).restrictScalars k =
-      (b.equiv (contentBasisOfReducedWords P ν.degree ν ω hω hprod) e).toLinearMap := by
-    refine b.ext fun x => ?_
-    rw [LinearEquiv.coe_toLinearMap, Module.Basis.equiv_apply, contentBasisOfReducedWords_apply,
-      LinearMap.restrictScalars_apply]
-    simp only [b, Pi.basis_apply]
-    rw [contentCrossingPolynomialFamilyMap, LinearMap.lsum_piSingle]
-    refine Subtype.ext ?_
-    simp [e, contentPolynomialFamilyMap_single, val_contentNormalForm, mul_assoc,
-      ((isMulCentral_contentIdempotent ν).comm _).left_comm]
-  rw [← LinearMap.coe_restrictScalars k, h]
-  exact (b.equiv (contentBasisOfReducedWords P ν.degree ν ω hω hprod) e).bijective
-
-variable (P) in
-/-- **Expansion of `R(ν)` along crossings with fixed-content polynomial coefficients.** For any
-reduced word `ω w` of each permutation `w`, every element of `R(ν)` is uniquely
-`∑_w ψ_(ω w) f_w(y)` for fixed-content polynomial families `f_w`. The equivalence is linear over
-the invariant fixed-content families, which act centrally on `R(ν)` and by multiplication on the
-families. -/
-def contentCrossingPolynomialFamilyEquiv
-    (ω : Equiv.Perm (Fin ν.degree) → List (Fin (ν.degree - 1)))
-    (hω : ∀ w, (permCoxeterSystem ν.degree).IsReduced (ω w))
-    (hprod : ∀ w, (permCoxeterSystem ν.degree).wordProd (ω w) = w) :
-    (Equiv.Perm (Fin ν.degree) → Seq ν → MvPolynomial (Fin ν.degree) k) ≃ₗ[
-      contentPolynomialInvariants ν k]
-      (isIdempotentElem_contentIdempotent (P := P) (n := ν.degree) ν).Corner :=
-  .ofBijective (contentCrossingPolynomialFamilyMap ω)
-    (contentCrossingPolynomialFamilyMap_bijective ω hω hprod)
-
-/-- The equivalence sends a family of fixed-content polynomial families `f` to the compression
-of `∑_w ψ_(ω w) f_w(y)`. -/
-@[simp]
-theorem contentCrossingPolynomialFamilyEquiv_apply
-    (ω : Equiv.Perm (Fin ν.degree) → List (Fin (ν.degree - 1)))
-    (hω : ∀ w, (permCoxeterSystem ν.degree).IsReduced (ω w))
-    (hprod : ∀ w, (permCoxeterSystem ν.degree).wordProd (ω w) = w)
-    (f : Equiv.Perm (Fin ν.degree) → Seq ν → MvPolynomial (Fin ν.degree) k) :
-    contentCrossingPolynomialFamilyEquiv P ω hω hprod f =
-      ∑ w, (isIdempotentElem_contentIdempotent ν).compressAlgHom k
-        (isMulCentral_contentIdempotent ν) ((ω w).map psi).prod *
-          contentPolynomialFamilyMap P ν (f w) :=
-  contentCrossingPolynomialFamilyMap_apply ω f
-
 end QuiverHeckeAlgebra
 
 namespace ContentQuiverHeckeAlgebra
@@ -223,8 +141,80 @@ theorem val_basisOfReducedWords_apply
     (basisOfReducedWords P ν ω hω hprod x).val =
       ((ω x.1).map psi).prod * orderedProdEval y
         (MvPolynomial.monomial x.2.1 (1 : k)) *
-          e (fun r => (⟨x.2.2 r, x.2.2.apply_mem_support r⟩ : ν.support)) := by
+          e x.2.2.toSupport := by
   simp [basisOfReducedWords]
+
+variable {P ν}
+
+/-- The map sending a family `f` of fixed-content polynomial families indexed by permutations
+to `∑_w ψ_(ω w) f_w(y)` in `R(ν)`, linear over the invariant fixed-content families. -/
+private def crossingPolynomialFamilyMap
+    (ω : Equiv.Perm (Fin ν.degree) → List (Fin (ν.degree - 1))) :
+    (Equiv.Perm (Fin ν.degree) → Seq ν → MvPolynomial (Fin ν.degree) k) →ₗ[
+      contentPolynomialInvariants ν k] ContentQuiverHeckeAlgebra P ν :=
+  let φ : (Seq ν → MvPolynomial (Fin ν.degree) k) →ₐ[contentPolynomialInvariants ν k]
+      ContentQuiverHeckeAlgebra P ν :=
+    { (polynomialFamilyMap P ν).toRingHom with
+      commutes' := fun f => by
+        simp [algebraMap_contentPolynomialInvariants_apply, Subalgebra.algebraMap_apply] }
+  LinearMap.lsum (contentPolynomialInvariants ν k) _ (contentPolynomialInvariants ν k) fun w =>
+    LinearMap.mulLeft _ ((isIdempotentElem_contentIdempotent _).compressAlgHom k
+      (isMulCentral_contentIdempotent _) ((ω w).map psi).prod) ∘ₗ φ.toLinearMap
+
+private theorem crossingPolynomialFamilyMap_apply
+    (ω : Equiv.Perm (Fin ν.degree) → List (Fin (ν.degree - 1)))
+    (f : Equiv.Perm (Fin ν.degree) → Seq ν → MvPolynomial (Fin ν.degree) k) :
+    crossingPolynomialFamilyMap (P := P) ω f =
+      ∑ w, (isIdempotentElem_contentIdempotent _).compressAlgHom k
+        (isMulCentral_contentIdempotent _) ((ω w).map psi).prod *
+          polynomialFamilyMap P ν (f w) := by
+  simp [crossingPolynomialFamilyMap, LinearMap.sum_apply]
+
+private theorem crossingPolynomialFamilyMap_bijective
+    (ω : Equiv.Perm (Fin ν.degree) → List (Fin (ν.degree - 1)))
+    (hω : ∀ w, (permCoxeterSystem ν.degree).IsReduced (ω w))
+    (hprod : ∀ w, (permCoxeterSystem ν.degree).wordProd (ω w) = w) :
+    Function.Bijective (crossingPolynomialFamilyMap (P := P) ω) := by
+  classical
+  rw [← LinearMap.coe_restrictScalars k]
+  refine MvPolynomial.bijective_of_apply_single_monomial (basisOfReducedWords P ν ω hω hprod) _
+    fun w a i => Subtype.ext ?_
+  rw [val_basisOfReducedWords_apply, LinearMap.restrictScalars_apply,
+    crossingPolynomialFamilyMap, LinearMap.lsum_piSingle]
+  -- The central idempotent `e(ν)` commutes past the crossing word, where it is absorbed by
+  -- the sequence idempotent.
+  have hcomm := fun a b => ((isMulCentral_contentIdempotent (P := P.restrict
+    (Function.Embedding.subtype (· ∈ ν.support))) (n := ν.degree)
+    (ν.subtypeDomain (· ∈ ν.support))).comm a).left_comm b
+  simp [contentIdempotent_mul_e, Seq.content_toSupport, mul_assoc, hcomm]
+
+variable (P) in
+/-- **Expansion of `R(ν)` along crossings with fixed-content polynomial coefficients**, for an
+arbitrary colour type. For any reduced word `ω w` of each permutation `w`, every element of
+`R(ν)` is uniquely `∑_w ψ_(ω w) f_w(y)` for fixed-content polynomial families `f_w`. The
+equivalence is linear over the invariant fixed-content families, which act centrally on `R(ν)`
+and by multiplication on the families. -/
+def crossingPolynomialFamilyEquiv
+    (ω : Equiv.Perm (Fin ν.degree) → List (Fin (ν.degree - 1)))
+    (hω : ∀ w, (permCoxeterSystem ν.degree).IsReduced (ω w))
+    (hprod : ∀ w, (permCoxeterSystem ν.degree).wordProd (ω w) = w) :
+    (Equiv.Perm (Fin ν.degree) → Seq ν → MvPolynomial (Fin ν.degree) k) ≃ₗ[
+      contentPolynomialInvariants ν k] ContentQuiverHeckeAlgebra P ν :=
+  .ofBijective (crossingPolynomialFamilyMap ω) (crossingPolynomialFamilyMap_bijective ω hω hprod)
+
+/-- The expansion sends a family of fixed-content polynomial families `f` to the compression of
+`∑_w ψ_(ω w) f_w(y)`. -/
+@[simp]
+theorem crossingPolynomialFamilyEquiv_apply
+    (ω : Equiv.Perm (Fin ν.degree) → List (Fin (ν.degree - 1)))
+    (hω : ∀ w, (permCoxeterSystem ν.degree).IsReduced (ω w))
+    (hprod : ∀ w, (permCoxeterSystem ν.degree).wordProd (ω w) = w)
+    (f : Equiv.Perm (Fin ν.degree) → Seq ν → MvPolynomial (Fin ν.degree) k) :
+    crossingPolynomialFamilyEquiv P ω hω hprod f =
+      ∑ w, (isIdempotentElem_contentIdempotent _).compressAlgHom k
+        (isMulCentral_contentIdempotent _) ((ω w).map psi).prod *
+          polynomialFamilyMap P ν (f w) :=
+  crossingPolynomialFamilyMap_apply ω f
 
 end ContentQuiverHeckeAlgebra
 
