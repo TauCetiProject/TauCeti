@@ -82,9 +82,10 @@ to show that a representation vanishes when its coefficients are orthogonal to t
   linear map `T` takes `π(f) x` to `∫ f(g) • T (π g x) dμ`;
   `TauCeti.DiscreteSeries.IsUnitaryRep.map_pointwiseIntegral` is the unitary case.
 * `TauCeti.DiscreteSeries.IsUnitaryRep.pointwiseIntegral_apply_eq_self`: on a Banach space,
-  `π(f) x = x` as soon as right convolution with `f` fixes the diagonal coefficient
-  `g ↦ B x (π g x)`; `IsUnitaryRep.pointwiseIntegral_apply_eq_self_of_coeff_eq_mul` is the case
-  of a coefficient `B x x * ψ` with `ψ` fixed by `f`.
+  `π(f) x = x` if the diagonal coefficient `φ g = B x (π g x)` satisfies
+  `∫ f(y) φ(g y) dμ(y) = φ(g)` for all `g`;
+  `IsUnitaryRep.pointwiseIntegral_apply_eq_self_of_coeff_eq_mul` is the case of a coefficient
+  `B x x * ψ` with `ψ` satisfying the same identity.
 
 ## Provenance
 
@@ -532,8 +533,8 @@ section FixedVector
 variable [CompleteSpace X]
 
 /-- Let `π` be a unitary representation of exponent `A` on a Banach space, `g ↦ f g * ‖g‖ ^ A`
-integrable, and `x` a vector whose diagonal coefficient `φ g = B x (π g x)` is fixed by right
-convolution with `f`: `∫ f(y) φ(g y) dμ(y) = φ(g)` for all `g`. Then
+integrable, and `x` a vector whose diagonal coefficient `φ g = B x (π g x)` satisfies
+`∫ f(y) φ(g y) dμ(y) = φ(g)` for all `g`. Then
 `π(f) x = ∫ f(g) • π g x dμ(g)` equals `x`. -/
 theorem IsUnitaryRep.pointwiseIntegral_apply_eq_self (hπ : IsUnitaryRep A π B)
     (hf : Integrable (fun g ↦ f g * ‖((g : GL n ℂ) : Matrix n n ℂ)‖ ^ A) μ) {x : X}
@@ -546,10 +547,9 @@ theorem IsUnitaryRep.pointwiseIntegral_apply_eq_self (hπ : IsUnitaryRep A π B)
     simpa [smul_eq_mul] using hπ.map_pointwiseIntegral hf (B z) x
   have h_orth (g : Matrix.unitaryGroupOf J) : B (π g x) d = 0 := by
     have h_coeff (y : Matrix.unitaryGroupOf J) : B (π g x) (π y x) = B x (π (g⁻¹ * y) x) := by
-      rw [← hπ.invariant g x (π (g⁻¹ * y) x), ← mul_apply_eq_comp, ← map_mul,
-        mul_inv_cancel_left]
+      rw [map_mul, mul_apply_eq_comp, hπ.apply_apply_eq_inv g⁻¹, inv_inv]
     have h_x : B (π g x) x = B x (π g⁻¹ x) := by
-      simpa using h_coeff 1
+      rw [hπ.apply_apply_eq_inv g⁻¹, inv_inv]
     rw [map_sub, h_int, h_x, ← hx g⁻¹, sub_eq_zero]
     exact integral_congr_ae (.of_forall fun y ↦ by simp only [h_coeff])
   have h_orth' (g : Matrix.unitaryGroupOf J) : B d (π g x) = 0 := by
@@ -563,8 +563,8 @@ theorem IsUnitaryRep.pointwiseIntegral_apply_eq_self (hπ : IsUnitaryRep A π B)
 
 /-- Let `π` be a unitary representation of exponent `A` on a Banach space, `g ↦ f g * ‖g‖ ^ A`
 integrable, and `x` a vector whose diagonal coefficient is a multiple of a function `ψ`,
-`B x (π g x) = B x x * ψ g`, where `ψ` is fixed by right convolution with `f`:
-`∫ f(y) ψ(g y) dμ(y) = ψ(g)` for all `g`. Then `π(f) x = x`. -/
+`B x (π g x) = B x x * ψ g`, where `ψ` satisfies `∫ f(y) ψ(g y) dμ(y) = ψ(g)` for all `g`.
+Then `π(f) x = x`. -/
 theorem IsUnitaryRep.pointwiseIntegral_apply_eq_self_of_coeff_eq_mul (hπ : IsUnitaryRep A π B)
     (hf : Integrable (fun g ↦ f g * ‖((g : GL n ℂ) : Matrix n n ℂ)‖ ^ A) μ) {x : X}
     {ψ : Matrix.unitaryGroupOf J → ℂ} (hψ : ∀ g, B x (π g x) = B x x * ψ g)
