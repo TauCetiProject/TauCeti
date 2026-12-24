@@ -142,16 +142,11 @@ instance isLocalization_away_natCast_powerBoundedSubring (A : Type*) [Seminormed
 `WittVector.fontaineTheta`. -/
 instance fact_not_isUnit_natCast_powerBoundedSubring {A : Type*} [SeminormedCommRing A]
     [NormOneClass A] [IsUltrametricDist A] [NormedAlgebra ℚ_[p] A] :
-    Fact ¬IsUnit (p : powerBoundedSubring A) where
-  out h := by
-    -- If `v ∈ A°` is inverse to `p`, then `1 = v * p` is topologically nilpotent.
-    obtain ⟨v, hv⟩ := h.exists_left_inv
-    have h1 : IsTopologicallyNilpotent ((v : A) * p) :=
-      (mem_powerBoundedSubring.mp v.property).isTopologicallyNilpotent_mul
-        (isPseudoUniformizer_natCast A).isTopologicallyNilpotent
-    rw [show (v : A) * p = 1 by simpa using congrArg Subtype.val hv] at h1
-    have h2 : Filter.Tendsto (fun _ : ℕ ↦ (1 : ℝ)) Filter.atTop (𝓝 0) := by simpa using h1.norm
-    exact one_ne_zero (tendsto_const_nhds_iff.mp h2)
+    Fact ¬IsUnit (p : powerBoundedSubring A) :=
+  have : NontrivialTopology A := .of_exists_norm_ne_zero ⟨1, by simp⟩
+  ⟨(powerBoundedSubring A).not_isUnit_of_isTopologicallyNilpotent
+    (fun _ ↦ mem_powerBoundedSubring.mp)
+    (by simpa using (isPseudoUniformizer_natCast (p := p) A).isTopologicallyNilpotent)⟩
 
 end Padic
 

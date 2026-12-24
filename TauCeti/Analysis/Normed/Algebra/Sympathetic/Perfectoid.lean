@@ -48,6 +48,7 @@ which are ultrametric Tate rings, and so covers both kinds of base field.
 * `TauCeti.SympatheticAlgebra.isPerfectoidTateRing`: a sympathetic algebra over a normed
   extension of `ℚ_p` is a perfectoid Tate ring.
 * `TauCeti.SympatheticAlgebra.isLocalization_away_natCast`: `Λ = Λ°[1/p]`.
+* `TauCeti.SympatheticAlgebra.fact_not_isUnit_natCast`: `p` is not a unit of `Λ°`.
 
 ## References
 
@@ -168,6 +169,12 @@ theorem isPseudoUniformizer_natCast : IsPseudoUniformizer (p : Λ) :=
 instance isLocalization_away_natCast : IsLocalization.Away (p : powerBoundedSubring Λ) Λ :=
   letI := NormedAlgebra.restrictScalars ℚ_[p] C Λ
   Padic.isLocalization_away_natCast_powerBoundedSubring Λ
+
+/-- `p` is not a unit of the closed unit ball `Λ°` of a sympathetic algebra over a normed extension
+of `ℚ_p`. -/
+instance fact_not_isUnit_natCast : Fact ¬IsUnit (p : powerBoundedSubring Λ) :=
+  letI := NormedAlgebra.restrictScalars ℚ_[p] C Λ
+  Padic.fact_not_isUnit_natCast_powerBoundedSubring
 
 /-- **Sympathetic algebras over a normed extension of `ℚ_p` are perfectoid Tate rings at `p`.** -/
 instance isPerfectoidTateRing : IsPerfectoidTateRing p Λ :=
