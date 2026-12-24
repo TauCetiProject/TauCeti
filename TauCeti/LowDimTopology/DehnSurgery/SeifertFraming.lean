@@ -75,10 +75,6 @@ radius `1 / 2`, which is homotopic in `X ∖ K` to the meridian on the boundary 
   `(μ, λ)`-coordinates `(p, q)` goes to `p + n q`.
 * `TauCeti.IsSolidTorusNeighborhood.complementHomologyEquiv_boundaryHomologyMap_preferred`: a
   class goes to its meridian coordinate in the preferred framing.
-* `IsSolidTorusNeighborhood.preferredFramedBoundaryTorus_value_framedBoundaryTorus_meridian`:
-  the original framing's meridian has preferred slope value `∞`.
-* `IsSolidTorusNeighborhood.preferredFramedBoundaryTorus_value_framedBoundaryTorus_longitude`:
-  the original framing's longitude has preferred slope value equal to the framing number.
 * `TauCeti.IsSolidTorusNeighborhood.boundaryHomologyMap_preferredFramedBoundaryTorus_basis_one`:
   the preferred longitude is null-homologous in the knot complement.
 * `TauCeti.IsSolidTorusNeighborhood.ker_boundaryHomologyMap`: the preferred longitude generates the
@@ -579,24 +575,6 @@ theorem preferredFramedBoundaryTorus_basis_one (h : IsSolidTorusNeighborhood f �
     (h.preferredFramedBoundaryTorus h₁ h₂).basis 1 =
       h.framedBoundaryTorus.basis 1 - h.framingNumber h₁ h₂ • h.framedBoundaryTorus.basis 0 := by
   rw [FramedBoundaryTorus.shiftLongitudeBasis_one, neg_zsmul, sub_eq_add_neg]
-
-/-- The original meridian has slope value `∞` in the preferred framing. -/
-@[simp]
-theorem preferredFramedBoundaryTorus_value_framedBoundaryTorus_meridian
-    (h : IsSolidTorusNeighborhood f Φ) :
-    (h.preferredFramedBoundaryTorus h₁ h₂).value h.framedBoundaryTorus.meridian = ∞ := by
-  simp only [FramedBoundaryTorus.value_shiftLongitude, FramedBoundaryTorus.value_meridian,
-    OnePoint.map_infty]
-
-/-- The original longitude has slope value equal to the framing number in the preferred
-framing. -/
-@[simp]
-theorem preferredFramedBoundaryTorus_value_framedBoundaryTorus_longitude
-    (h : IsSolidTorusNeighborhood f Φ) :
-    (h.preferredFramedBoundaryTorus h₁ h₂).value h.framedBoundaryTorus.longitude =
-      ((h.framingNumber h₁ h₂ : ℚ) : OnePoint ℚ) := by
-  rw [FramedBoundaryTorus.value_shiftLongitude, FramedBoundaryTorus.value_longitude]
-  simp
 
 /-- **In the preferred framing a class goes to its meridian coordinate.** A class of the boundary
 torus is homologous in the knot complement to its `μ`-coordinate in the preferred framing times
