@@ -9,6 +9,7 @@ public import Mathlib.InformationTheory.KullbackLeibler.Basic
 public import Mathlib.Probability.ProductMeasure
 public import TauCeti.Probability.ImportanceSampling.Basic
 import TauCeti.InformationTheory.KullbackLeibler.Basic
+import TauCeti.InformationTheory.KullbackLeibler.ChangeOfReference
 import TauCeti.MeasureTheory.Measure.LogLikelihoodRatio
 import TauCeti.Probability.HasLaw
 import TauCeti.Probability.ProductMeasure
@@ -42,6 +43,12 @@ entropy of `r` from the posterior is finite (`TauCeti.klDiv_inv_smul_ne_top`) an
 So the evidence lower bound lies below the log-evidence, with equality exactly when `r` is the
 posterior. The proposal `r` may vanish where `p` does not.
 
+Against a reference probability measure `μ`, such as the prior, the bound splits as
+`elbo p r = ∫ log (dp/dμ) dr - KL(r ‖ μ)`, an expected log-likelihood minus a relative entropy.
+The same change of reference shows that `log (dp/dr)` is integrable under any `r ≪ p` that is
+dominated by a multiple of a finite measure `μ` under which `log (dp/dμ)` is integrable, so the
+identity applies to such `r`.
+
 ## Main definitions
 
 * `MeasureTheory.Measure.elbo p r`: the evidence lower bound `∫ log (dp/dr) dr`.
@@ -56,6 +63,10 @@ posterior. The proposal `r` may vanish where `p` does not.
 * `MeasureTheory.Measure.elbo_add_toReal_klDiv_eq_log`: the evidence lower bound identity.
 * `MeasureTheory.Measure.elbo_le_log`: the evidence lower bound lies below the log-evidence.
 * `MeasureTheory.Measure.elbo_eq_log_iff`: equality holds exactly at the posterior.
+* `MeasureTheory.Measure.elbo_eq_integral_log_isWeight_sub_toReal_klDiv`: the evidence lower
+  bound as an expected log-likelihood minus a relative entropy.
+* `MeasureTheory.Measure.integrable_log_isWeight_of_le_smul`: integrability of `log (dp/dr)` for a
+  dominated proposal `r`.
 
 ## Implementation notes
 
@@ -68,7 +79,7 @@ everywhere) and the integrability of `log (dp/dr)` under `r`; without `r ≪ p`,
 ## References
 
 * Diederik P. Kingma and Max Welling, *Auto-encoding variational Bayes*, ICLR 2014;
-  arXiv:1312.6114, §2.2 and eqs. (1)–(2), p. 3.
+  arXiv:1312.6114, §2.2 and eqs. (1)–(3), p. 3.
 * Yuri Burda, Roger Grosse and Ruslan Salakhutdinov, *Importance weighted autoencoders*,
   ICLR 2016; arXiv:1509.00519, eq. (8), p. 3.
 -/
@@ -76,7 +87,7 @@ everywhere) and the integrability of `log (dp/dr)` under `r`; without `r ≪ p`,
 public section
 
 open MeasureTheory InformationTheory Finset TauCeti
-open scoped ENNReal
+open scoped ENNReal NNReal
 
 namespace MeasureTheory.Measure
 
@@ -190,5 +201,51 @@ theorem elbo_eq_log_iff [IsProbabilityMeasure r] (hrp : r ≪ p)
     or_iff_left (klDiv_inv_smul_ne_top hrp (log_isWeight_eq_llr p r ▸ hlog)), klDiv_eq_zero_iff]
 
 end Identity
+
+section Reference
+
+variable {p μ r : Measure Z}
+
+/-- Let `r ≪ p` have finite relative entropy from a reference measure `μ`. Then the logarithm
+`log (dp/dr)` of the weight of `p` against `r` is `r`-integrable exactly when the logarithm
+`log (dp/dμ)` of the weight of `p` against `μ` is. Neither `p ≪ μ` nor `μ ≪ p` is needed. -/
+theorem integrable_log_isWeight_iff_of_klDiv_ne_top [SigmaFinite p] [SigmaFinite μ]
+    [SigmaFinite r] (hrp : r ≪ p) (hkl : klDiv r μ ≠ ∞) :
+    Integrable (fun z ↦ Real.log (isWeight p r z)) r ↔
+      Integrable (fun z ↦ Real.log (isWeight p μ z)) r := by
+  obtain ⟨hrμ, hint⟩ := klDiv_ne_top_iff.1 hkl
+  rw [log_isWeight_eq_llr, log_isWeight_eq_llr, integrable_congr (llr_ae_eq_llr_sub_llr hrp hrμ)]
+  exact ⟨fun h ↦ by simpa using h.add hint, fun h ↦ h.sub hint⟩
+
+/-- **The evidence lower bound as an expected log-likelihood minus a relative entropy.** Let `μ`
+and `r` be probability measures with `r ≪ p`, `klDiv r μ` finite and `log (dp/dμ)` integrable
+under `r`. Then
+
+  `elbo p r = ∫ log (dp/dμ) dr - KL(r ‖ μ)`.
+
+When `μ` is the prior and `p` the joint measure at an observation, `dp/dμ` is the likelihood of
+the observation, and this is the form of the bound fitted in variational autoencoders
+(Kingma–Welling, eq. (3)). -/
+theorem elbo_eq_integral_log_isWeight_sub_toReal_klDiv [SigmaFinite p] [IsProbabilityMeasure μ]
+    [IsProbabilityMeasure r] (hrp : r ≪ p)
+    (hlog : Integrable (fun z ↦ Real.log (isWeight p μ z)) r) (hkl : klDiv r μ ≠ ∞) :
+    elbo p r = ∫ z, Real.log (isWeight p μ z) ∂r - (klDiv r μ).toReal := by
+  obtain ⟨hrμ, hint⟩ := klDiv_ne_top_iff.1 hkl
+  rw [log_isWeight_eq_llr] at hlog ⊢
+  rw [elbo_eq_integral_llr, integral_congr_ae (llr_ae_eq_llr_sub_llr hrp hrμ), Pi.sub_def,
+    integral_sub hlog hint, toReal_klDiv_of_measure_eq hrμ (by simp)]
+
+/-- **Integrability of the log-weight of a dominated proposal.** Let `μ` be a finite measure with
+`log (dp/dμ)` integrable under `μ`, and let `r ≪ p` with `r ≤ c • μ`. Then `log (dp/dr)` is
+integrable under `r`, so the evidence lower bound identity
+(`MeasureTheory.Measure.elbo_add_toReal_klDiv_eq_log`) applies to `r`. -/
+theorem integrable_log_isWeight_of_le_smul [SigmaFinite p] [IsFiniteMeasure μ] {c : ℝ≥0}
+    (hrp : r ≪ p) (hr : r ≤ c • μ) (hlog : Integrable (fun z ↦ Real.log (isWeight p μ z)) μ) :
+    Integrable (fun z ↦ Real.log (isWeight p r z)) r :=
+  have : IsFiniteMeasure r := isFiniteMeasure_of_le (c • μ) hr
+  (integrable_log_isWeight_iff_of_klDiv_ne_top hrp (klDiv_ne_top_of_le_smul hr)).2
+    (hlog.smul_measure_nnreal.mono_measure hr)
+
+end Reference
 
 end MeasureTheory.Measure

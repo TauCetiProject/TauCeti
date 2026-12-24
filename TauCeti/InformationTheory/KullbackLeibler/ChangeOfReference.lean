@@ -30,6 +30,8 @@ marginals.
   `R` is `f`.
 * `TauCeti.llr_add_llr`: the chain rule `llr γ π + llr π R = llr γ R`, `γ`-almost everywhere,
   for `γ` absolutely continuous with respect to both `π` and `R`.
+* `TauCeti.llr_ae_eq_llr_sub_llr`: the same rule for the reversed ratio,
+  `llr π γ = llr π R - llr γ R`, `γ`-almost everywhere.
 * `TauCeti.klDiv_eq_klDiv_add_klDiv`: the Pythagorean identity.
 
 ## References
@@ -66,6 +68,15 @@ theorem llr_add_llr [SigmaFinite γ] [SigmaFinite π] [SigmaFinite R] (hγπ : �
   rw [← hx, Pi.mul_apply, ENNReal.toReal_mul] at h
   obtain ⟨h₂, h₃⟩ := mul_ne_zero_iff.1 h
   simp [llr_def, ← hx, Real.log_mul h₂ h₃]
+
+/-- **Changing the reference of a reversed log-likelihood ratio.** If `γ ≪ π` and `γ ≪ R`, then
+`llr π γ = llr π R - llr γ R`, `γ`-almost everywhere. No relation between `π` and `R` is
+needed. -/
+theorem llr_ae_eq_llr_sub_llr [SigmaFinite γ] [SigmaFinite π] [SigmaFinite R] (hγπ : γ ≪ π)
+    (hγR : γ ≪ R) : llr π γ =ᵐ[γ] llr π R - llr γ R := by
+  filter_upwards [llr_add_llr hγπ hγR, neg_llr hγπ] with x hx hneg
+  rw [← hneg, Pi.sub_apply, ← hx, Pi.add_apply, Pi.neg_apply]
+  ring
 
 /-- **Csiszár's Pythagorean identity.** Let `γ ≪ π ≪ R` be finite measures such that `llr π R` is
 integrable against both `γ` and `π`, with the same integral. Then
