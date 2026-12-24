@@ -442,35 +442,14 @@ theorem mem_completedIdeal_iff_forall_mul_mem {N : Ideal R} (hN : N ≠ ⊥)
       (∀ b ∈ N, algebraMap R 𝔸ᶠ[R, K] b * y ∈ integralAdeles R K) →
         (c : 𝔸ᶠ[R, K]) * y ∈ integralAdeles R K := by
   refine ⟨fun hc y hy ↦ mul_mem_integralAdeles_of_mem_completedIdeal hc hy, fun hc ↦ ?_⟩
-  have hN' : (N : FractionalIdeal R⁰ K) ≠ 0 := FractionalIdeal.coeIdeal_ne_zero.2 hN
-  -- every `z ∈ N N⁻¹` has `z c ∈ NÔ`, and `1 ∈ N N⁻¹` as `N` is invertible
-  suffices ∀ z ∈ (N : FractionalIdeal R⁰ K) * (N : FractionalIdeal R⁰ K)⁻¹,
-      ∃ d ∈ completedIdeal K N, (d : 𝔸ᶠ[R, K]) = algebraMap K 𝔸ᶠ[R, K] z * c by
-    obtain ⟨d, hd, hdc⟩ := this 1 (by
-      rw [mul_inv_cancel₀ hN']
-      exact FractionalIdeal.one_mem_one _)
-    rw [map_one, one_mul] at hdc
-    rwa [← Subtype.ext hdc]
-  intro z hz
-  refine FractionalIdeal.mul_induction_on
-    (C := fun z ↦ ∃ d ∈ completedIdeal K N, (d : 𝔸ᶠ[R, K]) = algebraMap K 𝔸ᶠ[R, K] z * c) hz
-    (fun b hb x hx ↦ ?_)
-    fun z z' ⟨d, hd, e⟩ ⟨d', hd', e'⟩ ↦
-      ⟨d + d', add_mem hd hd', by rw [Subalgebra.coe_add, e, e', map_add, add_mul]⟩
-  obtain ⟨b, hbN, rfl⟩ := (FractionalIdeal.mem_coeIdeal _).1 hb
-  rw [FractionalIdeal.inv_eq, FractionalIdeal.mem_div_iff_of_ne_zero hN'] at hx
-  have hxy : (c : 𝔸ᶠ[R, K]) * algebraMap K 𝔸ᶠ[R, K] x ∈ integralAdeles R K := by
-    refine hc _ fun b' hb' ↦ ?_
-    obtain ⟨r, hr⟩ := (FractionalIdeal.mem_one_iff _).1
-      (hx _ (FractionalIdeal.mem_coeIdeal_of_mem (P := K) _ hb'))
-    rw [IsScalarTower.algebraMap_apply R K 𝔸ᶠ[R, K], ← map_mul, mul_comm, ← hr,
-      ← IsScalarTower.algebraMap_apply]
-    exact Subalgebra.algebraMap_mem _ r
-  refine ⟨algebraMap R (integralAdeles R K) b * ⟨_, hxy⟩,
-    Ideal.mul_mem_right _ _ (algebraMap_mem_completedIdeal hbN), ?_⟩
-  rw [Subalgebra.coe_mul, Subalgebra.coe_algebraMap, map_mul,
-    ← IsScalarTower.algebraMap_apply]
-  ring
+  -- `NÔ` is `tÔ` for a finite idele `t` with fractional ideal `N`; test on `y = t⁻¹`
+  obtain ⟨t, ht⟩ := toFractionalIdeal_surjective (R := R) (K := K)
+    (FractionalIdeal.mk0 K ⟨N, mem_nonZeroDivisors_of_ne_zero hN⟩)
+  rw [← coe_mem_finiteAdelicIdeal_iff_mem_completedIdeal hN, mem_finiteAdelicIdeal_iff t ht,
+    mul_comm]
+  refine hc _ fun b hb ↦ ?_
+  rw [mul_comm, ← mem_finiteAdelicIdeal_iff t ht]
+  exact (algebraMap_mem_finiteAdelicIdeal_mk0_iff hN b).2 hb
 
 /-! ### Neighbourhoods of zero -/
 

@@ -79,7 +79,9 @@ theorem mulVec_sub_mem_of_mem_principalLevel {N : Ideal R} {g : GL ι 𝔸ᶠ[R,
   rw [mulVec_sub_apply]
   refine Subalgebra.sum_mem _ fun j _ ↦ ?_
   have h := mul_mem_integralAdeles_of_mem_completedIdeal (hcong i j) fun b hb ↦ hy b hb j
-  rcases eq_or_ne i j with rfl | hij <;> simpa [one_apply_eq, one_apply_ne, *] using h
+  rcases eq_or_ne i j with rfl | hij
+  · simpa [one_apply_eq] using h
+  · simpa [one_apply_ne hij] using h
 
 /-- **The principal level of `N` is the stabilizer of the `N`-torsion.** For `N ≠ ⊥`, a matrix
 `g ∈ GL_n(𝔸_f)` lies in `K(N)` exactly when it lies in `GL_n(Ô)` and `g y - y` is integral for
@@ -104,7 +106,9 @@ theorem mem_principalLevel_iff_forall_mulVec_sub_mem {N : Ideal R} (hN : N ≠ �
   rw [mulVec_sub_apply] at h
   simp only [Pi.single_apply, mul_ite, mul_zero, Finset.sum_ite_eq', Finset.mem_univ,
     ite_true] at h
-  rcases eq_or_ne i j with rfl | hij <;> simpa [one_apply_eq, one_apply_ne, *] using h
+  rcases eq_or_ne i j with rfl | hij
+  · simpa [one_apply_eq] using h
+  · simpa [one_apply_ne hij] using h
 
 /-- **The principal level of `a` fixes the `a`-torsion.** For `a ≠ 0` in `R`, a matrix
 `g ∈ GL_n(𝔸_f)` lies in `K(a)` exactly when it lies in `GL_n(Ô)` and `g y - y` is integral for
