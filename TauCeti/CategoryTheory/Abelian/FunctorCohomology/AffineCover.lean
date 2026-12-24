@@ -207,9 +207,8 @@ private noncomputable def witnessedCorepresentableBy :
   homEquiv_comp f g := witnessOfHom_comp hY q m f g
 
 include hY in
-/-- The witness functor of a map from represented points into a separated algebra functor is
-corepresentable. The representing algebra is the quotient of the finite coproduct by all
-comparison ideals. -/
+/-- For a map `q` from the points of `D` to a separated `Y`, the functor of `(m + 1)`-tuples of
+points of `D` with a common image under `q` is corepresentable. -/
 theorem IsSeparated.isCorepresentable_witnessed_graph :
     (Witnessed.functor (Subfunctor.graph q) (m + 1)).IsCorepresentable :=
   ⟨_, ⟨witnessedCorepresentableBy hY q m⟩⟩

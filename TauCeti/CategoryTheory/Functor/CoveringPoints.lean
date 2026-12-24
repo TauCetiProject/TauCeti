@@ -12,9 +12,9 @@ public import Mathlib.CategoryTheory.Functor.Basic
 
 A functor `ι : C ⥤ D` *has covering points* if every object `A` of `D` with a map to some
 `ι.obj c` has one map `x : A ⟶ ι.obj c` through which every map `A ⟶ ι.obj d` factors as
-`x ≫ ι.map f` (`CategoryTheory.Functor.HasCoveringPoints`). For `ι` a functor from a category of
-tests to `R`-algebras, this is the hypothesis under which Čech descent along a single point
-computes cohomology of point functors on tests.
+`x ≫ ι.map f` (`CategoryTheory.Functor.HasCoveringPoints`). For a fully faithful `ι` from a category
+of tests to `R`-algebras, this is the condition on `ι` used to prove flat base change for affinely
+covered point functors by Čech descent.
 
 * `CategoryTheory.Functor.HasCoveringPoints`: covering points of a functor.
 * `CategoryTheory.Functor.hasCoveringPoints_iff`: its unfolding.

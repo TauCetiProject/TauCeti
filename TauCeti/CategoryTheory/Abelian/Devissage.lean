@@ -60,7 +60,7 @@ theorem bijective_of_exists_shortExact {𝒜 : Type u} [Category.{v} 𝒜] [HasZ
 open ZeroObject in
 /-- In a preadditive category `𝒜` with a zero object, a graded family of maps that is bijective on
 zero objects and satisfies the four-lemma step on short exact sequences transports `BijectiveUpTo`
-along isomorphisms: apply the step to `0 ⟶ K ⟶ L`. -/
+along isomorphisms. -/
 theorem bijectiveUpTo_of_iso {𝒜 : Type u} [Category.{v} 𝒜] [Preadditive 𝒜] [HasZeroObject 𝒜]
     {A : 𝒜 → ℕ → Type u₁} {B : 𝒜 → ℕ → Type u₂} {f : ∀ N n, A N n → B N n}
     (hzero : ∀ {N : 𝒜}, IsZero N → ∀ n, Function.Bijective (f N n))
@@ -69,6 +69,7 @@ theorem bijectiveUpTo_of_iso {𝒜 : Type u} [Category.{v} 𝒜] [Preadditive �
     {K L : 𝒜} (e : K ≅ L) : ∀ r, BijectiveUpTo (f K) r → BijectiveUpTo (f L) r
   | 0, _ => bijectiveUpTo_zero _
   | r + 1, h =>
+    -- apply the four-lemma step to `0 ⟶ K ⟶ L`
     have hS : (ShortComplex.mk (0 : 0 ⟶ K) e.hom zero_comp).ShortExact :=
       { exact := (ShortComplex.exact_iff_mono _ rfl).2 inferInstance
         mono_f := (isZero_zero _).mono _ }

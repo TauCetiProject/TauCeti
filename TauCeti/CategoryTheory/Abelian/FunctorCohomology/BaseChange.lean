@@ -124,14 +124,14 @@ the `Ext.mk₀ e.hom` case of `extBaseChange_comp_lTensor_precompLinearMap`, sta
 precomposition equivalences. -/
 theorem extBaseChange_comp_lTensor_precompLinearEquiv (M : Type w) [AddCommGroup M] [Module S M]
     {N N' : C ⥤ AddCommGrpCat.{w}} {Φ : C ⥤ ModuleCat.{w} S} (e : N ≅ N') (n : ℕ) :
-    (ExtWithAction.precompLinearEquiv (moduleScalarAction
+    (extBaseChange.{t} M N Φ n).comp
+        ((ExtWithAction.precompLinearEquiv (moduleScalarAction Φ) e n).lTensor M).toLinearMap =
+      (ExtWithAction.precompLinearEquiv (moduleScalarAction
         (Φ ⋙ tensorLeft (ModuleCat.of S M))) e n).toLinearMap.comp
-        (extBaseChange.{t} M N' Φ n) =
-      (extBaseChange.{t} M N Φ n).comp
-        ((ExtWithAction.precompLinearEquiv (moduleScalarAction Φ) e n).lTensor M).toLinearMap := by
-  rw [ExtWithAction.precompLinearEquiv_toLinearMap, LinearEquiv.coe_lTensor,
+        (extBaseChange.{t} M N' Φ n) := by
+  rw [LinearEquiv.coe_lTensor, ExtWithAction.precompLinearEquiv_toLinearMap,
     ExtWithAction.precompLinearEquiv_toLinearMap]
-  exact (extBaseChange_comp_lTensor_precompLinearMap.{t} M (Ext.mk₀ e.hom) (zero_add n)).symm
+  exact extBaseChange_comp_lTensor_precompLinearMap.{t} M (Ext.mk₀ e.hom) (zero_add n)
 
 /-- A functor `N : C ⥤ AddCommGrpCat` *has flat base change* if `extBaseChange` is bijective in
 every degree for every commutative ring `S`, flat `S`-module `M`, and `Φ : C ⥤ ModuleCat S`. -/
@@ -157,7 +157,7 @@ theorem HasFlatBaseChange.of_iso {N N' : C ⥤ AddCommGrpCat.{w}} (e : N ≅ N')
     (h : HasFlatBaseChange.{t} N) : HasFlatBaseChange.{t} N' :=
   (hasFlatBaseChange_iff.{t} N').2 fun S _ M _ _ _ Φ n ↦
     (LinearEquiv.bijective_iff_of_comp_eq _ _
-      (extBaseChange_comp_lTensor_precompLinearEquiv.{t} M e n)).1 (h.bijective S M Φ n)
+      (extBaseChange_comp_lTensor_precompLinearEquiv.{t} M e n).symm).1 (h.bijective S M Φ n)
 
 /-- Isomorphic functors simultaneously have flat base change. -/
 theorem hasFlatBaseChange_iff_of_iso {N N' : C ⥤ AddCommGrpCat.{w}} (e : N ≅ N') :
