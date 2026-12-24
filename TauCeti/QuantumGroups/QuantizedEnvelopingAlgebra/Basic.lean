@@ -74,8 +74,8 @@ The opposite-algebra construction of reversal follows the pattern of
 
 * G. Lusztig, *Introduction to Quantum Groups*, Progress in Mathematics 110, Birkhäuser, 1993, §3.1.
 * J. C. Jantzen, *Lectures on Quantum Groups*, Graduate Studies in Mathematics 6, AMS, 1996, Ch. 4.
-* S. Lentner, *Quantum groups and Nichols algebras acting on conformal field theories*, Adv. Math.
-  268 (2015), 247--316, Definition 3.2.
+* S. Lentner, *A Frobenius homomorphism for Lusztig's quantum groups for arbitrary roots of unity*,
+  Commun. Contemp. Math. 18 (2016), 1550040 (arXiv:1406.0865), Definition 3.2.
 -/
 
 public section

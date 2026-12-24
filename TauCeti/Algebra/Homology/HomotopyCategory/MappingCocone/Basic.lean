@@ -10,7 +10,7 @@ public import Mathlib.Algebra.Homology.Embedding.CochainComplex
 public import Mathlib.Algebra.Homology.HomologicalComplexAbelian
 public import Mathlib.Algebra.Homology.HomotopyCategory.MappingCocone
 public import Mathlib.CategoryTheory.Abelian.Refinements
-public import TauCeti.Algebra.Homology.HomotopyCategory.MappingCone
+public import TauCeti.Algebra.Homology.HomotopyCategory.MappingCone.Basic
 public import TauCeti.CategoryTheory.Shift.CommShift.Basic
 import Mathlib.Algebra.Homology.HomotopyCategory.Plus
 
@@ -43,6 +43,10 @@ compares the mapping cone of the first map with the third term.
   natural in commutative squares.
 * `CochainComplex.mappingCocone.fstCompHomotopy`: the standard null-homotopy of `fst φ ≫ φ`, given
   by minus the second projection.
+* `CochainComplex.mappingCocone.lift_f`: the components of a morphism to the mapping cocone, in
+  terms of the two inclusions.
+* `CochainComplex.mappingCocone.lift_fst_snd`: the morphism to the mapping cocone given by its two
+  projections is the identity.
 * `CochainComplex.mappingCocone.ext_cochain_to_iff` and
   `CochainComplex.mappingCocone.ext_cochain_from_iff`: a cochain to or from the mapping cocone is
   determined by its composites with the two projections, or with the two inclusions.
@@ -241,6 +245,24 @@ lemma ext_to {K L : CochainComplex C ℤ} (φ : K ⟶ L) [HasHomotopyCofiber φ]
     (h₂ : f ≫ (snd φ).v p q hpq = g ≫ (snd φ).v p q hpq) : f = g := by
   rw [← Category.comp_id f, ← Category.comp_id g, ← id_X φ p q hpq, Preadditive.comp_add,
     Preadditive.comp_add, reassoc_of% h₁, reassoc_of% h₂]
+
+omit [HasBinaryBiproducts C] in
+/-- The components of the morphism `lift φ α β _` to the mapping cocone are the sums of those of
+`α` and `β`, followed by the two inclusions. -/
+lemma lift_f {K L M : CochainComplex C ℤ} (φ : K ⟶ L) [HasHomotopyCofiber φ] (α : M ⟶ K)
+    (β : Cochain M L (-1)) (hαβ : δ (-1) 0 β + Cochain.ofHom (α ≫ φ) = 0) (p q : ℤ)
+    (hpq : p + -1 = q) :
+    (lift φ α β hαβ).f p =
+      α.f p ≫ (inl φ).v p p (add_zero p) + β.v p q hpq ≫ (inr φ).val.v q p (by lia) := by
+  apply ext_to φ p q hpq <;> simp
+
+omit [HasBinaryBiproducts C] in
+/-- The morphism to the mapping cocone of `φ` given by its two projections is the identity. -/
+@[simp]
+lemma lift_fst_snd {K L : CochainComplex C ℤ} (φ : K ⟶ L) [HasHomotopyCofiber φ] :
+    lift φ (fst φ) (snd φ) (by simp) = 𝟙 _ := by
+  ext n
+  apply ext_to φ n (n + -1) rfl <;> simp
 
 omit [HasBinaryBiproducts C] in
 /-- Two morphisms from a term of the mapping cocone are equal if their compositions with both

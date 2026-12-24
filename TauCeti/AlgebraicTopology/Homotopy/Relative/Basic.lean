@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Category.Pointed
 public import TauCeti.Topology.Category.BasedTopPair
 public import TauCeti.Topology.Homotopy.HomotopyGroup.Map
+import TauCeti.Topology.UnitInterval.PathConnected
 
 /-!
 # Relative homotopy sets of based pairs
@@ -118,6 +119,12 @@ theorem apply_zero_mem_range (p : RelGenLoop N X) (t : I^N) :
 @[simp]
 theorem apply_one (p : RelGenLoop N X) (t : I^N) : p (1, t) = X.pair.map X.basepoint :=
   p.property.2 1 t (Or.inl rfl)
+
+/-- Every value of a relative cube is joined to the basepoint by a path in the ambient space. -/
+theorem joined_apply (p : RelGenLoop N X) (y : I × (I^N)) :
+    Joined (p y) (X.pair.map X.basepoint) := by
+  simpa using (PathConnectedSpace.joined y (1, 0)).map
+    (map_continuous (p : C(I × (I^N), X.pair.fst)))
 
 /-- A relative cube sends the sides `I × ∂I^N` to the basepoint. -/
 theorem apply_of_mem_boundary (p : RelGenLoop N X) (s : I) {t : I^N}

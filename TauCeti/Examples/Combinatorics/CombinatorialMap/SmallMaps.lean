@@ -48,12 +48,19 @@ theorem isPlanar_iff_ofTwo {n : ℕ} (M : CombinatorialMap (Fin n)) :
 /-- The loop: one vertex and two faces. -/
 @[expose] def loop : CombinatorialMap (Fin 2) := ofFinTwo (swap 0 1)
 
--- The single edge (`σ = 1`) and the loop (`σ = α`) are planar.
+/-- The rotation of the loop exchanges its two darts. -/
+theorem loop_σ : loop.σ = swap 0 1 := (rfl)
+
+/-- The edge involution of the loop exchanges its two darts. -/
+theorem loop_α : loop.α = swap 0 1 := (rfl)
+
+-- The single edge is planar.
 example : singleEdge.IsPlanar := by
   rw [isPlanar_iff_ofTwo]
   decide +kernel
 
-example : loop.IsPlanar := by
+/-- The loop is planar. -/
+theorem isPlanar_loop : loop.IsPlanar := by
   rw [isPlanar_iff_ofTwo]
   decide +kernel
 
@@ -95,11 +102,23 @@ theorem faceDegree_figureEight (d : Fin 4) :
   revert d
   decide +kernel
 
--- With rotation `(0 2 1 3)` there is a single face: the map is connected of genus `1`.
-example : (ofFinFour (swap 0 2 * swap 2 1 * swap 1 3)).IsConnected ∧
-    (ofFinFour (swap 0 2 * swap 2 1 * swap 1 3)).genus = 1 := by
-  rw [← isConnected_toPermutationTriple_iff _ (Equiv.refl _),
-    ← genus_toPermutationTriple _ (Equiv.refl _), toPermutationTriple_refl,
+/-- The map on the torus with one vertex, two edges and one face, with rotation `(0 2 1 3)`. -/
+def torus : CombinatorialMap (Fin 4) := ofFinFour (swap 0 2 * swap 2 1 * swap 1 3)
+
+/-- The rotation of the torus map is `(0 2 1 3)`. -/
+theorem torus_σ : torus.σ = swap 0 2 * swap 2 1 * swap 1 3 := (rfl)
+
+/-- The edge involution of the torus map is `(0 1)(2 3)`. -/
+theorem torus_α : torus.α = swap 0 1 * swap 2 3 := (rfl)
+
+/-- The torus map is connected. -/
+theorem isConnected_torus : torus.IsConnected := by
+  rw [← isConnected_toPermutationTriple_iff _ (Equiv.refl _), toPermutationTriple_refl]
+  decide +kernel
+
+/-- The torus map has genus `1`. -/
+theorem genus_torus : torus.genus = 1 := by
+  rw [← genus_toPermutationTriple _ (Equiv.refl _), toPermutationTriple_refl,
     ← PermutationTriple.computedGenus_eq]
   decide +kernel
 
