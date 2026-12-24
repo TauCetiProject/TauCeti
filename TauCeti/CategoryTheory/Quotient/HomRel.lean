@@ -25,8 +25,9 @@ relation that a second family of equations induces on the first quotient.
   `HomRel.top_iff`, `HomRel.bot_iff`, `HomRel.sSup_iff`, `HomRel.sInf_iff`, `HomRel.iSup_iff` and
   `HomRel.iInf_iff`;
 * `HomRel.map F s`: the image of `s` along the functor `F`, with its universal property
-  `HomRel.map_le_iff` and its compatibility with identities, composites and joins
-  (`HomRel.map_id`, `HomRel.map_comp`, `HomRel.map_sup`).
+  `HomRel.map_le_iff`, its monotonicity `HomRel.map_mono`, and its compatibility with identities,
+  composites, the bottom relation and joins (`HomRel.map_id`, `HomRel.map_comp`,
+  `HomRel.map_bot`, `HomRel.map_sup`, `HomRel.map_sSup`, `HomRel.map_iSup`).
 -/
 
 public section
@@ -111,6 +112,31 @@ theorem map_le_iff {F : C ⥤ D} {s : HomRel C} {t : HomRel D} :
     s.map F ≤ t ↔ ∀ ⦃X Y : C⦄ ⦃f g : X ⟶ Y⦄, s f g → t (F.map f) (F.map g) :=
   ⟨fun h _ _ _ _ hfg ↦ le_iff.1 h (map.mk hfg), fun h ↦ le_iff.2 fun _ _ _ _ hfg ↦ by
     cases hfg with | mk hfg => exact h hfg⟩
+
+/-- Taking images along a functor is monotone. -/
+@[gcongr]
+theorem map_mono {F : C ⥤ D} {s t : HomRel C} (h : s ≤ t) : s.map F ≤ t.map F :=
+  map_le_iff.2 fun _ _ _ _ hfg ↦ map.mk (le_iff.1 h hfg)
+
+/-- The image of the bottom relation is the bottom relation. -/
+@[simp]
+theorem map_bot (F : C ⥤ D) : (⊥ : HomRel C).map F = ⊥ :=
+  le_antisymm (map_le_iff.2 fun _ _ _ _ h ↦ (bot_iff.1 h).elim) bot_le
+
+/-- The image of the supremum of a set of relations is the supremum of their images. -/
+@[simp]
+theorem map_sSup (F : C ⥤ D) (S : Set (HomRel C)) : (sSup S).map F = ⨆ s ∈ S, s.map F :=
+  le_antisymm
+    (map_le_iff.2 fun _ _ _ _ h ↦ by
+      obtain ⟨s, hs, h⟩ := sSup_iff.1 h
+      exact le_iff.1 (le_iSup₂_of_le s hs le_rfl) (map.mk h))
+    (iSup₂_le fun _ hs ↦ map_mono (le_sSup hs))
+
+/-- The image of the supremum of a family of relations is the supremum of their images. -/
+@[simp]
+theorem map_iSup {ι : Sort*} (F : C ⥤ D) (r : ι → HomRel C) :
+    (⨆ i, r i).map F = ⨆ i, (r i).map F := by
+  rw [iSup, map_sSup, iSup_range]
 
 /-- The image of a relation along the identity functor is the relation itself. -/
 @[simp]
