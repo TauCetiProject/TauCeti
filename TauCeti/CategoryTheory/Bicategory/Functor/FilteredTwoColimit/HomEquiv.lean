@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Comma.StructuredArrow.Basic
 public import Mathlib.CategoryTheory.Limits.Types.ColimitType
 public import TauCeti.CategoryTheory.Bicategory.Functor.FilteredTwoColimit
 
@@ -87,10 +86,12 @@ noncomputable def homEquiv : (X ⟶ Y) ≃ (homDiagram X Y).ColimitType where
   left_inv f := by
     induction f using hom_induction_on with
     | h a b φ =>
-      exact congrArg ((homDiagram X Y).descColimitType (homCocone X Y)) (liftHom_homMk _ _ a b φ)
+      exact (congrArg ((homDiagram X Y).descColimitType (homCocone X Y))
+        (liftHom_homMk _ _ a b φ)).trans (Functor.descColimitType_ιColimitType_apply _ _ _ _)
   right_inv x := by
     obtain ⟨s, φ, rfl⟩ := (homDiagram X Y).ιColimitType_jointly_surjective x
-    exact liftHom_homMk _ _ _ _ _
+    exact (congrArg _ (Functor.descColimitType_ιColimitType_apply _ _ s φ)).trans
+      (liftHom_homMk _ _ _ _ _)
 
 variable {X Y}
 
@@ -108,6 +109,6 @@ of the 2-colimit that it gives. -/
 theorem homEquiv_symm_ιColimitType (s : StructuredArrow (X.stage, Y.stage) (Functor.diag J))
     (φ : (F.map s.hom.1.toLoc).toFunctor.obj X.obj ⟶ (F.map s.hom.2.toLoc).toFunctor.obj Y.obj) :
     (homEquiv X Y).symm ((homDiagram X Y).ιColimitType s φ) = homMk s.hom.1 s.hom.2 φ :=
-  (rfl)
+  Functor.descColimitType_ιColimitType_apply _ (homCocone X Y) s φ
 
 end TauCeti.CategoryTheory.FilteredTwoColimit
