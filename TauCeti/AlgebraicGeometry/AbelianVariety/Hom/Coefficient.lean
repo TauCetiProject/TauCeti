@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.AbelianVariety.End.BaseChange
 public import Mathlib.CategoryTheory.Linear.Basic
 public import Mathlib.RingTheory.TensorProduct.Maps
+import Mathlib.RingTheory.Flat.Localization
 import Mathlib.RingTheory.Localization.BaseChange
 import Mathlib.RingTheory.Localization.FractionRing
 
@@ -22,7 +23,9 @@ and every rational homomorphism admits an integral numerator with one nonzero de
 On endomorphisms, this composition agrees with multiplication in the tensor product algebra,
 in the convention that the right-hand factor acts first. See Kisin, Madapusi Pera and Shin,
 [*Honda–Tate theory for Shimura varieties*, §2.1.3](https://math.berkeley.edu/~swshin/HT.pdf)
-for the use of the units of the rational endomorphism algebra.
+for the use of the units of the rational endomorphism algebra. Extension of the ground field
+gives an injective `ℚ`-algebra map `End⁰(A) → End⁰(A_L)` (`AbelianVariety.End0.baseChange`,
+`AbelianVariety.End0.baseChange_injective`).
 
 The `R`-linear category `WithCoefficients R K` uses these Hom spaces, so invertible
 coefficient homomorphisms are isomorphisms in the usual categorical sense. Over a localization
@@ -404,6 +407,40 @@ theorem ofHom_eq_ofHom_iff {f g : A ⟶ B} :
 end
 
 end CoefficientHom
+
+namespace End0
+
+variable (A : AbelianVariety K) (L : Type u) [Field L] [Algebra K L]
+
+/-- Extension of the ground field on rational endomorphism algebras, `End⁰(A) → End⁰(A_L)`: the
+scalar extension to `ℚ` of `AbelianVariety.End.baseChange`. It is the map that
+`AbelianVariety.CoefficientHom.endEquiv_baseChange` describes for rational coefficients. -/
+noncomputable def baseChange : End0 A →ₐ[ℚ] End0 (A.baseChange L) :=
+  Algebra.TensorProduct.map (AlgHom.id ℚ ℚ) (End.baseChange A L).toIntAlgHom
+
+variable {A L}
+
+/-- Extension of the ground field on a pure tensor of the rational endomorphism algebra. -/
+@[simp]
+lemma baseChange_tmul (q : ℚ) (x : End A) :
+    baseChange A L (q ⊗ₜ[ℤ] x) = q ⊗ₜ[ℤ] End.baseChange A L x :=
+  (rfl)
+
+/-- **Extension of the ground field is injective on rational endomorphism algebras**: it is the
+scalar extension to `ℚ` of the injective map `AbelianVariety.End.baseChange`, and `ℚ` is flat
+over `ℤ`. -/
+theorem baseChange_injective : Function.Injective (baseChange A L) := by
+  have : Module.Flat ℤ ℚ := IsLocalization.flat ℚ ℤ⁰
+  exact Module.Flat.lTensor_preserves_injective_linearMap
+    (End.baseChange A L).toIntAlgHom.toLinearMap End.baseChange_injective
+
+/-- Extension of the ground field cancels from an equation in the rational endomorphism
+algebra. -/
+@[simp]
+theorem baseChange_inj {x y : End0 A} : baseChange A L x = baseChange A L y ↔ x = y :=
+  baseChange_injective.eq_iff
+
+end End0
 
 /-- Abelian varieties over `K` with homomorphisms taken with coefficients in `R`. -/
 @[ext]

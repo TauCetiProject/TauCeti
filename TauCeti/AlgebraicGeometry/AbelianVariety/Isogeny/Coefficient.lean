@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Coefficient
+public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Equivariant
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.QuasiInverse
 import TauCeti.Algebra.Algebra.NatCast
 import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.TangentSpace
@@ -17,7 +18,9 @@ import TauCeti.CategoryTheory.Linear.Conj
 An isogeny of abelian varieties becomes an isomorphism with coefficients in any commutative
 ring in which its rank at the target identity is a unit. In particular, every isogeny becomes
 an isomorphism with rational coefficients, so an isogeny identifies the rational endomorphism
-algebras (`AbelianVariety.IsIsogeny.end0AlgEquiv`).
+algebras (`AbelianVariety.IsIsogeny.end0AlgEquiv`): the image of `α` is the rational
+endomorphism `β` of the target with `α ≫ f = f ≫ β`
+(`AbelianVariety.IsIsogeny.intertwines_end0AlgEquiv`).
 
 In characteristic zero, multiplication by a nonzero integer on a positive-dimensional abelian
 variety is an isogeny, hence nonzero, so the rational endomorphism algebra `End0 A` of such an
@@ -66,6 +69,29 @@ noncomputable def IsIsogeny.end0AlgEquiv {f : A ⟶ B} (hf : IsIsogeny f) :
     (((eqToIso (coefficientFunctor_obj ℚ A).symm ≪≫ asIso ((coefficientFunctor ℚ).map f) ≪≫
       eqToIso (coefficientFunctor_obj ℚ B)).conjAlgEquiv ℚ).trans
         (WithCoefficients.endAlgEquiv ⟨B⟩))
+
+/-- An isogeny `f` intertwines each rational endomorphism `α` of its source with its image under
+`AbelianVariety.IsIsogeny.end0AlgEquiv`: `α ≫ f = f ≫ hf.end0AlgEquiv α` with rational
+coefficients. Since `f` is invertible with rational coefficients, this characterises
+`hf.end0AlgEquiv α`. -/
+theorem IsIsogeny.intertwines_end0AlgEquiv {f : A ⟶ B} (hf : IsIsogeny f) (α : End0 A) :
+    CoefficientHom.Intertwines (CoefficientHom.ofHom ℚ f) α (hf.end0AlgEquiv α) := by
+  have := hf.isIso_coefficientFunctor_map ℚ
+  let e : (⟨A⟩ : WithCoefficients ℚ K) ≅ ⟨B⟩ := eqToIso (coefficientFunctor_obj ℚ A).symm ≪≫
+    asIso ((coefficientFunctor ℚ).map f) ≪≫ eqToIso (coefficientFunctor_obj ℚ B)
+  have he : WithCoefficients.homLinearEquiv _ _ e.hom = CoefficientHom.ofHom ℚ f := by
+    simp only [e, Iso.trans_hom, eqToIso.hom, asIso_hom, eqToHom_coefficientFunctor_map_eq,
+      LinearEquiv.apply_symm_apply]
+  obtain ⟨x, rfl⟩ := (WithCoefficients.endAlgEquiv ⟨A⟩).surjective α
+  have hx : hf.end0AlgEquiv (WithCoefficients.endAlgEquiv ⟨A⟩ x) =
+      WithCoefficients.endAlgEquiv ⟨B⟩ (e.conjAlgEquiv ℚ x) := by
+    simp only [end0AlgEquiv, AlgEquiv.trans_apply, AlgEquiv.symm_apply_apply]
+    rfl
+  rw [CoefficientHom.intertwines_iff, hx, WithCoefficients.endAlgEquiv_apply,
+    WithCoefficients.endAlgEquiv_apply, LinearEquiv.symm_apply_apply,
+    LinearEquiv.symm_apply_apply, Iso.conjAlgEquiv_apply, Iso.conj_apply_asHom, ← he,
+    ← WithCoefficients.homLinearEquiv_comp, ← WithCoefficients.homLinearEquiv_comp,
+    Iso.hom_inv_id_assoc]
 
 /-- An endomorphism that is an isogeny maps to a unit of the scalar-extended endomorphism
 algebra if its rank is a unit in the coefficient ring. -/

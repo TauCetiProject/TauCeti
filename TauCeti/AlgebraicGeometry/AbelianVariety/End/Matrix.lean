@@ -8,6 +8,8 @@ module
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Coefficient
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Product
 public import TauCeti.Algebra.Matrix.BaseChange
+public import Mathlib.RingTheory.TensorProduct.Pi
+import Mathlib.RingTheory.Flat.Localization
 
 /-!
 # Endomorphisms of a power of an abelian variety are matrices
@@ -30,6 +32,11 @@ algebra, `End0 (∏ᶜ fun _ : ι ↦ A) ≃ₐ[ℚ] Matrix ι ι (End0 A)`
 These identifications reduce the endomorphism algebra of an isotypic abelian variety `Aⁿ` to the
 endomorphism algebra of `A`: once `End0 A` is a division algebra, `End0 (Aⁿ)` is a matrix
 algebra over it.
+
+For a finite product `∏ᶜ f` of possibly different abelian varieties, endomorphisms of the factors
+act factorwise (`CategoryTheory.Limits.Pi.map`). This is an injective block-diagonal ring
+homomorphism `∏ⱼ End (f j) → End (∏ᶜ f)` (`AbelianVariety.endPiMap`), and, after tensoring with
+`ℚ`, an injective `ℚ`-algebra map `∏ⱼ End0 (f j) → End0 (∏ᶜ f)` (`AbelianVariety.end0PiMap`).
 
 ## References
 
@@ -118,6 +125,67 @@ lemma end0PiAlgEquivMatrix_tmul_apply (q : ℚ) (α : End (∏ᶜ fun _ : ι ↦
   simp [end0PiAlgEquivMatrix]
 
 end Matrix
+
+/-! ### Block-diagonal endomorphisms of a finite product -/
+
+section PiMap
+
+variable {J : Type v} [Finite J] (f : J → AbelianVariety K)
+
+/-- Endomorphisms of the factors of a finite product act factorwise on the product
+(`CategoryTheory.Limits.Pi.map`): the block-diagonal ring homomorphism
+`∏ⱼ End (f j) → End (∏ᶜ f)`. -/
+def endPiMap : (∀ j, End (f j)) →+* End (∏ᶜ f) where
+  toFun a := End.ofHom (Limits.Pi.map fun j ↦ (a j).toHom)
+  map_one' := End.toHom_injective <| Pi.hom_ext _ _ fun j ↦ by simp
+  map_mul' a b := End.toHom_injective <| Pi.hom_ext _ _ fun j ↦ by simp
+  map_zero' := End.toHom_injective <| Pi.hom_ext _ _ fun j ↦ by simp
+  map_add' a b := End.toHom_injective <| Pi.hom_ext _ _ fun j ↦ by simp
+
+/-- The block-diagonal endomorphism of a finite product is the product of the endomorphisms of the
+factors. -/
+@[simp]
+lemma toHom_endPiMap (a : ∀ j, End (f j)) :
+    (endPiMap f a).toHom = Limits.Pi.map fun j ↦ (a j).toHom :=
+  End.toHom_ofHom _
+
+/-- A block-diagonal endomorphism of a finite product determines its blocks: the `j`-th block is
+recovered by including the `j`-th factor and projecting back to it. -/
+theorem endPiMap_injective : Function.Injective (endPiMap f) := by
+  classical
+  intro a b h
+  funext j
+  apply End.toHom_injective
+  have := congrArg (fun x : End (∏ᶜ f) ↦ piι f j ≫ x.toHom ≫ Pi.π f j) h
+  simpa only [toHom_endPiMap, Pi.map_π, piι_π_self_assoc] using this
+
+variable [Fintype J] [DecidableEq J]
+
+/-- The rational endomorphism algebras of the factors of a finite product embed block-diagonally
+in the rational endomorphism algebra of the product: `AbelianVariety.endPiMap` tensored with `ℚ`,
+after identifying `ℚ ⊗ ∏ⱼ End (f j)` with `∏ⱼ End⁰ (f j)`. -/
+def end0PiMap : (∀ j, End0 (f j)) →ₐ[ℚ] End0 (∏ᶜ f) :=
+  (Algebra.TensorProduct.map (AlgHom.id ℚ ℚ) (endPiMap f).toIntAlgHom).comp
+    (Algebra.TensorProduct.piRight ℤ ℚ ℚ fun j ↦ End (f j)).symm.toAlgHom
+
+/-- The block-diagonal rational endomorphism with blocks `q ⊗ a j` is `q ⊗` the block-diagonal
+endomorphism with blocks `a j`. -/
+@[simp]
+lemma end0PiMap_tmul (q : ℚ) (a : ∀ j, End (f j)) :
+    end0PiMap f (fun j ↦ q ⊗ₜ[ℤ] a j) = q ⊗ₜ[ℤ] endPiMap f a := by
+  rw [end0PiMap, AlgHom.comp_apply, ← Algebra.TensorProduct.piRight_tmul ℤ ℚ,
+    AlgEquiv.toAlgHom_apply, AlgEquiv.symm_apply_apply, Algebra.TensorProduct.map_tmul,
+    AlgHom.id_apply, RingHom.toIntAlgHom_apply]
+
+/-- **The block-diagonal embedding of rational endomorphism algebras is injective**:
+`AbelianVariety.endPiMap` is injective and `ℚ` is flat over `ℤ`. -/
+theorem end0PiMap_injective : Function.Injective (end0PiMap f) := by
+  have : Module.Flat ℤ ℚ := IsLocalization.flat ℚ (nonZeroDivisors ℤ)
+  exact (Module.Flat.lTensor_preserves_injective_linearMap
+    (endPiMap f).toIntAlgHom.toLinearMap (endPiMap_injective f)).comp
+      (Algebra.TensorProduct.piRight ℤ ℚ ℚ fun j ↦ End (f j)).symm.injective
+
+end PiMap
 
 end
 

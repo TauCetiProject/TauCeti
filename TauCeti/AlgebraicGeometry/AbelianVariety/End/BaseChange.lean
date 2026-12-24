@@ -20,7 +20,7 @@ change respects the pointwise group law on homomorphisms
 
 * `AbelianVariety.End.baseChange`: the ring homomorphism, with
   `AbelianVariety.End.toHom_baseChange` translating it back into base change of morphisms; it is
-  injective (`AbelianVariety.End.baseChange_injective`);
+  injective (`AbelianVariety.End.baseChange_injective`, `AbelianVariety.End.baseChange_inj`);
 * `AbelianVariety.End.baseChange_congr`: base change commutes with the identification of
   endomorphism rings along an isomorphism of abelian varieties;
 * `AbelianVariety.baseChange_mulBy`: multiplication by `n` base changes to multiplication by `n`.
@@ -104,6 +104,12 @@ theorem baseChange_injective : Function.Injective (baseChange A L) := by
   apply toHom_injective
   apply Hom.baseChange_injective A A L
   simpa only [toHom_baseChange] using congrArg toHom h
+
+/-- Extension of the ground field cancels from an equation of endomorphisms
+(`AbelianVariety.End.baseChange_injective`). -/
+@[simp]
+theorem baseChange_inj {x y : End A} : baseChange A L x = baseChange A L y ↔ x = y :=
+  baseChange_injective.eq_iff
 
 variable {B : AbelianVariety K}
 

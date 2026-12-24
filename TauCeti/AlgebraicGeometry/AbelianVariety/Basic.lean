@@ -356,7 +356,8 @@ lemma baseChange_toScheme (A : AbelianVariety K) (L : Type u) [Field L] [Algebra
 
 /-- The dimension of a base change is the Krull dimension of the fibre product with `Spec L`.
 `dim_baseChange` computes it. -/
-lemma baseChange_dim (A : AbelianVariety K) (L : Type u) [Field L] [Algebra K L] :
+lemma dim_baseChange_eq_topologicalKrullDim (A : AbelianVariety K) (L : Type u) [Field L]
+    [Algebra K L] :
     (A.baseChange L).dim =
       topologicalKrullDim
         (Limits.pullback A.toOver.hom
@@ -369,7 +370,7 @@ of the field. -/
 @[simp]
 lemma dim_baseChange (A : AbelianVariety K) (L : Type u) [Field L] [Algebra K L] :
     (A.baseChange L).dim = A.dim := by
-  rw [baseChange_dim, dim_def]
+  rw [dim_baseChange_eq_topologicalKrullDim, dim_def]
   exact topologicalKrullDim_pullback_Spec_map_of_field A.toOver.hom
 
 end AbelianVariety

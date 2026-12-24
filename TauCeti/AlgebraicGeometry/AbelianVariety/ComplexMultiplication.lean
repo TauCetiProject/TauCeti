@@ -6,10 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
-public import Mathlib.RingTheory.Flat.Localization
 public import Mathlib.RingTheory.SimpleModule.Basic
 public import TauCeti.AlgebraicGeometry.AbelianVariety.DimensionZero
-public import TauCeti.AlgebraicGeometry.AbelianVariety.End.BaseChange
 public import TauCeti.AlgebraicGeometry.AbelianVariety.End.Matrix
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Coefficient
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Dimension
@@ -30,6 +28,9 @@ multiplication *geometrically* means having it after extension to an algebraic c
   `ℚ`-algebra map `E →ₐ[ℚ] End⁰(A)`.
 * `AbelianVariety.HasGeometricCM`: `HasCM` of the base change of `A` to `AlgebraicClosure K`.
 
+Both are characterised by `AbelianVariety.hasCM_iff` and `AbelianVariety.hasGeometricCM_iff`,
+and `AbelianVariety.HasCM.intro` builds `HasCM` from an embedding.
+
 ## Main results
 
 * `AbelianVariety.HasCM.of_injective`: an injective `ℚ`-algebra map of rational endomorphism
@@ -39,12 +40,13 @@ multiplication *geometrically* means having it after extension to an algebraic c
   rational endomorphism algebras (`AbelianVariety.IsIsogeny.end0AlgEquiv`); in particular under
   isomorphism (`AbelianVariety.hasCM_iff_of_iso`).
 * `AbelianVariety.HasCM.baseChange`: `HasCM` is preserved by extension of the ground field, since
-  `End⁰(A) → End⁰(A_L)` is injective (`AbelianVariety.end0_baseChange_injective`) and extension
+  `End⁰(A) → End⁰(A_L)` is injective (`AbelianVariety.End0.baseChange_injective`) and extension
   of the field does not change the dimension. Hence `HasCM` implies `HasGeometricCM`
   (`AbelianVariety.HasCM.hasGeometricCM`), and `HasGeometricCM` is invariant under isogeny
   (`AbelianVariety.IsIsogeny.hasGeometricCM_iff`).
-* `AbelianVariety.HasCM.piObj_const`: a finite power of an abelian variety with complex
-  multiplication has complex multiplication.
+* `AbelianVariety.HasCM.piObj`: a finite product of abelian varieties with complex
+  multiplication has complex multiplication, through the block-diagonal embedding
+  `AbelianVariety.end0PiMap`; in particular so does a finite power.
 * `AbelianVariety.hasCM_of_dim_eq_zero`: the zero-dimensional abelian variety has complex
   multiplication, since `End⁰(A)` is the zero ring.
 
@@ -54,7 +56,7 @@ multiplication *geometrically* means having it after extension to an algebraic c
 * J. S. Milne, *Abelian varieties*, Section 12 (endomorphism algebras).
 -/
 
-@[expose] public section
+public section
 
 universe u v
 
@@ -77,6 +79,28 @@ def HasCM (A : AbelianVariety K) : Prop :=
 an algebraic closure of `K` has complex multiplication. -/
 def HasGeometricCM (A : AbelianVariety K) : Prop :=
   HasCM (A.baseChange (AlgebraicClosure K))
+
+/-- `A` has complex multiplication exactly when some commutative semisimple `ℚ`-algebra of
+dimension `2 * dim A` embeds unitally in `End⁰(A)`. -/
+theorem hasCM_iff {A : AbelianVariety K} :
+    HasCM A ↔ ∃ (E : Type) (_ : CommRing E) (_ : Algebra ℚ E) (φ : E →ₐ[ℚ] End0 A),
+      Function.Injective φ ∧ IsSemisimpleRing E ∧ FiniteDimensional ℚ E ∧
+        (Module.finrank ℚ E : WithBot ℕ∞) = 2 * A.dim :=
+  Iff.rfl
+
+/-- A unital embedding of a commutative semisimple `ℚ`-algebra of dimension `2 * dim A` in
+`End⁰(A)` shows that `A` has complex multiplication. -/
+theorem HasCM.intro {A : AbelianVariety K} {E : Type} [CommRing E] [Algebra ℚ E]
+    [IsSemisimpleRing E] [FiniteDimensional ℚ E] (φ : E →ₐ[ℚ] End0 A)
+    (hφ : Function.Injective φ) (hrank : (Module.finrank ℚ E : WithBot ℕ∞) = 2 * A.dim) :
+    HasCM A :=
+  ⟨E, _, _, φ, hφ, inferInstance, inferInstance, hrank⟩
+
+/-- `A` has geometric complex multiplication exactly when its base change to `AlgebraicClosure K`
+has complex multiplication. -/
+theorem hasGeometricCM_iff {A : AbelianVariety K} :
+    HasGeometricCM A ↔ HasCM (A.baseChange (AlgebraicClosure K)) :=
+  Iff.rfl
 
 /-- **Transport of complex multiplication along an injective algebra map.** If `End⁰(A)` maps
 injectively into `End⁰(B)` by a `ℚ`-algebra map and `A` and `B` have the same dimension, then
@@ -107,21 +131,12 @@ theorem IsIsogeny.hasCM_iff {A B : AbelianVariety K} {f : A ⟶ B} (hf : IsIsoge
 theorem hasCM_iff_of_iso {A B : AbelianVariety K} (e : A ≅ B) : HasCM A ↔ HasCM B :=
   (isIsogeny_of_isIso e.hom).hasCM_iff
 
-/-- Extension of the ground field is injective on rational endomorphism algebras: it is the
-scalar extension to `ℚ` of the injective map `End.baseChange`, and `ℚ` is flat over `ℤ`. -/
-theorem end0_baseChange_injective (A : AbelianVariety K) (L : Type u) [Field L]
-    [Algebra K L] :
-    Function.Injective
-      (Algebra.TensorProduct.map (AlgHom.id ℚ ℚ) (End.baseChange A L).toIntAlgHom) := by
-  have : Module.Flat ℤ ℚ := IsLocalization.flat ℚ (nonZeroDivisors ℤ)
-  exact Module.Flat.lTensor_preserves_injective_linearMap
-    (End.baseChange A L).toIntAlgHom.toLinearMap (End.baseChange_injective (A := A) (L := L))
-
 /-- **Complex multiplication is preserved by extension of the ground field**, since
-`End⁰(A) → End⁰(A_L)` is an injective unital ring map and the dimension does not change. -/
+`End⁰(A) → End⁰(A_L)` (`AbelianVariety.End0.baseChange`) is an injective unital ring map and the
+dimension does not change. -/
 theorem HasCM.baseChange {A : AbelianVariety K} (hA : HasCM A) (L : Type u) [Field L]
     [Algebra K L] : HasCM (A.baseChange L) :=
-  hA.of_injective _ (end0_baseChange_injective A L) (A.dim_baseChange L).symm
+  hA.of_injective (End0.baseChange A L) End0.baseChange_injective (A.dim_baseChange L).symm
 
 /-- An abelian variety with complex multiplication over `K` has geometric complex
 multiplication. -/
@@ -134,25 +149,26 @@ theorem IsIsogeny.hasGeometricCM_iff {A B : AbelianVariety K} {f : A ⟶ B} (hf 
     HasGeometricCM A ↔ HasGeometricCM B :=
   (hf.baseChange (AlgebraicClosure K)).hasCM_iff
 
-/-- **A power of an abelian variety with complex multiplication has complex multiplication.** If
-`E` embeds in `End⁰(A)` with `[E : ℚ] = 2 * dim A`, then `Eⁿ` embeds diagonally in the matrix
-algebra `End⁰(Aⁿ) = Mₙ(End⁰(A))`, and `[Eⁿ : ℚ] = 2 * dim Aⁿ`. -/
-theorem HasCM.piObj_const {A : AbelianVariety K} (hA : HasCM A) (ι : Type v) [Finite ι] :
-    HasCM (∏ᶜ fun _ : ι ↦ A) := by
+/-- **A finite product of abelian varieties with complex multiplication has complex
+multiplication.** If each `E j` embeds in `End⁰(f j)` with `[E j : ℚ] = 2 * dim (f j)`, then
+`∏ⱼ E j` embeds block-diagonally in `End⁰(∏ᶜ f)` (`AbelianVariety.end0PiMap`), and
+`[∏ⱼ E j : ℚ] = 2 * dim (∏ᶜ f)`. In particular a finite power of an abelian variety with complex
+multiplication has complex multiplication. -/
+theorem HasCM.piObj {J : Type v} [Finite J] {f : J → AbelianVariety K} (h : ∀ j, HasCM (f j)) :
+    HasCM (∏ᶜ f) := by
   classical
-  let := Fintype.ofFinite ι
-  obtain ⟨E, _, _, φ, hφ, _, _, hrank⟩ := hA
-  let e : Fin (Fintype.card ι) ≃ ι := (Fintype.equivFin ι).symm
-  let ψ : (Fin (Fintype.card ι) → E) →ₐ[ℚ] End0 (∏ᶜ fun _ : ι ↦ A) :=
-    (end0PiAlgEquivMatrix A ι).symm.toAlgHom.comp <| (Matrix.diagonalAlgHom ℚ).comp <|
-      (φ.compLeft ι).comp (AlgEquiv.piCongrLeft ℚ (fun _ : ι ↦ E) e).toAlgHom
-  refine ⟨Fin (Fintype.card ι) → E, _, _, ψ, ?_, inferInstance, inferInstance, ?_⟩
-  · have hφι : Function.Injective (φ.compLeft ι) := fun x y h ↦ funext fun i ↦ hφ (congr_fun h i)
-    exact (end0PiAlgEquivMatrix A ι).symm.injective.comp <| Matrix.diagonal_injective.comp <|
-      hφι.comp (AlgEquiv.piCongrLeft ℚ (fun _ : ι ↦ E) e).injective
-  · rw [Module.finrank_pi_fintype, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
-      smul_eq_mul, dim_piObj_const, Nat.card_eq_fintype_card, Nat.cast_mul, hrank,
-      mul_left_comm]
+  let := Fintype.ofFinite J
+  choose E _ _ φ hφ _ _ hrank using h
+  -- `HasCM` asks for a witness algebra in `Type`, while `J : Type v`, so the product of the
+  -- witnesses is reindexed along `Fin (Fintype.card J)`.
+  let e : Fin (Fintype.card J) ≃ J := (Fintype.equivFin J).symm
+  let φJ : (∀ j, E j) →ₐ[ℚ] ∀ j, End0 (f j) := AlgHom.pi fun j ↦ (φ j).comp (Pi.evalAlgHom ℚ E j)
+  have hφJ : Function.Injective φJ := fun x y hxy ↦ funext fun j ↦ hφ j (congr_fun hxy j)
+  refine HasCM.intro ((end0PiMap f).comp (φJ.comp (AlgEquiv.piCongrLeft ℚ E e).toAlgHom))
+    ((end0PiMap_injective f).comp (hφJ.comp (AlgEquiv.piCongrLeft ℚ E e).injective)) ?_
+  rw [Module.finrank_pi_fintype, dim_piObj, Finset.mul_sum,
+    ← e.sum_comp fun j ↦ 2 * (f j).dim, Nat.cast_sum]
+  exact Finset.sum_congr rfl fun i _ ↦ hrank (e i)
 
 /-- **The zero-dimensional abelian variety has complex multiplication**: its rational
 endomorphism algebra is the zero ring, which is a commutative semisimple `ℚ`-algebra of

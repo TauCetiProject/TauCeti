@@ -168,6 +168,13 @@ theorem Hom.baseChange_injective (A B : AbelianVariety K) (L : Type u) [Field L]
   rw [← (isPullback_toSchemeHom_baseChange f L).w, ← (isPullback_toSchemeHom_baseChange g L).w]
   exact congrArg (fun k : A.baseChange L ⟶ B.baseChange L ↦ Hom.toSchemeHom k ≫ B.baseChangeπ L) h
 
+/-- Extension of the ground field cancels from an equation of homomorphisms
+(`AbelianVariety.Hom.baseChange_injective`). -/
+@[simp]
+theorem Hom.baseChange_inj {A B : AbelianVariety K} {f g : A ⟶ B} (L : Type u) [Field L]
+    [Algebra K L] : Hom.baseChange f L = Hom.baseChange g L ↔ f = g :=
+  ⟨fun h ↦ Hom.baseChange_injective A B L h, fun h ↦ h ▸ rfl⟩
+
 /-- A property invariant under isomorphisms holds for the underlying scheme morphism of a
 base-changed homomorphism exactly when it holds for the pullback morphism. -/
 lemma baseChange_property_iff {A B : AbelianVariety K} (f : A ⟶ B)
