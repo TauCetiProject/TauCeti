@@ -191,7 +191,9 @@ theorem differentiable_unitaryOrbitalIntegral {V : Type*} [NormedAddCommGroup V]
   (differentiable_unitaryOrbitalIntegral_of A).comp (f := fun v i j ↦ Z v i j)
     (differentiable_pi'' fun i ↦ differentiable_pi'' fun j ↦ hZ i j)
 
-/-- Relabelling both matrices along the same bijection does not change the orbital integral. -/
+/-- Relabelling both matrices along the same bijection does not change the orbital integral. Tagged
+`simp↓` so that it fires before `Matrix.reindex_apply` expands the relabellings to submatrices. -/
+@[simp↓]
 theorem unitaryOrbitalIntegral_reindex {κ : Type*} [Fintype κ] [DecidableEq κ] (e : ι ≃ κ)
     (A B : Matrix ι ι ℂ) :
     unitaryOrbitalIntegral (A.reindex e e) (B.reindex e e) = unitaryOrbitalIntegral A B := by
