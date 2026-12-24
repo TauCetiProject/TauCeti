@@ -468,7 +468,7 @@ def relativePicardDegreeTranslateIso :
       relativePicardDegreeTranslateEquiv_apply_val, Subfunctor.toFunctor_map, TypeCat.ofHom_apply]
     rw [← Over.mkIdTerminal.map_op_map_from_op_apply
       ((relativePicardFppfSheaf f).obj ⋙ forget AddCommGrpCat) φ.unop c.val]
-    exact (((relativePicardFppfSheaf f).obj.map φ).hom.map_add x.val _).symm)
+    exact (relativePicardFppfSheaf_forget_map_add f φ x.val _).symm)
 
 /-- The forward map adds the restriction of the translating class. -/
 @[simp↓]

@@ -39,11 +39,11 @@ public section
 
 open CategoryTheory
 
-universe u
+universe w u
 
 namespace TauCeti.CommAlgCat.HodgePair
 
-variable {k : Type u} [CommRing k] {R : HodgePair.{u} k ⥤ Type u} {c : HodgePair.{u} k}
+variable {k : Type u} [CommRing k] {R : HodgePair.{u} k ⥤ Type w} {c : HodgePair.{u} k}
 
 /-- The exterior algebra `⋀_B B^κ` as a module over `A`, for a point `(A, A^ι) ⟶ (B, B^κ)` of a
 functor corepresented by the pair `c = (A, A^ι)`. -/

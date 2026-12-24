@@ -19,7 +19,8 @@ This file computes with the rational-centred enclosures `TauCeti.PadicEnclosure 
 enclosures of `x` and `y` it gives enclosures of `x + y`, `-x`, `x - y`, `x⁻¹`, `x / y`, of linear
 combinations with rational coefficients, and of the values at `x` of polynomials with rational
 coefficients. The centre is always the result of the same operation on the centres, in
-`ℚ`, and the precision is an explicit integer.
+`ℚ`, and the precision is an explicit integer. Products are `TauCeti.PadicEnclosure.mul`, in
+`TauCeti.NumberTheory.Enclosure.Padic.Basic`.
 
 The lower bound for the valuation of `x` that enters these precisions is the valuation component
 `TauCeti.PadicEnclosure.normalizedVal` of the enclosure `(c, N)`: it is `N` for `c = 0` and
@@ -78,11 +79,11 @@ private theorem mulValuation_sub_le (E : PadicEnclosure p x) :
 
 private theorem mulValuation_center_le (E : PadicEnclosure p x) :
     Padic.mulValuation (E.center : ℚ_[p]) ≤ exp (-E.normalizedVal) :=
-  Padic.norm_le_zpow_iff_mulValuation_le_exp.mp E.norm_center_le
+  Padic.norm_le_zpow_iff_mulValuation_le_exp.mp E.norm_center_le_zpow_neg_normalizedVal
 
 private theorem mulValuation_le (E : PadicEnclosure p x) :
     Padic.mulValuation x ≤ exp (-E.normalizedVal) :=
-  Padic.norm_le_zpow_iff_mulValuation_le_exp.mp E.norm_le
+  Padic.norm_le_zpow_iff_mulValuation_le_exp.mp E.norm_le_zpow_neg_normalizedVal
 
 private theorem mulValuation_center_eq (E : PadicEnclosure p x) (h : E.normalizedVal < E.prec) :
     Padic.mulValuation (E.center : ℚ_[p]) = exp (-E.normalizedVal) := by
