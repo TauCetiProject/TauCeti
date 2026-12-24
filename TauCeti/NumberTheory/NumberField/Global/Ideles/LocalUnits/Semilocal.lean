@@ -35,11 +35,8 @@ variable (K p) in
 /-- Assemble the local units above `p` into a unit of the integral `p`-adic algebra. -/
 def padicIntegralAlgebraUnitsEquiv :
     LocalUnitsAt (𝓞 K) K p ≃ₜ* (PadicIntegralAlgebra K p)ˣ :=
-  -- The dependent product needs the underlying place to be unchanged by definition.
-  have h : ⇑(PrimesDividingNat.equivLiesOver (𝓞 K) p) = fun w ↦ ⟨w.val, w.liesOver⟩ :=
-    funext PrimesDividingNat.equivLiesOver_apply
-  let e := Equiv.ofBijective _ (h ▸ (PrimesDividingNat.equivLiesOver (𝓞 K) p).bijective)
-  (ContinuousMulEquiv.piCongrLeft (fun w ↦ ((Subtype.val w).adicCompletionIntegers K)ˣ) e).trans
+  (ContinuousMulEquiv.piCongrLeft (fun w ↦ ((Subtype.val w).adicCompletionIntegers K)ˣ)
+    (PrimesDividingNat.equivLiesOver (𝓞 K) p)).trans
     (unitsSemilocalEquiv K p).symm
 
 /-- The inverse reads each local unit from the corresponding semilocal coordinate. -/
@@ -47,9 +44,13 @@ def padicIntegralAlgebraUnitsEquiv :
     (w : PrimesDividingNat (𝓞 K) p) :
     ((padicIntegralAlgebraUnitsEquiv K p).symm x w).val =
       semilocalEquiv K p x.val ⟨w.val, w.liesOver⟩ := by
-  simp only [padicIntegralAlgebraUnitsEquiv, ContinuousMulEquiv.symm_trans_apply,
-    ContinuousMulEquiv.symm_symm, ContinuousMulEquiv.piCongrLeft_symm_apply,
-    Equiv.ofBijective_apply, val_unitsSemilocalEquiv_apply]
+  rw [← val_unitsSemilocalEquiv_apply]
+  -- By definition the inverse of the composite is the semilocal equivalence followed by the inverse
+  -- of the reindexing, and `equivLiesOver` sends `w` to `⟨w.val, w.liesOver⟩`. The type of a
+  -- coordinate depends on its index, so rewriting with `symm_trans_apply` or
+  -- `equivLiesOver_apply` gives an ill-typed goal.
+  exact congrArg Units.val (ContinuousMulEquiv.piCongrLeft_symm_apply _
+    (PrimesDividingNat.equivLiesOver (𝓞 K) p) (unitsSemilocalEquiv K p x) w)
 
 /-- The semilocal coordinate at a prime divisor is the original local unit. -/
 @[simp] theorem semilocalEquiv_padicIntegralAlgebraUnitsEquiv_apply (u : LocalUnitsAt (𝓞 K) K p)

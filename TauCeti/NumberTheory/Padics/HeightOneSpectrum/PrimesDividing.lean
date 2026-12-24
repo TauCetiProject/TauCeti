@@ -50,9 +50,11 @@ theorem PrimesDividingNat.liesOver (w : PrimesDividingNat R p) :
 
 variable [IsDedekindDomain R]
 
+-- Products over these primes are reindexed along this equivalence, and their factors match only
+-- when the underlying prime is unchanged by definition.
 variable (R p) in
 /-- For prime `p`, the prime divisors of `(p)` are the nonzero primes lying over `(p)` in `ℤ`. -/
-def PrimesDividingNat.equivLiesOver :
+@[expose] def PrimesDividingNat.equivLiesOver :
     PrimesDividingNat R p ≃ {w : HeightOneSpectrum R // w.asIdeal.LiesOver
       ((Rat.HeightOneSpectrum.primesEquiv (R := ℤ)).symm (⟨p, Fact.out⟩ : Nat.Primes)).asIdeal} :=
   Equiv.subtypeEquivRight fun w ↦ ⟨fun h ↦ PrimesDividingNat.liesOver ⟨w, h⟩, fun h ↦ by

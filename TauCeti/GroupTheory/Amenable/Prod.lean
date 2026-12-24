@@ -131,9 +131,7 @@ instance Amenable.pi {ι : Type u} [Finite ι] {G : ι → Type v} [∀ i, Group
       Amenable (∀ i, G i)) ?_ ?_ ?_ ι G
   · -- Reindex along `e : α ≃ β` by the cast isomorphism `(∀ a, G (e a)) ≃ (∀ b, G b)`.
     intro α β e h G _ _ _ _
-    have := h (fun a => G (e a))
-    let φ := ContinuousMulEquiv.piCongrLeft G e
-    exact .of_denseRange φ.toContinuousMonoidHom φ.surjective.denseRange
+    exact (ContinuousMulEquiv.piCongrLeft G e).amenable_iff.mp (h fun a => G (e a))
   · -- The empty product is the trivial group.
     intro G _ _ _ _
     infer_instance
