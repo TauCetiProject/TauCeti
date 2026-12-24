@@ -20,6 +20,7 @@ import Mathlib.Algebra.Polynomial.Roots
 import Mathlib.RingTheory.Binomial
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Polynomial.Sequence
+import TauCeti.Algebra.Ring.Commutator
 
 /-!
 # Pochhammer polynomials
@@ -217,12 +218,8 @@ theorem pow_mul_pow_eq_descPochhammer_eval {R : Type*} [Ring R] {a b : R}
     a ^ n * b ^ n = (descPochhammer R n).eval (a * b) := by
   -- Moving `a b` past `aⁿ` shifts it by `n`.
   have key (n : ℕ) : a * b * a ^ n = a ^ n * (a * b + n) := by
-    induction n with
-    | zero => simp
-    | succ n ih =>
-      rw [pow_succ, ← mul_assoc, ih]
-      simp only [Nat.cast_succ, mul_add, add_mul, mul_assoc, h, (Nat.cast_commute n a).eq]
-      abel
+    simpa using Associative.mul_pow_eq_pow_mul_add_nsmul (a := a * b) (x := a) (c := 1)
+      (by rw [mul_assoc, h]) (Commute.one_left a) n
   induction n with
   | zero => simp
   | succ n ih =>

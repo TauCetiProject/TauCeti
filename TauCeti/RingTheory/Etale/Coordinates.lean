@@ -202,9 +202,7 @@ theorem TauCeti.etale_aeval_iff [Algebra.FinitePresentation k R] :
   rw [← TauCeti.formallyEtale_aeval_iff]
   refine ⟨fun hx ↦ formallyEtale_algebraMap.2 (etale_algebraMap.1 hx).formallyEtale, fun hx ↦ ?_⟩
   have : Algebra.FormallyEtale (MvPolynomial ι k) R := formallyEtale_algebraMap.1 hx
-  have := Module.Basis.finitePresentation_mvPolynomial <|
-    ((KaehlerDifferential.mvPolynomialBasis k ι).baseChange R).map
-      (KaehlerDifferential.tensorKaehlerEquivOfFormallyEtale k (MvPolynomial ι k) R)
+  have := hx.kaehlerBasis.finitePresentation_mvPolynomial
   exact etale_algebraMap.2 ⟨inferInstance, inferInstance⟩
 
 /-- Shifting formally étale coordinates `x : ι → R` by scalars `c : ι → k` yields formally étale
