@@ -1,0 +1,80 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Geometry.Manifold.ContMDiff.NormedSpace
+public import Mathlib.Geometry.Manifold.IsManifold.ExtChartAt
+import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
+import TauCeti.Geometry.Manifold.ContMDiff.ChartCutoff
+
+/-!
+# Compactly supported functions that read a chart near a compact set
+
+Let `K` be a compact subset of the source of the extended chart `ψ` at a point of a
+finite-dimensional real `C^n` manifold `M` without boundary, `n ≤ ∞`. Functions on `M` and functions
+on the model space correspond near `K`, with compactly supported representatives:
+
+* every `C^n` map `g` on the model space is, near `K`, the coordinate expression of a compactly
+  supported `C^n` map `Φ` on `M`: `Φ = g ∘ ψ` near every point of `K`
+  (`TauCeti.Manifold.exists_contMDiff_eventuallyEq_comp_extChartAt`). For `g = 1` this is a cutoff
+  function, and for `g = id` a globally defined `C^n` map that agrees with the chart near `K`;
+* every `C^n` function `φ` on `M` is, near `K`, a compactly supported `C^n` function of the chart:
+  `φ = g ∘ ψ` near every point of `K`
+  (`TauCeti.Manifold.exists_contDiff_eventuallyEq_comp_extChartAt`).
+-/
+
+public section
+
+open Function Set
+open scoped ContDiff Manifold Topology
+
+namespace TauCeti.Manifold
+
+variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless] [TopologicalSpace M]
+  [ChartedSpace H M] {n : WithTop ℕ∞} [IsManifold I n M] {x₀ : M} {K : Set M}
+
+/-- A `C^n` map `g` on the model space, read in the extended chart at `x₀`, agrees near every point
+of a compact subset `K` of the chart source with a compactly supported `C^n` map on the manifold,
+supported in the chart source. -/
+theorem exists_contMDiff_eventuallyEq_comp_extChartAt [T2Space M] {F : Type*}
+    [NormedAddCommGroup F] [NormedSpace ℝ F] (hn : n ≤ ∞) (hK : IsCompact K)
+    (hKs : K ⊆ (extChartAt I x₀).source) {g : E → F} (hg : ContDiff ℝ n g) :
+    ∃ Φ : M → F, ContMDiff I 𝓘(ℝ, F) n Φ ∧ HasCompactSupport Φ ∧
+      tsupport Φ ⊆ (extChartAt I x₀).source ∧ ∀ x ∈ K, Φ =ᶠ[𝓝 x] g ∘ extChartAt I x₀ := by
+  obtain ⟨ψ, hψ, -, h1, hψc, hψs⟩ :=
+    (hK.image_of_continuousOn ((continuousOn_extChartAt x₀).mono hKs)
+      ).exists_contDiff_cutoff_eventuallyEq_one (isOpen_extChartAt_target (I := I) x₀)
+      (image_subset_iff.2 fun x hx ↦ (extChartAt I x₀).map_source (hKs hx))
+  have hs : tsupport (fun y ↦ ψ y • g y) ⊆ (extChartAt I x₀).target :=
+    (tsupport_smul_subset_left ψ g).trans hψs
+  obtain ⟨Φ, hΦ, hΦc, hΦs, hΦe⟩ := exists_contMDiff_comp_extChartAt_symm_eq (I := I) (c := x₀)
+    ((hψ.of_le hn).smul hg) hψc.smul_right hs
+  refine ⟨Φ, hΦ, hΦc, hΦs.trans ?_, fun x hx ↦ ?_⟩
+  · rintro _ ⟨y, hy, rfl⟩
+    exact (extChartAt I x₀).map_target (hs hy)
+  · filter_upwards [extChartAt_source_mem_nhds' (hKs hx),
+      (continuousAt_extChartAt' (hKs hx)).eventually (h1 _ (mem_image_of_mem _ hx))] with z hz hz1
+    have h := hΦe _ ((extChartAt I x₀).map_source hz)
+    rwa [(extChartAt I x₀).left_inv hz, Pi.smul_apply', hz1, one_smul] at h
+
+/-- A `C^n` function on the manifold agrees, near every point of a compact subset `K` of the source
+of the extended chart at `x₀`, with a compactly supported `C^n` function on the model space read in
+that chart. -/
+theorem exists_contDiff_eventuallyEq_comp_extChartAt (hn : n ≤ ∞) (hK : IsCompact K)
+    (hKs : K ⊆ (extChartAt I x₀).source) {φ : M → ℝ} (hφ : ContMDiff I 𝓘(ℝ) n φ) :
+    ∃ g : E → ℝ, ContDiff ℝ n g ∧ HasCompactSupport g ∧
+      ∀ x ∈ K, φ =ᶠ[𝓝 x] g ∘ extChartAt I x₀ := by
+  obtain ⟨ψ, hψ, -, h1, hψc, hψs⟩ :=
+    (hK.image_of_continuousOn ((continuousOn_extChartAt x₀).mono hKs)
+      ).exists_contDiff_cutoff_eventuallyEq_one (isOpen_extChartAt_target (I := I) x₀)
+      (image_subset_iff.2 fun x hx ↦ (extChartAt I x₀).map_source (hKs hx))
+  refine ⟨_, (hψ.of_le hn).mul_comp_extChartAt_symm hψs hφ, hψc.mul_right, fun x hx ↦ ?_⟩
+  filter_upwards [extChartAt_source_mem_nhds' (hKs hx),
+    (continuousAt_extChartAt' (hKs hx)).eventually (h1 _ (mem_image_of_mem _ hx))] with z hz hz1
+  simp only [comp_apply, hz1, one_mul, (extChartAt I x₀).left_inv hz]
+
+end TauCeti.Manifold
