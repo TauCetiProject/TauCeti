@@ -6,9 +6,10 @@ Authors: Axel Delaval, Jie Xu, Shitan Xu
 module
 
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Degree.Component
+public import TauCeti.AlgebraicGeometry.Pullback.FirstProjection
 public import TauCeti.AlgebraicGeometry.ResidueField
 import TauCeti.AlgebraicGeometry.Morphisms.QuasiSeparated
-import TauCeti.AlgebraicGeometry.Pullback.Over
+import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Map
 
 /-!
 # Pointwise degree of relative Picard classes
@@ -17,6 +18,11 @@ For a quasi-compact and quasi-separated family, the degree of a relative Picard 
 geometric point depends only on its image in the test scheme. This defines a degree function
 on the underlying space, natural in the test scheme, whose constant sections are the degree
 subfunctors of the relative Picard sheaf.
+
+For a section represented by a line bundle, its pointwise degree is the Euler degree of
+the representative restricted to the residue fibre, provided that fibre is quasi-compact
+and quasi-separated. The degree can equivalently be computed at any field-valued point
+above the residue point. This gives both the scheme and affine ideal residue-field comparisons.
 -/
 
 public section
@@ -103,8 +109,8 @@ theorem relativePicardFppfSheafFiberDegree_comp_specMap {K L : Type u}
     (Spec.map α) rfl a ha
   rw [h, relativePicardFppfSheafFiberDegree_eq_of_restrict_eq f ξ σ a ha]
   simpa only [Category.comp_id] using
-    relativePicardFiberDegree_comp f (T := op (Over.mk g)) (Spec.map α) (𝟙 _)
-      (QuotientGroup.mk a)
+    relativePicardFiberDegree_comp_of_quasiCompact_of_quasiSeparated f (T := op (Over.mk g))
+      (Spec.map α) (𝟙 _) (QuotientGroup.mk a)
 
 /-- Geometric points with the same image give the same fibre degree. -/
 theorem relativePicardFppfSheafFiberDegree_eq_of_image_eq {K L : Type u}
@@ -132,6 +138,25 @@ theorem relativePicardFppfSheafDegree_apply_geometricPoint {K : Type u} [Field K
   exact relativePicardFppfSheafFiberDegree_eq_of_image_eq f _ ξ
     (T.unop.left.fromSpecAlgebraicClosure_apply _ _) σ
 
+omit [QuasiCompact f] [QuasiSeparated f] in
+/-- On a quasi-compact, quasi-separated residue fibre, the pointwise degree of a section
+represented by a line bundle can be computed at any field-valued point above it. -/
+theorem relativePicardFppfSheafDegree_toFppfSheaf_of_compactSpace_of_quasiSeparatedSpace
+    {K : Type u} [Field K] (ξ : Spec (.of K) ⟶ T.unop.left)
+    (t : T.unop.left) (hξ : ξ default = t)
+    [CompactSpace ↥(pullback (pullback.fst T.unop.hom f) (T.unop.left.fromSpecResidueField t))]
+    [QuasiSeparatedSpace ↥(pullback (pullback.fst T.unop.hom f)
+      (T.unop.left.fromSpecResidueField t))]
+    (a : LineBundleClass (pullback T.unop.hom f)) :
+    relativePicardFppfSheafDegree f
+        ((relativePicardToFppfSheaf f).app T (relativePicardAddPresheafMk f T a))
+        t = relativePicardFiberDegree f ξ (QuotientGroup.mk a) := by
+  subst t
+  rw [relativePicardFppfSheafDegree, Scheme.fromSpecAlgebraicClosure_def,
+    relativePicardFppfSheafFiberDegree_toFppfSheaf]
+  exact (relativePicardFiberDegree_comp f _ _ _).trans
+    (relativePicardFiberDegree_eq_fromSpecResidueField f ξ default _ rfl _).symm
+
 /-- The degree of a section represented by a line bundle can be computed over any field
 of definition of a point, including its residue field. -/
 @[simp]
@@ -140,13 +165,95 @@ theorem relativePicardFppfSheafDegree_toFppfSheaf {K : Type u} [Field K]
     relativePicardFppfSheafDegree f
         ((relativePicardToFppfSheaf f).app T (relativePicardAddPresheafMk f T a))
         (ξ default) = relativePicardFiberDegree f ξ (QuotientGroup.mk a) := by
-  let α := Spec.map (CommRingCat.ofHom (algebraMap K (AlgebraicClosure K)))
-  have hx : (α ≫ ξ) default = ξ default := by
-    rw [Scheme.Hom.comp_apply]
-    exact congrArg ξ (Subsingleton.elim _ _)
-  rw [← hx, relativePicardFppfSheafDegree_apply_geometricPoint,
-    relativePicardFppfSheafFiberDegree_toFppfSheaf]
-  exact relativePicardFiberDegree_comp f α ξ (QuotientGroup.mk a)
+  have : QuasiSeparatedSpace ↥(pullback (pullback.fst T.unop.hom f)
+      (T.unop.left.fromSpecResidueField (ξ default))) :=
+    quasiSeparatedSpace_of_quasiSeparated (pullback.snd _ _)
+  exact relativePicardFppfSheafDegree_toFppfSheaf_of_compactSpace_of_quasiSeparatedSpace
+    f ξ _ rfl a
+
+omit [QuasiCompact f] [QuasiSeparated f] in
+/-- On a quasi-compact, quasi-separated selected residue fibre, the Euler degree of a
+representative is the pointwise degree of its Picard section. -/
+theorem eulerDegree_fiber_eq_relativePicardFppfSheafDegree {T : Over S}
+    (L : InvertibleSheaf (pullback T.hom f)) (t : T.left)
+    [hCompact : CompactSpace ((pullback.fst T.hom f).fiber t)]
+    [hSep : QuasiSeparatedSpace ((pullback.fst T.hom f).fiber t)] :
+    let π := pullback.fst T.hom f
+    letI := π.fiberOverSpecResidueField t
+    ((InvertibleSheaf.pullback (π.fiberι t)).obj L).eulerDegree (T.left.residueField t) =
+      relativePicardFppfSheafDegree f (T := op T)
+        ((relativePicardToFppfSheaf f).app (op T)
+          (relativePicardAddPresheafMk f (op T) (LineBundleClass.mk L))) t := by
+  -- The field-extension comparison is stated for the pullback along the residue point.
+  rw [Scheme.Hom.fiber] at hCompact hSep
+  let : (pullback (pullback.fst T.hom f) (T.left.fromSpecResidueField t)).Over
+    (Spec (T.left.residueField t)) := ⟨pullback.snd _ _⟩
+  -- Unfolding `fiber` and its projections in the goal leaves the dependent `Over` instance
+  -- on the opaque fibre object, preventing the subsequent rewrite by `pullback_mk`.
+  -- Use `change` to present the pullback object, first projection and its second-projection
+  -- structure map together, so that the residue-field Euler degree has matching instances.
+  change ((InvertibleSheaf.pullback
+    (pullback.fst (pullback.fst T.hom f) (T.left.fromSpecResidueField t))).obj L).eulerDegree
+    (T.left.residueField t) = _
+  let ξ := T.left.fromSpecResidueField t
+  have hξ : ξ default = t := T.left.fromSpecResidueField_apply t default
+  rw [← LineBundleClass.eulerDegree_mk, ← LineBundleClass.pullback_mk]
+  have h := relativePicardFppfSheafDegree_toFppfSheaf_of_compactSpace_of_quasiSeparatedSpace
+    f (T := op T) ξ t hξ (LineBundleClass.mk L)
+  have he := relativePicardFiberDegree_mk_eq_eulerDegree_pullback f (T := T) ξ
+    (LineBundleClass.mk L)
+  exact he.symm.trans h.symm
+
+omit [QuasiCompact f] [QuasiSeparated f] in
+open scoped PullbackFirstProjection in
+/-- On a quasi-compact, quasi-separated fibre over the ideal residue field of an affine test
+scheme, the Euler degree of a representative is the pointwise degree of its Picard section. -/
+theorem eulerDegree_residueFiber_eq_relativePicardFppfSheafDegree {R : Type u} [CommRing R]
+    (a : Spec (.of R) ⟶ S) (L : InvertibleSheaf (pullback a f)) (p : PrimeSpectrum R)
+    [hCompact : CompactSpace ↥(pullback (pullback.fst a f)
+      (Spec.algebraMap R p.asIdeal.ResidueField))]
+    [hSep : QuasiSeparatedSpace ↥(pullback (pullback.fst a f)
+      (Spec.algebraMap R p.asIdeal.ResidueField))] :
+    (L.residueFiber p).eulerDegree p.asIdeal.ResidueField =
+      relativePicardFppfSheafDegree f (T := op (Over.mk a))
+        ((relativePicardToFppfSheaf f).app (op (Over.mk a))
+          (relativePicardAddPresheafMk f (op (Over.mk a)) (LineBundleClass.mk L))) p := by
+  let t : Spec (.of R) := p
+  let ξ := Spec.algebraMap R p.asIdeal.ResidueField
+  let ψ := Spec.map (Scheme.Spec.residueFieldIso (.of R) p).inv
+  have hψ : ψ ≫ ξ = (Spec (.of R)).fromSpecResidueField t :=
+    Scheme.Spec.map_residueFieldIso_inv_eq_fromSpecResidueField (.of R) p
+  have hdefault : (default : Spec (.of p.asIdeal.ResidueField)) = IsLocalRing.closedPoint _ :=
+    Subsingleton.elim _ _
+  have hξ : ξ default = t := by
+    rw [hdefault]
+    exact Spec.map_algebraMap_residueField_closedPoint p
+  let π := pullback.fst a f
+  let q := pullback.mapSnd π ξ (ψ ≫ ξ) ψ rfl
+  have : IsIso ψ := inferInstanceAs (IsIso (Spec.map (Scheme.Spec.residueFieldIso (.of R) p).inv))
+  have : IsIso q := (isPullback_mapSnd_snd ψ ξ π).isIso_fst_of_isIso
+  let T := op (Over.mk a)
+  have : CompactSpace ↥(pullback (pullback.fst T.unop.hom f)
+      (T.unop.left.fromSpecResidueField t)) := by
+    -- Expose the first projection and affine test scheme to use the residue-field isomorphism.
+    change CompactSpace ↥(pullback π ((Spec (.of R)).fromSpecResidueField t))
+    rw [← hψ]
+    exact QuasiCompact.compactSpace_of_compactSpace q
+  have : QuasiSeparatedSpace ↥(pullback (pullback.fst T.unop.hom f)
+      (T.unop.left.fromSpecResidueField t)) := by
+    -- The scheme residue fibre is the same affine pullback as for compactness.
+    change QuasiSeparatedSpace ↥(pullback π ((Spec (.of R)).fromSpecResidueField t))
+    rw [← hψ]
+    exact quasiSeparatedSpace_of_quasiSeparated q
+  calc
+    _ = relativePicardFiberDegree f (T := T) ξ (QuotientGroup.mk (LineBundleClass.mk L)) := by
+      rw [relativePicardFiberDegree_mk_eq_eulerDegree_pullback f (T := Over.mk a)]
+      simp only [LineBundleClass.pullback_mk, LineBundleClass.eulerDegree_mk,
+        InvertibleSheaf.residueFiber_def]
+      -- Both displayed family maps are the first projection of the same pullback.
+      rfl
+    _ = _ := (relativePicardFppfSheafDegree_toFppfSheaf_of_compactSpace_of_quasiSeparatedSpace
+      f (T := T) ξ t hξ (LineBundleClass.mk L)).symm
 
 /-- Restricting a section pulls back its pointwise degree function. -/
 @[simp]
