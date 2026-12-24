@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Convex.Subdifferential.Basic
 public import Mathlib.Analysis.Convex.Strong.InnerProductSpace
 import TauCeti.Analysis.Convex.Function.Uniform
-import Mathlib.Analysis.InnerProductSpace.Basic
+import TauCeti.Analysis.Convex.Subdifferential.Strong.ConvexMinimizer
 
 /-!
 # Uniform and strong monotonicity of subgradients
@@ -92,13 +92,5 @@ theorem StrongConvexOn.norm_sub_le_div_of_mem_subdifferential
     (hH : StrongConvexOn univ θ H) (hθ : 0 < θ) {x y p q : E}
     (hp : p ∈ subdifferential (innerₗ E) (fun z ↦ (H z : EReal)) x)
     (hq : q ∈ subdifferential (innerₗ E) (fun z ↦ (H z : EReal)) y) :
-    ‖x - y‖ ≤ ‖p - q‖ / θ := by
-  have h := hH.le_apply_sub_of_mem_subdifferential (innerₗ E) hp hq
-  simp only [innerₗ_apply_apply, ← inner_sub_right] at h
-  have hb := h.trans (real_inner_le_norm (x - y) (p - q))
-  rw [le_div_iff₀ hθ]
-  by_cases hxy : x = y
-  · simp [hxy, norm_nonneg]
-  · have hn : 0 < ‖x - y‖ := norm_pos_iff.2 (sub_ne_zero.2 hxy)
-    apply (mul_le_mul_iff_right₀ hn).1
-    nlinarith only [hb]
+    ‖x - y‖ ≤ ‖p - q‖ / θ :=
+  strongConvex_norm_sub_le_of_mem_subdifferential hH.convex_epigraph_coe_sub hθ hp hq
