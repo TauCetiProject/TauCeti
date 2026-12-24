@@ -80,12 +80,14 @@ theorem continuous_restrictTo (h : W ⊆ V) : Continuous (restrictTo (E := E) h)
       (continuous_equivPi V))
 
 /-- Restriction commutes with the involution. -/
+@[simp]
 theorem restrictTo_star (h : W ⊆ V) (y : CompletionsAt E V) :
     restrictTo h (star y) = star (restrictTo h y) := by
   ext w
   rw [restrictTo_apply, star_apply, star_apply, restrictTo_apply]
 
 /-- Restriction from `V` after restriction from the finite adeles is restriction to `W`. -/
+@[simp]
 theorem restrictTo_restrict (h : W ⊆ V) (a : 𝔸ᶠ[E]) :
     restrictTo h (restrict V a) = restrict W a := by
   ext w

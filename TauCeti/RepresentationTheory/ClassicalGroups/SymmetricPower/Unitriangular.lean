@@ -197,8 +197,7 @@ theorem polynomialMonomial_mem_of_X_zero_pow_mem {x : Fin (d + 1) → K}
   have hexp (t : K) :
       polynomialAction (transvection (1 : Fin 2) 0 t) (X 0 ^ d) =
         ∑ k ∈ Finset.range (d + 1), t ^ k • ((d.choose k : K) • polynomialMonomial K d k) := by
-    rw [← polynomialMonomial_zero_right, polynomialAction_transvection_one_zero_polynomialMonomial
-      t (Nat.zero_le d)]
+    rw [← polynomialMonomial_zero_right, polynomialAction_transvection_one_zero_polynomialMonomial]
     simp only [Nat.sub_zero, zero_add, smul_smul, mul_comm]
   exact (W.smul_mem_iff hdi).mp <| mem_of_forall_sum_range_pow_smul_mem W hx
     (u := fun k ↦ (d.choose k : K) • polynomialMonomial K d k) (fun i ↦ hexp (x i) ▸ hl i _ h0)
