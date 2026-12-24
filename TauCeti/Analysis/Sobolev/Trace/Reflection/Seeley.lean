@@ -503,17 +503,42 @@ private theorem summable_seeleyCoeff_smul_seeleyCutoff [CompleteSpace F] {f : �
   gcongr
   exact hC.self_of_nhds hz k
 
+section
+
+variable {T t : ℝ}
+
+/-- The rescaled cutoff vanishes once the reflected times reach the slab endpoint. -/
+theorem slabCutoff_eq_zero (hT : 0 < T) {N k : ℕ} (hN : T ≤ -2 ^ N * t)
+    (hk : N ≤ k) : Real.smoothTransition (2 + 2 ^ k * (2 * t / T)) = 0 := by
+  have ht : t ≤ 0 := (neg_of_mul_pos_right (hT.trans_le hN) (by simp)).le
+  have hcut : T ≤ -2 ^ k * t := hN.trans
+    (mul_le_mul_of_nonpos_right (neg_le_neg (pow_le_pow_right₀ one_le_two hk)) ht)
+  apply Real.smoothTransition.zero_of_nonpos
+  field_simp
+  linarith
+
+/-- Only indices below `N` can contribute once the `N`th reflected time reaches `T`. -/
+theorem slabSupport_subset {V : Type*} [Zero V] [SMulWithZero ℝ V]
+    (hT : 0 < T) {N : ℕ} (hN : T ≤ -2 ^ N * t)
+    (u : ℕ → V) :
+    Function.support (fun k : ℕ ↦ seeleyCoeff k •
+      Real.smoothTransition (2 + 2 ^ k * (2 * t / T)) • u k) ⊆ ↑(Finset.range N) := by
+  intro k hk
+  by_contra h
+  have hNk : N ≤ k := by simpa using h
+  exact hk (by simp only [slabCutoff_eq_zero hT hN hNk, zero_smul, smul_zero])
+
+end
+
 /-- At a point of the open lower half-space only finitely many terms of the series defining the
 extension are nonzero, so it is summable for every input. -/
 private theorem summable_seeleyCoeff_smul_of_neg (f : ℝ × E → F) {z : ℝ × E} (hz : z.1 < 0) :
     Summable fun k ↦
       seeleyCoeff k • Real.smoothTransition (2 + 2 ^ k * z.1) • f (timeScale (-2 ^ k) z) := by
   obtain ⟨N, hN⟩ := exists_lt_neg_two_pow_mul 2 hz
-  refine summable_of_ne_finset_zero (s := Finset.range N) fun k hk ↦ ?_
-  have hkN : N ≤ k := by simpa using hk
-  have h2 : 2 < -2 ^ k * z.1 := hN.trans_le
-    (mul_le_mul_of_nonpos_right (neg_le_neg (pow_le_pow_right₀ one_le_two hkN)) hz.le)
-  rw [Real.smoothTransition.zero_of_nonpos (by linarith), zero_smul, smul_zero]
+  refine summable_of_hasFiniteSupport ((Finset.range N).finite_toSet.subset ?_)
+  simpa only [mul_div_cancel_left₀ _ (two_ne_zero : (2 : ℝ) ≠ 0)] using
+    slabSupport_subset zero_lt_two hN.le (fun k ↦ f (timeScale (-2 ^ k) z))
 
 /-- The extension is additive. -/
 theorem seeleyExtension_add (f g : ℝ × E → F) :

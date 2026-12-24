@@ -39,15 +39,6 @@ namespace TauCeti.HalfSpaceExtension
 
 variable {T t : ℝ}
 
-private theorem slabCutoff_eq_zero (hT : 0 < T) {N k : ℕ} (hN : T ≤ -2 ^ N * t)
-    (hk : N ≤ k) : Real.smoothTransition (2 + 2 ^ k * (2 * t / T)) = 0 := by
-  have ht : t ≤ 0 := (neg_of_mul_pos_right (hT.trans_le hN) (by simp)).le
-  have hcut : T ≤ -2 ^ k * t := hN.trans
-    (mul_le_mul_of_nonpos_right (neg_le_neg (pow_le_pow_right₀ one_le_two hk)) ht)
-  apply Real.smoothTransition.zero_of_nonpos
-  field_simp
-  linarith
-
 section Algebra
 
 variable {V W : Type*} [AddCommMonoid V] [Module ℝ V] [AddCommMonoid W] [Module ℝ W]
@@ -69,15 +60,6 @@ theorem seeleySlabExtension_eq_finsum_proj_of_neg (f : ℝ → V) (ht : t < 0) :
       (∑ᶠ k : ℕ, seeleyCoeff k • Real.smoothTransition (2 + 2 ^ k * (2 * t / T)) •
         (LinearMap.proj (-2 ^ k * t) : (ℝ → V) →ₗ[ℝ] V)) f := by
   rw [seeleySlabExtension, LinearMap.pi_apply, ite_eq_right ht.not_ge]
-
-private theorem slabSupport_subset (hT : 0 < T) {N : ℕ} (hN : T ≤ -2 ^ N * t)
-    (u : ℕ → V) :
-    Function.support (fun k : ℕ ↦ seeleyCoeff k •
-      Real.smoothTransition (2 + 2 ^ k * (2 * t / T)) • u k) ⊆ ↑(Finset.range N) := by
-  intro k hk
-  by_contra h
-  have hNk : N ≤ k := by simpa using h
-  exact hk (by simp only [slabCutoff_eq_zero hT hN hNk, zero_smul, smul_zero])
 
 /-- For `T > 0` and `t < 0`, the extension is the cutoff-weighted sum of the values
 of `f` at the reflected times `-2 ^ k * t`. -/
