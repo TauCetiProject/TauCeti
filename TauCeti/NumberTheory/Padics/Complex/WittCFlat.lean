@@ -41,7 +41,9 @@ The algebra structures over `ℤ_[p]` and `A_inf` are scoped instances in
 
 * `TauCeti.PadicComplexInt.frobWittCFlat_smul`, `TauCeti.PadicComplexInt.galWittCFlat_smul`: the
   two automorphisms are semilinear over the Frobenius of `A_inf` and the action of `σ` on `A_inf`.
-* `TauCeti.PadicComplexInt.frobWittCFlat_galWittCFlat`: they commute.
+
+The two automorphisms commute, by `WittVector.frobenius_smul`; `simp` proves this from
+`frobWittCFlat_apply` and `galWittCFlat_apply`.
 
 ## Provenance
 
@@ -63,8 +65,6 @@ variable {p : ℕ} [Fact p.Prime]
 variable (p) in
 /-- `C♭`, the fraction field of the tilt of `𝓞_ℂ_[p]`. -/
 abbrev CFlat : Type := FractionRing (PreTilt 𝓞_ℂ_[p] p)
-
-instance : CharP (CFlat p) p := IsFractionRing.charP_of_isFractionRing (PreTilt 𝓞_ℂ_[p] p) p
 
 instance : PerfectRing (CFlat p) p := IsFractionRing.perfectRing (PreTilt 𝓞_ℂ_[p] p) p
 
@@ -113,10 +113,6 @@ theorem frobWittCFlat_smul (r : WittVector p (PreTilt 𝓞_ℂ_[p] p)) (x : Witt
   simp only [frobWittCFlat_apply, Algebra.smul_def, map_mul, algebraMap_ainf_wittCFlat_apply,
     WittVector.map_frobeniusEquiv]
 
-/-- The Frobenius of `W(C♭)` fixes `1`. -/
-theorem frobWittCFlat_one : frobWittCFlat (1 : WittVector p (CFlat p)) = 1 := by
-  rw [frobWittCFlat_apply, map_one]
-
 /-- The action of `σ` on `W(C♭)`, a `ℤ_[p]`-linear automorphism. -/
 def galWittCFlat (σ : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p) :
     WittVector p (CFlat p) ≃ₗ[ℤ_[p]] WittVector p (CFlat p) where
@@ -138,12 +134,5 @@ theorem galWittCFlat_smul (σ : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)
     galWittCFlat σ (r • x) = (σ • r) • galWittCFlat σ x := by
   simp only [galWittCFlat_apply, Algebra.smul_def, smul_mul', algebraMap_ainf_wittCFlat_apply,
     WittVector.map_algebraMap_fractionRing_smul]
-
-/-- The Frobenius of `W(C♭)` commutes with the action of `σ`. -/
-theorem frobWittCFlat_galWittCFlat (σ : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)
-    (x : WittVector p (CFlat p)) :
-    frobWittCFlat (galWittCFlat σ x) = galWittCFlat σ (frobWittCFlat x) := by
-  simp only [frobWittCFlat_apply, galWittCFlat_apply, WittVector.frobeniusEquiv_apply,
-    WittVector.frobenius_smul]
 
 end TauCeti.PadicComplexInt

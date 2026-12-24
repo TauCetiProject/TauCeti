@@ -111,10 +111,9 @@ theorem frobeniusEquiv_symm_smul (g : G) (x : WittVector p R) :
 @[simp]
 theorem frobeniusEquiv_pow_smul (a : ℕ) (g : G) (x : WittVector p R) :
     (frobeniusEquiv p R ^ a) (g • x) = g • (frobeniusEquiv p R ^ a) x := by
-  induction a with
-  | zero => simp
-  | succ a ih => rw [pow_succ', RingAut.mul_apply, RingAut.mul_apply, ih, frobeniusEquiv_apply,
-      frobenius_smul]
+  rw [RingAut.coe_pow]
+  exact Function.Commute.iterate_left (f := frobeniusEquiv p R) (g := (g • ·))
+    (frobenius_smul g) a x
 
 /-- The action of `G` commutes with the inverses of the powers of the Witt-vector Frobenius of a
 perfect ring. -/

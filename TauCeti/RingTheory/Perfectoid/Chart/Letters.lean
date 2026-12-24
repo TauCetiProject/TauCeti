@@ -9,7 +9,8 @@ public import Mathlib.NumberTheory.Padics.PadicIntegers
 public import TauCeti.RingTheory.IntegralClosure.AbsolutelyIntegrallyClosed
 public import TauCeti.RingTheory.Perfectoid.Chart
 
-import Mathlib.NumberTheory.Padics.RingHoms
+import TauCeti.FieldTheory.Finite.Card
+import TauCeti.NumberTheory.Padics.PadicInt.Basic
 import TauCeti.RingTheory.WittVector.Teichmuller.Basic
 import TauCeti.RingTheory.WittVector.Teichmuller.Orthogonality
 
@@ -73,21 +74,13 @@ theorem natCard_letter [IsDomain (PreTilt A p)] [IsAbsolutelyIntegrallyClosed (P
     (NeZero.ne f)]
   exact Nat.card_units _
 
-/-- The number of letters is a unit of `ℤ_[p]`: it is `-1` modulo `p`, being one less than the
-cardinality of a finite field of characteristic `p`. -/
+/-- The number of letters is a unit of `ℤ_[p]`: it is the order of the unit group of a finite field
+of characteristic `p`, so it is prime to `p`. -/
 theorem isUnit_card_letter [IsDomain (PreTilt A p)] [NeZero f] [Fintype (Letter A p f)] :
     IsUnit (Fintype.card (Letter A p f) : ℤ_[p]) := by
-  refine .of_map PadicInt.toZMod _ ?_
   let k := frobeniusFixedSubring (PreTilt A p) p f
-  let := (isField_frobeniusFixedSubring (PreTilt A p) p (NeZero.ne f)).toField
-  have hq : (Nat.card k : ZMod p) = 0 := by
-    let := Fintype.ofFinite k
-    rw [ZMod.natCast_eq_zero_iff, ← CharP.cast_eq_zero_iff k p, Nat.card_eq_fintype_card,
-      Nat.cast_card_eq_zero]
-  have hcard : Nat.card (Letter A p f) = Nat.card k - 1 := Nat.card_units k
-  rw [Fintype.card_eq_nat_card, hcard, map_natCast, Nat.cast_sub Nat.card_pos, hq, Nat.cast_one,
-    zero_sub]
-  exact isUnit_one.neg
+  rw [PadicInt.isUnit_natCast_iff, Fintype.card_eq_nat_card, ← CharP.cast_eq_zero_iff k p]
+  exact FiniteField.natCast_natCard_units_ne_zero k
 
 /-- The number of letters is invertible in `ℤ_[p]`. -/
 instance [IsDomain (PreTilt A p)] [NeZero f] [Fintype (Letter A p f)] :
@@ -113,9 +106,7 @@ theorem letterFrob_apply (i : Letter A p f) : letterFrob A p f i = i ^ p :=
 /-- The `a`-th power of `letterFrob` is `i ↦ i ^ (p ^ a)`. -/
 @[simp]
 theorem letterFrob_pow_apply (a : ℕ) (i : Letter A p f) : (letterFrob A p f ^ a) i = i ^ p ^ a := by
-  induction a with
-  | zero => simp
-  | succ a ih => rw [pow_succ', Equiv.Perm.mul_apply, ih, letterFrob_apply, ← pow_mul, ← pow_succ]
+  rw [Equiv.Perm.coe_pow, funext letterFrob_apply, pow_iterate]
 
 /-- The letter `a` steps before `i`: the letter `i'` with `i' ^ (p ^ a) = i`
 (`Letter.stepBack_pow`). -/
