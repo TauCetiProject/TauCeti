@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Monoidal.Transport
-public import TauCeti.CategoryTheory.Monoidal.ListTensor
+public import TauCeti.CategoryTheory.Monoidal.ListTensor.Basic
 
 /-!
 # The strict monoidal category of tensor words
@@ -15,6 +15,11 @@ Given a family of objects `X : ι → C`, objects of `ListTensorCategory X` are 
 A morphism is a morphism in `C` between the ordered tensor products of the two words.
 Concatenation and the empty word give a strict monoidal structure. The evaluation functor
 is fully faithful and strong monoidal, with constraints given by `listTensorAppendIso`.
+
+## References
+
+* C. Kassel, *Quantum Groups*, §XI.5, for word-based strictification. Here the letters
+  index a family of objects and their tensor products are right-associated.
 -/
 
 public section
@@ -113,6 +118,16 @@ theorem leftUnitor_eq_eqToIso (l : ListTensorCategory X) :
 theorem rightUnitor_eq_eqToIso (l : ListTensorCategory X) :
     ρ_ l = eqToIso (by exact List.append_nil l) := (rfl)
 
+@[simp]
+theorem whiskerLeft_hom (l : ListTensorCategory X) {m n : ListTensorCategory X} (f : m ⟶ n) :
+    (l ◁ f).hom = (listTensorAppendIso X l m).hom ≫ (listTensor X l ◁ f.hom) ≫
+      (listTensorAppendIso X l n).inv := (rfl)
+
+@[simp]
+theorem whiskerRight_hom {l m : ListTensorCategory X} (f : l ⟶ m) (n : ListTensorCategory X) :
+    (f ▷ n).hom = (listTensorAppendIso X l n).hom ≫ (f.hom ▷ listTensor X n) ≫
+      (listTensorAppendIso X m n).inv := (rfl)
+
 /-- The tensor on maps is conjugation by the splitting isomorphisms. -/
 @[simp]
 theorem tensorHom_hom {l m n p : ListTensorCategory X} (f : l ⟶ m) (g : n ⟶ p) :
@@ -126,6 +141,13 @@ theorem eval_ε : Functor.LaxMonoidal.ε (eval X) = 𝟙 (𝟙_ C) := by rfl
 @[simp]
 theorem eval_μ (l m : ListTensorCategory X) :
     Functor.LaxMonoidal.μ (eval X) l m = (listTensorAppendIso X l m).inv := by rfl
+
+@[simp]
+theorem eval_η : Functor.OplaxMonoidal.η (eval X) = 𝟙 (𝟙_ C) := by rfl
+
+@[simp]
+theorem eval_δ (l m : ListTensorCategory X) :
+    Functor.OplaxMonoidal.δ (eval X) l m = (listTensorAppendIso X l m).hom := by rfl
 
 end ListTensorCategory
 

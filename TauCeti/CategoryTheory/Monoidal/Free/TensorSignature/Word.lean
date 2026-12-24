@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.CategoryTheory.InducedCategory
+public import TauCeti.CategoryTheory.Monoidal.EqToHom
 public import TauCeti.CategoryTheory.Monoidal.Free.TensorSignature.Substitution
 public import TauCeti.CategoryTheory.Monoidal.ListTensor.Category
 
@@ -13,8 +15,16 @@ public import TauCeti.CategoryTheory.Monoidal.ListTensor.Category
 
 Flattening the boundaries of a morphism in the free monoidal category gives a morphism between
 words of ports, with the same coupon content. Concatenation is the tensor on boundaries.
-The comparison is a strong monoidal equivalence built using the ordered tensor products
-`listTensor` and the arbitrary-coupon free category `TensorSignature.FreeMonoidal`.
+This gives ordered port lists for planar diagram boundaries while retaining arbitrary coupon
+morphisms. The comparison with the parenthesized model is a strong monoidal equivalence.
+Substitution induces a strong monoidal functor between word models, concatenating replacement
+words by `List.flatMap`. It commutes with evaluation up to monoidal natural isomorphism.
+
+## References
+
+* C. Kassel, *Quantum Groups*, §XI.5, for word-based strictification.
+* A. Joyal and R. Street, *The Geometry of Tensor Calculus, I*, §1, for tensor schemes
+  with word boundaries.
 -/
 
 public section
@@ -35,7 +45,7 @@ abbrev WordModel := ListTensorCategory (FreeMonoidal.of (S := S))
 computed boundaries can be used as types of morphisms. -/
 @[expose]
 def boundaryWord (A : S.FreeMonoidal) : S.WordModel :=
-  FreeMonoidalCategory.projectObj (fun a ↦ ([a] : S.WordModel)) A.as
+  A.as.word
 
 @[simp]
 theorem boundaryWord_of (a : S.Obj) : S.boundaryWord (FreeMonoidal.of a) = [a] := (rfl)
@@ -47,52 +57,65 @@ theorem boundaryWord_tensorUnit : S.boundaryWord (𝟙_ S.FreeMonoidal) = [] := 
 theorem boundaryWord_tensor (A B : S.FreeMonoidal) :
     S.boundaryWord (A ⊗ B) = List.append (S.boundaryWord A) (S.boundaryWord B) := (rfl)
 
-/-- Sending a parenthesized boundary to its right-associated tensor word uses only
-the canonical structural maps. -/
+/-- The canonical isomorphism from a parenthesized boundary to the right-associated tensor
+product of its word of ports. -/
 noncomputable def normalizeWordIso (A : S.FreeMonoidal) :
-    A ≅ (ListTensorCategory.eval FreeMonoidal.of).obj (S.boundaryWord A) := by
-  obtain ⟨A⟩ := A
-  induction A with
-  | of a => exact (ρ_ (FreeMonoidal.of a)).symm
-  | unit => exact Iso.refl _
-  | tensor A B ihA ihB =>
-    exact (ihA ⊗ᵢ ihB) ≪≫
-      (listTensorAppendIso FreeMonoidal.of (S.boundaryWord ⟨A⟩) (S.boundaryWord ⟨B⟩)).symm
+    A ≅ (ListTensorCategory.eval FreeMonoidal.of).obj (S.boundaryWord A) :=
+  (eqToIso (FreeMonoidal.projectObj_of A.as).symm) ≪≫
+    FreeMonoidalCategory.projectObjIsoListTensor FreeMonoidal.of A.as
 
 @[simp]
 theorem normalizeWordIso_of (a : S.Obj) :
-    S.normalizeWordIso (FreeMonoidal.of a) = (ρ_ (FreeMonoidal.of a)).symm := (rfl)
+    S.normalizeWordIso (FreeMonoidal.of a) = (ρ_ (FreeMonoidal.of a)).symm := by
+  -- Use the generator equation on the underlying formal expression.
+  change eqToIso _ ≪≫
+    FreeMonoidalCategory.projectObjIsoListTensor FreeMonoidal.of (.of a) = _
+  rw [FreeMonoidalCategory.projectObjIsoListTensor_of]
+  exact Iso.refl_trans ((ρ_ (FreeMonoidal.of a : S.FreeMonoidal)).symm)
 
 @[simp]
 theorem normalizeWordIso_tensorUnit :
-    S.normalizeWordIso (𝟙_ S.FreeMonoidal) = Iso.refl _ := (rfl)
+    S.normalizeWordIso (𝟙_ S.FreeMonoidal) = Iso.refl _ := by
+  -- Use the unit equation on the underlying formal expression.
+  change eqToIso _ ≪≫ FreeMonoidalCategory.projectObjIsoListTensor FreeMonoidal.of
+    (𝟙_ (FreeMonoidalCategory S.Obj)) = _
+  rw [FreeMonoidalCategory.projectObjIsoListTensor_tensorUnit]
+  exact Iso.refl_trans (Iso.refl (𝟙_ S.FreeMonoidal))
 
 /-- The tensor boundary comparison first normalizes the factors and then concatenates them. -/
 theorem normalizeWordIso_tensor (A B : S.FreeMonoidal) :
     S.normalizeWordIso (A ⊗ B) =
       (S.normalizeWordIso A ⊗ᵢ S.normalizeWordIso B) ≪≫
         (listTensorAppendIso FreeMonoidal.of (S.boundaryWord A) (S.boundaryWord B)).symm := by
-  cases A
-  cases B
+  have h :
+      eqToIso (FreeMonoidal.projectObj_of (A ⊗ B).as).symm =
+        eqToIso (FreeMonoidal.projectObj_of A.as).symm ⊗ᵢ
+          eqToIso (FreeMonoidal.projectObj_of B.as).symm :=
+    (eqToIso_tensorIso_eqToIso _ _).symm
+  ext
+  simp only [normalizeWordIso, h, Iso.trans_hom, tensorIso_hom]
+  -- The generic tensor equation takes the tensor of formal expressions.
+  change (_ ⊗ₘ _) ≫
+    (FreeMonoidalCategory.projectObjIsoListTensor FreeMonoidal.of (A.as ⊗ B.as)).hom = _
+  simp only [FreeMonoidalCategory.projectObjIsoListTensor_tensor, Iso.trans_hom, tensorIso_hom]
+  -- The types of the composites use the computed word of a tensor.
+  erw [← Category.assoc, tensorHom_comp_tensorHom]
   rfl
 
 /-- The normalization functor acts on a morphism by changing its two parenthesized boundaries
 using `normalizeWordIso`. -/
 @[expose]
-noncomputable def toWordModel : S.FreeMonoidal ⥤ S.WordModel where
-  obj := S.boundaryWord
-  map f := InducedCategory.homMk
-    ((S.normalizeWordIso _).inv ≫ f ≫ (S.normalizeWordIso _).hom)
-  map_id A := by ext; simp
-  map_comp f g := by ext; simp
+noncomputable def toWordModel : S.FreeMonoidal ⥤ S.WordModel :=
+  TauCeti.InducedCategory.retraction (listTensor FreeMonoidal.of) S.boundaryWord S.normalizeWordIso
 
 @[simp]
-theorem toWordModel_obj (A : S.FreeMonoidal) : S.toWordModel.obj A = S.boundaryWord A := (rfl)
+theorem toWordModel_obj (A : S.FreeMonoidal) : S.toWordModel.obj A = S.boundaryWord A :=
+  TauCeti.InducedCategory.retraction_obj _ _ _ A
 
 @[simp]
 theorem toWordModel_map_hom {A B : S.FreeMonoidal} (f : A ⟶ B) :
     (S.toWordModel.map f).hom = (S.normalizeWordIso A).inv ≫ f ≫ (S.normalizeWordIso B).hom :=
-  (rfl)
+  TauCeti.InducedCategory.retraction_map_hom _ _ _ f
 
 /-- A generating coupon with its ordered source and target words. Both boundaries may be
 empty, in which case the coupon gives a scalar of the word model. -/
@@ -126,7 +149,9 @@ noncomputable def wordModelEquiv : S.WordModel ≌ S.FreeMonoidal :=
       simp only [Functor.comp_obj, inducedFunctor_obj, Functor.id_obj, Functor.comp_map,
         inducedFunctor_map, toWordModel_map_hom, Iso.symm_hom, Functor.id_map]
       -- Composition may infer the intermediate tensor through eval or through the induced hom.
-      erw [Category.assoc, Category.assoc, Iso.hom_inv_id, Category.comp_id]))
+      change ((S.normalizeWordIso A).inv ≫ f ≫ (S.normalizeWordIso B).hom) ≫
+        (S.normalizeWordIso B).inv = (S.normalizeWordIso A).inv ≫ f
+      simp))
 
 @[simp]
 theorem wordModelEquiv_functor :
@@ -154,6 +179,22 @@ of evaluations by `CategoryTheory.Equivalence.invFunIdAssoc`. -/
 theorem wordModelEquiv_counitIso_hom_app (A : S.FreeMonoidal) :
     S.wordModelEquiv.counitIso.hom.app A = (S.normalizeWordIso A).inv := (rfl)
 
+@[simp]
+theorem wordModelEquiv_counitIso_inv_app (A : S.FreeMonoidal) :
+    S.wordModelEquiv.counitIso.inv.app A = (S.normalizeWordIso A).hom := (rfl)
+
+@[simp]
+theorem wordModelEquiv_unitIso_hom_app_hom (l : S.WordModel) :
+    (S.wordModelEquiv.unitIso.hom.app l).hom =
+      (S.normalizeWordIso (listTensor FreeMonoidal.of l)).hom :=
+  (S.wordModelEquiv.counitInv_app_functor l).symm
+
+@[simp]
+theorem wordModelEquiv_unitIso_inv_app_hom (l : S.WordModel) :
+    (S.wordModelEquiv.unitIso.inv.app l).hom =
+      (S.normalizeWordIso (listTensor FreeMonoidal.of l)).inv :=
+  (S.wordModelEquiv.counit_app_functor l).symm
+
 /-- Flattening the right-associated tensor of a boundary word recovers that word. -/
 @[simp]
 theorem boundaryWord_listTensor (l : S.WordModel) :
@@ -172,19 +213,8 @@ namespace Substitution
 theorem boundaryWord_toFunctor_obj (σ : Substitution S T) (A : S.FreeMonoidal) :
     T.boundaryWord (σ.toFunctor.obj A) =
       List.flatMap (fun a ↦ T.boundaryWord (σ.obj a)) (S.boundaryWord A) := by
-  obtain ⟨A⟩ := A
-  induction A with
-  | of a =>
-    -- The object interpreter sends an atom to its specified substitution object.
-    change T.boundaryWord (σ.obj a) = List.flatMap _ ([a] : List S.Obj)
-    simp
-  | unit => rfl
-  | tensor A B ihA ihB =>
-    -- The substitution interpreter is strict on parenthesized objects.
-    change T.boundaryWord (σ.toFunctor.obj (⟨A⟩ : S.FreeMonoidal) ⊗ σ.toFunctor.obj ⟨B⟩) =
-      List.flatMap _ (S.boundaryWord ((⟨A⟩ : S.FreeMonoidal) ⊗ ⟨B⟩))
-    simp only [boundaryWord_tensor, ihA, ihB]
-    exact List.flatMap_append.symm
+  simp only [boundaryWord, toFunctor_obj, FreeMonoidal.as_projectObj]
+  exact FreeMonoidalCategory.word_projectObj _ A.as
 
 /-- Apply a coupon substitution between the strict word models. -/
 @[expose]
@@ -201,6 +231,10 @@ theorem toWordFunctor_obj (σ : Substitution S T) (l : S.WordModel) :
   unfold toWordFunctor
   simp only [Functor.comp_obj, wordModelEquiv_inverse, wordModelEquiv_functor, toWordModel_obj,
     boundaryWord_toFunctor_obj, inducedFunctor_obj, boundaryWord_listTensor]
+
+@[simp]
+theorem toWordFunctor_map (σ : Substitution S T) {l m : S.WordModel} (f : l ⟶ m) :
+    σ.toWordFunctor.map f = T.toWordModel.map (σ.toFunctor.map f.hom) := (rfl)
 
 /-- Evaluating substituted words in the parenthesized free category agrees with
 performing substitution there. -/

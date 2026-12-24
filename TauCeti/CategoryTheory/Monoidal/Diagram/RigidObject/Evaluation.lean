@@ -7,7 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.Monoidal.Diagram.RigidObject.Substitution
 public import TauCeti.CategoryTheory.Monoidal.EqToHom
-public import TauCeti.CategoryTheory.Monoidal.ListTensor
+public import TauCeti.CategoryTheory.Monoidal.ListTensor.Basic
 public import TauCeti.CategoryTheory.Monoidal.Rigid.DualFunctor
 public import TauCeti.CategoryTheory.Monoidal.Rigid.IteratedDual
 public import TauCeti.CategoryTheory.Monoidal.Rigid.LeftDualFunctor

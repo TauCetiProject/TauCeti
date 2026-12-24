@@ -8,7 +8,7 @@ module
 public import TauCeti.CategoryTheory.Monoidal.Presentation.Basic
 public import Mathlib.CategoryTheory.Monoidal.Rigid.Basic
 public import TauCeti.KnotTheory.Foam.WebBoundary
-public import TauCeti.CategoryTheory.Monoidal.ListTensor
+public import TauCeti.CategoryTheory.Monoidal.ListTensor.Basic
 
 /-!
 # The monoidal presentation of labelled webs

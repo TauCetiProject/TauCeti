@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Data.List.Perm.Basic
 public import TauCeti.CategoryTheory.Monoidal.Braided.Basic
-public import TauCeti.CategoryTheory.Monoidal.ListTensor
+public import TauCeti.CategoryTheory.Monoidal.ListTensor.Basic
 public import TauCeti.Data.List.Sort
 import Mathlib.Order.Extension.Linear
 
@@ -36,8 +36,9 @@ exchanging two neighbouring distinct factors; this uses the hexagon identities, 
 Yang–Baxter equation, and the symmetry `β_ Y X ≫ β_ X Y = 𝟙`.
 
 The reorderings are compatible with the splitting and grouping isomorphisms of
-`TauCeti.CategoryTheory.Monoidal.ListTensor`: with concatenation (`listTensorPermIso_append_hom`),
-moving a factor or a block of factors past a block of factors distinct from it, which is the
+`TauCeti.CategoryTheory.Monoidal.ListTensor.Basic`: with concatenation
+(`listTensorPermIso_append_hom`), moving a factor or a block of factors past a block of factors
+distinct from it, which is the
 braiding with that block (`listTensorPermIso_perm_middle_hom`,
 `listTensorPermIso_perm_append_comm_assoc_hom`), and reordering the groups or the factors inside
 each group of a `flatMap` (`listTensorPermIso_flatMap_right_hom`,
