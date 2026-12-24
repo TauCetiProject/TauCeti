@@ -93,12 +93,14 @@ section BaseChange
 
 variable {S' X' : Scheme.{u}} {π' : X' ⟶ S'} {g : X' ⟶ X} {t : S' ⟶ S} {s' : S' ⟶ X'}
 
-/-- The ideal sheaf of the multiple `n s` of a section of a separated morphism pulls back to the
-ideal sheaf of the multiple `n s'` of the base change `s'` of the section. -/
-theorem comap_ker_pow_of_isPullback {π : X ⟶ S} [IsSeparated π] {s : S ⟶ X} (hs : s ≫ π = 𝟙 _)
-    (n : ℕ) (H : IsPullback g π' π t) (hs' : s' ≫ π' = 𝟙 _) (hg : s' ≫ g = t ≫ s) :
+/-- The ideal sheaf of the multiple `n s` of a section that is a closed immersion pulls back to the
+ideal sheaf of the multiple `n s'` of the base change `s'` of the section. Every section of a
+separated morphism is a closed immersion
+(`AlgebraicGeometry.Scheme.Hom.isClosedImmersion_of_comp_eq_id`). -/
+theorem comap_ker_pow_of_isPullback {π : X ⟶ S} {s : S ⟶ X} [IsClosedImmersion s]
+    (hs : s ≫ π = 𝟙 _) (n : ℕ) (H : IsPullback g π' π t) (hs' : s' ≫ π' = 𝟙 _)
+    (hg : s' ≫ g = t ≫ s) :
     (s.ker ^ n).comap g = s'.ker ^ n := by
-  have := s.isClosedImmersion_of_comp_eq_id hs
   rw [Scheme.IdealSheafData.comap_pow, H.ker_eq_comap_of_comp_eq_id hs hs' hg]
 
 variable [IsSeparated π'] [SmoothOfRelativeDimension 1 π']
@@ -110,6 +112,7 @@ noncomputable def pullbackSectionDivisorLineBundleIso (H : IsPullback g π' π t
     (hs' : s' ≫ π' = 𝟙 _) (hg : s' ≫ g = t ≫ s) :
     (InvertibleSheaf.pullback g).obj (sectionDivisorLineBundle hs n) ≅
       sectionDivisorLineBundle hs' n :=
+  have := s.isClosedImmersion_of_comp_eq_id hs
   have hI := comap_ker_pow_of_isPullback hs n H hs' hg
   have hD := (isRelativeEffectiveCartier_pow
     (Scheme.Hom.isRelativeEffectiveCartier_ker_of_smoothOfRelativeDimension s hs)
@@ -134,7 +137,9 @@ theorem pullbackSectionDivisorLineBundleIso_def (H : IsPullback g π' π t)
         (sectionDivisorLineBundle_eq_dual hs n hD)) ≪≫
       InvertibleSheaf.pullbackDualIso g hD.toInvertibleSheaf ≪≫
       InvertibleSheaf.dualCongr (hD.pullbackToInvertibleSheafIso hD' ≪≫
-        eqToIso (by simp only [comap_ker_pow_of_isPullback hs n H hs' hg])) ≪≫
+        eqToIso (by
+          have := s.isClosedImmersion_of_comp_eq_id hs
+          simp only [comap_ker_pow_of_isPullback hs n H hs' hg])) ≪≫
       eqToIso (sectionDivisorLineBundle_eq_dual hs' n hD'').symm :=
   (rfl)
 

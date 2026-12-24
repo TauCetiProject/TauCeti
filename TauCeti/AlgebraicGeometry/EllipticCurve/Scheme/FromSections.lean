@@ -160,9 +160,8 @@ theorem eq_projModelMapOfSections_iff (f : X ⟶ W.projModel) :
     f = W.projModelMapOfSections L s c h hcover ↔
       ∀ i, (L.obj.nonvanishingLocus (s i)).ι ≫ f = W.localProjModelMap L s c h i := by
   refine ⟨fun hf i ↦ hf ▸ W.ι_projModelMapOfSections L s c h hcover i, fun hf ↦ ?_⟩
-  refine Scheme.hom_ext_of_forall _ _ fun x ↦ ?_
-  obtain ⟨i, hi⟩ := Opens.mem_iSup.mp (hcover.ge (Opens.mem_top x))
-  exact ⟨_, hi, (hf i).trans (W.ι_projModelMapOfSections L s c h hcover i).symm⟩
+  exact (X.openCoverOfIsOpenCover _ (IsOpenCover.mk hcover)).hom_ext _ _ fun i ↦
+    (hf i).trans (W.ι_projModelMapOfSections L s c h hcover i).symm
 
 /-- A homogeneous coordinate is invertible at the image of a point precisely where its
 corresponding section generates the line bundle. -/
@@ -192,13 +191,13 @@ corresponding section generates the line bundle. -/
 theorem projModelMapOfSections_projModelOver :
     W.projModelMapOfSections L s c h hcover ≫ W.projModelOver =
       X.toSpecΓ ≫ Spec.map (CommRingCat.ofHom c) := by
-  -- It is enough to compare the two sides on the charts, which cover `X`.
-  refine Scheme.hom_ext_of_forall _ _ fun x ↦ ?_
-  obtain ⟨i, hi⟩ := Opens.mem_iSup.mp (hcover.ge (Opens.mem_top x))
-  refine ⟨_, hi, ?_⟩
-  rw [W.ι_projModelMapOfSections_assoc L s c h hcover i, localProjModelMap_def, Category.assoc,
-    projModelPoint_projModelOver, ← Scheme.Opens.toSpecΓ_SpecMap_presheaf_map_top_assoc,
-    ← Spec.map_comp, CommRingCat.ofHom_comp, CommRingCat.ofHom_hom,
-    Subsingleton.elim (L.obj.nonvanishingLocus (s i)).leTop (homOfLE le_top)]
+  have hchart (i : Fin 3) : (L.obj.nonvanishingLocus (s i)).ι ≫
+      W.projModelMapOfSections L s c h hcover ≫ W.projModelOver =
+        (L.obj.nonvanishingLocus (s i)).ι ≫ X.toSpecΓ ≫ Spec.map (CommRingCat.ofHom c) := by
+    rw [W.ι_projModelMapOfSections_assoc L s c h hcover i, localProjModelMap_def, Category.assoc,
+      projModelPoint_projModelOver, ← Scheme.Opens.toSpecΓ_SpecMap_presheaf_map_top_assoc,
+      ← Spec.map_comp, CommRingCat.ofHom_comp, CommRingCat.ofHom_hom,
+      Subsingleton.elim (L.obj.nonvanishingLocus (s i)).leTop (homOfLE le_top)]
+  exact (X.openCoverOfIsOpenCover _ (IsOpenCover.mk hcover)).hom_ext _ _ hchart
 
 end WeierstrassCurve

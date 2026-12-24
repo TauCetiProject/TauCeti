@@ -52,14 +52,13 @@ section Fibers
 variable {S X : Scheme.{u}} {π : X ⟶ S} [IsSeparated π] [SmoothOfRelativeDimension 1 π]
   {s : S ⟶ X} (hs : s ≫ π = 𝟙 _) (n : ℕ)
 
-/-- **`𝒪(n s)` on a genus-one fibre.** Let `Y` be a connected proper fibre over a field `k` with
-`H¹(Y, 𝒪_Y)` finite-dimensional and genus one. Then the pullback of `𝒪(n s)` to `Y` for `n > 0` has
-vanishing first cohomology and global sections of dimension `n`. -/
+/-- **`𝒪(n s)` on a genus-one fibre.** Let `Y` be a connected proper fibre of genus one over a
+field `k`. Then the pullback of `𝒪(n s)` to `Y` for `n > 0` has vanishing first cohomology and
+global sections of dimension `n`. -/
 theorem cohomology_pullback_sectionDivisorLineBundle_of_genus_eq_one (hn : 0 < n) (k : Type u)
     [Field k] {Y : Scheme.{u}} [Y.Over (Spec (.of k))] [IsProper (Y ↘ Spec (.of k))]
-    [ConnectedSpace Y] [FiniteDimensional k (Cohomology (InvertibleSheaf.trivial Y).obj 1)]
-    (hg : Y.genus k = 1) {g : Y ⟶ X} {t : Spec (.of k) ⟶ S}
-    (H : IsPullback g (Y ↘ Spec (.of k)) π t) :
+    [ConnectedSpace Y] (hg : finrank k (Cohomology (InvertibleSheaf.trivial Y).obj 1) = 1)
+    {g : Y ⟶ X} {t : Spec (.of k) ⟶ S} (H : IsPullback g (Y ↘ Spec (.of k)) π t) :
     Subsingleton
         (Cohomology ((InvertibleSheaf.pullback g).obj (sectionDivisorLineBundle hs n)).obj 1) ∧
       finrank k
@@ -75,7 +74,6 @@ theorem cohomology_pullback_sectionDivisorLineBundle_of_genus_eq_one (hn : 0 < n
   have hdeg : M.eulerDegree k = n :=
     eulerDegree_pullback_sectionDivisorLineBundle_of_isPullback hs n k H
   have hM : 0 < M.eulerDegree k := by rw [hdeg]; exact_mod_cast hn
-  rw [Scheme.genus_def] at hg
   exact ⟨M.subsingleton_cohomology_one_of_genus_eq_one hg hM,
     by exact_mod_cast (M.finrank_cohomology_zero_of_genus_eq_one hg hM).trans hdeg⟩
 

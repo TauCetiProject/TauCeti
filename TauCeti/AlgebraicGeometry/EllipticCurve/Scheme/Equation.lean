@@ -38,15 +38,10 @@ theorem equation_of_forall_exists_map_equation {U : X.Opens}
     (h : ∀ p ∈ U, ∃ (V : X.Opens) (j : V ⟶ U), p ∈ V ∧
       (W.map (X.presheaf.map j.op).hom).Equation ((X.presheaf.map j.op).hom ∘ P)) :
     W.Equation P := by
-  -- Sections of the structure sheaf are determined by their germs.
-  apply TopCat.Presheaf.section_ext
-    (⟨X.presheaf, X.sheaf.property⟩ : TopCat.Sheaf CommRingCat X) U
-  intro p hp
+  refine X.IsSheaf.section_ext fun p hp ↦ ?_
   obtain ⟨V, j, hpV, hv⟩ := h p hp
   -- Evaluating the polynomial of `W` at `P` commutes with restriction to `V`.
   rw [Equation, map_polynomial, MvPolynomial.eval_map, ← MvPolynomial.eval₂_comp] at hv
-  exact (X.presheaf.germ_res_apply j p hpV _).symm.trans
-    ((congrArg (X.presheaf.germ V p hpV) (hv.trans (map_zero _).symm)).trans
-      (X.presheaf.germ_res_apply j p hpV (0 : Γ(X, U))))
+  exact ⟨V, j.le, hpV, hv.trans (map_zero _).symm⟩
 
 end WeierstrassCurve.Projective

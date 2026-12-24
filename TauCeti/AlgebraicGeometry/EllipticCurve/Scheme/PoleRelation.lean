@@ -223,8 +223,8 @@ theorem mem_basicOpen_of_weierstrassPoleRelation {Z : Scheme.{u}} (L : Invertibl
     simp only [map_mul, map_weierstrassWeightedMonomials, ha0]
     exact sum_mul_weierstrassWeightedMonomials_zero_left _ _ fun i ↦ ρ (φ (c i))
   have hp' : p ∈ Z.basicOpen (φ (c 5)) :=
-    (Z.evaluation_ne_zero_iff_mem_basicOpen p hp (φ (c 5))).mp fun h0 ↦
-      pow_ne_zero 2 hd0 (by rw [hrel, show ρ (φ (c 5)) = 0 from h0, zero_mul])
+    (Z.evaluation_ne_zero_iff_mem_basicOpen p hp (φ (c 5))).mp
+      (left_ne_zero_of_mul (hrel ▸ pow_ne_zero 2 hd0))
   rw [(Z.basicOpen_res _ j.op : Z.basicOpen (φ (c 5)) = U ⊓ Z.basicOpen (c 5))] at hp'
   exact hp'.2
 

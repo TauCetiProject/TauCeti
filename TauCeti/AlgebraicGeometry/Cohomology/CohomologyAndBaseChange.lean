@@ -322,7 +322,8 @@ theorem rankAtStalk_cohomology_zero_of_forall_isMaximal
   funext p
   obtain ⟨I, hI, hpI⟩ := p.asIdeal.exists_le_maximal p.isPrime.ne_top
   let q : PrimeSpectrum R := ⟨I, hI.isPrime⟩
-  rw [Module.rankAtStalk_eq_of_le_of_finite_of_flat (Cohomology M 0) (show p ≤ q from hpI),
+  rw [Module.rankAtStalk_eq_of_le_of_finite_of_flat (Cohomology M 0)
+      ((PrimeSpectrum.asIdeal_le_asIdeal p q).mp hpI),
     ← Ideal.finrank_fiber_eq_rankAtStalk]
   exact (finrank_cohomology_zero_pullback_eq_finrank_fiber q (IsPullback.of_hasPullback _ _) M hU
     hV hInter hUV).symm.trans (hd q hI)

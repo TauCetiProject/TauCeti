@@ -112,12 +112,7 @@ theorem bijective_cohomologyBaseChange_of_iso {M N : X.Modules} (e : M ≅ N) (n
       LinearMap.ext fun x ↦ cohomologyBaseLinearEquivOfIso_apply R' _ n x
     rw [h₂, LinearEquiv.coe_baseChange, h₁]
     exact cohomologyMapBaseLinear_comp_cohomologyBaseChange H e.hom n
-  have hb :
-      Function.Bijective (cohomologyBaseChange H N n ∘ₗ (f.baseChange R R' _ _).toLinearMap) := by
-    rw [← hw, LinearMap.coe_comp]
-    exact f'.bijective.comp h
-  rw [LinearMap.coe_comp, LinearEquiv.coe_toLinearMap] at hb
-  exact (Function.Bijective.of_comp_iff _ (f.baseChange R R' _ _).bijective).mp hb
+  exact (LinearEquiv.bijective_iff_of_comp_eq (f.baseChange R R' _ _) f' hw).mpr h
 
 /-- The canonical base change map commutes with the connecting maps of a short exact sequence whose
 pullback is short exact. -/
