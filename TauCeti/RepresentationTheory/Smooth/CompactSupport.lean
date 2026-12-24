@@ -43,6 +43,8 @@ For `X = G` acting on itself on the right, this gives the right regular represen
 * `TauCeti.support_compactlySupportedRep_apply`: translation by `g` moves the support by `g`.
 * `TauCeti.compactlySupportedRep_apply_compactOpenIndicator`: translating the indicator `1_K • m`
   by `g` gives `1_{gK} • m`.
+* `TauCeti.compactlySupportedRep_conjAct`: on a group, conjugation of test functions is left
+  translation after right translation.
 
 ## References
 
@@ -151,6 +153,13 @@ theorem compactlySupportedRightRep_compactlySupportedRep (g h : G)
     compactlySupportedRightRep R G M g (compactlySupportedRep R G G M h f) =
       compactlySupportedRep R G G M h (compactlySupportedRightRep R G M g f) :=
   Subtype.ext <| LocallyConstant.ext fun x ↦ by simp [mul_assoc]
+
+/-- Conjugation of a test function on a group, `f ↦ f(g⁻¹ · g)`, is left translation by `g` after
+right translation by `g`. -/
+theorem compactlySupportedRep_conjAct (g : G) (f : LocallyConstant.compactlySupported R G M) :
+    compactlySupportedRep R (ConjAct G) G M (ConjAct.toConjAct g) f =
+      compactlySupportedRep R G G M g (compactlySupportedRightRep R G M g f) :=
+  Subtype.ext <| LocallyConstant.ext fun x ↦ by simp [ConjAct.smul_def, mul_assoc]
 
 /-- The right regular representation is smooth. -/
 instance isSmooth_compactlySupportedRightRep [IsTopologicalGroup G] :

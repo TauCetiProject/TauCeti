@@ -15,8 +15,9 @@ import TauCeti.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup.SpecialUnitary
 `Subgroup.su2DefiningRepresentation` restricts `TauCeti.stdSLRep` along the inclusion through
 `Matrix.specialUnitaryGroup.toSL`. The action is matrix-vector multiplication
 (`Subgroup.su2DefiningRepresentation_apply_apply`), is faithful
-(`Subgroup.su2DefiningRepresentation_injective`), and preserves the determinant form
-(`Subgroup.detRowAlternating_compLinearMap_su2DefiningRepresentation`).
+(`Subgroup.su2DefiningRepresentation_injective`), preserves the determinant form
+(`Subgroup.detRowAlternating_compLinearMap_su2DefiningRepresentation`), and has determinant one
+(`Subgroup.det_su2DefiningRepresentation`).
 -/
 
 public section
@@ -54,5 +55,15 @@ theorem detRowAlternating_compLinearMap_su2DefiningRepresentation {H : Subgroup 
     Matrix.detRowAlternating.compLinearMap (H.su2DefiningRepresentation g) =
       Matrix.detRowAlternating := by
   rw [su2DefiningRepresentation, detRowAlternating_compLinearMap_stdSLRep_comp]
+
+/-- **The defining representation of a subgroup of `SU(2)` has determinant one.** -/
+@[simp]
+theorem det_su2DefiningRepresentation {H : Subgroup SU2} (g : H) :
+    LinearMap.det (H.su2DefiningRepresentation g) = 1 := by
+  have h : H.su2DefiningRepresentation g =
+      Matrix.mulVecLin ((g : SU2) : Matrix (Fin 2) (Fin 2) ℂ) :=
+    LinearMap.ext fun v ↦ by rw [su2DefiningRepresentation_apply_apply, Matrix.mulVecLin_apply]
+  rw [h, Matrix.det_mulVecLin]
+  exact (Matrix.mem_specialUnitaryGroup_iff.mp (g : SU2).property).2
 
 end Subgroup

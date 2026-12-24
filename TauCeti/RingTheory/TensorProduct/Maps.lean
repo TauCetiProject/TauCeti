@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.TensorProduct.Maps
 public import TauCeti.Algebra.GroupAction.AlgHom
 
 import Mathlib.LinearAlgebra.TensorProduct.RightExactness
+import TauCeti.Algebra.Algebra.Subalgebra.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Basic
 import TauCeti.RingTheory.TensorProduct.LiftEquiv
 
@@ -55,8 +56,18 @@ ones, so the public `LinearMap.baseChange` API applies.
   `Algebra.TensorProduct.map (AlgHom.id R S) f`.
 * `AlgHom.rTensor_toLinearMap_apply`: `f.toLinearMap.rTensor S` is
   `Algebra.TensorProduct.map f (AlgHom.id R S)`.
+* `AlgHom.coe_range_map_id_eq_range_rTensor`: the range of `Algebra.TensorProduct.map f
+  (AlgHom.id R S)` is the range of `f.toLinearMap.rTensor S`.
+* `Algebra.TensorProduct.rTensor_comp`, `Subalgebra.rTensor_val_comp_rTensor_inclusion`:
+  composition of right tensor-product maps and its specialization to coefficient inclusions.
+* `Ideal.map_rTensor_map_rTensor`, `Ideal.map_rTensor_inclusion_map_rTensor_inclusion`:
+  extension of an ideal along successive coefficient tensor maps equals extension along the
+  composite.
 * `AlgHom.lTensor_rTensor_comm`: scalar extension of an algebra map commutes with changing the
   coefficient algebra.
+* `Algebra.TensorProduct.lift_comp_assoc_comp_rTensor`: for `c : A →ₐ[R] B ⊗[R] C`, evaluation
+  on `B ⊗ (C ⊗ D)` at `p`, `g` and `h` after `c ⊗ D` and the associator is evaluation
+  at the point `(p, g) ∘ c` of `A` and at `h`.
 * `AlgHom.productMap_comp_lTensor`: precomposition of a product map along its second factor.
 * `AlgHom.productMap_comp_lTensor_of_comp_eq`: naturality of a product map under a compatible
   map of coefficient algebras.
@@ -73,6 +84,7 @@ ones, so the public `LinearMap.baseChange` API applies.
 * `Algebra.TensorProduct.liftRingHomOfCommute x y h hxy`: the ring homomorphism
   `a ⊗ b ↦ x a * y b` for ring homomorphisms with commuting images, and
   `Algebra.TensorProduct.liftRingHom x y h` for a commutative target.
+* `Algebra.TensorProduct.productMap_eq_lift`: the product map is the tensor lift.
 * `Algebra.TensorProduct.map_productMap_eq_zero_of_comp_eq`: if `p : T → U` equalizes
   `f, g : S → T`, then `p` kills `productMap f g e` (`s ⊗ t ↦ f s * g t`) for every `e` in the
   kernel of multiplication `S ⊗[R] S → S`.
@@ -119,6 +131,61 @@ ones, so the public `LinearMap.baseChange` API applies.
 public section
 
 open TensorProduct
+
+/-- Right tensor-product maps preserve composition of algebra homomorphisms. -/
+theorem Algebra.TensorProduct.rTensor_comp {R S S' A C D : Type*}
+    [CommSemiring R] [CommSemiring S'] [Semiring S] [Semiring A] [Semiring C] [Semiring D]
+    [Algebra R S] [Algebra R A] [Algebra R C] [Algebra R D]
+    [Algebra R S'] [Algebra S' A] [Algebra S' C] [Algebra S' D]
+    [IsScalarTower R S' A] [IsScalarTower R S' C] [IsScalarTower R S' D]
+    (g : C →ₐ[S'] D) (f : A →ₐ[S'] C) :
+    Algebra.TensorProduct.rTensor (R := R) S (g.comp f) =
+      (Algebra.TensorProduct.rTensor (R := R) S g).comp
+        (Algebra.TensorProduct.rTensor (R := R) S f) := by
+  simpa only [AlgHom.comp_id] using
+    (Algebra.TensorProduct.map_comp g f (AlgHom.id R S) (AlgHom.id R S))
+
+namespace Subalgebra
+
+variable {R B S : Type*} [CommSemiring R] [CommSemiring B] [CommSemiring S] [Algebra R B]
+  [Algebra R S]
+
+/-- Tensoring the inclusion into a larger coefficient subalgebra and then its value map
+is the tensor of the original coefficient map. -/
+@[simp]
+theorem rTensor_val_comp_rTensor_inclusion {A C : Subalgebra R B} (h : A ≤ C) :
+    (Algebra.TensorProduct.rTensor (R := R) S C.val).comp
+      (Algebra.TensorProduct.rTensor (R := R) S (Subalgebra.inclusion h)) =
+      Algebra.TensorProduct.rTensor (R := R) S A.val := by
+  rw [← Algebra.TensorProduct.rTensor_comp, Subalgebra.val_comp_inclusion]
+
+end Subalgebra
+
+namespace Ideal
+
+variable {R S : Type*} [CommSemiring R] [CommSemiring S] [Algebra R S]
+
+/-- Extending an ideal along two tensor-product algebra maps is extension along their
+composite. -/
+theorem map_rTensor_map_rTensor {A C D : Type*} [CommSemiring A] [CommSemiring C] [CommSemiring D]
+    [Algebra R A] [Algebra R C] [Algebra R D] (f : A →ₐ[R] C) (g : C →ₐ[R] D)
+    (J : Ideal (A ⊗[R] S)) :
+    (J.map (Algebra.TensorProduct.rTensor S f).toRingHom).map
+      (Algebra.TensorProduct.rTensor S g).toRingHom =
+      J.map (Algebra.TensorProduct.rTensor S (g.comp f)).toRingHom := by
+  simp only [Ideal.map_map, AlgHom.toRingHom_eq_coe]
+  rw [← AlgHom.comp_toRingHom, ← Algebra.TensorProduct.rTensor_comp]
+
+/-- Extending an ideal along two coefficient inclusions agrees with extension along the
+composite inclusion. -/
+theorem map_rTensor_inclusion_map_rTensor_inclusion {B : Type*} [CommSemiring B] [Algebra R B]
+    {A C D : Subalgebra R B} (hAC : A ≤ C) (hCD : C ≤ D) (J : Ideal (A ⊗[R] S)) :
+    (J.map (Algebra.TensorProduct.rTensor S (Subalgebra.inclusion hAC)).toRingHom).map
+      (Algebra.TensorProduct.rTensor S (Subalgebra.inclusion hCD)).toRingHom =
+      J.map (Algebra.TensorProduct.rTensor S (Subalgebra.inclusion (hAC.trans hCD))).toRingHom := by
+  rw [map_rTensor_map_rTensor, Subalgebra.inclusion_comp_inclusion]
+
+end Ideal
 
 /-- The underlying submodule of a base-changed subalgebra is the base change of its
 underlying submodule. -/
@@ -185,6 +252,16 @@ theorem AlgHom.rTensor_toLinearMap_apply {R B C : Type*} (S : Type*) [CommSemiri
   induction x using TensorProduct.inductionOn with
   | tmul b s => simp
   | add x y hx hy => simp [hx, hy]
+
+/-- The range of the right base change of an algebra map, as a set, is the range of the right base
+change of its underlying linear map. -/
+theorem AlgHom.coe_range_map_id_eq_range_rTensor {R B C : Type*} (S : Type*) [CommSemiring R]
+    [Semiring S] [Algebra R S] [Semiring B] [Algebra R B] [Semiring C] [Algebra R C]
+    (f : B →ₐ[R] C) :
+    ((Algebra.TensorProduct.map f (AlgHom.id R S)).range : Set (C ⊗[R] S)) =
+      LinearMap.range (f.toLinearMap.rTensor S) := by
+  ext x
+  simp [AlgHom.rTensor_toLinearMap_apply]
 
 /-- The natural map `A ⊗[R] (M →ₗ[R] N) → (A ⊗[R] M →ₗ[A] A ⊗[R] N)` sends `a ⊗ f` to
 `a • f.baseChange A`, so that `LinearMap.baseChange_tmul` computes its values on pure tensors. -/
@@ -268,6 +345,13 @@ theorem AlgHom.map_comp_productMap_includeRight {R A S T B : Type*}
     map_comp_includeRight, AlgHom.comp_id]
 
 namespace Algebra.TensorProduct
+
+/-- The product map is the tensor lift given by commutativity of the target. -/
+theorem productMap_eq_lift {R A B S : Type*} [CommSemiring R] [Semiring A] [Semiring B]
+    [CommSemiring S] [Algebra R A] [Algebra R B] [Algebra R S]
+    (f : A →ₐ[R] S) (g : B →ₐ[R] S) :
+    productMap f g = lift f g (fun _ _ ↦ .all _ _) :=
+  (productMap_eq_comp_map f g).trans (lmul'_comp_map f g)
 
 /-- Specializing the left tensor factor to a scalar evaluates the product map. -/
 theorem lid_map_toLinearMap_apply {R A C B : Type*} [CommSemiring R] [Semiring A]
@@ -616,6 +700,32 @@ theorem coe_rid (R S A : Type*) [CommSemiring R] [CommSemiring S] [Algebra R S] 
   induction x using TensorProduct.inductionOn with
   | tmul a r => simp
   | add x y hx hy => simp [hx, hy]
+
+end Algebra.TensorProduct
+
+namespace Algebra.TensorProduct
+
+variable {R H A S : Type*} [CommSemiring R] [Semiring H] [Algebra R H] [Semiring A] [Algebra R A]
+  [CommSemiring S] [Algebra R S]
+
+/-- For `c : A →ₐ[R] B ⊗[R] C`, evaluation at `p`, `g` and `h` after `c ⊗ D` and the associator
+is evaluation at the point `(p, g) ∘ c` of `A` and at `h`. -/
+theorem lift_comp_assoc_comp_rTensor {B C D : Type*} [Semiring B] [Semiring C] [Semiring D]
+    [Algebra R B] [Algebra R C] [Algebra R D] (p : B →ₐ[R] S) (g : C →ₐ[R] S) (h : D →ₐ[R] S)
+    (c : A →ₐ[R] B ⊗[R] C) :
+    (lift p
+        (lift g h fun _ _ ↦ .all _ _) fun _ _ ↦ .all _ _).toLinearMap ∘ₗ
+        (_root_.TensorProduct.assoc R B C D).toLinearMap ∘ₗ c.toLinearMap.rTensor D =
+      (lift ((lift p g fun _ _ ↦ .all _ _).comp c) h
+        fun _ _ ↦ .all _ _).toLinearMap := by
+  have h1 : (lift p
+      (lift g h fun _ _ ↦ .all _ _) fun _ _ ↦ .all _ _).toLinearMap ∘ₗ
+        (_root_.TensorProduct.assoc R B C D).toLinearMap =
+      (lift (lift p g fun _ _ ↦ .all _ _) h
+        fun _ _ ↦ .all _ _).toLinearMap :=
+    _root_.TensorProduct.ext_threefold fun a x y ↦ by simp [mul_assoc]
+  rw [← LinearMap.comp_assoc, h1]
+  exact _root_.TensorProduct.ext' fun a x ↦ by simp
 
 end Algebra.TensorProduct
 

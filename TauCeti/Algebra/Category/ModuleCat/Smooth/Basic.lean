@@ -12,6 +12,7 @@ public import Mathlib.Algebra.DirectSum.Module
 public import Mathlib.CategoryTheory.Abelian.Subcategory
 public import Mathlib.CategoryTheory.ObjectProperty.EpiMono
 public import Mathlib.CategoryTheory.ObjectProperty.FiniteLimits
+public import Mathlib.Data.Fintype.Order
 public import Mathlib.RingTheory.Ideal.Maps
 public import Mathlib.Topology.Algebra.OpenSubgroup
 public import TauCeti.Algebra.Category.ModuleCat.Colimits
@@ -181,12 +182,11 @@ theorem isClosedUnderColimitsOfShape_smoothModules [Nonempty ι] (hJ : Directed 
 theorem isClosedUnderFiniteLimits_smoothModules [Nonempty ι] (hJ : Directed (· ≥ ·) J) :
     (smoothModules.{v} J).IsClosedUnderFiniteLimits where
   isClosedUnderLimitsOfShape K _ _ := ⟨by
-    classical
     rintro _ ⟨p⟩ m
     choose i hi using fun k => p.prop_diag_obj k (p.π.app k m)
-    obtain ⟨i₀, hi₀⟩ := hJ.finset_le (Finset.univ.image i)
+    obtain ⟨i₀, hi₀⟩ := hJ.finite_le i
     refine ⟨i₀, fun a ha => Concrete.isLimit_ext _ p.isLimit _ _ fun k => ?_⟩
-    have := hi k a (hi₀ (i k) (Finset.mem_image_of_mem i (Finset.mem_univ k)) ha)
+    have := hi k a (hi₀ k ha)
     simpa using this⟩
 
 /-- For a directed family `J`, a direct sum of smooth modules is smooth. -/

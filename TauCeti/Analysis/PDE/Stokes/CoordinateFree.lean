@@ -28,7 +28,10 @@ the coordinate space `ι → ℝ`.
   `TauCeti.Stokes.newtonianStress` of the matrix of `A`
   (`TauCeti.Stokes.toMatrix_newtonianStressOperator`). It is covariant under conjugation
   `A ↦ O A O⁻¹` by a linear isometric equivalence `O`
-  (`LinearIsometryEquiv.newtonianStressOperator_conjStarAlgEquiv`).
+  (`LinearIsometryEquiv.newtonianStressOperator_conjStarAlgEquiv`). Its contraction with a
+  gradient `B` is `tr (σ(A,p) B) = 2μ tr (e(A) e(B)) - p tr B`, where the strain
+  `e(A) = (A + A†) / 2` is `selfAdjointPart ℝ A`
+  (`TauCeti.Stokes.trace_newtonianStressOperator_comp`).
 * `TauCeti.Stokes.stressOperator μ u p x` is the stress field `-p(x) I + μ (Du(x) + Du(x)†)` of a
   velocity `u : F → F` and a pressure `p : F → ℝ`, where `Du(x) = fderiv ℝ u x`. The divergence
   of `u` is the trace `LinearMap.trace ℝ F (fderiv ℝ u x)`.
@@ -36,7 +39,9 @@ the coordinate space `ι → ℝ`.
   `TauCeti.traceL (fderiv ℝ σ x) = ∑ᵢ (∂_{bᵢ} σ)(x) bᵢ` of its derivative, the same sum for every
   orthonormal basis `b`. For the stress field its component along a constant vector `a` is the
   divergence of `σ(u,p) a`, `(Div σ) · a = div (σ a)`
-  (`TauCeti.Stokes.inner_traceL_fderiv_stressOperator`).
+  (`TauCeti.Stokes.inner_traceL_fderiv_stressOperator`). Against a velocity field `v`, the
+  divergence of the work flux `σ(u,p) v` is `(Div σ(u,p)) · v + 2μ tr (e(u) e(v)) - p div v`
+  (`TauCeti.Stokes.trace_fderiv_stressOperator_apply`).
 
 For an orthonormal basis `b` of `F` indexed by `ι`, let `e = b.toBasis.equivFunL : F ≃L[ℝ] ι → ℝ`
 be the coordinate map, and read a velocity, pressure and force in coordinates as `e ∘ u ∘ e.symm`,
@@ -164,6 +169,31 @@ theorem trace_newtonianStressOperator (μ p : ℝ) (A : F →L[ℝ] F) :
   rw [LinearMap.trace_eq_matrix_trace ℝ b.toBasis, LinearMap.trace_eq_matrix_trace ℝ b.toBasis,
     toMatrix_newtonianStressOperator, trace_newtonianStress, Fintype.card_fin]
 
+/-- The pairing identity `σ(A,p) : B = 2μ e(A) : e(B) - p tr B` for arbitrary operators `A` and
+`B`, where the strain `e(A) = (A + A†) / 2` is `selfAdjointPart ℝ A`. Since `σ(A,p)` and the
+strains are self-adjoint, the contraction `S : T = tr (S† T)` is the trace `tr (S T)` here. -/
+theorem trace_newtonianStressOperator_comp (μ p : ℝ) (A B : F →L[ℝ] F) :
+    LinearMap.trace ℝ F (newtonianStressOperator μ p A ∘L B) =
+      2 * μ * LinearMap.trace ℝ F
+        ((selfAdjointPart ℝ A : F →L[ℝ] F) ∘L (selfAdjointPart ℝ B : F →L[ℝ] F)) -
+        p * LinearMap.trace ℝ F B := by
+  -- Read both sides as matrices in an orthonormal basis, where this is the matrix pairing
+  -- identity `TauCeti.Stokes.trace_transpose_newtonianStress_mul`.
+  let b := stdOrthonormalBasis ℝ F
+  have hstar : ∀ T : F →ₗ[ℝ] F, LinearMap.toMatrix b.toBasis b.toBasis (star T) =
+      (LinearMap.toMatrix b.toBasis b.toBasis T)ᵀ := fun T ↦ by
+    rw [LinearMap.star_eq_adjoint, LinearMap.toMatrix_adjoint,
+      conjTranspose_eq_transpose_of_trivial]
+  have hsym : ∀ T : F →L[ℝ] F,
+      LinearMap.toMatrix b.toBasis b.toBasis (selfAdjointPart ℝ T : F →L[ℝ] F) =
+        PDE.coefficientSymmetricPart (LinearMap.toMatrix b.toBasis b.toBasis T) := fun T ↦ by
+    rw [selfAdjointPart_apply_coe, PDE.coefficientSymmetricPart_def]
+    simp [hstar, invOf_eq_inv]
+  simp only [LinearMap.trace_eq_matrix_trace ℝ b.toBasis, toLinearMap_comp,
+    ← Module.End.mul_eq_comp, LinearMap.toMatrix_mul, toMatrix_newtonianStressOperator, hsym]
+  rw [← transpose_newtonianStress, trace_transpose_newtonianStress_mul,
+    (PDE.coefficientSymmetricPart_isSymm _).eq]
+
 end FiniteDimensional
 
 /-! ### The stress field and the divergence of an operator field -/
@@ -210,6 +240,26 @@ theorem contDiffAt_stressOperator (μ : ℝ) {k : WithTop ℕ∞} {u : F → F} 
   have hDu : ContDiffAt ℝ k (fderiv ℝ u) x := hu.fderiv_right le_rfl
   exact ((hDu.add hDu.adjoint).const_smul μ).sub (hp.smul contDiffAt_const)
 
+@[simp]
+theorem stressOperator_zero (μ : ℝ) (x : F) :
+    stressOperator μ (0 : F → F) (0 : F → ℝ) x = 0 := by
+  simp [stressOperator_def]
+
+/-- Linearity of the stress field in the pair `(u, p)`: additivity, at a point where both
+velocities are differentiable. -/
+theorem stressOperator_add (μ : ℝ) {u₁ u₂ : F → F} (p₁ p₂ : F → ℝ) {x : F}
+    (hu₁ : DifferentiableAt ℝ u₁ x) (hu₂ : DifferentiableAt ℝ u₂ x) :
+    stressOperator μ (u₁ + u₂) (p₁ + p₂) x =
+      stressOperator μ u₁ p₁ x + stressOperator μ u₂ p₂ x := by
+  rw [stressOperator_def, fderiv_add hu₁ hu₂, Pi.add_apply, newtonianStressOperator_add]
+  rfl
+
+/-- Linearity of the stress field in the pair `(u, p)`: homogeneity. -/
+theorem stressOperator_smul (μ c : ℝ) (u : F → F) (p : F → ℝ) (x : F) :
+    stressOperator μ (c • u) (c • p) x = c • stressOperator μ u p x := by
+  rw [stressOperator_def, fderiv_const_smul_field, Pi.smul_apply, Pi.smul_apply, smul_eq_mul,
+    newtonianStressOperator_smul, stressOperator_def]
+
 end Field
 
 section Divergence
@@ -224,6 +274,22 @@ theorem inner_traceL_fderiv_stressOperator (μ : ℝ) {u : F → F} {p : F → �
       LinearMap.trace ℝ F (fderiv ℝ (fun y => stressOperator μ u p y a) x) :=
   (differentiableAt_stressOperator μ hu hp).inner_traceL_fderiv_of_isSelfAdjoint
     (Filter.Eventually.of_forall fun y => isSelfAdjoint_stressOperator μ u p y) a
+
+/-- **Pairing identity.** The divergence of the work flux `σ(u,p) v` of the stress of `(u,p)`
+against a velocity `v` is `(Div σ(u,p)) · v + 2μ e(u) : e(v) - p div v`, where
+`e(u) = (Du + Du†) / 2`. The velocity `u` is twice differentiable at `x`, the pressure `p` and
+the comparison velocity `v` are differentiable at `x`, and no equation is assumed. -/
+theorem trace_fderiv_stressOperator_apply (μ : ℝ) {u v : F → F} {p : F → ℝ} {x : F}
+    (hu : DifferentiableAt ℝ (fderiv ℝ u) x) (hp : DifferentiableAt ℝ p x)
+    (hv : DifferentiableAt ℝ v x) :
+    LinearMap.trace ℝ F (fderiv ℝ (fun y => stressOperator μ u p y (v y)) x) =
+      ⟪traceL (fderiv ℝ (stressOperator μ u p) x), v x⟫_ℝ +
+        2 * μ * LinearMap.trace ℝ F ((selfAdjointPart ℝ (fderiv ℝ u x) : F →L[ℝ] F) ∘L
+          (selfAdjointPart ℝ (fderiv ℝ v x) : F →L[ℝ] F)) -
+        p x * LinearMap.trace ℝ F (fderiv ℝ v x) := by
+  rw [(differentiableAt_stressOperator μ hu hp).trace_fderiv_clm_apply_of_isSelfAdjoint
+    (Filter.Eventually.of_forall fun y => isSelfAdjoint_stressOperator μ u p y) hv,
+    stressOperator_def, trace_newtonianStressOperator_comp, add_sub_assoc]
 
 end Divergence
 

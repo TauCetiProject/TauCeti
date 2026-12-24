@@ -37,6 +37,8 @@ All declarations below are in the `TauCeti.GeneralLinear` namespace.
   from the coordinates `> a`.
 * `standardWeight_lt_iff_exists_orderEmbOfFin`: the weights of `J` drop exactly across a step
   `{0, …, a}`, `a ∉ J`, of the standard partial flag.
+* `standardWeight_empty_lt_iff_exists_mem_Iic`: the weights of the empty label drop exactly across
+  a step of the standard full flag.
 * `standardWeight_map_revPerm_lt_iff`: reversing the label reverses the order of the weights.
 * `standardWeight_castSucc_eq_succ_iff`: adjacent weights are equal exactly at the selected
   indices.
@@ -198,6 +200,17 @@ theorem standardWeight_zero (J : Finset (Fin n)) : standardWeight J 0 = 0 := by
 theorem standardWeight_empty (i : Fin (n + 1)) :
     standardWeight (∅ : Finset (Fin n)) i = -(i.val : ℤ) := by
   simp [standardWeight, Fin.card_filter_val_lt, Nat.min_eq_right (Nat.le_of_lt_succ i.isLt)]
+
+/-- **The weight of the upper-triangular subgroup separates the steps of the full flag.** The
+weights of the empty label drop from `j` to `i` exactly when some step `{0, …, l}` of the standard
+full flag contains `j` but not `i`. -/
+theorem standardWeight_empty_lt_iff_exists_mem_Iic (i j : Fin (n + 1)) :
+    standardWeight (∅ : Finset (Fin n)) i < standardWeight (∅ : Finset (Fin n)) j ↔
+      ∃ l : Fin n, i ∉ Finset.Iic l.castSucc ∧ j ∈ Finset.Iic l.castSucc := by
+  rw [standardWeight_lt_iff]
+  simp only [Finset.notMem_empty, not_false_eq_true, and_true, Finset.mem_Iic, Fin.le_def,
+    Fin.val_castSucc, not_le]
+  exact exists_congr fun _ ↦ and_comm
 
 /-- Retaining every adjacent index gives the constant zero weight. -/
 @[simp]

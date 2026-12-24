@@ -190,14 +190,8 @@ theorem isConnected_def :
 /-- A ribbon graph is connected exactly when it has one connected component. -/
 theorem isConnected_iff_card_connectedComponent_eq_one :
     Γ.IsConnected ↔ Fintype.card Γ.ConnectedComponent = 1 := by
-  rw [← Nat.card_eq_fintype_card, Nat.card_eq_one_iff_unique]
-  constructor
-  · rintro ⟨hE, hΓ⟩
-    exact ⟨(MulAction.pretransitive_iff_subsingleton_quotient _ _).mp hΓ,
-      (nonempty_quotient_iff _).mpr hE⟩
-  · rintro ⟨hsub, hne⟩
-    exact ⟨(nonempty_quotient_iff _).mp hne,
-      (MulAction.pretransitive_iff_subsingleton_quotient _ _).mpr hsub⟩
+  rw [← Nat.card_eq_fintype_card]
+  exact MulAction.card_orbitRelQuotient_eq_one_iff.symm
 
 /-! ### Degrees and Euler characteristic -/
 

@@ -72,4 +72,24 @@ theorem mem_biproduct_iff {J K : Type*} [Finite J] [Finite K] (P : J → C) (Q :
   rw [I.mem_biproduct_right_iff]
   simp only [Category.assoc]
 
+/-- A morphism between the points of two finite bilimit bicones belongs to an ideal
+exactly when each matrix entry belongs to the ideal. -/
+theorem mem_iff_of_isBilimit {J K : Type*} [Finite J] [Finite K] {P : J → C} {Q : K → C}
+    {c : Bicone P} {d : Bicone Q} (hc : c.IsBilimit) (hd : d.IsBilimit) {f : c.pt ⟶ d.pt} :
+    f ∈ I.hom c.pt d.pt ↔ ∀ j k, c.ι j ≫ f ≫ d.π k ∈ I.hom (P j) (Q k) := by
+  classical
+  let := Fintype.ofFinite J
+  let := Fintype.ofFinite K
+  let : HasBiproduct P := HasBiproduct.mk ⟨c, hc⟩
+  let : HasBiproduct Q := HasBiproduct.mk ⟨d, hd⟩
+  refine ⟨fun hf j k ↦ I.comp_mem_left _ (I.comp_mem_right _ hf), fun h ↦ ?_⟩
+  have hm : biproduct.desc c.ι ≫ f ≫ biproduct.lift d.π ∈
+      I.hom (⨁ P) (⨁ Q) := by
+    rw [I.mem_biproduct_iff]
+    simpa only [Category.assoc, biproduct.ι_desc_assoc, biproduct.lift_π] using h
+  have ht := I.comp_mem_left (biproduct.lift c.π)
+    (I.comp_mem_right (biproduct.desc d.ι) hm)
+  simp only [Category.assoc, biproduct.lift_desc, IsBilimit.total hd, Category.comp_id] at ht
+  simpa only [← Category.assoc, biproduct.lift_desc, IsBilimit.total hc, Category.id_comp] using ht
+
 end TauCeti.MorphismIdeal

@@ -21,7 +21,7 @@ problem `-Δu = 1` in `B`, `u = 0` on `∂B`, together with its a priori bound.
 * **The solution.** An element `u ∈ H¹₀(B)` is the weak solution exactly when it equals
   `(1 - ‖x‖²) / 6` almost everywhere (`isWeakSolutionDirichlet_iff_value_ae_eq`). This is the
   torsion function of the ball, and the Green potential of `1` in
-  `TauCeti.Examples.UnitBallThree.ae_setIntegral_ballGreenKernel_three_eq`. Its gradient is
+  `TauCeti.Examples.UnitBallThree.setIntegral_ballGreenKernel_three_eq`. Its gradient is
   `∇u(x) = -x / 3` (`gradient_ae_eq`).
 * **Its norms.** For this `u`, `‖∇u‖²_{L²} = 4π / 45` (`norm_gradient_sq_eq`),
   `‖u‖²_{L²} = 8π / 945` (`norm_value_sq_eq`), and so `‖u‖²_{H¹} = 92π / 945` (`norm_sq_eq`),

@@ -139,7 +139,7 @@ theorem fixedPointIndexZeta_comp_comm {Y : Type*} [TopologicalSpace Y]
   have hg : Semiconj g (f.comp g) (g.comp f) := fun _ ↦ rfl
   convert globalFixedPointIndex_comp_comm h g using 2 <;> ext x
   · exact (iterate_succ_apply _ n x).trans (hg.iterate_right n (f x)).symm
-  · exact iterate_succ_apply _ n x
+  · exact iterate_succ_apply (f.comp g) n x
 
 /-- **Invariance of the fixed-point index zeta function under conjugation.** For a homeomorphism
 `e : X ≃ₜ Y` and a self-map `f` of `X`, the self-map `e ∘ f ∘ e⁻¹` of `Y` has the fixed-point

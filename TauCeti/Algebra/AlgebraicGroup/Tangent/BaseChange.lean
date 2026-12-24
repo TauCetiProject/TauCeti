@@ -34,12 +34,17 @@ along an arbitrary affine `S' = Spec S → Spec R`, including the reduction maps
 
 * `TauCeti.Bialgebra.cotangentSpaceBaseChangeEquiv`: the `S`-linear equivalence
   `S ⊗[R] CotangentSpace R A ≃ₗ[S] CotangentSpace S (S ⊗[R] A)`.
+* `TauCeti.Bialgebra.instModuleFiniteCotangentSpaceBaseChange`,
+  `TauCeti.Bialgebra.instModuleFreeCotangentSpaceBaseChange`: the cotangent space at the
+  identity of `S ⊗[R] A` is finite, respectively free, when that of `A` is.
 * `TauCeti.Bialgebra.cotangentSpaceBaseChangeEquiv_tmul_cotangentMap`: the equivalence sends
   `s ⊗ [a - ε a]` to `s • [1 ⊗ a - ε a]`.
 * `TauCeti.Bialgebra.cotangentSpaceBaseChangeEquiv_symm_cotangentMap`: its inverse sends the
   class of `w ∈ S ⊗[R] A` to the base change of the universal displacement applied to `w`.
 * `TauCeti.Bialgebra.cotangentSpaceBaseChangeEquiv_baseChange_cotangentSpaceMap`: naturality in
   bialgebra morphisms `A → A'`.
+* `TauCeti.Bialgebra.baseChange_cotangentMap_mul`: the base change of the universal displacement
+  satisfies the Leibniz rule for the action through the counit of `S ⊗[R] A`.
 
 ## References
 
@@ -76,7 +81,7 @@ theorem augmentationIdeal_baseChange :
 
 /-- The base change of the universal displacement satisfies the Leibniz rule for the action of
 `S ⊗[R] A` on `S ⊗[R] CotangentSpace R A` through the counit. -/
-private lemma baseChange_cotangentMap_mul (x y : S ⊗[R] A) :
+theorem baseChange_cotangentMap_mul (x y : S ⊗[R] A) :
     (cotangentMap R A).baseChange S (x * y) =
       counit (R := S) x • (cotangentMap R A).baseChange S y +
         counit (R := S) y • (cotangentMap R A).baseChange S x := by
@@ -168,6 +173,18 @@ noncomputable def cotangentSpaceBaseChangeEquiv :
       obtain ⟨a, rfl⟩ := cotangentMap_surjective R A c
       simp [cotangentSpaceToBaseChange_cotangentMap, cotangentSpaceBaseChangeInv_cotangentMap,
         smul_tmul'])
+
+/-- The cotangent space at the identity of `S ⊗[R] A` over `S` is finite when that of `A` over `R`
+is, being its base change (`TauCeti.Bialgebra.cotangentSpaceBaseChangeEquiv`). -/
+instance instModuleFiniteCotangentSpaceBaseChange [Module.Finite R (CotangentSpace R A)] :
+    Module.Finite S (CotangentSpace S (S ⊗[R] A)) :=
+  Module.Finite.equiv (cotangentSpaceBaseChangeEquiv R S A)
+
+/-- The cotangent space at the identity of `S ⊗[R] A` over `S` is free when that of `A` over `R`
+is, being its base change (`TauCeti.Bialgebra.cotangentSpaceBaseChangeEquiv`). -/
+instance instModuleFreeCotangentSpaceBaseChange [Module.Free R (CotangentSpace R A)] :
+    Module.Free S (CotangentSpace S (S ⊗[R] A)) :=
+  Module.Free.of_equiv (cotangentSpaceBaseChangeEquiv R S A)
 
 /-- The base change comparison sends `s ⊗ [a - ε a]` to `s • [1 ⊗ a - ε a]`. -/
 @[simp]
