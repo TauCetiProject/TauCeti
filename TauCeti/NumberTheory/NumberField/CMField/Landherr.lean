@@ -15,6 +15,7 @@ import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Basic
 import TauCeti.RingTheory.DedekindDomain.SelmerGroup
 import TauCeti.RingTheory.Valuation.Pair.Star
 import TauCeti.LinearAlgebra.Matrix.Diagonal
+import TauCeti.NumberTheory.NumberField.CMField.HasseRepresentation
 
 /-!
 # A Hasse principle for representing `1` by a hermitian form, and Landherr's theorem
@@ -29,16 +30,20 @@ over `E` whose value `p = u* K u` is totally positive, and then a vector `v` who
 totally real subfield `E⁺`, one of `p` and `q` is then a unit, hence a sum of two squares, and the
 binary hermitian form `⟨p, u* K v; v* K u, q⟩` represents `1` over `E`.
 
-Landherr's theorem in matrix form follows: if `X* J X = diag(s)` for a sign vector `s` and a square
-matrix `X` over `𝔸_∞ × 𝔸_f`, then `A* J A = diag(s)` for a square matrix `A` over `E`. One column
-at a time, the Hasse principle gives a rational `w` with `w* J w = s_j`, and an adelic shear of
-`X`, whose coefficients `a` and `b = 1 + σ a` have the same norm `conj a * a = conj b * b`, frames
-the orthogonal complement of `w`. The equal-norm coefficients come from the valuation pairs of
-both adelic components (`Subring.IsValuationPair.exists_one_add_mul_eq_and_star_mul_self_eq`).
+Landherr's theorem in matrix form follows: if `X* J X = diag(d)` for nonzero self-adjoint `d_i ∈ E`
+and a square matrix `X` over `𝔸_∞ × 𝔸_f`, then `A* J A = diag(d)` for a square matrix `A` over
+`E`. One column at a time, the Hasse principle gives a rational `w` with `w* J w = d_j`, and an
+adelic shear of `X`, whose coefficients `a` and `b = 1 + σ a` have the same norm
+`conj a * a = conj b * b`, frames the orthogonal complement of `w`. The equal-norm coefficients
+come from the valuation pairs of both adelic components
+(`Subring.IsValuationPair.exists_one_add_mul_eq_and_star_mul_self_eq`).
 
-Both results are the case, for CM fields with these roots of unity, of statements that hold over
-every CM field and are not proved here: the Hasse principle for representing `1` by a hermitian
-form and Landherr's theorem have no condition on roots of unity. The roots of unity make `E / E⁺`
+The Hasse principle for representing `1` holds over every CM field `E : Type`, with a different
+proof through the Hasse–Minkowski theorem and the Hasse norm theorem
+(`NumberField.IsCMField.exists_star_dotProduct_mulVec_eq_one_of_adele`); with it, the matrix form
+of Landherr's theorem holds over every such field
+(`NumberField.IsCMField.exists_conjTranspose_mul_mul_eq_diagonal_of_isSelfAdjoint`). The versions
+with roots of unity are kept for CM fields in any universe. The roots of unity make `E / E⁺`
 unramified at every finite place (`NumberField.IsCMField.isUnramifiedAt_of_isPrimitiveRoot`), so
 that at a finite place of `E⁺` where `p` or `q` is a unit it is a sum of two squares
 (`NumberField.IsCMField.exists_sq_add_sq_or_of_isPrimitiveRoot`); at a finite place that ramifies
@@ -50,6 +55,8 @@ in `E` a unit need not be a norm from `E`, and this argument does not apply.
   representing `1`.
 * `NumberField.IsCMField.exists_conjTranspose_mul_mul_eq_diagonal`: a matrix that is adelically
   equivalent to `diag(s)` is rationally equivalent to it.
+* `NumberField.IsCMField.exists_conjTranspose_mul_mul_eq_diagonal_of_isSelfAdjoint`: **Landherr's
+  theorem in matrix form** over every CM field, for `diag(d)` with `d` nonzero and self-adjoint.
 
 ## Provenance
 
@@ -87,96 +94,145 @@ private theorem conjTranspose_one_add_mul_mul_self {R : Type*} [CommRing R] [Sta
 
 variable {E : Type*} [Field E] [StarRing E]
 
-/-- Let `J` be hermitian, `c* = c`, `c c = 1`, `w* (c J) w = 1`, and `J'` the projection of `J`
-to the orthogonal complement of `w`. For every `A` there is `A'`, namely `A` with its columns
-projected to that complement and `w` added to column `j`, with `A'* J A' = A* J' A + c eⱼ eⱼᵀ`. -/
-private theorem exists_gram_eq_gram_compl_add_single {J : Matrix n n E} (hJ : Jᴴ = J) {c : E}
-    (hc_star : star c = c) (hc : c * c = 1) {w : Matrix n Unit E} (hw : wᴴ * (c • J) * w = 1)
+/-- Let `J` be hermitian, `e* = e` nonzero, `w* (e⁻¹ J) w = 1`, and `J'` the projection of `J` to
+the orthogonal complement of `w`. For every `A` there is `A'`, namely `A` with its columns projected
+to that complement and `w` added to column `j`, with `A'* J A' = A* J' A + e eⱼ eⱼᵀ`. -/
+private theorem exists_gram_eq_gram_compl_add_single {J : Matrix n n E} (hJ : Jᴴ = J) {e : E}
+    (he_star : star e = e) (he : e ≠ 0) {w : Matrix n Unit E} (hw : wᴴ * (e⁻¹ • J) * w = 1)
     (A : Matrix n n E) (j : n) :
     ∃ A' : Matrix n n E,
-      A'ᴴ * J * A' = Aᴴ * (J - c • J * w * wᴴ * J) * A + single j j c := by
-  let J' : Matrix n n E := J - c • J * w * wᴴ * J
-  let β : Matrix Unit n E := -c • wᴴ * J * A + single () j 1
-  have hw_norm : wᴴ * J * w = c • 1 := by simp [← hw, smul_smul, hc]
+      A'ᴴ * J * A' = Aᴴ * (J - e⁻¹ • J * w * wᴴ * J) * A + single j j e := by
+  let J' : Matrix n n E := J - e⁻¹ • J * w * wᴴ * J
+  let β : Matrix Unit n E := -e⁻¹ • wᴴ * J * A + single () j 1
+  have hw_norm : wᴴ * J * w = e • 1 := by
+    rw [← hw, Matrix.mul_smul, Matrix.smul_mul, smul_smul, mul_inv_cancel₀ he, one_smul]
   have hJ'_w : J' * w = 0 := by
-    simp [J', Matrix.sub_mul, Matrix.mul_assoc, hw_norm, smul_smul, hc]
+    simp [J', Matrix.sub_mul, Matrix.mul_assoc, hw_norm, smul_smul, he]
   have hw_J' : wᴴ * J' = 0 := by
-    simp [J', Matrix.mul_sub, ← Matrix.mul_assoc, hw_norm, smul_smul, hc]
-  have h_pair : wᴴ * J * (A + w * β) = c • single () j 1 := by
-    simp [Matrix.mul_add, ← Matrix.mul_assoc, hw_norm, β, smul_smul, hc]
+    simp [J', Matrix.mul_sub, ← Matrix.mul_assoc, hw_norm, smul_smul, he]
+  have h_pair : wᴴ * J * (A + w * β) = e • single () j 1 := by
+    simp [Matrix.mul_add, ← Matrix.mul_assoc, hw_norm, β, smul_smul, he]
   refine ⟨A + w * β, ?_⟩
   calc _ = (A + w * β)ᴴ * J' * (A + w * β) +
-          c • ((wᴴ * J * (A + w * β))ᴴ * (wᴴ * J * (A + w * β))) := by
+          e⁻¹ • ((wᴴ * J * (A + w * β))ᴴ * (wᴴ * J * (A + w * β))) := by
         simp [J', hJ, Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_assoc]
-    _ = Aᴴ * J' * A + single j j c := by
-        simp [h_pair, Matrix.mul_add, Matrix.add_mul, Matrix.mul_assoc, hJ'_w, hw_J', hc, hc_star,
+    _ = Aᴴ * J' * A + single j j e := by
+        simp [h_pair, Matrix.mul_add, Matrix.add_mul, Matrix.mul_assoc, hJ'_w, hw_J', he, he_star,
           ← Matrix.mul_assoc J' w]
 
 variable {R : Type*} [CommRing R] [StarRing R] [Algebra E R] [StarModule E R]
 
+/-- If every `σ : R` admits `a₀` and `b₀ = 1 + σ a₀` of the same norm, then for nonzero
+self-adjoint `e ∈ E` every `σ` admits `a` and `b = 1 + σ a` with `e a* a = e⁻¹ b* b`, namely
+`a = e⁻¹ a₀` for `a₀` and `b₀ = 1 + σ e⁻¹ a₀` of the same norm. -/
+private theorem exists_one_add_mul_eq_and_smul_star_mul_self_eq
+    (hnorm : ∀ σ : R, ∃ a b : R, 1 + σ * a = b ∧ star a * a = star b * b) {e : E}
+    (he_star : star e = e) (he : e ≠ 0) (σ : Matrix Unit Unit R) :
+    ∃ a b : Matrix Unit Unit R, 1 + σ * a = b ∧
+      algebraMap E R e • (aᴴ * a) = algebraMap E R e⁻¹ • (bᴴ * b) := by
+  obtain ⟨a₀, b₀, hb₀, hn₀⟩ := hnorm (σ () () * algebraMap E R e⁻¹)
+  have hce : algebraMap E R e⁻¹ * algebraMap E R e = 1 := by
+    rw [← map_mul, inv_mul_cancel₀ he, map_one]
+  have h₀ : algebraMap E R e * (star (algebraMap E R e⁻¹ * a₀) * (algebraMap E R e⁻¹ * a₀)) =
+      algebraMap E R e⁻¹ * (star b₀ * b₀) := by
+    rw [star_mul, ← algebraMap_star_comm, star_inv₀, he_star, ← hn₀]
+    linear_combination (star a₀ * a₀ * algebraMap E R e⁻¹) * hce
+  refine ⟨of fun _ _ ↦ algebraMap E R e⁻¹ * a₀, of fun _ _ ↦ b₀, ?_, ?_⟩ <;> ext ⟨⟩ ⟨⟩
+  · simpa [Matrix.mul_apply, mul_assoc] using hb₀
+  · simpa [Matrix.mul_apply] using h₀
+
+/-- **One column of a rational frame from an adelic one.** Let `u = eⱼ`, `e ∈ E` nonzero and
+self-adjoint, and `X* J X = D + e u u*` over `R`, where `D u = 0` and `u* D = 0`. Under the
+hypotheses of `exists_conjTranspose_mul_mul_eq_sum_single`, there is a rational `w` with
+`w* (e⁻¹ J) w = 1` and an `X'` over `R` with `X'* J' X' = D`, for `J'` the projection of `J` to the
+orthogonal complement of `w`. -/
+private theorem exists_conjTranspose_mul_compl_mul_eq
+    (hrep : ∀ K : Matrix n n E, Kᴴ = K → ∀ z : Matrix n Unit R,
+      zᴴ * K.map (algebraMap E R) * z = 1 → ∃ w : Matrix n Unit E, wᴴ * K * w = 1)
+    (hnorm : ∀ σ : R, ∃ a b : R, 1 + σ * a = b ∧ star a * a = star b * b) {e : E}
+    (he_star : star e = e) (he : e ≠ 0) {J : Matrix n n E} (hJ : Jᴴ = J) (j : n)
+    {D : Matrix n n R} (hD_col : D * single j () (1 : R) = 0)
+    (hD_row : (single j () (1 : R))ᴴ * D = 0) {X : Matrix n n R}
+    (hX : Xᴴ * J.map (algebraMap E R) * X =
+      D + algebraMap E R e • (single j () (1 : R) * (single j () (1 : R))ᴴ)) :
+    ∃ w : Matrix n Unit E, wᴴ * (e⁻¹ • J) * w = 1 ∧ ∃ X' : Matrix n n R,
+      X'ᴴ * (J - e⁻¹ • J * w * wᴴ * J).map (algebraMap E R) * X' = D := by
+  -- Column `j` of `X`, `X u`, has norm `1` for `e⁻¹ J`; so has a rational `w`.
+  set u : Matrix n Unit R := single j () (1 : R)
+  have hu : uᴴ * u = 1 := by simp [u, ← ext_iff]
+  have h_column : (D + algebraMap E R e • (u * uᴴ)) * u = algebraMap E R e • u := by
+    simp [Matrix.add_mul, hD_col, Matrix.mul_assoc, hu]
+  have h_row : uᴴ * (D + algebraMap E R e • (u * uᴴ)) = algebraMap E R e • uᴴ := by
+    simp [Matrix.mul_add, hD_row, ← Matrix.mul_assoc, hu]
+  have hce : algebraMap E R e⁻¹ * algebraMap E R e = 1 := by
+    rw [← map_mul, inv_mul_cancel₀ he, map_one]
+  obtain ⟨w, hw⟩ := hrep (e⁻¹ • J) (by simp [he_star, hJ]) (X * u) <| calc
+    _ = algebraMap E R e⁻¹ • (uᴴ * (Xᴴ * J.map (algebraMap E R) * X * u)) := by
+        simp [map_smul' _ _ _ (map_mul (algebraMap E R)), Matrix.mul_assoc]
+    _ = 1 := by rw [hX, h_column, Matrix.mul_smul, hu, smul_smul, hce, one_smul]
+  refine ⟨w, hw, ?_⟩
+  -- Shear `X` to `X'`: column `j` becomes `0`, and `a r_i` times `X u` is added to column `i`,
+  -- for `r_i` the product of `w` with that column and `a` with `e a* a = e⁻¹ (1 + σ a)* (1 + σ a)`.
+  let v : Matrix Unit n R := (wᴴ * J).map (algebraMap E R)
+  let r : Matrix Unit n R := v * X * (1 + -u * uᴴ)
+  obtain ⟨a, b, hb, h_norm⟩ :=
+    exists_one_add_mul_eq_and_smul_star_mul_self_eq hnorm he_star he (v * X * u)
+  let ρ : Matrix Unit n R := a * r + -uᴴ
+  let X' : Matrix n n R := X + X * u * ρ
+  have h_pair : v * X' = b * r := by
+    simp [← hb, X', ρ, r, Matrix.mul_add, Matrix.mul_assoc, Matrix.add_mul]
+    abel
+  have h_shear : X'ᴴ * J.map (algebraMap E R) * X' = D + algebraMap E R e • (rᴴ * (aᴴ * a) * r) :=
+    calc _ = (1 + u * ρ)ᴴ * (D + algebraMap E R e • (u * uᴴ)) * (1 + u * ρ) := by
+          rw [← hX]
+          simp [X', Matrix.mul_add, Matrix.add_mul, Matrix.mul_assoc]
+      _ = D + algebraMap E R e • (u * uᴴ) + algebraMap E R e • (u * ρ + (u * ρ)ᴴ + ρᴴ * ρ) :=
+          conjTranspose_one_add_mul_mul_self hu h_column h_row ρ
+      _ = _ := by
+          simp [ρ, Matrix.mul_add, Matrix.add_mul, Matrix.mul_assoc]
+          abel
+  -- Projecting `J` to the complement of `w` subtracts `e⁻¹ r* b* b r = e r* a* a r`.
+  refine ⟨X', ?_⟩
+  calc _ = X'ᴴ * J.map (algebraMap E R) * X' - algebraMap E R e⁻¹ • ((v * X')ᴴ * (v * X')) := by
+        simp [v, hJ, ← conjTranspose_map (algebraMap E R) algebraMap_star_comm,
+          Matrix.map_sub, Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_assoc,
+          map_smul' _ _ _ (map_mul (algebraMap E R))]
+    _ = _ := by
+        have hbr : (b * r)ᴴ * (b * r) = rᴴ * (bᴴ * b) * r := by simp [Matrix.mul_assoc]
+        rw [h_shear, h_pair, hbr, ← Matrix.smul_mul (algebraMap E R e⁻¹),
+          ← Matrix.mul_smul rᴴ (algebraMap E R e⁻¹), ← h_norm, Matrix.mul_smul, Matrix.smul_mul,
+          add_sub_cancel_right]
+
 /-- **Partial rational frames from adelic ones**, over a ring `R` into which `E` maps, assuming
 that a hermitian matrix representing `1` over `R` represents `1` over `E`, and that every `σ : R`
-admits `a` and `b = 1 + σ a` of the same norm. If `X* J X = Σ_{i ∈ t} s_i eᵢ eᵢᵀ` over `R`, then
-`A* J A = Σ_{i ∈ t} s_i eᵢ eᵢᵀ` for a matrix `A` over `E`. -/
+admits `a` and `b = 1 + σ a` of the same norm. Let `d` be a family of nonzero self-adjoint
+elements of `E`. If `X* J X = Σ_{i ∈ t} d_i eᵢ eᵢᵀ` over `R`, then `A* J A = Σ_{i ∈ t} d_i eᵢ eᵢᵀ`
+for a matrix `A` over `E`. -/
 private theorem exists_conjTranspose_mul_mul_eq_sum_single
     (hrep : ∀ K : Matrix n n E, Kᴴ = K → ∀ z : Matrix n Unit R,
       zᴴ * K.map (algebraMap E R) * z = 1 → ∃ w : Matrix n Unit E, wᴴ * K * w = 1)
-    (hnorm : ∀ σ : R, ∃ a b : R, 1 + σ * a = b ∧ star a * a = star b * b) (s : n → ℤˣ)
+    (hnorm : ∀ σ : R, ∃ a b : R, 1 + σ * a = b ∧ star a * a = star b * b) {d : n → E}
+    (hd_star : ∀ i, star (d i) = d i) (hd : ∀ i, d i ≠ 0)
     (t : Finset n) {J : Matrix n n E} {X : Matrix n n R} (hJ : Jᴴ = J)
-    (hX : Xᴴ * J.map (algebraMap E R) * X = ∑ i ∈ t, single i i ((s i : ℤ) : R)) :
-    ∃ A : Matrix n n E, Aᴴ * J * A = ∑ i ∈ t, single i i ((s i : ℤ) : E) := by
+    (hX : Xᴴ * J.map (algebraMap E R) * X = ∑ i ∈ t, single i i (algebraMap E R (d i))) :
+    ∃ A : Matrix n n E, Aᴴ * J * A = ∑ i ∈ t, single i i (d i) := by
   induction t using Finset.induction generalizing J X with
   | empty => exact ⟨0, by simp⟩
   | insert j t hj ih =>
-    -- `X u`, column `j` of `X` times `c = s_j`, has norm `1` for `c J`; so has a rational `w`.
-    let c : E := (s j : ℤ)
-    let u : Matrix n Unit R := single j () (algebraMap E R c)
-    set D : Matrix n n R := ∑ i ∈ insert j t, single i i ((s i : ℤ) : R)
-    have h_column : D * u = algebraMap E R c • u := by
-      simp +contextual [D, Matrix.sum_mul, Finset.sum_eq_single j, u, c]
-    have hu : uᴴ * u = 1 := by simp [u, c, ← ext_iff, ← Int.cast_mul]
-    obtain ⟨w, hw⟩ := hrep (c • J) (by simp [c, hJ]) (X * u) <| calc
-      _ = algebraMap E R c • (uᴴ * (Xᴴ * J.map (algebraMap E R) * X * u)) := by
-          simp [map_smul' _ _ _ (map_mul (algebraMap E R)), Matrix.mul_assoc]
-      _ = 1 := by simp [hX, h_column, hu, smul_smul, c, ← Int.cast_mul]
-    -- Shear `X` to `X'`: column `j` becomes `0`, and `a r_i` times `X u` is added to column `i`,
-    -- for `r_i` the product of `w` with that column and `a` of the same norm as `1 + σ a`.
-    let v : Matrix Unit n R := (wᴴ * J).map (algebraMap E R)
-    let r : Matrix Unit n R := v * X * (1 + -u * uᴴ)
-    obtain ⟨a₀, b₀, hb₀, hn₀⟩ := hnorm ((v * X * u) () ())
-    let a : Matrix Unit Unit R := of fun _ _ ↦ a₀
-    let b : Matrix Unit Unit R := of fun _ _ ↦ b₀
-    have hb : 1 + v * X * u * a = b := by ext ⟨⟩ ⟨⟩; simpa [a, b, Matrix.mul_apply] using hb₀
-    have h_norm : aᴴ * a = bᴴ * b := by ext ⟨⟩ ⟨⟩; simpa [a, b, Matrix.mul_apply] using hn₀
-    let ρ : Matrix Unit n R := a * r + -uᴴ
-    let X' : Matrix n n R := X + X * u * ρ
-    have h_pair : v * X' = b * r := by
-      simp [← hb, X', ρ, r, Matrix.mul_add, Matrix.mul_assoc, Matrix.add_mul]
-      abel
-    have h_row : uᴴ * D = algebraMap E R c • uᴴ := by
-      simpa [D, conjTranspose_sum, c] using congrArg Matrix.conjTranspose h_column
-    have hD : D = (∑ i ∈ t, single i i ((s i : ℤ) : R)) + algebraMap E R c • (u * uᴴ) := by
-      simp [D, u, c, hj, add_comm, ← Int.cast_mul]
-    have h_shear : X'ᴴ * J.map (algebraMap E R) * X' =
-        (∑ i ∈ t, single i i ((s i : ℤ) : R)) + algebraMap E R c • (rᴴ * (aᴴ * a) * r) :=
-      calc _ = (1 + u * ρ)ᴴ * D * (1 + u * ρ) := by
-            simp [D, ← hX, X', Matrix.mul_add, Matrix.add_mul, Matrix.mul_assoc]
-        _ = D + algebraMap E R c • (u * ρ + (u * ρ)ᴴ + ρᴴ * ρ) :=
-            conjTranspose_one_add_mul_mul_self hu h_column h_row ρ
-        _ = _ := by
-            simp [hD, ρ, Matrix.mul_add, Matrix.add_mul, Matrix.mul_assoc]
-            abel
-    -- Projecting `J` to the complement of `w` subtracts `c r* b* b r = c r* a* a r`.
-    let J' : Matrix n n E := J - c • J * w * wᴴ * J
-    have h_frame : X'ᴴ * J'.map (algebraMap E R) * X' = ∑ i ∈ t, single i i ((s i : ℤ) : R) :=
-      calc _ = X'ᴴ * J.map (algebraMap E R) * X' - algebraMap E R c • ((v * X')ᴴ * (v * X')) := by
-            simp [J', v, hJ, ← conjTranspose_map (algebraMap E R) algebraMap_star_comm,
-              Matrix.map_sub, Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_assoc,
-              map_smul' _ _ _ (map_mul (algebraMap E R))]
-        _ = _ := by simp [h_shear, h_pair, h_norm, Matrix.mul_assoc]
-    obtain ⟨A, hA⟩ := ih (by simp [J', c, hJ, Matrix.mul_assoc]) h_frame
+    -- Split off the column `j`, then frame the rest by induction.
+    have hD_col : (∑ i ∈ t, single i i (algebraMap E R (d i))) * single j () (1 : R) = 0 := by
+      rw [Matrix.sum_mul]
+      exact Finset.sum_eq_zero fun i hi ↦ by simp [ne_of_mem_of_not_mem hi hj]
+    have hD_row : (single j () (1 : R))ᴴ * ∑ i ∈ t, single i i (algebraMap E R (d i)) = 0 := by
+      rw [conjTranspose_single, Matrix.mul_sum]
+      exact Finset.sum_eq_zero fun i hi ↦ by simp [(ne_of_mem_of_not_mem hi hj).symm]
+    obtain ⟨w, hw, X', hX'⟩ := exists_conjTranspose_mul_compl_mul_eq hrep hnorm (hd_star j) (hd j)
+      hJ j hD_col hD_row (by
+        rw [hX, Finset.sum_insert hj, add_comm]
+        simp [Algebra.algebraMap_eq_smul_one])
+    obtain ⟨A, hA⟩ := ih (by simp [hd_star, hJ, Matrix.mul_assoc]) hX'
     rw [Finset.sum_insert hj, add_comm, ← hA]
-    exact exists_gram_eq_gram_compl_add_single hJ (by simp [c]) (by simp [c, ← Int.cast_mul]) hw A j
+    exact exists_gram_eq_gram_compl_add_single hJ (hd_star j) (hd j) hw A j
 
 end Core
 
@@ -249,6 +305,38 @@ private theorem exists_one_add_mul_eq_and_star_mul_self_eq_adele
       (FiniteAdeleRing.isValuationPair_integralAdeles (𝓞 E) E) (h2.map (RingHom.snd _ _)) σ.2
   exact ⟨(a₁, a₂), (b₁, b₂), Prod.ext h₁ h₂, Prod.ext n₁ n₂⟩
 
+/-- **A matrix adelically equivalent to `diag(d)` is rationally equivalent to it**, for a CM field
+over whose adeles a hermitian matrix represents `1` only if it does over `E` (the hypothesis
+`hrep`). Here `d` is a family of nonzero self-adjoint elements of `E`. -/
+private theorem exists_conjTranspose_mul_mul_eq_diagonal_of_forall
+    (hrep : ∀ K : Matrix n n E, K.IsHermitian → ∀ z : n → InfiniteAdeleRing E × 𝔸ᶠ[E],
+      star z ⬝ᵥ K.map (algebraMap E _) *ᵥ z = 1 → ∃ u : n → E, star u ⬝ᵥ K *ᵥ u = 1)
+    {d : n → E} (hd_star : ∀ i, star (d i) = d i) (hd : ∀ i, d i ≠ 0) {J : Matrix n n E}
+    {X : Matrix n n (InfiniteAdeleRing E × 𝔸ᶠ[E])}
+    (hX : Xᴴ * J.map (algebraMap E _) * X = diagonal fun i ↦ algebraMap E _ (d i)) :
+    ∃ A : Matrix n n E, Aᴴ * J * A = diagonal d := by
+  -- `J` is hermitian: `X` is invertible, and `diag(d)` is hermitian.
+  have hdu : IsUnit (diagonal fun i ↦ algebraMap E (InfiniteAdeleRing E × 𝔸ᶠ[E]) (d i)) :=
+    isUnit_diagonal.2 (Pi.isUnit_iff.2 fun i ↦ (hd i).isUnit.map _)
+  have hXu : IsUnit X := isUnit_of_mul_isUnit_right (hX ▸ hdu)
+  have hJ : J.IsHermitian := (isHermitian_map_iff (fun x ↦ algebraMap_star_comm x)
+    (algebraMap E (InfiniteAdeleRing E × 𝔸ᶠ[E])).injective).1
+    (hXu.isSelfAdjoint_conjugate_iff'.1 (by
+      rw [star_eq_conjTranspose, hX]
+      exact isHermitian_diagonal_of_self_adjoint _
+        (funext fun i ↦ by rw [Pi.star_apply, ← algebraMap_star_comm, hd_star])))
+  have hrep' (K : Matrix n n E) (hK : Kᴴ = K) (z : Matrix n Unit (InfiniteAdeleRing E × 𝔸ᶠ[E]))
+      (hz : zᴴ * K.map (algebraMap E (InfiniteAdeleRing E × 𝔸ᶠ[E])) * z = 1) :
+      ∃ w : Matrix n Unit E, wᴴ * K * w = 1 := by
+    have hz' : replicateCol Unit (fun i ↦ z i ()) = z := Matrix.ext fun _ _ ↦ rfl
+    rw [← hz', conjTranspose_replicateCol_mul_mul_replicateCol] at hz
+    obtain ⟨u, hu⟩ := hrep K hK _ (by simpa using congrFun₂ hz () ())
+    exact ⟨replicateCol Unit u, by
+      rw [conjTranspose_replicateCol_mul_mul_replicateCol, hu, one_smul]⟩
+  simpa [← sum_single_eq_diagonal] using exists_conjTranspose_mul_mul_eq_sum_single hrep'
+    exists_one_add_mul_eq_and_star_mul_self_eq_adele hd_star hd Finset.univ hJ
+    (by simpa [← sum_single_eq_diagonal] using hX)
+
 /-- **A matrix adelically equivalent to `diag(s)` is rationally equivalent to it.** Let `E` be a
 CM field containing a primitive fourth and a primitive seventh root of unity, `J` a square matrix
 over `E` and `s` a sign vector. If `X* J X = diag(s)` for a square matrix `X` over the adeles
@@ -258,26 +346,28 @@ theorem exists_conjTranspose_mul_mul_eq_diagonal {ζ₄ ζ₇ : E} (h₄ : IsPri
     {X : Matrix n n (InfiniteAdeleRing E × 𝔸ᶠ[E])}
     (hX : Xᴴ * J.map (algebraMap E _) * X =
       diagonal fun i ↦ ((s i : ℤ) : InfiniteAdeleRing E × 𝔸ᶠ[E])) :
-    ∃ A : Matrix n n E, Aᴴ * J * A = diagonal fun i ↦ ((s i : ℤ) : E) := by
-  -- `J` is hermitian: `X` is invertible, and `diag(s)` is hermitian.
-  have hXu : IsUnit X := isUnit_of_mul_isUnit_right
-    (hX ▸ TauCeti.isUnit_diagonal_intCast_units (R := InfiniteAdeleRing E × 𝔸ᶠ[E]) s)
-  have hJ : J.IsHermitian := (isHermitian_map_iff (fun x ↦ algebraMap_star_comm x)
-    (algebraMap E (InfiniteAdeleRing E × 𝔸ᶠ[E])).injective).1
-    (hXu.isSelfAdjoint_conjugate_iff'.1 (by
-      rw [star_eq_conjTranspose, hX]
-      exact isHermitian_diagonal_of_self_adjoint _ (funext fun _ ↦ star_intCast _)))
-  have hrep (K : Matrix n n E) (hK : Kᴴ = K) (z : Matrix n Unit (InfiniteAdeleRing E × 𝔸ᶠ[E]))
-      (hz : zᴴ * K.map (algebraMap E (InfiniteAdeleRing E × 𝔸ᶠ[E])) * z = 1) :
-      ∃ w : Matrix n Unit E, wᴴ * K * w = 1 := by
-    have hz' : replicateCol Unit (fun i ↦ z i ()) = z := Matrix.ext fun _ _ ↦ rfl
-    rw [← hz', conjTranspose_replicateCol_mul_mul_replicateCol] at hz
-    obtain ⟨u, hu⟩ := exists_star_dotProduct_mulVec_eq_one h₄ h₇ hK
-      (by simpa using congrFun₂ hz () ())
-    exact ⟨replicateCol Unit u, by
-      rw [conjTranspose_replicateCol_mul_mul_replicateCol, hu, one_smul]⟩
-  simpa [← sum_single_eq_diagonal] using exists_conjTranspose_mul_mul_eq_sum_single hrep
-    exists_one_add_mul_eq_and_star_mul_self_eq_adele s Finset.univ hJ
-    (by simpa [← sum_single_eq_diagonal] using hX)
+    ∃ A : Matrix n n E, Aᴴ * J * A = diagonal fun i ↦ ((s i : ℤ) : E) :=
+  exists_conjTranspose_mul_mul_eq_diagonal_of_forall
+    (fun _ hK _ hz ↦ exists_star_dotProduct_mulVec_eq_one h₄ h₇ hK hz)
+    (fun i ↦ star_intCast _) (fun i ↦ Int.cast_ne_zero.2 (s i).ne_zero) (by simpa using hX)
+
+end NumberField.IsCMField
+
+namespace NumberField.IsCMField
+
+variable {E : Type} [Field E] [NumberField E] [IsCMField E] {n : Type*} [Fintype n]
+  [DecidableEq n]
+
+/-- **Landherr's theorem in matrix form**, over every CM field: a matrix adelically equivalent to
+`diag(d)` is rationally equivalent to it. Let `E` be a CM field, `J` a square matrix over `E` and
+`d` a family of nonzero self-adjoint elements of `E`. If `X* J X = diag(d)` for a square matrix `X`
+over the adeles `𝔸_∞ × 𝔸_f` of `E`, then `A* J A = diag(d)` for a square matrix `A` over `E`. -/
+theorem exists_conjTranspose_mul_mul_eq_diagonal_of_isSelfAdjoint {d : n → E}
+    (hd_star : ∀ i, star (d i) = d i) (hd : ∀ i, d i ≠ 0) {J : Matrix n n E}
+    {X : Matrix n n (InfiniteAdeleRing E × 𝔸ᶠ[E])}
+    (hX : Xᴴ * J.map (algebraMap E _) * X = diagonal fun i ↦ algebraMap E _ (d i)) :
+    ∃ A : Matrix n n E, Aᴴ * J * A = diagonal d :=
+  exists_conjTranspose_mul_mul_eq_diagonal_of_forall
+    (fun _ hK _ hz ↦ exists_star_dotProduct_mulVec_eq_one_of_adele hK hz) hd_star hd hX
 
 end NumberField.IsCMField
