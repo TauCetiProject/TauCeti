@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Hom
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Pair.VanishingDescents
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting.AdelicIwasawa
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Adapted.Basic
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.Pair.Laws
 
 /-!
@@ -32,8 +33,9 @@ against the zero term of the theta kernel of `f` on `Hom(V, T)`, twisted by `a �
 is zero for every `g ∈ G(s)`. By the Iwasawa decomposition `g κ = n(c, z) m(m, g₀)` with `κ`
 in the standard compact subgroup; the unipotent element acts trivially on the zero term, the Levi
 element by a scalar times `ω_{a,b}(g₀, h)`, and the zero term of the vacuum `ω(κ⁻¹, 1) f` is a
-vacuum above `A` on `Hom(V₀, T)` (`TauCeti.IsotropicSplitting.projOn_zeroTerm_homSource`), so the
-integral is a multiple of a descent of `Y` to `V₀`.
+vacuum above `A` on `Hom(V₀, T)` (`TauCeti.IsotropicSplitting.IsAdapted.projOn_zeroTerm` at the
+point `1`, to which the induced splitting is adapted), so the integral is a multiple of a descent
+of `Y` to `V₀`.
 
 This is the first step of the vanishing of descents from `V₀` to `V₀` plus hyperbolic planes:
 the zero term contributes nothing to the descent of `Y` to `V`.
@@ -138,7 +140,7 @@ theorem DescentsVanish.integral_zeroTerm_homSource_mul_eq_zero (hD : IsBaseAdapt
     simpa only [ThetaKernel.lift_def, ThetaKernel.swap_omega_apply, ThetaKernel.swap_theta,
       pairThetaKernel_omega, pairThetaKernel_theta, Pi.zero_apply] using
       congrFun ((W.descentsVanish_iff _).1 hY _
-        (D.projOn_zeroTerm_homSource T W μ hD hθ₀ hf')) g₀
+        ((D.isAdapted_homSource T hD).projOn_zeroTerm W hθ₀ hf')) g₀
   simp only [h_term, map_smul, smul_eq_mul, mul_assoc, integral_const_mul, h_descent, mul_zero]
 
 end WeilData
