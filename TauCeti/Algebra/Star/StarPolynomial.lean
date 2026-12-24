@@ -374,6 +374,13 @@ theorem withStar_comp {A κ : Type*} [Star A] (a : ι → A) (r : κ → ι) :
   funext x
   simp [withStar_def, Function.comp_def]
 
+/-- Adjoining the adjoint letters commutes with joining two families of variables. -/
+theorem withStar_sumElim {A κ : Type*} [Star A] (a : ι → A) (b : κ → A) :
+    withStar (Sum.elim a b) =
+      Sum.elim (withStar a) (withStar b) ∘ Equiv.sumProdDistrib ι κ Bool := by
+  funext ⟨x, _⟩
+  cases x <;> rfl
+
 /-- For a selfadjoint family, `withStar a` forgets whether a letter is an adjoint. -/
 theorem withStar_eq_comp_fst {A : Type*} [Star A] {a : ι → A} (ha : ∀ i, IsSelfAdjoint (a i)) :
     withStar a = a ∘ Prod.fst := by
