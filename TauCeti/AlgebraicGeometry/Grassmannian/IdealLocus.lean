@@ -394,11 +394,9 @@ theorem ker_eq_schemeIdealLocus {X : Scheme.{u}} (f : X ⟶ scheme R M k)
     f.ker = schemeIdealLocus I hI := by
   have key (B : CommRingCat.{u}) (a : Spec B ⟶ scheme R M k) : IsLocalRing B →
       (schemeIdealLocus I hI ≤ a.ker ↔ ∃ g : Spec B ⟶ X, g ≫ f = a) := by
-    induction a using Scheme.affinePointOver_induction (toSpec R M k) with
-    | over A a ha =>
-      intro _
-      obtain ⟨N, rfl⟩ := exists_toSchemeHom_eq a ha
-      rw [schemeIdealLocus_le_ker_toSchemeHom_iff, h]
+    refine affinePoint_induction (R₀ := R) (fun A _ alg _ _ N _ ↦ ?_) a
+    -- `alg` is the algebra structure of the point; there is a second one, for `R₀ = R`
+    rw [schemeIdealLocus_le_ker_toSchemeHom_iff, @h A _ _ alg N]
   exact ker_eq_of_forall_le_ker_iff_exists_lift fun _ _ hB a ↦ key _ a hB
 
 /-- **Transport of a closed subscheme cut out by ideals of points along a linear equivalence.**
