@@ -705,11 +705,7 @@ sides are `0`, the quotient being the infinite ring `𝒪[K]`. -/
 theorem natCard_quotient_span_eq_inv_normalizedAbsoluteValue (x : 𝒪[K]) :
     (Nat.card (𝒪[K] ⧸ Ideal.span {x}) : ℚ≥0) = (normalizedAbsoluteValue K x)⁻¹ := by
   rcases eq_or_ne x 0 with rfl | hx
-  · -- `𝒪[K]` is infinite: a finite domain is a field, and a discrete valuation ring is not
-    have : Infinite 𝒪[K] := not_finite_iff_infinite.mp fun _ ↦
-      IsDiscreteValuationRing.not_a_field 𝒪[K]
-        (IsLocalRing.isField_iff_maximalIdeal_eq.mp (Finite.isField_of_domain 𝒪[K]))
-    rw [Ideal.span_singleton_eq_bot.mpr rfl, Nat.card_congr (RingEquiv.quotientBot 𝒪[K]).toEquiv,
+  · rw [Ideal.span_singleton_eq_bot.mpr rfl, Nat.card_congr (RingEquiv.quotientBot 𝒪[K]).toEquiv,
       Nat.card_eq_zero_of_infinite]
     simp
   obtain ⟨π, hπ⟩ := IsDiscreteValuationRing.exists_irreducible 𝒪[K]
