@@ -142,19 +142,16 @@ theorem asyncUpdate_apply_self_eq_iff (i : ι) (x : ι → Bool) (b : Bool) :
   rw [asyncUpdate_apply_self]
   cases b <;> cases x i <;> simp only [boolSign_true, boolSign_false] <;> grind
 
-/-- A single-unit update at `i` changes at most the bit at `i`. -/
-theorem asyncUpdate_eq_update (i : ι) (x : ι → Bool) :
-    W.asyncUpdate θ i x = Function.update x i (W.asyncUpdate θ i x i) := by
-  funext j
-  rcases eq_or_ne j i with rfl | hj
-  · simp only [Function.update_self]
-  · simp [asyncUpdate_def, ite_apply, hj]
-
 /-- A single-unit update preserves every other bit. -/
 @[simp]
 theorem asyncUpdate_apply_of_ne {i j : ι} (h : j ≠ i) (x : ι → Bool) :
     W.asyncUpdate θ i x j = x j := by
   simp [asyncUpdate_def, ite_apply, h]
+
+/-- A single-unit update at `i` changes at most the bit at `i`. -/
+theorem asyncUpdate_eq_update (i : ι) (x : ι → Bool) :
+    W.asyncUpdate θ i x = Function.update x i (W.asyncUpdate θ i x i) :=
+  Function.eq_update_iff.2 ⟨rfl, fun _ hj ↦ W.asyncUpdate_apply_of_ne θ hj x⟩
 
 end
 

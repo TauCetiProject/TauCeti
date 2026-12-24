@@ -29,13 +29,14 @@ that `W i i ≤ 0`. Then the update of unit `i` gives it the value of `ξ` at ev
 of the ball (`Matrix.asyncUpdate_apply_self_eq_of_hammingDist_le`). At a configuration that
 agrees with `ξ` at `i` the field vanishes or has the sign of `ξ`, so the unit keeps its value. At
 one that disagrees, correcting unit `i` gives a configuration strictly inside the ball, and the
-previous step applies. An update that gives
-its unit the value of `ξ` does not increase the Hamming distance to `ξ`
-(`Matrix.hammingDist_asyncUpdate_le_of_apply_self_eq`), so the ball is invariant.
+previous step applies. An update that gives its unit the value of `ξ` does not increase the
+Hamming distance to `ξ` (`Matrix.hammingDist_asyncUpdate_le_of_apply_self_eq`), so the ball is
+invariant.
 
-For the Hebbian weights of orthogonal patterns the self-coupling vanishes, and the alignment
-margin `n - p (2d + 1)` of a configuration at distance `d` from a stored pattern supplies both
-hypotheses when `p (2d + 1) ≤ n`.
+For zero thresholds and the unnormalised Hebbian weights, with zero diagonal, of `p` pairwise
+orthogonal patterns on `n` units, the self-coupling vanishes, and the aligned field at a
+configuration at distance `k` from a stored pattern is at least `n - p (2k + 1)`. This supplies
+both hypotheses when `p (2d + 1) ≤ n`.
 
 ## References
 
@@ -60,19 +61,20 @@ theorem hammingDist_asyncUpdate_le_of_apply_self_eq {i : ι} {x y : ι → Bool}
   simpa using hammingDist_update_update_le x y i (y i) (y i)
 
 /-- If the self-coupling at `i` is nonpositive and the local field at `i` of the configuration
-obtained by giving unit `i` the bit `y i` is nonzero with the sign of `y i`, then updating unit `i`
-gives it the bit `y i`. -/
+obtained by giving unit `i` the bit `b` is nonzero with the sign of `b`, then updating unit `i`
+gives it the bit `b`. -/
 theorem asyncUpdate_apply_self_eq_of_mul_localField_update_pos {i : ι} (hW : W i i ≤ 0)
-    {x y : ι → Bool} (h : 0 < spin y i * W.localField θ (Function.update x i (y i)) i) :
-    W.asyncUpdate θ i x i = y i := by
-  rw [asyncUpdate_apply_self_eq_iff, ← spin_eq_boolSign]
+    {x : ι → Bool} {b : Bool}
+    (h : 0 < boolSign b * W.localField θ (Function.update x i b) i) :
+    W.asyncUpdate θ i x i = b := by
+  rw [asyncUpdate_apply_self_eq_iff]
   refine .inl ?_
   -- Restoring the bit of `x` at `i` changes the aligned field by
-  -- `-W i i * (1 - spin y i * spin x i)`, which is nonnegative.
-  rw [localField_update, ← spin_eq_boolSign y] at h
-  have hs : spin y i * spin x i ≤ 1 :=
-    (abs_le.1 (by rw [abs_mul, abs_spin, abs_spin, one_mul])).2
-  nlinarith [spin_mul_spin y i, mul_nonpos_of_nonpos_of_nonneg hW (sub_nonneg.2 hs)]
+  -- `-W i i * (1 - boolSign b * spin x i)`, which is nonnegative.
+  rw [localField_update] at h
+  have hs : boolSign b * spin x i ≤ 1 :=
+    (abs_le.1 (by rw [abs_mul, abs_boolSign, abs_spin, one_mul])).2
+  nlinarith [boolSign_mul_self b, mul_nonpos_of_nonpos_of_nonneg hW (sub_nonneg.2 hs)]
 
 /-- **Single-unit retrieval in a Hamming ball.** Let the self-coupling at `i` be nonpositive,
 and let the aligned field `spin ξ i * localField W θ y i` at `i` be nonnegative at every
@@ -91,8 +93,9 @@ theorem asyncUpdate_apply_self_eq_of_hammingDist_le {i : ι} (hW : W i i ≤ 0) 
       simpa [h0] using spin_mul_spin ξ i
   · -- Correcting unit `i` moves `x` strictly inside the ball.
     have hd := hammingDist_update_add_one hxi
-    exact asyncUpdate_apply_self_eq_of_mul_localField_update_pos hW
-      (hpos _ (by omega) (Function.update_self i (ξ i) x))
+    refine asyncUpdate_apply_self_eq_of_mul_localField_update_pos hW ?_
+    rw [← spin_eq_boolSign]
+    exact hpos _ (by omega) (Function.update_self i (ξ i) x)
 
 /-- Under the hypotheses of `Matrix.asyncUpdate_apply_self_eq_of_hammingDist_le`, updating unit
 `i` does not increase the Hamming distance to `ξ`, so the ball of radius `d` about `ξ` is invariant
