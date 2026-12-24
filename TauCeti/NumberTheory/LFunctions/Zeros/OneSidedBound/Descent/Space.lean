@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.AdmissibleData
+public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Host.FrameUnit
 public import TauCeti.NumberTheory.ModularForms.ThetaLift.Target.Gap
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SignedSpace
 import TauCeti.NumberTheory.NumberField.CMField.IntegralAdeleNorm
@@ -29,33 +30,6 @@ open IsDedekindDomain.FiniteAdeleRing Matrix NumberField NumberField.IsCMField
 open scoped NNReal NumberField NumberField.AdeleRing
 
 namespace TauCeti.OneSidedBound
-
-namespace Parameters
-
-variable (P : Parameters) (s : ℕ)
-
-/-- The host contains fourth and seventh roots of unity of exact order, so that `-1`
-is the conjugate norm of an integral finite idele. -/
-theorem exists_integralIdele_star_mul_self_eq_neg_one :
-    ∃ ν : (integralAdeles (𝓞 (P.hostField s)) (P.hostField s))ˣ, star ν * ν = -1 := by
-  obtain ⟨_, h₄⟩ := P.exists_isPrimitiveRoot_hostField s
-    ((by norm_num : 4 ∣ 5040).trans (P.five_thousand_forty_dvd_q₁ _))
-  obtain ⟨_, h₇⟩ := P.exists_isPrimitiveRoot_hostField s
-    ((by norm_num : 7 ∣ 5040).trans (P.five_thousand_forty_dvd_q₁ _))
-  exact exists_star_mul_self_eq_neg_one h₄ h₇
-
-/-- A single integral finite idele of conjugate norm `-1`, used for all negative coordinates of the
-descent spaces and of the spaces of the theta chain. -/
-def frameUnit : (integralAdeles (𝓞 (P.hostField s)) (P.hostField s))ˣ :=
-  (P.exists_integralIdele_star_mul_self_eq_neg_one s).choose
-
-/-- `conj ν * ν = -1` for `ν = P.frameUnit s`. -/
-theorem star_frameUnit_mul_self :
-    star (P.frameUnit s) * P.frameUnit s = -1 := by
-  rw [frameUnit]
-  exact (P.exists_integralIdele_star_mul_self_eq_neg_one s).choose_spec
-
-end Parameters
 
 namespace AdmissibleData
 

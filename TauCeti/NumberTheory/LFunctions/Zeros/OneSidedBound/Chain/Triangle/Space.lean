@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Chain.Grid
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Chain.Lower.Space
-public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Descent.Space
+public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Host.FrameUnit
 public import TauCeti.NumberTheory.NumberField.CMField.IntegralAdeleNorm
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.Neg
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.OrthogonalSum
@@ -34,7 +34,7 @@ hermitian space with an adelic frame of these signs to every node (`gridSpace`):
   `o ≥ 1` these are all nodes other than `(0, 0)`.
 
 The negative coordinates use one finite adele `ν` with `conj ν · ν = -1`, the image of the integral
-idele `Parameters.frameUnit` of the descent spaces, which exists since the host field contains
+idele `Parameters.frameUnit`, which exists since the host field contains
 primitive fourth and seventh roots of unity.
 
 The Weil data `W` (through the lower spaces) is a parameter, not a canonical choice.
@@ -190,8 +190,8 @@ theorem gridSpace_succ_zero_zero (W : WeilData (P.hostCMType (22 * D.e))) (z : B
         (D.gridSign_succ_zero_zero z o).symm := by
   cases z <;> rfl
 
-/-- At a node off the first row `i = 0`, or at a node `(0, j)` with `j ≠ 0` other than those of the
-grid `Y` at offset `0`, the space is the diagonal space of its signs. -/
+/-- At a node `(i, j)` off the first column (`i ≠ 0`), or at a node `(0, j)` with `j ≠ 0` other than
+those of the grid `Y` at offset `0`, the space is the diagonal space of its signs. -/
 theorem gridSpace_eq_signed (W : WeilData (P.hostCMType (22 * D.e))) {o : ℕ} {z : Bool}
     {i j : ℕ} (h : i ≠ 0 ∨ j ≠ 0 ∧ (o ≠ 0 ∨ z = true)) :
     D.gridSpace W o z i j =
