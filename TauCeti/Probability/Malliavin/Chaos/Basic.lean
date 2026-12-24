@@ -8,8 +8,10 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
 public import TauCeti.MeasureTheory.Function.L2Space.ToL2
 public import TauCeti.Probability.Malliavin.WickPower
+import TauCeti.Analysis.InnerProductSpace.Projection.Basic
 import TauCeti.Analysis.InnerProductSpace.Projection.Completeness
 import TauCeti.MeasureTheory.Function.L2Space.MeanZero
+import TauCeti.MeasureTheory.Function.Lp.Const
 
 /-!
 # Wiener chaos and the chaos projections
@@ -41,7 +43,9 @@ the mean.
   chaos of every other order.
 * `TauCeti.wienerChaos_zero`: the chaos of order `0` is the space of constants.
 * `TauCeti.chaosProj_zero_apply`, `TauCeti.chaosProj_zero`: `J₀ F` is the constant `P`-average of
-  `F`, the mean of `F` when `P` is a probability measure.
+  `F`, the mean of `F` when `P` is a probability measure, in which case
+  `‖J₀ F‖² = (E F)²` (`TauCeti.norm_sq_chaosProj_zero`).
+* `TauCeti.inner_chaosProj_self`: `⟪F, Jₙ F⟫ = ‖Jₙ F‖²`.
 
 ## References
 
@@ -131,6 +135,11 @@ theorem chaosProj_apply_mem (W : H → Ω → ℝ) (P : Measure Ω) (n : ℕ) (F
 theorem chaosProj_eq_self_iff {F : Lp ℝ 2 P} : chaosProj W P n F = F ↔ F ∈ wienerChaos W P n :=
   Submodule.starProjection_eq_self_iff
 
+/-- The inner product of `F` with its chaos component `Jₙ F` is `‖Jₙ F‖²`. -/
+theorem inner_chaosProj_self (W : H → Ω → ℝ) (P : Measure Ω) (n : ℕ) (F : Lp ℝ 2 P) :
+    ⟪F, chaosProj W P n F⟫ = ‖chaosProj W P n F‖ ^ 2 := by
+  rw [real_inner_comm, chaosProj_def, Submodule.norm_sq_starProjection_eq_inner]
+
 /-- `Jₙ` vanishes exactly on the orthogonal complement of the Wiener chaos of order `n`. -/
 theorem chaosProj_apply_eq_zero_iff {F : Lp ℝ 2 P} :
     chaosProj W P n F = 0 ↔ F ∈ (wienerChaos W P n)ᗮ :=
@@ -163,6 +172,13 @@ chaos of order `0` is the constants for every family `W`, also when the index sp
 theorem chaosProj_zero [Nonempty H] [IsProbabilityMeasure P] (F : Lp ℝ 2 P) :
     chaosProj W P 0 F = toL2 P fun _ ↦ ∫ ω, F ω ∂P := by
   rw [chaosProj_zero_apply, toL2_const, average_eq_integral]
+
+/-- On a probability space, the squared norm of the chaos component of order `0` of `F` is
+`(E F)²`. -/
+theorem norm_sq_chaosProj_zero [Nonempty H] [IsProbabilityMeasure P] (W : H → Ω → ℝ)
+    (F : Lp ℝ 2 P) : ‖chaosProj W P 0 F‖ ^ 2 = (∫ ω, F ω ∂P) ^ 2 := by
+  rw [chaosProj_zero, toL2_const, Lp.norm_const_of_isProbabilityMeasure two_ne_zero,
+    Real.norm_eq_abs, sq_abs]
 
 end Norm
 
