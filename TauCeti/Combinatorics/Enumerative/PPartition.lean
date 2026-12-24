@@ -64,6 +64,7 @@ Two further facts:
 * `TauCeti.setOf_isPPartition_eq_iUnion`, `TauCeti.pairwise_disjoint_setOf_isPPartition_comp`:
   the decomposition of the set of `(P, γ)`-partitions over the linear extensions, and
   `TauCeti.sum_filter_isPPartition_eq_sum_comp`, the resulting splitting of finite sums.
+* `TauCeti.isPPartition_const_iff`: the constant P-partitions, which exist when `γ` is monotone.
 * `TauCeti.isPPartition_orderDual_iff`: the P-partitions of the dual poset.
 * `TauCeti.isPPartition_iff_covBy`, `TauCeti.isPPartition_congr_label`: only covering pairs
   matter.
@@ -249,6 +250,13 @@ theorem isPPartition_iff_strictMono_toLex [PartialOrder σ] (hγ : Injective γ)
     IsPPartition γ f ↔ StrictMono fun s => toLex (f s, γ s) :=
   isPPartition_iff_monotone_toLex.trans ⟨fun h => h.strictMono_of_injective fun _ _ hst =>
     hγ (congrArg (fun x => (ofLex x).2) hst), StrictMono.monotone⟩
+
+/-- A constant function is a `(P, γ)`-partition exactly when the labelling `γ` is monotone. -/
+theorem isPPartition_const_iff [Preorder σ] (c : σ) :
+    IsPPartition γ (fun _ => c) ↔ Monotone γ := by
+  rw [monotone_iff_forall_lt]
+  exact ⟨fun h _ _ hst => not_lt.1 fun hγ => lt_irrefl _ (h.lt hst hγ),
+    fun h => ⟨monotone_const, fun _ _ hst hγ => absurd hγ (h hst).not_gt⟩⟩
 
 variable [Fintype P] [LinearOrder σ]
 

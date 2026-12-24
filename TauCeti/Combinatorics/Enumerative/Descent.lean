@@ -35,6 +35,7 @@ the two (`TauCeti.comaj_descentSet_toDual_comp_rev`).
 
 * `TauCeti.mem_descentSet`, `TauCeti.mem_descentSet_iff_lt`,
   `TauCeti.mem_descentSet_iff_succ_lt`: membership in the descent set.
+* `TauCeti.descentSet_comp_cast`: reindexing along an equality of lengths preserves the descent set.
 * `StrictMono.descentSet_comp`: relabelling the letters along a strictly monotone map preserves the
   descent set.
 * `TauCeti.lt_of_mem_descentSet`: a descent `i` satisfies `i + 1 < n`.
@@ -90,6 +91,13 @@ which `u` decreases. -/
 theorem mem_descentSet_iff_succ_lt {k : ℕ} {u : Fin (k + 1) → L} {i : Fin k} :
     (i : ℕ) ∈ descentSet u ↔ u i.succ < u i.castSucc :=
   mem_descentSet_iff_lt (i := i.castSucc) (j := i.succ) (by simp)
+
+/-- Reindexing a word along an equality of lengths does not change its descent set. -/
+@[simp]
+theorem descentSet_comp_cast {m n : ℕ} (h : m = n) (u : Fin n → L) :
+    descentSet (u ∘ Fin.cast h) = descentSet u := by
+  subst h
+  rfl
 
 /-- Relabelling the letters along a strictly monotone map `f` preserves the descent set of a
 word. -/
