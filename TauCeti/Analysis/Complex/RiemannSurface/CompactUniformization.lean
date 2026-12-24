@@ -11,7 +11,7 @@ public import TauCeti.Analysis.Complex.RiemannSurface.Divisor.GenusZero
 public import TauCeti.Geometry.Manifold.Complex.DiffeomorphAnalytic
 public import TauCeti.Geometry.Manifold.Complex.Orientation
 public import TauCeti.Geometry.Manifold.ChartedSpace
-public import TauCeti.Geometry.Manifold.ContMDiff.Pullback
+import TauCeti.Geometry.Manifold.PullbackGroupoid
 public import TauCeti.Geometry.Manifold.DeRham.SimplyConnected
 public import TauCeti.Geometry.Manifold.SmoothSingular.DeRham.Betti
 
@@ -60,13 +60,9 @@ private theorem nonempty_diffeomorph_onePoint_of_compactSpace_type {X : Type}
     IsManifold.restrictScalars_of_ne_zero ∞ one_ne_zero ‹IsManifold 𝓘(ℂ) 1 X›
   -- Simple connectivity gives connectedness.
   have : ConnectedSpace X := inferInstance
-  -- The canonical complex orientation, with the index type rewritten from `Fin (2 * finrank ℂ ℂ)`
-  -- to `Fin 2`.
-  have h2 : 2 * Module.finrank ℂ ℂ = 2 := by
-    rw [Module.finrank_self, mul_one]
-  let o : TauCeti.Manifold.Orientation 𝓘(ℝ, ℂ) X (Fin 2) := by
-    rw [← h2]
-    exact TauCeti.complexManifoldOrientation ℂ X
+  -- The canonical complex orientation, reindexed from `Fin (2 * finrank ℂ ℂ)` to `Fin 2`.
+  let o : TauCeti.Manifold.Orientation 𝓘(ℝ, ℂ) X (Fin 2) :=
+    (TauCeti.complexManifoldOrientation ℂ X).reindex (finCongr (by simp))
   -- `dim H¹_dR(X) = 2 * genus X` and `H¹_dR(X) = 0` from simple connectivity.
   have hdeg : Module.finrank ℝ (deRhamCohomology 𝓘(ℝ, ℂ) X 1) =
       2 * TauCeti.RiemannSurface.genus X :=

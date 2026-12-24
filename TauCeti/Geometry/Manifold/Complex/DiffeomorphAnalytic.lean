@@ -21,9 +21,6 @@ appearing in the uniformization statement.
 
 ## Main results
 
-* `Diffeomorph.contMDiff_omega`: a holomorphic diffeomorphism of positive smoothness class
-  between complex manifolds modelled without boundary on finite-dimensional complex normed spaces
-  is `C^ω` in the forward direction.
 * `Diffeomorph.toAnalytic`: a holomorphic diffeomorphism of positive smoothness class between
   such complex manifolds is an analytic (`C^ω`) diffeomorphism.
 * `Diffeomorph.toAnalytic_toEquiv`, `Diffeomorph.coe_toAnalytic`,
@@ -47,16 +44,6 @@ variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensi
   {X Y : Type*} [TopologicalSpace X] [ChartedSpace H X] [IsManifold I 1 X]
     [TopologicalSpace Y] [ChartedSpace H' Y] [IsManifold J 1 Y]
 
-omit [J.Boundaryless] [FiniteDimensional ℂ F] in
-/-- **A holomorphic diffeomorphism of complex manifolds is analytic.** For `n ≠ 0`, a `C^n`
-diffeomorphism from a complex manifold modelled on a finite-dimensional boundaryless complex
-normed space to a complex manifold with complete target model is holomorphic, hence `C^ω` in the
-forward direction. -/
-theorem _root_.Diffeomorph.contMDiff_omega [CompleteSpace F] {n : ℕ∞ω}
-    (φ : X ≃ₘ^n⟮I, J⟯ Y) (hn : n ≠ 0) :
-    ContMDiff I J ω (φ : X → Y) :=
-  (φ.mdifferentiable hn).contMDiff
-
 /-- **Smoothness upgrade for holomorphic diffeomorphisms.** A holomorphic diffeomorphism of
 complex manifolds modelled without boundary on finite-dimensional complex normed spaces (in
 particular on `ℂ`) of any positive smoothness class `n ≠ 0` is an analytic (`C^ω`)
@@ -67,8 +54,8 @@ def _root_.Diffeomorph.toAnalytic {n : ℕ∞ω} (φ : X ≃ₘ^n⟮I, J⟯ Y) (
   haveI : CompleteSpace E := FiniteDimensional.completeSpace ℂ E
   exact
     { toEquiv := φ.toEquiv
-      contMDiff_toFun := φ.contMDiff_omega hn
-      contMDiff_invFun := φ.symm.contMDiff_omega hn }
+      contMDiff_toFun := (φ.mdifferentiable hn).contMDiff
+      contMDiff_invFun := (φ.symm.mdifferentiable hn).contMDiff }
 
 /-- The underlying equivalence of `φ.toAnalytic hn` is that of `φ`. -/
 @[simp]
