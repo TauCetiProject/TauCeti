@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Fourier.AddCircle
 import TauCeti.Analysis.Complex.QuasiPeriodic.Fourier
 import TauCeti.Analysis.Fourier.FourierCoeffOn
+import TauCeti.Analysis.SpecialFunctions.Exp.LatticeSum
 
 /-!
 # Coefficient and tail bounds for shifted exponential series
@@ -22,7 +23,6 @@ This file proves the explicit estimates that turn a bound for the function along
 line into bounds for its coefficients and for its truncation errors at greater heights:
 
 * `TauCeti.norm_mul_cexp`: the modulus of a term.
-* `TauCeti.hasSum_ite_le_exp`: the geometric sum of `exp(-ε(n + r))` over the integers `n ≥ N`.
 * `TauCeti.summable_norm_mul_exp_of_summable_mul_cexp`: a series with coefficients vanishing
   below some index that converges at one point converges absolutely at every height at least
   as large.
@@ -56,28 +56,6 @@ theorem norm_mul_cexp (n : ℤ) (z : ℂ) :
   congr 2
   simp [Complex.mul_re, Complex.mul_im]
 
-/-- The geometric sum of `exp(-ε(n + r))` over the integers `n ≥ N` is
-`exp(-ε(N + r)) / (1 - exp(-ε))`. -/
-theorem hasSum_ite_le_exp (N : ℤ) (r : ℝ) {ε : ℝ} (hε : 0 < ε) :
-    HasSum (fun n : ℤ ↦ if N ≤ n then Real.exp (-(ε * (n + r))) else 0)
-      (Real.exp (-(ε * (N + r))) / (1 - Real.exp (-ε))) := by
-  have hinj : Function.Injective fun m : ℕ ↦ N + (m : ℤ) := fun m₁ m₂ h ↦ by simpa using h
-  rw [← hinj.hasSum_iff]
-  · have hq : Real.exp (-ε) < 1 := Real.exp_lt_one_iff.2 (neg_neg_of_pos hε)
-    convert (hasSum_geometric_of_lt_one (Real.exp_pos _).le hq).mul_left
-      (Real.exp (-(ε * (N + r)))) using 1
-    · funext m
-      simp only [Function.comp_apply, le_add_iff_nonneg_right, Nat.cast_nonneg, ↓reduceIte]
-      rw [← Real.exp_natCast_mul, ← Real.exp_add]
-      congr 1
-      push_cast
-      ring
-    · rw [div_eq_mul_inv]
-  · intro n hn
-    rw [ite_eq_right]
-    intro hNn
-    exact hn ⟨(n - N).toNat, by simp only; omega⟩
-
 /-- **Absolute convergence above a point of convergence.** If the coefficients vanish below
 `n₀` and the shifted exponential series `∑ aₙ exp(2πi(n + r)τ)` converges at `τ`, then
 `∑ ‖aₙ‖ exp(-2π(n + r)y)` converges at every height `y ≥ Im τ`. -/
@@ -103,24 +81,6 @@ theorem summable_norm_mul_exp_of_summable_mul_cexp {n₀ : ℤ} (ha : ∀ n < n�
   · rw [ha n (not_le.mp hn)]
     simp
 
-/-- Translating a shifted exponential series along a horizontal line by an integer does not
-change its modulus. -/
-private lemma norm_apply_add_intCast_eq {f : ℂ → ℂ} {y : ℝ}
-    (hf : ∀ x : ℝ, HasSum (fun n : ℤ ↦ a n * cexp (2 * π * I * (n + r) * (x + y * I)))
-      (f (x + y * I))) (x : ℝ) (m : ℤ) :
-    ‖f (((x + m : ℝ) : ℂ) + y * I)‖ = ‖f (x + y * I)‖ := by
-  have hterm : (fun n : ℤ ↦ a n * cexp (2 * π * I * (n + r) * (((x + m : ℝ) : ℂ) + y * I))) =
-      fun n ↦ cexp (2 * π * I * r * m) * (a n * cexp (2 * π * I * (n + r) * (x + y * I))) := by
-    funext n
-    rw [show 2 * π * I * (n + r) * (((x + m : ℝ) : ℂ) + y * I) =
-        (2 * π * I * r * m + 2 * π * I * (n + r) * (x + y * I)) + ((n * m : ℤ) : ℂ) * (2 * π * I)
-        by push_cast; ring,
-      Complex.exp_add, Complex.exp_int_mul_two_pi_mul_I, mul_one, Complex.exp_add]
-    ring
-  have h := (hf (x + m)).unique (hterm ▸ (hf x).mul_left (cexp (2 * π * I * r * m)))
-  rw [h, norm_mul, Complex.norm_exp]
-  simp
-
 /-- **Coefficient bound from one period of a horizontal line.** Let a shifted exponential series
 converge absolutely on the line `Im τ = y`, with sum `f`. If `‖f‖ ≤ M` on the points `x + iy`
 with `x ∈ [c, c + 1)`, then `‖aₙ‖ ≤ M exp(2π(n + r)y)` for every `n`.
@@ -138,6 +98,19 @@ theorem norm_le_mul_exp_of_hasSum_mul_cexp {f : ℂ → ℂ} {y M c : ℝ}
     rw [hb_def, norm_mul, Complex.norm_real, Real.norm_of_nonneg (Real.exp_pos _).le]
   have hb : Summable fun m ↦ ‖b m‖ := by simpa only [hbn] using habs
   have hcoeff := fourierCoeffOn_tsum_mul_cexp zero_lt_one hb (2 * π * I * r) n
+  -- translation by one multiplies `f` by the unimodular factor `exp(2πir)`
+  have hper : Function.Periodic (fun x : ℝ ↦ ‖f (x + y * I)‖) 1 := fun x ↦ by
+    have hterm (m : ℤ) (z : ℂ) : cexp (2 * π * I * (m + r) * z) =
+        cexp ((2 * π * I * r + m * (2 * π * I / ((1 : ℝ) : ℂ))) * z) := by
+      congr 1
+      push_cast
+      ring
+    have h := tsum_mul_cexp_add_ofReal a 1 (2 * π * I * r) (x + y * I)
+    simp only [← hterm] at h
+    rw [add_right_comm, ← ofReal_add, (hf _).tsum_eq, (hf _).tsum_eq] at h
+    have hunit : (2 * π * I * r * ((1 : ℝ) : ℂ)).re = 0 := by simp
+    beta_reduce
+    rw [h, norm_mul, Complex.norm_exp, hunit, Real.exp_zero, one_mul]
   have hbound : ‖b n‖ ≤ M := by
     rw [← hcoeff]
     refine norm_fourierCoeffOn_le zero_lt_one (fun t _ ↦ ?_) n
@@ -150,10 +123,9 @@ theorem norm_le_mul_exp_of_hasSum_mul_cexp {f : ℂ → ℂ} {y M c : ℝ}
       push_cast
       linear_combination (-(2 * π * (m + r) * y)) * I_sq
     have hgauge : (-(2 * π * I * r * t)).re = 0 := by simp
-    rw [hsum, norm_mul, Complex.norm_exp, hgauge, Real.exp_zero, one_mul,
-      ← norm_apply_add_intCast_eq hf t ⌈c - t⌉]
-    exact hM (t + ⌈c - t⌉)
-      ⟨by linarith [Int.le_ceil (c - t)], by linarith [Int.ceil_lt_add_one (c - t)]⟩
+    obtain ⟨x, hx, htx⟩ := hper.exists_mem_Ico one_pos t c
+    rw [hsum, norm_mul, Complex.norm_exp, hgauge, Real.exp_zero, one_mul]
+    exact htx.trans_le (hM x hx)
   calc ‖a n‖ = ‖b n‖ * Real.exp (2 * π * (n + r) * y) := by
         rw [hbn, mul_assoc ‖a n‖, ← Real.exp_add, neg_add_cancel, Real.exp_zero, mul_one]
     _ ≤ M * Real.exp (2 * π * (n + r) * y) := by gcongr

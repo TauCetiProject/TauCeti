@@ -27,8 +27,8 @@ tail factor `δ` times the supremum `M₀` of `‖F‖` on the segment, since th
 coefficient (`TauCeti.norm_le_iSup_norm_mul_exp`). Automorphy under `S` then gives
 `M₀ ≤ σ(A U + δ M₀)` with `σ = y₀⁻ᵏ s`, so if `σδ < 1`, then
 `M₀ ≤ σ A U / (1 - σδ)` whenever `U` bounds the rescaled retained coefficients.
-This is the a priori bound by which finitely many coefficients control a modular function in the
-Fourier collocation (Hejhal's) method.
+This is an a priori estimate of a modular function by finitely many of its coefficients, intended
+for making the Fourier collocation (Hejhal's) method rigorous.
 
 ## Main results
 
@@ -41,7 +41,8 @@ Fourier collocation (Hejhal's) method.
 ## References
 
 * D. Berghaus, H. Monien and D. Radchenko, *On the computation of modular forms on noncongruence
-  subgroups*, arXiv:2207.13365, §3.1 (the numerical method in which these bounds are used).
+  subgroups*, arXiv:2207.13365, §3.1 (Hejhal's method and its numerical formulation; the bounds
+  proved here are not taken from that paper).
 -/
 
 public section
