@@ -76,8 +76,7 @@ theorem martingale_exp_mul_sum_div_prod_mgf [IsProbabilityMeasure P] {ℱ : Filt
     ((hg.comp (comap_measurable (Y i))).div_const _).comap_le
   have hmean (i : ℕ) : P[fun ω ↦ exp (r * Y i ω) / mgf (Y i) P r] = 1 := by
     rw [integral_div, ← mgf, div_self (mgf_pos (hint i)).ne']
-  convert TauCeti.MeasureTheory.martingale_prod_range hX hXind (fun i ↦ (hint i).div_const _)
-    hmean using 1
+  convert TauCeti.MeasureTheory.martingale_prod_range hX hXind hmean using 1
   ext n ω
   rw [Finset.mul_sum, exp_sum, Finset.prod_div_distrib]
 
