@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicTopology.Singular.LocalHomology.CrossLeft
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.OpenPartialHomeomorph
-public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Prod.System
+public import TauCeti.Topology.OpenPartialHomeomorph.ZeroSlice
 import TauCeti.AlgebraicTopology.Singular.LocalHomology.Linear
-import TauCeti.Topology.OpenPartialHomeomorph.Constructions
 
 /-!
 # Local homology of a slice cut out by a normal coordinate
@@ -19,23 +19,28 @@ coordinate: on the source of `e`, a point lies in `C` exactly when its normal co
 Then `C` has the chart `c ↦ (e c).2` near `x` (`OpenPartialHomeomorph.zeroSliceChart`), and `T` has
 the chart `(v, c) ↦ e⁻¹(v, (e c).2)` on `V × C` (`OpenPartialHomeomorph.zeroSliceProdChart`).
 
-**The cross product with a normal class** (`TauCeti.localHomologySliceCross`). For a class `o` of
-`Hₘ(V, V ∖ {0}; ℤ)`, the local cross product with `o` on `V × C`, carried to `T` by this chart, is
-a map
+**The cross product with a normal class**
+(`OpenPartialHomeomorph.localHomologySliceCross`). For a class `o` of `Hₘ(V, V ∖ {0}; ℤ)`, the
+local cross product with `o` on `V × C`, carried to `T` by this chart, is a map
 
 `Hₖ(C, C ∖ {x}; ℤ) ⟶ Hₘ₊ₖ(T, T ∖ {x}; ℤ)`, `c ↦ o × c`.
 
-When `V` and `F` are finite-dimensional and `o` is a local orientation of `V` it is an isomorphism
-(`TauCeti.isIso_localHomologySliceCross`): the local orientation line of `T` along `C` is that of
-the normal directions tensored with that of `C`.
+It is additive in `o`. When `V` and `F` are finite-dimensional and `o` is a local orientation of
+`V` it is an isomorphism (`OpenPartialHomeomorph.isIso_localHomologySliceCross`): the local
+orientation line of `T` along `C` is that of the normal directions tensored with that of `C`.
 
-**Naturality** (`TauCeti.localHomologySliceCross_comp_localHomologyMap`). Let `h : T → T'` map `C`
-to `C'`, with `x` the only preimage of `x'`, and carry the normal coordinate of `e` to that of a
-chart `e'` of `T'` at `x'` by an injective linear map `L`: `(e' (h y)).1 = L (e y).1`. Then
-`h_*(o × c) = L_* o × h_* c`. Indeed, in the charts on `V × C` and `V' × C'` the map `h` is
-homotopic to `L × h|_C`, through `(τ, v, c) ↦ (L v, (e' (h (e⁻¹(τ v, (e c).2)))).2)`, and the cross
-product is natural. For `h` the identity this says that the cross product with `o` depends on the
-chart only through its normal coordinate (`TauCeti.localHomologySliceCross_eq`).
+**Naturality** (`OpenPartialHomeomorph.localHomologySliceCross_comp_localHomologyMap`). Let
+`h : T → T'` map `C` to `C'`, with `x` the only preimage of `x'`, and carry the normal coordinate
+of `e` to that of a chart `e'` of `T'` at `x'` by an injective linear map `L`:
+`(e' (h y)).1 = L (e y).1`. Then `h_*(o × c) = L_* o × h_* c`. Indeed, in the charts on `V × C`
+and `V' × C'` the map `h` is homotopic to `L × h|_C`, through
+`(τ, v, c) ↦ (L v, (e' (h (e⁻¹(τ v, (e c).2)))).2)`, and the cross product is natural. For `h` the
+identity this says that the cross product with `o` depends on the chart only through its normal
+coordinate (`OpenPartialHomeomorph.localHomologySliceCross_eq`). For `V' = V`, `L` acts on the
+classes of `V` by the sign of its determinant
+(`TauCeti.localHomologyMap_continuousLinearMap_eq_sign_det_smul`), so
+`h_*(o × c) = sign (det L) • (o × h_* c)`
+(`OpenPartialHomeomorph.localHomologySliceCross_comp_localHomologyMap_eq_sign_det_smul`).
 
 **Local degrees.** Let `h : T → T` fix `x`, with `x` its only preimage of `x`, and map `C` into
 itself.
@@ -50,9 +55,7 @@ itself.
 * If `h` transforms the normal coordinate by an injective linear map `L`, as a symmetry acting
   linearly on the normal directions does, and acts on the local orientation line of the slice by
   `ε`, then it acts on that of `T` by `sign (det L) * ε`
-  (`TauCeti.localHomologyMap_uliftInt_eq_sign_det_mul_smul_of_slice`), since `L` acts on the classes
-  of `V` by the sign of its determinant
-  (`TauCeti.localHomologyMap_continuousLinearMap_eq_sign_det_smul`). This is how a symmetry of an
+  (`TauCeti.localHomologyMap_uliftInt_eq_sign_det_mul_smul_of_slice`). This is how a symmetry of an
   implicit atlas compares on the thickening `X_J` and on the zero set of the extra obstruction
   `s_(J ∖ I)`, which `Γ_J` transforms through its representation on `E_(J ∖ I)`.
 
@@ -67,61 +70,6 @@ public section
 noncomputable section
 
 open CategoryTheory Set Topology Module Metric
-
-/-! ### The charts of a slice -/
-
-namespace OpenPartialHomeomorph
-
-variable {T V F : Type*} [TopologicalSpace T] [TopologicalSpace V] [Zero V] [TopologicalSpace F]
-  (e : OpenPartialHomeomorph T (V × F)) {C : Set T} [Nonempty C]
-  (hC : ∀ y ∈ e.source, y ∈ C ↔ (e y).1 = 0)
-
-/-- The chart `c ↦ (e c).2` of the slice `C` which a chart `e : T ⇀ V × F` cuts out by the
-vanishing of its first coordinate. -/
-def zeroSliceChart : OpenPartialHomeomorph C F :=
-  (e.subtypeFst (t := {(0 : V)}) fun y hy ↦ (hC y hy).trans mem_singleton_iff.symm).transHomeomorph
-    (Homeomorph.uniqueProd _ _)
-
-@[simp]
-theorem zeroSliceChart_apply (c : C) : e.zeroSliceChart hC c = (e c).2 := by
-  simp [zeroSliceChart]
-
-@[simp]
-theorem zeroSliceChart_source : (e.zeroSliceChart hC).source = Subtype.val ⁻¹' e.source := by
-  simp [zeroSliceChart]
-
-/-- The chart `(v, c) ↦ e⁻¹(v, (e c).2)` of `T` on the product `V × C` of the normal directions
-with the slice `C` which a chart `e : T ⇀ V × F` cuts out by the vanishing of its first
-coordinate. -/
-def zeroSliceProdChart : OpenPartialHomeomorph (V × C) T :=
-  ((OpenPartialHomeomorph.refl V).prod (e.zeroSliceChart hC)).trans e.symm
-
-@[simp]
-theorem zeroSliceProdChart_apply (w : V × C) :
-    e.zeroSliceProdChart hC w = e.symm (w.1, (e w.2).2) := by
-  simp [zeroSliceProdChart]
-
-theorem mem_zeroSliceProdChart_source {w : V × C} :
-    w ∈ (e.zeroSliceProdChart hC).source ↔ (w.2 : T) ∈ e.source ∧ (w.1, (e w.2).2) ∈ e.target := by
-  simp [zeroSliceProdChart]
-
-include hC in
-omit [Nonempty C] in
-/-- On the slice, the first coordinate of `e` is `0`. -/
-private theorem zero_snd_eq {c : C} (hc : (c : T) ∈ e.source) : ((0 : V), (e c).2) = e c :=
-  Prod.ext ((hC c hc).1 c.property).symm rfl
-
-theorem mk_zero_mem_zeroSliceProdChart_source {c : C} (hc : (c : T) ∈ e.source) :
-    ((0 : V), c) ∈ (e.zeroSliceProdChart hC).source := by
-  rw [mem_zeroSliceProdChart_source, e.zero_snd_eq hC hc]
-  exact ⟨hc, e.map_source hc⟩
-
-/-- The chart `(v, c) ↦ e⁻¹(v, (e c).2)` is the inclusion on the slice `{0} × C`. -/
-theorem zeroSliceProdChart_mk_zero {c : C} (hc : (c : T) ∈ e.source) :
-    e.zeroSliceProdChart hC ((0 : V), c) = c := by
-  rw [zeroSliceProdChart_apply, e.zero_snd_eq hC hc, e.left_inv hc]
-
-end OpenPartialHomeomorph
 
 namespace TauCeti
 
@@ -238,15 +186,22 @@ private theorem exists_sliceHomotopy [TopologicalSpace F] [TopologicalSpace F']
       Prod.ext (((hC' _ hs).1 hkC).trans ((hC' x' hx').1 x'.property).symm) hy
     exact Prod.ext hv (Subtype.ext (mem_singleton_iff.1 (hh (e'.injOn hs hx' hex))))
 
+end TauCeti
+
 /-! ### The cross product with a normal class -/
 
-variable [T1Space T] [T1Space T']
+namespace OpenPartialHomeomorph
+
+open TauCeti
+
+variable {T T' V V' F F' : Type} [TopologicalSpace T] [TopologicalSpace T'] [T1Space T]
+  [T1Space T'] [NormedAddCommGroup V] [NormedSpace ℝ V] [NormedAddCommGroup V'] [NormedSpace ℝ V']
 
 /-- **The cross product with a normal class.** Let `e : T ⇀ V × F` be a chart at a point `x` of a
 subset `C`, on whose source `C` is the zero set of the first coordinate. For a class `o` of
 `Hₘ(V, V ∖ {0}; ℤ)`, the cross product `c ↦ o × c` of `V × C`, carried to `T` by the chart
 `(v, c) ↦ e⁻¹(v, (e c).2)`, is a map `Hₖ(C, C ∖ {x}; ℤ) ⟶ Hₘ₊ₖ(T, T ∖ {x}; ℤ)`. It depends on `e`
-only through its first coordinate near `x` (`TauCeti.localHomologySliceCross_eq`). -/
+only through its first coordinate near `x` (`OpenPartialHomeomorph.localHomologySliceCross_eq`). -/
 def localHomologySliceCross [TopologicalSpace F] (e : OpenPartialHomeomorph T (V × F)) {C : Set T}
     (hC : ∀ y ∈ e.source, y ∈ C ↔ (e y).1 = 0) {x : C} (hx : (x : T) ∈ e.source) {m : ℕ}
     (o : localHomology (A := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ)) ({0} : Set V) m)
@@ -265,10 +220,23 @@ theorem localHomologySliceCross_def [TopologicalSpace F] (e : OpenPartialHomeomo
     (hx : (x : T) ∈ e.source) {m : ℕ}
     (o : localHomology (A := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ)) ({0} : Set V) m)
     (k : ℕ) :
-    localHomologySliceCross e hC hx o k = localHomologyCrossLeft 0 o k x ≫
+    e.localHomologySliceCross hC hx o k = localHomologyCrossLeft 0 o k x ≫
       ((e.zeroSliceProdChart hC).localHomologyIso _ (e.mk_zero_mem_zeroSliceProdChart_source hC hx)
         (e.zeroSliceProdChart_mk_zero hC hx) (m + k)).hom :=
   (rfl)
+
+omit [NormedSpace ℝ V] in
+/-- The cross product with a normal class is additive in the class. -/
+@[simp]
+theorem localHomologySliceCross_add [TopologicalSpace F] (e : OpenPartialHomeomorph T (V × F))
+    {C : Set T} (hC : ∀ y ∈ e.source, y ∈ C ↔ (e y).1 = 0) {x : C} (hx : (x : T) ∈ e.source)
+    {m : ℕ}
+    (o o' : localHomology (A := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ)) ({0} : Set V) m)
+    (k : ℕ) :
+    e.localHomologySliceCross hC hx (o + o') k =
+      e.localHomologySliceCross hC hx o k + e.localHomologySliceCross hC hx o' k := by
+  rw [localHomologySliceCross, localHomologySliceCross, localHomologySliceCross,
+    localHomologyCrossLeft_add, Preadditive.add_comp]
 
 omit [NormedSpace ℝ V] in
 /-- The cross product with a normal class is linear in the class. -/
@@ -278,9 +246,20 @@ theorem localHomologySliceCross_zsmul [TopologicalSpace F] (e : OpenPartialHomeo
     {m : ℕ} (c : ℤ)
     (o : localHomology (A := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ)) ({0} : Set V) m)
     (k : ℕ) :
-    localHomologySliceCross e hC hx (c • o) k = c • localHomologySliceCross e hC hx o k := by
+    e.localHomologySliceCross hC hx (c • o) k = c • e.localHomologySliceCross hC hx o k := by
   rw [localHomologySliceCross, localHomologySliceCross, localHomologyCrossLeft_zsmul,
     Preadditive.zsmul_comp]
+
+omit [NormedSpace ℝ V] in
+/-- Reversing the normal class reverses the cross product with it. -/
+@[simp]
+theorem localHomologySliceCross_neg [TopologicalSpace F] (e : OpenPartialHomeomorph T (V × F))
+    {C : Set T} (hC : ∀ y ∈ e.source, y ∈ C ↔ (e y).1 = 0) {x : C} (hx : (x : T) ∈ e.source)
+    {m : ℕ}
+    (o : localHomology (A := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ)) ({0} : Set V) m)
+    (k : ℕ) :
+    e.localHomologySliceCross hC hx (-o) k = -e.localHomologySliceCross hC hx o k := by
+  simpa using e.localHomologySliceCross_zsmul hC hx (-1) o k
 
 /-- The identity of `V`, as a continuous linear map, fixes the local homology classes at `0`. -/
 private theorem localHomologyMap_ofClass_id_apply
@@ -288,7 +267,8 @@ private theorem localHomologyMap_ofClass_id_apply
     (o : localHomology (A := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ)) ({0} : Set V) m) :
     localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ))
       (ContinuousMap.ofClass (ContinuousLinearMap.id ℝ V)) hL m o = o :=
-  ConcreteCategory.congr_hom (localHomologyMap_eq_id _ rfl hL m) o
+  (ConcreteCategory.congr_hom (localHomologyMap_eq_id _ rfl hL m) o).trans
+    (ConcreteCategory.id_apply o)
 
 section Naturality
 
@@ -307,30 +287,32 @@ theorem localHomologySliceCross_comp_localHomologyMap (e : OpenPartialHomeomorph
     (hxx : h x = x') (hh : h ⁻¹' {(x' : T')} ⊆ {(x : T)}) {L : V →L[ℝ] V'}
     (hL : ContinuousMap.ofClass L ⁻¹' {0} ⊆ {0})
     (hν : ∀ y ∈ e.source, h y ∈ e'.source → (e' (h y)).1 = L (e y).1) {k : C(C, C')}
-    (hk : ∀ y, (k y : T') = h y) (hk' : k ⁻¹' {x'} ⊆ {x}) {m : ℕ}
+    (hk : ∀ y, (k y : T') = h y) {m : ℕ}
     (o : localHomology (A := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ)) ({0} : Set V) m)
-    (j : ℕ) :
-    localHomologySliceCross e hC hx o j ≫
+    (j : ℕ) (hk' : k ⁻¹' {x'} ⊆ {x} :=
+      fun w hw ↦ Subtype.ext (hh ((hk w).symm.trans (congrArg Subtype.val hw)))) :
+    e.localHomologySliceCross hC hx o j ≫
         localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) h hh (m + j) =
       localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) k hk' j ≫
-        localHomologySliceCross e' hC' hx'
+        e'.localHomologySliceCross hC' hx'
           (localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) (ContinuousMap.ofClass L) hL m o) j := by
   have : Nonempty C := ⟨x⟩
   have : Nonempty C' := ⟨x'⟩
   have hLinj : Function.Injective L := (injective_iff_map_eq_zero L).2 fun v hv ↦ hL hv
   -- The neighbourhood `U` of `(0, x)` in `V × C` on which the homotopy is defined.
-  obtain ⟨δ, hδ, hδs⟩ := exists_pos_forall_mem_target e e' hx ((hC x hx).1 x.property)
+  obtain ⟨δ, hδ, hδs⟩ := TauCeti.exists_pos_forall_mem_target e e' hx ((hC x hx).1 x.property)
     (hxx ▸ hx') (hxx ▸ (hC' x' hx').1 x'.property) L
   let ψ := e.zeroSliceChart hC
-  let U : Set (V × C) := ball (0 : V) δ ×ˢ (ψ.source ∩ ψ ⁻¹' ball (e x).2 δ)
+  let U : Set (V × C) := Metric.ball (0 : V) δ ×ˢ (ψ.source ∩ ψ ⁻¹' Metric.ball (e x).2 δ)
   have memU : ∀ w : V × C, w ∈ U ↔ ‖w.1‖ < δ ∧ (w.2 : T) ∈ e.source ∧ dist (e w.2).2 (e x).2 < δ :=
-    fun w ↦ by simp [U, ψ, mem_ball, dist_zero_right]
+    fun w ↦ by simp [U, ψ, Metric.mem_ball, dist_zero_right]
   have hkey : ∀ w ∈ U, ∀ t ∈ Icc (0 : ℝ) 1, (t • w.1, (e w.2).2) ∈ e.target ∧
       h (e.symm (t • w.1, (e w.2).2)) ∈ e'.source ∧
       (L w.1, (e' (h (e.symm (t • w.1, (e w.2).2)))).2) ∈ e'.target := fun w hw ↦
     hδs _ ((memU w).1 hw).1 _ ((memU w).1 hw).2.2
   have hsrc : ∀ w ∈ U, (w.2 : T) ∈ e.source := fun w hw ↦ ((memU w).1 hw).2.1
-  obtain ⟨G, hG₀, hG₁, hGx⟩ := exists_sliceHomotopy e e' hC hC' hx' hh hLinj hν hk hsrc hkey
+  obtain ⟨G, hG₀, hG₁, hGx⟩ :=
+    TauCeti.exists_sliceHomotopy e e' hC hC' hx' hh hLinj hν hk hsrc hkey
   have hP : (ContinuousMap.ofClass L).prodMap k ⁻¹' {((0 : V'), x')} ⊆ {((0 : V), x)} :=
     fun w hw ↦ by
       simp only [mem_preimage, mem_singleton_iff, ContinuousMap.prodMap_apply, Prod.map,
@@ -340,14 +322,15 @@ theorem localHomologySliceCross_comp_localHomologyMap (e : OpenPartialHomeomorph
   -- natural.
   rw [localHomologySliceCross_def, localHomologySliceCross_def, Category.assoc,
     (e.zeroSliceProdChart hC).localHomologyIso_hom_comp_localHomologyMap_of_homotopy _
-      (e'.zeroSliceProdChart hC') (isOpen_ball.prod (ψ.isOpen_inter_preimage isOpen_ball))
+      (e'.zeroSliceProdChart hC') (Metric.isOpen_ball.prod
+        (ψ.isOpen_inter_preimage Metric.isOpen_ball))
       (fun w hw ↦ (e.mem_zeroSliceProdChart_source hC).2 ⟨hsrc w hw, by
         simpa using (hkey w hw 1 ⟨zero_le_one, le_rfl⟩).1⟩)
       ((memU _).2 ⟨by simpa using hδ, hx, by simpa using hδ⟩) _
       (e'.mk_zero_mem_zeroSliceProdChart_source hC' hx') (e'.zeroSliceProdChart_mk_zero hC' hx')
       hh hP (fun w hw ↦ ?_) G (fun w ↦ (hG₀ w).trans (by simp [Prod.map]))
       (fun w ↦ (hG₁ w).trans (by simp)) hGx (m + j),
-    localHomologyCrossLeft_comp_localHomologyMap_assoc]
+    localHomologyCrossLeft_comp_localHomologyMap_assoc _ _ _ _ _ _ _ hP]
   -- `L × k` maps `U` into the source of the chart of `T'`.
   obtain ⟨-, hs, ht⟩ := hkey w hw 0 ⟨le_rfl, zero_le_one⟩
   have h0 : e.symm ((0 : ℝ) • w.1, (e w.2).2) = w.2 := by
@@ -355,6 +338,35 @@ theorem localHomologySliceCross_comp_localHomologyMap (e : OpenPartialHomeomorph
       e w.2 = ((0 : V), (e w.2).2)), e.left_inv (hsrc w hw)]
   rw [h0] at hs ht
   exact (e'.mem_zeroSliceProdChart_source hC').2 ⟨by simpa [hk] using hs, by simpa [hk] using ht⟩
+
+/-- **A normal coordinate transformed by a linear map multiplies the cross product by the sign of
+its determinant.** In the situation of
+`OpenPartialHomeomorph.localHomologySliceCross_comp_localHomologyMap`, with `V' = V`
+finite-dimensional, `L` acts on the classes of `V` by the sign of its determinant
+(`TauCeti.localHomologyMap_continuousLinearMap_eq_sign_det_smul`), so
+`h_*(o × c) = sign (det L) • (o × k_* c)`. -/
+theorem localHomologySliceCross_comp_localHomologyMap_eq_sign_det_smul [FiniteDimensional ℝ V]
+    (e : OpenPartialHomeomorph T (V × F)) (e' : OpenPartialHomeomorph T' (V × F')) {C : Set T}
+    {C' : Set T'} (hC : ∀ y ∈ e.source, y ∈ C ↔ (e y).1 = 0)
+    (hC' : ∀ y ∈ e'.source, y ∈ C' ↔ (e' y).1 = 0) {x : C} {x' : C'} (hx : (x : T) ∈ e.source)
+    (hx' : (x' : T') ∈ e'.source) {h : C(T, T')} (hxx : h x = x')
+    (hh : h ⁻¹' {(x' : T')} ⊆ {(x : T)}) {L : V →L[ℝ] V} (hL : Function.Injective L)
+    (hν : ∀ y ∈ e.source, h y ∈ e'.source → (e' (h y)).1 = L (e y).1) {k : C(C, C')}
+    (hk : ∀ y, (k y : T') = h y) {m : ℕ}
+    (o : localHomology (A := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ)) ({0} : Set V) m)
+    (j : ℕ) (hk' : k ⁻¹' {x'} ⊆ {x} :=
+      fun w hw ↦ Subtype.ext (hh ((hk w).symm.trans (congrArg Subtype.val hw)))) :
+    e.localHomologySliceCross hC hx o j ≫
+        localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) h hh (m + j) =
+      (SignType.sign L.det : ℤ) • (localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) k hk' j ≫
+        e'.localHomologySliceCross hC' hx' o j) := by
+  have hL0 : ContinuousMap.ofClass L ⁻¹' {0} ⊆ {0} := fun v hv ↦
+    hL ((mem_singleton_iff.1 hv).trans (map_zero L).symm)
+  rw [e.localHomologySliceCross_comp_localHomologyMap e' hC hC' hx hx' hxx hh hL0 hν hk o j hk',
+    localHomologyMap_continuousLinearMap_eq_sign_det_smul]
+  -- `(c • 𝟙) o = c • o`, and the cross product is linear in the class.
+  simp only [ModuleCat.hom_smul, ModuleCat.hom_id, LinearMap.smul_apply, LinearMap.id_apply,
+    localHomologySliceCross_zsmul, Preadditive.comp_zsmul]
 
 /-- **The cross product with a normal class depends only on the normal coordinate.** Two charts at
 `x ∈ C` whose first coordinates agree where both are defined, and cut out `C`, define the same
@@ -365,20 +377,20 @@ theorem localHomologySliceCross_eq (e : OpenPartialHomeomorph T (V × F))
     {x : C} (hx : (x : T) ∈ e.source) (hx' : (x : T) ∈ e'.source)
     (hν : ∀ y ∈ e.source, y ∈ e'.source → (e' y).1 = (e y).1) {m : ℕ}
     (o : localHomology (A := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ)) ({0} : Set V) m)
-    (j : ℕ) : localHomologySliceCross e hC hx o j = localHomologySliceCross e' hC' hx' o j := by
-  have h := localHomologySliceCross_comp_localHomologyMap e e' hC hC' hx hx'
+    (j : ℕ) : e.localHomologySliceCross hC hx o j = e'.localHomologySliceCross hC' hx' o j := by
+  have h := e.localHomologySliceCross_comp_localHomologyMap e' hC hC' hx hx'
     (h := ContinuousMap.id T) rfl (fun _ hy ↦ hy) (L := ContinuousLinearMap.id ℝ V)
-    (fun _ hv ↦ hv) (fun y hy hy' ↦ hν y hy hy') (k := ContinuousMap.id C) (fun _ ↦ rfl)
-    (fun _ hy ↦ hy) o j
+    (fun _ hv ↦ hv) (fun y hy hy' ↦ hν y hy hy') (k := ContinuousMap.id C) (fun _ ↦ rfl) o j
+    (fun _ hy ↦ hy)
   -- The three identity maps induce identities; the composites are compared as terms, since the
   -- sets `{x}` in `h` agree with those of `localHomologyMap_eq_id` only up to unfolding.
   calc
-    _ = localHomologySliceCross e hC hx o j ≫ _ :=
+    _ = e.localHomologySliceCross hC hx o j ≫ _ :=
       (Category.comp_id _).symm.trans (congrArg _ (localHomologyMap_eq_id _ rfl _ _).symm)
     _ = _ := h
-    _ = 𝟙 _ ≫ localHomologySliceCross e' hC' hx' o j :=
+    _ = 𝟙 _ ≫ e'.localHomologySliceCross hC' hx' o j :=
       congrArg₂ (· ≫ ·) (localHomologyMap_eq_id _ rfl _ _)
-        (congrArg (localHomologySliceCross e' hC' hx' · j) (localHomologyMap_ofClass_id_apply _ o))
+        (congrArg (e'.localHomologySliceCross hC' hx' · j) (localHomologyMap_ofClass_id_apply _ o))
     _ = _ := Category.id_comp _
 
 end Naturality
@@ -392,7 +404,7 @@ theorem isIso_localHomologySliceCross (e : OpenPartialHomeomorph T (V × F)) {C 
     (hC : ∀ y ∈ e.source, y ∈ C ↔ (e y).1 = 0) {x : C} (hx : (x : T) ∈ e.source) {m : ℕ}
     (hm : finrank ℝ V = m)
     {o : localHomology (A := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ)) ({0} : Set V) m}
-    (ho : IsLocalOrientation 0 m o) (k : ℕ) : IsIso (localHomologySliceCross e hC hx o k) := by
+    (ho : IsLocalOrientation 0 m o) (k : ℕ) : IsIso (e.localHomologySliceCross hC hx o k) := by
   have : Nonempty C := ⟨x⟩
   have : IsIso (localHomologyCrossLeft 0 o k x) :=
     (ConcreteCategory.isIso_iff_bijective _).2
@@ -400,16 +412,32 @@ theorem isIso_localHomologySliceCross (e : OpenPartialHomeomorph T (V × F)) {C 
   rw [localHomologySliceCross_def]
   infer_instance
 
+/-- Some normal class has an invertible cross product: a local orientation of `V` at the origin. -/
+private theorem exists_isIso_localHomologySliceCross (e : OpenPartialHomeomorph T (V × F))
+    {C : Set T} (hC : ∀ y ∈ e.source, y ∈ C ↔ (e y).1 = 0) {x : C} (hx : (x : T) ∈ e.source)
+    (k : ℕ) :
+    ∃ o : localHomology (A := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ)) ({0} : Set V)
+      (finrank ℝ V), IsIso (e.localHomologySliceCross hC hx o k) :=
+  ⟨_, e.isIso_localHomologySliceCross hC hx rfl (isLocalOrientation_inv_one
+    (singularHomologyComplSingletonFinrankIso _ (OpenPartialHomeomorph.refl V) (mem_univ 0))) k⟩
+
+end OpenPartialHomeomorph
+
+namespace TauCeti
+
+variable {T V F : Type} [TopologicalSpace T] [T1Space T] [NormedAddCommGroup V] [NormedSpace ℝ V]
+  [FiniteDimensional ℝ V] [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+
 /-- **A map transforming a normal coordinate linearly acts on the ambient local homology as on the
 slice, times the sign of the linear map.** Let `e : T → V × F` be a chart around `x ∈ C`, where
-`V` and `F` have finite dimensions `a` and `b`, and on whose source `C` is the zero set of the
-first coordinate. Let `h : T → T` fix `x`, with no other preimage of `x`, restrict to a map
-`k : C → C`, and transform the first coordinate of `e` by an injective continuous linear map `L`:
-`(e (h y)).1 = L (e y).1`. If `k` acts on `H_b(C, C ∖ {x}; ℤ)` as multiplication by `ε`, then `h`
-acts on `H_(a+b)(T, T ∖ {x}; ℤ)` as multiplication by `sign (det L) * ε`: the classes of `T` are
-the products `o × c`, and `h_*(o × c) = L_* o × k_* c`, where `L_* o = sign (det L) • o`
-(`TauCeti.localHomologyMap_continuousLinearMap_eq_sign_det_smul`). For `L` the identity it is the
-converse of `TauCeti.localHomologyMap_uliftInt_slice_eq_smul`. -/
+`V` has finite dimension `a`, and on whose source `C` is the zero set of the first coordinate. Let
+`h : T → T` fix `x`, with no other preimage of `x`, restrict to a map `k : C → C`, and transform
+the first coordinate of `e` by an injective continuous linear map `L`: `(e (h y)).1 = L (e y).1`.
+If `k` acts on `H_b(C, C ∖ {x}; ℤ)` as multiplication by `ε`, then `h` acts on
+`H_(a+b)(T, T ∖ {x}; ℤ)` as multiplication by `sign (det L) * ε`: the classes of `T` are the
+products `o × c`, and `h_*(o × c) = sign (det L) • (o × k_* c)`
+(`OpenPartialHomeomorph.localHomologySliceCross_comp_localHomologyMap_eq_sign_det_smul`). For `L`
+the identity it is the converse of `TauCeti.localHomologyMap_uliftInt_slice_eq_smul`. -/
 theorem localHomologyMap_uliftInt_eq_sign_det_mul_smul_of_slice
     (e : OpenPartialHomeomorph T (V × F)) {C : Set T}
     (hC : ∀ y ∈ e.source, y ∈ C ↔ (e y).1 = 0) {x : T} (hxC : x ∈ C) (hx : x ∈ e.source)
@@ -422,22 +450,12 @@ theorem localHomologyMap_uliftInt_eq_sign_det_mul_smul_of_slice
     localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) h hh (a + b) =
       ((SignType.sign L.det : ℤ) * ε) • 𝟙 _ := by
   subst ha
-  have hL0 : ContinuousMap.ofClass L ⁻¹' {0} ⊆ {0} := fun v hv ↦
-    hL ((mem_singleton_iff.1 hv).trans (map_zero L).symm)
-  obtain ⟨o, ho⟩ : ∃ o, IsLocalOrientation (0 : V) (finrank ℝ V) o :=
-    ⟨_, isLocalOrientation_inv_one (singularHomologyComplSingletonFinrankIso _
-      (OpenPartialHomeomorph.refl V) (mem_univ 0))⟩
-  have := isIso_localHomologySliceCross e hC (x := ⟨x, hxC⟩) hx rfl ho b
-  have hnat := localHomologySliceCross_comp_localHomologyMap e e hC hC (x := ⟨x, hxC⟩)
-    (x' := ⟨x, hxC⟩) hx hx hxx hh hL0 hν hk hk' o b
-  have hLo : localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) (ContinuousMap.ofClass L) hL0
-      (finrank ℝ V) o = (SignType.sign L.det : ℤ) • o := by
-    rw [localHomologyMap_continuousLinearMap_eq_sign_det_smul]
-    rfl
-  rw [hLo, localHomologySliceCross_zsmul, hε, Preadditive.zsmul_comp, Category.id_comp,
-    smul_smul] at hnat
-  rw [← cancel_epi (localHomologySliceCross e hC (x := ⟨x, hxC⟩) hx o b), hnat, mul_comm,
-    Preadditive.comp_zsmul, Category.comp_id]
+  obtain ⟨o, _⟩ := e.exists_isIso_localHomologySliceCross hC (x := ⟨x, hxC⟩) hx b
+  rw [← cancel_epi (e.localHomologySliceCross hC (x := ⟨x, hxC⟩) hx o b),
+    e.localHomologySliceCross_comp_localHomologyMap_eq_sign_det_smul e hC hC hx hx hxx hh hL hν
+      hk o b hk',
+    hε, Preadditive.zsmul_comp, Category.id_comp, smul_smul, Preadditive.comp_zsmul,
+    Category.comp_id]
 
 /-- **A map preserving a normal coordinate acts on the local homology of the slice as on the
 ambient space.** Let `e : T → V × F` be a chart around `x ∈ C`, where `V` has finite dimension `a`,
@@ -454,16 +472,13 @@ theorem localHomologyMap_uliftInt_slice_eq_smul (e : OpenPartialHomeomorph T (V 
     (hε : localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) h hh (a + b) = ε • 𝟙 _) :
     localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) k hk' b = ε • 𝟙 _ := by
   subst ha
-  obtain ⟨o, ho⟩ : ∃ o, IsLocalOrientation (0 : V) (finrank ℝ V) o :=
-    ⟨_, isLocalOrientation_inv_one (singularHomologyComplSingletonFinrankIso _
-      (OpenPartialHomeomorph.refl V) (mem_univ 0))⟩
-  have := isIso_localHomologySliceCross e hC (x := ⟨x, hxC⟩) hx rfl ho b
-  have hnat := localHomologySliceCross_comp_localHomologyMap e e hC hC (x := ⟨x, hxC⟩)
+  obtain ⟨o, _⟩ := e.exists_isIso_localHomologySliceCross hC (x := ⟨x, hxC⟩) hx b
+  have hnat := e.localHomologySliceCross_comp_localHomologyMap e hC hC (x := ⟨x, hxC⟩)
     (x' := ⟨x, hxC⟩) hx hx hxx hh (L := ContinuousLinearMap.id ℝ V) (fun _ hv ↦ hv)
-    (fun y hy hhy ↦ hν y hy hhy) hk hk' o b
-  rw [← cancel_mono (localHomologySliceCross e hC (x := ⟨x, hxC⟩) hx o b)]
-  refine ((congrArg (localHomologyMap _ k hk' b ≫ localHomologySliceCross e hC hx · b)
-    (localHomologyMap_ofClass_id_apply _ o)).symm.trans hnat.symm).trans ?_
+    (fun y hy hhy ↦ hν y hy hhy) hk o b hk'
+  rw [← cancel_mono (e.localHomologySliceCross hC (x := ⟨x, hxC⟩) hx o b)]
+  refine ((congrArg (localHomologyMap _ k hk' b ≫ e.localHomologySliceCross hC hx · b)
+    (OpenPartialHomeomorph.localHomologyMap_ofClass_id_apply _ o)).symm.trans hnat.symm).trans ?_
   rw [hε, Preadditive.comp_zsmul, Category.comp_id, Preadditive.zsmul_comp, Category.id_comp]
 
 end TauCeti

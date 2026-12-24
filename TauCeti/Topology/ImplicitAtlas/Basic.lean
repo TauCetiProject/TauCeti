@@ -323,6 +323,28 @@ theorem footprintMap_footprintMap_mk {I J K : Finset A} (hIJ : I ⊆ J) (hJK : J
       𝒜.footprintMap (hIJ.trans hJK) ⟨x, hx⟩ :=
   𝒜.footprintMap_footprintMap hIJ hJK x _ hx
 
+/-- A lift `x ∈ Z_∅J` of a point of `X` to `X_J`, as a point of `Z_IJ`. -/
+abbrev liftToZeroSet (I : Finset A) {J : Finset A} (x : kuranishiZeroSet 𝒜.kuranishi ∅ J) :
+    kuranishiZeroSet 𝒜.kuranishi I J :=
+  ⟨x.val, kuranishiZeroSet_mono _ (Finset.empty_subset I) J x.property⟩
+
+/-- The lift `ψ_IJ x ∈ Z_∅I` to `X_I` of the point of `X` with the lift `x ∈ Z_∅J` to `X_J`. -/
+abbrev footprintLift {I J : Finset A} (hIJ : I ⊆ J) (x : kuranishiZeroSet 𝒜.kuranishi ∅ J) :
+    kuranishiZeroSet 𝒜.kuranishi ∅ I :=
+  ⟨𝒜.footprintMap hIJ (𝒜.liftToZeroSet I x),
+    (𝒜.mem_kuranishiZeroSet_iff_footprintMap_mem hIJ (𝒜.liftToZeroSet I x)).1 x.property⟩
+
+/-- If `x` and `x'` lift the same point of `X` to `X_J`, then `ψ_IJ x` and `ψ_IJ x'` lift it to
+`X_I`. -/
+theorem footprintMap_footprintLift_eq {I J : Finset A} (hIJ : I ⊆ J)
+    {x x' : kuranishiZeroSet 𝒜.kuranishi ∅ J}
+    (h : 𝒜.footprintMap (Finset.empty_subset J) x = 𝒜.footprintMap (Finset.empty_subset J) x') :
+    𝒜.footprintMap (Finset.empty_subset I) (𝒜.footprintLift hIJ x) =
+      𝒜.footprintMap (Finset.empty_subset I) (𝒜.footprintLift hIJ x') :=
+  (𝒜.footprintMap_footprintMap_mk (Finset.empty_subset I) hIJ (𝒜.liftToZeroSet I x)
+    x.property).trans (h.trans (𝒜.footprintMap_footprintMap_mk (Finset.empty_subset I) hIJ
+      (𝒜.liftToZeroSet I x') x'.property).symm)
+
 /-- The footprint map `ψ_II` is the identity, so `U_II = X_I`. -/
 @[simp]
 theorem range_footprintMap_self (I : Finset A) :
@@ -381,13 +403,13 @@ theorem zeroSetAct_mem_preimage_regLocus_iff {I J : Finset A} (h : I ⊆ J) (g :
     𝒜.footprintMap_zeroSetAct_mem_regLocus h g rfl⟩
   exact Homeomorph.map_inv_apply_eq rfl
 
-/-- If `g ∈ Γ_J` fixes a point `x` of `Z_IJ`, then its restriction `g|_I ∈ Γ_I` fixes
-`ψ_IJ x`. -/
-theorem act_footprintMap_eq_of_act_eq {I J : Finset A} (h : I ⊆ J) {g : (α : J) → Γ α}
-    {x : kuranishiZeroSet 𝒜.kuranishi I J} (hg : act J g x = x) :
-    act I (Finset.restrict₂ (π := Γ) h g) (𝒜.footprintMap h x) = 𝒜.footprintMap h x :=
-  (𝒜.footprintMap_act h g x (hg.symm ▸ x.property)).symm.trans
-    (congrArg (𝒜.footprintMap h) (Subtype.ext hg))
+/-- If `g ∈ Γ_J` sends a point `x` of `Z_IJ` to `y`, its restriction `g|_I ∈ Γ_I` sends `ψ_IJ x`
+to `ψ_IJ y`. -/
+theorem act_footprintMap_eq {I J : Finset A} (h : I ⊆ J) {g : (α : J) → Γ α}
+    {x y : kuranishiZeroSet 𝒜.kuranishi I J} (hg : act J g x = y) :
+    act I (Finset.restrict₂ (π := Γ) h g) (𝒜.footprintMap h x) = 𝒜.footprintMap h y := by
+  rw [← 𝒜.footprintMap_zeroSetAct]
+  exact congrArg _ (Subtype.ext ((𝒜.coe_zeroSetAct_apply I g x).trans hg))
 
 /-- If `g x = y` in `Z_IJ`, then `ψ_IJ x` is the only point of `X_I` that the restriction `g|_I`
 sends to `ψ_IJ y`. -/
@@ -636,6 +658,26 @@ theorem exists_openPartialHomeomorph_of_mem_regLocus {I : Finset A} {x : T I}
   obtain ⟨n, hn, e, hxe, -⟩ := 𝒜.exists_openPartialHomeomorph (subset_refl I) _ hψ
   have : IsEmpty ↥(I \ I) := ⟨fun α ↦ by simpa using α.property⟩
   exact ⟨n, hn, e.transHomeomorph (Homeomorph.prodUnique _ _), hxe⟩
+
+/-- The product model of an implicit atlas with the normal coordinate first: at a point `x ∈ Z_IJ`
+over the regular locus of `X_I` there is a chart of `X_J` whose first coordinate is the extra
+obstruction `s_(J ∖ I)`. -/
+theorem exists_openPartialHomeomorph_fst {I J : Finset A} (hIJ : I ⊆ J)
+    (x : kuranishiZeroSet 𝒜.kuranishi I J) (hx : 𝒜.footprintMap hIJ x ∈ 𝒜.regLocus I) :
+    ∃ n : ℕ, (n : ℤ) = d + ∑ α ∈ I, (Module.finrank ℝ (E α) : ℤ) ∧
+      ∃ e : OpenPartialHomeomorph (T J) (((α : ↥(J \ I)) → E α) × EuclideanSpace ℝ (Fin n)),
+        x.val ∈ e.source ∧ ∀ y ∈ e.source, (e y).1 = kuranishiSdiff 𝒜.kuranishi I J y := by
+  obtain ⟨n, hn, e, hxe, he⟩ := 𝒜.exists_openPartialHomeomorph hIJ x hx
+  exact ⟨n, hn, e.transHomeomorph (Homeomorph.prodComm _ _), by simpa using hxe,
+    fun y hy ↦ by simpa using he y (by simpa using hy)⟩
+
+/-- On the source of a chart whose first coordinate is the extra obstruction `s_(J ∖ I)`, the zero
+set of that coordinate is `Z_IJ`. -/
+theorem mem_kuranishiZeroSet_iff_fst_eq_zero {F : Type*} [TopologicalSpace F]
+    {I J : Finset A} {e : OpenPartialHomeomorph (T J) (((α : ↥(J \ I)) → E α) × F)}
+    (he : ∀ y ∈ e.source, (e y).1 = kuranishiSdiff 𝒜.kuranishi I J y) :
+    ∀ y ∈ e.source, y ∈ kuranishiZeroSet 𝒜.kuranishi I J ↔ (e y).1 = 0 :=
+  fun y hy ↦ by rw [he y hy, kuranishiSdiff_eq_zero_iff]
 
 /-- The expected dimension `d + m_I` is nonnegative wherever the regular locus `X_I^reg` is
 nonempty: there it is the dimension of a topological manifold. -/

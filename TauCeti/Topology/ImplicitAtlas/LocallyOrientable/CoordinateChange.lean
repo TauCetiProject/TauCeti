@@ -26,9 +26,9 @@ action of the stabilizer of `x`, and combines it with the first, which is in
 Over the regular locus, `s_(J ∖ I)` is locally a product projection
 (`TauCeti.ImplicitAtlas.exists_openPartialHomeomorph`), so `Z_IJ` is a slice of `X_J` cut out by
 the normal coordinate `s_(J ∖ I)`, and `Γ_J` transforms that coordinate linearly, through its
-representation on `E_(J ∖ I)`. Hence an element `g` of `Γ_J` fixing `x` acts on the local
-orientation line of `X_J` at `x` as it acts on that of `Z_IJ`, times the sign of the determinant of
-its action on `E_(J ∖ I)`
+representation on `E_(J ∖ I)` (`TauCeti.ImplicitAtlas.Core.kuranishiSdiff_act`). Hence an
+element `g` of `Γ_J` fixing `x` acts on the local orientation line of `X_J` at `x` as it acts on
+that of `Z_IJ`, times the sign of the determinant of its action on `E_(J ∖ I)`
 (`TauCeti.ImplicitAtlas.localHomologyMap_act_eq_sign_det_mul_smul`, from
 `TauCeti.localHomologyMap_uliftInt_eq_sign_det_mul_smul_of_slice`).
 
@@ -41,8 +41,8 @@ orientation lines: the stabilizer acts on `o_x(X_J) ⊗ o(E_J)^∨` as on `o_x(Z
 is the normal-direction ingredient of the compatibility, with coordinate changes, of the
 identifications `ψ_∅I^* o_X ≅ o_(X_I^reg) ⊗ o(E_I)^∨` used to build the virtual orientation sheaf
 `o_X`; neither `o_X` nor those identifications are constructed here. The isomorphism of lines along
-the coordinate change is `TauCeti.ImplicitAtlas.coordinateChangeIso`. In this file, the action of
-`g` on `Z_IJ` is any continuous self-map `k` of `Z_IJ` agreeing with `g`.
+the coordinate change is `TauCeti.ImplicitAtlas.localHomologyCoordinateChangeIso`. In this file,
+the action of `g` on `Z_IJ` is any continuous self-map `k` of `Z_IJ` agreeing with `g`.
 
 Over the regular locus of `X_I` the footprint map is a local homeomorphism, equivariant for `Γ_J`
 acting on `Z_IJ` and on `X_I` through the restriction `Γ_J → Γ_I`, so `g` acts on the line of
@@ -74,6 +74,18 @@ variable {A : Type*} [DecidableEq A] {Γ : A → Type*} [∀ α, Group (Γ α)] 
   {T : Finset A → Type} [∀ I, TopologicalSpace (T I)] [∀ I, T2Space (T I)]
   {act : ∀ I : Finset A, ((α : I) → Γ α) →* (T I ≃ₜ T I)}
   {X : Type*} [TopologicalSpace X] {d : ℤ}
+
+/-- **The extra obstruction is equivariant.** An element `g ∈ Γ_J` transforms the extra obstruction
+`s_(J ∖ I) : X_J → E_(J ∖ I)` by its action on `E_(J ∖ I)`, through the restriction of `g` to
+`Γ_(J ∖ I)`: each component `s_α`, `α ∈ J ∖ I`, is transformed by `ρ_α (g α)`. -/
+theorem Core.kuranishiSdiff_act (𝒜 : ImplicitAtlas.Core Γ E ρ T act X) (I : Finset A)
+    {J : Finset A} (g : (α : J) → Γ α) (y : T J) :
+    kuranishiSdiff 𝒜.kuranishi I J (act J g y) =
+      Representation.externalPi (fun α : ↥(J \ I) ↦ ρ α)
+        (Finset.restrict₂ (π := Γ) Finset.sdiff_subset g) (kuranishiSdiff 𝒜.kuranishi I J y) := by
+  funext α
+  rw [kuranishiSdiff_apply, 𝒜.kuranishi_act, Representation.externalPi_apply, kuranishiSdiff_apply,
+    Finset.restrict₂]
 
 /-- **The normal factor of a coordinate change.** Let `I ⊆ J`, let `x` be a point of the zero set
 `Z_IJ` of the extra obstruction `s_(J ∖ I)` whose footprint `ψ_IJ x` is regular, and let `g` in
@@ -120,12 +132,10 @@ theorem localHomologyMap_act_eq_sign_det_mul_smul (𝒜 : ImplicitAtlas Γ E ρ 
     exact congrArg _ (LinearMap.ext fun v ↦ by simp [L, Lₑ])
   have hν : ∀ y ∈ e'.source, act J g y ∈ e'.source → (e' (act J g y)).1 = L (e' y).1 :=
     fun y hy hgy ↦ by
-      rw [he' y hy, he' _ hgy]
+      rw [he' y hy, he' _ hgy, 𝒜.kuranishiSdiff_act]
       simp only [L, Lₑ, ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.trans_apply,
         ContinuousLinearEquiv.symm_apply_apply, Representation.toContinuousLinearEquiv_apply,
-        EmbeddingLike.apply_eq_iff_eq]
-      funext α
-      simp [ρ', g', kuranishiSdiff_apply, 𝒜.kuranishi_act, Finset.restrict₂]
+        ρ', g']
   -- Degrees: `n = dim E_(J ∖ I) + m`.
   have hdim : r + m = n := by
     have hsum := Finset.sum_sdiff hIJ (f := fun α ↦ (finrank ℝ (E α) : ℤ))
@@ -178,7 +188,7 @@ theorem localHomologyMap_act_eq_sign_det_smul_of_footprintMap
     (hε : localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ))
         (act I (Finset.restrict₂ (π := Γ) hIJ g)).toContinuousMap
         (Homeomorph.preimage_singleton_subset_of_apply_eq
-          (𝒜.act_footprintMap_eq_of_act_eq hIJ hg)) m =
+          (𝒜.act_footprintMap_eq hIJ hg)) m =
       (SignType.sign (LinearMap.det (Representation.externalPi (fun α : I ↦ ρ α)
         (Finset.restrict₂ (π := Γ) hIJ g))) : ℤ) • 𝟙 _) :
     localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) (act J g).toContinuousMap
