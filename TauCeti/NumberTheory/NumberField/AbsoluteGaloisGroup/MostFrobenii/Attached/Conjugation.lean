@@ -16,7 +16,7 @@ Let `F` be a field, `F^alg = AlgebraicClosure F`, and `σ` a ring automorphism o
 restricts to an automorphism `τ` of `F` (`σ (algebraMap x) = algebraMap (τ x)`), such as a
 complex conjugation of `F^alg` over a CM field `F`. Then `σ` need not be `F`-linear (it is exactly
 when `τ = id`), but conjugation by `σ` is an automorphism `c = σ (·) σ⁻¹` of `G_F`
-(`TauCeti.GaloisRep.conjAbsoluteGaloisGroup`, an isomorphism of topological groups).
+(`RingEquiv.conjAbsoluteGaloisGroup`, an isomorphism of topological groups).
 
 Conjugation carries Frobenius elements to Frobenius elements
 (`IsArithFrobAtIntegralPrime.algAutCongr`), so a Frobenius datum `(w, Q, s)` is sent to
@@ -60,8 +60,8 @@ theorem comp_conjAbsoluteGaloisGroup (hρ : ρ.IsAttached P j)
     (hσ : ∀ x : F, σ (algebraMap F (AlgebraicClosure F) x) = algebraMap F _ (τ x)) :
     ρ.IsAttached
       (fun w ↦ P (HeightOneSpectrum.equivOfRingEquiv (RingOfIntegers.mapRingEquiv τ.symm) w))
-      (conjAbsoluteGaloisGroup τ σ hσ ∘ j) := by
-  set c := conjAbsoluteGaloisGroup τ σ hσ
+      (τ.conjAbsoluteGaloisGroup σ hσ ∘ j) := by
+  set c := τ.conjAbsoluteGaloisGroup σ hσ
   have hc : IsOpenEmbedding c := c.toHomeomorph.isOpenEmbedding
   have hσ' := RingEquiv.symm_apply_algebraMap_of_compat hσ
   refine ⟨hρ.isSemisimple, hc.isOpenMap.comp hρ.isOpenMap, fun U hU ↦ ?_⟩
@@ -73,9 +73,10 @@ theorem comp_conjAbsoluteGaloisGroup (hρ : ρ.IsAttached P j)
   · rw [FrobeniusDatum.place_map, ← RingOfIntegers.mapRingEquiv_symm,
       ← HeightOneSpectrum.equivOfRingEquiv_symm,
       Equiv.apply_symm_apply]
-  · rw [FrobeniusDatum.frob_map, ← conjAbsoluteGaloisGroup_symm]
+  · rw [FrobeniusDatum.frob_map, ← RingEquiv.conjAbsoluteGaloisGroup_symm]
     exact c.apply_symm_apply _
-  · rw [FrobeniusDatum.frob_map, ← hx, Function.comp_apply, ← conjAbsoluteGaloisGroup_symm]
+  · rw [FrobeniusDatum.frob_map, ← hx, Function.comp_apply,
+      ← RingEquiv.conjAbsoluteGaloisGroup_symm]
     exact (c.symm_apply_apply _).symm
 
 end TauCeti.ContinuousRep.IsAttached

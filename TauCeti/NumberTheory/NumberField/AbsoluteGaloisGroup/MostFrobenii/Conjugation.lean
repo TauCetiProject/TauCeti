@@ -17,7 +17,7 @@ import TauCeti.RingTheory.Ideal.Norm.AbsNorm
 Let `F` be a field, `F^alg = AlgebraicClosure F`, and `σ` a ring automorphism of `F^alg` that
 restricts to an automorphism `τ` of `F` (`σ (algebraMap x) = algebraMap (τ x)`), such as a
 complex conjugation of `F^alg` over a CM field `F`. Conjugation by `σ`
-(`TauCeti.GaloisRep.conjAbsoluteGaloisGroup`) carries Frobenius elements to Frobenius elements
+(`RingEquiv.conjAbsoluteGaloisGroup`) carries Frobenius elements to Frobenius elements
 (`IsArithFrobAtIntegralPrime.algAutCongr`), so a Frobenius datum `(w, Q, s)` is sent to
 `(τ w, σ Q, σ s σ⁻¹)`.
 
@@ -54,7 +54,7 @@ def FrobeniusDatum.map
   place := HeightOneSpectrum.equivOfRingEquiv (RingOfIntegers.mapRingEquiv τ) y.place
   prime_natCard := by
     rw [HeightOneSpectrum.asIdeal_equivOfRingEquiv, ← Submodule.cardQuot_apply,
-      Ideal.cardQuot_map_of_ringEquiv]
+      Ideal.cardQuot_map_of_ringEquiv, Submodule.cardQuot_apply]
     exact y.prime_natCard
   primeAbove := y.primeAbove.map (σ.integralClosureRingEquiv F).toRingHom
   isMaximal_primeAbove := by
@@ -63,7 +63,7 @@ def FrobeniusDatum.map
   under_primeAbove := by
     rw [RingEquiv.under_map_integralClosureRingEquiv hσ, y.under_primeAbove,
       HeightOneSpectrum.asIdeal_equivOfRingEquiv]
-  frob := conjAbsoluteGaloisGroup τ σ hσ y.frob
+  frob := τ.conjAbsoluteGaloisGroup σ hσ y.frob
   isArithFrobAtIntegralPrime_inv_frob := by
     rw [← map_inv, RingEquiv.algAutCongrContinuousMulEquiv_absoluteGaloisGroup_apply]
     exact y.isArithFrobAtIntegralPrime_inv_frob.algAutCongr hσ
@@ -90,7 +90,7 @@ theorem FrobeniusDatum.primeAbove_map
 theorem FrobeniusDatum.frob_map
     (hσ : ∀ x : F, σ (algebraMap F (AlgebraicClosure F) x) = algebraMap F _ (τ x))
     (y : FrobeniusDatum F) :
-    (y.map τ σ hσ).frob = conjAbsoluteGaloisGroup τ σ hσ y.frob :=
+    (y.map τ σ hσ).frob = τ.conjAbsoluteGaloisGroup σ hσ y.frob :=
   (rfl)
 
 end TauCeti.GaloisRep
