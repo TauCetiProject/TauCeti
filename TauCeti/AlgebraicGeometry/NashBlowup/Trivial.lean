@@ -31,8 +31,8 @@ gives two theorems:
   over `k` (Duarte and Núñez-Betancourt, in prime characteristic).
 
 The field need not be algebraically closed, and no density of the smooth locus is assumed. In
-characteristic zero `X` need not be reduced: if `ν` is an isomorphism then `X` is reduced, since `X*`
-always is. For the cusp `y² = x³` in characteristic `2`, which is reduced but not normal, `ν` is an
+characteristic zero reducedness of `X` is not assumed either: `X*` is always reduced, so `X` is
+reduced if `ν` is an isomorphism. For the cusp `y² = x³` in characteristic `2`, which is reduced but not normal, `ν` is an
 isomorphism although the cusp is not smooth.
 
 ## Main results
@@ -117,8 +117,8 @@ theorem isIso_nashBlowupHom_of_smooth [Smooth (X ↘ Spec (.of k))] (hd : IsPure
     exact Scheme.Hom.smoothLocus_eq_top _
   inferInstance
 
-/-- **Nobile's theorem.** Let `X` be a scheme locally of finite type and pure of dimension `d` over a
-field `k` of characteristic zero. The projection of the Nash blowup of `X` is an isomorphism if and
+/-- **Nobile's theorem.** Let `X` be a scheme, locally of finite type and pure of dimension `d` over
+a field `k` of characteristic zero. The projection of the Nash blowup of `X` is an isomorphism if and
 only if `X` is smooth over `k`. -/
 theorem isIso_nashBlowupHom_iff_smooth_of_charZero [CharZero k] (hd : IsPureDimensional d X) :
     IsIso (nashBlowupHom k X d) ↔ Smooth (X ↘ Spec (.of k)) := by
