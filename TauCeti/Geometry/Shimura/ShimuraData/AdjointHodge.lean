@@ -144,8 +144,8 @@ theorem hasShimuraAdjointHodgeTypes_tensorProduct_iff
   refine ⟨fun hh ↦ ⟨hh.comp_of_injective _ ?_, hh.comp_of_injective _ ?_⟩, fun hh ↦
     .of_injective_prod (CommHopfAlgCat.includeLeft H K) (CommHopfAlgCat.includeRight H K)
       Derivation.dualCotangentMap_includeLeft_prod_includeRight_bijective.injective hh.1 hh.2⟩
-  · exact Function.LeftInverse.injective (g := Bialgebra.TensorProduct.projectLeft) fun x ↦ by simp
-  · exact Function.LeftInverse.injective (g := Bialgebra.TensorProduct.projectRight) fun x ↦ by simp
+  · exact Bialgebra.TensorProduct.includeLeft_injective
+  · exact Bialgebra.TensorProduct.includeRight_injective
 
 /-- SV1 for a homomorphism to the real extension of a product of rational groups can be checked on
 the two components. -/

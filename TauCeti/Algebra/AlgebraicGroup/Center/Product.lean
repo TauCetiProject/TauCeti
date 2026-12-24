@@ -89,18 +89,12 @@ theorem kernelHopfIdeal_map_centerQuotientι :
     CommHopfAlgCat.kernelHopfIdeal (_root_.CommHopfAlgCat.ofHom
       (_root_.Bialgebra.TensorProduct.map H.centerQuotientι.hom K.centerQuotientι.hom)) =
       CommHopfAlgCat.centerDefiningIdeal (tensorProduct H K).obj := by
-  have key (L : FiniteTypeCommHopfAlgCat.{u, u} k) (A : CommAlgCat.{u} k)
-      (g : WithConv (L.obj →ₐ[k] A)) :
-      BialgHom.mapDomain L.centerQuotientι.hom g = 1 ↔ HopfAlgebra.IsCentralPoint g := by
-    rw [BialgHom.mapDomain_apply]
-    refine (CommHopfAlgCat.mapPointsFunctor_app_eq_one_iff L.centerQuotientι A g).trans ?_
-    rw [L.kernelHopfIdeal_centerQuotientι_eq]
-    exact CommHopfAlgCat.mem_centerPointsSubgroup_iff ..
   refine HopfIdeal.eq_of_forall_quotientPointsSubgroup_eq fun A ↦ Subgroup.ext fun g ↦ ?_
   refine (CommHopfAlgCat.mapPointsFunctor_app_eq_one_iff
     (centerQuotientTensorMap H K) A g).symm.trans
       (Iff.trans ?_ (CommHopfAlgCat.mem_centerPointsSubgroup_iff ..).symm)
-  rw [← BialgHom.mapDomain_apply, HopfAlgebra.isCentralPoint_tensorProduct_iff, ← key, ← key,
+  rw [← BialgHom.mapDomain_apply, HopfAlgebra.isCentralPoint_tensorProduct_iff, ← mapDomain_centerQuotientι_eq_one_iff,
+    ← mapDomain_centerQuotientι_eq_one_iff,
     ← map_eq_one_iff _ (AffineGroup.Product.pointsMulEquiv (R := k) (H₁ := H.centerQuotient.obj)
       (H₂ := K.centerQuotient.obj) (A := A)).injective,
     AffineGroup.Product.pointsMulEquiv_apply, Prod.mk_eq_one]

@@ -243,6 +243,15 @@ theorem prod_map_includeLeft_map_includeRight
   congr 1
   apply CommHopfAlgCat.tensorProduct_hom_ext <;> simp
 
+/-- The image of a class under the homomorphism to a product group with given components is the
+product of its images under the components. -/
+@[simp]
+theorem map_tensorProductDesc (f : H ⟶ L) (g : K ⟶ L) (X : ConjugacyClass L) :
+    map (tensorProductDesc f g) X = prod (map f X) (map g X) := by
+  rw [← prod_map_includeLeft_map_includeRight (map (tensorProductDesc f g) X), ← map_comp,
+    ← map_comp, CommHopfAlgCat.includeLeft_tensorProductDesc,
+    CommHopfAlgCat.includeRight_tensorProductDesc]
+
 /-- Conjugacy classes of homomorphisms to a product group are pairs of conjugacy classes. -/
 noncomputable def prodEquiv :
     ConjugacyClass (CommHopfAlgCat.of ℝ (H ⊗[ℝ] K)) ≃ ConjugacyClass H × ConjugacyClass K where

@@ -74,7 +74,7 @@ theorem commute_mapDomain_projectLeft_projectRight (φ : Q →ₐc[R] H₁ ⊗[R
   rw [← BialgHom.mapDomain_apply] at hl hr
   rw [BialgHom.mapDomain_comp, BialgHom.mapDomain_comp, MonoidHom.comp_apply,
     MonoidHom.comp_apply, hl, hr]
-  exact ((Prod.commute_iff.mpr ⟨Commute.one_right _, Commute.one_left _⟩).map
+  exact ((MonoidHom.commute_inl_inr _ _).map
     (pointsMulEquiv (R := R) (H₁ := H₁) (H₂ := H₂) (A := A)).symm).map _
 
 end Restriction

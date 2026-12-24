@@ -8,19 +8,18 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.FiniteType.Product
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.CentralPoint
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Basic
-import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 import TauCeti.Algebra.AlgebraicGroup.Center.Commutative
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.FiniteType
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Takeuchi.Kernel
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normal.Image
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Product
 import TauCeti.Algebra.AlgebraicGroup.Product.Homomorphism
 
 /-!
 # Quotients of a product of affine groups
 
-Let `G₁ × G₂` be a product of affine groups. The kernel of the projection to one factor is the other
-factor. If the restriction to `G₁` of a homomorphism out of `G₁ × G₂` is surjective, the image of
-`G₂` is central.
+Let `G₁ × G₂` be a product of affine groups. If the restriction to `G₁` of a homomorphism out of
+`G₁ × G₂` is surjective, the image of `G₂` is central.
 
 Both factors can map onto the same nontrivial quotient of `G₁ × G₂`: for a nontrivial commutative
 group `G`, the multiplication map `G × G → G` is a quotient map that is the identity on each factor.
@@ -31,9 +30,6 @@ instance when it is semisimple in characteristic zero.
 
 * `TauCeti.AffineGroup.Product.isCentralPoint_projectRight_of_injective`: if the restriction
   to the left factor is schematically dominant, the right factor maps into the center.
-* `CommHopfAlgCat.mem_kernelHopfIdeal_includeRight_iff` and
-  `CommHopfAlgCat.mem_kernelHopfIdeal_includeLeft_iff`: the kernel of the projection to
-  one factor is the other factor.
 * `TauCeti.FiniteTypeCommHopfAlgCat.exists_comp_includeLeft_eq_or_exists_comp_includeRight_eq`: a
   quotient of `G₁ × G₂`, where `G₂` has no nontrivial homomorphism to a commutative group, is a
   quotient of `G₁` or has a nontrivial quotient that is a quotient of `G₂`.
@@ -81,50 +77,6 @@ theorem isCentralPoint_projectRight_of_injective {k H₁ H₂ Q : Type*} [CommRi
     simp [ψ, BialgHom.mapDomain_apply, AlgHom.mapValue_apply]
 
 end AffineGroup.Product
-
-namespace CommHopfAlgCat
-
-universe u v
-
-open _root_.CommHopfAlgCat (includeLeft includeRight)
-
-section Kernel
-
-variable {R : Type u} [CommRing R] (H K : _root_.CommHopfAlgCat.{v} R)
-
-/-- The kernel of the projection from a product to its right factor is the left factor, whose
-coordinate map is `projectLeft`. -/
-theorem _root_.CommHopfAlgCat.mem_kernelHopfIdeal_includeRight_iff {x : H ⊗[R] K} :
-    x ∈ kernelHopfIdeal (includeRight H K) ↔ projectLeft x = 0 := by
-  -- `lTensor` of the counit is by definition the linear map underlying this algebra map.
-  have h : projectLeft x = TensorProduct.rid R H
-      (Algebra.TensorProduct.map (AlgHom.id R H) (Bialgebra.counitAlgHom R K) x) :=
-    LinearMap.congr_fun projectLeft_toLinearMap x
-  have hi : ((includeRight H K).hom : K →+* H ⊗[R] K) =
-      Algebra.TensorProduct.includeRightRingHom := RingHom.ext fun y ↦ by simp
-  rw [← HopfIdeal.mem_toIdeal, kernelHopfIdeal_toIdeal, HopfIdeal.augmentation_toIdeal, hi,
-    ← Algebra.TensorProduct.lTensor_ker (A := H) (Bialgebra.counitAlgHom R K)
-      Bialgebra.counit_surjective,
-    RingHom.mem_ker, h, (TensorProduct.rid R H).map_eq_zero_iff, AlgHom.coe_toRingHom]
-
-/-- The kernel of the projection from a product to its left factor is the right factor, whose
-coordinate map is `projectRight`. -/
-theorem _root_.CommHopfAlgCat.mem_kernelHopfIdeal_includeLeft_iff {x : H ⊗[R] K} :
-    x ∈ kernelHopfIdeal (includeLeft H K) ↔ projectRight x = 0 := by
-  -- `rTensor` of the counit is by definition the linear map underlying this algebra map.
-  have h : projectRight x = TensorProduct.lid R K
-      (Algebra.TensorProduct.map (Bialgebra.counitAlgHom R H) (AlgHom.id R K) x) :=
-    LinearMap.congr_fun projectRight_toLinearMap x
-  have hi : ((includeLeft H K).hom : H →+* H ⊗[R] K) =
-      Algebra.TensorProduct.includeLeftRingHom := RingHom.ext fun y ↦ by simp
-  rw [← HopfIdeal.mem_toIdeal, kernelHopfIdeal_toIdeal, HopfIdeal.augmentation_toIdeal, hi,
-    ← Algebra.TensorProduct.rTensor_ker (S := R) (C := K) (Bialgebra.counitAlgHom R H)
-      Bialgebra.counit_surjective,
-    RingHom.mem_ker, h, (TensorProduct.lid R K).map_eq_zero_iff, AlgHom.coe_toRingHom]
-
-end Kernel
-
-end CommHopfAlgCat
 
 namespace FiniteTypeCommHopfAlgCat
 

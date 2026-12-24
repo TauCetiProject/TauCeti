@@ -199,24 +199,16 @@ theorem includeRight_comp_tensorProductCongr_inv
 /-- The left coordinate inclusion is injective over any commutative base ring: applying
 the counit to the right tensor factor gives a retraction. -/
 theorem includeLeft_injective (H K : FiniteTypeCommHopfAlgCat.{u, v} R) :
-    Function.Injective (toBialgHom (includeLeft H K)) := by
-  apply Function.LeftInverse.injective
-    (g := Bialgebra.TensorProduct.projectLeft (R := R) (H₁ := H) (H₂ := K))
-  intro x
-  exact DFunLike.congr_fun
-    (Bialgebra.TensorProduct.projectLeft_comp_includeLeft
-      (R := R) (H₁ := H) (H₂ := K)) x
+    Function.Injective (toBialgHom (includeLeft H K)) :=
+  -- The abbreviation `includeLeft` bundles this bialgebra morphism.
+  Bialgebra.TensorProduct.includeLeft_injective
 
 /-- The right coordinate inclusion is injective over any commutative base ring: applying
 the counit to the left tensor factor gives a retraction. -/
 theorem includeRight_injective (H K : FiniteTypeCommHopfAlgCat.{u, v} R) :
-    Function.Injective (toBialgHom (includeRight H K)) := by
-  apply Function.LeftInverse.injective
-    (g := Bialgebra.TensorProduct.projectRight (R := R) (H₁ := H) (H₂ := K))
-  intro x
-  exact DFunLike.congr_fun
-    (Bialgebra.TensorProduct.projectRight_comp_includeRight
-      (R := R) (H₁ := H) (H₂ := K)) x
+    Function.Injective (toBialgHom (includeRight H K)) :=
+  -- The abbreviation `includeRight` bundles this bialgebra morphism.
+  Bialgebra.TensorProduct.includeRight_injective
 
 variable (A : CommAlgCat.{w} R)
 
