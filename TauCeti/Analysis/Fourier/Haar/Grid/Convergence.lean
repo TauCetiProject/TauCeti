@@ -161,17 +161,12 @@ private theorem ae_tendsto_integral_sum_randomHaarShiftGeneration_dilation
     (.of_forall (ae_norm_le_toReal_iSup_eNorm hmeas hmax))
     (integrable_toReal_iSup_eNorm hmeas hmax) hlim
 
-/-- Given a joint Haar-shift limit with its product `Lᵖ` bound and convergence, its fibre
-integral is the limit of the averaged Haar block shifts, both almost everywhere and in
+/-- Given an almost-everywhere joint Haar-shift limit, its fibre integral is the limit
+of the averaged Haar block shifts, both almost everywhere and in
 Bochner `Lᵖ`. The cutoffs vary independently under any probability on dilation-grid pairs,
 and the averaged limit retains the product martingale bound. -/
 theorem tendsto_eLpNorm_ae_tendsto_integral_sum_randomHaarShiftGeneration_dilation
     {g : (Ioi (0 : ℝ) × (ℤ → Fin 2)) × ℝ → X}
-    (hgm : MemLp g p (ρ.prod volume))
-    (hb : eLpNorm g p (ρ.prod volume) ≤ (A * B : ℝ≥0) * eLpNorm f p volume)
-    (hLp : Tendsto (fun q : ℤ × ℤ ↦ eLpNorm ((fun z ↦ ∑ j ∈ Finset.Ico q.1 q.2,
-      randomHaarShiftGeneration k f z.1.1 j z.1.2 z.2) - g) p (ρ.prod volume))
-      (atBot ×ˢ atTop) (𝓝 0))
     (hae : ∀ᵐ z ∂ρ.prod volume, Tendsto (fun q : ℤ × ℤ ↦ ∑ j ∈ Finset.Ico q.1 q.2,
       randomHaarShiftGeneration k f z.1.1 j z.1.2 z.2) (atBot ×ˢ atTop) (𝓝 (g z))) :
     MemLp (fun x ↦ ∫ z, g (z, x) ∂ρ) p volume ∧
@@ -188,6 +183,17 @@ theorem tendsto_eLpNorm_ae_tendsto_integral_sum_randomHaarShiftGeneration_dilati
       (atBot ×ˢ atTop) (𝓝 (∫ z, g (z, x) ∂ρ)) := by
   let S := fun (q : ℤ × ℤ) (z : (Ioi (0 : ℝ) × (ℤ → Fin 2)) × ℝ) ↦
     ∑ j ∈ Finset.Ico q.1 q.2, randomHaarShiftGeneration k f z.1.1 j z.1.2 z.2
+  obtain ⟨g₀, hgm₀, hb₀, hLp₀, hae₀⟩ :=
+    exists_tendsto_eLpNorm_ae_tendsto_sum_randomHaarShiftGeneration_dilation
+      (ρ := ρ) hk hc hA hB hp hp_top hf
+  have heq : g₀ =ᵐ[ρ.prod volume] g := by
+    filter_upwards [hae₀, hae] with z hz₀ hz
+    exact tendsto_nhds_unique hz₀ hz
+  have hgm := MemLp.ae_eq heq hgm₀
+  have hb := (eLpNorm_congr_ae heq).symm.trans_le hb₀
+  have hLp : Tendsto (fun q ↦ eLpNorm (S q - g) p (ρ.prod volume))
+      (atBot ×ˢ atTop) (𝓝 0) :=
+    hLp₀.congr fun q ↦ eLpNorm_congr_ae (Filter.EventuallyEq.rfl.sub heq)
   have : Fact (1 ≤ p) := ⟨hp.le⟩
   have hS (q) : MemLp (S q) p (ρ.prod volume) :=
     memLp_sum_randomHaarShiftGeneration_dilation hk hc hA hB hp_top hf q.1 q.2
