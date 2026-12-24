@@ -22,6 +22,8 @@ algebras `L → L'` lying over a map of rings `A → B` gives `L' ⊗_L (L ⊗_A
 
 ## Main declarations
 
+* `ModuleCat.ExtendScalars.one_tmul_tmul`: `1 ⊗ (t ⊗ m) = f' t ⊗ (1 ⊗ m)` in an iterated
+  extension of scalars.
 * `ModuleCat.extendScalarsSquareIso`: the isomorphism
   `extendScalars i ⋙ extendScalars f' ≅ extendScalars f ⋙ extendScalars j`.
 * `ModuleCat.extendScalarsSquareIso_hom_app_tmul`,
@@ -44,6 +46,17 @@ namespace ModuleCat
 
 variable {R₁ R₂ R₃ R₄ : Type u} [CommRing R₁] [CommRing R₂] [CommRing R₃] [CommRing R₄]
   (i : R₁ →+* R₂) (f' : R₂ →+* R₄) (f : R₁ →+* R₃) (j : R₃ →+* R₄) (hsq : f'.comp i = j.comp f)
+
+omit hsq in
+/-- In an iterated extension of scalars, `1 ⊗ (t ⊗ m) = f' t ⊗ (1 ⊗ m)`. -/
+theorem ExtendScalars.one_tmul_tmul (M : ModuleCat.{u} R₁) (t : R₂) (m : M) :
+    TensorProduct.tmul R₂ (M := (restrictScalars f').obj (of R₄ R₄))
+        (N := (extendScalars i).obj M) (1 : R₄) (t ⊗ₜ[R₁, i] m) =
+      TensorProduct.tmul R₂ (M := (restrictScalars f').obj (of R₄ R₄))
+        (N := (extendScalars i).obj M) (f' t) ((1 : R₂) ⊗ₜ[R₁, i] m) :=
+  -- `t ⊗ m = t • (1 ⊗ m)`, and `t` moves across the outer tensor sign as `f' t`.
+  (congrArg (fun x : (extendScalars i).obj M ↦ (1 : R₄) ⊗ₜ[R₂, f'] x)
+    (ExtendScalars.smul_one_tmul i t m).symm).trans (ExtendScalars.one_tmul_smul f' _ t _)
 
 /-- Extension of scalars around a commutative square of rings `f' ∘ i = j ∘ f`:
 `R₄ ⊗_{R₂,f'} (R₂ ⊗_{R₁,i} M) ≅ R₄ ⊗_{R₃,j} (R₃ ⊗_{R₁,f} M)`, both being `R₄ ⊗_{R₁} M`. -/
@@ -86,16 +99,9 @@ theorem extendScalarsSquareIso_hom_app_one_tmul_tmul (M : ModuleCat.{u} R₁) (t
           (N := (extendScalars i).obj M) (1 : R₄) (t ⊗ₜ[R₁, i] m)) =
       TensorProduct.tmul R₃ (M := (restrictScalars j).obj (of R₄ R₄))
         (N := (extendScalars f).obj M) (f' t) ((1 : R₃) ⊗ₜ[R₁, f] m) := by
-  -- `1 ⊗ (t ⊗ m) = 1 ⊗ (t • (1 ⊗ m)) = f' t • (1 ⊗ (1 ⊗ m))`, and the isomorphism is linear. The
-  -- pure tensors are not type-correct at reducible transparency, so the steps use `Eq.trans`.
   refine (congrArg ((extendScalarsSquareIso i f' f j hsq).hom.app M)
-    ((congrArg (fun x : (extendScalars i).obj M ↦ (1 : R₄) ⊗ₜ[R₂, f'] x)
-      (ExtendScalars.smul_one_tmul i t m).symm).trans
-        ((ExtendScalars.one_tmul_smul f' _ t _).trans
-          (ExtendScalars.smul_one_tmul f' (f' t) _).symm))).trans ?_
-  refine (map_smul _ _ _).trans ?_
-  refine (congrArg (f' t • ·) (extendScalarsSquareIso_hom_app_tmul i f' f j hsq M 1 m)).trans ?_
-  exact ExtendScalars.smul_one_tmul j (M := (extendScalars f).obj M) (f' t) _
+    (ExtendScalars.one_tmul_tmul i f' M t m)).trans ?_
+  exact extendScalarsSquareIso_hom_app_tmul i f' f j hsq M (f' t) m
 
 /-- The inverse of extension of scalars around a commutative square sends `1 ⊗ (t ⊗ m)` to
 `j t ⊗ (1 ⊗ m)`. -/
@@ -105,15 +111,9 @@ theorem extendScalarsSquareIso_inv_app_one_tmul_tmul (M : ModuleCat.{u} R₁) (t
           (N := (extendScalars f).obj M) (1 : R₄) (t ⊗ₜ[R₁, f] m)) =
       TensorProduct.tmul R₂ (M := (restrictScalars f').obj (of R₄ R₄))
         (N := (extendScalars i).obj M) (j t) ((1 : R₂) ⊗ₜ[R₁, i] m) := by
-  -- As in `extendScalarsSquareIso_hom_app_one_tmul_tmul`, with the roles of the sides swapped.
   refine (congrArg ((extendScalarsSquareIso i f' f j hsq).inv.app M)
-    ((congrArg (fun x : (extendScalars f).obj M ↦ (1 : R₄) ⊗ₜ[R₃, j] x)
-      (ExtendScalars.smul_one_tmul f t m).symm).trans
-        ((ExtendScalars.one_tmul_smul j _ t _).trans
-          (ExtendScalars.smul_one_tmul j (j t) _).symm))).trans ?_
-  refine (map_smul _ _ _).trans ?_
-  refine (congrArg (j t • ·) (extendScalarsSquareIso_inv_app_tmul i f' f j hsq M 1 m)).trans ?_
-  exact ExtendScalars.smul_one_tmul f' (M := (extendScalars i).obj M) (j t) _
+    (ExtendScalars.one_tmul_tmul f j M t m)).trans ?_
+  exact extendScalarsSquareIso_inv_app_tmul i f' f j hsq M (j t) m
 
 /-- The comparison around the identity square `a ∘ id = id ∘ a` is given by the identity
 isomorphisms `ModuleCat.extendScalarsId` of extension of scalars. -/
@@ -123,18 +123,17 @@ theorem extendScalarsSquareIso_id_inv_app (a : R₁ →+* R₂) (M : ModuleCat.{
         ((RingHom.comp_id a).trans (RingHom.id_comp a).symm)).inv.app M ≫
       (extendScalars a).map ((extendScalarsId R₁).hom.app M) =
         (extendScalarsId R₂).hom.app ((extendScalars a).obj M) := by
-  -- It suffices to compare the two sides on the elements `1 ⊗ (1 ⊗ m)`, which both go to `1 ⊗ m`.
-  rw [← cancel_epi ((extendScalarsComp a (RingHom.id R₂)).hom.app M)]
-  refine ExtendScalars.hom_ext fun m ↦ ?_
-  have h₀ := extendScalarsComp_hom_app_one_tmul a (RingHom.id R₂) M m
-  refine (congrArg (fun x ↦ (extendScalars a).map ((extendScalarsId R₁).hom.app M)
-    ((extendScalarsSquareIso (RingHom.id R₁) a a (RingHom.id R₂) _).inv.app M x)) h₀).trans ?_
-  refine (congrArg ((extendScalars a).map ((extendScalarsId R₁).hom.app M))
-    (extendScalarsSquareIso_inv_app_tmul (RingHom.id R₁) a a (RingHom.id R₂) _ M 1 m)).trans ?_
-  refine (congrArg (fun x : M ↦ (1 : R₂) ⊗ₜ[R₁, a] x)
-    (extendScalarsId_hom_app_one_tmul M m)).trans ?_
-  exact ((congrArg ((extendScalarsId R₂).hom.app ((extendScalars a).obj M)) h₀).trans
-    (extendScalarsId_hom_app_one_tmul ((extendScalars a).obj M) _)).symm
+  -- The comparison is the inverse of `extendScalarsComp (RingHom.id R₁) a` after the unitor of
+  -- extension of scalars along `RingHom.id R₂`, and the left unit law cancels the former.
+  have h := NatTrans.congr_app (extendScalars_id_comp a) M
+  simp only [NatTrans.comp_app, Functor.whiskerRight_app, Functor.leftUnitor_hom_app,
+    NatTrans.id_app] at h
+  simp only [extendScalarsSquareIso, Iso.trans_inv, Iso.symm_inv, NatTrans.comp_app,
+    Category.assoc, extendScalarsComp'_comp_id_inv_app _ _ _ rfl, extendScalarsId'_rfl,
+    eqToHom_refl, Category.id_comp]
+  -- `h` is the left unit law at `M`, which cancels the last two morphisms.
+  exact (congrArg (_ ≫ ·) ((congrArg (_ ≫ ·) (Category.comp_id _)).symm.trans h)).trans
+    (Category.comp_id _)
 
 /-- **Pasting of squares**: for commutative squares `c ∘ f₂ = g₂ ∘ b` and `b ∘ f₁ = g₁ ∘ a`, the
 comparison around the composite square `c ∘ (f₂ ∘ f₁) = (g₂ ∘ g₁) ∘ a` is the composite of the

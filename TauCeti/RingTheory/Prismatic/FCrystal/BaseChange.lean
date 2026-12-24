@@ -233,7 +233,7 @@ theorem IsEffective.baseChange {M : OverPrism φ L} (hM : M.IsEffective) :
   | tmul b m =>
     obtain ⟨m', hm'⟩ := (isEffective_iff M).mp hM m
     refine ⟨ψ b ⊗ₜ[A,f] m', ?_⟩
-    -- `F (b ⊗ m) = ψ b • g_*(1 ⊗ (1 ⊗ m')) = ψ b ⊗ (1 ⊗ m') = 1 ⊗ (ψ b ⊗ m')`. The
+    -- `F (b ⊗ m) = ψ b • g_*(1 ⊗ (1 ⊗ m')) = ψ b • (1 ⊗ (1 ⊗ m')) = 1 ⊗ (ψ b ⊗ m')`. The
     -- pure tensors are not type-correct at reducible transparency, so the steps are chained with
     -- `Eq.trans`.
     refine Eq.trans ?_ (baseChange_frobenius_tmul f g hf hg M b m).symm
@@ -241,18 +241,11 @@ theorem IsEffective.baseChange {M : OverPrism φ L} (hM : M.IsEffective) :
       (ModuleCat.extendScalarsSquareIso f (algebraMap B L') (algebraMap A L) g hg).inv.app
         M.carrier ((1 : L') ⊗ₜ[L,g] y)) hm')
     refine Eq.trans ?_ (congrArg (algebraMap B L' (ψ b) • ·)
-      (ModuleCat.extendScalarsSquareIso_inv_app_one_tmul_tmul f (algebraMap B L')
-        (algebraMap A L) g hg M.carrier 1 m').symm)
-    refine Eq.trans ?_ (congrArg (fun s ↦ algebraMap B L' (ψ b) •
-      TensorProduct.tmul B
-        (M := (ModuleCat.restrictScalars (algebraMap B L')).obj (ModuleCat.of L' L'))
-        (N := (ModuleCat.extendScalars f).obj M.carrier) s ((1 : B) ⊗ₜ[A,f] m')) g.map_one).symm
-    refine Eq.trans ?_ (ModuleCat.ExtendScalars.smul_one_tmul (algebraMap B L')
+      (ModuleCat.extendScalarsSquareIso_inv_app_tmul f (algebraMap B L') (algebraMap A L) g hg
+        M.carrier 1 m').symm)
+    refine (ModuleCat.ExtendScalars.one_tmul_tmul f (algebraMap B L') M.carrier (ψ b) m').trans ?_
+    exact (ModuleCat.ExtendScalars.smul_one_tmul (algebraMap B L')
       (M := (ModuleCat.extendScalars f).obj M.carrier) _ _).symm
-    refine Eq.trans ?_ (ModuleCat.ExtendScalars.one_tmul_smul (algebraMap B L')
-      ((ModuleCat.extendScalars f).obj M.carrier) (ψ b) ((1 : B) ⊗ₜ[A,f] m'))
-    exact congrArg (fun y : (ModuleCat.extendScalars f).obj M.carrier ↦
-      (1 : L') ⊗ₜ[B,algebraMap B L'] y) (ModuleCat.ExtendScalars.smul_one_tmul f (ψ b) m').symm
   | add x y hx hy =>
     obtain ⟨x', hx'⟩ := hx
     obtain ⟨y', hy'⟩ := hy
