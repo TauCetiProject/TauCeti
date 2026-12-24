@@ -501,6 +501,11 @@ theorem exists_isProjection [CompleteSpace E] (hS : S.IsCompatible)
     | @add f g _ hf hg =>
       obtain ⟨Y, hY⟩ := hf
       obtain ⟨Y', hY'⟩ := hg
+      have hadd : curry (f + g : SimpleFunc (ι × Ω) E) = curry f + curry g := by
+        rw [FunLike.coe_add]
+        ext t ω
+        simp only [curry_apply, Pi.add_apply]
+      rw [hadd]
       exact ⟨_, hY.add hY' (hint f) (hint g)⟩
   choose Y hY using fun n ↦ hsimple (hX.approxBounded (max C 0) n)
   exact ⟨_, .limUnder_of_norm_le hY hτ

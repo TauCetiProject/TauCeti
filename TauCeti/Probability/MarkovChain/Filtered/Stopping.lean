@@ -55,9 +55,12 @@ theorem condExp_stoppedValue_add (h : IsMarkovChain ℱ X κ μ) (hτ : IsStoppi
       {ω | τ ω ≠ ⊤}.indicator
         (fun ω => ∫ y, f y ∂(κ ^ k) (stoppedValue X τ ω)) := by
   have := h.isFiniteMeasure
+  have hint := h.integrable_comp_stoppedValue_add hτ k hf hb
+  -- write both sides as values at `τ` of processes
+  rw [← stoppedValue_comp f] at hint ⊢
+  rw [← stoppedValue_comp fun x ↦ ∫ y, f y ∂(κ ^ k) x]
   exact (hτ.indicator_stoppedValue_ae_eq_condExp_of_countable_range (Set.to_countable _)
-    (X := fun n ω ↦ f (X (n + k) ω)) (Y := fun n ω ↦ ∫ y, f y ∂(κ ^ k) (X n ω))
-    ((h.integrable_comp_stoppedValue_add hτ k hf hb).indicator hτ.measurableSet_eq_top.compl)
+    (hint.indicator hτ.measurableSet_eq_top.compl)
     (fun n _ ↦ by simpa only [stoppedValue_const] using
       h.integrable_comp_stoppedValue_add (isStoppingTime_const ℱ n) k hf hb)
     fun n _ ↦ (h.condExp_add n k hf hb).symm).symm
