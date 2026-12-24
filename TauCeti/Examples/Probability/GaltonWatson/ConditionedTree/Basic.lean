@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.GaltonWatson.ConditionedTree
+public import TauCeti.Probability.GaltonWatson.ConditionedTree.Basic
 
 /-!
 # Examples: the size of a Bienaymé–Galton–Watson tree

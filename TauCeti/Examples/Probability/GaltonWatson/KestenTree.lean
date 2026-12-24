@@ -92,7 +92,7 @@ example :
   have hm : offspringMean ((2 : ℝ≥0∞)⁻¹ • dirac 1 + (2 : ℝ≥0∞)⁻¹ • dirac 2) = 2⁻¹ * 3 := by
     simp only [offspringMean_add, offspringMean_smul, offspringMean_dirac, smul_eq_mul, ← mul_add]
     norm_num
-  rw [map_rootDegree_kestenLaw, ← map_fst_spineStepLaw, map_fst_spineStepLaw_singleton, hm]
+  rw [map_rootDegree_kestenLaw_singleton, hm]
   simp [ENNReal.div_eq_inv_mul, ENNReal.mul_inv, mul_right_comm, ENNReal.mul_inv_cancel]
 
 end Binary

@@ -42,6 +42,8 @@ that do not see rotations into statements about independent numbers.
 * `MeasureTheory.Measure.map_mirror_sizeConditionedLaw`: invariance under mirroring.
 * `MeasureTheory.Measure.map_toLocallyFinite_sizeConditionedLaw`: it is the law of the BGW tree
   conditioned to have `n` vertices (Janson, (2.6)).
+* `MeasureTheory.Measure.isProbabilityMeasure_sizeConditionedLaw_iff`: it is a probability measure
+  exactly when the BGW tree has `n` vertices with positive probability.
 * `MeasureTheory.Measure.map_degrees_sizeConditionedLaw`: the Vervaat representation of its
   depth-first word.
 * `MeasureTheory.Measure.map_degrees_rotate_sizeConditionedLaw_prod`: the converse, by an
@@ -116,6 +118,13 @@ zero. -/
 @[simp] theorem sizeConditionedLaw_zero (ν : Measure ℕ) : ν.sizeConditionedLaw 0 = 0 := by
   rw [sizeConditionedLaw_def, TauCeti.PlaneTree.simplyGeneratedLaw_zero]
 
+/-- If `ν {0} = 0`, then every individual has a child, there is no finite tree, and the
+size-conditioned laws are zero. -/
+theorem sizeConditionedLaw_eq_zero_of_apply_singleton_zero_eq_zero {ν : Measure ℕ}
+    (h0 : ν {0} = 0) (n : ℕ) : ν.sizeConditionedLaw n = 0 := by
+  rw [sizeConditionedLaw_def, TauCeti.PlaneTree.simplyGeneratedLaw_eq_zero_iff]
+  exact .inl (TauCeti.PlaneTree.partitionFunction_eq_zero_of_apply_zero_eq_zero h0 n)
+
 /-- Every size-conditioned law is invariant under mirroring. -/
 @[simp] theorem map_mirror_sizeConditionedLaw (ν : Measure ℕ) (n : ℕ) :
     (ν.sizeConditionedLaw n).map TauCeti.PlaneTree.mirror = ν.sizeConditionedLaw n := by
@@ -134,6 +143,17 @@ theorem map_toLocallyFinite_sizeConditionedLaw (ν : Measure ℕ) [IsProbability
     Measure.map_sum hmeas.aemeasurable]
   · simp only [Measure.map_smul _ hmeas.aemeasurable, Measure.map_dirac' hmeas]
   · exact hmeas.aemeasurable
+
+/-- The size-conditioned law is a probability measure exactly when the BGW tree has `n` vertices
+with positive probability. Otherwise it is the zero measure. -/
+theorem isProbabilityMeasure_sizeConditionedLaw_iff (ν : Measure ℕ) [IsProbabilityMeasure ν]
+    {n : ℕ} : IsProbabilityMeasure (ν.sizeConditionedLaw n) ↔
+      bgwLaw ν {T : TauCeti.LocallyFiniteTree | T.vertexCount = n} ≠ 0 := by
+  have hmeas : Measurable (TauCeti.PlaneTree.toLocallyFinite : TauCeti.PlaneTree Unit → _) :=
+    measurable_from_top
+  rw [← isProbabilityMeasure_map_iff hmeas.aemeasurable, map_toLocallyFinite_sizeConditionedLaw]
+  exact ⟨fun h h0 ↦ IsProbabilityMeasure.ne_zero _ (cond_eq_zero_of_meas_eq_zero h0),
+    cond_isProbabilityMeasure⟩
 
 /-- An integral against `n` independent numbers of law `ν` conditioned on adding up to `n - 1`, as
 a normalized weighted sum over the plane trees with `n` vertices and a marked index. -/

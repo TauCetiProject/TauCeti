@@ -19,7 +19,7 @@ one of them is critical, that is, has mean one, exactly when the supremum of the
 one, and that the critical parameter `τ` is then unique (Janson, Theorem 7.1 (i)). The simply
 generated trees of `w` are then the size-conditioned trees of a critical offspring law, to which
 limit theorems for conditioned critical BGW trees apply. The identification of the trees is in
-`TauCeti.Probability.GaltonWatson.ConditionedTree`, for every tilted law of nonzero mean.
+`TauCeti.Probability.GaltonWatson.ConditionedTree.Basic`, for every tilted law of nonzero mean.
 
 For finite weights, the supremum `⨆ t, (tiltedLaw w t).offspringMean` is Janson's `ν(w)`. Let `ρ` be
 the radius of convergence of `Φ`. The supremum is the one over `t < ρ`, by

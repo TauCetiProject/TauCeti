@@ -8,7 +8,7 @@ module
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import TauCeti.Combinatorics.Tree.Plane.Fringe
 public import TauCeti.MeasureTheory.Group.Convolution.Power
-public import TauCeti.Probability.GaltonWatson.ConditionedTree
+public import TauCeti.Probability.GaltonWatson.ConditionedTree.Basic
 public import TauCeti.Probability.GaltonWatson.Tree
 
 import TauCeti.Combinatorics.Tree.Plane.SimplyGenerated.Fringe

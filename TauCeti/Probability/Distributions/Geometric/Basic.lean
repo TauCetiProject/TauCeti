@@ -194,6 +194,12 @@ theorem geometricMeasure_half_singleton (k : ℕ) :
   rw [this, ENNReal.ofReal_pow (by norm_num), ENNReal.ofReal_inv_of_pos (by norm_num),
     ENNReal.ofReal_ofNat]
 
+/-- No number has full mass under the geometric law of parameter `½`. -/
+theorem geometricMeasure_half_singleton_ne_one (k : ℕ) :
+    geometricMeasure unitInterval.half {k} ≠ 1 := by
+  rw [geometricMeasure_half_singleton]
+  exact (pow_lt_one₀ zero_le ENNReal.one_half_lt_one k.succ_ne_zero).ne
+
 /-- The expected excess above a natural threshold for a geometric number of failures is the
 mean multiplied by the probability of reaching that threshold. -/
 theorem lintegral_sub_geometricMeasure (p : unitInterval) (N : ℕ) :

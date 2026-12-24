@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Examples.Probability.GaltonWatson.ConditionedTree
+public import TauCeti.Examples.Probability.GaltonWatson.ConditionedTree.Basic
 public import TauCeti.Probability.GaltonWatson.Survival.LocalLimit
 import TauCeti.Examples.Probability.GaltonWatson.SubtreeIndependence
 import TauCeti.Probability.GaltonWatson.GenerationSize

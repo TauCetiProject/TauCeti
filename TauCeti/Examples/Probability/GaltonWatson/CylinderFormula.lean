@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Tree.Plane.SimplyGenerated.Cylinder
-public import TauCeti.Examples.Probability.GaltonWatson.ConditionedTree
+public import TauCeti.Examples.Probability.GaltonWatson.ConditionedTree.Basic
 public import TauCeti.Probability.GaltonWatson.CylinderFormula
 public import Mathlib.Data.Nat.Choose.Basic
 
@@ -169,9 +169,7 @@ end Binary
 
 /-- For the offspring law `δ₁` every size-conditioned law is zero: a finite plane tree has a leaf,
 which has weight `0`. -/
-example (n : ℕ) : (Measure.dirac 1 : Measure ℕ).sizeConditionedLaw n = 0 := by
-  rw [Measure.sizeConditionedLaw_def, simplyGeneratedLaw_eq_zero_iff]
-  left
-  exact partitionFunction_eq_zero_of_apply_zero_eq_zero (by simp) n
+example (n : ℕ) : (Measure.dirac 1 : Measure ℕ).sizeConditionedLaw n = 0 :=
+  Measure.sizeConditionedLaw_eq_zero_of_apply_singleton_zero_eq_zero (by simp) n
 
 end TauCeti.Examples.CylinderFormula
