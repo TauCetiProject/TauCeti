@@ -173,10 +173,10 @@ private theorem lineDerivOp_add_bilinLeftCLM_apply (hB : ContDiff ℝ ∞ B) (ξ
 private theorem lineDerivOp_add_bilinLeftCLM_smulLeftCLM_apply (hB : ContDiff ℝ ∞ B) {ρ : ℝ → ℝ}
     (hρ : ContDiff ℝ ∞ ρ) (ξ : 𝓓ℝ) (s : ℝ) :
     (𝓛[hB] 𝓜[ρ] ξ) s = ρ s • (𝓛[hB] ξ) s + deriv ρ s • ξ s := by
-  have hd := (hρ.differentiable (by simp) s).hasDerivAt.fun_smul
-    (ξ.contDiff.differentiable (by simp) s).hasDerivAt
   rw [lineDerivOp_add_bilinLeftCLM_apply, lineDerivOp_add_bilinLeftCLM_apply,
-    TestFunction.smulLeftCLM_apply hρ, hd.deriv, map_smul, smul_add]
+    ← TestFunction.lineDerivOp_one_apply_eq_deriv, ← TestFunction.lineDerivOp_one_apply_eq_deriv,
+    TestFunction.lineDerivOp_smulLeftCLM_apply hρ, fderiv_apply_one_eq_deriv,
+    TestFunction.smulLeftCLM_apply_apply hρ, map_smul, smul_add]
   abel
 
 /-- **Cutting off near an end.** For a smooth `ρ` with values in `[-1, 1]` whose derivative vanishes
@@ -230,12 +230,13 @@ private theorem lineDerivOp_sqrtWeightSMul_smulLeftCLM_apply (hB : ContDiff ℝ 
     (∂_{(1 : ℝ)} (w.sqrtWeightSMul 𝓜[χ] ξ) : 𝓓ℝ) s =
       χ s • w.sqrtWeightSMul (𝓛[hB] ξ) s +
         (deriv (fun s ↦ √(w.weight s) * χ s) s • ξ s - (√(w.weight s) * χ s) • B s (ξ s)) := by
-  have hd := ((w.contDiff_sqrt_weight.mul hχ).differentiable (by simp) s).hasDerivAt.fun_smul
-    (ξ.contDiff.differentiable (by simp) s).hasDerivAt
-  have hcoe : ⇑(w.sqrtWeightSMul 𝓜[χ] ξ) = fun s ↦ (√(w.weight s) * χ s) • ξ s := by
+  have hr := w.contDiff_sqrt_weight.mul hχ
+  have hcoe : w.sqrtWeightSMul 𝓜[χ] ξ = 𝓜[fun s ↦ √(w.weight s) * χ s] ξ := by
     ext s
-    rw [sqrtWeightSMul_apply, TestFunction.smulLeftCLM_apply_apply hχ, smul_smul]
-  rw [TestFunction.lineDerivOp_one_apply_eq_deriv, hcoe, hd.deriv, sqrtWeightSMul_apply,
+    rw [sqrtWeightSMul_apply, TestFunction.smulLeftCLM_apply_apply hχ,
+      TestFunction.smulLeftCLM_apply_apply hr, smul_smul]
+  rw [hcoe, TestFunction.lineDerivOp_smulLeftCLM_apply hr, fderiv_apply_one_eq_deriv,
+    TestFunction.lineDerivOp_one_apply_eq_deriv, sqrtWeightSMul_apply,
     lineDerivOp_add_bilinLeftCLM_apply, smul_add, smul_add, smul_smul, smul_smul, mul_comm (χ s)]
   abel
 

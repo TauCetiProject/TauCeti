@@ -11,6 +11,7 @@ public import TauCeti.Analysis.ODE.CenterEquation.LinearizedOperator
 public import TauCeti.Analysis.ODE.CenterEquation.Localization
 import Mathlib.Analysis.Asymptotics.SpecificAsymptotics
 import Mathlib.Analysis.InnerProductSpace.Semisimple
+import TauCeti.Analysis.Normed.Group.Bounded
 import TauCeti.Analysis.Normed.Operator.Compact.Estimate
 import TauCeti.Analysis.ODE.CenterEquation.NondegenerateEnd
 import TauCeti.Analysis.ODE.CenterEquation.TailEstimateDirection
@@ -253,11 +254,7 @@ theorem exists_forall_norm_le_mul_norm_linearizedCLM_add_ofVelocity [CompleteSpa
     ∃ M T : ℝ, ∀ x, ‖x‖ ≤ M * (‖(ofVelocity v c a hv hne hc).linearizedCLM q hB x‖ +
       ‖(ofVelocity v c a hv hne hc).windowCLM q (Ioo (-T) T) x‖) := by
   -- `B` is bounded, being continuous with limits at both ends
-  obtain ⟨L, hL⟩ : ∃ L, ∀ s, ‖B s‖ ≤ L := by
-    obtain ⟨L, hL⟩ := isBounded_iff_forall_norm_le.1
-      (hB.continuous.isBounded_range_iff_isBigO_atTop_atBot.2
-        ⟨htop.isBigO_one ℝ, hbot.isBigO_one ℝ⟩)
-    exact ⟨L, fun s ↦ hL _ (mem_range_self s)⟩
+  obtain ⟨L, hL⟩ := hB.continuous.exists_forall_norm_le_of_tendsto hbot htop
   have hv' : deriv v =O[atBot] v := deriv_isBigO_of_apply_eq_neg_deriv hL hBv atBot
   obtain ⟨b, C, -, h⟩ := exists_forall_eLpNorm_sqrt_tailWeight_smul_add_le_of_dichotomy_atBot
     (a := a) (hv.differentiable (by simp)) (.of_forall hne) hv' hc hB.continuous hbot hs' hu' hα'
