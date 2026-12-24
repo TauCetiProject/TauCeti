@@ -259,6 +259,16 @@ theorem rootedGHPEDist_ne_top [BoundedSpace X] [BoundedSpace Y] {μ : Measure X}
     (max_ne_top BoundedSpace.bounded_univ.ediam_ne_top BoundedSpace.bounded_univ.ediam_ne_top))
     (rootedGHPEDist_le_mul_max_ediam h x₀ y₀)
 
+/-- **One carrier.** On a single space, the real rooted distance is at most the distance of the
+roots plus the real Lévy–Prokhorov distance of the measures, when the Lévy–Prokhorov edistance is
+finite, for instance for finite measures. -/
+theorem rootedGHPDist_le_dist_add_levyProkhorovDist {μ ν : Measure X}
+    (h : levyProkhorovEDist μ ν ≠ ∞) (x₀ y₀ : X) :
+    rootedGHPDist μ ν x₀ y₀ ≤ dist x₀ y₀ + levyProkhorovDist μ ν := by
+  rw [rootedGHPDist_def, dist_edist, levyProkhorovDist]
+  exact ENNReal.toReal_le_add (rootedGHPEDist_le_edist_add_levyProkhorovEDist μ ν x₀ y₀)
+    (edist_ne_top x₀ y₀) h
+
 /-- **Compact common spaces approach the rooted distance.** For compact spaces whose open sets are
 measurable, every bound `r` above the rooted distance is beaten by isometric embeddings into some
 compact metric space with its Borel σ-algebra, in the universe of the two carriers. -/
