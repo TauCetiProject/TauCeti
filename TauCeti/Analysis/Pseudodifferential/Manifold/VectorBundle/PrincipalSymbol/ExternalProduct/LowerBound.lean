@@ -18,13 +18,15 @@ such as the squared lengths `|ξ|²` and `|η|²` of covectors. The cut-off exte
 `A_χ = [[c₁ a ⊗ 1, -c₂ 1 ⊗ b†], [c₂ 1 ⊗ b, c₁ a† ⊗ 1]] : E₀ ⊠ F₀ ⊕ E₁ ⊠ F₁ → E₁ ⊠ F₀ ⊕ E₀ ⊠ F₁`
 
 (`TauCeti.sectionExternalProductCotangentSymbol`), with the cutoffs `c₁ = χ(q₁ / (q₁ + q₂))` and
-`c₂ = χ(q₂ / (q₁ + q₂))`, is bijective at nonzero covectors. This file makes that quantitative, for
-the orthogonal sums of the tensor product metrics (`TauCeti.HermitianSum`):
+`c₂ = χ(q₂ / (q₁ + q₂))`, is bijective at nonzero covectors when `q₁` and `q₂` are positive at
+nonzero covectors. This file makes that quantitative, for the orthogonal sums of the tensor product
+metrics (`TauCeti.HermitianSum`):
 
 `A_χ† A_χ ≥ (q₁ + q₂) / 2` and `A_χ A_χ† ≥ (q₁ + q₂) / 2`
 
 in the Loewner order on the endomorphisms of a fibre
-(`TauCeti.half_smul_id_le_adjoint_comp_sectionExternalProductCotangentSymbol`). For `q₁ = |ξ|²` and
+(`TauCeti.half_add_smul_id_le_adjoint_comp_sectionExternalProductCotangentSymbol`). These bounds
+only need `q₁` and `q₂` to be nonnegative and to vanish at the zero covector. For `q₁ = |ξ|²` and
 `q₂ = |η|²` the right-hand sides are `|ζ|² / 2`, for the length of the covector `ζ = (ξ, η)` in the
 product metric, so `A_χ` is bounded below uniformly on the unit cosphere bundle, with a constant
 that depends neither on the symbols nor on the cutoff.
@@ -41,8 +43,8 @@ scalar is at least `max q₁ q₂ ≥ (q₁ + q₂) / 2` (`TauCeti.ConicCutoff.a
   product, for arbitrary `a` and `b`.
 * `TauCeti.adjoint_comp_sectionExternalProductCotangentSymbol_eq_smul_id`: for normalized factors,
   `A_χ† A_χ` and `A_χ A_χ†` are the scalar `c₁² q₁ + c₂² q₂`.
-* `TauCeti.half_smul_id_le_adjoint_comp_sectionExternalProductCotangentSymbol`: both are at least
-  `(q₁ + q₂) / 2`.
+* `TauCeti.half_add_smul_id_le_adjoint_comp_sectionExternalProductCotangentSymbol`: both are at
+  least `(q₁ + q₂) / 2`.
 
 ## References
 
@@ -84,6 +86,7 @@ variable (χ : ConicCutoff) (q₁ : (x : M₁) → (TangentSpace 𝓘(ℝ, Coord
 omit [∀ y, FiniteDimensional ℂ (F₁ y)] in
 /-- The adjoint of the cut-off lift of `a` from the first factor is the cut-off lift of `a†`:
 `⟪(c₁ a† ⊗ 1) w, v⟫ = ⟪w, (c₁ a ⊗ 1) v⟫`, the cutoff `c₁` being real. -/
+@[simp]
 theorem inner_sectionConicCutoffFstCotangentSymbol_sectionSymbolAdjoint_left
     (a : (x : M₁) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₁) x →L[ℝ] ℝ) → E₀ x →ₗ[ℂ] E₁ x)
     (ζ : TangentSpace 𝓘(ℝ, CoordinateSpace (n₁ + n₂)) p →L[ℝ] ℝ)
@@ -103,6 +106,7 @@ theorem inner_sectionConicCutoffFstCotangentSymbol_sectionSymbolAdjoint_left
 omit [∀ x, FiniteDimensional ℂ (E₁ x)] in
 /-- The adjoint of the cut-off lift of `b` from the second factor is the cut-off lift of `b†`:
 `⟪(c₂ 1 ⊗ b†) w, v⟫ = ⟪w, (c₂ 1 ⊗ b) v⟫`, the cutoff `c₂` being real. -/
+@[simp]
 theorem inner_sectionConicCutoffSndCotangentSymbol_sectionSymbolAdjoint_left
     (b : (y : M₂) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₂) y →L[ℝ] ℝ) → F₀ y →ₗ[ℂ] F₁ y)
     (ζ : TangentSpace 𝓘(ℝ, CoordinateSpace (n₁ + n₂)) p →L[ℝ] ℝ)
@@ -118,18 +122,6 @@ theorem inner_sectionConicCutoffSndCotangentSymbol_sectionSymbolAdjoint_left
   rw [sectionConicCutoffSndCotangentSymbol_def, sectionConicCutoffSndCotangentSymbol_def,
     sectionSymbolAdjoint_eq]
   exact h _ _ w v
-
-omit [∀ x, FiniteDimensional ℂ (E₀ x)] [∀ x, FiniteDimensional ℂ (E₁ x)]
-  [∀ y, FiniteDimensional ℂ (F₀ y)] [∀ y, FiniteDimensional ℂ (F₁ y)] in
-/-- The cut-off lift from the second factor is odd in the symbol. -/
-private theorem sectionConicCutoffSndCotangentSymbol_neg
-    (b : (y : M₂) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₂) y →L[ℝ] ℝ) → F₀ y →ₗ[ℂ] F₁ y)
-    (ζ : TangentSpace 𝓘(ℝ, CoordinateSpace (n₁ + n₂)) p →L[ℝ] ℝ) :
-    sectionConicCutoffSndCotangentSymbol E₀ χ q₁ q₂ (-b) p ζ =
-      -sectionConicCutoffSndCotangentSymbol E₀ χ q₁ q₂ b p ζ := by
-  rw [sectionConicCutoffSndCotangentSymbol_def, sectionConicCutoffSndCotangentSymbol_def,
-    Pi.neg_apply, Pi.neg_apply, LinearMap.lTensor_neg]
-  exact smul_neg (_ : ℂ) ((b p.2 (prodCotangentSnd p ζ)).lTensor (E₀ p.1))
 
 /-- **The adjoint of the cut-off external product.** For the orthogonal sums of the tensor product
 metrics, the adjoint of `A_χ(a, a†, b, b†)` is `A_χ(a†, a, -b, -b†)`: the transpose conjugate of
@@ -228,9 +220,8 @@ orthogonal sums of the tensor product metrics, the cut-off external product
 
 `A_χ† A_χ ≥ (q₁ + q₂) / 2` and `A_χ A_χ† ≥ (q₁ + q₂) / 2`
 
-at every covector of `M₁ × M₂`, since one of its two cutoffs is `1` there. The constant `1 / 2` does
-not depend on `χ`. -/
-theorem half_smul_id_le_adjoint_comp_sectionExternalProductCotangentSymbol
+at every covector of `M₁ × M₂`. The constant `1 / 2` does not depend on `χ`. -/
+theorem half_add_smul_id_le_adjoint_comp_sectionExternalProductCotangentSymbol
     (hq₁0 : ∀ x, q₁ x 0 = 0) (hq₂0 : ∀ y, q₂ y 0 = 0)
     (hq₁ : ∀ x ξ, 0 ≤ q₁ x ξ) (hq₂ : ∀ y η, 0 ≤ q₂ y η)
     {a : (x : M₁) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₁) x →L[ℝ] ℝ) → E₀ x →ₗ[ℂ] E₁ x}
