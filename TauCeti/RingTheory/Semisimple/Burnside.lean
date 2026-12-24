@@ -35,6 +35,11 @@ factor (`IsSemisimpleModule.exists_forall_lsmul_eq_of_surjective`).
 * `IsSemisimpleModule.exists_forall_lsmul_eq`: for a finite family of pairwise non-isomorphic
   finite-dimensional simple modules `T_j` over an algebraically closed field,
   `A → ∏ j, End_k(T_j)` is surjective.
+
+## References
+
+* T. Y. Lam, *A First Course in Noncommutative Rings*, §3, for the Wedderburn decomposition of a
+  semisimple ring.
 -/
 
 public section

@@ -28,6 +28,11 @@ is algebraically closed. Then `A` is isomorphic to the product of the `End_K(T i
   uniqueness of the trace vector of a tracial functional on a split semisimple algebra.
 * `IsSemisimpleRing.existsUnique_apply_eq_sum_mul_trace_lsmul`: the case of an algebraically closed
   field.
+
+## References
+
+* F. M. Goodman, P. de la Harpe and V. F. R. Jones, *Coxeter graphs and towers of algebras*,
+  MSRI Publications 14, Springer, 1989, Chapter 2, §2.5 (traces).
 -/
 
 public section

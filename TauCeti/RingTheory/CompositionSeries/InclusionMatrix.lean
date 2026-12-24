@@ -69,6 +69,20 @@ For a complete finite family `V` of pairwise non-isomorphic `A`-modules:
 
 Uniqueness of the trace vector, and the entries as dimensions of spaces of `A`-linear maps, are in
 `TauCeti.RingTheory.Semisimple.InclusionMatrix`.
+
+## References
+
+Inclusion matrices, their Bratteli diagrams, and the equations for dimension vectors and trace
+vectors are classical for inclusions of finite-dimensional semisimple algebras:
+
+* F. M. Goodman, P. de la Harpe and V. F. R. Jones, *Coxeter graphs and towers of algebras*,
+  MSRI Publications 14, Springer, 1989, Chapter 2, §2.3 (inclusion matrices and
+  Bratteli diagrams) and §2.5 (traces).
+* V. F. R. Jones and V. S. Sunder, *Introduction to subfactors*, LMS Lecture Note Series 234,
+  Cambridge University Press, 1997.
+
+The definition through Jordan-Hölder multiplicities, for homomorphisms of algebras that need not be
+semisimple, is a generalisation made in this file.
 -/
 
 public section

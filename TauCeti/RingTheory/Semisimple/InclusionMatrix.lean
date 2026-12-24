@@ -39,6 +39,20 @@ surjectivity hypothesis, and `End_A(V i) = K`.
 * `AlgHom.finrank_linearMap_eq_inclusionMatrix_mul_finrank_end`: the dimension of the space of
   `A`-linear maps from `V i` to `W j` over any field. Over an algebraically closed field it is the
   entry of the inclusion matrix, by `AlgHom.inclusionMatrix_apply_eq_finrank_linearMap`.
+
+## References
+
+The trace vector of a restricted functional and the entries of the inclusion matrix as
+multiplicities are classical for inclusions of finite-dimensional semisimple algebras:
+
+* F. M. Goodman, P. de la Harpe and V. F. R. Jones, *Coxeter graphs and towers of algebras*,
+  MSRI Publications 14, Springer, 1989, Chapter 2, §2.3 (inclusion matrices and
+  Bratteli diagrams) and §2.5 (traces).
+* V. F. R. Jones and V. S. Sunder, *Introduction to subfactors*, LMS Lecture Note Series 234,
+  Cambridge University Press, 1997.
+
+The inclusion matrix used here is the generalisation through Jordan-Hölder multiplicities of
+`TauCeti.RingTheory.CompositionSeries.InclusionMatrix`.
 -/
 
 public section

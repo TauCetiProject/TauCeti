@@ -11,7 +11,6 @@ public import TauCeti.RingTheory.Semisimple.Burnside
 public import TauCeti.RingTheory.Semisimple.Multiplicity
 public import TauCeti.RingTheory.SimpleModule.Basic
 import TauCeti.Algebra.Algebra.Tower
-import TauCeti.LinearAlgebra.Pi
 import TauCeti.RingTheory.CompositionSeries.AdditiveFunctions
 
 /-!
