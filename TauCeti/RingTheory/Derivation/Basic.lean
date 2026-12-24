@@ -57,6 +57,8 @@ is semilinear over `e` (`Derivation.conjAlgEquivₛₗ`).
 ## Main results
 
 * `Derivation.map_ofNat`: a derivation vanishes on numeric literals.
+* `Derivation.restrictScalars_self`: an `R`-derivation, regarded as an `R`-derivation by restriction
+  of scalars, is itself.
 * `Derivation.map_pow_eq_zero_of_natCast_eq_zero`: a derivation vanishes on `n`-th powers when
   `(n : A) = 0`, for instance on `p`-th powers in characteristic `p`.
 * `Derivation.leibniz_prod`: the Leibniz rule for finite products.
@@ -120,6 +122,11 @@ theorem mem_kerSubalgebra {a : A} : a ∈ D.kerSubalgebra ↔ D a = 0 :=
 @[simp]
 theorem map_ofNat (n : ℕ) [n.AtLeastTwo] : D (no_index (OfNat.ofNat n : A)) = 0 := by
   rw [← Nat.cast_ofNat, map_natCast]
+
+/-- Restricting the scalars of an `R`-derivation along the identity of `R` leaves it unchanged. -/
+@[simp]
+theorem restrictScalars_self : D.restrictScalars R = D :=
+  ext (restrictScalars_apply R D)
 
 /-- A derivation annihilates `n`-th powers whenever `(n : A) = 0`; for instance, in
 characteristic `p` it annihilates `p`-th powers. -/
