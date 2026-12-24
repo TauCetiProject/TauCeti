@@ -6,11 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Distribution.TemperedDistribution
-public import TauCeti.Analysis.Distribution.SchwartzSpace.Basic
-public import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Weighted
 import Mathlib.Analysis.Distribution.AEEqOfIntegralContDiff
 import TauCeti.Analysis.Distribution.TemperateGrowth
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
+import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Weighted
 
 /-!
 # Functions of polynomial growth as tempered distributions

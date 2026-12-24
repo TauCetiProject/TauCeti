@@ -16,15 +16,15 @@ import TauCeti.Analysis.SpecialFunctions.Integrability.Log
 # Integrability with a power of the Japanese bracket
 
 For any measure, integrability with weight `(1 + ‖x‖²)⁻ᵏ` implies local integrability and
-persists when `k` increases. For additive Haar measure in finite dimension, a sufficiently
-large `k` makes a locally integrable function of polynomial growth integrable with this weight.
-For `log ‖x‖` it suffices that `2k` exceed the dimension.
+persists when `k` increases. For additive Haar measure in finite dimension, a locally integrable
+function that is `O(‖x‖ᵖ)` at infinity for `p ≥ 0` is integrable with weight `(1 + ‖x‖²)^(-r/2)`
+when `r > dim E + p`. For `log ‖x‖` it suffices that `r` exceed the dimension.
 On the line this gives the weight `(1 + x²)⁻¹` for the primitive of the principal value of `1/x`.
 -/
 
 public section
 
-open Filter MeasureTheory Module
+open Asymptotics Filter MeasureTheory Module
 
 variable {E F : Type*} [NormedAddCommGroup E] [MeasurableSpace E] {μ : Measure E}
   [NormedAddCommGroup F] [NormedSpace ℝ F] {g : E → F} {k l : ℕ}
@@ -54,20 +54,28 @@ theorem locallyIntegrable_of_inv_one_add_norm_sq_pow_smul [OpensMeasurableSpace 
 
 end MeasureTheory.Integrable
 
+variable [NormedSpace ℝ E] [FiniteDimensional ℝ E] [BorelSpace E] [μ.IsAddHaarMeasure] {r : ℝ}
+
+/-- For additive Haar measure, a locally integrable function of growth `O(‖x‖ᵖ)` at infinity
+with `p ≥ 0` is integrable against `(1 + ‖x‖²)^(-r/2)` whenever `r > dim E + p`. -/
+theorem MeasureTheory.LocallyIntegrable.integrable_rpow_neg_one_add_norm_sq_smul_of_isBigO
+    {p : ℝ} (hg : LocallyIntegrable g μ) (hO : g =O[cocompact E] fun x ↦ ‖x‖ ^ p)
+    (hp : 0 ≤ p) (hr : (finrank ℝ E : ℝ) + p < r) :
+    Integrable (fun x ↦ (1 + ‖x‖ ^ 2) ^ (-r / 2) • g x) μ := by
+  have hw : Continuous (fun x : E ↦ (1 + ‖x‖ ^ 2) ^ (-r / 2)) :=
+    (by fun_prop : Continuous (fun x : E ↦ 1 + ‖x‖ ^ 2)).rpow_const fun _ ↦ .inl (by positivity)
+  have hint := TauCeti.integrable_norm_rpow_mul_rpow_neg_one_add_norm_sq μ hp hr
+  refine (hg.continuous_smul hw).integrable_of_isBigO_cocompact ((isBigO_refl _ _).smul hO) ?_
+  simpa only [smul_eq_mul, mul_comm] using hint.integrableAtFilter (cocompact E)
+
 /-- For additive Haar measure on a finite-dimensional space, the logarithm of the norm is
-integrable against `(1 + ‖x‖²)^(-r/2)` for `r > dim E`.
-The singularity at zero is locally integrable, and the logarithm grows more slowly at infinity
-than any positive power of the norm. -/
-theorem TauCeti.integrable_log_norm_mul_rpow_neg_one_add_norm_sq [NormedSpace ℝ E]
-    [FiniteDimensional ℝ E] [BorelSpace E] [μ.IsAddHaarMeasure] {r : ℝ}
+integrable against `(1 + ‖x‖²)^(-r/2)` for `r > dim E`. -/
+theorem TauCeti.integrable_log_norm_mul_rpow_neg_one_add_norm_sq
     (hr : (finrank ℝ E : ℝ) < r) :
     Integrable (fun x ↦ Real.log ‖x‖ * (1 + ‖x‖ ^ 2) ^ (-r / 2)) μ := by
   obtain ⟨p, hp, hpr⟩ := exists_between (sub_pos.mpr hr)
   have hloc := TauCeti.locallyIntegrable_log_norm (μ := μ)
-  have hw : Continuous (fun x : E ↦ (1 + ‖x‖ ^ 2) ^ (-r / 2)) :=
-    (by fun_prop : Continuous (fun x : E ↦ 1 + ‖x‖ ^ 2)).rpow_const fun _ ↦ .inl (by positivity)
-  have hint := TauCeti.integrable_norm_rpow_mul_rpow_neg_one_add_norm_sq μ hp.le
-    (show (finrank ℝ E : ℝ) + p < r by linarith)
-  exact (hloc.mul_continuous hw).integrable_of_isBigO_cocompact
-    (((isLittleO_log_rpow_atTop hp).isBigO.comp_tendsto tendsto_norm_cocompact_atTop).mul
-      (Asymptotics.isBigO_refl _ _)) (hint.integrableAtFilter _)
+  simpa only [smul_eq_mul, mul_comm] using
+    hloc.integrable_rpow_neg_one_add_norm_sq_smul_of_isBigO
+      ((isLittleO_log_rpow_atTop hp).isBigO.comp_tendsto tendsto_norm_cocompact_atTop)
+      hp.le (show (finrank ℝ E : ℝ) + p < r by linarith)

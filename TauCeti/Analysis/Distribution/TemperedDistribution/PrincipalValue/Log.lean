@@ -9,6 +9,8 @@ public import TauCeti.Analysis.Distribution.TemperedDistribution.PrincipalValue.
 public import TauCeti.Analysis.Distribution.TemperedDistribution.Weighted
 import Mathlib.Analysis.Calculus.DSlope
 import Mathlib.Analysis.SpecialFunctions.Log.NegMulLog
+import TauCeti.Analysis.Distribution.SchwartzSpace.Basic
+import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Weighted
 import TauCeti.MeasureTheory.Integral.OddSymmetric
 
 /-!
