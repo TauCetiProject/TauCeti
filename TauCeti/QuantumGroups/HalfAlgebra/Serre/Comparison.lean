@@ -11,7 +11,6 @@ public import TauCeti.QuantumGroups.HalfAlgebra.Serre.Coproduct
 
 import TauCeti.Algebra.Coalgebra.Graded.Primitive
 import TauCeti.Algebra.DirectSum.Supported
-import TauCeti.Algebra.Ring.GeomSum
 import TauCeti.QuantumGroups.HalfAlgebra.RankOne
 import TauCeti.QuantumGroups.HalfAlgebra.Serre.Decomposition
 import TauCeti.QuantumGroups.HalfAlgebra.Serre.Obstruction
@@ -195,12 +194,8 @@ theorem mul_halfGenerator_pow_injective (hq : IsGenericQuantumParameter q) (i : 
   have hgen (j : I) : IsGenericQuantumParameter (q ^ D.symmetrizer j) :=
     hq.pow (D.symmetrizer_pos j)
   have hfac (j l : I) (_ : j ≠ l) := quantumFactorial_ne_zero (hgen j) (D.serreLength j l)
-  have hgeom (m : ℕ) : ∑ l ∈ Finset.range (m + 1), cartanBraiding D q i i ^ l ≠ 0 := by
-    rw [cartanBraiding_self]
-    exact fun h => ((hgen i).pow (by decide : 0 < 2)).pow_ne_one m.succ_pos
-      (pow_eq_one_of_geom_sum_eq_zero h)
   let e := halfSerreEquivHalf D q hgen
-  let d := halfSerreDecomposition D q hfac i hgeom
+  let d := halfSerreDecomposition D q hfac i (geom_sum_cartanBraiding_self_ne_zero (hgen i))
   have hd (c : ℕ →₀ LinearMap.ker (halfSerreRemoveRight D q hfac i)) :
       d (c.mapDomain (· + n)) = d c * halfSerreGenerator D q i ^ n := by
     simp only [d, halfSerreDecomposition_apply]
@@ -210,8 +205,7 @@ theorem mul_halfGenerator_pow_injective (hq : IsGenericQuantumParameter q) (i : 
   obtain ⟨a, rfl⟩ := (d.trans e.toLinearEquiv).surjective x
   obtain ⟨b, rfl⟩ := (d.trans e.toLinearEquiv).surjective y
   have hθ : e (halfSerreGenerator D q i) =
-      halfGenerator (cartanBraiding D q) (cartanBraiding_symm D q) i := by
-    rw [← halfSerreEquivHalf_symm_halfGenerator D q hgen i, AlgEquiv.apply_symm_apply]
+      halfGenerator (cartanBraiding D q) (cartanBraiding_symm D q) i := by simp [e]
   have h : e (d a * halfSerreGenerator D q i ^ n) = e (d b * halfSerreGenerator D q i ^ n) := by
     rw [map_mul, map_mul, map_pow, hθ]
     exact hxy
