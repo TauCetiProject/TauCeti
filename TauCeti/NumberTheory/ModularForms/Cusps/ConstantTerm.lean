@@ -68,6 +68,9 @@ Eisenstein series through their constant terms.
   the expansions at all cusps at the one common period `N`.
 * `ModularForm.hasSum_qExpansion_translate`: on a group containing `Γ(N)`, `f ∣ γ` is the sum of
   its `q`-expansion of period `N`, a power series in `q^{1/N}`, for every `γ ∈ SL₂(ℤ)`.
+* `ModularForm.exists_qExpansionAt_restrict_eq_expand`: for `Γ' ≤ Γ` the strict width at a cusp
+  for `Γ'` is a multiple `m` of that for `Γ`, and the expansion of the restriction is the expansion
+  in `q ^ m`.
 * `ModularForm.tendsto_translate_constantTermAt`: `f ∣ γ` tends to the constant term at `i∞`.
 * `ModularForm.constantTermAt_mul_left`, `ModularForm.constantTermAt_mul_T_zpow`,
   `ModularForm.constantTermAt_neg`, `ModularForm.constantTermAt_mul_of_c_eq_zero`: the
@@ -278,6 +281,52 @@ theorem exists_qExpansion_translate_eq_expand_qExpansionAt {N : ℕ} (hN : 0 < N
   exact TauCeti.qExpansion_nat_mul hw.ne' (Nat.mul_pos ha0 hm0)
     (SlashInvariantFormClass.periodic_comp_ofComplex _ Γγ.strictWidthInfty_mem_strictPeriods)
     (ModularFormClass.analyticAt_cuspFunction_zero _ hw Γγ.strictWidthInfty_mem_strictPeriods)
+
+/-- **Expansions under restriction to a subgroup.** Let `Γ' ≤ Γ` be arithmetic, and let `w` and `w'`
+be the strict widths of `γ⁻¹ Γ γ` and `γ⁻¹ Γ' γ` at `∞`. Then `w' = m w` for a positive integer
+`m`, and the expansion at `γ` of `f`, regarded as a form for `Γ'`, is the expansion of `f` at `γ`
+in the variable `q ^ m`, since `𝕢 w τ = (𝕢 w' τ) ^ m`. Here `m` is not assumed: `w'` is a strict
+period of `γ⁻¹ Γ γ`, whose strict periods are the integer multiples of `w`. The widths need not be
+integers, and `m` is the ratio of strict widths; when `-I ∈ Γ` and `-I ∉ Γ'` it can be twice the
+ratio of the widths up to `±I`. -/
+theorem exists_qExpansionAt_restrict_eq_expand {Γ' : Subgroup (GL (Fin 2) ℝ)} [Γ'.HasDetOne]
+    [Γ'.IsArithmetic] (h : Γ' ≤ Γ) (γ : SL(2, ℤ)) (f : ModularForm Γ k) :
+    ∃ (m : ℕ) (hm : 0 < m),
+      (ConjAct.toConjAct (mapGL ℝ γ)⁻¹ • Γ').strictWidthInfty =
+        m * (ConjAct.toConjAct (mapGL ℝ γ)⁻¹ • Γ).strictWidthInfty ∧
+      qExpansionAt γ (ModularForm.restrict h f) =
+        PowerSeries.expand m hm.ne' (qExpansionAt γ f) := by
+  set G := ConjAct.toConjAct (mapGL ℝ γ)⁻¹ • Γ
+  set G' := ConjAct.toConjAct (mapGL ℝ γ)⁻¹ • Γ'
+  have hw : 0 < G.strictWidthInfty := G.strictWidthInfty_pos_iff.mpr Fact.out
+  have hw' : 0 < G'.strictWidthInfty := G'.strictWidthInfty_pos_iff.mpr Fact.out
+  -- `w'` is a strict period of `G`, hence an integer multiple of `w`.
+  have hmem : G'.strictWidthInfty ∈ G.strictPeriods := by
+    have h' := G'.strictWidthInfty_mem_strictPeriods
+    rw [Subgroup.mem_strictPeriods_iff] at h' ⊢
+    exact Subgroup.pointwise_smul_le_pointwise_smul_iff.mpr h h'
+  rw [Subgroup.strictPeriods_eq_zmultiples_strictWidthInfty, AddSubgroup.mem_zmultiples_iff]
+    at hmem
+  obtain ⟨n, hn⟩ := hmem
+  have hn0 : 0 < n := by
+    by_contra hle
+    have : (n : ℝ) * G.strictWidthInfty ≤ 0 :=
+      mul_nonpos_of_nonpos_of_nonneg (by exact_mod_cast not_lt.mp hle) hw.le
+    rw [← zsmul_eq_mul, hn] at this
+    exact absurd hw' (not_lt.mpr this)
+  lift n to ℕ using hn0.le
+  have hm : 0 < n := by exact_mod_cast hn0
+  have hw'eq : G'.strictWidthInfty = (n : ℝ) * G.strictWidthInfty := by
+    rw [← hn, natCast_zsmul, nsmul_eq_mul]
+  refine ⟨n, hm, hw'eq, ?_⟩
+  have hcoe : ⇑(translate (ModularForm.restrict h f) (mapGL ℝ γ)) =
+      ⇑(translate f (mapGL ℝ γ)) := rfl
+  rw [qExpansionAt_apply, qExpansionAt_apply, hcoe, hw'eq]
+  exact TauCeti.qExpansion_nat_mul hw.ne' hm
+    (SlashInvariantFormClass.periodic_comp_ofComplex (translate f (mapGL ℝ γ))
+      G.strictWidthInfty_mem_strictPeriods)
+    (ModularFormClass.analyticAt_cuspFunction_zero (translate f (mapGL ℝ γ)) hw
+      G.strictWidthInfty_mem_strictPeriods)
 
 omit [Γ.HasDetOne] [Γ.IsArithmetic] in
 /-- **The expansion of `f ∣ γ` in `q^{1/N}`.** If `Γ` contains `Γ(N)`, then for every
