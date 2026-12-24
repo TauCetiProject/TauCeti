@@ -53,6 +53,10 @@ posterior. The proposal `r` may vanish where `p` does not.
 
 * `MeasureTheory.Measure.iwElbo_one`: for a probability measure `q`, `L_1` is the evidence lower
   bound of the proposal.
+* `MeasureTheory.Measure.iwElbo_eq_integral_pi`,
+  `MeasureTheory.Measure.iwElbo_add_one_eq_integral_prod`: for a probability measure `q`, `L_k`
+  is an integral against the finite product `qᵏ`, and `L_(n+1)` one against `q ⊗ qⁿ`, which
+  separates one sample from the `n` others; the integrands are integrable when `log (dp/dq)` is.
 * `MeasureTheory.Measure.elbo_add_toReal_klDiv_eq_log`: the evidence lower bound identity.
 * `MeasureTheory.Measure.elbo_le_log`: the evidence lower bound lies below the log-evidence.
 * `MeasureTheory.Measure.elbo_eq_log_iff`: equality holds exactly at the posterior.
@@ -151,6 +155,81 @@ theorem iwElbo_one (p q : Measure Z) [IsProbabilityMeasure q] : iwElbo p q 1 = e
   have h := (measurePreserving_eval_infinitePi (fun _ : ℕ ↦ q) 0).hasLaw.integral_comp
     (f := fun z ↦ Real.log (isWeight p q z)) (measurable_isWeight p q).log.aestronglyMeasurable
   simpa [iwElbo_def, elbo_def, isEstimator_one] using h
+
+section FiniteSample
+
+/-! ### The importance-weighted bounds as integrals over finitely many samples
+
+The bound `L_k` reads only the first `k` coordinates of the infinite product, which have the law
+`qᵏ = Measure.pi fun _ : Fin k ↦ q`. So `L_k` is an integral against `qᵏ`, and `L_(n+1)` an
+integral against `q ⊗ qⁿ` that separates one sample from the `n` others, the form in which the
+augmented proposal of importance-weighted variational inference is compared with `L_(n+1)`. -/
+
+/-- **The importance-weighted bound over `k` samples.** For a probability measure `q`, the bound
+`L_k` is the integral of the logarithm of the average of the weights `w = dp/dq` of `k` points
+against the finite product `qᵏ`. -/
+theorem iwElbo_eq_integral_pi (p q : Measure Z) [IsProbabilityMeasure q] (k : ℕ) :
+    iwElbo p q k =
+      ∫ y, Real.log ((k : ℝ)⁻¹ * ∑ i, isWeight p q (y i)) ∂Measure.pi fun _ : Fin k ↦ q := by
+  -- The first `k` coordinates of the infinite product have law `qᵏ`.
+  have hmp := Measure.infinitePi_eq_pi (μ := fun _ : Fin k ↦ q) ▸
+    measurePreserving_infinitePi_comp_of_injective (fun _ : ℕ ↦ q) Fin.val_injective
+  rw [iwElbo_def, ← hmp.map_eq, integral_map hmp.measurable.aemeasurable
+    (Measurable.aestronglyMeasurable (by fun_prop))]
+  refine integral_congr_ae (ae_of_all _ fun ω ↦ ?_)
+  simp only [isEstimator_one, Fin.sum_univ_eq_sum_range (fun i ↦ isWeight p q (ω i))]
+
+/-- **Integrability over `k` samples.** For a probability measure `q` with `log (dp/dq)` integrable
+under `q`, the logarithm of the average of the weights of `k` points is integrable against the
+finite product `qᵏ`, so the integral of `iwElbo_eq_integral_pi` is not a junk value. -/
+theorem integrable_log_inv_mul_sum_isWeight {p q : Measure Z} [IsProbabilityMeasure q]
+    (hlog : Integrable (fun z ↦ Real.log (isWeight p q z)) q) (k : ℕ) :
+    Integrable (fun y : Fin k → Z ↦ Real.log ((k : ℝ)⁻¹ * ∑ i, isWeight p q (y i)))
+      (Measure.pi fun _ : Fin k ↦ q) := by
+  -- The first `k` coordinates of the infinite product have law `qᵏ`.
+  have hmp := Measure.infinitePi_eq_pi (μ := fun _ : Fin k ↦ q) ▸
+    measurePreserving_infinitePi_comp_of_injective (fun _ : ℕ ↦ q) Fin.val_injective
+  refine (hmp.integrable_comp (Measurable.aestronglyMeasurable (by fun_prop))).1 <|
+    (integrable_log_isEstimator_one
+      (fun i ↦ (measurePreserving_eval_infinitePi (fun _ : ℕ ↦ q) i).hasLaw) hlog k).congr
+      (ae_of_all _ fun ω ↦ ?_)
+  simp only [isEstimator_one, Function.comp_apply,
+    Fin.sum_univ_eq_sum_range (fun i ↦ isWeight p q (ω i))]
+
+/-- Splitting off the first of `n + 1` points turns the logarithm of the average of their weights
+into the function `(z, z') ↦ log ((n + 1)⁻¹ (w(z) + ∑_i w(z' i)))` on `Z × (Fin n → Z)`. -/
+private theorem log_inv_mul_sum_isWeight_symm_piFinSuccAbove (p q : Measure Z) (n : ℕ)
+    (x : Z × (Fin n → Z)) :
+    Real.log (((n + 1 : ℕ) : ℝ)⁻¹ * ∑ i, isWeight p q
+        ((MeasurableEquiv.piFinSuccAbove (fun _ ↦ Z) 0).symm x i)) =
+      Real.log (((n : ℝ) + 1)⁻¹ * (isWeight p q x.1 + ∑ i, isWeight p q (x.2 i))) := by
+  simp [Fin.sum_univ_succ, MeasurableEquiv.piFinSuccAbove_symm_apply]
+
+/-- **The importance-weighted bound with one sample split off.** For a probability measure `q`,
+the bound `L_(n+1)` is the integral of `log ((n + 1)⁻¹ (w(z) + ∑_i w(z' i)))` against the product
+`q ⊗ qⁿ` of the law of one sample `z` and of `n` others `z'`. -/
+theorem iwElbo_add_one_eq_integral_prod (p q : Measure Z) [IsProbabilityMeasure q] (n : ℕ) :
+    iwElbo p q (n + 1) =
+      ∫ x, Real.log (((n : ℝ) + 1)⁻¹ * (isWeight p q x.1 + ∑ i, isWeight p q (x.2 i)))
+        ∂q.prod (Measure.pi fun _ : Fin n ↦ q) := by
+  rw [iwElbo_eq_integral_pi, ← ((measurePreserving_piFinSuccAbove (fun _ ↦ q) 0).symm
+    _).integral_comp']
+  simp only [log_inv_mul_sum_isWeight_symm_piFinSuccAbove]
+
+/-- **Integrability with one sample split off.** For a probability measure `q` with `log (dp/dq)`
+integrable under `q`, the function `(z, z') ↦ log ((n + 1)⁻¹ (w(z) + ∑_i w(z' i)))` is integrable
+against `q ⊗ qⁿ`. -/
+theorem integrable_log_inv_mul_add_sum_isWeight {p q : Measure Z} [IsProbabilityMeasure q]
+    (hlog : Integrable (fun z ↦ Real.log (isWeight p q z)) q) (n : ℕ) :
+    Integrable
+      (fun x : Z × (Fin n → Z) ↦
+        Real.log (((n : ℝ) + 1)⁻¹ * (isWeight p q x.1 + ∑ i, isWeight p q (x.2 i))))
+      (q.prod (Measure.pi fun _ : Fin n ↦ q)) := by
+  have h := ((measurePreserving_piFinSuccAbove (fun _ ↦ q) 0).symm _).integrable_comp_emb
+    (MeasurableEquiv.measurableEmbedding _) |>.2 (integrable_log_inv_mul_sum_isWeight hlog (n + 1))
+  simpa only [Function.comp_def, log_inv_mul_sum_isWeight_symm_piFinSuccAbove] using h
+
+end FiniteSample
 
 section Identity
 
