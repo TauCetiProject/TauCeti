@@ -124,9 +124,11 @@ theorem exists_isIdempotentElem_mem_cocyclesTrivialOn_iff [Algebra.FiniteType k 
       map_mul' m n := by
         rw [Subgroup.coe_mul, CrossedCocycle.apply_mul,
           MonoidHom.mem_ker.1 (ker_le_ker_pointsAction ρ A (hN m.property)), MulAut.one_apply] }
-  have hle : N'.subgroupOf N ≤ f.ker := fun n hn ↦
-    MonoidHom.mem_ker.2 <| CrossedCocycle.mem_ker.1 <|
-      crossedCocycleFunctor.mem_trivialOn_iff_le.1 (hT A (universalCocycle_mem e)) hn
+  have hf (n : N) : f n = universalCocycle e n := rfl
+  have hle : N'.subgroupOf N ≤ f.ker := fun n hn ↦ by
+    rw [MonoidHom.mem_ker, hf]
+    exact crossedCocycleFunctor.mem_trivialOn_iff.1 (hT A (universalCocycle_mem e)) n
+      (Subgroup.mem_subgroupOf.1 hn)
   have hcard : IsUnit (Nat.card f.range : A) := by
     rw [← Subgroup.index_ker]
     exact isUnit_of_dvd_unit (Nat.cast_dvd_cast (Subgroup.index_dvd_of_le hle))
@@ -135,8 +137,8 @@ theorem exists_isIdempotentElem_mem_cocyclesTrivialOn_iff [Algebra.FiniteType k 
     MonoidHom.exists_isIdempotentElem_iSup_identityIdeal_eq_span hcard f.range.subtype
   refine ⟨ε, hε, fun B g ↦ ?_⟩
   have hs : ⨆ n : N, identityIdeal (universalCocycle e n) = Ideal.span {ε} := by
-    rw [← h]
-    exact f.rangeRestrict_surjective.iSup_comp (g := fun x : f.range ↦ identityIdeal x.val)
+    rw [← h, ← f.rangeRestrict_surjective.iSup_comp]
+    simp only [Subgroup.subtype_apply, MonoidHom.coe_rangeRestrict, hf]
   rw [homEquiv_mem_cocyclesTrivialOn_iff, hs, Ideal.span_singleton_le_iff_mem, RingHom.mem_ker,
     RingHom.coe_coe]
 

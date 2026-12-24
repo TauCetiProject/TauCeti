@@ -265,9 +265,10 @@ theorem exists_relIndex_eq_pow [Fact p.Prime] [SeparatelyContinuousMul G] (hG : 
     ∃ n, U.relIndex K = p ^ n := by
   let V : OpenNormalSubgroup G := ⟨⟨U.normalCore, OpenSubgroup.isOpen_normalCore ⟨U, hU⟩⟩,
     inferInstance⟩
-  have : Finite (G ⧸ V.toSubgroup) := inferInstanceAs (Finite (G ⧸ U.normalCore))
+  have hV : V.toSubgroup = U.normalCore := rfl
+  have : Finite (G ⧸ V.toSubgroup) := by rw [hV]; infer_instance
   obtain ⟨m, hm⟩ := (isProP_iff.1 hG V).exists_card_eq
-  rw [← Subgroup.index_eq_card] at hm
+  rw [← Subgroup.index_eq_card, hV] at hm
   have hd : U.relIndex K ∣ p ^ m := hm ▸ (Subgroup.relIndex_dvd_of_le_left K U.normalCore_le).trans
     (U.normalCore.relIndex_dvd_index_of_normal K)
   exact ((Nat.dvd_prime_pow Fact.out).1 hd).imp fun _ ↦ And.right

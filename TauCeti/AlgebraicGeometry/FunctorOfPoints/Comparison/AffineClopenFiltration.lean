@@ -262,7 +262,7 @@ instance (j : J) : IsOpenImmersion (E.ι j).left :=
 
 /-- The inclusions of the pieces are monomorphisms. -/
 instance (j : J) : Mono (E.ι j) :=
-  (Over.forget _).mono_of_mono_map (inferInstanceAs (Mono (E.ι j).left))
+  (Over.forget _).mono_of_mono_map (by rw [Over.forget_map]; infer_instance)
 
 /-- Every piece is closed in the union. -/
 instance [IsDirectedOrder J] (j : J) : IsClosedImmersion (E.ι j).left :=
@@ -327,7 +327,8 @@ private theorem exists_point_eq [Nonempty J] {B : CommAlgCat.{u} R}
       ((algSpec (.of R)).obj (op B)).hom := by
     rw [← Over.w (E.ι j), ← Category.assoc, hg, Over.w f]
   obtain ⟨x, hx⟩ := E.exists_point_eq_comp_ι j (Over.homMk g hw)
-  exact ⟨j, x, hx.trans (Over.OverMorphism.ext hg)⟩
+  -- The morphism of schemes underlying `Over.homMk g hw` is `g`.
+  exact ⟨j, x, hx.trans (Over.OverMorphism.ext ((Over.comp_left _ _).trans hg))⟩
 
 private theorem point_eq_point_iff {i j : J} {B : CommAlgCat.{u} R}
     (x : (E.piece i).toFunctor.obj B) (y : (E.piece j).toFunctor.obj B) :
@@ -370,6 +371,7 @@ private theorem map_comp_unionPoint {B B' : CommAlgCat.{u} R} (f : B ⟶ B')
 element of `G(B)` that lies in one of the pieces, naturally in `B`. -/
 noncomputable def unionPointsIso [Nonempty J] :
     (⨆ j, E.piece j).toFunctor ≅ (algebraPointsFunctor R).obj E.union :=
+  -- `algebraPointsFunctor` sends `f` to precomposition with `(algSpec _).map f.op`.
   NatIso.ofComponents (fun B ↦ (Equiv.ofBijective _ (E.unionPoint_bijective B)).toIso)
     fun {_ _} f ↦ ConcreteCategory.hom_ext _ _ fun x ↦ (E.map_comp_unionPoint f x).symm
 
@@ -379,6 +381,7 @@ theorem unionPointsIso_hom_app_apply [Nonempty J] {B : CommAlgCat.{u} R}
     (x : (⨆ j, E.piece j).toFunctor.obj B) {j : J} (hj : x.val ∈ (E.piece j).obj B) :
     E.unionPointsIso.hom.app B x =
       (algSpec (.of R)).map ((E.corepresentableBy j).homEquiv.symm ⟨x.val, hj⟩).op ≫ E.ι j :=
+  -- By definition, the components of `E.unionPointsIso` are the maps `E.unionPoint`.
   E.unionPoint_eq x hj
 
 /-- **The union is quasi-compact exactly when the filtration stops**, that is, when one piece
@@ -461,7 +464,7 @@ instance (j : J) : IsClosedImmersion (E.stratumι j).left :=
 
 /-- The inclusions of the strata are monomorphisms. -/
 instance (j : J) : Mono (E.stratumι j) :=
-  (Over.forget _).mono_of_mono_map (inferInstanceAs (Mono (E.stratumι j).left))
+  (Over.forget _).mono_of_mono_map (by rw [Over.forget_map]; infer_instance)
 
 variable {E} in
 /-- A point of the union lies in the stratum of `j` when it lies in the piece `j` and in no smaller
@@ -480,6 +483,7 @@ instance isAffine_stratum (j : J) : IsAffine (E.stratum j).left :=
 /-- The strata are locally of finite type if the pieces are of finite type. -/
 instance locallyOfFiniteType_stratum_hom [∀ j, Algebra.FiniteType R (E.coordinateRing j)] (j : J) :
     LocallyOfFiniteType (E.stratum j).hom :=
+  -- By definition, `E.stratum j` is the open subscheme with the structure morphism of the union.
   inferInstanceAs (LocallyOfFiniteType ((E.stratumOpens j).ι ≫ E.union.hom))
 
 /-- A point of the piece `j` lies in the stratum of `j` when the element of `G` over the quotient by
@@ -494,6 +498,8 @@ theorem ι_mem_range_stratumι_iff {j : J} (x : PrimeSpectrum (E.coordinateRing 
 /-- **The union is the disjoint union of the strata**, as a scheme over `Spec R`. -/
 theorem nonempty_isColimit_cofan_stratumι :
     Nonempty (IsColimit (Cofan.mk E.union E.stratumι)) :=
+  -- By `stratumι_left`, the cofan of the `(E.stratumι j).left` is the cofan of the open subschemes
+  -- `E.stratumOpens j`, which are the strata of `E.schemeDiagram`.
   (Scheme.IsLocallyDirected.nonempty_isColimit_cofan_stratum E.schemeDiagram).map fun h ↦
     isColimitOfReflects (Over.forget _)
       ((isColimitMapCoconeCofanMkEquiv (Over.forget _) E.stratum E.stratumι).symm h)

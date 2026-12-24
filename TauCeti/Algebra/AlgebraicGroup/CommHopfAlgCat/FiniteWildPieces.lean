@@ -71,9 +71,10 @@ gives a larger piece. -/
     (e : ∀ N : P.relOpenNormal, (T ⊓ cocyclesTrivialOn ρ N).toFunctor.CorepresentableBy (A N)) :
     AffineClopenFiltration (cocycleFunctor ρ) (P.relOpenNormal)ᵒᵈ where
   piece := ⟨fun N ↦ T ⊓ cocyclesTrivialOn ρ (N.ofDual : Subgroup Γ), fun _ _ h ↦
-    inf_le_inf_left _ (crossedCocycleFunctor.trivialOn_antitone h)⟩
+    inf_le_inf_left _ (crossedCocycleFunctor.trivialOn_antitone (OrderDual.ofDual_le_ofDual.2 h))⟩
   coordinateRing N := A N.ofDual
   corepresentableBy N := e N.ofDual
+  -- The infimum of `N` and `M` in the reversed order is the subgroup `N ⊔ M`.
   inf_le_piece N M :=
     le_inf (inf_le_left.trans inf_le_left) ((inf_le_inf inf_le_right inf_le_right).trans
       (crossedCocycleFunctor.trivialOn_sup (N.ofDual : Subgroup Γ) M.ofDual).ge)
@@ -162,8 +163,8 @@ theorem ι_mem_range_stratumι_wildFiltration_iff [P.Normal] (N : P.relOpenNorma
     let K : P.relOpenNormal := ⟨c.wildCutoff P, Subgroup.mem_relOpenNormal.2
       ⟨inferInstance, CrossedCocycle.wildCutoff_le_left, Subgroup.isOpen_mono
         (Subgroup.comap_mono hNc) (Subgroup.isOpen_subgroupOf_relOpenNormal N)⟩⟩
-    have hK : N < K := lt_of_le_of_ne hNc fun h ↦ hne (congrArg Subtype.val h).symm
+    have hK : N < K := Subtype.coe_lt_coe.1 (hNc.lt_of_ne' hne)
     exact h (.toDual K) (OrderDual.toDual_lt_toDual.2 hK) le_rfl
-  · exact (OrderDual.lt_toDual.1 hM).not_ge (hMc.trans h.le)
+  · exact (OrderDual.lt_toDual.1 hM).not_ge (Subtype.coe_le_coe.1 (hMc.trans h.le))
 
 end TauCeti.CommHopfAlgCat
