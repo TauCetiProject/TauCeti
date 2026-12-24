@@ -23,9 +23,10 @@ Mixed coordinate derivatives commute with this coefficient integral
 (`TauCeti.Symbol.mixedDeriv_integral_of_continuous_jets`), so a pointwise estimate with a
 constant `C` for every member gives the estimate with constant `μ.real Set.univ * C` for the
 integral (`TauCeti.Symbol.norm_mixedDeriv_integral_le`). If the seminorm `p_{K,α,β}` of every
-member of the family is at most `C ≥ 0`, the integral has that seminorm at most
-`μ.real Set.univ * C` (`TauCeti.Symbol.seminorm_integral_le`), as does any symbol whose
-coefficient is that pointwise integral (`TauCeti.Symbol.seminorm_le_of_coefficient_eq_integral`).
+member of the family is at most `C`, the integral has that seminorm at most
+`μ.real Set.univ * C` (`TauCeti.Symbol.seminorm_integral_le`), as does, for `C ≥ 0`, any symbol
+whose coefficient is that pointwise integral
+(`TauCeti.Symbol.seminorm_le_of_coefficient_eq_integral`).
 For a probability measure, this is an average with seminorm at most `C`
 (`TauCeti.Symbol.seminorm_integral_le_of_probability`).
 
@@ -198,20 +199,23 @@ theorem coefficient_integral (p : CoordinateSpace n × CoordinateSpace n) :
     (integral μ a hjets hbound).coefficient p = ∫ y, (a y).coefficient p ∂μ :=
   (rfl)
 
-/-- A parameter-uniform seminorm bound `C ≥ 0` becomes `μ.real univ * C` after integration. -/
+/-- A parameter-uniform seminorm bound `C` becomes `μ.real univ * C` after integration. -/
 theorem seminorm_integral_le (K : TopologicalSpace.Compacts (CoordinateSpace n))
-    (α β : List (Fin n)) {C : ℝ} (hC : 0 ≤ C)
-    (h : ∀ y, Symbol.seminorm K α β (a y) ≤ C) :
-    Symbol.seminorm K α β (integral μ a hjets hbound) ≤ μ.real univ * C :=
-  seminorm_le_of_coefficient_eq_integral μ a hjets _
-    (funext (coefficient_integral μ a hjets hbound)) K α β hC h
+    (α β : List (Fin n)) {C : ℝ} (h : ∀ y, Symbol.seminorm K α β (a y) ≤ C) :
+    Symbol.seminorm K α β (integral μ a hjets hbound) ≤ μ.real univ * C := by
+  have key {C : ℝ} := seminorm_le_of_coefficient_eq_integral μ a hjets (C := C) _
+    (funext (coefficient_integral μ a hjets hbound)) K α β
+  rcases isEmpty_or_nonempty Y with hY | ⟨⟨y⟩⟩
+  · -- Over an empty parameter space the integral vanishes.
+    simpa [univ_eq_empty_iff.2 hY] using key le_rfl isEmptyElim
+  · exact key ((apply_nonneg _ _).trans (h y)) h
 
 /-- Averaging with a probability measure preserves every parameter-uniform seminorm bound. -/
 theorem seminorm_integral_le_of_probability [IsProbabilityMeasure μ]
     (K : TopologicalSpace.Compacts (CoordinateSpace n)) (α β : List (Fin n))
-    {C : ℝ} (hC : 0 ≤ C) (h : ∀ y, Symbol.seminorm K α β (a y) ≤ C) :
+    {C : ℝ} (h : ∀ y, Symbol.seminorm K α β (a y) ≤ C) :
     Symbol.seminorm K α β (integral μ a hjets hbound) ≤ C := by
-  simpa using seminorm_integral_le μ a hjets hbound K α β hC h
+  simpa using seminorm_integral_le μ a hjets hbound K α β h
 
 omit [CompactSpace Y] [MeasurableSpace Y] [OpensMeasurableSpace Y] in
 /-- The coefficients of a family of symbols with jointly continuous jets are jointly continuous in
@@ -685,13 +689,13 @@ theorem coefficient_toSymbol_integral (p : CoordinateSpace n × CoordinateSpace 
       ∫ y, (a y).toSymbol.coefficient p ∂μ := by
   rw [toSymbol_integral, Symbol.coefficient_integral]
 
-/-- A parameter-uniform seminorm bound `C ≥ 0` on the full symbols becomes `μ.real univ * C` for
+/-- A parameter-uniform seminorm bound `C` on the full symbols becomes `μ.real univ * C` for
 the full symbol of the integral. -/
 theorem seminorm_toSymbol_integral_le (K : Compacts (CoordinateSpace n)) (α β : List (Fin n))
-    {C : ℝ} (hC : 0 ≤ C) (h : ∀ y, Symbol.seminorm K α β (a y).toSymbol ≤ C) :
+    {C : ℝ} (h : ∀ y, Symbol.seminorm K α β (a y).toSymbol ≤ C) :
     Symbol.seminorm K α β (integral μ a hjets htjets hbound).toSymbol ≤ μ.real univ * C :=
   Symbol.seminorm_integral_le μ (fun y ↦ (a y).toSymbol) hjets (exists_bound_toSymbol a hbound)
-    K α β hC h
+    K α β h
 
 /-- The homogeneous terms of the integral of classical symbols are the integrals of the
 homogeneous terms. -/
@@ -743,16 +747,19 @@ theorem remainder_integral (χ : FrequencyCutoff (CoordinateSpace n)) (N : ℕ)
         (continuous_iteratedFDeriv_remainder a hjets htjets χ N) hb :=
   Symbol.ext (funext (coefficient_remainder_integral μ a hjets htjets hbound χ N))
 
-/-- A parameter-uniform seminorm bound `C ≥ 0` on the remainders after `N` terms becomes
+/-- A parameter-uniform seminorm bound `C` on the remainders after `N` terms becomes
 `μ.real univ * C` for the remainder of the integral. -/
 theorem seminorm_remainder_integral_le (χ : FrequencyCutoff (CoordinateSpace n)) (N : ℕ)
-    (K : Compacts (CoordinateSpace n)) (α β : List (Fin n)) {C : ℝ} (hC : 0 ≤ C)
+    (K : Compacts (CoordinateSpace n)) (α β : List (Fin n)) {C : ℝ}
     (h : ∀ y, Symbol.seminorm K α β ((a y).remainder χ N) ≤ C) :
     Symbol.seminorm K α β ((integral μ a hjets htjets hbound).remainder χ N) ≤
-      μ.real univ * C :=
-  Symbol.seminorm_le_of_coefficient_eq_integral μ (fun y ↦ (a y).remainder χ N)
-    (continuous_iteratedFDeriv_remainder a hjets htjets χ N) _
-    (funext (coefficient_remainder_integral μ a hjets htjets hbound χ N)) K α β hC h
+      μ.real univ * C := by
+  have key {C : ℝ} := Symbol.seminorm_le_of_coefficient_eq_integral μ
+    (fun y ↦ (a y).remainder χ N) (continuous_iteratedFDeriv_remainder a hjets htjets χ N)
+    (C := C) _ (funext (coefficient_remainder_integral μ a hjets htjets hbound χ N)) K α β
+  rcases isEmpty_or_nonempty Y with hY | ⟨⟨y⟩⟩
+  · simpa [univ_eq_empty_iff.2 hY] using key le_rfl isEmptyElim
+  · exact key ((apply_nonneg _ _).trans (h y)) h
 
 /-- A probability average fixes a constant family of classical symbols. -/
 @[simp]
