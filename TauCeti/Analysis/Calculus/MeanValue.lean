@@ -228,6 +228,12 @@ first-order Taylor remainder of a function with `L`-Lipschitz derivative by `L /
 of gradient methods (Y. Nesterov, *Lectures on convex optimization*, 2nd ed., Springer, 2018,
 Lemma 1.2.3).
 
+If moreover `‖D x‖ ≤ G`, the linear term may be taken along any direction `z` at the cost
+`G * ‖h - z‖` (`TauCeti.le_add_apply_add_add_of_norm_sub_le`). When `‖h‖ ≤ α * ‖z‖` and
+`‖h - z‖ ≤ β * ‖z‖ ^ 2`, this gives the pullback bound along a retraction
+`f (x + h) ≤ f x + D x z + (L * α ^ 2 / 2 + G * β) * ‖z‖ ^ 2` of Boumal, Absil and Cartis
+(`TauCeti.le_add_apply_add_mul_sq_of_norm_sub_le`).
+
 ## A polynomial majorant for the derivative
 
 If `f : ℝ → E` has derivative `f' r` within `[t, u]` and `‖f' r‖ ≤ C (r - t) ^ n` on `[t, u)`, then
@@ -1286,6 +1292,38 @@ theorem abs_sub_sub_apply_le_of_norm_sub_le {D : E → E →L[ℝ] ℝ}
   simp only [Pi.neg_apply, neg_apply] at hlo
   rw [abs_le]
   constructor <;> linarith
+
+/-- **The descent lemma along a perturbed direction.** Under the hypotheses of
+`TauCeti.le_add_apply_add_of_norm_sub_le`, if moreover `‖D x‖ ≤ G`, then for every `z`,
+`f (x + h) ≤ f x + D x z + L / 2 * ‖h‖ ^ 2 + G * ‖h - z‖`. -/
+theorem le_add_apply_add_add_of_norm_sub_le {D : E → E →L[ℝ] ℝ} {G : ℝ}
+    (hf : ∀ y ∈ segment ℝ x (x + h), HasFDerivWithinAt f (D y) (segment ℝ x (x + h)) y)
+    (hL : ∀ y ∈ segment ℝ x (x + h), ‖D y - D x‖ ≤ L * ‖y - x‖) (hG : ‖D x‖ ≤ G) (z : E) :
+    f (x + h) ≤ f x + D x z + L / 2 * ‖h‖ ^ 2 + G * ‖h - z‖ := by
+  have hrem : D x h - D x z ≤ G * ‖h - z‖ := by
+    rw [← map_sub]
+    exact (le_abs_self _).trans <| ((D x).le_opNorm _).trans <|
+      mul_le_mul_of_nonneg_right hG (norm_nonneg _)
+  linarith [le_add_apply_add_of_norm_sub_le hf hL]
+
+/-- **The pullback bound from first- and second-order step bounds.** Under the hypotheses of
+`TauCeti.le_add_apply_add_add_of_norm_sub_le` with `0 ≤ L`, if `‖h‖ ≤ α * ‖z‖` and
+`‖h - z‖ ≤ β * ‖z‖ ^ 2`, then `f (x + h) ≤ f x + D x z + (L * α ^ 2 / 2 + G * β) * ‖z‖ ^ 2`.
+
+With `x` a point of a manifold, `z` a tangent vector and `x + h` the retracted step, this is the
+second-order bound on the pullback of `f` along a retraction of N. Boumal, P.-A. Absil and
+C. Cartis, *Global rates of convergence for nonconvex optimization on manifolds*, IMA J. Numer.
+Anal. 39 (2019), arXiv:1605.08101v2, Lemma 4 and Appendix B, (29)–(32). -/
+theorem le_add_apply_add_mul_sq_of_norm_sub_le {D : E → E →L[ℝ] ℝ} {G α β : ℝ} {z : E}
+    (hf : ∀ y ∈ segment ℝ x (x + h), HasFDerivWithinAt f (D y) (segment ℝ x (x + h)) y)
+    (hL : ∀ y ∈ segment ℝ x (x + h), ‖D y - D x‖ ≤ L * ‖y - x‖) (hL0 : 0 ≤ L) (hG : ‖D x‖ ≤ G)
+    (hα : ‖h‖ ≤ α * ‖z‖) (hβ : ‖h - z‖ ≤ β * ‖z‖ ^ 2) :
+    f (x + h) ≤ f x + D x z + (L * α ^ 2 / 2 + G * β) * ‖z‖ ^ 2 := by
+  have h₁ : L / 2 * ‖h‖ ^ 2 ≤ L / 2 * (α * ‖z‖) ^ 2 :=
+    mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (norm_nonneg _) hα 2) (by positivity)
+  have h₂ : G * ‖h - z‖ ≤ G * (β * ‖z‖ ^ 2) :=
+    mul_le_mul_of_nonneg_left hβ ((norm_nonneg _).trans hG)
+  linarith [le_add_apply_add_add_of_norm_sub_le hf hL hG z]
 
 /-- **The descent lemma.** If `f` is differentiable at every point of the segment from `x` to
 `x + h` and `‖fderiv ℝ f y - fderiv ℝ f x‖ ≤ L * ‖y - x‖` for every `y` on that segment, then
