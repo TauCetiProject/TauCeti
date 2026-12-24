@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.WittVector.Ramified.StrictLift.Basic
 public import TauCeti.RingTheory.WittVector.Ramified.Uniformizer
 
 import TauCeti.RingTheory.Jacobson.Basic
+import TauCeti.RingTheory.LocalRing.MaximalIdeal.Basic
 
 /-!
 # Distinguished elements of ramified Witt vectors
@@ -69,7 +70,7 @@ public section
 
 namespace TauCeti.RamifiedWittVector
 
-open IsLocalRing
+open _root_.IsLocalRing
 
 /-- A ramified Witt vector `ξ = (ξ_0, ξ_1, …)` is *distinguished* if its first Witt coordinate
 `ξ_1` is a unit. Over a perfect `𝔽_q`-algebra these are the elements `[ξ_0] + π u` with `u` a unit
@@ -92,7 +93,7 @@ local notation "W" => RamifiedWittVector π
 theorem IsDistinguished.map {ξ : W A} (h : ξ.IsDistinguished) (f : A →ₐ[O] B) :
     (map f ξ).IsDistinguished := by
   rw [isDistinguished_iff, coeff_map]
-  exact IsUnit.map f h
+  exact (isDistinguished_iff.1 h).map f
 
 /-- A local coefficient map, such as an isomorphism, preserves and reflects distinguished
 elements. -/
@@ -141,9 +142,8 @@ theorem isDistinguished_algebraMap : (algebraMap O (W A) π).IsDistinguished := 
     rw [mul_sub, mul_one, mul_pow_sub_one (by lia)]
     linear_combination -h
   rw [isDistinguished_iff, h]
-  refine isUnit_one_sub_self_of_mem_nonunits _ ((mem_maximalIdeal _).1 ?_)
-  exact Ideal.pow_mem_of_mem _
-    ((Fact.out : maximalIdeal O = Ideal.span {π}) ▸ Ideal.mem_span_singleton_self π) _ (by lia)
+  exact TauCeti.IsLocalRing.isUnit_one_sub_pow_of_mem_maximalIdeal
+    ((Fact.out : maximalIdeal O = Ideal.span {π}) ▸ Ideal.mem_span_singleton_self π) (by lia)
 
 /-- If `ϖ` lies in the Jacobson radical, for instance if `A` is `ϖ`-adically complete, then
 `π + [ϖ] α` is distinguished for every `α`. -/
@@ -195,7 +195,7 @@ private theorem IsDistinguished.coeff_zero_eq_zero_of_mul_eq_zero [IsReduced A] 
   have h₀ : ξ.coeff 0 * x.coeff 0 = 0 := by rw [← mul_coeff_zero, hx, zero_coeff]
   have h₁ := congrArg (coeff · 1) hx
   simp only [mul_coeff_one, hπ, zero_mul, add_zero, zero_coeff] at h₁
-  refine eq_zero_of_pow_eq_zero (n := q + q) ((IsUnit.mul_right_eq_zero h).1 ?_)
+  refine eq_zero_of_pow_eq_zero (n := q + q) ((isDistinguished_iff.1 h).mul_right_eq_zero.1 ?_)
   have h₂ : ξ.coeff 0 ^ q * x.coeff 0 ^ q = 0 := by
     rw [← mul_pow, h₀, zero_pow Nat.card_pos.ne']
   rw [pow_add]
@@ -231,7 +231,7 @@ theorem isDistinguished_iff_exists_unit {ξ : W A} :
     rw [sub_eq_iff_eq_add'] at hu
     rw [hu, isDistinguished_teichmuller_add_algebraMap_mul_iff hπ, ← ghostComponent_zero,
       hρ.isUnit_apply_iff] at h
-    exact ⟨h.unit, hu⟩
+    exact ⟨h.unit, by rwa [h.unit_spec]⟩
   · rw [hu, isDistinguished_teichmuller_add_algebraMap_mul_iff hπ, ← ghostComponent_zero,
       hρ.isUnit_apply_iff]
     exact u.isUnit

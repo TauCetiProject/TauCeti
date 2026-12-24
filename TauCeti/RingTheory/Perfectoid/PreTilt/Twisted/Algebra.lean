@@ -178,7 +178,8 @@ of the twisted pretilt. -/
 theorem mem_jacobson_of_coeffResidue_eq_zero {n : ℕ} {x : T}
     (hx : (coeffResidue n x : R ⧸ 𝔭) = 0) : x ∈ Ring.jacobson T :=
   have := isLocalHom_toRingHom (coeffResidue n : T →ₐ[O] R ⧸ 𝔭)
-  RingHom.ker_le_jacobson_of_isLocalHom ((coeffResidue n : T →ₐ[O] R ⧸ 𝔭) : T →+* R ⧸ 𝔭) hx
+  RingHom.ker_le_jacobson_of_isLocalHom ((coeffResidue n : T →ₐ[O] R ⧸ 𝔭) : T →+* R ⧸ 𝔭) <| by
+    rwa [RingHom.mem_ker, RingHom.coe_coe]
 
 section Lift
 

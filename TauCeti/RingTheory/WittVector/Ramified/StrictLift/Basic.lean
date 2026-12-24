@@ -15,7 +15,6 @@ import TauCeti.RingTheory.AdicCompletion.RingHom
 import TauCeti.RingTheory.Ideal.Quotient.KerEquiv
 import TauCeti.RingTheory.LocalRing.ResidueField.Quotient
 import TauCeti.RingTheory.Perfect.Basic
-import TauCeti.RingTheory.WittVector.Ramified.Truncated
 
 /-!
 # Strict lifts of perfect algebras
@@ -29,10 +28,9 @@ which `π` is a nonzerodivisor, together with a surjective `O`-algebra map `ρ :
 The ring `W_π(A)` of ramified Witt vectors is a strict lift of `A` through the zeroth Witt
 coordinate (`TauCeti.RamifiedWittVector.isStrictLift_ghostComponent_zero`). Indeed
 `π (x_0, x_1, …) = (0, x_0 ^ q, x_1 ^ q, …)`, so a Witt vector is divisible by `π ^ n` exactly when
-its first `n` coordinates vanish (`TauCeti.RamifiedWittVector.algebraMap_pow_dvd_iff`). These
-statements and the proof that `W_π(A)` is `π`-adically complete adapt the `p`-typical ones of
-J. Jiang in `Mathlib.RingTheory.WittVector.Complete`, among them
-`WittVector.mem_span_p_pow_iff_le_coeff_eq_zero` and `WittVector.isAdicCompleteIdealSpanP`.
+its first `n` coordinates vanish (`TauCeti.RamifiedWittVector.algebraMap_pow_dvd_iff`). The proof
+that `W_π(A)` is `π`-adically complete adapts the `p`-typical one of J. Jiang,
+`WittVector.isAdicCompleteIdealSpanP` in `Mathlib.RingTheory.WittVector.Complete`.
 
 Strict lifts are unique: if `ρ : S → A` is one, there is exactly one `O`-algebra isomorphism
 `W_π(A) ≃ S` from the ramified Witt vectors which carries the zeroth Witt coordinate to `ρ`
@@ -70,8 +68,8 @@ Strict lifts are also functorial. If `R` is any `π`-adically complete `O`-algeb
   Astérisque 406 (2018), §1.2.1.
 * J.-P. Serre, *Local Fields*, Graduate Texts in Mathematics 67, Springer (1979), Chapter II, §5,
   for strict `p`-rings.
-* J. Jiang, `Mathlib.RingTheory.WittVector.Complete`, for the `p`-adic filtration and completeness
-  of `p`-typical Witt vectors.
+* J. Jiang, `Mathlib.RingTheory.WittVector.Complete`, for the `p`-adic completeness of
+  `p`-typical Witt vectors.
 -/
 
 public section
@@ -105,44 +103,6 @@ variable {O : Type*} [CommRing O] [IsLocalRing O] [Finite (ResidueField O)] {π 
 
 local notation "q" => Nat.card (ResidueField O)
 local notation "W" => RamifiedWittVector π
-
-/-- **The `π`-adic filtration of `W_π(A)`.** For a perfect `𝔽_q`-algebra `A`, a ramified Witt
-vector is divisible by `π ^ n` exactly when its first `n` coordinates vanish. -/
-theorem algebraMap_pow_dvd_iff [PerfectRing A (Nat.card (ResidueField O))]
-    (hπ : algebraMap O A π = 0) {x : W A} {n : ℕ} :
-    algebraMap O (W A) π ^ n ∣ x ↔ ∀ i < n, x.coeff i = 0 := by
-  induction n generalizing x with
-  | zero => simp
-  | succ n ih =>
-    refine ⟨?_, fun h ↦ ?_⟩
-    · rintro ⟨y, rfl⟩ i hi
-      rw [pow_succ', mul_assoc]
-      cases i with
-      | zero => simp [hπ]
-      | succ i =>
-        rw [coeff_succ_algebraMap_mul hπ, ih.1 (dvd_mul_right _ y) i (by omega),
-          zero_pow Nat.card_pos.ne']
-    · -- `x = π y` for the vector `y` of `q`-th roots of the shifted coordinates of `x`.
-      let y : W A := mk fun i ↦ (powMulEquiv A q).symm (x.coeff (i + 1))
-      have hy (i : ℕ) : y.coeff i ^ q = x.coeff (i + 1) := by
-        rw [coeff_mk, powMulEquiv_symm_pow_p]
-      have hx : x = algebraMap O (W A) π * y := by
-        ext i
-        cases i with
-        | zero => simp [hπ, h 0 n.succ_pos]
-        | succ i => rw [coeff_succ_algebraMap_mul hπ, hy]
-      rw [hx, pow_succ']
-      refine mul_dvd_mul_left _ (ih.2 fun i hi ↦ (powMulEquiv A q).injective ?_)
-      rw [powMulEquiv_apply, powMulEquiv_apply, hy, h _ (Nat.succ_lt_succ hi),
-        zero_pow Nat.card_pos.ne']
-
-/-- For a perfect `𝔽_q`-algebra `A`, two ramified Witt vectors are congruent modulo `π ^ n` exactly
-when their first `n` coordinates agree. -/
-theorem algebraMap_pow_dvd_sub_iff [PerfectRing A (Nat.card (ResidueField O))]
-    (hπ : algebraMap O A π = 0) {x y : W A} {n : ℕ} :
-    algebraMap O (W A) π ^ n ∣ x - y ↔ ∀ i < n, x.coeff i = y.coeff i := by
-  rw [algebraMap_pow_dvd_iff hπ, ← mem_ker_truncate, RingHom.sub_mem_ker_iff]
-  simp [TruncatedRamifiedWittVector.ext_iff, funext_iff, Fin.forall_iff]
 
 /-- **`W_π(A)` is a strict lift of `A`**, through the zeroth Witt coordinate, for every perfect
 `𝔽_q`-algebra `A`. By `IsStrictLift.wittEquiv` it is the only one. -/
