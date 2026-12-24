@@ -134,8 +134,7 @@ theorem toLineBundleClass_mumfordPicardMap_app_eq_pairing (L : InvertibleSheaf G
     {T : Over S} (a : T ⟶ G) :
     RigidifiedLineBundleClass.toLineBundleClass ((mumfordPicardMap L).app (op T) ⟨a⟩) =
       LineBundleClass.pairing (LineBundleClass.mk L) (fst T G ≫ a) (snd T G) := by
-  rw [toLineBundleClass_mumfordPicardMap_app_eq_pullback, mumfordClass_eq_pairing,
-    LineBundleClass.pullback_pairing, whiskerRight_fst, whiskerRight_snd]
+  rw [toLineBundleClass_mumfordPicardMap_app_eq_pullback, pullback_whiskerRight_mumfordClass]
 
 /-- Two line bundles have the same Mumford family exactly when they have the same normalized
 Mumford class on `G ×ₛ G`. -/

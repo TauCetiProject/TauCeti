@@ -20,7 +20,9 @@ Triviality of the normalized Mumford class at a field-valued point depends only 
 image. For a proper flat monoid scheme with geometrically integral fibres, the locus
 of residue points where the Mumford class is trivial is closed on a locally Noetherian
 test scheme. Over a field, triviality of the Mumford class is detected after any
-nonempty base change, such as passing to an algebraic closure.
+nonempty base change, such as passing to an algebraic closure, and, for a proper geometrically
+integral monoid scheme `G`, by triviality on the fibres of the first projection `G ×_K G ⟶ G`
+over a dense set of points (the seesaw principle).
 -/
 
 public section
@@ -122,5 +124,44 @@ theorem mumfordClass_pullback_fiberToBaseChange_eq_one_iff {k : Type u} [Field k
     exact inj (ht.trans (LineBundleClass.pullback_one _).symm)
   · intro ht
     rw [ht, LineBundleClass.pullback_one]
+
+section Seesaw
+
+open MonoidalCategory CartesianMonoidalCategory
+open scoped CategoryTheory.MonObj
+
+variable {K : Type u} [Field K] {G : Over (Spec (.of K))} [MonObj G] [IsProper G.hom]
+  [GeometricallyIntegral G.hom]
+
+/-- **Seesaw for the Mumford class.** Let `G` be a proper geometrically integral monoid scheme over
+a field `K`. If the Mumford class of a line-bundle class `c` on `G` is trivial on the fibres of the
+first projection `G ×_K G ⟶ G` over a dense set of points of `G`, then it is trivial. -/
+theorem mumfordClass_eq_one_of_dense_setOf_pullback_fiberι_eq_one {c : LineBundleClass G.left}
+    (hD : Dense {s : G.left |
+      LineBundleClass.pullback ((pullback.fst G.hom G.hom).fiberι s) (mumfordClass G c) = 1}) :
+    mumfordClass G c = 1 := by
+  -- The seesaw principle is stated for schemes over `Spec K`; give `G.left` the structure
+  -- morphism of `G`.
+  let : G.left.Over (Spec (.of K)) := ⟨G.hom⟩
+  have : IsProper (G.left ↘ Spec (.of K)) := inferInstanceAs (IsProper G.hom)
+  have : GeometricallyIntegral (G.left ↘ Spec (.of K)) :=
+    inferInstanceAs (GeometricallyIntegral G.hom)
+  have : IsIntegral G.left := GeometricallyIntegral.isIntegral_of_subsingleton G.hom
+  have : IsLocallyNoetherian G.left := LocallyOfFiniteType.isLocallyNoetherian G.hom
+  have he₀ : η[G].left ≫ (G.left ↘ Spec (.of K)) = 𝟙 (Spec (.of K)) :=
+    η[G].w.trans Over.tensorUnit_hom
+  -- The section `x ↦ (x, e)` of the seesaw principle is the underlying morphism of
+  -- `lift (𝟙 G) (toUnit G ≫ η[G])`, along which the Mumford class is trivial.
+  have he : pullback.lift (f := G.left ↘ Spec (.of K)) (g := G.left ↘ Spec (.of K)) (𝟙 G.left)
+      ((G.left ↘ Spec (.of K)) ≫ η[G].left)
+      (by rw [Category.assoc, he₀, Category.comp_id, Category.id_comp]) =
+        (lift (𝟙 G) (toUnit G ≫ η[G])).left :=
+    (Over.lift_left (𝟙 G) (toUnit G ≫ η[G])).symm
+  refine LineBundleClass.eq_one_of_dense_setOf_pullback_fiberι_eq_one he₀ _ hD ?_
+  -- `(G ⊗ G).left` is the fibre product `G ×_K G`, so the restriction is the trivial one.
+  rw [he]
+  exact pullback_lift_id_unit_mumfordClass G c
+
+end Seesaw
 
 end TauCeti.GroupScheme

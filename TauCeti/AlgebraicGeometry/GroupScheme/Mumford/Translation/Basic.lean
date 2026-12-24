@@ -9,11 +9,10 @@ public import Mathlib.AlgebraicGeometry.Geometrically.Integral
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import TauCeti.AlgebraicGeometry.GroupScheme.Mumford.Class
+import TauCeti.AlgebraicGeometry.GroupScheme.Mumford.ResidueFiber
 import Mathlib.AlgebraicGeometry.AlgClosed.Basic
 import TauCeti.AlgebraicGeometry.LineBundle.FieldExtension
-import TauCeti.AlgebraicGeometry.LineBundle.Seesaw
 import TauCeti.AlgebraicGeometry.LineBundle.TranslationLift
-import TauCeti.AlgebraicGeometry.LineBundle.TrivialLocus
 import TauCeti.AlgebraicGeometry.RationalPoint.Over
 import TauCeti.CategoryTheory.Monoidal.Cartesian.Over
 
@@ -32,9 +31,8 @@ One direction holds over any base: a class with trivial Mumford class pairs triv
 point. For the converse, write `M` for the Mumford class of `c`. Its restriction to the fibre
 `{x} × G` of the first projection `G ×_K G ⟶ G` over a `K`-point `x` is `t_x^*c · c⁻¹`, which is
 trivial by hypothesis. Over an algebraically closed field the `K`-points are the closed points of
-`G`; the set of points over whose fibre `M` is trivial is closed, and it contains the closed
-points, which are dense since `G` is of finite type over `K`. So `M` is trivial on every fibre,
-and by the seesaw principle it is the pullback of its restriction to `G × {e}`, which is trivial.
+`G`, which are dense since `G` is of finite type over `K`. So `M` is trivial on the fibres over a
+dense set of points and, being trivial on `G × {e}`, it is trivial by the seesaw principle.
 
 Over a field that is not algebraically closed, invariance under the `K`-points alone does not
 suffice: on an elliptic curve `E` over `K` whose only `K`-point is its origin `0`, the class of
@@ -88,22 +86,9 @@ theorem mumfordClass_eq_one_iff_forall_mem_pairingKernel {c : LineBundleClass G.
     have hp := RationalPoint.pointOfClosedPoint_apply s hs (IsLocalRing.closedPoint K)
     rw [Set.mem_ofPred_eq, ← hp]
     exact key
-  -- Hence on every fibre, as the trivial locus is closed and the closed points are dense.
-  have hfib (s : G.left) : pullback (π.fiberι s) M = 1 := by
-    have hcl := closure_minimal hclosed (isClosed_setOf_pullback_fiberι_eq_one M π)
-    rw [closure_closedPoints] at hcl
-    exact hcl (Set.mem_univ s)
-  -- By the seesaw principle, `M` is pulled back from its restriction to `G × {e}`, which is
-  -- trivial.
-  let : G.left.Over (Spec (.of K)) := ⟨G.hom⟩
-  have : IsProper (G.left ↘ Spec (.of K)) := inferInstanceAs (IsProper G.hom)
-  have : GeometricallyIntegral (G.left ↘ Spec (.of K)) :=
-    inferInstanceAs (GeometricallyIntegral G.hom)
-  rw [LineBundleClass.eq_pullback_fst_of_geometrically_fiberwise_trivial (x₀ := η[G].left)
-    (Over.w η[G]) M ((M.fiberwise_trivial_iff_geometrically_fiberwise_trivial π).mp hfib)]
-  refine (congrArg _ ?_).trans (pullback_one _)
-  -- The section `s ↦ (s, e)` is the underlying morphism of `lift (𝟙 G) (toUnit G ≫ η[G])`.
-  exact pullback_lift_id_unit_mumfordClass G c
+  -- The closed points are dense, so the seesaw principle concludes.
+  exact mumfordClass_eq_one_of_dense_setOf_pullback_fiberι_eq_one
+    ((dense_iff_closure_eq.mpr closure_closedPoints).mono hclosed)
 
 /-- **Mumford's `Pic⁰`.** On a proper geometrically integral group scheme over an algebraically
 closed field `K`, for instance an abelian variety, a class `c` has trivial Mumford class exactly
