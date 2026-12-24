@@ -42,12 +42,12 @@ namespace TauCeti.DynkinType
 variable {r p : ℕ}
 
 /-- When every row of the table `P` has entries summing to less than `128`, this is the sum of
-`256 ^ ⟨c, a⟩` over the rows `c` of `P`, where `a` is the label vector whose base-`3` code is `n`
+`256 ^ ⟨c, a⟩` over the rows `c` of `P`, where `a` consists of the lowest `r` ternary digits of `n`
 (`TauCeti.DynkinType.labelPowerSumKey_finFunctionFinEquiv`). Column `i` of `P` is packed as the
 base-`256` word `∑_k P k i * 256 ^ k`; the label-weighted sum of these words is formed, and
-`256 ^ d` is summed over its lowest `p` base-`256` digits `d`. Without the row bound, digits carry
-and the value has no such meaning. It is computed with `Nat.sumMapDigits`, in a form the kernel
-evaluates quickly. -/
+`256 ^ d` is summed over its lowest `p` base-`256` digits `d`. Without the row bound, carries may
+occur and this interpretation is not guaranteed. It is computed with `Nat.sumMapDigits`, in a
+form the kernel evaluates quickly. -/
 @[expose]
 def labelPowerSumKey (P : Fin p → Fin r → ℕ) (n : ℕ) : ℕ :=
   Nat.sumMapDigits 256 (fun _ d ↦ 256 ^ d)
@@ -74,16 +74,6 @@ theorem labelPowerSumKey_finFunctionFinEquiv (P : Fin p → Fin r → ℕ)
     rw [Finset.mul_sum]
     exact Finset.sum_le_sum fun i _ ↦ Nat.mul_le_mul_right _ (Nat.le_of_lt_succ (a i).isLt)
   rw [labelPowerSumKey, hword, Nat.sumMapDigits_sum_mul_pow _ _ hlt]
-
-/-- **A table of positive rows followed by their negatives.** If the first `p` entries of `C` are
-the rows of `P` and the last `p` are their negatives, then a sum over `C` splits into a sum over
-the rows of `P` and a sum over their negatives. This is the shape of the hypothesis on the roots
-in `TauCeti.DynkinType.adjointRootProfile_injective_of_setBits?_isSome`. -/
-theorem sum_comp_eq_sum_add_sum_neg {α M : Type*} [Neg α] [AddCommMonoid M] {C : Fin (p + p) → α}
-    {P : Fin p → α} (hpos : ∀ k, C (Fin.castAdd p k) = P k)
-    (hneg : ∀ k, C (Fin.natAdd p k) = -P k) (f : α → M) :
-    ∑ k, f (C k) = ∑ k, f (P k) + ∑ k, f (-P k) := by
-  simp only [Fin.sum_univ_add, hpos, hneg]
 
 variable (t : DynkinType) (ht : t.Valid)
 
