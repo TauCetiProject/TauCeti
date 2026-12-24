@@ -44,7 +44,9 @@ open TauCeti TensorProduct WithConv
 
 namespace Derivation
 
-variable {R H B : Type*} [CommRing R] [CommRing H] [HopfAlgebra R H] [CommRing B] [Algebra R B]
+section Bialgebra
+
+variable {R H B : Type*} [CommRing R] [CommRing H] [Bialgebra R H] [CommRing B] [Algebra R B]
   (D : Derivation R B B) (A : Derivation R H (Bialgebra.CounitAlgebra R H B))
 
 /-- The connection `D + A` as a derivation of the coordinate ring `B ⊗[R] H` of the trivial torsor
@@ -90,6 +92,13 @@ theorem apply_torsorDerivation_one_tmul (G : B ⊗[R] H →ₐ[B] B) (h : H) :
       AlgHom.toLinearMap_apply, AlgHom.comp_apply, AlgHom.restrictScalars_apply,
       Algebra.TensorProduct.includeRight_apply, mul_comm]
 
+end Bialgebra
+
+section HopfAlgebra
+
+variable {R H B : Type*} [CommRing R] [CommRing H] [HopfAlgebra R H] [CommRing B] [Algebra R B]
+  (D : Derivation R B B) (A : Derivation R H (Bialgebra.CounitAlgebra R H B))
+
 /-- **Horizontal sections of the trivial torsor.** The point of `G(B)` given by a section `G`
 carries the connection `D + A` to the trivial connection exactly when `G` intertwines the
 derivation `torsorDerivation D A` with `D`. -/
@@ -114,5 +123,7 @@ theorem pointGauge_eq_zero_iff_forall_torsorDerivation (G : B ⊗[R] H →ₐ[B]
     have hbh : b ⊗ₜ[R] h = (b ⊗ₜ 1) * (1 ⊗ₜ h) := by simp
     rw [hbh, map_mul, hb, leibniz, leibniz]
     simp only [torsorDerivation_tmul_one, smul_eq_mul, map_add, map_mul, hG, hb]
+
+end HopfAlgebra
 
 end Derivation

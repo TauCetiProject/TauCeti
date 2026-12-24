@@ -28,9 +28,10 @@ equivalent to the trivial one, by a gauge transformation with any prescribed val
 `t = 0`. For `GL_n` one solves `g' = g A` recursively, coefficient by coefficient. For a general
 affine group there are no matrices, and the solution is written down instead: `A` gives a
 derivation `T` of the coordinate ring `R⟦t⟧ ⊗ H` of the trivial torsor, namely `d/dt` plus the
-left-invariant field of `A` (`Derivation.torsorDerivation`), and the horizontal section through the
-point `ε` of the fibre at `t = 0` is its formal flow `c ↦ ∑ ε (Tⁿ c) tⁿ / n!`
-(`Derivation.existsUnique_algHom_derivative_eq_and_constantCoeff_eq`).
+left-invariant field of `A` (`Derivation.torsorDerivation`). There is exactly one horizontal section
+through a given point `ε` of the fibre at `t = 0`
+(`Derivation.existsUnique_algHom_derivative_eq_and_constantCoeff_eq`), and it is the formal flow
+`c ↦ ∑ ε (Tⁿ c) tⁿ / n!` (`PowerSeries.coeff_eq_smul_constantCoeff_of_derivative_eq`).
 
 **Consequences.** The loops fixing the trivial connection are the constants, both for positive
 loops and for all loops, so horizontal trivialisation of the source and of the target shows:
@@ -67,6 +68,8 @@ the equation `g' = g` for `𝔾ₘ` has no solution with `g(0) = 1`.
   trivialisation with prescribed value at `t = 0`.
 * `TauCeti.HopfAlgebra.positiveLoopEvalZero_bijective_of_pointGauge_eq`: over a `ℚ`-algebra, the
   gauge transformations between two connections on the disc are the elements of `G(R)`.
+* `TauCeti.HopfAlgebra.isIsomorphic_objEquiv_powerSeries`: over a `ℚ`-algebra, any two connections
+  on the disc are isomorphic.
 * `TauCeti.HopfAlgebra.existsUnique_mapValue_eq_and_pointGauge_eq`: a gauge transformation over
   the punctured disc between regular connections extends uniquely to the disc.
 * `TauCeti.HopfAlgebra.full_regularToPuncturedGaugeGroupoid` and
@@ -190,8 +193,7 @@ theorem eq_of_pointGauge_eq_of_positiveLoopEvalZero_eq [HasUniqueDiv R]
   rw [positiveLoopEvalZero_naturality, positiveLoopEvalZero_naturality, h]
 
 /-- **The gauge transformations between two connections on the disc are the elements of `G(R)`**,
-by evaluation at `t = 0`, for a `ℚ`-algebra `R`. In particular any two connections on the disc are
-gauge equivalent. -/
+by evaluation at `t = 0`, for a `ℚ`-algebra `R`. -/
 theorem positiveLoopEvalZero_bijective_of_pointGauge_eq [Algebra ℚ R]
     (A A' : Derivation k H (Bialgebra.CounitAlgebra k H R⟦X⟧)) :
     Function.Bijective fun g : {g : WithConv (H →ₐ[k] R⟦X⟧) //
@@ -205,6 +207,14 @@ theorem positiveLoopEvalZero_bijective_of_pointGauge_eq [Algebra ℚ R]
   obtain ⟨u', hu', hu'₀⟩ := exists_pointGauge_eq_zero_and_positiveLoopEvalZero_eq A' 1
   exact ⟨⟨u'⁻¹ * u, by rw [D.pointGauge_mul, hu, ← hu', D.pointGauge_inv_pointGauge]⟩,
     by simp [hu₀, hu'₀]⟩
+
+/-- **Any two connections on the formal disc are isomorphic**, over a `ℚ`-algebra `R`. -/
+theorem isIsomorphic_objEquiv_powerSeries [Algebra ℚ R]
+    (A A' : Derivation k H (Bialgebra.CounitAlgebra k H R⟦X⟧)) :
+    IsIsomorphic (Derivation.GaugeGroupoid.objEquiv (d⁄dX.restrictScalars k) A)
+      (Derivation.GaugeGroupoid.objEquiv _ A') := by
+  obtain ⟨⟨g, hg⟩, -⟩ := (positiveLoopEvalZero_bijective_of_pointGauge_eq A A').surjective 1
+  exact Derivation.GaugeGroupoid.isIsomorphic_objEquiv_iff.mpr ⟨g, hg⟩
 
 end Fiber
 

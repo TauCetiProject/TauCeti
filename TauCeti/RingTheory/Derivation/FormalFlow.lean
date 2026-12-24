@@ -123,14 +123,13 @@ theorem _root_.PowerSeries.map_constantCoeff_formalTaylor_derivative {A : Type*}
     PowerSeries.map PowerSeries.constantCoeff (PowerSeries.derivative.formalTaylor f) = f := by
   ext n
   rw [PowerSeries.coeff_map, coeff_formalTaylor, map_rat_smul,
-    PowerSeries.constantCoeff_iterate_derivative, ← nsmul_eq_mul, ← Nat.cast_smul_eq_nsmul ℚ,
-    smul_smul, inv_mul_cancel₀ (mod_cast n.factorial_ne_zero), one_smul]
+    PowerSeries.coeff_eq_smul_constantCoeff_of_derivative_eq (G := fun f ↦ f) (fun _ ↦ rfl) f n]
 
 /-- **Formal horizontal sections of a connection on an algebra.** Let `C` be a commutative algebra
 over `R⟦X⟧`, for a `ℚ`-algebra `R`, with a derivation `T` lifting `d/dX`: a connection on the family
 `Spec C` over the formal disc. Every point `ε` of `C` over the origin extends to exactly one
-section `G : C → R⟦X⟧` which is horizontal, that is, which intertwines `T` with `d/dX`. Explicitly
-`G c = ∑ ε (Tⁿ c) Xⁿ / n!`. -/
+section `G : C → R⟦X⟧` which is horizontal, that is, which intertwines `T` with `d/dX`. Its
+coefficients are given by `PowerSeries.coeff_eq_smul_constantCoeff_of_derivative_eq`. -/
 theorem existsUnique_algHom_derivative_eq_and_constantCoeff_eq {S R C : Type*} [CommSemiring S]
     [CommRing R] [Algebra ℚ R] [CommRing C] [Algebra S C] [Algebra R⟦X⟧ C] (T : Derivation S C C)
     (hT : ∀ b : R⟦X⟧, T (algebraMap R⟦X⟧ C b) = algebraMap R⟦X⟧ C (PowerSeries.derivative b))
@@ -152,11 +151,9 @@ theorem existsUnique_algHom_derivative_eq_and_constantCoeff_eq {S R C : Type*} [
   refine ⟨G₁, ⟨fun c ↦ ?_, fun c ↦ ?_⟩, fun G hG ↦ AlgHom.ext fun c ↦ ?_⟩
   · rw [hG₁, hG₁, PowerSeries.derivative_map, derivative_formalTaylor]
   · rw [hG₁, PowerSeries.constantCoeff_map, constantCoeff_formalTaylor]
-  · -- Taylor's formula for `G c`, with the derivatives moved across `G`.
-    have hGε : PowerSeries.constantCoeff.comp (G : C →+* R⟦X⟧) = ε := RingHom.ext hG.2
-    rw [hG₁, ← hGε, PowerSeries.map_comp, RingHom.comp_apply,
-      map_formalTaylor T PowerSeries.derivative (G : C →+* R⟦X⟧) hG.1, RingHom.coe_coe,
-      PowerSeries.map_constantCoeff_formalTaylor_derivative]
+  · ext n
+    rw [PowerSeries.coeff_eq_smul_constantCoeff_of_derivative_eq hG.1, hG.2, hG₁,
+      PowerSeries.coeff_map, coeff_formalTaylor, map_rat_smul]
 
 section Point
 
