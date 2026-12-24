@@ -81,7 +81,8 @@ theorem finiteFactor_one (f : P.extendedAffineWeylGroup) :
     b.finiteFactor 1 f = b.normalFormRight f * b.normalFormLeft f := by
   simp [finiteFactor_def]
 
-/-- Left multiplication by `w ∈ W`: `η_σ(w f) = σ⁻¹(y) w x` for `f` with normal form `x t_λ y`. -/
+/-- Left multiplication by `w ∈ W`: `η_σ(w f) = σ⁻¹(y) w x` for `f` with normal form `x t_λ y`. In
+particular `η_σ(w t_λ) = w` for dominant `λ`. -/
 @[simp]
 theorem finiteFactor_weylGroupToExtendedAffine_mul (w : P.weylGroup)
     (f : P.extendedAffineWeylGroup) :
@@ -105,15 +106,6 @@ theorem finiteFactor_cocharacterTranslation {lam : N}
     (hlam : lam ∈ dominantChamber P.flip b.flip) :
     b.finiteFactor σ (P.cocharacterTranslation (.ofAdd lam)) = 1 := by
   simp [finiteFactor_def, hlam]
-
-/-- For dominant `λ` the finite factor of `x t_λ` is `x`. This is not a `simp` lemma, because `simp`
-derives it from `RootPairing.Base.finiteFactor_weylGroupToExtendedAffine_mul`. -/
-theorem finiteFactor_weylGroupToExtendedAffine_mul_cocharacterTranslation {lam : N}
-    (hlam : lam ∈ dominantChamber P.flip b.flip) (x : P.weylGroup) :
-    b.finiteFactor σ
-      (P.weylGroupToExtendedAffine x * P.cocharacterTranslation (.ofAdd lam)) = x := by
-  rw [finiteFactor_def, normalFormLeft_weylGroupToExtendedAffine_mul_cocharacterTranslation hlam,
-    normalFormRight_weylGroupToExtendedAffine_mul_cocharacterTranslation hlam, map_one, one_mul]
 
 /-- The finite factor of an element of `W` is the element itself. -/
 @[simp]

@@ -57,7 +57,8 @@ theorem coe_weylGroupToExtendedAffine (w : P.weylGroup) :
 
 /-- The Weyl group embeds in the extended affine Weyl group. -/
 theorem weylGroupToExtendedAffine_injective : Injective P.weylGroupToExtendedAffine :=
-  fun _ _ h ↦ Subtype.val_injective (P.coweightAffineHom_injective congr(($h).val))
+  fun _ _ h ↦ Subtype.val_injective <| P.coweightAffineHom_injective <| by
+    simpa only [coe_weylGroupToExtendedAffine] using congr(($h).val)
 
 variable {P} in
 /-- **The Weyl group is the stabilizer of the origin** in the extended affine Weyl group. -/

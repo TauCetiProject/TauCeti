@@ -99,6 +99,23 @@ variable {ι M N : Type*} [AddCommGroup M] [AddCommGroup N] {P : RootPairing ι 
 
 /-! ### The normal form -/
 
+variable {b} in
+/-- A factorization `w t_z = x t_λ y` with `λ` dominant and not orthogonal to an inversion of `y⁻¹`
+is determined by `y`, and the inversions of `y` are the positive roots that are negative on `z`. -/
+private theorem factors_eq_of_mul_eq {x y w : P.weylGroup} {lam z : N}
+    (hlam : lam ∈ dominantChamber P.flip b.flip) (hy : ∀ i ∈ inversions P b y⁻¹, P.root' i lam ≠ 0)
+    (h : P.weylGroupToExtendedAffine x *
+        (P.cocharacterTranslation (.ofAdd lam) * P.weylGroupToExtendedAffine y) =
+      P.weylGroupToExtendedAffine w * P.cocharacterTranslation (.ofAdd z)) :
+    x * y = w ∧ (y : P.Aut).coweightEquiv.symm z = lam ∧
+      inversions P b y = {i | b.IsPos i ∧ P.root' i z < 0} := by
+  obtain ⟨z, rfl⟩ := (y : P.Aut).coweightEquiv.symm.surjective lam
+  rw [← weylGroupToExtendedAffine_mul_cocharacterTranslation, ← mul_assoc, ← map_mul,
+    weylGroupToExtendedAffine_mul_cocharacterTranslation_inj] at h
+  obtain ⟨rfl, rfl⟩ := h
+  exact ⟨rfl, rfl, inversions_eq_setOf_isPos_and_root'_neg_iff.mpr
+    ⟨hlam, forall_mem_inversions_inv_root'_coweightEquiv_symm_ne_zero_iff.mp hy⟩⟩
+
 /-- **The dominant normal form.** Every element of the Iwahori–Weyl group is uniquely of the form
 `x t_λ y` with `x` and `y` in the finite Weyl group and `λ` dominant such that no inversion of `y⁻¹`
 is orthogonal to `λ`. The last condition says that `t_λ y` has minimal length in `W t_λ y`
@@ -116,13 +133,9 @@ theorem existsUnique_dominantNormalForm (f : P.extendedAffineWeylGroup) :
   · rw [← weylGroupToExtendedAffine_mul_cocharacterTranslation, ← mul_assoc, ← map_mul,
       inv_mul_cancel_right]
   · rintro ⟨x', lam, y'⟩ ⟨hdom', hne', h⟩
-    obtain ⟨x, rfl⟩ := (y' : P.Aut).coweightEquiv.symm.surjective lam
-    rw [← weylGroupToExtendedAffine_mul_cocharacterTranslation, ← mul_assoc, ← map_mul,
-      weylGroupToExtendedAffine_mul_cocharacterTranslation_inj] at h
-    obtain ⟨rfl, rfl⟩ := h
-    obtain rfl := huniq y' (inversions_eq_setOf_isPos_and_root'_neg_iff.mpr
-      ⟨hdom', forall_mem_inversions_inv_root'_coweightEquiv_symm_ne_zero_iff.mp hne'⟩)
-    rw [mul_inv_cancel_right]
+    obtain ⟨rfl, hlam, hinv⟩ := factors_eq_of_mul_eq hdom' hne' h
+    obtain rfl := huniq y' hinv
+    rw [mul_inv_cancel_right, hlam]
 
 /-- The **left factor** `x` of the normal form `f = x t_λ y`. -/
 noncomputable def normalFormLeft (f : P.extendedAffineWeylGroup) : P.weylGroup :=
@@ -200,31 +213,14 @@ theorem normalFormRight_eq :
 
 end
 
-/-- The components `x` and `y` of the normal form of `w t_z` satisfy `x y = w`, and the inversions
-of `y` are the positive roots that are negative on `z`. -/
-private theorem normalForm_weylGroupToExtendedAffine_mul_cocharacterTranslation_aux
-    (w : P.weylGroup) (z : N) :
-    let f := P.weylGroupToExtendedAffine w * P.cocharacterTranslation (.ofAdd z)
-    b.normalFormLeft f * b.normalFormRight f = w ∧
-      inversions P b (b.normalFormRight f) = {i | b.IsPos i ∧ P.root' i z < 0} := by
-  intro f
-  have hmul := b.normalFormLeft_mul_cocharacterTranslation_mul_normalFormRight f
-  have hdom := b.normalFormCocharacter_mem_dominantChamber f
-  have hne := fun i ↦ b.root'_normalFormCocharacter_ne_zero f (i := i)
-  obtain ⟨z', hz'⟩ := (b.normalFormRight f : P.Aut).coweightEquiv.symm.surjective
-    (b.normalFormCocharacter f)
-  rw [← hz'] at hmul hdom hne
-  rw [← weylGroupToExtendedAffine_mul_cocharacterTranslation, ← mul_assoc, ← map_mul,
-    weylGroupToExtendedAffine_mul_cocharacterTranslation_inj] at hmul
-  exact ⟨hmul.1, hmul.2 ▸ inversions_eq_setOf_isPos_and_root'_neg_iff.mpr
-    ⟨hdom, forall_mem_inversions_inv_root'_coweightEquiv_symm_ne_zero_iff.mp hne⟩⟩
-
 /-- The product of the left and the right factor of the normal form of `w t_z` is `w`. This is not a
 `simp` lemma, because `simp` pulls `w` out of the left factor. -/
 theorem normalFormLeft_mul_normalFormRight (w : P.weylGroup) (z : N) :
     b.normalFormLeft (P.weylGroupToExtendedAffine w * P.cocharacterTranslation (.ofAdd z)) *
       b.normalFormRight (P.weylGroupToExtendedAffine w * P.cocharacterTranslation (.ofAdd z)) = w :=
-  (b.normalForm_weylGroupToExtendedAffine_mul_cocharacterTranslation_aux w z).1
+  (factors_eq_of_mul_eq (b.normalFormCocharacter_mem_dominantChamber _)
+    (fun _ ↦ b.root'_normalFormCocharacter_ne_zero _)
+    (b.normalFormLeft_mul_cocharacterTranslation_mul_normalFormRight _)).1
 
 /-- The left and the right factor of the normal form of a translation are inverse to each other. -/
 @[simp]
@@ -246,7 +242,9 @@ theorem inversions_normalFormRight (w : P.weylGroup) (z : N) :
     inversions P b (b.normalFormRight
         (P.weylGroupToExtendedAffine w * P.cocharacterTranslation (.ofAdd z))) =
       {i | b.IsPos i ∧ P.root' i z < 0} :=
-  (b.normalForm_weylGroupToExtendedAffine_mul_cocharacterTranslation_aux w z).2
+  (factors_eq_of_mul_eq (b.normalFormCocharacter_mem_dominantChamber _)
+    (fun _ ↦ b.root'_normalFormCocharacter_ne_zero _)
+    (b.normalFormLeft_mul_cocharacterTranslation_mul_normalFormRight _)).2.2
 
 /-- Left multiplication by `w ∈ W` multiplies the left factor by `w` and fixes the other components
 of the normal form. -/
@@ -285,7 +283,7 @@ theorem normalFormRight_weylGroupToExtendedAffine_mul (w : P.weylGroup)
 
 section Dominant
 
-variable {b} {lam : N} (hlam : lam ∈ dominantChamber P.flip b.flip) (x : P.weylGroup)
+variable {b} {lam : N} (hlam : lam ∈ dominantChamber P.flip b.flip)
 
 include hlam
 
@@ -307,46 +305,25 @@ theorem normalFormRight_cocharacterTranslation :
     b.normalFormRight (P.cocharacterTranslation (.ofAdd lam)) = 1 := by
   simpa using normalFormRight_eq hlam (y := 1) (by simp) 1
 
-/-- For dominant `λ` the left factor of `x t_λ` is `x`. -/
-theorem normalFormLeft_weylGroupToExtendedAffine_mul_cocharacterTranslation :
-    b.normalFormLeft (P.weylGroupToExtendedAffine x * P.cocharacterTranslation (.ofAdd lam)) =
-      x := by
-  simp [hlam]
-
-/-- For dominant `λ` the cocharacter of `x t_λ` is `λ`. -/
-theorem normalFormCocharacter_weylGroupToExtendedAffine_mul_cocharacterTranslation :
-    b.normalFormCocharacter
-      (P.weylGroupToExtendedAffine x * P.cocharacterTranslation (.ofAdd lam)) = lam := by
-  simp [hlam]
-
-/-- For dominant `λ` the right factor of `x t_λ` is trivial. -/
-theorem normalFormRight_weylGroupToExtendedAffine_mul_cocharacterTranslation :
-    b.normalFormRight (P.weylGroupToExtendedAffine x * P.cocharacterTranslation (.ofAdd lam)) =
-      1 := by
-  simp [hlam]
-
 end Dominant
 
 /-- The left factor of `w ∈ W` is `w`. -/
 @[simp]
 theorem normalFormLeft_weylGroupToExtendedAffine (w : P.weylGroup) :
     b.normalFormLeft (P.weylGroupToExtendedAffine w) = w := by
-  simpa using normalFormLeft_weylGroupToExtendedAffine_mul_cocharacterTranslation (b := b)
-    (zero_mem_dominantChamber _ _) w
+  simpa using normalFormLeft_eq (b := b) (zero_mem_dominantChamber _ _) (y := 1) (by simp) w
 
 /-- The cocharacter of `w ∈ W` is `0`. -/
 @[simp]
 theorem normalFormCocharacter_weylGroupToExtendedAffine (w : P.weylGroup) :
     b.normalFormCocharacter (P.weylGroupToExtendedAffine w) = 0 := by
-  simpa using normalFormCocharacter_weylGroupToExtendedAffine_mul_cocharacterTranslation (b := b)
-    (zero_mem_dominantChamber _ _) w
+  simpa using normalFormCocharacter_eq (b := b) (zero_mem_dominantChamber _ _) (y := 1) (by simp) w
 
 /-- The right factor of `w ∈ W` is trivial. -/
 @[simp]
 theorem normalFormRight_weylGroupToExtendedAffine (w : P.weylGroup) :
     b.normalFormRight (P.weylGroupToExtendedAffine w) = 1 := by
-  simpa using normalFormRight_weylGroupToExtendedAffine_mul_cocharacterTranslation (b := b)
-    (zero_mem_dominantChamber _ _) w
+  simpa using normalFormRight_eq (b := b) (zero_mem_dominantChamber _ _) (y := 1) (by simp) w
 
 /-! ### Double cosets -/
 

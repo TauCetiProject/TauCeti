@@ -56,8 +56,9 @@ preserving the Cartan matrix extends uniquely to a based automorphism
   and `RootPairing.Base.mem_basedAut_iff_map_eq`: an automorphism is based exactly when it carries
   the simple roots onto, or into, themselves, and exactly when it fixes the base.
 * `RootPairing.Base.inversions_conjWeylGroup` and
-  `RootPairing.Base.ncard_inversions_conjWeylGroup`: conjugation by a based automorphism permutes
-  the inversions and preserves their number, the length on the Weyl group.
+  `RootPairing.Base.ncard_inversions_conjWeylGroup`: a based automorphism `δ` carries the inversions
+  of `w` onto those of `δ w δ⁻¹`, so conjugation by `δ` preserves their number, the length on the
+  Weyl group.
 * `RootPairing.Base.autCongr_mem_basedAut_map_iff`: conjugation by an equivalence `e` carries the
   based automorphisms of `b` onto those of `b.map e`.
 * `RootPairing.Base.mem_basedAut_iff_image_posRoots`: an automorphism is based exactly when it
