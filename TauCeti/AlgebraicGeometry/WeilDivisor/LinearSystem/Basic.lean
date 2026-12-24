@@ -30,14 +30,16 @@ supplies the set `|D|`, its description in terms of principal divisors, and the 
 well behaved: it depends only on the divisor class of `D`, every member shares the class and hence —
 when principal divisors have weighted degree zero — the weighted degree of `D`, a divisor of
 negative weighted degree has empty linear system, and a weighted-degree-zero divisor has only the
-zero effective representative. It also counts `|D|`: the functions `f` with `D + div f ≥ 0` are as
-many as the members of `|D|` times the functions with trivial divisor.
+zero effective representative.
 
 Those facts are stated at the weighted level, for a weight `w : X → ℤ`, and are not restated for
 the unweighted `degree`. The unweighted statements are the constant weight `w = fun _ => 1`, where
 `weightedDegree_one_eq_degree` — a `simp` lemma — identifies `weightedDegree (fun _ => 1)` with
 `degree`, so a `degree`-shaped goal is reached from the weighted lemma by supplying that weight and
 normalising with it.
+
+The file also counts `|D|`: the functions `f` with `D + div f ≥ 0` are as many as the members of
+`|D|` times the functions with trivial divisor.
 
 This file reuses Tau Ceti's `WeilDivisor` and `OrderSystem` API and Mathlib's `Set` and
 quotient-group machinery; no external mathematics is vendored.
@@ -108,12 +110,14 @@ lemma mem_completeLinearSystem_iff_exists_principalDivisor {D E : WeilDivisor X}
     refine ⟨-g, ?_⟩
     rw [map_neg, hg, sub_add_cancel_left]
 
-/-- **Counting a complete linear system**: `g ↦ D + div g` maps the functions `g` with
-`D + div g` effective onto `|D|`, and its fibres are cosets of the functions with trivial divisor.
-No finiteness is needed, since infinite sets are counted as zero. -/
+/-- **Counting a complete linear system**: the number of functions `g` with `D + div g` effective
+is `#|D|` times the number of functions with trivial divisor. Infinite sets are counted as zero, so
+no finiteness is needed. -/
 lemma ncard_setOf_nonneg_add_principalDivisor (D : WeilDivisor X) :
     {g : G | 0 ≤ D + S.principalDivisor g}.ncard =
       (S.completeLinearSystem D).ncard * Nat.card S.principalKernel := by
+  -- `g ↦ D + div g` maps these functions onto `|D|`, with fibres the cosets of the kernel; `τ` is
+  -- the injective translation by `D` on the principal divisors.
   let τ : S.principalDivisor.range → WeilDivisor X := fun P ↦ D + P
   have hτ : (τ ⁻¹' S.completeLinearSystem D).ncard = (S.completeLinearSystem D).ncard := by
     refine Set.ncard_preimage_of_injective_subset_range

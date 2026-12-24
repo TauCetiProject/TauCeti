@@ -188,6 +188,12 @@ theorem principal_zpow (hF : IsFunctionField k F) (z : Fˣ) (n : ℤ) :
     principal hF (z ^ n) = n • principal hF z := by
   rw [principal, ofMul_zpow, map_zsmul, principalHom_ofMul]
 
+/-- The principal-divisor homomorphism of the order system of the places of `F / k` is
+`TauCeti.Divisor.principalHom`. -/
+theorem orderSystem_principalDivisor (hF : IsFunctionField k F) :
+    (Place.orderSystem hF).principalDivisor = principalHom hF := by
+  rw [principalHom]
+
 /-- The principal divisor of a function is the principal divisor of the order system of the
 places of `F / k`. -/
 theorem principalDivisor_eq (hF : IsFunctionField k F) (z : Additive Fˣ) :

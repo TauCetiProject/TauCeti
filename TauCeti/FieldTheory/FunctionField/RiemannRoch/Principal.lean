@@ -255,8 +255,6 @@ theorem natCard_riemannRochSpace_sub_one (hF : IsFunctionField k F) (D : Divisor
     Nat.card (riemannRochSpace D) - 1 =
       (Nat.card (algebraicClosure k F) - 1) *
         ((Place.orderSystem hF).completeLinearSystem D).ncard := by
-  have hker : (Place.orderSystem hF).principalDivisor = Divisor.principalHom hF :=
-    AddMonoidHom.ext fun z ↦ by rw [Divisor.principalDivisor_eq, Divisor.principalHom_apply]
   -- `v` views a nonzero function as an element of `F`.
   let v : Additive Fˣ → F := fun z ↦ ((Additive.toMul z : Fˣ) : F)
   have hv : v ⁻¹' (riemannRochSpace D \ {0}) =
@@ -266,7 +264,7 @@ theorem natCard_riemannRochSpace_sub_one (hF : IsFunctionField k F) (D : Divisor
   have hinj : v.Injective := Units.val_injective.comp Additive.toMul.injective
   have hrange : (riemannRochSpace D : Set F) \ {0} ⊆ Set.range v :=
     fun x hx ↦ ⟨Additive.ofMul (Units.mk0 x hx.2), rfl⟩
-  rw [mul_comm, ← Divisor.natCard_ker_principalHom hF, ← hker,
+  rw [mul_comm, ← Divisor.natCard_ker_principalHom hF, ← Divisor.orderSystem_principalDivisor,
     ← WeilDivisor.OrderSystem.ncard_setOf_nonneg_add_principalDivisor, ← hv,
     Set.ncard_preimage_of_injective_subset_range hinj hrange,
     Set.ncard_sdiff_singleton_of_mem (zero_mem _), ← Nat.card_coe_set_eq, SetLike.coe_sort_coe]
