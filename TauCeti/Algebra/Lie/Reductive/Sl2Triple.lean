@@ -57,8 +57,7 @@ theorem exists_isSl2Triple_of_isKilling [IsKilling K L] [Nontrivial L] :
       (by simpa [LieSubalgebra.root] using hα)
     exact ⟨h, e, f, t⟩
 
-/-- **A reductive Lie algebra that is not abelian contains an `sl₂` triple**, which lies in its
-derived ideal. -/
+/-- **A reductive Lie algebra that is not abelian contains an `sl₂` triple.** -/
 theorem exists_isSl2Triple_of_hasCentralRadical [FiniteDimensional K L] [HasCentralRadical K L]
     (hL : ¬ IsLieAbelian L) :
     ∃ h e f : L, IsSl2Triple h e f := by
