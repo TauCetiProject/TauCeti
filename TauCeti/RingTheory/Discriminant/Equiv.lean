@@ -40,6 +40,8 @@ theorem RingEquiv.regularDiscr_eq {S T ι κ : Type*} [Ring S] [Ring T]
     (e : S ≃+* T) (b : Basis ι ℤ S) (c : Basis κ ℤ T) :
     regularDiscr ℤ b = regularDiscr ℤ c := by
   let d := b.map e.toIntAlgEquiv.toLinearEquiv
-  have h : regularDiscr ℤ d = regularDiscr ℤ b := regularDiscr_algEquiv e.toIntAlgEquiv b
+  have h : regularDiscr ℤ d = regularDiscr ℤ b := by
+    simpa only [d, Basis.coe_map, AlgEquiv.coe_toLinearEquiv] using
+      regularDiscr_algEquiv e.toIntAlgEquiv b
   rw [← h, regularDiscr_eq_regularDiscr d (c.reindex (c.indexEquiv d)),
     Basis.coe_reindex, regularDiscr_reindex]

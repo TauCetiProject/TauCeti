@@ -412,8 +412,8 @@ theorem _root_.AlgEquiv.regularNormBodyInvariant_congr {E : Type*} [DivisionRing
     [FiniteDimensional ℚ E] (e : D ≃ₐ[ℚ] E) :
     regularNormBodyInvariant D = regularNormBodyInvariant E := by
   let b := Module.finBasis ℚ D
-  have hdiscr : Algebra.regularDiscr ℚ (b.map e.toLinearEquiv) = Algebra.regularDiscr ℚ b :=
-    Algebra.regularDiscr_algEquiv e b
+  have hdiscr : Algebra.regularDiscr ℚ (b.map e.toLinearEquiv) = Algebra.regularDiscr ℚ b := by
+    simpa only [Basis.coe_map, AlgEquiv.coe_toLinearEquiv] using Algebra.regularDiscr_algEquiv e b
   rw [b.regularNormBodyInvariant_eq, (b.map e.toLinearEquiv).regularNormBodyInvariant_eq,
     hdiscr, Basis.regularNormBodyVolume_map]
 
