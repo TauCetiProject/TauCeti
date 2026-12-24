@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.ExtendedAffine.Levi.Basic
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.ExtendedAffine.RootLevel
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.ExtendedAffine.Shrunken
+import TauCeti.GroupTheory.Coxeter.DiagramAutomorphism.Length
 
 /-!
 # P-alcove elements of the extended affine Weyl group
@@ -139,7 +140,7 @@ theorem IsParabolicAlcove.mono (h : b.IsParabolicAlcove J σ x f) (hJ : J ⊆ J'
 /-- **For a `σ`-stable `J`, the P-alcove condition depends only on the coset `x W_J`**, because
 `W_J` permutes the roots of the unipotent radical. -/
 theorem isParabolicAlcove_mul_right_iff {u : P.weylGroup}
-    (hJ : (σ : P.Aut).indexEquiv '' (Subtype.val '' J) = Subtype.val '' J)
+    (hJ : b.supportPerm (mem_basedAut_iff_forall_mem_support.1 σ.property) '' J = J)
     (hu : u ∈ (weylCoxeterSystem P b).parabolic J) :
     b.IsParabolicAlcove J σ (x * u) f ↔ b.IsParabolicAlcove J σ x f := by
   have hconj : (P.coweightAffineHom ↑(x * u))⁻¹ * f *
@@ -151,8 +152,10 @@ theorem isParabolicAlcove_mul_right_iff {u : P.weylGroup}
   have hmem {w : P.weylGroup} (hw : w ∈ (weylCoxeterSystem P b).parabolic J) :
       P.coweightAffineHom w ∈ b.leviExtendedAffineWeylGroup J :=
     coweightAffineHom_mem_leviExtendedAffineWeylGroup_iff.2 hw
+  have hσu : b.conjWeylGroup σ u ∈ (weylCoxeterSystem P b).parabolic J := by
+    rwa [← hJ, conjWeylGroup_eq_diagramAut, CoxeterSystem.diagramAut_mem_parabolic_image_iff]
   rw [isParabolicAlcove_iff, isParabolicAlcove_iff, hconj,
-    Subgroup.mul_mem_cancel_right _ (hmem ((conjWeylGroup_mem_parabolic_iff hJ).2 hu)),
+    Subgroup.mul_mem_cancel_right _ (hmem hσu),
     Subgroup.mul_mem_cancel_left _ (inv_mem (hmem hu))]
   refine and_congr_right fun _ ↦ ?_
   rw [← (P.weylGroupToPerm u).forall_congr_right (q := fun i ↦ i ∈ unipotentRoots P b J →
@@ -163,9 +166,9 @@ variable [P.IsIrreducible]
 
 /-- **Conjugation by a based automorphism `δ` transports the P-alcove condition**, changing all the
 data: `J` to `δ J`, `σ` to `δ σ δ⁻¹` and `x` to `δ x δ⁻¹`. -/
-theorem isParabolicAlcove_conj_iff {δ : b.basedAut}
-    (hJ : (δ : P.Aut).indexEquiv '' (Subtype.val '' J) = Subtype.val '' J') :
-    b.IsParabolicAlcove J' (δ * σ * δ⁻¹) (b.conjWeylGroup δ x)
+theorem isParabolicAlcove_conj_iff {δ : b.basedAut} :
+    b.IsParabolicAlcove (b.supportPerm (mem_basedAut_iff_forall_mem_support.1 δ.property) '' J)
+        (δ * σ * δ⁻¹) (b.conjWeylGroup δ x)
         (P.coweightAffineHom δ * f * (P.coweightAffineHom δ)⁻¹) ↔
       b.IsParabolicAlcove J σ x f := by
   have hconj : (P.coweightAffineHom ↑(b.conjWeylGroup δ x))⁻¹ *
@@ -188,9 +191,9 @@ theorem isParabolicAlcove_conj_iff {δ : b.basedAut}
       affineRootLevels_coweightAffineHom_mul]
   have hlevels_one (i : ι) := hlevels i 1
   rw [mul_one, mul_inv_cancel] at hlevels_one
-  rw [isParabolicAlcove_iff, isParabolicAlcove_iff, hconj, conj_mem_leviExtendedAffineWeylGroup_iff
-    hJ, ← (δ : P.Aut).indexEquiv.forall_congr_right]
-  simp only [indexEquiv_mem_unipotentRoots_iff δ.property hJ, hlevels, hlevels_one]
+  rw [isParabolicAlcove_iff, isParabolicAlcove_iff, hconj,
+    conj_mem_leviExtendedAffineWeylGroup_iff, ← (δ : P.Aut).indexEquiv.forall_congr_right]
+  simp only [indexEquiv_mem_unipotentRoots_iff δ.property, hlevels, hlevels_one]
 
 end Definition
 
@@ -315,7 +318,8 @@ theorem isShrunken_coweightAffineHom_mul_iff (hz : z ∈ P.extendedAffineWeylGro
 
 /-- **The element `t_{-λ} y` maps the base alcove into the antidominant chamber** exactly when `λ`
 is dominant and not orthogonal to any positive root made negative by `y⁻¹`. -/
-theorem forall_root'_constVAdd_neg_mul_lt_zero_iff (hlam : lam ∈ P.coweightLattice) :
+theorem forall_root'_constVAdd_neg_mul_coweightAffineHom_apply_neg_neg_iff
+    (hlam : lam ∈ P.coweightLattice) :
     (∀ i, b.IsPos i → ∀ v ∈ fundamentalAlcove P b,
         P.root' i ((AffineEquiv.constVAdd R N (-lam) * P.coweightAffineHom y) (-v)) < 0) ↔
       lam ∈ dominantChamber P.flip b.flip ∧ ∀ i ∈ inversions P b y⁻¹, P.root' i lam ≠ 0 := by
@@ -375,18 +379,20 @@ theorem isParabolicAlcove_coweightAffineHom_mul_iff
 
 /-- **The P-alcove condition for an element in normal form.** Let `λ ∈ P∨` be dominant and not
 orthogonal to any positive root made negative by `y⁻¹`, and let `J` be `σ`-stable. Then
-`x t_{-λ} y` is a `(J, x, σ)`-alcove element exactly when its finite part `σ⁻¹(y) x` lies in
-`W_J`. -/
+`x t_{-λ} y` is a `(J, x, σ)`-alcove element exactly when `σ⁻¹(y) x` lies in `W_J`. -/
 theorem isParabolicAlcove_iff_of_mem_dominantChamber (hlam : lam ∈ P.coweightLattice)
     (hdom : lam ∈ dominantChamber P.flip b.flip) (hy : ∀ i ∈ inversions P b y⁻¹, P.root' i lam ≠ 0)
-    (hJ : (σ : P.Aut).indexEquiv '' (Subtype.val '' J) = Subtype.val '' J) :
+    (hJ : b.supportPerm (mem_basedAut_iff_forall_mem_support.1 σ.property) '' J = J) :
     b.IsParabolicAlcove J σ x
         (P.coweightAffineHom x * (AffineEquiv.constVAdd R N (-lam) * P.coweightAffineHom y)) ↔
       b.conjWeylGroup σ⁻¹ y * x ∈ (weylCoxeterSystem P b).parabolic J := by
+  have hσ : b.conjWeylGroup σ (b.conjWeylGroup σ⁻¹ y * x) = y * b.conjWeylGroup σ x := by
+    rw [map_mul, ← MulAut.mul_apply, ← map_mul, mul_inv_cancel, map_one, MulAut.one_apply]
   rw [isParabolicAlcove_coweightAffineHom_mul_iff
-      ((forall_root'_constVAdd_neg_mul_lt_zero_iff hlam).2 ⟨hdom, hy⟩),
-    and_iff_right (neg_mem hlam), ← conjWeylGroup_mem_parabolic_iff hJ (w := _ * x), map_mul,
-    ← MulAut.mul_apply, ← map_mul, mul_inv_cancel, map_one, MulAut.one_apply]
+      ((forall_root'_constVAdd_neg_mul_coweightAffineHom_apply_neg_neg_iff hlam).2 ⟨hdom, hy⟩),
+    and_iff_right (neg_mem hlam), ← hσ, conjWeylGroup_eq_diagramAut σ]
+  conv_lhs => rw [← hJ]
+  exact CoxeterSystem.diagramAut_mem_parabolic_image_iff _ _ _
 
 end Field
 

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.ExtendedAffine.Conjugation
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Levi
+import TauCeti.GroupTheory.Coxeter.DiagramAutomorphism.Length
 
 /-!
 # The extended affine Weyl group of a standard Levi subgroup
@@ -33,8 +34,8 @@ the linear parts are restricted to `W_J`. The Weyl group acts on `N` through
   `w ∈ W_J`.
 * `RootPairing.Base.leviExtendedAffineWeylGroup_univ`: for `J` the set of all simple roots,
   `W_{ext,J} = W_ext`.
-* `RootPairing.Base.conj_mem_leviExtendedAffineWeylGroup_iff`: a based automorphism carrying `J` to
-  `J'` conjugates `W_{ext,J}` to `W_{ext,J'}`.
+* `RootPairing.Base.conj_mem_leviExtendedAffineWeylGroup_iff`: a based automorphism `δ`
+  conjugates `W_{ext,J}` to `W_{ext,δ J}`.
 
 ## References
 
@@ -83,9 +84,9 @@ theorem mem_leviExtendedAffineWeylGroup_iff :
     simp
   · rintro ⟨x, hx, w, hw, rfl⟩
     refine ⟨⟨w, hw, LinearEquiv.ext fun y ↦ ?_⟩, by simpa using hx⟩
-    rw [← AffineEquiv.linearHom_apply, map_mul, AffineEquiv.linearHom_apply,
-      AffineEquiv.linear_constVAdd]
-    rfl
+    simp only [← AffineEquiv.linearHom_apply, map_mul, MonoidHom.comp_apply, Subgroup.coe_subtype]
+    simp only [AffineEquiv.linearHom_apply, AffineEquiv.linear_constVAdd, mul_apply_eq_comp,
+      LinearEquiv.refl_apply]
 
 /-- **The product of the translation by `x` and an element `w` of the Weyl group lies in
 `P∨ ⋊ W_J` exactly when `x ∈ P∨` and `w ∈ W_J`.** -/
@@ -136,40 +137,40 @@ theorem leviExtendedAffineWeylGroup_univ :
     rw [weylGroup, MonoidHom.map_closure, ← range_comp]
     congr 2 with i : 1
     rw [Function.comp_apply, MonoidHom.comp_apply, AffineEquiv.linearHom_apply,
-      coweightAffineHom_reflection]
-    rfl
+      linear_coweightAffineHom, Equiv.reflection_coweightEquiv]
+    exact LinearEquiv.ext fun x ↦ by rw [LinearEquiv.symm_apply_eq, coreflection_same]
   ext f
   rw [leviExtendedAffineWeylGroup, AffineEquiv.mem_semidirectSubgroup_iff,
     mem_extendedAffineWeylGroup_iff, ← h, CoxeterSystem.parabolic_univ, ← MonoidHom.comp_assoc,
-    ← Subgroup.map_map, ← MonoidHom.range_eq_map, Subgroup.range_subtype]
-  rfl
+    ← Subgroup.map_map, ← MonoidHom.range_eq_map, Subgroup.range_subtype,
+    Submodule.mem_toAddSubgroup]
 
 /-- `P∨ ⋊ W_J` is a subgroup of the extended affine Weyl group. -/
 theorem leviExtendedAffineWeylGroup_le :
     b.leviExtendedAffineWeylGroup J ≤ P.extendedAffineWeylGroup :=
   (b.leviExtendedAffineWeylGroup_mono (subset_univ J)).trans b.leviExtendedAffineWeylGroup_univ.le
 
-/-- **A based automorphism `δ` carrying `J` to `J'` conjugates `P∨ ⋊ W_J` to `P∨ ⋊ W_{J'}`.** -/
-theorem conj_mem_leviExtendedAffineWeylGroup_iff {δ : b.basedAut}
-    (hJ : (δ : P.Aut).indexEquiv '' (Subtype.val '' J) = Subtype.val '' J') :
-    P.coweightAffineHom δ * f * (P.coweightAffineHom δ)⁻¹ ∈ b.leviExtendedAffineWeylGroup J' ↔
+/-- **A based automorphism `δ` conjugates `P∨ ⋊ W_J` to `P∨ ⋊ W_{δ J}`.** -/
+@[simp]
+theorem conj_mem_leviExtendedAffineWeylGroup_iff {δ : b.basedAut} :
+    P.coweightAffineHom δ * f * (P.coweightAffineHom δ)⁻¹ ∈ b.leviExtendedAffineWeylGroup
+        (b.supportPerm (mem_basedAut_iff_forall_mem_support.1 δ.property) '' J) ↔
       f ∈ b.leviExtendedAffineWeylGroup J := by
-  have key {δ : b.basedAut} {J J' : Set b.support} {f : N ≃ᵃ[R] N}
-      (hJ : (δ : P.Aut).indexEquiv '' (Subtype.val '' J) = Subtype.val '' J')
+  have key {δ : b.basedAut} {J : Set b.support} {f : N ≃ᵃ[R] N}
       (hf : f ∈ b.leviExtendedAffineWeylGroup J) :
-      P.coweightAffineHom δ * f * (P.coweightAffineHom δ)⁻¹ ∈
-        b.leviExtendedAffineWeylGroup J' := by
+      P.coweightAffineHom δ * f * (P.coweightAffineHom δ)⁻¹ ∈ b.leviExtendedAffineWeylGroup
+        (b.supportPerm (mem_basedAut_iff_forall_mem_support.1 δ.property) '' J) := by
     obtain ⟨x, hx, w, hw, rfl⟩ := mem_leviExtendedAffineWeylGroup_iff.1 hf
     refine mem_leviExtendedAffineWeylGroup_iff.2
-      ⟨_, (δ : P.Aut).coweightEquiv_symm_apply_mem_coweightLattice hx, b.conjWeylGroup δ w,
-        (conjWeylGroup_mem_parabolic_iff hJ).2 hw, ?_⟩
-    rw [coe_conjWeylGroup_apply, map_mul, map_mul, map_inv, ← linear_coweightAffineHom,
-      ← AffineEquiv.mul_constVAdd_mul_inv]
-    group
-  refine ⟨fun h ↦ ?_, key hJ⟩
-  have hJ' : ((δ⁻¹ : b.basedAut) : P.Aut).indexEquiv '' (Subtype.val '' J') = Subtype.val '' J := by
-    rw [← hJ, image_image, InvMemClass.coe_inv]
-    simp
-  simpa [mul_assoc] using key hJ' h
+      ⟨_, (δ : P.Aut).coweightEquiv_symm_apply_mem_coweightLattice hx, b.conjWeylGroup δ w, ?_, ?_⟩
+    · rwa [conjWeylGroup_eq_diagramAut, CoxeterSystem.diagramAut_mem_parabolic_image_iff]
+    · rw [coe_conjWeylGroup_apply, map_mul, map_mul, map_inv, ← linear_coweightAffineHom,
+        ← AffineEquiv.mul_constVAdd_mul_inv]
+      group
+  refine ⟨fun h ↦ ?_, key⟩
+  have hsymm : b.supportPerm (mem_basedAut_iff_forall_mem_support.1 (δ⁻¹).property) =
+      (b.supportPerm (mem_basedAut_iff_forall_mem_support.1 δ.property)).symm :=
+    _root_.Equiv.ext fun i ↦ Subtype.ext (by simp)
+  simpa [mul_assoc, hsymm, _root_.Equiv.symm_image_image] using key (δ := δ⁻¹) h
 
 end RootPairing.Base

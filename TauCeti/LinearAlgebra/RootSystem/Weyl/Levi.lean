@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.GroupTheory.Coxeter.DiagramAutomorphism
 public import TauCeti.LinearAlgebra.RootSystem.Coxeter.Combinatorics
 public import TauCeti.LinearAlgebra.RootSystem.Coxeter.Length
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.BasedAut
@@ -45,10 +46,11 @@ The main points are:
   (`TauCeti.length_add_ncard_unipotentRoots`). Hence the Kostant involution `w ↦ w₀,J w w₀` of the
   minimal representatives of the cosets `W_J w` sends `ℓ(w)` to `dim G / P_J - ℓ(w)`
   (`TauCeti.length_mul_mul_longestElement_add_length`).
-* A based automorphism carrying `J` to `J'` carries the roots of `M_J` and of the unipotent radical
-  of `P_J` to those for `J'` (`TauCeti.indexEquiv_mem_leviRoots_iff`,
-  `TauCeti.indexEquiv_mem_unipotentRoots_iff`), and conjugates `W_J` onto `W_{J'}`
-  (`TauCeti.map_conjWeylGroup_parabolic`).
+* A based automorphism `δ` carries the roots of `M_J` and of the unipotent radical of `P_J` to those
+  for `δ J` (`TauCeti.indexEquiv_mem_leviRoots_iff`, `TauCeti.indexEquiv_mem_unipotentRoots_iff`),
+  and conjugation by it is the diagram automorphism of the Weyl group given by the permutation of
+  the simple roots (`TauCeti.conjWeylGroup_eq_diagramAut`). So it carries `W_J` onto `W_{δ J}`, by
+  `CoxeterSystem.map_parabolic_diagramAut`.
 
 ## Main definitions
 
@@ -330,15 +332,16 @@ end Weyl
 /-! ### Based automorphisms
 
 A based automorphism `δ` permutes the simple roots, so it carries the Levi data of a set `J` of
-simple roots to those of its image `J'`. The case `J' = J` is that of a `δ`-stable set. -/
+simple roots to those of its image `δ J`, which is the image of `J` under
+`RootPairing.Base.supportPerm`. A set is `δ`-stable when `δ J = J`. -/
 
 section BasedAut
 
-variable {P} {b : P.Base} {J J' : Set b.support} {δ : P.Aut}
+variable {P} {b : P.Base} {J : Set b.support} {δ : P.Aut}
 
 /-- An automorphism carrying the simple roots of `J` to those of `J'` carries the roots of the Levi
 subgroup of `J` to those of the Levi subgroup of `J'`. -/
-theorem indexEquiv_mem_leviRoots_iff
+theorem indexEquiv_mem_leviRoots_iff {J' : Set b.support}
     (hJ : δ.indexEquiv '' (Subtype.val '' J) = Subtype.val '' J') {i : ι} :
     δ.indexEquiv i ∈ leviRoots P b J' ↔ i ∈ leviRoots P b J := by
   have himage : P.root '' (Subtype.val '' J') =
@@ -349,43 +352,27 @@ theorem indexEquiv_mem_leviRoots_iff
     Equiv.root_indexEquiv_eq_smul, ← DistribMulAction.toLinearEquiv_apply R,
     Submodule.mem_map_equiv, LinearEquiv.symm_apply_apply]
 
-/-- **A based automorphism carrying `J` to `J'` carries the roots of the unipotent radical of `P_J`
-to those of the unipotent radical of `P_{J'}`.** -/
-theorem indexEquiv_mem_unipotentRoots_iff [CharZero R] (hδ : δ ∈ b.basedAut)
-    (hJ : δ.indexEquiv '' (Subtype.val '' J) = Subtype.val '' J') {i : ι} :
-    δ.indexEquiv i ∈ unipotentRoots P b J' ↔ i ∈ unipotentRoots P b J := by
+/-- **A based automorphism `δ` carries the roots of the unipotent radical of `P_J` to those of the
+unipotent radical of `P_{δ J}`.** -/
+@[simp]
+theorem indexEquiv_mem_unipotentRoots_iff [CharZero R] (hδ : δ ∈ b.basedAut) {i : ι} :
+    δ.indexEquiv i ∈ unipotentRoots P b
+        (b.supportPerm (Base.mem_basedAut_iff_forall_mem_support.1 hδ) '' J) ↔
+      i ∈ unipotentRoots P b J := by
   have hpos : δ.indexEquiv i ∈ posRoots P b ↔ i ∈ posRoots P b := by
     conv_lhs => rw [← Base.image_posRoots_of_mem_basedAut hδ, δ.indexEquiv.injective.mem_set_image]
-  rw [mem_unipotentRoots, mem_unipotentRoots, indexEquiv_mem_leviRoots_iff hJ, ← mem_posRoots,
-    ← mem_posRoots, hpos]
+  rw [mem_unipotentRoots, mem_unipotentRoots, ← mem_posRoots, ← mem_posRoots, hpos,
+    indexEquiv_mem_leviRoots_iff (J := J) (by simp only [image_image, Base.coe_supportPerm_apply])]
 
-variable [Finite ι] [CharZero R] [IsDomain R] [P.IsCrystallographic] [P.IsReduced]
-
-/-- **A based automorphism `δ` carrying `J` to `J'` conjugates `W_J` onto `W_{J'}`.** -/
-theorem map_conjWeylGroup_parabolic {δ : b.basedAut}
-    (hJ : (δ : P.Aut).indexEquiv '' (Subtype.val '' J) = Subtype.val '' J') :
-    ((weylCoxeterSystem P b).parabolic J).map (b.conjWeylGroup δ).toMonoidHom =
-      (weylCoxeterSystem P b).parabolic J' := by
-  refine le_antisymm (Subgroup.map_le_iff_le_comap.mpr
-    ((weylCoxeterSystem P b).parabolic_le_iff.mpr fun j hj ↦ ?_))
-    ((weylCoxeterSystem P b).parabolic_le_iff.mpr fun j' hj' ↦ ?_)
-  · obtain ⟨j', hj', h⟩ := hJ.subset (mem_image_of_mem _ (mem_image_of_mem _ hj))
-    rw [Subgroup.mem_comap, weylCoxeterSystem_simple, MulEquiv.coe_toMonoidHom,
-      Base.conjWeylGroup_ofIdx, ← h, ← weylCoxeterSystem_simple]
-    exact (weylCoxeterSystem P b).simple_mem_parabolic hj'
-  · obtain ⟨_, ⟨j, hj, rfl⟩, h⟩ := hJ.superset (mem_image_of_mem _ hj')
-    refine ⟨_, (weylCoxeterSystem P b).simple_mem_parabolic hj, ?_⟩
-    rw [weylCoxeterSystem_simple, MulEquiv.coe_toMonoidHom, Base.conjWeylGroup_ofIdx, h,
-      weylCoxeterSystem_simple]
-
-/-- The conjugate of `w` by a based automorphism carrying `J` to `J'` lies in `W_{J'}` exactly when
-`w` lies in `W_J`. -/
-theorem conjWeylGroup_mem_parabolic_iff {δ : b.basedAut}
-    (hJ : (δ : P.Aut).indexEquiv '' (Subtype.val '' J) = Subtype.val '' J') {w : P.weylGroup} :
-    b.conjWeylGroup δ w ∈ (weylCoxeterSystem P b).parabolic J' ↔
-      w ∈ (weylCoxeterSystem P b).parabolic J := by
-  rw [← map_conjWeylGroup_parabolic hJ]
-  exact Subgroup.mem_map_iff_mem (b.conjWeylGroup δ).injective
+/-- **Conjugation by a based automorphism `δ` is a diagram automorphism of the Weyl group**: it is
+the automorphism of the Coxeter system induced by the permutation of the simple roots by `δ`. -/
+theorem conjWeylGroup_eq_diagramAut [Finite ι] [CharZero R] [IsDomain R] [P.IsCrystallographic]
+    [P.IsReduced] (δ : b.basedAut) :
+    b.conjWeylGroup δ = (weylCoxeterSystem P b).diagramAut
+      (b.supportPerm (Base.mem_basedAut_iff_forall_mem_support.1 δ.property))
+      (coxeterMatrixOfBase_supportPerm P b _) :=
+  MulEquiv.toMonoidHom_injective <|
+    (weylCoxeterSystem P b).eq_diagramAut_of_forall_apply_simple_eq _ _ _ fun i ↦ by simp
 
 end BasedAut
 

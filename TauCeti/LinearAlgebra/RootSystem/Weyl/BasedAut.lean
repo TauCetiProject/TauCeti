@@ -201,6 +201,7 @@ theorem coe_conjWeylGroup_apply (δ : b.basedAut) (w : P.weylGroup) :
 
 /-- **A based automorphism `δ` conjugates the reflection in `αᵢ` to the reflection in
 `α_{δ i}`.** -/
+@[simp]
 theorem conjWeylGroup_ofIdx (δ : b.basedAut) (i : ι) :
     b.conjWeylGroup δ (weylGroup.ofIdx P i) =
       weylGroup.ofIdx P ((δ : P.Aut).indexEquiv i) := by
