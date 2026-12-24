@@ -12,6 +12,7 @@ import TauCeti.Algebra.Field.Subfield.Basic
 import TauCeti.Algebra.Group.Subgroup.Normalizer
 import TauCeti.NumberTheory.NumberField.ComplexConjugation.MaximalRealSubfield
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Basic
+import TauCeti.NumberTheory.NumberField.ComplexConjugation.CMField
 
 /-!
 # The largest totally real or CM subfield
@@ -300,16 +301,10 @@ theorem mem_maximalRealOrCMSubfield_iff_exists_conj {x : K} :
     x ∈ maximalRealOrCMSubfield K ↔ ∃ y : K, ∀ φ : K →+* ℂ, φ y = conj (φ x) := by
   constructor
   · intro hx
-    rcases isTotallyReal_or_isCMField_maximalRealOrCMSubfield K with h | h
-    · refine ⟨x, fun φ ↦ ?_⟩
-      have hφ := IsTotallyReal.complexEmbedding_isReal
-        (φ.comp (maximalRealOrCMSubfield K).subtype)
-      simpa [ComplexEmbedding.conjugate_coe_eq] using
-        (RingHom.congr_fun (ComplexEmbedding.isReal_iff.mp hφ) ⟨x, hx⟩).symm
-    · refine ⟨IsCMField.complexConj (maximalRealOrCMSubfield K) ⟨x, hx⟩, fun φ ↦ ?_⟩
-      simpa only [RingHom.comp_apply, Subfield.subtype_apply] using
-        IsCMField.complexEmbedding_complexConj _
-          (φ.comp (maximalRealOrCMSubfield K).subtype) ⟨x, hx⟩
+    obtain ⟨c, -, hc⟩ := TauCeti.NumberField.exists_mem_center_isConj
+      (isTotallyReal_or_isCMField_maximalRealOrCMSubfield K)
+    exact ⟨c ⟨x, hx⟩, fun φ ↦
+      (hc (φ.comp (maximalRealOrCMSubfield K).subtype)).eq ⟨x, hx⟩⟩
   · rintro ⟨y, hy⟩
     let τ := toAlgebraicClosure K
     have key : ∀ c ∈ complexConjugations (AlgebraicClosure ℚ), c (τ x) = τ y := by
