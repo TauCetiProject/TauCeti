@@ -676,18 +676,29 @@ theorem norm_setIntegral_le_add_of_disjoint {f : α → E} {H S T : Set α}
     _ ≤ ‖a + (b + c)‖ + ‖a‖ + ‖c‖ := by gcongr; exact norm_sub_le _ _
 
 /-- If `f` is bounded in norm by `c` almost everywhere on a set `C` of finite measure, the
-difference between its integrals over `C` and a measurable subset `A` is bounded by
+difference between its integrals over `C` and a subset `A`, measurable or not, is bounded by
 `c` times the measure of `C \ A`. -/
 theorem norm_setIntegral_sub_setIntegral_le_of_norm_le_const
-    {A C : Set α} (hA : MeasurableSet A) (hAC : A ⊆ C)
-    (hμ : μ C < ∞) {f : α → E} (hf : AEStronglyMeasurable f (μ.restrict C)) {c : ℝ}
-    (hfc : ∀ᵐ x ∂μ.restrict C, ‖f x‖ ≤ c) :
+    {A C : Set α} (hAC : A ⊆ C) (hμ : μ C < ∞) {f : α → E}
+    (hf : AEStronglyMeasurable f (μ.restrict C)) {c : ℝ} (hfc : ∀ᵐ x ∂μ, x ∈ C → ‖f x‖ ≤ c) :
     ‖(∫ x in C, f x ∂μ) - ∫ x in A, f x ∂μ‖ ≤ c * μ.real (C \ A) := by
-  have hi : IntegrableOn f C μ :=
-    IntegrableOn.of_bound hμ hf c hfc
-  rw [← setIntegral_sdiff hA hi hAC]
-  exact norm_setIntegral_le_of_norm_le_const_ae ((measure_mono sdiff_subset).trans_lt hμ)
-    (ae_restrict_of_ae_restrict_of_subset sdiff_subset hfc)
+  have hi : IntegrableOn f C μ := IntegrableOn.of_bound hμ hf c
+    ((ae_restrict_iff₀ (hf.norm.nullMeasurableSet_le aestronglyMeasurable_const)).2 hfc)
+  -- Replace `A` by its intersection with a measurable superset of the same measure.
+  have hA : μ.restrict (C ∩ toMeasurable μ A) = μ.restrict A := le_antisymm
+    ((Measure.restrict_mono_set μ inter_subset_right).trans_eq
+      (Measure.restrict_toMeasurable ((measure_mono hAC).trans_lt hμ).ne))
+    (Measure.restrict_mono_set μ (subset_inter hAC (subset_toMeasurable μ A)))
+  rw [← hA, ← integral_inter_add_sdiff (measurableSet_toMeasurable μ A) hi, add_sub_cancel_left]
+  have h := norm_setIntegral_le_of_norm_le_const_ae' (f := f)
+    ((measure_mono (sdiff_subset (s := C) (t := toMeasurable μ A))).trans_lt hμ)
+    (hfc.mono fun _ hx hxA ↦ hx hxA.1)
+  obtain hC | hC := eq_or_ne (μ C) 0
+  · simp [measureReal_def, measure_mono_null sdiff_subset hC]
+  · obtain ⟨x, hxC, hx⟩ := ((frequently_ae_mem_iff.2 hC).and_eventually hfc).exists
+    exact h.trans <| mul_le_mul_of_nonneg_left (measureReal_mono
+      (sdiff_subset_sdiff_right (subset_toMeasurable μ A))
+      ((measure_mono sdiff_subset).trans_lt hμ).ne) ((norm_nonneg _).trans (hx hxC))
 
 /-- On every set `A`, the set integrals of two integrable functions differ by at most the `L¹`
 distance of the functions. -/

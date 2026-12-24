@@ -787,11 +787,13 @@ theorem two_mul_one_sub_inv_sqrt_one_add_sq_le_sq (t : ℝ) :
   have : 0 ≤ (u - 1) ^ 2 * (u + 2) / u := by positivity
   linarith
 
-/-- A bounded real weight times the surface-factor defect is bounded by half its
+/-- A bounded weight times the surface-factor defect is bounded by half its
 quadratic energy times the weight bound. -/
-theorem norm_sqrt_one_add_sq_mul_sub_le {t w B : ℝ} (hw : ‖w‖ ≤ B) :
-    ‖√(1 + t ^ 2) * w - w‖ ≤ (B / 2) * t ^ 2 := by
-  rw [← sub_one_mul, norm_mul, Real.norm_of_nonneg (sub_nonneg.mpr (Real.one_le_sqrt_one_add_sq t))]
+theorem norm_sqrt_one_add_sq_smul_sub_le {F : Type*} [SeminormedAddCommGroup F] [NormedSpace ℝ F]
+    {t B : ℝ} {w : F} (hw : ‖w‖ ≤ B) :
+    ‖√(1 + t ^ 2) • w - w‖ ≤ (B / 2) * t ^ 2 := by
+  have h : √(1 + t ^ 2) • w - w = (√(1 + t ^ 2) - 1) • w := by rw [sub_smul, one_smul]
+  rw [h, norm_smul, Real.norm_of_nonneg (sub_nonneg.mpr (Real.one_le_sqrt_one_add_sq t))]
   calc
     _ ≤ (t ^ 2 / 2) * B :=
       mul_le_mul (Real.sqrt_one_add_sq_sub_one_le_sq_div_two t) hw
