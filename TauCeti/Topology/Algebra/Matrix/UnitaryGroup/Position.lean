@@ -62,8 +62,7 @@ variable {K : Type*} [DivisionRing K] [TopologicalSpace K] [IsTopologicalRing K]
 theorem isClosed_flagLoweringSubgroup [T2Space K] :
     IsClosed (flagLoweringSubgroup v : Set (GL n K)) := by
   let S (b : Fin (d + 1)) : Submodule Kᵐᵒᵖ (n → K) :=
-    Submodule.span Kᵐᵒᵖ
-      (Set.range fun a : {a : Fin d // a.val < b.val} ↦ v.col a.val.castSucc)
+    Submodule.span Kᵐᵒᵖ ((fun a : Fin d ↦ v.col a.castSucc) '' {a | a.val < b.val})
   have h_eq : (flagLoweringSubgroup v : Set (GL n K)) =
       ⋂ b : Fin (d + 1), {g : GL n K | (((g : Matrix n n K) - 1) * v).col b ∈ S b} := by
     ext g
