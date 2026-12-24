@@ -115,13 +115,13 @@ theorem lineLagrangian_val (β : maximalRealSubfield E) :
     (P.lineLagrangian W β).val = LinearMap.range (P.l + (W.j⁻¹ * (β : E)) • P.k).mulVecLin :=
   (rfl)
 
-/-- Distinct `β` give distinct line Lagrangians. -/
+/-- When `p` is nonempty, distinct `β` give distinct line Lagrangians. -/
 theorem lineLagrangian_injective [Nonempty p] : Function.Injective (P.lineLagrangian W) := by
   intro β β' h
   have h' := CompleteSplitting.range_l_add_smul_k_inj.1 (congrArg Subtype.val h)
   exact Subtype.ext (mul_left_cancel₀ (inv_ne_zero W.j_ne_zero) h')
 
-/-- No line Lagrangian is the Lagrangian of `P`. -/
+/-- When `p` is nonempty, no line Lagrangian is the Lagrangian of `P`. -/
 theorem lineLagrangian_val_ne [Nonempty p] (β : maximalRealSubfield E) :
     (P.lineLagrangian W β).val ≠ P.lagrangian := by
   intro h
