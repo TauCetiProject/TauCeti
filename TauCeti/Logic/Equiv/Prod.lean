@@ -97,13 +97,13 @@ theorem prodBoolEquiv_apply_false (x : {x // c x = true}) :
     hf.prodBoolEquiv hc (x, false) = f x := (rfl)
 
 /-- A point `x` of colour `true` corresponds to the pair `(x, true)`. -/
-theorem prodBoolEquiv_symm_apply {x : α} (h : c x = true) :
+theorem prodBoolEquiv_symm_apply_of_eq_true {x : α} (h : c x = true) :
     (hf.prodBoolEquiv hc).symm x = (⟨x, h⟩, true) := by
   rw [Equiv.symm_apply_eq, prodBoolEquiv_apply_true]
 
 /-- The image under the involution of a point `x` of colour `true` corresponds to the pair
 `(x, false)`. -/
-theorem prodBoolEquiv_symm_apply_apply {x : α} (h : c x = true) :
+theorem prodBoolEquiv_symm_apply_map_of_eq_true {x : α} (h : c x = true) :
     (hf.prodBoolEquiv hc).symm (f x) = (⟨x, h⟩, false) := by
   rw [Equiv.symm_apply_eq, prodBoolEquiv_apply_false]
 

@@ -224,8 +224,8 @@ theorem faceOf_quadrangulation_false_eq_iff {d d' : D} :
     M.quadrangulation.faceOf (d, false) = M.quadrangulation.faceOf (d', false) ↔
       M.edgeOf d = M.edgeOf d' := by
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · exact ((faceOf_eq_faceOf_iff _).1 h).apply_eq_of_apply_eq (f := M.innerEdge)
-      M.innerEdge_facePerm
+  · simpa [innerEdge] using
+      ((faceOf_eq_faceOf_iff _).1 h).apply_eq_of_apply_eq (f := M.innerEdge) M.innerEdge_facePerm
   · obtain rfl | rfl := M.edgeOf_eq_edgeOf_iff.1 h
     · rfl
     · rw [← facePerm_quadrangulation_iterate_two, iterate_succ_apply', iterate_one,
@@ -244,8 +244,16 @@ def quadrangulationVertexEquiv : M.Vertex ⊕ M.Face ≃ M.quadrangulation.Verte
     · exact (M.vertexOf_quadrangulation_false_ne_true h).elim
     · exact (M.vertexOf_quadrangulation_true_ne_false h).elim
     · exact congrArg Sum.inl (Quotient.sound (M.vertexOf_eq_vertexOf_iff.1 (by simpa using h)))
-  left_inv := by rintro (⟨⟨d⟩⟩ | ⟨⟨d⟩⟩) <;> rfl
-  right_inv := by rintro ⟨d, _ | _⟩ <;> rfl
+  left_inv := by
+    rintro (v | f)
+    · obtain ⟨d, rfl⟩ := M.vertexOf_surjective v
+      simp only [vertexOf_def, Sum.elim_inl, Quotient.map_mk, Quotient.lift_mk, Bool.cond_true]
+    · obtain ⟨d, rfl⟩ := M.faceOf_surjective f
+      simp only [faceOf_def, Sum.elim_inr, Quotient.map_mk, Quotient.lift_mk, Bool.cond_false]
+  right_inv v := by
+    obtain ⟨⟨d, _ | _⟩, rfl⟩ := M.quadrangulation.vertexOf_surjective v
+    · simp only [vertexOf_def, Quotient.lift_mk, Bool.cond_false, Sum.elim_inr, Quotient.map_mk]
+    · simp only [vertexOf_def, Quotient.lift_mk, Bool.cond_true, Sum.elim_inl, Quotient.map_mk]
 
 /-- The vertex of a dart `d` of the map corresponds to the vertex of `(d, true)`. -/
 @[simp]
@@ -284,9 +292,9 @@ def quadrangulationEdgeEquiv : D ≃ M.quadrangulation.Edge where
       rw [edgeOf_def, edgeOf_def, Quotient.sound h]
     obtain rfl | rfl := M.quadrangulation.edgeOf_eq_edgeOf_iff.1 h' <;> simp
   left_inv d := by simp only [edgeOf_def, Quotient.lift_mk]
-  right_inv := by
-    rintro ⟨d, b⟩
-    refine ((edgeOf_eq_edgeOf_iff _).2 ?_).trans (edgeOf_def _ (d, b))
+  right_inv e := by
+    obtain ⟨⟨d, b⟩, rfl⟩ := M.quadrangulation.edgeOf_surjective e
+    rw [edgeOf_def _ (d, b), Quotient.lift_mk, ← edgeOf_def, edgeOf_eq_edgeOf_iff]
     cases b <;> simp
 
 /-- The corner of `d` corresponds to the edge of the dart `(d, true)`. -/
@@ -302,20 +310,28 @@ theorem quadrangulationEdgeEquiv_symm_edgeOf (x : D × Bool) :
   rw [symm_apply_eq, quadrangulationEdgeEquiv_apply, edgeOf_eq_edgeOf_iff]
   cases b <;> simp
 
+/-- Two darts give the same edge of the quadrangulation iff they come from the same corner of the
+map, that is, iff they have the same first coordinate. -/
+@[simp]
+theorem edgeOf_quadrangulation_eq_iff {x y : D × Bool} :
+    M.quadrangulation.edgeOf x = M.quadrangulation.edgeOf y ↔ x.1 = y.1 := by
+  rw [← M.quadrangulationEdgeEquiv.symm.apply_eq_iff_eq, quadrangulationEdgeEquiv_symm_edgeOf,
+    quadrangulationEdgeEquiv_symm_edgeOf]
+
 /-- The faces of the quadrangulation are the edges of the map: each face contains one edge. -/
 def quadrangulationFaceEquiv : M.Edge ≃ M.quadrangulation.Face where
   toFun := Quotient.map (·, false) fun _ _ h ↦ (faceOf_eq_faceOf_iff _).1 <|
     M.faceOf_quadrangulation_false_eq_iff.2 (by rw [edgeOf_def, edgeOf_def, Quotient.sound h])
   invFun := Quotient.lift M.innerEdge fun _ _ h ↦ h.apply_eq_of_apply_eq M.innerEdge_facePerm
-  left_inv := by
-    rintro ⟨d⟩
-    exact M.edgeOf_def d
-  right_inv := by
-    rintro ⟨d, _ | _⟩
-    · exact congrArg (Quotient.map _ _) (M.edgeOf_def d)
-    · refine (congrArg (Quotient.map _ _) (M.edgeOf_def (M.σ.symm d))).trans ?_
-      refine (faceOf_def _ _).symm.trans (Eq.trans ?_ (faceOf_def _ (d, true)))
-      rw [faceOf_quadrangulation_true]
+  left_inv e := by
+    obtain ⟨d, rfl⟩ := M.edgeOf_surjective e
+    simp only [edgeOf_def, Quotient.map_mk, Quotient.lift_mk, innerEdge, Bool.cond_false]
+  right_inv f := by
+    obtain ⟨d, rfl⟩ : ∃ d, M.quadrangulation.faceOf (d, false) = f := by
+      obtain ⟨⟨d, _ | _⟩, rfl⟩ := M.quadrangulation.faceOf_surjective f
+      exacts [⟨d, rfl⟩, ⟨M.σ.symm d, (M.faceOf_quadrangulation_true d).symm⟩]
+    simp only [faceOf_def, Quotient.lift_mk, innerEdge, Bool.cond_false, edgeOf_def,
+      Quotient.map_mk]
 
 /-- The edge of a dart `d` of the map corresponds to the face of `(d, false)`. -/
 @[simp]
@@ -520,7 +536,7 @@ theorem IsConnected.exists_prodCongr_eq_of_smul_quadrangulation_eq (hM : M.IsCon
   obtain ⟨ρ, rfl⟩ := τ.exists_prodCongrLeft_eq key
   have hρ : ρ = fun _ ↦ ρ true := funext fun b ↦ Equiv.ext fun d ↦ by
     cases b
-    · exact congrArg Prod.fst (hα (d, true))
+    · simpa using hα (d, true)
     · rfl
   have hρ' : (ρ true).prodCongr (Equiv.refl Bool) = prodCongrLeft ρ := by
     rw [hρ, prodCongr_refl_right]
