@@ -57,11 +57,13 @@ on `Additive (AlgebraicK1 B)`.
   by `n`.
 * `TauCeti.AlgebraicK1.toAdditive_map_smul`, `RingHom.algebraicK1Transfer_smul`: `f^*` and `f_*` are
   `K₀(A)`-linear.
-* `TauCeti.AlgebraicK1.splitK0Extend_smul`: compatibility with extension of the base ring `A`.
+* `TauCeti.AlgebraicK1.finiteProjectiveModulesSplitK0Extend_smul`: compatibility with extension of
+  the base ring `A`.
 * `RingHom.algebraicK1Transfer_map`: `f_* (f^* x) = [B] • x`;
   `RingHom.algebraicK1Transfer_map_of_basis` is the case of a free algebra.
-* `RingHom.algebraicK1Transfer_smul_map`, `RingHom.algebraicK1Transfer_extend_smul`: the projection
-  formulas for a commutative algebra.
+* `RingHom.algebraicK1Transfer_smul_map` and
+  `RingHom.algebraicK1Transfer_finiteProjectiveModulesSplitK0Extend_smul`: the projection formulas
+  for a commutative algebra.
 
 ## References
 
@@ -137,8 +139,8 @@ theorem toAdditive_map_smul {C : Type u} [Ring C] [Algebra A C] (f : B →ₐ[A]
 
 /-- **Extension of the base ring.** For commutative rings `A → A'` and an `A'`-algebra `B`, a class
 in `K₀(A)` acts on `K₁(B)` as its image in `K₀(A')` does. -/
-theorem splitK0Extend_smul {A' : Type u} [CommRing A'] [Algebra A A'] [Algebra A' B]
-    [IsScalarTower A A' B]
+theorem finiteProjectiveModulesSplitK0Extend_smul {A' : Type u} [CommRing A'] [Algebra A A']
+    [Algebra A' B] [IsScalarTower A A' B]
     (r : SplitK0.{u} (finiteProjectiveModules A).FullSubcategory) (x : Additive (AlgebraicK1 B)) :
     (algebraMap A A').finiteProjectiveModulesSplitK0Extend r • x = r • x := by
   induction x using induction_bassK1 with | _ x
@@ -222,14 +224,14 @@ variable {A B : Type u} [CommRing A] [CommRing B] [Algebra A B]
 
 /-- **The projection formula, for classes extended from `K₀(A)`.** For a commutative finite
 projective `A`-algebra `B`, `f_* (f^* r • x) = r • f_* x` for `r ∈ K₀(A)` and `x ∈ K₁(B)`. -/
-theorem algebraicK1Transfer_extend_smul
+theorem algebraicK1Transfer_finiteProjectiveModulesSplitK0Extend_smul
     (hfin : letI := (RingHom.op (algebraMap A B)).toModule; Module.Finite Aᵐᵒᵖ Bᵐᵒᵖ)
     (hproj : letI := (RingHom.op (algebraMap A B)).toModule; Module.Projective Aᵐᵒᵖ Bᵐᵒᵖ)
     (r : SplitK0.{u} (finiteProjectiveModules A).FullSubcategory) (x : Additive (AlgebraicK1 B)) :
     ((algebraMap A B).algebraicK1Transfer hfin hproj).toAdditive
         ((algebraMap A B).finiteProjectiveModulesSplitK0Extend r • x) =
       r • ((algebraMap A B).algebraicK1Transfer hfin hproj).toAdditive x := by
-  rw [AlgebraicK1.splitK0Extend_smul]
+  rw [AlgebraicK1.finiteProjectiveModulesSplitK0Extend_smul]
   exact algebraicK1Transfer_smul (Algebra.ofId A B) hfin hproj r x
 
 /-- **The projection formula, for classes extended from `K₁(A)`.** For a commutative finite

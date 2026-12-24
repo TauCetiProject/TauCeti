@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Extension
-import TauCeti.Algebra.Module.Opposite
+import TauCeti.Algebra.Group.Action.Opposite
 import TauCeti.LinearAlgebra.TensorProduct.Balanced.Commutative
 import TauCeti.LinearAlgebra.TensorProduct.Balanced.RightExtension
 
@@ -24,8 +24,9 @@ possibly noncommutative rings. Each comparison is given on pure tensors and is n
   `C ⊗_B (X ⊗[A] M) ≃ₗ[C] (C ⊗_B X) ⊗[A] M`.
 * `TauCeti.BalancedExtension.opAlgebraMapTensorProductEquiv`: for a right `A`-module `X`, the
   tensor product `X ⊗_A B` is `X ⊗[A] B`. This identification respects the right `A`-actions.
-* `TauCeti.BalancedExtension.opAlgebraMapTensorEquiv`: for commutative `B` and a `B`-module `Q`,
-  the projection isomorphism `(X ⊗_A B) ⊗[B] Q ≃+ X ⊗[A] Q`, which respects the right `A`-actions.
+* `TauCeti.BalancedExtension.opAlgebraMapTensorCancelEquiv`: for commutative `B` and a `B`-module
+  `Q`, the projection isomorphism `(X ⊗_A B) ⊗[B] Q ≃+ X ⊗[A] Q`, which respects the right
+  `A`-actions.
 * `TauCeti.BalancedExtension.tensorCancelEquiv`: for commutative rings `A → A'` and a module `X`
   over an `A'`-algebra `B`, `X ⊗[A'] (A' ⊗_A M) ≃ₗ[B] X ⊗[A] M`.
 
@@ -37,14 +38,15 @@ public section
 
 open TensorProduct
 
-universe u v
+universe u v w
 
 namespace TauCeti.BalancedExtension
 
 section Algebra
 
-variable {A : Type u} [CommRing A] {B C : Type v} [Ring B] [Ring C] [Algebra A B] [Algebra A C]
-  (f : B →ₐ[A] C) (X : Type*) [AddCommGroup X] [Module A X] [Module B X] [IsScalarTower A B X]
+variable {A : Type u} [CommRing A] {B : Type v} {C : Type w} [Ring B] [Ring C]
+  [Algebra A B] [Algebra A C] (f : B →ₐ[A] C)
+  (X : Type*) [AddCommGroup X] [Module A X] [Module B X] [IsScalarTower A B X]
   (M : Type*) [AddCommGroup M] [Module A M]
 
 attribute [local instance] moduleBase
@@ -163,10 +165,8 @@ theorem opAlgebraMapTensorProductEquiv_smul (a : Aᵐᵒᵖ)
   induction t using induction_on with
   | tmul b x =>
     induction a with | _ a
-    rw [smul_tmul, opAlgebraMapTensorProductEquiv_tmul, opAlgebraMapTensorProductEquiv_tmul,
-      TensorProduct.smul_tmul', op_smul_eq_smul, TensorProduct.smul_tmul, Algebra.smul_def,
+    simp [smul_tmul, TensorProduct.smul_tmul', TensorProduct.smul_tmul, Algebra.smul_def,
       Algebra.commutes]
-    simp
   | add s t hs ht => rw [smul_add, _root_.map_add, hs, ht, _root_.map_add, smul_add]
 
 /-- `TauCeti.BalancedExtension.opAlgebraMapTensorProductEquiv` is natural in the right
@@ -192,8 +192,8 @@ attribute [local instance] moduleBase
 
 /-- For a commutative algebra `B` over a commutative ring `A`, a right `A`-module `X` and a
 `B`-module `Q`, the tensor product `(X ⊗_A B) ⊗[B] Q` is `X ⊗[A] Q`. It respects the right
-`A`-actions (`TauCeti.BalancedExtension.opAlgebraMapTensorEquiv_smul`). -/
-noncomputable def opAlgebraMapTensorEquiv :
+`A`-actions (`TauCeti.BalancedExtension.opAlgebraMapTensorCancelEquiv_smul`). -/
+noncomputable def opAlgebraMapTensorCancelEquiv :
     BalancedExtension (RingHom.op (algebraMap A B)) X ⊗[B] Q ≃+ X ⊗[A] Q :=
   let c := (opAlgebraMapTensorProductEquiv A B X).trans (TensorProduct.comm A X B).toAddEquiv
   have hc (b : Bᵐᵒᵖ) (x : X) : c (tmul _ b x) = b.unop ⊗ₜ x :=
@@ -209,48 +209,42 @@ noncomputable def opAlgebraMapTensorEquiv :
       (TensorProduct.comm A Q X).toAddEquiv
 
 @[simp]
-theorem opAlgebraMapTensorEquiv_tmul (b : Bᵐᵒᵖ) (x : X) (q : Q) :
-    opAlgebraMapTensorEquiv A B X Q (tmul (RingHom.op (algebraMap A B)) b x ⊗ₜ[B] q) =
+theorem opAlgebraMapTensorCancelEquiv_tmul (b : Bᵐᵒᵖ) (x : X) (q : Q) :
+    opAlgebraMapTensorCancelEquiv A B X Q (tmul (RingHom.op (algebraMap A B)) b x ⊗ₜ[B] q) =
       x ⊗ₜ (b.unop • q) := by
-  refine (congrArg (fun t ↦ TensorProduct.comm A Q X
-    (AlgebraTensorModule.cancelBaseChange A B B Q X (q ⊗ₜ TensorProduct.comm A X B t)))
-      (opAlgebraMapTensorProductEquiv_tmul A B X b x)).trans ?_
-  simp
+  simp [opAlgebraMapTensorCancelEquiv]
 
 @[simp]
-theorem opAlgebraMapTensorEquiv_symm_tmul (x : X) (q : Q) :
-    (opAlgebraMapTensorEquiv A B X Q).symm (x ⊗ₜ q) =
+theorem opAlgebraMapTensorCancelEquiv_symm_tmul (x : X) (q : Q) :
+    (opAlgebraMapTensorCancelEquiv A B X Q).symm (x ⊗ₜ q) =
       tmul (RingHom.op (algebraMap A B)) 1 x ⊗ₜ[B] q := by
-  rw [AddEquiv.symm_apply_eq, opAlgebraMapTensorEquiv_tmul, MulOpposite.unop_one, one_smul]
+  rw [AddEquiv.symm_apply_eq, opAlgebraMapTensorCancelEquiv_tmul, MulOpposite.unop_one, one_smul]
 
 variable {X}
 
-/-- `TauCeti.BalancedExtension.opAlgebraMapTensorEquiv` respects the right `A`-actions. -/
-theorem opAlgebraMapTensorEquiv_smul (a : Aᵐᵒᵖ)
+/-- `TauCeti.BalancedExtension.opAlgebraMapTensorCancelEquiv` respects the right `A`-actions. -/
+theorem opAlgebraMapTensorCancelEquiv_smul (a : Aᵐᵒᵖ)
     (t : BalancedExtension (RingHom.op (algebraMap A B)) X ⊗[B] Q) :
-    opAlgebraMapTensorEquiv A B X Q (RingHom.op (algebraMap A B) a • t) =
-      a • opAlgebraMapTensorEquiv A B X Q t := by
+    opAlgebraMapTensorCancelEquiv A B X Q (RingHom.op (algebraMap A B) a • t) =
+      a • opAlgebraMapTensorCancelEquiv A B X Q t := by
   have : IsCentralScalar A X := .of_isScalarTower A X
   induction t using TensorProduct.inductionOn with
   | tmul t q =>
     induction t using induction_on with
     | tmul b x =>
       induction a with | _ a
-      rw [TensorProduct.smul_tmul', smul_tmul, opAlgebraMapTensorEquiv_tmul,
-        opAlgebraMapTensorEquiv_tmul, TensorProduct.smul_tmul', op_smul_eq_smul,
-        TensorProduct.smul_tmul, ← algebraMap_smul B a (_ : Q), ← mul_smul, mul_comm]
-      simp
+      simp [smul_tmul, TensorProduct.smul_tmul', TensorProduct.smul_tmul, mul_smul, smul_comm a]
     | add s t hs ht => rw [TensorProduct.add_tmul, smul_add, _root_.map_add, hs, ht,
         _root_.map_add, smul_add]
   | add s t hs ht => rw [smul_add, _root_.map_add, hs, ht, _root_.map_add, smul_add]
 
-/-- `TauCeti.BalancedExtension.opAlgebraMapTensorEquiv` is natural in the right `A`-module. -/
-theorem opAlgebraMapTensorEquiv_rTensor_map {X' : Type*} [AddCommGroup X'] [Module A X']
+/-- `TauCeti.BalancedExtension.opAlgebraMapTensorCancelEquiv` is natural in the right `A`-module. -/
+theorem opAlgebraMapTensorCancelEquiv_rTensor_map {X' : Type*} [AddCommGroup X'] [Module A X']
     [Module Aᵐᵒᵖ X'] [IsScalarTower A Aᵐᵒᵖ X'] (g : X →ₗ[Aᵐᵒᵖ] X')
     (t : BalancedExtension (RingHom.op (algebraMap A B)) X ⊗[B] Q) :
-    opAlgebraMapTensorEquiv A B X' Q
+    opAlgebraMapTensorCancelEquiv A B X' Q
         (AlgebraTensorModule.rTensor B Q (map (RingHom.op (algebraMap A B)) g) t) =
-      AlgebraTensorModule.rTensor A Q g (opAlgebraMapTensorEquiv A B X Q t) := by
+      AlgebraTensorModule.rTensor A Q g (opAlgebraMapTensorCancelEquiv A B X Q t) := by
   induction t using TensorProduct.inductionOn with
   | tmul t q =>
     induction t using induction_on with
