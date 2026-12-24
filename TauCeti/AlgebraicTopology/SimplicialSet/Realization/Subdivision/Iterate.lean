@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicTopology.SimplicialSet.Realization.Subdivision.Nonsingular
 public import TauCeti.AlgebraicTopology.SimplicialSet.Subdivision.Nonsingular
-public import TauCeti.Topology.ContinuousMap.Basic
 public import TauCeti.Topology.Homotopy.Homotopic.Rel
 
 /-!
@@ -187,9 +186,9 @@ def lastVertexIterRelativeHomotopyClassEquiv :
         Set.EqOn F (fun _ ↦ b) (Set.range (toTop.map ((sdIter r).map f)))} ↦
       F.val.HomotopicRel G.val (Set.range (toTop.map ((sdIter r).map f)))) :=
   (X.sdIterRealizationHomeomorph r).homotopicRelQuotCongr
-    (sdIterRealizationHomeomorph_preimage_range f r) fun g ↦
-      (X.sdIterRealizationHomeomorph r).toContinuousMap.eqOn_const_iff_comp
-        (sdIterRealizationHomeomorph_image_range f r) g b
+    (sdIterRealizationHomeomorph_preimage_range f r) fun g ↦ by
+      rw [← sdIterRealizationHomeomorph_image_range f r]
+      exact Set.eqOn_comp_right_iff.symm
 
 /-- On representatives, the class bijection is precomposition with the realized iterated
 last-vertex map. -/
@@ -210,9 +209,9 @@ theorem lastVertexIterRelativeHomotopyClassEquiv_symm_mk
     (hF : Set.EqOn F (fun _ ↦ b) (Set.range (toTop.map ((sdIter r).map f)))) :
     (lastVertexIterRelativeHomotopyClassEquiv f b r).symm (Quot.mk _ ⟨F, hF⟩) =
       Quot.mk _ ⟨F.comp (X.sdIterRealizationHomeomorph r).symm.toContinuousMap,
-        ((X.sdIterRealizationHomeomorph r).symm.toContinuousMap.eqOn_const_iff_comp (by
+        hF.comp_right (Set.mapsTo_iff_image_subset.2 (by
           rw [Homeomorph.coe_toContinuousMap, Homeomorph.image_symm,
-            sdIterRealizationHomeomorph_preimage_range]) F b).1 hF⟩ := by
+            sdIterRealizationHomeomorph_preimage_range]))⟩ := by
   rw [lastVertexIterRelativeHomotopyClassEquiv, Homeomorph.homotopicRelQuotCongr_symm_mk]
 
 end SSet
