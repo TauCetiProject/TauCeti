@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Analytic.Order
 public import Mathlib.Analysis.Complex.CauchyIntegral
+import Mathlib.Analysis.Calculus.Deriv.Star
 import Mathlib.Analysis.Complex.Convex
 import Mathlib.Analysis.Normed.Module.Connected
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
@@ -21,7 +22,9 @@ real line—are equal (`DifferentiableOn.eqOn_of_frequently_ofReal_eq`,
 `Differentiable.eq_of_frequently_ofReal_eq`, `Differentiable.eq_of_ofReal_gt_eq`,
 `Differentiable.eq_of_ofReal_eq`). In particular, if such an `Ω` is also invariant under
 translation by a real `T`, a holomorphic function on `Ω` that is `T`-periodic on the real line is
-`T`-periodic on `Ω` (`DifferentiableOn.apply_add_eq_of_ofReal_add_eq`). Likewise, a holomorphic
+`T`-periodic on `Ω` (`DifferentiableOn.apply_add_eq_of_ofReal_add_eq`). An entire function that is
+purely imaginary on the real line is minus its reflection `z ↦ conj (g (conj z))`
+(`Differentiable.conj_apply_conj_eq_neg`). Likewise, a holomorphic
 function on `Ω` vanishing on `Ω ∩ ℝ` vanishes identically on `Ω`
 (`DifferentiableOn.eqOn_zero_of_zero_on_real_axis`). This is the identity principle
 `AnalyticOnNhd.eq_of_frequently_eq`, applied at an accumulation point on the real axis. It is the
@@ -109,6 +112,14 @@ theorem Differentiable.eq_of_ofReal_gt_eq {f g : ℂ → E} (hf : Differentiable
 theorem Differentiable.eq_of_ofReal_eq {f g : ℂ → E} (hf : Differentiable ℂ f)
     (hg : Differentiable ℂ g) (h : ∀ t : ℝ, f t = g t) : f = g :=
   hf.eq_of_ofReal_gt_eq hg (a := 0) fun t _ => h t
+
+open ComplexConjugate in
+/-- An entire function `g` with `Re g = 0` on `ℝ` satisfies `conj (g (conj z)) = -g z`. -/
+theorem Differentiable.conj_apply_conj_eq_neg {g : ℂ → ℂ} (hg : Differentiable ℂ g)
+    (h : ∀ x : ℝ, (g x).re = 0) (z : ℂ) : conj (g (conj z)) = -g z := by
+  have hg' : Differentiable ℂ fun z ↦ conj (g (conj z)) := fun z ↦
+    differentiableAt_conj_conj_iff.2 (hg (conj z))
+  exact congrFun (hg'.eq_of_ofReal_eq hg.neg fun x ↦ by apply Complex.ext <;> simp [h x]) z
 
 /-- Two holomorphic functions on the slit plane agreeing on the positive real axis agree
 throughout the slit plane. -/

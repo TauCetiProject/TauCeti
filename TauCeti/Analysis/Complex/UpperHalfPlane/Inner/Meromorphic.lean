@@ -7,10 +7,9 @@ module
 
 public import Mathlib.Analysis.Meromorphic.NormalForm
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Inner.Basic
-import Mathlib.Analysis.Complex.Convex
-import Mathlib.Analysis.Meromorphic.RCLike
 import TauCeti.Analysis.Meromorphic.Conj
 import TauCeti.Analysis.Meromorphic.Identity
+import TauCeti.Topology.Closure
 import TauCeti.Topology.ContinuousOn.PuncturedNhds
 
 /-!
@@ -20,7 +19,8 @@ An inner function `θ` of the upper half-plane `ℂ₊` is *meromorphic inner* w
 meromorphic function on `ℂ` (`TauCeti.IsMeromorphicInner`). The extension is unique once it is put
 in Mathlib's normal form, which gives it the value `0` at its poles
 (`TauCeti.IsMeromorphicInner.existsUnique_meromorphicNFOn`), so the structure of `θ` can be read
-off from a function `θ` that is inner and in normal form on all of `ℂ`. For such a function:
+off from a function `θ` that is inner and in normal form on all of `ℂ`. For such a function (the
+statement about orders only needs `θ` to be meromorphic on `ℂ`):
 
 * `θ(z) = 1 / θ#(z)` for every `z`, where `θ#(z) = conj (θ (conj z))`
   (`TauCeti.IsUpperHalfPlaneInner.eq_inv_conj`): the function `θ θ#` is meromorphic on `ℂ` and
@@ -64,9 +64,9 @@ theorem isMeromorphicInner_iff : IsMeromorphicInner θ ↔
   Iff.rfl
 
 /-- Being meromorphic inner only depends on the values in the upper half-plane. -/
-theorem isMeromorphicInner_congr (h : EqOn θ φ upperHalfPlaneSet) :
+theorem _root_.Set.EqOn.isMeromorphicInner_iff (h : EqOn θ φ upperHalfPlaneSet) :
     IsMeromorphicInner θ ↔ IsMeromorphicInner φ := by
-  rw [isMeromorphicInner_iff, isMeromorphicInner_iff, isUpperHalfPlaneInner_congr h]
+  rw [TauCeti.isMeromorphicInner_iff, TauCeti.isMeromorphicInner_iff, h.isUpperHalfPlaneInner_iff]
   exact and_congr_right fun _ ↦ exists_congr fun Θ ↦ and_congr_right fun _ ↦
     ⟨h.symm.trans, h.trans⟩
 
@@ -142,12 +142,46 @@ private theorem eventually_mul_conj_eq_one (hθ : IsUpperHalfPlaneInner θ) (hm 
   -- Otherwise the identity fails at every real point near `0`, but it holds almost everywhere.
   have h0 : Tendsto ((↑) : ℝ → ℂ) (𝓝[≠] 0) (𝓝[≠] 0) := by
     simpa using continuous_ofReal.continuousAt.tendsto_nhdsNE (x := (0 : ℝ)) ofReal_injective
-  obtain ⟨u, hu, huo, hu0⟩ := mem_nhdsWithin.1 (h0.eventually h)
-  have hne : (u ∩ {0}ᶜ).Nonempty := nonempty_of_mem (f := 𝓝[≠] (0 : ℝ))
-    (inter_mem (mem_nhdsWithin_of_mem_nhds (hu.mem_nhds huo)) self_mem_nhdsWithin)
-  obtain ⟨x, hx, hxu⟩ := (Measure.dense_of_ae
-    (hθ.ae_analyticAt_and_norm_eq_one hm)).exists_mem_open (hu.inter isOpen_compl_singleton) hne
-  exact hu0 hxu (by simp [mul_conj', hx.2])
+  obtain ⟨x, hx, hx0⟩ := (((Measure.dense_of_ae
+    (hθ.ae_analyticAt_and_norm_eq_one hm)).frequently_mem_nhdsWithin
+      isOpen_compl_singleton).and_eventually (h0.eventually h)).exists
+  exact hx0 (by simp [mul_conj', hx.2])
+
+/-- The order of a meromorphic inner function at `conj z` is minus its order at `z`: its poles are
+the conjugates of its zeros, with the same multiplicities. -/
+theorem meromorphicOrderAt_conj (hθ : IsUpperHalfPlaneInner θ) (hm : Meromorphic θ) (z : ℂ) :
+    meromorphicOrderAt θ (conj z) = -meromorphicOrderAt θ z := by
+  have h : θ =ᶠ[𝓝[≠] (conj z)] (conj ∘ θ ∘ conj)⁻¹ :=
+    (meromorphicOn_univ.2 hm).eventuallyEq_of_isPreconnected
+      (meromorphicOn_univ.2 hm.conj_conj.inv) isPreconnected_univ (mem_univ 0) (mem_univ _)
+      ((hθ.eventually_mul_conj_eq_one hm).mono fun _ ↦ eq_inv_of_mul_eq_one_left)
+  rw [meromorphicOrderAt_congr h, meromorphicOrderAt_inv, meromorphicOrderAt_conj_conj, conj_conj]
+
+/-- An inner function that is meromorphic on `ℂ` does not vanish to infinite order. -/
+theorem meromorphicOrderAt_ne_top (hθ : IsUpperHalfPlaneInner θ) (hm : Meromorphic θ) (z : ℂ) :
+    meromorphicOrderAt θ z ≠ ⊤ := by
+  obtain ⟨w, hw, hw0⟩ := hθ.exists_ne_zero
+  refine hm.exists_meromorphicOrderAt_ne_top_iff_forall.1 ⟨w, ?_⟩ z
+  have ha := hθ.differentiableOn.analyticAt (isOpen_upperHalfPlaneSet.mem_nhds hw)
+  rw [ha.meromorphicNFAt.meromorphicOrderAt_eq_zero_iff.2 hw0]
+  exact WithTop.zero_ne_top
+
+/-- A meromorphic inner function has order `0` at each real point. -/
+theorem meromorphicOrderAt_ofReal (hθ : IsUpperHalfPlaneInner θ) (hm : Meromorphic θ) (x : ℝ) :
+    meromorphicOrderAt θ x = 0 := by
+  have h := hθ.meromorphicOrderAt_conj hm x
+  rw [conj_ofReal] at h
+  obtain ⟨n, hn⟩ := WithTop.ne_top_iff_exists.1 (hθ.meromorphicOrderAt_ne_top hm x)
+  rw [← hn] at h ⊢
+  norm_cast at h ⊢
+  omega
+
+/-- An inner function that is meromorphic on `ℂ` is nonzero off a discrete closed set. For a normal
+form, which vanishes at its poles, this set contains the poles as well as the zeros. -/
+theorem eventually_codiscrete_ne_zero (hθ : IsUpperHalfPlaneInner θ) (hm : Meromorphic θ) :
+    ∀ᶠ z in codiscrete ℂ, θ z ≠ 0 :=
+  hm.eventually_codiscrete_ne_zero (x := I) <|
+    (meromorphicOrderAt_ne_top_iff_eventually_ne_zero (hm I)).1 (hθ.meromorphicOrderAt_ne_top hm I)
 
 variable (hθ : IsUpperHalfPlaneInner θ) (hm : MeromorphicNFOn θ univ)
 
@@ -157,62 +191,30 @@ include hθ hm
 on `ℂ`, then `θ(z) = 1 / conj (θ (conj z))` for every `z`. At the zeros and the poles of `θ` both
 sides are `0`. -/
 theorem eq_inv_conj (z : ℂ) : θ z = (conj (θ (conj z)))⁻¹ := by
-  have hm' : MeromorphicNFOn (conj ∘ θ ∘ conj) univ := by
-    rw [← toMeromorphicNFOn_eq_self, toMeromorphicNFOn_conj_conj, preimage_univ,
-      toMeromorphicNFOn_eq_self.2 hm]
-  refine hm.eqOn_of_isPreconnected (g := (conj ∘ θ ∘ conj)⁻¹) (fun _ _ ↦ (hm' (mem_univ _)).inv)
+  refine hm.eqOn_of_isPreconnected (g := (conj ∘ θ ∘ conj)⁻¹)
+    (by rw [meromorphicNFOn_inv, meromorphicNFOn_conj_conj_iff, preimage_univ]; exact hm)
     isPreconnected_univ (mem_univ 0) ?_ (mem_univ z)
   filter_upwards [hθ.eventually_mul_conj_eq_one (meromorphicOn_univ.1 hm.meromorphicOn)] with w hw
   exact eq_inv_of_mul_eq_one_left hw
-
-/-- The order of a meromorphic inner function at `conj z` is minus its order at `z`: its poles are
-the conjugates of its zeros, with the same multiplicities. -/
-theorem meromorphicOrderAt_conj (z : ℂ) :
-    meromorphicOrderAt θ (conj z) = -meromorphicOrderAt θ z := by
-  have h : θ = (conj ∘ θ ∘ conj)⁻¹ := funext (hθ.eq_inv_conj hm)
-  conv_lhs => rw [h, meromorphicOrderAt_inv, meromorphicOrderAt_conj_conj, conj_conj]
-
-/-- A meromorphic inner function in normal form does not vanish to infinite order. -/
-theorem meromorphicOrderAt_ne_top (z : ℂ) : meromorphicOrderAt θ z ≠ ⊤ := by
-  obtain ⟨w, -, hw⟩ := hθ.exists_ne_zero
-  refine (meromorphicOn_univ.1 hm.meromorphicOn).exists_meromorphicOrderAt_ne_top_iff_forall.1
-    ⟨w, ?_⟩ z
-  rw [(hm (mem_univ w)).meromorphicOrderAt_eq_zero_iff.2 hw]
-  exact WithTop.zero_ne_top
-
-/-- A meromorphic inner function has order `0` at each real point. -/
-theorem meromorphicOrderAt_ofReal (x : ℝ) : meromorphicOrderAt θ x = 0 := by
-  have h := hθ.meromorphicOrderAt_conj hm x
-  rw [conj_ofReal] at h
-  obtain ⟨n, hn⟩ := WithTop.ne_top_iff_exists.1 (hθ.meromorphicOrderAt_ne_top hm x)
-  rw [← hn] at h ⊢
-  norm_cast at h ⊢
-  omega
 
 /-- A meromorphic inner function in normal form is analytic at each point of the closed upper
 half-plane. -/
 theorem analyticAt {z : ℂ} (hz : 0 ≤ z.im) : AnalyticAt ℂ θ z := by
   rcases hz.eq_or_lt with hz | hz
   · rw [← (hm (mem_univ z)).meromorphicOrderAt_nonneg_iff_analyticAt,
-      ← show (z.re : ℂ) = z from Complex.ext rfl hz, hθ.meromorphicOrderAt_ofReal hm]
+      ← show (z.re : ℂ) = z from Complex.ext rfl hz,
+      hθ.meromorphicOrderAt_ofReal (meromorphicOn_univ.1 hm.meromorphicOn)]
   · exact hθ.differentiableOn.analyticAt (isOpen_upperHalfPlaneSet.mem_nhds hz)
 
 /-- A meromorphic inner function in normal form has modulus `1` at every real point. In particular
 it has neither zeros nor poles on `ℝ`. -/
 theorem norm_ofReal_eq_one (x : ℝ) : ‖θ x‖ = 1 := by
   have h0 : θ x ≠ 0 := (hm (mem_univ _)).meromorphicOrderAt_eq_zero_iff.1
-    (hθ.meromorphicOrderAt_ofReal hm x)
+    (hθ.meromorphicOrderAt_ofReal (meromorphicOn_univ.1 hm.meromorphicOn) x)
   have h := congrArg norm (hθ.eq_inv_conj hm x)
   rw [conj_ofReal, norm_inv, RCLike.norm_conj, ← div_eq_one_iff_eq (by simpa using h0),
     div_inv_eq_mul] at h
   exact (mul_self_eq_one_iff.1 h).resolve_right (by linarith [norm_nonneg (θ x)])
-
-/-- The zeros and the poles of a meromorphic inner function are isolated: a normal form, which
-vanishes at both, is nonzero off a discrete closed set. -/
-theorem eventually_codiscrete_ne_zero : ∀ᶠ z in codiscrete ℂ, θ z ≠ 0 :=
-  (meromorphicOn_univ.1 hm.meromorphicOn).eventually_codiscrete_ne_zero (x := I) <|
-    (meromorphicOrderAt_ne_top_iff_eventually_ne_zero (hm (mem_univ I)).meromorphicAt).1
-      (hθ.meromorphicOrderAt_ne_top hm I)
 
 end IsUpperHalfPlaneInner
 
@@ -244,10 +246,10 @@ theorem existsUnique_meromorphicNFOn (hθ : IsMeromorphicInner θ) :
 upper half-plane: these zeros do not accumulate, not even at a real point. -/
 theorem finite_zeros_inter (hθ : IsMeromorphicInner θ) {K : Set ℂ} (hK : IsCompact K) :
     ({z : ℂ | 0 < z.im ∧ θ z = 0} ∩ K).Finite := by
-  obtain ⟨Θ, ⟨hΘ, hθΘ⟩, -⟩ := hθ.existsUnique_meromorphicNFOn
-  have h := ((isUpperHalfPlaneInner_congr hθΘ).1 hθ.1).eventually_codiscrete_ne_zero hΘ
-  obtain ⟨ho, hd⟩ := mem_codiscrete'.1 h
-  refine ((hK.inter_right ho.isClosed_compl).finite (hd.mono inter_subset_right)).subset ?_
+  obtain ⟨Θ, hΘ, hθΘ⟩ := hθ.2
+  have h := (hθΘ.isUpperHalfPlaneInner_iff.1 hθ.1).eventually_codiscrete_ne_zero hΘ
+  refine (hK.finite_sdiff_of_mem_codiscreteWithin
+    (codiscreteWithin_mono (subset_univ K) h)).subset ?_
   exact fun z hz ↦ ⟨hz.2, by simpa [← hθΘ hz.1.1] using hz.1.2⟩
 
 end IsMeromorphicInner

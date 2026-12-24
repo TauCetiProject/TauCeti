@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Poisson.Boundary.Function
 import Mathlib.Analysis.Complex.AbsMax
 import Mathlib.Analysis.Complex.Convex
-import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 
 /-!
 # Inner functions of the upper half-plane
@@ -16,7 +15,7 @@ import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 A bounded holomorphic function `θ` on the upper half-plane `ℂ₊` is *inner* when its boundary
 function `θ*` (`TauCeti.upperHalfPlaneBoundaryFun`) has modulus `1` almost everywhere
 (`TauCeti.IsUpperHalfPlaneInner`). The condition only concerns the values of `θ` on `ℂ₊`
-(`TauCeti.isUpperHalfPlaneInner_congr`).
+(`Set.EqOn.isUpperHalfPlaneInner_iff`).
 
 An inner function is bounded by `1`, because it is the Poisson integral of its boundary function
 (`TauCeti.IsUpperHalfPlaneInner.norm_le_one`). By the maximum principle it is either a constant
@@ -25,8 +24,8 @@ or of modulus less than `1` everywhere on `ℂ₊`
 
 ## Main results
 
-* `TauCeti.isUpperHalfPlaneInner_of_ae_continuousWithinAt`: a bounded holomorphic function that
-  is continuous up to almost every real point, with modulus `1` there, is inner.
+* `DifferentiableOn.isUpperHalfPlaneInner_of_ae_continuousWithinAt`: a bounded holomorphic function
+  that is continuous up to almost every real point, with modulus `1` there, is inner.
 * `TauCeti.IsUpperHalfPlaneInner.mul`, `TauCeti.IsUpperHalfPlaneInner.pow`,
   `TauCeti.IsUpperHalfPlaneInner.prod`: products of inner functions are inner.
 * `TauCeti.isUpperHalfPlaneInner_const_iff`, `TauCeti.isUpperHalfPlaneInner_cexp_iff`: a constant
@@ -61,16 +60,16 @@ theorem isUpperHalfPlaneInner_iff : IsUpperHalfPlaneInner θ ↔
   Iff.rfl
 
 /-- Being inner only depends on the values in the upper half-plane. -/
-theorem isUpperHalfPlaneInner_congr (h : EqOn θ φ upperHalfPlaneSet) :
+theorem _root_.Set.EqOn.isUpperHalfPlaneInner_iff (h : EqOn θ φ upperHalfPlaneSet) :
     IsUpperHalfPlaneInner θ ↔ IsUpperHalfPlaneInner φ := by
-  rw [isUpperHalfPlaneInner_iff, isUpperHalfPlaneInner_iff, differentiableOn_congr h,
-    upperHalfPlaneBoundaryFun_congr h]
+  rw [TauCeti.isUpperHalfPlaneInner_iff, TauCeti.isUpperHalfPlaneInner_iff,
+    differentiableOn_congr h, upperHalfPlaneBoundaryFun_congr h]
   refine and_congr_right fun _ ↦ and_congr_left fun _ ↦ exists_congr fun S ↦ ?_
   exact forall₂_congr fun z hz ↦ by rw [h hz]
 
 /-- A bounded holomorphic function on `ℂ₊` that is continuous within the closed half-plane at
 almost every real point, with a value of modulus `1` there, is inner. -/
-theorem isUpperHalfPlaneInner_of_ae_continuousWithinAt {S : ℝ}
+theorem _root_.DifferentiableOn.isUpperHalfPlaneInner_of_ae_continuousWithinAt {S : ℝ}
     (hd : DifferentiableOn ℂ θ upperHalfPlaneSet) (hS : ∀ z ∈ upperHalfPlaneSet, ‖θ z‖ ≤ S)
     (h : ∀ᵐ x : ℝ, ContinuousWithinAt θ {z | 0 ≤ z.im} x ∧ ‖θ x‖ = 1) :
     IsUpperHalfPlaneInner θ := by
@@ -92,7 +91,7 @@ theorem ae_norm_upperHalfPlaneBoundaryFun (hθ : IsUpperHalfPlaneInner θ) :
 /-- An inner function is bounded by `1` on the upper half-plane. -/
 theorem norm_le_one (hθ : IsUpperHalfPlaneInner θ) {z : ℂ} (hz : 0 < z.im) : ‖θ z‖ ≤ 1 := by
   obtain ⟨S, hS⟩ := hθ.2.1
-  exact norm_le_of_ae_norm_upperHalfPlaneBoundaryFun_le hθ.differentiableOn hS
+  exact hθ.differentiableOn.norm_le_of_ae_norm_upperHalfPlaneBoundaryFun_le hS
     (hθ.ae_norm_upperHalfPlaneBoundaryFun.mono fun _ hx ↦ hx.le) hz
 
 /-- The product of two inner functions is inner. -/
@@ -140,7 +139,7 @@ theorem pow (hθ : IsUpperHalfPlaneInner θ) (n : ℕ) : IsUpperHalfPlaneInner (
 /-- An inner function is not identically zero on the upper half-plane. -/
 theorem exists_ne_zero (hθ : IsUpperHalfPlaneInner θ) : ∃ z : ℂ, 0 < z.im ∧ θ z ≠ 0 := by
   by_contra! h
-  have := (isUpperHalfPlaneInner_congr (φ := fun _ ↦ 0) fun z hz ↦ h z hz).1 hθ
+  have := (Set.EqOn.isUpperHalfPlaneInner_iff (φ := fun _ ↦ 0) fun z hz ↦ h z hz).1 hθ
   simp at this
 
 /-- **The maximum principle for inner functions**: an inner function either equals a constant of
@@ -169,7 +168,7 @@ theorem isUpperHalfPlaneInner_cexp_iff {c : ℝ} :
     simpa using h1
   · intro hc
     have hd : Differentiable ℂ fun z ↦ cexp (I * c * z) := by fun_prop
-    refine isUpperHalfPlaneInner_of_ae_continuousWithinAt (S := 1) hd.differentiableOn
+    refine hd.differentiableOn.isUpperHalfPlaneInner_of_ae_continuousWithinAt (S := 1)
       (fun z hz ↦ ?_) (.of_forall fun x ↦ ⟨hd.continuous.continuousWithinAt, by simp [hn]⟩)
     rw [hn, Real.exp_le_one_iff]
     exact neg_nonpos.2 (mul_nonneg hc (le_of_lt hz))

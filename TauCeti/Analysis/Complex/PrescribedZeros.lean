@@ -7,9 +7,9 @@ module
 
 public import Mathlib.Analysis.Analytic.Order
 public import Mathlib.Analysis.Meromorphic.Divisor
+public import Mathlib.Analysis.Meromorphic.NormalForm
 public import Mathlib.Topology.LocallyFinsupp
 public import TauCeti.Analysis.Complex.Runge.CompactPair
-import Mathlib.Analysis.Meromorphic.NormalForm
 import Mathlib.Topology.Algebra.InfiniteSum.TsumUniformlyOn
 import TauCeti.Analysis.Analytic.Order
 import TauCeti.Analysis.Complex.InfiniteProd
@@ -42,8 +42,9 @@ Applied to the points of the support of `m` in each shell
 Two consequences follow. Realizing the positive and negative parts of an integer divisor and
 dividing gives a meromorphic function with that divisor and finite order everywhere
 (`TauCeti.exists_meromorphic_with_divisor`). Multiplying a meromorphic function by a holomorphic
-function vanishing to the order of each of its poles removes the poles, so every meromorphic
-function on `Ω` is a quotient of holomorphic functions off a subset closed and discrete in `Ω`
+function vanishing to the order of each of its poles removes the poles
+(`TauCeti.exists_analyticOnNhd_toMeromorphicNFOn_mul`), so every meromorphic function on `Ω` is a
+quotient of holomorphic functions off a subset closed and discrete in `Ω`
 (`TauCeti.exists_holomorphic_quotient`).
 
 ## Main results
@@ -55,6 +56,8 @@ function on `Ω` is a quotient of holomorphic functions off a subset closed and 
   set `Ω ⊆ ℂ` is the zero-order function of some function holomorphic on `Ω`.
 * `TauCeti.exists_meromorphic_with_divisor`: every integer divisor on `Ω` is the divisor of some
   function meromorphic on `Ω` with finite order at every point.
+* `TauCeti.exists_analyticOnNhd_toMeromorphicNFOn_mul`: a function meromorphic on `Ω` becomes
+  analytic, in normal form, after multiplication by an analytic function whose zeros are its poles.
 * `TauCeti.exists_holomorphic_quotient`: every function meromorphic on `Ω` is, off a subset closed
   and discrete in `Ω`, a quotient of two functions holomorphic on `Ω`.
 
@@ -224,6 +227,28 @@ theorem exists_meromorphic_with_divisor (hΩ : IsOpen Ω) (ν : Function.locally
       meromorphicOrderAt_inv]
     simpa using ⟨hne₁ z hz, hne₂ z hz⟩
 
+/-- **Clearing the poles of a meromorphic function.** For `F` meromorphic on an open set `Ω ⊆ ℂ`
+some function `g` analytic on `Ω` vanishes exactly at the poles of `F`, to the order of the pole,
+and the normal form of `F * g` is analytic on `Ω`. -/
+theorem exists_analyticOnNhd_toMeromorphicNFOn_mul (hΩ : IsOpen Ω) {F : ℂ → ℂ}
+    (hF : MeromorphicOn F Ω) :
+    ∃ g : ℂ → ℂ, AnalyticOnNhd ℂ g Ω ∧
+      (∀ z ∈ Ω, analyticOrderAt g z = ((-MeromorphicOn.divisor F Ω z).toNat : ℕ∞)) ∧
+      AnalyticOnNhd ℂ (toMeromorphicNFOn (F * g) Ω) Ω := by
+  obtain ⟨g, hg, hord⟩ :=
+    exists_analyticOnNhd_analyticOrderAt_eq_toNat hΩ (-MeromorphicOn.divisor F Ω)
+  refine ⟨g, hg, hord, fun z hz ↦
+    (meromorphicNFOn_toMeromorphicNFOn (F * g) Ω hz).meromorphicOrderAt_nonneg_iff_analyticAt.mp ?_⟩
+  rw [meromorphicOrderAt_toMeromorphicNFOn (hF.mul hg.meromorphicOn) hz,
+    meromorphicOrderAt_mul (hF z hz) (hg z hz).meromorphicAt,
+    (hg z hz).meromorphicOrderAt_eq, hord z hz]
+  cases h : meromorphicOrderAt F z with
+  | top => simp
+  | coe n =>
+    have hn : MeromorphicOn.divisor F Ω z = n := by simp [hF, hz, h]
+    simp only [Function.locallyFinsuppWithin.coe_neg, Pi.neg_apply, hn, ENat.map_natCast]
+    exact_mod_cast (by omega : 0 ≤ n + ((-n).toNat : ℤ))
+
 /-- **Meromorphic functions are quotients of holomorphic functions.** Every function `F`
 meromorphic on an open set `Ω ⊆ ℂ` agrees, off a subset closed and discrete in `Ω`, with a
 quotient `f / g` of functions holomorphic on `Ω`. The denominator `g` has finite analytic order at
@@ -233,27 +258,11 @@ theorem exists_holomorphic_quotient (hΩ : IsOpen Ω) {F : ℂ → ℂ} (hF : Me
     ∃ f g : ℂ → ℂ, DifferentiableOn ℂ f Ω ∧ DifferentiableOn ℂ g Ω ∧
       (∀ z ∈ Ω, analyticOrderAt g z ≠ ⊤) ∧
       ∀ᶠ z in codiscreteWithin Ω, g z ≠ 0 ∧ F z = f z / g z := by
-  -- The denominator `g` vanishes exactly at the poles of `F`, to the order of the pole.
-  obtain ⟨g, hg, hord⟩ :=
-    exists_analyticOnNhd_analyticOrderAt_eq_toNat hΩ (-MeromorphicOn.divisor F Ω)
-  have hFg : MeromorphicOn (F * g) Ω := hF.mul hg.meromorphicOn
-  have hnonneg (z : ℂ) (hz : z ∈ Ω) : 0 ≤ meromorphicOrderAt (F * g) z := by
-    rw [meromorphicOrderAt_mul (hF z hz) (hg z hz).meromorphicAt,
-      (hg z hz).meromorphicOrderAt_eq, hord z hz]
-    cases h : meromorphicOrderAt F z with
-    | top => simp
-    | coe n =>
-      have hn : MeromorphicOn.divisor F Ω z = n := by simp [hF, hz, h]
-      simp only [Function.locallyFinsuppWithin.coe_neg, Pi.neg_apply, hn, ENat.map_natCast]
-      exact_mod_cast (by omega : 0 ≤ n + ((-n).toNat : ℤ))
-  -- The product `F * g` has no poles, so its normal form on `Ω` is the analytic numerator.
-  have hf : AnalyticOnNhd ℂ (toMeromorphicNFOn (F * g) Ω) Ω := fun z hz ↦
-    (meromorphicNFOn_toMeromorphicNFOn (F * g) Ω hz).meromorphicOrderAt_nonneg_iff_analyticAt.mp
-      (by rw [meromorphicOrderAt_toMeromorphicNFOn hFg hz]; exact hnonneg z hz)
+  obtain ⟨g, hg, hord, hf⟩ := exists_analyticOnNhd_toMeromorphicNFOn_mul hΩ hF
   refine ⟨toMeromorphicNFOn (F * g) Ω, g, hf.differentiableOn, hg.differentiableOn,
     fun z hz ↦ by simp [hord z hz], ?_⟩
   have hΩmem : Ω ∈ codiscreteWithin Ω := by simp
-  filter_upwards [toMeromorphicNFOn_eqOn_codiscrete hFg,
+  filter_upwards [toMeromorphicNFOn_eqOn_codiscrete (hF.mul hg.meromorphicOn),
     (MeromorphicOn.divisor F Ω).eq_zero_codiscreteWithin, hΩmem] with z hfz hDz hz
   have hgz : g z ≠ 0 := (hg z hz).analyticOrderAt_eq_zero.mp (by simp [hord z hz, hDz])
   refine ⟨hgz, ?_⟩

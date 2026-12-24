@@ -30,7 +30,7 @@ For `F` holomorphic and bounded on `ℂ₊`, by `‖F‖ ≤ S` say:
   (`TauCeti.eq_upperHalfPlanePoissonIntegralFun_upperHalfPlaneBoundaryFun`) and `‖F*‖ ≤ S`
   almost everywhere (`TauCeti.ae_norm_upperHalfPlaneBoundaryFun_le`), so
   `‖F*‖_∞ ≤ sup_{ℂ₊} ‖F‖`; conversely an almost everywhere bound of `F*` bounds `F` on `ℂ₊`
-  (`TauCeti.norm_le_of_ae_norm_upperHalfPlaneBoundaryFun_le`). In particular `F* ∈ L^∞(ℝ)`
+  (`DifferentiableOn.norm_le_of_ae_norm_upperHalfPlaneBoundaryFun_le`). In particular `F* ∈ L^∞(ℝ)`
   (`TauCeti.memLp_top_upperHalfPlaneBoundaryFun`) and `F* ∈ L¹(Π)`
   (`TauCeti.integrable_upperHalfPlanePoissonMeasure_upperHalfPlaneBoundaryFun`).
 * `F ↦ F*` is linear and multiplicative almost everywhere on bounded holomorphic functions
@@ -185,7 +185,7 @@ theorem eq_upperHalfPlanePoissonIntegralFun_upperHalfPlaneBoundaryFun
 /-- A bounded holomorphic function on `ℂ₊` is bounded by any almost everywhere bound of its
 boundary function, because it is the Poisson integral of the latter. Conversely see
 `TauCeti.ae_norm_upperHalfPlaneBoundaryFun_le`. -/
-theorem norm_le_of_ae_norm_upperHalfPlaneBoundaryFun_le
+theorem _root_.DifferentiableOn.norm_le_of_ae_norm_upperHalfPlaneBoundaryFun_le
     (hF : DifferentiableOn ℂ F upperHalfPlaneSet) (hS : ∀ z ∈ upperHalfPlaneSet, ‖F z‖ ≤ S)
     (hT : ∀ᵐ x, ‖upperHalfPlaneBoundaryFun F x‖ ≤ T) {z : ℂ} (hz : 0 < z.im) : ‖F z‖ ≤ T := by
   rw [eq_upperHalfPlanePoissonIntegralFun_upperHalfPlaneBoundaryFun hF hS hz,

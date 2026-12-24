@@ -6,10 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Inner.HermiteBiehler
-import Mathlib.Analysis.Calculus.Deriv.Inv
-import Mathlib.Analysis.Calculus.FDeriv.Add
-import Mathlib.Analysis.Calculus.FDeriv.Mul
-import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 
 /-!
 # Checks for inner functions of the upper half-plane
@@ -60,7 +56,8 @@ theorem norm_cexp_neg_I_div (z : ℂ) : ‖cexp (-I / z)‖ = Real.exp (-(z.im /
 theorem isUpperHalfPlaneInner_cexp_neg_I_div : IsUpperHalfPlaneInner fun z ↦ cexp (-I / z) := by
   have hd (z : ℂ) (hz : z ≠ 0) : DifferentiableAt ℂ (fun z ↦ cexp (-I / z)) z := by
     fun_prop (disch := exact hz)
-  refine isUpperHalfPlaneInner_of_ae_continuousWithinAt (S := 1) (fun z hz ↦ ?_) (fun z hz ↦ ?_) ?_
+  refine DifferentiableOn.isUpperHalfPlaneInner_of_ae_continuousWithinAt (S := 1) (fun z hz ↦ ?_)
+    (fun z hz ↦ ?_) ?_
   · refine (hd z ?_).differentiableWithinAt
     rintro rfl
     simp at hz
@@ -75,7 +72,7 @@ theorem not_isMeromorphicInner_cexp_neg_I_div :
     ¬ IsMeromorphicInner fun z ↦ cexp (-I / z) := by
   intro h
   obtain ⟨Θ, ⟨hΘ, hθΘ⟩, -⟩ := h.existsUnique_meromorphicNFOn
-  have hi := (isUpperHalfPlaneInner_congr hθΘ).1 h.isUpperHalfPlaneInner
+  have hi := hθΘ.isUpperHalfPlaneInner_iff.1 h.isUpperHalfPlaneInner
   -- Along `z = iy`, `y → 0⁺`, the extension tends to `0`, but it is continuous at `0`.
   have hc : Tendsto (fun y : ℝ ↦ ‖Θ (y * I)‖) (𝓝[>] 0) (𝓝 1) := by
     have h0 : ContinuousAt (fun y : ℝ ↦ ‖Θ (y * I)‖) 0 :=
