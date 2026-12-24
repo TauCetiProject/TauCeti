@@ -48,6 +48,8 @@ first, so the loop `γ · δ` is the element `δ * γ`.
   `rev e` is `β_e`.
 * `TauCeti.GraphOfSpaces.Basing.instNonempty`: a basing exists when every vertex space is path
   connected and every edge space is nonempty.
+* `TauCeti.GraphOfSpaces.Basing.π₁GraphTwistedIso_twist_eq_one_iff`: the twisting element of a
+  dart is trivial exactly when its twisting loop is null-homotopic.
 * `TauCeti.GraphOfSpaces.Basing.π₁GraphTwistedIso_twist_eq_one`: the twisting element of a dart
   is trivial when the connecting paths correspond up to homotopy.
 * `TauCeti.GraphOfSpaces.BasedHom.π₁GraphHom_id`, `TauCeti.GraphOfSpaces.BasedHom.π₁GraphHom_comp`:
@@ -243,6 +245,15 @@ noncomputable def π₁GraphTwistedIso : b.π₁Graph.TwistedIso b'.π₁Graph w
       fromPath (Path.Homotopic.Quotient.mk (b.twistLoop b' δ η e)) :=
   (rfl)
 
+/-- The twisting element of a dart is trivial exactly when its twisting loop is null-homotopic.
+-/
+theorem π₁GraphTwistedIso_twist_eq_one_iff (e : Γ.E) :
+    (b.π₁GraphTwistedIso b' δ η).twist e = 1 ↔
+      (b.twistLoop b' δ η e).Homotopic (Path.refl _) := by
+  rw [π₁GraphTwistedIso_twist, one_def, ← Path.Homotopic.Quotient.mk_refl,
+    ← Path.Homotopic.Quotient.eq]
+  exact ⟨congrArg FundamentalGroup.toPath, congrArg FundamentalGroup.fromPath⟩
+
 /-- The twisting element of a dart is trivial when the connecting path of `b'` is, up to
 homotopy, the connecting path of `b` moved along `δ` and `η`: `β'_e ≃ δ_{tgt e}⁻¹ · β_e · ω_e(η_e)`.
 -/
@@ -250,11 +261,12 @@ theorem π₁GraphTwistedIso_twist_eq_one {e : Γ.E}
     (h : ((δ _).symm.trans ((b.connecting e).trans ((η _).map (X.ω e).continuous))).Homotopic
       (b'.connecting e)) :
     (b.π₁GraphTwistedIso b' δ η).twist e = 1 := by
-  rw [π₁GraphTwistedIso_twist, one_def]
-  refine congrArg CategoryTheory.End.of ?_
+  refine (b.π₁GraphTwistedIso_twist_eq_one_iff b' δ η e).mpr
+    (Path.Homotopic.Quotient.exact ?_)
   -- `(δ⁻¹ · β · ω_e(η)) · ω_e(η)⁻¹ · β⁻¹ · δ` cancels to the constant loop.
   open Path.Homotopic.Quotient in
-  simp only [twistLoop_def, mk_trans, mk_symm, ← Path.Homotopic.Quotient.eq.mpr h, trans_assoc]
+  simp only [twistLoop_def, mk_trans, mk_symm, ← Path.Homotopic.Quotient.eq.mpr h, trans_assoc,
+    mk_refl]
   open Path.Homotopic.Quotient in
   rw [← trans_assoc (Path.Homotopic.Quotient.mk ((η _).map (X.ω e).continuous)), trans_symm,
     refl_trans, ← trans_assoc (Path.Homotopic.Quotient.mk (b.connecting e)), trans_symm,
@@ -284,7 +296,7 @@ variable (h : ∀ e, ((δ _).symm.trans ((b.connecting e).trans
 
 /-- The isomorphism of a change of basing without twisting is the twisted isomorphism of the
 change of basing. -/
-theorem π₁GraphIso_toTwistedIso :
+@[simp] theorem π₁GraphIso_toTwistedIso :
     (b.π₁GraphIso b' δ η h).toTwistedIso = b.π₁GraphTwistedIso b' δ η :=
   PreGraphOfGroups.TwistedIso.toIso_toTwistedIso _ _
 
