@@ -12,11 +12,13 @@ import TauCeti.MeasureTheory.Integral.Average
 /-!
 # Superlevel sets of the deviation from a constant and from the average
 
-On a set `s` of finite measure, the average `f_s` of `f` is within `β` of any constant `c₀` whose
-mean deviation from `f` on `s` is at most `β`. So the points of `s` where `f` deviates from `c₀` by
-more than `α + β` are among those where it deviates from `f_s` by more than `α`. In the
-John–Nirenberg inequality this passes from the average over a ball to the average over a smaller
-one, at the cost of shifting the level by `β`.
+Let `f` be a.e. strongly measurable on a set `s` with `0 < μ s < ∞`, with values in a complete
+normed space. Its average `f_s` is within `β` of any constant `c₀` whose mean deviation from `f` on
+`s` is at most `β`. So the points of `s` where `f` deviates from `c₀` by more than `α + β` are among
+those where it deviates from `f_s` by more than `α`. The inequality between the measures of these
+sets also holds when `μ s = 0`, because both sides are zero. In the John–Nirenberg inequality it
+passes from the average over a ball to the average over a smaller one, at the cost of shifting the
+level by `β`.
 
 ## Main results
 
