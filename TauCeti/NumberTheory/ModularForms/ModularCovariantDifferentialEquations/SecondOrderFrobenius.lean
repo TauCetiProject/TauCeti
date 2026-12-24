@@ -42,8 +42,8 @@ def secondOrderSerreOperator (k : ℂ) (B₁ B₀ F : ℍ → ℂ) (τ : ℍ) : 
 
 /-- A monic second-order modular operator in a cusp coordinate. -/
 def secondOrderSerreEuler (k : ℂ) (e b₁ b₀ y : ℂ → ℂ) (q : ℂ) : ℂ :=
-  serreEuler (k + 2) e (serreEuler k e y) q +
-    b₁ q * serreEuler k e y q + b₀ q * y q
+  serreEuler 1 (k + 2) 0 e (serreEuler 1 k 0 e y) q +
+    b₁ q * serreEuler 1 k 0 e y q + b₀ q * y q
 
 /-- The coordinate operator with the E₂ cusp function equals the upper-half-plane
 second-order Serre operator at the logarithmic lift. -/
@@ -71,8 +71,9 @@ theorem secondOrderSerreEuler_cuspFunction (k : ℂ) {B₁ B₀ F : ℍ → ℂ}
     simp only [Function.comp_apply, serreDerivative, normalizedDerivOfComplex,
       UpperHalfPlane.ofComplex_apply_of_im_pos hw]
   have hinner := TauCeti.serreEuler_eventuallyEq_cuspFunction_serreDerivative k hF hq hq1
-  have htheta : TauCeti.eulerDeriv (serreEuler k (UpperHalfPlane.cuspFunction 1 EisensteinSeries.E2)
-    ((UpperHalfPlane.cuspFunction 1) F)) q =
+  have htheta : TauCeti.eulerDeriv
+      (serreEuler 1 k 0 (UpperHalfPlane.cuspFunction 1 EisensteinSeries.E2)
+        ((UpperHalfPlane.cuspFunction 1) F)) q =
       TauCeti.eulerDeriv ((UpperHalfPlane.cuspFunction 1) (serreDerivative k F)) q :=
     hinner.eulerDeriv_eq
   have he2 : (UpperHalfPlane.cuspFunction 1 EisensteinSeries.E2) q =
@@ -90,7 +91,7 @@ theorem secondOrderSerreEuler_cuspFunction (k : ℂ) {B₁ B₀ F : ℍ → ℂ}
   have hDF : (UpperHalfPlane.cuspFunction 1) (serreDerivative k F) q =
       serreDerivative k F (UpperHalfPlane.ofComplex ((Function.Periodic.invQParam 1) q)) :=
     TauCeti.UpperHalfPlane.cuspFunction_of_ne_zero (h := 1) hq0 _
-  rw [secondOrderSerreEuler, TauCeti.serreEuler_apply, htheta, hinner.self_of_nhds,
+  rw [secondOrderSerreEuler, TauCeti.serreEuler_one_zero_apply, htheta, hinner.self_of_nhds,
     TauCeti.UpperHalfPlane.eulerDeriv_cuspFunction one_pos.le
       (fun _ ↦ (TauCeti.UpperHalfPlane.mdifferentiableAt_ofComplex_invQParam_iff
         one_pos hq0 hq1).mpr hserre.differentiableAt)
@@ -116,15 +117,15 @@ theorem secondOrderSerreEuler_eq (k : ℂ) {e b₁ b₀ y : ℂ → ℂ} {q : �
       TauCeti.eulerDeriv (TauCeti.eulerDeriv y) q + secondOrderFirstCoeff k e b₁ q *
         TauCeti.eulerDeriv y q +
         secondOrderZeroCoeff k e b₁ b₀ q * y q := by
-  have hserre : deriv (serreEuler k e y) q = deriv (TauCeti.eulerDeriv y) q -
+  have hserre : deriv (serreEuler 1 k 0 e y) q = deriv (TauCeti.eulerDeriv y) q -
       k / 12 * (deriv e q * y q + e q * deriv y q) := by
-    rw [show serreEuler k e y = fun z ↦
+    rw [show serreEuler 1 k 0 e y = fun z ↦
       TauCeti.eulerDeriv y z - k / 12 * e z * y z from
-        funext (fun z ↦ TauCeti.serreEuler_apply k e y z)]
+        funext (fun z ↦ TauCeti.serreEuler_one_zero_apply k e y z)]
     simpa only [Pi.sub_def, Pi.mul_def, mul_add, mul_assoc] using
       (hθy.hasDerivAt.sub
         ((he.hasDerivAt.const_mul (k / 12)).mul hy.hasDerivAt)).deriv
-  rw [secondOrderSerreEuler, TauCeti.serreEuler_apply, TauCeti.serreEuler_apply,
+  rw [secondOrderSerreEuler, TauCeti.serreEuler_one_zero_apply, TauCeti.serreEuler_one_zero_apply,
     TauCeti.eulerDeriv_apply, smul_eq_mul, hserre]
   simp only [TauCeti.eulerDeriv_apply, smul_eq_mul, secondOrderFirstCoeff, secondOrderZeroCoeff]
   ring
@@ -185,8 +186,8 @@ theorem secondOrderSerreOperator_apply (k : ℂ) (B₁ B₀ F : ℍ → ℂ) (τ
 /-- The second-order Euler-coordinate operator evaluated at a point. -/
 theorem secondOrderSerreEuler_apply (k : ℂ) (e b₁ b₀ y : ℂ → ℂ) (q : ℂ) :
     secondOrderSerreEuler k e b₁ b₀ y q =
-      serreEuler (k + 2) e (serreEuler k e y) q +
-        b₁ q * serreEuler k e y q + b₀ q * y q := (rfl)
+      serreEuler 1 (k + 2) 0 e (serreEuler 1 k 0 e y) q +
+        b₁ q * serreEuler 1 k 0 e y q + b₀ q * y q := (rfl)
 
 /-- The first coefficient of the expanded Euler equation. -/
 theorem secondOrderFirstCoeff_apply (k : ℂ) (e b₁ : ℂ → ℂ) (q : ℂ) :

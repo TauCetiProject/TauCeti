@@ -94,7 +94,8 @@ def shiftedLaurentFunction (h : ℕ+) (r : ℂ) (n₀ : ℤ) (a : ℤ → ℂ) :
     (a : ℤ → ℂ) (τ : ℍ) :
     shiftedLaurentFunction h r n₀ a τ = shiftedLaurentSum h r n₀ a τ := (rfl)
 
-/-- Native normalized differentiation of the complex-shift cusp pullback on `ℍ`. -/
+/-- The native normalized derivative of the complex-shift cusp pullback at `τ`, assuming
+that `g` is differentiable at the cusp coordinate of `τ`. -/
 theorem normalizedDerivOfComplex_complexShiftCuspPullback (h : ℝ) (r : ℂ) {g : ℂ → ℂ} (τ : ℍ)
     (hg : DifferentiableAt ℂ g (Function.Periodic.qParam h τ)) :
     Derivative.normalizedDerivOfComplex
@@ -152,8 +153,9 @@ theorem hasSum_deriv_shiftedLaurentTerm_of_summable_norm (h : ℕ+) (r : ℂ) (n
     exact (hasDerivAt_shiftedLaurentTerm h r n₀ a j z).deriv.symm
   · rfl
 
-/-- At an upper-half-plane point, the normalized derivative is the sum obtained
-by multiplying each coefficient by `(n + r) / h`. -/
+/-- At an upper-half-plane point in an open set where the input tail has a summable uniform
+majorant, the normalized derivative is the sum obtained by multiplying each coefficient by
+`(n + r) / h`. -/
 theorem hasSum_normalizedDerivOfComplex_shiftedLaurentFunction (h : ℕ+) (r : ℂ) (n₀ : ℤ)
     (a : ℤ → ℂ) {U : Set ℂ} {u : ℕ → ℝ} (hu : Summable u) (hU : IsOpen U)
     (hmaj : ∀ j z, z ∈ U → ‖shiftedLaurentTerm h r n₀ a j z‖ ≤ u j) (τ : ℍ)

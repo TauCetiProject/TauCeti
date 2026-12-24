@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.NumberTheory.ModularForms.QExpansion.Derivative
 public import TauCeti.NumberTheory.ModularForms.QExpansion.ShiftedLaurent
 public import TauCeti.NumberTheory.ModularForms.EisensteinSeries.E2.QExpansion
 import TauCeti.Analysis.Complex.Periodic.Basic
@@ -29,26 +30,26 @@ open scoped ArithmeticFunction.sigma BigOperators Manifold Topology
 
 namespace TauCeti
 
-/-- Removing the shift from the native Serre derivative gives the expected `r`-gauge formula. -/
-theorem qParam_mul_serreDerivative_complexShiftCuspPullback h (k : ℤ) (r : ℂ)
-    {g : ℂ → ℂ} (τ : ℍ)
-    (hg : DifferentiableAt ℂ g (Function.Periodic.qParam h τ)) :
+/-- The native Serre derivative, with the exponent shift removed, agrees with the cusp-coordinate
+operator when `E` evaluates to the native `E₂` at the cusp coordinate of `τ` and `g` is
+differentiable there. -/
+theorem qParam_mul_serreDerivative_eq_serreEuler (h : ℝ) (k r : ℂ)
+    {E g : ℂ → ℂ} (τ : ℍ)
+    (hg : DifferentiableAt ℂ g (Function.Periodic.qParam h τ))
+    (hE : E (Function.Periodic.qParam h τ) = EisensteinSeries.E2 τ) :
     Function.Periodic.qParam h (-r * τ) *
-        Derivative.serreDerivative (k : ℂ)
+        Derivative.serreDerivative k
           (fun τ : ℍ ↦ TauCeti.UpperHalfPlane.complexShiftCuspPullback h r g τ) τ =
-      TauCeti.shiftedEulerOp r g (Function.Periodic.qParam h τ) / (h : ℂ) -
-        (k : ℂ) / 12 * EisensteinSeries.E2 τ *
-          g (Function.Periodic.qParam h τ) := by
+      serreEuler h k r E g (Function.Periodic.qParam h τ) := by
   have hshift : Function.Periodic.qParam h (-r * τ) *
       Function.Periodic.qParam h (r * τ) = 1 := by
     rw [← TauCeti.Periodic.qParam_add, neg_mul, neg_add_cancel]
     simp [Function.Periodic.qParam]
   rw [Derivative.serreDerivative_apply, normalizedDerivOfComplex_complexShiftCuspPullback h r τ hg,
-    TauCeti.UpperHalfPlane.complexShiftCuspPullback_apply]
+    TauCeti.UpperHalfPlane.complexShiftCuspPullback_apply, serreEuler_apply, hE]
   linear_combination
     (TauCeti.shiftedEulerOp r g (Function.Periodic.qParam h τ) / (h : ℂ) -
-        (k : ℂ) / 12 * EisensteinSeries.E2 τ *
-          g (Function.Periodic.qParam h τ)) * hshift
+        k / 12 * EisensteinSeries.E2 τ * g (Function.Periodic.qParam h τ)) * hshift
 
 /-- A positive Fourier mode of `E₂`, multiplied by the shifted input mode at `n - hm`,
 contributes exactly `2k σ₁(m) a(n-hm)` to the actual shifted exponential at output index `n`.
@@ -124,43 +125,21 @@ theorem hasSum_formalE2_mul_fiberwise (h : ℕ+) (τ : ℍ) {f : ℕ → ℂ}
   let g : ℕ × ℕ → ℂ := fun p ↦ (coeff p.1 formalE2 • cexp (2 * Real.pi * I * τ) ^ p.1) * f p.2
   have hinv (m : Fin (t / (h : ℕ) + 1)) :
       (e.symm m).val = (m.val, t - (h : ℕ) * m) := by
-    -- Transport across the two predicates changes only the subtype proof.
-    change ((PNat.mulAddFiberEquiv h t).symm m).val = _
-    exact PNat.mulAddFiberEquiv_symm_apply h t m
+    simpa only [e, Equiv.symm_trans_apply, Equiv.subtypeEquivRight_symm_apply] using
+      PNat.mulAddFiberEquiv_symm_apply h t m
   calc
     _ = ∑' m : Fin (t / (h : ℕ) + 1), g (m.val, t - (h : ℕ) * m) := (tsum_fintype _).symm
     _ = ∑' m, g (e.symm m).val := tsum_congr fun m ↦ by rw [hinv]
     _ = _ := e.symm.tsum_eq (fun p ↦ g p.val)
 
-/-- The shift-removed Serre expression. It is meromorphic at any point where both `E` and `g`
-are meromorphic. -/
-def serreGaugeGerm (h : ℝ) (k : ℤ) (r : ℂ) (E g : ℂ → ℂ) (q : ℂ) : ℂ :=
-  TauCeti.shiftedEulerOp r g q / (h : ℂ) - (k : ℂ) / 12 * E q * g q
-
-/-- Pointwise evaluation of the shift-removed Serre expression. -/
-@[simp] theorem serreGaugeGerm_apply (h : ℝ) (k : ℤ) (r : ℂ) (E g : ℂ → ℂ) (q : ℂ) :
-    serreGaugeGerm h k r E g q =
-      TauCeti.shiftedEulerOp r g q / (h : ℂ) - (k : ℂ) / 12 * E q * g q := (rfl)
-
-/-- The analytic germ formula agrees pointwise with the gauge of the native Serre derivative
-whenever `E` represents the native `E₂` function in the supplied cusp coordinate. -/
-theorem qParam_mul_serreDerivative_eq_serreGaugeGerm (h : ℝ) (k : ℤ) (r : ℂ)
-    {E g : ℂ → ℂ} (τ : ℍ)
-    (hg : DifferentiableAt ℂ g (Function.Periodic.qParam h τ))
-    (hE : E (Function.Periodic.qParam h τ) = EisensteinSeries.E2 τ) :
-    Function.Periodic.qParam h (-r * τ) *
-        Derivative.serreDerivative (k : ℂ)
-          (fun τ : ℍ ↦ TauCeti.UpperHalfPlane.complexShiftCuspPullback h r g τ) τ =
-      serreGaugeGerm h k r E g (Function.Periodic.qParam h τ) := by
-  rw [qParam_mul_serreDerivative_complexShiftCuspPullback h k r τ hg]
-  rw [serreGaugeGerm_apply, hE]
-
-/-- If both `E` and `g` are meromorphic at a point, so is the shifted Serre expression. -/
-theorem meromorphicAt_serreGaugeGerm (h : ℝ) (k : ℤ) (r : ℂ) {E g : ℂ → ℂ}
+/-- If both `E` and `g` are meromorphic at a point, the shifted Serre expression is
+meromorphic there. -/
+theorem meromorphicAt_serreEuler (h : ℝ) (k r : ℂ) {E g : ℂ → ℂ}
     {x : ℂ} (hE : MeromorphicAt E x) (hg : MeromorphicAt g x) :
-    MeromorphicAt (serreGaugeGerm h k r E g) x := by
-  unfold serreGaugeGerm
-  simp only [TauCeti.shiftedEulerOp_apply]
+    MeromorphicAt (serreEuler h k r E g) x := by
+  rw [show serreEuler h k r E g = fun q ↦
+    (q * deriv g q + r * g q) / (h : ℂ) - k / 12 * E q * g q from
+      funext fun q ↦ by rw [serreEuler_apply, TauCeti.shiftedEulerOp_apply]]
   fun_prop
 
 /-- The coefficient produced by the Serre derivative at width `h`, weight `k`, and shift `r`.
