@@ -15,6 +15,7 @@ public import TauCeti.Probability.GeneratingFunction
 import Mathlib.Order.Interval.Set.Nat
 import Mathlib.Probability.Independence.InfinitePi
 import TauCeti.Probability.Distributions.Bernoulli.Basic
+import TauCeti.Probability.Distributions.Binomial.Support
 
 /-!
 # Elementary theory of the binomial distribution
@@ -177,12 +178,10 @@ theorem binomial_singleton_one_eq_one_iff {n : ℕ} {p : unitInterval} :
       rw [h] at hle
       exact nonpos_iff_eq_zero.1 (ENNReal.le_of_add_le_add_right ENNReal.one_ne_top
         (hle.trans (zero_add 1).ge))
-    rw [binomial_singleton, ENNReal.ofReal_eq_zero] at h0
-    simp only [Nat.choose_zero_right, Nat.cast_one, pow_zero, one_mul, Nat.sub_zero] at h0
-    have hp : (p : ℝ) = 1 := by
-      have := le_antisymm h0 (pow_nonneg (sub_nonneg.2 p.property.2) n)
-      linarith [eq_zero_of_pow_eq_zero this]
-    obtain rfl : p = 1 := Subtype.ext hp
+    have h1 : p = 1 := by
+      by_contra hp
+      exact (binomial_singleton_pos_iff n 0 p).2 ⟨n.zero_le, .inr rfl, .inl hp⟩ |>.ne' h0
+    subst h1
     refine ⟨?_, rfl⟩
     by_contra hn
     simp [hn] at h

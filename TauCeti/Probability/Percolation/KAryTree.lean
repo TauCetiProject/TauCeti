@@ -11,6 +11,7 @@ public import TauCeti.Probability.Distributions.SetBernoulli
 public import TauCeti.Probability.GaltonWatson.Extinction
 public import TauCeti.Probability.GaltonWatson.Thinning
 import Mathlib.Data.Set.Finite.List
+import TauCeti.Combinatorics.SimpleGraph.Measurable.Basic
 import TauCeti.MeasureTheory.MeasurableSpace.SetTrace
 import Mathlib.MeasureTheory.MeasurableSpace.NCard
 import TauCeti.Probability.Distributions.Binomial.ConvolutionPower
@@ -429,14 +430,8 @@ theorem treeGeneration_def (b n : ℕ) (G : SimpleGraph (List (Fin b))) :
 
 /-- Almost every percolation configuration is a subgraph of the tree. -/
 theorem treePercolation_ae_le_kAryTree (p : I) : ∀ᵐ G ∂treePercolation b p, G ≤ kAryTree b := by
-  have hmeas : MeasurableSet {G : SimpleGraph (List (Fin b)) | G ≤ kAryTree b} := by
-    have : {G : SimpleGraph (List (Fin b)) | G ≤ kAryTree b} =
-        ⋂ u, ⋂ v, {G | G.Adj u v → (kAryTree b).Adj u v} := by
-      ext G
-      simp only [mem_ofPred_eq, mem_iInter, SimpleGraph.le_iff_adj]
-    rw [this]
-    exact .iInter fun u ↦ .iInter fun v ↦ measurableSet_setOfPred.2 (by fun_prop)
-  rw [treePercolation, ae_map_iff SimpleGraph.measurable_fromEdgeSet.aemeasurable hmeas]
+  rw [treePercolation, ae_map_iff SimpleGraph.measurable_fromEdgeSet.aemeasurable
+    (SimpleGraph.measurableSet_Iic _)]
   filter_upwards [setBernoulli_ae_subset] with S hS
   rw [← SimpleGraph.fromEdgeSet_edgeSet (kAryTree b)]
   exact SimpleGraph.fromEdgeSet_mono hS

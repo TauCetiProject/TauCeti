@@ -11,7 +11,7 @@ public import TauCeti.Probability.Distributions.Bernoulli.Uniform
 public import TauCeti.Probability.StochasticOrder.UpperSets
 import Mathlib.Probability.Independence.InfinitePi
 import Mathlib.MeasureTheory.MeasurableSpace.NCard
-import TauCeti.MeasureTheory.MeasurableSpace.SetTrace
+import TauCeti.Probability.Independence.InfinitePi
 import TauCeti.Probability.Independence.Map
 import TauCeti.Probability.Process.Tail.InfinitePi
 
@@ -110,7 +110,7 @@ theorem map_inter_setBernoulli (D : Set ι) (p : I) :
   have hcomp : (fun s : Set ι => s ∩ D) ∘ (fun P : ι → Prop => {i | P i}) =
       (fun P : ι → Prop => {i | P i}) ∘ fun P i => P i ∧ i ∈ D := rfl
   rw [setBernoulli_eq_map, setBernoulli_eq_map,
-    map_map (f := fun P : ι → Prop => {i | P i}) (TauCeti.MeasureTheory.measurable_set_inter D)
+    map_map (f := fun P : ι → Prop => {i | P i}) (measurable_id'.inter measurable_const)
       MeasurableEquiv.setOfPred.measurable, hcomp,
     ← map_map (g := fun P : ι → Prop => {i | P i}) MeasurableEquiv.setOfPred.measurable
       (measurable_pi_iff.2 fun i => (measurable_pi_apply i).and measurable_const),
@@ -124,28 +124,23 @@ theorem map_inter_setBernoulli (D : Set ι) (p : I) :
 independent. -/
 theorem indepFun_inter_setBernoulli {D D' : Set ι} (hD : Disjoint D D') (p : I) :
     IndepFun (· ∩ D) (· ∩ D') setBer(u, p) := by
-  let m : ι → MeasurableSpace (ι → Prop) := fun i =>
-    MeasurableSpace.comap (fun P : ι → Prop => P i) inferInstance
-  have hind : iIndep m (infinitePi fun i : ι => Ber(i ∈ u, False, p)) := by
-    rw [← iIndepFun_iff_iIndep]
-    exact iIndepFun_infinitePi (X := fun _ x => x) fun _ => measurable_id
-  have hle : ∀ i, m i ≤ MeasurableSpace.pi := fun i => (measurable_pi_apply i).comap_le
-  -- The trace on `E` of the set `{i | P i}` only reads the coordinates of `P` in `E`.
-  have hmeas : ∀ E : Set ι, Measurable[⨆ i ∈ E, m i] fun P : ι → Prop => {i | P i} ∩ E := by
+  -- The trace on `E` of the set `{i | P i}` is a function of the restriction of `P` to `E`.
+  have hφ : ∀ E : Set ι, Measurable fun x : E → Prop => {i | ∃ h : i ∈ E, x ⟨i, h⟩} := fun E =>
+    measurable_set_iff.2 fun i => by
+      by_cases hi : i ∈ E
+      · simpa [hi] using measurable_pi_apply (⟨i, hi⟩ : E)
+      · simp [hi]
+  have hcomp : ∀ E : Set ι, ((· ∩ E) ∘ fun P : ι → Prop => {i | P i}) =
+      (fun x : E → Prop => {i | ∃ h : i ∈ E, x ⟨i, h⟩}) ∘ fun P => E.domRestrict P := by
     intro E
-    refine @measurable_set_iff _ _ (⨆ i ∈ E, m i) _ |>.2 fun i => ?_
-    by_cases hi : i ∈ E
-    · simp only [Set.mem_inter_iff, Set.mem_ofPred_eq, hi, and_true]
-      exact (comap_measurable (fun P : ι → Prop => P i)).mono
-        (le_iSup₂ (f := fun j (_ : j ∈ E) => m j) i hi) le_rfl
-    · simp only [Set.mem_inter_iff, hi, and_false]
-      exact @measurable_const _ _ _ (⨆ i ∈ E, m i) _
+    funext P
+    ext i
+    simp [and_comm]
   have hset : Measurable fun P : ι → Prop => {i | P i} := MeasurableEquiv.setOfPred.measurable
   rw [setBernoulli_eq_map, indepFun_map_iff_comp hset.aemeasurable
-    (TauCeti.MeasureTheory.measurable_set_inter D).aemeasurable
-    (TauCeti.MeasureTheory.measurable_set_inter D').aemeasurable, IndepFun_iff_Indep]
-  exact indep_of_indep_of_le (indep_iSup_of_disjoint hle hind hD) (hmeas D).comap_le
-    (hmeas D').comap_le
+    (measurable_id'.inter measurable_const).aemeasurable
+    (measurable_id'.inter measurable_const).aemeasurable, hcomp, hcomp]
+  exact (TauCeti.Probability.indepFun_domRestrict_infinitePi _ hD).comp (hφ D) (hφ D')
 
 /-- The elements `i` of a finite set `F ⊆ u` have the prescribed memberships `b i` in the random
 set of `setBer(u, p)` with probability `∏ i ∈ F, Ber(True, False, p) {b i}`: the event is the
@@ -237,8 +232,8 @@ binomial law `Bin(#(u ∩ F), p)`. -/
 theorem setBernoulli_setOf_ncard_inter [Countable ι] {F : Set ι} (hF : F.Finite) (p : I) (k : ℕ) :
     setBer(u, p) {s | (s ∩ F).ncard = k} = Bin((u ∩ F).ncard, p) {k} := by
   rw [← map_ncard_setBernoulli (hF.subset Set.inter_subset_right), ← map_inter_setBernoulli,
-    map_map measurable_ncard (TauCeti.MeasureTheory.measurable_set_inter F),
-    map_apply (measurable_ncard.comp (TauCeti.MeasureTheory.measurable_set_inter F))
+    map_map measurable_ncard (measurable_id'.inter measurable_const),
+    map_apply (measurable_ncard.comp (measurable_id'.inter measurable_const))
       (measurableSet_singleton k)]
   rfl
 
