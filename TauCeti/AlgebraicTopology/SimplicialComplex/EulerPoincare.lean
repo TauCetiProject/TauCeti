@@ -36,6 +36,8 @@ inclusion.
 
 ## Main statements
 
+* `PreAbstractSimplicialComplex.eulerChar_map`: a vertex map injective on the vertices preserves
+  the Euler characteristic.
 * `PreAbstractSimplicialComplex.eulerChar_eq_sum_ncard`: the Euler characteristic as the
   alternating count of the faces of each dimension.
 * `AbstractSimplicialComplex.eulerChar_eq_sum_betti`: the Euler–Poincaré formula.
@@ -100,6 +102,19 @@ theorem eulerChar_eq_sum_ncard (K : PreAbstractSimplicialComplex ι) (hK : K.fac
   have := hpos σ hσ.1
   rw [show σ.card + 1 = p + 2 by omega, pow_add]
   simp
+
+/-- **Relabelling preserves the Euler characteristic.** A vertex map injective on the vertices of
+`K` carries the faces of `K` bijectively, and with the same cardinalities, onto the faces of the
+image complex. -/
+theorem eulerChar_map {κ : Type*} [DecidableEq κ] (K : PreAbstractSimplicialComplex ι) (f : ι → κ)
+    (hf : Set.InjOn f {v | ({v} : Finset ι) ∈ K}) : (K.map f).eulerChar = K.eulerChar := by
+  have hinj : Set.InjOn (fun σ : Finset ι => σ.image f) K.faces := by
+    simpa only [Set.union_self] using
+      injOn_image_faces (K := K) (L := K) f (by rwa [Set.union_self])
+  rw [eulerChar_def, eulerChar_def, faces_map, finsum_mem_image hinj]
+  refine finsum_mem_congr rfl fun σ hσ => ?_
+  rw [Finset.card_image_of_injOn fun x hx y hy hxy =>
+    hf (singleton_mem_of_mem hσ hx) (singleton_mem_of_mem hσ hy) hxy]
 
 end PreAbstractSimplicialComplex
 
