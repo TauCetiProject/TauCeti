@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Group.Convolution.Power
+import TauCeti.MeasureTheory.Group.Convolution.MeasureSupport
+import TauCeti.MeasureTheory.Measure.Support
 
 /-!
 # Convolution of measures on a countable group or monoid
@@ -32,6 +34,13 @@ product `x 0 * ⋯ * x (n - 1)` is `a` (`MeasureTheory.Measure.mconvolutionPower
 The measure `μ` may be infinite. The ordered product is written `(List.ofFn x).prod`; in a
 commutative monoid it is `∏ i, x i` by `List.prod_ofFn`.
 
+On such a monoid `μ ∗ₘ ν` charges `g` exactly when `g` is the product of a point charged by `μ` and
+a point charged by `ν` (`MeasureTheory.Measure.mconv_apply_singleton_ne_zero_iff`), and the `n`-th
+convolution power of `μ` charges `g` exactly when `g` lies in the `n`-th pointwise power of the set
+of points charged by `μ` (`MeasureTheory.Measure.mconvolutionPower_apply_singleton_ne_zero_iff`):
+the random walk driven by `μ` reaches `g` from `1` in `n` steps exactly when `g` is a word of length
+`n` in these points.
+
 ## References
 
 * L. Saloff-Coste, *Random walks on finite groups*, in H. Kesten (ed.), *Probability on discrete
@@ -50,7 +59,7 @@ independently.
 
 public section
 
-open scoped ENNReal
+open scoped ENNReal Pointwise
 
 namespace MeasureTheory.Measure
 
@@ -92,6 +101,37 @@ theorem mconvolutionPower_apply_singleton (μ : Measure α) (n : ℕ) (a : α) :
   refine Eq.trans (tsum_congr fun x ↦ ?_)
     (tsum_subtype {x : Fin n → α | (List.ofFn x).prod = a} fun x ↦ ∏ i, μ {x i}).symm
   by_cases hx : (List.ofFn x).prod = a <;> simp [hx]
+
+/-- On a countable monoid, `μ ∗ₘ ν` charges `g` exactly when `g` is the product of a point charged
+by `μ` and a point charged by `ν`. -/
+@[to_additive /-- On a countable additive monoid, `μ ∗ ν` charges `g` exactly when `g` is the sum
+of a point charged by `μ` and a point charged by `ν`. -/]
+theorem mconv_apply_singleton_ne_zero_iff (μ ν : Measure α) (g : α) :
+    (μ ∗ₘ ν) {g} ≠ 0 ↔ g ∈ {x | μ {x} ≠ 0} * {x | ν {x} ≠ 0} := by
+  -- For the discrete topology, the supports are the sets of charged points, so this is the
+  -- support formula for convolutions.
+  let _ : TopologicalSpace α := ⊥
+  have : DiscreteTopology α := ⟨rfl⟩
+  have h := support_mconv (μ := μ) (ν := ν) support_mem_ae support_mem_ae
+  rw [closure_discrete, support_eq_setOf_singleton_ne_zero, support_eq_setOf_singleton_ne_zero,
+    support_eq_setOf_singleton_ne_zero] at h
+  exact Set.ext_iff.1 h g
+
+/-- On a countable monoid, the `n`-th convolution power of `μ` charges `g` exactly when `g` is a
+product of `n` points charged by `μ`. -/
+@[to_additive convolutionPower_apply_singleton_ne_zero_iff /-- On a countable additive monoid, the
+`n`-th convolution power of `μ` charges `g` exactly when `g` is a sum of `n` points charged by
+`μ`. -/]
+theorem mconvolutionPower_apply_singleton_ne_zero_iff (μ : Measure α) (n : ℕ) (g : α) :
+    μ.mconvolutionPower n {g} ≠ 0 ↔ g ∈ {x | μ {x} ≠ 0} ^ n := by
+  induction n generalizing g with
+  | zero =>
+    rcases eq_or_ne g 1 with rfl | hg
+    · simp
+    · simp [hg, hg.symm]
+  | succ n ih =>
+    have hset : {x | μ.mconvolutionPower n {x} ≠ 0} = {x | μ {x} ≠ 0} ^ n := Set.ext ih
+    rw [mconvolutionPower_succ, mconv_apply_singleton_ne_zero_iff, pow_succ, hset]
 
 end Monoid
 
