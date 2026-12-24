@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.Quasiregular.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Null
-import TauCeti.Geometry.Manifold.MFDeriv.Constancy
 import TauCeti.Geometry.Manifold.Sobolev.Map.Constant
 
 /-!
@@ -140,21 +139,6 @@ theorem IsQuasiregularMap.riemannianVolume_orientedJacobian_pos_iff [Preconnecte
     pos_iff_ne_zero]
 
 /-! ### Reversing one orientation -/
-
-/-- A locally constant map is `K`-quasiregular exactly when `1 ≤ K`, whatever the orientations. -/
-theorem _root_.IsLocallyConstant.isKQuasiregularMap_iff (hf : IsLocallyConstant f) :
-    IsKQuasiregularMap oM oN K f ↔ 1 ≤ K := by
-  have := FiniteDimensional.completeSpace ℝ F
-  have hsm : ContMDiff I J 1 f := hf.contMDiff
-  refine ⟨IsKQuasiregularMap.one_le, fun hK ↦
-    (TauCeti.isKQuasiregularMap_iff hsm.hasWeakMFDerivMap_mfderiv).mpr
-      ⟨hK, hsm.isSobolevMap, Eventually.of_forall fun x ↦ ?_⟩⟩
-  let := oM.fact_finrank_tangentSpace x
-  let := oN.fact_finrank_tangentSpace (f x)
-  have h0 : mfderiv I J f x = 0 :=
-    ((hasMFDerivAt_const (f x) x).congr_of_eventuallyEq (hf.eventually_eq x)).mfderiv
-  simp [h0, ContinuousLinearMap.opNorm_zero, zero_pow (NeZero.ne n),
-    Orientation.orientedJacobian_zero_of_pos _ _ (NeZero.pos n)]
 
 /-- **Reversing one orientation.** A quasiregular map is also quasiregular for the reversed target
 orientation exactly when it is locally constant. By `TauCeti.isQuasiregularMap_neg_left_iff` the

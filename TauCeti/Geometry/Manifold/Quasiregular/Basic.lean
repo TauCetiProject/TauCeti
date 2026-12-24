@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.Basic
 public import TauCeti.Geometry.Manifold.Sobolev.Map.WeakDifferential
 import TauCeti.Analysis.InnerProductSpace.LinearDistortion.Comparison
 import TauCeti.Analysis.Normed.Operator.Basic
+import TauCeti.Geometry.Manifold.MFDeriv.Constancy
 import TauCeti.Topology.Algebra.Module.FiniteDimension
 
 /-!
@@ -248,17 +249,26 @@ theorem IsKQuasiregularMap.ae_eq_zero_of_orientedJacobian_eq_zero
   rw [hzero, mul_zero] at hx
   exact (pow_pos hpos n).not_ge hx
 
+/-- A locally constant map is `K`-quasiregular exactly when `1 ≤ K`, whatever the orientations. -/
+theorem _root_.IsLocallyConstant.isKQuasiregularMap_iff (hf : IsLocallyConstant f) :
+    IsKQuasiregularMap oM oN K f ↔ 1 ≤ K := by
+  have := FiniteDimensional.completeSpace ℝ F
+  have hsm : ContMDiff I J 1 f := hf.contMDiff
+  refine ⟨IsKQuasiregularMap.one_le, fun hK ↦
+    (TauCeti.isKQuasiregularMap_iff hsm.hasWeakMFDerivMap_mfderiv).mpr
+      ⟨hK, hsm.isSobolevMap, Eventually.of_forall fun x ↦ ?_⟩⟩
+  let := oM.fact_finrank_tangentSpace x
+  let := oN.fact_finrank_tangentSpace (f x)
+  have h0 : mfderiv I J f x = 0 :=
+    ((hasMFDerivAt_const (f x) x).congr_of_eventuallyEq (hf.eventually_eq x)).mfderiv
+  simp [h0, ContinuousLinearMap.opNorm_zero, zero_pow (NeZero.ne n),
+    Orientation.orientedJacobian_zero_of_pos _ _ (NeZero.pos n)]
+
 /-- Constant maps satisfy every admissible bound in positive dimension. -/
 @[simp]
 theorem isKQuasiregularMap_const_iff (c : N) :
-    IsKQuasiregularMap oM oN K (fun _ : M ↦ c) ↔ 1 ≤ K := by
-  refine ⟨IsKQuasiregularMap.one_le, fun hK ↦ ?_⟩
-  refine (isKQuasiregularMap_iff (contMDiff_const.hasWeakMFDerivMap_mfderiv)).mpr
-    ⟨hK, isSobolevMap_const c, Eventually.of_forall fun x ↦ ?_⟩
-  let := oM.fact_finrank_tangentSpace x
-  let := oN.fact_finrank_tangentSpace c
-  simp [mfderiv_const, ContinuousLinearMap.opNorm_zero, zero_pow (NeZero.ne n),
-    Orientation.orientedJacobian_zero_of_pos _ _ (NeZero.pos n)]
+    IsKQuasiregularMap oM oN K (fun _ : M ↦ c) ↔ 1 ≤ K :=
+  (IsLocallyConstant.const c).isKQuasiregularMap_iff
 
 /-- The identity with the same orientation on both sides satisfies every admissible bound. -/
 @[simp]

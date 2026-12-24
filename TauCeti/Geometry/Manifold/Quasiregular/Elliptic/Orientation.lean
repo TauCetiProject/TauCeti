@@ -38,7 +38,7 @@ orientation.
 public section
 
 open Bundle
-open scoped Manifold
+open scoped ContDiff Manifold
 
 namespace TauCeti
 
@@ -53,16 +53,15 @@ orientation. -/
 private theorem IsKQuasiregularlyElliptic.neg (h : IsKQuasiregularlyElliptic oN K) :
     IsKQuasiregularlyElliptic (-oN) K := by
   obtain ⟨f, hf, x, y, hxy⟩ := isKQuasiregularlyElliptic_iff.mp h
-  have he : EuclideanSpace.single (0 : Fin n) (1 : ℝ) ≠ 0 := by simp
-  let R := (ℝ ∙ EuclideanSpace.single (0 : Fin n) (1 : ℝ))ᗮ.reflection
-  have hR : LinearMap.det R.toLinearMap < 0 := by
-    have hdet := linearEquiv_det_reflection_orthogonal_singleton (𝕜 := ℝ) he
-    rw [LinearEquiv.coe_det] at hdet
-    exact hdet.trans_lt neg_one_lt_zero
+  obtain ⟨R, hR⟩ := exists_det_neg (F := EuclideanSpace ℝ (Fin n))
+  have hRd : IsLocalDiffeomorph 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) ∞
+      R := by
+    simpa only [ContinuousLinearEquiv.coe_toDiffeomorph,
+      LinearIsometryEquiv.coe_toContinuousLinearEquiv] using
+      R.toContinuousLinearEquiv.toDiffeomorph.isLocalDiffeomorph
   refine isKQuasiregularlyElliptic_iff.mpr ⟨f ∘ R, ?_, R.symm x, R.symm y, by simpa using hxy⟩
-  simpa using (isKQuasiregularMap_neg_neg_iff.mpr hf).comp_isLocalDiffeomorph
-    (R.isKQuasiregularMap_one_neg_right hR _)
-    R.toContinuousLinearEquiv.toDiffeomorph.isLocalDiffeomorph (by simp)
+  simpa only [one_mul] using (isKQuasiregularMap_neg_neg_iff.mpr hf).comp_isLocalDiffeomorph
+    (R.isKQuasiregularMap_one_neg_right hR _) hRd (by simp)
 
 /-- **Quasiregular ellipticity does not depend on the orientation**, and the constant is the
 same for both orientations. -/

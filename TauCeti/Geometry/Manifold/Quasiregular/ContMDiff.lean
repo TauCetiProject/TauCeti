@@ -288,16 +288,19 @@ negative determinant of a Euclidean space, such as the reflection in a hyperplan
 `1`-quasiregular from any orientation of the space to the opposite one. -/
 theorem LinearIsometryEquiv.isKQuasiregularMap_one_neg_right {V : Type*} [NormedAddCommGroup V]
     [InnerProductSpace ℝ V] [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V]
-    (L : V ≃ₗᵢ[ℝ] V) (hL : LinearMap.det L.toLinearMap < 0)
+    (L : V ≃ₗᵢ[ℝ] V) (hL : LinearMap.det (L.toContinuousLinearEquiv : V →ₗ[ℝ] V) < 0)
     (o : TauCeti.Manifold.Orientation 𝓘(ℝ, V) V (Fin n)) :
     IsKQuasiregularMap o (-o) 1 L := by
   have : IsContinuousRiemannianBundle V (fun x : V ↦ TangentSpace 𝓘(ℝ, V) x) :=
     IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := 𝓘(ℝ, V)) (n := 1)
   have hnorm (x : V) (v : TangentSpace 𝓘(ℝ, V) x) :
       ‖mfderiv 𝓘(ℝ, V) 𝓘(ℝ, V) L x v‖ = ‖v‖ := by
-    rw [mfderiv_eq_fderiv, L.fderiv, norm_tangentSpace_vectorSpace, norm_tangentSpace_vectorSpace]
+    rw [mfderiv_eq_fderiv, L.fderiv, norm_tangentSpace_vectorSpace, norm_tangentSpace_vectorSpace,
+      NormedSpace.fromTangentSpace_apply, NormedSpace.fromTangentSpace_apply]
     exact L.norm_map v
+  have hrev (x : V) : IsOrientationReversingAt o o L x := by
+    simpa only [LinearIsometryEquiv.coe_toContinuousLinearEquiv] using
+      isOrientationReversingAt_of_det_neg o L.toContinuousLinearEquiv hL x
   simpa using L.contDiff.contMDiff.isKQuasiregularMap_of_isOrientationPreservingAt
-    (fun x ↦ (isOrientationPreservingAt_neg_right o o L x).mpr
-      (isOrientationReversingAt_of_det_neg o L.toContinuousLinearEquiv hL x))
+    (fun x ↦ (isOrientationPreservingAt_neg_right o o L x).mpr (hrev x))
     one_pos le_rfl (fun x v ↦ by rw [one_mul, hnorm]) (fun x v ↦ by rw [one_mul, hnorm])
