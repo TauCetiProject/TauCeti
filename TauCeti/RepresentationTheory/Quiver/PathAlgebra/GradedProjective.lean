@@ -218,11 +218,9 @@ theorem gradedVertexProjectiveClass_eq (i : Q) :
 /-- The graded vertex projective `kQ eᵢ` is generated as a `kQ`-module in internal degree `0`. -/
 theorem isGeneratedInDegree_zero_gradedVertexProjective (i : Q) :
     (gradedVertexProjective k Q i).grading.IsGeneratedInDegree (pathAlgebra k Q) 0 := by
-  rw [InternalGrading.isGeneratedInDegree_iff]
-  intro x
-  rw [← gradedVertexProjectiveSubtype_smul_gradedVertexProjectiveGenerator x]
-  exact Submodule.smul_mem _ _
-    (Submodule.subset_span (gradedVertexProjectiveGenerator_mem_piece_zero k Q i))
+  let _ := integerGradedAlgebra k Q
+  exact GradedModuleCat.isGeneratedInDegree_ofIdeal_span_singleton
+    (vertexIdempotent_mem_integerGrade_zero k Q i)
 
 end CommRing
 
