@@ -21,7 +21,6 @@ import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Intertwining
 import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Resolvent
 import TauCeti.Analysis.InnerProductSpace.Positive.Basic
 import TauCeti.Analysis.InnerProductSpace.Spectrum
-import TauCeti.Analysis.Normed.Operator.Compact.FunctionalCalculus
 import TauCeti.Analysis.Normed.Operator.Compact.Interpolation
 import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Basic
 
@@ -277,16 +276,9 @@ theorem negPow_apply_of_apply_eq_smul (s : ℝ≥0) (u : A.domain) {lam : ℝ}
     rw [A.greenOperator_apply_of_apply_eq_smul hA h u hu, Complex.ofReal_inv]
   have hcfc : cfc (fun x : ℝ ↦ x ^ (s : ℝ)) (A.greenOperator hA h) u =
       (((lam⁻¹) ^ (s : ℝ) : ℝ) : ℂ) • (u : H) := by
-    have hf := Real.continuous_rpow_const s.val_nonneg
-    obtain rfl | hlam0 := eq_or_ne lam 0
-    · rw [inv_zero] at hGu ⊢
-      rw [Complex.ofReal_zero, zero_smul] at hGu
-      rw [cfc_real_eq_complex _ hG.isSelfAdjoint]
-      refine (ContinuousLinearMap.cfc_apply_of_apply_eq_zero _ hGu (by fun_prop)
-        hG.isSelfAdjoint.isStarNormal).trans ?_
-      simp
-    exact (A.isCompactOperator_greenOperator hA h).cfc_apply_of_apply_eq_smul
-      (fun x : ℝ ↦ x ^ (s : ℝ)) (inv_ne_zero hlam0) hGu hf.continuousOn hG.isSelfAdjoint
+    rw [cfc_real_eq_complex _ hG.isSelfAdjoint]
+    simpa using hG.isSelfAdjoint.isStarNormal.cfc_apply_of_apply_eq_smul
+      (fun z : ℂ ↦ ((z.re ^ (s : ℝ) : ℝ) : ℂ)) hGu (by fun_prop)
   rw [negPow_def, CFC.rpow_eq_cfc_real hG, hcfc, Real.inv_rpow hlam, Real.rpow_neg hlam]
 
 /-- The negative powers of a strictly positive operator are injective. -/

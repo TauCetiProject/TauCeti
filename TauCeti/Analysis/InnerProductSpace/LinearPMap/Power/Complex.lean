@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Power
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Commute
 import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Intertwining
-import TauCeti.Analysis.Normed.Operator.Compact.FunctionalCalculus
 import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Cpow.Basic
 
 /-!
@@ -138,16 +137,8 @@ theorem negCpow_apply_of_apply_eq_smul {s : ℂ} (hs : 0 < s.re) (u : A.domain) 
     A.negCpow hA h s u = (lam : ℂ) ^ (-s) • (u : H) := by
   have hG := isSelfAdjoint_greenOperator hA h
   have hGu := A.greenOperator_apply_of_apply_eq_smul hA h u hu
-  rw [negCpow_def]
-  obtain rfl | hlam0 := hlam.eq_or_lt
-  · have hs0 : s ≠ 0 := by rintro rfl; simp at hs
-    rw [Complex.ofReal_zero, inv_zero, zero_smul] at hGu
-    rw [ContinuousLinearMap.cfc_apply_of_apply_eq_zero _ hGu
-      (CFC.continuousOn_cpow_spectrum hG hs) hG.isStarNormal, Complex.ofReal_zero,
-      Complex.zero_cpow hs0, Complex.zero_cpow (neg_ne_zero.2 hs0)]
-  have hlam' : (lam : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hlam0.ne'
-  rw [(A.isCompactOperator_greenOperator hA h).cfc_complex_apply_of_apply_eq_smul _
-    (inv_ne_zero hlam') hGu (CFC.continuousOn_cpow_spectrum hG hs) hG.isStarNormal,
+  rw [negCpow_def, hG.isStarNormal.cfc_apply_of_apply_eq_smul _ hGu
+      (CFC.continuousOn_cpow_spectrum hG hs),
     Complex.inv_cpow _ _ ?_, Complex.cpow_neg]
   rw [Complex.arg_ofReal_of_nonneg hlam]
   exact Real.pi_ne_zero.symm
