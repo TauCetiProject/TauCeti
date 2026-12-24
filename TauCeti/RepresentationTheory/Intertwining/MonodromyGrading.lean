@@ -29,7 +29,7 @@ piece `G (c + r + 2)` by `χ` with a subrepresentation of `G (c + r)`, and the p
 is a stable complement of it; the same holds for `N'`, with the same twist. Krull–Schmidt
 cancellation (`Representation.nonempty_prod_equiv_prod_iff`) shows that the primitive parts of `N`
 and `N'` in each degree are isomorphic, and such isomorphisms glue along the strings of `N` and `N'`
-(`Module.End.IsMonodromyGrading.congr`).
+(`Module.End.IsMonodromyGrading.glueEquiv`).
 
 For a Weil–Deligne representation `(r, N)` and the weight decomposition of a geometric Frobenius
 this is the uniqueness of the monodromy operator which makes `r` pure.
@@ -109,11 +109,11 @@ theorem exists_equiv_apply_eq_of_isMonodromyGrading (hV : IsFiniteLength R V)
     obtain ⟨e', -⟩ := exists_charTwist_prod_gradedPrimitivePart_equiv hN' hρ h' r
     exact (nonempty_prod_equiv_prod_iff _).1 ⟨e.trans e'.symm⟩
   let e (r : ℕ) := (hequiv r).some
-  let E : V ≃ₗ[R] V := h.congr h' fun r ↦ (e r).toLinearEquiv
+  let E : V ≃ₗ[R] V := h.glueEquiv h' fun r ↦ (e r).toLinearEquiv
   -- The glued equivalence is equivariant, because it is so on the strings.
-  refine ⟨Equiv.mk E fun g ↦ h.linearMap_ext fun r a x hx ↦ ?_, h.congr_apply_apply h' _⟩
+  refine ⟨Equiv.mk E fun g ↦ h.linearMap_ext fun r a x hx ↦ ?_, h.glueEquiv_map_end h' _⟩
   have hE (a : ℕ) (y : N.gradedPrimitivePart c G r) : E ((N ^ a) y) = (N' ^ a) (e r y) :=
-    h.congr_pow_apply h' _ r a y
+    h.glueEquiv_pow_apply h' _ r a y
   have he : (e r ⟨ρ g x, hP hN r g hx⟩ : V) = ρ g (e r ⟨x, hx⟩) :=
     congrArg Subtype.val (LinearMap.congr_fun ((e r).isIntertwining' g) ⟨x, hx⟩)
   have hpow := LinearMap.congr_fun (TauCeti.mul_pow_of_mul_eq_smul_mul (hN g) a) x

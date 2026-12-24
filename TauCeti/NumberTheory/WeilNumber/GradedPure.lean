@@ -170,8 +170,8 @@ private theorem IsGradedPure.le_sup_weightPart (h : IsGradedPure q w F φ) (a : 
     simpa using (Submodule.Subquotient.mk_eq_mk_iff _ _).1 hyx.symm
   exact Submodule.mem_sup.2 ⟨x - y, hxy, y, hy', sub_add_cancel _ _⟩
 
-/-- The vectors of weight `w + b` which lie in the step `F c` of a graded-pure filtration lie in the
-previous one when `b < c`, because `φ` is pure of the different weight `w + c` on
+/-- If the whole part of weight `w + b` lies in the step `F c` of a graded-pure filtration and
+`b < c`, then it lies in the previous step, because `φ` is pure of the different weight `w + c` on
 `F c ⧸ F (c - 1)`. -/
 private theorem IsGradedPure.weightPart_le_sub_one (h : IsGradedPure q w F φ) {b c : ℤ}
     (hbc : b < c) (hc : weightPart q (w + b) φ ≤ F c) : weightPart q (w + b) φ ≤ F (c - 1) := by

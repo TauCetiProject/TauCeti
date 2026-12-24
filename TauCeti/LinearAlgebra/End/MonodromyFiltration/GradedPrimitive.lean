@@ -36,8 +36,8 @@ endomorphisms.
 * `Module.End.gradedPrimitivePart N c G r`: the primitive part `P r = G (c + r) ∩ ker N ^ (r + 1)`.
 * `Module.End.IsMonodromyGrading.primitiveEquiv`: the linear equivalence `⨁_{a ≤ r} P r ≃ V` given
   by `N ^ a` on the summand `(r, a)`.
-* `Module.End.IsMonodromyGrading.congr`: the linear equivalence between the spaces of two monodromy
-  gradings glued from linear equivalences between their primitive parts.
+* `Module.End.IsMonodromyGrading.glueEquiv`: the linear equivalence between the spaces of two
+  monodromy gradings glued from linear equivalences between their primitive parts.
 
 ## Main results
 
@@ -52,10 +52,11 @@ endomorphisms.
   decomposition `V = ⨁_{a ≤ r} N ^ a (P r)`.
 * `Module.End.IsMonodromyGrading.linearMap_ext`: a linear map is determined by its values on the
   strings of the primitive vectors.
-* `Module.End.IsMonodromyGrading.congr_pow_apply` and
-  `Module.End.IsMonodromyGrading.congr_apply_apply`: the glued equivalence sends `N ^ a x` to
+* `Module.End.IsMonodromyGrading.glueEquiv_pow_apply` and
+  `Module.End.IsMonodromyGrading.glueEquiv_map_end`: the glued equivalence sends `N ^ a x` to
   `N' ^ a (e r x)` for `x` in `P r`, and it intertwines `N` and `N'`.
-* `Module.End.IsMonodromyGrading.congr_symm`: its inverse is glued from the inverse equivalences.
+* `Module.End.IsMonodromyGrading.glueEquiv_symm`: its inverse is glued from the inverse
+  equivalences.
 
 ## References
 
@@ -303,7 +304,7 @@ theorem linearMap_ext {M : Type*} [AddCommGroup M] [Module R M] {f g : V →ₗ[
 
 /-! ### Gluing equivalences of primitive parts -/
 
-section Congr
+section Glue
 
 variable [Module.Finite R V'] (h : N.IsMonodromyGrading c G) (h' : N'.IsMonodromyGrading c' G')
   (e : ∀ r, N.gradedPrimitivePart c G r ≃ₗ[R] N'.gradedPrimitivePart c' G' r)
@@ -311,14 +312,14 @@ variable [Module.Finite R V'] (h : N.IsMonodromyGrading c G) (h' : N'.IsMonodrom
 /-- Linear equivalences `e r` between the primitive parts of monodromy gradings of two finitely
 generated modules glue to a linear equivalence of the modules, which sends `N ^ a x` to
 `N' ^ a (e r x)` for every `x` in `P r`. -/
-noncomputable def congr : V ≃ₗ[R] V' :=
+noncomputable def glueEquiv : V ≃ₗ[R] V' :=
   h.primitiveEquiv.symm.trans ((congrLinearEquiv fun p ↦ e p.val.1).trans h'.primitiveEquiv)
 
 @[simp]
-theorem congr_pow_apply (r a : ℕ) (x : N.gradedPrimitivePart c G r) :
-    h.congr h' e ((N ^ a) x) = (N' ^ a) (e r x) := by
+theorem glueEquiv_pow_apply (r a : ℕ) (x : N.gradedPrimitivePart c G r) :
+    h.glueEquiv h' e ((N ^ a) x) = (N' ^ a) (e r x) := by
   by_cases ha : a ≤ r
-  · rw [congr, LinearEquiv.trans_apply, LinearEquiv.trans_apply,
+  · rw [glueEquiv, LinearEquiv.trans_apply, LinearEquiv.trans_apply,
       h.primitiveEquiv_symm_pow_apply ha, coe_congrLinearEquiv, lmap_lof, primitiveEquiv_lof,
       LinearEquiv.coe_toLinearMap]
   · -- Both sides vanish past the end of the string.
@@ -327,28 +328,28 @@ theorem congr_pow_apply (r a : ℕ) (x : N.gradedPrimitivePart c G r) :
 
 /-- The glued equivalence extends the given equivalences of the primitive parts. -/
 @[simp]
-theorem congr_apply (r : ℕ) (x : N.gradedPrimitivePart c G r) : h.congr h' e x = e r x := by
-  simpa using h.congr_pow_apply h' e r 0 x
+theorem glueEquiv_apply (r : ℕ) (x : N.gradedPrimitivePart c G r) : h.glueEquiv h' e x = e r x := by
+  simpa using h.glueEquiv_pow_apply h' e r 0 x
 
 /-- The inverse of the glued equivalence is glued from the inverse equivalences of the primitive
 parts. -/
 @[simp]
-theorem congr_symm : (h.congr h' e).symm = h'.congr h fun r ↦ (e r).symm := by
+theorem glueEquiv_symm : (h.glueEquiv h' e).symm = h'.glueEquiv h fun r ↦ (e r).symm := by
   refine LinearEquiv.toLinearMap_injective (h'.linearMap_ext fun r a x hx ↦ ?_)
   rw [LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_eq,
-    h'.congr_pow_apply h _ r a ⟨x, hx⟩, congr_pow_apply, LinearEquiv.apply_symm_apply]
+    h'.glueEquiv_pow_apply h _ r a ⟨x, hx⟩, glueEquiv_pow_apply, LinearEquiv.apply_symm_apply]
 
 /-- The equivalence glued from equivalences of the primitive parts intertwines the two
 endomorphisms. -/
 @[simp]
-theorem congr_apply_apply (x : V) : h.congr h' e (N x) = N' (h.congr h' e x) := by
-  refine LinearMap.congr_fun (f := (h.congr h' e).toLinearMap ∘ₗ N)
-    (g := N' ∘ₗ (h.congr h' e).toLinearMap) (h.linearMap_ext fun r a x hx ↦ ?_) x
-  have key (b : ℕ) := h.congr_pow_apply h' e r b ⟨x, hx⟩
+theorem glueEquiv_map_end (x : V) : h.glueEquiv h' e (N x) = N' (h.glueEquiv h' e x) := by
+  refine LinearMap.congr_fun (f := (h.glueEquiv h' e).toLinearMap ∘ₗ N)
+    (g := N' ∘ₗ (h.glueEquiv h' e).toLinearMap) (h.linearMap_ext fun r a x hx ↦ ?_) x
+  have key (b : ℕ) := h.glueEquiv_pow_apply h' e r b ⟨x, hx⟩
   simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     ← _root_.mul_apply_eq_comp, ← pow_succ', key]
 
-end Congr
+end Glue
 
 end IsMonodromyGrading
 
