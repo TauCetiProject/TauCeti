@@ -203,7 +203,8 @@ theorem inner_toWithInducedMetric (x : B) (u v : E x) :
 /-- The inner product of two vectors of the copy is the inner product of their images under
 `G x`. -/
 theorem inner_apply (x : B) (u v : WithInducedMetric G x) :
-    ⟪u, v⟫_𝕜 = ⟪G x ((toWithInducedMetric G x).symm u), G x ((toWithInducedMetric G x).symm v)⟫_𝕜 := by
+    ⟪u, v⟫_𝕜 =
+      ⟪G x ((toWithInducedMetric G x).symm u), G x ((toWithInducedMetric G x).symm v)⟫_𝕜 := by
   calc
     _ = ⟪map G x u, map G x v⟫_𝕜 := innerCore_inner G x _ _
     _ = _ := rfl
