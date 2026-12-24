@@ -16,8 +16,9 @@ quotients, or under limits or colimits of some shape, so is their intersection `
 category of objects subject to several conditions, such as continuity of an action together with a
 prescribed central character, each closure property can be checked one condition at a time.
 
-Mathlib has the corresponding instances for isomorphisms and for zero objects, and
-`TauCeti.CategoryTheory.ObjectProperty.Extensions` has the one for extensions.
+Mathlib has the corresponding instances for isomorphisms and for zero objects, and the instances for
+limits and colimits of some shape for indexed intersections `⨅ i, P i`, which are specialized here
+to `P ⊓ Q`. `TauCeti.CategoryTheory.ObjectProperty.Extensions` has the instance for extensions.
 -/
 
 public section
@@ -39,20 +40,18 @@ instance [P.IsClosedUnderQuotients] [Q.IsClosedUnderQuotients] :
 /-- The intersection of two properties closed under limits of shape `J` is closed under limits of
 shape `J`. -/
 instance (J : Type*) [Category* J] [P.IsClosedUnderLimitsOfShape J]
-    [Q.IsClosedUnderLimitsOfShape J] : (P ⊓ Q).IsClosedUnderLimitsOfShape J where
-  limitsOfShape_le := by
-    rintro X ⟨p⟩
-    exact ⟨P.prop_of_isLimit p.isLimit fun j => (p.prop_diag_obj j).1,
-      Q.prop_of_isLimit p.isLimit fun j => (p.prop_diag_obj j).2⟩
+    [Q.IsClosedUnderLimitsOfShape J] : (P ⊓ Q).IsClosedUnderLimitsOfShape J := by
+  have (b : Bool) : (cond b P Q).IsClosedUnderLimitsOfShape J := by cases b <;> assumption
+  rw [inf_eq_iInf]
+  infer_instance
 
 /-- The intersection of two properties closed under colimits of shape `J` is closed under
 colimits of shape `J`. -/
 instance (J : Type*) [Category* J] [P.IsClosedUnderColimitsOfShape J]
-    [Q.IsClosedUnderColimitsOfShape J] : (P ⊓ Q).IsClosedUnderColimitsOfShape J where
-  colimitsOfShape_le := by
-    rintro X ⟨p⟩
-    exact ⟨P.prop_of_isColimit p.isColimit fun j => (p.prop_diag_obj j).1,
-      Q.prop_of_isColimit p.isColimit fun j => (p.prop_diag_obj j).2⟩
+    [Q.IsClosedUnderColimitsOfShape J] : (P ⊓ Q).IsClosedUnderColimitsOfShape J := by
+  have (b : Bool) : (cond b P Q).IsClosedUnderColimitsOfShape J := by cases b <;> assumption
+  rw [inf_eq_iInf]
+  infer_instance
 
 /-- The intersection of two properties closed under finite limits is closed under finite
 limits. -/

@@ -31,7 +31,7 @@ file studies the modules over `R ⊗[k] Λ` which are discrete as `Λ`-modules
 * `CommAlgCat.relativeDiscreteModules_moduleCatBaseChange`: base change `M ↦ S ⊗[R] M` preserves
   relative discreteness, without any flatness.
 * `TauCeti.relativeDiscreteModules_restrictScalars`: restriction of scalars along a ring
-  homomorphism `R ⊗[k] Λ → S ⊗[k] Λ` which is coefficientwise continuous on `Λ`
+  homomorphism `R ⊗[k] Λ → S ⊗[k] Λ'` which is coefficientwise continuous on `Λ`
   (`TauCeti.IsCoefficientwiseContinuous`) preserves relative discreteness.
 * `MonoidHom.isStableUnderLeftAction_relativeDiscreteModules`: twisting by automorphisms of
   `R ⊗[k] Λ` whose inverses are coefficientwise continuous on `Λ` preserves relative discreteness.
@@ -72,7 +72,8 @@ theorem relativeDiscreteModules_iff (M : ModuleCat.{w} (R ⊗[k] Λ)) :
 `{l | (1 ⊗ l) • m = x}` is open in `Λ`. -/
 theorem relativeDiscreteModules_iff_isOpen (M : ModuleCat.{w} (R ⊗[k] Λ)) :
     relativeDiscreteModules k Λ R M ↔ ∀ m x : M, IsOpen {l : Λ | ((1 : R) ⊗ₜ[k] l) • m = x} :=
-  discreteModules_iff_isOpen
+  -- `l` acts on the restriction as `1 ⊗ l` acts on `M`, by `ModuleCat.restrictScalars.smul_def`.
+  (relativeDiscreteModules_iff M).trans discreteModules_iff_isOpen
 
 /-- Relative discreteness passes to submodules. -/
 instance : (relativeDiscreteModules.{w} k Λ R).IsClosedUnderSubobjects :=
@@ -104,22 +105,26 @@ instance (J : Type*) [Category* J] :
     have hm := (ModuleCat.iSup_range_eq_top_of_isColimit p.isColimit).ge
       (Submodule.mem_top (x := m))
     induction hm using Submodule.iSup_induction' with
-    | mem j x hx => exact Submodule.mem_iSup_of_mem j hx
+    | mem j x hx =>
+      obtain ⟨n, rfl⟩ := hx
+      -- The restriction of `p.ι.app j` is the same map, by `ModuleCat.restrictScalars.map_apply`.
+      exact Submodule.mem_iSup_of_mem j ⟨n, rfl⟩
     | zero => exact zero_mem _
     | add x y _ _ hx hy => exact add_mem (hx trivial) (hy trivial)
 
-/-- Restriction of scalars along a ring homomorphism `σ : R ⊗[k] Λ → S ⊗[k] Λ` which is
-coefficientwise continuous on `Λ` preserves discreteness over `Λ`. -/
+/-- Restriction of scalars along a ring homomorphism `σ : R ⊗[k] Λ → S ⊗[k] Λ'` which is
+coefficientwise continuous on `Λ` carries modules which are discrete over `Λ'` to modules which are
+discrete over `Λ`. -/
 theorem relativeDiscreteModules_restrictScalars {S : Type*} [CommRing S] [Algebra k S]
-    {σ : R ⊗[k] Λ →+* S ⊗[k] Λ}
+    {Λ' : Type*} [Ring Λ'] [Algebra k Λ'] [TopologicalSpace Λ'] {σ : R ⊗[k] Λ →+* S ⊗[k] Λ'}
     (hσ : IsCoefficientwiseContinuous fun l => σ ((1 : R) ⊗ₜ[k] l))
-    {M : ModuleCat.{w} (S ⊗[k] Λ)} (hM : relativeDiscreteModules k Λ S M) :
+    {M : ModuleCat.{w} (S ⊗[k] Λ')} (hM : relativeDiscreteModules k Λ' S M) :
     relativeDiscreteModules k Λ R ((ModuleCat.restrictScalars σ).obj M) := by
   obtain ⟨n, r, τ, hτ, h⟩ := isCoefficientwiseContinuous_iff.1 hσ
   rw [relativeDiscreteModules_iff_isOpen] at hM ⊢
   let : TopologicalSpace M := ⊥
   have : DiscreteTopology M := ⟨rfl⟩
-  have hc (m : M) : Continuous fun l : Λ => ((1 : S) ⊗ₜ[k] l) • m :=
+  have hc (m : M) : Continuous fun l : Λ' => ((1 : S) ⊗ₜ[k] l) • m :=
     continuous_discrete_rng.2 fun y => hM m y
   have hl (m : M) (l : Λ) :
       σ ((1 : R) ⊗ₜ[k] l) • m = ∑ i, r i • ((1 : S) ⊗ₜ[k] τ i l) • m := by

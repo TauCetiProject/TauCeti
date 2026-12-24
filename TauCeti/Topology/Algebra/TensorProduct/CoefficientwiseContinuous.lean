@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.TensorProduct.Basis
-public import Mathlib.Topology.Defs.Basic
+public import Mathlib.Topology.Continuous
 
 /-!
 # Coefficientwise continuous maps to a tensor product
@@ -20,6 +20,9 @@ families of maps `X → N` with coefficients in `R`, and it involves no topology
 
 ## Main results
 
+* `TauCeti.IsCoefficientwiseContinuous.add`, `TauCeti.IsCoefficientwiseContinuous.sum`,
+  `TauCeti.IsCoefficientwiseContinuous.comp`: finite sums of coefficientwise continuous maps and
+  their composites with continuous maps `Y → X` are coefficientwise continuous.
 * `TauCeti.IsCoefficientwiseContinuous.of_basis`: if `R` is finite and free over `k`, a map is
   coefficientwise continuous as soon as its coordinates in a basis of `R` are continuous.
 -/
@@ -56,6 +59,41 @@ theorem tmul (r : R) {τ : X → N} (hτ : Continuous τ) :
     IsCoefficientwiseContinuous fun x => r ⊗ₜ[k] τ x :=
   ⟨1, fun _ => r, fun _ => τ, fun _ => hτ, fun _ => by simp⟩
 
+/-- The zero map is coefficientwise continuous. -/
+theorem zero : IsCoefficientwiseContinuous fun _ : X => (0 : R ⊗[k] N) :=
+  ⟨0, Fin.elim0, Fin.elim0, fun i => i.elim0, fun _ => by simp⟩
+
+/-- The sum of two coefficientwise continuous maps is coefficientwise continuous. -/
+theorem add {σ σ' : X → R ⊗[k] N} (hσ : IsCoefficientwiseContinuous σ)
+    (hσ' : IsCoefficientwiseContinuous σ') :
+    IsCoefficientwiseContinuous fun x => σ x + σ' x := by
+  obtain ⟨n, r, τ, hτ, h⟩ := hσ
+  obtain ⟨n', r', τ', hτ', h'⟩ := hσ'
+  refine ⟨n + n', Fin.append r r', Fin.append τ τ', fun i => ?_, fun x => ?_⟩
+  · induction i using Fin.addCases with
+    | left i => simpa using hτ i
+    | right i => simpa using hτ' i
+  · simp [h, h', Fin.sum_univ_add]
+
+/-- A finite sum of coefficientwise continuous maps is coefficientwise continuous. -/
+theorem sum {ι : Type*} (s : Finset ι) {σ : ι → X → R ⊗[k] N}
+    (h : ∀ i ∈ s, IsCoefficientwiseContinuous (σ i)) :
+    IsCoefficientwiseContinuous fun x => ∑ i ∈ s, σ i x := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simpa using zero
+  | insert i s hi ih =>
+    simp only [Finset.sum_insert hi]
+    exact (h i (s.mem_insert_self i)).add (ih fun j hj => h j (Finset.mem_insert_of_mem hj))
+
+/-- The composite of a coefficientwise continuous map with a continuous map `φ : Y → X` is
+coefficientwise continuous. -/
+theorem comp {Y : Type*} [TopologicalSpace Y] {σ : X → R ⊗[k] N}
+    (hσ : IsCoefficientwiseContinuous σ) {φ : Y → X} (hφ : Continuous φ) :
+    IsCoefficientwiseContinuous fun y => σ (φ y) := by
+  obtain ⟨n, r, τ, hτ, h⟩ := hσ
+  exact ⟨n, r, fun i => τ i ∘ φ, fun i => (hτ i).comp hφ, fun y => h (φ y)⟩
+
 /-- If `R` is finite and free over `k`, a map to `R ⊗[k] N` is coefficientwise continuous as soon
 as its coordinates in a basis of `R` are continuous. -/
 theorem of_basis {ι : Type*} [Finite ι] (b : Module.Basis ι k R) {σ : X → R ⊗[k] N}
@@ -63,13 +101,15 @@ theorem of_basis {ι : Type*} [Finite ι] (b : Module.Basis ι k R) {σ : X → 
     IsCoefficientwiseContinuous σ := by
   classical
   have := Fintype.ofFinite ι
-  let e := Fintype.equivFin ι
-  refine ⟨Fintype.card ι, fun i => b (e.symm i), _, fun i => h (e.symm i), fun x => ?_⟩
-  rw [e.symm.sum_comp fun i => b i ⊗ₜ[k] TensorProduct.lid k N ((b.coord i).rTensor N (σ x))]
-  simp only [← TensorProduct.equivFinsuppOfBasisLeft_apply]
-  conv_lhs => rw [← (TensorProduct.equivFinsuppOfBasisLeft b).symm_apply_apply (σ x),
-    TensorProduct.equivFinsuppOfBasisLeft_symm_apply]
-  exact Finsupp.sum_fintype _ _ fun _ => TensorProduct.tmul_zero _ _
+  have hσ : σ = fun x =>
+      ∑ i, b i ⊗ₜ[k] TensorProduct.lid k N ((b.coord i).rTensor N (σ x)) := by
+    funext x
+    simp only [← TensorProduct.equivFinsuppOfBasisLeft_apply]
+    conv_lhs => rw [← (TensorProduct.equivFinsuppOfBasisLeft b).symm_apply_apply (σ x),
+      TensorProduct.equivFinsuppOfBasisLeft_symm_apply]
+    exact Finsupp.sum_fintype _ _ fun _ => TensorProduct.tmul_zero _ _
+  rw [hσ]
+  exact sum _ fun i _ => tmul (b i) (h i)
 
 end IsCoefficientwiseContinuous
 

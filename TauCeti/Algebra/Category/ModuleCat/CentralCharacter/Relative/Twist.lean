@@ -33,7 +33,8 @@ this to the action of `H_R` on `S ⊗[k] Λ` through that homomorphism.
 
 ## Main definitions
 
-* `MonoidHom.relativeCharacterMonoidalLeftAction`: the twisting action on a character fiber.
+* `MonoidHom.relativeDiscreteCentralCharacterMonoidalLeftAction`: the twisting action on a
+  character fiber.
 * `CommAlgCat.characterFiberBaseChangeLeftLinear`: the equivariance of base change.
 
 ## References
@@ -88,45 +89,45 @@ lemma isStableUnderLeftAction_relativeDiscreteCentralCharacterModules :
   let := a.restrictScalarsMonoidalLeftAction.{w}
   have h₁ := a.isStableUnderLeftAction_relativeDiscreteModules.{w} ha
   have h₂ := a.isStableUnderLeftAction_relativeCentralCharacterModules.{w} χ hR hz
-  have h : relativeDiscreteCentralCharacterModules.{w} χ =
-      relativeDiscreteModules k Λ R ⊓ relativeCentralCharacterModules χ := by
-    ext M
-    exact relativeDiscreteCentralCharacterModules_iff χ M
-  rw [h]
+  rw [relativeDiscreteCentralCharacterModules_eq_inf]
   infer_instance
 
 /-- The coherent twisting action on the fiber of a relative strict character: the restriction of
 the twisting action on all modules over `R ⊗[k] Λ`, with its unit and associator. -/
 @[expose, instance_reducible]
-noncomputable def relativeCharacterMonoidalLeftAction :
+noncomputable def relativeDiscreteCentralCharacterMonoidalLeftAction :
     MonoidalLeftAction (Discrete H)
       (relativeDiscreteCentralCharacterModules.{w} χ).FullSubcategory :=
   letI := a.restrictScalarsMonoidalLeftAction.{w}
   letI := a.isStableUnderLeftAction_relativeDiscreteCentralCharacterModules.{w} χ ha hR hz
   inferInstance
 
-/-- The module underlying a twist in the fiber is the twist of the module. -/
-@[simp]
-lemma relativeCharacterMonoidalLeftAction_actionObj_obj (c : Discrete H)
+/-- The module underlying a twist in the fiber is the twist of the module.
+
+Not a simp lemma: `simp` first rewrites the left-hand side to the twist in all modules over
+`R ⊗[k] Λ`, by the simp lemmas for actions on full subcategories. -/
+lemma relativeDiscreteCentralCharacterMonoidalLeftAction_actionObj_obj (c : Discrete H)
     (M : (relativeDiscreteCentralCharacterModules.{w} χ).FullSubcategory) :
-    letI := a.relativeCharacterMonoidalLeftAction χ ha hR hz
+    letI := a.relativeDiscreteCentralCharacterMonoidalLeftAction χ ha hR hz
     (c ⊙ₗ M).obj = (ModuleCat.restrictScalars ((a c.as).symm : R ⊗[k] Λ →+* R ⊗[k] Λ)).obj M.obj :=
   (rfl)
 
-/-- The map underlying a twist in the fiber is the twist of the map. -/
-@[simp]
-lemma relativeCharacterMonoidalLeftAction_actionHomRight_hom (c : Discrete H)
+/-- The map underlying a twist in the fiber is the twist of the map.
+
+Not a simp lemma: `simp` first rewrites the left-hand side to the twist in all modules over
+`R ⊗[k] Λ`, by the simp lemmas for actions on full subcategories. -/
+lemma relativeDiscreteCentralCharacterMonoidalLeftAction_actionHomRight_hom (c : Discrete H)
     {M N : (relativeDiscreteCentralCharacterModules.{w} χ).FullSubcategory} (f : M ⟶ N) :
-    letI := a.relativeCharacterMonoidalLeftAction χ ha hR hz
+    letI := a.relativeDiscreteCentralCharacterMonoidalLeftAction χ ha hR hz
     (c ⊴ₗ f).hom =
       (ModuleCat.restrictScalars ((a c.as).symm : R ⊗[k] Λ →+* R ⊗[k] Λ)).map f.hom :=
   (rfl)
 
 /-- The unit cell of the action on the fiber is that of restriction of scalars along the
 identity. -/
-lemma relativeCharacterMonoidalLeftAction_unit
+lemma relativeDiscreteCentralCharacterMonoidalLeftAction_unit
     (M : (relativeDiscreteCentralCharacterModules.{w} χ).FullSubcategory) :
-    letI := a.relativeCharacterMonoidalLeftAction χ ha hR hz
+    letI := a.relativeDiscreteCentralCharacterMonoidalLeftAction χ ha hR hz
     (relativeDiscreteCentralCharacterModules χ).ι.mapIso (λₗ[Discrete H] M) =
       ModuleCat.restrictScalarsId'App ((a 1).symm : R ⊗[k] Λ →+* R ⊗[k] Λ)
         (by rw [map_one]; rfl) M.obj :=
@@ -134,9 +135,9 @@ lemma relativeCharacterMonoidalLeftAction_unit
 
 /-- The product cell of the action on the fiber is that of restriction of scalars along a
 composite, with the order `T_(g*h) ≅ T_h ⋙ T_g`. -/
-lemma relativeCharacterMonoidalLeftAction_assoc (g h : H)
+lemma relativeDiscreteCentralCharacterMonoidalLeftAction_assoc (g h : H)
     (M : (relativeDiscreteCentralCharacterModules.{w} χ).FullSubcategory) :
-    letI := a.relativeCharacterMonoidalLeftAction χ ha hR hz
+    letI := a.relativeDiscreteCentralCharacterMonoidalLeftAction χ ha hR hz
     (relativeDiscreteCentralCharacterModules χ).ι.mapIso
         (αₗ (Discrete.mk g) (Discrete.mk h) M) =
       ModuleCat.restrictScalarsComp'App ((a g).symm : R ⊗[k] Λ →+* R ⊗[k] Λ)
@@ -146,17 +147,17 @@ lemma relativeCharacterMonoidalLeftAction_assoc (g h : H)
 
 /-- The inclusion of the fiber of a relative strict character into all modules is equivariant,
 with identity lineators. -/
-noncomputable instance leftLinearInclusionRelativeCharacterMonoidalLeftAction :
+noncomputable instance leftLinearInclusionRelativeDiscreteCentralCharacterMonoidalLeftAction :
     letI := a.restrictScalarsMonoidalLeftAction.{w}
-    letI := a.relativeCharacterMonoidalLeftAction χ ha hR hz
+    letI := a.relativeDiscreteCentralCharacterMonoidalLeftAction χ ha hR hz
     (relativeDiscreteCentralCharacterModules.{w} χ).ι.LeftLinear (Discrete H) :=
   letI := a.restrictScalarsMonoidalLeftAction.{w}
   letI := a.isStableUnderLeftAction_relativeDiscreteCentralCharacterModules.{w} χ ha hR hz
   inferInstance
 
 /-- The twists on the fiber of a relative strict character are `R`-linear. -/
-instance linear_actionLeft_relativeCharacterMonoidalLeftAction (c : Discrete H) :
-    letI := a.relativeCharacterMonoidalLeftAction χ ha hR hz
+instance linear_actionLeft_relativeDiscreteCentralCharacterMonoidalLeftAction (c : Discrete H) :
+    letI := a.relativeDiscreteCentralCharacterMonoidalLeftAction χ ha hR hz
     (actionLeft (relativeDiscreteCentralCharacterModules.{w} χ).FullSubcategory c).Linear R :=
   letI := a.restrictScalarsMonoidalLeftAction.{w}
   letI := a.isStableUnderLeftAction_relativeDiscreteCentralCharacterModules.{w} χ ha hR hz
@@ -195,8 +196,8 @@ actions. Its lineators are those of `CommAlgCat.moduleCatBaseChangeLeftLinear`, 
 identity on tensors. -/
 @[instance_reducible]
 noncomputable def characterFiberBaseChangeLeftLinear :
-    letI := aR.relativeCharacterMonoidalLeftAction.{u} χ haR hR hzR
-    letI := aS.relativeCharacterMonoidalLeftAction.{u} ψ haS hS hzS
+    letI := aR.relativeDiscreteCentralCharacterMonoidalLeftAction.{u} χ haR hR hzR
+    letI := aS.relativeDiscreteCentralCharacterMonoidalLeftAction.{u} ψ haS hS hzS
     (characterFiberBaseChange f hχ).LeftLinear (Discrete H) :=
   letI := aR.restrictScalarsMonoidalLeftAction.{u}
   letI := aS.restrictScalarsMonoidalLeftAction.{u}
@@ -207,10 +208,11 @@ noncomputable def characterFiberBaseChangeLeftLinear :
 
 /-- The lax lineators of base change between character fibers are those of base change of all
 modules. -/
+@[simp]
 lemma characterFiberBaseChangeLeftLinear_μₗ_hom (c : Discrete H)
     (M : (relativeDiscreteCentralCharacterModules.{u} χ).FullSubcategory) :
-    letI := aR.relativeCharacterMonoidalLeftAction.{u} χ haR hR hzR
-    letI := aS.relativeCharacterMonoidalLeftAction.{u} ψ haS hS hzS
+    letI := aR.relativeDiscreteCentralCharacterMonoidalLeftAction.{u} χ haR hR hzR
+    letI := aS.relativeDiscreteCentralCharacterMonoidalLeftAction.{u} ψ haS hS hzS
     letI := characterFiberBaseChangeLeftLinear haR hR hzR haS hS hzS hf hχ
     letI := aR.restrictScalarsMonoidalLeftAction.{u}
     letI := aS.restrictScalarsMonoidalLeftAction.{u}
@@ -229,10 +231,11 @@ lemma characterFiberBaseChangeLeftLinear_μₗ_hom (c : Discrete H)
 
 /-- The oplax lineators of base change between character fibers are those of base change of all
 modules. -/
+@[simp]
 lemma characterFiberBaseChangeLeftLinear_δₗ_hom (c : Discrete H)
     (M : (relativeDiscreteCentralCharacterModules.{u} χ).FullSubcategory) :
-    letI := aR.relativeCharacterMonoidalLeftAction.{u} χ haR hR hzR
-    letI := aS.relativeCharacterMonoidalLeftAction.{u} ψ haS hS hzS
+    letI := aR.relativeDiscreteCentralCharacterMonoidalLeftAction.{u} χ haR hR hzR
+    letI := aS.relativeDiscreteCentralCharacterMonoidalLeftAction.{u} ψ haS hS hzS
     letI := characterFiberBaseChangeLeftLinear haR hR hzR haS hS hzS hf hχ
     letI := aR.restrictScalarsMonoidalLeftAction.{u}
     letI := aS.restrictScalarsMonoidalLeftAction.{u}
@@ -251,28 +254,28 @@ lemma characterFiberBaseChangeLeftLinear_δₗ_hom (c : Discrete H)
 
 /-- The unit comparison of base change between character fibers is equivariant. -/
 lemma isLeftLinear_characterFiberBaseChangeId_hom :
-    letI := aR.relativeCharacterMonoidalLeftAction.{u} χ haR hR hzR
+    letI := aR.relativeDiscreteCentralCharacterMonoidalLeftAction.{u} χ haR hR hzR
     letI := characterFiberBaseChangeLeftLinear haR hR hzR haR hR hzR
       (semiconj_tensorProductMap_id · ·) (AlgHom.id_comp χ)
     NatTrans.IsLeftLinear (characterFiberBaseChangeId χ).hom (Discrete H) :=
   letI := aR.restrictScalarsMonoidalLeftAction.{u}
   letI := moduleCatBaseChangeLeftLinear hR hR (semiconj_tensorProductMap_id · ·)
   haveI := isLeftLinear_moduleCatBaseChangeId_hom hR
-  letI := aR.relativeCharacterMonoidalLeftAction.{u} χ haR hR hzR
+  letI := aR.relativeDiscreteCentralCharacterMonoidalLeftAction.{u} χ haR hR hzR
   letI := characterFiberBaseChangeLeftLinear haR hR hzR haR hR hzR
     (semiconj_tensorProductMap_id · ·) (AlgHom.id_comp χ)
   ⟨fun c M => by
     ext1
     simp only [ObjectProperty.FullSubcategory.comp_hom, characterFiberBaseChangeLeftLinear_μₗ_hom,
       characterFiberBaseChangeId_hom_app_hom,
-      MonoidHom.relativeCharacterMonoidalLeftAction_actionHomRight_hom]
+      MonoidHom.relativeDiscreteCentralCharacterMonoidalLeftAction_actionHomRight_hom]
     exact NatTrans.IsLeftLinear.μₗ_comp_app (moduleCatBaseChangeId Λ R).hom c M.obj⟩
 
 /-- The composition comparison of base change between character fibers is equivariant. -/
 lemma isLeftLinear_characterFiberBaseChangeComp_hom (hfg : f ≫ g = fg) :
-    letI := aR.relativeCharacterMonoidalLeftAction.{u} χ haR hR hzR
-    letI := aS.relativeCharacterMonoidalLeftAction.{u} ψ haS hS hzS
-    letI := aT.relativeCharacterMonoidalLeftAction.{u} φ haT hT hzT
+    letI := aR.relativeDiscreteCentralCharacterMonoidalLeftAction.{u} χ haR hR hzR
+    letI := aS.relativeDiscreteCentralCharacterMonoidalLeftAction.{u} ψ haS hS hzS
+    letI := aT.relativeDiscreteCentralCharacterMonoidalLeftAction.{u} φ haT hT hzT
     letI := characterFiberBaseChangeLeftLinear haR hR hzR haS hS hzS hf hχ
     letI := characterFiberBaseChangeLeftLinear haS hS hzS haT hT hzT hg hψ
     letI := characterFiberBaseChangeLeftLinear haR hR hzR haT hT hzT
@@ -288,9 +291,9 @@ lemma isLeftLinear_characterFiberBaseChangeComp_hom (hfg : f ≫ g = fg) :
   letI := moduleCatBaseChangeLeftLinear hS hT hg
   letI := moduleCatBaseChangeLeftLinear hR hT (semiconj_tensorProductMap_comp hf hg hfg · ·)
   haveI := isLeftLinear_moduleCatBaseChangeComp_hom hR hS hT hf hg fg hfg
-  letI := aR.relativeCharacterMonoidalLeftAction.{u} χ haR hR hzR
-  letI := aS.relativeCharacterMonoidalLeftAction.{u} ψ haS hS hzS
-  letI := aT.relativeCharacterMonoidalLeftAction.{u} φ haT hT hzT
+  letI := aR.relativeDiscreteCentralCharacterMonoidalLeftAction.{u} χ haR hR hzR
+  letI := aS.relativeDiscreteCentralCharacterMonoidalLeftAction.{u} ψ haS hS hzS
+  letI := aT.relativeDiscreteCentralCharacterMonoidalLeftAction.{u} φ haT hT hzT
   letI := characterFiberBaseChangeLeftLinear haR hR hzR haS hS hzS hf hχ
   letI := characterFiberBaseChangeLeftLinear haS hS hzS haT hT hzT hg hψ
   letI := characterFiberBaseChangeLeftLinear haR hR hzR haT hT hzT
@@ -300,7 +303,7 @@ lemma isLeftLinear_characterFiberBaseChangeComp_hom (hfg : f ≫ g = fg) :
     simp only [ObjectProperty.FullSubcategory.comp_hom, characterFiberBaseChangeLeftLinear_μₗ_hom,
       Functor.LaxLeftLinear.comp_μₗ, characterFiberBaseChange_map_hom,
       characterFiberBaseChangeComp_hom_app_hom,
-      MonoidHom.relativeCharacterMonoidalLeftAction_actionHomRight_hom]
+      MonoidHom.relativeDiscreteCentralCharacterMonoidalLeftAction_actionHomRight_hom]
     exact NatTrans.IsLeftLinear.μₗ_comp_app (moduleCatBaseChangeComp Λ f g fg hfg).hom c M.obj⟩
 
 end CommAlgCat

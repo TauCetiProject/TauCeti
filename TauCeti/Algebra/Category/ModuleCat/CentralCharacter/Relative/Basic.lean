@@ -102,7 +102,13 @@ theorem relativeCentralCharacterModules_eq_inverseImage :
     centralCharacterModules_iff]
   have hc (t : R ⊗[k] Subalgebra.center k Λ) : t ∈ Subalgebra.center R _ :=
     Subalgebra.mem_center_iff.2 fun _ => mul_comm _ _
-  exact ⟨fun h z m => h z m, fun h t m => h ⟨t, hc t⟩ m⟩
+  -- The scalars of `R` act on the restriction of `M` through `R ⊗[k] Z → R ⊗[k] Λ`.
+  have hs (r : R) (m : M) : Algebra.TensorProduct.map (AlgHom.id R R) (Subalgebra.center k Λ).val
+      (algebraMap R (R ⊗[k] Subalgebra.center k Λ) r) • m = r • m := by
+    rw [AlgHom.commutes, algebraMap_smul]
+  -- An element of `R ⊗[k] Z` acts on the restriction of `M` as its image in `R ⊗[k] Λ` acts on `M`,
+  -- by `ModuleCat.restrictScalars.smul_def`.
+  exact ⟨fun h z m => (h z m).trans (hs _ m).symm, fun h t m => (h ⟨t, hc t⟩ m).trans (hs _ m)⟩
 
 /-- Suppose that `R` is free over `k`, for instance that `k` is a field, and let `ψ` be a character
 of the center of the `R`-algebra `R ⊗[k] Λ`. If `ψ` extends `χ`, the strict character condition for
@@ -196,6 +202,13 @@ modules over `R ⊗[k] Λ` which are discrete over `Λ` and on which the center 
 `χ`. -/
 def relativeDiscreteCentralCharacterModules : ObjectProperty (ModuleCat.{w} (R ⊗[k] Λ)) :=
   relativeDiscreteModules k Λ R ⊓ relativeCentralCharacterModules χ
+
+/-- The fiber is the intersection of the relatively discrete modules with the modules of relative
+strict character `χ`. -/
+theorem relativeDiscreteCentralCharacterModules_eq_inf :
+    relativeDiscreteCentralCharacterModules.{w} χ =
+      relativeDiscreteModules k Λ R ⊓ relativeCentralCharacterModules χ :=
+  (rfl)
 
 /-- Membership consists of discreteness over `Λ` and the relative character equation. -/
 theorem relativeDiscreteCentralCharacterModules_iff (M : ModuleCat.{w} (R ⊗[k] Λ)) :

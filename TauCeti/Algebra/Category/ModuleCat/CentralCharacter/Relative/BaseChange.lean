@@ -220,6 +220,7 @@ other. -/
 theorem isClosedUnderMapObj_characterFiberObjectProperty :
     (characterFiberObjectProperty F χ).IsClosedUnderMapObj where
   map_obj {i j M} hM f := by
+    -- The functor of the pulled back pseudofunctor at `f` is base change along `F.map f.as`.
     have h := relativeDiscreteCentralCharacterModules_moduleCatBaseChange (F.map f.as) hM
     rwa [hχ] at h
 
@@ -304,6 +305,8 @@ lemma characterFiberFamily_mapComp_inv_toNatTrans_app {i j l : LocallyDiscrete J
     ((characterFiberFamily F χ hχ).mapComp f g).inv.toNatTrans.app M =
       (characterFiberBaseChangeComp (F.map f.as) (F.map g.as) (F.map (f ≫ g).as)
         (F.map_comp f.as g.as).symm (hχ f.as) (hχ g.as)).inv.app M :=
+  -- The components of the isomorphism of functors `Cat.Hom.toNatIso e` and of its inverse are by
+  -- definition those of `e.hom` and `e.inv`, so the statement for `hom` gives that for `inv`.
   congrArg Iso.inv <| show (Cat.Hom.toNatIso ((characterFiberFamily F χ hχ).mapComp f g)).app M =
     (characterFiberBaseChangeComp (F.map f.as) (F.map g.as) (F.map (f ≫ g).as)
       (F.map_comp f.as g.as).symm (hχ f.as) (hχ g.as)).app M from
