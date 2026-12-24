@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Fourier.Haar.Grid.Average
-public import TauCeti.Probability.Distributions.Steinhaus.Basic
-import TauCeti.MeasureTheory.Function.Lp.Iterated
-import TauCeti.MeasureTheory.Integral.MinkowskiIntegral
+public import TauCeti.Probability.Distributions.Steinhaus.Product
 
 /-!
 # Steinhaus contraction for line Haar generations
@@ -53,11 +51,8 @@ theorem eLpNorm_sum_phase_smul_haarShiftGeneration_le
         haarShiftGeneration haarStep (f i) (a i) (x i)) p μ := by
   let t (i : ι) := k i (Int.fract (x i - a i)) * haarStep (Int.fract (x i - a i))
   have ht (i : ι) : ‖(t i : ℂ)‖ ≤ 1 := by
-    have hh : ‖haarStep (Int.fract (x i - a i))‖ ≤ 1 := by
-      rw [haarStep_apply]
-      split_ifs <;> norm_num
     simpa only [t, Complex.norm_real, norm_mul, mul_one] using
-      mul_le_mul (hk i _) hh (norm_nonneg _) zero_le_one
+      mul_le_mul (hk i _) (norm_haarStep_le _) (norm_nonneg _) zero_le_one
   have he (ω : Ω) (i : ι) :
       (ε i ω : ℂ) • haarShiftGeneration (k i) (f i) (a i) (x i) =
         ((t i : ℂ) * ε i ω) • haarShiftGeneration haarStep (f i) (a i) (x i) := by
@@ -79,31 +74,32 @@ theorem eLpNorm_sum_phase_smul_randomHaarShiftGeneration_prod_le
       randomHaarShiftGeneration k f r (j i) ω z.1) p (σ.prod μ) ≤
     eLpNorm (fun z : ℝ × Ω ↦ ∑ i, (ε i z.2 : ℂ) •
       randomHaarShiftGeneration haarStep f r (j i) ω z.1) p (σ.prod μ) := by
-  have := hε.independent.isProbabilityMeasure
-  have hmeas (l : ℝ → ℝ) (hl : Measurable l) :
-      StronglyMeasurable (fun z : ℝ × Ω ↦ ∑ i, (ε i z.2 : ℂ) •
-        randomHaarShiftGeneration l f r (j i) ω z.1) := by
-    refine Finset.stronglyMeasurable_fun_sum _ fun i _ ↦ ?_
-    exact ((hε.measurable i).subtypeVal.stronglyMeasurable.comp_measurable
-      measurable_snd).smul
-        ((stronglyMeasurable_randomHaarShiftGeneration hl hf r (j i)).comp_measurable
-          (measurable_fst.prodMk measurable_const))
-  rw [eLpNorm_prod_eq_eLpNorm_eLpNorm (hmeas k hk).aestronglyMeasurable,
-    eLpNorm_prod_eq_eLpNorm_eLpNorm (hmeas haarStep measurable_haarStep).aestronglyMeasurable]
-  apply eLpNorm_mono_eNorm (hmeas k hk).aestronglyMeasurable.eLpNorm_prod_right
-  intro x
-  simpa only [eNorm_eq_self, randomHaarShiftGeneration_def] using
-    eLpNorm_sum_phase_smul_haarShiftGeneration_le hε hp (fun _ ↦ k) (fun _ ↦ hkn)
-      (fun _ ↦ hks) (fun i y ↦ f (((2 : ℝ) ^ j i * r) * y))
-      (fun i ↦ randomDyadicOffset ω (j i) / (2 : ℝ) ^ j i)
-      (fun i ↦ x / ((2 : ℝ) ^ j i * r))
+  have hm (l : ℝ → ℝ) (hl : Measurable l) (i : ι) :
+      AEStronglyMeasurable (fun x ↦ randomHaarShiftGeneration l f r (j i) ω x) σ :=
+    ((stronglyMeasurable_randomHaarShiftGeneration hl hf r (j i)).comp_measurable
+      (measurable_id.prodMk measurable_const)).aestronglyMeasurable
+  refine hε.eLpNorm_sum_smul_prod_le_of_exists_smul hp
+    (fun i x ↦ randomHaarShiftGeneration haarStep f r (j i) ω x)
+    (fun i x ↦ randomHaarShiftGeneration k f r (j i) ω x)
+    (hm haarStep measurable_haarStep) (hm k hk) ?_
+  intro i x
+  let u := Int.fract (x / ((2 : ℝ) ^ j i * r) -
+    randomDyadicOffset ω (j i) / (2 : ℝ) ^ j i)
+  refine ⟨((k u * haarStep u : ℝ) : ℂ), ?_, ?_⟩
+  · simpa only [Complex.norm_real, norm_mul, mul_one] using
+      mul_le_mul (hkn u) (norm_haarStep_le u) (norm_nonneg _) zero_le_one
+  · simpa only [randomHaarShiftGeneration_def, Complex.coe_smul] using
+      haarShiftGeneration_eq_smul_haarShiftGeneration_haarStep hks
+        (fun y ↦ f (((2 : ℝ) ^ j i * r) * y))
+        (randomDyadicOffset ω (j i) / (2 : ℝ) ^ j i) (x / ((2 : ℝ) ^ j i * r))
 
 variable [CompleteSpace X]
 
 /-- A common bound for phase-randomized original Haar generations on almost every grid
 bounds phase-randomized dyadic correlation convolutions of any unit-cell generator bounded
 by one. Averaging the grids and replacing the generator both preserve the constant. -/
-theorem eLpNorm_sum_phase_smul_dyadic_convolution_le_of_haar_bound
+theorem
+    eLpNorm_sum_phase_smul_dyadic_convolution_prod_le_of_randomHaarShiftGeneration_haarStep_bound
     (hε : IndependentPhases μ ε) (hp : 1 ≤ p) (hp_top : p ≠ ∞) {k : ℝ → ℝ}
     (hk : Measurable k) (hkn : ∀ t, ‖k t‖ ≤ 1)
     (hks : Function.support k ⊆ Ico 0 1) {f : ℝ → X} (hf : LocallyIntegrable f)
@@ -115,28 +111,9 @@ theorem eLpNorm_sum_phase_smul_dyadic_convolution_le_of_haar_bound
       ((fun t ↦ ((2 : ℝ) ^ j i * r)⁻¹ *
         shiftCorrelation k (t / ((2 : ℝ) ^ j i * r))) ⋆ f) z.1) p (volume.prod μ) ≤ C := by
   have := hε.independent.isProbabilityMeasure
-  have hmeas : StronglyMeasurable
-      (fun z : (ℝ × Ω) × (ℤ → Fin 2) ↦ ∑ i, (ε i z.1.2 : ℂ) •
-        randomHaarShiftGeneration k f r (j i) z.2 z.1.1) := by
-    refine Finset.stronglyMeasurable_fun_sum _ fun i _ ↦ ?_
-    exact ((hε.measurable i).subtypeVal.stronglyMeasurable.comp_measurable
-      (measurable_snd.comp measurable_fst)).smul
-        ((stronglyMeasurable_randomHaarShiftGeneration
-          hk hf.aestronglyMeasurable r (j i)).comp_measurable
-          ((measurable_fst.comp measurable_fst).prodMk measurable_snd))
-  have heq (z : ℝ × Ω) :
-      (∫ ω, ∑ i, (ε i z.2 : ℂ) • randomHaarShiftGeneration k f r (j i) ω z.1
-        ∂randomDyadicGridLaw) =
-      ∑ i, (ε i z.2 : ℂ) • ((fun t ↦ ((2 : ℝ) ^ j i * r)⁻¹ *
-        shiftCorrelation k (t / ((2 : ℝ) ^ j i * r))) ⋆ f) z.1 := by
-    rw [integral_finsetSum]
-    · exact Finset.sum_congr rfl fun i _ ↦ by
-        rw [integral_smul, integral_randomHaarShiftGeneration hr hk hkn hks hf]
-    · exact fun i _ ↦
-        (integrable_randomHaarShiftGeneration hr hk hkn hks hf (j i) z.1).smul (ε i z.2 : ℂ)
-  simp_rw [← heq]
-  refine (eLpNorm_integral_le_lintegral_eLpNorm_of_ne_top
-    hmeas.aestronglyMeasurable hp hp_top).trans (lintegral_le_const ?_)
+  refine eLpNorm_sum_smul_dyadic_convolution_prod_le_of_randomHaarShiftGeneration_bound
+    hp hp_top hr hk hkn hks hf Finset.univ j (fun i ω ↦ (ε i ω : ℂ))
+    (fun i ↦ (Circle.measurable_coe.comp (hε.measurable i)).aestronglyMeasurable) C ?_
   filter_upwards [hC] with ω hω
   exact (eLpNorm_sum_phase_smul_randomHaarShiftGeneration_prod_le
     hε hp hk hkn hks hf.aestronglyMeasurable r j ω volume).trans hω

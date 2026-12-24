@@ -86,6 +86,31 @@ theorem IndependentPhases.eLpNorm_sum_mul_smul_prod_le
   exact eLpNorm_sum_mul_smul_prod_le_of_map_mul_eq (fun i ↦ (hr.measurable i).aemeasurable)
     hr.map_mul_eq hp f hf hc
 
+/-- Pointwise replacement by complex scalar multiples of norm at most one contracts the
+joint spatial and independent-phase seminorm. Both vector families need only be a.e. strongly
+measurable; the scalar multiples need not be chosen measurably. The exponent may be infinite. -/
+theorem IndependentPhases.eLpNorm_sum_smul_prod_le_of_exists_smul
+    (hr : IndependentPhases μ r) {p : ℝ≥0∞} (hp : 1 ≤ p)
+    (f g : ι → S → X) (hf : ∀ i, AEStronglyMeasurable (f i) σ)
+    (hg : ∀ i, AEStronglyMeasurable (g i) σ)
+    (hgf : ∀ i s, ∃ c : ℂ, ‖c‖ ≤ 1 ∧ g i s = c • f i s) :
+    eLpNorm (fun z : S × Ω ↦ ∑ i, (r i z.2 : ℂ) • g i z.1) p (σ.prod μ) ≤
+      eLpNorm (fun z : S × Ω ↦ ∑ i, (r i z.2 : ℂ) • f i z.1) p (σ.prod μ) := by
+  have := hr.independent.isProbabilityMeasure
+  have hm (v : ι → S → X) (hv : ∀ i, AEStronglyMeasurable (v i) σ) :
+      AEStronglyMeasurable (fun z : S × Ω ↦ ∑ i, (r i z.2 : ℂ) • v i z.1)
+        (σ.prod μ) :=
+    Finset.aestronglyMeasurable_fun_sum _ fun i _ ↦
+      ((Circle.measurable_coe.comp (hr.measurable i)).aestronglyMeasurable.comp_snd).smul
+        (hv i).comp_fst
+  rw [eLpNorm_prod_eq_eLpNorm_eLpNorm (hm g hg),
+    eLpNorm_prod_eq_eLpNorm_eLpNorm (hm f hf)]
+  apply eLpNorm_mono_eNorm (hm g hg).eLpNorm_prod_right
+  intro s
+  choose c hc he using fun i ↦ hgf i s
+  simpa only [eNorm_eq_self, he, smul_smul, mul_comm] using
+    hr.eLpNorm_sum_mul_smul_le (fun i ↦ f i s) hc hp
+
 /-- Multiplying independent phases by almost everywhere unimodular, almost everywhere measurable
 coefficients depending on an additional variable does not change the `Lᵖ` norm on the product, also
 when the vectors depend on the additional variable: for almost every value the coefficients do not
