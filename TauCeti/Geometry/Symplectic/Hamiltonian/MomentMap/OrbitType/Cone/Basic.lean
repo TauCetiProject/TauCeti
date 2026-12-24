@@ -9,6 +9,8 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.Linea
 public import TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.OrbitPreimage
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.OrbitType.Splitting
 public import TauCeti.Topology.Algebra.GroupAction.OpenCone
+import TauCeti.GroupTheory.GroupAction.Stabilizer.DistribMulAction
+import TauCeti.GroupTheory.GroupAction.Stabilizer.GroupWithZero
 
 /-!
 # The reduced space of a linear symplectic representation is a cone
@@ -397,10 +399,9 @@ theorem exists_stabilizer_eq_map_conj_of_snd_linearActionZeroLevelHomeomorphProd
   have h0 : linearActionMomentMap I K ω ((u : V) + (t : ℝ) • (x : V)) = 0 := by
     rw [linearActionMomentMap_add_smul_of_mem_fixedPoints ω hω hu,
       ((mem_normalZeroLevel hω).1 (hρ.mem_link.1 x.property).1).1, smul_zero]
-  have hstab : stabilizer K ((u : V) + (t : ℝ) • (x : V)) = stabilizer K (x : V) := by
-    ext g
-    rw [mem_stabilizer_iff, mem_stabilizer_iff, smul_add, hu, add_right_inj, smul_comm,
-      smul_right_inj (NNReal.coe_ne_zero.2 ht.ne')]
+  have hstab : stabilizer K ((u : V) + (t : ℝ) • (x : V)) = stabilizer K (x : V) :=
+    (stabilizer_add_eq_right_of_mem_fixedPoints hu _).trans
+      (stabilizer_smul_eq_right₀ (NNReal.coe_ne_zero.2 ht.ne') _)
   rw [← (linearActionZeroLevelHomeomorphProdOpenCone I hω hfix hρ).eq_symm_apply,
     linearActionZeroLevelHomeomorphProdOpenCone_symm_mk hω hfix hρ u x t h0] at hΨ
   obtain ⟨k, hk⟩ := orbitRel_apply.1 (Quotient.exact hΨ)

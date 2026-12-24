@@ -46,7 +46,9 @@ embedding (`TauCeti.Geometry.Manifold.GroupAction.Slice.OrbitType`).
 The **orbit type** of an orbit (`MulAction.orbitRel.Quotient.orbitType`) is the conjugacy class of
 the stabilizers of its points. Two orbits have the same orbit type exactly when the stabilizers of
 their points are conjugate (`MulAction.orbitRel.Quotient.orbitType_mk_eq_orbitType_mk_iff`), so the
-pieces above are the fibres of this function on the orbit space.
+pieces above are the fibres of this function on the orbit space. On the orbit space of an
+invariant subset, the orbit type is computed from the stabilizers in the whole space
+(`MulAction.orbitRel.Quotient.orbitType_mk_subMul`).
 
 The orbit types are partially ordered by subconjugacy. A **principal stabilizer**
 (`TauCeti.MulAction.IsPrincipalStabilizer`) is a stabilizer `H` a conjugate of which is contained
@@ -178,6 +180,21 @@ theorem orbitType_mk_eq_orbitType_mk_iff {Y : Type*} [MulAction G Y] {x : X} {y 
         orbitType (Quotient.mk _ y : orbitRel.Quotient G Y) ↔
       ∃ g : G, stabilizer G x = (stabilizer G y).map (MulAut.conj g).toMonoidHom := by
   rw [orbitType_mk y, orbitType_mk_eq_mk_iff]
+
+/-- The orbit type of a point of the orbit space of an invariant subset `Z` is the conjugacy class
+of its stabilizer in the whole space. -/
+theorem orbitType_mk_subMul {Z : SubMulAction G X} {x : X} (hx : x ∈ Z) :
+    orbitType (Quotient.mk _ ⟨x, hx⟩ : orbitRel.Quotient G Z) = Quotient.mk _ (stabilizer G x) := by
+  rw [orbitType_mk, SubMulAction.stabilizer_of_subMul]
+
+/-- The orbit type of a point `x` of the orbit space of an invariant subset is the conjugacy class
+of `K` exactly when the stabilizer of `x` in the whole space is conjugate to `K`. -/
+theorem orbitType_mk_subMul_eq_mk_iff {Z : SubMulAction G X} {x : X} (hx : x ∈ Z)
+    {K : Subgroup G} :
+    orbitType (Quotient.mk _ ⟨x, hx⟩ : orbitRel.Quotient G Z) =
+        Quotient.mk (orbitRel (ConjAct G) (Subgroup G)) K ↔
+      ∃ g : G, stabilizer G x = K.map (MulAut.conj g).toMonoidHom := by
+  rw [orbitType_mk_eq_mk_iff, SubMulAction.stabilizer_of_subMul]
 
 end MulAction.orbitRel.Quotient
 

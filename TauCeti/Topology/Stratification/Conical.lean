@@ -14,7 +14,7 @@ import TauCeti.Topology.Connected.Clopen
 import TauCeti.Topology.ConnectedComponents
 
 /-!
-# Conical stratifications
+# Decompositions with conical charts
 
 Let `τ : X → ι` be a function on a topological space, thought of as the *type* of a point, for
 instance the orbit type of a point of the orbit space of a group action. A **conical chart** of `τ`
@@ -22,24 +22,25 @@ at `x` (`TauCeti.IsConicalChartAt`) is a homeomorphism `χ` from an open neighbo
 open subset of `B × C(L)`, the product of a space `B` with the open cone over a space `L`, the
 *link*, for which the points of the type of `x` are those over the apex, and the type of the other
 points is constant along the rays of the cone and in the direction of `B`: it depends only on the
-point of the link. The function `τ` is a **conical stratification** of `X`
-(`TauCeti.IsConicalStratification`) when it takes finitely many values near every point and has a
-conical chart at every point, with `B` a Euclidean space and `L` compact. These are the locally
-cone-like stratified spaces, or CS sets, of Siebenmann.
+point of the link. The function `τ` is a **cone-charted decomposition** of `X`
+(`TauCeti.IsConeChartedDecomposition`) when it takes finitely many values near every point and has
+a conical chart at every point, with `B` a Euclidean space and `L` compact. This is modelled on the
+locally cone-like stratified spaces, or CS sets, of Siebenmann, but is weaker: `X` is not assumed
+Hausdorff, there is no closed filtration of `X` by dimension, and the link is only a compact space,
+not itself filtered or stratified by cones over smaller links as in the inductive definition of a
+CS set, nor is the chart required to respect such a structure on the link.
 
 The **strata** are the connected components of the sets of points of a given type
-(`TauCeti.stratum`). They partition `X`. For a conical stratification they form a decomposition in
-the sense of Goresky–MacPherson and Sjamaar–Lerman:
+(`TauCeti.stratum`). They partition `X`. For a cone-charted decomposition they satisfy the
+following conditions of a decomposition in the sense of Sjamaar–Lerman, which also asks `X` to be
+Hausdorff and paracompact and the pieces to be manifolds:
 
-* each stratum is locally closed (`TauCeti.IsConicalStratification.isLocallyClosed_stratum`);
+* each stratum is locally closed (`TauCeti.IsConeChartedDecomposition.isLocallyClosed_stratum`);
 * the strata form a locally finite family
-  (`TauCeti.IsConicalStratification.locallyFinite_stratum`);
+  (`TauCeti.IsConeChartedDecomposition.locallyFinite_stratum`);
 * **the frontier condition**: a stratum which meets the closure of another one is contained in it
-  (`TauCeti.IsConicalStratification.stratum_subset_closure_stratum`), so the closure of a stratum is
-  a union of strata (`TauCeti.IsConicalStratification.closure_stratum_eq_biUnion`).
-
-The link is only required to be a compact space, not to be itself stratified by cones over smaller
-links, as in the inductive definition of a stratified space.
+  (`TauCeti.IsConeChartedDecomposition.stratum_subset_closure_stratum`), so the closure of a stratum
+  is a union of strata (`TauCeti.IsConeChartedDecomposition.closure_stratum_eq_biUnion`).
 
 **Proof.** A chart at `x` gives arbitrarily small neighbourhoods `W ≅ D × {height < δ}` of `x`, with
 `D` connected. The points of `W` of the type of `x` are the connected set `D × {apex}`, and every
@@ -52,7 +53,7 @@ the strata follows by induction on the number of types near a point.
 
 * `TauCeti.stratum τ x`: the stratum of `x`, the component of `x` in the points of its type.
 * `TauCeti.IsConicalChartAt τ x χ`: `χ` is a conical chart of `τ` at `x`.
-* `TauCeti.IsConicalStratification τ`: `τ` is a conical stratification.
+* `TauCeti.IsConeChartedDecomposition τ`: `τ` is a cone-charted decomposition.
 
 ## References
 
@@ -289,19 +290,20 @@ end IsConicalChartAt
 
 end Chart
 
-/-! ### Conical stratifications -/
+/-! ### Cone-charted decompositions -/
 
 section Stratification
 
 variable [TopologicalSpace X]
 
-/-- A function `τ : X → ι`, the type of a point, is a **conical stratification** of the space `X`
-when it takes only finitely many values near every point, and every point has a conical chart onto
-an open subset of `ℝⁿ × C(L)`, the product of a Euclidean space with the open cone over a compact
-space `L`: the points of the type of `x` are those over the apex, and the type of the others depends
-only on the point of the link `L` under them (`TauCeti.IsConicalChartAt`). The strata are the
-connected components of the sets of points of a given type (`TauCeti.stratum`). -/
-structure IsConicalStratification (τ : X → ι) : Prop where
+/-- A function `τ : X → ι`, the type of a point, is a **cone-charted decomposition** of the space
+`X` when it takes only finitely many values near every point, and every point has a conical chart
+onto an open subset of `ℝⁿ × C(L)`, the product of a Euclidean space with the open cone over a
+compact space `L`: the points of the type of `x` are those over the apex, and the type of the others
+depends only on the point of the link `L` under them (`TauCeti.IsConicalChartAt`). This is weaker
+than a CS set of Siebenmann: `X` need not be Hausdorff, and the link is not stratified. The strata
+are the connected components of the sets of points of a given type (`TauCeti.stratum`). -/
+structure IsConeChartedDecomposition (τ : X → ι) : Prop where
   /-- Every point has a neighbourhood with finitely many types. -/
   exists_finite_image (x : X) : ∃ U ∈ 𝓝 x, (τ '' U).Finite
   /-- Every point has a conical chart. -/
@@ -309,14 +311,14 @@ structure IsConicalStratification (τ : X → ι) : Prop where
     CompactSpace L ∧ ∃ χ : OpenPartialHomeomorph X (EuclideanSpace ℝ (Fin n) × OpenCone L),
       IsConicalChartAt τ x χ
 
-namespace IsConicalStratification
+namespace IsConeChartedDecomposition
 
 variable {τ : X → ι}
 
 /-- Every point has arbitrarily small conical neighbourhoods. See
 `TauCeti.IsConicalChartAt.exists_isOpen_subset_of_mem_nhds`. -/
-private theorem exists_isOpen_subset (h : IsConicalStratification.{u, v, w} τ) {x : X} {N : Set X}
-    (hN : N ∈ 𝓝 x) :
+private theorem exists_isOpen_subset (h : IsConeChartedDecomposition.{u, v, w} τ) {x : X}
+    {N : Set X} (hN : N ∈ 𝓝 x) :
     ∃ W ⊆ N, IsOpen W ∧ x ∈ W ∧ IsOpen (W \ τ ⁻¹' {τ x}) ∧
       IsPreconnected (W ∩ τ ⁻¹' {τ x}) ∧
       ∃ C ⊆ W, IsCompact C ∧ (∀ y ∈ C, τ y ≠ τ x) ∧
@@ -326,7 +328,7 @@ private theorem exists_isOpen_subset (h : IsConicalStratification.{u, v, w} τ) 
   exact hχ.exists_isOpen_subset_of_mem_nhds hN
 
 /-- **The points of a given type form a locally closed set.** -/
-theorem isLocallyClosed_preimage_singleton (h : IsConicalStratification.{u, v, w} τ) (i : ι) :
+theorem isLocallyClosed_preimage_singleton (h : IsConeChartedDecomposition.{u, v, w} τ) (i : ι) :
     IsLocallyClosed (τ ⁻¹' {i}) := by
   refine isLocallyClosed_iff_isLocallyClosedAt.2 fun x hx ↦
     isLocallyClosedAt_iff_exists_inter_closure_subset.2 ?_
@@ -337,22 +339,23 @@ theorem isLocallyClosed_preimage_singleton (h : IsConicalStratification.{u, v, w
   obtain ⟨z, ⟨-, hzne⟩, hzx⟩ := mem_closure_iff.1 hyc _ hχ.isOpen_source_sdiff ⟨hy, hne⟩
   exact hzne hzx
 
-/-- **The strata of a conical stratification are locally closed.** -/
-theorem isLocallyClosed_stratum (h : IsConicalStratification.{u, v, w} τ) (x : X) :
+/-- **The strata of a cone-charted decomposition are locally closed.** -/
+theorem isLocallyClosed_stratum (h : IsConeChartedDecomposition.{u, v, w} τ) (x : X) :
     IsLocallyClosed (stratum τ x) := by
   rw [stratum_def, ← closure_connectedComponentIn_inter_self]
   exact isClosed_closure.isLocallyClosed.inter (h.isLocallyClosed_preimage_singleton _)
 
-/-- **The strata of a conical stratification are open in the sets of points of a given type.** -/
-theorem stratum_mem_nhdsWithin (h : IsConicalStratification.{u, v, w} τ) (x : X) :
+/-- **The strata of a cone-charted decomposition are open in the sets of points of a given
+type.** -/
+theorem stratum_mem_nhdsWithin (h : IsConeChartedDecomposition.{u, v, w} τ) (x : X) :
     stratum τ x ∈ 𝓝[τ ⁻¹' {τ x}] x := by
   obtain ⟨W, -, hW, hxW, -, hconn, -⟩ := h.exists_isOpen_subset (x := x) univ_mem
   exact mem_of_superset (mem_nhdsWithin.2 ⟨W, hW, hxW, Subset.rfl⟩)
     (hconn.subset_stratum ⟨hxW, rfl⟩ fun _ hy ↦ hy.2)
 
-/-- **The frontier condition.** In a conical stratification, a stratum which meets the closure of
-another stratum is contained in it. -/
-theorem stratum_subset_closure_stratum (h : IsConicalStratification.{u, v, w} τ) {x y : X}
+/-- **The frontier condition.** In a cone-charted decomposition, a stratum which meets the closure
+of another stratum is contained in it. -/
+theorem stratum_subset_closure_stratum (h : IsConeChartedDecomposition.{u, v, w} τ) {x y : X}
     (hxy : (stratum τ y ∩ closure (stratum τ x)).Nonempty) :
     stratum τ y ⊆ closure (stratum τ x) := by
   obtain ⟨z, hzy, hzx⟩ := hxy
@@ -371,15 +374,15 @@ theorem stratum_subset_closure_stratum (h : IsConicalStratification.{u, v, w} τ
     exact hAcl.trans (closure_mono (hA.subset_stratum hqA hAτ))
 
 /-- **The closure of a stratum is a union of strata.** -/
-theorem closure_stratum_eq_biUnion (h : IsConicalStratification.{u, v, w} τ) (x : X) :
+theorem closure_stratum_eq_biUnion (h : IsConeChartedDecomposition.{u, v, w} τ) (x : X) :
     closure (stratum τ x) = ⋃ y ∈ closure (stratum τ x), stratum τ y :=
   Subset.antisymm (fun y hy ↦ mem_iUnion₂.2 ⟨y, hy, mem_stratum_self τ y⟩)
     (iUnion₂_subset fun y hy ↦ h.stratum_subset_closure_stratum ⟨y, mem_stratum_self τ y, hy⟩)
 
-/-- A point of a conical stratification with at most `n` types near it has a neighbourhood meeting
-finitely many strata. The number of types near a point is larger than near the other points of a
-conical neighbourhood, which gives the induction. -/
-private theorem exists_finite_strata (h : IsConicalStratification.{u, v, w} τ) (n : ℕ) :
+/-- A point of a cone-charted decomposition with at most `n` types near it has a neighbourhood
+meeting finitely many strata. The number of types near a point is larger than near the other points
+of a conical neighbourhood, which gives the induction. -/
+private theorem exists_finite_strata (h : IsConeChartedDecomposition.{u, v, w} τ) (n : ℕ) :
     ∀ (x : X), ∀ U ∈ 𝓝 x, (τ '' U).Finite → (τ '' U).ncard ≤ n →
       ∃ W ∈ 𝓝 x, (stratum τ '' W).Finite := by
   induction n with
@@ -418,8 +421,8 @@ private theorem exists_finite_strata (h : IsConicalStratification.{u, v, w} τ) 
     · obtain ⟨A, -, hA, hyA, hAτ, ⟨z, hzA, hzC⟩, -⟩ := hray y hy hyx
       exact .inr ⟨z, hCV hzC, stratum_eq_of_mem (hA.subset_stratum hyA hAτ hzA)⟩
 
-/-- **The strata of a conical stratification form a locally finite family.** -/
-theorem locallyFinite_stratum (h : IsConicalStratification.{u, v, w} τ) :
+/-- **The strata of a cone-charted decomposition form a locally finite family.** -/
+theorem locallyFinite_stratum (h : IsConeChartedDecomposition.{u, v, w} τ) :
     LocallyFinite fun S : range (stratum τ) ↦ (S : Set X) := by
   intro x
   obtain ⟨U, hU, hfin⟩ := h.exists_finite_image x
@@ -428,7 +431,7 @@ theorem locallyFinite_stratum (h : IsConicalStratification.{u, v, w} τ) :
   rintro ⟨_, y, rfl⟩ ⟨z, hzy, hzW⟩
   exact ⟨z, hzW, stratum_eq_of_mem hzy⟩
 
-end IsConicalStratification
+end IsConeChartedDecomposition
 
 end Stratification
 

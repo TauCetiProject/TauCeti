@@ -152,8 +152,7 @@ theorem _root_.ProperSMul.exists_mem_nhds_finite_image_orbitType {Z : SubMulActi
   rintro _ ⟨_, ⟨y, hy, rfl⟩, rfl⟩
   obtain ⟨g, hg⟩ := hUt y hy
   refine ⟨_, hg, ?_⟩
-  rw [← SubMulAction.val_smul, ← SubMulAction.stabilizer_of_subMul,
-    ← orbitRel.Quotient.orbitType_mk]
+  rw [← SubMulAction.val_smul, ← orbitRel.Quotient.orbitType_mk_subMul (g • y).property]
   exact congrArg _ (Quotient.sound (orbitRel_apply.2 (mem_orbit _ _)))
 
 include I I' in
