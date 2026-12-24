@@ -20,7 +20,8 @@ additive and preserves finite biproducts, in particular binary products of modul
 ## Main definitions and results
 
 * `ModuleCat.adicCompletion`: the `I`-adic completion functor on `R`-modules, with
-  `ModuleCat.adicCompletion_obj` and `ModuleCat.adicCompletion_map_hom`.
+  `ModuleCat.adicCompletion_obj`, `ModuleCat.adicCompletion_map_hom` and
+  `ModuleCat.adicCompletion_map_hom_of`.
 * `ModuleCat.adicCompletion_additive`: the functor is additive.
 -/
 
@@ -52,6 +53,15 @@ functor and proves it. -/
 theorem adicCompletion_map_hom {M N : ModuleCat.{v} R} (f : M ⟶ N) :
     ((adicCompletion I).map f).hom = (AdicCompletion.map I f.hom).restrictScalars R :=
   (rfl)
+
+/-- The completion functor sends the class of `x` to the class of `f x`. Since `simp` unfolds the
+functor, `dsimp%` puts the left-hand side in the unfolded form. -/
+@[simp]
+theorem adicCompletion_map_hom_of {M N : ModuleCat.{v} R} (f : M ⟶ N) (x : M) :
+    dsimp% only [hom_ofHom, LinearMap.coe_restrictScalars]
+      (((adicCompletion I).map f).hom (AdicCompletion.of I M x) =
+        AdicCompletion.of I N (f.hom x)) :=
+  AdicCompletion.map_of I f.hom x
 
 /-- The completion functor is additive. -/
 instance adicCompletion_additive : (adicCompletion.{u, v} I).Additive where

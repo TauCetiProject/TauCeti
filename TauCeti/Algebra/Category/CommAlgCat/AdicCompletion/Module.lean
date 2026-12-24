@@ -120,12 +120,12 @@ theorem completedExtendScalarsModuleIso_hom_app_of (A : CommAlgCat.{max v w} R) 
     Functor.isoWhiskerRight_hom, Functor.isoWhiskerLeft_hom, Functor.whiskerRight_app,
     Functor.whiskerLeft_app, ModuleCat.hom_comp, LinearMap.comp_apply, ModuleCat.hom_ofHom,
     LinearMap.restrictScalars_apply]
-  -- `rw` and `simp` cannot use `AdicCompletion.map_of` here: the two module structures on the
-  -- base change (through `ModuleCat.extendScalars` and through the algebra) agree only up to
-  -- unfolding, so the chain is assembled as a term.
+  -- `rw` and `simp` cannot use `ModuleCat.adicCompletion_map_hom_of` here: the two module
+  -- structures on the base change (through `ModuleCat.extendScalars` and through the algebra)
+  -- agree only up to unfolding, so the chain is assembled as a term.
   exact (congrArg ((adicCompletionModuleIso S (I.map (algebraMap R S))).hom.app
       ((extendScalars R S).obj A)).hom
-    ((AdicCompletion.map_of _ _ _).trans
+    ((ModuleCat.adicCompletion_map_hom_of _ _ _).trans
       (congrArg _ (extendScalarsModuleIso_hom_app_tmul R S A s a)))).trans
     (adicCompletionModuleIso_hom_app_of S _ ((extendScalars R S).obj A) (s ⊗ₜ[R] a))
 

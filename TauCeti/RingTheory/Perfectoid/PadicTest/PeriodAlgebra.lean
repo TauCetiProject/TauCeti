@@ -27,9 +27,8 @@ writes the underlying `Λ`-module of `P_Λ(S♭)` as the module-level `p`-adic c
 Witt vectors of the tilt followed by additive functors of modules, which preserve binary
 products.
 
-No hypothesis on `Λ` or `K` is needed. In the `p`-adic comparison, `(Λ, K)` is a period ring
-pair: `Λ` is `p`-complete without `p`-torsion, `p` divides the image of `ξ`, and the image of `τ`
-is a unit in `K`.
+No hypothesis on `Λ` or `K` is needed. In the `p`-adic comparison, `(Λ, K)` is a period ring pair
+(`TauCeti.Perfectoid.IsPeriodRingPair`).
 
 ## Main definitions and results
 
