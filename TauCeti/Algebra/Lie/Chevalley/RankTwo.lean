@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.Lie.Chevalley.Basic
 public import Mathlib.Algebra.Lie.BaseChange
-import TauCeti.LinearAlgebra.RootSystem.Finite.DoubleChain
 import TauCeti.LinearAlgebra.RootSystem.Finite.G2.RootString
 import TauCeti.LinearAlgebra.RootSystem.Finite.G2.StructureConstants
 import TauCeti.LinearAlgebra.RootSystem.Reduced
@@ -57,16 +56,6 @@ variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] [Finite ι]
 
 namespace ChevalleyConstants
 
-/-- In a triple chain `β`, `γ = α + β`, `δ = α + γ`, `α + δ`, the entry at `α`, `γ` is even, and
-the entries at `α`, `δ` and at `δ`, `γ` are divisible by three. -/
-theorem mul_structConst_ediv_of_triple_chain (hγ : P.root γ = P.root α + P.root β)
-    (hδ : P.root δ = P.root α + P.root γ) (hε : P.root ε = P.root α + P.root δ) :
-    2 * (c.structConst α γ / 2) = c.structConst α γ ∧
-      3 * (c.structConst α δ / 3) = c.structConst α δ ∧
-      3 * (c.structConst δ γ / 3) = c.structConst δ γ := by
-  have := natAbs_of_triple_chain c.natAbs_structConst hγ hδ hε
-  omega
-
 /-- If `γ = α + β` is a root and `β + γ` is none, the entry at `α`, `γ` is even. -/
 theorem two_mul_structConst_ediv_two (hγ : P.root γ = P.root α + P.root β)
     (hβγ : P.root β + P.root γ ∉ range P.root) :
@@ -75,21 +64,11 @@ theorem two_mul_structConst_ediv_two (hγ : P.root γ = P.root α + P.root β)
   · obtain ⟨δ, hδ⟩ := hδ
     by_cases hε : P.root α + P.root δ ∈ range P.root
     · obtain ⟨ε, hε⟩ := hε
-      exact (c.mul_structConst_ediv_of_triple_chain hγ hδ hε).1
+      exact (mul_ediv_cancel_of_triple_chain c.natAbs_structConst hγ hδ hε).1
     · have h := c.structConst_eq_two_mul_sign_of_chain_le_two hγ
         (chainBotCoeff_add_chainTopCoeff_le_two_of_root_add_root_notMem_range_root hγ hδ hε hβγ)
       omega
   · simp [c.structConst_eq_zero_of_notMem_range _ _ hδ]
-
-/-- If `γ = α + β`, `α + γ` and `γ + β` are roots, the entry at `α`, `β` is even, and the entries
-at `α`, `γ` and at `γ`, `β` are divisible by three. -/
-theorem mul_structConst_ediv_of_g2_short_pair (hγ : P.root γ = P.root α + P.root β)
-    (hδ : P.root δ = P.root α + P.root γ) (hε : P.root ε = P.root γ + P.root β) :
-    2 * (c.structConst α β / 2) = c.structConst α β ∧
-      3 * (c.structConst α γ / 3) = c.structConst α γ ∧
-      3 * (c.structConst γ β / 3) = c.structConst γ β := by
-  have := natAbs_of_g2_short_pair c.natAbs_structConst hγ hδ hε
-  omega
 
 end ChevalleyConstants
 
@@ -160,7 +139,7 @@ theorem tmul_root_lie_of_triple_chain (hγ : P.root γ = P.root α + P.root β)
       (N α β * (N α γ / 2) * N α β) • ⁅E δ, E γ⁆ =
         (3 * (N α β * (N α γ / 2) * N α β * (N δ γ / 3))) • E ζ ∧
       ⁅E α, E ε⁆ = 0 ∧ ⁅E β, E γ⁆ = 0 := by
-  obtain ⟨h₂, h₃, h₃'⟩ := c.mul_structConst_ediv_of_triple_chain hγ hδ hε
+  obtain ⟨h₂, h₃, h₃'⟩ := mul_ediv_cancel_of_triple_chain c.natAbs_structConst hγ hδ hε
   obtain ⟨hαε, -, hβγ, -⟩ :=
     root_add_root_notMem_range_root_and_ne_zero_of_triple_chain hγ hδ hε hζ
   refine ⟨tmul_root_lie_tmul_root_of_root_eq_add c hγ, ?_, ?_, ?_,
@@ -178,7 +157,7 @@ theorem tmul_root_lie_of_g2_short_pair (hγ : P.root γ = P.root α + P.root β)
       (N α β / 2) • ⁅E α, E γ⁆ = (3 * (N α β / 2 * (N α γ / 3))) • E δ ∧
       (N α β / 2) • ⁅E γ, E β⁆ = (3 * (N α β / 2 * (N γ β / 3))) • E ε ∧
       ⁅E α, E δ⁆ = 0 ∧ ⁅E α, E ε⁆ = 0 ∧ ⁅E β, E ε⁆ = 0 := by
-  obtain ⟨h₂, h₃, h₃'⟩ := c.mul_structConst_ediv_of_g2_short_pair hγ hδ hε
+  obtain ⟨h₂, h₃, h₃'⟩ := mul_ediv_cancel_of_g2_short_pair c.natAbs_structConst hγ hδ hε
   obtain ⟨hαδ, hαε, -, hβε, -⟩ :=
     root_add_root_notMem_range_root_and_ne_zero_of_g2_short_pair hγ hδ hε
   refine ⟨?_, ?_, ?_, tmul_root_lie_tmul_root_of_notMem_of_add_ne_zero c hαδ.1 hαδ.2,

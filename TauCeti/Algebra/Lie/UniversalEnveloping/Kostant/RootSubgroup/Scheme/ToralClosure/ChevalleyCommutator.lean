@@ -14,6 +14,7 @@ import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.RootSubgroup.Commutator.G
 import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.RootSubgroup.Commutator.G2.ShortPair
 import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.RootSubgroup.MultiplyLacedRelations
 import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.RootSubgroup.Scheme.ToralClosure.RootRelations
+import TauCeti.LinearAlgebra.RootSystem.Finite.G2.StructureConstants
 
 /-!
 # The Chevalley commutator formula for a root pairing with a table
@@ -173,6 +174,11 @@ private noncomputable def schemeParam (i : I) : Multiplicative A →*
   (IsMonHom.monoidHom (kostantRootSubgroupToToral E H ρ M hM hnil b wt i).hom.hom _).comp
     (AdditiveGroup.schemePointsMulEquiv A).symm.toMonoidHom
 
+private theorem schemeParam_apply (i : I) (s : A) :
+    schemeParam c y ρ M hM hnil b wt A i (ofAdd s) = x[i](s) := by
+  simp only [schemeParam, MonoidHom.comp_apply, MulEquiv.toMonoidHom_eq_coe, MonoidHom.coe_ofClass,
+    IsMonHom.monoidHom_apply]
+
 /-- **The commutator formula when `α + β` is neither a root nor zero**: the root subgroups of `α`
 and `β` commute. -/
 theorem commute_kostantRootSubgroupToToral_of_notMem (hαβ : P.root α + P.root β ∉ range P.root)
@@ -223,14 +229,16 @@ theorem commutatorElement_kostantRootSubgroupToToral_of_g2_short_pair
       x[ε](((-(N α β / 2 * N γ β) : ℤ) : A) * (t * u ^ 2)) *
         x[δ](((N α β / 2 * N α γ : ℤ) : A) * (t ^ 2 * u)) * x[γ]((N α β : A) * (t * u)) := by
   obtain ⟨hαβ, hαγ, hγβ, hαδ, hαε, hβε⟩ := tmul_root_lie_of_g2_short_pair (K := ℚ) c hγ hδ hε
-  obtain ⟨h₂, h₃, h₃'⟩ := c.mul_structConst_ediv_of_g2_short_pair hγ hδ hε
-  exact commutatorElement_eq_of_short_pair
+  obtain ⟨h₂, h₃, h₃'⟩ := mul_ediv_cancel_of_g2_short_pair c.natAbs_structConst hγ hδ hε
+  simpa only [schemeParam_apply] using commutatorElement_eq_of_short_pair
     (schemeParam c y ρ M hM hnil b wt A α) (schemeParam c y ρ M hM hnil b wt A β)
     (schemeParam c y ρ M hM hnil b wt A γ) (schemeParam c y ρ M hM hnil b wt A δ)
     (schemeParam c y ρ M hM hnil b wt A ε)
     h₂ (by rw [mul_left_comm, h₃]) (by rw [mul_left_comm, h₃'])
-    (fun t u ↦ kostantRootSubgroupToToral_mul_of_g2_short_pair E H ρ M hM b hnil wt A
-      hαβ hαγ hγβ hαδ hαε hβε _ _ _ _ _ (by simp) (by simp) (by simp)) t u
+    (fun t u ↦ by
+      simpa only [schemeParam_apply] using
+        kostantRootSubgroupToToral_mul_of_g2_short_pair E H ρ M hM b hnil wt A
+          hαβ hαγ hγβ hαδ hαε hβε _ _ _ _ _ (by simp) (by simp) (by simp)) t u
 
 /-- **The commutator formula along a triple chain** `β`, `α + β`, `2α + β`, `3α + β`. This is
 type `G₂` with `α` short and `β` long, and `ζ = 3α + 2β` is also a root. -/
@@ -242,12 +250,14 @@ theorem commutatorElement_kostantRootSubgroupToToral_of_triple_chain
         x[ε](((N α β * (N α γ / 2) * (N α δ / 3) : ℤ) : A) * (t ^ 3 * u)) *
         x[δ](((N α β * (N α γ / 2) : ℤ) : A) * (t ^ 2 * u)) * x[γ]((N α β : A) * (t * u)) := by
   obtain ⟨hαβ, hαγ, hαδ, hδγ, hαε, hβγ⟩ := tmul_root_lie_of_triple_chain (K := ℚ) c hγ hδ hε hζ
-  exact commutatorElement_eq_of_triple
+  simpa only [schemeParam_apply] using commutatorElement_eq_of_triple
     (schemeParam c y ρ M hM hnil b wt A α) (schemeParam c y ρ M hM hnil b wt A β)
     (schemeParam c y ρ M hM hnil b wt A γ) (schemeParam c y ρ M hM hnil b wt A δ)
     (schemeParam c y ρ M hM hnil b wt A ε) (schemeParam c y ρ M hM hnil b wt A ζ)
-    (fun t u ↦ kostantRootSubgroupToToral_mul_of_lie_eq_three_nsmul E H ρ M hM b hnil wt A
-      hαβ hαγ hαδ hδγ hαε hβγ _ _ _ _ _ _ (by simp) (by simp) (by simp) (by simp)) t u
+    (fun t u ↦ by
+      simpa only [schemeParam_apply] using
+        kostantRootSubgroupToToral_mul_of_lie_eq_three_nsmul E H ρ M hM b hnil wt A
+          hαβ hαγ hαδ hδγ hαε hβγ _ _ _ _ _ _ (by simp) (by simp) (by simp) (by simp)) t u
 
 /-- **The commutator formula along a triple chain** `α`, `α + β`, `α + 2β`, `α + 3β`. This is
 type `G₂` with `α` long and `β` short, and `ζ = 2α + 3β` is also a root. -/
@@ -257,12 +267,14 @@ theorem commutatorElement_kostantRootSubgroupToToral_of_reverse_triple_chain
     ⁅x[α](t), x[β](u)⁆ =
       x[γ]((N α β : A) * (t * u)) * x[δ](((N α β * (N β γ / 2) : ℤ) : A) * (t * u ^ 2)) *
         x[ε](((N α β * (N β γ / 2) * (N β δ / 3) : ℤ) : A) * (t * u ^ 3)) *
-        x[ζ](((N α β * (N β γ / 2) * N α β * (N δ γ / 3) : ℤ) : A) * (t ^ 2 * u ^ 3)) :=
-  commutatorElement_eq_of_swap_triple
+        x[ζ](((N α β * (N β γ / 2) * N α β * (N δ γ / 3) : ℤ) : A) * (t ^ 2 * u ^ 3)) := by
+  simpa only [schemeParam_apply] using commutatorElement_eq_of_swap_triple
     (schemeParam c y ρ M hM hnil b wt A γ) (schemeParam c y ρ M hM hnil b wt A δ)
     (schemeParam c y ρ M hM hnil b wt A ε) (schemeParam c y ρ M hM hnil b wt A ζ)
-    (commutatorElement_kostantRootSubgroupToToral_of_triple_chain c y ρ M hM hnil b wt A u t
-      (hγ.trans (add_comm _ _)) hδ hε hζ)
+    (by
+      simpa only [schemeParam_apply] using
+        commutatorElement_kostantRootSubgroupToToral_of_triple_chain c y ρ M hM hnil b wt A u t
+          (hγ.trans (add_comm _ _)) hδ hε hζ)
     (by simp [c.structConst_swap α β]) (by simp [c.structConst_swap α β])
     (by simp [c.structConst_swap α β]) (by simp [c.structConst_swap α β])
 
@@ -341,7 +353,7 @@ theorem commutatorElement_kostantToralRootSubgroupPoints_of_g2_short_pair
       x[ε](((-(N α β / 2 * N γ β) : ℤ) : A) * (t * u ^ 2)) *
         x[δ](((N α β / 2 * N α γ : ℤ) : A) * (t ^ 2 * u)) * x[γ]((N α β : A) * (t * u)) := by
   obtain ⟨hαβ, hαγ, hγβ, hαδ, hαε, hβε⟩ := tmul_root_lie_of_g2_short_pair (K := ℚ) c hγ hδ hε
-  obtain ⟨h₂, h₃, h₃'⟩ := c.mul_structConst_ediv_of_g2_short_pair hγ hδ hε
+  obtain ⟨h₂, h₃, h₃'⟩ := mul_ediv_cancel_of_g2_short_pair c.natAbs_structConst hγ hδ hε
   exact commutatorElement_eq_of_short_pair
     (kostantToralRootSubgroupPoints E H ρ M hM hnil b wt α A)
     (kostantToralRootSubgroupPoints E H ρ M hM hnil b wt β A)
