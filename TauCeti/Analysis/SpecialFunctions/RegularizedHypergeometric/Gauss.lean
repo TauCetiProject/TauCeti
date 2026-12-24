@@ -58,7 +58,7 @@ statements needs a pole-avoidance hypothesis on the lower parameter.
   `Complex.mul_deriv_regularizedGaussHGFun_add_mul_eq_mul`,
   `Complex.mul_one_sub_mul_deriv_regularizedGaussHGFun` — parameter-shift and first-order
   contiguous-derivative identities on `‖z‖ < 1` (DLMF §15.5).
-* `Complex.mul_one_sub_mul_deriv_ordinaryHypergeometric` — DLMF 15.5.19 for the ordinary function
+* `Complex.mul_one_sub_mul_deriv_ordinaryHypergeometric` — DLMF 15.5.20 for the ordinary function
   `₂F₁`, off the poles of `Γ(c)`.
 * `Complex.regularizedGaussHGFun_eq_mul_one_sub_mul_add_mul` — the three-term relation
   `𝐅(a, b; c; z) = c (1 - z) 𝐅(a + 1, b + 1; c + 1; z) + (c - a)(c - b) z 𝐅(a + 1, b + 1; c + 2; z)`
@@ -487,7 +487,7 @@ theorem mul_deriv_regularizedGaussHGFun_add_mul_eq_mul (a b c : ℂ) {z : ℂ} (
   rw [deriv_regularizedGaussHGFun a b c hz]
   linear_combination b * regularizedGaussHGFun_eq_regularizedGaussHGFun_sub_mul_mul a b c hz
 
-/-- Regularized differential-contiguous relation lowering `b` on the open unit disk (DLMF 15.5.19):
+/-- Regularized differential-contiguous relation lowering `b` on the open unit disk (DLMF 15.5.20):
 `z * (1 - z) * deriv (𝐅(a, b; c)) z` equals
 `(c - b) * 𝐅(a, b - 1; c; z) - (c - b - a * z) * 𝐅(a, b; c; z)`. -/
 theorem mul_one_sub_mul_deriv_regularizedGaussHGFun (a b c : ℂ) {z : ℂ} (hz : ‖z‖ < 1) :
@@ -506,7 +506,7 @@ theorem mul_one_sub_mul_deriv_regularizedGaussHGFun (a b c : ℂ) {z : ℂ} (hz 
   linear_combination -a * z * h₁ - a * z * h₂ - (c - b) * h₃
 
 /-- Differential-contiguous relation lowering `b` for the ordinary Gauss function on the open unit
-disk (DLMF 15.5.19): off the poles of `Γ(c)`,
+disk (DLMF 15.5.20): off the poles of `Γ(c)`,
 `z (1 - z) ₂F₁′(a, b; c; z) = (c - b) ₂F₁(a, b - 1; c; z) - (c - b - a z) ₂F₁(a, b; c; z)`. -/
 theorem mul_one_sub_mul_deriv_ordinaryHypergeometric (a b : ℂ) {c : ℂ} (hc : ∀ j : ℕ, c ≠ -j)
     {z : ℂ} (hz : ‖z‖ < 1) :

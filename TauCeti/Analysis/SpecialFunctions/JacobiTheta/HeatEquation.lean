@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.Analysis.Calculus.PeriodicDeriv
+
 public import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Basic
 import Mathlib.Analysis.Calculus.SmoothSeries
 import TauCeti.NumberTheory.ModularForms.JacobiTheta.HeatEquation
@@ -23,7 +25,8 @@ The functions `θ₁` and `θ₂` carry the multiplier `e^{iz + iπτ/4}` and th
 argument; both are instances of `e^{2ibz + iπb²τ} θ(z/π + c + bτ, τ)`, which satisfies the same
 equation for all complex `b` and `c` (`TauCeti.hasDerivAt_cexp_mul_jacobiTheta₂_snd`).
 
-The equations are stated for `τ.im ≠ 0`: for `τ.im < 0` all these functions are Mathlib's junk
+The first-order equations are stated for `τ.im ≠ 0`: for `τ.im < 0` all these functions take
+Mathlib's junk
 value `0` near `τ`, so both sides vanish, while on the real axis `σ ↦ θ(0, σ)` is not even
 continuous (it is `0` at `σ = 0` and at least `1` at `σ = it`, `t > 0`).
 
@@ -31,10 +34,11 @@ continuous (it is `0` at `σ = 0` and at least `1` at `σ = it`, `t > 0`).
 
 * `TauCeti.hasDerivAt_jacobiThetaOne_snd`, …, `TauCeti.hasDerivAt_jacobiThetaFour_snd`: the heat
   equation for `θ₁, …, θ₄` (DLMF 20.13.1).
-* `TauCeti.deriv_deriv_jacobiTheta_eq_iteratedDeriv_four_jacobiThetaThree`: the iterated heat
-  equation for the theta constant, `θ′′(τ) = ((π i)² / 16) θ₃⁽⁴⁾(0|τ)`, where `θ = jacobiTheta`.
-  Both sides are computed by termwise differentiation of the defining series, in `τ` and in `z`
-  respectively.
+* `TauCeti.deriv_deriv_jacobiThetaThree_eq_iteratedDeriv_four`: for every `z : ℂ` and
+  `τ.im ≠ 0`, the second `τ` derivative of `θ₃(z|τ)` is `(π i)² / 16` times its fourth
+  `z` derivative. One weighted series supplies the derivatives in both variables.
+* `TauCeti.deriv_deriv_jacobiTheta_eq_iteratedDeriv_four_jacobiThetaThree`: the `z = 0`
+  specialization for the theta constant, also under `τ.im ≠ 0`.
 
 ## References
 
@@ -159,8 +163,8 @@ private theorem hasDerivAt_thetaWeightedSeries {τ z : ℂ} (hτ : 0 < τ.im) (k
   exact hasDerivAt_tsum_of_isPreconnected hus hVo hVp hg
     (fun n w hw ↦ norm_thetaWeightedSeries_term_le hT hTτ (hmem hw) (k + 1) n) hzV hbase hzV
 
-private theorem iteratedDeriv_four_jacobiThetaThree_eq_weighted {τ : ℂ} (hτ : 0 < τ.im) :
-    iteratedDeriv 4 (fun z ↦ jacobiThetaThree z τ) 0 = thetaWeightedSeries τ 4 0 := by
+private theorem iteratedDeriv_four_jacobiThetaThree_eq_weighted {z τ : ℂ} (hτ : 0 < τ.im) :
+    iteratedDeriv 4 (fun w ↦ jacobiThetaThree w τ) z = thetaWeightedSeries τ 4 z := by
   have hzero : (fun z ↦ jacobiThetaThree z τ) = thetaWeightedSeries τ 0 := by
     funext z
     simp only [thetaWeightedSeries, pow_zero, one_mul, jacobiThetaThree_def, jacobiTheta₂]
@@ -170,71 +174,129 @@ private theorem iteratedDeriv_four_jacobiThetaThree_eq_weighted {τ : ℂ} (hτ 
   rw [hzero]
   simp only [iteratedDeriv_succ, iteratedDeriv_zero, hd]
 
-/-- The series `∑ₙ (π i n²)ᵏ e^{π i n² τ}`, the `k`-th derivative of `θ(τ)` computed
-termwise. -/
-private noncomputable def thetaNomeWeightedSeries (k : ℕ) (τ : ℂ) : ℂ :=
-  ∑' n : ℤ, (π * I * n ^ 2) ^ k * cexp (π * I * n ^ 2 * τ)
-
-private theorem norm_thetaNomeWeightedSeries_term_le {w : ℂ} {T : ℝ}
-    (hT : 0 < T) (hw : T ≤ w.im) (k : ℕ) (n : ℤ) :
-    ‖(π * I * n ^ 2) ^ k * cexp (π * I * n ^ 2 * w)‖ ≤
-      π ^ k * (|n| ^ (2 * k) * Real.exp (-π * (T * n ^ 2 - 2 * 0 * |n|))) := by
-  have hc : ‖(π * I * (n : ℂ) ^ 2) ^ k‖ = π ^ k * |n| ^ (2 * k) := by
-    rw [norm_pow, norm_mul, norm_mul, Complex.norm_of_nonneg Real.pi_pos.le,
-      norm_I, mul_one, norm_pow, norm_intCast, Int.cast_abs, mul_pow, ← pow_mul]
-  rw [norm_mul, hc]
-  have he : cexp (π * I * (n : ℂ) ^ 2 * w) = jacobiTheta₂_term n 0 w := by
-    unfold jacobiTheta₂_term
-    congr 1
-    ring
-  rw [he]
-  simpa only [Int.cast_abs, mul_assoc] using mul_le_mul_of_nonneg_left
-    (norm_jacobiTheta₂_term_le (S := 0) (z := (0 : ℂ)) (τ := w) hT (by norm_num) hw n)
-    (show 0 ≤ π ^ k * (|n| : ℝ) ^ (2 * k) by positivity)
-
-/-- Termwise differentiation of `thetaNomeWeightedSeries` in `τ`, on the half-plane
-`T < im τ`. -/
-private theorem hasDerivAt_thetaNomeWeightedSeries {τ : ℂ} (hτ : 0 < τ.im) (k : ℕ) :
-    HasDerivAt (thetaNomeWeightedSeries k) (thetaNomeWeightedSeries (k + 1) τ) τ := by
-  unfold thetaNomeWeightedSeries
+/-- Termwise differentiation of `thetaWeightedSeries` in `τ`. -/
+private theorem hasDerivAt_thetaWeightedSeries_snd {z τ : ℂ} (hτ : 0 < τ.im) (k : ℕ) :
+    HasDerivAt (fun σ ↦ thetaWeightedSeries σ k z)
+      (-(I * π / 4) * thetaWeightedSeries τ (k + 2) z) τ := by
+  unfold thetaWeightedSeries
   obtain ⟨T, hT, hTτ⟩ := exists_between hτ
+  obtain ⟨S, hSz⟩ := exists_gt |(z / π).im|
   let u : ℤ → ℝ := fun n ↦
-    π ^ (k + 1) * (|n| ^ (2 * (k + 1)) * Real.exp (-π * (T * n ^ 2 - 2 * 0 * |n|)))
+    π * 2 ^ k * (|n| ^ (k + 2) * Real.exp (-π * (T * n ^ 2 - 2 * S * |n|)))
   have hg (n : ℤ) (w : ℂ) (_hw : w ∈ {w : ℂ | T < w.im}) :
-      HasDerivAt (fun w ↦ (π * I * n ^ 2) ^ k * cexp (π * I * n ^ 2 * w))
-        ((π * I * n ^ 2) ^ (k + 1) * cexp (π * I * n ^ 2 * w)) w := by
-    convert (((hasDerivAt_id w).const_mul (π * I * n ^ 2)).cexp.const_mul
-      ((π * I * n ^ 2) ^ k)) using 1
-    · simp only [id_eq]
-    · simp only [id_eq]
+      HasDerivAt (fun w ↦ (2 * I * n) ^ k * jacobiTheta₂_term n (z / π) w)
+        (-(I * π / 4) * ((2 * I * n) ^ (k + 2) * jacobiTheta₂_term n (z / π) w)) w := by
+    have ha := ((((hasDerivAt_id w).const_mul (π * I * n ^ 2)).add_const
+      (2 * π * I * n * (z / π))).cexp.const_mul ((2 * I * n) ^ k))
+    convert ha using 1
+    · simp only [jacobiTheta₂_term, id_eq]
       ring
-  have hus : Summable u := (summable_pow_mul_jacobiTheta₂_term_bound 0 hT (2 * (k + 1))).mul_left _
-  have hbase : Summable fun n : ℤ ↦ (π * I * n ^ 2) ^ k * cexp (π * I * n ^ 2 * τ) :=
-    ((summable_pow_mul_jacobiTheta₂_term_bound 0 hT (2 * k)).mul_left (π ^ k)).of_norm_bounded
-      (norm_thetaNomeWeightedSeries_term_le hT hTτ.le k)
-  exact hasDerivAt_tsum_of_isPreconnected hus (continuous_im.isOpen_preimage _ isOpen_Ioi)
-    (convex_halfSpace_im_gt T).isPreconnected hg
-    (fun n w hw ↦ norm_thetaNomeWeightedSeries_term_le hT (le_of_lt hw) (k + 1) n) hTτ hbase hTτ
+    · simp only [jacobiTheta₂_term, id_eq, pow_add, mul_pow, Complex.I_sq]
+      field_simp [ofReal_ne_zero.mpr Real.pi_ne_zero]
+      ring
+  have hus : Summable u :=
+    (summable_pow_mul_jacobiTheta₂_term_bound S hT (k + 2)).mul_left (π * 2 ^ k)
+  have hbase : Summable fun n : ℤ ↦
+      (2 * I * n) ^ k * jacobiTheta₂_term n (z / π) τ :=
+    ((summable_pow_mul_jacobiTheta₂_term_bound S hT k).mul_left (2 ^ k)).of_norm_bounded
+      (norm_thetaWeightedSeries_term_le hT hTτ hSz.le k)
+  have hbound (n : ℤ) (w : ℂ) (hw : w ∈ {w : ℂ | T < w.im}) :
+      ‖-(I * π / 4) * ((2 * I * n) ^ (k + 2) * jacobiTheta₂_term n (z / π) w)‖ ≤ u n := by
+    rw [norm_mul, norm_neg, norm_div, norm_mul, norm_I, one_mul, norm_ofNat,
+      Complex.norm_of_nonneg Real.pi_pos.le]
+    have h := norm_thetaWeightedSeries_term_le hT hw hSz.le (k + 2) n
+    dsimp only [u]
+    convert mul_le_mul_of_nonneg_left h (by positivity : 0 ≤ π / 4) using 1
+    simp [pow_add]
+    ring
+  simpa only [tsum_mul_left] using hasDerivAt_tsum_of_isPreconnected hus
+    (continuous_im.isOpen_preimage _ isOpen_Ioi) (convex_halfSpace_im_gt T).isPreconnected hg
+    hbound hTτ hbase hTτ
 
-/-- **The iterated heat equation for the theta constant**: for `0 < τ.im`, the second derivative
-of `θ = jacobiTheta` at `τ` is `((π i)² / 16) θ₃⁽⁴⁾(0|τ)`. -/
+/-- **The iterated heat equation for `θ₃`**: for `τ.im ≠ 0` and every `z`, the second
+`τ`-derivative of `θ₃(z|τ)` is `((π i)² / 16) θ₃⁽⁴⁾(z|τ)`. -/
+theorem deriv_deriv_jacobiThetaThree_eq_iteratedDeriv_four (z : ℂ) {τ : ℂ}
+    (hτ : τ.im ≠ 0) :
+    deriv (deriv fun σ ↦ jacobiThetaThree z σ) τ =
+      (π * I) ^ 2 / 16 * iteratedDeriv 4 (fun w ↦ jacobiThetaThree w τ) z := by
+  rcases hτ.lt_or_gt with hτ | hτ
+  · have hzero : (fun σ ↦ jacobiThetaThree z σ) =ᶠ[nhds τ] 0 := by
+      filter_upwards [(isOpen_lt continuous_im continuous_const).mem_nhds hτ] with σ hσ
+      simpa only [jacobiThetaThree_def, Pi.zero_apply] using
+        jacobiTheta₂_undef (z / π) hσ.le
+    have hz : (fun w ↦ jacobiThetaThree w τ) = 0 := by
+      funext w
+      simpa only [jacobiThetaThree_def, Pi.zero_apply] using
+        jacobiTheta₂_undef (w / π) hτ.le
+    rw [hzero.deriv.deriv_eq, hz]
+    simp
+  · have hzero : (fun σ ↦ jacobiThetaThree z σ) =
+        fun σ ↦ thetaWeightedSeries σ 0 z := by
+      funext σ
+      simp only [thetaWeightedSeries, pow_zero, one_mul, jacobiThetaThree_def, jacobiTheta₂]
+    have hd01 : deriv (fun σ ↦ thetaWeightedSeries σ 0 z) =ᶠ[nhds τ]
+        fun σ ↦ -(I * π / 4) * thetaWeightedSeries σ 2 z := by
+      filter_upwards [(isOpen_lt continuous_const continuous_im).mem_nhds hτ] with σ hσ
+      exact (hasDerivAt_thetaWeightedSeries_snd hσ 0).deriv
+    rw [hzero, hd01.deriv_eq]
+    rw [(hasDerivAt_thetaWeightedSeries_snd hτ 2).const_mul (-(I * π / 4)) |>.deriv,
+      iteratedDeriv_four_jacobiThetaThree_eq_weighted hτ]
+    ring
+
+/-- The `z = 0` specialization of the iterated heat equation, written using
+`jacobiTheta τ = jacobiThetaThree 0 τ`. -/
 theorem deriv_deriv_jacobiTheta_eq_iteratedDeriv_four_jacobiThetaThree {τ : ℂ}
-    (hτ : 0 < τ.im) :
+    (hτ : τ.im ≠ 0) :
     deriv (deriv jacobiTheta) τ =
       (π * I) ^ 2 / 16 * iteratedDeriv 4 (fun z ↦ jacobiThetaThree z τ) 0 := by
-  have hzero : jacobiTheta = thetaNomeWeightedSeries 0 := by
-    funext z
-    simp only [thetaNomeWeightedSeries, pow_zero, one_mul, jacobiTheta]
-  have hd01 : deriv (thetaNomeWeightedSeries 0) =ᶠ[nhds τ] thetaNomeWeightedSeries 1 := by
-    filter_upwards [(isOpen_lt continuous_const continuous_im).mem_nhds hτ] with z hz
-    exact (hasDerivAt_thetaNomeWeightedSeries hz 0).deriv
-  rw [hzero, hd01.deriv_eq, (hasDerivAt_thetaNomeWeightedSeries hτ 1).deriv,
-    iteratedDeriv_four_jacobiThetaThree_eq_weighted hτ]
-  simp only [thetaNomeWeightedSeries, thetaWeightedSeries, zero_div, jacobiTheta₂_term,
-    mul_zero, zero_add]
-  rw [← tsum_mul_left]
-  refine tsum_congr fun n ↦ ?_
-  -- termwise: `(π i n²)² = ((π i)² / 16) (2 i n)⁴`
-  linear_combination (π ^ 2 * (n : ℂ) ^ 4 * cexp (π * I * n ^ 2 * τ) * I ^ 2 * (1 - I ^ 2)) * I_sq
+  simpa only [jacobiThetaThree_zero] using
+    deriv_deriv_jacobiThetaThree_eq_iteratedDeriv_four 0 hτ
+
+/-! ### The Euler operator in the nome -/
+
+/-- **The Euler operator in the nome** `q = e^{π i τ}`: `q d/dq = (π i)⁻¹ d/dτ`. -/
+noncomputable def nomeDeriv (f : ℂ → ℂ) (τ : ℂ) : ℂ :=
+  (π * I)⁻¹ * deriv f τ
+
+/-- The defining formula of `TauCeti.nomeDeriv`. -/
+theorem nomeDeriv_def (f : ℂ → ℂ) (τ : ℂ) : nomeDeriv f τ = (π * I)⁻¹ * deriv f τ := (rfl)
+
+/-- If `f` has derivative `f′` at `τ`, its Euler derivative in the nome is `(π i)⁻¹ f′`. -/
+theorem _root_.HasDerivAt.nomeDeriv_eq {f : ℂ → ℂ} {f' τ : ℂ} (h : HasDerivAt f f' τ) :
+    nomeDeriv f τ = (π * I)⁻¹ * f' := by
+  rw [nomeDeriv_def, h.deriv]
+
+/-- The Euler operator commutes with multiplication by constants. -/
+theorem nomeDeriv_const_mul (c : ℂ) (f : ℂ → ℂ) (τ : ℂ) :
+    nomeDeriv (fun σ ↦ c * f σ) τ = c * nomeDeriv f τ := by
+  rw [nomeDeriv_def, nomeDeriv_def, deriv_const_mul_field']
+  ring
+
+/-- The nome derivative distributes over the sum of differentiable functions. -/
+theorem nomeDeriv_add {f g : ℂ → ℂ} {τ : ℂ}
+    (hf : DifferentiableAt ℂ f τ) (hg : DifferentiableAt ℂ g τ) :
+    nomeDeriv (f + g) τ = nomeDeriv f τ + nomeDeriv g τ := by
+  simp only [nomeDeriv_def, deriv_add hf hg, mul_add]
+
+/-- The nome derivative satisfies the product rule for differentiable functions. -/
+theorem nomeDeriv_mul {f g : ℂ → ℂ} {τ : ℂ}
+    (hf : DifferentiableAt ℂ f τ) (hg : DifferentiableAt ℂ g τ) :
+    nomeDeriv (f * g) τ = nomeDeriv f τ * g τ + f τ * nomeDeriv g τ := by
+  simp only [nomeDeriv_def, deriv_mul hf hg]
+  ring
+
+/-- The Euler operator preserves periods. -/
+theorem _root_.Function.Periodic.nomeDeriv {f : ℂ → ℂ} {c : ℂ} (hf : Function.Periodic f c) :
+    Function.Periodic (nomeDeriv f) c := fun τ ↦ by
+  rw [nomeDeriv_def, nomeDeriv_def, hf.deriv τ]
+
+/-- **The heat equation in the nome**: for `τ.im ≠ 0`, `q d/dq θ₃(0|τ) = -θ₃′′(0|τ)/4`, the
+second derivative being taken in the first variable. -/
+theorem nomeDeriv_jacobiThetaThree_zero {τ : ℂ} (hτ : τ.im ≠ 0) :
+    nomeDeriv (fun σ ↦ jacobiThetaThree 0 σ) τ =
+      -iteratedDeriv 2 (fun z ↦ jacobiThetaThree z τ) 0 / 4 := by
+  rw [(hasDerivAt_jacobiThetaThree_snd 0 hτ).nomeDeriv_eq, iteratedDeriv_eq_iterate]
+  have hp : (π : ℂ) ≠ 0 := ofReal_ne_zero.mpr Real.pi_ne_zero
+  field_simp
 
 end TauCeti

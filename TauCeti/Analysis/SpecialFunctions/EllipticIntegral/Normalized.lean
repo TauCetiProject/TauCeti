@@ -25,8 +25,9 @@ defined through Mathlib's `ordinaryHypergeometric`; all statements are made on t
 convergence `‖16 x‖ < 1`, where they are sums of their series rather than junk values.
 
 On that disc, Gauss's equation for `K₀` gives the primitive
-`∫₀ˣ K₀ = 16 x (1 - 16 x) K₀′(16 x) / 4`, written with the derivative of `₂F₁` at `16 x`, and the
-contiguous relation DLMF 15.5.19 expresses `E₀` through `K₀` and its derivative. Together they give
+`∫₀ˣ K₀ = x (1 - 16 x) K₀′(x) / 4`. Equivalently, this is
+`16 x (1 - 16 x) ₂F₁′(1/2, 1/2; 1; 16 x) / 4`, and the
+contiguous relation DLMF 15.5.20 expresses `E₀` through `K₀` and its derivative. Together they give
 
   `E₀(x) = (1 - 16 x) K₀(x) + 8 ∫₀ˣ K₀(t) dt`,
 
@@ -34,12 +35,12 @@ the integral being taken along the straight segment from `0` to `x`.
 
 ## Main results
 
-* `TauCeti.ModularForm.hasSum_centralBinom_sq_ellipticFirstKindK0`: `K₀(x) = ∑ₙ C(2n, n)² xⁿ`.
-* `TauCeti.ModularForm.hasDerivAt_ellipticFirstKindPrimitive`,
-  `TauCeti.ModularForm.ellipticFirstKindIntegral_eq_primitive`: the primitive of `K₀`.
-* `TauCeti.ModularForm.ellipticSecondKindE0_eq_one_sub_mul_add_deriv`:
+* `TauCeti.hasSum_centralBinom_sq_ellipticFirstKindK0`: `K₀(x) = ∑ₙ C(2n, n)² xⁿ`.
+* `TauCeti.hasDerivAt_ellipticFirstKindK0Primitive`,
+  `TauCeti.ellipticFirstKindK0Integral_eq_primitive`: the primitive of `K₀`.
+* `TauCeti.ellipticSecondKindE0_eq_one_sub_mul_add_deriv`:
   `E₀(x) = (1 - 16 x) (K₀(x) + 2 x K₀′(x))`.
-* `TauCeti.ModularForm.ellipticSecondKindE0_eq_one_sub_mul_add_integral`:
+* `TauCeti.ellipticSecondKindE0_eq_one_sub_mul_add_integral`:
   `E₀(x) = (1 - 16 x) K₀(x) + 8 ∫₀ˣ K₀`.
 
 ## References
@@ -49,21 +50,22 @@ the integral being taken along the straight segment from `0` to `x`.
   relation between `E` and the integral of `K` is printed as
   `(2/π) E(16x) = (16x - 1) (2/π) K(16x) - 8 ∫₀ˣ (2/π) K(16t) dt`, whose right-hand side is
   `-1` at `x = 0`; the sign of the whole right-hand side is reversed here.
-* NIST *Digital Library of Mathematical Functions*, 15.5.19, 19.5.1 and 19.5.2.
+* NIST *Digital Library of Mathematical Functions*, 15.5.20, 19.5.1 and 19.5.2.
 -/
 
 public section
 
 open Complex
+open scoped Topology
 
-namespace TauCeti.ModularForm
+namespace TauCeti
 
 /-- The normalized complete elliptic integral of the first kind in the variable `x = k² / 16`,
 `K₀(x) = ₂F₁(1/2, 1/2; 1; 16 x)`, the sum of its series on `‖16 x‖ < 1`. -/
 noncomputable def ellipticFirstKindK0 (x : ℂ) : ℂ :=
   ₂F₁ (1 / 2 : ℂ) (1 / 2) 1 (16 * x)
 
-/-- The defining formula of `TauCeti.ModularForm.ellipticFirstKindK0`. -/
+/-- The defining formula of `TauCeti.ellipticFirstKindK0`. -/
 theorem ellipticFirstKindK0_apply (x : ℂ) :
     ellipticFirstKindK0 x = ₂F₁ (1 / 2 : ℂ) (1 / 2) 1 (16 * x) := (rfl)
 
@@ -76,7 +78,7 @@ theorem ellipticFirstKindK0_apply (x : ℂ) :
 noncomputable def ellipticSecondKindE0 (x : ℂ) : ℂ :=
   ₂F₁ (-1 / 2 : ℂ) (1 / 2) 1 (16 * x)
 
-/-- The defining formula of `TauCeti.ModularForm.ellipticSecondKindE0`. -/
+/-- The defining formula of `TauCeti.ellipticSecondKindE0`. -/
 theorem ellipticSecondKindE0_apply (x : ℂ) :
     ellipticSecondKindE0 x = ₂F₁ (-1 / 2 : ℂ) (1 / 2) 1 (16 * x) := (rfl)
 
@@ -117,6 +119,12 @@ theorem analyticAt_ellipticFirstKindK0 {x : ℂ} (hx : ‖16 * x‖ < 1) :
   (TauCeti.analyticOnNhd_ordinaryHypergeometric ℂ (1 / 2 : ℂ) (1 / 2) 1
     (16 * x) (by simpa [Metric.mem_ball, dist_zero_right] using hx)).comp (by fun_prop)
 
+/-- `E₀` is analytic on `‖16 x‖ < 1`. -/
+theorem analyticAt_ellipticSecondKindE0 {x : ℂ} (hx : ‖16 * x‖ < 1) :
+    AnalyticAt ℂ ellipticSecondKindE0 x :=
+  (TauCeti.analyticOnNhd_ordinaryHypergeometric ℂ (-1 / 2 : ℂ) (1 / 2) 1
+    (16 * x) (by simpa [Metric.mem_ball, dist_zero_right] using hx)).comp (by fun_prop)
+
 /-- On `‖16 x‖ < 1`, the derivative of `K₀` at `x` is `16 · ₂F₁′(1/2, 1/2; 1; 16 x)`. -/
 theorem hasDerivAt_ellipticFirstKindK0 {x : ℂ} (hx : ‖16 * x‖ < 1) :
     HasDerivAt ellipticFirstKindK0 (16 * deriv (₂F₁ (1 / 2 : ℂ) (1 / 2) 1) (16 * x)) x := by
@@ -131,18 +139,18 @@ theorem hasDerivAt_ellipticFirstKindK0 {x : ℂ} (hx : ‖16 * x‖ < 1) :
 
 /-- The primitive of `K₀` furnished by Gauss's equation:
 `x ↦ 16 x (1 - 16 x) ₂F₁′(1/2, 1/2; 1; 16 x) / 4`, the hypergeometric Euler operator normalized
-so that its derivative is `K₀` (`TauCeti.ModularForm.hasDerivAt_ellipticFirstKindPrimitive`). -/
-noncomputable def ellipticFirstKindPrimitive (x : ℂ) : ℂ :=
+so that its derivative is `K₀` (`TauCeti.hasDerivAt_ellipticFirstKindK0Primitive`). -/
+noncomputable def ellipticFirstKindK0Primitive (x : ℂ) : ℂ :=
   (16 * x) * (1 - 16 * x) * deriv (₂F₁ (1 / 2 : ℂ) (1 / 2) 1) (16 * x) / 4
 
-/-- The defining formula of `TauCeti.ModularForm.ellipticFirstKindPrimitive`. -/
-theorem ellipticFirstKindPrimitive_def (x : ℂ) :
-    ellipticFirstKindPrimitive x =
+/-- The defining formula of `TauCeti.ellipticFirstKindK0Primitive`. -/
+theorem ellipticFirstKindK0Primitive_def (x : ℂ) :
+    ellipticFirstKindK0Primitive x =
       (16 * x) * (1 - 16 * x) * deriv (₂F₁ (1 / 2 : ℂ) (1 / 2) 1) (16 * x) / 4 := (rfl)
 
-/-- On `‖16 x‖ < 1`, `TauCeti.ModularForm.ellipticFirstKindPrimitive` has derivative `K₀(x)`. -/
-theorem hasDerivAt_ellipticFirstKindPrimitive {x : ℂ} (hx : ‖16 * x‖ < 1) :
-    HasDerivAt ellipticFirstKindPrimitive (ellipticFirstKindK0 x) x := by
+/-- On `‖16 x‖ < 1`, `TauCeti.ellipticFirstKindK0Primitive` has derivative `K₀(x)`. -/
+theorem hasDerivAt_ellipticFirstKindK0Primitive {x : ℂ} (hx : ‖16 * x‖ < 1) :
+    HasDerivAt ellipticFirstKindK0Primitive (ellipticFirstKindK0 x) x := by
   have hF : AnalyticAt ℂ (₂F₁ (1 / 2 : ℂ) (1 / 2) 1) (16 * x) :=
     TauCeti.analyticOnNhd_ordinaryHypergeometric ℂ (1 / 2 : ℂ) (1 / 2) 1
       (16 * x) (by simpa [Metric.mem_ball, dist_zero_right] using hx)
@@ -157,19 +165,27 @@ theorem hasDerivAt_ellipticFirstKindPrimitive {x : ℂ} (hx : ‖16 * x‖ < 1) 
   have hcomp := hP.comp x ((hasDerivAt_id' x).const_mul (16 : ℂ))
   convert hcomp using 1
   · funext y
-    simp only [Function.comp_apply, ellipticFirstKindPrimitive_def]
+    simp only [Function.comp_apply, ellipticFirstKindK0Primitive_def]
   · rw [ellipticFirstKindK0_apply]
     ring
 
 /-- The complex segment integral `∫₀ˣ K₀`: the real parameter `t ∈ [0, 1]` traverses the
 segment as `t x`. -/
-noncomputable def ellipticFirstKindIntegral (x : ℂ) : ℂ :=
+noncomputable def ellipticFirstKindK0Integral (x : ℂ) : ℂ :=
   ∫ t : ℝ in 0..1, x * ellipticFirstKindK0 ((t : ℂ) * x)
 
-/-- The defining formula of `TauCeti.ModularForm.ellipticFirstKindIntegral`. -/
-theorem ellipticFirstKindIntegral_def (x : ℂ) :
-    ellipticFirstKindIntegral x = ∫ t : ℝ in 0..1, x * ellipticFirstKindK0 ((t : ℂ) * x) :=
+/-- The defining formula of `TauCeti.ellipticFirstKindK0Integral`. -/
+theorem ellipticFirstKindK0Integral_def (x : ℂ) :
+    ellipticFirstKindK0Integral x = ∫ t : ℝ in 0..1, x * ellipticFirstKindK0 ((t : ℂ) * x) :=
   (rfl)
+
+/-- The segment integral of `K₀` vanishes at the origin. -/
+@[simp] theorem ellipticFirstKindK0Integral_zero : ellipticFirstKindK0Integral 0 = 0 := by
+  simp [ellipticFirstKindK0Integral_def]
+
+/-- The chosen primitive of `K₀` vanishes at the origin. -/
+@[simp] theorem ellipticFirstKindK0Primitive_zero : ellipticFirstKindK0Primitive 0 = 0 := by
+  simp [ellipticFirstKindK0Primitive_def]
 
 /-- The segment `[0, x]` stays in the disc `‖16 ·‖ < 1` when its endpoint does. -/
 private theorem norm_sixteen_real_mul_lt_one {x : ℂ} (hx : ‖16 * x‖ < 1) {t : ℝ}
@@ -182,12 +198,12 @@ private theorem norm_sixteen_real_mul_lt_one {x : ℂ} (hx : ‖16 * x‖ < 1) {
     _ < 1 := by simpa using hx
 
 /-- On `‖16 x‖ < 1`, the segment integral `∫₀ˣ K₀` is the primitive of Gauss's equation. -/
-theorem ellipticFirstKindIntegral_eq_primitive {x : ℂ} (hx : ‖16 * x‖ < 1) :
-    ellipticFirstKindIntegral x = ellipticFirstKindPrimitive x := by
+theorem ellipticFirstKindK0Integral_eq_primitive {x : ℂ} (hx : ‖16 * x‖ < 1) :
+    ellipticFirstKindK0Integral x = ellipticFirstKindK0Primitive x := by
   have hp (t : ℝ) (ht : t ∈ Set.uIcc (0 : ℝ) 1) :
-      HasDerivAt (fun s : ℝ ↦ ellipticFirstKindPrimitive ((s : ℂ) * x))
+      HasDerivAt (fun s : ℝ ↦ ellipticFirstKindK0Primitive ((s : ℂ) * x))
         (x * ellipticFirstKindK0 ((t : ℂ) * x)) t := by
-    have h := ((hasDerivAt_ellipticFirstKindPrimitive (norm_sixteen_real_mul_lt_one hx ht)).comp
+    have h := ((hasDerivAt_ellipticFirstKindK0Primitive (norm_sixteen_real_mul_lt_one hx ht)).comp
       (t : ℂ) ((hasDerivAt_id' (t : ℂ)).mul_const x)).comp_ofReal
     convert h using 1
     · rfl
@@ -197,14 +213,23 @@ theorem ellipticFirstKindIntegral_eq_primitive {x : ℂ} (hx : ‖16 * x‖ < 1)
     (continuousAt_const.mul (ContinuousAt.comp' (f := fun s : ℝ ↦ (s : ℂ) * x)
       (hasDerivAt_ellipticFirstKindK0 (norm_sixteen_real_mul_lt_one hx ht)).continuousAt
       (by fun_prop))).continuousWithinAt
-  rw [ellipticFirstKindIntegral_def, intervalIntegral.integral_eq_sub_of_hasDerivAt hp
+  rw [ellipticFirstKindK0Integral_def, intervalIntegral.integral_eq_sub_of_hasDerivAt hp
     hf.intervalIntegrable]
   simp only [Complex.ofReal_one, one_mul, Complex.ofReal_zero, zero_mul,
-    ellipticFirstKindPrimitive_def]
+    ellipticFirstKindK0Primitive_def]
   ring
 
+/-- On `‖16 x‖ < 1`, the derivative of the segment integral is `K₀`. -/
+theorem hasDerivAt_ellipticFirstKindK0Integral {x : ℂ} (hx : ‖16 * x‖ < 1) :
+    HasDerivAt ellipticFirstKindK0Integral (ellipticFirstKindK0 x) x := by
+  have heq : ellipticFirstKindK0Integral =ᶠ[𝓝 x] ellipticFirstKindK0Primitive := by
+    filter_upwards [(continuous_const.mul continuous_id).norm.continuousAt.eventually_lt
+      continuousAt_const hx] with y hy
+    exact ellipticFirstKindK0Integral_eq_primitive hy
+  exact (hasDerivAt_ellipticFirstKindK0Primitive hx).congr_of_eventuallyEq heq
+
 /-- On `‖16 x‖ < 1`, the second-kind series is determined by the first-kind series and its
-derivative: `E₀(x) = (1 - 16 x) (K₀(x) + 2 x K₀′(x))`. This is the contiguous relation DLMF 15.5.19
+derivative: `E₀(x) = (1 - 16 x) (K₀(x) + 2 x K₀′(x))`. This is the contiguous relation DLMF 15.5.20
 for `₂F₁(1/2, 1/2; 1)`. -/
 theorem ellipticSecondKindE0_eq_one_sub_mul_add_deriv {x : ℂ} (hx : ‖16 * x‖ < 1) :
     ellipticSecondKindE0 x =
@@ -220,10 +245,10 @@ theorem ellipticSecondKindE0_eq_one_sub_mul_add_deriv {x : ℂ} (hx : ‖16 * x�
 `E₀(x) = (1 - 16 x) K₀(x) + 8 ∫₀ˣ K₀`, the integral being taken along the segment `[0, x]`. -/
 theorem ellipticSecondKindE0_eq_one_sub_mul_add_integral {x : ℂ} (hx : ‖16 * x‖ < 1) :
     ellipticSecondKindE0 x =
-      (1 - 16 * x) * ellipticFirstKindK0 x + 8 * ellipticFirstKindIntegral x := by
+      (1 - 16 * x) * ellipticFirstKindK0 x + 8 * ellipticFirstKindK0Integral x := by
   rw [ellipticSecondKindE0_eq_one_sub_mul_add_deriv hx,
-    ellipticFirstKindIntegral_eq_primitive hx, (hasDerivAt_ellipticFirstKindK0 hx).deriv,
-    ellipticFirstKindPrimitive_def]
+    ellipticFirstKindK0Integral_eq_primitive hx, (hasDerivAt_ellipticFirstKindK0 hx).deriv,
+    ellipticFirstKindK0Primitive_def]
   ring
 
-end TauCeti.ModularForm
+end TauCeti

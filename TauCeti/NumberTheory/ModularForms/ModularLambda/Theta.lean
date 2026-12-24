@@ -11,8 +11,7 @@ import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
 import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Product
 import TauCeti.NumberTheory.ModularForms.JacobiTheta.Product
 import TauCeti.Analysis.SpecialFunctions.JacobiTheta.DerivativesAtZero
-import TauCeti.Analysis.SpecialFunctions.JacobiTheta.HeatEquation
-import TauCeti.Analysis.Calculus.PeriodicDeriv
+public import TauCeti.Analysis.SpecialFunctions.JacobiTheta.HeatEquation
 
 /-!
 # The modular `λ` function as a quotient of theta constants
@@ -45,8 +44,8 @@ complementary identity then follows from `k² + k′² = 1`, which is Jacobi's q
 * `TauCeti.ModularForm.one_sub_modularLambda_eq_thetaComplModulus_sq`: `1 - λ = k′²`.
 * `TauCeti.ModularForm.one_sub_modularLambda_eq_jacobiThetaFour_div_jacobiThetaThree_pow_four`:
   `1 - λ = (θ₄/θ₃)⁴`.
-* `TauCeti.ModularForm.nomeDeriv`: the Euler operator `q d/dq = (π i)⁻¹ d/dτ` in the nome
-  `q = e^{π i τ}`, with `TauCeti.ModularForm.nomeDeriv_jacobiThetaThree`, the heat equation
+* `TauCeti.nomeDeriv`: the Euler operator `q d/dq = (π i)⁻¹ d/dτ` in the nome
+  `q = e^{π i τ}`, with `TauCeti.nomeDeriv_jacobiThetaThree_zero`, the heat equation
   `q d/dq θ₃(0|τ) = -θ₃′′(0|τ)/4`, and `TauCeti.ModularForm.nomeDeriv_modularLambda`,
   `q dλ/dq = λ θ₄(0|τ)⁴`. The latter follows from `λ = 1 - (θ₄/θ₃)⁴`, the heat equation, and the
   relation `θ₄′′(0)/θ₄(0) - θ₃′′(0)/θ₃(0) = θ₂(0)⁴` between the second derivatives at `0`.
@@ -116,40 +115,6 @@ theorem one_sub_modularLambda_eq_jacobiThetaFour_div_jacobiThetaThree_pow_four {
     1 - modularLambda τ = (jacobiThetaFour 0 τ / jacobiThetaThree 0 τ) ^ 4 := by
   rw [one_sub_modularLambda_eq_thetaComplModulus_sq hτ, thetaComplModulus_def]
   ring
-
-/-! ### The Euler operator in the nome -/
-
-/-- **The Euler operator in the nome** `q = e^{π i τ}`: `q d/dq = (π i)⁻¹ d/dτ`. -/
-noncomputable def nomeDeriv (f : ℂ → ℂ) (τ : ℂ) : ℂ :=
-  (π * I)⁻¹ * deriv f τ
-
-/-- The defining formula of `TauCeti.ModularForm.nomeDeriv`. -/
-theorem nomeDeriv_def (f : ℂ → ℂ) (τ : ℂ) : nomeDeriv f τ = (π * I)⁻¹ * deriv f τ := (rfl)
-
-/-- If `f` has derivative `f′` at `τ`, its Euler derivative in the nome is `(π i)⁻¹ f′`. -/
-theorem _root_.HasDerivAt.nomeDeriv_eq {f : ℂ → ℂ} {f' τ : ℂ} (h : HasDerivAt f f' τ) :
-    nomeDeriv f τ = (π * I)⁻¹ * f' := by
-  rw [nomeDeriv_def, h.deriv]
-
-/-- The Euler operator commutes with multiplication by constants. -/
-theorem nomeDeriv_const_mul (c : ℂ) (f : ℂ → ℂ) (τ : ℂ) :
-    nomeDeriv (fun σ ↦ c * f σ) τ = c * nomeDeriv f τ := by
-  rw [nomeDeriv_def, nomeDeriv_def, deriv_const_mul_field']
-  ring
-
-/-- The Euler operator preserves periods. -/
-theorem _root_.Function.Periodic.nomeDeriv {f : ℂ → ℂ} {c : ℂ} (hf : Function.Periodic f c) :
-    Function.Periodic (nomeDeriv f) c := fun τ ↦ by
-  rw [nomeDeriv_def, nomeDeriv_def, hf.deriv τ]
-
-/-- **The heat equation in the nome**: for `τ.im ≠ 0`, `q d/dq θ₃(0|τ) = -θ₃′′(0|τ)/4`, the
-second derivative being taken in the first variable. -/
-theorem nomeDeriv_jacobiThetaThree {τ : ℂ} (hτ : τ.im ≠ 0) :
-    nomeDeriv (fun σ ↦ jacobiThetaThree 0 σ) τ =
-      -iteratedDeriv 2 (fun z ↦ jacobiThetaThree z τ) 0 / 4 := by
-  rw [(hasDerivAt_jacobiThetaThree_snd 0 hτ).nomeDeriv_eq, iteratedDeriv_eq_iterate]
-  have hp : (π : ℂ) ≠ 0 := ofReal_ne_zero.mpr Real.pi_ne_zero
-  field_simp
 
 /-- **The nome derivative of `λ`**: on the upper half-plane, `q dλ/dq = λ θ₄(0|τ)⁴`. -/
 theorem nomeDeriv_modularLambda {τ : ℂ} (hτ : 0 < τ.im) :

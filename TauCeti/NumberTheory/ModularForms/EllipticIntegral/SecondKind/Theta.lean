@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.ModularForms.EllipticIntegral.SecondKind.Basic
 public import TauCeti.NumberTheory.ModularForms.ModularLambda.Theta
 public import TauCeti.NumberTheory.ModularForms.Degeneracy.ConjScale
 public import Mathlib.NumberTheory.ModularForms.EisensteinSeries.E2.MDifferentiable
@@ -27,7 +26,7 @@ import TauCeti.NumberTheory.ModularForms.ThetaSeries.RankOne
 # The elliptic integral of the second kind as a theta expression
 
 Write `θⱼ = θⱼ(0|τ)` for the theta constants, `θ = q d/dq = (π i)⁻¹ d/dτ` for the Euler operator
-in the nome `q = e^{π i τ}` (`TauCeti.ModularForm.nomeDeriv`), and `λ` for the modular lambda
+in the nome `q = e^{π i τ}` (`TauCeti.nomeDeriv`), and `λ` for the modular lambda
 function. Calegari, Dimitrov and Tang observe that the second-kind integral pulled back along
 `λ` is the theta expression
 
@@ -37,7 +36,8 @@ This file studies the right-hand side, `TauCeti.ModularForm.ellipticSecondKindTh
 holomorphic on the whole upper half-plane. Its equality with `E₀(λ/16)` near the cusp is proved
 in `TauCeti.NumberTheory.ModularForms.EllipticIntegral.SecondKind.CuspLocal`.
 
-The Euler derivative of `θ₃` is a combination of weight-two Eisenstein series: from the eta
+The logarithmic Euler derivative of `θ₃` is a combination of weight-two Eisenstein series: from
+the eta
 quotient `θ₃(τ) = η(τ)⁵ / (η(τ/2)² η(2τ)²)` and `(log η)′ = (π i / 12) E₂`,
 
   `12 θ θ₃ / θ₃ = P(τ) := 5 E₂(τ) - E₂(τ/2) - 4 E₂(2τ)`
@@ -59,11 +59,11 @@ for `γ = (a b; c d) ∈ Γ(2)`, with trivial character on `Γ(4)`, hence on `Γ
 
 ## Main results
 
-* `TauCeti.ModularForm.nomeDeriv_jacobiThetaThree_eq_secondKindE2Combination`:
+* `TauCeti.ModularForm.nomeDeriv_jacobiThetaThree_zero_eq_secondKindE2Combination_mul`:
   `θ θ₃ = (P / 12) θ₃`.
 * `TauCeti.ModularForm.secondKindE2Combination_smul_of_mem_Gamma_two`: the transformation law of
   `P` on `Γ(2)`.
-* `ellipticSecondKindTheta_eq_one_sub_modularLambda_add_secondKindE2Combination`
+* `ellipticSecondKindTheta_eq_one_sub_modularLambda_mul_add_secondKindE2Combination_div`
   (in `TauCeti.ModularForm`): `ellipticSecondKindTheta = (1 - λ) θ₃² + P / (3 θ₃²)`.
 * `TauCeti.ModularForm.ellipticSecondKindTheta_smul_of_mem_Gamma_two`,
   `TauCeti.ModularForm.ellipticSecondKindTheta_smul_of_mem_Gamma_four`,
@@ -95,7 +95,7 @@ namespace TauCeti.ModularForm
 
 /-- The combination `5 E₂(τ) - E₂(τ/2) - 4 E₂(2τ)` of Mathlib's normalized weight-two Eisenstein
 series, which is `12` times the logarithmic Euler derivative of `θ₃(0|τ)`
-(`TauCeti.ModularForm.nomeDeriv_jacobiThetaThree_eq_secondKindE2Combination`). -/
+(`TauCeti.ModularForm.nomeDeriv_jacobiThetaThree_zero_eq_secondKindE2Combination_mul`). -/
 noncomputable def secondKindE2Combination (z : ℍ) : ℂ :=
   5 * EisensteinSeries.E2 z - EisensteinSeries.E2 ((scaleGL 2)⁻¹ • z) -
     4 * EisensteinSeries.E2 (scaleGL 2 • z)
@@ -153,14 +153,10 @@ theorem secondKindE2Combination_smul_of_mem_Gamma_two {γ : SL(2, ℤ)}
         6 * γ 1 0 * UpperHalfPlane.denom γ z / (π * I) := by
   have hγm := CongruenceSubgroup.Gamma_mem.mp hγ
   obtain ⟨b, hb⟩ := (ZMod.intCast_zmod_eq_zero_iff_dvd (γ 0 1) 2).mp hγm.2.1
-  obtain ⟨c, hc⟩ := (ZMod.intCast_zmod_eq_zero_iff_dvd (γ 1 0) 2).mp hγm.2.2.1
   have hδ10 : conjInvScale 2 γ b hb 1 0 = 2 * γ 1 0 := conjInvScale_apply_one_zero 2 γ b hb
   have hδ (t : ℕ) (ht : t ∣ 4) : conjInvScale 2 γ b hb ∈ CongruenceSubgroup.Gamma0 t := by
-    rw [CongruenceSubgroup.Gamma0_mem, hδ10, hc]
-    obtain ⟨s, hs⟩ := ht
-    refine (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mpr ⟨s * c, ?_⟩
-    have hs' : (4 : ℤ) = t * s := by exact_mod_cast hs
-    linear_combination c * hs'
+    exact CongruenceSubgroup.Gamma0_le_Gamma0_of_dvd ht
+      (conjInvScale_two_mem_Gamma0_four hγ b hb)
   -- `δ` sends `τ/2` to `γ τ / 2`, with the automorphy factor of `γ` at `τ`
   have hact := conjInvScale_smul_inv_scaleGL_smul γ b hb z
   have hdenom := denom_conjInvScale_inv_scaleGL_smul γ b hb z
@@ -179,7 +175,7 @@ theorem secondKindE2Combination_smul_of_mem_Gamma_two {γ : SL(2, ℤ)}
   push_cast
   ring
 
-/-! ### The Euler derivative of `θ₃` -/
+/-! ### The logarithmic Euler derivative of `θ₃` -/
 
 /-- The logarithmic derivative of `θ₃(0|·)`, from the eta quotient
 `θ₃(τ) = η(τ)⁵ / (η(τ/2)² η(2τ)²)`: `(log θ₃)′(τ) = (π i / 12) P(τ)`. -/
@@ -215,9 +211,9 @@ private theorem logDeriv_jacobiThetaThree_eq_secondKindE2Combination (z : ℍ) :
   push_cast
   ring
 
-/-- **The Euler derivative of `θ₃` through `E₂`**: on the upper half-plane,
+/-- **The logarithmic Euler derivative of `θ₃` through `E₂`**: on the upper half-plane,
 `q d/dq θ₃(0|τ) = (P(τ) / 12) θ₃(0|τ)` with `P(τ) = 5 E₂(τ) - E₂(τ/2) - 4 E₂(2τ)`. -/
-theorem nomeDeriv_jacobiThetaThree_eq_secondKindE2Combination (z : ℍ) :
+theorem nomeDeriv_jacobiThetaThree_zero_eq_secondKindE2Combination_mul (z : ℍ) :
     nomeDeriv (fun σ ↦ jacobiThetaThree 0 σ) z =
       secondKindE2Combination z / 12 * jacobiThetaThree 0 z := by
   have hlog := logDeriv_jacobiThetaThree_eq_secondKindE2Combination z
@@ -246,7 +242,7 @@ theorem ellipticSecondKindTheta_def (τ : ℂ) :
         jacobiThetaThree 0 τ ^ 3 := (rfl)
 
 /-- The theta expression has period `2`. -/
-theorem ellipticSecondKindTheta_add_two (τ : ℂ) :
+@[simp] theorem ellipticSecondKindTheta_add_two (τ : ℂ) :
     ellipticSecondKindTheta (τ + 2) = ellipticSecondKindTheta τ := by
   have hD : Function.Periodic (nomeDeriv fun σ ↦ jacobiThetaThree 0 σ) 2 :=
     Function.Periodic.nomeDeriv fun σ ↦ jacobiThetaThree_add_two 0 σ
@@ -255,7 +251,7 @@ theorem ellipticSecondKindTheta_add_two (τ : ℂ) :
 
 /-- The theta expression is `(1 - λ) θ₃² + 4 θ θ₃ / θ₃³`, since `1 - λ = (θ₄/θ₃)⁴` on the upper
 half-plane; off the upper half-plane `θ₃(0|τ) = 0` and both sides are `0`. -/
-theorem ellipticSecondKindTheta_eq_one_sub_modularLambda (τ : ℂ) :
+theorem ellipticSecondKindTheta_eq_one_sub_modularLambda_mul_add_nomeDeriv_div (τ : ℂ) :
     ellipticSecondKindTheta τ =
       (1 - modularLambda τ) * jacobiThetaThree 0 τ ^ 2 +
         4 * nomeDeriv (fun σ ↦ jacobiThetaThree 0 σ) τ / jacobiThetaThree 0 τ ^ 3 := by
@@ -266,21 +262,22 @@ theorem ellipticSecondKindTheta_eq_one_sub_modularLambda (τ : ℂ) :
   field_simp [jacobiThetaThree_zero_ne_zero hτ]
 
 /-- On the upper half-plane, the theta expression is `(θ₄⁴ + P / 3) / θ₃²`. -/
-theorem ellipticSecondKindTheta_eq_secondKindE2Combination (z : ℍ) :
+theorem ellipticSecondKindTheta_eq_jacobiThetaFour_pow_add_secondKindE2Combination_div (z : ℍ) :
     ellipticSecondKindTheta z =
       (jacobiThetaFour 0 z ^ 4 + secondKindE2Combination z / 3) / jacobiThetaThree 0 z ^ 2 := by
-  rw [ellipticSecondKindTheta_def, nomeDeriv_jacobiThetaThree_eq_secondKindE2Combination]
+  rw [ellipticSecondKindTheta_def, nomeDeriv_jacobiThetaThree_zero_eq_secondKindE2Combination_mul]
   field_simp [jacobiThetaThree_zero_ne_zero z.im_pos]
   ring
 
 /-- **The theta expression split into a weight-one form and the `E₂` anomaly**: on the upper
 half-plane it is `(1 - λ) θ₃² + P / (3 θ₃²)`. -/
-theorem ellipticSecondKindTheta_eq_one_sub_modularLambda_add_secondKindE2Combination (z : ℍ) :
+theorem ellipticSecondKindTheta_eq_one_sub_modularLambda_mul_add_secondKindE2Combination_div
+    (z : ℍ) :
     ellipticSecondKindTheta z =
       (1 - modularLambda z) * jacobiThetaThree 0 z ^ 2 +
         secondKindE2Combination z / 3 / jacobiThetaThree 0 z ^ 2 := by
-  rw [ellipticSecondKindTheta_eq_one_sub_modularLambda (z : ℂ),
-    nomeDeriv_jacobiThetaThree_eq_secondKindE2Combination]
+  rw [ellipticSecondKindTheta_eq_one_sub_modularLambda_mul_add_nomeDeriv_div (z : ℂ),
+    nomeDeriv_jacobiThetaThree_zero_eq_secondKindE2Combination_mul]
   field_simp [jacobiThetaThree_zero_ne_zero z.im_pos]
   ring
 
@@ -299,9 +296,9 @@ theorem ellipticSecondKindTheta_smul_of_mem_Gamma_two {γ : SL(2, ℤ)}
     norm_num at hχ
   have hinv : (ZMod.χ₄ (γ 1 1 : ZMod 4) : ℂ)⁻¹ = ZMod.χ₄ (γ 1 1 : ZMod 4) :=
     inv_eq_of_mul_eq_one_right (by rw [← pow_two]; exact hχ)
-  rw [ellipticSecondKindTheta_eq_one_sub_modularLambda_add_secondKindE2Combination,
-    ellipticSecondKindTheta_eq_one_sub_modularLambda_add_secondKindE2Combination,
-    modularLambda_smul hγ, jacobiThetaThree_sq_smul_of_mem_Gamma_two hγ,
+  rw [ellipticSecondKindTheta_eq_one_sub_modularLambda_mul_add_secondKindE2Combination_div,
+    ellipticSecondKindTheta_eq_one_sub_modularLambda_mul_add_secondKindE2Combination_div,
+    modularLambda_smul hγ, jacobiThetaThree_zero_sq_smul_of_mem_Gamma_two hγ,
     secondKindE2Combination_smul_of_mem_Gamma_two hγ]
   have hden := UpperHalfPlane.denom_ne_zero γ z
   have h3 := jacobiThetaThree_zero_ne_zero z.im_pos
@@ -338,7 +335,7 @@ theorem ellipticSecondKindTheta_smul_of_mem_Gamma_twelve {γ : SL(2, ℤ)}
 /-- The theta expression is holomorphic on the upper half-plane. -/
 theorem mdifferentiable_ellipticSecondKindTheta :
     MDifferentiable 𝓘(ℂ) 𝓘(ℂ) (fun z : ℍ ↦ ellipticSecondKindTheta z) := by
-  rw [funext ellipticSecondKindTheta_eq_one_sub_modularLambda_add_secondKindE2Combination]
+  rw [funext ellipticSecondKindTheta_eq_one_sub_modularLambda_mul_add_secondKindE2Combination_div]
   have htheta := mdifferentiable_jacobiThetaThree_zero
   exact ((mdifferentiable_const.sub mdifferentiable_modularLambda).mul (htheta.pow 2)).add
     ((mdifferentiable_secondKindE2Combination.div mdifferentiable_const fun _ ↦ by norm_num).div
@@ -467,7 +464,7 @@ theorem tendsto_ellipticSecondKindTheta :
   filter_upwards [tendsto_comap.eventually (eventually_gt_atTop 0)] with τ hτ
   have hc : ((UpperHalfPlane.ofComplex τ : ℍ) : ℂ) = τ := by
     rw [UpperHalfPlane.ofComplex_apply_of_im_pos hτ, UpperHalfPlane.coe_mk]
-  have he := ellipticSecondKindTheta_eq_one_sub_modularLambda_add_secondKindE2Combination
+  have he := ellipticSecondKindTheta_eq_one_sub_modularLambda_mul_add_secondKindE2Combination_div
     (UpperHalfPlane.ofComplex τ)
   rw [hc] at he
   exact he.symm
@@ -476,7 +473,7 @@ theorem tendsto_ellipticSecondKindTheta :
 theorem periodic_comp_ofComplex_ellipticSecondKindTheta :
     Function.Periodic ((fun z : ℍ ↦ ellipticSecondKindTheta z) ∘ UpperHalfPlane.ofComplex) 2 :=
   UpperHalfPlane.periodic_comp_ofComplex fun z ↦ by
-    simpa [UpperHalfPlane.coe_vadd, add_comm] using ellipticSecondKindTheta_add_two (z : ℂ)
+    simp [UpperHalfPlane.coe_vadd, add_comm]
 
 /-- The theta expression is bounded at `i∞`. -/
 theorem isBoundedAtImInfty_ellipticSecondKindTheta :

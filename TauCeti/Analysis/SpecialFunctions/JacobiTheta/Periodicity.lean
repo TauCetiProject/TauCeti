@@ -346,11 +346,13 @@ theorem jacobiThetaOne_add_one (z τ : ℂ) :
     jacobiThetaTwo_add_one (z + π / 2) τ
 
 /-- `θ₃(z|τ + 2) = θ₃(z|τ)`: two steps of `τ ↦ τ + 1`. -/
-theorem jacobiThetaThree_add_two (z τ : ℂ) : jacobiThetaThree z (τ + 2) = jacobiThetaThree z τ := by
+@[simp] theorem jacobiThetaThree_add_two (z τ : ℂ) :
+    jacobiThetaThree z (τ + 2) = jacobiThetaThree z τ := by
   rw [show τ + 2 = τ + 1 + 1 by ring, jacobiThetaThree_add_one, jacobiThetaFour_add_one]
 
 /-- `θ₄(z|τ + 2) = θ₄(z|τ)`: two steps of `τ ↦ τ + 1`. -/
-theorem jacobiThetaFour_add_two (z τ : ℂ) : jacobiThetaFour z (τ + 2) = jacobiThetaFour z τ := by
+@[simp] theorem jacobiThetaFour_add_two (z τ : ℂ) :
+    jacobiThetaFour z (τ + 2) = jacobiThetaFour z τ := by
   rw [show τ + 2 = τ + 1 + 1 by ring, jacobiThetaFour_add_one, jacobiThetaThree_add_one]
 
 end TauCeti
