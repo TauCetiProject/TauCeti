@@ -12,9 +12,9 @@ import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 /-!
 # Kernels and ranges in continuous families of constant rank
 
-Let `A x : E →L[𝕜] F` be a family of operators between finite-dimensional spaces over a complete
-field, continuous on an open set `s` of a topological space, whose rank is the same at every
-point of `s`. Near each point `x₀ ∈ s` the kernels and the ranges of the family then move
+Let `A x : E →L[𝕜] F` be a family of operators with finite-dimensional domain over a complete
+field, continuous and of constant rank on an open set `s`. Assume the reference range at `x₀ ∈ s`
+is closed complemented in `F`. Near `x₀` the kernels and the ranges of the family then move
 continuously: there are continuous families of injective operators, defined on a fixed model
 space, whose ranges are exactly `ker (A x)` (`exists_continuousOn_ker_parametrization`), and
 exactly `range (A x)` (`exists_continuousOn_range_parametrization`). The model spaces are the
@@ -48,43 +48,43 @@ namespace ContinuousLinearMap
 
 variable {𝕜 E F X : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
   [NormedAddCommGroup E] [NormedSpace 𝕜 E] [FiniteDimensional 𝕜 E]
-  [NormedAddCommGroup F] [NormedSpace 𝕜 F] [FiniteDimensional 𝕜 F]
+  [NormedAddCommGroup F] [NormedSpace 𝕜 F]
   [TopologicalSpace X] {A : X → E →L[𝕜] F} {s : Set X} {x₀ : X}
 
 /-- **Kernels of a constant-rank family move continuously.** If `A` is continuous on an open set
-`s` and has the same rank at every point of `s`, then near each `x₀ ∈ s` there is a family of
+`s`, has constant rank there and has closed complemented range at `x₀ ∈ s`, then near `x₀` there is
+a family of
 injective operators `κ x : ker (A x₀) →L[𝕜] E`, continuous in `x`, whose range is `ker (A x)`. -/
 theorem exists_continuousOn_ker_parametrization (hA : ContinuousOn A s) (hs : IsOpen s)
-    (hx₀ : x₀ ∈ s) (hrank : ∀ x ∈ s, finrank 𝕜 (A x).range = finrank 𝕜 (A x₀).range) :
+    (hx₀ : x₀ ∈ s) (hRange : (A x₀).range.ClosedComplemented)
+    (hrank : ∀ x ∈ s, finrank 𝕜 (A x).range = finrank 𝕜 (A x₀).range) :
     ∃ U ⊆ s, IsOpen U ∧ x₀ ∈ U ∧ ∃ κ : X → (A x₀).ker →L[𝕜] E, ContinuousOn κ U ∧
       ∀ x ∈ U, Injective (κ x) ∧ (κ x).range = (A x).ker := by
   obtain ⟨p, -, q, -, U, hUs, hU, hx₀U, hinv, hcont⟩ :=
-    exists_isOpen_continuousOn_inverse_prod_comp hA hs hx₀
+    exists_isOpen_continuousOn_inverse_prod_comp hA hs hx₀ hRange
   refine ⟨U, hUs, hU, hx₀U, fun x ↦ (p ∘L A x).kerSection q, ?_, fun x hx ↦
     ⟨kerSection_injective (hinv x hx), ?_⟩⟩
   · simp_rw [kerSection_def]
     exact hcont.clm_comp continuousOn_const
-  -- `ker (A x) ≤ ker (p ∘ A x)`, and both have the dimension of `ker (A x₀)`.
   rw [range_kerSection (hinv x hx)]
-  refine (Submodule.eq_of_le_of_finrank_eq (fun v hv ↦ ?_) ?_).symm
-  · simp only [LinearMap.mem_ker, coe_coe, comp_apply] at hv ⊢
-    rw [hv, map_zero]
-  · rw [← (kerEquivOfProd _ q (hinv x hx)).toLinearEquiv.finrank_eq]
-    have h₁ := LinearMap.finrank_range_add_finrank_ker (A x : E →ₗ[𝕜] F)
-    have h₀ := LinearMap.finrank_range_add_finrank_ker (A x₀ : E →ₗ[𝕜] F)
-    have h := hrank x (hUs hx)
-    omega
+  refine (A x).ker_comp_eq_of_finrank_eq (hinv x hx) ?_
+  have h₁ := LinearMap.finrank_range_add_finrank_ker (A x : E →ₗ[𝕜] F)
+  have h₀ := LinearMap.finrank_range_add_finrank_ker (A x₀ : E →ₗ[𝕜] F)
+  have h := hrank x (hUs hx)
+  omega
 
 /-- **Ranges of a constant-rank family move continuously.** If `A` is continuous on an open set
-`s` and has the same rank at every point of `s`, then near each `x₀ ∈ s` there is a family of
+`s`, has constant rank there and has closed complemented range at `x₀ ∈ s`, then near `x₀` there is
+a family of
 injective operators `ρ x : range (A x₀) →L[𝕜] F`, continuous in `x`, whose range is
 `range (A x)`. -/
 theorem exists_continuousOn_range_parametrization (hA : ContinuousOn A s) (hs : IsOpen s)
-    (hx₀ : x₀ ∈ s) (hrank : ∀ x ∈ s, finrank 𝕜 (A x).range = finrank 𝕜 (A x₀).range) :
+    (hx₀ : x₀ ∈ s) (hRange : (A x₀).range.ClosedComplemented)
+    (hrank : ∀ x ∈ s, finrank 𝕜 (A x).range = finrank 𝕜 (A x₀).range) :
     ∃ U ⊆ s, IsOpen U ∧ x₀ ∈ U ∧ ∃ ρ : X → (A x₀).range →L[𝕜] F, ContinuousOn ρ U ∧
       ∀ x ∈ U, Injective (ρ x) ∧ (ρ x).range = (A x).range := by
   obtain ⟨p, -, q, -, U, hUs, hU, hx₀U, hinv, hcont⟩ :=
-    exists_isOpen_continuousOn_inverse_prod_comp hA hs hx₀
+    exists_isOpen_continuousOn_inverse_prod_comp hA hs hx₀ hRange
   -- The section `σ x` of `p ∘ A x` with values in `ker q`, followed by `A x`.
   let σ : X → (A x₀).range →L[𝕜] E := fun x ↦
     ((p ∘L A x).prod q).inverse ∘L inl 𝕜 (A x₀).range (A x₀).ker

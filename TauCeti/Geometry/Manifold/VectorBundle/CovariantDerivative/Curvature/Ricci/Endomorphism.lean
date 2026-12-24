@@ -15,10 +15,15 @@ import TauCeti.Analysis.InnerProductSpace.Orthonormal.Sum
 
 A native nondegenerate metric identifies covectors and vectors. Composing its inverse flat map
 with a connection's native Ricci tensor gives the Ricci endomorphism. Lowering the index
-recovers the original Ricci tensor. The connection need not be compatible with the metric.
+recovers the original Ricci tensor, and raising the index preserves its kernel. The connection
+need not be compatible with the metric.
 An orthonormal basis computes the lowered square of the Ricci endomorphism by a coefficient sum.
 For a metric-compatible torsion-free connection, raising the index by the tangent metric
 gives a fibrewise self-adjoint endomorphism.
+
+The kernel identity is adapted from
+[LeanEval submissions](https://github.com/frenzymath/lean-eval-submissions) and the
+[Poincare conjecture formalization](https://github.com/frenzymath/PoincareConjecture).
 -/
 
 public noncomputable section
@@ -48,6 +53,14 @@ theorem ricciEndomorphism_def
     (g : ContMDiffNondegenerateMetric (I := I) (M := M)) (x : M) :
     cov.ricciEndomorphism g x =
       (g x).inverse ∘L (cov.ricciTensor x).toContinuousBilinearMap := (rfl)
+
+/-- Raising a Ricci index preserves its kernel. -/
+@[simp] theorem ker_ricciEndomorphism
+    (g : ContMDiffNondegenerateMetric (I := I) (M := M)) (x : M) :
+    (cov.ricciEndomorphism g x).ker = (cov.ricciTensor x).toContinuousBilinearMap.ker := by
+  rw [ricciEndomorphism_def, ContinuousLinearMap.toLinearMap_comp]
+  exact LinearMap.ker_comp_of_ker_eq_bot _
+    (LinearMap.ker_eq_bot.mpr (g.isStrong.isInvertible x).inverse.injective)
 
 /-- Lowering the raised index recovers the native Ricci tensor. -/
 @[simp]

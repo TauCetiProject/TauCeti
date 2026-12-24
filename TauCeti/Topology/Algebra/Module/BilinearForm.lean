@@ -42,6 +42,8 @@ use.
 
 ## Main results
 
+* `LinearMap.mem_ker_toContinuousBilinearMap_iff`: a vector lies in the left kernel if and only
+  if every pairing with that first vector vanishes.
 * `Module.Basis.tendsto_bilinForm_apply`: convergence on pairs of basis vectors
   gives convergence on any pair of vectors.
 * `LinearMap.BilinForm.toBilinForm_toContinuousBilinearMap`: making a finite-dimensional
@@ -159,6 +161,28 @@ theorem _root_.Module.Basis.tendsto_bilinForm_apply
   simp_rw [← LinearMap.BilinForm.sum_repr_mul_repr_mul (B := _) b u v, Finsupp.sum, smul_eq_mul]
   exact tendsto_finsetSum _ fun i _ ↦ tendsto_finsetSum _ fun j _ ↦
     ((h i j).const_mul _).const_mul _
+
+/-- A vector belongs to the left kernel of the continuous bilinear map exactly when the
+original bilinear map sends it and every second argument to zero. -/
+@[simp high]
+theorem _root_.LinearMap.mem_ker_toContinuousBilinearMap_iff
+    {𝕜 : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
+    {E : Type*} [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E]
+    [IsTopologicalAddGroup E] [ContinuousSMul 𝕜 E] [FiniteDimensional 𝕜 E] [T2Space E]
+    {F : Type*} [AddCommGroup F] [Module 𝕜 F] [TopologicalSpace F]
+    [IsTopologicalAddGroup F] [ContinuousSMul 𝕜 F] [FiniteDimensional 𝕜 F] [T2Space F]
+    {G : Type*} [AddCommGroup G] [Module 𝕜 G] [TopologicalSpace G]
+    [IsTopologicalAddGroup G] [ContinuousSMul 𝕜 G]
+    (f : E →ₗ[𝕜] F →ₗ[𝕜] G) {v : E} :
+    v ∈ f.toContinuousBilinearMap.ker ↔ ∀ w, f v w = 0 := by
+  rw [LinearMap.mem_ker]
+  constructor
+  · intro h w
+    rw [← LinearMap.toContinuousBilinearMap_apply]
+    exact DFunLike.congr_fun h w
+  · intro h
+    ext w
+    exact (LinearMap.toContinuousBilinearMap_apply _ _ _).trans (h w)
 
 /-- Making a bilinear form on a finite-dimensional topological vector space continuous and
 then forgetting continuity returns the original form. -/

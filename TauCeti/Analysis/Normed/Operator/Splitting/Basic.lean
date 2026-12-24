@@ -50,6 +50,10 @@ underlying inverse is Mathlib's total `ContinuousLinearMap.inverse`.
 * `ContinuousLinearMap.eq_kerSection`: it is the only map with that defining property.
 * `ContinuousLinearMap.range_kerSection`: its range is exactly `ker A`.
 * `ContinuousLinearMap.kerEquivOfProd`: the resulting isomorphism `G ≃L[R] ↥A.ker`.
+* `ContinuousLinearMap.ker_comp_eq_of_finrank_eq`: projecting the target of an operator
+  preserves its kernel when the pair formed by the projected operator and a complementary
+  coordinate is invertible and the kernel has the dimension of that coordinate's
+  finite-dimensional codomain.
 * `ContinuousLinearMap.isInvertible_prod_comm`: invertibility of a pair does not depend on the order
   of its components.
 * `ContinuousLinearMap.isTopCompl_of_isInvertible_prod_coprod`: a stabilizer whose dimension is
@@ -62,6 +66,10 @@ underlying inverse is Mathlib's total `ContinuousLinearMap.inverse`.
   kernel of `T`.
 * `ContinuousLinearMap.prod_comp_injective`: projections fixing the range and the kernel of an
   operator `T` give an injective pair `(p ∘ T, q)`.
+
+The kernel dimension comparison is adapted from
+[LeanEval submissions](https://github.com/frenzymath/lean-eval-submissions) and the
+[Poincare conjecture formalization](https://github.com/frenzymath/PoincareConjecture).
 -/
 
 public section
@@ -183,6 +191,27 @@ codomain of the second component is. -/
 theorem finite_ker_of_isInvertible_prod [Module.Finite R G] (h : (A.prod q).IsInvertible) :
     Module.Finite R A.ker :=
   Module.Finite.equiv (kerEquivOfProd A q h).toLinearEquiv
+
+section KernelDimension
+
+variable {K X Y P Q : Type*} [DivisionRing K]
+  [AddCommGroup X] [TopologicalSpace X] [Module K X]
+  [AddCommGroup Y] [TopologicalSpace Y] [Module K Y]
+  [AddCommGroup P] [TopologicalSpace P] [Module K P]
+  [AddCommGroup Q] [TopologicalSpace Q] [Module K Q] [FiniteDimensional K Q]
+
+/-- Projecting the target preserves the kernel if the resulting split map is invertible
+and the kernel already has the dimension of the finite-dimensional complementary coordinate. -/
+theorem ker_comp_eq_of_finrank_eq (T : X →L[K] Y)
+    {p : Y →L[K] P} {q : X →L[K] Q} (h : ((p ∘L T).prod q).IsInvertible)
+    (hdim : Module.finrank K T.ker = Module.finrank K Q) : (p ∘L T).ker = T.ker := by
+  have := finite_ker_of_isInvertible_prod h
+  have hle : T.ker ≤ (p ∘L T).ker := by
+    simpa only [toLinearMap_comp] using LinearMap.ker_le_ker_comp T.toLinearMap p.toLinearMap
+  refine (Submodule.eq_of_le_of_finrank_eq hle ?_).symm
+  rw [← (kerEquivOfProd _ q h).toLinearEquiv.finrank_eq, hdim]
+
+end KernelDimension
 
 section Projections
 
