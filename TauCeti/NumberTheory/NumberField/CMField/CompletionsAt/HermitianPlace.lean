@@ -12,11 +12,11 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.Data
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.AddChar
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.ReadsAt
 import Mathlib.Topology.Algebra.Valued.WithZeroMulInt
+import TauCeti.Algebra.Star.SelfAdjoint
 import TauCeti.MeasureTheory.Measure.Haar.DistribChar.NormedField
 import TauCeti.NumberTheory.LocalField.Haar.AdicCompletion
 import TauCeti.NumberTheory.LocalField.Topology
 import TauCeti.NumberTheory.NumberField.CMField.AddChar
-import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.SelfAdjoint
 import TauCeti.NumberTheory.NumberField.CMField.Basic
 import TauCeti.NumberTheory.NumberField.CMField.IntegralAdeleNorm
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Borel
@@ -241,7 +241,7 @@ theorem ψ_add_star_eq_one [MeasureSpace (CompletionsAt E S)]
   rw [hψ]
   refine GlobalNumberFields.finiteAdeleAddChar_eq_one_of_mem_skewAdjoint (skewAdjoint.mem_iff.2 ?_)
   rw [map_add, extendByZero_star, star_mul', star_neg, star_add, star_star,
-    TauCeti.NumberField.IsCMField.star_algebraMap_inv_of_star_eq_neg hϖ, add_comm (star _)]
+    star_algebraMap_inv_of_star_eq_neg hϖ, add_comm (star _)]
   ring
 
 /-- **The adelic frequency of a skew element.** Let `P` be a place structure on `E_T` whose
@@ -262,7 +262,7 @@ theorem finiteAdeleAddChar_inv_two_smul_mul_eq [MeasureSpace (CompletionsAt E S)
   have hs : star (-extendByZero S (P.τ * b * restrict S y) * algebraMap E _ ϖ⁻¹) =
       -extendByZero S (star P.τ * b * restrict S y) * algebraMap E _ ϖ⁻¹ := by
     rw [star_mul', star_neg, ← extendByZero_star, star_mul', star_mul', hb, ← restrict_star, hy,
-      TauCeti.NumberField.IsCMField.star_algebraMap_inv_of_star_eq_neg hϖ]
+      star_algebraMap_inv_of_star_eq_neg hϖ]
     simp only [mul_neg, neg_mul, map_neg, neg_neg]
   have hsum : -extendByZero S b * algebraMap E _ ϖ⁻¹ * y =
       -extendByZero S (P.τ * b * restrict S y) * algebraMap E _ ϖ⁻¹ +

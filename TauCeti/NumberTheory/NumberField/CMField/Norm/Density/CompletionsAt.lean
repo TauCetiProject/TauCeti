@@ -11,9 +11,9 @@ public import TauCeti.NumberTheory.NumberField.CMField.AdelicGaussSum
 public import TauCeti.NumberTheory.NumberField.CMField.CompletionsAt.HermitianPlace
 public import TauCeti.NumberTheory.NumberField.CMField.Norm.Density
 import TauCeti.Algebra.Algebra.NatCast
+import TauCeti.Algebra.Star.SelfAdjoint
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.MeasureTheory.Group.Integral
-import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.SelfAdjoint
 import TauCeti.NumberTheory.NumberField.Global.Adeles.IdealZeta
 
 /-!
@@ -239,8 +239,7 @@ theorem normDensity_indicator_eq_mul (hP : P.IsFinitePlace (integers S)) (hϖ : 
   let ι : skewAdjoint (CompletionsAt E S) → selfAdjoint 𝔸ᶠ[E] := fun b ↦
     ⟨-extendByZero S b * algebraMap E _ ϖ⁻¹, by
       rw [selfAdjoint.mem_iff, star_mul', star_neg, ← extendByZero_star,
-        skewAdjoint.star_val_eq, NumberField.IsCMField.star_algebraMap_inv_of_star_eq_neg hϖ,
-        map_neg]
+        skewAdjoint.star_val_eq, star_algebraMap_inv_of_star_eq_neg hϖ, map_neg]
       ring⟩
   let p : selfAdjoint 𝔸ᶠ[E] → skewAdjoint (CompletionsAt E S) := fun z ↦
     ⟨restrict S (-algebraMap E _ ϖ * z), star_restrict_neg_mul hϖ z.property.star_eq⟩
