@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Group.Subgroup.Conjugates
 public import TauCeti.Algebra.GroupAction.OrbitRelQuotient.Map
 import TauCeti.GroupTheory.GroupAction.Stabilizer.Basic
 import TauCeti.GroupTheory.GroupAction.SubMulAction
@@ -42,6 +43,11 @@ through which the strata of singular reduced spaces are reduced spaces of free a
 When `G` is a Lie group acting properly, the map `S_K / N(K) → X / G` is moreover a topological
 embedding (`TauCeti.Geometry.Manifold.GroupAction.Slice.OrbitType`).
 
+The **orbit type** of an orbit (`MulAction.orbitRel.Quotient.orbitType`) is the conjugacy class of
+the stabilizers of its points. Two orbits have the same orbit type exactly when the stabilizers of
+their points are conjugate (`MulAction.orbitRel.Quotient.orbitType_mk_eq_orbitType_mk_iff`), so the
+pieces above are the fibres of this function on the orbit space.
+
 The orbit types are partially ordered by subconjugacy. A **principal stabilizer**
 (`TauCeti.MulAction.IsPrincipalStabilizer`) is a stabilizer `H` a conjugate of which is contained
 in every stabilizer, so that `(H)` is the smallest orbit type. Being a principal stabilizer is a
@@ -55,6 +61,8 @@ stabilizers of the principal points
 
 * `SubMulAction.stabilizerEq S K`: the points of `S` with stabilizer `K`, invariant under the
   normalizer of `K`.
+* `MulAction.orbitRel.Quotient.orbitType`: the orbit type of an orbit, the conjugacy class of the
+  stabilizers of its points.
 * `TauCeti.MulAction.IsPrincipalStabilizer G X H`: `H` is a stabilizer, and a conjugate of `H` is
   contained in every stabilizer.
 
@@ -136,6 +144,42 @@ theorem preimage_range_orbitRelQuotientMap_stabilizerEq :
     exact ⟨g • x, ⟨S.smul_mem g hxS, hg⟩, Quotient.sound (orbitRel_apply.mpr (mem_orbit x g))⟩
 
 end SubMulAction
+
+namespace MulAction.orbitRel.Quotient
+
+open scoped Pointwise
+
+variable {G X : Type*} [Group G] [MulAction G X]
+
+/-- The **orbit type** of an orbit: the conjugacy class of the stabilizers of its points. -/
+def orbitType : orbitRel.Quotient G X → orbitRel.Quotient (ConjAct G) (Subgroup G) :=
+  Quotient.map (stabilizer G) fun _ y ⟨g, hg⟩ ↦ TauCeti.mem_orbit_conjAct_iff.2
+    ⟨g, (stabilizer_smul_eq_stabilizer_map_conj g y).symm.trans (congrArg (stabilizer G) hg)⟩
+
+/-- The orbit type of the orbit of `x` is the conjugacy class of the stabilizer of `x`. -/
+@[simp]
+theorem orbitType_mk (x : X) :
+    orbitType (Quotient.mk _ x : orbitRel.Quotient G X) = Quotient.mk _ (stabilizer G x) :=
+  (rfl)
+
+/-- The orbit type of the orbit of `x` is the conjugacy class of `K` exactly when the stabilizer of
+`x` is conjugate to `K`. -/
+theorem orbitType_mk_eq_mk_iff {x : X} {K : Subgroup G} :
+    orbitType (Quotient.mk _ x : orbitRel.Quotient G X) =
+        Quotient.mk (orbitRel (ConjAct G) (Subgroup G)) K ↔
+      ∃ g : G, stabilizer G x = K.map (MulAut.conj g).toMonoidHom := by
+  rw [orbitType_mk, Quotient.eq, orbitRel_apply, TauCeti.mem_orbit_conjAct_iff]
+  exact exists_congr fun _ ↦ eq_comm
+
+/-- Two orbits have the same orbit type exactly when the stabilizers of their points are
+conjugate. -/
+theorem orbitType_mk_eq_orbitType_mk_iff {Y : Type*} [MulAction G Y] {x : X} {y : Y} :
+    orbitType (Quotient.mk _ x : orbitRel.Quotient G X) =
+        orbitType (Quotient.mk _ y : orbitRel.Quotient G Y) ↔
+      ∃ g : G, stabilizer G x = (stabilizer G y).map (MulAut.conj g).toMonoidHom := by
+  rw [orbitType_mk y, orbitType_mk_eq_mk_iff]
+
+end MulAction.orbitRel.Quotient
 
 namespace TauCeti.MulAction
 
