@@ -112,12 +112,14 @@ theorem mkQuotient_comp_kostantToralBaseChangeIsoAdditiveGroup_hom :
       CommHopfAlgCat.baseChangeMap (K := A)
           (kostantRootSubgroupCoordinateMap e h ρ M hM i (hnil i) b) ≫
         (AdditiveGroup.coordinateHopfAlgebraBaseChangeIso ℤ A).hom := by
-  rw [kostantToralBaseChangeIsoAdditiveGroup, Iso.trans_hom, Iso.trans_hom, ← Category.assoc,
-    mkQuotient_comp_kostantToralBaseChangeIso_hom, ← Category.assoc]
-  congr 1
-  rw [Functor.mapIso_hom, CommHopfAlgCat.baseChangeFunctor_map,
-    ← CommHopfAlgCat.baseChangeFunctor_map, ← CommHopfAlgCat.baseChangeFunctor_map,
-    ← Functor.map_comp, CommHopfAlgCat.Hom.mkQuotient_comp_quotientIsoOfKerOfSurjectiveEq_hom,
-    CommHopfAlgCat.baseChangeFunctor_map]
+  -- The base change of the factorization of the root-subgroup map through its integral quotient.
+  have hquot := (CommHopfAlgCat.baseChangeFunctor (K := A)).congr_map
+    (CommHopfAlgCat.Hom.mkQuotient_comp_quotientIsoOfKerOfSurjectiveEq_hom
+      (kostantRootSubgroupCoordinateMap e h ρ M hM i (hnil i) b) hsurj
+      (kostantToralDefiningIdeal_eq_kerOfSurjective e h ρ M hM hnil b wt i hsurj).symm)
+  rw [Functor.map_comp] at hquot
+  rw [kostantToralBaseChangeIsoAdditiveGroup, Iso.trans_hom, Iso.trans_hom,
+    reassoc_of% mkQuotient_comp_kostantToralBaseChangeIso_hom e h ρ M hM hnil b wt A]
+  exact (Category.assoc _ _ _).symm.trans (congrArg (· ≫ _) hquot)
 
 end TauCeti.UniversalEnvelopingAlgebra
