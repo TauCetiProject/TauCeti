@@ -53,6 +53,8 @@ components.
 * `TauCeti.ReducedTensorWords.letter_comp_coderivAlong` and
   `TauCeti.ReducedTensorWords.deconcatenation_comp_coderivAlong`: `coderivAlong P Q h` has letter
   component `h` and is a coderivation along `P` and `Q`.
+* `TauCeti.ReducedTensorWords.coderivAlong_id`: along the identity it is the coderivation
+  `TauCeti.ReducedTensorWords.coderiv`.
 * `TauCeti.ReducedTensorWords.isHomogeneous_coderivAlong`: it has the degree of `h` when `P` and
   `Q` have degree zero.
 * `TauCeti.ReducedTensorWords.isGradedCoderivationAlong_gradedCoderivAlong`,
@@ -306,6 +308,14 @@ theorem deconcatenation_comp_coderivAlong
   rw [LinearMap.comp_apply, LinearMap.add_apply, LinearMap.comp_apply, LinearMap.comp_apply,
     of_tprod_eq_subword R n.property]
   exact key x n.val 0
+
+/-- Along the identity on both sides, the Taylor expansion is the coderivation `coderiv`. -/
+theorem coderivAlong_id (h : ReducedTensorWords R M →ₗ[R] M) :
+    coderivAlong R LinearMap.id LinearMap.id h = coderiv R h := by
+  refine eq_of_letter_comp_eq (deconcatenation_comp_coderivAlong (isCoalgHom_id M)
+    (isCoalgHom_id M) h) ?_ (by rw [letter_comp_coderivAlong, letter_comp_coderiv])
+  rw [← LinearMap.add_comp]
+  exact isCoderivation_iff.1 (isCoderivation_coderiv R h)
 
 end Ungraded
 
