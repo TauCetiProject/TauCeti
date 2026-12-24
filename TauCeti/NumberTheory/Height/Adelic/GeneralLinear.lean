@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.Height.Local.GeneralLinear
 public import TauCeti.NumberTheory.Height.Adelic.Tuple
+import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
 
 /-!
 # The dual-augmented height of an adelic matrix

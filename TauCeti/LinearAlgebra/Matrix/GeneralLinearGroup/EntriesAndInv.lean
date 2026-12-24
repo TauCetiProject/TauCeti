@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
-public import Mathlib.Topology.Instances.Matrix
 
 /-!
 # The entries of an invertible matrix and of its inverse
@@ -65,12 +64,5 @@ theorem entriesAndInv_map {R S : Type*} [CommRing R] [CommRing S] (f : R →+* S
   · rw [entriesAndInv_inl, GeneralLinearGroup.map_apply, Function.comp_apply, entriesAndInv_inl]
   · rw [entriesAndInv_inr, ← map_inv, GeneralLinearGroup.map_apply, Function.comp_apply,
       entriesAndInv_inr]
-
-@[fun_prop]
-theorem continuous_entriesAndInv [TopologicalSpace A] :
-    Continuous (entriesAndInv : GL ι A → (ι × ι) ⊕ (ι × ι) → A) :=
-  continuous_pi fun
-    | .inl p => Units.continuous_val.matrix_elem p.1 p.2
-    | .inr p => Units.continuous_coe_inv.matrix_elem p.1 p.2
 
 end Matrix.GeneralLinearGroup
