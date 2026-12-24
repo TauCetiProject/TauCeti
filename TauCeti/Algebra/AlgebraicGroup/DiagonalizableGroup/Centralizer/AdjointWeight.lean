@@ -105,6 +105,7 @@ theorem centralizerHopfIdeal_eq_bot_iff_nontrivialAdjointWeights_eq_empty
       exact (hmem x).mpr (h ▸ Submodule.mem_top)
     -- It is the fixed-point ideal of the conjugation action, so it vanishes to every order.
     let _ := conjugationComoduleAlgebra π
+    have : IsNoetherianRing H := Algebra.FiniteType.isNoetherianRing k H
     refine HopfIdeal.eq_bot_of_forall_toIdeal_le_pow_augmentationIdeal fun n ↦ ?_
     rw [centralizerHopfIdeal_toIdeal_eq_fixedPointIdeal] at hsq ⊢
     exact ComoduleAlgebra.fixedPointIdeal_le_pow hsq n

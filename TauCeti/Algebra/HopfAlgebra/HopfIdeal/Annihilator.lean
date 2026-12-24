@@ -8,7 +8,6 @@ module
 public import Mathlib.RingTheory.Flat.Basic
 public import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Basic
 import Mathlib.RingTheory.Ideal.Cotangent
-import TauCeti.Algebra.HopfAlgebra.TensorShear
 
 /-!
 # The annihilator of a Hopf ideal
@@ -54,29 +53,21 @@ theorem tmul_one_mul_map_comul_eq_zero (J : HopfIdeal R H) {u x : H}
       Algebra.TensorProduct.map (AlgHom.id R H) (Ideal.Quotient.mkₐ R J.toIdeal)
         (Coalgebra.comul (R := R) u) = 0 := by
   let p := Algebra.TensorProduct.map (AlgHom.id R H) (Ideal.Quotient.mkₐ R J.toIdeal)
-  -- The pullback of functions along `(g, t) ↦ (g t, t⁻¹)` carries `Δ x` to `x ⊗ 1`.
-  let θ : H ⊗[R] H →ₐ[R] H ⊗[R] (H ⧸ J.toIdeal) := p.comp HopfAlgebra.tensorShearMulLeftInvRight
-  have hθ : θ (Coalgebra.comul (R := R) x) = x ⊗ₜ 1 := by
-    simp [θ, p, HopfAlgebra.tensorShearMulLeftInvRight_comul]
-  -- It carries `J ⊗ H + H ⊗ J`, which contains `Δ x`, to functions that annihilate `u (g t)`.
-  have hle : Ideal.leftTensorIdeal R H J.toIdeal ⊔ Ideal.rightTensorIdeal R H J.toIdeal ≤
-      (Ideal.span {p (Coalgebra.comul (R := R) u)}).annihilator.comap θ := by
-    refine sup_le ((Ideal.leftTensorIdeal_le_iff R H).mpr fun a ha ↦ ?_)
+  -- Both `Δ J` and `H ⊗ J` are carried by `p` to functions that annihilate `u (g t)`.
+  have hle : Ideal.map (Bialgebra.comulAlgHom R H) J.toIdeal ⊔
+      Ideal.rightTensorIdeal R H J.toIdeal ≤
+        (Ideal.span {p (Coalgebra.comul (R := R) u)}).annihilator.comap p := by
+    refine sup_le (Ideal.map_le_iff_le_comap.mpr fun a ha ↦ ?_)
       ((Ideal.rightTensorIdeal_le_iff R H).mpr fun a ha ↦ ?_)
     · have hau : a * u = 0 := by
         rw [mul_comm]
         exact Submodule.mem_annihilator.mp hu a ha
-      have h : θ (a ⊗ₜ 1) = p (Coalgebra.comul (R := R) a) := by
-        simp [θ, ← Algebra.TensorProduct.one_def]
-      simp [h, ← map_mul, ← Bialgebra.comul_mul, hau]
-    · have h : θ (1 ⊗ₜ a) = 0 := by
-        have hq : Ideal.Quotient.mk J.toIdeal (HopfAlgebra.antipode R a) = 0 :=
-          Ideal.Quotient.eq_zero_iff_mem.mpr (mem_toIdeal.mpr (J.antipode_mem ha))
-        simp [θ, p, hq]
-      simp [h]
-  have h := hle (J.comul_mem hx)
-  rwa [Ideal.mem_comap, RingHom.coe_coe, hθ, Submodule.mem_annihilator_span_singleton,
-    smul_eq_mul] at h
+      simp [← map_mul, ← Bialgebra.comul_mul, hau]
+    · simp [p, Ideal.Quotient.eq_zero_iff_mem.mpr ha]
+  -- Together they generate an ideal that contains `J ⊗ H`, and `p (x ⊗ 1) = x ⊗ 1`.
+  have h := hle (J.leftTensorIdeal_le_map_comul_sup_rightTensorIdeal
+    (Ideal.tmul_mem_leftTensorIdeal R H (mem_toIdeal.mpr hx) 1))
+  simpa [p, Submodule.mem_annihilator_span_singleton] using h
 
 /-- **A flat closed subgroup that agrees with the group near the identity has an idempotent
 ideal.** Let `J` be a Hopf ideal with `H ⧸ J` flat over `R`. If the annihilator of `J` contains a

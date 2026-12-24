@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.FiniteType
+public import Mathlib.RingTheory.Flat.Basic
+public import Mathlib.RingTheory.Noetherian.Defs
 public import Mathlib.RingTheory.Spectrum.Prime.Topology
 public import Mathlib.Topology.Connected.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Cotangent
@@ -18,14 +19,15 @@ import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Connected
 /-!
 # Closed subgroups containing every infinitesimal neighbourhood of the identity
 
-Let `G = Spec H` be a connected affine group scheme of finite type over a field, with augmentation
-ideal `I`. The closed subscheme `Spec (H ⧸ I ^ n)` is the infinitesimal neighbourhood of order
-`n - 1` of the identity. This file proves that **a closed subgroup of `G` that contains every
-infinitesimal neighbourhood of the identity is all of `G`**: a Hopf ideal `J` with `J ≤ I ^ n` for
-all `n` is zero.
+Let `G = Spec H` be a connected Noetherian affine group scheme over a commutative ring `R`, with
+augmentation ideal `I`. The closed subscheme `Spec (H ⧸ I ^ n)` is the infinitesimal neighbourhood
+of order `n - 1` of the identity. This file proves that **a flat closed subgroup of `G` that
+contains every infinitesimal neighbourhood of the identity is all of `G`**: a Hopf ideal `J` with
+`H ⧸ J` flat over `R` and `J ≤ I ^ n` for all `n` is zero. Over a field, every closed subgroup is
+flat, and `G` is Noetherian when it is of finite type.
 
-Neither the group nor the subgroup need be smooth. If the subgroup is smooth, the first-order
-neighbourhood suffices: a smooth closed subgroup with the full Lie algebra is everything
+Neither the group nor the subgroup need be smooth. Over a field, if the subgroup is smooth, the
+first-order neighbourhood suffices: a smooth closed subgroup with the full Lie algebra is everything
 (`TauCeti.HopfIdeal.eq_bot_of_lieSubalgebra_eq_top`). For a general subgroup this fails, and all
 orders are needed: in characteristic `p`, the kernel of Frobenius in the additive group has the full
 Lie algebra.
@@ -39,9 +41,9 @@ Then `V(J)` is open and closed in the connected `G`.
 
 ## Main results
 
-* `TauCeti.HopfIdeal.eq_bot_of_forall_toIdeal_le_pow_augmentationIdeal`: over a field, a Hopf ideal
-  of a finite-type commutative Hopf algebra with connected spectrum that lies in every power of the
-  augmentation ideal is zero.
+* `TauCeti.HopfIdeal.eq_bot_of_forall_toIdeal_le_pow_augmentationIdeal`: in a Noetherian
+  commutative Hopf algebra with connected spectrum, a Hopf ideal with flat quotient that lies in
+  every power of the augmentation ideal is zero.
 
 ## References
 
@@ -52,17 +54,18 @@ public section
 
 namespace TauCeti.HopfIdeal
 
-variable {k H : Type*} [Field k] [CommRing H] [HopfAlgebra k H]
+variable {R H : Type*} [CommRing R] [CommRing H] [HopfAlgebra R H]
 
-/-- **A closed subgroup of a connected group that contains every infinitesimal neighbourhood of the
-identity is the whole group.** Let `H` be a commutative Hopf algebra of finite type over a field
-with connected spectrum. A Hopf ideal that lies in every power of the augmentation ideal is zero.
-No smoothness is needed. -/
-theorem eq_bot_of_forall_toIdeal_le_pow_augmentationIdeal [Algebra.FiniteType k H]
-    [ConnectedSpace (PrimeSpectrum H)] {J : HopfIdeal k H}
-    (hJ : ∀ n, J.toIdeal ≤ Bialgebra.AugmentationIdeal k H ^ n) : J = ⊥ := by
-  have : IsNoetherianRing H := Algebra.FiniteType.isNoetherianRing k H
-  let I := Bialgebra.AugmentationIdeal k H
+/-- **A flat closed subgroup of a connected group that contains every infinitesimal neighbourhood of
+the identity is the whole group.** Let `H` be a Noetherian commutative Hopf algebra over a
+commutative ring `R`, with connected spectrum. A Hopf ideal `J` with `H ⧸ J` flat over `R` that lies
+in every power of the augmentation ideal is zero. No smoothness is needed. -/
+theorem eq_bot_of_forall_toIdeal_le_pow_augmentationIdeal [IsNoetherianRing H]
+    [ConnectedSpace (PrimeSpectrum H)] {J : HopfIdeal R H} [Module.Flat R (H ⧸ J.toIdeal)]
+    (hJ : ∀ n, J.toIdeal ≤ Bialgebra.AugmentationIdeal R H ^ n) : J = ⊥ := by
+  have : Nontrivial H := PrimeSpectrum.nonempty_iff_nontrivial.mp inferInstance
+  have : Nontrivial R := (algebraMap R H).domain_nontrivial
+  let I := Bialgebra.AugmentationIdeal R H
   -- By Krull's intersection theorem, one element of the augmentation ideal acts as the identity
   -- on the intersection of its powers.
   obtain ⟨r, hrI, hr⟩ := Submodule.exists_mem_and_smul_eq_self_of_fg_of_le_smul I
@@ -74,7 +77,7 @@ theorem eq_bot_of_forall_toIdeal_le_pow_augmentationIdeal [Algebra.FiniteType k 
   · refine Submodule.mem_annihilator.mpr fun x hx ↦ ?_
     rw [sub_smul, one_smul, hr x (Submodule.mem_iInf _ |>.mpr fun n ↦ by simpa using hJ n hx),
       sub_self]
-  · have h : Coalgebra.counit (R := k) r = 0 := by
+  · have h : Coalgebra.counit (R := R) r = 0 := by
       simpa using RingHom.mem_ker.mp hrI
     rw [map_sub, Bialgebra.counit_one, h, sub_zero]
 
