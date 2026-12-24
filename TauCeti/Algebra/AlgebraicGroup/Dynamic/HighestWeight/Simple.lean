@@ -110,14 +110,10 @@ private theorem exists_comp_eq_oppositeRestriction_comp_conjugationCoeff
     ∃ δ : MonoidAlgebra k X →ₗ[k] H ⧸ (parabolicDefiningHopfIdeal (π.cocharacter ψ⁻¹)).toIdeal,
       δ ∘ₗ π.toCoalgHom.toLinearMap =
         oppositeRestriction π ψ ∘ₗ conjugationCoeff (π.cocharacter ψ⁻¹) 0 := by
-  have hker : LinearMap.ker π.toCoalgHom.toLinearMap ≤ LinearMap.ker
-      (oppositeRestriction π ψ ∘ₗ conjugationCoeff (π.cocharacter ψ⁻¹) 0) := fun h hh ↦ by
-    rw [LinearMap.mem_ker, LinearMap.comp_apply, conjugationCoeff_apply]
-    refine oppositeRestriction_eq_zero π ψ _
-      (coeff_zero_conjugationAlgHom_mem_parabolicDefiningHopfIdeal _ ?_)
-    rw [cocharacter_inv, leviDefiningHopfIdeal_oppositeCocharacter]
-    exact hψ h hh
-  exact (LinearMap.exists_comp_eq_iff_ker_le_of_isSemisimpleModule _ _).mpr hker
+  refine (LinearMap.exists_comp_eq_iff_ker_le_of_isSemisimpleModule _ _).mpr
+    (ker_le_ker_comp_conjugationCoeff_zero (fun h hh ↦ ?_) (oppositeRestriction_eq_zero π ψ))
+  rw [cocharacter_inv, leviDefiningHopfIdeal_oppositeCocharacter]
+  exact hψ h hh
 
 end Opposite
 

@@ -430,9 +430,8 @@ theorem lTensor_comp_conjugationCoeff_zero_coact_of_mem_weightSpace
       v ⊗ₜ[R] f (conjugationCoeff (π.cocharacter ψ) 0 a) := by
   -- The map `f ∘ c₀` vanishes on the functions vanishing on `D(X)`, so it factors through `π`.
   have hker : LinearMap.ker π.toCoalgHom.toLinearMap ≤
-      LinearMap.ker (f ∘ₗ conjugationCoeff (π.cocharacter ψ) 0) := fun h hh ↦ by
-    rw [LinearMap.mem_ker, LinearMap.comp_apply, conjugationCoeff_apply]
-    exact hf _ (coeff_zero_conjugationAlgHom_mem_parabolicDefiningHopfIdeal _ (hψ h hh))
+      LinearMap.ker (f ∘ₗ conjugationCoeff (π.cocharacter ψ) 0) :=
+    ker_le_ker_comp_conjugationCoeff_zero hψ hf
   have hδ (h : H) : π.toCoalgHom.toLinearMap.liftOfSurjective hπ ⟨_, hker⟩ (π h) =
       f (conjugationCoeff (π.cocharacter ψ) 0 h) :=
     LinearMap.equivOfSurjective_apply hπ hker
