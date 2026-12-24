@@ -118,6 +118,39 @@ theorem isFrameIdele_iff_exists_generator (z : IdeleGroup k X.functionField) :
       Place.ord_mul _ hr0 (isUnit_rationalFunction_trivializationGenerator L.obj e hU t).ne_zero,
       hu, zero_add]
 
+namespace IsFrameIdele
+
+variable {L e hU} {x : IdeleGroup k X.functionField}
+
+/-- If points cover the places, each place is represented by a codimension-one point
+with a local generator whose order computes the coefficient of a given frame idele. -/
+theorem exists_generator_at_place_of_surjective (hx : IsFrameIdele L e hU x)
+    (hs : Function.Surjective (fun y : CodimensionOnePoint X ↦ X.toPlace (k := k) (y : X)))
+    (P : Place k X.functionField) :
+    ∃ (y : CodimensionOnePoint X) (V : X.Opens) (hy : (y : X) ∈ V)
+      (t : SheafOfModules.free (R := X.ringCatSheaf.over V) PUnit ≅ L.obj.over V),
+      letI : Nonempty V := ⟨⟨y, hy⟩⟩
+      P = X.toPlace (k := k) (y : X) ∧ (IdeleGroup.divisor x).coeff P =
+        P.ord (trivializationGeneratorRationalUnit L.obj e hU t : _) := by
+  obtain ⟨y, rfl⟩ := hs P
+  obtain ⟨V, t, hy⟩ := exists_mem_trivialization L.obj (y : X)
+  have : Nonempty V := ⟨⟨y, hy⟩⟩
+  exact ⟨y, V, hy, t, rfl, hx.coeff_divisor t hy⟩
+
+/-- Once a rational trivialization is fixed, exactly the local units may vary. -/
+theorem iff_div_mem_unitIdeles_of_surjective (hx : IsFrameIdele L e hU x)
+    (hs : Function.Surjective (fun y : CodimensionOnePoint X ↦ X.toPlace (k := k) (y : X)))
+    (z : IdeleGroup k X.functionField) :
+    IsFrameIdele L e hU z ↔ z / x ∈ IdeleGroup.unitIdeles k X.functionField := by
+  rw [← IdeleGroup.divisor_eq_zero_iff, IdeleGroup.divisor_div, sub_eq_zero]
+  refine ⟨fun hz => WeilDivisor.ext fun P => ?_, fun h V _ t y hy => ?_⟩
+  · obtain ⟨y, V, hy, t, rfl, ht⟩ := hx.exists_generator_at_place_of_surjective hs P
+    have : Nonempty V := ⟨⟨y, hy⟩⟩
+    exact (hz.coeff_divisor t hy).trans ht.symm
+  · rw [h, hx V t y hy]
+
+end IsFrameIdele
+
 end Integral
 
 variable {k : Type u} [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))] [X.IsCurveOver k]
@@ -154,6 +187,16 @@ lemma isoSheaf_hom_sheafι (hx : IsFrameIdele L e hU x) :
   unfold isoSheaf
   apply isoSheafOfCoeffEq_hom_sheafι
 
+private theorem surjective_toPlace :
+    Function.Surjective (fun y : CodimensionOnePoint X ↦ X.toPlace (k := k) (y : X)) := by
+  have : X.IsSeparated := Scheme.IsSeparated.of_isSeparated (X ↘ Spec (.of k))
+  intro P
+  obtain ⟨y, hy⟩ := (CodimensionOnePoint.equivPlace
+    (Scheme.IsCurveOver.valuativeCriterion_existence k X)
+    (Scheme.IsCurveOver.coheight_le_one (k := k))).surjective P
+  rw [CodimensionOnePoint.equivPlace_apply] at hy
+  exact ⟨y, hy⟩
+
 /-- Every place is represented by a codimension-one point with a local generator
 whose order computes the coefficient of a given frame idele. -/
 theorem exists_generator_at_place (hx : IsFrameIdele L e hU x) (P : Place k X.functionField) :
@@ -162,24 +205,12 @@ theorem exists_generator_at_place (hx : IsFrameIdele L e hU x) (P : Place k X.fu
       letI : Nonempty V := ⟨⟨y, hy⟩⟩
       P = X.toPlace (k := k) (y : X) ∧ (IdeleGroup.divisor x).coeff P =
         P.ord (trivializationGeneratorRationalUnit L.obj e hU t : _) := by
-  have : X.IsSeparated := Scheme.IsSeparated.of_isSeparated (X ↘ Spec (.of k))
-  obtain ⟨y, rfl⟩ := (CodimensionOnePoint.equivPlace
-    (Scheme.IsCurveOver.valuativeCriterion_existence k X)
-    (Scheme.IsCurveOver.coheight_le_one (k := k))).surjective P
-  obtain ⟨V, t, hy⟩ := exists_mem_trivialization L.obj (y : X)
-  have : Nonempty V := ⟨⟨y, hy⟩⟩
-  rw [CodimensionOnePoint.equivPlace_apply]
-  exact ⟨y, V, hy, t, rfl, hx.coeff_divisor t hy⟩
+  exact hx.exists_generator_at_place_of_surjective surjective_toPlace P
 
 /-- Once a rational trivialization is fixed, exactly the local units may vary. -/
 theorem iff_div_mem_unitIdeles (hx : IsFrameIdele L e hU x) (z : IdeleGroup k X.functionField) :
     IsFrameIdele L e hU z ↔ z / x ∈ IdeleGroup.unitIdeles k X.functionField := by
-  rw [← IdeleGroup.divisor_eq_zero_iff, IdeleGroup.divisor_div, sub_eq_zero]
-  refine ⟨fun hz => WeilDivisor.ext fun P => ?_, fun h V _ t y hy => ?_⟩
-  · obtain ⟨y, V, hy, t, rfl, ht⟩ := hx.exists_generator_at_place P
-    have : Nonempty V := ⟨⟨y, hy⟩⟩
-    exact (hz.coeff_divisor t hy).trans ht.symm
-  · rw [h, hx V t y hy]
+  exact hx.iff_div_mem_unitIdeles_of_surjective surjective_toPlace z
 
 /-- Allowing different rational trivializations, equality of idele divisor classes detects
 isomorphism of the two line bundles. -/

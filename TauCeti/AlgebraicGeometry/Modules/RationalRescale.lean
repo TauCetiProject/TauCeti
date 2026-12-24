@@ -11,7 +11,7 @@ import TauCeti.Algebra.Category.ModuleCat.Sheaf.Invertible.LocalBasis
 /-!
 # Rescaling a rational trivialization of a line bundle
 
-Every nonzero rational function can be used to change the coordinates of a line bundle.
+Every unit of the generic stalk can be used to change the coordinates of a line bundle.
 Represent its inverse by a unit on a nonempty open and multiply the original basis by
 that unit on the common domain.
 -/
@@ -21,11 +21,11 @@ public section
 open CategoryTheory Opposite Set TopologicalSpace TauCeti.AlgebraicGeometry
 universe u
 namespace AlgebraicGeometry.Scheme.Modules
-variable {X : Scheme.{u}} [IsIntegral X] (M : X.Modules)
+variable {X : Scheme.{u}} [IrreducibleSpace X] (M : X.Modules)
   {U : X.Opens} (e : SheafOfModules.free (R := X.ringCatSheaf.over U) PUnit ≅ M.over U)
   (hU : Dense (U : Set X))
 
-omit [IsIntegral X] in
+omit [IrreducibleSpace X] in
 /-- Multiplication by a regular unit on a smaller open gives another local basis. -/
 theorem exists_trivializationGenerator_eq_smul {W : X.Opens} (i : W ⟶ U)
     (b : Γ(X, W)) (hb : IsUnit b) :
@@ -50,7 +50,7 @@ theorem exists_trivializationGenerator_eq_smul {W : X.Opens} (i : W ⟶ U)
     TauCeti.SheafOfModules.unitOverIsoOfBijectiveSMul_hom_val_app s hs (Over.mk (𝟙 W)) 1]
   simp [s]
 
-omit [IsIntegral X] in
+omit [IrreducibleSpace X] in
 include hU in
 /-- On the common domain, a section is a multiple of the restricted basis section. -/
 theorem exists_restrict_eq_smul_trivializationGenerator {V : X.Opens} [Nonempty V]
@@ -65,12 +65,18 @@ theorem exists_restrict_eq_smul_trivializationGenerator {V : X.Opens} [Nonempty 
     (M.presheaf.map i.op s)
   exact ⟨_, h, i, j, r, hr⟩
 
-/-- A prescribed nonzero rational function occurs as the coordinate of a local basis. -/
+/-- A prescribed unit of the generic stalk occurs as the coordinate of a local basis. -/
 theorem exists_trivializationGenerator_rationalFunction_eq (c : X.functionFieldˣ) :
     ∃ (W : X.Opens) (_ : Nonempty W)
       (t : SheafOfModules.free (R := X.ringCatSheaf.over W) PUnit ≅ M.over W),
       rationalFunction M e hU W (trivializationGenerator M t) = c := by
-  obtain ⟨V, _, a, hV, ha, hunit⟩ := exists_isUnit_germ_eq X c c.ne_zero
+  obtain ⟨T, hT, g, hg⟩ := X.presheaf.exists_germ_eq (c : X.functionField)
+  obtain ⟨V, l, hv, hunit⟩ := X.toRingedSpace.isUnit_res_of_isUnit_germ T g (genericPoint X)
+    hT (hg.symm ▸ c.isUnit)
+  have hV : Nonempty V := ⟨⟨_, hv⟩⟩
+  let a : Γ(X, V) := X.presheaf.map l.op g
+  have ha : X.germToFunctionField V a = c :=
+    (X.presheaf.germ_res_apply l (genericPoint X) hv g).trans hg
   let W := V ⊓ U
   have : Nonempty W := Opens.nonempty_coeSort.mpr
     (hU.inter_open_nonempty V V.isOpen (Opens.nonempty_coeSort.mp hV))
@@ -85,7 +91,7 @@ theorem exists_trivializationGenerator_rationalFunction_eq (c : X.functionField�
     mul_one]
   exact (X.presheaf.germ_res_apply j (genericPoint X) (Scheme.genericPoint_mem W) a).trans ha
 
-/-- Rescale all rational coordinates of local sections by one function field unit. -/
+/-- Rescale all rational coordinates of local sections by one unit of the generic stalk. -/
 theorem exists_rationalFunction_eq_mul_rationalFunction (c : X.functionFieldˣ) :
     ∃ (W : X.Opens)
       (t : SheafOfModules.free (R := X.ringCatSheaf.over W) PUnit ≅ M.over W)

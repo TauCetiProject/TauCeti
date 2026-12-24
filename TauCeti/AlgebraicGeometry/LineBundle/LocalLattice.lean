@@ -73,14 +73,10 @@ theorem exists_mul_rationalFunction
   have ht : p (E.sectionsToGenericFiber U t) ≠ 0 :=
     p.map_ne_zero_iff.mpr ((map_ne_zero_iff _ (E.sectionsToGenericFiber_injective U)).mpr
       (trivializationGenerator_ne_zero E.obj e))
-  refine ⟨Units.mk0 _ ht / trivializationGeneratorRationalUnit E.obj e hU e, ?_⟩
-  intro V _ s
-  rw [Units.val_div_eq_div_val, Units.val_mk0, coe_trivializationGeneratorRationalUnit,
-    div_mul_eq_mul_div,
-    eq_div_iff (isUnit_rationalFunction_trivializationGenerator E.obj e hU e).ne_zero]
-  have h := congrArg p (E.rationalFunction_smul_sectionsToGenericFiber e hU s)
-  rw [_root_.map_smul, _root_.map_smul, smul_eq_mul, smul_eq_mul] at h
-  linear_combination -h
+  refine ⟨Units.mk0 _ ht, fun V _ s ↦ ?_⟩
+  simpa only [t, Units.val_mk0, _root_.map_smul, rationalFunction_trivializationGenerator,
+    one_smul, smul_eq_mul, mul_comm] using
+    (congrArg p (E.rationalFunction_smul_sectionsToGenericFiber e hU s)).symm
 
 /-- A common scalar converts every local generator to the chosen generic coordinate. -/
 theorem exists_map_localLattice_eq_span
@@ -98,21 +94,32 @@ theorem exists_map_localLattice_eq_span
 
 end
 
+/-- A bundle with a one-dimensional generic fiber on an integral scheme is a line bundle. -/
+theorem isInvertible_of_genericFiberEquiv {X : Scheme.{u}} [IsIntegral X]
+    (E : FiniteLocallyFreeSheaf X)
+    (p : ((genericFiber X).obj E).obj ≃ₗ[X.functionField] X.functionField) :
+    SheafOfModules.isInvertible X E.obj := by
+  apply E.isInvertible_iff_forall_rank_eq_one.mpr
+  intro x
+  refine (E.rank.isLocallyConstant.apply_eq_of_preconnectedSpace x (genericPoint X)).trans ?_
+  exact (finrank_genericFiber E).symm.trans (p.finrank_eq.trans (Module.finrank_self _))
+
 variable {k : Type u} [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))] [X.IsCurveOver k]
   [∀ y : CodimensionOnePoint X, IsDiscreteValuationRing (X.presheaf.stalk (y : X))]
   (E : FiniteLocallyFreeSheaf X)
 
 /-- A divisor of orders of generators of the local lattices in one generic coordinate
 has degree opposite to the Euler degree of the line bundle. -/
-theorem eulerDegree_eq_neg_degree_of_localLattice (hE : SheafOfModules.isInvertible X E.obj)
+theorem eulerDegree_eq_neg_degree_of_localLattice
     (p : ((genericFiber X).obj E).obj ≃ₗ[X.functionField] X.functionField)
     (D : Divisor k X.functionField)
     (hD : ∀ y : CodimensionOnePoint X, ∃ a : X.functionFieldˣ,
       (E.localLattice y).map (p.toLinearMap.restrictScalars (X.stalkSubring y)) =
         Submodule.span (X.stalkSubring y) {(a : X.functionField)} ∧
       D.coeff (X.toPlace (k := k) (y : X)) = (X.toPlace (k := k) (y : X)).ord a) :
-    InvertibleSheaf.eulerDegree k (X := X) ⟨E.obj, hE⟩ = -Divisor.degree D := by
-  let L : InvertibleSheaf X := ⟨E.obj, hE⟩
+    InvertibleSheaf.eulerDegree k (X := X) ⟨E.obj, E.isInvertible_of_genericFiberEquiv p⟩ =
+      -Divisor.degree D := by
+  let L : InvertibleSheaf X := ⟨E.obj, E.isInvertible_of_genericFiberEquiv p⟩
   have : X.IsSeparated := Scheme.IsSeparated.of_isSeparated (X ↘ Spec (.of k))
   obtain ⟨W, _, hw, ⟨t⟩⟩ := TauCeti.SheafOfModules.exists_dense_open_trivialization L.obj
   have : IsNoetherian X := Scheme.IsCurveOver.isNoetherian k X
