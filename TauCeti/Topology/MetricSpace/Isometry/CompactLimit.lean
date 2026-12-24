@@ -13,8 +13,8 @@ public import Mathlib.Topology.Compactness.Compact
 # Compact limits of approximate isometries
 
 A pointwise limit of maps with vanishing distortion is an isometry. Uniformly
-vanishing distortion upgrades pointwise to uniform convergence on a compact
-source. Compactness of the target extracts simultaneous isometric chart
+vanishing distortion upgrades pointwise to uniform convergence on a totally
+bounded source. Compactness of the target extracts simultaneous isometric chart
 limits, preserving cross-chart distances and coverage by approximating images.
 
 Reference: Kleiner–Lott, *Notes on Perelman's papers*, corrected 2013 version,
@@ -44,20 +44,19 @@ theorem isometry_of_tendsto_dist {l : Filter ι} [l.NeBot] {f : ι → A → B} 
   .of_dist_eq fun x y ↦ tendsto_nhds_unique ((hpoint x).dist (hpoint y)) (hdist x y)
 
 /-- Uniformly vanishing distance distortion upgrades pointwise convergence
-to uniform convergence when the source is compact. -/
-theorem tendstoUniformly_of_distortion_and_pointwise [CompactSpace A]
+to uniform convergence when the source is totally bounded. -/
+theorem tendstoUniformly_of_distortion_and_pointwise (hA : TotallyBounded (univ : Set A))
     {l : Filter ι} {f : ι → A → B} {e : A → B}
     (hpoint : ∀ x, Tendsto (fun k ↦ f k x) l (𝓝 (e x)))
     (hdist : TendstoUniformly (fun k ↦ fun q : A × A ↦ dist (f k q.1) (f k q.2))
       (fun q ↦ dist q.1 q.2) l) : TendstoUniformly f e l := by
   rcases l.eq_or_neBot with rfl | _
-  · exact fun _ _ ↦ eventually_bot
+  · exact TendstoUniformly.bot
   have he : Isometry e := isometry_of_tendsto_dist hpoint fun x y ↦ hdist.tendsto_at (x, y)
   rw [Metric.tendstoUniformly_iff] at hdist ⊢
   intro ε hε
   have hsmall : 0 < ε / 5 := by positivity
-  obtain ⟨s, _, hs, hcover⟩ :=
-    (isCompact_univ : IsCompact (univ : Set A)).finite_cover_balls hsmall
+  obtain ⟨s, _, hs, hcover⟩ := Metric.finite_approx_of_totallyBounded hA _ hsmall
   have hnet : ∀ᶠ k in l, ∀ z ∈ s, dist (e z) (f k z) < ε / 5 := by
     apply hs.eventually_all.mpr
     intro z _
@@ -119,7 +118,7 @@ theorem exists_common_isometric_limits_preserving_cross_distances
   have hisom (i : ι) : Isometry (e i) :=
     isometry_of_tendsto_dist (hpoint i) fun x y ↦ ((hdiag i).tendsto_at (x, y)).mono_left hU
   have huniform (i : ι) : TendstoUniformly (fun k ↦ f k i) (e i) (U : Filter κ) := by
-    apply tendstoUniformly_of_distortion_and_pointwise (hpoint i)
+    apply tendstoUniformly_of_distortion_and_pointwise isCompact_univ.totallyBounded (hpoint i)
     rw [Metric.tendstoUniformly_iff]
     exact fun ε hε ↦ hU (Metric.tendstoUniformly_iff.mp (hdiag i) ε hε)
   refine ⟨U, hU, e, hisom, huniform, ?_, ?_⟩
