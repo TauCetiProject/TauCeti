@@ -198,13 +198,11 @@ theorem hasCardinalFilteredColimits_nerve_iff :
     exact (coslice.exists_isColimit_iff_exists_isLUB ι).1
       (HasCardinalFilteredColimits.exists_isColimit κ ι)
   · -- The vertices of a `κ`-filtered diagram form a `κ`-directed subset: fewer than `κ` of them
-    -- have edges to a common vertex.
+    -- are bounded by a common one.
     have : Small.{w} (K _⦋0⦌) := small_of_injective (sigma_mk_injective (β := fun n : ℕ ↦ K _⦋n⦌))
     refine (coslice.exists_isColimit_iff_exists_isLUB p).2 (h _ inferInstance fun t ht ↦ ?_)
-    choose k hk using fun x : t ↦ x.val.property
-    obtain ⟨z, hz⟩ := IsCardinalFiltered.exists_edge (K := K) ht k
-    exact ⟨⟨_, z, rfl⟩, fun x hx ↦
-      (hk ⟨x, hx⟩).symm.trans_le (nerve.le_of_edge p (hz ⟨x, hx⟩).some)⟩
+    obtain ⟨z, hz⟩ := IsCardinalFiltered.exists_forall_le_nerveEquiv p ht (↑)
+    exact ⟨⟨_, z, rfl⟩, fun x hx ↦ hz ⟨x, hx⟩⟩
 
 /-- For a regular cardinal `κ`, the nerve of a preorder `P` has `κ`-filtered colimits exactly when
 `P` has colimits of all `κ`-filtered diagrams in the sense of Mathlib's
@@ -239,13 +237,12 @@ theorem preservesCardinalFilteredColimits_nerve_of_hasCardinalLT (hP : HasCardin
   isColimit_map K _ _ p q h c hc := by
     rw [coslice.isColimit_iff_isLUB] at hc
     rw [coslice.isColimit_map_iff_isLUB]
-    -- Choose a vertex of `K` over each value of `p`; these vertices have edges to a common vertex.
-    choose k hk using fun x : Set.range fun k : K _⦋0⦌ ↦ nerveEquiv (p.app _ k) ↦ x.property
-    obtain ⟨z, hz⟩ := IsCardinalFiltered.exists_edge (K := K)
-      (hP.of_injective _ Subtype.val_injective) k
+    -- The values of `p` are bounded by its value at some vertex `z`, being fewer than `κ`.
+    obtain ⟨z, hz⟩ := IsCardinalFiltered.exists_forall_le_nerveEquiv p
+      (hP.of_injective _ Subtype.val_injective) id
     -- So the value of `p` at `z` is the greatest one, and the cone point of `c` lies below it.
     have hcz : nerveEquiv ((coslice.π p).app _ c) ≤ nerveEquiv (p.app _ z) :=
-      hc.2 fun x hx ↦ (hk ⟨x, hx⟩).symm.trans_le (nerve.le_of_edge p (hz ⟨x, hx⟩).some)
+      hc.2 fun x hx ↦ hz ⟨x, hx⟩
     -- The map `f` is monotone on vertices.
     have hf {a b : (nerve P) _⦋0⦌} (hab : nerveEquiv a ≤ nerveEquiv b) :
         nerveEquiv (f.app _ a) ≤ nerveEquiv (f.app _ b) :=
