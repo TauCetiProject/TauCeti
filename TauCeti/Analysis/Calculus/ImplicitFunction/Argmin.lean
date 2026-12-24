@@ -154,9 +154,10 @@ theorem StrongConvexOn.le_spatialFDeriv_stationarityMap_self
   exact hg.le_fderiv_fderiv_self hU
     (hd.mono fun _ hy ↦ (hasFDerivAt_timeSlice hy).differentiableAt) hH.differentiableAt v
 
-/-- The inverse of the weight Hessian of a slice that is `μ`-strongly convex near `x`, with
-`μ > 0`, has norm at most `1 / μ`. No completeness is needed: where the Hessian is not invertible,
-its inverse takes the junk value `0`. -/
+/-- If the slice `v ↦ g (l, v)` is `μ`-strongly convex near `x` with `μ > 0` and `g` is
+differentiable near `(l, x)` along the slice, then the inverse of the weight Hessian has norm at
+most `1 / μ`. Neither completeness nor differentiability of the stationarity map is needed: where
+the Hessian is not invertible, its inverse takes the junk value `0`. -/
 theorem StrongConvexOn.norm_inverse_spatialFDeriv_stationarityMap_le (hμ : 0 < μ)
     (hg : StrongConvexOn U μ fun v ↦ g (l, v)) (hU : U ∈ 𝓝 x)
     (hd : ∀ᶠ y in 𝓝 x, DifferentiableAt ℝ g (l, y)) :
@@ -178,8 +179,9 @@ theorem StrongConvexOn.norm_inverse_spatialFDeriv_stationarityMap_le (hμ : 0 < 
 
 variable [CompleteSpace W]
 
-/-- On a Banach space, the weight Hessian of a slice that is `μ`-strongly convex near `x`, with
-`μ > 0`, is invertible as a map into the dual. -/
+/-- On a Banach space, if the slice `v ↦ g (l, v)` is `μ`-strongly convex near `x` with `μ > 0`,
+`g` is differentiable near `(l, x)` along the slice and its stationarity map is differentiable at
+`(l, x)`, then the weight Hessian is invertible as a map into the dual. -/
 theorem StrongConvexOn.isInvertible_spatialFDeriv_stationarityMap (hμ : 0 < μ)
     (hg : StrongConvexOn U μ fun v ↦ g (l, v)) (hU : U ∈ 𝓝 x)
     (hd : ∀ᶠ y in 𝓝 x, DifferentiableAt ℝ g (l, y))
