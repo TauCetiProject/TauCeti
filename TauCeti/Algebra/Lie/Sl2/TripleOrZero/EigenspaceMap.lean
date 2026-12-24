@@ -51,8 +51,8 @@ under `e` and `f`.
 
 ## Main results
 
-* `TauCeti.IsSl2TripleOrZero.restrict`: a zero-inclusive triple restricts to any submodule stable
-  under it.
+* `TauCeti.IsSl2TripleOrZero.toEnd_f_pow_apply_mem_eigenspace`: `fʲ` maps the eigenspace of `h` at
+  `μ` into the one at `μ - 2j`.
 * `TauCeti.IsSl2TripleOrZero.disjoint_ker_toEnd_e_eigenspace` and
   `TauCeti.IsSl2TripleOrZero.disjoint_ker_toEnd_f_eigenspace`: injectivity of `e` and `f` on the
   eigenspaces of `h`.
@@ -87,7 +87,7 @@ under `e` and `f`.
 * `TauCeti.IsSl2TripleOrZero.ker_toEnd_e_eq_iSup_inf_eigenspace` and
   `TauCeti.IsSl2TripleOrZero.ker_toEnd_f_eq_iSup_inf_eigenspace`: the kernel of `e` is spanned by
   its vectors of weight `n : ℕ`, and the kernel of `f` by its vectors of weight `-n`.
-* `TauCeti.IsSl2TripleOrZero.finrank_eigenspace_toEnd_neg`: `dim M_(-μ) = dim M_μ`.
+* `TauCeti.IsSl2TripleOrZero.finrank_eigenspace_toEnd_neg`: `dim M_μ = dim M_(-μ)`.
 * `TauCeti.IsSl2TripleOrZero.finrank_eigenspace_intCast_eq_finsum` and
   `TauCeti.IsSl2TripleOrZero.finrank_inf_eigenspace_intCast_eq_finsum`: the weight multiplicities
   of `M`, and of a finite-dimensional subspace stable under `e` and `f`, from the dimensions of the
@@ -111,31 +111,12 @@ namespace TauCeti
 
 namespace IsSl2TripleOrZero
 
-/-! ### Invariant submodules and powers of the lowering operator -/
+/-! ### Powers of the lowering operator -/
 
-section Restrict
+section CommRing
 
 variable {K L M : Type*} [CommRing K] [LieRing L] [LieAlgebra K L]
   [AddCommGroup M] [Module K M] [LieRingModule L M] [LieModule K L M] {h e f : L}
-
-attribute [local instance 100] LieRing.ofAssociativeRing in
-/-- **The restriction of a zero-inclusive triple to an invariant submodule.** If `N` is stable under
-the action of `h`, `e` and `f` on `M`, then their restrictions form a zero-inclusive triple in
-`Module.End K N`. The submodule need only be stable under the triple, not under all of `L`. -/
-theorem restrict (t : IsSl2TripleOrZero h e f) {N : Submodule K M}
-    (hh : ∀ m ∈ N, toEnd K L M h m ∈ N) (he : ∀ m ∈ N, toEnd K L M e m ∈ N)
-    (hf : ∀ m ∈ N, toEnd K L M f m ∈ N) :
-    IsSl2TripleOrZero ((toEnd K L M h).restrict hh) ((toEnd K L M e).restrict he)
-      ((toEnd K L M f).restrict hf) where
-  lie_e_f := by
-    ext m
-    simp [Ring.lie_def, LinearMap.restrict_apply, ← lie_lie, t.lie_e_f]
-  lie_h_e_nsmul := by
-    ext m
-    simp [Ring.lie_def, LinearMap.restrict_apply, ← lie_lie, t.lie_h_e_nsmul]
-  lie_h_f_nsmul := by
-    ext m
-    simp [Ring.lie_def, LinearMap.restrict_apply, ← lie_lie, t.lie_h_f_nsmul]
 
 attribute [local instance 100] LieRing.ofAssociativeRing in
 /-- **`fʲ` lowers the weight by `2j`.** The power `fʲ` maps the eigenspace of `h` at `μ` into the
@@ -145,7 +126,7 @@ theorem toEnd_f_pow_apply_mem_eigenspace (t : IsSl2TripleOrZero h e f) {μ : K} 
     (toEnd K L M f ^ j) v ∈ (toEnd K L M h).eigenspace (μ - 2 * j) :=
   Sl2.f_pow_apply_mem_eigenspace (t.map (toEnd K L M)).lie_h_f_nsmul hv j
 
-end Restrict
+end CommRing
 
 /-! ### Injectivity -/
 
@@ -412,15 +393,15 @@ theorem eigenspace_eq_ker_toEnd_e_inf_eigenspace_sup_map_toEnd_f (t : IsSl2Tripl
 
 /-! ### Weight multiplicities -/
 
-/-- **The weights of `h` are symmetric.** The eigenspaces of `h` at `-μ` and at `μ` have the same
+/-- **The weights of `h` are symmetric.** The eigenspaces of `h` at `μ` and at `-μ` have the same
 dimension, for every scalar `μ`; for the zero triple both vanish unless `μ = 0`. -/
 theorem finrank_eigenspace_toEnd_neg (t : IsSl2TripleOrZero h e f) (μ : K) :
-    finrank K ((toEnd K L M h).eigenspace (-μ)) = finrank K ((toEnd K L M h).eigenspace μ) := by
+    finrank K ((toEnd K L M h).eigenspace μ) = finrank K ((toEnd K L M h).eigenspace (-μ)) := by
   rcases eq_or_ne h 0 with rfl | hh
   · rcases eq_or_ne μ 0 with rfl | hμ
     · rw [neg_zero]
     · rw [map_zero, End.zero_eigenspace_eq_bot hμ, End.zero_eigenspace_eq_bot (neg_ne_zero.mpr hμ)]
-  · exact (TauCeti.finrank_eigenspace_toEnd_neg (t.isSl2Triple hh) μ).symm
+  · exact TauCeti.finrank_eigenspace_toEnd_neg (t.isSl2Triple hh) μ
 
 /-- **The weight multiplicities from the primitive vectors.** The dimension of the eigenspace of `h`
 at an integer `i` is the sum over `k : ℕ` of the dimensions of the spaces of primitive vectors of
@@ -442,7 +423,7 @@ theorem finrank_eigenspace_intCast_eq_finsum (t : IsSl2TripleOrZero h e f) (i : 
     rcases Int.natAbs_eq i with hi | hi
     · rw [← Int.cast_natCast, ← hi]
     · rw [← Int.cast_natCast, ← neg_eq_iff_eq_neg.mpr hi, Int.cast_neg]
-      exact (t.finrank_eigenspace_toEnd_neg _).symm
+      exact t.finrank_eigenspace_toEnd_neg _
   -- `h` has finitely many eigenvalues, so `d_j = 0` for all large natural numbers `j`.
   obtain ⟨N, hN⟩ := Filter.eventually_atTop.mp <| Nat.cofinite_eq_atTop ▸
     (toEnd K L M h).eventually_cofinite_eigenspace_eq_bot (Nat.cast_injective (R := K))

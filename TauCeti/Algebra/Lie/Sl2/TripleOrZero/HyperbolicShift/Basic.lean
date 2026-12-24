@@ -78,9 +78,14 @@ namespace TauCeti
 
 /-- **Hyperbolic shifts of a triple.** For elements `h`, `e`, `f` of a Lie algebra `L` acting on `M`
 and a finite set `J` of natural numbers, an element `y` of `L` is a hyperbolic shift if it commutes
-with `e` and `f`, and acts on the primitive vectors of weight `n` with the eigenvalues `1` and `-1`
-once each and `0` otherwise if `n ∈ J`, and by zero if `n ∉ J`. For a zero-inclusive triple,
-`TauCeti.IsHyperbolicShift.of_forall_lie_mem_span` constructs such `y` from eigenvectors. -/
+with `e` and `f`, satisfies `y³ = y` on the kernel of `e`, and has each of the eigenvalues `1` and
+`-1` on the space `U_n` of primitive vectors of weight `n` with multiplicity one if `n ∈ J`, and
+zero if `n ∉ J`. If `(h, e, f)` is a zero-inclusive triple, then `y` commutes with `h` as well
+(`TauCeti.IsHyperbolicShift.lie_h`), so it preserves every `U_n`, and these conditions say that it
+acts on `U_n` with the eigenvalues `1` and `-1` once each and `0` otherwise if `n ∈ J`, and by zero
+if `n ∉ J`. A criterion in terms of eigenvectors is
+`TauCeti.IsHyperbolicShift.of_forall_lie_mem_span`; hyperbolic shifts in orthogonal and symplectic
+Lie algebras are constructed in `TauCeti.IsSl2TripleOrZero.exists_isHyperbolicShift`. -/
 structure IsHyperbolicShift (K M : Type*) {L : Type*} [Field K] [LieRing L] [LieAlgebra K L]
     [AddCommGroup M] [Module K M] [LieRingModule L M] [LieModule K L M] (h e f y : L)
     (J : Finset ℕ) : Prop where
@@ -92,12 +97,12 @@ structure IsHyperbolicShift (K M : Type*) {L : Type*} [Field K] [LieRing L] [Lie
   lie_lie_lie_of_lie_e_eq_zero (m : M) (hm : ⁅e, m⁆ = 0) : ⁅y, ⁅y, ⁅y, m⁆⁆⁆ = ⁅y, m⁆
   /-- `y` has the eigenvalue `1` on the primitive vectors of weight `n` once if `n ∈ J`, and not at
   all otherwise. -/
-  finrank_eigenspace_one (n : ℕ) :
+  finrank_ker_toEnd_e_inf_eigenspace_inf_eigenspace_one (n : ℕ) :
     finrank K ↥(LinearMap.ker (toEnd K L M e) ⊓ (toEnd K L M h).eigenspace (n : K) ⊓
       (toEnd K L M y).eigenspace 1) = if n ∈ J then 1 else 0
   /-- `y` has the eigenvalue `-1` on the primitive vectors of weight `n` once if `n ∈ J`, and not at
   all otherwise. -/
-  finrank_eigenspace_neg_one (n : ℕ) :
+  finrank_ker_toEnd_e_inf_eigenspace_inf_eigenspace_neg_one (n : ℕ) :
     finrank K ↥(LinearMap.ker (toEnd K L M e) ⊓ (toEnd K L M h).eigenspace (n : K) ⊓
       (toEnd K L M y).eigenspace (-1)) = if n ∈ J then 1 else 0
 
@@ -177,13 +182,13 @@ theorem of_forall_lie_mem_span (t : IsSl2TripleOrZero h e f) (hey : ⁅e, y⁆ =
       obtain ⟨a, b, hab⟩ := Submodule.mem_span_pair.mp (hY p hp)
       simp [pow_succ, ← hab, hu, hv]
     · simp [pow_succ, hJ' n hn p hp]
-  finrank_eigenspace_one n := by
+  finrank_ker_toEnd_e_inf_eigenspace_inf_eigenspace_one n := by
     split_ifs with hn
     · obtain ⟨u, huP, v, -, hu0, -, hu, hv, hY⟩ := hJ n hn
       exact finrank_inf_eigenspace_eq_one one_ne_zero huP hu0 (by simpa using hu)
         (by simpa using hv) hY
     · exact finrank_inf_eigenspace_eq_zero one_ne_zero (hJ' n hn)
-  finrank_eigenspace_neg_one n := by
+  finrank_ker_toEnd_e_inf_eigenspace_inf_eigenspace_neg_one n := by
     split_ifs with hn
     · obtain ⟨u, -, v, hvP, -, hv0, hu, hv, hY⟩ := hJ n hn
       exact finrank_inf_eigenspace_eq_one (neg_ne_zero.mpr one_ne_zero) hvP hv0
@@ -224,10 +229,8 @@ theorem eigenspace_toEnd_eq_bot (s : IsHyperbolicShift K M h e f y J)
   have hm : ⁅y, m⁆ = c • m := by simpa using hm
   have key : (c * (c - 1) * (c + 1)) • m = 0 := by
     have := s.lie_lie_lie t m
-    simp only [hm, lie_smul, smul_smul] at this
-    rw [← sub_eq_zero, ← sub_smul] at this
-    rw [← this]
-    ring_nf
+    simp only [hm, lie_smul] at this
+    linear_combination (norm := module) this
   exact (smul_eq_zero.mp key).resolve_left
     (mul_ne_zero (mul_ne_zero h0 (sub_ne_zero.mpr h1)) (by rwa [Ne, ← eq_neg_iff_add_eq_zero]))
 
@@ -289,7 +292,7 @@ theorem finrank_inf_eigenspace_one (s : IsHyperbolicShift K M h e f y J)
     (t : IsSl2TripleOrZero h e f) (i : ℤ) :
     finrank K ↥((toEnd K L M h).eigenspace (i : K) ⊓ (toEnd K L M y).eigenspace 1) =
       #{n ∈ J | i.natAbs ≤ n ∧ Even (n + i.natAbs)} :=
-  s.finrank_inf_eigenspace_eq_card t s.finrank_eigenspace_one i
+  s.finrank_inf_eigenspace_eq_card t s.finrank_ker_toEnd_e_inf_eigenspace_inf_eigenspace_one i
 
 /-- **The weights of `h` on the eigenspace of `y` at `-1`.** The multiplicity of `i` is the number
 of `n ∈ J` with `|i| ≤ n` and `n ≡ i` modulo `2`, as on the eigenspace at `1`. -/
@@ -297,7 +300,7 @@ theorem finrank_inf_eigenspace_neg_one (s : IsHyperbolicShift K M h e f y J)
     (t : IsSl2TripleOrZero h e f) (i : ℤ) :
     finrank K ↥((toEnd K L M h).eigenspace (i : K) ⊓ (toEnd K L M y).eigenspace (-1)) =
       #{n ∈ J | i.natAbs ≤ n ∧ Even (n + i.natAbs)} :=
-  s.finrank_inf_eigenspace_eq_card t s.finrank_eigenspace_neg_one i
+  s.finrank_inf_eigenspace_eq_card t s.finrank_ker_toEnd_e_inf_eigenspace_inf_eigenspace_neg_one i
 
 /-- **The weight multiplicities of `h + y`.** Let `c(i)` be the number of `n ∈ J` with `|i| ≤ n` and
 `n ≡ i` modulo `2`. Then `n_{h+y}(i) + 2 c(i) = n_h(i) + c(i - 1) + c(i + 1)`, where `n_z(i)` is the
@@ -320,8 +323,11 @@ theorem finrank_eigenspace_add_add_two_mul_card (s : IsHyperbolicShift K M h e f
   have h₁ := (Module.End.finrank_eigenspace_add_eq_finsum hcomm htop (i : K)).trans
       (s.finsum_finrank_inf_eigenspace t fun c ↦ (toEnd K L M h).eigenspace (i - c))
   rw [s.finrank_inf_eigenspace_one t, s.finrank_inf_eigenspace_neg_one t] at h₀
-  rw [← map_add, sub_zero, sub_neg_eq_add, ← Int.cast_one, ← Int.cast_sub, ← Int.cast_add,
-    Int.cast_one, s.finrank_inf_eigenspace_one t, s.finrank_inf_eigenspace_neg_one t] at h₁
+  have hsub : (i : K) - 1 = ((i - 1 : ℤ) : K) := by rw [Int.cast_sub, Int.cast_one]
+  have hadd : (i : K) - -1 = ((i + 1 : ℤ) : K) := by
+    rw [Int.cast_add, Int.cast_one, sub_neg_eq_add]
+  rw [← map_add, sub_zero, hsub, hadd, s.finrank_inf_eigenspace_one t,
+    s.finrank_inf_eigenspace_neg_one t] at h₁
   omega
 
 variable {n₀ : ℕ}
@@ -420,9 +426,10 @@ theorem lie_eq_zero (s : IsHyperbolicShift K M h e f y ∅) (t : IsSl2TripleOrZe
         toEnd_apply_apply] at hm ⊢
       refine ⟨⟨?_, ?_⟩, hcy⟩ <;>
         simp [lie_lie_comm s.lie_e, lie_lie_comm (s.lie_h t), hm.1, hm.2, smul_comm c (n : K)]
-    have h₁ := hbot (c := 1) (by simp [s.finrank_eigenspace_one])
+    have h₁ := hbot (c := 1) (by simp [s.finrank_ker_toEnd_e_inf_eigenspace_inf_eigenspace_one])
       (by simp [s.lie_lie_lie t, add_comm])
-    have h₂ := hbot (c := -1) (by simp [s.finrank_eigenspace_neg_one])
+    have h₂ := hbot (c := -1)
+      (by simp [s.finrank_ker_toEnd_e_inf_eigenspace_inf_eigenspace_neg_one])
       (by simp [s.lie_lie_lie t, add_comm])
     rw [LinearMap.mem_ker, toEnd_apply_apply]
     have h : (2 : K) • ⁅y, m⁆ = 0 := by

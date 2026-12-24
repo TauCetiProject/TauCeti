@@ -28,8 +28,9 @@ summands with a weight `n` are those `V(n + 2k)`, and those with a weight `n + 2
 Weyl-alternating inversion
 (`TauCeti.coeff_formalCharacter_mul_weylDenominator_eq_isotypicMultiplicity`) identifies with
 the multiplicity of `L(n) ≅ V(n)`. The space of vectors of weight `n` killed by `E₀₁` also has
-dimension `d_n - d_(n+2)`, so the second formula is
-`TauCeti.IsSl2TripleOrZero.finrank_eigenspace_intCast_eq_finsum`.
+dimension `d_n - d_(n+2)`, so the second formula follows from the first and
+`TauCeti.IsSl2TripleOrZero.finrank_eigenspace_intCast_eq_finsum`, which expresses `d_i` through the
+dimensions of these spaces.
 
 These are the graded multiplicities of a module restricted to `sl₂` along a triple, in which the
 dimensions `d_j` are the jumps of the weight filtration.
