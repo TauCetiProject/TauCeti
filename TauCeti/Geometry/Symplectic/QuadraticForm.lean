@@ -10,7 +10,6 @@ public import TauCeti.LinearAlgebra.TotallyReal.QuadraticForm
 import Mathlib.Topology.Algebra.Module.FiniteDimensionBilinear
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Compact
 import TauCeti.Analysis.Normed.Module.QuadraticMap
-import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 
 /-!
 # Bounds on the negative index of a quadratic form by half the dimension
@@ -94,48 +93,6 @@ theorem sigNeg_le_complexFinrank_of_add_comp_posDef
 
 end FiniteDimensional
 
-/-- A nondegenerate bilinear form on a finite-dimensional inner product space which is arbitrarily
-small on orthonormal `k`-tuples vanishes on one of them, by compactness, so `k` is at most half the
-dimension. -/
-private theorem two_mul_le_finrank_of_forall_exists_orthonormal {W : Type*} [NormedAddCommGroup W]
-    [InnerProductSpace ℝ W] [FiniteDimensional ℝ W] {B : LinearMap.BilinForm ℝ W}
-    (hB : B.Nondegenerate) {k : ℕ}
-    (h : ∀ ε > 0, ∃ g : Fin k → W, Orthonormal ℝ g ∧ ∀ i j, |B (g i) (g j)| ≤ ε) :
-    2 * k ≤ finrank ℝ W := by
-  have hBc : Continuous fun p : W × W ↦ B p.1 p.2 := B.toContinuousBilinearMap.continuous₂
-  let F (g : Fin k → W) : ℝ := ∑ i, ∑ j, |B (g i) (g j)|
-  have hF : Continuous F := continuous_finsetSum _ fun i _ ↦ continuous_finsetSum _ fun j _ ↦
-    (hBc.comp (f := fun g : Fin k → W ↦ (g i, g j)) (by fun_prop)).abs
-  obtain ⟨g₀, hg₀, -⟩ := h 1 one_pos
-  obtain ⟨g, hg, hmin⟩ :=
-    (TauCeti.isCompact_setOfPred_orthonormal (𝕜 := ℝ) (ι := Fin k) (E := W)).exists_isMinOn
-      ⟨g₀, hg₀⟩ hF.continuousOn
-  have hle : F g ≤ 0 := by
-    refine le_of_forall_pos_le_add fun ε hε ↦ ?_
-    obtain ⟨g', hg', hε'⟩ := h (ε / (k * k + 1)) (by positivity)
-    calc F g ≤ F g' := hmin hg'
-      _ ≤ ∑ _i : Fin k, ∑ _j : Fin k, ε / (k * k + 1) :=
-        Finset.sum_le_sum fun i _ ↦ Finset.sum_le_sum fun j _ ↦ hε' i j
-      _ = ε * (k * k / (k * k + 1)) := by simp; ring
-      _ ≤ 0 + ε := by
-        rw [zero_add]
-        exact mul_le_of_le_one_right hε.le (div_le_one_of_le₀ (by linarith) (by positivity))
-  have h0 (i j : Fin k) : B (g i) (g j) = 0 := by
-    have h1 := (Finset.sum_eq_zero_iff_of_nonneg fun i _ ↦
-      Finset.sum_nonneg fun j _ ↦ abs_nonneg _).1
-      (le_antisymm hle (Finset.sum_nonneg fun i _ ↦ Finset.sum_nonneg fun j _ ↦ abs_nonneg _))
-      i (Finset.mem_univ i)
-    exact abs_eq_zero.1
-      ((Finset.sum_eq_zero_iff_of_nonneg fun j _ ↦ abs_nonneg _).1 h1 j (Finset.mem_univ j))
-  have hiso : ∀ v ∈ Submodule.span ℝ (Set.range g), ∀ w ∈ Submodule.span ℝ (Set.range g),
-      B v w = 0 := fun v hv w hw ↦ by
-    induction hv, hw using Submodule.span_induction₂ with
-    | mem_mem _ _ hx hy => obtain ⟨⟨i, rfl⟩, j, rfl⟩ := And.intro hx hy; exact h0 i j
-    | _ => simp_all
-  have := LinearMap.two_mul_finrank_le_finrank_of_apply_eq_zero_of_injective
-    (LinearMap.ker_eq_bot.1 hB.ker_eq_bot) (finrank_self ℝ) hiso
-  rwa [finrank_span_eq_card hg.linearIndependent, Fintype.card_fin] at this
-
 /-- If `Q` is negative definite on `N`, the vectors of `N` at which `Q` is at least its value at
 some unit vector are uniformly bounded. -/
 private theorem exists_forall_norm_sq_le_of_negDef {W : Type*} [NormedAddCommGroup W]
@@ -174,7 +131,8 @@ private theorem two_mul_sigNeg_le_finrank_of_innerProductSpace {W : Type*} [Norm
     linarith
   obtain ⟨R, hR⟩ := exists_forall_norm_sq_le_of_negDef hQN
   set D := ‖B.toContinuousBilinearMap‖ * R with hD
-  refine two_mul_le_finrank_of_forall_exists_orthonormal hB fun ε hε ↦ ?_
+  rw [← Fintype.card_fin (sigNeg Q)]
+  refine hB.two_mul_card_le_finrank_of_forall_exists_orthonormal fun ε hε ↦ ?_
   have hlim : Tendsto (fun j ↦ |c| ^ j * D) atTop (𝓝 0) := by
     simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one (abs_nonneg c) hc).mul_const D
   obtain ⟨j, hj⟩ := (hlim.eventually_le_const hε).exists
