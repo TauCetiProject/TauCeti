@@ -39,10 +39,10 @@ point `x`, so `|Ai(x)| ≤ 2/(π x)` for `x > 0`, and `Ai(x) → 0` as `x → �
 * `Real.airyAi_le_airyAi_zero_mul_exp_neg_mul`: `Ai(x) ≤ Ai(0) e^{−k x}` for every rate `k`, once
   `√x ≥ 3k/2`.
 * `Real.tendsto_deriv_airyAi_atTop`: `Ai′(x) → 0` as `x → ∞`.
-* `Real.exists_abs_airyAi_le_mul_exp_neg`: `|Ai(x)|` and `|Ai′(x)|` are at most `C e^{−x}` on
-  `[s, ∞)`, for a constant `C` depending on `s`.
 * `TauCeti.superexponentialDecay_airyAi`, `TauCeti.superexponentialDecay_deriv_airyAi`: `Ai` and
   `Ai′` are `O(e^{−k x})` at `∞` for every `k`.
+* `Real.exists_abs_airyAi_le_mul_exp_neg`: `|Ai(x)|` and `|Ai′(x)|` are at most `C e^{−x}` on
+  `[s, ∞)`, for a constant `C` depending on `s`.
 * `Real.exists_forall_abs_airyAi_le`: `Ai` is bounded on `ℝ`.
 * `TauCeti.eq_smul_real_airyAi`: a real solution of `w'' = x w` with `w(x) → 0` as `x → ∞` is
   `w(0) Ai(0)⁻¹ Ai`; by `TauCeti.eq_real_airy_combination` it is a combination of `Ai` and `Bi`,
@@ -313,54 +313,6 @@ theorem _root_.Real.tendsto_deriv_airyAi_atTop : Tendsto (deriv Real.airyAi) atT
     linarith [Real.neg_deriv_airyAi_le_airyAi_sub_one hx]
   · filter_upwards [eventually_ge_atTop 0] with x hx using (Real.deriv_airyAi_neg hx).le
 
-/-- On every half-line `[s, ∞)`, `|Ai(x)|` and `|Ai′(x)|` are at most `C e^{−x}` for a constant
-`C` depending on `s`. -/
-theorem _root_.Real.exists_abs_airyAi_le_mul_exp_neg (s : ℝ) :
-    ∃ C, ∀ x, s ≤ x → |Real.airyAi x| ≤ C * Real.exp (-x) ∧
-      |deriv Real.airyAi x| ≤ C * Real.exp (-x) := by
-  have hcont : Continuous fun x ↦ Real.exp x * (|Real.airyAi x| + |deriv Real.airyAi x|) := by
-    have h₀ := Real.differentiable_airyAi.continuous
-    have h₁ := Real.differentiable_deriv_airyAi.continuous
-    fun_prop
-  obtain ⟨C₁, hC₁⟩ := (isCompact_Icc (a := s) (b := 1)).exists_bound_of_continuousOn
-    hcont.continuousOn
-  -- `e^y Ai(y) ≤ Ai(0) e^{1/3}` on `[0, ∞)`, from `Ai(y) ≤ Ai(0) e^{-ζ}` and `y ≤ ζ + 1/3`
-  have hle {y : ℝ} (hy : 0 ≤ y) :
-      Real.exp y * Real.airyAi y ≤ Real.airyAi 0 * Real.exp (1 / 3) := by
-    have := (realAiryAi_zero_pos).le
-    calc Real.exp y * Real.airyAi y
-        ≤ Real.exp y * (Real.airyAi 0 * Real.exp (-Real.airyZeta y)) :=
-          mul_le_mul_of_nonneg_left (Real.airyAi_le_airyAi_zero_mul_exp_neg_airyZeta hy)
-            (Real.exp_pos y).le
-      _ = Real.airyAi 0 * Real.exp (y + -Real.airyZeta y) := by rw [Real.exp_add]; ring
-      _ ≤ Real.airyAi 0 * Real.exp (1 / 3) := by
-          gcongr
-          linarith [Real.le_airyZeta_add_third y]
-  refine ⟨max C₁ (Real.airyAi 0 * Real.exp (1 / 3) * (1 + Real.exp 1)), fun x hx ↦ ?_⟩
-  have key : Real.exp x * (|Real.airyAi x| + |deriv Real.airyAi x|) ≤
-      max C₁ (Real.airyAi 0 * Real.exp (1 / 3) * (1 + Real.exp 1)) := by
-    rcases le_total x 1 with hx1 | hx1
-    · have h := hC₁ x ⟨hx, hx1⟩
-      rw [Real.norm_eq_abs] at h
-      exact (le_abs_self _).trans (h.trans (le_max_left _ _))
-    · refine le_trans ?_ (le_max_right _ _)
-      have h0 : 0 ≤ x := by linarith
-      rw [abs_of_pos (Real.airyAi_pos h0), abs_of_neg (Real.deriv_airyAi_neg h0)]
-      -- `-Ai′(x) ≤ Ai(x - 1)` and `e^x Ai(x - 1) = e · e^{x-1} Ai(x - 1)`
-      have h1 := mul_le_mul_of_nonneg_left (Real.neg_deriv_airyAi_le_airyAi_sub_one hx1)
-        (Real.exp_pos x).le
-      have h2 := mul_le_mul_of_nonneg_left (hle (sub_nonneg.mpr hx1)) (Real.exp_pos 1).le
-      have h3 : Real.exp x * Real.airyAi (x - 1) =
-          Real.exp 1 * (Real.exp (x - 1) * Real.airyAi (x - 1)) := by
-        rw [← mul_assoc, ← Real.exp_add, add_sub_cancel]
-      linarith [hle h0]
-  have hS : |Real.airyAi x| + |deriv Real.airyAi x| ≤
-      max C₁ (Real.airyAi 0 * Real.exp (1 / 3) * (1 + Real.exp 1)) * Real.exp (-x) := by
-    rw [Real.exp_neg, ← div_eq_mul_inv, le_div_iff₀' (Real.exp_pos x)]
-    exact key
-  exact ⟨(le_add_of_nonneg_right (abs_nonneg _)).trans hS,
-    (le_add_of_nonneg_left (abs_nonneg _)).trans hS⟩
-
 /-- `Ai` decays superexponentially. -/
 theorem superexponentialDecay_airyAi : SuperexponentialDecay Real.airyAi := by
   refine .intro Real.differentiable_airyAi.continuous fun k ↦ ?_
@@ -382,6 +334,17 @@ theorem superexponentialDecay_deriv_airyAi : SuperexponentialDecay (deriv Real.a
     exact (Real.neg_deriv_airyAi_le_airyAi_sub_one hx).trans (le_abs_self _)
   · simp only [Function.comp_apply, id_eq, Real.norm_eq_abs, Real.abs_exp, ← Real.exp_add]
     exact le_of_eq (by ring_nf)
+
+/-- On every half-line `[s, ∞)`, `|Ai(x)|` and `|Ai′(x)|` are at most `C e^{−x}` for a constant
+`C` depending on `s`. -/
+theorem _root_.Real.exists_abs_airyAi_le_mul_exp_neg (s : ℝ) :
+    ∃ C, ∀ x, s ≤ x → |Real.airyAi x| ≤ C * Real.exp (-x) ∧
+      |deriv Real.airyAi x| ≤ C * Real.exp (-x) := by
+  obtain ⟨C₁, -, h₁⟩ := superexponentialDecay_airyAi.exists_norm_le 1 s
+  obtain ⟨C₂, -, h₂⟩ := superexponentialDecay_deriv_airyAi.exists_norm_le 1 s
+  simp only [Real.norm_eq_abs, one_mul] at h₁ h₂
+  exact ⟨max C₁ C₂, fun x hx ↦ ⟨(h₁ x hx).trans (by gcongr; exact le_max_left _ _),
+    (h₂ x hx).trans (by gcongr; exact le_max_right _ _)⟩⟩
 
 /-- **`Ai` is bounded on the real line.** -/
 theorem _root_.Real.exists_forall_abs_airyAi_le : ∃ C, ∀ x, |Real.airyAi x| ≤ C := by

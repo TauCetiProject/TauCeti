@@ -399,7 +399,7 @@ theorem inner_airyGram_self (s : ℝ) (f : Lp ℝ 2 (volume.restrict (Ioi (0 : �
 `∫ₛ^∞ a_t ⊗ a_t dt` has norm less than `1` for every real `s`. -/
 theorem norm_airyGram_lt_one (s : ℝ) : ‖airyGram s‖ < 1 := by
   refine (isPositive_airyGram s).norm_lt_of_isCompactOperator
-    (ContinuousLinearMap.isCompactOperator_integral fun _ ↦
+    (ContinuousLinearMap.isCompactOperator_integral <| .of_forall fun _ ↦
       InnerProductSpace.isCompactOperator_rankOne _ _) one_pos fun f hf ↦ ?_
   rw [RCLike.re_to_real, inner_airyGram_self, one_mul]
   refine (integral_inner_tailTranslate_airyAi_sq_le f s).lt_of_ne fun heq ↦ hf ?_

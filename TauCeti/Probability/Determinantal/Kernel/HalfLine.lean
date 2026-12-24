@@ -17,6 +17,7 @@ import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Dimension
 import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Projection
 import TauCeti.Analysis.InnerProductSpace.Positive.Basic
 import TauCeti.Analysis.InnerProductSpace.Positive.Integral
+import TauCeti.Analysis.Normed.Operator.Basic
 import TauCeti.Analysis.Normed.Operator.Spectrum
 import TauCeti.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.MeasureTheory.Integral.RankOne
@@ -89,9 +90,6 @@ section FiniteRank
 
 variable {ι : Type*} (b : HilbertBasis ι ℝ E) (S : Finset ι)
 
-/-- The vector with coordinates `y` in the part of the basis indexed by `S`. -/
-private noncomputable def synth (y : S → ℝ) : E := ∑ i, y i • b i
-
 /-- The Gram matrix `∫_t^∞ ⟪bᵢ, a(x)⟫ ⟪bⱼ, a(x)⟫ dx` on the basis vectors indexed by `S`. -/
 private noncomputable def gramMatrix (a : ℝ → E) (t : ℝ) : Matrix S S ℝ :=
   Matrix.of fun i j ↦ ∫ x in Ioi t, ⟪b i, a x⟫ * ⟪b j, a x⟫
@@ -102,18 +100,23 @@ private noncomputable def compressedGram (a : ℝ → E) (t : ℝ) : E →L[ℝ]
 
 variable {b S}
 
-private theorem inner_synth (y : S → ℝ) (i : S) : ⟪b i, synth b S y⟫ = y i :=
-  (b.orthonormal.comp _ Subtype.val_injective).inner_right_fintype y i
+private theorem inner_linearCombination (y : S → ℝ) (i : S) :
+    ⟪b i, Fintype.linearCombination ℝ (fun i : S ↦ b i) y⟫ = y i := by
+  rw [Fintype.linearCombination_apply]
+  exact (b.orthonormal.comp _ Subtype.val_injective).inner_right_fintype y i
 
-private theorem inner_synth_left (y : S → ℝ) (z : E) : ⟪synth b S y, z⟫ = ∑ i, y i * ⟪b i, z⟫ := by
-  simp only [synth, sum_inner, real_inner_smul_left]
+private theorem inner_linearCombination_left (y : S → ℝ) (z : E) :
+    ⟪Fintype.linearCombination ℝ (fun i : S ↦ b i) y, z⟫ = ∑ i, y i * ⟪b i, z⟫ := by
+  simp only [Fintype.linearCombination_apply, sum_inner, real_inner_smul_left]
 
-private theorem projection_eq_synth (z : E) :
-    b.projection S z = synth b S fun i ↦ ⟪b i, z⟫ := by
-  rw [b.projection_eq_sum, synth, ← Finset.sum_coe_sort]
+private theorem projection_eq_linearCombination (z : E) :
+    b.projection S z = Fintype.linearCombination ℝ (fun i : S ↦ b i) fun i ↦ ⟪b i, z⟫ := by
+  rw [b.projection_eq_sum, Fintype.linearCombination_apply, ← Finset.sum_coe_sort]
 
-private theorem projection_synth (y : S → ℝ) : b.projection S (synth b S y) = synth b S y := by
-  simp [projection_eq_synth, inner_synth]
+private theorem projection_linearCombination (y : S → ℝ) :
+    b.projection S (Fintype.linearCombination ℝ (fun i : S ↦ b i) y) =
+      Fintype.linearCombination ℝ (fun i : S ↦ b i) y := by
+  simp only [projection_eq_linearCombination, inner_linearCombination]
 
 private theorem norm_compressedGram_le (ha : MemLp a 2 (volume.restrict (Ioi s))) (hst : s ≤ t) :
     ‖compressedGram b S a t‖ ≤ ‖tailGram a s‖ := by
@@ -125,22 +128,32 @@ private theorem norm_compressedGram_le (ha : MemLp a 2 (volume.restrict (Ioi s))
     _ ≤ 1 * (‖tailGram a t‖ * 1) := by gcongr
     _ ≤ ‖tailGram a s‖ := by simpa using norm_tailGram_le ha hst
 
+/-- The resolvents `(1 - PGP)⁻¹` of the compressions are bounded uniformly in the compression. -/
+private theorem norm_ringInverse_one_sub_compressedGram_le
+    (ha : MemLp a 2 (volume.restrict (Ioi s))) (hs : ‖tailGram a s‖ < 1) (hst : s ≤ t) :
+    ‖(1 - compressedGram b S a t)⁻¹ʳ‖ ≤ (1 - ‖tailGram a s‖)⁻¹ := by
+  simpa [ContinuousLinearMap.ringInverse_eq_inverse] using
+    ContinuousLinearMap.norm_inverse_one_sub_le (norm_compressedGram_le ha hst) hs
+
 variable [CompleteSpace E] [DecidableEq ι]
 
 /-- In the basis indexed by `S`, the operator `1 - PGP` is the matrix `1 - Γ`. -/
-private theorem one_sub_compressedGram_synth (ha : MemLp a 2 (volume.restrict (Ioi t)))
+private theorem one_sub_compressedGram_linearCombination (ha : MemLp a 2 (volume.restrict (Ioi t)))
     (y : S → ℝ) :
-    (1 - compressedGram b S a t) (synth b S y) = synth b S ((1 - gramMatrix b S a t) *ᵥ y) := by
-  have hG (i : S) : ⟪b i, tailGram a t (synth b S y)⟫ = (gramMatrix b S a t *ᵥ y) i := by
-    simp only [synth, map_sum, map_smul, inner_sum, inner_smul_right, mulVec, dotProduct]
+    (1 - compressedGram b S a t) (Fintype.linearCombination ℝ (fun i : S ↦ b i) y) =
+      Fintype.linearCombination ℝ (fun i : S ↦ b i) ((1 - gramMatrix b S a t) *ᵥ y) := by
+  have hG (i : S) : ⟪b i, tailGram a t (Fintype.linearCombination ℝ (fun i : S ↦ b i) y)⟫ =
+      (gramMatrix b S a t *ᵥ y) i := by
+    simp only [Fintype.linearCombination_apply, map_sum, map_smul, inner_sum, inner_smul_right,
+      mulVec, dotProduct]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
     rw [tailGram, inner_integral_rankOne_apply (ha.integrable_rankOne ha), mul_comm]
     simp only [gramMatrix, of_apply, real_inner_comm, mul_comm]
-  have hC : compressedGram b S a t (synth b S y) = synth b S (gramMatrix b S a t *ᵥ y) := by
-    simp only [compressedGram, ContinuousLinearMap.comp_apply, projection_synth]
-    simp only [projection_eq_synth, hG]
-  rw [sub_apply, one_apply_eq_self, hC, sub_mulVec, one_mulVec]
-  simp only [synth, Pi.sub_apply, sub_smul, Finset.sum_sub_distrib]
+  have hC : compressedGram b S a t (Fintype.linearCombination ℝ (fun i : S ↦ b i) y) =
+      Fintype.linearCombination ℝ (fun i : S ↦ b i) (gramMatrix b S a t *ᵥ y) := by
+    simp only [compressedGram, ContinuousLinearMap.comp_apply, projection_linearCombination]
+    simp only [projection_eq_linearCombination, hG]
+  rw [sub_apply, one_apply_eq_self, hC, sub_mulVec, one_mulVec, map_sub]
 
 private theorem posDef_one_sub_gramMatrix (ha : MemLp a 2 (volume.restrict (Ioi s)))
     (hs : ‖tailGram a s‖ < 1) (hst : s ≤ t) : (1 - gramMatrix b S a t).PosDef := by
@@ -148,16 +161,17 @@ private theorem posDef_one_sub_gramMatrix (ha : MemLp a 2 (volume.restrict (Ioi 
   · refine isHermitian_one.sub (Matrix.ext fun i j ↦ ?_)
     simp [gramMatrix, mul_comm]
   have ha' := ha.mono_measure (Measure.restrict_mono_set volume (Ioi_subset_Ioi hst))
-  have hne : synth b S y ≠ 0 := by
+  set z := Fintype.linearCombination ℝ (fun i : S ↦ b i) y with hz
+  have hne : z ≠ 0 := by
     refine fun h ↦ hy (funext fun i ↦ ?_)
-    rw [← inner_synth (b := b) y i, h, inner_zero_right, Pi.zero_apply]
+    rw [← inner_linearCombination (b := b) y i, ← hz, h, inner_zero_right, Pi.zero_apply]
   have hinner : y ⬝ᵥ ((1 - gramMatrix b S a t) *ᵥ y) =
-      ⟪synth b S y, (1 - compressedGram b S a t) (synth b S y)⟫ := by
-    rw [one_sub_compressedGram_synth ha', inner_synth_left]
-    simp only [inner_synth, dotProduct]
+      ⟪z, (1 - compressedGram b S a t) z⟫ := by
+    rw [one_sub_compressedGram_linearCombination ha', inner_linearCombination_left]
+    simp only [inner_linearCombination, dotProduct]
   rw [star_trivial, hinner]
-  have h1 := real_inner_le_norm (synth b S y) (compressedGram b S a t (synth b S y))
-  have h2 := (compressedGram b S a t).le_opNorm (synth b S y)
+  have h1 := real_inner_le_norm z (compressedGram b S a t z)
+  have h2 := (compressedGram b S a t).le_opNorm z
   have h3 := (norm_compressedGram_le (b := b) (S := S) ha hst).trans_lt hs
   have h4 := norm_pos_iff.2 hne
   simp only [_root_.sub_apply, one_apply_eq_self, inner_sub_right, real_inner_self_eq_norm_sq]
@@ -174,15 +188,17 @@ private theorem inner_ringInverse_compressedGram (ha : MemLp a 2 (volume.restric
   have ha' := ha.mono_measure (Measure.restrict_mono_set volume (Ioi_subset_Ioi hst))
   have hdet : IsUnit (1 - gramMatrix b S a t).det :=
     (posDef_one_sub_gramMatrix ha hs hst).det_pos.ne'.isUnit
-  have h1 : (1 - compressedGram b S a t) (synth b S y) = b.projection S (a t) := by
-    rw [one_sub_compressedGram_synth ha', hy, mulVec_mulVec, mul_nonsing_inv _ hdet, one_mulVec,
-      projection_eq_synth]
+  have h1 : (1 - compressedGram b S a t) (Fintype.linearCombination ℝ (fun i : S ↦ b i) y) =
+      b.projection S (a t) := by
+    rw [one_sub_compressedGram_linearCombination ha', hy, mulVec_mulVec, mul_nonsing_inv _ hdet,
+      one_mulVec, projection_eq_linearCombination]
   have h2 := Ring.inverse_mul_cancel _
     (isUnit_one_sub_of_norm_lt_one ((norm_compressedGram_le (b := b) (S := S) ha hst).trans_lt hs))
-  have h3 : (1 - compressedGram b S a t)⁻¹ʳ (b.projection S (a t)) = synth b S y := by
+  have h3 : (1 - compressedGram b S a t)⁻¹ʳ (b.projection S (a t)) =
+      Fintype.linearCombination ℝ (fun i : S ↦ b i) y := by
     rw [← h1]
-    exact congr($h2 (synth b S y))
-  rw [h3, real_inner_comm, inner_synth_left, dotProduct_comm, dotProduct]
+    exact congr($h2 (Fintype.linearCombination ℝ (fun i : S ↦ b i) y))
+  rw [h3, real_inner_comm, inner_linearCombination_left, dotProduct_comm, dotProduct]
 
 /-- **Jacobi's formula** for the determinant of the finite-rank approximation. -/
 private theorem hasDerivAt_det_one_sub_gramMatrix (hac : Continuous a)
@@ -208,10 +224,7 @@ private theorem abs_inner_ringInverse_compressedGram_le (ha : MemLp a 2 (volume.
     (hs : ‖tailGram a s‖ < 1) (hst : s ≤ t) :
     |⟪a t, (1 - compressedGram b S a t)⁻¹ʳ (b.projection S (a t))⟫| ≤
       (1 - ‖tailGram a s‖)⁻¹ * ‖a t‖ ^ 2 := by
-  have hC := norm_compressedGram_le (b := b) (S := S) ha hst
-  have hR : ‖(1 - compressedGram b S a t)⁻¹ʳ‖ ≤ (1 - ‖tailGram a s‖)⁻¹ := by
-    simpa [ContinuousLinearMap.ringInverse_eq_inverse] using
-      ContinuousLinearMap.norm_inverse_one_sub_le hC hs
+  have hR := norm_ringInverse_one_sub_compressedGram_le (b := b) (S := S) ha hs hst
   have hP : ‖b.projection S (a t)‖ ≤ ‖a t‖ :=
     (b.projection (S : Set ι)).le_of_opNorm_le (b.norm_projection_le _) _ |>.trans_eq (one_mul _)
   calc _ ≤ ‖a t‖ * ‖(1 - compressedGram b S a t)⁻¹ʳ (b.projection S (a t))‖ :=
@@ -278,34 +291,26 @@ private theorem tendsto_inner_ringInverse_compressedGram
     simpa using h
   -- The compressions converge to `tailGram a t` on `ψ`.
   have hC : Tendsto (fun S : Finset ι ↦ compressedGram b S a t ψ) atTop (𝓝 (tailGram a t ψ)) := by
-    have h1 : Tendsto (fun S : Finset ι ↦ tailGram a t (b.projection S ψ - ψ)) atTop (𝓝 0) := by
-      have h := ((tailGram a t).continuous.tendsto _).comp ((hP ψ).sub_const ψ)
-      rwa [sub_self, map_zero] at h
-    have h2 : Tendsto (fun S : Finset ι ↦ b.projection S (tailGram a t (b.projection S ψ - ψ)))
-        atTop (𝓝 0) :=
-      squeeze_zero_norm (fun S ↦ ((b.projection (S : Set ι)).le_of_opNorm_le
-        (b.norm_projection_le _) _).trans_eq (one_mul _)) (by simpa using h1.norm)
-    simpa [compressedGram] using h2.add (hP (tailGram a t ψ))
+    simp only [compressedGram, ContinuousLinearMap.comp_apply]
+    exact ContinuousLinearMap.tendsto_apply_of_eventually_norm_le
+      (.of_forall fun S ↦ b.norm_projection_le _) (hP (tailGram a t ψ))
+      (((tailGram a t).continuous.tendsto ψ).comp (hP ψ))
   -- The error is the resolvent applied to the residual `P a - (1 - PGP) ψ`.
   have hres : Tendsto (fun S : Finset ι ↦
       b.projection S (a t) - (ψ - compressedGram b S a t ψ)) atTop (𝓝 0) := by
     simpa [hψ] using (hP (a t)).sub (hC.const_sub ψ)
+  have heq (S : Finset ι) : (1 - compressedGram b S a t)⁻¹ʳ (b.projection S (a t)) - ψ =
+      (1 - compressedGram b S a t)⁻¹ʳ (b.projection S (a t) - (ψ - compressedGram b S a t ψ)) := by
+    have hS := (norm_compressedGram_le (b := b) (S := S) ha hst).trans_lt hs
+    have h : (1 - compressedGram b S a t)⁻¹ʳ (ψ - compressedGram b S a t ψ) = ψ := by
+      simpa using congr($(Ring.inverse_mul_cancel _ (isUnit_one_sub_of_norm_lt_one hS)) ψ)
+    rw [map_sub _ (b.projection S (a t)), h]
   have herr : Tendsto (fun S : Finset ι ↦
       (1 - compressedGram b S a t)⁻¹ʳ (b.projection S (a t)) - ψ) atTop (𝓝 0) := by
-    refine squeeze_zero_norm (fun S ↦ ?_)
-      (by simpa using hres.norm.const_mul (1 - ‖tailGram a s‖)⁻¹)
-    have hS := norm_compressedGram_le (b := b) (S := S) ha hst
-    have hinv := Ring.inverse_mul_cancel _ (isUnit_one_sub_of_norm_lt_one (hS.trans_lt hs))
-    have heq : (1 - compressedGram b S a t)⁻¹ʳ (b.projection S (a t)) - ψ =
-        (1 - compressedGram b S a t)⁻¹ʳ
-          (b.projection S (a t) - (ψ - compressedGram b S a t ψ)) := by
-      have h : (1 - compressedGram b S a t)⁻¹ʳ (ψ - compressedGram b S a t ψ) = ψ := by
-        simpa using congr($hinv ψ)
-      rw [map_sub _ (b.projection S (a t)), h]
-    rw [heq]
-    refine ContinuousLinearMap.le_of_opNorm_le _ ?_ _
-    simpa [ContinuousLinearMap.ringInverse_eq_inverse] using
-      ContinuousLinearMap.norm_inverse_one_sub_le hS hs
+    simp only [heq]
+    exact ContinuousLinearMap.tendsto_apply_of_eventually_norm_le (z := 0) (w := 0)
+      (.of_forall fun S ↦ norm_ringInverse_one_sub_compressedGram_le ha hs hst)
+      (by simp only [map_zero, tendsto_const_nhds]) hres
   exact tendsto_const_nhds.inner (tendsto_sub_nhds_zero_iff.1 herr)
 
 end FiniteRank
@@ -329,7 +334,7 @@ public theorem fredholmDet_inner_restrict_Ioi [CompleteSpace E] [TopologicalSpac
   -- The finite-rank approximations of the kernel.
   let K (S : Finset w) (x y : ℝ) : ℝ := ∑ i : S, ⟪b i, a x⟫ * ⟪b i, a y⟫
   have hK (S : Finset w) (x y : ℝ) : K S x y = ⟪b.projection S (a x), a y⟫ := by
-    rw [projection_eq_synth, inner_synth_left]
+    rw [projection_eq_linearCombination, inner_linearCombination_left]
   have hdet (S : Finset w) : fredholmDet (K S) (volume.restrict (Ioi s)) =
       Real.exp (-∫ t in Ioi s,
         ⟪a t, (1 - compressedGram b S a t)⁻¹ʳ (b.projection S (a t))⟫) := by
