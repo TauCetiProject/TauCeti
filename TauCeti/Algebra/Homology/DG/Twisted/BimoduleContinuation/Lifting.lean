@@ -29,8 +29,6 @@ have the same continuation map in cohomology.
 
 ## Main results
 
-* `TauCeti.BimoduleContinuationCocycle.sum_smul_ν`: the rows of a continuation cocycle through `N`
-  form a chain map from `K_{mP}` to the twisted complex of `mQ` with coefficients in `N`.
 * `TauCeti.BimoduleContinuationCocycle.nonempty_bimoduleParametrizedCocycle_of_homotopy`: two
   continuation cocycles whose rows are homotopic after a quasi-isomorphism are joined by a
   parametrized cocycle.
@@ -61,28 +59,6 @@ namespace BimoduleContinuationCocycle
 
 variable {mP : TwistingCocycle 𝒜 dA P ind} {mQ : TwistingCocycle ℬ dB Q indQ}
   {N : DGBimoduleCat.{uR, uA, uB, uN} hA hB}
-
-/-- The row of a generator `x` of a continuation cocycle through `N` has the total degree `-ind x`
-of the generator. -/
-theorem ν_mem_twistedTotalGrading (ν : BimoduleContinuationCocycle mP mQ N) (x : P) :
-    ν.ν x ∈ twistedTotalGrading N.grading indQ (-ind x) :=
-  mem_twistedTotalGrading_iff.2 fun y ↦ by
-    convert ν.mem_graded x y using 2
-    ring
-
-/-- **The rows of a continuation cocycle through `N` form a chain map** from the free module
-`K_{mP}` to the twisted complex `Q → N` of `mQ`: the image `Σ_z mP x z • ν z` of the differential
-of the generator `x` is the twisted differential of the row of `x`. -/
-theorem sum_smul_ν (ν : BimoduleContinuationCocycle mP mQ N) (x : P) :
-    ∑ z, mP.m x z • ν.ν z = twistedDifferential mQ.m N.grading N.differential (ν.ν x) := by
-  funext y
-  rw [twistedDifferential_apply, ν.continuation, Finset.sum_apply, add_assoc,
-    ← Finset.sum_add_distrib]
-  simp only [Pi.smul_apply]
-  refine (add_eq_left.2 (Finset.sum_eq_zero fun z _ ↦ ?_)).symm
-  rw [koszulTwist_one_eq_negOnePow_smul (ν.mem_graded x z), smul_comm (op (mQ.m z y)),
-    Int.negOnePow_eq_neg_of_odd_sub (a := ind x - indQ z - 1) (b := indQ z - ind x)
-      ⟨ind x - indQ z - 1, by ring⟩, Units.neg_smul, neg_add_cancel]
 
 /-- **Continuation cocycles through a bimodule are detected by quasi-isomorphisms.** Let
 `φ : (Q → N) → N'` be a quasi-isomorphism of DG left modules over `𝒜`, from the twisted complex of

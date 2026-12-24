@@ -75,35 +75,6 @@ namespace TauCeti
 
 universe u v
 
-section Augmentation
-
-variable {Y : Type u} [TopologicalSpace Y] {a b : Y} {R : Type u} [CommRing R] {Q : Type*}
-  [Fintype Q] [DecidableEq Q]
-
-/-- If the augmentations of the path chains `σ z` are the entries of a column of the identity
-matrix, the augmentation of `Σ_z u z • σ z` is that of one coefficient. -/
-private theorem augmentation_sum_smul (u : Q → loopChainAlgebra Y a R)
-    (σ : Q → cubicalChainModule (MoorePathBetween Y a b) (MooreLoopSpace Y b) R) (y : Q)
-    (hσ : ∀ z, cubicalChainModuleAugmentation (MoorePathBetween Y a b) (MooreLoopSpace Y b) R
-      (σ z) = (1 : Matrix Q Q R) z y) :
-    cubicalChainModuleAugmentation (MoorePathBetween Y a b) (MooreLoopSpace Y b) R
-      (∑ z, u z • σ z) = loopChainAugmentation Y a R (u y) := by
-  simp only [map_sum, cubicalChainModuleAugmentation_smul, hσ]
-  simp [Matrix.one_apply, loopChainAugmentation_def]
-
-/-- If the augmentations of the path chains `σ z` are the entries of a row of the identity matrix,
-the augmentation of `Σ_z σ z • u z` is that of one coefficient. -/
-private theorem augmentation_sum_op_smul (u : Q → loopChainAlgebra Y b R)
-    (σ : Q → cubicalChainModule (MoorePathBetween Y a b) (MooreLoopSpace Y b) R) (x : Q)
-    (hσ : ∀ z, cubicalChainModuleAugmentation (MoorePathBetween Y a b) (MooreLoopSpace Y b) R
-      (σ z) = (1 : Matrix Q Q R) x z) :
-    cubicalChainModuleAugmentation (MoorePathBetween Y a b) (MooreLoopSpace Y b) R
-      (∑ z, MulOpposite.op (u z) • σ z) = loopChainAugmentation Y b R (u x) := by
-  simp only [map_sum, cubicalChainModuleAugmentation_op_smul, hσ]
-  simp [Matrix.one_apply, loopChainAugmentation_def]
-
-end Augmentation
-
 /-- If a square `i ≫ b' = b ≫ m ≫ i'` commutes, and `d ≫ e` and `b' ≫ d'` agree in homology, then
 so do `(i ≫ d) ≫ e` and `b ≫ m ≫ i' ≫ d'`. -/
 private theorem homologyMap_comp_eq_of_square {S : Type u} [Ring S]
@@ -189,7 +160,7 @@ theorem homologyMap_dgMorseComplexDirectHom_comp_dgMorseComplexBasepointHom {Z :
           ((DGLocalSystem.basepointChange R (g x₀) (g x₁)).obj 𝓕)) n := by
   -- The change of basepoint for `g ∘ θ₀`, through the homotopy `g ∘ K₀`.
   let K₀' : (g.comp θ₀).Homotopy (g.comp θ₀') := (ContinuousMap.Homotopy.refl g).comp K₀
-  have hK (p) : K₀' p = g (K₀ p) := rfl
+  have hK (p) : K₀' p = g (K₀ p) := by simp [K₀']
   let D := hX₀.morseDirectCocycle φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g rfl H
     Tm T
   let D' := hX₀.morseDirectCocycle φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀' hθφ' hθ' g rfl
@@ -203,11 +174,12 @@ theorem homologyMap_dgMorseComplexDirectHom_comp_dgMorseComplexBasepointHom {Z :
       rw [ContinuationCocycle.compBimodule_ν, BimoduleContinuationCocycle.compContinuation_ν]
       -- The entries lie in `pathChainBimodule`, whose carrier is the module of chains in which the
       -- two lemmas on augmentations are stated, so these are applied as terms.
-      refine (augmentation_sum_smul _ _ y fun z ↦
+      refine (cubicalChainModuleAugmentation_sum_smul _ _ y fun z ↦
         hX₁.augmentation_barraudCorneaBasepointCocycle_ν hf₁ hdense₁ hθ hθ' hc₁ K T₁ h₁ z y).trans
-        (Eq.trans ?_ (augmentation_sum_op_smul _ _ x fun z ↦
+        (Eq.trans ?_ (cubicalChainModuleAugmentation_sum_op_smul _ _ x fun z ↦
           hX₀.augmentation_barraudCorneaBasepointCocycle_ν hf₀ hdense₀ _ _ hc₀ K₀' T₀ h₀ x z).symm)
-      rw [loopChainAugmentation_morseDirectCocycle_ν, loopChainAugmentation_morseDirectCocycle_ν,
+      rw [← loopChainAugmentation_def, ← loopChainAugmentation_def,
+        loopChainAugmentation_morseDirectCocycle_ν, loopChainAugmentation_morseDirectCocycle_ν,
         loopChainAugmentation_morseContinuationCocycle_ν,
         loopChainAugmentation_morseContinuationCocycle_ν]) 𝓕 n
   have hsq := hX₀.dgMorseComplexPullbackIso_hom_comp_dgMorseComplexBasepointHom hf₀ hdense₀ hθ₀
@@ -217,6 +189,12 @@ theorem homologyMap_dgMorseComplexDirectHom_comp_dgMorseComplexBasepointHom {Z :
     dgMorseComplexDirectHom_eq_comp_continuationHom, dgMorseComplexBasepointHom_def (hX := hX₁)]
   rw [ContinuationCocycle.continuationHom_compBimodule,
     BimoduleContinuationCocycle.continuationHom_compContinuation] at huniq
+  -- In `huniq`, the continuation maps go between twisted complexes with coefficients
+  -- `tensorBimoduleObj 𝓕 _`, whereas the goal has DG Morse complexes with coefficients
+  -- `(basepointChange R _ _).obj 𝓕`; they agree by definition (`dgMorseComplex`,
+  -- `DGLocalSystem.basepointChange_obj`) but not syntactically, so `rw [← homologyMap_comp]`
+  -- cannot match them. The square is applied through a lemma on arbitrary composable maps, whose
+  -- objects are unified by unfolding.
   exact homologyMap_comp_eq_of_square hsq huniq
 
 end IsAdaptedPseudoGradient

@@ -79,50 +79,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [CompactSpace M] [T2Space M]
   {f : M → ℝ} {X : (x : M) → TangentSpace 𝓘(ℝ, E) x} {ι : Type*}
 
-section Coefficients
-
-open BalancedTensorProduct DGRightModuleCat
-
-variable {Y Y' : Type u} [TopologicalSpace Y] [TopologicalSpace Y'] {R : Type u} [CommRing R]
-  {Q : Type*} [Fintype Q]
-
-/-- The comparison `g^* 𝓖 ⊗ C_*(P_{a→b} Y) → g^* (𝓖 ⊗ C_*(P_{g a→g b} Y'))` on a finite sum of pure
-tensors. -/
-private theorem restrictScalarsEquiv_changeBasepointPullbackHom_sum (g : C(Y, Y')) {a b : Y}
-    (𝓖 : DGLocalSystem.{v} Y' (g a) R) (m : Q → (DGLocalSystem.pullback R g rfl).obj 𝓖)
-    (σ : Q → cubicalChainModule (MoorePathBetween Y a b) (MooreLoopSpace Y b) R) :
-    restrictScalarsEquiv (loopChainMap R g (rfl : g b = g b))
-        (tensorBimoduleObj 𝓖 (pathChainBimodule Y' (g a) (g b) R))
-        (DGLocalSystem.changeBasepointPullbackHom g 𝓖
-          (∑ x, tmul R (loopChainAlgebra Y a R) (m x) (σ x) :
-            tensorBimoduleObj ((DGLocalSystem.pullback R g rfl).obj 𝓖)
-              (pathChainBimodule Y a b R))) =
-      ∑ x, tmul R (loopChainAlgebra Y' (g a) R)
-        (restrictScalarsEquiv (loopChainMap R g rfl) 𝓖 (m x))
-        (cubicalChainModuleLinearMap (G' := MooreLoopSpace Y' (g b)) R (MoorePathBetween.map g)
-          (σ x)) := by
-  -- Additivity of the morphism is read through the underlying modules, whose instances are found.
-  refine (congrArg _ (map_sum
-    (forgetToModuleCat.map (DGLocalSystem.changeBasepointPullbackHom g 𝓖)).hom _ _)).trans ?_
-  exact (map_sum _ _ _).trans (Finset.sum_congr rfl fun x _ ↦
-    DGLocalSystem.restrictScalarsEquiv_changeBasepointPullbackHom_tmul _ _)
-
-/-- The augmentation of the concatenation of path chains, on a finite sum of pure tensors, is the
-sum of the products of the augmentations. -/
-private theorem augmentation_pathChainConcat_sum {a b c : Y}
-    (σ : Q → cubicalChainModule (MoorePathBetween Y a b) (MooreLoopSpace Y b) R)
-    (τ : Q → cubicalChainModule (MoorePathBetween Y b c) (MooreLoopSpace Y c) R) :
-    cubicalChainModuleAugmentation (MoorePathBetween Y a c) (MooreLoopSpace Y c) R
-        (pathChainConcat Y a b c R (∑ z, tmul R (loopChainAlgebra Y b R) (σ z) (τ z) :
-          DGBimoduleCat.tensorObj (pathChainBimodule Y a b R) (pathChainBimodule Y b c R))) =
-      ∑ z, cubicalChainModuleAugmentation (MoorePathBetween Y a b) (MooreLoopSpace Y b) R (σ z) *
-        cubicalChainModuleAugmentation (MoorePathBetween Y b c) (MooreLoopSpace Y c) R (τ z) := by
-  rw [DGBimoduleCat.map_sum_tmul, map_sum]
-  refine Finset.sum_congr rfl fun z _ ↦ ?_
-  rw [pathChainConcat_tmul, cubicalChainModuleAugmentation_cubicalChainPairing]
-
-end Coefficients
-
 /-- If `a ≫ b ≫ c = d`, and `d` and `e` agree in homology, then the composite of the maps induced by
 `a`, `b` and `c` in homology is the map induced by `e`. -/
 private theorem homologyMap_comp_comp_eq_of_comp_eq {S : Type u} [Ring S]
@@ -222,11 +178,17 @@ theorem dgMorseComplexPullbackIso_hom_comp_dgMorseComplexBasepointHom
   -- which is the form the single-factor statements `h₁` to `h₅` are chained in.
   refine h₁.trans ((congrArg (bimoduleContinuationMap 𝓖 _ _) h₂).trans (Eq.trans ?_ h₅.symm))
   funext y
+  -- `h₅` is stated with `(dgMorseComplexFunctor _).map φ` and the coefficients
+  -- `(basepointChange R _ _).obj 𝓖`, which are `twistedCochainComplexMap _ φ` (in `h₄`) and
+  -- `tensorBimoduleObj 𝓖 _` by definition (`dgMorseComplexFunctor_map`,
+  -- `DGLocalSystem.basepointChange_obj`). Rewriting with these fails: the morphisms of the goal
+  -- are typed by the DG Morse complexes of these objects, so the motive is not type correct. The
+  -- two forms are matched by unfolding.
   refine Eq.trans ?_ (congrArg (DGRightModuleCat.restrictScalarsEquiv (loopChainMap R g rfl) _)
     ((congrFun h₄ y).trans (congrArg (DGLocalSystem.changeBasepointPullbackHom g 𝓖)
       (congrFun h₃ y)))).symm
   rw [bimoduleContinuationMap_apply, bimoduleContinuationMap_apply]
-  refine Eq.trans ?_ (restrictScalarsEquiv_changeBasepointPullbackHom_sum g 𝓖 _ _).symm
+  refine Eq.trans ?_ (DGLocalSystem.restrictScalarsEquiv_changeBasepointPullbackHom_sum _ _).symm
   simp only [hX.cubicalChainModuleLinearMap_barraudCorneaBasepointCocycle_ν hf hdense hθ₀ hθ₁ hc H T
     g hH]
 
@@ -295,7 +257,7 @@ theorem homologyMap_dgMorseComplexBasepointHom_comp (hMS : hX.IsMorseSmale) {K :
       rw [BimoduleContinuationCocycle.map_ν, BimoduleContinuationCocycle.comp_ν]
       -- The entries lie in `pathChainBimodule`, whose carrier is the module of chains in which the
       -- lemma is stated, so it is applied as a term.
-      refine (augmentation_pathChainConcat_sum _ _).trans ?_
+      refine (cubicalChainModuleAugmentation_pathChainConcat_sum _ _).trans ?_
       simp only [hX.augmentation_barraudCorneaBasepointCocycle_ν hf hdense _ _ hc _ _ hMS]
       rw [← Matrix.mul_apply, one_mul]) 𝓕 n
   rw [dgMorseComplexBasepointHom_def _ _ _ hθ₀ hθ₂]
