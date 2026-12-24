@@ -823,7 +823,7 @@ def tensorProductCongrOfBaseChange (e : S ⊗[R] M ≃ₗ[S] S ⊗[R] N)
 /-- Under distributivity of scalar extension, the transported tensor comparison acts by
 the tensor product of the two equivalences. -/
 @[simp]
-theorem tensorProductCongrOfBaseChange_apply (e : S ⊗[R] M ≃ₗ[S] S ⊗[R] N)
+theorem distribBaseChange_tensorProductCongrOfBaseChange_apply (e : S ⊗[R] M ≃ₗ[S] S ⊗[R] N)
     (f : S ⊗[R] M' ≃ₗ[S] S ⊗[R] N') (x : S ⊗[R] (M ⊗[R] M')) :
     distribBaseChange R S N N' (e.tensorProductCongrOfBaseChange f x) =
       TensorProduct.congr e f (distribBaseChange R S M M' x) := by

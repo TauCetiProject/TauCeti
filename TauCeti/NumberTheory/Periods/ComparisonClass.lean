@@ -187,7 +187,7 @@ theorem exists_ne_one_forall_component_eq_one [Nontrivial (E →ₐ[ℚ] ℂ)] :
       (fun _ ↦ IsAlgClosed.splits _)]
     have he : e (x : E ⊗[ℚ] ℂ) = (MulEquiv.piUnits.symm v : ((E →ₐ[ℚ] ℂ) → ℂ)ˣ) := by
       simp [x]
-    exact congrFun he φ
+    exact (congrFun he φ).trans (MulEquiv.val_piUnits_symm_apply ..)
   refine ⟨(x : ComplexPeriodClass E), ?_, ?_⟩
   · intro h
     have h' : (x : ComplexPeriodClass E) = ((1 : (E ⊗[ℚ] ℂ)ˣ) : ComplexPeriodClass E) := by
@@ -202,7 +202,7 @@ theorem exists_ne_one_forall_component_eq_one [Nontrivial (E →ₐ[ℚ] ℂ)] :
   · intro φ
     rw [component_mk]
     have hunit : Units.map (productMap φ (AlgHom.id ℚ ℂ) : E ⊗[ℚ] ℂ →* ℂ) x = v φ :=
-      Units.ext (hx φ)
+      Units.ext (by simpa only [Units.coe_map, MonoidHom.coe_ofClass] using hx φ)
     rw [hunit]
     by_cases h : φ = σ
     · subst φ
@@ -278,7 +278,8 @@ theorem periodClassOfBases_reindex {κ : Type*} [Fintype κ] [DecidableEq κ]
   simp only [IsUnit.unit_spec, Basis.baseChange_reindex]
   rw [LinearMap.toMatrix_eq_basisToMatrix, LinearMap.toMatrix_eq_basisToMatrix,
     ← Basis.det_apply, ← Basis.det_apply, Basis.coe_reindex, ← Function.comp_assoc]
-  exact Basis.det_reindex_symm _ _ e.symm
+  simpa only [Equiv.symm_symm] using
+    Basis.det_reindex_symm (d.baseChange S) (I.toLinearMap ∘ (b.baseChange S)) e.symm
 
 /-- A comparison which is itself the scalar extension of an isomorphism of coefficient
 modules has trivial determinant class. -/
@@ -542,7 +543,7 @@ theorem periodClass_dualMapSymmOfBaseChange (I : S ⊗[R] B ≃ₗ[S] S ⊗[R] D
     apply (TensorProduct.isBaseChange R D S).toDualBaseChange.injective
     apply LinearMap.ext
     intro x
-    simp [J, dualMapSymmOfBaseChange_apply, Module.Dual.transpose_apply]
+    simp [J, toDualBaseChange_dualMapSymmOfBaseChange_apply, Module.Dual.transpose_apply]
   rw [hmatrix, Matrix.det_transpose]
 
 end FiniteFree
@@ -556,8 +557,8 @@ open Algebra.TensorProduct
 /-- At each embedding, the intrinsic period class is the class of the determinant of the
 comparison matrix evaluated entrywise at that embedding, in any coefficient bases. -/
 theorem component_periodClass {E : Type*} [Field E] [CharZero E]
-    {B D : Type*} [AddCommGroup B] [Module E B] [Module.Free E B] [Module.Finite E B]
-    [AddCommGroup D] [Module E D] [Module.Free E D] [Module.Finite E D]
+    {B D : Type*} [AddCommGroup B] [Module E B] [Module.Finite E B]
+    [AddCommGroup D] [Module E D] [Module.Finite E D]
     {ι : Type*} [Fintype ι] [DecidableEq ι] (σ : E →ₐ[ℚ] ℂ)
     (I : (E ⊗[ℚ] ℂ) ⊗[E] B ≃ₗ[E ⊗[ℚ] ℂ] (E ⊗[ℚ] ℂ) ⊗[E] D)
     (b : Basis ι E B) (d : Basis ι E D) :
