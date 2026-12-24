@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Flow.Basic
+public import TauCeti.Geometry.Manifold.VectorField.Suspension
 import Mathlib.Geometry.Manifold.Algebra.LieGroup
 import TauCeti.Geometry.Manifold.Flow.Diffeomorph
 import TauCeti.Geometry.Manifold.MFDeriv.Translation
@@ -17,7 +18,8 @@ import TauCeti.Geometry.Manifold.VectorField.Regularity
 A time-dependent vector field on a manifold `M` is a family `X t` of vector fields on `M`, indexed
 by the time `t : ℝ`. Its integral curves are the curves `γ` with `γ' u = X u (γ u)`. Adjoining the
 clock equation `t' = 1` turns `X` into the autonomous vector field `(t, x) ↦ (1, X t x)` on
-`ℝ × M`, its *suspension* (`TauCeti.timeDependentSuspensionField`), and the maximal flow of the
+`ℝ × M`, its *suspension* (`TauCeti.timeDependentSuspensionField`, defined in
+`TauCeti.Geometry.Manifold.VectorField.Suspension`), and the maximal flow of the
 suspension yields the maximal time-dependent flow of `X`:
 `TauCeti.timeDependentFlowOf X s t x` is the value at time `t` of the maximal integral curve of `X`
 which passes through `x` at time `s`. It is defined on the set `TauCeti.timeDependentFlowDomain X`
@@ -37,8 +39,6 @@ and the chain rule, invariant-subspace propagation, and regularity of the linear
 
 ## Main definitions
 
-* `TauCeti.timeDependentSuspensionField X`: the autonomous field `(t, x) ↦ (1, X t x)` on
-  `ℝ × M`.
 * `TauCeti.timeDependentFlowDomain X`: the domain of the maximal time-dependent flow.
 * `TauCeti.timeDependentFlowOf X s t x`: the maximal time-dependent flow from time `s` to time `t`.
 
@@ -111,75 +111,6 @@ namespace TauCeti
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
 
-/-! ### The suspension of a time-dependent vector field -/
-
-/-- The **suspension** of a time-dependent vector field `X` on `M`: the autonomous vector field
-`(t, x) ↦ (1, X t x)` on `ℝ × M`, whose first component advances the clock at unit speed. -/
-def timeDependentSuspensionField (X : ℝ → (x : M) → TangentSpace I x) :
-    (p : ℝ × M) → TangentSpace (𝓘(ℝ, ℝ).prod I) p :=
-  fun p ↦ (1, X p.1 p.2)
-
-/-- The clock component of the suspension is `1`. -/
-@[simp]
-theorem timeDependentSuspensionField_fst (X : ℝ → (x : M) → TangentSpace I x) (p : ℝ × M) :
-    (timeDependentSuspensionField X p).1 = 1 :=
-  (rfl)
-
-/-- The spatial component of the suspension at `(t, x)` is `X t x`. -/
-@[simp]
-theorem timeDependentSuspensionField_snd (X : ℝ → (x : M) → TangentSpace I x) (p : ℝ × M) :
-    (timeDependentSuspensionField X p).2 = X p.1 p.2 :=
-  (rfl)
-
-/-- For a family `X` of time-dependent vector fields on `M`, indexed by the points `a` of a
-manifold `N` and jointly `C^n` in the parameter, the time and the point, and a real number `c`,
-the fields `(c, X a)` form a jointly `C^n` family of vector fields on `ℝ × M` indexed by `N`. -/
-theorem contMDiff_const_prod_field_param [IsManifold I 1 M] {n : ℕ∞ω} {F G N : Type*}
-    [NormedAddCommGroup F] [NormedSpace ℝ F] [TopologicalSpace G] {J : ModelWithCorners ℝ F G}
-    [TopologicalSpace N] [ChartedSpace G N] {X : N → ℝ → (x : M) → TangentSpace I x} (c : ℝ)
-    (hX : ContMDiff (J.prod (𝓘(ℝ, ℝ).prod I)) I.tangent n
-      (fun z : N × ℝ × M ↦ (⟨z.2.2, X z.1 z.2.1 z.2.2⟩ : TangentBundle I M))) :
-    ContMDiff (J.prod (𝓘(ℝ, ℝ).prod I)) (𝓘(ℝ, ℝ).prod I).tangent n
-      (fun z : N × ℝ × M ↦
-        (⟨z.2, (c, X z.1 z.2.1 z.2.2)⟩ : TangentBundle (𝓘(ℝ, ℝ).prod I) (ℝ × M))) := by
-  have hclock : ContMDiff 𝓘(ℝ, ℝ) 𝓘(ℝ, ℝ).tangent n
-      (fun s : ℝ ↦ (⟨s, c⟩ : TangentBundle 𝓘(ℝ, ℝ) ℝ)) :=
-    contMDiff_vectorSpace_iff_contDiff.2 contDiff_const
-  exact (contMDiff_equivTangentBundleProd_symm (I := 𝓘(ℝ, ℝ)) (M := ℝ) (I' := I) (M' := M)).comp
-    ((hclock.comp (contMDiff_fst.comp contMDiff_snd)).prodMk hX)
-
-/-- For a jointly `C^n` time-dependent vector field `X` and a real number `c`, the field `(c, X)`
-on `ℝ × M` is a `C^n` vector field. For `c = 1` it is the suspension of `X`, for `c = 0` it is the
-vertical field of `X`, and for `X = 0` and `c = 1` it is the unit field `∂_t` of the time
-coordinate. -/
-theorem contMDiff_const_prod_field [IsManifold I 1 M] {n : ℕ∞ω}
-    {X : ℝ → (x : M) → TangentSpace I x} (c : ℝ)
-    (hX : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent n
-      (fun p : ℝ × M ↦ (⟨p.2, X p.1 p.2⟩ : TangentBundle I M))) :
-    ContMDiff (𝓘(ℝ, ℝ).prod I) (𝓘(ℝ, ℝ).prod I).tangent n
-      (fun p : ℝ × M ↦ (⟨p, (c, X p.1 p.2)⟩ : TangentBundle (𝓘(ℝ, ℝ).prod I) (ℝ × M))) :=
-  -- The constant family at `X`, indexed by `ℝ`, read at the parameter `0`.
-  (contMDiff_const_prod_field_param (J := 𝓘(ℝ, ℝ)) (X := fun _ ↦ X) c
-    (hX.comp contMDiff_snd)).comp ((contMDiff_const (c := (0 : ℝ))).prodMk contMDiff_id)
-
-/-- The unit field `∂_t = (1, 0)` of the time coordinate is a smooth vector field on `ℝ × M`. -/
-theorem contMDiff_unitTimeField [IsManifold I 1 M] {n : ℕ∞ω} :
-    ContMDiff (𝓘(ℝ, ℝ).prod I) (𝓘(ℝ, ℝ).prod I).tangent n
-      (fun p : ℝ × M ↦ (⟨p, ((1 : ℝ), (0 : E))⟩ : TangentBundle (𝓘(ℝ, ℝ).prod I) (ℝ × M))) :=
-  contMDiff_const_prod_field (X := fun _ _ ↦ 0) 1
-    ((Bundle.contMDiff_zeroSection ℝ (TangentSpace I)).comp contMDiff_snd)
-
-/-- The suspension of a jointly `C^n` time-dependent vector field is a `C^n` vector field on
-`ℝ × M`. -/
-theorem contMDiff_timeDependentSuspensionField [IsManifold I 1 M] {n : ℕ∞ω}
-    {X : ℝ → (x : M) → TangentSpace I x}
-    (hX : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent n
-      (fun p : ℝ × M ↦ (⟨p.2, X p.1 p.2⟩ : TangentBundle I M))) :
-    ContMDiff (𝓘(ℝ, ℝ).prod I) (𝓘(ℝ, ℝ).prod I).tangent n
-      (fun p : ℝ × M ↦ (⟨p, timeDependentSuspensionField X p⟩ :
-        TangentBundle (𝓘(ℝ, ℝ).prod I) (ℝ × M))) :=
-  contMDiff_const_prod_field 1 hX
-
 /-! ### The maximal time-dependent flow -/
 
 /-- The **domain of the maximal time-dependent flow** of `X`: the triples `((s, t), x)` such that
@@ -224,6 +155,7 @@ private theorem hasMFDerivAt_lift {γ : ℝ → M} {τ : ℝ}
       ((1 : ℝ →L[ℝ] ℝ).smulRight (timeDependentSuspensionField X (s + τ, γ (s + τ)))) := by
   have hadd : HasMFDerivAt 𝓘(ℝ, ℝ) 𝓘(ℝ, ℝ) (fun r : ℝ ↦ s + r) τ (ContinuousLinearMap.id ℝ ℝ) :=
     hasMFDerivAt_iff_hasFDerivAt.2 ((hasFDerivAt_id τ).const_add s)
+  rw [timeDependentSuspensionField_def]
   -- Both derivatives send `r` to `(r, r • X (s + τ) (γ (s + τ)))`, read in `ℝ × E`; the clock
   -- component on the right is `r • 1 = r * 1`.
   exact (hadd.prodMk (hγ.comp τ hadd)).congr_mfderiv
@@ -388,7 +320,8 @@ private theorem mfderiv_clockShift (X : ℝ → (x : M) → TangentSpace I x) (�
     mfderiv (𝓘(ℝ, ℝ).prod I) (𝓘(ℝ, ℝ).prod I) (Diffeomorph.addRightProd I M 1 θ) p
       (timeDependentSuspensionField (fun u ↦ X (u + θ)) p) =
         timeDependentSuspensionField X (Diffeomorph.addRightProd I M 1 θ p) := by
-  rw [Diffeomorph.mfderiv_addRightProd, Diffeomorph.addRightProd_apply]
+  rw [Diffeomorph.mfderiv_addRightProd, Diffeomorph.addRightProd_apply,
+    timeDependentSuspensionField_def, timeDependentSuspensionField_def]
   rfl
 
 /-- The flow of `u ↦ X (u + θ)` from `s` to `t` is defined at `x` exactly when the flow of `X`
@@ -850,7 +783,7 @@ private theorem exists_isMIntegralCurveOn_eq_clock_const_on_uIcc [CompleteSpace 
         have hconst := (hasMFDerivAt_id (I := 𝓘(ℝ, ℝ)) u).prodMk
           (hasMFDerivAt_const (I := 𝓘(ℝ, ℝ)) (I' := I) x u)
         exact hconst.congr_mfderiv (by
-          simp only [timeDependentSuspensionField, hx u ⟨hau, hub⟩]
+          simp only [timeDependentSuspensionField_def, hx u ⟨hau, hub⟩]
           apply ContinuousLinearMap.ext
           intro v
           apply Prod.ext
