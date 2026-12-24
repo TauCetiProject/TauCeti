@@ -14,7 +14,6 @@ import TauCeti.Analysis.Contour.ArcFTC
 import TauCeti.Analysis.Contour.Curve.Integrability
 import TauCeti.Analysis.Contour.LogDerivFTC
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
-import TauCeti.Analysis.SpecialFunctions.Gamma.LogDeriv
 import TauCeti.NumberTheory.LFunctions.Zeros.RiemannVonMangoldt.Backlund
 import TauCeti.NumberTheory.LFunctions.Zeros.RiemannVonMangoldt.Contour
 import TauCeti.NumberTheory.LSeries.CompletedRiemannZeta
@@ -158,10 +157,7 @@ theorem zeroCountingFunction_eq_riemannSiegelTheta_div_pi_add_one_add_riemannZet
       hγU
   have hint₂ : IntervalIntegrable (fun t ↦ deriv (riemannZetaSPath T) t •
       logDeriv riemannZeta (riemannZetaSPath T t)) volume 0 2 :=
-    hac.intervalIntegrable_deriv_smul_logDeriv (fun t _ ↦
-      DifferentiableOn.analyticAt (s := {s | s ≠ 1}) (fun z hz ↦
-        (differentiableAt_riemannZeta hz).differentiableWithinAt)
-        (isOpen_ne.mem_nhds (hne1 t))) hζ
+    hac.intervalIntegrable_deriv_smul_logDeriv (fun t _ ↦ analyticOn_riemannZeta _ (hne1 t)) hζ
   rw [intervalIntegral.integral_congr hsplit, intervalIntegral.integral_add hint₁ hint₂,
     hac.integral_deriv_smul_deriv_comp_eq_sub isOpen_archLogDomain
       differentiableOn_riemannZetaArchLog hγU, riemannZetaSPath_two, riemannZetaSPath_zero,
