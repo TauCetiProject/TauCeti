@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.SpecialLinearGroup
 public import TauCeti.Data.Finsupp.Weight
+public import TauCeti.RingTheory.MvPolynomial.Finrank
 public import TauCeti.RingTheory.MvPolynomial.LinearSubst
 import Mathlib.Algebra.MvPolynomial.Funext
 
@@ -28,15 +29,12 @@ exactly when it is fixed by these endomorphisms (`TauCeti.mem_formInvariants_iff
 
 * `TauCeti.FormIndex n d`: the exponents of the monomials of degree `d` in `n` variables.
 * `TauCeti.formCoeffs K n d φ`: the coefficient vector of `φ` in degree `d`.
-* `TauCeti.formOf K n d c`: the form of degree `d` with coefficient vector `c`.
 * `TauCeti.formInvariants K n d`: the invariants of forms of degree `d` in `n` variables.
 * `TauCeti.formAction K n d g`: the action of the substitution `x ↦ g x` on the polynomials in the
   coefficients.
 
 ## Main results
 
-* `TauCeti.formCoeffs_formOf`, `TauCeti.formOf_formCoeffs`: a form of degree `d` is the same as
-  its coefficient vector.
 * `TauCeti.eval_formAction`: evaluating `formAction g P` at `c` evaluates `P` at the coefficients
   of the substituted form.
 * `TauCeti.mem_formInvariants_iff_formAction`: invariants are the fixed points of the action.
@@ -74,14 +72,6 @@ theorem formCoeffs_apply (φ : MvPolynomial (Fin n) K) (e : FormIndex n d) :
     formCoeffs K n d φ e = φ.coeff e.val :=
   (rfl)
 
-/-- The form `∑ₑ cₑ xᵉ` of degree `d` with coefficient vector `c`. -/
-noncomputable def formOf (c : FormIndex n d → K) : MvPolynomial (Fin n) K :=
-  ∑ e, monomial e.val (c e)
-
-/-- The defining formula of `TauCeti.formOf`. -/
-theorem formOf_def (c : FormIndex n d → K) : formOf K n d c = ∑ e, monomial e.val (c e) :=
-  (rfl)
-
 /-- The action of the substitution `x ↦ g x` on the polynomials in the coefficients of a form of
 degree `d`: the coefficient `aₑ` goes to the coefficient of `xᵉ` in `φ(g x)`, for the generic
 form `φ = ∑ₑ aₑ xᵉ`. -/
@@ -96,53 +86,17 @@ theorem formAction_X (g : Matrix (Fin n) (Fin n) K) (e' : FormIndex n d) :
     formAction K n d g (X e') = ∑ e, C ((linearSubst g (monomial e.val 1)).coeff e'.val) * X e := by
   rw [formAction, aeval_X]
 
-/-- The form with coefficient vector `c` is homogeneous of degree `d`. -/
-theorem formOf_mem_homogeneousSubmodule (c : FormIndex n d → K) :
-    formOf K n d c ∈ homogeneousSubmodule (Fin n) K d :=
-  Submodule.sum_mem _ fun e _ ↦
-    (mem_homogeneousSubmodule _ _).2 (isHomogeneous_monomial _ e.property)
-
-/-- The coefficient vector of the form with coefficient vector `c` is `c`. -/
-@[simp]
-theorem formCoeffs_formOf (c : FormIndex n d → K) : formCoeffs K n d (formOf K n d c) = c := by
-  funext e
-  simp only [formCoeffs_apply, formOf_def, coeff_sum, coeff_monomial]
-  rw [Finset.sum_eq_single e
-    (fun e' _ he' ↦ ite_eq_right_iff.2 fun h ↦ absurd (Subtype.ext h.symm) he')
-    (fun h ↦ absurd (Finset.mem_univ e) h)]
-  simp
-
-/-- A form of degree `d` is determined by its coefficient vector. -/
-theorem formOf_formCoeffs {φ : MvPolynomial (Fin n) K}
-    (hφ : φ ∈ homogeneousSubmodule (Fin n) K d) : formOf K n d (formCoeffs K n d φ) = φ := by
-  ext s
-  simp only [formOf_def, formCoeffs_apply, coeff_sum, coeff_monomial]
-  by_cases hs : s.degree = d
-  · rw [Finset.sum_eq_single (⟨s, hs⟩ : FormIndex n d)
-      (fun e' _ he' ↦ ite_eq_right_iff.2 fun h ↦ absurd (Subtype.ext h.symm) he')
-      (fun h ↦ absurd (Finset.mem_univ _) h)]
-    simp
-  · rw [Finset.sum_eq_zero fun e _ ↦ by
-      simp only [ite_eq_right_iff]
-      intro h
-      exact absurd (h ▸ e.property) hs]
-    exact (((mem_homogeneousSubmodule _ _).1 hφ).coeff_eq_zero hs).symm
-
 /-- Evaluating `formAction g P` at a coefficient vector `c` evaluates `P` at the coefficients of
 the substituted form. -/
 theorem eval_formAction (g : Matrix (Fin n) (Fin n) K) (c : FormIndex n d → K)
     (P : MvPolynomial (FormIndex n d) K) :
-    eval c (formAction K n d g P) = eval (formCoeffs K n d (linearSubst g (formOf K n d c))) P := by
+    eval c (formAction K n d g P) =
+      eval (formCoeffs K n d (linearSubst g ((homogeneousMonomialBasis d).equivFun.symm c))) P := by
   rw [← coe_aeval_eq_eval, formAction]
   refine (DFunLike.congr_fun (comp_aeval _ (aeval c)) P).trans ?_
   refine congrArg (fun v ↦ eval v P) (funext fun e' ↦ ?_)
-  simp only [map_sum, map_mul, aeval_C, aeval_X, Algebra.algebraMap_self, RingHom.id_apply,
-    formCoeffs_apply, formOf_def]
-  rw [coeff_sum]
-  refine Finset.sum_congr rfl fun e _ ↦ ?_
-  have hm : monomial e.val (c e) = c e • monomial e.val (1 : K) := by
-    rw [smul_monomial, smul_eq_mul, mul_one]
-  rw [hm, map_smul, smul_eq_C_mul, coeff_C_mul, mul_comm]
+  rw [Module.Basis.equivFun_symm_apply, Submodule.coe_sum]
+  simp [formCoeffs, mul_comm]
 
 end CommSemiring
 
@@ -180,9 +134,15 @@ theorem mem_formInvariants_iff_formAction {P : MvPolynomial (FormIndex n d) K} :
     P ∈ formInvariants K n d ↔
       ∀ g : Matrix.SpecialLinearGroup (Fin n) K, formAction K n d g P = P := by
   rw [mem_formInvariants]
+  let b := (homogeneousMonomialBasis (σ := Fin n) (R := K) d).equivFun
+  have hc (p : homogeneousSubmodule (Fin n) K d) : formCoeffs K n d p = b p := by
+    funext e
+    simp [b, Module.Basis.equivFun_apply]
   refine ⟨fun h g ↦ MvPolynomial.funext fun c ↦ ?_, fun h φ hφ g ↦ ?_⟩
-  · rw [eval_formAction, h _ (formOf_mem_homogeneousSubmodule c), formCoeffs_formOf]
-  · rw [← formOf_formCoeffs hφ, ← eval_formAction, h, formOf_formCoeffs hφ]
+  · rw [eval_formAction, h _ (b.symm c).property, hc, b.apply_symm_apply]
+  · have he := eval_formAction (g : Matrix (Fin n) (Fin n) K) (b ⟨φ, hφ⟩) P
+    rw [h g, b.symm_apply_apply, ← hc] at he
+    exact he.symm
 
 end CommRing
 

@@ -5,16 +5,14 @@ Authors: Bastiaan J Braams
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Basic
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Basic
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.PointSeparation
-import TauCeti.LinearAlgebra.TensorProduct.Separation
 
 /-!
 # Points of `SLₙ` separate its coordinate functions
 
 Over an infinite field `K`, an element of the coordinate Hopf algebra `O(SLₙ)` vanishing at every
-point of `SLₙ(K)` is zero, and the same holds for `M ⊗ O(SLₙ)` with any vector space `M`. This is
+point of `SLₙ(K)` is zero. This is
 the Zariski density of `SLₙ(K)` in `SLₙ`. It follows from the density of `GLₙ(K)` in `GLₙ`
 (`TauCeti.GeneralLinear.eq_of_forall_generalLinearToPoint_apply_eq`) through the retraction
 `g ↦ g diag(det g⁻¹, 1, …, 1)` of `GLₙ` onto `SLₙ`, whose comorphism is a section of the
@@ -24,11 +22,6 @@ restriction `O(GLₙ) → O(SLₙ)`.
 
 * `TauCeti.SpecialLinear.eq_zero_of_forall_point_apply_eq_zero`: points of `SLₙ(K)` separate the
   elements of `O(SLₙ)`.
-* `TauCeti.SpecialLinear.tensor_eq_zero_of_forall_point_lTensor_eq_zero`: points of `SLₙ(K)`
-  separate the elements of `M ⊗ O(SLₙ)`.
-* `TauCeti.SpecialLinear.coact_eq_tmul_one_iff_forall_basePointsRepresentation_eq`: a vector of
-  an `O(SLₙ)`-comodule is invariant exactly when every point of `SLₙ(K)` fixes it.
-
 ## References
 
 * Adapted from B. Braams, `lean-POLY`, file `POLY/Invariants/FormInvariantsFG.lean`
@@ -38,7 +31,6 @@ restriction `O(GLₙ) → O(SLₙ)`.
 public section
 
 open WithConv
-open scoped TensorProduct
 
 namespace TauCeti
 
@@ -74,7 +66,7 @@ private noncomputable def retraction : OSL →ₐ[K] OGL :=
 /-- The retraction is a section of the restriction `O(GLₙ) → O(SLₙ)`. -/
 private theorem coordinateMap_comp_retraction :
     ((coordinateMap K n).hom : OGL →ₐ[K] OSL).comp (retraction K n) = AlgHom.id K OSL := by
-  set f : OGL →ₐ[K] OSL := ↑(coordinateMap K n).hom
+  let f : OGL →ₐ[K] OSL := (coordinateMap K n).hom
   have hdet : f (GeneralLinear.genericMatrix K n).det = 1 := by
     rw [AlgHom.map_det]
     exact det_map_genericMatrix_coordinateMap K n
@@ -88,16 +80,9 @@ private theorem coordinateMap_comp_retraction :
     rw [AlgHom.mapValue_apply, retraction]
   rw [h, pointsMulEquiv_mapValue, MulEquiv.apply_symm_apply]
   ext i j
-  rw [coe_pointsMulEquiv_apply, ofConv_toConv, AlgHom.id_apply,
-    Matrix.SpecialLinearGroup.map_apply_coe, Matrix.map_apply, coe_retractionMatrix,
-    Matrix.mul_diagonal, map_mul, Matrix.map_apply]
-  -- In both cases the remaining goal is `f x = (coordinateMap K n).hom x`, where `f` is the
-  -- coercion of `(coordinateMap K n).hom` introduced by `set` above.
-  split_ifs
-  · rw [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, hinv, mul_one]
-    rfl
-  · rw [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, map_one, mul_one]
-    rfl
+  rw [coe_pointsMulEquiv_apply]
+  simp [coe_retractionMatrix, Matrix.mul_diagonal, apply_ite, hinv]
+  simp [f]
 
 /-- **Points of `SLₙ(K)` separate the functions on `SLₙ`** over an infinite field: an element of
 `O(SLₙ)` vanishing at every point of `SLₙ(K)` is zero. -/
@@ -109,34 +94,6 @@ theorem eq_zero_of_forall_point_apply_eq_zero [Infinite K] {x : OSL}
       exact h (toConv ((GeneralLinear.generalLinearToPoint n g).ofConv.comp (retraction K n)))
   have h' := congrArg (((coordinateMap K n).hom : OGL →ₐ[K] OSL)) hρ
   rwa [map_zero, ← AlgHom.comp_apply, coordinateMap_comp_retraction, AlgHom.id_apply] at h'
-
-/-- **Points of `SLₙ(K)` separate `M ⊗ O(SLₙ)`** over an infinite field: a tensor that every
-point of `SLₙ(K)`, applied to the right factor, sends to zero is zero. -/
-theorem tensor_eq_zero_of_forall_point_lTensor_eq_zero [Infinite K] {M : Type*}
-    [AddCommMonoid M] [Module K M] (T : M ⊗[K] OSL)
-    (h : ∀ g : WithConv (OSL →ₐ[K] K), g.ofConv.toLinearMap.lTensor M T = 0) : T = 0 := by
-  let _ : AddCommGroup M := Module.addCommMonoidToAddCommGroup K
-  rw [← (TensorProduct.comm K M OSL).map_eq_zero_iff]
-  refine tensor_eq_zero_of_forall_rTensor_eq_zero
-    (fun g : WithConv (OSL →ₐ[K] K) ↦ g.ofConv.toLinearMap)
-    (fun x hx ↦ eq_zero_of_forall_point_apply_eq_zero K n hx) _ fun g ↦ ?_
-  rw [LinearMap.rTensor_comm, h g, map_zero]
-
-/-- **Invariants are detected by the points of `SLₙ(K)`** over an infinite field: a vector of a
-comodule over `O(SLₙ)` is fixed by the coaction exactly when every point of `SLₙ(K)` fixes it. -/
-theorem coact_eq_tmul_one_iff_forall_basePointsRepresentation_eq [Infinite K] {M : Type*}
-    [AddCommMonoid M] [Module K M] [Comodule K OSL M] (m : M) :
-    Comodule.coact (R := K) (C := OSL) m = m ⊗ₜ[K] (1 : OSL) ↔
-      ∀ g : WithConv (OSL →ₐ[K] K), Comodule.basePointsRepresentation M g m = m := by
-  let _ : AddCommGroup M := Module.addCommMonoidToAddCommGroup K
-  refine ⟨fun hm g ↦ Comodule.basePointsRepresentation_eq_of_coact_eq_tmul_one m hm g,
-    fun h ↦ ?_⟩
-  rw [← sub_eq_zero]
-  refine tensor_eq_zero_of_forall_point_lTensor_eq_zero K n _ fun g ↦ ?_
-  rw [map_sub, LinearMap.lTensor_tmul, AlgHom.toLinearMap_apply, map_one]
-  apply (TensorProduct.comm K _ K).injective
-  rw [map_sub, Comodule.endOfPoint_one_tmul_eq_one_tmul_basePointsRepresentation, h g,
-    TensorProduct.comm_tmul, sub_self, map_zero]
 
 end SpecialLinear
 

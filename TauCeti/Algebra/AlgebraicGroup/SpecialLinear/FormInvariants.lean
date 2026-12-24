@@ -28,9 +28,9 @@ together with the linear reductivity of `SLₙ` in characteristic `0`
   (`TauCeti.SpecialLinear.formsComoduleAlgebra`), on which a point `g` of `SLₙ(K)` acts by the
   substitution `TauCeti.formAction` of its matrix.
 * Over an infinite field the points of `SLₙ(K)` detect the invariant vectors of a comodule
-  (`TauCeti.SpecialLinear.coact_eq_tmul_one_iff_forall_basePointsRepresentation_eq`). Hence the
-  coinvariants are exactly the polynomials fixed by every point of `SLₙ(K)`, that is, the
-  invariants.
+  (`TauCeti.Comodule.coact_eq_tmul_one_iff_forall_basePointsRepresentation_eq_of_separates`).
+  Hence the coinvariants are exactly the polynomials fixed by every point of SLₙ(K), that is,
+  the invariants.
 
 ## Main definitions
 
@@ -88,15 +88,11 @@ theorem mem_forms {f : MvPolynomial (Fin n) K} : f ∈ forms K n d ↔ f.IsHomog
 
 /-- The monomial basis of the forms of degree `d`, indexed by the exponents of degree `d`. -/
 noncomputable def formsBasis : Module.Basis (FormIndex n d) K (forms K n d) :=
-  .ofEquivFun
-    { toFun v := formCoeffs K n d v
-      map_add' v w := funext fun e ↦ by simp
-      map_smul' c v := funext fun e ↦ by simp
-      invFun c := ⟨formOf K n d c, mem_forms.2
-        ((mem_homogeneousSubmodule _ _).1 (formOf_mem_homogeneousSubmodule c))⟩
-      left_inv v := Subtype.ext (formOf_formCoeffs ((mem_homogeneousSubmodule _ _).2
-        (mem_forms.1 v.property)))
-      right_inv c := formCoeffs_formOf c }
+  (homogeneousMonomialBasis d).map <|
+    (LinearEquiv.ofEq _ _ (by
+      ext f
+      rw [Subcomodule.mem_toSubmodule, mem_forms, mem_homogeneousSubmodule])).trans
+        (forms K n d).toSubmoduleEquiv.symm
 
 /-- The coordinate functionals of the monomial basis are the coefficients. -/
 theorem formsBasis_coord (e : FormIndex n d) :
@@ -106,12 +102,10 @@ theorem formsBasis_coord (e : FormIndex n d) :
   simp [formsBasis]
 
 /-- The monomial basis consists of the monomials. -/
+@[simp↓]
 theorem coe_formsBasis (e : FormIndex n d) :
     ((formsBasis K n d e : forms K n d) : MvPolynomial (Fin n) K) = monomial e.val 1 := by
-  classical
-  simp only [formsBasis, Module.Basis.coe_ofEquivFun, LinearEquiv.coe_symm_mk', formOf_def]
-  rw [Finset.sum_eq_single e (fun e' _ he' ↦ by rw [Pi.single_eq_of_ne he', map_zero])
-    (fun h ↦ absurd (Finset.mem_univ e) h), Pi.single_eq_same]
+  simp [formsBasis]
 
 variable {K n} in
 /-- A point of `SLₙ(K)` acts on the polynomial functions on the standard representation by the
@@ -133,8 +127,9 @@ private theorem apply_antipode_matrixCoefficient_formsBasis (g : WithConv (OSL �
       (linearSubst (pointsMulEquiv (A := K) K n g : Matrix.SpecialLinearGroup (Fin n) K)
         (monomial e'.val 1)).coeff e.val := by
   rw [← WithConv.algHom_inv_apply, formsBasis_coord, ← Comodule.matrixCoefficient_map,
-    Comodule.apply_matrixCoefficient, basePointsRepresentation_polynomialComodule, map_inv,
-    inv_inv, lcoeff_apply, Subcomodule.subtype_apply, coe_formsBasis]
+    Comodule.apply_matrixCoefficient, basePointsRepresentation_polynomialComodule]
+  simp only [map_inv, inv_inv, Subcomodule.subtype_apply, lcoeff_apply]
+  rw [coe_formsBasis]
 
 /-- The polynomials in the coefficients of forms of degree `d`, as a comodule algebra over
 `O(SLₙ)`: the polynomial functions on the forms of degree `d`. -/
@@ -174,7 +169,9 @@ theorem formInvariants_eq_coinvariants [Infinite K] :
     formInvariants K n d = ComoduleAlgebra.coinvariants K OSL (MvPolynomial (FormIndex n d) K) := by
   let _ := formsComoduleAlgebra K n d
   ext P
-  rw [ComoduleAlgebra.mem_coinvariants, coact_eq_tmul_one_iff_forall_basePointsRepresentation_eq,
+  rw [ComoduleAlgebra.mem_coinvariants,
+    Comodule.coact_eq_tmul_one_iff_forall_basePointsRepresentation_eq_of_separates
+      (fun _ ↦ eq_zero_of_forall_point_apply_eq_zero K n),
     mem_formInvariants_iff_formAction]
   refine ⟨fun h g ↦ ?_, fun h N ↦ ?_⟩
   · rw [basePointsRepresentation_formsComoduleAlgebra, h]
