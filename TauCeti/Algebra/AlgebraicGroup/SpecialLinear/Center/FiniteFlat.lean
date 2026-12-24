@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Augmentation
 public import TauCeti.Algebra.AlgebraicGroup.Isogeny.Basic
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Center.Basic
+import TauCeti.Algebra.Bialgebra.FaithfullyFlat
 
 /-!
 # Finite flatness of the center of the special linear group
@@ -24,8 +25,8 @@ group `SL₀` is trivial, so its center is still finite and flat, but of rank `1
 the structure morphism from that center to the trivial group is a central isogeny. This is the
 finite-kernel input for the standard central isogeny from `SLₙ` to its adjoint form.
 
-No reducedness or smoothness assertion is made: when the characteristic divides `n`, `μₙ` is
-finite flat but nonreduced, exactly as the group-scheme statement requires.
+No reducedness or smoothness assertion is made: when `n` is positive and the characteristic
+divides `n`, `μₙ` is finite flat but nonreduced, exactly as the group-scheme statement requires.
 
 ## Main declarations
 
@@ -46,7 +47,7 @@ finite flat but nonreduced, exactly as the group-scheme statement requires.
 
 public section
 
-open CategoryTheory WithConv
+open CategoryTheory
 
 namespace TauCeti
 
@@ -67,26 +68,6 @@ private noncomputable def centerCoordinateLinearEquiv (hn : 0 < n) :
     (centerCoordinateIsoGroupAlgebra n hn).hom.hom.toLinearMap
     (ConcreteCategory.bijective_of_isIso (centerCoordinateIsoGroupAlgebra n hn).hom)
 
-/-- The represented center coordinate algebra of `SLₙ` is a free module over the ground field. -/
-theorem moduleFree_centerCoordinate :
-    Module.Free k
-      (CommHopfAlgCat.quotient (coordinateHopfAlgebra k n)
-        (CommHopfAlgCat.centerDefiningIdeal (coordinateHopfAlgebra k n))) :=
-  inferInstance
-
-/-- The coordinate algebra of the trivial group `SL₀` is the ground field, so it is finite. -/
-private theorem moduleFinite_coordinateHopfAlgebra_zero :
-    Module.Finite k (coordinateHopfAlgebra k 0) := by
-  -- The trivial group has one point over its own coordinate algebra, so the identity is the
-  -- composite of the counit and the unit.
-  have : Subsingleton (WithConv (coordinateHopfAlgebra k 0 →ₐ[k] coordinateHopfAlgebra k 0)) :=
-    (pointsMulEquiv (R := k) 0).injective.subsingleton
-  have h := congrArg ofConv (Subsingleton.elim
-    (toConv ((Algebra.ofId k (coordinateHopfAlgebra k 0)).comp
-      (Bialgebra.counitAlgHom k (coordinateHopfAlgebra k 0))))
-    (toConv (AlgHom.id k (coordinateHopfAlgebra k 0))))
-  exact .of_surjective (Algebra.linearMap k _) fun x ↦ ⟨_, DFunLike.congr_fun h x⟩
-
 /-- The represented center coordinate algebra of `SLₙ` is finite as a module over the ground
 field. -/
 theorem moduleFinite_centerCoordinate :
@@ -94,7 +75,10 @@ theorem moduleFinite_centerCoordinate :
       (CommHopfAlgCat.quotient (coordinateHopfAlgebra k n)
         (CommHopfAlgCat.centerDefiningIdeal (coordinateHopfAlgebra k n))) := by
   obtain rfl | hn := n.eq_zero_or_pos
-  · have := moduleFinite_coordinateHopfAlgebra_zero (k := k)
+  · -- The coordinate algebra of `GL₀` is the ground field, and the center is a quotient of it.
+    have : Module.Finite k (GeneralLinear.coordinateHopfAlgebra k 0) :=
+      .of_surjective (Algebra.linearMap k _)
+        (GeneralLinear.algebraMap_coordinateHopfAlgebra_zero_surjective k)
     infer_instance
   let _ : NeZero n := ⟨Nat.ne_of_gt hn⟩
   let _ : Module.Finite k (MonoidAlgebra k (Multiplicative (ZMod n))) := by
@@ -114,14 +98,11 @@ field. -/
 theorem moduleFaithfullyFlat_centerCoordinate :
     Module.FaithfullyFlat k
       (CommHopfAlgCat.quotient (coordinateHopfAlgebra k n)
-        (CommHopfAlgCat.centerDefiningIdeal (coordinateHopfAlgebra k n))) := by
-  have := (Bialgebra.counitAlgHom k
-      (CommHopfAlgCat.quotient (coordinateHopfAlgebra k n)
-        (CommHopfAlgCat.centerDefiningIdeal (coordinateHopfAlgebra k n)))
-      ).toRingHom.domain_nontrivial
-  infer_instance
+        (CommHopfAlgCat.centerDefiningIdeal (coordinateHopfAlgebra k n))) :=
+  Bialgebra.faithfullyFlat_of_flat
 
-/-- The represented center coordinate algebra of `SLₙ` has rank `n` over the ground field. -/
+/-- For positive `n`, the represented center coordinate algebra of `SLₙ` has rank `n` over the
+ground field. -/
 theorem finrank_centerCoordinate (hn : 0 < n) :
     Module.finrank k
       (CommHopfAlgCat.quotient (coordinateHopfAlgebra k n)
