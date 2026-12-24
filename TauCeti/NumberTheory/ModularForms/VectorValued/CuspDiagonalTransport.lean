@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors
 
 module
 
-public import Mathlib.Analysis.Complex.UpperHalfPlane.Exp
+public import Mathlib.Analysis.Complex.Periodic
 public import Mathlib.Analysis.Complex.UpperHalfPlane.FunctionsBoundedAtInfty
-public import Mathlib.Analysis.SpecialFunctions.Complex.Log
 public import TauCeti.Analysis.Meromorphic.LaurentSeries.Germ
 import TauCeti.Analysis.Complex.Periodic.Basic
 import TauCeti.Analysis.SpecialFunctions.Exp.Periodic

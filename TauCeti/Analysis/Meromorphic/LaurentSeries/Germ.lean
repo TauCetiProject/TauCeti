@@ -8,8 +8,8 @@ module
 
 public import Mathlib.Analysis.Complex.Basic
 public import TauCeti.Analysis.Meromorphic.LaurentSeries
-import Mathlib.Analysis.Complex.TaylorSeries
-import TauCeti.Topology.Algebra.InfiniteSum.NatInt
+import TauCeti.Analysis.Complex.Laurent.MeromorphicGerm
+import TauCeti.Analysis.Complex.Laurent.Expansion
 
 /-!
 # Convergence of the Laurent expansion of a meromorphic germ
@@ -36,36 +36,25 @@ theorem eventually_hasSum_laurentSeries {φ : meromorphicGerms ℂ 0} {f : ℂ �
     (hφ : (φ : Filter.Germ (𝓝[≠] (0 : ℂ)) ℂ) = f) :
     ∀ᶠ q in 𝓝[≠] (0 : ℂ),
       HasSum (fun n : ℤ => (laurentSeries 0 φ).coeff n * q ^ n) (f q) := by
-  obtain ⟨N, h, hh, he⟩ := exists_eq_inv_pow_mul φ
-  obtain ⟨R, hR, hball⟩ := hh.exists_ball_analyticOnNhd
-  have heq := Germ.coe_eq.mp (hφ.symm.trans he)
-  have hballmem : Metric.ball (0 : ℂ) R ∈ 𝓝[≠] (0 : ℂ) :=
-    nhdsWithin_le_nhds (Metric.ball_mem_nhds 0 hR)
-  filter_upwards [heq, hballmem,
-    self_mem_nhdsWithin] with q hq hqR hq0
-  have hqne : q ≠ 0 := by simpa using hq0
-  rw [hq, sub_zero]
-  have hvanish : ∀ j < -(N : ℤ), (laurentSeries 0 φ).coeff j * q ^ j = 0 := by
-    intro j hj
-    rw [laurentSeries_eq hh he, HahnSeries.coeff_single_mul, one_mul,
-      PowerSeries.coeff_coe]
-    have hjN : j - -(N : ℤ) < 0 := by omega
-    rw [ite_eq_left hjN, zero_mul]
-  apply (TauCeti.hasSum_int_iff_natCast_sub hvanish).mpr
-  apply (TauCeti.hasSum_mul_zpow_natCast_sub_iff hqne (N : ℤ)).mpr
-  have hsum := Complex.hasSum_taylorSeries_on_ball hball.differentiableOn hqR
-  have htarget : ((q ^ N)⁻¹ * h q) * q ^ (N : ℤ) = h q := by
-    rw [zpow_natCast]
-    field_simp
-  rw [htarget]
-  convert hsum using 1
-  funext n
-  rw [laurentSeries_eq hh he, HahnSeries.coeff_single_mul, one_mul]
-  have hn : (n : ℤ) - N - -(N : ℤ) = n := by omega
-  rw [hn, LaurentSeries.coeff_coe_powerSeries,
-    hh.coeff_taylorSeries_eq_iteratedDeriv_div]
-  simp only [sub_zero, smul_eq_mul, div_eq_mul_inv]
-  ring
+  have hf : MeromorphicAt f 0 := coe_mem_meromorphicGerms.1 (hφ ▸ φ.property)
+  obtain ⟨R, hR, hanalytic⟩ := Metric.mem_nhdsWithin_iff.mp hf.eventually_analyticAt
+  have hd : DifferentiableOn ℂ f
+      (Metric.eball 0 (ENNReal.ofReal R) \ Metric.closedBall 0 0) := by
+    intro q hq
+    apply (hanalytic ?_).differentiableAt.differentiableWithinAt
+    simpa only [Metric.eball_ofReal, Metric.closedBall_zero, Set.mem_sdiff, Set.mem_inter_iff,
+      Set.mem_compl_iff, Set.mem_singleton_iff] using hq
+  obtain ⟨ρ, hcoeff, hρ, hρR⟩ :=
+    ((eventually_coeff_laurentSeries_eq_circleLaurentCoeff hφ).and
+      (Ioo_mem_nhdsGT hR)).exists
+  have hseries := hd.hasLaurentSeriesOnAnnulus le_rfl hρ
+    ((ENNReal.ofReal_lt_ofReal_iff hR).mpr hρR)
+  filter_upwards [nhdsWithin_le_nhds (Metric.ball_mem_nhds (0 : ℂ) hR),
+    self_mem_nhdsWithin] with q hqR hq0
+  have hq : q ∈ Metric.eball 0 (ENNReal.ofReal R) \ Metric.closedBall 0 0 := by
+    simpa only [Metric.eball_ofReal, Metric.closedBall_zero, Set.mem_sdiff,
+      Set.mem_compl_iff, Set.mem_singleton_iff] using And.intro hqR hq0
+  simpa only [← hcoeff, sub_zero, smul_eq_mul, mul_comm] using hseries.hasSum hq
 
 /-- The sum of a meromorphic germ's Laurent expansion represents the original punctured germ. -/
 theorem coe_eq_laurentSeries_tsum (φ : meromorphicGerms ℂ 0) :
