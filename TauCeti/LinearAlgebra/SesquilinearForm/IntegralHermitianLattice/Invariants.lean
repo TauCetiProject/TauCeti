@@ -9,10 +9,8 @@ public import Mathlib.LinearAlgebra.Matrix.SesquilinearForm
 public import Mathlib.RingTheory.OrderOfVanishing.Basic
 public import TauCeti.Algebra.Module.DiscreteValuationRing.ElementaryDivisors
 public import TauCeti.LinearAlgebra.SesquilinearForm.IntegralHermitianLattice.Dual
-import TauCeti.Algebra.Algebra.Operations
 import TauCeti.Algebra.Module.Lattice.LengthIndex
-import TauCeti.LinearAlgebra.Basis.RangeSpan
-import TauCeti.LinearAlgebra.SesquilinearForm.SignedHermitianSpace.Determinant
+import TauCeti.LinearAlgebra.SesquilinearForm.Dual.Index
 import TauCeti.RingTheory.DiscreteValuationRing.Basic
 
 /-!
@@ -322,40 +320,10 @@ theorem valuation_eq_log_ordFrac_det (hH : H.SeparatingLeft) {ι : Type*} [Finty
     [DecidableEq ι] (b : Basis ι R L.carrier) :
     (L.valuation : ℤ) = WithZero.log (Ring.ordFrac R
       (LinearMap.toMatrix₂ (b.extendOfIsFullLattice K) (b.extendOfIsFullLattice K) H).det) := by
-  set b' := b.extendOfIsFullLattice K
-  have : FiniteDimensional K V := Module.Finite.of_basis b'
-  have := L.isFullLattice_dual hH
-  -- `g = b'.equivFun.symm ∘ ψ` with `ψ y = (H (bᵢ) y)ᵢ`. Its matrix in `b'` is the Gram matrix of
-  -- `b`, and it maps `L^∨` onto `L`.
-  let ψ : V →ₗ[K] ι → K := LinearMap.pi fun i ↦ H (b i)
-  let g : V →ₗ[K] V := b'.equivFun.symm.toLinearMap ∘ₗ ψ
-  have hgψ (y : V) (i : ι) : b'.repr (g y) i = H (b i) y := by
-    simp only [g, ψ, ← Basis.equivFun_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-      LinearEquiv.apply_symm_apply, LinearMap.pi_apply]
-  have hg : LinearMap.toMatrix b' b' g = LinearMap.toMatrix₂ b' b' H := by
-    ext i j
-    rw [LinearMap.toMatrix_apply, hgψ, LinearMap.toMatrix₂_apply, Basis.extendOfIsFullLattice_apply,
-      Basis.extendOfIsFullLattice_apply]
-  -- The Gram matrix of the nondegenerate hermitian form `H` is invertible.
-  let S : SignedHermitianSpace K V (starRingEnd K) 1 :=
-    ⟨H, fun v w ↦ by rw [one_smul, L.isSymm.eq], hH⟩
-  have hdet : LinearMap.det g ≠ 0 := by
-    rw [← LinearMap.det_toMatrix b', hg]
-    exact ((Matrix.isUnit_iff_isUnit_det _).1 (S.isUnit_toMatrix₂ b')).ne_zero
-  have hmap : L.dual.map (g.restrictScalars R) = L.carrier := by
-    have hcomap : L.dual = L.carrier.comap (g.restrictScalars R) := by
-      ext y
-      have hmemL (v : V) : v ∈ L.carrier ↔ ∀ i, b'.repr v i ∈ Set.range (algebraMap R K) := by
-        rw [← b'.mem_span_range_iff_forall_repr_mem, b.span_range_extendOfIsFullLattice]
-      rw [mem_dual_iff_of_span_eq (b.span_range_extendOfIsFullLattice (K := K)),
-        Set.forall_mem_range, Submodule.mem_comap, LinearMap.restrictScalars_apply, hmemL]
-      simp only [hgψ, b', Basis.extendOfIsFullLattice_apply]
-      exact forall_congr' fun i ↦ Subring.mem_one_submodule_iff.symm.trans Submodule.mem_one
-    rw [hcomap, Submodule.map_comap_eq_of_surjective]
-    exact (LinearMap.equivOfDetNeZero g hdet).surjective
-  have h := Submodule.lengthIndex_map_right_self_eq_log_ordFrac_det K L.dual hdet
-  rw [hmap, Submodule.lengthIndex_of_le L.carrier_le_dual, ← LinearMap.det_toMatrix b', hg] at h
-  rw [← h, ← ENat.toNat_natCast L.valuation, ← length_discriminantModule hH]
+  rw [← LinearMap.lengthIndex_dualSubmodule_self_eq_log_ordFrac_det (ε := 1)
+    (hσ := L.starRingEnd_algebraMap_mem_one) (fun v w ↦ by rw [one_smul, L.isSymm.eq]) hH _ b,
+    ← dual_def, Submodule.lengthIndex_of_le L.carrier_le_dual, ← ENat.toNat_natCast L.valuation,
+    ← length_discriminantModule hH]
   -- Definitional: `L.DiscriminantModule` is `L^∨ ⧸ L.submoduleOf L^∨`, and `submoduleOf` is
   -- `comap` along the inclusion of `L^∨`.
   rfl
