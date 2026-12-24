@@ -60,10 +60,15 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `fibrationUmkehrMap_naturality` and `pullbackFibrationUmkehrMap_naturality`: it is natural in maps
   of squares, and of Hurewicz fibrations over `Y`.
 * `fibrationUmkehrMap_eq`: it does not depend on the continuation chain system along `φ`.
-* `IsMorseSmale.fibrationUmkehrMap_id_of_augment_eq`: along the identity it is the identity.
+* `IsMorseSmale.fibrationUmkehrMap_id_of_augment_eq`: along the identity it is the identity, given a
+  cell chain system `Γ` on the Latour cells which makes the DG Morse complex a Brown model (`hε`),
+  and the augmentation identity `ε(Γ(x)) = ∑ r, ε(T(x, r)) ε(Γ(r))` at the critical points `x` of
+  index `0` (`hnorm`).
 * `fibrationUmkehrMap_comp_homologyMap_eq_smul`: in equal dimensions, if `φ_* φ_!` is multiplication
-  by `r` on DG Morse homology with coefficients in the chains on the fibre, then `φ_!` followed by
-  `k_*` is multiplication by `r` on `H_j(Z')`;
+  by `r` on DG Morse homology with coefficients in the chains on the fibre, and the direct
+  continuation cocycle of `-f₀` and `-f₁` preserves the augmentations of the comparisons of `M₀`
+  and `M₁` at the critical points of index `0` (`hε`), then `φ_!` followed by `k_*` is
+  multiplication by `r` on `H_j(Z')`;
   `fibrationUmkehrMap_comp_homologyMap_eq_smul_of_augment_eq` gives this from conditions on the
   chains at the critical points of index `0`.
 
