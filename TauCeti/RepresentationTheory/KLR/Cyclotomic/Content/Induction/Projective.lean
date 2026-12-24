@@ -61,11 +61,12 @@ theorem commute_concatIdempotent_initialBlockMap (w : CyclotomicQuiverHeckeAlgeb
 /-- The block projection `e(β,ν)` absorbs the initial-block image of the content projection
 `e(β)`. -/
 @[simp]
-theorem concatIdempotent_mul_initialBlockMap_contentIdempotent :
+theorem concatIdempotent_mul_mkAlgHom_blockMap_contentIdempotent :
     concatIdempotent P Λ n m β ν *
-        initialBlockMap P Λ n (n + m) (by omega) (mkAlgHom (contentIdempotent β)) =
+        mkAlgHom (blockMap P 0 n (n + m) (by omega) (contentIdempotent β)) =
       concatIdempotent P Λ n m β ν := by
-  rw [(commute_concatIdempotent_initialBlockMap P Λ n m β ν _).eq, concatIdempotent_def,
+  rw [← initialBlockMap_mkAlgHom (by omega),
+    (commute_concatIdempotent_initialBlockMap P Λ n m β ν _).eq, concatIdempotent_def,
     ← mul_assoc, ← map_mul, (isIdempotentElem_mkAlgHom_contentIdempotent β).eq]
 
 variable {P Λ n m β ν}
@@ -104,7 +105,7 @@ theorem val_val_op_compressAlgHom_smul_inductionBimodule (z : CyclotomicQuiverHe
   have hx : x.val.val * initialBlockMap P Λ n (n + m) (by omega)
       (mkAlgHom (contentIdempotent β)) = x.val.val := by
     conv_lhs => rw [← val_val_inductionBimodule_mul_concatIdempotent x, mul_assoc,
-      concatIdempotent_mul_initialBlockMap_contentIdempotent]
+      initialBlockMap_mkAlgHom, concatIdempotent_mul_mkAlgHom_blockMap_contentIdempotent]
     exact val_val_inductionBimodule_mul_concatIdempotent x
   rw [val_val_op_smul_inductionBimodule, IsIdempotentElem.val_compressAlgHom, map_mul,
     ← mul_assoc, hx]
