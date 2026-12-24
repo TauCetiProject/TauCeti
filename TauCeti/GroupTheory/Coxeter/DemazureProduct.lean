@@ -10,7 +10,7 @@ public import TauCeti.GroupTheory.Coxeter.DiagramAutomorphism.Length
 public import TauCeti.GroupTheory.Coxeter.Matsumoto
 
 /-!
-# The Demazure product of a word
+# The Demazure product of words and of elements
 
 Let `cs : CoxeterSystem M W` be a Coxeter system. The **Demazure product** `δ(ω)` of a word
 `ω = i₁ ⋯ iᵣ` in the simple reflections is the product of its letters in the *0-Hecke monoid*,
@@ -73,7 +73,7 @@ Iwahori–Weyl groups in the study of affine Deligne–Lusztig varieties.
 * `CoxeterSystem.demazureProd_append`: `δ(ω ++ ω') = δ(ω) ⋆ δ(ω')` for arbitrary words.
 * `CoxeterSystem.one_demazureMul`, `CoxeterSystem.demazureMul_one`,
   `CoxeterSystem.demazureMul_assoc` and `CoxeterSystem.simple_demazureMul_simple`: the 0-Hecke
-  monoid laws; `CoxeterSystem.demazureMul_inv`: `(u ⋆ v)⁻¹ = v⁻¹ ⋆ u⁻¹`.
+  monoid laws; `CoxeterSystem.demazureMul_inv_rev`: `(u ⋆ v)⁻¹ = v⁻¹ ⋆ u⁻¹`.
 * `CoxeterSystem.demazureMul_eq_mul_iff`: `u ⋆ v = u v` exactly when `ℓ(u v) = ℓ u + ℓ v`.
 * `CoxeterSystem.bruhatLE_demazureMul_iff` and `CoxeterSystem.eq_demazureMul_iff`: **`u ⋆ v` is
   the greatest product `x y` with `x ≤ u` and `y ≤ v`**; `CoxeterSystem.demazureMul_mono`: it is
@@ -331,10 +331,11 @@ theorem prod_map_eq_of_wordProd_eq_demazureProd {G : Type*} [Monoid G] (f : B �
 /-! ### The Demazure product of two elements -/
 
 /-- The Demazure product of a concatenation depends on its second part only through the Demazure
-product of that part: reading the first part letter by letter acts on `δ` of the second. -/
+product of that part. -/
 theorem demazureProd_append_congr_right {ω₁ ω₂ : List B}
     (h : cs.demazureProd ω₁ = cs.demazureProd ω₂) (ω : List B) :
     cs.demazureProd (ω ++ ω₁) = cs.demazureProd (ω ++ ω₂) := by
+  -- Reading `ω` letter by letter acts on `δ` of the second part.
   induction ω with
   | nil => simpa using h
   | cons i ω ih =>
@@ -409,7 +410,8 @@ theorem demazureMul_assoc (u v w : W) :
   simp only [← demazureProd_append, List.append_assoc]
 
 /-- Inversion reverses the Demazure product: `(u ⋆ v)⁻¹ = v⁻¹ ⋆ u⁻¹`. -/
-theorem demazureMul_inv (u v : W) :
+@[simp]
+theorem demazureMul_inv_rev (u v : W) :
     (cs.demazureMul u v)⁻¹ = cs.demazureMul v⁻¹ u⁻¹ := by
   obtain ⟨α, rfl⟩ := cs.demazureProd_surjective u
   obtain ⟨β, rfl⟩ := cs.demazureProd_surjective v
@@ -565,7 +567,7 @@ theorem exists_bruhatLE_demazureMul_eq_mul_right (u v : W) :
     ∃ y, cs.BruhatLE y v ∧ cs.demazureMul u v = u * y ∧ ℓ (u * y) = ℓ u + ℓ y := by
   obtain ⟨x, hx, hxu, hℓ⟩ := cs.exists_bruhatLE_demazureMul_eq_mul_left v⁻¹ u⁻¹
   refine ⟨x⁻¹, by simpa using hx.inv, ?_, ?_⟩
-  · rw [← inv_inv (cs.demazureMul u v), demazureMul_inv, hxu, mul_inv_rev, inv_inv]
+  · rw [← inv_inv (cs.demazureMul u v), demazureMul_inv_rev, hxu, mul_inv_rev, inv_inv]
   · rw [← cs.length_inv (u * x⁻¹), mul_inv_rev, inv_inv, hℓ, cs.length_inv, cs.length_inv,
       add_comm]
 
@@ -605,6 +607,7 @@ variable (e : B ≃ B) (he : ∀ i i', M (e i) (e i') = M i i')
 
 /-- The automorphism induced by a diagram automorphism `e` sends the Demazure product of a word to
 the Demazure product of the word with its letters permuted by `e`. -/
+@[simp]
 theorem diagramAut_demazureProd (ω : List B) :
     cs.diagramAut e he (cs.demazureProd ω) = cs.demazureProd (ω.map e) := by
   induction ω with
@@ -621,6 +624,7 @@ theorem diagramAut_demazureProd (ω : List B) :
         cs.demazureProd_cons_of_not_isLeftDescent hd', map_mul, diagramAut_simple, ih]
 
 /-- **Diagram automorphisms preserve the Demazure product**: `e(u ⋆ v) = e(u) ⋆ e(v)`. -/
+@[simp]
 theorem diagramAut_demazureMul (u v : W) :
     cs.diagramAut e he (cs.demazureMul u v) =
       cs.demazureMul (cs.diagramAut e he u) (cs.diagramAut e he v) := by
