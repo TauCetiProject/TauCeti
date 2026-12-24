@@ -48,6 +48,11 @@ Gaussian field and in the continuity criteria derived from it.
   second-order field, a finite entropy integral up to `diam T / 2` forces a finite diameter.
 * `TauCeti.entropyIntegral_eq_of_canonicalDiam_le`: the entropy integral does not grow beyond
   the diameter.
+* `TauCeti.tendsto_entropyIntegral_nhds_zero`: an entropy integral that is finite at some positive
+  radius tends to `0` at `0`.
+* `TauCeti.IsSecondOrderField.totallyBounded_of_entropyIntegral_lt_top`: for a second-order
+  field, a finite entropy integral up to `diam T / 2` makes `T` totally bounded for the canonical
+  pseudometric.
 * `TauCeti.IsSecondOrderField.canonicalCoveringNumber_eq_coveringNumber`: for a second-order
   field and `ε ≥ 0`, `N(ε)` is Mathlib's `Metric.coveringNumber` of `T` for the canonical
   pseudometric, so Mathlib's comparisons with packing numbers apply.
@@ -64,8 +69,8 @@ public section
 
 noncomputable section
 
-open MeasureTheory Set
-open scoped ENNReal NNReal
+open Filter MeasureTheory Set
+open scoped ENNReal NNReal Topology
 
 namespace TauCeti
 
@@ -255,6 +260,34 @@ theorem entropyIntegral_def (f : T → Ω → ℝ) (P : Measure Ω) (δ : ℝ≥
 theorem entropyIntegral_mono : Monotone (entropyIntegral f P) :=
   fun _ _ hδ ↦ lintegral_mono_set fun _ hε ↦ ⟨hε.1, hε.2.trans hδ⟩
 
+@[simp]
+theorem entropyIntegral_zero : entropyIntegral f P 0 = 0 := by
+  have : {ε : ℝ | 0 < ε ∧ ENNReal.ofReal ε ≤ 0} = ∅ :=
+    eq_empty_of_forall_notMem fun ε hε ↦ (ENNReal.ofReal_pos.mpr hε.1).not_ge hε.2
+  rw [entropyIntegral_def, this, Measure.restrict_empty, lintegral_zero_measure]
+
+/-- The entropy integral is continuous at `0` as soon as it is finite at some radius `δ₀ > 0`:
+`∫_0^δ H(ε)^{1/2} dε → 0` as `δ → 0`. -/
+theorem tendsto_entropyIntegral_nhds_zero {δ₀ : ℝ≥0∞} (hδ₀ : δ₀ ≠ 0)
+    (h : entropyIntegral f P δ₀ ≠ ⊤) : Tendsto (entropyIntegral f P) (𝓝 0) (𝓝 0) := by
+  set A : ℝ≥0∞ → Set ℝ := fun δ ↦ {ε : ℝ | 0 < ε ∧ ENNReal.ofReal ε ≤ δ}
+  have hA (δ : ℝ≥0∞) : MeasurableSet (A δ) :=
+    measurableSet_Ioi.inter (measurableSet_le ENNReal.measurable_ofReal measurable_const)
+  -- The set of radii `(0, δ]` has length at most `δ`.
+  have hvol (δ : ℝ≥0∞) : volume (A δ) ≤ δ := by
+    rcases eq_or_ne δ ⊤ with rfl | hδ
+    · exact le_top
+    calc volume (A δ) ≤ volume (Ioc 0 δ.toReal) :=
+          measure_mono fun ε hε ↦ ⟨hε.1, (ENNReal.ofReal_le_iff_le_toReal hδ).mp hε.2⟩
+      _ = δ := by rw [Real.volume_Ioc, sub_zero, ENNReal.ofReal_toReal hδ]
+  have hμ : Tendsto (fun δ ↦ volume.restrict (A δ₀) (A δ)) (𝓝 0) (𝓝 0) :=
+    tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds tendsto_id (fun _ ↦ zero_le)
+      fun δ ↦ (Measure.restrict_apply_le _ _).trans (hvol δ)
+  refine (tendsto_setLIntegral_zero h hμ).congr' ?_
+  filter_upwards [eventually_le_nhds (pos_iff_ne_zero.mpr hδ₀)] with δ hδ
+  have hsub : A δ ⊆ A δ₀ := fun ε hε ↦ ⟨hε.1, hε.2.trans hδ⟩
+  rw [Measure.restrict_restrict (hA δ), inter_eq_left.mpr hsub, entropyIntegral_def]
+
 /-- A lower bound `c ≤ H(ε)^{1/2}` on `(0, b]` gives the lower bound `c b` for the entropy
 integral up to any `δ ≥ b`. -/
 theorem mul_ofReal_le_entropyIntegral {c : ℝ≥0∞} {b : ℝ} {δ : ℝ≥0∞}
@@ -311,6 +344,33 @@ theorem canonicalCoveringNumber_lt_top_of_entropyIntegral_lt_top
     exact ENat.one_lt_top
   exact lt_top_iff_ne_top.mpr fun htop ↦ h.ne
     (entropyIntegral_eq_top_of_canonicalCoveringNumber_eq_top (ENNReal.half_pos h0).ne' hε htop)
+
+/-- A finite entropy integral up to `diam T / 2` makes the entropy integral continuous at `0`. -/
+theorem tendsto_entropyIntegral_nhds_zero_of_lt_top
+    (h : entropyIntegral f P (canonicalDiam f P / 2) < ⊤) :
+    Tendsto (entropyIntegral f P) (𝓝 0) (𝓝 0) := by
+  rcases eq_or_ne (canonicalDiam f P) 0 with h0 | h0
+  · -- For `diam T = 0`, the entropy integral vanishes identically.
+    have hJ (δ : ℝ≥0∞) : entropyIntegral f P δ = 0 := by
+      rw [entropyIntegral_eq_of_canonicalDiam_le (h0 ▸ zero_le), h0, entropyIntegral_zero]
+    rw [show entropyIntegral f P = fun _ ↦ 0 from funext hJ]
+    exact tendsto_const_nhds
+  · exact tendsto_entropyIntegral_nhds_zero (ENNReal.half_pos h0).ne' h.ne
+
+/-- For a second-order field, a finite entropy integral up to `diam T / 2` makes the index set
+totally bounded for the canonical pseudometric. -/
+theorem IsSecondOrderField.totallyBounded_of_entropyIntegral_lt_top (hf : IsSecondOrderField f P)
+    (h : entropyIntegral f P (canonicalDiam f P / 2) < ⊤) :
+    letI := hf.canonicalPseudoMetricSpace
+    TotallyBounded (univ : Set T) := by
+  let := hf.canonicalPseudoMetricSpace
+  refine Metric.totallyBounded_iff.mpr fun ε hε ↦ ?_
+  obtain ⟨C, hC⟩ := canonicalCoveringNumber_lt_top_iff.mp
+    (canonicalCoveringNumber_lt_top_of_entropyIntegral_lt_top h (half_pos hε))
+  refine ⟨C, C.finite_toSet, fun t _ ↦ ?_⟩
+  obtain ⟨c, hc, htc⟩ := hC t
+  exact mem_iUnion₂.mpr ⟨c, hc, Metric.mem_ball.mpr <|
+    ((hf.dist_eq_canonicalDist t c).trans_le htc).trans_lt (half_lt_self hε)⟩
 
 /-- For a second-order field, a finite entropy integral up to `diam T / 2` forces a finite
 diameter: if `diam T = ∞`, no single ball covers `T`, so `H^{1/2} ≥ (log 2)^{1/2}` on

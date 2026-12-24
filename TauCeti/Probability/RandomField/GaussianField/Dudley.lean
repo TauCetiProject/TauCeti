@@ -42,7 +42,9 @@ finite entropy integral makes the expected modulus tend to `0` with `δ`.
   `E max_{t ∈ F} (X t − X c) ≤ 12 J(diam T / 2)` and `E max |X t − X s| ≤ 30 J(δ)`, for every
   process `X` whose increments are sub-Gaussian with variance proxy `d(s, t)²`.
 * `ProbabilityTheory.IsGaussianProcess.hasSubgaussianMGF_fun_sub`: an increment `f s − f t` of a
-  Gaussian field with `E f s = E f t` is sub-Gaussian with variance proxy `d(s, t)²`.
+  Gaussian field with `E f s = E f t` is sub-Gaussian with variance proxy `d(s, t)²`; for any
+  means, `ProbabilityTheory.IsGaussianProcess.hasSubgaussianMGF_sub_integral_sub`: so is the
+  centred increment `(f s − E f s) − (f t − E f t)`.
 * `ProbabilityTheory.IsGaussianProcess.ofReal_integral_sup'_le_entropyIntegral`: Dudley's bound
   `E max_F f ≤ 12 J(diam T / 2)` for a centred Gaussian field, in `ℝ≥0∞`.
 * `ProbabilityTheory.IsGaussianProcess.ofReal_integral_sup'_abs_sub_le_entropyIntegral`: Dudley's
@@ -522,6 +524,22 @@ theorem hasSubgaussianMGF_fun_sub (hf : IsGaussianProcess f P) {s t : T}
     simp
   rw [hmean, hvar] at hlaw
   exact hlaw.hasSubgaussianMGF
+
+/-- The centred increment `(f s − E f s) − (f t − E f t)` of a Gaussian field is sub-Gaussian with
+variance proxy the squared canonical distance `d(s, t)² = Var(f s − f t) + (E f s − E f t)²`. -/
+theorem hasSubgaussianMGF_sub_integral_sub (hf : IsGaussianProcess f P) (s t : T) :
+    HasSubgaussianMGF (fun ω ↦ (f s ω - P[f s]) - (f t ω - P[f t]))
+      (canonicalDist f P s t ^ 2).toNNReal P := by
+  have := hf.isProbabilityMeasure
+  have hlaw := (hf.hasGaussianLaw_fun_sub (s := s) (t := t)).hasLaw_gaussianReal
+  rw [integral_sub (hf.hasGaussianLaw_eval s).integrable (hf.hasGaussianLaw_eval t).integrable]
+    at hlaw
+  have h0 := gaussianReal_sub_const hlaw (P[f s] - P[f t])
+  rw [sub_self] at h0
+  refine (h0.hasSubgaussianMGF.congr (.of_forall fun ω ↦ by ring)).mono
+    (Real.toNNReal_le_toNNReal ?_)
+  rw [hf.isSecondOrderField.canonicalDist_sq_eq_variance_add]
+  exact le_add_of_nonneg_right (sq_nonneg _)
 
 /-- **Dudley's entropy bound** for the supremum of a centred Gaussian field: for every finite
 nonempty `F ⊆ T`, `E max_F f ≤ 12 ∫_0^{diam T / 2} H(ε)^{1/2} dε`, as an inequality in `ℝ≥0∞`
