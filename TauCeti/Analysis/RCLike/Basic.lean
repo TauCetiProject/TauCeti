@@ -57,6 +57,8 @@ public import Mathlib.Analysis.RCLike.Basic
 * `RCLike.eNorm_ofReal_inv_toReal`: for a nonzero `a : ℝ≥0∞`, the scalar `a.toReal⁻¹` has
   extended norm `a⁻¹`, the factor rescaling an element of finite nonzero extended norm `a` to
   extended norm `1`.
+* `TauCeti.norm_div_toReal_le_of_enorm_le_mul`: an extended norm bound with a mass factor gives
+  a real norm bound after division by the real value of that mass.
 * `RCLike.mul_div_mul_mul_cancel_of_norm_le`, `RCLike.norm_div_mul_le_abs_of_norm_le`: if
   `‖z‖ ≤ c * a * b` for reals `a` and `b`, then `z = a * (z / (a * b)) * b`, also when
   `a * b = 0`, and `‖z / (a * b)‖ ≤ |c|`.
@@ -82,6 +84,15 @@ theorem eNorm_ofReal (r : ℝ) : ‖(r : K)‖ₑ = ‖r‖ₑ :=
 sides vanish. -/
 theorem eNorm_ofReal_inv_toReal {a : ℝ≥0∞} (h₀ : a ≠ 0) : ‖((a.toReal⁻¹ : ℝ) : K)‖ₑ = a⁻¹ := by
   rw [eNorm_ofReal, ← ENNReal.toReal_inv, Real.eNorm_toReal (ENNReal.inv_ne_top.2 h₀)]
+
+/-- If `‖z‖ₑ ≤ D * m` with `D` finite, then `‖z / m.toReal‖ ≤ D.toReal`. -/
+theorem _root_.TauCeti.norm_div_toReal_le_of_enorm_le_mul {𝕜 : Type*} [RCLike 𝕜]
+    {z : 𝕜} {m D : ℝ≥0∞}
+    (hD : D ≠ ∞) (h : ‖z‖ₑ ≤ D * m) :
+    ‖z / (m.toReal : 𝕜)‖ ≤ D.toReal := by
+  have hdiv : ‖z‖ₑ / m ≤ D := ENNReal.div_le_of_le_mul h
+  simpa [norm_div, RCLike.norm_ofReal, abs_of_nonneg ENNReal.toReal_nonneg] using
+    ENNReal.toReal_mono hD hdiv
 
 /-- The norm of a scalar is at most the sum of the absolute values of its real and imaginary
 parts. -/
