@@ -83,9 +83,8 @@ theorem subsingleton_iff_forall_subsingleton_tensorProduct {ι : Type*} {P : ι 
 theorem subsingleton_iff_forall_subsingleton_residueField_tensorProduct [Module.Finite R M] :
     Subsingleton M ↔ ∀ p : PrimeSpectrum R, Subsingleton (p.asIdeal.ResidueField ⊗[R] M) :=
   subsingleton_iff_forall_subsingleton_tensorProduct fun m hm ↦
-    ⟨⟨m, hm.isPrime⟩, Ideal.smul_top_ne_top_of_le_annihilator fun r hr ↦
-      Module.mem_annihilator.mpr fun x ↦ by
-        rw [Algebra.smul_def, RingHom.mem_ker.mp (m.ker_algebraMap_residueField.ge hr), zero_mul]⟩
+    ⟨⟨m, hm.isPrime⟩,
+      Ideal.smul_top_ne_top_of_le_ker_algebraMap m.ker_algebraMap_residueField.ge⟩
 
 /-- A faithful finite module has nonzero fibre `κ(p) ⊗[R] M` at every prime `p`. -/
 theorem finrank_residueField_pos_of_faithfulSMul [Module.Finite R M] [FaithfulSMul R M]
@@ -153,10 +152,8 @@ theorem surjective_iff_forall_surjective_lTensor_residueField (f : M →ₗ[R] N
     Function.Surjective f ↔
       ∀ p : PrimeSpectrum R, Function.Surjective (f.lTensor p.asIdeal.ResidueField) :=
   surjective_iff_forall_surjective_lTensor (fun m hm ↦
-    ⟨⟨m, hm.isPrime⟩, Ideal.smul_top_ne_top_of_le_annihilator fun r hr ↦
-      Module.mem_annihilator.mpr fun x ↦ by
-        rw [Algebra.smul_def, RingHom.mem_ker.mp (m.ker_algebraMap_residueField.ge hr),
-          zero_mul]⟩) f
+    ⟨⟨m, hm.isPrime⟩,
+      Ideal.smul_top_ne_top_of_le_ker_algebraMap m.ker_algebraMap_residueField.ge⟩) f
 
 /-- A linear map from a finite module to a finite projective module is bijective iff it is
 bijective on the fibre at every prime. -/

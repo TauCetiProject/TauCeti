@@ -67,6 +67,8 @@ of an ideal on a module, complementing `Mathlib/RingTheory/Ideal/Operations.lean
   module over `R`.
 * `Ideal.smul_top_ne_top_of_le_annihilator`: if `I` annihilates a nontrivial `R`-module `M`,
   then `I • M ≠ M`.
+* `Ideal.smul_top_ne_top_of_le_ker_algebraMap`: if `I` lies in the kernel of `R → S` with `S` a
+  nontrivial `R`-algebra, then `I • S ≠ S`.
 * `Ideal.span_range_fin_two_eq_top_iff`: a pair generates the unit ideal exactly when its entries
   are coprime.
 * `Ideal.mem_span_pair_sq`: the elements of `(u, v)²` are the binary quadratic forms in `u, v`.
@@ -320,6 +322,13 @@ theorem mem_iff_notMem_of_mul_mem_of_mul_notMem_sq (P : Ideal R) [P.IsPrime] {x 
     (h : x * y ∈ P) (hsq : x * y ∉ P ^ 2) : x ∈ P ↔ y ∉ P :=
   ⟨fun hx hy ↦ hsq (by simpa [pow_two] using mul_mem_mul hx hy),
     fun hy ↦ (‹P.IsPrime›.mem_or_mem h).resolve_right hy⟩
+
+/-- If an ideal `I` of `R` lies in the kernel of the structure map of a nontrivial `R`-algebra `S`,
+then `I • S ≠ S`. -/
+theorem smul_top_ne_top_of_le_ker_algebraMap {S : Type*} [Semiring S] [Algebra R S] [Nontrivial S]
+    {I : Ideal R} (h : I ≤ RingHom.ker (algebraMap R S)) : I • (⊤ : Submodule R S) ≠ ⊤ :=
+  smul_top_ne_top_of_le_annihilator fun r hr ↦ Module.mem_annihilator.mpr fun x ↦ by
+    rw [Algebra.smul_def, RingHom.mem_ker.mp (h hr), zero_mul]
 
 end CommSemiring
 

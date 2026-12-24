@@ -45,10 +45,8 @@ variable {A M N : Type*} [NormedCommRing A] [HasSummableGeomSeries A]
 private theorem exists_smul_top_residueField_ne_top (m : Ideal A) (hm : m.IsMaximal) :
     ∃ x : Spectrum A, m • (⊤ : Submodule A x.toMulRingSeminorm.ResidueField) ≠ ⊤ := by
   obtain ⟨x, rfl⟩ := m.exists_ker_toMulRingSeminorm_eq
-  refine ⟨x, Ideal.smul_top_ne_top_of_le_annihilator fun a ha ↦
-    Module.mem_annihilator.mpr fun y ↦ ?_⟩
-  rw [Algebra.smul_def, mul_eq_zero_of_left]
-  rw [MulRingSeminorm.algebraMap_residueField_apply, ← RingHom.mem_ker,
+  refine ⟨x, Ideal.smul_top_ne_top_of_le_ker_algebraMap fun a ha ↦ ?_⟩
+  rw [RingHom.mem_ker, MulRingSeminorm.algebraMap_residueField_apply, ← RingHom.mem_ker,
     MulRingSeminorm.ker_residueMap]
   exact ha
 
