@@ -33,7 +33,8 @@ The **sensitivity theorem** follows: the degree of a Boolean function `f` is at 
 its sensitivity. For `f` not constant, take a monomial of largest degree in the multilinear
 polynomial that represents `f` and set the other variables to `false`. The number of inputs on which
 the result agrees with the parity function is not half of all inputs, so Huang's theorem applies to
-the larger of the two classes.
+the larger of the two classes. This reduction to induced subgraphs of the cube is due to
+Gotsman and Linial, who conjectured the bound.
 
 ## Main statements
 
@@ -49,6 +50,8 @@ the larger of the two classes.
   coordinates, and Theorem 1.4.
 * Harry Buhrman and Ronald de Wolf, *Complexity measures and decision tree complexity: a
   survey*, Theoretical Computer Science 288 (2002), 21–43, Lemma 4.
+* Craig Gotsman and Nathan Linial, *The equivalence of two problems on the cube*,
+  J. Combin. Theory Ser. A 61 (1992), 142–146.
 -/
 
 public section
