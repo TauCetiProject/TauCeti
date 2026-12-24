@@ -15,8 +15,8 @@ import TauCeti.Topology.Algebra.Module.LinearTopology.Completion
 /-!
 # The completed tensor product `V ⊗^! W` of linearly topologized modules
 
-Let `V` and `W` be topological modules over a commutative ring `R`, with `R` discrete. The tensor
-product `V ⊗[R] W` carries the linear topology in which the kernels of the maps
+Let `V` and `W` be topological modules over a commutative ring `R`; no topology on `R` is involved.
+The tensor product `V ⊗[R] W` carries the linear topology in which the kernels of the maps
 
 `V ⊗ W → (V / U) ⊗ (W / T)`, for `U ⊆ V` and `T ⊆ W` open submodules,
 
