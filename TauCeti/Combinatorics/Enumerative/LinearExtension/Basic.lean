@@ -48,14 +48,12 @@ theorem lt_of_apply_lt [Preorder P] (w : LinExt P n) {a b : Fin n} (h : w.val a 
     a < b := by
   simpa using w.property h
 
-/-- The elements in the positions `i` and `i + 1` of a linear extension of a partial order are
-incomparable exactly when the first is not smaller than the second. -/
-theorem incompRel_iff_not_lt [PartialOrder P] (w : LinExt P n) {i : ℕ} (hi : i + 1 < n) :
-    IncompRel (· ≤ ·) (w.val ⟨i, by omega⟩) (w.val ⟨i + 1, hi⟩) ↔
-      ¬ w.val ⟨i, by omega⟩ < w.val ⟨i + 1, hi⟩ := by
-  have hne : w.val ⟨i + 1, hi⟩ ≠ w.val ⟨i, by omega⟩ := w.val.injective.ne (by simp)
-  have hnle : ¬ w.val ⟨i + 1, hi⟩ ≤ w.val ⟨i, by omega⟩ := fun hle =>
-    absurd (w.lt_of_apply_lt (hle.lt_of_ne hne)) (by simp [Fin.lt_def])
+/-- Two elements of a partial order are incomparable exactly when the one that comes earlier in a
+linear extension is not smaller than the other. -/
+theorem incompRel_iff_not_lt [PartialOrder P] (w : LinExt P n) {a b : Fin n} (hab : a < b) :
+    IncompRel (· ≤ ·) (w.val a) (w.val b) ↔ ¬ w.val a < w.val b := by
+  have hnle : ¬ w.val b ≤ w.val a := fun hle =>
+    hab.not_gt (w.lt_of_apply_lt (hle.lt_of_ne (w.val.injective.ne hab.ne')))
   exact ⟨IncompRel.not_lt, (not_le_iff_lt_or_incompRel.1 hnle).resolve_left⟩
 
 end LinExt

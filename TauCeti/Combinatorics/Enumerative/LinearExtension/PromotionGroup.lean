@@ -17,9 +17,9 @@ elements in the positions `i` and `i + 1` when these are incomparable, are invol
 the generators `0, …, n - 2` in which neighbouring generators have a product of infinite order and
 all other distinct generators commute (`TauCeti.promotionCoxeterMatrix`). So this group maps to the
 permutations of the linear extensions, the `i`-th generator going to `τ_i`
-(`TauCeti.LinExt.promotionGroupHom`), and it acts transitively. An identity between words that holds
-in the group therefore holds for the operators on the linear extensions of every poset with `n`
-elements.
+(`TauCeti.LinExt.promotionGroupHom`), and it acts pretransitively: any two linear
+extensions are related by an element of the group. An identity between words that holds in the group
+therefore holds for the operators on the linear extensions of every poset with `n` elements.
 
 ## Main definitions
 
@@ -30,7 +30,7 @@ elements.
 
 ## Main results
 
-* `TauCeti.LinExt.isPretransitive_range_promotionGroupHom`: the group acts transitively.
+* `TauCeti.LinExt.isPretransitive_range_promotionGroupHom`: the group acts pretransitively.
 
 ## References
 
@@ -42,7 +42,7 @@ elements.
   `EnumerativeCombinatorics/Poset/Promotion/TauOperator.lean` at commit
   `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa`: `EnumerativeCombinatorics.TauGroup`,
   `EnumerativeCombinatorics.isTauFamily_tauOp` and `EnumerativeCombinatorics.tauAct_eq_of_prod_eq`.
-  There the group is given by an explicit presentation; the transitivity is not in that file.
+  There the group is given by an explicit presentation; the pretransitivity is not in that file.
 -/
 
 public section
@@ -105,7 +105,9 @@ theorem exists_promotionGroupHom_apply_eq (w v : LinExt P n) :
       simpa using hg
     · exact ⟨g, by simpa [w.tau_of_le hi] using hg⟩
 
-/-- **The group acts transitively** on the linear extensions of `P`. -/
+/-- **The group acts pretransitively** on the linear extensions of `P`: any two are related by an
+element of the group. There may be no linear extensions, for instance if `P` does not have `n`
+elements. -/
 theorem isPretransitive_range_promotionGroupHom :
     MulAction.IsPretransitive (promotionGroupHom P n).range (LinExt P n) where
   exists_smul_eq w v := by

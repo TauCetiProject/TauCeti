@@ -85,7 +85,7 @@ noncomputable def tau (w : LinExt P n) (i : ℕ) : LinExt P n :=
   else w
 
 /-- `τ_i` exchanges the elements in the positions `i` and `i + 1` when the first is not smaller. -/
-theorem coe_tau_of_not_lt (w : LinExt P n) {i : ℕ} (hi : i + 1 < n)
+theorem val_tau_of_not_lt (w : LinExt P n) {i : ℕ} (hi : i + 1 < n)
     (h : ¬ w.val ⟨i, by omega⟩ < w.val ⟨i + 1, hi⟩) :
     (w.tau i).val = (swap ⟨i, by omega⟩ ⟨i + 1, hi⟩).trans w.val := by
   rw [tau, dite_eq_left ⟨hi, h⟩]
@@ -97,6 +97,7 @@ theorem tau_of_lt (w : LinExt P n) {i : ℕ} (hi : i + 1 < n)
   rw [tau, dite_eq_right fun h' => h'.2 h]
 
 /-- `τ_i` is the identity when there is no position `i + 1`. -/
+@[simp]
 theorem tau_of_le (w : LinExt P n) {i : ℕ} (hi : n ≤ i + 1) : w.tau i = w := by
   rw [tau, dite_eq_right fun h' => absurd h'.1 (by omega)]
 
@@ -106,15 +107,15 @@ theorem tau_eq_self_iff (w : LinExt P n) {i : ℕ} (hi : i + 1 < n) :
     w.tau i = w ↔ w.val ⟨i, by omega⟩ < w.val ⟨i + 1, hi⟩ := by
   refine ⟨fun h => by_contra fun hlt => ?_, w.tau_of_lt hi⟩
   have := congr(($h).val ⟨i, by omega⟩)
-  simp [w.coe_tau_of_not_lt hi hlt] at this
+  simp [w.val_tau_of_not_lt hi hlt] at this
 
 /-- `τ_i` does not move the elements in positions other than `i` and `i + 1`. -/
-theorem tau_apply_of_ne (w : LinExt P n) {i : ℕ} {a : Fin n} (h : (a : ℕ) ≠ i)
+theorem val_tau_apply_of_ne (w : LinExt P n) {i : ℕ} {a : Fin n} (h : (a : ℕ) ≠ i)
     (h' : (a : ℕ) ≠ i + 1) : (w.tau i).val a = w.val a := by
   rcases lt_or_ge (i + 1) n with hi | hi
   · by_cases hlt : w.val ⟨i, by omega⟩ < w.val ⟨i + 1, hi⟩
     · rw [w.tau_of_lt hi hlt]
-    · rw [w.coe_tau_of_not_lt hi hlt, trans_apply, swap_apply_of_ne_of_ne] <;>
+    · rw [w.val_tau_of_not_lt hi hlt, trans_apply, swap_apply_of_ne_of_ne] <;>
         simpa [Fin.ext_iff]
   · rw [w.tau_of_le hi]
 
@@ -124,9 +125,9 @@ theorem tau_tau (w : LinExt P n) (i : ℕ) : (w.tau i).tau i = w := by
   rcases lt_or_ge (i + 1) n with hi | hi
   · by_cases hlt : w.val ⟨i, by omega⟩ < w.val ⟨i + 1, hi⟩
     · rw [w.tau_of_lt hi hlt, w.tau_of_lt hi hlt]
-    · have h := w.coe_tau_of_not_lt hi hlt
+    · have h := w.val_tau_of_not_lt hi hlt
       apply Subtype.ext
-      rw [coe_tau_of_not_lt _ hi, h, ← trans_assoc, swap_swap, refl_trans]
+      rw [val_tau_of_not_lt _ hi, h, ← trans_assoc, swap_swap, refl_trans]
       -- the first of the exchanged elements is not smaller, as it came later in `w`
       intro h'
       simp only [h, trans_apply, swap_apply_left, swap_apply_right] at h'
@@ -142,13 +143,13 @@ theorem tau_comm (w : LinExt P n) {i j : ℕ} (hij : i + 1 < j) :
   have hi : i + 1 < n := by omega
   -- neither operator changes the condition under which the other one exchanges two elements
   have hi₁ : (w.tau j).val ⟨i, by omega⟩ = w.val ⟨i, by omega⟩ :=
-    w.tau_apply_of_ne (by simp; omega) (by simp; omega)
+    w.val_tau_apply_of_ne (by simp; omega) (by simp; omega)
   have hi₂ : (w.tau j).val ⟨i + 1, hi⟩ = w.val ⟨i + 1, hi⟩ :=
-    w.tau_apply_of_ne (by simp; omega) (by simp; omega)
+    w.val_tau_apply_of_ne (by simp; omega) (by simp; omega)
   have hj₁ : (w.tau i).val ⟨j, by omega⟩ = w.val ⟨j, by omega⟩ :=
-    w.tau_apply_of_ne (by simp; omega) (by simp; omega)
+    w.val_tau_apply_of_ne (by simp; omega) (by simp; omega)
   have hj₂ : (w.tau i).val ⟨j + 1, hj⟩ = w.val ⟨j + 1, hj⟩ :=
-    w.tau_apply_of_ne (by simp; omega) (by simp; omega)
+    w.val_tau_apply_of_ne (by simp; omega) (by simp; omega)
   by_cases hwi : w.val ⟨i, by omega⟩ < w.val ⟨i + 1, hi⟩
   · rw [w.tau_of_lt hi hwi, tau_of_lt _ hi (by rwa [hi₁, hi₂])]
   by_cases hwj : w.val ⟨j, by omega⟩ < w.val ⟨j + 1, hj⟩
@@ -158,8 +159,8 @@ theorem tau_comm (w : LinExt P n) {i j : ℕ} (hij : i + 1 < j) :
   have hwi' : ¬ (w.tau j).val ⟨i, by omega⟩ < (w.tau j).val ⟨i + 1, hi⟩ := by rwa [hi₁, hi₂]
   have hwj' : ¬ (w.tau i).val ⟨j, by omega⟩ < (w.tau i).val ⟨j + 1, hj⟩ := by rwa [hj₁, hj₂]
   apply Subtype.ext
-  simp only [coe_tau_of_not_lt _ hj hwj', coe_tau_of_not_lt _ hi hwi', w.coe_tau_of_not_lt hi hwi,
-    w.coe_tau_of_not_lt hj hwj, ← trans_assoc, ← Perm.mul_def, hswap]
+  simp only [val_tau_of_not_lt _ hj hwj', val_tau_of_not_lt _ hi hwi', w.val_tau_of_not_lt hi hwi,
+    w.val_tau_of_not_lt hj hwj, ← trans_assoc, ← Perm.mul_def, hswap]
 
 /-- The operator `τ_i` as a permutation of the linear extensions of `P`. -/
 noncomputable def tauPerm (P : Type*) [Preorder P] (n i : ℕ) : Perm (LinExt P n) :=
@@ -168,6 +169,12 @@ noncomputable def tauPerm (P : Type*) [Preorder P] (n i : ℕ) : Perm (LinExt P 
 @[simp]
 theorem tauPerm_apply (i : ℕ) (w : LinExt P n) : tauPerm P n i w = w.tau i :=
   (rfl)
+
+/-- The permutation `τ_i` is the identity when there is no position `i + 1`. -/
+@[simp]
+theorem tauPerm_of_le {i : ℕ} (hi : n ≤ i + 1) : tauPerm P n i = 1 := by
+  ext1 w
+  simp [hi]
 
 @[simp]
 theorem tauPerm_mul_self (i : ℕ) : tauPerm P n i * tauPerm P n i = 1 := by
@@ -201,7 +208,7 @@ theorem exists_foldl_tau_eq (w v : LinExt P n) : ∃ l : List ℕ, l.foldl tau w
       rw [hl]
       exact fun h => hlt.not_gt (by simpa using v.property h)
     refine ⟨l ++ [i], ?_⟩
-    simp only [List.foldl_append, List.foldl_cons, List.foldl_nil, coe_tau_of_not_lt _ hj hnlt, hl,
+    simp only [List.foldl_append, List.foldl_cons, List.foldl_nil, val_tau_of_not_lt _ hj hnlt, hl,
       Perm.mul_def, trans_assoc]
   have h1 : (w.val.trans v.val.symm : Perm (Fin n)) * σ = 1 :=
     (Perm.monotone_iff _).1 (by simpa only [Perm.coe_mul, coe_trans] using hσ)
