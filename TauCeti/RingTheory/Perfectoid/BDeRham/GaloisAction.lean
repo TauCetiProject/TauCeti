@@ -22,6 +22,7 @@ preserves the filtration `Fil^n = t^n B_dR⁺` (`TauCeti.smul_mem_bDeRhamFil`).
 
 * `TauCeti.PadicComplexInt.smul_bDeRhamPlus_eq`, `TauCeti.PadicComplexInt.smul_bDeRham_eq`: `σ`
   acts by the maps induced by `galoisEquiv σ`.
+* `TauCeti.PadicComplexInt.bDeRhamPlusResidue_smul`: `θ : B_dR⁺ → ℂ_p` is Galois-equivariant.
 
 ## References
 
@@ -46,5 +47,29 @@ theorem smul_bDeRham_eq (σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p) (x : BDeRham 
     σ • x = bDeRhamMap p (galoisEquiv σ).toRingHom
       (map_ker_fontaineThetaInvertP_ringEquiv p (galoisEquiv σ)) x := by
   simp only [BDeRham.smul_def, toRingHom_eq_galoisEquiv]
+
+local notation "O" => 𝓞_ℂ_[p]
+
+/-- **`θ` is Galois-equivariant.** The residue map `θ : B_dR⁺ → ℂ_p` intertwines the action of
+`Gal(PadicAlgCl p / K)` on `B_dR⁺` with its action on `ℂ_p`. -/
+theorem bDeRhamPlusResidue_smul (σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p) (x : BDeRhamPlus O p) :
+    bDeRhamPlusResidue p ℂ_[p] O (σ • x) = σ • bDeRhamPlusResidue p ℂ_[p] O x := by
+  have : IsLocalization.Away (p : O) ℂ_[p] :=
+    PreValuationRing.isLocalization_away_of_isFractionRing
+      (Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero) ℂ_[p]
+  -- Both sides are ring maps out of `O[1/p]` evaluated at `θ x`; compare them on `O`.
+  have h : (IsLocalization.algEquiv (Submonoid.powers (p : O)) (Localization.Away (p : O))
+      ℂ_[p]).toRingHom.comp (Localization.awayNatCastMap p (galoisEquiv σ).toRingHom) =
+      (MulSemiringAction.toRingHom _ ℂ_[p] σ).comp
+        (IsLocalization.algEquiv (Submonoid.powers (p : O)) (Localization.Away (p : O))
+          ℂ_[p]).toRingHom := by
+    refine IsLocalization.ringHom_ext (Submonoid.powers (p : O)) (RingHom.ext fun a ↦ ?_)
+    simp only [RingHom.comp_apply, Localization.awayNatCastMap_algebraMap,
+      MulSemiringAction.toRingHom_apply, RingEquiv.coe_toRingHom, AlgEquiv.coe_toRingEquiv,
+      AlgEquiv.commutes]
+    exact galoisEquiv_apply_coe σ a
+  rw [bDeRhamPlusResidue_apply, bDeRhamPlusResidue_apply, smul_bDeRhamPlus_eq,
+    fontaineThetaBDeRhamPlus_bDeRhamPlusMap]
+  exact RingHom.congr_fun h _
 
 end TauCeti.PadicComplexInt
