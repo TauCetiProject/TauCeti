@@ -59,8 +59,7 @@ theorem exists_mem_range_inclusion_of_support_cover {X : Scheme} {ι : Type*}
     rw [← range_subschemeι]
     exact Set.mem_range_self x
   obtain ⟨i, hi⟩ := hs _ hx
-  change D.subschemeι x ∈ ((J i).support : Set X) at hi
-  rw [← range_subschemeι] at hi
+  rw [← SetLike.mem_coe, ← range_subschemeι] at hi
   obtain ⟨y, hy⟩ := hi
   refine ⟨i, y, D.subschemeι.isEmbedding.injective ?_⟩
   rw [← Scheme.Hom.comp_apply, inclusion_subschemeι]
@@ -75,7 +74,8 @@ theorem exists_mem_range_inclusion_prod (x : (∏ j, J j).subscheme) :
   refine exists_mem_range_inclusion_of_support_cover
     (fun i ↦ finset_prod_le_of_mem J (Finset.mem_univ i)) ?_ x
   intro y hy
-  exact Set.mem_iUnion.mp ((coe_support_prod J) ▸ (show y ∈ ((∏ j, J j).support : Set X) from hy))
+  rw [← SetLike.mem_coe, coe_support_prod] at hy
+  exact Set.mem_iUnion.mp hy
 
 end
 
