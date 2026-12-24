@@ -8,6 +8,11 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Basic
 public import TauCeti.Analysis.SpecialFunctions.Softmax.Basic
 
+-- Proof-only: the cardinality of an erased finset and the perturbation bound for inner-product
+-- score gaps.
+import Mathlib.Data.Finset.CastCard
+import TauCeti.Analysis.InnerProductSpace.ScoreGap
+
 /-!
 # Concentration of softmax means at a dominant score
 
@@ -22,11 +27,13 @@ of Ramsauer et al., whose update sends a state `ξ` to the softmax mean of the s
 `2 (card ι - 1) M exp (-β (Δ - 2 M ‖ξ - X i‖))` of `X i`. The same pointwise weight bound
 controls the derivative of the update near `X i`.
 
+The elementary softmax facts used here, `TauCeti.softmax_le_exp_sub` and
+`TauCeti.sum_softmax_smul_sub`, are in `TauCeti.Analysis.SpecialFunctions.Softmax.Basic`, and the
+inner-product score estimate `TauCeti.real_inner_le_real_inner_sub_add` is in
+`TauCeti.Analysis.InnerProductSpace.ScoreGap`.
+
 ## Main results
 
-* `TauCeti.softmax_le_exp_sub`: `softmax z j ≤ exp (z j - z i)` for all indices `i` and `j`.
-* `TauCeti.sum_softmax_smul_sub`: the softmax mean minus `x i` is the softmax-weighted sum of the
-  differences `x j - x i` over `j ≠ i`.
 * `TauCeti.norm_sum_softmax_smul_sub_le`: the distance from the softmax mean to `x i` is at most
   `(card ι - 1) * D * exp (-δ)` when `z i` exceeds every other score by `δ`.
 * `TauCeti.softmax_inner_le_exp`: with scores `β * ⟪X k, ξ⟫`, the weight of a pattern `X j`
@@ -53,23 +60,7 @@ open Finset Real RealInnerProductSpace
 
 variable {ι : Type*} [Fintype ι]
 
-/-! ### Softmax weights away from a dominant score -/
-
-/-- A softmax weight is at most the exponential of the gap between its score and any other
-score: `softmax z j ≤ exp (z j - z i)`. -/
-theorem softmax_le_exp_sub (z : ι → ℝ) (i j : ι) : softmax z j ≤ exp (z j - z i) := by
-  rw [softmax_apply, exp_sub]
-  exact div_le_div_of_nonneg_left (exp_nonneg _) (exp_pos _)
-    (single_le_sum (fun k _ ↦ (exp_pos (z k)).le) (mem_univ i))
-
-/-- The softmax mean of vectors `x j` minus `x i` is the softmax-weighted sum of the differences
-`x j - x i` over the indices `j ≠ i`. -/
-theorem sum_softmax_smul_sub {M : Type*} [AddCommGroup M] [Module ℝ M] [DecidableEq ι]
-    (z : ι → ℝ) (x : ι → M) (i : ι) :
-    ∑ j, softmax z j • x j - x i = ∑ j ∈ univ.erase i, softmax z j • (x j - x i) := by
-  have : Nonempty ι := ⟨i⟩
-  rw [sum_erase _ (by rw [sub_self, smul_zero])]
-  simp only [smul_sub, sum_sub_distrib, ← sum_smul, sum_softmax, one_smul]
+/-! ### Softmax means away from a dominant score -/
 
 /-- **Concentration of a softmax mean.** If the score `z i` exceeds every other score by `δ` and
 every other vector `x j` lies within `D` of `x i`, then the softmax mean lies within
@@ -80,10 +71,9 @@ theorem norm_sum_softmax_smul_sub_le {M : Type*} [SeminormedAddCommGroup M] [Nor
     ‖∑ j, softmax z j • x j - x i‖ ≤ (Fintype.card ι - 1) * D * exp (-δ) := by
   classical
   have hcard : ((univ.erase i).card : ℝ) = Fintype.card ι - 1 := by
-    rw [card_erase_of_mem (mem_univ i), card_univ,
-      Nat.cast_sub (Fintype.card_pos_iff.mpr ⟨i⟩), Nat.cast_one]
+    rw [cast_card_erase_of_mem (mem_univ i), card_univ]
   rw [sum_softmax_smul_sub, ← hcard, mul_assoc, ← nsmul_eq_mul, ← sum_const]
-  refine (norm_sum_le _ _).trans (sum_le_sum fun j hj ↦ ?_)
+  refine norm_sum_le_of_le _ fun j hj ↦ ?_
   have hji := ne_of_mem_erase hj
   rw [norm_smul_of_nonneg (softmax_pos z j).le, mul_comm D]
   refine mul_le_mul ((softmax_le_exp_sub z i j).trans (exp_le_exp.mpr ?_)) (hx j hji)
@@ -92,23 +82,7 @@ theorem norm_sum_softmax_smul_sub_le {M : Type*} [SeminormedAddCommGroup M] [Nor
 
 /-! ### Inner-product scores -/
 
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-
-/-- The score gap behind the retrieval bound: if `a` and `b` have norm at most `M` and
-`Δ ≤ ⟪a, a⟫ - ⟪a, b⟫`, then `β * ⟪b, ξ⟫ ≤ β * ⟪a, ξ⟫ - β * (Δ - 2 * M * ‖ξ - a‖)` for `β ≥ 0`. -/
-private lemma mul_inner_le_mul_inner_sub {a b : E} {β M Δ : ℝ} (ξ : E) (hβ : 0 ≤ β)
-    (ha : ‖a‖ ≤ M) (hb : ‖b‖ ≤ M) (hΔ : Δ ≤ ⟪a, a⟫ - ⟪a, b⟫) :
-    β * ⟪b, ξ⟫ ≤ β * ⟪a, ξ⟫ - β * (Δ - 2 * M * ‖ξ - a‖) := by
-  have hsplit : ⟪b, ξ⟫ - ⟪a, ξ⟫ = ⟪b - a, a⟫ + ⟪b - a, ξ - a⟫ := by
-    rw [← inner_add_right, add_sub_cancel, inner_sub_left]
-  have hgap : ⟪b - a, a⟫ ≤ -Δ := by
-    rw [inner_sub_left, real_inner_comm a b]
-    linarith
-  have hba : ‖b - a‖ ≤ 2 * M := (norm_sub_le b a).trans (by linarith)
-  have hcross : ⟪b - a, ξ - a⟫ ≤ 2 * M * ‖ξ - a‖ :=
-    (real_inner_le_norm _ _).trans (mul_le_mul_of_nonneg_right hba (norm_nonneg _))
-  have := mul_le_mul_of_nonneg_left (hsplit ▸ add_le_add hgap hcross) hβ
-  linarith
+variable {E : Type*} [SeminormedAddCommGroup E] [InnerProductSpace ℝ E]
 
 /-- With scores `β * ⟪X k, ξ⟫` and `β ≥ 0`, if `X i` and `X j` have norm at most `M` and
 `Δ ≤ ⟪X i, X i⟫ - ⟪X i, X j⟫`, then the weight of `X j` is at most
@@ -117,7 +91,7 @@ theorem softmax_inner_le_exp {X : ι → E} {β M Δ : ℝ} {i j : ι} (ξ : E) 
     (hi : ‖X i‖ ≤ M) (hj : ‖X j‖ ≤ M) (hΔ : Δ ≤ ⟪X i, X i⟫ - ⟪X i, X j⟫) :
     softmax (fun k ↦ β * ⟪X k, ξ⟫) j ≤ exp (-(β * (Δ - 2 * M * ‖ξ - X i‖))) := by
   refine (softmax_le_exp_sub _ i j).trans (exp_le_exp.mpr ?_)
-  linarith [mul_inner_le_mul_inner_sub ξ hβ hi hj hΔ]
+  linarith [mul_le_mul_of_nonneg_left (real_inner_le_real_inner_sub_add ξ hi hj hΔ) hβ]
 
 /-- **One-step retrieval of the modern Hopfield network.** Let the patterns `X k` have norm at
 most `M`, let `X i` be separated from every other pattern by `Δ ≤ ⟪X i, X i⟫ - ⟪X i, X j⟫` and let
@@ -127,9 +101,12 @@ theorem norm_sum_softmax_inner_smul_sub_le {X : ι → E} {β M Δ : ℝ} {i : �
     (hM : ∀ k, ‖X k‖ ≤ M) (hΔ : ∀ j ≠ i, Δ ≤ ⟪X i, X i⟫ - ⟪X i, X j⟫) :
     ‖∑ j, softmax (fun k ↦ β * ⟪X k, ξ⟫) j • X j - X i‖ ≤
       2 * (Fintype.card ι - 1) * M * exp (-(β * (Δ - 2 * M * ‖ξ - X i‖))) := by
-  have h := norm_sum_softmax_smul_sub_le (z := fun k ↦ β * ⟪X k, ξ⟫) (D := 2 * M)
-    (fun j hj ↦ mul_inner_le_mul_inner_sub ξ hβ (hM i) (hM j) (hΔ j hj))
-    (fun j _ ↦ (norm_sub_le (X j) (X i)).trans (by linarith [hM i, hM j]))
+  have h := norm_sum_softmax_smul_sub_le (z := fun k ↦ β * ⟪X k, ξ⟫)
+    (δ := β * (Δ - 2 * M * ‖ξ - X i‖)) (D := 2 * M)
+    (fun j hj ↦ by
+      linarith [mul_le_mul_of_nonneg_left
+        (real_inner_le_real_inner_sub_add ξ (hM i) (hM j) (hΔ j hj)) hβ])
+    (fun j _ ↦ (norm_sub_le_of_le (hM j) (hM i)).trans_eq (two_mul M).symm)
   linarith
 
 end TauCeti

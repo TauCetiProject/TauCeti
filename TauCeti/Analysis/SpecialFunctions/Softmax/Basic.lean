@@ -34,6 +34,9 @@ structure of that derivative.
 
 * `TauCeti.softmax_const`: the softmax of a constant score vector is uniform.
 * `TauCeti.log_softmax`: `log (softmax z i) = z i - log (∑ j, exp (z j))`.
+* `TauCeti.softmax_le_exp_sub`: `softmax z j ≤ exp (z j - z i)` for all indices `i` and `j`.
+* `TauCeti.sum_softmax_smul_sub`: the softmax mean minus `x i` is the softmax-weighted sum of the
+  differences `x j - x i` over `j ≠ i`.
 * `TauCeti.hasFDerivAt_softmax`: the derivative of `softmax` at `z` is the matrix
   `softmaxJacobian (softmax z)`, that is `∂ softmax(z)_i / ∂ z_j = p_i (δ_ij - p_j)` with
   `p = softmax z`.
@@ -134,6 +137,22 @@ theorem log_softmax (z : ι → ℝ) (i : ι) :
     Real.log (softmax z i) = z i - Real.log (∑ j, Real.exp (z j)) := by
   rw [softmax_apply, Real.log_div (Real.exp_pos _).ne'
     (Finset.univ.sum_exp_pos ⟨i, Finset.mem_univ i⟩ z).ne', Real.log_exp]
+
+/-- A softmax weight is at most the exponential of the gap between its score and any other
+score: `softmax z j ≤ exp (z j - z i)`. -/
+theorem softmax_le_exp_sub (z : ι → ℝ) (i j : ι) : softmax z j ≤ Real.exp (z j - z i) := by
+  rw [softmax_apply, Real.exp_sub]
+  exact div_le_div_of_nonneg_left (Real.exp_nonneg _) (Real.exp_pos _)
+    (Finset.single_le_sum (fun k _ ↦ (Real.exp_pos (z k)).le) (Finset.mem_univ i))
+
+/-- The softmax mean of vectors `x j` minus `x i` is the softmax-weighted sum of the differences
+`x j - x i` over the indices `j ≠ i`. -/
+theorem sum_softmax_smul_sub {M : Type*} [AddCommGroup M] [Module ℝ M] [DecidableEq ι]
+    (z : ι → ℝ) (x : ι → M) (i : ι) :
+    ∑ j, softmax z j • x j - x i = ∑ j ∈ Finset.univ.erase i, softmax z j • (x j - x i) := by
+  have : Nonempty ι := ⟨i⟩
+  rw [Finset.sum_erase _ (by rw [sub_self, smul_zero])]
+  simp only [smul_sub, Finset.sum_sub_distrib, ← Finset.sum_smul, sum_softmax, one_smul]
 
 /-! ### The softmax Jacobian -/
 
