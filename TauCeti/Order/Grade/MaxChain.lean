@@ -10,6 +10,7 @@ public import Mathlib.Order.Grade
 public import Mathlib.Order.Preorder.Chain
 
 import Mathlib.Order.Interval.Set.Nat
+import Mathlib.Order.LatticeIntervals
 import TauCeti.Order.Chain
 import TauCeti.Order.Chain.Maximal
 import TauCeti.Order.Grade
@@ -91,13 +92,11 @@ theorem ncard_eq_grade_add_one [GradeMinOrder ℕ P] (hC : IsMaxChain (· ≤ ·
 `grade ℕ b - grade ℕ a + 1` elements. -/
 theorem ncard_eq_of_Icc [GradeOrder ℕ P] (hab : a ≤ b) {C : Set (Icc a b)}
     (hC : IsMaxChain (· ≤ ·) C) : C.ncard = grade ℕ b - grade ℕ a + 1 := by
-  have hmem := (isMaxChain_le_iff_forall.1 hC).2
+  have : Fact (a ≤ b) := ⟨hab⟩
   let _ : GradeOrder ℕ (Icc a b) := .liftRight Subtype.val (Subtype.val_strictMono _)
     fun _ _ => OrdConnected.coe_covBy_coe.2
-  exact hC.ncard_eq_grade_sub_grade_add_one (a := ⟨a, left_mem_Icc.2 hab⟩)
-    (b := ⟨b, right_mem_Icc.2 hab⟩)
-    ⟨hmem _ fun y _ => .inl y.property.1, fun y _ => y.property.1⟩
-    ⟨hmem _ fun y _ => .inr y.property.2, fun y _ => y.property.2⟩
+  exact hC.ncard_eq_grade_sub_grade_add_one (isLeast_bot_iff.2 hC.bot_mem)
+    (isGreatest_top_iff.2 hC.top_mem)
 
 /-- Every maximal chain of the principal ideal of `t`, in a poset graded by `ℕ` with minimal
 elements in grade zero, has `grade ℕ t + 1` elements. -/
@@ -106,8 +105,7 @@ theorem ncard_eq_of_Iic [GradeMinOrder ℕ P] {t : P} {C : Set (Iic t)}
   let _ : GradeMinOrder ℕ (Iic t) := .liftRight Subtype.val (Subtype.val_strictMono _)
     (fun _ _ => OrdConnected.coe_covBy_coe.2)
     fun x hx y hy => hx (b := ⟨y, hy.trans x.property⟩) hy
-  exact hC.ncard_eq_grade_add_one (b := ⟨t, le_rfl⟩)
-    ⟨(isMaxChain_le_iff_forall.1 hC).2 _ fun y _ => .inr y.property, fun y _ => y.property⟩
+  exact hC.ncard_eq_grade_add_one (isGreatest_top_iff.2 hC.top_mem)
 
 end IsMaxChain
 
@@ -166,10 +164,8 @@ theorem nonempty_gradeMinOrder_of_ncard_eq {n : ℕ}
   -- a fixed maximal chain `D` above `t` completes every maximal chain `C` below `t`
   obtain ⟨D, hD, -⟩ := (IsChain.empty (α := Ici t) (r := (· ≤ ·))).exists_maxChain
   refine ⟨n + 1 - D.ncard, fun C hC => ?_⟩
-  have htC : (⟨t, le_rfl⟩ : Iic t) ∈ C :=
-    (isMaxChain_le_iff_forall.1 hC).2 _ fun y _ => .inr y.property
-  have htD : (⟨t, le_rfl⟩ : Ici t) ∈ D :=
-    (isMaxChain_le_iff_forall.1 hD).2 _ fun y _ => .inl y.property
+  have htC : (⟨t, le_rfl⟩ : Iic t) ∈ C := hC.top_mem
+  have htD : (⟨t, le_rfl⟩ : Ici t) ∈ D := hD.bot_mem
   have hcard := h _ (hC.image_val_union_image_val hD)
   have hfin := finite_of_ncard_ne_zero (hcard.trans_ne n.succ_ne_zero)
   have hCfin := hfin.subset subset_union_left
@@ -212,7 +208,7 @@ theorem Finset.isMaxChain_iff_card_eq_grade_top_add_one {P : Type*} [PartialOrde
       IsChain (· ≤ ·) (C : Set P) ∧ ⊥ ∈ C ∧ ⊤ ∈ C ∧ C.card = grade ℕ (⊤ : P) + 1 := by
   refine ⟨fun hC => ⟨hC.isChain, hC.bot_mem, hC.top_mem, ?_⟩, fun ⟨hC, _, _, hcard⟩ => ?_⟩
   · rw [← ncard_coe_finset]
-    exact hC.ncard_eq_grade_add_one ⟨hC.top_mem, fun _ _ => le_top⟩
+    exact hC.ncard_eq_grade_add_one (isGreatest_top_iff.2 hC.top_mem)
   · -- the grade embeds any larger chain into the numbers up to `grade ℕ ⊤`
     refine ⟨hC, fun D hD hCD => ?_⟩
     have hmaps : ∀ x ∈ D, grade ℕ x ∈ Set.Iic (grade ℕ (⊤ : P)) :=

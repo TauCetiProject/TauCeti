@@ -14,7 +14,7 @@ import TauCeti.Order.Grade
 /-!
 # Gradings by the natural numbers are the height function
 
-A poset has at most one grading by `ℕ` in which minimal elements have grade zero: its grade
+A preorder has at most one grading by `ℕ` in which minimal elements have grade zero: its grade
 function is the height `Order.height`. The grade of a poset graded by `ℕ` also computes the lengths
 of intervals: `[a, b]` has Krull dimension `grade ℕ b - grade ℕ a`. The construction of such a
 grading from a function that rises by one along covers is `GradeMinOrder.ofCovBy`, in
@@ -22,7 +22,7 @@ grading from a function that rises by one along covers is `GradeMinOrder.ofCovBy
 
 ## Main results
 
-* `GradeOrder.isCatenary`: a poset graded by `ℕ` is catenary.
+* `GradeOrder.isCatenary`: an order graded by `ℕ` is catenary.
 * `TauCeti.krullDim_Icc_eq_grade_sub_grade`: the length of the interval `[a, b]` is the difference
   of the grades.
 * `TauCeti.grade_eq_height`: the grade is the height.
@@ -54,23 +54,28 @@ instance GradeOrder.isCatenary {P : Type*} [Preorder P] [GradeOrder ℕ P] :
 
 namespace TauCeti
 
-variable {P : Type*} [PartialOrder P]
+/-- The length of the interval `[a, b]` of a poset graded by `ℕ` is the difference of the grades.
 
-/-- The length of the interval `[a, b]` of a poset graded by `ℕ` is the difference of the
-grades. -/
-theorem krullDim_Icc_eq_grade_sub_grade [GradeOrder ℕ P] {a b : P} (hab : a ≤ b) :
+This fails for preorders: any function to `ℕ` grades a preorder in which all elements are
+equivalent. -/
+theorem krullDim_Icc_eq_grade_sub_grade {P : Type*} [PartialOrder P] [GradeOrder ℕ P]
+    {a b : P} (hab : a ≤ b) :
     Order.krullDim (Set.Icc a b) = ((grade ℕ b - grade ℕ a : ℕ) : WithBot ℕ∞) := by
   obtain ⟨s, rfl, rfl⟩ := Order.IsCatenary.exists_covBy_series hab
   rw [Order.IsCatenary.krullDim_Icc_eq_length, s.length_eq_grade_last_sub_grade_head]
 
-/-- The grade of an element of a poset graded by `ℕ`, with minimal elements in grade zero, is its
+/-- The grade of an element of an order graded by `ℕ`, with minimal elements in grade zero, is its
 height. -/
-theorem grade_eq_height [GradeMinOrder ℕ P] (a : P) : (grade ℕ a : ℕ∞) = Order.height a := by
+theorem grade_eq_height {P : Type*} [Preorder P] [GradeMinOrder ℕ P] (a : P) :
+    (grade ℕ a : ℕ∞) = Order.height a := by
   apply le_antisymm
-  · -- a saturated chain from a minimal element to `a` has length `grade ℕ a`
+  · -- a saturated chain from a minimal element `m < a` to `a` has length `grade ℕ a`
     obtain ⟨m, hma, hm⟩ := exists_minimal_le_of_wellFoundedLT (fun _ : P => True) a trivial
     have hm0 : grade ℕ m = 0 := isMin_iff_eq_bot.1 ((minimal_true.1 hm).grade ℕ)
-    obtain ⟨s, hs, rfl⟩ := Order.IsCatenary.exists_covBy_series hma
+    by_cases ham : a ≤ m
+    · have ha : IsMin a := (minimal_true.1 hm).mono ham
+      simp [isMin_iff_eq_bot.1 (ha.grade ℕ)]
+    obtain ⟨s, hs, rfl⟩ := Order.IsCatenary.exists_covBy_series_of_lt (hma.lt_of_not_ge ham)
     have hlen := s.length_eq_grade_last_sub_grade_head
     rw [hs, hm0, Nat.sub_zero] at hlen
     rw [← hlen]
@@ -79,25 +84,23 @@ theorem grade_eq_height [GradeMinOrder ℕ P] (a : P) : (grade ℕ a : ℕ∞) =
     have hlast : p.last = s.last := s.last_map _
     rw [← hp, ← hlast]
     exact Order.length_le_height_last
-  · refine Order.height_le fun p hp => ?_
-    have h := p.grade_head_add_length_le_grade_last
-    rw [hp] at h
-    exact_mod_cast (by omega : p.length ≤ grade ℕ a)
+  · simpa only [Order.height_nat] using
+      Order.height_le_height_apply_of_strictMono (grade ℕ) grade_strictMono a
 
 end TauCeti
 
 namespace GradeMinOrder
 
-variable {P : Type*} [PartialOrder P]
+variable {P : Type*} [Preorder P]
 
-/-- Two gradings of a poset by `ℕ` with minimal elements in grade zero have the same grade
+/-- Two gradings of an order by `ℕ` with minimal elements in grade zero have the same grade
 function. -/
 theorem grade_eq_grade (g g' : GradeMinOrder ℕ P) (a : P) :
     @grade ℕ P _ _ g.toGradeOrder a = @grade ℕ P _ _ g'.toGradeOrder a := by
   have h := (@TauCeti.grade_eq_height P _ g a).trans (@TauCeti.grade_eq_height P _ g' a).symm
   exact_mod_cast h
 
-/-- A poset has at most one grading by `ℕ` with minimal elements in grade zero. -/
+/-- An order has at most one grading by `ℕ` with minimal elements in grade zero. -/
 instance subsingleton_nat : Subsingleton (GradeMinOrder ℕ P) where
   allEq g g' := by
     have h : @grade ℕ P _ _ g.toGradeOrder = @grade ℕ P _ _ g'.toGradeOrder :=

@@ -18,8 +18,8 @@ import Mathlib.Order.Bounds.Basic
 
 A chain need not have a greatest element, and a finite set need not have one either, but a finite
 chain always does: comparability upgrades a maximal element to a greatest one. Dually, a minimal
-element of a finite chain is least. Instead of finiteness it is enough that `<`, respectively `>`,
-is well-founded.
+element of a finite chain is least. Well-foundedness can replace finiteness: a nonempty chain has a
+greatest element if `>` is well-founded, and a least element if `<` is well-founded.
 
 For these extremum results (`IsChain.exists_isGreatest`, `IsChain.exists_isLeast` and
 `Finset.exists_max_image_of_forall_comparable`) the order is an arbitrary reflexive transitive `≤`

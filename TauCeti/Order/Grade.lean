@@ -27,8 +27,9 @@ elements of the set.
 
 Conversely, let `P` be strongly coatomic, for instance finite or with finite principal ideals. Then
 every function `ρ : P → ℕ` that vanishes on minimal elements and satisfies `ρ b = ρ a + 1` whenever
-`a ⋖ b` is a grading of `P` (`GradeMinOrder.ofCovBy`); strict monotonicity of `ρ` is a conclusion,
-not a hypothesis (`TauCeti.strictMono_of_covBy`).
+`a ⋖ b` is a grading of `P` (`GradeMinOrder.ofCovBy`). Strict monotonicity of `ρ` is a conclusion,
+not a hypothesis: a function from `P` to a well-founded order is strictly monotone as soon as it
+increases along covers (`TauCeti.strictMono_of_covBy`).
 
 A finite product of naturally graded orders has the coordinate-sum grading `Pi.gradeOrder`, and
 a product of two of them has the grading `Prod.gradeOrder` by the sum of the two grades.
@@ -42,8 +43,8 @@ maxima as an upper bound for this rank.
   its length to the initial grade.
 * `Function.Injective.exists_embedding_grade_add_one_of_covBy`: an injective map sending each
   element to a cover restricts to an embedding into the next grade.
-* `TauCeti.strictMono_of_covBy`: a function to `ℕ` that rises by one along covers is strictly
-  monotone.
+* `TauCeti.strictMono_of_covBy`: a function from a strongly coatomic order to a well-founded order
+  is strictly monotone if it increases along covers.
 * `GradeMinOrder.ofCovBy`: the grading given by a function that vanishes on minimal elements and
   rises by one along covers.
 * `Finset.exists_mem_grade_eq_of_covBy`: along a saturated finite set in an `ℕ`-graded order, the
@@ -100,27 +101,25 @@ section OfCovBy
 variable {P : Type*} [Preorder P] [IsStronglyCoatomic P]
 
 /-- In a strongly coatomic order, for instance one whose principal ideals are finite, a function
-to `ℕ` that rises by one along every cover is strictly monotone. -/
-theorem TauCeti.strictMono_of_covBy {ρ : P → ℕ} (hcov : ∀ a b, a ⋖ b → ρ b = ρ a + 1) :
-    StrictMono ρ := by
+to a well-founded order, for instance `ℕ`, that increases along every cover is strictly
+monotone. -/
+theorem TauCeti.strictMono_of_covBy {β : Type*} [Preorder β] [WellFoundedLT β] {ρ : P → β}
+    (hcov : ∀ a b, a ⋖ b → ρ a < ρ b) : StrictMono ρ := by
   intro a b hab
-  induction hn : ρ b using Nat.strong_induction_on generalizing b with
-  | _ n ih =>
+  induction hn : ρ b using WellFoundedLT.induction generalizing b with
+  | ind n ih =>
+    subst hn
     obtain ⟨u, hub, hau⟩ := exists_covBy_le_of_gt hab
-    have hu := hcov u b hub
     by_cases hua : u ≤ a
-    · -- then `a` is also covered by `b`
-      have := hcov a b ⟨hab, fun c hac hcb => hub.2 (hua.trans_lt hac) hcb⟩
-      omega
-    · have := ih (ρ u) (by omega) (hau.lt_of_not_ge hua) rfl
-      omega
+    · exact hcov a b (hub.of_le_of_lt hua hab)
+    · exact (ih (ρ u) (hcov u b hub) (hau.lt_of_not_ge hua) rfl).trans (hcov u b hub)
 
 /-- The grading of a strongly coatomic order, for instance one whose principal ideals are finite,
 by a function that vanishes on minimal elements and rises by one along every cover. -/
 abbrev GradeMinOrder.ofCovBy (ρ : P → ℕ) (h0 : ∀ a, IsMin a → ρ a = 0)
     (hcov : ∀ a b, a ⋖ b → ρ b = ρ a + 1) : GradeMinOrder ℕ P where
   grade := ρ
-  grade_strictMono := TauCeti.strictMono_of_covBy hcov
+  grade_strictMono := TauCeti.strictMono_of_covBy fun a b h => by simp [hcov a b h]
   covBy_grade a b h := Nat.covBy_iff_add_one_eq.2 (hcov a b h).symm
   isMin_grade a ha := isMin_iff_eq_bot.2 (h0 a ha)
 

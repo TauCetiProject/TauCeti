@@ -11,6 +11,8 @@ public import Mathlib.Order.Cover
 public import Mathlib.Data.Set.Finite.Basic
 public import Mathlib.Order.Interval.Set.Defs
 
+import Mathlib.Order.Grade
+import Mathlib.Order.LatticeIntervals
 import TauCeti.Order.Chain
 import TauCeti.Order.Interval.Set.OrdConnected
 
@@ -82,8 +84,7 @@ of the whole order. -/
 theorem IsMaxChain.image_val_union_image_val {t : α} {C : Set (Iic t)} {D : Set (Ici t)}
     (hC : IsMaxChain (· ≤ ·) C) (hD : IsMaxChain (· ≤ ·) D) :
     IsMaxChain (· ≤ ·) (Subtype.val '' C ∪ Subtype.val '' D) := by
-  have htC : (⟨t, le_rfl⟩ : Iic t) ∈ C :=
-    (isMaxChain_le_iff_forall.1 hC).2 _ fun y _ => .inr y.property
+  have htC : (⟨t, le_rfl⟩ : Iic t) ∈ C := hC.top_mem
   refine isMaxChain_le_iff_forall.2 ⟨?_, fun x hx => ?_⟩
   · rintro _ (⟨x, hx, rfl⟩ | ⟨x, hx, rfl⟩) _ (⟨y, hy, rfl⟩ | ⟨y, hy, rfl⟩) -
     · exact hC.1.total hx hy
@@ -114,7 +115,7 @@ theorem TauCeti.isStronglyCoatomic_of_forall_isMaxChain_finite
     by_cases hyt : y < t'
     · exact .inr ((humax ⟨hy, hyt⟩).trans huz.le)
     · exact .inl (hzt.le.trans (hC.isChain.le_of_not_gt hy
-        (hmem t' fun y _ => .inr y.property) hyt))
+        hC.top_mem hyt))
 
 end Preorder
 
@@ -130,11 +131,9 @@ theorem IsChain.isMaxChain_iff_covBy {C : Set α} (hC : IsChain (· ≤ ·) C) (
     IsMaxChain (· ≤ ·) C ↔
       ∀ x ∈ C, ∀ y ∈ C, x < y → (∀ z ∈ C, x < z → ¬z < y) → x ⋖ y := by
   refine ⟨fun h x hx y hy hxy hxy' => ?_, fun h => isMaxChain_le_iff_forall.2 ⟨hC, fun z hz => ?_⟩⟩
-  · refine ⟨hxy, fun z hxz hzy => hxy' z ?_ hxz hzy⟩
-    refine (isMaxChain_le_iff_forall.1 h).2 z fun c hc => ?_
-    by_cases hxc : x < c
-    · exact .inl (hzy.le.trans (hC.le_of_not_gt hc hy (hxy' c hc hxc)))
-    · exact .inr ((hC.le_of_not_gt hx hc hxc).trans hxz.le)
+  · -- `x ⋖ y` holds in the chain, and covers in a maximal chain are covers of the whole order
+    exact Flag.coe_covBy_coe (s := .ofIsMaxChain C h) (a := ⟨x, hx⟩) (b := ⟨y, hy⟩) |>.2
+      ⟨hxy, fun z hxz hzy => hxy' z z.property hxz hzy⟩
   · -- otherwise `z` lies strictly between two consecutive elements `x`, `y` of the chain
     by_contra hzC
     have hlt {c : α} (hc : c ∈ C) (h : c ≤ z) : c < z := h.lt_of_ne (ne_of_mem_of_not_mem hc hzC)
@@ -172,8 +171,7 @@ theorem IsMaxChain.insert_image_inclusion {s t : α} (hst : s ⋖ t) {C : Set (I
     (hC : IsMaxChain (· ≤ ·) C) :
     IsMaxChain (· ≤ ·)
       (insert (⟨t, le_rfl⟩ : Iic t) (inclusion (Iic_subset_Iic.2 hst.le) '' C)) := by
-  have hsC : (⟨s, le_rfl⟩ : Iic s) ∈ C :=
-    (isMaxChain_le_iff_forall.1 hC).2 _ fun y _ => .inr y.property
+  have hsC : (⟨s, le_rfl⟩ : Iic s) ∈ C := hC.top_mem
   refine isMaxChain_le_iff_forall.2 ⟨IsChain.insert ?_ fun y _ _ => .inr y.property, fun x hx => ?_⟩
   · rintro _ ⟨x, hx, rfl⟩ _ ⟨y, hy, rfl⟩ -
     exact hC.isChain.total hx hy
