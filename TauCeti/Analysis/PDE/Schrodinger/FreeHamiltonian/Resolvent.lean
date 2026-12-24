@@ -22,7 +22,8 @@ by their symbols on the Fourier side. This file identifies the second as an inve
   `TauCeti.laplacianResolventCLM_mem_graph_freeHamiltonian`: `(c - Δ)⁻¹` is a left and a right
   inverse of `c + 2m H₀`, for `m ≠ 0`.
 * `TauCeti.isResolventAt_freeHamiltonian`: `(-c - H₀)⁻¹ = -2m (2mc - Δ)⁻¹` for `m > 0`.
-* `TauCeti.resolvent_freeHamiltonian_neg_one`: for `H₀ = -Δ`, `(H₀ + 1)⁻¹ = (1 - Δ)⁻¹`.
+* `TauCeti.resolvent_freeHamiltonian_neg`, `TauCeti.resolvent_freeHamiltonian_neg_one`: for
+  `H₀ = -Δ`, `(H₀ + c)⁻¹ = (c - Δ)⁻¹` for `c > 0`, in particular `(H₀ + 1)⁻¹ = (1 - Δ)⁻¹`.
 
 ## References
 
@@ -96,19 +97,20 @@ theorem isResolventAt_freeHamiltonian (hm : 0 < m) (hc : 0 < c) :
     push_cast
     module
 
-/-- **The resolvent `(H₀ + 1)⁻¹` of `H₀ = -Δ`** is `(1 - Δ)⁻¹`; the resolvent of a partial linear
-map `A` at `z` is `(z - A)⁻¹`, whence the sign. -/
+/-- **The resolvent of `H₀ = -Δ` at a negative point** `-c` is `-(c - Δ)⁻¹`; the resolvent of a
+partial linear map `A` at `z` is `(z - A)⁻¹`, whence the sign. This is
+`TauCeti.isResolventAt_freeHamiltonian` at mass `1/2`. -/
+theorem resolvent_freeHamiltonian_neg (hc : 0 < c) :
+    (freeHamiltonian (E := E) F (1 / 2)).resolvent (-c) = -Lp.laplacianResolventCLM F hc := by
+  rw [LinearPMap.resolvent_eq_of_isResolventAt (isResolventAt_freeHamiltonian one_half_pos hc)]
+  ext1 u
+  simp
+
+/-- **The resolvent `(H₀ + 1)⁻¹` of `H₀ = -Δ`** is `(1 - Δ)⁻¹`, the case `c = 1` of
+`TauCeti.resolvent_freeHamiltonian_neg`. -/
 theorem resolvent_freeHamiltonian_neg_one :
     (freeHamiltonian (E := E) F (1 / 2)).resolvent (-1) =
       -Lp.laplacianResolventCLM F one_pos := by
-  have h := isResolventAt_freeHamiltonian (E := E) (F := F) one_half_pos one_pos
-  have h₁ {a : ℝ} (ha : 0 < a) (h : a = 1) : Lp.laplacianResolventCLM (E := E) F ha =
-      Lp.laplacianResolventCLM F one_pos := by
-    subst h
-    rfl
-  rw [← Complex.ofReal_one, LinearPMap.resolvent_eq_of_isResolventAt h, h₁ _ (by norm_num),
-    show -(2 * ((1 / 2 : ℝ) : ℂ)) = -1 by norm_num]
-  ext1 u
-  rw [FunLike.coe_smul, Pi.smul_apply, FunLike.coe_neg, Pi.neg_apply, neg_smul, one_smul]
+  simpa using resolvent_freeHamiltonian_neg (E := E) (F := F) one_pos
 
 end TauCeti

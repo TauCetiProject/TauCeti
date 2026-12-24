@@ -21,8 +21,8 @@ product space. For an essentially bounded potential `V : E → ℂ` that vanishe
 (`MeasureTheory.VanishesAtInfinity`), the operators `V (c - Δ)⁻¹` and `(c - Δ)⁻¹ V` on `L²(E, F)`
 are compact for every `c > 0`: the symbol `(c + 4π² ‖ξ‖²)⁻¹` of the resolvent also vanishes at
 infinity, so this is a case of the compactness of the product of a multiplication operator and a
-Fourier multiplier. For `c = 1` the resolvent is `(H₀ + 1)⁻¹`, where `H₀ = -Δ` is
-`TauCeti.freeHamiltonian` at mass `1/2` (`TauCeti.resolvent_freeHamiltonian_neg_one`).
+Fourier multiplier. Here `(c - Δ)⁻¹ = (H₀ + c)⁻¹`, where `H₀ = -Δ` is `TauCeti.freeHamiltonian` at
+mass `1/2` (`TauCeti.resolvent_freeHamiltonian_neg`).
 
 Hence multiplication by `V` is compact relative to the free Hamiltonian, in the sense of
 `LinearPMap.IsRelativelyCompact`, which does not refer to a point of the resolvent set. For a real
@@ -148,12 +148,11 @@ theorem not_isCompactOperator_laplacianResolventCLM [Nontrivial E] [Nontrivial F
   intro hK
   -- `(c - Δ)⁻¹` is the resolvent of `-Δ` at `-c` up to sign, and the spectrum `[0, ∞)` of `-Δ` is
   -- uncountable.
-  obtain ⟨c, rfl⟩ : ∃ c', c = 2 * (1 / 2) * c' := ⟨c, by ring⟩
-  have h := isResolventAt_freeHamiltonian (E := E) (F := F) one_half_pos (c := c) (by linarith)
+  have h := isResolventAt_freeHamiltonian (E := E) (F := F) one_half_pos hc
   have hcount := (LinearPMap.HasCompactResolvent.of_isCompactOperator_resolvent
     h.mem_continuousResolventSet <| by
-      rw [LinearPMap.resolvent_eq_of_isResolventAt h, FunLike.coe_smul]
-      exact hK.smul _).countable_spectrum
+      rw [resolvent_freeHamiltonian_neg hc, FunLike.coe_neg]
+      exact hK.neg).countable_spectrum
   rw [spectrum_freeHamiltonian one_half_pos] at hcount
   exact zero_lt_one.not_ge (Cardinal.Real.Ioo_countable_iff.1
     ((Set.countable_of_injective_of_countable_image Complex.ofReal_injective.injOn hcount).mono
