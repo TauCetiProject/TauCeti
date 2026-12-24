@@ -107,7 +107,7 @@ def toEnhancementGroup : ρ.WildEnhancementGroup →* ψ.EnhancementGroup π :=
   QuotientGroup.map _ _ (ρ.centerToCentralizer hW hψ) fun _ hz ↦
     Subgroup.mem_comap.mpr <| MonoidHom.mem_enhancementKernel_of_mem_center <| by
       rw [coe_centerToCentralizer_apply]
-      exact (mem_dualCenter.mp hz).1
+      exact (mem_wildEnhancementKernel.mp hz).1
 
 @[simp]
 theorem toEnhancementGroup_mk (z : Subgroup.center (ρ.toMonoidHom.twistedCentralizer π)) :
@@ -134,7 +134,7 @@ noncomputable abbrev restrictEnhancement (k : Type u) [Semiring k] :
 agrees with inflation from the enhancement group of `ψ` to the centralizer of `ψ` followed by
 restriction along `TauCeti.WildInertialParameter.centerToCentralizer`. -/
 theorem restrictEnhancement_comp_resFunctor_mk' (k : Type u) [Semiring k] :
-    ρ.restrictEnhancement hW hψ k ⋙ Rep.resFunctor (QuotientGroup.mk' ρ.dualCenter) =
+    ρ.restrictEnhancement hW hψ k ⋙ Rep.resFunctor (QuotientGroup.mk' ρ.wildEnhancementKernel) =
       (Rep.resFunctor (QuotientGroup.mk' (ψ.enhancementKernel π)) ⋙
         Rep.resFunctor (ρ.centerToCentralizer hW hψ) :
           Rep.{v} k (ψ.EnhancementGroup π) ⥤ _) := by

@@ -39,7 +39,8 @@ group is attached to the conjugacy class of `ρ`, up to a unique isomorphism of 
 
 ## Main definitions
 
-* `TauCeti.WildInertialParameter.dualCenter`: the subgroup `Z(L) ∩ ker π` of `Z(C_L(ρ))`.
+* `TauCeti.WildInertialParameter.wildEnhancementKernel`: the subgroup `Z(L) ∩ ker π` of
+  `Z(C_L(ρ))`.
 * `TauCeti.WildInertialParameter.WildEnhancementGroup`: the wild enhancement group `S_ρ`.
 * `TauCeti.WildInertialParameter.centerMulEquiv`: `Z(C_L(ρ))` is the part of `Z(C(ρ))` fixed by an
   extension `φ` of `ρ`.
@@ -49,8 +50,9 @@ group is attached to the conjugacy class of `ρ`, up to a unique isomorphism of 
 
 ## Main results
 
-* `TauCeti.WildInertialParameter.mem_dualCenter_iff_exists_inl`: for a semidirect product, the
-  elements of `dualCenter` are the invariant central elements of the normal factor.
+* `TauCeti.WildInertialParameter.mem_wildEnhancementKernel_iff_exists_inl`: for a semidirect
+  product, the elements of `wildEnhancementKernel` are the invariant central elements of the normal
+  factor.
 * `TauCeti.WildInertialParameter.subsingleton_wildEnhancementGroup_ofSection_inr`: if `W` has
   trivial centre and `P` acts trivially on `H`, the wild enhancement group of `p ↦ (1, p)` is
   trivial.
@@ -76,35 +78,36 @@ variable {L W : Type*} [Group L] [Group W] {P : Subgroup W} [P.Normal] {π : L �
 
 /-- The central elements of `L` in the kernel of `π`, as a subgroup of the centre of the twisted
 centralizer of `ρ`. For `L = G^∨ ⋊ W_F` this is the group `Z(G^∨)^{W_F}`, embedded by `z ↦ (z, 1)`
-(`TauCeti.WildInertialParameter.mem_dualCenter_iff_exists_inl`). -/
-def dualCenter : Subgroup (Subgroup.center (ρ.toMonoidHom.twistedCentralizer π)) :=
+(`TauCeti.WildInertialParameter.mem_wildEnhancementKernel_iff_exists_inl`). -/
+def wildEnhancementKernel : Subgroup (Subgroup.center (ρ.toMonoidHom.twistedCentralizer π)) :=
   (Subgroup.center L ⊓ π.ker).comap ((Subgroup.subtype _).comp (Subgroup.subtype _))
 
 variable {ρ} in
 @[simp]
-theorem mem_dualCenter {z : Subgroup.center (ρ.toMonoidHom.twistedCentralizer π)} :
-    z ∈ ρ.dualCenter ↔ ((z : ρ.toMonoidHom.twistedCentralizer π) : L) ∈ Subgroup.center L ∧
-      π (z : ρ.toMonoidHom.twistedCentralizer π) = 1 :=
+theorem mem_wildEnhancementKernel {z : Subgroup.center (ρ.toMonoidHom.twistedCentralizer π)} :
+    z ∈ ρ.wildEnhancementKernel ↔
+      ((z : ρ.toMonoidHom.twistedCentralizer π) : L) ∈ Subgroup.center L ∧
+        π (z : ρ.toMonoidHom.twistedCentralizer π) = 1 :=
   Iff.rfl
 
-/-- `TauCeti.WildInertialParameter.dualCenter` contains all central elements of `L` in the kernel
-of `π`. -/
-theorem map_dualCenter :
-    ρ.dualCenter.map ((Subgroup.subtype _).comp (Subgroup.subtype _)) =
+/-- `TauCeti.WildInertialParameter.wildEnhancementKernel` contains all central elements of `L` in
+the kernel of `π`. -/
+theorem map_wildEnhancementKernel :
+    ρ.wildEnhancementKernel.map ((Subgroup.subtype _).comp (Subgroup.subtype _)) =
       Subgroup.center L ⊓ π.ker := by
   refine Subgroup.map_comap_eq_self fun z hz ↦ ?_
   have hzC := MonoidHom.center_inf_ker_le_twistedCentralizer (ρ := ρ.toMonoidHom) hz
   exact ⟨⟨⟨z, hzC⟩, Subgroup.mem_center_iff.mpr fun y ↦
     Subtype.ext (by simpa using Subgroup.mem_center_iff.mp hz.1 y)⟩, rfl⟩
 
-/-- For `L = H ⋊[α] W`, the elements of `TauCeti.WildInertialParameter.dualCenter` are the `(h, 1)`
-with `h` central in `H` and fixed by `W`. -/
-theorem mem_dualCenter_iff_exists_inl {H : Type*} [Group H] {α : W →* MulAut H}
+/-- For `L = H ⋊[α] W`, the elements of `TauCeti.WildInertialParameter.wildEnhancementKernel` are
+the `(h, 1)` with `h` central in `H` and fixed by `W`. -/
+theorem mem_wildEnhancementKernel_iff_exists_inl {H : Type*} [Group H] {α : W →* MulAut H}
     {ρ : WildInertialParameter (rightHom : H ⋊[α] W →* W) P.subtype}
     {z : Subgroup.center (ρ.toMonoidHom.twistedCentralizer rightHom)} :
-    z ∈ ρ.dualCenter ↔ ∃ h ∈ Subgroup.center H, (∀ w, α w h = h) ∧
+    z ∈ ρ.wildEnhancementKernel ↔ ∃ h ∈ Subgroup.center H, (∀ w, α w h = h) ∧
       inl h = ((z : ρ.toMonoidHom.twistedCentralizer rightHom) : H ⋊[α] W) := by
-  rw [mem_dualCenter]
+  rw [mem_wildEnhancementKernel]
   constructor
   · rintro ⟨hz, hz1⟩
     rw [rightHom_eq_right] at hz1
@@ -118,7 +121,7 @@ theorem mem_dualCenter_iff_exists_inl {H : Type*} [Group H] {α : W →* MulAut 
 /-- The **wild enhancement group** `S_ρ` of a wild inertial parameter `ρ`: the quotient of the
 centre of the twisted centralizer of `ρ` by the central elements of `L` in the kernel of `π`. -/
 abbrev WildEnhancementGroup : Type _ :=
-  Subgroup.center (ρ.toMonoidHom.twistedCentralizer π) ⧸ ρ.dualCenter
+  Subgroup.center (ρ.toMonoidHom.twistedCentralizer π) ⧸ ρ.wildEnhancementKernel
 
 /-- If the twisted centralizer of `ρ` is all of `L` and `W` has trivial centre, then the wild
 enhancement group of `ρ` is trivial. -/
@@ -126,7 +129,7 @@ theorem subsingleton_wildEnhancementGroup_of_twistedCentralizer_eq_top
     (h : ρ.toMonoidHom.twistedCentralizer π = ⊤) (hW : Subgroup.center W = ⊥) :
     Subsingleton ρ.WildEnhancementGroup := by
   rw [QuotientGroup.subsingleton_iff, eq_top_iff]
-  refine fun z _ ↦ mem_dualCenter.mpr ⟨Subgroup.mem_center_iff.mpr fun x ↦ ?_,
+  refine fun z _ ↦ mem_wildEnhancementKernel.mpr ⟨Subgroup.mem_center_iff.mpr fun x ↦ ?_,
     MonoidHom.mem_ker.mp (ρ.coe_mem_ker_of_mem_center hW z.property)⟩
   simpa using
     congrArg Subtype.val (Subgroup.mem_center_iff.mp z.property ⟨x, h ▸ Subgroup.mem_top x⟩)
@@ -180,8 +183,8 @@ noncomputable def wildEnhancementGroupMulEquiv :
         (Subgroup.center L ⊓ π.ker).subgroupOf _ :=
   QuotientGroup.congr _ _ (ρ.centerMulEquiv hφ hρ hW) <|
     Subgroup.map_equiv_eq_of_forall_mem_iff _ fun z ↦ by
-      rw [mem_dualCenter, Subgroup.mem_subgroupOf, coe_centerMulEquiv_apply, Subgroup.mem_inf,
-        MonoidHom.mem_ker]
+      rw [mem_wildEnhancementKernel, Subgroup.mem_subgroupOf, coe_centerMulEquiv_apply,
+        Subgroup.mem_inf, MonoidHom.mem_ker]
 
 @[simp]
 theorem wildEnhancementGroupMulEquiv_mk
@@ -260,11 +263,12 @@ theorem centerConj_eq (x y : π.ker) (h : x • ρ = ρ') (h' : y • ρ = ρ') 
   simp only [ht, mul_inv_cancel_left]
 
 /-- Conjugation by the kernel of `π` fixes the central elements of `L`, so it preserves
-`TauCeti.WildInertialParameter.dualCenter`. -/
-theorem map_centerConj_dualCenter (x : π.ker) (h : x • ρ = ρ') :
-    ρ.dualCenter.map (centerConj x h : _ →* _) = ρ'.dualCenter := by
+`TauCeti.WildInertialParameter.wildEnhancementKernel`. -/
+theorem map_centerConj_wildEnhancementKernel (x : π.ker) (h : x • ρ = ρ') :
+    ρ.wildEnhancementKernel.map (centerConj x h : _ →* _) = ρ'.wildEnhancementKernel := by
   refine Subgroup.map_equiv_eq_of_forall_mem_iff _ fun z ↦ ?_
-  rw [mem_dualCenter, mem_dualCenter, coe_centerConj_apply, ← MulAut.conj_apply]
+  rw [mem_wildEnhancementKernel, mem_wildEnhancementKernel, coe_centerConj_apply,
+    ← MulAut.conj_apply]
   refine and_congr (MulEquivClass.apply_mem_center_iff _) ?_
   simp [MonoidHom.mem_ker.mp x.property]
 
@@ -272,7 +276,7 @@ theorem map_centerConj_dualCenter (x : π.ker) (h : x • ρ = ρ') :
 depend on `x` (`TauCeti.WildInertialParameter.wildEnhancementGroupConj_eq`). -/
 def wildEnhancementGroupConj (x : π.ker) (h : x • ρ = ρ') :
     ρ.WildEnhancementGroup ≃* ρ'.WildEnhancementGroup :=
-  QuotientGroup.congr _ _ (centerConj x h) (map_centerConj_dualCenter x h)
+  QuotientGroup.congr _ _ (centerConj x h) (map_centerConj_wildEnhancementKernel x h)
 
 @[simp]
 theorem wildEnhancementGroupConj_mk (x : π.ker) (h : x • ρ = ρ')

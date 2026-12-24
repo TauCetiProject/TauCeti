@@ -65,8 +65,8 @@ Langlands parameter of `W × SL₂(ℂ)`, lie in the twisted centralizer.
   conjugates its twisted centralizer.
 * `MonoidHom.mem_twistedCentralizer_inr_comp_subtype_iff`: the twisted centralizer of
   `inr ∘ P.subtype` in `H ⋊[α] W`.
-* `TauCeti.WildInertialParameter.smul_eq_self_iff_mem_twistedCentralizer`: the stabilizer of `ρ`
-  for conjugation by the kernel of `π` consists of the elements of the twisted centralizer.
+* `TauCeti.WildInertialParameter.smul_eq_self_iff_mem_twistedCentralizer`: conjugation by an
+  element of the kernel of `π` fixes `ρ` exactly when the element lies in the twisted centralizer.
 * `TauCeti.WildInertialParameter.map_center_twistedCentralizer`: when `W` has trivial centre,
   the centre of the twisted centralizer inside `L` is the centre of `C(ρ)` fixed by `φ(W)`.
 

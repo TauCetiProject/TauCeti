@@ -118,7 +118,7 @@ theorem nontrivial_wildEnhancementGroup : Nontrivial parameter.WildEnhancementGr
   obtain ⟨z, hz⟩ := exists_mem_center_twistedCentralizer
   refine ⟨z, 1, fun h ↦ transposition_notMem_center ?_⟩
   rw [← hz]
-  exact (mem_dualCenter.mp ((QuotientGroup.eq_one_iff z).mp h)).1
+  exact (mem_wildEnhancementKernel.mp ((QuotientGroup.eq_one_iff z).mp h)).1
 
 /-- The values of the section lie in the twisted centralizer of `parameter`. -/
 theorem range_section₃_le :
