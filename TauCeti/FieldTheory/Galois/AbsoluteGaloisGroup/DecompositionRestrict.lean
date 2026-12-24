@@ -52,6 +52,9 @@ For `F = K`, the separable-closure representative rule is
   open kernel.
 * `TauCeti.decompositionRestrict_mk`: the class of `τ` goes to the class of the automorphism `σ`
   of `L` with `j ∘ σ = τ ∘ j`, for every `K`-embedding `j : L →ₐ[K] Fᵃˡᵍ`.
+* `TauCeti.decompositionRestrict_surjective`: for `F = K`, the restriction is onto.
+* `MonoidHom.finrank_eq_natCard_range_of_ker_eq_decompositionRestrict`: for `L/K` abelian, a
+  homomorphism on `G_K^ab` with the kernel of the restriction has an image of order `[L : K]`.
 * `TauCeti.decompositionRestrict_mk_eq_restrictNormalHom`: the value on the class of `τ`, as the
   class of the restriction of `τ` along a chosen `j`.
 * `TauCeti.decompositionRestrict_mk_mapOfAlgebra`: the comparison with the homomorphism
@@ -203,6 +206,34 @@ theorem decompositionRestrict_mk (j : L →ₐ[K] AlgebraicClosure F)
   obtain ⟨ρ, rfl⟩ := (IsAlgClosed.lift : L →ₐ[K] AlgebraicClosure F).exists_comp_eq_of_normal j
   rw [← (restrictAlong_eq_iff _).2 hσ, restrictAlong_comp]
   simp [decompositionRestrict_mk_lift]
+
+variable (K L) in
+/-- For `F = K`, the restriction `G_K^ab → Gal(L/K)^ab` to a finite normal layer is onto, because an
+automorphism of `L/K` extends to the algebraic closure of `K`. -/
+theorem decompositionRestrict_surjective : Function.Surjective (decompositionRestrict K K L) := by
+  intro x
+  obtain ⟨σ, rfl⟩ := QuotientGroup.mk_surjective x
+  let j : L →ₐ[K] AlgebraicClosure K := IsAlgClosed.lift
+  let : Algebra L (AlgebraicClosure K) := j.toRingHom.toAlgebra
+  have : IsScalarTower K L (AlgebraicClosure K) :=
+    .of_algebraMap_eq fun y ↦ (j.commutes y).symm
+  exact ⟨_, decompositionRestrict_mk j (σ.liftNormal (AlgebraicClosure K)) σ fun y ↦
+    (σ.liftNormal_commutes (AlgebraicClosure K) y).symm⟩
+
+open scoped IsMulCommutative in
+/-- **The degree of an abelian extension is the order of the image of a character.** Let `L/K` be a
+finite abelian extension and `χ` a homomorphism on `G_K^ab` with the same kernel as the restriction
+to `Gal(L/K)^ab`. Then `[L : K]` is the order of the image of `χ`. -/
+theorem _root_.MonoidHom.finrank_eq_natCard_range_of_ker_eq_decompositionRestrict
+    [Algebra.IsSeparable K L] [IsMulCommutative Gal(L/K)] {M : Type*} [Group M]
+    (χ : Field.absoluteGaloisGroupAbelianization K →* M)
+    (hχ : χ.ker = (decompositionRestrict K K L).ker) :
+    Module.finrank K L = Nat.card χ.range := by
+  have : IsGalois K L := ⟨⟩
+  rw [← Subgroup.index_ker, hχ, Subgroup.index_ker,
+    MonoidHom.range_eq_top.2 (decompositionRestrict_surjective K L), Subgroup.card_top,
+    ← Nat.card_congr (Group.Abelianization.equivOfComm (H := Gal(L/K))).toEquiv,
+    IsGalois.card_aut_eq_finrank]
 
 /-- `decompositionRestrict` on the class of `τ`, computed along any `K`-embedding
 `j : L →ₐ[K] Fᵃˡᵍ` as the class of the restriction of `τ` to `j(L)`. -/

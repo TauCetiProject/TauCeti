@@ -10,7 +10,6 @@ public import TauCeti.RingTheory.DedekindDomain.AdicCompletionExtension
 import TauCeti.FieldTheory.IsAlgClosed.Units
 import TauCeti.NumberTheory.ClassFieldTheory.Global.IdeleClass.FiniteLocal
 import TauCeti.NumberTheory.ClassFieldTheory.Global.IdeleClass.Grunwald
-import TauCeti.NumberTheory.ClassFieldTheory.Global.IdeleClass.TotallyPositiveNorm
 import TauCeti.NumberTheory.NumberField.FinitePlace.Basic
 import TauCeti.NumberTheory.NumberField.LocalGlobal.FullLocalDegree
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Topology
@@ -122,8 +121,14 @@ private theorem exists_isGalois_forall_finrank_adicCompletion_eq (K : Type) [Fie
       (MonoidHom.natCard_range_eq_of_forall_pow_eq_one hμ_pow hx₀)
   refine ⟨L, inferInstance, inferInstance, inferInstance, inferInstance, hdeg, fun v hv w _ ↦ ?_⟩
   obtain ⟨x, hx⟩ := hμS v (Finset.mem_insert_of_mem hv)
-  refine (v.finrank_adicCompletion_eq_of_localArtinAt_ne_one w (by rwa [hdeg]) (x := x)
-    fun h ↦ hx ?_).trans hdeg
+  -- The local degree is the order of the image of the local Artin symbol, a divisor of `p`.
+  rw [v.finrank_adicCompletion_eq_card_range_localArtinAt w]
+  have hdvd : Nat.card (localArtinAt K L v).range ∣ p := by
+    rw [← hdeg, ← IsGalois.card_aut_eq_finrank K L]
+    exact (Subgroup.card_subgroup_dvd_card _).trans (Subgroup.card_quotient_dvd_card _)
+  refine ((Nat.dvd_prime hp).1 hdvd).resolve_left fun h1 ↦ hx ?_
+  have h : localArtinAt K L v x = 1 :=
+    Subgroup.mem_bot.1 ((Subgroup.card_eq_one.1 h1).le ⟨x, rfl⟩)
   refine MonoidHom.mem_ker.1 (hL.le (MonoidHom.mem_ker.2 ?_))
   rw [decompositionRestrict_finiteIdeleArtinMap_unitsOfAdicCompletion, h, inv_one]
 

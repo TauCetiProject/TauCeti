@@ -52,8 +52,6 @@ kernel `G_L`, which makes `L/K` cyclic.
   `L/K` abelian.
 * `MonoidHom.ker_comp_finiteIdeleArtinMap_of_ker_eq_decompositionRestrict`: the same kernel for
   a homomorphism on `G_K^ab` with the kernel of the restriction to `Gal(L/K)^ab`.
-* `MonoidHom.finrank_eq_natCard_range_of_ker_eq_decompositionRestrict`: for `L/K`
-  abelian, the order of the image of such a homomorphism is `[L : K]`.
 
 ## Provenance
 
@@ -158,17 +156,5 @@ theorem _root_.MonoidHom.ker_comp_finiteIdeleArtinMap_of_ker_eq_decompositionRes
     (χ.comp (finiteIdeleArtinMap K)).ker = finiteIdeleNormGroupWithTotallyPositiveUnits K L := by
   rw [← MonoidHom.comap_ker, hχ, MonoidHom.comap_ker,
     ker_decompositionRestrict_comp_finiteIdeleArtinMap]
-
-/-- **The degree of an abelian extension is the order of the image of a character.** Let `L/K` be a
-finite abelian extension of number fields and `χ` a homomorphism on `G_K^ab` with the same kernel as
-the restriction to `Gal(L/K)^ab`. Then `[L : K]` is the order of the image of `χ`. -/
-theorem _root_.MonoidHom.finrank_eq_natCard_range_of_ker_eq_decompositionRestrict
-    [IsMulCommutative Gal(L/K)]
-    {M : Type*} [Group M] (χ : Field.absoluteGaloisGroupAbelianization K →* M)
-    (hχ : χ.ker = (decompositionRestrict K K L).ker) :
-    Module.finrank K L = Nat.card χ.range := by
-  rw [← index_finiteIdeleNormGroupWithTotallyPositiveUnits_eq_finrank K L,
-    ← χ.ker_comp_finiteIdeleArtinMap_of_ker_eq_decompositionRestrict hχ, Subgroup.index_ker,
-    MonoidHom.range_comp_of_surjective _ _ (surjective_finiteIdeleArtinMap K)]
 
 end TauCeti.ClassFieldTheory
