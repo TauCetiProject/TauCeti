@@ -66,30 +66,10 @@ namespace Matrix.IsHermitian
 
 variable {ι 𝕜 : Type*} [Fintype ι] [DecidableEq ι] [RCLike 𝕜] {A : Matrix ι ι 𝕜}
 
-/-- A real constant factor of a polynomial comes out of `p ↦ p(A) b` as a real scalar. -/
-private theorem aeval_C_mul_mulVec (c : ℝ) (p : ℝ[X]) (b : ι → 𝕜) :
-    aeval A (C c * p) *ᵥ b = c • (aeval A p *ᵥ b) := by
-  rw [map_mul, aeval_C, ← Algebra.smul_def, smul_mulVec]
-
 /-- The Euclidean norm of `p(A) b` is the square root of `⟨p, p⟩_μ`. -/
 private theorem norm_toLp_aeval_mulVec (hA : A.IsHermitian) (b : ι → 𝕜) (p : ℝ[X]) :
     ‖WithLp.toLp 2 (aeval A p *ᵥ b)‖ = √(pairing (hA.vectorSpectralMeasure b) p p) := by
   rw [← hA.norm_sq_aeval_mulVec, Real.sqrt_sq (norm_nonneg _)]
-
-/-- The real-linear map `p ↦ p(A) b` from the polynomials to the Euclidean space. -/
-private noncomputable def aevalMulVecₗ (A : Matrix ι ι 𝕜) (b : ι → 𝕜) :
-    ℝ[X] →ₗ[ℝ] EuclideanSpace 𝕜 ι where
-  toFun p := WithLp.toLp 2 (aeval A p *ᵥ b)
-  map_add' p q := by rw [map_add, add_mulVec, WithLp.toLp_add]
-  map_smul' c p := by rw [map_smul, smul_mulVec, WithLp.toLp_smul, RingHom.id_apply]
-
-/-- By the moment identity, `p ↦ p(A) b` carries the pairing of the scalar spectral measure of
-`A` at `b` to the inner product. -/
-private theorem inner_aevalMulVecₗ (hA : A.IsHermitian) (b : ι → 𝕜) (p q : ℝ[X]) :
-    inner 𝕜 (aevalMulVecₗ A b p) (aevalMulVecₗ A b q) =
-      (pairing (hA.vectorSpectralMeasure b) p q : 𝕜) := by
-  rw [aevalMulVecₗ, LinearMap.coe_mk, AddHom.coe_mk, EuclideanSpace.inner_toLp_toLp,
-    dotProduct_comm, hA.pairing_vectorSpectralMeasure]
 
 /-- **The Lanczos vectors are the orthonormal polynomials of the spectral measure** applied to
 `b`: `q_j = orthonormal μ j (A) b` for every `j`, with `μ` the scalar spectral measure of `A` at
@@ -98,9 +78,15 @@ private theorem inner_aevalMulVecₗ (hA : A.IsHermitian) (b : ι → 𝕜) (p q
 carries `xⁱ` to `Aⁱ b`. -/
 theorem lanczosVec_eq_aeval_orthonormal_mulVec (hA : A.IsHermitian) (b : ι → 𝕜) (j : ℕ) :
     lanczosVec A b j = aeval A (orthonormal (hA.vectorSpectralMeasure b) j) *ᵥ b := by
-  have h := map_orthonormal_eq_gramSchmidtNormed (𝕜 := 𝕜) (aevalMulVecₗ A b)
-    (inner_aevalMulVecₗ hA b) j
-  simp only [aevalMulVecₗ, LinearMap.coe_mk, AddHom.coe_mk, aeval_X_pow] at h
+  -- `p ↦ p(A) b`, with values in the Euclidean space
+  let Φ : ℝ[X] →ₗ[ℝ] EuclideanSpace 𝕜 ι :=
+    (WithLp.linearEquiv 2 ℝ (ι → 𝕜)).symm.toLinearMap ∘ₗ aevalMulVecLin ℝ A b
+  have hΦ (p : ℝ[X]) : Φ p = WithLp.toLp 2 (aeval A p *ᵥ b) := by simp [Φ]
+  have h := map_orthonormal_eq_gramSchmidtNormed (𝕜 := 𝕜) (μ := hA.vectorSpectralMeasure b) Φ
+    (fun p q ↦ by
+      rw [hΦ, hΦ, EuclideanSpace.inner_toLp_toLp, dotProduct_comm,
+        hA.pairing_vectorSpectralMeasure]) j
+  simp only [hΦ, aeval_X_pow] at h
   rw [lanczosVec_def, ← h, WithLp.ofLp_toLp]
 
 /-- `monic μ j (A) b = √h_j q_j`, where `h_j` is the squared norm of `monic μ j` for the scalar

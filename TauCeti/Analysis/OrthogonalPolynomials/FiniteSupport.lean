@@ -14,13 +14,14 @@ Let `μ` be a measure on `ℝ` with finite moments whose support has `g` points,
 spectral measure of a Hermitian matrix at a vector, which has finitely many atoms. The
 Gram–Schmidt recursion defining the monic orthogonal polynomials `monic μ n` is total, but only
 the polynomials of degree at most `g` are orthogonal polynomials in the usual sense: `monic μ g`
-vanishes on the support, and past it the recursion produces junk values. This file computes them
-and proves that the finite system `monic μ 0, …, monic μ g` still obeys the three-term
-recurrence:
+vanishes on the support, and past it the recursion produces junk values. This file computes the
+recurrence coefficients there and proves that the finite system `monic μ 0, …, monic μ g` still
+obeys the three-term recurrence:
 
 * the squared norm `h_n = ⟨p_n, p_n⟩` of `p_n = monic μ n` is positive for `n < g` and `0` for
-  `n ≥ g`; hence `α_n = 0`, `β_n = 0` and `orthonormal μ n = 0` for `n ≥ g`, while `β_n > 0` for
-  `1 ≤ n < g`;
+  `n ≥ g` (`normSq_monic_pos_iff`, `normSq_monic_eq_zero_iff`), and `orthonormal μ n = 0` for
+  `n ≥ g` (`orthonormal_eq_zero_of_encard_le`); hence `α_n = 0` and `β_n = 0` for `n ≥ g`, while
+  `β_n > 0` for `1 ≤ n < g`;
 * `p_{n+1} = (x - α_n) p_n - β_n p_{n-1}` for `n < g`, including the step to `p_g`
   (`monic_succ_of_lt_encard`, the monic case of `IsOrthogonal.X_mul_eq_of_lt_encard`);
 * the orthonormal polynomials `q_n` satisfy `x q_n = √β_{n+1} q_{n+1} + α_n q_n + √β_n q_{n-1}`
@@ -34,9 +35,8 @@ For an orthogonality measure (infinite support) these hold in every degree, and 
 
 ## Main results
 
-* `normSq_monic_eq_zero_iff`, `normSq_monic_pos_iff`: `h_n = 0` iff `g ≤ n`.
-* `alpha_eq_zero_of_encard_le`, `beta_eq_zero_of_encard_le`, `orthonormal_eq_zero_of_encard_le`:
-  the junk values past the size of the support.
+* `alpha_eq_zero_of_encard_le`, `beta_eq_zero_of_encard_le`: the junk values of the coefficients
+  past the size of the support.
 * `beta_pos_of_lt_encard`: `β_{n+1} > 0` for `n + 1 < g`.
 * `monic_succ_of_lt_encard`: the finite three-term recurrence.
 * `monic_eq_monicThreeTerm_of_le_encard`: `p_n` is the recurrence polynomial for `n ≤ g`.
@@ -72,27 +72,7 @@ section FiniteMoments
 variable (hint : ∀ n : ℕ, Integrable (fun x : ℝ => x ^ n) μ)
 include hint
 
-/-! ## The squared norms and the junk values -/
-
-/-- **Vanishing of the squared norms.** For a measure with finite moments, the squared norm
-`h_n = ⟨p_n, p_n⟩` of `p_n = monic μ n` vanishes exactly when the support of `μ` has at most `n`
-points. -/
-theorem normSq_monic_eq_zero_iff {n : ℕ} :
-    normSq μ (monic μ) n = 0 ↔ μ.support.encard ≤ n := by
-  refine ⟨fun h ↦ not_lt.1 fun hlt ↦
-    (pairing_monic_self_pos hint hlt).ne' ((normSq_def ..).symm.trans h), fun h ↦ ?_⟩
-  obtain ⟨N, hN⟩ : ∃ N : ℕ, μ.support.encard = N :=
-    ENat.ne_top_iff_exists.1 (ne_top_of_le_ne_top (ENat.natCast_ne_top n) h) |>.imp fun _ h ↦
-      h.symm
-  refine normSq_monic_eq_zero_of_le hint ?_ (by exact_mod_cast hN ▸ h)
-  rw [normSq_def]
-  exact (pairing_self_eq_zero_iff hint).2 fun x hx ↦ eval_monic_eq_zero_of_mem_support hint hN hx
-
-/-- **Positivity of the squared norms.** For a measure with finite moments, the squared norm `h_n`
-of `monic μ n` is positive exactly when the support of `μ` has more than `n` points. -/
-theorem normSq_monic_pos_iff {n : ℕ} :
-    0 < normSq μ (monic μ) n ↔ (n : ℕ∞) < μ.support.encard := by
-  rw [(normSq_nonneg μ (monic μ) n).lt_iff_ne', ne_eq, normSq_monic_eq_zero_iff hint, not_le]
+/-! ## The coefficients past and below the size of the support -/
 
 /-- Past the size of the support, the recurrence coefficient `α_n = h'_n / h_n` is the junk
 value `0`. -/
@@ -110,12 +90,6 @@ theorem beta_pos_of_lt_encard {n : ℕ} (hn : ((n + 1 : ℕ) : ℕ∞) < μ.supp
   rw [beta_succ]
   exact div_pos ((normSq_monic_pos_iff hint).2 hn)
     ((normSq_monic_pos_iff hint).2 ((Nat.cast_le.2 n.le_succ).trans_lt hn))
-
-/-- From the size of the support on, the orthonormal polynomial is the junk value `0`. -/
-theorem orthonormal_eq_zero_of_encard_le {n : ℕ} (hn : μ.support.encard ≤ n) :
-    orthonormal μ n = 0 := by
-  rw [orthonormal_def, (normSq_monic_eq_zero_iff hint).2 hn, Real.sqrt_zero, inv_zero, C_0,
-    zero_mul]
 
 /-! ## The finite three-term recurrence -/
 
