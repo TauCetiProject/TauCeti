@@ -143,6 +143,19 @@ theorem chronologicalPast_subset_causalPast : τ.chronologicalPast q ⊆ τ.caus
 
 /-! ### Transitivity -/
 
+omit [TopologicalSpace M] in
+/-- Concatenating a curve `γ` on `[a, b]` with a curve `δ` on `[c, d]` whose parameter is translated
+so that it starts at time `b`: if the concatenation has the property `P` on `[a, b + (d - c)]`,
+then some curve with the property `P` runs from `γ a` to `δ d`. -/
+private theorem exists_of_if_le_comp_add {P : (ℝ → M) → ℝ → ℝ → Prop} {δ : ℝ → M} {c d : ℝ}
+    (hab : a ≤ b) (hcd : c < d)
+    (h : P (fun t ↦ if t ≤ b then γ t else δ (t + (c - b))) a (b + (d - c))) :
+    ∃ η a' b', η a' = γ a ∧ η b' = δ d ∧ P η a' b' := by
+  refine ⟨_, a, b + (d - c), ?_, ?_, h⟩
+  · simp [hab]
+  · simp only [show ¬b + (d - c) ≤ b by linarith, ite_false]
+    exact congrArg δ (by ring)
+
 /-- **The chronological relation is transitive**: if `q ∈ I⁺(p)` and `r ∈ I⁺(q)`, then
 `r ∈ I⁺(p)`. -/
 theorem mem_chronologicalFuture_trans (hq : q ∈ τ.chronologicalFuture p)
@@ -152,10 +165,7 @@ theorem mem_chronologicalFuture_trans (hq : q ∈ τ.chronologicalFuture p)
   -- Translate the parameter of `δ` so that it starts where `γ` ends.
   have hδ' : τ.IsFutureTimelikeCurve (fun t ↦ δ (t + (c - b))) b (b + (d - c)) :=
     (isFutureTimelikeCurve_comp_add_right_iff _).2 (by convert hδ using 2 <;> ring)
-  refine ⟨_, a, b + (d - c), ?_, ?_, hγ.if_le hδ' (by simp [hδc])⟩
-  · simp [hγ.lt.le]
-  · simp only [show ¬b + (d - c) ≤ b by linarith [hδ.lt], ite_false]
-    exact congrArg δ (by ring)
+  exact exists_of_if_le_comp_add hγ.lt.le hδ.lt (hγ.if_le hδ' (by simp [hδc]))
 
 /-- **The causal relation is transitive**: if `q ∈ J⁺(p)` and `r ∈ J⁺(q)`, then `r ∈ J⁺(p)`. -/
 theorem mem_causalFuture_trans (hq : q ∈ τ.causalFuture p) (hr : r ∈ τ.causalFuture q) :
@@ -167,10 +177,8 @@ theorem mem_causalFuture_trans (hq : q ∈ τ.causalFuture p) (hr : r ∈ τ.cau
   -- Translate the parameter of `δ` so that it starts where `γ` ends.
   have hδ' : τ.IsFutureCausalCurve (fun t ↦ δ (t + (c - b))) b (b + (d - c)) :=
     (isFutureCausalCurve_comp_add_right_iff _).2 (by convert hδ using 2 <;> ring)
-  refine mem_insert_of_mem _ ⟨_, a, b + (d - c), ?_, ?_, hγ.if_le hδ' (by simp [hδc])⟩
-  · simp [hγ.lt.le]
-  · simp only [show ¬b + (d - c) ≤ b by linarith [hδ.lt], ite_false]
-    exact congrArg δ (by ring)
+  exact mem_insert_of_mem _ <|
+    exists_of_if_le_comp_add hγ.lt.le hδ.lt (hγ.if_le hδ' (by simp [hδc]))
 
 /-! ### Reversal: the pasts are the futures of the opposite orientation -/
 

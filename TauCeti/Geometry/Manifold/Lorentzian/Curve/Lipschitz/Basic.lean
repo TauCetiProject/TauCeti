@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.LipschitzCurve.Velocity
 public import TauCeti.Geometry.Manifold.Lorentzian.Curve.Piecewise
+import TauCeti.Geometry.Manifold.Curve.IntervalReparametrization
 
 /-!
 # Future-directed causal curves
@@ -263,8 +264,8 @@ theorem isFutureTimelikeLipschitzCurve_neg_comp_neg_iff :
 theorem isFutureCausalCurve_comp_add_right_iff (c : ℝ) :
     τ.IsFutureCausalCurve (fun t ↦ γ (t + c)) a b ↔ τ.IsFutureCausalCurve γ (a + c) (b + c) := by
   rcases lt_or_ge a b with hab | hba
-  · exact isFutureCausalCurve_comp_iff (γ := γ) (φ := fun t ↦ t + c)
-      ⟨hab, 1, 1, one_pos, fun _ _ _ _ _ ↦ ⟨by linarith, by linarith⟩⟩
+  · simpa only [one_mul, Function.comp_def] using isFutureCausalCurve_comp_iff (γ := γ)
+      (Manifold.IsPiecewiseC1Reparam.const_mul_add_const one_pos c hab).isIncreasingBiLipschitzOn
   · exact iff_of_false (fun h ↦ hba.not_gt h.lt) fun h ↦ hba.not_gt (by linarith [h.lt])
 
 /-- **Future-directed timelike Lipschitz curves are invariant under translations of the
@@ -273,8 +274,8 @@ theorem isFutureTimelikeLipschitzCurve_comp_add_right_iff (c : ℝ) :
     τ.IsFutureTimelikeLipschitzCurve (fun t ↦ γ (t + c)) a b ↔
       τ.IsFutureTimelikeLipschitzCurve γ (a + c) (b + c) := by
   rcases lt_or_ge a b with hab | hba
-  · exact isFutureTimelikeLipschitzCurve_comp_iff (γ := γ) (φ := fun t ↦ t + c)
-      ⟨hab, 1, 1, one_pos, fun _ _ _ _ _ ↦ ⟨by linarith, by linarith⟩⟩
+  · simpa only [one_mul, Function.comp_def] using isFutureTimelikeLipschitzCurve_comp_iff (γ := γ)
+      (Manifold.IsPiecewiseC1Reparam.const_mul_add_const one_pos c hab).isIncreasingBiLipschitzOn
   · exact iff_of_false (fun h ↦ hba.not_gt h.lt) fun h ↦ hba.not_gt (by linarith [h.lt])
 
 /-! ### Images under maps preserving the metric -/
