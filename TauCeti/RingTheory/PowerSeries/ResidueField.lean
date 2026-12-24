@@ -48,6 +48,7 @@ end Field
 
 /-- Over a local ring, raising the coefficients of a power series to the power `p ^ f` raises its
 residue class to the power `p ^ f`. -/
+@[simp]
 theorem residue_map_iterateFrobenius {R : Type*} [CommRing R] [IsLocalRing R] (p : ℕ) [ExpChar R p]
     (f : ℕ) (x : R⟦X⟧) :
     residue R⟦X⟧ (map (iterateFrobenius R p f) x) = residue R⟦X⟧ x ^ p ^ f := by

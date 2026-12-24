@@ -32,6 +32,9 @@ for exactly one multiset `S`.
 
 ## Main results
 
+* `TauCeti.FiniteIsocrystal.hasBlockSlopes_pi`,
+  `TauCeti.FiniteIsocrystal.hasBlockSlopes_standardBlock`: the block slopes of a finite direct sum
+  and of a coprime standard block.
 * `TauCeti.FiniteIsocrystal.nonempty_iso_standardBlockSum_iff`,
   `TauCeti.FiniteIsocrystal.nonempty_iso_pi_standardBlock_iff`: an isocrystal is isomorphic to a
   direct sum of coprime blocks exactly when its Frobenius has the slopes of the blocks as block
@@ -71,16 +74,28 @@ abbrev standardBlockSum (S : Multiset ℚ) : FiniteIsocrystal.{u} σ :=
 
 variable {σ hπ} {D D' : FiniteIsocrystal.{u} σ} {S T : Multiset ℚ}
 
+/-- The block slopes of a finite direct sum of isocrystals are the sum of the multisets of block
+slopes. -/
+theorem hasBlockSlopes_pi {I : Type} [Fintype I] {D : I → FiniteIsocrystal.{u} σ}
+    {S : I → Multiset ℚ} (h : ∀ i, (D i).frobenius.HasBlockSlopes π (S i)) :
+    (pi D).frobenius.HasBlockSlopes π (∑ i, S i) :=
+  LinearMap.HasBlockSlopes.piMap (Ψ := piFrobenius D) (piFrobenius_apply D) h
+
+/-- For coprime `s` and `r` with `r > 0`, the Frobenius of `D(s, r)` has the block slope `s / r`,
+once. -/
+theorem hasBlockSlopes_standardBlock {s : ℤ} {r : ℕ} (hr : 0 < r) (hsr : s.natAbs.Coprime r) :
+    (standardBlock σ hπ s r).frobenius.HasBlockSlopes π {(s : ℚ) / r} :=
+  LinearMap.hasBlockSlopes_standardBlockFrobenius hr hsr
+
 /-- The Frobenius of a finite direct sum of blocks `D(s i, r i)`, with `r i > 0` and `s i` and `r i`
 coprime, has block slopes `s i / r i`. -/
 theorem hasBlockSlopes_pi_standardBlock {I : Type} [Fintype I] {s : I → ℤ} {r : I → ℕ}
     (hr : ∀ i, 0 < r i) (hsr : ∀ i, (s i).natAbs.Coprime (r i)) :
     (pi fun i => standardBlock σ hπ (s i) (r i)).frobenius.HasBlockSlopes π
-      (Finset.univ.val.map fun i => (s i : ℚ) / r i) :=
-  LinearMap.hasBlockSlopes_of_standardBlockFrobenius (σ := σ.toRingEquiv)
-    (Ψ := (pi fun i => standardBlock σ hπ (s i) (r i)).frobenius) hr hsr fun x i =>
-      (piFrobenius_apply (fun i => standardBlock σ hπ (s i) (r i)) x i).trans
-        (congrFun (standardBlock_frobenius σ hπ (s i) (r i)) (x i))
+      (Finset.univ.val.map fun i => (s i : ℚ) / r i) := by
+  rw [← Multiset.sum_map_singleton (Multiset.map _ _), Multiset.map_map,
+    ← Finset.sum_eq_multiset_sum]
+  exact hasBlockSlopes_pi fun i => hasBlockSlopes_standardBlock (hr i) (hsr i)
 
 /-- The Frobenius of `standardBlockSum σ hπ S` has block slopes `S`. -/
 theorem hasBlockSlopes_standardBlockSum :

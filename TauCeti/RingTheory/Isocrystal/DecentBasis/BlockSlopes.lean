@@ -57,8 +57,10 @@ every injective `σ`-semilinear endomorphism of a finite-dimensional space is a 
 
 * `LinearMap.hasBlockSlopes_map_div_iff`: the blocks may be given by any finite family of coprime
   pairs `(s i, r i)` with `r i > 0`.
-* `LinearMap.hasBlockSlopes_of_standardBlockFrobenius`: a finite direct sum of coprime standard
-  blocks `TauCeti.standardBlockFrobenius` has the slopes of the blocks as block slopes.
+* `LinearMap.HasBlockSlopes.piMap`: the block slopes of a finite direct sum are the sum of the
+  multisets of block slopes.
+* `LinearMap.hasBlockSlopes_standardBlockFrobenius`: for coprime `s` and `r > 0`, the standard block
+  `D(s, r)` (`TauCeti.standardBlockFrobenius`) has the single block slope `s / r`.
 * `LinearMap.HasBlockSlopes.hasNewtonSlopes`: if `σ` fixes `π`, the Newton slopes of a direct sum of
   blocks.
 * `LinearMap.HasBlockSlopes.card_filter_eq`, `LinearMap.HasBlockSlopes.unique`,
@@ -186,21 +188,50 @@ theorem hasBlockSlopes_map_div_iff {I : Type*} [Fintype I] {s : I → ℤ} {r : 
     exact ⟨e.reindex E.symm, fun q j => by
       simpa only [Basis.reindex_apply, Equiv.symm_symm] using (key e).2 he q j⟩
 
-/-- A direct sum of standard blocks `D(s i, r i)` over a finite family of coprime pairs with
-`r i > 0` has block slopes `s i / r i`. -/
-theorem hasBlockSlopes_of_standardBlockFrobenius {σ : L ≃+* L} {I : Type*} [Fintype I] {s : I → ℤ}
-    {r : I → ℕ} (hr : ∀ i, 0 < r i) (hsr : ∀ i, (s i).natAbs.Coprime (r i))
-    {Ψ : (∀ i, Fin (r i) → L) →ₛₗ[(σ : L →+* L)] (∀ i, Fin (r i) → L)}
-    (hΨ : ∀ x i, Ψ x i = TauCeti.standardBlockFrobenius σ π (s i) (r i) (x i)) :
-    Ψ.HasBlockSlopes π (univ.val.map fun i => (s i : ℚ) / r i) := by
+/-- A semilinear map is the empty sum of blocks exactly when the space is zero. -/
+@[simp]
+theorem hasBlockSlopes_zero_iff : Φ.HasBlockSlopes π 0 ↔ Subsingleton V := by
+  refine ⟨fun ⟨e, _⟩ => e.repr.toEquiv.subsingleton, fun _ => ⟨Basis.empty V, fun q => ?_⟩⟩
+  exact isEmptyElim q
+
+/-- **Block slopes of a direct sum.** If `Ψ` acts on a finite product `∏ j, V j` coordinatewise by
+maps `Φ j` with block slopes `S j`, then `Ψ` has block slopes `∑ j, S j`. -/
+theorem HasBlockSlopes.piMap {J : Type*} [Fintype J] {V : J → Type*} [∀ j, AddCommGroup (V j)]
+    [∀ j, Module L (V j)] {Φ : ∀ j, V j →ₛₗ[σ] V j} {Ψ : (∀ j, V j) →ₛₗ[σ] (∀ j, V j)}
+    (hΨ : ∀ x j, Ψ x j = Φ j (x j)) {S : J → Multiset ℚ}
+    (h : ∀ j, (Φ j).HasBlockSlopes π (S j)) : Ψ.HasBlockSlopes π (∑ j, S j) := by
   classical
-  refine (hasBlockSlopes_map_div_iff hr hsr).2
-    ⟨Pi.basis fun i => Pi.basisFun L (Fin (r i)), fun i j => ?_⟩
-  rw [Pi.basis_apply, Pi.basis_apply, Pi.basisFun_apply, Pi.basisFun_apply, ← Pi.single_smul]
+  choose e he using h
+  have hsum (T : Multiset ℚ) : ∑ q : T, ({(q : ℚ)} : Multiset ℚ) = T := by
+    rw [Finset.sum_eq_multiset_sum, Multiset.map_univ T fun q => ({q} : Multiset ℚ),
+      Multiset.sum_map_singleton]
+  have hS : univ.val.map (fun x : Σ j, S j => ((x.2 : ℚ).num : ℚ) / (x.2 : ℚ).den) =
+      ∑ j, S j := by
+    simp only [Rat.num_div_den]
+    rw [← Multiset.sum_map_singleton (univ.val.map _), Multiset.map_map,
+      ← Finset.sum_eq_multiset_sum, Fintype.sum_sigma]
+    exact sum_congr rfl fun j _ => hsum (S j)
+  let E := (Equiv.sigmaAssoc fun j (q : S j) => Fin (q : ℚ).den).symm
+  have hE (j) (q : S j) (i) : E.symm ⟨⟨j, q⟩, i⟩ = ⟨j, q, i⟩ := by simp [E, Equiv.sigmaAssoc]
+  rw [← hS]
+  refine (hasBlockSlopes_map_div_iff (s := fun x : Σ j, S j => (x.2 : ℚ).num)
+    (r := fun x => (x.2 : ℚ).den) (fun x => (x.2 : ℚ).den_pos) fun x => (x.2 : ℚ).reduced).2
+      ⟨(Pi.basis e).reindex E, fun ⟨j, q⟩ i => ?_⟩
+  rw [Basis.reindex_apply, Basis.reindex_apply, hE, hE, Pi.basis_apply, Pi.basis_apply]
   ext1 k
-  rw [hΨ, Pi.apply_single (fun i => TauCeti.standardBlockFrobenius σ π (s i) (r i))
-    fun i => map_zero _, TauCeti.standardBlockFrobenius_single, map_one, mul_one,
-    Pi.smul_single_one]
+  rw [hΨ, Pi.apply_single (fun j => Φ j) fun j => map_zero _, he, ← Pi.single_smul]
+
+/-- For coprime `s` and `r` with `r > 0`, the standard block `D(s, r)` has the block slope `s / r`,
+once. -/
+theorem hasBlockSlopes_standardBlockFrobenius {σ : L ≃+* L} {s : ℤ} {r : ℕ} (hr : 0 < r)
+    (hsr : s.natAbs.Coprime r) :
+    (TauCeti.standardBlockFrobenius σ π s r).HasBlockSlopes π {(s : ℚ) / r} := by
+  have h := (hasBlockSlopes_map_div_iff (Φ := TauCeti.standardBlockFrobenius σ π s r) (π := π)
+    (I := Unit) (s := fun _ => s) (r := fun _ => r) (fun _ => hr) fun _ => hsr).2
+    ⟨(Pi.basisFun L (Fin r)).reindex (Equiv.uniqueSigma fun _ : Unit => Fin r).symm, fun i j => ?_⟩
+  · simpa using h
+  · simp only [Basis.reindex_apply, Equiv.symm_symm, Equiv.uniqueSigma_apply, Pi.basisFun_apply]
+    rw [TauCeti.standardBlockFrobenius_single, map_one, mul_one, Pi.smul_single_one]
 
 /-- **The Newton slopes of a direct sum of blocks.** If `σ` fixes `π`, each basis vector of a block
 of slope `q` contributes the Newton slope `q`. -/
