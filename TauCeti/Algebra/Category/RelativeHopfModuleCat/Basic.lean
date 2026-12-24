@@ -43,6 +43,12 @@ reflect isomorphisms.
 * `TauCeti.RelativeHopfModuleCat.isIso_iff_bijective`: a morphism is an isomorphism if and only if
   it is bijective.
 
+## Implementation notes
+
+`simp` reduces the type `↑(of R H A M)` to `M`. After this reduction it does not find a lemma with
+the type `↑X` in the place of `M`. So the simp lemmas on elements are `simp↓` lemmas: `simp` uses
+them on its way down, before it reduces the types.
+
 ## References
 
 * M. Takeuchi, *Relative Hopf modules: equivalences and freeness criteria*, J. Algebra **60**
@@ -100,6 +106,10 @@ theorem coe_of (N : Type w) [AddCommGroup N] [Module R N] [Module A N] [IsScalar
     [Comodule R H N] [IsRelativeHopfModule R H A N] : (of R H A N : Type w) = N :=
   (rfl)
 
+@[simp]
+theorem of_carrier (X : RelativeHopfModuleCat.{w} R H A) : of R H A X = X :=
+  (rfl)
+
 /-- A morphism of relative Hopf modules: an `A`-linear map that commutes with the coactions. -/
 @[ext]
 structure Hom (X Y : RelativeHopfModuleCat.{w} R H A) where
@@ -117,6 +127,9 @@ instance : Category (RelativeHopfModuleCat.{w} R H A) where
       LinearMap.restrictScalars_comp]⟩
 
 variable {X Y Z : RelativeHopfModuleCat.{w} R H A}
+  {M N : Type w} [AddCommGroup M] [Module R M] [Module A M] [IsScalarTower R A M] [Comodule R H M]
+  [IsRelativeHopfModule R H A M] [AddCommGroup N] [Module R N] [Module A N] [IsScalarTower R A N]
+  [Comodule R H N] [IsRelativeHopfModule R H A N]
 
 instance : FunLike (Hom X Y) X Y where
   coe f := f.hom
@@ -135,17 +148,21 @@ instance : ConcreteCategory (RelativeHopfModuleCat.{w} R H A) Hom where
 
 -- An equation of functions and not of values, so that it also rewrites `Function.Bijective f`.
 /-- The function of a morphism is the function of its underlying linear map. -/
-@[simp]
+@[simp↓]
 theorem Hom.coe_hom (f : X ⟶ Y) : ⇑(ConcreteCategory.hom f) = f.hom :=
   (rfl)
 
 /-- The morphism given by an `A`-linear map that commutes with the coactions. -/
-abbrev ofHom (f : X →ₗ[A] Y) (hf : ∀ x, coact (R := R) (C := H) (f x) =
-    (f.restrictScalars R).rTensor H (coact x)) : X ⟶ Y :=
+abbrev ofHom (f : M →ₗ[A] N) (hf : ∀ x, coact (R := R) (C := H) (f x) =
+    (f.restrictScalars R).rTensor H (coact x)) : of R H A M ⟶ of R H A N :=
   ⟨f, hf⟩
 
 @[simp]
-theorem hom_ofHom (f : X →ₗ[A] Y) (hf) : (ofHom (R := R) (H := H) f hf).hom = f :=
+theorem hom_ofHom (f : M →ₗ[A] N) (hf) : (ofHom (R := R) (H := H) f hf).hom = f :=
+  (rfl)
+
+/- Provided for rewriting. -/
+theorem ofHom_apply (f : M →ₗ[A] N) (hf) (x : M) : ofHom (R := R) (H := H) f hf x = f x :=
   (rfl)
 
 @[simp]
@@ -168,11 +185,26 @@ theorem hom_id (X : RelativeHopfModuleCat.{w} R H A) : (𝟙 X : X ⟶ X).hom = 
 theorem hom_comp (f : X ⟶ Y) (g : Y ⟶ Z) : (f ≫ g).hom = g.hom ∘ₗ f.hom :=
   (rfl)
 
+@[simp↓]
+theorem hom_comp_apply (f : X ⟶ Y) (g : Y ⟶ Z) (x : X) : (f ≫ g).hom x = g.hom (f.hom x) :=
+  (rfl)
+
 @[simp]
+theorem ofHom_id (h) : ofHom (LinearMap.id : M →ₗ[A] M) h = 𝟙 (of R H A M) :=
+  (rfl)
+
+-- Not a simp lemma: `simp` would have to prove `hf` and `hg`.
+/-- A composite of linear maps that commute with the coactions gives the composite morphism. -/
+theorem ofHom_comp {P : Type w} [AddCommGroup P] [Module R P] [Module A P] [IsScalarTower R A P]
+    [Comodule R H P] [IsRelativeHopfModule R H A P] (f : M →ₗ[A] N) (g : N →ₗ[A] P) (hf) (hg) (h) :
+    ofHom (R := R) (H := H) (g ∘ₗ f) h = ofHom f hf ≫ ofHom g hg :=
+  (rfl)
+
+@[simp↓]
 theorem inv_hom_apply (e : X ≅ Y) (x : X) : e.inv.hom (e.hom.hom x) = x := by
   rw [← LinearMap.comp_apply, ← hom_comp, e.hom_inv_id, hom_id, LinearMap.id_apply]
 
-@[simp]
+@[simp↓]
 theorem hom_inv_apply (e : X ≅ Y) (y : Y) : e.hom.hom (e.inv.hom y) = y := by
   rw [← LinearMap.comp_apply, ← hom_comp, e.inv_hom_id, hom_id, LinearMap.id_apply]
 
@@ -188,9 +220,17 @@ theorem Hom.toComoduleHom_toLinearMap (f : X ⟶ Y) :
     (Hom.toComoduleHom f).toLinearMap = f.hom.restrictScalars R :=
   (rfl)
 
-@[simp]
+-- With `↓` it also applies before the lemmas on sums and differences below. A difference of
+-- morphisms of comodules is evaluated in the group structure `Module.addCommMonoidToAddCommGroup R`
+-- on `Y`, which `simp` does not identify with the given one.
+@[simp↓]
 theorem Hom.toComoduleHom_apply (f : X ⟶ Y) (x : X) : Hom.toComoduleHom f x = f.hom x :=
   (rfl)
+
+theorem Hom.toComoduleHom_injective :
+    Function.Injective (Hom.toComoduleHom : (X ⟶ Y) → Comodule.Hom R H X Y) :=
+  fun f g h ↦ hom_ext <| LinearMap.ext fun x ↦ by
+    simpa only [Hom.toComoduleHom_apply] using DFunLike.congr_fun h x
 
 @[simp]
 theorem Hom.toComoduleHom_id (X : RelativeHopfModuleCat.{w} R H A) :
@@ -206,8 +246,8 @@ theorem Hom.toComoduleHom_comp (f : X ⟶ Y) (g : Y ⟶ Z) :
       Function.comp_apply]
 
 /-- The isomorphism given by an `A`-linear equivalence that commutes with the coactions. -/
-def isoMk (e : X ≃ₗ[A] Y) (he : ∀ x, coact (R := R) (C := H) (e x) =
-    (e.toLinearMap.restrictScalars R).rTensor H (coact x)) : X ≅ Y where
+def isoMk (e : M ≃ₗ[A] N) (he : ∀ x, coact (R := R) (C := H) (e x) =
+    (e.toLinearMap.restrictScalars R).rTensor H (coact x)) : of R H A M ≅ of R H A N where
   -- `he` applies as it stands: `e.toLinearMap` has the same underlying function as `e`.
   hom := ofHom e.toLinearMap he
   inv := ofHom e.symm.toLinearMap <| Comodule.Hom.coact_apply_of_toLinearMap_eq
@@ -218,11 +258,11 @@ def isoMk (e : X ≃ₗ[A] Y) (he : ∀ x, coact (R := R) (C := H) (e x) =
   inv_hom_id := by ext; simp
 
 @[simp]
-theorem isoMk_hom_hom (e : X ≃ₗ[A] Y) (he) : (isoMk (R := R) (H := H) e he).hom.hom = e :=
+theorem isoMk_hom_hom (e : M ≃ₗ[A] N) (he) : (isoMk (R := R) (H := H) e he).hom.hom = e :=
   (rfl)
 
 @[simp]
-theorem isoMk_inv_hom (e : X ≃ₗ[A] Y) (he) :
+theorem isoMk_inv_hom (e : M ≃ₗ[A] N) (he) :
     (isoMk (R := R) (H := H) e he).inv.hom = e.symm :=
   (rfl)
 
@@ -286,25 +326,25 @@ instance : AddCommGroup (X ⟶ Y) :=
   Function.Injective.addCommGroup (M₁ := X ⟶ Y) (fun f ↦ f.hom) hom_injective hom_zero hom_add
     hom_neg hom_sub (fun f n ↦ hom_nsmul n f) fun f n ↦ hom_zsmul n f
 
-/-- The underlying linear map as an additive map. -/
-def homAddHom : (X ⟶ Y) →+ (X →ₗ[A] Y) where
+instance : Module R (X ⟶ Y) :=
+  Function.Injective.module R
+    ({ toFun f := f.hom, map_zero' := hom_zero, map_add' := hom_add } : (X ⟶ Y) →+ (X →ₗ[A] Y))
+    hom_injective hom_smul
+
+/-- `Hom.hom` as an `R`-linear map. -/
+def homLinearMap : (X ⟶ Y) →ₗ[R] (X →ₗ[A] Y) where
   toFun f := f.hom
-  map_zero' := hom_zero
   map_add' := hom_add
+  map_smul' := hom_smul
 
 @[simp]
-theorem homAddHom_apply (f : X ⟶ Y) : homAddHom f = f.hom :=
+theorem homLinearMap_apply (f : X ⟶ Y) : homLinearMap f = f.hom :=
   (rfl)
 
 @[simp]
 theorem hom_sum {ι : Type*} (s : Finset ι) (f : ι → (X ⟶ Y)) :
     (∑ i ∈ s, f i).hom = ∑ i ∈ s, (f i).hom := by
-  simp only [← homAddHom_apply, map_sum]
-
-instance : Module R (X ⟶ Y) :=
-  Function.Injective.module R (homAddHom (X := X) (Y := Y))
-    (fun f g h ↦ hom_injective ((homAddHom_apply f).symm.trans (h.trans (homAddHom_apply g))))
-    fun c f ↦ by simp only [homAddHom_apply, hom_smul]
+  simp only [← homLinearMap_apply, map_sum]
 
 instance : Preadditive (RelativeHopfModuleCat.{w} R H A) where
   add_comp _ _ _ f g h := hom_ext (by simp only [hom_comp, hom_add, LinearMap.comp_add])
@@ -404,10 +444,32 @@ theorem forget₂_comoduleCat_map (f : X ⟶ Y) :
       ComoduleCat.ofHom R H (Hom.toComoduleHom f) :=
   (rfl)
 
+/-- The functor to `H`-comodules does not change the action of a morphism on elements. -/
+@[simp↓]
+theorem forget₂_comoduleCat_map_apply (f : X ⟶ Y) (x : X) :
+    (forget₂ (RelativeHopfModuleCat R H A) (ComoduleCat R H)).map f x = f.hom x :=
+  (rfl)
+
 section CommRing
 
--- The category `ComoduleCat S H` is preadditive if the base `S` is a commutative ring.
+-- Over a commutative ring `S` the morphisms of comodules have differences, and `ComoduleCat S H` is
+-- a preadditive category.
 variable {S : Type u} [CommRing S] [Bialgebra S H] [Algebra S A] [ComoduleAlgebra S H A]
+  {V W : RelativeHopfModuleCat.{w} S H A}
+
+@[simp]
+theorem Hom.toComoduleHom_neg (f : V ⟶ W) : Hom.toComoduleHom (-f) = -Hom.toComoduleHom f := by
+  simp only [← toComoduleHomLinearMap_apply, map_neg]
+
+@[simp]
+theorem Hom.toComoduleHom_sub (f g : V ⟶ W) :
+    Hom.toComoduleHom (f - g) = Hom.toComoduleHom f - Hom.toComoduleHom g := by
+  simp only [← toComoduleHomLinearMap_apply, map_sub]
+
+@[simp]
+theorem Hom.toComoduleHom_zsmul (n : ℤ) (f : V ⟶ W) :
+    Hom.toComoduleHom (n • f) = n • Hom.toComoduleHom f := by
+  simp only [← toComoduleHomLinearMap_apply, map_zsmul]
 
 instance : (forget₂ (RelativeHopfModuleCat.{w} S H A) (ComoduleCat.{u, v, w} S H)).Additive where
   map_add {_ _ _ _} := by simp only [forget₂_comoduleCat_map, Hom.toComoduleHom_add]
@@ -435,11 +497,11 @@ theorem isoToLinearEquiv_symm_toLinearMap (e : X ≅ Y) :
     (isoToLinearEquiv e).symm.toLinearMap = e.inv.hom :=
   (rfl)
 
-@[simp]
+@[simp↓]
 theorem isoToLinearEquiv_apply (e : X ≅ Y) (x : X) : isoToLinearEquiv e x = e.hom.hom x :=
   (rfl)
 
-@[simp]
+@[simp↓]
 theorem isoToLinearEquiv_symm_apply (e : X ≅ Y) (y : Y) :
     (isoToLinearEquiv e).symm y = e.inv.hom y :=
   (rfl)
@@ -463,7 +525,7 @@ theorem isoToLinearEquiv_trans (e : X ≅ Y) (f : Y ≅ Z) :
   (rfl)
 
 @[simp]
-theorem isoToLinearEquiv_isoMk (e : X ≃ₗ[A] Y) (he) :
+theorem isoToLinearEquiv_isoMk (e : M ≃ₗ[A] N) (he) :
     isoToLinearEquiv (isoMk (R := R) (H := H) e he) = e :=
   LinearEquiv.toLinearMap_injective (by rw [isoToLinearEquiv_toLinearMap, isoMk_hom_hom])
 

@@ -30,6 +30,8 @@ modules on `X = Spec A` that are equivariant for the affine group scheme `G = Sp
 * `TauCeti.RelativeHopfModuleCat.monoidalCategory`: the monoidal structure.
 * `TauCeti.RelativeHopfModuleCat.braidedCategory`: the braiding `m ⊗ n ↦ n ⊗ m`.
 * `TauCeti.RelativeHopfModuleCat.symmetricCategory`: the braiding is a symmetry.
+* `TauCeti.RelativeHopfModuleCat.tensorLift`: the morphism out of `X ⊗ Y` given by an `A`-bilinear
+  map that commutes with the coactions.
 
 ## Main results
 
@@ -37,6 +39,12 @@ modules on `X = Spec A` that are equivariant for the affine group scheme `G = Sp
   comparison maps are identities (`TauCeti.RelativeHopfModuleCat.forget₂_moduleCat_μ_hom`).
 * `TauCeti.RelativeHopfModuleCat.tensor_ext`: a morphism out of `X ⊗ Y` is determined by its values
   on pure tensors.
+
+## Implementation notes
+
+As in the file `Basic.lean`, the simp lemmas on elements are `simp↓` lemmas. In addition, their pure
+tensors are not indexed: a pure tensor contains the types of its two factors, and these can also be
+`M` and `N` in place of `↑(of R H A M)` and `↑(of R H A N)`.
 
 ## References
 
@@ -167,66 +175,98 @@ theorem tensor_ext {f g : X ⊗ Y ⟶ Z}
   hom_ext (TensorProduct.ext' h)
 
 /-- The tensor product of morphisms acts on pure tensors factorwise. -/
-@[simp]
+@[simp↓]
 theorem tensorHom_tmul (f : X ⟶ X') (g : Y ⟶ Y') (x : X) (y : Y) :
-    (f ⊗ₘ g).hom (x ⊗ₜ[A] y) = f.hom x ⊗ₜ[A] g.hom y :=
+    (f ⊗ₘ g).hom (no_index (x ⊗ₜ[A] y)) = f.hom x ⊗ₜ[A] g.hom y :=
   TensorProduct.map_tmul ..
 
 /-- Left whiskering acts on the right factor of a pure tensor. -/
-@[simp]
+@[simp↓]
 theorem whiskerLeft_tmul (g : Y ⟶ Y') (x : X) (y : Y) :
-    (X ◁ g).hom (x ⊗ₜ[A] y) = x ⊗ₜ[A] g.hom y :=
+    (X ◁ g).hom (no_index (x ⊗ₜ[A] y)) = x ⊗ₜ[A] g.hom y :=
   LinearMap.lTensor_tmul ..
 
 /-- Right whiskering acts on the left factor of a pure tensor. -/
-@[simp]
+@[simp↓]
 theorem whiskerRight_tmul (f : X ⟶ X') (x : X) (y : Y) :
-    (f ▷ Y).hom (x ⊗ₜ[A] y) = f.hom x ⊗ₜ[A] y :=
+    (f ▷ Y).hom (no_index (x ⊗ₜ[A] y)) = f.hom x ⊗ₜ[A] y :=
   LinearMap.rTensor_tmul ..
 
 /-- The associator reassociates pure tensors. -/
-@[simp]
+@[simp↓]
 theorem associator_hom_tmul (x : X) (y : Y) (z : Z) :
-    (α_ X Y Z).hom.hom ((x ⊗ₜ[A] y) ⊗ₜ[A] z) = x ⊗ₜ[A] (y ⊗ₜ[A] z) :=
+    (α_ X Y Z).hom.hom (no_index ((x ⊗ₜ[A] y) ⊗ₜ[A] z)) = x ⊗ₜ[A] (y ⊗ₜ[A] z) :=
   (LinearMap.congr_fun associator_hom_hom _).trans (TensorProduct.assoc_tmul x y z)
 
 /-- The inverse associator reassociates pure tensors. -/
-@[simp]
+@[simp↓]
 theorem associator_inv_tmul (x : X) (y : Y) (z : Z) :
-    (α_ X Y Z).inv.hom (x ⊗ₜ[A] (y ⊗ₜ[A] z)) = (x ⊗ₜ[A] y) ⊗ₜ[A] z :=
+    (α_ X Y Z).inv.hom (no_index (x ⊗ₜ[A] (y ⊗ₜ[A] z))) = (x ⊗ₜ[A] y) ⊗ₜ[A] z :=
   (LinearMap.congr_fun associator_inv_hom _).trans (TensorProduct.assoc_symm_tmul x y z)
 
+/-- Morphisms out of `(X ⊗ Y) ⊗ Z` are determined by their values on pure tensors. -/
+theorem tensor_ext₃' {f g : (X ⊗ Y) ⊗ Z ⟶ X'} (h : ∀ (x : X) (y : Y) (z : Z),
+    f.hom ((x ⊗ₜ[A] y) ⊗ₜ[A] z) = g.hom ((x ⊗ₜ[A] y) ⊗ₜ[A] z)) : f = g :=
+  hom_ext (TensorProduct.ext_threefold h)
+
+/-- Morphisms out of `X ⊗ (Y ⊗ Z)` are determined by their values on pure tensors. -/
+theorem tensor_ext₃ {f g : X ⊗ (Y ⊗ Z) ⟶ X'} (h : ∀ (x : X) (y : Y) (z : Z),
+    f.hom (x ⊗ₜ[A] (y ⊗ₜ[A] z)) = g.hom (x ⊗ₜ[A] (y ⊗ₜ[A] z))) : f = g := by
+  rw [← cancel_epi (α_ X Y Z).hom]
+  exact tensor_ext₃' fun x y z ↦ by simpa using h x y z
+
 /-- The left unitor is the action of `A`. -/
-@[simp]
-theorem leftUnitor_hom_tmul (a : A) (x : X) : (λ_ X).hom.hom (a ⊗ₜ[A] x) = a • x :=
+@[simp↓]
+theorem leftUnitor_hom_tmul (a : A) (x : X) : (λ_ X).hom.hom (no_index (a ⊗ₜ[A] x)) = a • x :=
   (LinearMap.congr_fun leftUnitor_hom_hom _).trans (TensorProduct.lid_tmul x a)
 
 /-- The inverse left unitor inserts the unit of `A`. -/
-@[simp]
+@[simp↓]
 theorem leftUnitor_inv_apply (x : X) : (λ_ X).inv.hom x = (1 : A) ⊗ₜ[A] x :=
   (LinearMap.congr_fun leftUnitor_inv_hom x).trans (TensorProduct.lid_symm_apply x)
 
 /-- The right unitor is the action of `A`. -/
-@[simp]
-theorem rightUnitor_hom_tmul (x : X) (a : A) : (ρ_ X).hom.hom (x ⊗ₜ[A] a) = a • x :=
+@[simp↓]
+theorem rightUnitor_hom_tmul (x : X) (a : A) : (ρ_ X).hom.hom (no_index (x ⊗ₜ[A] a)) = a • x :=
   (LinearMap.congr_fun rightUnitor_hom_hom _).trans (TensorProduct.rid_tmul x a)
 
 /-- The inverse right unitor inserts the unit of `A`. -/
-@[simp]
+@[simp↓]
 theorem rightUnitor_inv_apply (x : X) : (ρ_ X).inv.hom x = x ⊗ₜ[A] (1 : A) :=
   (LinearMap.congr_fun rightUnitor_inv_hom x).trans (TensorProduct.rid_symm_apply x)
 
 /-- The coaction on the tensor product, on elements. -/
-@[simp]
+@[simp↓]
 theorem tensorObj_coact_apply (z : X ⊗[A] Y) :
     coact (R := R) (C := H) (M := ↑(X ⊗ Y)) z = baseTensorCoact R H A X Y z :=
   (rfl)
 
 /-- The coaction on the unit, on elements. -/
-@[simp]
+@[simp↓]
 theorem tensorUnit_coact_apply (a : A) :
     coact (R := R) (C := H) (M := ↑(𝟙_ (RelativeHopfModuleCat.{w} R H A))) a = coact (M := A) a :=
   (rfl)
+
+/-- The universal property of the tensor product: an `A`-bilinear map that commutes with the
+coactions on pure tensors gives a morphism out of `X ⊗ Y`. -/
+noncomputable def tensorLift (f : X →ₗ[A] Y →ₗ[A] Z) (hf : ∀ (x : X) (y : Y),
+    coact (R := R) (C := H) (f x y) = ((TensorProduct.lift f).restrictScalars R).rTensor H
+      (baseTensorCoact R H A X Y (x ⊗ₜ[A] y))) : X ⊗ Y ⟶ Z :=
+  ofHom (TensorProduct.lift f) fun z ↦ by
+    induction z with
+    | tmul x y => rw [TensorProduct.lift.tmul, hf, baseTensor_coact]
+    | add z z' hz hz' => simp only [map_add, hz, hz']
+
+/-- The linear map under `tensorLift f hf` is the lift of `f`. -/
+theorem tensorLift_hom (f : X →ₗ[A] Y →ₗ[A] Z) (hf) :
+    (tensorLift (R := R) (H := H) f hf).hom = TensorProduct.lift f :=
+  (rfl)
+
+/-- The value of `tensorLift f hf` on a pure tensor. -/
+@[simp↓]
+theorem tensorLift_tmul (f : X →ₗ[A] Y →ₗ[A] Z) (hf) (x : X) (y : Y) :
+    (tensorLift (R := R) (H := H) f hf).hom (no_index (x ⊗ₜ[A] y)) = f x y :=
+  TensorProduct.lift.tmul ..
 
 end Hom
 
@@ -305,8 +345,8 @@ noncomputable instance braidedCategory : BraidedCategory (RelativeHopfModuleCat.
   .ofFaithful (forget₂ (RelativeHopfModuleCat R H A) (ModuleCat A))
     (fun X Y ↦ isoMk (TensorProduct.comm A X Y) <|
       (baseTensorComm R H A X Y).coact_apply_of_toLinearMap_eq baseTensorComm_toLinearMap)
-    fun _ _ ↦ ModuleCat.hom_ext (TensorProduct.ext' fun _ _ ↦
-      LinearMap.congr_fun (isoMk_hom_hom _ _) _)
+    fun X Y ↦ ModuleCat.hom_ext (TensorProduct.ext' fun _ _ ↦
+      LinearMap.congr_fun (isoMk_hom_hom (TensorProduct.comm A X Y) _) _)
 
 section Braiding
 
@@ -323,13 +363,13 @@ theorem braiding_inv_hom : (β_ X Y).inv.hom = (TensorProduct.comm A X Y).symm :
 variable {X Y}
 
 /-- The braiding exchanges the factors of a pure tensor. -/
-@[simp]
-theorem braiding_hom_tmul (x : X) (y : Y) : (β_ X Y).hom.hom (x ⊗ₜ[A] y) = y ⊗ₜ[A] x :=
+@[simp↓]
+theorem braiding_hom_tmul (x : X) (y : Y) : (β_ X Y).hom.hom (no_index (x ⊗ₜ[A] y)) = y ⊗ₜ[A] x :=
   (LinearMap.congr_fun (braiding_hom_hom X Y) _).trans (TensorProduct.comm_tmul A X Y x y)
 
 /-- The inverse braiding exchanges the factors of a pure tensor. -/
-@[simp]
-theorem braiding_inv_tmul (x : X) (y : Y) : (β_ X Y).inv.hom (y ⊗ₜ[A] x) = x ⊗ₜ[A] y :=
+@[simp↓]
+theorem braiding_inv_tmul (x : X) (y : Y) : (β_ X Y).inv.hom (no_index (y ⊗ₜ[A] x)) = x ⊗ₜ[A] y :=
   (LinearMap.congr_fun (braiding_inv_hom X Y) _).trans (TensorProduct.comm_symm_tmul A X Y x y)
 
 end Braiding
