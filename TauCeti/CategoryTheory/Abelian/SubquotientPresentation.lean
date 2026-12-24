@@ -773,6 +773,13 @@ lemma π_mapIso' (e : X ≅ Y) : (P.mapIso e).π = ofLE _ P.Z (P.mapIso_Z e).le 
   rw [π_mapIso]
   exact (ofLE_self_comp _ _).symm
 
+/-- The projection of the identity presentation transported along `e : X ≅ Y`, followed by
+`e.inv`, is the inclusion of its larger subobject. -/
+lemma π_mapIso_refl_comp_inv (e : X ≅ Y) :
+    ((refl X).mapIso e).π ≫ e.inv = ((refl X).mapIso e).Z.arrow := by
+  rw [π_mapIso', π_refl]
+  simp
+
 @[simp]
 lemma mapIso_refl : P.mapIso (Iso.refl X) = P :=
   ext rfl (by rw [π_mapIso', Iso.refl_hom, Category.comp_id])

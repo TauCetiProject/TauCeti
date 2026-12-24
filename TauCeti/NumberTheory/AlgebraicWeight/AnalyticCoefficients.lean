@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RepresentationTheory.Intertwining
-public import TauCeti.NumberTheory.AlgebraicWeight.CoefficientModule
-public import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.WeightCharacter
+public import TauCeti.NumberTheory.AlgebraicWeight.Sigma0
+public import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.DeterminantTwist
 
 /-!
 # The algebraic coefficient modules inside the unit Tate algebra
@@ -33,9 +33,14 @@ slash multiplied by `∏_i det(γ_i)^{s_i}` (`TauCeti.algWeightToRestricted_algW
 For the monoid `Σ₀(I)` acting through ring homomorphisms `σ_i` (the embeddings of a local field),
 the analytic weight `u ↦ ∏_i σ_i(u)^{n_i}` (`TauCeti.MvPowerSeries.AnalyticWeight.algebraic`) has
 the weight-`n` Möbius factor, so its analytic slash restricts on `L_n(R)` to the algebraic slash
-of the matrices `σ_i(γ)` (`TauCeti.algWeightToRestricted_algWeightMatrixRep_mapMatrix`). This is
-how classical coefficient modules, and through them classical forms, sit inside the analytic ones
-of `p`-adic families.
+of the matrices `σ_i(γ)` (`TauCeti.algWeightToRestricted_algWeightMatrixRep_mapMatrix`). Twisting
+both sides by `ψ(det γ)`, for a character `ψ` of the multiplicative monoid of `O`, the integral
+action `TauCeti.algWeightSigma0Action` of `Σ₀(I)` on `L_n(R)` is the restriction of the slash of
+the twisted analytic weight, multiplied by the nebentypus `ε(d mod I)`
+(`TauCeti.algWeightToRestricted_algWeightSigma0Action`); for `ψ` the normalized determinant
+character this is the analytic weight `(∏_i σ_i^{n_i}, ∏_i σ_i^{s_i})`.
+This is how classical coefficient modules, and through them classical forms, sit inside the
+analytic ones of `p`-adic families.
 
 ## Main definitions
 
@@ -52,6 +57,9 @@ of `p`-adic families.
   is the Möbius slash scaled by `∏_i det(γ_i)^{s_i}`.
 * `TauCeti.algWeightToRestricted_algWeightMatrixRep_mapMatrix`: the analytic slash of the
   algebraic weight restricts to the algebraic slash.
+* `TauCeti.algWeightToRestricted_algWeightSigma0Action`: the twisted analytic slash of the
+  algebraic weight, multiplied by the nebentypus `ε(d mod I)`, restricts to the integral action
+  of `Σ₀(I)`.
 
 ## References
 
@@ -182,6 +190,23 @@ theorem algWeightToRestricted_algWeightMatrixRep_mapMatrix (n : Fin k → ℕ)
   rw [AnalyticWeight.automorphyFactor_algebraic, RestrictedAutomorphyFactor.comp_slash,
     ← algWeightToRestricted_algWeightMatrixRep]
   simp only [coe_sigma0ToMoebius_apply]
+
+/-- **The integral action is the restriction of the twisted analytic slash.** For `γ ∈ Σ₀(I)` and
+a character `ψ` of the multiplicative monoid of `O`, the inclusion of `L_n(R)` into `R⟨z⟩` carries
+the integral action of `γ` with determinant character `ψ` and nebentypus `ε` to the slash of `γ`
+for the analytic weight `u ↦ ∏_i σ_i(u)^{n_i}` twisted by `ψ(det γ)`, multiplied by
+`ε(d mod I)`. For `ψ` the normalized determinant character `TauCeti.algWeightNormalizedChar`,
+this is the slash of the analytic weight `(∏_i σ_i^{n_i}, ∏_i σ_i^{s_i})`. -/
+theorem algWeightToRestricted_algWeightSigma0Action (n : Fin k → ℕ) (ψ : O →* R)
+    (ε : (O ⧸ I)ˣ →* Rˣ) (hσ : ∀ i x, ‖σ i x‖ ≤ 1) (hσI : ∀ i, ∀ y ∈ I, ‖σ i y‖ ≤ r i)
+    (hr : ∀ i, r i < 1) (γ : sigma0Submonoid I hI) (P : algWeightModule R n) :
+    algWeightToRestricted R n (algWeightSigma0Action n σ ψ ε (op γ) P) =
+      (ε (sigma0LowerRightChar I hI γ) : R) •
+        ((AnalyticWeight.algebraic σ r n).twistedAutomorphyFactor hσ hσI hr ψ).slash (op γ)
+          (algWeightToRestricted R n P) := by
+  rw [algWeightSigma0Action_op, LinearMap.smul_apply, map_smul,
+    algWeightToRestricted_algWeightMatrixRep_mapMatrix n hσ hσI hr,
+    AnalyticWeight.twistedAutomorphyFactor_slash_apply, smul_smul, mul_comm]
 
 end AnalyticWeight
 
