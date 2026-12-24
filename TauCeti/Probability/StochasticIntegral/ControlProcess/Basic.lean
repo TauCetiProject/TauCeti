@@ -214,7 +214,8 @@ theorem controlNormSq_le_of_forall_le (hA_nonneg : ∀ᵐ ω ∂P, 0 ≤ A ⊥ �
       _ ≤ c ^ 2 * a := by
         rw [setLIntegral_const]
         gcongr
-        exact (stieltjesMeasureOfMono_setOf_le_leftValue h_nonneg τ).trans (leftValue_le_iff.2 hAω)
+        exact (stieltjesMeasureOfMono_setOf_bot_lt_coe_lt_le_leftValue h_nonneg τ).trans
+          (leftValue_le_iff.2 hAω)
   calc _ ≤ a * (c ^ 2 * a) := mul_le_mul' (leftValue_le_iff.2 hAω) h_int
     _ = c ^ 2 * a ^ 2 := by ring
 
