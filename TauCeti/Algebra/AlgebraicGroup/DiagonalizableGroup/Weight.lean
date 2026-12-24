@@ -52,6 +52,8 @@ specialization to the adjoint representation.
   direct sum of its weight submodules.**
 * `TauCeti.DiagonalizableGroup.finite_setOf_weightSpace_ne_bot`: a comodule that is finitely
   generated as a module has finitely many nonzero weight submodules after corestriction.
+* `TauCeti.DiagonalizableGroup.finite_setOf_weightSpace_inf_ne_bot`: in any comodule, a finitely
+  generated submodule meets only finitely many weight submodules nontrivially.
 * `TauCeti.DiagonalizableGroup.exists_weightSpace_ne_bot`: a nontrivial comodule has a nonzero
   weight submodule after corestriction.
 * `TauCeti.DiagonalizableGroup.weightSpace_eq_bot_of_eq_top`: if one weight submodule is all of
@@ -183,6 +185,19 @@ theorem finite_setOf_weightSpace_ne_bot [Module.Finite R V] (π : C →ₗc[R] M
     {x : X | weightSpace V π x ≠ ⊥}.Finite :=
   letI : Comodule R (MonoidAlgebra R X) V := Comodule.Corestrict (M := V) π
   Comodule.finite_setOf_weightSpace_ne_bot R X V
+
+variable {V} in
+/-- **A finitely generated submodule meets only finitely many weight submodules nontrivially.** The
+comodule need not be finitely generated, and `P` need not be a subcomodule. -/
+theorem finite_setOf_weightSpace_inf_ne_bot (π : C →ₗc[R] MonoidAlgebra R X) {P : Submodule R V}
+    (hP : P.FG) : {x : X | weightSpace V π x ⊓ P ≠ ⊥}.Finite := by
+  have h := isInternal_weightSpace V π
+  -- `P` lies in the sum of finitely many weight submodules, and the others are independent of it.
+  obtain ⟨s, hs⟩ := ((Submodule.fg_iff_compact P).mp hP).exists_finset_of_le_iSup (weightSpace V π)
+    (le_top.trans h.submodule_iSup_eq_top.ge)
+  refine s.finite_toSet.subset fun x hx ↦ ?_
+  by_contra hxs
+  exact hx ((h.submodule_iSupIndep.disjoint_biSup hxs).mono_right hs).eq_bot
 
 /-- **A nontrivial comodule has a nonzero weight submodule after corestriction.** -/
 theorem exists_weightSpace_ne_bot [Nontrivial V] (π : C →ₗc[R] MonoidAlgebra R X) :

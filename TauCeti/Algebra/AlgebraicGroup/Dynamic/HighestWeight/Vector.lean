@@ -31,7 +31,7 @@ hypothesis on `G`. The definitions and the image of a highest weight vector unde
 sense over any commutative ring. The other results have further hypotheses, which over a field all
 hold:
 
-* a nonzero representation has a highest weight when `H` is a projective module;
+* a nonzero representation has a highest weight when `H` is a flat module;
 * an injective morphism reflects highest weight vectors when the coordinate ring of `U(l)` is flat,
   and for the inclusion of a subrepresentation `H` is assumed to be flat as well;
 * the tensor product of two highest weight vectors is one as soon as it is nonzero, for instance
@@ -50,8 +50,8 @@ The theorems that use the density of the big cell are in
 
 * `BialgHom.isHighestWeightVector_id_iff`: for `G = D(X)`, the highest weight vectors are the
   nonzero weight vectors.
-* `BialgHom.exists_isHighestWeight`: if `H` is a projective module, a nonzero representation has a
-  highest weight.
+* `BialgHom.exists_isHighestWeight`: if `H` is a flat module, a nonzero representation has a highest
+  weight.
 * `BialgHom.IsHighestWeightVector.tmul_of_ne_zero`: a nonzero tensor product of highest weight
   vectors of weights `x` and `y` is a highest weight vector of weight `x * y`.
 * `BialgHom.IsHighestWeightVector.tmul`: over a ring without zero divisors, the tensor product of
@@ -192,8 +192,8 @@ theorem isHighestWeightVector_coe_iff [Module.Flat R H]
 
 variable (π ψ V) in
 /-- **Every nonzero representation has a highest weight.** The coordinate ring of `G` is assumed to
-be a projective module, as it is over a field. The representation may be infinite-dimensional. -/
-theorem exists_isHighestWeight [Module.Projective R H] [Nontrivial V] :
+be a flat module, as it is over a field. The representation may be infinite-dimensional. -/
+theorem exists_isHighestWeight [Module.Flat R H] [Nontrivial V] :
     ∃ x, π.IsHighestWeight ψ V x := by
   obtain ⟨x, v, hv, hv₀, h⟩ := exists_mem_weightSpace_ne_zero_lTensor_coact_eq_tmul_one (V := V) π ψ
     (q := (Ideal.Quotient.mkₐ R
