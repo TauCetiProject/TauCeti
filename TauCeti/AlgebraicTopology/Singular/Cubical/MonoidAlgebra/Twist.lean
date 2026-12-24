@@ -52,8 +52,9 @@ the map `Φ^L` of the source's §2.3, attached to a rank-one local system `L`.
 * `TauCeti.NormalizedCubicalChain.twist_map_crossProduct`: the twist by multiplicative weights is
   compatible with push-forwards of cross products; `TauCeti.NormalizedCubicalChain.twist_mul` is
   its case for the Pontryagin product.
-* `TauCeti.zeroEquiv_cubicalChainSumTwist_apply_zero`: the twist multiplies the coefficient of a
-  point in a `0`-chain by its weight.
+* `TauCeti.NormalizedCubicalChain.zeroEquiv_twist`: the twist multiplies the coefficient of a point
+  in a `0`-chain by its weight; `TauCeti.zeroEquiv_cubicalChainSumTwist_apply_zero` is the version
+  for the direct sum.
 * `TauCeti.cubicalChainDifferential_cubicalChainSumTwist`: the twist by a path-constant weight is
   a chain map.
 * `TauCeti.cubicalChainSumMap_cubicalChainSumTwist`: the twist is natural in the space.
@@ -136,6 +137,22 @@ theorem twist_ofCube {n : ℕ} (c : SingularCube G n) :
     twist w n (ofCube G R c) = w (c 0) • ofCube G R c := by
   rw [ofCube_def, twist_mk, CubicalChain.twist_single, _root_.mul_one, ← Submodule.Quotient.mk_smul,
     smul_single_one]
+
+/-- **The twist of a `0`-chain** multiplies the coefficient of a point `x` by its weight. -/
+@[simp]
+theorem zeroEquiv_twist (c : NormalizedCubicalChain G R 0) (x : G) :
+    zeroEquiv G R (twist w 0 c) x = w x * zeroEquiv G R c x := by
+  obtain ⟨g, rfl⟩ := (zeroEquiv G R).symm.surjective c
+  induction g using Finsupp.induction_linear with
+  | zero => simp
+  | add g g' hg hg' => simp only [map_add, add_apply, hg, hg', _root_.mul_add]
+  | single y r =>
+    rw [zeroEquiv_symm_single, map_smul, twist_ofCube, SingularCube.point_apply, map_smul,
+      map_smul, zeroEquiv_ofCube_point]
+    by_cases h : y = x
+    · subst h
+      simp [mul_comm]
+    · simp [Finsupp.single_eq_of_ne' h]
 
 /-- Twisting is multiplicative in the weight. -/
 theorem twist_comp (w w' : G → R) (n : ℕ) :
@@ -229,19 +246,7 @@ theorem cubicalChainSumTwist_apply (w : X → R) (a : normalizedCubicalChainAlge
 theorem zeroEquiv_cubicalChainSumTwist_apply_zero (w : X → R)
     (a : normalizedCubicalChainAlgebra X R) (x : X) :
     zeroEquiv X R (cubicalChainSumTwist w a 0) x = w x * zeroEquiv X R (a 0) x := by
-  rw [cubicalChainSumTwist_apply]
-  generalize a 0 = c
-  obtain ⟨g, rfl⟩ := (zeroEquiv X R).symm.surjective c
-  induction g using Finsupp.induction_linear with
-  | zero => simp
-  | add g g' hg hg' => simp only [map_add, add_apply, hg, hg', _root_.mul_add]
-  | single y r =>
-    rw [zeroEquiv_symm_single, map_smul, twist_ofCube, SingularCube.point_apply, map_smul,
-      map_smul, zeroEquiv_ofCube_point]
-    by_cases h : y = x
-    · subst h
-      simp [mul_comm]
-    · simp [Finsupp.single_eq_of_ne' h]
+  rw [cubicalChainSumTwist_apply, zeroEquiv_twist]
 
 /-- The twist by the constant weight `1` is the identity. -/
 @[simp]
@@ -418,10 +423,11 @@ theorem cubicalChainDGAlgHom_comp_cubicalChainTwist {G' : Type*} [TopologicalSpa
     (cubicalChainDGAlgHom R φ).comp
         (cubicalChainTwist R (χ.comp φ.toMonoidHom) fun _ _ h ↦ hχ (h.map φ.continuous)) =
       (cubicalChainTwist R χ hχ).comp (cubicalChainDGAlgHom R φ) :=
-  cubicalChain_dgAlgHom_ext fun n y ↦ by
-    rw [DGAlgHom.comp_apply, DGAlgHom.comp_apply, cubicalChainTwist_lof, cubicalChainDGAlgHom_lof,
-      cubicalChainDGAlgHom_lof, cubicalChainTwist_lof]
-    exact congrArg _ (LinearMap.congr_fun (map_comp_twist _ _ n) y)
+  DGAlgHom.ext fun a ↦ by
+    rw [DGAlgHom.comp_apply, DGAlgHom.comp_apply, cubicalChainDGAlgHom_apply,
+      cubicalChainDGAlgHom_apply, cubicalChainTwist_eq_cubicalChainSumTwist,
+      cubicalChainTwist_eq_cubicalChainSumTwist]
+    exact cubicalChainSumMap_cubicalChainSumTwist φ.toContinuousMap χ a
 
 end Monoid
 

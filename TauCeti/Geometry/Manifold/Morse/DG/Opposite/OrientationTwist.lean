@@ -356,7 +356,8 @@ theorem zeroEquiv_gauge_negMorseRankOneTwist_orientation_chain :
         ((-1 : Rˣ) ^ ((manifoldMorseIndex 𝓘(ℝ, E) f p + 1).choose 2 +
           manifoldMorseIndex 𝓘(ℝ, E) f p) : Rˣ) * (-1) ^ (manifoldMorseIndex 𝓘(ℝ, E) f p + 1) =
       1 := by
-    have hpq' : manifoldMorseIndex 𝓘(ℝ, E) f p = manifoldMorseIndex 𝓘(ℝ, E) f q + 1 := hpq
+    have hpq' : manifoldMorseIndex 𝓘(ℝ, E) f p = manifoldMorseIndex 𝓘(ℝ, E) f q + 1 := by
+      simpa only [Set.equivOfEq_apply] using hpq
     rw [hpq', Nat.choose_succ_succ' (manifoldMorseIndex 𝓘(ℝ, E) f q + 1) 1, Nat.choose_one_right]
     simp only [← inv_pow, inv_neg_one, Units.val_pow_eq_pow_val, Units.val_neg, Units.val_one]
     rw [← pow_add, ← pow_add]

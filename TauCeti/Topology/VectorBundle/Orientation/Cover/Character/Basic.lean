@@ -219,9 +219,13 @@ theorem orientationCharacter_fromPath_map_eq_ite {θ : C(B, B)}
   have hsq : (γ.trans ((K.evalAt q).cast (ContinuousMap.id_apply q).symm hq.symm)).Homotopic
       (((K.evalAt p).cast (ContinuousMap.id_apply p).symm hp.symm).trans
         ((γ.map θ.continuous).cast hp.symm hq.symm)) := by
-    subst hq
-    obtain ⟨F⟩ := Path.Homotopic.map_trans_evalAt K γ
-    exact ⟨(F.cast (by ext; rfl) (by ext; rfl))⟩
+    -- Mathlib states the square for `γ.map id`, with uncast endpoints: distribute the casts over
+    -- the concatenations and remove the identity map.
+    have h := Path.Homotopic.pathCast (Path.Homotopic.map_trans_evalAt K γ)
+      (ContinuousMap.id_apply p).symm hq.symm
+    rwa [Path.cast_trans _ _ _ (ContinuousMap.id_apply q).symm, Path.cast_trans _ _ _ hp.symm,
+      show (γ.map (map_continuous (ContinuousMap.id B))).cast (ContinuousMap.id_apply p).symm
+        (ContinuousMap.id_apply q).symm = γ from Path.map_id γ] at h
   have hT := DFunLike.congr_fun (orientationTransport_eq_of_homotopic hι hsq) op
   rw [orientationTransport_trans, orientationTransport_trans, Equiv.trans_apply, Equiv.trans_apply,
     hop] at hT
