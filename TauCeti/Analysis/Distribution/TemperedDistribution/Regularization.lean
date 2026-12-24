@@ -85,10 +85,16 @@ Schwartz topology (`SchwartzMap.tendsto_fourierMultiplierCLM_comp_inv_smul_smulL
   `φ` is applying `u` to `gᵣ ⋆ φ`.
 * `TemperedDistribution.exists_seq_contDiff_hasCompactSupport_tendsto_integral_smul`: a single
   sequence of smooth compactly supported functions converging to `u` against every Schwartz test.
+* `TemperedDistribution.apply_convolution_eq_integral_smul`: `u (g ⋆ φ)` is the integral of
+  `φ x • u (g (· - x))`.
+* `TauCeti.eNorm_apply_convolution_convolution_le`: for a separately continuous bilinear map `B`,
+  the norm of `B (g ⋆ φ) (g' ⋆ φ')` is at most the double integral of
+  `‖φ x‖ * ‖B (g (· - x)) (g' (· - y))‖ * ‖φ' y‖`.
 
 ## References
 
 * L. Hörmander, *The Analysis of Linear Partial Differential Operators I*, §7.1.
+* E. M. Stein, *Harmonic Analysis*, Princeton University Press, 1993, Ch. VII, §3.
 -/
 
 public section
@@ -495,4 +501,61 @@ theorem exists_seq_contDiff_hasCompactSupport_tendsto_integral_smul [CompleteSpa
   rw [SchwartzMap.smulLeftCLM_apply_apply hc, smul_assoc]
   exact smul_comm _ _ _
 
+/-! ### Tempered distributions on convolutions -/
+
+/-- **A tempered distribution passes under a convolution.** For a tempered distribution `u` with
+values in a complex Banach space and Schwartz functions `g` and `φ`, the value `u (g ⋆ φ)` is
+`∫ φ x • u (g (· - x)) dx`. -/
+theorem apply_convolution_eq_integral_smul [CompleteSpace X] (u : 𝓢'(E, X)) (g φ : 𝓢(E, ℂ)) :
+    u (convolution (lsmul ℂ ℂ) g φ) = ∫ x, φ x • u (g.compSubConstCLM ℂ x) := by
+  set gr := compCLMOfContinuousLinearEquiv ℂ (LinearIsometryEquiv.neg ℝ).toContinuousLinearEquiv g
+  have hg : compCLMOfContinuousLinearEquiv ℂ (LinearIsometryEquiv.neg ℝ).toContinuousLinearEquiv gr
+      = g := by ext x; simp [gr]
+  have h (x : E) : g.compSubConstCLM ℂ x = reflectTranslateCLM ℂ x gr := by ext z; simp [gr]
+  simp only [h, ← schwartzConvolution_apply]
+  rw [integral_smul_schwartzConvolution, hg]
+
 end TemperedDistribution
+
+namespace TauCeti
+
+open MeasureTheory ContinuousLinearMap
+
+/-! ### Separately continuous bilinear maps on convolutions -/
+
+variable {E X : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup X] [NormedSpace ℂ X]
+
+/-- **A separately continuous bilinear map on convolutions.** Let the bilinear map `B` on Schwartz
+functions, with values in a complex normed space, be continuous in each variable. For Schwartz
+functions `g`, `g'`, `φ` and `φ'`, the norm of `B (g ⋆ φ) (g' ⋆ φ')` is at most the double integral
+of `‖φ x‖ * ‖B (g (· - x)) (g' (· - y))‖ * ‖φ' y‖`. -/
+theorem eNorm_apply_convolution_convolution_le
+    {B : 𝓢(E, ℂ) →ₗ[ℂ] 𝓢(E, ℂ) →ₗ[ℂ] X} (hB₁ : ∀ f, Continuous fun h ↦ B h f)
+    (hB₂ : ∀ f, Continuous (B f)) (g φ g' φ' : 𝓢(E, ℂ)) :
+    ‖B (SchwartzMap.convolution (lsmul ℂ ℂ) g φ)
+        (SchwartzMap.convolution (lsmul ℂ ℂ) g' φ')‖ₑ ≤
+      ∫⁻ x, ∫⁻ y, ‖φ x‖ₑ *
+        (‖B (g.compSubConstCLM ℂ x) (g'.compSubConstCLM ℂ y)‖ₑ * ‖φ' y‖ₑ) := by
+  -- `X` need not be complete, so the integrals are taken in its completion.
+  let ι : X →ₗᵢ[ℂ] UniformSpace.Completion X := UniformSpace.Completion.toComplₗᵢ
+  have key (T : 𝓢(E, ℂ) →ₗ[ℂ] X) (hT : Continuous T) (a ψ : 𝓢(E, ℂ)) :
+      ι (T (SchwartzMap.convolution (lsmul ℂ ℂ) a ψ)) =
+        ∫ x, ψ x • ι (T (a.compSubConstCLM ℂ x)) := by
+    obtain ⟨u, hu⟩ : ∃ u : 𝓢'(E, UniformSpace.Completion X), ∀ f, u f = ι (T f) := by
+      refine ⟨toPointwiseConvergenceCLM ℂ (RingHom.id ℂ) 𝓢(E, ℂ) (UniformSpace.Completion X)
+        (ι.toContinuousLinearMap ∘L (⟨T, hT⟩ : 𝓢(E, ℂ) →L[ℂ] X)), fun f ↦ ?_⟩
+      rw [toPointwiseConvergenceCLM_apply]
+      refine (ContinuousLinearMap.comp_apply _ _ f).trans ?_
+      rw [LinearIsometry.coe_toContinuousLinearMap, ContinuousLinearMap.coe_mk']
+    simpa only [hu] using TemperedDistribution.apply_convolution_eq_integral_smul u a ψ
+  have hflip (f : 𝓢(E, ℂ)) : Continuous (B.flip f) :=
+    (hB₁ f).congr fun h ↦ (LinearMap.flip_apply B h f).symm
+  rw [← ι.eNorm_map, ← LinearMap.flip_apply B, key _ (hflip _)]
+  refine (eNorm_integral_le_lintegral_eNorm _).trans (lintegral_mono fun x ↦ ?_)
+  rw [LinearMap.flip_apply, key _ (hB₂ _), eNorm_smul, lintegral_const_mul' _ _ eNorm_ne_top]
+  gcongr
+  refine (eNorm_integral_le_lintegral_eNorm _).trans (lintegral_mono fun y ↦ ?_)
+  rw [eNorm_smul, ι.eNorm_map, mul_comm]
+
+end TauCeti
