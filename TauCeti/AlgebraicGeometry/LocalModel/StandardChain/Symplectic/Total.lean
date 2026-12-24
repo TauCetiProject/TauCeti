@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.Schubert.AffineFlag.Total.Pairing
 
 import Mathlib.Data.ZMod.Defs
 import TauCeti.Order.Fin.Neg
+import TauCeti.RingTheory.Spectrum.Prime.FreeLocus
 
 /-!
 # The Lagrangian total-lattice embedding of a standard symplectic lattice chain
@@ -43,14 +44,15 @@ every lattice up to periodicity as soon as `r ≤ 2k + 1 + δ`.
 ## Main definitions
 
 * `TauCeti.AlgebraicGeometry.standardSymplecticChainTotalHom`: the morphism from the symplectic
-  incidence scheme to the Lagrangian Grassmannian of the total lattice.
+  incidence scheme to the isotropic Grassmannian of the total form. If the duality is a permutation
+  of the list, this is the Lagrangian Grassmannian.
 * `TauCeti.AlgebraicGeometry.standardChainSegment`: the symmetric segments of a periodic chain.
 
 ## Main results
 
 * `TauCeti.AlgebraicGeometry.isAlt_twistedPi_JAntidiag`: the total form is alternating.
 * `TauCeti.AlgebraicGeometry.isClosedImmersion_standardSymplecticChainTotalHom`: the morphism to the
-  Lagrangian Grassmannian of the total lattice is a closed immersion.
+  isotropic Grassmannian of the total form is a closed immersion.
 * `TauCeti.AlgebraicGeometry.piBaseChange_standardSymplecticChain_eq_orthogonal`: the direct sum of
   the summands is its own orthogonal for the total form.
 * `TauCeti.AlgebraicGeometry.ker_standardSymplecticChainTotalHom_subschemeι`: the image in the
@@ -88,7 +90,7 @@ theorem isAlt_twistedPi_JAntidiag (hσ : σ.Involutive) :
     (fun _ x y ↦ congr($((isAlt_toBilin'_JAntidiag R).add_flip_eq_zero) x y))
     fun _ _ ↦ isAlt_toBilin'_JAntidiag R
 
-/-! ### The embedding in the Lagrangian Grassmannian -/
+/-! ### The embedding in the isotropic Grassmannian -/
 
 variable (R) in
 /-- If `σ` is the duality of the list `e`, the lattices `e i` and `e (σ i)` satisfy an annihilator
@@ -150,15 +152,17 @@ theorem comp_standardSymplecticChainTotalHom_subschemeι {A : Type u} [CommRing 
         fun i ↦ (pairingSchemeHomEquiv g).val (e i)) :=
   comp_pairingSchemeTotalHom_subschemeι _ g
 
-/-- **The Lagrangian total-lattice embedding.** The symplectic incidence scheme of a standard
-lattice chain is a closed subscheme of the Lagrangian Grassmannian of the total lattice of a list of
-its lattices that is stable under duality and contains every lattice of the chain. The total form is
-alternating and perfect if `σ` is an involution. -/
+/-- **The polarized total-lattice embedding.** The symplectic incidence scheme of a standard lattice
+chain is a closed subscheme of the isotropic Grassmannian of quotient rank `n m` of the total form,
+for a list of its lattices that is stable under duality and contains every lattice of the chain. If
+`σ` is an involution, the total form is alternating and perfect, and this is the Lagrangian
+Grassmannian
+(`TauCeti.AlgebraicGeometry.piBaseChange_standardSymplecticChain_eq_orthogonal`). -/
 theorem isClosedImmersion_standardSymplecticChainTotalHom (he : Function.Surjective e) :
     IsClosedImmersion (standardSymplecticChainTotalHom R π hσ) :=
   isClosedImmersion_pairingSchemeTotalHom _ he
 
-/-- **The image of the Lagrangian total-lattice embedding.** If the chain `a` has no repetitions and
+/-- **The image of the polarized total-lattice embedding.** If the chain `a` has no repetitions and
 the list `e` contains every lattice of the chain, the image in the Grassmannian of the total lattice
 is the intersection of the isotropic Grassmannian of the total form and the total transition locus
 of the chain. -/
@@ -186,15 +190,12 @@ theorem piBaseChange_standardSymplecticChain_eq_orthogonal (hinj : Function.Inje
         fun i ↦ (pairingSchemeHomEquiv g).val (e i)).toSubmodule =
       ((LinearMap.BilinForm.twistedPi (fun _ ↦ toBilin' (JAntidiag m R)) σ).baseChange A).orthogonal
         (piBaseChange (k := fun _ : Fin n ↦ m)
-          fun i ↦ (pairingSchemeHomEquiv g).val (e i)).toSubmodule := by
-  refine toSubmodule_piBaseChange_eq_orthogonal_twistedPi _ _
-    (Finite.injective_iff_bijective.1 hinj) (fun _ p ↦ ?_)
+          fun i ↦ (pairingSchemeHomEquiv g).val (e i)).toSubmodule :=
+  toSubmodule_piBaseChange_eq_orthogonal_twistedPi _ _
+    (Finite.injective_iff_bijective.1 hinj)
+    (fun _ p ↦ (Module.rankAtStalk_baseChange p).trans (Module.rankAtStalk_fin_fun _ _))
     fun i ↦ (pairingLocus_eq_bot_iff _ _ _).2
       ((pairingSchemeHomEquiv g).property.2 ⟨(e i, e (σ i)), hσ i⟩)
-  -- the base change of a lattice of the chain is free of rank `m + m`
-  have := p.nontrivial
-  have := (algebraMap R A).domain_nontrivial
-  simp [Module.rankAtStalk_eq_finrank_of_free]
 
 /-! ### The symmetric segments of a self-dual chain -/
 
