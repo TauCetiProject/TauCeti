@@ -36,6 +36,8 @@ components of `(h, g)` with weights `(γ, -γ′)`.
 
 * `TauCeti.realPairWeil_mk_one_eq`: the action of the first group does not depend on the weight of
   the second.
+* `TauCeti.realPairWeil_one_mk_eq`: the action of the second group does not depend on the weight
+  of the first.
 * `TauCeti.continuous_realPairWeil`: the action is jointly continuous.
 * `TauCeti.Fock.HasFiniteMoments.realPairWeil`: the action preserves finite moments.
 * `TauCeti.realPairWeil_piTensor`: it acts on external products place by place.
@@ -113,6 +115,11 @@ theorem realPairWeil_apply (p : infiniteAdelicUnitaryGroup E s × infiniteAdelic
 /-- The action of the first group alone does not depend on the weight `γ` of the second group. -/
 theorem realPairWeil_mk_one_eq (δ : InfinitePlace E → ℤ) (x : infiniteAdelicUnitaryGroup E s) :
     realPairWeil Φ s s' γ γ' (x, 1) = realPairWeil Φ s s' δ γ' (x, 1) := by
+  simp [realPairWeil_apply, piPairWeil_def, piPairCharacter_apply, pairCharacter_apply]
+
+/-- The action of the second group alone does not depend on the weight `γ′` of the first group. -/
+theorem realPairWeil_one_mk_eq (δ : InfinitePlace E → ℤ) (y : infiniteAdelicUnitaryGroup E s') :
+    realPairWeil Φ s s' γ γ' (1, y) = realPairWeil Φ s s' γ δ (1, y) := by
   simp [realPairWeil_apply, piPairWeil_def, piPairCharacter_apply, pairCharacter_apply]
 
 /-- The real Weil action is jointly continuous in the pair and the Fock vector. -/
@@ -250,30 +257,3 @@ theorem realPairWeil_tateVector_eq_self (hs : Function.Bijective s) (m : Infinit
     piPairWeil_tateVector_eq_self s (InfinitePlace E) hs m (fun w ↦ fockUnitaryAt Φ w s y) hy
 
 end TauCeti
-
-section
-
-open IsDedekindDomain IsDedekindDomain.FiniteAdeleRing IsDedekindDomain.HeightOneSpectrum
-open Matrix MeasureTheory NumberField
-open scoped NumberField.AdeleRing NNReal
-
-namespace TauCeti
-
-section RealPair
-
-variable {E : Type*} [Field E] [NumberField E] [IsCMField E] [DecidableEq (InfinitePlace E)]
-  (Φ : CMType E) {n n' : Type*}
-  [Fintype n] [DecidableEq n] [Fintype n'] [DecidableEq n'] (s : n → ℤˣ) (s' : n' → ℤˣ)
-  (γ γ' : InfinitePlace E → ℤ)
-
-/-- The action of the second group alone does not depend on the weight `γ′` of the first group. -/
-theorem realPairWeil_one_mk_eq (δ : InfinitePlace E → ℤ) (y : infiniteAdelicUnitaryGroup E s') :
-    realPairWeil Φ s s' γ γ' (1, y) = realPairWeil Φ s s' γ δ (1, y) := by
-  simp [realPairWeil_apply, Fock.piPairWeil_def, Fock.piPairCharacter_apply,
-    Fock.pairCharacter_apply]
-
-end RealPair
-
-end TauCeti
-
-end
