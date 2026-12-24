@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.MarkovChain.Mixing
+import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
 import TauCeti.MeasureTheory.Measure.TotalVariation.Countable
 import TauCeti.Probability.Kernel.Composition.Power
 
@@ -15,6 +16,11 @@ import TauCeti.Probability.Kernel.Composition.Power
 `Kernel.dobrushinCoeff` is the one-step instance of `Kernel.tvBetweenStarts`, a conditional
 supremum that is zero for unbounded row distances.
 `Kernel.tvBetweenStarts_one_eq_zero_iff` characterizes finite kernels with identical rows.
+Explicit values: with measurable singletons, a deterministic kernel that separates two states has
+coefficient `1` (`Kernel.dobrushinCoeff_deterministic`); and on a countable space with at least two
+states, a kernel whose row at `x` is `a • δ_x + b • ρ`, such as the lazy kernel
+`(1 - ε) δ_x + ε ρ`, has coefficient `a`
+(`Kernel.dobrushinCoeff_eq_of_apply_eq_smul_dirac_add_smul`).
 `Kernel.dobrushinCoeff_le_one_sub_sum_iInf` bounds the coefficient by
 one minus the sum of the common singleton masses on a finite state space.
 `Kernel.dobrushinCoeff_eq_iSup` gives the supremum directly in terms of the one-step rows.
@@ -38,6 +44,7 @@ stationarity, uniformly in the initial state, when `0 < ε`.
 public section
 
 open MeasureTheory Filter Topology
+open scoped ENNReal
 
 namespace ProbabilityTheory.Kernel
 
@@ -47,6 +54,56 @@ variable {α : Type*} [MeasurableSpace α]
 theorem dobrushinCoeff_eq_iSup (κ : Kernel α α) :
     κ.dobrushinCoeff = ⨆ z : α × α, tvDist (κ z.1) (κ z.2) / 2 := by
   simpa only [pow_one] using κ.tvBetweenStarts_def 1
+
+/-- With measurable singletons, a deterministic kernel that sends two states to distinct states
+has Dobrushin coefficient one: the two rows are point masses at distinct states. -/
+theorem dobrushinCoeff_deterministic [MeasurableSingletonClass α] {f : α → α} (hf : Measurable f)
+    {x y : α} (hxy : f x ≠ f y) : (Kernel.deterministic f hf).dobrushinCoeff = 1 := by
+  refine le_antisymm tvBetweenStarts_le_one ?_
+  have hb : BddAbove (Set.range fun z : α × α ↦
+      tvDist (Kernel.deterministic f hf z.1) (Kernel.deterministic f hf z.2) / 2) :=
+    ⟨1, by rintro _ ⟨z, rfl⟩; exact tvDist_div_two_le_one⟩
+  rw [dobrushinCoeff_eq_iSup]
+  refine le_trans ?_ (le_ciSup hb (x, y))
+  rw [deterministic_apply, deterministic_apply, tvDist_dirac_left, Measure.dirac_real_apply,
+    Set.indicator_of_notMem (Set.mem_singleton_iff.not.2 hxy.symm)]
+  norm_num
+
+/-- On a countable space with measurable singletons and at least two states, a kernel that stays
+put with weight `a` and otherwise moves to the finite law `ρ` with weight `b`, that is whose row at
+`x` is `a • δ_x + b • ρ`, has Dobrushin coefficient `a`: two distinct rows differ by
+`a • (δ_x - δ_y)`. For `a = 1 - ε` and `b = ε` with `0 ≤ ε ≤ 1` and a probability measure `ρ`,
+this is the lazy kernel `(1 - ε) δ_x + ε ρ`, with coefficient `1 - ε`. -/
+theorem dobrushinCoeff_eq_of_apply_eq_smul_dirac_add_smul [Countable α]
+    [MeasurableSingletonClass α] [Nontrivial α] {κ : Kernel α α} {a b : ℝ≥0∞} {ρ : Measure α}
+    [IsFiniteMeasure ρ] (ha : a ≠ ∞) (hb : b ≠ ∞) (hκ : ∀ x, κ x = a • Measure.dirac x + b • ρ) :
+    κ.dobrushinCoeff = a.toReal := by
+  have hfin (x : α) : IsFiniteMeasure (a • Measure.dirac x) := (Measure.dirac x).smul_finite ha
+  have := ρ.smul_finite hb
+  have (x : α) : IsFiniteMeasure (κ x) := by rw [hκ x]; infer_instance
+  -- Two distinct rows differ by `a • (δ_x - δ_y)`, at total variation distance `2 a`.
+  have hrow {x y : α} (hxy : x ≠ y) : tvDist (κ x) (κ y) / 2 = a.toReal := by
+    have hsum : tvDist (κ x) (κ y) = a.toReal * tvDist (Measure.dirac x) (Measure.dirac y) := by
+      simp_rw [tvDist_eq_tsum_abs_singleton, ← tsum_mul_left, hκ]
+      congr 1 with z
+      rw [measureReal_add_apply (measure_ne_top _ _) (measure_ne_top _ _),
+        measureReal_add_apply (measure_ne_top _ _) (measure_ne_top _ _),
+        add_sub_add_right_eq_sub]
+      simp only [measureReal_ennreal_smul_apply, ← mul_sub, abs_mul, abs_of_nonneg
+        ENNReal.toReal_nonneg]
+    rw [hsum, tvDist_dirac_left, Measure.dirac_real_apply,
+      Set.indicator_of_notMem (Set.mem_singleton_iff.not.2 hxy.symm)]
+    ring
+  have hle (z : α × α) : tvDist (κ z.1) (κ z.2) / 2 ≤ a.toReal := by
+    rcases eq_or_ne z.1 z.2 with h | h
+    · simp [h]
+    · exact (hrow h).le
+  obtain ⟨x, y, hxy⟩ := exists_pair_ne α
+  rw [dobrushinCoeff_eq_iSup]
+  refine le_antisymm (Real.iSup_le hle ENNReal.toReal_nonneg) ?_
+  rw [← hrow hxy]
+  exact le_ciSup (f := fun z : α × α ↦ tvDist (κ z.1) (κ z.2) / 2)
+    ⟨a.toReal, by rintro _ ⟨z, rfl⟩; exact hle z⟩ (x, y)
 
 /-- On a finite space with measurable singletons, if each row has mass at most one, the
 Dobrushin coefficient is at most one minus the sum of the least singleton mass in each column. -/
