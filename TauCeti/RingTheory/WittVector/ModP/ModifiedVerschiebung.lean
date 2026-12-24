@@ -20,9 +20,9 @@ uniformizer `π` of a ring of mixed characteristic with Eisenstein equation `π 
 
 Modulo `p` a product `x V(a)` only depends on `a` and on the zeroth coordinate of `x`. So
 `T(a) = U V(a)` for every `U` with zeroth coordinate `v`
-(`TruncatedWittVector.modifiedVerschiebung_eq_mul`). Hesselholt and Madsen write `v = θ(π)` for a
-polynomial `θ` with coefficients in the Witt vectors of the residue field, and use `U = θ([π])`
-(`TruncatedWittVector.modifiedVerschiebung_aeval`).
+(`TauCeti.TruncatedWittVector.modifiedVerschiebung_eq_mul`). Hesselholt and Madsen write
+`v = θ(π)` for a polynomial `θ` with coefficients in the Witt vectors of the residue field, and use
+`U = θ([π])` (`TauCeti.TruncatedWittVector.modifiedVerschiebung_aeval`).
 
 The `s`-fold iterates satisfy `x T^s(a) = T^s(x ^ (p ^ s) a)`, and `T^s(a) T^t(b) = 0` for
 `s, t > 0`. They agree with the iterates of `V` up to the explicit coefficient
@@ -32,21 +32,22 @@ The `s`-fold iterates satisfy `x T^s(a) = T^s(x ^ (p ^ s) a)`, and `T^s(a) T^t(b
 
 ## Main definitions
 
-* `WittVector.modifiedVerschiebung`: the endomorphism `T` of `W(R) / p`.
-* `TruncatedWittVector.modifiedVerschiebung`: the map `T : W_n(R) / p → W_(n+1)(R) / p`.
-* `TruncatedWittVector.iterateModifiedVerschiebung`: its iterates `W_n(R) / p → W_(n+s)(R) / p`.
+* `TauCeti.WittVector.modifiedVerschiebung`: the endomorphism `T` of `W(R) / p`.
+* `TauCeti.TruncatedWittVector.modifiedVerschiebung`: the map `T : W_n(R) / p → W_(n+1)(R) / p`.
+* `TauCeti.TruncatedWittVector.iterateModifiedVerschiebung`: its iterates
+  `W_n(R) / p → W_(n+s)(R) / p`.
 
 ## Main results
 
-* `WittVector.mul_iterate_modifiedVerschiebung`: `x T^s(a) = T^s(x ^ (p ^ s) a)`.
-* `WittVector.iterate_modifiedVerschiebung_mul_iterate`: `T^s(a) T^t(b) = 0` for `s, t ≠ 0`.
-* `WittVector.iterate_modifiedVerschiebung_eq`,
-  `TruncatedWittVector.iterateModifiedVerschiebung_succ_eq`: the iterates in terms of `V^s`.
-* `WittVector.modifiedVerschiebung_one`: `T(1) = [π] ^ e` if `π ^ e = -p v`, for odd `p`.
-* `WittVector.iterate_modifiedVerschiebung_teichmuller_pow_add`:
+* `TauCeti.WittVector.mul_iterate_modifiedVerschiebung`: `x T^s(a) = T^s(x ^ (p ^ s) a)`.
+* `TauCeti.WittVector.iterate_modifiedVerschiebung_mul_iterate`: `T^s(a) T^t(b) = 0` for `s, t ≠ 0`.
+* `TauCeti.WittVector.iterate_modifiedVerschiebung_eq`,
+  `TauCeti.TruncatedWittVector.iterateModifiedVerschiebung_succ_eq`: the iterates in terms of `V^s`.
+* `TauCeti.WittVector.modifiedVerschiebung_one`: `T(1) = [π] ^ e` if `π ^ e = -p v`, for odd `p`.
+* `TauCeti.WittVector.iterate_modifiedVerschiebung_teichmuller_pow_add`:
   `T^s([π] ^ (e + i)) = T^(s+1)([π] ^ (p i))`.
-* `TruncatedWittVector.modifiedVerschiebung_aeval`: `T(a) = θ([π]) V(a)` for `v = θ(π)`.
-* `TruncatedWittVector.isUnit_eval₂_residueCoeffHom`: `θ([π])` is a unit when `θ(π)` is.
+* `TauCeti.TruncatedWittVector.modifiedVerschiebung_aeval`: `T(a) = θ([π]) V(a)` for `v = θ(π)`.
+* `TauCeti.TruncatedWittVector.isUnit_eval₂_residueCoeffHom`: `θ([π])` is a unit when `θ(π)` is.
 
 ## References
 
@@ -61,7 +62,9 @@ noncomputable section
 open Polynomial
 open scoped nonZeroDivisors
 
-namespace WittVector
+namespace TauCeti.WittVector
+
+open _root_.WittVector
 
 variable {p : ℕ} [Fact p.Prime] {R : Type*} [CommRing R]
 
@@ -142,9 +145,11 @@ theorem teichmuller_pow_mul_iterate_modifiedVerschiebung (π v : R) (i j t : ℕ
       (modifiedVerschiebung v)^[t] (Ideal.Quotient.mk _ (teichmuller p π) ^ (p ^ t * i + j)) := by
   rw [mul_iterate_modifiedVerschiebung, ← pow_mul, ← pow_add, mul_comm i]
 
-end WittVector
+end TauCeti.WittVector
 
-namespace TruncatedWittVector
+namespace TauCeti.TruncatedWittVector
+
+open _root_.TruncatedWittVector
 
 variable {p : ℕ} [Fact p.Prime] {R S : Type*} [CommRing R] [CommRing S]
 
@@ -161,6 +166,12 @@ theorem modifiedVerschiebung_apply (v : R) (a : ModP (TruncatedWittVector p n R)
       Ideal.Quotient.mk _ (teichmuller p (n + 1) v) * verschiebungModP n a :=
   (rfl)
 
+/-- For `v = 1` the modified Verschiebung is the Verschiebung. -/
+@[simp]
+theorem modifiedVerschiebung_one_left :
+    modifiedVerschiebung (1 : R) n = verschiebungModP (p := p) n :=
+  AddMonoidHom.ext fun a ↦ by simp [modifiedVerschiebung_apply]
+
 /-- `T(a) = U V(a)` for every `U` in `W_(n+1)(R) / p` with zeroth coordinate `v` modulo `p`. -/
 theorem modifiedVerschiebung_eq_mul {v : R} {U : ModP (TruncatedWittVector p (n + 1) R) p}
     (hU : constantCoeffModP n U = Ideal.Quotient.mk _ v)
@@ -176,12 +187,21 @@ theorem map_wittVector_truncate_modifiedVerschiebung (v : R) (a : ModP (WittVect
       modifiedVerschiebung v n (ModP.map p (WittVector.truncate n) a) := by
   simp [WittVector.modifiedVerschiebung_apply, modifiedVerschiebung_apply]
 
+/-- **The value at `1` at finite length.** If `π ^ e = -p v` and `p` is odd, then `T(1) = [π] ^ e`
+modulo `p`. -/
+theorem modifiedVerschiebung_one (hp₂ : p ≠ 2) {π v : R} {e : ℕ} (h : π ^ e = -(p * v)) :
+    modifiedVerschiebung (p := p) v n 1 =
+      Ideal.Quotient.mk _ (teichmuller p (n + 1) π) ^ e := by
+  rw [← map_one (ModP.map p (WittVector.truncate n)),
+    ← map_wittVector_truncate_modifiedVerschiebung, WittVector.modifiedVerschiebung_one hp₂ h,
+    map_pow, ModP.map_mk, wittVector_truncate_teichmuller]
+
 /-- Restriction commutes with the modified Verschiebung. -/
 @[simp]
-theorem map_truncate_modifiedVerschiebung (v : R) {m : ℕ} (h : n ≤ m)
+theorem map_truncate_modifiedVerschiebung (v : R) {m : ℕ} (h : n + 1 ≤ m + 1)
     (a : ModP (TruncatedWittVector p m R) p) :
-    ModP.map p (truncate (Nat.succ_le_succ h)) (modifiedVerschiebung v m a) =
-      modifiedVerschiebung v n (ModP.map p (truncate h) a) := by
+    ModP.map p (truncate h) (modifiedVerschiebung v m a) =
+      modifiedVerschiebung v n (ModP.map p (truncate (Nat.le_of_succ_le_succ h)) a) := by
   rw [modifiedVerschiebung_apply, map_mul, map_truncate_verschiebungModP, ModP.map_mk,
     truncate_teichmuller, modifiedVerschiebung_apply]
 
@@ -334,7 +354,7 @@ section EisensteinUnit
 variable {k : Type*} [CommRing k] [CharP k p] [PerfectRing k p]
 variable {R : Type*} [CommRing R] [Algebra (WittVector p k) R]
 
-attribute [local instance] TauCeti.WittVector.residueAlgebra
+attribute [local instance] WittVector.residueAlgebra
 
 /-- The element `θ([π])` of `W_(n+1)(R) / p`, for a polynomial `θ` over `W(k)` whose coefficients
 act through the residue coefficient map, has zeroth coordinate `θ(π)`. -/
@@ -345,7 +365,7 @@ theorem constantCoeffModP_eval₂_residueCoeffHom (n : ℕ) (θ : (WittVector p 
     ite_eq_left (Fin.val_zero _)]
   congr 1
   ext z
-  simp [WittVector.constantCoeff_apply, TauCeti.WittVector.algebraMap_residueAlgebra_coeff_zero]
+  simp [WittVector.constantCoeff_apply, WittVector.algebraMap_residueAlgebra_coeff_zero]
 
 /-- **The modified Verschiebung of an Eisenstein polynomial**: for `v = θ(π)`, the modified
 Verschiebung is `T(a) = θ([π]) V(a)`, where the coefficients of the polynomial `θ` over `W(k)` act
@@ -367,4 +387,4 @@ theorem isUnit_eval₂_residueCoeffHom (n : ℕ) {θ : (WittVector p k)[X]} {π 
 
 end EisensteinUnit
 
-end TruncatedWittVector
+end TauCeti.TruncatedWittVector

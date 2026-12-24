@@ -29,16 +29,19 @@ this is the residue coefficient map of Hesselholt and Madsen.
 
 ## Main definitions
 
-* `WittVector.teichmullerPowModP`: the ring homomorphism `R / p → W(R) / p`, `a ↦ [a] ^ p`.
-* `TruncatedWittVector.residueCoeffHom`: the residue coefficient map `ρ_n : k → W_n(R) / p`.
-* `TruncatedWittVector.residueCoeffAlgebra`: the resulting `k`-algebra structure on `W_n(R) / p`.
+* `TauCeti.WittVector.teichmullerPowModP`: the ring homomorphism `R / p → W(R) / p`, `a ↦ [a] ^ p`.
+* `TauCeti.TruncatedWittVector.residueCoeffHom`: the residue coefficient map `ρ_n : k → W_n(R) / p`.
+* `TauCeti.TruncatedWittVector.residueCoeffAlgebra`: the resulting `k`-algebra structure on
+  `W_n(R) / p`.
 
 ## Main results
 
-* `TruncatedWittVector.residueCoeffHom_pow`: `ρ_n(y ^ p) = [a] ^ p` when `a` lifts `y`.
-* `TruncatedWittVector.map_truncate_residueCoeffHom`,
-  `TruncatedWittVector.map_frobenius_residueCoeffHom`: compatibility with restriction and Frobenius.
-* `TruncatedWittVector.constantCoeffModP_residueCoeffHom`: `ρ_(n+1)` lifts `k → R / p`.
+* `TauCeti.TruncatedWittVector.residueCoeffHom_pow_eq_teichmuller_pow`: `ρ_n(y ^ p) = [a] ^ p`
+  when `a` lifts `y`.
+* `TauCeti.TruncatedWittVector.map_truncate_residueCoeffHom`,
+  `TauCeti.TruncatedWittVector.map_frobenius_residueCoeffHom`: compatibility with restriction
+  and Frobenius.
+* `TauCeti.TruncatedWittVector.constantCoeffModP_residueCoeffHom`: `ρ_(n+1)` lifts `k → R / p`.
 
 ## References
 
@@ -50,7 +53,9 @@ public section
 
 noncomputable section
 
-namespace WittVector
+namespace TauCeti.WittVector
+
+open _root_.WittVector
 
 variable {p : ℕ} [hp : Fact p.Prime] {R S : Type*} [CommRing R] [CommRing S]
 
@@ -91,9 +96,11 @@ theorem map_teichmullerPowModP (f : R →+* S) (x : ModP R p) :
   obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective x
   simp
 
-end WittVector
+end TauCeti.WittVector
 
-namespace TruncatedWittVector
+namespace TauCeti.TruncatedWittVector
+
+open _root_.TruncatedWittVector
 
 variable {p : ℕ} [Fact p.Prime] {R S : Type*} [CommRing R] [CommRing S]
 variable {k : Type*} [CommRing k] [CharP k p] [PerfectRing k p] [Algebra k (ModP R p)]
@@ -108,7 +115,7 @@ def residueCoeffHom (n : ℕ) : k →+* ModP (TruncatedWittVector p n R) p :=
 
 /-- **The residue coefficient map on representatives**: if `a : R` lifts the image of `y` in
 `R / p`, then `ρ_n(y ^ p) = [a] ^ p`. -/
-theorem residueCoeffHom_pow (n : ℕ) {y : k} {a : R}
+theorem residueCoeffHom_pow_eq_teichmuller_pow (n : ℕ) {y : k} {a : R}
     (ha : Ideal.Quotient.mk _ a = algebraMap k (ModP R p) y) :
     residueCoeffHom p R k n (y ^ p) = Ideal.Quotient.mk _ (teichmuller p n a) ^ p := by
   simp [residueCoeffHom, ← ha]
@@ -119,8 +126,8 @@ theorem map_truncate_residueCoeffHom {n m : ℕ} (h : n ≤ m) (x : k) :
     ModP.map p (truncate h) (residueCoeffHom p R k m x) = residueCoeffHom p R k n x := by
   obtain ⟨y, rfl⟩ := (frobeniusEquiv k p).surjective x
   obtain ⟨a, ha⟩ := Ideal.Quotient.mk_surjective (algebraMap k (ModP R p) y)
-  rw [frobeniusEquiv_apply, frobenius_def, residueCoeffHom_pow m ha, residueCoeffHom_pow n ha,
-    map_pow, ModP.map_mk, truncate_teichmuller]
+  rw [frobeniusEquiv_apply, frobenius_def, residueCoeffHom_pow_eq_teichmuller_pow m ha,
+    residueCoeffHom_pow_eq_teichmuller_pow n ha, map_pow, ModP.map_mk, truncate_teichmuller]
 
 /-- The Frobenius carries `ρ_(n+1)(x)` to `ρ_n(x ^ p)`. -/
 @[simp]
@@ -136,8 +143,8 @@ theorem constantCoeffModP_residueCoeffHom (n : ℕ) (x : k) :
     constantCoeffModP n (residueCoeffHom p R k (n + 1) x) = algebraMap k (ModP R p) x := by
   obtain ⟨y, rfl⟩ := (frobeniusEquiv k p).surjective x
   obtain ⟨a, ha⟩ := Ideal.Quotient.mk_surjective (algebraMap k (ModP R p) y)
-  rw [frobeniusEquiv_apply, frobenius_def, residueCoeffHom_pow _ ha, map_pow, constantCoeffModP_mk,
-    teichmuller_coeff, ite_eq_left (Fin.val_zero _), ha, map_pow]
+  rw [frobeniusEquiv_apply, frobenius_def, residueCoeffHom_pow_eq_teichmuller_pow _ ha, map_pow,
+    constantCoeffModP_mk, teichmuller_coeff, ite_eq_left (Fin.val_zero _), ha, map_pow]
 
 /-- The residue coefficient map is natural in `R`. -/
 theorem map_residueCoeffHom [Algebra k (ModP S p)] (n : ℕ) (f : R →+* S)
@@ -147,8 +154,8 @@ theorem map_residueCoeffHom [Algebra k (ModP S p)] (n : ℕ) (f : R →+* S)
   obtain ⟨a, ha⟩ := Ideal.Quotient.mk_surjective (algebraMap k (ModP R p) y)
   have ha' : Ideal.Quotient.mk _ (f a) = algebraMap k (ModP S p) y := by
     rw [← hf, RingHom.comp_apply, ← ha, ModP.map_mk]
-  rw [frobeniusEquiv_apply, frobenius_def, residueCoeffHom_pow n ha, residueCoeffHom_pow n ha',
-    map_pow, ModP.map_mk, map_teichmuller]
+  rw [frobeniusEquiv_apply, frobenius_def, residueCoeffHom_pow_eq_teichmuller_pow n ha,
+    residueCoeffHom_pow_eq_teichmuller_pow n ha', map_pow, ModP.map_mk, map_teichmuller]
 
 variable (p R k) in
 /-- The `k`-algebra structure on `W_n(R) / p` given by the residue coefficient map `ρ_n`. It is a
@@ -174,26 +181,4 @@ theorem residueCoeffAlgebra_smul_def (x : k) (a : ModP (TruncatedWittVector p n 
   let := residueCoeffAlgebra p R k n
   rw [Algebra.smul_def, algebraMap_residueCoeffAlgebra]
 
-/-- **The residue coefficient map of a `W(k)`-algebra** `R`: if `z : W(k)` has zeroth coordinate
-`y`, then `ρ_n(y ^ p) = [f(z)] ^ p`, where `f : W(k) → R` is the structure map. In particular the
-right-hand side only depends on `y`. -/
-theorem residueCoeffHom_residueAlgebra_pow (k : Type*) [CommRing k] [CharP k p] [PerfectRing k p]
-    [Algebra (WittVector p k) R] (n : ℕ) (z : WittVector p k) :
-    letI := TauCeti.WittVector.residueAlgebra (p := p) R k
-    residueCoeffHom p R k n (z.coeff 0 ^ p) =
-      Ideal.Quotient.mk _ (teichmuller p n (algebraMap (WittVector p k) R z)) ^ p :=
-  letI := TauCeti.WittVector.residueAlgebra (p := p) R k
-  residueCoeffHom_pow n (TauCeti.WittVector.algebraMap_residueAlgebra_coeff_zero R z).symm
-
-/-- The residue coefficient map is natural in the `W(k)`-algebra `R`. -/
-theorem map_residueCoeffHom_residueAlgebra {k : Type*} [CommRing k] [CharP k p] [PerfectRing k p]
-    [Algebra (WittVector p k) R] [Algebra (WittVector p k) S] (n : ℕ)
-    (f : R →ₐ[WittVector p k] S) (x : k) :
-    letI := TauCeti.WittVector.residueAlgebra (p := p) R k
-    letI := TauCeti.WittVector.residueAlgebra (p := p) S k
-    ModP.map p (map n (f : R →+* S)) (residueCoeffHom p R k n x) = residueCoeffHom p S k n x :=
-  letI := TauCeti.WittVector.residueAlgebra (p := p) R k
-  letI := TauCeti.WittVector.residueAlgebra (p := p) S k
-  map_residueCoeffHom n (f : R →+* S) (TauCeti.WittVector.map_comp_algebraMap_residueAlgebra f) x
-
-end TruncatedWittVector
+end TauCeti.TruncatedWittVector

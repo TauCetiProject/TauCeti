@@ -26,26 +26,27 @@ For odd `p`, the products of basis elements can be described for the unit `v = �
 `X ^ e + p θ(X)` is the minimal polynomial of `π` over `W(k)`.
 Then `π ^ e = -p v` (`TauCeti.WittVector.exists_minpoly_eq_X_pow_add_C_natCast_mul`), and the
 products are given by
-`WittVector.teichmuller_pow_mul_iterate_modifiedVerschiebung`,
-`WittVector.iterate_modifiedVerschiebung_mul_iterate`,
-`WittVector.iterate_modifiedVerschiebung_teichmuller_pow_add` and
-`TruncatedWittVector.map_wittVector_truncate_iterate_modifiedVerschiebung_eq_zero`, that is by
+`TauCeti.WittVector.teichmuller_pow_mul_iterate_modifiedVerschiebung`,
+`TauCeti.WittVector.iterate_modifiedVerschiebung_mul_iterate`,
+`TauCeti.WittVector.iterate_modifiedVerschiebung_teichmuller_pow_add` and
+`TauCeti.TruncatedWittVector.map_wittVector_truncate_iterate_modifiedVerschiebung_eq_zero`,
+that is by
 
 * `[π] ^ i T^t([π] ^ j) = T^t([π] ^ (p ^ t i + j))`,
 * `T^s([π] ^ i) T^t([π] ^ j) = 0` for `s, t > 0`,
 * `T^s([π] ^ (e + i)) = T^(s+1)([π] ^ (p i))`, and `T^n = 0` on `W_n(A) / p`.
 
 Moreover `T(a) = θ([π]) V(a)`, where the coefficients of `θ` act through `ρ`
-(`TruncatedWittVector.modifiedVerschiebung_aeval`). This is the definition of the modified
+(`TauCeti.TruncatedWittVector.modifiedVerschiebung_aeval`). This is the definition of the modified
 Verschiebung used by Hesselholt and Madsen.
 
 ## Main definitions
 
-* `TruncatedWittVector.uniformizerBasis`: the basis `T^s([π] ^ i)` of `W_n(A) / p` over `k`.
+* `TauCeti.TruncatedWittVector.uniformizerBasis`: the basis `T^s([π] ^ i)` of `W_n(A) / p` over `k`.
 
 ## Main results
 
-* `TruncatedWittVector.rank_modP_eq_mul_ramificationIdx`: `W_n(A) / p` has dimension `n e`.
+* `TauCeti.TruncatedWittVector.rank_modP_eq_mul_ramificationIdx`: `W_n(A) / p` has dimension `n e`.
 
 ## References
 
@@ -60,7 +61,9 @@ noncomputable section
 open IsLocalRing Module Polynomial
 open scoped nonZeroDivisors
 
-namespace TruncatedWittVector
+namespace TauCeti.TruncatedWittVector
+
+open _root_.TruncatedWittVector
 
 variable {p : ℕ} [Fact p.Prime]
 
@@ -70,7 +73,7 @@ variable {k : Type*} [Field k] [CharP k p] [PerfectRing k p]
 variable {A : Type*} [CommRing A] [IsDomain A] [IsDiscreteValuationRing A]
   [Algebra (WittVector p k) A] [IsLocalHom (algebraMap (WittVector p k) A)]
 
-attribute [local instance] TauCeti.WittVector.residueAlgebra residueCoeffAlgebra
+attribute [local instance] WittVector.residueAlgebra residueCoeffAlgebra
 
 variable (hp : (p : A) ≠ 0)
   (hres : Function.Surjective (algebraMap (ResidueField (WittVector p k)) (ResidueField A)))
@@ -85,8 +88,8 @@ def uniformizerBasis {v : A} (hv : IsUnit v) (n : ℕ) :
     Basis (Fin n × Fin ((maximalIdeal A).ramificationIdx (WittVector p k))) k
       (ModP (TruncatedWittVector p n A) p) :=
   modPBasis (mem_nonZeroDivisors_of_ne_zero hp) hv
-    (TauCeti.WittVector.uniformizerResidueBasis hp hres hπ)
-    (fun i ↦ (TauCeti.WittVector.uniformizerResidueBasis_apply hp hres hπ i).symm) n
+    (WittVector.uniformizerResidueBasis hp hres hπ)
+    (fun i ↦ (WittVector.uniformizerResidueBasis_apply hp hres hπ i).symm) n
 
 @[simp]
 theorem uniformizerBasis_apply {v : A} (hv : IsUnit v) (n : ℕ) (s : Fin n)
@@ -108,4 +111,4 @@ theorem rank_modP_eq_mul_ramificationIdx (n : ℕ) :
 
 end DiscreteValuationRing
 
-end TruncatedWittVector
+end TauCeti.TruncatedWittVector

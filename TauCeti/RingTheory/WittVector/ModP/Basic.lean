@@ -27,19 +27,19 @@ coordinate is. If `p` is a nonzerodivisor of `R`, then `V` is still injective mo
 
 ## Main definitions
 
-* `WittVector.verschiebungModP`, `TruncatedWittVector.verschiebungModP`: the Verschiebung on
-  `W(R) / p`, and from `W_n(R) / p` to `W_(n+1)(R) / p`.
-* `TruncatedWittVector.constantCoeffModP`: the zeroth coordinate `W_(n+1)(R) / p → R / p`.
+* `TauCeti.WittVector.verschiebungModP`, `TauCeti.TruncatedWittVector.verschiebungModP`: the
+  Verschiebung on `W(R) / p`, and from `W_n(R) / p` to `W_(n+1)(R) / p`.
+* `TauCeti.TruncatedWittVector.constantCoeffModP`: the zeroth coordinate `W_(n+1)(R) / p → R / p`.
 
 ## Main results
 
-* `WittVector.mul_iterate_verschiebungModP`: `x V^s(y) = V^s(x ^ (p ^ s) y)`.
-* `TruncatedWittVector.constantCoeffModP_eq_zero_iff_exists_verschiebungModP`: the kernel of the
-  zeroth coordinate is the image of the Verschiebung.
-* `TruncatedWittVector.verschiebungModP_injective`: the Verschiebung is injective modulo `p` when
-  `p` is a nonzerodivisor of `R`.
-* `TruncatedWittVector.isUnit_iff_isUnit_constantCoeffModP`: units are detected by the zeroth
-  coordinate.
+* `TauCeti.WittVector.mul_iterate_verschiebungModP`: `x V^s(y) = V^s(x ^ (p ^ s) y)`.
+* `TauCeti.TruncatedWittVector.constantCoeffModP_eq_zero_iff_exists_verschiebungModP`: the kernel
+  of the zeroth coordinate is the image of the Verschiebung.
+* `TauCeti.TruncatedWittVector.verschiebungModP_injective`: the Verschiebung is injective modulo
+  `p` when `p` is a nonzerodivisor of `R`.
+* `TauCeti.TruncatedWittVector.isUnit_iff_isUnit_constantCoeffModP`: units are detected by the
+  zeroth coordinate.
 
 ## References
 
@@ -53,7 +53,9 @@ noncomputable section
 
 open scoped nonZeroDivisors
 
-namespace WittVector
+namespace TauCeti.WittVector
+
+open _root_.WittVector
 
 variable {p : ℕ} [Fact p.Prime] {R : Type*} [CommRing R]
 
@@ -128,9 +130,11 @@ theorem map_constantCoeff_modP_eq_zero_iff_exists_verschiebungModP {x : ModP (�
     obtain ⟨y, rfl⟩ := Ideal.Quotient.mk_surjective y
     simp [constantCoeff_apply]
 
-end WittVector
+end TauCeti.WittVector
 
-namespace TruncatedWittVector
+namespace TauCeti.TruncatedWittVector
+
+open _root_.TruncatedWittVector
 
 variable {p : ℕ} [Fact p.Prime] {R S : Type*} [CommRing R] [CommRing S] {n : ℕ}
 
@@ -162,10 +166,10 @@ theorem map_truncate_map_wittVector_truncate {m : ℕ} (h : n ≤ m) (x : ModP (
 
 /-- Restriction commutes with the Verschiebung modulo `p`. -/
 @[simp]
-theorem map_truncate_verschiebungModP {m : ℕ} (h : n ≤ m)
+theorem map_truncate_verschiebungModP {m : ℕ} (h : n + 1 ≤ m + 1)
     (x : ModP (TruncatedWittVector p m R) p) :
-    ModP.map p (truncate (Nat.succ_le_succ h)) (verschiebungModP m x) =
-      verschiebungModP n (ModP.map p (truncate h) x) := by
+    ModP.map p (truncate h) (verschiebungModP m x) =
+      verschiebungModP n (ModP.map p (truncate (Nat.le_of_succ_le_succ h)) x) := by
   obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective x
   simp
 
@@ -185,26 +189,6 @@ theorem mapAddMonoidHom_iterateVerschiebung_map_wittVector_truncate (n s : ℕ)
       ModP.map p (WittVector.truncate (n + s)) (WittVector.verschiebungModP^[s] a) := by
   obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective a
   simp
-
-/-- One more iteration applies the Verschiebung modulo `p` at the current length. -/
-theorem mapAddMonoidHom_iterateVerschiebung_succ (n s : ℕ) :
-    ModP.mapAddMonoidHom p (iterateVerschiebung (R := R) n (s + 1)) =
-      (verschiebungModP (n + s)).comp (ModP.mapAddMonoidHom p (iterateVerschiebung n s)) := by
-  rw [iterateVerschiebung_succ, ModP.mapAddMonoidHom_comp, verschiebungModP]
-
-/-- The iterated projection formula at finite length modulo `p`:
-`x V^s(y) = V^s(x ^ (p ^ s) y)`, with `x` restricted on the right-hand side. -/
-theorem mul_mapAddMonoidHom_iterateVerschiebung (s : ℕ)
-    (x : ModP (TruncatedWittVector p (n + s) R) p) (y : ModP (TruncatedWittVector p n R) p) :
-    x * ModP.mapAddMonoidHom p (iterateVerschiebung n s) y =
-      ModP.mapAddMonoidHom p (iterateVerschiebung n s)
-        (ModP.map p (truncate (Nat.le_add_right n s)) x ^ p ^ s * y) := by
-  obtain ⟨x, rfl⟩ := ModP.map_surjective p (WittVector.truncate_surjective p _ R) x
-  obtain ⟨y, rfl⟩ := ModP.map_surjective p (WittVector.truncate_surjective p _ R) y
-  rw [map_truncate_map_wittVector_truncate, ← map_pow, ← map_mul,
-    mapAddMonoidHom_iterateVerschiebung_map_wittVector_truncate,
-    mapAddMonoidHom_iterateVerschiebung_map_wittVector_truncate,
-    ← WittVector.mul_iterate_verschiebungModP, map_mul]
 
 /-- Modulo `p`, the Frobenius `W_(n+1)(R) → W_n(R)` is the `p`-th power of the truncation. -/
 theorem map_frobenius_modP (x : ModP (TruncatedWittVector p (n + 1) R) p) :
@@ -329,14 +313,18 @@ theorem mul_verschiebungModP_congr {x x' : ModP (TruncatedWittVector p (n + 1) R
     x * verschiebungModP n y = x' * verschiebungModP n y := by
   rw [mul_verschiebungModP, mul_verschiebungModP, map_frobenius_modP_congr h]
 
-/-- **Units of `W_(n+1)(R) / p`** are detected by the zeroth coordinate, because the kernel of the
-zeroth coordinate has square zero. -/
-theorem isUnit_iff_isUnit_constantCoeffModP {x : ModP (TruncatedWittVector p (n + 1) R) p} :
-    IsUnit x ↔ IsUnit (constantCoeffModP n x) := by
-  have := (constantCoeffModP (p := p) (R := R) n).isLocalHom_of_surjective_of_isNilpotent_ker
-    (constantCoeffModP_surjective n) fun x hx ↦ by
+/-- The zeroth coordinate `W_(n+1)(R) / p → R / p` is a local homomorphism, because its kernel has
+square zero. -/
+instance isLocalHom_constantCoeffModP (n : ℕ) :
+    IsLocalHom (constantCoeffModP (p := p) (R := R) n) :=
+  RingHom.isLocalHom_of_surjective_of_isNilpotent_ker _ (constantCoeffModP_surjective n)
+    fun x hx ↦ by
       obtain ⟨y, rfl⟩ := constantCoeffModP_eq_zero_iff_exists_verschiebungModP.mp hx
       exact ⟨2, by rw [sq, verschiebungModP_mul_verschiebungModP]⟩
-  exact (isUnit_map_iff (constantCoeffModP n) x).symm
 
-end TruncatedWittVector
+/-- **Units of `W_(n+1)(R) / p`** are detected by the zeroth coordinate. -/
+theorem isUnit_iff_isUnit_constantCoeffModP {x : ModP (TruncatedWittVector p (n + 1) R) p} :
+    IsUnit x ↔ IsUnit (constantCoeffModP n x) :=
+  (isUnit_map_iff (constantCoeffModP n) x).symm
+
+end TauCeti.TruncatedWittVector

@@ -24,8 +24,8 @@ the classes of its elements form a basis of `R / p` over `k`.
 
 * `TauCeti.WittVector.residueAlgebra`: the `k`-algebra structure on `R / p` for a `W(k)`-algebra
   `R`.
-* `TauCeti.WittVector.residueBasis`: the reduction modulo `p` of a basis over `W(k)`, as a basis
-  over `k`.
+* `Module.Basis.residueWittVector`: the reduction modulo `p` of a basis over `W(k)`, as a basis over
+  `k`.
 -/
 
 public section
@@ -64,7 +64,7 @@ variable {R}
 
 /-- The class in `R / p` of `z • a`, for `z : W(k)`, is the multiple of the class of `a` by the
 zeroth coordinate of `z`. -/
-theorem mk_smul_eq_coeff_zero_smul (z : WittVector p k) (a : R) :
+theorem _root_.WittVector.mk_smul_eq_coeff_zero_smul (z : WittVector p k) (a : R) :
     (Ideal.Quotient.mk _ (z • a) : ModP R p) = z.coeff 0 • Ideal.Quotient.mk _ a := by
   rw [Algebra.smul_def, Algebra.smul_def, map_mul, algebraMap_residueAlgebra_coeff_zero]
 
@@ -82,7 +82,7 @@ variable {ι : Type*}
 
 /-- **Reduction of a basis modulo `p`.** For a perfect ring `k` of characteristic `p`, the classes
 of a basis of `R` over `W(k)` form a basis of `R / p` over `k = W(k) / p`. -/
-def residueBasis (b : Basis ι (WittVector p k) R) : Basis ι k (ModP R p) :=
+def _root_.Module.Basis.residueWittVector (b : Basis ι (WittVector p k) R) : Basis ι k (ModP R p) :=
   haveI := RingHomInvPair.of_ringEquiv (quotientPEquiv (p := p) (k := k))
   haveI := RingHomInvPair.of_ringEquiv_symm (quotientPEquiv (p := p) (k := k))
   have hJ : (Ideal.span {(p : WittVector p k)}).map (algebraMap (WittVector p k) R) =
@@ -100,8 +100,8 @@ def residueBasis (b : Basis ι (WittVector p k) R) : Basis ι k (ModP R p) :=
         simp [Ideal.quotEquivOfEq_mk, mk_smul_eq_coeff_zero_smul, hz] }
 
 @[simp]
-theorem residueBasis_apply (b : Basis ι (WittVector p k) R) (i : ι) :
-    residueBasis b i = Ideal.Quotient.mk _ (b i) := by
-  simp [residueBasis, Ideal.quotEquivOfEq_mk]
+theorem _root_.Module.Basis.residueWittVector_apply (b : Basis ι (WittVector p k) R) (i : ι) :
+    b.residueWittVector i = Ideal.Quotient.mk _ (b i) := by
+  simp [Basis.residueWittVector, Ideal.quotEquivOfEq_mk]
 
 end TauCeti.WittVector

@@ -25,12 +25,12 @@ zeroth coordinate is `k`-linear, and `T` is semilinear for the inverse of the Fr
 which is an automorphism because `k` is perfect.
 
 If `R` is a `W(k)`-algebra with a basis over `W(k)`, then `R / p` is a `k`-algebra through
-`TauCeti.WittVector.residueAlgebra`, with basis the reduction `TauCeti.WittVector.residueBasis` of
+`TauCeti.WittVector.residueAlgebra`, with basis the reduction `Module.Basis.residueWittVector` of
 that basis.
 
 ## Main definitions
 
-* `TruncatedWittVector.modPBasis`: the basis `T^s([β i])` of `W_n(R) / p` over `k`.
+* `TauCeti.TruncatedWittVector.modPBasis`: the basis `T^s([β i])` of `W_n(R) / p` over `k`.
 
 ## References
 
@@ -45,7 +45,9 @@ noncomputable section
 open Module Submodule
 open scoped nonZeroDivisors
 
-namespace TruncatedWittVector
+namespace TauCeti.TruncatedWittVector
+
+open _root_.TruncatedWittVector
 
 variable {p : ℕ} [Fact p.Prime] {R : Type*} [CommRing R]
 variable {k : Type*} [CommRing k] [CharP k p] [PerfectRing k p] [Algebra k (ModP R p)]
@@ -144,4 +146,4 @@ theorem modPBasis_apply (n : ℕ) (s : Fin n) (i : ι) :
       simp [modPBasis, coe_modifiedVerschiebungEquivKer, ih, Function.iterate_succ_apply',
         -Function.iterate_succ]
 
-end TruncatedWittVector
+end TauCeti.TruncatedWittVector

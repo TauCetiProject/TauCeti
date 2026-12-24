@@ -78,8 +78,8 @@ ramification index of `A` over `W(k)`. Then the classes of `1, π, …, π ^ (e 
 def uniformizerResidueBasis :
     Basis (Fin ((maximalIdeal A).ramificationIdx (WittVector p k))) k (ModP A p) :=
   haveI := _root_.WittVector.faithfulSMul_of_natCast_ne_zero (k := k) hp
-  residueBasis ((IsDiscreteValuationRing.powerBasisOfIrreducible hres hπ).basis.reindex
-    (finCongr (IsDiscreteValuationRing.powerBasisOfIrreducible_dim hres hπ)))
+  ((IsDiscreteValuationRing.powerBasisOfIrreducible hres hπ).basis.reindex
+    (finCongr (IsDiscreteValuationRing.powerBasisOfIrreducible_dim hres hπ))).residueWittVector
 
 @[simp]
 theorem uniformizerResidueBasis_apply
