@@ -101,4 +101,15 @@ theorem map_mk_ite_dvd_multichoose {R S : Type*} [Semiring R] [Semiring S] (f : 
   ext m
   simp [apply_ite f]
 
+/-- The coefficients of `∏_{n ∈ s} ∑_j multichoose(c n, j) x^((n + 1) j)` over a commutative
+semiring are the casts of those over `ℕ`. -/
+theorem natCast_coeff_prod_mk_multichoose (R : Type*) [CommSemiring R] (c : ℕ → ℕ)
+    (s : Finset ℕ) (d : ℕ) :
+    ((coeff d (∏ n ∈ s, PowerSeries.mk fun m =>
+        if (n + 1) ∣ m then Nat.multichoose (c n) (m / (n + 1)) else 0) : ℕ) : R) =
+      coeff d (∏ n ∈ s, PowerSeries.mk fun m =>
+        if (n + 1) ∣ m then (Nat.multichoose (c n) (m / (n + 1)) : R) else 0) := by
+  simp only [← map_mk_ite_dvd_multichoose (Nat.castRingHom R), ← map_prod, coeff_map,
+    eq_natCast, Nat.cast_id]
+
 end PowerSeries

@@ -32,8 +32,9 @@ total size `d` are the points of a weighted antidiagonal (`Finset.weightedFinsup
 `PowerSeries.coeff_prod_expand` counts as the coefficient of `x^d` in `∏_a (1 - x^{|a|})⁻¹`.
 Grouping the objects by size gives the product form; the factors of size above `d` do not change
 the coefficient of `x^d` (`PowerSeries.coeff_prod_expand_of_subset`). The counting is done over `ℤ`
-and transferred to every semiring through `ℕ`. The exponential form over `ℤ` is the Euler
-transform `PowerSeries.subst_exp_eq_map_of_hasProd`, mapped from `ℚ` to every `ℚ`-algebra.
+and transferred to every semiring through `ℕ`. The Euler transform
+`PowerSeries.subst_exp_eq_map_of_hasProd` takes the product form over `ℤ` to the exponential
+form over `ℚ`. We then map this identity to every commutative `ℚ`-algebra.
 
 ## Main definitions
 
@@ -150,17 +151,6 @@ private theorem coeff_prod_expand_eq_count_mset (hA : A.FiniteSizes) (h0 : A.cou
   exact coeff_prod_expand_of_subset (m := Nat.succPNat)
     (f := fun n => (invOneSubPow ℤ (A.count (n + 1)) : ℤ⟦X⟧)) hs
     (fun n _ hn => by simpa using hn) fun n _ _ => by simp [← mk_multichoose_eq_invOneSubPow]
-
-/-- The coefficients of `∏_{n ∈ s} ∑_j multichoose(c n, j) x^((n + 1) j)` over a commutative
-semiring are the casts of those over `ℕ`. -/
-private theorem natCast_coeff_prod_mk_multichoose (R : Type*) [CommSemiring R] (c : ℕ → ℕ)
-    (s : Finset ℕ) (d : ℕ) :
-    ((coeff d (∏ n ∈ s, PowerSeries.mk fun m =>
-        if (n + 1) ∣ m then Nat.multichoose (c n) (m / (n + 1)) else 0) : ℕ) : R) =
-      coeff d (∏ n ∈ s, PowerSeries.mk fun m =>
-        if (n + 1) ∣ m then (Nat.multichoose (c n) (m / (n + 1)) : R) else 0) := by
-  simp only [← map_mk_ite_dvd_multichoose (Nat.castRingHom R), ← map_prod, coeff_map,
-    eq_natCast, Nat.cast_id]
 
 /-- **The number of multisets of a given size** (Flajolet–Sedgewick, Theorem I.1): if `A` has
 finite sizes and no object of size `0`, the number of multisets of total size `d` is the
