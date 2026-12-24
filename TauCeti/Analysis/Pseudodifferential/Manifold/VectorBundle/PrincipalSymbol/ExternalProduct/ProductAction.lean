@@ -38,9 +38,9 @@ the external products act between the orthogonal sums, on which the equivariant 
 
 ## Main results
 
-* `TauCeti.IsometricBundleAction.hermitianSum_externalTensor_sectionUncutExternalProductCotangentSymbol`:
+* `TauCeti.IsometricBundleAction.hermitianSum_externalTensor_sectionUncutExternalProductCotangentSymbol_adjoint`:
   the uncut external product of equivariant symbols is equivariant.
-* `TauCeti.IsometricBundleAction.hermitianSum_externalTensor_sectionExternalProductCotangentSymbol`:
+* `TauCeti.IsometricBundleAction.hermitianSum_externalTensor_sectionExternalProductCotangentSymbol_adjoint`:
   the cut-off external product of equivariant symbols is equivariant.
 
 ## References
@@ -155,7 +155,7 @@ equivariant symbols: `Φ₁ g x (a(g⁻¹ x, ξ ∘ dg) u) = a(x, ξ) (Φ₀ g x
 the uncut external product `A(a, a†, b, b†)`, read on the fibres of the orthogonal sums, is
 equivariant for the product actions of `G₁ × G₂` on `E₀ ⊠ F₀ ⊕ E₁ ⊠ F₁` and
 `E₁ ⊠ F₀ ⊕ E₀ ⊠ F₁`. -/
-theorem hermitianSum_externalTensor_sectionUncutExternalProductCotangentSymbol
+theorem hermitianSum_externalTensor_sectionUncutExternalProductCotangentSymbol_adjoint
     (g : G₁ × G₂) (p : M₁ × M₂)
     (ζ : TangentSpace 𝓘(ℝ, CoordinateSpace (n₁ + n₂)) p →L[ℝ] ℝ)
     (w : HermitianSum ℂ (ExternalTensor ℂ E₀ F₀) (ExternalTensor ℂ E₁ F₁) (g⁻¹ • p)) :
@@ -196,11 +196,12 @@ theorem hermitianSum_externalTensor_sectionUncutExternalProductCotangentSymbol
     p ζ v
 
 /-- **Products of isometric actions intertwine the cut-off external product.** In the setting of
-`TauCeti.IsometricBundleAction.hermitianSum_externalTensor_sectionUncutExternalProductCotangentSymbol`,
+`TauCeti.IsometricBundleAction.hermitianSum_externalTensor_sectionUncutExternalProductCotangentSymbol_adjoint`,
 let the functions `q₁` and `q₂` on the cotangent bundles, whose ratios enter the cutoffs, be
 invariant. Then the cut-off external product `A_χ(a, a†, b, b†)`, read on the fibres of the
 orthogonal sums, is equivariant for the product actions of `G₁ × G₂`. -/
-theorem hermitianSum_externalTensor_sectionExternalProductCotangentSymbol (χ : ConicCutoff)
+theorem hermitianSum_externalTensor_sectionExternalProductCotangentSymbol_adjoint
+    (χ : ConicCutoff)
     {q₁ : (x : M₁) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₁) x →L[ℝ] ℝ) → ℝ}
     {q₂ : (y : M₂) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₂) y →L[ℝ] ℝ) → ℝ}
     (hq₁G : ∀ (g : G₁) x (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n₁) x →L[ℝ] ℝ),

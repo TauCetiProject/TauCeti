@@ -432,9 +432,9 @@ actions `Φ` on `E₀ ⊠ F₀ ⊕ E₁ ⊠ F₁` and `Ψ` on `E₁ ⊠ F₀ ⊕
 external product `A = A(a, a†, b, b†)` and the cut-off external product
 `A_χ = A_χ(a, a†, b, b†)`: `Ψ g x (A(g⁻¹ x, ζ ∘ dg) w) = A(x, ζ) (Φ g x w)`, and similarly for
 `A_χ`. Products of actions intertwine the external products of equivariant symbols, by
-`TauCeti.IsometricBundleAction.hermitianSum_externalTensor_sectionUncutExternalProductCotangentSymbol`
+`TauCeti.IsometricBundleAction.hermitianSum_externalTensor_sectionUncutExternalProductCotangentSymbol_adjoint`
 and
-`TauCeti.IsometricBundleAction.hermitianSum_externalTensor_sectionExternalProductCotangentSymbol`.
+`TauCeti.IsometricBundleAction.hermitianSum_externalTensor_sectionExternalProductCotangentSymbol_adjoint`.
 
 Let `P` be a classical pseudodifferential operator of order `m` from `Γ(E₀ ⊠ F₀ ⊕ E₁ ⊠ F₁)` to
 `Γ(E₁ ⊠ F₀ ⊕ E₀ ⊠ F₁)`, not necessarily equivariant, whose principal symbol is positive relative

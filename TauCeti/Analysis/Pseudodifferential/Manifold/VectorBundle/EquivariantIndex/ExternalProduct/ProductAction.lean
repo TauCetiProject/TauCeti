@@ -223,11 +223,12 @@ theorem exists_sectionClassicalPrincipalSymbol_eq_and_apply_eq_hermitianSum_exte
     ContMDiffSMul.contMDiffConstSMul IG₁
   have : ContMDiffConstSMul 𝓘(ℝ, CoordinateSpace n₂) ∞ G₂ M₂ :=
     ContMDiffSMul.contMDiffConstSMul IG₂
+  open IsometricBundleAction in
   obtain ⟨R, hR, hRs, hRG⟩ :=
     exists_sectionClassicalPrincipalSymbol_eq_and_apply_eq_of_isContMDiff
       (hΦ₀.hermitianSum_externalTensor hΦ₁ hΨ₀ hΨ₁) (hΦ₁.hermitianSum_externalTensor hΦ₀ hΨ₀ hΨ₁) hs
-      (IsometricBundleAction.hermitianSum_externalTensor_sectionExternalProductCotangentSymbol
-        haG hbG χ hq₁G hq₂G)
+      (hermitianSum_externalTensor_sectionExternalProductCotangentSymbol_adjoint haG hbG χ hq₁G
+        hq₂G)
   refine ⟨R, hR, ?_, fun p ζ _ ↦ by rw [hRs], hRG⟩
   -- `A_χ` is bijective at nonzero covectors, so `R` is elliptic.
   refine isSectionClassicalElliptic_iff.2 fun p ↦ isSectionClassicalEllipticAt_iff.2 fun ζ hζ ↦ ?_
@@ -401,10 +402,10 @@ theorem exists_pos_equivariantIndex_eq_of_re_inner_uncut_pos_hermitianSum_extern
       (hΦ₁.hermitianSum_externalTensor hΦ₀ hΨ₀ hΨ₁) hm hTcl hTf hTF).imp
       fun δ hδ ↦ ⟨hδ.1, fun P hP hPT χ _ _ _ hk hq₁ hq₂ hq₁pos hq₂pos hq₁G hq₂G _ _ ha hb ha' hb'
         haG hbG hE₀ hE₁ hF₀ hF₁ _ hR hRe hRG hRA hPA ↦ ?_⟩
+  open IsometricBundleAction in
   exact hδ.2 P hP hPT χ hk hq₁ hq₂ hq₁pos hq₂pos ha hb ha' hb' hE₀ hE₁ hF₀ hF₁
-    (IsometricBundleAction.hermitianSum_externalTensor_sectionUncutExternalProductCotangentSymbol
-      haG hbG)
-    (IsometricBundleAction.hermitianSum_externalTensor_sectionExternalProductCotangentSymbol
-      haG hbG χ hq₁G hq₂G) hR hRe hRG hRA hPA
+    (hermitianSum_externalTensor_sectionUncutExternalProductCotangentSymbol_adjoint haG hbG)
+    (hermitianSum_externalTensor_sectionExternalProductCotangentSymbol_adjoint haG hbG χ hq₁G
+      hq₂G) hR hRe hRG hRA hPA
 
 end TauCeti
