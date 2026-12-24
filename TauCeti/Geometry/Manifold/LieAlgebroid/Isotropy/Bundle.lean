@@ -58,8 +58,9 @@ connected component of `U`, an open set to which this applies.
   into `A` is a morphism of Lie algebroids.
 * `TauCeti.LieAlgebroid.finrank_anchorDistribution_add_finrank_isotropy`: the ranks of the anchor
   and of the isotropy at a point add up to the rank of `V`.
-* `TauCeti.LieAlgebroid.isotropy_restrict`, `TauCeti.LieAlgebroid.finrank_anchorDistribution_restrict`:
-  restriction to an open set keeps the isotropy algebras and the rank of the anchor.
+* `TauCeti.LieAlgebroid.isotropy_restrict`,
+  `TauCeti.LieAlgebroid.finrank_anchorDistribution_restrict`: restriction to an open set keeps the
+  isotropy algebras and the rank of the anchor.
 
 ## References
 
