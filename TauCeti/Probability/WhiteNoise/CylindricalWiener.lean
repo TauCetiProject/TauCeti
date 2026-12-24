@@ -12,7 +12,7 @@ import Mathlib.Probability.ConditionalExpectation
 import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Independence
 import TauCeti.Analysis.InnerProductSpace.L2.Product
-import TauCeti.Probability.Independence.Limit
+import TauCeti.Probability.Independence.Completion
 
 /-!
 # The cylindrical Wiener process and the martingale measure of a space-time noise
@@ -92,6 +92,15 @@ noncomputable def martingaleMeasure
     (hA : MeasurableSet A) (hνA : ν A ≠ ∞) : Ω → ℝ :=
   W (indicatorConstLp 2 ((measurableSet_Ioc (a := t₀) (b := t₀ + r)).prod hA)
     (Measure.prod_prod_ne_top (by finiteness) hνA) 1)
+
+/-- The defining formula of the martingale measure. -/
+theorem martingaleMeasure_def
+    (W : Lp ℝ 2 ((volume : Measure ℝ).prod ν) → Ω → ℝ) (t₀ : ℝ) (r : ℝ≥0) {A : Set E}
+    (hA : MeasurableSet A) (hνA : ν A ≠ ∞) :
+    martingaleMeasure W t₀ r hA hνA =
+      W (indicatorConstLp 2 ((measurableSet_Ioc (a := t₀) (b := t₀ + r)).prod hA)
+        (Measure.prod_prod_ne_top (by finiteness) hνA) 1) :=
+  (rfl)
 
 /-- The martingale measure is the cylindrical Wiener process at the indicator of a set. -/
 theorem martingaleMeasure_eq_cylindricalWiener
@@ -215,6 +224,14 @@ theorem adapted_cylindricalWiener (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P) (φ 
     Adapted ℱ fun r ↦ cylindricalWiener W t₀ r φ :=
   fun r ↦ hW.measurable_of_mem_zero r (timeTensor_mem_timeSlab _ _ φ)
 
+/-- The increment of `W_r(φ)` over `(r, r']` is independent of `ℱ r`. -/
+theorem indep_cylindricalWiener_sub (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P) (φ : Lp ℝ 2 ν)
+    {r r' : ℝ≥0} (h : r ≤ r') :
+    Indep (.comap (cylindricalWiener W t₀ r' φ - cylindricalWiener W t₀ r φ) inferInstance)
+      (ℱ r) P :=
+  (hW.indep_of_mem h _ (timeTensor_mem_timeSlab _ _ φ)).comap_congr_left
+    (hW.cylindricalWiener_sub_ae_eq t₀ h φ).symm
+
 /-- The increments over `(r, r']` of the processes `W_r(v i)`, jointly in `i`, are independent of
 `ℱ r`. The family `v` is arbitrary. -/
 theorem indep_pi_cylindricalWiener_sub (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P) {ι : Type*}
@@ -222,34 +239,15 @@ theorem indep_pi_cylindricalWiener_sub (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P)
     Indep (.comap (fun ω i ↦ cylindricalWiener W t₀ r' (v i) ω - cylindricalWiener W t₀ r (v i) ω)
       inferInstance) (ℱ r) P := by
   have := hW.isProbabilityMeasure
-  -- The increments agree almost surely with the noise in the times `(t₀ + r, t₀ + r']`.
-  have hind : Indep (ℱ r)
-      (.comap (fun ω i ↦ W (timeTensor ν (t₀ + r) (t₀ + r') (v i)) ω) inferInstance) P := by
-    refine indep_of_indep_of_le_right (hW.indep_blockSigma_Ioi r).symm (Measurable.comap_le ?_)
-    rw [Probability.blockSigma_eq_comap_restrict]
-    have hg : Measurable fun (x : (timeSlab ν (Ioi (t₀ + r)) : Set _) → ℝ) (i : ι) ↦
-        x ⟨timeTensor ν (t₀ + r) (t₀ + r') (v i),
-          timeSlab_mono Ioc_subset_Ioi_self (timeTensor_mem_timeSlab _ _ (v i))⟩ :=
-      .of_eval fun i ↦ measurable_pi_apply _
-    exact hg.comp (comap_measurable _)
-  refine (indep_comap_process_of_ae_tendsto (l := Filter.atTop) (ℱ.le r)
-    (X := fun (_ : ℕ) i ↦ W (timeTensor ν (t₀ + r) (t₀ + r') (v i)))
-    (Y := fun i ω ↦ cylindricalWiener W t₀ r' (v i) ω - cylindricalWiener W t₀ r (v i) ω)
-    (fun i ↦ .of_forall fun _ ↦ (hW.measurable _).aemeasurable)
-    (fun i ↦ ((hW.measurable _).sub (hW.measurable _)).aemeasurable) (.of_forall fun _ ↦ hind)
-    fun i ↦ ?_).symm
-  filter_upwards [hW.cylindricalWiener_sub_ae_eq t₀ h (v i)] with ω hω
-  rw [← hω, Pi.sub_apply]
-  exact tendsto_const_nhds
-
-/-- The increment of `W_r(φ)` over `(r, r']` is independent of `ℱ r`. -/
-theorem indep_cylindricalWiener_sub (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P) (φ : Lp ℝ 2 ν)
-    {r r' : ℝ≥0} (h : r ≤ r') :
-    Indep (.comap (cylindricalWiener W t₀ r' φ - cylindricalWiener W t₀ r φ) inferInstance)
-      (ℱ r) P := by
-  refine indep_of_indep_of_le_left (hW.indep_pi_cylindricalWiener_sub (fun _ : Unit ↦ φ) h)
-    (Measurable.comap_le ?_)
-  exact (measurable_pi_apply (X := fun _ : Unit ↦ ℝ) ()).comp (comap_measurable _)
+  -- The increments over `(r, r']` form a linear random field on `L²(ν)`.
+  have hind := ((hW.isLinearRandomField_cylindricalWiener t₀ r').sub
+    (hW.isLinearRandomField_cylindricalWiener t₀ r)).indep_blockSigma (ℱ.le r) ⊤
+      fun φ _ ↦ (hW.indep_cylindricalWiener_sub φ h).symm
+  simp only [Probability.blockSigma_eq_comap_restrict, Pi.sub_apply] at hind
+  have hv : Measurable fun (x : ↥((⊤ : Submodule ℝ (Lp ℝ 2 ν)) : Set (Lp ℝ 2 ν)) → ℝ) (i : ι) ↦
+      x ⟨v i, Submodule.mem_top⟩ := .of_eval fun _ ↦ measurable_pi_apply _
+  refine indep_of_indep_of_le_left hind.symm (Measurable.comap_le ?_)
+  exact hv.comp (comap_measurable _)
 
 /-- **`r ↦ W_r(φ)` is a martingale** for the filtration of the noise. -/
 theorem martingale_cylindricalWiener (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P) (φ : Lp ℝ 2 ν) :

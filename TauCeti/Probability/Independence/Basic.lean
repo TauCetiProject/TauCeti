@@ -22,7 +22,8 @@ Under a zero or probability measure `P`, a random variable `Z` is independent of
 whenever restricting `P` to every `m`-measurable event `A` (or `A ∩ F` for an almost-surely holding
 event `F`) gives `Z` the scalar-multiple law `P A • ν` (respectively `P (A ∩ F) • ν`): see
 `ProbabilityTheory.indep_comap_of_forall_hasLaw_restrict` and
-`ProbabilityTheory.indep_comap_of_forall_hasLaw_restrict_inter`.
+`ProbabilityTheory.indep_comap_of_forall_hasLaw_restrict_inter`. The converse is
+`ProbabilityTheory.Indep.hasLaw_restrict`.
 
 Two independent random variables almost surely differ when the law of the second one has no
 point masses (`ProbabilityTheory.IndepFun.ae_ne`).
@@ -211,6 +212,20 @@ theorem indep_comap_of_forall_hasLaw_restrict {m mΩ : MeasurableSpace Ω} {P : 
     _ = ν C * P A := by simp [mul_comm]
     _ = Measure.map Z P C * P A := by rw [hZ.map_eq]
     _ = P (Z ⁻¹' C) * P A := by rw [Measure.map_apply_of_aemeasurable hZ.aemeasurable hC]
+
+/-- If `Z` is independent of a sub-σ-algebra `m` and has law `ν` under `P`, then restricting `P` to
+an event `A` of `m` gives `Z` the law `P A • ν`. This is the converse of
+`ProbabilityTheory.indep_comap_of_forall_hasLaw_restrict`, for an arbitrary measure `P`. -/
+theorem Indep.hasLaw_restrict {m mΩ : MeasurableSpace Ω} {P : Measure Ω} {ν : Measure β}
+    {Z : Ω → β} (h : Indep (.comap Z inferInstance) m P) (hZ : HasLaw Z ν P) {A : Set Ω}
+    (hA : MeasurableSet[m] A) : HasLaw Z (P A • ν) (P.restrict A) where
+  aemeasurable := hZ.aemeasurable.restrict
+  map_eq := by
+    ext C hC
+    rw [Measure.map_apply_of_aemeasurable hZ.aemeasurable.restrict hC,
+      Measure.restrict_apply₀ (hZ.aemeasurable.restrict.nullMeasurableSet_preimage hC),
+      (Indep_iff _ _ _).1 h _ A ⟨C, hC, rfl⟩ hA, ← hZ.map_eq, smul_apply, smul_eq_mul,
+      Measure.map_apply_of_aemeasurable hZ.aemeasurable hC, mul_comm]
 
 /-- Under a zero or probability measure, restricted scalar-multiple laws on `A ∩ F` for every
 `m`-event `A` and an almost-surely holding event `F` imply that `Z` is independent of `m`. -/

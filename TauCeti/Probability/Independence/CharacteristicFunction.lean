@@ -6,19 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Independence.CharacteristicFunction
-import Mathlib.Analysis.Normed.Module.Completion
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Esseen
-import TauCeti.Probability.Independence.Basic
 
 /-!
-# Independence and characteristic functions
-
-A random vector `X` with values in a separable normed space is independent of a sigma-algebra `m`
-as soon as every scalar random variable `L X`, with `L` a continuous linear functional, is
-(`ProbabilityTheory.indep_comap_of_forall_strongDual`): for `A ∈ m` the characteristic functions
-determine the law of `X` restricted to `A`. This is the Cramér–Wold device for independence.
-
-## Small balls of sums of independent random variables
+# Small balls of sums of independent random variables
 
 The characteristic function of a sum of independent real random variables is the product of
 the characteristic functions of the summands. Combined with Esseen's concentration inequality
@@ -55,53 +46,6 @@ public section
 open MeasureTheory Metric
 
 namespace ProbabilityTheory
-
-/-- The Cramér–Wold device for independence in a complete space, where characteristic functions
-determine finite measures. -/
-private theorem indep_comap_of_forall_strongDual_of_completeSpace {Ω E : Type*}
-    {m mΩ : MeasurableSpace Ω} {P : Measure Ω}
-    [IsZeroOrProbabilityMeasure P] [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
-    [SecondCountableTopology E] [MeasurableSpace E] [BorelSpace E] (hm : m ≤ mΩ) {X : Ω → E}
-    (hX : AEMeasurable X P)
-    (h : ∀ L : StrongDual ℝ E, Indep m (.comap (fun ω ↦ L (X ω)) inferInstance) P) :
-    Indep m (.comap X inferInstance) P := by
-  refine (indep_comap_of_forall_hasLaw_restrict (ν := P.map X) hm fun A hA ↦
-    ⟨hX.restrict, ?_⟩).symm
-  have : IsFiniteMeasure (P A • P.map X) := Measure.smul_finite _ (by finiteness)
-  refine Measure.ext_of_charFunDual (funext fun L ↦ ?_)
-  -- Both measures have the same image under `L`, because `L ∘ X` is independent of `A`.
-  rw [charFunDual_eq_charFun_map_one, charFunDual_eq_charFun_map_one,
-    Measure.map_smul _ (by fun_prop),
-    AEMeasurable.map_map_of_aemeasurable (by fun_prop) hX.restrict,
-    AEMeasurable.map_map_of_aemeasurable (by fun_prop) hX]
-  congr 1
-  ext C hC
-  rw [Measure.map_apply_of_aemeasurable (by fun_prop) hC, smul_apply,
-    Measure.map_apply_of_aemeasurable (by fun_prop) hC, Measure.restrict_apply' (hm A hA),
-    Set.inter_comm, smul_eq_mul]
-  exact (Indep_iff _ _ _).1 (h L) A _ hA ⟨C, hC, rfl⟩
-
-/-- **The Cramér–Wold device for independence.** A random vector `X` with values in a separable
-normed space is independent of a sigma-algebra `m` if `L X` is independent of `m` for every
-continuous linear functional `L`. -/
-theorem indep_comap_of_forall_strongDual {Ω E : Type*} {m mΩ : MeasurableSpace Ω} {P : Measure Ω}
-    [IsFiniteMeasure P] [NormedAddCommGroup E] [NormedSpace ℝ E] [SecondCountableTopology E]
-    [MeasurableSpace E] [BorelSpace E] (hm : m ≤ mΩ) {X : Ω → E} (hX : AEMeasurable X P)
-    (h : ∀ L : StrongDual ℝ E, Indep m (.comap (fun ω ↦ L (X ω)) inferInstance) P) :
-    Indep m (.comap X inferInstance) P := by
-  have := (h 0).isZeroOrProbabilityMeasure
-  -- Pass to the completion of `E`, whose Borel sigma-algebra induces that of `E`.
-  borelize (UniformSpace.Completion E)
-  let j : E →L[ℝ] UniformSpace.Completion E := UniformSpace.Completion.toComplL
-  have hj : ‹MeasurableSpace E› = .comap j (borel (UniformSpace.Completion E)) := by
-    rw [BorelSpace.measurable_eq (X := E), ← borel_comap, UniformSpace.Completion.coe_toComplL]
-    exact congrArg (@borel E)
-      (UniformSpace.Completion.isUniformInducing_coe E).isInducing.eq_induced
-  have : SecondCountableTopology (UniformSpace.Completion E) :=
-    UniformSpace.secondCountable_of_separable _
-  rw [hj, MeasurableSpace.comap_comp]
-  exact indep_comap_of_forall_strongDual_of_completeSpace hm (j.measurable.comp_aemeasurable hX)
-    fun L ↦ h (L.comp j)
 
 variable {Ω ι : Type*} [MeasurableSpace Ω] {P : Measure Ω}
 
