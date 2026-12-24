@@ -199,10 +199,10 @@ theorem squareFunctionMeasure_add_rpow_le {E' : Type*} [TopologicalSpace E']
   set t := toMeasurable (μ.squareFunctionMeasure F) s ∩ toMeasurable (μ.squareFunctionMeasure G) s
   have ht : MeasurableSet t :=
     (measurableSet_toMeasurable _ _).inter (measurableSet_toMeasurable _ _)
+  have hst : s ⊆ t := subset_inter (subset_toMeasurable _ _) (subset_toMeasurable _ _)
   have h : μ.squareFunctionMeasure (F + G) s ≤
       ∫⁻ p in t, (‖F p‖ₑ + ‖G p‖ₑ) ^ (2 : ℝ) ∂μ.upperHalfSpaceMeasure := by
-    refine (measure_mono <| subset_inter (subset_toMeasurable _ _)
-      (subset_toMeasurable _ _)).trans ?_
+    refine (measure_mono hst).trans ?_
     rw [squareFunctionMeasure_apply _ _ ht.nullMeasurableSet]
     refine lintegral_mono fun p => ?_
     rw [ENNReal.rpow_two]
