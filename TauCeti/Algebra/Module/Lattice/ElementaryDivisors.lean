@@ -11,6 +11,8 @@ public import TauCeti.Algebra.Module.Lattice.BaseChange
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Cartan.Exponents
 public import TauCeti.LinearAlgebra.TensorProduct.Lattice
 import Mathlib.Data.Fin.Tuple.Sort
+import TauCeti.Algebra.Module.Submodule.Pointwise
+import TauCeti.LinearAlgebra.Basis.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Basis
 import TauCeti.RingTheory.DiscreteValuationRing.FractionRing
 import TauCeti.RingTheory.RamificationInertia.DiscreteValuationRing
@@ -29,7 +31,8 @@ the lattices negates the exponents, and so does replacing both lattices by their
 (`Submodule.latticeElementaryDivisors_dualLattice`). The elementary divisors of a tensor product
 of two pairs of lattices are the pairwise sums of those of the factors
 (`Submodule.latticeElementaryDivisors_map₂_tensorProductMk`). Scalar extension multiplies them by
-the ramification index.
+the ramification index. If every elementary divisor is at most `-i`, then `L` is contained in the
+translate `t ^ i M` (`Submodule.le_zpow_smul_of_forall_le`).
 
 The elementary divisors are the uniformizer-independent
 `Matrix.GeneralLinearGroup.cartanExponents` of the change-of-basis matrix between lattice bases.
@@ -41,6 +44,7 @@ S. Howe and C. Klevdal, *Admissible pairs and p-adic Hodge structures I*, §§3.
 public section
 
 open Matrix Module DoubleCoset TauCeti
+open scoped Pointwise
 
 namespace Module.Basis
 
@@ -258,6 +262,17 @@ theorem latticeElementaryDivisors_eq_replicate_zero_iff :
     simpa [ha] using h i
   simpa only [Basis.span_range_extendOfIsFullLattice] using
     congrArg (fun v ↦ span R (Set.range v)) hbc.symm
+
+variable {L M} in
+/-- The first lattice is contained in `t ^ i M` when every elementary divisor is at most `-i`. -/
+theorem le_zpow_smul_of_forall_le {ϖ : R} (hϖ : Irreducible ϖ) {π : Kˣ}
+    (hπ : (π : K) = algebraMap R K ϖ) {i : ℤ}
+    (h : ∀ a ∈ L.latticeElementaryDivisors K M, a ≤ -i) : L ≤ π ^ i • M := by
+  obtain ⟨a, b, c, -, hD, hc⟩ := L.exists_basis_latticeElementaryDivisors M hϖ (K := K)
+  rw [← b.span_range_coe, span_le]
+  rintro _ ⟨j, rfl⟩
+  exact mem_zpow_smul_of_zpow_smul_mem hπ (hc j ▸ (c j).property)
+    (h _ (hD ▸ Multiset.mem_map_of_mem _ (Finset.mem_univ_val j)))
 
 /-- Exchanging the lattices negates all elementary divisors. -/
 theorem latticeElementaryDivisors_swap :
