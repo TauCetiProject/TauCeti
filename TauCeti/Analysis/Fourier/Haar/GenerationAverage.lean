@@ -177,6 +177,29 @@ theorem haarShiftGeneration_eq_haarShiftTerm_floor {k : ℝ → ℝ} (hks : supp
   simp [haarShiftTerm_def, hk0]
 
 omit [CompleteSpace X] in
+/-- Replacing the Haar step by a generator supported on the unit cell multiplies each
+pointwise generation value by the generator times the Haar sign at the fractional coordinate. -/
+theorem haarShiftGeneration_eq_smul_haarShiftGeneration_haarStep {k : ℝ → ℝ}
+    (hks : support k ⊆ Ico 0 1) (f : ℝ → X) (a x : ℝ) :
+    haarShiftGeneration k f a x =
+      (k (Int.fract (x - a)) * haarStep (Int.fract (x - a))) •
+        haarShiftGeneration haarStep f a x := by
+  have hh : support haarStep ⊆ Ico (0 : ℝ) 1 := by
+    intro t ht
+    by_contra hn
+    exact ht (haarStep_eq_zero_of_notMem_Ico hn)
+  rw [haarShiftGeneration_eq_haarShiftTerm_floor hks,
+    haarShiftGeneration_eq_haarShiftTerm_floor hh]
+  have hcoord : x - (a + ⌊x - a⌋) = Int.fract (x - a) := by
+    rw [Int.fract]
+    ring
+  have hs : haarStep (Int.fract (x - a)) * haarStep (Int.fract (x - a)) = 1 := by
+    rw [haarStep_apply]
+    split_ifs <;> norm_num at *
+    grind [Int.fract_nonneg (x - a), Int.fract_lt_one (x - a)]
+  simp only [haarShiftTerm_def, hcoord, smul_smul, mul_assoc, hs, mul_one]
+
+omit [CompleteSpace X] in
 /-- A bounded generator on the unit cell sends each Haar coefficient to a value bounded by
 the global `Lᵖ` seminorm of the input, uniformly in the offset and spatial point. -/
 theorem eNorm_haarShiftGeneration_le {k : ℝ → ℝ} {M : ℝ}
