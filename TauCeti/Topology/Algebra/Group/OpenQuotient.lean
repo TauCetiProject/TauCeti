@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Algebra.Group.Basic
 import Mathlib.Topology.Algebra.Group.Pointwise
+import TauCeti.Algebra.Group.Subgroup.Ker
 
 /-!
 # Open quotients of topological groups
@@ -21,8 +22,6 @@ its target, by Mathlib's `MonoidHom.isOpenQuotientMap_of_isQuotientMap`.
 
 ## Main results
 
-* `MonoidHom.preimage_image_eq_mul_ker`, `AddMonoidHom.preimage_image_eq_add_ker`: the preimage of
-  the image of a set is its product with the kernel.
 * `MonoidHom.isOpenMap_of_isQuotientMap`, `AddMonoidHom.isOpenMap_of_isQuotientMap`: a homomorphism
   which is a quotient map is open, if the multiplication of its domain is separately continuous.
 * `IsOpenQuotientMap.isTopologicalGroup`, `IsOpenQuotientMap.isTopologicalAddGroup`: the target
@@ -35,20 +34,6 @@ its target, by Mathlib's `MonoidHom.isOpenQuotientMap_of_isQuotientMap`.
 public section
 
 open scoped Pointwise
-
-/-- The preimage of the image of a set under a group homomorphism is the product of the set with
-the kernel. -/
-@[to_additive /-- The preimage of the image of a set under a homomorphism of additive groups is the
-sum of the set with the kernel. -/]
-theorem MonoidHom.preimage_image_eq_mul_ker {G H : Type*} [Group G] [Group H] (f : G →* H)
-    (s : Set G) : f ⁻¹' (f '' s) = s * (f.ker : Set G) := by
-  ext x
-  simp only [Set.mem_mul, SetLike.mem_coe, MonoidHom.mem_ker, Set.mem_preimage, Set.mem_image]
-  constructor
-  · rintro ⟨a, ha, hax⟩
-    exact ⟨a, ha, a⁻¹ * x, by rw [map_mul, map_inv, hax, inv_mul_cancel], mul_inv_cancel_left a x⟩
-  · rintro ⟨a, ha, b, hb, rfl⟩
-    exact ⟨a, ha, by rw [map_mul, hb, mul_one]⟩
 
 /-- A homomorphism which is a quotient map is open. Mathlib's
 `MonoidHom.isOpenQuotientMap_of_isQuotientMap` needs a jointly continuous multiplication; here it is

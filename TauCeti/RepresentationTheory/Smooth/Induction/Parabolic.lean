@@ -10,7 +10,6 @@ public import TauCeti.RepresentationTheory.Smooth.Induction.Inflation
 public import TauCeti.RepresentationTheory.Smooth.Induction.Transitivity
 public import TauCeti.RepresentationTheory.Smooth.Res.Exact
 import TauCeti.Algebra.Homology.ShortComplex.PreservesHomology
-import TauCeti.Topology.Algebra.Group.Subgroup
 
 /-!
 # Unnormalised smooth parabolic induction

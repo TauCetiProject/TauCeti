@@ -102,7 +102,7 @@ theorem coindRes_bijective (hτ : ∀ x, τ x = σ (Subgroup.inclusion inf_le_le
     (hHK : (H : Set G) * (K : Set G) = Set.univ) :
     Function.Bijective (coindRes σ τ hτ) :=
   coindPrecomp_bijective _ hτ (Subgroup.exists_mul_eq_of_mul_eq_univ hHK)
-    Subgroup.exists_inclusion_eq
+    Subgroup.exists_inclusion_eq_and_inclusion_eq
 
 /-- **Extension from a supplement.** Under `G = H K`, every `(H ∩ K)`-covariant function on `K` is
 the restriction of a function in the coinduction `σ.coind H.subtype`. -/
@@ -121,20 +121,20 @@ noncomputable def coindResEquivOfMulEqUniv
     Representation.Equiv ((σ.coind H.subtype).comp K.subtype)
       (τ.coind (Subgroup.inclusion inf_le_right)) :=
   coindPrecompEquiv (α := Subgroup.inclusion inf_le_left) (MonoidHom.ext fun _ ↦ rfl) hτ
-    (Subgroup.exists_mul_eq_of_mul_eq_univ hHK) Subgroup.exists_inclusion_eq
+    (Subgroup.exists_mul_eq_of_mul_eq_univ hHK) Subgroup.exists_inclusion_eq_and_inclusion_eq
 
 /-- `coindResEquivOfMulEqUniv` restricts a function on `G` to `K`. -/
 @[simp]
 theorem coindResEquivOfMulEqUniv_apply (hτ : ∀ x, τ x = σ (Subgroup.inclusion inf_le_left x))
     (hHK : (H : Set G) * (K : Set G) = Set.univ) (f : σ.coindV H.subtype) (k : K) :
     (coindResEquivOfMulEqUniv σ τ hτ hHK f).val k = f.val k :=
-  coindPrecompEquiv_apply _ hτ _ Subgroup.exists_inclusion_eq f k
+  coindPrecompEquiv_apply _ hτ _ Subgroup.exists_inclusion_eq_and_inclusion_eq f k
 
 /-- The isomorphism `coindResEquivOfMulEqUniv` is the restriction map `coindRes`. -/
 theorem coe_coindResEquivOfMulEqUniv (hτ : ∀ x, τ x = σ (Subgroup.inclusion inf_le_left x))
     (hHK : (H : Set G) * (K : Set G) = Set.univ) :
     ⇑(coindResEquivOfMulEqUniv σ τ hτ hHK) = coindRes σ τ hτ :=
-  coe_coindPrecompEquiv _ hτ _ Subgroup.exists_inclusion_eq
+  coe_coindPrecompEquiv _ hτ _ Subgroup.exists_inclusion_eq_and_inclusion_eq
 
 /-- The inverse of `coindResEquivOfMulEqUniv` extends an `(H ∩ K)`-covariant function `φ` on `K`
 by `h * k ↦ σ h (φ k)`. -/
@@ -144,7 +144,7 @@ theorem coindResEquivOfMulEqUniv_symm_apply_mul
     (hHK : (H : Set G) * (K : Set G) = Set.univ)
     (φ : τ.coindV (Subgroup.inclusion inf_le_right)) (h : H) (k : K) :
     ((coindResEquivOfMulEqUniv σ τ hτ hHK).symm φ).val (h * k) = σ h (φ.val k) :=
-  coindPrecompEquiv_symm_apply_mul _ hτ _ Subgroup.exists_inclusion_eq φ h k
+  coindPrecompEquiv_symm_apply_mul _ hτ _ Subgroup.exists_inclusion_eq_and_inclusion_eq φ h k
 
 /-- The inverse of `coindResEquivOfMulEqUniv` extends an `(H ∩ K)`-covariant function `φ` on `K`:
 its value at `k ∈ K` is `φ k`. -/
@@ -154,7 +154,7 @@ theorem coindResEquivOfMulEqUniv_symm_apply
     (hHK : (H : Set G) * (K : Set G) = Set.univ)
     (φ : τ.coindV (Subgroup.inclusion inf_le_right)) (k : K) :
     ((coindResEquivOfMulEqUniv σ τ hτ hHK).symm φ).val k = φ.val k :=
-  coindPrecompEquiv_symm_apply _ hτ _ Subgroup.exists_inclusion_eq φ k
+  coindPrecompEquiv_symm_apply _ hτ _ Subgroup.exists_inclusion_eq_and_inclusion_eq φ k
 
 /-! ### Smooth vectors -/
 
