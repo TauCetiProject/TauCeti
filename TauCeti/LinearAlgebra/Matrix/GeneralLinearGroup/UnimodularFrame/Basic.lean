@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import TauCeti.LinearAlgebra.Unimodular
+public import TauCeti.LinearAlgebra.UnimodularList.Basic
 import Mathlib.LinearAlgebra.Matrix.Rank
 import TauCeti.LinearAlgebra.Matrix.Range
 import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
@@ -42,6 +43,10 @@ semi-simplicial identities (`TauCeti.frameFace_comp_frameFace`).
 * `TauCeti.of_vecCons_mem_unimodularFrames_iff`: a vector `v` prepends to a frame `A` as a frame
   exactly when some functional vanishing on the columns of `A` takes the value `1` at `v`; the
   introduction form is `TauCeti.of_vecCons_mem_unimodularFrames`.
+* `TauCeti.isUnimodularList_ofFn_col_iff`: the frames are the matrices whose columns form a
+  unimodular list, in the module of columns over the opposite ring.
+* `TauCeti.mem_unimodularFrames_mulOpposite_iff`: the frames over the opposite ring are the
+  transposes of the matrices with a right inverse.
 * `TauCeti.frameFace_comp_frameFace`: the semi-simplicial identities between the faces.
 
 ## References
@@ -143,6 +148,51 @@ omit [DecidableEq n] in
 instance [IsEmpty k] : Unique (unimodularFrames R n k) where
   default := ⟨0, mem_unimodularFrames_iff.2 ⟨0, Subsingleton.elim _ _⟩⟩
   uniq _ := Subtype.ext (Subsingleton.elim _ _)
+
+omit [DecidableEq n] in
+/-- The columns of a matrix form a unimodular list, over the opposite ring, exactly when the matrix
+is a unimodular frame. -/
+theorem isUnimodularList_ofFn_col_iff {p : ℕ} {A : Matrix n (Fin p) R} :
+    IsUnimodularList Rᵐᵒᵖ (List.ofFn A.col) ↔ A ∈ unimodularFrames R n (Fin p) := by
+  classical
+  induction p with
+  | zero => simpa using ⟨0, Subsingleton.elim _ _⟩
+  | succ p ih =>
+    have hA : A = of fun r ↦ vecCons (A r 0) (A.submatrix id Fin.succ r) := by
+      ext r c
+      cases c using Fin.cases <;> simp
+    rw [List.ofFn_succ, isUnimodularList_cons, hA, of_vecCons_mem_unimodularFrames_iff, ← hA,
+      and_comm]
+    refine and_congr (ih (A := A.submatrix id Fin.succ))
+      ⟨fun ⟨f, hf, hf'⟩ ↦ ?_, fun ⟨b, hb', hb⟩ ↦ ?_⟩
+    · -- a linear functional on columns is given by a row
+      obtain ⟨b, hb⟩ : ∃ b : n → R, ∀ v, b ⬝ᵥ v = (f v).unop := by
+        refine ⟨fun i ↦ (f (Pi.single i 1)).unop, fun v ↦ ?_⟩
+        have hv : v = ∑ i, MulOpposite.op (v i) • (Pi.single i 1 : n → R) := by
+          ext j
+          simp [Finset.sum_apply, Pi.single_apply]
+        conv_rhs => rw [hv]
+        simp [dotProduct]
+      exact ⟨b, funext fun j ↦ (hb _).trans (congrArg _ (hf' _ (List.mem_ofFn.2 ⟨j, rfl⟩))),
+        (hb _).trans (congrArg _ hf)⟩
+    · refine ⟨(MulOpposite.opLinearEquiv Rᵐᵒᵖ).toLinearMap ∘ₗ dotProductBilin ℕ Rᵐᵒᵖ b,
+        congrArg MulOpposite.op hb, fun x hx ↦ ?_⟩
+      obtain ⟨j, rfl⟩ := List.mem_ofFn.1 hx
+      exact congrArg MulOpposite.op (congrFun hb' j)
+
+omit [DecidableEq n] in
+/-- Row frames are the column frames over the opposite ring: a matrix over `Rᵐᵒᵖ` is a unimodular
+frame exactly when the transposed matrix over `R` has a right inverse. -/
+theorem mem_unimodularFrames_mulOpposite_iff {A : Matrix n k Rᵐᵒᵖ} :
+    A ∈ unimodularFrames Rᵐᵒᵖ n k ↔ ∃ B : Matrix n k R, (A.map MulOpposite.unop)ᵀ * B = 1 := by
+  refine ⟨fun ⟨B, hB⟩ ↦ ⟨(B.map MulOpposite.unop)ᵀ, ?_⟩, fun ⟨B, hB⟩ ↦
+    ⟨(B.map MulOpposite.op)ᵀ, ?_⟩⟩
+  · ext i j
+    simpa [Matrix.mul_apply, Matrix.one_apply, apply_ite MulOpposite.unop, eq_comm (a := i)] using
+      congrArg MulOpposite.unop (congrFun₂ hB j i)
+  · ext i j
+    simpa [Matrix.mul_apply, Matrix.one_apply, apply_ite MulOpposite.op, eq_comm (a := i)] using
+      congrArg MulOpposite.op (congrFun₂ hB j i)
 
 end Ring
 

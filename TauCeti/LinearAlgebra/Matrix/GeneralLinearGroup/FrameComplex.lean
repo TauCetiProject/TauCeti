@@ -8,14 +8,15 @@ module
 public import Mathlib.Algebra.Homology.ShortComplex.HomologicalComplex
 public import Mathlib.RepresentationTheory.Rep.Basic
 public import TauCeti.Algebra.BigOperators.AlternatingSum
+public import TauCeti.Algebra.Homology.WordComplex
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Affine
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UnimodularFrame.Basic
 public import TauCeti.LinearAlgebra.Matrix.RowCol
 public import TauCeti.RepresentationTheory.Rep.OfMulAction
 public import TauCeti.RepresentationTheory.Rep.TensorShortExact
-public import TauCeti.RingTheory.StableRange
 import TauCeti.Algebra.Homology.ChainComplex.Exact
+import TauCeti.Data.List.OfFn
 
 /-!
 # The complexes of unimodular frames
@@ -48,12 +49,11 @@ The two families of frames are those of van der Kallen's complexes `F_n^0` and `
   affine hyperplane `Rᵐ + e_*`, their last coordinate being `1`, with `g : GL m R` acting through
   `diag(g, 1)`.
 
-The low-degree exactness of these complexes is proved here: both are nonempty, the affine one is
-connected once `m` has two elements, and the linear one is connected under Bass's stable range
-condition `HasStableRangeLE R s` once `s + 1 ≤ card m`, which is van der Kallen's bound
-`n ≥ sdim + 2` for `SR_(sdim+2)`. The connectivity proofs join every vertex to a standard one by
-explicit paths of two or three edges, the linear case after shortening the vector by the stable
-range condition.
+The low-degree exactness of these complexes which needs no condition on the ring is proved here:
+both are nonempty, and the affine one is connected once `m` has two elements, every vertex being
+joined to a standard one by an explicit path of two edges. The exactness of both complexes in a
+range of degrees, for rings satisfying Bass's stable range condition, is in
+`TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.FrameComplex.StableRange`.
 
 ## Main definitions
 
@@ -80,8 +80,8 @@ range condition.
 * `TauCeti.ColumnSystem.chainComplex_exactAt_of_exists_vecCons_mem`: exactness in degree `p` when
   every finite set of members with `p` columns has a vector prepending to each of them as a member,
   the cone on that vector contracting the cycles supported there.
-* `TauCeti.frameSystem_chainComplex_exactAt_one`: the frames of `Rᵐ` form a connected complex under
-  `HasStableRangeLE R s` and `s + 1 ≤ card m`.
+* `TauCeti.ColumnSystem.chainComplex_exactAt_of_isWordExactAt`: exactness from that of the complex
+  of the words formed by the columns of the members.
 * `TauCeti.affineFrameSystem_chainComplex_exactAt_one`: the frames in `Rᵐ + e_*` form a connected
   complex once `1 < card m`.
 
@@ -452,6 +452,83 @@ theorem chainComplex_exactAt_of_exists_vecCons_mem {p : ℕ}
     · rintro ⟨y, rfl⟩
       exact F.d_hom_d_hom_apply k y
 
+/-! ### Exactness from words
+
+A matrix is determined by the list of its columns, so the augmented chain complex of a column system
+is the complex of a set of words in the alphabet `m → R`. -/
+
+/-- The word of the columns of a member. -/
+private abbrev columnWord {p : ℕ} (A : F.carrier p) : List (m → R) :=
+  List.ofFn (A : Matrix m (Fin p) R).col
+
+private theorem columnWord_injective (p : ℕ) :
+    Function.Injective (F.columnWord : F.carrier p → List (m → R)) := fun _ _ h ↦
+  Subtype.ext (Matrix.transpose_injective (List.ofFn_injective h))
+
+/-- Under the passage to words of columns, the differential is the boundary of words. -/
+private theorem mapDomain_columnWord_d {p : ℕ} (z : MonoidAlgebra k (F.carrier (p + 1))) :
+    ((F.d k p).hom z).coeff.mapDomain F.columnWord =
+      wordBoundary k (m → R) (z.coeff.mapDomain F.columnWord) := by
+  induction z using MonoidAlgebra.induction_linear with
+  | zero => simp
+  | add x y hx hy =>
+    simp only [map_add, MonoidAlgebra.coeff_add, Finsupp.mapDomain_add, hx, hy]
+  | single A r =>
+    rw [d_hom_single, MonoidAlgebra.coeff_single, Finsupp.mapDomain_single, wordBoundary_single,
+      List.length_ofFn, Finset.sum_range, MonoidAlgebra.coeff_sum, Finsupp.mapDomain_finsetSum]
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    rw [MonoidAlgebra.coeff_smul, Finsupp.mapDomain_smul, MonoidAlgebra.coeff_single,
+      Finsupp.mapDomain_single, columnWord, List.eraseIdx_ofFn]
+    -- the columns of the `i`-th face are by definition those of `A` other than the `i`-th
+    rfl
+
+/-- **Exactness of a column system from its words of columns.** If `S` is the set of the lists of
+columns of the members of a column system, then the augmented chain complex of the column system is
+exact in the degrees where the complex of the words `S` is. -/
+theorem chainComplex_exactAt_of_isWordExactAt {S : Set (List (m → R))}
+    (hS : ∀ {q : ℕ} (A : Matrix m (Fin q) R), List.ofFn A.col ∈ S ↔ A ∈ F.carrier q) {p : ℕ}
+    (h : IsWordExactAt k S p) : (F.chainComplex k).ExactAt p := by
+  have hmem {q : ℕ} (z : MonoidAlgebra k (F.carrier q)) :
+      z.coeff.mapDomain F.columnWord ∈ Finsupp.supported k k {l ∈ S | l.length = q} :=
+    Finsupp.supported_comap_lmapDomain k k F.columnWord _
+      ((Finsupp.mem_supported k _).2 fun A _ ↦ ⟨(hS _).2 A.property, List.length_ofFn⟩)
+  -- a cycle bounds a chain on the words of `S`, which comes from a chain on the members
+  have key (z : MonoidAlgebra k (F.carrier p))
+      (hz : wordBoundary k (m → R) (z.coeff.mapDomain F.columnWord) = 0) :
+      ∃ y, (F.d k p).hom y = z := by
+    obtain ⟨y, hy, hyz⟩ := isWordExactAt_iff.1 h _ (hmem z) hz
+    have hrange : (y.support : Set (List (m → R))) ⊆ Set.range (F.columnWord (p := p + 1)) := by
+      intro l hl
+      obtain ⟨hlS, hlp⟩ := (Finsupp.mem_supported k y).1 hy hl
+      have hl' : List.ofFn (Matrix.of fun i (j : Fin (p + 1)) ↦ l.get (j.cast hlp.symm) i).col =
+          l :=
+        List.ext_getElem (by rw [List.length_ofFn, hlp]) fun j _ _ ↦ by
+          -- the `j`-th column of the matrix with entries `l.get j i` is `l.get j` by definition
+          rw [List.getElem_ofFn]
+          rfl
+      exact ⟨⟨_, (hS _).1 (hl'.symm ▸ hlS)⟩, hl'⟩
+    refine ⟨.ofCoeff (y.comapDomain F.columnWord (F.columnWord_injective _).injOn), ?_⟩
+    refine MonoidAlgebra.coeff_injective
+      (Finsupp.mapDomain_injective (F.columnWord_injective p) ?_)
+    rw [mapDomain_columnWord_d, MonoidAlgebra.coeff_ofCoeff,
+      Finsupp.mapDomain_comapDomain _ (F.columnWord_injective _) y hrange, hyz]
+  cases p with
+  | zero =>
+    refine F.chainComplex_exactAt_zero_of_surjective k fun z ↦ key z ?_
+    induction z using MonoidAlgebra.induction_linear with
+    | zero => simp
+    | add x y hx hy => simp only [MonoidAlgebra.coeff_add, Finsupp.mapDomain_add, map_add, hx, hy,
+        add_zero]
+    | single A r => simp [columnWord]
+  | succ p =>
+    rw [chainComplex]
+    refine ChainComplex.of_exactAt_succ _ _ (F.d_comp_d k) p
+      ((Rep.exact_iff_function_exact _).2 fun z ↦ ⟨fun hz ↦ key z ?_, ?_⟩)
+    · rw [← mapDomain_columnWord_d, show (F.d k p).hom z = 0 from hz, MonoidAlgebra.coeff_zero,
+        Finsupp.mapDomain_zero]
+    · rintro ⟨y, rfl⟩
+      exact F.d_hom_d_hom_apply k y
+
 end ColumnSystem
 
 /-! ### Unimodular frames -/
@@ -643,53 +720,6 @@ theorem affineFrameSystem_chainComplex_exactAt_one (hm : 1 < Fintype.card m) :
       (u i₁ • Pi.single (.inr ()) 1 - Pi.single (.inl i₁) 1)
       (Pi.single (.inl i₁) 1 - (u i₁ - 1) • Pi.single (.inr ()) 1)
       (by simp [ha₁]) (by simp) (by simp [ha₁]) (by simp)
-
-/-- Under Bass's stable range condition `HasStableRangeLE R s` (van der Kallen's `SR_(s+1)`), the
-complex of unimodular frames of `Rᵐ` is exact in degree `1`, its `1`-skeleton being connected, as
-soon as `s + 1 ≤ card m`. -/
-theorem frameSystem_chainComplex_exactAt_one {s : ℕ}
-    (hR : HasStableRangeLE R s) (hm : s + 1 ≤ Fintype.card m) :
-    ((frameSystem R m).chainComplex k).ExactAt 1 := by
-  obtain ⟨i₀⟩ : Nonempty m := Fintype.card_pos_iff.mp (by omega)
-  let F := frameSystem R m
-  have hvert : ∀ (v b : m → R), b ⬝ᵥ v = 1 → (of ![v])ᵀ ∈ F.carrier 1 :=
-    fun _ b hb => transpose_of_cons_mem_unimodularFrames b hb
-  refine F.chainComplex_exactAt_one k ⟨_, hvert (Pi.single i₀ 1) (Pi.single i₀ 1) (by simp)⟩
-    fun ⟨A, hA⟩ => ?_
-  set v : m → R := fun r => A r 0
-  have hA' : A = (of ![v])ᵀ := Matrix.eq_transpose_of_fin_one A
-  obtain ⟨b, hb⟩ := transpose_of_cons_mem_unimodularFrames_iff.mp (hA' ▸ hA)
-  rw [show (⟨A, hA⟩ : F.carrier 1) = ⟨_, hvert _ _ hb⟩ from Subtype.ext hA']
-  by_cases hj : ∃ j, j ≠ i₀
-  · obtain ⟨j, hj⟩ := hj
-    obtain ⟨b, c, hb₀, hc₀, hbc⟩ := hR.exists_dotProduct_add_op_smul_eq_one hm ⟨b, hb⟩ i₀
-    -- the path `e_i₀ — e_j — e_i₀ - c — v`
-    set y : m → R := Pi.single i₀ 1 - c
-    set β : m → R := b + (b ⬝ᵥ c) • Pi.single i₀ 1
-    have hβv : β ⬝ᵥ v = 1 := by
-      rw [← hbc, add_dotProduct, dotProduct_add, smul_dotProduct, single_one_dotProduct]
-      simp [dotProduct, Finset.sum_mul, mul_assoc]
-    have hβy : β ⬝ᵥ y = 0 := by
-      simp [β, y, add_dotProduct, dotProduct_sub, hb₀, hc₀]
-    refine .trans _ ⟨_, hvert (Pi.single j 1) (Pi.single j 1) (by simp)⟩ _
-      (.rel _ _ (F.adjacent_of_mem _ _ (transpose_of_cons_cons_mem_unimodularFrames
-        (Pi.single i₀ 1) (Pi.single j 1) (by simp) (by simp [hj]) (by simp [Ne.symm hj])
-        (by simp)))) ?_
-    refine .trans _ ⟨_, hvert y (Pi.single i₀ 1) (by simp [y, hc₀])⟩ _
-      (.rel _ _ (F.adjacent_of_mem _ _ (transpose_of_cons_cons_mem_unimodularFrames
-        (Pi.single j 1 + c j • Pi.single i₀ 1) (Pi.single i₀ 1) (by simp [hj])
-        (by simp [y, Ne.symm hj, hc₀]) (by simp [hj]) (by simp [y, hc₀])))) ?_
-    exact .rel _ _ (F.adjacent_of_mem _ _ (transpose_of_cons_cons_mem_unimodularFrames
-      (Pi.single i₀ 1 - v i₀ • β) β (by rw [sub_dotProduct, smul_dotProduct, hβy]; simp [y, hc₀])
-      (by simp [hβv, sub_dotProduct, smul_dotProduct, v]) hβy hβv))
-  · -- with a single coordinate, the bound forces `s = 0`, so that `R` is the zero ring
-    push Not at hj
-    have hcard : Fintype.card m ≤ 1 := Fintype.card_le_one_iff.mpr fun a b => by rw [hj a, hj b]
-    have : Subsingleton R := hasStableRangeLE_zero_iff.mp (by simpa [show s = 0 by omega] using hR)
-    rw [show (⟨_, hvert _ _ hb⟩ : F.carrier 1) =
-      ⟨_, hvert (Pi.single i₀ 1) (Pi.single i₀ 1) (by simp)⟩ from
-        Subtype.ext (Matrix.ext fun _ _ => Subsingleton.elim _ _)]
-    exact .refl _
 
 end Frames
 

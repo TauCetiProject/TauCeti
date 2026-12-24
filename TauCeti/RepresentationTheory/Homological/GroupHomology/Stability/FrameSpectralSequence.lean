@@ -22,7 +22,7 @@ the frames with `p` columns. The spectral sequence of group hyperhomology
 `E¹_(p,q) = H_q(GL_n(R), k[F_p])` and abuts to the hyperhomology `H_(p+q)(GL_n(R); C)`. This is
 Suslin's spectral sequence, through which Suslin, and Nesterenko and Suslin, prove homological
 stability for `GL_n` over infinite fields and over local rings with infinite residue field. This
-file identifies its first page and the range in which its abutment vanishes.
+file identifies its first page and a range in which its abutment vanishes.
 
 * **The first page.** For `p ≤ n`, `GL_n(R)` acts transitively on `F_p`
   (`TauCeti.isPretransitive_frameSystem`), and the stabiliser of the standard frame
@@ -31,14 +31,13 @@ file identifies its first page and the range in which its abutment vanishes.
   lemma `E¹_(p,q) ≅ H_q(A_{n-p,p}(R), k)` (`TauCeti.frameSpectralSequenceFirstPageXIso`). For
   `p > n` there are no frames with `p` columns over a nontrivial ring, and `E¹_(p,q) = 0`
   (`TauCeti.isZero_frameSpectralSequenceFirstPageX_of_lt`).
-* **The abutment.** If moreover every residue field of `R` is infinite, the frame complex is
-  exact in every degree `p < n` (`TauCeti.frameSystem_chainComplex_exactAt_of_lt`), so the
-  hyperhomology vanishes in every degree `< n`
-  (`TauCeti.isZero_groupHyperhomology_frameSystem_of_lt`).
+* **The abutment.** The frame complex is exact in every degree `p < n`
+  (`TauCeti.frameSystem_chainComplex_exactAt_of_lt`), so the hyperhomology vanishes in every
+  degree `< n` (`TauCeti.isZero_groupHyperhomology_frameSystem_of_lt`).
 
-The Nesterenko–Suslin property, that `g ↦ diag(g, 1)` induces isomorphisms
-`H_q(GL_{n-p}(R)) ≅ H_q(A_{n-p,p}(R))` for such rings, then rewrites the first page as
-`E¹_(p,q) ≅ H_q(GL_{n-p}(R))`.
+When every residue field of `R` is infinite, the Nesterenko–Suslin property, that
+`g ↦ diag(g, 1)` induces isomorphisms `H_q(GL_{n-p}(R)) ≅ H_q(A_{n-p,p}(R))`, then rewrites the
+first page as `E¹_(p,q) ≅ H_q(GL_{n-p}(R))`.
 
 ## Main definitions
 
@@ -49,8 +48,8 @@ The Nesterenko–Suslin property, that `g ↦ diag(g, 1)` induces isomorphisms
 ## Main results
 
 * `TauCeti.isZero_frameSpectralSequenceFirstPageX_of_lt`: `E¹_(p,q) = 0` for `p > n`.
-* `TauCeti.isZero_groupHyperhomology_frameSystem_of_lt`: over a semilocal ring with infinite
-  residue fields, `H_i(GL_n(R); C) = 0` for `i < n`.
+* `TauCeti.isZero_groupHyperhomology_frameSystem_of_lt`: over a semilocal ring,
+  `H_i(GL_n(R); C) = 0` for `i < n`.
 
 ## References
 
@@ -133,12 +132,11 @@ theorem isZero_frameSpectralSequenceFirstPageX_of_lt [Nontrivial R] {m : Type u}
   exact (groupHomology.functor k _ q).map_isZero
     ((Rep.isZero_ofMulAction_of_isEmpty).of_iso ((frameSystem R m).chainComplexXIso k p))
 
-/-- **Vanishing of the abutment.** Over a semilocal ring all of whose residue fields are infinite,
-the group hyperhomology of `GL(Rᵐ)` with coefficients in the augmented frame complex of `Rᵐ`
-vanishes in every degree below the rank `card m`, the complex being exact in those degrees. -/
-theorem isZero_groupHyperhomology_frameSystem_of_lt [Finite (MaximalSpectrum R)]
-    [∀ 𝔪 : MaximalSpectrum R, Infinite (R ⧸ 𝔪.asIdeal)] {m : Type u} [Fintype m]
-    [DecidableEq m] {i : ℕ} (hi : i < Fintype.card m) :
+/-- **Vanishing of the abutment.** Over a semilocal ring, the group hyperhomology of `GL(Rᵐ)` with
+coefficients in the augmented frame complex of `Rᵐ` vanishes in every degree below the rank
+`card m`, the complex being exact in those degrees. -/
+theorem isZero_groupHyperhomology_frameSystem_of_lt [Finite (MaximalSpectrum R)] {m : Type u}
+    [Fintype m] [DecidableEq m] {i : ℕ} (hi : i < Fintype.card m) :
     IsZero (((frameSystem R m).chainComplex k).groupHyperhomology i) :=
   HomologicalComplex.isZero_groupHyperhomology_of_exactAt _ i fun _ hj ↦
     frameSystem_chainComplex_exactAt_of_lt k (hj.trans_lt hi)
