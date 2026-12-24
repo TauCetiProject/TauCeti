@@ -33,8 +33,8 @@ over `F` are fixed by it.
 ## Main results
 
 * `TauCeti.Isogeny.Hom.heq_map_galoisConj`: conjugation by `σ` is base change along `σ`.
-* `TauCeti.Isogeny.Hom.galoisConj_galoisConj`, `TauCeti.Isogeny.Hom.add_galoisConj` and
-  `TauCeti.Isogeny.Hom.comp_galoisConj`: conjugation is an action, additive and functorial.
+* `TauCeti.Isogeny.Hom.galoisConj_galoisConj`, `TauCeti.Isogeny.Hom.galoisConj_add` and
+  `TauCeti.Isogeny.Hom.galoisConj_comp`: conjugation is an action, additive and functorial.
 * `TauCeti.Isogeny.Hom.degree_galoisConj` and `TauCeti.Isogeny.Hom.dual_galoisConj`: conjugation
   preserves degrees and commutes with duals.
 * `TauCeti.Isogeny.Hom.pointMap_galoisConj`: the conjugate of `f` sends `σ(P)` to `σ(f P)`.
@@ -113,14 +113,14 @@ noncomputable def galoisConj (f : Hom (W₁⁄K).toAffine (W₂⁄K).toAffine) (
 
 /-- Conjugation fixes the zero morphism. -/
 @[simp]
-theorem zero_galoisConj (σ : K ≃ₐ[F] K) :
+theorem galoisConj_zero (σ : K ≃ₐ[F] K) :
     (0 : Hom (W₁⁄K).toAffine (W₂⁄K).toAffine).galoisConj W₁ W₂ σ = 0 := by
   classical
   simp [galoisConj]
 
 /-- Conjugation of nonzero morphisms is conjugation of isogenies. -/
 @[simp]
-theorem ofIsogeny_galoisConj (φ : Isogeny (W₁⁄K).toAffine (W₂⁄K).toAffine) (σ : K ≃ₐ[F] K) :
+theorem galoisConj_ofIsogeny (φ : Isogeny (W₁⁄K).toAffine (W₂⁄K).toAffine) (σ : K ≃ₐ[F] K) :
     (ofIsogeny φ).galoisConj W₁ W₂ σ = ofIsogeny (φ.galoisConj W₁ W₂ σ) := by
   classical
   simp [galoisConj]
@@ -156,26 +156,26 @@ theorem galoisConj_injective (σ : K ≃ₐ[F] K) :
 @[simp]
 theorem galoisConj_eq_zero_iff {f : Hom (W₁⁄K).toAffine (W₂⁄K).toAffine} {σ : K ≃ₐ[F] K} :
     f.galoisConj W₁ W₂ σ = 0 ↔ f = 0 := by
-  refine ⟨fun h ↦ galoisConj_injective W₁ W₂ σ (h.trans (zero_galoisConj W₁ W₂ σ).symm), ?_⟩
+  refine ⟨fun h ↦ galoisConj_injective W₁ W₂ σ (h.trans (galoisConj_zero W₁ W₂ σ).symm), ?_⟩
   rintro rfl
-  exact zero_galoisConj W₁ W₂ σ
+  exact galoisConj_zero W₁ W₂ σ
 
 /-- Conjugation fixes identity morphisms. -/
 @[simp]
-theorem id_galoisConj (σ : K ≃ₐ[F] K) :
+theorem galoisConj_id (σ : K ≃ₐ[F] K) :
     (id (W₁⁄K).toAffine).galoisConj W₁ W₁ σ = id (W₁⁄K).toAffine := by
-  rw [id_def, ofIsogeny_galoisConj, Isogeny.galoisConj_id]
+  rw [id_def, galoisConj_ofIsogeny, Isogeny.galoisConj_id]
 
 /-- **Conjugation respects composition.** -/
 @[simp]
-theorem comp_galoisConj (g : Hom (W₂⁄K).toAffine (W₃⁄K).toAffine)
+theorem galoisConj_comp (g : Hom (W₂⁄K).toAffine (W₃⁄K).toAffine)
     (f : Hom (W₁⁄K).toAffine (W₂⁄K).toAffine) (σ : K ≃ₐ[F] K) :
     (g.comp f).galoisConj W₁ W₃ σ = (g.galoisConj W₂ W₃ σ).comp (f.galoisConj W₁ W₂ σ) := by
   rcases eq_zero_or_exists_ofIsogeny g with rfl | ⟨ψ, rfl⟩
-  · simp only [zero_comp, zero_galoisConj]
+  · simp only [zero_comp, galoisConj_zero]
   rcases eq_zero_or_exists_ofIsogeny f with rfl | ⟨φ, rfl⟩
-  · simp only [comp_zero, zero_galoisConj]
-  simp only [ofIsogeny_comp_ofIsogeny, ofIsogeny_galoisConj, Isogeny.galoisConj_comp]
+  · simp only [comp_zero, galoisConj_zero]
+  simp only [ofIsogeny_comp_ofIsogeny, galoisConj_ofIsogeny, Isogeny.galoisConj_comp]
 
 /-- **Conjugation by `σ` is base change along `σ`.** The base change of `Wᵢ⁄K` along `σ` is `Wᵢ⁄K`
 only propositionally (`WeierstrassCurve.Affine.map_baseChange`), so the two morphisms are
@@ -183,10 +183,10 @@ heterogeneously equal. -/
 theorem heq_map_galoisConj (f : Hom (W₁⁄K).toAffine (W₂⁄K).toAffine) (σ : K ≃ₐ[F] K) :
     HEq (f.map (σ.toAlgHom : K →+* K)) (f.galoisConj W₁ W₂ σ) := by
   rcases eq_zero_or_exists_ofIsogeny f with rfl | ⟨φ, rfl⟩
-  · rw [zero_map, zero_galoisConj]
+  · rw [zero_map, galoisConj_zero]
     exact heq_zero (Affine.map_baseChange W₁.toAffine σ.toAlgHom)
       (Affine.map_baseChange W₂.toAffine σ.toAlgHom)
-  · rw [ofIsogeny_map, ofIsogeny_galoisConj]
+  · rw [ofIsogeny_map, galoisConj_ofIsogeny]
     exact heq_ofIsogeny (Affine.map_baseChange W₁.toAffine σ.toAlgHom)
       (Affine.map_baseChange W₂.toAffine σ.toAlgHom) (Isogeny.heq_map_galoisConj W₁ W₂ φ σ)
 
@@ -204,9 +204,9 @@ theorem galoisConj_map_algebraMap (g : Hom W₁.toAffine W₂.toAffine) (σ : K 
     (g.map (algebraMap F K)).galoisConj W₁ W₂ σ = g.map (algebraMap F K) := by
   rcases eq_zero_or_exists_ofIsogeny g with rfl | ⟨ψ, rfl⟩
   · rw [zero_map]
-    exact zero_galoisConj W₁ W₂ σ
+    exact galoisConj_zero W₁ W₂ σ
   · rw [ofIsogeny_map]
-    exact (ofIsogeny_galoisConj W₁ W₂ _ σ).trans
+    exact (galoisConj_ofIsogeny W₁ W₂ _ σ).trans
       (congrArg ofIsogeny (Isogeny.galoisConj_map_algebraMap W₁ W₂ ψ σ))
 
 section Elliptic
@@ -215,7 +215,7 @@ variable [W₂.IsElliptic]
 
 /-- **Conjugation is additive.** -/
 @[simp]
-theorem add_galoisConj (f g : Hom (W₁⁄K).toAffine (W₂⁄K).toAffine) (σ : K ≃ₐ[F] K) :
+theorem galoisConj_add (f g : Hom (W₁⁄K).toAffine (W₂⁄K).toAffine) (σ : K ≃ₐ[F] K) :
     (f + g).galoisConj W₁ W₂ σ = f.galoisConj W₁ W₂ σ + g.galoisConj W₁ W₂ σ := by
   have h := heq_map_galoisConj W₁ W₂ (f + g) σ
   rw [map_add] at h
@@ -227,8 +227,8 @@ theorem add_galoisConj (f g : Hom (W₁⁄K).toAffine (W₂⁄K).toAffine) (σ :
 noncomputable def galoisConjAddHom (σ : K ≃ₐ[F] K) :
     Hom (W₁⁄K).toAffine (W₂⁄K).toAffine →+ Hom (W₁⁄K).toAffine (W₂⁄K).toAffine where
   toFun f := f.galoisConj W₁ W₂ σ
-  map_zero' := zero_galoisConj W₁ W₂ σ
-  map_add' f g := add_galoisConj W₁ W₂ f g σ
+  map_zero' := galoisConj_zero W₁ W₂ σ
+  map_add' f g := galoisConj_add W₁ W₂ f g σ
 
 @[simp]
 theorem galoisConjAddHom_apply (σ : K ≃ₐ[F] K) (f : Hom (W₁⁄K).toAffine (W₂⁄K).toAffine) :
@@ -237,25 +237,25 @@ theorem galoisConjAddHom_apply (σ : K ≃ₐ[F] K) (f : Hom (W₁⁄K).toAffine
 
 /-- Conjugation commutes with negation. -/
 @[simp]
-theorem neg_galoisConj (f : Hom (W₁⁄K).toAffine (W₂⁄K).toAffine) (σ : K ≃ₐ[F] K) :
+theorem galoisConj_neg (f : Hom (W₁⁄K).toAffine (W₂⁄K).toAffine) (σ : K ≃ₐ[F] K) :
     (-f).galoisConj W₁ W₂ σ = -f.galoisConj W₁ W₂ σ :=
   (galoisConjAddHom W₁ W₂ σ).map_neg f
 
 /-- Conjugation commutes with subtraction. -/
 @[simp]
-theorem sub_galoisConj (f g : Hom (W₁⁄K).toAffine (W₂⁄K).toAffine) (σ : K ≃ₐ[F] K) :
+theorem galoisConj_sub (f g : Hom (W₁⁄K).toAffine (W₂⁄K).toAffine) (σ : K ≃ₐ[F] K) :
     (f - g).galoisConj W₁ W₂ σ = f.galoisConj W₁ W₂ σ - g.galoisConj W₁ W₂ σ :=
   (galoisConjAddHom W₁ W₂ σ).map_sub f g
 
 /-- Conjugation commutes with integer multiples. -/
 @[simp]
-theorem zsmul_galoisConj (n : ℤ) (f : Hom (W₁⁄K).toAffine (W₂⁄K).toAffine) (σ : K ≃ₐ[F] K) :
+theorem galoisConj_zsmul (n : ℤ) (f : Hom (W₁⁄K).toAffine (W₂⁄K).toAffine) (σ : K ≃ₐ[F] K) :
     (n • f).galoisConj W₁ W₂ σ = n • f.galoisConj W₁ W₂ σ :=
   (galoisConjAddHom W₁ W₂ σ).map_zsmul n f
 
 /-- Conjugation commutes with natural multiples. -/
 @[simp]
-theorem nsmul_galoisConj (n : ℕ) (f : Hom (W₁⁄K).toAffine (W₂⁄K).toAffine) (σ : K ≃ₐ[F] K) :
+theorem galoisConj_nsmul (n : ℕ) (f : Hom (W₁⁄K).toAffine (W₂⁄K).toAffine) (σ : K ≃ₐ[F] K) :
     (n • f).galoisConj W₁ W₂ σ = n • f.galoisConj W₁ W₂ σ :=
   (galoisConjAddHom W₁ W₂ σ).map_nsmul n f
 
@@ -289,12 +289,12 @@ variable (W : WeierstrassCurve F) [W.IsElliptic]
 /-- Conjugation fixes the unit of the endomorphism ring. -/
 theorem one_galoisConj (σ : K ≃ₐ[F] K) :
     (1 : Hom (W⁄K).toAffine (W⁄K).toAffine).galoisConj W W σ = 1 := by
-  rw [one_def, id_galoisConj]
+  rw [one_def, galoisConj_id]
 
 /-- Conjugation is multiplicative on endomorphisms. -/
-theorem mul_galoisConj (f g : Hom (W⁄K).toAffine (W⁄K).toAffine) (σ : K ≃ₐ[F] K) :
+theorem galoisConj_mul (f g : Hom (W⁄K).toAffine (W⁄K).toAffine) (σ : K ≃ₐ[F] K) :
     (f * g).galoisConj W W σ = f.galoisConj W W σ * g.galoisConj W W σ := by
-  rw [mul_def, comp_galoisConj, mul_def]
+  rw [mul_def, galoisConj_comp, mul_def]
 
 variable (K) in
 /-- **The Galois action on the endomorphism ring** of `W⁄K`: an `F`-automorphism `σ` of `K` acts by
@@ -306,8 +306,8 @@ noncomputable def galoisAction :
       invFun f := f.galoisConj W W σ⁻¹
       left_inv f := galoisConj_inv_galoisConj W W f σ
       right_inv f := galoisConj_galoisConj_inv W W f σ
-      map_mul' f g := mul_galoisConj W f g σ
-      map_add' f g := add_galoisConj W W f g σ }
+      map_mul' f g := galoisConj_mul W f g σ
+      map_add' f g := galoisConj_add W W f g σ }
   map_one' := RingEquiv.ext fun f ↦ galoisConj_one W W f
   map_mul' σ τ := RingEquiv.ext fun f ↦ (galoisConj_galoisConj W W f σ τ).symm
 

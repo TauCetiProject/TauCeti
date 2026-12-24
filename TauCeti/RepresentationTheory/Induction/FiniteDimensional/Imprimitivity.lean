@@ -7,6 +7,8 @@ module
 
 public import Mathlib.RepresentationTheory.Subrepresentation
 public import TauCeti.RepresentationTheory.Induction.FiniteDimensional.Basic
+-- Proof-only: the map from the representation induced from a stable submodule.
+import TauCeti.RepresentationTheory.Induction.Imprimitivity
 
 /-!
 # Recognising a finite-dimensional induced representation
@@ -25,8 +27,8 @@ induced from `H` intrinsically, as data inside `V`: `ρ ≅ Ind_H^G σ` for some
 with the same image in `GL(V)`, where the induced representations themselves live on different
 spaces.
 
-For `H` of index two the criterion needs neither a field nor finiteness: over any commutative ring,
-`ρ` is induced from an `H`-stable submodule `W` complementary to one of its translates.
+The map `Ind_H^G W → V`, and the criterion for `H` of index two, which needs no finiteness, are in
+`TauCeti.RepresentationTheory.Induction.Imprimitivity`.
 
 ## Main statements
 
@@ -34,8 +36,6 @@ For `H` of index two the criterion needs neither a field nor finiteness: over an
   `H`-stable subspace `W` span `V`, then `dim V ≤ [G : H] · dim W`.
 * `Subrepresentation.nonempty_equiv_ind_of_iSup_map_eq_top`: if moreover
   `[G : H] · dim W ≤ dim V`, then `ρ` is induced from the representation of `H` on `W`.
-* `Subrepresentation.nonempty_equiv_ind_of_isCompl_map`: for `H` of index two, `ρ` is induced
-  from `W` as soon as `W` is complementary to one of its translates.
 * `Representation.Equiv.exists_iSup_map_eq_top`: conversely, a representation induced from `H`
   has an `H`-stable subspace with spanning translates and `dim V = [G : H] · dim W`.
 
@@ -49,86 +49,10 @@ public section
 
 open Module Representation
 
-namespace Subrepresentation
-
-section CommRing
-
-variable {k G V : Type*} [CommRing k] [Group G] [AddCommGroup V] [Module k V]
-  {ρ : Representation k G V} {H : Subgroup G}
-
-/-- The map `Ind_H^G W → V` adjoint to the inclusion of an `H`-stable subspace `W`, as an
-intertwining map; it sends `⟦g ⊗ w⟧` to `ρ g⁻¹ w`. -/
-private noncomputable def indLift (W : Subrepresentation (ρ.comp H.subtype)) :
-    IntertwiningMap (ind H.subtype W.toRepresentation) ρ where
-  toLinearMap := IndV.lift H.subtype W.toSubmodule.subtype fun _ ↦ LinearMap.ext fun _ ↦ rfl
-  isIntertwining' :=
-    IndV.lift_comp_ind H.subtype W.toSubmodule.subtype fun _ ↦ LinearMap.ext fun _ ↦ rfl
-
-private theorem indLift_mk_inv (W : Subrepresentation (ρ.comp H.subtype)) (g : G)
-    (w : W.toSubmodule) :
-    indLift W (IndV.mk H.subtype W.toRepresentation g⁻¹ w) = ρ g w := by
-  simpa only [indLift, IntertwiningMap.coe_mk, Submodule.subtype_apply, inv_inv] using
-    IndV.lift_mk (ρ := W.toRepresentation) (τ := ρ) H.subtype W.toSubmodule.subtype
-      (fun _ ↦ LinearMap.ext fun _ ↦ rfl) g⁻¹ w
-
-/-- The map `Ind_H^G W → V` is onto as soon as the translates of `W` span `V`. -/
-private theorem surjective_indLift (W : Subrepresentation (ρ.comp H.subtype))
-    (hW : ⨆ g, W.toSubmodule.map (ρ g) = ⊤) : Function.Surjective (indLift W) := by
-  refine LinearMap.range_eq_top.1 (eq_top_iff.2 (hW ▸ iSup_le fun g ↦ ?_))
-  rintro _ ⟨w, hw, rfl⟩
-  exact ⟨_, indLift_mk_inv W g ⟨w, hw⟩⟩
-
-/-- **Induction from a subgroup of index two.** If `H` has index two and an `H`-stable submodule
-`W` is complementary to one of its translates `ρ g W`, then `ρ` is induced from the representation
-of `H` on `W`. The coefficients may be any commutative ring, and `V` need not be finite. -/
-theorem nonempty_equiv_ind_of_isCompl_map (hH : H.index = 2)
-    (W : Subrepresentation (ρ.comp H.subtype)) {g : G}
-    (hW : IsCompl W.toSubmodule (W.toSubmodule.map (ρ g))) :
-    Nonempty (ρ.Equiv (ind H.subtype W.toRepresentation)) := by
-  have hone (w : W.toSubmodule) :
-      indLift W (IndV.mk H.subtype W.toRepresentation 1 w) = w := by
-    simpa using indLift_mk_inv W 1 w
-  have hsurj : Function.Surjective (indLift W) := by
-    refine surjective_indLift W (eq_top_iff.mpr (hW.sup_eq_top ▸ sup_le ?_ ?_))
-    · simpa [Module.End.one_eq_id] using le_iSup (fun g ↦ W.toSubmodule.map (ρ g)) 1
-    · exact le_iSup (fun g ↦ W.toSubmodule.map (ρ g)) g
-  have hzero {w₁ w₂ : W.toSubmodule} (h : (w₁ : V) + ρ g w₂ = 0) : w₁ = 0 ∧ w₂ = 0 := by
-    have h₁ : (w₁ : V) = 0 := Submodule.disjoint_def.mp hW.disjoint _ w₁.property
-      (eq_neg_of_add_eq_zero_left h ▸ neg_mem (Submodule.mem_map_of_mem w₂.property))
-    rw [h₁, zero_add] at h
-    exact ⟨Subtype.ext h₁, Subtype.ext ((map_eq_zero_iff _ (ρ.apply_bijective g).injective).mp h)⟩
-  -- every element of `Ind W` is `⟦1 ⊗ w₁⟧ + ⟦g⁻¹ ⊗ w₂⟧`
-  have hform (x : IndV H.subtype W.toRepresentation) : ∃ w₁ w₂,
-      x = IndV.mk H.subtype W.toRepresentation 1 w₁ +
-        IndV.mk H.subtype W.toRepresentation g⁻¹ w₂ := by
-    induction x using IndV.induction_on with
-    | add x y hx hy =>
-      obtain ⟨⟨w₁, w₂, rfl⟩, ⟨w₁', w₂', rfl⟩⟩ := And.intro hx hy
-      exact ⟨w₁ + w₁', w₂ + w₂', by rw [map_add, map_add, add_add_add_comm]⟩
-    | mk s w =>
-      by_cases hs : s ∈ H
-      · refine ⟨W.toRepresentation ⟨s, hs⟩⁻¹ w, 0, ?_⟩
-        rw [map_zero, add_zero, ← IndV.mk_map_mul, mul_one, Subgroup.subtype_apply]
-      by_cases hg : g ∈ H
-      · -- then `ρ g W ≤ W`, so `W` vanishes
-        obtain rfl : w = 0 :=
-          (hzero (w₁ := -⟨ρ g w, W.apply_mem_toSubmodule ⟨g, hg⟩ w.property⟩) (by simp)).2
-        exact ⟨0, 0, by simp only [map_zero, add_zero]⟩
-      · have hsg : s * g ∈ H := (Subgroup.mul_mem_iff_of_index_two hH).mpr (iff_of_false hs hg)
-        refine ⟨0, W.toRepresentation ⟨s * g, hsg⟩⁻¹ w, ?_⟩
-        rw [map_zero, zero_add, ← IndV.mk_map_mul, Subgroup.subtype_apply, mul_inv_cancel_right]
-  refine ⟨((indLift W).ofBijective ⟨(injective_iff_map_eq_zero _).mpr fun x hx ↦ ?_, hsurj⟩).symm⟩
-  obtain ⟨w₁, w₂, rfl⟩ := hform x
-  rw [map_add, hone, indLift_mk_inv] at hx
-  obtain ⟨rfl, rfl⟩ := hzero hx
-  simp only [map_zero, add_zero]
-
-end CommRing
-
-section Field
-
 variable {k G V : Type*} [Field k] [Group G] [AddCommGroup V] [Module k V]
   {ρ : Representation k G V} {H : Subgroup G}
+
+namespace Subrepresentation
 
 /-- **Spanning translates bound the dimension.** If the translates `ρ g W` of an `H`-stable
 subspace `W` span `V`, then `dim V ≤ [G : H] · dim W`. -/
@@ -155,14 +79,9 @@ theorem nonempty_equiv_ind_of_iSup_map_eq_top [H.FiniteIndex] [FiniteDimensional
   exact ⟨((indLift W).ofBijective
     ⟨(LinearMap.injective_iff_surjective_of_finrank_eq_finrank hfin).2 hsurj, hsurj⟩).symm⟩
 
-end Field
-
 end Subrepresentation
 
 namespace Representation
-
-variable {k G V : Type*} [Field k] [Group G] [AddCommGroup V] [Module k V]
-  {ρ : Representation k G V} {H : Subgroup G}
 
 /-- **Induced representations carry a system of imprimitivity.** If `ρ` is induced from a
 representation of a finite-index subgroup `H`, then `V` has an `H`-stable subspace `W`, the image

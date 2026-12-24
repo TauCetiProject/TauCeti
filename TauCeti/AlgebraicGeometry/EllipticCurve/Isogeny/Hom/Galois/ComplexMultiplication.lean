@@ -10,6 +10,8 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Hom.Galois.Basic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Hom.RationalEndomorphism
 -- Proof-only: the dual of an endomorphism is its trace minus itself.
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Dual.Degree
+-- Proof-only: a formally real field has characteristic zero.
+import Mathlib.Algebra.Ring.Semireal.Basic
 
 /-!
 # The Galois action on the geometric endomorphisms in characteristic zero
@@ -77,7 +79,7 @@ theorem endDifferentialRingHom_galoisConj (f : Hom (W⁄K).toAffine (W⁄K).toAf
   rw [← pullbackDifferential_invariantDifferential_eq_endDifferentialRingHom_smul]
   rcases eq_zero_or_exists_ofIsogeny f with rfl | ⟨φ, rfl⟩
   · simp
-  rw [ofIsogeny_galoisConj, pullbackDifferential_ofIsogeny]
+  rw [galoisConj_ofIsogeny, pullbackDifferential_ofIsogeny]
   refine Isogeny.pullbackDifferential_galoisConj_invariantDifferential_eq_smul W W φ σ ?_
   rw [← pullbackDifferential_ofIsogeny,
     pullbackDifferential_invariantDifferential_eq_endDifferentialRingHom_smul]
@@ -126,7 +128,7 @@ theorem forall_galoisConj_eq_or_forall_galoisConj_eq_dual (σ : K ≃ₐ[F] K) :
   have hf' := (galoisConj_eq_or_eq_dual W f σ).resolve_left hf
   have hg' := (galoisConj_eq_or_eq_dual W g σ).resolve_right hg
   rcases galoisConj_eq_or_eq_dual W (f + g) σ with h | h <;>
-    rw [add_galoisConj, hf', hg'] at h
+    rw [galoisConj_add, hf', hg'] at h
   · exact hf (hf'.trans (add_right_cancel h))
   · rw [dual_add] at h
     exact hg (hg'.trans (add_left_cancel h))
@@ -153,6 +155,8 @@ theorem index_ker_galoisAction_eq_two [IsGalois F K] {f : Hom (W⁄K).toAffine (
   rw [← galoisConj_galoisConj, galoisConj_eq_dual_of_notMem_ker W hσ₀H,
     galoisConj_eq_dual_of_notMem_ker W hσ, dual_dual]
 
+end CharZero
+
 /-- **Over a formally real field, geometric complex multiplication gives an index-two subgroup**:
 if `K / F` is Galois, `F` is formally real (for instance a totally real number field) and some
 endomorphism of `W⁄K` is not an integer, then the automorphisms fixing every endomorphism form a
@@ -161,10 +165,9 @@ theorem index_ker_galoisAction_eq_two_of_isFormallyReal [IsGalois F K] [IsFormal
     {f : Hom (W⁄K).toAffine (W⁄K).toAffine}
     (hf : f ∉ Set.range ((↑) : ℤ → Hom (W⁄K).toAffine (W⁄K).toAffine)) :
     (galoisAction K W).ker.index = 2 :=
+  have : CharZero F := inferInstance
   index_ker_galoisAction_eq_two W fun h ↦ hf (mem_range_intCast_of_endDifferentialRingHom_mem_range
     (W⁄K) h)
-
-end CharZero
 
 end TauCeti.Isogeny.Hom
 

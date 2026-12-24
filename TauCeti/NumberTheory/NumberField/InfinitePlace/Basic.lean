@@ -176,7 +176,7 @@ theorem InfinitePlace.IsReal.isFormallyReal {w : InfinitePlace K} (hw : w.IsReal
 
 /-- **A totally real field with an infinite place is formally real.** Every number field has an
 infinite place, so this applies to every totally real number field. -/
-theorem IsTotallyReal.isFormallyReal [Nonempty (InfinitePlace K)] [IsTotallyReal K] :
+instance IsTotallyReal.isFormallyReal [Nonempty (InfinitePlace K)] [IsTotallyReal K] :
     IsFormallyReal K :=
   (IsTotallyReal.isReal (Classical.arbitrary (InfinitePlace K))).isFormallyReal
 
