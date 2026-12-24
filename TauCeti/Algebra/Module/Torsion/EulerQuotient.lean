@@ -47,6 +47,8 @@ need not agree.
 ## Main results
 
 * `TauCeti.natCard_quotSMulTop_eq_natCard_torsionBy`: `#(M ⧸ rM) = #M[r]` for finite `M`.
+* `LinearMap.natCard_torsionBy_le_of_surjective`: a surjective linear map from a module with
+  finitely many elements does not increase the order of the `r`-torsion.
 * `TauCeti.natCard_quotSMulTop_prod`, `TauCeti.natCard_quotSMulTop_pi`: the order of the cokernel
   of multiplication by `r` on a finite product is the product of the orders.
 * `TauCeti.natCard_torsionBy_mul_natCard_quotSMulTop_of_exact`: the count along the six-term
@@ -99,6 +101,21 @@ theorem natCard_quotSMulTop_eq_natCard_torsionBy [Finite M] :
   have h := LinearMap.card_eq_card_range_mul_card_ker (DistribSMul.toLinearMap R M r)
   rw [hrange, hker, card_eq_card_quotient_mul_card (r • ⊤ : Submodule R M)] at h
   exact Nat.eq_of_mul_eq_mul_left (Nat.card_pos (α := ↥(r • ⊤ : Submodule R M))) h
+
+/-- A surjective `R`-linear map `p : M →ₗ[R] N` from an `R`-module `M` with finitely many elements
+does not increase the order of the `r`-torsion: `#N[r] ≤ #M[r]`.
+
+Adapted from `New.card_torsionBy_le_of_surjective` in
+`grh/src/Lib/ClassField/GreenbergWiles/RelationsModL.lean` of
+[grh-lean](https://github.com/lsernau/grh-lean) at revision `72fead1`
+(Apache 2.0, Copyright 2026 Anthropic, PBC). -/
+theorem _root_.LinearMap.natCard_torsionBy_le_of_surjective [Finite M] {N : Type*}
+    [AddCommGroup N] [Module R N] (p : M →ₗ[R] N) (hp : Surjective p) :
+    Nat.card (torsionBy R N r) ≤ Nat.card (torsionBy R M r) := by
+  have : Finite N := .of_surjective p hp
+  have : Finite (QuotSMulTop r M) := .of_surjective _ (mkQ_surjective _)
+  rw [← natCard_quotSMulTop_eq_natCard_torsionBy, ← natCard_quotSMulTop_eq_natCard_torsionBy]
+  exact Nat.card_le_card_of_surjective _ (QuotSMulTop.map_surjective r hp)
 
 end Finite
 
