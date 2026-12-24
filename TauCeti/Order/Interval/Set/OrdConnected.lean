@@ -25,7 +25,10 @@ entirely below the other. These facts are what make intersection graphs of order
 (interval graphs) chordal, with comparability graphs as complements.
 
 An order embedding whose range is order-connected, such as the inclusion of `ℝ` in `EReal`, maps
-order-connected sets to order-connected sets. In a complete linear order, an order-connected set
+order-connected sets to order-connected sets. So does a function `f` nondecreasing on the set that
+maps each closed interval `[c, d]` with ends in the set onto `[f c, f d]`. If `f` maps each such
+`[c, d]` bijectively onto `[f c, f d]`, then it is strictly increasing on the set, and the image of
+the set is order-connected iff the set is. In a complete linear order, an order-connected set
 contains every point strictly between its infimum and its supremum; Mathlib's
 `IsConnected.Ioo_csInf_csSup_subset` is the topological, conditionally complete form of this.
 
@@ -41,7 +44,16 @@ a persistence module counts the bars crossing a rectangle.
 * `Set.OrdConnected.forall_lt_or_forall_gt_of_disjoint`: of two disjoint order-connected sets, one
   lies entirely below the other.
 * `OrderEmbedding.ordConnected_image`: images under an order embedding with order-connected range.
+* `MonotoneOn.ordConnected_image_of_forall_surjOn_Icc`: images of order-connected sets under
+  nondecreasing functions that map closed intervals onto closed intervals.
+* `Set.strictMonoOn_of_forall_bijOn_Icc` and `Set.ordConnected_image_iff_of_forall_bijOn_Icc`: a
+  function that maps closed intervals `[c, d]` bijectively onto `[f c, f d]` is strictly increasing,
+  and the image of a set under it is order-connected iff the set is.
 * `Set.OrdConnected.Ioo_sInf_sSup_subset`: `Ioo (sInf s) (sSup s) ⊆ s`.
+* `Set.OrdConnected.mem_and_add_mem_of_forall_exists`,
+  `Set.OrdConnected.add_mem_of_forall_exists`: translates by `ε` lie in order-connected sets
+  `s` and `t` whose points `x` have points `y` of the other set with `y ≤ x + ε`, or with
+  `x ≤ y + ε`, as stated in each lemma.
 * `Set.encard_mem_mem_notMem_notMem_add`: inclusion–exclusion for the members of a family of
   order-connected sets containing given points `a ≤ b ≤ c ≤ d`.
 -/
@@ -112,6 +124,31 @@ theorem OrdConnected.Ioo_sInf_sSup_subset {α : Type*} [CompleteLinearOrder α] 
   let ⟨_, hz, hxz⟩ := lt_sSup_iff.1 hx.2
   hs.out hy hz ⟨hyx.le, hxz.le⟩
 
+/-- Let `s` and `t` be order-connected, suppose that every `x ∈ s` has some `y ∈ t` with
+`y ≤ x + ε`, and that every `x ∈ t` has some `y ∈ s` with `x ≤ y + ε`. If `x ≤ y`, `x ∈ s` and
+`y + ε ∈ t`, then `y ∈ s` and `x + ε ∈ t`. For sets of reals, this makes the partial identities
+`s_x → t_{x+ε}` between interval modules natural in `x`. -/
+theorem OrdConnected.mem_and_add_mem_of_forall_exists {α : Type*} [Add α] [Preorder α]
+    [AddRightMono α] [AddRightReflectLE α] {s t : Set α} {ε : α} (hs : s.OrdConnected)
+    (ht : t.OrdConnected) (h₁ : ∀ x ∈ s, ∃ y ∈ t, y ≤ x + ε) (h₂ : ∀ x ∈ t, ∃ y ∈ s, x ≤ y + ε)
+    {x y : α} (hxy : x ≤ y) (hx : x ∈ s) (hy : y + ε ∈ t) : y ∈ s ∧ x + ε ∈ t := by
+  obtain ⟨u, hu, hyu⟩ := h₂ _ hy
+  obtain ⟨v, hv, hvx⟩ := h₁ _ hx
+  exact ⟨hs.out hx hu ⟨hxy, (add_le_add_iff_right ε).1 hyu⟩,
+    ht.out hv hy ⟨hvx, (add_le_add_iff_right ε).2 hxy⟩⟩
+
+/-- Let `t` be order-connected, and suppose that every `x ∈ s` has some `y ∈ t` with `y ≤ x + ε`
+and some `z ∈ t` with `x ≤ z + ε`. If `x ∈ s` and `x + ε + ε ∈ s`, then `x + ε ∈ t`. For sets of
+reals, this makes the composite partial identity `s_x → t_{x+ε} → s_{x+2ε}` of interval modules
+the structure map of the interval module of `s`. -/
+theorem OrdConnected.add_mem_of_forall_exists {α : Type*} [Add α] [Preorder α]
+    [AddRightMono α] [AddRightReflectLE α] {s t : Set α} {ε : α} (ht : t.OrdConnected)
+    (h₁ : ∀ x ∈ s, ∃ y ∈ t, y ≤ x + ε) (h₂ : ∀ x ∈ s, ∃ y ∈ t, x ≤ y + ε) {x : α}
+    (hx : x ∈ s) (hx' : x + ε + ε ∈ s) : x + ε ∈ t := by
+  obtain ⟨u, hu, hux⟩ := h₁ _ hx
+  obtain ⟨v, hv, hxv⟩ := h₂ _ hx'
+  exact ht.out hu hv ⟨hux, (add_le_add_iff_right ε).1 hxv⟩
+
 /-- Inclusion–exclusion for a family of order-connected sets and points `a ≤ b ≤ c ≤ d`: the
 members containing `b` and `c` split into those containing `a` and `c`, those containing `b` and
 `d`, and those containing neither `a` nor `d`; the first two kinds overlap in the members
@@ -153,3 +190,52 @@ theorem ordConnected_image {α β : Type*} [Preorder α] [Preorder β] (e : α �
   exact ⟨w, hs.out hx hy ⟨e.le_iff_le.1 hz.1, e.le_iff_le.1 hz.2⟩, rfl⟩
 
 end OrderEmbedding
+
+namespace MonotoneOn
+
+open Set
+
+/-- If `f` is nondecreasing on an order-connected set `s` and maps every closed interval `[c, d]`
+with `c < d` in `s` onto `[f c, f d]`, then `f '' s` is order-connected. -/
+theorem ordConnected_image_of_forall_surjOn_Icc {α β : Type*} [LinearOrder α] [PartialOrder β]
+    {f : α → β} {s : Set α} (hf : MonotoneOn f s)
+    (h : ∀ c ∈ s, ∀ d ∈ s, c < d → SurjOn f (Icc c d) (Icc (f c) (f d))) (hs : s.OrdConnected) :
+    (f '' s).OrdConnected := by
+  refine ⟨?_⟩
+  rintro _ ⟨c, hc, rfl⟩ _ ⟨d, hd, rfl⟩ y hy
+  rcases lt_or_ge c d with hcd | hdc
+  · exact image_mono (hs.out hc hd) (h c hc d hd hcd hy)
+  · exact ⟨c, hc, hy.1.antisymm (hy.2.trans (hf hd hc hdc))⟩
+
+end MonotoneOn
+
+namespace Set
+
+/-- If `f` maps every closed interval `[c, d]` with `c < d` in `s` bijectively onto `[f c, f d]`,
+then `f` is strictly increasing on `s`. -/
+theorem strictMonoOn_of_forall_bijOn_Icc {α β : Type*} [Preorder α] [PartialOrder β] {f : α → β}
+    {s : Set α} (h : ∀ c ∈ s, ∀ d ∈ s, c < d → BijOn f (Icc c d) (Icc (f c) (f d))) :
+    StrictMonoOn f s := fun c hc d hd hcd ↦
+  have hbij := h c hc d hd hcd
+  (hbij.mapsTo (left_mem_Icc.2 hcd.le)).2.lt_of_ne fun e ↦
+    hcd.ne (hbij.injOn (left_mem_Icc.2 hcd.le) (right_mem_Icc.2 hcd.le) e)
+
+/-- If `f` maps every closed interval `[c, d]` with `c < d` in `s` bijectively onto `[f c, f d]`,
+then `f '' s` is order-connected iff `s` is. -/
+theorem ordConnected_image_iff_of_forall_bijOn_Icc {α β : Type*} [LinearOrder α] [PartialOrder β]
+    {f : α → β} {s : Set α}
+    (h : ∀ c ∈ s, ∀ d ∈ s, c < d → BijOn f (Icc c d) (Icc (f c) (f d))) :
+    (f '' s).OrdConnected ↔ s.OrdConnected := by
+  have hf := strictMonoOn_of_forall_bijOn_Icc h
+  refine ⟨fun hs ↦ ⟨fun c hc d hd x hx ↦ ?_⟩,
+    hf.monotoneOn.ordConnected_image_of_forall_surjOn_Icc
+      fun c hc d hd hcd ↦ (h c hc d hd hcd).surjOn⟩
+  rcases (hx.1.trans hx.2).eq_or_lt with rfl | hcd
+  · rwa [← le_antisymm hx.1 hx.2]
+  have hbij := h c hc d hd hcd
+  have hfx := hbij.mapsTo hx
+  obtain ⟨y, hy, hyx⟩ := hs.out (mem_image_of_mem f hc) (mem_image_of_mem f hd) hfx
+  rw [← hyx] at hfx
+  rwa [← hbij.injOn ⟨(hf.le_iff_le hc hy).1 hfx.1, (hf.le_iff_le hy hd).1 hfx.2⟩ hx hyx]
+
+end Set

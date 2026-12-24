@@ -54,18 +54,8 @@ theorem limit_eq_one_iff_coeff_conjugationAlgHom
     limit A l g = 1 ↔ ∀ h : H,
       g.val.ofConv ((conjugationAlgHom l h).coeff 0 -
         algebraMap R H (Coalgebra.counit h)) = 0 := by
-  have hvalue (h : H) :
-      g.val.ofConv ((conjugationAlgHom l h).coeff 0 -
-          algebraMap R H (Coalgebra.counit h)) =
-        (limit A l g).ofConv h - (1 : WithConv (H →ₐ[R] A)).ofConv h := by
-    rw [map_sub, AlgHom.commutes, limit_apply_eq_coeff_conjugate, coeff_conjugate,
-      AlgHom.convOne_apply]
-  simp only [hvalue, sub_eq_zero]
-  constructor
-  · intro hg h
-    rw [hg]
-  · intro hg
-    exact congrArg toConv (AlgHom.ext hg)
+  simp only [limit_eq_one_iff_coeff_conjugate, map_sub, AlgHom.commutes, coeff_conjugate,
+    sub_eq_zero]
 
 /-- The parabolic equations and the constant-coefficient equations for trivial limit. -/
 private noncomputable def unipotentCoefficientIdeal
