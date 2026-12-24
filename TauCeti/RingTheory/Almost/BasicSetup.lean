@@ -67,8 +67,10 @@ pseudouniformiser.
   map `m~ → m` is bijective.
 * `TauCeti.Almost.BasicSetup.isAlmostIso_subtype`: the inclusion `m → V` is an almost
   isomorphism.
-* `TauCeti.Almost.BasicSetup.isAlmostIso_iff_lTensor_bijective`: almost isomorphisms are exactly
-  the maps that become bijective after tensoring with `m~`.
+* `TauCeti.Almost.BasicSetup.isAlmostZero_ker_iff_lTensor_injective` and
+  `TauCeti.Almost.BasicSetup.isAlmostIso_iff_lTensor_bijective`: a map has almost zero kernel
+  exactly when it becomes injective after tensoring with `m~`, and it is an almost isomorphism
+  exactly when it becomes bijective.
 * `TauCeti.Almost.BasicSetup.IsAlmostIso.lTensor` and
   `TauCeti.Almost.BasicSetup.IsAlmostIso.rTensor`: almost isomorphisms are stable under tensoring
   with any module.
@@ -477,27 +479,38 @@ theorem IsAlmostIso.lTensor_bijective {f : M →ₗ[V] N} (hf : S.IsAlmostIso f)
   · exact (lTensor_exact S.tilde f.exact_map_mkQ_range (Submodule.mkQ_surjective _) y).mp
       (Subsingleton.elim _ _)
 
-/-- **A linear map is an almost isomorphism iff it becomes bijective after tensoring with `m~`.** -/
-theorem isAlmostIso_iff_lTensor_bijective {f : M →ₗ[V] N} :
-    S.IsAlmostIso f ↔ Function.Bijective (f.lTensor S.tilde) := by
-  refine ⟨IsAlmostIso.lTensor_bijective, fun hf ↦ ?_⟩
-  -- `m~ ⊗[V] −` preserves injective maps (as `m~` is flat) and surjective maps, and it kills
-  -- only almost zero modules.
-  rw [isAlmostIso_iff, S.isAlmostZero_iff_subsingleton_tilde_tensor,
-    S.isAlmostZero_iff_subsingleton_tilde_tensor]
-  refine ⟨⟨fun x y ↦ ?_⟩, ⟨fun x y ↦ ?_⟩⟩
-  · have hinj := hf.1.comp (Module.Flat.lTensor_preserves_injective_linearMap
+variable {S} in
+/-- **A linear map has almost zero kernel iff it becomes injective after tensoring with `m~`.**
+As `m~` is flat, `m~ ⊗[V] −` carries the kernel of `f` onto the kernel of `m~ ⊗ f`, and it kills
+exactly the almost zero modules. -/
+theorem isAlmostZero_ker_iff_lTensor_injective {f : M →ₗ[V] N} :
+    S.IsAlmostZero (LinearMap.ker f) ↔ Function.Injective (f.lTensor S.tilde) := by
+  rw [S.isAlmostZero_iff_subsingleton_tilde_tensor]
+  refine ⟨fun _ ↦ (injective_iff_map_eq_zero _).mpr fun x hx ↦ ?_, fun hf ↦ ⟨fun x y ↦ ?_⟩⟩
+  · obtain ⟨y, rfl⟩ :=
+      (Module.Flat.lTensor_exact S.tilde (LinearMap.exact_subtype_ker_map f) x).mp hx
+    rw [Subsingleton.elim y 0, map_zero]
+  · have hinj := hf.comp (Module.Flat.lTensor_preserves_injective_linearMap
       (M := S.tilde) _ (LinearMap.ker f).injective_subtype)
     rw [← LinearMap.coe_comp, ← LinearMap.lTensor_comp, LinearMap.comp_ker_subtype,
       LinearMap.lTensor_zero] at hinj
     exact hinj rfl
-  · have hsurj := (LinearMap.lTensor_surjective S.tilde
-      (LinearMap.range f).mkQ_surjective).comp hf.2
-    rw [← LinearMap.coe_comp, ← LinearMap.lTensor_comp, LinearMap.range_mkQ_comp,
-      LinearMap.lTensor_zero] at hsurj
-    obtain ⟨x, rfl⟩ := hsurj x
-    obtain ⟨y, rfl⟩ := hsurj y
-    rfl
+
+/-- **A linear map is an almost isomorphism iff it becomes bijective after tensoring with `m~`.** -/
+theorem isAlmostIso_iff_lTensor_bijective {f : M →ₗ[V] N} :
+    S.IsAlmostIso f ↔ Function.Bijective (f.lTensor S.tilde) := by
+  refine ⟨IsAlmostIso.lTensor_bijective, fun hf ↦ ?_⟩
+  -- `m~ ⊗[V] −` preserves surjective maps, and it kills only almost zero modules.
+  rw [isAlmostIso_iff, isAlmostZero_ker_iff_lTensor_injective,
+    S.isAlmostZero_iff_subsingleton_tilde_tensor]
+  refine ⟨hf.1, ⟨fun x y ↦ ?_⟩⟩
+  have hsurj := (LinearMap.lTensor_surjective S.tilde
+    (LinearMap.range f).mkQ_surjective).comp hf.2
+  rw [← LinearMap.coe_comp, ← LinearMap.lTensor_comp, LinearMap.range_mkQ_comp,
+    LinearMap.lTensor_zero] at hsurj
+  obtain ⟨x, rfl⟩ := hsurj x
+  obtain ⟨y, rfl⟩ := hsurj y
+  rfl
 
 variable {S} in
 /-- **Almost isomorphisms are stable under `P ⊗[V] −`** (Gabber–Ramero (2.2.5)). -/
