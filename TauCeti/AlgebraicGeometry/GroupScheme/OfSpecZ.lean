@@ -28,7 +28,9 @@ coordinate base change.
 * `TauCeti.GroupScheme.ofSpecZBaseChangeIso`: base change from `Spec ℤ` to `S` followed by base
   change along `S' ⟶ S` is base change from `Spec ℤ` to `S'`, naturally in the group scheme; its
   inverse commutes with the projections to the group scheme over `Spec ℤ`
-  (`ofSpecZBaseChangeIso_inv_app_left_fst_fst`).
+  (`ofSpecZBaseChangeIso_inv_app_left_fst_fst`), and it is coherent for composable base changes
+  (`ofSpecZBaseChangeIso_inv_app_hom_hom_comp_pullbackCompIsoOfEq_inv_app`) and for base change
+  along the identity (`ofSpecZBaseChangeIso_inv_app_hom_hom_comp_pullbackId_hom_app`).
 * `TauCeti.GroupScheme.ofSpecZSpecIso`: over an affine base `Spec R`, the base change of `Spec H`
   is `Spec A` for any identification `R ⊗[ℤ] H ≅ A` of Hopf algebras, and
   `ofSpecZSpecIso_hom_naturality` makes it natural in the pair `(H, A)`.
@@ -86,6 +88,54 @@ theorem ofSpecZBaseChangeIso_inv_app_left_fst_fst {S S' : Scheme.{u}} (f : S' �
     Over.mapGrpPullbackCompOfEq_inv_app_hom_hom_eq_pullbackCompIsoOfEq_inv_app _ _ _
   exact (congrArg (fun φ ↦ φ.left ≫ _) h).trans
     (Over.pullbackCompIsoOfEq_inv_app_left_fst_fst _ _)
+
+/-- The comparisons `ofSpecZBaseChangeIso` are coherent for composable base changes: for
+`f' : S'' ⟶ S'` and `f' ≫ f = h`, identifying the base change of `X` from `Spec ℤ` to `S''` with
+the base change along `h` of its base change to `S` agrees with identifying it first with the base
+change along `f'` of its base change to `S'`, and then the latter with the base change along `f`
+of its base change to `S`. -/
+theorem ofSpecZBaseChangeIso_inv_app_hom_hom_comp_pullbackCompIsoOfEq_inv_app
+    {S S' S'' : Scheme.{u}} (f : S' ⟶ S) (f' : S'' ⟶ S') {h : S'' ⟶ S} (w : f' ≫ f = h)
+    (X : Grp (Over (Spec (CommRingCat.of (ULift.{u} ℤ))))) :
+    ((ofSpecZBaseChangeIso h).inv.app X).hom.hom ≫
+        (Over.pullbackCompIsoOfEq w).inv.app
+          ((Over.pullback (specULiftZIsTerminal.from S)).mapGrp.obj X).X =
+      ((ofSpecZBaseChangeIso f').inv.app X).hom.hom ≫
+        (Over.pullback f').map ((ofSpecZBaseChangeIso f).inv.app X).hom.hom := by
+  have hab : f ≫ specULiftZIsTerminal.from S = specULiftZIsTerminal.from S' :=
+    specULiftZIsTerminal.hom_ext _ _
+  have hyb : h ≫ specULiftZIsTerminal.from S = specULiftZIsTerminal.from S'' :=
+    specULiftZIsTerminal.hom_ext _ _
+  have hxv : f' ≫ specULiftZIsTerminal.from S' = specULiftZIsTerminal.from S'' :=
+    specULiftZIsTerminal.hom_ext _ _
+  -- Invert the coherence of `Over.pullbackCompIsoOfEq` for `f' ≫ f ≫ (S ⟶ Spec ℤ)`.
+  have key : (Over.pullbackCompIsoOfEq hyb).inv.app X.X ≫
+      (Over.pullbackCompIsoOfEq w).inv.app ((Over.pullback (specULiftZIsTerminal.from S)).obj X.X) =
+      (Over.pullbackCompIsoOfEq hxv).inv.app X.X ≫
+        (Over.pullback f').map ((Over.pullbackCompIsoOfEq hab).inv.app X.X) := by
+    rw [← cancel_epi ((Over.pullbackCompIsoOfEq hxv).hom.app X.X), Iso.hom_inv_id_app_assoc,
+      Over.pullbackCompIsoOfEq_hom_app_eq w hab hyb hxv X.X]
+    simp only [Category.assoc, Iso.hom_inv_id_app_assoc, Iso.hom_inv_id_app]
+    exact Category.comp_id _
+  -- The comparisons `ofSpecZBaseChangeIso` are components of `Over.pullbackCompIsoOfEq`.
+  simp only [Over.mapGrpPullbackCompOfEq_inv_app_hom_hom_eq_pullbackCompIsoOfEq_inv_app]
+  exact key
+
+/-- For base change along the identity `𝟙 S`, the inverse of the comparison `ofSpecZBaseChangeIso`
+is inverse to the identification `Over.pullbackId` of pullback along the identity. -/
+theorem ofSpecZBaseChangeIso_inv_app_hom_hom_comp_pullbackId_hom_app {S : Scheme.{u}}
+    (X : Grp (Over (Spec (CommRingCat.of (ULift.{u} ℤ))))) :
+    ((ofSpecZBaseChangeIso (𝟙 S)).inv.app X).hom.hom ≫
+        Over.pullbackId.hom.app ((Over.pullback (specULiftZIsTerminal.from S)).obj X.X) =
+      𝟙 _ := by
+  -- The comparison is a component of `Over.pullbackCompIsoOfEq` for `𝟙 S ≫ (S ⟶ Spec ℤ)`.
+  have key : (Over.pullbackCompIsoOfEq (Category.id_comp (specULiftZIsTerminal.from S))).inv.app
+      X.X ≫ Over.pullbackId.hom.app ((Over.pullback (specULiftZIsTerminal.from S)).obj X.X) =
+      𝟙 _ := by
+    rw [Over.pullbackCompIsoOfEq_inv_app, Category.assoc,
+      Over.pullbackComp_id_left_hom_app_comp_pullbackId, eqToHom_trans, eqToHom_refl]
+  exact (congrArg (· ≫ _)
+    (Over.mapGrpPullbackCompOfEq_inv_app_hom_hom_eq_pullbackCompIsoOfEq_inv_app _ _ X)).trans key
 
 section Spec
 

@@ -45,8 +45,9 @@ duality acts.
   It is commutative when `G` is, by `TauCeti.GroupScheme.isCommMonObj_ofSpecZ` and
   `TauCeti.ConstantGroup.isCommMonObj_groupScheme`.
 * `TauCeti.GroupScheme.constantBaseChangeIso`: the base change of `G_S` along `S' ⟶ S` is `G_{S'}`,
-  coherently for composable base changes
-  (`constantBaseChangeIso_inv_hom_hom_comp_pullbackCompIsoOfEq_inv_app`).
+  coherently for composable base changes, as a component of
+  `TauCeti.GroupScheme.ofSpecZBaseChangeIso`
+  (`TauCeti.GroupScheme.ofSpecZBaseChangeIso_inv_app_hom_hom_comp_pullbackCompIsoOfEq_inv_app`).
 * `TauCeti.GroupScheme.constantSpecIso`: `G_{Spec R}` is `TauCeti.ConstantGroup.groupScheme R G`,
   the spectrum of `G → R`.
 * `TauCeti.GroupScheme.constantFiberIso`: the fibre of `G_S` at `s` is the spectrum of
@@ -196,35 +197,6 @@ theorem constantBaseChangeIso_symm_trans_mapIso_constantIso (e : G ≃* H) :
   ext1
   simp only [Iso.trans_hom, Iso.symm_hom, Functor.mapIso_hom, constantIso_hom, Iso.inv_comp_eq]
   rw [← constantBaseChangeIso_hom_naturality_assoc, Iso.hom_inv_id, Category.comp_id]
-
-/-- The identifications `constantBaseChangeIso` are coherent for composable base changes: for
-`f' : S'' ⟶ S'` and `f' ≫ f = h`, identifying `G_{S''}` with the base change of `G_S` along `h`
-agrees with identifying it first with the base change of `G_{S'}` along `f'`, and then `G_{S'}`
-with the base change of `G_S` along `f`. -/
-theorem constantBaseChangeIso_inv_hom_hom_comp_pullbackCompIsoOfEq_inv_app {S'' : Scheme.{u}}
-    (f' : S'' ⟶ S') {h : S'' ⟶ S} (w : f' ≫ f = h) :
-    (constantBaseChangeIso G h).inv.hom.hom ≫ (Over.pullbackCompIsoOfEq w).inv.app (constant S G).X =
-      (constantBaseChangeIso G f').inv.hom.hom ≫
-        (Over.pullback f').map (constantBaseChangeIso G f).inv.hom.hom := by
-  have hab : f ≫ specULiftZIsTerminal.from S = specULiftZIsTerminal.from S' :=
-    specULiftZIsTerminal.hom_ext _ _
-  have hyb : h ≫ specULiftZIsTerminal.from S = specULiftZIsTerminal.from S'' :=
-    specULiftZIsTerminal.hom_ext _ _
-  have hxv : f' ≫ specULiftZIsTerminal.from S' = specULiftZIsTerminal.from S'' :=
-    specULiftZIsTerminal.hom_ext _ _
-  let X := (ConstantGroup.groupScheme (ULift.{u} ℤ) G).X
-  -- Invert the coherence of `Over.pullbackCompIsoOfEq` for `f' ≫ f ≫ (S ⟶ Spec ℤ)`.
-  have key : (Over.pullbackCompIsoOfEq hyb).inv.app X ≫
-      (Over.pullbackCompIsoOfEq w).inv.app ((Over.pullback (specULiftZIsTerminal.from S)).obj X) =
-      (Over.pullbackCompIsoOfEq hxv).inv.app X ≫
-        (Over.pullback f').map ((Over.pullbackCompIsoOfEq hab).inv.app X) := by
-    rw [← cancel_epi ((Over.pullbackCompIsoOfEq hxv).hom.app X), Iso.hom_inv_id_app_assoc,
-      Over.pullbackCompIsoOfEq_hom_app_eq w hab hyb hxv X]
-    simp only [Category.assoc, Iso.hom_inv_id_app_assoc, Iso.hom_inv_id_app]
-    exact Category.comp_id _
-  -- The comparisons `constantBaseChangeIso` are components of `Over.pullbackCompIsoOfEq`.
-  simp only [Iso.app_inv, Over.mapGrpPullbackCompOfEq_inv_app_hom_hom_eq_pullbackCompIsoOfEq_inv_app]
-  exact key
 
 end BaseChange
 

@@ -24,7 +24,7 @@ A matrix `M ∈ GL_{2g}(ℤ/Nℤ)` changes the basis by precomposition, `α ↦ 
 `i`-th basis point becomes `∑_j M_{j i} α(e_j)`. This is a right action, recorded as an action
 of the opposite group. Level structures are transported along isomorphisms of abelian schemes and
 pull back along any base change `T ⟶ S`, compatibly with the change of basis, with transport and
-with composition of base changes.
+with composition of base changes, and trivially along the identity.
 
 ## Main declarations
 
@@ -41,8 +41,9 @@ with composition of base changes.
   (`torsionBasis_transport`).
 * `FullLevel.baseChange`: the pullback of a level structure along `T ⟶ S`, which commutes with
   `changeBasis` (`baseChange_changeBasis`) and with `transport` (`baseChange_transport`), is
-  compatible with composition of base changes (`baseChange_baseChange`), and whose basis points are
-  the pullbacks of those of `α` (`pointHom_baseChange`, `torsionBasis_baseChange`).
+  compatible with composition of base changes (`baseChange_baseChange`) and trivial along the
+  identity (`baseChange_id`), and whose basis points are the pullbacks of those of `α`
+  (`pointHom_baseChange`, `torsionBasis_baseChange`).
 
 ## Implementation notes
 
@@ -117,11 +118,8 @@ theorem levelGroup_eq_prod {N r : ℕ} [NeZero N] (w : Fin r → ZMod N) :
   rw [← Pi.single_smul, nsmul_one, ZMod.natCast_zmod_val]
 
 /-- Every element of `(ℤ/Nℤ)^r` is killed by `N`. -/
-theorem levelGroup_pow_eq_one {N r : ℕ} (v : LevelGroup.{u} N r) : v ^ N = 1 := by
-  ext1
-  apply Multiplicative.toAdd.injective
-  funext j
-  simp
+theorem levelGroup_pow_eq_one {N r : ℕ} (v : LevelGroup.{u} N r) : v ^ N = 1 :=
+  ULift.ext (Multiplicative.toAdd.injective (ZModModule.char_nsmul_eq_zero N v.down.toAdd))
 
 variable {S T : Scheme.{u}} (A : AbelianScheme S) [IsCommMonObj A.toOver] (N g : ℕ) [NeZero N]
 
@@ -272,6 +270,13 @@ noncomputable def transport (α : FullLevel A N g) (e : A ≅ B) : FullLevel B N
 
 /-- The isomorphism of `α.transport e` is that of `α` followed by the isomorphism induced by `e`
 on the `N`-torsion. -/
+theorem transport_iso (α : FullLevel A N g) (e : A ≅ B) :
+    (α.transport e).iso = α.iso ≪≫ torsionMapIso (CommGrp.mkIso (G := CommGrp.mk A.toOver)
+      (H := CommGrp.mk B.toOver) (toOverFunctor.mapIso e) (one_hom e.hom) (mul_hom e.hom)) N :=
+  (rfl)
+
+/-- The isomorphism of `α.transport e`, followed by the inclusion of the `N`-torsion, is that of
+`α` followed by the inclusion and by `e`. -/
 @[reassoc]
 theorem transport_iso_hom_hom_hom_torsionι (α : FullLevel A N g) (e : A ≅ B) :
     (α.transport e).iso.hom.hom.hom ≫ torsionι (CommGrp.mk B.toOver) N =
@@ -387,8 +392,27 @@ theorem baseChange_baseChange {W : Scheme.{u}} (α : FullLevel A N g) (f : T ⟶
     -- comparisons of constant group schemes.
     refine Eq.trans ?_ (_ ≫= (Over.pullbackCompIsoOfEq w).inv.naturality _).symm
     exact (((_ ≫= (Over.pullback f').map_comp _ _).trans (Category.assoc _ _ _).symm).trans
-      ((constantBaseChangeIso_inv_hom_hom_comp_pullbackCompIsoOfEq_inv_app _ f f' w).symm =≫
+      ((ofSpecZBaseChangeIso_inv_app_hom_hom_comp_pullbackCompIsoOfEq_inv_app f f' w _).symm =≫
         _)).trans (Category.assoc _ _ _)
+
+/-- Base change along the identity does nothing: the pullback of `α` along `𝟙 S`, transported
+along the identification `baseChangeIdIso` of `A.baseChange (𝟙 S)` with `A`, is `α`. -/
+@[simp]
+theorem baseChange_id (α : FullLevel A N g) :
+    (α.baseChange (𝟙 S)).transport A.baseChangeIdIso = α :=
+  ext_of_hom_comp_torsionι <| by
+    rw [transport_iso_hom_hom_hom_torsionι, baseChange_iso_hom_hom_hom_torsionι_assoc,
+      toOverHom_baseChangeIdIso_hom]
+    -- The comparison of constant group schemes along `𝟙 S` is inverse to `Over.pullbackId`; it is
+    -- a component of `ofSpecZBaseChangeIso`, so the general lemma applies by unification once the
+    -- group scheme over `Spec ℤ` is given.
+    have h : (constantBaseChangeIso (LevelGroup.{u} N (2 * g)) (𝟙 S)).inv.hom.hom ≫
+        Over.pullbackId.hom.app (constant S (LevelGroup.{u} N (2 * g))).X = 𝟙 _ :=
+      ofSpecZBaseChangeIso_inv_app_hom_hom_comp_pullbackId_hom_app
+        (ConstantGroup.groupScheme (ULift.{u} ℤ) (LevelGroup.{u} N (2 * g)))
+    -- Move `Over.pullbackId` past the pullback of `α`, then cancel it against the comparison.
+    exact ((Category.assoc _ _ _).trans (_ ≫= Over.pullbackId.hom.naturality _)).trans
+      ((Category.assoc _ _ _).symm.trans ((h =≫ _).trans (Category.id_comp _)))
 
 end Coherence
 

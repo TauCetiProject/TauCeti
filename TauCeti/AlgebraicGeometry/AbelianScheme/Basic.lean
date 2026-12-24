@@ -41,7 +41,8 @@ The file also provides:
 * the category of abelian schemes over `S`, whose morphisms are morphisms of `Over S` preserving
   the group law (`IsMonHom`), and the base-change functor `AbelianScheme.baseChangeFunctor`.
 * `AbelianScheme.baseChangeCompIsoOfEq`: base change along `g` followed by base change along `f` is
-  base change along `f ≫ g`.
+  base change along `f ≫ g`, and `AbelianScheme.baseChangeIdIso`: base change along `𝟙 S` is the
+  identity.
 
 A smooth morphism with geometrically connected fibres is geometrically integral
 (`TauCeti.AlgebraicGeometry.Smooth.geometricallyIntegral`). That instance lives in
@@ -431,6 +432,28 @@ lemma toOverHom_baseChangeCompIsoOfEq_inv {W : Scheme.{u}} (A : AbelianScheme S)
     {g : T ⟶ S} {h : W ⟶ S} (w : f ≫ g = h) :
     toOverHom (A.baseChangeCompIsoOfEq f w).inv = (Over.pullbackCompIsoOfEq w).inv.app A.toOver :=
   Over.mapGrpPullbackCompOfEq_inv_app_hom_hom_eq_pullbackCompIsoOfEq_inv_app f w (Grp.mk A.toOver)
+
+-- Exposed so that the constant formal family `FormalAbelianScheme.const`, whose transitions are
+-- these isomorphisms, checks its naturality by unfolding them.
+/-- Base change of an abelian scheme along the identity `𝟙 S` is the abelian scheme itself: the
+identification `Over.pullbackId` of pullback along the identity, as an isomorphism of group
+objects. -/
+@[expose] noncomputable def baseChangeIdIso (A : AbelianScheme S) : A.baseChange (𝟙 S) ≅ A :=
+  InducedCategory.isoMk
+    ((Functor.mapGrpNatIso Over.pullbackId ≪≫ Functor.mapGrpIdIso).app (Grp.mk A.toOver))
+
+/-- The morphism over `S` underlying `baseChangeIdIso` is the identification `Over.pullbackId`. -/
+@[simp]
+lemma toOverHom_baseChangeIdIso_hom (A : AbelianScheme S) :
+    toOverHom A.baseChangeIdIso.hom = Over.pullbackId.hom.app A.toOver :=
+  (rfl)
+
+/-- The morphism over `S` underlying the inverse of `baseChangeIdIso` is the inverse of the
+identification `Over.pullbackId`. -/
+@[simp]
+lemma toOverHom_baseChangeIdIso_inv (A : AbelianScheme S) :
+    toOverHom A.baseChangeIdIso.inv = Over.pullbackId.inv.app A.toOver :=
+  (rfl)
 
 end
 

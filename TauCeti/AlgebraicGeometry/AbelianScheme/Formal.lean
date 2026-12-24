@@ -241,8 +241,7 @@ identification of pullback along the identity with the original group scheme. -/
 @[expose] def const : AbelianScheme S ⥤ FormalAbelianScheme (ofScheme.obj S) where
   obj A :=
     { obj _ := A
-      iso _ := InducedCategory.isoMk
-        ((Functor.mapGrpNatIso Over.pullbackId ≪≫ Functor.mapGrpIdIso).app (Grp.mk A.toOver)) }
+      iso _ := A.baseChangeIdIso }
   map f :=
     Hom.mk (fun _ ↦ f) fun _ ↦ InducedCategory.hom_ext
         ((Functor.mapGrpNatIso Over.pullbackId ≪≫ Functor.mapGrpIdIso).hom.naturality
@@ -265,10 +264,10 @@ theorem const_obj_iso_hom_naturality {A B : AbelianScheme S} (f : A ⟶ B) (n : 
       ((const.obj A).iso n).hom ≫ f := by
   exact (const.map f).naturality n
 
-/-- The transition of a constant family is Mathlib's identity comparison on group objects. -/
+/-- The transition of a constant family is the identification `baseChangeIdIso` of base change
+along the identity. -/
 theorem const_obj_iso (A : AbelianScheme S) (n : ℕ) :
-    ((const.obj A).iso n) = InducedCategory.isoMk
-      ((Functor.mapGrpNatIso Over.pullbackId ≪≫ Functor.mapGrpIdIso).app (Grp.mk A.toOver)) :=
+    ((const.obj A).iso n) = A.baseChangeIdIso :=
   (rfl)
 
 @[simp]
