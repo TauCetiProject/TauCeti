@@ -38,9 +38,9 @@ addressed.
 **Curve classes.** The weights also pair with the periodic domains
 (`TauCeti.HeegaardRegionSystem.periodicPairing`), and the weights modulo those pairing to zero with
 every periodic domain form the group `TauCeti.HeegaardRegionSystem.CurveClass` of curve classes, the
-counterpart of `H₁(Y) / Tors` modulo two. When the twisted hat differential squares to zero, the
-action is a chain map, depends on homology only on the curve class, and makes the hat homology a
-module over the exterior algebra of the curve classes; this is
+counterpart of `H₁(Y) / Tors` modulo two. When the diagram is weakly admissible and its twisted
+hat differential squares to zero, the action is a chain map, depends on homology only on the curve
+class, and makes the hat homology a module over the exterior algebra of the curve classes; this is
 `TauCeti.LowDimTopology.Heegaard.HomologyAction.Exterior`. In the diagrams of `#ᵏ (S¹ × S²)` the
 hat differential vanishes, and the action is computed in
 `TauCeti.LowDimTopology.Heegaard.ConnectedSum.DualCurveAction`.

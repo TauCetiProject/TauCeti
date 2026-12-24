@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.ExteriorPower.Basic
+public import Mathlib.LinearAlgebra.ExteriorAlgebra.Basic
 public import TauCeti.LowDimTopology.Heegaard.Flavor.GradedLongExactSequence
 public import TauCeti.LowDimTopology.Heegaard.HomologyAction
 public import TauCeti.LowDimTopology.Heegaard.Twisted.CoefficientChange
@@ -69,7 +69,6 @@ identification of the curve classes with `H₁(Y; ℤ) / Tors` modulo two is not
 
 In the namespace `TauCeti.HeegaardRegionSystem`:
 
-* `WeaklyAdmissible.sum_hatDomains_add_eq_zero`: broken pairs with a given total domain cancel.
 * `WeaklyAdmissible.hatCurveAction_comp_hatDifferential`: the action of a curve is a chain map.
 * `WeaklyAdmissible.exists_hatCurveAction_comp_self_eq`: it squares to zero up to homotopy.
 * `WeaklyAdmissible.exists_hatCurveAction_eq_of_forall_mem_periodicDomains`: it is null-homotopic
@@ -102,46 +101,6 @@ variable {n : ℕ} {Point : Type u} {Region : Type v} {Basepoint : Type w}
 
 variable [Fintype Point] [DecidableEq Region] [Fintype Region] {χ : Region → ℤ}
   {r : H.ReferenceDomains}
-
-/-! ### Broken pairs of counted domains -/
-
-section BrokenPairs
-
-/-- **Broken pairs with a given total domain cancel.** If the twisted hat differential of a weakly
-admissible diagram squares to zero, then for all generators `x` and `z` and every function `F` of
-domains, the sum of `F (D + E)` over the pairs of a domain `D` counted from `x` to some generator
-`y` and a domain `E` counted from `y` to `z` vanishes modulo two. In other words, each domain is the
-total domain `D + E` of an even number of such pairs. For `F = 1` this is the vanishing of the
-square of the hat differential. -/
-theorem WeaklyAdmissible.sum_hatDomains_add_eq_zero (hW : H.WeaklyAdmissible)
-    (hd : H.twistedHatDifferential r χ ∘ₗ H.twistedHatDifferential r χ = 0)
-    (F : (Region → ℤ) → ZMod 2) (x z : H.Generator) :
-    ∑ y, ∑ D ∈ (hW.finite_hatDomains χ x y).toFinset,
-      ∑ E ∈ (hW.finite_hatDomains χ y z).toFinset, F (D + E) = 0 := by
-  classical
-  have := fun x y => (hW.finite_hatDomains χ x y).fintype
-  -- The label of `D + E` is `D_x + (D + E) - D_z`, so `F (D + E)` is a function of the label.
-  let L : MonoidAlgebra (ZMod 2) (Multiplicative H.periodicDomains) →ₗ[ZMod 2] ZMod 2 :=
-    (Finsupp.linearCombination (ZMod 2) fun P : Multiplicative H.periodicDomains =>
-      F (P.toAdd - r.domain x + r.domain z)) ∘ₗ
-        (MonoidAlgebra.coeffLinearEquiv (ZMod 2)).toLinearMap
-  have hL (P : Multiplicative H.periodicDomains) :
-      L (MonoidAlgebra.single P 1) = F (P.toAdd - r.domain x + r.domain z) :=
-    (Finsupp.linearCombination_single ..).trans (one_smul ..)
-  have h := congrArg L (sum_twistedHatCoefficient_mul_twistedHatCoefficient_eq_zero hd x z)
-  simp only [twistedHatCoefficient_eq_sum, Finset.sum_mul_sum, map_sum, map_zero,
-    MonoidAlgebra.single_mul_single, one_mul, hL] at h
-  rw [← h]
-  refine Finset.sum_congr rfl fun y _ => ?_
-  rw [Finset.sum_subtype _ fun D => (hW.finite_hatDomains χ x y).mem_toFinset]
-  refine Finset.sum_congr rfl fun D _ => ?_
-  rw [Finset.sum_subtype _ fun E => (hW.finite_hatDomains χ y z).mem_toFinset]
-  refine Finset.sum_congr rfl fun E _ => congrArg F ?_
-  simp only [← ofAdd_add, toAdd_ofAdd, AddSubgroup.coe_add, ReferenceDomains.label_add]
-  rw [ReferenceDomains.label_def]
-  abel
-
-end BrokenPairs
 
 /-! ### Weighted counts -/
 
@@ -229,8 +188,7 @@ theorem hatCurveAction_comp_hatDifferential (ζ : Point → ZMod 2) :
 
 /-- **The action of a curve squares to zero up to homotopy.** If the twisted hat differential of a
 weakly admissible diagram squares to zero, then the square of the action of a curve is
-null-homotopic. The homotopy counts each domain `D` with the weight `m (m - 1) / 2`, where `m` is
-an integral intersection number of the curve with `∂_α D`. -/
+null-homotopic. -/
 theorem exists_hatCurveAction_comp_self_eq (ζ : Point → ZMod 2) :
     ∃ h : (H.Generator →₀ ZMod 2) →ₗ[ZMod 2] H.Generator →₀ ZMod 2,
       H.hatCurveAction χ ζ ∘ₗ H.hatCurveAction χ ζ =
@@ -240,6 +198,7 @@ theorem exists_hatCurveAction_comp_self_eq (ζ : Point → ZMod 2) :
   have hm (D : Region → ℤ) : (m D : ZMod 2) = H.alphaPairing ζ D := by simp [m]
   have hmadd (D E : Region → ℤ) : m (D + E) = m D + m E := by
     simp only [m, map_add, Pi.add_apply, mul_add, Finset.sum_add_distrib]
+  -- The homotopy counts each domain `D` with the weight `m D * (m D - 1) / 2`.
   refine ⟨weightedHatMap χ hW fun D => (m D * (m D - 1) / 2 : ℤ), ?_⟩
   ext x z
   rw [LinearMap.comp_apply _ (Finsupp.lsingle x), LinearMap.comp_apply _ (Finsupp.lsingle x),
@@ -253,20 +212,20 @@ theorem exists_hatCurveAction_comp_self_eq (ζ : Point → ZMod 2) :
 
 omit hd in
 /-- **A curve pairing to zero with the periodic domains acts by zero up to homotopy.** On a
-geometric diagram the periodic domains are the second homology of the three-manifold, so such a
-curve is zero in the first homology modulo torsion, with coefficients modulo two. The homotopy
-multiplies each generator by the intersection number of the curve with its reference domain. -/
+geometric singly pointed diagram of `Y` the periodic domains are `H₂(Y; ℤ)`, so such a curve is zero
+in `H₁(Y; ℤ) / Tors` with coefficients modulo two. -/
 theorem exists_hatCurveAction_eq_of_forall_mem_periodicDomains {ζ : Point → ZMod 2}
     (hζ : ∀ P ∈ H.periodicDomains, H.alphaPairing ζ P = 0) :
     ∃ h : (H.Generator →₀ ZMod 2) →ₗ[ZMod 2] H.Generator →₀ ZMod 2,
       H.hatCurveAction χ ζ = H.hatDifferential χ ∘ₗ h + h ∘ₗ H.hatDifferential χ := by
   classical
   obtain ⟨r⟩ := ReferenceDomains.instNonempty (H := H)
+  -- The homotopy multiplies each generator by the pairing of the curve with its reference domain.
   let h : (H.Generator →₀ ZMod 2) →ₗ[ZMod 2] H.Generator →₀ ZMod 2 :=
     Finsupp.linearCombination (ZMod 2) fun x => Finsupp.single x (H.alphaPairing ζ (r.domain x))
   have hh (c : H.Generator →₀ ZMod 2) (y : H.Generator) :
-      h c y = c y * H.alphaPairing ζ (r.domain y) := by
-    simp [h, Finsupp.linearCombination_apply, Finsupp.sum_fintype, Finsupp.single_apply]
+      h c y = c y * H.alphaPairing ζ (r.domain y) :=
+    Finsupp.linearCombination_single_apply_eq_mul _ c y
   have hh' (x : H.Generator) :
       h (Finsupp.single x 1) = Finsupp.single x (H.alphaPairing ζ (r.domain x)) := by
     simp [h]
@@ -280,12 +239,11 @@ theorem exists_hatCurveAction_eq_of_forall_mem_periodicDomains {ζ : Point → Z
     rw [ReferenceDomains.label_def, map_sub, map_add, ZModModule.sub_eq_add] at h
     linear_combination h - (H.alphaPairing ζ (r.domain x) + H.alphaPairing ζ (r.domain y)) *
       (CharTwo.two_eq_zero : (2 : ZMod 2) = 0)
-  rw [LinearMap.comp_apply, Finsupp.lsingle_apply, hatCurveAction_single_apply,
-    hatCurveCoefficient_eq_sum (hW.finite_hatDomains χ x y), Finset.sum_congr rfl hD,
-    LinearMap.comp_apply _ (Finsupp.lsingle x), Finsupp.lsingle_apply, LinearMap.add_apply,
-    add_apply, LinearMap.comp_apply, LinearMap.comp_apply, hh, hh', hatDifferential_single_apply,
-    hatDifferential_single_apply, hatCoefficient_def,
-    Set.ncard_eq_toFinset_card _ (hW.finite_hatDomains χ x y), Finset.sum_const, nsmul_eq_mul]
+  simp only [LinearMap.comp_apply, LinearMap.add_apply, add_apply, Finsupp.lsingle_apply, hh, hh',
+    hatCurveAction_single_apply, hatDifferential_single_apply]
+  rw [hatCurveCoefficient_eq_sum (hW.finite_hatDomains χ x y), Finset.sum_congr rfl hD,
+    Finset.sum_const, nsmul_eq_mul, hatCoefficient_def,
+    Set.ncard_eq_toFinset_card _ (hW.finite_hatDomains χ x y)]
   ring
 
 end WeaklyAdmissible
@@ -355,7 +313,7 @@ noncomputable def hatHomologyExteriorAction : ExteriorAlgebra (ZMod 2) H.CurveCl
     Module.End (ZMod 2) (H.hatHomology χ (hatDifferential_comp_self_eq_zero_of_twisted hd)) :=
   ExteriorAlgebra.lift (ZMod 2) ⟨hW.hatHomologyCurveClassAction hd, fun c => by
     obtain ⟨ζ, rfl⟩ := Submodule.Quotient.mk_surjective _ c
-    exact hW.hatHomologyCurveAction_mul_self hd ζ⟩
+    simpa only [hatHomologyCurveClassAction_mk] using hW.hatHomologyCurveAction_mul_self hd ζ⟩
 
 /-- A curve class, as an element of degree one of the exterior algebra, acts by
 `TauCeti.HeegaardRegionSystem.WeaklyAdmissible.hatHomologyCurveClassAction`. -/
@@ -386,8 +344,7 @@ theorem IsMaslovGradingMod.isHomogeneous_hatCurveAction {Λ : AddSubgroup ℚ}
   refine isHomogeneous_hat_of_apply_single_ne_zero fun x y hxy => ?_
   rw [hatCurveAction_single_apply, one_mul] at hxy
   obtain ⟨D, hD⟩ := nonempty_hatDomains_of_hatCurveCoefficient_ne_zero hxy
-  obtain ⟨hD, hz, -, hμ⟩ := mem_hatDomains_iff.mp hD
-  simp [h.coe_sub_eq hD, hμ, hz]
+  simp [h.coe_sub_eq_one_of_mem_hatDomains hD]
 
 namespace IsMaslovGrading
 
@@ -407,7 +364,7 @@ theorem isHomogeneous_hatHomologyCurveClassAction (c : H.CurveClass) :
       (h.hatHomologyGrading (hatDifferential_comp_self_eq_zero_of_twisted hd)).piece
       (h.hatHomologyGrading (hatDifferential_comp_self_eq_zero_of_twisted hd)).piece (-1) := by
   obtain ⟨ζ, rfl⟩ := Submodule.Quotient.mk_surjective _ c
-  rw [hatHomologyGrading_def]
+  rw [hatHomologyGrading_def, hW.hatHomologyCurveClassAction_mk, hW.hatHomologyCurveAction_apply]
   exact InternalGrading.isHomogeneous_homologyMap _ _ _ _ _ _ _
     (h.isHomogeneous_hatCurveAction ζ)
 
