@@ -21,8 +21,8 @@ This allows the maps which first stop the time at some `T`, and then move it to 
 `[⊥, T]`: they satisfy the condition by `Monotone.le_apply_of_apply_lt_apply`.
 
 The intervals of `V` may overlap, so the size of the process `V` is not visible on its heights.
-The main result is that moving the endpoints does not increase it: at each time, the process of
-`V.mapTime φ hφ` is either the process of `V` at some other time, or zero.
+The main result is that, under the condition above, moving the endpoints does not increase it: at
+each time, the process of `V.mapTime φ hφ` is either the process of `V` at some time, or zero.
 
 ## Main definitions
 
@@ -30,6 +30,8 @@ The main result is that moving the endpoints does not increase it: at each time,
   the monotone map `φ`.
 
 ## Main statements
+
+The following hold if `s ≤ φ s` whenever `φ s < φ t` for some `t`.
 
 * `TauCeti.SimpleProcess.exists_mapTime_apply_eq_or_eq_zero`: at each time, `V.mapTime φ hφ` is
   equal to `V` at some time, or is zero.
@@ -53,6 +55,13 @@ variable {ι Ω E F G : Type*} {mΩ : MeasurableSpace Ω} [NormedAddCommGroup E]
 
 variable [LinearOrder ι] [OrderBot ι] {𝓕 : Filtration ι mΩ}
 
+/-- The heights of `V.mapTime φ hφ`, as sums over the intervals `(s, t]` of `V` with `s ≤ φ s`. -/
+private theorem mapDomain_filter_value_apply (V : SimpleProcess E 𝓕) (φ : ι → ι) (q : ι × ι) :
+    (V.value.filter fun p ↦ p.1 ≤ φ p.1).mapDomain (Prod.map φ φ) q =
+      ∑ p ∈ V.value.support with p.1 ≤ φ p.1, if Prod.map φ φ p = q then V.value p else 0 := by
+  rw [Finsupp.mapDomain_apply, Finsupp.sum_filter_index, Finsupp.support_filter]
+  simp only [Finsupp.single_apply, eq_comm]
+
 /-- **Moving the endpoints of a simple process** along a monotone map `φ` of the time index: the
 height of `V` on `(s, t]` contributes to the height on `(φ s, φ t]`. Since it is only known at time
 `s`, it is discarded unless `s ≤ φ s`. The contributions of intervals with the same image are added.
@@ -67,26 +76,19 @@ def mapTime (V : SimpleProcess E 𝓕) (φ : ι → ι) (hφ : Monotone φ) : Si
     exact hφ (V.le_of_mem_support_value p hp.1)
   stronglyMeasurable_valueBot := V.stronglyMeasurable_valueBot
   stronglyMeasurable_value' q _ := by
-    classical
-    rw [Finsupp.mapDomain, Finsupp.sum_apply]
+    rw [mapDomain_filter_value_apply]
     refine Finset.stronglyMeasurable_sum _ fun p hp ↦ ?_
-    rw [Finsupp.support_filter, Finset.mem_filter] at hp
-    simp only [Finsupp.single_apply]
     split_ifs with h
     · subst h
-      rw [Finsupp.filter_apply_pos (fun p ↦ p.1 ≤ φ p.1) V.value hp.2]
-      exact (V.stronglyMeasurable_value p).mono (𝓕.mono hp.2)
+      exact (V.stronglyMeasurable_value p).mono (𝓕.mono (Finset.mem_filter.1 hp).2)
     · exact stronglyMeasurable_const
   bounded_valueBot := V.bounded_valueBot
   bounded_value := by
-    classical
     obtain ⟨C, hC⟩ := V.exists_norm_value_le
-    refine ⟨∑ _p ∈ (V.value.filter fun p ↦ p.1 ≤ φ p.1).support, C, fun q _ ω ↦ ?_⟩
-    rw [Finsupp.mapDomain, Finsupp.sum_apply, Finsupp.sum, Finset.sum_apply]
-    refine norm_sum_le_of_le _ fun p hp ↦ ?_
-    rw [Finsupp.support_filter, Finset.mem_filter] at hp
-    rw [Finsupp.single_apply, Finsupp.filter_apply_pos (fun p ↦ p.1 ≤ φ p.1) V.value hp.2]
-    split_ifs with h
+    refine ⟨∑ p ∈ V.value.support with p.1 ≤ φ p.1, C, fun q _ ω ↦ ?_⟩
+    rw [mapDomain_filter_value_apply, Finset.sum_apply]
+    refine norm_sum_le_of_le _ fun p _ ↦ ?_
+    split_ifs
     · exact hC p ω
     · simpa using (norm_nonneg _).trans (hC p ω)
 
@@ -108,8 +110,9 @@ theorem exists_of_mem_support_value_mapTime {V : SimpleProcess E 𝓕} {hφ : Mo
   rw [Finsupp.support_filter, Finset.mem_filter] at hp
   exact ⟨p, hp.1, rfl⟩
 
-/-- A sum over the intervals of `V.mapTime φ hφ`, as a sum over the intervals of `V`, for a
-summand which is additive in the height and vanishes on empty intervals. -/
+/-- If `s ≤ φ s` whenever `φ s < φ t`, a sum over the intervals of `V.mapTime φ hφ` is a sum over
+the intervals of `V`, for a summand which is additive in the height and vanishes on empty
+intervals. -/
 theorem sum_value_mapTime {M : Type*} [AddCommMonoid M] (V : SimpleProcess E 𝓕) (hφ : Monotone φ)
     (hφ_le : ∀ ⦃s t⦄, φ s < φ t → s ≤ φ s) {g : ι × ι → (Ω → E) → M} (h_zero : ∀ p, g p 0 = 0)
     (h_add : ∀ p v w, g p (v + w) = g p v + g p w) (h_self : ∀ s v, g (s, s) v = 0) :
@@ -161,7 +164,7 @@ theorem mapTime_id (V : SimpleProcess E 𝓕) : V.mapTime id monotone_id = V := 
 
 /-! ### The process and the integral -/
 
-/-- The process of `V.mapTime φ hφ`, away from `⊥`. -/
+/-- The process of `V.mapTime φ hφ`, away from `⊥`, if `s ≤ φ s` whenever `φ s < φ t`. -/
 theorem mapTime_apply_of_ne_bot (V : SimpleProcess E 𝓕) (hφ : Monotone φ)
     (hφ_le : ∀ ⦃s t⦄, φ s < φ t → s ≤ φ s) {u : ι} (hu : u ≠ ⊥) (ω : Ω) :
     V.mapTime φ hφ u ω = ∑ p ∈ V.value.support,
@@ -171,9 +174,9 @@ theorem mapTime_apply_of_ne_bot (V : SimpleProcess E 𝓕) (hφ : Monotone φ)
     (g := fun p v ↦ (Set.Ioc p.1 p.2).indicator (fun _ ↦ v ω) u) (by simp)
     (fun p v w ↦ congrFun (Set.indicator_add _ _ _) _) (by simp)
 
-/-- **Moving the endpoints does not create new values**: at each time `u`, the process of
-`V.mapTime φ hφ` is equal to the process of `V` at some time `t`, the same for all `ω`, or it is
-zero. For `u ≠ ⊥`, the time `t` is the least endpoint of `V` which `φ` moves to `u` or after. -/
+/-- **Moving the endpoints does not create new values** if `s ≤ φ s` whenever `φ s < φ t`: at each
+time `u`, the process of `V.mapTime φ hφ` is equal to the process of `V` at some time `t`, the same
+for all `ω`, or it is zero. -/
 theorem exists_mapTime_apply_eq_or_eq_zero (V : SimpleProcess E 𝓕) (hφ : Monotone φ)
     (hφ_le : ∀ ⦃s t⦄, φ s < φ t → s ≤ φ s) (u : ι) :
     (∃ t, V.mapTime φ hφ u = V t) ∨ V.mapTime φ hφ u = 0 := by
@@ -209,7 +212,8 @@ theorem exists_mapTime_apply_eq_or_eq_zero (V : SimpleProcess E 𝓕) (hφ : Mon
     refine Finset.sum_congr rfl fun p hp ↦ ?_
     simp only [Set.indicator_apply, hmem hp]
 
-/-- Moving the endpoints of a simple process does not increase the supremum of its norm. -/
+/-- If `s ≤ φ s` whenever `φ s < φ t`, moving the endpoints of a simple process along `φ` does not
+increase the supremum of its norm. -/
 theorem norm_mapTime_apply_le (V : SimpleProcess E 𝓕) (hφ : Monotone φ)
     (hφ_le : ∀ ⦃s t⦄, φ s < φ t → s ≤ φ s) {ω : Ω} {C : ℝ} (hV : ∀ t, ‖V t ω‖ ≤ C) (u : ι) :
     ‖V.mapTime φ hφ u ω‖ ≤ C := by
@@ -217,8 +221,9 @@ theorem norm_mapTime_apply_le (V : SimpleProcess E 𝓕) (hφ : Monotone φ)
   · exact ht ▸ hV t
   · simpa [h] using (norm_nonneg _).trans (hV ⊥)
 
-/-- The elementary integral of `V.mapTime φ hφ` pairs the heights of `V` on the intervals `(s, t]`
-with the increments of the integrator over the moved intervals `(φ s, φ t]`. -/
+/-- If `s ≤ φ s` whenever `φ s < φ t`, the elementary integral of `V.mapTime φ hφ` pairs the heights
+of `V` on the intervals `(s, t]` with the increments of the integrator over the moved intervals
+`(φ s, φ t]`. -/
 theorem integral_mapTime_apply {B : E →L[ℝ] F →L[ℝ] G} (V : SimpleProcess E 𝓕) (hφ : Monotone φ)
     (hφ_le : ∀ ⦃s t⦄, φ s < φ t → s ≤ φ s) (X : ι → Ω → F) (u : ι) (ω : Ω) :
     (V.mapTime φ hφ ●[B] X) u ω = ∑ p ∈ V.value.support,

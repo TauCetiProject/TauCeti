@@ -38,6 +38,9 @@ which is used to separate the two sides of a bipartition in signed-sum gap estim
 On a nonempty finite set, some element minimises `f` and, among the minimisers of `f`,
 minimises `g` (`Finset.exists_lexMin`); this is used to choose vertex atoms in the Watkins–Mader
 bound for vertex-transitive graphs.
+
+Rounding up to a finite set `D` containing `T`, that is sending `s` to the least point of `D` above
+`min s T`, is a monotone map (`TauCeti.exists_monotone_isLeast`).
 -/
 
 public section
@@ -145,5 +148,20 @@ theorem exists_between_image_of_forall_le {ι α : Type*} [LinearOrder α] [None
     · exact ⟨t.inf' ht g, by simp, fun j hj ↦ Finset.inf'_le g hj⟩
   · obtain ⟨m, hm, hmax⟩ := s.exists_max_image f hs
     exact ⟨f m, fun i hi ↦ hmax i hi, fun j hj ↦ hfg m hm j hj⟩
+
+/-- **Rounding up to a finite set** `D`: for `T ∈ D`, there is a monotone map sending every `s` to
+the least point of `D` above `min s T`. -/
+theorem exists_monotone_isLeast {ι : Type*} [LinearOrder ι] {D : Finset ι} {T : ι}
+    (hT : T ∈ D) :
+    ∃ φ : ι → ι, Monotone φ ∧ ∀ s, IsLeast (↑D ∩ Set.Ici (min s T)) (φ s) := by
+  have h (s : ι) : ∃ x, IsLeast (↑D ∩ Set.Ici (min s T)) x := by
+    have hne : (D.filter fun d ↦ min s T ≤ d).Nonempty :=
+      ⟨T, Finset.mem_filter.2 ⟨hT, min_le_right _ _⟩⟩
+    have := Finset.isLeast_min' _ hne
+    rw [Finset.coe_filter] at this
+    exact ⟨_, this⟩
+  choose φ hφ using h
+  exact ⟨φ, fun s t hst ↦ (hφ s).2
+    ⟨(hφ t).1.1, (min_le_min_right T hst).trans (hφ t).1.2⟩, hφ⟩
 
 end TauCeti

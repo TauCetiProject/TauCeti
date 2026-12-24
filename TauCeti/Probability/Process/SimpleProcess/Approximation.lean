@@ -8,7 +8,8 @@ module
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import TauCeti.Probability.Process.SimpleProcess.MapTime
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
-import TauCeti.Order.Monotone.LeApply
+import TauCeti.Data.Finset.Max
+import TauCeti.Order.Monotone.Basic
 import TauCeti.Topology.Order.Grid
 
 /-!
@@ -108,8 +109,8 @@ theorem tendsto_integral_integral_mapTime [l.IsCountablyGenerated] (V : SimplePr
     (fun ω ↦ ∑ _p ∈ V.value.support, ‖B‖ * C * (g ω + g ω)) (.of_forall fun n ↦ ?_)
     (.of_forall fun n ↦ ?_) (integrable_finsetSum _ fun p _ ↦ (hg.add hg).const_mul _)
     (hZ.mono fun ω hω ↦ V.tendsto_integral_mapTime_apply hω hφ hφT hle hlim)
-  · exact (memLp_integral_apply _ fun s hs ↦
-      memLp_one_iff_integrable.2 (hg.mono' (hZ_meas s hs) (hZ_le s hs))).aestronglyMeasurable
+  · exact (integrable_integral_apply _ fun s hs ↦
+      hg.mono' (hZ_meas s hs) (hZ_le s hs)).aestronglyMeasurable
   · have h_ae : ∀ᵐ ω ∂P, ∀ p ∈ V.value.support,
         ‖Z (φ n p.2) ω‖ ≤ g ω ∧ ‖Z (φ n p.1) ω‖ ≤ g ω :=
       (ae_ball_iff V.value.support.countable_toSet).2 fun p _ ↦

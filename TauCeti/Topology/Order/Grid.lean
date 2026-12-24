@@ -43,22 +43,10 @@ theorem exists_grids [SecondCountableTopology ι] (T : ι) :
     ∃ D : ℕ → Finset ι, Monotone D ∧ (∀ n, ∀ d ∈ D n, d ≤ T) ∧ (∀ n, T ∈ D n) ∧
       ∀ t ≤ T, ∀ b, t < b → ∀ᶠ n in atTop, ∃ d ∈ D n, d ∈ Ico t b := by
   classical
-  -- a countable set meeting every nonempty interval `[a, b)`
-  obtain ⟨S, hS_count, hS⟩ : ∃ S : Set ι, S.Countable ∧ ∀ ⦃a b⦄, a < b → ∃ d ∈ S, d ∈ Ico a b := by
-    obtain ⟨S, hS_count, hS⟩ := TopologicalSpace.exists_countable_dense ι
-    refine ⟨S ∪ {x | 𝓝[>] x = ⊥}, hS_count.union countable_setOfPred_isolated_right,
-      fun a b hab ↦ ?_⟩
-    rcases (Ioo a b).eq_empty_or_nonempty with h | h
-    · refine ⟨a, .inr ?_, left_mem_Ico.2 hab⟩
-      rw [mem_ofPred_eq, ← empty_mem_iff_bot, ← h]
-      exact Ioo_mem_nhdsGT hab
-    · obtain ⟨d, hd, hdS⟩ := hS.exists_mem_open isOpen_Ioo h
-      exact ⟨d, .inl hd, Ioo_subset_Ico_self hdS⟩
-  obtain ⟨d, hd⟩ :=
-    ((hS_count.mono inter_subset_left).insert T).exists_eq_range (insert_nonempty T (S ∩ Iic T))
-  have hdT (k : ℕ) : d k ≤ T := by
-    obtain h | h : d k ∈ insert T (S ∩ Iic T) := hd ▸ mem_range_self k
-    exacts [h.le, h.2]
+  -- a countable subset of `Iic T` meeting every interval `[t, b)` with `t ≤ T`
+  obtain ⟨S, hST, hS_count, hS⟩ := exists_countable_subset_mem_closure_inter_Ici (Iic T)
+  obtain ⟨d, hd⟩ := (hS_count.insert T).exists_eq_range (insert_nonempty T S)
+  have hdT (k : ℕ) : d k ≤ T := insert_subset self_mem_Iic hST (hd ▸ mem_range_self k)
   refine ⟨fun n ↦ insert T ((Finset.range n).image d), fun m n hmn ↦ ?_, fun n s hs ↦ ?_,
     fun n ↦ Finset.mem_insert_self _ _, fun t ht b htb ↦ ?_⟩
   · exact Finset.insert_subset_insert _ (Finset.image_subset_image (Finset.range_mono hmn))
@@ -66,14 +54,11 @@ theorem exists_grids [SecondCountableTopology ι] (T : ι) :
     · exact le_rfl
     · obtain ⟨k, -, rfl⟩ := Finset.mem_image.1 hs
       exact hdT k
-  · rcases ht.eq_or_lt with rfl | htT
-    · exact .of_forall fun n ↦ ⟨t, Finset.mem_insert_self _ _, left_mem_Ico.2 htb⟩
-    obtain ⟨s, hsS, hts, hsb⟩ := hS (lt_min htb htT)
-    obtain ⟨k, rfl⟩ : s ∈ range d :=
-      hd ▸ mem_insert_of_mem _ ⟨hsS, (hsb.trans_le (min_le_right _ _)).le⟩
+  · obtain ⟨s, hsb, hsS, hts⟩ := mem_closure_iff.1 (hS t ht) _ isOpen_Iio htb
+    obtain ⟨k, rfl⟩ : s ∈ range d := hd ▸ mem_insert_of_mem _ hsS
     filter_upwards [eventually_gt_atTop k] with n hn
     exact ⟨d k, Finset.mem_insert_of_mem (Finset.mem_image_of_mem d (Finset.mem_range.2 hn)), hts,
-      hsb.trans_le (min_le_left _ _)⟩
+      hsb⟩
 
 /-- If every interval `[t, b)` contains a point of `D n` for `n` large, then the least points of
 `D n` above `t` converge to `t`. -/
