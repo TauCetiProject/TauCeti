@@ -69,17 +69,14 @@ theorem SatisfiesWeightLaws.formalCharacter_congr (hG : SatisfiesWeightLaws D M 
 
 /-- **The character is additive on short exact sequences** `0 → M → N → P → 0` of `U_k`-linear maps
 between type-1 modules: `ch N = ch M + ch P`. The maps are graded by
-`SatisfiesWeightLaws.map_mem_piece`. -/
+`SatisfiesWeightLaws.isHomogeneous`. -/
 theorem SatisfiesWeightLaws.formalCharacter_eq_add_of_exact (hG : SatisfiesWeightLaws D M G.piece)
     (hH : SatisfiesWeightLaws D N H.piece) (hL : SatisfiesWeightLaws D P L.piece)
     {f : M →ₗ[IntegralFormBaseChange D k] N} {g : N →ₗ[IntegralFormBaseChange D k] P}
     (hinj : Function.Injective f) (hex : Function.Exact f g) (hsurj : Function.Surjective g) :
     H.formalCharacter = G.formalCharacter + L.formalCharacter :=
-  InternalGrading.formalCharacter_eq_add_of_exact
-    (LinearMap.isHomogeneous_def.2 fun _ _ hm ↦ by
-      rw [add_zero]; exact hG.map_mem_piece hH f hm)
-    (LinearMap.isHomogeneous_def.2 fun _ _ hm ↦ by
-      rw [add_zero]; exact hH.map_mem_piece hL g hm) hinj hex hsurj
+  InternalGrading.formalCharacter_eq_add_of_exact (hG.isHomogeneous hH f) (hH.isHomogeneous hL g)
+    hinj hex hsurj
 
 /-- The character of a type-1 module is the sum of those of a `U_k`-submodule and of the quotient by
 it. Every `U_k`-submodule is graded, by `SatisfiesWeightLaws.isHomogeneous_submodule`. -/
