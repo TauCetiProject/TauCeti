@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.PartiallyPeriodic.WholeSpace
-public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
-import TauCeti.Analysis.Calculus.BumpFunction.LatticePartition
+public import TauCeti.Analysis.Calculus.BumpFunction.DiscreteSubgroupPartition
 import TauCeti.Algebra.BigOperators.MultiIndexChoose
 import TauCeti.Analysis.Normed.Group.HasSumSq
 import TauCeti.Analysis.Normed.Operator.Banach
@@ -16,8 +15,6 @@ import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 import TauCeti.MeasureTheory.Group.FundamentalDomain.Trivial
 import TauCeti.MeasureTheory.Group.FundamentalDomain.Discrete
 import TauCeti.MeasureTheory.Group.FundamentalDomain.Invariant
-import TauCeti.Topology.Algebra.Group.DiscreteSubgroup
-import Mathlib.Algebra.Module.ZLattice.Basic
 
 /-!
 # Localisation of partially periodic Sobolev functions
@@ -37,14 +34,14 @@ partially periodic functions.
 
 ## Main results
 
-* `TauCeti.PartiallyPeriodicSobolev.exists_hasSum_translates_eq_one`: there is a smooth function
-  with compact support on `V` whose translates by `Λ` sum to `1`.
-* `TauCeti.PartiallyPeriodicSobolev.locallyFinite_support_translate`: the translates of `χ ∘ π` by
-  `Λ` have locally finite supports.
 * `TauCeti.PartiallyPeriodicSobolev.hasSum_localize_sub`: `u = ∑ λ, τ_λ ((χ ∘ π) u)` almost
   everywhere.
 * `TauCeti.PartiallyPeriodicSobolev.exists_norm_le_mul_norm_localize`: the bound of the norm of `u`
   by that of `(χ ∘ π) u`, which with the boundedness of `localize` gives the equivalence of norms.
+
+The projection `π` is `AddSubgroup.spanProjection`. A function `χ` whose translates sum to `1`
+exists by `AddSubgroup.exists_hasSum_translates_eq_one`, and the translates of `χ ∘ π` have locally
+finite supports by `AddSubgroup.locallyFinite_support_translate`.
 
 ## Proof
 
@@ -58,6 +55,7 @@ sum is at most `N` times the sum of the squares, and unfolding the integral over
 
 public section
 
+open AddSubgroup (spanProjection periodInSpan spanProjection_sub)
 open Filter Function MeasureTheory Set TopologicalSpace
 open scoped ContDiff ENNReal Pointwise Topology
 
@@ -65,65 +63,6 @@ namespace TauCeti.PartiallyPeriodicSobolev
 
 variable {n : ℕ} {Λ : AddSubgroup (EuclideanSpace ℝ (Fin n))} {k : ℕ}
   {F : Set (EuclideanSpace ℝ (Fin n))}
-
-variable (Λ) in
-/-- The orthogonal projection of the covering space to the real span of the periods. -/
-noncomputable abbrev spanProjection :
-    EuclideanSpace ℝ (Fin n) →L[ℝ] Submodule.span ℝ (Λ : Set (EuclideanSpace ℝ (Fin n))) :=
-  (Submodule.span ℝ (Λ : Set (EuclideanSpace ℝ (Fin n)))).orthogonalProjectionOnto
-
-/-- A period, as an element of the span of the periods. -/
-abbrev periodInSpan (a : Λ) : Submodule.span ℝ (Λ : Set (EuclideanSpace ℝ (Fin n))) :=
-  ⟨a, Submodule.subset_span a.property⟩
-
-/-- The projection to the span of the periods fixes the periods. -/
-theorem spanProjection_coe (a : Λ) :
-    spanProjection Λ (a : EuclideanSpace ℝ (Fin n)) = periodInSpan a :=
-  Submodule.orthogonalProjectionOnto_mem_subspace_eq_self (periodInSpan a)
-
-/-- Translating a point by a period translates its projection by the same period. -/
-theorem spanProjection_sub (x : EuclideanSpace ℝ (Fin n)) (a : Λ) :
-    spanProjection Λ (x - a) = spanProjection Λ x - periodInSpan a := by
-  rw [map_sub, spanProjection_coe]
-
-section Tube
-
-variable [DiscreteTopology Λ]
-  {K : Set (Submodule.span ℝ (Λ : Set (EuclideanSpace ℝ (Fin n))))}
-
-/-- A point lies in boundedly many translates of the tube over a compact set. -/
-private theorem exists_encard_le (hK : IsCompact K) : ∃ N : ℕ, ∀ x : EuclideanSpace ℝ (Fin n),
-    {a : Λ | a +ᵥ x ∈ spanProjection Λ ⁻¹' K}.encard ≤ N := by
-  obtain ⟨N, hN⟩ := Λ.exists_forall_encard_vadd_mem_le (hK.image continuous_subtypeVal)
-  refine ⟨N, fun x ↦ (encard_le_encard fun a ha ↦ ?_).trans (hN (spanProjection Λ x))⟩
-  refine ⟨spanProjection Λ (a +ᵥ x), ha, ?_⟩
-  rw [AddSubgroup.vadd_def, vadd_eq_add, map_add, spanProjection_coe]
-  rfl
-
-/-- Only finitely many translates of the tube over a compact set meet a compact set. -/
-private theorem finite_setOf_exists_mem (hK : IsCompact K) {B : Set (EuclideanSpace ℝ (Fin n))}
-    (hB : IsCompact B) : {a : Λ | ∃ y ∈ B, spanProjection Λ (y - a) ∈ K}.Finite := by
-  have hC : IsCompact ((fun p : EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n) ↦ p.1 - p.2) ''
-      (((fun y ↦ (spanProjection Λ y : EuclideanSpace ℝ (Fin n))) '' B) ×ˢ
-        ((↑) '' K : Set (EuclideanSpace ℝ (Fin n))))) :=
-    ((hB.image (continuous_subtypeVal.comp (spanProjection Λ).continuous)).prod
-      (hK.image continuous_subtypeVal)).image continuous_sub
-  refine (Λ.finite_preimage_coe_of_isCompact hC).subset ?_
-  rintro a ⟨y, hy, hya⟩
-  refine ⟨(_, _), ⟨⟨y, hy, rfl⟩, ⟨_, hya, rfl⟩⟩, ?_⟩
-  rw [spanProjection_sub]
-  simp
-
-/-- **The translates by `Λ` of a function on the tube over a compact set are locally finite.** -/
-theorem locallyFinite_support_translate
-    {χ : Submodule.span ℝ (Λ : Set (EuclideanSpace ℝ (Fin n))) → ℝ} (hχc : HasCompactSupport χ) :
-    LocallyFinite fun a : Λ ↦ support fun x ↦ χ (spanProjection Λ (x - a)) := fun x ↦ by
-  refine ⟨Metric.closedBall x 1, Metric.closedBall_mem_nhds x one_pos,
-    (finite_setOf_exists_mem hχc.isCompact (isCompact_closedBall x 1)).subset ?_⟩
-  rintro a ⟨y, hy, hyB⟩
-  exact ⟨y, hyB, subset_tsupport _ hy⟩
-
-end Tube
 
 /-! ### Derivatives of the cutoff function -/
 
@@ -164,10 +103,11 @@ private theorem hasSum_cutoffDeriv [DiscreteTopology Λ] (hχ : ContDiff ℝ ∞
     (x : EuclideanSpace ℝ (Fin n)) :
     HasSum (fun a : Λ ↦ cutoffDeriv χ i (spanProjection Λ (x - a))) 0 := by
   classical
-  set S := (finite_setOf_exists_mem hKc (isCompact_closedBall x 1)).toFinset
+  have hfin := Λ.finite_setOf_exists_spanProjection_sub_mem hKc (isCompact_closedBall x 1)
+  set S := hfin.toFinset
   have hnot {a : Λ} (ha : a ∉ S) {y : EuclideanSpace ℝ (Fin n)} (hy : y ∈ Metric.closedBall x 1) :
       spanProjection Λ (y - a) ∉ K := fun h ↦
-    ha ((finite_setOf_exists_mem hKc (isCompact_closedBall x 1)).mem_toFinset.2 ⟨y, hy, h⟩)
+    ha (hfin.mem_toFinset.2 ⟨y, hy, h⟩)
   -- Near `x` the sum over all of `Λ` is the finite sum over `S`.
   have hconst : (fun y ↦ ∑ a ∈ S, χ (spanProjection Λ (y - a))) =ᶠ[𝓝 x] fun _ ↦ c := by
     filter_upwards [Metric.closedBall_mem_nhds x one_pos] with y hy
@@ -216,7 +156,7 @@ private theorem exists_eLpNorm_cutoff_mul_le (hF : IsAddFundamentalDomain Λ F v
       eLpNorm (fun x ↦ χ (spanProjection Λ x) * q x) 2 volume ≤
         C * eLpNorm q 2 (volume.restrict F) := by
   have : Countable Λ := countable_of_Lindelof_of_discrete
-  obtain ⟨N, hN⟩ := exists_encard_le hKc
+  obtain ⟨N, hN⟩ := Λ.exists_encard_vadd_mem_preimage_spanProjection_le hKc
   have hT : MeasurableSet (spanProjection Λ ⁻¹' K) :=
     hKc.measurableSet.preimage (spanProjection Λ).continuous.measurable
   obtain ⟨M, hM⟩ := (HasCompactSupport.of_support_subset_isCompact hKc
@@ -258,7 +198,7 @@ private theorem isPiece_mul (hF : IsAddFundamentalDomain Λ F volume) (hχ : Con
   · have hall : ∀ᵐ x, ∀ a : Λ, q (x + -(a : EuclideanSpace ℝ (Fin n))) = q x :=
       ae_all_iff.2 fun a ↦ hq _ (Λ.neg_mem a.property)
     filter_upwards [hall] with x hx
-    refine Eq.mpr (congrArg (HasSum · _) (funext fun a ↦ ?_)) ((hc x).mul_right (q x))
+    refine ((hc x).mul_right (q x)).congr_fun fun a ↦ ?_
     simp only [sub_eq_add_neg, hx a]
 
 private theorem IsPiece.congr {q p p' : EuclideanSpace ℝ (Fin n) → ℝ} (h : IsPiece χ K q p)
@@ -350,7 +290,7 @@ private theorem IsPiece.setLIntegral_le (hF : IsAddFundamentalDomain Λ F volume
       have hset : {a : Λ | spanProjection Λ (x - a) ∈ K} =
           Neg.neg ⁻¹' {a : Λ | a +ᵥ x ∈ spanProjection Λ ⁻¹' K} := by
         ext a
-        simp [AddSubgroup.vadd_def, sub_eq_neg_add]
+        simp [AddSubgroup.vadd_def, sub_eq_neg_add, -AddSubgroup.spanProjection_coe]
       rw [hset, encard_preimage_of_injective_subset_range neg_injective (by simp)]
       exact hN x
     simpa only [one_mul] using hqx.eNorm_sq_le_of_encard_le hx hcard
@@ -452,7 +392,7 @@ theorem localize_ae_eq (hχ : ContDiff ℝ ∞ χ) (hχc : HasCompactSupport χ)
 
 /-- **Reconstruction**: if the translates of `χ` by the periods sum to `1`, then almost everywhere a
 function in `Hᵏ_Λ` is the sum of the translates of its localisation. The sum is locally finite by
-`locallyFinite_support_translate`. -/
+`AddSubgroup.locallyFinite_support_translate`. -/
 theorem hasSum_localize_sub (hχ : ContDiff ℝ ∞ χ) (hχc : HasCompactSupport χ)
     (hsum : ∀ v, HasSum (fun a : Λ ↦ χ (v - periodInSpan a)) 1) (x : sobolevSpace Λ k) :
     ∀ᵐ z, HasSum
@@ -470,18 +410,17 @@ theorem hasSum_localize_sub (hχ : ContDiff ℝ ∞ χ) (hχc : HasCompactSuppor
   have h := (hsum (spanProjection Λ z)).mul_right
     ((x : EuclideanSpace ℝ (Fin n) →ₘ[volume] ℝ) z)
   rw [one_mul] at h
-  refine Eq.mpr (congrArg (HasSum · _) (funext fun a ↦ ?_)) h
+  refine h.congr_fun fun a ↦ ?_
   rw [hz₂, sub_eq_add_neg z, hz₁, ← sub_eq_add_neg, spanProjection_sub]
 
 /-- **The localisation is bounded below**: if the translates of `χ` by the periods sum to `1`, then
 the norm of `u` in `Hᵏ_Λ` is at most a constant times the norm of `(χ ∘ π) u` in `Hᵏ` of the whole
-space. The constant is the square root of a bound for the number of translates of the support of
-`χ ∘ π` that contain a given point, and does not depend on `k`. -/
+space. The constant does not depend on `k`. -/
 theorem exists_norm_le_mul_norm_localize (hχ : ContDiff ℝ ∞ χ) (hχc : HasCompactSupport χ)
     (hsum : ∀ v, HasSum (fun a : Λ ↦ χ (v - periodInSpan a)) 1) :
     ∃ C : ℝ, ∀ (k : ℕ) (x : sobolevSpace Λ k), ‖x‖ ≤ C * ‖localize k hχ hχc x‖ := by
   obtain ⟨F, hF⟩ := (Λ.hasAddFundamentalDomain_add_left volume).ExistsIsAddFundamentalDomain
-  obtain ⟨N, hN⟩ := exists_encard_le (Λ := Λ) hχc.isCompact
+  obtain ⟨N, hN⟩ := Λ.exists_encard_vadd_mem_preimage_spanProjection_le hχc.isCompact
   refine ⟨√N, fun k x ↦ ?_⟩
   obtain ⟨g, hg⟩ := exists_isWeakDerivFamily x
   obtain ⟨h, hh, hp⟩ := exists_family_localize hF hχ hχc x hg
@@ -507,44 +446,5 @@ theorem exists_norm_le_mul_norm_localize (hχ : ContDiff ℝ ∞ χ) (hχc : Has
   exact Real.sqrt_le_sqrt hreal
 
 end Localize
-
-/-! ### Existence of the cutoff function -/
-
-variable (Λ) in
-/-- **A smooth partition of unity by the translates of one function**: there is a nonnegative smooth
-function with compact support on the span of a discrete group of periods whose translates by the
-periods sum to `1`. -/
-theorem exists_hasSum_translates_eq_one [DiscreteTopology Λ] :
-    ∃ χ : Submodule.span ℝ (Λ : Set (EuclideanSpace ℝ (Fin n))) → ℝ, ContDiff ℝ ∞ χ ∧
-      HasCompactSupport χ ∧ (∀ v, 0 ≤ χ v) ∧
-        ∀ v, HasSum (fun a : Λ ↦ χ (v - periodInSpan a)) 1 := by
-  -- Integral coordinates on the span turn `Λ` into the integer lattice.
-  let L : Submodule ℤ (EuclideanSpace ℝ (Fin n)) := Λ.toIntSubmodule
-  have : DiscreteTopology L := inferInstanceAs (DiscreteTopology Λ)
-  let V := Submodule.span ℝ (Λ : Set (EuclideanSpace ℝ (Fin n)))
-  let M := ZLattice.comap ℝ L V.subtype
-  have : DiscreteTopology M :=
-    ZLattice.comap_discreteTopology ℝ L continuous_subtypeVal Subtype.val_injective
-  have : IsZLattice ℝ M := ⟨Submodule.span_span_coe_preimage⟩
-  let b := Module.finBasis ℤ M
-  let φ : V ≃L[ℝ] EuclideanSpace ℝ (Fin (Module.finrank ℤ M)) :=
-    (b.ofZLatticeBasis ℝ M).equivFun.toContinuousLinearEquiv.trans (EuclideanSpace.equiv _ ℝ).symm
-  let toM : Λ ≃ M :=
-    { toFun := fun a ↦ ⟨⟨a, Submodule.subset_span a.property⟩, a.property⟩
-      invFun := fun m ↦ ⟨m, m.property⟩
-      left_inv := fun _ ↦ rfl
-      right_inv := fun _ ↦ rfl }
-  let σ : Λ ≃ (Fin (Module.finrank ℤ M) → ℤ) := toM.trans b.equivFun.toEquiv
-  have hσ (a : Λ) : φ (toM a : V) = latticePoint (σ a) := by
-    ext i
-    have h : φ (toM a : V) i = (b.ofZLatticeBasis ℝ M).repr (toM a : V) i := rfl
-    rw [h, Module.Basis.ofZLatticeBasis_repr_apply, latticePoint_apply]
-    rfl
-  refine ⟨fun v ↦ latticeBump _ (φ v), contDiff_latticeBump.comp φ.contDiff,
-    hasCompactSupport_latticeBump.comp_homeomorph φ.toHomeomorph,
-    fun v ↦ latticeBump_nonneg _, fun v ↦ ?_⟩
-  refine Eq.mpr (congrArg (HasSum · _) (funext fun a ↦ ?_))
-    (σ.hasSum_iff.2 (hasSum_latticeBump_sub (φ v)))
-  exact congrArg (latticeBump _) ((map_sub φ v _).trans (congrArg (φ v - ·) (hσ a)))
 
 end TauCeti.PartiallyPeriodicSobolev

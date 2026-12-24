@@ -86,6 +86,7 @@ theorem toLpRestrict_injective (hF : IsAddFundamentalDomain Λ F volume) :
   exact (toLpRestrict_ae_eq hF x).symm.trans (hxy ▸ toLpRestrict_ae_eq hF y)
 
 /-- The norm of `H⁰_Λ` is the `L²` norm over a fundamental domain. -/
+@[simp]
 theorem norm_toLpRestrict_zero (hF : IsAddFundamentalDomain Λ F volume) (x : sobolevSpace Λ 0) :
     ‖toLpRestrict hF x‖ = ‖x‖ := by
   rw [← toReal_eNorm, ← toReal_eNorm]

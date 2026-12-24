@@ -223,7 +223,9 @@ theorem coe_wkpEquiv_symm_ae_eq (w : Wkp (volume : Measure (EuclideanSpace ℝ (
   simpa only [ContinuousLinearEquiv.apply_symm_apply] using
     (value_wkpEquiv_ae_eq ((wkpEquiv n k).symm w)).symm
 
-/-- **At order `0` the two norms agree.** -/
+/-- **At order `0` the two norms agree.** (Not `@[simp]`: the type `Wkp … 0` reduces through the
+recursion on the order, and the `simpNF` linter finds that the left-hand side does not simplify with
+the lemma. The same holds for `norm_wkpEquiv_one`.) -/
 theorem norm_wkpEquiv_zero (x : sobolevSpace (⊥ : AddSubgroup (EuclideanSpace ℝ (Fin n))) 0) :
     ‖wkpEquiv n 0 x‖ = ‖x‖ := by
   rw [← norm_toLpRestrict_zero isAddFundamentalDomain_bot_top x, ← value_wkpEquiv, Wkp.value_zero]

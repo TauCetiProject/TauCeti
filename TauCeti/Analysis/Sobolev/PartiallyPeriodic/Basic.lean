@@ -110,12 +110,9 @@ theorem _root_.TauCeti.IsWeakDerivFamily.sobolevNormSq_one_eq {u : EuclideanSpac
       exact ⟨i, Finset.mem_univ i, by rw [hβ0, zero_add]⟩
     · rintro ⟨i, -, rfl⟩
       simp
-  have hinj : Injective fun i : Fin n ↦ (Pi.single i 1 : Fin n → ℕ) := fun i j hij ↦ by
-    by_contra hne
-    simpa [Pi.single_eq_of_ne hne] using congrFun hij i
   rw [hg.sobolevNormSq_eq, derivativeFamilyNormSq_def, Finset.sum_range_succ,
     Finset.sum_range_one, Finset.Nat.antidiagonalTuple_zero_right, Finset.sum_singleton, hset,
-    Finset.sum_image hinj.injOn]
+    Finset.sum_image (Pi.single_left_injective one_ne_zero).injOn]
   simp only [hg.zero_eq]
 
 /-- Finite mixed Sobolev norm is equivalent to a global weak derivative family of finite norm. -/
