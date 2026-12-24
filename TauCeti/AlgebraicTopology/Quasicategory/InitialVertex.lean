@@ -46,7 +46,8 @@ Terminal vertices of `X` are the initial vertices of `Xᵒᵖ`
 (`CategoryTheory.nerve.opIso`), a vertex of the nerve of a category is initial exactly when it is
 an initial object (`CategoryTheory.nerve.isInitialVertex_iff`), and the first vertex of `Δ[n]` is
 initial (`SSet.stdSimplex.isInitialVertex_zero`). Every vertex of a terminal simplicial set, such
-as `Δ[0]`, is initial (`SSet.isInitialVertex_of_isTerminal`). A simplicial set with an initial
+as `Δ[0]`, is initial (`SSet.isInitialVertex_of_isTerminal`). The inclusion of an initial vertex is
+left anodyne (`SSet.IsInitialVertex.leftAnodyneExtensions_const`). A simplicial set with an initial
 vertex or a terminal vertex is weakly contractible (`SSet.IsInitialVertex.isWeaklyContractible`,
 `SSet.IsTerminalVertex.isWeaklyContractible`). Trivial fibrations preserve and reflect initial
 vertices and terminal vertices (`SSet.isInitialVertex_app_iff_of_rlp_monomorphisms`,
@@ -178,6 +179,36 @@ theorem isInitialVertex_iff_rlp_monomorphisms_π (x : X _⦋0⦌) :
     ← cancel_right_of_respectsIso (monomorphisms SSet.{u}).rlp _
       (opFunctorCompOpFunctorIso.hom.app X),
     ← coslice.opSliceIso_inv_comp_π, cancel_left_of_respectsIso (monomorphisms SSet.{u}).rlp]
+
+open MorphismProperty in
+/-- The inclusion of an initial vertex is left anodyne. -/
+theorem IsInitialVertex.leftAnodyneExtensions_const {x : X _⦋0⦌} (hx : X.IsInitialVertex x) :
+    leftAnodyneExtensions (const x : Δ[0] ⟶ X) := by
+  -- The projection of the coslice under `x` has a section `s` sending `x` to the identity vertex.
+  have : Mono (const x : Δ[0] ⟶ X) := stdSimplex.isTerminalObj₀.mono_from _
+  have sq : CommSq (const (coslice.idVertex x) : Δ[0] ⟶ _) (const x)
+      (coslice.π (const x : Δ[0] ⟶ X)) (𝟙 X) :=
+    ⟨by rw [const_comp, coslice.π_app_idVertex, Category.comp_id]⟩
+  have hπ := (isInitialVertex_iff_rlp_monomorphisms_π x).1 hx
+  rw [yonedaEquiv_symm_zero] at hπ
+  have := hπ _ (monomorphisms.infer_property (const x : Δ[0] ⟶ X))
+  let s := sq.lift
+  -- The section gives a retraction `θ` of `X ⟶ Δ[0] ⋆ X` which is constant on `Δ[0] ⋆ {x}`.
+  let θ : join Δ[0] X ⟶ X := (coslice.homEquiv s).val
+  have hθ : join.inr Δ[0] X ≫ θ = 𝟙 X := by rw [← coslice.comp_π, sq.fac_right]
+  have hθ' : join.map (𝟙 _) (const x : Δ[0] ⟶ X) ≫ θ = const x := by
+    rw [← coslice.homEquiv_comp_coe, sq.fac_left, coslice.const_idVertex, Equiv.apply_symm_apply]
+  have hj := join.leftAnodyneExtensions_map_id_stdSimplex_zero (const x : Δ[0] ⟶ X)
+  rw [leftAnodyneExtensions_eq_llp] at hj ⊢
+  -- So a lift of `θ ≫ b` relative to `Δ[0] ⋆ {x}` restricts to a lift of `b` relative to `x`.
+  refine fun E T p hp ↦ ⟨fun {a b} w ↦ ?_⟩
+  have w' : CommSq (stdSimplex.isTerminalObj₀.from _ ≫ a) (join.map (𝟙 _) (const x)) p
+      (θ ≫ b) :=
+    ⟨by rw [Category.assoc, w.w, reassoc_of% hθ', ← Category.assoc, comp_const]⟩
+  have := hj p hp
+  refine ⟨⟨⟨join.inr _ _ ≫ w'.lift, ?_, by rw [Category.assoc, w'.fac_right, reassoc_of% hθ]⟩⟩⟩
+  rw [← join.inr_map_assoc, w'.fac_left, ← Category.assoc,
+    stdSimplex.isTerminalObj₀.hom_ext (_ ≫ _) (𝟙 _), Category.id_comp]
 
 /-- A simplicial set with an initial vertex is weakly contractible. -/
 lemma IsInitialVertex.isWeaklyContractible {x : X _⦋0⦌} (hx : X.IsInitialVertex x) :

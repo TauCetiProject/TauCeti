@@ -9,7 +9,7 @@ public import TauCeti.AlgebraicTopology.Quasicategory.FullSubcategory
 public import TauCeti.AlgebraicTopology.Quasicategory.RightKanExtension.Basic
 public import TauCeti.AlgebraicTopology.SimplicialSet.WeaklyContractible
 import Mathlib.CategoryTheory.LiftingProperties.Limits
-import TauCeti.AlgebraicTopology.Quasicategory.RightKanExtension.PrismComma
+import TauCeti.AlgebraicTopology.Quasicategory.RightKanExtension.Prism.Comma
 import TauCeti.AlgebraicTopology.Quasicategory.RightKanExtension.Strict
 import TauCeti.AlgebraicTopology.SimplicialSet.RelativeExtension
 import TauCeti.AlgebraicTopology.SimplicialSet.TrivialFibration.Fiber
@@ -38,16 +38,16 @@ extends a map from a union to the prism `B ⊗ Δ[n + 1]`
 
 ## Main results
 
-* `SSet.exists_extension_forall_isLimit_pointwiseCone`: the existence of strict right Kan extensions
-  along the inclusion of a full subcategory.
+* `SSet.exists_forall_isLimit_pointwiseCone_fullEnhancedSubcategory_ι`: the existence of strict
+  right Kan extensions along the inclusion of a full subcategory.
 * `SSet.rightKanExtensions.rlp_restriction`: for a full subcategory, the restriction is a trivial
   fibration.
 * `SSet.rightKanExtensions.kanComplex_and_isWeaklyContractible_fiber`: its fibres are contractible
   Kan complexes.
 * `SSet.rightKanExtensions.isIso_restriction`: along an isomorphism the restriction is an
   isomorphism.
-* `SSet.rightKanExtensions_of_not_nonempty`: along a map from an empty simplicial set, the right Kan
-  extensions are the maps with terminal values.
+* `SSet.rightKanExtensions_eq_of_not_nonempty`: along a map from an empty simplicial set, the
+  right Kan extensions are the maps with terminal values.
 
 ## References
 
@@ -162,8 +162,8 @@ theorem hasLiftingProperty_boundary_restriction [Quasicategory B] [Quasicategory
       -- The restriction of `f` to the last end is the value of `t` at the last vertex.
       have hv : ihomObj₀Equiv B D (t.app _ (boundary.vertex n (Fin.last (n + 1)))).val =
           lift (𝟙 B) (const (boundary.vertex n (Fin.last (n + 1)))) ≫ unionProd.ι₁ S _ ≫ f := by
-        rw [hf, ← ihomObj₀Equiv_app]
-        rfl
+        rw [hf, ← ihomObj₀Equiv_app, NatTrans.comp_app_apply, Subfunctor.ι_app,
+          TypeCat.ofHom_apply]
       rw [← hv]
       exact (mem_fullEnhancedSubcategory_obj_zero_iff _ _).1 (t.app _ _).property x
   -- The vertices of `Δ[n + 1]` lie in the boundary, so the lift stays in the full subcategory.
@@ -214,7 +214,7 @@ subcategory of a quasicategory `B` on `P` to a quasicategory. If the comma diagr
 vertex of `B` outside `P` has a limit cone, then `F` has an extension to `B`, equal to `F` on the
 full subcategory, all of whose pointwise cones are limit cones. This is the dual of HTT Lemma
 4.3.2.13 for a base that is a point. -/
-theorem exists_extension_forall_isLimit_pointwiseCone
+theorem exists_forall_isLimit_pointwiseCone_fullEnhancedSubcategory_ι
     {F : (B.fullEnhancedSubcategory P : SSet) ⟶ D}
     (hF : ∀ b, ¬ P b → ∃ c, slice.IsLimit (comma.π (B.fullEnhancedSubcategory P).ι b ≫ F) c) :
     ∃ (G : B ⟶ D) (h : (B.fullEnhancedSubcategory P).ι ≫ G = F),
@@ -239,7 +239,7 @@ theorem rlp_restriction :
   · refine ⟨fun {t b} sq ↦ ?_⟩
     obtain ⟨⟨F, hF⟩, rfl⟩ := yonedaEquiv.symm.surjective b
     obtain ⟨F, rfl⟩ := (ihomObj₀Equiv _ D).symm.surjective F
-    obtain ⟨G, rfl, hG⟩ := exists_extension_forall_isLimit_pointwiseCone
+    obtain ⟨G, rfl, hG⟩ := exists_forall_isLimit_pointwiseCone_fullEnhancedSubcategory_ι
       fun b _ ↦ mem_rightKanExtendable_iff.1 hF b
     refine ⟨⟨⟨yonedaEquiv.symm ⟨_, mem_rightKanExtensions_iff.2 hG⟩, ?_, ?_⟩⟩⟩
     · ext
@@ -311,7 +311,7 @@ variable (D) (hA : ¬ A.Nonempty) (i : A ⟶ B)
 include hA
 
 /-- If `A` is empty, the right Kan extensions along `A ⟶ B` are the maps with terminal values. -/
-lemma rightKanExtensions_of_not_nonempty :
+lemma rightKanExtensions_eq_of_not_nonempty :
     rightKanExtensions D i = ((ihom B).obj D).fullEnhancedSubcategory fun G ↦
       ∀ b, D.IsTerminalVertex ((ihomObj₀Equiv B D G).app _ b) := by
   refine congrArg (fullEnhancedSubcategory _) (funext fun G ↦ propext (forall_congr' fun b ↦ ?_))
@@ -338,7 +338,7 @@ example {d : D _⦋0⦌} (hd : D.IsTerminalVertex d) :
     have : IsIso (rightKanExtendable D i).ι := by rw [h]; infer_instance
     exact (isTerminalTensorUnit.ofIso (powZero (isInitialOfNotNonempty hA)).symm).ofIso
       (asIso (rightKanExtendable D i).ι).symm
-  rw [← rightKanExtensions_of_not_nonempty D hA i]
+  rw [← rightKanExtensions_eq_of_not_nonempty D hA i]
   exact (rlp_monomorphisms_iff_kanComplex_and_isWeaklyContractible_of_isTerminal hT _).1
     (rightKanExtensions.rlp_restriction D _)
 
@@ -346,7 +346,7 @@ example {d : D _⦋0⦌} (hd : D.IsTerminalVertex d) :
 that is no right Kan extension along the inclusion of the empty full subcategory. -/
 example (hD : ∀ d, ¬ D.IsTerminalVertex d) {b : B _⦋0⦌} :
     ¬ (rightKanExtensions D (B.fullEnhancedSubcategory fun _ ↦ False).ι : SSet).Nonempty := by
-  rw [rightKanExtensions_of_not_nonempty D (fun ⟨a⟩ ↦
+  rw [rightKanExtensions_eq_of_not_nonempty D (fun ⟨a⟩ ↦
     (mem_fullEnhancedSubcategory_obj_zero_iff _ _).1 a.property)]
   exact fun ⟨G⟩ ↦ hD _ ((mem_fullEnhancedSubcategory_obj_zero_iff _ _).1 G.property b)
 

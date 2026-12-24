@@ -7,9 +7,8 @@ module
 
 public import TauCeti.AlgebraicTopology.Quasicategory.Limit.Edge
 public import TauCeti.AlgebraicTopology.Quasicategory.RightKanExtension.Comma
-public import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.LeftRight.Basic
 import TauCeti.AlgebraicTopology.Quasicategory.Final.Colimit
-import TauCeti.AlgebraicTopology.Quasicategory.RightKanExtension.PrismCone
+import TauCeti.AlgebraicTopology.Quasicategory.Limit.ConeExtension
 import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.LeftRight.Join
 
 /-!
@@ -24,14 +23,12 @@ identity vertex is a trivial fibration.
 
 ## Main definitions
 
-* `SSet.coslice.idVertex`, `SSet.comma.idVertex`: the identity vertices.
+* `SSet.comma.idVertex`: the identity vertex of a comma simplicial set.
 * `SSet.comma.restrictIdVertex`: the restriction of cones over a comma diagram to the identity
   vertex.
 
 ## Main results
 
-* `SSet.IsInitialVertex.leftAnodyneExtensions_const`: the inclusion of an initial vertex is
-  left anodyne.
 * `SSet.comma.isInitialVertex_idVertex`, `SSet.comma.rlp_restrictIdVertex`,
   `SSet.comma.isLimit_pointwiseCone_app`: the identity vertex is initial, with the two consequences
   above.
@@ -53,70 +50,6 @@ namespace SSet
 
 variable {A B C : SSet.{u}}
 
-namespace coslice
-
-/-- The vertex of the coslice `B_{b/}` given by the identity of `b`. -/
-noncomputable def idVertex (b : B _⦋0⦌) : (coslice (const b : Δ[0] ⟶ B)) _⦋0⦌ :=
-  yonedaEquiv (homEquiv.symm ⟨const b, comp_const ..⟩)
-
-/-- The map classifying the identity vertex corresponds to the constant map at `b`. -/
-lemma const_idVertex (b : B _⦋0⦌) : (const (idVertex b) : Δ[0] ⟶ _) =
-    homEquiv.symm ⟨const b, comp_const ..⟩ :=
-  yonedaEquiv.injective (by rw [yonedaEquiv_const, idVertex])
-
-/-- The identity vertex of a coslice lies over the base vertex. -/
--- Not `@[simp]`: `SSet.coslice.π_app` rewrites the left-hand side.
-lemma π_app_idVertex (b : B _⦋0⦌) : (π _).app _ (idVertex b) = b := by
-  rw [idVertex, ← yonedaEquiv_comp, comp_π, Equiv.apply_symm_apply, comp_const, yonedaEquiv_const]
-
-/-- Postcomposition of cocones with `g` preserves identity vertices. -/
-lemma map_app_idVertex {b : B _⦋0⦌} {c : C _⦋0⦌} (g : B ⟶ C) (h : g.app _ b = c) :
-    (map (𝟙 _) g (by rw [Category.id_comp, const_comp, h])).app _ (idVertex b) = idVertex c := by
-  subst h
-  refine objEquiv.injective (Subtype.ext ?_)
-  rw [objEquiv_map_app_coe, objEquiv_apply, objEquiv_apply, idVertex, idVertex,
-    Equiv.symm_apply_apply, Equiv.symm_apply_apply, Equiv.apply_symm_apply, Equiv.apply_symm_apply,
-    const_comp, comp_const]
-
-/-- The identity vertex is initial in the coslice of a quasicategory. -/
-lemma isInitialVertex_idVertex [Quasicategory B] (b : B _⦋0⦌) :
-    (coslice (const b : Δ[0] ⟶ B)).IsInitialVertex (idVertex b) := by
-  rw [← isColimit_iff, isColimit_iff_isEquivalence_edge _ (stdSimplex.obj₀Equiv.symm 0)]
-  refine (Edge.isEquivalence_iff_of_edge_eq ?_).1 (Edge.isEquivalence_id b)
-  rw [edge_edge, objEquiv_apply, idVertex, Equiv.symm_apply_apply, Equiv.apply_symm_apply,
-    comp_const, comp_const, Edge.id_edge, σ_zero_eq_yonedaEquiv_const]
-
-end coslice
-
-/-- The inclusion of an initial vertex is left anodyne. -/
-theorem IsInitialVertex.leftAnodyneExtensions_const {x : B _⦋0⦌} (hx : B.IsInitialVertex x) :
-    leftAnodyneExtensions (const x : Δ[0] ⟶ B) := by
-  -- The projection of the coslice under `x` has a section `s` sending `x` to the identity vertex.
-  have : Mono (const x : Δ[0] ⟶ B) := stdSimplex.isTerminalObj₀.mono_from _
-  have sq : CommSq (const (coslice.idVertex x) : Δ[0] ⟶ _) (const x)
-      (coslice.π (const x : Δ[0] ⟶ B)) (𝟙 B) :=
-    ⟨by rw [const_comp, coslice.π_app_idVertex, Category.comp_id]⟩
-  have hπ := (isInitialVertex_iff_rlp_monomorphisms_π x).1 hx
-  rw [yonedaEquiv_symm_zero] at hπ
-  have := hπ _ (monomorphisms.infer_property (const x : Δ[0] ⟶ B))
-  let s := sq.lift
-  -- The section gives a retraction `θ` of `B ⟶ Δ[0] ⋆ B` which is constant on `Δ[0] ⋆ {x}`.
-  let θ : join Δ[0] B ⟶ B := (coslice.homEquiv s).val
-  have hθ : join.inr Δ[0] B ≫ θ = 𝟙 B := by rw [← coslice.comp_π, sq.fac_right]
-  have hθ' : join.map (𝟙 _) (const x : Δ[0] ⟶ B) ≫ θ = const x := by
-    rw [← coslice.homEquiv_comp_coe, sq.fac_left, coslice.const_idVertex, Equiv.apply_symm_apply]
-  have hj := join.leftAnodyneExtensions_map_id_stdSimplex_zero (const x : Δ[0] ⟶ B)
-  rw [leftAnodyneExtensions_eq_llp] at hj ⊢
-  -- So a lift of `θ ≫ b` relative to `Δ[0] ⋆ {x}` restricts to a lift of `b` relative to `x`.
-  refine fun X Y p hp ↦ ⟨fun {a b} w ↦ ?_⟩
-  have w' : CommSq (stdSimplex.isTerminalObj₀.from _ ≫ a) (join.map (𝟙 _) (const x)) p
-      (θ ≫ b) :=
-    ⟨by rw [Category.assoc, w.w, reassoc_of% hθ', ← Category.assoc, comp_const]⟩
-  have := hj p hp
-  refine ⟨⟨⟨join.inr _ _ ≫ w'.lift, ?_, by rw [Category.assoc, w'.fac_right, reassoc_of% hθ]⟩⟩⟩
-  rw [← join.inr_map_assoc, w'.fac_left, ← Category.assoc,
-    stdSimplex.isTerminalObj₀.hom_ext (_ ≫ _) (𝟙 _), Category.id_comp]
-
 namespace comma
 
 variable (i : A ⟶ B) (a : A _⦋0⦌)
@@ -137,7 +70,8 @@ lemma π_app_idVertex : (π i _).app _ (idVertex i a) = a := by
 @[simp]
 lemma toCoslice_app_idVertex :
     (toCoslice i _).app _ (idVertex i a) = coslice.idVertex (i.app _ a) := by
-  rw [idVertex, ← yonedaEquiv_comp, lift_toCoslice, coslice.idVertex]
+  rw [idVertex, ← yonedaEquiv_comp, lift_toCoslice, ← coslice.const_idVertex,
+    yonedaEquiv_const]
 
 /-- The tautological cone restricts to a constant map over the identity vertex. -/
 @[reassoc]

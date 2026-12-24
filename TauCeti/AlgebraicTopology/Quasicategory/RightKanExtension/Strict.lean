@@ -11,6 +11,7 @@ import TauCeti.AlgebraicTopology.Quasicategory.CategoricalFibration.Core
 import TauCeti.AlgebraicTopology.Quasicategory.MappingSpace.TerminalVertex
 import TauCeti.AlgebraicTopology.Quasicategory.PointwiseEquivalence
 import TauCeti.AlgebraicTopology.Quasicategory.RightFibration.Basic
+import TauCeti.AlgebraicTopology.SimplicialSet.Homotopy.Interval
 import TauCeti.AlgebraicTopology.SimplicialSet.Join.Cylinder
 
 /-!
@@ -47,46 +48,6 @@ namespace SSet
 
 variable {A B C K : SSet.{u}}
 
-namespace slice
-
-/-- If the edges of a cone at the two ends of an edge `e` of the diagram are equivalences, then the
-diagram sends `e` to an equivalence. -/
-lemma isEquivalence_map_of_isEquivalence_edge [Quasicategory C] {p : K ⟶ C}
-    (c : (slice p) _⦋0⦌) {x y : K _⦋0⦌} (e : K.Edge x y) (hx : (edge c x).IsEquivalence)
-    (hy : (edge c y).IsEquivalence) : (e.map p).IsEquivalence := by
-  -- The cone over `e` is a triangle with these three edges.
-  let s : C _⦋2⦌ := yonedaEquiv ((join.coneIso 1).inv ≫
-    join.map (𝟙 _) (yonedaEquiv.symm e.edge) ≫ (objEquiv c).val)
-  have hs (i : Fin 2) : C.δ i.succ s = yonedaEquiv ((join.coneIso 0).inv ≫
-      join.map (𝟙 _) (yonedaEquiv.symm (K.δ i e.edge)) ≫ (objEquiv c).val) := by
-    rw [← stdSimplex.yonedaEquiv_δ_comp, join.δ_succ_comp_coneIso_inv_assoc,
-      ← join.map_comp_assoc, stdSimplex.δ_comp_yonedaEquiv_symm, Category.comp_id]
-  refine (Edge.isEquivalence_iff_of_edge_eq ?_).1 (Edge.isEquivalence_mk'_δ_zero s
-    ((Edge.isEquivalence_iff_of_edge_eq ?_).1 hx) ((Edge.isEquivalence_iff_of_edge_eq ?_).1 hy))
-  · rw [Edge.mk'_edge, ← stdSimplex.yonedaEquiv_δ_comp, join.δ_zero_comp_coneIso_inv_assoc,
-      join.inr_map_assoc, (objEquiv c).property, Edge.map_edge, yonedaEquiv_symm_comp,
-      Equiv.apply_symm_apply]
-  · rw [Edge.mk'_edge, edge_edge]
-    refine Eq.trans ?_ (hs 1).symm
-    rw [e.src_eq, join.coneIso_zero, yonedaEquiv_symm_zero]
-  · rw [Edge.mk'_edge, edge_edge]
-    refine Eq.trans ?_ (hs 0).symm
-    rw [e.tgt_eq, join.coneIso_zero, yonedaEquiv_symm_zero]
-
-end slice
-
-/-- The initial end of the path `Δ[1] ⟶ Δ[0] ⊗ Δ[1]`. -/
-private lemma δ_one_comp_lift_from_id :
-    stdSimplex.δ 1 ≫ lift (stdSimplex.isTerminalObj₀.from _) (𝟙 Δ[1]) = (ι₀ : Δ[0] ⟶ _) := by
-  rw [comp_lift, Category.comp_id, stdSimplex.δ_one_eq_const, lift_const_zero_eq_comp_ι₀,
-    stdSimplex.isTerminalObj₀.hom_ext (_ ≫ _) (𝟙 _), Category.id_comp]
-
-/-- The final end of the path `Δ[1] ⟶ Δ[0] ⊗ Δ[1]`. -/
-private lemma δ_zero_comp_lift_from_id :
-    stdSimplex.δ 0 ≫ lift (stdSimplex.isTerminalObj₀.from _) (𝟙 Δ[1]) = (ι₁ : Δ[0] ⟶ _) := by
-  rw [comp_lift, Category.comp_id, stdSimplex.δ_zero_eq_const, lift_const_one_eq_comp_ι₁,
-    stdSimplex.isTerminalObj₀.hom_ext (_ ≫ _) (𝟙 _), Category.id_comp]
-
 namespace IsRightKanExtension
 
 variable {i : A ⟶ B} {F : A ⟶ C} {G : B ⟶ C} [Quasicategory C]
@@ -115,13 +76,11 @@ theorem isEquivalence_map_evalAt {α : Homotopy (i ≫ G) F} (hα : IsRightKanEx
   · have := comma.isEquivalence_edge_pointwiseCone_idVertex i a G rfl
     rw [← hc] at this
     refine (Edge.isEquivalence_iff_of_edge_eq ?_).1 this
-    rw [slice.edge_map_app]
-    rfl
+    rw [slice.edge_map_app, NatTrans.id_app, ConcreteCategory.id_apply]
   · rw [slice.isLimit_iff, ← isTerminalVertex_iff_of_rlp_monomorphisms ha, ← slice.isLimit_iff,
       slice.isLimit_map_const_iff_isEquivalence_edge] at hc'
     refine (Edge.isEquivalence_iff_of_edge_eq ?_).1 hc'
-    rw [slice.edge_map_app]
-    rfl
+    rw [slice.edge_map_app, NatTrans.id_app, ConcreteCategory.id_apply]
 
 /-- Let `α : i ≫ G ⟶ F` exhibit `G` as a right Kan extension of `F`, and let `β : G ⟶ G'` be a
 homotopy which restricts to `α` along `i`. Where the component of `β` is an equivalence, the

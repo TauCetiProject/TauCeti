@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Quasicategory.RightKanExtension.IdVertex
-public import TauCeti.AlgebraicTopology.Quasicategory.RightKanExtension.PrismCone
+public import TauCeti.AlgebraicTopology.Quasicategory.RightKanExtension.Prism.Cone
 import TauCeti.AlgebraicTopology.Quasicategory.Limit.ConeExtension
 import TauCeti.AlgebraicTopology.Quasicategory.Limit.Edge
 import TauCeti.AlgebraicTopology.Quasicategory.Product
@@ -30,8 +30,6 @@ coslice under `(x, 0)` is a trivial fibration over `X_{x/} ⊗ Δ[n + 1]`, and t
 
 ## Main results
 
-* `SSet.coslice.isPullback_prod`: the coslice of a product under `(x, y)` is the product of the
-  coslices under `x` and `y`.
 * `SSet.comma.isIso_toCoslice`: the comma simplicial set of a subcomplex containing all simplices
   under a vertex is the coslice.
 * `SSet.comma.exists_extension_unionProd_boundary`: the extension over the prism.
@@ -51,49 +49,6 @@ open CategoryTheory Limits MorphismProperty MonoidalCategory CartesianMonoidalCa
 namespace SSet
 
 variable {A B X Y D : SSet.{u}}
-
-namespace coslice
-
-/-- Postcomposing a family of cocones with `g` postcomposes the corresponding map with `g`. -/
-private lemma homEquiv_comp_map_id_coe {K Z C C' : SSet.{u}} {p : K ⟶ C} {q : K ⟶ C'}
-    (F : Z ⟶ coslice p) (g : C ⟶ C') (h : 𝟙 K ≫ p ≫ g = q) :
-    (homEquiv (F ≫ map (𝟙 K) g h)).val = (homEquiv F).val ≫ g := by
-  rw [homEquiv_comp_map_coe, join.map_id, Category.id_comp]
-
-/-- The coslice of a product under a vertex `(x, y)` is the product of the coslices: it is the base
-change of `Y_{y/} ⟶ Y` along `X_{x/} ⊗ Y ⟶ Y`. -/
-lemma isPullback_prod (x : X _⦋0⦌) (y : Y _⦋0⦌) :
-    IsPullback
-      (map (𝟙 _) (snd X Y) (by rw [Category.id_comp, const_comp]; rfl) :
-        coslice (const ((x, y) : (X ⊗ Y : SSet.{u}) _⦋0⦌) : Δ[0] ⟶ X ⊗ Y) ⟶
-          coslice (const y : Δ[0] ⟶ Y))
-      (lift (map (𝟙 _) (fst X Y) (by rw [Category.id_comp, const_comp]; rfl) :
-        _ ⟶ coslice (const x : Δ[0] ⟶ X)) (π _ ≫ snd X Y))
-      (π _) (snd _ Y) := by
-  refine ⟨⟨by rw [map_π, lift_snd]⟩, ⟨PullbackCone.IsLimit.mk _ (fun s ↦ homEquiv.symm
-    ⟨lift (homEquiv (s.snd ≫ fst _ _)).val (homEquiv s.fst).val, ?_⟩) ?_ ?_ ?_⟩⟩
-  · rw [comp_lift, (homEquiv (s.snd ≫ fst _ _)).property, (homEquiv s.fst).property]
-    rfl
-  · intro s
-    refine hom_ext ?_
-    rw [homEquiv_comp_map_id_coe, Equiv.apply_symm_apply, lift_snd]
-  · intro s
-    refine CartesianMonoidalCategory.hom_ext _ _ (hom_ext ?_) ?_
-    · rw [Category.assoc, lift_fst, homEquiv_comp_map_id_coe, Equiv.apply_symm_apply, lift_fst]
-    · rw [Category.assoc, lift_snd, comp_π_assoc, Equiv.apply_symm_apply, lift_snd, ← comp_π,
-        s.condition]
-  · intro s m h₁ h₂
-    have h₁' : (homEquiv s.fst).val = (homEquiv m).val ≫ snd X Y := by
-      rw [← h₁, homEquiv_comp_map_id_coe]
-    have h₂' : (homEquiv (s.snd ≫ fst _ _)).val = (homEquiv m).val ≫ fst X Y := by
-      rw [← h₂, Category.assoc, lift_fst, homEquiv_comp_map_id_coe]
-    refine hom_ext ?_
-    rw [Equiv.apply_symm_apply]
-    refine CartesianMonoidalCategory.hom_ext _ _ ?_ ?_
-    · rw [lift_fst, h₂']
-    · rw [lift_snd, h₁']
-
-end coslice
 
 namespace comma
 
@@ -191,7 +146,7 @@ private lemma rlp_restrictIdVertex_prism_zero (F : (unionProd S ∂Δ[n + 1] : S
   let t : coslice (const ((x, stdSimplex.obj₀Equiv.symm 0) : (X ⊗ Δ[n + 1] : SSet) _⦋0⦌) :
       Δ[0] ⟶ _) ⟶ coslice (const x : Δ[0] ⟶ X) ⊗ Δ[n + 1] :=
     CartesianMonoidalCategory.lift
-      (coslice.map (𝟙 _) (fst X Δ[n + 1]) (by rw [Category.id_comp, const_comp]; rfl))
+      (coslice.map (𝟙 _) (fst X Δ[n + 1]) (by rw [Category.id_comp, const_mk_comp_fst]))
       (coslice.π _ ≫ snd _ _)
   have ht : (monomorphisms SSet.{u}).rlp t := by
     refine (monomorphisms SSet.{u}).rlp.of_isPullback (coslice.isPullback_prod x _) ?_
