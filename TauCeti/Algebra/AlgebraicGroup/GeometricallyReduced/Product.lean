@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.FiniteType.Product
 public import TauCeti.Algebra.AlgebraicGroup.Smooth.GeometricallyReduced
 public import TauCeti.Algebra.AlgebraicGroup.Smooth.Product
 
@@ -50,6 +51,8 @@ theorem tensorProduct (H K : CommHopfAlgCat.{v} k)
     (hK : geometricallyReducedCommHopfAlgProperty k K) :
     geometricallyReducedCommHopfAlgProperty k
       (CommHopfAlgCat.of k (H ⊗[k] K)) := by
+  let _ : Algebra.FiniteType k (H ⊗[k] K) :=
+    FiniteTypeCommHopfAlgCat.tensorProduct_finiteType (R := k) H K
   rw [← smoothCommHopfAlgProperty_iff_geometricallyReduced] at hH hK ⊢
   exact smoothCommHopfAlgProperty.tensorProduct H K hH hK
 

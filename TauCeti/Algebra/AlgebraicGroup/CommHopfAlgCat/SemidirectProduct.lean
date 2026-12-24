@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Yoneda
+public import TauCeti.Algebra.AlgebraicGroup.FiniteType.Product
 public import TauCeti.CategoryTheory.Monoidal.SemidirectProduct.Basic
-public import TauCeti.RingTheory.FiniteType.Tensor.Basic
 
 /-!
 # Coordinate Hopf algebras of semidirect products
@@ -68,7 +68,8 @@ noncomputable instance coordinateHopfAlgebra_finiteType
     (A : GrpObj.Action (CommHopfAlgCat.grpObj K) (CommHopfAlgCat.grpObj H))
     [Algebra.FiniteType k H] [Algebra.FiniteType k K] :
     Algebra.FiniteType k A.coordinateHopfAlgebra :=
-  Algebra.FiniteType.equiv inferInstance A.coordinateAlgEquiv.symm
+  Algebra.FiniteType.equiv
+    (FiniteTypeCommHopfAlgCat.tensorProduct_finiteType (R := k) H K) A.coordinateAlgEquiv.symm
 
 /-- The coordinate morphism representing inclusion of the normal factor in a semidirect
 product. -/

@@ -10,7 +10,6 @@ public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Solvable.Basic
 import TauCeti.Algebra.AlgebraicGroup.Hopf.Commutator
 import TauCeti.RingTheory.FiniteType.PointSeparation
-import TauCeti.RingTheory.FiniteType.Tensor.Basic
 import TauCeti.RingTheory.Flat.TensorProduct
 import TauCeti.RingTheory.Smooth.GeometricallyReduced
 
@@ -117,7 +116,9 @@ private theorem finiteType (hH : Algebra.FiniteType k H) (n : ℕ) :
   | zero => exact hH
   | succ n ih =>
       let _ : Algebra.FiniteType k (derivedWordCoordinateAlgebra H n) := ih
-      exact Algebra.FiniteType.tensorProduct
+      exact Algebra.FiniteType.trans (R := k) (S := derivedWordCoordinateAlgebra H n)
+        (A := (derivedWordCoordinateAlgebra H n) ⊗[k]
+          (derivedWordCoordinateAlgebra H n)) inferInstance inferInstance
 
 end derivedWordCoordinateAlgebra
 
