@@ -194,6 +194,49 @@ lemma homComplexConstantIntegersIsoΓ_hom_f_apply
       (J.constantIntegersPreadditiveCoyonedaIsoΓ_hom_app_apply (K.X n)
         (CochainComplex.HomComplex.Cochain.fromSingleEquiv (zero_add n) z))
 
+/-- The sheaf comparison commutes with postcomposition by morphisms of complexes. -/
+lemma homComplexConstantIntegersIsoΓ_hom_f_naturality
+    (K L : CochainComplex (Sheaf J AddCommGrpCat.{w}) ℤ) (g : K ⟶ L) (n : ℤ)
+    (z : CochainComplex.HomComplex.Cochain
+      ((CochainComplex.singleFunctor (Sheaf J AddCommGrpCat.{w}) 0).obj
+        ((constantSheaf J AddCommGrpCat.{w}).obj (AddCommGrpCat.of (ULift.{w} ℤ)))) K n) :
+    (((Functor.mapHomologicalComplex
+      (Sheaf.Γ J AddCommGrpCat.{w} ⋙ AddCommGrpCat.uliftFunctor.{u}) (.up ℤ)).map g).f n).hom
+        (((J.homComplexConstantIntegersIsoΓ K).hom.f n).hom z) =
+      ((J.homComplexConstantIntegersIsoΓ L).hom.f n).hom
+        (z.comp (.ofHom g) (add_zero n)) := by
+  change ((Sheaf.Γ J AddCommGrpCat.{w} ⋙ AddCommGrpCat.uliftFunctor.{u}).map (g.f n)).hom
+    (((J.homComplexConstantIntegersIsoΓ K).hom.f n).hom z) = _
+  have hK := J.homComplexConstantIntegersIsoΓ_hom_f_apply K n z
+  have hL := J.homComplexConstantIntegersIsoΓ_hom_f_apply L n
+    (z.comp (.ofHom g) (add_zero n))
+  have hSingle :
+      CochainComplex.HomComplex.Cochain.fromSingleEquiv (zero_add n)
+          (z.comp (.ofHom g) (add_zero n)) =
+        CochainComplex.HomComplex.Cochain.fromSingleEquiv (zero_add n) z ≫ g.f n := by
+    simp [CochainComplex.HomComplex.Cochain.fromSingleEquiv]
+  have hAdj :
+      (((constantSheafΓAdj J AddCommGrpCat.{w}).homEquiv _ _
+          (CochainComplex.HomComplex.Cochain.fromSingleEquiv (zero_add n) z)) ≫
+        (Sheaf.Γ J AddCommGrpCat.{w}).map (g.f n)) (ULift.up 1) =
+      ((constantSheafΓAdj J AddCommGrpCat.{w}).homEquiv _ _
+        (CochainComplex.HomComplex.Cochain.fromSingleEquiv (zero_add n)
+          (z.comp (.ofHom g) (add_zero n)))) (ULift.up 1) := by
+    rw [← Adjunction.homEquiv_naturality_right,
+      ← hSingle]
+  have hPost :
+      ULift.up.{u, w} (((Sheaf.Γ J AddCommGrpCat.{w}).map (g.f n)).hom
+        (((constantSheafΓAdj J AddCommGrpCat.{w}).homEquiv _ _
+          (CochainComplex.HomComplex.Cochain.fromSingleEquiv (zero_add n) z)) (ULift.up 1))) =
+        ULift.up.{u, w} ((((constantSheafΓAdj J AddCommGrpCat.{w}).homEquiv _ _
+            (CochainComplex.HomComplex.Cochain.fromSingleEquiv (zero_add n) z)) ≫
+          (Sheaf.Γ J AddCommGrpCat.{w}).map (g.f n)) (ULift.up 1)) := by
+    rfl
+  exact
+    ((((congrArg
+      (((Sheaf.Γ J AddCommGrpCat.{w} ⋙ AddCommGrpCat.uliftFunctor.{u}).map (g.f n)).hom)
+      hK).trans hPost).trans (congrArg ULift.up hAdj)).trans hL.symm)
+
 /-- The inverse comparison turns a section into the cochain supported on the degree-zero
 source term, via the constant-sheaf adjunction. -/
 @[simp]
