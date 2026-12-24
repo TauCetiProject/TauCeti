@@ -137,23 +137,9 @@ theorem norm_sub_nfftAdjointApprox_le (n' : ℕ) (hn' : 0 < n') (w : ℝ → ℂ
       (∑ j, ‖f j‖) * ∑' r : ℤ, if r = 0 then 0 else
         ‖AddCircle.fourierCoeffOn Real.two_pi_pos w (k + r * n')‖ /
           ‖AddCircle.fourierCoeffOn Real.two_pi_pos w k‖ := by
-  set c := AddCircle.fourierCoeffOn Real.two_pi_pos w
-  set A : ℝ → ℂ := fun y ↦ (n' : ℂ)⁻¹ * ∑ l ∈ range n',
-    cexp (2 * Real.pi * I * k * l / n') * w (y - 2 * Real.pi * l / n')
-  have hdiff : ∑ j, f j * cexp (k * x j * I) - nfftAdjointApprox n' w x f k =
-      ∑ j, f j / c k * (c k * cexp (k * x j * I) - A (x j)) := by
-    rw [nfftAdjointApprox_eq_sum, ← sum_sub_distrib]
-    refine sum_congr rfl fun j _ ↦ ?_
-    rw [mul_sub, ← mul_assoc (f j / c k) (c k), div_mul_cancel₀ _ hk]
-  have hite : (∑' r : ℤ, if r = 0 then 0 else ‖c (k + r * n')‖ / ‖c k‖) =
-      (∑' r : ℤ, if r = 0 then 0 else ‖c (k + r * n')‖) / ‖c k‖ := by
-    rw [← tsum_div_const]
-    exact tsum_congr fun r ↦ by split_ifs <;> simp
-  rw [hdiff, hite, Finset.sum_mul]
-  refine (norm_sum_le _ _).trans (sum_le_sum fun j _ ↦ ?_)
-  have hbound := (hasSum_fourierCoeffOn_aliases_and_norm_sub_le hwper hw hws hn' k (x j)).2
-  rw [norm_mul, norm_div, norm_sub_rev, div_mul_eq_mul_div, mul_div_assoc']
-  gcongr
+  rw [nfftAdjointApprox_eq_sum, ← sum_sub_distrib, Finset.sum_mul]
+  exact (norm_sum_le _ _).trans (sum_le_sum fun j _ ↦
+    norm_mul_exp_sub_div_fourierCoeffOn_mul_le hwper hw hws hn' hk (x j) (f j))
 
 /-- **Error of the adjoint window method with the B-spline window.** For `n < n'`, `m ≥ 1` and a
 frequency `k` with `|k| ≤ n`, in particular for every `k` on the band `-n ≤ k < n`, the
@@ -168,16 +154,12 @@ theorem norm_sub_nfftAdjointApprox_bsplineWindow_le {n n' m : ℕ} (hn : n < n')
       4 * ((n : ℝ) / (n' - n)) ^ (2 * m) * ∑ j, ‖f j‖ := by
   have hn' : n' ≠ 0 := by omega
   have hkn' : |k| < n' := hk.trans_lt (by exact_mod_cast hn)
-  have hk' : |(k : ℝ)| ≤ n := by exact_mod_cast hk
-  have hnn : (0 : ℝ) < n' - n := sub_pos.2 (by exact_mod_cast hn)
   refine (norm_sub_nfftAdjointApprox_le n' (by omega) _
     (continuous_periodize_bsplineWindow hn' hm).continuousOn (periodic_periodize _ _)
     (summable_norm_fourierCoeffOn_periodize_bsplineWindow hn' hm) x f
     (fourierCoeffOn_periodize_bsplineWindow_ne_zero hm hkn')).trans ?_
   rw [mul_comm]
   gcongr
-  refine (tsum_norm_fourierCoeffOn_periodize_bsplineWindow_div_le hm hkn').trans ?_
-  gcongr
-  exact div_nonneg (abs_nonneg _) (by linarith)
+  exact tsum_norm_fourierCoeffOn_periodize_bsplineWindow_div_le_of_abs_le hn hm hk
 
 end TauCeti

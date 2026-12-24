@@ -37,6 +37,8 @@ The band `TauCeti.band` and its trigonometric polynomials `TauCeti.bandTrigPoly`
   absolutely summable coefficients, the grid average `n'⁻¹ ∑_{l < n'} e^{2πikl/n'} w(x - 2πl/n')`
   is the sum of the aliases `c_{k + rn'}(w) e^{i(k + rn')x}` over `r ∈ ℤ`, and differs from
   `cₖ(w) e^{ikx}` by at most `∑_{r ≠ 0} |c_{k + rn'}(w)|`.
+* `TauCeti.norm_mul_exp_sub_div_fourierCoeffOn_mul_le`: the resulting aliasing error of a single
+  frequency, after division by `cₖ(w)`.
 * `TauCeti.norm_sub_nfftApprox_le`: the aliasing error bound of the window method.
 
 ## References
@@ -170,6 +172,30 @@ theorem hasSum_fourierCoeffOn_aliases_and_norm_sub_le {w : ℝ → ℂ}
     rw [norm_mul, ← ofReal_intCast, ← ofReal_mul, norm_exp_ofReal_mul_I, mul_one]
   simpa only [zero_mul, add_zero] using norm_sub_le_tsum_aliases (N := N) k hs halias hnorm
 
+/-- **The aliasing error of one frequency.** Let `w` be `2π`-periodic and continuous on `[0, 2π]`,
+with absolutely summable Fourier coefficients `cₘ` on `[0, 2π]`, let `N ≥ 1`, and let `c_k ≠ 0`.
+Then replacing `e^{ikx}` in `a e^{ikx}` by the normalized grid average
+`c_k⁻¹ N⁻¹ ∑_{l < N} e^{2πikl/N} w(x - 2πl/N)` changes it by at most
+`‖a‖ ∑_{r ≠ 0} ‖c_{k + rN}‖ / ‖c_k‖`. -/
+theorem norm_mul_exp_sub_div_fourierCoeffOn_mul_le {w : ℝ → ℂ}
+    (hper : Function.Periodic w (2 * π)) (hw : ContinuousOn w (Set.Icc 0 (2 * π)))
+    (hs : Summable fun m ↦ ‖AddCircle.fourierCoeffOn two_pi_pos w m‖) {N : ℕ} (hN : 0 < N)
+    {k : ℤ} (hk : AddCircle.fourierCoeffOn two_pi_pos w k ≠ 0) (x : ℝ) (a : ℂ) :
+    ‖a * cexp (k * x * I) - a / AddCircle.fourierCoeffOn two_pi_pos w k *
+        ((N : ℂ)⁻¹ * ∑ l ∈ range N, cexp (2 * π * I * k * l / N) * w (x - 2 * π * l / N))‖ ≤
+      ‖a‖ * ∑' r : ℤ, if r = 0 then 0 else
+        ‖AddCircle.fourierCoeffOn two_pi_pos w (k + r * N)‖ /
+          ‖AddCircle.fourierCoeffOn two_pi_pos w k‖ := by
+  have hbound := (hasSum_fourierCoeffOn_aliases_and_norm_sub_le hper hw hs hN k x).2
+  set c := AddCircle.fourierCoeffOn two_pi_pos w
+  have hite : (∑' r : ℤ, if r = 0 then 0 else ‖c (k + r * N)‖ / ‖c k‖) =
+      (∑' r : ℤ, if r = 0 then 0 else ‖c (k + r * N)‖) / ‖c k‖ := by
+    rw [← tsum_div_const]
+    exact tsum_congr fun r ↦ by split_ifs <;> simp
+  rw [← div_mul_cancel₀ a hk, mul_assoc, div_mul_cancel₀ a hk, ← mul_sub, norm_mul, norm_div,
+    norm_sub_rev, hite, div_mul_eq_mul_div, mul_div_assoc']
+  gcongr
+
 /-- **The aliasing error of the window method.** Let the window `w` be `2π`-periodic and
 continuous on `[0, 2π]`, with absolutely summable Fourier coefficients `cₘ(w)` on `[0, 2π]` that
 do not vanish on the band `-n ≤ k < n`, and let `n' ≥ 1`. Then the approximation `s` of the
@@ -183,24 +209,8 @@ theorem norm_sub_nfftApprox_le (n n' : ℕ) (hn' : 0 < n') (w : ℝ → ℂ)
       ∑ k ∈ band n, ‖fh k‖ * ∑' r : ℤ, if r = 0 then 0 else
         ‖AddCircle.fourierCoeffOn two_pi_pos w (k + r * n')‖ /
           ‖AddCircle.fourierCoeffOn two_pi_pos w k‖ := by
-  have hdiff : bandTrigPoly n fh x - nfftApprox n n' w fh x =
-      ∑ k ∈ band n, fh k / AddCircle.fourierCoeffOn two_pi_pos w k *
-        (AddCircle.fourierCoeffOn two_pi_pos w k * cexp (k * x * I) - (n' : ℂ)⁻¹ *
-          ∑ l ∈ range n', cexp (2 * π * I * k * l / n') * w (x - 2 * π * l / n')) := by
-    rw [bandTrigPoly_def, nfftApprox_eq_sum, ← sum_sub_distrib]
-    refine sum_congr rfl fun k hk ↦ ?_
-    rw [mul_sub]
-    congr 1
-    rw [← mul_assoc, div_mul_cancel₀ _ (hw0 k hk)]
-  rw [hdiff]
-  refine (norm_sum_le _ _).trans (sum_le_sum fun k _ ↦ ?_)
-  have hbound := (hasSum_fourierCoeffOn_aliases_and_norm_sub_le hwper hw hws hn' k x).2
-  set c := AddCircle.fourierCoeffOn two_pi_pos w
-  have hite : (∑' r : ℤ, if r = 0 then 0 else ‖c (k + r * n')‖ / ‖c k‖) =
-      (∑' r : ℤ, if r = 0 then 0 else ‖c (k + r * n')‖) / ‖c k‖ := by
-    rw [← tsum_div_const]
-    exact tsum_congr fun r ↦ by split_ifs <;> simp
-  rw [norm_mul, norm_div, norm_sub_rev, hite, div_mul_eq_mul_div, mul_div_assoc']
-  gcongr
+  rw [bandTrigPoly_def, nfftApprox_eq_sum, ← sum_sub_distrib]
+  exact (norm_sum_le _ _).trans (sum_le_sum fun k hk ↦
+    norm_mul_exp_sub_div_fourierCoeffOn_mul_le hwper hw hws hn' (hw0 k hk) x (fh k))
 
 end TauCeti
