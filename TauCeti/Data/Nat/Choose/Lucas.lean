@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.CharP.Defs
 public import Mathlib.Data.Nat.Choose.Lucas
 
 /-!
@@ -34,6 +35,8 @@ symmetric 2-cocycles.
   `choose n (p ^ k * b) ≡ choose (n / p ^ k) b [MOD p]`.
 * `Choose.choose_mul_add_mul_modEq_choose_nat`: `choose (p * a + c) (p * b) ≡ choose a b [MOD p]`
   for `c < p`.
+* `Choose.exists_natCast_choose_pow_ne_zero`: for `n ≠ 0`, some `choose n (q ^ e)` with `q ^ e ≤ n`
+  is nonzero in a given semiring of exponential characteristic `q`.
 * `Choose.choose_sub_one_sub_one_modEq_one`: `choose (n - 1) (p - 1) ≡ 1 [MOD p]` when `p ∣ n`
   and `n ≠ 0`.
 * `TauCeti.Choose.choose_mul_choose_add_choose_modEq`: the parity identity
@@ -86,6 +89,20 @@ theorem choose_sub_one_sub_one_modEq_one {n : ℕ} (hpn : p ∣ n) (hn : n ≠ 0
     rw [Nat.mul_succ, Nat.add_sub_assoc (Nat.succ_le_of_lt hp)]
   refine choose_modEq_choose_mod_mul_choose_div_nat.trans ?_
   simp [hsplit, Nat.mod_eq_of_lt hlt, Nat.mul_add_div hp, Nat.div_eq_of_lt hlt, Nat.ModEq.refl]
+
+/-- Let `R` have exponential characteristic `q`. For every `n ≠ 0` there is a power `q ^ e ≤ n` with
+`choose n (q ^ e) ≠ 0` in `R`; one may take the largest power of `q` dividing `n`. -/
+theorem exists_natCast_choose_pow_ne_zero (R : Type*) [AddMonoidWithOne R] (q : ℕ)
+    [hR : ExpChar R q] {n : ℕ} (hn : n ≠ 0) : ∃ e : ℕ, q ^ e ≤ n ∧ (n.choose (q ^ e) : R) ≠ 0 := by
+  cases hR with
+  | zero => exact ⟨0, by simpa using Nat.one_le_iff_ne_zero.2 hn, by simpa using hn⟩
+  | prime hq =>
+    obtain ⟨e, m, hm, rfl⟩ := Nat.exists_eq_pow_mul_and_not_dvd hn q hq.ne_one
+    have := Fact.mk hq
+    refine ⟨e, Nat.le_mul_of_pos_right _ (Nat.pos_of_ne_zero (right_ne_zero_of_mul hn)), ?_⟩
+    have h := choose_pow_mul_modEq_choose_div_nat (p := q) (q ^ e * m) e 1
+    rw [mul_one, Nat.mul_div_cancel_left _ (pow_pos hq.pos e), Nat.choose_one_right] at h
+    rwa [Ne, CharP.cast_eq_zero_iff R q, h.dvd_iff dvd_rfl]
 
 end Choose
 

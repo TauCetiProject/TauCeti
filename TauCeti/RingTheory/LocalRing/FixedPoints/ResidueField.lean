@@ -5,10 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.FieldTheory.Perfect
 public import Mathlib.FieldTheory.Separable
+public import Mathlib.RingTheory.Invariant.Defs
 public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 public import TauCeti.RingTheory.LocalRing.FixedPoints.Basic
 import Mathlib.RingTheory.Invariant.Basic
+import TauCeti.Data.Nat.Choose.Lucas
 import TauCeti.RingTheory.LocalRing.RingHom.Subalgebra
 
 /-!
@@ -21,6 +24,11 @@ When `G` is finite, `ResidueField B / ResidueField B^G` is integral
 (`isIntegral_residueField_fixedPoints_subalgebra`), and when `ResidueField B` also has
 characteristic zero it is automatically separable
 (`isSeparable_residueField_fixedPoints_subalgebra_of_charZero`).
+
+If a finite group acts trivially on a perfect residue field, then every residue class contains an
+invariant (`algebraMap_residueField_surjective_of_perfectField`). Perfectness cannot be dropped: on
+`k⟦y⟧` with `k = 𝔽_p(t)`, the automorphism `t ↦ t + y`, `y ↦ y` has order `p` and is trivial on `k`,
+but the residues of its invariants form the subfield `𝔽_p(t ^ p)`.
 -/
 
 public section
@@ -89,5 +97,41 @@ theorem isSeparable_residueField_fixedPoints_subalgebra_of_charZero (A B G : Typ
   have : CharZero (IsLocalRing.ResidueField R) :=
     (algebraMap (IsLocalRing.ResidueField R) (IsLocalRing.ResidueField B)).charZero
   infer_instance
+
+section Perfect
+
+open Polynomial _root_.IsLocalRing
+
+/-- **Invariant representatives of residue classes.** Let a finite group `G` act on a local ring `A`
+with perfect residue field, trivially on the residue field, and let every invariant of `G` come from
+`R`. Then `R` maps onto the residue field of `A`. -/
+theorem algebraMap_residueField_surjective_of_perfectField (R A G : Type*) [CommRing R]
+    [CommRing A] [IsLocalRing A] [Algebra R A] [Group G] [Finite G] [MulSemiringAction G A]
+    [Algebra.IsInvariant R A G] [PerfectField (ResidueField A)]
+    (hG : ∀ (g : G) (a : A), residue A (g • a) = residue A a) :
+    Function.Surjective (algebraMap R (ResidueField A)) := by
+  cases nonempty_fintype G
+  intro c
+  obtain ⟨q, _⟩ := ExpChar.exists (ResidueField A)
+  have := PerfectField.toPerfectRing (K := ResidueField A) q
+  obtain ⟨e, hle, hne⟩ :=
+    Choose.exists_natCast_choose_pow_ne_zero (ResidueField A) q (Fintype.card_ne_zero (α := G))
+  obtain ⟨b, hb⟩ := (bijective_iterateFrobenius (R := ResidueField A) (p := q) e).surjective
+    (((-1) ^ q ^ e * ((Fintype.card G).choose (q ^ e) : ResidueField A))⁻¹ * c)
+  rw [iterateFrobenius_def] at hb
+  obtain ⟨a, rfl⟩ := residue_surjective b
+  obtain ⟨P, hP⟩ := Algebra.IsInvariant.charpoly_mem_lifts R A G a
+  -- Up to a nonzero factor, this coefficient of the orbit polynomial of `a` reduces to `a ^ q ^ e`.
+  refine ⟨P.coeff (Fintype.card G - q ^ e), ?_⟩
+  have hmap : (MulSemiringAction.charpoly G a).map (residue A) =
+      (X + C (-residue A a)) ^ Fintype.card G := by
+    simp [← sub_eq_add_neg, MulSemiringAction.charpoly_eq, Polynomial.map_prod, hG]
+  have hc := congr(($hmap).coeff (Fintype.card G - q ^ e))
+  rw [← hP, coe_mapRingHom, coeff_map, coeff_map, coeff_X_add_C_pow, Nat.sub_sub_self hle,
+    Nat.choose_symm hle, neg_pow, hb] at hc
+  refine hc.trans ?_
+  field_simp
+
+end Perfect
 
 end TauCeti
