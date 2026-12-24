@@ -395,6 +395,12 @@ theorem mpullback_eq_of_forall_apply_eq (hf : ContMDiff I I' ∞ f) {φ ψ : Smo
   Subtype.ext (funext fun x ↦ ContinuousAlternatingMap.ext fun v ↦ by
     rw [mpullback_apply, mpullback_apply, h x])
 
+/-- The value at `x` of the pullback of a zero-form is its value at the image of `x`. -/
+theorem mpullback_apply_zero (f : M → M') (hf : ContMDiff I I' ∞ f) (φ : SmoothForm I' M' F 0)
+    (x : M) : (mpullback f hf φ).val x 0 = φ.val (f x) 0 := by
+  rw [mpullback_apply]
+  exact congrArg _ (Subsingleton.elim _ _)
+
 /-- Evaluation of the smooth pullback of a one-form on a tangent vector `v`: it is the form
 evaluated on the image of `v` under the differential. -/
 theorem mpullback_apply_one (f : M → M') (hf : ContMDiff I I' ∞ f)
