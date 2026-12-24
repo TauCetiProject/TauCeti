@@ -40,7 +40,7 @@ approximating functions, and may be unbounded near the ends of `I`.
   equation has a solution `h`, continuously differentiable on `I`, with
   `‖h ξ‖ ≤ P₀ ξ * κ * Φ ξ * exp (κ₀ * Ψ₀ ξ)` and `‖h' ξ‖ ≤ P₁ ξ * κ * Φ ξ * exp (κ₀ * Ψ₀ ξ)`,
   where `Φ ξ = ∫ v in (a, ξ), ‖φ v‖` and `Ψ₀ ξ = ∫ v in (a, ξ), ‖ψ₀ v‖`.
-* `TauCeti.exists_weightedVolterra_solution_of_eq`: when `φ = ψ₀`, `P₀ > 0` and `κ₀ > 0`, the
+* `TauCeti.exists_weightedVolterra_solution_of_eq`: when `φ = ψ₀` and `P₀ > 0`, the
   solution satisfies the sharper bounds `‖h ξ‖ ≤ P₀ ξ * (κ / κ₀) * (exp (κ₀ * Ψ₀ ξ) - 1)` and
   `‖h' ξ‖ ≤ P₁ ξ * (κ / κ₀) * (exp (κ₀ * Ψ₀ ξ) - 1)`.
 
@@ -727,12 +727,8 @@ private theorem exists_norm_div_le_of_pullback_bound {I : Set ℝ} (hI : IsOpen 
   gcongr
   exact hP₀0 _ hyI
 
-/-- **Olver's sharpened weighted Volterra theorem** (Olver, Chapter 6, Theorem 10.2). Under the
-hypotheses of `exists_weightedVolterra_solution` with `φ = ψ₀`, `P₀ > 0` and `κ₀ > 0`, the equation
-`h ξ = ∫ v in (a, ξ), K ξ v • ψ₀ v • (J v + h v)` has a solution `h`, continuously differentiable
-on `I`, with `‖h ξ‖ ≤ P₀ ξ * (κ / κ₀) * (exp (κ₀ * Ψ₀ ξ) - 1)` and
-`‖h' ξ‖ ≤ P₁ ξ * (κ / κ₀) * (exp (κ₀ * Ψ₀ ξ) - 1)`, where `Ψ₀ ξ = ∫ v in (a, ξ), ‖ψ₀ v‖`. -/
-theorem exists_weightedVolterra_solution_of_eq {I : Set ℝ} (hI : IsOpen I)
+/-- `exists_weightedVolterra_solution_of_eq` for `κ₀ > 0`. -/
+private theorem exists_weightedVolterra_solution_of_eq_of_pos {I : Set ℝ} (hI : IsOpen I)
     (hI' : I.OrdConnected) {K K₁ : ℝ → ℝ → ℂ} {J : ℝ → E} {ψ₀ : ℝ → ℂ} {P₀ P₁ Q : ℝ → ℝ}
     {κ κ₀ : ℝ} (hK : ∀ ξ ∈ I, ContinuousOn (K ξ) (Iio ξ ∩ I))
     (hK₁ : ∀ v ∈ I, ContinuousOn (fun ξ ↦ K₁ ξ v) (Ioi v ∩ I))
@@ -789,5 +785,44 @@ theorem exists_weightedVolterra_solution_of_eq {I : Set ℝ} (hI : IsOpen I)
   rw [hwint _ hs, hτ] at h1 h2
   rw [div_le_iff₀ (hP₀pos ξ hξ)] at h1
   exact ⟨by rw [Function.comp_apply]; linarith, hderiv ξ hξ _ (h2.trans_eq (by ring))⟩
+
+/-- **Olver's sharpened weighted Volterra theorem** (Olver, Chapter 6, Theorem 10.2). Under the
+hypotheses of `exists_weightedVolterra_solution` with `φ = ψ₀` and `P₀ > 0`, the equation
+`h ξ = ∫ v in (a, ξ), K ξ v • ψ₀ v • (J v + h v)` has a solution `h`, continuously differentiable
+on `I`, with `‖h ξ‖ ≤ P₀ ξ * (κ / κ₀) * (exp (κ₀ * Ψ₀ ξ) - 1)` and
+`‖h' ξ‖ ≤ P₁ ξ * (κ / κ₀) * (exp (κ₀ * Ψ₀ ξ) - 1)`, where `Ψ₀ ξ = ∫ v in (a, ξ), ‖ψ₀ v‖`.
+If `κ₀ ≤ 0`, the hypotheses force `Q = 0` on `I` and `κ₀ = 0`, and both bounds read `0`. -/
+theorem exists_weightedVolterra_solution_of_eq {I : Set ℝ} (hI : IsOpen I)
+    (hI' : I.OrdConnected) {K K₁ : ℝ → ℝ → ℂ} {J : ℝ → E} {ψ₀ : ℝ → ℂ} {P₀ P₁ Q : ℝ → ℝ}
+    {κ κ₀ : ℝ} (hK : ∀ ξ ∈ I, ContinuousOn (K ξ) (Iio ξ ∩ I))
+    (hK₁ : ∀ v ∈ I, ContinuousOn (fun ξ ↦ K₁ ξ v) (Ioi v ∩ I))
+    (hKderiv : ∀ ξ ∈ I, ∀ v ∈ Iic ξ ∩ I, HasDerivAt (fun ξ ↦ K ξ v) (K₁ ξ v) ξ)
+    (hdiag : ∀ ξ ∈ I, K ξ ξ = 0) (hJ : ContinuousOn J I)
+    (hP₀ : ContinuousOn P₀ I) (hP₁ : ContinuousOn P₁ I) (hQ : ContinuousOn Q I)
+    (hP₀pos : ∀ ξ ∈ I, 0 < P₀ ξ) (hP₁0 : ∀ ξ ∈ I, 0 ≤ P₁ ξ)
+    (hKle : ∀ ξ ∈ I, ∀ v ∈ Iio ξ ∩ I, ‖K ξ v‖ ≤ P₀ ξ * Q v)
+    (hK₁le : ∀ ξ ∈ I, ∀ v ∈ Iio ξ ∩ I, ‖K₁ ξ v‖ ≤ P₁ ξ * Q v)
+    (hψ₀ : ∀ ξ ∈ I, IntegrableOn ψ₀ (Iio ξ ∩ I))
+    (hκ : ∀ v ∈ I, Q v * ‖J v‖ ≤ κ) (hκ₀ : ∀ v ∈ I, P₀ v * Q v ≤ κ₀) :
+    ∃ h : ℝ → E, ContDiffOn ℝ 1 h I ∧
+      (∀ ξ ∈ I, h ξ = ∫ v in Iio ξ ∩ I, K ξ v • ψ₀ v • (J v + h v)) ∧
+      ∀ ξ ∈ I,
+        ‖h ξ‖ ≤ P₀ ξ * (κ / κ₀) * (Real.exp (κ₀ * ∫ v in Iio ξ ∩ I, ‖ψ₀ v‖) - 1) ∧
+          ‖deriv h ξ‖ ≤ P₁ ξ * (κ / κ₀) * (Real.exp (κ₀ * ∫ v in Iio ξ ∩ I, ‖ψ₀ v‖) - 1) := by
+  rcases lt_or_ge 0 κ₀ with hκ₀pos | hκ₀0
+  · exact exists_weightedVolterra_solution_of_eq_of_pos hI hI' hK hK₁ hKderiv hdiag hJ hP₀ hP₁
+      hQ hP₀pos hP₁0 hKle hK₁le hψ₀ hκ hκ₀pos hκ₀
+  -- if `κ₀ ≤ 0` then `Q = 0` on `I`, as the kernel bound forces `Q ≥ 0`, and both bounds are `0`
+  have hQ0 : ∀ v ∈ I, Q v = 0 := fun v hv ↦ by
+    have hr : ∀ᶠ y in 𝓝[>] v, y ∈ I := nhdsWithin_le_nhds (hI.mem_nhds hv)
+    obtain ⟨ξ, hξ, hvξ⟩ := (hr.and self_mem_nhdsWithin).exists
+    refine le_antisymm ?_ (nonneg_of_norm_le_mul (hKle ξ hξ) (hP₀pos ξ hξ) v ⟨hvξ, hv⟩)
+    exact le_of_mul_le_mul_left (by linarith [hκ₀ v hv] : P₀ v * Q v ≤ P₀ v * 0) (hP₀pos v hv)
+  obtain ⟨h, hc, heq, hle⟩ := exists_weightedVolterra_solution_of_eq_of_pos (κ := 0) (κ₀ := 1)
+    hI hI' hK hK₁ hKderiv hdiag hJ hP₀ hP₁ hQ hP₀pos hP₁0 hKle hK₁le hψ₀
+    (fun v hv ↦ by simp [hQ0 v hv]) one_pos (fun v hv ↦ by simp [hQ0 v hv])
+  refine ⟨h, hc, heq, fun ξ hξ ↦ ?_⟩
+  have hκ₀' : κ₀ = 0 := le_antisymm hκ₀0 (by simpa [hQ0 ξ hξ] using hκ₀ ξ hξ)
+  simpa [hκ₀'] using hle ξ hξ
 
 end TauCeti
