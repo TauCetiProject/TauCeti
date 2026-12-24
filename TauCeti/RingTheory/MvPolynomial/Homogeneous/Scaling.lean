@@ -29,7 +29,7 @@ public section
 
 namespace MvPolynomial
 
-variable {σ R : Type*} [CommRing R]
+variable {σ R : Type*} [CommSemiring R]
 
 /-- Substituting `c X` for the variables `X` multiplies the coefficient of `m` by `c ^ deg m`. -/
 theorem coeff_aeval_smul_X (c : R) (P : MvPolynomial σ R) (m : σ →₀ ℕ) :
