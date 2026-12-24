@@ -45,6 +45,8 @@ These are used to count the principal minors of an adjacency matrix.
   vertex are adjacent.
 * `SimpleGraph.IsIndepSet.sum_degree_le_card_edgeFinset`: the degrees of the vertices of an
   independent set sum to at most the number of edges.
+* `SimpleGraph.IsIndepSet.degree_le_card_compl`: a vertex of an independent set `s` has degree at
+  most `#sᶜ`.
 * `SimpleGraph.IsNClique.map_copy`: a copy of a graph, for instance a graph isomorphism, maps
   `n`-cliques to `n`-cliques.
 * `SimpleGraph.Hom.isIndepSet_preimage`: a graph homomorphism pulls cocliques (independent sets)
@@ -306,6 +308,15 @@ theorem IsClique.card_sub_one_le_degree {s : Finset V} (hs : G.IsClique (s : Set
   rw [← card_neighborFinset_eq_degree, ← Finset.card_erase_of_mem hv]
   exact Finset.card_le_card fun w hw ↦ (G.mem_neighborFinset v w).2
     (hs hv (Finset.mem_of_mem_erase hw) (Finset.ne_of_mem_erase hw).symm)
+
+/-- A vertex of an independent set `s` has all its neighbours outside `s`, so its degree is at
+most `#sᶜ`. -/
+theorem IsIndepSet.degree_le_card_compl [Fintype V] [DecidableEq V] {s : Finset V}
+    (hs : G.IsIndepSet (s : Set V)) {v : V} (hv : v ∈ s) [Fintype (G.neighborSet v)] :
+    G.degree v ≤ #sᶜ := by
+  rw [← card_neighborFinset_eq_degree]
+  exact Finset.card_le_card fun w hw ↦ Finset.mem_compl.2 fun hws ↦
+    hs hv hws (G.ne_of_adj ((G.mem_neighborFinset v w).1 hw)) ((G.mem_neighborFinset v w).1 hw)
 
 /-- A graph without `n`-cliques has clique number less than `n`. -/
 theorem CliqueFree.cliqueNum_lt {n : ℕ} (h : G.CliqueFree n) : G.cliqueNum < n := by

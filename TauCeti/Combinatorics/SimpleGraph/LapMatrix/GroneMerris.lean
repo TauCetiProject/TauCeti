@@ -7,8 +7,13 @@ module
 
 public import Mathlib.Combinatorics.SimpleGraph.Clique
 public import TauCeti.Combinatorics.SimpleGraph.Degree
+public import TauCeti.Analysis.InnerProductSpace.PointSpectrum
 public import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Eigenvalues
+import Mathlib.Combinatorics.Enumerative.DoubleCounting
 import Mathlib.Combinatorics.SimpleGraph.DegreeSum
+import TauCeti.Analysis.InnerProductSpace.Spectral.Trace
+import TauCeti.Analysis.Matrix.Eigenvalues.Basic
+import TauCeti.Analysis.Matrix.EuclideanLin
 import TauCeti.Combinatorics.SimpleGraph.Clique.Basic
 import TauCeti.Combinatorics.SimpleGraph.Finite
 import TauCeti.Combinatorics.SimpleGraph.LapMatrix.AddEdges
@@ -16,7 +21,7 @@ import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Complement
 import TauCeti.Combinatorics.SimpleGraph.LapMatrix.IndepSet
 
 /-!
-# Bai's reduction of the Grone–Merris inequality to split graphs
+# Bai's reduction of the Grone–Merris inequality to split graphs, and his lemma on them
 
 Let `G` be a finite simple graph on `n` vertices with Laplacian eigenvalues `ν₁ ≥ ⋯ ≥ νₙ` and
 conjugate degrees `d*ⱼ = #{x | j ≤ d(x)}`. The *Grone–Merris inequality*, conjectured by Grone and
@@ -63,6 +68,23 @@ into a clique, giving a split counterexample with clique size `c = d*ₜ`. Minim
 `ν_c ≥ c` and the split graph itself is the required counterexample, or `ν_c < c` and, by Step 4,
 its complement, a split graph with clique `Kᶜ`, is.
 
+*Bai's lemma on split graphs* (Brouwer–Haemers, Lemma 3.11.3) then concludes. Let `K` have `c`
+vertices, an independent complement whose degrees are at most `δ < ν_c`, and let `W` be the span
+of the Laplacian eigenvectors with eigenvalue above `δ`. The Laplacian form is at most `δ ‖x‖²`
+on the vectors supported on `Kᶜ`, so the eigenvalues above `δ` are `ν₁, …, ν_c` and restriction to
+`K` is an isomorphism from `W` onto `ℝ^K`: each `k ∈ K` has a vector `wₖ ∈ W` that is the indicator
+of `k` on `K`. Then `ν₁ + ⋯ + ν_c`, the trace of `L` on `W`
+(`LinearMap.IsSymmetric.trace_comp_eq_sum_eigenvalues`), is `∑_{k ∈ K} (L wₖ)_k`. As `W` is
+orthogonal to the constant vector, the entries of `wₖ` outside `K` sum to `-1`; if they are all
+nonpositive, then `(L wₖ)_k` is at most `min(c, d(k))` plus the number of neighbours of `k`
+outside `K`, and summing gives the `c`-th inequality
+(`SimpleGraph.prefixSum_lapEigenvalues_le_sum_conjDegree_of_isIndepSet_compl`). The sign
+condition is Lemma 3.11.4 of Brouwer and Haemers, a continuity argument along the segment from
+`H` to the complete split graph. Combined with the reduction, the Grone–Merris inequality is
+thereby reduced to it: a counterexample yields a split graph whose space `W` contains a vector
+that is nonnegative on `K` and positive somewhere outside `K`
+(`SimpleGraph.exists_isClique_isIndepSet_compl_mem_pointSpectralSubspace_pos`).
+
 ## Main results
 
 * `SimpleGraph.sum_conjDegree_sub_prefixSum_lapEigenvalues_sdiff_le`,
@@ -73,11 +95,16 @@ its complement, a split graph with clique `Kᶜ`, is.
   complement.
 * `SimpleGraph.exists_isClique_isIndepSet_compl_lt_prefixSum_lapEigenvalues`: Bai's reduction to
   split graphs.
+* `SimpleGraph.prefixSum_lapEigenvalues_le_sum_conjDegree_of_isIndepSet_compl`: Bai's lemma on
+  split graphs, the `c`-th inequality from the sign condition on the top `c` eigenvectors.
+* `SimpleGraph.exists_isClique_isIndepSet_compl_mem_pointSpectralSubspace_pos`: a counterexample
+  to the Grone–Merris inequality yields a split graph violating the sign condition.
 
 ## References
 
 * A. E. Brouwer and W. H. Haemers, *Spectra of Graphs*, Springer Universitext (2012), §3.11.2,
-  the proof of Theorem 3.11.2 from Lemma 3.11.3 (Steps 1–4), pp. 60–61.
+  the proof of Theorem 3.11.2 from Lemma 3.11.3 (Steps 1–4), pp. 60–61, and Lemma 3.11.3 with
+  its proof from Lemma 3.11.4 (Steps 5 and 6), pp. 60–63.
 * H. Bai, *The Grone–Merris conjecture*, Trans. Amer. Math. Soc. 363 (2011), 4463–4474.
 * R. Grone and R. Merris, *The Laplacian spectrum of a graph II*, SIAM J. Discrete Math. 7 (1994),
   221–229.
@@ -314,10 +341,8 @@ private theorem exists_split_of_isClique (H : SimpleGraph V) [DecidableRel H.Adj
   have hνc : H.lapEigenvalues ⟨c, hcn⟩ ≤ c := by
     refine IsIndepSet.lapEigenvalues_le (S := Kᶜ) (by rwa [coe_compl]) (fun v hv ↦ ?_)
       (by simp only [card_compl]; omega)
-    have hsub : H.neighborFinset v ⊆ K := fun w hw ↦ by_contra fun hwK ↦
-      hKc (by simpa using hv) (by simpa using hwK) (H.ne_of_adj ((H.mem_neighborFinset v w).1 hw))
-        ((H.mem_neighborFinset v w).1 hw)
-    exact_mod_cast (card_neighborFinset_eq_degree H v ▸ card_le_card hsub)
+    have hKc' : H.IsIndepSet ((Kᶜ : Finset V) : Set V) := by rwa [coe_compl]
+    exact_mod_cast compl_compl K ▸ hKc'.degree_le_card_compl hv
   have hsc : s + 1 ≤ c := by
     by_contra hsc
     have := H.lapEigenvalues_antitone (show (⟨c, hcn⟩ : Fin n) ≤ ⟨s, by omega⟩ from
@@ -430,5 +455,256 @@ theorem exists_isClique_isIndepSet_compl_lt_prefixSum_lapEigenvalues {t : ℕ}
   exact hne (exists_split_of_adj_lt_degree G hlow (fun H _ ↦ iht s (by omega) _ H rfl) hviol)
 
 end Reduction
+
+section SplitGraph
+
+variable {H : SimpleGraph V} [DecidableRel H.Adj]
+
+/-- Edges between `K` and an independent complement, counted from both sides. -/
+private theorem sum_card_filter_notMem_eq_sum_degree {K : Finset V}
+    (hKc : H.IsIndepSet (K : Set V)ᶜ) :
+    ∑ k ∈ K, #{v ∈ H.neighborFinset k | v ∉ K} = ∑ v ∈ Kᶜ, H.degree v := by
+  have h := sum_card_bipartiteAbove_eq_sum_card_bipartiteBelow (s := K) (t := Kᶜ) H.Adj
+  simp only [bipartiteAbove, bipartiteBelow] at h
+  convert h using 2 with k _ v hv
+  · congr 1
+    ext v
+    simp [and_comm]
+  · -- A vertex outside `K` has all its neighbours in `K`.
+    rw [← card_neighborFinset_eq_degree]
+    congr 1
+    ext k
+    simp only [mem_neighborFinset, mem_filter]
+    refine ⟨fun h ↦ ⟨by_contra fun hk ↦ hKc (by simpa using hv) (by simpa using hk)
+      (H.ne_of_adj h) h, h.symm⟩, fun h ↦ h.2.symm⟩
+
+/-- The diagonal entry of the Laplacian on a vector that is the indicator of `k` on `K` and
+nonpositive off `K`. -/
+private theorem lapMatrix_mulVec_apply_le {K : Finset V} {k : V} (hk : k ∈ K) {x : V → ℝ}
+    (hxK : ∀ j ∈ K, x j = if j = k then 1 else 0) (hxout : ∀ v ∉ K, x v ≤ 0)
+    (hsum : (∃ v ∉ K, H.Adj k v) → ∑ v, x v = 0) :
+    (H.lapMatrix ℝ *ᵥ x) k ≤
+      ((min #K (H.degree k) + #{v ∈ H.neighborFinset k | v ∉ K} : ℕ) : ℝ) := by
+  set Nout := {v ∈ H.neighborFinset k | v ∉ K}
+  have hxk : x k = 1 := by simp [hxK k hk]
+  -- The neighbours of `k` inside `K` carry `0`.
+  have hsplit : ∑ v ∈ H.neighborFinset k, x v = ∑ v ∈ Nout, x v := by
+    rw [← sum_filter_add_sum_filter_not (H.neighborFinset k) (· ∉ K), add_eq_left]
+    refine sum_eq_zero fun v hv ↦ ?_
+    simp only [mem_filter, mem_neighborFinset, not_not] at hv
+    simp [hxK v hv.2, (H.ne_of_adj hv.1).symm]
+  rw [lapMatrix_mulVec_apply, hxk, mul_one, hsplit]
+  -- A neighbour of `k` lies in `K \ {k}` or in `Nout`.
+  have hdeg : H.degree k ≤ (#K - 1) + #Nout := by
+    rw [← card_neighborFinset_eq_degree, ← card_erase_of_mem hk]
+    refine (card_le_card fun v hv ↦ ?_).trans (card_union_le _ _)
+    by_cases hvK : v ∈ K
+    · exact mem_union_left _ (mem_erase.2 ⟨(H.ne_of_adj ((H.mem_neighborFinset k v).1 hv)).symm,
+        hvK⟩)
+    · exact mem_union_right _ (mem_filter.2 ⟨hv, hvK⟩)
+  have hK : 0 < #K := card_pos.2 ⟨k, hk⟩
+  rcases Nout.eq_empty_or_nonempty with h0 | ⟨u, hu⟩
+  · have hN : #Nout = 0 := by rw [h0, card_empty]
+    have : H.degree k ≤ #K := by omega
+    simp [h0, min_eq_right this]
+  · simp only [Nout, mem_filter, mem_neighborFinset] at hu
+    have hs := hsum ⟨u, hu.2, hu.1⟩
+    rw [← sum_add_sum_compl K x, sum_eq_single_of_mem k hk fun j hj hjk ↦ by
+      simp [hxK j hj, hjk], hxk] at hs
+    have hle : ∑ v ∈ Kᶜ, x v ≤ ∑ v ∈ Nout, x v := by
+      have := sum_le_sum_of_subset_of_nonneg (f := fun v ↦ -x v)
+        (show Nout ⊆ Kᶜ from fun v hv ↦ mem_compl.2 (mem_filter.1 hv).2)
+        fun v hv _ ↦ neg_nonneg.2 (hxout v (mem_compl.1 hv))
+      simpa only [sum_neg_distrib, neg_le_neg_iff] using this
+    have hnat : H.degree k + 1 ≤ min #K (H.degree k) + #Nout := by
+      have := card_pos.2 (⟨u, mem_filter.2 ⟨(H.mem_neighborFinset k u).2 hu.1, hu.2⟩⟩ :
+        Nout.Nonempty)
+      omega
+    have := (Nat.cast_le (α := ℝ)).2 hnat
+    push_cast at this ⊢
+    linarith
+
+/-- If the complement of `K` is independent with degrees at most `δ`, a vector of the span `W` of
+the Laplacian eigenvectors with eigenvalue above `δ` that vanishes on `K` is zero: the Laplacian
+form exceeds `δ ‖x‖²` on `W ∖ {0}` and is at most `δ ‖x‖²` on the vectors supported on `Kᶜ`. -/
+private theorem eq_zero_of_mem_pointSpectralSubspace {K : Finset V}
+    (hKc : H.IsIndepSet (K : Set V)ᶜ) {δ : ℝ} (hout : ∀ v ∉ K, (H.degree v : ℝ) ≤ δ)
+    {x : EuclideanSpace ℝ V}
+    (hx : x ∈ Module.End.pointSpectralSubspace (toEuclideanLin (H.lapMatrix ℝ)) (Set.Ioi δ))
+    (hxK : ∀ k ∈ K, x k = 0) : x = 0 := by
+  set T := toEuclideanLin (H.lapMatrix ℝ)
+  have hT : T.IsSymmetric := isSymmetric_toEuclideanLin_iff.mpr (H.isHermitian_lapMatrix ℝ)
+  have hKc' : H.IsIndepSet ((Kᶜ : Finset V) : Set V) := by rwa [coe_compl]
+  by_contra hx0
+  -- The shift is written with `RCLike.ofReal`, the form of `pointSpectralSubspace_sub_smul_id`.
+  set Tδ := T - (RCLike.ofReal δ : ℝ) • LinearMap.id
+  have hTδ : Tδ.IsSymmetric := hT.sub (LinearMap.IsSymmetric.id.smul (by simp))
+  have hx' : x ∈ Module.End.pointSpectralSubspace Tδ (Set.Ioi 0) := by
+    rw [Module.End.pointSpectralSubspace_sub_smul_id]
+    convert hx using 2
+    ext μ
+    simp
+  have hpos := hTδ.re_inner_apply_self_pos_of_mem_pointSpectralSubspace le_rfl hx' hx0
+  have hform := hKc'.dotProduct_mulVec_lapMatrix_le (fun v hv ↦ hout v (mem_compl.1 hv))
+    (x := x.ofLp) fun v hv ↦ hxK v (by simpa using hv)
+  have hTx := re_inner_toEuclideanLin_self_eq_re_star_dotProduct_mulVec (H.lapMatrix ℝ) x
+  simp only [Tδ, LinearMap.sub_apply, LinearMap.smul_apply, LinearMap.id_apply, inner_sub_left,
+    inner_smul_left, RCLike.re_to_real, star_trivial, conj_trivial] at hpos hTx
+  rw [EuclideanSpace.inner_eq_star_dotProduct x x, star_trivial, RCLike.ofReal_real_eq_id,
+    id_eq] at hpos
+  linarith
+
+/-- If the complement of `K` is independent with degrees at most `δ < ν_{#K}`, the span `W` of the
+Laplacian eigenvectors with eigenvalue above `δ` has, for each `k ∈ K`, a vector `w k` that is the
+indicator of `k` on `K`, and the sum of the `#K` largest eigenvalues is
+`∑_{k ∈ K} (L (w k))_k`: both are the trace of `L P`, for the projection `P` onto `W` along the
+vectors supported on `Kᶜ`. -/
+private theorem exists_sum_lapMatrix_mulVec_apply_eq_prefixSum {K : Finset V}
+    (hKc : H.IsIndepSet (K : Set V)ᶜ) {δ : ℝ} (hout : ∀ v ∉ K, (H.degree v : ℝ) ≤ δ)
+    {i : Fin (Fintype.card V)} (hi : (i : ℕ) + 1 = #K) (hδ : δ < H.lapEigenvalues i) :
+    ∃ w : V → EuclideanSpace ℝ V,
+      (∀ k, w k ∈ Module.End.pointSpectralSubspace (toEuclideanLin (H.lapMatrix ℝ)) (Set.Ioi δ)) ∧
+      (∀ k ∈ K, ∀ j ∈ K, w k j = if j = k then 1 else 0) ∧
+      ∑ k ∈ K, (H.lapMatrix ℝ *ᵥ (w k).ofLp) k = prefixSum #K H.lapEigenvalues := by
+  classical
+  set T := toEuclideanLin (H.lapMatrix ℝ)
+  have hT : T.IsSymmetric := isSymmetric_toEuclideanLin_iff.mpr (H.isHermitian_lapMatrix ℝ)
+  set W := Module.End.pointSpectralSubspace T (Set.Ioi δ)
+  have hKc' : H.IsIndepSet ((Kᶜ : Finset V) : Set V) := by rwa [coe_compl]
+  -- The eigenvalues above `δ` are the first `#K` ones.
+  have hcut (j : Fin (Fintype.card V)) : δ < H.lapEigenvalues j ↔ (j : ℕ) < #K := by
+    refine ⟨fun h ↦ ?_, fun h ↦ hδ.trans_le (H.lapEigenvalues_antitone (Fin.le_def.2 (by omega)))⟩
+    by_contra hj
+    have := hKc'.lapEigenvalues_le (fun v hv ↦ hout v (mem_compl.1 hv)) (i := j)
+      (by rw [card_compl]; omega)
+    linarith
+  have hμ : hT.eigenvalues finrank_euclideanSpace = H.lapEigenvalues := by
+    rw [lapEigenvalues_def, (H.isHermitian_lapMatrix ℝ).eigenvalues₀_eq_eigenvalues]
+  -- Restriction to `K` is injective on `W`, and `dim W = #K`, so it is an isomorphism onto
+  -- `K → ℝ`.
+  let ρ : EuclideanSpace ℝ V →ₗ[ℝ] (K → ℝ) :=
+    LinearMap.pi fun k : K ↦ (EuclideanSpace.proj (k : V) : EuclideanSpace ℝ V →L[ℝ] ℝ)
+  have hρ (x : EuclideanSpace ℝ V) (k : K) : ρ x k = x k := rfl
+  have hRinj : Function.Injective (ρ ∘ₗ W.subtype) :=
+    (injective_iff_map_eq_zero _).2 fun x hx ↦ Subtype.ext <|
+      eq_zero_of_mem_pointSpectralSubspace hKc hout x.property fun k hk ↦ congrFun hx ⟨k, hk⟩
+  have hdim : Module.finrank ℝ W = Module.finrank ℝ (K → ℝ) := by
+    rw [hT.finrank_pointSpectralSubspace finrank_euclideanSpace, Module.finrank_fintype_fun_eq_card,
+      Fintype.card_coe, hμ]
+    simp only [Set.mem_Ioi, hcut]
+    rw [Set.ncard_eq_toFinset_card', Set.toFinset_ofPred, Fin.card_filter_val_lt,
+      min_eq_right (card_le_univ K)]
+  let e := (ρ ∘ₗ W.subtype).linearEquivOfInjective hRinj hdim
+  -- The projection onto `W` along the vectors supported on `Kᶜ`.
+  let P : Module.End ℝ (EuclideanSpace ℝ V) := W.subtype ∘ₗ e.symm.toLinearMap ∘ₗ ρ
+  have hPmem (x : EuclideanSpace ℝ V) : P x ∈ W := (e.symm (ρ x)).property
+  have hρP (x : EuclideanSpace ℝ V) : ρ (P x) = ρ x := e.apply_symm_apply (ρ x)
+  have hP (x : EuclideanSpace ℝ V) (hx : x ∈ W) : P x = x := by
+    have : e.symm (ρ x) = ⟨x, hx⟩ := e.symm_apply_eq.2 rfl
+    simp [P, this]
+  set b := EuclideanSpace.basisFun V ℝ
+  refine ⟨fun k ↦ P (b k), fun k ↦ hPmem _, fun k _ j hj ↦ ?_, ?_⟩
+  · rw [← hρ _ ⟨j, hj⟩, hρP, hρ, EuclideanSpace.basisFun_apply, PiLp.single_apply]
+  -- In the eigenbasis, `tr (T ∘ P)` is the sum of the eigenvalues above `δ`; in the standard
+  -- basis, it is the sum of the diagonal entries of `T ∘ P` at `k ∈ K`, since `P` kills the
+  -- basis vectors outside `K`.
+  have htrace := hT.trace_comp_eq_sum_eigenvalues finrank_euclideanSpace hPmem hP
+  simp only [hμ, RCLike.ofReal_real_eq_id, id_eq] at htrace
+  have hpre : LinearMap.trace ℝ _ (T ∘ₗ P) = prefixSum #K H.lapEigenvalues := by
+    rw [htrace, prefixSum_def]
+    exact sum_congr (filter_congr fun j _ ↦ by rw [Set.mem_Ioi, hcut]) fun _ _ ↦ rfl
+  rw [← hpre, LinearMap.trace_eq_sum_inner _ b, ← sum_add_sum_compl K, add_eq_left.2]
+  · exact sum_congr rfl fun k _ ↦ by rw [EuclideanSpace.basisFun_inner]; rfl
+  refine sum_eq_zero fun v hv ↦ ?_
+  have hz : ρ (b v) = 0 := funext fun k ↦ by
+    have hkv : (k : V) ≠ v := fun h ↦ mem_compl.1 hv (h ▸ k.property)
+    simp [hρ, b, hkv]
+  simp [P, hz]
+
+/-- **Bai's lemma on split graphs, from the sign of the top eigenvectors** (Brouwer–Haemers,
+Lemma 3.11.3 from Lemma 3.11.4). Let `K` be a set of `c` vertices of `H` whose complement is
+independent, with every vertex outside `K` of degree at most `δ < ν_c` (at index `i`,
+`i + 1 = c`). Suppose that the span `W` of the Laplacian eigenvectors with eigenvalue above `δ`
+sends sign patterns across: every vector of `W` that is nonnegative on `K` is nonpositive outside
+`K`. Then the `c`-th Grone–Merris inequality `ν₁ + ⋯ + ν_c ≤ d*₁ + ⋯ + d*_c` holds.
+
+The eigenvalues above `δ` are exactly `ν₁, …, ν_c`, and `W` is the graph of a matrix `X` over the
+coordinates in `K`. The trace of `L` on `W`, computed in the basis `wₖ = eₖ + X eₖ`, is
+`∑_{k ∈ K} (L wₖ)_k`; since `W` is orthogonal to the constant vector and `X ≤ 0`, each term is at
+most `min(c, d(k))` plus the number of neighbours of `k` outside `K`. -/
+theorem prefixSum_lapEigenvalues_le_sum_conjDegree_of_isIndepSet_compl {K : Finset V}
+    (hKc : H.IsIndepSet (K : Set V)ᶜ) {δ : ℝ} (hout : ∀ v ∉ K, (H.degree v : ℝ) ≤ δ)
+    {i : Fin (Fintype.card V)} (hi : (i : ℕ) + 1 = #K) (hδ : δ < H.lapEigenvalues i)
+    (hsign : ∀ w ∈ Module.End.pointSpectralSubspace (toEuclideanLin (H.lapMatrix ℝ)) (Set.Ioi δ),
+      (∀ k ∈ K, 0 ≤ w k) → ∀ v ∉ K, w v ≤ 0) :
+    prefixSum #K H.lapEigenvalues ≤ ∑ j ∈ range #K, (H.conjDegree (j + 1) : ℝ) := by
+  set T := toEuclideanLin (H.lapMatrix ℝ)
+  have hT : T.IsSymmetric := isSymmetric_toEuclideanLin_iff.mpr (H.isHermitian_lapMatrix ℝ)
+  have hKc' : H.IsIndepSet ((Kᶜ : Finset V) : Set V) := by rwa [coe_compl]
+  obtain ⟨w, hwW, hwK, hsum⟩ := exists_sum_lapMatrix_mulVec_apply_eq_prefixSum hKc hout hi hδ
+  -- Each `w k` is the indicator of `k` on `K` and, by the sign condition, nonpositive off `K`.
+  have hw (k : V) (hk : k ∈ K) :
+      (H.lapMatrix ℝ *ᵥ (w k).ofLp) k ≤
+        ((min #K (H.degree k) + #{v ∈ H.neighborFinset k | v ∉ K} : ℕ) : ℝ) := by
+    refine lapMatrix_mulVec_apply_le hk (hwK k hk) (hsign _ (hwW k) fun j hj ↦ ?_)
+      fun ⟨u, hu, _⟩ ↦ ?_
+    · rw [hwK k hk j hj]
+      split_ifs <;> norm_num
+    -- Here `δ ≥ 0`, so `W` is orthogonal to the kernel of `L`, which contains the constant vector.
+    have hδ0 : 0 ≤ δ := (Nat.cast_nonneg _).trans (hout u hu)
+    have hone : WithLp.toLp 2 (1 : V → ℝ) ∈ Module.End.pointSpectralSubspace T {0} := by
+      rw [Module.End.pointSpectralSubspace_singleton, Module.End.mem_eigenspace_iff]
+      simpa [T, Matrix.toLpLin_apply] using H.lapMatrix_mulVec_one_eq_zero (R := ℝ)
+    have := (hT.isOrtho_pointSpectralSubspace (Set.disjoint_singleton_left.2
+      (Set.notMem_Ioi.2 hδ0))).inner_eq hone (hwW k)
+    rw [EuclideanSpace.inner_eq_star_dotProduct] at this
+    simpa [dotProduct] using this
+  -- Summing, the bounds add up to `∑ₓ min(#K, d(x))`, as the vertices outside `K` have degree at
+  -- most `#K`.
+  have hconj : ∑ j ∈ range #K, H.conjDegree (j + 1) =
+      ∑ k ∈ K, (min #K (H.degree k) + #{v ∈ H.neighborFinset k | v ∉ K}) := by
+    rw [sum_conjDegree_eq_sum_min, ← sum_add_sum_compl K, sum_add_distrib,
+      sum_card_filter_notMem_eq_sum_degree hKc]
+    exact congrArg _ (sum_congr rfl fun v hv ↦
+      min_eq_right (compl_compl K ▸ hKc'.degree_le_card_compl hv))
+  rw [← hsum]
+  calc _ ≤ ∑ k ∈ K, ((min #K (H.degree k) + #{v ∈ H.neighborFinset k | v ∉ K} : ℕ) : ℝ) :=
+        sum_le_sum hw
+    _ = ∑ j ∈ range #K, (H.conjDegree (j + 1) : ℝ) := by exact_mod_cast hconj.symm
+
+end SplitGraph
+
+/-- **Bai's proof of the Grone–Merris inequality, up to the sign of the top eigenvectors of split
+graphs.** If the `t`-th Grone–Merris inequality `ν₁ + ⋯ + νₜ ≤ d*₁ + ⋯ + d*ₜ` fails for a graph `G`
+on `V`, then there are a split graph `H` on `V`, with a clique `K` whose complement is
+independent, an index `i` with `i + 1 = #K = c`, and `δ` with every vertex outside `K` of degree at
+most `δ < ν_c`, such that the span `W` of the eigenvectors of the Laplacian of `H` with eigenvalue
+above `δ` contains a vector that is nonnegative on `K` and positive at some vertex outside `K`.
+Brouwer and Haemers (Lemma 3.11.4) show that no such vector exists, which proves the inequality. -/
+theorem exists_isClique_isIndepSet_compl_mem_pointSpectralSubspace_pos (G : SimpleGraph V)
+    [DecidableRel G.Adj] {t : ℕ}
+    (ht : ∑ i ∈ range t, (G.conjDegree (i + 1) : ℝ) < prefixSum t G.lapEigenvalues) :
+    ∃ (H : SimpleGraph V) (_ : DecidableRel H.Adj) (K : Finset V) (i : Fin (Fintype.card V))
+      (δ : ℝ), H.IsClique (K : Set V) ∧ H.IsIndepSet (K : Set V)ᶜ ∧ (i : ℕ) + 1 = #K ∧
+      (∀ v ∉ K, (H.degree v : ℝ) ≤ δ) ∧ δ < H.lapEigenvalues i ∧
+      ∃ w ∈ Module.End.pointSpectralSubspace (toEuclideanLin (H.lapMatrix ℝ)) (Set.Ioi δ),
+        (∀ k ∈ K, 0 ≤ w k) ∧ ∃ v ∉ K, 0 < w v := by
+  obtain ⟨H, _, K, i, hK, hKc, hi, -, hν, hviol⟩ :=
+    G.exists_isClique_isIndepSet_compl_lt_prefixSum_lapEigenvalues ht
+  have hKc' : H.IsIndepSet ((Kᶜ : Finset V) : Set V) := by rwa [coe_compl]
+  -- Take `δ = c` if `ν_c > c`, and `δ = c - 1` if `ν_c = c` and the degrees outside `K` are
+  -- below `c`.
+  obtain ⟨δ, hout, hδ⟩ : ∃ δ : ℝ, (∀ v ∉ K, (H.degree v : ℝ) ≤ δ) ∧ δ < H.lapEigenvalues i := by
+    rcases hν with hν | ⟨hν, hdeg⟩
+    · exact ⟨#K, fun v hv ↦ by
+        exact_mod_cast compl_compl K ▸ hKc'.degree_le_card_compl (mem_compl.2 hv), hν⟩
+    · refine ⟨#K - 1, fun v hv ↦ ?_, by linarith⟩
+      have : (H.degree v : ℝ) + 1 ≤ #K := by exact_mod_cast hdeg v hv
+      linarith
+  refine ⟨H, inferInstance, K, i, δ, hK, hKc, hi, hout, hδ, ?_⟩
+  by_contra hne
+  simp only [not_exists, not_and, not_lt] at hne
+  exact hviol.not_ge (prefixSum_lapEigenvalues_le_sum_conjDegree_of_isIndepSet_compl hKc hout hi
+    hδ hne)
 
 end SimpleGraph
