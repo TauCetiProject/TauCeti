@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.Map
 import TauCeti.MeasureTheory.Function.Lp.PiLp
 import TauCeti.Analysis.Normed.Lp.PiLp.Matrix
+import TauCeti.Analysis.SpecialFunctions.Pow.ENorm
 import TauCeti.Data.ENNReal.InterpolatedExponent
 
 /-!
@@ -56,7 +57,7 @@ complex interpolation space.
 
 public noncomputable section
 
-open MeasureTheory Set Complex.HadamardThreeLines
+open MeasureTheory Set Complex.HadamardThreeLines TauCeti.Complex.HadamardThreeLines
 open scoped ENNReal NNReal
 
 namespace TauCeti.CompatibleCouple
@@ -66,13 +67,6 @@ variable {X₀ X₁ V : Type*}
   [AddCommGroup V] [Module ℂ V] [TopologicalSpace V] [ContinuousAdd V] [T1Space V]
   {C : CompatibleCouple ℂ X₀ X₁ V} {ι κ : Type*} [Fintype ι] [Fintype κ]
   {q₀ q₁ q : ℝ≥0∞} [Fact (1 ≤ q₀)] [Fact (1 ≤ q₁)] {θ : ℝ}
-
-/-- A linear bound between extended norms is the same bound between norms. -/
-private theorem enorm_le_coe_mul_enorm_iff {E F : Type*} [SeminormedAddCommGroup E]
-    [SeminormedAddCommGroup F] (a : E) (b : F) (M : ℝ≥0) :
-    ‖a‖ₑ ≤ M * ‖b‖ₑ ↔ ‖a‖ ≤ M * ‖b‖ := by
-  rw [← ofReal_norm, ← ofReal_norm, ← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_mul M.coe_nonneg,
-    ENNReal.ofReal_le_ofReal_iff (by positivity)]
 
 omit [T1Space V] in
 /-- The matrix acting on `ℓ^{q₀}(X₀)` and on `ℓ^{q₁}(X₁)` agrees on the intersection. -/
@@ -103,51 +97,45 @@ private theorem sumSpaceEmbed_sumLift_matrixCLM (k : κ → ι → ℂ)
 
 /-! ### Atom weights -/
 
-/-- The weight `m ^ ((1 - z) b₀ + z b₁)` of an atom of mass `m`, written as an exponential so
-that it is entire in `z`, and zero for `m = 0`. -/
+/-- The weight `m ^ ((1 - z) b₀ + z b₁)` of an atom of mass `m`: the gauge multiplier
+`scaleFactor (m ^ (-b₀)) (m ^ (-b₁))`, entire in `z`, and zero for `m = 0`. -/
 private def atomWeight (m b₀ b₁ : ℝ) (z : ℂ) : ℂ :=
-  if m = 0 then 0 else Complex.exp (((1 - z) * b₀ + z * b₁) * Real.log m)
+  if m = 0 then 0 else scaleFactor (m ^ (-b₀)) (m ^ (-b₁)) z
 
 private theorem differentiable_atomWeight (m b₀ b₁ : ℝ) :
     Differentiable ℂ (atomWeight m b₀ b₁) := by
   unfold atomWeight
   split_ifs
   · exact differentiable_const 0
-  · fun_prop
+  · exact differentiable_scaleFactor _ _
 
 private theorem norm_atomWeight {m : ℝ} (hm : 0 ≤ m) (b₀ b₁ : ℝ) (z : ℂ) :
     ‖atomWeight m b₀ b₁ z‖ = if m = 0 then 0 else m ^ ((1 - z.re) * b₀ + z.re * b₁) := by
   unfold atomWeight
   split_ifs with h
   · simp
-  · rw [Complex.norm_exp, Real.rpow_def_of_pos (lt_of_le_of_ne hm (Ne.symm h))]
+  · have hm' := lt_of_le_of_ne hm (Ne.symm h)
+    rw [norm_scaleFactor, Real.log_rpow hm', Real.log_rpow hm', Real.rpow_def_of_pos hm']
     congr 1
-    simp [Complex.mul_re]
     ring
 
-private theorem norm_atomWeight_le {m : ℝ} (hm : 0 ≤ m) (b₀ b₁ : ℝ) {z : ℂ}
-    (hz : z ∈ verticalClosedStrip 0 1) : ‖atomWeight m b₀ b₁ z‖ ≤ m ^ b₀ + m ^ b₁ := by
-  rw [norm_atomWeight hm]
-  split_ifs with h
-  · positivity
-  have hm' : 0 < m := lt_of_le_of_ne hm (Ne.symm h)
-  obtain ⟨h0, h1⟩ : 0 ≤ z.re ∧ z.re ≤ 1 := hz
-  calc m ^ ((1 - z.re) * b₀ + z.re * b₁) = (m ^ b₀) ^ (1 - z.re) * (m ^ b₁) ^ z.re := by
-        rw [← Real.rpow_mul hm, ← Real.rpow_mul hm, ← Real.rpow_add hm', mul_comm b₀,
-          mul_comm b₁]
-    _ ≤ (1 - z.re) * m ^ b₀ + z.re * m ^ b₁ :=
-        Real.geom_mean_le_arith_mean2_weighted (by linarith) h0 (by positivity) (by positivity)
-          (by ring)
-    _ ≤ m ^ b₀ + m ^ b₁ := by nlinarith [Real.rpow_nonneg hm b₀, Real.rpow_nonneg hm b₁]
-
-/-- The weights with opposite exponents are inverse to each other on an atom of positive mass. -/
-private theorem atomWeight_neg_mul (m b₀ b₁ : ℝ) (z : ℂ) :
-    atomWeight m (-b₀) (-b₁) z * atomWeight m b₀ b₁ z = if m = 0 then 0 else 1 := by
+private theorem norm_atomWeight_le (m b₀ b₁ : ℝ) {z : ℂ} (hz : z ∈ verticalClosedStrip 0 1) :
+    ‖atomWeight m b₀ b₁ z‖ ≤ Real.exp (|Real.log (m ^ (-b₀))| + |Real.log (m ^ (-b₁))|) := by
   unfold atomWeight
   split_ifs
+  · simpa using (Real.exp_pos _).le
+  · exact norm_scaleFactor_le hz
+
+/-- The weights with opposite exponents are inverse to each other on an atom of positive mass. -/
+private theorem atomWeight_neg_mul {m : ℝ} (hm : 0 ≤ m) (b₀ b₁ : ℝ) (z : ℂ) :
+    atomWeight m (-b₀) (-b₁) z * atomWeight m b₀ b₁ z = if m = 0 then 0 else 1 := by
+  unfold atomWeight
+  split_ifs with h
   · simp
-  · rw [← Complex.exp_add, ← Complex.exp_zero]
+  · have hm' := lt_of_le_of_ne hm (Ne.symm h)
+    rw [scaleFactor_def, scaleFactor_def, ← Complex.exp_add, ← Complex.exp_zero]
     congr 1
+    simp only [Real.log_rpow hm']
     push_cast
     ring
 
@@ -207,7 +195,7 @@ private theorem isBoundedAnalyticFamily_weightedMatrix (k : κ → ι → ℂ) :
     Finset.univ (φ := φ)
     (fun p => (differentiable_atomWeight _ _ _).mul (differentiable_atomWeight _ _ _))
     (fun p => ⟨_, fun z hz => (norm_mul_le _ _).trans (mul_le_mul
-      (norm_atomWeight_le measureReal_nonneg _ _ hz) (norm_atomWeight_le measureReal_nonneg _ _ hz)
+      (norm_atomWeight_le _ _ _ hz) (norm_atomWeight_le _ _ _ hz)
       (norm_nonneg _) (by positivity))⟩)
     (fun p => (C.piLp ι q₀ q₁).sumLift
       ((C.piLp κ q₀ q₁).fstToSum.comp (PiLp.matrixCLM q₀ X₀ (E p)))
@@ -249,7 +237,7 @@ private theorem norm_matrixCLM_weightedMatrix_le (r : ℝ≥0∞) [Fact (1 ≤ r
   -- Rescaling `x` on the atoms of `ρ` does not increase its norm.
   have hβ : ‖WithLp.toLp r fun i => atomWeight (ρ.real {i}) q₀.toReal⁻¹ q₁.toReal⁻¹ z •
       β i • x i‖ ≤ ‖x‖ := PiLp.norm_mono fun i => by
-    rw [PiLp.toLp_apply, smul_smul, mul_comm, atomWeight_neg_mul]
+    rw [PiLp.toLp_apply, smul_smul, mul_comm, atomWeight_neg_mul measureReal_nonneg]
     split_ifs <;> simp
   have h' := h fun i => β i • x i
   rw [eLpNorm_eq_enorm_toLp_smul (norm_atomWeight_measure hz σ),
@@ -352,7 +340,7 @@ theorem eLpNorm_sum_smul_le {κ : Type*} [Finite κ] [MeasurableSpace ι]
   · simp [atomWeight, measureReal_def, hj]
   by_cases hi : ρ {i} = 0
   · simp [eq_zero_of_measure_eq_zero k h₀ hj hi]
-  have hβ := atomWeight_neg_mul (ρ.real {i}) q₀.toReal⁻¹ q₁.toReal⁻¹ θ
+  have hβ := atomWeight_neg_mul (m := ρ.real {i}) measureReal_nonneg q₀.toReal⁻¹ q₁.toReal⁻¹ θ
   simp only [show ρ.real {i} ≠ 0 by rwa [Ne, measureReal_eq_zero_iff], ↓reduceIte] at hβ
   congr 1
   linear_combination -(atomWeight (σ.real {j}) q₀.toReal⁻¹ q₁.toReal⁻¹ θ * k j i) * hβ
