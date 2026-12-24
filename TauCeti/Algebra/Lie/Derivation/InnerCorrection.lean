@@ -48,37 +48,6 @@ attribute [local instance 100] LieRing.ofAssociativeRing
 
 variable {H : Type*} [Monoid H] {R : Type*} [CommRing R] {A : Type*} [Ring A] [Algebra R A]
 
-/-- If conjugating the derivation `δ` by a ring automorphism `φ` adds the inner derivation `ad c`,
-then `δ` precomposed with `φ⁻¹` is `δ + ad c` followed by `φ⁻¹`. -/
-theorem apply_ringEquiv_symm_apply {φ : A ≃+* A} {δ : derivationLieAlgebra R A} {c : A}
-    (h : ∀ x, φ ((δ : Module.End R A) x) = (δ : Module.End R A) (φ x) + ⁅c, φ x⁆) (x : A) :
-    (δ : Module.End R A) (φ.symm x) =
-      φ.symm (((δ + innerDerivation R c : derivationLieAlgebra R A) : Module.End R A) x) := by
-  rw [RingEquiv.eq_symm_apply, h]
-  simp
-
-/-- If conjugating the derivation `δ` by an algebra automorphism `e` adds the inner derivation
-`ad c`, in the sense that `e ∘ δ = (δ + ad c) ∘ e`, then the automorphism of the Lie algebra of
-derivations induced by `e` sends `δ` to `δ + ad c`. -/
-theorem derivationLieAlgebraCongr_eq_add_innerDerivation {e : A ≃ₐ[R] A}
-    {δ : derivationLieAlgebra R A} {c : A}
-    (h : ∀ x, e ((δ : Module.End R A) x) = (δ : Module.End R A) (e x) + ⁅c, e x⁆) :
-    derivationLieAlgebraCongr e.toLinearEquiv (fun x y ↦ by simp) δ = δ + innerDerivation R c := by
-  ext x
-  simpa using h (e.symm x)
-
-/-- If conjugating the derivation `δ` by a ring automorphism `φ` adds the inner derivation `ad c`,
-then conjugating `δ + ad f` by `φ` adds the inner derivation of `c + (φ f - f)`. -/
-theorem ringEquiv_apply_add_innerDerivation_apply {φ : A ≃+* A} {δ : derivationLieAlgebra R A}
-    {c : A} (h : ∀ x, φ ((δ : Module.End R A) x) = (δ : Module.End R A) (φ x) + ⁅c, φ x⁆)
-    (f x : A) :
-    φ (((δ + innerDerivation R f : derivationLieAlgebra R A) : Module.End R A) x) =
-      ((δ + innerDerivation R f : derivationLieAlgebra R A) : Module.End R A) (φ x) +
-        ⁅c + (φ f - f), φ x⁆ := by
-  simp only [AddMemClass.coe_add, LinearMap.add_apply, coe_innerDerivation, LieAlgebra.ad_apply,
-    map_add, h, Ring.lie_def, map_sub, map_mul, add_mul, mul_add, sub_mul, mul_sub]
-  abel
-
 /-- For an action `a` of a monoid `H` on `A` by ring automorphisms, `IsInnerCorrection a δ b` says
 that conjugating the derivation `δ` by `a h` adds the inner derivation `ad (b h)`, and that the
 elements `b h` form a `1`-cocycle for the action, `b (g * h) = b g + a g (b h)`. -/
