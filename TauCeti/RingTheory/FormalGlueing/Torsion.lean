@@ -69,7 +69,7 @@ include hI
 omit [Module.Flat R S] in
 /-- An `R`-module killed by `I` is identified with its base change to `S`: the inverse sends
 `s ⊗ m` to `r • m` for any `r` congruent to `s` modulo `IS`. -/
-private theorem tensorProduct_mk_bijective_of_isTorsionBySet
+theorem tensorProduct_mk_bijective_of_isTorsionBySet
     (hM : Module.IsTorsionBySet R M I) : Bijective (TensorProduct.mk R S M 1) := by
   let := hM.module
   let e := RingEquiv.ofBijective _ hI

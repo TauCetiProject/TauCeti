@@ -7,6 +7,13 @@ module
 
 public import TauCeti.RingTheory.Patching.Data
 public import TauCeti.RingTheory.Patching.GlueingPair
+import TauCeti.LinearAlgebra.Exact
+import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
+import TauCeti.LinearAlgebra.TensorProduct.TensorKer
+import TauCeti.LinearAlgebra.TensorProduct.Torsion
+import TauCeti.LinearAlgebra.TensorProduct.Tower
+import TauCeti.RingTheory.Flat.TensorProduct
+import TauCeti.RingTheory.FormalGlueing.Torsion
 import Mathlib.RingTheory.Flat.Equalizer
 import Mathlib.RingTheory.Flat.Localization
 import Mathlib.RingTheory.Flat.Stability
@@ -194,52 +201,13 @@ private theorem lTensor_injective_of_forall_tensor_ker_eq_zero {S : Type*} [Comm
     (hex : Function.Exact g p) (hp : Function.Surjective p) (P : Type*) [AddCommGroup P]
     [Module S P] (hT : ∀ y : P ⊗[S] LinearMap.ker g, y = 0) :
     Function.Injective (g.lTensor P) := by
-  have hexT : Function.Exact (LinearMap.ker g).subtype g.rangeRestrict := by
-    rw [LinearMap.exact_iff, LinearMap.ker_rangeRestrict, Submodule.range_subtype]
-  have hrange : Function.Injective ((LinearMap.range g).subtype.lTensor P) := by
-    refine LinearMap.lTensor_injective_of_exact_of_flat p hp _ (Submodule.injective_subtype _) ?_ P
-    rw [LinearMap.exact_iff, Submodule.range_subtype]
-    exact hex.linearMap_ker_eq
-  have hr : Function.Injective (g.rangeRestrict.lTensor P) := by
-    rw [injective_iff_map_eq_zero]
-    intro y hy
-    obtain ⟨z, rfl⟩ := (lTensor_exact P hexT g.surjective_rangeRestrict y).mp hy
-    rw [hT z, map_zero]
-  have := hrange.comp hr
-  rwa [← LinearMap.coe_comp, ← LinearMap.lTensor_comp, LinearMap.subtype_comp_codRestrict] at this
-
-/-- Let `0 → K → F → M → 0` be exact with `F` flat, and let `J` be a submodule of `A`. If
-`K ⊗ A ⧸ J → F ⊗ A ⧸ J` is injective, then `M ⊗ J → M ⊗ A` is injective. -/
-private theorem lTensor_subtype_injective_of_rTensor_injective {S : Type*} [CommRing S]
-    {K : Type*} [AddCommGroup K] [Module S K] {F : Type*} [AddCommGroup F] [Module S F]
-    [Module.Flat S F] {M : Type*} [AddCommGroup M] [Module S M] {A : Type*} [AddCommGroup A]
-    [Module S A] {i : K →ₗ[S] F} {π : F →ₗ[S] M} (hex : Function.Exact i π)
-    (hπ : Function.Surjective π) (J : Submodule S A)
-    (hiC : Function.Injective (i.rTensor (A ⧸ J))) : Function.Injective (J.subtype.lTensor M) := by
+  have : Module.Flat S (B ⧸ LinearMap.range g) :=
+    Module.Flat.of_linearEquiv (hex.linearEquivOfSurjective hp)
+  have hexT := LinearMap.exact_lTensor_of_flat_quotient_range P (LinearMap.exact_subtype_ker_map g)
   rw [injective_iff_map_eq_zero]
   intro y hy
-  obtain ⟨a, rfl⟩ := LinearMap.rTensor_surjective J hπ y
-  obtain ⟨b, hb⟩ := (rTensor_exact A hex hπ (J.subtype.lTensor _ a)).mp (by
-    rw [← hy]
-    simp only [← LinearMap.comp_apply, LinearMap.rTensor_comp_lTensor,
-      LinearMap.lTensor_comp_rTensor])
-  have hb0 : J.mkQ.lTensor K b = 0 := by
-    refine (injective_iff_map_eq_zero _).mp hiC _ ?_
-    have hcomm : i.rTensor (A ⧸ J) (J.mkQ.lTensor _ b) = J.mkQ.lTensor _ (i.rTensor A b) := by
-      simp only [← LinearMap.comp_apply, LinearMap.rTensor_comp_lTensor,
-        LinearMap.lTensor_comp_rTensor]
-    rw [hcomm, hb, ← LinearMap.comp_apply, ← LinearMap.lTensor_comp,
-      (LinearMap.exact_subtype_mkQ J).linearMap_comp_eq_zero, LinearMap.lTensor_zero,
-      LinearMap.zero_apply]
-  obtain ⟨c, rfl⟩ :=
-    (lTensor_exact K (LinearMap.exact_subtype_mkQ J) J.mkQ_surjective b).mp hb0
-  have ha : i.rTensor J c = a := by
-    refine Module.Flat.lTensor_preserves_injective_linearMap _ J.injective_subtype ?_
-    rw [← hb]
-    simp only [← LinearMap.comp_apply, LinearMap.rTensor_comp_lTensor,
-      LinearMap.lTensor_comp_rTensor]
-  rw [← ha, ← LinearMap.comp_apply, ← LinearMap.rTensor_comp, hex.linearMap_comp_eq_zero,
-    LinearMap.rTensor_zero, LinearMap.zero_apply]
+  obtain ⟨z, rfl⟩ := (hexT y).mp hy
+  rw [hT z, map_zero]
 
 /-- Every module `M` has a presentation `0 → K → F → M → 0` with `F` flat. -/
 private theorem exists_flat_presentation (S : Type u) [CommRing S] (M : Type w) [AddCommGroup M]
@@ -254,49 +222,13 @@ private theorem exists_flat_presentation (S : Type u) [CommRing S] (M : Type w) 
 
 variable {R : Type u} {R' : Type v} [CommRing R] [CommRing R'] [Algebra R R'] {f : R}
 
-/-- For a glueing pair, an `R`-module killed by a power of `f` is its own base change to `R'`:
-`m ↦ 1 ⊗ m` has an `R`-linear retraction and is surjective. -/
-private theorem GlueingPair.exists_retraction (h : GlueingPair R' f) {N : Type*} [AddCommGroup N]
-    [Module R N] {n : ℕ} (hN : ∀ x : N, f ^ n • x = 0) :
-    ∃ e : R' ⊗[R] N →ₗ[R] N, (∀ x : N, e (1 ⊗ₜ[R] x) = x) ∧
-      Function.Surjective (TensorProduct.mk R R' N 1) := by
-  have hsurj : Function.Surjective (TensorProduct.mk R R' N 1) := by
-    intro y
-    induction y using TensorProduct.inductionOn with
-    | tmul r x =>
-      obtain ⟨a, ha⟩ := h.quotient_surjective n r
-      obtain ⟨s, hs⟩ := Ideal.mem_span_singleton'.mp ha
-      refine ⟨a • x, ?_⟩
-      have hr : r = algebraMap R R' a + f ^ n • s := by
-        rw [Algebra.smul_def, map_pow, mul_comm, hs, add_sub_cancel]
-      rw [hr, add_tmul, smul_tmul, hN, tmul_zero, add_zero, Algebra.algebraMap_eq_smul_one,
-        smul_tmul, TensorProduct.mk_apply]
-    | add y z hy hz =>
-      obtain ⟨a, ha⟩ := hy
-      obtain ⟨b, hb⟩ := hz
-      exact ⟨a + b, by rw [map_add, ha, hb]⟩
-  let ψ := RingEquiv.ofBijective _ (h.quotientMap_bijective n)
-  let g : R' →ₗ[R] R ⧸ Ideal.span {f ^ n} :=
-    { toFun := fun r ↦ ψ.symm (Ideal.Quotient.mk _ r)
-      map_add' := fun a b ↦ by rw [map_add, map_add]
-      map_smul' := fun a r ↦ by
-        have ha : ψ.symm (Ideal.Quotient.mk _ (algebraMap R R' a)) = Ideal.Quotient.mk _ a :=
-          ψ.symm_apply_eq.mpr (Ideal.quotientMap_mk (J := Ideal.span {f ^ n})
-            (I := (Ideal.span {f ^ n}).map (algebraMap R R')) (f := algebraMap R R')
-            (H := Ideal.le_comap_map)).symm
-        rw [Algebra.smul_def, map_mul, map_mul, ha, RingHom.id_apply, Algebra.smul_def,
-          Ideal.Quotient.algebraMap_eq] }
-  let μ : R ⧸ Ideal.span {f ^ n} →ₗ[R] N →ₗ[R] N :=
-    Submodule.liftQ (Ideal.span {f ^ n}) (LinearMap.lsmul R N) <| by
-      rw [Ideal.span_le, Set.singleton_subset_iff]
-      exact LinearMap.ext hN
-  have he (x : N) : TensorProduct.lift (μ ∘ₗ g) (1 ⊗ₜ[R] x) = x := by
-    have h1 : g 1 = 1 := by
-      change ψ.symm (Ideal.Quotient.mk _ 1) = 1
-      rw [map_one, map_one]
-    rw [lift.tmul, LinearMap.comp_apply, h1]
-    exact one_smul R x
-  exact ⟨_, he, hsurj⟩
+/-- For a glueing pair, an `R`-module killed by a power of `f` is its own base change to
+`R'`. -/
+private theorem GlueingPair.mk_bijective_of_pow_smul_eq_zero (h : GlueingPair R' f)
+    {N : Type*} [AddCommGroup N] [Module R N] {n : ℕ} (hN : ∀ x : N, f ^ n • x = 0) :
+    Function.Bijective (TensorProduct.mk R R' N 1) :=
+  tensorProduct_mk_bijective_of_isTorsionBySet (h.quotientMap_bijective n)
+    ((Module.isTorsionBySet_span_singleton_iff _).mpr hN)
 
 variable {M : Type*} [AddCommGroup M] [Module R M] [Module.Flat R' (R' ⊗[R] M)]
   {K F : Type*} [AddCommGroup K] [Module R K] [AddCommGroup F] [Module R F] [Module.Flat R F]
@@ -384,37 +316,28 @@ private theorem GlueingPair.lTensor_injective_of_pow_smul_eq_zero (h : GlueingPa
         obtain ⟨w, hw, rfl⟩ := ih u hu
         exact ⟨w, hw, by rw [pow_succ', mul_smul]⟩
     have hT (y : P ⊗[R'] LinearMap.ker i') : y = 0 := by
-      induction y using TensorProduct.inductionOn with
-      | tmul p t =>
+      have hPI : Module.IsTorsionBySet R' P (Ideal.span {algebraMap R R' (f ^ n)}) :=
+        (Module.isTorsionBySet_span_singleton_iff _).mpr fun p ↦ by
+          rw [algebraMap_smul]; exact hP p
+      have htop : Ideal.span {algebraMap R R' (f ^ n)} •
+          (⊤ : Submodule R' (LinearMap.ker i')) = ⊤ := by
+        refine eq_top_iff.mpr fun t _ ↦ ?_
         obtain ⟨u, hu, htu⟩ := hdiv n t.val t.property
-        have : t = (algebraMap R R' (f ^ n)) • (⟨u, hu⟩ : LinearMap.ker i') :=
+        have : t = algebraMap R R' (f ^ n) • (⟨u, hu⟩ : LinearMap.ker i') :=
           Subtype.ext (by rw [Submodule.coe_smul, algebraMap_smul]; exact htu.symm)
-        rw [this, ← smul_tmul, algebraMap_smul, hP, zero_tmul]
-      | add y z hy hz => rw [hy, hz, add_zero]
+        rw [this]
+        exact Submodule.smul_mem_smul (Ideal.mem_span_singleton_self _) trivial
+      have := subsingleton_tensorProduct_of_isTorsionBySet_left hPI htop
+      exact Subsingleton.elim _ _
     have hexπ : Function.Exact i' (π.baseChange R') := lTensor_exact R' hex hπ
     have hπ' : Function.Surjective (π.baseChange R') := LinearMap.lTensor_surjective R' hπ
     have hinj : Function.Injective (i'.lTensor P) :=
       lTensor_injective_of_forall_tensor_ker_eq_zero hexπ hπ' P hT
-    have hnat : (i'.lTensor P) ∘ (AlgebraTensorModule.cancelBaseChange R R' R' P K).symm =
-        (AlgebraTensorModule.cancelBaseChange R R' R' P F).symm ∘ (i.lTensor P) := by
-      funext y
-      induction y using TensorProduct.inductionOn with
-      | tmul p k => simp [i']
-      | add y z hy hz => simp_all
-    have := hinj.comp (AlgebraTensorModule.cancelBaseChange R R' R' P K).symm.injective
-    rw [hnat] at this
-    exact this.of_comp
-  obtain ⟨e, he, -⟩ := h.exists_retraction hN
+    exact (i.injective_lTensor_baseChange_iff R' P).mp hinj
   have hP : Function.Injective (i.lTensor (R' ⊗[R] N)) :=
-    key _ fun p ↦ by
-      induction p using TensorProduct.inductionOn with
-      | tmul r x => rw [← tmul_smul, hN, tmul_zero]
-      | add y z hy hz => rw [smul_add, hy, hz, add_zero]
-  let s : N →ₗ[R] R' ⊗[R] N := TensorProduct.mk R R' N 1
-  have hs : Function.Injective (s.rTensor K) := by
-    refine Function.LeftInverse.injective (g := e.rTensor K) fun y ↦ ?_
-    rw [← LinearMap.comp_apply, ← LinearMap.rTensor_comp, show e ∘ₗ s = LinearMap.id from
-      LinearMap.ext he, LinearMap.rTensor_id, LinearMap.id_apply]
+    key _ fun p ↦ isTorsionBy_tensorProduct_right (R := R) (S := R) (r := f ^ n) hN (x := p)
+  let E := LinearEquiv.ofBijective _ (h.mk_bijective_of_pow_smul_eq_zero hN)
+  have hs : Function.Injective ((TensorProduct.mk R R' N 1).rTensor K) := (E.rTensor K).injective
   have := hP.comp hs
   rw [← LinearMap.coe_comp, LinearMap.lTensor_comp_rTensor, ← LinearMap.rTensor_comp_lTensor,
     LinearMap.coe_comp] at this
@@ -426,26 +349,26 @@ private theorem GlueingPair.lTensor_subtype_injective_of_pow_smul_mem (h : Gluei
     (hM : IsGlueable R' f M) {A : Type*} [AddCommGroup A] [Module R A] (J : Submodule R A) {n : ℕ}
     (hJ : ∀ x : A, f ^ n • x ∈ J) : Function.Injective (J.subtype.lTensor M) := by
   obtain ⟨K, F, _, _, _, _, _, i, π, hi, hex, hπ⟩ := exists_flat_presentation R M
-  have hC (x : A ⧸ J) : f ^ n • x = 0 := by
-    obtain ⟨y, rfl⟩ := J.mkQ_surjective x
-    rw [← map_smul]
-    exact (Submodule.Quotient.mk_eq_zero J).mpr (hJ y)
-  exact lTensor_subtype_injective_of_rTensor_injective hex hπ J
+  have hC (x : A ⧸ J) : f ^ n • x = 0 :=
+    (Module.isTorsionBy_quotient_iff J _).mpr hJ (x := x)
+  exact lTensor_injective_of_exact_of_exact_of_rTensor_injective hex hπ
+    (LinearMap.exact_subtype_mkQ J) J.mkQ_surjective
     ((LinearMap.lTensor_inj_iff_rTensor_inj _ i).mp
       (h.lTensor_injective_of_pow_smul_eq_zero hM hi hex hπ hC))
+    (Module.Flat.lTensor_preserves_injective_linearMap _ J.injective_subtype)
 
 /-- For a glueing pair with `R' ⊗[R] M` flat over `R'`, an injective linear map `c : N → R` from a
 module killed by a power of `f` stays injective after tensoring with `M`. -/
 private theorem GlueingPair.rTensor_injective_of_pow_smul_eq_zero (h : GlueingPair R' f)
     {N : Type*} [AddCommGroup N] [Module R N] {n : ℕ} (hN : ∀ x : N, f ^ n • x = 0)
     {c : N →ₗ[R] R} (hc : Function.Injective c) : Function.Injective (c.rTensor M) := by
-  obtain ⟨e, he, hsurj⟩ := h.exists_retraction hN
+  have hb := h.mk_bijective_of_pow_smul_eq_zero hN
   let g : R' ⊗[R] N →ₗ[R'] R' :=
     (AlgebraTensorModule.rid R R' R').toLinearMap ∘ₗ c.baseChange R'
   have hg : Function.Injective g := by
     rw [injective_iff_map_eq_zero]
     intro w hw
-    obtain ⟨x, rfl⟩ := hsurj w
+    obtain ⟨x, rfl⟩ := hb.surjective w
     have hx : algebraMap R R' (c x) = 0 := by
       simpa [g, Algebra.algebraMap_eq_smul_one] using hw
     have htor : c x ∈ Submodule.torsion' R R (Submonoid.powers f) :=
@@ -456,30 +379,17 @@ private theorem GlueingPair.rTensor_injective_of_pow_smul_eq_zero (h : GlueingPa
       h.torsion_bijOn.injOn htor (zero_mem _) (by rw [hx, map_zero])
     have : x = 0 := hc (hc0.trans c.map_zero.symm)
     rw [this, map_zero]
-  let s : N →ₗ[R] R' ⊗[R] N := TensorProduct.mk R R' _ 1
-  have hs : Function.Injective (s.rTensor M) := by
-    refine Function.LeftInverse.injective (g := e.rTensor M) fun w ↦ ?_
-    rw [← LinearMap.comp_apply, ← LinearMap.rTensor_comp, show e ∘ₗ s = LinearMap.id from
-      LinearMap.ext he, LinearMap.rTensor_id, LinearMap.id_apply]
-  let E := (AlgebraTensorModule.cancelBaseChange R R' R' (R' ⊗[R] N) M).symm
-  have hG := (Module.Flat.rTensor_preserves_injective_linearMap (M := R' ⊗[R] M) g hg).comp
-    (E.injective.comp hs)
-  let θ : R ⊗[R] M → R' ⊗[R'] (R' ⊗[R] M) := fun w ↦
-    (TensorProduct.lid R' _).symm (1 ⊗ₜ[R] TensorProduct.lid R M w)
-  have hθ : g.rTensor (R' ⊗[R] M) ∘ E ∘ s.rTensor M = θ ∘ c.rTensor M := by
-    funext w
-    induction w using TensorProduct.inductionOn with
-    | tmul x m =>
-      have key : algebraMap R R' (c x) ⊗ₜ[R'] ((1 : R') ⊗ₜ[R] m) =
-          (1 : R') ⊗ₜ[R'] (algebraMap R R' (c x) ⊗ₜ[R] m) := by
-        have := smul_tmul (R := R') (algebraMap R R' (c x)) (1 : R') ((1 : R') ⊗ₜ[R] m)
-        rwa [smul_eq_mul, mul_one, smul_tmul', smul_eq_mul, mul_one] at this
-      simpa [θ, E, s, g, ← Algebra.algebraMap_eq_smul_one, tmul_smul, smul_tmul'] using key
-    | add v w hv hw =>
-      simp only [Function.comp_apply, map_add, θ, tmul_add] at hv hw ⊢
-      rw [hv, hw]
-  rw [hθ] at hG
-  exact hG.of_comp
+  have hG := (LinearMap.injective_rTensor_iff_injective_rTensor_restrictScalars M g).mp
+    (Module.Flat.rTensor_preserves_injective_linearMap (M := R' ⊗[R] M) g hg)
+  have hgs : g.restrictScalars R ∘ₗ TensorProduct.mk R R' N 1 = Algebra.linearMap R R' ∘ₗ c := by
+    ext x
+    simp [g, Algebra.algebraMap_eq_smul_one]
+  let E := LinearEquiv.ofBijective _ hb
+  have hs : Function.Injective ((TensorProduct.mk R R' N 1).rTensor M) := (E.rTensor M).injective
+  have := hG.comp hs
+  rw [← LinearMap.coe_comp, ← LinearMap.rTensor_comp, hgs, LinearMap.rTensor_comp,
+    LinearMap.coe_comp] at this
+  exact this.of_comp
 
 variable (R₂ : Type*) [CommRing R₂] [Algebra R R₂] [IsLocalization.Away f R₂]
 
@@ -497,12 +407,8 @@ theorem GlueingPair.flat_iff_of_isGlueable (h : GlueingPair R' f) (hM : IsGlueab
   intro y hy
   -- over `R_f` the module is flat, so a power of `f` kills `y`
   obtain ⟨n, hn⟩ : ∃ n : ℕ, f ^ n • y = 0 := by
-    have h0 : (TensorProduct.mk R R₂ M 1).rTensor I y = 0 := by
-      refine (injective_iff_map_eq_zero _).mp
-        (Module.Flat.lTensor_preserves_injective_linearMap (M := R₂ ⊗[R] M) _
-          I.injective_subtype) _ ?_
-      rw [← LinearMap.comp_apply, LinearMap.lTensor_comp_rTensor,
-        ← LinearMap.rTensor_comp_lTensor, LinearMap.comp_apply, hy, map_zero]
+    have h0 : (TensorProduct.mk R R₂ M 1).rTensor I y = 0 :=
+      Module.Flat.rTensor_apply_eq_zero_of_lTensor_apply_eq_zero _ I.injective_subtype hy
     have := (IsLocalizedModule.eq_zero_iff (Submonoid.powers f)
       (AlgebraTensorModule.rTensor R I (TensorProduct.mk R R₂ M 1))).mp h0
     obtain ⟨⟨_, n, rfl⟩, hn⟩ := this
@@ -514,9 +420,8 @@ theorem GlueingPair.flat_iff_of_isGlueable (h : GlueingPair R' f) (hM : IsGlueab
     rw [map_zero, ← LinearMap.comp_apply, ← LinearMap.lTensor_comp,
       LinearMap.subtype_comp_codRestrict, LinearMap.lTensor_smul, LinearMap.lTensor_id]
     exact hn
-  have hexμ : Function.Exact (LinearMap.ker μ).subtype μ.rangeRestrict := by
-    rw [LinearMap.exact_iff, LinearMap.ker_rangeRestrict, Submodule.range_subtype]
-  obtain ⟨z, rfl⟩ := (lTensor_exact M hexμ μ.surjective_rangeRestrict y).mp hμ
+  obtain ⟨z, rfl⟩ := (lTensor_exact M (LinearMap.exact_subtype_rangeRestrict μ)
+    μ.surjective_rangeRestrict y).mp hμ
   -- `z` lives on the `f ^ n`-torsion `P` of `I`, where `R'` computes the tensor product
   suffices z = 0 by rw [this, map_zero]
   have hP (x : LinearMap.ker μ) : f ^ n • x = 0 := Subtype.ext x.property
