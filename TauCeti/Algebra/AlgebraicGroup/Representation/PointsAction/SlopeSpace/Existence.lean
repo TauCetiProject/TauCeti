@@ -15,15 +15,16 @@ import TauCeti.RingTheory.Isocrystal.SlopeSpace.LocalField
 /-!
 # The slope decomposition of a representation
 
-Let `G` be an affine group over a field `E`, let `L` be a field over `E` with an `E`-algebra
-endomorphism `σ`, and let `b ∈ G(L)`. For a representation `V` of `G`, of any dimension, this file
-shows in some cases that `L ⊗[E] V` is spanned by the slope spaces of the `σ`-semilinear
+Let `G` be an affine group over a commutative ring `E`, let `L` be a field over `E` with an
+`E`-algebra endomorphism `σ`, and let `b ∈ G(L)`. For a representation `V` of `G`, of any dimension,
+this file shows in some cases that `L ⊗[E] V` is spanned by the slope spaces of the `σ`-semilinear
 endomorphism `b ∘ (σ ⊗ id)` (`TauCeti.Comodule.semilinearEndOfPoint`).
 
 By `TauCeti.Comodule.iSup_slopeSpace_semilinearEndOfPoint_eq_top_of_forall_finite` it suffices to
-treat finite-dimensional representations. There the Dieudonné–Manin theorem applies if `L` is
-the fraction field of a complete discrete valuation ring with algebraically closed residue field of
-positive characteristic, and `σ` fixes a uniformizer and lifts a nontrivial power of the Frobenius.
+treat finite-dimensional stable subspaces of `L ⊗[E] V`. There the Dieudonné–Manin theorem applies
+if `L` is the fraction field of a complete discrete valuation ring with algebraically closed residue
+field of positive characteristic, and `σ` fixes a uniformizer and lifts a nontrivial power of the
+Frobenius.
 This is so if `L` is the completed maximal unramified extension `Breve E` of a nonarchimedean local
 field `E`, of any characteristic, with its arithmetic Frobenius.
 
@@ -51,47 +52,46 @@ section DiscreteValuationRing
 variable {O : Type*} [CommRing O] [IsDomain O] [IsDiscreteValuationRing O] {p f : ℕ}
   [Fact p.Prime] [CharP (ResidueField O) p] [IsAlgClosed (ResidueField O)]
   [IsAdicComplete (maximalIdeal O) O] {φ : O →+* O} {π : O}
-  {E L H : Type*} [Field E] [Field L] [Algebra O L] [IsFractionRing O L] [Algebra E L]
-  {σ : L →ₐ[E] L} [Ring H] [HopfAlgebra E H]
+  {E L H : Type*} [CommSemiring E] [Field L] [Algebra O L] [IsFractionRing O L] [Algebra E L]
+  {σ : L →ₐ[E] L} [Semiring H] [HopfAlgebra E H]
 
 /-- **The slope spaces of a representation span.** Let `O` be a complete discrete valuation ring
 with algebraically closed residue field of characteristic `p`, let `φ` be an endomorphism of `O`
 which fixes a uniformizer `π` and lifts the `p ^ f`-power Frobenius, with `f ≠ 0`, and let `σ` be
-its extension to the fraction field `L`. If `σ` is linear over a subfield `E`, then for every
-representation `V` of an affine group `G` over `E`, of any dimension, and every `b ∈ G(L)`, the
-slope spaces of `b ∘ (σ ⊗ id)` span `L ⊗[E] V`. -/
+its extension to the fraction field `L`. If `L` is an algebra over a commutative ring `E` and `σ`
+is `E`-linear, then for every representation `V` of an affine group `G` over `E` and every
+`b ∈ G(L)`, the slope spaces of `b ∘ (σ ⊗ id)` span `L ⊗[E] V`. -/
 theorem Comodule.iSup_slopeSpace_semilinearEndOfPoint_eq_top
     (hσ : ∀ x, σ (algebraMap O L x) = algebraMap O L (φ x)) (hf : f ≠ 0)
     (hφ : ∀ x, residue O (φ x) = residue O x ^ p ^ f) (hπ : Irreducible π) (hφπ : φ π = π)
-    (V : Type*) [AddCommGroup V] [Module E V] [Comodule E H V] (b : WithConv (H →ₐ[E] L)) :
+    (V : Type*) [AddCommMonoid V] [Module E V] [Comodule E H V] (b : WithConv (H →ₐ[E] L)) :
     ⨆ q, (semilinearEndOfPoint V σ b).slopeSpace (algebraMap O L π) q = ⊤ :=
-  iSup_slopeSpace_semilinearEndOfPoint_eq_top_of_forall_finite fun _ _ ↦
+  iSup_slopeSpace_semilinearEndOfPoint_eq_top_of_forall_finite fun _ _ _ ↦
     LinearMap.iSup_slopeSpace_eq_top hσ hf hφ hπ hφπ
-      (semilinearEndOfPoint_injective σ.injective b)
 
 end DiscreteValuationRing
 
 namespace MaxUnramifiedCompletion
 
 variable {E : Type*} [Field E] [ValuativeRel E] [TopologicalSpace E]
-  [IsNonarchimedeanLocalField E] {H : Type*} [Ring H] [HopfAlgebra E H]
+  [IsNonarchimedeanLocalField E] {H : Type*} [Semiring H] [HopfAlgebra E H]
 
 /-- **The slope spaces of a representation over `Breve E` span**: for every representation `V` of an
 affine group `G` over `E`, of any dimension, and every `b ∈ G(Breve E)`, the slope spaces of
 `b ∘ (σ ⊗ id)` span `Breve E ⊗[E] V`. -/
 theorem iSup_slopeSpace_semilinearEndOfPoint_eq_top {π : 𝒪[E]} (hπ : Irreducible π)
-    (V : Type*) [AddCommGroup V] [Module E V] [Comodule E H V]
+    (V : Type*) [AddCommMonoid V] [Module E V] [Comodule E H V]
     (b : WithConv (H →ₐ[E] Breve E)) :
     ⨆ q, (Comodule.semilinearEndOfPoint V (frobenius E : Breve E →ₐ[E] Breve E) b).slopeSpace
       (algebraMap E (Breve E) π) q = ⊤ :=
-  Comodule.iSup_slopeSpace_semilinearEndOfPoint_eq_top_of_forall_finite fun _ _ ↦
-    iSup_slopeSpace_eq_top hπ (Comodule.semilinearEndOfPoint_injective (frobenius E).injective b)
+  Comodule.iSup_slopeSpace_semilinearEndOfPoint_eq_top_of_forall_finite fun _ _ _ ↦
+    iSup_slopeSpace_eq_top hπ
 
 /-- **The slope decomposition of a representation over `Breve E`**: for every representation `V` of
 an affine group `G` over `E`, of any dimension, and every `b ∈ G(Breve E)`, the space `Breve E ⊗[E]
 V` is the internal direct sum of the slope spaces of `b ∘ (σ ⊗ id)`. -/
 theorem isInternal_slopeSpace_semilinearEndOfPoint {π : 𝒪[E]} (hπ : Irreducible π)
-    (V : Type*) [AddCommGroup V] [Module E V] [Comodule E H V] (b : WithConv (H →ₐ[E] Breve E)) :
+    (V : Type*) [AddCommMonoid V] [Module E V] [Comodule E H V] (b : WithConv (H →ₐ[E] Breve E)) :
     DirectSum.IsInternal ((Comodule.semilinearEndOfPoint V (frobenius E : Breve E →ₐ[E] Breve E)
       b).slopeSpace (algebraMap E (Breve E) π)) :=
   isInternal_slopeSpace hπ (iSup_slopeSpace_semilinearEndOfPoint_eq_top hπ V b)

@@ -49,7 +49,7 @@ of an affine group.
 * `LinearMap.apply_apply_mem_slopeSpace_add`: if `σ` fixes `π ≠ 0`, slopes add under bilinear maps.
 * `LinearMap.gradedMonoid_slopeSpace`: if `σ` fixes `π ≠ 0`, the slope spaces of a multiplicative
   semilinear endomorphism of an algebra multiply like the pieces of a grading by `ℚ`.
-* `LinearMap.iSup_slopeSpace_eq_top_of_injective`: if `σ` fixes `π ≠ 0` and the slope spaces of `Φ`
+* `LinearMap.iSup_slopeSpace_eq_top_of_injective`: if `σ` fixes `π` and the slope spaces of `Φ`
   span, then so do those of every subobject.
 
 The following assume that `σ` preserves a valuation `v` with `v π` neither `0` nor `1`.
@@ -216,11 +216,10 @@ variable {L V : Type*} [Field L] [AddCommGroup V] [Module L V] {σ : L →+* L} 
 
 /-! ### Subobjects -/
 
-/-- **Slope spaces of a subobject.** Let `σ` fix `π ≠ 0`, and let `f : W → V` be an injective linear
-map that intertwines `Ψ` and `Φ`. If the slope spaces of `Φ` span `V`, then those of `Ψ`
-span `W`. -/
+/-- **Slope spaces of a subobject.** Let `σ` fix `π`, and let `f : W → V` be an injective linear map
+that intertwines `Ψ` and `Φ`. If the slope spaces of `Φ` span `V`, then those of `Ψ` span `W`. -/
 theorem iSup_slopeSpace_eq_top_of_injective {V W : Type*} [AddCommMonoid V] [Module L V]
-    [AddCommMonoid W] [Module L W] {Φ : V →ₛₗ[σ] V} {Ψ : W →ₛₗ[σ] W} (hσπ : σ π = π) (hπ : π ≠ 0)
+    [AddCommMonoid W] [Module L W] {Φ : V →ₛₗ[σ] V} {Ψ : W →ₛₗ[σ] W} (hσπ : σ π = π)
     (f : W →ₗ[L] V) (hf : Semiconj f Ψ Φ) (hinj : Injective f)
     (h : ⨆ q, Φ.slopeSpace π q = ⊤) : ⨆ q, Ψ.slopeSpace π q = ⊤ := by
   classical

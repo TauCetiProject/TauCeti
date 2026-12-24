@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.Coalgebra.Comodule.Algebra.PointsAction
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
 public import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
-import Mathlib.RingTheory.Flat.Basic
 
 /-!
 # The semilinear action of a point
@@ -30,6 +29,8 @@ that `b` is a `G`-isocrystal in the sense of Kottwitz.
 ## Main results
 
 * `TauCeti.Comodule.baseChange_semilinearEndOfPoint`: morphisms of comodules intertwine these maps.
+* `TauCeti.Comodule.semilinearEndOfPoint_comm_lTensor_coact`: the image of the coaction of a vector
+  evaluated at a linear map is again of this form.
 * `TauCeti.Comodule.endOfPoint_semilinearEndOfPoint`: the action of `g` intertwines the maps
   attached to `b` and to the `σ`-conjugate `g * b * (σ ∘ g)⁻¹`.
 * `TauCeti.IsRightComoduleAlgebra.semilinearEndOfPoint_mul`: on a comodule algebra the map is
@@ -37,7 +38,7 @@ that `b` is a `G`-isocrystal in the sense of Kottwitz.
 * `BialgHom.baseChange_semilinearEndOfPoint_regular`: morphisms of bialgebras intertwine the maps on
   the regular comodules.
 * `TauCeti.Comodule.semilinearEndOfPoint_injective`: the map is injective if `H` is a Hopf algebra,
-  `V` is flat and `σ` is injective.
+  `A ⊗[R] V` is flat over `A` and `σ` is injective.
 
 ## References
 
@@ -85,6 +86,18 @@ theorem baseChange_semilinearEndOfPoint (f : Hom R H V W) (b : WithConv (H →�
   rw [semilinearEndOfPoint_apply, semilinearEndOfPoint_apply, ← LinearMap.comp_apply,
     baseChange_comp_endOfPoint, LinearMap.comp_apply, LinearMap.rTensor_baseChange]
 
+/-- The semilinear action of `b` sends the coaction of `v` evaluated at a linear map `φ : H → A` to
+the same coaction evaluated at the convolution product of `b` and `σ ∘ φ`. -/
+theorem semilinearEndOfPoint_comm_lTensor_coact (b : WithConv (H →ₐ[R] A)) (φ : H →ₗ[R] A)
+    (v : V) :
+    semilinearEndOfPoint V σ b
+        (TensorProduct.comm R V A (φ.lTensor V (coact (R := R) (C := H) v))) =
+      TensorProduct.comm R V A
+        ((LinearMap.mul' R A ∘ₗ TensorProduct.map b.ofConv.toLinearMap (σ.toLinearMap ∘ₗ φ) ∘ₗ
+          Coalgebra.comul).lTensor V (coact (R := R) (C := H) v)) := by
+  rw [semilinearEndOfPoint_apply, ← endOfPoint_comm_lTensor_coact, LinearMap.lTensor_comp_apply,
+    LinearMap.rTensor_comm]
+
 end Coalgebra
 
 section Bialgebra
@@ -128,15 +141,15 @@ theorem endOfPoint_semilinearEndOfPoint (g b : WithConv (H →ₐ[R] A)) (x : A 
       semilinearEndOfPoint V σ (g * b * (AlgHom.mapValue σ g)⁻¹) (endOfPoint V g.ofConv x) := by
   rw [← semilinearEndOfPoint_convMul_mapValue, inv_mul_cancel_right, semilinearEndOfPoint_convMul]
 
-/-- If `σ` is injective and `V` is flat, the semilinear action of a point of a Hopf algebra is
-injective. -/
-theorem semilinearEndOfPoint_injective [Module.Flat R V] {σ : A →ₐ[R] A}
+/-- If `σ` is injective and `A ⊗[R] V` is flat over `A`, for instance if `A` is a field, the
+semilinear action of a point of a Hopf algebra is injective. -/
+theorem semilinearEndOfPoint_injective [Module.Flat A (A ⊗[R] V)] {σ : A →ₐ[R] A}
     (hσ : Function.Injective σ) (b : WithConv (H →ₐ[R] A)) :
     Function.Injective (semilinearEndOfPoint V σ b) := by
   have h : Function.LeftInverse (endOfPoint V b⁻¹.ofConv) (endOfPoint V b.ofConv) :=
     LinearMap.congr_fun (endOfPoint_inv_comp V b)
   refine Function.Injective.of_comp (f := endOfPoint V b⁻¹.ofConv) ?_
-  convert Module.Flat.rTensor_preserves_injective_linearMap (M := V) σ.toLinearMap hσ using 1
+  convert AlgHom.rTensor_toLinearMap_injective (V := V) hσ using 1
   funext x
   rw [Function.comp_apply, semilinearEndOfPoint_apply, h]
 

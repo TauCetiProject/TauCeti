@@ -62,11 +62,12 @@ closed residue field of characteristic `p`, let `φ` be an endomorphism of `O` w
 uniformizer `π` and lifts the `p ^ f`-power Frobenius, with `f ≠ 0`, and let `σ` be its extension to
 the fraction field `L`. The slope spaces of an injective `σ`-semilinear endomorphism of a
 finite-dimensional `L`-vector space span it. -/
-theorem iSup_slopeSpace_eq_top [IsFractionRing O L] {V : Type*} [AddCommGroup V] [Module L V]
-    [FiniteDimensional L V] {Φ : V →ₛₗ[σ] V}
+theorem iSup_slopeSpace_eq_top [IsFractionRing O L] {V : Type*} [AddCommMonoid V] [Module L V]
+    [Module.Finite L V] {Φ : V →ₛₗ[σ] V}
     (hσ : ∀ x, σ (algebraMap O L x) = algebraMap O L (φ x)) (hf : f ≠ 0)
     (hφ : ∀ x, residue O (φ x) = residue O x ^ p ^ f) (hπ : Irreducible π) (hφπ : φ π = π)
     (hΦ : Function.Injective Φ) : ⨆ q, Φ.slopeSpace (algebraMap O L π) q = ⊤ :=
+  let := Module.addCommMonoidToAddCommGroup L (M := V)
   (iSup_slopeSpace Φ _).trans (span_iterate_eq_zpow_smul_eq_top hσ hf hφ hπ hφπ hΦ)
 
 /-- **Slope spaces do not depend on the uniformizer.** Let `O` be a complete discrete valuation

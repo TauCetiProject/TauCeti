@@ -224,7 +224,7 @@ space of `L ⊗[E] V` for `ν_b` is the slope space of slope `q`. -/
 theorem weightSpace_newtonHom (q : ℚ) :
     DiagonalizableGroup.weightSpace (L ⊗[E] V) (newtonHom hπ hσπ h).toCoalgHom (ofAdd q) =
       (Comodule.semilinearEndOfPoint V σ b).slopeSpace π q := by
-  have hV := Comodule.iSup_slopeSpace_semilinearEndOfPoint_eq_top_of_regular (V := V) hσπ hπ
+  have hV := Comodule.iSup_slopeSpace_semilinearEndOfPoint_eq_top_of_regular (V := V) hσπ
     h.submodule_iSup_eq_top
   let := Module.addCommMonoidToAddCommGroup L (M := L ⊗[E] V)
   let : DecidableEq (Multiplicative ℚ) := Classical.decEq _

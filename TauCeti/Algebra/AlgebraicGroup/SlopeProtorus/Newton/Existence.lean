@@ -65,7 +65,7 @@ variable {E : Type*} [Field E] [ValuativeRel E] [TopologicalSpace E]
 
 section Hopf
 
-variable [Ring H] [HopfAlgebra E H]
+variable [Semiring H] [HopfAlgebra E H]
 
 /-- **The Newton morphism** `ν_b : D → G_{Breve E}` of a point `b ∈ G(Breve E)`, as a morphism from
 the coordinate ring of `G_{Breve E}` to that of the slope protorus `D`. It is constructed with a
@@ -124,14 +124,14 @@ theorem eq_newtonHom (hπ : Irreducible π)
 /-- **Functoriality of the Newton morphism**, on elements: for a morphism `f` of coordinate rings,
 that is, a homomorphism of affine groups in the opposite direction, the Newton morphism of the image
 `b ∘ f` of `b` is the composite of the Newton morphism of `b` with the scalar extension of `f`. -/
-theorem newtonHom_mapDomain_apply {H' : Type*} [Ring H'] [HopfAlgebra E H'] (f : H' →ₐc[E] H)
+theorem newtonHom_mapDomain_apply {H' : Type*} [Semiring H'] [HopfAlgebra E H'] (f : H' →ₐc[E] H)
     (x : Breve E ⊗[E] H') :
     newtonHom (BialgHom.mapDomain (A := Breve E) f b) x =
       newtonHom b (f.toLinearMap.baseChange (Breve E) x) :=
   SlopeProtorus.newtonHom_mapDomain_apply _ _ _ f _ x
 
 /-- **Functoriality of the Newton morphism**, as an equality of morphisms of bialgebras. -/
-theorem newtonHom_comp_map {H' : Type*} [Ring H'] [HopfAlgebra E H'] (f : H' →ₐc[E] H) :
+theorem newtonHom_comp_map {H' : Type*} [Semiring H'] [HopfAlgebra E H'] (f : H' →ₐc[E] H) :
     (newtonHom b).comp (Bialgebra.TensorProduct.map (BialgHom.id (Breve E) (Breve E)) f) =
       newtonHom (BialgHom.mapDomain (A := Breve E) f b) :=
   SlopeProtorus.newtonHom_comp_map _ _ _ f _
@@ -163,7 +163,7 @@ end Hopf
 
 section Conjugation
 
-variable [CommRing H] [HopfAlgebra E H] (b : WithConv (H →ₐ[E] Breve E))
+variable [CommSemiring H] [HopfAlgebra E H] (b : WithConv (H →ₐ[E] Breve E))
 
 /-- **The Newton morphism of a `σ`-conjugate**: `ν_{g b σ(g)⁻¹} = g ν_b g⁻¹`. So the conjugacy class
 of `ν_b` depends only on the class of `b` in Kottwitz's set `B(G)`. -/
