@@ -65,6 +65,8 @@ preserving the Cartan matrix extends uniquely to a based automorphism
   automorphisms**.
 * `RootPairing.Base.existsUnique_basedAut_of_cartanMatrix`: for a root system, each symmetry of
   the Cartan matrix extends uniquely to a based automorphism.
+* `RootPairing.Base.conjWeylGroup_ofIdx`: a based automorphism `δ` conjugates the reflection in `αᵢ`
+  to the reflection in `α_{δ i}`.
 * `RootPairing.Base.coe_mul_left`: the product formula `(w, δ) (v, η) = (w δ v δ⁻¹, δ η)` in the
   semidirect product.
 * `RootPairing.Base.semidirectProductMulEquiv_symm_mul` and
@@ -195,6 +197,17 @@ noncomputable def conjWeylGroup (b : P.Base) : b.basedAut →* MulAut P.weylGrou
 theorem coe_conjWeylGroup_apply (δ : b.basedAut) (w : P.weylGroup) :
     (b.conjWeylGroup δ w : P.Aut) = δ * w * (δ : P.Aut)⁻¹ := by
   rw [conjWeylGroup]
+  rfl
+
+/-- **A based automorphism `δ` conjugates the reflection in `αᵢ` to the reflection in
+`α_{δ i}`.** -/
+theorem conjWeylGroup_ofIdx (δ : b.basedAut) (i : ι) :
+    b.conjWeylGroup δ (weylGroup.ofIdx P i) =
+      weylGroup.ofIdx P ((δ : P.Aut).indexEquiv i) := by
+  refine Subtype.ext ?_
+  rw [coe_conjWeylGroup_apply, weylGroup.coe_ofIdx, weylGroup.coe_ofIdx,
+    ← Equiv.autCongr_reflection, Equiv.autCongr_apply, mul_assoc]
+  -- Multiplication and inversion in `P.Aut` are defined as `Equiv.comp` and `Equiv.symm`.
   rfl
 
 /-- **The product formula of the semidirect product**: `(w, δ) (v, η)` has Weyl factor
