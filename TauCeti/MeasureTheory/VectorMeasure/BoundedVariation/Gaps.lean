@@ -43,6 +43,8 @@ measure on `(a, b]` is the variation of `f.rightLim` on the closed interval `[a,
 * `BoundedVariationOn.variation_stieltjesMeasure_restrict_compl_botSet`: away from a bottom
   element, the variation of the measure is the Stieltjes measure of the cumulative variation of
   `f.rightLim`.
+* `BoundedVariationOn.variation_stieltjesMeasure_of_isRightContinuous`: if `f` is right-continuous,
+  the variation of the measure is the Stieltjes measure of the cumulative variation of `f`.
 * `BoundedVariationOn.stieltjesMeasure_eq_vectorMeasure`: in a dense order, the measure is
   Mathlib's `BoundedVariationOn.vectorMeasure`.
 
@@ -240,6 +242,24 @@ theorem variation_stieltjesMeasure_restrict_compl_botSet (hf : BoundedVariationO
       hf.variation_stieltjesMeasure_Ioc, ← hf.stieltjesMeasureOfMono_variationOnFromTo_Ioc x₀,
       hf.stieltjesMeasureOfMono_variationOnFromTo_eq x₀, StieltjesFunction.toMeasure_Ioc]
   · rw [Measure.restrict_apply measurableSet_botSet, inter_compl_self, measure_empty]
+
+/-- The variation of the Stieltjes vector measure of a right-continuous function `f` is the
+Stieltjes measure of the cumulative variation of `f`, computed from any base point `x₀`. A bottom
+element has mass `0` for both measures. -/
+theorem variation_stieltjesMeasure_of_isRightContinuous (hf : BoundedVariationOn f univ)
+    (hf_rc : IsRightContinuous f) (x₀ : α) :
+    hf.stieltjesMeasure.variation = stieltjesMeasureOfMono (variationOnFromTo f univ x₀) := by
+  have h_lim : f.rightLim = f := funext fun a ↦ by
+    rcases eq_or_neBot (𝓝[>] a) with h | h
+    · exact rightLim_eq_of_eq_bot f h
+    · exact rightLim_eq_of_tendsto (hf_rc a)
+  have h_bot : hf.stieltjesMeasure.variation botSet = 0 := by
+    rcases (botSet : Set α).eq_empty_or_nonempty with h | ⟨a, ha⟩
+    · rw [h, measure_empty]
+    · rw [botSet_eq_singleton_of_isBot ha, VectorMeasure.variation_apply_singleton,
+        hf.stieltjesMeasure_singleton_of_isBot ha, h_lim, sub_self, eNorm_zero]
+  have h := hf.variation_stieltjesMeasure_restrict_compl_botSet x₀
+  rwa [h_lim, Measure.restrict_eq_self_of_ae_mem (measure_eq_zero_iff_ae_notMem.1 h_bot)] at h
 
 /-- In a dense order, the Stieltjes vector measure of `f` is Mathlib's
 `BoundedVariationOn.vectorMeasure`. -/

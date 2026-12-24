@@ -1,0 +1,87 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.MeasureTheory.VectorMeasure.RadonNikodymProperty.Basic
+public import Mathlib.Probability.Kernel.Defs
+import TauCeti.MeasureTheory.VectorMeasure.RadonNikodymProperty.BoundedDensity
+import TauCeti.MeasureTheory.VectorMeasure.Random
+
+/-!
+# Densities of averages of random vector measures on a sub-σ-algebra
+
+Let `μ : Ω → VectorMeasure X F` be a random vector measure, dominated by a kernel `κ` of positive
+measures, and let `P` be a measure on `Ω`. Averaging gives the set function
+`S ↦ ∫ ω, μ ω {x | (x, ω) ∈ S} ∂P` on the measurable subsets of `X × Ω`. Let `m` be a
+sub-σ-algebra of the product σ-algebra, and let `ρ` be a finite measure which dominates the average
+of `κ` on the sets of `m`. If `F` has the Radon–Nikodým property, then the average of `μ` has on `m`
+an `m`-measurable density with respect to `ρ`, with values in the closed unit ball.
+
+The measure `ρ` need not dominate the average of `κ` on the whole product σ-algebra. This is the
+situation of compensators: `m` is the predictable σ-algebra on `time × Ω`, the `μ ω` are the
+Stieltjes measures of the paths of a process of integrable variation, and `ρ` is the Doléans measure
+of the compensator of its variation process.
+
+## Main statement
+
+* `TauCeti.HasRNP.exists_setIntegral_eq_integral_preimage_prodMk_right`: existence of the density.
+
+## References
+
+* M. Métivier, *Semimartingales: a Course on Stochastic Processes*, de Gruyter, 1982, §15.
+
+## Provenance
+
+The construction follows the proof of `HasFiniteVariation.exists_isStronglyPredictable_density` in
+brownian-motion (https://github.com/RemyDegenne/brownian-motion), commit
+`3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0, Copyright (c) 2026 Rémy Degenne: file
+`BrownianMotion/Compensator/Banach.lean` by Rémy Degenne. There the statement is for the predictable
+σ-algebra and the Stieltjes measures of the paths of a process.
+-/
+
+public section
+
+open MeasureTheory ProbabilityTheory Set
+open scoped ENNReal
+
+namespace TauCeti
+
+variable {X Ω F : Type*} {mX : MeasurableSpace X} {mΩ : MeasurableSpace Ω}
+  [NormedAddCommGroup F] [NormedSpace ℝ F]
+
+/-- **Density of the average of a random vector measure.** Let `F` have the Radon–Nikodým property,
+and let `μ` be a random `F`-valued vector measure dominated, for `P`-almost every `ω`, by an
+s-finite kernel `κ`. Let `m` be a sub-σ-algebra of the product σ-algebra and `ρ` a finite measure
+such that `∫⁻ ω, κ ω {x | (x, ω) ∈ S} ∂P ≤ ρ S` for every `S` in `m`. Then there is an
+`m`-measurable function `g` with `‖g‖ ≤ 1` such that
+`∫ p in S, g p ∂ρ = ∫ ω, μ ω {x | (x, ω) ∈ S} ∂P` for every `S` in `m`. -/
+theorem HasRNP.exists_setIntegral_eq_integral_preimage_prodMk_right (hF : HasRNP F)
+    {P : Measure Ω} {μ : Ω → VectorMeasure X F}
+    (hμ : ∀ s, MeasurableSet s → StronglyMeasurable fun ω ↦ μ ω s)
+    {κ : Kernel Ω X} [IsSFiniteKernel κ]
+    (hμκ : ∀ᵐ ω ∂P, ∀ s, MeasurableSet s → ‖μ ω s‖ₑ ≤ κ ω s)
+    {m : MeasurableSpace (X × Ω)} (hm : m ≤ mX.prod mΩ)
+    {ρ : @Measure (X × Ω) (mX.prod mΩ)} [IsFiniteMeasure ρ]
+    (hρ : ∀ S, MeasurableSet[m] S → ∫⁻ ω, κ ω ((fun x ↦ (x, ω)) ⁻¹' S) ∂P ≤ ρ S) :
+    ∃ g : X × Ω → F, StronglyMeasurable[m] g ∧ (∀ p, ‖g p‖ ≤ 1) ∧
+      ∀ S, MeasurableSet[m] S →
+        ∫ p in S, g p ∂ρ = ∫ ω, μ ω ((fun x ↦ (x, ω)) ⁻¹' S) ∂P := by
+  obtain ⟨ν, hν, hν_le⟩ := VectorMeasure.exists_eq_integral_preimage_prodMk_right_inter hμ hμκ
+    (@MeasurableSet.univ _ (mX.prod mΩ))
+    ((hρ univ (@MeasurableSet.univ _ m)).trans_lt (measure_lt_top ρ _)).ne
+  simp only [inter_univ] at hν hν_le
+  have : IsFiniteMeasure (ρ.trim hm) := isFiniteMeasure_trim hm
+  obtain ⟨g, hg, hg_le, hgν⟩ := hF.exists_withDensityᵥ_eq_of_forall_eNorm_le (ρ.trim hm)
+    (ν.trim hm) fun S hS ↦ by
+      rw [VectorMeasure.trim_measurableSet_eq hm hS, trim_measurableSet_eq hm hS]
+      exact (hν_le S (hm S hS)).trans (hρ S hS)
+  refine ⟨g, hg, hg_le, fun S hS ↦ ?_⟩
+  have hg_int : Integrable g (ρ.trim hm) :=
+    .of_bound hg.aestronglyMeasurable 1 (ae_of_all _ hg_le)
+  rw [setIntegral_trim hm hg hS, ← withDensityᵥ_apply hg_int hS, hgν,
+    VectorMeasure.trim_measurableSet_eq hm hS, hν S (hm S hS)]
+
+end TauCeti

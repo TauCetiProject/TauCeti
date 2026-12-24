@@ -10,6 +10,7 @@ public import TauCeti.Probability.Kernel.Composition.Swap
 public import TauCeti.Probability.Kernel.Stieltjes
 public import TauCeti.Probability.Process.Predictable.Basic
 import Mathlib.Probability.Kernel.Composition.IntegralCompProd
+import TauCeti.Probability.Kernel.Composition.IntegralCompProd
 import TauCeti.Probability.Kernel.Composition.MeasureCompProd
 import TauCeti.Probability.Martingale.Basic
 
@@ -37,10 +38,13 @@ increasing processes differ by a martingale, their Doléans measures agree on pr
 
 * `MeasureTheory.Measure.doleansMeasureOfMono_apply`, `lintegral_doleansMeasureOfMono`,
   `integral_doleansMeasureOfMono`: the Doléans measure of a set, and the integral of a function for
-  the Doléans measure, are iterated integrals.
+  the Doléans measure, are iterated integrals. `setIntegral_doleansMeasureOfMono_prod` is the case
+  of the integral over a rectangle.
 * `MeasureTheory.Measure.doleansMeasureOfMono_Ioc_prod`: if `a ≤ b` and `A b - A a` is integrable
   on `F`, the mass of `(a, b] × F` is `E[1_F (A b - A a)]`, with variants for `[⊥, b] × F` and
   `(a, ⊤] × F`.
+* `MeasureTheory.Measure.doleansMeasureOfMono_univ_eq_lintegral_eVariationOn`: the total mass is
+  the expected total variation of the paths.
 * `MeasureTheory.Measure.doleansMeasureOfMono_univ_eq_iSup`,
   `isFiniteMeasure_doleansMeasureOfMono_of_integral_le`: the total mass is the supremum of the
   expectations of `A t - A ⊥`, so the measure is finite if these are bounded.
@@ -157,6 +161,32 @@ theorem integral_doleansMeasureOfMono {E : Type*} [NormedAddCommGroup E] [Normed
     integral_compProd (f := fun p ↦ f p.swap) (hf.comp_measurable measurable_swap)]
   simp only [stieltjesKernelOfMono_apply hA, Prod.swap_prod_mk]
 
+/-- If `f` is integrable for the Doléans measure, then the pathwise integral
+`ω ↦ ∫ f(t, ω) dA_t(ω)` is integrable. -/
+theorem _root_.MeasureTheory.Integrable.integral_stieltjesMeasureOfMono {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] {f : ι × Ω → E}
+    (hf : Integrable f (P.doleansMeasureOfMono A)) :
+    Integrable (fun ω ↦ ∫ t, f (t, ω) ∂stieltjesMeasureOfMono (A · ω)) P := by
+  rw [doleansMeasureOfMono_def] at hf
+  simpa only [stieltjesKernelOfMono_apply hA, Function.comp_apply, Prod.swap_prod_mk] using
+    (hf.comp_measurable measurable_swap).integral_measure_compProd
+
+/-- The integral over a measurable rectangle of a function which is integrable on it for the Doléans
+measure is the iterated integral `E[1_F ∫_s f(t, ω) dA_t(ω)]`. -/
+theorem setIntegral_doleansMeasureOfMono_prod {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {f : ι × Ω → E} {s : Set ι} {F : Set Ω} (hs : MeasurableSet s) (hF : MeasurableSet F)
+    (hf : IntegrableOn f (s ×ˢ F) (P.doleansMeasureOfMono A)) :
+    ∫ p in s ×ˢ F, f p ∂P.doleansMeasureOfMono A
+      = ∫ ω in F, ∫ t in s, f (t, ω) ∂stieltjesMeasureOfMono (A · ω) ∂P := by
+  rw [← integral_indicator (hs.prod hF),
+    integral_doleansMeasureOfMono hA ((integrable_indicator_iff (hs.prod hF)).2 hf),
+    ← integral_indicator hF]
+  refine integral_congr_ae (ae_of_all _ fun ω ↦ ?_)
+  by_cases hω : ω ∈ F
+  · simp only [indicator_of_mem hω, ← integral_indicator hs]
+    exact integral_congr_ae (ae_of_all _ fun t ↦ by by_cases ht : t ∈ s <;> simp [ht, hω])
+  · simp [hω]
+
 end Apply
 
 /-! ### Null sets -/
@@ -234,6 +264,13 @@ theorem doleansMeasureOfMono_univ_eq_iSup [OrderBot ι] :
   rw [doleansMeasureOfMono_prod (measurable_stieltjesMeasureOfMono hA hA_mono hA_rc)
     measurableSet_Iic .univ, setLIntegral_univ]
   simp only [(hA_mono _).stieltjesMeasureOfMono_Iic (hA_rc _)]
+
+/-- The total mass of the Doléans measure is the expected total variation of the paths, which may be
+infinite. -/
+theorem doleansMeasureOfMono_univ_eq_lintegral_eVariationOn :
+    P.doleansMeasureOfMono A univ = ∫⁻ ω, eVariationOn (A · ω) univ ∂P := by
+  rw [doleansMeasureOfMono_apply (measurable_stieltjesMeasureOfMono hA hA_mono hA_rc) .univ]
+  simp only [preimage_univ, (hA_mono _).stieltjesMeasureOfMono_univ_eq_eVariationOn (hA_rc _)]
 
 /-- If the expectations of the increments `A t - A ⊥` are at most `C`, then so is the total mass of
 the Doléans measure. -/
