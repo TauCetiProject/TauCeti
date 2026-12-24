@@ -270,11 +270,10 @@ theorem columnsFixingSubgroup_submatrix_one {l : Type*} (f : l → ι) :
     columnsFixingSubgroup (MonoidHom.id (GL ι R)) ((1 : Matrix ι ι R).submatrix id f) =
       columnRowFixingSubgroup R (Set.range f) ∅ := by
   ext g
-  rw [mem_columnsFixingSubgroup_iff, mem_columnRowFixingSubgroup_iff, MonoidHom.id_apply,
-    ← @Equiv.coe_refl ι, mul_submatrix_one]
-  simp only [← Matrix.ext_iff, submatrix_apply, Equiv.refl_symm, Equiv.coe_refl, Function.id_comp,
-    id_eq, Set.forall_mem_range, Set.mem_empty_iff_false, false_implies, implies_true, and_true]
-  exact forall_comm
+  have h (j : ι) : (1 : Matrix ι ι R).col j = Pi.single j 1 := by
+    rw [← mulVec_single_one, one_mulVec]
+  rw [mem_columnsFixingSubgroup_iff, mem_columnRowFixingSubgroup_iff_mulVec, ← col_inj, funext_iff]
+  simp [col_mul_eq_mulVec_col, col_submatrix_eq_comp, h]
 
 end Semiring
 

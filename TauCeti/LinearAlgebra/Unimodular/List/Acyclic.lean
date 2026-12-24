@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.Homology.WordComplex
 public import TauCeti.LinearAlgebra.Unimodular.List.Basic
 public import TauCeti.RingTheory.StableRange
-import TauCeti.LinearAlgebra.Unimodular
+import TauCeti.RingTheory.StableRange.Prod
 
 /-!
 # Van der Kallen's acyclicity theorem for unimodular lists
@@ -220,16 +220,6 @@ private theorem isWordExactAt_of_apply_zero_eq_one {v : (Fin (n + 1) → R) × N
   · rw [List.map_map]
     exact (List.map_congr_left fun x hx ↦ hιφ x (hl.1 x hx).1).trans (List.map_id l)
 
-variable (R n N) in
-/-- Moving the first coordinate of `Rⁿ⁺¹` to the complement: `Rⁿ⁺¹ × N ≃ Rⁿ × (R × N)`. -/
-private def splitZero : ((Fin (n + 1) → R) × N) ≃ₗ[R] (Fin n → R) × (R × N) :=
-  (((Fin.consLinearEquiv R fun _ ↦ R).symm.trans (LinearEquiv.prodComm R _ _)).prodCongr
-    (LinearEquiv.refl R N)).trans (LinearEquiv.prodAssoc R _ _ _)
-
-private theorem splitZero_apply (x : (Fin (n + 1) → R) × N) :
-    splitZero R N n x = (Fin.tail x.1, (x.1 0, x.2)) := by
-  simp [splitZero, Fin.consLinearEquiv]
-
 /-- The inductive step for lists completed by a nonempty list. -/
 private theorem HasStableRangeLE.isWordExactAt_cons (hR : HasStableRangeLE R r) (hr : r ≤ n)
     (h : ∀ (w : List ((Fin n → R) × N)) (p : ℕ), p + w.length + r ≤ c →
@@ -240,7 +230,8 @@ private theorem HasStableRangeLE.isWordExactAt_cons (hR : HasStableRangeLE R r) 
   by_cases hw : IsUnimodularList R (v :: t)
   swap
   · exact isWordExactAt_of_not_isUnimodularList hw
-  obtain ⟨e, he, hev⟩ := hR.exists_equiv_apply_zero_eq_one hr
+  obtain ⟨e, he, hev⟩ := hR.exists_equiv_apply_eq_one
+    (by simpa [Nat.lt_succ_iff] using hr) 0
     (isUnimodularList_singleton.1 (hw.sublist (List.singleton_sublist.2 List.mem_cons_self)))
   refine isWordExactAt_unimodularListsIn_of_equiv e (E' := {x | x.2 ∈ D}) (fun x ↦ by simp [he]) ?_
   rw [List.length_cons] at hp
@@ -262,12 +253,18 @@ private theorem isWordExactAt_singleton_nil {d : N} {p : ℕ}
         q) :
     IsWordExactAt k (unimodularListsIn R {x : (Fin (n + 1) → R) × N | x.2 ∈ ({d} : Set N)} [])
       p := by
+  -- move the first coordinate of `Rⁿ⁺¹` to the complement
+  let e : ((Fin (n + 1) → R) × N) ≃ₗ[R] (Fin n → R) × (R × N) :=
+    (((Fin.consLinearEquiv R fun _ ↦ R).symm.trans (LinearEquiv.prodComm R _ _)).prodCongr
+      (LinearEquiv.refl R N)).trans (LinearEquiv.prodAssoc R _ _ _)
+  have he (x : (Fin (n + 1) → R) × N) : e x = (Fin.tail x.1, (x.1 0, x.2)) := by
+    simp [e, Fin.consLinearEquiv]
   have hX (w : List ((Fin (n + 1) → R) × N)) (q : ℕ) (hq : q + w.length ≤ p) :
       IsWordExactAt k (unimodularListsIn R
         {x : (Fin (n + 1) → R) × N | (x.1 0 = 0 ∨ x.1 0 = 1) ∧ x.2 = d} w) q := by
-    refine isWordExactAt_unimodularListsIn_of_equiv (splitZero R N n) (fun x ↦ ?_)
+    refine isWordExactAt_unimodularListsIn_of_equiv e (fun x ↦ ?_)
       (h _ q (by simpa using hq))
-    simp [splitZero_apply, or_and_right]
+    simp [he, or_and_right]
   refine isWordExactAt_of_subset
     (X := {x : (Fin (n + 1) → R) × N | (x.1 0 = 0 ∨ x.1 0 = 1) ∧ x.2 = d})
     (fun x hx ↦ hx.2) (hX [] p (by simp)) fun v _ _ t ht ↦ hX _ _ ?_
@@ -321,7 +318,8 @@ private theorem HasStableRangeLE.isWordExactAt_pair_singleton (hR : HasStableRan
   by_cases hv : IsUnimodularList R [v]
   swap
   · exact isWordExactAt_of_not_isUnimodularList hv
-  obtain ⟨q, c, u, hu⟩ := hR.exists_sum_add_mul_mul_eq_one hr (isUnimodularList_singleton.1 hv)
+  obtain ⟨q, c, u, hu⟩ := hR.exists_sum_add_mul_mul_eq_one (by simpa using hr)
+    (isUnimodularList_singleton.1 hv)
   -- `g` takes the value `1` at `v` and `0` at `(-q (d + e) • c, d + e)`
   let g : (Fin n → R) × N →ₗ[R] R := ∑ i,
     (LinearMap.proj i ∘ₗ LinearMap.fst R (Fin n → R) N +
