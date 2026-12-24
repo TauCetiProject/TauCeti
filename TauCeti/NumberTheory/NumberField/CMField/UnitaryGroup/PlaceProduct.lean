@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdeleMatrix
 public import TauCeti.Topology.Algebra.Group.Subgroup
 public import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.SecondCountable
+import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.Data.Matrix.Basic
 import TauCeti.LinearAlgebra.Matrix.Diagonal
 import TauCeti.LinearAlgebra.Matrix.Diagonal.Sign
@@ -68,6 +69,9 @@ hence σ-compact, and `G(s)` is second countable with measurable multiplication,
   `{u | ∀ w, ‖u_w - 1‖ ≤ δ}`, `δ > 0`, form a basis of neighbourhoods of `1` in `G_∞(s)`.
 * `TauCeti.infiniteAdelicUnitaryGroup.norm_proj_conj_sub_one_le`:
   `‖(z⁻¹ x z)_w - 1‖ ≤ ‖z‖ ^ 2 ‖x_w - 1‖`, with `‖z‖` the size.
+* `TauCeti.CMType.norm_unitaryAt`, `TauCeti.CMType.size_eq_prod_norm_unitaryAt`: a component read
+  through `Φ_w` has the operator norm of the component read through the embedding of `w`, so the
+  size is also the product of the operator norms of the components read through `Φ`.
 
 ## Provenance
 
@@ -81,7 +85,9 @@ The size and `one_le_size` follow the inline size and `New.le_prod_opNorm` in
 `grh/src/Lib/Adelic/AutomorphicForms/RealConvolution.lean` of grh-lean at `72fead1`
 (Apache 2.0, Copyright 2026 Anthropic, PBC). `norm_proj_conj_sub_one_le` is `New.dist_conj_one_le`
 in `src/Lib/Adelic/AutomorphicForms/Cuspidality.lean` of leanprover-community/riemann-hypothesis
-at `bc0e48a9c6`, stated at each place.
+at `bc0e48a9c6`, stated at each place. `TauCeti.CMType.size_eq_prod_norm_unitaryAt` is a step of
+`New.isCuspKernel_typeKernel` in `src/Lib/Adelic/AutomorphicForms/RealConvolution.lean` of the same
+repository and commit, where the components are read through a fixed CM type.
 -/
 
 public section
@@ -513,6 +519,40 @@ theorem norm_proj_conj_sub_one_le (z x : infiniteAdelicUnitaryGroup E s)
     _ ≤ _ := by gcongr; exact norm_proj_le_size z w
 
 end infiniteAdelicUnitaryGroup
+
+/-! ### Operator norms of the components read through a CM type -/
+
+namespace CMType
+
+open infiniteAdelicUnitaryGroup
+open scoped Matrix.Norms.L2Operator
+
+variable {E : Type*} [Field E] [NumberField E] [IsCMField E] (Φ : CMType E) {ι : Type*}
+  [Fintype ι] [DecidableEq ι] {s : ι → ℤˣ}
+
+/-- The component of `g ∈ G_∞(s)` at `w` read through `Φ_w` has the operator norm of the
+component read through the embedding of `w`: the two differ at most by entrywise conjugation. -/
+theorem norm_unitaryAt (w : InfinitePlace E) (g : infiniteAdelicUnitaryGroup E s) :
+    ‖((Φ.unitaryAt w s g : GL ι ℂ) : Matrix ι ι ℂ)‖ = ‖((proj s w g : GL ι ℂ) : Matrix ι ι ℂ)‖ := by
+  rw [coe_unitaryAt, coe_proj]
+  by_cases h : w.embedding ∈ Φ
+  · congr 2
+    ext a
+    simp [completionEmbedding_def, h]
+  · have : Φ.infiniteAdeleToComplex w =
+        (starRingEnd ℂ).comp (_root_.TauCeti.infiniteAdeleToComplex E w) := by
+      ext a
+      simp [completionEmbedding_def, h]
+    rw [this, RingHom.coe_comp, ← Matrix.map_map]
+    exact Matrix.l2_opNorm_map_star _
+
+/-- The size of `x ∈ G_∞(s)` is the product of the operator norms of its components read through
+`Φ`. -/
+theorem size_eq_prod_norm_unitaryAt (x : infiniteAdelicUnitaryGroup E s) :
+    size x = ∏ w, ‖((Φ.unitaryAt w s x : GL ι ℂ) : Matrix ι ι ℂ)‖ := by
+  simp only [size_def, norm_unitaryAt]
+
+end CMType
 
 /-! ### `G(s)` as the product of `G_∞(s)` and `G_f` -/
 

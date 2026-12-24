@@ -36,6 +36,8 @@ bilinear in `(Ψ, v)`, since the lift, the naming of operators and the real inse
 * `TauCeti.WeilData.modDatum_add_left`, `TauCeti.WeilData.modDatum_smul_left`,
   `TauCeti.WeilData.modDatum_add_right`, `TauCeti.WeilData.modDatum_smul_right`: the datum modulo
   `𝔪` is complex bilinear in `(Ψ, v)`.
+* `TauCeti.WeilData.exists_continuousLinearMap_modDatum`: the datum modulo `𝔪` is a continuous
+  linear function of the Fock vector.
 * `TauCeti.WeilData.modDatum_zero_left`, `TauCeti.WeilData.modDatum_zero_right`: the datum
   modulo `𝔪` vanishes when `Ψ` or `v` does.
 
@@ -46,7 +48,8 @@ the community Riemann Hypothesis repository
 (https://github.com/leanprover-community/riemann-hypothesis, commit `bc0e48a9c6`, Apache 2.0; it
 descends from https://github.com/lsernau/grh-lean). There the residues are taken in `𝒪_E / 𝔪`
 through a chosen reduction `Ô → 𝒪_E / 𝔪`; here they are `Ô / 𝔪 Ô`, as in
-`TauCeti.integralBoxResidueLift`.
+`TauCeti.integralBoxResidueLift`. `TauCeti.WeilData.exists_continuousLinearMap_modDatum` is a step
+of `New.lift_piTensor_integratedRep` in `src/Lib/Weil/Lift.lean` of the same repository and commit.
 -/
 
 public section
@@ -157,6 +160,14 @@ theorem modDatum_smul_right (Ψ : (ι → integralAdeles (𝓞 E) E ⧸ complete
     (c : ℂ) (v : Fock.FockSpace (Fock.blockSign (InfinitePlace E) ε)) :
     W.modDatum h𝔪 Ψ (c • v) = c • W.modDatum h𝔪 Ψ v := by
   rw [modDatum_def, modDatum_def, map_smul, smul_apply]
+
+/-- **The datum modulo `𝔪` is a continuous linear function of the Fock vector**: the real insertion
+of `v` into the fixed datum `lift Ψ · vac`. -/
+theorem exists_continuousLinearMap_modDatum
+    (Ψ : (ι → integralAdeles (𝓞 E) E ⧸ completedIdeal E 𝔪.finitePart) → ℂ) :
+    ∃ L : Fock.FockSpace (Fock.blockSign (InfinitePlace E) ε) →L[ℂ] W.spaceOfData ε,
+      ∀ v, W.modDatum h𝔪 Ψ v = L v :=
+  ⟨(W.realIntegrated ε).flip _, fun v ↦ W.modDatum_def h𝔪 Ψ v⟩
 
 /-- The datum modulo `𝔪` of the zero function of residues is zero. -/
 @[simp]
