@@ -118,17 +118,6 @@ private theorem isSubmersionAtOfComplement_of_boundaryless [J.Boundaryless]
   exact (h.isSubmersionAtOfComplement hcoker).trans_F
     ((ContinuousLinearEquiv.ofEq _ _ (by rw [hlin'])).trans e)
 
-omit [CompleteSpace E] [I.Boundaryless] in
-/-- Read in the preferred extended chart of `N` at `f x`, a map `f` has at `x` the derivative
-`mfderiv I J f x`, since the chart has the identity as derivative at its centre. The two derivatives
-take values in the tangent spaces of `E'` and of `N`; both of these are by definition the model
-space `E'`, and the equation is one of maps `E →L[𝕜] E'`. -/
-private theorem mfderiv_extChartAt_comp_self (hf : MDifferentiableAt I J f x) :
-    (mfderiv I 𝓘(𝕜, E') (extChartAt J (f x) ∘ f) x : E →L[𝕜] E') =
-      (mfderiv I J f x : E →L[𝕜] E') :=
-  ((TauCeti.hasMFDerivAt_extChartAt_self (f x)).comp x hf.hasMFDerivAt).mfderiv.trans
-    (ContinuousLinearMap.id_comp _)
-
 /-- The submersion theorem for `f` read in the preferred extended chart of the target at `f x`,
 which takes values in the model space and so has a target without boundary. -/
 private theorem isSubmersionAtOfComplement_extChartAt_comp
@@ -140,8 +129,8 @@ private theorem isSubmersionAtOfComplement_extChartAt_comp
     contMDiffOn_extChartAt.comp (hf.mono inter_subset_left) fun _ hy ↦ hy.2
   exact isSubmersionAtOfComplement_of_boundaryless hg
     (hf.continuousOn.isOpen_inter_preimage hs (chartAt G (f x)).open_source)
-    ⟨hx, mem_chart_source G (f x)⟩ hn (mfderiv_extChartAt_comp_self
-      ((hf.contMDiffAt (hs.mem_nhds hx)).mdifferentiableAt (zero_lt_one.trans_le hn).ne')) hT e
+    ⟨hx, mem_chart_source G (f x)⟩ hn (TauCeti.mfderiv_extChartAt_comp_self
+      (hf.contMDiffAt (hs.mem_nhds hx)).continuousAt) hT e
 
 /-- **The submersion theorem on Banach manifolds, in charts.** Let `f : M → N` be `C^n`, `1 ≤ n`, on
 an open set `s ∋ x`, between manifolds over `ℝ` or `ℂ`, the model of `M` being boundaryless and a
