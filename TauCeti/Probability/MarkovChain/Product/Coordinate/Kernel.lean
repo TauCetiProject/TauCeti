@@ -6,16 +6,21 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.MarkovChain.DirichletForm
+import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Integral.Pi
 
 /-!
 # The coordinate-update kernel on a finite product
 
 On a finite product of countable state spaces, the coordinate kernel updates coordinate `i`
-with the kernel `κ i` at rate `w i`, keeping the other coordinates fixed. Under a product of
-probability measures on finite factors, its Dirichlet form is the weighted sum of the mean
-Dirichlet forms of its coordinate sections; for a function of one coordinate it is the
-rate-scaled Dirichlet form of that factor.
+with the kernel `κ i` at rate `w i`, keeping the other coordinates fixed. If every `π i` is a
+σ-finite invariant measure for `κ i`, and the rates sum to one, the product measure `Measure.pi π`
+is invariant (`ProbabilityTheory.Kernel.invariant_coordinateKernel`). This covers the kernels that
+replace the coordinate by an independent draw from a probability measure `π i`.
+
+Under a product of probability measures on finite factors, the Dirichlet form of the coordinate
+kernel is the weighted sum of the mean Dirichlet forms of its coordinate sections; for a function
+of one coordinate it is the rate-scaled Dirichlet form of that factor.
 
 ## References
 
@@ -93,6 +98,36 @@ theorem isMarkovKernel_coordinateKernel (w : ι → ℝ≥0) (κ : ∀ i, Kernel
   refine ⟨fun x ↦ ⟨?_⟩⟩
   simp only [coordinateKernel_apply_univ, measure_univ, mul_one, ← ENNReal.ofNNReal_finsetSum,
     hw, ENNReal.coe_one]
+
+/-- If every `π i` is invariant for `κ i` and the weights sum to one, the product measure is
+invariant under updating its coordinates one at a time. In particular, for `κ i` the constant kernel
+at a probability measure `π i`, it is invariant under refreshing its coordinates one at a time by
+independent draws from its factors. -/
+theorem invariant_coordinateKernel {w : ι → ℝ≥0} {κ : ∀ i, Kernel (T i) (T i)}
+    {π : ∀ i, Measure (T i)} [∀ i, SigmaFinite (π i)] (hκ : ∀ i, (κ i).Invariant (π i))
+    (hw : ∑ i, w i = 1) : (coordinateKernel w κ).Invariant (Measure.pi π) := by
+  refine Measure.ext fun B hB ↦ ?_
+  -- Split off the coordinate `i` and integrate over it first, with the others fixed.
+  have hstep (i : ι) :
+      ∫⁻ x, (κ i (x i)).map (Function.update x i) B ∂Measure.pi π = Measure.pi π B := by
+    let e := MeasurableEquiv.piSplitAt i T
+    have he := (TauCeti.measurePreserving_piSplitAt π i).symm e
+    rw [← he.lintegral_comp .of_discrete, ← he.measure_preimage hB.nullMeasurableSet,
+      MeasureTheory.lintegral_prod_symm _ Measurable.of_discrete.aemeasurable,
+      Measure.prod_apply_symm (e.symm.measurable hB)]
+    refine lintegral_congr fun y ↦ ?_
+    have hrow (a : T i) : (κ i (e.symm (a, y) i)).map (Function.update (e.symm (a, y)) i) B =
+        κ i a ((fun b ↦ (b, y)) ⁻¹' (e.symm ⁻¹' B)) := by
+      rw [Measure.map_apply (measurable_update _) hB, MeasurableEquiv.piSplitAt_symm_apply_self]
+      congr 1 with b
+      simp only [Set.mem_preimage, MeasurableEquiv.update_piSplitAt_symm, e]
+    simp_rw [hrow]
+    rw [← Measure.bind_apply .of_discrete (Kernel.aemeasurable _), (hκ i).def]
+  rw [Measure.bind_apply hB (Kernel.aemeasurable _)]
+  simp only [coordinateKernel_apply, FunLike.coe_sum, Finset.sum_apply, smul_apply, smul_eq_mul]
+  rw [lintegral_finsetSum _ fun _ _ ↦ .of_discrete]
+  simp_rw [lintegral_const_mul _ (Measurable.of_discrete), hstep]
+  rw [← Finset.sum_mul, ← ENNReal.ofNNReal_finsetSum, hw, ENNReal.coe_one, one_mul]
 
 end Countable
 
