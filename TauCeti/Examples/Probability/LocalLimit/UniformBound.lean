@@ -51,9 +51,8 @@ example {ξ : ℕ → Ω → ℤ} (h : IsSimpleRandomWalk P ξ) :
     h.indep.comp (fun _ ↦ (Int.cast : ℤ → ℝ)) fun _ ↦ measurable_of_countable _
   have hident (i : ℕ) := (hlaw i).identDistrib (hlaw 0)
   have hclt := tendstoInDistribution_inv_sqrt_mul_sum (Y := id) (P' := gaussianReal 0 1)
-    HasLaw.id ((hlaw 0).integral_eq.trans integral_id_rademacherMeasure)
-    ((hlaw 0).integral_comp (f := fun x ↦ x ^ 2) (by fun_prop) |>.trans
-      (by simp [integral_pow_rademacherMeasure])) hindep hident
+    HasLaw.id (hlaw 0).integral_rademacherMeasure
+    (by simpa using (hlaw 0).integral_pow_rademacherMeasure 2) hindep hident
   obtain ⟨C, hC⟩ := hindep.exists_abs_mul_measureReal_Icc_le hident (a := fun n ↦ √n)
     (b := fun _ ↦ 0) (isStableLawWithIndex_two_gaussianReal 0 one_ne_zero).not_isDegenerate
     (by simpa only [sub_zero, div_eq_inv_mul] using hclt)

@@ -237,12 +237,13 @@ private theorem exists_abs_mul_integral_norm_charFun_pow_le_of_tendsto (hν : ¬
       have hI (n : ℕ) : 0 ≤ ∫ u in -δ..δ, ‖charFun μ u‖ ^ n :=
         intervalIntegral.integral_nonneg (by linarith) fun _ _ ↦ by positivity
       have hkn : (2 ^ j + 1) * m ≤ n := by nlinarith
-      have hJ := Probability.integral_norm_pow_le_div_abs_add_pow_mul (χ := charFun μ)
-        norm_charFun_le_one ham hs.le hq0.le hδ.le hkn hm
+      have hJ := Probability.integral_norm_pow_le_two_mul_add_pow_mul (χ := charFun μ)
+        (ρ := s / |a m|) (fun u _ ↦ norm_charFun_le_one u) (by positivity) hq0.le hδ.le hkn
+        fun u hu hsu ↦ hm u hu (by rwa [abs_mul, ← div_lt_iff₀ (abs_pos.2 ham)])
       refine ⟨m, by nlinarith, ?_⟩
       calc |a n| * ∫ u in -δ..δ, ‖charFun μ u‖ ^ n
           ≤ K ^ (j + 2) * |a m| *
-              (2 * s / |a m| + q ^ 2 ^ j * ∫ u in -δ..δ, ‖charFun μ u‖ ^ m) :=
+              (2 * (s / |a m|) + q ^ 2 ^ j * ∫ u in -δ..δ, ‖charFun μ u‖ ^ m) :=
             mul_le_mul han hJ (hI n) (by positivity)
         _ = K ^ (j + 2) * (2 * s) +
               K ^ (j + 2) * q ^ 2 ^ j * (|a m| * ∫ u in -δ..δ, ‖charFun μ u‖ ^ m) := by
