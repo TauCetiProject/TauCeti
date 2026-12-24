@@ -44,6 +44,7 @@ agreement with the convention `P(1) = 1`. At `x = 0` the value is the class of `
 * `TauCeti.kummerValue_eq_one_of_pow_eq_one`,
   `TauCeti.kummerValue_eq_one_of_not_isPrimitiveRoot`: the Kummer value is `1` where
   `x ^ n = 1`, and everywhere when `ζ` is an `n`-th root of unity that is not primitive.
+* `TauCeti.kummerValue_zero_pow_three`: for odd `n`, the value at `0` is killed by three.
 * `TauCeti.powerClassMap_kummerValue`: field homomorphisms carry Kummer values to Kummer values.
 * `TauCeti.kummerValue_pow_mul`, `TauCeti.kummerValue_eq_of_pow_eq`: changing the `n`-th root
   `x` of `X`, and independence of that root when `1 - X` is an `n`-th power.
@@ -107,6 +108,20 @@ theorem kummerValue_zero (u : Eˣ) (hu : (u : E) = cyclicDilog n ζ 1) :
     kummerValue n ζ 0 = (powerClassHom Eˣ n u)⁻¹ := by
   rw [← map_inv, kummerValue_eq_powerClassHom u⁻¹]
   simp [hu, cyclicDilog_eq_prod]
+
+/-- At an `n`-th root of unity `ζ` of odd order `n`, the Kummer value at zero, the class of
+`D_ζ(1)⁻¹`, is killed by three. -/
+theorem kummerValue_zero_pow_three (hζ : ζ ^ n = 1) (hn : Odd n) : kummerValue n ζ 0 ^ 3 = 1 := by
+  by_cases h : cyclicDilog n ζ 1 = 0
+  · rw [kummerValue_eq_one_of_div_eq_zero (by rw [h, div_zero]), one_pow]
+  rw [kummerValue_zero (Units.mk0 _ h) rfl, inv_pow, inv_eq_one, ← map_pow,
+    Units.powerClassHom_eq_one_iff_exists_pow, Units.val_pow_eq_pow_val, Units.val_mk0]
+  by_cases h3 : 3 ∣ n
+  · obtain ⟨c, hc⟩ := exists_cyclicDilog_one_eq_pow_mul_pow hζ hn h3
+    refine ⟨c ^ 3, ?_⟩
+    rw [hc, mul_pow, ← pow_mul ζ, Nat.div_mul_cancel h3, hζ, one_mul, pow_right_comm]
+  · obtain ⟨c, hc⟩ := exists_cyclicDilog_one_eq_pow hζ hn h3
+    exact ⟨c ^ 3, by rw [hc, pow_right_comm]⟩
 
 /-- If `ζ ^ n = 1` but `ζ` is not a primitive `n`-th root of unity, every Kummer value is `1`. -/
 theorem kummerValue_eq_one_of_not_isPrimitiveRoot (hζ : ζ ^ n = 1) (h : ¬IsPrimitiveRoot ζ n) :

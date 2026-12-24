@@ -631,6 +631,34 @@ theorem lift_preBlochSymbol (f : A → G) (hf : ∀ x, x ∉ exceptionalUnits A 
   exact (QuotientAddGroup.lift_mk _ _ _).trans
     (lift_preBlochRawSymbol (fun x hx => hf x fun h => hx h.1) x)
 
+/-- The universal property of the pre-Bloch group of a field, for a function `g` which vanishes at
+`1` and satisfies the five-term relation, but may be nonzero at `0`: the induced homomorphism sends
+`[x]` to `g x` for `x ≠ 0` (`TauCeti.preBloch.liftOfNeZero_preBlochSymbol`). -/
+noncomputable def liftOfNeZero {F : Type*} [Field F] (g : F → G) (h1 : g 1 = 0)
+    (h₅ : ∀ x y, IsFiveTermAdmissible x y →
+      g x - g y + g (y * x⁻¹ʳ) - g ((1 - x⁻¹ʳ) * (1 - y⁻¹ʳ)⁻¹ʳ) + g ((1 - x) * (1 - y)⁻¹ʳ) = 0) :
+    preBloch F →+ G := by
+  classical
+  exact lift (fun x => if x = 0 then 0 else g x)
+    (fun x hx => by
+      simp only [mem_exceptionalUnits_iff_ne, not_and_or, not_not] at hx
+      rcases hx with rfl | rfl <;> simp [h1])
+    (fun x y h => by
+      -- The five arguments are exceptional units, hence nonzero, so each `if` takes its
+      -- `else` branch.
+      have hg {z : F} (hz : z ∈ exceptionalUnits F) : (if z = 0 then 0 else g z) = g z :=
+        ite_eq_right (mem_exceptionalUnits_iff_ne.1 hz).1
+      rw [hg h.left_mem, hg h.right_mem, hg h.mul_ringInverse_mem,
+        hg h.one_sub_ringInverse_mul_mem, hg h.one_sub_mul_ringInverse_mem]
+      exact h₅ x y h)
+
+@[simp]
+theorem liftOfNeZero_preBlochSymbol {F : Type*} [Field F] (g : F → G) (h1 : g 1 = 0)
+    (h₅ : ∀ x y, IsFiveTermAdmissible x y →
+      g x - g y + g (y * x⁻¹ʳ) - g ((1 - x⁻¹ʳ) * (1 - y⁻¹ʳ)⁻¹ʳ) + g ((1 - x) * (1 - y)⁻¹ʳ) = 0)
+    {x : F} (hx : x ≠ 0) : liftOfNeZero g h1 h₅ (preBlochSymbol x) = g x := by
+  simp [liftOfNeZero, hx]
+
 /-- Over a field, a function `f` vanishing at `0` and `1` induces a homomorphism out of the
 pre-Bloch group with `[x] ↦ f x` as soon as it satisfies the five-term relation at all pairs of
 distinct elements of `F ∖ {0, 1}`, with the inverses computed by a function `i` that inverts every
