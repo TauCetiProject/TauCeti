@@ -11,7 +11,6 @@ import Mathlib.FieldTheory.Finite.Basic
 import TauCeti.Algebra.CharP.LocalRing
 import TauCeti.Algebra.Field.Subfield.Basic
 import TauCeti.RingTheory.IntegralClosure.IsIntegral.Basic
-import TauCeti.RingTheory.Valuation.Basic
 import TauCeti.RingTheory.Valuation.ValuationSubring
 import TauCeti.RingTheory.Valuation.ValuationSubring.ResidueFieldMap
 

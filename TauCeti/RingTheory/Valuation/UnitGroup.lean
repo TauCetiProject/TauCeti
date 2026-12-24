@@ -6,6 +6,7 @@ Authors: Codex
 module
 
 public import Mathlib.RingTheory.Valuation.Extension
+public import TauCeti.Algebra.GroupAction.TypeTags
 
 /-!
 # Unit groups of valuation subrings
@@ -24,6 +25,10 @@ Finally, for an extension `vL` of a valuation `vK` along a field extension `L / 
 exactly when its image lies in that of `vL`, and reduction to the residue fields commutes with the
 induced residue-field embedding (`Valuation.HasExtension.unitGroupToResidueFieldUnits_map`). This
 is how residues of units, such as tame symbols, are compared along a field extension.
+
+The principal units at `A`, Mathlib's `ValuationSubring.principalUnitGroup`, are also given as a
+subgroup of `Kˣ` written additively (`ValuationSubring.principalUnits`), the form in which Galois
+groups act on them by `Additive.distribMulAction`.
 -/
 
 public section
@@ -53,6 +58,22 @@ theorem unitGroupToResidueFieldUnits_neg_one (A : ValuationSubring K) :
   -- The two sides differ only in the `Neg` and `One` instances of `A ⧸ maximalIdeal A` and of
   -- `IsLocalRing.ResidueField A`, which is defined as that quotient.
   rfl
+
+/-- The principal units at a valuation subring `A` of `K`, inside the additive group of units: the
+additive form of Mathlib's `ValuationSubring.principalUnitGroup`. -/
+noncomputable def principalUnits (A : ValuationSubring K) : AddSubgroup (Additive Kˣ) :=
+  Subgroup.toAddSubgroup A.principalUnitGroup
+
+@[simp]
+theorem mem_principalUnits {A : ValuationSubring K} {x : Additive Kˣ} :
+    x ∈ A.principalUnits ↔ A.valuation ((x.toMul : K) - 1) < 1 :=
+  A.mem_principalUnitGroup_iff _
+
+/-- If a nonzero multiple `k • u` of `u : Additive Kˣ` is a unit at `A`, so is `u`. -/
+theorem valuation_toMul_eq_one_of_nsmul {A : ValuationSubring K} {k : ℕ} (hk : k ≠ 0)
+    {u : Additive Kˣ} (hu : A.valuation ((k • u).toMul : K) = 1) :
+    A.valuation (u.toMul : K) = 1 := by
+  rwa [toMul_nsmul, Units.val_pow_eq_pow_val, map_pow, pow_eq_one_iff_left hk] at hu
 
 end ValuationSubring
 

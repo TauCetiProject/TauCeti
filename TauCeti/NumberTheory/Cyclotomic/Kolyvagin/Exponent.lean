@@ -14,7 +14,6 @@ public import TauCeti.RingTheory.RootsOfUnity.ZMod
 public import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.PrincipalUnits
 import TauCeti.Algebra.Algebra.Units.Action
 import TauCeti.Algebra.BigOperators.GroupWithZero.Units
-import TauCeti.Data.ZMod.Pow
 import TauCeti.FieldTheory.IsAlgClosed.Units
 import TauCeti.NumberTheory.Cyclotomic.ModularCharacter
 import TauCeti.NumberTheory.Cyclotomic.Place.Frobenius
@@ -30,8 +29,9 @@ import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.InertiaSubgr
 
 Let `L` be a field and `ζ ∈ Lˣ` a primitive `m`-th root of unity. This file sets up the arithmetic
 of `m`-th roots of unity in `Lˣ` used to build Kolyvagin's cocycles, with the group of units written
-additively. The definitions are for any field `L`, with `Gal(L/K)` acting; the results on places
-above a rational prime are for `L = Ω`, the algebraic closure of `ℚ`.
+additively. The definitions, and the congruence between Frobenius and inertia, are for any field
+`L`, with `Gal(L/K)` acting; the results producing inertia elements at places above a rational
+prime are for `L = Ω`, the algebraic closure of `ℚ`.
 
 The homomorphism `t ↦ ζᵗ` from `ℤ/m` to `Additive Lˣ` is `IsPrimitiveRoot.rootHom`, and the
 principal units at a valuation subring `A` of `L` are `ValuationSubring.principalUnits`.
@@ -49,7 +49,7 @@ principal units at a valuation subring `A` of `L` are `ValuationSubring.principa
 * `TauCeti.GaloisRep.Kolyvagin.exists_mem_inertiaGroup_nsmul_add_eq`: inertia at a place above `q`
   acts on `ℚ/ℤ`, through the cyclotomic character, by any prescribed unit on the `q`-torsion.
 * `TauCeti.GaloisRep.Kolyvagin.sum_sub_mem_principalUnits`: the congruence between Frobenius and
-  inertia at a place above `q` behind Kolyvagin's relation.
+  inertia at a place above `q` behind Kolyvagin's relation, for any extension `L/K`.
 * `TauCeti.GaloisRep.Kolyvagin.exists_mem_inertiaGroup_smul_sub_eq`: at a place above `p`, some
   element of inertia moves an `m`-th root of `p` by `ζ`.
 
@@ -154,6 +154,150 @@ theorem nsmul_eq_sub_of_rootHom_eq {γ g g' : Gal(L/K)} {y y' : Additive Lˣ} {a
   rw [← c1, ← c2]
   abel
 
+section Telescoping
+
+variable {q : ℕ} [Fact q.Prime] {A : ValuationSubring L} {τ φ : Gal(L/K)}
+  {Y : ZMod q → Additive Lˣ} {v : (ZMod q)ˣ} {lg : (ZMod q)ˣ → ℤ}
+
+/-- Let `τ` lie in the inertia group of `A` and `φ` be a `q`-Frobenius at `A`. Let the `Y b` have
+`m`-th powers that are units at `A` and congruent to each other modulo `A`, and let
+`lg (v u) ≡ lg u + 1 mod m`. Then `∏_b Y b / φ (Y 0) · ∏_u (τ Y(v u) / Y u) ^ lg u` is a principal
+unit at `A`. -/
+private theorem telescoping_mem_principalUnits (hτ : A.IsFrob Gal(L/K) 1 τ)
+    (hφ : A.IsFrob Gal(L/K) q φ) (h_unit : ∀ b, A.valuation ((m • Y b).toMul : L) = 1)
+    (h_cong : ∀ b, m • (Y b - Y 0) ∈ A.principalUnits)
+    (hlg : ∀ u : (ZMod q)ˣ, (m : ℤ) ∣ lg (v * u) - lg u - 1) :
+    ∑ b, Y b - φ • Y 0 + ∑ u : (ZMod q)ˣ, lg u • (τ • Y (v * u) - Y u) ∈ A.principalUnits := by
+  choose k hk using hlg
+  have h_unit' (b : ZMod q) : A.valuation ((Y b).toMul : L) = 1 :=
+    ValuationSubring.valuation_toMul_eq_one_of_nsmul (NeZero.ne m) (h_unit b)
+  have inertia (b : ZMod q) : τ • Y b - 1 • Y b ∈ A.principalUnits :=
+    hτ.smul_sub_nsmul_mem_principalUnits (h_unit' b)
+  have frobenius : φ • Y 0 - q • Y 0 ∈ A.principalUnits :=
+    hφ.smul_sub_nsmul_mem_principalUnits (h_unit' 0)
+  have h_mem : ∑ u : (ZMod q)ˣ, (lg u • (τ • Y (v * u) - 1 • Y (v * u)) -
+      k u • m • (Y (v * u) - Y 0)) - (φ • Y 0 - q • Y 0) ∈ A.principalUnits :=
+    sub_mem (sum_mem fun u _ ↦ sub_mem (zsmul_mem (inertia (v * u)) (lg u))
+      (zsmul_mem (h_cong (v * u)) (k u))) frobenius
+  convert h_mem using 1
+  have hk' (u : (ZMod q)ˣ) : k u • m • (Y (v * u) - Y 0) =
+      (lg (v * u) - lg u - 1) • (Y (v * u) - Y 0) := by
+    rw [hk u, mul_comm (m : ℤ) (k u), ← smul_smul, natCast_zsmul]
+  have hre (f : (ZMod q)ˣ → Additive Lˣ) : ∑ u, f (v * u) = ∑ u, f u :=
+    Fintype.sum_equiv (Equiv.mulLeft v) _ _ fun _ ↦ rfl
+  have hcard : Fintype.card (ZMod q)ˣ = q - 1 := ZMod.card_units q
+  have hq1 : 1 ≤ q := (Fact.out : q.Prime).one_le
+  simp only [hk', one_smul, smul_sub, sub_smul, Finset.sum_sub_distrib,
+    Fintype.sum_eq_add_sum_units (fun b ↦ Y b)]
+  have r1 : ∑ x : (ZMod q)ˣ, lg (v * x) • Y (↑v * ↑x) = ∑ x, lg x • Y x := by
+    simpa only [Units.val_mul] using hre fun u ↦ lg u • Y u
+  have r2 : ∑ x : (ZMod q)ˣ, Y (↑v * ↑x) = ∑ x : (ZMod q)ˣ, Y x := by
+    simpa only [Units.val_mul] using hre fun u ↦ Y u
+  have r3 : ∑ x : (ZMod q)ˣ, lg (v * x) • Y 0 = ∑ x, lg x • Y 0 := hre fun u ↦ lg u • Y 0
+  rw [r1, r2, r3]
+  simp only [Finset.sum_const, Finset.card_univ, hcard, zsmul_sub, Finset.sum_sub_distrib]
+  rw [show q • Y 0 = (q - 1) • Y 0 + Y 0 by rw [← succ_nsmul, Nat.sub_add_cancel hq1]]
+  abel
+
+variable (τ φ Y v lg) in
+/-- The telescoping product `∏_b Y b / (δφδ⁻¹)(Y 0) · ∏_u ((δτδ⁻¹) Y(v u) / Y u) ^ lg u`. -/
+private noncomputable def telescopingQuotient (δ : Gal(L/K)) : Additive Lˣ :=
+  ∑ b, Y b - (δ * φ * δ⁻¹) • Y 0 + ∑ u : (ZMod q)ˣ, lg u • ((δ * τ * δ⁻¹) • Y (v * u) - Y u)
+
+open scoped Pointwise in
+/-- For every `δ`, `δ⁻¹ (W δ)` is a principal unit at `A`, for the telescoping product `W δ` of
+`τ` and `φ` conjugated by `δ`. -/
+private theorem inv_smul_telescopingQuotient_mem (hq : A.valuation (q : L) < 1)
+    (hτ : A.IsFrob Gal(L/K) 1 τ) (hφ : A.IsFrob Gal(L/K) q φ)
+    (h_unit : ∀ A' : ValuationSubring L, A'.valuation (q : L) < 1 →
+      ∀ b, A'.valuation ((m • Y b).toMul : L) = 1)
+    (h_cong : ∀ A' : ValuationSubring L, A'.valuation (q : L) < 1 →
+      ∀ b, m • (Y b - Y 0) ∈ A'.principalUnits)
+    (hlg : ∀ u : (ZMod q)ˣ, (m : ℤ) ∣ lg (v * u) - lg u - 1) (δ : Gal(L/K)) :
+    δ⁻¹ • telescopingQuotient τ φ Y v lg δ ∈ A.principalUnits := by
+  -- `δ` fixes the integer `q`
+  have hqδ : (δ • A).valuation (q : L) < 1 := by
+    have h : δ • (q : L) = q := map_natCast (MulSemiringAction.toRingHom Gal(L/K) L δ) q
+    rw [← (δ • A).mem_nonunits_iff, ← h, ValuationSubring.smul_mem_nonunits_pointwise_smul_iff]
+    exact A.mem_nonunits_iff.mpr hq
+  exact ValuationSubring.mem_principalUnits_smul_iff.mp (telescoping_mem_principalUnits
+    (ValuationSubring.IsFrob.conj _ A hτ δ) (ValuationSubring.IsFrob.conj _ A hφ δ)
+    (h_unit _ hqδ) (h_cong _ hqδ) hlg)
+
+/-- If `φ (Y 0) / y` and `τ Y(v u) / Y u` are `m`-th roots of unity, conjugating by `φ` and `τ`
+does not change how `γ` acts on them, which gives
+`∏_u (γ Y u / τγτ⁻¹ Y u) ^ lg u / (γ y / φγφ⁻¹ y) = γ (W 1) / γ (W γ⁻¹)`. -/
+private theorem sum_sub_eq_sub_telescopingQuotient (γ : Gal(L/K)) {y : Additive Lˣ}
+    (hφY : m • (φ • Y 0 - y) = 0)
+    (hτY : ∀ u : ZMod q, m • (τ • Y (v * u) - Y u) = 0) :
+    ∑ u : (ZMod q)ˣ, lg u • (γ • Y u - (τ * γ * τ⁻¹) • Y u) -
+        (γ • y - (φ * γ * φ⁻¹) • y) =
+      γ • telescopingQuotient τ φ Y v lg 1 - γ • telescopingQuotient τ φ Y v lg γ⁻¹ := by
+  have h_conj_τ (u : (ZMod q)ˣ) : γ • (τ • Y (v * u) - Y u) =
+      (τ * γ * τ⁻¹) • (τ • Y (v * u) - Y u) :=
+    (γ.conj_smul_eq_smul_of_nsmul_eq_zero τ (hτY u)).symm
+  have h_conj_φ := (γ.conj_smul_eq_smul_of_nsmul_eq_zero φ hφY).symm
+  simp only [smul_sub, ← mul_smul] at h_conj_τ h_conj_φ
+  simp only [telescopingQuotient, smul_add, smul_sub, Finset.smul_sum, smul_comm γ (lg _),
+    ← mul_smul, one_mul, inv_one, mul_one, inv_inv]
+  have e1 : ∀ u : (ZMod q)ˣ, lg u • (γ • Y u - (τ * γ * τ⁻¹) • Y u) =
+      lg u • ((γ * τ) • Y (v * u) - (τ * γ * τ⁻¹ * τ) • Y (v * u)) := by
+    intro u
+    congr 1
+    have := h_conj_τ u
+    rw [sub_eq_sub_iff_sub_eq_sub] at this
+    exact this.symm
+  simp only [inv_mul_cancel_right] at e1 h_conj_φ
+  rw [Finset.sum_congr rfl fun u _ ↦ e1 u]
+  simp only [← mul_assoc, mul_inv_cancel, one_mul]
+  have hφ' : (φ * γ) • Y 0 = (γ * φ) • Y 0 - γ • y + (φ * γ * φ⁻¹) • y := by
+    rw [h_conj_φ]; abel
+  rw [hφ']
+  simp only [zsmul_sub, Finset.sum_sub_distrib]
+  abel
+
+/-- Let `Y` be a family whose `m`-th powers are units congruent to each other at the places above
+`q`, let `τ` and `φ` be an inertia element and a Frobenius at `A`, let `v` be a unit mod `q` and let
+`lg (v u) ≡ lg u + 1 mod m`. If moreover `φ (Y 0) / y` and `τ Y(v u) / Y u` are `m`-th roots
+of unity and `(∏_b Y b / y) ^ m` is a root of unity, then
+`∏_u (γ Y u / τγτ⁻¹ Y u) ^ lg u / (γ y / φγφ⁻¹ y)` is a principal unit at `A`. -/
+theorem sum_sub_mem_principalUnits (γ : Gal(L/K)) (hq : A.valuation (q : L) < 1)
+    (hτ : A.IsFrob Gal(L/K) 1 τ) (hφ : A.IsFrob Gal(L/K) q φ)
+    (h_unit : ∀ A' : ValuationSubring L, A'.valuation (q : L) < 1 →
+      ∀ b, A'.valuation ((m • Y b).toMul : L) = 1)
+    (h_cong : ∀ A' : ValuationSubring L, A'.valuation (q : L) < 1 →
+      ∀ b, m • (Y b - Y 0) ∈ A'.principalUnits)
+    (hlg : ∀ u : (ZMod q)ˣ, (m : ℤ) ∣ lg (v * u) - lg u - 1) {y : Additive Lˣ}
+    (hφY : m • (φ • Y 0 - y) = 0)
+    (hτY : ∀ u : ZMod q, m • (τ • Y (v * u) - Y u) = 0)
+    (h_dist : IsOfFinAddOrder (m • (∑ b, Y b - y))) :
+    ∑ u : (ZMod q)ˣ, lg u • (γ • Y u - (τ * γ * τ⁻¹) • Y u) -
+        (γ • y - (φ * γ * φ⁻¹) • y) ∈ A.principalUnits := by
+  have W_mem (δ : Gal(L/K)) :=
+    inv_smul_telescopingQuotient_mem hq hτ hφ h_unit h_cong hlg δ
+  obtain ⟨k, k_pos, hk⟩ := h_dist.exists_nsmul_eq_zero
+  have : NeZero k := NeZero.of_pos k_pos
+  have h_diff : k • m • (∑ b, Y b - y) - k • m • (φ • Y 0 - y) = 0 := by
+    rw [hk, hφY, smul_zero, sub_zero]
+  have root : (k * m) • telescopingQuotient τ φ Y v lg 1 = 0 := by
+    have hz (u : (ZMod q)ˣ) :
+        (k * m) • (lg u • (τ • Y (v * u) - Y u)) = 0 := by
+      rw [← natCast_zsmul, zsmul_comm, natCast_zsmul, mul_comm k m, mul_nsmul, hτY, nsmul_zero,
+        zsmul_zero]
+    rw [← nsmul_sub, ← nsmul_sub, sub_sub_sub_cancel_right] at h_diff
+    rw [telescopingQuotient, one_mul, inv_one, mul_one, one_mul, mul_one, nsmul_add,
+      ← Finset.sum_nsmul, Finset.sum_eq_zero fun u _ ↦ hz u,
+      add_zero, mul_comm k m, mul_nsmul, ← h_diff]
+  -- `γ` acts on the `k m`-torsion of `Lˣ` as a multiple
+  have γ_mem : γ • telescopingQuotient τ φ Y v lg 1 ∈ A.principalUnits := by
+    obtain ⟨c, hc⟩ := γ.exists_smul_eq_nsmul_of_nsmul_eq_zero (k * m)
+    rw [hc _ root]
+    exact AddSubgroup.nsmul_mem _ (by simpa using W_mem 1) _
+  rw [sum_sub_eq_sub_telescopingQuotient γ hφY hτY]
+  exact sub_mem γ_mem (W_mem γ⁻¹)
+
+end Telescoping
+
 end General
 
 /-! ### Places of the algebraic closure of `ℚ` -/
@@ -207,143 +351,6 @@ theorem exists_mem_inertiaGroup_nsmul_add_eq {A : ValuationSubring Ω} {q : ℕ}
     rw [cyc_q, ZMod.natCast_zmod_val]
   rw [nsmul_add, ZMod.nsmul_toRatAddCircle, ZMod.nsmul_toRatAddCircle, hcM, one_mul, hcq,
     ← mul_assoc, ← Units.val_mul, inv_mul_cancel, Units.val_one, one_mul]
-
-section Telescoping
-
-variable {q : ℕ} [Fact q.Prime] {A : ValuationSubring Ω} {τ φ : Gal(Ω/ℚ)}
-  {Y : ZMod q → Additive Ωˣ} {v : (ZMod q)ˣ} {lg : (ZMod q)ˣ → ℤ}
-
-/-- Let `τ` lie in the inertia group of `A` and `φ` be a `q`-Frobenius at `A`. Let the `Y b` have
-`m`-th powers that are units at `A` and congruent to each other modulo `A`, and let
-`lg (v u) ≡ lg u + 1 mod m`. Then `∏_b Y b / φ (Y 0) · ∏_u (τ Y(v u) / Y u) ^ lg u` is a principal
-unit at `A`. -/
-private theorem telescoping_mem_principalUnits (hτ : A.IsFrob Gal(Ω/ℚ) 1 τ)
-    (hφ : A.IsFrob Gal(Ω/ℚ) q φ) (h_unit : ∀ b, A.valuation ((m • Y b).toMul : Ω) = 1)
-    (h_cong : ∀ b, m • (Y b - Y 0) ∈ A.principalUnits)
-    (hlg : ∀ u : (ZMod q)ˣ, (m : ℤ) ∣ lg (v * u) - lg u - 1) :
-    ∑ b, Y b - φ • Y 0 + ∑ u : (ZMod q)ˣ, lg u • (τ • Y (v * u) - Y u) ∈ A.principalUnits := by
-  choose k hk using hlg
-  have inertia (b : ZMod q) : τ • Y b - 1 • Y b ∈ A.principalUnits :=
-    hτ.smul_sub_nsmul_mem_principalUnits (NeZero.ne m) (h_unit b)
-  have frobenius : φ • Y 0 - q • Y 0 ∈ A.principalUnits :=
-    hφ.smul_sub_nsmul_mem_principalUnits (NeZero.ne m) (h_unit 0)
-  have h_mem : ∑ u : (ZMod q)ˣ, (lg u • (τ • Y (v * u) - 1 • Y (v * u)) -
-      k u • m • (Y (v * u) - Y 0)) - (φ • Y 0 - q • Y 0) ∈ A.principalUnits :=
-    sub_mem (sum_mem fun u _ ↦ sub_mem (zsmul_mem (inertia (v * u)) (lg u))
-      (zsmul_mem (h_cong (v * u)) (k u))) frobenius
-  convert h_mem using 1
-  have hk' (u : (ZMod q)ˣ) : k u • m • (Y (v * u) - Y 0) =
-      (lg (v * u) - lg u - 1) • (Y (v * u) - Y 0) := by
-    rw [hk u, mul_comm (m : ℤ) (k u), ← smul_smul, natCast_zsmul]
-  have hre (f : (ZMod q)ˣ → Additive Ωˣ) : ∑ u, f (v * u) = ∑ u, f u :=
-    Fintype.sum_equiv (Equiv.mulLeft v) _ _ fun _ ↦ rfl
-  have hcard : Fintype.card (ZMod q)ˣ = q - 1 := ZMod.card_units q
-  have hq1 : 1 ≤ q := (Fact.out : q.Prime).one_le
-  simp only [hk', one_smul, smul_sub, sub_smul, Finset.sum_sub_distrib,
-    Fintype.sum_eq_add_sum_units (fun b ↦ Y b)]
-  have r1 : ∑ x : (ZMod q)ˣ, lg (v * x) • Y (↑v * ↑x) = ∑ x, lg x • Y x := by
-    simpa only [Units.val_mul] using hre fun u ↦ lg u • Y u
-  have r2 : ∑ x : (ZMod q)ˣ, Y (↑v * ↑x) = ∑ x : (ZMod q)ˣ, Y x := by
-    simpa only [Units.val_mul] using hre fun u ↦ Y u
-  have r3 : ∑ x : (ZMod q)ˣ, lg (v * x) • Y 0 = ∑ x, lg x • Y 0 := hre fun u ↦ lg u • Y 0
-  rw [r1, r2, r3]
-  simp only [Finset.sum_const, Finset.card_univ, hcard, zsmul_sub, Finset.sum_sub_distrib]
-  rw [show q • Y 0 = (q - 1) • Y 0 + Y 0 by rw [← succ_nsmul, Nat.sub_add_cancel hq1]]
-  abel
-
-variable (τ φ Y v lg) in
-/-- The telescoping product `∏_b Y b / (δφδ⁻¹)(Y 0) · ∏_u ((δτδ⁻¹) Y(v u) / Y u) ^ lg u`. -/
-private noncomputable def telescopingQuotient (δ : Gal(Ω/ℚ)) : Additive Ωˣ :=
-  ∑ b, Y b - (δ * φ * δ⁻¹) • Y 0 + ∑ u : (ZMod q)ˣ, lg u • ((δ * τ * δ⁻¹) • Y (v * u) - Y u)
-
-open scoped Pointwise in
-/-- For every `δ`, `δ⁻¹ (W δ)` is a principal unit at `A`, for the telescoping product `W δ` of
-`τ` and `φ` conjugated by `δ`. -/
-private theorem inv_smul_telescopingQuotient_mem (hq : A.valuation (q : Ω) < 1)
-    (hτ : A.IsFrob Gal(Ω/ℚ) 1 τ) (hφ : A.IsFrob Gal(Ω/ℚ) q φ)
-    (h_unit : ∀ A' : ValuationSubring Ω, A'.valuation (q : Ω) < 1 →
-      ∀ b, A'.valuation ((m • Y b).toMul : Ω) = 1)
-    (h_cong : ∀ A' : ValuationSubring Ω, A'.valuation (q : Ω) < 1 →
-      ∀ b, m • (Y b - Y 0) ∈ A'.principalUnits)
-    (hlg : ∀ u : (ZMod q)ˣ, (m : ℤ) ∣ lg (v * u) - lg u - 1) (δ : Gal(Ω/ℚ)) :
-    δ⁻¹ • telescopingQuotient τ φ Y v lg δ ∈ A.principalUnits := by
-  have hqδ : (δ • A).valuation (q : Ω) < 1 :=
-    isAboveLevel_iff.mp ((isAboveLevel_smul_iff δ).mpr (isAboveLevel_iff.mpr hq))
-  exact ValuationSubring.mem_principalUnits_smul_iff.mp (telescoping_mem_principalUnits
-    (ValuationSubring.IsFrob.conj _ A hτ δ) (ValuationSubring.IsFrob.conj _ A hφ δ)
-    (h_unit _ hqδ) (h_cong _ hqδ) hlg)
-
-/-- If `φ (Y 0) / y` and `τ Y(v u) / Y u` are `m`-th roots of unity, conjugating by `φ` and `τ`
-does not change how `γ` acts on them, which gives
-`∏_u (γ Y u / τγτ⁻¹ Y u) ^ lg u / (γ y / φγφ⁻¹ y) = γ (W 1) / γ (W γ⁻¹)`. -/
-private theorem sum_sub_eq_sub_telescopingQuotient (γ : Gal(Ω/ℚ)) {y : Additive Ωˣ}
-    (hφY : m • (φ • Y 0 - y) = 0)
-    (hτY : ∀ u : ZMod q, m • (τ • Y (v * u) - Y u) = 0) :
-    ∑ u : (ZMod q)ˣ, lg u • (γ • Y u - (τ * γ * τ⁻¹) • Y u) -
-        (γ • y - (φ * γ * φ⁻¹) • y) =
-      γ • telescopingQuotient τ φ Y v lg 1 - γ • telescopingQuotient τ φ Y v lg γ⁻¹ := by
-  have h_conj_τ (u : (ZMod q)ˣ) : γ • (τ • Y (v * u) - Y u) =
-      (τ * γ * τ⁻¹) • (τ • Y (v * u) - Y u) :=
-    (γ.conj_smul_eq_smul_of_nsmul_eq_zero τ (hτY u)).symm
-  have h_conj_φ := (γ.conj_smul_eq_smul_of_nsmul_eq_zero φ hφY).symm
-  simp only [smul_sub, ← mul_smul] at h_conj_τ h_conj_φ
-  simp only [telescopingQuotient, smul_add, smul_sub, Finset.smul_sum, smul_comm γ (lg _),
-    ← mul_smul, one_mul, inv_one, mul_one, inv_inv]
-  have e1 : ∀ u : (ZMod q)ˣ, lg u • (γ • Y u - (τ * γ * τ⁻¹) • Y u) =
-      lg u • ((γ * τ) • Y (v * u) - (τ * γ * τ⁻¹ * τ) • Y (v * u)) := by
-    intro u
-    congr 1
-    have := h_conj_τ u
-    rw [sub_eq_sub_iff_sub_eq_sub] at this
-    exact this.symm
-  simp only [inv_mul_cancel_right] at e1 h_conj_φ
-  rw [Finset.sum_congr rfl fun u _ ↦ e1 u]
-  simp only [← mul_assoc, mul_inv_cancel, one_mul]
-  have hφ' : (φ * γ) • Y 0 = (γ * φ) • Y 0 - γ • y + (φ * γ * φ⁻¹) • y := by
-    rw [h_conj_φ]; abel
-  rw [hφ']
-  simp only [zsmul_sub, Finset.sum_sub_distrib]
-  abel
-
-/-- Let `Y` be a family whose `m`-th powers are units congruent to each other at the places above
-`q`, let `τ` and `φ` be an inertia element and a Frobenius at `A`, let `v` be a unit mod `q` and let
-`lg (v u) ≡ lg u + 1 mod m`. If moreover `φ (Y 0) / y` and `τ Y(v u) / Y u` are `m`-th roots
-of unity and `(∏_b Y b / y) ^ m` is a root of unity, then
-`∏_u (γ Y u / τγτ⁻¹ Y u) ^ lg u / (γ y / φγφ⁻¹ y)` is a principal unit at `A`. -/
-theorem sum_sub_mem_principalUnits (γ : Gal(Ω/ℚ)) (hq : A.valuation (q : Ω) < 1)
-    (hτ : A.IsFrob Gal(Ω/ℚ) 1 τ) (hφ : A.IsFrob Gal(Ω/ℚ) q φ)
-    (h_unit : ∀ A' : ValuationSubring Ω, A'.valuation (q : Ω) < 1 →
-      ∀ b, A'.valuation ((m • Y b).toMul : Ω) = 1)
-    (h_cong : ∀ A' : ValuationSubring Ω, A'.valuation (q : Ω) < 1 →
-      ∀ b, m • (Y b - Y 0) ∈ A'.principalUnits)
-    (hlg : ∀ u : (ZMod q)ˣ, (m : ℤ) ∣ lg (v * u) - lg u - 1) {y : Additive Ωˣ}
-    (hφY : m • (φ • Y 0 - y) = 0)
-    (hτY : ∀ u : ZMod q, m • (τ • Y (v * u) - Y u) = 0)
-    (h_dist : IsOfFinAddOrder (m • (∑ b, Y b - y))) :
-    ∑ u : (ZMod q)ˣ, lg u • (γ • Y u - (τ * γ * τ⁻¹) • Y u) -
-        (γ • y - (φ * γ * φ⁻¹) • y) ∈ A.principalUnits := by
-  have W_mem (δ : Gal(Ω/ℚ)) :=
-    inv_smul_telescopingQuotient_mem hq hτ hφ h_unit h_cong hlg δ
-  obtain ⟨k, k_pos, hk⟩ := h_dist.exists_nsmul_eq_zero
-  have : NeZero k := NeZero.of_pos k_pos
-  have h_diff : k • m • (∑ b, Y b - y) - k • m • (φ • Y 0 - y) = 0 := by
-    rw [hk, hφY, smul_zero, sub_zero]
-  have root : (k * m) • telescopingQuotient τ φ Y v lg 1 = 0 := by
-    have hz (u : (ZMod q)ˣ) :
-        (k * m) • (lg u • (τ • Y (v * u) - Y u)) = 0 := by
-      rw [← natCast_zsmul, zsmul_comm, natCast_zsmul, mul_comm k m, mul_nsmul, hτY, nsmul_zero,
-        zsmul_zero]
-    rw [← nsmul_sub, ← nsmul_sub, sub_sub_sub_cancel_right] at h_diff
-    rw [telescopingQuotient, one_mul, inv_one, mul_one, one_mul, mul_one, nsmul_add,
-      ← Finset.sum_nsmul, Finset.sum_eq_zero fun u _ ↦ hz u,
-      add_zero, mul_comm k m, mul_nsmul, ← h_diff]
-  have γ_mem : γ • telescopingQuotient τ φ Y v lg 1 ∈ A.principalUnits := by
-    rw [smul_eq_val_localModularCyclotomicCharacter_nsmul γ root]
-    exact AddSubgroup.nsmul_mem _ (by simpa using W_mem 1) _
-  rw [sum_sub_eq_sub_telescopingQuotient γ hφY hτY]
-  exact sub_mem γ_mem (W_mem γ⁻¹)
-
-end Telescoping
 
 /-- **A tame generator at a place above `p`.** Let `B` lie above the prime `p`, with `m` a unit at
 `B`. Some `m`-th root `r` of `p` and some `τ` in the inertia group of `B` have `τ r = ζ r`. -/

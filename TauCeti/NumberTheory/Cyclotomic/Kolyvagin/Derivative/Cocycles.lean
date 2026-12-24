@@ -13,7 +13,6 @@ public import TauCeti.NumberTheory.GaussSum.JacobiTypeQuotient.Family
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Inertia.Above
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle.Selmer.Basic
 public import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.Basic
-import TauCeti.Algebra.Algebra.Units.Action
 import TauCeti.Data.ZMod.Pow
 import TauCeti.FieldTheory.IsAlgClosed.Units
 import TauCeti.GroupTheory.SpecificGroups.Cyclic.DiscreteLog
@@ -37,10 +36,13 @@ the derivative sum (`TauCeti.GaloisRep.kolyvaginDerivativeSum`) over `S` of the 
 
 ## Main definitions and results
 
-* `TauCeti.GaloisRep.IsKolyvaginSystem`: a family of locally constant `Υ`-cocycles, one for each
-  `S ⊆ P`, vanishing on the inertia over `ℚ(ζ_N)` at the places away from `l`, `p` and `S`,
-  vanishing at `γ`, and linked at each `q ∈ P` by the relation between Frobenius and inertia.
-* `TauCeti.GaloisRep.exists_isKolyvaginSystem`: Kolyvagin's cocycles form such a system, and if
+* `TauCeti.GaloisRep.IsKolyvaginDerivativeFamily`: a family of locally constant `Υ`-cocycles, one
+  for each `S ⊆ P`, vanishing on the inertia over `ℚ(ζ_N)` at the places away from `l`, `p` and
+  `S`, vanishing at `γ`, and linked at each `q ∈ P` by the relation between Frobenius and inertia.
+  These are Kolyvagin's derivative classes, at the level of cocycles; the name avoids "Kolyvagin
+  system", which in the sense of Mazur and Rubin is a stronger notion.
+* `TauCeti.GaloisRep.exists_isKolyvaginDerivativeFamily`: Kolyvagin's cocycles form such a family,
+  and if
   `κ ∅` vanishes on the inertia group at a place above `p`, then `Υ γ - 1` kills the twisted
   Stickelberger sum `∑_a m_c(a / N lⁿ) aᵉ ψ(a)` in `O / lⁿ`.
 
@@ -205,9 +207,10 @@ private theorem nsmul_floorDiff_mul_sub_commutatorLog_eq_of_isFrob [NeZero m] [N
     rw [smul_sub, smul_sub, h1] at h
     rw [h]
     abel
-  have h_mem := sub_mem (hg.smul_sub_nsmul_mem_principalUnits (NeZero.ne m) (h_unit hax))
-    (AddSubgroup.nsmul_mem _
-      (hg.smul_sub_nsmul_mem_principalUnits (NeZero.ne m) (h_unit hx)) a)
+  have h_mem := sub_mem (hg.smul_sub_nsmul_mem_principalUnits
+    (ValuationSubring.valuation_toMul_eq_one_of_nsmul (NeZero.ne m) (h_unit hax)))
+    (AddSubgroup.nsmul_mem _ (hg.smul_sub_nsmul_mem_principalUnits
+      (ValuationSubring.valuation_toMul_eq_one_of_nsmul (NeZero.ne m) (h_unit hx))) a)
   refine eq_of_rootHom_sub_mem_principalUnits hζ hm ?_
   convert h_mem using 1
   rw [map_sub, map_sub, map_nsmul, rootHom_commutatorLog_of_isJacobiFamily hζ hJ hx,
@@ -402,7 +405,8 @@ private theorem exists_mem_inertiaGroup_kolyvaginDerivativeSum_insert_eq [NeZero
   refine ⟨τ, hτ, ?_⟩
   rw [kolyvaginDerivativeSum_insert hqI]
   simp only [Pi.zero_apply, sub_zero]
-  rw [kolyvaginDerivativeSum_eq_of_prime hKM hN hm hI_dvd (hq_one.of_mul_left c) hqI
+  rw [kolyvaginDerivativeSum_eq_of_modEq_one hKM hN hm hI_dvd (hq_one.of_mul_left c)
+    (fun r hr ↦ (Nat.coprime_primes q.prop r.prop).mpr fun h ↦ hqI (Subtype.ext h ▸ hr))
     (G' := fun x ↦ commutatorLog hζ γ (y x) φ) fun hx ↦
       sum_mul_commutatorLog_eq_of_isJacobiFamily hζ (hJ M hpM)
         (hJ _ (Nat.Coprime.mul_dvd_of_dvd_of_dvd hq_cop hqp hpM)) ((hm.trans hKM)) hq_cop
@@ -426,17 +430,17 @@ private theorem commutatorLog_eq_zero_of_mem_inertiaGroup [NeZero m] [NeZero M]
 
 end Jacobi
 
-/-! ### Kolyvagin systems -/
+/-! ### Families of derivative cocycles -/
 
-/-- **A Kolyvagin system** for a character `Υ : G_ℚ → Oˣ` acting on an `O`-module `V`, an element
-`γ ∈ G_ℚ`, a level `N`, primes `l` and `p` and a finite set `P` of primes: maps `κ S : G_ℚ → V`,
-one for each `S ⊆ P`, such that
+/-- **A family of Kolyvagin derivative cocycles** for a character `Υ : G_ℚ → Oˣ` acting on an
+`O`-module `V`, an element `γ ∈ G_ℚ`, a level `N`, primes `l` and `p` and a finite set `P` of
+primes: maps `κ S : G_ℚ → V`, one for each `S ⊆ P`, such that
 * `κ S` is a locally constant `Υ`-cocycle vanishing on the inertia groups, over `ℚ(ζ_N)`, of the
   places above neither `l`, `p` nor a prime of `S`;
 * `κ S` vanishes at `γ`;
 * for `q ∈ P ∖ S` and a Frobenius `φ` at a place `A` above `q`, `κ S φ` is a value of
   `κ (S ∪ {q})` on the inertia group of `A`. -/
-structure IsKolyvaginSystem {O V : Type*} [CommRing O] [AddCommGroup V] [Module O V]
+structure IsKolyvaginDerivativeFamily {O V : Type*} [CommRing O] [AddCommGroup V] [Module O V]
     (Υ : Gal(Ω/ℚ) →* Oˣ) (γ : Gal(Ω/ℚ)) (N l p : ℕ) [NeZero N] (P : Finset Nat.Primes)
     (κ : Finset Nat.Primes → Gal(Ω/ℚ) → V) : Prop where
   /-- `κ S` is a locally constant `Υ`-cocycle vanishing on the inertia over `ℚ(ζ_N)` at the places
@@ -544,17 +548,18 @@ private theorem kolyvaginDerivativeSum_commutatorLog_mem_cocycleSelmerModule {ζ
     exact (cyclotomicPowDirichlet_smul_eq_mul
       (coe_localModularCyclotomicCharacter_eq_of_dvd hKM ha) _).symm
 
-/-- **Kolyvagin's cocycles form a Kolyvagin system.** Let `B` lie above the prime
+/-- **Kolyvagin's cocycles form a family of derivative cocycles.** Let `B` lie above the prime
 `p ≡ 1 mod N lⁿ ∏_{q ∈ P} q`, let the primes of `P` be `≡ 1 mod c N lⁿ` with `L q v = 1` for some
 `v`, and let `lⁿ • y` be a Jacobi family at every level dividing `p - 1`. Then the derivative sums
-of the exponents `commutatorLog γ (y x) g` form a Kolyvagin system for `cycᵉ⁺¹ ψ`. -/
-private theorem isKolyvaginSystem_of_isJacobiFamily {ζ : Ωˣ} (hζ : IsPrimitiveRoot ζ (l ^ n))
+of the exponents `commutatorLog γ (y x) g` form such a family for `cycᵉ⁺¹ ψ`. -/
+private theorem isKolyvaginDerivativeFamily_of_isJacobiFamily {ζ : Ωˣ}
+    (hζ : IsPrimitiveRoot ζ (l ^ n))
     (hp : p.Prime)
     (hJ : ∀ M : ℕ, M ∣ p - 1 → IsJacobiFamily p B c M fun x ↦ (l ^ n • y x).toMul)
     {P : Finset Nat.Primes} (hP_one : ∀ q ∈ P, (q : ℕ) ≡ 1 [MOD c * (N * l ^ n)])
     (hp_one : p ≡ 1 [MOD N * l ^ n * ∏ q ∈ P, (q : ℕ)])
     (hL : ∀ q ∈ P, ∃ v : (ZMod q)ˣ, L q v = Multiplicative.ofAdd 1) (γ : Gal(Ω/ℚ)) :
-    IsKolyvaginSystem (cyclotomicPowDirichlet ℚ l (e + 1) ψ) γ N l p P fun S g ↦
+    IsKolyvaginDerivativeFamily (cyclotomicPowDirichlet ℚ l (e + 1) ψ) γ N l p P fun S g ↦
       kolyvaginDerivativeSum (N * l ^ n) e (ψ.ringHomComp (algebraMap O R)) L S 0
         fun x ↦ commutatorLog hζ γ (y x) g := by
   have hp1 : N * l ^ n * ∏ q ∈ P, (q : ℕ) ∣ p - 1 := (Nat.modEq_iff_dvd' hp.one_le).mp hp_one.symm
@@ -591,17 +596,18 @@ private theorem exists_forall_isJacobiFamily_nsmul (m : ℕ) [NeZero m] {p : ℕ
 mod `N ≠ 0` with values in `O`, and `Υ = cycᵉ⁺¹ ψ` (`cyclotomicPowDirichlet`), with `cyc` the
 `l`-adic cyclotomic character. Let `γ ∈ G_ℚ`, let `P` be a finite set of primes `≡ 1 mod c N lⁿ`,
 and let `B` be a place of `Ω = ℚᵃˡᵍ` above a prime `p ≡ 1 mod N lⁿ ∏_{q ∈ P} q`. There are maps
-`κ S : G_ℚ → O / lⁿ`, one for each finite set `S` of primes, that form a Kolyvagin system
-(`IsKolyvaginSystem`) for `Υ`, `γ`, `N`, `l`, `p` and `P`, such that if `κ ∅` vanishes on the
-inertia group of `B`, then `Υ γ - 1` kills `∑_a m_c(a / N lⁿ) aᵉ ψ(a)` in `O / lⁿ`, where `a` runs
-over the units mod `N lⁿ`, read as integers in `[0, N lⁿ)`, and `m_c = AddCircle.floorDiff c`. -/
-theorem exists_isKolyvaginSystem {O : Type*} [CommRing O] {l n : ℕ} [Fact l.Prime]
+`κ S : G_ℚ → O / lⁿ`, one for each finite set `S` of primes, that form a family of derivative
+cocycles (`IsKolyvaginDerivativeFamily`) for `Υ`, `γ`, `N`, `l`, `p` and `P`, such that if `κ ∅`
+vanishes on the inertia group of `B`, then `Υ γ - 1` kills `∑_a m_c(a / N lⁿ) aᵉ ψ(a)` in
+`O / lⁿ`, where `a` runs over the units mod `N lⁿ`, read as integers in `[0, N lⁿ)`, and
+`m_c = AddCircle.floorDiff c`. -/
+theorem exists_isKolyvaginDerivativeFamily {O : Type*} [CommRing O] {l n : ℕ} [Fact l.Prime]
     [Algebra ℤ_[l] O] {N : ℕ} [NeZero N] (ψ : DirichletCharacter O N) (e c : ℕ) (γ : Gal(Ω/ℚ))
     {P : Finset Nat.Primes} (hP_one : ∀ q ∈ P, (q : ℕ) ≡ 1 [MOD c * (N * l ^ n)]) {p : ℕ}
     (hp : p.Prime) (hp_one : p ≡ 1 [MOD N * l ^ n * ∏ q ∈ P, (q : ℕ)])
     {B : ValuationSubring Ω} (hpB : B.valuation (p : Ω) < 1) :
     ∃ κ : Finset Nat.Primes → Gal(Ω/ℚ) → O ⧸ Ideal.span {(l : O) ^ n},
-      IsKolyvaginSystem (cyclotomicPowDirichlet ℚ l (e + 1) ψ) γ N l p P κ ∧
+      IsKolyvaginDerivativeFamily (cyclotomicPowDirichlet ℚ l (e + 1) ψ) γ N l p P κ ∧
       ((∀ τ ∈ B.inertiaGroup Gal(Ω/ℚ), κ ∅ τ = 0) →
         (cyclotomicPowDirichlet ℚ l (e + 1) ψ γ - 1 : O) •
           Ideal.Quotient.mk (Ideal.span {(l : O) ^ n}) (∑ a : (ZMod (N * l ^ n))ˣ,
@@ -625,8 +631,8 @@ theorem exists_isKolyvaginSystem {O : Type*} [CommRing O] {l n : ℕ} [Fact l.Pr
       exact ⟨L, fun _ ↦ ⟨v, hv⟩⟩
     · exact ⟨1, fun h ↦ absurd h hq⟩
   choose L hL using hL'
-  refine ⟨_, isKolyvaginSystem_of_isJacobiFamily (R := O ⧸ I) (e := e) (ψ := ψ) (L := L) hζ hp
-    hJy hP_one hp_one hL γ, fun h_vanish ↦ ?_⟩
+  refine ⟨_, isKolyvaginDerivativeFamily_of_isJacobiFamily (R := O ⧸ I) (e := e) (ψ := ψ) (L := L)
+    hζ hp hJy hP_one hp_one hL γ, fun h_vanish ↦ ?_⟩
   -- the relation is proved at the level `N lⁿ`
   have hp_base : p ≡ 1 [MOD N * l ^ n] := Nat.ModEq.of_dvd (dvd_mul_right _ _) hp_one
   obtain ⟨a, ha⟩ : ∃ a : ℕ, (χ (N * l ^ n) γ : ZMod (N * l ^ n)) = a :=

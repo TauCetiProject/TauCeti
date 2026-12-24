@@ -156,19 +156,18 @@ private theorem natCast_pow_mul_eq_one (hN : N ∣ K) (hk : k ∣ K) {r : ℕ} (
   rw [h1 N hN, MulChar.map_one, mul_one, ← map_natCast (algebraMap (ZMod k) R), Nat.cast_pow,
     h1 k hk, one_pow, map_one]
 
-/-- **The case of a prime `r ≡ 1 mod K` outside `S`.** Let `K ∣ M`, `N ∣ K` and `k ∣ K`, let
-every prime of `S` divide `M`, and let `r ∉ S` be a prime `≡ 1 mod K`. If `G x = G' (r x)` on the
+/-- **The case of `r ≡ 1 mod K` prime to `S`.** Let `K ∣ M`, `N ∣ K` and `k ∣ K`, let every prime
+of `S` divide `M`, and let `r ≡ 1 mod K` be prime to every prime of `S`. If `G x = G' (r x)` on the
 `M`-torsion of `ℚ/ℤ`, the derivative sum of `G` with shifts `d` is that of `G'` with the shifts
 `f q = L q r + d q`, where `r` is read as a unit mod `q`. -/
-theorem kolyvaginDerivativeSum_eq_of_prime (hM : K ∣ M) (hN : N ∣ K) (hk : k ∣ K)
-    (hS : ∀ q ∈ S, (q : ℕ) ∣ M) {r : Nat.Primes} (hr : (r : ℕ) ≡ 1 [MOD K]) (hrS : r ∉ S)
-    (hG : ∀ {x : AddCircle (1 : ℚ)}, M • x = 0 → G x = G' ((r : ℕ) • x)) :
+theorem kolyvaginDerivativeSum_eq_of_modEq_one (hM : K ∣ M) (hN : N ∣ K) (hk : k ∣ K)
+    (hS : ∀ q ∈ S, (q : ℕ) ∣ M) {r : ℕ} (hr : r ≡ 1 [MOD K]) (hrS : ∀ q ∈ S, r.Coprime q)
+    (hG : ∀ {x : AddCircle (1 : ℚ)}, M • x = 0 → G x = G' (r • x)) :
     kolyvaginDerivativeSum K e ψ L S d G = kolyvaginDerivativeSum K e ψ L S
-      (fun q ↦ (L q (Function.invFun Units.val ((r : ℕ) : ZMod q))).toAdd + d q) G' := by
-  have r_unit {q : Nat.Primes} (hq : q ∈ S) : IsUnit ((r : ℕ) : ZMod q) :=
-    ⟨ZMod.unitOfCoprime r ((Nat.coprime_primes r.prop q.prop).mpr fun h ↦
-      hrS (Subtype.ext h ▸ hq)), ZMod.coe_unitOfCoprime _ _⟩
-  have h1 : ((1 : (ZMod K)ˣ) : ZMod K) = (r : ℕ) := by
+      (fun q ↦ (L q (Function.invFun Units.val (r : ZMod q))).toAdd + d q) G' := by
+  have r_unit {q : Nat.Primes} (hq : q ∈ S) : IsUnit (r : ZMod q) :=
+    ⟨ZMod.unitOfCoprime r (hrS q hq), ZMod.coe_unitOfCoprime _ _⟩
+  have h1 : ((1 : (ZMod K)ˣ) : ZMod K) = r := by
     rw [Units.val_one, ← Nat.cast_one, ZMod.natCast_eq_natCast_iff]
     exact hr.symm
   rw [← natCast_pow_mul_mul_kolyvaginDerivativeSum hM hN hk hS h1
@@ -255,7 +254,9 @@ theorem kolyvaginDerivativeSum_eq_of_sum_eq (hM : K ∣ M) (hN : N ∣ K) (hk : 
       let H (x : AddCircle (1 : ℚ)) : ZMod k := ∑ b : ZMod r, F (x + ZMod.toRatAddCircle r b)
       have h_vanish : kolyvaginDerivativeSum K e ψ L (S.erase r) ((insert r T).piecewise d f) H =
           kolyvaginDerivativeSum K e ψ L (S.erase r) ((insert r T).piecewise d f) F :=
-        (kolyvaginDerivativeSum_eq_of_prime hM hN hk h_dvd (hS_one r hr) hr_not (hF r hr)).trans <|
+        (kolyvaginDerivativeSum_eq_of_modEq_one hM hN hk h_dvd (hS_one r hr)
+          (fun q hq ↦ (Nat.coprime_primes r.prop q.prop).mpr fun h ↦ hr_not (Subtype.ext h ▸ hq))
+          (hF r hr)).trans <|
           ih _ (Finset.erase_ssubset hr) h_dvd (fun q hq ↦ hS_one q (Finset.mem_of_mem_erase hq))
             (fun q hq ↦ hF q (Finset.mem_of_mem_erase hq)) _ _
       rw [← Finset.insert_erase hr, kolyvaginDerivativeSum_insert hr_not,

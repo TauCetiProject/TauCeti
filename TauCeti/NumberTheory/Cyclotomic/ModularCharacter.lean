@@ -70,6 +70,19 @@ theorem continuous {K L : Type*} [Field K] [Field L] [Algebra K L] {n : ℕ} [Ne
 
 end modularCyclotomicCharacter
 
+/-- **Automorphisms act on roots of unity as multiples.** An automorphism `σ` of an algebra `L`
+that is a domain acts on the `n`-torsion of `Lˣ`, written additively, as a natural-number multiple,
+for `n ≠ 0`. -/
+theorem AlgEquiv.exists_smul_eq_nsmul_of_nsmul_eq_zero {R L : Type*} [CommSemiring R] [CommRing L]
+    [IsDomain L] [Algebra R L] (n : ℕ) [NeZero n] (σ : L ≃ₐ[R] L) :
+    ∃ c : ℕ, ∀ u : Additive Lˣ, n • u = 0 → σ • u = c • u := by
+  refine ⟨(modularCyclotomicCharacter' L n (MulSemiringAction.toRingAut (L ≃ₐ[R] L) L σ)).val.val,
+    fun u hu ↦ Additive.toMul.injective (Units.ext ?_)⟩
+  have hmem : u.toMul ∈ rootsOfUnity n L := by
+    rw [mem_rootsOfUnity, ← toMul_nsmul, hu, toMul_zero]
+  rw [AlgEquiv.coe_toMul_smul, toMul_nsmul, Units.val_pow_eq_pow_val]
+  simpa using modularCyclotomicCharacter'.spec' L n (MulSemiringAction.toRingAut _ L σ) hmem
+
 /-- **Conjugate automorphisms act alike on roots of unity.** For automorphisms `σ` and `τ` of an
 algebra `L` that is a domain, `τ σ τ⁻¹` and `σ` agree on the `n`-torsion of `Lˣ`, written
 additively, for `n ≠ 0`. -/
