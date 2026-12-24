@@ -32,6 +32,8 @@ from it is therefore the one for second-order fields.
 
 * `TauCeti.IsSecondOrderField.canonicalDist_eq_dist`: for a second-order field, `d(s, t)` is the
   distance in `L²(P)` between `f s` and `f t`.
+* `TauCeti.IsSecondOrderField.eLpNorm_sub_eq_ofReal_canonicalDist`: the same in `ℝ≥0∞`, as the
+  `L²(P)` seminorm of the increment `f s − f t`.
 * `TauCeti.IsSecondOrderField.canonicalDist_triangle`: the triangle inequality.
 * `TauCeti.IsSecondOrderField.canonicalDist_sq_eq_variance_add`: under a probability measure,
   `d(s, t)² = Var(f s − f t) + (E f s − E f t)²`.
@@ -95,6 +97,12 @@ theorem canonicalDist_eq_dist (hf : IsSecondOrderField f P) (s t : T) :
   rw [canonicalDist_def, dist_eq_norm, ← MemLp.toLp_sub]
   simp (disch := positivity) [Lp.norm_toLp, ENNReal.toReal_ofReal, Real.sqrt_eq_rpow,
     ((hf.memLp s).sub (hf.memLp t)).eLpNorm_eq_integral_rpow_norm two_ne_zero ENNReal.ofNat_ne_top]
+
+/-- For a second-order field, the `L²(P)` seminorm of an increment `f s − f t` is the canonical
+distance `d(s, t)`. -/
+theorem eLpNorm_sub_eq_ofReal_canonicalDist (hf : IsSecondOrderField f P) (s t : T) :
+    eLpNorm (f s - f t) 2 P = ENNReal.ofReal (canonicalDist f P s t) := by
+  rw [hf.canonicalDist_eq_dist, ← edist_dist, Lp.edist_toLp_toLp]
 
 /-- The **triangle inequality** for the canonical distance of a second-order field. -/
 theorem canonicalDist_triangle (hf : IsSecondOrderField f P) (r s t : T) :
