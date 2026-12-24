@@ -116,13 +116,8 @@ instance quotient [IsGRing R] (I : Ideal R) : IsGRing (R ⧸ I) where
   regularAlgebraMap_adicCompletion q _ := by
     let p := q.comap (Ideal.Quotient.mk I)
     let J := I.map (algebraMap R (Localization.AtPrime p))
-    have hsub : Algebra.algebraMapSubmonoid (R ⧸ I) p.primeCompl = q.primeCompl := by
-      ext x
-      obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective x
-      refine ⟨?_, fun hx ↦ ⟨x, hx, rfl⟩⟩
-      rintro ⟨y, hy, hyx⟩
-      rw [← hyx]
-      exact hy
+    have hsub : Algebra.algebraMapSubmonoid (R ⧸ I) p.primeCompl = q.primeCompl :=
+      q.map_primeCompl_comap_of_surjective (Ideal.Quotient.mk I) Ideal.Quotient.mk_surjective
     have : IsLocalization q.primeCompl (Localization.AtPrime p ⧸ J) := hsub ▸ inferInstance
     let e := (IsLocalization.algEquiv q.primeCompl (Localization.AtPrime p ⧸ J)
       (Localization.AtPrime q)).toRingEquiv

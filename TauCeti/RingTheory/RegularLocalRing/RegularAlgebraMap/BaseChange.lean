@@ -16,9 +16,9 @@ import TauCeti.RingTheory.LocalRing.ResidueField.Fiber.Basic
 # Base change and composition of regular ring maps
 
 Regular ring maps (`TauCeti.Excellence.RegularAlgebraMap`: flat, with geometrically regular
-fibres) are stable under base change along quasi-finite maps and under composition with
-Noetherian target. These are the permanence properties through which the regularity of formal
-fibres is moved between rings in the theory of G-rings and excellent rings.
+fibres) are stable under base change along quasi-finite maps and under composition when the
+fibres of the composite are Noetherian. These are the permanence properties through which the
+regularity of formal fibres is moved between rings in the theory of G-rings and excellent rings.
 
 For base change along `B → B'`, the fibre of `B' → B' ⊗[B] C` over a prime `Q` of `B'` is
 `κ(Q) ⊗[B] C = κ(Q) ⊗[κ(q)] (κ(q) ⊗[B] C)`, where `q` is the prime of `B` below `Q`. Since `B'` is
@@ -37,8 +37,8 @@ change `L ⊗[A] C = (B ⊗[A] L) ⊗[B] C` is the base change of `B → C` alon
 * `TauCeti.Excellence.RegularAlgebraMap.baseChange`: if `B → C` is regular and `B'` is a
   quasi-finite `B`-algebra, then `B' → B' ⊗[B] C` is regular. This covers quotients,
   localizations and finite algebras.
-* `TauCeti.Excellence.RegularAlgebraMap.comp`: if `A → B` and `B → C` are regular and `C` is
-  Noetherian, then `A → C` is regular.
+* `TauCeti.Excellence.RegularAlgebraMap.comp`: if `A → B` and `B → C` are regular and the fibres
+  of `A → C` are Noetherian (for instance, if `C` is Noetherian), then `A → C` is regular.
 * `Ideal.regularAlgebraMap_adicCompletion_quotient`: if the completion `A → Â` along `I` of a
   Noetherian ring is regular, so is the completion of `A ⧸ J` along the image of `I`.
 
@@ -72,10 +72,6 @@ instance baseChange (B' : Type w) [CommRing B'] [Algebra B B'] [Algebra.QuasiFin
   geometricallyRegular_fiber Q _ := by
     let q := Q.under B
     let := Localization.AtPrime.algebraOfLiesOver q Q
-    have : IsScalarTower B q.ResidueField Q.ResidueField := by
-      refine .of_algebraMap_eq fun x ↦ ?_
-      rw [IsScalarTower.algebraMap_apply B (Localization.AtPrime q) q.ResidueField,
-        ← IsScalarTower.algebraMap_apply, ← IsScalarTower.algebraMap_apply]
     -- Over a finite extension `L` of `κ(Q)`, the fibre becomes `L ⊗[κ(q)] (κ(q) ⊗[B] C)`, and
     -- `L` is finite over `κ(q)` because `B'` is quasi-finite over `B`.
     have key (L : Type w) [Field L] [Algebra Q.ResidueField L] [Module.Finite Q.ResidueField L] :
@@ -88,14 +84,8 @@ instance baseChange (B' : Type w) [CommRing B'] [Algebra B B'] [Algebra.QuasiFin
       have : IsScalarTower B q.ResidueField L := .of_algebraMap_eq' rfl
       let : Algebra B' L := ((algebraMap Q.ResidueField L).comp (algebraMap B' _)).toAlgebra
       have : IsScalarTower B' Q.ResidueField L := .of_algebraMap_eq' rfl
-      have : IsScalarTower B B' L := by
-        refine .of_algebraMap_eq fun x ↦ ?_
-        -- Unfold the algebra structures on `L` just defined as composites through `κ(Q)`.
-        change algebraMap Q.ResidueField L (algebraMap q.ResidueField Q.ResidueField
-          (algebraMap B q.ResidueField x)) =
-          algebraMap Q.ResidueField L (algebraMap B' Q.ResidueField (algebraMap B B' x))
-        rw [← IsScalarTower.algebraMap_apply B q.ResidueField Q.ResidueField,
-          ← IsScalarTower.algebraMap_apply B B' Q.ResidueField]
+      have : IsScalarTower B Q.ResidueField L := .to₁₃₄ B q.ResidueField Q.ResidueField L
+      have : IsScalarTower B B' L := .to₁₂₄ B B' Q.ResidueField L
       have : IsRegularRing (L ⊗[q.ResidueField] q.Fiber C) :=
         GeometricallyRegular.isRegularRing_tensorProduct_of_finite L
       exact .of_ringEquiv (((Algebra.TensorProduct.cancelBaseChange B' Q.ResidueField L L
@@ -114,12 +104,14 @@ section Comp
 variable (A : Type u) (B : Type v) (C : Type w) [CommRing A] [CommRing B] [CommRing C]
   [Algebra A B] [Algebra B C] [Algebra A C] [IsScalarTower A B C]
 
-/-- **Regular ring maps compose.** If `A → B` and `B → C` are regular and `C` is Noetherian, then
-`A → C` is regular. The Noetherian hypothesis keeps the fibres of `A → C` Noetherian and cannot be
-dropped: over a field `k`, the local ring `B = k[t]_(t)` is regular over `k`, and the rank two
-valuation ring `C = {f ∈ k(t)[x]_(x) | f(0) ∈ B}` is regular over `B`, with fibres `k(t)[x]_(x)`
-and `k`, but `C` is not Noetherian, so it is not regular over `k`. -/
-theorem comp [IsNoetherianRing C] [RegularAlgebraMap A B] [RegularAlgebraMap B C] :
+/-- **Regular ring maps compose.** If `A → B` and `B → C` are regular and the fibres of `A → C`
+are Noetherian, for instance if `C` is Noetherian, then `A → C` is regular. The Noetherian
+hypothesis on the fibres cannot be dropped: over a field `k`, the local ring `B = k[t]_(t)` is
+regular over `k`, and the rank two valuation ring `C = {f ∈ k(t)[x]_(x) | f(0) ∈ B}` is regular
+over `B`, with fibres `k(t)[x]_(x)` and `k`, but the only fibre `k ⊗[k] C ≅ C` of `k → C` is not
+Noetherian, so `C` is not regular over `k`. -/
+theorem comp [∀ (p : Ideal A) [p.IsPrime], IsNoetherianRing (p.Fiber C)] [RegularAlgebraMap A B]
+    [RegularAlgebraMap B C] :
     RegularAlgebraMap A C where
   flat := .trans A B C
   geometricallyRegular_fiber p _ := by
