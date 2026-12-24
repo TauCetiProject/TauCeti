@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.LineBundle.BaseIdeal.Basic
 public import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveMap.TwistingSheaf
 import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveMap.UniversalProperty
 import TauCeti.AlgebraicGeometry.IdealSheaf.Locality
+import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 
 /-!
 # Pulling back linear equations under a projective map
@@ -44,6 +45,8 @@ theorem comap_zeroIdealSheaf_projectiveMap (p : 𝒜 1) :
   let g := L.projectiveMap s c hc
   rw [L.evalProjectiveLinearForm_apply s c hc, Scheme.Hom.pullbackSectionsLE_top,
     ← zeroIdealSheaf_pullbackSections]
+  -- The bundled pullback unfolds to the module pullback in the domain of the iso.
+  -- Rewriting the domain alone would also require transporting its dependent section.
   exact (zeroIdealSheaf_hom_app ((pullback g).obj T)
     (L.projectiveMapPullbackTwistingSheafIso s c hc) _).symm
 
@@ -66,6 +69,8 @@ private theorem eq_single (i : J) [DecidableEq J] (g : X ⟶ Proj 𝒜)
     ∃ hc, g = (𝟙_ (InvertibleSheaf X)).projectiveMap
       (fun j ↦ if j = i then (1 : Γ(X, ⊤)) else 0) c hc := by
   let L : InvertibleSheaf X := (pullback g).obj ⟨T, inferInstance⟩
+  -- The module underlying L is the module pullback by definition. Keeping the same
+  -- representation avoids transporting the dependent family of sections.
   let s : J → Γ(L.obj, ⊤) := fun j ↦ g.pullbackSectionsLE T ⊤ ⊤ g.preimage_top.ge (C j)
   have hz (j : J) (hj : j ≠ i) : s j = 0 := by
     have hj' := hg j hj
@@ -74,6 +79,7 @@ private theorem eq_single (i : J) [DecidableEq J] (g : X ⟶ Proj 𝒜)
     rw [Scheme.Hom.pullbackSectionsLE_top]
     exact (L.zeroIdealSheaf_eq_bot_iff _).mp hj'
   have hi : L.obj.nonvanishingLocus (s i) = ⊤ := by
+    -- The same unfolding lets the identity iso act on the family s without a cast.
     have ht := L.iSup_nonvanishingLocus_eq_top_of_pullback s g (Iso.refl _) (fun _ ↦ rfl)
     apply top_unique
     refine ht.ge.trans (iSup_le fun j ↦ ?_)
@@ -83,6 +89,7 @@ private theorem eq_single (i : J) [DecidableEq J] (g : X ⟶ Proj 𝒜)
       exact bot_le
   let := Scheme.Modules.isIso_unitHomEquivTop_symm_of_nonvanishingLocus_eq_top hi
   let a := asIso (L.obj.unitHomEquivTop.symm (s i))
+  -- The unit bundle has underlying structure sheaf, with global sections Γ(X, ⊤).
   let e : (𝟙_ (InvertibleSheaf X)).obj ≅ L.obj := a
   have he (j : J) : e.inv.app ⊤ (s j) = if j = i then (1 : Γ(X, ⊤)) else 0 := by
     split
@@ -96,6 +103,7 @@ private theorem eq_single (i : J) [DecidableEq J] (g : X ⟶ Proj 𝒜)
         erw [Scheme.Modules.unitHomEquivTop_comp, Scheme.Modules.unitHomEquivTop_apply _ (𝟙 _)] at h
         exact h
     · next hj => exact (congrArg (e.inv.app ⊤) (hz j hj)).trans (map_zero _)
+  -- Here e.symm has the module pullback as domain by the same unfolding of L.
   exact ⟨_, (𝟙_ (InvertibleSheaf X)).eq_projectiveMap_of_pullback _ c g h e.symm he⟩
 
 /-- Each coordinate point gives a section over the coefficient ring, cut out
@@ -105,6 +113,7 @@ theorem exists_section_toSpecCoeff_ker_eq_iSup (i : J) :
       σ.ker = ⨆ j : {j // j ≠ i}, zeroIdealSheaf ⟨T, inferInstance⟩ (C j.val) := by
   classical
   let S := Spec (.of R)
+  -- The unit bundle has underlying structure sheaf, with global sections Γ(S, ⊤).
   let L := 𝟙_ (InvertibleSheaf S)
   let s : J → Γ(L.obj, ⊤) := fun j ↦ if j = i then (1 : Γ(S, ⊤)) else 0
   have hc : ⨆ j, L.obj.nonvanishingLocus (s j) = ⊤ := by
@@ -134,10 +143,8 @@ theorem exists_section_toSpecCoeff_ker_eq_iSup (i : J) :
     ((H j).le_ker_iff_comap_eq_bot _).mp ((hz j hj).trans (b.le_ker_comp σ))
   have he : b ≫ σ = g := by
     let d := ((Scheme.ΓSpecIso (.of R)).inv ≫ b.appTop).hom
-    have hd : b = I.subscheme.toSpecΓ ≫ Spec.map (CommRingCat.ofHom d) := by
-      refine Eq.trans ?_ (congrArg (fun z ↦ I.subscheme.toSpecΓ ≫ Spec.map z)
-        (CommRingCat.ofHom_hom ((Scheme.ΓSpecIso (.of R)).inv ≫ b.appTop)).symm)
-      simp [Spec.map_comp, ← Scheme.toSpecΓ_naturality_assoc]
+    have hd : b = I.subscheme.toSpecΓ ≫ Spec.map (CommRingCat.ofHom d) :=
+      (Scheme.toSpecΓ_SpecMap_eq_iff.mpr (CommRingCat.ofHom_hom _)).symm
     obtain ⟨_, h₁⟩ := eq_single i g hg d hd
     obtain ⟨_, h₂⟩ := eq_single i (b ≫ σ) hb d
       (by rw [Category.assoc, hσ, Category.comp_id]; exact hd)

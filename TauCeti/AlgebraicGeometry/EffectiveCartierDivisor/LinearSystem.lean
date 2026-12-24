@@ -11,9 +11,9 @@ import TauCeti.AlgebraicGeometry.IdealSheaf.RestrictionEulerCharacteristic
 /-!
 # Dimension of the linear system of an effective Cartier divisor
 
-Use the sequence of the ideal sheaf tensored with the divisor bundle. For a connected
-reduced divisor with nonpositive normal degrees we compute the dimension from the
-class of the normal bundle. This includes anticanonical cycles of self-intersection zero
+Suppose H¹(X, 𝒪_X) = 0. For a connected reduced divisor D with nonpositive normal
+degrees, h⁰(L) = h⁰(𝒪_X) + h⁰(𝒪_D) if the normal bundle is trivial and h⁰(L) = h⁰(𝒪_X)
+otherwise. This includes anticanonical cycles of self-intersection zero
 whose components have zero intersection with the cycle.
 -/
 
@@ -27,18 +27,6 @@ open TauCeti.AlgebraicGeometry.Scheme.Modules AlgebraicGeometry.Scheme.Modules
 namespace TauCeti.AlgebraicGeometry.InvertibleSheaf
 
 variable (k : Type u) [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))]
-
-/-- The ideal of a Cartier divisor cancels its associated line bundle. -/
-theorem nonempty_tensor_sheaf_iso_unit (I : X.IdealSheafData)
-    (L : InvertibleSheaf X) (hI : I.IsEffectiveCartier)
-    (hL : LineBundleClass.mk hI.toInvertibleSheaf = (LineBundleClass.mk L)⁻¹) :
-    Nonempty (L.obj ⊗ I.sheaf ≅ 𝟙_ X.Modules) := by
-  rw [LineBundleClass.inv_mk, LineBundleClass.mk_eq_mk_iff] at hL
-  obtain ⟨e⟩ := hL
-  let i : I.sheaf ≅ L.obj.dual :=
-    (eqToIso hI.toInvertibleSheaf_obj).symm ≪≫ e ≪≫ eqToIso L.dual_obj
-  let t : L.obj ⊗ I.sheaf ≅ 𝟙_ X.Modules := whiskerLeftIso L.obj i ≪≫ L.evaluationDualIsoSheaf
-  exact ⟨t⟩
 
 /-- When first cohomology of the structure sheaf vanishes, the dimension of sections of
 the divisor bundle is the sum of those of the structure sheaf and the normal bundle. -/
@@ -62,9 +50,9 @@ theorem finrank_cohomology_zero_eq_add_of_isEffectiveCartier (I : X.IdealSheafDa
   exact_mod_cast sub_eq_iff_eq_add'.mp hh
 
 open Classical in
-/-- For a reduced connected divisor with nonpositive normal degrees, the normal bundle
-contributes the dimension of the global functions of the divisor if trivial, and zero
-otherwise. The ground field need not be algebraically closed. -/
+/-- Suppose H¹(X, 𝒪_X) = 0 and D is reduced and connected with nonpositive normal
+degrees. Then h⁰(L) = h⁰(𝒪_X) + h⁰(𝒪_D) if the normal bundle is trivial, and otherwise
+h⁰(L) = h⁰(𝒪_X). The ground field need not be algebraically closed. -/
 theorem finrank_cohomology_zero_of_eulerDegree_pullback_nonpos (I : X.IdealSheafData)
     (L : InvertibleSheaf X) (hI : I.IsEffectiveCartier)
     (hL : LineBundleClass.mk hI.toInvertibleSheaf = (LineBundleClass.mk L)⁻¹)

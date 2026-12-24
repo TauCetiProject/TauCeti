@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveMap.Cartier.Pencil
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.LinearSystem
-public import TauCeti.AlgebraicGeometry.IdealSheaf.ReducedUnion
+public import TauCeti.AlgebraicGeometry.IdealSheaf.Product.Reduced
 
 /-!
 # Pencils cut out by sums of integral divisors
@@ -29,8 +29,10 @@ namespace TauCeti.AlgebraicGeometry.InvertibleSheaf
 
 attribute [local instance] MvPolynomial.gradedAlgebra
 
-/-- A pencil of divisors with nonpositive normal degrees realizes the sum as the
-scheme-theoretic fibre over a rational point. -/
+/-- Let D be a connected sum of distinct integral effective Cartier divisors that are
+proper curves. Suppose L = 𝒪_X(D) has nonpositive degree on each component, H¹(X, 𝒪_X) = 0
+and h⁰(X, 𝒪_X) < h⁰(X, L). There is a morphism over k from X to the projective line
+with D as its scheme-theoretic fibre over a rational point. -/
 theorem exists_comap_ker_eq_prod_of_finrank_lt
     (k : Type u) [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))]
     (L : InvertibleSheaf X) {ι : Type v} [Fintype ι] (J : ι → X.IdealSheafData)
@@ -54,7 +56,8 @@ theorem exists_comap_ker_eq_prod_of_finrank_lt
   let I := ∏ i, J i
   have hD : I.IsEffectiveCartier := TauCeti.isEffectiveCartier_prod (fun i _ ↦ hJ i)
   let : IsReduced I.subscheme :=
-    isReduced_subscheme_prod J (fun i ↦ (hJ i).locallyPrincipal) hn Finset.univ
+    isReduced_subscheme_prod J Finset.univ (fun i _ ↦ inferInstance)
+      (fun i _ ↦ (hJ i).locallyPrincipal) (fun _ _ _ _ hij ↦ hn hij)
   have : FiniteDimensional k (Cohomology L.obj 0) :=
     Module.finite_of_finrank_pos (Nat.zero_le _ |>.trans_lt h)
   let f := fun i ↦ inclusion (finset_prod_le_of_mem J (Finset.mem_univ i))

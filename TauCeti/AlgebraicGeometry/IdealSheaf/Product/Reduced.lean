@@ -73,33 +73,39 @@ theorem exists_mem_range_inclusion_prod (x : (∏ j, J j).subscheme) :
 
 end
 
-variable (J : ι → X.IdealSheafData) [∀ i, IsIntegral (J i).subscheme]
-    (hc : ∀ i, ∀ x : X, ∃ U : X.affineOpens, x ∈ U.val ∧
+variable (J : ι → X.IdealSheafData) (s : Finset ι)
+    (hJ : ∀ i ∈ s, IsIntegral (J i).subscheme)
+    (hc : ∀ i ∈ s, ∀ x : X, ∃ U : X.affineOpens, x ∈ U.val ∧
       ∃ a : Γ(X, U), (J i).ideal U = Ideal.span {a})
-    (hn : Pairwise fun i j ↦ ¬ J i ≤ J j)
+    (hn : (s : Set ι).Pairwise fun i j ↦ ¬ J i ≤ J j)
 
-include hc hn in
+include hJ hc hn in
 /-- The product of incomparable locally principal ideals of integral subschemes is their
 intersection. No disjointness of the subschemes is needed. -/
-theorem prod_eq_iInf_of_isIntegral (s : Finset ι) :
+theorem prod_eq_iInf_of_isIntegral :
     ∏ i ∈ s, J i = ⨅ i ∈ s, J i := by
   classical
   induction s using Finset.induction_on with
   | empty => simp
   | insert i s hi ih =>
+    have hsub : (s : Set ι) ⊆ ↑(insert i s : Finset ι) := fun _ h ↦ Finset.mem_insert_of_mem h
+    have ih' := ih (fun j hj ↦ hJ j (hsub hj)) (fun j hj ↦ hc j (hsub hj)) (hn.mono hsub)
     have he : (⨅ j ∈ s, J j).colon (J i) = ⨅ j ∈ s, J j := by
       simp only [iInf_colon]
       refine iInf_congr fun j ↦ iInf_congr fun hj ↦ ?_
-      exact colon_eq_self_of_not_le _ _ (hn (by rintro rfl; contradiction))
-    rw [Finset.prod_insert hi, ih, Finset.iInf_insert, inf_comm,
-      inf_eq_colon_mul _ _ (hc i), he, mul_comm]
+      have := hJ j (hsub hj)
+      exact colon_eq_self_of_not_le _ _
+        (hn (Finset.mem_insert_self i s) (hsub hj) (by rintro rfl; contradiction))
+    rw [Finset.prod_insert hi, ih', Finset.iInf_insert, inf_comm,
+      inf_eq_colon_mul _ _ (hc i (Finset.mem_insert_self i s)), he, mul_comm]
 
-include hc hn in
+include hJ hc hn in
 /-- A sum of integral locally principal closed subschemes with incomparable ideals is reduced. -/
-theorem isReduced_subscheme_prod (s : Finset ι) :
+theorem isReduced_subscheme_prod :
     IsReduced (∏ i ∈ s, J i).subscheme := by
-  rw [isReduced_subscheme_iff_radical_eq, prod_eq_iInf_of_isIntegral J hc hn]
+  rw [isReduced_subscheme_iff_radical_eq, prod_eq_iInf_of_isIntegral J s hJ hc hn]
   refine le_antisymm (le_iInf₂ fun i hi ↦ ?_) (le_radical _)
+  have := hJ i hi
   rw [← vanishingIdeal_support, ← (J i).vanishingIdeal_support_of_isReduced]
   exact vanishingIdeal_antimono (support_antitone (iInf₂_le i hi))
 
