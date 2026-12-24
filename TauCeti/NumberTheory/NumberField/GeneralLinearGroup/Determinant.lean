@@ -9,16 +9,16 @@ public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.NumberTheory.NumberField.InfinitePlace.Embeddings
 
 /-!
-# The norm of the determinant as a character of `GL_a`
+# The norm of the determinant as a character of `GL_n`
 
 For a number field `E`, the norm of the determinant, written as the product of the values of the
-determinant at the complex embeddings `σ : E → ℂ`, is a character of `GL_a(E)`. This file defines
+determinant at the complex embeddings `σ : E → ℂ`, is a character of `GL_n(E)`. This file defines
 its `-m`-th power `z ↦ (∏_σ σ(det z))⁻¹ ^ m`, the scalar twist of the twisted Weyl representations
 (`TauCeti.CMType.twistedWeylHom`).
 
 ## Main definitions
 
-* `TauCeti.normDetInvPow E a m`: the character `z ↦ (∏_σ σ(det z))⁻¹ ^ m` of `GL_a(E)`.
+* `TauCeti.normDetInvPow E n m`: the character `z ↦ (∏_σ σ(det z))⁻¹ ^ m` of `GL_n(E)`.
 
 ## Main results
 
@@ -38,18 +38,17 @@ open Matrix
 
 namespace TauCeti
 
-/-- The character `z ↦ (∏_σ σ(det z))⁻¹ ^ m` of `GL_a(E)`: the `-m`-th power of the norm of the
+/-- The character `z ↦ (∏_σ σ(det z))⁻¹ ^ m` of `GL_n(E)`: the `-m`-th power of the norm of the
 determinant, with the product over the complex embeddings `σ` of `E`. -/
-noncomputable def normDetInvPow (E : Type*) [Field E] [NumberField E] (a m : ℕ) :
-    GL (Fin a) E →* ℂˣ :=
+noncomputable def normDetInvPow (E : Type*) [Field E] [NumberField E] (n : Type*) [Fintype n]
+    [DecidableEq n] (m : ℕ) : GL n E →* ℂˣ :=
   (∏ σ : E →+* ℂ, (Units.map σ.toMonoidHom).comp GeneralLinearGroup.det)⁻¹ ^ m
 
-/-- The value of `normDetInvPow E a m` at `z` is the `m`-th power of `∏_σ σ(det z⁻¹)`. -/
+/-- The value of `normDetInvPow E n m` at `z` is the `m`-th power of `∏_σ σ(det z⁻¹)`. -/
 @[simp]
-theorem coe_normDetInvPow_apply {E : Type*} [Field E] [NumberField E] {a : ℕ} (m : ℕ)
-    (z : GL (Fin a) E) :
-    (normDetInvPow E a m z : ℂ) =
-      (∏ σ : E →+* ℂ, σ ((z⁻¹ : GL (Fin a) E) : Matrix (Fin a) (Fin a) E).det) ^ m := by
+theorem coe_normDetInvPow_apply {E : Type*} [Field E] [NumberField E] {n : Type*} [Fintype n]
+    [DecidableEq n] (m : ℕ) (z : GL n E) :
+    (normDetInvPow E n m z : ℂ) = (∏ σ : E →+* ℂ, σ ((z⁻¹ : GL n E) : Matrix n n E).det) ^ m := by
   simp [normDetInvPow]
 
 end TauCeti

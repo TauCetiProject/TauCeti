@@ -166,10 +166,10 @@ theorem aeval_coeff_monicAlternantQuotient_mul_det_vandermonde {a : ℕ} {R₀ K
 
 /-- `((-1) ^ a * X 0) ^ m` takes the value `(∏ t, r t) ^ m` at the coefficients of
 `∏ t, (X - C (r t))`. -/
-theorem aeval_coeff_prod_neg_one_pow_mul_X_zero_pow {a : ℕ} {R : Type*} [CommRing R] [NeZero a]
-    (r : Fin a → R) (m : ℕ) :
+theorem aeval_coeff_prod_neg_one_pow_mul_X_zero_pow {a : ℕ} {R₀ R : Type*} [CommRing R₀]
+    [CommRing R] [Algebra R₀ R] [NeZero a] (r : Fin a → R) (m : ℕ) :
     MvPolynomial.aeval (fun i : Fin a ↦ (∏ t, (X - C (r t))).coeff i)
-      (((-1) ^ a * MvPolynomial.X 0 : MvPolynomial (Fin a) ℤ) ^ m) = (∏ t, r t) ^ m := by
+      (((-1) ^ a * MvPolynomial.X 0 : MvPolynomial (Fin a) R₀) ^ m) = (∏ t, r t) ^ m := by
   rw [map_pow, map_mul, map_pow, map_neg, map_one, MvPolynomial.aeval_X, Fin.val_zero,
     coeff_zero_eq_eval_zero, eval_prod]
   simp [Finset.prod_neg, ← mul_assoc, ← mul_pow]
@@ -178,12 +178,12 @@ theorem aeval_coeff_prod_neg_one_pow_mul_X_zero_pow {a : ℕ} {R : Type*} [CommR
 
 section Alternant
 
-variable {K : Type*} [Field K] {a : ℕ}
+variable {R₀ K : Type*} [CommRing R₀] [Field K] [Algebra R₀ K] {a : ℕ}
 
 /-- **The alternant identity at inverted eigenvalues.** Let `r` be injective and let the units `x`
 be `r⁻¹`. If `χ · det (x_i ^ (a - 1 - b)) = det (x_i ^ (e + ρ_b + a - 1 - b))`, as in Weyl's
 character formula, and `l_b = m + b - (e + ρ_b)`, then `(∏ r) ^ m · χ` is the alternant quotient
-`monicAlternantQuotient ℤ l` at the coefficients of `∏ (X - r t)`. When `l` is strictly increasing,
+`monicAlternantQuotient R₀ l` at the coefficients of `∏ (X - r t)`. When `l` is strictly increasing,
 this is the value of a Schur polynomial at the roots `r`. -/
 theorem prod_pow_mul_eq_aeval_monicAlternantQuotient_of_inv {r : Fin a → K}
     (hinj : Function.Injective r) {x : Fin a → Kˣ} (hx : ∀ i, (x i : K) = (r i)⁻¹) {e : ℤ}
@@ -192,7 +192,7 @@ theorem prod_pow_mul_eq_aeval_monicAlternantQuotient_of_inv {r : Fin a → K}
       (of fun i b : Fin a ↦ ((x i ^ (e + ((ρ b + (a - 1 - b) : ℕ) : ℤ)) : Kˣ) : K)).det) :
     (∏ i, r i) ^ m * χ =
       MvPolynomial.aeval (fun i : Fin a ↦ (∏ t, (X - C (r t))).coeff i)
-        (monicAlternantQuotient ℤ l) := by
+        (monicAlternantQuotient R₀ l) := by
   have hr (i : Fin a) : r i ≠ 0 := fun h ↦ (x i).ne_zero (by rw [hx, h, _root_.inv_zero])
   set P := ∏ i, r i
   set W := (of fun i b : Fin a ↦ r i ^ ((b : ℤ) - (e + ρ b))).det
@@ -220,7 +220,7 @@ theorem prod_pow_mul_eq_aeval_monicAlternantQuotient_of_inv {r : Fin a → K}
       Nat.sub_sub, Nat.add_comm 1, ← Fin.val_rev, Fin.natCast_val_rev]
     congr 1
     ring
-  have hS := aeval_coeff_monicAlternantQuotient_mul_det_vandermonde (R₀ := ℤ) hr (l := l) (m := m)
+  have hS := aeval_coeff_monicAlternantQuotient_mul_det_vandermonde (R₀ := R₀) hr (l := l) (m := m)
     (k := fun b ↦ (b : ℤ) - (e + ρ b)) fun b ↦ by rw [hl]; ring
   have hV : (vandermonde r).det ≠ 0 := det_vandermonde_ne_zero_iff.2 hinj
   refine mul_right_cancel₀ (mul_ne_zero (zpow_ne_zero (-((a : ℤ) - 1)) hP) hV) ?_
@@ -230,7 +230,7 @@ theorem prod_pow_mul_eq_aeval_monicAlternantQuotient_of_inv {r : Fin a → K}
 /-- **The alternant identity at the eigenvalues themselves.** Let `r` be injective and let the
 units `x` be `r`. If `χ · det (x_i ^ (a - 1 - b)) = det (x_i ^ (e + ρ_b + a - 1 - b))`, as in Weyl's
 character formula, and `l_j = m + e + ρ_{a-1-j} + j`, then `(∏ r) ^ m · χ` is the alternant
-quotient `monicAlternantQuotient ℤ l` at the coefficients of `∏ (X - r t)`. When `l` is strictly
+quotient `monicAlternantQuotient R₀ l` at the coefficients of `∏ (X - r t)`. When `l` is strictly
 increasing, this is the value of a Schur polynomial at the roots `r`. -/
 theorem prod_pow_mul_eq_aeval_monicAlternantQuotient {r : Fin a → K}
     (hinj : Function.Injective r) {x : Fin a → Kˣ} (hx : ∀ i, (x i : K) = r i) {e : ℤ}
@@ -239,7 +239,7 @@ theorem prod_pow_mul_eq_aeval_monicAlternantQuotient {r : Fin a → K}
       (of fun i b : Fin a ↦ ((x i ^ (e + ((ρ b + (a - 1 - b) : ℕ) : ℤ)) : Kˣ) : K)).det) :
     (∏ i, r i) ^ m * χ =
       MvPolynomial.aeval (fun i : Fin a ↦ (∏ t, (X - C (r t))).coeff i)
-        (monicAlternantQuotient ℤ l) := by
+        (monicAlternantQuotient R₀ l) := by
   set P := ∏ i, r i
   set W := (of fun i j : Fin a ↦ r i ^ (e + ρ j.rev + (j : ℤ))).det
   -- Reversing the columns turns both alternants into alternants with increasing exponents.
@@ -263,7 +263,7 @@ theorem prod_pow_mul_eq_aeval_monicAlternantQuotient {r : Fin a → K}
     have := b.isLt
     omega
   set s := ((Equiv.Perm.sign (Fin.revPerm : Equiv.Perm (Fin a)) : ℤ) : K)
-  have hS := aeval_coeff_monicAlternantQuotient_mul_det_vandermonde (R₀ := ℤ)
+  have hS := aeval_coeff_monicAlternantQuotient_mul_det_vandermonde (R₀ := R₀)
     (fun i ↦ hx i ▸ (x i).ne_zero) (l := l) (m := m)
     (k := fun j ↦ e + ρ j.rev + (j : ℤ)) fun j ↦ by rw [hl]; ring
   have hs : s ≠ 0 := Int.cast_units_ne_zero _

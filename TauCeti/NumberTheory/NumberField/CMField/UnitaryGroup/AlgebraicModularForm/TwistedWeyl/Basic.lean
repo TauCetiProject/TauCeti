@@ -41,7 +41,7 @@ the vector `TauCeti.CMType.weightExponent`).
 
 ## Main definitions
 
-* `TauCeti.CMType.extendedEmbedding Φ p`: the extended embedding `GL_a(E) → ∏_v GL_a(ℂ)`.
+* `TauCeti.CMType.extendedEmbedding Φ p`: the extended embedding `GL_n(E) → ∏_v GL_n(ℂ)`.
 * `TauCeti.CMType.twistedWeylHom`, `TauCeti.CMType.twistedWeylMatrix`,
   `TauCeti.CMType.twistedWeylRep`: the twisted Weyl representation, as the scalar twist
   (`MonoidHom.scalarTwist`) by `normDetInvPow` of the representation of weight `κ` along the
@@ -87,18 +87,22 @@ variable {E : Type*} [Field E] (Φ : CMType E) {a : ℕ}
 
 /-! ### The twisted Weyl representation -/
 
-/-- The **extended embedding** `GL_a(E) → ∏_v GL_a(ℂ)`: the component at `v` is `Φ_v(z)` if `p v`,
+section ExtendedEmbedding
+
+variable {n : Type*} [Fintype n] [DecidableEq n]
+
+/-- The **extended embedding** `GL_n(E) → ∏_v GL_n(ℂ)`: the component at `v` is `Φ_v(z)` if `p v`,
 and the inverse transpose of the conjugate `conj Φ_v(z)` otherwise. On unitary `z` both are
 `Φ_v(z)`. -/
 noncomputable def extendedEmbedding (p : InfinitePlace E → Prop) [DecidablePred p] :
-    GL (Fin a) E →* InfinitePlace E → GL (Fin a) ℂ :=
+    GL n E →* InfinitePlace E → GL n ℂ :=
   MonoidHom.pi fun v ↦ if p v then GeneralLinearGroup.map (Φ.embedding v) else
     GeneralLinearGroup.inverseTranspose.toMonoidHom.comp
       (GeneralLinearGroup.map (star (Φ.embedding v)))
 
 /-- The components of the extended embedding. -/
 theorem extendedEmbedding_apply (p : InfinitePlace E → Prop) [DecidablePred p]
-    (z : GL (Fin a) E) (v : InfinitePlace E) :
+    (z : GL n E) (v : InfinitePlace E) :
     Φ.extendedEmbedding p z v = if p v then GeneralLinearGroup.map (Φ.embedding v) z else
       GeneralLinearGroup.inverseTranspose (GeneralLinearGroup.map (star (Φ.embedding v)) z) := by
   rw [extendedEmbedding, MonoidHom.pi_apply]
@@ -106,14 +110,14 @@ theorem extendedEmbedding_apply (p : InfinitePlace E → Prop) [DecidablePred p]
 
 /-- If `p v`, the component of the extended embedding at `v` is `Φ_v(z)`. -/
 theorem extendedEmbedding_apply_of_pos {p : InfinitePlace E → Prop} [DecidablePred p]
-    (z : GL (Fin a) E) {v : InfinitePlace E} (hv : p v) :
+    (z : GL n E) {v : InfinitePlace E} (hv : p v) :
     Φ.extendedEmbedding p z v = GeneralLinearGroup.map (Φ.embedding v) z := by
   rw [Φ.extendedEmbedding_apply, ite_eq_left hv]
 
 /-- If not `p v`, the component of the extended embedding at `v` is the inverse transpose of
 `conj Φ_v(z)`. -/
 theorem extendedEmbedding_apply_of_neg {p : InfinitePlace E → Prop} [DecidablePred p]
-    (z : GL (Fin a) E) {v : InfinitePlace E} (hv : ¬ p v) :
+    (z : GL n E) {v : InfinitePlace E} (hv : ¬ p v) :
     Φ.extendedEmbedding p z v =
       GeneralLinearGroup.inverseTranspose (GeneralLinearGroup.map (star (Φ.embedding v)) z) := by
   rw [Φ.extendedEmbedding_apply, ite_eq_right hv]
@@ -122,8 +126,8 @@ theorem extendedEmbedding_apply_of_neg {p : InfinitePlace E → Prop} [Decidable
 `Φ_v(u)` if `p v`, and `(conj Φ_v(u))⁻¹` otherwise. -/
 theorem extendedEmbedding_scalar (p : InfinitePlace E → Prop) [DecidablePred p] (u : Eˣ)
     (v : InfinitePlace E) :
-    Φ.extendedEmbedding p (GeneralLinearGroup.scalar (Fin a) u) v =
-      GeneralLinearGroup.scalar (Fin a) (if p v then Units.map (Φ.embedding v : E →* ℂ) u else
+    Φ.extendedEmbedding p (GeneralLinearGroup.scalar n u) v =
+      GeneralLinearGroup.scalar n (if p v then Units.map (Φ.embedding v : E →* ℂ) u else
         (Units.map ((star (Φ.embedding v) : E →+* ℂ) : E →* ℂ) u)⁻¹) := by
   rw [Φ.extendedEmbedding_apply]
   split_ifs
@@ -135,8 +139,8 @@ theorem extendedEmbedding_scalar (p : InfinitePlace E → Prop) [DecidablePred p
 /-- **The extended embedding on the unitary group.** For unitary `z` over a CM field, every
 component of the extended embedding is `Φ_v(z)`, whatever `p v` is. -/
 theorem extendedEmbedding_apply_of_mem_unitarySubgroup [NumberField E] [IsCMField E]
-    (p : InfinitePlace E → Prop) [DecidablePred p] {z : GL (Fin a) E}
-    (hz : z ∈ unitarySubgroup (GL (Fin a) E)) (v : InfinitePlace E) :
+    (p : InfinitePlace E → Prop) [DecidablePred p] {z : GL n E}
+    (hz : z ∈ unitarySubgroup (GL n E)) (v : InfinitePlace E) :
     Φ.extendedEmbedding p z v = GeneralLinearGroup.map (Φ.embedding v) z := by
   have h : star (Φ.embedding v) = (Φ.embedding v).comp (starRingEnd E) := RingHom.ext fun x ↦ by
     rw [RingHom.star_apply, RingHom.comp_apply, starRingEnd_apply, IsCMField.complexEmbedding_star]
@@ -144,6 +148,8 @@ theorem extendedEmbedding_apply_of_mem_unitarySubgroup [NumberField E] [IsCMFiel
   split_ifs
   · rfl
   · rw [h, inverseTranspose_map_comp_star_of_mem_unitarySubgroup _ hz]
+
+end ExtendedEmbedding
 
 variable (κ : EmbeddingWeight (InfinitePlace E) a)
 
@@ -220,10 +226,10 @@ variable [NumberField E] [DecidableEq (InfinitePlace E)]
 /-- The **twisted Weyl representation** as a homomorphism to the general linear group: the
 representation of weight `κ` (`TauCeti.DualWeylModule.prodSchurRep` of the polynomial parts and
 determinant shifts of the `κ_v`) along the extended embedding, twisted by the scalar character
-`normDetInvPow E a m`. -/
+`normDetInvPow E (Fin a) m`. -/
 noncomputable def twistedWeylHom (p : InfinitePlace E → Prop) [DecidablePred p] (m : ℕ) :
     GL (Fin a) E →* GL (∀ v : InfinitePlace E, BoundedSSYT a (κ v).detShiftShape) ℂ :=
-  (normDetInvPow E a m).scalarTwist
+  (normDetInvPow E (Fin a) m).scalarTwist
     ((DualWeylModule.prodSchurRep (N := fun _ ↦ a) (fun v ↦ (κ v).detShiftShape)
       (fun v ↦ (κ v).detShift)).comp (Φ.extendedEmbedding p))
 
