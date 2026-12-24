@@ -85,19 +85,15 @@ theorem spin_dotProduct_spin (x y : ι → Bool) :
   simp
 
 /-- The dot product of the spins of `z` with those of `x` and with those of `y` differ by at
-most twice the Hamming distance of `x` and `y`: only the sites where `x` and `y` disagree
-contribute, each by `±2`. -/
+most twice the Hamming distance of `x` and `y`: by `TauCeti.spin_dotProduct_spin` this is the
+reverse triangle inequality for the Hamming distance. -/
 theorem abs_spin_dotProduct_sub_spin_dotProduct_le (z x y : ι → Bool) :
     |spin z ⬝ᵥ spin x - spin z ⬝ᵥ spin y| ≤ 2 * hammingDist x y := by
-  rw [← dotProduct_sub, dotProduct]
-  calc |∑ i, spin z i * (spin x - spin y) i|
-      ≤ ∑ i, |spin z i * (spin x - spin y) i| := Finset.abs_sum_le_sum_abs _ _
-    _ = ∑ i, if x i ≠ y i then (2 : ℝ) else 0 := by
-      refine Finset.sum_congr rfl fun i _ ↦ ?_
-      rw [Pi.sub_apply, abs_mul, abs_spin, one_mul]
-      cases hx : x i <;> cases hy : y i <;> norm_num [spin_def, hx, hy]
-    _ = 2 * hammingDist x y := by
-      rw [Finset.sum_ite, Finset.sum_const_zero, add_zero, Finset.sum_const, nsmul_eq_mul,
-        hammingDist, mul_comm]
+  have h := abs_dist_sub_le (Hamming.toHamming x) (Hamming.toHamming y)
+    (Hamming.toHamming z)
+  simp only [Hamming.dist_eq_hammingDist, Hamming.ofHamming_toHamming] at h
+  rw [spin_dotProduct_spin, spin_dotProduct_spin, hammingDist_comm z x, hammingDist_comm z y,
+    sub_sub_sub_cancel_left, ← mul_sub, abs_mul, abs_two, abs_sub_comm]
+  gcongr
 
 end TauCeti

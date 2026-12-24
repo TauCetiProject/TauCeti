@@ -19,9 +19,10 @@ identity, where `p` is the number of patterns. They form a symmetric matrix
 the local field of a configuration `x` with spins `s` is
 `h_i(x) = Σ_μ ⟪σ^μ, s⟫ σ^μ_i - p s_i` (`TauCeti.localField_hebb`).
 
-The patterns are pairwise orthogonal when `⟪σ^μ, σ^ν⟫ = 0` for `μ ≠ ν`. For such patterns the
-field at every unit is aligned with a pattern `ξ ν`, up to an error controlled by the Hamming
-distance `d` from `x` to `ξ ν`: on `n` units,
+The patterns are pairwise orthogonal when `⟪σ^μ, σ^ν⟫ = 0` for `μ ≠ ν`. For such patterns, and
+more generally whenever every other pattern is orthogonal to a pattern `ξ ν`, the field at every
+unit is aligned with `ξ ν`, up to an error controlled by the Hamming distance `d` from `x` to
+`ξ ν`: on `n` units,
 `n - p (2d + 1) ≤ σ^ν_i h_i(x)` (`TauCeti.le_spin_mul_localField_hebb`). Indeed
 `⟪σ^ν, s⟫ = n - 2d`, while each other pattern has `|⟪σ^μ, s⟫| ≤ 2d` since `⟪σ^μ, σ^ν⟫ = 0`.
 When `p (2d + 1) ≤ n` the margin is nonnegative, so at every unit the field vanishes or has the
@@ -70,6 +71,7 @@ theorem hebb_apply_self (i : ι) : hebb ξ i i = 0 := by
   simp [hebb_apply, spin_mul_spin]
 
 /-- The Hebbian weights are symmetric. -/
+@[simp]
 theorem isSymm_hebb : (hebb ξ).IsSymm :=
   IsSymm.ext fun i j ↦ by simp only [hebb_apply, mul_comm, eq_comm]
 
@@ -88,12 +90,13 @@ theorem localField_hebb (x : ι → Bool) (i : ι) :
       ∑ μ, spin (ξ μ) ⬝ᵥ spin x * spin (ξ μ) i - Fintype.card κ * spin x i := by
   simp [localField_def, hebb_mulVec, Finset.sum_apply]
 
-/-- **Alignment margin of the Hebbian weights.** For pairwise orthogonal patterns and zero
-thresholds, the field at every unit `i` of a configuration `x` agrees in sign with the pattern
+/-- **Alignment margin of the Hebbian weights.** If every other pattern is orthogonal to the
+pattern `ξ ν` (for instance, if the patterns are pairwise orthogonal), then with zero
+thresholds the field at every unit `i` of a configuration `x` agrees in sign with the pattern
 `ξ ν` up to a margin: `n - p (2d + 1) ≤ σ^ν_i h_i(x)`, where `n` is the number of units, `p` the
 number of patterns and `d` the Hamming distance from `x` to `ξ ν`. -/
 theorem le_spin_mul_localField_hebb
-    (hξ : Pairwise fun μ ν ↦ spin (ξ μ) ⬝ᵥ spin (ξ ν) = 0) (ν : κ) (x : ι → Bool) (i : ι) :
+    (ν : κ) (hξ : ∀ ⦃μ⦄, μ ≠ ν → spin (ξ μ) ⬝ᵥ spin (ξ ν) = 0) (x : ι → Bool) (i : ι) :
     (Fintype.card ι : ℝ) - Fintype.card κ * (2 * hammingDist x (ξ ν) + 1) ≤
       spin (ξ ν) i * (hebb ξ).localField 0 x i := by
   classical
