@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Int.Interval
-public import TauCeti.Combinatorics.Tree.Plane.Labelling
+public import TauCeti.Combinatorics.Tree.Plane.Labelling.Basic
 import TauCeti.Combinatorics.Tree.Plane.Enumeration
 
 /-!
@@ -179,11 +179,26 @@ label of this vertex in the whole tree minus the label of the first child. -/
     (labellingNodeConsEquiv a s ts ℓ).2.1.val u = ℓ.val (1 :: u) - ℓ.val [1] := by
   simp [labellingNodeConsEquiv, firstChildLabels, hu]
 
+/-- Off the vertices of the subtree of the first child, the second component of the triple is
+`0`. -/
+@[simp] theorem labellingNodeConsEquiv_apply_snd_fst_coe_of_notMem
+    (ℓ : {ℓ : List ℕ → ℤ // (node a (s :: ts)).IsLabelling ℓ}) {u : List ℕ} (hu : u ∉ s.vertices) :
+    (labellingNodeConsEquiv a s ts ℓ).2.1.val u = 0 :=
+  (labellingNodeConsEquiv a s ts ℓ).2.1.property.apply_eq_zero_of_notMem hu
+
 /-- The root of the tree without the first child has label `0`. -/
 @[simp] theorem labellingNodeConsEquiv_apply_snd_snd_coe_nil
     (ℓ : {ℓ : List ℕ → ℤ // (node a (s :: ts)).IsLabelling ℓ}) :
     (labellingNodeConsEquiv a s ts ℓ).2.2.val [] = 0 :=
   (labellingNodeConsEquiv a s ts ℓ).2.2.property.apply_nil
+
+/-- The addresses starting with `0` are not vertices, so the third component of the triple is `0`
+there. -/
+@[simp] theorem labellingNodeConsEquiv_apply_snd_snd_coe_zero_cons
+    (ℓ : {ℓ : List ℕ → ℤ // (node a (s :: ts)).IsLabelling ℓ}) (u : List ℕ) :
+    (labellingNodeConsEquiv a s ts ℓ).2.2.val (0 :: u) = 0 :=
+  (labellingNodeConsEquiv a s ts ℓ).2.2.property.apply_eq_zero_of_notMem
+    (zero_cons_notMem_vertices _ u)
 
 /-- At a vertex outside the subtree of the first child, other than the root, the third component of
 the triple is the label of this vertex in the whole tree, where the number of the child of the root
@@ -192,6 +207,22 @@ above it is larger by one. -/
     (ℓ : {ℓ : List ℕ → ℤ // (node a (s :: ts)).IsLabelling ℓ}) (j : ℕ) (u : List ℕ) :
     (labellingNodeConsEquiv a s ts ℓ).2.2.val ((j + 1) :: u) = ℓ.val ((j + 2) :: u) := by
   simp [labellingNodeConsEquiv, eraseFirstChildLabels]
+
+/-- In the labelling given by a triple, the root has label `0`. -/
+@[simp] theorem labellingNodeConsEquiv_symm_apply_coe_nil
+    (x : {δ : ℤ // |δ| ≤ 1} × {ℓ : List ℕ → ℤ // s.IsLabelling ℓ} ×
+      {ℓ : List ℕ → ℤ // (node a ts).IsLabelling ℓ}) :
+    ((labellingNodeConsEquiv a s ts).symm x).val [] = 0 :=
+  ((labellingNodeConsEquiv a s ts).symm x).property.apply_nil
+
+/-- The addresses starting with `0` are not vertices, so the labelling given by a triple is `0`
+there. -/
+@[simp] theorem labellingNodeConsEquiv_symm_apply_coe_zero_cons
+    (x : {δ : ℤ // |δ| ≤ 1} × {ℓ : List ℕ → ℤ // s.IsLabelling ℓ} ×
+      {ℓ : List ℕ → ℤ // (node a ts).IsLabelling ℓ}) (u : List ℕ) :
+    ((labellingNodeConsEquiv a s ts).symm x).val (0 :: u) = 0 :=
+  ((labellingNodeConsEquiv a s ts).symm x).property.apply_eq_zero_of_notMem
+    (zero_cons_notMem_vertices _ u)
 
 /-- In the labelling given by a triple, the first child of the root has the first component of the
 triple as its label. The priority puts this before the lemma on all the vertices `1 :: u`. -/
@@ -208,6 +239,15 @@ label of the first child plus the label of `u` in this subtree. -/
       {ℓ : List ℕ → ℤ // (node a ts).IsLabelling ℓ}) {u : List ℕ} (hu : u ∈ s.vertices) :
     ((labellingNodeConsEquiv a s ts).symm x).val (1 :: u) = x.1 + x.2.1.val u := by
   simp [labellingNodeConsEquiv, consLabels, hu]
+
+/-- If `u` is not a vertex of the subtree of the first child, then the labelling given by a triple
+is `0` at `1 :: u`. -/
+@[simp] theorem labellingNodeConsEquiv_symm_apply_coe_one_cons_of_notMem
+    (x : {δ : ℤ // |δ| ≤ 1} × {ℓ : List ℕ → ℤ // s.IsLabelling ℓ} ×
+      {ℓ : List ℕ → ℤ // (node a ts).IsLabelling ℓ}) {u : List ℕ} (hu : u ∉ s.vertices) :
+    ((labellingNodeConsEquiv a s ts).symm x).val (1 :: u) = 0 :=
+  ((labellingNodeConsEquiv a s ts).symm x).property.apply_eq_zero_of_notMem
+    (mt one_cons_mem_vertices_node_cons.1 hu)
 
 /-- At a vertex `(j + 2) :: u`, outside the subtree of the first child, the labelling given by a
 triple is the label of the vertex `(j + 1) :: u` of the tree without this subtree. -/

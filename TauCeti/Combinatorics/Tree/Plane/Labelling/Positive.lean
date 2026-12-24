@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.PowerSeries.Basic
-public import TauCeti.Combinatorics.Tree.Plane.Labelling
+public import TauCeti.Combinatorics.Tree.Plane.Labelling.Basic
 import Mathlib.Tactic.Ring
 import TauCeti.Combinatorics.Tree.Plane.Labelling.FirstChild
 
