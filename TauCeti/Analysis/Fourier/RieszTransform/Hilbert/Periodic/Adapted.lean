@@ -8,9 +8,7 @@ module
 public import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.Periodic.FrequencySeparation
 public import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.Periodic.Transference
 public import Mathlib.Analysis.Fourier.AddCircleMulti
-import TauCeti.Analysis.Fourier.Monomial
 import TauCeti.Analysis.Fourier.Torus.FrequencySeparation
-import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
 
 /-!
 # Signed coordinate Hilbert transforms of adapted polynomials
