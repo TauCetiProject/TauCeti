@@ -117,8 +117,9 @@ theorem hasSum_twoBlockWeight (ht₀ : 0 ≤ t) (ht₁ : t < 1) :
     HasSum (twoBlockWeight A B t) ((A + B) / (1 - t)) := by
   have h := hasSum_geometric_of_lt_one ht₀ ht₁
   rw [add_div, div_eq_mul_inv, div_eq_mul_inv]
-  exact toLex.hasSum_iff.1 (HasSum.sum (f := twoBlockWeight A B t ∘ toLex) (h.mul_left A)
-    (OrderDual.ofDual.hasSum_iff.2 (h.mul_left B)))
+  exact toLex.hasSum_iff.1 (HasSum.sum (f := twoBlockWeight A B t ∘ toLex)
+    ((h.mul_left A).congr_fun fun j ↦ by simp)
+    ((OrderDual.ofDual.hasSum_iff.2 (h.mul_left B)).congr_fun fun j ↦ by simp))
 
 /-- The total weight of the letters after a letter of the first block. -/
 theorem tsum_Ioi_twoBlockWeight_inl (ht₀ : 0 ≤ t) (ht₁ : t < 1) (i : ℕ) :
