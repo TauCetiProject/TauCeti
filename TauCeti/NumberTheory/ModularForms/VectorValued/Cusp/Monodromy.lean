@@ -8,15 +8,17 @@ module
 public import TauCeti.Analysis.InnerProductSpace.NormalOperator
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Quasiperiodic
 public import TauCeti.NumberTheory.ModularForms.VectorValued.Cusp.Automorphy
-public import TauCeti.Analysis.InnerProductSpace.Orthonormal.Coordinates
 public import TauCeti.Analysis.Complex.Fuchsian.Cusp.Extension
 public import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
+import Mathlib.Analysis.Complex.Polynomial.Basic
+import TauCeti.LinearAlgebra.Eigenspace.Split
+import TauCeti.LinearAlgebra.Basis.Diagonal
 import TauCeti.Analysis.Complex.UpperHalfPlane.Growth
 
 /-!
 # Cusp monodromy
 
-Bounded holomorphic maps into finite-dimensional complex inner product spaces with normal
+Bounded holomorphic maps into finite-dimensional complex normed spaces with semisimple
 translation monodromy have vector limits at infinity.
 Integral cusp data supply vector and norm limits for the compactified quotient.
 A holomorphic map with unitary monodromy under a nonzero translation, whose norm is bounded
@@ -30,38 +32,37 @@ open scoped Manifold InnerProductSpace MatrixGroups ContDiff
 
 public noncomputable section
 
-/-- A bounded holomorphic vector-valued map with normal monodromy under a
+/-- A bounded holomorphic vector-valued map with semisimple monodromy under a
 nonzero translation has a finite vector limit at the cusp. -/
-theorem exists_tendsto_of_normal_quasiperiodic
-    {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℂ V]
-    [FiniteDimensional ℂ V]
-    (T : V →ₗ[ℂ] V) [IsStarNormal T] {h : ℝ} (hh₀ : h ≠ 0)
+theorem exists_tendsto_of_semisimple_quasiperiodic
+    {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [FiniteDimensional ℂ V]
+    (T : V →ₗ[ℂ] V) (hT : Module.End.IsSemisimple T) {h : ℝ} (hh₀ : h ≠ 0)
     {H : UpperHalfPlane → V}
     (htrans : ∀ z, H (h +ᵥ z) = T (H z))
     (hHhol : MDifferentiable 𝓘(ℂ) 𝓘(ℂ, V) H)
     (hHbdd : IsBoundedAtImInfty H) :
     ∃ v : V, Filter.Tendsto H atImInfty (nhds v) := by
   classical
-  obtain ⟨b, μ, heig⟩ := T.exists_orthonormalBasis_apply_eq_smul_of_isStarNormal
-    (ι := Fin (Module.finrank ℂ V)) (Fintype.card_fin _)
+  obtain ⟨b, μ, heig⟩ := Module.End.exists_basis_apply_eq_smul hT.iSup_eigenspace_eq_top
+  let c (i : Fin (Module.finrank ℂ V)) : V →L[ℂ] ℂ :=
+    (ContinuousLinearMap.proj i).comp b.equivFunL.toContinuousLinearMap
   have hcoord : ∀ i, ∃ L : ℂ,
-      Filter.Tendsto (fun z ↦ b.repr (H z) i) atImInfty (nhds L) := by
+      Filter.Tendsto (fun z ↦ c i (H z)) atImInfty (nhds L) := by
     intro i
     apply exists_tendsto_of_quasiperiodic (u := μ i) hh₀
     · intro z
-      rw [htrans]
-      exact b.repr_apply_of_eigenbasis T heig (H z) i
-    · simpa only [b.repr_apply_apply, innerSL_apply_apply] using
-        (mdifferentiable_const (c := innerSL ℂ (b i))).clm_apply hHhol
-    · simpa only [IsBoundedAtImInfty, Filter.BoundedAtFilter,
-        b.repr_apply_apply, innerSL_apply_apply] using
-        ((innerSL ℂ (b i)).isBigO_comp H atImInfty).trans hHbdd
+      simpa [c, Module.Basis.equivFunL_apply, htrans] using
+        b.repr_apply_eq_mul_of_apply_eq_smul b heig (H z) i
+    · exact (mdifferentiable_const (c := c i)).clm_apply hHhol
+    · exact ((c i).isBigO_comp H atImInfty).trans hHbdd
   choose L hL using hcoord
-  have hrepr : Filter.Tendsto (fun z ↦ ⇑(b.toBasis.repr (H z))) atImInfty (nhds L) :=
-    tendsto_pi_nhds.2 fun i ↦ by simpa only [b.coe_toBasis_repr_apply] using hL i
-  exact ⟨b.toBasis.equivFunL.symm L, by
-    simpa only [Function.comp_def, Module.Basis.equivFunL_symm_apply_repr] using
-      (b.toBasis.equivFunL.symm.continuous.tendsto L).comp hrepr⟩
+  refine ⟨b.equivFunL.symm L, ?_⟩
+  apply b.equivFunL.toHomeomorph.isInducing.tendsto_nhds_iff.2
+  apply tendsto_pi_nhds.2
+  intro i
+  have hi : b.repr (b.equivFunL.symm L) i = L i := by
+    simpa using congrFun (b.equivFunL.apply_symm_apply L) i
+  simpa [c, hi] using hL i
 
 /-- A cusp datum for an integral modular subgroup has an integral scaling with the same cusp
 and cusp orbit in which a bounded holomorphic automorphic vector map with unitary multiplier
@@ -83,7 +84,9 @@ theorem exists_integral_cuspDatum_tendsto_inv_smul
   refine ⟨g, E, hEc, hEo, hEs, ?_⟩
   obtain ⟨γ, hγ⟩ := sl2zToPSL2R.subgroupMap_surjective G E.generator
   have hγval := congrArg Subtype.val hγ
-  apply exists_tendsto_of_normal_quasiperiodic (ρ γ).toLinearMap E.width_pos.ne'
+  apply exists_tendsto_of_semisimple_quasiperiodic (ρ γ).toLinearMap
+    (Module.End.isFinitelySemisimple_iff_isSemisimple.mp
+      (ρ γ).toLinearMap.isFinitelySemisimple_of_isStarNormal) E.width_pos.ne'
   · exact TauCeti.Subgroup.CuspDatum.apply_inv_smul_width_vadd E γ hγval (fun γ ↦ ρ γ) F (haut γ)
   · exact TauCeti.Subgroup.CuspDatum.mdifferentiable_inv_smul E F hhol
   · exact TauCeti.Subgroup.CuspDatum.isBoundedAtImInfty_inv_smul hbdd E g hEs

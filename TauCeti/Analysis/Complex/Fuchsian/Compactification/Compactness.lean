@@ -113,7 +113,7 @@ omit [Finite Γ.CuspOrbit]
 
 /-- A continuous function into a linearly ordered space on a compact compactified quotient
 attains its maximum at a point of the coarse quotient or at a cusp. -/
-theorem exists_forall_le_ofQuotient_or_ofCusp [CompactSpace Γ.CompactifiedQuotient]
+theorem exists_forall_ge_ofQuotient_or_ofCusp [CompactSpace Γ.CompactifiedQuotient]
     {α : Type*} [LinearOrder α] [TopologicalSpace α] [ClosedIciTopology α]
     (F : Γ.CompactifiedQuotient → α) (hF : Continuous F) :
     (∃ q : orbitRel.Quotient Γ ℍ,

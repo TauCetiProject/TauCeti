@@ -56,7 +56,7 @@ theorem exists_eq_const_of_bounded_unitary
   obtain ⟨fbar, hfbar, hinterior, hcuspval⟩ :=
     exists_continuous_extension_of_tendsto_cusp (G.map sl2zToPSL2R) f hinv hcont (fun C => ‖v C‖)
       (fun C => ⟨D C, hDC C, hnorm C⟩)
-  rcases exists_forall_le_ofQuotient_or_ofCusp fbar hfbar with
+  rcases exists_forall_ge_ofQuotient_or_ofCusp fbar hfbar with
     hInterior | hCusp
   · obtain ⟨q, hq⟩ := hInterior
     obtain ⟨τ₀, rfl⟩ := Quotient.exists_rep q
