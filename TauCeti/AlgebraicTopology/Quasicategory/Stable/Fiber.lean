@@ -323,7 +323,7 @@ lemma toCofiber_edge (f : C.Edge x y) (ho : C.IsZeroVertex o) :
 lemma exists_isFiberSquare (g : C.Edge y z) (ho : C.IsZeroVertex o) :
     ∃ τ : Δ[1] ⊗ Δ[1] ⟶ C, IsFiberSquare g τ ∧ square.vertex τ 0 1 = o := by
   obtain ⟨f⟩ := ho.isInitialVertex.nonempty_edge z
-  obtain ⟨τ, h₁, h₂, hp⟩ := g.exists_isPullbackSquare f IsStable.exists_isLimit
+  obtain ⟨τ, h₁, h₂, hp⟩ := g.exists_isPullbackSquare f fun q _ ↦ IsStable.exists_isLimit q
   have h₃ : square.vertex τ 0 1 = o := by
     rw [← (square.edgeFst τ 1).src_eq, h₂, f.src_eq]
   exact ⟨τ, ⟨h₁, h₃ ▸ ho, hp⟩, h₃⟩
