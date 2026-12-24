@@ -172,9 +172,9 @@ theorem IsIrreducible.nonempty_equiv_of_restrictedTensor_comp_mulSingle {U : Typ
     Nonempty (τ.Equiv (σ j)) := by
   obtain ⟨u, hu⟩ := DFunLike.ne_iff.1 hT
   replace hu : T u ≠ 0 := by simpa using hu
-  have h0 : {i | w' i = 0}.Finite := Set.not_infinite.1 fun h0 ↦
-    have := subsingleton_of_infinite_setOf_ref_eq_zero (R := k) h0
-    hu (Subsingleton.elim _ _)
+  have : Nontrivial (RestrictedTensor k W' w') := nontrivial_of_ne _ _ hu
+  have h0 : {i | w' i = 0}.Finite := by
+    simpa only [eventually_cofinite, ne_eq, not_not] using eventually_ref_ne_zero k (w := w')
   -- A stage `S` which contains `T u`, the index `j` and the places where the reference vanishes.
   obtain ⟨S₀, y₀, hy₀⟩ := exists_ofFinite (T u)
   let S := S₀ ∪ insert j h0.toFinset

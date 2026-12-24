@@ -5,12 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Category.CommAlgCat.HodgePair.Basic
+public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Hodge.ExteriorModule
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Zariski.Descent
-import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
-import Mathlib.RingTheory.Localization.Away.Basic
 import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Elements
-import TauCeti.RingTheory.TensorProduct.IsBaseChange
 import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Zariski.LocalizationVanishing
 
 /-!
@@ -46,93 +43,6 @@ namespace TauCeti.CommAlgCat.HodgePair
 
 variable {k : Type u} [CommRing k] {R : HodgePair.{u} k ⥤ Type u} {c : HodgePair.{u} k}
 
-/-- The exterior algebra `⋀_B B^κ` as a module over `A`, for a point `(A, A^ι) ⟶ (B, B^κ)` of a
-functor corepresented by the pair `c = (A, A^ι)`. -/
-private noncomputable def exteriorModuleObj (e : R.CorepresentableBy c) (p : R.Elements) :
-    ModuleCat.{u} c.baseAlg :=
-  (ModuleCat.restrictScalars (e.homEquiv.symm p.val).alg.hom.toRingHom).obj
-    (ModuleCat.of p.obj.baseAlg (ExteriorAlgebra p.obj.baseAlg (p.obj.Index → p.obj.baseAlg)))
-
-/-- The functor from the points of `R` to modules over `A` with values `exteriorModuleObj e`. -/
-private noncomputable def exteriorModule (e : R.CorepresentableBy c) :
-    R.Elements ⥤ ModuleCat.{u} c.baseAlg where
-  obj := exteriorModuleObj e
-  map {p q} f := ModuleCat.ofHom (X := exteriorModuleObj e p) (Y := exteriorModuleObj e q)
-    { toFun := ExteriorAlgebra.semilinearMap f.hom.mod
-      map_add' := map_add (ExteriorAlgebra.semilinearMap f.hom.mod)
-      map_smul' a x := by
-        have h : e.homEquiv.symm p.val ≫ f.hom = e.homEquiv.symm q.val := by
-          rw [e.homEquiv_symm_comp, f.map_val]
-        -- `a` acts on the two sides through the ring maps of the points `p` and `q`, by definition
-        -- of `exteriorModuleObj`.
-        exact (ExteriorAlgebra.semilinearMap_smul f.hom.mod _ _).trans
-          (congrArg (fun g : c ⟶ q.obj ↦ g.alg a • ExteriorAlgebra.semilinearMap f.hom.mod x) h) }
-  map_id p := by
-    ext x
-    exact DFunLike.congr_fun ExteriorAlgebra.semilinearMap_id x
-  map_comp {p q r} f g := by
-    have := instRingHomCompTripleComp f.hom g.hom
-    ext x
-    exact ExteriorAlgebra.semilinearMap_comp_apply g.hom.mod f.hom.mod x
-
-/-- Forgetting the action of `A`, the functor `exteriorModule e` is the restriction of the exterior
-algebra coefficients to the points of `R`. -/
-private noncomputable def exteriorModuleIso (e : R.CorepresentableBy c) :
-    Functor.Elements.π R ⋙ exteriorAddCommGrp ≅ Functor.moduleCoeff (exteriorModule e) :=
-  NatIso.ofComponents (fun p ↦ AddEquiv.toAddCommGrpIso
-    (AddEquiv.refl (ExteriorAlgebra p.obj.baseAlg (p.obj.Index → p.obj.baseAlg))))
-    fun f ↦ by
-      ext x
-      exact exteriorAddCommGrp_map_apply f.hom x
-
-/-- For `a ∈ A`, the arrow `(B, B^κ) ⟶ (B[1/a], B[1/a]^κ)` is universal among the arrows between
-points of `R` that make `a` a unit, and it induces a localization away from `a` on exterior
-algebras. -/
-private lemma exists_universal_arrow (e : R.CorepresentableBy c) (a : c.baseAlg)
-    (p : R.Elements) :
-    ∃ (p' : R.Elements) (η : p ⟶ p'), IsUnit ((e.homEquiv.symm p'.val).alg a) ∧
-      (∀ ⦃q : R.Elements⦄, IsUnit ((e.homEquiv.symm q.val).alg a) →
-        ∀ g : p ⟶ q, ∃! g' : p' ⟶ q, η ≫ g' = g) ∧
-      IsLocalizedModule (.powers a) ((exteriorModule e).map η).hom := by
-  let A := p.obj.baseAlg
-  let φ : c ⟶ p.obj := e.homEquiv.symm p.val
-  let b : A := φ.alg a
-  let B := Localization.Away b
-  let f : A ⟶ _root_.CommAlgCat.of k B := _root_.CommAlgCat.ofHom (IsScalarTower.toAlgHom k A B)
-  let η : p.obj ⟶ (withIndex p.obj.Index).obj (.of k B) := (withIndex p.obj.Index).map f
-  have hf : (Submonoid.powers b).IsLocalizationMap f.hom.toRingHom :=
-    (isLocalization_iff_isLocalizationMap (.powers b) B).1 inferInstance
-  let p' : R.Elements := .mk (R.map η p.val)
-  have hp' : e.homEquiv.symm p'.val = φ ≫ η := (e.homEquiv_symm_comp p.val η).symm
-  refine ⟨p', Functor.Elements.homMk η rfl, ?_, fun q hq g ↦ ?_, ?_⟩
-  · have hb : IsUnit (algebraMap A B b) := IsLocalization.Away.algebraMap_isUnit b
-    rw [hp']
-    -- `(φ ≫ η).alg a` is by definition the image of `b` in `B`.
-    exact hb
-  · have hg : φ ≫ g.hom = e.homEquiv.symm q.val := by rw [e.homEquiv_symm_comp, g.map_val]
-    rw [← hg] at hq
-    obtain ⟨y, hy, hy'⟩ : ∃! y : p'.obj ⟶ q.obj, η ≫ y = g.hom :=
-      (existsUnique_lift_away_iff f b hf g.hom).2 hq
-    refine ⟨Functor.Elements.homMk y ?_, Functor.Elements.hom_ext hy,
-      fun z hz ↦ Functor.Elements.hom_ext (hy' _ (congrArg (·.hom) hz))⟩
-    have h : R.map (η ≫ y) p.val = q.val := by rw [hy, g.map_val]
-    rwa [Functor.map_comp_apply] at h
-  · -- `η` is semilinear over `A → B` and sends a basis to a basis; the actions of `c.baseAlg` are
-    -- those of `exteriorModuleObj`, through the points `p` and `p'`.
-    let : Module c.baseAlg (ExteriorAlgebra A (p.obj.Index → A)) := (exteriorModuleObj e p).isModule
-    let : Module c.baseAlg (ExteriorAlgebra B (p.obj.Index → B)) :=
-      (exteriorModuleObj e p').isModule
-    have : IsLocalization ((Submonoid.powers a).map φ.alg.hom.toRingHom) B := by
-      rw [Submonoid.map_powers]
-      exact (inferInstance : IsLocalization.Away b B)
-    exact Module.Basis.isLocalizedModule_of_map_basis_of_smul_eq φ.alg.hom.toRingHom (.powers a)
-      (fun _ _ ↦ rfl) (fun r x ↦ (congrArg (fun g : c ⟶ p'.obj ↦ (show B from g.alg r) • x) hp'))
-      (Pi.basisFun A p.obj.Index).ExteriorAlgebra (Pi.basisFun B p.obj.Index).ExteriorAlgebra
-      ((exteriorModule e).map (Functor.Elements.homMk η rfl : p ⟶ p')).hom
-      (ExteriorAlgebra.semilinearMap_smul η.mod)
-      fun s ↦ (semilinearMap_mod_basis η (RelEmbedding.refl _) (withIndex_map_mod_single f)
-        s).trans (congrArg _ Finset.map_refl)
-
 /-- Let `R` be corepresented by the pair `c = (A, A^ι)`, and let `s ⊆ A` generate the unit ideal.
 If a subfunctor `U` of `R` contains every point whose ring map `A → B` sends some element of `s` to
 a unit, then the cohomology of `R` relative to `U` with exterior algebra coefficients is zero in
@@ -153,7 +63,7 @@ theorem subsingleton_ext_exteriorAddCommGrp_of_span_eq_top
       ((U.whiskerLeft (Functor.Elements.π R)).preimage (Functor.tautologicalSection R))
       fun x ↦ (Functor.mem_preimage_tautologicalSection_iff R U p x).2
         (by simpa using hU a ha _ hp))
-    (fun a _ p ↦ exists_universal_arrow e a p) n
+    (fun a _ p ↦ exists_universal_arrow_isUnit e a p) n
   exact (extAddEquivOfIso (Iso.refl _) (exteriorModuleIso e) n).injective.subsingleton
 
 /-- **Zariski descent for the exterior algebra coefficients.** If a subfunctor `U` of a functor `Y`
