@@ -203,11 +203,13 @@ theorem strictMonoOn_inverseRegularizedGamma (hs : 0 < s) :
   simpa only [inverseRegularizedGamma_eq_quantile hs] using Measure.strictMonoOn_quantile _
     (TauCeti.Probability.continuous_cdf_gammaMeasure hs one_pos) ha hb hab
 
-/-- `P⁻¹(s, ·)` is continuous on the levels `0 < u < 1`. -/
-theorem continuousOn_inverseRegularizedGamma (hs : 0 < s) :
-    ContinuousOn (inverseRegularizedGamma s) (Ioo 0 1) :=
-  (Measure.continuousOn_quantile _
-    (strictMonoOn_cdf_gammaMeasure hs)).congr fun _ _ => inverseRegularizedGamma_eq_quantile hs
+/-- `P⁻¹(s, ·)` is continuous on the levels `0 < u < 1`. For `s ≤ 0` it is constantly `0`. -/
+theorem continuousOn_inverseRegularizedGamma (s : ℝ) :
+    ContinuousOn (inverseRegularizedGamma s) (Ioo 0 1) := by
+  rcases le_or_gt s 0 with hs | hs
+  · exact continuousOn_const.congr fun u _ => inverseRegularizedGamma_eq_zero_of_nonpos_left hs u
+  · exact (Measure.continuousOn_quantile _
+      (strictMonoOn_cdf_gammaMeasure hs)).congr fun _ _ => inverseRegularizedGamma_eq_quantile hs
 
 /-- `P⁻¹(s, u)` tends to `0` from above as the level `u` decreases to `0`. -/
 theorem tendsto_inverseRegularizedGamma_nhdsGT_zero (hs : 0 < s) :

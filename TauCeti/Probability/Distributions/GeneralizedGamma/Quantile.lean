@@ -61,10 +61,15 @@ theorem quantile_generalizedGammaMeasure (ha : 0 < a) (hc : c ≠ 0) (hs : 0 < s
         inverseRegularizedGamma_lt_iff ha hcomp]
       constructor <;> intro h <;> linarith
 
-/-- Generalized gamma quantiles are continuous at interior levels, for either sign of `c`. -/
-theorem continuousOn_quantile_generalizedGammaMeasure
-    (ha : 0 < a) (hc : c ≠ 0) (hs : 0 < s) :
+/-- Generalized gamma quantiles are continuous at interior levels, for either sign of `c`. At
+invalid parameters they are constantly zero. -/
+theorem continuousOn_quantile_generalizedGammaMeasure (a c s : ℝ) :
     ContinuousOn (generalizedGammaMeasure a c s).quantile (Ioo 0 1) := by
+  by_cases h : 0 < a ∧ c ≠ 0 ∧ 0 < s
+  swap
+  · rw [generalizedGammaMeasure_of_not_valid h, funext Measure.quantile_zero]
+    exact continuousOn_const
+  obtain ⟨ha, hc, hs⟩ := h
   have hlevel : ContinuousOn (fun u : ℝ ↦ if 0 < c then u else 1 - u) (Ioo 0 1) := by
     split_ifs <;> fun_prop
   have hmem : MapsTo (fun u : ℝ ↦ if 0 < c then u else 1 - u) (Ioo 0 1) (Ioo 0 1) := by
@@ -72,17 +77,21 @@ theorem continuousOn_quantile_generalizedGammaMeasure
     split_ifs
     · exact hu
     · exact ⟨by linarith [hu.2], by linarith [hu.1]⟩
-  have hinv := (continuousOn_inverseRegularizedGamma ha).comp hlevel hmem
+  have hinv := (continuousOn_inverseRegularizedGamma a).comp hlevel hmem
   have hpow := hinv.rpow_const (p := c⁻¹) fun u hu ↦
     Or.inl (inverseRegularizedGamma_pos ha (hmem hu)).ne'
   exact ((continuousOn_const (c := s)).mul hpow).congr fun u hu ↦
     quantile_generalizedGammaMeasure ha hc hs hu
 
-/-- Quantiles tend to the lower support endpoint zero as the level decreases to zero. -/
-theorem tendsto_quantile_generalizedGammaMeasure_nhdsGT_zero
-    (ha : 0 < a) (hc : c ≠ 0) (hs : 0 < s) :
+/-- Quantiles tend to zero as the level decreases to zero. At valid parameters this is the lower
+support endpoint; at invalid ones the quantiles are constantly zero. -/
+theorem tendsto_quantile_generalizedGammaMeasure_nhdsGT_zero (a c s : ℝ) :
     Tendsto (fun u ↦ ((generalizedGammaMeasure a c s).quantile u : EReal))
       (𝓝[>] 0) (𝓝 0) := by
+  by_cases h : 0 < a ∧ c ≠ 0 ∧ 0 < s
+  swap
+  · simp [generalizedGammaMeasure_of_not_valid h]
+  obtain ⟨ha, hc, hs⟩ := h
   let _ := isProbabilityMeasure_generalizedGammaMeasure ha hc hs
   apply EReal.tendsto_coe.2
   refine tendsto_order.2 ⟨fun b hb ↦ ?_, fun b hb ↦ ?_⟩
