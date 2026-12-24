@@ -7,11 +7,11 @@ module
 
 public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.FieldTheory.Perfect
-public import Mathlib.FieldTheory.Separable
+public import Mathlib.FieldTheory.PurelyInseparable.Exponent
+public import Mathlib.FieldTheory.PurelyInseparable.PerfectClosure
 
 import TauCeti.Analysis.Normed.Field.Powers
 import TauCeti.FieldTheory.Perfect
-import TauCeti.FieldTheory.PurelyInseparable.Basic
 
 /-!
 # The Artin–Schreier image in a complete normed field
@@ -21,8 +21,10 @@ the group whose quotient `L ⧸ ℘(L)` classifies the cyclic extensions of `L` 
 large, as it contains a neighbourhood of zero, but this file shows that it is thin far from zero:
 if `b * z ^ p ∈ ℘(L)` for elements `z` of arbitrarily large norm, then `b` is a `p`-th power.
 
-Suppose that `L` is separable over an imperfect subfield `K` with nontrivial norm. Then not all
-elements of `K` become `p`-th powers in `L`, so no line `K • d` with `d ≠ 0` lies in `℘(L)`. For a
+Suppose that `L` is an extension of an imperfect subfield `K` with nontrivial norm. If a line `K • d`
+lies in `℘(L)`, then its elements are `p`-th powers whose `p`-th roots again lie in `℘(L)`, so they
+have `p ^ n`-th roots in `L` for all `n`. If `d ≠ 0`, then so do the elements of `K`, which is
+impossible if for example `L / K` is finite. So `℘(L)` contains no nonzero line. For a
 `K`-automorphism `σ` of `L` and `d = σ a - a`, this shows that `σ` acts nontrivially on `L ⧸ ℘(L)`
 unless it is the identity.
 
@@ -30,6 +32,8 @@ unless it is the identity.
 
 * `TauCeti.exists_pow_eq_of_forall_exists_pow_sub_self_eq`: `b` is a `p`-th power if `b * z ^ p`
   lies in the Artin–Schreier image for `z` of arbitrarily large norm.
+* `TauCeti.exists_pow_eq_smul_of_forall_exists_pow_sub_self_eq_smul`: the elements of a `K`-line in
+  the Artin–Schreier image have `p ^ n`-th roots for all `n`.
 * `TauCeti.eq_zero_of_forall_exists_pow_sub_self_eq_smul`: the Artin–Schreier image contains no
   nonzero `K`-line.
 -/
@@ -83,35 +87,58 @@ theorem exists_pow_eq_of_forall_exists_pow_sub_self_eq {b : L}
     _ = (‖b‖ + 1) / ‖z‖ := by field_simp
     _ < ε := by rwa [div_lt_comm₀ (by positivity) hε]
 
-end CompleteSpace
+variable {K : Type*} [NontriviallyNormedField K] [NormedAlgebra K L]
 
-/-- **The Artin–Schreier image contains no line.** Let `L` be a separable extension of an imperfect
+/-- Let `L` be a complete normed field of characteristic `p` over a nontrivially normed field `K`. If
+every `K`-multiple of `d : L` has the form `c ^ p - c`, then every `K`-multiple of `d` has a
+`p ^ n`-th root in `L`, for every `n`, and that root again has the form `c ^ p - c`. -/
+theorem exists_pow_eq_smul_of_forall_exists_pow_sub_self_eq_smul {d : L}
+    (h : ∀ y : K, ∃ c : L, c ^ p - c = y • d) (n : ℕ) (y : K) :
+    ∃ c : L, (c ^ p - c) ^ p ^ n = y • d := by
+  induction n generalizing y with
+  | zero => simpa using h y
+  | succ n ih =>
+    obtain ⟨c, hc⟩ := ih y
+    -- `z ^ p * (c ^ p - c)` is the `p ^ n`-th root of a multiple of `d`, for every `z` in `K`.
+    obtain ⟨b, hb⟩ : ∃ b : L, b ^ p = c ^ p - c := by
+      refine exists_pow_eq_of_forall_exists_pow_sub_self_eq fun R ↦ ?_
+      obtain ⟨z, hz⟩ := NormedField.exists_lt_norm K R
+      obtain ⟨e, he⟩ := ih ((z ^ p) ^ p ^ n * y)
+      refine ⟨algebraMap K L z, e, by rwa [norm_algebraMap'], iterateFrobenius_inj L p n ?_⟩
+      rw [iterateFrobenius_def, iterateFrobenius_def, he, mul_pow, hc, mul_smul, Algebra.smul_def,
+        map_pow, map_pow, mul_comm]
+    -- `b` differs from `b ^ p = c ^ p - c` by `b ^ p - b`.
+    refine ⟨c - b, ?_⟩
+    have hcb : (c - b) ^ p - (c - b) = b := by
+      rw [sub_pow_char]
+      linear_combination -hb
+    rw [hcb, pow_succ', pow_mul, hb, hc]
+
+/-- **The Artin–Schreier image contains no line.** Let `L` be an extension of an imperfect
 nontrivially normed field `K` of characteristic `p`, complete for a norm extending that of `K`. If
 every `K`-multiple of `d : L` has the form `c ^ p - c` with `c : L`, then `d = 0`.
 
-Perfect fields have to be excluded: `X ^ p - X - a` always has a root in an algebraically closed
-field. -/
-theorem eq_zero_of_forall_exists_pow_sub_self_eq_smul {K L : Type*} [NontriviallyNormedField K]
-    [NormedField L] [CompleteSpace L] [NormedAlgebra K L] [Algebra.IsSeparable K L]
-    {p : ℕ} [Fact p.Prime] [CharP K p] (hK : ¬ PerfectField K) {d : L}
+The purely inseparable elements of `L` over `K` are required to have bounded exponent, which holds
+when `L / K` is finite and also when it is separable. Perfect fields `K` have to be excluded:
+`X ^ p - X - a` always has a root in an algebraically closed field. -/
+theorem eq_zero_of_forall_exists_pow_sub_self_eq_smul
+    [IsPurelyInseparable.HasExponent K (perfectClosure K L)] (hK : ¬ PerfectField K) {d : L}
     (h : ∀ y : K, ∃ c : L, c ^ p - c = y • d) : d = 0 := by
-  have : CharP L p := charP_of_injective_algebraMap (algebraMap K L).injective p
+  have : CharP K p := (algebraMap K L).charP (algebraMap K L).injective p
   by_contra hd
-  have key (y : K) : ∃ a : L, a ^ p = y • d := by
-    refine exists_pow_eq_of_forall_exists_pow_sub_self_eq fun R ↦ ?_
-    obtain ⟨z, hz⟩ := NormedField.exists_lt_norm K R
-    obtain ⟨c, hc⟩ := h (z ^ p * y)
-    refine ⟨algebraMap K L z, c, by rwa [norm_algebraMap'], ?_⟩
-    rw [hc, Algebra.smul_def, Algebra.smul_def, map_mul, map_pow]
-    ring
   obtain ⟨-, t, ht⟩ := prime_and_exists_forall_pow_ne_of_not_perfectField p hK
-  obtain ⟨a, ha⟩ := key t
-  obtain ⟨e, he⟩ := key 1
-  have hae : (a / e) ^ p = algebraMap K L t := by
+  obtain ⟨n, hn⟩ := (IsPurelyInseparable.hasExponent_iff' K (perfectClosure K L) p).1 ‹_›
+  -- The quotient `x` of `p ^ (n + 1)`-th roots of `t • d` and `d` is such a root of `t`.
+  obtain ⟨a, ha⟩ := exists_pow_eq_smul_of_forall_exists_pow_sub_self_eq_smul h (n + 1) t
+  obtain ⟨e, he⟩ := exists_pow_eq_smul_of_forall_exists_pow_sub_self_eq_smul h (n + 1) 1
+  set x := (a ^ p - a) / (e ^ p - e)
+  have hx : x ^ p ^ (n + 1) = algebraMap K L t := by
     rw [div_pow, ha, he, one_smul, Algebra.smul_def, mul_div_cancel_right₀ _ hd]
-  -- `a / e` is a `p`-th root of `t` which is separable over `K`, so it lies in `K`.
-  obtain ⟨b, hb⟩ := (Algebra.IsSeparable.isSeparable K (a / e)).mem_range_algebraMap_of_pow_mem
-    (p := p) (n := 1) ⟨t, by rw [pow_one, hae]⟩
-  exact ht b ((algebraMap K L).injective (by rw [map_pow, hb, hae]))
+  -- By the choice of `n`, already `x ^ p ^ n` lies in `K`, and it is a `p`-th root of `t`.
+  obtain ⟨b, hb⟩ := hn ⟨x, (mem_perfectClosure_iff_pow_mem p).2 ⟨n + 1, t, hx.symm⟩⟩
+  replace hb : algebraMap K L b = x ^ p ^ n := congrArg (algebraMap (perfectClosure K L) L) hb
+  exact ht b ((algebraMap K L).injective (by rw [map_pow, hb, ← pow_mul, ← pow_succ, hx]))
+
+end CompleteSpace
 
 end TauCeti

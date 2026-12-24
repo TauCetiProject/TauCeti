@@ -44,6 +44,7 @@ variable (K : Type u) [Field K] [ValuativeRel K] [TopologicalSpace K]
   [IsNonarchimedeanLocalField K]
 
 /-- The centralizer of the local Weil group in the absolute Galois group is trivial. -/
+@[simp]
 theorem centralizer_localWeilGroup_eq_bot :
     Subgroup.centralizer (localWeilGroup K : Set (Field.absoluteGaloisGroup K)) = ⊥ := by
   rw [eq_bot_iff, ← IsNonarchimedeanLocalField.center_absoluteGaloisGroup_eq_bot K]
@@ -55,6 +56,7 @@ theorem centralizer_localWeilGroup_eq_bot :
   exact Subgroup.mem_center_iff.2 (congrFun h)
 
 /-- **The centre of the local Weil group is trivial.** -/
+@[simp]
 theorem center_weilGroup_eq_bot : Subgroup.center (WeilGroup K) = ⊥ := by
   refine (Subgroup.eq_bot_iff_forall _).2 fun w hw ↦ injective_weilToAbsolute K ?_
   rw [← Subgroup.centralizer_univ] at hw

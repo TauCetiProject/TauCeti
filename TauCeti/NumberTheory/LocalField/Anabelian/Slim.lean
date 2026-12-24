@@ -86,7 +86,8 @@ private theorem mem_fixingSubgroup_of_mem_centralizer {L : IntermediateField K �
         obtain ⟨b, hb⟩ := h y
         exact ⟨b, Subtype.ext (by simpa [hc] using hb)⟩
     rw [← sub_eq_zero, ← hc]
-    exact_mod_cast congrArg (algebraMap L Ω) hd
+    simpa only [map_sub, map_pow, map_zero, IntermediateField.algebraMap_apply] using
+      congrArg (algebraMap L Ω) hd
 
 /-- **The absolute Galois group of a local field is slim**: for a separable closure `Ω` of a
 nonarchimedean local field `K`, the centralizer of every open subgroup of `Gal(Ω/K)` is trivial. -/
@@ -106,6 +107,7 @@ theorem centralizer_gal_eq_bot_of_isOpen {H : Subgroup Gal(Ω/K)}
 variable (K Ω) in
 /-- **The absolute Galois group of a local field has trivial centre**, for a separable closure `Ω`
 of a nonarchimedean local field `K`. -/
+@[simp]
 theorem center_gal_eq_bot : Subgroup.center Gal(Ω/K) = ⊥ := by
   rw [← Subgroup.centralizer_univ, ← Subgroup.coe_top]
   exact centralizer_gal_eq_bot_of_isOpen isOpen_univ
@@ -135,6 +137,7 @@ theorem centralizer_absoluteGaloisGroup_eq_bot_of_isOpen
 variable (K) in
 /-- The absolute Galois group `Field.absoluteGaloisGroup K` of a nonarchimedean local field has
 trivial centre. -/
+@[simp]
 theorem center_absoluteGaloisGroup_eq_bot :
     Subgroup.center (Field.absoluteGaloisGroup K) = ⊥ := by
   rw [← Subgroup.centralizer_univ, ← Subgroup.coe_top]

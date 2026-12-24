@@ -9,18 +9,13 @@ public import Mathlib.FieldTheory.PurelyInseparable.Basic
 
 import Mathlib.Algebra.Polynomial.Eval.Subring
 import Mathlib.Algebra.Polynomial.Expand
-import Mathlib.FieldTheory.PurelyInseparable.PerfectClosure
 
 /-!
-# Purely inseparable extensions
+# Polynomials over purely inseparable extensions
 
 Over a purely inseparable extension `L / K` in exponential characteristic `p`, taking a common
 `p`-power exponent across the coefficients of any `Q : L[X]` shows that some `Q ^ p ^ n` is mapped
 from `K[X]` (`Polynomial.exists_map_eq_pow_expChar_pow_of_isPurelyInseparable`).
-
-A separable element of an extension of `K` can only be purely inseparable over `K` by lying in `K`
-(`IsSeparable.mem_range_algebraMap_of_pow_mem`). So an element of `K` with a separable `p`-th root
-in an extension is already a `p`-th power in `K`.
 -/
 
 public section
@@ -50,13 +45,3 @@ theorem exists_map_eq_pow_expChar_pow_of_isPurelyInseparable {L : Type*} [CommRi
   rw [map_expand, hQ₀, ← map_expand, map_iterateFrobenius_expand]
 
 end Polynomial
-
-/-- Let `K` have exponential characteristic `p`. If some `p ^ n`-th power of a separable element
-`a` of an extension of `K` lies in `K`, then `a` lies in `K`. -/
-theorem IsSeparable.mem_range_algebraMap_of_pow_mem {K L : Type*} [Field K] [Field L] [Algebra K L]
-    {p n : ℕ} [ExpChar K p] {a : L} (ha : IsSeparable K a)
-    (h : a ^ p ^ n ∈ (algebraMap K L).range) : a ∈ (algebraMap K L).range := by
-  have hmem : a ∈ separableClosure K L ⊓ perfectClosure K L :=
-    ⟨ha, (mem_perfectClosure_iff_pow_mem p).2 ⟨n, h⟩⟩
-  rw [separableClosure_inf_perfectClosure] at hmem
-  exact IntermediateField.mem_bot.1 hmem

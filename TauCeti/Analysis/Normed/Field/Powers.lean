@@ -20,7 +20,7 @@ import Mathlib.Analysis.Calculus.InverseFunctionTheorem.Deriv
 
 The `n`-th powers of a complete normed field are open among the units when `n` is invertible. In
 characteristic `p` the `p`-th powers form a closed subset instead, because the Frobenius
-endomorphism multiplies distances by raising them to the power `p`.
+endomorphism raises distances to the power `p`.
 
 Openness of the `n`-th powers, and in particular of the squares, in the units `Kˣ` of a complete
 normed field is what makes the square-class group `Kˣ ⧸ (Kˣ)²` discrete, so that invariants with

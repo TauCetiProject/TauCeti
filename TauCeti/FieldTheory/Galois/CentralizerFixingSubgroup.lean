@@ -12,6 +12,7 @@ public import Mathlib.GroupTheory.ResiduallyFinite
 public import Mathlib.GroupTheory.Subgroup.Centralizer
 
 import Mathlib.NumberTheory.Cyclotomic.CyclotomicCharacter
+import TauCeti.Algebra.CharP.ZModCast
 import TauCeti.FieldTheory.ArtinSchreier.Basic
 import TauCeti.FieldTheory.Kummer.Character
 import TauCeti.GroupTheory.ResiduallyFinite
@@ -20,9 +21,9 @@ import TauCeti.GroupTheory.ResiduallyFinite
 # Automorphisms commuting with the Galois group of an intermediate field
 
 Let `Ω / K` be a Galois extension with `Ω` separably closed, `L` an intermediate field and
-`σ ∈ Gal(Ω/K)` an automorphism commuting with every element of `Gal(Ω/L)`. Then `σ` acts trivially
-on the abelian extensions of `L`, as far as roots of unity allow, and Kummer theory and
-Artin–Schreier theory turn this into statements about `L` alone:
+`σ ∈ Gal(Ω/K)` an automorphism commuting with every element of `Gal(Ω/L)`. Then conjugation
+by `σ` is trivial on `Gal(Ω/L)`, and Kummer theory and Artin–Schreier theory turn this into
+statements about `L` alone:
 
 * if `σ` raises the `n`-th roots of unity to the power `m`, where `n` is invertible in `K`, then
   `σ a / a ^ m` is an `n`-th power in `L` for every `a ≠ 0` in `L`;
@@ -111,9 +112,7 @@ theorem exists_pow_sub_self_eq_apply_sub_self {p : ℕ} [Fact p.Prime] [CharP K 
         (ZMod.castHom (dvd_refl p) Ω) (τ α - α) (by
           rw [sub_pow_char]
           linear_combination hmap τ - hα + hτa)
-      rw [← hi]
-      exact RingHom.congr_fun (Subsingleton.elim
-        ((σ : Ω →+* Ω).comp (ZMod.castHom (dvd_refl p) Ω)) _) i
+      rw [← hi, ZMod.castHom_apply, TauCeti.map_zmodCast]
     rw [map_sub] at hσfix
     rw [map_sub, hστ]
     linear_combination hσfix
@@ -133,7 +132,7 @@ private theorem natCast_dvd_one_sub_mul_toAdd {n : ℕ} {m : ℤ} (hn : (n : K) 
   obtain ⟨c, hc⟩ := L.exists_pow_mul_zpow_eq_apply hn hσ hm u
   have hσu : σ (u : L) = (u : L) := by simp [u]
   replace hc : c ^ n * (u : L) ^ m = u := (algebraMap L Ω).injective (by
-    rw [map_mul, map_pow, map_zpow₀]
+    simp only [map_mul, map_pow, map_zpow₀, algebraMap_apply]
     exact hc.trans hσu)
   have hc0 : c ≠ 0 := by
     rintro rfl
