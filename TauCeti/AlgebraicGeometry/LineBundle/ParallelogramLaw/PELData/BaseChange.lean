@@ -15,7 +15,7 @@ Let `D` be PEL data over a CM field `E`, and `c` a class of line bundles on a co
 scheme `G` over `S` with an action `ρ` of `𝓞_E`. If `c` has the class laws of `D` for `ρ`, then
 the pull-back of `c` to the base change of `G` along any `s : S' ⟶ S` has the class laws of `D`
 for any action of `𝓞_E` on the base change by the base changes of the endomorphisms `ρ a`, such
-as `(A.endBaseChange s).comp ρ` for an abelian scheme `A`. The parallelogram law is
+as `(TauCeti.GroupScheme.endBaseChange s G).comp ρ`. The parallelogram law is
 `TauCeti.AlgebraicGeometry.LineBundleClass.ParallelogramLaw.baseChange`; the other two laws are
 read at points of the base change, which correspond to points of `G` through the pull-back
 adjunction.

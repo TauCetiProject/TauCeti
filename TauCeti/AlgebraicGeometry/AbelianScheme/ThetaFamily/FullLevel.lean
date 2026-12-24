@@ -9,7 +9,7 @@ public import TauCeti.AlgebraicGeometry.AbelianScheme.AbelianVariety
 public import TauCeti.AlgebraicGeometry.AbelianScheme.ThetaFamily.Basic
 public import TauCeti.AlgebraicGeometry.AbelianScheme.UnramifiedTorsion
 public import TauCeti.AlgebraicGeometry.AffineScheme.Basic
-public import TauCeti.AlgebraicGeometry.GroupScheme.BaseChange.Translation
+public import TauCeti.CategoryTheory.Monoidal.Grp.Translation.BaseChange
 public import TauCeti.AlgebraicGeometry.LineBundle.ParallelogramLaw
 public import TauCeti.AlgebraicGeometry.LineBundle.Power
 public import TauCeti.AlgebraicGeometry.LineBundle.SectionLift.BaseChange
@@ -85,7 +85,7 @@ theorem leftTranslation_comp_pullbackLeftPullbackSndIso_inv_fst (x : X.Object T)
       ((Limits.pullbackLeftPullbackSndIso X.toThetaDatum.toOver.hom x b).inv ≫
         Limits.pullback.fst _ _) ≫ (leftTranslation z).hom.left := by
   rw [leftTranslation_hom, leftTranslation_hom]
-  exact GroupScheme.mulLeft_left_comp_pullbackLeftPullbackSndIso_inv_fst
+  exact TauCeti.MonObj.mulLeft_left_comp_pullbackLeftPullbackSndIso_inv_fst _ _
     (pullSection_left_fst x b z)
 
 

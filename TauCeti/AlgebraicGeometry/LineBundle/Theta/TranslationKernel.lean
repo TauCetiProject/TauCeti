@@ -148,7 +148,9 @@ theorem leftTranslation_pow_comp_projectiveMap (h : IsThetaStructure Lg z L X c)
       L.projectiveMap X (Scheme.Modules.baseRingToGlobalSections R G.left)
         h.iSup_nonvanishingLocus_eq_top := by
   obtain ⟨e, a, ha, he⟩ := h.exists_pullback_iso_leftTranslation_pow h_span hR hyz hΨ hk
-  exact L.comp_projectiveMap_eq_of_pullback_iso _ (leftTranslation (y ^ k)).hom e ha he
+  exact L.comp_projectiveMap_eq_of_pullback_iso X _ _ _
+    (RingHom.ext fun r ↦ (leftTranslation (y ^ k)).hom.left.appTop_baseRingToGlobalSections r) e
+    ha he
 
 /-- **Exponent bound for lifting translations.** If every global function on `G` comes from `R`,
 the coordinates `X s` span `Γ(L.obj, ⊤)`, and the projective map of `X` is a monomorphism (for

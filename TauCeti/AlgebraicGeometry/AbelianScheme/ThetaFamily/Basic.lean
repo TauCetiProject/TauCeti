@@ -6,12 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.AbelianScheme.BaseChange
-public import TauCeti.AlgebraicGeometry.GroupScheme.BaseChange.Section
+public import TauCeti.AlgebraicGeometry.GroupScheme.BaseChange
 public import TauCeti.AlgebraicGeometry.GroupScheme.LieChart
 public import TauCeti.AlgebraicGeometry.LineBundle.ParallelogramLaw.PELData.BaseChange
 public import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveMap.SeparatesPoints
 public import TauCeti.AlgebraicGeometry.LineBundle.SectionLift
 public import TauCeti.AlgebraicGeometry.LineBundle.Theta.Structure
+public import TauCeti.CategoryTheory.Monoidal.Cartesian.Over.Sections
 public import TauCeti.LinearAlgebra.Matrix.SignatureCondition
 
 /-!
@@ -117,16 +118,19 @@ points. -/
 @[expose] noncomputable def baseChange (X : D.ThetaDatum S) (t : T ⟶ S) : D.ThetaDatum T where
   toAbelianScheme := X.toAbelianScheme.baseChange t
   isCommMonObj := inferInstance
-  action := (X.toAbelianScheme.endBaseChange t).comp X.action
+  action := (GroupScheme.endBaseChange t X.toOver).comp X.action
   lineBundle := (InvertibleSheaf.pullback (Limits.pullback.fst X.toOver.hom t)).obj X.lineBundle
   coordinate s := (Limits.pullback.fst X.toOver.hom t).pullbackSectionsLE
     X.lineBundle.obj ⊤ ⊤ (Scheme.Hom.preimage_top _).ge (X.coordinate s)
   levelPoint := (AddMonoidHom.toMultiplicativeLeft.symm
-    ((GroupScheme.baseChangeSectionHom t X.toOver).comp
+    ((Over.sectionsPullbackAlong t X.toOver).comp
       (AddMonoidHom.toMultiplicativeLeft X.levelPoint)))
-  levelPoint_smul a l := by
-    simp only [RingHom.comp_apply, AbelianScheme.endBaseChange_apply_asHom_hom_hom_hom]
-    exact (congrArg _ (X.levelPoint_smul a l)).trans (GroupScheme.baseChangeSectionHom_comp t _ _)
+  levelPoint_smul a l :=
+    -- the sections of `(Over.pullback t).obj X.toOver`, the target of `sectionsPullbackAlong`, are
+    -- those of the base change only after unfolding, so this is assembled by unification, not `rw`
+    ((congrArg (Over.sectionsPullbackAlong t X.toOver) (X.levelPoint_smul a l)).trans
+      (Over.sectionsPullbackAlong_comp t _ _)).trans
+      (congrArg (_ ≫ ·) (GroupScheme.endBaseChange_apply_asHom_hom_hom_hom t (X.action a)).symm)
 
 /-- The abelian scheme of the base change of theta data is the base change of the abelian
 scheme. -/
@@ -137,7 +141,7 @@ theorem baseChange_toAbelianScheme (X : D.ThetaDatum S) (t : T ⟶ S) :
 
 /-- The action on the base change of theta data is the base change of the action. -/
 theorem baseChange_action (X : D.ThetaDatum S) (t : T ⟶ S) :
-    (X.baseChange t).action = (X.toAbelianScheme.endBaseChange t).comp X.action :=
+    (X.baseChange t).action = (GroupScheme.endBaseChange t X.toOver).comp X.action :=
   (rfl)
 
 /-- The line bundle of the base change of theta data is the pull-back of the line bundle. -/
@@ -156,7 +160,7 @@ theorem baseChange_coordinate (X : D.ThetaDatum S) (t : T ⟶ S) (s : D.dualTors
 points. -/
 theorem baseChange_levelPoint (X : D.ThetaDatum S) (t : T ⟶ S) (l : D.levelTorsion) :
     ((X.baseChange t).levelPoint l).toMul =
-      GroupScheme.baseChangeSectionHom t X.toOver (X.levelPoint l).toMul :=
+      Over.sectionsPullbackAlong t X.toOver (X.levelPoint l).toMul :=
   (rfl)
 
 /-- The level points of theta data, restricted to `D.dualTorsion`, as a homomorphism from the
@@ -244,7 +248,7 @@ variable {X : D.ThetaFamily S τ}
 theorem hasClassLaws (x : X.Object T) :
     D.HasClassLaws x.datum.action (LineBundleClass.mk x.datum.lineBundle) := by
   have h := X.isThetaFamily.hasClassLaws.baseChange x (ρ' := x.datum.action) fun a ↦
-    AbelianScheme.endBaseChange_apply_asHom_hom_hom_hom _ _ _
+    GroupScheme.endBaseChange_apply_asHom_hom_hom_hom _ _
   rw [LineBundleClass.pullback_mk] at h
   exact h
 
@@ -271,7 +275,7 @@ theorem levelPoint_left_fst (x : X.Object T) (l : D.levelTorsion) :
     (x.datum.levelPoint l).toMul.left ≫ Limits.pullback.fst X.toThetaDatum.toOver.hom x =
       x ≫ (X.toThetaDatum.levelPoint l).toMul.left := by
   rw [ThetaDatum.baseChange_levelPoint]
-  exact GroupScheme.baseChangeSectionHom_left_fst x _
+  exact Over.sectionsPullbackAlong_left_fst x _
 
 /-- Pull-back along the projection of an object to the family is a lift from the line bundle of
 the family to that of the object, sending the coordinates to the coordinates. -/
@@ -367,9 +371,9 @@ theorem action_left_fst (x : X.Object T) (a : 𝓞 E) :
     (x.datum.action a).asHom.hom.hom.hom.left ≫ Limits.pullback.fst X.toThetaDatum.toOver.hom x =
       Limits.pullback.fst X.toThetaDatum.toOver.hom x ≫
         (X.toThetaDatum.action a).asHom.hom.hom.hom.left := by
-  rw [show x.datum.action a = X.toThetaDatum.toAbelianScheme.endBaseChange x
+  rw [show x.datum.action a = GroupScheme.endBaseChange x X.toThetaDatum.toOver
       (X.toThetaDatum.action a) from RingHom.congr_fun (ThetaDatum.baseChange_action _ x) a,
-    AbelianScheme.endBaseChange_apply_asHom_hom_hom_hom]
+    GroupScheme.endBaseChange_apply_asHom_hom_hom_hom]
   simp only [Over.pullback_map_left]
   exact Limits.pullback.lift_fst _ _ _
 

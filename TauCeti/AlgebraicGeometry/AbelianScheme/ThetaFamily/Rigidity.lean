@@ -178,8 +178,10 @@ theorem HasSpanningCoords.eq_id_of_hom {B : Type u} [CommRing B] [IsLocalRing B]
       rw [ThetaDatum.dualLevelPoint_apply]; exact hz _) hpair
   have := x.mono_projectiveMap
   -- `j` preserves the coordinates up to the unit `a`, so it preserves their projective map
-  have key := x.datum.lineBundle.comp_projectiveMap_eq_of_pullback_iso
-    x.separatesPointsOver.iSup_nonvanishingLocus_eq_top j e ha he
+  have key := x.datum.lineBundle.comp_projectiveMap_eq_of_pullback_iso _
+    (Scheme.Modules.baseRingToGlobalSections B _)
+    x.separatesPointsOver.iSup_nonvanishingLocus_eq_top j.left
+    (RingHom.ext fun r ↦ j.left.appTop_baseRingToGlobalSections r) e ha he
   exact Over.OverMorphism.ext ((cancel_mono _).1 (key.trans (Category.id_comp _).symm))
 
 end TauCeti.PELData.ThetaFamily.Object
