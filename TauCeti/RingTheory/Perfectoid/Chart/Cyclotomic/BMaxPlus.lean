@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Perfectoid.Chart.BMaxPlus
-public import TauCeti.RingTheory.Perfectoid.Chart.CyclotomicInvariance
+public import TauCeti.RingTheory.Perfectoid.Chart.Cyclotomic.Invariance
 
 import TauCeti.RingTheory.Perfectoid.AMax.Theta
 import TauCeti.RingTheory.Perfectoid.Chart.Invariance

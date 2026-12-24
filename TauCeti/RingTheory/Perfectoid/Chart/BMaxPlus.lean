@@ -64,6 +64,8 @@ that the extended coordinates of `c.adicBasis` take their values in `S_B`, and t
   `S[E/p] ⊆ S_B`, `1/p ∈ S_B`, `1/φ(E) ∈ S_B` and `φ(S_B) ⊆ S_B`.
 * `TauCeti.Perfectoid.Chart.eventually_exists_sub_sum_extendedCoord_eq_natCast_pow_mul`: expansion
   of `B⁺_max` in the extended coordinates, modulo `p ^ m A_max`.
+* `TauCeti.Perfectoid.Chart.eventually_exists_natCast_pow_mul_eq_add_mul`: `p ^ m y = s + δ w`
+  with `s ∈ S` and `w ∈ S_B`, for `δ ∈ S` dividing `ξ - p b`.
 * `TauCeti.Perfectoid.Chart.eventually_exists_natCast_pow_mul_eq_add_z_mul`: `p ^ m y = w + z x`
   with `w` a constant of the chart and `x ∈ S_B`, for `y ∈ S_B`.
 * `TauCeti.Perfectoid.Chart.algebraMap_dvd_map_sub`: `δ ∣ σ y - y` for `y ∈ S_B`, `δ ∈ S` dividing
@@ -508,6 +510,39 @@ theorem exists_natCast_pow_mul_extendedCoord_eq_add (i : c.adicBasisIndex hϖ) (
     c.extendedCoord_mul_of_mem_SB hξ hE hϖ _ (pow_mem ((c.SB ε).algebraMap_mem ν) M)]
   simp only [algebraMap_S_eq]
 
+omit [IsDomain (PreTilt A p)] in
+include hE in
+/-- `z` divides `ξ - p b` for some `b ∈ A_inf`. -/
+theorem exists_z_dvd_xi_sub_natCast_mul :
+    ∃ b : WittVector p (PreTilt A p), c.z ∣ xi p ε - p * b := by
+  obtain ⟨u, hu⟩ := hE
+  exact ⟨u, by rw [c.xi_sub_natCast_mul_eq_z_pow_mul hu]
+               exact dvd_mul_of_dvd_left (dvd_pow_self _ c.e_ne_zero) _⟩
+
+include hξ hE in
+/-- Let `δ ∈ S` divide `ξ - p b` for some `b ∈ A_inf`. For every `y ∈ S_B` and all large enough
+`m`, there are `s ∈ S` and `w ∈ S_B` with `p ^ m * y = s + δ * w`. -/
+theorem eventually_exists_natCast_pow_mul_eq_add_mul {δ b : WittVector p (PreTilt A p)}
+    (hδ : δ ∈ c.S) (hδξ : δ ∣ xi p ε - p * b) {y : BMaxPlus p ε} (hy : y ∈ c.SB ε) :
+    ∀ᶠ m : ℕ in Filter.atTop, ∃ s ∈ c.S, ∃ w ∈ c.SB ε, (p : BMaxPlus p ε) ^ m * y =
+      algebraMap (WittVector p (PreTilt A p)) (BMaxPlus p ε) s +
+        algebraMap (WittVector p (PreTilt A p)) (BMaxPlus p ε) δ * w := by
+  have hϖ := c.uniformizer_ne_zero_of_associated hξ hE
+  obtain ⟨⟨a, _, k, rfl⟩, ha⟩ := IsLocalization.surj (Submonoid.powers (p : AMax p ε)) y
+  filter_upwards [Filter.Ioi_mem_atTop k] with m hm
+  obtain ⟨n, rfl⟩ := Nat.exists_eq_add_of_lt hm
+  obtain ⟨s, w, hw, h⟩ := c.exists_natCast_pow_mul_extendedCoord_eq_add hξ hE hϖ (c.oneIndex hϖ)
+    ⟨δ, hδ⟩ hδξ ((p : AMax p ε) ^ n * a) 1
+  refine ⟨s, s.property, w, hw, ?_⟩
+  have hya : algebraMap (AMax p ε) (BMaxPlus p ε) ((p : AMax p ε) ^ n * a) =
+      (p : BMaxPlus p ε) ^ (n + k) * y := by
+    dsimp only at ha
+    rw [map_mul, ← ha, map_pow, map_pow, map_natCast]
+    ring
+  rw [hya, c.extendedCoord_mul_of_mem_SB hξ hE hϖ _ (pow_mem (natCast_mem _ p) (n + k)),
+    c.extendedCoord_oneIndex_eq_self hξ hE hϖ hy, algebraMap_S_eq, algebraMap_S_eq] at h
+  linear_combination h
+
 include hξ hE in
 /-- For every `y ∈ S_B` and all large enough `m`, there are `w` in the Witt vectors of the constants
 of the chart and `x ∈ S_B` with `p ^ m * y = w + z * x`. -/
@@ -517,33 +552,14 @@ theorem eventually_exists_natCast_pow_mul_eq_add_z_mul {y : BMaxPlus p ε} (hy :
         algebraMap (WittVector p (PreTilt A p)) (BMaxPlus p ε)
           (WittVector.map (frobeniusFixedSubring (PreTilt A p) p f).subtype w) +
         algebraMap (WittVector p (PreTilt A p)) (BMaxPlus p ε) c.z * x := by
-  have hϖ := c.uniformizer_ne_zero_of_associated hξ hE
-  obtain ⟨⟨b, _, k, rfl⟩, hb⟩ := IsLocalization.surj (Submonoid.powers (p : AMax p ε)) y
-  obtain ⟨b', hb'⟩ : ∃ b' : WittVector p (PreTilt A p), c.z ∣ xi p ε - p * b' := by
-    obtain ⟨u, hu⟩ := hE
-    exact ⟨u, by rw [c.xi_sub_natCast_mul_eq_z_pow_mul hu]
-                 exact dvd_mul_of_dvd_left (dvd_pow_self _ c.e_ne_zero) _⟩
-  filter_upwards [Filter.Ioi_mem_atTop k] with m hm
-  obtain ⟨n, rfl⟩ := Nat.exists_eq_add_of_lt hm
-  obtain ⟨s, x, hx, h⟩ := c.exists_natCast_pow_mul_extendedCoord_eq_add hξ hE hϖ (c.oneIndex hϖ)
-    ⟨c.z, c.z_mem_S⟩ hb' ((p : AMax p ε) ^ n * b) 1
-  obtain ⟨w, t, ht, hst⟩ := c.exists_eq_const_add_z_mul s.property
+  obtain ⟨b, hb⟩ := c.exists_z_dvd_xi_sub_natCast_mul hE
+  filter_upwards [c.eventually_exists_natCast_pow_mul_eq_add_mul hξ hE c.z_mem_S hb hy]
+    with m ⟨s, hs, x, hx, h⟩
+  obtain ⟨w, t, ht, hst⟩ := c.exists_eq_const_add_z_mul hs
   refine ⟨w, algebraMap (WittVector p (PreTilt A p)) (BMaxPlus p ε) t + x,
     add_mem (c.algebraMap_mem_SB ε ht) hx, ?_⟩
-  have hyb : algebraMap (AMax p ε) (BMaxPlus p ε) ((p : AMax p ε) ^ n * b) =
-      (p : BMaxPlus p ε) ^ (n + k) * y := by
-    dsimp only at hb
-    rw [map_mul, ← hb, map_pow, map_pow, map_natCast]
-    ring
-  have hs : algebraMap c.S (BMaxPlus p ε) s =
-      algebraMap (WittVector p (PreTilt A p)) (BMaxPlus p ε)
-          (WittVector.map (frobeniusFixedSubring (PreTilt A p) p f).subtype w) +
-        algebraMap (WittVector p (PreTilt A p)) (BMaxPlus p ε) c.z *
-          algebraMap (WittVector p (PreTilt A p)) (BMaxPlus p ε) t := by
-    rw [algebraMap_S_eq, hst, map_add, map_mul]
-  rw [hyb, c.extendedCoord_mul_of_mem_SB hξ hE hϖ _ (pow_mem (natCast_mem _ p) (n + k)),
-    c.extendedCoord_oneIndex_eq_self hξ hE hϖ hy, hs, algebraMap_S_eq] at h
-  linear_combination h
+  rw [h, hst, map_add, map_mul]
+  ring
 
 include hξ hE in
 /-- Let `σ` be a ring endomorphism of `B⁺_max` induced by a ring endomorphism `σW` of `A_inf`, and
@@ -556,24 +572,17 @@ theorem algebraMap_dvd_map_sub {σ : BMaxPlus p ε →+* BMaxPlus p ε}
     {δ b : WittVector p (PreTilt A p)} (hδ : δ ∈ c.S) (hδξ : δ ∣ xi p ε - p * b)
     (hS : ∀ s ∈ c.S, δ ∣ σW s - s) {y : BMaxPlus p ε} (hy : y ∈ c.SB ε) :
     algebraMap (WittVector p (PreTilt A p)) (BMaxPlus p ε) δ ∣ σ y - y := by
-  -- write `p ^ (1 + n) y = s + δ w` with `s ∈ S` and `w ∈ S_B`, and apply `σ`
-  have hϖ := c.uniformizer_ne_zero_of_associated hξ hE
-  obtain ⟨⟨a, _, n, rfl⟩, ha⟩ := IsLocalization.surj (Submonoid.powers (p : AMax p ε)) y
-  obtain ⟨s, w, -, h⟩ := c.exists_natCast_pow_mul_extendedCoord_eq_add hξ hE hϖ (c.oneIndex hϖ)
-    ⟨δ, hδ⟩ hδξ a 1
-  have hya : algebraMap (AMax p ε) (BMaxPlus p ε) a = (p : BMaxPlus p ε) ^ n * y := by
-    dsimp only at ha
-    rw [← ha, map_pow, map_natCast, mul_comm]
-  rw [hya, c.extendedCoord_mul_of_mem_SB hξ hE hϖ _ (pow_mem (natCast_mem _ p) n),
-    c.extendedCoord_oneIndex_eq_self hξ hE hϖ hy, algebraMap_S_eq, algebraMap_S_eq] at h
-  obtain ⟨u, hu⟩ := hS s s.property
+  -- write `p ^ m y = s + δ w` with `s ∈ S` and `w ∈ S_B`, and apply `σ`
+  obtain ⟨m, s, hs, w, -, h⟩ :=
+    (c.eventually_exists_natCast_pow_mul_eq_add_mul hξ hE hδ hδξ hy).exists
+  obtain ⟨u, hu⟩ := hS s hs
   obtain ⟨v, hv⟩ := dvd_sub_self_right.mp (hS δ hδ)
   have h1 := congrArg σ h
   simp only [map_mul, map_pow, map_natCast, map_add, hσ] at h1
   have hu' := congrArg (algebraMap (WittVector p (PreTilt A p)) (BMaxPlus p ε)) hu
   have hv' := congrArg (algebraMap (WittVector p (PreTilt A p)) (BMaxPlus p ε)) hv
   simp only [map_mul, map_sub] at hu' hv'
-  refine ((BMaxPlus.isUnit_natCast p ε).pow (1 + n)).dvd_mul_left.mp
+  refine ((BMaxPlus.isUnit_natCast p ε).pow m).dvd_mul_left.mp
     ⟨algebraMap _ _ u + algebraMap _ _ v * σ w - w, ?_⟩
   linear_combination h1 - h + hu' + σ w * hv'
 
@@ -590,11 +599,9 @@ theorem z_dvd_map_sub {σ : BMaxPlus p ε →+* BMaxPlus p ε}
       WittVector.map (frobeniusFixedSubring (PreTilt A p) p f).subtype w)
     (hz : c.z ∣ σW c.z) {y : BMaxPlus p ε} (hy : y ∈ c.SB ε) :
     algebraMap (WittVector p (PreTilt A p)) (BMaxPlus p ε) c.z ∣ σ y - y := by
-  obtain ⟨u, hu⟩ := id hE
-  refine c.algebraMap_dvd_map_sub hξ hE hσ c.z_mem_S (b := u) ?_
+  obtain ⟨b, hb⟩ := c.exists_z_dvd_xi_sub_natCast_mul hE
+  exact c.algebraMap_dvd_map_sub hξ hE hσ c.z_mem_S hb
     (fun s hs ↦ c.dvd_map_sub σW hconst (dvd_sub_self_right.mpr hz) hs) hy
-  rw [c.xi_sub_natCast_mul_eq_z_pow_mul hu]
-  exact dvd_mul_of_dvd_left (dvd_pow_self _ c.e_ne_zero) _
 
 include hξ hE in
 /-- Let `σ` be a ring endomorphism of `B⁺_max` induced by a ring endomorphism `σW` of `A_inf` that
