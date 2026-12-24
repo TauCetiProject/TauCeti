@@ -12,7 +12,8 @@ public import TauCeti.NumberTheory.NumberField.Global.Adeles.Denominator
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Extension
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Extension
-import TauCeti.RingTheory.RootsOfUnity.Complex
+import Mathlib.RingTheory.RootsOfUnity.Complex
+import TauCeti.RingTheory.Polynomial.Cyclotomic.Separable
 
 /-!
 # Ring maps to `ℂ` act on the values of `ψ_f` through a unit of `Ô_ℚ`
@@ -60,8 +61,14 @@ private theorem exists_forall_mem_finset (κ : O →+* ℂ) {ζ : ℂ → O}
   -- all `ψ_f t`, `t ∈ U`, are `N`-th roots of unity
   obtain ⟨N, hN, hU⟩ := NumberField.FiniteAdeleRing.exists_natCast_mul_forall_mem_integralAdeles
     fun t : U ↦ (t : 𝔸ᶠ[E])
-  -- `κ` acts on the `N`-th roots of unity of `O` as the `k`-th power, undone by `l`
-  obtain ⟨k, l, h_kl⟩ := exists_pow_eq_map_of_pow_eq_one κ hζ h_inj hN
+  -- `κ` acts on the `N`-th roots of unity of `O` as the `k`-th power, undone by `l`: the lift of
+  -- `exp (2πi / N)` is a primitive `N`-th root of unity of `O`
+  have : NeZero (N : ℂ) := ⟨Nat.cast_ne_zero.2 hN⟩
+  have hω : IsPrimitiveRoot (Complex.exp (2 * Real.pi * Complex.I / N)) N :=
+    Complex.isPrimitiveRoot_exp N hN
+  have hζω : IsPrimitiveRoot (ζ (Complex.exp (2 * Real.pi * Complex.I / N))) N :=
+    .of_map_of_injective (by rwa [hζ _ (hω.isOfFinOrder hN)]) h_inj
+  obtain ⟨k, l, h_kl⟩ := hζω.exists_pow_eq_map_of_pow_eq_one (algebraMap O ℂ) κ
   refine ⟨k, l, fun t ht ↦ ?_⟩
   have ht_alg : algebraMap O ℂ (ζ (finiteAdeleAddChar E t)) = finiteAdeleAddChar E t :=
     hζ _ (Circle.coeHom.isOfFinOrder (isOfFinOrder_finiteAdeleAddChar t))

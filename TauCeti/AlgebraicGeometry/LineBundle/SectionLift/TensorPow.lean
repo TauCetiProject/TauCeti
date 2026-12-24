@@ -55,7 +55,7 @@ theorem exists_isSectionLift_tensorPow (hΦ : f.IsSectionLift M M' Φ) (m : ℕ)
     obtain ⟨Θ, hΘ, h⟩ := ih
     obtain ⟨Θ', hΘ', h'⟩ := hΦ.exists_isSectionLift_tensorObj hΘ
     refine ⟨Θ', hΘ', fun e ↦ ?_⟩
-    rw [Scheme.Modules.tensorPowProdSection_succ, Scheme.Modules.tensorPowProdSection_succ, h', h]
-    rfl
+    rw [Scheme.Modules.tensorPowProdSection_succ, Scheme.Modules.tensorPowProdSection_succ, h', h,
+      Fin.comp_tail, Function.comp_apply]
 
 end AlgebraicGeometry.Scheme.Hom.IsSectionLift

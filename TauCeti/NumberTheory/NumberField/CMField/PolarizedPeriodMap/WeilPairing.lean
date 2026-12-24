@@ -67,14 +67,14 @@ theorem exists_circleExp_riemannForm_periodPoint :
   simp only [Int.cast_neg, Int.cast_natCast, zsmul_eq_mul]
   ring
 
-/-- For `l ∈ Λ_0`, `exp (πi E_B (β₁ l, l)) = exp (πi E_B (β l, l))`: the two differ by
-`(#T - 1) E_B (β l, l)`, an even integer. -/
+/-- For `l ∈ Λ_0`, `exp (πi E_B (β₁ l, l)) = exp (πi E_B (β l, l))`. -/
 theorem circleExp_riemannForm_scalarAction_rescaledBeta
     {l : V} (hl : l ∈ Y.periodLattice) :
     Circle.exp (Real.pi * Y.form.riemannForm
         (Y.scalarAction (algebraMap (𝓞 E) E D.rescaledBeta) l) l) =
       Circle.exp (Real.pi * Y.form.riemannForm
         (Y.scalarAction (algebraMap (𝓞 E) E D.beta) l) l) := by
+  -- the two arguments differ by `(#T - 1) E_B (β l, l)`, an even integer
   obtain ⟨k, hk⟩ := LinearMap.BilinForm.exists_apply_eq_intCast_of_mem_dualSubmodule
     (Y.latticeOver_le_dualSubmodule_periodLattice bot_le
       (Y.scalarAction_mem_periodLattice D.beta hl)) hl

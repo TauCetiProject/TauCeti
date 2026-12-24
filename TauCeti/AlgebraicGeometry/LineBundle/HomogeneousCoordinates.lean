@@ -314,16 +314,10 @@ coordinates of `x` for the tensor powers `(s i)ⁿ`, which are sections of the t
 theorem tensorPow (h : x.IsHomogeneousCoordinates M s v) (n : ℕ) :
     x.IsHomogeneousCoordinates (TauCeti.tensorPow M n)
       (fun i ↦ Scheme.Modules.tensorPowSection (s i) n) fun i ↦ v i ^ n := by
-  induction n with
-  | zero =>
-    -- The zeroth power of a section is the function `1`, whose pull-back along `x` is `1`.
-    simpa only [pow_zero, Scheme.Modules.tensorPowSection_zero, map_one] using
-      isHomogeneousCoordinates_appTop x fun _ : ι ↦ (1 : Γ(X, ⊤))
-  | succ n ih =>
-    -- `(s i)ⁿ⁺¹ = s i ⊗ (s i)ⁿ` is one of the products of the sections `s i` and `(s j)ⁿ`;
-    -- `tensorPow M (n + 1)` is reducibly `M ⊗ tensorPow M n`.
-    simpa only [pow_succ', Scheme.Modules.tensorPowSection_succ, Function.comp_def] using
-      (h.tensorObj ih).comp_sections fun i ↦ (i, i)
+  -- the constant families `fun _ ↦ i` give the powers of the single sections
+  simpa only [Function.comp_def, Scheme.Modules.tensorPowProdSection_const, Finset.prod_const,
+    Finset.card_univ, Fintype.card_fin] using
+    (h.tensorPowProdSection n).comp_sections fun i (_ : Fin n) ↦ i
 
 section Invertible
 

@@ -423,16 +423,16 @@ theorem complexPointFamily_comp_action (c : 𝓞 E) (z : V) :
   rw [m.expMap_scalarAction]
 
 /-- **Multipliers and the class law.** Over a local ring, the semicharacter `χ` of the theta
-coordinates of a model satisfies `χ ((β + 1) l) = χ (l) ^ 2 χ (β l)` on `Λ_0`: the class law at
-the identity point makes `N ⊗ N ⊗ β^* N` isomorphic to `(β + 1)^* N`, and their theta
-coordinates, of types `(B, χ) + (B, χ) + β^* (B, χ)` and `(β + 1)^* (B, χ)`, have the same
-semicharacter. -/
+coordinates of a model satisfies `χ ((β + 1) l) = χ (l) ^ 2 χ (β l)` on `Λ_0`. -/
 theorem semichar_scalarAction_add_one [IsLocalRing O] (l : Y.periodLattice) :
     m.appellHumbertData.semichar ⟨Y.scalarAction (algebraMap (𝓞 E) E (D.beta + 1)) l,
         Y.scalarAction_mem_periodLattice _ l.property⟩ =
       m.appellHumbertData.semichar l * m.appellHumbertData.semichar l *
         m.appellHumbertData.semichar ⟨Y.scalarAction (algebraMap (𝓞 E) E D.beta) l,
           Y.scalarAction_mem_periodLattice _ l.property⟩ := by
+  -- the class law at the identity point makes `N ⊗ N ⊗ β^* N` isomorphic to `(β + 1)^* N`, and
+  -- their theta coordinates, of types `(B, χ) + (B, χ) + β^* (B, χ)` and `(β + 1)^* (B, χ)`, have
+  -- the same semicharacter
   have := Y.finiteDimensional
   have := Y.discreteTopology_latticeOver (S := ⊥) bot_le
   have := Y.isZLattice_latticeOver (S := ⊥) bot_le

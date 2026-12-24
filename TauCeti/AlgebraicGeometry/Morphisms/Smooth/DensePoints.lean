@@ -115,9 +115,7 @@ namespace AlgebraicGeometry
 
 /-- **Density of the generic points of sections over a valuation ring.** Let `O` be a valuation
 ring with separably closed fraction field `K` and `A` a smooth, universally closed scheme over
-`O`. Then the points of `A` at which the `K`-points of its sections over `O` lie are dense: the
-`K`-points of `A` are dense (`AlgebraicGeometry.Scheme.Hom.denseRange_points`), and each extends
-to a section by the valuative criterion. -/
+`O`. Then the points of `A` at which the `K`-points of its sections over `O` lie are dense. -/
 theorem dense_range_specMap_comp_left {O K : Type u} [CommRing O] [IsDomain O] [ValuationRing O]
     [Field K] [IsSepClosed K] [Algebra O K] [IsFractionRing O K] (A : Over (Spec (.of O)))
     [Smooth A.hom] [UniversallyClosed A.hom] :
@@ -125,6 +123,7 @@ theorem dense_range_specMap_comp_left {O K : Type u} [CommRing O] [IsDomain O] [
       (Spec.map (CommRingCat.ofHom (algebraMap O K)) ≫ P.left) (IsLocalRing.closedPoint K)) := by
   have : FaithfulSMul O K :=
     (faithfulSMul_iff_algebraMap_injective O K).2 (IsFractionRing.injective O K)
+  -- the `K`-points of `A` are dense, and each extends to a section
   refine (Scheme.Hom.denseRange_points (K := K) A.hom).mono ?_
   rintro _ ⟨x, rfl⟩
   -- the `K`-point `x` extends to a section by the valuative criterion

@@ -379,6 +379,10 @@ theorem pullSection_comp_action (x : X.Object T) (b : T' ⟶ T) (p : 𝟙_ (Over
     x.pullSection b (p ≫ (x.datum.action a).asHom.hom.hom.hom) =
       x.pullSection b p ≫ ((Object.datum (X := X) (b ≫ x)).action a).asHom.hom.hom.hom := by
   refine hom_ext_fst (X := X) (b ≫ x) ?_
+  -- `x.datum.toOver.left` is the pullback of `X.toThetaDatum.toOver.left` along `x` only up to
+  -- unfolding, so `rw` cannot rewrite these composites; `Category.assoc` is applied directly to
+  -- `(p ≫ action).left ≫ fst`, which is `p.left ≫ action.left ≫ fst` by `Over.comp_left`, a
+  -- definitional equality
   calc _ = b ≫ (p ≫ (x.datum.action a).asHom.hom.hom.hom).left ≫
         Limits.pullback.fst X.toThetaDatum.toOver.hom x := pullSection_left_fst x b _
     _ = b ≫ p.left ≫ Limits.pullback.fst X.toThetaDatum.toOver.hom x ≫

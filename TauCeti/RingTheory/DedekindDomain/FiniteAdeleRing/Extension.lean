@@ -117,9 +117,10 @@ theorem finiteAdeleExtension_algebraMap (x : K) :
   rw [finiteAdeleExtension_apply, FiniteAdeleRing.algebraMap_apply,
     FiniteAdeleRing.algebraMap_apply, HeightOneSpectrum.adicCompletionExtension_coe]
 
-/-- The extension map of finite adele rings is injective: the image of a finite adele `a` is
-zero only if all the multiples `x a`, `x ∈ K`, are integral, which forces `a = 0`. -/
+/-- The extension map of finite adele rings is injective. -/
 theorem finiteAdeleExtension_injective : Function.Injective (finiteAdeleExtension R K B L) := by
+  -- the image of a finite adele `a` is zero only if all the multiples `x a`, `x ∈ K`, are
+  -- integral, which forces `a = 0`
   refine (injective_iff_map_eq_zero _).2 fun a ha ↦
     FiniteAdeleRing.eq_zero_of_forall_algebraMap_mul_mem_integralAdeles fun x ↦ ?_
   rw [← finiteAdeleExtension_mem_integralAdeles_iff (B := B) (L := L), map_mul, ha, mul_zero]

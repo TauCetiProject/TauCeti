@@ -86,8 +86,9 @@ functions for the self-dual lattice `Λ_Λ` form a line.
 ## Main results
 
 * `TauCeti.PolarizedPeriodMap.relIndex_latticeOver`: `[Λ_{S'} : Λ_S] = [S' : S]`.
-* `TauCeti.PolarizedPeriodMap.exists_finiteAdeleAddChar_eq_fourierChar_riemannForm`: for a unit
-  `ε` of `Ô_ℚ`, `ψ_f (ε ξ (g⁻¹ b)ᴴ (g⁻¹ a)) = exp (2πi E_B (Q a, Q b))`.
+* `TauCeti.PolarizedPeriodMap.exists_finiteAdeleAddChar_eq_fourierChar_riemannForm`: there is a
+  unit `ε` of `Ô_ℚ` with `ψ_f (ε ξ (g⁻¹ b)ᴴ (g⁻¹ a)) = exp (2πi E_B (Q a, Q b))` for all
+  `a, b ∈ Eⁿ`.
 * `TauCeti.PolarizedPeriodMap.exists_riemannForm_eq_intCast_iff`: `E_B (Q a, Q b) ∈ ℤ` exactly when
   `ψ_f (ξ (g⁻¹ b)ᴴ (g⁻¹ a)) = 1`.
 * `TauCeti.PolarizedPeriodMap.dualSubmodule_latticeOver_inf_latticeOver_top`: the vectors of
@@ -272,14 +273,14 @@ theorem relIndex_latticeOver :
 
 variable (x) in
 /-- **The Riemann form on period points, through `ψ_f`.** There is a unit `ε` of `Ô_ℚ` such that
-`ψ_f (ε ξ (g⁻¹ b)ᴴ (g⁻¹ a)) = exp (2πi E_B (Q a, Q b))` for all `a, b ∈ Eⁿ`: it is the unit with
-`g* β_Y g = ε·1`. -/
+`ψ_f (ε ξ (g⁻¹ b)ᴴ (g⁻¹ a)) = exp (2πi E_B (Q a, Q b))` for all `a, b ∈ Eⁿ`. -/
 theorem exists_finiteAdeleAddChar_eq_fourierChar_riemannForm :
     ∃ ε : (integralAdeles ℤ ℚ)ˣ, ∀ a b : n → E,
       finiteAdeleAddChar E (zhatUnitsMap E ε * (algebraMap E 𝔸ᶠ[E] D.xi *
         (star ((↑g⁻¹ : Matrix n n 𝔸ᶠ[E]) *ᵥ fun i ↦ algebraMap E 𝔸ᶠ[E] (b i)) ⬝ᵥ
           (↑g⁻¹ : Matrix n n 𝔸ᶠ[E]) *ᵥ fun i ↦ algebraMap E 𝔸ᶠ[E] (a i)))) =
         Real.fourierChar (x.form.riemannForm (x.periodPoint a) (x.periodPoint b)) := by
+  -- `ε` is the unit with `g* β_Y g = ε·1`
   obtain ⟨ε, hε⟩ := x.isFrameFor.exists_algebraMap_star_dotProduct_mulVec
   refine ⟨ε, fun a b ↦ ?_⟩
   calc _ = finiteAdeleAddChar E (algebraMap E 𝔸ᶠ[E] (D.xi * (star b ⬝ᵥ x.formMatrix *ᵥ a))) := by
@@ -290,14 +291,14 @@ theorem exists_finiteAdeleAddChar_eq_fourierChar_riemannForm :
 
 variable (x) in
 /-- **Integrality of the Riemann form on rational vectors.** For `a, b ∈ Eⁿ`, `E_B (Q a, Q b)` is
-an integer exactly when `ψ_f (ξ (g⁻¹ b)ᴴ (g⁻¹ a)) = 1`: the value `exp (2πi E_B (Q a, Q b))` is
-`ψ_f (ε ξ (g⁻¹ b)ᴴ (g⁻¹ a))` (`exists_finiteAdeleAddChar_eq_fourierChar_riemannForm`), and the unit
-`ε ∈ Ô_ℚ^×` does not change the kernel of `ψ_f`. -/
+an integer exactly when `ψ_f (ξ (g⁻¹ b)ᴴ (g⁻¹ a)) = 1`. -/
 theorem exists_riemannForm_eq_intCast_iff (a b : n → E) :
     (∃ k : ℤ, x.form.riemannForm (x.periodPoint a) (x.periodPoint b) = k) ↔
       finiteAdeleAddChar E (algebraMap E 𝔸ᶠ[E] D.xi *
         (star ((↑g⁻¹ : Matrix n n 𝔸ᶠ[E]) *ᵥ fun i ↦ algebraMap E 𝔸ᶠ[E] (b i)) ⬝ᵥ
           (↑g⁻¹ : Matrix n n 𝔸ᶠ[E]) *ᵥ fun i ↦ algebraMap E 𝔸ᶠ[E] (a i))) = 1 := by
+  -- `exp (2πi E_B (Q a, Q b)) = ψ_f (ε ξ (g⁻¹ b)ᴴ (g⁻¹ a))`, and the unit `ε` does not change
+  -- the kernel of `ψ_f`
   obtain ⟨ε, h⟩ := x.exists_finiteAdeleAddChar_eq_fourierChar_riemannForm
   rw [← finiteAdeleAddChar_zhatUnitsMap_mul_eq_one_iff ε, h, Real.fourierChar_eq_one_iff]
 

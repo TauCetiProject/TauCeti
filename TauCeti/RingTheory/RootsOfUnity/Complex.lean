@@ -9,7 +9,6 @@ public import Mathlib.NumberTheory.NumberField.InfinitePlace.Embeddings
 public import Mathlib.RingTheory.RootsOfUnity.Complex
 public import Mathlib.RingTheory.RootsOfUnity.Minpoly
 public import TauCeti.RingTheory.RootsOfUnity.Adjoin
-import TauCeti.RingTheory.Polynomial.Cyclotomic.Separable
 
 /-!
 # The average of a multiset of complex roots of unity
@@ -38,9 +37,6 @@ roots of unity of absolute value `√2`.
   absolute value at most the number of summands, under any ring homomorphism.
 * `TauCeti.map_inv_pow_eq_conj`: a ring map to `ℂ` sends `ζ⁻ⁱ` to the conjugate of the image of
   `ζⁱ`, for a root of unity `ζ`.
-* `TauCeti.exists_pow_eq_map_of_pow_eq_one`: a ring map `κ : O → ℂ` acts on the `N`-th roots of
-  unity of a domain `O ⊆ ℂ` that contains those of `ℂ` as a power map, undone by another power
-  map.
 
 ## References
 
@@ -135,33 +131,5 @@ theorem map_inv_pow_eq_conj {E F : Type*} [Field E] [FunLike F E ℂ] [RingHomCl
     σ (ζ⁻¹ ^ i) = conj (σ (ζ ^ i)) := by
   have hσ : (σ ζ) ^ n = 1 := by rw [← map_pow, hζ, map_one]
   simp only [map_pow, map_inv₀, Complex.inv_eq_conj (Complex.norm_eq_one_of_pow_eq_one hσ hn)]
-
-/-- A ring map `κ : O → ℂ` acts on the `N`-th roots of unity of `O` as a power map, undone by
-another power map: if `ζ` lifts the roots of unity of `ℂ` to `O` and `O → ℂ` is injective, there
-are `k` and `l` with `κ c = c ^ k` and `(c ^ k) ^ l = c` in `ℂ` for every `c` with `c ^ N = 1`. -/
-theorem exists_pow_eq_map_of_pow_eq_one {O : Type*} [CommRing O] [IsDomain O] [Algebra O ℂ]
-    (κ : O →+* ℂ) {ζ : ℂ → O} (hζ : ∀ z : ℂ, IsOfFinOrder z → algebraMap O ℂ (ζ z) = z)
-    (h_inj : Function.Injective (algebraMap O ℂ)) {N : ℕ} (hN : N ≠ 0) :
-    ∃ k l : ℕ, ∀ c : O, c ^ N = 1 →
-      κ c = algebraMap O ℂ c ^ k ∧ (algebraMap O ℂ c ^ k) ^ l = algebraMap O ℂ c := by
-  have : NeZero N := ⟨hN⟩
-  have hω : IsPrimitiveRoot (Complex.exp (2 * Real.pi * Complex.I / N)) N :=
-    Complex.isPrimitiveRoot_exp N hN
-  set ω := Complex.exp (2 * Real.pi * Complex.I / N)
-  have hω_alg : algebraMap O ℂ (ζ ω) = ω := hζ ω (hω.isOfFinOrder hN)
-  have hζω : IsPrimitiveRoot (ζ ω) N := .of_map_of_injective (by rwa [hω_alg]) h_inj
-  -- `κ (ζ ω)` is a primitive root, so it and `ω` are powers of each other
-  have hκω : IsPrimitiveRoot (κ (ζ ω)) N :=
-    Polynomial.isPrimitiveRoot_map_of_isRoot_cyclotomic
-      (hζω.isRoot_cyclotomic (Nat.pos_of_ne_zero hN)) κ
-  obtain ⟨k, -, hk⟩ := hω.eq_pow_of_pow_eq_one hκω.pow_eq_one
-  obtain ⟨l, -, hl⟩ := hκω.eq_pow_of_pow_eq_one hω.pow_eq_one
-  refine ⟨k, l, fun c hc ↦ ?_⟩
-  -- `c` is a power of `ζ ω`
-  obtain ⟨a, -, ha⟩ := hζω.eq_pow_of_pow_eq_one hc
-  have h_pow : ω ^ a = algebraMap O ℂ c := by rw [← hω_alg, ← map_pow, ha]
-  constructor
-  · rw [← h_pow, ← ha, map_pow, ← hk, pow_right_comm]
-  · rw [← h_pow, pow_right_comm ω a k, hk, pow_right_comm, hl]
 
 end TauCeti
