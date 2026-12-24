@@ -411,9 +411,8 @@ theorem totalizations_le_rightOrthogonal_gradedProjective :
     totalizations R h ≤ (gradedProjective R h).rightOrthogonal := by
   refine (totalizations_le_iff _).2 fun S hS ↦ ?_
   rw [totalization_eq]
-  exact (gradedProjective R h).rightOrthogonal_obj₃_of_bijective
-    (coneTriangle (coneDesc S.f S.g S.zero)) (coneTriangle_distinguished _)
-    fun K hK ↦
+  exact ((gradedProjective R h).rightOrthogonal_obj₃_iff_isColocal
+    (coneTriangle_distinguished (coneDesc S.f S.g S.zero))).2 fun K hK ↦
       have := (gradedProjective_iff K).1 hK
       bijective_comp_coneDesc_of_shortExact hS K.underlying
 
