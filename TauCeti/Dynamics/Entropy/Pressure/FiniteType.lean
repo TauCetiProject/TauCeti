@@ -9,7 +9,6 @@ public import TauCeti.Dynamics.Entropy.Pressure
 public import TauCeti.Dynamics.SymbolicDynamics.FiniteType.RuelleOperator
 import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLogExp
 import TauCeti.Dynamics.BirkhoffSum.Basic
-import TauCeti.Dynamics.SymbolicDynamics.FiniteType.RuelleOperator.Eigentriple
 import TauCeti.Topology.UniformSpace.DiscreteUniformity
 
 /-!

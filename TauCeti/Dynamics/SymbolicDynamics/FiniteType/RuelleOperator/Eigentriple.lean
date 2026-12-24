@@ -58,8 +58,6 @@ is, `∫ f dν` for a probability `ν`. It is an eigenmeasure for `r = ∫ L 1 d
   `r^(-n) L^n f` to `(∫ f dν) h`.
 * `TauCeti.IsRuelleEigentriple.exists_norm_inv_pow_smul_ruelleOperator_pow_sub_le`: this convergence
   is uniform over the functions with bounded norm and Lipschitz constant.
-* `TauCeti.exists_mul_pow_le_ruelleOperator_pow_one`: an eigenvalue `r` with a positive
-  eigenfunction gives `c r^n ≤ L^n 1 ≤ C r^n`, for any relation and any continuous potential.
 
 ## References
 
@@ -79,46 +77,6 @@ variable {α : Type*} [TopologicalSpace α] [DiscreteTopology α] {A : α → α
   {φ f h : C(sftOneSided A, ℝ)} {θ K M r : ℝ}
 
 /-! ### Growth of the iterates on the constant function -/
-
-/-- The eigenvalue of a strictly positive eigenfunction of the Ruelle operator is positive. -/
-theorem eigenvalue_pos_of_ruelleOperator_eq_smul [Nonempty (sftOneSided A)] (hpos : ∀ x, 0 < h x)
-    (hh : ruelleOperator A φ h = r • h) : 0 < r := by
-  let y : sftOneSided A := Classical.arbitrary _
-  have h1 := ruelleOperator_pow_apply_pos φ 1 ⟨y, rfl⟩ hpos
-  rw [pow_one, hh] at h1
-  exact pos_of_mul_pos_left h1 (hpos _).le
-
-/-- If the Ruelle operator has a strictly positive eigenfunction for the eigenvalue `r`, then
-`L^n 1` lies between constant multiples of `r^n`. -/
-theorem exists_mul_pow_le_ruelleOperator_pow_one (hpos : ∀ x, 0 < h x)
-    (hh : ruelleOperator A φ h = r • h) :
-    ∃ c C : ℝ, 0 < c ∧ 0 < C ∧ ∀ (n : ℕ) (x : sftOneSided A),
-      c * r ^ n ≤ (ruelleOperator A φ ^ n) 1 x ∧ (ruelleOperator A φ ^ n) 1 x ≤ C * r ^ n := by
-  rcases isEmpty_or_nonempty (sftOneSided A) with hX | hX
-  · exact ⟨1, 1, one_pos, one_pos, fun _ x ↦ hX.elim x⟩
-  have hr := eigenvalue_pos_of_ruelleOperator_eq_smul hpos hh
-  have hpow (n : ℕ) : (ruelleOperator A φ ^ n) h = r ^ n • h :=
-    mod_cast Module.End.pow_apply_of_eq_smul (S := (ruelleOperator A φ).toLinearMap) hh n
-  -- `m ≤ h ≤ H` for the minimum `m` and the norm `H` of `h`.
-  obtain ⟨x₀, -, hx₀⟩ := isCompact_univ.exists_isMinOn univ_nonempty h.continuous.continuousOn
-  set m := h x₀
-  have hm : 0 < m := hpos x₀
-  have hH : 0 < ‖h‖ := hm.trans_le (h.apply_le_norm x₀)
-  have hlow : m • (1 : C(sftOneSided A, ℝ)) ≤ h := ContinuousMap.le_def.2 fun x ↦ by
-    simpa using hx₀ (mem_univ x)
-  have hupp : h ≤ ‖h‖ • (1 : C(sftOneSided A, ℝ)) := ContinuousMap.le_def.2 fun x ↦ by
-    simpa using h.apply_le_norm x
-  refine ⟨m / ‖h‖, ‖h‖ / m, div_pos hm hH, div_pos hH hm, fun n x ↦ ⟨?_, ?_⟩⟩
-  · have h1 : r ^ n * h x ≤ ‖h‖ * (ruelleOperator A φ ^ n) 1 x := by
-      simpa [hpow] using ContinuousMap.le_def.1 (ruelleOperator_pow_mono φ n hupp) x
-    have h2 : m ≤ h x := hx₀ (mem_univ x)
-    rw [div_mul_eq_mul_div, div_le_iff₀ hH]
-    nlinarith [pow_pos hr n]
-  · have h1 : m * (ruelleOperator A φ ^ n) 1 x ≤ r ^ n * h x := by
-      simpa [hpow] using ContinuousMap.le_def.1 (ruelleOperator_pow_mono φ n hlow) x
-    have h2 : h x ≤ ‖h‖ := h.apply_le_norm x
-    rw [div_mul_eq_mul_div, le_div_iff₀ hm]
-    nlinarith [pow_pos hr n]
 
 omit [DiscreteTopology α] [Fintype α] in
 /-- A Lipschitz potential for `d_θ`, `θ < 1`, is Lipschitz for some `d_η` with `0 ≤ η < 1`. -/

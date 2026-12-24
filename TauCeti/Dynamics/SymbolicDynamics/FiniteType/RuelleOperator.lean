@@ -14,6 +14,7 @@ public import Mathlib.Topology.ContinuousMap.Ordered
 import Mathlib.Topology.Algebra.Module.FiniteDimension
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Dynamics.BirkhoffSum.Basic
+import TauCeti.LinearAlgebra.End.Basic
 import TauCeti.LinearAlgebra.Matrix.Irreducible.PositiveEntries
 import TauCeti.LinearAlgebra.Matrix.PerronFrobenius.Convergence
 
@@ -35,7 +36,9 @@ weighted by the Birkhoff sums `S_n φ`
 
 The operator is positive, so the norm of `L^n` is that of the function `L^n 1`
 (`TauCeti.norm_ruelleOperator_pow`), and it satisfies `L ((g ∘ σ) f) = g (L f)`
-(`TauCeti.ruelleOperator_comp_sftShift_mul`).
+(`TauCeti.ruelleOperator_comp_sftShift_mul`). If `L` has a strictly positive eigenfunction for the
+eigenvalue `r`, then `r > 0` and `c r^n ≤ L^n 1 ≤ C r^n` for some `c, C > 0`
+(`TauCeti.exists_mul_pow_le_ruelleOperator_pow_one`).
 
 For `θ ∈ [0, 1)`, the functions that are Lipschitz for the metric
 `d_θ x y = θ ^ min {k | x k ≠ y k}` are those with `|f x - f y| ≤ K θ ^ m` whenever `x` and `y`
@@ -308,9 +311,52 @@ theorem ruelleOperator_comp_sftShift_mul :
   simp only [ContinuousMap.comp_apply, ContinuousMap.coe_mk, hy]
   ring
 
-/-! ### The Lasota–Yorke inequality -/
+/-! ### Growth of the iterates for a positive eigenfunction -/
 
 variable {φ f}
+
+/-- The eigenvalue of a strictly positive eigenfunction of the Ruelle operator is positive. -/
+theorem eigenvalue_pos_of_ruelleOperator_eq_smul [Nonempty (sftOneSided A)]
+    {h : C(sftOneSided A, ℝ)} {r : ℝ} (hpos : ∀ x, 0 < h x)
+    (hh : ruelleOperator A φ h = r • h) : 0 < r := by
+  let y : sftOneSided A := Classical.arbitrary _
+  have h1 := ruelleOperator_pow_apply_pos φ 1 ⟨y, rfl⟩ hpos
+  rw [pow_one, hh] at h1
+  exact pos_of_mul_pos_left h1 (hpos _).le
+
+/-- If the Ruelle operator has a strictly positive eigenfunction for the eigenvalue `r`, then
+`L^n 1` lies between constant multiples of `r^n`. -/
+theorem exists_mul_pow_le_ruelleOperator_pow_one {h : C(sftOneSided A, ℝ)} {r : ℝ}
+    (hpos : ∀ x, 0 < h x) (hh : ruelleOperator A φ h = r • h) :
+    ∃ c C : ℝ, 0 < c ∧ 0 < C ∧ ∀ (n : ℕ) (x : sftOneSided A),
+      c * r ^ n ≤ (ruelleOperator A φ ^ n) 1 x ∧ (ruelleOperator A φ ^ n) 1 x ≤ C * r ^ n := by
+  rcases isEmpty_or_nonempty (sftOneSided A) with hX | hX
+  · exact ⟨1, 1, one_pos, one_pos, fun _ x ↦ hX.elim x⟩
+  have hr := eigenvalue_pos_of_ruelleOperator_eq_smul hpos hh
+  have hpow (n : ℕ) : (ruelleOperator A φ ^ n) h = r ^ n • h :=
+    mod_cast Module.End.pow_apply_of_eq_smul (S := (ruelleOperator A φ).toLinearMap) hh n
+  -- `m ≤ h ≤ H` for the minimum `m` and the norm `H` of `h`.
+  obtain ⟨x₀, -, hx₀⟩ := isCompact_univ.exists_isMinOn univ_nonempty h.continuous.continuousOn
+  set m := h x₀
+  have hm : 0 < m := hpos x₀
+  have hH : 0 < ‖h‖ := hm.trans_le (h.apply_le_norm x₀)
+  have hlow : m • (1 : C(sftOneSided A, ℝ)) ≤ h := ContinuousMap.le_def.2 fun x ↦ by
+    simpa using hx₀ (mem_univ x)
+  have hupp : h ≤ ‖h‖ • (1 : C(sftOneSided A, ℝ)) := ContinuousMap.le_def.2 fun x ↦ by
+    simpa using h.apply_le_norm x
+  refine ⟨m / ‖h‖, ‖h‖ / m, div_pos hm hH, div_pos hH hm, fun n x ↦ ⟨?_, ?_⟩⟩
+  · have h1 : r ^ n * h x ≤ ‖h‖ * (ruelleOperator A φ ^ n) 1 x := by
+      simpa [hpow] using ContinuousMap.le_def.1 (ruelleOperator_pow_mono φ n hupp) x
+    have h2 : m ≤ h x := hx₀ (mem_univ x)
+    rw [div_mul_eq_mul_div, div_le_iff₀ hH]
+    nlinarith [pow_pos hr n]
+  · have h1 : m * (ruelleOperator A φ ^ n) 1 x ≤ r ^ n * h x := by
+      simpa [hpow] using ContinuousMap.le_def.1 (ruelleOperator_pow_mono φ n hlow) x
+    have h2 : h x ≤ ‖h‖ := h.apply_le_norm x
+    rw [div_mul_eq_mul_div, le_div_iff₀ hm]
+    nlinarith [pow_pos hr n]
+
+/-! ### The Lasota–Yorke inequality -/
 
 /-- **The pointwise Lasota–Yorke inequality.** Let the potential `φ` and the function `f` have
 Lipschitz constants `K` and `M` for the metric `d_θ`, `0 ≤ θ < 1`. If `x` and `x'` have the same
