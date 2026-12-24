@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.ModularForms.Derivative.Wronskian
+public import TauCeti.NumberTheory.ModularForms.Derivative.Wronskian.Cusp
 public import Mathlib.NumberTheory.ModularForms.RamanujanFormula
 public import Mathlib.NumberTheory.ModularForms.Discriminant
 public import TauCeti.NumberTheory.ModularForms.Order.AtCusp
