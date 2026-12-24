@@ -138,14 +138,16 @@ theorem full_restrictScalars_of_forall_exists_isUnit (f : R →+* S)
     (hf : ∀ s, ∃ r, IsUnit (f r) ∧ f r * s ∈ Set.range f) :
     (ModuleCat.restrictScalars.{v} f).Full where
   map_surjective {M N} g := by
-    -- `g` as an additive map between the modules `M` and `N` themselves.
+    -- `g` as an additive map between `M` and `N` themselves: restriction of scalars keeps the
+    -- underlying additive groups.
     let φ : M →+ N := g.hom.toAddMonoidHom
-    have hφ (r : R) (m : M) : φ (f r • m) = f r • φ m := g.hom.map_smul r m
-    refine ⟨ModuleCat.ofHom { φ with map_smul' := fun s m ↦ ?_ }, rfl⟩
-    obtain ⟨r, hr, q, hq⟩ := hf s
-    -- The underlying function of the bundled map is `φ` by definition.
-    change φ (s • m) = s • φ m
-    rw [← hr.smul_left_cancel, ← hφ, smul_smul, smul_smul, ← hq, hφ]
+    have hφ (r : R) (m : M) : φ (f r • m) = f r • φ m := by
+      rw [← ModuleCat.restrictScalars.smul_def' f r m]
+      exact (g.hom.map_smul r m).trans (ModuleCat.restrictScalars.smul_def f r (g.hom m))
+    have hφ' (s : S) (m : M) : φ (s • m) = s • φ m := by
+      obtain ⟨r, hr, q, hq⟩ := hf s
+      rw [← hr.smul_left_cancel, ← hφ, smul_smul, smul_smul, ← hq, hφ]
+    exact ⟨ModuleCat.ofHom { φ with map_smul' := hφ' }, rfl⟩
 
 /-- **Restriction of scalars along a surjective ring homomorphism is full.** An `R`-linear map
 between `S`-modules with scalars restricted along a surjective `f : R →+* S` is `S`-linear, since
