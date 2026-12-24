@@ -7,8 +7,9 @@ module
 
 public import TauCeti.LinearAlgebra.RootSystem.BaseChange.Balanced.Finite
 public import TauCeti.LinearAlgebra.RootSystem.BaseChange.Restrict.Basic
-public import TauCeti.LinearAlgebra.RootSystem.Component.Pairing
+public import TauCeti.LinearAlgebra.RootSystem.Component.Base
 public import TauCeti.LinearAlgebra.RootSystem.Symmetrizer
+import TauCeti.LinearAlgebra.RootSystem.BaseChange.Restrict.Positive
 
 /-!
 # The simple factors of a root pairing over a field
@@ -16,7 +17,8 @@ public import TauCeti.LinearAlgebra.RootSystem.Symmetrizer
 Let `P` be a finite root pairing over a field `K` of characteristic zero, with weights `M`. It need
 not be crystallographic, and its roots need not span `M`. The **simple factors** of `P`
 (`RootPairing.simpleFactorPairing`) are the root systems of the irreducible components of `P`, on
-the spans of their roots and coroots.
+the spans of their roots and coroots. A base of `P` cuts out a base of each simple factor
+(`RootPairing.Base.simpleFactorBase`).
 
 A weight `x` has a projection to the root span of each simple factor `C`, along the other simple
 factors and the weights on which every coroot vanishes (`RootPairing.simpleFactorProj`); it is the
@@ -105,6 +107,30 @@ theorem IsSymmetrizer.simpleFactorPairing {P : RootPairing ι K M N} [P.IsCrysta
     (P.simpleFactorPairing C).IsSymmetrizer fun i ↦ d i where
   pos i := hd.pos i
   mul_pairingIn i j := by simpa using hd.mul_pairingIn i j
+
+/-- The **base of a simple factor** `C` cut out by a base `b`: its simple roots are the simple roots
+of `b` lying in `C`. -/
+noncomputable def Base.simpleFactorBase {P : RootPairing ι K M N} [P.IsCrystallographic]
+    (b : P.Base) (C : P.SimpleFactor) : (P.simpleFactorPairing C).Base :=
+  have := IsValuedIn.trans P K ℤ
+  (b.restrictScalars' K).componentBase C
+
+@[simp]
+theorem Base.mem_support_simpleFactorBase {P : RootPairing ι K M N} [P.IsCrystallographic]
+    (b : P.Base) (C : P.SimpleFactor) {i : C.supp} :
+    i ∈ (b.simpleFactorBase C).support ↔ (i : ι) ∈ b.support := by
+  have := IsValuedIn.trans P K ℤ
+  exact ((b.restrictScalars' K).mem_support_componentBase C).trans
+    (by rw [Base.support_restrictScalars'])
+
+/-- A root of `C` is positive for the base of the simple factor exactly when it is positive for
+`b`. -/
+@[simp]
+theorem Base.isPos_simpleFactorBase_iff {P : RootPairing ι K M N} [P.IsCrystallographic]
+    (b : P.Base) (C : P.SimpleFactor) (i : C.supp) :
+    (b.simpleFactorBase C).IsPos i ↔ b.IsPos i :=
+  have := IsValuedIn.trans P K ℤ
+  ((b.restrictScalars' K).isPos_componentBase_iff C i).trans (b.isPos_restrictScalars'_iff K i)
 
 /-! ### The projection to a simple factor -/
 
