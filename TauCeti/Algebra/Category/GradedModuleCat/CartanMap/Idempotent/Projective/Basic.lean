@@ -37,7 +37,10 @@ These hypotheses involve no grading positivity and no splitting: the degree-zero
 `eᵢ A eᵢ ∩ 𝒜 0` need not be the lines `k eᵢ`, so the field need not split the simple modules.
 
 If `A` is nonnegatively graded and its degree-zero piece is spanned by the nonzero
-idempotents `eᵢ`, both hypotheses hold. The degree-zero part of the corner `eᵢ A eᵢ` is `k eᵢ`,
+idempotents `eᵢ`, then the `eᵢ` are primitive with pairwise nonisomorphic left ideals and the
+grading is bounded below by `0`, so the classes `[A eᵢ]` form a basis whenever `k` is a field and
+the homogeneous pieces are finite-dimensional.
+The degree-zero part of the corner `eᵢ A eᵢ` is `k eᵢ`,
 and an idempotent of `A` without degree-zero component vanishes
 (`TauCeti.GradedAlgebra.eq_zero_of_isIdempotentElem_of_decompose_zero`), so each `eᵢ` is
 primitive. An isomorphism `A eᵢ ≃ A eⱼ` with `i ≠ j` would write `eᵢ = x y` with `x ∈ eᵢ A eⱼ`,

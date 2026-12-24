@@ -44,8 +44,9 @@ a degree-zero idempotent upstairs.
   Krull–Schmidt finite graded projectives is a shift of `A f` for an idempotent `f` primitive in
   `A₀`.
 * `TauCeti.exists_basis_laurentK0_gradedIdempotentProjective`: over a field, if the homogeneous
-  pieces of `A` are finite-dimensional and vanish below some degree, finitely many such `A f` have
-  classes forming a basis of `K₀^gr(proj A)`.
+  pieces of `A` are finite-dimensional and vanish below some degree, finitely many such `A f`,
+  exhaustive and pairwise non-isomorphic up to shift, have classes forming a basis of
+  `K₀^gr(proj A)`.
 * `TauCeti.isExhaustiveGradedIndecomposableProjectiveFamily_gradedIdempotentProjective_map`:
   if degree-zero idempotents lift along a map `π : B → A`, the graded projectives `A π(b)`
   exhaust the finite graded indecomposable projectives up to shift.
@@ -185,7 +186,9 @@ variable {k : Type uk} [Field k] {A : Type uA} [Ring A] [Algebra k A]
 /-- **The graded projectives `A f` of primitive degree-zero idempotents give a basis of
 `K₀^gr(proj A)`**: there are finitely
 many idempotents `fⱼ` of degree zero, primitive in `A₀`, whose classes `[A fⱼ]` form a
-`ℤ[q,q⁻¹]`-basis of the Laurent Grothendieck group of finite graded projectives. This holds over a
+`ℤ[q,q⁻¹]`-basis of the Laurent Grothendieck group of finite graded projectives. The `A fⱼ` meet
+every finite graded indecomposable projective up to shift and are pairwise non-isomorphic up to
+shift. This holds over a
 graded algebra vanishing below some degree, with finite-dimensional homogeneous pieces. The lower
 bound is needed: over the Laurent polynomial ring
 `k[t, t⁻¹]`, with `t` of degree `1`, `A ≅ A{1}`, so `(1 - q)[A] = 0`. -/

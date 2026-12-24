@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.Category.GradedModuleCat.CartanMap.Basic
 public import TauCeti.Algebra.Category.GradedModuleCat.LocallyFinite
-public import TauCeti.Algebra.Category.GradedModuleCat.HomLaurentSupport
 public import TauCeti.CategoryTheory.Preadditive.KrullSchmidt.Semiperfect
 import TauCeti.CategoryTheory.ObjectProperty.Retract
 

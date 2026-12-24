@@ -21,8 +21,6 @@ algebra are needed.
 
 ## Main results
 
-* The instance `Module.Finite k (M ⟶ N)`: over a Noetherian commutative coefficient ring,
-  graded maps between modules finite over that ring form a finitely generated module.
 * `TauCeti.GradedModuleCat.hasFiniteLaurentSupport_hom_shiftObj`: graded maps from a finitely
   generated graded module into the shifts of a finite-dimensional one have finite Laurent support.
 * `TauCeti.GradedModuleCat.homShiftDirectSumEquiv`: for a finitely generated graded source, the
@@ -41,14 +39,6 @@ open CategoryTheory
 namespace TauCeti.GradedModuleCat
 
 universe v uk uA
-
-/-- Graded maps between modules finite over a Noetherian commutative coefficient ring form a
-finitely generated module over that ring. -/
-instance {k : Type uk} [CommRing k] [IsNoetherianRing k] {A : Type uA} [Ring A] [Algebra k A]
-    {𝒜 : ℤ → Submodule k A} (M N : GradedModuleCat.{v} 𝒜)
-    [Module.Finite k M] [Module.Finite k N] : Module.Finite k (M ⟶ N) := by
-  let : Module.Finite A M := Module.Finite.of_restrictScalars_finite k A M
-  exact instFiniteHom M N
 
 variable {k : Type uk} [Field k] {A : Type uA} [Ring A] [Algebra k A]
   {𝒜 : ℤ → Submodule k A}

@@ -17,19 +17,19 @@ negative degree. So the category of finitely generated graded projective `R(ν)`
 Hom-finite, and graded Krull–Schmidt applies to it: every finitely generated graded projective is
 a finite direct sum of indecomposables, and every indecomposable one is a shift `R(ν) f⟨d⟩` of the
 projective of an idempotent `f` primitive in the finite-dimensional degree-zero part `R(ν)₀`.
+The last statement is the generic theorem
+`TauCeti.exists_isPrimitiveIdempotent_nonempty_iso_shiftObj_gradedIdempotentProjective`, whose
+Artinian hypothesis on `R(ν)₀` comes from `SetLike.GradeZero.isArtinianRing`.
 Finitely many of these, pairwise non-isomorphic up to shift, have classes forming a basis of the
 Laurent Grothendieck group `K₀^gr(proj R(ν))` over `ℤ[q, q⁻¹]`, which is therefore free of finite
 rank.
 
 ## Main results
 
-*
-  `TauCeti.exists_isPrimitiveIdempotent_nonempty_iso_shiftObj_gradedIdempotentProjective`:
-  every finite graded indecomposable projective `R(ν)`-module is a shift of `R(ν) f` for an
-  idempotent `f` of degree zero, primitive in `R(ν)₀`.
 * `TauCeti.KLR.QuiverHeckeAlgebra.exists_basis_laurentK0_gradedIdempotentProjective_content`:
-  finitely many such `R(ν) f`
-  have classes forming a `ℤ[q, q⁻¹]`-basis of `K₀^gr(proj R(ν))`.
+  finitely many `R(ν) f`, for idempotents `f` primitive in `R(ν)₀`, meet every finite graded
+  indecomposable projective up to shift, are pairwise non-isomorphic up to shift, and have classes
+  forming a `ℤ[q, q⁻¹]`-basis of `K₀^gr(proj R(ν))`.
 * The instances `Module.Free` and `Module.Finite` for `K₀^gr(proj R(ν))` over `ℤ[q, q⁻¹]`.
 
 ## References
@@ -56,7 +56,8 @@ variable {I : Type u} {k : Type v} [Fintype I] [DecidableEq I] [Field k]
 `K₀^gr(proj R(ν))`**: there are
 finitely many idempotents `fⱼ` of degree zero, primitive in `R(ν)₀`, whose classes `[R(ν) fⱼ]`
 form a `ℤ[q, q⁻¹]`-basis of the Laurent Grothendieck group of finite graded projective
-`R(ν)`-modules. -/
+`R(ν)`-modules. The `R(ν) fⱼ` meet every finite graded indecomposable projective `R(ν)`-module up
+to shift and are pairwise non-isomorphic up to shift. -/
 theorem exists_basis_laurentK0_gradedIdempotentProjective_content :
     ∃ (J : Type) (_ : Finite J) (f : J → contentGradedPiece P (n := n) ν 0)
       (hf : ∀ j, IsPrimitiveIdempotent (f j))

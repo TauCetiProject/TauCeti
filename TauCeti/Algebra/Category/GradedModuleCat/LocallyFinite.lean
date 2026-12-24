@@ -35,6 +35,8 @@ Without the lower bound this fails: the Laurent polynomial ring `k[t, t⁻¹]` w
 * `TauCeti.GradedModuleCat.instFiniteHom`: over a Noetherian coefficient ring `k`, graded maps from
   a finitely generated graded module to a graded module with finitely generated pieces form a
   finitely generated `k`-module.
+* `TauCeti.GradedModuleCat.instFiniteHomOfFinite`: over a Noetherian coefficient ring `k`, graded
+  maps between modules finite over `k` form a finitely generated `k`-module.
 * `TauCeti.GradedModuleCat.instFiniteHomOfProjective`: the same for a projective source, without the
   Noetherian hypothesis.
 
@@ -81,6 +83,13 @@ instance instFiniteHom [IsNoetherianRing k] (M N : GradedModuleCat.{v} 𝒜) [Mo
   apply LinearMap.ext_on (s := Set.range fun i : G ↦ i.val.2) hspan
   rintro _ ⟨i, rfl⟩
   exact congrArg Subtype.val (congrFun h i)
+
+/-- Graded maps between modules finite over a Noetherian commutative coefficient ring form a
+finitely generated module over that ring. -/
+instance instFiniteHomOfFinite [IsNoetherianRing k] (M N : GradedModuleCat.{v} 𝒜)
+    [Module.Finite k M] [Module.Finite k N] : Module.Finite k (M ⟶ N) := by
+  let : Module.Finite A M := Module.Finite.of_restrictScalars_finite k A M
+  exact instFiniteHom M N
 
 /-- Graded maps from a finitely generated projective module to a module with finitely generated
 homogeneous pieces form a finitely generated module over the coefficient ring. Projectivity splits
