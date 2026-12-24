@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.PGroup
+public import Mathlib.NumberTheory.PrimeCounting
 public import Mathlib.RepresentationTheory.Basic
-import Mathlib.Data.Nat.Choose.Factorization
 import Mathlib.Data.Nat.Factorial.BigOperators
 import Mathlib.GroupTheory.Sylow
 import TauCeti.Data.Nat.Factorization.Basic
@@ -52,30 +52,55 @@ namespace TauCeti
 /-- **Minkowski's bound** `M(n) = ∏_p p ^ (∑_k ⌊n / (p ^ k * (p - 1))⌋)`, the product being over
 the primes `p ≤ n + 1`; the exponent of every other prime would be `0`. -/
 def minkowskiBound (n : ℕ) : ℕ :=
-  ∏ p ∈ (Finset.range (n + 2)).filter Nat.Prime,
+  ∏ p ∈ Nat.primesLE (n + 1),
     p ^ (∑ k ∈ Finset.range (n + 1), n / (p ^ k * (p - 1)))
 
 theorem minkowskiBound_def (n : ℕ) :
-    minkowskiBound n = ∏ p ∈ (Finset.range (n + 2)).filter Nat.Prime,
+    minkowskiBound n = ∏ p ∈ Nat.primesLE (n + 1),
       p ^ (∑ k ∈ Finset.range (n + 1), n / (p ^ k * (p - 1))) :=
   (rfl)
 
 theorem minkowskiBound_pos (n : ℕ) : 0 < minkowskiBound n :=
-  Finset.prod_pos fun _ hp ↦ pow_pos (Finset.mem_filter.1 hp).2.pos _
+  Finset.prod_pos fun _ hp ↦ pow_pos (Nat.prime_of_mem_primesLE hp).pos _
 
 /-- The exponent of any prime `p`, whether or not `p ≤ n + 1`, in Minkowski's bound. -/
 theorem factorization_minkowskiBound (n : ℕ) {p : ℕ} (hp : p.Prime) :
     (minkowskiBound n).factorization p =
       ∑ k ∈ Finset.range (n + 1), n / (p ^ k * (p - 1)) := by
   rw [minkowskiBound_def,
-    Nat.factorization_prod_pow_apply fun q hq ↦ (Finset.mem_filter.1 hq).2]
+    Nat.factorization_prod_pow_apply fun q hq ↦ Nat.prime_of_mem_primesLE hq]
   split_ifs with hpn
   · rfl
   · have hn : n < p - 1 := by
-      simp only [Finset.mem_filter, Finset.mem_range, hp, and_true, not_lt] at hpn
+      simp only [Nat.mem_primesLE, hp, and_true, not_le] at hpn
       omega
     exact (Finset.sum_eq_zero fun k _ ↦ Nat.div_eq_of_lt
       (hn.trans_le (Nat.le_mul_of_pos_left _ (pow_pos hp.pos k)))).symm
+
+/-- Minkowski's bound is monotone for divisibility. -/
+theorem minkowskiBound_dvd_minkowskiBound {m n : ℕ} (h : m ≤ n) :
+    minkowskiBound m ∣ minkowskiBound n := by
+  refine (Nat.factorization_prime_le_iff_dvd (minkowskiBound_pos m).ne'
+    (minkowskiBound_pos n).ne').1 fun p hp ↦ ?_
+  rw [factorization_minkowskiBound m hp, factorization_minkowskiBound n hp]
+  exact (Finset.sum_le_sum fun k _ ↦ Nat.div_le_div_right h).trans
+    (Finset.sum_le_sum_of_subset (Finset.range_mono (Nat.succ_le_succ h)))
+
+/-- The prime divisors of Minkowski's bound `M(n)` are the primes `p ≤ n + 1`. -/
+theorem _root_.Nat.Prime.dvd_minkowskiBound_iff {p : ℕ} (hp : p.Prime) (n : ℕ) :
+    p ∣ minkowskiBound n ↔ p ≤ n + 1 := by
+  rw [minkowskiBound_def]
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · obtain ⟨q, hq, hpq⟩ := hp.prime.exists_mem_finset_dvd h
+    rw [(Nat.prime_dvd_prime_iff_eq hp (Nat.prime_of_mem_primesLE hq)).1 (hp.dvd_of_dvd_pow hpq)]
+    exact Nat.le_of_mem_primesLE hq
+  · have hterm : 0 < n / (p ^ 0 * (p - 1)) := by
+      rw [pow_zero, one_mul]
+      exact Nat.div_pos (by omega) (Nat.sub_pos_of_lt hp.one_lt)
+    have hexp := hterm.trans_le (Finset.single_le_sum (f := fun k ↦ n / (p ^ k * (p - 1)))
+      (fun _ _ ↦ Nat.zero_le _) (Finset.mem_range.2 n.succ_pos))
+    exact (dvd_pow_self p hexp.ne').trans
+      (Finset.dvd_prod_of_mem _ (Nat.mem_primesLE.2 ⟨h, hp⟩))
 
 @[simp]
 theorem minkowskiBound_zero : minkowskiBound 0 = 1 := by decide

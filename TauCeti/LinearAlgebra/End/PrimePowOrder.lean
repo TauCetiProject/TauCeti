@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Trace
-import Mathlib.LinearAlgebra.Charpoly.BaseChange
 import Mathlib.RingTheory.Flat.Basic
 import TauCeti.LinearAlgebra.Charpoly.Trace
 import TauCeti.LinearAlgebra.End.FiniteOrder
@@ -53,14 +52,11 @@ theorem exists_trace_eq_finrank_sub_prime_mul {p : ℕ} (hp : p.Prime) {k : ℕ}
   have htr : LinearMap.trace ℚ V f = finrank ℚ V - p * y := by
     rw [LinearMap.trace_eq_neg_charpoly_nextCoeff]
     linear_combination -hy'
-  refine ⟨y, hy, htr, fun h ↦ ?_, fun h ↦ ?_⟩
-  · -- the trace is the dimension, a condition which can be tested over `ℂ`
-    rw [← LinearMap.baseChange_inj ℚ V ℂ, LinearMap.baseChange_one]
-    refine eq_one_of_trace_eq_finrank (pow_ne_zero k hp.ne_zero) hfC ?_
-    rw [LinearMap.trace_baseChange, htr, h, finrank_baseChange]
-    simp
-  · rw [h, LinearMap.trace_one] at htr
-    have : (p * y : ℚ) = 0 := by linear_combination htr
-    simpa [hp.ne_zero] using this
+  refine ⟨y, hy, htr, ?_⟩
+  -- the trace is the dimension exactly when `f = 1`, which can be tested over `ℂ`
+  rw [← LinearMap.baseChange_inj ℚ V ℂ, LinearMap.baseChange_one,
+    ← trace_eq_finrank_iff (pow_ne_zero k hp.ne_zero) hfC, LinearMap.trace_baseChange, htr,
+    finrank_baseChange]
+  simp [sub_eq_self, hp.ne_zero]
 
 end Module.End
