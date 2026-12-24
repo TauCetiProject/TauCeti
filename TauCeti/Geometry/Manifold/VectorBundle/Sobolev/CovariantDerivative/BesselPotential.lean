@@ -54,6 +54,8 @@ linear Coulomb slice, is in
   `Γ(T*M ⊗ V) = ∇ Γ(V) ⊕ ker ∇*`.
 * `CovariantDerivative.IsMetricCompatible.isTopCompl_range_ker_sobolevCovariantDerivativeCLM`:
   `H^s(T*M ⊗ V) = ∇ H^(s + 1)(V) ⊕ ker ∇*`.
+* `CovariantDerivative.sobolevFormalAdjointCLM_comp_sobolevCovariantDerivativeCLM`: the composite
+  `∇* ∘ ∇` on Sobolev spaces is the action of the rough Laplacian.
 * `CovariantDerivative.isFredholm_sobolevFormalAdjointCLM_comp`:
   `∇*∇ : H^(s + 1)(V) → H^(s - 1)(V)` is Fredholm.
 * `CovariantDerivative.IsMetricCompatible.index_sobolevFormalAdjointCLM_comp`: for a metric
@@ -196,6 +198,18 @@ theorem inclusion_sobolevFormalAdjointCLM (h : t + 1 ≤ s) (hrt : r ≤ t) (α 
       cov.sobolevFormalAdjointCLM A B covT ((add_le_add_left hrt 1).trans h) α :=
   B.inclusion_sobolevDifferentialOperatorCLM A _ _ hrt α
 
+/-- **The connection Laplacian on Sobolev spaces.** The composite
+`∇* ∘ ∇ : H^r(V) → H^s(T*M ⊗ V) → H^t(V)` is the action on Sobolev spaces of the rough Laplacian
+`∇*∇` (`CovariantDerivative.smoothRoughLaplacian`), a differential operator of order at most two. -/
+theorem sobolevFormalAdjointCLM_comp_sobolevCovariantDerivativeCLM (h₁ : t + 1 ≤ s)
+    (h₂ : s + 1 ≤ r) :
+    (cov.sobolevFormalAdjointCLM A B covT h₁).comp (cov.sobolevCovariantDerivativeCLM A B h₂) =
+      A.sobolevDifferentialOperatorCLM A
+        (cov.smoothRoughLaplacian_mem_differentialOperators_two covT)
+        (by push_cast; linarith) := by
+  simp only [smoothRoughLaplacian_eq_smoothFormalAdjoint_comp]
+  exact A.sobolevDifferentialOperatorCLM_comp B A _ _ _ _ _ _
+
 end Operators
 
 /-! ### The connection Laplacian -/
@@ -225,18 +239,6 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
 
 local notation "I₀" => 𝓘(ℝ, CoordinateSpace n)
 
-/-- The composite `∇* ∘ ∇ : H^(s + 1)(V) → H^(s - 1)(V)` is the operator on Sobolev spaces of the
-differential operator `∇* ∘ ∇` of order at most two. -/
-private theorem sobolevFormalAdjointCLM_comp_sobolevCovariantDerivativeCLM
-    (hL : cov.smoothFormalAdjoint covT ∘ₗ cov.smoothCovariantDerivative ∈
-      differentialOperators ℝ C^∞⟮I₀, M; ℝ⟯ Cₛ^∞⟮I₀; F, V⟯ Cₛ^∞⟮I₀; F, V⟯ 2)
-    (h : s - 1 + (2 : ℕ) = s + 1) :
-    (cov.sobolevFormalAdjointCLM A B covT (sub_add_cancel s 1).le).comp
-      (cov.sobolevCovariantDerivativeCLM A B (le_refl (s + 1))) =
-      A.sobolevDifferentialOperatorCLM A hL h.le := by
-  rw [sobolevFormalAdjointCLM_def, sobolevCovariantDerivativeCLM_def,
-    A.sobolevDifferentialOperatorCLM_comp B A _ _ hL _ _ h.le]
-
 /-- **The connection Laplacian is Fredholm on Sobolev spaces.** For a smooth connection `∇` on a
 vector bundle `V` over a compact Riemannian manifold and a smooth connection on its tangent bundle,
 `∇*∇ : H^(s + 1)(V) → H^(s - 1)(V)` is Fredholm for every real `s`, since `∇*∇` is elliptic. No
@@ -244,11 +246,9 @@ metric on `V` is involved. -/
 theorem isFredholm_sobolevFormalAdjointCLM_comp :
     ((cov.sobolevFormalAdjointCLM A B covT (sub_add_cancel s 1).le).comp
       (cov.sobolevCovariantDerivativeCLM A B (le_refl (s + 1)))).IsFredholm := by
-  have hLe := (cov.isSectionLaplaceType_smoothRoughLaplacian covT).isSectionElliptic
-  simp only [smoothRoughLaplacian_eq_smoothFormalAdjoint_comp] at hLe
-  have h : s - 1 + (2 : ℕ) = s + 1 := by push_cast; ring
-  rw [sobolevFormalAdjointCLM_comp_sobolevCovariantDerivativeCLM cov covT A B s _ h]
-  exact hLe.isFredholm_sobolevDifferentialOperatorCLM A A h
+  rw [sobolevFormalAdjointCLM_comp_sobolevCovariantDerivativeCLM]
+  exact (cov.isSectionLaplaceType_smoothRoughLaplacian
+    covT).isSectionElliptic.isFredholm_sobolevDifferentialOperatorCLM A A (by push_cast; ring)
 
 end Laplacian
 
@@ -282,34 +282,6 @@ local notation "I₀" => 𝓘(ℝ, CoordinateSpace n)
 
 namespace IsMetricCompatible
 
-/-- The range of a metric connection `∇` on smooth sections meets the kernel of `∇*` trivially, and
-the range of `∇*` meets the kernel of `∇` trivially. -/
-private theorem disjoint_range_ker (hcov : cov.IsMetricCompatible) :
-    Disjoint (LinearMap.range cov.smoothCovariantDerivative)
-        (LinearMap.ker (cov.smoothFormalAdjoint (leviCivitaConnection I₀ M))) ∧
-      Disjoint (LinearMap.range (cov.smoothFormalAdjoint (leviCivitaConnection I₀ M)))
-        (LinearMap.ker cov.smoothCovariantDerivative) := by
-  let : MeasurableSpace M := borel M
-  have : BorelSpace M := ⟨rfl⟩
-  have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I₀) (n := ∞) (F := F)
-    (V := V)
-  have hμ : HasSmoothPositiveDensity (CoordinateSpace n) (riemannianVolume I₀ M) :=
-    hasSmoothPositiveDensity_riemannianVolume
-  have := hμ.isPositiveDensityMeasure.isOpenPosMeasure
-  -- The one-forms are read on the copy of `Hom(TM, V)` carrying the Hilbert–Schmidt metric.
-  have hadj := hcov.isFormalAdjoint_smoothCovariantDerivative
-  constructor
-  · refine Submodule.disjoint_def.2 ?_
-    rintro _ ⟨σ, rfl⟩ hσ
-    simpa using Submodule.disjoint_def.1 hadj.disjoint_range_ker _ ⟨σ, rfl⟩
-      (by simpa using hσ)
-  · refine Submodule.disjoint_def.2 ?_
-    rintro _ ⟨α, rfl⟩ hα
-    refine Submodule.disjoint_def.1 hadj.symm.disjoint_range_ker _
-      ⟨WithFiberMetric.contMDiffSectionEquiv _ α, ?_⟩ ?_
-    · simp
-    · simpa using hα
-
 /-- For a metric connection `∇` and the Levi-Civita connection, `∇* ∘ ∇` is elliptic, and formally
 self-adjoint for the Riemannian volume. -/
 private theorem isSectionElliptic_and_isFormalAdjoint_comp [MeasurableSpace M] [BorelSpace M]
@@ -336,7 +308,8 @@ theorem isCompl_range_ker_smoothCovariantDerivative (hcov : cov.IsMetricCompatib
   have : BorelSpace M := ⟨rfl⟩
   obtain ⟨hL, hLe, hLL⟩ := hcov.isSectionElliptic_and_isFormalAdjoint_comp
   exact hLe.isCompl_range_ker_of_disjoint hasSmoothPositiveDensity_riemannianVolume hLL
-    hcov.disjoint_range_ker.1 hcov.disjoint_range_ker.2
+    hcov.disjoint_range_smoothCovariantDerivative_ker_smoothFormalAdjoint
+    hcov.disjoint_range_smoothFormalAdjoint_ker_smoothCovariantDerivative
 
 variable (A : SquareChartPartition ι 𝓘(ℝ, CoordinateSpace n) (F →L[ℝ] ℝ)
     (fun x ↦ V x →L[ℝ] DensityBundle 𝓘(ℝ, CoordinateSpace n) M x))
@@ -356,8 +329,9 @@ theorem isTopCompl_range_ker_sobolevCovariantDerivativeCLM (hcov : cov.IsMetricC
   have : BorelSpace M := ⟨rfl⟩
   obtain ⟨hL, hLe, hLL⟩ := hcov.isSectionElliptic_and_isFormalAdjoint_comp
   exact hLe.isTopCompl_range_ker_sobolevDifferentialOperatorCLM_of_disjoint A B _ _
-    hasSmoothPositiveDensity_riemannianVolume hLL hcov.disjoint_range_ker.1
-    hcov.disjoint_range_ker.2 _ _ (by push_cast; ring)
+    hasSmoothPositiveDensity_riemannianVolume hLL
+    hcov.disjoint_range_smoothCovariantDerivative_ker_smoothFormalAdjoint
+    hcov.disjoint_range_smoothFormalAdjoint_ker_smoothCovariantDerivative _ _ (by push_cast; ring)
 
 /-- **The connection Laplacian has index zero on Sobolev spaces.** For a metric connection `∇` over
 a compact Riemannian manifold, `∇*∇ : H^(s + 1)(V) → H^(s - 1)(V)`, which is Fredholm
@@ -368,11 +342,11 @@ theorem index_sobolevFormalAdjointCLM_comp (hcov : cov.IsMetricCompatible) :
       (cov.sobolevCovariantDerivativeCLM A B (le_refl (s + 1)))).index = 0 := by
   let : MeasurableSpace M := borel M
   have : BorelSpace M := ⟨rfl⟩
-  obtain ⟨hL, hLe, hLL⟩ := hcov.isSectionElliptic_and_isFormalAdjoint_comp
-  have h : s - 1 + (2 : ℕ) = s + 1 := by push_cast; ring
-  rw [sobolevFormalAdjointCLM_comp_sobolevCovariantDerivativeCLM cov _ A B s hL h,
-    hLe.index_sobolevDifferentialOperatorCLM A A hasSmoothPositiveDensity_riemannianVolume hLL h,
-    sub_self]
+  rw [sobolevFormalAdjointCLM_comp_sobolevCovariantDerivativeCLM,
+    (cov.isSectionLaplaceType_smoothRoughLaplacian
+      _).isSectionElliptic.index_sobolevDifferentialOperatorCLM A A
+      hasSmoothPositiveDensity_riemannianVolume hcov.isFormalAdjoint_smoothRoughLaplacian
+      (by push_cast; ring), sub_self]
 
 end IsMetricCompatible
 
