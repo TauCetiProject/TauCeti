@@ -38,7 +38,7 @@ theorem fairBit_real_singleton (b : Bool) : fairBit.real {b} = 1 / 2 := by
   simp [Measure.real]
 
 /-- A fair bit has entropy `log 2`, not its base-two value `1`. -/
-example : labelEntropy fairBit id = log 2 := by
+theorem fairBit_labelEntropy : labelEntropy fairBit id = log 2 := by
   simp only [labelEntropy_def, Set.preimage_id, fairBit_real_singleton, Fintype.sum_bool,
     negMulLog, one_div, log_inv]
   ring
@@ -46,10 +46,7 @@ example : labelEntropy fairBit id = log 2 := by
 /-- Enlarging the alphabet `Bool` to `Option Bool` by an unused value leaves the entropy
 unchanged. -/
 example : labelEntropy fairBit (some ∘ id) = log 2 := by
-  rw [labelEntropy_comp_of_injective _ (Option.some_injective Bool)]
-  simp only [labelEntropy_def, Set.preimage_id, fairBit_real_singleton, Fintype.sum_bool,
-    negMulLog, one_div, log_inv]
-  ring
+  rw [labelEntropy_comp_of_injective _ (Option.some_injective Bool), fairBit_labelEntropy]
 
 /-- A constant label has entropy `0`. -/
 example {Ω : Type*} [MeasurableSpace Ω] (μ : Measure Ω) [IsProbabilityMeasure μ] :
