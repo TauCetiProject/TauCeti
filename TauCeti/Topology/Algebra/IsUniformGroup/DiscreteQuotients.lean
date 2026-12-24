@@ -14,14 +14,16 @@ public import Mathlib.Topology.UniformSpace.Cauchy
 Let `G` be a complete group with surjections `g i : G → Q i` whose kernels form a basis of
 neighbourhoods of the identity. Then every family `y i ∈ Q i` compatible along the inclusions
 between these kernels is the family of images of an element of `G`
-(`MonoidHom.exists_forall_eq_of_hasBasis_ker`, additively
-`AddMonoidHom.exists_forall_eq_of_hasBasis_ker`). This is the surjectivity of the map from `G` to
+(`TauCeti.exists_forall_monoidHom_eq_of_hasBasis_ker`, additively
+`TauCeti.exists_forall_addMonoidHom_eq_of_hasBasis_ker`). This is the surjectivity of the map from `G` to
 the inverse limit of the groups `Q i`. No commutativity is needed.
 -/
 
 public section
 
-open Filter Topology Uniformity
+open Filter Topology
+
+namespace TauCeti
 
 /-- **Compatible families in the discrete quotients of a complete group are realized by an
 element.** Let `g i : G → Q i` be surjections from a complete group whose kernels form a basis of
@@ -33,7 +35,7 @@ realized by an element.** Let `g i : G → Q i` be surjections from a complete a
 kernels form a basis of neighbourhoods of zero. A family `y i ∈ Q i` that is compatible, in the
 sense that `g i x = y i` implies `g j x = y j` whenever `ker (g i) ≤ ker (g j)`, comes from an
 element of `G`. -/]
-theorem MonoidHom.exists_forall_eq_of_hasBasis_ker {ι G : Type*} {Q : ι → Type*} [Group G]
+theorem exists_forall_monoidHom_eq_of_hasBasis_ker {ι G : Type*} {Q : ι → Type*} [Group G]
     [UniformSpace G] [IsRightUniformGroup G] [CompleteSpace G] [∀ i, Group (Q i)]
     (g : ∀ i, G →* Q i) (hg : ∀ i, Function.Surjective (g i))
     (hb : (𝓝 (1 : G)).HasBasis (fun _ ↦ True) fun i ↦ ((g i).ker : Set G)) (y : ∀ i, Q i)
@@ -62,3 +64,5 @@ theorem MonoidHom.exists_forall_eq_of_hasBasis_ker {ι G : Type*} {Q : ι → Ty
     simpa using hz
   obtain ⟨z, hz, hz'⟩ := hne.nonempty_of_mem (inter_mem (hx hx') (hF.mem_of_mem (i := i) trivial))
   exact hz.symm.trans hz'
+
+end TauCeti

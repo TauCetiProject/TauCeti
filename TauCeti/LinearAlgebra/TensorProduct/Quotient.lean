@@ -96,6 +96,8 @@ relations, for instance the rationalisation of a module over an integral group r
   `x ↦ 1 ⊗ x` from `M` to `S ⊗[R] M` has kernel `I M`.
 * `TensorProduct.mk_one_bijective_of_ker_le_annihilator`: if `R → S` is surjective and its
   kernel annihilates `M`, then `x ↦ 1 ⊗ x` is a bijection `M → S ⊗[R] M`.
+* `TensorProduct.ker_map_mkQ_le_iff`: the kernel of `M ⊗ N → (M ⧸ P) ⊗ (N ⧸ Q)` is spanned by the
+  pure tensors with first factor in `P` or second factor in `Q`.
 * `LinearMap.cokernel_baseChange_square` and
   `LinearMap.liftQ_baseChange_comp_cokernelBaseChangeEquiv_symm`: `cokernelBaseChangeEquiv` is
   compatible with the quotient maps and with maps induced out of the cokernel.
@@ -248,6 +250,41 @@ theorem quotTensorQuotEquivQuotQuot_symm_mk_mk {I : Ideal R} {P : Submodule R M}
       1 ⊗ₜ Submodule.Quotient.mk x := by
   rw [LinearEquiv.symm_apply_eq, ← map_one (Ideal.Quotient.mk I),
     quotTensorQuotEquivQuotQuot_mk_tmul_mk, map_one, one_smul]
+
+section KerMapMkQ
+
+variable {N : Type*} [AddCommGroup N] [Module R N]
+
+/-- The kernel of `M ⊗ N → (M ⧸ P) ⊗ (N ⧸ Q)` is the submodule spanned by the pure tensors with
+first factor in `P` or second factor in `Q`: it lies in a submodule `K` exactly when `K` contains
+all of these. -/
+theorem ker_map_mkQ_le_iff {P : Submodule R M} {Q : Submodule R N} {K : Submodule R (M ⊗[R] N)} :
+    LinearMap.ker (TensorProduct.map P.mkQ Q.mkQ) ≤ K ↔
+      (∀ x ∈ P, ∀ y, x ⊗ₜ y ∈ K) ∧ ∀ x, ∀ y ∈ Q, x ⊗ₜ y ∈ K := by
+  refine ⟨fun h ↦ ⟨fun x hx y ↦ h ?_, fun x y hy ↦ h ?_⟩, fun ⟨hP, hQ⟩ ↦ ?_⟩
+  · simp [(Submodule.Quotient.mk_eq_zero P).2 hx]
+  · simp [(Submodule.Quotient.mk_eq_zero Q).2 hy]
+  · rw [TensorProduct.map_ker (LinearMap.exact_subtype_mkQ P) P.mkQ_surjective
+      (LinearMap.exact_subtype_mkQ Q) Q.mkQ_surjective, sup_le_iff]
+    constructor
+    · rintro _ ⟨z, rfl⟩
+      induction z with
+      | tmul x y => simpa using hQ x y y.property
+      | add x y hx hy => simpa using add_mem hx hy
+    · rintro _ ⟨z, rfl⟩
+      induction z with
+      | tmul x y => simpa using hP x x.property y
+      | add x y hx hy => simpa using add_mem hx hy
+
+/-- The kernel of `M ⊗ N → (M ⧸ P) ⊗ (N ⧸ Q)` increases with `P` and `Q`. -/
+theorem ker_map_mkQ_mono {P P' : Submodule R M} {Q Q' : Submodule R N} (hP : P ≤ P')
+    (hQ : Q ≤ Q') :
+    LinearMap.ker (TensorProduct.map P.mkQ Q.mkQ) ≤
+      LinearMap.ker (TensorProduct.map P'.mkQ Q'.mkQ) :=
+  have h := ker_map_mkQ_le_iff.1 (le_refl (LinearMap.ker (TensorProduct.map P'.mkQ Q'.mkQ)))
+  ker_map_mkQ_le_iff.2 ⟨fun x hx ↦ h.1 x (hP hx), fun x y hy ↦ h.2 x y (hQ hy)⟩
+
+end KerMapMkQ
 
 section ComapQuotient
 

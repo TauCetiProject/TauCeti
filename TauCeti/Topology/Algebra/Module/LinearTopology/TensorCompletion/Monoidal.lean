@@ -5,10 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Topology.Algebra.Module.LinearTopology.Completion
+public import Mathlib.LinearAlgebra.TensorProduct.Associator
 public import TauCeti.Topology.Algebra.Module.LinearTopology.TensorCompletion.Basic
 import Mathlib.Topology.Algebra.Module.Equiv.Prod
 import TauCeti.LinearAlgebra.TensorProduct.Quotient
+import TauCeti.Topology.Algebra.Module.Span
 import TauCeti.Topology.Algebra.Nonarchimedean.Completion.Basic
 import TauCeti.Topology.UniformSpace.DiscreteUniformity
 
@@ -69,7 +70,8 @@ variable (R V V' W W' : Type*) [CommRing R]
 theorem continuous_tensorComm : Continuous (TensorProduct.comm R V W) := by
   refine (continuous_iff (f := (TensorProduct.comm R V W).toLinearMap)).2 fun P hP ↦ ?_
   obtain ⟨T, U, hT, hU, hTP, hUP⟩ := isOpen_iff.1 hP
-  exact ⟨U, T, hU, hT, fun u hu w ↦ hUP w u hu, fun v t ht ↦ hTP t ht v⟩
+  exact ⟨U, T, hU, hT, fun u hu w ↦ by simpa using hUP w u hu,
+    fun v t ht ↦ by simpa using hTP t ht v⟩
 
 /-- The symmetry isomorphism `V ⊗^! W ≃ W ⊗^! V`. -/
 noncomputable def comm : TensorCompletion R V W ≃L[R] TensorCompletion R W V :=
@@ -142,9 +144,6 @@ noncomputable def prodLeft :
     ((map (.inl R V V') (.id R W)).coprod (map (.inr R V V') (.id R W)))
     (by
       refine ContinuousLinearMap.ext fun x ↦ ?_
-      simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.coprod_apply,
-        ContinuousLinearMap.prod_apply, map_add]
-      simp only [← ContinuousLinearMap.comp_apply, ← map_comp]
       simp)
     (by
       refine continuousLinearMap_ext fun v w ↦ ?_
@@ -163,28 +162,28 @@ theorem prodLeft_symm_apply (x : TensorCompletion R V W × TensorCompletion R V'
     (prodLeft R V V' W).symm x =
       map (.inl R V V') (.id R W) x.1 + map (.inr R V V') (.id R W) x.2 := (rfl)
 
-variable (R W V V') in
 /-- The completed tensor product commutes with binary direct sums in the second factor. -/
-noncomputable def prodRight :
+noncomputable def prodRight (R W V V' : Type*) [CommRing R]
+    [AddCommGroup W] [Module R W] [TopologicalSpace W]
+    [AddCommGroup V] [Module R V] [TopologicalSpace V]
+    [AddCommGroup V'] [Module R V'] [TopologicalSpace V'] :
     TensorCompletion R W (V × V') ≃L[R] TensorCompletion R W V × TensorCompletion R W V' :=
   (comm R W (V × V')).trans <| (prodLeft R V V' W).trans <| .prodCongr (comm R V W) (comm R V' W)
 
 /-- The components of the direct sum decomposition are induced by the two projections. -/
 @[simp]
 theorem prodRight_apply (x : TensorCompletion R W (V × V')) :
-    prodRight R V V' W x = (map (.id R W) (.fst R V V') x, map (.id R W) (.snd R V V') x) :=
-  DFunLike.congr_fun (continuousLinearMap_ext (f := (prodRight R V V' W).toContinuousLinearMap)
+    prodRight R W V V' x = (map (.id R W) (.fst R V V') x, map (.id R W) (.snd R V V') x) :=
+  DFunLike.congr_fun (continuousLinearMap_ext (f := (prodRight R W V V').toContinuousLinearMap)
     (g := (map (.id R W) (.fst R V V')).prod (map (.id R W) (.snd R V V'))) fun w v ↦ by
       simp [prodRight]) x
 
 /-- The inverse of the direct sum decomposition is induced by the two inclusions. -/
 @[simp]
 theorem prodRight_symm_apply (x : TensorCompletion R W V × TensorCompletion R W V') :
-    (prodRight R V V' W).symm x =
+    (prodRight R W V V').symm x =
       map (.id R W) (.inl R V V') x.1 + map (.id R W) (.inr R V V') x.2 := by
-  rw [ContinuousLinearEquiv.symm_apply_eq, prodRight_apply]
-  simp only [map_add, ← ContinuousLinearMap.comp_apply, ← map_comp]
-  simp
+  simp [ContinuousLinearEquiv.symm_apply_eq]
 
 end Prod
 
@@ -231,7 +230,7 @@ theorem isInducing_tensorMap
     obtain ⟨U', hU', hU'U⟩ := hf' U hU
     obtain ⟨T', hT', hT'T⟩ := hg' T hT
     refine mem_comap.2 ⟨_, (isOpen_ker_map_mkQ hU' hT').mem_nhds (zero_mem _), fun z hz ↦ ?_⟩
-    refine ker_map_mkQ_mono hU'U hT'T ?_
+    refine TensorProduct.ker_map_mkQ_mono hU'U hT'T ?_
     rw [Set.mem_preimage, SetLike.mem_coe, LinearMap.mem_ker,
       ← TensorProduct.quotientComapEquivOfSupEqTop_map_mkQ _ _ _ _ (hf U' hU') (hg T' hT'),
       LinearEquiv.map_eq_zero_iff] at hz
@@ -360,7 +359,7 @@ theorem continuous_tensorAssoc : Continuous (TensorProduct.assoc R V W X) := by
     fun z hz x ↦ ?_, fun z y hy ↦ ?_⟩
   · have h : LinearMap.ker (TensorProduct.map U.mkQ T.mkQ) ≤ P.comap
         ((TensorProduct.assoc R V W X).toLinearMap ∘ₗ (TensorProduct.mk R (V ⊗[R] W) X).flip x) :=
-      ker_map_mkQ_le_iff.2 ⟨fun u hu w ↦ by simpa using hUP u hu (w ⊗ₜ x),
+      TensorProduct.ker_map_mkQ_le_iff.2 ⟨fun u hu w ↦ by simpa using hUP u hu (w ⊗ₜ x),
         fun v t ht ↦ by simpa using hSP v _ (hTS t ht x)⟩
     exact h hz
   · induction z with

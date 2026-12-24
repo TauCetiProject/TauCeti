@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Quotient.Basic
 public import TauCeti.Topology.Algebra.Module.LinearTopology.TensorCompletion.Basic
+import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Quotient
+import TauCeti.LinearAlgebra.TensorProduct.Quotient
 import TauCeti.Topology.Algebra.IsUniformGroup.DiscreteQuotients
-import TauCeti.Topology.Algebra.Module.Quotient
 import TauCeti.Topology.UniformSpace.DiscreteUniformity
 
 /-!
@@ -148,28 +150,27 @@ kernels of the projections to `(V / U i) ⊗ (W / T i)` form a basis of neighbou
 theorem hasBasis_nhds_zero_ker_proj :
     (𝓝 (0 : TensorCompletion R V W)).HasBasis (fun _ ↦ True)
       fun i ↦ (LinearMap.ker (proj (hU i) (hT i)).toLinearMap : Set (TensorCompletion R V W)) := by
-  refine ⟨fun S ↦ ⟨fun hS ↦ ?_, fun ⟨i, _, hi⟩ ↦
-    mem_of_superset ((isOpen_ker_proj (hU i) (hT i)).mem_nhds (zero_mem _)) hi⟩⟩
-  obtain ⟨C, ⟨hC, hCc⟩, hCS⟩ := (closed_nhds_basis _).mem_iff.1 hS
-  obtain ⟨⟨U', T'⟩, ⟨hU', hT'⟩, h⟩ := (hasBasis_nhds_zero R V W).mem_iff.1
-    ((Completion.continuous_coe (V ⊗[R] W)).continuousAt.preimage_mem_nhds
-      (by simpa [Completion.coe_zero] using hC))
-  obtain ⟨i, hi, hi'⟩ := hUT U' T' hU' hT'
-  refine ⟨i, trivial, .trans ?_ hCS⟩
-  refine (Completion.denseRange_coe.open_subset_closure_inter
-    (isOpen_ker_proj (hU i) (hT i))).trans (closure_minimal ?_ hCc)
-  rintro _ ⟨hx, z, rfl⟩
-  exact h (ker_map_mkQ_mono hi hi' (by simpa using hx))
+  have hb := (hasBasis_nhds_zero R V W).hasBasis_of_isDenseInducing Completion.isDenseInducing_coe
+  rw [Completion.coe_zero] at hb
+  refine hb.to_hasBasis (fun ⟨U', T'⟩ ⟨hU', hT'⟩ ↦ ?_) fun i _ ↦ ?_
+  · obtain ⟨i, hi, hi'⟩ := hUT U' T' hU' hT'
+    refine ⟨i, trivial, (Completion.denseRange_coe.open_subset_closure_inter
+      (isOpen_ker_proj (hU i) (hT i))).trans (closure_mono ?_)⟩
+    rintro _ ⟨hx, z, rfl⟩
+    exact ⟨z, TensorProduct.ker_map_mkQ_mono hi hi' (by simpa using hx), rfl⟩
+  · exact hb.mem_iff.1 ((isOpen_ker_proj (hU i) (hT i)).mem_nhds (zero_mem _))
 
 include hUT in
 /-- A family in the inverse limit is the family of projections of an element of the completed tensor
 product. -/
 theorem exists_forall_proj_eq {y : ∀ i, (V ⧸ U i) ⊗[R] (W ⧸ T i)} (hy : y ∈ limit U T) :
     ∃ x, ∀ i, proj (hU i) (hT i) x = y i := by
-  refine AddMonoidHom.exists_forall_eq_of_hasBasis_ker
+  refine exists_forall_addMonoidHom_eq_of_hasBasis_ker
     (fun i ↦ (proj (hU i) (hT i)).toLinearMap.toAddMonoidHom)
-    (fun i ↦ proj_surjective (hU i) (hT i)) (hasBasis_nhds_zero_ker_proj hU hT hUT) y
+    (fun i ↦ proj_surjective (hU i) (hT i)) ?_ y
     fun i j hij x hx ↦ ?_
+  · convert hasBasis_nhds_zero_ker_proj hU hT hUT using 2 with i
+    exact Set.ext fun x ↦ by simp [AddMonoidHom.mem_ker]
   -- The kernels may be nested without `U i ≤ U j`, so compare with an index `k` below both.
   obtain ⟨k, hkU, hkT⟩ := hUT (U i ⊓ U j) (T i ⊓ T j) ((hU i).inter (hU j)) ((hT i).inter (hT j))
   obtain ⟨z, hz⟩ := proj_surjective (hU k) (hT k) (y k)

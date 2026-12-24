@@ -17,7 +17,9 @@ A continuous semilinear map between uniform additive groups extends to completio
 and `fromCompletion`), preserving equivariance for any auxiliary uniformly continuous scalar
 actions (`ContinuousLinearMap.completion_smul` and `ContinuousLinearMap.fromCompletion_smul`),
 and reflecting it (`completion_smul_iff`, `fromCompletion_smul_iff`). `fromCompletion` is
-characterized by `ContinuousLinearMap.comp_toComplL_eq_iff`.
+characterized by `ContinuousLinearMap.comp_toComplL_eq_iff`. Continuous semilinear maps from a
+completion to a Hausdorff module are determined on the original module
+(`ContinuousLinearMap.completion_ext`).
 Subtraction of continuous semilinear maps between uniform modules commutes with extension to the
 separated completions (`ContinuousLinearMap.completion_sub`). Extending a compact operator into a
 complete Hausdorff space to the completion of its domain preserves compactness
@@ -37,6 +39,20 @@ public section
 open Topology UniformSpace
 
 namespace ContinuousLinearMap
+
+section Ext
+
+variable {R S E F : Type*} [Semiring R] [Semiring S] {σ : R →+* S}
+  [AddCommGroup E] [UniformSpace E] [IsUniformAddGroup E]
+  [Module R E] [UniformContinuousConstSMul R E]
+  [AddCommMonoid F] [Module S F] [TopologicalSpace F] [T2Space F]
+
+/-- Continuous semilinear maps from a completion to a Hausdorff module agree if they agree on the
+original module. -/
+theorem completion_ext {f g : Completion E →SL[σ] F} (h : ∀ x : E, f x = g x) : f = g :=
+  DFunLike.coe_injective (Completion.ext f.continuous g.continuous h)
+
+end Ext
 
 section Sub
 
@@ -156,10 +172,8 @@ noncomputable def completion (e : E ≃SL[σ] F) : Completion E ≃SL[σ] Comple
   let f := e.toContinuousLinearMap.completion
   let g := e.symm.toContinuousLinearMap.completion
   refine ContinuousLinearEquiv.ofContinuousLinearMap f g ?_ ?_
-  · exact ContinuousLinearMap.ext (congr_fun (Completion.ext (f.continuous.comp g.continuous)
-      continuous_id (fun x => by simp [f, g])))
-  · exact ContinuousLinearMap.ext (congr_fun (Completion.ext (g.continuous.comp f.continuous)
-      continuous_id (fun x => by simp [f, g])))
+  · exact ContinuousLinearMap.completion_ext fun x ↦ by simp [f, g]
+  · exact ContinuousLinearMap.completion_ext fun x ↦ by simp [f, g]
 
 /-- On the original space, the completed equivalence agrees with the original equivalence. -/
 @[simp]
@@ -192,19 +206,22 @@ noncomputable def completionOfIsInducing (f : E →L[R] F) (hf : IsInducing f) (
   let g : F →L[R] Completion E := (Completion.toComplL (S := R)).extend f
   have hg (x : E) : g (f x) = x := by simp [g, ContinuousLinearMap.extend_eq _ hd hu]
   .ofContinuousLinearMap f.completion g.fromCompletion
-    (ContinuousLinearMap.ext <| congr_fun <|
-      Completion.ext (f.completion.comp g.fromCompletion).continuous continuous_id <|
-        congr_fun <| hd.equalizer (by fun_prop) (by fun_prop) <| funext fun x ↦ by simp [hg])
-    (ContinuousLinearMap.ext <| congr_fun <|
-      Completion.ext (g.fromCompletion.comp f.completion).continuous continuous_id fun x ↦ by
-        simp [hg])
+    (ContinuousLinearMap.completion_ext <| congr_fun <|
+      hd.equalizer (by fun_prop) (by fun_prop) <| funext fun x ↦ by simp [hg])
+    (ContinuousLinearMap.completion_ext fun x ↦ by simp [hg])
+
+/-- The equivalence of completions given by an inducing map with dense range is the completion of
+that map. -/
+theorem completionOfIsInducing_apply (f : E →L[R] F) (hf : IsInducing f) (hd : DenseRange f)
+    (x : Completion E) : completionOfIsInducing f hf hd x = f.completion x := by
+  simp [completionOfIsInducing]
 
 /-- On the original space, the equivalence of completions given by an inducing map with dense range
 agrees with that map. -/
 @[simp]
 theorem completionOfIsInducing_coe (f : E →L[R] F) (hf : IsInducing f) (hd : DenseRange f)
     (x : E) : completionOfIsInducing f hf hd x = f x := by
-  simp [completionOfIsInducing]
+  simp [completionOfIsInducing_apply]
 
 /-- The inverse of the equivalence of completions given by an inducing map `f` with dense range
 sends `f x` to `x`. -/
@@ -227,9 +244,7 @@ variable (R E : Type*) [Semiring R] [AddCommGroup E] [UniformSpace E] [IsUniform
 noncomputable def continuousLinearEquivSelf : Completion E ≃L[R] E :=
   .ofContinuousLinearMap (ContinuousLinearMap.id R E).fromCompletion toComplL
     (by ext; simp)
-    (ContinuousLinearMap.ext <| congr_fun <| Completion.ext
-      (toComplL.comp (ContinuousLinearMap.id R E).fromCompletion).continuous continuous_id
-      (by simp))
+    (ContinuousLinearMap.completion_ext (by simp))
 
 variable {E}
 
