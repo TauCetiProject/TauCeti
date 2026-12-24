@@ -13,6 +13,7 @@ public import TauCeti.Statistics.Learning.Risk.Basic
 import Mathlib.Analysis.Convex.Jensen
 import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Series
+import Mathlib.Logic.Equiv.Bool
 import TauCeti.Analysis.Real.Sqrt
 
 /-!
@@ -134,13 +135,11 @@ theorem empiricalRademacherComplexity_labelSign_mul (f : T → Z → ℝ) (b : Z
     empiricalRademacherComplexity (fun t w ↦ labelSign (b w) * f t w) z =
       empiricalRademacherComplexity f z := by
   -- the sign vectors flipped in the coordinates `i` with `b (z i) = false`
-  let e : (Fin n → Bool) ≃ (Fin n → Bool) := Equiv.piCongrRight fun i ↦
-    Function.Involutive.toPerm (xor · (!b (z i))) fun a ↦ by simp
+  let e : (Fin n → Bool) ≃ (Fin n → Bool) :=
+    Equiv.piCongrRight fun i ↦ if b (z i) then Equiv.refl Bool else Equiv.boolNot
   have he (σ : Fin n → Bool) (i : Fin n) :
       labelSign (σ i) * labelSign (b (z i)) = labelSign (e σ i) := by
-    have key (a c : Bool) : labelSign a * labelSign c = labelSign (xor a (!c)) := by
-      cases a <;> cases c <;> simp
-    simpa [e] using key (σ i) (b (z i))
+    cases hb : b (z i) <;> simp [e, hb, labelSign_not]
   simp only [empiricalRademacherComplexity_def, ← mul_assoc, he]
   congr 1
   exact Equiv.sum_comp e fun σ ↦
