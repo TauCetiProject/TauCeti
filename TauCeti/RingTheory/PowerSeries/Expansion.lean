@@ -61,7 +61,7 @@ noncomputable def expansionOfKer (h : RingHom.ker (ε : A →+* R) = Ideal.span 
   (exists_expansion ε h ht).choose
 
 /-- The truncations of the expansion are the jets of the original element. -/
-theorem jet_expansionOfKer (n : ℕ) (x : A) :
+@[simp] theorem jet_expansionOfKer (n : ℕ) (x : A) :
     jet R n (expansionOfKer ε h ht x) =
       (ε.jetEquivOfKer h ht n).symm (Ideal.Quotient.mk _ x) := by
   rw [← principalJet_apply]
@@ -73,7 +73,7 @@ theorem jet_expansionOfKer_eq_mk_iff (n : ℕ) (x : A) (p : R[X]) :
   rw [jet_expansionOfKer, jetEquivOfKer_symm_mk_eq_mk_iff]
 
 /-- The expansion preserves and reflects divisibility by each power of the parameter. -/
-theorem X_pow_dvd_expansionOfKer_iff (n : ℕ) (x : A) :
+@[simp] theorem X_pow_dvd_expansionOfKer_iff (n : ℕ) (x : A) :
     X ^ n ∣ expansionOfKer ε h ht x ↔ t ^ n ∣ x := by
   rw [← jet_eq_zero_iff]
   simpa using jet_expansionOfKer_eq_mk_iff ε h ht n x 0
