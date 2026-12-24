@@ -37,15 +37,15 @@ applies a unitary transformation of the last `q` coordinates to reach a coordina
 * `TauCeti.IsSubBall`: a set is a sub-ball of dimension `m`.
 * `TauCeti.affineSectionSubspace`: the subspace spanned by the vectors `(1, w)` with `w ∈ p + D`,
   for a point `p` and a subspace `D` of `EuclideanSpace 𝕜 q`.
-* `TauCeti.lorentzCoordinateSubspace`: the subspace of the vectors whose coordinates in `q`
+* `TauCeti.inrCoordinateSubspace`: the subspace of the vectors whose coordinates in `q`
   vanish outside a finite set `s`. Its sub-ball is the standard one, `{w | ∀ i ∉ s, w i = 0}`.
 
 ## Main results
 
 * `TauCeti.mem_subBall_iff_submodule_le`: the comparison with the projective model: `w ∈ subBall W`
   exactly when the line `[1 : w]` is contained in `W`.
-* `TauCeti.hasSignature_one_iff`: the form has signature `(1, m)` on `W` exactly when `subBall W` is
-  nonempty and `W` has dimension `m + 1`.
+* `TauCeti.hasSignature_domRestrict₁₂_indefiniteForm_one_iff`: the form has signature `(1, m)`
+  on `W` exactly when `subBall W` is nonempty and `W` has dimension `m + 1`.
 * `TauCeti.subBall_subset_subBall_iff` and `TauCeti.bijOn_subBall`: `W ↦ subBall W` is a bijection
   from the subspaces of signature `(1, m)` onto the sub-balls of dimension `m`.
 * `TauCeti.subBall_affineSectionSubspace`: the sub-ball of `affineSectionSubspace p D` is the
@@ -113,6 +113,10 @@ theorem subBall_inf (W W' : Submodule 𝕜 (Fin 1 ⊕ q → 𝕜)) :
 theorem subBall_top : subBall (⊤ : Submodule 𝕜 (Fin 1 ⊕ q → 𝕜)) = univ :=
   (rfl)
 
+@[simp]
+theorem subBall_bot : subBall (⊥ : Submodule 𝕜 (Fin 1 ⊕ q → 𝕜)) = ∅ :=
+  eq_empty_of_forall_notMem fun _ h ↦ Sum.elim_one_ne_zero _ ((Submodule.mem_bot 𝕜).1 h)
+
 variable [DecidableEq q]
 
 /-- The sub-ball of `W` is nonempty exactly when `W` contains a positive vector. -/
@@ -177,11 +181,11 @@ theorem mk_smul_subBall (g : indefiniteUnitaryGroup (Fin 1) q 𝕜)
   have hd := ballMapDenom_ne_zero (g⁻¹).property (mem_ball_zero_iff.1 w.property).le
   rw [mem_smul_set_iff_inv_smul_mem, ← QuotientGroup.mk_inv, mem_subBall_iff, mem_subBall_iff,
     ProjectiveIndefiniteUnitaryGroup.coe_mk_smul_ball, sumElim_one_ballMap hd,
-    W.smul_mem_iff (inv_ne_zero hd), Subgroup.coe_inv]
-  -- By definition `toLin g • W` is the image of `W` under the linear equivalence `z ↦ g *ᵥ z`,
-  -- whose inverse is `z ↦ g⁻¹ *ᵥ z`.
-  exact (Submodule.mem_map_equiv (p := W)
-    (e := (GeneralLinearGroup.toLin (g : GL (Fin 1 ⊕ q) 𝕜)).toLinearEquiv)).symm
+    W.smul_mem_iff (inv_ne_zero hd), Subgroup.coe_inv, Submodule.units_smul_eq_map_toLinearEquiv,
+    Submodule.mem_map_equiv]
+  -- The inverse of the linear equivalence `z ↦ g *ᵥ z` is `z ↦ g⁻¹ *ᵥ z`.
+  rw [← LinearEquiv.coe_inv, ← LinearMap.GeneralLinearGroup.toLinearEquiv_inv, ← map_inv,
+    LinearMap.GeneralLinearGroup.coe_toLinearEquiv, GeneralLinearGroup.toLin_apply, mulVecLin_apply]
 
 /-- The sub-ball of `g W` is nonempty exactly when the sub-ball of `W` is, that is, `g W` contains a
 positive vector exactly when `W` does. -/
@@ -294,7 +298,7 @@ omit [Fintype q] [DecidableEq q] in
 variable (𝕜) in
 /-- The subspace of the vectors `z` in `Fin 1 ⊕ q → 𝕜` whose coordinates `zᵢ` with `i ∈ q` vanish
 for `i ∉ s`. -/
-def lorentzCoordinateSubspace (s : Finset q) : Submodule 𝕜 (Fin 1 ⊕ q → 𝕜) where
+def inrCoordinateSubspace (s : Finset q) : Submodule 𝕜 (Fin 1 ⊕ q → 𝕜) where
   carrier := {z | ∀ i ∉ s, z (Sum.inr i) = 0}
   add_mem' hx hy i hi := by simp [hx i hi, hy i hi]
   zero_mem' _ _ := rfl
@@ -302,47 +306,61 @@ def lorentzCoordinateSubspace (s : Finset q) : Submodule 𝕜 (Fin 1 ⊕ q → �
 
 omit [Fintype q] [DecidableEq q] in
 @[simp]
-theorem mem_lorentzCoordinateSubspace_iff {s : Finset q} {z : Fin 1 ⊕ q → 𝕜} :
-    z ∈ lorentzCoordinateSubspace 𝕜 s ↔ ∀ i ∉ s, z (Sum.inr i) = 0 :=
+theorem mem_inrCoordinateSubspace_iff {s : Finset q} {z : Fin 1 ⊕ q → 𝕜} :
+    z ∈ inrCoordinateSubspace 𝕜 s ↔ ∀ i ∉ s, z (Sum.inr i) = 0 :=
   Iff.rfl
 
 omit [DecidableEq q] in
 /-- The standard sub-ball: the points whose coordinates outside `s` vanish. -/
-theorem mem_subBall_lorentzCoordinateSubspace_iff {s : Finset q}
+theorem mem_subBall_inrCoordinateSubspace_iff {s : Finset q}
     {w : ball (0 : EuclideanSpace 𝕜 q) 1} :
-    w ∈ subBall (lorentzCoordinateSubspace 𝕜 s) ↔ ∀ i ∉ s, (w : EuclideanSpace 𝕜 q) i = 0 :=
+    w ∈ subBall (inrCoordinateSubspace 𝕜 s) ↔ ∀ i ∉ s, (w : EuclideanSpace 𝕜 q) i = 0 :=
   Iff.rfl
 
+omit [Fintype q] in
+/-- The coordinates `z₀` and `zᵢ`, `i ∈ s`, of the vectors of a coordinate subspace. -/
+private noncomputable def inrCoordinateSubspaceEquiv {s : Finset q} {m : ℕ} (e : Fin m ≃ s) :
+    (Fin 1 ⊕ Fin m → 𝕜) ≃ₗ[𝕜] inrCoordinateSubspace 𝕜 s where
+  toFun y := ⟨Sum.elim (fun i ↦ y (Sum.inl i))
+    (fun i ↦ if h : i ∈ s then y (Sum.inr (e.symm ⟨i, h⟩)) else 0), fun i hi ↦ by simp [hi]⟩
+  invFun z i := (z : Fin 1 ⊕ q → 𝕜) (Sum.map id (fun k ↦ (e k : q)) i)
+  map_add' x y := by
+    ext (i | i)
+    · rfl
+    · by_cases h : i ∈ s <;> simp [h]
+  map_smul' c x := by
+    ext (i | i)
+    · rfl
+    · by_cases h : i ∈ s <;> simp [h]
+  left_inv y := by ext (i | i) <;> simp
+  right_inv z := by
+    ext (i | i)
+    · rfl
+    · by_cases h : i ∈ s
+      · simp [h]
+      · simpa [h] using (z.property i h).symm
+
+omit [Fintype q] [DecidableEq q] in
+/-- The coordinate subspace of the coordinates in `s` has dimension `s.card + 1`. -/
+@[simp]
+theorem finrank_inrCoordinateSubspace (s : Finset q) :
+    finrank 𝕜 (inrCoordinateSubspace 𝕜 s) = s.card + 1 := by
+  classical
+  rw [← (inrCoordinateSubspaceEquiv s.equivFin.symm).finrank_eq, finrank_fintype_fun_eq_card,
+    Fintype.card_sum, Fintype.card_fin, Fintype.card_fin, add_comm]
+
 /-- The form has signature `(1, m)` on the coordinate subspace of `m` coordinates. -/
-theorem hasSignature_lorentzCoordinateSubspace {s : Finset q} {m : ℕ} (hs : s.card = m) :
-    ((indefiniteForm (Fin 1) q 𝕜).domRestrict₁₂ (lorentzCoordinateSubspace 𝕜 s)
-      (lorentzCoordinateSubspace 𝕜 s)).HasSignature 1 m := by
+theorem hasSignature_inrCoordinateSubspace {s : Finset q} {m : ℕ} (hs : s.card = m) :
+    ((indefiniteForm (Fin 1) q 𝕜).domRestrict₁₂ (inrCoordinateSubspace 𝕜 s)
+      (inrCoordinateSubspace 𝕜 s)).HasSignature 1 m := by
   let e : Fin m ≃ s := (s.equivFinOfCardEq hs).symm
-  let E : (Fin 1 ⊕ Fin m → 𝕜) ≃ₗ[𝕜] lorentzCoordinateSubspace 𝕜 s :=
-    { toFun y := ⟨Sum.elim (fun i ↦ y (Sum.inl i))
-        (fun i ↦ if h : i ∈ s then y (Sum.inr (e.symm ⟨i, h⟩)) else 0), fun i hi ↦ by simp [hi]⟩
-      invFun z i := (z : Fin 1 ⊕ q → 𝕜) (Sum.map id (fun k ↦ (e k : q)) i)
-      map_add' x y := by
-        ext (i | i)
-        · rfl
-        · by_cases h : i ∈ s <;> simp [h]
-      map_smul' c x := by
-        ext (i | i)
-        · rfl
-        · by_cases h : i ∈ s <;> simp [h]
-      left_inv y := by ext (i | i) <;> simp
-      right_inv z := by
-        ext (i | i)
-        · rfl
-        · by_cases h : i ∈ s
-          · simp [h]
-          · simpa [h] using (z.property i h).symm }
+  let E := inrCoordinateSubspaceEquiv (𝕜 := 𝕜) e
   refine (hasSignature_indefiniteDiagonal 𝕜 1 m).congr E fun x y ↦ ?_
   have hsum : ∑ i, star ((E x : Fin 1 ⊕ q → 𝕜) (Sum.inr i)) * (E y : Fin 1 ⊕ q → 𝕜) (Sum.inr i) =
       ∑ k, star (x (Sum.inr k)) * y (Sum.inr k) := by
     rw [← Finset.sum_subset s.subset_univ fun i _ hi ↦ by
       rw [(E y).property i hi, mul_zero], ← Finset.sum_coe_sort s, ← e.sum_comp]
-    exact Finset.sum_congr rfl fun k _ ↦ by simp [E]
+    exact Finset.sum_congr rfl fun k _ ↦ by simp [E, inrCoordinateSubspaceEquiv]
   rw [LinearMap.domRestrict₁₂_apply, indefiniteForm_apply_eq_sum, indefiniteForm_apply_eq_sum, hsum]
   -- By definition `E` keeps the coordinate of index `Sum.inl 0`.
   rfl
@@ -354,7 +372,7 @@ private theorem exists_toLin_smul_eq_of_zero_mem
     (h0 : Sum.elim (1 : Fin 1 → 𝕜) (0 : EuclideanSpace 𝕜 q).ofLp ∈ W) {s : Finset q}
     (hs : finrank 𝕜 W = s.card + 1) :
     ∃ g : indefiniteUnitaryGroup (Fin 1) q 𝕜,
-      GeneralLinearGroup.toLin (g : GL (Fin 1 ⊕ q) 𝕜) • W = lorentzCoordinateSubspace 𝕜 s := by
+      GeneralLinearGroup.toLin (g : GL (Fin 1 ⊕ q) 𝕜) • W = inrCoordinateSubspace 𝕜 s := by
   obtain ⟨L, rfl⟩ := exists_affineSectionSubspace_eq h0
   rw [finrank_affineSectionSubspace, Nat.add_right_cancel_iff] at hs
   obtain ⟨b, hb⟩ := L.exists_orthonormalBasis_spanIndices_eq (by simp) hs.symm
@@ -369,19 +387,18 @@ private theorem exists_toLin_smul_eq_of_zero_mem
     rw [h, indefiniteUnitaryGroup.val_fromBlocksHom, fromBlocks_mulVec]
     simp [Function.comp_def]
   refine ⟨k, Submodule.units_smul_eq_of_forall_mem _ (fun z hz ↦ ?_) ?_⟩
-  · rw [GeneralLinearGroup.toLin_apply, mulVecLin_apply, mem_lorentzCoordinateSubspace_iff]
+  · rw [GeneralLinearGroup.toLin_apply, mulVecLin_apply, mem_inrCoordinateSubspace_iff]
     intro i hi
     rw [mem_affineSectionSubspace_iff, smul_zero, sub_zero, ← hb] at hz
     rw [hk, b.repr_eq_zero_of_mem_spanIndices hz (by simpa using hi)]
-  · rw [(hasSignature_lorentzCoordinateSubspace rfl).finrank_eq, finrank_affineSectionSubspace, hs,
-      add_comm]
+  · rw [finrank_inrCoordinateSubspace, finrank_affineSectionSubspace, hs]
 
 /-- **Normal form of subspaces under `U(1, q)`**: a subspace containing a positive vector is carried
 by an element of `U(1, q)` to the coordinate subspace of any `s` with `s.card + 1 = dim W`. -/
-theorem exists_toLin_smul_eq_lorentzCoordinateSubspace (hW : (subBall W).Nonempty) {s : Finset q}
+theorem exists_toLin_smul_eq_inrCoordinateSubspace (hW : (subBall W).Nonempty) {s : Finset q}
     (hs : finrank 𝕜 W = s.card + 1) :
     ∃ g : indefiniteUnitaryGroup (Fin 1) q 𝕜,
-      GeneralLinearGroup.toLin (g : GL (Fin 1 ⊕ q) 𝕜) • W = lorentzCoordinateSubspace 𝕜 s := by
+      GeneralLinearGroup.toLin (g : GL (Fin 1 ⊕ q) 𝕜) • W = inrCoordinateSubspace 𝕜 s := by
   -- Move a point of the sub-ball to the centre.
   obtain ⟨w, hw⟩ := hW
   obtain ⟨u, hu⟩ := indefiniteUnitaryGroup.exists_ballMap_zero_eq (mem_ball_zero_iff.1 w.property)
@@ -421,8 +438,8 @@ theorem exists_toLin_smul_eq (hW : (subBall W).Nonempty) (hW' : (subBall W').Non
       GeneralLinearGroup.toLin (g : GL (Fin 1 ⊕ q) 𝕜) • W = W' := by
   obtain ⟨m, hm⟩ := exists_finrank_eq_add_one hW
   obtain ⟨s, rfl⟩ := exists_finset_card_eq hm
-  obtain ⟨g, hg⟩ := exists_toLin_smul_eq_lorentzCoordinateSubspace hW hm
-  obtain ⟨g', hg'⟩ := exists_toLin_smul_eq_lorentzCoordinateSubspace hW' (h ▸ hm)
+  obtain ⟨g, hg⟩ := exists_toLin_smul_eq_inrCoordinateSubspace hW hm
+  obtain ⟨g', hg'⟩ := exists_toLin_smul_eq_inrCoordinateSubspace hW' (h ▸ hm)
   refine ⟨g'⁻¹ * g, ?_⟩
   rw [Subgroup.coe_mul, map_mul, mul_smul, hg, Subgroup.coe_inv, map_inv, inv_smul_eq_iff, hg']
 
@@ -430,7 +447,7 @@ theorem exists_toLin_smul_eq (hW : (subBall W).Nonempty) (hW' : (subBall W').Non
 
 /-- **The subspaces of signature `(1, m)`** are the subspaces of dimension `m + 1` which contain a
 positive vector, that is, whose sub-ball is nonempty. -/
-theorem hasSignature_one_iff {m : ℕ} :
+theorem hasSignature_domRestrict₁₂_indefiniteForm_one_iff {m : ℕ} :
     ((indefiniteForm (Fin 1) q 𝕜).domRestrict₁₂ W W).HasSignature 1 m ↔
       (subBall W).Nonempty ∧ finrank 𝕜 W = m + 1 := by
   constructor
@@ -442,16 +459,15 @@ theorem hasSignature_one_iff {m : ℕ} :
     simp [indefiniteDiagonal]
   · rintro ⟨hW, hm⟩
     obtain ⟨s, rfl⟩ := exists_finset_card_eq hm
-    obtain ⟨g, hg⟩ := exists_toLin_smul_eq_lorentzCoordinateSubspace hW hm
+    obtain ⟨g, hg⟩ := exists_toLin_smul_eq_inrCoordinateSubspace hW hm
     -- Transport the orthonormal basis of the coordinate subspace by `g⁻¹`.
-    -- By definition `toLin g • W` is the image of `W` under the linear equivalence of `g`.
-    let e : W ≃ₗ[𝕜] lorentzCoordinateSubspace 𝕜 s :=
+    let e : W ≃ₗ[𝕜] inrCoordinateSubspace 𝕜 s :=
       LinearEquiv.ofSubmodules (GeneralLinearGroup.toLin (g : GL (Fin 1 ⊕ q) 𝕜)).toLinearEquiv
-        W _ (by rw [← hg]; rfl)
+        W _ ((Submodule.units_smul_eq_map_toLinearEquiv _ W).symm.trans hg)
     have he (x : W) : (e x : Fin 1 ⊕ q → 𝕜) = (g : GL (Fin 1 ⊕ q) 𝕜).val *ᵥ x := by
       rw [LinearEquiv.ofSubmodules_apply, LinearMap.GeneralLinearGroup.coe_toLinearEquiv,
         GeneralLinearGroup.toLin_apply, mulVecLin_apply]
-    refine (hasSignature_lorentzCoordinateSubspace rfl).congr e.symm fun x y ↦ ?_
+    refine (hasSignature_inrCoordinateSubspace rfl).congr e.symm fun x y ↦ ?_
     obtain ⟨x, rfl⟩ := e.surjective x
     obtain ⟨y, rfl⟩ := e.surjective y
     rw [e.symm_apply_apply, e.symm_apply_apply, LinearMap.domRestrict₁₂_apply,
@@ -471,7 +487,7 @@ variable {m : ℕ} {S S' : Set (ball (0 : EuclideanSpace 𝕜 q) 1)}
 theorem isSubBall_iff :
     IsSubBall m S ↔ S.Nonempty ∧ ∃ W : Submodule 𝕜 (Fin 1 ⊕ q → 𝕜),
       finrank 𝕜 W = m + 1 ∧ subBall W = S := by
-  simp only [IsSubBall, hasSignature_one_iff]
+  simp only [IsSubBall, hasSignature_domRestrict₁₂_indefiniteForm_one_iff]
   constructor
   · rintro ⟨W, ⟨h, hm⟩, rfl⟩
     exact ⟨h, W, hm, rfl⟩
@@ -485,7 +501,7 @@ theorem isSubBall_subBall_iff :
     IsSubBall m (subBall W) ↔
       ((indefiniteForm (Fin 1) q 𝕜).domRestrict₁₂ W W).HasSignature 1 m := by
   refine ⟨fun ⟨W', hW', h⟩ ↦ ?_, fun h ↦ ⟨W, h, rfl⟩⟩
-  have hne := (hasSignature_one_iff.1 hW').1
+  have hne := (hasSignature_domRestrict₁₂_indefiniteForm_one_iff.1 hW').1
   rwa [← (subBall_inj hne).1 h]
 
 /-- **`W ↦ subBall W` is a bijection** from the subspaces of signature `(1, m)` onto the sub-balls
@@ -495,7 +511,7 @@ theorem bijOn_subBall (m : ℕ) :
       {W | ((indefiniteForm (Fin 1) q 𝕜).domRestrict₁₂ W W).HasSignature 1 m}
       {S | IsSubBall m S} :=
   ⟨fun W hW ↦ ⟨W, hW, rfl⟩, fun _ hW _ _ h ↦
-    (subBall_inj (hasSignature_one_iff.1 hW).1).1 h, fun _ h ↦ h⟩
+    (subBall_inj (hasSignature_domRestrict₁₂_indefiniteForm_one_iff.1 hW).1).1 h, fun _ h ↦ h⟩
 
 theorem IsSubBall.nonempty (h : IsSubBall m S) : S.Nonempty :=
   (isSubBall_iff.1 h).1
@@ -503,8 +519,8 @@ theorem IsSubBall.nonempty (h : IsSubBall m S) : S.Nonempty :=
 /-- The dimension of a sub-ball is well defined. -/
 theorem IsSubBall.eq_of_isSubBall {m' : ℕ} (h : IsSubBall m S) (h' : IsSubBall m' S) : m = m' := by
   obtain ⟨W, hW, rfl⟩ := h
-  have h₁ := (hasSignature_one_iff.1 hW).2
-  have h₂ := (hasSignature_one_iff.1 (isSubBall_subBall_iff.1 h')).2
+  have h₁ := (hasSignature_domRestrict₁₂_indefiniteForm_one_iff.1 hW).2
+  have h₂ := (hasSignature_domRestrict₁₂_indefiniteForm_one_iff.1 (isSubBall_subBall_iff.1 h')).2
   omega
 
 /-- The dimension of a sub-ball is at most the dimension of the ball. -/
@@ -515,9 +531,9 @@ theorem IsSubBall.le_card (h : IsSubBall m S) : m ≤ Fintype.card q := by
 
 /-- The points of the ball whose coordinates outside `s` vanish form a sub-ball of dimension
 `s.card`. -/
-theorem isSubBall_subBall_lorentzCoordinateSubspace (s : Finset q) :
-    IsSubBall s.card (subBall (lorentzCoordinateSubspace 𝕜 s)) :=
-  ⟨_, hasSignature_lorentzCoordinateSubspace rfl, rfl⟩
+theorem isSubBall_subBall_inrCoordinateSubspace (s : Finset q) :
+    IsSubBall s.card (subBall (inrCoordinateSubspace 𝕜 s)) :=
+  ⟨_, hasSignature_inrCoordinateSubspace rfl, rfl⟩
 
 /-- **Sub-balls are affine sections**: the sub-balls of dimension `m` are the nonempty intersections
 of the ball with affine subspaces of dimension `m`. -/
@@ -621,10 +637,10 @@ theorem IsSubBall.exists_smul_eq (h : IsSubBall m S) (h' : IsSubBall m S') :
 
 /-- Every sub-ball of dimension `s.card` is carried by an element of `PU(1, q)` to the standard one,
 the set of points whose coordinates outside `s` vanish. -/
-theorem IsSubBall.exists_smul_eq_subBall_lorentzCoordinateSubspace {s : Finset q}
+theorem IsSubBall.exists_smul_eq_subBall_inrCoordinateSubspace {s : Finset q}
     (h : IsSubBall s.card S) :
     ∃ γ : ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜,
-      γ • S = subBall (lorentzCoordinateSubspace 𝕜 s) :=
-  h.exists_smul_eq (isSubBall_subBall_lorentzCoordinateSubspace s)
+      γ • S = subBall (inrCoordinateSubspace 𝕜 s) :=
+  h.exists_smul_eq (isSubBall_subBall_inrCoordinateSubspace s)
 
 end TauCeti

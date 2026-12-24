@@ -102,7 +102,7 @@ theorem finrank_offCenterPlane : finrank ℂ offCenterPlane = 2 := by
 theorem hasSignature_offCenterPlane :
     ((indefiniteForm (Fin 1) (Fin 2) ℂ).domRestrict₁₂
       offCenterPlane offCenterPlane).HasSignature 1 1 := by
-  refine hasSignature_one_iff.2 ⟨subBall_nonempty_iff.2
+  refine hasSignature_domRestrict₁₂_indefiniteForm_one_iff.2 ⟨subBall_nonempty_iff.2
     ⟨Sum.elim (1 : Fin 1 → ℂ) ![1 / 2, 0], by simp [mem_offCenterPlane_iff], ?_⟩,
     finrank_offCenterPlane⟩
   rw [re_indefiniteForm_self_of_mem_offCenterPlane (by simp [mem_offCenterPlane_iff])]
@@ -134,7 +134,7 @@ theorem subBall_span_null :
 example (m : ℕ) : ¬ ((indefiniteForm (Fin 1) (Fin 2) ℂ).domRestrict₁₂
     (ℂ ∙ (Sum.elim (1 : Fin 1 → ℂ) ![1, 0] : Fin 1 ⊕ Fin 2 → ℂ))
     (ℂ ∙ (Sum.elim (1 : Fin 1 → ℂ) ![1, 0] : Fin 1 ⊕ Fin 2 → ℂ))).HasSignature 1 m :=
-  fun h ↦ (hasSignature_one_iff.1 h).1.ne_empty subBall_span_null
+  fun h ↦ (hasSignature_domRestrict₁₂_indefiniteForm_one_iff.1 h).1.ne_empty subBall_span_null
 
 /-- The hyperplane `z₀ = 0`, on which the form is negative definite, contains no point of the
 ball. -/
@@ -147,6 +147,6 @@ theorem subBall_ker_proj :
 example (m : ℕ) : ¬ ((indefiniteForm (Fin 1) (Fin 2) ℂ).domRestrict₁₂
     (LinearMap.ker (LinearMap.proj (Sum.inl 0) : (Fin 1 ⊕ Fin 2 → ℂ) →ₗ[ℂ] ℂ))
     (LinearMap.ker (LinearMap.proj (Sum.inl 0) : (Fin 1 ⊕ Fin 2 → ℂ) →ₗ[ℂ] ℂ))).HasSignature 1 m :=
-  fun h ↦ (hasSignature_one_iff.1 h).1.ne_empty subBall_ker_proj
+  fun h ↦ (hasSignature_domRestrict₁₂_indefiniteForm_one_iff.1 h).1.ne_empty subBall_ker_proj
 
 end TauCeti.SubBallExamples

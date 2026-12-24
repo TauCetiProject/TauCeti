@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.SesquilinearForm
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup
+public import TauCeti.LinearAlgebra.SesquilinearForm.SignedHermitianSpace.Basic
 import TauCeti.Algebra.Star.Pi
 import TauCeti.LinearAlgebra.Matrix.SesquilinearForm
 
@@ -16,18 +17,19 @@ import TauCeti.LinearAlgebra.Matrix.SesquilinearForm
 The indefinite unitary group `U(p, q)` preserves the form `⟨z, w⟩ = star z ⬝ᵥ J *ᵥ w` on
 `p ⊕ q → R`, with `J = diag(1, -1)` the matrix `LieAlgebra.Orthogonal.indefiniteDiagonal p q R`.
 This file names that form as a sesquilinear map, conjugate-linear in the first variable, so that
-restrictions to subspaces, orthogonal complements and isometry groups are available for it.
+restrictions to subspaces, orthogonal complements and isometry groups are available for it. Since
+the form is hermitian and nondegenerate, it makes `p ⊕ q → R` a hermitian space.
 
 ## Main definitions
 
 * `TauCeti.Matrix.indefiniteForm`: the form, as a sesquilinear map.
+* `TauCeti.Matrix.indefiniteHermitianSpace`: the hermitian space `p ⊕ q → R` with this form.
 
 ## Main results
 
 * `TauCeti.Matrix.indefiniteUnitaryGroup.indefiniteForm_mulVec_mulVec`: `U(p, q)` preserves the
   form.
-* `TauCeti.Matrix.isRefl_indefiniteForm` and `TauCeti.Matrix.separatingLeft_indefiniteForm`: the
-  form is reflexive and nondegenerate.
+* `TauCeti.Matrix.isRefl_indefiniteForm`: the form is reflexive.
 -/
 
 public section
@@ -57,22 +59,24 @@ theorem indefiniteForm_apply_eq_sum (z w : p ⊕ q → R) :
       ∑ i, star (z (Sum.inl i)) * w (Sum.inl i) - ∑ j, star (z (Sum.inr j)) * w (Sum.inr j) := by
   simp [indefiniteForm_apply, dotProduct, indefiniteDiagonal, mulVec_diagonal, sub_eq_add_neg]
 
-/-- The form is hermitian. -/
-theorem indefiniteForm_swap (z w : p ⊕ q → R) :
-    indefiniteForm p q R w z = starRingEnd R (indefiniteForm p q R z w) := by
-  simp [indefiniteForm_apply, dotProduct, indefiniteDiagonal, mulVec_diagonal, starRingEnd_apply,
-    mul_comm]
+variable (p q R) in
+/-- The **hermitian space of signature `(p, q)`**: the module `p ⊕ q → R` with the form
+`TauCeti.Matrix.indefiniteForm p q R`, which is hermitian and nondegenerate. -/
+noncomputable def indefiniteHermitianSpace :
+    SignedHermitianSpace R (p ⊕ q → R) (starRingEnd R) 1 :=
+  .ofMatrix (indefiniteDiagonal p q R) isHermitian_indefiniteDiagonal <|
+    separatingLeft_def.2 fun v h ↦ dotProduct_eq_zero v fun w ↦ by
+      simpa only [mulVec_mulVec, indefiniteDiagonal_mul_indefiniteDiagonal, one_mulVec] using
+        h (indefiniteDiagonal p q R *ᵥ w)
+
+@[simp]
+theorem indefiniteHermitianSpace_form :
+    (indefiniteHermitianSpace p q R).form = indefiniteForm p q R :=
+  SignedHermitianSpace.ofMatrix_form _ _ _
 
 /-- The form is reflexive. -/
-theorem isRefl_indefiniteForm : (indefiniteForm p q R).IsRefl := fun z w h ↦ by
-  rw [indefiniteForm_swap, h, map_zero]
-
-/-- The form is nondegenerate. -/
-theorem separatingLeft_indefiniteForm : (indefiniteForm p q R).SeparatingLeft := by
-  refine fun z hz ↦ funext fun i ↦ ?_
-  have h := hz (Pi.single i 1)
-  rcases i with i | i <;>
-    simpa [indefiniteForm_apply, indefiniteDiagonal, ← diagonal_apply] using h
+theorem isRefl_indefiniteForm : (indefiniteForm p q R).IsRefl :=
+  indefiniteHermitianSpace_form (p := p) (q := q) (R := R) ▸ (indefiniteHermitianSpace p q R).isRefl
 
 /-- Elements of `U(p, q)` preserve the form. -/
 @[simp]

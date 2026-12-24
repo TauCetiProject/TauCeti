@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.HomogeneousSpace
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.SubBall.Basic
 public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Isometry
 public import TauCeti.LinearAlgebra.SesquilinearForm.IsometryGroup.OrthogonalSum
+import TauCeti.LinearAlgebra.GeneralLinearGroup.SubmoduleOrbit
 import TauCeti.LinearAlgebra.SesquilinearForm.SignedHermitianSpace.Orthogonal.Basic
 
 /-!
@@ -70,13 +71,10 @@ theorem re_indefiniteForm_self_neg_of_mem_orthogonalBilin (hW : (subBall W).None
 complement for the form of signature `(1, q)`. -/
 theorem isCompl_orthogonalBilin_indefiniteForm (hW : (subBall W).Nonempty) :
     IsCompl W (W.orthogonalBilin (indefiniteForm (Fin 1) q 𝕜)) := by
-  let H := SignedHermitianSpace.ofMatrix (indefiniteDiagonal (Fin 1) q 𝕜)
-    isHermitian_indefiniteDiagonal (Nondegenerate.of_det_ne_zero
-      ((isUnit_iff_isUnit_det _).1 isUnit_indefiniteDiagonal).ne_zero).separatingLeft
-  have hH : H.form = indefiniteForm (Fin 1) q 𝕜 := SignedHermitianSpace.ofMatrix_form _ _ _
-  rw [← hH]
-  refine H.isCompl_orthogonalBilin ((H.separatingLeft_domRestrict_iff W).2 ?_)
-  rw [hH]
+  rw [← indefiniteHermitianSpace_form]
+  refine SignedHermitianSpace.isCompl_orthogonalBilin _
+    ((SignedHermitianSpace.separatingLeft_domRestrict_iff _ W).2 ?_)
+  rw [indefiniteHermitianSpace_form]
   refine Submodule.disjoint_def.2 fun z hz hz' ↦ ?_
   by_contra h0
   have h := re_indefiniteForm_self_neg_of_mem_orthogonalBilin hW hz' h0
@@ -151,12 +149,11 @@ theorem mem_range_unitaryProdHom_iff (hW : (subBall W).Nonempty)
   have hg : W.map ((unitaryGroupOf.equivIsometryGroup (indefiniteDiagonal (Fin 1) q 𝕜) g :
       (Fin 1 ⊕ q → 𝕜) ≃ₗ[𝕜] (Fin 1 ⊕ q → 𝕜)) : (Fin 1 ⊕ q → 𝕜) →ₗ[𝕜] (Fin 1 ⊕ q → 𝕜)) =
         GeneralLinearGroup.toLin (g : GL (Fin 1 ⊕ q) 𝕜) • W := by
-    rw [Units.smul_def, Submodule.pointwise_smul_def]
-    congr 1
-    refine LinearMap.ext fun x ↦ ?_
-    rw [LinearEquiv.coe_toLinearMap, unitaryGroupOf.equivIsometryGroup_apply,
-      DistribSMul.toLinearMap_apply, Module.End.smul_def, GeneralLinearGroup.toLin_apply,
-      mulVecLin_apply]
+    rw [Submodule.units_smul_eq_map_toLinearEquiv]
+    congr 2
+    ext1 x
+    rw [unitaryGroupOf.equivIsometryGroup_apply, LinearMap.GeneralLinearGroup.coe_toLinearEquiv,
+      GeneralLinearGroup.toLin_apply, mulVecLin_apply]
   rw [← hg, ← LinearMap.mem_range_isometryGroupProdHom_iff isRefl_indefiniteForm
     (isCompl_orthogonalBilin_indefiniteForm hW)]
   simp only [MonoidHom.mem_range, unitaryProdHom, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
