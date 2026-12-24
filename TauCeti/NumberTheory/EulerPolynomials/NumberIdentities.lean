@@ -29,7 +29,6 @@ at `1/2`. For the reverse identity, we evaluate the expansion about `1/2` at `0`
 * `TauCeti.bernoulli_eval_inv_four`: `Bₙ(1/4) = -((2ⁿ - 2) Bₙ + n 𝐄_{n-1})/4ⁿ` for every `n`
   (DLMF 24.4.31).
 * `TauCeti.bernoulli_eval_inv_four_of_odd`: `Bₙ(1/4) = -n 𝐄_{n-1}/4ⁿ` for odd `n`.
-* `TauCeti.eulerNumber_eq_sum_euler_eval_zero`: `𝐄ₙ = ∑_{k ≤ n} (n choose k) 2ᵏ Eₖ(0)`.
 * `TauCeti.eulerNumber_two_mul_eq_sum_bernoulli`: `𝐄_{2n}` as a sum over `B₂, B₄, …, B_{2n}`
   (DLMF 24.4.17).
 * `TauCeti.bernoulli_two_mul_eq_sum_eulerNumber`: for `n ≠ 0`, `B_{2n}` as a sum over
@@ -48,8 +47,7 @@ open Finset
 
 namespace TauCeti
 
-open Polynomial (euler euler_eq_sum_eval_zero euler_eq_bernoulli euler_eval_zero
-  euler_eval_zero_of_even)
+open Polynomial (euler euler_eq_bernoulli euler_eval_zero euler_eval_zero_of_even)
 
 /-- **Values of the Bernoulli polynomials at `1/4`** (DLMF 24.4.31):
 `Bₙ(1/4) = -((2ⁿ - 2) Bₙ + n 𝐄_{n-1})/4ⁿ`, with the signed Euler numbers `𝐄`. At `n = 0` the term
@@ -89,19 +87,6 @@ theorem bernoulli_eval_inv_four_of_odd {n : ℕ} (hn : Odd n) :
     · norm_num
     · rw [bernoulli_eq_zero_of_odd hn (by grind), mul_zero]
   rw [bernoulli_eval_inv_four, h, zero_add]
-
-/-- The signed Euler numbers through the values of the Euler polynomials at `0`:
-`𝐄ₙ = ∑_{k ≤ n} (n choose k) 2ᵏ Eₖ(0)`. -/
-theorem eulerNumber_eq_sum_euler_eval_zero (n : ℕ) :
-    (eulerNumber n : ℚ) = ∑ k ∈ range (n + 1), n.choose k * 2 ^ k * (euler k).eval 0 := by
-  rw [eulerNumber_eq_two_pow_mul_euler_eval, euler_eq_sum_eval_zero, Polynomial.eval_finsetSum,
-    mul_sum]
-  refine sum_congr rfl fun k hk ↦ ?_
-  have h2 : (2 : ℚ) ^ n = 2 ^ k * 2 ^ (n - k) := by
-    rw [← pow_add, Nat.add_sub_of_le (mem_range_succ_iff.1 hk)]
-  simp only [Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_pow, Polynomial.eval_X,
-    inv_pow, h2]
-  field_simp
 
 /-- **Euler numbers through Bernoulli numbers** (DLMF 24.4.17):
 `𝐄_{2n} = 1 - ∑_{k=1}^n (2n choose 2k-1) 2^{2k} (2^{2k} - 1) B_{2k}/(2k)`. -/
