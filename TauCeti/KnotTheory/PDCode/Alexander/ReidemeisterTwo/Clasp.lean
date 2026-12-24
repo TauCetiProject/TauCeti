@@ -8,8 +8,8 @@ module
 public import Mathlib.Algebra.Module.Basic
 public import Mathlib.Data.Fin.VecNotation
 import Mathlib.Data.Fintype.Basic
-import Mathlib.LinearAlgebra.AffineSpace.AffineMap
 import Mathlib.Tactic.FinCases
+import TauCeti.Algebra.Module.Basic
 
 /-!
 # Shared Alexander clasp algebra
@@ -88,13 +88,8 @@ theorem clasp_relations {a₀ a₁ c₀ c₁ : R} {x₀ x₁ x₂ x₃ : M}
     (hx₃ : x₃ = a₁ • x₁ + (1 - a₁) • x₂) :
     c₀ • x₃ + (1 - c₀) • x₂ = x₁ ∧
       c₁ • x₂ + (1 - c₁) • x₁ = x₀ := by
-  -- The relations compose affine combinations along a line, whose parameters multiply.
-  have key {c a : R} {x y : M} (h : c * a = 1) :
-      c • (a • x + (1 - a) • y) + (1 - c) • y = x := by
-    rw [add_comm, add_comm (a • x), ← AffineMap.lineMap_apply_module,
-      ← AffineMap.lineMap_apply_module, AffineMap.lineMap_lineMap_right, h,
-      AffineMap.lineMap_apply_one]
-  exact ⟨hx₃ ▸ key h₀, hx₂ ▸ key h₁⟩
+  exact ⟨hx₃ ▸ smul_add_one_sub_smul_cancel h₀ x₁ x₂,
+    hx₂ ▸ smul_add_one_sub_smul_cancel h₁ x₀ x₁⟩
 
 /-- The second crossing's relations hold for the prescribed clasp values when its weights are
 left inverses of the weights at the first-crossing slots joined by arcs. -/
