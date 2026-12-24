@@ -54,6 +54,9 @@ For a Jacobson ring `R` which is not a field and a field `K` containing `R`, the
 (`TauCeti.AlgebraicGeometry.not_isImmersion_SpecMap_algebraMap`): the range of an immersion is
 locally closed, and a locally closed point of a Jacobson space is closed. An example is the generic
 point of `Spec R` for `R` a polynomial ring over a field.
+
+The residue-field points determine maps out of a reduced scheme even when the target is not
+separated (`AlgebraicGeometry.ext_of_forall_fromSpecResidueField_eq`).
 -/
 
 public section
@@ -221,6 +224,25 @@ end Pullback
 end AlgebraicGeometry.Scheme.Hom
 
 namespace AlgebraicGeometry
+
+universe u
+
+/-- Morphisms out of a reduced scheme agree if they agree at every residue-field point.
+The target need not be separated. -/
+theorem ext_of_forall_fromSpecResidueField_eq {X Y : Scheme.{u}} [IsReduced X] {f g : X ⟶ Y}
+    (h : ∀ x : X, X.fromSpecResidueField x ≫ f = X.fromSpecResidueField x ≫ g) : f = g := by
+  have hrange : Set.range (𝟙 X : X ⟶ X) ⊆ Set.range (Limits.equalizer.ι f g) := by
+    rintro _ ⟨x, rfl⟩
+    refine ⟨Limits.equalizer.lift (X.fromSpecResidueField x) (h x) default, ?_⟩
+    -- The point on the right is the image of `x` under the identity.
+    change _ = x
+    rw [← Scheme.Hom.comp_apply, Limits.equalizer.lift_ι, Scheme.fromSpecResidueField_apply]
+  obtain ⟨k, hk⟩ :=
+    Scheme.Hom.exists_comp_eq_of_isImmersion_of_range_subset (𝟙 X) (Limits.equalizer.ι f g) hrange
+  calc
+    f = k ≫ Limits.equalizer.ι f g ≫ f := by rw [← Category.assoc, hk, Category.id_comp]
+    _ = k ≫ Limits.equalizer.ι f g ≫ g := by rw [Limits.equalizer.condition]
+    _ = g := by rw [← Category.assoc, hk, Category.id_comp]
 
 /-- Immersions are stable under precomposition with open immersions. -/
 instance IsImmersion.respectsLeft_isOpenImmersion :
