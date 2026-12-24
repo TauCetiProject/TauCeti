@@ -11,8 +11,8 @@ public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Spec
 
 import TauCeti.Algebra.Lie.AdjointAction.DividedPower
 import TauCeti.Algebra.Polynomial.Laurent.AlgebraMap
+import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Torus.AtOne
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Serre.Basic
-import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.ToralBinomial.PowerParameter
 
 /-!
 # The classical relations in the integral form at `v = 1`
@@ -118,10 +118,6 @@ section Generic
 
 variable [FaithfulSMul ℤ[T;T⁻¹] K]
 
-variable (K) in
-private theorem generic_pow {d : ℕ} (hd : 0 < d) : IsGenericQuantumParameter (v ^ d) :=
-  (isGenericQuantumParameter_laurentParameter K).pow hd
-
 private theorem lie_map_toralBinomial (hR : algebraMap ℤ[T;T⁻¹] R (T 1) = 1)
     (hφ : ∀ y, φ ⟨k D v y, k_mem_integralForm y⟩ = 1) {d : ℕ} (hd : 0 < d) {z : Y} {n : ℤ}
     {h x : integralForm D K} (hh : h.val = toralBinomial D v (v ^ d) z 0 1)
@@ -132,53 +128,82 @@ private theorem lie_map_toralBinomial (hR : algebraMap ℤ[T;T⁻¹] R (T 1) = 1
     refine Subtype.ext ?_
     rw [Subalgebra.coe_add, coe_evalPow_smul, coe_evalPow_smul, laurentEval_T,
       laurentEval_laurentQuantumInteger (u := laurentParameterUnit K ^ d)
-        (by simpa using (generic_pow K hd).sub_inv_ne_zero)]
+        (by simpa using ((isGenericQuantumParameter_laurentParameter K).pow hd).sub_inv_ne_zero)]
     simpa [hh, hx'] using toralBinomial_one_mul_of_k_mul hx
   have h' := congrArg φ key
   simp only [map_mul, map_add, map_evalPow_smul hR, hφ, mul_one, laurentEval_T, one_zpow,
     Units.val_one, one_smul, laurentEval_one_laurentQuantumInteger, Int.cast_smul_eq_zsmul R] at h'
   rw [Ring.lie_def, h', add_sub_cancel_left]
 
-/-- If `x` is an `A`-combination of the `[T; 0 choose n]` and `T [T; 0 choose n]` whose values at
-the `v^N`, for `N ∈ ℕ`, are `0` at `v = 1`, then there is such a combination in which the two
-coefficients at each `n` have sum `0` at `v = 1`. -/
-private theorem exists_eq_sum_of_mem_toralBinomialSpan (hR : algebraMap ℤ[T;T⁻¹] R (T 1) = 1)
-    {x : K[T;T⁻¹]} (hx : x ∈ toralBinomialSpan K 0)
-    (h₀ : ∀ N : ℕ, ∃ p, laurentEval (laurentParameterUnit K ^ N) x = algebraMap ℤ[T;T⁻¹] K p ∧
-      algebraMap ℤ[T;T⁻¹] R p = 0) :
-    ∃ (s : Finset ℕ) (a b : ℕ → ℤ[T;T⁻¹]),
-      x = ∑ n ∈ s, (a n • toralBinomialPolynomial v 0 n +
-        b n • (T 1 * toralBinomialPolynomial v 0 n)) ∧
-      ∀ n ∈ s, algebraMap ℤ[T;T⁻¹] R (a n + b n) = 0 := by
-  rw [toralBinomialSpan_def, Submodule.span_union, Submodule.mem_sup] at hx
-  obtain ⟨_, ha, _, hb, rfl⟩ := hx
-  obtain ⟨a, rfl⟩ := Finsupp.mem_span_range_iff_exists_finsupp.mp ha
-  obtain ⟨b, rfl⟩ := Finsupp.mem_span_range_iff_exists_finsupp.mp hb
-  rw [Finsupp.sum_of_support_subset a subset_union_left _ (by simp),
-    Finsupp.sum_of_support_subset b subset_union_right _ (by simp), ← sum_add_distrib] at h₀ ⊢
-  refine ⟨a.support ∪ b.support, a, b, rfl, fun n hn => ?_⟩
-  induction n using Nat.strong_induction_on with
-  | _ n ih =>
-    obtain ⟨p, hp, hp₀⟩ := h₀ n
-    have key : ∑ m ∈ a.support ∪ b.support, (a m + b m * T n) * laurentQuantumBinomial n m = p := by
-      refine FaithfulSMul.algebraMap_injective ℤ[T;T⁻¹] K (Eq.trans ?_ hp)
-      rw [map_sum, map_sum]
-      refine sum_congr rfl fun m _ => ?_
-      rw [map_add, AlgHom.map_smul_of_tower, AlgHom.map_smul_of_tower]
-      simp only [map_add, map_mul, Algebra.smul_def, laurentEval_T_one,
-        laurentEval_pow_toralBinomialPolynomial_zero_laurentParameter _
-          (quantumFactorial_ne_zero (isGenericQuantumParameter_laurentParameter K) m),
-        algebraMap_T_eq_laurentParameter_zpow, zpow_natCast, Units.val_pow_eq_pow_val,
-        val_laurentParameterUnit]
-      ring
-    have h := congrArg (algebraMap ℤ[T;T⁻¹] R) key
-    rw [map_sum, hp₀, sum_eq_single_of_mem n hn fun m hm hmn => ?_] at h
-    · simpa [algebraMap_T_eq_one hR] using h
-    · rcases hmn.lt_or_gt with hlt | hlt
-      · have := ih m hlt hm
-        simp only [map_add, map_mul, algebraMap_T_eq_one hR, mul_one] at this ⊢
-        rw [this, zero_mul]
-      · rw [laurentQuantumBinomial_eq_zero_of_lt hlt, mul_zero, map_zero]
+/-- The map `e_y ↦ K_y` from the toral part of the integral form to `U_A`. -/
+private noncomputable def toralMap : integralToralSubalgebra K Y →ₐ[ℤ[T;T⁻¹]] integralForm D K :=
+  (((torusAlgHom D v).restrictScalars ℤ[T;T⁻¹]).comp
+    (integralToralSubalgebra K Y).val).codRestrict _ fun t =>
+      integralFormTorus_le_integralForm D <| by
+        rw [integralFormTorus_eq_map]
+        exact Subalgebra.mem_map.mpr ⟨t, t.property, rfl⟩
+
+omit [FaithfulSMul ℤ[T;T⁻¹] K] in
+private theorem coe_toralMap (t : integralToralSubalgebra K Y) :
+    (toralMap t : integralForm D K).val = torusAlgHom D v t := by
+  rw [toralMap, AlgHom.coe_codRestrict, AlgHom.comp_apply, AlgHom.restrictScalars_apply,
+    Subalgebra.val_apply]
+
+omit [FaithfulSMul ℤ[T;T⁻¹] K] in
+private theorem toralMap_single (y : Y) :
+    (toralMap ⟨_, single_mem_integralToralSubalgebra y⟩ : integralForm D K) =
+      ⟨k D v y, k_mem_integralForm y⟩ :=
+  Subtype.ext <| by rw [coe_toralMap, torusAlgHom_single, one_smul]
+
+omit [FaithfulSMul ℤ[T;T⁻¹] K] in
+private theorem toralMap_toralBinomial (y : Y) (c : ℤ) (m : ℕ) :
+    (toralMap ⟨_, groupAlgebraEval_toralBinomialPolynomial_mem_integralToralSubalgebra y c m⟩ :
+      integralForm D K) = ⟨_, toralBinomial_mem_integralForm y c m⟩ :=
+  Subtype.ext <| (coe_toralMap _).trans <|
+    (torusAlgHom_groupAlgebraEval D y _).trans (toralBinomial_def ..).symm
+
+/-- `[e_(dy); 0 choose 1]` in `v^d` lies in the toral part of the integral form. -/
+private theorem groupAlgebraEval_nsmul_mem (d : ℕ) (y : Y) :
+    groupAlgebraEval K (d • y) (toralBinomialPolynomial (v ^ d) 0 1) ∈
+      integralToralSubalgebra K Y := by
+  have h : toralBinomialSubalgebra K ≤ (integralToralSubalgebra K Y).comap
+      ((groupAlgebraEval K y).restrictScalars ℤ[T;T⁻¹]) := by
+    rw [toralBinomialSubalgebra_def]
+    refine Algebra.adjoin_le ?_
+    rintro _ ((rfl | rfl) | ⟨⟨c, m⟩, rfl⟩) <;>
+      simp only [SetLike.mem_coe, Subalgebra.mem_comap, AlgHom.restrictScalars_apply]
+    · simpa using single_mem_integralToralSubalgebra (K := K) y
+    · simpa using single_mem_integralToralSubalgebra (K := K) (-y)
+    · exact groupAlgebraEval_toralBinomialPolynomial_mem_integralToralSubalgebra y c m
+  have hu : groupAlgebraUnit K (d • y) = groupAlgebraUnit K y ^ (d : ℤ) := by
+    rw [groupAlgebraUnit_def, groupAlgebraUnit_def, ofAdd_nsmul, map_pow, zpow_natCast]
+  rw [groupAlgebraEval, hu, ← laurentEval_comp_mapDomainAlgHom_mulRight, AlgHom.comp_apply]
+  exact h (mapDomainAlgHom_mulRight_toralBinomialPolynomial_mem_toralBinomialSubalgebra
+    (isGenericQuantumParameter_laurentParameter K) d 0 1)
+
+/-- `[e_d; 0 choose 1]` in `v^d` and `[e_1; 0 choose 1]` in `v` agree at `v = 1`: both have the
+value `s(1)` under the character attached to `s : ℤ → ℤ`. -/
+private theorem ofToral_eq_binomial (hR : algebraMap ℤ[T;T⁻¹] R (T 1) = 1) {d : ℕ} (hd : 0 < d) :
+    ToralAtOne.ofToral R ⟨_, groupAlgebraEval_nsmul_mem (K := K) d (1 : ℤ)⟩ =
+      ToralAtOne.binomial K R (1 : ℤ) 0 1 := by
+  refine ToralAtOne.ext_character hR fun s => ?_
+  have hs : s.integralToralCharacter ⟨_, groupAlgebraEval_nsmul_mem (K := K) d (1 : ℤ)⟩ =
+      evalPow d (signedLaurentQuantumBinomial (s 1 + 0) 1) := by
+    refine FaithfulSMul.algebraMap_injective ℤ[T;T⁻¹] K ?_
+    have hu : Units.map (laurentEval (R := K) (laurentParameterUnit K) : K[T;T⁻¹] →* K)
+        (groupAlgebraUnit K (s (d • 1))) = (laurentParameterUnit K ^ d) ^ s 1 :=
+      Units.ext <| by
+        rw [Units.coe_map, MonoidHom.coe_ofClass, val_groupAlgebraUnit, map_nsmul, nsmul_eq_mul,
+          ← zpow_natCast, ← zpow_mul]
+        exact laurentEval_T _ _
+    rw [AddMonoidHom.algebraMap_integralToralCharacter, ← groupAlgebraEval_map,
+      ← AlgHom.comp_apply, comp_laurentEval, hu, algebraMap_evalPow,
+      ← laurentEval_zpow_toralBinomialPolynomial _ _ _ (by
+        simpa using quantumFactorial_ne_zero
+          ((isGenericQuantumParameter_laurentParameter K).pow hd) 1)]
+    simp
+  rw [ToralAtOne.character_binomial, ToralAtOne.character_ofToral, hs, algebraMap_evalPow_eq hR,
+    laurentEval_one_signedLaurentQuantumBinomial]
 
 /-- `[K_(dy); 0 choose 1]_(v^d) = [K_y; 0 choose 1]_v` at `v = 1`. -/
 private theorem map_toralBinomial_nsmul (hR : algebraMap ℤ[T;T⁻¹] R (T 1) = 1)
@@ -186,58 +211,47 @@ private theorem map_toralBinomial_nsmul (hR : algebraMap ℤ[T;T⁻¹] R (T 1) =
     {a b : integralForm D K}
     (ha : a.val = toralBinomial D v (v ^ d) (d • y) 0 1) (hb : b.val = toralBinomial D v v y 0 1) :
     φ a = φ b := by
-  have hv := isGenericQuantumParameter_laurentParameter K
-  have hval (N : ℕ) : laurentEval ((laurentParameterUnit K ^ N) ^ d)
-      (toralBinomialPolynomial (v ^ d) 0 1) =
-        algebraMap ℤ[T;T⁻¹] K (evalPow d (laurentQuantumBinomial N 1)) := by
-    have h := laurentEval_zpow_toralBinomialPolynomial (laurentParameterUnit K ^ d) N 0 (m := 1)
-      (by simpa using quantumFactorial_ne_zero (generic_pow K hd) 1)
-    rwa [zpow_natCast, add_zero, signedLaurentQuantumBinomial_natCast, Units.val_pow_eq_pow_val,
-      val_laurentParameterUnit, ← algebraMap_evalPow, pow_right_comm] at h
-  obtain ⟨s, p, q, hx, hpq⟩ := exists_eq_sum_of_mem_toralBinomialSpan hR (sub_mem
-    ((mem_toralBinomialSubalgebra_iff hv).mp
-      (mapDomainAlgHom_mulRight_toralBinomialPolynomial_mem_toralBinomialSubalgebra hv d 0 1))
-    (toralBinomialPolynomial_mem_toralBinomialSpan 0 1)) fun N =>
-      ⟨evalPow d (laurentQuantumBinomial N 1) - laurentQuantumBinomial N 1, by
-        rw [map_sub, map_sub, ← AlgHom.comp_apply, laurentEval_comp_mapDomainAlgHom_mulRight,
-          zpow_natCast, hval, laurentEval_pow_toralBinomialPolynomial_zero_laurentParameter _
-            (quantumFactorial_ne_zero hv 1)], by
-        rw [map_sub, algebraMap_evalPow_eq hR, algebraMap_eq_laurentEval 1 hR, sub_self]⟩
-  have key : a - b = ∑ n ∈ s, (p n • ⟨_, toralBinomial_mem_integralForm y 0 n⟩ +
-      q n • (⟨_, k_mem_integralForm y⟩ * ⟨_, toralBinomial_mem_integralForm y 0 n⟩)) := by
-    have h := congrArg (laurentEval (kUnitsHom D v (.ofAdd y))) hx
-    rw [map_sub, ← AlgHom.comp_apply, laurentEval_comp_mapDomainAlgHom_mulRight, zpow_natCast,
-      ← map_pow, ← ofAdd_nsmul, ← toralBinomial_def, ← toralBinomial_def, ← ha, ← hb,
-      map_sum] at h
-    refine Subtype.ext (h.trans ?_)
-    rw [AddSubmonoidClass.coe_finsetSum]
-    refine sum_congr rfl fun n _ => ?_
-    rw [map_add, AlgHom.map_smul_of_tower, AlgHom.map_smul_of_tower, map_mul (laurentEval _),
-      laurentEval_T_one, val_kUnitsHom, ← toralBinomial_def, Subalgebra.coe_add,
-      Subalgebra.coe_smul, Subalgebra.coe_smul, Subalgebra.coe_mul]
-  rw [← sub_eq_zero, ← map_sub, key, map_sum]
-  refine sum_eq_zero fun n hn => ?_
-  rw [map_add, map_smul, map_smul, map_mul, hφ, one_mul, ← add_smul, ← algebraMap_smul R, hpq n hn,
-    zero_smul]
+  let g : ℤ →+ Y := zmultiplesHom Y y
+  have h := congrArg (ToralAtOne.lift (φ.comp (toralMap.comp (g.integralToralMap (K := K))))
+    fun n => by
+      rw [AlgHom.comp_apply, AlgHom.comp_apply, AddMonoidHom.integralToralMap_single,
+        toralMap_single, hφ]) (ofToral_eq_binomial (K := K) hR hd)
+  rw [ToralAtOne.lift_ofToral, ToralAtOne.lift_binomial] at h
+  simp only [AlgHom.comp_apply, AddMonoidHom.integralToralMap_toralBinomial,
+    toralMap_toralBinomial] at h
+  refine (congrArg φ (Subtype.ext ?_)).trans (h.trans (congrArg φ (Subtype.ext ?_)))
+  · rw [ha, coe_toralMap, AddMonoidHom.coe_integralToralMap, ← groupAlgebraEval_map,
+      torusAlgHom_groupAlgebraEval, toralBinomial_def]
+    simp [g]
+  · simp [g, hb]
 
-omit [FaithfulSMul ℤ[T;T⁻¹] K] in
+/-- `y ↦ [K_y; 0 choose 1]` is additive where every `K_y` is `1`, by the quantum Vandermonde
+identity. -/
 private theorem map_toralBinomial_add (hφ : ∀ y, φ ⟨k D v y, k_mem_integralForm y⟩ = 1) (y z : Y) :
     φ ⟨_, toralBinomial_mem_integralForm (y + z) 0 1⟩ =
       φ ⟨_, toralBinomial_mem_integralForm y 0 1⟩ +
         φ ⟨_, toralBinomial_mem_integralForm z 0 1⟩ := by
-  have key : (⟨_, toralBinomial_mem_integralForm (y + z) 0 1⟩ : integralForm D K) =
-      ⟨_, k_mem_integralForm z⟩ * ⟨_, toralBinomial_mem_integralForm y 0 1⟩ +
-        ⟨_, k_mem_integralForm (-y)⟩ * ⟨_, toralBinomial_mem_integralForm z 0 1⟩ :=
-    Subtype.ext (toralBinomial_add_zero_one _ _ _ y z)
-  rw [key, map_add, map_mul, map_mul, hφ, hφ, one_mul, one_mul]
+  have h₀ (y : Y) : φ ⟨_, toralBinomial_mem_integralForm y 0 0⟩ = 1 := by
+    rw [← map_one φ]
+    exact congrArg φ (Subtype.ext (toralBinomial_zero ..))
+  have h := congrArg (φ.comp toralMap) (integralToralSubalgebra_toralBinomial_add (m := 1)
+    (fun s _ => zpow_sub_zpow_neg_ne_zero (isGenericQuantumParameter_laurentParameter K) s)
+      y z 0 0)
+  simp only [Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk, sum_range_succ, sum_range_zero,
+    AlgHom.comp_apply, map_add, map_mul, map_pow, toralMap_single,
+    toralMap_toralBinomial, hφ, h₀, one_pow, mul_one, one_mul, zero_mul, sub_zero, T_zero,
+    one_smul, zero_add, add_zero, Nat.sub_self, Nat.sub_zero] at h
+  rw [h, add_comm]
 
 private theorem dividedPower_e_one (i : ι) :
     quantumDividedPower (v ^ D.symmetrizer i) (e D v i) 1 = e D v i :=
-  quantumDividedPower_one (generic_pow K (D.symmetrizer_pos i)).sub_inv_ne_zero _
+  quantumDividedPower_one
+    (isGenericQuantumParameter_laurentParameter_pow_symmetrizer D K i).sub_inv_ne_zero _
 
 private theorem dividedPower_f_one (i : ι) :
     quantumDividedPower (v ^ D.symmetrizer i) (f D v i) 1 = f D v i :=
-  quantumDividedPower_one (generic_pow K (D.symmetrizer_pos i)).sub_inv_ne_zero _
+  quantumDividedPower_one
+    (isGenericQuantumParameter_laurentParameter_pow_symmetrizer D K i).sub_inv_ne_zero _
 
 /-- The relation `[n]! x^(n) = xⁿ` at `v = 1`. -/
 private theorem factorial_smul_map (hR : algebraMap ℤ[T;T⁻¹] R (T 1) = 1) {d : ℕ} (hd : 0 < d)
@@ -247,9 +261,10 @@ private theorem factorial_smul_map (hR : algebraMap ℤ[T;T⁻¹] R (T 1) = 1) {
   have key : evalPow d (laurentQuantumFactorial n) • a = b ^ n := by
     refine Subtype.ext ?_
     rw [coe_evalPow_smul, laurentEval_laurentQuantumFactorial (u := laurentParameterUnit K ^ d)
-      (by simpa using (generic_pow K hd).sub_inv_ne_zero), Subalgebra.coe_pow, ha, hb]
+      (by simpa using ((isGenericQuantumParameter_laurentParameter K).pow hd).sub_inv_ne_zero),
+      Subalgebra.coe_pow, ha, hb]
     simpa using quantumFactorial_smul_quantumDividedPower
-      (quantumFactorial_ne_zero (generic_pow K hd) n) x
+      (quantumFactorial_ne_zero ((isGenericQuantumParameter_laurentParameter K).pow hd) n) x
   rw [← map_pow, ← key, map_evalPow_smul hR, laurentEval_one_laurentQuantumFactorial,
     Nat.cast_smul_eq_nsmul R]
 
@@ -262,7 +277,7 @@ private theorem map_mul_map (hR : algebraMap ℤ[T;T⁻¹] R (T 1) = 1) {d : ℕ
     refine Subtype.ext ?_
     rw [coe_evalPow_smul, laurentEval_laurentQuantumBinomial, Subalgebra.coe_mul, ha, ha, ha,
       quantumDividedPower_mul_quantumDividedPower x
-        (quantumFactorial_ne_zero (generic_pow K hd) _)]
+        (quantumFactorial_ne_zero ((isGenericQuantumParameter_laurentParameter K).pow hd) _)]
     simp
   rw [← map_mul, key, map_evalPow_smul hR, laurentEval_one_laurentQuantumBinomial,
     Nat.cast_smul_eq_nsmul R]
@@ -274,7 +289,8 @@ private theorem ad_pow_map_eq_zero (hR : algebraMap ℤ[T;T⁻¹] R (T 1) = 1) {
     (h : serreSum D v x i j = 0) :
     (LieAlgebra.ad R B (φ (a i 1)) ^ (-D.cartan i j).toNat) ⁅φ (a i 1), φ (a j 1)⁆ = 0 := by
   have h₁ (l : ι) : (a l 1).val = x l := by
-    rw [ha, quantumDividedPower_one (generic_pow K (D.symmetrizer_pos l)).sub_inv_ne_zero]
+    rw [ha, quantumDividedPower_one
+      (isGenericQuantumParameter_laurentParameter_pow_symmetrizer D K l).sub_inv_ne_zero]
   rw [← ad_pow_succ_apply, ← D.serreLength_eq_toNat_add_one hij]
   refine LieAlgebra.ad_pow_apply_eq_zero_of_sum_eq_zero (a := fun n => φ (a i n))
     (fun n _ => factorial_smul_map hR (D.symmetrizer_pos i) (ha i n) (h₁ i)) ?_
@@ -574,7 +590,7 @@ theorem isSerreSystem (hR : algebraMap ℤ[T;T⁻¹] R (T 1) = 1) :
     IsSerreSystem R D.cartan (simpleH D R) (fun i => dividedE D R i 1)
       (fun i => dividedF D R i 1) := by
   have hs (i j : ι) : quantumFactorial (v ^ D.symmetrizer i) (D.serreLength i j) ≠ 0 :=
-    quantumFactorial_ne_zero (generic_pow 𝕂 (D.symmetrizer_pos i)) _
+    quantumFactorial_ne_zero (isGenericQuantumParameter_laurentParameter_pow_symmetrizer D 𝕂 i) _
   exact
     { lie_H_H := fun i j => (commute_simpleH_simpleH i j).lie_eq
       lie_E_F_self := lie_dividedE_one_dividedF_one_self
