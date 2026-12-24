@@ -102,15 +102,17 @@ lemma simplicesNerve_map (f : S ⟶ T) :
 /-- The last vertex map commutes with the simplicial operators. -/
 private lemma map_lastVertices_whiskerLeft {k l : ℕ} (f : ⦋l⦌ ⟶ ⦋k⦌)
     (s : ComposableArrows S.Elementsᵒᵖ k) :
-    S.map (ComposableArrows.lastVertices (((Functor.Elements.π S).leftOp.mapComposableArrows l).obj
+    S.map (ComposableArrows.lastVertices (((Functor.Elements.πOp S).mapComposableArrows l).obj
         (s.whiskerLeft (SimplexCategory.toCat.map f).toFunctor))).op
         (s.obj (f.toOrderHom (Fin.last l))).unop.val =
       S.map f.op (S.map (ComposableArrows.lastVertices
-        (((Functor.Elements.π S).leftOp.mapComposableArrows k).obj s)).op s.right.unop.val) := by
+        (((Functor.Elements.πOp S).mapComposableArrows k).obj s)).op s.right.unop.val) := by
   have h := ComposableArrows.lastVertices_whiskerLeft_comp
-    (((Functor.Elements.π S).leftOp.mapComposableArrows k).obj s) f
+    (((Functor.Elements.πOp S).mapComposableArrows k).obj s) f
   refine (congrArg (S.map _)
     (s.map (homOfLE (Fin.le_last (f.toOrderHom (Fin.last l))))).unop.map_val).symm.trans ?_
+  -- By definition, the underlying string of the reindexed string is the reindexed underlying
+  -- string, and the map of `s` in `h` is the underlying map of the one in the goal.
   refine (S.map_comp_apply _ _ _).symm.trans (.trans ?_ (S.map_comp_apply _ _ _))
   exact congr(S.map (Quiver.Hom.op $h) s.right.unop.val)
 
@@ -122,7 +124,7 @@ def lastVertexMap : simplicesNerve.{u} ⟶ 𝟭 SSet.{u} where
   app S :=
     { app n := ↾fun s : ComposableArrows S.Elementsᵒᵖ n.unop.len ↦
         S.map (ComposableArrows.lastVertices
-          (((Functor.Elements.π S).leftOp.mapComposableArrows _).obj s)).op s.right.unop.val
+          (((Functor.Elements.πOp S).mapComposableArrows _).obj s)).op s.right.unop.val
       naturality _ _ f := ConcreteCategory.hom_ext _ _ fun s ↦
         map_lastVertices_whiskerLeft f.unop s }
   naturality _ _ f := NatTrans.ext (funext fun _ ↦ ConcreteCategory.hom_ext _ _ fun _ ↦
@@ -133,7 +135,7 @@ map of last vertices of the underlying string of the simplex category. -/
 lemma lastVertexMap_app_app {k : ℕ} (s : ComposableArrows S.Elementsᵒᵖ k) :
     dsimp% (lastVertexMap.app S).app (op ⦋k⦌) s =
       S.map (ComposableArrows.lastVertices
-        (((Functor.Elements.π S).leftOp.mapComposableArrows k).obj s)).op s.right.unop.val :=
+        (((Functor.Elements.πOp S).mapComposableArrows k).obj s)).op s.right.unop.val :=
   (rfl)
 
 /-- The last vertex map sends the vertex of the nerve given by an `n`-simplex `x` to the last vertex
@@ -142,9 +144,10 @@ of `x`. -/
 lemma lastVertexMap_app_nerveEquiv_symm (x : S.Elementsᵒᵖ) :
     dsimp% (lastVertexMap.app S).app (op ⦋0⦌) (nerveEquiv.symm x) =
       S.map (SimplexCategory.const ⦋0⦌ x.unop.obj.unop (Fin.last _)).op x.unop.val := by
-  have h := ComposableArrows.lastVertices_eq_const_zero
-    (((Functor.Elements.π S).leftOp.mapComposableArrows 0).obj (nerveEquiv.symm x))
-  exact congr(S.map (Quiver.Hom.op $h) x.unop.val)
+  refine (lastVertexMap_app_app (nerveEquiv.symm x)).trans ?_
+  rw [ComposableArrows.lastVertices_eq_const_zero]
+  -- The only object of the string `nerveEquiv.symm x` is `x`, by definition.
+  rfl
 
 /-! ### The edges that preserve the last vertex -/
 
@@ -189,11 +192,11 @@ lemma lastVertexMap_app_eq_σ {e : ComposableArrows S.Elementsᵒᵖ 1} (he : e 
     dsimp% (lastVertexMap.app S).app (op ⦋1⦌) e =
       S.σ 0 (S.map (SimplexCategory.const ⦋0⦌ e.right.unop.obj.unop (Fin.last _)).op
         e.right.unop.val) := by
-  refine .trans ?_ (S.map_comp_apply _ _ _)
-  have h := ComposableArrows.lastVertices_eq_const_one
-    (((Functor.Elements.π S).leftOp.mapComposableArrows 1).obj e)
-    ((TauCeti.SimplexCategory.preservesTop_iff _).1 he)
-  exact congr(S.map (Quiver.Hom.op $h) e.right.unop.val)
+  rw [lastVertexMap_app_app, ComposableArrows.lastVertices_eq_const_one _
+    ((TauCeti.SimplexCategory.preservesTop_iff _).1 ((mem_lastVertexEdges_iff e).1 he)),
+    SimplicialObject.σ_def, ← S.map_comp_apply, ← op_comp]
+  -- A map `⦋1⦌ ⟶ ⦋0⦌ ⟶ ⦋m⦌` whose second map is constant is constant, by definition.
+  rfl
 
 /-- The last vertex map sends the edges that preserve the last vertex to degenerate edges. -/
 lemma lastVertexMap_app_mem_degenerate {e : (simplicesNerve.obj S) _⦋1⦌}
@@ -219,7 +222,7 @@ lemma exists_mem_lastVertexEdges_of_app_eq (f : S ⟶ T) {e : ComposableArrows T
     ∃ e' : ComposableArrows S.Elementsᵒᵖ 1, e' ∈ S.lastVertexEdges ∧ e'.right.unop = .mk x ∧
       (simplicesNerve.map f).app (op ⦋1⦌) e' = e := by
   obtain ⟨e', rfl, h⟩ := NatTrans.exists_mapElements_mapComposableArrows_obj_eq f e x hx
-  exact ⟨e', he, h, rfl⟩
+  exact ⟨e', (simplicesNerve_map_app_mem_lastVertexEdges_iff f e').1 he, h, rfl⟩
 
 /-! ### Monomorphisms and colimits -/
 
@@ -257,6 +260,9 @@ private lemma coproductIsoStrings_hom_ι_apply (S : SSet.{u}) {k : ℕ}
     congr($(HasColimit.ι_isoOfNatIso_hom (Discrete.compNatIsoDiscrete g S) ⟨d⟩) x)
   have h' : (Types.coproductIso.{0, u} (S.obj ∘ g)).hom (Sigma.ι (S.obj ∘ g) d x) = ⟨d, x⟩ :=
     congr($(Types.coproductIso_ι_comp_hom.{0, u} (S.obj ∘ g) d) x)
+  simp only [coproductIsoStrings, Iso.trans_hom, ConcreteCategory.comp_apply]
+  -- `h` and `h'` compute the first two isomorphisms, and the third one is the inverse of
+  -- `Functor.composableArrowsElementsOpEquiv`, which sends `⟨d, x⟩` to `d.elementsOpMk x`.
   exact congrArg (Functor.composableArrowsElementsOpEquiv S k).symm
     ((congrArg (Types.coproductIso.{0, u} (S.obj ∘ g)).hom h).trans h')
 
@@ -272,10 +278,20 @@ private noncomputable def coproductIsoSimplicesNerve (n : SimplexCategoryᵒᵖ)
     have h : colimMap (Functor.whiskerLeft G f) (colimit.ι (G ⋙ S) ⟨d⟩ x) =
         colimit.ι (G ⋙ T) ⟨d⟩ (f.app (op d.right) x) :=
       congr($(ι_colimMap (Functor.whiskerLeft G f) ⟨d⟩) x)
-    exact (congrArg (coproductIsoStrings T n.unop.len).hom h).trans
-      ((coproductIsoStrings_hom_ι_apply T d _).trans
-        ((NatTrans.mapComposableArrows_obj_elementsOpMk f d x).symm.trans
-          (congrArg ((simplicesNerve.map f).app n) (coproductIsoStrings_hom_ι_apply S d x).symm)))
+    -- By definition, the first functor sends `f` to `colimMap (Functor.whiskerLeft G f)`, and
+    -- `simplicesNerve.map f` applies `(NatTrans.mapElements f).op` to strings.
+    calc
+      _ = (coproductIsoStrings T n.unop.len).hom
+            (colimMap (Functor.whiskerLeft G f) (colimit.ι (G ⋙ S) ⟨d⟩ x)) := rfl
+      _ = (coproductIsoStrings T n.unop.len).hom
+            (colimit.ι (G ⋙ T) ⟨d⟩ (f.app (op d.right) x)) := by rw [h]
+      _ = d.elementsOpMk (f.app (op d.right) x) := coproductIsoStrings_hom_ι_apply T d _
+      _ = ((NatTrans.mapElements f).op.mapComposableArrows n.unop.len).obj (d.elementsOpMk x) :=
+        (NatTrans.mapComposableArrows_obj_elementsOpMk f d x).symm
+      _ = ((NatTrans.mapElements f).op.mapComposableArrows n.unop.len).obj
+            ((coproductIsoStrings S n.unop.len).hom (colimit.ι (G ⋙ S) ⟨d⟩ x)) :=
+        congrArg _ (coproductIsoStrings_hom_ι_apply S d x).symm
+      _ = _ := rfl
 
 /-- The nerve of the category of simplices preserves all colimits. -/
 instance : PreservesColimitsOfSize.{w, w'} simplicesNerve.{u} where
@@ -348,7 +364,9 @@ theorem lastVertexMap_app_nerve :
   -- Both sides are arrows of the last string of `s`, between the images of the last positions of
   -- the `i`-th and the `j`-th string.
   have hl : ComposableArrows.totalArrow ((lastVertexMap.app (nerve C)).app (op n) s) i j hij =
-      ComposableArrows.totalArrow s.right.unop.val _ _ _ := totalArrow_map _ _ i j hij
+      ComposableArrows.totalArrow s.right.unop.val _ _ _ :=
+    (congrArg (fun t : ComposableArrows C n.len ↦ t.totalArrow i j hij)
+      (lastVertexMap_app_app s)).trans (totalArrow_map _ _ i j hij)
   have hr : ComposableArrows.totalArrow ((nerveMapHetero (lastObject C)).app (op n) s) i j hij =
       ComposableArrows.totalArrow s.right.unop.val _ _ _ :=
     calc
@@ -364,7 +382,7 @@ theorem lastVertexMap_app_nerve :
       (hab : a ≤ b) (hab' : a' ≤ b') : F.totalArrow a b hab = F.totalArrow a' b' hab' := by
     subst ha hb
     rfl
-  let d := ((Functor.Elements.π (nerve C)).leftOp.mapComposableArrows n.len).obj s
+  let d := ((Functor.Elements.πOp (nerve C)).mapComposableArrows n.len).obj s
   exact hl.trans ((key _
     ((d.lastVertices_toOrderHom_apply i).trans congr(($h).unop.hom.unop.toOrderHom (Fin.last _)))
     (d.lastVertices_toOrderHom_apply j) _ _).trans hr.symm)
@@ -504,8 +522,11 @@ def toSimplicesNerve : (Δ[n] : SSet.{u}) ⟶ simplicesNerve.obj Δ[n] :=
 initial segments, under the identification of `Δ[n]` with a nerve. -/
 @[reassoc (attr := simp)]
 lemma isoNerve_inv_comp_toSimplicesNerve :
-    (isoNerve.{u} n).inv ≫ toSimplicesNerve n = nerveMapHetero.{u, 0, u} (initialSegment n) :=
-  (isoNerve.{u} n).inv_hom_id_assoc _
+    (isoNerve.{u} n).inv ≫ toSimplicesNerve n = nerveMapHetero.{u, 0, u} (initialSegment n) := by
+  rw [toSimplicesNerve]
+  -- `simplicesNerve.obj Δ[n]` is `nerve Δ[n].Elementsᵒᵖ` by definition; `exact` sees this and `rw`
+  -- does not.
+  exact (isoNerve.{u} n).inv_hom_id_assoc _
 
 variable {n} in
 /-- The section of the last vertex map sends a simplex of `Δ[n]`, seen as a monotone string of
@@ -518,12 +539,14 @@ lemma toSimplicesNerve_app {d : ℕ} (x : (Δ[n] : SSet.{u}) _⦋d⦌) :
 @[reassoc (attr := simp)]
 theorem toSimplicesNerve_comp_lastVertexMap_app :
     toSimplicesNerve.{u} n ≫ lastVertexMap.app Δ[n] = 𝟙 _ := by
-  have h : nerveMapHetero.{u, 0, u} (initialSegment n) ≫ nerveMapHetero.{0, u, u} (lastObject n) =
-      𝟙 _ := by
-    rw [nerveMapHetero_comp_nerveMapHetero, initialSegment_comp_lastObject, nerveMap_id]
-  rw [← cancel_mono (isoNerve.{u} n).hom, Category.assoc, lastVertexMap_app_comp_isoNerve_hom]
-  exact (Category.assoc _ _ _).trans ((congrArg _ h).trans
-    ((Category.comp_id _).trans (Category.id_comp _).symm))
+  rw [← cancel_mono (isoNerve.{u} n).hom, Category.assoc, lastVertexMap_app_comp_isoNerve_hom,
+    toSimplicesNerve]
+  -- State the composite through `nerve Δ[n].Elementsᵒᵖ`, which is `simplicesNerve.obj Δ[n]` by
+  -- definition, so that the lemmas on `nerveMapHetero` apply.
+  change ((isoNerve.{u} n).hom ≫ nerveMapHetero.{u, 0, u} (initialSegment n)) ≫
+    nerveMapHetero.{0, u, u} (lastObject n) = _
+  rw [Category.assoc, nerveMapHetero_comp_nerveMapHetero, initialSegment_comp_lastObject,
+    nerveMap_id, Category.comp_id, Category.id_comp]
 
 /-- The last vertex map of `Δ[n]` followed by `TauCeti.SSet.stdSimplex.toSimplicesNerve` is the map
 of nerves of the endofunctor of the category of simplices that sends a simplex to the initial
@@ -531,10 +554,11 @@ segment that ends at its last vertex. -/
 @[reassoc]
 theorem lastVertexMap_app_comp_toSimplicesNerve :
     lastVertexMap.app Δ[n] ≫ toSimplicesNerve.{u} n =
-      nerveMap (lastObject n ⋙ initialSegment n) :=
-  (Category.assoc _ _ _).symm.trans
-    ((congrArg (· ≫ nerveMapHetero.{u, 0, u} (initialSegment n))
-      (lastVertexMap_app_comp_isoNerve_hom n)).trans (nerveMapHetero_comp_nerveMapHetero _ _))
+      nerveMap (lastObject n ⋙ initialSegment n) := by
+  rw [toSimplicesNerve, ← nerveMapHetero_comp_nerveMapHetero, ← lastVertexMap_app_comp_isoNerve_hom]
+  -- The two sides are typed through `simplicesNerve.obj Δ[n]` and `nerve Δ[n].Elementsᵒᵖ`, which
+  -- are equal by definition; `exact` sees this and `rw` does not.
+  exact (Category.assoc _ _ _).symm
 
 end stdSimplex
 

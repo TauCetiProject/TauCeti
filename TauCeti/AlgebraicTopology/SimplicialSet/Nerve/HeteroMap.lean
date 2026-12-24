@@ -21,6 +21,12 @@ For `w = 0` the source can be the category of simplices of a simplicial set `S :
 which has its objects in `Type (max u v)` and its morphisms in `Type`, and the target any category
 with objects in `Type u` and morphisms in `Type v`.
 
+Not every pair of nerves in the same universe has this form. For example, the forgetful functor
+`Over b ⥤ B` needs in general a further universe, common to the morphisms of both categories;
+`CategoryTheory.nerve.overForget` is its map of nerves. With such a fourth universe every universe
+would occur only inside a `max` in the type of `CategoryTheory.nerveMapHetero`, so that none could
+be read off from the two categories; the linter `checkUnivs` rejects such a definition.
+
 ## Main declarations
 
 * `CategoryTheory.nerveMapHetero`: the map `nerve A ⟶ nerve C` given by `F : A ⥤ C`.

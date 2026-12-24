@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Elements
 public import TauCeti.CategoryTheory.ComposableArrows.Basic
+public import TauCeti.CategoryTheory.FiberedCategory.Elements
 
 /-!
 # Strings of composable arrows of the category of elements of a presheaf
@@ -48,13 +48,21 @@ def elementsOpMk (d : ComposableArrows C n) (y : F.obj (op d.right)) :
   map_comp f g := Quiver.Hom.unop_inj
     (Functor.Elements.hom_ext (by exact congrArg Quiver.Hom.op (d.map_comp f g)))
 
+/-- The underlying string of `C` of the string with underlying string `d` is `d`. -/
+@[simp]
+lemma mapComposableArrows_πOp_obj_elementsOpMk (d : ComposableArrows C n)
+    (y : F.obj (op d.right)) :
+    ((Functor.Elements.πOp F).mapComposableArrows n).obj (d.elementsOpMk y) = d :=
+  (rfl)
+
 /-- A string of `F.Elementsᵒᵖ` is determined by its underlying string of `C` and its last
 element. -/
-lemma elementsOpMk_right (s : ComposableArrows F.Elementsᵒᵖ n) :
-    elementsOpMk (((Functor.Elements.π F).leftOp.mapComposableArrows n).obj s)
+@[simp]
+lemma elementsOpMk_eta (s : ComposableArrows F.Elementsᵒᵖ n) :
+    elementsOpMk (((Functor.Elements.πOp F).mapComposableArrows n).obj s)
       s.right.unop.val = s := by
   have h (i : Fin (n + 1)) :
-      (elementsOpMk (((Functor.Elements.π F).leftOp.mapComposableArrows n).obj s)
+      (elementsOpMk (((Functor.Elements.πOp F).mapComposableArrows n).obj s)
         s.right.unop.val).obj i = s.obj i :=
     unop_injective (congrArg Functor.Elements.mk
       (s.map (homOfLE (Fin.le_last i))).unop.map_val)
@@ -82,9 +90,9 @@ arrows of `C` with an element of `F(c_n)`. -/
 @[expose]
 def composableArrowsElementsOpEquiv :
     ComposableArrows F.Elementsᵒᵖ n ≃ Σ d : ComposableArrows C n, F.obj (op d.right) where
-  toFun s := ⟨((Elements.π F).leftOp.mapComposableArrows n).obj s, s.right.unop.val⟩
+  toFun s := ⟨((Elements.πOp F).mapComposableArrows n).obj s, s.right.unop.val⟩
   invFun p := p.1.elementsOpMk p.2
-  left_inv s := s.elementsOpMk_right
+  left_inv s := s.elementsOpMk_eta
   right_inv p := Sigma.ext rfl (heq_of_eq
     (eq_of_heq (Elements.mk.inj (p.1.elementsOpMk_right_unop p.2)).2))
 
@@ -92,7 +100,7 @@ variable (F) in
 -- Not `@[simp]`: unfolding the equivalence would hide its cancellation with its inverse.
 lemma composableArrowsElementsOpEquiv_apply (s : ComposableArrows F.Elementsᵒᵖ n) :
     F.composableArrowsElementsOpEquiv n s =
-      ⟨((Elements.π F).leftOp.mapComposableArrows n).obj s, s.right.unop.val⟩ :=
+      ⟨((Elements.πOp F).mapComposableArrows n).obj s, s.right.unop.val⟩ :=
   (rfl)
 
 variable (F) in
@@ -103,11 +111,20 @@ lemma composableArrowsElementsOpEquiv_symm_apply
   (rfl)
 
 variable (F) in
+/-- The string with underlying string `d` and last element `y` corresponds to the pair of `d` and
+`y`. -/
+@[simp]
+lemma composableArrowsElementsOpEquiv_elementsOpMk (d : ComposableArrows C n)
+    (y : F.obj (op d.right)) :
+    F.composableArrowsElementsOpEquiv n (d.elementsOpMk y) = ⟨d, y⟩ :=
+  (F.composableArrowsElementsOpEquiv n).apply_symm_apply ⟨d, y⟩
+
+variable (F) in
 /-- The underlying string of `C` of a string of `F.Elementsᵒᵖ`. -/
 @[simp]
 lemma composableArrowsElementsOpEquiv_apply_fst (s : ComposableArrows F.Elementsᵒᵖ n) :
     (F.composableArrowsElementsOpEquiv n s).1 =
-      ((Elements.π F).leftOp.mapComposableArrows n).obj s :=
+      ((Elements.πOp F).mapComposableArrows n).obj s :=
   (rfl)
 
 variable (F) in
@@ -141,15 +158,15 @@ lemma composableArrowsElementsOpEquiv_mapComposableArrows_obj (α : F ⟶ G)
 
 /-- A map of presheaves sends the string with underlying string `d` and last element `y` to the
 string with underlying string `d` and last element the image of `y`. -/
+@[simp]
 lemma mapComposableArrows_obj_elementsOpMk (α : F ⟶ G) (d : ComposableArrows C n)
     (y : F.obj (op d.right)) :
     (α.mapElements.op.mapComposableArrows n).obj (d.elementsOpMk y) =
       d.elementsOpMk (α.app _ y) := by
   apply (G.composableArrowsElementsOpEquiv n).injective
   rw [composableArrowsElementsOpEquiv_mapComposableArrows_obj,
-    ← F.composableArrowsElementsOpEquiv_symm_apply ⟨d, y⟩, Equiv.apply_symm_apply,
-    ← G.composableArrowsElementsOpEquiv_symm_apply ⟨d, _⟩, Equiv.apply_symm_apply]
-  rfl
+    F.composableArrowsElementsOpEquiv_elementsOpMk, G.composableArrowsElementsOpEquiv_elementsOpMk]
+  simp only [Sigma.map_mk, id_eq]
 
 /-- For a map of presheaves `α : F ⟶ G`, a string of `G.Elementsᵒᵖ` whose last object is the image
 of an element `x` of `F` is the image of a string of `F.Elementsᵒᵖ` with last object `x`. -/
@@ -158,10 +175,10 @@ lemma exists_mapElements_mapComposableArrows_obj_eq (α : F ⟶ G)
     (hx : α.app _ x = t.right.unop.val) :
     ∃ s : ComposableArrows F.Elementsᵒᵖ n,
       (α.mapElements.op.mapComposableArrows n).obj s = t ∧ s.right.unop = .mk x := by
-  refine ⟨(((Functor.Elements.π G).leftOp.mapComposableArrows n).obj t).elementsOpMk x, ?_,
+  refine ⟨(((Functor.Elements.πOp G).mapComposableArrows n).obj t).elementsOpMk x, ?_,
     ComposableArrows.elementsOpMk_right_unop _ _⟩
   rw [mapComposableArrows_obj_elementsOpMk]
-  exact (congrArg _ hx).trans t.elementsOpMk_right
+  exact (congrArg _ hx).trans t.elementsOpMk_eta
 
 /-- A levelwise injective map of presheaves induces an injective map on the strings of the opposites
 of the categories of elements. -/
