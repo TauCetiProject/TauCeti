@@ -132,6 +132,13 @@ theorem crossings_eq_iff (h : IsSuspensionRoof T r) {p : X × ℝ} {n : ℤ} :
   ⟨fun hn ↦ hn ▸ (h.existsUnique_int p).choose_spec.1,
     fun hn ↦ ((h.existsUnique_int p).choose_spec.2 n hn).symm⟩
 
+/-- The number of crossings from `(x, 0)` to `(x, s)` is the `n : ℤ` for which the point
+`(T^n x, s - S_n r x)` is under the roof. -/
+theorem crossings_eq_iff_sub (h : IsSuspensionRoof T r) {p : X × ℝ} {n : ℤ} :
+    h.crossings p = n ↔ 0 ≤ p.2 - birkhoffSumInt T.toEquiv r n p.1 ∧
+      p.2 - birkhoffSumInt T.toEquiv r n p.1 < r ((T.toEquiv ^ n) p.1) := by
+  rw [h.crossings_eq_iff, birkhoffSumInt_add_one_apply, sub_nonneg, sub_lt_iff_lt_add']
+
 @[fun_prop]
 theorem measurable_crossings (h : IsSuspensionRoof T r) : Measurable h.crossings := by
   refine measurable_to_countable' fun n ↦ ?_
@@ -208,10 +215,8 @@ variable (h) in
 /-- The projection of `X × ℝ` onto the suspension space: follow the vertical line from `(x, 0)` to
 `(x, s)`, passing from `(y, r y)` to `(T y, 0)` at each crossing of the roof. -/
 def proj (p : X × ℝ) : SuspensionSpace h :=
-  mk ((T.toEquiv ^ h.crossings p) p.1) (p.2 - birkhoffSumInt T.toEquiv r (h.crossings p) p.1) <| by
-    have hp := h.crossings_eq_iff.1 (rfl : h.crossings p = _)
-    rw [birkhoffSumInt_add_one_apply] at hp
-    constructor <;> linarith [hp.1, hp.2]
+  mk ((T.toEquiv ^ h.crossings p) p.1) (p.2 - birkhoffSumInt T.toEquiv r (h.crossings p) p.1)
+    (h.crossings_eq_iff_sub.1 rfl)
 
 theorem toProd_proj (p : X × ℝ) : (proj h p).toProd =
     ((T.toEquiv ^ h.crossings p) p.1,
@@ -223,9 +228,7 @@ theorem proj_eq_mk {x : X} {s : ℝ} {n : ℤ}
     (hs : 0 ≤ s - birkhoffSumInt T.toEquiv r n x ∧
       s - birkhoffSumInt T.toEquiv r n x < r ((T.toEquiv ^ n) x)) :
     proj h (x, s) = mk ((T.toEquiv ^ n) x) (s - birkhoffSumInt T.toEquiv r n x) hs := by
-  have hn : h.crossings (x, s) = n := by
-    rw [h.crossings_eq_iff, birkhoffSumInt_add_one_apply]
-    constructor <;> linarith [hs.1, hs.2]
+  have hn : h.crossings (x, s) = n := h.crossings_eq_iff_sub.2 hs
   apply toProd_injective
   rw [toProd_proj, hn, toProd_mk]
 
@@ -244,14 +247,13 @@ theorem proj_surjective : Surjective (proj h) := fun q ↦ ⟨q.toProd, proj_toP
 theorem proj_zpow (n : ℤ) (x : X) (s : ℝ) :
     proj h ((T.toEquiv ^ n) x, s - birkhoffSumInt T.toEquiv r n x) = proj h (x, s) := by
   set m := h.crossings (x, s) with hm
-  have hm' := h.crossings_eq_iff.1 hm.symm
+  have hm' := h.crossings_eq_iff_sub.1 hm.symm
   have hz : (T.toEquiv ^ (m - n)) ((T.toEquiv ^ n) x) = (T.toEquiv ^ m) x := by
     rw [← Equiv.Perm.zpow_add_apply, sub_add_cancel]
   have hS : birkhoffSumInt T.toEquiv r (m - n) ((T.toEquiv ^ n) x) =
       birkhoffSumInt T.toEquiv r m x - birkhoffSumInt T.toEquiv r n x := by
     rw [eq_sub_iff_add_eq', ← birkhoffSumInt_add_right_apply, add_sub_cancel]
-  rw [birkhoffSumInt_add_one_apply] at hm'
-  rw [proj_eq_mk (n := m - n) (by rw [hz, hS]; constructor <;> linarith [hm'.1, hm'.2])]
+  rw [proj_eq_mk (n := m - n) (by simpa only [hz, hS, sub_sub_sub_cancel_right] using hm')]
   ext
   · simp [toProd_proj, hz, ← hm]
   · simp [toProd_proj, hS, ← hm]

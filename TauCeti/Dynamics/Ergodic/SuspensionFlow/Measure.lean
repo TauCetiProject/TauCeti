@@ -162,8 +162,7 @@ private theorem measure_proj_preimage_inter [SFinite μ] (hT : MeasurePreserving
     refine .mk' (h.measurableSet_setOf_snd_add t).nullMeasurableSet fun p ↦ ?_
     have key (n : ℤ) : (deck T r ^ n) p ∈ {p : X × ℝ | 0 ≤ p.2 + t ∧ p.2 + t < r p.1} ↔
         h.crossings (p.1, p.2 + t) = n := by
-      rw [h.crossings_eq_iff, deck_zpow, birkhoffSumInt_add_one_apply, mem_ofPred_eq]
-      constructor <;> rintro ⟨h₁, h₂⟩ <;> constructor <;> dsimp only at h₁ h₂ ⊢ <;> linarith
+      rw [h.crossings_eq_iff_sub, deck_zpow, mem_ofPred_eq, sub_add_eq_add_sub]
     refine ⟨⟨_, _, rfl⟩, (key _).2 rfl, ?_⟩
     rintro ⟨_, n, rfl⟩ hn
     exact Subtype.ext (congrArg (deck T r ^ ·) ((key n).1 hn).symm)
