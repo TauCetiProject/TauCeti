@@ -7,8 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.DeRham.MappingTorus.PeriodKernelCover
 public import TauCeti.Geometry.Manifold.Instances.KleinBottle.AbelianCover
-import TauCeti.Topology.Covering.Factorization
-import TauCeti.Topology.Homotopy.Monodromy.Basic
 
 /-!
 # The period-kernel cover of the Klein bottle and its abelian cover
@@ -23,9 +21,9 @@ exact, the *period-kernel cover*: a connected component of the covering space of
 primitives of `dt` (`TauCeti.PrimitiveSpace`).
 
 **Periods of loops.** A path of `C` from `x` to `g +ᵥ x` projects to a loop of `K`
-(`TauCeti.KleinBottle.AbelianCover.projLoop`). Its period is the change of height `g.1`
-(`TauCeti.KleinBottle.AbelianCover.periodHom_timeForm_projLoop`), and its monodromy on the fibre of
-`C` is the deck transformation `g` (`TauCeti.KleinBottle.AbelianCover.monodromy_projLoop`). The
+(`TauCeti.KleinBottle.AbelianCover.projLoop`), whose monodromy on the fibre of `C` is the deck
+transformation `g` (`TauCeti.KleinBottle.AbelianCover.monodromy_projLoop`). Its period is the
+change of height `g.1` (`TauCeti.KleinBottle.AbelianCover.periodHom_timeForm_projLoop`). So the
 *section loop* `a`, the projection of `s ↦ (s, 0)`, has period `1`, and the *fibre loop* `b`, the
 projection of `y ↦ (0, y)`, has period `0`
 (`TauCeti.KleinBottle.AbelianCover.periodHom_timeForm_sectionLoop`,
@@ -54,30 +52,18 @@ deck group `ℤ × ℤ/2` of `C` has torsion while that of the period-kernel cov
 
 ## Main definitions
 
-* `TauCeti.KleinBottle.AbelianCover.projLoop`: the loop of `K` traced by a path of `C` from `x` to
-  `g +ᵥ x`.
-* `TauCeti.KleinBottle.AbelianCover.sectionLoop`, `TauCeti.KleinBottle.AbelianCover.fiberLoop`:
-  the loops `a` and `b`, the projections of the paths
-  `TauCeti.KleinBottle.AbelianCover.sectionPath` and `TauCeti.KleinBottle.AbelianCover.fiberPath`.
 * `TauCeti.KleinBottle.AbelianCover.toPrimitiveSpace`: the map from `C` to the space of local
   primitives of the time form.
 
 ## Main results
 
-* `TauCeti.KleinBottle.AbelianCover.periodHom_timeForm_projLoop`,
-  `TauCeti.KleinBottle.AbelianCover.monodromy_projLoop`: the period and the monodromy of the loop
-  traced by a path of `C` from `x` to `g +ᵥ x` are `g.1` and the deck transformation `g`.
+* `TauCeti.KleinBottle.AbelianCover.periodHom_timeForm_projLoop`: the period of the loop traced
+  by a path of `C` from `x` to `g +ᵥ x` is `g.1`.
 * `TauCeti.KleinBottle.AbelianCover.periodHom_timeForm_sectionLoop`,
   `TauCeti.KleinBottle.AbelianCover.periodHom_timeForm_fiberLoop`: `a` has period `1` and `b`
   period `0`.
-* `TauCeti.KleinBottle.AbelianCover.monodromy_sectionLoop`,
-  `TauCeti.KleinBottle.AbelianCover.monodromy_fiberLoop`: on the fibre of `C`, `a` acts by `A`
-  and `b` by `B`.
 * `TauCeti.KleinBottle.AbelianCover.fiberLoop_mem_range_mapOfEq_proj`: the period-kernel cover
   kills `b`.
-* `TauCeti.KleinBottle.AbelianCover.fiberLoop_notMem_range_mapOfEq`,
-  `TauCeti.KleinBottle.AbelianCover.fiberLoop_sq_mem_range_mapOfEq`: `C` does not kill `b`, but
-  kills `b²`.
 * `TauCeti.KleinBottle.AbelianCover.isCoveringMap_toPrimitiveSpace`,
   `TauCeti.KleinBottle.AbelianCover.range_toPrimitiveSpace`,
   `TauCeti.KleinBottle.AbelianCover.toPrimitiveSpace_eq_toPrimitiveSpace_iff`: `C` covers a
@@ -111,35 +97,7 @@ namespace AbelianCover
 -- have real dimension `1 + 1`.
 attribute [local instance] finrank_real_complex_fact'
 
-/-! ### Loops of the Klein bottle traced by paths of the cover -/
-
-/-- The loop of the Klein bottle traced by a path `Γ` of the abelian cover from `x` to
-`g +ᵥ x`: its projection, which is closed since the deck transformation `g` covers the
-identity. -/
-def projLoop {x : AbelianCover} {g : ℤ × ZMod 2} (Γ : Path x (g +ᵥ x)) :
-    FundamentalGroup KleinBottle (toKleinBottle x) :=
-  FundamentalGroup.fromPath
-    (.mk ((Γ.map continuous_toKleinBottle).cast rfl (toKleinBottle_vadd g x).symm))
-
-/-- The class of the loop traced by a path of the cover is the class of its projection. -/
-theorem projLoop_toPath {x : AbelianCover} {g : ℤ × ZMod 2} (Γ : Path x (g +ᵥ x)) :
-    (projLoop Γ).toPath =
-      .mk ((Γ.map continuous_toKleinBottle).cast rfl (toKleinBottle_vadd g x).symm) :=
-  (rfl)
-
-/-- **The monodromy of a projected path is its deck transformation.** The loop of the Klein
-bottle traced by a path of the cover from `x` to `g +ᵥ x` lifts, from any point `y` of the fibre
-of the cover through `x`, to a path ending at `g +ᵥ y`. -/
-theorem monodromy_projLoop {x : AbelianCover} {g : ℤ × ZMod 2} (Γ : Path x (g +ᵥ x))
-    (y : toKleinBottle ⁻¹' {toKleinBottle x}) :
-    (isCoveringMap_toKleinBottle.monodromy (projLoop Γ).toPath y : AbelianCover) =
-      g +ᵥ (y : AbelianCover) := by
-  -- `y = h +ᵥ x`, and the lift from `y` is the translate of `Γ` by `h`, ending at `h +ᵥ g +ᵥ x`.
-  obtain ⟨h, hh⟩ := toKleinBottle_eq_toKleinBottle_iff.1 y.property
-  rw [projLoop_toPath, isCoveringMap_toKleinBottle.monodromy_eq_apply_one
-      (Γ := ⟨fun t ↦ h +ᵥ Γ t, (continuous_const_vadd h).comp Γ.continuous⟩)
-      (funext fun t ↦ by simp [toKleinBottle_vadd]) (by simpa using hh)]
-  simp only [ContinuousMap.coe_mk, Path.target, ← hh, vadd_vadd, add_comm]
+/-! ### Periods of the loops traced by paths of the cover -/
 
 /-- **The period of a projected path is its change of height.** The time form of the Klein bottle
 integrates, along the loop traced by a path of the cover from `x` to `g +ᵥ x`, to the change of
@@ -160,88 +118,19 @@ theorem periodHom_timeForm_projLoop {x : AbelianCover} {g : ℤ × ZMod 2} (Γ :
       isPrimitiveOn_height Γ fun _ ↦ mem_univ _, height_vadd]
   ring
 
-/-! ### The section loop and the fibre loop -/
-
-/-- The path `s ↦ (s, 0)` of the cover, from `(0, 0)` to `A (0, 0) = (1, 0)`. -/
-def sectionPath : Path (ofProd (0, 0)) (((1, 0) : ℤ × ZMod 2) +ᵥ ofProd (0, 0)) where
-  toFun t := ofProd ((t : ℝ), 0)
-  continuous_toFun := continuous_ofProd.comp (continuous_subtypeVal.prodMk continuous_const)
-  source' := by simp
-  target' := by simp
-
-/-- The path `y ↦ (0, y)` of the cover, from `(0, 0)` to `B (0, 0) = (0, 1)`. -/
-def fiberPath : Path (ofProd (0, 0)) (((0, 1) : ℤ × ZMod 2) +ᵥ ofProd (0, 0)) where
-  toFun t := ofProd (0, ((t : ℝ) : AddCircle (2 : ℝ)))
-  continuous_toFun := continuous_ofProd.comp (continuous_const.prodMk
-    ((AddCircle.continuous_mk' 2).comp continuous_subtypeVal))
-  source' := by simp
-  target' := by rw [vadd_ofProd_zero_one]; simp
-
-/-- **The section loop** `a` of the Klein bottle, at the image of `(0, 0)`: the projection
-`s ↦ [s, 1]` of the path `s ↦ (s, 0)` of the cover, which is closed because `[1, 1] = [0, 1]`. -/
-def sectionLoop : FundamentalGroup KleinBottle (toKleinBottle (ofProd (0, 0))) :=
-  projLoop sectionPath
-
-/-- **The fibre loop** `b` of the Klein bottle, at the image of `(0, 0)`: the fibre circle over
-`0`, the projection `y ↦ [0, e^{2πiy}]` of the path `y ↦ (0, y)` of the cover. -/
-def fiberLoop : FundamentalGroup KleinBottle (toKleinBottle (ofProd (0, 0))) :=
-  projLoop fiberPath
-
 /-- The section loop has period `1`. -/
 theorem periodHom_timeForm_sectionLoop :
     periodHom (SmoothMappingTorus.timeForm conjCircleDiffeomorph).val
       (toKleinBottle (ofProd (0, 0))) (Additive.ofMul sectionLoop) = 1 := by
-  rw [sectionLoop, periodHom_timeForm_projLoop]
+  rw [sectionLoop_eq_projLoop, periodHom_timeForm_projLoop]
   simp
 
 /-- The fibre loop has period `0`. -/
 theorem periodHom_timeForm_fiberLoop :
     periodHom (SmoothMappingTorus.timeForm conjCircleDiffeomorph).val
       (toKleinBottle (ofProd (0, 0))) (Additive.ofMul fiberLoop) = 0 := by
-  rw [fiberLoop, periodHom_timeForm_projLoop]
+  rw [fiberLoop_eq_projLoop, periodHom_timeForm_projLoop]
   simp
-
-/-- The monodromy of the section loop on the fibre of the abelian cover is the deck transformation
-`A`. -/
-theorem monodromy_sectionLoop (y : toKleinBottle ⁻¹' {toKleinBottle (ofProd (0, 0))}) :
-    (isCoveringMap_toKleinBottle.monodromy sectionLoop.toPath y : AbelianCover) =
-      ((1, 0) : ℤ × ZMod 2) +ᵥ (y : AbelianCover) :=
-  monodromy_projLoop sectionPath y
-
-/-- The monodromy of the fibre loop on the fibre of the abelian cover is the deck transformation
-`B`. -/
-theorem monodromy_fiberLoop (y : toKleinBottle ⁻¹' {toKleinBottle (ofProd (0, 0))}) :
-    (isCoveringMap_toKleinBottle.monodromy fiberLoop.toPath y : AbelianCover) =
-      ((0, 1) : ℤ × ZMod 2) +ᵥ (y : AbelianCover) :=
-  monodromy_projLoop fiberPath y
-
-/-- **The fibre loop does not lift to a loop of the abelian cover.** Its lift from `(0, 0)` ends at
-`B (0, 0) = (0, 1)`, so it is not in the subgroup of `π₁(K)` of the pointed cover `C`. -/
-theorem fiberLoop_notMem_range_mapOfEq :
-    fiberLoop ∉ (FundamentalGroup.mapOfEq ⟨toKleinBottle, continuous_toKleinBottle⟩
-      (rfl : toKleinBottle (ofProd (0, 0)) = _)).range := by
-  rw [← isCoveringMap_toKleinBottle.monodromy_eq_self_iff_mem_range ⟨ofProd (0, 0), rfl⟩,
-    Subtype.ext_iff, monodromy_fiberLoop]
-  intro h
-  have h' : ((0, 1) : ℤ × ZMod 2) = 0 := IsCancelVAdd.eq_zero_of_vadd h
-  simp at h'
-
-/-- **The square of the fibre loop lifts to a loop of the abelian cover**: its lift from `(0, 0)`
-ends at `B² (0, 0) = (0, 0)`. -/
-theorem fiberLoop_sq_mem_range_mapOfEq :
-    fiberLoop ^ 2 ∈ (FundamentalGroup.mapOfEq ⟨toKleinBottle, continuous_toKleinBottle⟩
-      (rfl : toKleinBottle (ofProd (0, 0)) = _)).range := by
-  rw [← isCoveringMap_toKleinBottle.monodromy_eq_self_iff_mem_range ⟨ofProd (0, 0), rfl⟩,
-    Subtype.ext_iff]
-  -- The monodromy is a homomorphism to the permutations of the fibre, so `b²` acts as `B² = 0`.
-  have h := congrArg (fun σ : Equiv.Perm (toKleinBottle ⁻¹' {toKleinBottle (ofProd (0, 0))}) ↦
-    (σ ⟨ofProd (0, 0), mem_preimage.2 (mem_singleton _)⟩ : AbelianCover))
-    (map_pow (isCoveringMap_toKleinBottle.monodromyPerm _) fiberLoop 2)
-  simp only [IsCoveringMap.coe_monodromyPerm, pow_two, Equiv.Perm.mul_apply] at h
-  rw [pow_two]
-  refine h.trans ?_
-  rw [monodromy_fiberLoop, monodromy_fiberLoop, vadd_vadd,
-    show ((0, 1) : ℤ × ZMod 2) + (0, 1) = 0 by decide, zero_vadd]
 
 /-- **The period-kernel cover kills the fibre loop.** The fibre loop has period `0`, so it lies in
 the subgroup of `π₁(K)` of the space of local primitives of the time form, pointed at any point `e`
@@ -280,21 +169,16 @@ theorem value_toPrimitiveSpace (x : AbelianCover) :
 
 /-- The map to the space of local primitives intertwines the deck transformation `g` with the
 translation of values by its period `g.1`. -/
+@[simp]
 theorem toPrimitiveSpace_vadd (g : ℤ × ZMod 2) (x : AbelianCover) :
     toPrimitiveSpace (g +ᵥ x) = PrimitiveSpace.translate _ (g.1 : ℝ) (toPrimitiveSpace x) :=
   PrimitiveSpace.ext (by simp) (by simp)
 
 /-- The map to the space of local primitives is continuous: near each point it is the graph of the
 primitive of the time form obtained from the height through a local inverse of the covering map. -/
-theorem continuous_toPrimitiveSpace : Continuous toPrimitiveSpace := by
-  refine continuous_iff_continuousAt.2 fun x ↦ ?_
-  have hx := isLocalDiffeomorph_toKleinBottle x
-  refine PrimitiveSpace.continuousAt_of_eventually_value_eq
-    (by simpa using continuous_toKleinBottle.continuousAt)
-    (hx.isPrimitiveOn_comp_localInverse (by simp) isPrimitiveOn_height)
-    (by simp [hx.localInverse_mem_source]) ?_
-  filter_upwards [hx.localInverse.open_target.mem_nhds hx.localInverse_mem_target] with y hy
-  simp [hx.localInverse_left_inv hy]
+theorem continuous_toPrimitiveSpace : Continuous toPrimitiveSpace :=
+  PrimitiveSpace.continuous_graph_of_isPrimitiveOn_mpullback isLocalDiffeomorph_toKleinBottle
+    (by simp) isPrimitiveOn_height
 
 /-- **The fibres of the map to the space of local primitives are the orbits of the period
 kernel** `0 × ℤ/2`: two points have the same image exactly when they differ by `B` or not at
@@ -302,10 +186,12 @@ all. -/
 theorem toPrimitiveSpace_eq_toPrimitiveSpace_iff {x x' : AbelianCover} :
     toPrimitiveSpace x' = toPrimitiveSpace x ↔ ∃ e : ZMod 2, x' = ((0, e) : ℤ × ZMod 2) +ᵥ x := by
   refine ⟨fun h ↦ ?_, ?_⟩
-  · obtain ⟨g, rfl⟩ := toKleinBottle_eq_toKleinBottle_iff.1
+  · obtain ⟨⟨n, e⟩, rfl⟩ := toKleinBottle_eq_toKleinBottle_iff.1
       (by simpa using congrArg (PrimitiveSpace.proj _) h)
-    have hg : (g.1 : ℝ) = 0 := by simpa using congrArg (PrimitiveSpace.value _) h
-    exact ⟨g.2, by rw [← Int.cast_eq_zero.1 hg]⟩
+    -- The values differ by the period `n`, so `n = 0`.
+    have hn : n = 0 := by simpa using congrArg (PrimitiveSpace.value _) h
+    subst hn
+    exact ⟨e, rfl⟩
   · rintro ⟨e, rfl⟩
     rw [toPrimitiveSpace_vadd]
     exact PrimitiveSpace.ext (by simp) (by simp)
@@ -337,13 +223,10 @@ theorem range_toPrimitiveSpace (x : AbelianCover) :
 /-- **The abelian cover covers the period-kernel cover**: the map to the space of local primitives
 of the time form is a covering map, whose fibres are the orbits of `0 × ℤ/2`
 (`TauCeti.KleinBottle.AbelianCover.toPrimitiveSpace_eq_toPrimitiveSpace_iff`). -/
-theorem isCoveringMap_toPrimitiveSpace : IsCoveringMap toPrimitiveSpace := by
-  have := PrimitiveSpace.locallyPathConnectedSpace (SmoothMappingTorus.isSmoothForm_timeForm _)
-    (SmoothMappingTorus.mextDeriv_timeForm conjCircleDiffeomorph)
-  exact isCoveringMap_toKleinBottle.of_comp_eq
-    (PrimitiveSpace.isCoveringMap_proj le_rfl (SmoothMappingTorus.isSmoothForm_timeForm _)
-      (SmoothMappingTorus.mextDeriv_timeForm _))
-    continuous_toPrimitiveSpace (funext proj_toPrimitiveSpace)
+theorem isCoveringMap_toPrimitiveSpace : IsCoveringMap toPrimitiveSpace :=
+  PrimitiveSpace.isCoveringMap_graph_of_isPrimitiveOn_mpullback
+    (SmoothMappingTorus.isSmoothForm_timeForm _) (SmoothMappingTorus.mextDeriv_timeForm _)
+    isCoveringMap_toKleinBottle isLocalDiffeomorph_toKleinBottle (by simp) isPrimitiveOn_height
 
 end AbelianCover
 

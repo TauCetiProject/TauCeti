@@ -108,10 +108,12 @@ theorem coe_toAdd_timeFormComponentDeckEquiv_apply [PathConnectedSpace M]
     ((timeFormComponentDeckEquiv φ e d).toAdd : ℝ) =
       ((PrimitiveSpace.componentDeckEquiv (isSmoothForm_timeForm φ) (mextDeriv_timeForm φ)
         e).symm d).toAdd := by
-  rw [← zsmul_one, ← AddSubgroup.coe_zmultiplesEquivInt_symm_apply (one_ne_zero (α := ℝ)),
-    timeFormComponentDeckEquiv, MulEquiv.trans_apply, AddEquiv.toMultiplicative_apply_apply,
-    toAdd_ofAdd, AddEquiv.trans_apply, AddEquiv.symm_apply_apply,
-    AddEquiv.addSubgroupCongr_apply]
+  -- `zmultiplesEquivInt` reads off the integer `n` of a period `n • 1`.
+  have hint (c : AddSubgroup.zmultiples (1 : ℝ)) :
+      ((AddSubgroup.zmultiplesEquivInt one_ne_zero c : ℤ) : ℝ) = c := by
+    conv_rhs => rw [← (AddSubgroup.zmultiplesEquivInt one_ne_zero).symm_apply_apply c]
+    rw [AddSubgroup.coe_zmultiplesEquivInt_symm_apply, zsmul_one]
+  simp [timeFormComponentDeckEquiv, hint]
 
 /-- The deck transformation of the period-kernel cover of the time form labelled by an integer `n`
 adds `n` to the value of the local primitive at every point. -/
