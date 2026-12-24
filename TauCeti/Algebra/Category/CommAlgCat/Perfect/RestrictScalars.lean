@@ -44,7 +44,8 @@ variable {p : ℕ} {B : Type u} [CommRing B]
 noncomputable abbrev over {A D : PerfectAlgCat p B} (f : A ⟶ D) : PerfectAlgCat p A.obj :=
   letI : Algebra A.obj D.obj := f.hom.hom.toRingHom.toAlgebra
   ⟨CommAlgCat.of A.obj D.obj,
-    CommAlgCat.isPerfectFpAlgebra_iff.2 (CommAlgCat.isPerfectFpAlgebra_iff.1 D.property)⟩
+    CommAlgCat.isPerfectFpAlgebra_iff.2
+      ((CommAlgCat.isPerfectFpAlgebra_iff (S := D.obj)).1 D.property)⟩
 
 /-- The `A`-algebra structure of `over f` is `f`. -/
 theorem algebraMap_over_apply {A D : PerfectAlgCat p B} (f : A ⟶ D) (a : A.obj) :
@@ -56,7 +57,8 @@ theorem algebraMap_over_apply {A D : PerfectAlgCat p B} (f : A ⟶ D) (a : A.obj
 noncomputable abbrev restrictScalars (A : PerfectAlgCat p B) :
     PerfectAlgCat p A.obj ⥤ PerfectAlgCat p B :=
   ObjectProperty.lift _ (ObjectProperty.ι _ ⋙ CommAlgCat.restrictScalars (algebraMap B A.obj))
-    fun D ↦ CommAlgCat.isPerfectFpAlgebra_iff.2 (CommAlgCat.isPerfectFpAlgebra_iff.1 D.property)
+    fun D ↦ CommAlgCat.isPerfectFpAlgebra_iff.2
+      ((CommAlgCat.isPerfectFpAlgebra_iff (S := D.obj)).1 D.property)
 
 variable (A : PerfectAlgCat p B)
 
