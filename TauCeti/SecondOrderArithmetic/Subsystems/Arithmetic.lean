@@ -547,11 +547,6 @@ def commSemiring : CommSemiring N where
   add := L2.add
   mul := L2.mul
   nsmul := @nsmulRec N ⟨L2.zero⟩ ⟨L2.add⟩
-  npow := @npowRec N ⟨L2.one⟩ ⟨L2.mul⟩
-  nsmul_zero _ := rfl
-  nsmul_succ _ _ := rfl
-  npow_zero _ := rfl
-  npow_succ _ _ := rfl
   add_assoc := add_assoc hB hI
   zero_add := zero_add hB hI
   add_zero := add_zero hB
@@ -574,8 +569,8 @@ noncomputable def linearOrder : LinearOrder N :=
   letI : IsStrictTotalOrder N L2.lt :=
     { irrefl := lt_irrefl hB hI
       trans := fun _ _ _ => lt_trans hB hI
-      trichotomous := fun a b h1 h2 =>
-        ((lt_trichotomy hB hI a b).resolve_left h1).resolve_right h2 }
+      toTrichotomous := Std.trichotomous_of_rel_or_eq_or_rel_swap fun {a b} =>
+        lt_trichotomy hB hI a b }
   letI : DecidableRel (L2.lt (N := N)) := Classical.decRel L2.lt
   linearOrderOfSTO L2.lt
 
@@ -588,6 +583,11 @@ theorem isStrictOrderedRing :
   let := commSemiring hB hI
   let := linearOrder hB hI
   let : CompatibleArith N := compatibleArith (N := N)
+  have : PosMulStrictMono N :=
+    ⟨fun _ ha _ _ hbc => by
+      rw [← L2.lt_iff, ← L2.mul_eq, ← L2.mul_eq]
+      rw [← L2.zero_eq, ← L2.lt_iff] at ha
+      exact mul_lt_mul_of_pos_left hB hI ((L2.lt_iff _ _).mpr hbc) ha⟩
   exact
     { IsOrderedCancelAddMonoid.of_add_lt_add_left (fun a _ _ h => by
         rw [← L2.lt_iff, ← L2.add_eq, ← L2.add_eq]
@@ -596,14 +596,8 @@ theorem isStrictOrderedRing :
         rw [← L2.zero_eq, ← L2.one_eq, ← L2.le_iff]
         exact le_of_lt (zero_lt_one hB hI)
       exists_pair_ne := ⟨L2.one, L2.zero, one_ne_zero hB⟩
-      mul_lt_mul_of_pos_left := fun _ ha _ _ hbc => by
-        rw [← L2.lt_iff, ← L2.mul_eq, ← L2.mul_eq]
-        rw [← L2.zero_eq, ← L2.lt_iff] at ha
-        exact mul_lt_mul_of_pos_left hB hI ((L2.lt_iff _ _).mpr hbc) ha
-      mul_lt_mul_of_pos_right := fun _ ha _ _ hbc => by
-        rw [← L2.lt_iff, ← L2.mul_eq, ← L2.mul_eq]
-        rw [← L2.zero_eq, ← L2.lt_iff] at ha
-        exact mul_lt_mul_of_pos_right hB hI ((L2.lt_iff _ _).mpr hbc) ha }
+      toPosMulStrictMono := inferInstance
+      toMulPosStrictMono := PosMulStrictMono.toMulPosStrictMono }
 
 /-- The canonically ordered addition structure induced on the first-order part of a model of
 `basicAxioms` and `Σ⁰₀` induction. -/

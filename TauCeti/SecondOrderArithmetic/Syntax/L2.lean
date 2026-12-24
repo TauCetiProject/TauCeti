@@ -8,6 +8,7 @@ module
 public import TauCeti.SecondOrderArithmetic.Syntax.Semantics
 import TauCeti.ModelTheory.Semantics
 import TauCeti.Data.Fin.VecNotation
+import Mathlib.Data.Fin.Tuple.Reflection
 
 /-!
 # The language `L₂` of second-order arithmetic
@@ -444,7 +445,7 @@ def compatibleArith {N : Type w} [L2.Structure N] :
   letI : Add N := ⟨L2.add⟩
   letI : Mul N := ⟨L2.mul⟩
   letI : LT N := ⟨L2.lt⟩
-  have eta (x : Fin 2 → N) : x = ![x 0, x 1] := funext <| Fin.forall_fin_two.2 ⟨rfl, rfl⟩
+  have eta (x : Fin 2 → N) : x = ![x 0, x 1] := by exact (FinVec.etaExpand_eq x).symm
   -- The fields hold by definition of the five local `L2` operation instances above.
   { toStructure := inferInstance
     funMap_zero := fun x => by rw [Subsingleton.elim x Fin.elim0]; exact L2.zero_def.symm
