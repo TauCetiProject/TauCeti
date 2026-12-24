@@ -14,11 +14,13 @@ import Mathlib.Order.Interval.Finset.Basic
 # Superincreasing families are strictly decreasing
 
 A family in which each entry is larger than the sum of all entries with larger index is strictly
-decreasing (`strictAnti_of_sum_Ioi_lt`). No sign hypothesis is needed: when every index has only
-finitely many larger ones, such a family is automatically nonnegative.
+decreasing (`TauCeti.strictAnti_of_sum_Ioi_lt`). No sign hypothesis is needed: when every index has
+only finitely many larger ones, such a family is automatically nonnegative.
 -/
 
 public section
+
+namespace TauCeti
 
 /-- A family in which each entry is larger than the sum of all entries with larger index is
 strictly decreasing. Its entries are then nonnegative, since each index has only finitely many
@@ -32,3 +34,5 @@ theorem strictAnti_of_sum_Ioi_lt {ι M : Type*} [Preorder ι] [LocallyFiniteOrde
     | ind i ih =>
       exact (Finset.sum_nonneg fun j hj ↦ ih j (Finset.mem_Ioi.1 hj)).trans (hx i).le
   exact fun i _ hij ↦ (Finset.single_le_sum (fun j _ ↦ h0 j) (Finset.mem_Ioi.2 hij)).trans_lt (hx i)
+
+end TauCeti
