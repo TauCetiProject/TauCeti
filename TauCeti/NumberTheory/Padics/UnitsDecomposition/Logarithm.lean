@@ -76,6 +76,9 @@ At `p = 2` the modulus `q = 4` cannot be lowered to `2`: `-1` has order two, so
   `TauCeti.padicIntUnitsEquivZModUnitsProd_padicUnitsGenerator`,
   `TauCeti.padicIntUnitsEquivZModUnitsProd_padicUnitsSection` and the uniqueness theorem
   `TauCeti.eq_padicIntUnitsEquivZModUnitsProd`.
+* `TauCeti.continuousMonoidHom_ext_units_padicInt_of_unitsPrincipal_le`: continuous homomorphisms
+  from `ℤ_pˣ` to a torsion-free Hausdorff monoid agree if they agree at a unit whose powers are
+  dense in a subgroup containing `1 + qℤ_p`.
 
 ## References
 
@@ -158,6 +161,13 @@ private theorem norm_coe_sub_one_le (u : unitsPrincipal p (padicUnitsDepth p)) :
     ‖(((u : ℤ_[p]ˣ) : ℤ_[p]) : ℚ_[p]) - 1‖ ≤ (p : ℝ) ^ (-(padicUnitsDepth p : ℤ)) := by
   rw [norm_coe_sub_one]
   exact mem_unitsPrincipal_iff_norm.mp u.property
+
+/-- For `x ∈ 1 + qℤ_p`, the difference `x - 1` lies in the convergence disc of the exponential. -/
+theorem norm_coe_sub_one_lt_amiceRadius_zero_of_mem_unitsPrincipal {x : ℤ_[p]ˣ}
+    (hx : x ∈ unitsPrincipal p (padicUnitsDepth p)) :
+    ‖((x : ℤ_[p]) : ℚ_[p]) - 1‖ < amiceRadius p 0 :=
+  (norm_coe_sub_one_le ⟨x, hx⟩).trans_lt
+    (zpow_neg_lt_amiceRadius_zero one_lt_sub_one_mul_padicUnitsDepth)
 
 private theorem norm_q : ‖(p : ℚ_[p]) ^ padicUnitsDepth p‖ = (p : ℝ) ^ (-(padicUnitsDepth p : ℤ)) :=
   Padic.norm_p_pow _
@@ -623,6 +633,26 @@ theorem padicIntUnitsEquivZModUnitsProd_padicUnitsSection (δ : (ZMod (p ^ padic
   rw [← (padicIntUnitsEquivZModUnitsProd p).apply_symm_apply (δ, 1),
     padicIntUnitsEquivZModUnitsProd_symm_apply, map_one, OneMemClass.coe_one, mul_one]
 
+/-- Continuous homomorphisms from `ℤ_pˣ` to a torsion-free Hausdorff monoid are determined by their
+value at any unit whose powers have `1 + qℤ_p` in their closure, such as a topological generator of
+`1 + qℤ_p` or of `ℤ_pˣ`. -/
+theorem continuousMonoidHom_ext_units_padicInt_of_unitsPrincipal_le {A : Type*} [Monoid A]
+    [IsMulTorsionFree A] [TopologicalSpace A] [T2Space A] {γ : ℤ_[p]ˣ}
+    (hγ : unitsPrincipal p (padicUnitsDepth p) ≤ (Subgroup.zpowers γ).topologicalClosure)
+    {f g : ℤ_[p]ˣ →ₜ* A} (h : f γ = g γ) : f = g := by
+  have hU := MonoidHom.eqOn_topologicalClosure_closure (f := f.toMonoidHom) (g := g.toMonoidHom)
+    f.continuous g.continuous (Set.eqOn_singleton.mpr h)
+  rw [← Subgroup.zpowers_eq_closure] at hU
+  -- A unit is a root of unity, which both maps kill, times an element of `1 + qℤ_p`.
+  refine DFunLike.ext _ _ fun x ↦ ?_
+  have hδ := (padicUnitsSection p).isOfFinOrder
+    (isOfFinOrder_of_finite (PadicInt.unitsToZModPow (padicUnitsDepth p) x))
+  have hx := hU (hγ (inv_padicUnitsSection_mul_mem x))
+  rw [← mul_inv_cancel_left (padicUnitsSection p (PadicInt.unitsToZModPow (padicUnitsDepth p) x)) x,
+    map_mul f, map_mul g]
+  exact congrArg₂ (· * ·)
+    ((f.toMonoidHom.isOfFinOrder hδ).eq_one'.trans (g.toMonoidHom.isOfFinOrder hδ).eq_one'.symm) hx
+
 /-- **Uniqueness of the decomposition.** A continuous homomorphism
 `ℤ_pˣ → (ℤ/qℤ)ˣ × ℤ_p` whose first component is reduction modulo `q` and which sends
 `γ = exp q` to an element with second component `1` is `padicIntUnitsEquivZModUnitsProd p`. -/
@@ -631,30 +661,12 @@ theorem eq_padicIntUnitsEquivZModUnitsProd
     (he : ∀ x, (e x).1 = PadicInt.unitsToZModPow (padicUnitsDepth p) x)
     (hγ : (e (padicUnitsGenerator p)).2 = .ofAdd 1) :
     ⇑e = padicIntUnitsEquivZModUnitsProd p := by
-  set E := padicIntUnitsEquivZModUnitsProd p
-  let φ : ℤ_[p]ˣ →* Multiplicative ℤ_[p] := (MonoidHom.snd _ _).comp e.toMonoidHom
-  let ψ : ℤ_[p]ˣ →* Multiplicative ℤ_[p] := (MonoidHom.snd _ _).comp E.toMonoidHom
-  have hφ : Continuous φ := continuous_snd.comp e.continuous
-  have hψ : Continuous ψ := continuous_snd.comp E.continuous
-  -- The second components agree on `γ`, hence on the closed subgroup `1 + qℤ_p` it generates.
-  have hU : ∀ u ∈ unitsPrincipal p (padicUnitsDepth p), φ u = ψ u := by
-    have h : Set.EqOn φ ψ (Subgroup.zpowers (padicUnitsGenerator p)) := by
-      rintro _ ⟨n, rfl⟩
-      simp [φ, ψ, E, hγ]
-    have h' := h.closure hφ hψ
-    rw [← Subgroup.topologicalClosure_coe, topologicalClosure_zpowers_padicUnitsGenerator] at h'
-    exact fun u hu ↦ h' hu
-  -- Every unit has a power in `1 + qℤ_p`, and `ℤ_[p]` is torsion-free.
-  funext x
-  refine Prod.ext (by rw [he, padicIntUnitsEquivZModUnitsProd_apply_fst]) ?_
-  have hx : x ^ Nat.card (ZMod (p ^ padicUnitsDepth p))ˣ ∈
-      unitsPrincipal p (padicUnitsDepth p) := by
-    rw [← unitsToZModPow_eq_one_iff, map_pow, pow_card_eq_one']
-  have h := hU _ hx
-  rw [map_pow, map_pow] at h
-  replace h := congrArg Multiplicative.toAdd h
-  rw [toAdd_pow, toAdd_pow] at h
-  exact Multiplicative.toAdd.injective
-    (nsmul_right_injective (Nat.card_pos (α := (ZMod (p ^ padicUnitsDepth p))ˣ)).ne' h)
+  let E : ℤ_[p]ˣ →ₜ* (ZMod (p ^ padicUnitsDepth p))ˣ × Multiplicative ℤ_[p] :=
+    (padicIntUnitsEquivZModUnitsProd p).toContinuousMonoidHom
+  have h : (ContinuousMonoidHom.snd _ _).comp e = (ContinuousMonoidHom.snd _ _).comp E :=
+    continuousMonoidHom_ext_units_padicInt_of_unitsPrincipal_le
+      topologicalClosure_zpowers_padicUnitsGenerator.ge (by simp [E, hγ])
+  exact funext fun x ↦ Prod.ext (by rw [he, padicIntUnitsEquivZModUnitsProd_apply_fst])
+    (DFunLike.congr_fun h x)
 
 end TauCeti
