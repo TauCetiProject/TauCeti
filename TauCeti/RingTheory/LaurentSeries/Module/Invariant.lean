@@ -41,7 +41,7 @@ theorem single_mem_sup_lattice_of_invariant (x : HahnModule ℤ R V) (b : ℤ)
   by_cases hk : k ∈ Finset.Ico ((of R).symm x).order b
   · have hs (i : ι) : Set.MapsTo (T i) (P ⊔ lattice R V b : Submodule R _)
         (P ⊔ lattice R V b : Submodule R _) := by
-      apply mapsTo_sup_lattice (hP i)
+      refine Module.End.invtSubmodule.sup_mem (f := T i) (p := P) (q := lattice R V b) (hP i) ?_
       intro v hv
       apply (mem_lattice_iff R V).mpr
       intro n hn

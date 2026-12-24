@@ -808,23 +808,15 @@ section Invariant
 
 variable {R V} {P : Submodule R (HahnModule ℤ R V)} {T : Module.End R (HahnModule ℤ R V)}
 
-/-- An endomorphism preserving both a submodule and the cutoff lattice preserves
-the preimage of the submodule's image modulo that lattice. -/
-theorem mapsTo_sup_lattice (hP : Set.MapsTo T P P) {b : ℤ}
-    (hT : Set.MapsTo T (lattice R V b) (lattice R V b)) :
-    Set.MapsTo T (P ⊔ lattice R V b : Submodule R _) (P ⊔ lattice R V b : Submodule R _) := by
-  intro x hx
-  obtain ⟨y, hy, z, hz, rfl⟩ := Submodule.mem_sup.mp hx
-  rw [map_add]
-  exact Submodule.add_mem_sup (hP hy) (hT hz)
-
 /-- Stability of a closed submodule can be checked modulo all cutoff lattices
 preserved by the endomorphism. -/
 theorem mapsTo_iff_forall_mapsTo_sup_lattice (hc : IsClosed (P : Set (HahnModule ℤ R V)))
     (hT : ∀ b : ℤ, Set.MapsTo T (lattice R V b) (lattice R V b)) :
     Set.MapsTo T P P ↔ ∀ b : ℤ,
       Set.MapsTo T (P ⊔ lattice R V b : Submodule R _) (P ⊔ lattice R V b : Submodule R _) := by
-  refine ⟨fun h b ↦ mapsTo_sup_lattice h (hT b), fun h x hx ↦ ?_⟩
+  refine ⟨fun h b ↦
+    Module.End.invtSubmodule.sup_mem (f := T) (p := P) (q := lattice R V b) h (hT b),
+    fun h x hx ↦ ?_⟩
   rw [← hc.closure_eq, mem_closure_iff_forall_mem_sup_lattice]
   exact fun b ↦ h b (Submodule.mem_sup_left hx)
 
