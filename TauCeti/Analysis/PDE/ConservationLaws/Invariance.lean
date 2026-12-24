@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumericalAnalysis.ConservationLaws.RankineHugoniot
 
+import TauCeti.Analysis.Calculus.FDeriv.Galilean
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.LineDeriv.IntegrationByParts
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
@@ -34,11 +35,13 @@ over each time slice, which vanishes.
 ## Main statements
 
 * `TauCeti.IsWeakConservationLaw.galilean`: the moving frame and the space translation together.
-* `TauCeti.isWeakConservationLaw_comp_sub_iff`: invariance under space translations.
-* `TauCeti.isWeakConservationLaw_comp_add_right_iff`: invariance under time translations.
+* `TauCeti.isWeakConservationLaw_comp_sub_right_iff`: invariance under space translations.
+* `TauCeti.isWeakConservationLaw_comp_add_right_iff`: time translation, characterizing when
+  `u(t + s, x)` is a weak solution via the weak formulation on `(s, ∞) × ℝ`.
 * `TauCeti.isWeakConservationLaw_add_smul_add_iff`: adding `a u + b` to the flux corresponds to
   the frame moving with speed `a`.
-* `TauCeti.isWeakConservationLaw_comp_mul_iff`: invariance under the scaling `(t, x) ↦ (λ t, λ x)`.
+* `TauCeti.isWeakConservationLaw_comp_mul_left_iff`: invariance under the scaling
+  `(t, x) ↦ (λ t, λ x)`.
 
 ## Provenance
 
@@ -75,25 +78,21 @@ theorem IsWeakConservationLaw.galilean (h : IsWeakConservationLaw f u₀ u) (a c
     ⟨?_, hm.comp_quasiMeasurePreserving hqmp, hb.imp fun _ h ↦ hqmp.ae h, fun φ hφ hφc ↦ ?_⟩
   · exact (locallyIntegrable_map_homeomorph (Homeomorph.subRight c)).1
       ((measurePreserving_sub_right volume c).map_eq.symm ▸ h₀)
-  -- Pull `φ` back along the space translation and the shear.
-  let φ₁ : ℝ × ℝ → ℝ := fun p ↦ φ (p.1, p.2 + c)
-  let ψ : ℝ × ℝ → ℝ := fun w ↦ φ₁ (w.1, w.2 + (a • ContinuousLinearMap.id ℝ ℝ) w.1)
-  have hψC : ContDiff ℝ 1 ψ := hφ.comp (by fun_prop)
-  have hψc : HasCompactSupport ψ :=
-    (hφc.comp_homeomorph ((Homeomorph.refl ℝ).prodCongr (Homeomorph.addRight c))).comp_homeomorph
-      ((ContinuousLinearEquiv.refl ℝ ℝ).skewProd (.refl ℝ ℝ)
-        (a • ContinuousLinearMap.id ℝ ℝ)).toHomeomorph
+  -- Pull `φ` back along the Galilean transformation `(t, x) ↦ (t, x + a * t + c)`.
+  let G := galileanEquiv (.refl ℝ ℝ) a (0, c)
+  let ψ : ℝ × ℝ → ℝ := φ ∘ G
+  have hψC : ContDiff ℝ 1 ψ :=
+    hφ.comp ((coe_galileanEquiv (.refl ℝ ℝ) a (0, c)).symm ▸
+      (galileanLinearEquiv (.refl ℝ ℝ) a).contDiff.add contDiff_const)
+  have hψc : HasCompactSupport ψ := hφc.comp_homeomorph G.toHomeomorph
   have hd₁ (p : ℝ × ℝ) : fderiv ℝ ψ p (1, 0) =
       fderiv ℝ φ (p.1, p.2 + (a * p.1 + c)) (1, 0) +
         a * fderiv ℝ φ (p.1, p.2 + (a * p.1 + c)) (0, 1) := by
-    rw [fderiv_comp_skewProd_apply_mk_zero]
-    simp only [φ₁, smul_apply, ContinuousLinearMap.id_apply, smul_eq_mul, mul_one,
-      fderiv_comp_add_snd, add_assoc]
-    rw [show ((0 : ℝ), a) = a • ((0 : ℝ), (1 : ℝ)) by ext <;> simp, map_smul, smul_eq_mul]
+    simpa [ψ, G, mul_comm, add_assoc] using
+      fderiv_comp_galileanEquiv_apply_one_zero (.refl ℝ ℝ) a (0, c) φ p
   have hd₂ (p : ℝ × ℝ) : fderiv ℝ ψ p (0, 1) = fderiv ℝ φ (p.1, p.2 + (a * p.1 + c)) (0, 1) := by
-    rw [fderiv_comp_skewProd_apply_zero_mk]
-    simp only [φ₁, smul_apply, ContinuousLinearMap.id_apply, smul_eq_mul, fderiv_comp_add_snd,
-      add_assoc]
+    simpa [ψ, G, mul_comm, add_assoc] using
+      fderiv_comp_galileanEquiv (.refl ℝ ℝ) a (0, c) φ p (0, 1)
   rw [← hw ψ hψC hψc]
   congr 1
   · refine setIntegral_congr_fun measurableSet_Ioi fun t _ ↦ ?_
@@ -112,11 +111,11 @@ theorem IsWeakConservationLaw.galilean (h : IsWeakConservationLaw f u₀ u) (a c
     simp only [hd₁, hd₂, show x + (a * t + c) - (c + a * t) = x by ring]
     module
   · rw [← integral_add_right_eq_self (μ := volume) _ c]
-    simp [ψ, φ₁]
+    simp [ψ, G]
 
 /-- **Invariance under space translations.** `u(t, x - c)` is a weak solution of
 `∂ₜu + ∂ₓf(u) = 0` with datum `u₀(x - c)` exactly when `u` is one with datum `u₀`. -/
-theorem isWeakConservationLaw_comp_sub_iff (c : ℝ) :
+theorem isWeakConservationLaw_comp_sub_right_iff (c : ℝ) :
     IsWeakConservationLaw f (fun x ↦ u₀ (x - c)) (fun t x ↦ u t (x - c)) ↔
       IsWeakConservationLaw f u₀ u :=
   ⟨fun h ↦ by simpa using h.galilean 0 (-c) 0, fun h ↦ by simpa using h.galilean 0 c 0⟩
@@ -198,7 +197,8 @@ theorem isWeakConservationLaw_add_smul_add_iff (a : ℝ) (b : E) :
 
 /-- **Invariance under scaling.** For `r > 0`, if `u` is a weak solution of `∂ₜu + ∂ₓf(u) = 0`
 with datum `u₀`, then `u(r t, r x)` is a weak solution with datum `u₀(r x)`. -/
-theorem IsWeakConservationLaw.comp_mul (h : IsWeakConservationLaw f u₀ u) {r : ℝ} (hr : 0 < r) :
+theorem IsWeakConservationLaw.comp_mul_left (h : IsWeakConservationLaw f u₀ u) {r : ℝ}
+    (hr : 0 < r) :
     IsWeakConservationLaw f (fun x ↦ u₀ (r * x)) (fun t x ↦ u (r * t) (r * x)) := by
   obtain ⟨h₀, hm, hb, hw⟩ := isWeakConservationLaw_iff.1 h
   have hμ : (volume.restrict (Ioi (0 : ℝ))).prod (volume : Measure ℝ) =
@@ -243,10 +243,10 @@ theorem IsWeakConservationLaw.comp_mul (h : IsWeakConservationLaw f u₀ u) {r :
 
 /-- **Invariance under scaling.** For `r > 0`, `u(r t, r x)` is a weak solution of
 `∂ₜu + ∂ₓf(u) = 0` with datum `u₀(r x)` exactly when `u` is one with datum `u₀`. -/
-theorem isWeakConservationLaw_comp_mul_iff {r : ℝ} (hr : 0 < r) :
+theorem isWeakConservationLaw_comp_mul_left_iff {r : ℝ} (hr : 0 < r) :
     IsWeakConservationLaw f (fun x ↦ u₀ (r * x)) (fun t x ↦ u (r * t) (r * x)) ↔
       IsWeakConservationLaw f u₀ u :=
-  ⟨fun h ↦ by simpa [← mul_assoc, mul_inv_cancel₀ hr.ne'] using h.comp_mul (inv_pos.2 hr),
-    fun h ↦ h.comp_mul hr⟩
+  ⟨fun h ↦ by simpa [← mul_assoc, mul_inv_cancel₀ hr.ne'] using h.comp_mul_left (inv_pos.2 hr),
+    fun h ↦ h.comp_mul_left hr⟩
 
 end TauCeti
