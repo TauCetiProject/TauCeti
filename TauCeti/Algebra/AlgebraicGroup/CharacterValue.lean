@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.FunctorOfPoints
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
 public import TauCeti.Algebra.Bialgebra.GroupLike.Map
 public import TauCeti.Topology.Algebra.PointTopology.Basic
+import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 
 /-!
 # Values of characters on points
@@ -153,6 +154,5 @@ theorem TauCeti.PointTopology.continuous_withConv_iff_groupLike {k H A X : Type*
     (hH : Submodule.span k (Set.range (GroupLike.val (R := k) (A := H))) = ⊤)
     {g : X → WithConv (H →ₐ[k] A)} :
     Continuous g ↔ ∀ χ : GroupLike k H, Continuous fun x ↦ (g x).ofConv χ :=
-  ((isEmbedding_eval_generators (Algebra.toSubmodule_eq_top.1 <|
-    top_unique (hH.ge.trans (Algebra.span_le_adjoin k _)))).comp
-      isHomeomorph_ofConv.isEmbedding).isInducing.continuous_iff.trans continuous_pi_iff
+  ((isEmbedding_eval_generators (TauCeti.Algebra.adjoin_eq_top_of_span_eq_top hH)).comp
+    isHomeomorph_ofConv.isEmbedding).isInducing.continuous_iff.trans continuous_pi_iff

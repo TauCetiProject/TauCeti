@@ -30,7 +30,8 @@ the `k`-points of the center with the abstract center of the group of `k`-points
 * `TauCeti.CommHopfAlgCat.range_mapDomain_mkQuotient_centerDefiningIdeal`: the points of the
   center are the central points.
 * `TauCeti.CommHopfAlgCat.centerPointsEquiv`: the resulting isomorphism of groups, which is
-  continuous (`TauCeti.CommHopfAlgCat.continuous_centerPointsEquiv`).
+  a homeomorphism (`TauCeti.CommHopfAlgCat.continuous_centerPointsEquiv` and
+  `TauCeti.CommHopfAlgCat.continuous_centerPointsEquiv_symm`).
 -/
 
 public section
@@ -132,5 +133,16 @@ theorem continuous_centerPointsEquiv [IsAlgClosed k] [TopologicalSpace k]
   refine continuous_induced_rng.2 ?_
   rw [Function.comp_def, funext (coe_centerPointsEquiv_apply H)]
   exact BialgHom.continuous_mapDomain _
+
+open TauCeti.PointTopology in
+/-- The inverse of `centerPointsEquiv` is continuous for the point topologies. -/
+@[fun_prop]
+theorem continuous_centerPointsEquiv_symm [IsAlgClosed k] [TopologicalSpace k]
+    (H : _root_.CommHopfAlgCat.{v} k) [Algebra.FiniteType k H] [IsReduced H] :
+    Continuous (centerPointsEquiv H).symm := by
+  refine (BialgHom.isEmbedding_mapDomain_of_surjective _
+    (mkQuotient_surjective H (centerDefiningIdeal H))).isInducing.continuous_iff.2 ?_
+  rw [Function.comp_def, funext (mapDomain_mkQuotient_centerPointsEquiv_symm H)]
+  exact continuous_subtypeVal
 
 end TauCeti.CommHopfAlgCat

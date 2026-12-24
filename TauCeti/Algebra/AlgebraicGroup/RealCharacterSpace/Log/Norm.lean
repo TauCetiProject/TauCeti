@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.MetricSpace.ProperSpace
 public import TauCeti.Algebra.AlgebraicGroup.RealCharacterSpace.Log.Basic
+import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Basic
 import TauCeti.Algebra.Bialgebra.GroupLike.Evaluation
 
@@ -179,9 +180,8 @@ theorem isCompact_setOf_logNorm_eq_one
       isClosed_eq (continuous_eval_ofConv (χ : H)).norm continuous_const
   -- The characters embed `G(K)` as a closed subset of a power of `K`, and the kernel goes to the
   -- product of the unit balls.
-  have hemb := (isClosedEmbedding_eval_generators (R := K) (Algebra.toSubmodule_eq_top.1 <|
-    top_unique (hH.ge.trans (Algebra.span_le_adjoin k _)))).comp
-      isHomeomorph_ofConv.isClosedEmbedding
+  have hemb := (isClosedEmbedding_eval_generators (R := K)
+    (TauCeti.Algebra.adjoin_eq_top_of_span_eq_top hH)).comp isHomeomorph_ofConv.isClosedEmbedding
   refine (hemb.isCompact_preimage (isCompact_univ_pi fun _ ↦
     isCompact_closedBall (0 : K) 1)).of_isClosed_subset hclosed fun x hx χ _ ↦ ?_
   simpa using (logNorm_eq_one_iff.1 hx χ).le

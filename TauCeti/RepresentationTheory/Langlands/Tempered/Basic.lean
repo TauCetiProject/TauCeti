@@ -43,6 +43,9 @@ complex reductive group, `e` is the projection to the positive real points of th
 
 ## Main results
 
+* `TauCeti.CrossedCocycle.isTempered_one`, `TauCeti.CrossedCocycle.IsTempered.mul`,
+  `TauCeti.CrossedCocycle.isTempered_inv_iff`: tempered crossed cocycles with values in a
+  commutative group are closed under the group operations.
 * `TauCeti.CrossedCocycle.isTempered_smul_iff`,
   `TauCeti.CrossedCocycle.isEssentiallyTempered_smul_iff`: both properties are invariant under
   conjugation by an element of `G` with relatively compact orbit.
@@ -94,6 +97,35 @@ theorem isTempered_iff : c.IsTempered ↔ IsCompact (closure (range c)) :=
 theorem isEssentiallyTempered_iff : c.IsEssentiallyTempered ↔
     IsCompact (closure (range fun γ ↦ (c γ : H ⧸ Subgroup.center H))) :=
   Iff.rfl
+
+/-- The trivial crossed cocycle is tempered. -/
+@[simp]
+theorem isTempered_one [R1Space H] : (1 : CrossedCocycle α).IsTempered := by
+  rw [isTempered_iff, funext one_apply]
+  exact isCompact_singleton.closure_of_subset (range_subset_iff.2 fun _ ↦ rfl)
+
+section CommGroup
+
+variable {A : Type*} [CommGroup A] [TopologicalSpace A] {χ : Γ →* MulAut A}
+  {τ τ' : CrossedCocycle χ}
+
+/-- The product of tempered crossed cocycles with values in a commutative group is tempered. -/
+theorem IsTempered.mul [ContinuousMul A] [R1Space A] (hτ : τ.IsTempered) (hτ' : τ'.IsTempered) :
+    (τ * τ').IsTempered := by
+  rw [isTempered_iff, funext (mul_apply τ τ')]
+  exact hτ.closure_range_mul hτ'
+
+/-- The inverse of a tempered crossed cocycle with values in a commutative group is tempered. -/
+theorem IsTempered.inv [ContinuousInv A] (hτ : τ.IsTempered) : τ⁻¹.IsTempered := by
+  rw [isTempered_iff, funext (inv_apply τ)]
+  exact hτ.closure_range_inv
+
+/-- A crossed cocycle with values in a commutative group is tempered exactly when its inverse is. -/
+@[simp]
+theorem isTempered_inv_iff [ContinuousInv A] : τ⁻¹.IsTempered ↔ τ.IsTempered :=
+  ⟨fun h ↦ by simpa using h.inv, .inv⟩
+
+end CommGroup
 
 /-- A central twist is essentially tempered exactly when the original crossed cocycle is. -/
 @[simp]
@@ -163,10 +195,7 @@ theorem IsTempered.isEssentiallyTempered_of_centralTwist (h : (c.centralTwist a)
 theorem isTempered_centralTwist_iff (ha : a.IsTempered) :
     (c.centralTwist a).IsTempered ↔ c.IsTempered := by
   refine ⟨fun h ↦ ?_, fun hc ↦ hc.centralTwist ha⟩
-  have ha' : a⁻¹.IsTempered := by
-    rw [isTempered_iff, funext (inv_apply a)]
-    exact IsCompact.closure_range_inv ha
-  simpa using h.centralTwist ha'
+  simpa using h.centralTwist ha.inv
 
 /-- Conjugation by an element with relatively compact orbit preserves temperedness. -/
 theorem IsTempered.smul (hc : c.IsTempered) {h : H}
