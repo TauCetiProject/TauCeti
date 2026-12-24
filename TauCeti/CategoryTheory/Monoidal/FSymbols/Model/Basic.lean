@@ -46,6 +46,8 @@ structure without the pentagon is available for any pre-F-symbols; F-symbols
 * `TauCeti.FSymbols.Model.changeEquivalence`: the models of two systems of pre-F-symbols with the
   same fusion rules are equivalent categories, by the identity on graded bases and matrices
   (`TauCeti.FSymbols.Model.changeFunctor`), and `R`-linearly so over a commutative ring.
+* `TauCeti.FSymbols.Model.simpleBicone`: an object as a bicone over its simple summands, one for
+  each basis vector; it is a biproduct (`TauCeti.FSymbols.Model.simpleBiconeIsBilimit`).
 * `TauCeti.FSymbols.Model.isoBiproduct`: every object is the biproduct of copies of the simple
   objects, one for each of its basis vectors.
 * `TauCeti.FSymbols.Model.isSplitSimpleFamily_simple`: the simple objects form a split simple
@@ -393,6 +395,14 @@ theorem eq_of_simple_basis {a b : ι} (i : (simple P a).basis b) : b = a :=
 theorem isEmpty_simple_basis {a b : ι} (h : b ≠ a) : IsEmpty ((simple P a).basis b) :=
   ⟨fun i ↦ h (eq_of_simple_basis i)⟩
 
+/-- The object `simple a` has one basis vector in total. -/
+instance uniqueSigmaSimpleBasis (a : ι) : Unique (Σ b, (simple P a).basis b) where
+  default := ⟨a, default⟩
+  uniq := by
+    rintro ⟨b, i⟩
+    obtain rfl := eq_of_simple_basis i
+    rw [Subsingleton.elim i default]
+
 variable {X : Model P}
 
 /-- The inclusion of the simple summand of `X` spanned by a basis vector `p` of grade `p.1`. -/
@@ -411,6 +421,13 @@ theorem incl_apply (p : Σ a, X.basis a) (c : ι) (i : (simple P p.1).basis c) (
 theorem proj_apply (p : Σ a, X.basis a) (c : ι) (y : X.basis c) (i : (simple P p.1).basis c) :
     proj X p c y i = if (⟨c, y⟩ : Σ a, X.basis a) = p then 1 else 0 :=
   (rfl)
+
+/-- The inclusion of the only summand of `simple a` is the identity. -/
+theorem incl_simple (a : ι) : incl (simple P a) ⟨a, default⟩ = 𝟙 (simple P a) := by
+  ext c i j
+  obtain rfl := eq_of_simple_basis i
+  rw [incl_apply, id_apply, Subsingleton.elim i j, Matrix.one_apply_eq,
+    Subsingleton.elim j default, ite_eq_left rfl]
 
 /-- The projection onto the summand spanned by a basis vector is a retraction of its inclusion. -/
 @[simp]
@@ -485,6 +502,21 @@ theorem sum_proj_comp_incl (X : Model P) : ∑ p, proj X p ≫ incl X p = 𝟙 X
     id_apply, Matrix.one_apply]
   rw [Fintype.sum_eq_single ⟨c, y⟩ fun p hp ↦ Finset.sum_eq_zero fun _ _ ↦ by simp [Ne.symm hp]]
   simp [eq_comm]
+
+/-- An object of the model as a bicone over its simple summands, one for each basis vector. -/
+@[expose, simps]
+def simpleBicone (X : Model P) : Bicone fun p : Σ a, X.basis a ↦ simple P p.1 where
+  pt := X
+  π := proj X
+  ι := incl X
+  ι_π p q := by
+    obtain rfl | h := eq_or_ne p q
+    · simp
+    · simp [h, incl_comp_proj_of_ne h]
+
+/-- `TauCeti.FSymbols.Model.simpleBicone` is a biproduct. -/
+def simpleBiconeIsBilimit (X : Model P) : X.simpleBicone.IsBilimit :=
+  isBilimitOfTotal _ X.sum_proj_comp_incl
 
 /-- Every object of the model is the biproduct of copies of the simple objects, one for each of its
 basis vectors, with components the projections `TauCeti.FSymbols.Model.proj` and inclusions
