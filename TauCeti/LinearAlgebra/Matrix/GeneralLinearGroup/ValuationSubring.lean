@@ -23,7 +23,6 @@ or more generally for the ring `A` of integers of a valuation of a commutative r
 * `Valuation.Integers.mem_range_map_algebraMap_iff`: for the ring `O` of integers of a valuation of
   `K`, the image of `GL m O` in `GL m K` consists of the matrices with integral entries and
   determinant of valuation `1`.
-* `ValuationSubring.integers_valuation`: `A` is the ring of integers of its valuation.
 * `ValuationSubring.exists_map_matrix_eq_of_valuation_le_one`: any matrix over `K` whose entries
   have valuation at most `1` lifts to a matrix over `A`.
 * `ValuationSubring.exists_map_eq_of_valuation_le_one_of_valuation_det_eq_one`: an element of
@@ -67,12 +66,6 @@ namespace ValuationSubring
 
 variable {K : Type*} [Field K] (A : ValuationSubring K)
 
-/-- A valuation subring is the ring of integers of its valuation. -/
-theorem integers_valuation : A.valuation.Integers A where
-  hom_inj := Subtype.val_injective
-  map_le_one := A.valuation_le_one
-  exists_of_le_one x hx := ⟨⟨x, (A.valuation_le_one_iff x).1 hx⟩, rfl⟩
-
 /-- A matrix over `K` whose entries all have valuation at most `1` lifts to a matrix over `A`. -/
 theorem exists_map_matrix_eq_of_valuation_le_one {m n : Type*} {M : Matrix m n K}
     (hM : ∀ a b, A.valuation (M a b) ≤ 1) :
@@ -86,12 +79,12 @@ theorem exists_map_eq_of_valuation_le_one_of_valuation_det_eq_one {m : Type*} [F
     (hc : ∀ a b : m, A.valuation ((c : Matrix m m K) a b) ≤ 1)
     (hdet : A.valuation (c : Matrix m m K).det = 1) :
     ∃ k : GL m A, GeneralLinearGroup.map (algebraMap A K) k = c :=
-  A.integers_valuation.mem_range_map_algebraMap_iff.2 ⟨hc, hdet⟩
+  (ValuationRing.integers A K).mem_range_map_algebraMap_iff.2 ⟨hc, hdet⟩
 
 /-- The determinant of an element of `GL m A` mapped into `GL m K` has valuation `1`. -/
 theorem valuation_det_map_eq_one {m : Type*} [Fintype m] [DecidableEq m] (k : GL m A) :
     A.valuation ((GeneralLinearGroup.map (algebraMap A K) k : GL m K) : Matrix m m K).det = 1 :=
-  (A.integers_valuation.mem_range_map_algebraMap_iff.1 ⟨k, rfl⟩).2
+  ((ValuationRing.integers A K).mem_range_map_algebraMap_iff.1 ⟨k, rfl⟩).2
 
 /-- `(M - 1) i j` lies in `IsLocalRing.maximalIdeal A` iff
 `(M i j : K) - (1 : Matrix m m K) i j` has `A.valuation` strictly less than `1`. -/

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.Companion.Basic
 public import TauCeti.RingTheory.Isocrystal.DecentBasis
+import Mathlib.FieldTheory.KummerPolynomial
 import TauCeti.Algebra.BigOperators.ZPow
 import TauCeti.Algebra.Polynomial.XPow.SubC
 import TauCeti.RingTheory.AdjoinRoot.ChineseRemainder
@@ -92,11 +93,9 @@ private theorem hasNewtonSlopes_X_pow_sub_C (m : ℤ) {k : ℕ} (hk : k ≠ 0)
     ⟨(AdjoinRoot.powerBasis' (monic_X_pow_sub_C _ hk)).basis.reindex
       (finCongr ((AdjoinRoot.powerBasis'_dim _).trans (natDegree_X_pow_sub_C _))), k, fun _ ↦ m,
       hk.bot_lt, fun _ ↦ by field_simp, fun i ↦ ?_⟩
-  have hroot : (AdjoinRoot.root (X ^ k - C (π ^ m))) ^ k = algebraMap L _ (π ^ m) := by
-    have := AdjoinRoot.mk_self (f := X ^ k - C (π ^ m))
-    rwa [map_sub, map_pow, AdjoinRoot.mk_X, AdjoinRoot.mk_C, sub_eq_zero] at this
   rw [Basis.reindex_apply, PowerBasis.basis_eq_pow, AdjoinRoot.powerBasis'_gen,
-    iterate_root_pow hΦ, pow_add, hroot, Algebra.smul_def, mul_comm]
+    iterate_root_pow hΦ, pow_add, root_X_pow_sub_C_pow, Algebra.smul_def, AdjoinRoot.algebraMap_eq,
+    mul_comm]
 
 /-- Let the fractions `m q / k q` be distinct and let the powers of `π` be distinct. On the quotient
 of `L[X]` by the product of the polynomials `X ^ (k q) - π ^ (m q)`, the map `p ↦ X * σ(p)` has the
