@@ -12,10 +12,10 @@ public import TauCeti.Probability.Bandit.PrefixSum
 
 An explore-then-commit policy with `m` exploration plays first plays every arm `m` times, in any
 order, and then, in every later round, plays an arm whose first `m` rewards have the largest sum,
-with ties broken independently in each round. It is specified here by the sets of arms it may
-play, `TauCeti.Bandit.etcArms m t ω`, through `TauCeti.Bandit.Policy.PlaysIn`: the predicate
-`TauCeti.Bandit.IsETC m π` constrains the arm of every round but leaves the exploration order and
-the tie-breaking free.
+with ties broken arbitrarily, possibly differently from round to round. It is specified here by
+the sets of arms it may play, `TauCeti.Bandit.etcArms m t ω`, through
+`TauCeti.Bandit.Policy.PlaysIn`: the predicate `TauCeti.Bandit.IsETC m π` constrains the arm of
+every round but leaves the exploration order and the tie-breaking free.
 
 The analysis compares the first `m` rewards of each arm, `TauCeti.Bandit.prefixSum b m t ω`,
 rather than empirical means: once every arm has `m` plays, these sums are frozen, so the arm
