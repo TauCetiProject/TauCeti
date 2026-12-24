@@ -26,9 +26,12 @@ particular, restricting a stopping time to an event known at that time by settin
 (`piecewise_top`) yields a stopping time. When the filtration is trivial at a time `i`, a stopping
 time is at most `i` either everywhere or nowhere
 (`MeasureTheory.IsStoppingTime.forall_le_or_forall_not_le_of_eq_bot`).
-The event that a stopping time is finite is known at that time
-(`MeasureTheory.IsStoppingTime.measurableSet_lt_top`), and so is every event of `⨆ t, ℱ t` on which
-it is infinite (`MeasureTheory.IsStoppingTime.measurableSet_of_disjoint_lt_top`).
+When the time index has a countable cofinal family, the event that a stopping time is finite is
+known at that time (`MeasureTheory.IsStoppingTime.measurableSet_lt_top`); every event of
+`⨆ t, ℱ t` on which it is infinite is known at that time
+(`MeasureTheory.IsStoppingTime.measurableSet_of_disjoint_lt_top`). A variable known at a stopping
+time `τ` is known at time `t` on the event `{τ ≤ t}`
+(`MeasureTheory.IsStoppingTime.stronglyMeasurable_indicator_le`).
 For a right-continuous filtration on a first-countable conditionally complete linear order with a
 bottom element, countable infima of stopping times are stopping times
 (`MeasureTheory.IsStoppingTime.biInf'`, `MeasureTheory.IsStoppingTime.iInf'`). Unlike Mathlib's
@@ -141,12 +144,26 @@ theorem finset_min_filter_le {ι Ω : Type*} [LinearOrder ι] {mΩ : MeasurableS
   rw [heq]
   exact Finset.measurableSet_biUnion _ fun x _ ↦ MeasurableSet.iUnion fun hx ↦ ℱ.mono hx _ (hτ x)
 
-/-- The event `{τ < ⊤}` that a stopping time is finite is known at that stopping time. -/
-protected theorem measurableSet_lt_top {ι Ω : Type*} [LinearOrder ι] [TopologicalSpace ι]
-    [OrderTopology ι] [SecondCountableTopology ι] {mΩ : MeasurableSpace Ω}
+/-- The event `{τ < ⊤}` that a stopping time is finite is known at that stopping time, as soon as
+the time index has a countable cofinal family. -/
+protected theorem measurableSet_lt_top {ι Ω : Type*} [LinearOrder ι]
+    [(Filter.atTop : Filter ι).IsCountablyGenerated] {mΩ : MeasurableSpace Ω}
     {ℱ : Filtration ι mΩ} {τ : Ω → WithTop ι} (hτ : IsStoppingTime ℱ τ) :
-    MeasurableSet[hτ.measurableSpace] {ω | τ ω < ⊤} :=
-  hτ.measurable measurableSet_Iio
+    MeasurableSet[hτ.measurableSpace] {ω | τ ω < ⊤} := by
+  rw [← WithTop.iUnion_setOf_le_coe]
+  exact @MeasurableSet.iUnion_of_monotone _ hτ.measurableSpace _ _ _ _ _
+    (fun _ _ hst _ hω ↦ le_trans hω (WithTop.coe_le_coe.2 hst)) hτ.measurableSet_le'
+
+/-- If `ξ` is known at the stopping time `τ`, then `ξ 1_{τ ≤ t}` is known at time `t`. -/
+theorem stronglyMeasurable_indicator_le {ι Ω E : Type*} [LinearOrder ι] [TopologicalSpace E]
+    [Zero E] {mΩ : MeasurableSpace Ω} {ℱ : Filtration ι mΩ} {τ : Ω → WithTop ι} {ξ : Ω → E}
+    (hτ : IsStoppingTime ℱ τ) (hξ : StronglyMeasurable[hτ.measurableSpace] ξ) (t : ι) :
+    StronglyMeasurable[ℱ t] ({ω | τ ω ≤ t}.indicator ξ) := by
+  have hτt : MeasurableSet[hτ.measurableSpace] {ω | τ ω ≤ t} := hτ.measurableSet_le' t
+  refine (hξ.indicator hτt).stronglyMeasurable_of_measurableSpace_le_on hτt (fun A hA ↦ ?_)
+    fun ω hω ↦ Set.indicator_of_notMem hω ξ
+  have h := ((hτ.measurableSet _).1 hA).2 t
+  rwa [Set.inter_right_comm, Set.inter_self] at h
 
 /-- The stopping σ-algebra of the identically infinite stopping time is `⨆ t, ℱ t`. -/
 @[simp]

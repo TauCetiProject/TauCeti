@@ -30,6 +30,9 @@ the row covariance follows `New.AreMatched.left_mul` in
 `src/Lib/General/LinearAlgebra/PartnerAlgebra.lean` of
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
 descended from `grh-lean`).
+
+Partners can be reindexed along equivalences of the two index types
+(`Subring.AreMatrixPartners.reindex`).
 -/
 
 public section
@@ -271,5 +274,36 @@ theorem existsUnique_areMatrixPartners_single_iff [DecidableEq (Matrix (b ⊕ a)
         (Pi.support_single_subset (Function.mem_support.mpr hy))).symm⟩
     · intro g u
       simp [hu.elim u 1]
+
+/-- **Reindexing partners** along equivalences `a ≃ a'` and `b ≃ b'` of the two index types. -/
+theorem AreMatrixPartners.reindex {a' b' : Type*} [Fintype a'] [Fintype b'] [DecidableEq a']
+    [DecidableEq b'] (h : O.AreMatrixPartners χ Φ Ψ) (ea : a ≃ a') (eb : b ≃ b') :
+    O.AreMatrixPartners χ (fun x ↦ Φ (Matrix.reindex ea.symm (eb.sumCongr ea).symm x))
+      (fun y ↦ Ψ (Matrix.reindex (eb.sumCongr ea).symm eb.symm y)) where
+  row_support x hx := by
+    obtain ⟨k, hk⟩ := h.row_support _ hx
+    refine ⟨GeneralLinearGroup.reindex _ (eb.sumCongr ea) k, ?_⟩
+    rw [← map_inv]
+    apply (Matrix.reindex ea.symm (eb.sumCongr ea).symm).injective
+    rw [← hk]
+    ext i j
+    simp [toRows₂]
+  col_support y hy := by
+    obtain ⟨k, hk⟩ := h.col_support _ hy
+    refine ⟨GeneralLinearGroup.reindex _ (eb.sumCongr ea) k, ?_⟩
+    apply (Matrix.reindex (eb.sumCongr ea).symm eb.symm).injective
+    rw [← hk]
+    ext i j
+    simp [toCols₁]
+  apply_toRows₂_inv_eq k := by
+    have h_det : (GeneralLinearGroup.reindex _ (eb.sumCongr ea).symm k).val.det = k.val.det := by
+      simp
+    have := h.apply_toRows₂_inv_eq (GeneralLinearGroup.reindex _ (eb.sumCongr ea).symm k)
+    rw [h_det, ← map_inv] at this
+    convert this using 3
+    · ext i j
+      simp [toRows₂]
+    · ext i j
+      simp [toCols₁]
 
 end Subring
