@@ -143,7 +143,7 @@ theorem hitBefore_eq_sum (hx : 0 < N.weight x) (hxA : x ∉ A) (hxB : x ∉ B) :
 theorem sum_cond_mul_hitBefore_sub_eq_zero (hxA : x ∉ A) (hxB : x ∉ B) :
     ∑ y, N.cond x y * (N.hitBefore A B y - N.hitBefore A B x) = 0 := by
   rcases (N.weight_nonneg x).lt_or_eq with hx | hx
-  · simp_rw [mul_sub, Finset.sum_sub_distrib, ← Finset.sum_mul, ← N.weight_def]
+  · simp_rw [mul_sub, Finset.sum_sub_distrib, ← Finset.sum_mul, ← N.weight_eq_sum]
     rw [hitBefore_eq_sum hx hxA hxB, Finset.mul_sum, sub_eq_zero]
     refine Finset.sum_congr rfl fun y _ => ?_
     field_simp

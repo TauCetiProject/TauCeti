@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Dynamics.Ergodic.Action.ComponentKernel.Normalizer
-import all TauCeti.Dynamics.Ergodic.Action.ComponentKernel.Equivariance
 import TauCeti.MeasureTheory.Function.Lusin
 import TauCeti.Probability.Kernel.ProbabilityMeasure
 import Mathlib.MeasureTheory.Measure.RegularityCompacts
@@ -37,8 +36,9 @@ namespace TauCeti
 variable {G X : Type*} [Group G] [MulAction G X] [TopologicalSpace X]
   [MeasurableSpace X] [StandardBorelSpace X]
 
-/-- On this set the component law is invariant, transforms exactly under
-the normalizer, and has a closed equality relation. -/
+/-- A compact set `C` on which the component laws are `U`-invariant and have a closed
+equality relation. Each normalizer element that takes a point of `C` to a point of `C`
+maps the first component law to the second. -/
 structure IsComponentDomain (U : Subgroup G) (μ : Measure X) [IsFiniteMeasure μ]
     (C : Set X) : Prop where
   isCompact : IsCompact C
@@ -79,6 +79,7 @@ theorem _root_.IsClosed.exists_isComponentDomain (hU : IsClosed (U : Set G)) (μ
     isClosed_diagonal
   convert h using 1
   ext p
-  simp [F, NormalizesAction.code_eq_iff_toMeasure_eq, κ, and_assoc]
+  simp [F, MeasureTheory.probabilityMeasureCode_injective.eq_iff,
+    ← ProbabilityMeasure.toMeasure_injective.eq_iff, κ, and_assoc]
 
 end TauCeti

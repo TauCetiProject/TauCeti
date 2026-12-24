@@ -12,7 +12,8 @@ public import TauCeti.Dynamics.Ergodic.Action.ComponentKernel.Domain
 
 The matched pairs record visits to translates of a component domain by
 elements of `V`. For compact `V`, `isClosed_setOf_componentMatched` gives a closed relation.
-A match at a common starting point gives a symmetry of its component law.
+A match at a common starting point gives a symmetry of its component law if the displacement
+`b` normalizes `U`.
 The limit theorem in `Matched.Limit` applies this criterion to sequences.
 
 ## References
@@ -65,7 +66,8 @@ theorem actionComponentKernel_smul [MeasurableConstSMul U X] (hx : x ∈ C) (u :
   exact (measurePreserving_smul u (actionComponentKernel U μ x)).map_eq.symm.trans
     (h.map_actionComponentKernel_eq x hx u.val (Subgroup.le_normalizer u.property) hu)
 
-/-- If `b` takes the visit `r • x` to `s • x'` and both visits lie in `V • C`, the pair matches. -/
+/-- Let `x, x' ∈ C`. If `b` takes the visit `r • x` to `s • x'` and both visits lie in `V • C`,
+the pair matches. -/
 theorem componentMatched_of_smul_mem_smul [MeasurableConstSMul U X]
     (hx : x ∈ C) (hx' : x' ∈ C) {r s : U}
     (hr : r • x ∈ V • C) (hs : s • x' ∈ V • C) (he : b • r • x = s • x') :

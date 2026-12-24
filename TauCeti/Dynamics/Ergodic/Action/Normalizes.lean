@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Dynamics.Ergodic.Action.Basic
 public import Mathlib.MeasureTheory.Group.Prod
+import TauCeti.Dynamics.Ergodic.Action.Map
 import TauCeti.MeasureTheory.Measure.Prod
 import TauCeti.MeasureTheory.Measure.Measurability
 import TauCeti.MeasureTheory.Group.ErgodicExtreme
@@ -29,7 +30,9 @@ open MeasureTheory Set Filter
 
 namespace TauCeti
 
-variable (U K X : Type*) [SMul U X] [Group K] [MulAction K X]
+universe u
+
+variable (U : Type u) (K X : Type*) [SMul U X] [Group K] [MulAction K X]
 
 /-- Each element of `K` conjugates transformations from `U` back into `U`. -/
 def NormalizesAction : Prop :=
@@ -53,6 +56,21 @@ theorem of_le_normalizer {G Y : Type*} [Group G] [MulAction G Y] {A B : Subgroup
   refine ⟨⟨_, hi⟩, fun y ↦ ?_⟩
   simp only [Subgroup.smul_def, inv_inv, mul_smul, smul_inv_smul]
 
+/-- The pairs of transformations related by conjugation project onto both copies of `U`.
+This permits different elements of `U` to act by the same transformation. -/
+private theorem exists_surjective_pair (h : NormalizesAction U K X) (k : K) :
+    ∃ (R : Type u) (l r : R → U), Function.Surjective l ∧ Function.Surjective r ∧
+      ∀ i (x : X), k • l i • x = r i • k • x := by
+  let R := {p : U × U // ∀ x : X, k • p.1 • x = p.2 • k • x}
+  refine ⟨R, fun p ↦ p.val.1, fun p ↦ p.val.2, ?_, ?_, fun p ↦ p.property⟩
+  · intro u
+    obtain ⟨v, hv⟩ := normalizesAction_iff.mp h k⁻¹ u
+    refine ⟨⟨(u, v), fun x ↦ ?_⟩, rfl⟩
+    simpa using congrArg (k • ·) (hv (k • x))
+  · intro v
+    obtain ⟨u, hu⟩ := normalizesAction_iff.mp h k v
+    exact ⟨⟨(u, v), fun x ↦ (hu x).symm⟩, rfl⟩
+
 variable [MeasurableSpace X] [MeasurableConstSMul K X] [MeasurableConstSMul U X]
   {μ : Measure X} (h : NormalizesAction U K X)
 
@@ -62,28 +80,24 @@ omit [MeasurableConstSMul U X] in
 /-- Pushforward by a normalizing element preserves invariance. -/
 theorem smulInvariantMeasure_map [SMulInvariantMeasure U X μ] (k : K) :
     SMulInvariantMeasure U X (μ.map (k • ·)) := by
-  constructor
-  intro u A hA
-  obtain ⟨v, hv⟩ := normalizesAction_iff.mp h k u
-  simp only [(measurableEmbedding_const_smul k).map_apply, preimage_preimage, hv]
-  exact SMulInvariantMeasure.measure_preimage_smul v (hA.preimage (measurable_const_smul k))
+  obtain ⟨R, l, r, hl, hr, hk⟩ := h.exists_surjective_pair k
+  let : SMul R X := ⟨fun i x ↦ l i • x⟩
+  have he := MeasurableEmbedding.id.smulInvariantMeasure_map_iff_of_surjective
+    (ν := μ) hl (fun _ _ ↦ rfl)
+  rw [Measure.map_id] at he
+  exact ((measurableEmbedding_const_smul k).smulInvariantMeasure_map_iff_of_surjective
+    hr hk).mpr (he.mp inferInstance)
 
 omit [MeasurableConstSMul U X] in
 /-- Pushforward by a normalizing element preserves ergodicity. -/
 theorem ergodicSMul_map [ErgodicSMul U X μ] (k : K) : ErgodicSMul U X (μ.map (k • ·)) := by
-  have := h.smulInvariantMeasure_map (μ := μ) k
-  constructor
-  intro A hA he
-  have hi (u : U) : (u • ·) ⁻¹' ((k • ·) ⁻¹' A) =ᵐ[μ] (k • ·) ⁻¹' A := by
-    obtain ⟨v, hv⟩ := normalizesAction_iff.mp h k⁻¹ u
-    have hv' (x : X) : k • u • x = v • k • x := by
-      simpa using congrArg (k • ·) (hv (k • x))
-    filter_upwards [ae_of_ae_map (measurable_const_smul k).aemeasurable (he v)] with x hx
-    simpa only [mem_preimage, hv'] using hx
-  have hall := aeconst_of_forall_preimage_smul_ae_eq U
-    (hA.preimage (measurable_const_smul k)).nullMeasurableSet hi
-  rw [eventuallyEmptyOrUniv_iff] at hall ⊢
-  simpa only [(measurableEmbedding_const_smul k).ae_map_iff, mem_preimage] using hall
+  obtain ⟨R, l, r, hl, hr, hk⟩ := h.exists_surjective_pair k
+  let : SMul R X := ⟨fun i x ↦ l i • x⟩
+  have he := MeasurableEmbedding.id.ergodicSMul_map_iff_of_surjective
+    (ν := μ) hl (fun _ _ ↦ rfl)
+  rw [Measure.map_id] at he
+  exact ((measurableEmbedding_const_smul k).ergodicSMul_map_iff_of_surjective
+    hr hk).mpr (he.mp inferInstance)
 
 variable [MeasurableSpace K] [MeasurableSMul₂ K X]
 

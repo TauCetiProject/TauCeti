@@ -11,7 +11,8 @@ import TauCeti.Topology.Algebra.Group.Subgroup
 /-!
 # Recovering symmetries from limits of matched starting points
 
-For matched starting points with a common limit, arbitrarily close approximations in a compact
+Suppose limits of allowed displacements normalize `U`. For matched starting points
+with a common limit, arbitrarily close approximations in a compact
 set yield an exact value of a continuous map on the stabilizer of the limit component.
 
 ## References
@@ -38,7 +39,9 @@ variable {G X Y : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
 
 include h
 
-/-- Suppose `a` and `a'` tend to `x`, and limits of allowed displacements normalize `U`.
+/-- Let `U` be closed, `K ⊆ G` compact, `q` continuous on `K`, and `D i` the set of allowed
+displacements at time `i`. Suppose `a` and `a'` tend to `x` and limits of allowed
+displacements normalize `U`.
 For each positive `ε`, suppose arbitrarily late pairs match with shifts in a fixed compact
 set for that `ε` and some `g ∈ K ∩ D i` with `dist y (q g) ≤ ε`. Then some element of
 `K` normalizes `U`, fixes the component of `x`, and has image `y` under `q`. -/

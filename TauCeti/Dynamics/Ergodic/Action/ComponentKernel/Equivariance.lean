@@ -13,7 +13,7 @@ public import Mathlib.Topology.MetricSpace.Polish
 import TauCeti.Probability.Kernel.ProbabilityMeasure
 import Mathlib.MeasureTheory.Measure.RegularityCompacts
 import TauCeti.MeasureTheory.Measure.Measurability
-import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Coding
+import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.StandardBorel
 
 /-!
 # Exact equivariance on a conull set
@@ -52,12 +52,6 @@ variable {U K X : Type*} [Group U] [Group K] [MulAction U X] [MulAction K X]
   [MeasurableSpace X] [StandardBorelSpace X] [MeasurableSpace K] [MeasurableSMul₂ K X]
   {μ : Measure X} [IsFiniteMeasure μ]
 
-private theorem code_eq_iff_toMeasure_eq {P Q : ProbabilityMeasure X} :
-    MeasureTheory.probabilityMeasureCode P = MeasureTheory.probabilityMeasureCode Q ↔
-      (P : Measure X) = (Q : Measure X) :=
-  MeasureTheory.probabilityMeasureCode_injective.eq_iff.trans
-    ProbabilityMeasure.toMeasure_injective.eq_iff.symm
-
 private theorem ae_ae_map_swap (m : Measure K) [SFinite m]
     {F : X → ProbabilityMeasure X} (hF : Measurable F)
     (he : ∀ᵐ k ∂m, ∀ᵐ x ∂μ,
@@ -73,9 +67,8 @@ private theorem ae_ae_map_swap (m : Measure K) [SFinite m]
         (((κ.measurable_probabilityMeasure (mβ := aeSMulInvariants U μ)).comp
           (measurable_snd.mono le_rfl aeSMulInvariants_le)).prodMk measurable_fst)
   have hm : MeasurableSet {p : K × X | (P p : Measure X) = (Q p : Measure X)} := by
-    simp_rw [← code_eq_iff_toMeasure_eq]
-    exact measurableSet_eq_fun (MeasureTheory.measurable_probabilityMeasureCode.comp hp)
-      (MeasureTheory.measurable_probabilityMeasureCode.comp hq)
+    simp_rw [ProbabilityMeasure.toMeasure_injective.eq_iff]
+    exact measurableSet_eq_fun hp hq
   simp only [P, Q, κ, ProbabilityMeasure.toMeasure_map, Kernel.probabilityMeasure_toMeasure] at hm
   exact (Measure.ae_ae_comm hm).mp he
 
