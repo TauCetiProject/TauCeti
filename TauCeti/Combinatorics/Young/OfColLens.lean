@@ -8,7 +8,8 @@ module
 public import TauCeti.Combinatorics.Young.OfRowLens
 public import TauCeti.Combinatorics.Young.Diagram
 public import TauCeti.Combinatorics.Young.Rect.Partitions
-import TauCeti.Algebra.Order.BigOperators.Sum.Min
+import Mathlib.Data.Fin.Tuple.Sort
+import TauCeti.Algebra.BigOperators.Finset.LayerCake
 
 /-!
 # The Young diagram of a family of column lengths
@@ -86,8 +87,7 @@ theorem colLen_zero_ofColLens_le {N : ℕ} (hN : ∀ l, h l ≤ N) : (ofColLens 
 theorem card_ofColLens : (ofColLens h).card = ∑ l, h l := by
   rw [card_eq_sum_range_rowLen _ (colLen_zero_ofColLens_le fun l ↦ le_sup (f := h) (mem_univ l))]
   simp only [rowLen_ofColLens]
-  rw [← sum_min_eq_sum_range_card_filter_lt]
-  exact sum_congr rfl fun l _ ↦ min_eq_right (le_sup (f := h) (mem_univ l))
+  exact sum_range_card_filter_lt univ h fun l hl ↦ le_sup (f := h) hl
 
 /-- **The columns of `ofColLens h`**: for an antitone family `h` on `Fin D`, the column `j` has
 length `h j`. -/
@@ -95,22 +95,7 @@ theorem colLen_ofColLens_of_antitone {D : ℕ} {h : Fin D → ℕ} (hh : Antiton
     (ofColLens h).colLen j = h j := by
   refine eq_of_forall_lt_iff fun s ↦ ?_
   rw [← mem_iff_lt_colLen, mem_ofColLens]
-  constructor
-  · -- If `h j ≤ s`, every `l` with `s < h l` comes before `j`.
-    intro hj
-    by_contra hs
-    have hsub : ({l | s < h l} : Finset (Fin D)) ⊆ Iio j := fun l hl ↦ by
-      simp only [mem_filter, mem_univ, true_and] at hl
-      exact mem_Iio.2 (lt_of_not_ge fun hjl ↦ hs (hl.trans_le (hh hjl)))
-    have := (card_le_card hsub).trans_eq (Fin.card_Iio j)
-    omega
-  · -- If `s < h j`, every `l ≤ j` has `s < h l`.
-    intro hs
-    have hsub : Iic j ⊆ ({l | s < h l} : Finset (Fin D)) := fun l hl ↦ by
-      simp only [mem_filter, mem_univ, true_and]
-      exact hs.trans_le (hh (mem_Iic.1 hl))
-    have := (Fin.card_Iic j).symm.trans_le (card_le_card hsub)
-    omega
+  exact Tuple.lt_card_gt_iff_apply_gt_of_antitone hh
 
 variable {N : ℕ}
 
