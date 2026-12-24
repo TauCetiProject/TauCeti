@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.RationalVectors
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.Data
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ArchimedeanCoordinates
 import TauCeti.NumberTheory.NumberField.CMType.Reflex.Basic
 import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Basic
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.FractionalIdeal
@@ -51,29 +52,6 @@ namespace TauCeti.WeilData
 variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} (W : WeilData Φ)
   {n : Type*} [Fintype n] [DecidableEq n]
 
-/-- The value of the form at `γ` in the coordinates `x⁻¹ γ` of a frame `x` with `x* J x = D`. -/
-private theorem algebraMap_star_dotProduct_mulVec {R : Type*} [CommRing R] [StarRing R]
-    [Algebra E R] [StarModule E R] (J : Matrix n n E) (x : GL n R) {D : Matrix n n R}
-    (h : star (x : Matrix n n R) * J.map (algebraMap E R) * x = D) (γ : n → E) :
-    algebraMap E R (star γ ⬝ᵥ J *ᵥ γ) =
-      star ((↑x⁻¹ : Matrix n n R) *ᵥ (algebraMap E R ∘ γ)) ⬝ᵥ
-        D *ᵥ ((↑x⁻¹ : Matrix n n R) *ᵥ (algebraMap E R ∘ γ)) := by
-  set u := (↑x⁻¹ : Matrix n n R) *ᵥ (algebraMap E R ∘ γ)
-  have hγ : algebraMap E R ∘ γ = (x : Matrix n n R) *ᵥ u := by
-    rw [mulVec_mulVec, ← Units.val_mul, mul_inv_cancel, Units.val_one, one_mulVec]
-  have hstar : star (algebraMap E R ∘ γ) = algebraMap E R ∘ star γ :=
-    funext fun i ↦ (algebraMap_star_comm (γ i)).symm
-  calc algebraMap E R (star γ ⬝ᵥ J *ᵥ γ)
-      = star (algebraMap E R ∘ γ) ⬝ᵥ J.map (algebraMap E R) *ᵥ (algebraMap E R ∘ γ) := by
-        rw [hstar, RingHom.map_dotProduct]
-        congr 1
-        funext i
-        exact (algebraMap E R).map_mulVec J γ i
-    _ = star u ⬝ᵥ D *ᵥ u := by
-        rw [hγ, ← h, Matrix.mul_assoc, ← mulVec_mulVec, ← mulVec_mulVec, dotProduct_mulVec,
-          star_mulVec, star_eq_conjTranspose]
-        simp only [dotProduct_mulVec]
-
 omit [IsCMField E] in
 /-- The sum over a CM type is the sum over the infinite places. -/
 private theorem typeTrace_eq_sum (a : E) : Φ.typeTrace a = ∑ w, Φ.embedding w a := by
@@ -97,8 +75,8 @@ theorem exists_intCast_eq_sum_norm_rationalVectors_sq {γ : n → E}
   -- `h` lies in the ideal of `α (star α)`.
   have hfin : algebraMap E 𝔸ᶠ[E] h =
       star (U.rationalVectors γ).2 ⬝ᵥ (U.rationalVectors γ).2 := by
-    rw [algebraMap_star_dotProduct_mulVec U.gram U.frame.2 U.star_mul_gram_mul_snd,
-      one_mulVec, U.rationalVectors_apply]
+    rw [U.rationalVectors_apply]
+    exact U.algebraMap_finiteAdele_star_dotProduct_gram_mulVec γ γ
   have hmem : h ∈ (toFractionalIdeal (star W.α * W.α) : FractionalIdeal (𝓞 E)⁰ E) := by
     rw [← algebraMap_mem_finiteAdelicIdeal_iff, hfin, map_mul]
     refine Submodule.sum_mem _ fun i _ ↦ mul_mem_finiteAdelicIdeal ?_ ?_
@@ -119,7 +97,7 @@ theorem exists_intCast_eq_sum_norm_rationalVectors_sq {γ : n → E}
       ∑ i, ((‖(U.rationalVectors γ).1 i w‖ ^ 2 : ℝ) : ℂ) := by
     let ev : InfiniteAdeleRing E →+* w.Completion := Pi.evalRingHom _ w
     have hev (a : InfiniteAdeleRing E) : ev a = a w := rfl
-    have H := algebraMap_star_dotProduct_mulVec U.gram U.frame.1 U.star_mul_gram_mul_fst γ
+    have H := U.algebraMap_star_dotProduct_gram_mulVec γ γ
     simp only [Pi.one_apply, Units.val_one, Int.cast_one, diagonal_one, one_mulVec] at H
     have H' : Φ.completionEmbedding w (ev (algebraMap E (InfiniteAdeleRing E) h)) =
         Φ.embedding w h :=
@@ -162,18 +140,13 @@ theorem inv_two_mul_le_sum_norm_rationalVectors_sub_sq {γ δ : n → E}
   -- Some archimedean coordinate of `γ - δ` is nonzero.
   change (m : ℝ) = -2 * ∑ w, w W.j * (Φ.embedding w c).im * S w at hm
   obtain ⟨w₀, hw₀⟩ : ∃ w, 0 < S w := by
-    by_contra! h
-    have h0 : (U.rationalVectors (γ - δ)).1 = 0 := by
-      refine funext fun i ↦ funext fun w ↦ ?_
-      have h₁ := Finset.sum_eq_zero_iff_of_nonneg (fun i _ ↦ sq_nonneg _) |>.1
-        (le_antisymm (h w) (Finset.sum_nonneg fun i _ ↦ sq_nonneg _)) i (Finset.mem_univ _)
-      rw [map_sub]
-      exact sub_eq_zero.2 (by simpa [sub_eq_zero] using h₁)
-    rw [U.rationalVectors_apply] at h0
-    have h₂ := congrArg ((↑U.frame.1 : Matrix n n (InfiniteAdeleRing E)) *ᵥ ·) h0
-    simp only [mulVec_mulVec, Units.mul_inv, one_mulVec, mulVec_zero] at h₂
-    exact hne (sub_eq_zero.1 (funext fun i ↦ (algebraMap E (InfiniteAdeleRing E)).injective
-      (by simpa using congrFun h₂ i)))
+    have hpos := pow_pos (U.vectorLength_pos (sub_ne_zero.mpr hne)) 2
+    rw [U.vectorLength_sq_eq_sum_norm_archCoordsAt_sq] at hpos
+    obtain ⟨w, -, hw⟩ := (Finset.sum_pos_iff_of_nonneg fun w _ ↦ sq_nonneg _).1 hpos
+    refine ⟨w, hw.trans_eq ?_⟩
+    simp only [S, EuclideanSpace.norm_sq_eq, U.archCoordsAt_apply, U.archCoords_sub, PiLp.sub_apply,
+      U.archCoords_apply, ← map_sub, InfinitePlace.Completion.norm_extensionEmbedding,
+      U.rationalVectors_apply]
   have hT : 0 < ∑ w, w W.j * (Φ.embedding w c).im * S w :=
     Finset.sum_pos' (fun w _ ↦ by have := W.apply_j_pos w; have := hc w; positivity)
       ⟨w₀, Finset.mem_univ _, by have := W.apply_j_pos w₀; have := hc w₀; positivity⟩

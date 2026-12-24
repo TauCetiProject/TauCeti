@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Gaussian.FourierTransform
 public import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
+import TauCeti.Analysis.SpecialFunctions.Gaussian.RadialMoments
 
 /-!
 # Gaussian sums over separated points
@@ -58,11 +59,8 @@ theorem summable_exp_neg_mul_norm_sq_and_tsum_le_of_separated {v : ι → V}
   set G : V → ℝ := fun x ↦ rexp (b / 4) * rexp (-(b / 2) * ‖x‖ ^ 2)
   have hG : Integrable G := by
     refine Integrable.const_mul ?_ _
-    have := (GaussianFourier.integrable_cexp_neg_mul_sq_norm_add (V := V) (b := ((b / 2 : ℝ) : ℂ))
-      (by simpa using hb) 0 0).norm
-    refine this.congr (.of_forall fun x ↦ ?_)
-    simp only [zero_mul, add_zero, Complex.norm_exp]
-    norm_cast
+    simpa using TauCeti.integrable_norm_pow_two_mul_mul_exp_neg_mul_norm_sq (E := V) (b := b / 2)
+      (by positivity) 0
   -- Every finite partial sum, times `c`, is at most `∫ G`.
   have hsum (s : Finset ι) : ∑ i ∈ s, rexp (-b * ‖v i‖ ^ 2) ≤
       (∫ x, G x) / c := by
