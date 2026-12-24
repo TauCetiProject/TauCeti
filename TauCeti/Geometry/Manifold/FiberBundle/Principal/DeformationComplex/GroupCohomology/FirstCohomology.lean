@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.DeformationComplex.GroupCohomology.Basic
+import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle
 
 /-!
 # De Rham and group cohomology of a flat connection in degree one
@@ -88,8 +89,7 @@ def adCohomologyOneEquivH1 :
       (groupCohomology.H1π_eq_zero_iff _).symm)
     rfl)).trans
     (LinearMap.quotKerEquivOfSurjective _
-      (((ModuleCat.epi_iff_surjective
-        (groupCohomology.H1π (adHolonomyRep hp x₀ hx₀))).1 inferInstance).comp
+      ((groupCohomology.H1π_surjective (adHolonomyRep hp x₀ hx₀)).comp
         (periodCocycle_surjective hβ hA hF hp x₀ hx₀)))
 
 /-- The class of a form `b` is sent to the class of its period cocycle. -/

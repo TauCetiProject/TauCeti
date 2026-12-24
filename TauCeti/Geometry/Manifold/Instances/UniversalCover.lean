@@ -332,15 +332,12 @@ theorem exists_contMDiff_smul_eq_apply {F : Type*} [NormedAddCommGroup F] [Norme
   · exact (ρ.locallyFinite.preimage_continuous (continuous_proj x₀)).subset
       fun z ↦ support_smul_subset_left _ _
   · -- The affine map `φ g` commutes with the affine combination, as the `ρ z` sum to one.
-    have hfin := ρ.locallyFinite.point_finite p.proj
-    have hsum (f : M → F) : ∑ᶠ z, ρ z p.proj • f z = ∑ z ∈ hfin.toFinset, ρ z p.proj • f z :=
-      finsum_eq_sum_of_support_subset _ fun z hz ↦
-        hfin.mem_toFinset.2 (support_smul_subset_left _ _ hz)
-    have hone := ρ.sum_eq_one (mem_univ p.proj)
-    rw [finsum_eq_sum_of_support_subset _ fun z hz ↦ hfin.mem_toFinset.2 hz] at hone
-    simp only [proj_smul, hsum, (φ g).map_sum_smul_of_sum_eq_one _ _ hone]
+    have hsum (f : M → F) : ∑ᶠ z, ρ z p.proj • f z = ∑ z ∈ ρ.finsupport p.proj, ρ z p.proj • f z :=
+      (ρ.sum_finsupport_smul_eq_finsum p.proj fun z _ ↦ f z).symm
+    simp only [proj_smul, hsum,
+      (φ g).map_sum_smul_of_sum_eq_one _ _ (ρ.sum_finsupport p.proj (mem_univ _))]
     refine Finset.sum_congr rfl fun z hz ↦ ?_
-    rw [hc g (hmem (hfin.mem_toFinset.1 hz))]
+    rw [hc g (hmem ((ρ.mem_finsupport p.proj).1 hz))]
 
 /-- **Equivariant functions on the universal cover.** For every homomorphism `P` from the
 fundamental group of a path-connected σ-compact manifold to `ℝ`, there is a smooth function `F` on

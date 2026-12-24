@@ -103,11 +103,9 @@ theorem finiteDimensional_of_mulEquiv_orientable (x₀ : ManifoldTotalSpace G P)
   have : LocallyPathConnectedSpace B := IB.locallyPathConnectedSpace_of_chartedSpace B
   have : SemilocallySimplyConnectedSpace B := IB.semilocallySimplyConnectedSpace B
   have hp := WithHorizontalLeafTopology.isQuotientCoveringMap_proj hA hF
-  let σ : Representation ℝ (FundamentalGroup B b₀) (GroupLieAlgebra IG G) :=
-    (Lie.adjointRepresentation ℝ IG G).comp (WithHorizontalLeafTopology.holonomy hp x₀ hx₀)
-  exact Module.Finite.equiv ((hA.adFramedDeformationSpaceEquivCocycles₁ hβ hF hp x₀ hx₀).trans
-    ((groupCohomology.cocycles₁CompEquiv σ e).trans
-      (Representation.presentedCocyclesEquiv _))).symm
+  have : Group.FG (FundamentalGroup B b₀) :=
+    Group.fg_of_surjective (f := e.toMonoidHom) e.surjective
+  exact Module.Finite.equiv (hA.adFramedDeformationSpaceEquivCocycles₁ hβ hF hp x₀ hx₀).symm
 
 /-- **The dimension of the framed deformation space over a surface**, for an invariant form: if the
 fundamental group of the base is that of the closed orientable surface of genus `g` and the Lie

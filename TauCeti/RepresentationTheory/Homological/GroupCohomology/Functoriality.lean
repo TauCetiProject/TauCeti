@@ -110,23 +110,16 @@ theorem mapCocycles₂_apply {H : Type u} [Group H] {A : Rep k H} {B : Rep k G}
 /-- **Transport of one-cocycles along a group isomorphism**: precomposition with `e : G ≃* H`
 identifies the one-cocycles of `H` with values in a representation `ρ` with the one-cocycles of `G`
 with values in the restriction of `ρ` along `e`. -/
-noncomputable def cocycles₁CompEquiv {H : Type u} [Group H] {V : Type*} [AddCommGroup V]
+noncomputable def cocycles₁CompEquiv {H : Type u} [Group H] {V : Type u} [AddCommGroup V]
     [Module k V] (ρ : Representation k H V) (e : G ≃* H) :
-    cocycles₁ (Rep.of ρ) ≃ₗ[k] cocycles₁ (Rep.of (ρ.comp (e : G →* H))) where
-  toFun c := ⟨fun g ↦ c (e g), (mem_cocycles₁_iff _).2 fun g h ↦ by
-    rw [map_mul]
-    exact (mem_cocycles₁_iff _).1 c.property (e g) (e h)⟩
-  map_add' _ _ := rfl
-  map_smul' _ _ := rfl
-  invFun c := ⟨fun h ↦ c (e.symm h), (mem_cocycles₁_iff _).2 fun g h ↦ by
-    rw [map_mul]
-    refine ((mem_cocycles₁_iff _).1 c.property (e.symm g) (e.symm h)).trans ?_
-    exact congrArg (fun x ↦ ρ x (c (e.symm h)) + c (e.symm g)) (e.apply_symm_apply g)⟩
-  left_inv c := cocycles₁_ext fun h ↦ congrArg c (e.apply_symm_apply h)
-  right_inv c := cocycles₁_ext fun g ↦ congrArg c (e.symm_apply_apply g)
+    cocycles₁ (Rep.of ρ) ≃ₗ[k] cocycles₁ (Rep.of (ρ.comp (e : G →* H))) :=
+  LinearEquiv.ofLinearMap (mapCocycles₁ (e : G →* H) (𝟙 _)).hom
+    (mapCocycles₁ (e.symm : H →* G) (Rep.ofHom ⟨LinearMap.id, fun h ↦ by ext v; simp⟩)).hom
+    (LinearMap.ext fun c ↦ cocycles₁_ext fun g ↦ congrArg c (e.symm_apply_apply g))
+    (LinearMap.ext fun c ↦ cocycles₁_ext fun h ↦ congrArg c (e.apply_symm_apply h))
 
 @[simp]
-theorem cocycles₁CompEquiv_apply {H : Type u} [Group H] {V : Type*} [AddCommGroup V]
+theorem cocycles₁CompEquiv_apply {H : Type u} [Group H] {V : Type u} [AddCommGroup V]
     [Module k V] (ρ : Representation k H V) (e : G ≃* H)
     (c : cocycles₁ (Rep.of ρ)) (g : G) : cocycles₁CompEquiv ρ e c g = c (e g) :=
   (rfl)

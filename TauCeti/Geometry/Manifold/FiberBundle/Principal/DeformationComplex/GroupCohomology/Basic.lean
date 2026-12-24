@@ -120,9 +120,6 @@ private def constForm (I : ModelWithCorners ℝ E H) (M : Type*) [TopologicalSpa
 private theorem constForm_apply (v : F) (x : M) : (constForm I M v).val x 0 = v :=
   congrFun (SmoothForm.ofFunction_apply_zero _) x
 
-private theorem mextDerivₗ_constForm (v : F) : mextDerivₗ I 0 (constForm I M v) = 0 :=
-  mextDerivₗ_ofFunction_const I v
-
 end ZeroForm
 
 namespace PrincipalBundle
@@ -225,7 +222,7 @@ private theorem existsUnique_primitive (b : LinearMap.ker (adCovariantExtDeriv h
   have hf : mextDerivₗ IB 0 f = pull hA hF hp x₀ hx₀ 1 b.val :=
     Subtype.ext ((mextDerivₗ_apply IB 0 f).trans hdψ)
   refine ⟨f - constForm IB _ (f.val (basepointLift b₀) 0), ⟨?_, ?_⟩, fun f' ⟨hf', hf₀'⟩ ↦ ?_⟩
-  · rw [map_sub, mextDerivₗ_constForm, sub_zero, hf]
+  · rw [map_sub, constForm, mextDerivₗ_ofFunction_const, sub_zero, hf]
   · rw [Submodule.coe_sub, Pi.sub_apply, sub_apply, constForm_apply, sub_self]
   · refine SmoothBundleForm.ext fun e v ↦ ?_
     have h := SmoothForm.apply_eq_of_mextDerivₗ_eq_zero (f := f' - f)
@@ -458,8 +455,8 @@ theorem periodCocycle_surjective : Surjective (periodCocycle hβ hA hF hp x₀ h
         rw [Subsingleton.elim v 0, SmoothForm.mpullback_apply_zero, Submodule.coe_add, Pi.add_apply,
           add_apply, constForm_apply, SmoothForm.coe_mapCoeff, RoughForm.mapCoeff_apply]
         exact hf γ e
-      rw [← SmoothForm.mextDerivₗ_mpullback, h, map_add, mextDerivₗ_constForm, add_zero,
-        SmoothForm.mextDerivₗ_mapCoeff]
+      rw [← SmoothForm.mextDerivₗ_mpullback, h, map_add, constForm, mextDerivₗ_ofFunction_const,
+        add_zero, SmoothForm.mextDerivₗ_mapCoeff]
   have hb' : (⟨b, mem_adTensorialForms.2 hb⟩ : adTensorialForms G P IB IG 1) ∈
       LinearMap.ker (adCovariantExtDeriv hβ hA) := by
     refine LinearMap.mem_ker.2 (Subtype.ext ?_)

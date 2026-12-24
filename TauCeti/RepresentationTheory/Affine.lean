@@ -83,12 +83,11 @@ monoid of affine maps. -/
 def affineHom : G →* (V →ᵃ[k] V) where
   toFun g := (ρ g).toAffineMap + AffineMap.const k V (b g)
   map_one' := by
-    have h : b 1 = 0 := by simpa using hb 1 1
-    ext v
-    simp [h]
+    let := ρ.affineMulAction b hb
+    exact AffineMap.ext (one_smul G)
   map_mul' g h := by
-    ext v
-    simp [hb, add_assoc]
+    let := ρ.affineMulAction b hb
+    exact AffineMap.ext (mul_smul g h)
 
 /-- Evaluation of the affine action, as a homomorphism to the monoid of affine maps. -/
 @[simp]
