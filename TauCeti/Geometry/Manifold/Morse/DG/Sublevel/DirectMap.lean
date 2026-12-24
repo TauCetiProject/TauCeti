@@ -215,8 +215,11 @@ theorem dgMorseStrictSublevelComplexDirectHom_naturality {𝓕 𝓖 : DGLocalSys
           hθφ hθ g hg H Tm T hφ 𝓖 =
       hX₀.dgMorseStrictSublevelComplexDirectHom φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ
           hθ g hg H Tm T hφ 𝓕 ≫
-        (hX₁.dgMorseStrictSublevelComplexFunctor hf₁ hdense₁ hθ hc₁ S₁ b).map ψ :=
-  ContinuationCocycle.directHom_naturality _ _ _ ψ
+        (hX₁.dgMorseStrictSublevelComplexFunctor hf₁ hdense₁ hθ hc₁ S₁ b).map ψ := by
+  rw [dgMorseStrictSublevelComplexFunctor_map, dgMorseStrictSublevelComplexFunctor_map,
+    dgMorseStrictSublevelComplexDirectHom_def, dgMorseStrictSublevelComplexDirectHom_def]
+  -- `DGLocalSystem.pullback` is the abbreviation `DGRightModuleCat.restrictScalars`.
+  exact ContinuationCocycle.directHom_naturality _ _ _ ψ
 
 /-- **The direct map of superlevels is natural in the coefficients**: for a morphism `ψ : 𝓕 ⟶ 𝓖` of
 DG local systems on `(Y, y₀)`, it commutes with the maps induced by `g^* ψ` and by `ψ`. -/
@@ -228,8 +231,11 @@ theorem dgMorseSuperlevelComplexDirectHom_naturality {𝓕 𝓖 : DGLocalSystem 
           g hg H Tm T hφ 𝓖 =
       hX₀.dgMorseSuperlevelComplexDirectHom φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ
           g hg H Tm T hφ 𝓕 ≫
-        (hX₁.dgMorseSuperlevelComplexFunctor hf₁ hdense₁ hθ hc₁ S₁ b).map ψ :=
-  ContinuationCocycle.directHom_naturality _ _ _ ψ
+        (hX₁.dgMorseSuperlevelComplexFunctor hf₁ hdense₁ hθ hc₁ S₁ b).map ψ := by
+  rw [dgMorseSuperlevelComplexFunctor_map, dgMorseSuperlevelComplexFunctor_map,
+    dgMorseSuperlevelComplexDirectHom_def, dgMorseSuperlevelComplexDirectHom_def]
+  -- `DGLocalSystem.pullback` is the abbreviation `DGRightModuleCat.restrictScalars`.
+  exact ContinuationCocycle.directHom_naturality _ _ _ ψ
 
 /-- **The direct maps of strict sublevels as a natural transformation** of functors of the DG local
 system. -/
@@ -283,7 +289,9 @@ theorem dgMorseStrictSublevelShortComplex_f_comp_dgMorseComplexDirectHom
       hX₀.dgMorseStrictSublevelComplexDirectHom φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ
           hθ g hg H Tm T hφ 𝓕 ≫
         (hX₁.dgMorseStrictSublevelShortComplex hf₁ hdense₁ hθ hc₁ S₁ b 𝓕).f := by
-  rw [dgMorseComplexDirectHom_eq_directHom]
+  rw [dgMorseStrictSublevelShortComplex_f, dgMorseStrictSublevelShortComplex_f,
+    dgMorseComplexDirectHom_eq_directHom, dgMorseStrictSublevelComplexDirectHom_def]
+  -- `DGLocalSystem.pullback` is the abbreviation `DGRightModuleCat.restrictScalars`.
   exact ContinuationCocycle.ofRestrict_continuationHom_comp_directHom ..
 
 /-- **The direct map of superlevels is induced by the direct map**: the direct map followed by the
@@ -299,7 +307,9 @@ theorem dgMorseComplexDirectHom_comp_dgMorseStrictSublevelShortComplex_g
           ((DGLocalSystem.pullback R g hg).obj 𝓕)).g ≫
         hX₀.dgMorseSuperlevelComplexDirectHom φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ
             g hg H Tm T hφ 𝓕 := by
-  rw [dgMorseComplexDirectHom_eq_directHom]
+  rw [dgMorseStrictSublevelShortComplex_g, dgMorseStrictSublevelShortComplex_g,
+    dgMorseComplexDirectHom_eq_directHom, dgMorseSuperlevelComplexDirectHom_def]
+  -- `DGLocalSystem.pullback` is the abbreviation `DGRightModuleCat.restrictScalars`.
   exact ContinuationCocycle.directHom_comp_toRestrict_continuationHom ..
 
 /-- **The direct map of a map of sublevel pairs** as a morphism of the short exact sequences

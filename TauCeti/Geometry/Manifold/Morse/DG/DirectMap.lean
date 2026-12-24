@@ -546,19 +546,10 @@ theorem dgMorseComplexDirectHom_naturality {𝓕 𝓖 : DGLocalSystem Y y₀ R} 
     hX₀.dgMorseComplexDirectHom φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm
         T 𝓕 ≫
       (hX₁.dgMorseComplexFunctor hf₁ hdense₁ hθ hc₁ S₁).map ψ := by
-  have hP := hX₀.dgMorseComplexPullbackIso_hom_naturality hf₀ hdense₀ hθ₀ g hg hc₀ S₀ ψ
-  have hC := hX₀.dgMorseComplexCollapseHom_naturality hf₀ hdense₀
-    (comp_apply_criticalPoints_eq hθ₀ g hg) hθφ hc₀ H Tm ψ
-  have hK := hX₀.dgMorseComplexContinuationHom_naturality φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀
-    hdense₁ hθφ hθ T ψ
-  -- The objects of `hP`, `hC` and `hK` are stated through `dgMorseComplexFunctor.obj`, those of the
-  -- goal through `dgMorseComplex`; the two agree only after unfolding the functor, so `rw` and
-  -- `simp` cannot rewrite with them in the goal, and the steps are chained as terms.
-  have hCK := (Category.assoc _ _ _).symm.trans ((eq_whisker hC _).trans
-    ((Category.assoc _ _ _).trans ((whisker_eq _ hK).trans (Category.assoc _ _ _).symm)))
-  rw [dgMorseComplexDirectHom_def, dgMorseComplexDirectHom_def]
-  exact (Category.assoc _ _ _).symm.trans ((eq_whisker hP _).trans
-    ((Category.assoc _ _ _).trans ((whisker_eq _ hCK).trans (Category.assoc _ _ _).symm)))
+  rw [dgMorseComplexFunctor_map, dgMorseComplexFunctor_map, dgMorseComplexDirectHom_eq_directHom,
+    dgMorseComplexDirectHom_eq_directHom]
+  -- `DGLocalSystem.pullback` is the abbreviation `DGRightModuleCat.restrictScalars`.
+  exact ContinuationCocycle.directHom_naturality _ _ _ ψ
 
 /-- **The direct maps as a natural transformation**: the direct maps form a natural transformation
 from the DG Morse complex functor of `S₀` for `θ₀`, precomposed with the pullback along `g`, to the
