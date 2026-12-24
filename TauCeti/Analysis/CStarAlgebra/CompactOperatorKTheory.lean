@@ -303,7 +303,7 @@ theorem compactKZeroEquiv_one (hp : IsStarProjection p)
     compactKZeroEquiv hp h1 1 = UnitizationKZero.projectionClass ℂ hp := by
   rw [compactKZeroEquiv, AddEquiv.trans_apply, AddEquiv.trans_apply, ← Nat.cast_one,
     ProjectionKZero.rankAddEquiv_symm_natCast, AddEquiv.ofBijective_apply,
-    AddEquiv.ofBijective_apply]
+    AddEquiv.ofBijective_apply, ← ProjectionKZero.orderUnit_def]
   exact UnitizationKZero.map_smulProjection_one ℂ hp
 
 /-- The isomorphism `ℤ ≃ K₀(K(H))` of a rank-one projection `p` sends `n` to `n [p]`. -/

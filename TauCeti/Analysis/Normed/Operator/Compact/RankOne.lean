@@ -84,10 +84,10 @@ theorem _root_.HilbertBasis.dense_span_compactRankOne [CompleteSpace H] {κ : Ty
     (b : HilbertBasis κ 𝕜 H) :
     Dense (Submodule.span 𝕜 (Set.range (Function.uncurry fun i j ↦
       compactRankOne 𝕜 (b i) (b j))) : Set (compactOperatorIdeal 𝕜 H)) := by
+  have : SMulMemClass (TwoSidedIdeal (H →L[𝕜] H)) 𝕜 (H →L[𝕜] H) :=
+    .ofIsScalarTower _ 𝕜 (H →L[𝕜] H) _
   let c : compactOperatorIdeal 𝕜 H →ₗ[𝕜] H →L[𝕜] H :=
-    { toFun := Subtype.val
-      map_add' := AddMemClass.coe_add _
-      map_smul' := coe_smul_compactOperatorIdeal }
+    SMulMemClass.subtype (compactOperatorIdeal 𝕜 H)
   refine Topology.IsInducing.subtypeVal.dense_iff.2 fun T ↦ ?_
   have hT := b.mem_of_isCompactOperator_of_forall_rankOne_mem
     (Submodule.isClosed_topologicalClosure ((Submodule.span 𝕜 (Set.range (Function.uncurry fun i j ↦

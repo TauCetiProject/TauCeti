@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Star.Projection.Scalar
+public import TauCeti.LinearAlgebra.Matrix.ProjectionMonoid.Order
 public import TauCeti.LinearAlgebra.Matrix.ProjectionMonoid.UnitalComparison
 
 /-!
@@ -67,11 +68,10 @@ theorem projectionClass_zero : projectionClass R (.zero K) = 0 := by
   rw [projectionClass_def, (ProjectionMonoid.mk_eq_zero_iff _).2 diagonal_zero, _root_.map_zero,
     _root_.map_zero]
 
-/-- The class of the unit is the class of the `1 × 1` identity matrix. -/
+/-- The class of the unit is the order unit `[1]` of `K₀(A)`. -/
 theorem projectionClass_one {A : Type*} [Ring A] [StarRing A] [Algebra R A] [StarModule R A] :
-    projectionClass R (.one A) = ofProjectionKZero R A (GrothendieckAddGroup.of
-      (ProjectionMonoid.mk (1 : Matrix (Fin 1) (Fin 1) A) (.one _))) := by
-  rw [projectionClass_def]
+    projectionClass R (.one A) = ofProjectionKZero R A (ProjectionKZero.orderUnit A) := by
+  rw [projectionClass_def, ProjectionKZero.orderUnit_def]
   congr 3
 
 /-- Star homomorphisms send classes of projections to classes of projections. -/
@@ -84,8 +84,8 @@ theorem map_projectionClass (φ : K →⋆ₙₐ[R] L) (hp : IsStarProjection p)
 
 /-- The homomorphism `z ↦ z • p` sends the class `[1]` of `K₀(R)` to the class of `p`. -/
 theorem map_smulProjection_one (hp : IsStarProjection p) :
-    map (hp.smulProjection R) (ofProjectionKZero R R (GrothendieckAddGroup.of
-      (ProjectionMonoid.mk (1 : Matrix (Fin 1) (Fin 1) R) (.one _)))) = projectionClass R hp := by
+    map (hp.smulProjection R) (ofProjectionKZero R R (ProjectionKZero.orderUnit R)) =
+      projectionClass R hp := by
   rw [← projectionClass_one, map_projectionClass]
   congr 1
   simp

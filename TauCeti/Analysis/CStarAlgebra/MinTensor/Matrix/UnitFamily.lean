@@ -54,7 +54,7 @@ def tensorHom (he : IsStarMatrixUnits e) (v : n ↪ κ) :
     CStarMatrix n n A →⋆ₙₐ[ℂ] MinTensorProduct A K :=
   (map (.id ℂ A) (((he.comp v).matrixHom ℂ).comp
       CStarMatrix.ofMatrixStarAlgEquiv.symm.toNonUnitalStarAlgHom)).comp <|
-    (commHom (minCStarTensorNorm_comm (A := CStarMatrix n n ℂ) (B := A))).comp
+    (comm (minCStarTensorNorm_comm (A := CStarMatrix n n ℂ) (B := A))).toNonUnitalStarAlgHom.comp
       (cstarMatrixEquiv n A).symm.toNonUnitalStarAlgHom
 
 variable {A}
@@ -92,11 +92,7 @@ theorem tensorHom_injective (he : IsStarMatrixUnits e) (h0 : ∀ i, e i i ≠ 0)
     (((he.comp v).matrixHom_injective fun i _ hc ↦
       (smul_eq_zero.1 hc).resolve_right (h0 (v i))).comp
         CStarMatrix.ofMatrixStarAlgEquiv.symm.injective)
-  have h₂ : Function.Injective
-      (commHom (minCStarTensorNorm_comm (A := CStarMatrix n n ℂ) (B := A))) := by
-    rw [← funext (comm_apply _)]
-    exact (comm _).injective
-  exact h₁.comp (h₂.comp (cstarMatrixEquiv n A).symm.injective)
+  exact h₁.comp ((comm _).injective.comp (cstarMatrixEquiv n A).symm.injective)
 
 /-- Enlarging the finite index set enlarges the range of `M_n(A) → A ⊗min K`. -/
 theorem range_tensorHom_subset (he : IsStarMatrixUnits e) {m : Type*} [Fintype m]
@@ -167,11 +163,7 @@ theorem tensorHom_matrixUnit_bijective [Fintype n] {A : Type*} [NonUnitalCStarAl
         (.trans ?_ (eq_sum_smul_ofMatrix_single_one M).symm)
       simp only [Function.Embedding.refl_apply, ofMatrix_symm_apply, ← ofMatrix_symm_matrixUnit,
         Equiv.apply_symm_apply]
-  have h' : Function.Bijective
-      (commHom (minCStarTensorNorm_comm (A := CStarMatrix n n ℂ) (B := A))) := by
-    rw [← funext (comm_apply _)]
-    exact (comm _).bijective
   rw [IsStarMatrixUnits.tensorHom, h, MinTensorProduct.map_id]
-  exact h'.comp (cstarMatrixEquiv n A).symm.bijective
+  exact (comm _).bijective.comp (cstarMatrixEquiv n A).symm.bijective
 
 end CStarMatrix

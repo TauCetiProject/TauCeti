@@ -100,11 +100,6 @@ instance instModuleCompactOperatorIdeal : Module 𝕜 (compactOperatorIdeal 𝕜
   SMulMemClass.toModule' (TwoSidedIdeal (E →L[𝕜] E)) 𝕜 (E →L[𝕜] E) (E →L[𝕜] E)
     (compactOperatorIdeal 𝕜 E)
 
-@[simp]
-theorem coe_smul_compactOperatorIdeal (c : 𝕜) (T : compactOperatorIdeal 𝕜 E) :
-    ((c • T : compactOperatorIdeal 𝕜 E) : E →L[𝕜] E) = c • (T : E →L[𝕜] E) :=
-  (rfl)
-
 end Ideal
 
 variable (𝕜 E : Type*) [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
