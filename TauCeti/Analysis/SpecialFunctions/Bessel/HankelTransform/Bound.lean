@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.SpecialFunctions.Bessel.HankelTransform.Basic
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.SpecialFunctions.Bessel.J.Basic
-import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.Analysis.SpecialFunctions.Bessel.LargeArgument.Hankel
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 
@@ -34,13 +33,8 @@ the pointwise inversion theorem and of the Parseval relation for the Hankel tran
 * `TauCeti.norm_hankelTransform_le`: absolute convergence and the bound
   `|H_ν f(k)| ≤ A k^{−1/2} ∫₀^∞ r^{1/2} |f(r)| dr`.
 * `TauCeti.continuousOn_hankelTransform`: continuity of `H_ν f` on `(0, ∞)`.
-* `TauCeti.integral_mul_hankelTransform_comm`: the Parseval relation, by Fubini.
 
 ## References
-
-* S. K. Upadhyay and J. S. Maurya, *The Bessel Wavelet Transform*, Springer Nature Singapore, 2025,
-  Theorem 1.22, (1.77), p. 24.
-* The Parseval proof is adapted from B. Braams, `lean-SFIT`, `SFIT/Hankel/Inversion.lean`.
 
 * I. N. Sneddon, *The Use of Integral Transforms*, McGraw-Hill, 1972, §5-2, (5-2-8), p. 301.
 * *NIST Digital Library of Mathematical Functions*, 10.2.2 and 10.7.8,
@@ -197,68 +191,5 @@ theorem continuousOn_hankelTransform {ν : ℂ} (hν : -1 / 2 ≤ ν.re) {f : �
     have hz := ofReal_mul_ofReal_mem_slitPlane (mul_pos hk₀ hr)
     exact (continuousAt_const.mul ((analyticAt_besselJ ν hz).continuousAt.comp
       (f := fun k : ℝ ↦ (k : ℂ) * r) (by fun_prop))).mul continuousAt_const
-
-/-! ### Parseval relation -/
-
-variable {ν : ℂ} {A : ℝ}
-
-/-- The double Hankel integrand `f(r) g(k) J_ν(kr) k r` is integrable on `(0, ∞)²` when
-`√x ‖J_ν(x)‖ ≤ A` on `(0, ∞)` and `r^{1/2} f`, `k^{1/2} g` are integrable on `(0, ∞)`. -/
-private theorem integrable_mul_besselJ_mul_mul_mul
-    (hA : ∀ x : ℝ, 0 < x → √x * ‖besselJ ν x‖ ≤ A) {f g : ℝ → ℂ}
-    (hf : IntegrableOn (fun r ↦ (√r : ℂ) * f r) (Ioi 0))
-    (hg : IntegrableOn (fun k ↦ (√k : ℂ) * g k) (Ioi 0)) :
-    Integrable (Function.uncurry fun r k : ℝ ↦ f r * g k * besselJ ν (k * r) * k * r)
-      ((volume.restrict (Ioi 0)).prod (volume.restrict (Ioi 0))) := by
-  have hs : MeasurableSet (Ioi (0 : ℝ) ×ˢ Ioi (0 : ℝ)) := measurableSet_Ioi.prod measurableSet_Ioi
-  have hK : ContinuousOn (fun z : ℝ × ℝ ↦ besselJ ν (z.2 * z.1) * (√(z.2 * z.1) : ℂ))
-      (Ioi 0 ×ˢ Ioi 0) := fun z hz ↦
-    (((((continuous_ofReal.comp continuous_snd).mul
-      (continuous_ofReal.comp continuous_fst)).continuousAt).besselJ ν
-        (ofReal_mul_mem_slitPlane hz.2 (ofReal_mem_slitPlane.2 hz.1))).mul (continuous_ofReal.comp
-          (Real.continuous_sqrt.comp (continuous_snd.mul continuous_fst))).continuousAt
-      ).continuousWithinAt
-  have hmem : ∀ᵐ z ∂(volume.restrict (Ioi (0 : ℝ))).prod (volume.restrict (Ioi 0)),
-      z ∈ Ioi (0 : ℝ) ×ˢ Ioi (0 : ℝ) := by
-    rw [Measure.prod_restrict]
-    exact ae_restrict_mem hs
-  have hmeas : AEStronglyMeasurable (fun z : ℝ × ℝ ↦ besselJ ν (z.2 * z.1) * (√(z.2 * z.1) : ℂ))
-      ((volume.restrict (Ioi 0)).prod (volume.restrict (Ioi 0))) := by
-    rw [Measure.prod_restrict, ← Measure.volume_eq_prod]
-    exact hK.aestronglyMeasurable hs
-  refine ((hf.mul_prod hg).mul_bdd (c := A) hmeas ?_).congr ?_
-  · filter_upwards [hmem] with z hz
-    have h := hA (z.2 * z.1) (mul_pos hz.2 hz.1)
-    rw [norm_mul, norm_real, Real.norm_of_nonneg (Real.sqrt_nonneg _), mul_comm]
-    exact_mod_cast h
-  · filter_upwards [hmem] with z hz
-    rw [Real.sqrt_mul hz.2.le, ofReal_mul, Function.uncurry_apply_pair]
-    linear_combination (f z.1 * g z.2 * besselJ ν (z.2 * z.1)) *
-      ((z.1 : ℂ) * mul_self_ofReal_sqrt hz.2.le + (√z.2 : ℂ) * √z.2 * mul_self_ofReal_sqrt hz.1.le)
-
-/-- **The Parseval relation** for the Hankel transform: for `Re ν ≥ -1/2` and `r ↦ r^{1/2} f(r)`,
-`k ↦ k^{1/2} g(k)` integrable on `(0, ∞)`,
-`∫₀^∞ f(r) H_ν g(r) r dr = ∫₀^∞ H_ν f(k) g(k) k dk`. -/
-theorem integral_mul_hankelTransform_comm (hν : -1 / 2 ≤ ν.re) {f g : ℝ → ℂ}
-    (hf : IntegrableOn (fun r ↦ (√r : ℂ) * f r) (Ioi 0))
-    (hg : IntegrableOn (fun k ↦ (√k : ℂ) * g k) (Ioi 0)) :
-    ∫ r in Ioi (0 : ℝ), f r * hankelTransform ν g r * r =
-      ∫ k in Ioi (0 : ℝ), hankelTransform ν f k * g k * k := by
-  obtain ⟨A, hA⟩ := exists_sqrt_mul_norm_besselJ_le hν
-  have hl (r : ℝ) : f r * hankelTransform ν g r * r =
-      ∫ k in Ioi (0 : ℝ), f r * g k * besselJ ν (k * r) * k * r := by
-    rw [hankelTransform_def, ← integral_const_mul, ← integral_mul_const]
-    refine integral_congr_ae (Eventually.of_forall fun k ↦ ?_)
-    -- the kernel is symmetric: `J_ν(rk) = J_ν(kr)`
-    beta_reduce
-    rw [mul_comm (r : ℂ) (k : ℂ)]
-    ring
-  have hr (k : ℝ) : hankelTransform ν f k * g k * k =
-      ∫ r in Ioi (0 : ℝ), f r * g k * besselJ ν (k * r) * k * r := by
-    rw [hankelTransform_def, ← integral_mul_const, ← integral_mul_const]
-    refine integral_congr_ae (Eventually.of_forall fun r ↦ ?_)
-    ring
-  simp only [hl, hr]
-  exact integral_integral_swap (integrable_mul_besselJ_mul_mul_mul hA hf hg)
 
 end TauCeti
