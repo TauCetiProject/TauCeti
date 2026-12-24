@@ -7,6 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.Dagger.Standard
 public import TauCeti.CategoryTheory.Monoidal.Pivotal.Trace
+import TauCeti.CategoryTheory.Monoidal.Rigid.Functor
 
 /-!
 # Unitary dual functors
@@ -359,6 +360,7 @@ theorem daggerPivotalIso_inv_app [IsDaggerDualFunctor C] (X : C) :
 right dual functor is monoidal. -/
 instance daggerPivotalIso_hom_isMonoidal [IsUnitaryDualFunctor C] :
     NatTrans.IsMonoidal (daggerPivotalIso C).hom where
+  -- The unit and tensor comparisons of `𝟭 C` are identities by definition.
   unit := (Category.id_comp _).trans
     (daggerPivotalIsoApp_unit_hom_of_isUnitary (isUnitary_rightDualUnitIso_hom C))
   tensor X Y := (Category.id_comp _).trans
@@ -385,8 +387,10 @@ attribute [local instance] pivotalCategoryOfUnitaryDual
 isomorphisms `X ≅ Xᘁᘁ`. -/
 @[simp]
 theorem pivotalIsoApp_pivotalCategoryOfUnitaryDual (X : C) :
-    pivotalIsoApp X = daggerPivotalIsoApp X :=
-  Iso.ext (pivotalIso_hom_app X).symm
+    pivotalIsoApp X = daggerPivotalIsoApp X := by
+  ext
+  rw [← pivotalIso_hom_app]
+  exact daggerPivotalIso_hom_app X
 
 /-- The pivotal pairing of `Xᘁ` with `X` induced by a unitary dual functor is the dagger of the
 chosen pairing of `X` with `Xᘁ`. -/
@@ -467,12 +471,12 @@ theorem isUnitary_daggerPivotalIsoApp_hom (X : C) : IsUnitary (daggerPivotalIsoA
       dagger (η_ (Xᘁ : C) ((Xᘁ : C)ᘁ : C)) := by
     rw [← dagger_evaluation_comp_whiskerLeft_daggerPivotalIsoApp_hom, dagger_comp, dagger_dagger,
       dagger_whiskerLeft]
-  -- The Freyd–Yetter identity for the pivotal structure given by the canonical isomorphisms.
+  -- The Freyd–Yetter identity for the canonical isomorphisms. The final `exact` only identifies
+  -- the objects `(doubleRightDualFunctor C).obj Y` and `Yᘁᘁ`, as `doubleRightDualFunctor_obj` does.
   have h₂ : (daggerPivotalIsoApp (Xᘁ : C)).hom = ((daggerPivotalIsoApp X).inv)ᘁ := by
-    let := rigidCategoryOfIsoDoubleRightDual (daggerPivotalIso C).app
-    let := pivotalCategoryOfRightRigid (daggerPivotalIso C)
-    simpa only [pivotalIsoApp_pivotalCategoryOfRightRigid, daggerPivotalIso_app] using
-      pivotalIsoApp_rightDual X
+    have h := (daggerPivotalIso C).hom_app_rightDual_of_doubleRightDual X
+    rw [daggerPivotalIso_hom_app, daggerPivotalIso_inv_app] at h
+    exact h
   rw [h₁, ← daggerPivotalIsoApp_hom_whiskerRight_evaluation, h₂, rightAdjointMate_comp_evaluation]
 
 /-- For a unitary dual functor, the dagger of the canonical isomorphism `X ≅ Xᘁᘁ` is its inverse. -/
