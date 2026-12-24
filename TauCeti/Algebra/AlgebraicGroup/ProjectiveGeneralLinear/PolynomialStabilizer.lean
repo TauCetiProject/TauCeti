@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.StandardComodule.Polynomial
 public import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.Conjugation
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Image.Points
-import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 
 /-!
 # Closed projective stabilizers of polynomial subspaces
@@ -18,10 +17,10 @@ affine group scheme of finite type. Over an algebraically closed field its point
 the projective transformations admitting a representative preserving that subspace.
 
 For a space of homogeneous forms of a single degree, every scalar matrix preserves the space,
-so preservation is independent of the chosen representative. Consequently, for every field
-extension `L` of `k`, the inverse image in `GLₙ(L)` of the closed projective group's `L`-points is
-the linear stabilizer; for `L = k` these are the matrices preserving the space. These closed
-groups apply to the equations of a projective variety in a fixed degree.
+so preservation is independent of the chosen representative. Consequently, for every commutative
+`k`-algebra `A`, the inverse image in `GLₙ(A)` of the closed projective group's `A`-points is the
+linear stabilizer; for `A = k` these are the matrices preserving the space. These closed groups
+apply to the equations of a projective variety in a fixed degree.
 
 The construction retains the closed image scheme structure. Its geometric-point description
 does not assert that it represents the stabilizer functor over every value algebra.
@@ -137,30 +136,23 @@ theorem ker_mapDomain_conjugationMap_le_quotientPointsSubgroup_polynomialStabili
   exact generalLinearToPoint_scalar_mem_quotientPointsSubgroup_polynomialStabilizerHopfIdeal
     n W hW a
 
-/-- Over any field extension `L` of `k`, an `L`-point of `GLₙ` lies in the linear stabilizer of
-a space of homogeneous forms exactly when its projective class lies in the closed projective
+/-- Over any commutative `k`-algebra `A`, an `A`-point of `GLₙ` lies in the linear stabilizer
+of a space of homogeneous forms exactly when its projective class lies in the closed projective
 stabilizer. -/
 theorem mapDomain_conjugationMap_mem_quotientPointsSubgroup_polynomialStabilizerHopfIdeal_iff
     (W : Submodule k (MvPolynomial (Fin n) k)) {d : ℕ}
-    (hW : ∀ f ∈ W, f.IsHomogeneous d) (L : Type*) [Field L] [Algebra k L]
-    (g : WithConv (GeneralLinear.coordinateHopfAlgebra k n →ₐ[k] L)) :
+    (hW : ∀ f ∈ W, f.IsHomogeneous d) (A : Type*) [CommRing A] [Algebra k A]
+    (g : WithConv (GeneralLinear.coordinateHopfAlgebra k n →ₐ[k] A)) :
     BialgHom.mapDomain (conjugationMap n k).hom g ∈
         CommHopfAlgCat.quotientPointsSubgroup (coordinateHopfAlgebra n k)
-          (polynomialStabilizerHopfIdeal n W) (CommAlgCat.of k L) ↔
+          (polynomialStabilizerHopfIdeal n W) (CommAlgCat.of k A) ↔
       g ∈ CommHopfAlgCat.quotientPointsSubgroup (GeneralLinear.coordinateHopfAlgebra k n)
-        (GeneralLinear.polynomialStabilizerHopfIdeal n W) (CommAlgCat.of k L) := by
-  let χ : L →ₐ[k] AlgebraicClosure L := IsScalarTower.toAlgHom k L (AlgebraicClosure L)
-  rw [← CommHopfAlgCat.mapValue_mem_quotientPointsSubgroup_iff _ _ χ.injective
-      (BialgHom.mapDomain (conjugationMap n k).hom g),
-    ← CommHopfAlgCat.mapValue_mem_quotientPointsSubgroup_iff _ _ χ.injective g]
-  have hnat := DFunLike.congr_fun
-    (BialgHom.mapValue_mapDomain (conjugationMap n k).hom χ) g
-  rw [MonoidHom.comp_apply, MonoidHom.comp_apply] at hnat
-  rw [← hnat, quotientPointsSubgroup_polynomialStabilizerHopfIdeal_eq_map n W (AlgebraicClosure L)]
-  have he := Subgroup.comap_map_eq_self
-    (ker_mapDomain_conjugationMap_le_quotientPointsSubgroup_polynomialStabilizerHopfIdeal
-      n W hW (AlgebraicClosure L))
-  rw [← Subgroup.mem_comap, he]
+        (GeneralLinear.polynomialStabilizerHopfIdeal n W) (CommAlgCat.of k A) := by
+  rw [polynomialStabilizerHopfIdeal_def]
+  exact _root_.CommHopfAlgCat.Hom.mapDomain_mem_quotientPointsSubgroup_comap_iff _ _ A
+    (fun B _ _ ↦
+      ker_mapDomain_conjugationMap_le_quotientPointsSubgroup_polynomialStabilizerHopfIdeal
+        n W hW B) g
 
 /-- Over any field, a representative of a projective transformation preserves a space of
 homogeneous forms exactly when its projective class lies in the closed projective stabilizer. -/
