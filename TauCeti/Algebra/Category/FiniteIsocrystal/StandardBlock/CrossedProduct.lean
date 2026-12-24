@@ -43,20 +43,12 @@ variable {E : Type*} {L : Type u} [Field E] [Field L] [Algebra E L]
 variable (τ : fixedField (Subgroup.zpowers (σ ^ r)) ≃ₐ[E] fixedField (Subgroup.zpowers (σ ^ r)))
   (hg : ∀ a, a ∈ Subgroup.zpowers τ) (ho : orderOf τ = r)
 
-private abbrev comparisonFintype :
-    Fintype (fixedField (Subgroup.zpowers (σ ^ r)) ≃ₐ[E]
-      fixedField (Subgroup.zpowers (σ ^ r))) :=
-  Fintype.ofEquiv (Fin r) (cyclicPowEquiv τ hg ho)
-
 include ho in
 private def comparisonLinearEquiv (b : Eˣ) (hσπ : σ π = π) :
     CrossedProduct (TwoCocycle.cyclic hg b) ≃ₗ[E]
-      End (standardBlock σ hπ s r) := by
-  letI := comparisonFintype τ hg ho
-  exact ((CrossedProduct.basis _).equivFun.restrictScalars E).trans <|
-    (LinearEquiv.funCongrLeft E (fixedField (Subgroup.zpowers (σ ^ r)))
-      (cyclicPowEquiv τ hg ho)).trans
-      (standardBlockShiftPowEquiv hσπ)
+      End (standardBlock σ hπ s r) :=
+  ((CrossedProduct.cyclicPowBasis hg b ho).equivFun.restrictScalars E).trans
+    (standardBlockShiftPowEquiv hσπ)
 
 private theorem comparisonLinearEquiv_smul_basis (b : Eˣ) (hσπ : σ π = π)
     (i : Fin r) (x : fixedField (Subgroup.zpowers (σ ^ r))) :
@@ -64,12 +56,12 @@ private theorem comparisonLinearEquiv_smul_basis (b : Eˣ) (hσπ : σ π = π)
         (x • CrossedProduct.basis (TwoCocycle.cyclic hg b) (τ ^ (i : ℕ))) =
       standardBlockDiagonal hπ s r x * standardBlockShift hσπ ^ (i : ℕ) := by
   classical
-  let := comparisonFintype τ hg ho
-  have he (j : Fin r) : τ ^ (j : ℕ) = τ ^ (i : ℕ) ↔ j = i := by
-    simpa only [cyclicPowEquiv_apply] using (cyclicPowEquiv τ hg ho).injective.eq_iff
-      (a := j) (b := i)
-  simp [comparisonLinearEquiv, LinearEquiv.funCongrLeft_apply, standardBlockShiftPowEquiv_apply,
-    Module.Basis.equivFun_apply, cyclicPowEquiv_apply, Finsupp.single_apply, he, apply_ite]
+  rw [← CrossedProduct.cyclicGenerator_pow_of_lt hg b (i.isLt.trans_eq ho.symm),
+    ← CrossedProduct.cyclicPowBasis_apply hg b ho i]
+  simp only [comparisonLinearEquiv, LinearEquiv.trans_apply, LinearEquiv.restrictScalars_apply,
+    Module.Basis.equivFun_apply, map_smul, Module.Basis.repr_self,
+    standardBlockShiftPowEquiv_apply]
+  simp [Finsupp.single_apply, apply_ite]
 
 variable (hτ : ∀ x : fixedField (Subgroup.zpowers (σ ^ r)), (τ x : L) = σ x)
 

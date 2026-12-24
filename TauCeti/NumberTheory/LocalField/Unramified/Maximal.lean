@@ -361,17 +361,23 @@ theorem _root_.IntermediateField.le_maximalUnramifiedExtension_iff (E : Intermed
 
 /-! ### The arithmetic Frobenius of `K^{ur}` -/
 
-/-- The arithmetic Frobenius of the unramified extension of degree `n!`, for its canonical
-structure of nonarchimedean local field, as a `K`-embedding into `Ω`. -/
+/-- **Arithmetic Frobenius of the unramified extension of degree `f`** of `K` in `Ω`. It is
+`TauCeti.frobeniusAlgEquiv` for the canonical structure of local field on this extension, and so for
+every compatible structure (`unramifiedExtensionFrobenius_eq_frobeniusAlgEquiv`). -/
+def unramifiedExtensionFrobenius (f : ℕ) :
+    unramifiedExtension K Ω f ≃ₐ[K] unramifiedExtension K Ω f :=
+  letI := finiteIntermediateFieldValuativeRel K Ω (unramifiedExtension K Ω f)
+  letI := finiteIntermediateFieldTopology K Ω (unramifiedExtension K Ω f)
+  haveI := finiteIntermediateField_isNonarchimedeanLocalField K Ω (unramifiedExtension K Ω f)
+  haveI := finiteIntermediateField_valuativeExtension K Ω (unramifiedExtension K Ω f)
+  haveI : IsUnramified K (unramifiedExtension K Ω f) := isUnramified_unramifiedExtension
+  frobeniusAlgEquiv (K := K) (L := unramifiedExtension K Ω f)
+
+/-- The arithmetic Frobenius of the unramified extension of degree `n!`, as a `K`-embedding into
+`Ω`. -/
 private def frobeniusFactorial (n : ℕ) : unramifiedExtension K Ω n.factorial →ₐ[K] Ω :=
-  letI := finiteIntermediateFieldValuativeRel K Ω (unramifiedExtension K Ω n.factorial)
-  letI := finiteIntermediateFieldTopology K Ω (unramifiedExtension K Ω n.factorial)
-  haveI := finiteIntermediateField_isNonarchimedeanLocalField K Ω
-    (unramifiedExtension K Ω n.factorial)
-  haveI := finiteIntermediateField_valuativeExtension K Ω (unramifiedExtension K Ω n.factorial)
-  haveI : IsUnramified K (unramifiedExtension K Ω n.factorial) :=
-    isUnramified_unramifiedExtension
-  (unramifiedExtension K Ω n.factorial).val.comp (frobeniusAlgEquiv (K := K)).toAlgHom
+  (unramifiedExtension K Ω n.factorial).val.comp
+    (unramifiedExtensionFrobenius K Ω n.factorial).toAlgHom
 
 private theorem frobeniusFactorial_apply {n g : ℕ} (hg : g ≠ 0)
     (x : unramifiedExtension K Ω n.factorial) (hx : (x : Ω) ^ Nat.card 𝓀[K] ^ g = x) :
@@ -549,18 +555,6 @@ theorem coe_maximalUnramifiedFrobenius_zpow_apply_of_mem {f : ℕ}
   | pred n ih =>
     intro y
     rw [zpow_sub_one, zpow_sub_one, AlgEquiv.mul_apply, h₂, ih, AlgEquiv.mul_apply]
-
-/-- **Arithmetic Frobenius of the unramified extension of degree `f`** of `K` in `Ω`. It is
-`TauCeti.frobeniusAlgEquiv` for the canonical structure of local field on this extension, and so for
-every compatible structure (`unramifiedExtensionFrobenius_eq_frobeniusAlgEquiv`). -/
-def unramifiedExtensionFrobenius (f : ℕ) :
-    unramifiedExtension K Ω f ≃ₐ[K] unramifiedExtension K Ω f :=
-  letI := finiteIntermediateFieldValuativeRel K Ω (unramifiedExtension K Ω f)
-  letI := finiteIntermediateFieldTopology K Ω (unramifiedExtension K Ω f)
-  haveI := finiteIntermediateField_isNonarchimedeanLocalField K Ω (unramifiedExtension K Ω f)
-  haveI := finiteIntermediateField_valuativeExtension K Ω (unramifiedExtension K Ω f)
-  haveI : IsUnramified K (unramifiedExtension K Ω f) := isUnramified_unramifiedExtension
-  frobeniusAlgEquiv (K := K) (L := unramifiedExtension K Ω f)
 
 variable {K Ω} in
 /-- The Frobenius of an unramified extension is the restriction of the arithmetic Frobenius of the

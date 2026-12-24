@@ -103,14 +103,9 @@ private theorem orderOf_restrict_maximalUnramifiedFrobenius (f : ℕ) (hf : f �
   let hLM := unramifiedExtension_le_maximalUnramifiedExtension K Ω f
   let E := maximalUnramifiedLevel K Ω f
   let e := maximalUnramifiedLevelEquiv K Ω f
-  let _ := finiteIntermediateFieldValuativeRel K Ω L
-  let _ := finiteIntermediateFieldTopology K Ω L
-  have := finiteIntermediateField_isNonarchimedeanLocalField K Ω L
-  have := finiteIntermediateField_valuativeExtension K Ω L
-  have : IsUnramified K L := isUnramified_unramifiedExtension
   have heq : AlgEquiv.autCongr e
       (AlgEquiv.restrictNormalHom E (maximalUnramifiedFrobenius K Ω)) =
-      frobeniusAlgEquiv (K := K) (L := L) := by
+      unramifiedExtensionFrobenius K Ω f := by
     apply AlgEquiv.ext
     intro x
     apply Subtype.ext
@@ -121,10 +116,9 @@ private theorem orderOf_restrict_maximalUnramifiedFrobenius (f : ℕ) (hf : f �
             have hr := AlgEquiv.restrictNormalHom_apply E
               (maximalUnramifiedFrobenius K Ω) (e.symm x)
             exact congrArg (fun y : maximalUnramifiedExtension K Ω ↦ (y : Ω)) hr
-      _ = (frobeniusAlgEquiv (K := K) (L := L) x : Ω) :=
-        coe_maximalUnramifiedFrobenius_apply_of_mem x.property
-  rw [← (AlgEquiv.autCongr e).orderOf_eq, heq, orderOf_frobeniusAlgEquiv,
-    IsUnramified.inertiaDegree_eq_finrank, finrank_unramifiedExtension hf]
+      _ = (unramifiedExtensionFrobenius K Ω f x : Ω) :=
+        (coe_unramifiedExtensionFrobenius_apply x).symm
+  rw [← (AlgEquiv.autCongr e).orderOf_eq, heq, orderOf_unramifiedExtensionFrobenius K Ω hf]
 
 /-- The canonical lift from the profinite integers to the Galois group of the maximal unramified
 extension is bijective. -/
