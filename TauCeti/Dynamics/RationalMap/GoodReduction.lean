@@ -81,15 +81,22 @@ theorem resultant_def (F : NormalizedLift R d) :
     F.resultant = (F.forms 0).binaryResultant (F.forms 1) d d :=
   (rfl)
 
+/-- The forms of a normalized lift remain a nonzero pair under any coefficient map to a
+nontrivial commutative semiring, even if the resultant vanishes after mapping. -/
+theorem map_forms_ne_zero {S : Type*} [CommSemiring S] [Nontrivial S]
+    (F : NormalizedLift R d) (σ : R →+* S) :
+    (fun i ↦ MvPolynomial.map σ (F.forms i)) ≠ 0 := by
+  intro hz
+  obtain ⟨i, m, hm⟩ := F.exists_isUnit_coeff
+  have hc := congrArg (fun p : MvPolynomial (Fin 2) S ↦ p.coeff m) (congrFun hz i)
+  exact (hm.map σ).ne_zero (by simpa [MvPolynomial.coeff_map] using hc)
+
 /-- A specialization to a field where the resultant stays nonzero defines a homogeneous lift. -/
 noncomputable def specialize (F : NormalizedLift R d) (σ : R →+* K)
     (h : σ F.resultant ≠ 0) : HomogeneousLift K d where
   forms i := MvPolynomial.map σ (F.forms i)
   isHomogeneous_forms i := (F.isHomogeneous_forms i).map σ
-  forms_ne_zero hz := by
-    obtain ⟨i, m, hm⟩ := F.exists_isUnit_coeff
-    have hc := congrArg (fun p : MvPolynomial (Fin 2) K ↦ p.coeff m) (congrFun hz i)
-    exact (hm.map σ).ne_zero (by simpa [MvPolynomial.coeff_map] using hc)
+  forms_ne_zero := F.map_forms_ne_zero σ
   binaryResultant_forms_ne_zero := by
     simpa [resultant_def] using h
 
