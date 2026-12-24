@@ -40,7 +40,7 @@ multiplication matrices `TauCeti.DualWeylModule.mulMatrix`:
   integers;
 * `TauCeti.DualWeylModule.conjTranspose_prodMulMatrix`: hence its conjugate transpose is its
   transpose;
-* `TauCeti.DualWeylModule.transpose_prodMulMatrix_mul_prodGramMatrix_kronecker_mul_prodMulMatrix`:
+* `transpose_prodMulMatrix_mul_prodGramMatrix_kronecker_prodGramMatrix_mul_prodMulMatrix`:
   it is an isometry for the multi-place Gram matrices;
 * `TauCeti.DualWeylModule.re_star_dotProduct_prodGramMatrix_mulVec_le_mul_of_vecMul_eq`: hence
   the squared norm is submultiplicative.
@@ -85,7 +85,7 @@ noncomputable def prodMulMatrix (h : ∀ τ i, (ν τ).rowLen i = (μ τ).rowLen
 variable (h : ∀ τ i, (ν τ).rowLen i = (μ τ).rowLen i + (μ' τ).rowLen i)
 
 /-- Defining formula for `prodMulMatrix`. -/
-theorem prodMulMatrix_eq_submatrix : prodMulMatrix R N h =
+theorem prodMulMatrix_def : prodMulMatrix R N h =
     (kroneckerPi fun τ ↦ mulMatrix R (N τ) (h τ)).submatrix
       (Equiv.arrowProdEquivProdArrow Φ _ _).symm id :=
   (rfl)
@@ -94,7 +94,7 @@ theorem prodMulMatrix_eq_submatrix : prodMulMatrix R N h =
 theorem prodMulMatrix_apply (p : (∀ τ, BoundedSSYT (N τ) (μ τ)) × (∀ τ, BoundedSSYT (N τ) (μ' τ)))
     (U : ∀ τ, BoundedSSYT (N τ) (ν τ)) :
     prodMulMatrix R N h p U = ∏ τ, mulMatrix R (N τ) (h τ) (p.1 τ, p.2 τ) (U τ) := by
-  rw [prodMulMatrix_eq_submatrix, submatrix_apply, kroneckerPi_apply]
+  rw [prodMulMatrix_def, submatrix_apply, kroneckerPi_apply]
   -- `(arrowProdEquivProdArrow Φ _ _).symm p τ` is `(p.1 τ, p.2 τ)` by definition.
   rfl
 
@@ -103,24 +103,25 @@ entries are integers: it is the image of the multi-place multiplication matrix o
 @[simp]
 theorem prodMulMatrix_map {S : Type*} [CommRing S] (φ : R →+* S) :
     (prodMulMatrix R N h).map φ = prodMulMatrix S N h := by
-  simp only [prodMulMatrix_eq_submatrix, ← submatrix_map, map_kroneckerPi, mulMatrix_map]
+  simp only [prodMulMatrix_def, ← submatrix_map, map_kroneckerPi, mulMatrix_map]
 
 /-- The multi-place multiplication matrix has integer entries, so its conjugate transpose equals
 its transpose over every commutative star ring. -/
 @[simp]
 theorem conjTranspose_prodMulMatrix [StarRing R] :
     (prodMulMatrix R N h)ᴴ = (prodMulMatrix R N h)ᵀ := by
-  simp only [prodMulMatrix_eq_submatrix, conjTranspose_submatrix, transpose_submatrix,
+  simp only [prodMulMatrix_def, conjTranspose_submatrix, transpose_submatrix,
     conjTranspose_kroneckerPi, transpose_kroneckerPi, conjTranspose_mulMatrix]
 
 /-- **The multi-place multiplication matrix is a Gram isometry.** Over every commutative ring,
 `Cᵀ * ((G_μ ⊗ₖ G_{μ'}) * C) = G_ν` for `C = prodMulMatrix R N h` and the multi-place Gram matrices
 `G = prodGramMatrix`. -/
-theorem transpose_prodMulMatrix_mul_prodGramMatrix_kronecker_mul_prodMulMatrix [DecidableEq Φ] :
+theorem transpose_prodMulMatrix_mul_prodGramMatrix_kronecker_prodGramMatrix_mul_prodMulMatrix
+    [DecidableEq Φ] :
     (prodMulMatrix R N h)ᵀ * ((prodGramMatrix R N μ ⊗ₖ prodGramMatrix R N μ') *
       prodMulMatrix R N h) = prodGramMatrix R N ν := by
   -- Write everything as reindexed Kronecker products over the places and cancel the reindexing.
-  simp only [prodMulMatrix_eq_submatrix, prodGramMatrix_def, kroneckerPi_kronecker_kroneckerPi,
+  simp only [prodMulMatrix_def, prodGramMatrix_def, kroneckerPi_kronecker_kroneckerPi,
     transpose_submatrix, transpose_kroneckerPi, submatrix_mul_equiv, submatrix_id_id]
   -- Multiply the Kronecker products factorwise and apply the one-place isometry at each place.
   rw [← kroneckerPi_mul, ← kroneckerPi_mul]
@@ -176,7 +177,7 @@ theorem re_star_dotProduct_prodGramMatrix_mulVec_le_mul_of_vecMul_eq [DecidableE
   have hG : (prodMulMatrix ℂ N h)ᴴ * (prodGramMatrix ℂ N μ ⊗ₖ prodGramMatrix ℂ N μ') *
       prodMulMatrix ℂ N h = prodGramMatrix ℂ N ν := by
     rw [conjTranspose_prodMulMatrix, Matrix.mul_assoc,
-      transpose_prodMulMatrix_mul_prodGramMatrix_kronecker_mul_prodMulMatrix]
+      transpose_prodMulMatrix_mul_prodGramMatrix_kronecker_prodGramMatrix_mul_prodMulMatrix]
   exact (posDef_prodGramMatrix_complex μ).posSemidef
     |>.re_star_dotProduct_mulVec_le_mul_of_conjTranspose_mul_kronecker_mul_eq
       (posDef_prodGramMatrix_complex μ').posSemidef hG
