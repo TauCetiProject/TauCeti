@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.Levi.Reductive
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Dynamic.Weight.Levi.Kernel
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.Unipotent.Geometry
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Dynamic.Weight.Unipotent.Pointwise
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.UnipotentRadical
 public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Reductive.Quotient
 
 /-!
@@ -22,11 +23,13 @@ The identification describes unipotent radicals for block parabolics with arbitr
 multiplicities. Specializing to the standard upper-triangular group identifies its unipotent
 radical with the upper-unitriangular subgroup.
 
-## Main declaration
+## Main declarations
 
 * `TauCeti.GeneralLinear.
     unipotentRadicalDefiningIdeal_weightParabolicFiniteTypeCoordinateHopfAlgebra`:
   the unipotent radical of the weight parabolic is its weight-unipotent kernel.
+* `TauCeti.GeneralLinear.unipotentRadical_weightParabolicDefiningHopfIdeal`: the same statement
+  for closed subgroups of `GL_N`.
 
 ## References
 
@@ -93,6 +96,19 @@ weight-unipotent ideal is defined. -/
   -- `reductiveCommHopfAlgProperty_weightLeviFiniteTypeCoordinateHopfAlgebra`.
   exact (unipotentRadicalDefiningIdeal_eq_kernelHopfIdeal_of_reductive
     H D hD f hleft.injective (hker ▸ hI)).trans hker
+
+/-- **The unipotent radical of a weight parabolic, as a closed subgroup of `GL_N`**, is the
+weight-unipotent subgroup. -/
+@[simp] theorem unipotentRadical_weightParabolicDefiningHopfIdeal
+    (k : Type u) [Field k] (w : Fin N → ℤ) :
+    HopfIdeal.unipotentRadical (G := FiniteTypeCommHopfAlgCat.of k (coordinateHopfAlgebra k N))
+        (weightParabolicDefiningHopfIdeal k w) =
+      weightUnipotentDefiningHopfIdeal k w := by
+  rw [← weightUnipotentInParabolicHopfIdeal_comapOfSurjective,
+    ← unipotentRadicalDefiningIdeal_weightParabolicFiniteTypeCoordinateHopfAlgebra]
+  ext x
+  rw [HopfIdeal.mem_unipotentRadical, HopfIdeal.mem_comapOfSurjective,
+    weightParabolicCoordinateMap_def]
 
 end
 
