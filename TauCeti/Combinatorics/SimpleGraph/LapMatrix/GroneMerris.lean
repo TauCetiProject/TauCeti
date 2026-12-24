@@ -458,33 +458,32 @@ section SplitGraph
 
 variable {H : SimpleGraph V} [DecidableRel H.Adj]
 
-/-- **The trace identity of Bai's lemma on split graphs** (Brouwer–Haemers, proof of
-Lemma 3.11.3). If the complement of `K` is independent with degrees at most `δ < ν_{#K}` (at index
-`i`, `i + 1 = #K`), the span `W` of the Laplacian eigenvectors with eigenvalue above `δ` has, for
-each `k ∈ K`, a vector `w k` that is the indicator of `k` on `K`, and the sum of the `#K` largest
-eigenvalues is `∑_{k ∈ K} (L (w k))_k`: both are the trace of `L P`, for the projection `P` onto
-`W` along the vectors supported on `Kᶜ`. -/
-theorem exists_sum_lapMatrix_mulVec_apply_eq_prefixSum_lapEigenvalues {K : Finset V}
+/-- On a split graph whose independent part has degrees at most `δ < ν_{#K}`, the Laplacian
+eigenvalues above `δ` are exactly the first `#K` ones. -/
+private theorem lt_lapEigenvalues_iff_of_isIndepSet_compl {K : Finset V}
+    (hKc : H.IsIndepSet (K : Set V)ᶜ) {δ : ℝ} (hout : ∀ v ∉ K, (H.degree v : ℝ) ≤ δ)
+    {i : Fin (Fintype.card V)} (hi : (i : ℕ) + 1 = #K) (hδ : δ < H.lapEigenvalues i)
+    (j : Fin (Fintype.card V)) : δ < H.lapEigenvalues j ↔ (j : ℕ) < #K := by
+  refine ⟨fun h ↦ ?_, fun h ↦ hδ.trans_le (H.lapEigenvalues_antitone (Fin.le_def.2 (by omega)))⟩
+  by_contra hj
+  have := (show H.IsIndepSet ((Kᶜ : Finset V) : Set V) by rwa [coe_compl]).lapEigenvalues_le
+    (fun v hv ↦ hout v (mem_compl.1 hv)) (i := j) (by rw [card_compl]; omega)
+  linarith
+
+/-- On a split graph whose independent part has degrees at most `δ < ν_{#K}`, there is a
+projection onto the span `W` of the Laplacian eigenvectors with eigenvalue above `δ` along the
+vectors supported on `Kᶜ`: it keeps the entries on `K` and kills the vectors vanishing on `K`. -/
+private theorem exists_isProj_pointSpectralSubspace_Ioi {K : Finset V}
     (hKc : H.IsIndepSet (K : Set V)ᶜ) {δ : ℝ} (hout : ∀ v ∉ K, (H.degree v : ℝ) ≤ δ)
     {i : Fin (Fintype.card V)} (hi : (i : ℕ) + 1 = #K) (hδ : δ < H.lapEigenvalues i) :
-    ∃ w : V → EuclideanSpace ℝ V,
-      (∀ k, w k ∈ Module.End.pointSpectralSubspace (toEuclideanLin (H.lapMatrix ℝ)) (Set.Ioi δ)) ∧
-      (∀ k ∈ K, ∀ j ∈ K, w k j = if j = k then 1 else 0) ∧
-      ∑ k ∈ K, (H.lapMatrix ℝ *ᵥ (w k).ofLp) k = prefixSum #K H.lapEigenvalues := by
+    ∃ P : Module.End ℝ (EuclideanSpace ℝ V), LinearMap.IsProj
+        (Module.End.pointSpectralSubspace (toEuclideanLin (H.lapMatrix ℝ)) (Set.Ioi δ)) P ∧
+      (∀ x, ∀ k ∈ K, P x k = x k) ∧ ∀ x : EuclideanSpace ℝ V, (∀ k ∈ K, x k = 0) → P x = 0 := by
   classical
   set T := toEuclideanLin (H.lapMatrix ℝ)
   have hT : T.IsSymmetric := isSymmetric_toEuclideanLin_iff.mpr (H.isHermitian_lapMatrix ℝ)
   set W := Module.End.pointSpectralSubspace T (Set.Ioi δ)
   have hKc' : H.IsIndepSet ((Kᶜ : Finset V) : Set V) := by rwa [coe_compl]
-  -- The eigenvalues above `δ` are the first `#K` ones.
-  have hcut (j : Fin (Fintype.card V)) : δ < H.lapEigenvalues j ↔ (j : ℕ) < #K := by
-    refine ⟨fun h ↦ ?_, fun h ↦ hδ.trans_le (H.lapEigenvalues_antitone (Fin.le_def.2 (by omega)))⟩
-    by_contra hj
-    have := hKc'.lapEigenvalues_le (fun v hv ↦ hout v (mem_compl.1 hv)) (i := j)
-      (by rw [card_compl]; omega)
-    linarith
-  have hμ : hT.eigenvalues finrank_euclideanSpace = H.lapEigenvalues := by
-    rw [lapEigenvalues_def, (H.isHermitian_lapMatrix ℝ).eigenvalues₀_eq_eigenvalues]
   -- Restriction to `K` is injective on `W`, and `dim W = #K`, so it is an isomorphism onto
   -- `K → ℝ`.
   let ρ : EuclideanSpace ℝ V →ₗ[ℝ] (K → ℝ) :=
@@ -503,22 +502,46 @@ theorem exists_sum_lapMatrix_mulVec_apply_eq_prefixSum_lapEigenvalues {K : Finse
   have hRinj : Function.Injective (ρ ∘ₗ W.subtype) :=
     (injective_iff_map_eq_zero _).2 fun x hx ↦ Subtype.ext <|
       Submodule.disjoint_def.1 hdisj x x.property hx
+  have hμ : hT.eigenvalues finrank_euclideanSpace = H.lapEigenvalues := by
+    rw [lapEigenvalues_def, (H.isHermitian_lapMatrix ℝ).eigenvalues₀_eq_eigenvalues]
   have hdim : Module.finrank ℝ W = Module.finrank ℝ (K → ℝ) := by
     rw [hT.finrank_pointSpectralSubspace finrank_euclideanSpace, Module.finrank_fintype_fun_eq_card,
       Fintype.card_coe, hμ]
-    simp only [Set.mem_Ioi, hcut]
+    simp only [Set.mem_Ioi, lt_lapEigenvalues_iff_of_isIndepSet_compl hKc hout hi hδ]
     rw [Set.ncard_eq_toFinset_card', Set.toFinset_ofPred, Fin.card_filter_val_lt,
       min_eq_right (card_le_univ K)]
   let e := (ρ ∘ₗ W.subtype).linearEquivOfInjective hRinj hdim
-  -- The projection onto `W` along the vectors supported on `Kᶜ`.
-  let P : Module.End ℝ (EuclideanSpace ℝ V) := W.subtype ∘ₗ e.symm.toLinearMap ∘ₗ ρ
-  have hρP (x : EuclideanSpace ℝ V) : ρ (P x) = ρ x := e.apply_symm_apply (ρ x)
-  have hP : LinearMap.IsProj W P := ⟨fun x ↦ (e.symm (ρ x)).property, fun x hx ↦ by
-    have : e.symm (ρ x) = ⟨x, hx⟩ := e.symm_apply_eq.2 rfl
-    simp [P, this]⟩
+  refine ⟨W.subtype ∘ₗ e.symm.toLinearMap ∘ₗ ρ, ⟨fun x ↦ (e.symm (ρ x)).property, fun x hx ↦ ?_⟩,
+    fun x k hk ↦ ?_, fun x hx ↦ ?_⟩
+  · have : e.symm (ρ x) = ⟨x, hx⟩ := e.symm_apply_eq.2 rfl
+    simp [this]
+  · rw [← hρ _ ⟨k, hk⟩, ← hρ x ⟨k, hk⟩]
+    exact congrFun (e.apply_symm_apply (ρ x)) _
+  · have hz : ρ x = 0 := funext fun k ↦ hx k k.property
+    simp [hz]
+
+/-- **The trace identity of Bai's lemma on split graphs** (Brouwer–Haemers, proof of
+Lemma 3.11.3). If the complement of `K` is independent with degrees at most `δ < ν_{#K}` (at index
+`i`, `i + 1 = #K`), the span `W` of the Laplacian eigenvectors with eigenvalue above `δ` has, for
+each `k ∈ K`, a vector `w k` that is the indicator of `k` on `K`, and the sum of the `#K` largest
+eigenvalues is `∑_{k ∈ K} (L (w k))_k`: both are the trace of `L P`, for the projection `P` onto
+`W` along the vectors supported on `Kᶜ`. -/
+theorem exists_sum_lapMatrix_mulVec_apply_eq_prefixSum_lapEigenvalues {K : Finset V}
+    (hKc : H.IsIndepSet (K : Set V)ᶜ) {δ : ℝ} (hout : ∀ v ∉ K, (H.degree v : ℝ) ≤ δ)
+    {i : Fin (Fintype.card V)} (hi : (i : ℕ) + 1 = #K) (hδ : δ < H.lapEigenvalues i) :
+    ∃ w : V → EuclideanSpace ℝ V,
+      (∀ k, w k ∈ Module.End.pointSpectralSubspace (toEuclideanLin (H.lapMatrix ℝ)) (Set.Ioi δ)) ∧
+      (∀ k ∈ K, ∀ j ∈ K, w k j = if j = k then 1 else 0) ∧
+      ∑ k ∈ K, (H.lapMatrix ℝ *ᵥ (w k).ofLp) k = prefixSum #K H.lapEigenvalues := by
+  classical
+  set T := toEuclideanLin (H.lapMatrix ℝ)
+  have hT : T.IsSymmetric := isSymmetric_toEuclideanLin_iff.mpr (H.isHermitian_lapMatrix ℝ)
+  have hμ : hT.eigenvalues finrank_euclideanSpace = H.lapEigenvalues := by
+    rw [lapEigenvalues_def, (H.isHermitian_lapMatrix ℝ).eigenvalues₀_eq_eigenvalues]
+  obtain ⟨P, hP, hPK, hP0⟩ := exists_isProj_pointSpectralSubspace_Ioi hKc hout hi hδ
   set b := EuclideanSpace.basisFun V ℝ
   refine ⟨fun k ↦ P (b k), fun k ↦ hP.map_mem _, fun k _ j hj ↦ ?_, ?_⟩
-  · rw [← hρ _ ⟨j, hj⟩, hρP, hρ, EuclideanSpace.basisFun_apply, PiLp.single_apply]
+  · rw [hPK _ _ hj, EuclideanSpace.basisFun_apply, PiLp.single_apply]
   -- In the eigenbasis, `tr (T ∘ P)` is the sum of the eigenvalues above `δ`; in the standard
   -- basis, it is the sum of the diagonal entries of `T ∘ P` at `k ∈ K`, since `P` kills the
   -- basis vectors outside `K`.
@@ -526,15 +549,14 @@ theorem exists_sum_lapMatrix_mulVec_apply_eq_prefixSum_lapEigenvalues {K : Finse
   simp only [hμ, RCLike.ofReal_real_eq_id, id_eq] at htrace
   have hpre : LinearMap.trace ℝ _ (T ∘ₗ P) = prefixSum #K H.lapEigenvalues := by
     rw [htrace, prefixSum_def]
-    exact sum_congr (filter_congr fun j _ ↦ by rw [Set.mem_Ioi, hcut]) fun _ _ ↦ rfl
+    exact sum_congr (filter_congr fun j _ ↦ by
+      rw [Set.mem_Ioi, lt_lapEigenvalues_iff_of_isIndepSet_compl hKc hout hi hδ]) fun _ _ ↦ rfl
   rw [← hpre, LinearMap.trace_eq_sum_inner _ b, ← sum_add_sum_compl K, add_eq_left.2]
   · exact sum_congr rfl fun k _ ↦ by
       rw [EuclideanSpace.basisFun_inner, LinearMap.comp_apply, ofLp_toLpLin (A := H.lapMatrix ℝ)]
   refine sum_eq_zero fun v hv ↦ ?_
-  have hz : ρ (b v) = 0 := funext fun k ↦ by
-    have hkv : (k : V) ≠ v := fun h ↦ mem_compl.1 hv (h ▸ k.property)
-    simp [hρ, b, hkv]
-  simp [P, hz]
+  rw [LinearMap.comp_apply, hP0 (b v) fun k hk ↦ by
+    simp [b, show k ≠ v from fun h ↦ mem_compl.1 hv (h ▸ hk)], map_zero, inner_zero_right]
 
 end SplitGraph
 

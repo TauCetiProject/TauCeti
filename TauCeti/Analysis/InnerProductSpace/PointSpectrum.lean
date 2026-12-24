@@ -722,10 +722,7 @@ theorem lt_re_inner_apply_self_of_mem_pointSpectralSubspace (hA : A.IsSymmetric)
     rw [Module.End.pointSpectralSubspace_sub_smul_id]
     exact Module.End.pointSpectralSubspace_mono (fun μ hμ ↦ sub_pos.2 (hΩ hμ)) hv
   have := hB.re_inner_apply_self_pos_of_mem_pointSpectralSubspace le_rfl hv' hv0
-  rw [LinearMap.sub_apply, LinearMap.smul_apply, LinearMap.id_apply, inner_sub_left,
-    inner_smul_left, RCLike.conj_ofReal, inner_self_eq_norm_sq_to_K, map_sub, ← RCLike.ofReal_pow,
-    ← RCLike.ofReal_mul, RCLike.ofReal_re, sub_pos] at this
-  exact this
+  simpa [inner_sub_left, inner_smul_left, inner_self_eq_norm_sq_to_K, sub_pos] using this
 
 /-- **A form bound below a point-spectral subspace forces disjointness.** If the form of a
 symmetric operator `A` is at most `a ‖x‖²` on a subspace `U`, then `U` meets the point-spectral
