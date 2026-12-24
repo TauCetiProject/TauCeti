@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.Topology.MetricSpace.HausdorffDistance
+import TauCeti.Topology.MetricSpace.Reach
 
 /-!
 # Completing the square for a weighted sum of squared distances
@@ -449,7 +450,7 @@ theorem sum_norm_sub_sq_le_iff_dist_eq_infDist {s : Finset ι} (hs : s.Nonempty)
     rw [hsum, hsum, mul_le_mul_iff_right₀ hc, add_le_add_iff_right,
       pow_le_pow_iff_left₀ dist_nonneg dist_nonneg two_ne_zero]
   simp only [hle]
-  refine ⟨fun h ↦ le_antisymm ((Metric.le_infDist ⟨p, hp⟩).2 h) (Metric.infDist_le_dist_of_mem hp),
-    fun h q hq ↦ h ▸ Metric.infDist_le_dist_of_mem hq⟩
+  simpa only [TauCeti.mem_nearestPoints_iff, and_iff_right hp] using
+    (TauCeti.mem_nearestPoints_iff_forall_dist_le (K := S) (x := m) (y := p)).symm
 
 end Finset
