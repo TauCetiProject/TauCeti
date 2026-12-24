@@ -10,6 +10,7 @@ import Mathlib.Algebra.Order.Star.Unitization
 import Mathlib.Analysis.CStarAlgebra.Unitization
 import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Basic
 import Mathlib.Analysis.SpecificLimits.Basic
+import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Unital
 
 /-!
 # Riesz decomposition in C⋆-algebras
@@ -115,8 +116,8 @@ private theorem cfc_invSqrtAdd_mul_add {δ : ℝ} (hδ : 0 < δ) {s : B} (hs : 0
       δ • (cfc (invSqrtAdd δ) s * cfc (invSqrtAdd δ) s) = 1 := by
   have hf := continuousOn_invSqrtAdd hδ hs
   have h1 : cfc (invSqrtAdd δ) s * s * cfc (invSqrtAdd δ) s =
-      cfc (fun t => invSqrtAdd δ t * t * invSqrtAdd δ t) s := by
-    rw [cfc_mul _ _ s (by fun_prop) hf, cfc_mul _ _ s hf (by fun_prop), cfc_id' ℝ s]
+      cfc (fun t => invSqrtAdd δ t * t * invSqrtAdd δ t) s :=
+    (cfc_mul_id_mul _ s hf).symm
   have h2 : cfc (fun t => invSqrtAdd δ t * t * invSqrtAdd δ t +
       δ • (invSqrtAdd δ t * invSqrtAdd δ t)) s =
       cfc (fun t => invSqrtAdd δ t * t * invSqrtAdd δ t) s +
@@ -149,9 +150,7 @@ private theorem norm_star_mul_self_sub_le {δ : ℝ} (hδ : 0 < δ) {s y : B} (h
     noncomm_ring
   -- `‖D * s * D‖ ≤ 1`, since `D * s * D = cfc (t ↦ t / (δ + t)) s`.
   have hDsD : ‖D * s * D‖ ≤ 1 := by
-    have : D * s * D = cfc (fun t => invSqrtAdd δ t * t * invSqrtAdd δ t) s := by
-      rw [cfc_mul _ _ s (by fun_prop) hf, cfc_mul _ _ s hf (by fun_prop), cfc_id' ℝ s]
-    rw [this]
+    rw [← cfc_mul_id_mul _ s hf]
     refine norm_cfc_le zero_le_one fun t ht => ?_
     have ht0 := spectrum_nonneg_of_nonneg hs ht
     have hpos : 0 < δ + t := by linarith
@@ -183,18 +182,15 @@ private theorem norm_mul_sub_mul_mul_le {δ δ' : ℝ} (hδ : 0 < δ) (hδ' : 0 
   set E := cfc (fun t => √t * g t) s
   have hEsa : IsSelfAdjoint E := cfc_predicate _ _
   have hGsG : G * s * G = E * E := by
-    have h1 : G * s * G = cfc (fun t => g t * t * g t) s := by
-      rw [cfc_mul (fun t => g t * t) g s (by fun_prop) hg, cfc_mul g (fun t => t) s hg,
-        cfc_id' ℝ s]
+    have h1 : G * s * G = cfc (fun t => g t * t * g t) s := (cfc_mul_id_mul g s hg).symm
     rw [h1, ← cfc_mul (fun t => √t * g t) (fun t => √t * g t) s (by fun_prop) (by fun_prop)]
     refine cfc_congr fun t ht => ?_
     have := Real.mul_self_sqrt (spectrum_nonneg_of_nonneg hs ht)
     linear_combination (g t * g t) * this.symm
   -- `‖E * s * E‖ ≤ (√δ + √δ') ^ 2`, since `E * s * E = cfc (t ↦ (t * g t) ^ 2) s`.
   have hEsE : ‖E * s * E‖ ≤ (√δ + √δ') ^ 2 := by
-    have : E * s * E = cfc (fun t => (√t * g t) * t * (√t * g t)) s := by
-      rw [cfc_mul (fun t => √t * g t * t) (fun t => √t * g t) s (by fun_prop) (by fun_prop),
-        cfc_mul (fun t => √t * g t) (fun t => t) s (by fun_prop), cfc_id' ℝ s]
+    have : E * s * E = cfc (fun t => (√t * g t) * t * (√t * g t)) s :=
+      (cfc_mul_id_mul (fun t => √t * g t) s (by fun_prop)).symm
     rw [this]
     refine norm_cfc_le (by positivity) fun t ht => ?_
     have ht0 := spectrum_nonneg_of_nonneg hs ht

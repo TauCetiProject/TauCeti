@@ -356,8 +356,7 @@ private theorem smul_mem_pedersenCone {r : ℝ} (hr : 0 ≤ r) {x : A} (hx : x �
   obtain ⟨hx, n, w, hw, hle⟩ := hx
   refine ⟨smul_nonneg hr hx, n, fun i => (√r : ℂ) • w i, fun i => (hw i).smul _, ?_⟩
   have hterm (i : Fin n) : star ((√r : ℂ) • w i) * ((√r : ℂ) • w i) = r • (star (w i) * w i) := by
-    rw [star_smul, smul_mul_smul_comm, Complex.star_def, Complex.conj_ofReal, ← Complex.ofReal_mul,
-      Real.mul_self_sqrt hr, Complex.coe_smul]
+    simp [smul_mul_smul_comm, Real.mul_self_sqrt hr, Complex.coe_smul]
   simp only [hterm, ← Finset.smul_sum]
   exact smul_le_smul_of_nonneg_left hle hr
 
@@ -395,15 +394,22 @@ private theorem star_mul_mem_span_pedersenCone {p q : A} (hp : star p * p ∈ pe
     · rw [← h]
       exact le_add_of_nonneg_left (star_mul_self_nonneg _)
   have hI : star (Complex.I • p) * (Complex.I • p) = star p * p := by
-    rw [star_smul, smul_mul_smul_comm, Complex.star_def, Complex.conj_I, neg_mul, Complex.I_mul_I,
-      neg_neg, one_smul]
+    simp [smul_mul_smul_comm]
   obtain ⟨h₁, h₂⟩ := key (u := p) rfl
   obtain ⟨h₃, h₄⟩ := key hI
-  have h4 : star p * q = (4 : ℂ)⁻¹ • ((4 : ℂ) • (star p * q)) := by
-    rw [smul_smul, inv_mul_cancel₀ (by norm_num), one_smul]
-  rw [h4, TauCeti.star_mul_polarization]
+  rw [← inv_smul_smul₀ (by norm_num : (4 : ℂ) ≠ 0) (star p * q), TauCeti.star_mul_polarization]
   exact Submodule.smul_mem _ _ (sub_mem (sub_mem (add_mem h₁ (Submodule.smul_mem _ _ h₃)) h₂)
     (Submodule.smul_mem _ _ h₄))
+
+/-- The complex span of `pedersenCone A` is closed under `star`, since its generators are
+self-adjoint. -/
+private theorem star_mem_span_pedersenCone {x : A} (hx : x ∈ Submodule.span ℂ (pedersenCone A)) :
+    star x ∈ Submodule.span ℂ (pedersenCone A) := by
+  induction hx using Submodule.span_induction with
+  | mem m hm => rw [hm.1.isSelfAdjoint.star_eq]; exact Submodule.subset_span hm
+  | zero => simp
+  | add a b _ _ ha hb => simpa only [star_add] using add_mem ha hb
+  | smul r a _ ha => simpa only [star_smul] using Submodule.smul_mem _ (star r) ha
 
 /-- The complex span of `pedersenCone A` is closed under left multiplication. -/
 private theorem mul_mem_span_pedersenCone_left (x : A) {y : A}
@@ -413,32 +419,28 @@ private theorem mul_mem_span_pedersenCone_left (x : A) {y : A}
     -- `x * m = star p * q` with `p = √m * star x` and `q = √m`.
     have hsa := (CFC.sqrt_nonneg m).isSelfAdjoint
     have hmm := CFC.sqrt_mul_sqrt_self m hm.1
-    have := star_mul_mem_span_pedersenCone (p := CFC.sqrt m * star x) (q := CFC.sqrt m)
-      (by simpa only [star_mul, star_star, hsa.star_eq, mul_assoc, ← mul_assoc (CFC.sqrt m),
-        hmm] using star_mul_mul_mem_pedersenCone hm (star x))
+    have hp : star (CFC.sqrt m * star x) * (CFC.sqrt m * star x) = star (star x) * m * star x := by
+      conv_rhs => rw [← hmm]
+      rw [star_mul, star_star, hsa.star_eq]
+      noncomm_ring
+    have hpq : star (CFC.sqrt m * star x) * CFC.sqrt m = x * m := by
+      conv_rhs => rw [← hmm]
+      rw [star_mul, star_star, hsa.star_eq]
+      noncomm_ring
+    rw [← hpq]
+    exact star_mul_mem_span_pedersenCone (hp ▸ star_mul_mul_mem_pedersenCone hm (star x))
       (by rwa [hsa.star_eq, hmm])
-    simpa only [star_mul, star_star, hsa.star_eq, mul_assoc, hmm] using this
   | zero => simp
   | add a b _ _ ha hb => simpa only [mul_add] using add_mem ha hb
   | smul r a _ ha => simpa only [mul_smul_comm] using Submodule.smul_mem _ r ha
 
-/-- The complex span of `pedersenCone A` is closed under right multiplication. -/
+/-- The complex span of `pedersenCone A` is closed under right multiplication: take adjoints in
+`mul_mem_span_pedersenCone_left`. -/
 private theorem mul_mem_span_pedersenCone_right {x : A}
     (hx : x ∈ Submodule.span ℂ (pedersenCone A)) (y : A) :
     x * y ∈ Submodule.span ℂ (pedersenCone A) := by
-  induction hx using Submodule.span_induction with
-  | mem m hm =>
-    -- `m * y = star p * q` with `p = √m` and `q = √m * y`.
-    have hsa := (CFC.sqrt_nonneg m).isSelfAdjoint
-    have hmm := CFC.sqrt_mul_sqrt_self m hm.1
-    have := star_mul_mem_span_pedersenCone (p := CFC.sqrt m) (q := CFC.sqrt m * y)
-      (by rwa [hsa.star_eq, hmm])
-      (by simpa only [star_mul, hsa.star_eq, mul_assoc, ← mul_assoc (CFC.sqrt m), hmm] using
-        star_mul_mul_mem_pedersenCone hm y)
-    simpa only [hsa.star_eq, ← mul_assoc, hmm] using this
-  | zero => simp
-  | add a b _ _ ha hb => simpa only [add_mul] using add_mem ha hb
-  | smul r a _ ha => simpa only [smul_mul_assoc] using Submodule.smul_mem _ r ha
+  simpa only [star_mul, star_star] using star_mem_span_pedersenCone
+    (mul_mem_span_pedersenCone_left (star y) (star_mem_span_pedersenCone hx))
 
 variable (A) in
 /-- The complex span of `pedersenCone A`, as a two-sided ideal. -/
@@ -515,16 +517,8 @@ private theorem mem_pedersenCone_of_mem_span {x : A} (hx : x ∈ Submodule.span 
   have hm (i : Fin n) : IsSelfAdjoint (m i : A) := (m i).property.1.isSelfAdjoint
   -- A self-adjoint combination `∑ i, c i • m i` equals `∑ i, (c i).re • m i`.
   have hre : ∑ i, c i • (m i : A) = ∑ i, (c i).re • (m i : A) := by
-    have hstar : star (∑ i, c i • (m i : A)) = ∑ i, c i • (m i : A) := hx0.isSelfAdjoint.star_eq
-    have h2 : (2 : ℂ) • ∑ i, c i • (m i : A) = (2 : ℂ) • ∑ i, (c i).re • (m i : A) := by
-      calc (2 : ℂ) • ∑ i, c i • (m i : A)
-          = ∑ i, c i • (m i : A) + star (∑ i, c i • (m i : A)) := by rw [hstar, two_smul]
-        _ = ∑ i, (c i + star (c i)) • (m i : A) := by
-          simp only [star_sum, star_smul, (hm _).star_eq, ← Finset.sum_add_distrib, add_smul]
-        _ = (2 : ℂ) • ∑ i, (c i).re • (m i : A) := by
-          simp only [Finset.smul_sum, Complex.star_def, Complex.add_conj, ← Complex.coe_smul,
-            smul_smul, Complex.ofReal_mul, Complex.ofReal_ofNat]
-    exact smul_right_injective A two_ne_zero h2
+    rw [← hx0.isSelfAdjoint.coe_realPart]
+    simp [map_sum, realPart_smul, (hm _).coe_realPart, (hm _).imaginaryPart]
   rw [hre] at hx0 ⊢
   refine mem_pedersenCone_of_le hx0 (Finset.sum_le_sum fun i _ =>
     smul_le_smul_of_nonneg_right (Complex.re_le_norm (c i)) (m i).property.1) ?_
