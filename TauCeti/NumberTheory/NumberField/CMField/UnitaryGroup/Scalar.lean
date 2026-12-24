@@ -13,8 +13,9 @@ import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Projective
 # Scalar matrices in the finite adelic unitary group
 
 The scalar matrix of a unitary finite adele lies in the finite adelic unitary group
-(`TauCeti.finiteAdelicUnitaryGroup.scalar`) and commutes with it. The scalar matrix of a unitary
-integral adele lies in the integral subgroup (`TauCeti.finiteAdelicUnitaryGroup.integralScalar`).
+(`TauCeti.finiteAdelicUnitaryGroup.scalar`). The scalar matrix of a unitary integral adele lies in
+the integral subgroup (`TauCeti.finiteAdelicUnitaryGroup.integralScalar`) and commutes with the
+finite adelic unitary group.
 -/
 
 public section
@@ -49,14 +50,6 @@ variable {E ι}
   rw [finiteAdelicUnitaryGroup.scalar, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
     coe_unitarySubgroupUnitsEquiv_symm_apply, Unitary.val_toUnits_apply,
     UnitaryGroup.coe_scalarHom, GeneralLinearGroup.coe_scalar, Unitary.val_toUnits_apply]
-
-/-- A norm-one finite adele commutes, as a scalar, with every finite adelic unitary matrix. -/
-theorem finiteAdelicUnitaryGroup.commute_scalar (z : unitary 𝔸ᶠ[E])
-    (g : finiteAdelicUnitaryGroup E ι) : Commute (finiteAdelicUnitaryGroup.scalar E ι z) g := by
-  rw [commute_iff_eq]
-  apply Subtype.ext
-  simp only [Subgroup.coe_mul, finiteAdelicUnitaryGroup.coe_scalar]
-  exact GeneralLinearGroup.scalar_commute _ _
 
 /-- The integral scalar map is the usual scalar matrix over the finite adeles. -/
 @[simp] theorem finiteAdelicUnitaryGroup.coe_integralScalar
