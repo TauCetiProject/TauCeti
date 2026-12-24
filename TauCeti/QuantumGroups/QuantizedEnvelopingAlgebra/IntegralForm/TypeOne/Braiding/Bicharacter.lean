@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Group.AddChar.Bilinear
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.DegreeWeight
+public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.WeightForm
 public import TauCeti.QuantumGroups.QuantumInteger.Laurent.Basic
 
 /-!
@@ -19,9 +19,10 @@ values in `kˣ` whose restriction to `Q × X` and to `X × Q`, for the root latt
 bicharacters and computes their values on `Q⁺ × X` and `X × Q⁺`.
 
 A bicharacter of this kind need not exist for given `q`, and need not be unique: two of them differ
-by a bicharacter of `X/Q`. If `s` in `kˣ` satisfies `s^L = q` and `B` is a bilinear form on `X` with
-integer values such that `B(αᵢ, μ) = B(μ, αᵢ) = L dᵢ⟨μ, hᵢ⟩`, then `(μ, λ) ↦ s^B(μ, λ)` is one
-(`BraidingBicharacter.ofRoot`).
+by a bicharacter of `X/Q`. If `B` is a weight form of `D` with scale `N`, that is, a symmetric form
+on `X` with integer values such that `B(αᵢ, μ) = N dᵢ⟨μ, hᵢ⟩`, and `s` in `kˣ` satisfies `s^N = q`,
+then its bicharacter `CartanDatum.WeightForm.bichar`, `(μ, λ) ↦ s^B(μ, λ)`, is one
+(`BraidingBicharacter.ofWeightForm`).
 
 `CartanDatum.ToralForm.bichar` is the analogous bicharacter on the coweight lattice `Y`, which
 enters the pairing of the two Borel halves.
@@ -30,7 +31,7 @@ enters the pairing of the two Borel halves.
 
 * `TauCeti.BraidingBicharacter`: the bicharacters of `X` with the given values on `Q × X` and
   `X × Q`.
-* `TauCeti.BraidingBicharacter.ofRoot`: the bicharacter `s^B(μ, λ)`.
+* `TauCeti.BraidingBicharacter.ofWeightForm`: the bicharacter `s^B(μ, λ)` of a weight form `B`.
 
 ## Main results
 
@@ -100,24 +101,21 @@ theorem map_degreeWeight_right (ν : ι →₀ ℕ) (μ : X) :
     β μ (D.degreeWeight ν) = laurentParameterUnit k ^ D.pairing μ (D.degreeTorus ν) :=
   D.addChar_degreeWeight_eq_zpow (β μ) (fun i => β.map_root_right i μ) ν
 
-/-- The bicharacter `(μ, ν) ↦ s^B(μ, ν)`, for a unit `s` with `s^L = q` and a bilinear form `B` on
-`X` with integer values such that `B(αᵢ, μ) = B(μ, αᵢ) = L dᵢ⟨μ, hᵢ⟩`. For instance `B` can be `L`
-times a form `b` on `X` with values in `L⁻¹ℤ` such that `b(αᵢ, μ) = b(μ, αᵢ) = dᵢ⟨μ, hᵢ⟩` for all
-`μ` in `X`. -/
-def ofRoot (s : kˣ) (L : ℤ) (hs : s ^ L = laurentParameterUnit k) (B : X →+ X →+ ℤ)
-    (hl : ∀ i μ, B (D.root i) μ = L * D.pairing μ (D.simpleTorus i))
-    (hr : ∀ i μ, B μ (D.root i) = L * D.pairing μ (D.simpleTorus i)) :
+/-- The bicharacter `(μ, ν) ↦ s^B(μ, ν)` of a weight form `B` with scale `N`, for a unit `s` with
+`s^N = q`. It is `q^(μ, ν)` for the rational form `(-, -) = N⁻¹B`. -/
+def ofWeightForm (B : D.WeightForm) (s : kˣ) (hs : s ^ B.scale = laurentParameterUnit k) :
     BraidingBicharacter D k where
-  toBichar := AddChar.zpowBichar B (toUnits s)
-  map_root_left i μ := by simp [hl, zpow_mul, hs]
-  map_root_right i μ := by simp [hr, zpow_mul, hs]
+  toBichar := B.bichar (toUnits s)
+  map_root_left i μ :=
+    (B.bichar_root_left (by rw [← map_pow, hs]) i μ).trans (by rw [← map_zpow, val_toUnits_apply])
+  map_root_right i μ :=
+    (B.bichar_root_right (by rw [← map_pow, hs]) i μ).trans (by rw [← map_zpow, val_toUnits_apply])
 
 @[simp]
-theorem ofRoot_apply (s : kˣ) (L : ℤ) (hs : s ^ L = laurentParameterUnit k) (B : X →+ X →+ ℤ)
-    (hl : ∀ i μ, B (D.root i) μ = L * D.pairing μ (D.simpleTorus i))
-    (hr : ∀ i μ, B μ (D.root i) = L * D.pairing μ (D.simpleTorus i)) (μ ν : X) :
-    ofRoot s L hs B hl hr μ ν = s ^ B μ ν :=
-  (AddChar.zpowBichar_apply B (toUnits s) μ ν).trans (by simp)
+theorem ofWeightForm_apply (B : D.WeightForm) (s : kˣ)
+    (hs : s ^ B.scale = laurentParameterUnit k) (μ ν : X) :
+    ofWeightForm B s hs μ ν = s ^ B.form μ ν :=
+  (B.bichar_apply (toUnits s) μ ν).trans (by rw [← map_zpow, val_toUnits_apply])
 
 end BraidingBicharacter
 

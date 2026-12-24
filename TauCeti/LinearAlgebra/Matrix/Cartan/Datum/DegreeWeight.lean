@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Group.AddChar
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Basic
 import TauCeti.Algebra.Group.AddChar.Finsupp
+import TauCeti.Data.Finsupp.Weight
 import TauCeti.LinearAlgebra.Finsupp.LinearCombination
 
 /-!
@@ -41,19 +42,21 @@ namespace CartanDatum
 
 variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] (D : CartanDatum ι X Y)
 
-/-- The weight `∑ᵢ νᵢ αᵢ` of a positive degree `ν`. -/
+/-- The weight `∑ᵢ νᵢ αᵢ` of a positive degree `ν`. This is Mathlib's `Finsupp.weight` for the
+family of simple roots. -/
 noncomputable def degreeWeight : (ι →₀ ℕ) →+ X :=
-  (Finsupp.linearCombination ℕ D.root).toAddMonoidHom
+  Finsupp.weight D.root
 
 /-- `degreeWeight` as a linear combination of the simple roots with coefficients in `ℕ`. -/
 theorem degreeWeight_def (ν : ι →₀ ℕ) :
-    D.degreeWeight ν = Finsupp.linearCombination ℕ D.root ν := (rfl)
+    D.degreeWeight ν = Finsupp.linearCombination ℕ D.root ν :=
+  Finsupp.weight_eq_linearCombination D.root ν
 
 /-- `degreeWeight` sends `n εᵢ` to `n αᵢ`. -/
 @[simp]
 theorem degreeWeight_single (i : ι) (n : ℕ) :
-    D.degreeWeight (Finsupp.single i n) = n • D.root i := by
-  rw [degreeWeight_def, Finsupp.linearCombination_single]
+    D.degreeWeight (Finsupp.single i n) = n • D.root i :=
+  Finsupp.weight_single D.root i n
 
 /-- The linear combination of the simple roots whose integer coefficients are the casts of the `νᵢ`
 is `degreeWeight ν`. The quantized enveloping algebra is graded by `ι →₀ ℤ`, so its weights have
@@ -76,19 +79,16 @@ theorem degreeWeight_injective : Function.Injective D.degreeWeight := fun ν ν'
 theorem pairing_degreeWeight (ν : ι →₀ ℕ) (y : Y) :
     D.pairing (D.degreeWeight ν) y =
       Finsupp.linearCombination ℕ (fun i => D.pairing (D.root i) y) ν := by
-  induction ν using Finsupp.induction_linear with
-  | zero => simp
-  | add ν ν' hν hν' => simp only [map_add, LinearMap.add_apply, hν, hν']
-  | single i n => simp
+  rw [degreeWeight_def]
+  exact Finsupp.apply_linearCombination ℕ (D.pairing.flip y).toAddMonoidHom.toNatLinearMap D.root ν
 
 /-- The pairing with `κ(ν) = ∑ᵢ νᵢ dᵢ hᵢ` as a sum over the simple coroots. -/
 theorem pairing_degreeTorus (μ : X) (ν : ι →₀ ℕ) :
     D.pairing μ (D.degreeTorus ν) =
       Finsupp.linearCombination ℕ (fun i => D.pairing μ (D.simpleTorus i)) ν := by
-  induction ν using Finsupp.induction_linear with
-  | zero => simp
-  | add ν ν' hν hν' => simp only [degreeTorus_add, map_add, hν, hν']
-  | single i n => simp
+  rw [degreeTorus_def]
+  exact Finsupp.apply_linearCombination ℕ (D.pairing μ).toAddMonoidHom.toNatLinearMap
+    D.simpleTorus ν
 
 /-- `⟨Σ νⱼ αⱼ, dᵢ hᵢ⟩ = ⟨αᵢ, Σ νⱼ dⱼ hⱼ⟩`. -/
 theorem pairing_degreeWeight_simpleTorus (ν : ι →₀ ℕ) (i : ι) :
