@@ -44,7 +44,7 @@ namespace PeriodPair
 
 variable (L : PeriodPair) {l₀ : ℂ}
 
-/-- The principal part of `℘` at a lattice point `l₀` is `(z - l₀)⁻²`: the product
+/-- At every lattice point `l₀`, `℘` has a double pole with leading coefficient `1`. The product
 `(z - l₀)² ℘(z)` tends to `1` as `z → l₀`, `z ≠ l₀`. -/
 theorem tendsto_sub_sq_mul_weierstrassP (hl₀ : l₀ ∈ L.lattice) :
     Tendsto (fun z ↦ (z - l₀) ^ 2 * L.weierstrassP z) (𝓝[≠] l₀) (𝓝 1) := by

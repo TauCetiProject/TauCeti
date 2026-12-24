@@ -11,7 +11,6 @@ public import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Modulus
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.EvenFunctions
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.HalfPeriod
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.Order
-import TauCeti.Analysis.SpecialFunctions.JacobiElliptic.Parity
 import TauCeti.Analysis.SpecialFunctions.JacobiElliptic.Periods
 import TauCeti.Analysis.SpecialFunctions.JacobiElliptic.Quadratic
 import TauCeti.Analysis.SpecialFunctions.JacobiElliptic.Zeros
@@ -158,19 +157,11 @@ private theorem exists_jacobiGlaisherTau_n_s_sq_eq_add : ∃ b : ℂ,
 /-- The half-periods `1/2`, `(1 + τ)/2`, `τ/2` are not in the lattice `ℤτ + ℤ`. -/
 private theorem half_notMem_lattice : (1 / 2 : ℂ) ∉ (mk τ hτ).periodPair.lattice ∧
     (1 + τ) / 2 ∉ (mk τ hτ).periodPair.lattice ∧ τ / 2 ∉ (mk τ hτ).periodPair.lattice := by
-  -- `α τ + β` with rational `α`, `β` is in the lattice only if `α` and `β` are integers
-  have h (α β : ℚ) (hd : ¬ (α.den = 1 ∧ β.den = 1)) :
-      (α * τ + β : ℂ) ∉ (mk τ hτ).periodPair.lattice := by
-    have := PeriodPair.mul_ω₁_add_mul_ω₂_mem_lattice (L := (mk τ hτ).periodPair) (α := α) (β := β)
-    rw [periodPair_ω₁, periodPair_ω₂, mul_one] at this
-    exact this.not.2 hd
   refine ⟨?_, ?_, ?_⟩
-  · rw [show (1 / 2 : ℂ) = (0 : ℚ) * τ + (1 / 2 : ℚ) by push_cast; ring]
-    exact h _ _ (by norm_num)
-  · rw [show (1 + τ) / 2 = (1 / 2 : ℚ) * τ + (1 / 2 : ℚ) by push_cast; ring]
-    exact h _ _ (by norm_num)
-  · rw [show τ / 2 = (1 / 2 : ℚ) * τ + (0 : ℚ) by push_cast; ring]
-    exact h _ _ (by norm_num)
+  · simpa using (mk τ hτ).periodPair.ω₂_div_two_notMem_lattice
+  · simpa [add_comm] using ((mk τ hτ).periodPair.div_two_mem_lattice_iff 1 1).not.mpr
+      (fun h ↦ Int.not_even_one h.1)
+  · simpa using (mk τ hτ).periodPair.ω₁_div_two_notMem_lattice
 
 include hτ in
 /-- The squares `ns²` at the quarter periods `K`, `K + τK`, `τK` are `1`, `k²`, `0`. -/
