@@ -20,8 +20,8 @@ Taking the quotient class and the value of `f` therefore gives coordinates
 in a product. These coordinates lift automorphisms of the quotient to
 automorphisms of the module fixing `b` and preserving `f`.
 
-Over a field, a functional `f` with `f u ≠ 0` on a space `V` of dimension one more than that of `W`
-gives in this way coordinates `V ≃ K × W`, along `u` and on the kernel of `f`
+Over a division ring, a functional `f` with `f u ≠ 0` on a space `V` of dimension one more than
+that of `W` gives in this way coordinates `V ≃ K × W`, along `u` and on the kernel of `f`
 (`Module.Dual.exists_linearEquiv_prod_of_apply_ne_zero`).
 -/
 
@@ -110,12 +110,12 @@ theorem lineLift_apply (x : M) :
 vector space `V` with `f u ≠ 0`, and let `V` have dimension one more than `W`. Then there are
 coordinates `V ≃ K × W` in which `u` is `(1, 0)` and the first coordinate of `y` is `f y / f u`, so
 that the kernel of `f` is `0 × W`. -/
-theorem exists_linearEquiv_prod_of_apply_ne_zero {K V W : Type*} [Field K] [AddCommGroup V]
+theorem exists_linearEquiv_prod_of_apply_ne_zero {K V W : Type*} [DivisionRing K] [AddCommGroup V]
     [Module K V] [AddCommGroup W] [Module K W] [FiniteDimensional K W] (f : Dual K V) {u : V}
     (hu : f u ≠ 0) (hW : finrank K V = finrank K W + 1) :
     ∃ e : V ≃ₗ[K] K × W, e u = (1, 0) ∧ ∀ y, f y = (e y).1 * f u := by
   have : FiniteDimensional K V := .of_finrank_pos (by lia)
-  have hf : ((f u)⁻¹ • f) u = 1 := by simp [hu]
+  have hf : f.smulRight (f u)⁻¹ u = 1 := by simp [hu]
   have hrank : finrank K (V ⧸ K ∙ u) = finrank K W := by
     have h := (K ∙ u).finrank_quotient_add_finrank
     rw [finrank_span_singleton fun h0 ↦ hu (by rw [h0, map_zero])] at h
@@ -123,6 +123,6 @@ theorem exists_linearEquiv_prod_of_apply_ne_zero {K V W : Type*} [Field K] [AddC
   refine ⟨lineCoords _ hf ≪≫ₗ (LinearEquiv.ofFinrankEq _ _ hrank).prodCongr (.refl K K) ≪≫ₗ
     LinearEquiv.prodComm K W K, ?_, fun y ↦ ?_⟩
   · simp [hu]
-  · simp [hu, mul_comm]
+  · simp [hu]
 
 end Module.Dual
