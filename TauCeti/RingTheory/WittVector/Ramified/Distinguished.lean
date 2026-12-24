@@ -37,8 +37,9 @@ be an `𝔽_q`-algebra.
   `(y ξ)_1 = y_0 ^ q ξ_1 + y_1 ξ_0 ^ q`. For `A` perfect this says that `y` is a unit, so a
   distinguished multiple of `ξ` generates the same ideal.
 
-The `p`-typical case `O = ℤ_p`, `π = p` is `WittVector.IsDistinguished`, whose naming is followed
-here.
+The `p`-typical case `O = ℤ_p`, `π = p` is `WittVector.IsDistinguished` in
+`TauCeti.RingTheory.WittVector.Primitive.Basic`, which this file generalizes. The naming is that of
+the `p`-typical file, and so are the proofs of the Teichmüller form and of the product criterion.
 
 ## Main definitions
 
@@ -208,11 +209,8 @@ theorem IsDistinguished.mem_nonZeroDivisors [IsReduced A] {ξ : W A} (h : ξ.IsD
     -- As `x_0 = 0`, the Frobenius of `x` is `π y` for the shift `y` of `x`, and `F ξ` kills `y`.
     let y : W A := mk fun i ↦ x.coeff (i + 1)
     have hy : frobenius x = algebraMap O (W A) π * y := by
-      ext i
-      rw [coeff_frobenius_of_algebraMap_eq_zero hπ]
-      cases i with
-      | zero => simp [h.coeff_zero_eq_zero_of_mul_eq_zero hπ hx, hπ, Nat.card_pos.ne']
-      | succ i => rw [coeff_succ_algebraMap_mul hπ]
+      rw [← frobenius_verschiebung,
+        verschiebung_mk_coeff_succ (h.coeff_zero_eq_zero_of_mul_eq_zero hπ hx)]
     refine ih ((isDistinguished_frobenius_iff hπ).2 h) y (algebraMap_mul_eq_zero_iff.1 ?_)
     rw [mul_left_comm, ← hy, ← map_mul, hx, map_zero]
 

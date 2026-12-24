@@ -39,6 +39,10 @@ onto `A`. There `π` is a nonzerodivisor, so the ghost map is injective.
 * `TauCeti.RamifiedWittVector.frobenius_verschiebung`: `F (V x) = π x`.
 * `TauCeti.RamifiedWittVector.verschiebung_frobenius`: if `π` maps to `0` in `A`, then
   `V (F x) = π x`.
+* `TauCeti.RamifiedWittVector.coeff_succ_algebraMap_mul`: if `π` vanishes in `A`, then
+  `π (x_0, x_1, …) = (0, x_0 ^ q, x_1 ^ q, …)`.
+* `TauCeti.RamifiedWittVector.algebraMap_mul_eq_zero_iff`: if `A` is reduced, then `W_π(A)` has no
+  `π`-torsion.
 * `TauCeti.RamifiedWittVector.ringEquivWittVector_verschiebung`: for `π = q = p` the Verschiebung is
   Mathlib's `p`-typical `WittVector.verschiebung`.
 
@@ -177,6 +181,32 @@ theorem verschiebung_frobenius (hπ : algebraMap O A π = 0) (x : W A) :
   ext (_ | n) <;>
     simp [coeff_frobenius_of_algebraMap_eq_zero hπ, -frobenius_verschiebung,
       (Nat.card_pos (α := ResidueField O)).ne']
+
+/-- If `π` maps to `0` in `A`, multiplication by `π` shifts the coordinates and raises them to
+their `q`-th powers: `π (x_0, x_1, …) = (0, x_0 ^ q, x_1 ^ q, …)`. The zeroth coordinate is
+`mul_coeff_zero`. -/
+theorem coeff_succ_algebraMap_mul (hπ : algebraMap O A π = 0) (x : W A) (n : ℕ) :
+    (algebraMap O (W A) π * x).coeff (n + 1) = x.coeff n ^ q := by
+  rw [← verschiebung_frobenius hπ, verschiebung_coeff_succ,
+    coeff_frobenius_of_algebraMap_eq_zero hπ]
+
+/-- If `A` is reduced, then `W_π(A)` has no `π`-torsion. -/
+theorem algebraMap_mul_eq_zero_iff [IsReduced A] {x : W A} :
+    algebraMap O (W A) π * x = 0 ↔ x = 0 := by
+  refine ⟨fun h ↦ RamifiedWittVector.ext (funext fun n ↦ ?_), fun h ↦ by rw [h, mul_zero]⟩
+  rw [zero_coeff, ← isNilpotent_iff_eq_zero, nilpotent_iff_mem_prime]
+  intro P _
+  -- Modulo a prime ideal, `π` is zero or a nonzerodivisor.
+  let g : W A →ₐ[O] W (A ⧸ P) := map (Ideal.Quotient.mkₐ O P)
+  have hg : algebraMap O (W (A ⧸ P)) π * g x = 0 := by rw [← g.commutes, ← map_mul, h, map_zero]
+  suffices (g x).coeff n = 0 by
+    rwa [coeff_map, Ideal.Quotient.mkₐ_eq_mk, Ideal.Quotient.eq_zero_iff_mem] at this
+  by_cases hπ : algebraMap O (A ⧸ P) π = 0
+  · refine eq_zero_of_pow_eq_zero (n := q) ?_
+    rw [← coeff_succ_algebraMap_mul hπ, hg, zero_coeff]
+  · have hreg : algebraMap O (W (A ⧸ P)) π ∈ nonZeroDivisors _ :=
+      algebraMap_mem_nonZeroDivisors (mem_nonZeroDivisors_of_ne_zero hπ)
+    rw [mem_nonZeroDivisors_iff_left.1 hreg _ hg, zero_coeff]
 
 /-- For uniformizer `p` and residue cardinality `p`, the Verschiebung of ramified Witt vectors is
 Mathlib's `p`-typical Verschiebung under the coordinate comparison `ringEquivWittVector`. -/

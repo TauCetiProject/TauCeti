@@ -11,7 +11,7 @@ public import TauCeti.RingTheory.Perfectoid.PreTilt.Twisted.PTypical
 public import TauCeti.RingTheory.WittVector.Ramified.Distinguished
 
 import TauCeti.Algebra.CharP.Quotient
-import TauCeti.RingTheory.AdicCompletion.Surjective
+import TauCeti.RingTheory.AdicCompletion.Finite
 import TauCeti.FieldTheory.Finite.Card
 import TauCeti.LinearAlgebra.Span.Basic
 import TauCeti.RingTheory.Ideal.Quotient.KerEquiv
@@ -43,6 +43,16 @@ lift of its reduction modulo `π`, so that `θ_Q([a]) = a♯`. The argument has 
 * **Torsion.** Here `π θ_Q(z) = 0`. When `R` has `π`-torsion `z` need not lie in `ker θ_Q`, but
   `θ_Q(z) = σ♯` with `ξ_0 σ = 0`, and then `ξ` divides `π [σ]`. So `x` lies in `(ξ) + π ker θ_Q`,
   and `ker θ_Q = (ξ)` because `W_π(R^(♭,Q))` is `π`-adically complete.
+
+This generalizes the `p`-typical case `O = ℤ_p`, `π = p`, formalized in
+`TauCeti.RingTheory.Perfectoid.Integral.Tilt` and `TauCeti.RingTheory.Perfectoid.FontaineTheta`. The
+names, and the proofs that `ker θ_Q` contains a distinguished element and that its generators are
+the distinguished elements, follow
+`TauCeti.Perfectoid.IsIntegralPerfectoid.ker_fontaineTheta_eq_span_iff_isDistinguished`,
+`WittVector.coeff_zero_mem_jacobson_of_mem_ker_fontaineTheta` and
+`WittVector.associated_untilt_coeff_zero_of_isDistinguished`. There a distinguished element of
+`ker θ` generates it because `ker θ` is principal by the definition of an integral perfectoid ring;
+here this is proved by the last two steps above.
 
 The hypothesis that `R` is integral perfectoid cannot be dropped: for `R = O` complete, `θ_Q` is an
 isomorphism, and its kernel has no distinguished generator.

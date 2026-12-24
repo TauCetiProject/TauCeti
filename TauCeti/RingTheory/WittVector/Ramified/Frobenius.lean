@@ -47,10 +47,6 @@ diagonal of Fargues and Fontaine.
 * `TauCeti.RamifiedWittVector.ghostComponent_frobenius` and
   `TauCeti.RamifiedWittVector.ghostMap_frobenius`: `w_n(F x) = w_{n+1}(x)`.
 * `TauCeti.RamifiedWittVector.map_frobenius`: the Frobenius is natural in the coefficients.
-* `TauCeti.RamifiedWittVector.coeff_succ_algebraMap_mul`: if `π` vanishes in `A`, then
-  `π (x_0, x_1, …) = (0, x_0 ^ q, x_1 ^ q, …)`.
-* `TauCeti.RamifiedWittVector.algebraMap_mul_eq_zero_iff`: if `A` is reduced, then `W_π(A)` has no
-  `π`-torsion.
 * `TauCeti.RamifiedWittVector.coeff_zero_frobenius`: the zeroth coordinate of `F x` is
   `x_0 ^ q + π x_1`.
 * `TauCeti.RamifiedWittVector.coeff_frobenius_of_algebraMap_eq_zero`: if `π` maps to `0` in `A`,
@@ -186,42 +182,6 @@ theorem coeff_frobenius_of_algebraMap_eq_zero (hπ : algebraMap O A π = 0) (x :
   obtain ⟨g, hg⟩ := C_dvd_frobeniusPoly_sub_pow (π := π) n
   rw [coeff_frobenius_eq_aeval, sub_eq_iff_eq_add'.1 hg]
   simp [hπ]
-
-/-- If `π` maps to `0` in `A`, multiplication by `π` shifts the coordinates and raises them to
-their `q`-th powers: `π (x_0, x_1, …) = (0, x_0 ^ q, x_1 ^ q, …)`. The zeroth coordinate is
-`mul_coeff_zero`. -/
-theorem coeff_succ_algebraMap_mul (hπ : algebraMap O A π = 0) (x : W A) (n : ℕ) :
-    (algebraMap O (W A) π * x).coeff (n + 1) = x.coeff n ^ q := by
-  -- `π X = F (0, X_0, X_1, …)` over the universal algebra, by comparing ghost components.
-  let u : W (MvPolynomial ℕ O) := mk fun k ↦ Nat.casesOn k 0 X
-  have hu : frobenius u = algebraMap O _ π * mk X := by
-    refine ghostMap_injective (by simpa using C_mem_nonZeroDivisors Fact.out)
-      (funext fun n ↦ ?_)
-    simp only [ghostMap_apply, ghostComponent_frobenius, map_mul, AlgHom.commutes]
-    rw [ghostComponent_apply, ghostComponent_apply, ramifiedGhost_def, Finset.sum_range_succ',
-      ramifiedGhost_def, Finset.mul_sum]
-    simp [u, pow_succ', mul_assoc, Nat.card_pos.ne']
-  rw [← map_aeval_coeff_mk_X x, ← AlgHom.commutes (map (aeval x.coeff)), ← map_mul, ← hu,
-    map_frobenius, coeff_frobenius_of_algebraMap_eq_zero hπ]
-  simp [u]
-
-/-- If `A` is reduced, then `W_π(A)` has no `π`-torsion. -/
-theorem algebraMap_mul_eq_zero_iff [IsReduced A] {x : W A} :
-    algebraMap O (W A) π * x = 0 ↔ x = 0 := by
-  refine ⟨fun h ↦ RamifiedWittVector.ext (funext fun n ↦ ?_), fun h ↦ by rw [h, mul_zero]⟩
-  rw [zero_coeff, ← isNilpotent_iff_eq_zero, nilpotent_iff_mem_prime]
-  intro P _
-  -- Modulo a prime ideal, `π` is zero or a nonzerodivisor.
-  let g : W A →ₐ[O] W (A ⧸ P) := map (Ideal.Quotient.mkₐ O P)
-  have hg : algebraMap O (W (A ⧸ P)) π * g x = 0 := by rw [← g.commutes, ← map_mul, h, map_zero]
-  suffices (g x).coeff n = 0 by
-    rwa [coeff_map, Ideal.Quotient.mkₐ_eq_mk, Ideal.Quotient.eq_zero_iff_mem] at this
-  by_cases hπ : algebraMap O (A ⧸ P) π = 0
-  · refine eq_zero_of_pow_eq_zero (n := q) ?_
-    rw [← coeff_succ_algebraMap_mul hπ, hg, zero_coeff]
-  · have hreg : algebraMap O (W (A ⧸ P)) π ∈ nonZeroDivisors _ :=
-      algebraMap_mem_nonZeroDivisors (mem_nonZeroDivisors_of_ne_zero hπ)
-    rw [mem_nonZeroDivisors_iff_left.1 hreg _ hg, zero_coeff]
 
 /-- Over the universal algebra, `F X - X ^ q` is divisible by `π`. The ghost components of the
 quotient are `(w_{n+1}(X) - w_n(X) ^ q) / π`, which satisfy Dwork's congruences. -/
