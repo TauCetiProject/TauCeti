@@ -36,10 +36,10 @@ theorem isEMSource_of_injective {J : Type*} [Preorder J] {N : Type*} [Language.e
   -- The fragment consists of the equation alone, so it has no universal members.
   have hcoe : ((Fragment.generated S : Language.empty.Fragment) :
       Set (Σ n, Language.empty.BoundedFormulaω Empty n)) = S :=
-    Fragment.coe_generated_of_forall_isAtomic fun p hp ↦ by
+    Fragment.coe_generated_of_forall_eq_bot_or_isAtomic fun p hp ↦ by
       rw [hS, Set.mem_singleton_iff] at hp
       subst hp
-      exact .equal _ _
+      exact .inr (.equal _ _)
   -- Over the empty language every term is a bound variable.
   have hvar {m : ℕ} (t : Language.empty.Term (Empty ⊕ Fin m)) : ∃ j, t = Term.var (Sum.inr j) := by
     rcases t with (e | j) | ⟨f, -⟩
