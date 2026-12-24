@@ -70,7 +70,7 @@ abbrev IsPotentiallyMaxAdmissible (j : Γ →* (PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]]
   Perfectoid.PotentiallyMaxAdmissible _ ht[ℓ] j ρ
 
 /-- Express potential admissibility directly through period comparison near the identity. -/
-theorem isPotentiallyMaxAdmissible_iff_periodComparisonFilter
+theorem isPotentiallyMaxAdmissible_iff_periodComparisonFilter_surjective
     (j : Γ →* (PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl ℓ)) (ρ : Representation ℤ_[ℓ] Γ V) :
     let := bMaxAction j
     have := smulCommClass_bMaxAction j

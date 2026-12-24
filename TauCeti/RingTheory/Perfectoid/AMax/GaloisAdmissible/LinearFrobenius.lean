@@ -37,10 +37,18 @@ Weil–Deligne representation.
 
 ## References
 
-Adapted from `New.Period.linearFrob` and `New.Period.IsKilledBy` in
-`src/Lib/PadicHodge/Crystalline/Basic.lean` of
-https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
-descended from https://github.com/lsernau/grh-lean, Copyright 2026 Anthropic, PBC).
+Adapted from https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6`
+(Apache 2.0, descended from https://github.com/lsernau/grh-lean, Copyright 2026 Anthropic, PBC):
+
+* `linearFrob`, `IsKilledBy` and `baseChange_mem_potentialPeriods` from `New.Period.linearFrob`,
+  `New.Period.IsKilledBy` and `New.Period.fixedPeriods.periodTensorMap_mem` in
+  `src/Lib/PadicHodge/Crystalline/Basic.lean`;
+* `map_frobGal_mem_potentialPeriods`, `IsLinearFrob.mul`, `IsLinearFrob.pow` and
+  `IsLinearFrob.baseChange_apply` from `New.Period.tensorAction_mem_Dpcris`,
+  `New.Period.linearFrob_mul`, `New.Period.linearFrob_pow` and `New.Period.baseChange_linearFrob`
+  in `src/Lib/PadicHodge/Crystalline/Regularity.lean`. The source states the last three for its
+  chosen `linearFrob` and Weil pairs, where it proves existence; here they are about any operators
+  satisfying `IsLinearFrob`, with no Weil pair hypothesis.
 -/
 
 public section

@@ -61,7 +61,7 @@ theorem isPotentiallyMaxAdmissible_iff_exists_finiteDimensional [Module.Finite R
   have hcomparison : IsPotentiallyMaxAdmissible j (ρ.restrictScalars ℤ_[ℓ]) ↔
       Function.Surjective ((ρ.restrictScalars ℤ_[ℓ]).periodComparisonFilter
         (BMax ℓ) ℤ_[ℓ] ((𝓝 1).comap j)) :=
-    isPotentiallyMaxAdmissible_iff_periodComparisonFilter j (ρ.restrictScalars ℤ_[ℓ])
+    isPotentiallyMaxAdmissible_iff_periodComparisonFilter_surjective j (ρ.restrictScalars ℤ_[ℓ])
   rw [hcomparison,
     ρ.periodComparisonFilter_surjective_iff_exists_principal_of_hasBasis (BMax ℓ) ℤ_[ℓ] hb']
   refine exists_congr fun L ↦ and_congr_right fun _ ↦ ?_

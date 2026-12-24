@@ -48,6 +48,11 @@ and exist in every degree (`TauCeti.GaloisRep.exists_isWeilPair`).
 `New.Period.exists_isFrob_and_dense` in `src/Lib/PadicHodge/Characters.lean` of `grh-lean`
 (https://github.com/lsernau/grh-lean at commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
 Apache 2.0, Copyright 2026 Anthropic, PBC).
+
+`IsWeilPair` and `isWeilPair_zero_iff` are adapted from `New.Period.IsWeilPair` and
+`New.Period.isWeilPair_zero_iff` in `src/Lib/PadicHodge/Crystalline/Basic.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+descended from https://github.com/lsernau/grh-lean, Copyright 2026 Anthropic, PBC).
 -/
 
 public section

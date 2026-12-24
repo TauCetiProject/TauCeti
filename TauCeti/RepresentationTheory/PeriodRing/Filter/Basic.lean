@@ -57,6 +57,10 @@ invariants and admissibility for `ρ.comp φ` along `l'` equal those for `ρ` al
   `src/Lib/PadicHodge/Crystalline/Basic.lean` (`New.Period.fixedPeriods`,
   `New.Period.IsAdmissible.mono`, `New.Period.IsCrystalline.isPotentiallyCrystalline`,
   `New.Period.isAdmissible_comp_iff`, `New.Period.IsPotentiallyCrystalline.comp`).
+* `baseChange_mem_periodInvariantsFilter` is adapted from
+  `New.Period.fixedPeriods.periodTensorMap_mem` in `src/Lib/PadicHodge/Crystalline/Basic.lean` of
+  https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+  descended from https://github.com/lsernau/grh-lean, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
