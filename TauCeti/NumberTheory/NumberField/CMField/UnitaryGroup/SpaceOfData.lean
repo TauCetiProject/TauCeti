@@ -59,6 +59,9 @@ finite vacuum.
 * `TauCeti.WeilData.innerSL_finHeisenbergOp_rep_dataVacuum`,
   `TauCeti.WeilData.span_finHeisenbergOp_rep_dataVacuum`: for representatives `r(q)` of
   `𝔸_fⁿ / Ôⁿ`, the vectors `ϱ_f(r(q)) vac` are orthonormal and span the finite part `𝒮_f(V)`.
+* `TauCeti.WeilData.finitePart_le_span_dataHeisenbergRep_finVec`: if a nonzero multiple of the
+  vacuum is a sum of signed finite translates of a datum `f`, then `𝒮_f(V)` is contained in the
+  span of the finite translates of `f`.
 * `TauCeti.WeilData.finHeisenbergOp_mem_finitePart`,
   `TauCeti.WeilData.projReal_eq_self_of_mem_finitePart`: `𝒮_f(V)` is stable under every `ϱ_f(z)`,
   and `pr_∞ f = f` for `f ∈ 𝒮_f(V)`.
@@ -537,6 +540,25 @@ theorem span_finHeisenbergOp_rep_dataVacuum (s : n → ℤˣ)
   beta_reduce
   rw [h]
   exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨(z : _ ⧸ _), rfl⟩)
+
+/-- **The finite part lies in the span of the translates of a datum.** If a nonzero multiple of
+the vacuum is a sum of signed finite translates
+`semichar (a i) • ϱ(finVec (a i)) ϱ(finVec (b i)) f`, then the finite part `𝒮_f(V)` lies in the
+span of the translates `ϱ(finVec x) f`, `x ∈ 𝔸_fⁿ`. -/
+theorem finitePart_le_span_dataHeisenbergRep_finVec {s : n → ℤˣ} {f : W.spaceOfData s} {c : ℂ}
+    (hc : c ≠ 0) {ι : Type*} (S : Finset ι) (a b : ι → n → 𝔸ᶠ[E])
+    (h : c • W.dataVacuum s = ∑ i ∈ S, (W.semichar (a i) : ℂ) •
+      W.dataHeisenbergRep s (W.finVec (a i)) (W.dataHeisenbergRep s (W.finVec (b i)) f)) :
+    W.finitePart s ≤
+      Submodule.span ℂ (Set.range fun x ↦ W.dataHeisenbergRep s (W.finVec x) f) := by
+  rw [finitePart_def, Submodule.span_le, Set.range_subset_iff]
+  intro z
+  rw [(eq_inv_smul_iff₀ hc).2 h, map_smul, _root_.map_sum]
+  refine Submodule.smul_mem _ _ (Submodule.sum_mem _ fun i _ ↦ ?_)
+  simp only [finHeisenbergOp_apply, map_smul, (W.dataHeisenbergRep s).apply_apply,
+    ← W.finVec_add]
+  repeat refine Submodule.smul_mem _ _ ?_
+  exact Submodule.subset_span (Set.mem_range_self _)
 
 /-- A Heisenberg translate split along the real and finite coordinates:
 `ϱ(κ y, α z) f = semi(z)⁻¹ · ϱ(realVec y) ϱ_f(z) f`. -/
