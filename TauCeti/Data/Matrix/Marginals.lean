@@ -66,6 +66,14 @@ theorem HasMarginals.sum_eq [AddCommMonoid R] {P : Matrix ι κ R} {a : ι → R
   simp only [← hP.1, ← hP.2]
   exact Finset.sum_comm
 
+/-- If all row and column sums of a matrix are nonzero, then every row and every column has a
+nonzero entry. -/
+theorem HasMarginals.biTotal_ne_zero [AddCommMonoid R] {P : Matrix ι κ R} {a : ι → R} {b : κ → R}
+    (hP : HasMarginals P a b) (ha : ∀ i, a i ≠ 0) (hb : ∀ j, b j ≠ 0) :
+    Relator.BiTotal fun i j ↦ P i j ≠ 0 :=
+  ⟨fun i ↦ by simpa using Finset.exists_ne_zero_of_sum_ne_zero ((hP.1 i).trans_ne (ha i)),
+    fun j ↦ by simpa using Finset.exists_ne_zero_of_sum_ne_zero ((hP.2 j).trans_ne (hb j))⟩
+
 /-- Transposing a matrix exchanges its row and column sums. -/
 theorem hasMarginals_transpose [AddCommMonoid R] {P : Matrix ι κ R} {a : ι → R} {b : κ → R} :
     Pᵀ.HasMarginals b a ↔ P.HasMarginals a b := by
