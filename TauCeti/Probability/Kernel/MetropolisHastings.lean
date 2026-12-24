@@ -149,14 +149,15 @@ theorem isMarkovKernel_metropolisHastings_iff (Q : Kernel X X) [IsSFiniteKernel 
       _ = 1 := (h.isProbabilityMeasure x).measure_univ
   · rw [hmass, add_tsub_cancel_of_le (h x)]
 
-/-- A Markov proposal and acceptance weights at most one give a Markov kernel. -/
-theorem isMarkovKernel_metropolisHastings (Q : Kernel X X) [IsMarkovKernel Q] {a : X → X → ℝ≥0∞}
-    (ha : ∀ x y, a x y ≤ 1) : IsMarkovKernel (Q.metropolisHastings a) := by
+/-- A proposal kernel that is Markov or zero and acceptance weights at most one give a Markov
+kernel. -/
+theorem isMarkovKernel_metropolisHastings (Q : Kernel X X) [IsZeroOrMarkovKernel Q]
+    {a : X → X → ℝ≥0∞} (ha : ∀ x y, a x y ≤ 1) : IsMarkovKernel (Q.metropolisHastings a) := by
   rw [isMarkovKernel_metropolisHastings_iff]
   intro x
   by_cases hmeas : Measurable (Function.uncurry a)
-  · simpa [Kernel.withDensity_apply' _ hmeas] using
-      (lintegral_mono (μ := Q x) (ha x) : (∫⁻ y, a x y ∂Q x) ≤ ∫⁻ _, 1 ∂Q x)
+  · rw [Kernel.withDensity_apply' _ hmeas, setLIntegral_univ]
+    exact (lintegral_mono (ha x)).trans (by simpa using prob_le_one (μ := Q x) (s := univ))
   · simp [withDensity_of_not_measurable _ hmeas]
 
 /-- A Metropolis–Hastings kernel is reversible exactly when its accepted part is reversible. -/
