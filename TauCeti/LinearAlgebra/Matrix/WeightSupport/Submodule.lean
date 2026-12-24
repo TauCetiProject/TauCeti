@@ -41,6 +41,8 @@ submodules form a graded monoid.
   `Matrix.indicator_vecMul_of_mem_weightSubmodule`: a matrix of weight `β` carries the part of
   weight `i` of a vector to the part of weight `β + i`, and the part of weight `i` of a row vector
   to the part of weight `-β + i`.
+* `Matrix.vecMulVec_mem_weightSubmodule`: the rank-one matrix of a column vector of weight `i` and
+  a row vector of weight `j` has weight `i - j`.
 * `Matrix.dotProduct_mulVec_eq_zero_of_mem_weightSubmodule`: the form of a matrix of weight `β`
   pairs the parts of weight `i` and `j` to zero unless `i = β + j`.
 * `Matrix.exists_vecMul_eq_zero_of_mem_weightSubmodule`: if at least as many coordinates
@@ -147,6 +149,17 @@ theorem indicator_vecMul_of_mem_weightSubmodule [AddGroup X] [Fintype n] {μ : n
       Set.indicator_of_notMem (fun hi ↦ hb ?_) v).trans (congr_fun (zero_vecMul M) b)
     rw [Set.mem_preimage, Set.mem_singleton_iff] at hi ⊢
     rw [← hi, sub_eq_iff_eq_add.1 ha, neg_add_cancel_left]
+
+/-- The rank-one matrix `z φ`, for a column vector `z` of weight `i` and a row vector `φ` of weight
+`j`, has weight `i - j`. -/
+theorem vecMulVec_mem_weightSubmodule [Sub X] {μ : n → X} {i j : X} {z φ : n → R}
+    (hz : (μ ⁻¹' {i}).indicator z = z) (hφ : (μ ⁻¹' {j}).indicator φ = φ) :
+    vecMulVec z φ ∈ weightSubmodule R μ (i - j) := by
+  refine mem_weightSubmodule.2 fun a b hab ↦ ?_
+  rw [vecMulVec_apply]
+  by_cases ha : μ a = i
+  · rw [← hφ, Set.indicator_of_notMem fun hb : μ b = j ↦ hab (by rw [ha, hb]), mul_zero]
+  · rw [← hz, Set.indicator_of_notMem ha, zero_mul]
 
 /-- A diagonal matrix has weight `0`. -/
 theorem diagonal_mem_weightSubmodule_zero [AddGroup X] [DecidableEq n] (μ : n → X) (d : n → R) :

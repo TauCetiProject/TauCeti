@@ -214,14 +214,8 @@ private theorem exists_deformation (hT : T ∈ weightSubmodule k d 1) {j : ZMod 
     ∃ M : Matrix J J k[X], M ∈ weightSubmodule k[X] d 1 ∧ M ^ r = 0 ∧ M.map (eval 0) = T ∧
       M ^ (t + m + 1) ≠ 0 := by
   let E : Matrix J J k := vecMulVec z φ
-  have hE : E ∈ weightSubmodule k d 1 := mem_weightSubmodule.2 fun x y hxy ↦ by
-    refine (vecMulVec_apply z φ x y).trans ?_
-    rw [← hz, ← hφ]
-    by_cases hx : x ∈ d ⁻¹' {j + 1}
-    · rw [Set.indicator_of_notMem (s := d ⁻¹' {j}) fun hy ↦ hxy ?_, mul_zero]
-      rw [Set.mem_preimage, Set.mem_singleton_iff] at hx hy
-      rw [hx, hy, add_sub_cancel_left]
-    · rw [Set.indicator_of_notMem hx, zero_mul]
+  have hE : E ∈ weightSubmodule k d 1 := by
+    simpa only [add_sub_cancel_left] using vecMulVec_mem_weightSubmodule hz hφ
   -- composites through `E` twice vanish for reasons of degree
   have hEE (s : ℕ) (hs : s + 1 < r) : E * T ^ s * E = 0 := by
     have h0 : φ ⬝ᵥ (T ^ s *ᵥ z) = 0 := by

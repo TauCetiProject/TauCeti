@@ -82,7 +82,7 @@ variable {R : Type u} [CommRing R] [IsDomain R] {X : Scheme.{u}}
 generalizing, for instance flat. Then the points of `X` that do not lie over the closed point form a
 dense set, as they contain the generic fibre (`GeneralizingMap.dense_preimage_genericPoint`). -/
 theorem dense_setOf_ne_closedPoint_of_generalizingMap [IsLocalRing R] (hR : maximalIdeal R ≠ ⊥)
-    {toBase : X ⟶ Spec (.of R)} (h : GeneralizingMap toBase) :
+    (toBase : X ⟶ Spec (.of R)) (h : GeneralizingMap toBase) :
     Dense {x : X | toBase x ≠ closedPoint R} := by
   refine h.dense_preimage_genericPoint.mono fun x hx hc ↦ hR ?_
   rw [Set.mem_preimage, Set.mem_singleton_iff, genericPoint_eq_bot_of_affine, hc] at hx
@@ -157,7 +157,7 @@ exactly when its generic fibre, the set of points not lying over the closed poin
 theorem flat_iff_dense_setOf_ne_closedPoint [IsLocallyNoetherian X] (toBase : X ⟶ Spec (.of R))
     [IsReduced (specialFiber R toBase).left] :
     Flat toBase ↔ Dense {x : X | toBase x ≠ closedPoint R} := by
-  refine ⟨fun _ ↦ dense_setOf_ne_closedPoint_of_generalizingMap
+  refine ⟨fun _ ↦ toBase.dense_setOf_ne_closedPoint_of_generalizingMap
     (IsDiscreteValuationRing.not_a_field R) (Flat.generalizingMap toBase), fun h ↦ ?_⟩
   have : IsZariskiLocalAtSource @Flat := HasRingHomProperty.instIsZariskiLocalAtSource
   refine IsZariskiLocalAtSource.of_openCover X.affineOpenCover.openCover fun i ↦ ?_
