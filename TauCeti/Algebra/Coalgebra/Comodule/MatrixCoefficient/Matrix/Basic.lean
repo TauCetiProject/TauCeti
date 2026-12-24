@@ -206,6 +206,7 @@ section Bialgebra
 variable [Semiring C] [Bialgebra R C]
 
 /-- The coefficient matrix of a trivial comodule in any basis is the identity matrix. -/
+@[simp]
 theorem _root_.Module.Basis.coefficientMatrix_trivial [DecidableEq ι] (b : Basis ι R M) :
     letI := Comodule.trivial (R := R) (C := C) (M := M)
     coefficientMatrix (C := C) b = 1 := by

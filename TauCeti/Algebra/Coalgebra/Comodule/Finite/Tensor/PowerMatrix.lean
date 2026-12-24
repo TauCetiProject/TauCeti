@@ -136,6 +136,7 @@ variable [CommSemiring C] [Bialgebra R C] {V : FGComoduleCat.{u, v, u} R C}
 
 /-- Over a commutative bialgebra the coefficient matrix of the `n`-th tensor power of a comodule,
 in the monomial basis, is the `n`-th Kronecker power of the coefficient matrix. -/
+@[simp]
 theorem coefficientMatrix_tensorPowBasis (b : Basis ι R V) (n : ℕ) :
     Comodule.coefficientMatrix (C := C) (tensorPowBasis b n) =
       (Comodule.coefficientMatrix (C := C) b).kroneckerPower (Fin n) := by

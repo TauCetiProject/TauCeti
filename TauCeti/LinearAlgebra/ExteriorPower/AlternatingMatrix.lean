@@ -45,7 +45,7 @@ noncomputable def toAlternatingMatrix (b : Module.Basis ι R M) :
     (ω : ⋀[R]^2 M) :
     (b.reindex e).toAlternatingMatrix ω = (b.toAlternatingMatrix ω).submatrix e.symm e.symm := by
   ext i j
-  simp only [toAlternatingMatrix_apply, Matrix.submatrix_apply, b.coord_reindex]
+  simp
 
 /-- Alternating matrix of a pure bivector `u ∧ v`. -/
 theorem toAlternatingMatrix_ιMulti_two (b : Module.Basis ι R M) (u v : M) (i j : ι) :

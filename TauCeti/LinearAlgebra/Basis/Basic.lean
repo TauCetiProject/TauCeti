@@ -277,6 +277,7 @@ theorem reindex_reindex {ι' ι'' : Type*} (b : Basis ι R M) (e : ι ≃ ι') (
 
 /-- The coordinate functional of a reindexed basis at `i` is the one of the basis at the preimage of
 `i`. -/
+@[simp]
 theorem coord_reindex {κ : Type*} (b : Basis ι R M) (e : ι ≃ κ) (i : κ) :
     (b.reindex e).coord i = b.coord (e.symm i) := by
   ext m

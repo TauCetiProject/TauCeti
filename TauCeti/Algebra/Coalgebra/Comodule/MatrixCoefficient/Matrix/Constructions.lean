@@ -35,6 +35,7 @@ variable {R C M N ι κ : Type*} [CommSemiring R] [Semiring C] [Bialgebra R C]
 
 /-- The coefficient matrix of a tensor product of comodules, in the product of two bases, is the
 Kronecker product of the two coefficient matrices, in this order. -/
+@[simp]
 theorem coefficientMatrix_tensorProduct [Comodule R C M] [Comodule R C N]
     (b : Basis ι R M) (c : Basis κ R N) :
     letI := Comodule.tensor R C M N
