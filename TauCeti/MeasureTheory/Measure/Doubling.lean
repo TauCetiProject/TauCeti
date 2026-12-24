@@ -12,6 +12,7 @@ public import Mathlib.MeasureTheory.Measure.Typeclasses.Finite
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Metric
 import TauCeti.Analysis.SpecialFunctions.Log.Base
 import TauCeti.MeasureTheory.Covering.Vitali
+import TauCeti.Topology.MetricSpace.SeparatedBalls
 
 /-!
 # Doubling measures
@@ -45,6 +46,10 @@ open sets, this is the defining property of a space of homogeneous type.
 * R. R. Coifman and G. Weiss, *Analyse harmonique non-commutative sur certains espaces
   homogènes*, Lecture Notes in Math. 242, Springer, 1971, Chapter III.
 * L. Grafakos, *Modern Fourier Analysis*, 3rd ed., Springer GTM 250, 2014, §1.4.
+
+The statement of the metric doubling bound for an indexed family follows
+`TauCeti.encard_le_of_le_dist_of_subset_closedBall` in `Analysis/Normed/Module/CoveringNumber.lean`,
+the volumetric bound in finite-dimensional normed spaces.
 -/
 
 public section
@@ -149,12 +154,11 @@ theorem encard_le_of_le_dist_of_subset_closedBall [OpensMeasurableSpace X]
     S.encard ≤ ENNReal.ofReal (D * (1 + 4 * R / r) ^ Real.logb 2 D) := by
   rcases S.eq_empty_or_nonempty with rfl | ⟨i₀, hi₀⟩
   · simp
-  have hR : 0 ≤ R := dist_nonneg.trans (mem_closedBall.1 (hball i₀ hi₀))
+  have hR := nonneg_of_mem_closedBall (hball i₀ hi₀)
   set C := ENNReal.ofReal (D * (1 + 4 * R / r) ^ Real.logb 2 D)
   -- The balls `B(f i, r / 2)` are disjoint and lie in `B(x, R + r / 2)`.
-  have hdisj : Pairwise (Function.onFun Disjoint fun i : S ↦ ball (f i) (r / 2)) := fun i j hij ↦
-    ball_disjoint_ball <| (add_halves r).trans_le <|
-      hf i.property j.property (Subtype.coe_ne_coe.2 hij)
+  have hdisj := pairwise_disjoint_ball_of_two_mul_le_dist (θ := fun i : S ↦ f i) (s := r / 2)
+    fun i j hij ↦ (mul_div_cancel₀ r two_ne_zero).trans_le (hf.subtype _ _ hij)
   have hsub : ⋃ i : S, ball (f i) (r / 2) ⊆ ball x (R + r / 2) := iUnion_subset fun i ↦
     ball_subset_ball' (by linarith [mem_closedBall.1 (hball i i.property)])
   -- By the growth bound at `f i`, each has at least the measure of `B(x, R + r / 2)` over `C`.
