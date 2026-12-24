@@ -9,8 +9,10 @@ public import Mathlib.AlgebraicTopology.SimplicialSet.Nerve
 public import Mathlib.CategoryTheory.Limits.Preorder
 public import TauCeti.AlgebraicTopology.Quasicategory.HomotopyCategory
 public import TauCeti.AlgebraicTopology.SimplicialSet.Join.StdSimplex
+public import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.ULift
 public import TauCeti.AlgebraicTopology.SimplicialSet.Slice.Basic
 public import TauCeti.AlgebraicTopology.SimplicialSet.StrictSegal
+import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Terminal
 import TauCeti.AlgebraicTopology.SimplicialSet.RelativeExtension
 
 /-!
@@ -26,17 +28,18 @@ the contractibility of the mapping spaces into `x` (HTT Proposition 1.2.12.4). L
 in a quasicategory are the terminal vertices of its slices.
 
 In dimension one the condition provides an edge from every vertex to `x`
-(`SSet.IsTerminalVertex.nonempty_edge`), and in dimension two a `2`-simplex filling every
-triangle ending at `x` (`SSet.IsTerminalVertex.nonempty_compStruct`), so that any two edges to
-`x` with the same source are homotopic. Consequently every edge between terminal vertices is
-invertible (`SSet.IsTerminalVertex.nonempty_invStruct`), and terminal vertices are unique up to
-equivalence. A terminal vertex is a terminal object of the homotopy category
+(`SSet.IsTerminalVertex.nonempty_edge`), and in dimension two a `2`-simplex filling every triangle
+ending at `x` (`SSet.IsTerminalVertex.nonempty_compStruct`), so that any two edges to `x` with the
+same source are homotopic. Consequently every edge between terminal vertices is invertible
+(`SSet.IsTerminalVertex.nonempty_invStruct`), and terminal vertices are unique up to equivalence. A
+terminal vertex is a terminal object of the homotopy category
 (`SSet.IsTerminalVertex.isTerminalMk`). For a strict Segal simplicial set only the conditions in
 dimensions one and two matter (`SSet.isTerminalVertex_iff_of_isStrictSegal`). In particular, a
 vertex of the nerve of a category is terminal exactly when it is a terminal object of the category
-(`CategoryTheory.nerve.isTerminalVertex_iff`), and the last vertex of `Δ[n]` is terminal
-(`SSet.stdSimplex.isTerminalVertex_last`). Every vertex of a terminal simplicial set, such as
-`Δ[0]`, is terminal (`SSet.isTerminalVertex_of_isTerminal`). Trivial fibrations preserve and
+(`CategoryTheory.nerve.isTerminalVertex_iff`), also after lifting the nerve to a larger universe
+(`CategoryTheory.nerve.isTerminalVertex_uliftFunctorObjEquiv_iff`), and the last vertex of `Δ[n]` is
+terminal (`SSet.stdSimplex.isTerminalVertex_last`). Every vertex of a terminal simplicial set, such
+as `Δ[0]`, is terminal (`SSet.isTerminalVertex_of_isTerminal`). Trivial fibrations preserve and
 reflect terminal vertices (`SSet.isTerminalVertex_iff_of_rlp_monomorphisms`).
 
 ## References
@@ -47,7 +50,7 @@ reflect terminal vertices (`SSet.isTerminalVertex_iff_of_rlp_monomorphisms`).
 
 public section
 
-universe v u
+universe w v u
 
 open CategoryTheory Limits Simplicial
 
@@ -438,6 +441,16 @@ theorem isTerminalVertex_iff {C : Type u} [Category.{v} C] (x : C) :
       obtain ⟨f₁₂, rfl⟩ := edgeMk_surjective e₁₂
       obtain ⟨f₀₂, rfl⟩ := edgeMk_surjective e₀₂
       exact (nonempty_compStruct_iff _ _ _).2 (h.hom_ext _ _)
+
+/-- A vertex of the universe lift of the nerve of a category is terminal exactly when it is a
+terminal object of the category. -/
+theorem isTerminalVertex_uliftFunctorObjEquiv_iff {C : Type u} [Category.{v} C] (x : C) :
+    (SSet.uliftFunctor.{w}.obj (nerve C)).IsTerminalVertex
+      ((nerve C).uliftFunctorObjEquiv _ (nerveEquiv.symm x)) ↔ Nonempty (IsTerminal x) := by
+  -- The universe lift of the nerve of `C` is the nerve of `AsSmall C`, which is equivalent to `C`.
+  rw [← isTerminalVertex_iff_of_iso (asSmallIso.{w} C).symm, Iso.symm_hom,
+    asSmallIso_inv_app_ulift_nerveEquiv_symm, isTerminalVertex_iff]
+  exact (IsTerminal.isTerminalIffObj (AsSmall.equiv.{v, u, w}).functor x).nonempty_congr.symm
 
 end CategoryTheory.nerve
 

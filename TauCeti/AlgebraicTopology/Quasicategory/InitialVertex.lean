@@ -12,6 +12,7 @@ public import TauCeti.AlgebraicTopology.SimplicialSet.Join.Pushout
 public import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.Op
 public import TauCeti.AlgebraicTopology.SimplicialSet.TrivialFibration
 public import TauCeti.AlgebraicTopology.SimplicialSet.WeaklyContractible
+import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Terminal
 import TauCeti.AlgebraicTopology.Quasicategory.Isom
 import TauCeti.AlgebraicTopology.SimplicialSet.WeakHomotopyEquivalence.Slice
 import TauCeti.AlgebraicTopology.SimplicialSet.WeakHomotopyEquivalence.TrivialFibration
@@ -41,13 +42,19 @@ equivalence. An initial vertex is an initial object of the homotopy category
 (`SSet.IsInitialVertex.isInitialMk`). In a quasicategory, initiality is invariant under equivalence
 (`SSet.Edge.IsEquivalence.isInitialVertex_iff`).
 
+Every diagram in a simplicial set with a terminal vertex `x` has a cocone with cone point `x`
+(`SSet.IsTerminalVertex.exists_coslice_π_app_eq`), and every diagram in a simplicial set with an
+initial vertex `x` has a cone with cone point `x` (`SSet.IsInitialVertex.exists_slice_π_app_eq`).
+
 Terminal vertices of `X` are the initial vertices of `Xᵒᵖ`
 (`SSet.isInitialVertex_op_iff`). Since the nerve of `Cᵒᵖ` is the opposite of the nerve of `C`
 (`CategoryTheory.nerve.opIso`), a vertex of the nerve of a category is initial exactly when it is
-an initial object (`CategoryTheory.nerve.isInitialVertex_iff`), and the first vertex of `Δ[n]` is
-initial (`SSet.stdSimplex.isInitialVertex_zero`). Every vertex of a terminal simplicial set, such
-as `Δ[0]`, is initial (`SSet.isInitialVertex_of_isTerminal`). A simplicial set with an initial
-vertex or a terminal vertex is weakly contractible (`SSet.IsInitialVertex.isWeaklyContractible`,
+an initial object (`CategoryTheory.nerve.isInitialVertex_iff`), also after lifting the nerve to a
+larger universe (`CategoryTheory.nerve.isInitialVertex_uliftFunctorObjEquiv_iff`), and the first
+vertex of `Δ[n]` is initial (`SSet.stdSimplex.isInitialVertex_zero`). Every vertex of a
+terminal simplicial set, such as `Δ[0]`, is initial (`SSet.isInitialVertex_of_isTerminal`). A
+simplicial set with an initial vertex or a terminal vertex is weakly contractible
+(`SSet.IsInitialVertex.isWeaklyContractible`,
 `SSet.IsTerminalVertex.isWeaklyContractible`). Trivial fibrations preserve and reflect initial
 vertices and terminal vertices (`SSet.isInitialVertex_app_iff_of_rlp_monomorphisms`,
 `SSet.isTerminalVertex_app_iff_of_rlp_monomorphisms`), so a simplicial set has an initial vertex
@@ -66,7 +73,7 @@ under its two targets with a common cone point (`SSet.coslice.rlp_lift_map_horn�
 
 public section
 
-universe v u
+universe w v u
 
 open CategoryTheory Limits Opposite Simplicial
 
@@ -306,6 +313,30 @@ theorem Edge.IsEquivalence.isInitialVertex_iff [Quasicategory X]
   simpa only [e.yonedaEquiv_symm_edge_app_zero, e.yonedaEquiv_symm_edge_app_one] using
     (hv 0).trans (hv 1).symm
 
+/-- **Cocones with a terminal cone point exist**: if `x` is a terminal vertex of `Y`, every diagram
+`f : X ⟶ Y` has a cocone with cone point `x`. -/
+theorem IsTerminalVertex.exists_coslice_π_app_eq {x : Y _⦋0⦌} (hx : Y.IsTerminalVertex x)
+    (f : X ⟶ Y) : ∃ c : (coslice f) _⦋0⦌, (coslice.π f).app _ c = x := by
+  -- A lift of `f` to the slice over `x` is a map `X ⋆ Δ[0] ⟶ Y`, which is also a cocone under `f`.
+  have := isSplitEpi_of_rlp_monomorphisms ((isTerminalVertex_iff_rlp_monomorphisms_π x).1 hx)
+  let τ := slice.homEquiv (f ≫ section_ (slice.π (yonedaEquiv.symm x)))
+  have hτ : join.inl X Δ[0] ≫ τ.val = f := by
+    rw [← slice.comp_π, Category.assoc, IsSplitEpi.id, Category.comp_id]
+  refine ⟨coslice.objEquiv.symm ⟨τ.val, hτ⟩, ?_⟩
+  rw [coslice.π_app, Equiv.apply_symm_apply, τ.property, Equiv.apply_symm_apply]
+
+/-- **Cones with an initial cone point exist**: if `x` is an initial vertex of `Y`, every diagram
+`f : X ⟶ Y` has a cone with cone point `x`. -/
+theorem IsInitialVertex.exists_slice_π_app_eq {x : Y _⦋0⦌} (hx : Y.IsInitialVertex x)
+    (f : X ⟶ Y) : ∃ c : (slice f) _⦋0⦌, (slice.π f).app _ c = x := by
+  -- A lift of `f` to the coslice under `x` is a map `Δ[0] ⋆ X ⟶ Y`, which is also a cone over `f`.
+  have := isSplitEpi_of_rlp_monomorphisms ((isInitialVertex_iff_rlp_monomorphisms_π x).1 hx)
+  let τ := coslice.homEquiv (f ≫ section_ (coslice.π (yonedaEquiv.symm x)))
+  have hτ : join.inr Δ[0] X ≫ τ.val = f := by
+    rw [← coslice.comp_π, Category.assoc, IsSplitEpi.id, Category.comp_id]
+  refine ⟨slice.objEquiv.symm ⟨τ.val, hτ⟩, ?_⟩
+  rw [slice.π_app, Equiv.apply_symm_apply, τ.property, Equiv.apply_symm_apply]
+
 namespace coslice
 
 open MorphismProperty
@@ -475,6 +506,16 @@ theorem isInitialVertex_iff {C : Type u} [Category.{v} C] (x : C) :
   have h := isTerminalVertex_iff_of_iso (opIso C) (nerveEquiv.symm (op x))
   rw [opIso_hom_app_nerveEquiv_symm, nerve.isTerminalVertex_iff] at h
   exact h.trans ⟨fun ⟨h⟩ ↦ ⟨h.unop⟩, fun ⟨h⟩ ↦ ⟨h.op⟩⟩
+
+/-- A vertex of the universe lift of the nerve of a category is initial exactly when it is an
+initial object of the category. -/
+theorem isInitialVertex_uliftFunctorObjEquiv_iff {C : Type u} [Category.{v} C] (x : C) :
+    (SSet.uliftFunctor.{w}.obj (nerve C)).IsInitialVertex
+      ((nerve C).uliftFunctorObjEquiv _ (nerveEquiv.symm x)) ↔ Nonempty (IsInitial x) := by
+  -- The universe lift of the nerve of `C` is the nerve of `AsSmall C`, which is equivalent to `C`.
+  rw [← isInitialVertex_iff_of_iso (asSmallIso.{w} C).symm, Iso.symm_hom,
+    asSmallIso_inv_app_ulift_nerveEquiv_symm, isInitialVertex_iff]
+  exact (IsInitial.isInitialIffObj (AsSmall.equiv.{v, u, w}).functor x).nonempty_congr.symm
 
 end CategoryTheory.nerve
 
