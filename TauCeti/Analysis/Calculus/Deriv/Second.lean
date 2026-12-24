@@ -12,6 +12,7 @@ public import Mathlib.Analysis.SpecialFunctions.Sqrt
 public import Mathlib.Analysis.Analytic.Basic
 import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Inv
+import Mathlib.Analysis.Calculus.Deriv.Shift
 import Mathlib.Analysis.Calculus.FDeriv.Analytic
 import Mathlib.Analysis.Calculus.IteratedDeriv.FaaDiBruno
 import TauCeti.Analysis.SpecialFunctions.Exp.Deriv
@@ -56,10 +57,10 @@ complete field they hold in particular when `p`, `φ` are analytic at `z` and `F
 
 ## Main results
 
-* `TauCeti.deriv_deriv_eq_of_hasDerivAt`: identify `deriv (deriv φ) t` from `HasDerivAt φ (φ' τ) τ`
-  near `t` and `HasDerivAt φ' v t`.
 * `TauCeti.iteratedDeriv_comp_mul_left`: the iterated derivatives of `fun x ↦ f (c * x)`, and
   `TauCeti.deriv_deriv_comp_mul_left` its second derivative.
+* `TauCeti.iteratedDeriv_comp_affine`: the iterated derivatives of the affine reparametrization
+  `fun x ↦ f (c + a * x)`.
 * `TauCeti.deriv_deriv_fun_add`, `TauCeti.deriv_deriv_fun_sub`: the second derivative of a sum and
   of a difference of functions that are `C²` at the point.
 * `TauCeti.deriv_deriv_linearCombination_eq_zero`: linear combinations of `C²` solutions of a
@@ -102,14 +103,6 @@ section CompMul
 
 variable {𝕜 F : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
 
-/-- Identify the second derivative of `φ` at `t` from its derivative near `t` and the
-derivative of that function at `t`. -/
-theorem deriv_deriv_eq_of_hasDerivAt {φ φ' : 𝕜 → F} {t : 𝕜} {v : F}
-    (h : ∀ᶠ τ in 𝓝 t, HasDerivAt φ (φ' τ) τ) (h' : HasDerivAt φ' v t) : deriv (deriv φ) t = v := by
-  have hφ : deriv φ =ᶠ[𝓝 t] φ' := h.mono fun τ hτ ↦ hτ.deriv
-  rw [hφ.deriv_eq]
-  exact h'.deriv
-
 /-- The `n`-th iterated derivative of `fun x ↦ f (c * x)` is
 `fun x ↦ c ^ n • iteratedDeriv n f (c * x)`, with no differentiability assumption on `f`. -/
 theorem iteratedDeriv_comp_mul_left (n : ℕ) (c : 𝕜) (f : 𝕜 → F) :
@@ -127,6 +120,27 @@ theorem deriv_deriv_comp_mul_left (c : 𝕜) (f : 𝕜 → F) (x : 𝕜) :
     deriv (deriv (f <| c * ·)) x = c ^ 2 • deriv (deriv f) (c * x) := by
   simpa only [iteratedDeriv_succ (n := 1), iteratedDeriv_one] using
     congrFun (iteratedDeriv_comp_mul_left 2 c f) x
+
+/-- The derivative of the affine reparametrization `fun x ↦ f (c + a * x)` is
+`fun x ↦ a • deriv f (c + a * x)`, with no differentiability assumption on `f`. -/
+private lemma deriv_comp_affine (c a : 𝕜) (f : 𝕜 → F) :
+    deriv (fun x ↦ f (c + a * x)) = fun x ↦ a • deriv f (c + a * x) := by
+  funext x
+  have h := deriv_comp_mul_left (c := a) (f := fun z : 𝕜 => f (z + c)) x
+  rw [deriv_comp_add_const] at h
+  simpa [add_comm] using h
+
+/-- The `n`-th iterated derivative of the affine reparametrization `fun x ↦ f (c + a * x)` is
+`fun x ↦ a ^ n • iteratedDeriv n f (c + a * x)`, with no differentiability assumption on `f`. -/
+theorem iteratedDeriv_comp_affine (n : ℕ) (c a : 𝕜) (f : 𝕜 → F) :
+    iteratedDeriv n (fun x ↦ f (c + a * x)) =
+      fun x ↦ a ^ n • iteratedDeriv n f (c + a * x) := by
+  induction n with
+  | zero => simp only [iteratedDeriv_zero, pow_zero, one_smul]
+  | succ n ih =>
+    funext x
+    rw [iteratedDeriv_succ, ih, deriv_fun_const_smul_field, deriv_comp_affine,
+      ← iteratedDeriv_succ, smul_smul, pow_succ]
 
 end CompMul
 

@@ -26,7 +26,9 @@ Iterating, the coefficient of degree `n - m` of the `m`-th derivative is the fal
 `n (n - 1) ⋯ (n - m + 1)` times the coefficient of degree `n` (`circleLaurentCoeff_iteratedDeriv`).
 When `f` tends to `0` at infinity and is holomorphic outside a closed ball, its nonnegative-degree
 circle Laurent coefficients vanish (`circleLaurentCoeff_eq_zero_of_tendsto_zero`), and the Laurent
-coefficients of `z ↦ z + b₀` are computed explicitly (`circleLaurentCoeff_add_const_id`).
+coefficients of constant maps (`circleLaurentCoeff_const`), of the identity map
+(`circleLaurentCoeff_id`) and of `z ↦ z + b₀` (`circleLaurentCoeff_id_add_const`) are computed
+explicitly on every circle of positive radius, about any centre.
 
 The construction uses Mathlib's Cauchy-Goursat theorem for annuli,
 `Complex.circleIntegral_eq_of_differentiable_on_annulus_off_countable`.
@@ -314,28 +316,39 @@ variable [CompleteSpace E]
       inv_smul_smul₀ (by simp [Real.pi_ne_zero])]
   · rw [circleIntegral.integral_sub_zpow_of_ne (by omega), zero_smul, smul_zero]
 
-/-- The identity function has circle Laurent coefficient `1` in degree `1`, and `0` in every
-other degree, on every circle of positive radius. -/
-@[simp] theorem circleLaurentCoeff_id {R : ℝ} (hR : 0 < R) (n : ℤ) :
-    circleLaurentCoeff (fun z : ℂ => z) 0 R n = if n = 1 then (1 : ℂ) else 0 := by
-  have h := circleLaurentCoeff_sub_zpow_smul (1 : ℂ) (0 : ℂ) hR (1 : ℤ) n
+/-- A constant function has circle Laurent coefficient `b` in degree `0` and `0` in every other
+degree, on every circle of positive radius about any centre. -/
+@[simp] theorem circleLaurentCoeff_const (b : E) (c : ℂ) {R : ℝ} (hR : 0 < R) (n : ℤ) :
+    circleLaurentCoeff (fun _ : ℂ => b) c R n = if n = 0 then b else 0 := by
+  have h := circleLaurentCoeff_sub_zpow_smul b c hR (0 : ℤ) n
   simpa using h
 
-/-- The Laurent coefficients of the affine map `z ↦ z + b₀` at every radius: `1` in degree `1`,
-`b₀` in degree `0`, and `0` in every other degree. -/
-theorem circleLaurentCoeff_add_const_id (b₀ : ℂ) {R : ℝ} (hR : 0 < R) (n : ℤ) :
-    circleLaurentCoeff (fun z : ℂ => z + b₀) 0 R n =
-      (if n = 1 then (1 : ℂ) else 0) + (if n = 0 then b₀ else 0) := by
-  have h1 : CircleIntegrable (fun z : ℂ => z) 0 R := continuousOn_id.circleIntegrable hR.le
-  have h2 : CircleIntegrable (fun _ : ℂ => b₀) 0 R :=
+/-- The Laurent coefficients of the affine map `z ↦ z + b₀` about an arbitrary centre `c`, on every
+circle of positive radius: `1` in degree `1`, `c + b₀` in degree `0`, and `0` in every other
+degree. -/
+@[simp] theorem circleLaurentCoeff_id_add_const (b₀ c : ℂ) {R : ℝ} (hR : 0 < R) (n : ℤ) :
+    circleLaurentCoeff (fun z : ℂ => z + b₀) c R n =
+      (if n = 1 then (1 : ℂ) else 0) + (if n = 0 then c + b₀ else 0) := by
+  have h1 : CircleIntegrable (fun z : ℂ => (z - c) ^ (1 : ℤ) • (1 : ℂ)) c R :=
+    (((continuousOn_id.sub continuousOn_const).zpow₀ (1 : ℤ)
+      (fun _ _ => Or.inr (by norm_num))).smul continuousOn_const).circleIntegrable hR.le
+  have h2 : CircleIntegrable (fun _ : ℂ => c + b₀) c R :=
     continuousOn_const.circleIntegrable hR.le
-  rw [circleLaurentCoeff_add h1 h2 n]
-  have hid : circleLaurentCoeff (fun z : ℂ => z) 0 R n = if n = 1 then (1 : ℂ) else 0 :=
-    circleLaurentCoeff_id hR n
-  have hconst : circleLaurentCoeff (fun _ : ℂ => b₀) 0 R n = if n = 0 then b₀ else 0 := by
-    have h := circleLaurentCoeff_sub_zpow_smul b₀ (0 : ℂ) hR (0 : ℤ) n
-    simpa [sub_zero] using h
-  rw [hid, hconst]
+  have hfun : (fun z : ℂ => z + b₀) =
+      fun z : ℂ => ((z - c) ^ (1 : ℤ) • (1 : ℂ)) + (c + b₀) := by
+    funext z
+    simp only [zpow_one, smul_eq_mul, mul_one]
+    ring
+  rw [hfun, circleLaurentCoeff_add h1 h2 n, circleLaurentCoeff_sub_zpow_smul (1 : ℂ) c hR 1 n,
+    circleLaurentCoeff_const (c + b₀) c hR n]
+
+/-- The identity function has circle Laurent coefficients `1` in degree `1`, `c` in degree `0`,
+and `0` in every other degree, on every circle of positive radius about the centre `c`. This is
+the case `b₀ = 0` of `circleLaurentCoeff_id_add_const`. -/
+@[simp] theorem circleLaurentCoeff_id (c : ℂ) {R : ℝ} (hR : 0 < R) (n : ℤ) :
+    circleLaurentCoeff (fun z : ℂ => z) c R n =
+      (if n = 1 then (1 : ℂ) else 0) + (if n = 0 then c else 0) := by
+  simpa using circleLaurentCoeff_id_add_const (0 : ℂ) c hR n
 
 /-- If `f` is complex-differentiable at every point of `Metric.sphere c R` (`0 < R`) and `deriv f`
 is circle-integrable on `C(c, R)`, then the `n`-th circle Laurent coefficient of `deriv f` equals

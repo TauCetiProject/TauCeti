@@ -6,11 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.Deriv.Basic
+public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
+public import Mathlib.Analysis.Complex.Basic
 import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import TauCeti.Analysis.Calculus.Deriv.Second
+import TauCeti.Analysis.Calculus.IteratedDeriv.Basic
 
 /-!
 # Derivatives of fractional-linear maps
@@ -25,12 +28,15 @@ these give the first two derivatives of a composite `f ∘ T` by the chain rule.
   first and second derivatives of the fractional-linear map `w ↦ (k w + l) / (m w + n)`.
 * `TauCeti.deriv_comp_mul_add_div_mul_add`, `TauCeti.hasDerivAt_deriv_comp_mul_add_div_mul_add`:
   the first and second derivatives of `w ↦ f ((k w + l) / (m w + n))`.
+* `TauCeti.iteratedDeriv_two_comp_moebius_at_zero`: the second derivative at `0` of
+  `w ↦ f ((w + z) / (1 + conj z * w))`.
 -/
 
 public section
 
 open Filter
-open scoped Topology
+open Complex
+open scoped ComplexConjugate Topology
 
 namespace TauCeti
 
@@ -95,5 +101,32 @@ theorem hasDerivAt_deriv_comp_mul_add_div_mul_add {f : 𝕜 → 𝕜} (hz : m * 
     (hT.continuousAt.tendsto.eventually hf) (by simp) hT'.differentiableAt hf'
   simpa only [one_mul, deriv_const', deriv_const, zero_mul, mul_zero, zero_add, hT.deriv,
     hT'.deriv] using h
+
+/-- **Second derivative through the disc automorphism.** If `f` is differentiable near `z` and
+`deriv f` is differentiable at `z`, then the second derivative at `0` of
+`w ↦ f ((w + z) / (1 + conj z * w))` is
+`deriv (deriv f) z * (1 - z * conj z) ^ 2 + deriv f z * (-2 * conj z * (1 - z * conj z))`. -/
+theorem iteratedDeriv_two_comp_moebius_at_zero {f : ℂ → ℂ} {z : ℂ}
+    (hf : ∀ᶠ w in 𝓝 z, DifferentiableAt ℂ f w)
+    (hf' : DifferentiableAt ℂ (deriv f) z) :
+    iteratedDeriv 2 (fun w : ℂ => f ((w + z) / (1 + conj z * w))) 0 =
+      deriv (deriv f) z * (1 - z * conj z) ^ 2 +
+        deriv f z * (-2 * conj z * (1 - z * conj z)) := by
+  have h0 : (1 * (0 : ℂ) + z) / (conj z * 0 + 1) = z := by simp
+  have hev : ∀ᶠ w in 𝓝 ((1 * (0 : ℂ) + z) / (conj z * 0 + 1)), DifferentiableAt ℂ f w := by
+    rw [h0]
+    exact hf
+  have hf_deriv_at : DifferentiableAt ℂ (deriv f) ((1 * (0 : ℂ) + z) / (conj z * 0 + 1)) := by
+    rw [h0]
+    exact hf'
+  have hder := hasDerivAt_deriv_comp_mul_add_div_mul_add (f := f) (k := (1 : ℂ)) (l := z)
+    (m := conj z) (n := 1) (z := 0) (by norm_num) hev hf_deriv_at
+  have hfun : (fun w : ℂ => f ((1 * w + z) / (conj z * w + 1))) =
+      fun w : ℂ => f ((w + z) / (1 + conj z * w)) := by
+    funext w
+    simp only [one_mul, add_comm (conj z * w)]
+  rw [hfun] at hder
+  rw [iteratedDeriv_two, hder.deriv]
+  simp
 
 end TauCeti

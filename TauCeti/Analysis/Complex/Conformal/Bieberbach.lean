@@ -21,14 +21,16 @@ import TauCeti.Analysis.Complex.Conformal.LocalDegree
 import TauCeti.Topology.Covering.PowerSubstitution
 import TauCeti.Analysis.Calculus.IteratedDeriv.Leibniz
 import TauCeti.Analysis.Calculus.IteratedDeriv.CompSq
+import TauCeti.Analysis.Calculus.IteratedDeriv.Basic
+import TauCeti.Analysis.Calculus.Deriv.Second
 import TauCeti.Analysis.Calculus.Deriv.Parity
 import Mathlib.Analysis.Complex.RemovableSingularity
 
 /-!
 # Bieberbach's second coefficient bound
 
-This file proves Bieberbach's second coefficient theorem for univalent functions on the unit disc,
-if `f : ℂ → ℂ` is holomorphic and injective on `𝔻`, then
+This file proves Bieberbach's second coefficient theorem for univalent functions on the unit disc.
+If `f : ℂ → ℂ` is holomorphic and injective on `𝔻`, then
 `‖iteratedDeriv 2 f 0‖ ≤ 4 * ‖deriv f 0‖`, and on a general disc `ball c R` with `R > 0`,
 `R * ‖iteratedDeriv 2 f c‖ ≤ 4 * ‖deriv f c‖`. For normalized `f` on `𝔻` with `f 0 = 0` and
 `deriv f 0 = 1` this is `‖iteratedDeriv 2 f 0‖ ≤ 4` (equivalently, the coefficient `a₂` of `z²`
@@ -46,11 +48,12 @@ reduces the scale-invariant form to the normalized one.
 
 ## Main declarations
 
-* `TauCeti.norm_iteratedDeriv_two_le_four`: **Bieberbach's second coefficient theorem**; for
-  holomorphic injective `f` on `𝔻` with `f 0 = 0` and `deriv f 0 = 1`, `‖iteratedDeriv 2 f 0‖ ≤ 4`.
-* `TauCeti.norm_iteratedDeriv_two_le_four_mul_norm_deriv`: the scale- and translation-invariant
-  form `R * ‖iteratedDeriv 2 f c‖ ≤ 4 * ‖deriv f c‖` for every holomorphic injective `f` on
-  `ball c R` with `R > 0`; the unit-disc form is the case `c = 0`, `R = 1`.
+* `TauCeti.norm_iteratedDeriv_two_le_four_of_injOn`: **Bieberbach's second coefficient theorem**;
+  for holomorphic injective `f` on `𝔻` with `f 0 = 0` and `deriv f 0 = 1`,
+  `‖iteratedDeriv 2 f 0‖ ≤ 4`.
+* `TauCeti.mul_norm_iteratedDeriv_two_le_four_mul_norm_deriv_of_injOn`: the scale- and
+  translation-invariant form `R * ‖iteratedDeriv 2 f c‖ ≤ 4 * ‖deriv f c‖` for every holomorphic
+  injective `f` on `ball c R` with `R > 0`; the unit-disc form is the case `c = 0`, `R = 1`.
 
 ## References
 
@@ -266,14 +269,7 @@ private lemma injOn_mul_of_sq_eq {f s : ℂ → ℂ}
       calc z1 * s z1 = z2 * s z2 := hEq
         _ = (-z1) * s (-z1) := by rw [hz2eq]
         _ = -(z1 * s z1) := hF_odd z1 hz1
-    have hsum : z1 * s z1 + z1 * s z1 = 0 := by
-      nth_rw 1 [hFz]
-      ring
-    have hzero : z1 * s z1 = 0 := by
-      have h2' : (2 : ℂ) * (z1 * s z1) = 0 := by
-        rw [two_mul]
-        exact hsum
-      exact (mul_eq_zero.mp h2').resolve_left (by norm_num)
+    have hzero : z1 * s z1 = 0 := self_eq_neg.mp hFz
     have hz1zero : z1 = 0 := (mul_eq_zero.mp hzero).resolve_right (hsz z1 hz1)
     rw [hz2eq, hz1zero, neg_zero]
 
@@ -391,13 +387,21 @@ private lemma circleLaurentCoeff_exteriorMap_neg_one_eq {q s g : ℂ → ℂ}
   dsimp only [h] at hhsecond ⊢
   rw [hhsecond]
 
-/-- **Bieberbach's second coefficient theorem.** If `f : 𝔻 → ℂ` is holomorphic and injective with
-`f 0 = 0` and `deriv f 0 = 1`, then `‖iteratedDeriv 2 f 0‖ ≤ 4`; equivalently, the coefficient
-`a₂` of `z²` has `‖a₂‖ ≤ 2`. -/
-theorem norm_iteratedDeriv_two_le_four {f : ℂ → ℂ}
+/-- **The odd-symmetrization transform.** For a normalized univalent holomorphic `f` on the unit
+disc, write `f = w * q` with `q = dslope f 0`; the even function `q (z ^ 2)` has a holomorphic
+square root `s` on `𝔻` with `s 0 = 1`, and `g ζ = (ζ⁻¹ * s (ζ⁻¹))⁻¹` is exterior univalent at
+infinity. This lemma builds that transform and records the derivative identities at `0` used by
+the coefficient calculation. -/
+private lemma exists_odd_transform {f : ℂ → ℂ}
     (hf : DifferentiableOn ℂ f (Metric.ball 0 1)) (hinj : Set.InjOn f (Metric.ball 0 1))
     (hf0 : f 0 = 0) (hderiv : deriv f 0 = 1) :
-    ‖iteratedDeriv 2 f 0‖ ≤ 4 := by
+    ∃ q s g : ℂ → ℂ,
+      AnalyticOnNhd ℂ s (Metric.ball 0 1) ∧
+      (∀ z ∈ Metric.ball 0 1, s z ≠ 0) ∧
+      IsExteriorUnivalent g 0 ∧
+      (∀ ζ : ℂ, ζ ≠ 0 → g ζ = (ζ⁻¹ * s ζ⁻¹)⁻¹) ∧
+      iteratedDeriv 2 f 0 = 2 * deriv q 0 ∧
+      iteratedDeriv 2 (fun w => (s w)⁻¹) 0 = -deriv q 0 := by
   obtain ⟨q, hq, hq0, hqmul, hqne⟩ := exists_dslope_factor hf hinj hf0 hderiv
   obtain ⟨s, hs, hs0, hsq, hsne⟩ := exists_squareRoot_of_dslope hq hq0 hqne
   have hs_even : ∀ z ∈ Metric.ball (0 : ℂ) 1, s (-z) = s z :=
@@ -434,11 +438,23 @@ theorem norm_iteratedDeriv_two_le_four {f : ℂ → ℂ}
     iteratedDeriv_two_dslope_mul hq (Filter.Eventually.of_forall fun w => (hqmul w).symm)
   have hh_second : iteratedDeriv 2 (fun w => (s w)⁻¹) 0 = -deriv q 0 :=
     iteratedDeriv_two_inv_of_sq_eq_comp_sq hs hsne hs0 hs_deriv0 hs_second
+  exact ⟨q, s, g, hs, hsne, hg, fun _ _ => rfl, hf_second, hh_second⟩
+
+/-- **Bieberbach's second coefficient theorem.** If `f : 𝔻 → ℂ` is holomorphic and injective with
+`f 0 = 0` and `deriv f 0 = 1`, then `‖iteratedDeriv 2 f 0‖ ≤ 4`; equivalently, the coefficient
+`a₂` of `z²` has `‖a₂‖ ≤ 2`. -/
+theorem norm_iteratedDeriv_two_le_four_of_injOn {f : ℂ → ℂ}
+    (hf : DifferentiableOn ℂ f (Metric.ball 0 1)) (hinj : Set.InjOn f (Metric.ball 0 1))
+    (hf0 : f 0 = 0) (hderiv : deriv f 0 = 1) :
+    ‖iteratedDeriv 2 f 0‖ ≤ 4 := by
+  obtain ⟨q, s, g, hs, hsne, hg, hg_eq, hf_second, hh_second⟩ :=
+    exists_odd_transform hf hinj hf0 hderiv
+  -- The `(-1)`-st Laurent coefficient of the exterior map is `-deriv q 0 / 2`.
   have hb : circleLaurentCoeff g 0 2 (-1) = -(deriv q 0) / 2 :=
-    circleLaurentCoeff_exteriorMap_neg_one_eq hs hsne
-      (fun _ _ => rfl) hg_diff hh_second
+    circleLaurentCoeff_exteriorMap_neg_one_eq hs hsne hg_eq
+      hg.toIsExteriorHolomorphic.differentiableOn hh_second
   have hb_le : ‖circleLaurentCoeff g 0 2 (-1)‖ ≤ 1 :=
-    IsExteriorUnivalent.norm_circleLaurentCoeff_neg_one_le hg (r := 2) (by norm_num)
+    IsExteriorUnivalent.norm_circleLaurentCoeff_neg_one_le_one hg (r := 2) (by norm_num)
   have hf_eq : iteratedDeriv 2 f 0 = -4 * circleLaurentCoeff g 0 2 (-1) := by
     rw [hb, hf_second]
     ring
@@ -447,126 +463,94 @@ theorem norm_iteratedDeriv_two_le_four {f : ℂ → ℂ}
   rw [h4]
   nlinarith [norm_nonneg (circleLaurentCoeff g 0 2 (-1))]
 
-/-- The affine map `w ↦ c + R * w` has derivative `R` at every point. -/
-private lemma hasDerivAt_affine (c : ℂ) (R : ℝ) (w : ℂ) :
-    HasDerivAt (fun w : ℂ => c + (R : ℂ) * w) (R : ℂ) w := by
-  simpa using ((hasDerivAt_id w).const_mul (R : ℂ)).const_add c
-
-/-- The derivative of the affine map `w ↦ c + R * w` is the constant map `R`. -/
-private lemma deriv_affine (c : ℂ) (R : ℝ) :
-    deriv (fun w : ℂ => c + (R : ℂ) * w) = fun _ => (R : ℂ) :=
-  funext fun w => (hasDerivAt_affine c R w).deriv
-
-/-- The affine reparametrization `w ↦ f (c + R * w)` has derivative `R * deriv f c` at `0`. -/
-private lemma hasDerivAt_comp_affine {f : ℂ → ℂ} {c : ℂ} {R : ℝ}
-    (hf : DifferentiableAt ℂ f c) :
-    HasDerivAt (fun w : ℂ => f (c + (R : ℂ) * w)) ((R : ℂ) * deriv f c) 0 := by
-  have hf' : HasDerivAt f (deriv f c) (c + (R : ℂ) * 0) := by
-    simpa [show c + (R : ℂ) * 0 = c by ring] using hf.hasDerivAt
-  have h := hf'.comp 0 (hasDerivAt_affine c R 0)
-  simpa [Function.comp_def, mul_comm] using h
-
-/-- Rescaling and recentering a function with `deriv F 0 = D ≠ 0` by `D⁻¹` makes its derivative at
-`0` equal to `1`. -/
-private lemma deriv_normalized_sub_eq_one {F : ℂ → ℂ} {D : ℂ} (hD : D ≠ 0)
-    (hF : HasDerivAt F D 0) :
-    deriv (fun w : ℂ => D⁻¹ * (F w - F 0)) 0 = 1 := by
-  have h := (hF.sub_const (F 0)).const_mul D⁻¹
-  have h1 : D⁻¹ * D = 1 := inv_mul_cancel₀ hD
-  exact h.deriv.trans h1
-
-/-- The second derivative of the affine reparametrization `w ↦ f (c + R * w)` at `0` is `R ^ 2`
-times the second derivative of `f` at `c`. -/
-private lemma iteratedDeriv_two_comp_affine {f : ℂ → ℂ} {c : ℂ} {R : ℝ}
-    (hf : ContDiffAt ℂ 2 f c) :
-    iteratedDeriv 2 (fun w : ℂ => f (c + (R : ℂ) * w)) 0 =
-      (R : ℂ) ^ 2 * iteratedDeriv 2 f c := by
-  have hlinC : ContDiffAt ℂ 2 (fun w : ℂ => c + (R : ℂ) * w) 0 := by fun_prop
-  have hfC : ContDiffAt ℂ 2 f (c + (R : ℂ) * 0) := by
-    simpa [show c + (R : ℂ) * 0 = c by ring] using hf
-  have hcomp := iteratedDeriv_scomp_two (g := f) (f := fun w : ℂ => c + (R : ℂ) * w)
-    (x := 0) hfC hlinC
-  have hlin_deriv0 : deriv (fun w : ℂ => c + (R : ℂ) * w) 0 = (R : ℂ) :=
-    (hasDerivAt_affine c R 0).deriv
-  have hlin_second : iteratedDeriv 2 (fun w : ℂ => c + (R : ℂ) * w) 0 = 0 := by
-    rw [iteratedDeriv_two, deriv_affine]
-    simp
-  have hx : c + (R : ℂ) * 0 = c := by ring
-  simpa [Function.comp_def, hlin_deriv0, hlin_second, hx, smul_eq_mul] using hcomp
-
-/-- **Bieberbach's second coefficient theorem, scale- and translation-invariant form.** For every
-`R > 0` and every holomorphic injective `f` on `ball c R`,
-`R * ‖iteratedDeriv 2 f c‖ ≤ 4 * ‖deriv f c‖`. The unit-disc form is the case `c = 0`, `R = 1`. -/
-theorem norm_iteratedDeriv_two_le_four_mul_norm_deriv {f : ℂ → ℂ} {c : ℂ} {R : ℝ} (hR : 0 < R)
+/-- The affine pullback `w ↦ f (c + R * w)` maps `ball 0 1` into `ball c R`; if `f` is holomorphic
+and injective on `ball c R` (`R > 0`), then the pullback is holomorphic and injective on
+`ball 0 1`. -/
+private lemma comp_affine_differentiableOn_and_injOn {f : ℂ → ℂ} {c : ℂ} {R : ℝ} (hR : 0 < R)
     (hf : DifferentiableOn ℂ f (Metric.ball c R)) (hinj : Set.InjOn f (Metric.ball c R)) :
-    R * ‖iteratedDeriv 2 f c‖ ≤ 4 * ‖deriv f c‖ := by
-  -- The affine map `w ↦ c + R * w` identifies the unit disc with `ball c R`.
+    DifferentiableOn ℂ (fun w : ℂ => f (c + R * w)) (Metric.ball 0 1) ∧
+      Set.InjOn (fun w : ℂ => f (c + R * w)) (Metric.ball 0 1) := by
   have hmaps : MapsTo (fun w : ℂ => c + R * w) (Metric.ball 0 1) (Metric.ball c R) := by
     intro w hw
     have hw' : ‖w‖ < 1 := by simpa [mem_ball_zero_iff] using hw
     rw [mem_ball, dist_eq_norm, add_sub_cancel_left, norm_mul, Complex.norm_real,
       Real.norm_eq_abs, abs_of_pos hR]
     nlinarith
-  have hF_diff : DifferentiableOn ℂ (fun w : ℂ => f (c + R * w)) (Metric.ball 0 1) := by
-    have haff : DifferentiableOn ℂ (fun w : ℂ => c + R * w) (Metric.ball 0 1) := by fun_prop
-    simpa [Function.comp_def] using hf.comp haff hmaps
-  have hF_inj : Set.InjOn (fun w : ℂ => f (c + R * w)) (Metric.ball 0 1) := by
-    intro w1 hw1 w2 hw2 hEq
-    have h1 : c + R * w1 = c + R * w2 := hinj (hmaps hw1) (hmaps hw2) hEq
-    exact mul_left_cancel₀ (Complex.ofReal_ne_zero.mpr hR.ne') (add_left_cancel h1)
-  have hfc_ne : deriv f c ≠ 0 :=
-    deriv_ne_zero_of_injOn hf Metric.isOpen_ball hinj (mem_ball_self hR)
-  -- Normalize `F w = f (c + R * w)` by subtracting `f c` and rescaling by `R * deriv f c`.
-  let D : ℂ := R * deriv f c
-  have hD_ne : D ≠ 0 := mul_ne_zero (Complex.ofReal_ne_zero.mpr hR.ne') hfc_ne
-  let G : ℂ → ℂ := fun w => D⁻¹ * (f (c + R * w) - f c)
-  have hG_diff : DifferentiableOn ℂ G (Metric.ball 0 1) := by
-    dsimp only [G]
-    exact (differentiableOn_const D⁻¹).mul (hF_diff.sub_const (f c))
+  refine ⟨hf.comp (by fun_prop) hmaps, fun w1 hw1 w2 hw2 hEq => ?_⟩
+  have h1 : c + R * w1 = c + R * w2 := hinj (hmaps hw1) (hmaps hw2) hEq
+  exact mul_left_cancel₀ (Complex.ofReal_ne_zero.mpr hR.ne') (add_left_cancel h1)
+
+/-- Bieberbach's second coefficient bound on the unit disc in scale-invariant form: for a
+holomorphic injective `F` on `𝔻`, `‖iteratedDeriv 2 F 0‖ ≤ 4 * ‖deriv F 0‖`. This is the
+normalized theorem applied to `(deriv F 0)⁻¹ * (F - F 0)`. -/
+private lemma norm_iteratedDeriv_two_le_four_mul_norm_deriv_of_injOn_ball {F : ℂ → ℂ}
+    (hF : DifferentiableOn ℂ F (Metric.ball 0 1)) (hinj : Set.InjOn F (Metric.ball 0 1)) :
+    ‖iteratedDeriv 2 F 0‖ ≤ 4 * ‖deriv F 0‖ := by
+  have h0 : (0 : ℂ) ∈ Metric.ball (0 : ℂ) 1 := mem_ball_self zero_lt_one
+  have hF0 : DifferentiableAt ℂ F 0 := hF.differentiableAt (Metric.isOpen_ball.mem_nhds h0)
+  have hF_deriv_ne : deriv F 0 ≠ 0 :=
+    deriv_ne_zero_of_injOn hF Metric.isOpen_ball hinj h0
+  let D : ℂ := deriv F 0
+  let G : ℂ → ℂ := fun w => D⁻¹ * (F w - F 0)
+  have hG_diff : DifferentiableOn ℂ G (Metric.ball 0 1) :=
+    (differentiableOn_const D⁻¹).mul (hF.sub_const (F 0))
   have hG_inj : Set.InjOn G (Metric.ball 0 1) := by
     intro w1 hw1 w2 hw2 hEq
     dsimp only [G] at hEq
-    have hsub : f (c + R * w1) - f c = f (c + R * w2) - f c :=
-      mul_left_cancel₀ (inv_ne_zero hD_ne) hEq
-    have hfEq : f (c + R * w1) = f (c + R * w2) := by
-      have := congrArg (fun x => x + f c) hsub
-      simpa using this
-    exact hF_inj hw1 hw2 hfEq
+    have hsub : F w1 - F 0 = F w2 - F 0 :=
+      mul_left_cancel₀ (inv_ne_zero hF_deriv_ne) hEq
+    have hFeq : F w1 = F w2 := by
+      have h := congrArg (fun x : ℂ => x + F 0) hsub
+      simpa using h
+    exact hinj hw1 hw2 hFeq
   have hG0 : G 0 = 0 := by simp [G]
-  have hfc : DifferentiableAt ℂ f c :=
-    hf.differentiableAt (Metric.isOpen_ball.mem_nhds (mem_ball_self hR))
-  have hG_deriv0 : deriv G 0 = 1 := by
-    have hF_deriv0 : HasDerivAt (fun w : ℂ => f (c + R * w)) D 0 :=
-      hasDerivAt_comp_affine hfc
-    have h := deriv_normalized_sub_eq_one hD_ne hF_deriv0
-    simpa [G] using h
+  have hG_deriv : deriv G 0 = 1 := by
+    have h := (hF0.hasDerivAt.sub_const (F 0)).const_mul D⁻¹
+    have h1 : D⁻¹ * deriv F 0 = 1 := inv_mul_cancel₀ hF_deriv_ne
+    exact h.deriv.trans h1
   have hb : ‖iteratedDeriv 2 G 0‖ ≤ 4 :=
-    norm_iteratedDeriv_two_le_four hG_diff hG_inj hG0 hG_deriv0
-  -- The second derivative of the affine composition `w ↦ f (c + R * w)` at `0`.
-  have hF_second : iteratedDeriv 2 (fun w : ℂ => f (c + R * w)) 0 =
-      (R : ℂ) ^ 2 * iteratedDeriv 2 f c := by
-    have hfC : ContDiffAt ℂ 2 f c :=
-      (hf.contDiffOn Metric.isOpen_ball).contDiffAt
-        (Metric.isOpen_ball.mem_nhds (mem_ball_self hR))
-    exact iteratedDeriv_two_comp_affine hfC
-  have hG_second : iteratedDeriv 2 G 0 = D⁻¹ * ((R : ℂ) ^ 2 * iteratedDeriv 2 f c) := by
-    have hG_eq : G = fun w : ℂ => (-(D⁻¹ * f c)) + D⁻¹ * f (c + R * w) := by
+    norm_iteratedDeriv_two_le_four_of_injOn hG_diff hG_inj hG0 hG_deriv
+  have hG_second : iteratedDeriv 2 G 0 = D⁻¹ * iteratedDeriv 2 F 0 := by
+    have hG_eq : G = fun w : ℂ => (-(D⁻¹ * F 0)) + D⁻¹ * F w := by
       funext w
       dsimp only [G]
       ring
-    rw [hG_eq, iteratedDeriv_const_add (f := fun w : ℂ => D⁻¹ * f (c + R * w))
-      (x := 0) (by norm_num) (-(D⁻¹ * f c))]
-    simp [hF_second]
-  rw [hG_second] at hb
-  simp only [D, norm_mul, norm_inv, norm_pow, Complex.norm_real, Real.norm_eq_abs,
-    abs_of_pos hR] at hb
-  have hDpos : 0 < R * ‖deriv f c‖ := mul_pos hR (norm_pos_iff.mpr hfc_ne)
-  have hb' : (R ^ 2 * ‖iteratedDeriv 2 f c‖) / (R * ‖deriv f c‖) ≤ 4 := by
+    rw [hG_eq, iteratedDeriv_const_add (f := fun w : ℂ => D⁻¹ * F w) (x := 0) (by norm_num)
+      (-(D⁻¹ * F 0))]
+    simp
+  rw [hG_second, norm_mul, norm_inv] at hb
+  have hDpos : 0 < ‖D‖ := norm_pos_iff.mpr hF_deriv_ne
+  have hbdiv : ‖iteratedDeriv 2 F 0‖ / ‖D‖ ≤ 4 := by
     simpa [div_eq_inv_mul] using hb
-  rw [div_le_iff₀ hDpos] at hb'
-  have hb3 : R * (R * ‖iteratedDeriv 2 f c‖) ≤ R * (4 * ‖deriv f c‖) := by
-    nlinarith [hb']
-  exact le_of_mul_le_mul_left hb3 hR
+  have h := (div_le_iff₀ hDpos).mp hbdiv
+  simpa [D] using h
+
+/-- **Bieberbach's second coefficient theorem, scale- and translation-invariant form.** For every
+`R > 0` and every holomorphic injective `f` on `ball c R`,
+`R * ‖iteratedDeriv 2 f c‖ ≤ 4 * ‖deriv f c‖`. The unit-disc form is the case `c = 0`, `R = 1`. -/
+theorem mul_norm_iteratedDeriv_two_le_four_mul_norm_deriv_of_injOn {f : ℂ → ℂ} {c : ℂ} {R : ℝ}
+    (hR : 0 < R) (hf : DifferentiableOn ℂ f (Metric.ball c R))
+    (hinj : Set.InjOn f (Metric.ball c R)) :
+    R * ‖iteratedDeriv 2 f c‖ ≤ 4 * ‖deriv f c‖ := by
+  obtain ⟨hF_diff, hF_inj⟩ := comp_affine_differentiableOn_and_injOn hR hf hinj
+  have hb := norm_iteratedDeriv_two_le_four_mul_norm_deriv_of_injOn_ball hF_diff hF_inj
+  -- The affine derivative formulas for `w ↦ f (c + R * w)` at `0`.
+  have hsecond : iteratedDeriv 2 (fun w : ℂ => f (c + (R : ℂ) * w)) 0 =
+      (R : ℂ) ^ 2 • iteratedDeriv 2 f c := by
+    simpa using congrFun (iteratedDeriv_comp_affine (n := 2) c (R : ℂ) f) 0
+  have hfirst : deriv (fun w : ℂ => f (c + (R : ℂ) * w)) 0 = (R : ℂ) • deriv f c := by
+    simpa [iteratedDeriv_one] using
+      congrFun (iteratedDeriv_comp_affine (n := 1) c (R : ℂ) f) 0
+  rw [hsecond, hfirst] at hb
+  have hb' : R ^ 2 * ‖iteratedDeriv 2 f c‖ ≤ 4 * (R * ‖deriv f c‖) := by
+    simpa only [norm_smul, norm_pow, Complex.norm_real, Real.norm_eq_abs, abs_of_pos hR]
+      using hb
+  have hb'' : R * (R * ‖iteratedDeriv 2 f c‖) ≤ R * (4 * ‖deriv f c‖) := by
+    calc
+      R * (R * ‖iteratedDeriv 2 f c‖) = R ^ 2 * ‖iteratedDeriv 2 f c‖ := by ring
+      _ ≤ 4 * (R * ‖deriv f c‖) := hb'
+      _ = R * (4 * ‖deriv f c‖) := by ring
+  exact le_of_mul_le_mul_left hb'' hR
 
 end TauCeti
 

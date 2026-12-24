@@ -25,6 +25,8 @@ Substituting `w = 1/z` in a circle integral reverses the orientation of the circ
 The sign-free form for the square-weighted integral
 `∮_{|w| = r} g(1/w)/w² dw = ∮_{|z| = 1/r} g(z) dz` is
 `TauCeti.Contour.circleIntegral_inv_sq_smul_comp_inv`.
+For any integer weight `m`, `∮_{|w| = r} w^m g(1/w) dw = ∮_{|z| = 1/r} z^(-m - 2) g(z) dz`
+(`TauCeti.Contour.circleIntegral_inv_zpow_smul_comp_inv`).
 -/
 
 public section
@@ -131,5 +133,46 @@ theorem circleIntegral_inv_sq_smul_comp_inv (g : ℂ → E) (r : ℝ) :
   have hbase := circleIntegral_neg_inv_sq_smul_comp_inv g r
   rw [hneg] at hbase
   exact neg_inj.mp hbase
+
+/-- **Inversion of a circle integral in every integer weight.** Substituting `w = 1 / z` turns
+the circle of radius `r` into the circle of radius `r⁻¹` traversed in the opposite direction,
+and `dw = -z⁻² dz`; the two sign changes cancel:
+`∮ w in C(0, r), w ^ m • g w⁻¹ = ∮ z in C(0, r⁻¹), z ^ (-m - 2) • g z`. -/
+theorem circleIntegral_inv_zpow_smul_comp_inv (g : ℂ → E) (r : ℝ) (m : ℤ) :
+    (∮ w in C(0, r), w ^ m • g w⁻¹) = ∮ z in C(0, r⁻¹), z ^ (-m - 2) • g z := by
+  set F : ℝ → E := fun θ ↦
+    (circleMap 0 r⁻¹ θ * I) • (circleMap 0 r⁻¹ θ ^ (-m - 2) • g (circleMap 0 r⁻¹ θ)) with hF
+  have hpt : ∀ θ : ℝ,
+      (circleMap 0 r θ * I) • (circleMap 0 r θ ^ m • g (circleMap 0 r θ)⁻¹) = F (-θ) := by
+    intro θ
+    rcases eq_or_ne (circleMap 0 r θ) 0 with h | h
+    · have hr : r = 0 := circleMap_eq_center_iff.mp h
+      subst hr
+      simp [hF, circleMap]
+    · set z : ℂ := circleMap 0 r θ
+      have hz : z ≠ 0 := h
+      have hzpow : z⁻¹ ^ (-m - 2) = z ^ (m + 2) := by
+        rw [inv_zpow', show -(-m - 2) = m + 2 by ring]
+      have hL : z * I * z ^ m = I * z ^ (m + 1) := by
+        calc
+          z * I * z ^ m = I * (z * z ^ m) := by ring
+          _ = I * (z ^ (1 : ℤ) * z ^ m) := by rw [zpow_one]
+          _ = I * z ^ ((1 : ℤ) + m) := by rw [← zpow_add₀ hz]
+          _ = I * z ^ (m + 1) := by rw [show (1 : ℤ) + m = m + 1 by ring]
+      have hR : z⁻¹ * I * z ^ (m + 2) = I * z ^ (m + 1) := by
+        calc
+          z⁻¹ * I * z ^ (m + 2) = I * (z⁻¹ * z ^ (m + 2)) := by ring
+          _ = I * (z ^ (-1 : ℤ) * z ^ (m + 2)) := by rw [zpow_neg_one]
+          _ = I * z ^ ((-1 : ℤ) + (m + 2)) := by rw [← zpow_add₀ hz]
+          _ = I * z ^ (m + 1) := by rw [show (-1 : ℤ) + (m + 2) = m + 1 by ring]
+      simp only [hF]
+      rw [← circleMap_zero_inv, smul_smul, smul_smul]
+      congr 1
+      rw [hzpow]
+      exact hL.trans hR.symm
+  have hper : Periodic F (2 * π) := fun θ ↦ by
+    simp only [hF, periodic_circleMap 0 r⁻¹ θ]
+  simp only [circleIntegral, deriv_circleMap, hpt, intervalIntegral.integral_comp_neg, neg_zero]
+  simpa using hper.intervalIntegral_add_eq (-(2 * π)) 0
 
 end TauCeti.Contour
