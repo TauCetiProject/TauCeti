@@ -29,8 +29,7 @@ window `|a| ≤ T` an `ε`-bound is a bound by `ε e^{κ T / 2} e^{-κ |a| / 2}`
 so that this factor beats any constant
 (`TauCeti.StripSobolev.exists_le_and_mul_exp_neg_le`). A bound by a multiple of `e^{-κ |s|}` near
 the ends of the strip extends to the whole strip for a continuous function
-(`TauCeti.StripSobolev.exists_forall_le_mul_exp_of_le_abs`), and it persists when the rate `κ` is
-lowered (`TauCeti.StripSobolev.mul_exp_neg_mul_abs_le`).
+(`TauCeti.StripSobolev.exists_forall_le_mul_exp_of_le_abs`).
 -/
 
 public section
@@ -123,12 +122,6 @@ theorem mul_exp_neg_mul_sub_abs_le {C : ℝ} (hC : 0 ≤ C) (κ R s : ℝ) :
     linarith [mul_nonneg hC (exp_pos (-(κ * (s + R)))).le]
   · rw [hs, sub_neg_eq_add, add_comm R]
     linarith [mul_nonneg hC (exp_pos (-(κ * (R - s)))).le]
-
-/-- Lowering the rate and taking the absolute value of the constant weakens an exponential bound. -/
-theorem mul_exp_neg_mul_abs_le {κ κ' C s : ℝ} (hκ : κ ≤ κ') :
-    C * exp (-(κ' * |s|)) ≤ |C| * exp (-(κ * |s|)) :=
-  mul_le_mul (le_abs_self _) (exp_le_exp.2
-    (neg_le_neg (mul_le_mul_of_nonneg_right hκ (abs_nonneg s)))) (exp_pos _).le (abs_nonneg _)
 
 /-- A continuous function on the plane that is at most `C e^{-κ |s|}` on the strip `ℝ × [0, 1]` for
 `|s| ≥ R` is at most `C' e^{-κ |s|}` on the whole strip, for some `C'`. -/

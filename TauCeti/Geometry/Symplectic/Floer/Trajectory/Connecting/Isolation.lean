@@ -332,12 +332,10 @@ private theorem exists_pos_forall_norm_floerSobolevOperator_le_mul
     norm_neg] at hqz
   refine hqz.trans ?_
   have hdz := hd z hz.2
-  have hj0 : ‖ξ z‖ ≤ ‖jet ξ z‖ := by
-    rw [StripSobolev.jet_apply, Prod.norm_mk]
-    exact le_max_left _ _
+  have hj0 : ‖ξ z‖ ≤ ‖jet ξ z‖ := StripSobolev.norm_le_norm_jet ξ z
   have hj1 : ‖fderiv ℝ ξ z stdComplexLineImag‖ ≤ ‖jet ξ z‖ := by
-    rw [stdComplexLineImag_eq, StripSobolev.jet_apply, Prod.norm_mk, Prod.norm_mk]
-    exact (le_max_right _ _).trans (le_max_right _ _)
+    rw [stdComplexLineImag_eq]
+    exact StripSobolev.norm_fderiv_zero_one_le_norm_jet ξ z
   have hξε : ‖ξ z‖ ≤ ε := hvu z
   have hε : 0 ≤ ε := (norm_nonneg _).trans hξε
   calc _ ≤ |Cq| * (‖ξ z‖ ^ 2 * (1 + B) + ‖ξ z‖ * ‖fderiv ℝ ξ z stdComplexLineImag‖) := by

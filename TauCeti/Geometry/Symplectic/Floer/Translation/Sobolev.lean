@@ -25,8 +25,9 @@ as it is square integrable on the cylinder, as it is for a trajectory of finite 
 semi-Fredholm estimate, the jet of `∂s u` is square integrable
 (`TauCeti.CylinderSobolev.memLp_jet_of_hasSemiFredholmEstimate`), and
 `TauCeti.CylinderSobolev.toLp_jet_mem_W1p` places it in `W^{1,2}` although `∂s u` does not vanish
-for `|s|` large. For a trajectory that is not stationary, `∂s u` does not vanish identically, so
-this element is nonzero and the kernel of `D_u` is nontrivial
+for `|s|` large. For a trajectory that is not stationary, `∂s u` does not vanish identically, hence
+not almost everywhere on the strip (`TauCeti.SymplecticForm.not_fderiv_apply_ae_eq_zero`), so this
+element is nonzero and the kernel of `D_u` is nontrivial
 (`TauCeti.SymplecticForm.ker_floerSobolevOperator_ne_bot`).
 
 This is the case `ξ = ∂s u` of
@@ -127,7 +128,7 @@ theorem exists_mem_ker_floerSobolevOperator_valueL_eq (ω : SymplecticForm V) {H
 omit [FiniteDimensional ℝ V] in
 /-- If the infinitesimal translation `∂s u` of a `C¹` map `u` of period one in `t` is nonzero
 somewhere, then it does not vanish almost everywhere on the strip `ℝ × [0, 1]`. -/
-private theorem not_fderiv_apply_ae_eq_zero {u : ℝ × ℝ → V} (hu : ContDiff ℝ 1 u)
+theorem not_fderiv_apply_ae_eq_zero {u : ℝ × ℝ → V} (hu : ContDiff ℝ 1 u)
     (hper : ∀ s t, u (s, t + 1) = u (s, t)) (hne : ∃ z, fderiv ℝ u z (1, 0) ≠ 0) :
     ¬(fun z ↦ fderiv ℝ u z (1, 0)) =ᵐ[stripMeasure] 0 := fun hae ↦ by
   obtain ⟨z, hz⟩ := hne

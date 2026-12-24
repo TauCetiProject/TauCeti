@@ -5,13 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Sobolev.Cylinder.Regularity
+public import TauCeti.Analysis.Sobolev.Strip.Jet
 public import TauCeti.Geometry.Manifold.MFDeriv.FixedPoint
 public import TauCeti.Geometry.Symplectic.Floer.EndLinearization
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Basic
-import TauCeti.Analysis.Calculus.PeriodicDeriv
 import TauCeti.Analysis.Sobolev.Strip.ExpWeight
+import TauCeti.Analysis.SpecialFunctions.Exp.Shift
 import TauCeti.Geometry.Symplectic.Floer.ExponentialDecay.Neck
+import TauCeti.Geometry.Symplectic.Floer.Translation.Sobolev
 
 /-!
 # Exponential decay of connecting trajectories
@@ -187,12 +188,12 @@ theorem exists_pos_norm_sub_add_norm_fderiv_sub_le_exp
     h.exists_pos_forall_le_exp_atTop hH hHper hJ hJper hK hJt hL hx₁ hnd₁
   refine ⟨min κ₀ κ₁, lt_min hκ₀ hκ₁, max |C₀| |C₁|, max R₀ R₁, fun s t ht ↦
     ⟨fun hs ↦ ?_, fun hs ↦ ?_⟩⟩
-  · exact ((h₀ s (by linarith [le_max_left R₀ R₁]) t ht).trans
-      (StripSobolev.mul_exp_neg_mul_abs_le (min_le_left _ _))).trans
-        (mul_le_mul_of_nonneg_right (le_max_left _ _) (Real.exp_pos _).le)
-  · exact ((h₁ s ((le_max_right _ _).trans hs) t ht).trans
-      (StripSobolev.mul_exp_neg_mul_abs_le (min_le_right _ _))).trans
-        (mul_le_mul_of_nonneg_right (le_max_right _ _) (Real.exp_pos _).le)
+  · exact (h₀ s (by linarith [le_max_left R₀ R₁]) t ht).trans (mul_exp_neg_mul_le_mul_exp_neg_mul
+      ((le_abs_self _).trans (le_max_left _ _)) ((abs_nonneg _).trans (le_max_left _ _))
+      (min_le_left _ _) (abs_nonneg s))
+  · exact (h₁ s ((le_max_right _ _).trans hs) t ht).trans (mul_exp_neg_mul_le_mul_exp_neg_mul
+      ((le_abs_self _).trans (le_max_right _ _)) ((abs_nonneg _).trans (le_max_right _ _))
+      (min_le_right _ _) (abs_nonneg s))
 
 /-- **The derivative `∂_s u` of a connecting trajectory decays exponentially**: it is at most
 `C e^{-κ |s|}` on the strip `ℝ × [0, 1]`, for some `κ > 0`. -/
@@ -264,47 +265,34 @@ theorem exists_pos_norm_jet_sub_le_exp
   set κ := min κ₁ κ₂
   have hκ : 0 < κ := lt_min hκ₁ hκ₂
   -- The jet of `v - u` is bounded by the distances of `u` and `v` to a common stationary cylinder.
-  have hjet (z : ℝ × ℝ) (y : V) (A : ℝ × ℝ →L[ℝ] V) : ‖jet (v - u) z‖ ≤
-      (‖v z - y‖ + ‖fderiv ℝ v z - A‖) + (‖u z - y‖ + ‖fderiv ℝ u z - A‖) := by
-    have hd : fderiv ℝ (v - u) z = fderiv ℝ v z - fderiv ℝ u z :=
-      fderiv_sub (hv1.differentiable (by simp) z) (hu1.differentiable (by simp) z)
-    have h1 : ‖(v - u) z‖ ≤ ‖v z - y‖ + ‖u z - y‖ := by
-      simpa using norm_sub_le (v z - y) (u z - y)
-    have h2 : ‖fderiv ℝ (v - u) z‖ ≤ ‖fderiv ℝ v z - A‖ + ‖fderiv ℝ u z - A‖ := by
-      rw [hd]
-      simpa using norm_sub_le (fderiv ℝ v z - A) (fderiv ℝ u z - A)
-    have h3 := (fderiv ℝ (v - u) z).unit_le_opNorm (1, 0) (by simp)
-    have h4 := (fderiv ℝ (v - u) z).unit_le_opNorm (0, 1) (by simp)
-    have := norm_nonneg (v z - y)
-    have := norm_nonneg (u z - y)
-    have := norm_nonneg (fderiv ℝ v z - A)
-    have := norm_nonneg (fderiv ℝ u z - A)
-    rw [StripSobolev.jet_apply]
-    exact norm_prod_le_iff.2 ⟨by linarith, norm_prod_le_iff.2 ⟨by linarith, by linarith⟩⟩
+  have hjet (z : ℝ × ℝ) := StripSobolev.norm_jet_sub_le_add
+    (hv1.differentiable (by simp) z) (hu1.differentiable (by simp) z)
   refine ⟨κ, hκ, StripSobolev.exists_forall_le_mul_exp_of_le_abs (R := max R₁ R₂) (C := |C₂| + |C₁|)
     (StripSobolev.continuous_jet (hv1.sub hu1)).norm fun s hs t ht ↦ ?_⟩
   rw [add_mul]
   rcases le_abs'.1 hs with hs | hs
   · exact (hjet _ _ _).trans (add_le_add
       (((hdv s t ht).1 (by linarith [le_max_right R₁ R₂])).trans
-        (StripSobolev.mul_exp_neg_mul_abs_le (min_le_right _ _)))
+        (mul_exp_neg_mul_le_mul_exp_neg_mul (le_abs_self _) (abs_nonneg _) (min_le_right _ _)
+          (abs_nonneg s)))
       (((hdu s t ht).1 (by linarith [le_max_left R₁ R₂])).trans
-        (StripSobolev.mul_exp_neg_mul_abs_le (min_le_left _ _))))
+        (mul_exp_neg_mul_le_mul_exp_neg_mul (le_abs_self _) (abs_nonneg _) (min_le_left _ _)
+          (abs_nonneg s))))
   · exact (hjet _ _ _).trans (add_le_add
       (((hdv s t ht).2 ((le_max_right _ _).trans hs)).trans
-        (StripSobolev.mul_exp_neg_mul_abs_le (min_le_right _ _)))
+        (mul_exp_neg_mul_le_mul_exp_neg_mul (le_abs_self _) (abs_nonneg _) (min_le_right _ _)
+          (abs_nonneg s)))
       (((hdu s t ht).2 ((le_max_left _ _).trans hs)).trans
-        (StripSobolev.mul_exp_neg_mul_abs_le (min_le_left _ _))))
+        (mul_exp_neg_mul_le_mul_exp_neg_mul (le_abs_self _) (abs_nonneg _) (min_le_left _ _)
+          (abs_nonneg s))))
 
 /-- The infinitesimal translation `∂_s u` of a nonstationary connecting trajectory does not vanish
 almost everywhere on the strip `ℝ × [0, 1]`. -/
 theorem not_fderiv_apply_one_zero_ae_eq_zero (h : ω.IsConnectingTrajectory H J K x₀ x₁ u)
     (hns : ∃ s t, u (s, t) ≠ u (0, t)) :
-    ¬(fun z ↦ fderiv ℝ u z (1, 0)) =ᵐ[stripMeasure] 0 := fun hae ↦ by
-  obtain ⟨z, hz⟩ := h.exists_fderiv_apply_one_zero_ne_zero hns
-  exact hz (congrFun (CylinderSobolev.eq_zero_of_ae_eq_zero
-    (((h.contDiff_nat 1).continuous_fderiv (by simp)).clm_apply continuous_const)
-    (fun s t ↦ by rw [fderiv_add_snd_of_periodic_snd (fun s t ↦ h.periodic s t) s t]) hae) z)
+    ¬(fun z ↦ fderiv ℝ u z (1, 0)) =ᵐ[stripMeasure] 0 :=
+  not_fderiv_apply_ae_eq_zero (h.contDiff_nat 1) (fun s t ↦ h.periodic s t)
+    (h.exists_fderiv_apply_one_zero_ne_zero hns)
 
 /-- **The slice defect of a connecting trajectory tends uniformly to zero at both ends.** The slice
 defect `∂_t u - X_{H_t}(u)` measures the failure of the loop `u(s, ·)` to be an orbit; it tends to

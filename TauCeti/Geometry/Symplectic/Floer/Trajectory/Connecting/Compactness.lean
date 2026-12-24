@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.MFDeriv.FixedPoint
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Basic
 public import TauCeti.Geometry.Symplectic.Hamiltonian.TimeDependent
+import TauCeti.Algebra.Order.Floor.Ring
 import TauCeti.Geometry.Symplectic.Floer.Compactness.NoBubbling
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Regularity
 import TauCeti.Geometry.Symplectic.Floer.Pregluing.ThinNeck
@@ -154,11 +155,7 @@ theorem tendstoUniformly_of_tendstoLocallyUniformly
   -- By periodicity, it suffices to consider the strip.
   suffices hstrip : ∀ s, ∀ t ∈ Icc (0 : ℝ) 1, dist (g (s, t)) (w n (s, t)) < ε by
     rintro ⟨s, t⟩
-    have hper (f : ℝ × ℝ → V) (hf : ω.IsConnectingTrajectory H J K x₀ x₁ f) :
-        f (s, Int.fract t) = f (s, t) := by
-      have hp := (hf.periodic s).sub_int_mul_eq (x := t) ⌊t⌋
-      rwa [mul_one, Int.self_sub_floor] at hp
-    rw [← hper g hg, ← hper _ (hw n)]
+    rw [← (hg.periodic s).apply_fract t, ← ((hw n).periodic s).apply_fract t]
     exact hstrip s _ ⟨Int.fract_nonneg t, (Int.fract_lt_one t).le⟩
   intro s t ht
   rcases le_or_gt (max S₁ T) s with hs | hs
