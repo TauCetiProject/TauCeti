@@ -1,0 +1,118 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Geometry.Symplectic.Hamiltonian.EulerLagrange
+import Mathlib.Analysis.Calculus.MeanValue
+
+/-!
+# Energy on the image of the Legendre map
+
+Fix the spatial jets and any external parameters of a first-order field density. The time
+velocity may fail to be determined by the momentum. The energy still gives a Hamiltonian on
+the primary constraint set precisely when it is constant on the fibres of the Legendre map.
+
+* `TauCeti.primaryHamiltonian` has domain `Set.range (linearLegendreMap L)`. It agrees with
+  `TauCeti.legendreHamiltonian` for every choice of a velocity solving the momentum equation.
+* `TauCeti.linearLagrangianEnergy_factorsThrough_of_convex` gives a sufficient condition.
+  On a convex velocity fibre the derivative of the Lagrangian is the fixed momentum, so the
+  mean value inequality makes the energy constant there.
+
+This construction concerns the values of a Hamiltonian. Smoothness of the image, a symplectic
+reduction and Hamiltonian evolution require further hypotheses.
+-/
+
+public section
+
+noncomputable section
+
+open Set
+
+namespace TauCeti
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+/-- The energy of a first-order Lagrangian on a linear configuration space, before passing
+to the Legendre image. -/
+def linearLagrangianEnergy (L : E × E → ℝ) (x : E × E) : ℝ :=
+  (linearLegendreMap L x).2 x.2 - L x
+
+theorem linearLagrangianEnergy_apply (L : E × E → ℝ) (x : E × E) :
+    linearLagrangianEnergy L x = (linearLegendreMap L x).2 x.2 - L x :=
+  (rfl)
+
+variable {L : E × E → ℝ}
+
+/-- The energy descends to a unique function on the primary constraint set exactly when it
+takes the same value at every pair of velocities giving the same phase point. -/
+theorem existsUnique_primaryHamiltonian_iff :
+    (∃! H : range (linearLegendreMap L) → ℝ,
+      ∀ x, H (rangeFactorization (linearLegendreMap L) x) = linearLagrangianEnergy L x) ↔
+    Function.FactorsThrough (linearLagrangianEnergy L) (linearLegendreMap L) := by
+  constructor
+  · rintro ⟨H, hH, -⟩ x y h
+    rw [← hH x, ← hH y]
+    exact congrArg H (Subtype.ext h)
+  · intro h
+    let H := linearLagrangianEnergy L ∘ rangeSplitting (linearLegendreMap L)
+    have hH (x) : H (rangeFactorization (linearLegendreMap L) x) = linearLagrangianEnergy L x :=
+      h (apply_rangeSplitting _ _)
+    refine ⟨H, hH, fun K hK ↦ ?_⟩
+    funext z
+    obtain ⟨z, x, rfl⟩ := z
+    exact (hK x).trans (hH x).symm
+
+/-- The Hamiltonian on the primary constraint set. No value is assigned at momenta outside
+the Legendre image. -/
+def primaryHamiltonian
+    (h : Function.FactorsThrough (linearLagrangianEnergy L) (linearLegendreMap L)) :
+    range (linearLegendreMap L) → ℝ :=
+  (existsUnique_primaryHamiltonian_iff.mpr h).exists.choose
+
+/-- Pullback of the primary Hamiltonian along the Legendre map. -/
+theorem primaryHamiltonian_rangeFactorization
+    (h : Function.FactorsThrough (linearLagrangianEnergy L) (linearLegendreMap L)) (x : E × E) :
+    primaryHamiltonian h (rangeFactorization (linearLegendreMap L) x) =
+      linearLagrangianEnergy L x :=
+  (existsUnique_primaryHamiltonian_iff.mpr h).exists.choose_spec x
+
+/-- Any lift of the momentum at the given phase point computes the same Hamiltonian.
+The lift need not recover the original velocity. -/
+theorem primaryHamiltonian_eq_legendreHamiltonian
+    (h : Function.FactorsThrough (linearLagrangianEnergy L) (linearLegendreMap L))
+    (z : range (linearLegendreMap L)) {w : E × StrongDual ℝ E → E}
+    (hw : linearLegendreMap L (z.val.1, w z) = z.val) :
+    primaryHamiltonian h z = legendreHamiltonian L w z := by
+  have hz : rangeFactorization (linearLegendreMap L) (z.val.1, w z) = z := Subtype.ext hw
+  exact (congrArg (primaryHamiltonian h) hz.symm).trans
+    ((primaryHamiltonian_rangeFactorization h _).trans (by
+      rw [linearLagrangianEnergy_apply, hw, legendreHamiltonian_apply]))
+
+/-- If the velocities giving a fixed momentum form a convex set, differentiability in the
+velocity suffices for the energy to descend. Neither a velocity Hessian nor an inverse of
+the Legendre map is required. -/
+theorem linearLagrangianEnergy_factorsThrough_of_convex
+    (hd : ∀ q, Differentiable ℝ fun v ↦ L (q, v))
+    (hc : ∀ q p, Convex ℝ {v | (linearLegendreMap L (q, v)).2 = p}) :
+    Function.FactorsThrough (linearLagrangianEnergy L) (linearLegendreMap L) := by
+  rintro ⟨q, u⟩ ⟨r, v⟩ h
+  have hq : q = r := by simpa using congrArg Prod.fst h
+  subst r
+  let p := (linearLegendreMap L (q, u)).2
+  have hv : (linearLegendreMap L (q, v)).2 = p := congrArg Prod.snd h.symm
+  have hb := (hc q p).norm_image_sub_le_of_norm_fderiv_le'
+    (f := fun t ↦ L (q, t)) (φ := p) (C := 0) (fun w _ ↦ hd q w)
+    (fun w hw ↦ by
+      have e : fderiv ℝ (fun t ↦ L (q, t)) w = p :=
+        (linearLegendreMap_snd L (q, w)).symm.trans hw
+      rw [e, sub_self, norm_zero])
+    (show (linearLegendreMap L (q, u)).2 = p from rfl) hv
+  rw [zero_mul, norm_le_zero_iff, map_sub] at hb
+  rw [linearLagrangianEnergy_apply, linearLagrangianEnergy_apply, hv]
+  change p u - L (q, u) = p v - L (q, v)
+  linarith
+
+end TauCeti
