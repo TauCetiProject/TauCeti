@@ -19,54 +19,21 @@ The pointed line incidence correspondence `TauCeti.ComplexProjectiveSpace.pointe
 of `CPⁿ⁺¹` is a compact complex submanifold of `Gr(2, n + 2) × (CPⁿ⁺¹)ᴸ`
 (`TauCeti.ComplexProjectiveSpace.isMAnalyticSubmanifold_pointedLineIncidence`), so
 `TauCeti.IsMAnalyticSubmanifold.exists_isSmoothEmbedding` gives it a complex manifold structure for
-which the inclusion is an analytic embedding. For three labels, this file studies the derivative of
-its evaluation `TauCeti.ComplexProjectiveSpace.pointedLineIncidenceEval` at the three points. For
-every manifold structure on the incidence correspondence whose inclusion is a `C^r` embedding with
-`r ≠ 0`, it proves that the evaluation meets `H × {p} × {q}` transversally at the marked line, and
-that the intersection has dimension zero there when the structure has complex dimension `2 n + 3`,
-with the tangent space of `H = ℙ(ker φ)` given as the image of `ker φ`. That the marked line is the
-only point over `H × {p} × {q}` is
-`TauCeti.ComplexProjectiveSpace.existsUnique_mem_pointedLineIncidence`, not proved here.
+which the inclusion is an analytic embedding. For three labels, this file studies its evaluation
+`TauCeti.ComplexProjectiveSpace.pointedLineIncidenceEval` at the point over `H × {p} × {q}`, for a
+hyperplane `H = ℙ(ker φ)` and two distinct points `p`, `q` off `H`: the line through `p` and `q`
+marked at its point `h` on `H`
+(`TauCeti.ComplexProjectiveSpace.existsUnique_mem_pointedLineIncidence`). The evaluation is
+transverse to `H × {p} × {q}` there, and the intersection point is isolated
+(`TauCeti.ComplexProjectiveSpace.range_mfderiv_pointedLineIncidenceEval_sup_eq_top`,
+`TauCeti.ComplexProjectiveSpace.comap_mfderiv_pointedLineIncidenceEval_eq_bot`). This file computes
+the sign of that point.
 
 * **The stratum of three-pointed lines is smooth.** The map
   `TauCeti.ComplexProjectiveSpace.markedLinePoint` from the space of three-pointed lines
   `TauCeti.markedLineSpace ℂ (n + 1)`, an open subset of `ℙ²ⁿ⁺³`, to `Gr(2, n + 2) × (CPⁿ⁺¹)³` is
   analytic (`TauCeti.ComplexProjectiveSpace.contMDiffOn_markedLinePoint`, stated for any extension
-  of it to `ℙ²ⁿ⁺³`): near a point `[A]` the plane `range A` is the span of the columns of
-  homogeneous coordinates of `[A]` normalized in an affine chart, and the three points are the
-  evaluation `TauCeti.markedLineEval`. Through a `C^r` embedding, the inclusion of the stratum is
-  `C^r` into the incidence manifold; the proofs use this only for the chain rule.
-* **The evaluation factors the evaluation of marked lines.** On the stratum, the evaluation of the
-  incidence manifold is the evaluation of marked lines
-  (`TauCeti.ComplexProjectiveSpace.pointedLineIncidenceEval_markedLinePoint`). By the chain rule,
-  the derivative of `TauCeti.markedLineEval` at `[A]` factors through the derivative of
-  `TauCeti.ComplexProjectiveSpace.pointedLineIncidenceEval` at the point of `[A]`
-  (`mfderiv_pointedLineIncidenceEval_mfderiv_of_eventually_eq_markedLinePoint`).
-* **Transversality.** Let `H = ℙ(ker φ)` be a hyperplane and `p = [v]`, `q = [w]` two distinct
-  points off `H`. The incidence correspondence has exactly one point over `H × {p} × {q}`, the line
-  through `p` and `q` marked at its point `h` on `H`
-  (`TauCeti.ComplexProjectiveSpace.existsUnique_mem_pointedLineIncidence`), and it lies on the
-  stratum. Since the evaluation of marked lines is transverse to `H × {p} × {q}` there
-  (`TauCeti.range_mfderiv_markedLineEval_sup_eq_top`), so is the evaluation of the incidence
-  manifold: the range of its derivative and `T_h H × 0 × 0` span the tangent space of
-  `ℙⁿ⁺¹ × ℙⁿ⁺¹ × ℙⁿ⁺¹`
-  (`TauCeti.ComplexProjectiveSpace.range_mfderiv_pointedLineIncidenceEval_sup_eq_top`).
-* **The intersection point is isolated.** When the incidence manifold has complex dimension
-  `2 n + 3`, the dimension of the stratum, the derivative of the inclusion of the stratum is
-  injective, because its composite with the derivative of the evaluation is injective
-  (`TauCeti.comap_mfderiv_markedLineEval_eq_bot`), hence bijective. So only the zero tangent vector
-  is sent into `T_h H × 0 × 0`
-  (`TauCeti.ComplexProjectiveSpace.comap_mfderiv_pointedLineIncidenceEval_eq_bot`):
-  the preimage of `H × {p} × {q}` is the transverse intersection of dimension zero at that point.
-
-Both statements also hold with `T_h H` the range of the derivative of an embedding
-`Projectivization.map f` of `ℙᵐ` onto `H`, the tangent space of `H` as a submanifold; these are
-`range_mfderiv_pointedLineIncidenceEval_sup_range_mfderiv_map_eq_top` and
-`comap_mfderiv_pointedLineIncidenceEval_range_mfderiv_map_eq_bot`, in
-`TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Line.Transverse`. These are the
-transversality and dimension statements of the count of lines through two points meeting a
-hyperplane, read on the compact incidence manifold rather than on its open stratum.
-
+  of it to `ℙ²ⁿ⁺³`).
 * **The sign.** For every complex manifold structure of complex dimension `2 n + 3` whose
   inclusion is a `C^r` embedding, `r ≠ 0`, for instance the fixed atlas of the incidence
   correspondence (`TauCeti.ComplexProjectiveSpace.instChartedSpacePointedLineIncidence`), the
@@ -88,10 +55,6 @@ hyperplane, read on the compact incidence manifold rather than on its open strat
 
 * `TauCeti.ComplexProjectiveSpace.contMDiffOn_markedLinePoint`: the point of a three-pointed line
   in `Gr(2, n + 2) × (CPⁿ⁺¹)³` depends analytically on the line.
-* `TauCeti.ComplexProjectiveSpace.range_mfderiv_pointedLineIncidenceEval_sup_eq_top`,
-  `TauCeti.ComplexProjectiveSpace.comap_mfderiv_pointedLineIncidenceEval_eq_bot`: the evaluation
-  meets `H × {p} × {q}` transversally, and for a structure of complex dimension `2 n + 3` in a
-  point of dimension zero.
 * `map_orientationAt_complexManifoldOrientation_pointedLineIncidenceEvalNormalEquiv`, in the
   namespace `TauCeti.ComplexProjectiveSpace`: for every embedded complex structure of complex
   dimension `2 n + 3` on the incidence correspondence, such as its fixed atlas, the line through
@@ -133,120 +96,11 @@ theorem contMDiffOn_markedLinePoint
     filter_upwards [isOpen_markedLineSpace.mem_nhds hx] with y hy using ⟨hy, hg y hy⟩)
       r).contMDiffWithinAt
 
-/-! ### The evaluation of the incidence correspondence -/
+/-! ### The sign of the intersection point -/
 
 variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [TopologicalSpace H]
   {I : ModelWithCorners ℂ E H} [ChartedSpace H (pointedLineIncidence n (Fin 3))] {r : ℕ∞ω}
-
-/-- The derivative of the evaluation of marked lines at a three-pointed line `y` factors through
-the derivative of the evaluation of the incidence manifold at the point of `y`: it is that
-derivative after the derivative `L` of an extension of the inclusion of the stratum. -/
-private theorem exists_mfderiv_pointedLineIncidenceEval_comp_eq
-    (hs : IsSmoothEmbedding I ((𝓘(ℂ, Fin 2 → Fin (n + 2 - 2) → ℂ)).prod
-      (ModelWithCorners.pi fun _ : Fin 3 ↦ 𝓘(ℂ, Fin (n + 1) → ℂ))) r
-      (Subtype.val : pointedLineIncidence n (Fin 3) → _)) (hr : r ≠ 0)
-    {y : ℙ ℂ (Fin (2 * (n + 1) + 1 + 1) → ℂ)} (hy : y ∈ markedLineSpace ℂ (n + 1)) :
-    ∃ L : (Fin (2 * (n + 1) + 1) → ℂ) →L[ℂ] E, ∀ X,
-      mfderiv I ((𝓘(ℂ, Fin (n + 1) → ℂ)).prod
-        ((𝓘(ℂ, Fin (n + 1) → ℂ)).prod 𝓘(ℂ, Fin (n + 1) → ℂ))) (pointedLineIncidenceEval n)
-        ⟨markedLinePoint ⟨y, hy⟩, markedLinePoint_mem_pointedLineIncidence _⟩ (L X) =
-      mfderiv 𝓘(ℂ, Fin (2 * (n + 1) + 1) → ℂ) ((𝓘(ℂ, Fin (n + 1) → ℂ)).prod
-        ((𝓘(ℂ, Fin (n + 1) → ℂ)).prod 𝓘(ℂ, Fin (n + 1) → ℂ))) (markedLineEval ℂ (n + 1)) y X := by
-  classical
-  -- Extend the inclusion of the stratum to all of `ℙ²ⁿ⁺³`.
-  set g : ℙ ℂ (Fin (2 * (n + 1) + 1 + 1) → ℂ) → pointedLineIncidence n (Fin 3) := fun z ↦
-    if hz : z ∈ markedLineSpace ℂ (n + 1) then
-      ⟨markedLinePoint ⟨z, hz⟩, markedLinePoint_mem_pointedLineIncidence _⟩
-    else ⟨markedLinePoint ⟨y, hy⟩, markedLinePoint_mem_pointedLineIncidence _⟩ with hg_def
-  have hgy : g y = ⟨markedLinePoint ⟨y, hy⟩, markedLinePoint_mem_pointedLineIncidence _⟩ := by
-    simp [hg_def, hy]
-  refine ⟨mfderiv 𝓘(ℂ, Fin (2 * (n + 1) + 1) → ℂ) I g y, fun X ↦ ?_⟩
-  rw [← hgy]
-  refine mfderiv_pointedLineIncidenceEval_mfderiv_of_eventually_eq_markedLinePoint
-    (x₀ := ⟨y, hy⟩) hs hr ?_ X
-  filter_upwards [isOpen_markedLineSpace.mem_nhds hy] with z hz
-  exact ⟨hz, by simp [hg_def, hz]⟩
-
-variable {φ : Dual ℂ (Fin (n + 1 + 1) → ℂ)} {v w : Fin (n + 1 + 1) → ℂ}
-
-/-- **The evaluation of the incidence manifold is transverse to `H × {p} × {q}`.** Give the pointed
-line incidence correspondence a manifold structure whose inclusion into `Gr(2, n + 2) × (CPⁿ⁺¹)³`
-is a `C^r` embedding, `r ≠ 0`. Let `[v₀]` be the line through `[v]` and `[w]` marked at its point
-`h` on `H = ℙ(ker φ)`, for `v` and `w` linearly independent and off `ker φ`. At its point in the
-incidence correspondence, the range of the derivative of the evaluation and the tangent space
-`T_h H × 0 × 0` of `H × {[v]} × {[w]}` span the tangent space of `ℙⁿ⁺¹ × ℙⁿ⁺¹ × ℙⁿ⁺¹`. Here
-`T_h H` is the image of `ker φ` under the derivative of the projection at a representative of `h`,
-as in `TauCeti.range_mfderiv_markedLineEval_sup_eq_top`. -/
-theorem range_mfderiv_pointedLineIncidenceEval_sup_eq_top
-    (hs : IsSmoothEmbedding I ((𝓘(ℂ, Fin 2 → Fin (n + 2 - 2) → ℂ)).prod
-      (ModelWithCorners.pi fun _ : Fin 3 ↦ 𝓘(ℂ, Fin (n + 1) → ℂ))) r
-      (Subtype.val : pointedLineIncidence n (Fin 3) → _)) (hr : r ≠ 0)
-    (hvw : LinearIndependent ℂ ![v, w]) (hv : φ v ≠ 0) (hw : φ w ≠ 0)
-    {v₀ : Fin (2 * (n + 1) + 1 + 1) → ℂ} (hv₀ : v₀ ≠ 0)
-    (h₀ : markedLineCoords ℂ (n + 1) v₀ = markedLine φ v w) :
-    LinearMap.range (mfderiv I ((𝓘(ℂ, Fin (n + 1) → ℂ)).prod
-        ((𝓘(ℂ, Fin (n + 1) → ℂ)).prod 𝓘(ℂ, Fin (n + 1) → ℂ))) (pointedLineIncidenceEval n)
-        ⟨markedLinePoint ⟨_, mk_mem_markedLineSpace_of_eq_markedLine hvw hv hw hv₀ h₀⟩,
-          markedLinePoint_mem_pointedLineIncidence _⟩).toLinearMap ⊔
-        ((LinearMap.ker φ).map (mfderivMk (markedLine φ v w (Pi.single 1 1))).toLinearMap).prod
-          ⊥ = ⊤ := by
-  obtain ⟨L, hL⟩ := exists_mfderiv_pointedLineIncidenceEval_comp_eq hs hr
-    (mk_mem_markedLineSpace_of_eq_markedLine hvw hv hw hv₀ h₀)
-  -- The range of the derivative of the evaluation contains that of the evaluation of marked lines.
-  refine eq_top_iff.2 ((range_mfderiv_markedLineEval_sup_eq_top hvw hv hw hv₀ h₀).ge.trans
-    (sup_le_sup_right ?_ _))
-  rintro _ ⟨X, rfl⟩
-  exact ⟨L X, hL X⟩
-
-/-- **The intersection point of the evaluation of the incidence manifold with `H × {p} × {q}` is
-isolated.** In the setting of
-`TauCeti.ComplexProjectiveSpace.range_mfderiv_pointedLineIncidenceEval_sup_eq_top`, for a manifold
-structure of complex dimension `2 n + 3`, only the zero tangent vector at the point of the marked
-line is sent by the derivative of the evaluation into `T_h H × 0 × 0`. Together with the
-transversality, the evaluation meets `H × {[v]} × {[w]}` transversally there, in a point of
-dimension zero. -/
-theorem comap_mfderiv_pointedLineIncidenceEval_eq_bot [FiniteDimensional ℂ E]
-    (hE : finrank ℂ E = 2 * n + 3)
-    (hs : IsSmoothEmbedding I ((𝓘(ℂ, Fin 2 → Fin (n + 2 - 2) → ℂ)).prod
-      (ModelWithCorners.pi fun _ : Fin 3 ↦ 𝓘(ℂ, Fin (n + 1) → ℂ))) r
-      (Subtype.val : pointedLineIncidence n (Fin 3) → _)) (hr : r ≠ 0)
-    (hvw : LinearIndependent ℂ ![v, w]) (hv : φ v ≠ 0) (hw : φ w ≠ 0)
-    {v₀ : Fin (2 * (n + 1) + 1 + 1) → ℂ} (hv₀ : v₀ ≠ 0)
-    (h₀ : markedLineCoords ℂ (n + 1) v₀ = markedLine φ v w) :
-    (((LinearMap.ker φ).map (mfderivMk (markedLine φ v w (Pi.single 1 1))).toLinearMap).prod
-        ⊥).comap (mfderiv I ((𝓘(ℂ, Fin (n + 1) → ℂ)).prod
-        ((𝓘(ℂ, Fin (n + 1) → ℂ)).prod 𝓘(ℂ, Fin (n + 1) → ℂ))) (pointedLineIncidenceEval n)
-        ⟨markedLinePoint ⟨_, mk_mem_markedLineSpace_of_eq_markedLine hvw hv hw hv₀ h₀⟩,
-          markedLinePoint_mem_pointedLineIncidence _⟩).toLinearMap = ⊥ := by
-  obtain ⟨L, hL⟩ := exists_mfderiv_pointedLineIncidenceEval_comp_eq hs hr
-    (mk_mem_markedLineSpace_of_eq_markedLine hvw hv hw hv₀ h₀)
-  have hbot := comap_mfderiv_markedLineEval_eq_bot hvw hv hw hv₀ h₀
-  set M := mfderiv I ((𝓘(ℂ, Fin (n + 1) → ℂ)).prod
-    ((𝓘(ℂ, Fin (n + 1) → ℂ)).prod 𝓘(ℂ, Fin (n + 1) → ℂ))) (pointedLineIncidenceEval n)
-      ⟨markedLinePoint ⟨_, mk_mem_markedLineSpace_of_eq_markedLine hvw hv hw hv₀ h₀⟩,
-        markedLinePoint_mem_pointedLineIncidence _⟩
-  -- A tangent vector of the stratum whose image under `L` is sent into `T_h H × 0 × 0` vanishes.
-  have hzero (Y : Fin (2 * (n + 1) + 1) → ℂ) (hY : M (L Y) ∈
-      ((LinearMap.ker φ).map (mfderivMk (markedLine φ v w (Pi.single 1 1))).toLinearMap).prod
-        ⊥) : Y = 0 := by
-    rw [hL] at hY
-    exact (Submodule.eq_bot_iff _).1 hbot Y
-      (Submodule.mem_comap.2 (by rwa [ContinuousLinearMap.coe_coe]))
-  -- So the derivative `L` of the inclusion of the stratum is injective, hence bijective.
-  have hinj : Injective L := (injective_iff_map_eq_zero L).2 fun Y hY ↦
-    hzero Y (by rw [show M (L Y) = 0 by rw [hY]; exact M.map_zero]; exact Submodule.zero_mem _)
-  have hsurj : Surjective L := by
-    rw [← ContinuousLinearMap.coe_coe] at hinj ⊢
-    refine (LinearMap.injective_iff_surjective_of_finrank_eq_finrank ?_).1 hinj
-    rw [Module.finrank_fin_fun, hE]
-    ring
-  rw [eq_bot_iff]
-  intro X hX
-  obtain ⟨Y, rfl⟩ := hsurj X
-  rw [hzero Y hX, map_zero]
-  exact Submodule.zero_mem _
-
-/-! ### The sign of the intersection point -/
+  {φ : Dual ℂ (Fin (n + 1 + 1) → ℂ)} {v w : Fin (n + 1 + 1) → ℂ}
 
 /-- **The normal derivative of the evaluation of the incidence manifold.** In the setting of
 `TauCeti.ComplexProjectiveSpace.comap_mfderiv_pointedLineIncidenceEval_eq_bot`, for a manifold
@@ -260,7 +114,7 @@ image of `ker φ` under the derivative of the projection at a representative of 
 `TauCeti.ComplexProjectiveSpace.range_mfderiv_pointedLineIncidenceEval_sup_eq_top`. The fixed atlas
 `TauCeti.ComplexProjectiveSpace.instChartedSpacePointedLineIncidence` is one such structure, by
 `TauCeti.ComplexProjectiveSpace.isSmoothEmbedding_subtypeVal_pointedLineIncidence`. -/
-def pointedLineIncidenceEvalNormalEquiv [FiniteDimensional ℂ E] (hE : finrank ℂ E = 2 * n + 3)
+def pointedLineIncidenceEvalNormalEquiv (hE : finrank ℂ E = 2 * n + 3)
     (hs : IsSmoothEmbedding I ((𝓘(ℂ, Fin 2 → Fin (n + 2 - 2) → ℂ)).prod
       (ModelWithCorners.pi fun _ : Fin 3 ↦ 𝓘(ℂ, Fin (n + 1) → ℂ))) r
       (Subtype.val : pointedLineIncidence n (Fin 3) → _)) (hr : r ≠ 0)
@@ -288,8 +142,7 @@ def pointedLineIncidenceEvalNormalEquiv [FiniteDimensional ℂ E] (hE : finrank 
 class of the first component of the derivative of the evaluation along `X`, and to its other two
 components. -/
 @[simp]
-theorem pointedLineIncidenceEvalNormalEquiv_apply [FiniteDimensional ℂ E]
-    (hE : finrank ℂ E = 2 * n + 3)
+theorem pointedLineIncidenceEvalNormalEquiv_apply (hE : finrank ℂ E = 2 * n + 3)
     (hs : IsSmoothEmbedding I ((𝓘(ℂ, Fin 2 → Fin (n + 2 - 2) → ℂ)).prod
       (ModelWithCorners.pi fun _ : Fin 3 ↦ 𝓘(ℂ, Fin (n + 1) → ℂ))) r
       (Subtype.val : pointedLineIncidence n (Fin 3) → _)) (hr : r ≠ 0)

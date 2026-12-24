@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Line.PointedIncidence
 public import TauCeti.Geometry.Manifold.Instances.Grassmannian
 public import TauCeti.Geometry.Manifold.IsManifold.Pi
+public import TauCeti.Geometry.Manifold.Projectivization.MarkedLine.Evaluation
 public import TauCeti.Geometry.Manifold.SmoothEmbedding.Basic
 import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Projectivization
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
@@ -30,10 +31,17 @@ one point `y` that it sends there
 
 * **Transversality.** The range of the derivative of the evaluation at `y` and the tangent space
   of `H × {p} × {q}` span the tangent space of `ℙⁿ⁺¹ × ℙⁿ⁺¹ × ℙⁿ⁺¹`
-  (`range_mfderiv_pointedLineIncidenceEval_sup_range_mfderiv_map_eq_top`).
+  (`TauCeti.ComplexProjectiveSpace.range_mfderiv_pointedLineIncidenceEval_sup_eq_top`).
 * **Isolation.** Only the zero tangent vector at `y` is sent into the tangent space of
   `H × {p} × {q}`
-  (`comap_mfderiv_pointedLineIncidenceEval_range_mfderiv_map_eq_bot`).
+  (`TauCeti.ComplexProjectiveSpace.comap_mfderiv_pointedLineIncidenceEval_eq_bot`).
+
+In these two statements the tangent space of `H` is the image of `ker φ` under the derivative of the
+projection. Both are also given with the range of the derivative of an embedding
+`Projectivization.map f` of `ℙᵐ` onto `H`, the tangent space of `H` as a submanifold
+(`range_mfderiv_pointedLineIncidenceEval_sup_range_mfderiv_map_eq_top`,
+`comap_mfderiv_pointedLineIncidenceEval_range_mfderiv_map_eq_bot`), which is the same space
+(`TauCeti.range_mfderiv_map_eq_map_mfderivMk_markedLine`).
 
 Both hold for every manifold structure on the correspondence whose inclusion into
 `Gr(2, n + 2) × (CPⁿ⁺¹)³` is a `C^k` embedding, `k ≥ 1`, the second when the structure has the
@@ -52,11 +60,10 @@ evaluation. Through the embedding it is differentiable into the correspondence
 (`mdifferentiableAt_of_eventually_eq_markedLinePoint`), so by the chain rule the derivative of
 `TauCeti.markedLineEval` factors through the derivative of the evaluation of the correspondence
 (`mfderiv_pointedLineIncidenceEval_mfderiv_of_eventually_eq_markedLinePoint`). The transversality
-of `TauCeti.markedLineEval` (`TauCeti.range_mfderiv_markedLineEval_sup_range_mfderiv_map_eq_top`)
-then passes to the correspondence. Its isolation
-(`TauCeti.comap_mfderiv_markedLineEval_range_mfderiv_map_eq_bot`) makes the derivative of the map
-from the open subset injective, hence bijective between tangent spaces of the same dimension
-(`bijective_mfderiv_of_eventually_eq_markedLinePoint`), and so passes as well.
+of `TauCeti.markedLineEval` (`TauCeti.range_mfderiv_markedLineEval_sup_eq_top`) then passes to the
+correspondence. Its isolation (`TauCeti.comap_mfderiv_markedLineEval_eq_bot`) makes the derivative
+of the map from the open subset injective, hence bijective between tangent spaces of the same
+dimension (`bijective_mfderiv_of_eventually_eq_markedLinePoint`), and so passes as well.
 
 ## Main results
 
@@ -73,9 +80,11 @@ from the open subset injective, hence bijective between tangent spaces of the sa
   and at the three points are `C^k`.
 * `TauCeti.ComplexProjectiveSpace.mfderiv_pointedLineIncidenceEval_apply`: the derivative of the
   evaluation at the three points is the family of the derivatives of the evaluations at each.
-* `range_mfderiv_pointedLineIncidenceEval_sup_range_mfderiv_map_eq_top`: it is transverse to
+* `TauCeti.ComplexProjectiveSpace.range_mfderiv_pointedLineIncidenceEval_sup_eq_top`,
+  `range_mfderiv_pointedLineIncidenceEval_sup_range_mfderiv_map_eq_top`: it is transverse to
   `H × {p} × {q}`.
-* `comap_mfderiv_pointedLineIncidenceEval_range_mfderiv_map_eq_bot`: it meets `H × {p} × {q}` in
+* `TauCeti.ComplexProjectiveSpace.comap_mfderiv_pointedLineIncidenceEval_eq_bot`,
+  `comap_mfderiv_pointedLineIncidenceEval_range_mfderiv_map_eq_bot`: it meets `H × {p} × {q}` in
   an isolated point.
 
 ## References
@@ -164,6 +173,11 @@ private theorem markedLinePointExt_of_mem (x₀ : markedLineSpace ℂ (n + 1))
     (markedLinePointExt x₀ x : finiteGrassmannian ℂ 2 (n + 2) ×
       (Fin 3 → ComplexProjectiveSpace (n + 1))) = markedLinePoint ⟨x, hx⟩ := by
   simp [markedLinePointExt, hx]
+
+private theorem markedLinePointExt_self (x₀ : markedLineSpace ℂ (n + 1)) :
+    markedLinePointExt x₀ x₀ =
+      ⟨markedLinePoint x₀, markedLinePoint_mem_pointedLineIncidence _⟩ :=
+  Subtype.ext (markedLinePointExt_of_mem x₀ x₀.property)
 
 private theorem eventually_markedLinePointExt (x₀ : markedLineSpace ℂ (n + 1)) :
     ∀ᶠ y in 𝓝 x₀.val, ∃ hy : y ∈ markedLineSpace ℂ (n + 1),
@@ -301,13 +315,91 @@ theorem bijective_mfderiv_of_eventually_eq_markedLinePoint
   rw [finrank_tangentSpace, finrank_tangentSpace, hE, Module.finrank_fin_fun]
   ring
 
-variable {φ : Dual ℂ (Fin (n + 2) → ℂ)} {p q : ℙ ℂ (Fin (n + 2) → ℂ)} {m : ℕ}
+variable {φ : Dual ℂ (Fin (n + 2) → ℂ)}
+
+section Representatives
+
+variable {v w : Fin (n + 2) → ℂ}
+
+/-- **The evaluation of the incidence manifold is transverse to `H × {p} × {q}`.** Give the pointed
+line incidence correspondence a manifold structure whose inclusion into `Gr(2, n + 2) × (CPⁿ⁺¹)³`
+is a `C^k` embedding, `k ≥ 1`. Let `[v₀]` be the line through `[v]` and `[w]` marked at its point
+`h` on `H = ℙ(ker φ)`, for `v` and `w` linearly independent and off `ker φ`. At its point in the
+incidence correspondence, the range of the derivative of the evaluation and the tangent space
+`T_h H × 0 × 0` of `H × {[v]} × {[w]}` span the tangent space of `ℙⁿ⁺¹ × ℙⁿ⁺¹ × ℙⁿ⁺¹`. Here
+`T_h H` is the image of `ker φ` under the derivative of the projection at a representative of `h`,
+as in `TauCeti.range_mfderiv_markedLineEval_sup_eq_top`. -/
+theorem range_mfderiv_pointedLineIncidenceEval_sup_eq_top
+    (hι : Manifold.IsSmoothEmbedding I ((𝓘(ℂ, Fin 2 → Fin (n + 2 - 2) → ℂ)).prod
+      (ModelWithCorners.pi fun _ : Fin 3 ↦ 𝓘(ℂ, Fin (n + 1) → ℂ))) k
+      (Subtype.val : pointedLineIncidence n (Fin 3) → _)) (hk : k ≠ 0)
+    (hvw : LinearIndependent ℂ ![v, w]) (hv : φ v ≠ 0) (hw : φ w ≠ 0)
+    {v₀ : Fin (2 * (n + 1) + 1 + 1) → ℂ} (hv₀ : v₀ ≠ 0)
+    (h₀ : markedLineCoords ℂ (n + 1) v₀ = markedLine φ v w) :
+    LinearMap.range (mfderiv I ((𝓘(ℂ, Fin (n + 1) → ℂ)).prod
+        ((𝓘(ℂ, Fin (n + 1) → ℂ)).prod 𝓘(ℂ, Fin (n + 1) → ℂ))) (pointedLineIncidenceEval n)
+        ⟨markedLinePoint ⟨_, mk_mem_markedLineSpace_of_eq_markedLine hvw hv hw hv₀ h₀⟩,
+          markedLinePoint_mem_pointedLineIncidence _⟩).toLinearMap ⊔
+        ((LinearMap.ker φ).map (mfderivMk (markedLine φ v w (Pi.single 1 1))).toLinearMap).prod
+          ⊥ = ⊤ := by
+  have hDA := mfderiv_pointedLineIncidenceEval_mfderiv_of_eventually_eq_markedLinePoint hι hk
+    (eventually_markedLinePointExt
+      ⟨_, mk_mem_markedLineSpace_of_eq_markedLine hvw hv hw hv₀ h₀⟩)
+  rw [← markedLinePointExt_self]
+  -- The range of the derivative of the evaluation contains that of the evaluation of marked lines.
+  refine top_le_iff.1 ((range_mfderiv_markedLineEval_sup_eq_top hvw hv hw hv₀ h₀).ge.trans
+    (sup_le_sup_right ?_ _))
+  rintro _ ⟨X, rfl⟩
+  exact ⟨_, hDA X⟩
+
+/-- **The intersection point of the evaluation of the incidence manifold with `H × {p} × {q}` is
+isolated.** In the setting of
+`TauCeti.ComplexProjectiveSpace.range_mfderiv_pointedLineIncidenceEval_sup_eq_top`, for a manifold
+structure of complex dimension `2 n + 3`, only the zero tangent vector at the point of the marked
+line is sent by the derivative of the evaluation into `T_h H × 0 × 0`. Together with the
+transversality, the evaluation meets `H × {[v]} × {[w]}` transversally there, in a point of
+dimension zero. -/
+theorem comap_mfderiv_pointedLineIncidenceEval_eq_bot (hE : finrank ℂ E = 2 * n + 3)
+    (hι : Manifold.IsSmoothEmbedding I ((𝓘(ℂ, Fin 2 → Fin (n + 2 - 2) → ℂ)).prod
+      (ModelWithCorners.pi fun _ : Fin 3 ↦ 𝓘(ℂ, Fin (n + 1) → ℂ))) k
+      (Subtype.val : pointedLineIncidence n (Fin 3) → _)) (hk : k ≠ 0)
+    (hvw : LinearIndependent ℂ ![v, w]) (hv : φ v ≠ 0) (hw : φ w ≠ 0)
+    {v₀ : Fin (2 * (n + 1) + 1 + 1) → ℂ} (hv₀ : v₀ ≠ 0)
+    (h₀ : markedLineCoords ℂ (n + 1) v₀ = markedLine φ v w) :
+    (((LinearMap.ker φ).map (mfderivMk (markedLine φ v w (Pi.single 1 1))).toLinearMap).prod
+        ⊥).comap (mfderiv I ((𝓘(ℂ, Fin (n + 1) → ℂ)).prod
+        ((𝓘(ℂ, Fin (n + 1) → ℂ)).prod 𝓘(ℂ, Fin (n + 1) → ℂ))) (pointedLineIncidenceEval n)
+        ⟨markedLinePoint ⟨_, mk_mem_markedLineSpace_of_eq_markedLine hvw hv hw hv₀ h₀⟩,
+          markedLinePoint_mem_pointedLineIncidence _⟩).toLinearMap = ⊥ := by
+  have hx₀ := mk_mem_markedLineSpace_of_eq_markedLine hvw hv hw hv₀ h₀
+  have hDA := mfderiv_pointedLineIncidenceEval_mfderiv_of_eventually_eq_markedLinePoint hι hk
+    (eventually_markedLinePointExt ⟨_, hx₀⟩)
+  have hD := comap_mfderiv_markedLineEval_eq_bot hvw hv hw hv₀ h₀
+  -- The derivative of the evaluation of marked lines is injective, so the derivative `A` of the
+  -- map into the correspondence is onto, and the comap along `A` of the goal is `hD`.
+  obtain ⟨-, hA⟩ := bijective_mfderiv_of_eventually_eq_markedLinePoint hι hk hE
+    (eventually_markedLinePointExt ⟨_, hx₀⟩)
+    (LinearMap.ker_eq_bot.1 (eq_bot_iff.2 (hD ▸ LinearMap.ker_le_comap _)))
+  rw [← markedLinePointExt_self]
+  refine eq_bot_iff.2 fun X hX ↦ ?_
+  obtain ⟨Y, rfl⟩ := hA X
+  have hY : Y ∈ (⊥ : Submodule ℂ _) := by
+    rw [← hD]
+    refine Submodule.mem_comap.2 ?_
+    rw [ContinuousLinearMap.coe_coe, ← hDA]
+    exact hX
+  rw [(Submodule.mem_bot ℂ).1 hY, map_zero]
+  exact zero_mem _
+
+end Representatives
+
+variable {p q : ℙ ℂ (Fin (n + 2) → ℂ)} {m : ℕ}
   {f : (Fin (m + 1) → ℂ) →ₗ[ℂ] Fin (n + 2) → ℂ} {x : ℙ ℂ (Fin (m + 1) → ℂ)}
 
 /-- The setup shared by the transversality and isolation theorems: the point `y` of the
 correspondence sent into `H × {p} × {q}` is the point of the three-pointed line `mk ℂ v₀ hv₀` with
 coordinates `markedLine φ p.rep q.rep`, and `x` is sent to its first marked point. -/
-private theorem exists_eq_markedLinePointExt (hpq : p ≠ q)
+private theorem exists_eq_markedLinePoint (hpq : p ≠ q)
     (hp : p ∉ (LinearMap.ker φ).projectivization) (hq : q ∉ (LinearMap.ker φ).projectivization)
     {y : pointedLineIncidence n (Fin 3)}
     (hy : pointedLineIncidenceEval n y ∈
@@ -316,15 +408,14 @@ private theorem exists_eq_markedLinePointExt (hpq : p ≠ q)
     ∃ (v₀ : Fin (2 * (n + 1) + 1 + 1) → ℂ) (hv₀ : v₀ ≠ 0)
       (_ : markedLineCoords ℂ (n + 1) v₀ = markedLine φ p.rep q.rep)
       (hx₀ : Projectivization.mk ℂ v₀ hv₀ ∈ markedLineSpace ℂ (n + 1)),
-      y = markedLinePointExt ⟨_, hx₀⟩ (Projectivization.mk ℂ v₀ hv₀) ∧
+      y = ⟨markedLinePoint ⟨_, hx₀⟩, markedLinePoint_mem_pointedLineIncidence _⟩ ∧
         map f hf x = (markedLineEval ℂ (n + 1) (Projectivization.mk ℂ v₀ hv₀)).1 := by
   simp only [pointedLineIncidenceEval_apply, pointedLineIncidenceEvalAt_apply] at hy
   obtain ⟨v₀, hv₀, h₀, hx₀, hy₀⟩ := exists_eq_markedLinePoint_of_mem_pointedLineIncidence hpq hp hq
     y.property hy.1 hy.2.1 hy.2.2
-  obtain rfl : markedLinePointExt ⟨_, hx₀⟩ (Projectivization.mk ℂ v₀ hv₀) = y :=
-    Subtype.ext ((markedLinePointExt_of_mem _ hx₀).trans hy₀.symm)
-  rw [pointedLineIncidenceEval_apply, pointedLineIncidenceEvalAt_apply,
-    markedLinePointExt_of_mem _ hx₀] at hx
+  obtain rfl : y = ⟨markedLinePoint ⟨_, hx₀⟩, markedLinePoint_mem_pointedLineIncidence _⟩ :=
+    Subtype.ext hy₀
+  rw [pointedLineIncidenceEval_apply, pointedLineIncidenceEvalAt_apply] at hx
   exact ⟨v₀, hv₀, h₀, hx₀, rfl, by simpa using hx⟩
 
 /-- **The evaluation of the incidence manifold is transverse to `H × {p} × {q}`.** Let
@@ -353,15 +444,12 @@ theorem range_mfderiv_pointedLineIncidenceEval_sup_range_mfderiv_map_eq_top
         y).toLinearMap ⊔
       (LinearMap.range
         (mfderiv 𝓘(ℂ, Fin m → ℂ) 𝓘(ℂ, Fin (n + 1) → ℂ) (map f hf) x).toLinearMap).prod ⊥ = ⊤ := by
-  obtain ⟨v₀, hv₀, h₀, hx₀, rfl, hx'⟩ := exists_eq_markedLinePointExt hpq hp hq hy hf hx
-  have hDA := mfderiv_pointedLineIncidenceEval_mfderiv_of_eventually_eq_markedLinePoint hι hk
-    (eventually_markedLinePointExt ⟨_, hx₀⟩)
+  obtain ⟨v₀, hv₀, h₀, hx₀, rfl, hx'⟩ := exists_eq_markedLinePoint hpq hp hq hy hf hx
   rw [Submodule.mem_projectivization_iff_rep_mem, LinearMap.mem_ker] at hp hq
-  refine top_le_iff.1 ((range_mfderiv_markedLineEval_sup_range_mfderiv_map_eq_top
-    (linearIndependent_pair_iff_ne.2 hpq) hp hq hv₀ h₀ hf hfφ hx').ge.trans
-    (sup_le_sup_right ?_ _))
-  rintro _ ⟨X, rfl⟩
-  exact ⟨_, hDA X⟩
+  rw [range_mfderiv_map_eq_map_mfderivMk_markedLine (linearIndependent_pair_iff_ne.2 hpq) hp hq hv₀
+    h₀ hf hfφ hx']
+  exact range_mfderiv_pointedLineIncidenceEval_sup_eq_top hι hk
+    (linearIndependent_pair_iff_ne.2 hpq) hp hq hv₀ h₀
 
 /-- **The evaluation of the incidence manifold meets `H × {p} × {q}` in an isolated point.** In the
 setting of `range_mfderiv_pointedLineIncidenceEval_sup_range_mfderiv_map_eq_top`, for a manifold
@@ -384,26 +472,12 @@ theorem comap_mfderiv_pointedLineIncidenceEval_range_mfderiv_map_eq_bot
       (mfderiv I (𝓘(ℂ, Fin (n + 1) → ℂ).prod
         (𝓘(ℂ, Fin (n + 1) → ℂ).prod 𝓘(ℂ, Fin (n + 1) → ℂ))) (pointedLineIncidenceEval n)
         y).toLinearMap = ⊥ := by
-  obtain ⟨v₀, hv₀, h₀, hx₀, rfl, hx'⟩ := exists_eq_markedLinePointExt hpq hp hq hy hf hx
-  have hDA := mfderiv_pointedLineIncidenceEval_mfderiv_of_eventually_eq_markedLinePoint hι hk
-    (eventually_markedLinePointExt ⟨_, hx₀⟩)
+  obtain ⟨v₀, hv₀, h₀, hx₀, rfl, hx'⟩ := exists_eq_markedLinePoint hpq hp hq hy hf hx
   rw [Submodule.mem_projectivization_iff_rep_mem, LinearMap.mem_ker] at hp hq
-  have hD := comap_mfderiv_markedLineEval_range_mfderiv_map_eq_bot
-    (linearIndependent_pair_iff_ne.2 hpq) hp hq hv₀ h₀ hf hfφ hx'
-  -- The derivative of the evaluation of marked lines is injective, so the derivative `A` of the
-  -- map into the correspondence is onto, and the comap along `A` of the goal is `hD`.
-  obtain ⟨-, hA⟩ := bijective_mfderiv_of_eventually_eq_markedLinePoint hι hk hE
-    (eventually_markedLinePointExt ⟨_, hx₀⟩)
-    (LinearMap.ker_eq_bot.1 (eq_bot_iff.2 (hD ▸ LinearMap.ker_le_comap _)))
-  refine eq_bot_iff.2 fun X hX ↦ ?_
-  obtain ⟨Y, rfl⟩ := hA X
-  have hY : Y ∈ (⊥ : Submodule ℂ _) := by
-    rw [← hD]
-    refine Submodule.mem_comap.2 ?_
-    rw [ContinuousLinearMap.coe_coe, ← hDA]
-    exact hX
-  rw [(Submodule.mem_bot ℂ).1 hY, map_zero]
-  exact zero_mem _
+  rw [range_mfderiv_map_eq_map_mfderivMk_markedLine (linearIndependent_pair_iff_ne.2 hpq) hp hq hv₀
+    h₀ hf hfφ hx']
+  exact comap_mfderiv_pointedLineIncidenceEval_eq_bot hE hι hk
+    (linearIndependent_pair_iff_ne.2 hpq) hp hq hv₀ h₀
 
 end Evaluation
 
