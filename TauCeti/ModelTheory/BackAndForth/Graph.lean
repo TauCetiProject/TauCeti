@@ -16,7 +16,8 @@ A simple graph `G` is a structure in the language of graphs through Mathlib's `G
 language has a single relation symbol (`FirstOrder.Language.finite_sigma_relations_graph`).
 A graph isomorphism is then an isomorphism of these structures, graph embeddings correspond to
 embeddings of them (`SimpleGraph.Embedding.toLanguageEmbedding` and
-`SimpleGraph.Embedding.ofLanguageEmbedding`), two graphs are isomorphic exactly when their
+`SimpleGraph.Embedding.ofLanguageEmbedding`, which respect identities, composition and restriction
+to substructures), two graphs are isomorphic exactly when their
 structures are (`SimpleGraph.nonempty_languageEquiv_iff`), and two tuples of vertices
 have the same atomic type exactly when they have the same pattern of equalities and the same pattern
 of adjacencies. These facts reduce back-and-forth computations on concrete graphs to
@@ -30,11 +31,11 @@ are isomorphic (`Setoid.nonempty_equiv_fromRel_iff`).
 
 public section
 
-universe u u'
+universe u u' u''
 
 open FirstOrder FirstOrder.Language FirstOrder.Language.Structure
 
-variable {V : Type u} {W : Type u'}
+variable {V : Type u} {W : Type u'} {X : Type u''}
 
 /-- The language of graphs has a single relation symbol, the adjacency symbol. -/
 instance FirstOrder.Language.finite_sigma_relations_graph :
@@ -43,7 +44,7 @@ instance FirstOrder.Language.finite_sigma_relations_graph :
 
 namespace SimpleGraph
 
-variable {G : SimpleGraph V} {H : SimpleGraph W}
+variable {G : SimpleGraph V} {H : SimpleGraph W} {K : SimpleGraph X}
 
 /-- A graph isomorphism, as an isomorphism of the corresponding structures in the language of
 graphs. -/
@@ -122,6 +123,73 @@ structures. -/
 theorem Embedding.toLanguageEmbedding_ofLanguageEmbedding
     (e : letI := G.structure; letI := H.structure; V ↪[Language.graph] W) :
     (ofLanguageEmbedding e : G ↪g H).toLanguageEmbedding = e := (rfl)
+
+/-- The identity embedding of a graph is the identity embedding of its structure. -/
+@[simp]
+theorem Embedding.toLanguageEmbedding_refl :
+    letI := G.structure
+    (Embedding.refl : G ↪g G).toLanguageEmbedding =
+      Language.Embedding.refl Language.graph V := (rfl)
+
+/-- A composite of graph embeddings induces the composite of the embeddings of structures. -/
+@[simp]
+theorem Embedding.toLanguageEmbedding_comp (f : H ↪g K) (e : G ↪g H) :
+    letI := G.structure
+    letI := H.structure
+    letI := K.structure
+    (f.comp e).toLanguageEmbedding = f.toLanguageEmbedding.comp e.toLanguageEmbedding := (rfl)
+
+/-- The identity embedding of the structure of a graph is the identity embedding of the graph. -/
+@[simp]
+theorem Embedding.ofLanguageEmbedding_refl :
+    letI := G.structure
+    ofLanguageEmbedding (Language.Embedding.refl Language.graph V) =
+      (Embedding.refl : G ↪g G) := (rfl)
+
+/-- A composite of embeddings of structures induces the composite of the graph embeddings. -/
+@[simp]
+theorem Embedding.ofLanguageEmbedding_comp
+    (f : letI := H.structure; letI := K.structure; W ↪[Language.graph] X)
+    (e : letI := G.structure; letI := H.structure; V ↪[Language.graph] W) :
+    letI := G.structure
+    letI := H.structure
+    letI := K.structure
+    (ofLanguageEmbedding (f.comp e) : G ↪g K) =
+      (ofLanguageEmbedding f : H ↪g K).comp (ofLanguageEmbedding e : G ↪g H) := (rfl)
+
+variable (G) in
+/-- The structure of the subgraph induced on a substructure is the structure that the substructure
+inherits. -/
+theorem structure_induce (S : letI := G.structure; Language.graph.Substructure V) :
+    letI := G.structure
+    (G.induce (S : Set V)).structure =
+      (Substructure.inducedStructure : Language.graph.Structure S) := by
+  let := G.structure
+  refine Structure.ext (Subsingleton.elim _ _) ?_
+  funext n r x
+  cases r
+  exact propext (relMap_adj _ x)
+
+/-- Restricting a graph embedding to the subgraph induced on a substructure gives the same map as
+restricting the embedding of structures to the substructure. The two structures on the substructure
+are equal by `SimpleGraph.structure_induce`. -/
+theorem Embedding.toLanguageEmbedding_comp_induce (e : G ↪g H)
+    (S : letI := G.structure; Language.graph.Substructure V) :
+    letI := G.structure
+    letI := H.structure
+    (letI := (G.induce (S : Set V)).structure;
+      (e.comp (Embedding.induce (S : Set V))).toLanguageEmbedding.toEmbedding) =
+      (e.toLanguageEmbedding.comp S.subtype).toEmbedding := (rfl)
+
+/-- Restricting an embedding of structures to a substructure gives the same map as restricting the
+graph embedding to the subgraph induced on the substructure. -/
+theorem Embedding.ofLanguageEmbedding_comp_induce
+    (e : letI := G.structure; letI := H.structure; V ↪[Language.graph] W)
+    (S : letI := G.structure; Language.graph.Substructure V) :
+    letI := G.structure
+    letI := H.structure
+    ((ofLanguageEmbedding e : G ↪g H).comp (Embedding.induce (S : Set V))).toEmbedding =
+      (e.comp S.subtype).toEmbedding := (rfl)
 
 /-- Two simple graphs are isomorphic as structures in the language of graphs exactly when they are
 isomorphic as graphs. -/

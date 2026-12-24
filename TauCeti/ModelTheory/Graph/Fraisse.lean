@@ -13,7 +13,9 @@ public import TauCeti.ModelTheory.Scott.RandomGraph
 
 `TauCeti.finiteGraph` lists the finite graphs, up to isomorphism, as structures in the language of
 graphs. The class they represent is the age of the Rado graph
-(`TauCeti.representativeClass_finiteGraph`).
+(`TauCeti.representativeClass_finiteGraph`), so it is hereditary
+(`TauCeti.hereditary_representativeClass_finiteGraph`) and has amalgamation
+(`TauCeti.amalgamation_representativeClass_finiteGraph`).
 -/
 
 public section
@@ -57,5 +59,19 @@ theorem representativeClass_finiteGraph :
                 refine ((SimpleGraph.relMap_adj _ (e ∘ x)).trans ?_).trans (g.map_rel .adj x)
                 refine Iff.trans ?_ (SimpleGraph.relMap_adj radoGraph (g ∘ x)).symm
                 simp }
+
+/-- The class of finite graphs is hereditary. -/
+theorem hereditary_representativeClass_finiteGraph :
+    Hereditary (representativeClass finiteGraph) :=
+  let := radoGraph.structure
+  representativeClass_finiteGraph ▸ age.hereditary ℕ
+
+/-- The class of finite graphs has amalgamation. -/
+theorem amalgamation_representativeClass_finiteGraph :
+    Amalgamation (representativeClass finiteGraph) :=
+  let := radoGraph.structure
+  representativeClass_finiteGraph ▸ ((isUltrahomogeneous_iff_IsExtensionPair
+    Structure.cg_of_countable).2
+      (hasExtensionProperty_radoGraph.isExtensionPair radoGraph)).amalgamation_age
 
 end TauCeti

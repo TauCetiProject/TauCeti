@@ -81,19 +81,6 @@ end FinChain
 
 section Graph
 
-/-- `ℕ` with the edges of the Rado graph. -/
-private local instance radoStructure : Language.graph.Structure ℕ := radoGraph.structure
-
-/-- The class of finite graphs is hereditary. -/
-private theorem hereditary_finiteGraph : Hereditary (representativeClass finiteGraph) :=
-  representativeClass_finiteGraph ▸ age.hereditary ℕ
-
-/-- The class of finite graphs has amalgamation. -/
-private theorem amalgamation_finiteGraph : Amalgamation (representativeClass finiteGraph) :=
-  representativeClass_finiteGraph ▸ ((isUltrahomogeneous_iff_IsExtensionPair
-    Structure.cg_of_countable).2
-      (hasExtensionProperty_radoGraph.isExtensionPair radoGraph)).amalgamation_age
-
 /-- The Rado graph with an isolated vertex added. -/
 private abbrev radoIsolated : SimpleGraph (ℕ ⊕ Unit) := radoGraph ⊕g ⊥
 
@@ -181,10 +168,11 @@ theorem exists_servesExtensionRequests_not_isUltrahomogeneous :
           (∀ i, (Bundled.of (G i) : Bundled Language.graph.Structure) ∉
             representativeClass finiteGraph) ∧
           ¬ Language.graph.IsUltrahomogeneous (Language.DirectLimit G f) :=
-  ⟨hereditary_finiteGraph, amalgamation_finiteGraph, fun _ => ℕ ⊕ Unit, fun _ => inferInstance,
-    constChain, inferInstance, fun _ => Structure.cg_of_countable,
-    coversRepresentatives_constChain, servesExtensionRequests_constChain,
-    fun _ => notMem_representativeClass_finiteGraph, not_isUltrahomogeneous_constChain⟩
+  ⟨hereditary_representativeClass_finiteGraph, amalgamation_representativeClass_finiteGraph,
+    fun _ => ℕ ⊕ Unit, fun _ => inferInstance, constChain, inferInstance,
+    fun _ => Structure.cg_of_countable, coversRepresentatives_constChain,
+    servesExtensionRequests_constChain, fun _ => notMem_representativeClass_finiteGraph,
+    not_isUltrahomogeneous_constChain⟩
 
 end Graph
 
