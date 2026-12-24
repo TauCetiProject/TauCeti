@@ -76,5 +76,6 @@ example (hπ : Irreducible π) (n : ℕ) :
         (algebraMap E (Breve E) π) (fun _ : Fin n ↦ 0) = {TwistedConjClasses.mk _ 1} := by
   have h1 : GeneralLinearGroup.diagonal (fun _ : Fin n ↦ (1 : (Breve E)ˣ)) = 1 := map_one _
   simpa [h1] using GeneralLinear.acceptableClasses_const (ι := Fin n)
-    (ϖ := Units.mk0 _ (algebraMap_ne_zero_of_irreducible hπ)) (σ := (frobenius E : Breve E →+* Breve E))
-    (by simp) (fun _ hn ↦ exists_minimalPeriod_frobenius_eq E hn) 0
+    (ϖ := Units.mk0 _ (algebraMap_ne_zero_of_irreducible hπ))
+    (σ := (frobenius E : Breve E →+* Breve E)) (by simp)
+    (fun _ hn ↦ exists_minimalPeriod_frobenius_eq E hn) 0

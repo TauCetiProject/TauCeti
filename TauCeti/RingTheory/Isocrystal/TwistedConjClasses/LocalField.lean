@@ -57,8 +57,9 @@ variable {E : Type*} [Field E] [ValuativeRel E] [TopologicalSpace E]
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 variable (E ι) in
-/-- The **Kottwitz invariant** `κ : B(GL_n) → π₁(GL_n)_Γ = ℤ`: the class of `b` is sent to the
-normalized valuation of `det b`. -/
+/-- The **Kottwitz invariant** `κ : B(GL_n) → π₁(GL_n)_Γ = ℤ`: the class of `b` is sent to
+`ord (det b)`, the order of `det b` for the normalized valuation, for which a uniformizer has
+order `1`. -/
 noncomputable abbrev kottwitzInvariant :
     (GeneralLinearGroup.map (n := ι) (frobenius E : Breve E →+* Breve E)).TwistedConjClasses → ℤ :=
   TwistedConjClasses.kottwitzInvariant (discreteNormalization_frobenius E)

@@ -222,13 +222,10 @@ private theorem iterate_mul_basis (hσπ : σ π = π)
 eigenvector of `Φ ^ (r * m)` with an eigenvalue of valuation `v c ^ m`. -/
 private theorem exists_iterate_mul_eq_smul (hv : ∀ x, v (σ x) = v x) {c : L} {x : V}
     (hx : Φ^[r] x = c • x) (m : ℕ) : ∃ c', v c' = v c ^ m ∧ Φ^[r * m] x = c' • x := by
-  induction m with
-  | zero => exact ⟨1, by simp, by simp⟩
-  | succ m ih =>
-    obtain ⟨c', hc', hm⟩ := ih
-    have hvσ : v (σ^[r * m] c) = v c := congrFun (iterate_invariant (funext hv) _) _
-    exact ⟨σ^[r * m] c * c', by rw [map_mul, hvσ, hc', pow_succ'],
-      by rw [Nat.mul_succ, iterate_add_apply, hx, TauCeti.iterate_map_smulₛₗ, hm, smul_smul]⟩
+  refine ⟨_, MonoidHom.map_twistedNorm_eq_pow v (fun y ↦ ?_) m c,
+    Φ.iterate_mul_apply_eq_twistedNorm_smul hx m⟩
+  rw [MonoidHom.coe_ofClass, RingHom.coe_pow]
+  exact congrFun (iterate_invariant (funext hv) _) _
 
 /-- **Multiples of a decent period.** If `σ` fixes `π`, Newton slopes `s` of `Φ` are computed
 by a basis `f` and a period `n` that may be replaced by any multiple: with `b i = n * s i`, the
