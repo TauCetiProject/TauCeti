@@ -89,10 +89,10 @@ theorem KGroup.map_biprod {F G : C ⥤ D} [F.Additive] [G.Additive]
     (DFunLike.congr_fun (KGroup.map_comp (hF.prod' hG) (isConflationExact_fst_prod E' E') n).symm a)
     (DFunLike.congr_fun (KGroup.map_comp (hF.prod' hG) (isConflationExact_snd_prod E' E') n).symm a)
 
-/-- **Direct sum induces the group law.** The direct sum functor sends the element of `K_n(E.prod E)`
-with components `a` and `b` to their product `a * b`. -/
--- A `simp` lemma of its own, since `simp` can apply `KGroup.map_biprod` only when it is given that the
--- two functors are conflation-exact.
+/-- **Direct sum induces the group law.** The direct sum functor sends the element of
+`K_n(E.prod E)` with components `a` and `b` to their product `a * b`. -/
+-- A `simp` lemma of its own, since `simp` can apply `KGroup.map_biprod` only when it is given that
+-- the two functors are conflation-exact.
 @[simp]
 theorem KGroup.map_fst_biprod_snd_prodEquiv_symm (n : ℕ) (y : E.KGroup n × E.KGroup n) :
     KGroup.map ((isConflationExact_fst_prod E E).biprod (isConflationExact_snd_prod E E)) n

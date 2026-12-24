@@ -92,6 +92,26 @@ theorem prodFunctor_map_homMk {X Y M : C × D} {p : M ⟶ X} (hp : (E.prod E').I
   Prod.ext (map_map_homMk (isConflationExact_fst_prod E E') p hp i hi)
     (map_map_homMk (isConflationExact_snd_prod E E') p hp i hi)
 
+/-- The functor `prodFunctor E E'` sends the Q-morphism of an inflation to the pair of those of its
+two components. -/
+@[simp]
+theorem prodFunctor_map_ofInflation {X Y : C × D} (i : X ⟶ Y) (hi : (E.prod E').IsInflation i) :
+    (prodFunctor E E').map (ofInflation i hi) =
+      ofInflation i.1 ((prod_isInflation_iff E E' i).1 hi).1 ×ₘ
+        ofInflation i.2 ((prod_isInflation_iff E E' i).1 hi).2 :=
+  Prod.ext (map_map_ofInflation (isConflationExact_fst_prod E E') i hi)
+    (map_map_ofInflation (isConflationExact_snd_prod E E') i hi)
+
+/-- The functor `prodFunctor E E'` sends the reversed Q-morphism of a deflation to the pair of those
+of its two components. -/
+@[simp]
+theorem prodFunctor_map_ofDeflation {X Y : C × D} (p : X ⟶ Y) (hp : (E.prod E').IsDeflation p) :
+    (prodFunctor E E').map (ofDeflation p hp) =
+      ofDeflation p.1 ((prod_isDeflation_iff E E' p).1 hp).1 ×ₘ
+        ofDeflation p.2 ((prod_isDeflation_iff E E' p).1 hp).2 :=
+  Prod.ext (map_map_ofDeflation (isConflationExact_fst_prod E E') p hp)
+    (map_map_ofDeflation (isConflationExact_snd_prod E E') p hp)
+
 /-- **The Q-construction of a product.** The functor `Q(E.prod E') ⥤ Q(E) × Q(E')` induced by the
 two projections is an isomorphism of categories. -/
 instance isIso_prodFunctor : (prodFunctor E E').IsIso where
@@ -115,8 +135,8 @@ instance isIso_prodFunctor : (prodFunctor E E').IsIso where
 
 /-- The functor `Q(E) × Q(E') ⥤ Q(E.prod E')` inverse to `prodFunctor E E'`, which sends
 `(mk E X, mk E' Y)` to `mk (E.prod E') (X, Y)`. -/
--- Exposed for the same reason as `prodFunctor`. The two functors are inverse to each other on objects
--- by definition, so the preimage of a morphism needs no transport.
+-- Exposed for the same reason as `prodFunctor`. The two functors are inverse to each other on
+-- objects by definition, so the preimage of a morphism needs no transport.
 @[expose] noncomputable def prodInverse :
     E.QConstruction × E'.QConstruction ⥤ (E.prod E').QConstruction where
   obj Z := mk (E.prod E') (Z.1.obj, Z.2.obj)
@@ -148,13 +168,37 @@ theorem prodInverse_map_homMk {X Y M : C} {X' Y' M' : D} {p : M ⟶ X} (hp : E.I
         ((prod_isDeflation_iff E E' _).2 ⟨hp, hp'⟩)
         ((prod_isInflation_iff E E' _).2 ⟨hi, hi'⟩)).symm)
 
+/-- The functor `prodInverse E E'` sends the pair of the Q-morphisms of two inflations to the
+Q-morphism of their pair. -/
+@[simp]
+theorem prodInverse_map_ofInflation {X Y : C} {X' Y' : D} {i : X ⟶ Y} (hi : E.IsInflation i)
+    {i' : X' ⟶ Y'} (hi' : E'.IsInflation i') :
+    (prodInverse E E').map (ofInflation i hi ×ₘ ofInflation i' hi') =
+      ofInflation (X := (X, X')) (Y := (Y, Y')) (i, i')
+        ((prod_isInflation_iff E E' _).2 ⟨hi, hi'⟩) :=
+  (prodFunctor E E').map_injective (((prodFunctor E E').map_preimage _).trans
+    (prodFunctor_map_ofInflation E E' (X := (X, X')) (Y := (Y, Y')) (i, i')
+      ((prod_isInflation_iff E E' _).2 ⟨hi, hi'⟩)).symm)
+
+/-- The functor `prodInverse E E'` sends the pair of the reversed Q-morphisms of two deflations to
+the reversed Q-morphism of their pair. -/
+@[simp]
+theorem prodInverse_map_ofDeflation {X Y : C} {X' Y' : D} {p : X ⟶ Y} (hp : E.IsDeflation p)
+    {p' : X' ⟶ Y'} (hp' : E'.IsDeflation p') :
+    (prodInverse E E').map (ofDeflation p hp ×ₘ ofDeflation p' hp') =
+      ofDeflation (X := (X, X')) (Y := (Y, Y')) (p, p')
+        ((prod_isDeflation_iff E E' _).2 ⟨hp, hp'⟩) :=
+  (prodFunctor E E').map_injective (((prodFunctor E E').map_preimage _).trans
+    (prodFunctor_map_ofDeflation E E' (X := (X, X')) (Y := (Y, Y')) (p, p')
+      ((prod_isDeflation_iff E E' _).2 ⟨hp, hp'⟩)).symm)
+
 /-- The isomorphism of categories `Q(E.prod E') ≅ Q(E) × Q(E')` given by the two projections. -/
 noncomputable def prodIsoCat :
     IsoCat (E.prod E').QConstruction (E.QConstruction × E'.QConstruction) where
   functor := prodFunctor E E'
   inverse := prodInverse E E'
-  -- The composites are the identity on objects by definition, and on morphisms because `prodInverse`
-  -- takes preimages under `prodFunctor`.
+  -- The composites are the identity on objects by definition, and on morphisms because
+  -- `prodInverse` takes preimages under `prodFunctor`.
   unit_eq := Functor.hext (fun _ ↦ rfl) fun _ _ f ↦
     heq_of_eq ((prodFunctor E E').preimage_map f).symm
   counit_eq := Functor.hext (fun _ ↦ rfl) fun Z W f ↦

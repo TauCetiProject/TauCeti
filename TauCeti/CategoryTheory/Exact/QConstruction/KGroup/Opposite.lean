@@ -71,9 +71,9 @@ noncomputable def KGroup.opEquiv : E.KGroup n ≃* E.op.KGroup n :=
       E.opZeroIso.hom) (Functor.classifyingSpaceHomotopyGroupHom_bijective _ _)).trans
     (MulEquiv.inv (E.op.KGroup n))
 
-/-- The isomorphism `KGroup.opEquiv` sends `a` to the inverse, in the group `K_n(E.op)`, of the image
-of `a` under the homomorphism induced by the functor `Q(E) ⥤ Q(E.op)`, for any Q-morphism `f` used
-to move the base point. -/
+/-- The isomorphism `KGroup.opEquiv` sends `a` to the inverse, in the group `K_n(E.op)`, of the
+image of `a` under the homomorphism induced by the functor `Q(E) ⥤ Q(E.op)`, for any Q-morphism `f`
+used to move the base point. -/
 theorem KGroup.opEquiv_apply (f : (QConstruction.opFunctor E).obj (QConstruction.mk E 0) ⟶
       QConstruction.mk E.op 0) (a : E.KGroup n) :
     KGroup.opEquiv E n a =
