@@ -17,7 +17,6 @@ import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Central
 import TauCeti.Algebra.AlgebraicGroup.GeometricallyReduced.FaithfullyFlat
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
 import TauCeti.Algebra.AlgebraicGroup.LinearlyReductive.CentralSubgroup
-import TauCeti.Algebra.AlgebraicGroup.Reductive.CompleteReducibility
 import TauCeti.Algebra.AlgebraicGroup.Semisimple.CommutativeImage
 import TauCeti.Algebra.AlgebraicGroup.Semisimple.Derived
 import TauCeti.Algebra.Coalgebra.GroupLike.Map

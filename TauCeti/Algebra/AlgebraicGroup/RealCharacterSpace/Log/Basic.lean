@@ -89,6 +89,7 @@ open TauCeti.PointTopology in
 variable (H) {ν} in
 /-- The logarithm is continuous when `ν` is continuous and the characters of `G` are finitely
 generated. -/
+@[fun_prop]
 theorem continuous_logHom [TopologicalSpace A] [Group.FG (GroupLike k H)] (hν : Continuous ν) :
     Continuous (logHom H ν : WithConv (H →ₐ[k] A) →* _) := by
   refine continuous_ofAdd.comp (f := fun x ↦ (logHom H ν x).toAdd) (continuous_iff.2 fun χ ↦ ?_)

@@ -117,17 +117,25 @@ theorem IsTempered.map {K : Type*} [Group K] [TopologicalSpace K] [R1Space K]
   rw [isTempered_iff, funext (map_apply u hu c)]
   exact hc.closure_range_comp hu'
 
+/-- Temperedness is preserved by restriction along a homomorphism. -/
+theorem IsTempered.comap {Δ : Type*} [Monoid Δ] (hc : c.IsTempered) (f : Δ →* Γ) :
+    (c.comap f).IsTempered := by
+  rw [isTempered_iff, funext (comap_apply c f)]
+  exact hc.of_isClosed_subset isClosed_closure (closure_mono (range_comp_subset_range f c))
+
+/-- Essential temperedness is preserved by restriction along a homomorphism. -/
+theorem IsEssentiallyTempered.comap {Δ : Type*} [Monoid Δ] (hc : c.IsEssentiallyTempered)
+    (f : Δ →* Γ) : (c.comap f).IsEssentiallyTempered := by
+  rw [isEssentiallyTempered_iff]
+  simp_rw [comap_apply]
+  exact hc.of_isClosed_subset isClosed_closure
+    (closure_mono (range_comp_subset_range f fun γ ↦ (c γ : H ⧸ Subgroup.center H)))
+
 variable [IsTopologicalGroup H]
 
 /-- A tempered crossed cocycle is essentially tempered. -/
 theorem IsTempered.isEssentiallyTempered (hc : c.IsTempered) : c.IsEssentiallyTempered :=
   hc.closure_range_comp QuotientGroup.continuous_mk
-
-/-- Temperedness is preserved by restriction along a homomorphism. -/
-theorem IsTempered.comap {Δ : Type*} [Monoid Δ] (hc : c.IsTempered) (f : Δ →* Γ) :
-    (c.comap f).IsTempered := by
-  rw [isTempered_iff, funext (comap_apply c f)]
-  exact hc.closure_of_subset ((range_comp_subset_range f c).trans subset_closure)
 
 /-- Essential temperedness is preserved by a continuous equivariant change of coefficients which
 maps the centre into the centre, for instance by a surjective one. -/
@@ -141,14 +149,6 @@ theorem IsEssentiallyTempered.map {K : Type*} [Group K] [TopologicalSpace K]
       (QuotientGroup.continuous_mk.comp hu')
   rw [isEssentiallyTempered_iff]
   simpa only [Function.comp_def, QuotientGroup.map_mk, map_apply] using hc.closure_range_comp hcont
-
-/-- Essential temperedness is preserved by restriction along a homomorphism. -/
-theorem IsEssentiallyTempered.comap {Δ : Type*} [Monoid Δ] (hc : c.IsEssentiallyTempered)
-    (f : Δ →* Γ) : (c.comap f).IsEssentiallyTempered := by
-  rw [isEssentiallyTempered_iff]
-  simp_rw [comap_apply]
-  exact hc.closure_of_subset ((range_comp_subset_range f
-    fun γ ↦ (c γ : H ⧸ Subgroup.center H)).trans subset_closure)
 
 /-- A central twist of a tempered crossed cocycle by a tempered one is tempered. -/
 theorem IsTempered.centralTwist (hc : c.IsTempered) (ha : a.IsTempered) :
