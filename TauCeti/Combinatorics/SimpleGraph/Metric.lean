@@ -8,6 +8,7 @@ module
 public import Mathlib.Combinatorics.SimpleGraph.Finite
 public import Mathlib.Combinatorics.SimpleGraph.Metric
 public import Mathlib.Data.Nat.Dist
+public import Mathlib.Data.Set.Countable
 
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Combinatorics.Enumerative.DoubleCounting
@@ -203,6 +204,28 @@ ball of finite radius is finite. -/
 theorem finite_ball_of_le {H : SimpleGraph V} (hfin : ∀ v, (H.neighborSet v).Finite)
     (hle : G ≤ H) (x : V) (n : ℕ) : (G.ball x n).Finite :=
   finite_ball (fun v => (hfin v).subset (neighborSet_mono hle v)) x n
+
+/-- Every vertex in the component of `x` appears at a finite radius. -/
+theorem iUnion_ball_natCast_add_one (G : SimpleGraph V) (x : V) :
+    (⋃ n : ℕ, G.ball x (n + 1)) = (G.connectedComponentMk x).supp := by
+  rw [← ball_top]
+  refine Set.Subset.antisymm (Set.iUnion_subset fun _ ↦ ball_mono le_top) fun v hv ↦ ?_
+  obtain ⟨n, hn⟩ := ENat.ne_top_iff_exists.mp (mem_ball.mp hv).ne
+  exact Set.mem_iUnion.mpr ⟨n, by simp [← hn, ENat.lt_natCast_add_one_iff]⟩
+
+/-- In a locally finite graph the component of each vertex is countable. -/
+theorem countable_connectedComponentMk_supp (hfin : ∀ v, (G.neighborSet v).Finite) (x : V) :
+    (G.connectedComponentMk x).supp.Countable := by
+  rw [← iUnion_ball_natCast_add_one]
+  exact Set.countable_iUnion fun n ↦ by
+    simpa only [Nat.cast_add, Nat.cast_one] using (finite_ball hfin x (n + 1)).countable
+
+/-- An isomorphism maps each ball bijectively onto the ball about the image centre. -/
+theorem Iso.bijOn_ball {W : Type*} {H : SimpleGraph W} (e : G ≃g H) (x : V) (r : ℕ∞) :
+    Set.BijOn e (G.ball x r) (H.ball (e x) r) := by
+  have h : G.ball x r = e ⁻¹' H.ball (e x) r := by ext; simp [e.edist_eq]
+  rw [h]
+  exact e.bijective.bijOn_preimage
 
 /-- If the connected component of `x` is infinite and the ball of radius `n` around `x` is
 finite, then some path of length `n` starts at `x`. -/

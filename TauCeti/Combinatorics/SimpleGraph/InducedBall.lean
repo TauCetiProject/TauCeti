@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Combinatorics.SimpleGraph.Metric
+public import TauCeti.Combinatorics.SimpleGraph.Metric
 
 /-!
 # Induced balls in simple graphs
@@ -21,14 +21,6 @@ public section
 namespace SimpleGraph
 
 variable {V W : Type*} {G : SimpleGraph V} {H : SimpleGraph W} {x : V} {y : W} {r s : ℕ∞}
-
-/-- Every vertex in the component of `x` appears at a finite radius. -/
-theorem iUnion_ball_natCast_add_one (G : SimpleGraph V) (x : V) :
-    (⋃ n : ℕ, G.ball x (n + 1)) = (G.connectedComponentMk x).supp := by
-  rw [← ball_top]
-  refine Set.Subset.antisymm (Set.iUnion_subset fun _ ↦ ball_mono le_top) fun v hv ↦ ?_
-  obtain ⟨n, hn⟩ := ENat.ne_top_iff_exists.mp (mem_ball.mp hv).ne
-  exact Set.mem_iUnion.mpr ⟨n, by simp [← hn, ENat.lt_natCast_add_one_iff]⟩
 
 /-- Inducing on a ball preserves the extended distance to the centre. -/
 @[simp]
@@ -56,14 +48,12 @@ theorem connected_induce_ball (G : SimpleGraph V) (x : V) (hr : 0 < r) :
 forgets the intermediate subtype. -/
 def induceBallIso (G : SimpleGraph V) (x : V) (hr : 0 < r) (hs : s ≤ r) :
     (G.induce (G.ball x r)).induce
-      ((G.induce (G.ball x r)).ball ⟨x, mem_ball_self hr⟩ s) ≃g G.induce (G.ball x s) where
-  toEquiv := (Equiv.subtypeEquivRight (q := fun v : G.ball x r ↦ v.val ∈ G.ball x s)
-    fun v ↦ by rw [mem_ball, edist_induce_ball, mem_ball]).trans
-      (Equiv.subtypeSubtypeEquivSubtype fun {_} hv ↦ ball_mono hs hv)
-  map_rel_iff' := by
-    -- Both induced adjacencies are the ambient adjacency on the underlying vertices.
-    intro v w
-    exact Iff.rfl
+      ((G.induce (G.ball x r)).ball ⟨x, mem_ball_self hr⟩ s) ≃g G.induce (G.ball x s) :=
+  let e : ((G.induce (G.ball x r)).ball ⟨x, mem_ball_self hr⟩ s) ≃ G.ball x s :=
+    (Equiv.subtypeEquivRight (q := fun v : G.ball x r ↦ v.val ∈ G.ball x s)
+      fun v ↦ by rw [mem_ball, edist_induce_ball, mem_ball]).trans
+        (Equiv.subtypeSubtypeEquivSubtype fun {_} hv ↦ ball_mono hs hv)
+  Iso.comap e (G.induce (G.ball x s))
 
 /-- The underlying vertex of the flattened ball. -/
 @[simp]
@@ -76,13 +66,6 @@ theorem induceBallIso_apply_val (hr : 0 < r) (hs : s ≤ r) (v) :
 theorem induceBallIso_symm_apply_val (hr : 0 < r) (hs : s ≤ r) (v) :
     ((G.induceBallIso x hr hs).symm v).val = Set.inclusion (ball_mono hs) v :=
   (rfl)
-
-/-- An isomorphism maps each ball bijectively onto the ball about the image centre. -/
-theorem Iso.bijOn_ball (e : G ≃g H) (x : V) (r : ℕ∞) :
-    Set.BijOn e (G.ball x r) (H.ball (e x) r) := by
-  have h : G.ball x r = e ⁻¹' H.ball (e x) r := by ext; simp [e.edist_eq]
-  rw [h]
-  exact e.bijective.bijOn_preimage
 
 namespace Iso
 
@@ -99,6 +82,14 @@ def restrictBall : G.induce (G.ball x s) ≃g H.induce (H.ball y s) :=
 theorem restrictBall_apply_val (v : G.ball x s) :
     (e.restrictBall hr he hs v).val = (e (Set.inclusion (ball_mono hs) v)).val :=
   (rfl)
+
+/-- Restriction to a positive radius still matches the centres of the balls. -/
+@[simp]
+theorem restrictBall_apply_center {hx : x ∈ G.ball x s} :
+    e.restrictBall hr he hs ⟨x, hx⟩ = ⟨y, mem_ball_self (by simpa using hx)⟩ := by
+  apply Subtype.ext
+  rw [restrictBall_apply_val]
+  exact congrArg Subtype.val he
 
 /-- The inverse restriction agrees with the inverse of the original isomorphism. -/
 @[simp]

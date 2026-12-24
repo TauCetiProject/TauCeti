@@ -6,10 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.SimpleGraph.InducedBall
-public import TauCeti.Combinatorics.SimpleGraph.Metric
-public import Mathlib.Data.Set.Countable
 
 import Mathlib.Combinatorics.SimpleGraph.Hasse
+import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
 
 /-!
 # Finite observations of rooted graphs
@@ -63,11 +62,8 @@ variable (M : Model)
 abbrev Vert := ↥(M.G.connectedComponentMk M.root).supp
 
 /-- A locally finite graph has at most countably many vertices in the root component. -/
-instance : Countable M.Vert := by
-  apply Set.countable_coe_iff.mpr
-  rw [← iUnion_ball_natCast_add_one]
-  exact Set.countable_iUnion fun n ↦ by
-    simpa only [Nat.cast_add, Nat.cast_one] using (finite_ball M.finite M.root (n + 1)).countable
+instance : Countable M.Vert :=
+  Set.countable_coe_iff.mpr (countable_connectedComponentMk_supp M.finite M.root)
 
 /-- The root viewed inside its closed radius-`r` ball. -/
 abbrev ballRoot (r : ℕ) : M.G.ball M.root (r + 1) :=
@@ -160,14 +156,10 @@ theorem traceAt_restrict (hs : s ≤ r) (h : M.traceAt y r = N.traceAt z r) :
   obtain ⟨e, he, hm⟩ := traceAt_eq_traceAt_iff.mp h
   have hsr : (s : ℕ∞) + 1 ≤ r + 1 := by gcongr
   refine traceAt_eq_traceAt_iff.mpr
-    ⟨e.restrictBall (by simp) he hsr, Subtype.ext ?_, fun v ↦ ?_⟩
-  · rw [Iso.restrictBall_apply_val]
-    have hroot : Set.inclusion (ball_mono hsr) (M.ballRoot s) = M.ballRoot r := by
-      ext
-      simp
-    simp [hroot, he]
-  · rw [Iso.restrictBall_apply_val]
-    exact hm (Set.inclusion (ball_mono hsr) v)
+    ⟨e.restrictBall (by simp) he hsr,
+      e.restrictBall_apply_center (by simp) he hsr, fun v ↦ ?_⟩
+  rw [Iso.restrictBall_apply_val]
+  exact hm (Set.inclusion (ball_mono hsr) v)
 
 /-- Forgetting the mark is a function of the observation alone. The same function
 works at every radius, even for codes realized at several different radii. -/
@@ -210,13 +202,11 @@ theorem traceAt_zero_eq_iff :
       infer_instance
     let := hsub M
     let := hsub N
-    let e : M.G.induce (M.G.ball M.root ((0 : ℕ) + 1)) ≃g
-        N.G.induce (N.G.ball N.root ((0 : ℕ) + 1)) :=
-      { toEquiv := equivOfSubsingletonOfSubsingleton (fun _ ↦ N.ballRoot 0) (fun _ ↦ M.ballRoot 0)
-        map_rel_iff' := by
-          intro a b
-          rw [Subsingleton.elim a b]
-          simp }
+    obtain ⟨e⟩ := nonempty_iso_of_edgeSet_eq_empty
+      (M.G.connected_induce_ball M.root (r := (0 : ℕ) + 1) (by simp))
+      (N.G.connected_induce_ball N.root (r := (0 : ℕ) + 1) (by simp))
+      (edgeSet_eq_empty.mpr (Subsingleton.elim _ _))
+      (edgeSet_eq_empty.mpr (Subsingleton.elim _ _))
     refine ⟨e, Subsingleton.elim _ _, fun v ↦ ?_⟩
     rw [Subsingleton.elim (e v) (N.ballRoot 0), Subsingleton.elim v (M.ballRoot 0)]
     simpa only [ballRoot_val] using h
