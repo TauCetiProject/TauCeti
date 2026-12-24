@@ -13,7 +13,7 @@ import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import TauCeti.Analysis.Calculus.Deriv.Growth
 import TauCeti.Analysis.Calculus.Deriv.MeanValue
-import TauCeti.Analysis.Calculus.MeanValue
+import TauCeti.Analysis.ODE.ScalarComparison
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 
 /-!
@@ -97,39 +97,6 @@ private theorem sq_add_mul_le_sq {F P Q : ℝ → ℝ} {C R a k q t : ℝ} (hC :
   simp only at h
   linarith
 
-/-- If `F → ∞` and `F' = P ≥ c (R + t)^(-1-e) F^(1+e)` for large `t`, with `c, e > 0`, then `F`
-grows at most linearly: `F^(-e) - c (R + t)^(-e)` is nonincreasing and tends to `0`. -/
-private theorem isBigO_add_of_mul_rpow_le {F P : ℝ → ℝ} {R c e : ℝ} (hc : 0 < c) (he : 0 < e)
-    (hF : ∀ᶠ t in atTop, HasDerivAt F (P t) t) (hFtop : Tendsto F atTop atTop)
-    (h : ∀ᶠ t in atTop, c * (R + t) ^ (-1 - e) * F t ^ (1 + e) ≤ P t) :
-    F =O[atTop] fun t ↦ R + t := by
-  obtain ⟨b, hb⟩ := eventually_atTop.1 (hF.and (h.and ((eventually_gt_atTop (-R)).and
-    (hFtop.eventually_gt_atTop 0))))
-  refine .of_bound (c ^ (-e)⁻¹) ((eventually_ge_atTop b).mono fun t hbt ↦ ?_)
-  have hR (s : ℝ) (hs : b ≤ s) : 0 < R + s := by linarith [(hb s hs).2.2.1]
-  have hpos (s : ℝ) (hs : b ≤ s) : 0 < F s := (hb s hs).2.2.2
-  have hG (s : ℝ) (hs : b ≤ s) : HasDerivAt (fun s ↦ F s ^ (-e) - c * (R + s) ^ (-e))
-      (P s * -e * F s ^ (-e - 1) - c * (1 * -e * (R + s) ^ (-e - 1))) s :=
-    ((hb s hs).1.rpow_const (Or.inl (hpos s hs).ne')).sub
-      ((((hasDerivAt_id' s).const_add R).rpow_const (Or.inl (hR s hs).ne')).const_mul c)
-  have hlim : Tendsto (fun s ↦ F s ^ (-e) - c * (R + s) ^ (-e)) atTop (𝓝 0) := by
-    simpa using ((tendsto_rpow_neg_atTop he).comp hFtop).sub (((tendsto_rpow_neg_atTop he).comp
-      (tendsto_atTop_add_const_left atTop R tendsto_id)).const_mul c)
-  have h0 := le_of_tendsto_atTop_of_hasDerivAt_nonpos
-    (fun s hs ↦ (hG s (hbt.trans hs)).continuousAt.continuousWithinAt)
-    (fun s hs ↦ hG s (hbt.trans hs.le)) hlim fun s hs ↦ by
-      have hs' := hbt.trans hs.le
-      have hle := mul_le_mul_of_nonneg_right (hb s hs').2.1
-        (Real.rpow_nonneg (hpos s hs').le (-e - 1))
-      rw [mul_assoc, ← Real.rpow_add (hpos s hs'), show 1 + e + (-e - 1) = 0 by ring,
-        Real.rpow_zero, mul_one, show -1 - e = -e - 1 by ring] at hle
-      nlinarith
-  rw [Real.norm_of_nonneg (hpos t hbt).le, Real.norm_of_nonneg (hR t hbt).le,
-    ← Real.rpow_le_rpow_iff_of_neg (mul_pos (by positivity) (hR t hbt)) (hpos t hbt)
-      (neg_lt_zero.2 he), Real.mul_rpow (by positivity) (hR t hbt).le,
-    Real.rpow_inv_rpow hc.le (neg_ne_zero.mpr he.ne')]
-  linarith
-
 /-- Where `F` grows at least linearly, `P' = Q ≥ C (R + t)^(-(q+1)) F^q` is at least a multiple of
 `1 / (R + t)`, so `P` grows at least logarithmically. -/
 private theorem tendsto_atTop_of_mul_rpow_le {F P Q : ℝ → ℝ} {C R q δ : ℝ} (hC : 0 < C)
@@ -183,7 +150,8 @@ private theorem not_eventually_mul_rpow_le {F P Q : ℝ → ℝ} {C R q δ : ℝ
     rw [mul_div_assoc] at hE
     nlinarith [mul_nonneg hw (sub_nonneg.2 h2), sq_nonneg (P a)]
   -- So `F` grows at most linearly, whereas `t = o(F)` because `P` tends to `∞`.
-  exact (isBigO_add_of_mul_rpow_le (by positivity) (by linarith) hF hFtop hv).not_isLittleO
+  exact (isBigO_add_of_mul_rpow_le (by positivity) (by linarith) hF
+      (hFtop.eventually_ge_atTop 0) hv).not_isLittleO
     (hFtop.eventually_ne_atTop 0).frequently
       ((isLittleO_const_left.2 (.inr (tendsto_abs_atTop_atTop.comp hFtop))).add
         (isLittleO_id_of_tendsto_deriv_atTop hF hPtop))
