@@ -5,22 +5,23 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.Process.StochasticInterval
+public import TauCeti.Probability.Process.Predictable.Time
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Topology.Order.MonotoneConvergence
 
 /-!
 # Pointwise announcing sequences
 
-A predictable time is announced by increasing, everywhere finite stopping times which are
-strictly smaller on its positive-time event. All requirements here are pointwise, including
-convergence to infinity; these are not almost-sure announcing sequences. No probability measure,
-completion, or right continuity of the filtration is assumed.
+An announcing sequence of a time `τ` consists of increasing, everywhere finite stopping times which
+converge to `τ` and are strictly smaller than `τ` on its positive-time event. All requirements here
+are pointwise, including convergence to infinity; these are not almost-sure announcing sequences. No
+probability measure, completion, or right continuity of the filtration is assumed.
 
-Announced times are stopping times. Deterministic times, including zero and infinity, are
-predictable. Finite minima, finite maxima, countable suprema and pasting along `ℱ 0`-measurable
-events preserve predictability. Announcing sequences also make the closed stochastic ray
-`{(t, ω) | τ ω ≤ t}` predictable; this ray contains `(0, ω)` whenever `τ ω = 0`.
+Announced times are stopping times. Deterministic times, including zero and infinity, have
+announcing sequences. Finite minima, finite maxima, countable suprema and pasting along
+`ℱ 0`-measurable events preserve the existence of announcing sequences. A time with an announcing
+sequence is predictable in the sense of `MeasureTheory.IsPredictableTime`: its closed stochastic ray
+`{(t, ω) | τ ω ≤ t}`, which contains `(0, ω)` whenever `τ ω = 0`, is a predictable set.
 These operations are elementary input to predictable-section constructions.
 
 ## References
@@ -54,19 +55,20 @@ structure IsAnnouncingSequence (ℱ : Filtration ℝ≥0 m)
   /-- Strict announcement is required on the positive-time event only. -/
   lt : ∀ n ω, 0 < τ ω → σ n ω < τ ω
 
-/-- A time is pointwise predictable if it admits an everywhere finite announcing sequence.
+/-- A time has an announcing sequence if it admits an everywhere finite one.
 Such a time is automatically a stopping time, even for a raw filtration. -/
-def IsPredictableTime (ℱ : Filtration ℝ≥0 m) (τ : Ω → WithTop ℝ≥0) : Prop :=
+def HasAnnouncingSequence (ℱ : Filtration ℝ≥0 m) (τ : Ω → WithTop ℝ≥0) : Prop :=
   ∃ σ, IsAnnouncingSequence ℱ σ τ
 
-/-- Unpack pointwise predictability into an announcing sequence. -/
-theorem isPredictableTime_iff : IsPredictableTime ℱ τ ↔ ∃ σ, IsAnnouncingSequence ℱ σ τ :=
+/-- Unpack the existence of an announcing sequence. -/
+theorem hasAnnouncingSequence_iff :
+    HasAnnouncingSequence ℱ τ ↔ ∃ σ, IsAnnouncingSequence ℱ σ τ :=
   Iff.rfl
 
 namespace IsAnnouncingSequence
 
-/-- An announcing sequence makes its announced time pointwise predictable. -/
-theorem isPredictableTime (h : IsAnnouncingSequence ℱ σ τ) : IsPredictableTime ℱ τ :=
+/-- An announced time has an announcing sequence. -/
+theorem hasAnnouncingSequence (h : IsAnnouncingSequence ℱ σ τ) : HasAnnouncingSequence ℱ τ :=
   ⟨σ, h⟩
 
 /-- Every announcing approximant is at most its announced time, including at time zero. -/
@@ -208,105 +210,10 @@ theorem piecewise (hσ : IsAnnouncingSequence ℱ σ τ) (hρ : IsAnnouncingSequ
     · simpa [hω] using hσ.lt n ω
     · simpa [hω] using hρ.lt n ω
 
-end IsAnnouncingSequence
-
-namespace IsPredictableTime
-
-/-- Pointwise predictable times are stopping times of their declared filtration. -/
-theorem isStoppingTime (h : IsPredictableTime ℱ τ) : IsStoppingTime ℱ τ := by
-  obtain ⟨σ, hσ⟩ := h
-  exact hσ.isStoppingTime_limit
-
-/-- The minimum of two pointwise predictable times is pointwise predictable. -/
-theorem min (hτ : IsPredictableTime ℱ τ) (hη : IsPredictableTime ℱ η) :
-    IsPredictableTime ℱ (fun ω ↦ min (τ ω) (η ω)) := by
-  obtain ⟨σ, hσ⟩ := hτ
-  obtain ⟨ρ, hρ⟩ := hη
-  exact ⟨_, hσ.min hρ⟩
-
-/-- The maximum of two pointwise predictable times is pointwise predictable. -/
-theorem max (hτ : IsPredictableTime ℱ τ) (hη : IsPredictableTime ℱ η) :
-    IsPredictableTime ℱ (fun ω ↦ max (τ ω) (η ω)) := by
-  obtain ⟨σ, hσ⟩ := hτ
-  obtain ⟨ρ, hρ⟩ := hη
-  exact ⟨_, hσ.max hρ⟩
-
-/-- Time zero is pointwise predictable. -/
-theorem zero : IsPredictableTime ℱ (fun _ ↦ 0) :=
-  IsAnnouncingSequence.zero.isPredictableTime
-
-/-- The infinite time is pointwise predictable. -/
-theorem top : IsPredictableTime ℱ (fun _ ↦ ⊤) :=
-  IsAnnouncingSequence.top.isPredictableTime
-
-/-- Every deterministic time is pointwise predictable, including zero and infinity. -/
--- Simplify before coercions to `WithTop ℝ≥0` are rewritten to coercions to `ENNReal`.
-@[simp↓]
-theorem const {t : WithTop ℝ≥0} : IsPredictableTime ℱ (fun _ ↦ t) := by
-  cases t with
-  | top => exact top
-  | coe t => exact t.isAnnouncingSequence_const.isPredictableTime
-
-/-- Countable suprema of pointwise predictable times are pointwise predictable. -/
-theorem iSup {ι : Sort*} [Countable ι] {θ : ι → Ω → WithTop ℝ≥0}
-    (hθ : ∀ i, IsPredictableTime ℱ (θ i)) :
-    IsPredictableTime ℱ (fun ω ↦ ⨆ i, θ i ω) := by
-  cases isEmpty_or_nonempty ι with
-  | inl h => simp
-  | inr h =>
-    obtain ⟨f, hf⟩ := exists_surjective_nat ι
-    choose a ha using fun n ↦ hθ (f n)
-    have he : (fun ω ↦ ⨆ n, θ (f n) ω) = (fun ω ↦ ⨆ i, θ i ω) :=
-      funext fun ω ↦ hf.iSup_comp (fun i ↦ θ i ω)
-    exact he ▸ (IsAnnouncingSequence.iSup ha).isPredictableTime
-
-/-- The infimum of a finite family of pointwise predictable times is pointwise predictable. -/
-theorem finsetInf {ι : Type*} {s : Finset ι} {θ : ι → Ω → WithTop ℝ≥0}
-    (hθ : ∀ i ∈ s, IsPredictableTime ℱ (θ i)) :
-    IsPredictableTime ℱ (fun ω ↦ s.inf (θ · ω)) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | @insert i s _ ih =>
-    simpa only [Finset.inf_insert] using
-      (hθ i (Finset.mem_insert_self i s)).min
-        (ih fun j hj ↦ hθ j (Finset.mem_insert_of_mem hj))
-
-/-- The supremum of a finite family of pointwise predictable times is pointwise predictable. -/
-theorem finsetSup {ι : Type*} {s : Finset ι} {θ : ι → Ω → WithTop ℝ≥0}
-    (hθ : ∀ i ∈ s, IsPredictableTime ℱ (θ i)) :
-    IsPredictableTime ℱ (fun ω ↦ s.sup (θ · ω)) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | @insert i s _ ih =>
-    simpa only [Finset.sup_insert] using
-      (hθ i (Finset.mem_insert_self i s)).max
-        (ih fun j hj ↦ hθ j (Finset.mem_insert_of_mem hj))
-
-/-- Pasting predictable times along an event known at time zero preserves predictability.
-Taking the second time to be infinity restricts a predictable time to the event. -/
-theorem piecewise (hτ : IsPredictableTime ℱ τ) (hη : IsPredictableTime ℱ η)
-    {s : Set Ω} [DecidablePred (· ∈ s)] (hs : MeasurableSet[ℱ 0] s) :
-    IsPredictableTime ℱ (s.piecewise τ η) := by
-  obtain ⟨σ, hσ⟩ := hτ
-  obtain ⟨ρ, hρ⟩ := hη
-  exact (hσ.piecewise hρ hs).isPredictableTime
-
-end IsPredictableTime
-
-end TauCeti
-
-namespace TauCeti.IsPredictableTime
-
-variable {Ω : Type*} {m : MeasurableSpace Ω} {ℱ : Filtration ℝ≥0 m}
-  {τ : Ω → WithTop ℝ≥0}
-
-/-- The closed stochastic ray of a pointwise predictable time is predictable, including
-`(0, ω)` whenever `τ ω = 0`. No completeness assumption is used. -/
-theorem measurableSet_predictable_le (hτ : IsPredictableTime ℱ τ) :
-    MeasurableSet[ℱ.predictable] {p : ℝ≥0 × Ω | τ p.2 ≤ p.1} := by
-  obtain ⟨σ, hσ⟩ := hτ
+/-- A time announced by stopping times is predictable. No completeness assumption is used. -/
+theorem isPredictableTime (hσ : IsAnnouncingSequence ℱ σ τ) : IsPredictableTime ℱ τ := by
+  rw [isPredictableTime_iff]
+  -- Strictly after time zero, `τ ω ≤ t` means that every approximant is strictly below `t`.
   have he : {p : ℝ≥0 × Ω | τ p.2 ≤ p.1} =
       ({0} ×ˢ {ω | τ ω = 0}) ∪ ⋂ n, {p : ℝ≥0 × Ω | σ n p.2 < p.1} := by
     ext ⟨t, ω⟩
@@ -330,39 +237,88 @@ theorem measurableSet_predictable_le (hτ : IsPredictableTime ℱ τ) :
   exact (measurableSet_predictable_singleton_bot_prod hzero).union
     (MeasurableSet.iInter fun n ↦ (hσ.isStoppingTime n).measurableSet_predictable_lt)
 
-/-- The strict lower ray of a pointwise predictable time is predictable. -/
-theorem measurableSet_predictable_gt (hτ : IsPredictableTime ℱ τ) :
-    MeasurableSet[ℱ.predictable] {p : ℝ≥0 × Ω | (p.1 : WithTop ℝ≥0) < τ p.2} := by
-  simpa only [compl_ofPred, not_le] using hτ.measurableSet_predictable_le.compl
+end IsAnnouncingSequence
 
-/-- The finite graph of a pointwise predictable time is predictable. -/
-theorem measurableSet_predictable_stochGraph (hτ : IsPredictableTime ℱ τ) :
-    MeasurableSet[ℱ.predictable] (stochGraph τ) := by
-  rw [stochGraph_eq_diff, stochIco_top_eq, stochIoo_top_eq]
-  exact hτ.measurableSet_predictable_le.diff hτ.isStoppingTime.measurableSet_predictable_lt
+namespace HasAnnouncingSequence
 
-/-- A stochastic closed interval with predictable lower and stopping upper endpoint is
-predictable. -/
-theorem measurableSet_predictable_stochIcc (hτ : IsPredictableTime ℱ τ)
-    {η : Ω → WithTop ℝ≥0} (hη : IsStoppingTime ℱ η) :
-    MeasurableSet[ℱ.predictable] (stochIcc τ η) := by
-  rw [stochIcc_eq_diff, stochIco_top_eq, stochIoo_top_eq]
-  exact hτ.measurableSet_predictable_le.diff hη.measurableSet_predictable_lt
+/-- A time with an announcing sequence is a stopping time of the same filtration. -/
+theorem isStoppingTime (h : HasAnnouncingSequence ℱ τ) : IsStoppingTime ℱ τ := by
+  obtain ⟨σ, hσ⟩ := h
+  exact hσ.isStoppingTime_limit
 
-/-- A stochastic right-open interval between two predictable times is predictable. -/
-theorem measurableSet_predictable_stochIco (hτ : IsPredictableTime ℱ τ)
-    {η : Ω → WithTop ℝ≥0} (hη : IsPredictableTime ℱ η) :
-    MeasurableSet[ℱ.predictable] (stochIco τ η) := by
-  rw [stochIco_eq_diff, stochIco_top_eq, stochIco_top_eq]
-  exact hτ.measurableSet_predictable_le.diff hη.measurableSet_predictable_le
+/-- The minimum of two times with announcing sequences has an announcing sequence. -/
+theorem min (hτ : HasAnnouncingSequence ℱ τ) (hη : HasAnnouncingSequence ℱ η) :
+    HasAnnouncingSequence ℱ (fun ω ↦ min (τ ω) (η ω)) := by
+  obtain ⟨σ, hσ⟩ := hτ
+  obtain ⟨ρ, hρ⟩ := hη
+  exact ⟨_, hσ.min hρ⟩
 
-end TauCeti.IsPredictableTime
+/-- The maximum of two times with announcing sequences has an announcing sequence. -/
+theorem max (hτ : HasAnnouncingSequence ℱ τ) (hη : HasAnnouncingSequence ℱ η) :
+    HasAnnouncingSequence ℱ (fun ω ↦ max (τ ω) (η ω)) := by
+  obtain ⟨σ, hσ⟩ := hτ
+  obtain ⟨ρ, hρ⟩ := hη
+  exact ⟨_, hσ.max hρ⟩
 
-/-- A stochastic open interval with stopping lower and predictable upper endpoint is
-predictable. -/
-theorem MeasureTheory.IsStoppingTime.measurableSet_predictable_stochIoo
-    {Ω : Type*} {m : MeasurableSpace Ω} {ℱ : Filtration ℝ≥0 m}
-    {τ η : Ω → WithTop ℝ≥0} (hτ : IsStoppingTime ℱ τ) (hη : TauCeti.IsPredictableTime ℱ η) :
-    MeasurableSet[ℱ.predictable] (stochIoo τ η) := by
-  rw [stochIoo_eq_diff, stochIoo_top_eq, stochIco_top_eq]
-  exact hτ.measurableSet_predictable_lt.diff hη.measurableSet_predictable_le
+/-- Time zero has an announcing sequence. -/
+theorem zero : HasAnnouncingSequence ℱ (fun _ ↦ 0) :=
+  IsAnnouncingSequence.zero.hasAnnouncingSequence
+
+/-- The infinite time has an announcing sequence. -/
+theorem top : HasAnnouncingSequence ℱ (fun _ ↦ ⊤) :=
+  IsAnnouncingSequence.top.hasAnnouncingSequence
+
+/-- Every deterministic time has an announcing sequence, including zero and infinity. -/
+-- Simplify before coercions to `WithTop ℝ≥0` are rewritten to coercions to `ENNReal`.
+@[simp↓]
+theorem const {t : WithTop ℝ≥0} : HasAnnouncingSequence ℱ (fun _ ↦ t) := by
+  cases t with
+  | top => exact top
+  | coe t => exact t.isAnnouncingSequence_const.hasAnnouncingSequence
+
+/-- Countable suprema of times with announcing sequences have announcing sequences. -/
+theorem iSup {ι : Sort*} [Countable ι] {θ : ι → Ω → WithTop ℝ≥0}
+    (hθ : ∀ i, HasAnnouncingSequence ℱ (θ i)) :
+    HasAnnouncingSequence ℱ (fun ω ↦ ⨆ i, θ i ω) := by
+  cases isEmpty_or_nonempty ι with
+  | inl h => simp
+  | inr h =>
+    obtain ⟨f, hf⟩ := exists_surjective_nat ι
+    choose a ha using fun n ↦ hθ (f n)
+    have he : (fun ω ↦ ⨆ n, θ (f n) ω) = (fun ω ↦ ⨆ i, θ i ω) :=
+      funext fun ω ↦ hf.iSup_comp (fun i ↦ θ i ω)
+    exact he ▸ (IsAnnouncingSequence.iSup ha).hasAnnouncingSequence
+
+/-- The infimum of a finite family of times with announcing sequences has an announcing
+sequence. -/
+theorem finsetInf {ι : Type*} {s : Finset ι} {θ : ι → Ω → WithTop ℝ≥0}
+    (hθ : ∀ i ∈ s, HasAnnouncingSequence ℱ (θ i)) :
+    HasAnnouncingSequence ℱ (fun ω ↦ s.inf (θ · ω)) := by
+  simpa only [← Finset.inf_apply] using
+    Finset.inf_induction top (fun _ h₁ _ h₂ ↦ h₁.min h₂) hθ
+
+/-- The supremum of a finite family of times with announcing sequences has an announcing
+sequence. -/
+theorem finsetSup {ι : Type*} {s : Finset ι} {θ : ι → Ω → WithTop ℝ≥0}
+    (hθ : ∀ i ∈ s, HasAnnouncingSequence ℱ (θ i)) :
+    HasAnnouncingSequence ℱ (fun ω ↦ s.sup (θ · ω)) := by
+  simpa only [← Finset.sup_apply] using
+    Finset.sup_induction zero (fun _ h₁ _ h₂ ↦ h₁.max h₂) hθ
+
+/-- Pasting along an event known at time zero preserves the existence of announcing sequences.
+Taking the second time to be infinity restricts a time to the event. -/
+theorem piecewise (hτ : HasAnnouncingSequence ℱ τ) (hη : HasAnnouncingSequence ℱ η)
+    {s : Set Ω} [DecidablePred (· ∈ s)] (hs : MeasurableSet[ℱ 0] s) :
+    HasAnnouncingSequence ℱ (s.piecewise τ η) := by
+  obtain ⟨σ, hσ⟩ := hτ
+  obtain ⟨ρ, hρ⟩ := hη
+  exact (hσ.piecewise hρ hs).hasAnnouncingSequence
+
+/-- A time with an announcing sequence is predictable. -/
+theorem isPredictableTime (h : HasAnnouncingSequence ℱ τ) : IsPredictableTime ℱ τ := by
+  obtain ⟨σ, hσ⟩ := h
+  exact hσ.isPredictableTime
+
+end HasAnnouncingSequence
+
+end TauCeti
